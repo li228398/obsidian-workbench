@@ -1,0 +1,152 @@
+// 设置读写（M0-3）
+// 唯一入口：任何模块都不许自己读 data.json，一律经这里。
+// 三个不变式：
+//   1. 落盘键固定为 `modules.<moduleId>.<key>`，模块不能自造顶层键；
+//   2. 只接受注册表里声明过的键（写错 key 立刻报错，不静默存垃圾）；
+//   3. 旧插件 data.json 原样存进 `_legacy`，只读、永不参与读写。
+
+import type { SettingsSection } from "./types.ts";
+import { getByPath, setByPath } from "./registry.ts";
+
+export const SETTINGS_SCHEMA_VERSION = 1;
+
+export interface SettingsData {
+  schemaVersion: number;
+  modules: Record<string, Record<string, unknown>>;
+  /** 旧三插件 data.json 的原始副本，供回滚与对账；不参与读写 */
+  _legacy?: Record<string, unknown>;
+}
+
+/** 旧键 → 新键的映射。from 为旧 data.json 里的顶层键名。 */
+export interface LegacyMapping {
+  /** 旧数据来源插件，仅用于报告 */
+  readonly plugin: "01" | "02" | "03";
+  readonly from: string;
+  readonly to: string;
+}
+
+export function emptySettings(): SettingsData {
+  return { schemaVersion: SETTINGS_SCHEMA_VERSION, modules: {} };
+}
+
+export class SettingsStore {
+  private data: SettingsData;
+  private readonly defaultsByPath: Map<string, unknown>;
+  private readonly knownKeys: Set<string>;
+  private readonly persist: (data: SettingsData) => Promise<void>;
+
+  constructor(
+    initial: SettingsData | undefined,
+    sections: readonly SettingsSection[],
+    persist: (data: SettingsData) => Promise<void>,
+  ) {
+    this.data = normalize(initial);
+    this.persist = persist;
+    this.defaultsByPath = new Map();
+    this.knownKeys = new Set();
+    for (const section of sections) {
+      for (const item of section.items) {
+        if (item.kind === "button") continue;
+        const path = `modules.${section.id}.${item.key}`;
+        this.defaultsByPath.set(path, item.default);
+        this.knownKeys.add(path);
+      }
+    }
+  }
+
+  /** 读：未落盘时回落到 schema 默认值，因此新增设置项不需要写迁移。 */
+  get<T>(moduleId: string, key: string): T {
+    const path = this.path(moduleId, key, true);
+    const value = getByPath(this.data as unknown as Record<string, unknown>, path);
+    if (value !== undefined) return value as T;
+    return this.defaultsByPath.get(path) as T;
+  }
+
+  async set(moduleId: string, key: string, value: unknown): Promise<void> {
+    const path = this.path(moduleId, key, false);
+    setByPath(this.data as unknown as Record<string, unknown>, path, value);
+    await this.persist(this.data);
+  }
+
+  /** 整模块取一份快照（渲染一屏时用，避免逐项 get）。 */
+  module(moduleId: string): Record<string, unknown> {
+    const raw = this.data.modules[moduleId] ?? {};
+    const out: Record<string, unknown> = { ...raw };
+    for (const [path, value] of this.defaultsByPath) {
+      const prefix = `modules.${moduleId}.`;
+      if (!path.startsWith(prefix)) continue;
+      const key = path.slice(prefix.length);
+      if (!(key in out)) out[key] = value;
+    }
+    return out;
+  }
+
+  snapshot(): SettingsData {
+    return structuredClone(this.data);
+  }
+
+  /**
+   * 导入旧插件数据：先整份存进 `_legacy`（只读留档），再按映射搬值。
+   * 幂等：目标键已有值就不覆盖；重复调用不会改变结果。
+   */
+  importLegacy(
+    legacy: Record<string, Record<string, unknown>>,
+    mappings: readonly LegacyMapping[],
+  ): { imported: string[]; skipped: string[]; missing: string[] } {
+    const imported: string[] = [];
+    const skipped: string[] = [];
+    const missing: string[] = [];
+
+    this.data._legacy = structuredClone(legacy);
+
+    for (const map of mappings) {
+      const raw = legacy[map.plugin];
+      if (!raw) {
+        missing.push(`${map.plugin}:${map.from}`);
+        continue;
+      }
+      if (!(map.from in raw)) {
+        missing.push(`${map.plugin}:${map.from}`);
+        continue;
+      }
+      const current = getByPath(this.data as unknown as Record<string, unknown>, map.to);
+      if (current !== undefined) {
+        skipped.push(map.to);
+        continue;
+      }
+      setByPath(this.data as unknown as Record<string, unknown>, map.to, raw[map.from]);
+      imported.push(map.to);
+    }
+    return { imported, skipped, missing };
+  }
+
+  private path(moduleId: string, key: string, reading: boolean): string {
+    const path = `modules.${moduleId}.${key}`;
+    if (reading) {
+      if (!this.knownKeys.has(path)) {
+        throw new Error(`未声明的设置项：${path}（先在模块的 settingsSection 里声明）`);
+      }
+    } else if (!this.knownKeys.has(path)) {
+      throw new Error(`不能写入未声明的设置项：${path}`);
+    }
+    return path;
+  }
+}
+
+/** 把任意来源的旧数据整形为合法 SettingsData，坏字段直接丢弃并升版本号。 */
+export function normalize(raw: unknown): SettingsData {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptySettings();
+  const src = raw as Partial<SettingsData>;
+  const modules: Record<string, Record<string, unknown>> = {};
+  const rawModules = src.modules;
+  if (rawModules && typeof rawModules === "object" && !Array.isArray(rawModules)) {
+    for (const [id, value] of Object.entries(rawModules)) {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        modules[id] = { ...(value as Record<string, unknown>) };
+      }
+    }
+  }
+  const out: SettingsData = { schemaVersion: SETTINGS_SCHEMA_VERSION, modules };
+  if (src._legacy && typeof src._legacy === "object") out._legacy = src._legacy;
+  return out;
+}
