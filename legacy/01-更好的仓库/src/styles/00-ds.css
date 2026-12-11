@@ -1,0 +1,369 @@
+/* ============================================================
+   00-ds.css · 三插件设计系统唯一真源（2026-12-08 建立）
+
+   排序：文件名 asc → 本文件最先加载（esbuild.config.cjs 按名追加），
+   所以这里的规则是**最低优先级默认值**，视图层可以覆盖，但只能通过
+   “变体属性”或“视图局部层”覆盖，不允许写 !important 压它。
+
+   四层结构（规范见 24 号第十八/十九节）：
+     L0 base        原始值，只有值没有用途
+     L1 semantic    意图，跨组件复用
+     L2 component   绑定到某个组件槽位
+     L3 视图层      只改排列，不改颜色/字号（见各视图域文件）
+
+   纪律：
+     1. 本文件禁止出现 !important（由 scripts/css-guard.cjs 守住）。
+     2. 组件规则只读 L0/L1 令牌，不写裸 hex。
+     3. 变体一律 [data-*] 属性，不新增类名。
+   ============================================================ */
+
+/* ---------- L0 base：原始值，仅此处可写 hex ---------- */
+:root {
+	--ds-color-moss: #587a5f;
+	--ds-color-green: #3f7d59;
+	--ds-color-clay: #a26653;
+	--ds-color-slate: #66808f;
+	--ds-color-sediment: #a89063;
+
+	/* 2026-12-08 高频裸色收口：下列 7 个值在原样式里出现 ≥5 次（合计 67 处），
+	   属"同一颜色被写了十几遍"，不是设计意图，统一提为令牌。
+	   低频（1–2 次）的独特色不进来 —— 它们多是渐变、图标或状态色，令牌化只会增加维护面。 */
+	--ds-color-moss-alt: #6a8f5a; /* 16 次：旧版绿，搜索/标签侧栏在用 */
+	--ds-color-amber: #e0a93b; /* 14 次：搜索高亮 */
+	--ds-color-danger: #e5534b; /* 9 次：错误/危险 */
+	--ds-color-brown: #b4543c; /* 5 次：暖棕强调 */
+	--ds-color-tan: #b07d56; /* 5 次：陶土浅调 */
+	--ds-color-white: #ffffff;
+	--ds-color-black: #000000;
+
+	/* 档位（唯一允许的刻度，视图层只能用这些值或相邻档） */
+	--ds-font-meta: 11px;
+	--ds-font-small: 12px;
+	--ds-font-body: 14px;
+	--ds-font-title: 15px;
+	--ds-font-h1: 16px;
+	/* 字体族三档：--ds-ff-* = font-family。
+	   注意：上面 --ds-font-* 装的是字号（01 的历史命名），字体族一律用 ff，勿混。
+	   02 对应 --hb-font-family-*，03 对应 --ds-ff-*（2026-12-08 已对齐）。 */
+	--ds-ff-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "华文宋体", Georgia, serif;
+	--ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB",
+		"PingFang SC", "Microsoft YaHei", sans-serif;
+	--ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+	/* 字体族只配「层」不配「像素」：字重随层走，见 --ds-fw-* */
+	--ds-fw-regular: 400;
+	--ds-fw-medium: 500;
+	--ds-fw-semibold: 600;
+	--ds-fw-bold: 700;
+	--ds-space-1: 4px;
+	--ds-space-2: 8px;
+	--ds-space-3: 12px;
+	--ds-space-4: 16px;
+	--ds-space-5: 20px;
+	/* 半档：2 / 6 / 10。三插件实测合并后 6px 697 处、10px 569 处、2px 412 处，
+	   都是真实节奏值（10px 是 Obsidian 移动端默认触感，6px 是「比 8 紧一档」）。
+	   档位共七档 2/4/6/8/10/12/16，纪律是「只用这七个数」，不是「只能用 4 和 8」。 */
+	--ds-space-half-1: 2px;
+	--ds-space-half-2: 6px;
+	--ds-space-half-3: 10px;
+	--ds-radius-sm: 4px;
+	--ds-radius-md: 6px; /* 合并期复刻 --vc-radius-md（styles.css:1224）；合并完成后与 radius-sm 归一 */
+	--ds-radius-card: 8px;
+	--ds-radius-pill: 999px;
+}
+
+/* ---------- L1 semantic：意图，跟随主题 ---------- */
+.vc-obd-root,
+.vc-ds-scope {
+	/* 卡边界 18%（实机验收值：靠阴影分层，边框要收淡，不能比卡内线更重） */
+	--ds-hair-strong: color-mix(in srgb, var(--text-normal) 18%, var(--background-primary));
+	/* 分隔线 24%（块与块之间、日历格） */
+	--ds-hair-line: color-mix(in srgb, var(--text-normal) 24%, var(--background-primary));
+	--ds-hair-soft: color-mix(in srgb, var(--text-normal) 8%, var(--background-primary));
+	--ds-head-bg: color-mix(in srgb, var(--ds-color-moss) 15%, var(--background-primary));
+	--ds-text-meta: var(--text-faint);
+	--ds-shadow-card: 0 1px 3px var(--background-modifier-box-shadow, rgba(0, 0, 0, 0.08));
+	--ds-shadow-head: inset 0 -1px 0 color-mix(in srgb, var(--text-normal) 7%, transparent), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* ============================================================
+   ds-group · 分组卡（一组一张卡）
+   用法：
+     <div class="ds-group" data-shape="card" data-state="default">
+       <div class="ds-group__head">
+         <span class="ds-group__title">文件名</span>
+         <span class="ds-group__meta">7 条 · 3.12w 字</span>
+         <button class="ds-btn" data-intent="icon">＋</button>
+       </div>
+       <div class="ds-group__body">裸行…</div>
+     </div>
+   ============================================================ */
+.ds-group {
+	background: var(--background-primary);
+	border: 1px solid var(--ds-hair-strong);
+	border-radius: var(--ds-radius-card);
+	padding: 0;
+	margin-bottom: var(--ds-space-3);
+	overflow: hidden;
+}
+
+.ds-group__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ds-space-1);
+	padding: 8px 10px;
+	background: var(--ds-head-bg);
+	box-shadow: var(--ds-shadow-head);
+}
+
+/* 标题独占一行的锚点：允许换行，不许截断成「261016参考笔…」 */
+.ds-group__title {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: var(--ds-font-title);
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--text-normal);
+	overflow-wrap: anywhere;
+}
+
+/* 统计强制换到第二行，与标题左对齐 */
+.ds-group__meta {
+	flex: 1 0 100%;
+	font-size: var(--ds-font-meta);
+	line-height: 1.35;
+	color: var(--ds-text-meta);
+	font-variant-numeric: tabular-nums;
+}
+
+.ds-group__body {
+	padding: 2px 6px 6px;
+}
+
+/* 变体：形态只覆盖变量与边框，不重写整套规则 */
+.ds-group[data-shape="card"] {
+	background: var(--background-primary);
+	border-color: var(--ds-hair-strong);
+}
+
+.ds-group[data-shape="flat"] {
+	background: transparent;
+	border-color: transparent;
+	border-radius: 0;
+	margin-bottom: var(--ds-space-2);
+}
+
+.ds-group[data-shape="rail"] {
+	background: transparent;
+	border-color: transparent;
+	border-radius: 0;
+	border-left: 1px solid var(--ds-hair-strong);
+	margin-bottom: var(--ds-space-2);
+	padding-left: var(--ds-space-2);
+}
+
+.ds-group[data-state="collapsed"] .ds-group__body {
+	display: none;
+}
+
+/* ============================================================
+   ds-item · 条目（裸行，卡内不加第二层框）
+   ============================================================ */
+.ds-item {
+	display: block;
+	padding: 8px 4px;
+	line-height: 1.35;
+	border-top: 1px solid var(--ds-hair-soft);
+}
+
+.ds-item:first-child {
+	border-top: 0;
+}
+
+.ds-item[data-level="1"] {
+	font-size: var(--ds-font-body);
+	font-weight: 400;
+}
+
+.ds-item[data-level="2"] {
+	padding-left: 18px;
+	font-size: var(--ds-font-small);
+}
+
+.ds-item[data-level="3"] {
+	padding-left: 30px;
+	font-size: var(--ds-font-small);
+	color: var(--text-muted);
+}
+
+/* ============================================================
+   ds-btn · 按钮（唯一基类 + intent / size 两维）
+
+   默认值不是拍脑袋定的，而是**合并前的实测值**（styles.css:12836 的 .vc-tool-btn）：
+     padding 4px 12px / radius var(--radius-s) / border 1px background-modifier-border
+   只重复这些既有值 → 批量挂 ds-btn 时外观零变化；差异全部走 data-intent / data-size。
+   如果 ds-btn 默认值比 vc-tool-btn 更“好看”，29 个按钮会一起换脸，那就不是合并而是改版。
+   ============================================================ */
+.ds-btn {
+	/* 只重复 vc-tool-btn 既有值；display / 高度 / 颜色一律不动，
+	   否则 29 个已挂类的按钮会因 inline-flex 与 inline-block 的基线差集体位移。 */
+	padding: 4px 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--ds-radius-sm);
+	cursor: pointer;
+}
+
+.ds-btn[data-size="sm"] {
+	padding: 2px 8px;
+}
+
+.ds-btn[data-intent="icon"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--ds-space-1);
+	/* 原值 3px 6px（.vc-tool-btn-icon 既有值）；2026-12-08 间距归位统一到 4px。
+	   3 个图标按钮因此各高 1px，属已接受的归位成本。 */
+	padding: 4px 6px;
+	color: var(--text-muted);
+}
+
+.ds-btn[data-intent="icon"] svg {
+	width: 14px;
+	height: 14px;
+}
+
+.ds-btn[data-intent="primary"] {
+	background: var(--ds-color-moss);
+	border-color: transparent;
+	color: #fff;
+}
+
+.ds-btn[data-intent="ghost"] {
+	background: transparent;
+	border-color: transparent;
+	color: var(--text-muted);
+}
+
+.ds-btn[data-state="active"] {
+	background: var(--ds-head-bg);
+	border-color: var(--ds-hair-strong);
+	color: var(--text-normal);
+}
+
+.ds-btn:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+/* ============================================================
+   ds-input · 文本框唯一基类
+
+   实测（2026-12-08）：本插件真正有类名的文本框只有 4 个搜索框 +
+   若干专用框，另有 68 个 input 完全没类名、直接吃 Obsidian 原生样式。
+   4 个搜索框的共性只有「1px modifier-border + radius 6px」：
+     vc-pt-search      padding 5px 8px
+     vc-ul-search      padding 5px 8px + width 100%
+     vc-stg-search     height 30px + padding 0 10px + width 100%
+     vc-fm-search      只有 :focus 规则
+   padding / height / width 三者不一致，因此基类**只收边界与圆角**，
+   其余留给各视图 —— 这样挂类前后逐像素一致；要统一高度是下一批的事。
+   ============================================================ */
+.ds-input {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--ds-radius-md);
+}
+
+/* ============================================================
+   ds-timeline · 时间簇骨架（时间跨文档大纲 / 读书日历共用）
+   差异走 data-density，不复制第二套 CSS：
+     roomy   —— 时间大号、簇间距 16（时间跨文档大纲）
+     compact —— 时间小号、簇间距 10（读书日历，条目少、要一屏多看几簇）
+   ============================================================ */
+.ds-timeline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px;
+	margin-bottom: var(--ds-space-4);
+}
+
+.ds-timeline__time {
+	flex: none;
+	font-size: var(--ds-font-h1);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+}
+
+.ds-timeline__count {
+	font-size: var(--ds-font-meta);
+	color: var(--ds-text-meta);
+}
+
+.ds-timeline__body {
+	flex: 1 0 100%;
+}
+
+.ds-timeline[data-density="compact"] {
+	margin-bottom: 10px;
+}
+
+.ds-timeline[data-density="compact"] .ds-timeline__time {
+	font-size: var(--ds-font-body);
+	font-weight: 500;
+}
+
+/* ---------- 跨插件契约层 v1（2026-12-08） ----------
+   口径：跨插件只用语义名（含义一致，值各归本插件）；
+   数字档 --ds-fs-N / --ds-sp-N / --ds-r-N 是插件内部档位，
+   三插件的 N 不等于同一个值，禁止当作跨插件契约引用。 */
+:root {
+	/* 语义字号 */
+	--ds-fs-meta: var(--ds-font-meta);		/* 11px 辅助 */
+	--ds-fs-small: var(--ds-font-small);	/* 12px 次要 */
+	--ds-fs-body: var(--ds-font-body);		/* 14px 正文 */
+	--ds-fs-title: var(--ds-font-title);	/* 15px 小标题 */
+	--ds-fs-h1: var(--ds-font-h1);			/* 16px 页标题 */
+
+	/* 数字字号档（兼容兄弟插件写法，本插件递增序） */
+	--ds-fs-1: 11px;
+	--ds-fs-2: 12px;
+	--ds-fs-3: 14px;
+	--ds-fs-4: 15px;
+	--ds-fs-5: 16px;
+
+	/* 语义间距（4/8/12/16 三插件同值，这才是可靠契约） */
+	--ds-sp-xs: var(--ds-space-1);		/* 4px */
+	--ds-sp-sm: var(--ds-space-2);		/* 8px */
+	--ds-sp-md: var(--ds-space-3);		/* 12px */
+	--ds-sp-lg: var(--ds-space-4);		/* 16px */
+
+	/* 数字间距档 */
+	--ds-sp-1: 4px;
+	--ds-sp-2: 8px;
+	--ds-sp-3: 12px;
+	--ds-sp-4: 16px;
+	--ds-sp-5: 20px;
+	--ds-sp-6: 24px;
+	--ds-sp-7: 32px;
+
+	/* 语义圆角 */
+	--ds-r-chip: var(--ds-radius-sm);		/* 4px 标签/胶囊 */
+	--ds-r-control: var(--ds-radius-md);	/* 6px 按钮/输入 */
+	--ds-r-card: var(--ds-radius-card);		/* 8px 卡片 */
+	--ds-r-pill: var(--ds-radius-pill);		/* 999px 药丸 */
+
+	/* 数字圆角档 */
+	--ds-r-1: 4px;
+	--ds-r-2: 6px;
+	--ds-r-3: 8px;
+	--ds-r-4: 999px;
+
+	/* 颜色语义（值归本插件：苔绿莫兰迪） */
+	--ds-color-accent: var(--ds-color-moss);
+	--ds-color-success: var(--ds-color-green);
+	--ds-color-warning: var(--ds-color-amber);
+	--ds-color-info: var(--ds-color-slate);
+	--ds-color-accent-tint: color-mix(in srgb, var(--ds-color-moss) 12%, var(--background-primary));
+}

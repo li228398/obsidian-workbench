@@ -1,0 +1,114 @@
+/**
+ * S7 · 跨文档大纲「密度」护栏（2026-10-29，BH-43 / BH-44 / BX-20 / BX-21 / BX-22）
+ *
+ * 用户验收原话：「行高偏大（28 条约 1700px → 900px）」「H2/H3 无缩进层级」
+ * 「顶部纯图标没有语义」「底部空白浪费」。
+ *
+ * 真渲染实测（400px 侧栏，深色）：
+ *  · 条目 `.vc-obd-item` **44px → 33px**（长标题从折 2–3 行改成单行省略）
+ *  · 组头 `.vc-obd-group-head` **86.8px → 36px**（两行/三行 → 单行）
+ *  · 28 条 + 2 组头：约 1400px → 约 996px
+ *  · 缩进 12px/级 → **16px/级**（H1=6 / H2=22 / H3=38，窄栏里才看得出层级）
+ *  · 手机顶部三个按钮**保留文字标签**（原来 `display:none` 只剩图标）
+ *
+ * 两个真因都是「非显然」的，容易被后来的改动无意改回去：
+ *  ① 行高不是 padding 大，而是**标题不截断**（`pre-wrap` 换行）；
+ *  ② 行高还有一半来自 **Obsidian 给原生 button 写死的 30px**（`↗` 跳转按钮）。
+ */
+import * as fs from "fs";
+import * as path from "path";
+
+const SRC = fs.readFileSync(path.join(__dirname, "../views/outline-by-date-view.ts"), "utf8");
+const CSS = fs.readFileSync(path.join(__dirname, "../styles.css"), "utf8");
+
+describe("2026-11-25：条目标题最多两行（取代 BX-22 的单行省略）", () => {
+	it("标题不再内联 nowrap/ellipsis；两行 clamp 由 CSS 接管，全文仍进 title", () => {
+		// 用户手机实测：单行省略会把长条目裁掉并撑出横向滚动条；两行 clamp 更可读。
+		expect(SRC).toMatch(/whiteSpace: "normal"/);
+		expect(SRC).not.toMatch(/whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"/);
+		expect(CSS).toMatch(/\.vc-obd-item-title \{[^}]*-webkit-line-clamp: 2/);
+		expect(CSS).toMatch(/\.vc-obd-item \{[^}]*overflow-x: hidden/);
+		expect(SRC).toMatch(/note\.title =\s*\n?\s*\(ev\.note \?\? "（空条目）"\)/);
+	});
+
+	it("2026-11-27：↗ 跳转按钮已移除，改为整行点击跳转（不再需要方形按钮护栏）", () => {
+		// 用户反馈：独立 ↗ 按钮多余，点整行即跳更直觉。
+		expect(SRC).not.toMatch(/createEl\("button", \{ text: "↗"/);
+		expect(SRC).toMatch(/wrap\.addEventListener\("click", \(\) => void this\.jumpToEntry\(ev\)\)/);
+	});
+});
+
+describe("组头与条目：都单行（2026-12-07 条目从 wrap 改 nowrap）", () => {
+	it("组头 flex-wrap 是 nowrap", () => {
+		expect(SRC).toMatch(/flexWrap: "nowrap"/);
+	});
+
+	it("2026-12-07：条目不换行 —— 徽标 | 标题(≤2 行) | 字数右列", () => {
+		// 允许 wrap 时，长标题会把 H2 徽标单独留在第一行、字数掉到第三行（窄栏实机图三行堆叠）；
+		// 宽度够时又恰好排得开 → 同一视图两种语法。改 nowrap + 字数固定右列才稳定。
+		expect(SRC).toMatch(/display: "flex", alignItems: "flex-start", flexWrap: "nowrap"/);
+		expect(SRC).toMatch(/flex: "1 1 auto", minWidth: "0"/);
+		expect(SRC).toMatch(/minWidth: "3\.2em", textAlign: "right"/);
+	});
+
+	it("组头文档名占剩余宽度并单行省略，不再 100% 独占一行", () => {
+		expect(SRC).toMatch(/flex: "1 1 auto",\s*\n\s*minWidth: "0",\s*\n\s*whiteSpace: "nowrap"/);
+	});
+
+	it("完整路径写进 title（截断后仍能看到全名）", () => {
+		expect(SRC).toMatch(/name\.title = file/);
+	});
+});
+
+describe("BH-44 底部留白有解释", () => {
+	it("列表末尾有「共 N 条大纲 · 已到末尾」", () => {
+		expect(SRC).toMatch(/vc-obd-end/);
+		expect(SRC).toMatch(/已到末尾/);
+		expect(CSS).toMatch(/\.vc-obd-end \{/);
+	});
+});
+
+describe("BX-21 层级缩进 18px/级（OBD-V3）", () => {
+	it("缩进步长 18：390 窄栏里 12/16 都看不出来，18 刚好半格", () => {
+		// OBD-V3（2026-12-07）：H1 起手 0，H2 起 18，H3 起 36；到 H4 封顶（+2 级）。
+		expect(SRC).toMatch(/lvRaw > 1 \? 18 \+ Math\.min\(lvRaw - 2, 2\) \* 18 : 0/);
+	});
+});
+
+describe("BX-20 手机顶部按钮保留文字", () => {
+	it("不再用 display:none 隐藏 label", () => {
+		expect(CSS).not.toMatch(/body\.is-mobile \.vc-outline-by-date-view \.vc-obd-btn-label \{\s*display: none/);
+	});
+
+	it("手机 label 显示且不换行", () => {
+		expect(CSS).toMatch(/body\.is-mobile \.vc-outline-by-date-view \.vc-obd-btn-label \{[^}]*display: inline/);
+		expect(CSS).toMatch(/body\.is-mobile \.vc-outline-by-date-view \.vc-obd-btn-label \{[^}]*white-space: nowrap/);
+	});
+});
+
+/**
+ * BX-27 统一视图头部（2026-10-30）：一行 = 概要 + 直给 + ⋯。
+ *
+ * 真渲染实测 360px 侧栏：旧两行 70px → 新一行 30px。护栏锁三件事，
+ * 都是"改着改着就会退回去"的地方：
+ *  ① `.vc-vh` 一旦允许 `flex-wrap: wrap`，360px 下必然回到两行（病根复发）；
+ *  ② `button` 不写死 `height`，会吃 Obsidian 的 30px 基线把整行顶高（组头 86.8px 的同款血案）；
+ *  ③ 概要漏掉 ellipsis 三件套任一件 → 长文案换行，头部又变两行。
+ */
+describe("BX-27 统一头部：只有一行、不会自己长高", () => {
+	it(".vc-vh 不换行、高度只有一档 30px", () => {
+		expect(CSS).toMatch(/\.vc-vh \{[^}]*flex-wrap: nowrap/);
+		expect(CSS).toMatch(/\.vc-vh \{[^}]*min-height: 30px/);
+	});
+
+	it("按钮高度写死 24px（防 Obsidian 的 button 30px 基线撑高整行）", () => {
+		expect(CSS).toMatch(/\.vc-vh-btn \{[^}]*height: 24px/);
+		expect(CSS).toMatch(/\.vc-vh-btn \{[^}]*min-height: 24px/);
+	});
+
+	it("概要单行省略三件套齐全（漏一件就换行）", () => {
+		expect(CSS).toMatch(/\.vc-vh-sum \{[^}]*overflow: hidden/);
+		expect(CSS).toMatch(/\.vc-vh-sum \{[^}]*white-space: nowrap/);
+		expect(CSS).toMatch(/\.vc-vh-sum \{[^}]*text-overflow: ellipsis/);
+	});
+});

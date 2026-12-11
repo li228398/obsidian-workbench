@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星图显示效果模拟器（星等 / 暗星 / 虫洞 / 时间切片）</title>
+<style>
+  :root{
+    --bg:#14161e; --panel:#1c1f29; --line:#2c3040; --text:#dcddde; --muted:#8b93a7;
+    --accent:#8b7fd6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{display:flex;height:100vh}
+  .stage{flex:1;position:relative;overflow:hidden}
+  svg{width:100%;height:100%;display:block;cursor:grab}
+  .panel{width:290px;background:var(--panel);border-left:1px solid var(--line);padding:14px;overflow-y:auto;flex:none}
+  h1{font-size:14px;margin:0 0 4px}
+  .sub{font-size:11px;color:var(--muted);margin-bottom:14px}
+  .sec{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .sec:last-child{border-bottom:none}
+  .sec-t{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+  .row{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .row label{font-size:11px;flex:1}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .val{font-size:10px;color:var(--muted);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+  .chk{display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:6px;cursor:pointer}
+  .chk input{accent-color:var(--accent)}
+  .legend{font-size:10px;color:var(--muted);line-height:1.7}
+  .legend b{color:var(--text);font-weight:500}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  button{background:#2a2f3d;color:var(--text);border:1px solid var(--line);border-radius:5px;
+    padding:5px 9px;font-size:11px;cursor:pointer;width:100%;margin-top:5px}
+  button:hover{background:#333a4a;border-color:#3d4356}
+  .row{display:flex;gap:6px;margin-top:5px}
+  .row button{width:auto;flex:1;margin-top:0}
+  .note{font-size:10px;color:var(--muted);line-height:1.6;background:#171a23;
+    border:1px solid var(--line);border-radius:5px;padding:7px 8px;margin-top:5px}
+  .scale{display:flex;height:16px;border-radius:3px;overflow:hidden;margin:7px 0 3px}
+  .scale i{flex:1}
+  .scale-t{display:flex;justify-content:space-between;font-size:9px;color:var(--muted)}
+  .stat{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stat b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage"><svg id="svg"></svg></div>
+  <aside class="panel">
+    <h1>🌌 星图显示效果模拟器</h1>
+    <div class="sub">调参 → 直观评估星等可读性 / 拥挤度 / 名称重叠</div>
+
+    <div class="sec">
+      <div class="sec-t">星等（健康分 → 透明度）</div>
+      <div class="row"><label>最低透明度（MAG_MIN）</label><span class="val" id="v-min">0.30</span></div>
+      <input type="range" id="magMin" min="0.1" max="0.6" step="0.02" value="0.3">
+      <div class="row"><label>分档起点（低于此分=最低）</label><span class="val" id="v-floor">40</span></div>
+      <input type="range" id="magFloor" min="0" max="70" step="5" value="40">
+      <div class="scale" id="scale"></div>
+      <div class="scale-t"><span>0分</span><span>健康分→透明度</span><span>100分</span></div>
+      <div class="note">星等映射：健康分 ≤ 分档起点 → 统一为最低透明度（避免大量低分块糊成一片且不完全隐形）；高于起点则线性升到 1.0。</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">节点与连线</div>
+      <div class="row"><label>恒星基础半径</label><span class="val" id="v-r">5.0</span></div>
+      <input type="range" id="blkR" min="3" max="9" step="0.5" value="5">
+      <div class="row"><label>暗星（无标签）折扣</label><span class="val" id="v-dim">0.55</span></div>
+      <input type="range" id="dimK" min="0.2" max="1" step="0.05" value="0.55">
+      <div class="row"><label>标签连线透明度</label><span class="val" id="v-eo">0.20</span></div>
+      <input type="range" id="edgeOp" min="0.04" max="0.6" step="0.02" value="0.2">
+      <label class="chk"><input type="checkbox" id="showHalo" checked> 星域晕染（光晕背景）</label>
+      <label class="chk"><input type="checkbox" id="showDomain" checked> 星域虚线边界</label>
+      <label class="chk"><input type="checkbox" id="showWorm" checked> 虫洞外发光圈（跨星域标签）</label>
+      <label class="chk"><input type="checkbox" id="showLabel" checked> 显示名称（Obsidian 风格，标签含 X/Y）</label>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">时间切片（历史地图·累积）</div>
+      <div class="row"><label>截止月份</label><span class="val" id="v-month">全部</span></div>
+      <input type="range" id="month" min="0" max="12" step="1" value="12">
+      <div class="stat" id="stat"></div>
+      <div class="note">累积语义：滑块拉到 M = 显示「M 月末及以前」已存在的全部高亮块。越往后拉，星域越丰满；往前拉退回早期稀疏星空。</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">图例</div>
+      <div class="legend">
+        <div><i class="sw" style="background:#e05a4f"></i><b>恒星</b>：有标签 · 按主题着色 · 白核=连入标签网 · 透明度=星等</div>
+        <div><i class="sw" style="background:#e05a4f;opacity:.3;border:1px dashed #b4bac8"></i><b>暗星</b>：无标签 · 半透明+灰虚边+无白核</div>
+        <div><i class="sw" style="background:#8b93a7;border-radius:1px;transform:rotate(45deg)"></i><b>跃迁点</b>：单星域标签（灰菱）</div>
+        <div><i class="sw" style="background:#8b7fd6;border-radius:1px;transform:rotate(45deg);box-shadow:0 0 5px 2px rgba(139,127,214,.6)"></i><b>虫洞</b>：跨星域共享标签（紫菱+外发光）</div>
+        <div><i class="sw" style="width:22px;background:linear-gradient(90deg,rgba(224,90,79,.22) 0 33%,rgba(224,90,79,.16) 33% 66%,rgba(224,90,79,.10) 66%)"></i><b>星域光晕</b>：三层同心圈层，内→外 0.22/0.16/0.10（由内向外递减，中心最浓）+ 外逸尘埃，半径 0.9r</div>
+        <div><i class="sw" style="background:transparent;border:1px solid #c8cde1"></i><b>内轨道</b>：实线细圈（跃迁点轨道带）</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-t">评估焦点</div>
+      <div class="note">请重点观察：① ,低分星（≤40分）在深空背景上是否仍可辨认；② 高分星与低分星的层次是否拉得开；③ 常驻名称（Obsidian 风格）是否重叠；④ 缩小全览时是否糊成一片。</div>
+      <div class="note">交互：滚轮缩放、拖拽平移、双击重置视图。</div>
+      <div class="row">
+        <button onclick="reseed()">🎲 重新生成随机数据</button>
+        <button onclick="resetView()">🔍 重置视图</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ===== 模拟数据（贴近真实：主题星域 + 标签二分图 + 健康分分布）=====
+const THEMES = [
+  { name:'中央之国', color:'#e05a4f' },
+  { name:'联邦星域', color:'#4f9de0' },
+  { name:'司法穹顶', color:'#e0b84f' },
+  { name:'学术星团', color:'#4fe07a' },
+];
+const TAG_POOL = ['量子','司法','历史','方法','阅读','设计','音乐','哲学','考据','随笔','架构','经济'];
+
+let BLOCKS = [], MONTHS = [];
+// 缩放/平移状态（与真实插件 view=[tx,ty,scale] 对齐）：scale 缩放、tx/ty 位移
+let viewScale = 1, viewTx = 0, viewTy = 0;
+let cachedLayout = null, cachedMi = -1, cachedW = 0, cachedH = 0;
+let rootG = null;
+function seed(){
+  BLOCKS = []; 
+  const now = new Date(2026, 7, 28).getTime();
+  const day = 86400000;
+  let id = 0;
+  // 每月生成一批（近 13 个月），模拟时间切片演变
+  for (let mi = 0; mi < 13; mi++){
+    const monthStart = new Date(2025, 6 + mi, 1).getTime();
+    const cnt = 4 + Math.floor(Math.random()*9); // 每月 4~12 块，后期更多（累积增长感）
+    for (let i = 0; i < cnt; i++){
+      const th = THEMES[Math.floor(Math.random()*THEMES.length)];
+      const nTags = Math.random() < 0.14 ? 0 : 1 + Math.floor(Math.random()*2); // 14% 无标签（暗星）
+      const tags = [];
+      for (let t = 0; t < nTags; t++){
+        const tg = TAG_POOL[Math.floor(Math.random()*TAG_POOL.length)];
+        if (!tags.includes(tg)) tags.push(tg);
+      }
+      // 健康分分布：偏中高，少量低分（模拟真实：多数块 50~90，少部分 20~40）
+      const r = Math.random();
+      const health = r < 0.12 ? 18 + Math.random()*22      // 12%: 18~40 危险/关注
+                   : r < 0.35 ? 40 + Math.random()*20      // 23%: 40~60
+                   : r < 0.75 ? 60 + Math.random()*22      // 40%: 60~82
+                   : 82 + Math.random()*18;                // 25%: 82~100
+      BLOCKS.push({
+        id: 'b'+(id++),
+        theme: th.name, color: th.color, tags,
+        health: Math.round(health),
+        degree: nTags,
+        chars: 60 + Math.floor(Math.random()*540), // 内容字数（供名称后缀展示）
+        createdAt: monthStart + Math.random()*(28*day),
+        title: ['星轨','穹顶','残卷','潮汐','棱镜','荒原','灯塔','回声','晶粒','夜航'][Math.floor(Math.random()*10)]
+      });
+    }
+  }
+  // 月份列表（升序）
+  const ms = new Set();
+  BLOCKS.forEach(b => { const d=new Date(b.createdAt); ms.add(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); });
+  MONTHS = [...ms].sort();
+  // 排序：早的在前（累积绘制顺序）
+  BLOCKS.sort((a,b)=>a.createdAt-b.createdAt);
+}
+
+// ===== 星等映射（与源码 magnitudeOf 同源）=====
+function magnitudeOf(score, magMin, floor){
+  const s = Math.max(0, Math.min(100, score));
+  if (s <= floor) return magMin;
+  return magMin + ((s - floor) / (100 - floor)) * (1 - magMin);
+}
+
+// ===== 力导向（简化：主题中心固定 + 块围绕中心 + 斥力）=====
+function layout(blocks, W, H){
+  const centers = {};
+  const n = THEMES.length;
+  const cx = W/2, cy = H/2, R = Math.min(W,H)*0.30;
+  THEMES.forEach((t,i)=>{
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    centers[t.name] = { x: cx + Math.cos(a)*R, y: cy + Math.sin(a)*R };
+  });
+  // 标签目标：跨主题标签放中心之间，单主题放主题中心
+  const tagThemes = {};
+  blocks.forEach(b => b.tags.forEach(t => { (tagThemes[t] = tagThemes[t] || new Set()).add(b.theme); }));
+  const tagPos = {};
+  Object.entries(tagThemes).forEach(([t, set])=>{
+    const arr = [...set];
+    if (arr.length === 1){ const c = centers[arr[0]]; tagPos[t] = { x:c.x, y:c.y, bridge:false }; }
+    else {
+      let sx=0, sy=0; arr.forEach(a=>{ sx+=centers[a].x; sy+=centers[a].y; });
+      tagPos[t] = { x:sx/arr.length, y:sy/arr.length, bridge:true };
+    }
+  });
+  // 块位置：围绕主题中心螺旋 + 抖动（近似力导向结果）
+  const per = {};
+  blocks.forEach(b=>{
+    const c = centers[b.theme];
+    const k = per[b.theme] = (per[b.theme]||0)+1;
+    const ang = k*2.399, rr = 30 + Math.sqrt(k)*30;
+    b._tx = c.x + Math.cos(ang)*rr;
+    b._ty = c.y + Math.sin(ang)*rr;
+    b.x = b._tx + (Math.random()-0.5)*30;
+    b.y = b._ty + (Math.random()-0.5)*30;
+  });
+  // 简易松弛：斥力 + 向目标收敛
+  for (let it=0; it<260; it++){
+    for (let i=0;i<blocks.length;i++){
+      const a = blocks[i];
+      for (let j=i+1;j<blocks.length;j++){
+        const b = blocks[j];
+        let dx=a.x-b.x, dy=a.y-b.y; let d=Math.hypot(dx,dy)||0.01;
+        const minD = 34;
+        if (d < minD){ const f=(minD-d)*0.28; a.x+=dx/d*f; a.y+=dy/d*f; b.x-=dx/d*f; b.y-=dy/d*f; }
+      }
+      // 向锚点
+      a.x += (a._tx - a.x)*0.045; a.y += (a._ty - a.y)*0.045;
+      // 无标签块往外缘推（对应 targetR × 1.22）
+      if (a.tags.length===0){ const c=centers[a.theme]; const vx=a.x-c.x, vy=a.y-c.y; const vd=Math.hypot(vx,vy)||1;
+        const tr=(30+Math.sqrt((per[a.theme]||1))*30)*1.22; a.x += (vx/vd)*(tr-vd)*0.03; a.y += (vy/vd)*(tr-vd)*0.03; }
+    }
+  }
+  return { centers, tagPos };
+}
+
+// ===== 渲染 =====
+const svg = document.getElementById('svg');
+const NS = 'http://www.w3.org/2000/svg';
+function el(n, attrs){ const e=document.createElementNS(NS,n); for(const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+function render(){
+  const cfg = {
+    magMin: +document.getElementById('magMin').value,
+    floor:  +document.getElementById('magFloor').value,
+    blkR:   +document.getElementById('blkR').value,
+    dimK:   +document.getElementById('dimK').value,
+    edgeOp: +document.getElementById('edgeOp').value,
+    halo:   document.getElementById('showHalo').checked,
+    domain: document.getElementById('showDomain').checked,
+    worm:   document.getElementById('showWorm').checked,
+    label:  document.getElementById('showLabel').checked,
+    mi:     +document.getElementById('month').value,
+  };
+  document.getElementById('v-min').textContent = cfg.magMin.toFixed(2);
+  document.getElementById('v-floor').textContent = cfg.floor;
+  document.getElementById('v-r').textContent = cfg.blkR.toFixed(1);
+  document.getElementById('v-dim').textContent = cfg.dimK.toFixed(2);
+  document.getElementById('v-eo').textContent = cfg.edgeOp.toFixed(2);
+
+  // 时间切片（累积）
+  let shown = BLOCKS;
+  if (cfg.mi < MONTHS.length){
+    const [y,m] = MONTHS[cfg.mi].split('-').map(Number);
+    const end = new Date(y, m, 1).getTime();
+    shown = BLOCKS.filter(b => b.createdAt < end);
+  }
+  document.getElementById('v-month').textContent = cfg.mi >= MONTHS.length ? '全部' : MONTHS[cfg.mi];
+
+  // 统计
+  const noTag = shown.filter(b=>b.tags.length===0).length;
+  const low = shown.filter(b=>b.health<=cfg.floor).length;
+  document.getElementById('stat').innerHTML =
+    `<b>${shown.length}</b> 块 · 暗星 <b>${noTag}</b> · 最低档(≤${cfg.floor}分) <b>${low}</b> · ` +
+    `标签 <b>${new Set(shown.flatMap(b=>b.tags)).size}</b>`;
+
+  // 渲染
+  const W = svg.clientWidth || 900, H = svg.clientHeight || 700;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+
+  // 根图层：所有内容放进 root，缩放/平移只作用在 root 上（不重算布局，避免抖动）
+  rootG = el('g',{id:'rootLayer'});
+  svg.appendChild(rootG);
+
+  // 深空背景
+  const bg = el('g',{}); let sd=20260819;
+  const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  for(let i=0;i<150;i++) bg.appendChild(el('circle',{cx:rnd()*W,cy:rnd()*H,r:(0.5+rnd()*1.6).toFixed(2),fill:'#cdd6ff',opacity:(0.06+rnd()*0.2).toFixed(2)}));
+  rootG.appendChild(bg);
+
+  if (shown.length===0){ 
+    const t=el('text',{x:W/2,y:H/2,fill:'#8b93a7','text-anchor':'middle',fontSize:14}); 
+    t.textContent='该时间点尚无高亮块'; rootG.appendChild(t);
+    applyView(); return; 
+  }
+
+  // 布局缓存：仅当月份切片或画布尺寸变化时才重算，缩放/平移不再触发重排
+  if (!cachedLayout || cachedMi !== cfg.mi || cachedW !== W || cachedH !== H){
+    cachedLayout = layout(shown, W, H);
+    cachedMi = cfg.mi; cachedW = W; cachedH = H;
+  }
+  const { centers, tagPos } = cachedLayout;
+
+  // 星域晕染 + 边界
+  THEMES.forEach(t=>{
+    const c = centers[t.name];
+    const cnt = shown.filter(b=>b.theme===t.name).length;
+    if (!cnt) return;
+    const r = Math.max(70, Math.sqrt(cnt)*52) + 16;
+    // 光晕：三层同心圈层，每档透明度恒定、由内向外递减（内 0.22 / 中 0.16 / 外 0.10）+ 外逸尘埃，半径 0.9r
+    if (cfg.halo){
+      const hr = r*0.90, r1 = hr*0.34, r2 = hr*0.67;
+      const hg = el('g',{filter:'blur(3px)'});
+      hg.appendChild(el('circle',{cx:c.x,cy:c.y,r:r1,fill:t.color,opacity:0.22}));
+      hg.appendChild(el('circle',{cx:c.x,cy:c.y,r:(r1+r2)/2,fill:'none',stroke:t.color,'stroke-width':r2-r1,'stroke-opacity':0.16}));
+      hg.appendChild(el('circle',{cx:c.x,cy:c.y,r:(r2+hr)/2,fill:'none',stroke:t.color,'stroke-width':hr-r2,'stroke-opacity':0.10}));
+      hg.appendChild(el('circle',{cx:c.x,cy:c.y,r:hr+(hr-r2)*0.5,fill:'none',stroke:t.color,'stroke-width':hr-r2,'stroke-opacity':0.06}));
+      rootG.appendChild(hg);
+    }
+    if (cfg.domain){
+      // 内轨道（实线，跃迁点所在轨道带）
+      rootG.appendChild(el('circle',{cx:c.x,cy:c.y,r:Math.max(12,r*0.62),fill:'none',stroke:t.color,'stroke-width':1.0,'stroke-opacity':0.24}));
+      // 外缘边界（虚线，移到光晕外避免被外圈淹没）
+      rootG.appendChild(el('circle',{cx:c.x,cy:c.y,r:r+6,fill:'none',stroke:t.color,'stroke-width':1.1,'stroke-dasharray':'4 8','stroke-opacity':0.22}));
+    }
+  });
+
+  // 标签连线（虫洞虚线）
+  const eg = el('g',{});
+  shown.forEach(b=>{
+    b.tags.forEach(t=>{
+      const p = tagPos[t]; if(!p) return;
+      eg.appendChild(el('line',{x1:b.x,y1:b.y,x2:p.x,y2:p.y,stroke:p.bridge?'#8b7fd6':'#8b93a7',
+        'stroke-width':0.6,'stroke-opacity':cfg.edgeOp,'stroke-dasharray':'4 6'}));
+    });
+  });
+  rootG.appendChild(eg);
+
+  // 星系核（主题中心）
+  THEMES.forEach(t=>{
+    const c = centers[t.name];
+    const cnt = shown.filter(b=>b.theme===t.name).length; if(!cnt) return;
+    const cr = Math.min(42, Math.max(16, 9 + Math.sqrt(cnt)*2.0));
+    const g = el('g',{transform:`translate(${c.x},${c.y})`});
+    g.appendChild(el('circle',{r:cr*2.8,fill:t.color,opacity:0.2,filter:'blur(9px)'}));
+    g.appendChild(el('circle',{r:cr,fill:t.color,opacity:0.88,stroke:'rgba(255,255,255,0.45)','stroke-width':1.1}));
+    const tx=el('text',{class:'clbl',y:cr+17,'text-anchor':'middle',fontSize:12,fill:'#dcddde'});
+    tx.textContent=`${t.name} · ${cnt}颗`; g.appendChild(tx);
+    rootG.appendChild(g);
+  });
+
+  // 跃迁点（标签）
+  Object.entries(tagPos).forEach(([t,p])=>{
+    const cnt = shown.filter(b=>b.tags.includes(t)).length; if(!cnt) return;
+    const ths = new Set(shown.filter(b=>b.tags.includes(t)).map(b=>b.theme));
+    const g = el('g',{transform:`translate(${p.x},${p.y})`});
+    g.appendChild(el('title',{})).textContent = `${t} · 桥接 ${ths.size} 星域 · 牵起 ${cnt} 块`;
+    if (p.bridge && cfg.worm) g.appendChild(el('circle',{r:3.6*2.1,fill:'none',stroke:'#8b7fd6','stroke-width':1,opacity:0.4,filter:'blur(1.2px)'}));
+    g.appendChild(el('polygon',{points:'0,-3.6 3.6,0 0,3.6 -3.6,0',
+      fill: p.bridge?'#8b7fd6':'#8b93a7', stroke: p.bridge?'#a99ff0':'rgba(255,255,255,0.45)','stroke-width':1,opacity:0.85}));
+    if (cfg.label){
+      // Obsidian 风格：纯文字置于节点正下方，无背景框；保留 X/Y 后缀
+      const txt = `${t} ${ths.size}/${cnt}`;
+      const tx=el('text',{class:'tlbl',y:13,'text-anchor':'middle',fontSize:10,fill:'#dcddde',
+        'paint-order':'stroke',stroke:'#14161e','stroke-width':1.5,'stroke-linejoin':'round'});
+      tx.textContent=txt; g.appendChild(tx);
+    }
+    rootG.appendChild(g);
+  });
+
+  // 恒星 / 暗星
+  shown.forEach(b=>{
+    const mag = magnitudeOf(b.health, cfg.magMin, cfg.floor);
+    const noTag = b.tags.length===0;
+    const r = cfg.blkR + Math.min(7, Math.sqrt(b.degree+1)*2.2);
+    const g = el('g',{transform:`translate(${b.x},${b.y})`});
+    // 光晕
+    g.appendChild(el('circle',{r:r*(1.5+Math.min(1.2,b.degree*0.12)),fill:b.color,
+      opacity:((noTag?0.07:0.14)+Math.min(0.3,b.degree*0.03))*(noTag?0.5:1)*(0.45+mag*0.55),filter:'blur(3px)'}));
+    // 主体（透明度=星等；暗星再打折）
+    g.appendChild(el('circle',{r,fill:b.color,
+      'fill-opacity': noTag ? mag*cfg.dimK : mag,
+      stroke: noTag?'rgba(180,186,200,0.5)':'rgba(255,255,255,0.4)','stroke-width':noTag?0.9:1.1,
+      'stroke-dasharray': noTag?'2 2':''}));
+    // 白核（仅非暗星）
+    if (!noTag) g.appendChild(el('circle',{r:Math.max(1.4,r*0.45),fill:'#fff',opacity:0.35+Math.min(0.5,b.degree*0.04)}));
+    // 名称（Obsidian 风格：节点正下方纯文字，无背景框）+ 字数后缀
+    if (cfg.label){
+      const tx=el('text',{class:'nlbl',y:r+14,'text-anchor':'middle',fontSize:11,fill:'#dcddde',
+        'paint-order':'stroke',stroke:'#14161e','stroke-width':2,'stroke-linejoin':'round'});
+      tx.textContent=`${b.title} (${b.chars}字)`; g.appendChild(tx);
+    }
+    g.appendChild(el('title',{})).textContent = `${b.title} · ${b.health}分 · ${b.chars}字 · 星等透明度 ${Math.round(mag*100)}%${noTag?' · 暗星(无标签)':''}`;
+    rootG.appendChild(g);
+  });
+
+  applyView();
+}
+
+// 应用缩放/平移（仅在 root 层做 transform，不重算布局）
+// 【字体屏幕恒定】对齐 Obsidian 与真实插件：字号反比于缩放，放大时文字不再被放大成"巨字"
+function applyView(){
+  if (!rootG) return;
+  rootG.setAttribute('transform', `translate(${viewTx},${viewTy}) scale(${viewScale})`);
+  const inv = Math.max(0.32, Math.min(1, 1 / viewScale));
+  rootG.querySelectorAll('text.nlbl').forEach(t=>t.setAttribute('font-size', (11*inv).toFixed(2)));
+  rootG.querySelectorAll('text.tlbl').forEach(t=>t.setAttribute('font-size', (10*inv).toFixed(2)));
+  rootG.querySelectorAll('text.clbl').forEach(t=>t.setAttribute('font-size', (12*inv).toFixed(2)));
+}
+
+// —— 缩放 & 平移交互 ——
+function setupInteractions(){
+  const svg = document.getElementById('stage');
+  if (!svg) return;
+  let dragging = false, lastX = 0, lastY = 0;
+  svg.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const mx = (e.clientX - rect.left), my = (e.clientY - rect.top);
+    // 以鼠标为中心缩放：先把鼠标点映射到 root 坐标系，再保持该点不动
+    const k = e.deltaY < 0 ? 1.1 : 1/1.1;
+    const newScale = Math.max(0.2, Math.min(6, viewScale * k));
+    // 屏幕坐标 -> 内容坐标，缩放后补偿平移使鼠标点不动
+    viewTx = mx - (mx - viewTx) * (newScale / viewScale);
+    viewTy = my - (my - viewTy) * (newScale / viewScale);
+    viewScale = newScale;
+    applyView();
+  }, { passive:false });
+
+  svg.addEventListener('pointerdown', (e)=>{
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    svg.setPointerCapture(e.pointerId);
+    svg.style.cursor = 'grabbing';
+  });
+  svg.addEventListener('pointermove', (e)=>{
+    if (!dragging) return;
+    viewTx += (e.clientX - lastX);
+    viewTy += (e.clientY - lastY);
+    lastX = e.clientX; lastY = e.clientY;
+    applyView();
+  });
+  const end = (e)=>{ dragging = false; svg.style.cursor = 'grab'; try{ svg.releasePointerCapture(e.pointerId); }catch(_){} };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+  svg.addEventListener('dblclick', ()=>{ viewScale=1; viewTx=0; viewTy=0; applyView(); });
+  svg.style.cursor = 'grab';
+}
+
+// 重置视图（按钮调用）
+function resetView(){
+  viewScale = 1; viewTx = 0; viewTy = 0; applyView();
+}
+
+// 色阶预览
+function drawScale(){
+  const s=document.getElementById('scale'); s.innerHTML='';
+  for(let i=0;i<=10;i++){
+    const v = magnitudeOf(i*10, +document.getElementById('magMin').value, +document.getElementById('magFloor').value);
+    const c=document.createElement('i'); c.style.background=`rgba(224,90,79,${v})`; s.appendChild(c);
+  }
+}
+function reseed(){ seed(); document.getElementById('month').max = MONTHS.length; render(); drawScale(); }
+
+['magMin','magFloor','blkR','dimK','edgeOp','month'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{ render(); drawScale(); });
+});
+['showHalo','showDomain','showWorm','showLabel'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', render);
+});
+window.addEventListener('resize', render);
+seed();
+document.getElementById('month').max = MONTHS.length;
+document.getElementById('month').value = MONTHS.length;
+render(); drawScale();
+setupInteractions();
+</script>
+</body>
+</html>

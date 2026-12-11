@@ -1,0 +1,815 @@
+/* 域：dpr（2026-12-08 从 src/styles.css 迁出，块内顺序与原文件一致）
+ */
+
+
+
+/* ===== 文档重复：每处出现的「删除这处」=====
+   它嵌在「整行可点跳转」的 div[role=button] 里，所以：① 尺寸必须自己压住
+   （Obsidian 基线给 button 写死 height: var(--input-height) = 30px）；
+   ② 点击已在 JS 侧 stopPropagation，不会连带触发跳转。 */
+.vc-dpr-occ-del {
+	/* 2026-12-01 用户：带框按钮不好看 → 无框 quiet（灰字 + hover 淡底） */
+	flex: 0 0 auto;
+	align-self: flex-start;
+	height: auto;
+	min-height: 22px;
+	padding: 1px 8px;
+	font-size: var(--vc-fs-2xs);
+	line-height: 1.6;
+	color: var(--text-muted);
+	border: 0;
+	background: transparent;
+	background: none;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-xs);
+	box-shadow: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.vc-dpr-occ-del:hover {
+	color: var(--vc-clay-text);
+	border-color: var(--vc-clay);
+	background: color-mix(in srgb, var(--vc-clay) 10%, transparent);
+}
+.vc-dpr-occ-del:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+/* ===== 本文重复视图：模式切换（本文重复 / 全库清单）+ 全库清单列表（2026-10-08）===== */
+.vc-dpr-modes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--vc-space-2); margin-left: auto; }
+.vc-dpr-mode {
+	flex: 0 0 auto;
+	height: auto;
+	padding: 1px 10px;
+	font-size: var(--vc-fs-xs);
+	line-height: 1.6;
+	color: var(--text-muted);
+	background: none;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-xs);
+	box-shadow: none;
+	cursor: pointer;
+}
+.vc-dpr-mode:hover { color: var(--text-normal); border-color: var(--text-faint); }
+.vc-dpr-mode.is-active {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+}
+/* 跨文档工具条：状态 / 重新扫描·取消 / 完全相同·相似·影响面 原先挤在一条不换行的 flex 行里；
+   桌面右栏「窗口宽、侧栏窄」时 @media(max-width:640px) 不触发 → 状态被压成竖排窄柱、
+   筛选组竖着叠（用户实测 2026-10-17）。改为不依赖 viewport 的分区换行。 */
+.vc-dpr-vault-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--vc-space-4);
+	margin-bottom: var(--vc-space-8);
+}
+.vc-dpr-vault-bar .vc-dpr-note {
+	flex: 1 1 100%; /* 状态说明独占一行，不再被按钮挤成窄柱 */
+	order: -1;
+}
+.vc-dpr-vault-list { display: flex; flex-direction: column; gap: var(--vc-space-1); }
+.vc-dpr-vault-row {
+	display: flex;
+	align-items: baseline;
+	gap: var(--vc-space-6);
+	padding: 6px 8px;
+	border: 1px solid transparent;
+	border-radius: var(--vc-radius-md);
+	cursor: pointer;
+}
+.vc-dpr-vault-row:hover,
+.vc-dpr-vault-row:focus-visible {
+	background: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border);
+}
+.vc-dpr-vault-row:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.vc-dpr-vault-name {
+	font-size: var(--vc-fs-md);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-dpr-vault-meta {
+	margin-left: auto;
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ===== 跨文档重复片段：清单 + 文档内 ×N 角标（2026-10-09）===== */
+.vc-dpr-frag-list { display: flex; flex-direction: column; gap: var(--vc-space-6); }
+.vc-dpr-frag-row {
+	padding: 8px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-md);
+	background: var(--background-secondary);
+}
+.vc-dpr-frag-head { display: flex; align-items: baseline; gap: var(--vc-space-6); }
+.vc-dpr-frag-n {
+	font-size: var(--vc-fs-md);
+	font-weight: 600;
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+}
+.vc-dpr-frag-files { font-size: var(--vc-fs-xs); color: var(--text-muted); }
+/* 已忽略（2026-10-29 BH-38）：卡片降权但**不隐藏** —— 用户要能在这里恢复提示。
+   降权不能只靠 opacity（会让整段文字糊成一片），改成虚线边框 + 淡底，语义是「暂时静音」。 */
+.vc-dpr-base-row.is-ignored {
+	border-style: dashed;
+	background: transparent;
+}
+.vc-dpr-frag-ignored {
+	flex: 0 0 auto;
+	padding: 0 6px;
+	font-size: var(--vc-fs-2xs);
+	line-height: 1.5;
+	color: var(--text-muted);
+	background: var(--background-modifier-hover);
+	border-radius: var(--vc-radius-pill);
+	white-space: nowrap;
+}
+/* 相似度：让用户判断"有多像"，也便于决定要不要调阈值 */
+.vc-dpr-frag-score {
+	margin-left: auto;
+	flex: 0 0 auto;
+	padding: 0 6px;
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-pill);
+}
+.vc-dpr-frag-text {
+	display: block;
+	margin-top: var(--vc-space-4);
+	font-size: var(--vc-fs-md);
+	color: var(--text-normal);
+	max-height: 4.5em;
+	overflow: hidden;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.vc-dpr-frag-locs { display: flex; flex-wrap: wrap; gap: var(--vc-space-4); margin-top: var(--vc-space-6); }
+.vc-dpr-frag-loc {
+	display: flex;
+	align-items: baseline;
+	gap: var(--vc-space-4);
+	padding: 2px 6px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-xs);
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.vc-dpr-frag-loc:hover,
+.vc-dpr-frag-loc:focus-visible { background: var(--background-modifier-hover); color: var(--text-normal); }
+.vc-dpr-frag-loc:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.vc-dpr-frag-loc-f { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-dpr-frag-loc-l { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+/* 每组的动作行（引用化 = 改文件的写操作，与只读信息分开） */
+.vc-dpr-frag-acts { display: flex; gap: var(--vc-space-6); margin-top: var(--vc-space-6); }
+
+/* 过滤框：大库一次可出 200 组，需要能按原文 / 文件名找（防抖在代码里，160ms） */
+.vc-dpr-frag-filterbar {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-8);
+	margin-top: var(--vc-space-8);
+}
+.vc-dpr-frag-filter-input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.vc-dpr-frag-filter-note {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+.vc-dpr-frag-row.is-hidden {
+	display: none;
+}
+/* 预览原文被裁到 4.5em；点一下展开看全（与「本文重复」的展开同口径） */
+.vc-dpr-frag-text {
+	cursor: pointer;
+}
+.vc-dpr-frag-text.is-expanded {
+	max-height: none;
+}
+
+/* BH-36：短片段不给「展开全文」（点了没变化，纯噪音） */
+.vc-dpr-expbtn.is-gone {
+	display: none;
+}
+/* 本文档卡片的预览同样支持 is-expanded（统一走 makeExpandable 的 class） */
+.vc-dpr-text.is-expanded {
+	-webkit-line-clamp: unset;
+	max-height: 100vh;
+}
+/* 「展开全文 ▾」常显小按钮：光靠整块点击没有可供性，用户会以为「被裁剪了像 bug」（2026-10-13） */
+.vc-dpr-expbtn {
+	display: inline-flex;
+	align-items: center;
+	margin-top: var(--vc-space-2);
+	padding: 2px 4px;
+	font-size: var(--vc-fs-2xs);
+	font-family: inherit;
+	color: var(--text-muted);
+	background: none;
+	border: none;
+	box-shadow: none;
+	height: auto;
+	cursor: pointer;
+}
+.vc-dpr-expbtn:hover {
+	
+}
+/* 「⋯ 更多操作」按钮（2026-10-13 按钮收敛：低频操作进菜单） */
+.vc-dpr-more-btn {
+	min-width: 26px;
+	justify-content: center;
+}
+/* 一级范围切换（本文档 / 跨文档）比二级页签重一档；二级单独占一行 */
+.vc-dpr-scope-btn {
+	font-weight: 600;
+}
+.vc-dpr-modes.vc-dpr-submodes {
+	width: 100%;
+	margin-inline-start: 0;
+	justify-content: flex-start;
+}
+/* 手动基准卡片：左侧强调竖条，与「自动扫描」的卡片一眼区分 */
+.vc-dpr-base-row {
+	border-inline-start: 3px solid var(--interactive-accent);
+}
+/* 删除重复后，保留处的短暂黄底闪高亮（编辑器内 markText 装饰，1.6s 后自清） */
+.vc-dpr-flash {
+	background-color: var(--text-highlight-bg, rgba(255, 208, 0, 0.4));
+	border-radius: var(--vc-radius-xs);
+}
+/* 「引用化」是该行唯一的写操作 → 给主按钮观感，与只读动作（追查 / 待查）区分。
+   选择器带 `.vc-dpr-frag-acts` 提高优先级，避免被文件中更靠后的 `.vc-dpr-act` 基样式盖掉。 */
+.vc-dpr-frag-acts .vc-dpr-frag-link {
+	color: var(--text-normal);
+	font-weight: 600;
+	border: 1px solid var(--text-faint);
+}
+.vc-dpr-frag-acts .vc-dpr-frag-link:hover {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+}
+/* 位置胶囊：一处出现在很多文件时先折叠，避免卡片被几十枚胶囊撑爆 */
+.vc-dpr-frag-more {
+	color: var(--text-accent);
+	border-style: dashed;
+}
+
+/* ===== 本文重复卡片：操作行分主次 =====
+   只有「去重」会改正文 → 给它主按钮；复制 / 对照 / 待查 / 追查 / 忽略 全是只读或轻操作，
+   一律幽灵按钮（原先五颗同权重，视觉上分不出哪个会动正文）。 */
+.vc-dpr-actions .vc-dpr-act {
+	color: var(--text-muted);
+	background: none;
+	border: 1px solid transparent;
+}
+.vc-dpr-actions .vc-dpr-act:hover {
+	color: var(--text-accent);
+	border-color: var(--background-modifier-border);
+	background: var(--background-modifier-hover);
+}
+.vc-dpr-actions .vc-dpr-del {
+	color: var(--text-normal);
+	font-weight: 600;
+	background: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border);
+}
+.vc-dpr-actions .vc-dpr-del:hover {
+	color: var(--vc-clay-text);
+	border-color: var(--vc-clay);
+}
+
+/* ---------- 「本文重复」视图（右侧栏） ---------- */
+.vc-dpr-root {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-md);
+	padding: 10px 12px;
+}
+/* 头部显式两行（BH-34）：第一行 标题 + 一级范围（右）+ 状态开关 / 更多；
+   第二行 二级页签。以前靠 flex-wrap 自然折行，动作按钮落到哪行全看宽度。 */
+/* 重复片段头部卡（2026-11-02 用户：裸胶囊像堆叠的 div）：根容器自带 10/12 内边距，
+   卡片再叠外边距会缩一圈 → 本地清零，只留底部间距。 */
+.vc-hcard.vc-dpr-headcard {
+	margin: 0 0 var(--vc-space-6);
+}
+/* 卡体里的筛选行：与 .vc-dpr-head-row 同一套（沿用旧类名，样式不必重写） */
+.vc-dpr-headbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-6);
+	padding: var(--vc-space-6) var(--vc-space-8);
+}
+
+.vc-dpr-head {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--vc-space-6);
+}
+
+.vc-dpr-head-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap; /* 窄侧栏仍允许换行；否则标题被挤成竖排单字（用户实测 2026-10-09） */
+	gap: var(--vc-space-sm);
+	min-width: 0;
+}
+
+/* 头部「⋯」：图标按钮，与同排胶囊同高 */
+.vc-dpr-more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 24px;
+	height: 22px;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-pill);
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.vc-dpr-more:hover {
+	color: var(--text-normal);
+	border-color: var(--interactive-accent);
+}
+.vc-dpr-title {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	font-size: var(--vc-fs-lg);
+	font-weight: 600;
+}
+/* 口径锚点：只扫当前文档（区别于「重复文件」的全库口径） */
+.vc-dpr-scope {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-pill);
+	padding: 1px 6px;
+}
+.vc-dpr-addall {
+	margin-left: auto;
+	font-size: var(--vc-fs-2xs);
+	padding: 2px 8px;
+	border-radius: var(--vc-radius-pill);
+	cursor: pointer;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+.vc-dpr-addall:hover {
+	color: var(--text-normal);
+	border-color: var(--background-modifier-border-hover);
+}
+/* 编辑器内高亮的一键开关：摆在使用现场（功能默认关闭，藏设置页会导致「以为没生效」） */
+.vc-dpr-toggle {
+	font-size: var(--vc-fs-2xs);
+	padding: 2px 8px;
+	border-radius: var(--vc-radius-pill);
+	cursor: pointer;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	font-family: inherit;
+	white-space: nowrap;
+}
+.vc-dpr-toggle:hover {
+	color: var(--text-normal);
+	border-color: var(--background-modifier-border-hover);
+}
+.vc-dpr-toggle.is-on {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+}
+/* 状态栏：本文重复组数（点击跳「本文重复」视图）。只在有重复时出现，平时隐藏 —— 不长期占格。
+   移动端没有状态栏，attachStatusBar 会直接跳过，这里不必写移动端适配。 */
+.vc-dpr-status {
+	cursor: pointer;
+	font-size: var(--vc-fs-xs);
+	font-weight: 600;
+	color: var(--vc-moss-text);
+}
+.vc-dpr-status:hover {
+	color: var(--text-normal);
+}
+.vc-dpr-status.is-off {
+	display: none;
+}
+.vc-dpr-file {
+	font-size: var(--vc-fs-md);
+	color: var(--text-muted);
+	margin-top: -6px;
+}
+.vc-dpr-holder {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-8);
+}
+/* 统计条（2026-11-02 用户：这个数据卡片是不是太大了，希望可以收起）
+   原来是「浅苔底容器 + 4 个白底指标格」（3 上 1 下，数字 22px），实测占约 180px，
+   而它只是 4 个数字。压成一行 chips 约 26px —— 省下的高度比任何折叠都多，
+   所以不再加折叠按钮：收起一行高的东西只省 26px，却要多一颗按钮。
+   分隔符用 CSS 伪元素：少一层 span，窄屏换行时也不会出现以「·」打头的行。 */
+.vc-dpr-stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 0;
+	padding: 2px 0 4px;
+	font-variant-numeric: tabular-nums;
+}
+.vc-dpr-stat {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--vc-space-4);
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+.vc-dpr-stat + .vc-dpr-stat::before {
+	content: "·";
+	margin: 0 8px;
+	color: var(--text-faint);
+}
+.vc-dpr-stat-n {
+	font-size: var(--vc-fs-md);
+	font-weight: 600;
+	color: var(--text-normal);
+	line-height: 1.2;
+}
+/* 第一项（组重复）保留苔绿强调，其余用正文色 —— 与旧版只强调一格一致 */
+.vc-dpr-stat:first-child .vc-dpr-stat-n {
+	color: color-mix(in srgb, var(--vc-moss) 78%, var(--text-normal));
+}
+
+.vc-dpr-note {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-faint);
+	line-height: 1.55;
+	padding: 6px 8px;
+	border-radius: var(--vc-radius-md);
+	background: var(--background-secondary);
+	border: 1px dashed var(--background-modifier-border);
+}
+.vc-dpr-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-8);
+}
+.vc-dpr-row {
+	
+	flex-direction: column;
+	gap: var(--vc-space-4);
+	padding: 8px 8px;
+	border: 1px solid var(--background-modifier-border);
+	border-left-width: 3px;
+	border-radius: var(--vc-radius);
+	background: var(--background-primary);
+	transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.vc-dpr-row:hover {
+	border-color: var(--background-modifier-border-hover);
+	box-shadow: var(--vc-shadow-1);
+	transform: translateX(1px);
+}
+.vc-dpr-row:focus-within {
+	border-color: var(--background-modifier-border-hover);
+}
+/* 行的左侧色条与编辑器内高亮的调色板一一对应，便于「列表 → 正文」对上号 */
+.vc-dpr-tone-1 { border-left-color: rgb(var(--vc-frag-1-rgb)); }
+.vc-dpr-tone-2 { border-left-color: rgb(var(--vc-frag-2-rgb)); }
+.vc-dpr-tone-3 { border-left-color: rgb(var(--vc-frag-3-rgb)); }
+.vc-dpr-tone-4 { border-left-color: rgb(var(--vc-frag-4-rgb)); }
+.vc-dpr-meta-row {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-xs);
+	flex-wrap: wrap;
+}
+.vc-dpr-chip {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	line-height: 1.6;
+	padding: 0 6px;
+	border-radius: var(--vc-radius-pill);
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+}
+.vc-dpr-chars {
+	color: var(--text-faint);
+}
+/* 出现位置行号：可点即跳 */
+.vc-dpr-loc {
+	cursor: pointer;
+	font-family: inherit;
+}
+.vc-dpr-loc:hover {
+	color: var(--text-accent);
+	border-color: var(--text-accent);
+}
+.vc-dpr-text {
+	font-size: var(--vc-fs-md);
+	line-height: 1.55;
+	color: var(--text-normal);
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	cursor: pointer;
+	max-height: calc(3em * 1.55);
+	transition: max-height 200ms ease;
+}
+.vc-dpr-text:hover {
+	color: var(--text-accent);
+}
+/* 展开态：给足够大的上限而不是 none —— none 无法参与过渡 */
+.vc-dpr-text.vc-expanded {
+	-webkit-line-clamp: unset;
+	max-height: 100vh;
+}
+.vc-dpr-actions {
+	display: flex;
+	gap: var(--vc-space-xs);
+	flex-wrap: wrap;
+}
+.vc-dpr-act {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	padding: 2px 8px;
+	border-radius: var(--vc-radius-pill);
+	border: 1px solid var(--background-modifier-border);
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+	font-family: inherit;
+	white-space: nowrap;
+}
+.vc-dpr-act:hover {
+	color: var(--text-normal);
+	border-color: var(--background-modifier-border-hover);
+}
+.vc-dpr-add:hover {
+	color: var(--vc-moss-text);
+	border-color: var(--vc-moss);
+}
+.vc-dpr-add.is-done {
+	color: var(--text-faint);
+	opacity: 0.7;
+	cursor: default;
+}
+.vc-dpr-chase:hover {
+	color: var(--text-accent);
+	border-color: var(--text-accent);
+}
+/* 出现位置列表：每处一条「行·列 + 上下文摘录」，整条可点即跳到该列。
+   大段落（整篇只有 1 行）里两处重复的行号相同，只有上下文摘录能让人认出哪是哪。 */
+.vc-dpr-occs {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-2);
+}
+/* 出现位置条目：**两行制**（上：位置 + 字数；下：上下文摘录，最多两行）。
+   本元素是 div[role=button] 而**不是** <button>：Obsidian 给 button 写死 height: var(--input-height)（30px），
+   放在 button 里时「位置行 + 两行上下文」只有 3px 留给上下文，被 overflow:hidden 裁成一条线（实测）。
+   为什么改两行制：① 单行时位置标签与长上下文挤在一起，会把上下文顶出卡片（用户实测溢出）；
+   ② Obsidian 还会给 button 加 nowrap，必须显式 white-space: normal 才肯换行。 */
+.vc-dpr-occ {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--vc-space-2);
+	width: 100%;
+	height: auto;
+	padding: 4px 6px;
+	border-radius: var(--vc-radius-md);
+	border: 1px solid transparent;
+	background: var(--background-secondary);
+	cursor: pointer;
+	font-size: var(--vc-fs-md);
+	line-height: 1.5;
+	text-align: left;
+	font-family: inherit;
+	color: var(--text-muted);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.vc-dpr-occ:hover {
+	background: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border-hover);
+}
+/* 第一行：位置 + 原文长度（+ 被规则忽略的字数），一眼可核对"两处差在哪" */
+.vc-dpr-occ-head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--vc-space-sm);
+}
+/* 跳转回执：默认不占位（width 0），点过才展开成「已跳转」微标，2s 后淡出 */
+.vc-dpr-occ-jumped {
+	display: none;
+	font-size: var(--vc-fs-2xs);
+	color: var(--vc-moss-text);
+}
+.vc-dpr-occ.is-jumped {
+	background: color-mix(in srgb, var(--vc-moss) 10%, transparent);
+	box-shadow: inset 2px 0 0 var(--vc-moss);
+}
+.vc-dpr-occ.is-jumped .vc-dpr-occ-jumped { display: inline; }
+.vc-dpr-occ-pos {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.vc-dpr-occ-len {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	white-space: nowrap;
+}
+/* 第二行：上下文摘录。**刻意不用 -webkit-box / line-clamp**：
+   那套 legacy flex 在 Obsidian 的 <button> 里会被压成一行高，文字互相叠着看不清（用户实测截图）。
+   改用普通块 + 两行高的 max-height 精确裁切（line-height 1.5 → 3em = 恰好两行），裁切线落在行边界上。
+   字号从 11px 提到 12px：这行是用来**认出是哪一处**的，太小就失去意义。 */
+.vc-dpr-occ-ctx {
+	display: block;
+	max-height: 3em;
+	overflow: hidden;
+	font-size: var(--vc-fs-md);
+	line-height: 1.5;
+	word-break: break-word;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.vc-dpr-occ-side {
+	color: var(--text-faint);
+}
+/* 重复片段正文：正文色 + 加粗，和两边的淡色上下文一眼分开 */
+.vc-dpr-occ-body {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+/* 忽略 = "以后别再提醒我"（只读）；去重 = **改正文**的危险动作 —— 颜色上必须分开 */
+.vc-dpr-ign:hover {
+	color: var(--text-muted);
+	border-color: var(--background-modifier-border-hover);
+}
+.vc-dpr-del:hover,
+.vc-dpr-delall:hover {
+	color: var(--vc-red-text);
+	border-color: var(--vc-red);
+}
+/* 头部「一键去重」：与「全部加入」并排（同款胶囊外观） */
+.vc-dpr-delall {
+	font-size: var(--vc-fs-2xs);
+	padding: 2px 8px;
+	border-radius: var(--vc-radius-pill);
+	cursor: pointer;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	font-family: inherit;
+	white-space: nowrap;
+}
+.vc-dpr-cmp:hover {
+	color: var(--text-accent);
+	border-color: var(--text-accent);
+}
+/* 键盘可达：设了 tabindex / 用 role=button 就必须既可用、又看得见焦点 */
+.vc-dpr-root [role="button"]:focus-visible,
+.vc-dpr-root button:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: 2px;
+}
+
+/* ---------- 「本文重复」加载态行 ----------
+   刻意**不是**空态：它是「正在扫描…」的进行中提示，套空态组件的大图标 + 大留白会被误读成"没内容"。 */
+.vc-dpr-loading {
+	font-size: var(--vc-fs-md);
+	color: var(--text-muted);
+	padding: var(--vc-space-12) 0;
+	text-align: center;
+	line-height: 1.5;
+}
+
+/* 二合一 / 多档切换：轨道内凹 + 选中态浮起 + 指示条，与超级大纲统一视觉语言。 */
+.vc-seg, .vc-dpr-modes, .vc-task-seg, .vc-pt-seg, .vc-stg-seg {
+	box-shadow: inset 0 1px 2px color-mix(in srgb, var(--background-primary) 55%, transparent);
+	border-radius: var(--vc-radius-md);
+}
+.vc-seg-btn, .vc-dpr-mode, .vc-task-segbtn, .vc-pt-seg-btn, .vc-stg-seg-btn {
+	position: relative;
+	border-radius: var(--vc-radius-md);
+	font-weight: 600;
+	transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.vc-seg-btn.is-active, .vc-dpr-mode.is-active, .vc-task-segbtn.is-active,
+.vc-pt-seg-btn.is-active, .vc-stg-seg-btn.is-on {
+	box-shadow: 0 1px 3px color-mix(in srgb, var(--background-primary) 60%, transparent);
+	transform: translateY(-0.5px);
+	font-weight: 700;
+}
+.vc-seg-btn.is-active::before, .vc-dpr-mode.is-active::before,
+.vc-task-segbtn.is-active::before, .vc-pt-seg-btn.is-active::before,
+.vc-stg-seg-btn.is-on::before {
+	content: "";
+	display: inline-block;
+	width: var(--vc-space-10);
+	height: 2px;
+	margin-right: var(--vc-space-4);
+	border-radius: var(--vc-radius-pill);
+	background: currentColor;
+	vertical-align: middle;
+	opacity: .8;
+}
+
+/* 重复片段：固定序号 + 持续「当前位置」锚点 */
+.vc-dpr-occ-idx {
+	flex: 0 0 auto;
+	min-width: 18px;
+	text-align: center;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	background: var(--background-modifier-hover);
+	border-radius: var(--vc-radius-xs, 4px);
+}
+.vc-dpr-occ.is-current {
+	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+	box-shadow: inset 3px 0 0 var(--interactive-accent);
+}
+.vc-dpr-occ.is-current .vc-dpr-occ-jumped { display: inline; color: var(--text-accent); font-weight: 600; }
+.vc-dpr-expbtn,
+.vc-dup-card .vc-dpr-expbtn {
+	border: none !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	color: var(--text-faint);
+}
+.vc-dpr-expbtn:hover { color: var(--text-accent); text-decoration: underline; }
+/* 2026-12-05 V9b · #15 重复片段按 R5 定稿档收行：引文在上 → 出现文件 → 动作。
+   DOM 不动，只换视觉顺序；不改任何 diff 红绿（--vc-up/--vc-down 与 .vc-diff 系列一律不动）。 */
+.vc-dpr-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--vc-space-6) var(--vc-space-8);
+	padding: var(--vc-space-10) var(--vc-space-12);
+}
+.vc-dpr-row .vc-dpr-text {
+	order: 1;
+	flex: 1 1 100%;
+	font-size: var(--vc-fs-lg);
+	line-height: var(--vc-lh-reading, 1.75);
+	color: var(--text-normal);
+}
+.vc-dpr-row .vc-dpr-meta-row { order: 2; flex: 1 1 auto; min-width: 0; }
+.vc-dpr-row .vc-dpr-occs { order: 3; flex: 1 1 100%; }
+.vc-dpr-row .vc-dpr-actions { order: 4; flex: 0 0 auto; margin-left: auto; gap: var(--vc-space-2); }
+.vc-dpr-row .vc-dpr-expbtn { order: 5; }
+/* 2026-12-05 V9c · #15 统计口径脚注 + 直给「追查」
+   注意：统计**仍是**一行 chips（2026-11-02 用户明确否掉过大数字卡），
+   R5 定稿档里的大数字只作参考，不推翻这条已拍板结论。 */
+.vc-dpr-stat-note {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	line-height: 1.5;
+	padding: 0 var(--vc-space-2) var(--vc-space-6);
+}
+.vc-dpr-actions .vc-dpr-chase {
+	color: var(--vc-moss-text);
+	background: color-mix(in srgb, var(--vc-moss) 10%, transparent);
+	border-color: color-mix(in srgb, var(--vc-moss) 28%, transparent);
+}
+.vc-dpr-actions .vc-dpr-chase:hover {
+	color: var(--vc-moss-text);
+	background: color-mix(in srgb, var(--vc-moss) 18%, transparent);
+	border-color: var(--vc-moss);
+}

@@ -1,0 +1,32 @@
+{
+  "name": "obsidian-heading-duplicate-detector",
+  "version": "2.0.74",
+  "description": "Detect duplicate/similar headings in your Obsidian vault, compare content diffs, and intelligently merge duplicates.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -p tsconfig.json -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "node tests/run-tests.mjs",
+    "sim": "node tests/sim/run-sim.mjs",
+    "verify:nav": "node ../scripts/verify-nav.cjs",
+    "release": "node release.mjs",
+    "version": "node version-bump.mjs && git add manifest.json versions.json"
+  },
+  "keywords": ["obsidian", "plugin", "heading", "duplicate", "merge"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/diff": "^5.0.9",
+    "@types/node": "^20.11.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.20.0",
+    "obsidian": "latest",
+    "tslib": "^2.6.2",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "diff": "^5.1.0"
+  }
+}

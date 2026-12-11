@@ -1,0 +1,16 @@
+{
+  "extends": "./build-config/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "obsidian": ["build-config/node_modules/obsidian"],
+      "@msgpack/msgpack": ["build-config/node_modules/@msgpack/msgpack"],
+      "react-window": ["build-config/node_modules/react-window"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
+}

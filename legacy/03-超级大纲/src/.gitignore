@@ -1,0 +1,16 @@
+# Build output
+plugin/main.js
+
+# Node
+node_modules/
+
+# 测试打包输出
+tests/.build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

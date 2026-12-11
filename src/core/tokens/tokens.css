@@ -1,0 +1,173 @@
+/* 工作台设计令牌 · M0-1 自动生成，勿手改（改 scripts/generate-tokens.mjs 后重跑） */
+/* 主令牌为唯一真源；别名段是旧三插件名字到主令牌的接线，像素零变化，第二个大版本再删。 */
+
+:root {
+  /* 间距 */
+  --wb-hair-1: 1px;
+  --wb-hair-2: 2px;
+  --wb-sp-1: 4px;
+  --wb-hair-6: 6px;
+  --wb-sp-2: 8px;
+  --wb-hair-10: 10px;
+  --wb-sp-3: 12px;
+  --wb-hair-14: 14px;
+  --wb-sp-4: 16px;
+  --wb-sp-5: 20px;
+  --wb-sp-6: 24px;
+  --wb-sp-7: 32px;
+
+  /* 圆角 */
+  --wb-r-hit: 2px;
+  --wb-r-1: 4px;
+  --wb-r-chip: 6px;
+  --wb-r-2: 8px;
+  --wb-r-10: 10px;
+  --wb-r-3: 12px;
+  --wb-r-xl: 16px;
+  --wb-r-pill: 999px;
+
+  /* 字号 */
+  --wb-fs-10: 10px;
+  --wb-fs-11: 11px;
+  --wb-fs-12: 12px;
+  --wb-fs-13: 13px;
+  --wb-fs-14: 14px;
+  --wb-fs-15: 15px;
+  --wb-fs-16: 16px;
+  --wb-fs-17: 17px;
+  --wb-fs-18: 18px;
+  --wb-fs-20: 20px;
+  --wb-fs-24: 24px;
+
+  /* 行高 */
+  --wb-lh-tight: 1.35;
+  --wb-lh-ui: 1.5;
+  --wb-lh-reading: 1.75;
+
+  /* 图标 */
+  --wb-ico-12: 12px;
+  --wb-ico-13: 13px;
+  --wb-ico-16: 16px;
+  --wb-ico-24: 24px;
+
+  /* 层级 */
+  --wb-z-dropdown: 1000;
+  --wb-z-tooltip: 1001;
+  --wb-z-modal: 9999;
+
+  /* 动效 */
+  --wb-dur-fast: 0.15s ease;
+  --wb-dur-normal: 0.2s ease;
+  --wb-dur-slow: 0.3s ease;
+  --wb-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* ── 别名段：旧名 → 主令牌 ── */
+:root {
+  /* 间距（32） */
+  --ds-list-line-inset: var(--wb-sp-4);
+  --ds-sp-1: var(--wb-sp-1);
+  --ds-sp-2: var(--wb-sp-2);
+  --ds-sp-3: var(--wb-sp-3);
+  --ds-sp-4: var(--wb-sp-4);
+  --ds-sp-5: var(--wb-sp-5);
+  --ds-sp-6: var(--wb-sp-6);
+  --ds-sp-7: var(--wb-sp-7);
+  --ds-sp-md: var(--wb-sp-3);
+  --ds-sp-sm: var(--wb-sp-2);
+  --ds-sp-xs: var(--wb-sp-1);
+  --hb-spacing-2xl: var(--wb-sp-7);
+  --hb-spacing-lg: var(--wb-sp-4);
+  --hb-spacing-md: var(--wb-sp-3);
+  --hb-spacing-sm: var(--wb-sp-2);
+  --hb-spacing-xl: var(--wb-sp-6);
+  --hb-spacing-xs: var(--wb-sp-1);
+  --hd-row-px: var(--wb-sp-2);
+  --vc-space-1: var(--wb-hair-1);
+  --vc-space-10: var(--wb-hair-10);
+  --vc-space-12: var(--wb-sp-3);
+  --vc-space-14: var(--wb-hair-14);
+  --vc-space-16: var(--wb-sp-4);
+  --vc-space-2: var(--wb-hair-2);
+  --vc-space-20: var(--wb-sp-5);
+  --vc-space-4: var(--wb-sp-1);
+  --vc-space-6: var(--wb-hair-6);
+  --vc-space-8: var(--wb-sp-2);
+  --vc-space-lg: var(--wb-hair-14);
+  --vc-space-md: var(--wb-hair-10);
+  --vc-space-sm: var(--wb-hair-6);
+  --vc-space-xs: var(--wb-sp-1);
+
+  /* 圆角（16） */
+  --ds-r-1: var(--wb-r-1);
+  --ds-r-2: var(--wb-r-2);
+  --ds-r-3: var(--wb-r-3);
+  --ds-r-chip: var(--wb-r-chip);
+  --hb-hit-radius: var(--wb-r-hit);
+  --hb-radius-lg: var(--wb-r-3);
+  --hb-radius-md: var(--wb-r-2);
+  --hb-radius-sm: var(--wb-r-1);
+  --hb-radius-xl: var(--wb-r-xl);
+  --hd-r-pill: var(--wb-r-chip);
+  --hd-r-row: var(--wb-r-2);
+  --vc-radius: var(--wb-r-2);
+  --vc-radius-lg: var(--wb-r-10);
+  --vc-radius-md: var(--wb-r-chip);
+  --vc-radius-pill: var(--wb-r-pill);
+  --vc-radius-xs: var(--wb-r-1);
+
+  /* 字号（30） */
+  --ds-fs-1: var(--wb-fs-11);
+  --ds-fs-2: var(--wb-fs-12);
+  --ds-fs-3: var(--wb-fs-14);
+  --ds-fs-4: var(--wb-fs-16);
+  --ds-fs-5: var(--wb-fs-20);
+  --ds-fs-6: var(--wb-fs-24);
+  --ds-fs-body: var(--wb-fs-14);
+  --ds-fs-display: var(--wb-fs-24);
+  --ds-fs-h1: var(--wb-fs-20);
+  --ds-fs-meta: var(--wb-fs-11);
+  --ds-fs-small: var(--wb-fs-12);
+  --ds-fs-title: var(--wb-fs-16);
+  --hb-font-size-2xl: var(--wb-fs-24);
+  --hb-font-size-base: var(--wb-fs-13);
+  --hb-font-size-lg: var(--wb-fs-15);
+  --hb-font-size-md: var(--wb-fs-14);
+  --hb-font-size-sm: var(--wb-fs-12);
+  --hb-font-size-xl: var(--wb-fs-18);
+  --hb-font-size-xs: var(--wb-fs-11);
+  --vc-fs-2xs: var(--wb-fs-10);
+  --vc-fs-display: var(--wb-fs-17);
+  --vc-fs-entry: var(--wb-fs-13);
+  --vc-fs-lg: var(--wb-fs-13);
+  --vc-fs-md: var(--wb-fs-12);
+  --vc-fs-meta: var(--wb-fs-11);
+  --vc-fs-reading: var(--wb-fs-15);
+  --vc-fs-tick: var(--wb-fs-10);
+  --vc-fs-ui: var(--wb-fs-12);
+  --vc-fs-xl: var(--wb-fs-15);
+  --vc-fs-xs: var(--wb-fs-11);
+
+  /* 行高（4） */
+  --ds-lh-title: var(--wb-lh-tight);
+  --vc-lh-reading: var(--wb-lh-reading);
+  --vc-lh-tight: var(--wb-lh-tight);
+  --vc-lh-ui: var(--wb-lh-ui);
+
+  /* 图标（4） */
+  --ds-ico-1: var(--wb-ico-12);
+  --ds-ico-2: var(--wb-ico-16);
+  --ds-ico-3: var(--wb-ico-24);
+  --vc-icon-sm: var(--wb-ico-13);
+
+  /* 层级（3） */
+  --hb-z-dropdown: var(--wb-z-dropdown);
+  --hb-z-modal: var(--wb-z-modal);
+  --hb-z-tooltip: var(--wb-z-tooltip);
+
+  /* 动效（4） */
+  --ds-ease: var(--wb-ease);
+  --hb-transition-fast: var(--wb-dur-fast);
+  --hb-transition-normal: var(--wb-dur-normal);
+  --hb-transition-slow: var(--wb-dur-slow);
+}

@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-11T13:40:02.394Z",
+  "canonical": {
+    "space": 12,
+    "radius": 8,
+    "font-size": 11,
+    "leading": 3,
+    "icon": 4,
+    "z": 3,
+    "motion": 4
+  },
+  "aliases": 93,
+  "aliasByCat": {
+    "space": 32,
+    "radius": 16,
+    "font-size": 30,
+    "leading": 4,
+    "icon": 4,
+    "z": 3,
+    "motion": 4
+  },
+  "contextual": [
+    {
+      "old": "--hd-row-py",
+      "cat": "space",
+      "value": "8px",
+      "declCount": 2,
+      "values": [
+        "6px",
+        "8px"
+      ]
+    },
+    {
+      "old": "--hd-tree-pad",
+      "cat": "space",
+      "value": "15px",
+      "declCount": 3,
+      "values": [
+        "18px",
+        "15px"
+      ]
+    }
+  ],
+  "unmapped": [
+    {
+      "old": "--vc-gap",
+      "cat": "space",
+      "value": "3px"
+    },
+    {
+      "old": "--hb-hit-pad",
+      "cat": "space",
+      "value": "0 1px"
+    },
+    {
+      "old": "--hd-font-strong",
+      "cat": "font-size",
+      "value": "\"方正兰亭圆简体_中粗\", \"方正兰亭圆简体_准\", \"FZLanTingYuanS-B-GB\", \"PingFang SC\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", sans-serif"
+    }
+  ]
+}

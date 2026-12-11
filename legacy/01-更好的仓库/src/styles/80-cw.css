@@ -1,0 +1,973 @@
+/* 域：cw（2026-12-08 从 src/styles.css 迁出，块内顺序与原文件一致）
+ */
+
+
+
+/* ---------- 卡片工作台（P1 骨架）：左导航树 + 右卡片流 ---------- */
+.vc-cw {
+	display: flex;
+	height: 100%;
+	min-height: 0;
+	/* 2026-10-23：窄侧栏下卡片区曾被挤出可视区（要拉宽侧栏才看得到）。
+	   根因是"导航固定 240px + 卡片 grid 最小 220px"合计超过容器宽，溢出到容器外。
+	   这里把溢出关在容器内，配合下面 nav 的 max-width 与 flow 的 min() 三件套一起解决。 */
+	min-width: 0;
+	overflow: hidden;
+}
+.vc-cw-nav {
+	flex: 0 0 auto;
+	width: var(--vc-cw-nav-w, 220px);
+	overflow: hidden;
+	border-inline-end: 1px solid var(--background-modifier-border);
+	padding: var(--vc-space-6) 0 0;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+.vc-cw-nav.is-hidden,
+.vc-cw-main.is-hidden {
+	display: none;
+}
+.vc-cw-resizer {
+	flex: 0 0 auto;
+	width: 5px;
+	margin-inline-start: -3px;
+	cursor: col-resize;
+	background: transparent;
+	z-index: 2;
+	touch-action: none;
+}
+.vc-cw-resizer:hover {
+	background: var(--interactive-accent);
+	opacity: 0.4;
+}
+.vc-cw-nav-row.is-dragging {
+	opacity: 0.5;
+}
+.vc-cw-nav-row.is-drop-target {
+	outline: 1px dashed var(--interactive-accent);
+	outline-offset: -1px;
+	border-radius: var(--vc-radius-xs);
+}
+/* 单面板模式：只显示一个面板。窄侧栏下两块并排会把双方都挤扁（参考插件同款行为）。 */
+.vc-cw.is-nav-collapsed .vc-cw-nav {
+	display: none;
+}
+/* 移动端：导航是**覆盖层**——点「← 导航」时整屏盖在卡片流上。
+   写在 is-nav-collapsed 规则之后：两者特异性相同（3 类 + 1 元素），
+   同分看源码顺序，移动端规则必须靠后才能赢（否则窄栏被强制收起时两层全隐）。
+   要回卡片流：覆盖层头部 ✕ 或工具栏「← 导航」往返，is-detail 时本层整体隐藏。 */
+.vc-cw.is-mobile .vc-cw-nav {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	width: auto;
+	background: var(--background-primary);
+}
+.vc-cw.is-mobile.is-detail .vc-cw-nav {
+	display: none;
+}
+/* 桌面单面板模式的「展开导航栏」恢复入口（工具栏图标按钮，非悬浮） */
+.vc-cw-nav-restore {
+	width: 26px;
+	height: 26px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-xs);
+	flex: 0 0 auto;
+}
+.vc-cw-nav-restore:hover {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+.vc-cw-main {
+	position: relative;
+}
+.vc-cw-nav-head {
+	font-weight: 600;
+	padding: var(--vc-space-4) var(--vc-space-6) var(--vc-space-2);
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	min-width: 0;
+}
+.vc-cw-nav-headact {
+	margin-inline-start: auto;
+	display: inline-flex;
+	gap: var(--vc-space-1);
+	flex: 0 0 auto;
+}
+.vc-cw-nav-filter {
+	flex: 0 0 auto;
+	display: flex;
+	padding: 0 var(--vc-space-6) var(--vc-space-4);
+}
+.vc-cw-nav-filter-input {
+	flex: 1 1 auto;
+	height: 26px;
+	padding: 0 var(--vc-space-6);
+	border-radius: var(--vc-radius);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+}
+.vc-cw-nav-filter-input:focus {
+	border-color: var(--interactive-accent);
+}
+.vc-cw-nav-hits {
+	flex: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-2);
+	padding: 0 var(--vc-space-6) var(--vc-space-4);
+	max-height: 40%;
+	overflow-y: auto;
+}
+.vc-cw-nav-hits-head {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-faint);
+	padding: var(--vc-space-2) 0;
+}
+.vc-cw-nav-hit {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding: var(--vc-space-2) var(--vc-space-4);
+	border-radius: var(--vc-radius-xs);
+	cursor: pointer;
+	overflow: hidden;
+}
+.vc-cw-nav-hit:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-cw-nav-hit-ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+	color: var(--text-faint);
+}
+.vc-cw-nav-hit-title {
+	flex: 1 1 auto;
+	font-size: var(--vc-fs-md);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-cw-nav-hit-path {
+	flex: 0 0 auto;
+	max-width: 45%;
+	font-size: var(--vc-fs-xs);
+	color: var(--text-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-cw-nav-headbtn {
+	display: inline-flex;
+	width: 22px;
+	height: 22px;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--vc-radius-xs);
+	color: var(--text-muted);
+	cursor: pointer;
+	/* 用户 2026-10-14：之前的 0.55 透明度让按钮看起来是「灰的禁用态」，实际都能点 */
+	opacity: 1;
+}
+.vc-cw-nav-headbtn:hover {
+	opacity: 1;
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+/* 分区头「跳转到对应视图」：默认隐形，悬停/聚焦该分区行才出现 */
+.vc-cw-nav-jump {
+	display: inline-flex;
+	width: 18px;
+	height: 18px;
+	align-items: center;
+	justify-content: center;
+	margin-inline-start: auto;
+	border-radius: var(--vc-radius-xs);
+	color: var(--text-faint);
+	cursor: pointer;
+	opacity: 0;
+	flex: 0 0 auto;
+}
+.vc-cw-nav-row.is-section:hover .vc-cw-nav-jump,
+.vc-cw-nav-row.is-section:focus-within .vc-cw-nav-jump {
+	opacity: 1;
+}
+.vc-cw-nav-jump:hover {
+	color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+.vc-cw-nav-sections {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0 var(--vc-space-4) var(--vc-space-6);
+}
+
+/* 2026-10-23：窄容器（<520px 单面板阈值附近）里用户手动"回到导航栏"时，
+   导航不能再死占 240px，否则卡片区只剩几十像素、卡片全在视野外。
+   限到 58%：导航仍可读，卡片区永远留得下一列。移动端覆盖层是全宽，用 :not 排除。 */
+.vc-cw:not(.is-mobile) .vc-cw-nav {
+	max-width: 58%;
+}
+/* 窄栏（容器 <520px，JS 打 .is-narrow）：真·单面板 —— 一次只显示一块。
+   以前只隐藏导航、卡片流常驻，一拉窄就变成「导航 + 几十像素卡片列」互相挤扁
+   （用户 2026-10-23 截图）。切换入口沿用导航头那个按钮 / 工具栏「回到导航栏」。 */
+.vc-cw.is-narrow .vc-cw-nav {
+	width: 100%;
+	max-width: none;
+	border-inline-end: none;
+}
+.vc-cw.is-narrow:not(.is-nav-collapsed) .vc-cw-main,
+.vc-cw.is-narrow:not(.is-nav-collapsed) .vc-cw-resizer {
+	display: none;
+}
+/* 顶部全库统计栏：总字数 · 文件数 · 本月净变动 */
+.vc-cw-nav-sum {
+	flex: 0 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--vc-space-2);
+	padding: var(--vc-space-2) var(--vc-space-6) var(--vc-space-4);
+	font-size: var(--vc-fs-md);
+	color: var(--text-muted);
+}
+.vc-cw-nav-sum-seg {
+	display: inline-flex;
+	gap: var(--vc-space-1);
+	white-space: nowrap;
+}
+.vc-cw-nav-sum-k {
+	color: var(--text-faint);
+}
+.vc-cw-nav-sum-v {
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+}
+.vc-cw-nav-sum-v.is-up {
+	color: var(--color-green);
+}
+.vc-cw-nav-sum-v.is-down {
+	color: var(--color-red);
+}
+.vc-cw-nav-sum-sep {
+	color: var(--text-faint);
+}
+/* 默认「横排单行」：供把内容直接放在行里的旧行用
+   （全库叶、工作轨迹、收藏、卡片盒、双链、占位行等）。
+   需要竖排的节点行显式加 .is-nest。 */
+.vc-cw-nav-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding: 4px var(--vc-space-6);
+	border-radius: var(--vc-radius-xs);
+	cursor: pointer;
+	font-size: var(--vc-fs-lg);
+	min-height: 30px;
+}
+/* 竖排容器：主行 + 统计行 + 子节点容器。padding 下沉到 .vc-cw-nav-main。 */
+.vc-cw-nav-row.is-nest {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
+}
+.vc-cw-nav-row.is-nest > .vc-cw-nav-main {
+	padding: 4px var(--vc-space-6);
+}
+.vc-cw-nav-row.is-section {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding: 4px var(--vc-space-6);
+	min-height: 30px;
+	color: var(--text-muted);
+	font-size: var(--vc-fs-lg);
+	font-weight: 600;
+}
+.vc-cw-nav-main {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding: 4px var(--vc-space-6);
+	min-height: 30px;
+	min-width: 0;
+}
+/* 层级引导线：子节点容器自带左侧竖线，缩进由嵌套产生 */
+.vc-cw-nav-children {
+	margin-inline-start: 22px;
+	border-inline-start: 1px solid var(--background-modifier-border);
+}
+/* 统计行与「名称文字」左对齐：
+   main 左 padding 6 + chevron 14 + gap 4 + 图标 16 + gap 4 = 44px。
+   允许换行（white-space:normal）：窄栏 / 长统计下不再截断成「字数 21.10w…」，
+   用户 2026-10-13 明确要求「第二行信息可以换行显示」。 */
+.vc-cw-nav-sub {
+	color: var(--text-faint);
+	font-size: var(--vc-fs-md);
+	line-height: 1.35;
+	padding-inline-start: 44px;
+	padding-inline-end: var(--vc-space-6);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.vc-cw-nav-row:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-cw-nav-row.is-active {
+	background: var(--background-modifier-hover);
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+/* is-nest = 自带子容器的行。底色/强调只能落在自己的主行上：
+   否则 hover 子行会把整条祖先链点亮，选中项的 color/font-weight 还会继承给整棵子树
+   （2026-10-23 复审：选中一个文件夹后，它下面所有子夹都变成强调色加粗）。 */
+.vc-cw-nav-row.is-nest:hover,
+.vc-cw-nav-row.is-nest.is-active {
+	background: transparent;
+}
+.vc-cw-nav-row.is-nest.is-active {
+	color: var(--text-normal);
+}
+.vc-cw-nav-row.is-nest > .vc-cw-nav-main {
+	border-radius: var(--vc-radius-xs);
+}
+.vc-cw-nav-row.is-nest:hover > .vc-cw-nav-main {
+	background: var(--background-modifier-hover);
+}
+.vc-cw-nav-row.is-nest.is-active > .vc-cw-nav-main {
+	background: var(--background-modifier-hover);
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+.vc-cw-nav-chev {
+	display: inline-flex;
+	width: 16px;
+	/* 2026-10-23：原来只有 14px 宽、且没有自己的内边距，用户基本点不中
+	   （"点文件夹没反应"的一半原因在这里）。放大热区并给 hover 反馈。
+	   2026-11-05：行点击改成"只筛选"后，折叠只剩箭头这一条路 → 再加宽 2px（连 padding 共 24px）。 */
+	justify-content: center;
+	align-items: center;
+	align-self: stretch;
+	margin-inline-start: calc(-1 * var(--vc-space-2));
+	padding-inline: var(--vc-space-2);
+	border-radius: var(--vc-radius-xs);
+	cursor: pointer;
+	color: var(--text-muted);
+}
+.vc-cw-nav-chev:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+/* 箭头图形本身不吃点击：让 target 永远是这个 span，判定（以及热区）才稳定 */
+.vc-cw-nav-chev > svg {
+	pointer-events: none;
+}
+/* 空箭头（没有子节点）只是对齐占位，别给"可以点"的光标暗示 */
+.vc-cw-nav-chev.is-empty {
+	cursor: default;
+}
+/* 键盘可达（导航行 = role=button + tabindex=0）：焦点必须看得见 */
+.vc-cw-nav-row:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	border-radius: var(--vc-radius-xs);
+}
+/* 「定位到已选区域」滚过去后短暂描边，否则用户不知道落在了哪一行 */
+.vc-cw-nav-row.is-revealed {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	border-radius: var(--vc-radius-xs);
+	transition: outline-color 300ms ease;
+}
+/* 属性名筛选：只隐藏不重建（重建会让输入框失焦、打字被打断） */
+.vc-cw-nav-row.is-filtered-out,
+.vc-cw-prop-nomatch.is-hidden {
+	display: none;
+}
+/* 文件夹下的文件行：缩进 + 细竖线，视觉上挂在该文件夹底下 */
+.vc-cw-nav-files {
+	margin-inline-start: 18px;
+	border-inline-start: 1px solid var(--background-modifier-border);
+}
+/* 文件分区：选中态与卡片区一致（强调色），行高比分区树略紧凑 */
+.vc-cw-nav-row.is-selected .vc-cw-nav-label {
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+.vc-cw-nav-file {
+	min-height: 26px;
+}
+.vc-cw-nav-file .vc-cw-nav-ico > svg {
+	width: 13px;
+	height: 13px;
+}
+.vc-cw-nav-chev.is-empty {
+	visibility: hidden;
+}
+.vc-cw-nav-ico {
+	display: inline-flex;
+}
+/* 2026-11-27 导航图标彩色化：走既有语义令牌（:root 的 --vc-amber / --vc-moss 等），
+   不引外部 hex；只给「非选中」分区头上色——选中态保留 accent 紫色，避免双重强调。
+   setIcon 会在 svg 上写 data-icon，故按 data-icon 选；亮/暗主题 visual-check 已确认对比度。 */
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="vault"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="vault"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="book-open"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="book-open"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="file-edit"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="file-edit"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="folder"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="folder"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="folder-open"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="folder-open"] { color: var(--vc-amber); }
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="tag"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="tag"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="link"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="link"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="activity"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="activity"] { color: var(--vc-clay-text); }
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="table-properties"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="table-properties"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="box"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="box"] { color: var(--vc-moss-text); }
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="list-todo"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="list-todo"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="star"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="star"] { color: var(--vc-sediment-text); }
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="workflow"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="workflow"] { color: var(--interactive-accent); }
+/* 2026-12-03 补漏：上面那批漏了实际在用的图标（文件 / 三插件联动 / 已选 / 历史），
+   漏掉的那些分区头就还是灰的 —— 用户截图里"一半有颜色一半黑白"往往就是这种漏项。 */
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="file-text"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="file-text"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="file-clock"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="file-clock"] { color: var(--vc-amber); }
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="plug"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="plug"] { color: var(--interactive-accent); }
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="check-square"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="check-square"],
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="history"] svg,
+.vc-cw-nav-row.is-section:not(.is-active) > .vc-cw-nav-ico[data-icon="history"] { color: var(--vc-sediment-text); }
+/* 年月桶比「日」重一档，让三级层级在视觉上分得出来 */
+.vc-cw-nav-label.is-bucket {
+	font-weight: 600;
+	color: var(--text-muted);
+}
+.vc-cw-nav-label {
+	flex: 1 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 「显示完整名称」开关：导航名 / 卡片标题 / 文件夹统计行全部换行，不用省略号 */
+.vc-cw-root.is-fullnames .vc-cw-nav-label,
+.vc-cw-root.is-fullnames .vc-cw-nav-sub,
+.vc-cw-root.is-fullnames .vc-cw-card-title {
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+	word-break: break-word;
+}
+.vc-cw-nav-count {
+	color: var(--text-faint);
+	font-size: var(--vc-fs-md);
+	font-variant-numeric: tabular-nums;
+}
+.vc-cw-nav-soon {
+	color: var(--text-faint);
+	font-size: var(--vc-fs-2xs);
+}
+.vc-cw-nav-section.is-placeholder {
+	opacity: 0.55;
+}
+.vc-cw-main {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.vc-cw-toolbar {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-6);
+	padding: var(--vc-space-6);
+	border-bottom: 1px solid var(--background-modifier-border);
+	flex-wrap: wrap;
+}
+.vc-cw-scope {
+	font-weight: 600;
+}
+.vc-cw-count {
+	color: var(--text-muted);
+	font-size: var(--vc-fs-2xs);
+}
+.vc-cw-search {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--vc-space-2);
+	flex: 1 1 200px;
+	min-width: 120px;
+}
+.vc-cw-search-input {
+	flex: 1 1 auto;
+	height: 28px;
+	padding: 0 var(--vc-space-6);
+	border-radius: var(--vc-radius);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+}
+.vc-cw-search-input:focus {
+	border-color: var(--interactive-accent);
+}
+.vc-cw-search-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--vc-space-2);
+	background: none;
+	border: none;
+	box-shadow: none;
+	cursor: pointer;
+	color: var(--text-muted);
+}
+.vc-cw-controls {
+	margin-inline-start: auto;
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+}
+.vc-cw-dd {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--vc-space-2);
+}
+.vc-cw-dd-label {
+	color: var(--text-faint);
+	font-size: var(--vc-fs-2xs);
+}
+.vc-cw-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--vc-space-2);
+	background: none;
+	border: none;
+	box-shadow: none;
+	height: auto;
+	cursor: pointer;
+	color: var(--text-muted);
+}
+.vc-cw-back {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--vc-space-2);
+	height: auto;
+}
+.vc-cw-back-ico {
+	display: inline-flex;
+}
+.vc-cw-flow {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	padding: var(--vc-space-8);
+	display: grid;
+	/* 2026-10-23：`minmax(220px, 1fr)` 在容器 <220px 时会**溢出**（卡片画到视野外）。
+	   用 min(220px, 100%) 兜底：容器再窄也只占满自己，不会跑出去。 */
+	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+	gap: var(--vc-space-8);
+	align-content: start;
+}
+.vc-cw-card {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-md);
+	padding: var(--vc-space-8);
+	background: var(--background-secondary);
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-4);
+}
+.vc-cw-card:hover {
+	border-color: var(--interactive-accent);
+}
+.vc-cw-card:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.vc-cw-card-top {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+}
+.vc-cw-card-ico {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+.vc-cw-card-title {
+	flex: 1 1 auto;
+	font-size: var(--vc-fs-xl);
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-cw-card-more {
+	opacity: 0;
+	background: none;
+	border: none;
+	box-shadow: none;
+	height: auto;
+	padding: var(--vc-space-2);
+	cursor: pointer;
+	color: var(--text-muted);
+}
+.vc-cw-card:hover .vc-cw-card-more,
+.vc-cw-card:focus-within .vc-cw-card-more {
+	opacity: 1;
+}
+.vc-cw-card-excerpt {
+	font-size: var(--vc-fs-lg);
+	color: var(--text-muted);
+	line-height: 1.4;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	min-height: 4.2em;
+}
+.vc-cw-card-hits {
+	margin-inline-start: auto;
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	background: var(--background-modifier-border);
+	border-radius: var(--vc-radius);
+	padding: 0 var(--vc-space-2);
+	white-space: nowrap;
+}
+.vc-cw-card-hits.is-hot {
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+.vc-cw-snippet-mark {
+	background: color-mix(in srgb, var(--interactive-accent) 28%, transparent);
+	color: var(--text-normal);
+	border-radius: var(--vc-radius-xs);
+	padding: 0 var(--vc-space-1);
+}
+.vc-cw-snippet-more {
+	color: var(--text-faint);
+}
+.vc-cw-card-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--vc-space-4);
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+}
+.vc-cw-badge-read {
+	color: var(--interactive-accent);
+}
+.vc-cw-badge-today {
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+/* 三插件联动条目的来源徽标（星标高亮块 / 收藏大纲 / 阅读路标） */
+.vc-cw-badge-link {
+	color: var(--text-muted);
+	background: var(--background-modifier-border);
+	border-radius: var(--vc-radius);
+	padding: 0 var(--vc-space-2);
+}
+/* 已选来源徽标（文件夹/标签树上「✓N」：这里勾过几篇） */
+.vc-cw-nav-selbadge {
+	flex: 0 0 auto;
+	margin-inline-start: auto;
+	color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+	border-radius: var(--vc-radius-xs);
+	font-size: var(--vc-fs-xs);
+	padding: 0 var(--vc-space-2);
+}
+/* 设置页 · 卡片工作台「属性分区」候选列表 */
+.vc-cw-prop-box {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-2);
+	max-height: 260px;
+	overflow-y: auto;
+	padding: var(--vc-space-4) 0;
+}
+.vc-cw-prop-row {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-6);
+}
+.vc-cw-prop-row input {
+	flex: 0 0 auto;
+}
+.vc-cw-prop-name {
+	flex: 1 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-cw-prop-count {
+	flex: 0 0 auto;
+	color: var(--text-faint);
+	font-size: var(--vc-fs-2xs);
+}
+.vc-cw-prop-add {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	margin-top: var(--vc-space-4);
+}
+.vc-cw-prop-add input {
+	flex: 1 1 auto;
+}
+.vc-cw-empty {
+	grid-column: 1 / -1;
+	color: var(--text-faint);
+	padding: var(--vc-space-10);
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--vc-space-6);
+}
+.vc-cw-empty-btn {
+	padding: var(--vc-space-2) var(--vc-space-6);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	cursor: pointer;
+}
+.vc-cw-empty-btn:hover {
+	border-color: var(--interactive-accent);
+	color: var(--interactive-accent);
+}
+.vc-cw-group-head {
+	grid-column: 1 / -1;
+	display: flex;
+	gap: var(--vc-space-6);
+	align-items: baseline;
+	color: var(--text-muted);
+	font-size: var(--vc-fs-xs);
+	margin-top: var(--vc-space-4);
+}
+/* ---------- 卡片工作台 · 批量模式 ---------- */
+.vc-cw-sel-leaf.is-hidden,
+.vc-cw-nav-row.is-hidden {
+	display: none;
+}
+.vc-cw-scope-check {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+.vc-cw-nav-row:hover .vc-cw-scope-check {
+	color: var(--text-muted);
+}
+.vc-cw-nav-row.is-scope-selected .vc-cw-scope-check {
+	color: var(--interactive-accent);
+}
+.vc-cw-batch-btn.is-on {
+	color: var(--interactive-accent);
+}
+/* 批量模式的勾选框：它就是「勾选」的唯一点击区，给个明确的可点外观 */
+.vc-cw-check {
+	
+	cursor: pointer;
+	
+}
+.vc-cw-card:hover .vc-cw-check {
+	color: var(--text-muted);
+}
+.vc-cw-card.is-selected .vc-cw-check {
+	
+}
+.vc-cw-batch-strip {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding: var(--vc-space-4) var(--vc-space-6);
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	flex-wrap: wrap;
+}
+.vc-cw-bi {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--vc-space-2);
+	height: auto;
+	padding: var(--vc-space-2) var(--vc-space-6);
+	font-size: var(--vc-fs-2xs);
+}
+.vc-cw-bi.is-warn {
+	color: var(--text-error, var(--ds-color-danger));
+}
+.vc-cw-bi-ico {
+	display: inline-flex;
+}
+/* 下拉入口右侧的小三角，提示「点开有更多操作」 */
+.vc-cw-bi-caret {
+	width: 0;
+	height: 0;
+	margin-inline-start: 2px;
+	border-inline: 4px solid transparent;
+	border-block-start: 5px solid currentColor;
+	opacity: 0.7;
+}
+.vc-cw-batch-right {
+	margin-inline-start: auto;
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-6);
+}
+.vc-cw-batch-count {
+	color: var(--text-muted);
+	font-size: var(--vc-fs-2xs);
+	font-variant-numeric: tabular-nums;
+}
+.vc-cw-check {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+.vc-cw-card.is-focus {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	background: var(--background-modifier-hover);
+}
+.vc-cw-card.is-selected {
+	border-color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-secondary));
+}
+.vc-cw-card.is-selected .vc-cw-check {
+	color: var(--interactive-accent);
+}
+.vc-cw-nav-add {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+.vc-cw-nav-add:hover {
+	color: var(--interactive-accent);
+}
+/* 导航行尾的「⋯」：hover / 聚焦时显形，移动端常显（触摸端没有右键）。
+   属性值与标签的重命名/删除/改值都在这个菜单里，没有可见入口等于没做。 */
+.vc-cw-nav-more {
+	display: inline-flex;
+	flex: 0 0 auto;
+	margin-inline-start: var(--vc-space-2);
+	padding: 0 var(--vc-space-2);
+	border-radius: var(--vc-radius-xs);
+	color: var(--text-faint);
+	opacity: 0;
+	cursor: pointer;
+}
+.vc-cw-nav-row:hover .vc-cw-nav-more,
+.vc-cw-nav-row:focus-within .vc-cw-nav-more,
+.vc-cw-nav-more:hover {
+	opacity: 1;
+}
+.vc-cw-nav-more:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+.vc-cw.is-mobile .vc-cw-nav-more {
+	opacity: 0.55;
+}
+/* 属性分区末尾的「+ 添加属性」：整行可点（不是 inline 小按钮），虚线上边与列表分开 */
+.vc-cw-nav-add-row {
+	color: var(--text-faint);
+	margin-top: var(--vc-space-2);
+	border-top: 1px dashed var(--background-modifier-border);
+	font-size: var(--vc-fs-md);
+}
+.vc-cw-nav-add-row:hover {
+	color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+.vc-cw-nav-empty {
+	color: var(--text-faint);
+	font-size: var(--vc-fs-2xs);
+	padding: var(--vc-space-2) var(--vc-space-6) var(--vc-space-2) var(--vc-space-14);
+}
+/* VC-R7 空态动作 + 未安装态 */
+.vc-cw-nav-count.is-unavailable { color: var(--text-warning); cursor: pointer; }
+
+/* ============================================================
+   卡片工作台导航：彩色 + 线性图标（2026-12-02 任务②）
+   ------------------------------------------------------------
+   参考图是「每行一颗自己的彩色线性图标」的列表。这里用 5 档低饱和语义色循环上色：
+   图标本身仍是 Lucide 线性（不换 emoji、不换实心），只换颜色。
+   颜色只上在**叶子行**（文件夹 / 标签 / 最近 / 收藏…），分区标题保持 muted ——
+   颜色在这里是"这是一个可点的目标"的信号，不是装饰；全屏彩色反而看不出重点。
+   ============================================================ */
+.vc-cw-nav-row .vc-cw-nav-ico.vc-cwc1 { color: var(--text-accent); }
+.vc-cw-nav-row .vc-cw-nav-ico.vc-cwc2 { color: color-mix(in srgb, var(--vc-moss) 82%, var(--text-normal)); }
+.vc-cw-nav-row .vc-cw-nav-ico.vc-cwc3 { color: color-mix(in srgb, var(--vc-clay) 82%, var(--text-normal)); }
+.vc-cw-nav-row .vc-cw-nav-ico.vc-cwc4 { color: color-mix(in srgb, var(--vc-sediment) 82%, var(--text-normal)); }
+/* 第 5 档用平台蓝（Obsidian 自带 --color-blue，带兜底）：
+   5 档对照《界面审美》的「语义域」口径——紫/绿/红/金/蓝，够分 5 类且都不抢强调色。 */
+.vc-cw-nav-row .vc-cw-nav-ico.vc-cwc5 {
+	color: color-mix(in srgb, var(--color-blue, #4a7fc1) 82%, var(--text-normal));
+}
+/* ============================================================
+   2026-12-05 V8b：剩余视图片（#4 书架 / #14 文档划线 / #15 重复片段 / #19 卡片工作台）
+   - #19 左栏头部原来是裸标题 + 一排 22px 按钮，和全站「视图头卡」不一致 → 只做 CSS 顶卡化；
+   - 三个视图在 ≤500px 上按《列表条目设计口径》补触摸高度与更紧的留白；
+   - 不新增视图内 padding-bottom（底部让位仍只由 --vc-bottom-safe 负责）。
+   ============================================================ */
+
+/* #19 卡片工作台：左栏头部顶卡化（结构不动，纯 CSS 给边界与留白） */
+.vc-cw-nav-head {
+	margin: var(--vc-space-6) var(--vc-space-6) var(--vc-space-4);
+	padding: var(--vc-space-8) var(--vc-space-10);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-lg);
+	box-shadow: 0 1px 2px rgba(47, 58, 44, .05);
+}
+.vc-cw-nav-filter { padding: 0 var(--vc-space-6) var(--vc-space-6); }
+/* 2026-12-05 V9d · #19 卡片工作台：标签 chip 行（定稿档 09 的「#标签」在卡内）
+   低饱和：底色 8% 苔绿，文字走 --vc-moss-text 保证对比度；只做信息展示，不带交互。 */
+.vc-cw-card-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--vc-space-4);
+	margin: 0 0 var(--vc-space-6);
+	justify-content: flex-start;
+}
+.vc-cw-tag-chip {
+	font-size: var(--vc-fs-2xs);
+	line-height: 1.4;
+	padding: 1px 6px;
+	border-radius: var(--vc-radius-pill);
+	color: var(--vc-moss-text);
+	background: color-mix(in srgb, var(--vc-moss) 8%, transparent);
+	border: 1px solid color-mix(in srgb, var(--vc-moss) 16%, transparent);
+	max-width: 46%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-cw-tag-chip.is-more {
+	color: var(--text-muted);
+	background: var(--background-secondary);
+	border-color: var(--background-modifier-border);
+}

@@ -1,0 +1,10 @@
+{
+  "id": "heading-duplicate-detector",
+  "name": "大纲重复检测与合并",
+  "version": "2.0.0",
+  "minAppVersion": "1.0.0",
+  "description": "检测库中的重复/相似大纲标题，对比正文差异，智能合并去重。",
+  "author": "",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}

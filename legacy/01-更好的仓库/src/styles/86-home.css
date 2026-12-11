@@ -1,0 +1,730 @@
+/* 域：home（2026-12-08 从 src/styles.css 迁出，块内顺序与原文件一致）
+ */
+
+
+/* 2026-12-05 V10c · 首页（#22 · src/views/home/）
+   春绿植物系：卡片用背景二级色 + 细边，不铺亮白；图标一律线性 lucide。
+   一期只放「能对上真实数据」的块：顶栏 / 启动条 / 脉搏 / 最近文件 / 快捷入口。 */
+.vc-home {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-12);
+	padding: var(--vc-space-16);
+}
+.vc-home-top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--vc-space-8);
+}
+.vc-home-greet {
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--text-normal);
+}
+.vc-home-date {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	margin-top: var(--vc-space-2);
+}
+.vc-home-topacts {
+	display: flex;
+	gap: var(--vc-space-4);
+	flex: 0 0 auto;
+}
+
+.vc-home-searchcard,
+.vc-home-card {
+	background: var(--background-primary);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+	border-radius: var(--vc-radius-lg);
+	padding: var(--vc-space-10) var(--vc-space-12);
+	box-shadow: 0 1px 0 rgba(47,58,44,.03);
+}
+.vc-home-searchbox {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-8);
+	padding: 0 var(--vc-space-10);
+	height: 36px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-lg);
+	background: var(--background-primary);
+}
+.vc-home-searchico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+}
+.vc-home-searchico .svg-icon {
+	width: 15px;
+	height: 15px;
+}
+.vc-home-search {
+	flex: 1 1 auto;
+	min-width: 0;
+	border: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	height: 100%;
+	font-size: var(--vc-fs-lg);
+	padding: 0 !important;
+}
+.vc-home-results {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-2);
+	margin-top: var(--vc-space-6);
+}
+.vc-home-results.is-empty {
+	display: none;
+}
+.vc-home-searchrow {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-8);
+	padding: 6px var(--vc-space-8);
+	border-radius: var(--vc-radius-md);
+	cursor: pointer;
+	min-height: 32px;
+}
+.vc-home-searchrow:hover,
+.vc-home-searchrow:focus-visible {
+	background: var(--background-modifier-hover);
+	outline: none;
+}
+.vc-home-searchrow-ico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+}
+.vc-home-searchrow-name {
+	font-size: var(--vc-fs-lg);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-searchrow-path {
+	margin-left: auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 42%;
+}
+.vc-home-searchnone {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-faint);
+	padding: 6px var(--vc-space-8);
+}
+.vc-home-launchacts {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--vc-space-6);
+	margin-top: var(--vc-space-10);
+}
+.vc-home-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--vc-space-6);
+	height: 32px;
+	border-radius: var(--vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	cursor: pointer;
+	overflow: hidden;
+	white-space: nowrap;
+}
+.vc-home-action:hover {
+	border-color: var(--vc-moss);
+	color: var(--vc-moss-text);
+}
+.vc-home-action-ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+}
+.vc-home-action-ico .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.vc-home-pulse {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--vc-space-8);
+}
+.vc-home-tile {
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-lg);
+	padding: var(--vc-space-8) var(--vc-space-10);
+	text-align: center;
+	min-width: 0;
+}
+.vc-home-tile.is-clickable {
+	cursor: pointer;
+}
+.vc-home-tile.is-clickable:hover {
+	border-color: var(--vc-moss);
+}
+.vc-home-tile-head {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--vc-space-4);
+	min-width: 0;
+}
+.vc-home-tile-ico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+}
+.vc-home-tile-ico .svg-icon {
+	width: 13px;
+	height: 13px;
+}
+.vc-home-tile-lbl {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-tile-val {
+	font-size: 20px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+	margin-top: var(--vc-space-2);
+	color: var(--text-normal);
+}
+
+.vc-home-cardhead {
+	display: flex;
+	align-items: baseline;
+	gap: var(--vc-space-6);
+	margin-bottom: var(--vc-space-8);
+	min-width: 0;
+}
+.vc-home-cardico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+	align-self: center;
+}
+.vc-home-cardico .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+.vc-home-cardtitle {
+	font-size: var(--vc-fs-lg);
+	font-weight: 600;
+	color: var(--text-normal);
+	flex: 0 0 auto;
+}
+.vc-home-cardsub {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vc-home-recent {
+	display: flex;
+	flex-direction: column;
+}
+.vc-home-recentrow {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-8);
+	padding: 6px var(--vc-space-4);
+	min-height: 30px;
+	border-radius: var(--vc-radius-md);
+	cursor: pointer;
+	border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.vc-home-recentrow:last-child {
+	border-bottom: 0;
+}
+.vc-home-recentrow:hover,
+.vc-home-recentrow:focus-visible {
+	background: var(--background-modifier-hover);
+	outline: none;
+}
+.vc-home-recentico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+}
+.vc-home-recentname {
+	font-size: var(--vc-fs-lg);
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-recentpath::before {
+	content: "·";
+	margin-right: var(--vc-space-6);
+	color: var(--text-faint);
+}
+.vc-home-recentpath {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 38%;
+}
+.vc-home-recenttime {
+	margin-left: auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	flex: 0 0 auto;
+	font-variant-numeric: tabular-nums;
+}
+.vc-home-empty {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-faint);
+	padding: var(--vc-space-10) 0;
+	text-align: center;
+}
+
+.vc-home-entries {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	gap: var(--vc-space-6);
+}
+.vc-home-entry {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--vc-space-6);
+	height: 34px;
+	padding: 0 var(--vc-space-8);
+	border-radius: var(--vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	cursor: pointer;
+	overflow: hidden;
+	white-space: nowrap;
+}
+.vc-home-entry:hover {
+	border-color: var(--vc-moss);
+	color: var(--vc-moss-text);
+}
+.vc-home-entry-ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+}
+.vc-home-entry-ico .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+.vc-home-entry-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 2026-12-05 V10d · 首页二期「整理概况」（阅读 × 高亮块）
+   口径来自 hub-overview 的 readHighlight / buildMatrix，本段只负责排版。
+   配色压一档：底色走背景色，苔绿只留在进度填充与关键数字上。 */
+.vc-home-curbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-8);
+}
+.vc-home-curload {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-faint);
+	padding: var(--vc-space-8) 0;
+}
+.vc-home-curtop {
+	display: flex;
+	align-items: baseline;
+	gap: var(--vc-space-8);
+	flex-wrap: wrap;
+}
+.vc-home-curnum {
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+.vc-home-curnum-main {
+	font-size: 24px;
+	font-weight: 700;
+	color: var(--text-normal);
+}
+.vc-home-curnum-sep {
+	font-size: 16px;
+	color: var(--text-faint);
+}
+.vc-home-curnum-sub {
+	font-size: 16px;
+	color: var(--text-muted);
+}
+.vc-home-curlabel {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-home-curbar {
+	height: 6px;
+	border-radius: var(--vc-radius-pill);
+	background: var(--background-secondary);
+	overflow: hidden;
+}
+.vc-home-curbar-fill {
+	height: 100%;
+	border-radius: var(--vc-radius-pill);
+	background: color-mix(in srgb, var(--vc-moss) 72%, transparent);
+}
+.vc-home-curstats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--vc-space-8);
+}
+.vc-home-curcell {
+	background: var(--background-primary);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	border-radius: var(--vc-radius-md);
+	padding: var(--vc-space-8);
+	text-align: center;
+	min-width: 0;
+}
+.vc-home-curcell-head {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--vc-space-4);
+	min-width: 0;
+}
+.vc-home-curcell-ico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+}
+.vc-home-curcell-ico .svg-icon {
+	width: 12px;
+	height: 12px;
+}
+.vc-home-curcell-lbl {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-curcell-val {
+	font-size: 17px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+	margin-top: var(--vc-space-2);
+}
+.vc-home-curcell-sub {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	margin-top: var(--vc-space-2);
+	font-variant-numeric: tabular-nums;
+}
+.vc-home-curnote {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	line-height: 1.5;
+}
+.vc-home-curnote.is-error {
+	color: var(--text-muted);
+}
+/* ── V10e 首页·今日行动（从全局中枢迁来） ──
+   低饱和原则：不新开底色，行与行用 1px 发丝线分隔；
+   苔绿只出现在「去做」文案与左侧 2px 竖标（hover 才显影）。 */
+.vc-home-actions .vc-home-cardsub.is-quiet {
+	color: var(--text-faint);
+}
+.vc-home-actbody {
+	display: flex;
+	flex-direction: column;
+}
+.vc-home-actload,
+.vc-home-actempty {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding: var(--vc-space-6) var(--vc-space-2);
+	color: var(--text-muted);
+	font-size: var(--font-xs);
+}
+.vc-home-actempty-ico {
+	display: inline-flex;
+	color: var(--vc-moss-text);
+}
+.vc-home-actempty-ico svg {
+	width: 14px;
+	height: 14px;
+}
+.vc-home-actrow {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-8);
+	padding: var(--vc-space-6) var(--vc-space-2);
+	border-top: 1px solid var(--background-modifier-border);
+}
+.vc-home-actrow:first-child {
+	border-top: none;
+}
+.vc-home-actmain {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.vc-home-acttitle {
+	font-size: var(--font-md);
+	font-weight: 600;
+	color: var(--text-normal);
+	line-height: 1.5;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-actdetail {
+	margin-top: var(--vc-space-1);
+	font-size: var(--font-xs);
+	color: var(--text-muted);
+	line-height: 1.5;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-actbtns {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-2);
+	flex: 0 0 auto;
+}
+.vc-home-actrow button.vc-home-actgo,
+.vc-home-actrow button.vc-home-actlater {
+	height: 26px;
+	padding: 0 var(--vc-space-8);
+	border-radius: var(--vc-radius-pill);
+	border: 1px solid transparent;
+	background: transparent;
+	box-shadow: none;
+	font-size: var(--font-xs);
+	cursor: pointer;
+}
+.vc-home-actrow button.vc-home-actgo {
+	color: var(--vc-moss-text);
+	border-color: color-mix(in srgb, var(--vc-moss) 22%, transparent);
+}
+.vc-home-actrow button.vc-home-actgo:hover {
+	background: color-mix(in srgb, var(--vc-moss) 8%, transparent);
+}
+.vc-home-actrow button.vc-home-actlater {
+	color: var(--text-faint);
+}
+.vc-home-actrow button.vc-home-actlater:hover {
+	color: var(--text-muted);
+	background: var(--background-modifier-hover);
+}
+
+/* ── V10f 首页·三插件泳道（从全局中枢迁来） ──
+   三列只靠 1px 竖线分隔，无底色块；数字才是信息，标签退到 muted。 */
+.vc-home-lanebody {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0;
+}
+.vc-home-lanecol {
+	padding: 0 var(--vc-space-10);
+	min-width: 0;
+	border-left: 1px solid var(--background-modifier-border);
+}
+.vc-home-lanecol:first-child {
+	border-left: none;
+	padding-left: var(--vc-space-2);
+}
+.vc-home-lanecol:last-child {
+	padding-right: var(--vc-space-2);
+}
+.vc-home-lanecol.is-link {
+	cursor: pointer;
+	border-radius: var(--vc-radius-md);
+}
+.vc-home-lanecol.is-link:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-home-lanehead {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	margin-bottom: var(--vc-space-4);
+}
+.vc-home-laneico {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+.vc-home-laneico svg {
+	width: 14px;
+	height: 14px;
+}
+.vc-home-lanename {
+	font-size: var(--font-xs);
+	font-weight: 600;
+	color: var(--text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-lanedot {
+	margin-left: auto;
+	font-size: var(--font-2xs);
+	color: var(--vc-moss-text);
+	white-space: nowrap;
+}
+.vc-home-lanedot.is-off {
+	color: var(--text-faint);
+}
+.vc-home-lanelist {
+	display: flex;
+	flex-direction: column;
+}
+.vc-home-lanerow {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--vc-space-6);
+	padding: var(--vc-space-1) 0;
+}
+.vc-home-lanek {
+	font-size: var(--font-xs);
+	color: var(--text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-home-lanev {
+	font-size: var(--font-lg);
+	font-weight: 600;
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+}
+.vc-home-lanev.is-live {
+	color: var(--text-normal);
+}
+.vc-home-laneoff {
+	font-size: var(--font-xs);
+	color: var(--text-faint);
+	line-height: 1.5;
+}
+
+/* ── V10g 首页·本周脉络 ──
+   上周做浅灰"影子柱"垫在后面，本周做前景柱；今天那根实心苔绿，其余苔绿 40%。
+   只有柱子有颜色，卡面仍与其它卡一致（primary + 发丝边）。 */
+.vc-home-weekbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-6);
+}
+.vc-home-weekchart {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--vc-space-6);
+	height: 64px;
+	padding-bottom: var(--vc-space-2);
+	border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+.vc-home-weekcol {
+	flex: 1 1 0;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--vc-space-2);
+	height: 100%;
+}
+.vc-home-weekstack {
+	position: relative;
+	flex: 1 1 auto;
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	align-items: center;
+	min-height: 0;
+}
+.vc-home-weekbar {
+	width: 100%;
+	max-width: 22px;
+	border-radius: var(--vc-radius-xs);
+	background: color-mix(in srgb, var(--vc-moss) 42%, transparent);
+}
+.vc-home-weekbar.is-last {
+	position: absolute;
+	height: 2px;
+	width: 100%;
+	max-width: 22px;
+	border-radius: 0;
+	background: color-mix(in srgb, var(--text-faint) 55%, transparent);
+	z-index: 0;
+}
+.vc-home-weekbar.is-live {
+	position: relative;
+	z-index: 1;
+}
+.vc-home-weekbar.is-today {
+	background: var(--vc-moss);
+}
+.vc-home-weeklbl {
+	font-size: var(--font-2xs);
+	color: var(--text-faint);
+	line-height: 1;
+}
+.vc-home-weekcol.is-today .vc-home-weeklbl {
+	color: var(--text-muted);
+	font-weight: 600;
+}
+.vc-home-weeknote,
+.vc-home-weekempty {
+	font-size: var(--font-xs);
+	color: var(--text-faint);
+	line-height: 1.5;
+}
+
+/* ——— V11b 首页：泳道行可点 + 高亮摘录脚注（2026-12-05 P1） ——— */
+.vc-home-lanerow.is-link {
+	cursor: pointer;
+	border-radius: var(--vc-radius);
+	padding-inline: var(--vc-space-2);
+	margin-inline: calc(-1 * var(--vc-space-2));
+}
+.vc-home-lanerow.is-link:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-home-lanerow.is-link:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.vc-home-weekhl {
+	margin-top: 2px;
+}
+
+/* ——— V11c：整理概况「未读有块」可下钻（P1-2） ——— */
+.vc-home-curcell.is-link {
+	cursor: pointer;
+	transition: background 120ms ease, border-color 120ms ease;
+}
+.vc-home-curcell.is-link:hover {
+	background: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border-hover, var(--background-modifier-border));
+}
+.vc-home-curcell.is-link:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}

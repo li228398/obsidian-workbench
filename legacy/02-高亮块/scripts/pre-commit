@@ -1,0 +1,35 @@
+#!/bin/sh
+# Git pre-commit hook
+# 提醒：提交前检查是否更新了记忆文件
+
+echo "📋 Pre-commit 检查..."
+
+# 获取今天的日期
+TODAY=$(date +%Y-%m-%d)
+
+# 检查今天的日志文件是否存在
+if [ -f "memory/${TODAY}.md" ]; then
+    # 检查是否在过去 5 分钟内被修改
+    if [ -n "$(find "memory/${TODAY}.md" -mmin -5 2>/dev/null)" ]; then
+        echo "✓ 今日日志 (${TODAY}.md) 已在 5 分钟内更新"
+    else
+        echo ""
+        echo "⚠️  警告：今日日志 (${TODAY}.md) 超过 5 分钟未更新"
+        echo "   请考虑更新记忆文件："
+        echo "   - memory/MEMORY.md（长期记忆）"
+        echo "   - memory/${TODAY}.md（今日日志）"
+        echo ""
+        echo "   继续提交？(按 Enter 继续，Ctrl+C 取消)"
+        read -r REPLY
+    fi
+else
+    echo ""
+    echo "⚠️  警告：今日日志 (${TODAY}.md) 不存在"
+    echo "   建议创建并更新记忆文件"
+    echo ""
+    echo "   继续提交？(按 Enter 继续，Ctrl+C 取消)"
+    read -r REPLY
+fi
+
+echo "✅ 检查通过，继续提交"
+exit 0

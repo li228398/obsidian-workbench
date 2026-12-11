@@ -1,0 +1,334 @@
+/* ============================================================
+   76-cal.css · 日历组件（午后日历 / ds-cal）
+   ------------------------------------------------------------
+   这个文件是日历的**唯一**样式来源。2026-12-08 重建时把散在
+   styles.css（L16474 / L20902 / L20998 / L21086 / L21358）与
+   obd.css（L83 / L133 / L158 / L360 / L541）里的 11 段旧规则
+   全部删除，选择器也整体换新（旧 -card/-grid/-head/-legend 已无
+   TS 产出），所以不存在"新规则压旧规则"。
+
+   结构（TS 只产出结构 + 数据，不写任何几何样式）：
+     .vc-obd-cal[data-cal][data-font]
+       .vc-obd-cal-hd     → 月份 / N 天有内容 / 三颗导航
+       .vc-obd-cal-hrow   → W + 一二三四五六日
+       .vc-obd-cal-wkrow  → 周数 + 7 格      [data-sel]
+       .vc-obd-cal-legend → 少 [柱×4] 多
+
+   三个视觉通道各管一件事，互不抢（旧版最根本的病就是三件事
+   都在抢"格子底色深浅"这一个通道）：
+     填充高度 = 当天条目量  .vc-obd-cal-fill（--cal-v）
+     描边环   = 今天        .is-today
+     实底     = 选中日      .is-selected
+     整行底   = 选中的周    .vc-obd-cal-wkrow[data-sel]
+
+   变体（不新增类名，只切 data-*）：
+     data-cal="changelog"  仓库变动日历（默认）
+     data-cal="reading"    读书日历：格子略扁、色带略淡
+     data-font="default"   月份衬线 + 表头圆体
+     data-font="round"     全圆体
+     data-font="serif"     全衬线
+   ============================================================ */
+
+.vc-obd-cal {
+	/* 组件内私有量：只在本文件消费，不往上提成全局令牌 */
+	--cal-wk-w: 20px;
+	--cal-gap: 2px;
+	--cal-ratio: 1;
+	--cal-fill-op: 0.28;
+	--cal-accent: var(--ds-color-moss);
+	--cal-band-wd: 12%;
+	--cal-band-wk: 15%;
+	--cal-band-row: 12%;
+	--cal-cell-bg: color-mix(in srgb, var(--text-normal) 2%, transparent);
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--cal-gap);
+	padding: var(--ds-space-half-2) var(--ds-space-half-3) var(--ds-space-1);
+	font-family: var(--ds-ff-body);
+	user-select: none;
+}
+
+/* ── 头部 ── */
+.vc-obd-cal-hd {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-half-2);
+	padding-bottom: var(--ds-space-half-2);
+	margin-bottom: var(--ds-space-half-1);
+	border-bottom: 1px solid var(--vc-obd-hair);
+}
+.vc-obd-cal-month {
+	font-family: var(--ds-ff-display);
+	font-size: var(--ds-font-title);
+	font-weight: var(--ds-fw-semibold);
+	line-height: 1.3;
+	letter-spacing: 0.2px;
+	color: var(--text-normal);
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+.vc-obd-cal-days {
+	font-family: var(--ds-ff-body);
+	font-size: var(--ds-font-meta);
+	line-height: 1.4;
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+.vc-obd-cal-nav {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 1px;
+	flex: 0 0 auto;
+}
+
+/* ── 表头行 ── */
+.vc-obd-cal-hrow,
+.vc-obd-cal-wkrow {
+	display: flex;
+	align-items: stretch;
+	gap: var(--cal-gap);
+}
+.vc-obd-cal-wkcell {
+	width: var(--cal-wk-w);
+	flex: 0 0 var(--cal-wk-w);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 8px;
+	letter-spacing: 0.5px;
+	color: var(--text-faint);
+}
+.vc-obd-cal-wd {
+	flex: 1 1 0;
+	min-width: 0;
+	text-align: center;
+	padding: 3px 0;
+	font-family: var(--ds-ff-strong);
+	font-size: 10.5px;
+	font-weight: var(--ds-fw-medium);
+	letter-spacing: 0.6px;
+	color: var(--cal-accent);
+	background: color-mix(in srgb, var(--cal-accent) var(--cal-band-wd), transparent);
+	border-radius: var(--ds-radius-sm) var(--ds-radius-sm) 0 0;
+}
+
+/* ── 周数（可点，选中整周）── */
+.vc-obd-cal-wk {
+	width: var(--cal-wk-w);
+	flex: 0 0 var(--cal-wk-w);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: var(--ds-ff-body);
+	font-size: 10px;
+	font-weight: var(--ds-fw-medium);
+	font-variant-numeric: tabular-nums;
+	color: var(--cal-accent);
+	background: color-mix(in srgb, var(--cal-accent) var(--cal-band-wk), transparent);
+	border-radius: var(--ds-radius-sm);
+	cursor: pointer;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+.vc-obd-cal-wk:hover {
+	background: color-mix(in srgb, var(--cal-accent) 20%, transparent);
+}
+.vc-obd-cal-wkrow[data-sel="true"] {
+	background: color-mix(in srgb, var(--cal-accent) var(--cal-band-row), transparent);
+	border-radius: var(--ds-radius-sm);
+}
+.vc-obd-cal-wkrow[data-sel="true"] .vc-obd-cal-wk {
+	background: var(--cal-accent);
+	color: var(--text-on-accent, #ffffff);
+	font-weight: var(--ds-fw-semibold);
+}
+/* 选周时压淡柱高：整行已有底，再叠满柱会混成一个色块 */
+.vc-obd-cal-wkrow[data-sel="true"] .vc-obd-cal-fill {
+	opacity: 0.1;
+}
+
+/* ── 日期格 ── */
+.vc-obd-cal-cell {
+	flex: 1 1 0;
+	min-width: 0;
+	aspect-ratio: var(--cal-ratio);
+	position: relative;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+	background: var(--cal-cell-bg);
+	cursor: pointer;
+	transition: background-color 120ms ease;
+}
+.vc-obd-cal-cell.is-empty {
+	background: transparent;
+	cursor: default;
+}
+.vc-obd-cal-cell:not(.is-empty):not(.is-selected):hover {
+	background: color-mix(in srgb, var(--cal-accent) 10%, transparent);
+}
+
+/* 通道一：比例填充（高度 = 当天 ÷ 当月峰值，由 --cal-v 传数） */
+.vc-obd-cal-fill {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: calc(var(--cal-v, 0) * 1%);
+	background: var(--cal-accent);
+	opacity: var(--cal-fill-op);
+	border-radius: 2px 2px 0 0;
+	pointer-events: none;
+}
+
+.vc-obd-cal-num {
+	position: relative;
+	z-index: 1;
+	font-family: var(--ds-ff-body);
+	font-size: var(--ds-font-small);
+	font-weight: var(--ds-fw-medium);
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+}
+
+/* 通道二：今天 = 描边环（不填色，避开填充与选中） */
+.vc-obd-cal-cell.is-today {
+	box-shadow: inset 0 0 0 1.5px var(--cal-accent);
+}
+.vc-obd-cal-cell.is-today .vc-obd-cal-num {
+	color: var(--cal-accent);
+	font-weight: var(--ds-fw-bold);
+}
+
+/* 通道三：选中日 = 实底反白（与填充互斥，填充直接让位） */
+.vc-obd-cal-cell.is-selected {
+	background: var(--cal-accent);
+	box-shadow: none;
+}
+.vc-obd-cal-cell.is-selected .vc-obd-cal-num {
+	color: var(--text-on-accent, #ffffff);
+	font-weight: var(--ds-fw-bold);
+}
+.vc-obd-cal-cell.is-selected .vc-obd-cal-fill {
+	display: none;
+}
+
+/* ── 图例：柱高即条目量（替代旧的 5 档色块）── */
+.vc-obd-cal-legend {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	margin-top: var(--ds-space-1);
+	padding-top: var(--ds-space-half-1);
+	border-top: 1px solid var(--vc-obd-hair);
+	font-size: 9px;
+	color: var(--text-faint);
+}
+.vc-obd-cal-legend-end {
+	flex: 0 0 auto;
+}
+.vc-obd-cal-legend-bar {
+	position: relative;
+	width: 9px;
+	height: 14px;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--cal-accent) 18%, transparent);
+	overflow: hidden;
+	flex: 0 0 auto;
+}
+.vc-obd-cal-legend-bar::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: calc(var(--cal-v, 0) * 1%);
+	background: var(--cal-accent);
+	opacity: var(--cal-fill-op);
+}
+.vc-obd-cal-legend-hint {
+	margin-left: auto;
+	opacity: 0.75;
+}
+
+/* ── 周指标三卡 ── */
+.vc-obd-cal-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-items: stretch;
+	gap: var(--cal-gap);
+	margin-top: var(--ds-space-half-2);
+}
+.vc-obd-cal-stat {
+	box-sizing: border-box;
+	height: 100%;
+	min-width: 0;
+	padding: 5px 7px;
+	border-radius: var(--ds-radius-md);
+	background: color-mix(in srgb, var(--cal-accent) 3%, transparent);
+}
+/* 第一张是主卡（本周期条目总量）——底色、字号、字重三重区分。
+   单靠底色差不行：5% 与 10% 在米白底上只差一两个色阶，肉眼等于没做。 */
+.vc-obd-cal-stat:first-child {
+	background: color-mix(in srgb, var(--cal-accent) 12%, transparent);
+}
+.vc-obd-cal-stat:first-child .vc-obd-cal-stat-k {
+	color: var(--cal-accent);
+	opacity: 0.85;
+}
+.vc-obd-cal-stat-k {
+	font-family: var(--ds-ff-body);
+	font-size: 9px;
+	line-height: 1.3;
+	color: var(--text-faint);
+	letter-spacing: 0.3px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-obd-cal-stat-v {
+	font-family: var(--ds-ff-strong);
+	font-size: var(--ds-font-body);
+	font-weight: var(--ds-fw-bold);
+	line-height: 1.15;
+	color: var(--cal-accent);
+	font-variant-numeric: tabular-nums;
+	margin-top: 1px;
+}
+.vc-obd-cal-stat:first-child .vc-obd-cal-stat-v {
+	font-size: 18px;
+	font-weight: 800;
+}
+.vc-obd-cal-stat-u {
+	font-family: var(--ds-ff-body);
+	font-size: 9px;
+	font-weight: var(--ds-fw-regular);
+	color: var(--text-faint);
+	margin-left: 1px;
+}
+
+/* ── 变体：字体组合 ── */
+.vc-obd-cal[data-font="round"] .vc-obd-cal-month,
+.vc-obd-cal[data-font="round"] .vc-obd-cal-days {
+	font-family: var(--ds-ff-strong);
+}
+.vc-obd-cal[data-font="serif"] .vc-obd-cal-num,
+.vc-obd-cal[data-font="serif"] .vc-obd-cal-wk {
+	font-family: var(--ds-ff-display);
+}
+
+/* ── 变体：用途（读书日历复用同一套结构，只换比例与浓度）── */
+.vc-obd-cal[data-cal="reading"] {
+	--cal-ratio: 1 / 0.9;
+	--cal-band-wd: 6%;
+	--cal-band-wk: 8%;
+	--cal-fill-op: 0.22;
+}

@@ -1,0 +1,9 @@
+# 仓库根（大纲重复检测/）只跟踪 src/ 下的插件源码。
+# 根级其余内容不纳入版本库：
+#   plugin/       历史源码备份（40+ 份 source-backup-*，勿删但勿跟踪）
+#   scripts/      本地校验脚本（verify-nav.cjs / check-dup.cjs）
+#   node_modules/ 根级旁支
+#   LICENSE       根级 LICENSE（与 src/LICENSE 重复）
+/*
+!/.gitignore
+!/src/

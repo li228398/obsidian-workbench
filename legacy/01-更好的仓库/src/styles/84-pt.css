@@ -1,0 +1,343 @@
+/* 域：pt（2026-12-08 从 src/styles.css 迁出，块内顺序与原文件一致）
+ */
+
+
+
+
+/* ===== 属性浏览器（Property Tree）样式，由视图注入迁移而来 ===== */
+
+.vc-pt-root { display: flex; flex-direction: column; height: 100%; overflow: hidden; min-width: 0; }
+.vc-pt-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vc-space-8); padding: 10px 10px 4px; }
+.vc-pt-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--vc-space-2);
+  padding: 10px 6px; border-radius: var(--vc-radius); cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.vc-pt-card:hover { border-color: var(--vc-moss, var(--interactive-accent)); }
+.vc-pt-card.is-active {
+  border-color: var(--vc-moss, var(--interactive-accent));
+  background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 12%, var(--background-secondary));
+}
+.vc-pt-card-num { font-size: 22px; font-weight: 700; line-height: 1.1; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.vc-pt-card-label { font-size: 12px; color: var(--text-muted); }
+.vc-pt-card.is-orphan .vc-pt-card-num { color: var(--vc-amber, var(--text-warning)); }
+.vc-pt-toolbar { display: flex; gap: var(--vc-space-6); align-items: center; flex-wrap: wrap; padding: 4px 10px 6px; }
+.vc-pt-search {
+  flex: 1 1 120px; min-width: 0; padding: 5px 8px; border-radius: var(--vc-radius-md);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary); color: var(--text-normal); font-size: 13px;
+}
+.vc-pt-btn {
+  flex: 0 0 auto; padding: 4px 9px; border-radius: var(--vc-radius-md); cursor: pointer; font-size: 12px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary); color: var(--text-normal);
+}
+.vc-pt-btn:hover { border-color: var(--vc-moss, var(--interactive-accent)); }
+.vc-pt-btn.is-active { border-color: var(--vc-moss, var(--interactive-accent)); background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 12%, var(--background-primary)); }
+.vc-pt-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0 10px 6px; font-size: 11px; color: var(--text-faint); }
+.vc-pt-body { flex: 1 1 auto; overflow-y: auto; padding: 2px 6px 14px; }
+.vc-pt-prop { margin: 1px 0; }
+.vc-pt-prop-head {
+  display: flex; align-items: baseline; gap: var(--vc-space-6); padding: 5px 6px; border-radius: var(--vc-radius-md);
+  cursor: pointer; font-size: 13px;
+}
+.vc-pt-prop-head:hover { background: var(--background-modifier-hover); }
+.vc-pt-prop-head:focus-visible { outline: 2px solid var(--vc-focus, var(--interactive-accent)); outline-offset: -2px; }
+.vc-pt-value-row {
+  display: flex; align-items: baseline; gap: var(--vc-space-6); padding: 3px 6px 3px 22px; border-radius: var(--vc-radius-md);
+  cursor: pointer; font-size: var(--vc-fs-md);
+}
+.vc-pt-value-row:hover { background: var(--background-modifier-hover); }
+.vc-pt-value-row:focus-visible { outline: 2px solid var(--vc-focus, var(--interactive-accent)); outline-offset: -2px; }
+.vc-pt-file {
+  display: block; padding: 3px 6px 3px 40px; border-radius: var(--vc-radius-md); cursor: pointer;
+  font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-pt-file:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.vc-pt-chevron { flex: 0 0 auto; display: inline-flex; width: 14px; height: 14px; color: var(--text-faint); }
+.vc-pt-chevron.is-leaf { visibility: hidden; }
+.vc-pt-name { color: var(--text-normal); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vc-pt-prop-head .vc-pt-name { flex: 1 1 auto; }
+.vc-pt-value-row .vc-pt-name { font-weight: 400; color: var(--text-normal); }
+.vc-pt-value-row .vc-pt-bucket { font-weight: 600; color: var(--vc-moss, var(--text-muted)); }
+.vc-pt-meta { margin-left: auto; flex: 0 0 auto; color: var(--text-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+/* 属性头右侧：meta + badge 作为一个整体 —— 窄侧栏**换到第二行**上下排布，
+   不再与名字左右挤（"317 篇 · 98 值 · 文本"在 240px 侧栏里会把名字压成省略号）。
+   左缩进 22px 对齐第一行的属性名起点（图标 16 + 间距 6）。 */
+.vc-pt-prop-head { flex-wrap: wrap; row-gap: var(--vc-space-2); }
+.vc-pt-head-right { display: flex; align-items: center; gap: var(--vc-space-6); flex: 1 1 100%; order: 3; margin-left: 22px; min-width: 0; flex-wrap: wrap; }
+.vc-pt-prop-head .vc-pt-rowmenu { order: 2; margin-left: auto; }
+.vc-pt-head-right .vc-pt-meta { margin-left: 0; }
+.vc-pt-badge {
+  flex: 0 0 auto; padding: 0 5px; border-radius: var(--vc-radius); font-size: 10px; line-height: 16px;
+  border: 1px solid var(--background-modifier-border); color: var(--text-muted);
+}
+.vc-pt-badge.is-managed { border-color: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 50%, transparent); color: var(--vc-moss, var(--text-muted)); }
+.vc-pt-badge.is-suspect { border-color: color-mix(in srgb, var(--vc-amber, var(--text-warning)) 55%, transparent); color: var(--vc-amber, var(--text-warning)); }
+.vc-pt-empty-val { color: var(--text-faint); font-style: italic; }
+/* 文件夹式树：缩进引导线 + 类型图标 */
+.vc-pt-children { padding-left: 14px; margin-left: 9px; border-left: 1px solid var(--background-modifier-border); }
+.vc-pt-icon { flex: 0 0 auto; display: inline-flex; width: 16px; height: 16px; color: var(--text-faint); }
+.vc-pt-icon-folder { color: var(--vc-moss, var(--text-accent)); }
+/* 「值」用花括号图标 + 主题色；配合值行淡底色，与下一层的文件行拉开视觉层级 */
+.vc-pt-icon-value { color: var(--vc-moss, var(--text-accent)); }
+.vc-pt-icon-file { color: var(--text-faint); }
+.vc-pt-prop-head {  }
+/* 值行淡底色 + 值名加重：与「文件行」一眼区分开 —— 值是可以批量操作的对象，文件只是挂着的结果 */
+.vc-pt-value-row {  padding-left: 6px; flex-wrap: wrap; row-gap: var(--vc-space-2); background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 5%, transparent); }
+.vc-pt-value-row:hover { background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 10%, transparent); }
+.vc-pt-value-row .vc-pt-name { font-weight: 500; }
+.vc-pt-file {    padding: 3px 6px;  }
+.vc-pt-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 模式分段控件 */
+.vc-pt-seg { display: inline-flex; gap: var(--vc-space-2); }
+.vc-pt-seg-btn { padding: 2px 8px; border-radius: var(--vc-radius-md); border: 1px solid var(--background-modifier-border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; }
+.vc-pt-seg-btn.is-active { border-color: var(--vc-moss, var(--interactive-accent)); background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 12%, var(--background-primary)); color: var(--text-normal); }
+/* 文件夹模式（P3） */
+.vc-pt-folder-head { display: flex; align-items: center; gap: var(--vc-space-6); padding: 5px 6px; border-radius: var(--vc-radius-md); cursor: pointer; font-size: 13px; }
+.vc-pt-folder-head:hover { background: var(--background-modifier-hover); }
+.vc-pt-folder-head:focus-visible { outline: 2px solid var(--vc-focus, var(--interactive-accent)); outline-offset: -2px; }
+.vc-pt-fpr { display: flex; align-items: center; gap: var(--vc-space-6); padding: 2px 4px 2px 2px; border-radius: var(--vc-radius-md); font-size: 12px; }
+.vc-pt-fpr:hover { background: var(--background-modifier-hover); }
+.vc-pt-fpr-name { flex: 0 1 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-normal); }
+.vc-pt-fpr-bar { flex: 1 1 auto; height: 6px; border-radius: var(--vc-radius-xs); background: var(--background-modifier-border); overflow: hidden; }
+.vc-pt-fpr-fill { height: 100%; background: var(--vc-moss, var(--interactive-accent)); }
+.vc-pt-fpr-num { flex: 0 0 auto; color: var(--text-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.vc-pt-fpr-btn { flex: 0 0 auto; width: 20px; height: 20px; border-radius: var(--vc-radius-xs); border: 1px solid var(--background-modifier-border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 12px; line-height: 1; }
+.vc-pt-fpr-btn:hover { border-color: var(--vc-moss, var(--interactive-accent)); color: var(--vc-moss, var(--text-accent)); }
+/* 行内「⋯」操作按钮（默认隐形，悬停/聚焦/触摸端可见） */
+.vc-pt-rowmenu { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--vc-radius-xs); color: var(--text-faint); cursor: pointer; opacity: 0; }
+.vc-pt-prop-head:hover .vc-pt-rowmenu, .vc-pt-value-row:hover .vc-pt-rowmenu, .vc-pt-rowmenu:focus-visible { opacity: 1; }
+.vc-pt-rowmenu:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+
+/* ── BH-39 交互优化：命中高亮 / 批量入口 / 当前行反馈 ── */
+/* 搜索命中片段：琥珀底色比纯黄更融主题，暗色下也不刺眼 */
+.vc-pt-hit {
+  background: color-mix(in srgb, var(--vc-amber, var(--text-warning)) 35%, transparent);
+  color: inherit;
+  border-radius: var(--vc-radius-xs);
+  padding: 0 1px;
+}
+/* 「批量」入口：默认隐形，悬停属性行时露出（同 ⋯ 的规则），触摸端常显 */
+/* !important 锁尺寸：Obsidian 的 `button` 主题规则会把 padding / height 覆盖掉，
+   实测未加时按钮被压成 14×12（「批量」两字放不下），故这里一律锁死。 */
+.vc-pt-bulk {
+  flex: 0 0 auto !important;
+  order: 2;
+  height: 20px !important;
+  min-height: 20px !important;
+  min-width: 30px !important;
+  padding: 0 6px !important;
+  border-radius: var(--vc-radius-xs);
+  border: 1px solid var(--background-modifier-border) !important;
+  background: var(--background-primary) !important;
+  color: var(--text-muted) !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  opacity: 0;
+}
+.vc-pt-prop-head:hover .vc-pt-bulk,
+.vc-pt-prop-head:focus-within .vc-pt-bulk,
+.vc-pt-bulk:focus-visible { opacity: 1; }
+.vc-pt-bulk:hover {
+  border-color: var(--vc-moss, var(--interactive-accent));
+  color: var(--vc-moss, var(--text-accent));
+}
+
+/* 当前行：左侧强调条 + 淡底，展开一堆属性后仍知道刚点的是哪条 */
+.vc-pt-prop-head.is-current,
+.vc-pt-value-row.is-current,
+.vc-pt-file.is-current {
+  background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--vc-moss, var(--interactive-accent));
+}
+.vc-pt-file.is-current { color: var(--text-normal); }
+
+/* 搜索框右侧「×」与命中摘要 */
+.vc-pt-clear {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+  font-size: var(--vc-fs-lg);
+}
+.vc-pt-clear:hover {
+  color: var(--text-normal);
+  border-color: var(--vc-moss, var(--interactive-accent));
+}
+/* 2026-11-27 触摸目标：行内小按钮桌面 20–22px，窄屏/触屏放大到 28px。
+   宽高同源写死（只锁 height 会被平台「触摸目标 ≥40px」撑成竖条，三插件铁律）。
+   .vc-pt-bulk 原用 !important 锁 20px，这里同用 !important 才压得过。 */
+@media (max-width: 640px), (pointer: coarse) {
+  .vc-pt-rowmenu { width: 28px !important; min-width: 28px !important; height: 28px !important; min-height: 28px !important; }
+  .vc-pt-clear { width: 28px !important; min-width: 28px !important; height: 28px !important; min-height: 28px !important; }
+  .vc-pt-bulk { min-height: 28px !important; min-width: 36px !important; height: 28px !important; }
+  .vc-pt-fpr-btn { width: 28px !important; min-width: 28px !important; height: 28px !important; min-height: 28px !important; }
+}
+.vc-pt-search-sum {
+  display: flex;
+  align-items: center;
+  gap: var(--vc-space-8);
+  padding: 4px 10px;
+  font-size: var(--vc-fs-xs);
+  color: var(--text-muted);
+}
+.vc-pt-badge.is-hit {
+  border-color: color-mix(in srgb, var(--vc-amber, var(--text-warning)) 55%, transparent);
+  color: var(--vc-amber, var(--text-warning));
+}
+/* 范围折叠区（含 / 排除文件夹） */
+.vc-pt-scope { margin: 0 8px 6px; border: 1px solid var(--background-modifier-border); border-radius: var(--vc-radius); }
+.vc-pt-scope-sum { cursor: pointer; padding: 6px 10px; font-size: 12px; color: var(--text-muted); }
+.vc-pt-scope-sum:hover { color: var(--text-normal); }
+.vc-pt-scope-body { padding: 0 10px 8px; }
+.vc-pt-scope-body .setting-item { padding: 6px 0; border-top: none; }
+.vc-pt-scope-body .setting-item-name { font-size: 12px; }
+.vc-pt-scope-body .setting-item-description { font-size: 11px; }
+/* 分组分节（受管 / 系统） */
+.vc-pt-section { margin-top: 6px; }
+.vc-pt-section-head { display: flex; align-items: center; gap: var(--vc-space-6); padding: 5px 6px; border-radius: var(--vc-radius-md); cursor: pointer; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--background-modifier-border); }
+.vc-pt-section-head:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.vc-pt-section-head:focus-visible { outline: 2px solid var(--vc-focus, var(--interactive-accent)); outline-offset: -2px; }
+.vc-pt-section-icon { display: inline-flex; width: 14px; height: 14px; }
+.vc-pt-section-title { font-weight: 600; }
+.vc-pt-section-count { margin-left: auto; color: var(--text-faint); font-size: 11px; }
+.vc-pt-badge.is-system { border-color: color-mix(in srgb, var(--text-accent) 40%, transparent); color: var(--text-accent); }
+/* 属性在哪些文件夹里（§8.7）：改为上下排布，每行「文件夹名  计数」 */
+.vc-pt-folderdist { display: flex; flex-direction: column; gap: var(--vc-space-2); padding: 4px 6px 4px 22px; font-size: 11px; color: var(--text-muted); }
+.vc-pt-folderdist-chip { display: flex; justify-content: space-between; align-items: center; gap: var(--vc-space-8); padding: 3px 8px; border-radius: var(--vc-radius-md); background: color-mix(in srgb, var(--background-modifier-border) 60%, transparent); cursor: default; }
+.vc-pt-folderdist-chip:hover { background: var(--background-modifier-hover); }
+.vc-pt-folderdist-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-pt-folderdist-num { flex: 0 0 auto; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.vc-pt-folderdist-more { padding-left: 6px; color: var(--text-faint); }
+/* 已隐藏属性提示 */
+.vc-pt-hidden-hint { display: flex; align-items: center; gap: var(--vc-space-8); padding: 6px 10px; font-size: 12px; color: var(--text-faint); }
+/* 忽略设置弹窗里的 chip */
+.vc-pt-ignore-chips { display: flex; flex-wrap: wrap; gap: var(--vc-space-6); padding: 8px 0; }
+.vc-pt-ignore-chip { display: inline-flex; align-items: center; gap: var(--vc-space-4); padding: 2px 8px; border-radius: var(--vc-radius-pill); background: var(--background-secondary); border: 1px solid var(--background-modifier-border); font-size: 12px; cursor: default; }
+.vc-pt-ignore-chip-del { cursor: pointer; color: var(--text-faint); }
+.vc-pt-ignore-chip-del:hover { color: var(--text-normal); }
+/* R1-c3：属性浏览器统计从卡头移进卡片体第一行，不再被窄栏压成 29px。 */
+.vc-pt-statline {
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+	padding: 2px 10px 0;
+}
+/* 属性浏览器（2026-11-02 第二批）：原来「两张统计卡 + 工具栏 + 范围 + 图例」四段平铺，
+   现在全收进一张头部卡。卡体的内边距由这里统一给，内部各段只留纵向间距。 */
+.vc-hcard.vc-pt-headcard {
+	margin: 0 0 var(--vc-space-6);
+}
+.vc-pt-headbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-4);
+	padding: var(--vc-space-6) 0;
+}
+.vc-pt-headbody .vc-pt-toolbar,
+.vc-pt-headbody .vc-pt-legend {
+	padding-left: var(--vc-space-10);
+	padding-right: var(--vc-space-10);
+}
+.vc-pt-headbody .vc-pt-scope {
+	margin: 0 var(--vc-space-10);
+}
+.vc-pt-value-row {
+	padding-left: var(--vc-space-6);
+	flex-wrap: nowrap;
+}
+.vc-pt-value-row .vc-pt-name.vc-pt-value-chip {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	padding: 0 var(--vc-space-6);
+	border: var(--vc-space-1) solid var(--background-modifier-border);
+	border-radius: var(--vc-radius);
+	background: color-mix(in srgb, var(--vc-moss, var(--interactive-accent)) 12%, transparent);
+	font-weight: 600;
+}
+.vc-pt-file {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-4);
+	padding-left: calc(var(--vc-space-6) * 2);
+	border-left: var(--vc-space-2) solid var(--background-modifier-border);
+	border-radius: 0;
+	background: transparent;
+}
+.vc-pt-file-name { font-weight: 400; color: var(--text-muted); }
+
+/* ===== A3 属性树边框减法 2026-11-30：segmented 非 active 去框 + active 实心，普通操作去框（不动 class/DOM） ===== */
+/* 分段控件：非选中无框文字 + hover 淡底；选中实心（全页一组 segmented，唯一强调） */
+.vc-pt-seg-btn { border: none !important; background: transparent !important; color: var(--text-muted) !important; }
+.vc-pt-seg-btn:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal) !important; }
+.vc-pt-seg-btn.is-active {
+  background: var(--vc-moss, var(--interactive-accent)) !important;
+  color: var(--text-on-accent) !important;
+  border: none !important;
+  font-weight: 600;
+}
+/* 普通操作去框：展开/折叠全部、清空搜索、管理、搜索框 × —— 无框文字 + hover 淡底（第 4 级） */
+.vc-pt-btn, .vc-pt-btn.vc-pt-expand { border: none !important; background: transparent !important; color: var(--text-muted) !important; }
+.vc-pt-btn:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal) !important; }
+.vc-pt-clear { border: none !important; background: transparent !important; color: var(--text-faint) !important; }
+.vc-pt-clear:hover { color: var(--text-normal) !important; background: var(--background-modifier-hover) !important; }
+/* 文件夹属性行 ＋/－：去框降 quiet，hover 淡底 */
+.vc-pt-fpr-btn { border: none !important; background: transparent !important; color: var(--text-faint) !important; }
+.vc-pt-fpr-btn:hover { background: var(--background-modifier-hover) !important; color: var(--text-normal) !important; }
+
+/* ===== V5（2026-12-05）：三棵左栏树的「行文呼吸」 =====
+   用户口径「优质的列表这样看起来舒服不累」。结论：不靠加底色/加色条堆装饰，
+   靠三件事——① 同层同高、上下内距一致；② 数字等宽右对齐；③ 层级用一条 1px 细引导线表达。
+   变动浏览器（.vc-tree-row / .fl-row）**不动尺寸**：左栏走虚拟滚动，行高常量
+   与 ROW_GAP=8 写死在偏移计算里，改 padding 会让点击区和渲染位置错开。
+   属性浏览器（.vc-pt-*）与时间大纲（.vc-obd-*）是普通流式列表，可安全加呼吸。 */
+
+/* ① 属性浏览器：三级树的同层同高（原来 value 3px / file 3px，密到没有行感） */
+.vc-pt-prop-head {
+  min-height: 30px;
+  align-items: center;
+}
+.vc-pt-prop-head .vc-pt-name {
+  line-height: var(--vc-lh-ui);
+}
+.vc-pt-value-row {
+  min-height: 28px;
+  align-items: center;
+  padding: var(--vc-space-4) var(--vc-space-6) var(--vc-space-4) 22px;
+  position: relative;
+}
+.vc-pt-file {
+  min-height: 26px;
+  line-height: var(--vc-lh-ui);
+  padding: var(--vc-space-4) var(--vc-space-6) var(--vc-space-4) 40px;
+  position: relative;
+}
+/* ② 层级引导线：属性 → 值 用 12px 一条，值 → 文件 用 30px 一条。
+   只在有子行时连成竖线，比每行画缩进块安静得多。 */
+.vc-pt-value-row::before,
+.vc-pt-file::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--background-modifier-border);
+  pointer-events: none;
+}
+.vc-pt-value-row::before { left: 12px; }
+.vc-pt-file::before { left: 30px; }
+.vc-pt-value-row:hover::before,
+.vc-pt-file:hover::before { background: var(--background-modifier-border-hover, var(--background-modifier-border)); }
+/* 数字列（篇数 / 值数）等宽，扫读时不跳字宽 */
+.vc-pt-meta,
+.vc-pt-badge { font-variant-numeric: tabular-nums; }

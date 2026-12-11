@@ -1,0 +1,176 @@
+// M0-1 第三步：生成主令牌与别名段（像素零变化）
+// 原则：这一版只做「旧名 → 新令牌」的按值接线，不改任何像素；
+// 语义重命名（同一语义槽统一取值）留到 M2 分模块改造时逐条过目。
+// 覆盖：间距 / 圆角 / 字号 / 行高 / 图标 / 层级 / 动效
+// 暂不覆盖：颜色（125 个取值需设计裁决）、阴影（三套语言需选一套）
+// 用法（新仓根）：node scripts/generate-tokens.mjs
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'tokens', 'tokens-raw.json'), 'utf8'));
+const GLOBAL_PREFIX = /^--(vc|hb|ds|hd)-/;
+
+// 主令牌：名字写死，值写死，脚本只负责接线
+const SCALES = {
+  space: {
+    label: '间距',
+    tokens: [
+      ['--wb-hair-1', '1px'], ['--wb-hair-2', '2px'], ['--wb-sp-1', '4px'], ['--wb-hair-6', '6px'],
+      ['--wb-sp-2', '8px'], ['--wb-hair-10', '10px'], ['--wb-sp-3', '12px'],
+      ['--wb-hair-14', '14px'], ['--wb-sp-4', '16px'], ['--wb-sp-5', '20px'],
+      ['--wb-sp-6', '24px'], ['--wb-sp-7', '32px'],
+    ],
+  },
+  radius: {
+    label: '圆角',
+    tokens: [
+      ['--wb-r-hit', '2px'], ['--wb-r-1', '4px'], ['--wb-r-chip', '6px'],
+      ['--wb-r-2', '8px'], ['--wb-r-10', '10px'], ['--wb-r-3', '12px'],
+      ['--wb-r-xl', '16px'], ['--wb-r-pill', '999px'],
+    ],
+  },
+  'font-size': {
+    label: '字号',
+    tokens: [
+      ['--wb-fs-10', '10px'], ['--wb-fs-11', '11px'], ['--wb-fs-12', '12px'],
+      ['--wb-fs-13', '13px'], ['--wb-fs-14', '14px'], ['--wb-fs-15', '15px'],
+      ['--wb-fs-16', '16px'], ['--wb-fs-17', '17px'], ['--wb-fs-18', '18px'],
+      ['--wb-fs-20', '20px'], ['--wb-fs-24', '24px'],
+    ],
+  },
+  leading: {
+    label: '行高',
+    tokens: [['--wb-lh-tight', '1.35'], ['--wb-lh-ui', '1.5'], ['--wb-lh-reading', '1.75']],
+  },
+  icon: {
+    label: '图标',
+    tokens: [['--wb-ico-12', '12px'], ['--wb-ico-13', '13px'], ['--wb-ico-16', '16px'], ['--wb-ico-24', '24px']],
+  },
+  z: {
+    label: '层级',
+    tokens: [['--wb-z-dropdown', '1000'], ['--wb-z-tooltip', '1001'], ['--wb-z-modal', '9999']],
+  },
+  motion: {
+    label: '动效',
+    tokens: [['--wb-dur-fast', '0.15s ease'], ['--wb-dur-normal', '0.2s ease'], ['--wb-dur-slow', '0.3s ease'], ['--wb-ease', 'cubic-bezier(0.2, 0.7, 0.3, 1)']],
+  },
+};
+
+// 旧令牌按名字归类（与 token-plan.mjs 保持一致）
+function category(name, value = '') {
+  const n = name.toLowerCase();
+  const v = String(value).toLowerCase();
+  if (/(^|-)shadow/.test(n)) return 'shadow';
+  if (/(^|-)(fw|font-weight)/.test(n)) return 'weight';
+  if (/(font-family|serif|sans|cursive|font-ui|font-reading|font-display|font-num|head-font|font-mono)/.test(n)) return 'family';
+  if (/(^|-)(lh|line-height)/.test(n)) return 'leading';
+  if (/(^|-)(ico|icon)/.test(n)) return /^color-mix|^#|^rgb|^hsl/.test(v) ? 'color' : 'icon';
+  if (/(^|-)(fs|font-size|font)(-|$)/.test(n)) return 'font-size';
+  if (/(^|-)(r|radius)(-|$)/.test(n)) return 'radius';
+  if (/(^|-)(sp|space|spacing|gap|pad|padding|margin|inset|px|py|mx|my)(-|$)/.test(n)) return 'space';
+  if (/(^|-)z(-|$)/.test(n)) return 'z';
+  if (/(duration|delay|ease|cubic|transition)/.test(n)) return 'motion';
+  if (/(^|-)color|(^|-)c-|-bg$|(ink|paper|line|border|blue|ice|gold|wash|deep|mute|text)/.test(n)) return 'color';
+  if (/^#|^rgb|^hsl|^color-mix/.test(v)) return 'color';
+  return 'other';
+}
+
+const byName = new Map(raw.tokens.map((t) => [t.name, t]));
+
+// 解析 var() 链，拿到最终字面值
+function resolveValue(name, depth = 0) {
+  if (depth > 8) return null;
+  const t = byName.get(name);
+  if (!t) return null;
+  const v = t.value.trim();
+  const m = /^var\(\s*(--[a-zA-Z0-9-_]+)\s*(?:,\s*([^)]*))?\)$/.exec(v);
+  if (!m) return v;
+  const inner = resolveValue(m[1], depth + 1);
+  if (inner) return inner;
+  return m[2] ? m[2].trim() : null;
+}
+
+const canonicalByValue = new Map(); // `${cat}|${value}` -> token
+for (const [cat, spec] of Object.entries(SCALES)) {
+  for (const [name, value] of spec.tokens) canonicalByValue.set(`${cat}|${value}`, name);
+}
+
+const aliases = []; // { old, cat, value, target }
+const unmapped = []; // 同类但值不在刻度上，保持原样
+const contextual = []; // 在主题/媒体查询里被重定义过，接线会锁死暗色或窄屏，暂不接
+for (const t of raw.tokens) {
+  if (!GLOBAL_PREFIX.test(t.name)) continue;
+  const cat = category(t.name, t.value);
+  if (!SCALES[cat]) continue;
+  const value = resolveValue(t.name);
+  const target = value ? canonicalByValue.get(`${cat}|${value}`) : null;
+  if (t.declCount > 1) {
+    contextual.push({ old: t.name, cat, value, declCount: t.declCount, values: t.values });
+    continue;
+  }
+  if (target) aliases.push({ old: t.name, cat, value, target });
+  else unmapped.push({ old: t.name, cat, value });
+}
+
+// 自检：别名不能指向自己、不能重复 target + 同名
+const seen = new Set();
+for (const a of aliases) {
+  if (a.old === a.target) continue;
+  const key = a.old;
+  if (seen.has(key)) throw new Error('别名重复：' + key);
+  seen.add(key);
+}
+
+const order = Object.keys(SCALES);
+const L = [];
+L.push('/* 工作台设计令牌 · M0-1 自动生成，勿手改（改 scripts/generate-tokens.mjs 后重跑） */');
+L.push('/* 主令牌为唯一真源；别名段是旧三插件名字到主令牌的接线，像素零变化，第二个大版本再删。 */');
+L.push('');
+L.push(':root {');
+for (const cat of order) {
+  const spec = SCALES[cat];
+  L.push(`  /* ${spec.label} */`);
+  for (const [name, value] of spec.tokens) L.push(`  ${name}: ${value};`);
+  L.push('');
+}
+L.pop();
+L.push('}');
+L.push('');
+L.push('/* ── 别名段：旧名 → 主令牌 ── */');
+L.push(':root {');
+const byCat = new Map();
+for (const a of aliases) {
+  if (a.old === a.target) continue;
+  if (!byCat.has(a.cat)) byCat.set(a.cat, []);
+  byCat.get(a.cat).push(a);
+}
+for (const cat of order) {
+  const list = byCat.get(cat) || [];
+  if (!list.length) continue;
+  L.push(`  /* ${SCALES[cat].label}（${list.length}） */`);
+  for (const a of list.sort((x, y) => x.old.localeCompare(y.old))) L.push(`  ${a.old}: var(${a.target});`);
+  L.push('');
+}
+L.pop();
+L.push('}');
+L.push('');
+fs.mkdirSync(path.join(ROOT, 'src', 'core', 'tokens'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, 'src', 'core', 'tokens', 'tokens.css'), L.join('\n'), 'utf8');
+
+const report = {
+  generatedAt: new Date().toISOString(),
+  canonical: Object.fromEntries(order.map((c) => [c, SCALES[c].tokens.length])),
+  aliases: aliases.filter((a) => a.old !== a.target).length,
+  aliasByCat: Object.fromEntries(order.map((c) => [c, (byCat.get(c) || []).length])),
+  contextual,
+  unmapped: unmapped,
+};
+fs.writeFileSync(path.join(ROOT, 'docs', 'tokens', '04-接线.json'), JSON.stringify(report, null, 2), 'utf8');
+
+console.log(JSON.stringify({ canonical: report.canonical, aliases: report.aliases, aliasByCat: report.aliasByCat, contextual: contextual.length, unmapped: unmapped.length }, null, 2));
+console.log('\n上下文重定义（不接线）：');
+for (const c of contextual) console.log(`  ${c.old} (${c.cat}) x${c.declCount} = ${c.values.join(' | ')}`);
+console.log('\n未接线（同类但值不在刻度，保持原样）：');
+for (const u of unmapped) console.log(`  ${u.old} (${u.cat}) = ${u.value}`);

@@ -1,0 +1,497 @@
+/* ============================================================
+   obd.css · 时间跨文档大纲（OBD）专属样式
+   2026-12-07 从 1MB 的 styles.css 末尾迁出，作为「新样式归口」的起点。
+   规则：本文件只允许写 .vc-obd-* 与 .vc-obd-root 作用域内的选择器。
+   ============================================================ */
+
+/* ============================================================
+   OBD-V3 · 时间跨文档大纲（2026-12-07 · 方案 A「分组 + 裸行」）
+   依据 24-三插件设计系统 v3.2：R-LST-01/02/03/05、R-LAY-04、R-SCP-03
+   守则：只在 .vc-obd-root 内生效；不新增颜色；不用装饰性左竖条。
+   ============================================================ */
+.vc-obd-root {
+	
+}
+/* ① 一个文件 = 一段，不再是一张卡（原来是卡里再套卡） */
+.vc-obd-root .vc-obd-group-body.is-card-body {
+	background: transparent !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+}
+/* ② 条目归为裸行：底与边只属于 hover */
+.vc-obd-root .vc-obd-group-body .vc-obd-item {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	border-radius: 8px !important;
+}
+.vc-obd-root .vc-obd-group-body .vc-obd-item:hover {
+	background: var(--background-modifier-hover) !important;
+}
+/* ③ H2 及以下自绘「L 形」发丝线：竖轨贯穿 + 8px 横枝；相邻行首尾相接；
+      末项只留半高，收在中线。用 background-image 而非伪元素 ——
+      ::before 已被「失效条目 ⚠」占用，两套图形不能抢同一个盒子。 */
+.vc-obd-root .vc-obd-item[data-lv]:not([data-lv="1"]) {
+	--vc-obd-rail-x: 6px;
+	background-image:
+		linear-gradient(to bottom, var(--vc-obd-hair) 0, var(--vc-obd-hair) 100%),
+		linear-gradient(to right, var(--vc-obd-hair) 0, var(--vc-obd-hair) 100%);
+	background-size: 1px 100%, 8px 1px;
+	background-position: var(--vc-obd-rail-x) 0, var(--vc-obd-rail-x) 16px;
+	
+}
+.vc-obd-root .vc-obd-item[data-lv]:not([data-lv="1"]):last-child {
+	background-size: 1px 16px, 8px 1px;
+}
+/* ④ 行距 1:2 —— 行内 6（JS 内联），行间补 6 */
+.vc-obd-root .vc-obd-group-body .vc-obd-item + .vc-obd-item {
+	margin-top: 0 !important;
+	border-top: 0 !important;
+}
+/* ⑤ 字数列成一条竖线 */
+.vc-obd-root .vc-obd-item-wc {
+	font-variant-numeric: tabular-nums;
+	min-width: 3.2em;
+	text-align: right;
+}
+
+/* 竖轨跟缩进走：x = 6 + (级数−2)×18，否则 H3 的轨道压在 H2 字头上 */
+.vc-obd-root .vc-obd-item[data-lv="3"] { --vc-obd-rail-x: 24px; }
+.vc-obd-root .vc-obd-item[data-lv="4"] { --vc-obd-rail-x: 42px; }
+.vc-obd-root .vc-obd-item[data-lv="5"],
+.vc-obd-root .vc-obd-item[data-lv="6"] { --vc-obd-rail-x: 60px; }
+
+/* ============================================================
+   OBD-V3.1 · 修可见性与横向空间（2026-12-07 用户实机反馈）
+   症状：① 绿底上发丝线看不见 ② 左列吃掉 30px，标题只剩十来个字
+        ③ H2/H3 也挂 H2 徽标，等于 6 行都重复同一信息
+   ============================================================ */
+/* ① 线改「文字色 16%」：不依赖主题底色，绿底/米白/暗色都看得见 */
+.vc-obd-root { --vc-obd-hair: color-mix(in srgb, var(--text-normal) 26%, transparent); }
+/* ② 徽标只在 H1 出现，且去掉灰底方块：H2/H3 靠缩进+轨道+字号区分，不靠重复徽标 */
+.vc-obd-root .vc-obd-lv {
+	width: 18px; min-width: 18px; padding: 0;
+	font-size: 10px; line-height: 15px; letter-spacing: 0.02em;
+	color: var(--text-faint); background: transparent; border-radius: 0;
+}
+.vc-obd-root .vc-obd-item:not([data-lv="1"]) .vc-obd-lv { display: none; }
+/* ③ 组头：文件名 12px，路径留在 title。
+   2026-12-08：原来这里还有一条 `border-bottom: 1px solid hair`，与 00-ds 的
+   --ds-shadow-head（inset 0 -1px 0 7%）叠加 = 卡头下双线。已删，分隔只走阴影。 */
+/* OBD-V3.1b：组头也不做卡（原来是 is-card-head 一张浅底卡，和 body 拼成「卡套卡」） */
+.vc-obd-root .vc-obd-group-head.is-card-head {
+	background: transparent !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 6px 4px 8px !important;
+}
+
+/* OBD-V3.1c（2026-12-07）：竖轨从「1px 半透明渐变」改成「绝对定位实色 1px」——
+   渐变单像素在窄栏+高 DPI 下被抗锯齿吃掉，用户连看三张图都说「看不到分割线」。 */
+.vc-obd-root {
+	--vc-obd-rail: color-mix(in srgb, var(--text-normal) 24%, var(--background-primary));
+}
+.vc-obd-root .vc-obd-item { position: relative; }
+.vc-obd-root .vc-obd-item[data-lv]:not([data-lv="1"]) {
+	background-image: linear-gradient(to right, var(--vc-obd-rail) 0, var(--vc-obd-rail) 100%);
+	background-size: 8px 1px;
+	background-position: calc(var(--vc-obd-rail-x) + 1px) 15px;
+	background-repeat: no-repeat;
+}
+.vc-obd-root .vc-obd-item[data-lv]:not([data-lv="1"])::after {
+	content: "";
+	position: absolute;
+	left: var(--vc-obd-rail-x);
+	top: 0;
+	bottom: 0;
+	width: 1px;
+	background: var(--vc-obd-rail);
+	pointer-events: none;
+}
+.vc-obd-root .vc-obd-item[data-lv]:not([data-lv="1"]):last-child::after {
+	bottom: auto;
+	height: 15px;
+}
+
+
+
+/* ============================================================
+   OBD-V3.3 · 降彩 + 主次归位（2026-12-08 用户实机反馈）
+   ① 顶卡 / 日历 / 分段原来都是浅绿实底，一屏彩色约 50% → 全部退成「无底 + 发丝线」
+   ② 条目一律无填充（含时间轴分支），底只属于 hover
+   ③ 分组头（列表）做成 sticky 吸顶：滚动时始终知道自己在哪个文件下，
+      否则连续滚动会把分组看成一片平铺条目
+   ④ 分组头 13/600 + 箭头 + 计数（强），条目 14/400（弱）——主次不能反
+   ============================================================ */
+/* ① 去彩：面板一律透明，分隔用线不用底 */
+.vc-obd-root .vc-obd-topcard {
+	background: transparent !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+}
+/* 分段：从绿实心胶囊退成文字型（当前项只加一层极淡底） */
+.vc-obd-root .vc-obd-scope-seg,
+.vc-obd-root .vc-obd-seg {
+	background: transparent !important;
+	border: 1px solid var(--vc-obd-hair) !important;
+	border-radius: 8px !important;
+	padding: 1px !important;
+}
+.vc-obd-root .vc-obd-scope-btn,
+.vc-obd-root .vc-obd-seg-btn { background: transparent !important; box-shadow: none !important; color: var(--text-muted) !important; }
+.vc-obd-root .vc-obd-scope-btn.is-active,
+.vc-obd-root .vc-obd-seg-btn.is-active {
+	background: var(--background-modifier-hover) !important;
+	color: var(--text-normal) !important;
+}
+/* ② 条目：任何分支都不许有填充/描边 */
+.vc-obd-root .vc-obd-item,
+.vc-obd-root .vc-obd-tl-src .vc-obd-item {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+/* ③ 一组 = 一张卡
+   2026-12-08 起通用件唯一真源在 src/styles/00-ds.css，此处不再定义 .ds-group / __head。
+   原来这里那份 `padding: 2px 6px 6px !important` 正是「组头色块与卡片左/上留缝」的根因：
+   卡片有左右各 6px 内距，组头靠 `margin: -2px -4px` 去抵消又差 2px，于是永远剩一道白缝。
+   正确解法是卡片 `padding: 0`（00-ds 已如此）+ 组头自己吃内距 + 卡片 `overflow: hidden` 裁圆角。 */
+/* ④ 时间轴的文件卡同样走 ds-group，不单独再给内距 —— 多给一份就是多一道缝。 */
+.vc-obd-root .vc-obd-tl-src {
+	margin-bottom: 8px;
+}
+
+/* 2026-12-08 去重：原来这里有一整份 `.ds-group / __head / __title / __meta` 定义，
+   与 src/styles/00-ds.css 完全重复，且被上文 186 行的 !important 段覆盖 = 死规则。
+   通用件现在只有一个真源：src/styles/00-ds.css。此处只留指针，不要再写回来。 */
+/* ============================================================
+   OBD-V3.5 · 卡内排版收紧（2026-12-08 实机对比参考图后修正）
+   1) hair 从「26% + transparent」改成「24% + 主底色」：半透明 1px 在窄栏会被抗锯齿吃掉，
+      实机看卡片边框和分割线几乎不存在，等于白做。
+   2) 时间轴文件行补一条底部分割线（DOM 新增 .vc-obd-tl-src-head 承载 name + count）。
+   3) 卡内条目行距回 1.35、上下 padding 7，别用全局 1.6 —— 七条就把一屏撑满。
+   ============================================================ */
+.vc-obd-root {
+	--vc-obd-hair: color-mix(in srgb, var(--text-normal) 24%, var(--background-primary));
+}
+
+/* 时间轴文件头：结构与内距都归 .ds-group__head（00-ds.css 真源）。
+   原来这里给了 `padding: 6px 2px` + 自带 border-bottom，与卡头规则打架：
+   前者特异性更高，把 8px 10px 压成 2px，文字贴边、底色也被下边框切成两截。 */
+.vc-obd-root .vc-obd-tl-src-head {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+}
+
+.ds-group .vc-obd-item,
+.vc-obd-root .vc-obd-group-body .vc-obd-item,
+.vc-obd-root .vc-obd-tl-src .vc-obd-item {
+	line-height: 1.35 !important;
+	padding-top: 8px !important;
+	padding-bottom: 8px !important;
+}
+
+/* ============================================================
+   OBD-V3.6 · 时间轴簇头改「一行」，卡片整宽（2026-12-08）
+   原来 .vc-obd-tl-row 是 grid 三列 36px / 8px / 1fr：
+   时间只能塞进 36px，字号被压到 11px；卡片从第二列之后开始，左边永久空一列。
+   现在：簇头（时间 + 圆点 + N 条·M 篇）flex 一行，body 强制换行占满整宽。
+   同时去掉 H1 徽标（层级靠缩进 + 字重），并消除卡与卡之间的双重线。
+   ============================================================ */
+.vc-obd-root .vc-obd-tl-row {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px;
+	padding: 0 !important;
+	margin: 0 0 12px !important;
+	grid-template-columns: none !important;
+}
+.vc-obd-root .vc-obd-tl-time {
+	font-size: 20px !important;
+	font-weight: 600 !important;
+	line-height: 1.2 !important;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+	color: var(--text-normal) !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	flex: none;
+}
+.vc-obd-root .vc-obd-tl-rail { display: inline-flex; align-items: center; flex: none; margin: 0 2px; }
+.vc-obd-root .vc-obd-tl-head {
+	display: inline-flex;
+	align-items: baseline;
+	flex: none;
+	padding: 0 !important;
+	font-size: 11px !important;
+	color: var(--text-muted) !important;
+}
+.vc-obd-root .vc-obd-tl-body {
+	flex: 1 0 100% !important;
+	width: 100% !important;
+	padding: 0 !important;
+}
+.vc-obd-root .vc-obd-tl-src + .vc-obd-tl-src { border-top: 0 !important; margin-top: 0 !important; }
+/* 徽标整列让出来：22px 宽度对 390 窄栏太奢侈，层级用缩进表达 */
+.vc-obd-root .vc-obd-lv { display: none !important; }
+
+/* ============================================================
+   OBD-V3.7 · 徽标保留 + 卡内左空收干净（2026-12-08）
+   用户：徽标别去，长标题两行是宽度不够 → 那就把宽度挤出来，而不是砍徽标。
+   省的三处：条目左 padding 18 → 0（徽标本身就是行首标记，缩进重复了）、
+   卡左右 6 → 4、文件行左右 padding 2 → 0。
+   ============================================================ */
+.vc-obd-root .vc-obd-lv { display: inline-flex !important; width: 16px; min-width: 16px; }
+.vc-obd-root .vc-obd-item,
+.vc-obd-root .vc-obd-tl-src .vc-obd-item { padding-left: 0 !important; }
+/* 2026-12-08：这两行是「组头色块左/上留缝」的最后一处根因 ——
+   给卡片补 4px 左右内距、又把组头内距清零，等于把色块往里挤 4px 再让文字贴边。
+   卡片内距归 00-ds（padding: 0），组头内距归 00-ds（8px 10px），此处不再插手。 */
+.vc-obd-root .vc-obd-group-body .vc-obd-item { padding-left: 0 !important; }
+
+/* ============================================================
+   OBD-V3.8 · 修「文件名与条目同一行 / 绿点掉行 / 卡宽溢出」（2026-12-08）
+   根因：.vc-obd-tl-src 原本是横向 flex-wrap 布局，靠子元素自己占满宽度来换行；
+   插入 .vc-obd-tl-src-head 之后，head 没有 flex-basis，于是和第一条 item 并排，
+   卡片也被撑出容器。改成块级流：head 一行、条目纵向堆叠。
+   ============================================================ */
+.vc-obd-root .vc-obd-tl-src {
+	display: block !important;
+	width: auto !important;
+	max-width: 100% !important;
+	margin-left: 0 !important;
+	margin-right: 0 !important;
+	box-sizing: border-box !important;
+	overflow: hidden;
+}
+.vc-obd-root .vc-obd-tl-list { display: block !important; }
+.vc-obd-root .vc-obd-tl-src-head {
+	display: flex !important;
+	align-items: baseline;
+	justify-content: space-between;
+	flex: none !important;
+	width: 100% !important;
+}
+.vc-obd-root .vc-obd-tl-src-head .vc-obd-tl-src-name { flex: 1 1 auto; min-width: 0; }
+.vc-obd-root .vc-obd-tl-src .vc-obd-item {
+	display: flex !important;
+	width: auto !important;
+	max-width: 100% !important;
+	box-sizing: border-box;
+}
+/* 绿点跟着基线掉下去了，单独垂直居中 */
+.vc-obd-root .vc-obd-tl-row { align-items: center !important; }
+.vc-obd-root .vc-obd-tl-rail { align-self: center !important; }
+.vc-obd-root .vc-obd-tl-head { align-self: center; }
+
+/* ============================================================
+   OBD-V3.9 · 外边距 / 卡间距 / 热力对比（2026-12-08）
+   1) 收得太狠把自己贴到视图边缘了 → 滚动容器左右各留 10px。
+   2) 两张卡间距 8px 太小，圆角一撞就像叠在一起 → 12px。
+   3) 日历热力 10/16/23/31/40% 在浅色底上几乎同色，看不出"哪天多" →
+      抬到 14/26/40/58/76%，格子面积不变，只加对比。
+   ============================================================ */
+.vc-obd-root .vc-obd-scroll {
+	padding-left: 10px !important;
+	padding-right: 10px !important;
+	box-sizing: border-box;
+}
+.vc-obd-root .vc-obd-tl-src { margin-bottom: 12px !important; }
+.vc-obd-root .vc-obd-tl-src + .vc-obd-tl-src { margin-top: 0 !important; border-top: 0 !important; }
+.vc-obd-root .vc-obd-tl-rail {
+	height: auto !important;
+	min-height: 0 !important;
+	padding: 0 !important;
+	align-self: center !important;
+}
+.vc-obd-root .vc-obd-tl-dot { margin: 0 !important; }
+
+
+/* OBD-V3.10 · 去掉簇头绿点（2026-12-08 用户：绿点突兀）
+   dot 是 rail 里唯一内容，整列一起收起，时间与「N 条 · M 篇」直接靠 6px gap 衔接。 */
+.vc-obd-root .vc-obd-tl-rail { display: none !important; }
+
+/* ============================================================
+   OBD-V3.11 · 卡界靠「阴影」分层，不靠加重线条（2026-12-08）
+   用户：13 张单条卡看不出是一张卡还是一堆行。
+   根因：卡片底色 == 视图底色，卡界只剩 1px 线；而卡内文件名下的线同一强度 → 内外同质。
+   办法：卡片浮起来（阴影）+ 边框反而收淡；卡头给一层淡底 + 1px 下阴影（用户建议）；
+         条目之间保持极淡线。这样强度是「卡(阴影) > 卡头(淡底) > 条目(淡线)」。
+   令牌统一放在组件自身，02/03 复制 ds-group 这段即继承同一套数值。
+   ============================================================ */
+.ds-group,
+.vc-obd-root .vc-obd-group,
+.vc-obd-root .vc-obd-tl-src {
+	/* 2026-12-08：hair / shadow / radius 令牌已上移到 src/styles/00-ds.css 的语义层，
+	   这里不再重复声明（重复定义会让“改一个值要改两处”，也是 19 个变量重名的来源）。 */
+	border: 1px solid var(--ds-hair-strong) !important;
+	border-radius: var(--ds-radius-card) !important;
+	box-shadow: var(--ds-shadow-card) !important;
+}
+
+/* 卡头：底色 / 内距 / 下阴影 / 圆角全部归 00-ds.css 的 .ds-group__head（唯一真源）。
+   这里原来有两轮覆盖（3% 透明底 + 负 margin、随后 --ds-head-bg + 另一组负 margin），
+   叠在通用件上只会让「组头为什么有缝」变成一道悬案。已删。 */
+
+/* 条目之间的线收到最淡，避免和卡界抢 */
+.vc-obd-root .vc-obd-item + .vc-obd-item {
+	border-top-color: var(--ds-hair-soft) !important;
+}
+/* 徽标 16 → 14，条目文字与文件名差 18px，层级够读又不散 */
+.vc-obd-root .vc-obd-lv { width: 14px; min-width: 14px; margin-right: 4px; }
+
+/* ============================================================
+   OBD-V3.12 / V3.13 · 卡头改「不透明实色底」（2026-12-08）
+   结论已固化到 00-ds.css 的语义层 --ds-head-bg：
+     7%（与白底只差 3%，实机糊成一片）→ 15%（差 9%，与参考稿灰头同量级）
+   这里不再声明变量，避免“一个值两处定义、改完不知道哪个生效”。
+   ============================================================ */
+
+/* OBD-V3.12 的这层覆盖已删：--ds-head-bg 与内距都在 00-ds.css 里，不需要第二遍。 */
+
+/* OBD-V3.13 · 已并入上方 V3.12 注释与 00-ds.css 的 --ds-head-bg（15%）。 */
+
+/* ============================================================
+   OBD-V3.14 · 拆掉「卡里套卡」（2026-12-08）
+   styles.css:21385 把 .vc-obd-tl-row（时间簇）本身做成了卡：padding 10/12、1px 边、12 圆角。
+   我又给里面的 tl-src 加了一层卡 → 外框 + 内框 + 两套圆角，实机看就是"贴边"和"两张叠起来"。
+   分层定死：簇（tl-row）只做分隔，不做卡；文件（tl-src）才是卡；卡内头/体各自带 padding。
+   ============================================================ */
+.vc-obd-root .vc-obd-tl-row {
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	margin: 0 0 14px !important;
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.vc-obd-root .vc-obd-tl-row + .vc-obd-tl-row {
+	border-top: 0 !important;
+	margin-top: 0 !important;
+}
+/* 卡自身不留内边距，头/体各自带 */
+.vc-obd-root .vc-obd-tl-src {
+	padding: 0 !important;
+	margin: 0 0 12px !important;
+	overflow: visible !important;
+}
+/* .vc-obd-tl-src-head 的 margin/padding 与 00-ds 的 .ds-group__head 完全同值，已去重。 */
+.vc-obd-root .vc-obd-tl-src .vc-obd-item {
+	padding: 8px 10px !important;
+}
+.vc-obd-root .vc-obd-tl-src .vc-obd-item:last-child {
+	padding-bottom: 8px !important;
+}
+
+/* ============================================================
+   OBD-V3.15 · 簇头与卡头对齐、间距收口（2026-12-08）
+   主文件里 V5d 的 tl-row 卡片化已删（见 styles.css 注释），这里不再需要重覆盖，只定版式：
+   - 滚动容器左右 12（原来 10，卡片贴边观感太重）
+   - 簇头（时间 + 计数）左缩进 11 = 卡片边框 1 + 卡头内边距 10 → 与卡头文字同一竖线
+   - 时间与计数之间 8px；计数再降一档透明度，避免和文件名抢
+   ============================================================ */
+.vc-obd-root .vc-obd-scroll {
+	padding-left: 12px !important;
+	padding-right: 12px !important;
+}
+.vc-obd-root .vc-obd-tl-row {
+	gap: 8px !important;
+	padding-left: 11px !important;
+	margin-bottom: 16px !important;
+}
+.vc-obd-root .vc-obd-tl-head { color: var(--text-faint) !important; }
+
+/* ============================================================
+   OBD-V3.16 · 时间不再定宽 / 组头两行 / 组强于条目 / 表头阴影（2026-12-08）
+   1) 重叠：主文件 .vc-obd-tl-time 还留着 width: 38px，20px 的「09:36」要 60px，
+      溢出后压在计数上。定宽清掉，改由内容撑。
+   2) 组头一行塞太多（箭头/点/图标/名/3 个统计/＋），名字被截成「261016参考笔...」。
+      改两行：第一行名字（可换行），第二行统计（含「已折叠」），第二行缩进与名字对齐。
+   3) 主次：组名 16/600，时间轴文件名 15/600，条目 14/400 —— 组永远比条目重。
+   4) 表头阴影：内阴影压一道 1px 分隔 + 外阴影 1px 浮起，浅色主题下头体边界更清楚。
+   ============================================================ */
+.vc-obd-root .vc-obd-tl-time {
+	width: auto !important;
+	min-width: 0 !important;
+	flex: none !important;
+	white-space: nowrap;
+}
+
+.vc-obd-root .vc-obd-group-head,
+.vc-obd-root .vc-obd-tl-src-head {
+	flex-wrap: wrap !important;
+	row-gap: 2px !important;
+	align-items: center !important;
+}
+.vc-obd-root .vc-obd-group-meta,
+.vc-obd-root .vc-obd-tl-src-count {
+	flex: 1 0 100% !important;
+	font-size: 11px !important;
+	font-weight: 400 !important;
+	color: var(--text-faint) !important;
+	letter-spacing: 0;
+}
+.vc-obd-root .vc-obd-group-meta { margin-left: 46px !important; }
+.vc-obd-root .vc-obd-tl-src-count { margin-left: 20px !important; }
+
+.vc-obd-root .vc-obd-group-name {
+	font-size: 16px !important;
+	font-weight: 600 !important;
+	line-height: 1.3 !important;
+}
+.vc-obd-root .vc-obd-tl-src-name {
+	font-size: 15px !important;
+	font-weight: 600 !important;
+	line-height: 1.3 !important;
+}
+.vc-obd-root .vc-obd-item-title {
+	font-size: 14px !important;
+	font-weight: 400 !important;
+}
+
+/* 卡头下阴影与 00-ds 的 --ds-shadow-head 同值（inset 0 -1px 0 7% + 0 1px 2px .04），已去重。 */
+
+/* ============================================================
+   OBD-V3.19 · 字数列表格化（2026-12-08）
+   styles.css:16601 的 .vc-obd-item-wc 一直是**空规则**（只有注释没有声明），
+   字号/颜色/右对齐全靠 TS 内联 !important —— CSS 里搜不到，改也改不动。
+   这里补上真实声明，值全部取自内联原值：
+     字号 11（原桌面 11 / 手机 12，统一到 11 档）
+     列宽 3.2em + 右对齐（s7-outline-density 测试锁定，别改）
+     行高 1.35 与条目一致（原内联 1.5 会把行撑高，与卡内收紧相抵）
+   ============================================================ */
+.vc-obd-root .vc-obd-item-wc {
+	flex: none;
+	min-width: 3.2em;
+	margin-left: auto;
+	text-align: right;
+	font-size: var(--ds-font-meta);
+	line-height: 1.35;
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   OBD-V3.20 · 修「只看当前文档」日期头色块溢出（2026-12-08）
+   成因：通用 .vc-obd-group-head 带 margin:-2px -4px，是为「卡片头」
+        抵消卡片 4px 内距用的；但 renderDocByDate 里没有卡片容器，
+        日期头直接放在 .vc-obd-scroll 里，负边距无物可抵，
+        于是色块左右各溢出 4px，与下方条目左对齐线错开。
+   处置：只复位这个特例，不动通用规则（时间轴卡片头仍需要负边距）。
+   ============================================================ */
+.vc-obd-root .vc-obd-date-head {
+	margin: 0 0 4px !important;
+	border-radius: var(--ds-radius-sm) !important;
+	padding: 6px 8px !important;
+}

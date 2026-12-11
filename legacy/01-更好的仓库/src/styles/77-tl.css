@@ -1,0 +1,74 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   77 · 时间轴日期层（F-01，2026-12-08）
+   ──────────────────────────────────────────────────────────────────────────
+   时间轴原来只画选中日一天，和日历是两个互不相干的时间尺度。加了「日/周/月」
+   范围之后，跨天时需要一个日期头来分段。
+
+   这里刻意不做 sticky 吸顶：01 的滚动容器是 .vc-obd-scroll，sticky 会和它
+   的 scrollTop 恢复逻辑打架（用户 2026-12-08 明确否决过吸顶分组）。
+   分隔靠 margin + 一条 1px 线，不用底色块——日期是标尺不是卡片。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.vc-obd-root .vc-obd-tl-date {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	margin: 18px 0 8px;
+	/* 左侧 3px 条 + 底部 1px 线，做成一个 L 形段锚：
+	   时刻簇的数字有 20px，日期若只靠字号压不住，必须给一个形状上的锚。 */
+	padding: 0 2px 6px 8px;
+	border-left: 3px solid var(--vc-obd-hair, var(--background-modifier-border));
+	border-bottom: 1px solid var(--vc-obd-hair, var(--background-modifier-border));
+	cursor: pointer;
+}
+
+.vc-obd-root .vc-obd-tl-date:first-child {
+	margin-top: 4px;
+}
+
+.vc-obd-root .vc-obd-tl-date-d {
+	font-family: var(--ds-ff-strong);
+	font-size: 16px;
+	font-weight: var(--ds-fw-bold);
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.2px;
+}
+
+.vc-obd-root .vc-obd-tl-date-w {
+	font-family: var(--ds-ff-body);
+	font-size: var(--ds-font-meta);
+	color: var(--text-faint);
+}
+
+.vc-obd-root .vc-obd-tl-date-n {
+	margin-left: auto;
+	font-family: var(--ds-ff-body);
+	font-size: var(--ds-font-meta);
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+
+/* 日期头就是当前选中日：只把左侧段锚染绿。
+   不再同时染绿日期数字——两个通道说同一件事，等于都没有信息量。 */
+.vc-obd-root .vc-obd-tl-date.is-sel {
+	border-left-color: var(--ds-color-moss);
+}
+
+.vc-obd-root .vc-obd-tl-date:hover .vc-obd-tl-date-d {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* ── 范围切换器的紧凑变体 ──
+   只在「按时间」模式下出现，三个单字（日/月）不需要默认按钮的宽度。 */
+.vc-obd-root .vc-obd-seg-sm {
+	margin-left: 6px;
+}
+
+.vc-obd-root .vc-obd-seg-sm .vc-obd-seg-btn {
+	padding: 1px 7px;
+	font-size: 11px;
+	line-height: 1.5;
+	min-height: 0;
+}

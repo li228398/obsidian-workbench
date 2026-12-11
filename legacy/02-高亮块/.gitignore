@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+build-config/node_modules
+
+# Build output
+Obsidian插件包/
+
+# Generated logs
+build-main.log
+harness-build.log
+test-output.log
+
+# Debug build/render artifacts (临时调试产物，勿提交)
+main.debug.*
+render-test.*
+render-result.txt
+detect-cycle.cjs
+obsidian-stub-register.cjs
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swn
+
+# 含用户数据的临时备份（非源码，勿提交）
+backup-data-pre-keyremoval.json
+备份/
+*.bak-*
+*.lastgood
+
+# 工作记忆：仅 MEMORY.md 入版本控制，每日日志不进 git
+memory/**
+!memory/MEMORY.md
+tmp/  
