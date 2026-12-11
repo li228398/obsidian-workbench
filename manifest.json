@@ -1,0 +1,9 @@
+{
+  "id": "obsidian-workbench",
+  "name": "工作台",
+  "version": "0.1.0",
+  "minAppVersion": "1.8.7",
+  "description": "把仓库变动、大纲与质量、知识花园合成一个工作台：一套令牌、一套设置、一份数据。",
+  "author": "li228398",
+  "isDesktopOnly": false
+}

@@ -13,6 +13,11 @@ export const SETTINGS_SCHEMA_VERSION = 1;
 export interface SettingsData {
   schemaVersion: number;
   modules: Record<string, Record<string, unknown>>;
+  /**
+   * 界面状态：折叠、最近打开、计数。与设置分开存，不进 registry、不给默认值。
+   * M0-4 迁移器写的就是这里（`state.<模块>.<key>`）。
+   */
+  state?: Record<string, Record<string, unknown>>;
   /** 旧三插件 data.json 的原始副本，供回滚与对账；不参与读写 */
   _legacy?: Record<string, unknown>;
 }
@@ -85,6 +90,19 @@ export class SettingsStore {
     return structuredClone(this.data);
   }
 
+  /** 读界面状态：不校验声明（状态没有 schema），取不到返回 fallback */
+  getState<T>(moduleId: string, key: string, fallback: T): T {
+    const bag = this.data.state?.[moduleId];
+    const value = bag && typeof bag === "object" ? bag[key] : undefined;
+    return value === undefined ? fallback : (value as T);
+  }
+
+  async setState(moduleId: string, key: string, value: unknown): Promise<void> {
+    const state = (this.data.state ??= {});
+    (state[moduleId] ??= {})[key] = value;
+    await this.persist(this.data);
+  }
+
   /**
    * 导入旧插件数据：先整份存进 `_legacy`（只读留档），再按映射搬值。
    * 幂等：目标键已有值就不覆盖；重复调用不会改变结果。
@@ -147,6 +165,14 @@ export function normalize(raw: unknown): SettingsData {
     }
   }
   const out: SettingsData = { schemaVersion: SETTINGS_SCHEMA_VERSION, modules };
+  const rawState = src.state;
+  if (rawState && typeof rawState === "object" && !Array.isArray(rawState)) {
+    const state: Record<string, Record<string, unknown>> = {};
+    for (const [id, value] of Object.entries(rawState)) {
+      if (value && typeof value === "object" && !Array.isArray(value)) state[id] = { ...(value as Record<string, unknown>) };
+    }
+    if (Object.keys(state).length) out.state = state;
+  }
   if (src._legacy && typeof src._legacy === "object") out._legacy = src._legacy;
   return out;
 }

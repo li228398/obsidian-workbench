@@ -21,3 +21,7 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# 构建产物（styles.css 由 esbuild.config.mjs 生成）
+/styles.css
+

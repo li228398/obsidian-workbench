@@ -1,0 +1,47 @@
+// 模块契约（M1-1）
+// 铁律：模块之间只许 import 兄弟的 `public.ts`；跨模块事件只有三类；模块不许自己读 data.json。
+// 这里只放"约定"，不放实现，方便单测与将来独立打包。
+
+import type { SettingsSection } from "../settings/types.ts";
+
+/** 一级模块固定三个，id 与数据键、视图表、设置区共用同一套 */
+export const MODULE_IDS = ["changelog", "outline", "knowledge"] as const;
+export type ModuleId = (typeof MODULE_IDS)[number];
+
+export const MODULE_LABEL: Readonly<Record<ModuleId, string>> = {
+  changelog: "仓库变动",
+  outline: "大纲与质量",
+  knowledge: "知识花园",
+};
+
+/** 加载顺序：先仓库（提供文件/事件底料），再大纲（依赖仓库变动），最后知识花园（React 最重） */
+export const MODULE_ORDER: Readonly<Record<ModuleId, number>> = {
+  changelog: 10,
+  outline: 20,
+  knowledge: 30,
+};
+
+export function isModuleId(value: string): value is ModuleId {
+  return (MODULE_IDS as readonly string[]).includes(value);
+}
+
+/** 模块能拿到的东西：设置读写、事件、日志。拿不到 app / vault（需要文件时必须走 core/data） */
+export interface ModuleContext {
+  readonly settings: {
+    get<T>(key: string): T;
+    module(): Record<string, unknown>;
+  };
+  readonly events: import("../events/bus.ts").EventBus;
+  readonly log: (message: string) => void;
+}
+
+export interface WorkbenchModule {
+  readonly id: ModuleId;
+  readonly label: string;
+  /** 加载顺序，小者先；同值按 id 字典序 */
+  readonly order: number;
+  /** 设置区；没有就返回 undefined，M1 阶段三个模块都不造设置项 */
+  settingsSection?(): SettingsSection | undefined;
+  onload(ctx: ModuleContext): void | Promise<void>;
+  onunload(): void | Promise<void>;
+}

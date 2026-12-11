@@ -168,9 +168,9 @@ export function verify(data: SettingsData): string[] {
       if (typeof v === "function") issues.push(`模块 ${id} 的 ${k} 是函数`);
     }
   }
-  const stateBag = (data as unknown as Record<string, unknown>).state;
-  if (stateBag && typeof stateBag === "object") {
-    for (const id of Object.keys(stateBag as Record<string, unknown>)) {
+  const stateBag = data.state;
+  if (stateBag) {
+    for (const id of Object.keys(stateBag)) {
       if (!allowed.has(id)) issues.push(`state 里出现未知模块：${id}`);
     }
   }
