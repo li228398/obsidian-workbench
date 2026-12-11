@@ -1,0 +1,23 @@
+# 构建与依赖
+node_modules/
+dist/
+.build/
+*.tsbuildinfo
+
+# 构建产物（由构建生成，不进库）
+/main.js
+/main.dev.js
+/main.dev.css
+/versions.json
+
+# 本机备份与日志
+*.bak
+*.bak-*
+*.lastgood
+*.log
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
