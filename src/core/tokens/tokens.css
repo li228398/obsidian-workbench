@@ -60,6 +60,37 @@
   --wb-dur-normal: 0.2s ease;
   --wb-dur-slow: 0.3s ease;
   --wb-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* 颜色槽（主题派生：跟随 Obsidian 变量，无需暗色覆盖） */
+  --wb-c-ink: var(--text-normal);
+  --wb-c-ink-2: var(--text-muted);
+  --wb-c-ink-3: var(--text-faint);
+  --wb-c-line: var(--background-modifier-border);
+  --wb-c-paper: var(--background-primary);
+  --wb-c-surface: var(--background-secondary);
+  --wb-c-accent: #6B8CA8;
+  --wb-c-accent-deep: #4F7490;
+  --wb-c-accent-wash: #7FA0BB;
+  --wb-c-ice: #6FA8A0;
+  --wb-c-danger: #b4534b;
+  --wb-c-success: #3f7d59;
+  --wb-c-warn: #B96A31;
+
+  /* 阴影：取 03 的调色系（#263E50），两档；第三档待设计补 */
+  --wb-elev-line: 1px solid color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
+  --wb-elev-1: 0 1px 2px color-mix(in srgb, #263E50 7%, transparent), 0 6px 16px -12px color-mix(in srgb, #263E50 30%, transparent);
+  --wb-elev-2: 0 2px 6px color-mix(in srgb, #263E50 10%, transparent), 0 20px 44px -22px color-mix(in srgb, #263E50 40%, transparent);
+}
+
+/* 暗色：只覆盖品牌色与阴影，主题派生槽继续跟 Obsidian */
+body.theme-dark {
+  --wb-c-accent: #8FAEC4;
+  --wb-c-accent-deep: #B3C9D8;
+  --wb-c-accent-wash: #A2BCCE;
+  --wb-c-ice: #93C2BB;
+  --wb-elev-line: 1px solid color-mix(in srgb, #ffffff 12%, transparent);
+  --wb-elev-1: 0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 20px -14px rgba(0, 0, 0, 0.60);
+  --wb-elev-2: 0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70);
 }
 
 /* ── 别名段：旧名 → 主令牌 ── */
@@ -170,4 +201,11 @@
   --hb-transition-fast: var(--wb-dur-fast);
   --hb-transition-normal: var(--wb-dur-normal);
   --hb-transition-slow: var(--wb-dur-slow);
+
+  --hd-ink: var(--wb-c-ink);
+  --ds-c-ink: var(--wb-c-ink);
+  --hd-muted: var(--wb-c-ink-2);
+  --ds-c-ink-2: var(--wb-c-ink-2);
+  --ds-c-accent: var(--wb-c-accent);
+  --ds-c-accent-deep: var(--wb-c-accent-deep);
 }

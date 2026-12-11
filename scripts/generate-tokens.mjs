@@ -58,7 +58,48 @@ const SCALES = {
   },
 };
 
-// 旧令牌按名字归类（与 token-plan.mjs 保持一致）
+// 语义槽：颜色与阴影。取值只从三份现有 CSS 里取，不新造色值。
+// 主题派生的用 Obsidian 变量（不需要暗色覆盖）；品牌色抄 03 的季节蓝；状态色抄低饱和的那一份。
+const SLOTS_LIGHT = [
+  ['--wb-c-ink', 'var(--text-normal)'],
+  ['--wb-c-ink-2', 'var(--text-muted)'],
+  ['--wb-c-ink-3', 'var(--text-faint)'],
+  ['--wb-c-line', 'var(--background-modifier-border)'],
+  ['--wb-c-paper', 'var(--background-primary)'],
+  ['--wb-c-surface', 'var(--background-secondary)'],
+  ['--wb-c-accent', '#6B8CA8'],
+  ['--wb-c-accent-deep', '#4F7490'],
+  ['--wb-c-accent-wash', '#7FA0BB'],
+  ['--wb-c-ice', '#6FA8A0'],
+  ['--wb-c-danger', '#b4534b'],
+  ['--wb-c-success', '#3f7d59'],
+  ['--wb-c-warn', '#B96A31'],
+  ['--wb-elev-line', '1px solid color-mix(in srgb, var(--background-modifier-border) 62%, transparent)'],
+  ['--wb-elev-1', '0 1px 2px color-mix(in srgb, #263E50 7%, transparent), 0 6px 16px -12px color-mix(in srgb, #263E50 30%, transparent)'],
+  ['--wb-elev-2', '0 2px 6px color-mix(in srgb, #263E50 10%, transparent), 0 20px 44px -22px color-mix(in srgb, #263E50 40%, transparent)'],
+];
+const SLOTS_DARK = [
+  ['--wb-c-accent', '#8FAEC4'],
+  ['--wb-c-accent-deep', '#B3C9D8'],
+  ['--wb-c-accent-wash', '#A2BCCE'],
+  ['--wb-c-ice', '#93C2BB'],
+  ['--wb-elev-line', '1px solid color-mix(in srgb, #ffffff 12%, transparent)'],
+  ['--wb-elev-1', '0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 20px -14px rgba(0, 0, 0, 0.60)'],
+  ['--wb-elev-2', '0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70)'],
+];
+
+// 颜色槽接线白名单：只接「单次定义、且值与目标槽完全等价」的旧名
+const COLOR_ALIASES = [
+  ['--hd-ink', '--wb-c-ink'],
+  ['--ds-c-ink', '--wb-c-ink'],
+  ['--hd-muted', '--wb-c-ink-2'],
+  ['--ds-c-ink-2', '--wb-c-ink-2'],
+  ['--hd-blue', '--wb-c-accent'],
+  ['--ds-c-accent', '--wb-c-accent'],
+  ['--hd-blue-deep', '--wb-c-accent-deep'],
+  ['--ds-c-accent-deep', '--wb-c-accent-deep'],
+];
+
 function category(name, value = '') {
   const n = name.toLowerCase();
   const v = String(value).toLowerCase();
@@ -135,7 +176,18 @@ for (const cat of order) {
   for (const [name, value] of spec.tokens) L.push(`  ${name}: ${value};`);
   L.push('');
 }
+L.push('  /* 颜色槽（主题派生：跟随 Obsidian 变量，无需暗色覆盖） */');
+for (const [name, value] of SLOTS_LIGHT.filter(([n]) => !/^--wb-(elev|r)/.test(n) || n.startsWith('--wb-c'))) L.push(`  ${name}: ${value};`);
+L.push('');
+L.push('  /* 阴影：取 03 的调色系（#263E50），两档；第三档待设计补 */');
+for (const [name, value] of SLOTS_LIGHT.filter(([n]) => n.startsWith('--wb-elev'))) L.push(`  ${name}: ${value};`);
+L.push('');
 L.pop();
+L.push('}');
+L.push('');
+L.push('/* 暗色：只覆盖品牌色与阴影，主题派生槽继续跟 Obsidian */');
+L.push('body.theme-dark {');
+for (const [name, value] of SLOTS_DARK) L.push(`  ${name}: ${value};`);
 L.push('}');
 L.push('');
 L.push('/* ── 别名段：旧名 → 主令牌 ── */');
@@ -153,6 +205,16 @@ for (const cat of order) {
   for (const a of list.sort((x, y) => x.old.localeCompare(y.old))) L.push(`  ${a.old}: var(${a.target});`);
   L.push('');
 }
+// 颜色槽接线：只接白名单里「单次定义」的旧名
+const colorAliases = [];
+for (const [old, target] of COLOR_ALIASES) {
+  const t = byName.get(old);
+  if (!t) { console.warn(`[跳过] 旧名不存在：${old}`); continue; }
+  if (t.declCount > 1) { contextual.push({ old, cat: 'color', value: t.value, declCount: t.declCount, values: t.values }); continue; }
+  colorAliases.push([old, target]);
+  L.push(`  ${old}: var(${target});`);
+}
+L.push('');
 L.pop();
 L.push('}');
 L.push('');
@@ -162,14 +224,16 @@ fs.writeFileSync(path.join(ROOT, 'src', 'core', 'tokens', 'tokens.css'), L.join(
 const report = {
   generatedAt: new Date().toISOString(),
   canonical: Object.fromEntries(order.map((c) => [c, SCALES[c].tokens.length])),
-  aliases: aliases.filter((a) => a.old !== a.target).length,
+  aliases: aliases.filter((a) => a.old !== a.target).length + colorAliases.length,
   aliasByCat: Object.fromEntries(order.map((c) => [c, (byCat.get(c) || []).length])),
+  colorAliases,
+  slots: { light: SLOTS_LIGHT.length, dark: SLOTS_DARK.length },
   contextual,
   unmapped: unmapped,
 };
 fs.writeFileSync(path.join(ROOT, 'docs', 'tokens', '04-接线.json'), JSON.stringify(report, null, 2), 'utf8');
 
-console.log(JSON.stringify({ canonical: report.canonical, aliases: report.aliases, aliasByCat: report.aliasByCat, contextual: contextual.length, unmapped: unmapped.length }, null, 2));
+console.log(JSON.stringify({ canonical: report.canonical, aliases: report.aliases, colorAliases: colorAliases.length, slots: report.slots, contextual: contextual.length, unmapped: unmapped.length }, null, 2));
 console.log('\n上下文重定义（不接线）：');
 for (const c of contextual) console.log(`  ${c.old} (${c.cat}) x${c.declCount} = ${c.values.join(' | ')}`);
 console.log('\n未接线（同类但值不在刻度，保持原样）：');
