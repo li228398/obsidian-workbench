@@ -646,10 +646,19 @@ async function main() {
           exportProbe = { clicked: false, created: 0, notice: "" };
         }
       }
-      const el = leaf.view?.contentEl;
+      // 量"这个视图到底画出来没有"。
+      // 只看 contentEl 会误判：01 的搬迁件里有一部分把内容挂在 `containerEl`（Obsidian 里 containerEl 是
+      // leaf 的内容容器、contentEl 是它里面的一个 div），挂在 containerEl 的视图在 contentEl 上量出来是 0，
+      // 冒烟却照样算通过 —— 2026-12-12 阅读画像就是这样"通过但 0 节点"。
+      // 所以量 containerEl（它包含 contentEl），并且数**后代元素**数而不是直接子节点数
+      // （直接子节点恒为 1，就是那个 contentEl，等于没量）；一个都没画就判失败。
+      const contentEl = leaf.view?.contentEl;
+      const hostEl = leaf.view?.containerEl;
+      const el = hostEl ?? contentEl;
       const html = el?.innerHTML ?? "";
-      const nodes = el?.childNodes?.length ?? 0;
+      const nodes = el?.querySelectorAll?.("*")?.length ?? 0;
       const ok = errors.length === before;
+      const rendered = nodes > 0;
       const text = (el?.textContent ?? "").replace(/\s+/g, " ").trim();
       // 对账：这个视图的类向桥要的成员，桥里有几个
       const cls = leaf.view?.constructor?.name ?? "";
@@ -666,13 +675,17 @@ async function main() {
       const bridgeOk = hardMissing.length === 0;
       results.push({
         id,
-        ok: ok && bridgeOk,
+        ok: ok && bridgeOk && rendered,
         nodes,
         htmlKB: +(html.length / 1024).toFixed(1),
         text,
         bridgeBad: hardMissing.join("/"),
         soft: softMissing.join("/"),
-        note: [ok ? "" : errors.slice(before).join(" ‖ "), bridgeOk ? "" : `桥缺 ${hardMissing.join("/")}`].filter(Boolean).join(" ‖ "),
+        note: [
+          ok ? "" : errors.slice(before).join(" ‖ "),
+          bridgeOk ? "" : `桥缺 ${hardMissing.join("/")}`,
+          rendered ? "" : `开了视图但一个节点都没画（contentEl ${contentNodes} / containerEl ${hostNodes}）`,
+        ].filter(Boolean).join(" ‖ "),
       });
     } catch (e) {
       noteError(id, e);

@@ -9,6 +9,8 @@ import { SyncRefsView } from "./ports/01/views/sync-refs-view.ts";
 import { ChannelView } from "./ports/01/views/channel-view.ts";
 import { TaskCenterView } from "./ports/01/views/task-center-view.ts";
 import { ReadingCalendarView } from "./ports/01/views/reading-calendar-view.ts";
+import { ReadingProfileView } from "./ports/01/views/reading-profile-view.ts";
+import { HomeView } from "./ports/01/views/home/home-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -69,7 +71,23 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "阅读日历",
       );
 
-      ctx.log("模块壳就位 · 01 搬迁件 5/22（文档标记、同步块管理、频道、全局中枢、阅读日历）");    },
+      // M3-6：阅读画像。9 个统计模块卡，按钮几乎全是"去书架"（activateView + focusBookshelfNote），
+      // 两样都在宿主机上；书架未搬时跳转只记日志、定位降级为打开笔记（见 host.ts）。
+      ctx.views.register(
+        "vault-changelog-reading-profile",
+        (leaf) => new ReadingProfileView(leaf as WorkspaceLeaf, host as never),
+        "阅读画像",
+      );
+
+      // M3-6：首页（开机落点）。读 `settings.capture`（ensureCaptureSettings）与 `activateView`；
+      // 它本身是个目录页 —— 卡片指向的其它视图没搬时不会假跳（activateView 未注册只记日志）。
+      ctx.views.register(
+        "vault-changelog-home",
+        (leaf) => new HomeView(leaf as WorkspaceLeaf, host as never),
+        "首页",
+      );
+
+      ctx.log("模块壳就位 · 01 搬迁件 7/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页）");    },
     onunload(): void {
       for (const off of disposers) off();
       disposers = [];
