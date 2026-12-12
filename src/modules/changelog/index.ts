@@ -29,6 +29,8 @@ import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-vie
 import { createLegacyChangelogHost } from "./host.ts";
 import { docDupExtension } from "./ports/01/ui/doc-dup-decor.ts";
 import type { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
+import { fragmentBadgeExtension, notifyFragBadge } from "./ports/01/ui/fragment-badge.ts";
+import type { FragmentIndexManager } from "./ports/01/ui/fragment-index.ts";
 import type { ChangelogServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -62,6 +64,32 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         editorPort.onEditorChange((path, cmView) => docDup.schedule(path, cmView as never));
         editorPort.onActiveLeafChange(() => docDup.scheduleActive());
         docDup.attachStatusBar(() => void ctx.navigate.openView("vault-changelog-doc-dup"));
+
+        /**
+         * M3-49 · A1-2：跨文档重复角标（区间虚线 + 尾部 ×N）。
+         *
+         * 扩展本体自带一个"切换文件才重建"的 updateListener，但它读的是 `fragIndex`：
+         * **索引不重建，角标就永远是旧数据**（改了别的笔记、删了文件、改名，正文里那几处还挂在原位）。
+         * 旧主类用三处 vault 事件做增量（legacy main.ts:2233 / 2253 / 2273），这里照搬语义：
+         *   · modify / create / delete → `refreshPath(path)`（delete 时文件已不在，内部直接 drop）
+         *   · rename → `ensureBuilt()`（增量幂等：把"已不存在的路径"整体摘掉，只补 mtime 变了的文件）
+         *     —— 这里不用 refreshPath(oldPath)：跨模块事件只带新路径，拿不到旧路径；
+         *     而 ensureBuilt 的 alive 扫描正好能把旧路径收走，代价只是比对一遍 mtime，不读正文。
+         * 索引本身仍是懒启动（打开「重复片段」视图时 `ensureBuilt`），与旧插件一致，本批不预热。
+         */
+        const fragIndex = host.fragIndex as unknown as FragmentIndexManager;
+        const redrawFrag = (): void => notifyFragBadge(host as never);
+        editorPort.registerExtension(fragmentBadgeExtension(host as never));
+        disposers.push(
+          ctx.events.on("file-changed", (e) => {
+            if (!fragIndex.isBuilt) return; // 没建过索引就没有角标要维护
+            if (e.kind === "rename") {
+              void fragIndex.ensureBuilt().then(redrawFrag);
+              return;
+            }
+            void fragIndex.refreshPath(e.path).then(redrawFrag);
+          }),
+        );
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

@@ -811,6 +811,9 @@
 }
 .vc-frag-badge:hover { color: var(--text-normal); background: color-mix(in srgb, var(--text-accent) 22%, transparent); }
 .vc-frag-badge:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+/* 自动扫描出的跨文档重复**区间**：与手动命中共用 `.vc-xdup` 的虚线族（底色只给基准本体，
+   2026-10-16 口径），这里只补"可点"语义 —— 点区间弹动作面板（跳转 / 复制 / 引用化 / 删除这一处）。 */
+.vc-frag-dup { cursor: pointer; }
 /* 正文里已被忽略的组不再上色 —— 由 DocDupManager 在判重结果层面过滤，这里无需样式。 */
 
 /* ---------- 「删除重复片段」确认框 ---------- */

@@ -288,6 +288,14 @@ class Plugin {
   registerEvent() {}
   registerDomEvent() {}
   registerInterval(id) { return id; }
+  // M3-48/49：编辑器侧能力（CM6 扩展 / 状态栏项）。视图之外的注册动作，
+  // 真实 Obsidian 里随插件卸载自动清理；冒烟只收着，用来证明"装配根真的挂了"。
+  registerEditorExtension(ext) { (this._editorExtensions ||= []).push(ext); return ext; }
+  addStatusBarItem() {
+    const el = window.document.createElement("div");
+    (this._statusBarItems ||= []).push(el);
+    return el;
+  }
   register(fn) { (this._cleanups ||= []).push(fn); }
   onload() {}
   onunload() {}
@@ -792,6 +800,13 @@ const softGaps = [];
 
 async function main() {
   await plugin.onload();
+  // M3-48/49 编辑器侧装配断言：视图通过数证明"壳子都在"，但编辑器扩展/状态栏项是看不见的注册动作 ——
+  // 少了它们视图照样全绿、真机上却"什么都不显示"（这正是 A1 那批能力丢掉的形态）。
+  // 这里显式数一遍：docDup 一口 + fragmentBadge 一口 = 2 组扩展；状态栏项 docDup 1 个（移动端会跳过）。
+  const editorExts = plugin._editorExtensions?.length ?? 0;
+  const statusItems = plugin._statusBarItems?.length ?? 0;
+  if (editorExts < 2) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥2：docDup + fragmentBadge）`);
+  if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
   for (const id of ids) {
