@@ -15,6 +15,8 @@ import { RecycleBinViewWrapper } from "./ports/02/views/RecycleBinView/index.tsx
 import { FlomoViewWrapper } from "./ports/02/views/FlomoView/index.tsx";
 import { HighlightBlocksView } from "./ports/02/views/HighlightBlocksView/index.tsx";
 import { SidebarViewWrapper } from "./ports/02/views/SidebarView/index.tsx";
+import { ReferenceManagerViewWrapper } from "./ports/02/views/ReferenceManagerView/index.tsx";
+import { MemoryEcoViewWrapper } from "./ports/02/views/MemoryEcoView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -125,7 +127,28 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "高亮侧栏",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 8/17（灯塔检索 + 笔记管家 + 统计视图 + 星图 + 回收站 + 闪念 + 今日工作台 + 高亮侧栏）");
+      // M3-32：引用视图（reference-manager-view，02 第九个 React 视图，闭包 93 文件/新搬 12）。
+      // 写面全走 BlockService 缓存元数据（copyContent/toggleFavorite/setRating/updateMeta →
+      // dynamic-data.json，M3-24 缓存链就绪），不碰笔记；loadPasture（工坊联动）走 field-manor/io（M3-30 已搬）。
+      // showEditModal / locateBlockToSidebar / pendingReferenceFocus 全是 `?.` 软调用，host 未接 → 降级不崩。
+      ctx.views.register(
+        "reference-manager-view",
+        (leaf) => new ReferenceManagerViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "引用视图",
+      );
+
+      // M3-32：记忆森林（memory-eco-view，02 第十个 React 视图，闭包 92 文件/新搬 36）。
+      // 写面轻：视图目录写面 0；组件只吃 plugin.settings（复习数据读写，当前走 host.saveSettings 空写、
+      // 属 settings 持久化未决的既有缺口）；forestBackup（vault.createFolder/modify/create/delete）只在
+      // SettingTab 设置面板里动态 import、不在本视图闭包，故不进件。
+      // 它是 SidebarView「打开记忆森林」按钮（activateMemoryEcoView）的跳转目标，本批搬入后该按钮真可用。
+      ctx.views.register(
+        "memory-eco-view",
+        (leaf) => new MemoryEcoViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "记忆森林",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 10/17（前 8 + 引用视图 + 记忆森林）");
     },
     onunload(): void {
       for (const off of disposers) off();
