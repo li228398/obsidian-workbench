@@ -55,6 +55,11 @@ const REPOS = {
     classPrefix: /^(?:hb|theme|highlight|fm|field|animate|reason|category|low)-/,
     // 02 在 :root 上声明 139 个变量（6 个宿主同名 --background-*、--forest-/--glacier-/--hb-* 等主题配色），搬进合一仓必须加命名空间
     varPrefix: "p02",
+    // 02 是目录式 React 聚合：views/index.tsx re-export 全部 17 个视图壳类，而每个壳类又反向
+    // import '../index' 拿 VIEW_TYPE 常量与类型 —— 双向耦合让任何单视图闭包都传染到 340 文件。
+    // 合一仓的视图注册走 ViewRegistry + factory，不需要这层 re-export，故把 views/index.tsx 顶成 shim
+    //（只留 17 个 *_VIEW_TYPE 常量 + 类型 + isMobile/registerViewType），切断传染。见 docs/45。
+    shims: ["views/index.tsx"],
   },
 };
 
@@ -101,6 +106,10 @@ if (!entries.length) {
 
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 12);
 const rel = (abs) => path.relative(SRC_ROOT, abs).split(path.sep).join("/");
+
+// 判定某文件是否被 shim 顶替：先查全局 SHIMMED（按 basename，如 settings.ts），
+// 再查本仓 REPO.shims（按相对 src 的路径，如 02 的 views/index.tsx——按 basename 会误伤所有 index.tsx）。
+const isShim = (file) => SHIMMED.has(path.basename(file)) || (REPO.shims ?? []).includes(rel(file));
 
 function resolveImport(fromFile, spec) {
   const base = path.resolve(path.dirname(fromFile), spec);
@@ -211,7 +220,7 @@ function closure(entry) {
     seen.add(file);
     // shim 的模块不往里追：旧 settings.ts 自己又 import 了悬浮大纲 / 编辑器工具栏 / 重链，
     // 追进去会把半个插件拖进来（实测 24 文件里 6 个是这么来的，白带 35KB CSS）。
-    if (SHIMMED.has(path.basename(file))) continue;
+    if (isShim(file)) continue;
     for (const dep of localImports(file)) if (!seen.has(dep)) stack.push(dep);
   }
   for (const file of seen) {
@@ -244,7 +253,7 @@ const copied = [];
 const skipped = [];
 const shimmed = [];
 for (const file of files) {
-  if (SHIMMED.has(path.basename(file))) {
+  if (isShim(file)) {
     shimmed.push(rel(file));
     const shimPath = path.join(DEST_ROOT, rel(file));
     if (!fs.existsSync(shimPath)) {

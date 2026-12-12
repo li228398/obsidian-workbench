@@ -17,6 +17,7 @@ import { join, relative, sep } from "node:path";
 const PORTS = "src/modules";
 const LEGACY_SRC: Record<string, string> = {
   "01": "legacy/01-更好的仓库/src",
+  "02": "legacy/02-高亮块/src",
   "03": "legacy/03-超级大纲/src",
 };
 
