@@ -176,7 +176,9 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
 
       ctx.views.register(
         "outline-health-center-view",
-        (leaf) => new HealthCenterView(leaf as WorkspaceLeaf, bridge()),
+        // M2-10：体检查子系统签名写死 `collectHealthSources(plugin.app, ...)`，搬迁件不许改，
+        // 于是装配根造一个只读 App 门面（services.appPort）递进来 —— 写能力一个都不给。
+        (leaf) => new HealthCenterView(leaf as WorkspaceLeaf, bridge({ appPort: services.appPort })),
         "体检中心",
       );
 

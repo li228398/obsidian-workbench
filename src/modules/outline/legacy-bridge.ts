@@ -62,6 +62,35 @@ export interface LegacyVaultAdapter {
   read(path: string): Promise<string>;
 }
 
+/**
+ * 只读 App 门面（M2-10）。
+ *
+ * 由来：03 的体检子系统签名是 `collectHealthSources(plugin.app, ...)` —— 无 `?.` 的硬调用，
+ * 且内部要 vault.getMarkdownFiles / metadataCache.getFileCache / cachedRead 这些面。
+ * 搬迁件不许改，所以只能由装配根造一个**只读门面**递进去：它手里是真 App，
+ * 但对外只暴露白名单里的读取能力，写能力（create/modify/rename/delete）一个都不给。
+ */
+export interface LegacyAppPort {
+  readonly vault: {
+    readonly configDir: string;
+    readonly adapter: LegacyVaultAdapter;
+    getMarkdownFiles(): unknown[];
+    getFiles(): unknown[];
+    getAbstractFileByPath(path: string): unknown;
+    cachedRead(file: unknown): Promise<string>;
+    read(file: unknown): Promise<string>;
+    on?(...args: unknown[]): unknown;
+  };
+  readonly metadataCache: {
+    getFileCache(file: unknown): unknown;
+    getFirstLinkpathDest(link: string, source: string): unknown;
+    readonly resolvedLinks: unknown;
+    readonly unresolvedLinks: unknown;
+    on?(...args: unknown[]): unknown;
+  };
+  readonly workspace: { getActiveFile(): unknown };
+}
+
 export interface LegacyBridgeDeps {
   get<T>(key: string): T;
   set(key: string, value: unknown): Promise<void>;
@@ -76,6 +105,8 @@ export interface LegacyBridgeDeps {
     readonly folderBookStore?: unknown;
   };
   readonly adapter?: LegacyVaultAdapter;
+  /** 只读 App 门面：只有体检子系统这种"签名写死 app"的地方要 */
+  readonly appPort?: LegacyAppPort;
   /** 按旧视图 id 打开另一个视图；由核心 navigate.openView 提供 */
   readonly openView?: (viewId: string, opts?: { tab?: string }) => Promise<void>;
 }
@@ -85,8 +116,8 @@ export interface LegacyBridge {
   readonly settings: Record<string, unknown>;
   /** 搬迁件问 plugin.manifest.id 时拿到的是新插件 id */
   readonly manifest: { readonly id: string };
-  /** 搬迁件问 plugin.app.vault.adapter 时拿到的是窄口子 */
-  readonly app?: { readonly vault: { readonly adapter: LegacyVaultAdapter } };
+  /** 搬迁件问 plugin.app.vault.adapter 时拿到的是窄口子；体检要的那套读取面走 appPort */
+  readonly app?: LegacyAppPort;
   readonly headingIndex?: unknown;
   readonly bookEntryIgnores?: unknown;
   /** 收藏库：收藏面板的构造器直接把它存成 this.store，必须真有 */
@@ -163,7 +194,12 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     ...(services.bookEntryIgnores !== undefined ? { bookEntryIgnores: services.bookEntryIgnores } : {}),
     ...(services.bookmarkStore !== undefined ? { bookmarkStore: services.bookmarkStore } : {}),
     ...(services.folderBookStore !== undefined ? { folderBookStore: services.folderBookStore } : {}),
-    ...(deps.adapter ? { app: { vault: { adapter: deps.adapter } } } : {}),
+    // app：优先给装配根造的只读门面（体检要整套读取面）；只给 adapter 的老路径保留兜底
+    ...(deps.appPort
+      ? { app: deps.appPort }
+      : deps.adapter
+        ? { app: { vault: { configDir: ".obsidian", adapter: deps.adapter }, metadataCache: {}, workspace: {} } as unknown as LegacyAppPort }
+        : {}),
     ...(deps.openView
       ? {
           activateViewByType: (viewId: string) => deps.openView!(viewId),

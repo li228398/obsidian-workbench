@@ -252,10 +252,20 @@ const seed = [
   ["己文.md", "# 己文总述\n\n## 山体坡度分级\n\n正文。好锚点 [[乙书·作者一#台地地形分布]]，坏锚点 [[乙书·作者一#这个标题不存在]]。\n"],
   // 「作者 | 《书名》」是作者汇总与短书籍的共同识别口径，留一条真数据让这两视图的"行"真的画出来
   ["庚文.md", "---\ncategory: 地理\n---\n# 李明 | 《台地志》\n\n## 台地分布记录\n\n正文。\n"],
+  // 显式「短书籍：」标记 = 用户确认过的短书籍，短书籍视图的「已标记」口径
+  ["辛文.md", "# 短书籍：台地志简编\n\n## 简编条目大纲\n\n正文。\n"],
+  // 一个文件夹 = 一本书（书库与书籍大纲的口径），用来验"收藏成书之后"的渲染路径
+  ["台地志/卷一·台地总述.md", "# 卷一综述\n\n## 台地的形成条件\n\n正文。\n\n## 台地与古城分布\n\n正文。\n"],
+  ["台地志/卷二·水系考.md", "# 卷二综述\n\n## 水系与台地的关系\n\n正文。\n"],
 ];
-for (const [name, text] of seed) fs.writeFileSync(path.join(vaultDir, name), text);
+for (const [name, text] of seed) {
+  const abs = path.join(vaultDir, name);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, text);
+}
 
 const mdFiles = seed.map(([name]) => new TFile(name));
+const activeFile = mdFiles.find((f) => f.path.startsWith("台地志/")) ?? mdFiles[0];
 
 // 真解析一遍合成库：标题索引是从 metadataCache 拿标题的，替身如果只会返回一句假标题，
 // 聚合类视图就全是空态，"通过"也就证明不了行渲染那一层。
@@ -290,7 +300,7 @@ function parseCache(text) {
 }
 
 const cacheByPath = new Map();
-const trace = { cacheCalls: 0, cachePaths: new Set() };
+const trace = { cacheCalls: 0, cachePaths: new Set(), activeCalls: 0, lastActive: "" };
 const resolvedLinks = {};
 for (const [name, text] of seed) {
   const c = parseCache(text);
@@ -303,13 +313,16 @@ for (const [name, text] of seed) {
     if (hit) resolvedLinks[name][hit.path] = 1;
   }
 }
+// 库里的库都是按"绝对路径"读插件目录（manifest.dir）的，所以这里必须认绝对路径；
+// 早一版一律拼 vaultDir，导致预置的收藏/书库文件明明在那儿却读不到（视图显示空）。
+const absOf = (p) => (path.isAbsolute(p) ? p : path.join(vaultDir, p));
 const adapter = {
-  async exists(p) { return fs.existsSync(path.join(vaultDir, p)); },
-  async read(p) { return fs.readFileSync(path.join(vaultDir, p), "utf8"); },
-  async write(p, d) { fs.writeFileSync(path.join(vaultDir, p), d); },
-  async mkdir(p) { fs.mkdirSync(path.join(vaultDir, p), { recursive: true }); },
-  async remove(p) { fs.rmSync(path.join(vaultDir, p), { force: true }); },
-  async stat(p) { try { const s = fs.statSync(path.join(vaultDir, p)); return { mtime: s.mtimeMs, size: s.size, ctime: s.ctimeMs }; } catch { return null; } },
+  async exists(p) { return fs.existsSync(absOf(p)); },
+  async read(p) { return fs.readFileSync(absOf(p), "utf8"); },
+  async write(p, d) { fs.mkdirSync(path.dirname(absOf(p)), { recursive: true }); fs.writeFileSync(absOf(p), d); },
+  async mkdir(p) { fs.mkdirSync(absOf(p), { recursive: true }); },
+  async remove(p) { fs.rmSync(absOf(p), { force: true }); },
+  async stat(p) { try { const s = fs.statSync(absOf(p)); return { mtime: s.mtimeMs, size: s.size, ctime: s.ctimeMs }; } catch { return null; } },
   // 这一条是真踩到的：扫全库的视图会调 adapter.list，缺它就是"扫了个寂寞"
   async list(dir) {
     const abs = path.join(vaultDir, dir === "/" ? "" : dir);
@@ -326,6 +339,82 @@ const adapter = {
   },
   getBasePath: () => vaultDir,
 };
+
+// ---------- 预置"用户资产"：收藏与书库 ----------
+// 大纲收藏、书籍大纲这两个视图没有真数据就永远停在引导页，等于没验。
+// 两个库都是插件目录里的独立 JSON（不塞 data.json），格式见 bookmark-store.ts / folder-books.ts。
+const pluginDir = path.join(vaultDir, ".obsidian", "plugins", "obsidian-workbench");
+const nowMs = Date.now();
+const lineOf = (p, heading) =>
+  cacheByPath.get(p)?.headings.find((h) => h.heading === heading)?.position.start.line ?? 0;
+
+const bookmark = (id, filePath, title, level, extra = {}) => ({
+  id,
+  type: "bookmark", // 磁盘上的口径是 "bookmark"（isBookmark 只认这个），不是 "heading"
+  filePath,
+  title,
+  coreTitle: title,
+  level,
+  line: lineOf(filePath, title),
+  ancestorTitles: [],
+  contentFingerprint: `fp-${id}`,
+  occurrence: 0,
+  note: "",
+  createdAt: nowMs,
+  updatedAt: nowMs,
+  wordCount: 120,
+  wordCountNow: 120,
+  wordCountAt: nowMs,
+  status: "ok",
+  lastResolvedAt: nowMs,
+  ...extra,
+});
+
+fs.writeFileSync(
+  path.join(pluginDir, "heading-bookmarks.json"),
+  JSON.stringify(
+    {
+      version: 1,
+      root: {
+        id: "grp-root",
+        type: "group",
+        title: "收藏",
+        collapsed: false,
+        createdAt: nowMs,
+        updatedAt: nowMs,
+        children: [
+          bookmark("bm-1", "甲书·作者一.md", "台地地形分布", 2),
+          bookmark("bm-2", "台地志/卷一·台地总述.md", "台地与古城分布", 2, { readState: "reading", progress: 40 }),
+        ],
+      },
+      deletedIds: {},
+    },
+    null,
+    2,
+  ),
+);
+
+fs.writeFileSync(
+  path.join(pluginDir, "folder-books.json"),
+  JSON.stringify(
+    {
+      version: 1,
+      books: [
+        {
+          id: "bk-smoke",
+          name: "台地志",
+          folderPath: "台地志",
+          recursive: true,
+          continuous: false,
+          addedAt: nowMs,
+          lastOpenedAt: nowMs,
+        },
+      ],
+    },
+    null,
+    2,
+  ),
+);
 
 const vault = {
   configDir: ".obsidian",
@@ -362,8 +451,9 @@ const app = {
     getLeftLeaf: () => { const l = new WorkspaceLeaf(app); leaves.push(l); return l; },
     getLeavesOfType: () => [],
     getMostRecentLeaf: () => (leaves[leaves.length - 1] ?? null),
-    getActiveViewOfType: () => null,
-    getActiveFile: () => mdFiles[0],
+    // 假装用户正打开着书里的一篇：书籍大纲要"跟随当前笔记"才把整本书的大纲摊开
+    getActiveViewOfType: () => ({ file: activeFile, editor: { getCursor: () => ({ line: 0, ch: 0 }) } }),
+    getActiveFile: () => { trace.activeCalls += 1; trace.lastActive = activeFile?.path; return activeFile; },
     revealLeaf: () => {},
     on: () => ({ unload() {} }),
     onLayoutReady: (fn) => fn(),
@@ -495,6 +585,17 @@ async function main() {
     try {
       await leaf.setViewState({ type: id, active: true });
       await settle(); // 搬迁件大量 void 起异步渲染，等它把行画完再量
+      // 体检中心是唯一一个"空态本身就是正确状态"的视图：它要用户点一下才扫。
+      // 这里替用户点，让五项指标真的算一遍 —— 这是冒烟能覆盖到的最深一层。
+      if (id === "outline-health-center-view") {
+        const btn = [...(leaf.view?.contentEl?.querySelectorAll("button") ?? [])].find((b) =>
+          (b.textContent ?? "").includes("开始体检"),
+        );
+        if (btn) {
+          btn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+          await settle(1200);
+        }
+      }
       const el = leaf.view?.contentEl;
       const html = el?.innerHTML ?? "";
       const nodes = el?.childNodes?.length ?? 0;
@@ -522,7 +623,8 @@ async function main() {
         bridgeBad: hardMissing.join("/"),
         soft: softMissing.join("/"),
         note: [ok ? "" : errors.slice(before).join(" ‖ "), bridgeOk ? "" : `桥缺 ${hardMissing.join("/")}`].filter(Boolean).join(" ‖ "),
-      });    } catch (e) {
+      });
+    } catch (e) {
       noteError(id, e);
       results.push({ id, ok: false, nodes: 0, htmlKB: 0, note: String(e && e.message ? e.message : e) });
     }
@@ -543,7 +645,7 @@ main()
       console.log("[smoke] 一个视图都没创建：看上面的 onload 错误");
     }
     if (process.env.SMOKE_TRACE) {
-      console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个`);
+      console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个 · getActiveFile ${trace.activeCalls} 次（最后 ${trace.lastActive || "-"}）`);
     }
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (errors.length) {
