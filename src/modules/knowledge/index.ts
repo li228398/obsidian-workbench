@@ -17,6 +17,7 @@ import { HighlightBlocksView } from "./ports/02/views/HighlightBlocksView/index.
 import { SidebarViewWrapper } from "./ports/02/views/SidebarView/index.tsx";
 import { ReferenceManagerViewWrapper } from "./ports/02/views/ReferenceManagerView/index.tsx";
 import { MemoryEcoViewWrapper } from "./ports/02/views/MemoryEcoView/index.tsx";
+import { GrowthTrajectoryViewWrapper } from "./ports/02/views/GrowthTrajectoryView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -148,7 +149,17 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "记忆森林",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 10/17（前 8 + 引用视图 + 记忆森林）");
+      // M3-33：时光档案（growth-trajectory-view，02 第十一个 React 视图，闭包 44 文件/新搬 13）。
+      // 写面：年度回顾导出走 vault.append / vault.create（M3-33 门面写面第二档已开）；
+      // 有活动文档时动态 import WritingDeskView.appendDraft 追加草稿——通道不追动态 import，
+      // WritingDeskView 未搬 → 该分支运行时降级（try/catch 弹「导出失败」），不崩。
+      ctx.views.register(
+        "growth-trajectory-view",
+        (leaf) => new GrowthTrajectoryViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "时光档案",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 11/17（前 10 + 时光档案）");
     },
     onunload(): void {
       for (const off of disposers) off();

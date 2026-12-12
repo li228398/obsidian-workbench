@@ -1,0 +1,819 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/GrowthTrajectoryView/index.tsx · 命中类名 144 个 · 本轮新增规则 162 条（族内共 177 条，其余已在别的搬迁件里） · 变量 13 + 8 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-font-size-md --p02-hb-font-size-lg --p02-hb-bottom-safe --p02-hb-font-size-xs --p02-hb-font-size-xl --p02-hb-transition-fast --p02-hb-spacing-xs --p02-hb-spacing-sm --p02-hb-radius-sm --p02-hb-spacing-md --p02-hb-radius-md --p02-hb-radius-lg */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-font-size-md: 14px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-bottom-safe: 0px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-transition-fast: 0.15s ease;
+  --p02-hb-spacing-xs: 4px;
+  --p02-hb-spacing-sm: 8px;
+  --p02-hb-radius-sm: 4px;
+  --p02-hb-spacing-md: 12px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-radius-lg: 12px;
+}
+.hb-ta-empty-inline {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 18px 16px;
+  font-size: var(--hb-font-size-base);
+  line-height: 1.8;
+}
+/* 阶段 5：`.hb-ta-cal` / `.hb-ta-cal-nav` / `.hb-ta-cal-title` 已随 TimeArchiveCalendar 月历组件删除（0 引用）。
+   下方 `.hb-ta-nav-btn` 仍被 ArchiveCalendar 复用，保留。 */
+.hb-ta-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+.hb-ta-nav-btn:hover { background: var(--background-modifier-hover); }
+/* 阶段 5：`.hb-ta-week-*` / `.hb-ta-grid` / `.hb-ta-cell*` / `.hb-ta-log*` 已随月历组件删除（0 引用）。 */
+.hb-ta-day-detail { display: flex; flex-direction: column; }
+.hb-ta-day-detail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.hb-ta-day-label { font-size: var(--p02-hb-font-size-md); font-weight: 700; color: var(--text-normal); }
+.hb-ta-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hb-ta-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--p02-hb-font-size-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.hb-ta-event-clickable:hover .hb-ta-brief { color: var(--text-normal); text-decoration: underline; }
+.hb-ta-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.hb-ta-kind {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--text-normal);
+  min-width: 56px;
+}
+.hb-ta-time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.hb-ta-brief { color: var(--text-muted); word-break: break-word; }
+.hb-ta-letters { display: flex; flex-direction: column; gap: 14px; }
+.hb-ta-letter-compose {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  padding: 12px;
+}
+.hb-ta-compose-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--hb-font-size-base);
+  font-weight: 600;
+  color: var(--text-normal);
+  margin-bottom: 8px;
+}
+.hb-ta-count { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 500; }
+.hb-ta-compose-input {
+  width: 100%;
+  resize: vertical;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--hb-font-size-base);
+  padding: 8px 10px;
+  line-height: 1.6;
+}
+.hb-ta-compose-input:focus { outline: none; border-color: var(--interactive-accent); }
+.hb-ta-draft-todos {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background-primary);
+  border: 1px dashed var(--background-modifier-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--text-muted);
+}
+.hb-ta-draft-empty { text-align: center; opacity: 0.7; }
+.hb-ta-compose-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+.hb-ta-mini-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--p02-hb-font-size-sm);
+  cursor: pointer;
+}
+.hb-ta-mini-btn:hover { background: var(--background-modifier-hover); }
+.hb-ta-mini-btn.primary {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+  border-color: var(--interactive-accent);
+}
+.hb-ta-mini-btn.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.hb-ta-letter-list { display: flex; flex-direction: column; gap: 10px; }
+.hb-ta-letter {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-primary);
+  padding: 12px;
+}
+.hb-ta-letter.pinned { border-color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent-hover, var(--interactive-accent)); }
+.hb-ta-letter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.hb-ta-letter-ops { display: flex; gap: 10px; }
+.hb-ta-link {
+  background: none;
+  border: none;
+  color: var(--interactive-accent);
+  font-size: var(--p02-hb-font-size-sm);
+  cursor: pointer;
+  padding: 0;
+}
+.hb-ta-link:hover { text-decoration: underline; }
+.hb-ta-link.danger { color: var(--text-error, #e5534b); }
+.hb-ta-letter-text {
+  font-size: var(--hb-font-size-base);
+  line-height: 1.7;
+  color: var(--text-normal);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.hb-ta-letter-todos { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hb-ta-letter-todos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--text-normal);
+  background: var(--background-secondary);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.hb-ta-letter-todos li.done { opacity: 0.55; }
+.hb-ta-letter-todos li.done span { text-decoration: line-through; }
+.hb-ta-letter-todos label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+/* ===== 成长轨迹：单页三区块（时间 / 成长 / 记录），不再切换整页标签页 ===== */
+.hb-gt-root { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.hb-gt-nav {
+  position: sticky; top: 0; z-index: 6;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--background-primary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.hb-gt-nav-sum { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.hb-gt-nav-eyebrow { font-size: var(--hb-font-size-base); font-weight: 700; color: var(--text-normal); flex-shrink: 0; }
+.hb-gt-nav-count { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); }
+/* 2026-11-25 时光档案：上方筛选/日历层收进默认折叠的概览卡。
+   收起时只留 .hb-gt-nav 一行摘要 + 展开按钮，纵向空间整块让给记录区；
+   不改各筛选层自身 DOM，避免动到日历选中态与归档逻辑。 */
+.hb-gt-root.is-overview-collapsed .hb-gt-range,
+.hb-gt-root.is-overview-collapsed .hb-gt-side { display: none !important; }
+.hb-gt-overview-toggle {
+  margin-left: auto; flex-shrink: 0;
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-muted);
+  cursor: pointer; font-size: var(--p02-hb-font-size-sm);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.hb-gt-overview-toggle:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.hb-gt-tab-body > .hb-gt-section:last-child { margin-bottom: 0; }
+/* 分区标题：徽标块 + 标题 + 副标题 */
+.hb-gt-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+.hb-gt-head-badge {
+  flex: none; width: 28px; height: 28px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--p02-hb-font-size-lg); line-height: 1;
+  background: color-mix(in srgb, var(--gt-accent, var(--interactive-accent)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gt-accent, var(--interactive-accent)) 34%, var(--background-modifier-border));
+}
+.hb-gt-head-main { flex: 1; min-width: 0; }
+.hb-gt-head-title { margin: 0; font-size: var(--p02-hb-font-size-md); font-weight: 700; color: var(--text-normal); letter-spacing: .3px; }
+.hb-gt-head-sub { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+/* 空态：图标 + 引导 + 补充说明（取代六处裸灰字） */
+.hb-gt-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 24px 16px; text-align: center;
+}
+.hb-gt-empty-ico { font-size: 26px; opacity: .5; }
+.hb-gt-empty-text { font-size: var(--hb-font-size-base); color: var(--text-normal); line-height: 1.7; }
+.hb-gt-empty-hint { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); line-height: 1.6; max-width: 420px; }
+.hb-gt-loading { padding: 0; }
+/* 阶段 5：`.hb-ta-cell-today` / `.hb-ta-cal-today-btn` / `.hb-ta-cal-legend`（旧月历配套）已删除（0 引用）。 */
+
+/* ===== 成长轨迹：日历为中心（上 2/5 · 下 3/5） ===== */
+.hb-gt-top {
+  /* P1-3 修复：去掉内部 max-height + overflow-y:auto，消除与 .hb-gt-tab-body 的二层滚动嵌套，
+     只保留底部 tab-body 一层滚动，触屏滑动不再「滑不动 / 滑错层」。 */
+  flex: 0 0 auto;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+/* 日历收起为「本周一行」时，上部按内容收缩，把纵向空间让给下方三分区 */
+.hb-gt-top.is-collapsed { flex: 0 0 auto; max-height: none; overflow: visible; }
+.hb-gt-bottom {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hb-gt-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+.hb-gt-tab {
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  cursor: pointer;
+  font-size: var(--hb-font-size-base);
+  transition: all 150ms ease;
+}
+.hb-gt-tab:hover { background: var(--background-modifier-hover); }
+.hb-gt-tab-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* 2026-11-25：底部安全区从移动端档提到通用档，滚到底「今日来信」不再被工具栏压住。 */
+  padding: 14px 14px calc(16px + var(--p02-hb-bottom-safe, 0px));
+}
+/* ===== HZ-31：时光档案布局（桌面铺满 / 手机收敛） =====
+   桌面原来是一条竖排单列：日历+筛选吃掉上半屏，下面的内容区只剩半屏可看。
+   宽屏改成两栏 —— 左列日历与筛选常驻，右列内容独占整列高度。 */
+/* 手机上 .hb-gt-side 不参与布局，子元素回到 root 的竖排流里（顺序与改造前一致） */
+.hb-gt-side { display: contents; }
+/* ===== 成长轨迹：日历头部（月/周切换 + 收起） ===== */
+.hb-arc-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.hb-arc-header-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hb-arc-collapse {
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  border-radius: 999px;
+  height: 26px;
+  padding: 0 12px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-sm);
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.hb-arc-collapse:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+/* ===== 时光档案：热力方块日历（桌面双月 / 移动单月，紧凑不滚动） ===== */
+.hb-arc { display: flex; flex-direction: column; }
+.hb-arc-title { font-size: var(--hb-font-size-base); font-weight: 700; color: var(--text-normal); }
+.hb-arc-today {
+  padding: 3px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-muted); font-size: var(--p02-hb-font-size-sm);
+  white-space: nowrap;
+}
+.hb-arc-today:hover { background: var(--background-modifier-hover); }
+/* 2026-10-15：限宽。否则格子宽度随窗口线性拉长（1400px 实测 93.3×34，宽高比 2.74:1），
+   热力日历被拉成「彩条」；560px 下每格约 35×35，接近正方形且几乎不增高度。 */
+.hb-arc-months { display: flex; gap: 18px; align-items: flex-start; max-width: 560px; }
+.hb-arc-months.is-mobile { flex-direction: column; gap: 16px; align-items: stretch; }
+/* 兜底修复：flex 容器改列向后，align-items 语义会从「顶对齐」变成「子项收缩为内容宽」，
+   曾导致月历在移动端塌成窄条。这里让宽度不再依赖 align-items。 */
+.hb-arc-month { flex: 1; min-width: 0; width: 100%; }
+.hb-arc-month-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  font-size: var(--p02-hb-font-size-sm); font-weight: 600; color: var(--text-normal);
+}
+.hb-arc-month-tag {
+  font-size: var(--p02-hb-font-size-xs); font-weight: 600; color: var(--text-on-accent);
+  background: var(--interactive-accent); border-radius: 999px; padding: 1px 8px;
+}
+.hb-arc-weekrow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.hb-arc-weekcell { text-align: center; font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); }
+.hb-arc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.hb-arc-cell {
+  aspect-ratio: 1 / 1; height: auto; min-height: 34px; border: none; border-radius: 4px; padding: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--text-normal); font-size: var(--p02-hb-font-size-sm); font-variant-numeric: tabular-nums;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+/* 触屏：格子再高一点，指腹更好点按 */
+.is-mobile .hb-arc-cell { min-height: 44px; font-size: var(--hb-font-size-base); }
+.hb-arc-cell:hover { transform: translateY(-1px); }
+.hb-ta-time-overview { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.hb-ta-time-line { font-size: var(--hb-font-size-base); line-height: 1.7; color: var(--text-normal); margin: 0; }
+.hb-arc-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: var(--p02-hb-font-size-xs); }
+.hb-arc-legend-label { color: var(--text-faint); }
+.hb-arc-legend-cell { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.hb-gt-history-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.hb-gt-history-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-normal); font-size: var(--p02-hb-font-size-sm);
+  transition: all 150ms ease;
+}
+.hb-gt-history-item:hover { background: var(--background-modifier-hover); border-color: var(--interactive-accent); }
+.hb-gt-history-item b { color: var(--interactive-accent); }
+/* ===== 阶段 4/5：时光档案新增类（inline style 收敛 + 新交互：范围/筛选/曲线/回归/往期来信） ===== */
+/* 时间范围 segmented */
+.hb-gt-range { display: flex; gap: 4px; margin-top: 8px; }
+.hb-gt-range-btn {
+  flex: 1 1 auto;
+  padding: 5px 10px; font-size: var(--p02-hb-font-size-sm); border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-muted);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.hb-gt-range-btn:hover { background: var(--background-modifier-hover); }
+.hb-gt-range-btn.is-active {
+  border-color: var(--interactive-accent);
+  background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600;
+}
+/* 事件类型筛选条（点图例只看某一类，热力与清单同步过滤） */
+.hb-gt-kindbar {
+  display: flex; align-items: center; gap: 6px;
+  flex-wrap: nowrap; overflow-x: auto;
+  padding: 8px 14px; border-bottom: 1px solid var(--background-modifier-border);
+  scrollbar-width: thin;
+}
+.hb-gt-kindbar::-webkit-scrollbar { height: 4px; }
+.hb-gt-kindchip { flex: 0 0 auto; }
+.hb-gt-kindbar-label { font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); flex-shrink: 0; }
+.hb-gt-kindchip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px; cursor: pointer; font-size: var(--p02-hb-font-size-sm);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-normal);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.hb-gt-kindchip:hover { background: var(--background-modifier-hover); }
+/* 选中态改为「accent 描边 + 底色微染」：原先整枚填成 accent 实心，
+   里面的类型色点（.hb-gt-kinddot）在 accent 底上几乎看不见，选中反而丢了类型信息。 */
+.hb-gt-kindchip.is-active {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-secondary));
+  color: var(--text-normal); font-weight: 600;
+}
+.hb-gt-kindchip .hb-gt-kinddot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.hb-gt-kindchip .hb-gt-kindnum { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.hb-gt-kindchip.is-active .hb-gt-kindnum { color: inherit; opacity: .85; }
+/* 紧凑数据卡 */
+/* 统计容器：原先是 flex 换行，窄屏掉列不稳定；改为自适应网格 */
+.hb-gt-statgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.hb-gt-card {
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px; padding: 10px 12px;
+}
+.hb-gt-card-title { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.hb-gt-card-value {
+  font-size: var(--p02-hb-font-size-xl); font-weight: 800; color: var(--text-normal); margin-top: 4px;
+  font-variant-numeric: tabular-nums; letter-spacing: .2px;
+}
+/* 里程碑 / 环比 胶囊 */
+.hb-gt-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px; padding: 5px 12px; font-size: var(--p02-hb-font-size-xs); color: var(--text-normal);
+}
+.hb-gt-chip-date { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.hb-gt-delta {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 1px 8px; border-radius: 999px;
+  font-size: var(--p02-hb-font-size-sm); font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--text-muted); background: var(--background-modifier-border);
+}
+.hb-gt-delta.is-up { color: var(--text-success); background: color-mix(in srgb, var(--text-success) 14%, transparent); }
+.hb-gt-delta.is-down { color: var(--text-error); background: color-mix(in srgb, var(--text-error) 14%, transparent); }
+.hb-gt-delta-row { display: flex; align-items: center; gap: 8px; font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); margin-bottom: 16px; }
+/* 轻量增长曲线（纯 SVG sparkline，无图表库） */
+.hb-gt-spark { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.hb-gt-spark-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px; padding: 8px 12px;
+}
+.hb-gt-spark-label { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); flex-shrink: 0; min-width: 76px; }
+.hb-gt-bar {
+  flex: 1 1 auto; min-width: 0; height: 8px; border-radius: 999px;
+  background: var(--background-modifier-border);
+  overflow: hidden; display: inline-block;
+}
+.hb-gt-bar-fill {
+  display: block; height: 100%; width: 0; border-radius: 999px;
+  background: var(--interactive-accent);
+  transition: width 200ms ease;
+}
+.hb-gt-bar-fill.is-green { background: color-mix(in srgb, var(--color-green, #57a05a) 82%, var(--interactive-accent)); }
+.hb-gt-spark-val {
+  font-size: var(--p02-hb-font-size-sm); font-weight: 700; color: var(--text-normal);
+  font-variant-numeric: tabular-nums; flex-shrink: 0;
+}
+/* 提示条（回归提示 / 年度回顾导出共用） */
+.hb-gt-note {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 14px; padding: 10px 12px;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: 10px; background: var(--background-secondary);
+  font-size: var(--p02-hb-font-size-sm); color: var(--text-muted);
+}
+.hb-gt-note-btn {
+  margin-left: auto; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--interactive-accent);
+  background: var(--interactive-accent); color: var(--text-on-accent);
+  font-size: var(--p02-hb-font-size-sm); font-weight: 600;
+}
+.hb-gt-note-btn:hover { filter: brightness(1.08); }
+/* 往期来信时间轴（跨天信件聚合） */
+.hb-gt-letters-arc { display: flex; flex-direction: column; gap: 8px; }
+.hb-gt-letters-arc-sum { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); }
+.hb-gt-larc-group {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px; background: var(--background-secondary); overflow: hidden;
+}
+.hb-gt-larc-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; }
+.hb-gt-larc-toggle {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; border: none; background: transparent; cursor: pointer;
+  color: var(--text-normal); font-size: var(--p02-hb-font-size-sm); text-align: left;
+}
+.hb-gt-larc-toggle:hover { color: var(--interactive-accent); }
+.hb-gt-larc-rel {
+  font-size: var(--p02-hb-font-size-xs); color: var(--text-on-accent);
+  background: var(--interactive-accent); border-radius: 999px; padding: 1px 8px;
+}
+.hb-gt-larc-meta { margin-left: auto; font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.hb-gt-larc-jump {
+  flex-shrink: 0; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary); color: var(--text-muted); font-size: var(--p02-hb-font-size-sm);
+}
+.hb-gt-larc-jump:hover { border-color: var(--interactive-accent); color: var(--text-normal); }
+.hb-gt-larc-body { padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+/* ===== 2026-10-15：时光档案 UI 修复（键盘焦点可见性 / 环比多行 / 停留区块） ===== */
+/* 原先本视图所有可点控件都没有 :focus-visible，键盘用户无法知道自己停在哪 */
+.hb-gt-range-btn:focus-visible,
+.hb-gt-kindchip:focus-visible,
+.hb-gt-tab:focus-visible,
+.hb-gt-note-btn:focus-visible,
+.hb-gt-history-item:focus-visible,
+.hb-gt-larc-jump:focus-visible,
+.hb-gt-dwell-row:focus-visible,
+.hb-arc-cell:focus-visible,
+.hb-arc-today:focus-visible,
+.hb-arc-collapse:focus-visible,
+.hb-ta-nav-btn:focus-visible,
+.hb-ta-mini-btn:focus-visible,
+.hb-ta-link:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+/* 环比：采集与互动两条（原先只有互动一条，采集环比算出来被丢弃） */
+.hb-gt-delta-rows { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.hb-gt-delta-hint { color: var(--text-faint); }
+/* 「时间 · 停留」区块（自统计视图迁回；只读 data/view-dwell） */
+.hb-gt-dwell { margin-top: 18px; }
+.hb-gt-dwell-empty { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); line-height: 1.7; }
+.hb-gt-dwell-list { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.hb-gt-dwell-row {
+  display: grid; grid-template-columns: minmax(96px, 170px) 1fr auto;
+  align-items: center; gap: 10px; width: 100%; padding: 6px 8px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent;
+  cursor: pointer; text-align: left; font-size: var(--p02-hb-font-size-sm); color: var(--text-normal);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.hb-gt-dwell-row:hover { background: var(--background-modifier-hover); border-color: var(--background-modifier-border); }
+.hb-gt-dwell-name { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-gt-dwell-bar { height: 8px; border-radius: 4px; background: var(--background-secondary); overflow: hidden; }
+.hb-gt-dwell-fill { display: block; height: 100%; border-radius: 4px; }
+.hb-gt-dwell-val { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hb-gt-dwell-today { opacity: .75; }
+.hb-gt-side { display: contents !important; }
+}
+body.is-mobile .hb-gt-root {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: none !important;
+  grid-template-areas: none !important;
+}
+body.is-mobile .hb-gt-side {
+  display: contents !important;
+  overflow: visible !important;
+  border-right: none !important;
+}
+body.is-mobile .hb-gt-bottom,
+body.is-mobile .hb-gt-nav { grid-area: auto !important; }
+
+/* A1 高亮块浏览主次修复 2026-11-30 */
+.hb-browse-toolbar { position: relative; }
+.hb-browse-listbar { min-height: 32px; }
+.hb-browse-sort { transition: background var(--p02-hb-transition-fast, 120ms); }
+.hb-browse-sort:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+/* 返回文件列表：quiet 操作——平时与标题同灰，hover 才提亮，避免裸紫字抢焦点/与卡片错位 */
+.hb-browse-back { transition: color var(--p02-hb-transition-fast, 120ms); }
+.hb-browse-back:hover { color: var(--text-accent); }
+
+/* A4 双生视图切换标注 2026-11-30 */
+/* 摘要条上的模式切换：带文字 + active 实心，一眼看出"我在哪、切过去变什么"（指南 §2.3 / I18） */
+.hb-side-mode-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: var(--p02-hb-spacing-xs, 4px) var(--p02-hb-spacing-sm, 8px);
+  font-size: var(--p02-hb-font-size-xs); line-height: 1.2; white-space: nowrap;
+  border-radius: var(--p02-hb-radius-sm, 4px);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-muted);
+  cursor: pointer;
+}
+/* 引用管理左面板「按高亮块 / 按文档」 */
+.hb-ref-mode-btn {
+  flex: 1; padding: var(--p02-hb-spacing-md, 12px);
+  font-size: var(--p02-hb-font-size-sm); border-radius: var(--p02-hb-radius-md, 8px);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-normal);
+  cursor: pointer;
+}
+.hb-ref-mode-btn.is-active {
+  background: var(--interactive-accent); color: var(--text-on-accent);
+  border-color: transparent; font-weight: 600;
+}
+
+/* ===== C2 移动端浏览入口 2026-11-30 ===== */
+/* 排序按钮触摸命中区 ≥44px（桌面 22px 点不准） */
+@media (max-width: 768px) {
+  .hb-browse-sort { min-height: 44px !important; padding: 10px 14px !important; }
+}
+
+/* 时光档案：栏内摘要与分区 tab 的图标收进同一线性体系 */
+.hb-gt-nav { background: linear-gradient(180deg, color-mix(in srgb, var(--hb-apricot) 5%, var(--background-primary)), var(--background-primary)); }
+.hb-gt-nav-eyebrow { font-size: var(--p02-hb-font-size-sm); letter-spacing: .04em; }
+.hb-gt-overview-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.hb-gt-tab svg { color: var(--hb-sienna); opacity: .78; }
+.hb-gt-tab-active svg { opacity: 1; }
+
+.hb-review-mode-grid .hb-review-mode-span2 { grid-column: span 2; }
+@media (max-width: 600px) { .hb-review-mode-grid .hb-review-mode-span2 { grid-column: span 2; }
+.hb-gt-record-card .hb-ta-day-detail-head { flex-direction: column; align-items: flex-start; }
+.hb-gt-record-card .hb-ta-scope { margin-left: 0 !important; }
+.hb-gt-record-card .hb-ta-scope .hb-gt-range-btn { height: 30px; }
+}
+.hb-gt-record-card input[type="checkbox"] {
+	accent-color: var(--hb-sienna);
+	width: 13px; height: 13px; margin: 0; flex-shrink: 0;
+}
+.hb-gt-record-card .hb-ta-letter-todos label { gap: 6px; }
+
+/* ═══════════ P2-j 时光档案 · 时间 / 停留 / 成长区暖纸化 ═══════════ */
+.hb-gt-section--time,
+.hb-gt-section--growth {background:
+		radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--hb-apricot) 6%, transparent) 0%, transparent 55%),
+		linear-gradient(135deg, color-mix(in srgb, var(--hb-apricot-soft, var(--hb-apricot-soft)) 18%, var(--background-secondary)), var(--background-secondary) 72%);
+	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--background-modifier-border));
+}
+.hb-gt-section--time::before {background: var(--hb-apricot-strong, var(--hb-rococo-warn)); opacity: 1; }
+.hb-gt-section--growth::before { background: var(--hb-sienna); opacity: 1; }
+.hb-gt-section--time::after,
+.hb-gt-section--growth::after { content: none; }
+.hb-gt-section--time > .hb-gt-head .hb-gt-head-badge,
+.hb-gt-section--growth > .hb-gt-head .hb-gt-head-badge {
+	width: 32px; height: 32px; border-radius: 8px;
+	background: color-mix(in srgb, var(--hb-apricot) 13%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-apricot) 28%, var(--background-modifier-border));
+	color: var(--hb-sienna);
+}
+.hb-gt-section--time > .hb-gt-head .hb-gt-head-title,
+.hb-gt-section--growth > .hb-gt-head .hb-gt-head-title { color: var(--hb-sienna); font-size: var(--p02-hb-font-size-lg); }
+
+/* 成长区一句话概览 */
+.hb-gt-growth-lede {
+	font-size: var(--p02-hb-font-size-sm);
+	line-height: 1.75;
+	color: var(--text-normal);
+	margin: 0 0 14px;
+	padding-left: 10px;
+	border-left: 2px solid color-mix(in srgb, var(--hb-apricot) 38%, transparent);
+}
+.hb-gt-growth-lede b { color: var(--hb-sienna); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 采集 / 互动占比条 */
+.hb-gt-section--growth .hb-gt-spark { gap: 6px; margin-bottom: 14px; }
+.hb-gt-section--growth .hb-gt-spark-row {
+	background: color-mix(in srgb, var(--hb-apricot) 3%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--background-modifier-border));
+	border-radius: 8px;
+	padding: 7px 11px;
+}
+.hb-gt-section--growth .hb-gt-bar { background: color-mix(in srgb, var(--hb-sienna) 9%, var(--background-secondary)); }
+.hb-gt-section--growth .hb-gt-bar-fill {background: var(--hb-apricot-strong, var(--hb-rococo-warn)); }
+.hb-gt-section--growth .hb-gt-bar-fill.is-interaction { background: var(--hb-sienna); }
+.hb-gt-section--growth .hb-gt-spark-val { font-size: var(--p02-hb-font-size-sm); color: var(--hb-sienna); }
+
+/* 环比 */
+.hb-gt-section--growth .hb-gt-delta-row { margin-bottom: 10px; }
+.hb-gt-section--growth .hb-gt-delta { background: color-mix(in srgb, var(--hb-sienna) 8%, var(--background-primary)); }
+
+/* 成就里程碑：纸片胶囊 */
+.hb-gt-section--growth .hb-gt-chip {
+	background: color-mix(in srgb, var(--hb-apricot) 4%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--background-modifier-border));
+	border-radius: 8px;
+	padding: 6px 10px;
+	gap: 6px;
+	box-shadow: 0 1px 1px rgba(140, 79, 40, .03);
+	transition: border-color 120ms ease, background 120ms ease;
+}
+.hb-gt-section--growth .hb-gt-chip:hover {
+	background: color-mix(in srgb, var(--hb-apricot) 8%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-apricot) 34%, var(--background-modifier-border));
+}
+.hb-gt-chip-ico { display: inline-flex; align-items: center;color: var(--hb-apricot-strong, var(--hb-rococo-warn)); }
+.hb-gt-section--growth .hb-gt-chip-date { font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); }
+
+/* 提示条（回归提示 / 年度导出） */
+.hb-gt-section--time .hb-gt-note,
+.hb-gt-section--growth .hb-gt-note {
+	background: color-mix(in srgb, var(--hb-apricot) 4%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-sienna) 18%, var(--background-modifier-border));
+	border-radius: 10px;
+	line-height: 1.65;
+}
+.hb-gt-note-ico {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+	background: color-mix(in srgb, var(--hb-apricot) 10%, var(--background-primary));
+	color: var(--hb-sienna);
+}
+.hb-gt-note-btn {background: var(--hb-apricot-deep, var(--hb-apricot-deep));
+border-color: var(--hb-apricot-deep, var(--hb-apricot-deep));
+	border-radius: 6px;
+	padding: 5px 12px;
+	transition: background 120ms ease;
+}
+.hb-gt-note-btn:hover { filter: none; background: var(--hb-sienna); border-color: var(--hb-sienna); }
+
+/* 记忆三格 / 停留三格 */
+.hb-gt-section--time .hb-gt-card,
+.hb-gt-section--growth .hb-gt-card {
+	background: color-mix(in srgb, var(--hb-apricot) 3%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--background-modifier-border));
+	border-radius: 10px;
+}
+.hb-gt-section--time .hb-gt-card-title svg,
+.hb-gt-section--growth .hb-gt-card-title svg {color: var(--hb-apricot-strong, var(--hb-rococo-warn)); }
+.hb-gt-section--time .hb-gt-card-value,
+.hb-gt-section--growth .hb-gt-card-value { color: var(--hb-sienna); }
+
+/* 停留：行与条 */
+.hb-gt-dwell { margin-top: 16px; }
+.hb-gt-dwell-row {
+	border-radius: 8px;
+	padding: 6px 8px;
+	font-size: var(--p02-hb-font-size-sm);
+}
+.hb-gt-dwell-row:hover {
+	background: color-mix(in srgb, var(--hb-apricot) 6%, var(--background-primary));
+	border-color: color-mix(in srgb, var(--hb-apricot) 20%, var(--background-modifier-border));
+}
+.hb-gt-dwell-name svg {color: var(--hb-apricot-strong, var(--hb-rococo-warn)); flex: none; }
+.hb-gt-dwell-bar { background: color-mix(in srgb, var(--hb-sienna) 8%, var(--background-secondary)); height: 7px; }
+.hb-gt-dwell-fill { opacity: .9; }
+.hb-gt-dwell-val { font-size: var(--p02-hb-font-size-sm); }
+.hb-gt-dwell-empty {
+	border: 1px dashed color-mix(in srgb, var(--hb-sienna) 18%, var(--background-modifier-border));
+	border-radius: 8px;
+	padding: 12px;
+	background: color-mix(in srgb, var(--hb-apricot) 3%, var(--background-primary));
+}
+
+/* 空态图标块 */
+.hb-gt-empty-ico {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 38px; height: 38px; border-radius: 10px;
+	background: color-mix(in srgb, var(--hb-apricot) 8%, var(--background-primary));
+color: var(--hb-apricot-strong, var(--hb-rococo-warn));
+	opacity: 1;
+}
+.hb-gt-empty-hint { max-width: 460px; }
+
+@media (max-width: 600px) {
+	.hb-gt-dwell-row { grid-template-columns: 1fr auto; gap: 6px 10px; }
+.hb-gt-dwell-bar { grid-column: 1 / -1; }
+.hb-gt-section--growth .hb-gt-chip { padding: 6px 9px; }
+@media (max-width: 640px) {
+.hb-gt-overview-toggle { min-height: 40px; padding: 6px 14px; }
+}
+/* ===== 移动端 / 触屏适配（P1-2） ===== */
+@media (max-width: 768px) {
+.hb-gt-tabs { gap: 4px; padding: 8px 10px; flex-wrap: wrap; }
+.hb-gt-tab { padding: 9px 14px; min-height: 44px; font-size: var(--hb-font-size-base); }
+.hb-ta-nav-btn { width: 44px; height: 44px; }
+}
+@media (pointer: coarse) {
+.hb-gt-tab { min-height: 45px; }
+.hb-ta-nav-btn { width: 45px; height: 45px; }
+/* 补齐其余可点控件的触摸基线（此前只有 tab 与日历翻页按钮有，其余多为 24~28px） */
+  .hb-gt-range-btn { min-height: 45px; }
+.hb-gt-kindchip { min-height: 45px; padding: 3px 14px; }
+.hb-gt-note-btn { min-height: 45px; padding: 4px 16px; }
+.hb-gt-history-item { min-height: 45px; }
+.hb-gt-larc-jump { min-height: 45px; padding: 3px 14px; }
+.hb-arc-today { min-height: 45px; padding: 3px 16px; }
+.hb-arc-collapse { min-height: 45px; height: auto; padding: 0 14px; }
+.hb-ta-mini-btn { min-height: 45px; }
+.hb-gt-dwell-row { min-height: 45px; }
+/* 收起态（本周一行）此前也走 34px：原规则是 .is-mobile .hb-arc-cell，
+     但 .hb-arc 从不加 is-mobile，只有内部的 .hb-arc-months 会加 → 收起态漏掉了 */
+  .hb-arc-cell { min-height: 45px; font-size: var(--hb-font-size-base); }
+}
+@media (max-width: 768px) {
+.hb-gt-range-btn { min-height: 44px; }
+.hb-arc-collapse { min-height: 44px; height: auto; }
+}
+@media (min-width: 1000px) {
+.hb-gt-root {
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "nav nav"
+      "side bottom";
+  }
+.hb-gt-nav { grid-area: nav; }
+.hb-gt-side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--background-modifier-border);
+  }
+.hb-gt-top { padding: 12px 14px 10px; border-bottom: none; }
+.hb-gt-kindbar { border-top: 1px solid var(--background-modifier-border); }
+.hb-gt-bottom {
+    grid-area: bottom;
+    min-height: 0;
+    border-left: none;
+  }
+/* 右列比手机宽得多，内容区给足呼吸 */
+  .hb-gt-tab-body { padding: 16px 18px; }
+}
+/* 手机：首屏按钮堆叠是 HZ-31 最直观的"按钮多"。
+   触屏把 range/kindchip 都拉到 44px 后，光切换器就占掉近 200px，
+   这里降回 38px（仍高于 36px 触摸下限）+ 不换行横滚，把高度让给内容。 */
+@media (max-width: 640px) {
+.hb-gt-nav { padding: 8px 10px 6px; gap: 6px; }
+.hb-gt-range { margin-top: 4px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+.hb-gt-range::-webkit-scrollbar { height: 3px; }
+.hb-gt-range-btn { min-height: 38px; padding: 4px 12px; font-size: var(--p02-hb-font-size-sm); }
+.hb-gt-kindbar { padding: 6px 10px; }
+.hb-gt-kindchip { min-height: 38px; padding: 3px 11px; font-size: var(--p02-hb-font-size-sm); }
+.hb-gt-top { padding: 8px 10px 6px; }
+/* 底部安全区：原来内容滚到底会贴住 Obsidian 移动端工具栏 */
+  .hb-gt-tab-body { padding: 10px 10px calc(16px + var(--p02-hb-bottom-safe, 0px)); }
+}
+@media (max-width: 600px) {
+.hb-gt-statgrid { grid-template-columns: repeat(2, 1fr); }
+}

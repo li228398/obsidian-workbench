@@ -4,9 +4,10 @@
 // `plugin.loadData/saveData`，所以这里给模块的是「白名单 App 门面 + data.json 读写底座」，
 // 模块内部永远看不到真 App，也不自己碰 data.json。
 //
-// 先只读后写（docs/45 §二.C）：门面只开 02 灯塔检索闭包真实调用的**读面**与**插件缓存目录**
-// adapter 动作；用户笔记写面（vault.modify / create / delete / rename）本批**不开**，
-// 等写类视图（高亮块编辑 / 回收站）搬进来再按调用点逐条开。
+// 先只读后写（docs/45 §二.C）→ 已演进到写面第二档：门面开插件缓存目录 adapter 动作 +
+// vault 读面 + vault.process（M3-28 写面窄面，BlockService 高亮块编辑/删除）+
+// vault.create/append/createFolder/createBinary/modify（M3-33 写面第二档，普通笔记写面）。
+// vault.delete/trash/rename 仍未开（当前搬迁视图无调用点，不预开）。
 
 import type { App, EventRef, TAbstractFile, TFile } from "obsidian";
 
@@ -57,9 +58,19 @@ export interface KnowledgeAppPort {
      * 写面窄面（M3-28 起开）：原子改写用户笔记。只暴露给 02 的 BlockService（编辑/删除高亮块）
      * 与 recycleBinStore（恢复写回）。安全由搬迁件自身的闸门保证：withFileWriteLock + H4 双重锚点
      * 校验 + 写前回读 + 身份边界双校验 + 单锚点校验（见 BlockService.updateBlockInFile / deleteBlock）。
-     * 不裸开 vault.modify/create —— 那两条按调用点逐条立项，本批不开。
      */
     process(file: TFile, fn: (data: string) => string): Promise<string>;
+    /**
+     * 写面第二档（M3-33 起开）：普通笔记写面，透传真 vault。解锁时光档案（create/append）、
+     * 大河田野（modify/create/createFolder）、写作台（createFolder）、闪念灵感
+     * （create/createBinary/createFolder）。安全由调用方视图自身的闸门保证（withFileWriteLock /
+     * try-catch / 先 exist 判重），门面不另加校验——它不知道调用语义，加不了。
+     */
+    create(path: string, data: string): Promise<TFile>;
+    append(file: TAbstractFile, data: string): Promise<void>;
+    createFolder(path: string): Promise<TAbstractFile>;
+    createBinary(path: string, data: ArrayBuffer): Promise<TFile>;
+    modify(file: TFile, data: string): Promise<void>;
   };
   readonly metadataCache: {
     getFileCache(file: TFile): unknown;
@@ -96,6 +107,11 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
       read: (file) => app.vault.read(file),
       cachedRead: (file) => app.vault.cachedRead(file),
       process: (file, fn) => app.vault.process(file, fn),
+      create: (path, data) => app.vault.create(path, data),
+      append: (file, data) => app.vault.append(file as TFile, data),
+      createFolder: (path) => app.vault.createFolder(path),
+      createBinary: (path, data) => app.vault.createBinary(path, data),
+      modify: (file, data) => app.vault.modify(file, data),
     },
     metadataCache: {
       getFileCache: (file) => app.metadataCache.getFileCache(file),

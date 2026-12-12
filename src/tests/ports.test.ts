@@ -74,7 +74,9 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 // 真值 import 只许来自 `obsidian`，类型 re-export 只许来自同仓 `../types`，其余一律拖业务模块 = 传染回来了。
 // M3-31 加 registerCommands.ts：宿主层「命令注册」原文件 import './main'（FORBIDDEN）+ multiSelect +
 // formatAudit 等写面服务，但视图侧只吃纯数据 COMMAND_CATALOG 等，故手写 shim 只留纯数据导出（零 import）。
-const PORT_SHIMS = new Set(["02/views/index.tsx", "02/registerCommands.ts"]);
+// M3-33 加 WritingDeskView.tsx 桩：GrowthTrajectoryView 动态 import 它只取 appendDraft，整份搬会拖
+// field-manor 组件链 + editor 写面，故只留 appendDraft（withFileWriteLock 内联，零业务 import）。
+const PORT_SHIMS = new Set(["02/views/index.tsx", "02/registerCommands.ts", "02/views/WritingDeskView/WritingDeskView.tsx"]);
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
