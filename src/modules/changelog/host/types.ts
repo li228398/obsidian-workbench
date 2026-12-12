@@ -113,5 +113,24 @@ export interface LegacyChangelogHost {
   exportHistory?: import("../ports/01/core/export-history-store.ts").ExportHistoryStore;
   recordExport?(rec: import("../ports/01/ui/export.ts").ExportRecord): Promise<void>;
   resolveLastExportTime?(): Promise<string | null>;
+  /**
+   * 快照 / 缓存域（M3-18，实现见 `host/snapshot.ts`）。仪表盘里 `dayKey` / `recordCheckpoint` /
+   * `pruneCache` 是**无 `?.` 的硬调用**，`getCacheStats` 虽被 try/catch 包裹但也是直接调用，
+   * 所以四个都给实现（不写可选）。`snapshot` 只在两处用 `?.` 判空，给 `null` 即可。
+   * 因 `changeSource` 整链未搬，`snapshot` 恒 null，`recordCheckpoint`/`pruneCache` 照旧返回 0、
+   * `getCacheStats` 只并事件台账字节（其余 0）——是诚实降级，不是假成功，理由全在 `host/snapshot.ts` 头注释。
+   */
+  dayKey?(d: Date): string;
+  getCacheStats?(): Promise<{
+    totalBytes: number;
+    indexBytes: number;
+    blobBytes: number;
+    blobCount: number;
+    eventsBytes: number;
+    searchCacheBytes?: number;
+  }>;
+  pruneCache?(): Promise<number>;
+  recordCheckpoint?(): Promise<number>;
+  readonly snapshot?: null;
   [key: string]: unknown;
 }

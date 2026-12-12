@@ -1,9 +1,11 @@
 // 01 的设置替身（M3-4 建，M3-8 从"纯类型 shim"升级为"手写真模块"）
 //
 // 规矩没变：真 settings.ts 是 **255KB** 的设置系统（含整套设置页、迁移、控件），绝不搬进来。
-// 所以这里只有两样东西：
+// 所以这里只有三样东西：
 //   1. 搬迁件**真的引用到**的类型（有新的就加一条，不许写 `[key: string]: any` 顶上）；
-//   2. 搬迁件**当值用**的那一小撮默认值（只能逐字抄旧 `DEFAULT_SETTINGS` 对应字段）。
+//   2. 搬迁件**当值用**的那一小撮默认值（只能逐字抄旧 `DEFAULT_SETTINGS` 对应字段）；
+//   3. 搬迁件从 `../settings` 引用的**纯工具函数**（如 M3-18 的 `formatBytes`）——
+//      它不 import 任何东西、不含设置逻辑，照抄旧实现，不在这里另起一套。
 //
 // 为什么 M3-8 必须动：`incomplete-notes-view.ts` / `capture-inbox-view.ts` 里写的是
 // `this.plugin.settings.incompleteNotes ?? DEFAULT_SETTINGS.incompleteNotes` —— 这是**真值用法**，
@@ -214,4 +216,18 @@ export interface AutoOrganizeSettings {
   numbering: NumberingConfig;
   /** 单次最多改动多少个条目（安全上限） */
   maxMoves: number;
+}
+
+/**
+ * 字节数转可读串（M3-18 加）：仪表盘 `changelog-dashboard-view.ts` 写 `import { formatBytes } from "../settings"`，
+ * 而旧 `formatBytes` 恰好定义在旧 `settings.ts:6027`（不是 utils）。逐字抄旧实现。
+ * 纯函数、无依赖，符合手写件"不 import 运行期模块"的约束。
+ */
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const kb = n / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb.toFixed(2)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
 }

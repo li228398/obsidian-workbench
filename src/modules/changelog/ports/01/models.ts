@@ -107,6 +107,23 @@ export interface StreakInfo {
   activeDays: number;
 }
 
+/** 陈旧笔记条目（旧 models.ts:106，逐字段一致） */
+export interface StaleNote {
+  path: string;
+  /** 最后变动 ISO 时间。 */
+  lastChange: string;
+  /** 距今天数。 */
+  daysSince: number;
+  /** 该文件当前字数。 */
+  words: number;
+}
+
+/** 陈旧笔记扫描结果（旧 models.ts:117，逐字段一致） */
+export interface StaleResult {
+  thresholdDays: number;
+  notes: StaleNote[];
+}
+
 /**
  * 变更数据源（旧 models.ts 的 `ChangeSource`，**只声明本仓搬迁件真的调用到的成员**）。
  *
@@ -145,6 +162,14 @@ export interface ChangeSource {
   ignoreVersion?(ref: string, path: string): Promise<void>;
   getAllEntries?(): Promise<SnapshotIndexEntry[]>;
   getWorkingCount?(): Promise<number>;
+  /** 未提交文件预览（仪表盘「发布到 Git」的暂存清单；无则空数组） */
+  getWorkingFiles?(): Promise<FileChange[]>;
+  /** 提交工作区变更到 git（仅 GitBackend 桌面端；SnapshotBackend 可不实现） */
+  commit?(message: string): Promise<void>;
+  /** 将工作区变更推送到远端（仅 GitBackend） */
+  push?(): Promise<void>;
+  /** 扫描超过阈值天数未变动的笔记 */
+  getStaleNotes?(thresholdDays: number): Promise<StaleResult>;
   getStreak?(): Promise<StreakInfo>;
   /** 提交共变索引（标签树的「同批变更」小节用；快照后端没有 commit 概念，故可选） */
   getCochangeIndex?(opts?: {

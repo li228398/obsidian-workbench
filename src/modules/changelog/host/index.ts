@@ -24,6 +24,7 @@ import { createCollapseApi } from "./collapse.ts";
 import { createExportApi } from "./export.ts";
 import { createNavApi } from "./nav.ts";
 import { createPhraseApi } from "./phrases.ts";
+import { createSnapshotApi } from "./snapshot.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
 import type { LegacyChangelogHost } from "./types.ts";
 
@@ -84,6 +85,8 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
     ...createNavApi({ ctx, app }),
     ...createPhraseApi({ app, settings, save: saveSettingsNow }),
     ...createCollapseApi({ settings }),
+    // 快照后端未搬：snapshot 恒 null（不是省键，仪表盘两处 `?.` 判空、缺省走 0 降级分支）
+    snapshot: null,
   };
 
   /**
@@ -112,6 +115,16 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   host.exportHistory = exportApi.exportHistory;
   host.recordExport = exportApi.recordExport;
   host.resolveLastExportTime = exportApi.resolveLastExportTime;
+
+  /**
+   * 快照/缓存域（M3-18）：同样"先有宿主再造"（getCacheStats 要读 host.events.sizeBytes）。
+   * 四个方法在仪表盘里是硬调用；snapshot 已在字面量里给 null（后端未搬，见上面）。
+   */
+  const snapshotApi = createSnapshotApi(host, app);
+  host.dayKey = snapshotApi.dayKey;
+  host.getCacheStats = snapshotApi.getCacheStats;
+  host.pruneCache = snapshotApi.pruneCache;
+  host.recordCheckpoint = snapshotApi.recordCheckpoint;
 
   return host;
 }

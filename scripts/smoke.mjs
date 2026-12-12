@@ -211,6 +211,11 @@ class View {
     this.contentEl = window.document.createElement("div");
     this.contentEl.classList.add("view-content");
     this.containerEl.appendChild(this.contentEl);
+    // 可见性判断（M3-18）：仪表盘 `isVisible()` 优先认 `containerEl.isShown`，否则回退 `offsetParent !== null`。
+    // 替身的 containerEl 从不挂进 document.body，offsetParent 恒为 null → 会被判"不可见"，
+    // render 首行 `if (!this.isVisible()) return;` 直接退出，只剩 headerEl+contentEl 两个空节点。
+    // 照 Obsidian 真实语义补 isShown() 返回 true，别靠把替身挂 body（那会引入全局 DOM 噪音）。
+    this.containerEl.isShown = () => true;
   }
   getViewType() { return "view"; }
   getDisplayText() { return ""; }
@@ -661,6 +666,10 @@ const obsidianStub = {
   PluginManifest: class {},
   PluginSettingTab,
   setIcon,
+  // M3-18：仪表盘 `renderPublishCard` 等用 `import { setTooltip } from "obsidian"`，
+  // 替身缺失时 esbuild 会把导出兜成 `(0, x.setTooltip)`，调用即 "is not a function"。
+  // 照 Obsidian 语义落一个最小实现：给元素挂 title，返回原元素即可。
+  setTooltip: (el, text) => { if (el && text != null) el.setAttribute?.("aria-label", String(text)); return el; },
   Setting,
   TAbstractFile,
   TFile,

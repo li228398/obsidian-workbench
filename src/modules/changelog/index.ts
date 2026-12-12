@@ -25,6 +25,7 @@ import { DocDupView } from "./ports/01/views/doc-dup-view.ts";
 import { CardWorkspaceView } from "./ports/01/views/card-workspace-view.ts";
 import { StagingView } from "./ports/01/views/staging-view.ts";
 import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
+import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -244,8 +245,18 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "收集箱",
       );
 
+      // M3-18：仓库仪表盘（01 第 22 件，01 收尾）。
+      // 快照/缓存域的四个方法（dayKey / getCacheStats / pruneCache / recordCheckpoint）在 host/snapshot.ts
+      // 照旧主类 snapshot=null 时的语义造降级实现；`events` / `exportHistory` / `store` 都已在前几批造真实例。
+      // `changeSource` 仍为 null → 仪表盘主数据区停在合法空态，侧栏的月历 / 事件台账 / 导出历史 / 缓存徽标仍可动。
+      ctx.views.register(
+        "vault-changelog-dashboard",
+        (leaf) => new ChangelogDashboardView(leaf as WorkspaceLeaf, host as never),
+        "仓库仪表盘",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 21/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段、卡片工作台、增量导出、收集箱）",
+        "模块壳就位 · 01 搬迁件 22/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段、卡片工作台、增量导出、收集箱、仓库仪表盘）",
       );    },
     onunload(): void {
       for (const off of disposers) off();

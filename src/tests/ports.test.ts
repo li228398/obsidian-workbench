@@ -52,12 +52,11 @@ const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 //   01/settings.ts —— **已不是 shim**：M3-8 换成手写真模块（类型 + 一小撮默认值），见下方 HANDWRITTEN
 //   01/models.ts   —— 旧 models.ts 不是纯类型（还引 backends/core 的类型），整份搬会炸 TS2307，只留 FileChange
 //   01/store.ts    —— **已不是 shim**：M3-7 换成真文件（有运行期 ChangelogStore 类），书架要靠它 subscribe
-//   01/core/keyword-drift.ts —— 只留 KeywordDrift 接口，运行期的 buildKeywordDrift 属数据层，暂不搬
+//   01/core/keyword-drift.ts —— **已不是 shim**：M3-18 仪表盘真用了 buildKeywordDrift，换成真文件
 const SHIMS = new Set([
   "03/settings.ts",
   "01/main.ts",
   "01/models.ts",
-  "01/core/keyword-drift.ts",
 ]);
 
 // 手写真模块白名单：既不是 legacy 的拷贝，也不满足"只许声明类型"。
