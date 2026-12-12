@@ -12,8 +12,10 @@
 //     新内核的设置控件只有 8 种（toggle/text/number/slider/dropdown/color/button），装不下结构化对象，
 //     硬塞要么给框架加类型、要么把对象序列化成字符串 —— 两件都该单独立项，先落状态桶保功能，记缺口。
 
+import type { DataAdapter } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import { DEFAULT_CAPTURE_SETTINGS } from "./ports/01/capture-inbox.ts";
+import { EventsStore } from "./ports/01/events.ts";
 import { DEFAULT_SETTINGS } from "./ports/01/settings.ts";
 import { ChangelogStore } from "./ports/01/store.ts";
 import type { ChangelogAppPort } from "./public.ts";
@@ -78,6 +80,11 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
   //   lastSessionAt = settings.lastOpenAt ?? (现在 - 7 天)；随后 settings.lastOpenAt = 现在 并保存。
   // 所以这格存的是"上次打开时间"，不是阅读会话时间 —— 别按名字猜成 reading-session 的东西。
   lastOpenAt: { key: "changelog.last-open-at", fallback: undefined },
+
+  // 变动浏览器的"事件徽章"开关（M3-10）。旧默认 **true**（settings.ts:1143）：
+  // 不进这张表的话 settings 上是 undefined，徽章永远不出现 —— 静默改默认值，属于"看着能跑其实少一块"。
+  // 目前只读（设置面板未搬），进表只为拿到真默认值；写回时整表覆盖把它一并写进状态桶，无害。
+  explorerEventBadges: { key: "changelog.explorer-event-badges", fallback: true },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
@@ -113,6 +120,13 @@ export interface LegacyChangelogHost {
    */
   readonly store?: ChangelogStore;
   /**
+   * 事件台账（M3-10）。旧主类 `main.ts:385` 就是 `new EventsStore(app.vault.adapter, settings.storageDir, settings.maxEvents)`，
+   * 这里**照造真类**，不塞空壳：变动浏览器的路径徽章（merge/split/reorg/custom）读的就是它。
+   * 存储目录与条数上限走旧默认（`.repo-dashboard` / 500），因为写这两项的是设置面板、还没搬；
+   * 后面接采集/暂存件时一并从设置桶取。
+   */
+  readonly events?: EventsStore;
+  /**
    * 变更数据源。**给 `null` 而不是省掉这个键**：旧主类声明就是 `changeSource: ChangeSource | null = null`，
    * 而面板写的是 `private get src(): ChangeSource | null { return this.plugin.changeSource; }` ——
    * 省掉键会让类型变成 `undefined`，`undefined` 不在 `ChangeSource | null` 里，当场 TS2322。
@@ -146,6 +160,13 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   }
   const store = new ChangelogStore();
 
+  /**
+   * 事件台账：`EventsStore` 的构造签名要的是 Obsidian 的 `DataAdapter`，
+   * 而门面给的是**白名单** adapter（exists/read/write/stat/mkdir/rename 六项，全在插件缓存目录内）。
+   * 结构上够用，但类型不同名 —— 这里显式窄化并写明理由，别在别处偷偷 `any`。
+   */
+  const events = new EventsStore(app.vault.adapter as unknown as DataAdapter, ".repo-dashboard", 500);
+
   // 「自打开以来」基准：照旧主类的算法（上次打开 ?? 7 天前），然后把 lastOpenAt 推到现在。
   // 只写这一个键：onload 阶段整表覆盖没有意义，反而可能盖掉别处的改动。
   const lastSessionAt =
@@ -157,6 +178,7 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   return {
     app,
     store,
+    events,
     settings,
     // git / 快照后端未搬：照旧主类的声明给 null（不是省掉键，理由见接口注释）
     changeSource: null,

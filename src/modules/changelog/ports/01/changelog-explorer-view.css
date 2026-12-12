@@ -1,0 +1,1200 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/changelog-explorer-view.ts · 命中类名 403 个 · 本轮新增规则 169 条（族内共 747 条，其余已在别的搬迁件里） · 变量 73 + 24 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-ds-radius-sm --p01-ds-space-1 --p01-ds-color-moss --p01-vc-focus --p01-vc-radius-xs --p01-vc-space-8 --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-radius-md --p01-vc-space-10 --p01-vc-space-4 --p01-vc-radius-pill --p01-vc-space-2 --p01-vc-space-md --p01-vc-shadow-hover --p01-vc-strata-line --p01-vc-head-font --p01-vc-moss --p01-vc-sediment --p01-vc-clay --p01-vc-moss-text --p01-vc-clay-text --p01-vc-amber --p01-ds-color-black --p01-vc-fs-md --p01-vc-space-sm --p01-vc-fs-2xs --p01-vc-pos --p01-vc-neg --p01-vc-fs-lg --p01-vc-red-text --p01-vc-space-xs --p01-vc-fs-xl --p01-vc-shadow-1 --p01-vc-fs-xs --p01-vc-space-1 --p01-vc-font-ui --p01-vc-lh-tight --p01-vc-mark-add-rgb --p01-vc-mark-del-rgb --p01-vc-radius --p01-vc-shadow-2 --p01-vc-up --p01-vc-down --p01-vc-green-text --p01-vc-space-lg --p01-ds-color-white --p01-vc-green --p01-vc-red --p01-ds-color-danger --p01-ds-color-moss-alt --p01-vc-radius-lg --p01-vc-space-14 --p01-vc-space-16 --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-serif --p01-vc-top-safe --p01-vc-fs-entry */
+:root {
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-space-20: 20px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-space-10: 10px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-moss: #587a5f;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-clay: #a26653;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-ds-color-black: #000000;
+  --p01-vc-fs-md: 12px;
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-pos: var(--p01-vc-moss);
+  --p01-vc-neg: var(--p01-vc-clay);
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-red-text: color-mix(in srgb, var(--p01-vc-red) 62%, var(--text-normal));
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-space-1: 1px;
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-lh-tight: 1.35;
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-vc-mark-del-rgb: 248, 81, 73;
+  --p01-vc-radius: 8px;
+  --p01-vc-shadow-2: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-up: var(--p01-vc-moss);
+  --p01-vc-down: var(--p01-vc-clay);
+  --p01-vc-green-text: color-mix(in srgb, var(--p01-vc-green) 58%, var(--text-normal));
+  --p01-vc-space-lg: var(--p01-vc-space-14);
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-ds-color-danger: #e5534b;
+  --p01-ds-color-moss-alt: #6a8f5a;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-space-14: 14px;
+  --p01-vc-space-16: 16px;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-top-safe: max(8px, env(safe-area-inset-top, 0px));
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+}
+/* ===== D3 通用文件列表骨架（2026-12-01 收敛为唯一来源）=====
+   维护入口只有这里：body 上的 --fl-row-* token + 下面的 .fl-row--sm/md/lg。
+   各视图只负责追加 class（业务 class 保留），不要再写 padding/margin 硬编码；
+   字段槽位（图标 / 标题 / 元信息 / 徽标）仍由各视图自填，骨架不代劳。 */
+/* 只定义变量与可选骨架类；字段槽位（图标/标题/元信息/徽标）仍由各视图自填。
+   变体：flat（无层级无勾选）/ tree（depth 缩进）/ outline（大纲层级）/ check（勾选批量）。
+   独特视图（矿脉/星图/田野/回廊）不挂此类，只统一变量层。 */
+body {
+  --p01-fl-row-pad-md: 10px 12px;
+  --p01-fl-row-gap: var(--p01-vc-space-8, 8px);
+  --p01-fl-group-fs: var(--p01-vc-fs-xl, 15px);
+  --p01-fl-group-weight: 700;
+}
+/* 状态色条：增=苔藓、变=沉积黄、减=红土，统一暖调 */
+.vc-file-row.is-added,
+.vc-tree-row.file.is-added { border-left-color: var(--p01-vc-moss); }
+.vc-file-row.is-modified,
+.vc-tree-row.file.is-modified { border-left-color: var(--p01-vc-sediment); }
+.vc-file-row.is-deleted,
+.vc-tree-row.file.is-deleted { border-left-color: var(--p01-vc-clay); }
+.vc-file-row.is-renamed,
+.vc-tree-row.file.is-renamed { border-left-color: var(--text-accent); }
+/* B7 变体 A 基线（2026-12-02）：变动面板的文件行从「一行一张卡」改成平铺行。
+   原来每行 1px 边框 + secondary 底 + 圆角，20 行看起来像 20 张互不相干的卡；
+   实际它们是同一天的流水，应该是一段连续的行。左缘 3px 状态色条保留 —— 那是信息，不是装饰。
+   两处定义合并成一处（原来 2776/2789 各写一遍，后者覆盖前者的 border/transition）。 */
+.vc-file-row {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--p01-vc-space-xs);
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	margin: 0;
+	/* 左缘状态色条：默认用岩层线，hover/状态由下方规则接管 */
+	border: 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	border-left: 3px solid var(--p01-vc-strata-line);
+	border-radius: 0;
+	background: transparent;
+	cursor: pointer;
+	transition: background 150ms ease, border-color 150ms ease, border-left-width 150ms ease;
+}
+/* 大改动/小改动：左缘强调色条 + 徽标 */
+.vc-file-row.vc-major {
+	border-left: 3px solid var(--color-orange);
+}
+.vc-file-row.vc-minor {
+	border-left: 3px solid var(--background-modifier-border);
+	opacity: 0.82;
+}
+.vc-file-row:hover {
+	background: color-mix(in srgb, var(--background-modifier-hover) 100%, transparent);
+	border-color: var(--p01-vc-strata-line);
+	/* hover 时左缘色条随状态语义点亮（is-added/modified/deleted 已在上方定义） */
+	border-left-width: 4px;
+	box-shadow: var(--p01-vc-shadow-1);
+	transform: translateX(2px);
+}
+/* 文件行键盘可达：焦点环 */
+.vc-file-row:focus-visible {
+	outline: 2px solid var(--p01-vc-amber);
+	outline-offset: 1px;
+}
+/* hover 时左缘色条用对应语义色（增=苔藓/变=沉积黄/减=红土），与状态条一致 */
+.vc-file-row.is-added:hover { border-left-color: var(--p01-vc-moss); }
+.vc-file-row.is-modified:hover { border-left-color: var(--p01-vc-sediment); }
+.vc-file-row.is-deleted:hover { border-left-color: var(--p01-vc-clay); }
+.vc-file-row.is-renamed:hover { border-left-color: var(--text-accent); }
+.vc-repo-diff-list .vc-file-row {
+	display: flex;
+	/* 竖排：文件名在上、增删行数在下（对齐基础 .vc-file-row 的 column 排布）。
+	   关键修复：必须 `stretch` 而不是 `center` —— 基础 .vc-file-row 是 column，
+	   用 center 时子项不被拉伸，`white-space: nowrap` 的长路径会按 max-content
+	   把整行撑得比容器还宽（且左右居中溢出，连开头都看不见）→「撑破容器」。
+	   stretch 让 .vc-file-head 占满行宽，内部 .vc-scope-path 才会真正省略号截断。 */
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--p01-vc-space-2);
+	padding: 4px 6px;
+	border-radius: var(--p01-vc-radius-xs);
+	min-width: 0;
+	cursor: pointer;
+}
+.vc-repo-diff-list .vc-file-row:hover {
+	background: var(--background-secondary);
+}
+.vc-repo-diff-list .vc-scope-path {
+	font-family: var(--font-monospace);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 左侧浏览器树 */
+.vc-tree {
+	display: flex;
+	flex-direction: column;
+	font-size: var(--p01-vc-fs-md);
+}
+/* 虚拟滚动容器：只渲染可视区行，撑出总高度后绝对定位挂载。
+   高度跟随视口但留出操作区，避免侧栏里过矮被裁切；底部留出安全边距防遮挡。 */
+.vc-tree-scroll {
+	position: relative;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	max-height: 72vh;
+	padding-bottom: 8px;
+}
+.vc-tree-spacer {
+	position: relative;
+	width: 100%;
+}
+/* 虚拟模式下每行绝对定位，沿用文件卡片的边距/边框观感 */
+.vc-tree-spacer > .vc-tree-row {
+	margin: 4px 0;
+}
+/* 搜索命中：高亮文件名 */
+.vc-tree-name.vc-tree-hit {
+	background: var(--text-highlight-bg, rgba(255, 212, 0, 0.35));
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 0 2px;
+	font-weight: 600;
+}
+/* 文件标题行：状态点 + 名称 横向 */
+.vc-tree-file-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+}
+/* 文件统计数字：移到名称下方，左对齐，允许换行 */
+.vc-tree-row.file .vc-tree-stats {
+	margin-left: 0;
+	padding-left: 0;
+	text-align: left;
+	white-space: normal;
+	/* BX-11：第二行 = 徽标簇（V4/调色/⇄/未提交）+ 总字数·基线，横向排列、窄屏自动换行 */
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-4);
+}
+/* BX-11（2026-10-29）：卡片压成 2 行 ——
+   主行 = 文件名 + 增删数字（+A字 · -B字，钉在行尾）；
+   版本号 / 状态胶囊 / 改名 / 事件 / 未提交 下沉到第二行小字。
+   起因：用户反馈 7 个信息点挤在约 60px 高的小卡里、字号还小，扫读困难。 */
+.vc-tree-delta-inline {
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	gap: var(--p01-vc-space-2);
+	font-size: var(--p01-vc-fs-xs);
+	
+}
+.vc-tree-badges-inline {
+	margin-left: 0;
+	flex: 0 0 auto;
+}
+.vc-tree-meta {
+	flex: 1 1 auto;
+	min-width: 0;
+	color: var(--text-faint);
+}
+/* 文件夹标题行：图标 + 名称 + X/Y + Diff 按钮 横向 */
+.vc-tree-folder-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+}
+/* 261202 X/Y：X=变动文件数（accent 实心字），Y=文件夹下全部文件数（弱化）；
+   把「1 个文件」从下方文字上移到标题行右侧，一眼可见「动了多少 / 一共多少」。 */
+.vc-tree-folder-count {
+	margin-left: auto;
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--p01-vc-space-1);
+	font-family: var(--p01-vc-font-ui);
+	font-size: var(--p01-vc-fs-xs);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+.vc-tree-folder-count-x { color: var(--interactive-accent); font-weight: 700; }
+.vc-tree-folder-count-sep { color: var(--text-faint); }
+.vc-tree-folder-count-y { color: var(--text-muted); }
+/* 文件夹统计数字：移到名称下方，左对齐，允许换行 */
+.vc-tree-row.folder .vc-tree-stats {
+	margin-left: 0;
+	padding-left: 0;
+	text-align: left;
+	white-space: normal;
+}
+.vc-tree-dot {
+	font-weight: 700;
+	width: 12px;
+	text-align: center;
+	flex: 0 0 auto;
+}
+.vc-tree-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* 文件行徽标簇：版本号 / 状态胶囊 / 改名 / 事件 / 未提交 / 历史 统一右对齐。
+   不参与伸缩 → 文件名占满左侧、徽标钉在行尾，行宽变化时不会左右漂移。 */
+.vc-tree-file-head { flex-wrap: nowrap; }
+.vc-tree-badges {
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+	flex: 0 0 auto;
+}
+.vc-tree-badges > * { flex: 0 0 auto; }
+/* 徽标之间由 gap 统一控制间距，去掉版本号自带的左外边距避免双重间距 */
+.vc-tree-badges .vc-tree-ver { margin-left: 0; }
+.vc-tree-deleted .vc-tree-name {
+	text-decoration: line-through;
+	color: var(--p01-vc-red-text);
+}
+/* 文件/文件夹行统计数字（总字数 · 净字数）。纵向堆叠、左对齐、舒适留白 */
+.vc-tree-stats {
+	display: block;
+	width: 100%;
+	align-self: stretch;
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.5;
+	color: var(--text-muted);
+	white-space: normal;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+	margin: 2px 0 0 0;
+	padding: 0;
+	text-align: left;
+}
+/* 第三行（可选）：毛增加 / 毛减少字数；增绿、减红，由 vc-wd-* 着色 */
+.vc-tree-delta {
+	display: block;
+	width: 100%;
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.5;
+	white-space: normal;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+	color: var(--text-muted);
+	margin: 1px 0 2px 0;
+}
+.vc-tree-delta-sep {
+	color: var(--text-faint);
+}
+/* 261202 新通用规则：有子层级的分组头 = 图标 + 粗体 + 比条目略大一档；
+   组内条目（.vc-tree-name）保持常规字重 400，不抢焦点。 */
+.vc-tree-folder-name {
+	font-weight: var(--p01-fl-group-weight, 700);
+	font-size: var(--p01-fl-group-fs, var(--p01-vc-fs-xl));
+	line-height: var(--p01-vc-lh-tight);
+}
+/* 文件夹从属导引线：每层子节点缩进并显示竖直连接线，清楚表达「隶属于哪个文件夹」 */
+.vc-tree-children {
+	margin-left: 8px;
+	padding-left: 8px;
+	border-left: 1px solid var(--background-modifier-border);
+}
+/* 文件夹图标：与名称对齐，颜色稍淡，强调「这是一个文件夹」 */
+.vc-tree-folder-icon {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-muted);
+	flex: 0 0 auto;
+}
+.vc-tree-folder-icon svg {
+	width: 15px;
+	height: 15px;
+}
+/* 折叠态文件夹名稍淡，提示其内容已隐藏 */
+.vc-tree-folder-collapsed {
+	color: var(--text-muted);
+}
+/* ---------- 变动浏览器搜索框 ---------- */
+.vc-explorer-search {
+	width: 100%;
+	box-sizing: border-box;
+	margin: 4px 0 2px;
+	padding: 4px 8px;
+	font-size: var(--p01-vc-fs-md);
+	border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+.vc-explorer-search:focus {
+	outline: none;
+	border-color: var(--interactive-accent);
+}
+/* ---------- 文档状态左侧颜色条：苔藓=新增 / 沉积黄=变动 / 红土=删除（V9 统一） ---------- */
+.vc-file-row.is-added,
+.vc-tree-row.file.is-added {
+	border-left: 3px solid var(--p01-vc-moss);
+}
+.vc-file-row.is-modified,
+.vc-tree-row.file.is-modified {
+	border-left: 3px solid var(--p01-vc-sediment);
+}
+.vc-file-row.is-deleted,
+.vc-tree-row.file.is-deleted {
+	border-left: 3px solid var(--p01-vc-clay);
+}
+.vc-file-row.is-renamed,
+.vc-tree-row.file.is-renamed {
+	border-left: 3px solid var(--text-accent, #6c8cd5);
+}
+/* 单文件「历史」按钮：始终可见，移动端无 hover 也能进入版本历史 */
+.vc-tree-hist-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-left: 6px;
+	color: var(--text-muted);
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+.vc-tree-hist-btn:hover {
+	color: var(--interactive-accent);
+}
+.vc-tree-hist-btn svg {
+	width: 14px;
+	height: 14px;
+}
+/* ---------- 仓库级 / 文件夹级变动列表 Modal ---------- */
+.vc-scope-diff {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+}
+.vc-scope-summary {
+	display: flex;
+	gap: var(--p01-vc-space-12);
+	align-items: center;
+	margin: 8px 0;
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+}
+.vc-scope-add {
+	color: var(--p01-vc-green-text);
+}
+.vc-scope-del {
+	color: var(--p01-vc-red-text);
+}
+.vc-scope-list {
+	overflow-y: auto;
+	flex: 1;
+	min-height: 0;
+}
+/* 仓库/文件夹 Diff：按目录分组，保留变动文件的文件夹结构 */
+.vc-scope-group {
+	margin-bottom: 8px;
+}
+/* BH-12（2026-10-29）：目录组可折叠 —— 点标题切换单组，「全部折叠/全部展开」批量收放 */
+.vc-scope-group.is-collapsed .vc-scope-group-body {
+	display: none;
+}
+.vc-scope-dir {
+	cursor: pointer;
+	user-select: none;
+	
+}
+.vc-scope-dir:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-scope-dir-caret {
+	flex: 0 0 auto;
+	width: 10px;
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-2xs);
+}
+/* BH-12：工具行（月份切换 + 全部展开/折叠 + 状态筛选）。窄屏换行，不横向溢出（同 BH-17 教训） */
+.vc-scope-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-6);
+	margin-bottom: 8px;
+}
+.vc-scope-month {
+	flex: 0 0 auto;
+	min-width: 0;
+	background: var(--background-modifier-form-field);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 4px 8px;
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-scope-status {
+	flex-wrap: wrap;
+	margin-bottom: 0;
+}
+.vc-scope-dir {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+	padding: 4px 6px;
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--background-secondary);
+	border-radius: var(--p01-vc-radius-xs);
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-scope-dir-name {
+	font-weight: 600;
+	color: var(--text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-scope-dir-count {
+	margin-left: auto;
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-xs);
+	flex-shrink: 0;
+}
+/* 组内文件缩进 + 竖直导引线，表达从属于上方目录 */
+.vc-scope-group-body {
+	margin-left: 8px;
+	padding-left: 8px;
+	border-left: 1px solid var(--background-modifier-border);
+}
+.vc-scope-sym {
+	font-weight: 700;
+	width: 14px;
+	text-align: center;
+	flex: 0 0 auto;
+}
+.vc-scope-path {
+	flex: 1;
+	min-width: 0;
+	word-break: break-all;
+}
+.vc-scope-path.vc-tree-deleted {
+	text-decoration: line-through;
+	color: var(--text-faint);
+}
+.vc-scope-stats {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+/* ---------- 每日变动日志 Modal ---------- */
+.vc-changelog-log {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+}
+/* 2026-10-29 修 BH-17（用户原始批注：「日志页面按钮允许换行，不要都塞进一行导致横向滚动」）：
+   「每日变动日志」弹窗顶部「从 日期 至 日期 应用范围」原本锁在一行，窄屏下 date input（各约 150px）
+   + 文字 + 按钮总宽超过模态宽 → 「应用范围」按钮被右侧裁掉、需要横向滚动才能看到。
+   三行都改成可换行：日期行放不下时「应用范围」落到第二行；日期输入可伸缩、不再按内容硬撑。 */
+.vc-log-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-8);
+	margin-bottom: 10px;
+}
+.vc-log-header h3 {
+	margin: 0;
+	font-size: 16px;
+	flex: 1;
+}
+.vc-log-range {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-sm);
+	padding: 8px 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	margin-bottom: 10px;
+}
+.vc-log-date-input {
+	flex: 1 1 120px;
+	min-width: 0;
+	background: var(--background-modifier-form-field);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 4px 8px;
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-log-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-8);
+	margin-bottom: 10px;
+}
+.vc-log-copy-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-xs);
+}
+.vc-log-copy-status {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-success, var(--color-green));
+	min-width: 50px;
+}
+.vc-log-body {
+	flex: 1;
+	overflow-y: auto;
+	padding: 10px 14px;
+	background: var(--background-secondary);
+	border-radius: var(--p01-vc-radius-md);
+	line-height: 1.75;
+	font-size: var(--p01-vc-fs-lg);
+	max-height: 55vh;
+	scrollbar-width: thin;
+}
+.vc-log-body::-webkit-scrollbar {
+	width: 6px;
+}
+.vc-log-body::-webkit-scrollbar-thumb {
+	background: color-mix(in srgb, var(--p01-vc-strata-line) 60%, transparent);
+	border-radius: var(--p01-vc-radius-md);
+}
+.vc-log-body h2,
+.vc-log-body h3,
+.vc-log-body h4 {
+	margin: 16px 0 6px;
+	color: var(--text-normal);
+}
+.vc-log-body h2 { font-size: var(--p01-vc-fs-xl); }
+.vc-log-body h3 { font-size: var(--p01-vc-fs-lg); }
+.vc-log-body p { margin: 2px 0; }
+.vc-log-body ul.vc-log-list {
+	list-style: none;
+	padding-left: 0;
+	margin: 4px 0;
+}
+.vc-log-body ul.vc-log-list li {
+	margin: 2px 0;
+}
+.vc-log-body code {
+	background: var(--background-modifier-form-field);
+	padding: 1px 4px;
+	border-radius: var(--p01-vc-radius-xs);
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-log-body strong {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+.vc-log-body blockquote {
+	border-left: 3px solid var(--p01-vc-amber);
+	padding: 4px 10px;
+	margin: 8px 0;
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--p01-vc-amber) 6%, transparent);
+	border-radius: 0 var(--p01-vc-radius-xs) var(--p01-vc-radius-xs) 0;
+}
+.vc-log-hr {
+	border: none;
+	border-top: 1px solid var(--background-modifier-border);
+	margin: 12px 0;
+}
+.vc-tt-row > .vc-scope-sym {
+	flex: 0 0 auto;
+	line-height: 1.45;
+}
+/* 变更类型标签（扩写/润色/删减）：文档条上的启发式分类小胶囊 */
+.vc-type-pill {
+	flex: 0 0 auto;
+	margin-left: auto; /* 钉在右侧，不随文件名长短漂移 */
+	white-space: nowrap;
+	font-size: var(--p01-vc-fs-2xs);
+	line-height: 1;
+	padding: 2px 4px;
+	border-radius: var(--p01-vc-radius-md);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+.vc-type-pill.is-expand {
+	background: rgba(var(--color-green-rgb), 0.14);
+	border: 1px solid rgba(var(--color-green-rgb), 0.35);
+}
+.vc-type-pill.is-polish {
+	background: rgba(var(--color-blue-rgb), 0.14);
+	border: 1px solid rgba(var(--color-blue-rgb), 0.35);
+}
+.vc-type-pill.is-trim {
+	background: rgba(var(--color-red-rgb), 0.12);
+	border: 1px solid rgba(var(--color-red-rgb), 0.32);
+}
+.vc-type-pill.is-refactor {
+	background: rgba(var(--color-purple-rgb), 0.14);
+	border: 1px solid rgba(var(--color-purple-rgb), 0.35);
+}
+/* 大改类型标签：柔和琥珀地层色强调，与「大改」徽标呼应，一眼区分大小改 */
+.vc-type-pill.is-major {
+	background: color-mix(in srgb, var(--p01-vc-amber) 16%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-amber) 42%, transparent);
+	color: var(--p01-vc-amber);
+}
+/* 新增 / 删除：复用绿 / 红语义色，与状态色条保持一致 */
+.vc-type-pill.is-new {
+	background: rgba(var(--color-green-rgb), 0.14);
+	border: 1px solid rgba(var(--color-green-rgb), 0.35);
+}
+.vc-type-pill.is-del {
+	background: rgba(var(--color-red-rgb), 0.12);
+	border: 1px solid rgba(var(--color-red-rgb), 0.32);
+}
+/* 重命名：主题强调色（蓝/青系），与「增=绿 / 改=黄 / 删=红」三者明确区分 */
+.vc-type-pill.is-rename {
+	background: color-mix(in srgb, var(--text-accent) 14%, transparent);
+	border: 1px solid color-mix(in srgb, var(--text-accent) 38%, transparent);
+	color: var(--text-accent);
+}
+/* ===== 按日模式：月历图表 ===== */
+.vc-day-calendar {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-sm);
+	padding: var(--p01-vc-space-8);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius);
+	background: var(--background-secondary);
+	margin-bottom: 10px;
+}
+.vc-cal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.vc-cal-title {
+	font-weight: 600;
+	font-size: var(--p01-vc-fs-lg);
+}
+/* 标题作为「收起/展开月历」开关：保持标题观感，去掉按钮默认外观 */
+.vc-cal-title-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-2);
+	background: transparent;
+	border: none;
+	cursor: pointer;
+	color: var(--text-normal);
+	padding: 0;
+	font-weight: 600;
+	font-size: var(--p01-vc-fs-lg);
+}
+.vc-cal-title-toggle:hover {
+	color: var(--text-accent);
+}
+.vc-cal-title-toggle .vc-cal-caret {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-muted);
+}
+.vc-cal-title-toggle .vc-cal-caret svg {
+	width: 14px;
+	height: 14px;
+}
+.vc-cal-nav {
+	background: transparent;
+	border: none;
+	cursor: pointer;
+	color: var(--text-muted);
+	padding: 2px 6px;
+	border-radius: var(--p01-vc-radius-md);
+	display: inline-flex;
+	align-items: center;
+}
+.vc-cal-nav:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-cal-grid {
+	display: grid;
+	/* 2026-10-28 修 BH-05「按日日历被挤出侧边」：`1fr` = `minmax(auto,1fr)`，
+	   其 auto 下限在格子含日期数字/圆点时不肯收缩 → 7 列把整行顶出容器、横向溢出。
+	   与全局 7 列规范保持一致，用 minmax(0,1fr) 才是真正「平分且可收缩」。 */
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: var(--p01-vc-space-2);
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+.vc-cal-wd {
+	
+	font-size: var(--p01-vc-fs-2xs);
+	
+	padding: 2px 0;
+}
+.vc-cal-cell {
+	
+	aspect-ratio: 1 / 1;
+	
+	align-items: center;
+	justify-content: center;
+	font-size: var(--p01-vc-fs-xs);
+	border-radius: var(--p01-vc-radius-md);
+	
+	user-select: none;
+	/* 配合 minmax(0,1fr)：允许格子收缩到内容以下，否则内容撑宽轨道造成横向溢出（BH-05） */
+	min-width: 0;
+}
+.vc-cal-cell.empty {
+	visibility: hidden;
+}
+.vc-cal-cell.has {
+	color: var(--text-normal);
+	cursor: pointer;
+	font-weight: 600;
+}
+.vc-cal-cell.has:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-cal-cell.has::after {
+	
+	
+	bottom: 3px;
+	
+	
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	
+}
+.vc-cal-cell.off {
+	color: var(--text-faint);
+	opacity: 0.4;
+	pointer-events: none; /* 空日期不可交互：避免点空日期后以为当天有数据 */
+	cursor: default;
+}
+.vc-cal-cell.sel {
+	background: var(--text-accent);
+	color: var(--text-on-accent);
+}
+.vc-cal-cell.sel::after {
+	
+}
+/* 按月全仓库视图下无变动节点较多，进一步降饱和以突出真正的变动项 */
+.vc-tree-row.vc-tree-muted .vc-tree-name,
+.vc-tree-row.vc-tree-muted .vc-tree-folder-name {
+	color: var(--text-muted);
+	font-weight: normal;
+}
+.vc-tree-muted-note {
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-2xs);
+}
+/* 文件行第二行：上一版本基线日期（取代原「净变化字数」） */
+.vc-tree-baseline {
+	color: var(--text-muted);
+}
+.vc-tree-baseline.is-first {
+	color: var(--text-faint);
+	font-style: italic;
+}
+.vc-cal-wd { text-align: center; font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-faint); padding-bottom: 4px; }
+.vc-cal-cell {
+	display: flex; flex-direction: column; align-items: flex-start; gap: var(--p01-vc-space-2);
+	min-height: 62px; padding: 6px 7px; border-radius: var(--radius-s, 6px);
+	background: var(--background-secondary); cursor: pointer;
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	color: var(--text-faint); position: relative;
+	transition: transform 100ms ease, box-shadow 100ms ease, border-color 100ms ease, background-color 100ms ease;
+}
+/* 所有日期（含无变动）hover 都有反馈，明确「可点」 */
+.vc-cal-cell:hover { background: var(--background-modifier-hover); }
+.vc-cal-cell.is-empty { visibility: hidden; }
+.vc-cal-cell.is-today {
+	
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--p01-vc-amber) 50%, transparent) inset;
+}
+/* 有变动：柔雾薄色（由 JS 内联 HEAT_TINT 注入），这里只加交互与指针 */
+.vc-cal-cell.vc-has-change { cursor: pointer; color: var(--text-normal); }
+.vc-cal-cell.vc-has-change:hover { transform: translateY(-1px); border-color: var(--p01-vc-moss); }
+/* —— 月视图格子口径（尺寸 / 布局 / 边框都收在这里，JS 不再内联）——
+   必须显式写 aspect-ratio: auto：旧的小日历 `.vc-cal-cell { aspect-ratio: 1/1 }` 会泄漏过来，
+   宽屏下 7 列各约 127px → 格子被强制成正方形，整月变成一大片方块色块（用户反馈「样式怪」）。
+   数字左上、状态小点底部居中（小点由 JS 绝对定位）。 */
+.vc-cal-month .vc-cal-cell {
+	box-sizing: border-box;
+	aspect-ratio: auto;
+	min-height: 58px;
+	padding: 6px 8px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-start;
+	gap: var(--p01-vc-space-2);
+	border-radius: 0;
+	background: var(--background-primary);
+	border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+/* 月初/月末补位格：保留边框让「连续细线网格」不缺角，但不可点、无 hover */
+.vc-cal-month .vc-cal-cell.is-blank {
+	pointer-events: none;
+	background: var(--background-primary);
+}
+/* ===== 变动日历视图 · 美化打磨（2026-10-03，纯 CSS、主题跟随；不动连续细线网格本体） ===== */
+
+/* 1) 「今天」更醒目：右上角「今」徽标（::after 不受 TS 内联覆盖）+ 更亮琥珀描边，保留热力底色 */
+.vc-cal-cell.is-today { border-color: var(--p01-vc-amber); }
+.vc-cal-cell.is-today::after {
+	content: "今";
+	position: absolute;
+	top: 3px;
+	right: 4px;
+	font-size: var(--p01-vc-fs-2xs);
+	line-height: 1;
+	font-weight: 700;
+	color: var(--p01-vc-amber);
+	background: color-mix(in srgb, var(--p01-vc-amber) 16%, var(--background-primary));
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 1px 4px;
+	pointer-events: none;
+}
+/* 2) 悬停更顺滑：整格 hover handler 由 TS 内联接管 background/box-shadow（!important），
+   CSS 只能补合成层提示与统一过渡时长；可见的「抬起」由 .vc-has-change:hover 的 translateY 提供。 */
+.vc-cal-cell { will-change: transform, box-shadow; transition-duration: 150ms; }
+/* —— 日历单元格：有变动的日子更精致（柔和底色 + 圆点用语义色）—— */
+.vc-cal-cell.has {
+	background: color-mix(in srgb, var(--p01-vc-amber) 12%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-amber) 22%, transparent);
+	transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+.vc-cal-cell.has:hover {
+	background: color-mix(in srgb, var(--p01-vc-amber) 20%, transparent);
+	transform: translateY(-1px);
+	box-shadow: var(--p01-vc-shadow-hover);
+}
+.vc-cal-cell.has::after {
+	background: var(--p01-vc-amber);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--p01-vc-amber) 22%, transparent);
+}
+.vc-cal-cell.sel {
+	background: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+.vc-cal-cell.sel::after {
+	
+	box-shadow: none;
+}
+/* ============================================================
+   BH-21 · 变动浏览器头部三行重排（2026-10-29）
+   按用户原始人工批注：按月按日收敛为一个 / 2026年10月移到第一行 /
+   全部变动新增删除收敛为一个（可展开折叠）/ 日志与仓库Diff收进更多菜单 /
+   搜索栏单独第三行。
+   第一行 = 月份/日期导航 + 按月·按日 合一开关
+   第二行 = 状态筛选（4 颗 → 1 颗可展开）+ 更多菜单
+   第三行 = 搜索栏
+   ============================================================ */
+.vc-explorer .vc-explorer-head {
+	flex-wrap: nowrap;
+	gap: var(--p01-vc-space-4);
+}
+.vc-explorer .vc-mode-btn {
+	flex: 0 0 auto;
+	margin-left: auto;
+	min-height: 28px;
+	padding: 2px 10px;
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-explorer .vc-explorer-tools {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-4);
+}
+.vc-explorer .vc-filter-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-2);
+	flex: 0 0 auto;
+	min-height: 28px;
+	padding: 2px 10px;
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-explorer .vc-filter-toggle.is-open {
+	background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+	border-color: color-mix(in srgb, var(--interactive-accent) 40%, transparent);
+	color: var(--text-normal);
+}
+.vc-explorer .vc-status-seg {
+	margin: 2px 0 0;
+}
+.vc-explorer .vc-status-seg.is-hidden {
+	display: none;
+}
+.vc-explorer .vc-explorer-more {
+	flex: 0 0 auto;
+	min-width: 32px;
+	padding: 2px 8px;
+	font-size: var(--p01-vc-fs-lg);
+	line-height: 1;
+}
+.vc-explorer .vc-explorer-searchrow {
+	display: flex;
+	width: 100%;
+}
+.vc-explorer .vc-explorer-searchrow .vc-explorer-search {
+	margin: 0;
+}
+/* ============================================================
+   BH-18 · 变动浏览器按日简易月历：与「变动日历」大格子样式隔离
+   .vc-cal-cell 被两个视图共用 —— 变动日历（月历大格子规则：
+   min-height 62px / padding / 边框 / 数字左对齐）与变动浏览器的简易月历。
+   后者被污染 → 无变动的格子也带框线与灰底、整片像表格，且每格被撑到 62px 高。
+   下列规则把简易月历拉回「紧凑方格 + 只有有变动的日子才标记」。
+   ============================================================ */
+.vc-day-calendar .vc-cal-cell {
+	min-height: 0;
+	padding: 0;
+	align-items: center;
+	justify-content: center;
+}
+.vc-day-calendar .vc-cal-cell.off {
+	border: none;
+	background: transparent;
+}
+.vc-cal-month .vc-cal-cell { min-height: 78px; padding: var(--p01-vc-space-8) var(--p01-vc-space-8) 14px; }
+.vc-cal-cell.is-today .vc-cal-cell-count { color: var(--p01-vc-amber); }
+/* 版本号前置到文件名左边：去掉原本的右外边距 */
+.vc-tree-file-head .vc-tree-ver-head { margin-left: 0; margin-right: 6px; }
+/* ④ 变动浏览器：尺寸一律不动，只补「数字不跳、键盘可见」 */
+.vc-tree-delta-inline {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vc-tree-stats { font-variant-numeric: tabular-nums; }
+/* ============================================================
+   I-4b 月历「密格」版（选版 C）
+   日期缩到格内右上角小字，条数沉到左下，密度条压到底线；
+   格子 78px → 56px：六行整月省约 130px 竖向，
+   把位置让给「这天几处变动」，而不是靠大字把格子撑满。
+   ============================================================ */
+.vc-cal-month .vc-cal-cell { min-height: 56px; padding: 0; }
+/* ============================================================
+   I-4c 日视图小日历（.vc-cal-grid）· 素纸口径
+   与月历同一套语言：星期表头由发丝线收口，有变动由圆点改 2px 短线。
+   圆点在 Obsidian 里默认是「未读/红点」，日历里用它等于误报未读。
+   ============================================================ */
+.vc-cal-grid > .vc-cal-wd {
+	border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+.vc-cal-cell.has::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	bottom: 4px;
+	transform: translateX(-50%);
+	width: 10px;
+	height: 2px;
+	border-radius: 1px;
+	background: var(--text-accent);
+	opacity: .55;
+}
+.vc-cal-cell.sel::after { background: var(--text-on-accent); opacity: .9; }
+/* 变动日历移动端适配（阶段 7.2）：年视图 3 列迷你日历并排在窄屏严重溢出，改单列堆叠 */
+@media (max-width: 640px) {
+.vc-cal-month,
+	.vc-cal-cell {
+		min-width: 0 !important; /* 解除 grid 子项 min-width:auto 下限，7 列 1fr 收缩到视口 */
+	}
+.vc-cal-cell {
+		min-height: 46px !important;
+	}
+}
+/* 以下是**移动端专属**覆写，重新打开 @media */
+@media (max-width: 640px) {
+/* 文件行：触摸时左缘色条更醒目、行高更宽松 */
+	.vc-file-row {
+		padding: 8px 8px;
+	}
+.vc-file-row:hover {
+		transform: none; /* 移动端无 hover 位移，避免误触视觉抖动 */
+	}
+/* 日报表表格：窄屏字号适配、单元格留白 */
+	.vc-report table{
+		font-size: var(--p01-vc-fs-md);
+	}
+}
+@media (max-width: 640px) {
+/* ── 变动浏览器：压缩上半部分筛选区 ── */
+	.vc-seg {
+		margin: 1px 0 4px;
+		padding: var(--p01-vc-space-2);
+		border-radius: var(--p01-vc-radius-md);
+	}
+.vc-seg-btn {
+		padding: 4px 4px;
+		font-size: var(--p01-vc-fs-md);
+		border-radius: var(--p01-vc-radius-md);
+	}
+.vc-explorer-search {
+		margin: 2px 0 1px;
+		padding: 4px 8px;
+		font-size: var(--p01-vc-fs-md);
+	}
+.vc-panel-header {
+		gap: var(--p01-vc-space-xs);
+	}
+.vc-nav {
+		padding: 2px 4px;
+	}
+.vc-month-title {
+		font-size: var(--p01-vc-fs-lg);
+	}
+/* 看板节标题：压缩间距 */
+	.vc-dashboard .vc-section-title {
+		padding: 4px 4px 4px;
+		font-size: var(--p01-vc-fs-xs);
+		margin: 1px 0 0;
+	}
+/* 热力图日历格子略小 */
+	.vc-heat-cell {
+		width: 26px !important;
+		height: 26px !important;
+	}
+/* 趋势图：≤500px 保持紧凑高度 */
+	.vc-trend svg,
+	.vc-trend-chart {
+		min-height: 130px;
+	}
+.vc-trend-svg {
+		height: auto;
+	}
+}
+@media (max-width: 500px) {
+/* 变动浏览器：状态按钮更小 */
+	.vc-seg-btn {
+		padding: 4px 2px;
+		font-size: var(--p01-vc-fs-xs);
+	}
+.vc-explorer-search {
+		padding: 2px 6px;
+		font-size: var(--p01-vc-fs-xs);
+	}
+/* 工具栏按钮紧凑 */
+	.vc-tool-btn {
+		min-height: 32px;
+		padding: 2px 6px;
+		font-size: var(--p01-vc-fs-xs);
+	}
+}
+/* ============================================================
+   2026-10-28 · S2 / BX-10：变动浏览器控件区占屏过高，列表只剩 1 张卡
+   ------------------------------------------------------------
+   手机端顶部叠了 5 行控件（按月/按日 · 月份导航 · 状态筛选 · 搜索 · 工具条），
+   实测吃掉约 45% 屏高。这里只做「压缩」不做「删功能」：
+   · 两段筛选行 / 搜索行降高；
+   · 月份导航、工具条从全局 40px 触摸高度降到 30–32px（主要操作仍走 .vc-btn 的 36px）；
+   · 工具条去方框、单行不换行（溢出横向滚），视觉上不再像一堵按钮墙。
+   桌面端不受影响（桌面这几行本来就不高）。
+   ============================================================ */
+@media (max-width: 640px) {
+.vc-explorer {
+		gap: var(--p01-vc-space-6);
+		padding: 8px 10px;
+	}
+/* 两段筛选行（颗粒度 / 状态）：压到约 26px */
+	.vc-explorer .vc-seg {
+		margin: 0;
+		padding: var(--p01-vc-space-2);
+	}
+.vc-explorer .vc-seg-btn {
+		padding: 4px 2px;
+		min-height: 0;
+		line-height: 1.2;
+	}
+/* 月份导航：全局 40px 触摸高度在这行太肥，降到 32 */
+	.vc-explorer .vc-panel-header {
+		gap: var(--p01-vc-space-4);
+	}
+.vc-explorer .vc-nav {
+		min-height: 32px;
+		padding: 2px 6px;
+	}
+/* 搜索行 */
+	.vc-explorer .vc-explorer-search {
+		margin: 0;
+		padding: 4px 8px;
+	}
+/* 工具条（BH-21 后为「筛选 + 更多」两控件）：去方框 + 单行不横向滚动 */
+	.vc-explorer .vc-explorer-tools {
+		gap: var(--p01-vc-space-4);
+		flex-wrap: nowrap;
+	}
+.vc-explorer .vc-tool-btn {
+		min-height: 30px;
+		padding: 4px 8px;
+		font-size: var(--p01-vc-fs-xs);
+		border: none;
+		background: transparent;
+		color: var(--text-muted);
+	}
+.vc-explorer .vc-tool-btn:hover {
+		background: var(--background-modifier-hover);
+		color: var(--text-normal);
+	}
+}
+/* ═══ P0（2026-11-14）：设置页 17 个 tab 在 360px 折 5–6 行，吃掉首屏 ═══
+   窄屏改单行横向滚动，sticky 保留；激活 tab 由 settings.ts 滚入视野。 */
+@media (max-width: 640px) {
+/* P2（2026-11-14）：Obsidian 关闭键默认 30px，手机达不到 40px 触摸目标。
+	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
+	.modal:has(.vc-shell) .modal-close-button,
+	.modal:has(.vc-error-log-panel) .modal-close-button {
+		width: 40px !important;
+		height: 40px !important;
+	}
+/* 2026-11-17 周次列：窄屏星期竖排 + 周次列收窄，不再挤压 7 列日期。 */
+	.vc-cal-month .vc-cal-wd { writing-mode: vertical-rl; text-orientation: mixed; }
+}

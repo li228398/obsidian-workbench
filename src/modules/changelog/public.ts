@@ -28,6 +28,14 @@ export interface ChangelogAppPort {
       exists(path: string): Promise<boolean>;
       read(path: string): Promise<string>;
       write(path: string, data: string): Promise<void>;
+      /**
+       * M3-10 增：`EventsStore`（事件台账 `.repo-dashboard/events.json`）的读缓存要用 `stat` 判新旧、
+       * `mkdir` 建目录、`rename` 把坏文件挪走留证。这三个都只在**插件自己的缓存目录**里动作，
+       * 与笔记写入无关（`vault.process` / `ensureBlockId` 仍没开）。
+       */
+      stat(path: string): Promise<{ mtime: number; size: number } | null>;
+      mkdir(path: string): Promise<void>;
+      rename(oldPath: string, newPath: string): Promise<void>;
     };
     getMarkdownFiles(): TFile[];
     cachedRead(file: TFile): Promise<string>;
@@ -71,6 +79,9 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         exists: (path) => app.vault.adapter.exists(path),
         read: (path) => app.vault.adapter.read(path),
         write: (path, data) => app.vault.adapter.write(path, data),
+        stat: (path) => app.vault.adapter.stat(path),
+        mkdir: (path) => app.vault.adapter.mkdir(path),
+        rename: (oldPath, newPath) => app.vault.adapter.rename(oldPath, newPath),
       },
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
       cachedRead: (file) => app.vault.cachedRead(file),

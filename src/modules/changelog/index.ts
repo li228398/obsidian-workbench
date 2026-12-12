@@ -17,6 +17,7 @@ import { PropertyTreeView } from "./ports/01/views/property-tree-view.ts";
 import { IncompleteNotesView } from "./ports/01/views/incomplete-notes-view.ts";
 import { ChangelogPanelView } from "./ports/01/views/changelog-panel-view.ts";
 import { KnowledgeMapView } from "./ports/01/views/knowledge-map-view.ts";
+import { ChangelogExplorerView } from "./ports/01/views/changelog-explorer-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -144,8 +145,20 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "知识地图",
       );
 
+      // M3-10：变动浏览器（51.8KB / 闭包 32 文件 / 边际 4 文件 71.3KB）。
+      // 它是 01 的"仓库变动"总览页：按天分组列出变更笔记，右上可切范围、看事件徽章、翻日志。
+      // 依赖面只有四个：`store`（真实例）、`settings.explorerEventBadges`（真默认 true，已进 STATE_FIELDS）、
+      // `events`（**本批新造的真 EventsStore**，读 `.repo-dashboard/events.json`；文件不存在就是无徽章，
+      // 与旧插件首次使用时的表现一致）、`changeSource`（**仍是 null** —— git/快照后端未搬，
+      // 视图里所有取数点都是 `this.src?.x`，没有后端就走"无版本数据"分支，不崩）。
+      ctx.views.register(
+        "vault-changelog-explorer",
+        (leaf) => new ChangelogExplorerView(leaf as WorkspaceLeaf, host as never),
+        "变动浏览器",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 13/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图）",
+        "模块壳就位 · 01 搬迁件 14/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器）",
       );    },
     onunload(): void {
       for (const off of disposers) off();
