@@ -1,0 +1,257 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/SidebarView/index.tsx · 命中类名 175 个 · 本轮新增规则 32 条（族内共 42 条，其余已在别的搬迁件里） · 变量 8 + 8 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-star --p02-hb-star-wash --p02-hb-font-size-xs --p02-hb-hit-bg --p02-hb-hit-radius --p02-hb-hit-pad --p02-hb-font-size-md */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-star: #0ea5e9;
+  --p02-hb-star-wash: rgba(14, 165, 233, 0.12);
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-hit-bg: var(--text-highlight-bg, rgba(251, 191, 36, 0.42));
+  --p02-hb-hit-radius: 2px;
+  --p02-hb-hit-pad: 0 1px;
+  --p02-hb-font-size-md: 14px;
+}
+/* ===== styles.css ===== */
+/* ===== 中性灰基础背景（2026-11-28 用户拍板）· highlight =====
+   作用范围：仅本插件视图/面板，不碰 :root，笔记正文与其它插件不受影响。
+   彩色令牌（--interactive-accent / --vc-moss / --hb-color-* / --fov-c1..6）一个不动。
+   灰字 muted/faint 同步压深，保证灰底上可读；只作用于亮色主题。
+
+   2026-12-06 P3-b：底色由中性灰（#EDECEA 系）整体换为「暖纸」（cream）系。
+   原先这套灰是 11-28 定下的，与 12 月确定的 A 蜜橘（骨架焦赭 #8C4F28 / 点缀 #C9783C）冲突：
+   暖色强调压在灰底上会发脏，卡片也显冷。换纸后强调色与纸面同族，层次靠明度与描边表达。
+   深色主题不改；星图画布（.hb-starmap-body）与 .hb-rococo-* 的语义色不受影响。 */
+body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
+  --p02-background-primary: #FFFBF3;
+  --p02-background-secondary: #F7EFE2;
+  --p02-background-primary-alt: #FAF5EC;
+  --p02-background-modifier-hover: #EFE2CE;
+  --p02-background-modifier-border: #E2D3BE;
+  --p02-text-normal: #2B2620;
+  --p02-text-muted: #6B6055;
+  --p02-text-faint: #8C8072;
+}
+.hb-side-mode-group { display: flex; gap: 4px; margin-bottom: 8px; }
+.hb-side-mode-btn {
+	flex: 1; padding: 6px 10px; border-radius: 6px; font-size: var(--p02-hb-font-size-sm);
+	cursor: pointer; border: 1px solid var(--p02-background-modifier-border);
+	background: var(--p02-background-secondary); color: var(--p02-text-muted);
+	transition: background 120ms ease, border-color 120ms ease;
+}
+.hb-side-mode-btn.is-active { border-color: transparent; background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600; }
+.hb-side-mode-btn.is-star.is-active { border-color: var(--p02-hb-star); background: var(--p02-hb-star-wash); color: var(--p02-hb-star); }
+.hb-side-star { color: var(--p02-hb-star); white-space: nowrap; }
+.hb-sidebar-content{font-size:13px;line-height:1.7;color:var(--p02-text-muted);word-break:break-word;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.hb-sidebar-card{box-sizing:border-box;overflow:hidden;background:var(--p02-background-primary);border-radius:10px;margin-bottom:10px;padding:14px 16px;border:1px solid var(--p02-background-modifier-border);cursor:pointer;transition:all 150ms ease;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");background-repeat:repeat;box-shadow:0 1px 3px rgba(0,0,0,0.04),0 2px 8px rgba(0,0,0,0.02)}
+.hb-sidebar-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.08),0 4px 12px rgba(0,0,0,0.04)}
+.hb-sidebar-date{font-size:12px;font-weight:600;color:var(--p02-text-muted);margin-bottom:10px;letter-spacing:.3px}
+.hb-sidebar-bottom{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--p02-text-faint);padding-top:10px;border-top:1px solid var(--p02-background-modifier-border)}
+.hb-sidebar-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+/* 🧭 高亮块：功能导航（FunctionHubModal）—— 分组卡片 + 列表行 */
+  .hb-fh-card {
+    border: 1px solid var(--p02-background-modifier-border);
+    border-radius: 10px;
+    background: var(--p02-background-secondary);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+.hb-fh-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: var(--p02-hb-font-size-sm);
+    font-weight: 700;
+    color: var(--p02-text-muted);
+    background: var(--p02-background-primary-alt);
+    border-bottom: 1px solid var(--p02-background-modifier-border);
+  }
+.hb-fh-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--p02-background-modifier-border);
+  }
+.hb-fh-card-head + .hb-fh-row { border-top: none; }
+.hb-fh-row:hover { background: var(--p02-background-modifier-hover); }
+.hb-fh-icon {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--p02-text-muted);
+    font-size: 16px;
+    line-height: 1;
+    overflow: hidden;
+  }
+.hb-fh-icon svg { width: 18px; height: 18px; }
+.hb-fh-row-title {
+    font-size: var(--hb-font-size-base);
+    font-weight: 600;
+    color: var(--p02-text-normal);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+.hb-fh-row-sub {
+    margin-top: 1px;
+    font-size: var(--p02-hb-font-size-xs);
+    color: var(--p02-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+.hb-fh-btn {
+    flex: 0 0 auto;
+    border: 1px solid var(--p02-background-modifier-border);
+    background: var(--interactive-normal);
+    color: var(--p02-text-normal);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: var(--p02-hb-font-size-sm);
+    cursor: pointer;
+  }
+.hb-fh-btn:hover { background: var(--p02-background-modifier-hover); }
+.hb-fh-btn[disabled] { opacity: .5; cursor: not-allowed; }
+/* ========== 知识田野（HZ-04 / 06 / 07 / 10） ==========
+   田野的样式内联在 FieldManorView.tsx 的模板字符串里，注入顺序晚于本文件，
+   所以这里凡是覆盖它的规则都加 body.is-mobile 前缀提权重，不靠 !important 堆砌。 */
+
+/* HZ-07 竖排标签：不是旋转，是徽章被挤到只剩一个字宽 → 汉字逐字换行 */
+.field-manor-view-container .fm-badge {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+/* HZ-10 去方框：ghost 变体改成纯文字按钮（触摸目标交给 min-height） */
+.field-manor-view-container .fm-btn.ghost {
+  border: 0;
+  background: transparent;
+}
+/* === 跨段落多段选择：编辑器内可见的「起点」标记 === */
+/* 用 DOM 覆盖层（.hb-mark-start-overlay）+ EditorView.coordsAtPos 定位，
+   不依赖 obsidian 未导出的 CM6 装饰类（StateField/Decoration/WidgetType） */
+.hb-mark-start-overlay{
+  z-index: 20;
+  display: inline-block;
+  padding: 0 6px;
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  color: #fff;
+  background: #ff9d00;
+  border-radius: 4px;
+  vertical-align: middle;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.hb-sidebar-card {
+  background-image: var(--hb-skin-bg-image, none), url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  border-radius: var(--hb-skin-radius, 10px);
+  border: var(--hb-skin-border, 1px solid var(--p02-background-modifier-border));
+  box-shadow: var(--hb-skin-shadow, 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.02));
+  backdrop-filter: var(--hb-skin-blur, none);
+  -webkit-backdrop-filter: var(--hb-skin-blur, none);
+}
+.hb-sidebar-card:hover {
+  box-shadow: var(--hb-skin-shadow-hover, 0 2px 8px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04));
+}
+/* ===== 侧边栏卡片右上角操作按钮（复制 / 更多）：无边框图标按钮，融入卡片背景 =====
+   原实现用 inline style 给按钮加了 border + background-secondary，
+   在暗色主题下是一个明显的「方形容器」。这里改为透明无边框，仅靠 hover / focus 反馈。 */
+.hb-sidebar-card .hb-sb-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--p02-text-faint);
+  border-radius: 6px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+.hb-sidebar-card .hb-sb-iconbtn:hover {
+  background-color: var(--p02-background-modifier-hover);
+  color: var(--p02-text-normal);
+}
+.hb-sidebar-card .hb-sb-iconbtn:active {
+  background-color: var(--background-modifier-active-hover, var(--p02-background-modifier-hover));
+}
+.hb-sidebar-card .hb-sb-iconbtn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+  color: var(--p02-text-normal);
+}
+@media (max-width: 768px){
+.hb-card-title{font-size:var(--hb-font-size-base);margin-bottom:6px}
+}
+/* ========== 移动端视图切换 Tab 栏 ========== */
+@media (max-width: 768px) {
+/* 卡片修复：防止撑破容器 */
+  .hb-card, .hb-sidebar-card, .highlight-block-card {
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    word-wrap: break-word !important;
+  }
+/* 展开态允许内容溢出（覆盖上面的 overflow:hidden !important），避免移动端展开后被裁 */
+  .hb-sidebar-card.hb-sidebar-card--expanded {
+    overflow: visible !important;
+  }
+}
+/* ===== 移动端优化（按文档视图 / 侧边栏视图 / 高亮块卡片头部） ===== */
+@media (max-width: 768px) {
+/* 触屏设备 .hb-btn-action 被 @media(pointer:coarse) 强制 44px，导致色条偏高；此处缩小头部按钮 */
+  .hb-card-header .hb-btn-action,
+  .hb-card-header .hb-btn-action-touch {
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 2px !important;
+  }
+/* 问题三：标签胶囊（TagFilter flat，所有视图共用） */
+  .hb-tag-pill { padding: 2px 7px !important; font-size: var(--p02-hb-font-size-xs) !important; line-height: 1.2 !important; }
+/* 问题四：侧边栏视图顶部进一步压缩（统计卡 / 排序胶囊 / 标签区 / 底部操作行） */
+  .hb-sidebar-container .hb-sidebar-header { padding: 6px 10px !important; }
+.hb-sidebar-container .hb-sidebar-stats { gap: 3px !important; }
+.hb-sidebar-container .hb-sidebar-stats .hb-sidebar-stat-card { padding: 4px 3px !important; }
+.hb-sidebar-container .hb-sidebar-stat-value { font-size: var(--p02-hb-font-size-md) !important; }
+.hb-sidebar-container .hb-sidebar-stat-label { font-size: var(--p02-hb-font-size-xs) !important; }
+/* 位置 / 时间 / 展开全部 / 标签 胶囊按钮进一步缩小（修正原 .hb-sidebar-sort-row 死选择器） */
+  .hb-sidebar-container .hb-sidebar-actions-row { gap: 3px !important; padding: 3px 8px !important; margin: 0 !important; }
+.hb-sidebar-container .hb-sidebar-actions-row button,
+  .hb-sidebar-container .hb-sidebar-tag-area-toggle { padding: 2px 6px !important; font-size: var(--p02-hb-font-size-xs) !important; }
+.hb-sidebar-container .hb-sidebar-sort-btn { padding: 2px 6px !important; font-size: var(--p02-hb-font-size-xs) !important; border-radius: 10px !important; }
+/* 标签区域及折叠切换按钮压缩 */
+  .hb-sidebar-container .hb-sidebar-tagrow { padding: 3px 8px !important; gap: 4px !important; }
+.hb-sidebar-container .hb-sidebar-tag-toggle { padding: 2px 6px !important; font-size: var(--p02-hb-font-size-xs) !important; }
+/* 底部收藏 / 复制 / 编辑 三个按钮（容器是 .hb-sidebar-actions，非 .hb-sidebar-actions-row） */
+  .hb-sidebar-container .hb-sidebar-actions { gap: 4px !important; margin-top: 6px !important; }
+.hb-sidebar-container .hb-sidebar-actions button {
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 4px !important;
+    border-radius: 6px !important;
+  }
+}
+/* 可悬停设备：平时弱化到半透明，悬停整卡或聚焦按钮时浮现（触屏无 hover，保持全亮） */
+@media (hover: hover) and (pointer: fine) {
+.hb-sidebar-card .hb-sb-iconbtn { opacity: 0.5; }
+.hb-sidebar-card:hover .hb-sb-iconbtn,
+  .hb-sidebar-card .hb-sb-iconbtn:hover,
+  .hb-sidebar-card .hb-sb-iconbtn:focus-visible { opacity: 1; }
+}
+/* 触屏：保证可点面积（避开 Obsidian 对 .hb-btn-action 的 44px 强制） */
+@media (pointer: coarse) {
+.hb-sidebar-card .hb-sb-iconbtn { width: 32px; height: 32px; opacity: 1; }
+}

@@ -59,7 +59,7 @@ const REPOS = {
     // import '../index' 拿 VIEW_TYPE 常量与类型 —— 双向耦合让任何单视图闭包都传染到 340 文件。
     // 合一仓的视图注册走 ViewRegistry + factory，不需要这层 re-export，故把 views/index.tsx 顶成 shim
     //（只留 17 个 *_VIEW_TYPE 常量 + 类型 + isMobile/registerViewType），切断传染。见 docs/45。
-    shims: ["views/index.tsx"],
+    shims: ["views/index.tsx", "registerCommands.ts"],
   },
 };
 

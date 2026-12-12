@@ -52,6 +52,7 @@ export interface KnowledgeAppPort {
     getMarkdownFiles(): TFile[];
     getAbstractFileByPath(path: string): TAbstractFile | null;
     read(file: TFile): Promise<string>;
+    cachedRead(file: TFile): Promise<string>;
     /**
      * 写面窄面（M3-28 起开）：原子改写用户笔记。只暴露给 02 的 BlockService（编辑/删除高亮块）
      * 与 recycleBinStore（恢复写回）。安全由搬迁件自身的闸门保证：withFileWriteLock + H4 双重锚点
@@ -65,6 +66,8 @@ export interface KnowledgeAppPort {
   };
   readonly workspace: {
     on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
+    offref(ref: EventRef): void;
+    getActiveFile(): TFile | null;
     /** 只读导航：按 `#^id` 锚点打开并定位（回收站 / 统计 / 星图跳块共用） */
     openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
   };
@@ -91,6 +94,7 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
       getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
       read: (file) => app.vault.read(file),
+      cachedRead: (file) => app.vault.cachedRead(file),
       process: (file, fn) => app.vault.process(file, fn),
     },
     metadataCache: {
@@ -103,6 +107,8 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
             on(event: string, cb: (...data: unknown[]) => unknown): EventRef;
           }
         ).on(name, callback),
+      offref: (ref) => app.workspace.offref(ref),
+      getActiveFile: () => app.workspace.getActiveFile(),
       openLinkText: (linktext, sourcePath, newLeaf) =>
         app.workspace.openLinkText(linktext, sourcePath, newLeaf),
     },

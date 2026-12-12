@@ -13,6 +13,8 @@ import { StatsViewWrapper } from "./ports/02/views/StatsView/index.tsx";
 import { StarMapViewWrapper } from "./ports/02/views/StarMapView/index.tsx";
 import { RecycleBinViewWrapper } from "./ports/02/views/RecycleBinView/index.tsx";
 import { FlomoViewWrapper } from "./ports/02/views/FlomoView/index.tsx";
+import { HighlightBlocksView } from "./ports/02/views/HighlightBlocksView/index.tsx";
+import { SidebarViewWrapper } from "./ports/02/views/SidebarView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -101,7 +103,29 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "闪念",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 6/17（灯塔检索 + 笔记管家 + 统计视图 + 星图 + 回收站 + 闪念）");
+      // M3-31：今日工作台（highlight-blocks-view，02 第七个 React 视图，闭包 54 文件/新搬 4）。
+      // 与 FlomoView 同构：写面全走 BlockService 缓存元数据（复制/收藏/评分/最近访问），不碰笔记。
+      // 闭包新搬仅 4（组件件已随 FlomoView 批落地）；样式「未写盘」＝规则已在共享件里，无需单独 CSS。
+      ctx.views.register(
+        "highlight-blocks-view",
+        (leaf) => new HighlightBlocksView(leaf as WorkspaceLeaf, host as never),
+        "今日工作台",
+      );
+
+      // M3-31：高亮侧栏（highlight-blocks-sidebar-view，02 第八个 React 视图，闭包 88 文件/新搬 34）。
+      // 写面：BlockService 缓存元数据 + field-manor/io 的 addBlockToField（插件缓存目录，M3-30 已搬）。
+      // 硬调用 plugin.activateMemoryEcoView()（无 `?.`）→ host 已加（降级走 navigate.openView）。
+      // 门面扩三个只读能力：workspace.getActiveFile / workspace.offref / vault.cachedRead（侧栏跟随活动文档）。
+      // 通道宿主层 shim：FunctionHubModal 只吃 COMMAND_CATALOG 纯数据，但整份 registerCommands.ts 会把
+      // './main'（FORBIDDEN）+ multiSelect + formatAudit 拖进来 → 手写 registerCommands.ts shim（只留纯数据），
+      // 删孤儿 multiSelect.ts，REPO.shims 加 registerCommands.ts。
+      ctx.views.register(
+        "highlight-blocks-sidebar-view",
+        (leaf) => new SidebarViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "高亮侧栏",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 8/17（灯塔检索 + 笔记管家 + 统计视图 + 星图 + 回收站 + 闪念 + 今日工作台 + 高亮侧栏）");
     },
     onunload(): void {
       for (const off of disposers) off();

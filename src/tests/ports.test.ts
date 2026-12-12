@@ -72,7 +72,9 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 // `*_VIEW_TYPE` 常量（真值）+ `isMobile`/`registerViewType` 两个真函数，视图壳类才编译得过去。
 // 因此它既不满足 SHIMS（纯类型、禁赋值），也不满足 HANDWRITTEN（禁真值 import），单独立一条规：
 // 真值 import 只许来自 `obsidian`，类型 re-export 只许来自同仓 `../types`，其余一律拖业务模块 = 传染回来了。
-const PORT_SHIMS = new Set(["02/views/index.tsx"]);
+// M3-31 加 registerCommands.ts：宿主层「命令注册」原文件 import './main'（FORBIDDEN）+ multiSelect +
+// formatAudit 等写面服务，但视图侧只吃纯数据 COMMAND_CATALOG 等，故手写 shim 只留纯数据导出（零 import）。
+const PORT_SHIMS = new Set(["02/views/index.tsx", "02/registerCommands.ts"]);
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();

@@ -57,6 +57,11 @@ export interface LegacyKnowledgeHost {
   getAllTags(): string[];
   /** 主题列表（settings.themes 的 name/color 映射，供 BlockService 编辑块候选） */
   getAllThemes(): { name: string; color: string }[];
+  /**
+   * 打开记忆森林视图（SidebarView「打开记忆森林」按钮硬调用，无 `?.`）。
+   * 目标视图 memory-eco-view 未搬，走 navigate.openView 降级（未注册只记日志不崩）。
+   */
+  activateMemoryEcoView(): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -113,6 +118,9 @@ export function createLegacyKnowledgeHost(
     },
     getAllThemes: () =>
       (host.settings.themes ?? []).map((t) => ({ name: t.name, color: t.color })),
+    activateMemoryEcoView: () => {
+      void ctx.navigate.openView("memory-eco-view");
+    },
   };
 
   // 写面服务（M3-28）：BlockService 是 02 编辑/删除高亮块的唯一权威实现。
