@@ -41,6 +41,13 @@ export interface LegacyChangelogHost {
    */
   addStatusBarItem(): HTMLElement;
   /**
+   * 阅读模式渲染钩子（M3-51）：`registerBlockRefReading()` 内部直接 `plugin.registerMarkdownPostProcessor`，
+   * 那是 Plugin 生命周期 API。阅读视图 / 悬停预览 / 整页嵌入内部都靠它把 `[[文件#^锚点]]` 换成行内 span
+   * （带 `!` 的嵌入不做这一步就会被 Obsidian 画成块级卡片、破坏段落——旧插件 2026-10-12 就是为这个补的）。
+   * 由装配根经 ChangelogEditorPort 注入。
+   */
+  registerMarkdownPostProcessor(callback: (el: HTMLElement, ctx: unknown) => void): void;
+  /**
    * 01 的"打开某个视图"：旧名 `activateView`，映射到内核的 `navigate.openView`（未注册的 id 只记日志）。
    * 旧主类签名是 `async activateView(type, sidebar?): Promise<void>`，而阅读日历写
    * `void this.plugin.activateView(X).catch(() => {})` —— **必须返回 Promise**，否则 `.catch` 直接崩。

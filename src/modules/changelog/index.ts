@@ -32,6 +32,14 @@ import type { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
 import { fragmentBadgeExtension, notifyFragBadge } from "./ports/01/ui/fragment-badge.ts";
 import type { FragmentIndexManager } from "./ports/01/ui/fragment-index.ts";
 import { crossDocExtension, getCrossDoc } from "./ports/01/ui/cross-doc.ts";
+import {
+  blockRefInlineExtension,
+  getBlockRefRuntime,
+  notifyBlockRefRedraw,
+  refreshBlockRefFiles,
+  registerBlockRefReading,
+  scheduleBlockRefRefresh,
+} from "./ports/01/ui/block-ref-inline.ts";
 import type { ChangelogServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -73,9 +81,9 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
          * **索引不重建，角标就永远是旧数据**（改了别的笔记、删了文件、改名，正文里那几处还挂在原位）。
          * 旧主类用三处 vault 事件做增量（legacy main.ts:2233 / 2253 / 2273），这里照搬语义：
          *   · modify / create / delete → `refreshPath(path)`（delete 时文件已不在，内部直接 drop）
-         *   · rename → `ensureBuilt()`（增量幂等：把"已不存在的路径"整体摘掉，只补 mtime 变了的文件）
-         *     —— 这里不用 refreshPath(oldPath)：跨模块事件只带新路径，拿不到旧路径；
-         *     而 ensureBuilt 的 alive 扫描正好能把旧路径收走，代价只是比对一遍 mtime，不读正文。
+         *   · rename → `refreshPath(oldPath)`（drop 旧条目）+ `refreshPath(newPath)`（重算）
+         *     —— M3-51 起 `file-changed` 带 `oldPath`，不必再退化成全量 `ensureBuilt`；
+         *     万一调用方没给 oldPath，才回退那一手。
          * 索引本身仍是懒启动（打开「重复片段」视图时 `ensureBuilt`），与旧插件一致，本批不预热。
          */
         const fragIndex = host.fragIndex as unknown as FragmentIndexManager;
@@ -85,7 +93,14 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           ctx.events.on("file-changed", (e) => {
             if (!fragIndex.isBuilt) return; // 没建过索引就没有角标要维护
             if (e.kind === "rename") {
-              void fragIndex.ensureBuilt().then(redrawFrag);
+              if (e.oldPath) {
+                void fragIndex
+                  .refreshPath(e.oldPath)
+                  .then(() => fragIndex.refreshPath(e.path))
+                  .then(redrawFrag);
+              } else {
+                void fragIndex.ensureBuilt().then(redrawFrag);
+              }
               return;
             }
             void fragIndex.refreshPath(e.path).then(redrawFrag);
@@ -125,6 +140,48 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           name: "跨文档基准：取消扫描",
           callback: () => crossDoc.cancel(),
         });
+
+        /**
+         * M3-51 · A1-4：行内块引用（`[[文件#^锚点]]` / `![[文件#^锚点]]`）。
+         *
+         * 两条**互相独立**的渲染通道，缺一条就只在一半场景生效：
+         *   ① 编辑模式：`blockRefInlineExtension`（StateField 装饰 + 点击/悬停交互）
+         *   ② 阅读模式 / 悬停预览 / 整页嵌入内部：`registerBlockRefReading`（MarkdownPostProcessor）
+         *      —— 少了 ②，带 `!` 的嵌入会被 Obsidian 画成块级卡片、把段落撑开（旧插件 2026-10-12 为此补的）。
+         *
+         * 驱动器照 legacy `main.ts:2230 / 2249 / 2268`：
+         *   · modify → `scheduleBlockRefRefresh`（内部 250ms 防抖，连续保存不风暴）
+         *   · delete → 摘掉该文件贡献的锚点 + 反向条目 + 重画（角标可能因此消失）
+         *   · rename → 旧路径摘条目 + 新路径重入索引
+         *
+         * 索引**不预热**：`ensureFileLoaded` 在渲染到某条引用时按需读源文件入索引，旧插件同样如此。
+         * 所以本项不需要"预热那一批"，只要驱动在、两条通道都注册上。
+         */
+        editorPort.registerExtension(blockRefInlineExtension(host as never));
+        registerBlockRefReading(host as never);
+        disposers.push(
+          ctx.events.on("file-changed", (e) => {
+            const rt = getBlockRefRuntime(host as never);
+            if (e.kind === "modify") {
+              scheduleBlockRefRefresh(host as never, e.path);
+              return;
+            }
+            if (e.kind === "delete") {
+              rt.index.removeFile(e.path);
+              rt.lines.delete(e.path);
+              notifyBlockRefRedraw(host as never);
+              return;
+            }
+            if (e.kind === "rename" && e.oldPath) {
+              rt.index.removeFile(e.oldPath);
+              rt.lines.delete(e.oldPath);
+            }
+            // rename 的新路径 / 新建文件都要入索引（引用化补出的新锚点也要立刻可搜）
+            if (e.kind === "rename" || e.kind === "create") {
+              void refreshBlockRefFiles(host as never, [e.path]);
+            }
+          }),
+        );
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

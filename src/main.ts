@@ -100,6 +100,10 @@ export default class WorkbenchPlugin extends Plugin {
       registerCommand: (command) => {
         this.addCommand(command as never);
       },
+      // M3-51：阅读模式渲染（`registerBlockRefReading` 内部就是调它）
+      registerMarkdownPostProcessor: (callback) => {
+        this.registerMarkdownPostProcessor(callback as never);
+      },
     };
     this.host.register(
       createChangelogModule({ appPort: createChangelogAppPort(this.app), editor: changelogEditor }),
@@ -286,8 +290,9 @@ export default class WorkbenchPlugin extends Plugin {
       this.app.vault.on("delete", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "delete" })),
     );
     this.registerEvent(
-      this.app.vault.on("rename", (file) =>
-        bus.emit({ type: "file-changed", path: pathOf(file), kind: "rename" }),
+      this.app.vault.on("rename", (file, oldPath) =>
+        // M3-51：带上旧路径 —— 两份按路径建的索引（fragIndex / BlockRefIndex）要靠它摘旧条目
+        bus.emit({ type: "file-changed", path: pathOf(file), kind: "rename", oldPath }),
       ),
     );
   }

@@ -3,7 +3,20 @@
 // 理由：模块之间直连会变成网状依赖，事件是唯一允许的方向；类型收窄在这里，payload 也在这里定。
 
 export type WorkbenchEvent =
-  | { readonly type: "file-changed"; readonly path: string; readonly kind: "create" | "modify" | "delete" | "rename" }
+  | {
+      readonly type: "file-changed";
+      readonly path: string;
+      readonly kind: "create" | "modify" | "delete" | "rename";
+      /**
+       * 仅 `kind === "rename"` 有值：改名前的旧路径。
+       *
+       * 为什么必须带上（M3-51）：编辑器侧有**两份按路径建的索引**（跨文档片段 `fragIndex`、
+       * 行内块引用 `BlockRefIndex`），改名后旧路径的条目必须按旧路径摘掉。
+       * 不带就只能退化成"全量 ensureBuilt"或留着幽灵条目 —— 前者贵，后者会让角标指向不存在的文件。
+       * 可选字段，向后兼容：不关心的订阅者照旧只用 path/kind。
+       */
+      readonly oldPath?: string;
+    }
   | { readonly type: "outline-changed"; readonly path: string }
   | { readonly type: "highlight-changed"; readonly path: string; readonly blockId?: string };
 

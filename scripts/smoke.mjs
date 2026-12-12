@@ -291,6 +291,7 @@ class Plugin {
   // M3-48/49：编辑器侧能力（CM6 扩展 / 状态栏项）。视图之外的注册动作，
   // 真实 Obsidian 里随插件卸载自动清理；冒烟只收着，用来证明"装配根真的挂了"。
   registerEditorExtension(ext) { (this._editorExtensions ||= []).push(ext); return ext; }
+  registerMarkdownPostProcessor(fn) { (this._postProcessors ||= []).push(fn); return fn; }
   addStatusBarItem() {
     const el = window.document.createElement("div");
     (this._statusBarItems ||= []).push(el);
@@ -712,6 +713,16 @@ const obsidianStub = {
   PluginManifest: class {},
   PluginSettingTab,
   setIcon,
+  // M3-51：`BlockRefChild extends MarkdownRenderChild`（行内块引用的阅读模式渲染）。
+  // 缺这个替身时 esbuild 会把基类兜成 undefined → **bundle 顶层求值就抛**
+  // "Class extends value undefined"，整个插件连 onload 都进不去。
+  MarkdownRenderChild: class MarkdownRenderChild {
+    constructor(containerEl) {
+      this.containerEl = containerEl;
+    }
+    onload() {}
+    onunload() {}
+  },
   // M3-18：仪表盘 `renderPublishCard` 等用 `import { setTooltip } from "obsidian"`，
   // 替身缺失时 esbuild 会把导出兜成 `(0, x.setTooltip)`，调用即 "is not a function"。
   // 照 Obsidian 语义落一个最小实现：给元素挂 title，返回原元素即可。
@@ -805,7 +816,8 @@ async function main() {
   // 这里显式数一遍：docDup 一口 + fragmentBadge 一口 = 2 组扩展；状态栏项 docDup 1 个（移动端会跳过）。
   const editorExts = plugin._editorExtensions?.length ?? 0;
   const statusItems = plugin._statusBarItems?.length ?? 0;
-  if (editorExts < 2) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥2：docDup + fragmentBadge）`);
+  if (editorExts < 4) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥4：docDup + fragmentBadge + crossDoc + blockRefInline）`);
+  if ((plugin._postProcessors?.length ?? 0) < 1) errors.push("阅读模式后处理器 0 个（块引用的阅读视图渲染会缺席）");
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。

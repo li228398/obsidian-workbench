@@ -249,6 +249,14 @@ export interface ChangelogEditorPort {
     editorCallback?: (editor: unknown) => void;
     callback?: () => void;
   }): void;
+  /**
+   * 阅读模式渲染钩子（M3-51 加）：透传 `Plugin.registerMarkdownPostProcessor`。
+   *
+   * 为什么必须开：阅读视图 / 悬停预览 / 整页嵌入内部都走这条管线。缺了它，
+   * `[[文件#^锚点]]` 在阅读模式下就退回 Obsidian 原生渲染——带 `!` 的嵌入会变成**块级卡片**，
+   * 把段落撑开（旧插件 2026-10-12 正是为此补的这条路）。编辑器侧扩展与它是两条独立的渲染通道。
+   */
+  registerMarkdownPostProcessor(callback: (el: HTMLElement, ctx: unknown) => void): void;
 }
 
 /** 仓库变动模块需要的、由装配根造好再注入的服务 */

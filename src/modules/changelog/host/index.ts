@@ -100,6 +100,11 @@ export function createLegacyChangelogHost(
       if (!editor) throw new Error("ChangelogEditorPort 未注入：状态栏项不可用");
       return editor.addStatusBarItem();
     },
+    // M3-51：阅读模式渲染钩子，同样由装配根注入（Plugin.registerMarkdownPostProcessor）
+    registerMarkdownPostProcessor: (callback) => {
+      if (!editor) throw new Error("ChangelogEditorPort 未注入：阅读模式渲染不可用");
+      editor.registerMarkdownPostProcessor(callback);
+    },
     ...createNavApi({ ctx, app }),
     ...createPhraseApi({ app, settings, save: saveSettingsNow }),
     ...createCollapseApi({ settings }),
