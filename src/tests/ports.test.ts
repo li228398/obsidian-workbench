@@ -78,6 +78,25 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 // WritingDeskView 时原字节覆盖该桩，条目已移除。
 const PORT_SHIMS = new Set(["02/views/index.tsx", "02/registerCommands.ts"]);
 
+// 已收敛到 core 的搬迁件（M3-41 日志三合一 / 日期范围收编）：这些文件从「逐字节拷贝」变成
+// 「薄壳指路」——原实现搬进 `src/core/log/*` 与 `src/core/util/date-range.ts`，ports 里只剩
+// 兼容导出，于是三模块的调用点一行都不用改，实现也只有一份。
+// 收紧条件（见下方专项测试）：必须 import `core/`，且不许再自带写盘定时器（等于没收干净）。
+//   01/core/date-range.ts      —— 原件注释就写着"三插件同款，改动请同步三处"，现收编为单一来源
+//   02/services/date-range.ts  —— 同上
+//   01/core/log.ts             —— 保留 ErrorLogManager 类名，内部转调统一 store
+//   01/ui/error-log-panel.ts   —— ErrorLogPanel 保留，实际打开 core 的唯一面板
+//   02/services/diagnosticService.ts —— 采集面留在这里，存储交棒 core（diagnosticStore 已删）
+//   03/error-log.ts            —— 存储最稳的一套已作为 core 底层，本文件只留兼容壳
+const CONVERGED = new Set([
+  "01/core/date-range.ts",
+  "01/core/log.ts",
+  "01/ui/error-log-panel.ts",
+  "02/services/date-range.ts",
+  "02/services/diagnosticService.ts",
+  "03/error-log.ts",
+]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -90,6 +109,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       if (HANDWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       if (PORT_SHIMS.has(`${root.legacy}/${relPath}`)) continue;
+      if (CONVERGED.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -97,6 +117,27 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
     }
   }
   assert.ok(checked >= 25, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
+});
+
+test("已收敛的搬迁件必须真的指向 core（不许一边登记一边偷偷留一套）", () => {
+  let checked = 0;
+  for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      const key = `${root.legacy}/${relPath}`;
+      if (!CONVERGED.has(key)) continue;
+      const src = readFileSync(file, "utf8");
+      assert.match(src, /core\/(log|util)\//, `${key} 没有 import core/，收敛没做干净`);
+      // 自带写盘定时器 = 又造了一套持久化，和 core 抢同一个文件
+      assert.equal(
+        /setTimeout\s*\(/.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")),
+        false,
+        `${key} 里还有 setTimeout：持久化必须交给 core/log/runtime-log`,
+      );
+      checked += 1;
+    }
+  }
+  assert.equal(checked, CONVERGED.size, `收敛白名单有 ${CONVERGED.size} 条，实际只查到 ${checked} 个文件`);
 });
 
 test("手写 shim 只许是纯类型（不 import 真值、不执行）", () => {

@@ -1,20 +1,35 @@
-import { Notice } from 'obsidian'
 import { formatPerfReport } from '../utils/perf'
-import { schedulePersistDiagnosticLog, flushDiagnosticLog, mergeLogHistory } from './diagnosticStore'
 import { inRange, rangeLabel, type DateRange } from './date-range'
+import {
+  installLogCapture,
+  pushLogContext,
+  recordLog,
+  uninstallLogCapture,
+} from '../../../../../core/log/capture'
+import {
+  flushRuntimeLog,
+  getRuntimeLog,
+  logError as coreLogError,
+  type LogEntry,
+} from '../../../../../core/log/runtime-log'
 
-// 全局错误捕获 + 控制台错误汇总。
-// 目的：把「被 catch 吞掉的控制台错误」与「未捕获的运行时异常」汇总到内存环形缓冲，
-// 便于通过「🔍 查看诊断 / 错误日志」命令一键查看/复制，排查「菜单打开失败」等隐蔽问题。
+// 全局错误捕获 + 诊断报告。
 //
-// 设计要点：
-// - 仅收集带 `[HighlightBlocks]` 前缀的 console.error/warn，不污染其他插件/Obsidian 自身日志。
-// - window error / unhandledrejection 捕获所有未捕获异常（之前完全看不到），
-//   但会按已知外部签名（如 Dataview 索引被锁文件）过滤，避免误报刷屏。
-// - 关键修正：生产构建是单一 main.js 压缩包，错误堆栈【不含】插件 id，故【不再要求】
-//   错误必须带本插件前缀才捕获——否则会像「引用视图 withShell is not defined」那样把本插件
-//   自身的未捕获异常/Promise 拒绝静默丢弃（黑屏 + 诊断日志空白）。只过滤已知外部签名与
-//   明确归属其他插件的错误；其余一律捕获进诊断缓冲，并去重弹 Notice 让故障显形。
+// 合一前这里是「采集 + 半数存储」：console 包装、window.onerror、unhandledrejection 的采集面
+// 是全仓最全的一套（外部签名过滤、Notice 去重、最近上下文），但存储是内存环形 200 + 独立
+// `diagnostic-log.json`，与 01 / 03 各写各的。
+//
+// 现在采集面照旧（本文件是它的家），**存储统一交给 `core/log/runtime-log.ts`**：
+//   - 所有采集结果写进唯一 store，与 01 的 logError、03 的 logError 落到同一份日志；
+//   - 本文件只剩两件自己的事：`pushLogContext`（最近上下文环形，采集时的佐料）
+//     和 `buildDiagnosticReport`（带扫描健康快照 / 性能计时 / DOM 健康的结构化报告）。
+//
+// 设计要点（沿原件结论，勿回退）：
+// - 仅收集带已知插件前缀的 console.error/warn，不污染其他插件与 Obsidian 自身日志。
+// - window error / unhandledrejection 捕获所有未捕获异常，但按已知外部签名（如 Dataview
+//   索引被锁文件）与「明确属于其他插件」过滤，避免误报刷屏。
+// - 生产构建是单一 main.js 压缩包，堆栈【不含】插件 id，故【不要求】错误必须带本插件前缀，
+//   否则会把本插件自身的未捕获异常静默丢弃（黑屏 + 日志空白）。
 // - 卸载时还原 console 包装与监听，避免副作用。
 
 export interface DiagnosticEntry {
@@ -36,45 +51,27 @@ export interface ScanHealthSnapshot {
 }
 
 export interface DiagnosticsHost {
-  errorLog: DiagnosticEntry[]
-  manifest: { version?: string }
+  /** 已废弃：日志统一在 core store 里；保留字段只为兼容既有 host 对象构造。 */
+  errorLog?: DiagnosticEntry[]
+  manifest: { id?: string; version?: string }
   blocks?: any[]
   scanHealth: ScanHealthSnapshot[]
   app?: any
 }
 
-let installed = false
-let cleanup: (() => void) | null = null
-let hostRef: DiagnosticsHost | null = null
-const recentContext: string[] = []
-const MAX_CONTEXT = 10
+export { pushLogContext as pushDiagnosticContext }
 
-export function pushDiagnosticContext(context: string): void {
-  recentContext.push(`[${new Date().toLocaleTimeString()}] ${context}`)
-  if (recentContext.length > MAX_CONTEXT) recentContext.shift()
-}
-
-/**
- * 不经过 console 直接写入诊断缓冲（生产构建 drop:['console'] 会剥掉 console.*，
- * 故诊断型日志必须走此通道才能在「🔍 查看诊断」中留存）。
- */
+/** 不经过 console 直接写入（有些路径必须留痕，但不想污染控制台）。 */
 export function recordDiagnostic(level: 'error' | 'warn' | 'info', message: string): void {
-  if (!hostRef) return
-  hostRef.errorLog.push({ t: Date.now(), level, context: 'recordDiagnostic', message })
-  if (hostRef.errorLog.length > 200) hostRef.errorLog.shift()
-  // 2026-11-11：错误日志原本只写内存，重启即清零。此处挂上节流落盘。
-  schedulePersistDiagnosticLog(hostRef.errorLog)
+  recordLog(level, message, 'recordDiagnostic')
 }
 
 /**
- * 把磁盘上的历史错误回填到本次会话（异步加载完成后调用）。
- * 必须原地改数组，不能替换引用：installDiagnostics 的闭包持有 host.errorLog 引用。
+ * 历史回填：已废弃。统一 store 在 `initRuntimeLog` 时整份读盘并合并，
+ * 不再需要把磁盘历史塞回某个模块的环形数组。保留空实现以免旧装配代码报错。
  */
-export function hydrateDiagnosticLog(host: DiagnosticsHost, history: DiagnosticEntry[]): void {
-  if (!history || history.length === 0) return
-  const merged = mergeLogHistory(history, host.errorLog || [])
-  host.errorLog.length = 0
-  host.errorLog.push(...merged)
+export function hydrateDiagnosticLog(_host: DiagnosticsHost, _history: DiagnosticEntry[]): void {
+  /* 由 core store 自持，无需回填 */
 }
 
 /** 记录扫描健康快照：DOM高亮块/缺失blockId/错位blockId/缓存文件数 */
@@ -84,156 +81,49 @@ export function pushScanHealth(host: DiagnosticsHost, snap: Omit<ScanHealthSnaps
   if (host.scanHealth.length > 50) host.scanHealth.shift()
 }
 
-function getContextSnapshot(): string {
-  if (recentContext.length === 0) return '（无最近上下文）'
-  return recentContext.join('\n')
-}
-
-function fmt(a: any): string {
-  if (a instanceof Error) return a.stack || a.message || String(a)
-  if (typeof a === 'string') return a
-  try { return JSON.stringify(a) } catch { return String(a) }
-}
-
 function getObsidianVersion(): string {
   try {
     const v = (window as any).electron?.remote?.app?.getVersion?.()
     if (v) return v
-  } catch (e) { console.debug('[HB] 取 Obsidian 版本失败，回落 unknown:', e) }
+  } catch (e) {
+    console.debug('[Workbench] 取 Obsidian 版本失败，回落 unknown:', e)
+  }
   return 'unknown'
 }
 
+/** 安装采集器（幂等）。`pluginId` 用于区分「其他插件」的错误。 */
 export function installDiagnostics(host: DiagnosticsHost): void {
-  if (installed) return
-  installed = true
-  hostRef = host
-
-
-  // ⚠️ 必须用 globalThis.console 取值，不能用裸 console.error——
-  // 生产构建 drop:['console'] 会把所有「console.error」引用（含取值）替换成 void 0，
-  // 导致下面包装函数里 origError(...) 变成 void 0(...) → "t is not a function"，
-  // 进而所有 console 输出崩溃、插件 onload 被拖死。globalThis.console 不被 drop 识别，安全。
-  const native = globalThis.console
-  const origError = native.error.bind(native)
-  const origWarn = native.warn.bind(native)
-
-  const push = (level: 'error' | 'warn' | 'info', context: string, message: string) => {
-    host.errorLog.push({ t: Date.now(), level, context, message })
-    if (host.errorLog.length > 200) host.errorLog.shift()
-    schedulePersistDiagnosticLog(host.errorLog)
-  }
-
-  native.error = (...args: any[]) => {
-    const first = typeof args[0] === 'string' ? args[0] : ''
-    if (first.includes('[HighlightBlocks]')) {
-      push('error', 'console.error', args.map(fmt).join(' '))
-    }
-    origError(...args)
-  }
-
-  native.warn = (...args: any[]) => {
-    const first = typeof args[0] === 'string' ? args[0] : ''
-    if (first.includes('[HighlightBlocks]')) {
-      push('warn', 'console.warn', args.map(fmt).join(' '))
-    }
-    origWarn(...args)
-  }
-
-  // 来源归属与误报过滤（两层）：
-  //  ① 已知外部签名（白名单，避免刷屏）；
-  //  ② 明确归属其他插件：堆栈/文件名明确指向 plugins/<其他id>/ → 丢弃。
-  // 注意：本插件生产构建是单一 main.js 压缩包，错误堆栈【不含】插件 id，
-  // 故【不再要求 isOurError】——否则会像「引用视图 withShell is not defined」那样
-  // 把本插件自身的未捕获异常/拒绝静默丢弃，导致黑屏且诊断日志空白。
-  // 只要不是已知外部签名、也不明确属于其他插件，就一律捕获进诊断日志。
-  const FOREIGN_ERROR_SIGNATURES = [
-    'Cannot index file', // Dataview: failableImport 索引被锁文件失败
-    'failableImport',
-    'Failed to index file',
-  ]
-  const PLUGIN_ID = (hostRef.manifest as any)?.id || 'obsidian-highlight-blocks'
-  // 明确归属「其他插件」：堆栈含 plugins/<id>/ 且 id 不是本插件 → 视为他插件错误丢弃
-  const isOtherPlugin = (msg: string): boolean => {
-    const m = typeof msg === 'string' ? msg.match(/plugins\/([^/]+)\//) : null
-    if (!m) return false
-    return m[1] !== PLUGIN_ID
-  }
-  const isForeignError = (msg: string): boolean =>
-    FOREIGN_ERROR_SIGNATURES.some(s => typeof msg === 'string' && msg.includes(s))
-
-  // 去重：同一条错误 8 秒内只弹一次 Notice，避免刷屏（仍会完整记入诊断缓冲）
-  const noticeDedup = new Map<string, number>()
-  const shouldNotice = (key: string): boolean => {
-    const now = Date.now()
-    const last = noticeDedup.get(key) || 0
-    if (now - last < 8000) return false
-    noticeDedup.set(key, now)
-    return true
-  }
-
-  const onError = (e: ErrorEvent) => {
-    const errObj = e.error as Error | undefined
-    const stack = errObj?.stack || ''
-    const msg = (errObj && (stack || errObj.message)) || e.message || String(e)
-    if (isForeignError(msg)) return
-    if (isOtherPlugin(msg) || isOtherPlugin(stack)) return
-    const ctx = getContextSnapshot()
-    const note = typeof msg === 'string' && msg.includes('is not a function')
-      ? '\n提示：此错误发生在压缩代码中，请在 Obsidian 控制台勾选「Preserve log」并在错误发生时查看 DevTools 完整堆栈。'
-      : ''
-    push('error', 'window.onerror', `最近上下文：\n${ctx}\n\n原始错误：\n${msg}${note}`)
-    origError('[HighlightBlocks][未捕获] ' + msg)
-    if (shouldNotice(msg)) {
-      // 这里不能调 swallow（诊断服务自己就是接收端，会自我递归），失败的 Notice 只走原生 console
-      try { new Notice('⚠️ 高亮块插件运行出错（已记入诊断日志）：' + (String(msg).split('\n')[0] || '未知错误')) } catch (e) { console.warn('[HB] 错误提示弹窗失败:', e) }
-    }
-  }
-
-  const onReject = (e: PromiseRejectionEvent) => {
-    const r = e.reason as (Error & { stack?: string }) | any
-    const stack = r?.stack || ''
-    const msg = (r && (stack || r.message)) || String(r)
-    if (isForeignError(msg)) return
-    if (isOtherPlugin(msg) || isOtherPlugin(stack)) return
-    const ctx = getContextSnapshot()
-    push('error', 'unhandledrejection', `最近上下文：\n${ctx}\n\n原始错误：\n${msg}`)
-    origError('[HighlightBlocks][未捕获 Promise] ' + msg)
-    if (shouldNotice(msg)) {
-      try { new Notice('⚠️ 高亮块插件未处理的 Promise 拒绝（已记入诊断日志）：' + (String(msg).split('\n')[0] || '未知错误')) } catch (e) { console.warn('[HB] 错误提示弹窗失败:', e) }
-    }
-  }
-
-  window.addEventListener('error', onError)
-  window.addEventListener('unhandledrejection', onReject)
-
-  cleanup = () => {
-    native.error = origError
-    native.warn = origWarn
-    window.removeEventListener('error', onError)
-    window.removeEventListener('unhandledrejection', onReject)
-  }
+  installLogCapture(host.manifest?.id || 'obsidian-workbench')
 }
 
 export function uninstallDiagnostics(): void {
-  if (cleanup) {
-    try { cleanup() } catch (e) { console.warn('[HB] 诊断服务卸载清理失败:', e) }
-    cleanup = null
-  }
-  installed = false
-  // 卸载前把节流窗口里尚未落盘的错误刷出去。
-  void flushDiagnosticLog()
+  uninstallLogCapture()
+  // 卸载前把防抖窗口里尚未落盘的错误刷出去
+  void flushRuntimeLog()
+}
+
+/** 统一 store 的条目 → 本报告的条目形状 */
+function toDiagnosticEntries(entries: LogEntry[]): DiagnosticEntry[] {
+  return entries.map((e) => ({
+    t: e.ts,
+    level: e.level,
+    context: e.context || 'log',
+    message: `${e.message}${e.detail ? `\n${e.detail}` : ''}`,
+  }))
 }
 
 export function buildDiagnosticReport(host: DiagnosticsHost, range?: DateRange): string {
   const lines: string[] = []
-  const scopedErrors = range
-    ? (host.errorLog || []).filter((e) => inRange(e.t, range))
-    : (host.errorLog || [])
-  lines.push('=== HighlightBlocks 诊断报告 ===')
+  const storeEntries = getRuntimeLog()?.getAll()
+  const allEntries: DiagnosticEntry[] = storeEntries
+    ? toDiagnosticEntries(storeEntries)
+    : (host.errorLog ?? [])
+  const scopedErrors = range ? allEntries.filter((e) => inRange(e.t, range)) : allEntries
+  lines.push('=== 工作台 诊断报告 ===')
   lines.push('插件版本: ' + (host.manifest?.version || 'unknown'))
   lines.push('Obsidian 版本: ' + getObsidianVersion())
   lines.push('已缓存块数: ' + (host.blocks ? host.blocks.length : 'unknown'))
-  lines.push('收集错误数: ' + scopedErrors.length + '（含跨重启历史，磁盘保留 error 200 / warn 80）')
+  lines.push('收集日志数: ' + scopedErrors.length + '（含跨重启历史，磁盘保留最近 300 条）')
   if (range) lines.push('日期筛选: ' + rangeLabel(range))
   lines.push('扫描健康快照数: ' + ((host.scanHealth && host.scanHealth.length) || 0))
   lines.push('生成时间: ' + new Date().toLocaleString())
@@ -252,7 +142,7 @@ export function buildDiagnosticReport(host: DiagnosticsHost, range?: DateRange):
       lines.push('')
     }
   } else {
-    lines.push('（暂无扫描健康快照 — 请运行「🩺 检查并修复当前文档高亮块」触发）')
+    lines.push('（暂无扫描健康快照 — 请运行「检查并修复当前文档高亮块」触发）')
   }
 
   // ── DOM渲染健康（当前活动文档）──
@@ -263,14 +153,15 @@ export function buildDiagnosticReport(host: DiagnosticsHost, range?: DateRange):
         lines.push('')
         lines.push('--- 当前活动文档 DOM 渲染健康 ---')
         lines.push('文件: ' + (af.path || af.name || 'unknown'))
-        // 2026-12-06 · P6-e（02-2）：同上，activeLeaf 已废弃，优先 getMostRecentLeaf。
-      const ws: any = host.app.workspace
-      const el = (ws.getMostRecentLeaf?.() ?? ws.activeLeaf)?.view?.containerEl
+        // activeLeaf 已废弃，优先 getMostRecentLeaf
+        const ws: any = host.app.workspace
+        const el = (ws.getMostRecentLeaf?.() ?? ws.activeLeaf)?.view?.containerEl
         if (el) {
-          // 修正：callout 类型实际是 `highlight-<主题>`，精确匹配 "highlight" 永远为 0，必须前缀匹配
+          // callout 类型实际是 `highlight-<主题>`，精确匹配 "highlight" 永远为 0，必须前缀匹配
           const domCallouts = el.querySelectorAll?.('.callout[data-callout^="highlight"]') || []
           lines.push('DOM 中 class="callout highlight-block" 元素数: ' + domCallouts.length)
-          let missing = 0, mismatched = 0
+          let missing = 0
+          let mismatched = 0
           domCallouts.forEach((elDom: any) => {
             const bid = elDom.dataset?.blockId
             if (!bid) missing++
@@ -291,7 +182,7 @@ export function buildDiagnosticReport(host: DiagnosticsHost, range?: DateRange):
         lines.push('（无活动文件）')
       }
     }
-  } catch(e) {
+  } catch (e) {
     lines.push('--- DOM渲染健康 收集失败: ' + String(e))
   }
 
@@ -301,15 +192,15 @@ export function buildDiagnosticReport(host: DiagnosticsHost, range?: DateRange):
     lines.push(formatPerfReport())
   } catch (e) {
     lines.push('')
-    lines.push('--- ⏱ 性能计时 ---')
+    lines.push('--- 性能计时 ---')
     lines.push('（收集失败: ' + String(e) + '）')
   }
 
   lines.push('')
-  lines.push('--- 最近错误（最多 200 条，新→旧）---')
+  lines.push('--- 最近日志（最多 300 条，新→旧）---')
   const reversed = scopedErrors.slice().reverse()
   if (reversed.length === 0) {
-    lines.push('（暂无错误记录）')
+    lines.push('（暂无日志记录）')
   } else {
     for (const e of reversed) {
       lines.push(`[${new Date(e.t).toLocaleString()}] ${e.level} @ ${e.context}`)
@@ -318,4 +209,9 @@ export function buildDiagnosticReport(host: DiagnosticsHost, range?: DateRange):
     }
   }
   return lines.join('\n')
+}
+
+/** 便捷别名：02 内部原来直接写 `coreLogError` 的地方可继续用。 */
+export function logDiagnosticError(message: string, detail?: string): void {
+  coreLogError(message, detail, 'knowledge')
 }

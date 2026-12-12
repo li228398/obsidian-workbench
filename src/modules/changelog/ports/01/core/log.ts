@@ -1,202 +1,116 @@
-// 错误日志核心（纯逻辑，无任何 Obsidian / DOM / UI 依赖）。
-//
-// 背景：日志能力原先定义在 `ui/error-log-panel.ts`，而该文件 import 了
-// `ui/modal-shell`（依赖 window/document）。数据层（backends/snapshot-store 等）
-// 为了用 logWarn 也去 import 它，形成「数据层依赖 UI 层」的倒退：
-// 一旦在 node 环境的单测里调用 logWarn，就会因 window 未定义而抛 ReferenceError
-// （基线验证：snapshot-store / snapshot-store-sharding 两个套件共 5 例失败）。
-//
-// 现在把「日志存储 + 便捷函数」下沉到本模块，与 UI 面板解耦：
-//  - 数据层从 `../core/log` 导入，不再牵连 modal-shell；
-//  - `ui/error-log-panel.ts` 对本模块做 re-export，既有 import 点无需改动。
+/**
+ * 更好的仓库：错误日志 —— 已并入统一运行时日志，本文件只做兼容指路。
+ *
+ * 合一前这里是「存储 + 便捷函数」的下沉层（为了不让数据层 import UI），
+ * 但存储本身是内存 + 外部注入的 persistHooks，写盘策略散在装配层。
+ * 现在存储统一交给 `core/log/runtime-log.ts`（原子写 + .bak + 串行链），
+ * 本文件保留 `ErrorLogManager` 这个类名与全部方法签名，调用点零改动。
+ */
+import { record, getRuntimeLog, type LogEntry, type LogLevel } from "../../../../../core/log/runtime-log.ts";
 
-/** 单条错误日志条目 */
+/** 单条错误日志条目（01 的对外结构：时间字段叫 timestamp） */
 export interface ErrorLogEntry {
-	id: string;
-	/** 本地化时间文本（展示用）。 */
-	timestamp: string;
-	/** 毫秒时间戳（日期范围筛选 / 排序用）；旧日志无此字段，回退解析 timestamp。 */
-	ts?: number;
-	level: "error" | "warn" | "info";
-	message: string;
-	detail?: string;
-	screenshot?: string; // base64 data URL
+  id: string;
+  /** 本地化时间文本（展示用）。 */
+  timestamp: string;
+  /** 毫秒时间戳（日期范围筛选 / 排序用）。 */
+  ts?: number;
+  level: LogLevel;
+  message: string;
+  detail?: string;
+  screenshot?: string; // base64 data URL
 }
 
 /**
- * 持久化钩子：本模块**刻意不 import obsidian**（数据层的单测在 node 环境跑，
- * 一旦牵连 window/document 就会全线失败），所以文件读写由 main.ts 注入。
+ * 持久化钩子：已由 core 统一接管，保留类型与方法只为不打断既有装配代码。
+ * （01 的 main 曾在这里注入「读/写 data.json」，现在日志有自己的文件，不再走 data.json。）
  */
 export interface ErrorLogPersistHooks {
-	load: () => Promise<ErrorLogEntry[]>;
-	save: (entries: ErrorLogEntry[]) => Promise<void>;
+  load: () => Promise<ErrorLogEntry[]>;
+  save: (entries: ErrorLogEntry[]) => Promise<void>;
 }
 
-/** 写盘防抖（错误常常是成串来的，合并成一次写）。 */
-const PERSIST_DEBOUNCE_MS = 800;
-/** 持久化时 detail 的截断上限：日志是"看一眼就够"的东西，不必把整份堆栈缓存留到磁盘。 */
-const PERSIST_DETAIL_MAX = 2000;
+function toLegacyEntry(e: LogEntry): ErrorLogEntry {
+  return {
+    id: e.id,
+    timestamp: e.time,
+    ts: e.ts,
+    level: e.level,
+    message: e.message,
+    detail: e.detail,
+    screenshot: e.screenshot,
+  };
+}
 
-/** 全局错误日志管理器（单例） */
+/** 全局错误日志管理器（单例，内部转调统一 store） */
 export class ErrorLogManager {
-	private static instance: ErrorLogManager;
-	private entries: ErrorLogEntry[] = [];
-	private maxEntries = 200;
-	private listeners: (() => void)[] = [];
-	// ── 持久化（2026-10-16 新增）──
-	// 背景：此前日志只在内存里，**重启即清空**，用户根本没法回看"上次出了什么问题"。
-	private persistHooks: ErrorLogPersistHooks | null = null;
-	private persistTimer: ReturnType<typeof setTimeout> | null = null;
-	private persisting = false;
-	private persistDirty = false;
+  private static instance: ErrorLogManager | undefined;
+  private persistHooks: ErrorLogPersistHooks | null = null;
 
-	static getInstance(): ErrorLogManager {
-		if (!ErrorLogManager.instance) {
-			ErrorLogManager.instance = new ErrorLogManager();
-		}
-		return ErrorLogManager.instance;
-	}
+  static getInstance(): ErrorLogManager {
+    if (!ErrorLogManager.instance) ErrorLogManager.instance = new ErrorLogManager();
+    return ErrorLogManager.instance;
+  }
 
-	add(level: ErrorLogEntry["level"], message: string, detail?: string): void {
-		const entry: ErrorLogEntry = {
-			id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-			timestamp: new Date().toLocaleString("zh-CN", { hour12: false }),
-			ts: Date.now(),
-			level,
-			message,
-			detail,
-		};
-		this.entries.unshift(entry); // 最新的在前
-		if (this.entries.length > maxEntriesSafe(this)) {
-			this.entries = this.entries.slice(0, this.maxEntries);
-		}
-		this.syncGlobalCount();
-		this.notify();
-		this.schedulePersist();
-	}
+  add(level: LogLevel, message: string, detail?: string): void {
+    record(level, message, detail, "changelog");
+  }
 
-	private syncGlobalCount(): void {
-		// node / SSR 环境（如 jest testEnvironment=node）没有 window，
-		// 原实现直接写 `window.__vcErrorLogCount` 会抛 ReferenceError，
-		// 使「调用 logWarn 的数据层单测」全线失败。此处加环境守卫。
-		if (typeof window === "undefined") return;
-		(window as unknown as Record<string, unknown>).__vcErrorLogCount = this.entries.length;
-	}
+  getAll(): ErrorLogEntry[] {
+    return (getRuntimeLog()?.getAll() ?? []).map(toLegacyEntry);
+  }
 
-	getAll(): ErrorLogEntry[] { return [...this.entries]; }
-	getCount(): number { return this.entries.length; }
-	clear(): void { this.entries = []; this.syncGlobalCount(); this.notify(); this.schedulePersist(); }
+  getCount(): number {
+    return getRuntimeLog()?.getCount() ?? 0;
+  }
 
-	// ── 持久化 ──
+  clear(): void {
+    getRuntimeLog()?.clear();
+  }
 
-	/** 注入文件读写钩子（由 main.ts 提供）。传 null 即关闭持久化（单测里保持纯内存）。 */
-	setPersistHooks(hooks: ErrorLogPersistHooks | null): void {
-		this.persistHooks = hooks;
-	}
+  onChange(fn: () => void): () => void {
+    return getRuntimeLog()?.onChange(fn) ?? (() => undefined);
+  }
 
-	/**
-	 * 载入磁盘上的历史日志。
-	 * **合并而不是覆盖**：load 是异步的，期间插件可能已经记了几条（启动早期报错），
-	 * 直接覆盖会把它们抹掉。
-	 */
-	async loadPersisted(): Promise<void> {
-		if (!this.persistHooks) return;
-		try {
-			const saved = await this.persistHooks.load();
-			if (!Array.isArray(saved) || saved.length === 0) return;
-			this.entries = saved.concat(this.entries).slice(0, this.maxEntries);
-			this.syncGlobalCount();
-			this.notify();
-		} catch (e) {
-			// 读盘失败保持内存现状：日志读不出来不该影响插件。
-			// 这里只走原生 console —— 调 swallow/logWarn 会绕回日志服务自身（自我递归）
-			console.debug('[Vault] 日志读盘失败，保持内存现状:', e)
-		}
-	}
+  /** 通知订阅者重绘（贴截图后由面板调用）。 */
+  notify(): void {
+    getRuntimeLog()?.notifyChange();
+  }
 
-	private schedulePersist(): void {
-		if (!this.persistHooks) return;
-		if (this.persistTimer !== null) clearTimeout(this.persistTimer);
-		this.persistTimer = setTimeout(() => {
-			this.persistTimer = null;
-			void this.flush();
-		}, PERSIST_DEBOUNCE_MS);
-	}
+  // ── 持久化：交棒给 core，这两个方法保留为空实现以免旧装配代码报错 ──
 
-	/** 立即写盘（卸载时调用，避免丢掉本次会话最后几条）。串行执行，不并发写同一文件。 */
-	async flush(): Promise<void> {
-		if (!this.persistHooks) return;
-		if (this.persistTimer !== null) {
-			clearTimeout(this.persistTimer);
-			this.persistTimer = null;
-		}
-		if (this.persisting) {
-			// 已有一次写在途：标记待补写，等它结束后再写一轮
-			this.persistDirty = true;
-			return;
-		}
-		this.persisting = true;
-		try {
-			const snapshot = this.entries.map((e) => ({
-				...e,
-				detail: e.detail && e.detail.length > PERSIST_DETAIL_MAX
-					? `${e.detail.slice(0, PERSIST_DETAIL_MAX)}…（已截断）`
-					: e.detail,
-			}));
-			await this.persistHooks.save(snapshot);
-		} catch (e) {
-			// 写盘失败不影响运行；绝不能因为记日志而抛异常。
-			// 同上：只走原生 console，避免调用日志服务自己
-			console.debug('[Vault] 日志写盘失败:', e)
-		} finally {
-			this.persisting = false;
-			if (this.persistDirty) {
-				this.persistDirty = false;
-				void this.flush();
-			}
-		}
-	}
+  setPersistHooks(hooks: ErrorLogPersistHooks | null): void {
+    this.persistHooks = hooks;
+  }
 
-	onChange(fn: () => void): () => void {
-		this.listeners.push(fn);
-		return () => {
-			this.listeners = this.listeners.filter(l => l !== fn);
-		};
-	}
+  async loadPersisted(): Promise<void> {
+    // 历史由 core 在 `initRuntimeLog` 时整份读入并合并，这里无需再做一次
+    void this.persistHooks;
+  }
 
-	/** 通知所有订阅者重新渲染（供内部及面板调用）。 */
-	notify(): void {
-		for (const l of this.listeners) l();
-	}
-}
-
-/** maxEntries 可能被外部调整，取值的稳健封装。 */
-function maxEntriesSafe(m: ErrorLogManager): number {
-	const v = (m as unknown as { maxEntries?: number }).maxEntries;
-	return typeof v === "number" && v > 0 ? v : 200;
+  async flush(): Promise<void> {
+    await getRuntimeLog()?.saveNow();
+  }
 }
 
 /** 便捷全局函数：从插件任何地方记录日志 */
 export function logError(message: string, detail?: string): void {
-	ErrorLogManager.getInstance().add("error", message, detail);
+  record("error", message, detail, "changelog");
 }
 export function logWarn(message: string, detail?: string): void {
-	ErrorLogManager.getInstance().add("warn", message, detail);
+  record("warn", message, detail, "changelog");
 }
 export function logInfo(message: string, detail?: string): void {
-	ErrorLogManager.getInstance().add("info", message, detail);
+  record("info", message, detail, "changelog");
 }
 
-// ---- 终端调试开关 ----
-// main.ts 会旁路劫持 console；本开关决定是否把原始输出回显到终端。
+// ---- 终端调试开关（本仓未开启终端旁路，保留开关以兼容旧调用）----
 let DEBUG = false;
 
-/** 开启/关闭终端调试输出（调试期临时打开，默认关闭以免刷屏）。 */
 export function setDebug(enabled: boolean): void {
-	DEBUG = enabled;
+  DEBUG = enabled;
 }
 
-/** 是否处于调试模式。 */
 export function getDebug(): boolean {
-	return DEBUG;
+  return DEBUG;
 }

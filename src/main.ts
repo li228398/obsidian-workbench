@@ -21,6 +21,9 @@ import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
 import { probeLayout, isProbeActive } from "./design/layout-probe.ts";
+import { initRuntimeLog, flushRuntimeLog, getRuntimeLog } from "./core/log/runtime-log.ts";
+import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
+import { openLogPanel } from "./core/log/log-panel.ts";
 
 export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
@@ -37,6 +40,10 @@ export default class WorkbenchPlugin extends Plugin {
         `视图导航表对不上：缺 ${coverage.missing.join(", ") || "无"}｜重复 ${coverage.duplicated.join(", ") || "无"}｜未知 ${coverage.unknown.join(", ") || "无"}`,
       );
     }
+
+    // 日志最先接上：之后 onload 里任何一步报错都要能落到同一份日志里（否则等于没日志）。
+    await initRuntimeLog(this.logEnv());
+    installLogCapture(this.manifest.id);
 
     this.registry = new SettingsRegistry();
     const wordIndex = new WordIndex(this.app);
@@ -119,6 +126,13 @@ export default class WorkbenchPlugin extends Plugin {
         }).open(),
     });
 
+    // 日志面板（B2 三合一后的唯一入口）：级别 + 日期范围 + 复制，数据落在 cache/logs/runtime.json
+    this.addCommand({
+      id: "workbench-open-log",
+      name: "打开：错误与运行日志",
+      callback: () => openLogPanel(this.app),
+    });
+
     // 布局自检（B1）：独立开发工具，命令 / ribbon 两处触发，第三处挂统一头部（P3）。
     // 只读 DOM 与写自己的快照文件，不碰任何业务视图。
     this.addCommand({
@@ -128,6 +142,27 @@ export default class WorkbenchPlugin extends Plugin {
     });
     const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
     probeRibbon.classList.add("wb-ribbon-probe");
+  }
+
+  /** 日志目录与读写面：统一放插件目录 `cache/logs/`，不碰 data.json、不进仓库根 */
+  private logEnv() {
+    const adapter = this.app.vault.adapter;
+    const base = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    return {
+      dir: `${base}/cache/logs`,
+      adapter: {
+        exists: (p: string) => adapter.exists(p),
+        read: (p: string) => adapter.read(p),
+        write: (p: string, d: string) => adapter.write(p, d),
+        remove: (p: string) => adapter.remove(p),
+        rename: (a: string, b: string) => adapter.rename(a, b),
+        mkdir: (p: string) => adapter.mkdir(p),
+        list: async (p: string) => {
+          const listed = await adapter.list(p);
+          return { files: listed.files, folders: listed.folders };
+        },
+      },
+    };
   }
 
   /** 布局自检的装配入口：把 vault 的读写面摘成探针只认的三个成员 */
@@ -145,6 +180,8 @@ export default class WorkbenchPlugin extends Plugin {
   }
 
   async onunload(): Promise<void> {
+    uninstallLogCapture();
+    await flushRuntimeLog();
     await this.host?.unload();
   }
 
