@@ -1,17 +1,24 @@
-// 02 高亮块 · 装配层（M3-23）
+// 02 高亮块 · 装配层（M3-23 / M3-24）
 //
 // 分层同 01：ports/02 是冻结镜像（逐字节搬 + shim 顶 views/index.tsx），
 // 这里造一个「长得像旧 IHighlightBlocksPlugin」的对象喂给视图。
 // 先只读后写（docs/45 §二.C）：
 //   - settings 先用内存默认值（02 旧 data.json 尚未迁进内核 SettingsStore，迁移器没接）；
-//   - blocks 先给空缓存（全量扫描 / 缓存加载是数据层批次，不是本批）；
+//   - blocks 由 loadBlocks() 真加载：读独立缓存（blocks-cache.json / 分片）→ 空则全量扫描 → 写回缓存；
 //   - loadData/saveData 给空实现，写路径（保存搜索等）只在当前会话内存生效、不落盘，
 //     避免与内核 SettingsStore 的整份 data.json 写打架 —— 这条缺口单独记账。
 // 后续视图搬进来，成员按真实调用点往这里加（和 01 的 host 一样逐批扩）。
 
+import type { App, Plugin } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import type { KnowledgeAppPort, KnowledgeManifest } from "./public.ts";
-import { DEFAULT_SETTINGS } from "./ports/02/core/storage.ts";
+import {
+  DEFAULT_SETTINGS,
+  getBlocksFromCache,
+  initializeCache,
+  saveAllBlocksToCache,
+  scanAllFiles,
+} from "./ports/02/core/storage.ts";
 import type { HighlightBlock, PluginSettings } from "./ports/02/types.ts";
 
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
@@ -27,6 +34,11 @@ export interface LegacyKnowledgeHost {
   sidebarView: unknown;
   /** 打开高亮侧栏；目标视图未注册，openView 只记日志不假装打开 */
   openSidebar(): void;
+  /**
+   * 加载高亮块数据（M3-24）：缓存优先（读插件目录下的 blocks-cache.json / 分片），
+   * 空则全量扫描 + 写回缓存。onload 里 await 它，视图打开就有数据。
+   */
+  loadBlocks(): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -48,6 +60,23 @@ export function createLegacyKnowledgeHost(
     sidebarView: null,
     openSidebar: () => {
       void ctx.navigate.openView("highlight-blocks-sidebar-view");
+    },
+    loadBlocks: async () => {
+      // 缓存优先：CacheManager 用独立缓存文件，不碰 data.json，所以这步不依赖 settings 迁移。
+      const manager = initializeCache(host as unknown as Plugin);
+      await manager.initialize();
+      let blocks = await getBlocksFromCache();
+      if (blocks.length === 0) {
+        // 无缓存（首开 / 缓存被清）→ 全量扫描。scan-records 走 data.json 的增量路径没接，
+        // 这里退成全量（scanAllFiles 只吃读面），扫完写回缓存，下次启动就有缓存可读。
+        blocks = await scanAllFiles(host.app as unknown as App, {});
+        if (blocks.length > 0) {
+          await saveAllBlocksToCache(blocks);
+        }
+      }
+      host.blocks = blocks;
+      host.dataVersion += 1;
+      ctx.log(`02 blocks 就绪 ${blocks.length} 块（缓存优先 / 空则全量扫描）`);
     },
   };
   return host;

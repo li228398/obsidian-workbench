@@ -293,6 +293,11 @@ const seed = [
   // 否则收集箱只剩空态文案，26 个节点里没有一条是"条目行"。
   ["收件箱/随手记 2026-12-11.md", "# 随手记\n\n待分流：台地边缘陡坎与古城选址的关系。\n"],
   ["收件箱/灵感.md", "# 灵感\n\n- 不周山的台地怎么画剖面\n- 两山台地对照表\n"],
+  // 高亮块（M3-24）：02 的 blocks 加载链靠它验「缓存空 → 全量扫描 → 扫出真块」。
+  // 两个 > [!highlight] callout + 各自 ^hl- 锚点，正好验 scanFileForBlocks 的
+  // callout 收集 + 锚点前瞻 + parseCalloutToBlock 三段。空库扫出 0 块 = 链没断但没数据，
+  // 和"链路断了"长得一样，必须真放数据才验得到。
+  ["壬书·高亮.md", "# 壬书高亮\n\n> [!highlight]\n> 台地边缘陡坎，古城多据其上台平缓处，泉水出露处宜置聚落。\n^hl-taidi-001\n\n> [!highlight]\n> 不周山台地剖面呈三级阶状，每级台面各有不同植被带谱。\n^hl-taidi-002\n"],
 ];
 for (const [name, text] of seed) {
   const abs = path.join(vaultDir, name);
@@ -562,6 +567,8 @@ const leaves = [];
 let exportProbe = null;
 let docDupProbe = null;
 let searchProbe = null;
+let knowledgeProbe = null;
+let failedKnowledge = false;
 let failedExport = false;
 const app = {
   vault,
@@ -837,6 +844,16 @@ async function main() {
         }
       }
 
+      // M3-24：灯塔检索的 blocks 加载链。seed 里放了 2 个高亮块，缓存空 → 全量扫描应扫出 2 块；
+      // 从视图的 plugin（= host）直接读 blocks.length，验证 onload 的 loadBlocks 真把数据填进宿主。
+      // 只读 host.blocks 就够：能扫出 2 块 = scanFileForBlocks 的 callout 收集 / 锚点前瞻 /
+      // parseCalloutToBlock 三段都真跑通了，空库扫 0 块和"链路断了"长得一样。
+      if (id === "lighthouse-sidebar-view") {
+        const blocks = leaf.view?.plugin?.blocks ?? [];
+        knowledgeProbe = { blocks: blocks.length, first: (blocks[0]?.content ?? "").replace(/\s+/g, " ").slice(0, 40) };
+        if (blocks.length < 2) failedKnowledge = true;
+      }
+
       // 量"这个视图到底画出来没有"。
       // 只看 contentEl 会误判：01 的搬迁件里有一部分把内容挂在 `containerEl`（Obsidian 里 containerEl 是
       // leaf 的内容容器、contentEl 是它里面的一个 div），挂在 containerEl 的视图在 contentEl 上量出来是 0，
@@ -920,6 +937,11 @@ main()
         `[smoke] doc-dup 跨文档：${docDupProbe.scope ? "已切范围" : "没找到「跨文档」"} · ${docDupProbe.auto ? "已点自动扫描" : "没找到「自动扫描」"} · 文字：${docDupProbe.text}`,
       );
     }
+    if (knowledgeProbe) {
+      console.log(
+        `[smoke] 02 blocks 加载链：扫出 ${knowledgeProbe.blocks} 块 · 首块：${knowledgeProbe.first}`,
+      );
+    }
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(
@@ -932,5 +954,5 @@ main()
       console.log(`[smoke] 过程错误 ${errors.length} 条：`);
       for (const e of errors.slice(0, 8)) console.log("   - " + e);
     }
-    process.exit(failed.length || !results.length || failedExport ? 1 : 0);
+    process.exit(failed.length || !results.length || failedExport || failedKnowledge ? 1 : 0);
   });
