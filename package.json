@@ -12,6 +12,7 @@
     "smoke": "node scripts/smoke.mjs",
     "verify": "npm run typecheck && npm test && npm run build && npm run smoke",
     "views": "node scripts/view-ids.mjs",
+    "audit": "node scripts/capability-audit.mjs",
     "tokens": "node scripts/generate-tokens.mjs"
   },
   "devDependencies": {

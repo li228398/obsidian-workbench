@@ -16,6 +16,9 @@ dist/
 *.lastgood
 *.log
 
+# 能力账本扫描输出（由 npm run audit 生成）
+/.audit-out/
+
 # 系统与编辑器
 .DS_Store
 Thumbs.db
