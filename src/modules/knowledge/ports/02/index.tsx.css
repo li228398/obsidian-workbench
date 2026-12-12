@@ -1,0 +1,409 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/LighthouseSidebarView/index.tsx · 命中类名 42 个 · 本轮新增规则 69 条（族内共 69 条，其余已在别的搬迁件里） · 变量 7 + 6 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-md --p02-hb-font-size-xs --p02-hb-font-size-sm --p02-hb-color-danger --p02-hb-hit-bg --p02-hb-hit-radius --p02-hb-hit-pad */
+:root {
+  --p02-hb-font-size-md: 14px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-color-danger: #ef4444;
+  --p02-hb-hit-bg: var(--text-highlight-bg, rgba(251, 191, 36, 0.42));
+  --p02-hb-hit-radius: 2px;
+  --p02-hb-hit-pad: 0 1px;
+}
+/* ===== styles.css ===== */
+/* ===== 中性灰基础背景（2026-11-28 用户拍板）· highlight =====
+   作用范围：仅本插件视图/面板，不碰 :root，笔记正文与其它插件不受影响。
+   彩色令牌（--interactive-accent / --vc-moss / --hb-color-* / --fov-c1..6）一个不动。
+   灰字 muted/faint 同步压深，保证灰底上可读；只作用于亮色主题。
+
+   2026-12-06 P3-b：底色由中性灰（#EDECEA 系）整体换为「暖纸」（cream）系。
+   原先这套灰是 11-28 定下的，与 12 月确定的 A 蜜橘（骨架焦赭 #8C4F28 / 点缀 #C9783C）冲突：
+   暖色强调压在灰底上会发脏，卡片也显冷。换纸后强调色与纸面同族，层次靠明度与描边表达。
+   深色主题不改；星图画布（.hb-starmap-body）与 .hb-rococo-* 的语义色不受影响。 */
+body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
+  --p02-background-primary: #FFFBF3;
+  --p02-background-secondary: #F7EFE2;
+  --p02-background-modifier-border: #E2D3BE;
+  --p02-text-normal: #2B2620;
+  --p02-text-muted: #6B6055;
+  --p02-text-faint: #8C8072;
+}
+/* 阶段 2.3：保存的搜索（智能文件夹） */
+  .hb-lighthouse-saved {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+  }
+.hb-lighthouse-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--p02-background-modifier-border); }
+.hb-lighthouse-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 8px 12px;
+  font-size: var(--p02-hb-font-size-md);
+  color: var(--p02-text-muted);
+  cursor: pointer;
+  font-family: inherit;
+}
+.hb-lighthouse-tab.active { color: var(--p02-text-normal); border-bottom-color: var(--interactive-accent); font-weight: 600; }
+.hb-lighthouse-num {
+  width: 64px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--p02-background-modifier-border);
+  background: var(--p02-background-secondary);
+  color: var(--p02-text-normal);
+  font-family: inherit;
+}
+.hb-lighthouse-empty { font-size: var(--hb-font-size-base); color: var(--p02-text-muted); padding: 16px 0; text-align: center; }
+.hb-lighthouse-results { display: flex; flex-direction: column; gap: 8px; }
+.hb-lighthouse-card {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border: 1px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  background: var(--p02-background-primary);
+  overflow: hidden;
+}
+.hb-lighthouse-note {
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--p02-text-normal);
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 6px;
+}
+/* 搜索历史（最近 5 次） */
+.hb-lighthouse-history { display: flex; flex-direction: column; gap: 6px; }
+.hb-lighthouse-quest {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  background: var(--p02-background-secondary);
+}
+.hb-lighthouse-quest.done { opacity: 0.62; }
+.hb-lighthouse-quest.done .hb-lighthouse-questQuestion { text-decoration: line-through; }
+.hb-lighthouse-note { margin-top: 6px; }
+/* 灯塔问题关联：选中态见下方 .hb-lighthouse-quest.active */
+
+/* ===== 重构后的灯塔 Modal（搜索 / 灯塔 / 问题 三 Tab） ===== */
+.hb-lighthouse-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--p02-background-modifier-border); align-items: center; }
+.hb-lighthouse-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 8px 12px;
+  font-size: var(--p02-hb-font-size-md);
+  color: var(--p02-text-muted);
+  cursor: pointer;
+  font-family: inherit;
+}
+.hb-lighthouse-tab.active { color: var(--p02-text-normal); border-bottom-color: var(--interactive-accent); font-weight: 600; }
+.hb-lighthouse-panel { display: flex; flex-direction: column; gap: 12px; }
+/* 放大、可拉伸的搜索输入框（动态高度，最小约一行，最大由 JS 限制） */
+.hb-lighthouse-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--p02-background-modifier-border);
+  background: var(--p02-background-secondary);
+  color: var(--p02-text-normal);
+  font-size: var(--p02-hb-font-size-md);
+  line-height: 1.5;
+  font-family: inherit;
+  resize: vertical;
+  overflow: hidden;
+}
+.hb-lighthouse-textarea:focus { outline: none; border-color: var(--interactive-accent); }
+.hb-lighthouse-smart { display: flex; align-items: center; gap: 6px; font-size: var(--p02-hb-font-size-sm); color: var(--p02-text-muted); cursor: pointer; }
+/* 最近搜索（折叠列表，清空按钮在展开后右上角） */
+.hb-lighthouse-history { display: flex; flex-direction: column; gap: 6px; }
+.hb-lighthouse-clear {
+  background: transparent;
+  border: none;
+  color: var(--p02-text-faint, var(--p02-text-muted));
+  font-size: var(--p02-hb-font-size-xs);
+  cursor: pointer;
+  font-family: inherit;
+}
+.hb-lighthouse-clear:hover { color: var(--interactive-accent); }
+/* 灯塔过滤框 */
+.hb-lighthouse-filter {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--p02-background-modifier-border);
+  background: var(--p02-background-secondary);
+  color: var(--p02-text-normal);
+  font-size: var(--hb-font-size-base);
+  font-family: inherit;
+}
+.hb-lighthouse-filter:focus { outline: none; border-color: var(--interactive-accent); }
+.hb-lighthouse-results { display: flex; flex-direction: column; gap: 8px; }
+.hb-lighthouse-card {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border: 1px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  background: var(--p02-background-primary);
+  overflow: hidden;
+}
+.hb-lighthouse-tag { font-size: var(--p02-hb-font-size-xs); color: var(--p02-text-muted); }
+.hb-lighthouse-empty { font-size: var(--hb-font-size-base); color: var(--p02-text-muted); padding: 16px 0; text-align: center; }
+.hb-lighthouse-questAdd .hb-lighthouse-filter { flex: 1; }
+.hb-lighthouse-quest {
+  border: 1.5px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--p02-background-primary);
+  cursor: pointer;
+}
+.hb-lighthouse-quest.active {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+}
+.hb-lighthouse-quest.done { background: rgba(34, 197, 94, 0.08); }
+.hb-lighthouse-note {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--p02-background-modifier-border);
+  background: var(--p02-background-secondary);
+  color: var(--p02-text-normal);
+  font-size: var(--p02-hb-font-size-sm);
+  font-family: inherit;
+  resize: vertical;
+}
+.hb-lighthouse-linked { display: flex; flex-direction: column; gap: 6px; }
+.hb-lighthouse-del { align-self: flex-start; background: transparent; border: 1px solid var(--p02-background-modifier-border); color: var(--p02-text-muted); border-radius: 6px; padding: 4px 12px; font-size: var(--p02-hb-font-size-sm); cursor: pointer; font-family: inherit; }
+.hb-lighthouse-del:hover {color: var(--p02-hb-color-danger); border-color: var(--p02-hb-color-danger); }
+.hb-lighthouse-searchTop .hb-lighthouse-textarea { flex: 1; }
+.hb-lighthouse-funnel {
+  flex: 0 0 auto;
+  align-self: stretch;
+  background: var(--p02-background-secondary);
+  border: 1px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  color: var(--p02-text-normal);
+  font-size: var(--hb-font-size-base);
+  padding: 0 14px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.hb-lighthouse-funnel.has { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+/* 漏斗按钮搬到标签栏右侧时：取消拉伸、靠右、紧凑 */
+.hb-lighthouse-tabs .hb-lighthouse-funnel {
+  align-self: center;
+  margin-left: auto;
+  padding: 0 10px;
+  font-size: var(--p02-hb-font-size-sm);
+  border-radius: 8px;
+}
+.hb-lighthouse--sidebar .hb-lighthouse-tabs .hb-lighthouse-funnel {
+  padding: 0 8px;
+  font-size: var(--p02-hb-font-size-sm);
+}
+/* 结果卡片布局 */
+.hb-lighthouse-card {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  background: var(--p02-background-primary);
+  overflow: hidden;
+  margin-bottom: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 120ms ease, border-color 120ms ease;
+}
+.hb-lighthouse-card:hover {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+.hb-lighthouse-tag { font-size: var(--p02-hb-font-size-xs); color: var(--p02-text-muted); }
+/* ===== 灯塔：「说明搜索含义」面板（对齐 Obsidian 搜索解释区块） ===== */
+.hb-lighthouse-explain {
+  border: 1px solid var(--p02-background-modifier-border);
+  border-radius: 10px;
+  background: var(--p02-background-secondary);
+  overflow: hidden;
+}
+.hb-lighthouse-hit {
+  background: var(--p02-hb-hit-bg, var(--text-highlight-bg, rgba(251, 191, 36, 0.42)));
+  color: inherit;
+  border-radius: var(--p02-hb-hit-radius, 2px);
+  padding: var(--p02-hb-hit-pad, 0 1px);
+  /* 只留字重区分「这是命中词」：原来还套了一层 1px 描边环，黄底 + 加粗 + 描边
+     三重强调，在 12px 结果行里字都糊在一起 */
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* 顶部搜索信息条 */
+.hb-lighthouse-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--p02-text-muted);
+  padding: 4px 2px 8px;
+  border-bottom: 1px solid var(--p02-background-modifier-border);
+}
+.hb-lighthouse-info b { color: var(--p02-text-normal); }
+.hb-lighthouse-mk { font-size: var(--p02-hb-font-size-xs); }
+/* 相关度徽标 + 召回原因（2026-11-18）：让"为何这篇排最前"可见。 */
+.hb-lighthouse-match {
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--interactive-accent);
+  background: rgba(128, 128, 255, 0.14);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hb-lighthouse-reasons { display: inline-flex; gap: 4px; }
+.hb-lighthouse-date,
+.hb-lighthouse-num {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--p02-background-modifier-border);
+  background: var(--p02-background-primary);
+  color: var(--p02-text-normal);
+  font-size: var(--p02-hb-font-size-sm);
+  font-family: inherit;
+}
+/* 底部搜索预览 */
+.hb-lighthouse-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--p02-background-secondary);
+  border: 1px solid var(--p02-background-modifier-border);
+}
+/* ===== 灯塔 · 左侧边栏模式（常驻面板，跳转文件后不关闭） ===== */
+.hb-lighthouse-sidebar-root { padding: 0; }
+.hb-lighthouse--sidebar .hb-lighthouse-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  gap: 2px;
+  padding: 0 4px;
+  background: var(--p02-background-primary);
+}
+.hb-lighthouse--sidebar .hb-lighthouse-tab {
+  flex: 1 1 auto;
+  padding: 7px 2px;
+  font-size: var(--p02-hb-font-size-sm);
+  white-space: nowrap;
+}
+.hb-lighthouse--sidebar .hb-lighthouse-panel { gap: 8px; padding: 8px 8px 24px; }
+.hb-lighthouse--sidebar .hb-lighthouse-textarea {
+  min-height: 36px;
+  padding: 7px 9px;
+  font-size: var(--p02-hb-font-size-sm);
+  resize: vertical;
+}
+.hb-lighthouse--sidebar .hb-lighthouse-info { font-size: var(--p02-hb-font-size-sm); }
+.hb-lighthouse--sidebar .hb-lighthouse-results { gap: 6px; }
+.hb-lighthouse--sidebar .hb-lighthouse-card { border-radius: 8px; }
+.hb-lighthouse--sidebar .hb-lighthouse-savedChip,
+.hb-lighthouse--sidebar .hb-lighthouse-funnel { max-width: 100%; }
+/* 灯塔结果分批加载（HB-23）：一屏 120 条，剩下的点这颗按钮再挂 DOM */
+.hb-lighthouse-more {
+  width: 100%;
+  height: auto !important;
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  font-size: var(--p02-hb-font-size-sm);
+  border-radius: 8px;
+  border: 1px dashed var(--p02-background-modifier-border);
+  background: var(--p02-background-secondary);
+  color: var(--p02-text-muted);
+  cursor: pointer;
+}
+.hb-lighthouse-more:hover { color: var(--p02-text-normal); border-color: var(--interactive-accent); }
+.hb-lighthouse-group { display: flex; flex-direction: column; gap: 6px; }
+/* 窄屏 placeholder 有两行，min-height:38 只能显示一行（截图里上下被裁）。
+     注意必须带上 --sidebar 变体：原文那条 min-height:36 特异性更高，只写 .hb-lighthouse-textarea 会被压掉。 */
+  .hb-lighthouse-textarea,
+  .hb-lighthouse--sidebar .hb-lighthouse-textarea { min-height: 54px; }
+}
+body.is-mobile .hb-lighthouse-tabs { flex-wrap: wrap !important; }
+body.is-mobile .hb-lighthouse-tab { min-height: 40px; }
+body.is-mobile .hb-lighthouse-textarea,
+body.is-mobile .hb-lighthouse--sidebar .hb-lighthouse-textarea { min-height: 54px; }
+
+/* ===== HB-09：时光档案窄屏恢复上下排布（2026-11-11） =====
+   min-width:1000px 的 grid 两栏会漏判「宽屏手机 / 平板」（按宽度判断会漏），
+   且 640–999px 只靠默认值隐式回归。这里用 body.is-mobile 提权 + 显式断点双保险。 */
+@media (max-width: 999px) {
+  .hb-gt-root { display: flex !important; flex-direction: column !important; }
+@keyframes hb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes float{0%,to{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,to{opacity:1}50%{opacity:.6}}
+@keyframes sway{0%,to{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes grow{0%{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes fadeIn{0%{opacity:0}to{opacity:1}}
+@keyframes slideUp{0%{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes waterDrop{0%{opacity:0;transform:translateY(-10px)}50%{opacity:1}to{opacity:0;transform:translateY(10px)}}
+@keyframes leafFall{0%{opacity:1;transform:translateY(-20px) rotate(0)}to{opacity:0;transform:translateY(100px) rotate(360deg)}}
+@keyframes melt{0%{filter:brightness(1)}50%{filter:brightness(1.2)}to{filter:brightness(1)}}
+@keyframes nutrientFloat{0%,to{transform:translateY(0) translate(0)}25%{transform:translateY(-5px) translate(3px)}50%{transform:translateY(-3px) translate(-2px)}75%{transform:translateY(-8px) translate(1px)}}
+@keyframes healthPulse{0%,to{box-shadow:0 0 #22c55e66}50%{box-shadow:0 0 0 6px #22c55e00}}
+@keyframes alarmBlink{0%,to{opacity:1}50%{opacity:.3}}
+@keyframes scroll{0%{transform:translate(0)}to{transform:translate(-50%)}}
+@keyframes shimmer{0%,to{opacity:.06}50%{opacity:.16}}
+@keyframes hb-pulse-orange{0%,to{border-left-color:#f59e0b}50%{border-left-color:#fbbf24}}
+@keyframes hb-pulse-red{0%,to{border-left-color:#ef4444}50%{border-left-color:#fca5a5}}
+/* ========== 移动端模态抽屉导航 ========== */
+@keyframes hb-slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes hb-slideOutLeft {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes hb-slide-up {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hb-jump-pulse{
+  0%{ box-shadow: 0 0 0 3px var(--interactive-accent); }
+  60%{ box-shadow: 0 0 0 3px var(--interactive-accent); }
+  100%{ box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes hb-strata-content-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes hb-settings-flash {
+  0%, 55% { background: var(--text-highlight-bg, rgba(255, 214, 0, .32)); }
+  100% { background: transparent; }
+}
+@keyframes hb-settings-fade {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+/* 移动端：桶内条件行与范围行纵向堆叠 */
+@media (max-width: 600px) {
+.hb-lighthouse-preview { flex-wrap: wrap; }
+}

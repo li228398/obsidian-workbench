@@ -39,6 +39,8 @@ function writeStyles() {
 const ctx = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
+  // 02 高亮块是 React 栈：.tsx 走 JSX 自动运行时（react-jsx），react/react-dom 打进 bundle（照 02 原仓）。
+  jsx: "automatic",
   // `fs` / `path` / `os`：01 的导出件在"导出目录是库外绝对路径"时走 Node 原生写盘
   // （`ui/export.ts` / `ui/export-zip.ts` 里是真 `require("fs")`，不是我们的写法）。
   // 桌面端由 Electron 提供，运行期能解析；移动端没有 Node，那条分支会抛 —— 与旧插件同口径，

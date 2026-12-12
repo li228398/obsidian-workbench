@@ -26,7 +26,7 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
-    else if (entry.name.endsWith(".ts")) out.push(full);
+    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) out.push(full);
   }
   return out;
 }
@@ -67,6 +67,13 @@ const SHIMS = new Set([
 const HANDWRITTEN = new Set(["01/settings.ts"]);
 const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 
+// 通道 shim（M3-22 起，02 专用）：不是 legacy 的拷贝，也不是「只留类型」的纯 shim，
+// 而是替旧插件的 `views/index.tsx` 造的**切断 re-export 传染**的替身 —— 它必须保留 17 个
+// `*_VIEW_TYPE` 常量（真值）+ `isMobile`/`registerViewType` 两个真函数，视图壳类才编译得过去。
+// 因此它既不满足 SHIMS（纯类型、禁赋值），也不满足 HANDWRITTEN（禁真值 import），单独立一条规：
+// 真值 import 只许来自 `obsidian`，类型 re-export 只许来自同仓 `../types`，其余一律拖业务模块 = 传染回来了。
+const PORT_SHIMS = new Set(["02/views/index.tsx"]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -78,6 +85,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       const relPath = relative(root.dir, file).split(sep).join("/");
       if (SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       if (HANDWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
+      if (PORT_SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -110,6 +118,32 @@ test("手写 shim 只许是纯类型（不 import 真值、不执行）", () => 
     }
   }
   assert.ok(SHIMS.size >= 1, "shim 白名单空了");
+});
+
+test("通道 shim 只许 import obsidian 与类型，不许拖业务模块", () => {
+  for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      if (!PORT_SHIMS.has(`${root.legacy}/${relPath}`)) continue;
+      const src = readFileSync(file, "utf8");
+      for (const m of src.matchAll(/^\s*import\s+([^;]*?)from\s+['"]([^'"]+)['"]/gm)) {
+        const spec = m[2];
+        if (spec === "obsidian") continue;
+        assert.ok(
+          m[1].includes("type"),
+          `通道 shim ${relPath} 真值 import 了 ${spec} —— 它只该连 obsidian 与 ../types，别拖业务模块`,
+        );
+      }
+      // 只许本地 `export const/function`（17 个 VIEW_TYPE 常量 + isMobile/registerViewType），
+      // 不许真值 `export … from`（re-export 别的模块 = 重新聚合传染）；类型 re-export 放行。
+      assert.equal(
+        /^\s*export\s+(?!type\s)[^;]*?\bfrom\s/m.test(src),
+        false,
+        `通道 shim ${relPath} 有真值 re-export —— 它顶掉 views/index.tsx 就是为了砍 re-export 聚合`,
+      );
+    }
+  }
+  assert.ok(PORT_SHIMS.size >= 1, "通道 shim 白名单空了");
 });
 
 test("手写真模块只许抄默认值：不许 import 运行期模块，且不许长大", () => {

@@ -18,6 +18,7 @@ import { createChangelogAppPort } from "./modules/changelog/public.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
+import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
 
 export default class WorkbenchPlugin extends Plugin {
@@ -63,7 +64,13 @@ export default class WorkbenchPlugin extends Plugin {
     // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
     await outlineServices.ready();
     this.host.register(createOutlineModule(outlineServices));
-    this.host.register(createKnowledgeModule());
+    // 02 的门面与 manifest 同样是装配根造好再交：模块自己看不到 App、也不碰 manifest
+    this.host.register(
+      createKnowledgeModule({
+        appPort: createKnowledgeAppPort(this.app),
+        manifest: this.manifest,
+      }),
+    );
 
     const missing = MODULE_IDS.filter((id) => !this.host.registeredIds().includes(id));
     if (missing.length) throw new Error(`模块未注册：${missing.join(", ")}`);
