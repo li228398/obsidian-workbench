@@ -1,0 +1,66 @@
+// M1-3 单测：视图导航表与 51 个旧 id 必须严丝合缝
+// 只测纯逻辑，不 import obsidian。
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { LEGACY_VIEW_IDS } from "../core/views/view-ids.ts";
+import { NAV, navCoverage, navIndex } from "../core/views/nav.ts";
+
+test("导航表：51 个旧视图一条不缺、无重复、无未知", () => {
+  const c = navCoverage();
+  assert.equal(c.total, 51);
+  assert.equal(c.inNav, 51);
+  assert.deepEqual(c.missing, []);
+  assert.deepEqual(c.duplicated, []);
+  assert.deepEqual(c.unknown, []);
+});
+
+test("导航表：三个模块都在，且模块归属与视图表一致", () => {
+  assert.deepEqual(NAV.map((m) => m.id), ["changelog", "outline", "knowledge"]);
+  const byId = new Map(LEGACY_VIEW_IDS.map((v) => [v.id, v.module]));
+  for (const module of NAV) {
+    for (const group of module.groups) {
+      for (const view of group.views) {
+        assert.equal(byId.get(view.id), module.id, `${view.id} 挂错模块`);
+      }
+    }
+  }
+});
+
+test("导航表：分组不空、组 id 在模块内唯一", () => {
+  for (const module of NAV) {
+    const seen = new Set<string>();
+    for (const group of module.groups) {
+      assert.ok(group.views.length > 0, `${module.id}/${group.id} 是空组`);
+      assert.equal(seen.has(group.id), false, `${module.id} 组 id 重复：${group.id}`);
+      seen.add(group.id);
+      assert.ok(group.label.trim().length > 0);
+    }
+  }
+});
+
+test("导航表：每条都有名字、图标、位置", () => {
+  for (const module of NAV) {
+    for (const group of module.groups) {
+      for (const view of group.views) {
+        assert.ok(view.label.trim().length > 0, `${view.id} 缺 label`);
+        assert.ok(view.icon.trim().length > 0, `${view.id} 缺 icon`);
+        assert.ok(["main", "left", "right"].includes(view.side), `${view.id} 的 side 不合法`);
+      }
+    }
+  }
+});
+
+test("导航索引：按 id 能查到所属模块与分组", () => {
+  const index = navIndex();
+  const hit = index.get("heading-word-count");
+  assert.equal(hit?.module, "outline");
+  assert.equal(hit?.group, "大纲");
+  assert.equal(index.size, 51);
+});
+
+test("导航表：模块分组数与已知旧目录一致（01 四组 / 03 六组 / 02 六组）", () => {
+  const counts = Object.fromEntries(NAV.map((m) => [m.id, m.groups.length]));
+  assert.deepEqual(counts, { changelog: 4, outline: 6, knowledge: 6 });
+});

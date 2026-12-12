@@ -10,6 +10,8 @@ import { SettingsStore } from "./core/settings/store.ts";
 import { ModuleHost } from "./core/modules/host.ts";
 import { MODULE_IDS } from "./core/modules/contract.ts";
 import { ViewRegistry } from "./core/views/registrar.ts";
+import { navCoverage } from "./core/views/nav.ts";
+import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
@@ -24,6 +26,14 @@ export default class WorkbenchPlugin extends Plugin {
   private loadMs: Array<{ id: string; ms: number }> = [];
 
   async onload(): Promise<void> {
+    // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
+    const coverage = navCoverage();
+    if (coverage.missing.length || coverage.duplicated.length || coverage.unknown.length) {
+      throw new Error(
+        `视图导航表对不上：缺 ${coverage.missing.join(", ") || "无"}｜重复 ${coverage.duplicated.join(", ") || "无"}｜未知 ${coverage.unknown.join(", ") || "无"}`,
+      );
+    }
+
     this.registry = new SettingsRegistry();
     const wordIndex = new WordIndex(this.app);
 
@@ -76,6 +86,16 @@ export default class WorkbenchPlugin extends Plugin {
       name: "打开：大纲字数",
       callback: () => void this.openView("heading-word-count"),
     });
+
+    this.addCommand({
+      id: "workbench-view-nav",
+      name: "视图导航（三模块 / 分组 / 51 视图）",
+      callback: () =>
+        new ViewNavModal(this.app, {
+          isRegistered: (id) => this.views.has(id),
+          openView: (id) => void this.openView(id),
+        }).open(),
+    });
   }
 
   async onunload(): Promise<void> {
@@ -123,9 +143,11 @@ export default class WorkbenchPlugin extends Plugin {
     const settingKeys = Object.values(data.modules).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
     const stateKeys = Object.values(data.state ?? {}).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
     const viewStats = this.views.stats();
+    const coverage = navCoverage();
     const lines = [
       `模块：${mods}`,
       `视图：${viewStats.legacy} 个旧 id + ${viewStats.added} 个新增（共 ${this.views.ids().length}）`,
+      `导航：${coverage.inNav}/${coverage.total} 已收录 · 缺 ${coverage.missing.length} · 重复 ${coverage.duplicated.length}`,
       `设置区：${this.registry.list().length} · 已落盘设置键：${settingKeys}`,
       `界面状态键：${stateKeys} · 事件订阅：${JSON.stringify(this.host.bus().counts())}`,
       `旧数据留档：${data._legacy ? "有" : "无"}`,
