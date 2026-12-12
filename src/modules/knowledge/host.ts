@@ -9,17 +9,23 @@
 //     避免与内核 SettingsStore 的整份 data.json 写打架 —— 这条缺口单独记账。
 // 后续视图搬进来，成员按真实调用点往这里加（和 01 的 host 一样逐批扩）。
 
-import type { App, Plugin } from "obsidian";
+import { Notice, type App, type Plugin } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import type { KnowledgeAppPort, KnowledgeManifest } from "./public.ts";
 import {
   DEFAULT_SETTINGS,
   getBlocksFromCache,
+  getCacheManager,
   initializeCache,
   saveAllBlocksToCache,
   scanAllFiles,
 } from "./ports/02/core/storage.ts";
-import type { HighlightBlock, PluginSettings } from "./ports/02/types.ts";
+import {
+  CARD_STATUS_META,
+  type CardStatus,
+  type HighlightBlock,
+  type PluginSettings,
+} from "./ports/02/types.ts";
 import { BlockService, type BlockServiceContext } from "./ports/02/services/BlockService.ts";
 import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
 import { removeBlockData } from "./ports/02/core/memory/analyticsStorage.ts";
@@ -53,6 +59,22 @@ export interface LegacyKnowledgeHost {
    * 委托 BlockService.deleteBlock，走 vault.process + H4 锚点校验闸门。
    */
   deleteBlock(blockId: string): Promise<void>;
+  /**
+   * 批量编辑 / 静态字段写回（BrowseView 批量加删改标签、设标题、改主题共用）。
+   * 硬调用（batchOrganizeService 无守卫），M3-37 接——委托 BlockService.updateBlockInFile
+   * （与 BlockService 下沉后的权威实现同一份，走 vault.process + 锚点校验）。
+   */
+  updateBlockInFile(
+    blockId: string, content: string, tags: string[],
+    note?: string, theme?: string, title?: string, existingBlock?: HighlightBlock,
+    opts?: { silent?: boolean },
+  ): Promise<void>;
+  /** 批量设评分（写 dynamic-data.json）；委托 BlockService.setRating（夹取 [0,5]） */
+  handleRate(blockId: string, rating: number): Promise<void>;
+  /** 批量收藏（写 dynamic-data.json）；委托 BlockService.toggleFavorite（收藏与星标互斥） */
+  toggleFavorite(blockId: string): Promise<void>;
+  /** 批量设卡片状态（写 dynamic-data.json，不碰 markdown）；cardStatus 非 BlockService 静态键，直接写缓存 */
+  setCardStatus(blockId: string, status: CardStatus | undefined): Promise<void>;
   /** 从当前 blocks 提取全部标签（纯读，去重排序，`#` 前缀） */
   getAllTags(): string[];
   /** 主题列表（settings.themes 的 name/color 映射，供 BlockService 编辑块候选） */
@@ -107,6 +129,24 @@ export function createLegacyKnowledgeHost(
       await ctx.navigate.openAt(filePath, lineNumber ?? 0);
     },
     deleteBlock: (blockId) => blockService.deleteBlock(blockId),
+    updateBlockInFile: (blockId, content, tags, note, theme, title, existingBlock, opts) =>
+      blockService.updateBlockInFile(blockId, content, tags, note, theme, title, existingBlock, opts),
+    handleRate: (blockId, rating) => blockService.setRating(blockId, rating),
+    toggleFavorite: (blockId) => blockService.toggleFavorite(blockId),
+    setCardStatus: async (blockId, status) => {
+      const block = host.blocks.find((b) => b.id === blockId);
+      if (!block) return;
+      if (status === undefined) {
+        delete (block as { cardStatus?: CardStatus }).cardStatus;
+        getCacheManager()?.updateBlockMeta(blockId, { cardStatus: undefined });
+      } else {
+        (block as { cardStatus?: CardStatus }).cardStatus = status;
+        getCacheManager()?.updateBlockMeta(blockId, { cardStatus: status });
+      }
+      const label = status ? CARD_STATUS_META[status].label : "未设置（按主题派生）";
+      new Notice(`状态已设为「${label}」`);
+      host.dataVersion += 1;
+    },
     getAllTags: () => {
       const tags = new Set<string>();
       for (const block of host.blocks) {

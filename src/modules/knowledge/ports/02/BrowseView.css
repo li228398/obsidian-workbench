@@ -1,0 +1,208 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/BrowseView/index.tsx · 命中类名 127 个 · 本轮新增规则 19 条（族内共 84 条，其余已在别的搬迁件里） · 变量 12 + 10 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-paper-bg --p02-hb-color-paper-dark --p02-hb-font-size-xl --p02-hb-hit-bg --p02-hb-hit-radius --p02-hb-hit-pad --p02-hb-radius-md --p02-hb-font-size-lg --p02-hb-font-size-xs --p02-hb-radius-lg --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-paper-bg: #fdfcf7;
+  --p02-hb-color-paper-dark: #f5efe8;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-hit-bg: var(--text-highlight-bg, rgba(251, 191, 36, 0.42));
+  --p02-hb-hit-radius: 2px;
+  --p02-hb-hit-pad: 0 1px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-bottom-safe: 0px;
+}
+.hb-browse-panel{display:flex;flex:1;overflow:hidden;height:100%;background:var(--background-primary)}
+.hb-browse-left{width:240px;flex-shrink:0;overflow:hidden;height:100%;border-right:1px solid var(--background-modifier-border);display:flex;flex-direction:column}
+.hb-browse-middle{width:280px;flex-shrink:0;overflow:hidden;height:100%;border-right:1px solid var(--background-modifier-border);display:flex;flex-direction:column}
+.hb-browse-right{flex:1;min-width:0;overflow:hidden;height:100%;background:var(--background-secondary);display:flex;flex-direction:column}
+.hb-browse-right-inner{flex:1;overflow:auto;padding:12px;min-width:0}
+.hb-stat-card{padding:10px 6px;background:var(--background-secondary);border-radius:10px;text-align:center;flex:1;min-width:0;border:1px solid var(--background-modifier-border)}
+.hb-file-item-badge{font-size:11px;font-weight:600;flex-shrink:0;background:var(--background-modifier-border);border-radius:8px;padding:2px 8px;color:var(--text-muted)}
+.hb-empty-icon{font-size:32px;margin-bottom:8px}
+.hb-empty-text{font-size:13px}
+/* 阶段 2.1：批量组织 */
+  .hb-batch-toggle {
+    margin-left: 8px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+    color: var(--text-muted);
+    font-size: var(--p02-hb-font-size-sm);
+    cursor: pointer;
+  }
+.hb-batch-toggle:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.hb-batch-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: var(--p02-hb-font-size-sm);
+    color: var(--text-muted);
+    background: var(--background-secondary);
+    border-bottom: 1px solid var(--background-modifier-border);
+    cursor: pointer;
+  }
+.hb-batch-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+    position: sticky;
+    bottom: 0;
+  }
+.hb-batch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hb-batch-count { font-size: var(--hb-font-size-base); font-weight: 700; color: var(--text-normal); }
+.hb-batch-label { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); }
+.hb-batch-select, .hb-batch-input {
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    font-size: var(--p02-hb-font-size-sm);
+  }
+.hb-batch-input { flex: 1; min-width: 120px; }
+.hb-browse-blocks { gap: 8px; }
+@media (max-width: 768px){
+.hb-browse-left,.hb-browse-middle{width:100%!important}
+}
+/* ========== 移动端视图切换 Tab 栏 ========== */
+@media (max-width: 768px) {
+/* 跨视图滚动容器：在 Obsidian 移动端留出底部安全区，避免最后一行被原生工具栏覆盖 */
+  .hb-view-scroll {
+    padding-bottom: var(--p02-hb-bottom-safe);
+  }
+/* 导航壳头部：防止在移动端被挤压成窄条，或按钮意外垂直堆叠 */
+  .hb-nav-header {
+    width: 100%;
+    box-sizing: border-box;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+.hb-nav-header .hb-nav-left,
+  .hb-nav-header .hb-nav-actions {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+.hb-card-header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+/* 文件浏览视图移动端适配 */
+  .hb-browse-panel {
+    flex-direction: column !important;
+  }
+.hb-browse-left, .hb-browse-middle, .hb-browse-right {
+    width: 100% !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--background-modifier-border) !important;
+  }
+.hb-browse-right-inner {
+    padding: 12px 8px !important;
+    padding-bottom: 0 !important;
+  }
+/* 文件列表项样式优化 */
+  .hb-file-item {
+    padding: 14px 12px !important;
+    gap: 12px !important;
+    min-height: 56px !important;
+    height: auto !important;
+    align-items: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+.hb-file-item-badge {
+    font-size: var(--p02-hb-font-size-sm) !important;
+    padding: 3px 10px !important;
+    background: var(--background-secondary) !important;
+    min-width: 36px !important;
+    text-align: center !important;
+    flex-shrink: 0 !important;
+    flex-grow: 0 !important;
+    align-self: flex-start !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+/* 浏览视图中间面板底部留白优化：移除多余底部留白，使分割线紧贴最后一项 */
+  .hb-browse-middle {
+    padding-bottom: 0 !important;
+  }
+.hb-browse-middle > div:last-child {
+    padding-bottom: 0 !important;
+  }
+}
+/* ========== 桌面端浏览视图样式 ========== */
+@media (min-width: 769px) {
+/* 左侧栏独立滚动 */
+  .hb-browse-left {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+/* 中间栏独立滚动 */
+  .hb-browse-middle {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+/* 右侧栏独立滚动 */
+  .hb-browse-right {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+/* 桌面端文件列表项：单行省略号，紧凑布局 */
+  .hb-file-item {
+    padding: 10px 12px !important;
+    gap: 10px !important;
+    min-height: auto !important;
+    height: auto !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+.hb-file-item-badge {
+    font-size: var(--p02-hb-font-size-xs) !important;
+    padding: 2px 8px !important;
+    background: var(--background-modifier-border) !important;
+    min-width: auto !important;
+    text-align: center !important;
+    flex-shrink: 0 !important;
+    flex-grow: 0 !important;
+    align-self: center !important;
+    position: static !important;
+    z-index: auto !important;
+  }
+}
+/* ===== 移动端优化（按文档视图 / 侧边栏视图 / 高亮块卡片头部） ===== */
+@media (max-width: 768px) {
+/* 问题一：高亮块卡片头部压扁（同时收缩色条整体高度，而非只缩内部元素） */
+  .hb-card-header { padding: 1px 8px !important; gap: 4px !important; min-height: 0 !important; line-height: 1 !important; align-items: center !important; }
+/* 触屏设备 .hb-btn-action 被 @media(pointer:coarse) 强制 44px，导致色条偏高；此处缩小头部按钮 */
+  .hb-card-header .hb-btn-action,
+  .hb-card-header .hb-btn-action-touch {
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 2px !important;
+  }
+.hb-card-theme-label { font-size: var(--p02-hb-font-size-xs) !important; line-height: 1 !important; }
+/* 问题三：标签胶囊（TagFilter flat，所有视图共用） */
+  .hb-tag-pill { padding: 2px 7px !important; font-size: var(--p02-hb-font-size-xs) !important; line-height: 1.2 !important; }
+/* 问题四：文件浏览（按文档）左侧顶部 */
+  .hb-browse-stats { margin-bottom: 8px !important; gap: 4px !important; }
+.hb-browse-stats .hb-stat-card { padding: 6px 4px !important; }
+.hb-browse-stats .hb-stat-value { font-size: 16px !important; }
+.hb-browse-themes button { padding: 4px 8px !important; font-size: var(--p02-hb-font-size-sm) !important; }
+}

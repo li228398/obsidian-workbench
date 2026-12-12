@@ -22,6 +22,7 @@ import { FieldManorViewWrapper } from "./ports/02/views/FieldManorView/index.tsx
 import { MemoriaViewWrapper } from "./ports/02/views/MemoriaView/index.tsx";
 import { MineViewWrapper } from "./ports/02/views/MineView/index.tsx";
 import { WritingDeskViewWrapper } from "./ports/02/views/WritingDeskView/index.tsx";
+import { BrowseViewWrapper } from "./ports/02/views/BrowseView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -199,7 +200,17 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "写作台",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 15/17（前 14 + 写作台）");
+      // M3-37：浏览（browse-view，02 第十六个 React 视图）。
+      // 视图自身评分/收藏/复制走内部自建 BlockService；批量操作（加删改标签/设标题/评分/收藏/状态/删除）
+      // 走 host 批量写面——本批 host 接 updateBlockInFile/handleRate/toggleFavorite/setCardStatus
+      // 四方法（委托已接的 BlockService / 直接写 dynamic-data.json），deleteBlock 早前已接。
+      ctx.views.register(
+        "browse-view",
+        (leaf) => new BrowseViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "浏览",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 16/17（前 15 + 浏览）");
     },
     onunload(): void {
       for (const off of disposers) off();
