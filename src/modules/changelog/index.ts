@@ -31,6 +31,7 @@ import { docDupExtension } from "./ports/01/ui/doc-dup-decor.ts";
 import type { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
 import { fragmentBadgeExtension, notifyFragBadge } from "./ports/01/ui/fragment-badge.ts";
 import type { FragmentIndexManager } from "./ports/01/ui/fragment-index.ts";
+import { crossDocExtension, getCrossDoc } from "./ports/01/ui/cross-doc.ts";
 import type { ChangelogServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -90,6 +91,40 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
             void fragIndex.refreshPath(e.path).then(redrawFrag);
           }),
         );
+
+        /**
+         * M3-50 · A1-3：跨文档「手动基准」——基准底色 + 虚线 + 尾部 ×N，命中处虚线 + 行尾伪双链。
+         *
+         * 与 A1-2 的分界：自动扫描那套是"系统在全库找出来的"，这套是"用户亲手标记的基准"，
+         * 两条线共用同一种虚线语言，靠角标形态区分（`.vc-frag-badge` vs `.vc-xdup-count`）。
+         *
+         * 扩展本体（`cross-doc.ts`）自带两件驱动：切文件重建（`CROSS_LAST_PATH`）、
+         * 点命中区间弹面板（`domEventHandlers`）—— 这点与 fragmentBadge 同款，不需要外部事件接。
+         * 所以本项缺的不是"驱动器"，而是另外三样：
+         *   ① 扩展注册；
+         *   ② **数据地基**：`settings.crossDocBaselines` / `crossDocIgnored` 原先不在 STATE_FIELDS，
+         *      `CrossDocManager.list()` 恒读 undefined → 标记后重开就没了（已补进 state-fields）；
+         *   ③ **入口命令**：旧插件靠两条命令标记 / 重扫，而视图空态与「怎么标记」提示都直接写着
+         *      "在命令面板执行「把选中文字标为跨文档基准」"—— 命令不接，这个功能在界面上没有入口。
+         * 命令 id 沿用旧 id（用户若在旧插件绑过快捷键，至少能照着同一条 id 重绑）。
+         */
+        const crossDoc = getCrossDoc(host as never);
+        editorPort.registerExtension(crossDocExtension(host as never));
+        editorPort.registerCommand({
+          id: "mark-cross-doc-baseline",
+          name: "跨文档基准：标记选中文字并扫描全库",
+          editorCallback: (editor) => void crossDoc.markFromSelection(editor as never),
+        });
+        editorPort.registerCommand({
+          id: "rescan-cross-doc-baselines",
+          name: "跨文档基准：重新扫描全库",
+          callback: () => void crossDoc.rescanAll(),
+        });
+        editorPort.registerCommand({
+          id: "cancel-cross-doc-scan",
+          name: "跨文档基准：取消扫描",
+          callback: () => crossDoc.cancel(),
+        });
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

@@ -95,6 +95,11 @@ export default class WorkbenchPlugin extends Plugin {
         this.registerEvent(this.app.workspace.on("active-leaf-change", () => callback()));
       },
       addStatusBarItem: () => this.addStatusBarItem(),
+      // M3-50：命令也走这条通道（`editorCallback` 的 editor 由 Obsidian 触发时传入，
+      // 模块始终不持有编辑器句柄）。
+      registerCommand: (command) => {
+        this.addCommand(command as never);
+      },
     };
     this.host.register(
       createChangelogModule({ appPort: createChangelogAppPort(this.app), editor: changelogEditor }),

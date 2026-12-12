@@ -233,6 +233,22 @@ export interface ChangelogEditorPort {
   onEditorChange(callback: (path: string, cmView: unknown) => void): void;
   onActiveLeafChange(callback: () => void): void;
   addStatusBarItem(): HTMLElement;
+  /**
+   * 注册一条命令（M3-50 加）。
+   *
+   * 为什么并到这条通道：命令与编辑器扩展同属"插件生命周期注册"，模块拿不到 Plugin；
+   * 而 `editorCallback` 的 editor 由 Obsidian 在触发时传入，正好绕开"模块不许持有编辑器句柄"。
+   * 通道名叫 EditorPort 是 A1-1 起步时的叫法，内容已是"插件级注册动作的唯一出口"，别再另开一条。
+   *
+   * 只接"能力闭环必需"的命令（跨文档基准的标记 / 重扫 / 取消）；
+   * 其余 26 条旧命令仍属 B 线，等 P3 统一头部外壳时一起做。
+   */
+  registerCommand(command: {
+    id: string;
+    name: string;
+    editorCallback?: (editor: unknown) => void;
+    callback?: () => void;
+  }): void;
 }
 
 /** 仓库变动模块需要的、由装配根造好再注入的服务 */

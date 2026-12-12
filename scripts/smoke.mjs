@@ -807,6 +807,12 @@ async function main() {
   const statusItems = plugin._statusBarItems?.length ?? 0;
   if (editorExts < 2) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥2：docDup + fragmentBadge）`);
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
+  // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
+  // 视图能开 ≠ 功能可用，所以按 id 点名验。
+  const cmdIds = (plugin._commands ?? []).map((c) => c?.id);
+  for (const need of ["mark-cross-doc-baseline", "rescan-cross-doc-baselines", "cancel-cross-doc-scan"]) {
+    if (!cmdIds.includes(need)) errors.push(`命令 ${need} 未注册（跨文档基准没有入口）`);
+  }
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
   for (const id of ids) {
@@ -961,6 +967,7 @@ main()
   .catch((e) => { noteError("onload", e); })
   .finally(() => {
     const failed = results.filter((r) => !r.ok);
+    console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条`);
     console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
     for (const r of results) {
       console.log(`${r.ok ? "  ok  " : "  FAIL"} ${r.id.padEnd(30)} 子节点 ${String(r.nodes).padStart(3)} · DOM ${String(r.htmlKB).padStart(4)}KB ${r.note ? "｜" + r.note : ""}`);

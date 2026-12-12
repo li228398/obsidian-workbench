@@ -108,6 +108,12 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   fragNearThreshold: { key: "changelog.frag-near-threshold", fallback: 0.92 },
   fragNearMinLength: { key: "changelog.frag-near-min-length", fallback: 40 },
   trackExtensions: { key: "changelog.track-extensions", fallback: ["md"] },
+  // M3-50（A1-3）：跨文档「手动基准」的两份数据（旧 settings.ts:1183-1184，默认都是空数组）。
+  // **这是整个手动基准功能的地基**：`CrossDocManager.list()` 读 `settings.crossDocBaselines`，
+  // 不进这张表就恒为 undefined → 视图里"标记过但重新打开全没了"、编辑器里永远画不出基准。
+  // 写它们的是用户操作（标记 / 删除 / 忽略），所以必须在表里，否则 saveSettings 的整表覆盖会跳过。
+  crossDocBaselines: { key: "changelog.cross-doc-baselines", fallback: [] },
+  crossDocIgnored: { key: "changelog.cross-doc-ignored", fallback: [] },
   // M3-16 卡片工作台 11 个字段（旧 settings.ts:1152-1173），全部**视图内可写**：
   // 折叠集合 / 隐藏分区 / 导航宽度 / 收藏 / 卡片盒 / 搜索历史 —— 漏一个的现象都是"刚调好，重开又回默认"。
   cwFavorites: { key: "changelog.cw-favorites", fallback: [] },
