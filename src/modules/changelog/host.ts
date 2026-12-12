@@ -85,6 +85,11 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
   // 不进这张表的话 settings 上是 undefined，徽章永远不出现 —— 静默改默认值，属于"看着能跑其实少一块"。
   // 目前只读（设置面板未搬），进表只为拿到真默认值；写回时整表覆盖把它一并写进状态桶，无害。
   explorerEventBadges: { key: "changelog.explorer-event-badges", fallback: true },
+
+  // 时光回廊（日历）的编年史开关（M3-11）。旧默认 **true**（settings.ts:1138）。
+  // 真正写它的是设置面板（settings.ts:1882 的 toggle，未搬），视图只读；进表是为了别把 true 读成 undefined，
+  // 否则日历会一直当"编年史关了"处理 —— 页签直接消失，也不报错。
+  chronicleEnabled: { key: "changelog.chronicle-enabled", fallback: true },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */

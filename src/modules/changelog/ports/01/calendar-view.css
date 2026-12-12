@@ -1,0 +1,824 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/calendar-view.ts · 命中类名 472 个 · 本轮新增规则 166 条（族内共 804 条，其余已在别的搬迁件里） · 变量 73 + 22 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-ds-radius-sm --p01-ds-space-1 --p01-ds-color-moss --p01-vc-focus --p01-vc-radius-xs --p01-vc-space-8 --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-radius-md --p01-vc-space-10 --p01-vc-space-4 --p01-vc-radius-pill --p01-vc-space-2 --p01-vc-shadow-hover --p01-vc-strata-line --p01-vc-head-font --p01-vc-moss --p01-vc-sediment --p01-vc-clay --p01-vc-moss-text --p01-vc-clay-text --p01-vc-amber --p01-ds-color-black --p01-vc-fs-md --p01-vc-space-sm --p01-vc-fs-2xs --p01-vc-pos --p01-vc-neg --p01-vc-space-xs --p01-vc-fs-xl --p01-vc-fs-xs --p01-vc-space-1 --p01-vc-mark-add-rgb --p01-vc-mark-del-rgb --p01-vc-radius --p01-vc-shadow-2 --p01-vc-up --p01-vc-down --p01-vc-fs-lg --p01-vc-green-text --p01-vc-red-text --p01-vc-space-lg --p01-ds-color-white --p01-vc-green --p01-vc-red --p01-vc-space-md --p01-vc-shadow-1 --p01-ds-color-danger --p01-ds-color-moss-alt --p01-vc-radius-lg --p01-vc-space-14 --p01-vc-space-16 --p01-vc-lh-tight --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-serif --p01-vc-top-safe --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-space-20: 20px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-space-10: 10px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-moss: #587a5f;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-clay: #a26653;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-ds-color-black: #000000;
+  --p01-vc-fs-md: 12px;
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-pos: var(--p01-vc-moss);
+  --p01-vc-neg: var(--p01-vc-clay);
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-space-1: 1px;
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-vc-mark-del-rgb: 248, 81, 73;
+  --p01-vc-radius: 8px;
+  --p01-vc-shadow-2: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-up: var(--p01-vc-moss);
+  --p01-vc-down: var(--p01-vc-clay);
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-green-text: color-mix(in srgb, var(--p01-vc-green) 58%, var(--text-normal));
+  --p01-vc-red-text: color-mix(in srgb, var(--p01-vc-red) 62%, var(--text-normal));
+  --p01-vc-space-lg: var(--p01-vc-space-14);
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-ds-color-danger: #e5534b;
+  --p01-ds-color-moss-alt: #6a8f5a;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-space-14: 14px;
+  --p01-vc-space-16: 16px;
+  --p01-vc-lh-tight: 1.35;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-top-safe: max(8px, env(safe-area-inset-top, 0px));
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+.vc-merge-diff .vc-diff-mark {
+	border-radius: var(--p01-vc-radius-xs);
+}
+/* ===== 当日变动下钻模态（日历格点开）===== */
+.vc-daychg-modal {
+	width: min(640px, 92vw);
+}
+.vc-daychg-list {
+	display: block;
+	max-height: 58vh;
+	overflow-y: auto;
+}
+/* 上行文档名：支持换行（长路径整段折行，不省略、不撑破容器） */
+.vc-daychg-name {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+/* 文档条之间的分割线（同组内相邻条才插，组边界交给分组小标题）。
+   颜色在这里兜底：内联声明里的 var() 在 jsdom 下会被 CSSOM 拒收，
+   所以「内联管几何、CSS 管颜色」，两侧都不依赖对方。 */
+.vc-daychg-divider {
+	height: 1px;
+	margin: 4px 2px;
+	background: var(--background-modifier-border);
+}
+.vc-decade-cell.vc-has-change {
+	color: var(--text-normal); cursor: pointer;
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, transparent);
+	transition: transform 100ms ease;
+}
+.vc-decade-cell.vc-has-change:hover { transform: translateY(-1px); }
+/* —— CalendarView 容器 —— */
+/* 滚动三件套 + height:100%：年视图 12 张月块卡远超一屏。
+   注意 `flex: 1 1 auto` 只在父层是 flex 容器时才生效；父层若退化成普通块级（或主题改过布局），
+   根容器高度就变成「内容高度」→ 既不滚动、又被父层裁掉（用户反馈「9 月被切一半且滚不动」）。
+   `height: 100%` 不依赖父层布局模式，是这里真正兜底的那一项。 */
+.vc-calendar-root {
+	padding: 10px 14px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-12);
+	height: 100%;
+	box-sizing: border-box;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+/* 根容器的直接子块（头部卡 / 年视图网格 / 月视图网格）一律不收缩：
+   它们是滚动内容，被 flex-shrink 压扁时会连内容一起裁掉（表现为「滚不动、看不到 9 月」）。 */
+.vc-calendar-root > * {
+	flex: 0 0 auto;
+}
+/* 年视图：12 张 .vc-card 月块卡，标题与缩略图之间留白 */
+.vc-cal-month-card { cursor: pointer; }
+.vc-cal-month-card:hover {   }
+.vc-cal-month-card.is-current { border-color: var(--p01-vc-amber); box-shadow: 0 0 0 1px color-mix(in srgb, var(--p01-vc-amber) 45%, transparent) inset; }
+/* —— 月视图网格 —— */
+/* 2026-10-28 修 BH-05（同 .vc-cal-grid）：月视图同样改用 minmax(0,1fr)，否则窄屏 7 列顶出侧边 */
+.vc-cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+.vc-cal-cell-d { font-size: var(--p01-vc-fs-lg); font-weight: 600; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+/* —— 图例 —— */
+.vc-cal-legend { display: flex; align-items: center; gap: var(--p01-vc-space-sm); margin-top: 12px; font-size: var(--p01-vc-fs-md); color: var(--text-faint); flex-wrap: wrap; }
+/* —— 年视图（12 个缩略月块，已是 .vc-card） —— */
+.vc-cal-year { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--p01-vc-space-md); }
+/* 缩略月历：7 列 × 自动多行的方块矩阵。
+   原写法 grid-auto-flow:column + height:38px 把整月挤成「一行 31 格」，
+   用户反馈「每个月都只分配一行格子」即此因。max-width 限制单格边长，避免宽屏卡片把格子拉得过大。 */
+.vc-cal-month-mini {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-auto-flow: row;
+	gap: var(--p01-vc-space-2);
+	max-width: 252px;
+}
+.vc-cal-month-foot { font-size: var(--p01-vc-fs-md); color: var(--text-faint); }
+.vc-calendar-skeleton, .vc-calendar-error { padding: 40px; text-align: center; color: var(--text-muted); font-size: var(--p01-vc-fs-lg); }
+/* 3) 年视图月块卡片：hover 柔和阴影 + 当前月琥珀辉光 + 总数加粗 */
+.vc-cal-month-card {
+	transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.vc-cal-month-card:hover {
+	border-color: var(--p01-vc-moss);
+	transform: translateY(-1px);
+	box-shadow: 0 4px 14px color-mix(in srgb, var(--p01-vc-moss) 22%, transparent);
+}
+.vc-cal-month-card.is-current {
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--p01-vc-amber) 45%, transparent) inset,
+	            0 2px 10px color-mix(in srgb, var(--p01-vc-amber) 16%, transparent);
+}
+.vc-cal-month-foot { font-weight: 600; }
+/* 4) 图例：收进淡底芯片条，间距更疏（gap/margin-top 内联为非 !important，CSS 可覆盖） */
+.vc-cal-legend {
+	gap: var(--p01-vc-space-md);
+	margin-top: 14px;
+	padding: 6px 10px;
+	background: var(--background-secondary);
+	border-radius: var(--radius-s);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+.vc-diff {
+	max-height: 46vh;
+	overflow-y: auto;
+	font-family: var(--font-monospace);
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.5;
+}
+/* 「⋯ 相同内容 N 行」占位：只说明跳过多少，不再铺开上下文 */
+.vc-diff-gap {
+	padding: var(--p01-vc-space-2) var(--p01-vc-space-8);
+	background: var(--background-secondary);
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-xs);
+}
+/* 折叠行可展开：标签保持淡色，动作走强调色，避免整条看起来又变成"可点的卡片" */
+.vc-diff-gap-label {
+	color: var(--text-faint);
+}
+.vc-diff-gap-toggle {
+	margin-left: var(--p01-vc-space-6);
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--text-accent);
+	font-size: inherit;
+	line-height: inherit;
+	cursor: pointer;
+}
+.vc-diff-gap-toggle:hover {
+	text-decoration: underline;
+}
+.vc-diff-ctx-row {
+	padding: 0 var(--p01-vc-space-8);
+	color: var(--text-muted);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.vc-diff-ctx-row.is-more {
+	color: var(--text-faint);
+}
+.vc-diff-note {
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-8);
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-xs);
+}
+/* 全文视图（用户主动切换的备选，不是默认） */
+.vc-diff-full {
+	max-height: 46vh;
+	overflow-y: auto;
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	color: var(--text-normal);
+	font-family: var(--font-monospace);
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.55;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.vc-diff-more {
+	display: block;
+	width: 100%;
+	height: 30px;
+	min-height: 0;
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--interactive-accent);
+	box-shadow: none;
+	font-family: inherit;
+	font-size: var(--p01-vc-fs-xs);
+	cursor: pointer;
+}
+.vc-diff-more:hover { background: var(--background-modifier-hover); }
+/* ── 日历「当日日报」面板 ── */
+.vc-daychg-report {
+	margin-bottom: var(--p01-vc-space-10);
+	padding: var(--p01-vc-space-10);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-lg);
+	background: var(--background-secondary);
+}
+.vc-daychg-detail {
+	padding: var(--p01-vc-space-4) var(--p01-vc-space-4) var(--p01-vc-space-8) 15px;
+}
+.vc-daychg-detail .vc-diff {
+	max-height: 40vh;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-md);
+	overflow: auto;
+}
+.vc-daychg-open {
+	flex: 0 0 auto;
+	width: 26px;
+	height: 26px;
+	min-height: 0;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-md);
+	background: transparent;
+	color: var(--text-muted);
+	box-shadow: none;
+	font-size: var(--p01-vc-fs-lg);
+	line-height: 1;
+	cursor: pointer;
+}
+.vc-daychg-open:hover {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+/* BX-07：年视图里「整月零变动」的月块折叠成一行（不再渲染整块缩略月历） */
+.vc-cal-month-card.is-quiet {
+	opacity: 0.75;
+}
+.vc-cal-month-quiet {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-faint);
+}
+/* ════════════════════════════════════════════════════════════
+   时光回廊 · 史记三件套（2026-11-01 用户建议）
+   ① 时间轴：爆发周 / 沉默月 / 大改日，一年最多 8 个点，每点一句人话
+   ② 集中度：前 10% 的文件贡献了多少改动（一个数字 + 一根条）
+   ③ 休眠带：按月的新料 / 回访 / 休眠三段，回答「库在变新鲜还是变旧」
+   数据只读编年史账本（core/chronicle-story.ts 纯函数），渲染见 views/corridor-story.ts。
+   配色只用既有令牌：moss=新料·集中、amber=回访·大改、clay=爆发·扎心、灰=休眠·沉默。
+   ════════════════════════════════════════════════════════════ */
+.vc-story-block {
+	margin-bottom: var(--p01-vc-space-12);
+}
+.vc-story-head {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-6);
+	margin-bottom: var(--p01-vc-space-6);
+}
+.vc-story-title {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+.vc-story-sub {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+}
+.vc-story-empty {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.7;
+	color: var(--text-faint);
+}
+/* ── ① 时间轴 ── */
+.vc-story-axis {
+	position: relative;
+	height: 22px;
+	margin: var(--p01-vc-space-2) 0 var(--p01-vc-space-6);
+}
+.vc-story-axis-line {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 10px;
+	height: 2px;
+	border-radius: var(--p01-vc-radius-pill);
+	/* 纯 --background-modifier-border 在浅色主题下几乎看不见（实测 #e0e0e0）；
+	   混一点 text-muted 让"轴"成立 —— 否则只剩几个孤立的点 */
+	background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+}
+.vc-story-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+}
+.vc-story-date {
+	grid-column: 1;
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.vc-story-say {
+	grid-column: 1 / -1;
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.55;
+	color: var(--text-muted);
+	min-width: 0;
+}
+.vc-story-say.is-warn {
+	color: var(--p01-vc-clay-text);
+}
+/* ── ② 集中度 ── */
+.vc-story-bigrow {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-8);
+}
+.vc-story-bigmeta {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+	min-width: 0;
+}
+.vc-story-bigline {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-story-bigline.is-dim {
+	color: var(--text-faint);
+}
+.vc-story-bar {
+	display: flex;
+	height: 10px;
+	margin: var(--p01-vc-space-6) 0 var(--p01-vc-space-4);
+	border-radius: var(--p01-vc-radius-pill);
+	overflow: hidden;
+	background: var(--background-modifier-border);
+}
+.vc-story-bar-top {
+	height: 100%;
+	border-radius: var(--p01-vc-radius-pill);
+	background: var(--p01-vc-moss);
+}
+/* ── ③ 休眠带 ── */
+.vc-story-legend {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	margin-left: auto;
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+}
+.vc-story-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-2);
+}
+.vc-story-fresh {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+}
+.vc-fresh-row {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+}
+.vc-fresh-month {
+	flex: 0 0 auto;
+	width: 26px;
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+.vc-fresh-bar {
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 8px;
+	border-radius: var(--p01-vc-radius-pill);
+	overflow: hidden;
+	background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.vc-fresh-num {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.vc-wcc-title { font-size: var(--p01-vc-fs-md); font-weight: 700; color: var(--text-normal); }
+.vc-wcc-range { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-wcc-link {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-accent);
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+	padding: var(--p01-vc-space-2) var(--p01-vc-space-4);
+	white-space: nowrap;
+}
+.vc-wcc-link:hover { text-decoration: underline; }
+.vc-wcc-link:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+/* 限宽：SVG 随容器等比放大时，viewBox 里的 10px 星期字会被放大 2 倍以上
+   （真渲染实测 900px 侧栏下字高 ~25px）；限宽后保持与图表其余元素同一量级。 */
+.vc-wcc-svg {  max-width: 560px;     }
+.vc-wcc-axis {  stroke-width: 1; }
+.vc-wcc-grid {   stroke-dasharray: 3 4; opacity: .55; }
+.vc-wcc-xlabel { fill: var(--text-faint); font-size: 10px; }
+.vc-wcc-legend { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); font-size: var(--p01-vc-fs-xs); color: var(--text-muted); }
+.vc-wcc-legend-item { display: inline-flex; align-items: center; gap: var(--p01-vc-space-2); }
+.vc-wcc-note { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); }
+.vc-wcc-empty { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); padding: var(--p01-vc-space-8) 0; }
+/* ════════════════════════════════════════════════════════════
+   261111 视图侧 VC-28 · 时光回廊增强（2026-11-13）
+   ① 徽章墙分「已点亮 / 待点亮」两组，状态用文字角标而非只靠透明度
+   ② 时间轴轴点可点、键盘可达（div[role=button]，避开 Obsidian button 30px）
+   ③ 回廊 → 月视图的来源条 + 一键回路
+   ④ 概览条与三件套 ①②③ 序号，快速滑动能分辨读到第几块
+   配色只走既有主题变量与令牌，不引入外部 hex。
+   ════════════════════════════════════════════════════════════ */
+.vc-corridor-overview {
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-10);
+	border-left: 3px solid var(--interactive-accent);
+	border-radius: var(--p01-vc-radius-xs);
+	background: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-primary));
+}
+.vc-corridor-overview-label {
+	margin-right: var(--p01-vc-space-4);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+.vc-story-step {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	line-height: 1;
+	color: var(--interactive-accent);
+}
+.vc-story-dot:focus-visible,
+.vc-corridor-badge:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+.vc-corridor-grouphead {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-4) var(--p01-vc-space-8);
+	margin: var(--p01-vc-space-12) 0 var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-4) var(--p01-vc-space-8);
+	border-left: 3px solid var(--p01-vc-moss);
+	border-radius: var(--p01-vc-radius-xs);
+	background: color-mix(in srgb, var(--p01-vc-moss) 10%, var(--background-primary));
+}
+.vc-corridor-grouphead.is-locked {
+	border-left-color: var(--background-modifier-border);
+	background: color-mix(in srgb, var(--background-modifier-border) 22%, var(--background-primary));
+}
+.vc-corridor-groupmark {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-corridor-grouplabel {
+	font-size: var(--p01-vc-fs-lg);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+.vc-corridor-grouphint {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+}
+.vc-corridor-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: var(--p01-vc-space-8);
+}
+.vc-corridor-badge {
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	border: 1px solid var(--background-modifier-border);
+	border-left: 3px solid var(--p01-vc-moss);
+	border-radius: var(--p01-vc-radius);
+	background: var(--background-primary);
+}
+.vc-corridor-badge.is-locked {
+	border-left-color: var(--background-modifier-border);
+	opacity: 0.78;
+}
+.vc-corridor-badge.is-jumpable { cursor: pointer; }
+.vc-corridor-badge.is-jumpable:hover { border-color: var(--interactive-accent); }
+.vc-corridor-badge-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+}
+.vc-corridor-badge-icon { font-size: 15px; line-height: 1; }
+.vc-corridor-badge-title {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+.vc-corridor-badge-state {
+	flex: 0 0 auto;
+	margin-left: auto;
+	padding: 0 var(--p01-vc-space-4);
+	border-radius: var(--p01-vc-radius-pill);
+	font-size: var(--p01-vc-fs-2xs);
+	white-space: nowrap;
+	color: color-mix(in srgb, var(--p01-vc-moss) 62%, var(--text-normal));
+	background: color-mix(in srgb, var(--p01-vc-moss) 18%, transparent);
+}
+.vc-corridor-badge-state.is-locked {
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+}
+.vc-corridor-badge-text {
+	margin-top: var(--p01-vc-space-4);
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.55;
+	color: var(--text-muted);
+}
+.vc-corridor-badge-foot {
+	margin-top: var(--p01-vc-space-6);
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+}
+.vc-corridor-origin {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-6);
+	margin-bottom: var(--p01-vc-space-10);
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-10);
+	border-left: 3px solid var(--interactive-accent);
+	border-radius: var(--p01-vc-radius-xs);
+	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+	font-size: var(--p01-vc-fs-xs);
+}
+.vc-corridor-origin-mark {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--interactive-accent);
+}
+.vc-corridor-origin-text {
+	flex: 1 1 160px;
+	min-width: 0;
+	color: var(--text-normal);
+}
+/* 平台坑：app.css 的 button:not(.mod-cta):not(.mod-warning) 特异性 0,2,1，
+   单类选择器压不住 —— 真渲染实测按钮仅 13px 高、背景被换成 neutral，故关键属性提权。 */
+.vc-corridor-origin-btn {
+	flex: 0 0 auto;
+	height: 28px !important;
+	min-height: 28px !important;
+	padding: 0 var(--p01-vc-space-10) !important;
+	font-size: var(--p01-vc-fs-2xs) !important;
+	color: var(--text-on-accent) !important;
+	background: var(--interactive-accent) !important;
+	border: none !important;
+	border-radius: var(--p01-vc-radius-pill) !important;
+	box-shadow: none !important;
+	cursor: pointer;
+}
+.vc-corridor-origin-close {
+	flex: 0 0 auto;
+	width: 28px !important;
+	height: 28px !important;
+	min-height: 28px !important;
+	padding: 0 !important;
+	font-size: var(--p01-vc-fs-xs) !important;
+	color: var(--text-muted) !important;
+	background: transparent !important;
+	border: 1px solid var(--background-modifier-border) !important;
+	border-radius: var(--p01-vc-radius-xs) !important;
+	box-shadow: none !important;
+	cursor: pointer;
+}
+.vc-wcc-stats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--p01-vc-space-sm);
+}
+.vc-wcc-stat-value {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+}
+.vc-wcc-stat-label {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+.vc-wcc-stat.is-add .vc-wcc-stat-value { color: var(--p01-vc-pos); }
+.vc-wcc-stat.is-remove .vc-wcc-stat-value { color: var(--p01-vc-red); }
+.vc-wcc-stat.is-files .vc-wcc-stat-value { color: var(--interactive-accent); }
+.vc-wcc-stat.is-days .vc-wcc-stat-value { color: var(--p01-vc-amber); }
+.vc-wcc-svg { width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+.vc-wcc-grid { stroke: var(--background-modifier-border); stroke-width: 1; opacity: .65; }
+.vc-wcc-axis { stroke: var(--background-modifier-border); stroke-width: 1.5; }
+.vc-wcc-ylabel { fill: var(--text-faint); font-size: var(--p01-vc-fs-2xs); font-variant-numeric: tabular-nums; }
+.vc-wcc-ylabel.is-files { fill: color-mix(in srgb, var(--interactive-accent) 70%, var(--text-faint)); }
+.vc-wcc-axis-title { fill: var(--text-muted); font-size: var(--p01-vc-fs-2xs); font-weight: 600; }
+.vc-wcc-axis-title.is-files { fill: color-mix(in srgb, var(--interactive-accent) 70%, var(--text-muted)); }
+.vc-wcc-xdate { fill: var(--text-muted); font-size: var(--p01-vc-fs-2xs); font-variant-numeric: tabular-nums; }
+.vc-wcc-xlabel { fill: var(--text-normal); font-size: var(--p01-vc-fs-xs); font-weight: 600; }
+.vc-wcc-bar-add, .vc-wcc-bar-remove, .vc-wcc-bar-files { opacity: .92; }
+.vc-wcc-bar-add { fill: var(--p01-vc-pos); }
+.vc-wcc-bar-remove { fill: var(--p01-vc-red); }
+.vc-wcc-bar-files { fill: var(--interactive-accent); opacity: .72; }
+.vc-wcc-legend { gap: var(--p01-vc-space-md); }
+/* ===== 变动日历月视图：统计卡 + 可读热力 + 条宽编码（2026-11-17） ===== */
+.vc-cal-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--p01-vc-space-sm);
+	margin-bottom: var(--p01-vc-space-md);
+}
+.vc-cal-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--p01-vc-space-2);
+	padding: var(--p01-vc-space-10);
+	border-radius: var(--p01-vc-radius-lg);
+	background: color-mix(in srgb, var(--background-secondary) 72%, var(--background-primary));
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	min-width: 0;
+}
+.vc-cal-stat-value {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+}
+.vc-cal-stat-label { font-size: var(--p01-vc-fs-2xs); color: var(--text-muted); white-space: nowrap; }
+.vc-cal-stat-sub { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); }
+.vc-cal-cell-count {
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--p01-vc-moss-text);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.vc-cal-bar {
+	position: absolute;
+	left: var(--p01-vc-space-8);
+	bottom: 6px;
+	height: 4px;
+	border-radius: var(--p01-vc-radius-pill);
+	opacity: .95;
+	pointer-events: none;
+}
+.vc-cal-legend-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--p01-vc-space-sm); width: 100%; }
+.vc-cal-legend-row + .vc-cal-legend-row { margin-top: var(--p01-vc-space-4); }
+.vc-cal-legend-swatch { width: var(--p01-vc-space-8); height: var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-xs); display: inline-block; }
+.vc-cal-bar.is-added, .vc-cal-legend-swatch.is-added { background: var(--p01-vc-green); }
+.vc-cal-bar.is-modified, .vc-cal-legend-swatch.is-modified { background: var(--p01-vc-amber); }
+.vc-cal-bar.is-deleted, .vc-cal-legend-swatch.is-deleted { background: var(--p01-vc-red); }
+.vc-cal-bar.is-unknown { background: var(--p01-vc-moss); }
+/* ===== 2026-11-17：月历周次列 + 本周时间轴 + 暂存区筛选区重排 ===== */
+.vc-cal-weeknum {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: color-mix(in srgb, var(--background-secondary) 70%, var(--background-primary));
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-2xs);
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	user-select: none;
+	transition: background 120ms ease, color 120ms ease;
+}
+.vc-cal-weeknum:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.vc-cal-weeknum.is-current { color: var(--p01-vc-amber); font-weight: 700; }
+.vc-cal-weeknum.is-selected {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+	font-weight: 700;
+}
+.vc-cal-weeknum.is-head { cursor: default; color: var(--text-muted); font-weight: 600; background: transparent; }
+.vc-wcc-timeline { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); border-top: 1px solid var(--background-modifier-border); padding-top: var(--p01-vc-space-md); }
+.vc-wcc-tl-title { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-normal); }
+.vc-wcc-tl-empty { font-size: var(--p01-vc-fs-md); color: var(--text-faint); }
+.vc-wcc-tl-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-wcc-tl-row {
+	display: grid;
+	grid-template-columns: 52px minmax(0, 1fr);
+	gap: var(--p01-vc-space-md);
+	padding: var(--p01-vc-space-8);
+	border-radius: var(--p01-vc-radius-md);
+	/* 2026-11-29 日期条卡片框：灰度分层（行比卡片深一档）+ 极淡新拟态，边界可辨但不抢内容 */
+	background: color-mix(in srgb, var(--background-secondary) 88%, var(--background-primary));
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--background-modifier-border) 36%, transparent), inset 0 1px 0 color-mix(in srgb, var(--background-primary) 80%, transparent);
+}
+.vc-wcc-tl-date { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); align-items: flex-start; }
+.vc-wcc-tl-md { font-size: var(--p01-vc-fs-md); font-weight: 700; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.vc-wcc-tl-wd { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); }
+.vc-wcc-tl-main { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); min-width: 0; }
+.vc-wcc-tl-summary { font-size: var(--p01-vc-fs-md); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-wcc-tl-files { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-4); min-width: 0; }
+.vc-wcc-tl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-wcc-tl-dot { flex: 0 0 auto; width: var(--p01-vc-space-6); height: var(--p01-vc-space-6); border-radius: 50%; background: var(--p01-vc-moss); }
+.vc-wcc-tl-file.is-added .vc-wcc-tl-dot { background: var(--p01-vc-green); }
+.vc-wcc-tl-file.is-modified .vc-wcc-tl-dot { background: var(--p01-vc-amber); }
+.vc-wcc-tl-file.is-deleted .vc-wcc-tl-dot { background: var(--p01-vc-red); }
+.vc-wcc-tl-file.is-renamed .vc-wcc-tl-dot { background: var(--text-accent); }
+.vc-wcc-tl-more { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); }
+.vc-cal-month .vc-cal-cell-d { position: absolute; top: 5px; right: 6px; line-height: 1; }
+.vc-cal-month .vc-cal-cell-count { position: absolute; left: 6px; bottom: 6px; font-size: 11px; line-height: 1; }
+.vc-cal-month .vc-cal-bar { left: 6px; bottom: 2px; height: 2px; opacity: .6; }
+/* 变动日历移动端适配（阶段 7.2）：年视图 3 列迷你日历并排在窄屏严重溢出，改单列堆叠 */
+@media (max-width: 640px) {
+.vc-cal-year {
+		grid-template-columns: 1fr !important; /* 每列内还有 7 列，3 列并排必溢出 → 单列堆叠 */
+		gap: var(--p01-vc-space-8) !important;
+	}
+.vc-cal-month,
+	.vc-cal-cell {
+		min-width: 0 !important; /* 解除 grid 子项 min-width:auto 下限，7 列 1fr 收缩到视口 */
+	}
+.vc-cal-cell {
+		min-height: 46px !important;
+	}
+.vc-calendar-root {
+		overflow-x: hidden !important; /* 安全网 */
+	}
+}
+@media (max-width: 640px) {
+.vc-wcc-link { font-size: var(--p01-vc-fs-2xs); }
+.vc-wcc-range { display: none; }
+}
+/* 触摸目标 ≥40px：只锁 height 会被「行内小按钮」撑成竖条，故宽高都给 */
+@media (max-width: 640px) {
+.vc-corridor-origin-btn { height: 40px !important; min-height: 40px !important; }
+.vc-corridor-origin-close { width: 40px !important; height: 40px !important; min-height: 40px !important; }
+.vc-corridor-grid { grid-template-columns: 1fr; }
+.vc-corridor-grouphint { flex-basis: 100%; }
+}
+/* ═══ P0（2026-11-14）：设置页 17 个 tab 在 360px 折 5–6 行，吃掉首屏 ═══
+   窄屏改单行横向滚动，sticky 保留；激活 tab 由 settings.ts 滚入视野。 */
+@media (max-width: 640px) {
+/* P2（2026-11-14）：Obsidian 关闭键默认 30px，手机达不到 40px 触摸目标。
+	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
+	.modal:has(.vc-shell) .modal-close-button,
+	.modal:has(.vc-error-log-panel) .modal-close-button {
+		width: 40px !important;
+		height: 40px !important;
+	}
+/* 2026-11-17 周次列：窄屏星期竖排 + 周次列收窄，不再挤压 7 列日期。 */
+	.vc-cal-month .vc-cal-wd { writing-mode: vertical-rl; text-orientation: mixed; }
+.vc-cal-weeknum { padding: 0; font-size: var(--p01-vc-fs-2xs); }
+.vc-wcc-tl-row { grid-template-columns: 38px minmax(0, 1fr); }
+}

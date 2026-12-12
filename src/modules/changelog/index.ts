@@ -18,6 +18,7 @@ import { IncompleteNotesView } from "./ports/01/views/incomplete-notes-view.ts";
 import { ChangelogPanelView } from "./ports/01/views/changelog-panel-view.ts";
 import { KnowledgeMapView } from "./ports/01/views/knowledge-map-view.ts";
 import { ChangelogExplorerView } from "./ports/01/views/changelog-explorer-view.ts";
+import { CalendarView } from "./ports/01/views/calendar-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -157,8 +158,20 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "变动浏览器",
       );
 
+      // M3-11：时光回廊（日历）。51.8KB 那类中型件里最"重后端"的一件：闭包 40 文件、边际 9 文件 125KB。
+      // 依赖面只有四个 —— `store`（真实例）、`settings.chronicleEnabled`（旧默认 true，已进 STATE_FIELDS，
+      // 不进表视图会当"编年史关了"、页签静默消失）、`saveSettings`（切页签时记状态）、
+      // `changeSource`（**仍是 null**：月份格里的变动数、当日改动清单要靠它，没后端就停在空态）。
+      // 顺带落下 01 的"故事层"：`corridor-story`（走廊）、`core/chronicle-story`（编年史）、`ui/diff-view`、
+      // `ui/week-change-chart` —— 后面的 dashboard 与 doc-dup 还要用，先落一次。
+      ctx.views.register(
+        "vault-changelog-calendar",
+        (leaf) => new CalendarView(leaf as WorkspaceLeaf, host as never),
+        "时光回廊",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 14/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器）",
+        "模块壳就位 · 01 搬迁件 15/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊）",
       );    },
     onunload(): void {
       for (const off of disposers) off();
