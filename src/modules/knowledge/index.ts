@@ -11,6 +11,7 @@ import { LighthouseSidebarViewWrapper } from "./ports/02/views/LighthouseSidebar
 import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
 import { StatsViewWrapper } from "./ports/02/views/StatsView/index.tsx";
 import { StarMapViewWrapper } from "./ports/02/views/StarMapView/index.tsx";
+import { RecycleBinViewWrapper } from "./ports/02/views/RecycleBinView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -77,7 +78,17 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "星图",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 4/17（灯塔检索 + 笔记管家 + 统计视图 + 星图）");
+      // M3-28：回收站（recycle-bin-view，02 第五个 React 视图，闭包 55 文件）。
+      // 主界面只读（读墓碑列表展示）；「移入回收站」走 plugin.deleteBlock?.（软调用，host 已接
+      // BlockService 真写面），「恢复」走 recycleBinStore → vault.process。这是写面窄面立项后的
+      // 第一个写面视图：门面已开 vault.process + workspace.openLinkText。
+      ctx.views.register(
+        "recycle-bin-view",
+        (leaf) => new RecycleBinViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "回收站",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 5/17（灯塔检索 + 笔记管家 + 统计视图 + 星图 + 回收站）");
     },
     onunload(): void {
       for (const off of disposers) off();

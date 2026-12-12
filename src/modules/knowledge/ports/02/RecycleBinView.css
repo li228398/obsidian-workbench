@@ -1,0 +1,32 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/RecycleBinView/index.tsx · 命中类名 73 个 · 本轮新增规则 6 条（族内共 19 条，其余已在别的搬迁件里） · 变量 7 + 8 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-radius-md --p02-hb-font-size-lg --p02-hb-font-size-xs --p02-hb-font-size-xl --p02-hb-radius-lg --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-bottom-safe: 0px;
+}
+/* ========== 内容重复检测 · Flat Diff 对比 ========== */
+.hb-dup-diff { display: flex; gap: 10px; }
+.hb-dup-diff-col { flex: 1; min-width: 0; }
+.hb-dup-text {
+  font-size: var(--p02-hb-font-size-sm);
+  line-height: 1.6;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--background-secondary);
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--background-modifier-border);
+}
+.hb-dup-equal { background: rgba(34,197,94,0.28); border-radius: 2px; }
+.hb-dup-del { background: rgba(239,68,68,0.28); border-radius: 2px; }
+.hb-dup-ins { background: rgba(239,68,68,0.28); border-radius: 2px; }
+@media (max-width: 600px){
+.hb-dup-diff { flex-direction: column; }
+.hb-dup-text { max-height: 180px; }
+}

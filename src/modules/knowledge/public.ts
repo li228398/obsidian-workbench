@@ -52,12 +52,21 @@ export interface KnowledgeAppPort {
     getMarkdownFiles(): TFile[];
     getAbstractFileByPath(path: string): TAbstractFile | null;
     read(file: TFile): Promise<string>;
+    /**
+     * 写面窄面（M3-28 起开）：原子改写用户笔记。只暴露给 02 的 BlockService（编辑/删除高亮块）
+     * 与 recycleBinStore（恢复写回）。安全由搬迁件自身的闸门保证：withFileWriteLock + H4 双重锚点
+     * 校验 + 写前回读 + 身份边界双校验 + 单锚点校验（见 BlockService.updateBlockInFile / deleteBlock）。
+     * 不裸开 vault.modify/create —— 那两条按调用点逐条立项，本批不开。
+     */
+    process(file: TFile, fn: (data: string) => string): Promise<string>;
   };
   readonly metadataCache: {
     getFileCache(file: TFile): unknown;
   };
   readonly workspace: {
     on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
+    /** 只读导航：按 `#^id` 锚点打开并定位（回收站 / 统计 / 星图跳块共用） */
+    openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
   };
 }
 
@@ -82,6 +91,7 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
       getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
       read: (file) => app.vault.read(file),
+      process: (file, fn) => app.vault.process(file, fn),
     },
     metadataCache: {
       getFileCache: (file) => app.metadataCache.getFileCache(file),
@@ -93,6 +103,8 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
             on(event: string, cb: (...data: unknown[]) => unknown): EventRef;
           }
         ).on(name, callback),
+      openLinkText: (linktext, sourcePath, newLeaf) =>
+        app.workspace.openLinkText(linktext, sourcePath, newLeaf),
     },
   };
 }

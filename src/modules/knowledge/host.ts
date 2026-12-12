@@ -20,6 +20,9 @@ import {
   scanAllFiles,
 } from "./ports/02/core/storage.ts";
 import type { HighlightBlock, PluginSettings } from "./ports/02/types.ts";
+import { BlockService, type BlockServiceContext } from "./ports/02/services/BlockService.ts";
+import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
+import { removeBlockData } from "./ports/02/core/memory/analyticsStorage.ts";
 
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
 export interface LegacyKnowledgeHost {
@@ -45,12 +48,23 @@ export interface LegacyKnowledgeHost {
    * 块若已删，Obsidian 正常打开文件只是不精确定位，不崩；记缺口。
    */
   openFileAtLine(filePath: string, lineNumber?: number, blockId?: string): Promise<void>;
+  /**
+   * 删除高亮块（软删除：移入回收站，可回退）。M3-28 起接真写面——
+   * 委托 BlockService.deleteBlock，走 vault.process + H4 锚点校验闸门。
+   */
+  deleteBlock(blockId: string): Promise<void>;
+  /** 从当前 blocks 提取全部标签（纯读，去重排序，`#` 前缀） */
+  getAllTags(): string[];
+  /** 主题列表（settings.themes 的 name/color 映射，供 BlockService 编辑块候选） */
+  getAllThemes(): { name: string; color: string }[];
 }
 
 export function createLegacyKnowledgeHost(
   ctx: ModuleContext,
   services: { appPort: KnowledgeAppPort; manifest: KnowledgeManifest },
 ): LegacyKnowledgeHost {
+  // 写面服务实例：host 定义后构造（deleteBlock 经闭包延迟引用，运行时已就绪）
+  let blockService!: BlockService;
   const host: LegacyKnowledgeHost = {
     app: services.appPort,
     settings: { ...DEFAULT_SETTINGS, savedSearches: [] },
@@ -87,6 +101,44 @@ export function createLegacyKnowledgeHost(
     openFileAtLine: async (filePath, lineNumber) => {
       await ctx.navigate.openAt(filePath, lineNumber ?? 0);
     },
+    deleteBlock: (blockId) => blockService.deleteBlock(blockId),
+    getAllTags: () => {
+      const tags = new Set<string>();
+      for (const block of host.blocks) {
+        for (const tag of block.tags ?? []) {
+          tags.add(tag.startsWith("#") ? tag : `#${tag}`);
+        }
+      }
+      return Array.from(tags).sort();
+    },
+    getAllThemes: () =>
+      (host.settings.themes ?? []).map((t) => ({ name: t.name, color: t.color })),
   };
+
+  // 写面服务（M3-28）：BlockService 是 02 编辑/删除高亮块的唯一权威实现。
+  // ctx 里写面相关成员按「有据降级」补齐：refreshViews 合一无集中刷新通道 → 记日志跳过；
+  // runExclusiveData 在 settings 持久化未接前直接执行 mutator（data.json 锁暂缺，记缺口）；
+  // removeBlockData / generateFarewellMessage 复用已搬的纯函数。
+  blockService = new BlockService({
+    app: services.appPort as unknown as App,
+    blocks: host.blocks,
+    onBlocksChanged: (blocks) => {
+      host.blocks = blocks;
+      host.dataVersion += 1;
+    },
+    onSaveData: () => host.saveData(host.settings),
+    getAllTags: () => host.getAllTags(),
+    getAllThemes: () => host.getAllThemes(),
+    starMaxCount: host.settings.starMaxCount,
+    refreshViews: async () => {
+      ctx.log("02 refreshViews：合一无集中刷新通道，跳过（写面后视图各自 re-render）");
+    },
+    runExclusiveData: async (_io, mutator) => {
+      await mutator({});
+    },
+    removeBlockData: (id) => removeBlockData(id),
+    generateFarewellMessage: (block) => generateFarewellMessage(block),
+  });
+
   return host;
 }
