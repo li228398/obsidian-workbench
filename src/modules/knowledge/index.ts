@@ -18,6 +18,8 @@ import { SidebarViewWrapper } from "./ports/02/views/SidebarView/index.tsx";
 import { ReferenceManagerViewWrapper } from "./ports/02/views/ReferenceManagerView/index.tsx";
 import { MemoryEcoViewWrapper } from "./ports/02/views/MemoryEcoView/index.tsx";
 import { GrowthTrajectoryViewWrapper } from "./ports/02/views/GrowthTrajectoryView/index.tsx";
+import { FieldManorViewWrapper } from "./ports/02/views/FieldManorView/index.tsx";
+import { MemoriaViewWrapper } from "./ports/02/views/MemoriaView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -159,7 +161,24 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "时光档案",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 11/17（前 10 + 时光档案）");
+      // M3-34：大河田野（field-manor-view，02 第十二个 React 视图，闭包 70 文件/新搬 28）。
+      // 写面 vault.process/modify/create/createFolder 全走 M3-33 门面写面第二档（已开）；
+      // plugin.deleteBlock 走 host（M3-28 已接）；onEdit 走 showEditModal?. 软调用 → host 未接降级。
+      ctx.views.register(
+        "field-manor-view",
+        (leaf) => new FieldManorViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "大河田野",
+      );
+
+      // M3-34：闪念灵感（memoria-view，02 第十三个 React 视图，闭包 33 文件/新搬 3）。
+      // 写面 vault.create/createBinary/createFolder 走 M3-33 门面写面第二档（已开）。
+      ctx.views.register(
+        "memoria-view",
+        (leaf) => new MemoriaViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "闪念灵感",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 13/17（前 11 + 大河田野 + 闪念灵感）");
     },
     onunload(): void {
       for (const off of disposers) off();

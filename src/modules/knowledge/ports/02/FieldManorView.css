@@ -1,0 +1,42 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/FieldManorView/index.tsx · 命中类名 295 个 · 本轮新增规则 6 条（族内共 21 条，其余已在别的搬迁件里） · 变量 7 + 8 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-radius-md --p02-hb-font-size-lg --p02-hb-font-size-xs --p02-hb-font-size-xl --p02-hb-radius-lg --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-bottom-safe: 0px;
+}
+/* HZ-09 更多筛选折叠：默认收起，summary 本身也要有 36px 触摸目标 */
+.field-manor-view-container .fm-filter-more {
+  margin-top: 6px;
+}
+.field-manor-view-container .fm-filter-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--background-modifier-border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.field-manor-view-container .fm-filter-more > summary::-webkit-details-marker {
+  display: none;
+}
+.field-manor-view-container .fm-filter-more[open] > summary {
+  border-style: solid;
+  color: var(--text-normal);
+  background: var(--background-secondary);
+}
+.hb-flow-summary { flex-basis: 100%; text-align: left; margin-left: 0; }
+.hb-flow-rate { display: none; }

@@ -37,6 +37,15 @@ globalThis.CustomEvent = window.CustomEvent;
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 globalThis.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 0);
 globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+// jsdom 的 window.MutationObserver 不一定被挂到 Node 全局；FieldManorView 用它观察 body class 做主题切换。
+// 缺则补 no-op stub（冒烟不验主题观察，真机 Electron 自带）。
+globalThis.MutationObserver =
+  window.MutationObserver ??
+  class {
+    observe() {}
+    disconnect() {}
+    takeRecords() { return []; }
+  };
 
 /** Obsidian 给 DOM 元素加的那套快捷方法（项目里到处在用） */
 function installObsidianDom() {

@@ -71,6 +71,9 @@ export interface KnowledgeAppPort {
     createFolder(path: string): Promise<TAbstractFile>;
     createBinary(path: string, data: ArrayBuffer): Promise<TFile>;
     modify(file: TFile, data: string): Promise<void>;
+    /** 订阅 vault 文件事件（MemoriaView 监听 modify/delete/rename 刷新列表）；只读订阅，M3-34 开 */
+    on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
+    offref(ref: EventRef): void;
   };
   readonly metadataCache: {
     getFileCache(file: TFile): unknown;
@@ -112,6 +115,14 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
       createFolder: (path) => app.vault.createFolder(path),
       createBinary: (path, data) => app.vault.createBinary(path, data),
       modify: (file, data) => app.vault.modify(file, data),
+      on: (name, callback) =>
+        (
+          app.vault as unknown as {
+            on(event: string, cb: (...data: unknown[]) => unknown): EventRef;
+          }
+        ).on(name, callback),
+      offref: (ref) =>
+        (app.vault as unknown as { offref(ref: EventRef): void }).offref(ref),
     },
     metadataCache: {
       getFileCache: (file) => app.metadataCache.getFileCache(file),
