@@ -19,12 +19,17 @@ function fakeModule(id: WorkbenchModule["id"], onload: () => void = () => {}): W
   };
 }
 
-const reader = { get: <T,>(_moduleId: string, _key: string) => true as T, module: (_moduleId: string) => ({}) };
+const reader = {
+  get: <T,>(_moduleId: string, _key: string) => true as T,
+  module: (_moduleId: string) => ({}),
+  set: async (_moduleId: string, _key: string, _value: unknown) => {},
+};
 
 // HostOptions 现在还要视图表与数据源；单测里给最小替身
 const stubViews = { register: () => {}, has: () => false, ids: () => [] };
 const stubData = { wordIndex: {} as never };
-const hostOptions = (settings = reader) => ({ settings, views: stubViews, data: stubData });
+const stubNavigate = { openAt: async () => {} };
+const hostOptions = (settings = reader) => ({ settings, views: stubViews, data: stubData, navigate: stubNavigate });
 
 test("契约：三个模块 id 固定，没有第四个", () => {
   assert.deepEqual([...MODULE_IDS], ["changelog", "outline", "knowledge"]);
@@ -104,6 +109,9 @@ test("宿主：模块上下文把 moduleId 绑好，模块拿不到别的模块�
       module: (moduleId) => {
         calls.push(`module:${moduleId}`);
         return { a: 1 };
+      },
+      set: async (moduleId: string, key: string, value: unknown) => {
+        calls.push(`set:${moduleId}.${key}=${String(value)}`);
       },
     },
   });

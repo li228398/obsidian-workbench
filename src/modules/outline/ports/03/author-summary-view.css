@@ -1,0 +1,455 @@
+/* 03 搬迁件样式（由 scripts/port-03.mjs 从 legacy/03-超级大纲/src/styles.css 切出，不要手改） */
+/* 入口：author-summary-view.ts · 命中类名 93 个 · 本轮新增规则 55 条（族内共 351 条，其余已在别的搬迁件里） · 变量 55 个 */
+/* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-6 --ds-sp-3 --background-modifier-border --background-modifier-hover --background-secondary --ds-sp-1 --ds-hair-2 --background-secondary-alt --text-normal --ds-ico-2 --ds-fs-body --background-primary --ds-c-line --ds-r-3 --ds-hair-14 --ds-sp-4 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-fs-title --ds-c-line-soft --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-sp-6 --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-ff-serif --ds-fs-1 --ds-c-domain-author --ds-c-accent-deep --ds-fs-6 --ds-c-danger --ds-c-surface */
+:root {
+  --ds-sp-2: 8px;
+  --ds-fs-5: 20px;
+  --ds-fs-small: var(--ds-fs-2);
+  --text-muted: #636363;
+  --text-faint: #8A8A8A;
+  --ds-hair-10: 10px;
+  --ds-fs-meta: var(--ds-fs-1);
+  --ds-fs-display: var(--ds-fs-6);
+  --ds-hair-6: 6px;
+  --ds-sp-3: 12px;
+  --background-modifier-border: #D2D2D2;
+  --background-modifier-hover: #DFDFDF;
+  --background-secondary: #EAEAEA;
+  --ds-sp-1: 4px;
+  --ds-hair-2: 2px;
+  --background-secondary-alt: #E4E4E4;
+  --text-normal: #2A2A2A;
+  --ds-ico-2: 16px;
+  --ds-fs-body: var(--ds-fs-3);
+  --background-primary: #F0F0F0;
+  --ds-c-line: #d2d2d2;
+  --ds-r-3: 12px;
+  --ds-hair-14: 14px;
+  --ds-sp-4: 16px;
+  --ds-r-2: 8px;
+  --ds-c-accent: #6B8CA8;
+  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --ds-fs-title: var(--ds-fs-4);
+  --ds-c-line-soft: #dcdcdc;
+  --ds-hit: 26px;
+  --ds-fs-2: 12px;
+  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --ds-fs-4: 16px;
+  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ds-lh-title: 1.35;
+  --ds-sp-sm: var(--ds-sp-2);
+  --ds-r-chip: 6px;
+  --ds-dur-1: 120ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-color-accent: var(--ds-c-accent);
+  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
+  --ds-color-accent-deep: var(--ds-c-accent-deep);
+  --ds-sp-md: var(--ds-sp-3);
+  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --ds-sp-6: 24px;
+  --ds-sp-5: 20px;
+  --ds-ico-3: 24px;
+  --ds-fs-3: 14px;
+  --ds-ff-serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", STSong, "SimSun", serif;
+  --ds-fs-1: 11px;
+  --ds-c-domain-author: #3F6B6B;
+  --ds-c-accent-deep: #4F7490;
+  --ds-fs-6: 24px;
+  --ds-c-danger: #A26653;
+  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+}
+/* ==========================================================================
+   大纲收藏面板 Heading Bookmarks（v2.0.57+）
+   设计取向：列表密度优先。主行=标题，副行=定位/字数/时间，备注默认折叠为图标。
+   ========================================================================== */
+/* 视图根的定高 / 纵向布局 / 不滚动统一由 .vc-shell 负责（design/shell.ts），
+   这里不再重复声明 —— 原来每个视图各写一份，修一次漂一次。 */
+
+.hdbm-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-6);
+    padding: var(--ds-hair-10) var(--ds-sp-3) var(--ds-sp-2);
+    border-bottom: 1px solid var(--background-modifier-border);
+    flex-shrink: 0;
+}
+/* ===== 作者汇总视图（v2.0.75） ===== */
+/* 视图根几何由 .vc-shell 统一负责（design/shell.ts），此处不再声明。 */
+
+.hd-author-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+    padding: var(--ds-sp-2) var(--ds-hair-10);
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.hd-author-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--ds-sp-2) var(--ds-hair-10);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-10);
+}
+/* 顶部规模摘要：作者数 · 篇数 · 总字数（一行细字，不占卡片高度） */
+.hd-author-stats {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--ds-sp-1);
+    padding: 0 var(--ds-hair-2) var(--ds-hair-2);
+    font-size: 0.8em;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+}
+.hd-author-stats-sep {
+    color: var(--text-faint);
+}
+.hd-author-empty {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 0.85em;
+    line-height: 1.6;
+}
+/* flex: 0 0 auto 必须保留：父容器 .hd-author-list 是「定高 flex 列 + overflow-y:auto」，
+   子项默认 flex-shrink:1 会被压扁；本元素又有 overflow:hidden（最小高度退化为 0），
+   193 个分组会全被压成 1px 细线、文字被裁掉且无法点击。 */
+.hd-author-group {
+    flex: 0 0 auto;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.hd-author-grouphead {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-hair-6) var(--ds-hair-10);
+    background: var(--background-secondary);
+    cursor: pointer;
+    user-select: none;
+}
+.hd-author-grouphead:hover {
+    background: var(--background-modifier-hover);
+}
+.hd-author-caret {
+    flex: 0 0 auto;
+    color: var(--text-faint);
+}
+/* 文件夹图标：让作者分组头与「书籍大纲」的文件夹头观感一致 */
+.hd-author-folder-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-faded);
+}
+.hd-author-folder-icon svg {
+    width: 14px;
+    height: 14px;
+}
+/* 已收藏的作者分组：头部分层配色，滚动时更容易辨认 */
+.hd-author-group.is-fav .hd-author-grouphead {
+    background: var(--background-secondary-alt);
+}
+.hd-author-name {
+    font-weight: 700;
+    color: var(--text-normal);
+}
+.hd-author-count {
+    font-size: 0.8em;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+}
+.hd-author-works {
+    display: flex;
+    flex-direction: column;
+}
+/* 2026-11-29：条目之间靠 1px 分隔线（不加 gap/margin），但条目**内部**上下留白——
+   原 padding 4px + row-gap 2px 让两行字贴着分隔线、一眼密密麻麻。现上下各 10px、行间 5px，
+   行高由 45px 增到 60px，读起来有呼吸但不散。 */
+/* 批13：.hd-author-work 多波定义已并入末波 */
+
+.hd-author-work:hover {
+    background: var(--background-modifier-hover);
+}
+.hd-author-work:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -1px;
+}
+/* 批13：.hd-author-worktitle 多波定义已并入末波 */
+
+/* 批13：.hd-author-file 多波定义已并入末波 */
+
+/* 文章字数：与来源文件同在第二行，靠右对齐，弱化到不抢标题 */
+.hd-author-workwords {
+    flex-shrink: 0;
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+/* 批13：.hd-author-norm-empty 多波定义已并入末波 */
+
+/* 批13：.hd-author-norm-bar 多波定义已并入末波 */
+
+/* 作品行上下两行制（2026-10-02 起桌面端同样生效，用户确认桌面也会挤成省略号）：
+   标题独占第一行且允许换行，合著标 + 来源文件自然落到第二行 */
+.hd-author-file {
+    flex-shrink: 0;
+    color: var(--text-faint);
+    font-size: 0.85em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+.hd-author-work {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-hair-6) var(--ds-hair-10);
+    cursor: pointer;
+    border-top: 1px solid var(--background-modifier-border);
+    font-size: 0.95em;
+    flex-wrap: wrap;
+    min-height: 0;
+    row-gap: 5px;
+}
+.hd-author-worktitle {
+    min-width: 0;
+    color: var(--text-normal);
+    flex: 1 1 100%;
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+}
+/* 组内最后一本不再画底分割线（下一组头部自带间距） */
+.hd-author-works > .hd-book-row:last-child {
+    border-bottom: none;
+}
+/* ===== 书籍条目视图（2026-11-08） ===== */
+/* 视图根几何由 .vc-shell 统一负责（design/shell.ts），此处不再声明。 */
+
+/* 批 23：搜索整宽一行 + 两个下拉并肩一行（口径在文件末） */
+
+.hd-bke-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* 组间 12px > 组内 2px（间距铁律）；底部多留 4px，滚到底不贴边 */
+    padding: var(--ds-sp-2) var(--ds-hair-10) var(--ds-sp-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-3);
+}
+.vc-shell-head {
+    flex: 0 0 auto;
+    min-height: 0;
+    position: static;
+}
+/* 未用头卡区的视图（如书籍大纲：卡随内容滚）留一个空 div，别让 gap 在顶上撑出一条空缝 */
+.vc-shell-head:empty { display: none; }
+.vc-shell-body,
+.vc-shell-zone {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--background-primary);
+    border: 1px solid var(--ds-c-line, var(--background-modifier-border));
+    border-radius: 10px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.vc-shell-body {
+    flex: 1 1 auto;
+    position: relative;
+}
+/* 额外卡片模块：日历 / 指标条 / 说明卡，放几块就是几张卡，与列表卡同材质 */
+.vc-shell-zone {
+    flex: 0 0 auto;
+}
+.vc-shell-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+/* ⚠️ 侧栏里 .vc-shell 就是 .view-content 本身，它的高度和内边距都来自平台：
+     · 高度：`.view-content{height:100%}`（主区分支还有 calc(100% - --header-height)）
+     · 内边距：`.workspace-leaf-content .view-content{padding:12px 12px 32px}` —— 特异性 (0,2,0)
+   这两条都会盖掉骨架自己的 `padding:8px`（0,1,0），并让卡片区缩在半截、底栏离真底部
+   还差一大截（2026-12-10 实机：链接体检只占上半屏，其余视图因内容长看不出）。
+   正解：不跟平台比 height，改成吃 `.workspace-leaf-content`（flex column）的剩余空间，
+   同时用更高特异性把内边距收回来 —— 这样有没有导航卡、有没有 header 都对。 */
+.workspace-leaf-content .view-content.vc-shell {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: var(--ds-sp-2);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+/* 主题 / 片段可能把 leaf 的 flex 改掉（改成 block 或换方向），那样 flex:1 就没有父级可依、
+   卡片区一定缩成内容高。这里显式兜住容器本身，保证骨架的 flex 链成立。
+   2026-12-10 实机实测：`.workspace-leaf` 是 776 高，`.workspace-leaf-content` 却只有
+   258（`height:100%` 在这里没算出父高），于是视图根只拿到 213 → 卡片区缩在上半截。
+   所以这里**不依赖百分比**：骨架在 mountShell() 时把 leaf 的实测高度写进 `--vc-leaf-h`
+   （design/shell.ts 的 fitShellToLeaf，带 ResizeObserver 跟侧栏拖拽更新），这条规则用它定高。
+   变量还没写时回落到 100%（= 平台的老行为），只闪一帧，不影响观感。 */
+.workspace-leaf-content:has(> .view-content.vc-shell) {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    height: var(--vc-leaf-h, 100%);
+    min-height: 0;
+    overflow: hidden;
+}
+/* 列表卡里的子块默认不压缩：行 / 选择行 / 底栏按自身高度占位，
+   只有滚动层吃剩余空间 —— 否则内容块会被 flex 压扁，列表就「滚不动」了。 */
+.vc-shell-body > * {
+    flex-shrink: 0;
+}
+/* 滚动层本身若是 flex 纵向（书籍大纲的 .fov-root），子块也不许被压缩 ——
+   压缩后内容正好填满一屏，滚动条永远不出现，列表就「滚不动」了。 */
+.vc-shell-scroll > * {
+    flex-shrink: 0;
+}
+/* ===== R-B3 · 作者汇总 / 短书籍 / 大纲看板 / 体检中心 图标线性化（2026-12-05） =====
+   三角、收藏星、⇅ 换位、↗ 跳转、▤ 文件、↑↓ 涨跌、⚠ 警告全部换成 Lucide 线性图标；
+   「★N」是评分语义文本，保留不换。 */
+
+.hd-author-caret,
+.hd-bke-caret {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-faint);
+}
+.hd-author-caret svg,
+.hd-bke-caret svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.9;
+}
+/* 批37：容器查询要有容器 —— 视图根自报宽度，与窗口解耦（.hdd-hc 早在 10706 已声明）。 */
+.hdbm-root,
+.hd-author-view,
+.hd-bkeview,
+.hd-wc { container-type: inline-size; }
+/* 卡片体的搜索行在收起态整块隐藏后，列表要独占剩余高度 */
+.hd-author-view > .hd-author-list {
+    min-height: 0;
+}
+/* 分组卡体：实边框 + 圆角，组与组之间只隔 8px 空白 */
+:is(.hd-group, .hd-author-group, .hd-bke-group) {
+    border: 1px solid var(--ds-c-line);
+    border-radius: var(--ds-r-2);
+    background: var(--background-primary);
+    overflow: hidden;
+}
+:is(.hd-group, .hd-author-group, .hd-bke-group):not(:first-child) { margin-top: 8px; }
+/* 组头：深色封面行。它是一段区域的「封面」，与条目不是同一物种 */
+:is(.hd-group-head, .hd-author-grouphead, .hd-bke-grouphead) {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    min-height: 38px;
+    padding: 7px 10px;
+    background: var(--ds-color-accent-deep);
+    color: var(--text-on-accent, #fbf8f1);
+    cursor: pointer;
+    user-select: none;
+    border-radius: 0;
+}
+:is(.hd-group-head, .hd-author-grouphead, .hd-bke-grouphead):hover {
+    background: color-mix(in srgb, var(--ds-color-accent-deep) 86%, #000);
+}
+/* 收藏：只提亮一档，不换色相（换色相会与「域色」抢通道） */
+:is(.hd-author-group, .hd-bke-group).is-fav :is(.hd-author-grouphead, .hd-bke-grouphead) {
+    background: color-mix(in srgb, var(--ds-color-accent-deep) 84%, #fff 16%);
+}
+/* 组头里的次级元素一律反白并降饱和，不跟组名抢 */
+:is(.hd-author-caret, .hd-bke-caret, .hd-group-caret),
+:is(.hd-author-folder-icon, .hd-bke-folder-icon, .hd-group-icon),
+:is(.hd-author-star, .hd-bke-star) {
+    color: color-mix(in srgb, var(--text-on-accent, #fff) 70%, transparent);
+}
+:is(.hd-author-folder-icon, .hd-bke-folder-icon, .hd-group-icon) svg { width: 16px; height: 16px; }
+/* 组名：衬线 + 600 + 字距，字号比条目大一档 —— 层级的第一信号 */
+:is(.hd-author-name, .hd-bke-groupname, .hd-group-name) {
+    font-family: var(--ds-ff-serif);
+    font-size: var(--ds-fs-3);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+    color: var(--text-on-accent, #fbf8f1);
+}
+/* 组头计数：做成反白小胶囊 */
+:is(.hd-author-count, .hd-bke-groupcount, .hd-group-count) {
+    font-size: var(--ds-fs-1);
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--text-on-accent, #fff) 76%, transparent);
+    background: color-mix(in srgb, var(--text-on-accent, #fff) 14%, transparent);
+    border-radius: 5px;
+    padding: 0 5px;
+    line-height: 16px;
+}
+/* 组体与条目 */
+:is(.hd-author-works, .hd-bke-rows, .hd-group-body) {
+    display: flex;
+    flex-direction: column;
+}
+:is(.hd-author-work, .hd-bke-row, .hd-group-row) {
+    border-top: 1px solid var(--ds-c-line-soft);
+    padding: 9px 11px;
+    gap: var(--ds-sp-1);
+}
+:is(.hd-author-works, .hd-bke-rows, .hd-group-body) > :first-child { border-top: none; }
+/* 条目标题：最多三行（长标题不再一截就没） */
+:is(.hd-author-worktitle, .hd-bke-title, .hd-group-row-title) {
+    font-size: var(--ds-fs-2);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+:is(.hd-author-file, .hd-bke-doc, .hd-bke-meta, .hd-group-row-meta) { font-size: var(--ds-fs-1); }
+:is(.hd-author-workwords, .hd-bke-words) { font-size: var(--ds-fs-1); }
+/* ================================================================
+   批40 · 域色只染分组行的图标
+   ----------------------------------------------------------------
+   深底组头上直接画 L*≈40 的域色会糊成一团（域色比组头还暗），
+   所以取「域色 42% + 反白 58%」：色相还认得出，亮度够读。
+   浅底的分组头（书籍大纲的子文件夹）才用整格域色。
+   文字一律不染色 —— 彩色文字会让整列读起来像标签页，不像目录。
+   ================================================================ */
+.hd-author-group .hd-author-folder-icon {
+    color: color-mix(in srgb, var(--ds-c-domain-author) 42%, var(--text-on-accent, #fff));
+}
+/* ================================================================
+   批43 · 套一按视图根提权重述（短书籍终于生效）
+   ----------------------------------------------------------------
+   量具给的结论：批42 把通用层挪到末波还不够 —— 顺序只在**特异性相等**时才有用。
+   通用层用 `:is(.hd-group, .hd-author-group, .hd-bke-group)` 只有 0,1,0，
+   而旧波次是 `.hd-bkeview .hd-bke-group`(0,2,0) 与
+   `.hd-bkeview .hd-bke-rows .hd-bke-row`(0,3,0)，照样压过去。
+   这里用同样的「视图根 + 部件」写法重述一遍，靠后 + 同重 → 才真能赢。
+   ================================================================ */
+.hd-bkeview .hd-bke-group {
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 var(--ds-hair-10);
+    padding: 0;
+    border: 1px solid var(--ds-c-line);
+    border-radius: var(--ds-r-2);
+    background: var(--background-primary);
+    box-shadow: none;
+}

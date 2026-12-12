@@ -9,6 +9,7 @@ import { isModuleId, MODULE_LABEL, MODULE_ORDER, type ModuleId, type WorkbenchMo
 export interface SettingsReader {
   get<T>(moduleId: string, key: string): T;
   module(moduleId: string): Record<string, unknown>;
+  set(moduleId: string, key: string, value: unknown): Promise<void>;
 }
 
 export interface HostOptions {
@@ -17,6 +18,7 @@ export interface HostOptions {
   readonly log?: (message: string) => void;
   readonly views: import("../views/registrar.ts").ViewRegistrar;
   readonly data: import("./contract.ts").ModuleContext["data"];
+  readonly navigate?: import("./contract.ts").ModuleContext["navigate"];
 }
 
 export interface LoadReport {
@@ -116,11 +118,18 @@ export class ModuleHost {
       settings: {
         get: <T>(key: string): T => this.options.settings.get<T>(id, key),
         module: () => this.options.settings.module(id),
+        set: (key: string, value: unknown) => this.options.settings.set(id, key, value),
       },
       events: this.events,
       log: (message: string) => this.log(`[${id}] ${message}`),
       views: this.options.views,
       data: this.options.data,
+      // 没配跳转能力时给一个会明说的替身，别让模块静默失效
+      navigate: this.options.navigate ?? {
+        openAt: async (path: string) => {
+          this.log(`[${id}] 没有配置跳转能力，无法打开 ${path}`);
+        },
+      },
     };
   }
 }

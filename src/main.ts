@@ -2,7 +2,7 @@
 // 接线层：读盘 → 建注册表/仓库/视图表/数据源 → 装三个模块 → 挂设置页与命令 → 把库事件转成工作台事件。
 // 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
 
-import { Notice, Plugin } from "obsidian";
+import { MarkdownView, Notice, Plugin, TFile } from "obsidian";
 import type { TAbstractFile, ViewCreator, WorkspaceLeaf } from "obsidian";
 
 import { SettingsRegistry } from "./core/settings/registry.ts";
@@ -41,9 +41,11 @@ export default class WorkbenchPlugin extends Plugin {
       settings: {
         get: (moduleId, key) => this.store.get(moduleId, key),
         module: (moduleId) => this.store.module(moduleId),
+        set: (moduleId, key, value) => this.store.set(moduleId, key, value),
       },
       views: this.views,
       data: { wordIndex },
+      navigate: { openAt: (path, line) => this.openAt(path, line) },
       log: (message) => console.log(`[workbench] ${message}`),
     });
 
@@ -121,6 +123,25 @@ export default class WorkbenchPlugin extends Plugin {
         bus.emit({ type: "file-changed", path: pathOf(file), kind: "rename" }),
       ),
     );
+  }
+
+  /** 跳转：打开某篇笔记并把光标落到第 line 行（0 基）。模块只能通过 navigate 调到它 */
+  private async openAt(path: string, line?: number): Promise<void> {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) {
+      new Notice(`找不到笔记：${path}`);
+      return;
+    }
+    const leaf = this.app.workspace.getLeaf(false);
+    await leaf.openFile(file, { active: true });
+    if (typeof line !== "number") return;
+    const view = leaf.view;
+    if (!(view instanceof MarkdownView)) return;
+    const editor = view.editor;
+    const target = Math.max(0, Math.min(Math.trunc(line), Math.max(0, editor.lineCount() - 1)));
+    const pos = { line: target, ch: 0 };
+    editor.setCursor(pos);
+    editor.scrollIntoView({ from: pos, to: pos }, true);
   }
 
   private async openView(viewType: string): Promise<void> {

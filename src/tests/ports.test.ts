@@ -14,7 +14,7 @@ import { join, relative, sep } from "node:path";
 const PORTS = "src/modules";
 const LEGACY_03 = "legacy/03-超级大纲/src";
 
-function walk(dir, out = []) {
+function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
@@ -25,8 +25,8 @@ function walk(dir, out = []) {
 }
 
 /** 搬迁件根目录：src/modules/<模块>/ports/<旧仓编号>/ */
-function portRoots() {
-  const roots = [];
+function portRoots(): Array<{ legacy: string; dir: string }> {
+  const roots: Array<{ legacy: string; dir: string }> = [];
   for (const mod of readdirSync(PORTS, { withFileTypes: true })) {
     if (!mod.isDirectory()) continue;
     const ports = join(PORTS, mod.name, "ports");
@@ -38,7 +38,7 @@ function portRoots() {
   return roots;
 }
 
-const sha = (buf) => createHash("sha256").update(buf).digest("hex");
+const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();

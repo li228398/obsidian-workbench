@@ -30,6 +30,8 @@ export interface ModuleContext {
   readonly settings: {
     get<T>(key: string): T;
     module(): Record<string, unknown>;
+    /** 写设置：只能写自己在 settingsSection 里声明过的键，未声明的当场抛错 */
+    set(key: string, value: unknown): Promise<void>;
   };
   readonly events: import("../events/bus.ts").EventBus;
   readonly log: (message: string) => void;
@@ -38,6 +40,13 @@ export interface ModuleContext {
   /** 数据源：由插件层建好注入，模块自己不 new（这样能换实现、能在测试里替身） */
   readonly data: {
     readonly wordIndex: import("../data/word-index.ts").WordIndex;
+  };
+  /**
+   * 跳转：模块拿不到 app/workspace，要在界面上"点一条 → 打开那篇笔记的第 N 行"就走这里。
+   * 不给 editor 句柄，只给这一个动作，避免模块反过来操纵工作区。
+   */
+  readonly navigate: {
+    openAt(path: string, line?: number): Promise<void>;
   };
 }
 
