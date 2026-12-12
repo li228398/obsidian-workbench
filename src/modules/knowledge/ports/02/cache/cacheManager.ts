@@ -109,7 +109,7 @@ export class CacheManager {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    await this.fileWriter.ensureDirectory(this.fileWriter.getPluginDataPath());
+    await this.fileWriter.ensureDirectory(this.fileWriter.getCacheDirPath());
 
     await this.loadAllCaches();
 
@@ -799,7 +799,7 @@ export class CacheManager {
     const bakName = bak ? bak.split('/').pop() : '(备份失败)';
     const raw = String((error as any)?.message ?? error);
     recordDiagnostic('warn', `[数据保护] dynamic-data.json 解析失败，已留证 ${bakName}：${raw}`);
-    await this.pruneCorruptBackups(this.fileWriter.getPluginDataPath());
+    await this.pruneCorruptBackups(this.fileWriter.getCacheDirPath());
 
     const restored = await this.tryRestoreDynamicLastGood(filePath);
     if (restored) {

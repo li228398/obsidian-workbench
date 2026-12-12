@@ -77,7 +77,7 @@ export class BookEntryIgnoreStore {
     private readonly listeners = new Set<() => void>();
 
     constructor(app: App, manifest: PluginManifest) {
-        const dir = manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`;
+        const dir = `${manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`}/cache/outline`;
         this.app = app;
         this.filePath = `${dir}/${BOOK_ENTRY_IGNORE_FILE}`;
     }

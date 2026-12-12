@@ -41,7 +41,7 @@ export async function pruneTimestampedBackups(
   keep = BAK_KEEP_PER_FILE,
 ): Promise<number> {
   try {
-    const dir = writer.getPluginDataPath();
+    const dir = writer.getCacheDirPath();
     let listed: { files: string[]; folders: string[] };
     try {
       listed = await plugin.app.vault.adapter.list(dir);

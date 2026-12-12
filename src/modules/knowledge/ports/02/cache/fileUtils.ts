@@ -297,7 +297,22 @@ export class AtomicFileWriter {
   }
 
   getCacheFilePath(filename: string): string {
-    return `${this.getPluginDataPath()}/${filename}`;
+    return `${this.getCacheDirPath()}/${filename}`;
+  }
+
+  /**
+   * 缓存根目录 —— 三件套合一后的统一口径：**插件目录下的 `cache/knowledge/`**。
+   *
+   * 为什么不再散在插件目录根：合一前 02 的 blocks-cache.json / block-store/ / dynamic-data.json /
+   * analytics-data.json / .bak 全堆在插件目录根，与 manifest.json / main.js / styles.css /
+   * data.json 平铺在一起，既看不出哪些是可删缓存，也没法一键清理；03 与日志又各占一处（不落痕）。
+   * 现在按模块分家：`cache/knowledge/`、`cache/outline/`、`cache/logs/`，插件根只留发布件与 data.json。
+   *
+   * 时机说明：本仓此目录此前从未生成过缓存文件（实测插件目录只有 3 个发布件），
+   * 所以这次搬家零迁移成本；一旦有数据再改就要写搬运逻辑了。
+   */
+  getCacheDirPath(): string {
+    return `${this.getPluginDataPath()}/cache/knowledge`;
   }
 
   /**

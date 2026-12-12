@@ -184,7 +184,8 @@ export interface BackupIndex {
 }
 
 export function backupRoot(app: App, pluginId: string): string {
-    return `${app.vault.configDir}/plugins/${pluginId}/${BACKUP_DIRNAME}`;
+    // 修复前备份跟着缓存根走（`cache/outline/link-fix-backups`），不再平铺在插件目录
+    return `${app.vault.configDir}/plugins/${pluginId}/cache/outline/${BACKUP_DIRNAME}`;
 }
 
 function stampNow(): string {

@@ -70,7 +70,8 @@ export class BlockStore {
   constructor(plugin: Plugin, writer: AtomicFileWriter) {
     this.plugin = plugin;
     this.writer = writer;
-    this.dirPath = `${writer.getPluginDataPath()}/${BLOCK_STORE_DIR}`;
+    // 分片跟着缓存根走（`cache/knowledge/block-store/`），不再散在插件目录根
+    this.dirPath = `${writer.getCacheDirPath()}/${BLOCK_STORE_DIR}`;
   }
 
   // 分片文件名 = f_<64位hash>_<pathsafe>.json。pathsafe 为路径的 base64url 后缀，

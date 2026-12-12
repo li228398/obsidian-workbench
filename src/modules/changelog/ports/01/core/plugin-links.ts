@@ -57,6 +57,25 @@ export const PLUGIN_LINK_LABEL: Record<PluginLinkKind, string> = {
 export const HIGHLIGHT_PLUGIN_ID = "obsidian-highlight-blocks";
 export const OUTLINE_PLUGIN_ID = "heading-duplicate-detector";
 
+/** 三件套合一后的本插件 id。
+ *
+ * 为什么需要它：合一后「星标高亮块」与「收藏大纲」的数据由 02 / 03 模块写进**本插件自己的**
+ * `cache/knowledge/` 与 `cache/outline/`，旧插件（`obsidian-highlight-blocks` /
+ * `heading-duplicate-detector`）不再安装。仍按旧 id 找目录的话，这两个入口读到的永远是空，
+ * 而且不会报错——是最难发现的那种"功能静默失效"。
+ */
+export const WORKBENCH_PLUGIN_ID = "obsidian-workbench";
+
+/** 合一后的缓存根：`<插件目录>/cache/<模块>/`（与 02 CacheManager、03 store 的口径一致）。 */
+export function workbenchCacheDir(
+	configDir: string,
+	manifests: Record<string, { dir?: string }> | undefined,
+	moduleDir: string,
+): string {
+	const base = pluginDir({ vault: { configDir }, plugins: { manifests } }, WORKBENCH_PLUGIN_ID);
+	return `${base}/cache/${moduleDir}`;
+}
+
 /** VC-R8：统一的「插件已启用」判定（唯一权威）。
  * 用 plugins[id]（活跃实例）而非 manifests[id]（仅安装）——「已装未启用」必须当未启用来处理，
  * 否则中枢显示「去安装」、卡片工作台却显示「点我加载」，同一插件两种说法。 */
@@ -264,14 +283,19 @@ async function loadBlockDetails(
 	return out;
 }
 
-/** 星标高亮块（dynamic-data.json 的 isStar + block-store 的块详情）。 */
+/** 星标高亮块（dynamic-data.json 的 isStar + block-store 的块详情）。
+ *  合一后先读本插件 `cache/knowledge/`；读不到再回退旧插件目录（兼容还没搬走的旧数据）。 */
 export async function loadStarBlocks(
 	adapter: LinkReadAdapter,
 	configDir: string,
 	manifests?: Record<string, { dir?: string }>,
 ): Promise<PluginLinkItem[]> {
-	const dir = pluginDir({ vault: { configDir }, plugins: { manifests } }, HIGHLIGHT_PLUGIN_ID);
-	const dynamic = await readJson<StarBlockFilter>(adapter, `${dir}/dynamic-data.json`);
+	let dir = workbenchCacheDir(configDir, manifests, "knowledge");
+	let dynamic = await readJson<StarBlockFilter>(adapter, `${dir}/dynamic-data.json`);
+	if (!dynamic) {
+		dir = pluginDir({ vault: { configDir }, plugins: { manifests } }, HIGHLIGHT_PLUGIN_ID);
+		dynamic = await readJson<StarBlockFilter>(adapter, `${dir}/dynamic-data.json`);
+	}
 	const ids = starBlockIds(dynamic ?? {});
 	if (ids.length === 0) return [];
 	const details = await loadBlockDetails(adapter, dir);
@@ -306,14 +330,22 @@ function firstLines(s: string | undefined, n: number): string {
 		.join(" ");
 }
 
-/** 收藏大纲（heading-bookmarks.json 的 root 树）。 */
+/** 收藏大纲（heading-bookmarks.json 的 root 树）。
+ *  合一后先读本插件 `cache/outline/`；读不到再回退旧插件目录。 */
 export async function loadHeadingBookmarks(
 	adapter: LinkReadAdapter,
 	configDir: string,
 	manifests?: Record<string, { dir?: string }>,
 ): Promise<PluginLinkItem[]> {
-	const dir = pluginDir({ vault: { configDir }, plugins: { manifests } }, OUTLINE_PLUGIN_ID);
-	const data = await readJson<{ root?: HeadingBookmarkNode }>(adapter, `${dir}/heading-bookmarks.json`);
+	const data =
+		(await readJson<{ root?: HeadingBookmarkNode }>(
+			adapter,
+			`${workbenchCacheDir(configDir, manifests, "outline")}/heading-bookmarks.json`,
+		)) ??
+		(await readJson<{ root?: HeadingBookmarkNode }>(
+			adapter,
+			`${pluginDir({ vault: { configDir }, plugins: { manifests } }, OUTLINE_PLUGIN_ID)}/heading-bookmarks.json`,
+		));
 	return flattenBookmarks(data?.root ?? null);
 }
 

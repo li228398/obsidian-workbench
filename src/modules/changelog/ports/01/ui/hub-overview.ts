@@ -248,9 +248,17 @@ export async function readHighlight(app: App): Promise<HighlightData> {
 	}
 
 	// 待复习：跨插件只读 analytics-data.json（格式多路径兜底，读不到保持 null）
+	// 合一后数据在本插件 `cache/knowledge/`，旧插件目录只作兼容回退。
 	try {
-		const path = `${app.vault.configDir}/plugins/${HIGHLIGHT_PLUGIN_ID}/analytics-data.json`;
-		if (await app.vault.adapter.exists(path)) {
+		const candidates = [
+			`${app.vault.configDir}/plugins/obsidian-workbench/cache/knowledge/analytics-data.json`,
+			`${app.vault.configDir}/plugins/${HIGHLIGHT_PLUGIN_ID}/analytics-data.json`,
+		];
+		const path = (await (async () => {
+			for (const p of candidates) if (await app.vault.adapter.exists(p)) return p;
+			return null;
+		})()) as string | null;
+		if (path) {
 			const raw = JSON.parse(await app.vault.adapter.read(path)) as any;
 			const meta = raw?.["highlight-blocks-analytics"]?.memoryMeta ?? raw?.memoryMeta ?? {};
 			const now = Date.now();

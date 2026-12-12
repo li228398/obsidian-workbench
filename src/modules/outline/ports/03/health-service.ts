@@ -321,12 +321,12 @@ export async function collectHealthSources(
 
 // ─────────────────────────── 快照落盘 ───────────────────────────
 
-/** `manifest.dir` 是绝对路径，adapter 可直接读写（与 usage-log / error-log 同约定）。 */
+/** `manifest.dir` 是绝对路径，adapter 可直接读写；快照跟着缓存根走 `cache/outline/`。 */
 export function healthSnapshotPath(plugin: any): string {
     const dir =
         plugin?.manifest?.dir ??
         `${plugin?.app?.vault?.configDir ?? ".obsidian"}/plugins/${plugin?.manifest?.id ?? "heading-duplicate-detector"}`;
-    return `${dir}/${HEALTH_SNAPSHOT_FILE}`;
+    return `${dir}/cache/outline/${HEALTH_SNAPSHOT_FILE}`;
 }
 
 export function emptyHistory(): HealthSnapshotHistory {

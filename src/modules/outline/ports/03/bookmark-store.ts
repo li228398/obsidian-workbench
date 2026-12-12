@@ -221,7 +221,7 @@ export class BookmarkStore {
         private app: App,
         manifest: PluginManifest
     ) {
-        const dir = manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`;
+        const dir = `${manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`}/cache/outline`;
         this.filePath = `${dir}/${BOOKMARK_FILE_NAME}`;
         this.data = createEmptyData();
     }

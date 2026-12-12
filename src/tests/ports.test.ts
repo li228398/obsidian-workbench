@@ -97,6 +97,34 @@ const CONVERGED = new Set([
   "03/error-log.ts",
 ]);
 
+// 缓存目录搬家（M3-42 缓存收敛）：只改「这份文件写到哪」，不改任何一行业务逻辑。
+// 合一前三家各自把缓存平铺在插件目录根（02 的 blocks-cache / block-store / dynamic-data /
+// analytics-data / .bak，03 的收藏库 / 书库 / 任务 / 忽略名单 / 体检快照 / 修复备份），
+// 与 manifest.json / main.js / styles.css / data.json 混在一起，看不出哪些可删、也没法一键清。
+// 现在按模块分家到 `cache/knowledge/` 与 `cache/outline/`（日志见 CONVERGED 里的 cache/logs）。
+// 收紧条件（见下方专项测试）：必须出现对应 cache 路径，且与 legacy 的行数差 ≤ 3（禁止夹带逻辑）。
+const RELOCATED = new Set([
+  "02/cache/bakJanitor.ts",
+  "02/cache/blockStore.ts",
+  "02/cache/cacheManager.ts",
+  "03/book-entry-ignores.ts",
+  "03/bookmark-store.ts",
+  "03/folder-books.ts",
+  "03/health-service.ts",
+  "03/meaningless-link-ignores.ts",
+  "03/meaningless-links-scan.ts",
+  "03/task-manager.ts",
+]);
+
+// 合一适配（不是搬家，是**修合一后才暴露的失效**）：读取方仍然按旧插件 id 找目录，
+// 而旧插件在合一后不再安装 —— 表现为「星标高亮块 / 收藏大纲」永远空，且不报错。
+// 只在读路径上做「本插件 cache 优先 + 旧目录回退」，不改数据结构。
+const ADAPTED = new Set([
+  "02/cache/fileUtils.ts", // 新增 getCacheDirPath：缓存根唯一出口
+  "01/core/plugin-links.ts", // 星标 / 收藏改为读本插件 cache，旧目录回退
+  "01/ui/hub-overview.ts", // 待复习 analytics-data.json 同上
+]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -110,6 +138,8 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (HANDWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       if (PORT_SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       if (CONVERGED.has(`${root.legacy}/${relPath}`)) continue;
+      if (RELOCATED.has(`${root.legacy}/${relPath}`)) continue;
+      if (ADAPTED.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -117,6 +147,44 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
     }
   }
   assert.ok(checked >= 25, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
+});
+
+test("缓存搬家的搬迁件只许改路径（不许夹带逻辑）", () => {
+  let checked = 0;
+  for (const root of portRoots()) {
+    const base = LEGACY_SRC[root.legacy];
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      const key = `${root.legacy}/${relPath}`;
+      if (!RELOCATED.has(key)) continue;
+      assert.ok(base, `不知道 ${root.legacy} 的 legacy 源在哪`);
+      const source = join(base, relPath);
+      assert.ok(existsSync(source), `${key} 在 legacy 里找不到对应源`);
+      const src = readFileSync(file, "utf8");
+      // 有的文件直接写字面路径，有的走统一出口 getCacheDirPath() / workbenchCacheDir() —— 都算
+      assert.match(src, /cache\/(knowledge|outline)|getCacheDirPath\(|workbenchCacheDir\(/, `${key} 没有指向新的缓存根`);
+      const lines = (s: string) => s.split(/\r?\n/).length;
+      const delta = Math.abs(lines(src) - lines(readFileSync(source, "utf8")));
+      assert.ok(delta <= 3, `${key} 与 legacy 行数差 ${delta}（>3），搬家批次不许改逻辑`);
+      checked += 1;
+    }
+  }
+  assert.equal(checked, RELOCATED.size, `搬家白名单有 ${RELOCATED.size} 条，实际只查到 ${checked} 个文件`);
+});
+
+test("合一适配件必须真的切到本插件缓存", () => {
+  let checked = 0;
+  for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      const key = `${root.legacy}/${relPath}`;
+      if (!ADAPTED.has(key)) continue;
+      const src = readFileSync(file, "utf8");
+      assert.match(src, /cache\/(knowledge|outline)/, `${key} 没有切到本插件 cache`);
+      checked += 1;
+    }
+  }
+  assert.equal(checked, ADAPTED.size, `适配白名单有 ${ADAPTED.size} 条，实际只查到 ${checked} 个文件`);
 });
 
 test("已收敛的搬迁件必须真的指向 core（不许一边登记一边偷偷留一套）", () => {

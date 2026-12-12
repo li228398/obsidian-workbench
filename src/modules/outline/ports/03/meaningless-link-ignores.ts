@@ -50,7 +50,7 @@ export class MlIgnoreStore {
     private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(app: App, manifest: PluginManifest) {
-        const dir = manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`;
+        const dir = `${manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`}/cache/outline`;
         this.app = app;
         this.filePath = `${dir}/${ML_IGNORE_FILE}`;
     }
