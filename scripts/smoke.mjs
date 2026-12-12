@@ -1,0 +1,554 @@
+// 冒烟闸门（M2-8b）
+//
+// 目的：九个已注册视图一个都没在 Obsidian 里点过。GUI 绑不上（历史结论），
+// 那就用最小代价换一个"至少能构造、能 onOpen、能画出东西"的证据：
+//   · jsdom 提供 DOM，并补上 Obsidian 给 Element 加的那套 createEl/createDiv/empty…
+//   · 一个手写的小 obsidian 模块替身（只实现本项目真实用到的那 12 个运行时导出）
+//   · 加载生产构建 main.js → onload → 逐个视图 new + onOpen → 断言 contentEl 有子节点
+//
+// 这不是"实机验收"的替代品，是它的前一道闸：它抓得住"桥少给了东西"、"渲染路径里
+// 解引用了 undefined"这类整批复制型错误；抓不住布局、样式、滚动这些要看真机的部分。
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import Module from "node:module";
+import { createRequire } from "node:module";
+import { JSDOM } from "jsdom";
+
+const ROOT = process.cwd();
+const BUNDLE = path.join(ROOT, "main.js");
+if (!fs.existsSync(BUNDLE)) {
+  console.error("没有 main.js，先跑 node esbuild.config.mjs production");
+  process.exit(1);
+}
+
+// ---------- DOM ----------
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
+const { window } = dom;
+globalThis.window = window;
+globalThis.document = window.document;
+globalThis.HTMLElement = window.HTMLElement;
+globalThis.Element = window.Element;
+globalThis.Node = window.Node;
+globalThis.MouseEvent = window.MouseEvent;
+globalThis.KeyboardEvent = window.KeyboardEvent;
+globalThis.CustomEvent = window.CustomEvent;
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+globalThis.requestAnimationFrame = (fn) => setTimeout(() => fn(Date.now()), 0);
+globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+
+/** Obsidian 给 DOM 元素加的那套快捷方法（项目里到处在用） */
+function installObsidianDom() {
+  const P = window.HTMLElement.prototype;
+  const toNode = (v) => (typeof v === "string" ? window.document.createTextNode(v) : v);
+
+  P.createEl = function (tag, o = {}) {
+    const el = window.document.createElement(tag);
+    if (o.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
+    if (o.text !== undefined) el.textContent = String(o.text);
+    if (o.attr) for (const [k, v] of Object.entries(o.attr)) if (v !== null && v !== undefined) el.setAttribute(k, String(v));
+    if (o.type) el.setAttribute("type", o.type);
+    if (o.placeholder) el.setAttribute("placeholder", o.placeholder);
+    if (o.value !== undefined) el.value = o.value;
+    this.appendChild(el);
+    return el;
+  };
+  P.createDiv = function (o) { return this.createEl("div", typeof o === "string" ? { cls: o } : o); };
+  P.createSpan = function (o) { return this.createEl("span", typeof o === "string" ? { cls: o } : o); };
+  P.createSvg = function (tag, o = {}) {
+    const el = window.document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (o.cls) el.setAttribute("class", o.cls);
+    if (o.attr) for (const [k, v] of Object.entries(o.attr)) el.setAttribute(k, String(v));
+    this.appendChild(el);
+    return el;
+  };
+  P.empty = function () { while (this.firstChild) this.removeChild(this.firstChild); return this; };
+  P.detach = function () { this.remove(); return this; };
+  P.addClass = function (...c) { this.classList.add(...c.filter(Boolean)); return this; };
+  P.removeClass = function (...c) { this.classList.remove(...c.filter(Boolean)); return this; };
+  P.toggleClass = function (c, on) { this.classList.toggle(c, !!on); return this; };
+  P.hasClass = function (c) { return this.classList.contains(c); };
+  P.setText = function (t) { this.textContent = t == null ? "" : String(t); return this; };
+  P.setAttr = function (k, v) { if (v === null || v === undefined) this.removeAttribute(k); else this.setAttribute(k, String(v)); return this; };
+  P.appendText = function (t) { this.appendChild(toNode(t)); return this; };
+  P.show = function () { this.style.display = ""; return this; };
+  P.hide = function () { this.style.display = "none"; return this; };
+  P.onClickEvent = function (fn) { this.addEventListener("click", fn); return this; };
+  P.on = function (ev, sel, fn) {
+    if (typeof sel === "function") this.addEventListener(ev, sel);
+    else this.addEventListener(ev, (e) => { const t = e.target; if (t && t.closest && t.closest(sel)) fn(e, t); });
+    return this;
+  };
+  P.setCssStyles = function (s) { Object.assign(this.style, s); return this; };
+  P.setCssProps = function (p) { Object.assign(this.style, p); return this; };
+  window.SVGElement.prototype.createSvg = P.createSvg;
+
+  // Obsidian 的 DOM 上还有 `find/findAll/closest` 之类，jsdom 已有 closest，补前两个
+  P.findAll = function (sel) { return [...this.querySelectorAll(sel)]; };
+  P.find = function (sel) { return this.querySelector(sel); };
+}
+installObsidianDom();
+
+const errors = [];
+function noteError(where, e) {
+  errors.push(`${where}: ${e && e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e}`);
+}
+
+// 异步渲染里的未捕获 rejection 与 console.error 也要算进来：搬迁件大量用 void 起异步任务，
+// 有的被自己的 try/catch 兜住，有的没有 —— 后者在真机上就是控制台一片红。
+process.on("unhandledRejection", (e) => noteError("unhandledRejection", e));
+const realConsoleError = console.error.bind(console);
+console.error = (...a) => { errors.push("console.error: " + a.map(String).join(" ").slice(0, 300)); realConsoleError(...a); };
+
+// ---------- obsidian 替身 ----------
+class TAbstractFile { constructor(p) { this.path = p; this.name = path.basename(p); } }
+class TFile extends TAbstractFile {
+  constructor(p) {
+    super(p);
+    this.extension = (p.split(".").pop() || "").toLowerCase();
+    this.basename = path.basename(p, "." + this.extension);
+    this.stat = { mtime: Date.now(), ctime: Date.now(), size: 0 };
+  }
+}
+class TFolder extends TAbstractFile { constructor(p) { super(p); this.children = []; } }
+
+class Notice {
+  constructor(message, timeout) { notices.push({ message: String(message), timeout }); }
+}
+const notices = [];
+
+class Menu {
+  constructor() { this.items = []; }
+  addItem(cb) { const item = { setTitle() { return item; }, setIcon() { return item; }, onClick(fn) { item._fn = fn; return item; } }; cb(item); this.items.push(item); return this; }
+  addSeparator() { return this; }
+  showAtMouseEvent() { return this; }
+  showAtPosition() { return this; }
+}
+
+class Modal {
+  constructor(app) { this.app = app; this.containerEl = window.document.createElement("div"); this.modalEl = this.containerEl; this.titleEl = window.document.createElement("div"); this.contentEl = window.document.createElement("div"); }
+  open() { try { this.onOpen && this.onOpen(); } catch (e) { noteError("Modal.open", e); } }
+  close() { try { this.onClose && this.onClose(); } catch (e) { noteError("Modal.close", e); } }
+}
+
+class Setting {
+  constructor(containerEl) { this.containerEl = containerEl; this.settingEl = window.document.createElement("div"); }
+  setName() { return this; }
+  setDesc() { return this; }
+  setHeading() { return this; }
+  addText(cb) { cb(this._input()); return this; }
+  addTextArea(cb) { cb(this._input()); return this; }
+  addToggle(cb) { cb({ setValue() { return this; }, onChange() { return this; } }); return this; }
+  addDropdown(cb) {
+    const d = { addOption() { return d; }, setValue() { return d; }, onChange() { return d; } };
+    cb(d);
+    return this;
+  }
+  addSlider(cb) {
+    const s = { setLimits() { return s; }, setValue() { return s; }, setDynamicTooltip() { return s; }, onChange() { return s; } };
+    cb(s);
+    return this;
+  }
+  addButton(cb) {
+    const b = { setButtonText() { return b; }, setCta() { return b; }, setWarning() { return b; }, onClick(fn) { b._fn = fn; return b; } };
+    cb(b);
+    return this;
+  }
+  addExtraButton(cb) {
+    const b = { setIcon() { return b; }, setTooltip() { return b; }, onClick(fn) { b._fn = fn; return b; } };
+    cb(b);
+    return this;
+  }
+  _input() {
+    const input = { inputEl: window.document.createElement("input"), setPlaceholder() { return input; }, setValue() { return input; }, onChange() { return input; } };
+    return input;
+  }
+}
+
+class PluginSettingTab {
+  constructor(app, plugin) { this.app = app; this.plugin = plugin; this.containerEl = window.document.createElement("div"); }
+}
+
+class WorkspaceLeaf {
+  constructor(app) {
+    this.app = app;
+    this.view = null;
+    this.containerEl = window.document.createElement("div");
+  }
+  async setViewState(state) { await this.app.__setView(this, state); }
+  getViewState() { return { type: this.view?.getViewType?.() }; }
+  async openFile() {}
+  async detach() {}
+}
+
+class View {
+  constructor(leaf) {
+    this.leaf = leaf;
+    this.app = leaf.app;
+    this.containerEl = window.document.createElement("div");
+    this.containerEl.classList.add("workspace-leaf-content");
+    this.contentEl = window.document.createElement("div");
+    this.containerEl.appendChild(this.contentEl);
+  }
+  getViewType() { return "view"; }
+  getDisplayText() { return ""; }
+  getIcon() { return ""; }
+  registerEvent(ref) { (this._refs ||= []).push(ref); }
+  register(ref) { (this._refs ||= []).push(ref); }
+  registerInterval(id) { (this._refs ||= []).push(id); return id; }
+  addChild(c) { (this._children ||= []).push(c); return c; }
+}
+
+class ItemView extends View {
+  constructor(leaf) {
+    super(leaf);
+    this.navigation = false;
+  }
+  async onOpen() {}
+  async onClose() {}
+}
+
+class MarkdownView extends View {
+  constructor(leaf) {
+    super(leaf);
+    this.editor = { lineCount: () => 1, setCursor() {}, scrollIntoView() {}, getCursor: () => ({ line: 0, ch: 0 }) };
+  }
+}
+
+class Plugin {
+  constructor(app, manifest) {
+    this.app = app;
+    this.manifest = manifest;
+    this._data = undefined;
+  }
+  async loadData() { return this._data ?? null; }
+  async saveData(d) { this._data = d; }
+  addCommand(c) { (this._commands ||= []).push(c); return c; }
+  addSettingTab(t) { (this._tabs ||= []).push(t); }
+  registerView(id, creator) { this.app.__creators.set(id, creator); }
+  registerEvent() {}
+  registerDomEvent() {}
+  registerInterval(id) { return id; }
+  register(fn) { (this._cleanups ||= []).push(fn); }
+  onload() {}
+  onunload() {}
+}
+
+const setIcon = (el) => { if (el && el.setAttribute) el.setAttribute("data-icon", "stub"); };
+
+// ---------- App 替身 ----------
+const vaultDir = fs.mkdtempSync(path.join(os.tmpdir(), "wb-smoke-"));
+fs.mkdirSync(path.join(vaultDir, ".obsidian", "plugins", "obsidian-workbench"), { recursive: true });
+// 六篇合成笔记：给聚合类视图（作者汇总 / 短书籍 / 书籍大纲 / 看板 / 重复标题）留得下东西，
+// 否则全是空态，"通过"证明不了渲染行能画出来。
+// 标题刻意写够 5 个字：重复检测的 minTitleLength 默认 5，短标题会被判"太短"直接不进索引。
+const seed = [
+  ["甲书·作者一.md", "---\nauthor: 作者一\ncategory: 地理\n---\n# 甲书总述\n\n## 台地地形分布\n\n正文台地一。\n\n## 水系与河流走向\n\n见 [[乙书·作者一]]。\n"],
+  ["乙书·作者一.md", "---\nauthor: 作者一\ncategory: 地理\n---\n# 乙书总述\n\n## 台地地形分布\n\n正文台地二。\n\n## 气候与降水节律\n\n正文。\n"],
+  ["丙书·作者二.md", "---\nauthor: 作者二\ncategory: 城建\n---\n# 丙书总述\n\n## 台地地形分布\n\n正文台地三，与 [[甲书·作者一]] 同题。\n\n### 子级标题也要够长\n\n正文。\n"],
+  ["丁书·作者二.md", "---\nauthor: 作者二\ncategory: 城建\n---\n# 丁书总述\n\n## 生态植被带谱\n\n正文。\n"],
+  ["戊文.md", "---\nauthor: 作者三\n---\n# 戊文总述\n\n## 台地边缘剖面\n\n正文。见 [外链](不存在的文件.md)。\n\n## 景观视野通廊\n\n正文。\n"],
+  ["己文.md", "# 己文总述\n\n## 山体坡度分级\n\n正文。好锚点 [[乙书·作者一#台地地形分布]]，坏锚点 [[乙书·作者一#这个标题不存在]]。\n"],
+  // 「作者 | 《书名》」是作者汇总与短书籍的共同识别口径，留一条真数据让这两视图的"行"真的画出来
+  ["庚文.md", "---\ncategory: 地理\n---\n# 李明 | 《台地志》\n\n## 台地分布记录\n\n正文。\n"],
+];
+for (const [name, text] of seed) fs.writeFileSync(path.join(vaultDir, name), text);
+
+const mdFiles = seed.map(([name]) => new TFile(name));
+
+// 真解析一遍合成库：标题索引是从 metadataCache 拿标题的，替身如果只会返回一句假标题，
+// 聚合类视图就全是空态，"通过"也就证明不了行渲染那一层。
+function parseCache(text) {
+  const lines = text.split(/\r?\n/);
+  const frontmatter = {};
+  let i = 0;
+  if (lines[0] === "---") {
+    i = 1;
+    while (i < lines.length && lines[i] !== "---") {
+      const m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i]);
+      if (m) frontmatter[m[1]] = m[2].replace(/^["']|["']$/g, "");
+      i += 1;
+    }
+    i += 1;
+  }
+  const headings = [];
+  const links = [];
+  const embeds = [];
+  for (let ln = i; ln < lines.length; ln += 1) {
+    const h = /^(#{1,6})\s+(.+?)\s*$/.exec(lines[ln]);
+    if (h) headings.push({ heading: h[2], level: h[1].length, position: { start: { line: ln, col: 0, offset: 0 }, end: { line: ln, col: lines[ln].length, offset: 0 } } });
+    // Obsidian 的 cache.links 是对象数组（{link, original, position}），不是字符串数组 ——
+    // 替身这里给错，链接体检就会报 "x.indexOf is not a function"（踩过一次）
+    for (const m of lines[ln].matchAll(/(!?)\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g)) {
+      const target = m[2].trim();
+      const rec = { link: target, original: m[0], position: { start: { line: ln, col: 0, offset: 0 }, end: { line: ln, col: lines[ln].length, offset: 0 } } };
+      (m[1] ? embeds : links).push(rec);
+    }
+  }
+  return { frontmatter, headings, links, embeds };
+}
+
+const cacheByPath = new Map();
+const trace = { cacheCalls: 0, cachePaths: new Set() };
+const resolvedLinks = {};
+for (const [name, text] of seed) {
+  const c = parseCache(text);
+  cacheByPath.set(name, c);
+  resolvedLinks[name] = {};
+  for (const target of c.links) {
+    const raw = String(target.link ?? "").split("#")[0];
+    if (!raw) continue;
+    const hit = mdFiles.find((f) => f.basename === raw || f.path === raw || f.path === raw + ".md");
+    if (hit) resolvedLinks[name][hit.path] = 1;
+  }
+}
+const adapter = {
+  async exists(p) { return fs.existsSync(path.join(vaultDir, p)); },
+  async read(p) { return fs.readFileSync(path.join(vaultDir, p), "utf8"); },
+  async write(p, d) { fs.writeFileSync(path.join(vaultDir, p), d); },
+  async mkdir(p) { fs.mkdirSync(path.join(vaultDir, p), { recursive: true }); },
+  async remove(p) { fs.rmSync(path.join(vaultDir, p), { force: true }); },
+  async stat(p) { try { const s = fs.statSync(path.join(vaultDir, p)); return { mtime: s.mtimeMs, size: s.size, ctime: s.ctimeMs }; } catch { return null; } },
+  // 这一条是真踩到的：扫全库的视图会调 adapter.list，缺它就是"扫了个寂寞"
+  async list(dir) {
+    const abs = path.join(vaultDir, dir === "/" ? "" : dir);
+    const out = { files: [], folders: [] };
+    let entries = [];
+    try { entries = fs.readdirSync(abs, { withFileTypes: true }); } catch { return out; }
+    for (const e of entries) {
+      if (e.name.startsWith(".") || e.name === "node_modules") continue;
+      const rel = (dir === "/" ? "" : dir + "/") + e.name;
+      if (e.isDirectory()) out.folders.push(rel);
+      else out.files.push(rel);
+    }
+    return out;
+  },
+  getBasePath: () => vaultDir,
+};
+
+const vault = {
+  configDir: ".obsidian",
+  adapter,
+  getName: () => "smoke",
+  getAbstractFileByPath: (p) => (p === "笔记.md" ? mdFiles[0] : null),
+  getMarkdownFiles: () => mdFiles,
+  getFiles: () => mdFiles,
+  cachedRead: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
+  read: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
+  modify: async () => {},
+  create: async (p) => { fs.writeFileSync(path.join(vaultDir, p), ""); return new TFile(p); },
+  createFolder: async (p) => { fs.mkdirSync(path.join(vaultDir, p), { recursive: true }); return new TFolder(p); },
+  on: () => ({ unload() {} }),
+  offref() {},
+  trigger() {},
+};
+
+const leaves = [];
+const app = {
+  vault,
+  __creators: new Map(),
+  __setView: async (leaf, state) => {
+    const creator = app.__creators.get(state.type);
+    if (!creator) throw new Error(`没有注册视图 ${state.type}`);
+    const view = creator(leaf);
+    leaf.view = view;
+    await view.onOpen();
+    return view;
+  },
+  workspace: {
+    getLeaf: () => { const l = new WorkspaceLeaf(app); leaves.push(l); return l; },
+    getRightLeaf: () => { const l = new WorkspaceLeaf(app); leaves.push(l); return l; },
+    getLeftLeaf: () => { const l = new WorkspaceLeaf(app); leaves.push(l); return l; },
+    getLeavesOfType: () => [],
+    getMostRecentLeaf: () => (leaves[leaves.length - 1] ?? null),
+    getActiveViewOfType: () => null,
+    getActiveFile: () => mdFiles[0],
+    revealLeaf: () => {},
+    on: () => ({ unload() {} }),
+    onLayoutReady: (fn) => fn(),
+    iterateAllLeaves: () => {},
+    getLeafById: () => null,
+  },
+  metadataCache: {
+    getFileCache: (file) => {
+      trace.cacheCalls += 1;
+      trace.cachePaths.add(file?.path ?? "?");
+      return cacheByPath.get(file?.path ?? "") ?? null;
+    },
+    getCache: (p) => cacheByPath.get(p) ?? null,
+    getFirstLinkpathDest: (link) => mdFiles.find((f) => f.basename === link || f.path === link || f.path === link + ".md") ?? null,
+    on: () => ({ unload() {} }),
+    resolvedLinks,
+    unresolvedLinks: {},
+  },
+  commands: { commands: {}, listCommands: () => [], executeCommandById: () => false },
+  keymap: {},
+  fileManager: { processFrontMatter: async () => {} },
+  setting: { open() {}, openTabById() {} },
+};
+vault.configDir = ".obsidian";
+
+const obsidianStub = {
+  App: class {},
+  CachedMetadata: class {},
+  HeadingCache: class {},
+  ItemView,
+  MarkdownView,
+  Menu,
+  Modal,
+  Notice,
+  Plugin,
+  PluginManifest: class {},
+  PluginSettingTab,
+  setIcon,
+  Setting,
+  TAbstractFile,
+  TFile,
+  TFolder,
+  WorkspaceLeaf,
+  View,
+  // 其余偶尔用到的
+  FileSystemAdapter: class {},
+  Platform: { isMobile: false, isDesktop: true, isMacOS: false },
+  debounce: (fn) => fn,
+  normalizePath: (p) => p,
+  requestUrl: async () => ({ status: 200, text: "" }),
+  moment: () => ({ format: () => "" }),
+  MarkdownRenderer: { render: async () => {} },
+  SuggestModal: Modal,
+  FuzzySuggestModal: Modal,
+  ButtonComponent: class {},
+  TextComponent: class {},
+  ToggleComponent: class {},
+  DropdownComponent: class {},
+  SliderComponent: class {},
+  ExtraButtonComponent: class {},
+  MenuItem: class {},
+  getIcon: () => null,
+  Vault: class {},
+  Workspace: class {},
+  MetadataCache: class {},
+};
+
+// ---------- 加载构建产物 ----------
+const originalLoad = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request === "obsidian") return obsidianStub;
+  return originalLoad.call(this, request, parent, isMain);
+};
+
+// main.js 是 CJS，但 package.json 是 type:module —— 走 require 会被当 ESM 拒掉。
+// 直接拿一个 Module 实例 _compile，绕开扩展名/包类型判定，等价于 Obsidian 里那次 CJS 求值。
+const bundleMod = new Module(BUNDLE, null);
+bundleMod.filename = BUNDLE;
+bundleMod.paths = Module._nodeModulePaths(path.dirname(BUNDLE));
+bundleMod._compile(fs.readFileSync(BUNDLE, "utf8"), BUNDLE);
+const mod = bundleMod.exports;
+const PluginClass = mod.default ?? mod;
+const plugin = new PluginClass(app, {
+  id: "obsidian-workbench",
+  name: "工作台",
+  version: "0.1.0",
+  dir: path.join(vaultDir, ".obsidian", "plugins", "obsidian-workbench"),
+  minAppVersion: "1.4.0",
+});
+
+const results = [];
+const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- 桥的口径对账 ----------
+// 搬迁件每次 `plugin.<成员>` 都是在向桥要东西；注册处忘了注入，视图不会报错，
+// 只会安静地空着（作者汇总正是这样少了 headingIndex，显示"0 篇"）。
+// 这里把每个视图源码里的成员访问扫出来，和"实例上真正的桥"逐个对：
+//   `plugin.x`（硬调用）缺 → 失败；`plugin?.x`（软可选）缺 → 记一条待办，不算失败。
+const PORTS_DIR = path.join(ROOT, "src/modules/outline/ports/03");
+function scanBridgeNeeds() {
+  const map = new Map();
+  for (const f of fs.readdirSync(PORTS_DIR)) {
+    if (!f.endsWith(".ts") || f.endsWith(".test.ts")) continue;
+    const text = fs.readFileSync(path.join(PORTS_DIR, f), "utf8");
+    const cls = /export\s+class\s+([A-Za-z_$][\w$]*)/.exec(text)?.[1];
+    if (!cls) continue;
+    const needs = new Map();
+    for (const m of text.matchAll(/plugin(\?)?\.([A-Za-z_$][\w$]*)/g)) {
+      const key = m[2];
+      if (["then", "catch", "finally", "length"].includes(key)) continue;
+      const hard = !m[1];
+      needs.set(key, needs.get(key) === false ? false : hard);
+    }
+    map.set(cls, needs);
+  }
+  return map;
+}
+const BRIDGE_NEEDS = scanBridgeNeeds();
+const softGaps = [];
+
+async function main() {
+  await plugin.onload();
+  await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
+  const ids = [...app.__creators.keys()].sort();
+  for (const id of ids) {
+    const leaf = new WorkspaceLeaf(app);
+    leaves.push(leaf);
+    const before = errors.length;
+    try {
+      await leaf.setViewState({ type: id, active: true });
+      await settle(); // 搬迁件大量 void 起异步渲染，等它把行画完再量
+      const el = leaf.view?.contentEl;
+      const html = el?.innerHTML ?? "";
+      const nodes = el?.childNodes?.length ?? 0;
+      const ok = errors.length === before;
+      const text = (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+      // 对账：这个视图的类向桥要的成员，桥里有几个
+      const cls = leaf.view?.constructor?.name ?? "";
+      const needs = BRIDGE_NEEDS.get(cls) ?? new Map();
+      const bridgeObj = leaf.view?.plugin ?? {};
+      const hardMissing = [];
+      const softMissing = [];
+      for (const [member, hard] of needs) {
+        if (member in bridgeObj) continue;
+        if (hard) hardMissing.push(member);
+        else softMissing.push(member);
+      }
+      if (softMissing.length) softGaps.push(`${id}: ${softMissing.join("/")}`);
+      const bridgeOk = hardMissing.length === 0;
+      results.push({
+        id,
+        ok: ok && bridgeOk,
+        nodes,
+        htmlKB: +(html.length / 1024).toFixed(1),
+        text,
+        bridgeBad: hardMissing.join("/"),
+        soft: softMissing.join("/"),
+        note: [ok ? "" : errors.slice(before).join(" ‖ "), bridgeOk ? "" : `桥缺 ${hardMissing.join("/")}`].filter(Boolean).join(" ‖ "),
+      });    } catch (e) {
+      noteError(id, e);
+      results.push({ id, ok: false, nodes: 0, htmlKB: 0, note: String(e && e.message ? e.message : e) });
+    }
+  }
+}
+
+main()
+  .catch((e) => { noteError("onload", e); })
+  .finally(() => {
+    const failed = results.filter((r) => !r.ok);
+    console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
+    for (const r of results) {
+      console.log(`${r.ok ? "  ok  " : "  FAIL"} ${r.id.padEnd(30)} 子节点 ${String(r.nodes).padStart(3)} · DOM ${String(r.htmlKB).padStart(4)}KB ${r.note ? "｜" + r.note : ""}`);
+      if (r.text) console.log(`         文字：${r.text.slice(0, 110)}`);
+      if (r.soft) console.log(`         软缺（可选，不算失败）：${r.soft}`);
+    }
+    if (!results.length) {
+      console.log("[smoke] 一个视图都没创建：看上面的 onload 错误");
+    }
+    if (process.env.SMOKE_TRACE) {
+      console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个`);
+    }
+    console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
+    if (errors.length) {
+      console.log(`[smoke] 过程错误 ${errors.length} 条：`);
+      for (const e of errors.slice(0, 8)) console.log("   - " + e);
+    }
+    process.exit(failed.length || !results.length ? 1 : 0);
+  });

@@ -54,6 +54,8 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
 
       // 搬迁件（M2-2）：作者汇总会读写自己的排序/筛选，还会跳转到具体行，
       // 所以它拿的是显式桥（设置映射 + 跳转能力），不是插件实例。
+      // M2-9 修正：本批漏注 headingIndex —— 它的数据源就是标题索引
+      // （getAllHeadings），桥里没有这一项就永远显示「0 篇」。已由冒烟闸门抓出。
       const bridge = (extra: Partial<Parameters<typeof createLegacyBridge>[0]> = {}) =>
         createLegacyBridge({
           get: (key) => ctx.settings.get(key),
@@ -67,7 +69,11 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
 
       ctx.views.register(
         "author-summary-view",
-        (leaf) => new AuthorSummaryView(leaf as WorkspaceLeaf, bridge()),
+        (leaf) =>
+          new AuthorSummaryView(
+            leaf as WorkspaceLeaf,
+            bridge({ services: { headingIndex: services.headingIndex } }),
+          ),
         "作者汇总",
       );
 

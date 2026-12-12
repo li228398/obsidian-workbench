@@ -9,12 +9,15 @@
     "test": "node --experimental-strip-types --test src/tests/*.test.ts",
     "build": "node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "npm run typecheck && npm test && npm run build && npm run smoke",
     "views": "node scripts/view-ids.mjs",
     "tokens": "node scripts/generate-tokens.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
     "esbuild": "^0.25.0",
+    "jsdom": "^31.2.0",
     "obsidian": "^1.8.7",
     "typescript": "^5.7.0"
   }
