@@ -13,6 +13,7 @@
 //     硬塞要么给框架加类型、要么把对象序列化成字符串 —— 两件都该单独立项，先落状态桶保功能，记缺口。
 
 import type { ModuleContext } from "../../core/modules/contract.ts";
+import { DEFAULT_CAPTURE_SETTINGS } from "./ports/01/capture-inbox.ts";
 import type { ChangelogAppPort } from "./public.ts";
 
 /** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */
@@ -25,6 +26,27 @@ const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   channelPeekCounts: { key: "changelog.channel-peek-counts", fallback: {} },
   channelLastId: { key: "changelog.channel-last-id", fallback: "" },
   kmTagRoots: { key: "changelog.km-tag-roots", fallback: ["关键词"] },
+
+  // 任务中心 / 全局中枢（M3-4）。默认值一律抄 01 的 DEFAULT_SETTINGS，不自己发明：
+  // 比如 taskCenterShowDone 旧默认是 true、taskCenterDonePerFile 是 20，写错就会让用户"完成为什么不见了"。
+  taskCenterGroupMode: { key: "changelog.task-center-group-mode", fallback: "date" },
+  taskCenterInlineDateProps: {
+    key: "changelog.task-center-inline-date-props",
+    fallback: ["due", "scheduled", "start", "created"],
+  },
+  taskCenterShowDone: { key: "changelog.task-center-show-done", fallback: true },
+  taskCenterDonePerFile: { key: "changelog.task-center-done-per-file", fallback: 20 },
+  taskCenterCollapsedKeys: { key: "changelog.task-center-collapsed-keys", fallback: [] },
+  taskCenterExpandedKeys: { key: "changelog.task-center-expanded-keys", fallback: [] },
+  hubOverviewExpanded: { key: "changelog.hub-overview-expanded", fallback: false },
+
+  // 阅读计划 / 划线样式（M3-4；reading-plan.ts 与 mark-progress.ts 要用）
+  readingPlans: { key: "changelog.reading-plans", fallback: [] },
+  activePlanId: { key: "changelog.active-plan-id", fallback: undefined },
+  readingMarkStyle: { key: "changelog.reading-mark-style", fallback: "callout" },
+
+  // 收件箱：默认值直接引搬进来的常量（一处定义，别抄第二份）
+  capture: { key: "changelog.capture", fallback: { ...DEFAULT_CAPTURE_SETTINGS } },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
@@ -33,7 +55,13 @@ export interface LegacyChangelogHost {
   settings: Record<string, unknown> & {
     completion?: { blockRefRender?: boolean };
   };
-  saveSettings(): void;
+  /**
+   * 旧主类的 `saveSettings` 是 async：搬迁件会写 `void this.plugin.saveSettings().then(() => this.render())`。
+   * 所以这里必须真的返回 Promise（状态桶的 set 本身就是异步的），别退化成同步函数。
+   */
+  saveSettings(): Promise<void>;
+  /** 01 的"打开某个视图"：旧名 activateView，映射到内核的 navigate.openView（未注册的 id 只记日志） */
+  activateView?(viewId: string): void;
   [key: string]: unknown;
 }
 
@@ -54,10 +82,13 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
      * 旧代码的写法是"换对象再 save"（`settings.channelViewCounts = counts`），
      * 所以这里不能记"哪个字段脏了"，只能整表覆盖 —— 逐字段写会漏掉被替换掉的引用。
      */
-    saveSettings: () => {
-      for (const [field, { key }] of Object.entries(STATE_FIELDS)) {
-        void ctx.settings.state.set(key, settings[field]);
-      }
+    saveSettings: () =>
+      Promise.all(
+        Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
+      ).then(() => undefined),
+    // 旧名字 activateView：任务中心的"去看书架"等按钮用它。未注册的视图 navigate.openView 只记日志、不报错
+    activateView: (viewId: string) => {
+      void ctx.navigate.openView(viewId);
     },
   };
 }

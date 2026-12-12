@@ -47,8 +47,11 @@ function portRoots(): Array<{ legacy: string; dir: string }> {
 const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
 // 手写 shim 白名单：这些文件在 ports 里**不是** legacy 的拷贝，而是我们替旧插件造的"只留类型"替身。
-// 规矩：shim 只能是纯类型（不许有任何 import / 运行期代码），否则等于把旧设置系统搬进来了。
-const SHIMS = new Set(["03/settings.ts", "01/main.ts"]);
+// 规矩：shim 只能是纯类型（不许真值 import、不许运行期代码），否则等于把旧设置系统搬进来了。
+//   01/main.ts    —— 旧插件主类只会被 `import type` 引用，声明成接口即可（132KB 真主类不搬）
+//   01/settings.ts —— 只声明搬迁件真的用到的那几个设置类型（ReadingPlan…），255KB 真设置系统不搬
+//   01/models.ts   —— 旧 models.ts 不是纯类型（还引 backends/core 的类型），整份搬会炸 TS2307，只留 FileChange
+const SHIMS = new Set(["03/settings.ts", "01/main.ts", "01/settings.ts", "01/models.ts"]);
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
@@ -81,8 +84,13 @@ test("手写 shim 只许是纯类型（不 import 真值、不执行）", () => 
         false,
         `shim ${relPath} 里有真值 import，等于把别的模块拖进来`,
       );
-      // `=` 判定要放过箭头 `=>`、比较 `==`/`<=`/`>=`，只抓真赋值
-      const body = src.replace(/^\s*\/\/.*$/gm, "");
+      // `=` 判定要放过箭头 `=>`、比较 `==`/`<=`/`>=`，只抓真赋值；
+      // 另外先剔掉注释（`//` 与 `/* */`，注释里写 "undefined = 无上一版本" 这类说明很常见）
+      // 和 `type X = …` 这类**类型别名**——它的 `=` 是类型定义，不是运行期赋值。
+      const body = src
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "")
+        .replace(/^\s*(?:export\s+)?type\s+[\w$]+\s*=[^;]*;?\s*$/gm, "");
       assert.equal(/(^|[^=!<>])=(?![=>])/.test(body), false, `shim ${relPath} 里有赋值，shim 只能声明类型`);
     }
   }

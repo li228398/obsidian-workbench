@@ -1,0 +1,945 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/task-center-view.ts · 命中类名 200 个 · 本轮新增规则 264 条（族内共 271 条，其余已在别的搬迁件里） · 变量 55 + 16 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-vc-sediment --p01-vc-radius-xs --p01-vc-focus --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-space-8 --p01-vc-space-10 --p01-vc-radius-md --p01-vc-fs-lg --p01-vc-fs-xs --p01-vc-space-2 --p01-vc-fs-2xs --p01-vc-space-4 --p01-vc-radius-lg --p01-vc-fs-md --p01-vc-radius-pill --p01-vc-space-1 --p01-vc-clay --p01-vc-fs-xl --p01-vc-clay-text --p01-vc-moss --p01-vc-space-14 --p01-ds-color-white --p01-vc-moss-text --p01-vc-space-16 --p01-vc-amber --p01-vc-space-md --p01-vc-space-sm --p01-vc-space-xs --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-green --p01-vc-red --p01-vc-serif --p01-vc-head-font --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-vc-sediment: #a89063;
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-space-20: 20px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-space-10: 10px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-fs-md: 12px;
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-space-1: 1px;
+  --p01-vc-clay: #a26653;
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--p01-text-normal));
+  --p01-vc-moss: #587a5f;
+  --p01-vc-space-14: 14px;
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--p01-text-normal));
+  --p01-vc-space-16: 16px;
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+/* ===== styles.css ===== */
+/* ===== 春 · 米白基础背景（2026-12-05 用户拍板，取代 2026-11-28 的中性灰）· vault =====
+   作用范围：仅本插件视图/面板，不碰 :root，笔记正文与其它插件不受影响。
+   口径：春·绿植物系 —— 米白基底 + 苔藓绿强调（--vc-moss 一个不动），暖灰描边，禁冷蓝/冷灰。
+   2026-12-05 G4b（季节辨识度）：用户反馈三插件底色都退成米白、季节感淡了。
+   处理：大面积仍低饱和（S ≤ 8%），但**卡片底带绿灰倾向** #EAF0E1、页面底压到 #F8F4E9，
+   让"春天"从底色就能读出来，而不是全靠强调色补。对比：正文 12.9:1、次要 5.8:1。
+   为什么不是纯亮白：var(--p01-ds-color-white) 大面积压在米白上会发亮，最低只到 #FCFAF3 一档。
+   只作用于亮色主题；暗色主题仍走 Obsidian 自带底色。 */
+body.theme-light :is([class^="vc-"], [class*=" vc-"]):not([class*="vc-expl-"]) {
+  --p01-background-primary: #F8F4E9;
+  --p01-background-secondary: #EAF0E1;
+  --p01-background-primary-alt: #FCFAF3;
+  --p01-background-modifier-hover: #DFE6D1;
+  --p01-background-modifier-border: #CFD8BE;
+  --p01-text-normal: #2F3A2C;
+  --p01-text-muted: #5C6355;
+  --p01-text-faint: #828A7C;
+}
+/* 暗色主题：同色系提亮，保证深底上的可见度 */
+.theme-dark {
+  --p01-vc-mark-add-rgb: 63, 185, 80;
+}
+/* 「衬线标题」开关：开启后整站卡片/节标题用衬线叙事字体 */
+body.vc-serif-headings {
+  --p01-vc-head-font: var(--p01-vc-serif);
+}
+/* ===== 跨文档重复（灰蓝 + 虚线）=====
+   与「文档内重复」的区分是**双编码**：形状 = 关系（实线=文档内 / 虚线=跨文档 / 点线=收藏），
+   颜色 = 类别（红紫=文档内、**灰蓝=跨文档**）。不辨色也能分辨。
+   2026-10-16 用户拍板 + 340px 窄屏出图核验后的分工（**推翻此前的"三档底纹"**）：
+   · **虚线 = "这是跨文档"**：所有形态共享（命中处与基准本体都有）；
+   · **底色 = 只有「基准本体」才有**：一眼可判的二分，不靠"浓一点 / 淡一点"。
+   为什么废掉命中处的底纹：
+     ① 三档透明度（命中 8% / 自动扫描 14% / 基准 18%）在窄屏与暗色主题下**肉眼分不出**，等于没编码；
+     ② 命中处那层是"行盒底部 12% 的渐变带"，在换行段落里几乎不可见（出图实测）；
+     ③ 底色要落在正文上，命中处一多整篇就花。
+   身份改由**角标**承担：自动扫描 ×N（.vc-frag-badge）、手动命中行尾 [[基准名]]（.vc-xdup-link）、
+   手动基准 ×N（.vc-xdup-count）。 */
+/* 暗色主题单独提亮（2026-10-16 用户报「自动扫描出来的跨文档，暗色下几乎不可见」）：
+   #6f93ab 在近黑底上对比度不足，虚线又薄 → 读不出来。
+   只提亮"跨文档"这一支，不动整套岩土暖调；亮色主题保持原色（白底上原色反而更稳）。
+   ⚠️ 选择器只写类名、不绑 `body`：主题类可能落在 html / body / 外壳任一层，
+   只写类名在哪层都命中；且特异性高于上面 `:root, body` 那组令牌，不会被它盖掉。 */
+.theme-dark {
+  --p01-vc-xdup: #9cc3dc;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--p01-text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 60%, var(--p01-text-normal));
+}
+/* .vc-shell-close 已移除：Obsidian Modal 自带 .modal-close-button，
+   自建关闭按钮会出现「两个叉」，故全站统一用原生按钮。 */
+
+/* G5 外壳两档：破坏性模态只在"线 + 图标 + 按钮"上表态，整条标题栏保持与普通模态同底 */
+body {
+  --p01-vc-danger: #b4534b;
+}
+body {
+  --p01-vc-font-display: var(--p01-vc-head-font);
+  --p01-vc-icon-sm: 13px;
+}
+/* 命中高亮：用 --vc-sediment（纯 hex），避免嵌套 color-mix 解析失败导致高亮消失 */
+/* #10：45%→55% 提升浅色主题对比度；深色主题仍可用。**实机（亮/暗）各验证一次** */
+.vc-search-hit {
+	background: color-mix(in srgb, var(--p01-vc-sediment) 55%, transparent);
+	color: inherit; border-radius: var(--p01-vc-radius-xs); padding: 0 2px;
+}
+/* ============================================================
+   L1 统一焦点环（2026-10-04）
+   此前 focus-visible 只有 34 条，且集中在少数已打磨过的类上（.vc-ul-root / .vc-task-root / .vc-dpr-root …），
+   其余视图与**全部模态**（.vc-shell）键盘走到按钮上「看不见焦点在哪」。
+   这里按「视图根类 + 模态外壳 + 设置页」统一兜一层，并用设计令牌 --vc-focus（琥珀强调环）替代此前各视图
+   自定的绿色环 —— 这一步会让那几处键盘焦点环由绿转琥珀，属**有意的统一**。
+   只作用于 button / [role=button] / 可聚焦元素，不碰原生 input（Obsidian 自带输入框焦点样式，不抢）。
+   ============================================================ */
+:is(
+	.vc-ul-root,
+	.vc-dpr-root,
+	.vc-inc-root,
+	.vc-rc-root,
+	.vc-staging-root,
+	.vc-task-root,
+	.vc-calendar-root,
+	.vc-bookshelf-root,
+	.vc-capture-view,
+	.vc-reading-profile,
+	.vc-search-view,
+	.vc-shell,
+	.vc-settings
+) :is(button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+	outline: 2px solid var(--p01-vc-focus);
+	outline-offset: 2px;
+	border-radius: var(--p01-vc-radius-xs);
+}
+/* ============================================================
+   I-3c 空态规格三档（依据 20 号 §九：空态必须是「说明 + 入口」的一块，
+   不能一处整页留白、一处 5px 内联；档位按原竖向 padding 归并，不新增观感判断）
+   ============================================================ */
+/* 区块空态：卡片/分区内 */
+.vc-cw-empty,
+.vc-empty-state,
+.vc-stg-filter-empty,
+.vc-obd-empty,
+.vc-km-tm-empty,
+.vc-story-empty {
+  padding: var(--p01-vc-space-20) var(--p01-vc-space-12);
+  gap: var(--p01-vc-space-6);
+  text-align: center;
+}
+/* ===== 70-hub.css ===== */
+/* 域：hub（2026-12-08 从 src/styles.css 迁出，块内顺序与原文件一致）
+ */
+
+
+.vc-hub-progress-cards { display: flex; flex-direction: row; gap: var(--p01-vc-space-8); margin-top: var(--p01-vc-space-10); }
+.vc-hub-progress-card {
+  flex: 1 1 0; min-width: 0; cursor: pointer;
+  border: 1px solid var(--p01-background-modifier-border); border-radius: var(--p01-vc-radius-md);
+  background: var(--p01-background-primary-alt); padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
+  text-align: left; transition: border-color 120ms ease, background 120ms ease;
+}
+.vc-hub-progress-card:hover { border-color: color-mix(in srgb, var(--interactive-accent) 55%, var(--p01-background-modifier-border)); }
+.vc-hub-progress-card.is-focus {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 8%, var(--p01-background-primary-alt));
+}
+.vc-hub-progress-card-v { font-size: var(--p01-vc-fs-lg, 18px); font-weight: 700; color: var(--p01-text-normal); line-height: 1.25; }
+.vc-hub-progress-card-k { font-size: var(--p01-vc-fs-xs, 11px); color: var(--p01-text-muted); margin-top: var(--p01-vc-space-2); }
+.vc-hub-progress-card-h { font-size: var(--p01-vc-fs-2xs, 10px); color: var(--p01-text-faint); margin-top: var(--p01-vc-space-4); line-height: 1.5; }
+.vc-hub-progress-bar.is-focused .vc-hub-progress-seg { opacity: 0.25; }
+.vc-hub-progress-bar.is-focused .vc-hub-progress-seg.is-focus { opacity: 1; }
+/* ---------- 全局中枢（任务中心顶部，2026-11-26） ---------- */
+/* 收起=一行摘要；展开=脉搏 4 格 / 三插件泳道 / 阅读×高亮块矩阵 / 快捷入口。 */
+.vc-hub {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-8);
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-vc-radius-lg);
+	background: var(--p01-background-secondary);
+}
+.vc-hub-head { display: flex; align-items: center; gap: var(--p01-vc-space-8); flex-wrap: wrap; }
+.vc-hub-title { font-size: var(--p01-vc-fs-md); font-weight: 600; letter-spacing: 0.02em; }
+.vc-hub-sub {
+	font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted);
+	font-variant-numeric: tabular-nums; min-width: 0;
+}
+.vc-hub-gap { flex: 1 1 auto; }
+/* 平台会把 button 高度写死到 --input-height，这里的胶囊必须 height:auto，否则 30px 高、和摘要行对不齐 */
+.vc-hub-toggle,
+.vc-hub-refresh {
+	height: auto; min-height: 0; line-height: 1.5;
+	font-size: var(--p01-vc-fs-xs); padding: 1px 9px; border-radius: var(--p01-vc-radius-pill);
+	border: 1px solid var(--p01-background-modifier-border); background: var(--p01-background-primary);
+	color: var(--p01-text-muted); cursor: pointer; font-family: inherit; box-shadow: none;
+}
+.vc-hub-refresh { display: inline-flex; align-items: center; padding: 1px 6px; }
+.vc-hub-refresh svg { width: 13px; height: 13px; }
+.vc-hub-toggle:hover,
+.vc-hub-refresh:hover { color: var(--p01-text-normal); border-color: var(--interactive-accent); }
+.vc-hub.is-collapsed .vc-hub-body { display: none; }
+.vc-hub-body { display: flex; flex-direction: column; gap: var(--p01-vc-space-10); }
+/* 脉搏：一格一个数（待办总数 / 未读 / 有块未读 / 阻塞） */
+.vc-hub-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-pulse-card {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-1);
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-8);
+	border-radius: var(--p01-vc-radius-md);
+	background: var(--p01-background-primary);
+	border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-hub-pulse-card.is-alert { border-color: color-mix(in srgb, var(--p01-vc-clay) 55%, transparent); }
+.vc-hub-pulse-v { font-size: var(--p01-vc-fs-xl); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.vc-hub-pulse-card.is-alert .vc-hub-pulse-v { color: var(--p01-vc-clay-text); }
+.vc-hub-pulse-k { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-normal); }
+.vc-hub-pulse-h { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-faint); }
+/* 2026-11-30 整理进度：三段条（已读有块/已读无块/未读有块），颜色走既有语义令牌 */
+.vc-hub-progress { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-hub-progress-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--p01-vc-space-6);
+  font-size: var(--p01-vc-fs-xs); font-weight: 600; color: var(--p01-text-normal);
+}
+.vc-hub-progress-total { font-size: var(--p01-vc-fs-2xs); font-weight: 400; color: var(--p01-text-faint); font-variant-numeric: tabular-nums; }
+.vc-hub-progress-bar {
+  display: flex; width: 100%; height: 10px; border-radius: 99px; overflow: hidden;
+  background: var(--p01-background-modifier-hover);
+}
+.vc-hub-progress-seg { height: 100%; width: var(--seg-pct, 0%); transition: width 200ms ease; }
+/* 已读有块=消化过（苔绿）/ 已读无块=读过未摘（中性灰）/ 未读有块=摘了没读（浅沙）。
+   2026-12-01：pending 从暖赭改中性浅沙（既有 --vc-sediment），暖赭只留给阻塞卡。 */
+.vc-hub-progress-seg.is-done { background: var(--p01-vc-moss); }
+.vc-hub-progress-seg.is-readonly { background: var(--p01-vc-sediment); opacity: 0.6; }
+.vc-hub-progress-seg.is-pending { background: color-mix(in srgb, var(--p01-vc-sediment) 70%, var(--p01-background-modifier-hover)); }
+/* 数据中心：五张概况卡按语义淡染，避免一屏纯灰单调（不改数字色、只给底色调） */
+.vc-hub-data-cell[data-key="read"] { border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, transparent); }
+.vc-hub-data-cell[data-key="quality"] { border-color: color-mix(in srgb, var(--vc-sage, var(--p01-vc-moss)) 40%, transparent); }
+.vc-hub-data-cell[data-key="review"] { border-color: color-mix(in srgb, var(--p01-vc-clay) 40%, transparent); }
+/* 三插件泳道：minmax 自适应，窄屏自动竖排，不写死列数 */
+.vc-hub-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-lane {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-md);
+	background: var(--p01-background-primary); border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-hub-lane-head { display: flex; align-items: center; gap: var(--p01-vc-space-6); }
+.vc-hub-lane-icon { display: inline-flex; color: var(--p01-text-muted); }
+.vc-hub-lane-icon svg { width: 13px; height: 13px; }
+.vc-hub-lane-title { font-size: var(--p01-vc-fs-xs); font-weight: 600; }
+.vc-hub-lane-body { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); }
+.vc-hub-lane-row { display: flex; align-items: baseline; gap: var(--p01-vc-space-6); font-size: var(--p01-vc-fs-2xs); }
+.vc-hub-lane-k { color: var(--p01-text-muted); min-width: 0; }
+.vc-hub-lane-v { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-hub-lane-action {
+	height: auto; min-height: 0; line-height: 1.5;
+	font-size: var(--p01-vc-fs-2xs); padding: 1px 8px; border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer; font-family: inherit; box-shadow: none;
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-secondary); color: var(--p01-text-muted);
+}
+.vc-hub-lane-action:hover { color: var(--interactive-accent); border-color: var(--interactive-accent); }
+/* VC-R2-A 中枢阻塞块 + 今日行动清单（数字 error 色、卡片不红底） */
+.vc-hub-blockers-slot { display: flex; flex-direction: column; gap: var(--p01-vc-space-8); }
+.vc-hub-blockers {
+  display: flex; flex-direction: column; gap: var(--p01-vc-space-6);
+  padding: var(--p01-vc-space-10); border-radius: var(--p01-vc-radius-md);
+  background: var(--p01-background-primary); border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-hub-blockers-title { font-size: var(--p01-vc-fs-xs); font-weight: 600; color: var(--p01-text-normal); }
+.vc-hub-blockers-row { display: flex; align-items: baseline; gap: var(--p01-vc-space-6); font-size: var(--p01-vc-fs-2xs); }
+.vc-hub-blockers-k { color: var(--p01-text-muted); min-width: 0; }
+.vc-hub-blockers-v { margin-left: auto; font-weight: 600; color: var(--text-error); font-variant-numeric: tabular-nums; }
+.vc-hub-actions { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-hub-actions-label { font-size: var(--p01-vc-fs-xs); font-weight: 600; color: var(--p01-text-normal); }
+.vc-hub-action-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
+.vc-hub-action-row {
+  display: flex; align-items: center; gap: var(--p01-vc-space-6);
+  padding: var(--p01-vc-space-6) var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-md);
+  background: var(--p01-background-primary); border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-hub-action-text { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); min-width: 0; flex: 1 1 auto; }
+.vc-hub-action-title { font-size: var(--p01-vc-fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-hub-action-detail { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-hub-action-go,
+.vc-hub-action-later {
+  height: auto; min-height: 0; line-height: 1.5; flex: 0 0 auto;
+  font-size: var(--p01-vc-fs-2xs); padding: 2px 10px; border-radius: var(--p01-vc-radius-pill);
+  cursor: pointer; font-family: inherit; box-shadow: none;
+  border: 1px solid var(--p01-background-modifier-border);
+  background: var(--p01-background-secondary); color: var(--p01-text-muted);
+}
+.vc-hub-action-go { color: var(--text-on-accent); background: var(--interactive-accent); border-color: var(--interactive-accent); }
+.vc-hub-action-go:hover { filter: brightness(1.08); }
+/* 2026-12-01：稍后降为纯文字、默认淡出，hover/键盘聚焦才显；触摸端常显。
+   每行只留「去做」一颗实心，右侧不再是一排同款标签。 */
+.vc-hub-action-later {
+  border-color: transparent; background: transparent; color: var(--p01-text-faint);
+  opacity: 0.35; transition: opacity 120ms ease, color 120ms ease;
+}
+.vc-hub-action-row:hover .vc-hub-action-later,
+.vc-hub-action-row:focus-within .vc-hub-action-later,
+.vc-hub-action-later:hover { opacity: 1; color: var(--p01-text-normal); }
+/* 叙事文案：给今日行动一个落点，比纯数字更容易被记住 */
+.vc-hub-actions-narrative {
+  font-size: var(--p01-vc-fs-xs); color: var(--p01-text-muted);
+  margin-top: var(--p01-vc-space-2); line-height: 1.5;
+}
+.vc-hub-action-go:focus-visible,
+.vc-hub-action-later:focus-visible { outline: 2px solid var(--p01-vc-focus, var(--interactive-accent)); outline-offset: 1px; }
+.vc-hub-action-row:focus-within { border-color: var(--interactive-accent); }
+/* 阅读 × 高亮块 2×2 */
+.vc-hub-matrix { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-hub-matrix-label,
+.vc-hub-tools-label { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); letter-spacing: 0.04em; }
+.vc-hub-matrix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-matrix-cell {
+	display: flex; align-items: baseline; gap: var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-md);
+	cursor: pointer; background: var(--p01-background-primary);
+	border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-hub-matrix-cell:hover { border-color: var(--interactive-accent); }
+.vc-hub-matrix-cell:focus-visible { outline: 2px solid var(--p01-vc-focus, var(--interactive-accent)); outline-offset: 1px; }
+.vc-hub-matrix-cell.is-unread { background: color-mix(in srgb, var(--interactive-accent) 6%, var(--p01-background-primary)); }
+.vc-hub-matrix-v { font-size: var(--p01-vc-fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-hub-matrix-k { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); }
+.vc-hub-muted { font-size: var(--p01-vc-fs-xs); color: var(--p01-text-faint); }
+/* VC-R2-B 插件健康条 / 周趋势 / 一键动作（只给方向与百分比，不画图） */
+.vc-hub-health,
+.vc-hub-trend,
+.vc-hub-quick { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-hub-health-label,
+.vc-hub-trend-label,
+.vc-hub-quick-label { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); letter-spacing: 0.04em; }
+.vc-hub-health-grid { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
+.vc-hub-health-row {
+  display: flex; align-items: center; gap: var(--p01-vc-space-6); flex-wrap: wrap;
+  padding: var(--p01-vc-space-6) var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-md);
+  background: var(--p01-background-primary); border: 1px solid var(--p01-background-modifier-border);
+  font-size: var(--p01-vc-fs-2xs);
+}
+.vc-hub-health-row.is-abnormal { border-color: var(--text-warning); }
+.vc-hub-health-name { font-weight: 600; color: var(--p01-text-normal); }
+.vc-hub-health-state { color: var(--p01-text-faint); }
+.vc-hub-health-state.is-on { color: var(--text-success); }
+.vc-hub-health-scan,
+.vc-hub-health-cache { color: var(--p01-text-muted); font-variant-numeric: tabular-nums; }
+.vc-hub-health-row.is-abnormal .vc-hub-health-cache { color: var(--text-warning); }
+.vc-hub-health-act {
+  height: auto; min-height: 0; line-height: 1.5; margin-left: auto;
+  font-size: var(--p01-vc-fs-2xs); padding: 2px 10px; border-radius: var(--p01-vc-radius-pill);
+  cursor: pointer; font-family: inherit; box-shadow: none;
+  border: 1px solid var(--p01-background-modifier-border);
+  background: var(--p01-background-secondary); color: var(--p01-text-muted);
+}
+.vc-hub-health-act.is-warn { color: var(--text-warning); border-color: var(--text-warning); }
+.vc-hub-health-act:focus-visible { outline: 2px solid var(--p01-vc-focus, var(--interactive-accent)); outline-offset: 1px; }
+.vc-hub-trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-trend-row {
+  display: flex; align-items: baseline; gap: var(--p01-vc-space-6);
+  padding: var(--p01-vc-space-6) var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-md);
+  background: var(--p01-background-primary); border: 1px solid var(--p01-background-modifier-border);
+  font-size: var(--p01-vc-fs-2xs);
+}
+.vc-hub-trend-k { color: var(--p01-text-muted); min-width: 0; }
+.vc-hub-trend-v { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-hub-trend-d { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.vc-hub-trend-d.is-up { color: var(--text-success); }
+.vc-hub-trend-d.is-down { color: var(--text-error); }
+.vc-hub-trend-d.is-flat { color: var(--p01-text-faint); }
+.vc-hub-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-quick-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--p01-vc-space-6);
+  height: auto; min-height: 0; line-height: 1.5;
+  font-size: var(--p01-vc-fs-2xs); padding: 6px 10px; border-radius: var(--p01-vc-radius-md);
+  cursor: pointer; font-family: inherit; box-shadow: none;
+  border: 1px solid var(--interactive-accent);
+  background: var(--interactive-accent); color: var(--text-on-accent);
+}
+.vc-hub-quick-btn:hover { filter: brightness(1.08); }
+.vc-hub-quick-btn.is-unavailable {
+  opacity: 0.7; background: var(--p01-background-secondary); color: var(--p01-text-muted);
+  border-color: var(--p01-background-modifier-border);
+}
+.vc-hub-quick-btn:focus-visible { outline: 2px solid var(--p01-vc-focus, var(--interactive-accent)); outline-offset: 1px; }
+.vc-hub-quick-icon { display: inline-flex; }
+.vc-hub-quick-icon svg { width: 13px; height: 13px; }
+/* 快捷入口：磁贴网格，不用一排小按钮（10 颗并排必然换行成"胶囊汤"） */
+.vc-hub-tools { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-hub-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-tool {
+	display: inline-flex; align-items: center; gap: var(--p01-vc-space-6); justify-content: flex-start;
+	height: auto; min-height: 0; line-height: 1.6; text-align: left;
+	font-size: var(--p01-vc-fs-2xs); padding: 3px 8px; border-radius: var(--p01-vc-radius-md);
+	cursor: pointer; font-family: inherit; box-shadow: none;
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-primary); color: var(--p01-text-muted);
+}
+.vc-hub-tool:hover { color: var(--p01-text-normal); border-color: var(--interactive-accent); }
+.vc-hub-tool-icon { display: inline-flex; flex: 0 0 auto; }
+.vc-hub-tool-icon svg { width: 12px; height: 12px; }
+/* VC-R10 数据中心 · 整体概况仪表盘 */
+.vc-hub-data { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-hub-data-head { display: flex; align-items: center; gap: var(--p01-vc-space-6); }
+.vc-hub-data-title { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); letter-spacing: 0.04em; }
+.vc-hub-data-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--p01-vc-space-6); }
+.vc-hub-data-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--p01-vc-space-2);
+  min-height: 58px; padding: var(--p01-vc-space-8) var(--p01-vc-space-6);
+  border-radius: var(--p01-vc-radius-md);
+  background: var(--p01-background-primary); border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-hub-data-v { font-size: var(--p01-vc-fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-hub-data-k { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); text-align: center; }
+/* 行尾操作：默认淡出，hover/键盘聚焦才显（触摸端由 @media(hover:none) 常显） */
+/* ===== 整理进度折线图（2026-11-30）=====
+   实线=真实快照 / 虚线=按过往节奏的估计 / 阴影=波动范围；语义色沿用既有令牌。 */
+.vc-hub-trendline-slot { margin-top: 10px; }
+.vc-hub-trendline {
+  border: 1px solid var(--p01-background-modifier-border);
+  border-radius: var(--p01-vc-radius-md, 10px);
+  background: var(--p01-background-primary);
+  padding: 10px 12px 12px;
+}
+.vc-hub-trendline-empty {
+  font-size: var(--p01-vc-fs-xs, 11px); line-height: 1.6; color: var(--p01-text-faint);
+  padding: 14px 4px; text-align: center;
+}
+.vc-hub-trendline-svg { display: block; width: 100%; height: auto; }
+.vc-hub-tl-grid { stroke: var(--p01-background-modifier-border); stroke-width: 1; opacity: 0.6; }
+.vc-hub-tl-axis { fill: var(--p01-text-faint); font-size: 10px; }
+.vc-hub-tl-fact { stroke: var(--interactive-accent); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.vc-hub-tl-dot { fill: var(--interactive-accent); stroke: var(--p01-background-primary); stroke-width: 1.5; }
+.vc-hub-tl-forecast {
+  stroke: var(--interactive-accent); stroke-width: 2; stroke-dasharray: 6 4;
+  stroke-linejoin: round; stroke-linecap: round; opacity: 0.72; fill: none;
+}
+.vc-hub-tl-band { fill: var(--interactive-accent); opacity: 0.10; stroke: none; }
+.vc-hub-tl-divider { stroke: var(--p01-text-faint); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
+.vc-hub-tl-divider-label { fill: var(--p01-text-faint); font-size: 10px; }
+.vc-hub-tl-legend { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-14); margin-top: var(--p01-vc-space-8); }
+.vc-hub-tl-premise {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--p01-background-modifier-border);
+  font-size: var(--p01-vc-fs-xs, 11px); line-height: 1.6; color: var(--p01-text-muted);
+}
+/* 二合一 / 多档切换：轨道内凹 + 选中态浮起 + 指示条，与超级大纲统一视觉语言。 */
+.vc-seg, .vc-dpr-modes, .vc-task-seg, .vc-pt-seg, .vc-stg-seg {
+	box-shadow: inset 0 1px 2px color-mix(in srgb, var(--p01-background-primary) 55%, transparent);
+	border-radius: var(--p01-vc-radius-md);
+}
+.vc-seg-btn, .vc-dpr-mode, .vc-task-segbtn, .vc-pt-seg-btn, .vc-stg-seg-btn {
+	position: relative;
+	border-radius: var(--p01-vc-radius-md);
+	font-weight: 600;
+	transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.vc-seg-btn.is-active, .vc-dpr-mode.is-active, .vc-task-segbtn.is-active,
+.vc-pt-seg-btn.is-active, .vc-stg-seg-btn.is-on {
+	box-shadow: 0 1px 3px color-mix(in srgb, var(--p01-background-primary) 60%, transparent);
+	transform: translateY(-0.5px);
+	font-weight: 700;
+}
+.vc-seg-btn.is-active::before, .vc-dpr-mode.is-active::before,
+.vc-task-segbtn.is-active::before, .vc-pt-seg-btn.is-active::before,
+.vc-stg-seg-btn.is-on::before {
+	content: "";
+	display: inline-block;
+	width: var(--p01-vc-space-10);
+	height: 2px;
+	margin-right: var(--p01-vc-space-4);
+	border-radius: var(--p01-vc-radius-pill);
+	background: currentColor;
+	vertical-align: middle;
+	opacity: .8;
+}
+.vc-clickable:focus-visible,
+.vc-card.vc-clickable:focus-visible {
+	outline: 2px solid var(--p01-vc-focus);
+	outline-offset: 2px;
+}
+.vc-filter-capsule.vc-clickable {
+	cursor: pointer;
+}
+.vc-trend-grid {
+	stroke: var(--p01-background-modifier-border);
+	stroke-width: 1;
+	stroke-dasharray: 2 3;
+	opacity: 0.7;
+}
+.vc-trend-axis {
+	fill: var(--p01-text-muted);
+	font-size: var(--p01-vc-fs-2xs);
+}
+.vc-sd-seg.vc-clickable:hover {
+	filter: brightness(1.15);
+}
+.vc-clickable {
+	cursor: pointer;
+}
+.vc-digest-line.vc-clickable {
+	cursor: pointer;
+}
+.vc-digest-line.vc-clickable:hover {
+	background: var(--p01-background-modifier-hover);
+}
+.vc-clickable .vc-repo-scale-value:hover {
+	color: var(--text-accent);
+	cursor: pointer;
+}
+/* 新建/编辑弹窗 */
+.vc-plan-modal-meta { font-size: var(--p01-vc-fs-md) !important; color: var(--p01-text-muted) !important; }
+.vc-shell-head-title { color: var(--p01-text-normal); }
+.vc-shell-head.is-danger {
+	background: var(--p01-background-primary);
+	border-left: 3px solid var(--p01-vc-danger);
+}
+.vc-shell-head.is-danger .vc-shell-head-icon { color: var(--p01-vc-danger); }
+.vc-shell-foot .mod-warning { background: var(--p01-vc-danger); color: var(--p01-ds-color-white); border-color: transparent; }
+/* P2 收件箱两件（新建文档 / 送到文件夹）：说明句在外壳里统一成次要色 */
+.vc-ci-hint { margin: 0 0 10px; font-size: var(--p01-vc-fs-md); line-height: 1.65; color: var(--p01-text-muted); }
+.vc-shell-head::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	height: 2px;
+	pointer-events: none;
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--p01-vc-moss) 55%, transparent) 0%,
+		color-mix(in srgb, var(--p01-vc-moss) 14%, transparent) 42%,
+		transparent 82%
+	);
+}
+/* 破坏性模态保持"红线 + 红图标"，不再叠苔藓渐变，避免两条色带撞车 */
+.vc-shell-head.is-danger::after {
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--p01-vc-danger) 50%, transparent) 0%,
+		color-mix(in srgb, var(--p01-vc-danger) 10%, transparent) 42%,
+		transparent 82%
+	);
+}
+/* ── ③ 分节卡（P4 起新增的结构，此前真机零样式） ──
+   与 .vc-shell-card 的分工写在 modal-shell.ts 注释里：
+   分节卡 = 同一对象的几个侧面（时间区间 / 纳入范围 / 导出格式），
+   所以这里刻意**不给重色标题条**，只做"浅底 + 细线 + 一行小节标题"。 */
+.vc-sec-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+	padding: var(--p01-vc-space-12);
+	margin: var(--p01-vc-space-10) 0;
+	border: 1px solid color-mix(in srgb, var(--p01-background-modifier-border) 82%, var(--p01-text-faint));
+	border-radius: var(--p01-vc-radius-lg);
+	background: color-mix(in srgb, var(--p01-background-secondary) 52%, var(--p01-background-primary));
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.55),
+		0 2px 6px -3px rgba(47, 58, 44, 0.14);
+	overflow: hidden;
+}
+/* 卡头：图标 + 小节标题 + 右侧小字，底下一道细虚线；背景从标题处向右渐隐（薄雾） */
+.vc-sec-card-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-2) 0 var(--p01-vc-space-8);
+	border-bottom: 1px solid color-mix(in srgb, var(--p01-background-modifier-border) 60%, transparent);
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--p01-vc-moss) 9%, transparent) 0%,
+		transparent 62%
+	);
+}
+/* 图标也是"字"：用 -text 版令牌，别拿图形色上字（BX-26 护栏） */
+.vc-sec-card-icon { display: inline-flex; color: var(--p01-vc-moss-text); }
+.vc-sec-card-icon .svg-icon { width: var(--p01-vc-icon-sm); height: var(--p01-vc-icon-sm); }
+.vc-sec-card-title {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--p01-vc-font-display);
+	font-size: var(--p01-vc-fs-lg);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: var(--p01-text-normal);
+}
+.vc-sec-card-badge {
+	flex: 0 0 auto;
+	padding: 1px var(--p01-vc-space-8);
+	border-radius: var(--p01-vc-radius-pill);
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+	color: var(--p01-text-muted);
+	font-size: var(--p01-vc-fs-2xs);
+	letter-spacing: 0.02em;
+}
+.vc-sec-card-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+}
+/* 外壳底栏里的「打开大纲视图」——跟关闭分开站，不要挤成一对同权按钮 */
+.vc-shell-foot .vc-sm-jump-outline {
+	margin-right: var(--p01-vc-space-8);
+}
+/* ---------- 统一空态组件（ui/empty-state.ts；class 仅作降级补充，主样式由 JS 内联兜底 R10） ----------
+   A 档空态的唯一路径：视图 / 模态级用整幅，仪表盘小卡片加 .vc-empty-state-compact（小图标 + 小留白）。 */
+.vc-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	padding: var(--p01-vc-space-14) var(--p01-vc-space-16);
+	color: var(--p01-text-muted);
+	gap: var(--p01-vc-space-8);
+}
+.vc-empty-state-icon {
+	display: inline-flex;
+	font-size: 30px;
+	opacity: 0.5;
+	line-height: 1;
+	color: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--p01-text-muted));
+}
+.vc-empty-state-text { font-size: var(--p01-vc-fs-lg); line-height: 1.6; color: var(--p01-text-muted); max-width: 320px; }
+.vc-empty-state-compact .vc-empty-state-text { font-size: var(--p01-vc-fs-md); }
+.vc-empty-state-sub { font-size: var(--p01-vc-fs-md); line-height: 1.5; opacity: 0.75; max-width: 320px; }
+.vc-empty-state-compact .vc-empty-state-sub { font-size: var(--p01-vc-fs-xs); }
+.vc-empty-state-action {
+	cursor: pointer; font-size: var(--p01-vc-fs-md); padding: 5px 14px;
+	border-radius: var(--radius-s, 6px); border: 1px solid var(--p01-background-modifier-border);
+	background: color-mix(in srgb, var(--p01-vc-amber) 16%, transparent); color: var(--p01-text-normal); font-weight: 600;
+	}
+.vc-hc-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); }
+.vc-hc-row { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); padding: 7px 8px; border-bottom: 1px solid var(--background-modifier-border-hover); }
+.vc-hc-row:last-child { border-bottom: none; }
+.vc-hc-row:hover { background: var(--p01-background-modifier-hover); }
+.vc-hc-r1 { display: flex; align-items: center; gap: var(--p01-vc-space-8); }
+.vc-hc-ico { color: var(--p01-text-faint); display: inline-flex; flex-shrink: 0; }
+.vc-hc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p01-text-normal); font-weight: 500; }
+.vc-hc-cnt { font-size: var(--p01-vc-fs-xs); color: var(--p01-text-faint); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.vc-hc-r2 { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-md); font-size: var(--p01-vc-fs-md); font-variant-numeric: tabular-nums; padding-left: 22px; }
+.vc-hc-add { color: var(--p01-text-normal); border-left: 3px solid var(--p01-vc-moss); padding-left: 6px; }
+.vc-hc-sub { color: var(--p01-text-normal); border-left: 3px solid var(--p01-vc-clay); padding-left: 6px; }
+.vc-hc-r3 { display: flex; padding-left: 22px; font-size: var(--p01-vc-fs-xs); color: var(--p01-text-faint); font-family: var(--font-monospace); }
+.vc-hc-ver { font-variant-numeric: tabular-nums; }
+.vc-hc-muted { font-style: italic; opacity: 0.7; }
+/* ═══════════════════════════════════════════
+   变动文件趋势图（本周 vs 上周 双折线对比）
+   ═════════════════════════════════════════ */
+.vc-wt { display: flex; flex-direction: column; gap: var(--p01-vc-space-8); }
+.vc-wt-sum { font-size: var(--p01-vc-fs-md); color: var(--p01-text-muted); }
+.vc-wt-sum-num { font-size: 16px; font-weight: 700; color: var(--p01-text-normal); font-variant-numeric: tabular-nums; }
+.vc-wt-legend { display: flex; gap: var(--p01-vc-space-16); font-size: var(--p01-vc-fs-md); color: var(--p01-text-muted); }
+.vc-wt-lg { display: inline-flex; align-items: center; gap: var(--p01-vc-space-4); }
+.vc-wt-line { width: 16px; height: 0; border-top: 2px solid var(--p01-vc-moss); display: inline-block; }
+.vc-wt-line-last { border-top-style: dashed; border-top-color: var(--p01-vc-clay); }
+.vc-wt-hint { font-size: var(--p01-vc-fs-xs); color: var(--p01-text-faint); text-align: right; }
+/* 对比弹窗：本周 vs 上周 */
+.vc-wt-cmp { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-wt-cmp-row { display: flex; align-items: baseline; gap: var(--p01-vc-space-md); font-size: var(--p01-vc-fs-lg); }
+.vc-wt-cmp-label { width: 64px; flex-shrink: 0; color: var(--p01-text-muted); }
+.vc-wt-cmp-cur { font-size: 16px; font-weight: 700; color: var(--p01-text-normal); font-variant-numeric: tabular-nums; }
+.vc-wt-divider { height: 1px; background: var(--p01-background-modifier-border); margin: 10px 0 4px; }
+.vc-wt-subtitle { font-size: var(--p01-vc-fs-lg); font-weight: 600; color: var(--p01-text-normal); margin-bottom: 4px; }
+/* ---------- 任务中心（TAB 主视图） ---------- */
+.vc-task-root {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-8);
+	padding: 8px 10px 10px; overflow-y: auto; min-height: 0;
+	padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.vc-task-bar { display: flex; align-items: center; gap: var(--p01-vc-space-8); flex-wrap: wrap; }
+/* 第二行工具区：筛选框占主位，"全部"类开关靠右 */
+.vc-task-tools { display: flex; align-items: center; gap: var(--p01-vc-space-8); flex-wrap: wrap; }
+.vc-task-filter {
+	flex: 1 1 160px; min-width: 120px; font-family: inherit;
+	font-size: var(--p01-vc-fs-md); padding: 3px 8px;
+	border-radius: var(--p01-vc-radius-pill);
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-secondary); color: var(--p01-text-normal);
+}
+.vc-task-filter:focus { border-color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
+/* 工具行里按钮略高一点：旁边是 30px 的输入框，19px 的胶囊并排会显得"头重脚轻"（实测出图对比过） */
+.vc-task-tools .vc-task-btn { padding: 3px 11px; }
+.vc-task-title { font-size: var(--p01-vc-fs-xl); font-weight: 600; margin-right: auto; letter-spacing: 0.02em; }
+/* 统计胶囊行：标题只留视图名，数字放这里（首屏一眼看到"今天几件 / 逾期几件"） */
+.vc-task-stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p01-vc-space-6); }
+.vc-task-chip {
+	font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted);
+	padding: 1px var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-pill);
+	background: var(--p01-background-secondary);
+	border: 1px solid var(--p01-background-modifier-border);
+}
+.vc-task-chip.is-overdue { color: var(--p01-vc-clay-text); border-color: color-mix(in srgb, var(--p01-vc-clay) 40%, transparent); }
+/* 胶囊当快捷筛选用（点「逾期 N」只留逾期项）：可点的要有 hover，选中要一眼看得出"现在筛着东西" */
+.vc-task-chip[role="button"] { cursor: pointer; }
+.vc-task-chip[role="button"]:hover { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+.vc-task-chip.is-active {
+	background: var(--interactive-accent); border-color: var(--interactive-accent);
+	color: var(--text-on-accent); font-weight: 600;
+}
+.vc-task-chip.is-today {
+	color: var(--interactive-accent);
+	border-color: color-mix(in srgb, var(--interactive-accent) 40%, transparent);
+}
+.vc-task-btn {
+	font-size: var(--p01-vc-fs-xs); padding: 2px 9px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-secondary); color: var(--p01-text-muted);
+}
+.vc-task-seg { display: inline-flex; border: 1px solid var(--p01-background-modifier-border); border-radius: var(--p01-vc-radius-pill); overflow: hidden; }
+.vc-task-segbtn {
+	font-size: var(--p01-vc-fs-xs); padding: 2px 11px; cursor: pointer; font-family: inherit; border: none;
+	background: var(--p01-background-secondary); color: var(--p01-text-muted);
+}
+.vc-task-segbtn + .vc-task-segbtn { border-left: 1px solid var(--p01-background-modifier-border); }
+.vc-task-segbtn.is-active { background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600; }
+.vc-task-loading { font-size: var(--p01-vc-fs-md); color: var(--p01-text-muted); padding: 12px 2px; }
+.vc-task-group { margin-bottom: 4px; }
+.vc-task-grouphead {
+	display: flex; align-items: center; gap: var(--p01-vc-space-sm);
+	padding: 4px 6px; border-radius: var(--p01-vc-radius-md); cursor: pointer;
+	font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--p01-text-muted);
+	/* 粘性组头：逐日分组后组会变多，滚动时必须始终知道"这是哪一天"。
+	   本视图根 .vc-task-root 就是滚动容器，故 sticky 相对它生效；需自带底色挡住下方内容。 */
+	position: sticky; top: 0; z-index: 2;
+	background: var(--p01-background-primary);
+	border-bottom: 1px solid var(--p01-background-modifier-border);
+	/* 日期数字等宽：多组纵向排下来，日期位数对齐才好扫 */
+	font-variant-numeric: tabular-nums;
+}
+.vc-task-grouphead:hover { background: var(--p01-background-modifier-hover); }
+/* 今天这一组用强调色，扫视时先落到"今天" */
+.vc-task-grouphead.is-today { color: var(--interactive-accent); }
+.vc-task-groupnote { font-size: var(--p01-vc-fs-xs); font-weight: 400; color: var(--p01-text-faint); }
+.vc-task-grouphead.is-today .vc-task-groupnote { color: var(--interactive-accent); opacity: 0.8; }
+/* 数量胶囊右对齐（margin-left:auto 把后续内容推到最右） */
+.vc-task-groupcount {
+	margin-left: auto; flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-2xs); font-weight: 400; color: var(--p01-text-muted);
+	padding: 0 var(--p01-vc-space-6); border-radius: var(--p01-vc-radius-pill);
+	background: var(--p01-background-secondary);
+}
+.vc-task-caret { font-size: var(--p01-vc-fs-xs); }
+.vc-task-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); margin: 4px 0 8px; }
+.vc-task-row {
+	display: flex; align-items: flex-start; gap: var(--p01-vc-space-8);
+	padding: 6px 8px; border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-primary);
+}
+/* 只有"可展开"的行才是可点的（点行 = 展开段落）；不可展开的项不要摆出可点的样子 */
+.vc-task-row.is-clickable { cursor: pointer; }
+.vc-task-row.is-clickable:hover { background: var(--p01-background-modifier-hover); }
+.vc-task-row.is-static { cursor: default; }
+/* 右侧动作区：跳转按钮（分工明确 —— 点行是"读内容"，按钮才是"走过去"） */
+.vc-task-acts {
+	flex: 0 0 auto; display: flex; align-items: center; gap: var(--p01-vc-space-4);
+	align-self: flex-start;
+}
+.vc-task-jump {
+	font-size: var(--p01-vc-fs-2xs); padding: 1px 8px; border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer; font-family: inherit; white-space: nowrap;
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-secondary); color: var(--p01-text-muted);
+}
+.vc-task-jump:hover { color: var(--interactive-accent); border-color: var(--interactive-accent); }
+.vc-task-row.is-overdue { border-left-width: 3px; border-left-color: var(--p01-vc-clay); }
+.vc-task-check { margin-top: 2px; flex: 0 0 auto; }
+.vc-task-main { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+/* 主视图的任务正文用 13px（--vc-fs-lg）：这是本视图的主内容，12px 在长列表里偏小。
+   长任务**最多两行**（不整行截断：任务常是一句话，截掉就认不出是哪件事；也不能不封顶，
+   否则一条长待办会把整屏撑满）。两行裁切用 max-height: 3em 精确落在行边界（line-height 1.5 × 2），
+   —— 与「本文重复」的上下文摘录同一套做法，不用会压扁的 -webkit-box。 */
+.vc-task-text {
+	font-size: var(--p01-vc-fs-lg); line-height: 1.5;
+	max-height: 3em; overflow: hidden;
+	word-break: break-word; overflow-wrap: anywhere;
+}
+.vc-task-sub { font-size: var(--p01-vc-fs-xs); color: var(--p01-text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-task-due { font-size: var(--p01-vc-fs-2xs); color: var(--p01-text-muted); }
+.vc-task-due.is-overdue { color: var(--p01-vc-clay-text); }
+/* 键盘焦点可见：覆盖视图内所有 role=button 的伪按钮 */
+.vc-task-root [role="button"]:focus-visible {
+	outline: 2px solid var(--interactive-accent); outline-offset: 1px;
+}
+/* 展开箭头 / 段落块 / 分组分页 */
+.vc-task-expand {
+	cursor: pointer; flex: 0 0 auto; width: 14px; text-align: center;
+	font-size: var(--p01-vc-fs-xs); color: var(--p01-text-muted); user-select: none;
+}
+.vc-task-expand:hover { color: var(--p01-text-normal); }
+.vc-task-block {
+	margin: 2px 0 6px 22px; padding: 6px 10px; border-radius: var(--p01-vc-radius-md);
+	border-left: 2px solid var(--interactive-accent); background: var(--p01-background-secondary);
+}
+.vc-task-block-head { font-size: var(--p01-vc-fs-xs); font-weight: 600; color: var(--p01-text-muted); margin-bottom: 4px; }
+.vc-task-block-body { font-size: var(--p01-vc-fs-md); line-height: 1.55; color: var(--p01-text-normal); }
+.vc-task-block-body p { margin: 0 0 6px; }
+.vc-task-block-body :is(ul, ol) { margin: 4px 0; padding-left: 18px; }
+/* 任务中心里已完成行同样降权（与文档内保持同一观感），勾选框不动 */
+.vc-task-row.is-done .vc-task-main {
+	color: var(--p01-text-faint);
+}
+.vc-task-group.is-done .vc-task-grouptitle {
+	color: var(--p01-text-muted);
+}
+.vc-quick-task-hint {
+	margin-bottom: var(--p01-vc-space-10);
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+}
+.vc-quick-task-input {
+	width: 100%;
+	box-sizing: border-box;
+	height: 32px;
+}
+.vc-quick-task-dates {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-6);
+	margin-top: var(--p01-vc-space-10);
+}
+/* 分段按钮：只锁高度、不锁宽度 —— 日期串长短不一，锁宽会把「一周后 · 2026-11-08」截掉 */
+.vc-quick-task-date {
+	height: 28px !important;
+	min-height: 28px;
+	padding: 0 var(--p01-vc-space-10);
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+	background-color: var(--background-modifier-form-field);
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-vc-radius-pill);
+	box-shadow: none;
+	cursor: pointer;
+}
+.vc-quick-task-date:hover {
+	color: var(--p01-text-normal);
+	border-color: var(--background-modifier-border-hover);
+}
+.vc-quick-task-date.is-active {
+	color: var(--text-on-accent);
+	background-color: var(--interactive-accent);
+	border-color: var(--interactive-accent);
+}
+/* 2026-12-05 V8c：#13 全局中枢（任务中心）顶部收成一张卡，和第二行工具条拉开层级。 */
+.vc-task-bar {
+	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
+	background: var(--p01-background-primary);
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-vc-radius-lg);
+	box-shadow: 0 1px 2px rgba(47, 58, 44, .05);
+}
+.vc-task-tools { padding: 0 var(--p01-vc-space-2); }
+@keyframes vc-ediff-flash {
+	0% {
+		background-color: rgba(var(--p01-vc-mark-add-rgb), 0.55);
+	}
+	100% {
+		background-color: transparent;
+	}
+}
+@keyframes vc-book-locate-pulse {
+	0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--p01-vc-clay) 45%, transparent); }
+	70%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--p01-vc-clay) 0%, transparent); }
+	100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--p01-vc-clay) 22%, transparent); }
+}
+/* ============================================================
+   移动端优化（@media (max-width: 640px) 主断点 + 500px 微调）
+   ============================================================ */
+
+@media (max-width: 640px) {
+.vc-trend-axis {
+		font-size: var(--p01-vc-fs-md);
+	}
+.vc-yeargrowth-axis-r,
+	.vc-trend-axis {
+		font-size: var(--p01-vc-fs-md);
+	}
+}
+/* ============================================================
+   P1-C 移动端适配增强（主断点 640，对齐 ui/responsive.ts）
+   ============================================================ */
+@media (max-width: 640px) {
+/* 模态框外壳在小屏贴边、不留大留白 */
+	.vc-shell { max-width: 100vw; border-radius: var(--p01-vc-radius-lg); }
+.modal-shell .vc-shell-head,
+	.vc-shell-head { padding: 10px 12px; }
+.vc-shell-body { padding: var(--p01-vc-space-12); }
+.vc-shell-foot { padding: 8px 12px; }
+.vc-shell-foot button { min-height: 40px; padding: 0 16px; }
+}
+@media (max-width: 500px) {
+/* 进一步压缩：标题字号与间距 */
+	.vc-shell-head-title { font-size: var(--p01-vc-fs-xl); }
+}
+@media (hover: none) and (pointer: coarse) {
+.vc-hub-action-later { opacity: 1; color: var(--p01-text-muted); }
+}
+@media (pointer: coarse) {
+.vc-hub-toggle, .vc-hub-refresh { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+.vc-hub-lane-action, .vc-hub-action-go, .vc-hub-action-later,
+  .vc-hub-health-act, .vc-hub-quick-btn, .vc-hub-tool { min-height: 40px; width: auto; }
+}
+@media (max-width: 520px) {
+/* 手机宽的一行塞不下 4 格数字卡：2×2 更好读，也不至于把数字压成两行 */
+	.vc-hub-pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* VC-R10 移动端：数据中心 2 列、一键动作 2 列，触摸目标宽高同源防竖条 */
+  .vc-hub-data-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vc-hub-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vc-hub-lanes { grid-template-columns: minmax(0, 1fr); }
+.vc-hub-toggle, .vc-hub-refresh { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+.vc-hub-lane-action, .vc-hub-action-go, .vc-hub-action-later,
+  .vc-hub-health-act, .vc-hub-quick-btn, .vc-hub-tool { min-height: 40px; width: auto; padding-inline: 12px; }
+.vc-hub-data-cell { min-height: 64px; }
+}
+@media (max-width: 640px) {
+/* TAB 视图的底部避让已收口到文件末尾的统一区块（`--vc-bottom-safe`） */
+	.vc-task-bar { flex-wrap: wrap; }
+.vc-task-btn { min-height: 32px; padding: 4px 12px; }
+.vc-task-row { padding: var(--p01-vc-space-8); }
+/* 窄屏：两行上限放开（屏小、字大，强行截断反而丢信息） */
+	.vc-task-text { max-height: none; overflow: visible; }
+}
+@media (max-width: 500px) {
+.vc-task-bar { padding: var(--p01-vc-space-8) var(--p01-vc-space-10); }
+.vc-task-tools .vc-task-btn { min-height: 30px; }
+}

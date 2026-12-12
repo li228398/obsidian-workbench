@@ -23,6 +23,8 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
-    "diff": "^5.2.2"
+    "@types/pako": "^2.0.4",
+    "diff": "^5.2.2",
+    "pako": "^3.0.3"
   }
 }

@@ -415,7 +415,7 @@ for (const block of realRoots) cssOut.push(block);
 const cssText = namespaceVars(cssOut.join("\n") + "\n");
 const cssTarget = path.join(DEST_ROOT, `${path.basename(entries[0], ".ts")}.css`);
 const nothingNew = realRules.length === 0 && realKeyframes.length === 0 && realRoots.length === 0;
-if (!dry && !nothingNew) {
+if (!dry && !nothingNew && classTokens.size > 0) {
   fs.mkdirSync(path.dirname(cssTarget), { recursive: true });
   fs.writeFileSync(cssTarget, cssText, "utf8");
 }

@@ -7,6 +7,7 @@ import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } 
 import { UnderlineView } from "./ports/01/views/underline-view.ts";
 import { SyncRefsView } from "./ports/01/views/sync-refs-view.ts";
 import { ChannelView } from "./ports/01/views/channel-view.ts";
+import { TaskCenterView } from "./ports/01/views/task-center-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -49,7 +50,16 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "频道",
       );
 
-      ctx.log("模块壳就位 · 01 搬迁件 3/22（文档标记、同步块管理、频道）");
+      // M3-4：任务中心（全局中枢）。要 13 个设置字段 + `saveSettings` + `activateView`（映射 navigate.openView）。
+      // 跨插件的 `plugin.blocks` / `getCrossStats` / `openCrossView` 旧代码都用 `?.` 与 typeof 判过，
+      // 这里**故意不提供**：没有就按"未装 02/高亮块"处理，而不是假装有数据。
+      ctx.views.register(
+        "vault-changelog-task-center",
+        (leaf) => new TaskCenterView(leaf as WorkspaceLeaf, host as never),
+        "全局中枢",
+      );
+
+      ctx.log("模块壳就位 · 01 搬迁件 4/22（文档标记、同步块管理、频道、全局中枢）");
     },
     onunload(): void {
       for (const off of disposers) off();

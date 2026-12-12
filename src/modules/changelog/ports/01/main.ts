@@ -14,6 +14,7 @@
 // 通道会把它当新的硬依赖暴露在冒烟对账里，不许用 shim 蒙过去。
 
 import type { App, MarkdownPostProcessorContext } from "obsidian";
+import type { ReadingPlan } from "./settings";
 
 export default interface VaultChangelog {
   app: App;
@@ -26,9 +27,24 @@ export default interface VaultChangelog {
     channels?: any[];
     kmTagRoots?: string[];
     headCollapsed?: Record<string, boolean>;
+    /**
+     * `capture`：旧 `ensureCaptureSettings(plugin)` 的入参形状是「有 capture 字段的宿主」。
+     * 不写出来就是 TS2559（索引签名不算"有该属性"）。真值由 host 的 STATE_FIELDS 给（引旧 DEFAULT_CAPTURE_SETTINGS）。
+     */
+    capture?: any;
+    /**
+     * 阅读计划：`plugin.settings.readingPlans.find((p) => p.id === id)` —— 索引签名给的是 any，
+     * any 上的 `.find` 回调参数没有上下文类型（TS7006）。所以写出元素类型（类型来自 ./settings 的 shim）。
+     */
+    readingPlans: ReadingPlan[];
     [key: string]: any;
   };
-  saveSettings(): void;
+  /**
+   * `saveSettings` 是 **async**（旧主类 `async saveSettings()`）：搬迁件写
+   * `void this.plugin.saveSettings().then(() => this.render())`。标成 `void` 会让 `.then` 直接报错，
+   * 也会诱导后来者把 host 的实现写成同步；host 那边因此也返回 Promise。
+   */
+  saveSettings(): Promise<void>;
   registerMarkdownPostProcessor(
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
   ): void;
