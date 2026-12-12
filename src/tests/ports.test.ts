@@ -69,14 +69,21 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
   assert.ok(checked >= 25, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
 });
 
-test("手写 shim 只许是纯类型（不 import、不执行）", () => {
+test("手写 shim 只许是纯类型（不 import 真值、不执行）", () => {
   for (const root of portRoots()) {
     for (const file of walk(root.dir)) {
       const relPath = relative(root.dir, file).split(sep).join("/");
       if (!SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       const src = readFileSync(file, "utf8");
-      assert.equal(/^\s*import\s/m.test(src), false, `shim ${relPath} 里有 import，等于把别的模块拖进来`);
-      assert.equal(/=\s*/.test(src.replace(/^\s*\/\/.*$/gm, "")), false, `shim ${relPath} 里有赋值，shim 只能声明类型`);
+      // 只许 `import type`：编译期擦掉，不进包；`import { X }` 会把真值拖进来
+      assert.equal(
+        /^\s*import\s+(?!type\s)/m.test(src),
+        false,
+        `shim ${relPath} 里有真值 import，等于把别的模块拖进来`,
+      );
+      // `=` 判定要放过箭头 `=>`、比较 `==`/`<=`/`>=`，只抓真赋值
+      const body = src.replace(/^\s*\/\/.*$/gm, "");
+      assert.equal(/(^|[^=!<>])=(?![=>])/.test(body), false, `shim ${relPath} 里有赋值，shim 只能声明类型`);
     }
   }
   assert.ok(SHIMS.size >= 1, "shim 白名单空了");

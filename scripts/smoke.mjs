@@ -209,6 +209,7 @@ class View {
   getIcon() { return ""; }
   registerEvent(ref) { (this._refs ||= []).push(ref); }
   register(ref) { (this._refs ||= []).push(ref); }
+  registerDomEvent(el, type, cb) { el?.addEventListener?.(type, cb); return undefined; }
   registerInterval(id) { (this._refs ||= []).push(id); return id; }
   addChild(c) { (this._children ||= []).push(c); return c; }
 }

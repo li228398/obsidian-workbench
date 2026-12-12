@@ -1,5 +1,10 @@
-// 仓库变动模块 · 对外面（别的模块只许 import 这个文件）
-// M1-1 阶段只有契约，没有能力；M1-2 起才在这里加"别的模块可以调用什么"。
+// 仓库变动模块 · 对外面（装配根从这里拿"造好的 App 门面"，模块内部看不见 App）
+//
+// 为什么要门面而不是直接把 App 递进去：01 的搬迁件签名里写死了 `plugin.app.vault…`，
+// 「只换壳子」要求业务代码一行不改，所以必须有一个**看起来像 App** 的东西喂给它。
+// 门面是白名单：只列 01 视图真实调用的成员（先量后加），加一个成员就是多开一扇窗。
+
+import type { App, EventRef, TAbstractFile, TFile } from "obsidian";
 
 export const CHANGELOG_MODULE_ID = "changelog" as const;
 
@@ -7,4 +12,73 @@ export const CHANGELOG_MODULE_ID = "changelog" as const;
 export interface ChangelogPublicApi {
   /** 只读的最近事件数，侧栏徽标与大纲联动会用；M1-2 实现 */
   readonly recentEventCount?: () => number;
+}
+
+/**
+ * 01 搬迁件需要的 App 面（M3-2 实测调用清单）。
+ *
+ * 读面：vault.getMarkdownFiles / cachedRead / getAbstractFileByPath / on、metadataCache 两项、workspace 五项。
+ * 写面只有一处：`vault.adapter.write` —— 块引用的**失链兜底快照**（`.repo-dashboard/blockref-snapshots.json`），
+ * 它写在插件自己的缓存目录里，不碰用户笔记。笔记写入（vault.process / ensureBlockId）本批**没开**，
+ * 那个入口在 `@` 补全里，同步块视图不调用；真要接进来必须单独审。
+ */
+export interface ChangelogAppPort {
+  readonly vault: {
+    readonly adapter: {
+      exists(path: string): Promise<boolean>;
+      read(path: string): Promise<string>;
+      write(path: string, data: string): Promise<void>;
+    };
+    getMarkdownFiles(): TFile[];
+    cachedRead(file: TFile): Promise<string>;
+    getAbstractFileByPath(path: string): TAbstractFile | null;
+    on(name: string, callback: (file: TAbstractFile, oldPath?: string) => unknown, ctx?: unknown): EventRef;
+  };
+  readonly metadataCache: {
+    getFileCache(file: TFile): unknown;
+    fileToLinktext(file: TFile, sourcePath: string, omitMdExtension?: boolean): string;
+  };
+  readonly workspace: {
+    getActiveFile(): TFile | null;
+    getLeaf(newLeaf?: boolean | "split" | "tab" | "window"): unknown;
+    getActiveViewOfType(type: unknown): unknown;
+    iterateAllLeaves(callback: (leaf: unknown) => void): void;
+    openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
+  };
+}
+
+/** 装配根调用：把 App 收在这里，别漏进模块 */
+export function createChangelogAppPort(app: App): ChangelogAppPort {
+  return {
+    vault: {
+      adapter: {
+        exists: (path) => app.vault.adapter.exists(path),
+        read: (path) => app.vault.adapter.read(path),
+        write: (path, data) => app.vault.adapter.write(path, data),
+      },
+      getMarkdownFiles: () => app.vault.getMarkdownFiles(),
+      cachedRead: (file) => app.vault.cachedRead(file),
+      getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
+      // 视图用 ItemView.registerEvent 登记事件，EventRef 必须原样交回去，否则卸载时退不掉
+      on: (name, callback, ctx) => app.vault.on(name as Parameters<typeof app.vault.on>[0], callback as never, ctx),
+    },
+    metadataCache: {
+      getFileCache: (file) => app.metadataCache.getFileCache(file),
+      fileToLinktext: (file, sourcePath, omitMdExtension) =>
+        app.metadataCache.fileToLinktext(file, sourcePath, omitMdExtension),
+    },
+    workspace: {
+      getActiveFile: () => app.workspace.getActiveFile(),
+      getLeaf: (newLeaf) => app.workspace.getLeaf(newLeaf as Parameters<typeof app.workspace.getLeaf>[0]),
+      getActiveViewOfType: (type) =>
+        app.workspace.getActiveViewOfType(type as Parameters<typeof app.workspace.getActiveViewOfType>[0]),
+      iterateAllLeaves: (callback) => app.workspace.iterateAllLeaves((leaf) => callback(leaf)),
+      openLinkText: (linktext, sourcePath, newLeaf) => app.workspace.openLinkText(linktext, sourcePath, newLeaf),
+    },
+  };
+}
+
+/** 仓库变动模块需要的、由装配根造好再注入的服务 */
+export interface ChangelogServices {
+  readonly appPort: ChangelogAppPort;
 }
