@@ -514,6 +514,7 @@ const vault = {
 const leaves = [];
 let exportProbe = null;
 let docDupProbe = null;
+let searchProbe = null;
 let failedExport = false;
 const app = {
   vault,
@@ -763,6 +764,27 @@ async function main() {
         docDupProbe = { scope: !!sc, auto: !!auto, text: (leaf.view?.contentEl?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 160) };
       }
 
+      // M3-15：高级搜索的「输词 → 出结果」链路。M3-13 只验到面板骨架与空态，
+      // 那一屏"没有结果"和"搜索链路断了"长得一样。这里替他用户输一个合成库里真有的词
+      // （"台地"，出现在卷一/卷二正文里），再等防抖 + 扫描跑完，看 resultsEl 里是否真出命中卡。
+      if (id === "vault-changelog-ai-search") {
+        const box = leaf.view?.contentEl?.querySelector(".vc-search-input");
+        if (box) {
+          box.value = "台地";
+          box.dispatchEvent(new window.Event("input", { bubbles: true }));
+          await settle(1200); // 防抖 + 全库扫描（10 篇）
+          const res = leaf.view.contentEl.querySelector(".vc-search-results");
+          const cards = res?.querySelectorAll(".vc-search-hit-card")?.length ?? 0;
+          searchProbe = {
+            typed: true,
+            cards,
+            text: (res?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 160),
+          };
+        } else {
+          searchProbe = { typed: false, cards: 0, text: "没找到 .vc-search-input" };
+        }
+      }
+
       // 量"这个视图到底画出来没有"。
       // 只看 contentEl 会误判：01 的搬迁件里有一部分把内容挂在 `containerEl`（Obsidian 里 containerEl 是
       // leaf 的内容容器、contentEl 是它里面的一个 div），挂在 containerEl 的视图在 contentEl 上量出来是 0，
@@ -826,6 +848,11 @@ main()
     }
     if (process.env.SMOKE_TRACE) {
       console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个 · getActiveFile ${trace.activeCalls} 次（最后 ${trace.lastActive || "-"}）`);
+    }
+    if (searchProbe) {
+      console.log(
+        `[smoke] 高级搜索：${searchProbe.typed ? "已输「台地」" : "没找到输入框"} · 命中卡 ${searchProbe.cards} 张 · 文字：${searchProbe.text}`,
+      );
     }
     if (docDupProbe) {
       console.log(
