@@ -1,0 +1,164 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/StatsView/index.tsx · 命中类名 34 个 · 本轮新增规则 7 条（族内共 20 条，其余已在别的搬迁件里） · 变量 8 + 8 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-radius-md --p02-hb-font-size-lg --p02-hb-font-size-xs --p02-hb-font-size-xl --p02-hb-radius-lg --p02-hb-font-size-2xl --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-font-size-2xl: 24px;
+  --p02-hb-bottom-safe: 0px;
+}
+}
+
+/* ═══════════ L2 取鉴：统计报告头 + 四格概览（图标块 + 副行） ═══════════ */
+.hb-stats-hero {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-bottom: 20px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid color-mix(in srgb, var(--hb-sienna) 12%, var(--background-modifier-border));
+}
+.hb-stats-hero-main { min-width: 0; }
+.hb-stats-eyebrow {
+	font-size: var(--p02-hb-font-size-xs);
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	color: var(--hb-sienna-text);
+	opacity: .7;
+	margin-bottom: 3px;
+}
+.hb-stats-title {
+	margin: 0;
+	font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: 0.04em;
+	color: var(--hb-sienna);
+	white-space: nowrap;
+}
+.hb-stats-sub { margin: 4px 0 0; font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); line-height: 1.5; }
+.hb-stats-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hb-year-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 999px;
+	background: var(--background-primary);
+}
+.hb-year-pill {
+	padding: 3px 10px;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: var(--p02-hb-font-size-xs);
+	cursor: pointer;
+	transition: background 120ms ease, color 120ms ease;
+}
+.hb-year-pill:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.hb-year-pill.is-active { background: var(--hb-apricot-deep); color: #fff; font-weight: 600; }
+.hb-year-arrow {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+.hb-year-arrow:hover { background: var(--background-modifier-hover); color: var(--hb-sienna); }
+.hb-year-arrow-icon.is-prev { transform: rotate(180deg); }
+.hb-year-current {
+	min-width: 48px;
+	padding: 0 4px;
+	text-align: center;
+	font-size: var(--p02-hb-font-size-xs);
+	font-weight: 600;
+	color: var(--hb-sienna);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.hb-stats-export {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 30px;
+	padding: 5px 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 999px;
+	background: var(--background-primary);
+	color: var(--text-muted);
+	font-size: var(--p02-hb-font-size-sm);
+	cursor: pointer;
+	transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+.hb-stats-export:hover { border-color: var(--hb-apricot); color: var(--hb-sienna); background: var(--hb-apricot-soft); }
+.hb-stats-overview {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	margin-bottom: 20px;
+}
+.hb-stats-cell {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	min-width: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	background:
+		linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+		var(--background-secondary);
+	transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.hb-stats-cell:hover { border-color: color-mix(in srgb, var(--hb-apricot) 55%, var(--background-modifier-border)); box-shadow: 0 4px 14px rgba(140,79,40,.07); }
+.hb-stats-cell-icon {
+	flex-shrink: 0;
+	width: 34px;
+	height: 34px;
+	display: grid;
+	place-items: center;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--hb-apricot) 16%, var(--background-primary));
+	color: var(--hb-sienna);
+}
+.hb-stats-cell-body { min-width: 0; }
+.hb-stats-cell-value {
+	font-size: var(--p02-hb-font-size-2xl);
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--hb-sienna);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.01em;
+}
+.hb-stats-cell-label { margin-top: 2px; font-size: var(--p02-hb-font-size-xs); font-weight: 600; color: var(--text-normal); }
+.hb-stats-cell-sub { margin-top: 1px; font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.theme-dark .hb-stats-cell { background: linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,0) 70%), var(--background-secondary); }
+body.theme-dark .hb-stats-cell-icon { background: color-mix(in srgb, var(--hb-apricot) 22%, transparent); color: var(--hb-apricot-soft); }
+body.theme-dark .hb-year-pill.is-active { background: var(--hb-apricot); }
+body.theme-dark .hb-stats-cell-value,
+body.theme-dark .hb-year-current,
+body.theme-dark .hb-stats-title { color: var(--hb-apricot-soft); }
+
+@media (max-width: 700px) {
+	.hb-stats-hero { align-items: flex-start; margin-bottom: 14px; }
+.hb-stats-title { font-size: 22px; }
+.hb-stats-controls { width: 100%; justify-content: space-between; }
+.hb-stats-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hb-stats-cell { padding: 10px; gap: 8px; }
+.hb-stats-cell-icon { width: 30px; height: 30px; }
+.hb-stats-cell-value { font-size: 20px; }

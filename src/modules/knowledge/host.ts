@@ -39,6 +39,12 @@ export interface LegacyKnowledgeHost {
    * 空则全量扫描 + 写回缓存。onload 里 await 它，视图打开就有数据。
    */
   loadBlocks(): Promise<void>;
+  /**
+   * 打开笔记并定位到行（StatsView 点统计结果跳转）；只读导航。
+   * 旧实现 main.tsx:2804 还做块存活校验（anchorGuard）与引用位置实时解析，这里不搬——
+   * 块若已删，Obsidian 正常打开文件只是不精确定位，不崩；记缺口。
+   */
+  openFileAtLine(filePath: string, lineNumber?: number, blockId?: string): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -77,6 +83,9 @@ export function createLegacyKnowledgeHost(
       host.blocks = blocks;
       host.dataVersion += 1;
       ctx.log(`02 blocks 就绪 ${blocks.length} 块（缓存优先 / 空则全量扫描）`);
+    },
+    openFileAtLine: async (filePath, lineNumber) => {
+      await ctx.navigate.openAt(filePath, lineNumber ?? 0);
     },
   };
   return host;

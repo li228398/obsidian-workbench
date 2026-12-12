@@ -113,6 +113,10 @@ const isShim = (file) => SHIMMED.has(path.basename(file)) || (REPO.shims ?? []).
 
 function resolveImport(fromFile, spec) {
   const base = path.resolve(path.dirname(fromFile), spec);
+  // 02 的 import 常带显式 .ts / .tsx 后缀（allowImportingTsExtensions），直接查本体；
+  // 否则下面再追加 .ts 会变成 `earthquake.ts.ts` 永远解析失败（M3-26 实测漏搬
+  // earthquake.ts / metricThresholds.ts / ModalBackdrop.tsx 三个真值依赖）。
+  if (/\.(ts|tsx)$/.test(spec) && fs.existsSync(base)) return base;
   for (const cand of [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) {
     if (fs.existsSync(cand)) return cand;
   }

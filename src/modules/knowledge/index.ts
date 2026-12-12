@@ -9,6 +9,7 @@ import { createLegacyKnowledgeHost } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
 import { LighthouseSidebarViewWrapper } from "./ports/02/views/LighthouseSidebarView/index.tsx";
 import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
+import { StatsViewWrapper } from "./ports/02/views/StatsView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -57,7 +58,16 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "笔记管家",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 2/17（灯塔检索 + 笔记管家）");
+      // M3-26：统计视图（stats-view，02 第三个 React 视图，闭包 46 文件）。
+      // 只吃 plugin.blocks（M3-24 就绪）+ plugin.settings.themes（DEFAULT_SETTINGS 已有，空数组）
+      // + plugin.openFileAtLine（点统计结果跳转，host 里降级走 navigate.openAt，只读导航）。
+      ctx.views.register(
+        "stats-view",
+        (leaf) => new StatsViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "统计视图",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 3/17（灯塔检索 + 笔记管家 + 统计视图）");
     },
     onunload(): void {
       for (const off of disposers) off();
