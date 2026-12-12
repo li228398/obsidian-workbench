@@ -477,6 +477,10 @@ const app = {
     const view = creator(leaf);
     leaf.view = view;
     await view.onOpen();
+    // 落定窗口：01 有不少视图是"先落壳、再防抖渲染"（标签树 refresh() 就是 220ms 防抖，
+    // 书目/事件流同理）。onOpen 返回时 DOM 里只有空壳，同步量会得出
+    // "3 个节点 / 0.1KB"这种假通过。等一拍再量，量到的才是用户真看到的东西。
+    await new Promise((r) => setTimeout(r, 300));
     return view;
   },
   workspace: {
@@ -513,12 +517,28 @@ const app = {
 };
 vault.configDir = ".obsidian";
 
+// AbstractInputSuggest：输入框联想基类（M3-8 起 ui/tag-suggest.ts 继承它）。
+// 真实实现是 Obsidian 内部的弹层 + popover 定位；替身只提供"子类会调到的那几个成员"：
+// setValue / close / app。子类自己实现 getSuggestions / renderSuggestion / selectSuggestion。
+class AbstractInputSuggest {
+  constructor(app, inputEl) {
+    this.app = app;
+    this.inputEl = inputEl;
+    this.closed = false;
+  }
+  setValue(_v) {}
+  getValue() { return ""; }
+  close() { this.closed = true; }
+  onSelect(_cb) {}
+  open() {}
+}
+
 const obsidianStub = {
   App: class {},
   CachedMetadata: class {},
   HeadingCache: class {},
-  ItemView,
-  MarkdownView,
+  AbstractInputSuggest,
+  ItemView,  MarkdownView,
   Menu,
   Modal,
   Notice,

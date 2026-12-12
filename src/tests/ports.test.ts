@@ -49,17 +49,23 @@ const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 // 手写 shim 白名单：这些文件在 ports 里**不是** legacy 的拷贝，而是我们替旧插件造的"只留类型"替身。
 // 规矩：shim 只能是纯类型（不许真值 import、不许运行期代码），否则等于把旧设置系统搬进来了。
 //   01/main.ts    —— 旧插件主类只会被 `import type` 引用，声明成接口即可（132KB 真主类不搬）
-//   01/settings.ts —— 只声明搬迁件真的用到的那几个设置类型（ReadingPlan…），255KB 真设置系统不搬
+//   01/settings.ts —— **已不是 shim**：M3-8 换成手写真模块（类型 + 一小撮默认值），见下方 HANDWRITTEN
 //   01/models.ts   —— 旧 models.ts 不是纯类型（还引 backends/core 的类型），整份搬会炸 TS2307，只留 FileChange
 //   01/store.ts    —— **已不是 shim**：M3-7 换成真文件（有运行期 ChangelogStore 类），书架要靠它 subscribe
 //   01/core/keyword-drift.ts —— 只留 KeywordDrift 接口，运行期的 buildKeywordDrift 属数据层，暂不搬
 const SHIMS = new Set([
   "03/settings.ts",
   "01/main.ts",
-  "01/settings.ts",
   "01/models.ts",
   "01/core/keyword-drift.ts",
 ]);
+
+// 手写真模块白名单：既不是 legacy 的拷贝，也不满足"只许声明类型"。
+// 目前只有 01/settings.ts —— 搬迁件把某个设置字段当**值**用（`?? DEFAULT_SETTINGS.incompleteNotes`），
+// 纯类型 shim 编译不过，整个搬 255KB 又等于把旧设置系统带进来，只能抄那一个字段的默认值。
+// 约束：不许 import 任何运行期模块（只许 import type）+ 体积上限 40KB（防它慢慢长成第二套设置系统）。
+const HANDWRITTEN = new Set(["01/settings.ts"]);
+const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
@@ -71,6 +77,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
     for (const file of walk(root.dir)) {
       const relPath = relative(root.dir, file).split(sep).join("/");
       if (SHIMS.has(`${root.legacy}/${relPath}`)) continue;
+      if (HANDWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -103,6 +110,27 @@ test("手写 shim 只许是纯类型（不 import 真值、不执行）", () => 
     }
   }
   assert.ok(SHIMS.size >= 1, "shim 白名单空了");
+});
+
+test("手写真模块只许抄默认值：不许 import 运行期模块，且不许长大", () => {
+  for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      if (!HANDWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
+      const buf = readFileSync(file);
+      const src = buf.toString("utf8");
+      // 只许 `import type`：真值 import 会把别的模块拖进包，也说明它在干"设置系统"的活
+      assert.equal(
+        /^\s*(?:import|export)\s+(?!type\s)[^;]*?from\s/m.test(src),
+        false,
+        `手写件 ${relPath} 里有真值 import，它只该抄默认值`,
+      );
+      assert.ok(
+        buf.length <= HANDWRITTEN_MAX_BYTES,
+        `手写件 ${relPath} 已 ${Math.round(buf.length / 1024)}KB，超过 ${HANDWRITTEN_MAX_BYTES / 1024}KB —— 它正在长成第二套设置系统，回去搬内核的桶`,
+      );
+    }
+  }
 });
 
 test("搬迁件不许在运行期碰旧设置系统", () => {

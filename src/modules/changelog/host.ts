@@ -14,11 +14,18 @@
 
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import { DEFAULT_CAPTURE_SETTINGS } from "./ports/01/capture-inbox.ts";
+import { DEFAULT_SETTINGS } from "./ports/01/settings.ts";
 import { ChangelogStore } from "./ports/01/store.ts";
 import type { ChangelogAppPort } from "./public.ts";
 
-/** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */
-const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
+/**
+ * 书架的视图 id。**不从 views/bookshelf-view.ts 引常量**：那会把整个书架视图（143KB）
+ * 连它的闭包一起拖进 host 的依赖图，而 host 是所有视图的装配点 —— 一旦成环，
+ * 冒烟里"哪个视图先加载"就会影响谁（真机上同样）。这里只写 id 字面量，与视图里的常量同值。
+ */
+const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
+
+/** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
   channels: { key: "changelog.channels", fallback: [] },
   channelPrefs: { key: "changelog.channel-prefs", fallback: {} },
@@ -48,6 +55,24 @@ const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
 
   // 收件箱：默认值直接引搬进来的常量（一处定义，别抄第二份）
   capture: { key: "changelog.capture", fallback: { ...DEFAULT_CAPTURE_SETTINGS } },
+
+  // 标签树 / 属性树 / 未完成笔记（M3-8）。默认值逐条抄 01 的 DEFAULT_SETTINGS（settings.ts:1231-1258），
+  // 不自己发明：`tagTreeIgnoreTags` 旧默认是 `["高亮块"]`（不是空数组），
+  // `tagTreeSkipRoots` 是 `["关键词"]`，`tagTreeOtherTags` 是 `"all"` —— 写错会让树"多出一堆根"。
+  // 这几个字段都是**视图内可写**的（折叠、忽略、分组），所以必须进这张表：
+  // 只写进 settings 对象而不进表，saveSettings 的整表覆盖会跳过它们，用户点完重开就丢。
+  tagTreeOtherTags: { key: "changelog.tag-tree-other-tags", fallback: "all" },
+  tagTreeRowSeparator: { key: "changelog.tag-tree-row-separator", fallback: false },
+  tagTreeSkipRoots: { key: "changelog.tag-tree-skip-roots", fallback: ["关键词"] },
+  tagTreeBranchCap: { key: "changelog.tag-tree-branch-cap", fallback: 50 },
+  tagTreeCollapsedKeys: { key: "changelog.tag-tree-collapsed-keys", fallback: [] },
+  tagTreeIgnoreTags: { key: "changelog.tag-tree-ignore-tags", fallback: ["高亮块"] },
+  incompleteGroups: { key: "changelog.incomplete-groups", fallback: [] },
+  pinnedGroups: { key: "changelog.pinned-groups", fallback: {} },
+  propertyTreeIgnored: { key: "changelog.property-tree-ignored", fallback: [] },
+  propertyTreeIgnoredKinds: { key: "changelog.property-tree-ignored-kinds", fallback: [] },
+  // 未完成笔记的目标字数等：默认值引 ports/01/settings.ts 抄下来的那一份，别在这里抄第二份
+  incompleteNotes: { key: "changelog.incomplete-notes", fallback: { ...DEFAULT_SETTINGS.incompleteNotes } },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
@@ -69,9 +94,11 @@ export interface LegacyChangelogHost {
   activateView?(viewId: string): Promise<void>;
   /**
    * 阅读日历的"在书架里定位这条笔记"（旧 `main.focusBookshelfNote`）。
-   * 旧实现依赖 `BookshelfView.locateNote()` 与 `getLeavesOfType`，**书架视图还没搬**，
-   * 所以这里做**有据可查的降级**：直接把这条笔记打开（用户点一下至少到得了目标）。
-   * 书架搬进来后要改回"定位并高亮"，别留着这个近似实现。
+   * M3-5 时书架还没搬，这里做的是降级（直接打开笔记）；**M3-8 书架已搬，改回旧实现的真实语义**：
+   * 先找已打开的书架 leaf，找不到就 activateView 拉起，然后调它的 `locateNote(path)`（展开祖先文件夹 + 滚动居中）。
+   * 仍不比 `instanceof`（跨模块类型耦合）：认"有 locateNote 方法"。
+   * 注意旧实现里 `activateView` 之后**不会等视图 onOpen 画完**，这里照抄（等也等不到：openView 只保证 leaf 建好）；
+   * 因此 locateNote 在"刚被拉起、还没渲染"时会命中"该笔记不在书架当前视图中"的 Notice —— 旧插件同样如此。
    */
   focusBookshelfNote?(path: string): Promise<void>;
   /**
@@ -117,8 +144,22 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
     activateView: async (viewId: string): Promise<void> => {
       await ctx.navigate.openView(viewId);
     },
-    // 帆布：书架没搬 → 退化成"打开这条笔记"（见接口上的说明）
+    // 书架定位：照旧实现走（先找已打开的，没有就拉起书架，再 locateNote）；
+    // 只有"连书架视图都拿不到"这种不该发生的兜底，才退成打开笔记
     focusBookshelfNote: async (path: string): Promise<void> => {
+      const pick = (): { locateNote?: (p: string) => void } | null => {
+        const [leaf] = app.workspace.getLeavesOfType(BOOKSHELF_VIEW_TYPE);
+        return (leaf?.view as { locateNote?: (p: string) => void } | undefined) ?? null;
+      };
+      let view = pick();
+      if (!view?.locateNote) {
+        await ctx.navigate.openView(BOOKSHELF_VIEW_TYPE);
+        view = pick();
+      }
+      if (view?.locateNote) {
+        view.locateNote(path);
+        return;
+      }
       await app.workspace.openLinkText(path, "", false);
     },
     // 书架改状态后联动刷新阅读画像：照旧实现走 getLeavesOfType + 有 refresh 就调，找不到就是没打开

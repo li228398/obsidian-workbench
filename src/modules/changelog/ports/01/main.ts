@@ -15,7 +15,7 @@
 
 import type { App, MarkdownPostProcessorContext } from "obsidian";
 import type { ChangeSource } from "./models";
-import type { ReadingPlan } from "./settings";
+import type { ReadingPlan, NoteGroup, IncompleteNotesSettings } from "./settings";
 
 export default interface VaultChangelog {
   app: App;
@@ -38,6 +38,18 @@ export default interface VaultChangelog {
      * any 上的 `.find` 回调参数没有上下文类型（TS7006）。所以写出元素类型（类型来自 ./settings 的 shim）。
      */
     readingPlans: ReadingPlan[];
+    /**
+     * 未完成笔记的分组（标签树/未完成笔记/分组弹窗都读）。M3-8 加：
+     * `settings.incompleteGroups.slice().sort((a, b) => …)` 落在索引签名上时 `a`/`b` 无上下文类型，
+     * 两个文件共 15 处 TS7006。字段名是 `incompleteGroups`（不是 `noteGroups`），别按语义猜。
+     */
+    incompleteGroups?: NoteGroup[];
+    /** 未完成笔记的配置（目标字数/排除表/头部卡收起） */
+    incompleteNotes?: IncompleteNotesSettings;
+    /** 置顶分组表（`groupOf(s, gAll, settings.pinnedGroups ?? {})`，值是分组 id） */
+    pinnedGroups?: Record<string, string>;
+    /** 标签树「忽略的标签」 */
+    tagTreeIgnoreTags?: string[];
     [key: string]: any;
   };
   /**

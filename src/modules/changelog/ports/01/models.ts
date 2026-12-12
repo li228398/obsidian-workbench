@@ -114,4 +114,10 @@ export interface ChangeSource {
   snapshotCurrent?(path: string): Promise<void>;
   ignoreVersion?(ref: string, path: string): Promise<void>;
   getAllEntries?(): Promise<SnapshotIndexEntry[]>;
+  /** 提交共变索引（标签树的「同批变更」小节用；快照后端没有 commit 概念，故可选） */
+  getCochangeIndex?(opts?: {
+    months?: number;
+    maxFilesPerCommit?: number;
+    minShared?: number;
+  }): Promise<import("./core/doc-neighborhood-build").CochangeIndex | null>;
 }

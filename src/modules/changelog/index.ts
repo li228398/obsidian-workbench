@@ -12,6 +12,9 @@ import { ReadingCalendarView } from "./ports/01/views/reading-calendar-view.ts";
 import { ReadingProfileView } from "./ports/01/views/reading-profile-view.ts";
 import { HomeView } from "./ports/01/views/home/home-view.ts";
 import { BookshelfView } from "./ports/01/views/bookshelf-view.ts";
+import { TagTreeView } from "./ports/01/views/tag-tree-view.ts";
+import { PropertyTreeView } from "./ports/01/views/property-tree-view.ts";
+import { IncompleteNotesView } from "./ports/01/views/incomplete-notes-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -98,8 +101,32 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "仓库书架",
       );
 
+      // M3-8：标签树 / 属性树 / 未完成笔记 —— 一批三个，都是"吃索引、不动后端"的树与清单。
+      // 三者共用 `ui/dom.ts`（真 DOM 小工具）与 `ui/expand-collapse.ts`（折叠态），
+      // 属性树还 import 了标签树的类（两棵树同一套渲染语言），所以必须按这个顺序搬：
+      // 标签树先落，属性树只补 5 个文件（含 66.7KB 视图本体），未完成笔记再补 6 个。
+      // 标签树要 `plugin.store`（真实例，已就位）+ `changeSource`（**仍不给**，它的两处取历史
+      // 都写成 `src?.getFileHistory` / `if (!src?.getCochangeIndex)`，没后端就退成"无共变/无历史"）。
+      ctx.views.register(
+        "vault-changelog-tag-tree",
+        (leaf) => new TagTreeView(leaf as WorkspaceLeaf, host as never),
+        "标签树",
+      );
+
+      ctx.views.register(
+        "vault-changelog-property-tree",
+        (leaf) => new PropertyTreeView(leaf as WorkspaceLeaf, host as never),
+        "属性树",
+      );
+
+      ctx.views.register(
+        "vault-changelog-incomplete-notes",
+        (leaf) => new IncompleteNotesView(leaf as WorkspaceLeaf, host as never),
+        "未完成笔记",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 8/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架）",
+        "模块壳就位 · 01 搬迁件 11/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记）",
       );    },
     onunload(): void {
       for (const off of disposers) off();
