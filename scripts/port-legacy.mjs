@@ -45,6 +45,17 @@ const REPOS = {
     // M2 期是 null（回填机制未建），M3-19 起改为 p03；已搬件用 `--renamespace` 就地回填，此后重跑也同口径。
     varPrefix: "p03",
   },
+  "02": {
+    name: "高亮块",
+    src: "legacy/02-高亮块/src",
+    dest: "src/modules/knowledge/ports/02",
+    // 02 是 React 单片样式（17 个 LeafView 共用 src/views/index.tsx 一个入口）
+    css: ["styles.css"],
+    // 主前缀 hb-；theme-/highlight-/fm-/field-/animate-/reason-/category-/low- 是 02 自有件；is- 状态类先不纳入（避免误切宿主 is-*），首批搬运后用探针校准
+    classPrefix: /^(?:hb|theme|highlight|fm|field|animate|reason|category|low)-/,
+    // 02 在 :root 上声明 139 个变量（6 个宿主同名 --background-*、--forest-/--glacier-/--hb-* 等主题配色），搬进合一仓必须加命名空间
+    varPrefix: "p02",
+  },
 };
 
 const argv = process.argv.slice(2);
@@ -93,7 +104,7 @@ const rel = (abs) => path.relative(SRC_ROOT, abs).split(path.sep).join("/");
 
 function resolveImport(fromFile, spec) {
   const base = path.resolve(path.dirname(fromFile), spec);
-  for (const cand of [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
+  for (const cand of [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) {
     if (fs.existsSync(cand)) return cand;
   }
   return null;
