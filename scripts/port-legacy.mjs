@@ -435,4 +435,4 @@ console.log(`入口 ${entries.join(", ")}`);
 console.log(`闭包 ${files.length} 个文件 → 新搬 ${copied.length}，已存在且字节一致 ${skipped.length}`);
 for (const c of copied) console.log(`  + ${c.file}  ${c.kb}KB  ${c.sha}`);
 console.log(`CSS：类名命中 ${classTokens.size} 个，切出规则 ${keptRules.length} 条 / 关键帧 ${keptKeyframes.size} 个 / 变量 ${ownVars.length} 个 → ${(Buffer.byteLength(cssText) / 1024).toFixed(1)}KB`);
-console.log(`样式落点 ${path.relative(process.cwd(), cssTarget)}${dry ? "（dry，未写盘）" : ""}`);
+console.log(`样式落点 ${path.relative(process.cwd(), cssTarget)}${dry ? "（dry，未写盘）" : ""}${!dry && nothingNew && classTokens.size > 0 ? "（**未写盘**：这套规则已在别的搬迁件里，见上一行）" : ""}`);

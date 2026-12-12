@@ -16,8 +16,11 @@ import type { DataAdapter } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import { DEFAULT_CAPTURE_SETTINGS } from "./ports/01/capture-inbox.ts";
 import { EventsStore } from "./ports/01/events.ts";
+import type VaultChangelog from "./ports/01/main.ts";
 import { DEFAULT_SETTINGS } from "./ports/01/settings.ts";
 import { ChangelogStore } from "./ports/01/store.ts";
+import { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
+import { FragmentIndexManager } from "./ports/01/ui/fragment-index.ts";
 import type { ChangelogAppPort } from "./public.ts";
 
 /**
@@ -29,6 +32,16 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
 
 /** 高级搜索的视图 id（同上：只写字面量，避免 host 成环） */
 const AI_SEARCH_VIEW_TYPE = "vault-changelog-ai-search";
+
+/**
+ * 待查片段入库前的归一 + 截断（旧 `main.ts:1391` 的 `phraseKey`，`addSavedPhrase` 与
+ * `hasSavedPhrase` 共用 —— 旧注释原话"避免两处规则漂移"）。
+ * 换行 / 制表符压成空格：待查片段走 `indexOf` 精确子串检索，跨行会失配；上限 500 字（`MAX_SAVED_PHRASE`）。
+ */
+const phraseKeyOf = (text: string): string => {
+  const clean = (text ?? "").replace(/[\r\n\t]+/g, " ").trim();
+  return clean.length > 500 ? clean.slice(0, 500) : clean;
+};
 
 /** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
@@ -110,6 +123,18 @@ const AI_SEARCH_VIEW_TYPE = "vault-changelog-ai-search";
   copyFormat: { key: "changelog.copy-format", fallback: "wiki" },
   copyScope: { key: "changelog.copy-scope", fallback: "all" },
   docDupMinLength: { key: "changelog.doc-dup-min-length", fallback: 20 },
+  // M3-14 补齐的 7 个（旧 settings.ts:1124 与 1176-1182）：
+  // docDupHighlight 默认 **true** —— 不进表就会被当 false，文档内重复高亮静默全灭；
+  // docDupIgnoreLinks / docDupIgnoreHeadings 默认 true（视图里写的是 `!== false`，false 才是例外）；
+  // docDupIgnored 是"用户手动忽略的重复组"清单，丢了用户白忽略一遍。
+  docDupHighlight: { key: "changelog.doc-dup-highlight", fallback: true },
+  docDupHighlightMigrated: { key: "changelog.doc-dup-highlight-migrated", fallback: false },
+  docDupIgnoreLinks: { key: "changelog.doc-dup-ignore-links", fallback: true },
+  docDupIgnoreHeadings: { key: "changelog.doc-dup-ignore-headings", fallback: true },
+  docDupIgnored: { key: "changelog.doc-dup-ignored", fallback: [] },
+  fragNearThreshold: { key: "changelog.frag-near-threshold", fallback: 0.92 },
+  fragNearMinLength: { key: "changelog.frag-near-min-length", fallback: 40 },
+  trackExtensions: { key: "changelog.track-extensions", fallback: ["md"] },
   searchResultDupMark: { key: "changelog.search-result-dup-mark", fallback: false },
   searchResultDupNear: { key: "changelog.search-result-dup-near", fallback: false },
   searchResultDupNearThreshold: { key: "changelog.search-result-dup-near-threshold", fallback: 0.9 },
@@ -212,7 +237,6 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
    * 结构上够用，但类型不同名 —— 这里显式窄化并写明理由，别在别处偷偷 `any`。
    */
   const events = new EventsStore(app.vault.adapter as unknown as DataAdapter, ".repo-dashboard", 500);
-
   // 「自打开以来」基准：照旧主类的算法（上次打开 ?? 7 天前），然后把 lastOpenAt 推到现在。
   // 只写这一个键：onload 阶段整表覆盖没有意义，反而可能盖掉别处的改动。
   const lastSessionAt =
@@ -232,7 +256,7 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
       Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
     ).then(() => undefined);
 
-  return {
+  const host: LegacyChangelogHost = {
     app,
     store,
     events,
@@ -285,8 +309,8 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
      */
     addSavedPhrase: async (text, opts = {}) => {
       const clean = (text ?? "").replace(/[\r\n\t]+/g, " ").trim();
+      const capped = phraseKeyOf(text);
       const truncated = clean.length > 500;
-      const capped = truncated ? clean.slice(0, 500) : clean;
       if (!capped) return { ok: false, reason: "文本是空的" };
       const list = (settings.savedPhrases ??= []) as Array<{
         id: string;
@@ -322,5 +346,34 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
       hit.note = note.trim() || undefined;
       await saveSettingsNow();
     },
+    /**
+     * "这个片段已经在清单里了吗"（M3-14）。旧 `main.ts:1401`：
+     * 比的是**换算后**的文本（归一 + 500 字截断），空文本直接 false。
+     * 与 `addSavedPhrase` 的判重同一条口径 —— 两处规则不许漂移，所以都走 `phraseKeyOf`。
+     */
+    hasSavedPhrase: (text: string): boolean => {
+      const key = phraseKeyOf(text);
+      if (!key) return false;
+      return ((settings.savedPhrases ?? []) as Array<{ text: string }>).some((x) => x.text === key);
+    },
   };
+
+  /**
+   * 两个编辑器侧管理器（M3-14）：`docDup`（本文重复高亮）与 `fragIndex`（跨文档片段索引）。
+   * 旧主类在 `main.ts:554/558` 各 `new` 一个，构造器都只存 `plugin` 引用、没有副作用，
+   * 所以这里照旧造真实例。
+   *
+   * 为什么**必须先有对象再赋值**：两者都吃"差不多整个宿主"（`plugin.settings` / `plugin.app` /
+   * `plugin.saveSettings`），而宿主对象正是我们现在在拼的这一个 —— 直接写在字面量里就是循环引用。
+   *
+   * 未接的部分（如实记账，别当已通）：
+   *   · `docDupExtension` / `fragmentBadgeExtension` 两个 CM6 编辑器扩展靠 `registerEditorExtension` 挂，
+   *     属插件生命周期，本批**不接** → 文档内高亮与 ×N 角标在真实库里不会自己出现；
+   *     但视图侧仍可用：`docDup` 的扫描/统计与 `fragIndex` 的建索引都是视图点出来的。
+   *   · `attachStatusBar` 未调（它要 `Platform.isMobile` + `addStatusBarItem`）→ 状态栏计数不显示，
+   *     `updateStatusBar` 见 `statusEl` 为空直接返回，不会崩。
+   */
+  host.docDup = new DocDupManager(host as unknown as VaultChangelog);
+  host.fragIndex = new FragmentIndexManager(host as unknown as VaultChangelog);
+  return host;
 }

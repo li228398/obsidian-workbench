@@ -15,6 +15,8 @@
 
 import type { App, MarkdownPostProcessorContext } from "obsidian";
 import type { ChangeSource } from "./models";
+import type { DocDupManager } from "./ui/doc-dup-decor";
+import type { FragmentIndexManager } from "./ui/fragment-index";
 import type {
   ReadingPlan,
   NoteGroup,
@@ -77,6 +79,29 @@ export default interface VaultChangelog {
     searchDupIgnored: any[];
     /** 排除文件夹（旧 settings.ts:1125 默认 `[".obsidian", ".trash", ".repo-dashboard"]`） */
     ignoreFolders: string[];
+    /**
+     * 跨文档重复 / 本文重复（M3-14）。`cross-doc.ts` 的 `CrossDocHost` 要求宿主 settings **至少有**
+     * 「跨文档基准 + 忽略清单 + 两个开关」这几样属性；不写出来就是 TS2345（"no properties in common"）。
+     * 元素仍是 `any`：这里只需要"存在该属性"，具体结构由 `core/cross-doc.ts` 自己收口。
+     */
+    crossDocBaselines?: any[];
+    crossDocIgnored?: any[];
+    docDupIgnored: any[];
+    /**
+     * 这四个**不能写可选**：`doc-dup-decor.ts:147` 直接 `return this.plugin.settings.docDupHighlight`
+     * 当 boolean 返回、`152` 直接拿 `docDupMinLength` 比大小 —— 可选即 TS2322/TS18048/TS2345。
+     * 旧 `settings.ts:1270-1294` 本来就是必填（默认 true / 20），照抄必填才是原语义。
+     */
+    docDupIgnoreLinks: boolean;
+    docDupIgnoreHeadings: boolean;
+    docDupHighlight: boolean;
+    docDupHighlightMigrated: boolean;
+    docDupMinLength: number;
+    /** 近似重复阈值 / 近似片段最短长度（旧 settings.ts:1180-1181 → 0.92 / 40，都为可选） */
+    fragNearThreshold?: number;
+    fragNearMinLength?: number;
+    /** 只对哪些扩展名做重复检测（旧 settings.ts:1124 默认 `["md"]`） */
+    trackExtensions: string[];
     [key: string]: any;
   };
   /**
@@ -108,5 +133,15 @@ export default interface VaultChangelog {
   ): Promise<{ ok: boolean; reason?: string; truncated?: boolean }>;
   removeSavedPhrase(id: string): Promise<void>;
   renameSavedPhrase(id: string, note: string): Promise<void>;
+  hasSavedPhrase(text: string): boolean;
+  /**
+   * 两个"管理器"服务（M3-14）。**类型必须写真类，不能靠索引签名给 any**：
+   * 视图里 `const idx = this.plugin.fragIndex; idx.all()` 在 any 上会把返回值一并变成 any，
+   * 但 `this.sortFragGroups(idx.all())` 的形参是具体类型 → 拿回来的 `FragGroup[]` 又退成
+   * `{locs: FragLoc[]}[]`，下游 `g.files` 当场 TS2339/TS2739（实测 6 处）。
+   * 写成真类型后这些位置一次性对齐 —— 与 `changeSource` 那条教训同源：**该给形状的地方别留 any**。
+   */
+  docDup: DocDupManager;
+  fragIndex: FragmentIndexManager;
   [key: string]: any;
 }

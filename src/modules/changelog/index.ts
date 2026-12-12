@@ -21,6 +21,7 @@ import { ChangelogExplorerView } from "./ports/01/views/changelog-explorer-view.
 import { CalendarView } from "./ports/01/views/calendar-view.ts";
 import { OutlineByDateView } from "./ports/01/views/outline-by-date-view.ts";
 import { AiSearchView } from "./ports/01/views/ai-search-view.ts";
+import { DocDupView } from "./ports/01/views/doc-dup-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -199,8 +200,21 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "高级搜索",
       );
 
+      // M3-14：重复片段 / 重复文档（视图本体 75.4KB + 7 个新件，边际 190KB）。01 里最后一个"带子系统"的中型件。
+      // 与前面各批最关键的不同：它要两个**编辑器侧管理器**，旧主类 `main.ts:554/558` 各 `new` 一个 ——
+      //   · `docDup`（`ui/doc-dup-decor`，本文重复高亮 + 状态栏计数 + 去重模态）
+      //   · `fragIndex`（`ui/fragment-index`，跨文档片段索引，落盘 `.repo-dashboard/frag-index.json`）
+      // host 里照造真实例。**但两个 CM6 编辑器扩展没接**（`docDupExtension` / `fragmentBadgeExtension`
+      // 靠 `registerEditorExtension` 挂，属插件生命周期）→ 文档内高亮与 ×N 角标在真实库里不会自己出现，
+      // 视图侧的"扫描 / 建索引 / 列出 / 对比 / 去重"仍可跑。这条缺口写进 docs/38，别当已通。
+      ctx.views.register(
+        "vault-changelog-doc-dup",
+        (leaf) => new DocDupView(leaf as WorkspaceLeaf, host as never),
+        "重复片段",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 17/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索）",
+        "模块壳就位 · 01 搬迁件 18/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段）",
       );    },
     onunload(): void {
       for (const off of disposers) off();

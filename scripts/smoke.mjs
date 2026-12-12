@@ -276,9 +276,14 @@ const seed = [
   ["庚文.md", "---\ncategory: 地理\n---\n# 李明 | 《台地志》\n\n## 台地分布记录\n\n正文。\n"],
   // 显式「短书籍：」标记 = 用户确认过的短书籍，短书籍视图的「已标记」口径
   ["辛文.md", "# 短书籍：台地志简编\n\n## 简编条目大纲\n\n正文。\n"],
-  // 一个文件夹 = 一本书（书库与书籍大纲的口径），用来验"收藏成书之后"的渲染路径
-  ["台地志/卷一·台地总述.md", "# 卷一综述\n\n## 台地的形成条件\n\n正文。\n\n## 台地与古城分布\n\n正文。\n"],
-  ["台地志/卷二·水系考.md", "# 卷二综述\n\n## 水系与台地的关系\n\n正文。\n"],
+  // 一个文件夹 = 一本书（书库与书籍大纲的口径），用来验"收藏成书之后"的渲染路径。
+  // M3-14 起卷一里**故意留了相邻两段逐字重复**（48 字 ≥ 20 字阈值）。
+  // 为什么必须"相邻"：`findDocDuplicates` 是按**连续未屏蔽段**比对的（`core/doc-dup.ts:414`
+  // 「分段比对可彻底避免跨代码块桥接的误判」），而标题行会被 headingMask 屏蔽、于是把文档切开 ——
+  // 所以隔着 `##` 的重复本来就查不出来（01 的既有口径，不是本次搬坏），写在两个标题下的重复段落会得到
+  // 「0 组」，和"链路断了"长得一样。
+  ["台地志/卷一·台地总述.md", "# 卷一综述\n\n## 台地的形成条件\n\n台地由山前洪积扇抬升而成，边缘常见陡坎与泉水出露，古城多据其上台平缓处。\n\n台地由山前洪积扇抬升而成，边缘常见陡坎与泉水出露，古城多据其上台平缓处。\n\n## 台地与古城分布\n\n正文。\n"],
+  ["台地志/卷二·水系考.md", "# 卷二综述\n\n## 水系与台地的关系\n\n台地由山前洪积扇抬升而成，边缘常见陡坎与泉水出露，古城多据其上台平缓处。\n"],
 ];
 for (const [name, text] of seed) {
   const abs = path.join(vaultDir, name);
@@ -508,6 +513,7 @@ const vault = {
 
 const leaves = [];
 let exportProbe = null;
+let docDupProbe = null;
 let failedExport = false;
 const app = {
   vault,
@@ -530,8 +536,33 @@ const app = {
     getLeftLeaf: () => { const l = new WorkspaceLeaf(app); leaves.push(l); return l; },
     getLeavesOfType: () => [],
     getMostRecentLeaf: () => (leaves[leaves.length - 1] ?? null),
-    // 假装用户正打开着书里的一篇：书籍大纲要"跟随当前笔记"才把整本书的大纲摊开
-    getActiveViewOfType: () => ({ file: activeFile, editor: { getCursor: () => ({ line: 0, ch: 0 }) } }),
+    // 假装用户正打开着书里的一篇：书籍大纲要"跟随当前笔记"才把整本书的大纲摊开。
+    // 编辑器给**真方法**（M3-14 补）：doc-dup 的 `loadContent` 是
+    //   `if (md?.file?.path === file.path && md.editor) return md.editor.getValue();`
+    // 以前替身只给 `getCursor`，`md.editor` 为真、`getValue` 却没有 → 抛 TypeError 被视图 catch 成
+    // 「读取笔记失败，请稍后重试。」，29 节点看着像正常空态。这是**替身缺口**，不是产品 bug。
+    getActiveViewOfType: () => ({
+      file: activeFile,
+      editor: {
+        getCursor: () => ({ line: 0, ch: 0 }),
+        getValue: () => (activeFile ? fs.readFileSync(path.join(vaultDir, activeFile.path), "utf8") : ""),
+        getLine: (n) => {
+          const lines = activeFile
+            ? fs.readFileSync(path.join(vaultDir, activeFile.path), "utf8").split("\n")
+            : [];
+          return lines[n] ?? "";
+        },
+        get lineCount() {
+          return activeFile
+            ? fs.readFileSync(path.join(vaultDir, activeFile.path), "utf8").split("\n").length
+            : 0;
+        },
+        getSelection: () => "",
+        setCursor: () => {},
+        replaceRange: () => {},
+        offsetToPos: (off) => ({ line: 0, ch: off }),
+      },
+    }),
     getActiveFile: () => { trace.activeCalls += 1; trace.lastActive = activeFile?.path; return activeFile; },
     revealLeaf: () => {},
     on: () => ({ unload() {} }),
@@ -715,6 +746,23 @@ async function main() {
           exportProbe = { clicked: false, created: 0, notice: "" };
         }
       }
+      // M3-14：doc-dup 的「跨文档」页签是这一批**唯一**会真跑 `fragIndex`（FragmentIndexManager）的路径：
+      // 建索引 → 逐篇 cachedRead → 切片 → 落盘 `.repo-dashboard/frag-index.json`。
+      // 不点它，冒烟只能看到「本文档」那一屏，等于没验第二个管理器。
+      if (id === "vault-changelog-doc-dup") {
+        const clickByText = (txt) =>
+          [...(leaf.view?.contentEl?.querySelectorAll("button") ?? [])].find((b) =>
+            (b.textContent ?? "").trim().includes(txt),
+          );
+        const sc = clickByText("跨文档");
+        sc?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(300);
+        const auto = clickByText("自动扫描");
+        auto?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(1500); // 建索引是异步逐批读盘：10 篇够跑完，给足落定时间
+        docDupProbe = { scope: !!sc, auto: !!auto, text: (leaf.view?.contentEl?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 160) };
+      }
+
       // 量"这个视图到底画出来没有"。
       // 只看 contentEl 会误判：01 的搬迁件里有一部分把内容挂在 `containerEl`（Obsidian 里 containerEl 是
       // leaf 的内容容器、contentEl 是它里面的一个 div），挂在 containerEl 的视图在 contentEl 上量出来是 0，
@@ -778,6 +826,11 @@ main()
     }
     if (process.env.SMOKE_TRACE) {
       console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个 · getActiveFile ${trace.activeCalls} 次（最后 ${trace.lastActive || "-"}）`);
+    }
+    if (docDupProbe) {
+      console.log(
+        `[smoke] doc-dup 跨文档：${docDupProbe.scope ? "已切范围" : "没找到「跨文档」"} · ${docDupProbe.auto ? "已点自动扫描" : "没找到「自动扫描」"} · 文字：${docDupProbe.text}`,
+      );
     }
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
