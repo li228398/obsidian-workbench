@@ -2,6 +2,7 @@ import { DataAdapter, normalizePath } from "obsidian";
 import { writeTextAtomic } from "./core/atomic-write";
 import { logWarn } from "./core/log";
 import { swallow } from "./core/swallow";
+import { changelogCacheDir } from "../../../../core/paths/changelog-cache.ts";
 
 // 合并 / 拆分 / 重组 事件模型与存储（看板「重组 · 合并 · 拆分」卡 + 文件徽章共用）。
 // 事件与快照后端无关，存于插件数据目录（与快照仓库同目录 events.json），
@@ -62,7 +63,7 @@ export class EventsStore {
 			(storageDir || "")
 				.replace(/^[a-zA-Z]:[\\/]+/, "")
 				.replace(/^[\\/]+/, "")
-				.replace(/[\\/]+$/, "") || ".repo-dashboard",
+				.replace(/[\\/]+$/, "") || changelogCacheDir(),
 		);
 		this.dir = base;
 		this.path = normalizePath(`${base}/events.json`);

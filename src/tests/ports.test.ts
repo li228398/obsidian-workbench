@@ -116,6 +116,30 @@ const RELOCATED = new Set([
   "03/task-manager.ts",
 ]);
 
+// 01 缓存根搬家（M3-44）：`.repo-dashboard/` → 插件目录 `cache/changelog/`。
+// 与 M3-42 同一套收紧条件（必须指向新根 + 与 legacy 行数差 ≤3），单列一份是因为
+// 这次跨了 01 与 03 两侧：01 写、03 桥读同一个 events.json / domains.json，路径口径必须同源。
+// 不改任何一行业务逻辑；路径一律经 `core/paths/changelog-cache.ts` 惰性取（顶层常量早于 onload）。
+const RELOCATED_M3_44 = new Set([
+  "01/events.ts",
+  "01/duplicate-detect.ts",
+  "01/core/doc-dup-cache.ts",
+  "01/core/audit-log.ts",
+  "01/core/chronicle.ts",
+  "01/core/reading-session.ts",
+  "01/core/export-history-store.ts",
+  "01/core/search-cache-store.ts",
+  "01/ui/fragment-index.ts",
+  "01/ui/block-ref-inline.ts",
+  "01/ui/export-staging.ts",
+  "01/views/doc-dup-view.ts",
+  "01/views/capture-inbox-view.ts",
+  "01/views/changelog-dashboard-view.ts",
+  "03/domain-registry.ts",
+  "03/book-entry-view.ts",
+  "03/outline-board-view.ts",
+]);
+
 // 合一适配（不是搬家，是**修合一后才暴露的失效**）：读取方仍然按旧插件 id 找目录，
 // 而旧插件在合一后不再安装 —— 表现为「星标高亮块 / 收藏大纲」永远空，且不报错。
 // 只在读路径上做「本插件 cache 优先 + 旧目录回退」，不改数据结构。
@@ -140,6 +164,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (CONVERGED.has(`${root.legacy}/${relPath}`)) continue;
       if (RELOCATED.has(`${root.legacy}/${relPath}`)) continue;
       if (ADAPTED.has(`${root.legacy}/${relPath}`)) continue;
+      if (RELOCATED_M3_44.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -156,20 +181,28 @@ test("缓存搬家的搬迁件只许改路径（不许夹带逻辑）", () => {
     for (const file of walk(root.dir)) {
       const relPath = relative(root.dir, file).split(sep).join("/");
       const key = `${root.legacy}/${relPath}`;
-      if (!RELOCATED.has(key)) continue;
+      if (!RELOCATED.has(key) && !RELOCATED_M3_44.has(key)) continue;
       assert.ok(base, `不知道 ${root.legacy} 的 legacy 源在哪`);
       const source = join(base, relPath);
       assert.ok(existsSync(source), `${key} 在 legacy 里找不到对应源`);
       const src = readFileSync(file, "utf8");
-      // 有的文件直接写字面路径，有的走统一出口 getCacheDirPath() / workbenchCacheDir() —— 都算
-      assert.match(src, /cache\/(knowledge|outline)|getCacheDirPath\(|workbenchCacheDir\(/, `${key} 没有指向新的缓存根`);
+      // 有的文件直接写字面路径，有的走统一出口 getCacheDirPath() / workbenchCacheDir() / changelogCachePath() —— 都算
+      assert.match(
+        src,
+        /cache\/(knowledge|outline|changelog)|getCacheDirPath\(|workbenchCacheDir\(|changelogCache(Path|Dir)\(/,
+        `${key} 没有指向新的缓存根`,
+      );
       const lines = (s: string) => s.split(/\r?\n/).length;
       const delta = Math.abs(lines(src) - lines(readFileSync(source, "utf8")));
       assert.ok(delta <= 3, `${key} 与 legacy 行数差 ${delta}（>3），搬家批次不许改逻辑`);
       checked += 1;
     }
   }
-  assert.equal(checked, RELOCATED.size, `搬家白名单有 ${RELOCATED.size} 条，实际只查到 ${checked} 个文件`);
+  assert.equal(
+    checked,
+    RELOCATED.size + RELOCATED_M3_44.size,
+    `搬家白名单有 ${RELOCATED.size + RELOCATED_M3_44.size} 条，实际只查到 ${checked} 个文件`,
+  );
 });
 
 test("合一适配件必须真的切到本插件缓存", () => {

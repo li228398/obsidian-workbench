@@ -5,15 +5,16 @@
 //   B. 仅 saveSettings() 整文件重写 data.json，无 tmp→rename / 重试 / journal，同步盘锁文件或写竞争即丢；
 //   C. 与可变 settings 耦合，任何覆盖/重置 data.json 的路径都会连累导出记录。
 //
-// 本模块改为：独立文件 .repo-dashboard/export-history.json，采用与 audit/chronicle 一致的
+// 本模块改为：独立文件 `<插件目录>/cache/changelog/export-history.json`（M3-44 由 `.repo-dashboard/` 迁入），
+// 采用与 audit/chronicle 一致的
 // 原子写（tmp→rename，失败回退覆盖写+读回校验）+ 写入串行化 + dispose 落盘，且不再截断（只增不减）。
 
 import { normalizePath } from "obsidian";
 import type VaultChangelog from "../main";
 import type { ExportRecord } from "../ui/export-zip";
 import { swallow } from './/swallow'
+import { changelogCacheDir, changelogCachePath } from "../../../../../core/paths/changelog-cache.ts"
 
-const STORE_DIR = ".repo-dashboard";
 const STORE_FILE = "export-history.json";
 
 export class ExportHistoryStore {
@@ -25,7 +26,7 @@ export class ExportHistoryStore {
 
 	constructor(private plugin: VaultChangelog) {
 		this.adapter = plugin.app.vault.adapter;
-		this.basePath = normalizePath(`${STORE_DIR}/${STORE_FILE}`);
+		this.basePath = normalizePath(changelogCachePath(STORE_FILE));
 	}
 
 	/** 装载：优先读独立文件；不存在则从旧 settings.exportHistory 迁移一次并落盘，随后清空旧字段。 */
@@ -160,7 +161,7 @@ export class ExportHistoryStore {
 
 	private async ensureDir(): Promise<void> {
 		try {
-			await this.adapter.mkdir(STORE_DIR);
+			await this.adapter.mkdir(changelogCacheDir());
 		} catch (e) {
 		  /* 已存在 */
 		  swallow('core/export-history-store:silent', e)

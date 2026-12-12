@@ -37,6 +37,7 @@ import {
 import { swallow } from '../core/swallow'
 
 import { withFileWriteLock } from '../core/fileLock'
+import { changelogCacheDir, changelogCachePath } from "../../../../../core/paths/changelog-cache.ts"
 /** 并发读文件数（再高会挤占主线程，大库反而更卡）。 */
 const CONCURRENCY = 8;
 /** 单文件体积上限：超过就整篇跳过（与「本文重复」同口径）。 */
@@ -45,8 +46,8 @@ const MAX_BYTES = 300 * 1024;
 const MAX_TOTAL_ITEMS = 200_000;
 /** 「相似」结果最多返回多少组（用户明确不要天量；配合"每段只留最佳搭档"双重限流）。 */
 const FRAG_NEAR_MAX_GROUPS = 200;
-/** 落盘位置（沿用插件既有缓存目录）。 */
-const INDEX_PATH = ".repo-dashboard/fragment-index.json";
+/** 落盘位置：插件目录 `cache/changelog/`（M3-44；旧 `.repo-dashboard/` 的存量已由 onload 搬过来）。 */
+const indexPath = () => changelogCachePath("fragment-index.json");
 /**
  * 落盘格式版本：结构 / 口径一变就作废旧缓存，避免读到错位数据。
  * v2 = 口径变化（2026-10-13 双链不再参与判重）——旧索引的 hash 按旧口径算，
@@ -145,8 +146,8 @@ export class FragmentIndexManager {
 		this.loaded = true;
 		try {
 			const ad = this.plugin.app.vault.adapter;
-			if (!(await ad.exists(INDEX_PATH))) return;
-			const data = JSON.parse(await ad.read(INDEX_PATH)) as Stored;
+			if (!(await ad.exists(indexPath()))) return;
+			const data = JSON.parse(await ad.read(indexPath())) as Stored;
 			if (!data || data.version !== INDEX_VERSION || !data.files) return;
 			for (const [path, f] of Object.entries(data.files)) {
 				if (!f || typeof f.m !== "number" || !Array.isArray(f.f)) continue;
@@ -175,8 +176,8 @@ export class FragmentIndexManager {
 			for (const [path, f] of this.files) {
 				out[path] = { m: f.mtime, f: f.items.map((i) => [i.hash, i.from, i.to, i.line]) };
 			}
-			await ad.mkdir(".repo-dashboard").catch(() => undefined);
-			await ad.write(INDEX_PATH, JSON.stringify({ version: INDEX_VERSION, files: out } as Stored));
+			await ad.mkdir(changelogCacheDir()).catch(() => undefined);
+			await ad.write(indexPath(), JSON.stringify({ version: INDEX_VERSION, files: out } as Stored));
 		} catch (e) {
 		  /* 落盘失败不影响内存里的索引 */
 		  swallow('ui/fragment-index:silent', e)
@@ -275,7 +276,7 @@ export class FragmentIndexManager {
 		this.itemCount = 0;
 		this.built = false;
 		try {
-			await this.plugin.app.vault.adapter.remove(INDEX_PATH);
+			await this.plugin.app.vault.adapter.remove(indexPath());
 		} catch (e) {
 		  /* 没落过盘就算了 */
 		  swallow('ui/fragment-index:silent', e)

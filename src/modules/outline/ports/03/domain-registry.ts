@@ -4,9 +4,11 @@
  * 「更好的仓库」S1 把词表独立落在 `.repo-dashboard/domains.json`（不进 data.json），
  * 本模块只 `exists` + `read`；读不到 / 损坏 → 返回空 Map，调用方降级显示 id，
  * **其余功能一律不受影响**（v5 排期 S5 降级要求）。
+ * M3-44：默认根改惰性取（顶层常量早于 onload）；`DOMAIN_REGISTRY_DIR` 只留旧根标识。
  *
  * 零 obsidian import，用结构化 adapter 便于 node:test 覆盖。
  */
+import { changelogCacheDir } from "../../../../core/paths/changelog-cache.ts";
 export const DOMAIN_REGISTRY_DIR = ".repo-dashboard";
 export const DOMAIN_REGISTRY_FILE = "domains.json";
 
@@ -48,9 +50,9 @@ export function parseDomainRegistry(raw: unknown): RegistryMap {
 
 export async function loadDomainRegistry(
     adapter: RegistryReadAdapter,
-    dir: string = DOMAIN_REGISTRY_DIR,
+    dir?: string,
 ): Promise<RegistryMap> {
-    const path = `${(dir || DOMAIN_REGISTRY_DIR).replace(/\/+$/, "")}/${DOMAIN_REGISTRY_FILE}`;
+    const path = `${(dir || changelogCacheDir()).replace(/\/+$/, "")}/${DOMAIN_REGISTRY_FILE}`;
     try {
         if (!(await adapter.exists(path))) return new Map();
         return parseDomainRegistry(JSON.parse(await adapter.read(path)));

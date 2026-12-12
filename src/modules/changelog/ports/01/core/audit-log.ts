@@ -5,6 +5,7 @@
 import { normalizePath } from "obsidian";
 import { logError } from "./log";
 import { swallow } from './/swallow'
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts"
 
 const MAX_ENTRIES = 1000; // 内存与落盘上限，超出裁剪最旧
 const FILE_NAME = "audit.json";
@@ -51,7 +52,7 @@ class AuditLog {
 
 	init(adapter: any, storageDir: string): void {
 		this.adapter = adapter;
-		const dir = storageDir || ".repo-dashboard";
+		const dir = storageDir || changelogCacheDir();
 		const newPath = normalizePath(`${dir}/${FILE_NAME}`);
 		// 同目录且已加载：保留内存中的条目（含尚未落盘的），不重置、不重新加载，
 		// 避免热重载 / 重复 onload 把未落盘的审计条目冲成空数组覆盖磁盘（S6 缺陷）。

@@ -13,6 +13,7 @@
 
 import { App, MarkdownView, normalizePath } from "obsidian";
 import { swallow } from './/swallow'
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts"
 
 /** 最小有效会话（低于此视为误点/闪切，不计时长也不计次数）。 */
 export const MIN_SESSION_MS = 5000;
@@ -173,7 +174,7 @@ export class ReadingSessionService {
 
 	init(adapter: any, storageDir: string): void {
 		this.adapter = adapter;
-		this.baseDir = normalizePath(`${storageDir || ".repo-dashboard"}/reading-sessions`);
+		this.baseDir = normalizePath(`${storageDir || changelogCacheDir()}/reading-sessions`);
 		this.dayKey = toLocalDateStr(Date.now());
 		this.dayTable = {};
 		this.statsCache = null;

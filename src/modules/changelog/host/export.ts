@@ -29,9 +29,13 @@ import {
 import { dateKey } from "../ports/01/utils/date.ts";
 import type VaultChangelog from "../ports/01/main.ts";
 import type { LegacyChangelogHost } from "./types.ts";
+import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
 
-/** 旧默认 `settings.storageDir`（`settings.ts:1114`）。见文件头"存储目录"一段。 */
-const STORAGE_DIR = ".repo-dashboard";
+/**
+ * 旧默认 `settings.storageDir` 已作废（M3-44）：01 的缓存根搬到插件目录
+ * `cache/changelog/`，根由 `core/paths/changelog-cache.ts` 在 onload 时写定。
+ * 这里**必须惰性取**（函数体内），模块顶层的常量会在 bundle 初始化时求值，早于 onload。
+ */
 
 export interface ExportApi {
   readonly exportHistory: ExportHistoryStore;
@@ -47,6 +51,7 @@ export interface ExportApi {
  */
 export function createExportApi(host: LegacyChangelogHost, app: ChangelogAppPort): ExportApi {
   const settings = host.settings;
+  const storageDir = changelogCacheDir();
 
   // 旧 `main.ts:359`：构造时只存引用、读盘在 `load()`。这里照抄两步，读盘不 await（onload 不阻塞）。
   const exportHistory = new ExportHistoryStore(host as unknown as VaultChangelog);
@@ -56,7 +61,7 @@ export function createExportApi(host: LegacyChangelogHost, app: ChangelogAppPort
   // 因为首启播种基线时要拿"此刻"的最新记录，构造时的值会过期。
   const staging = new ExportStagingStore(
     app.vault.adapter as unknown as DataAdapter,
-    STORAGE_DIR,
+    storageDir,
     () => resolveLastExportTime(),
   );
 
@@ -126,4 +131,4 @@ export function createExportApi(host: LegacyChangelogHost, app: ChangelogAppPort
   return { exportHistory, staging, recordExport, resolveLastExportTime };
 }
 
-export { DEFAULT_EXPORT_DIR, STORAGE_DIR };
+export { DEFAULT_EXPORT_DIR };

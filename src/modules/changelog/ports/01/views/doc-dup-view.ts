@@ -37,12 +37,13 @@ import {
 	encodeVaultDupCache,
 	parseVaultDupCache,
 	trimVaultDupHits,
-	VAULT_DUP_CACHE_PATH,
+	vaultDupCachePath,
 	VAULT_DUP_CACHE_VERSION,
 	vaultDupSignature,
 	type VaultDupCache,
 	type VaultDupCacheEntry,
 } from "../core/doc-dup-cache";
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts";
 import { AI_SEARCH_VIEW_TYPE } from "./ai-search-view";
 import { DocDupCompareModal } from "../ui/doc-dup-compare-modal";
 import { DocDupDedupeModal, type DocDupDedupePlan } from "../ui/doc-dup-dedupe-modal";
@@ -643,7 +644,7 @@ export class DocDupView extends ItemView {
 		if (this.vaultDiskCache !== undefined) return this.vaultDiskCache;
 		try {
 			const ad = this.app.vault.adapter;
-			const raw = (await ad.exists(VAULT_DUP_CACHE_PATH)) ? await ad.read(VAULT_DUP_CACHE_PATH) : null;
+			const raw = (await ad.exists(vaultDupCachePath())) ? await ad.read(vaultDupCachePath()) : null;
 			this.vaultDiskCache = parseVaultDupCache(raw);
 		} catch {
 			this.vaultDiskCache = null; // 缓存只是加速，读不到就老实重扫
@@ -683,8 +684,8 @@ export class DocDupView extends ItemView {
 		this.vaultDiskCache = cache;
 		try {
 			const ad = this.app.vault.adapter;
-			await ad.mkdir(".repo-dashboard").catch(() => undefined);
-			await ad.write(VAULT_DUP_CACHE_PATH, encodeVaultDupCache(cache));
+			await ad.mkdir(changelogCacheDir()).catch(() => undefined);
+			await ad.write(vaultDupCachePath(), encodeVaultDupCache(cache));
 		} catch (e) {
 		  /* 落盘失败不影响内存里的结果 */
 		  swallow('views/doc-dup-view:silent', e)

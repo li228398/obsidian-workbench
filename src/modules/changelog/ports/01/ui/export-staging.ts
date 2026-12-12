@@ -1,6 +1,7 @@
 import { DataAdapter, normalizePath } from "obsidian";
 import type { ChangeSource, ChangeStatus, FileChange } from "../models";
 import { swallow } from '../core/swallow'
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts"
 
 /**
  * 增量导出「暂存区」内核（照 git index 的思路）。
@@ -99,7 +100,7 @@ export class ExportStagingStore {
 			(storageDir || "")
 				.replace(/^[a-zA-Z]:[\\/]+/, "")
 				.replace(/^[\\/]+/, "")
-				.replace(/[\\/]+$/, "") || ".repo-dashboard",
+				.replace(/[\\/]+$/, "") || changelogCacheDir(),
 		);
 		this.dir = base;
 		this.path = normalizePath(`${base}/${FILE_NAME}`);

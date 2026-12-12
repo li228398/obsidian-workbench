@@ -2,6 +2,7 @@ import { App, TFile, normalizePath } from "obsidian";
 import { swallow } from './core/swallow'
 import { writeJsonAtomic } from "./core/atomic-write";
 import { countTextWords } from "./utils/word-count-core";
+import { changelogCacheDir } from "../../../../core/paths/changelog-cache.ts";
 
 /** 一个重复/近似重复组内的文件条目。 */
 export interface DuplicateItem {
@@ -218,7 +219,7 @@ export async function detectDuplicates(
 
 	// 5.4 结果落盘缓存：文件数 + 最大 mtime 签名一致则跳过全库重扫（重开不再重扫）。
 	const adapter = app.vault.adapter as DupAdapter;
-	const cachePath = normalizePath(`${opts.cacheDir ?? ".repo-dashboard"}/${DUP_CACHE_NAME}`);
+	const cachePath = normalizePath(`${opts.cacheDir ?? changelogCacheDir()}/${DUP_CACHE_NAME}`);
 	// 3.1b：结果落盘缓存开关（默认开启）；关闭则跳过读写 _vc_dup_cache.json，每次全量重扫。
 	// 纳入幽灵项时**一律不走缓存**：缓存签名只覆盖「现有文件」，无法反映历史 blob 的
 	// 回收状态（同一批文件、历史内容可能已被裁剪），复用会得到过期的幽灵统计。

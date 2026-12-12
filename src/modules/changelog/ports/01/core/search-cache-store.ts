@@ -14,12 +14,14 @@
 import type { DataAdapter } from "obsidian";
 import { gzip, ungzip } from "pako";
 import { swallow } from './/swallow'
+import { changelogCachePath } from "../../../../../core/paths/changelog-cache.ts"
 
-const CACHE_DIR = ".repo-dashboard/search-cache";
+/** 缓存根：插件目录 `cache/changelog/search-cache`（M3-44；旧 `.repo-dashboard/` 的存量已由 onload 搬过来）。 */
+const cacheDir = () => changelogCachePath("search-cache");
 /** 新格式（gzip 压缩的 JSON）。 */
-const CACHE_FILE = `${CACHE_DIR}/content.json.gz`;
+const cacheFile = () => `${cacheDir()}/content.json.gz`;
 /** 旧格式（明文 JSON，2026-10-22 前）：只读兼容 + 迁移后删除。 */
-const LEGACY_FILE = `${CACHE_DIR}/content.json`;
+const legacyFile = () => `${cacheDir()}/content.json`;
 const CACHE_VERSION = 1;
 
 /** 缓存条目：[mtime, 正文]。 */
@@ -54,12 +56,12 @@ export async function loadSearchCache(
 	adapter: DataAdapter,
 ): Promise<Record<string, CacheEntry>> {
 	try {
-		if (await adapter.exists(CACHE_FILE)) {
-			const buf = await adapter.readBinary(CACHE_FILE);
+		if (await adapter.exists(cacheFile())) {
+			const buf = await adapter.readBinary(cacheFile());
 			return parsePayload(decodeBinary(buf));
 		}
-		if (await adapter.exists(LEGACY_FILE)) {
-			return parsePayload(await adapter.read(LEGACY_FILE));
+		if (await adapter.exists(legacyFile())) {
+			return parsePayload(await adapter.read(legacyFile()));
 		}
 		return {};
 	} catch {
@@ -87,14 +89,14 @@ export async function saveSearchCache(
 	files: Record<string, CacheEntry>,
 ): Promise<boolean> {
 	try {
-		const dirExists = await adapter.exists(CACHE_DIR);
-		if (!dirExists) await adapter.mkdir(CACHE_DIR);
+		const dirExists = await adapter.exists(cacheDir());
+		if (!dirExists) await adapter.mkdir(cacheDir());
 		const payload: CacheFile = { v: CACHE_VERSION, files };
 		const packed = await gzipAsync(JSON.stringify(payload));
-		await adapter.writeBinary(CACHE_FILE, packed.buffer as ArrayBuffer);
+		await adapter.writeBinary(cacheFile(), packed.buffer as ArrayBuffer);
 		// 迁移完成：旧明文（22.8MB 那种）留着只是白占空间
 		try {
-			if (await adapter.exists(LEGACY_FILE)) await adapter.remove(LEGACY_FILE);
+			if (await adapter.exists(legacyFile())) await adapter.remove(legacyFile());
 		} catch (e) {
 		  /* 删不掉不影响 */
 		  swallow('core/search-cache-store:silent', e)
@@ -108,7 +110,7 @@ export async function saveSearchCache(
 /** 缓存占用字节数（供设置页「缓存统计」并入总量 —— 以前这块 20MB+ 完全没被统计到）。 */
 export async function searchCacheSizeBytes(adapter: DataAdapter): Promise<number> {
 	let total = 0;
-	for (const p of [CACHE_FILE, LEGACY_FILE]) {
+	for (const p of [cacheFile(), legacyFile()]) {
 		try {
 			const st = await adapter.stat(p);
 			if (st && typeof st.size === "number") total += st.size;
@@ -122,7 +124,7 @@ export async function searchCacheSizeBytes(adapter: DataAdapter): Promise<number
 
 /** 清除缓存文件（"重建缓存"用）。新旧两种格式都清。 */
 export async function clearSearchCache(adapter: DataAdapter): Promise<void> {
-	for (const p of [CACHE_FILE, LEGACY_FILE]) {
+	for (const p of [cacheFile(), legacyFile()]) {
 		try {
 			if (await adapter.exists(p)) await adapter.remove(p);
 		} catch (e) {
@@ -132,4 +134,5 @@ export async function clearSearchCache(adapter: DataAdapter): Promise<void> {
 	}
 }
 
-export const SEARCH_CACHE_FILE = CACHE_FILE;
+/** 缓存文件的完整路径（供调用方展示 / 统计，惰性求值）。 */
+export const searchCacheFile = (): string => cacheFile();

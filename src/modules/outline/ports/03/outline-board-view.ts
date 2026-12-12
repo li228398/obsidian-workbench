@@ -19,6 +19,7 @@
  */
 import { ItemView, Menu, WorkspaceLeaf, TFile, setIcon } from "obsidian";
 import { domainNameOf, loadDomainRegistry, type RegistryMap } from "./domain-registry";
+import { changelogCachePath } from "../../../../core/paths/changelog-cache.ts";
 import {
     STRUCTURE_LABELS,
     buildBoardStats,
@@ -174,7 +175,8 @@ export class OutlineBoardView extends ItemView {
     private async loadCadence(): Promise<void> {
         try {
             const adapter = this.plugin?.app?.vault?.adapter;
-            const p = ".repo-dashboard/events.json";
+            // M3-44：01 的缓存根已搬进插件目录 `cache/changelog/`，惰性取（顶层常量早于 onload）
+            const p = changelogCachePath("events.json");
             if (!adapter || !(await adapter.exists(p))) return;
             const parsed = JSON.parse(await adapter.read(p));
             const rows = Array.isArray(parsed) ? parsed : (parsed?.events ?? []);

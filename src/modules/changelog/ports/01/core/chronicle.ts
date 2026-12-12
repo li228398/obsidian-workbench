@@ -21,6 +21,7 @@
 import { normalizePath } from "obsidian";
 import { logError } from "./log";
 import { swallow } from './/swallow'
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts"
 
 const DIR_NAME = "chronicle";
 const FLUSH_DEBOUNCE = 800; // ms，与审计日志一致
@@ -103,7 +104,7 @@ class ChronicleLog {
 
 	init(adapter: any, storageDir: string): void {
 		this.adapter = adapter;
-		this.baseDir = normalizePath(`${storageDir || ".repo-dashboard"}/${DIR_NAME}`);
+		this.baseDir = normalizePath(`${storageDir || changelogCacheDir()}/${DIR_NAME}`);
 		this.curKey = monthKey(Date.now());
 		this.cur = [];
 		this.pending = [];

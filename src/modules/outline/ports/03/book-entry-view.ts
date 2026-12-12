@@ -37,11 +37,13 @@ import {
 import { computeSectionCounts } from "./heading-count";
 import type { CountMode } from "./heading-count";
 import type { HeadingInfo } from "./types";
+import { changelogCachePath } from "../../../../core/paths/changelog-cache.ts";
 
 export const BOOK_ENTRY_VIEW_TYPE = "book-entry-view";
 
-/** events.json 与「更好的仓库」同源：只读，读不到就降级。 */
-const CAPTURE_EVENTS_PATH = ".repo-dashboard/events.json";
+/** events.json 与「更好的仓库」同源：只读，读不到就降级。
+ *  M3-44 起 01 的缓存根在插件目录 `cache/changelog/`，必须惰性取（顶层常量早于 onload）。 */
+const captureEventsPath = () => changelogCachePath("events.json");
 
 type GroupMode = "doc" | "date";
 /**
@@ -247,11 +249,11 @@ export class BookEntryView extends ItemView {
         try {
             const adapter = this.plugin?.app?.vault?.adapter;
             if (!adapter) return;
-            if (!(await adapter.exists(CAPTURE_EVENTS_PATH))) {
+            if (!(await adapter.exists(captureEventsPath()))) {
                 this.dateIndex = { exact: new Map(), loose: new Map() };
                 return;
             }
-            const raw = await adapter.read(CAPTURE_EVENTS_PATH);
+            const raw = await adapter.read(captureEventsPath());
             this.dateIndex = buildCaptureDateIndex(JSON.parse(raw));
         } catch (e) {
             // 结构不认识 / 文件正在被写 → 降级「无收录日期」，不影响其它功能

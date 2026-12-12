@@ -27,6 +27,7 @@ import { createPhraseApi } from "./phrases.ts";
 import { createSnapshotApi } from "./snapshot.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
 import type { LegacyChangelogHost } from "./types.ts";
+import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
 
 export type { LegacyChangelogHost } from "./types.ts";
 export { STATE_FIELDS } from "./state-fields.ts";
@@ -35,9 +36,10 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   const settings: LegacyChangelogHost["settings"] = {
     // 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）
     completion: { blockRefRender: true },
-    // 两个"目录"设置（旧 `settings.ts:1114/1220`）：设置面板搬家前先给旧默认值，
-    // 保证 events / export-history / 导出日志三处指向同一处（改这两项要连 export.ts 的常量一起改）。
-    storageDir: ".repo-dashboard",
+    // 两个"目录"设置（旧 `settings.ts:1114/1220`）：
+    // storageDir 已改为插件目录 `cache/changelog/`（M3-44），由 core/paths 在 onload 写定；
+    // 这里每次建宿主时惰性取一次（不能放模块顶层常量——那样会在 bundle 初始化时求值，早于 onload）。
+    storageDir: changelogCacheDir(),
     exportDir: "仓库变动导出",
   };
   for (const [field, { key, fallback }] of Object.entries(STATE_FIELDS)) {
@@ -69,9 +71,10 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
    * 事件台账：`EventsStore` 的构造签名要 Obsidian 的 `DataAdapter`，而门面给的是**白名单** adapter
    * （exists/read/write/stat/mkdir/rename 六项，全在插件缓存目录内）。结构够用但类型不同名 ——
    * 显式窄化并写明理由，别在别处偷偷 any。
-   * 目录与条数上限走旧默认（`.repo-dashboard` / 500）：写这两项的是设置面板、还没搬。
+   * 目录走 `settings.storageDir`（= 插件目录 `cache/changelog/`，M3-44），条数上限仍是旧默认 500
+   * （写它的是设置面板、还没搬）。
    */
-  const events = new EventsStore(app.vault.adapter as unknown as DataAdapter, ".repo-dashboard", 500);
+  const events = new EventsStore(app.vault.adapter as unknown as DataAdapter, settings.storageDir ?? changelogCacheDir(), 500);
 
   const host: LegacyChangelogHost = {
     app,

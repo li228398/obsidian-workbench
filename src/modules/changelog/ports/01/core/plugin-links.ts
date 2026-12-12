@@ -1,4 +1,5 @@
 import { swallow } from './/swallow'
+import { changelogCacheDir, changelogCachePath } from "../../../../../core/paths/changelog-cache.ts"
 
 /**
  * 三插件联动（**只读**）——从另外两个插件的数据文件里取数，汇成统一的「联动条目」，
@@ -359,7 +360,8 @@ export interface WaypointCache {
 	files: Record<string, WaypointCacheFile>;
 }
 
-export const WAYPOINT_CACHE_PATH = ".repo-dashboard/waypoint-cache.json";
+/** 路标落盘位置：插件目录 `cache/changelog/`（M3-44；旧 `.repo-dashboard/` 的存量已由 onload 搬过来）。 */
+export const waypointCachePath = (): string => changelogCachePath("waypoint-cache.json");
 
 /** 路标落盘缓存的 IO 面（vault.adapter 的子集，便于测试注入）。 */
 export interface WaypointCacheIo {
@@ -371,8 +373,8 @@ export interface WaypointCacheIo {
 
 export async function loadWaypointCache(io: WaypointCacheIo): Promise<WaypointCache | null> {
 	try {
-		if (!(await io.exists(WAYPOINT_CACHE_PATH))) return null;
-		const data = JSON.parse(await io.read(WAYPOINT_CACHE_PATH)) as WaypointCache;
+		if (!(await io.exists(waypointCachePath()))) return null;
+		const data = JSON.parse(await io.read(waypointCachePath())) as WaypointCache;
 		if (!data || data.version !== 1 || !data.files) return null;
 		return data;
 	} catch {
@@ -382,8 +384,8 @@ export async function loadWaypointCache(io: WaypointCacheIo): Promise<WaypointCa
 
 export async function saveWaypointCache(io: WaypointCacheIo, cache: WaypointCache): Promise<void> {
 	try {
-		await io.mkdir(".repo-dashboard").catch(() => undefined);
-		await io.write(WAYPOINT_CACHE_PATH, JSON.stringify(cache));
+		await io.mkdir(changelogCacheDir()).catch(() => undefined);
+		await io.write(waypointCachePath(), JSON.stringify(cache));
 	} catch (e) {
 	  /* 落盘失败不影响本次结果，下次重扫 */
 	  swallow('core/plugin-links:silent', e)

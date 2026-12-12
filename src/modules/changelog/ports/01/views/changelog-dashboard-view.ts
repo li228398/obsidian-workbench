@@ -86,6 +86,7 @@ import { buildReorgCard } from "../ui/reorg-card";
 import { buildLineageEdges, buildRefactorLineage } from "../ui/refactor-lineage";
 import { getReadingStatus, getNoteTags, isOverdue, READING_PLAN_FIELD } from "../reading-status";
 import { buildKeywordDrift } from "../core/keyword-drift";
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts";
 import { runReorgWithNotice } from "../reorg-executor";
 import { ReorgPreviewModal } from "../ui/reorg-preview-modal";
 import {
@@ -3320,7 +3321,7 @@ export class ChangelogDashboardView extends ItemView {
 			similarityThreshold: this.plugin.settings.duplicateSimilarity,
 			timeBudgetMs: this.plugin.settings.dupBucketBudgetMs,
 			cacheEnabled: this.plugin.settings.dupCacheEnabled,
-			cacheDir: this.plugin.settings.storageDir || ".repo-dashboard",
+			cacheDir: this.plugin.settings.storageDir || changelogCacheDir(),
 			includeDeleted: this.dupIncludeDeleted,
 			history: this.src ?? undefined,
 			stats,

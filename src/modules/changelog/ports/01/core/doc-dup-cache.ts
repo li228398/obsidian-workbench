@@ -1,3 +1,5 @@
+import { changelogCachePath } from "../../../../../core/paths/changelog-cache.ts";
+
 // 「库内概况」（全库逐篇判重）的落盘缓存 —— 纯函数，不依赖 obsidian，可单测。
 // ------------------------------------------------------------------
 // 为什么要有它（用户 2026-10-14 拍板）：
@@ -17,8 +19,8 @@
 // 为什么不用「最新 mtime」这种更省事的键：只取最大值时，改的若是旧文件，签名不变 → 显示过期结果。
 // 求和才覆盖「任何一篇被改动」这种情况（两篇同时改到和相同属于天文级巧合，可忽略）。
 
-/** 落盘位置（沿用插件既有缓存目录 `.repo-dashboard/`）。 */
-export const VAULT_DUP_CACHE_PATH = ".repo-dashboard/doc-dup-cache.json";
+/** 落盘位置：插件目录 `cache/changelog/`（M3-44；旧 `.repo-dashboard/` 存量由 onload 搬入）。 */
+export const vaultDupCachePath = (): string => changelogCachePath("doc-dup-cache.json");
 
 /**
  * 落盘格式版本：结构一变就作废旧缓存，避免读到错位数据。

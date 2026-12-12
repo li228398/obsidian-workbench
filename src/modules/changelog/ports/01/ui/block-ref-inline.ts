@@ -24,6 +24,7 @@ import {
 import { StateEffect, StateField, type EditorState } from "@codemirror/state";
 import { EditorView, Decoration, type DecorationSet, WidgetType } from "@codemirror/view";
 import type VaultChangelog from "../main";
+import { changelogCacheDir, changelogCachePath } from "../../../../../core/paths/changelog-cache.ts";
 import {
 	BlockRefIndex,
 	BLOCK_REF_RE,
@@ -94,8 +95,8 @@ export function getBlockRefRuntime(plugin: VaultChangelog): BlockRefRuntime {
 	return p.__blockRefRuntime;
 }
 
-/** 快照落盘位置（沿用插件既有缓存目录）。 */
-const SNAP_PATH = ".repo-dashboard/blockref-snapshots.json";
+/** 快照落盘位置：插件目录 `cache/changelog/`（M3-44；旧 `.repo-dashboard/` 的存量已由 onload 搬过来）。 */
+const snapPath = () => changelogCachePath("blockref-snapshots.json");
 /** 快照条数上限：只留最近这些，避免无限膨胀。 */
 const SNAP_MAX = 500;
 
@@ -106,8 +107,8 @@ export async function loadBlockRefSnapshots(plugin: VaultChangelog): Promise<voi
 	rt.snapshotsLoaded = true;
 	try {
 		const ad = plugin.app.vault.adapter;
-		if (!(await ad.exists(SNAP_PATH))) return;
-		const data = JSON.parse(await ad.read(SNAP_PATH)) as { items?: Record<string, string> };
+		if (!(await ad.exists(snapPath()))) return;
+		const data = JSON.parse(await ad.read(snapPath())) as { items?: Record<string, string> };
 		for (const [k, v] of Object.entries(data?.items ?? {})) {
 			if (typeof v === "string") rt.snapshots.set(k, v);
 		}
@@ -140,9 +141,9 @@ async function persistSnapshots(plugin: VaultChangelog): Promise<void> {
 	try {
 		const rt = getBlockRefRuntime(plugin);
 		const ad = plugin.app.vault.adapter;
-		await ad.mkdir(".repo-dashboard").catch(() => undefined);
+		await ad.mkdir(changelogCacheDir()).catch(() => undefined);
 		await ad.write(
-			SNAP_PATH,
+			snapPath(),
 			JSON.stringify({ version: 1, items: Object.fromEntries(rt.snapshots) }),
 		);
 	} catch (e) {

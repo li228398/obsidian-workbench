@@ -55,6 +55,7 @@ import {
 	filterDupClusters,
 	type CleanupExcludeCfg,
 } from "../core/cleanup-scan";
+import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts";
 import { detectDuplicates, mergeClusterContent, type DuplicateCluster } from "../duplicate-detect";
 import { DEFAULT_SETTINGS } from "../settings";
 import { swallow } from '../core/swallow'
@@ -909,7 +910,7 @@ export class CaptureInboxView extends ItemView {
 				includeApproximate: true, // 纳入近似重复（≥92% 相似）；簇头会标注「近似重复 XX%」
 				includeDeleted: false, // 垃圾站只管现存文件
 				cacheEnabled: true,
-				cacheDir: ".repo-dashboard",
+				cacheDir: changelogCacheDir(),
 			});
 			this.dupItems = filterDupClusters(clusters, ignored, exCfg) as DuplicateCluster[];
 		} catch (e) {

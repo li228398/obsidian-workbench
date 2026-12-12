@@ -24,6 +24,15 @@ import { probeLayout, isProbeActive } from "./design/layout-probe.ts";
 import { initRuntimeLog, flushRuntimeLog, getRuntimeLog } from "./core/log/runtime-log.ts";
 import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
 import { openLogPanel } from "./core/log/log-panel.ts";
+import {
+  CHANGELOG_CACHE_LEGACY_DIRS,
+  CHANGELOG_CACHE_LEGACY_EXCLUDE,
+  CHANGELOG_CACHE_MODULE,
+  LEGACY_STORAGE_DIR,
+  changelogCacheDir,
+  setChangelogCacheDir,
+} from "./core/paths/changelog-cache.ts";
+import { migrateChangelogCache } from "./core/migrate/changelog-cache.ts";
 
 export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
@@ -44,6 +53,9 @@ export default class WorkbenchPlugin extends Plugin {
     // 日志最先接上：之后 onload 里任何一步报错都要能落到同一份日志里（否则等于没日志）。
     await initRuntimeLog(this.logEnv());
     installLogCapture(this.manifest.id);
+
+    // 01 缓存根必须在任何模块取路径之前定下来（M3-44），随后完成一次性搬迁。
+    await this.initChangelogCache();
 
     this.registry = new SettingsRegistry();
     const wordIndex = new WordIndex(this.app);
@@ -142,6 +154,55 @@ export default class WorkbenchPlugin extends Plugin {
     });
     const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
     probeRibbon.classList.add("wb-ribbon-probe");
+  }
+
+  /**
+   * 01 缓存根（M3-44）：先定根，再搬一次。
+   * 顺序不能反 —— 搬迁目标就是这里写下的根；根必须在模块取路径之前写好。
+   * 只复制不删：旧 `.repo-dashboard/` 留作回滚，确认新版跑稳后再由用户手工清。
+   */
+  private async initChangelogCache(): Promise<void> {
+    setChangelogCacheDir(`${this.app.vault.configDir}/plugins/${this.manifest.id}/cache/${CHANGELOG_CACHE_MODULE}`);
+    const adapter = this.app.vault.adapter;
+    const reportPath = `${changelogCacheDir()}/_migration.json`;
+    try {
+      const r = await migrateChangelogCache(
+        adapter,
+        LEGACY_STORAGE_DIR,
+        changelogCacheDir(),
+        CHANGELOG_CACHE_LEGACY_EXCLUDE,
+        CHANGELOG_CACHE_LEGACY_DIRS,
+      );
+      if (r.status === "migrated") {
+        const kb = Math.round(r.bytes / 1024);
+        const tail = r.errors.length ? `，失败 ${r.errors.length} 项（首个：${r.errors[0]}）` : "";
+        console.log(`[workbench] 01 缓存已搬入插件目录：${r.files} 个文件 / ${kb}KB${tail}`);
+      } else if (r.status === "failed") {
+        console.error(`[workbench] 01 缓存搬迁失败（旧目录仍可用）：${r.errors[0] ?? "未知原因"}`);
+      }
+      // 留痕：搬没搬、搬了多少、哪几项失败 —— 出问题时不靠猜（也可以留作「已迁」的凭据）
+      await adapter
+        .write(
+          reportPath,
+          JSON.stringify(
+            {
+              at: new Date().toISOString(),
+              from: LEGACY_STORAGE_DIR,
+              to: changelogCacheDir(),
+              status: r.status,
+              files: r.files,
+              bytes: r.bytes,
+              errors: r.errors,
+            },
+            null,
+            2,
+          ),
+        )
+        .catch(() => undefined);
+    } catch (e) {
+      // 搬不动不能让插件起不来：旧目录还在，这些路径的回退读取仍能用
+      console.error("[workbench] 01 缓存搬迁失败，仍按旧目录工作", e);
+    }
   }
 
   /** 日志目录与读写面：统一放插件目录 `cache/logs/`，不碰 data.json、不进仓库根 */
