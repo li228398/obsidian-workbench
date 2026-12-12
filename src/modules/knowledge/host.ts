@@ -38,6 +38,8 @@ export interface LegacyKnowledgeHost {
   dataVersion: number;
   loadData(): Promise<Record<string, unknown>>;
   saveData(data: unknown): Promise<void>;
+  /** 软调用（TopographyModal 等 `plugin.saveSettings?.()`）——与 saveData 同源，直接写内核 state 桶 */
+  saveSettings(): Promise<void>;
   readonly manifest: KnowledgeManifest;
   /** 高亮侧栏视图实例；未搬，恒 null（灯塔检索跳块时按「侧栏未就绪」走降级） */
   sidebarView: unknown;
@@ -97,16 +99,32 @@ export function createLegacyKnowledgeHost(
 ): LegacyKnowledgeHost {
   // 写面服务实例：host 定义后构造（deleteBlock 经闭包延迟引用，运行时已就绪）
   let blockService!: BlockService;
+  // 02 设置持久化（M3-39）：整份 PluginSettings 存一个 state 键（state.knowledge.pluginSettings）。
+  // 选 state 桶不选 settings 桶：02 有 12 个结构化字段（tagColors/themes/heatmap/glacierSink 等），
+  // 内核 settings 桶只支持 8 种标量控件装不下；且 02 设置面板未搬，settingsSection 无消费方。
+  // 数据键（highlight-blocks-index/scan-records/data/memory-eco）仍暂缓，本批只收 settings。
+  const savedSettings = ctx.settings.state.get<Partial<PluginSettings>>("pluginSettings", {});
   const host: LegacyKnowledgeHost = {
     app: services.appPort,
-    settings: { ...DEFAULT_SETTINGS, savedSearches: [] },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...savedSettings,
+      // themes 是唯一权威源，坏类型回退默认（同 storage.ts loadSettings 的 Array.isArray 保护）
+      themes: Array.isArray(savedSettings.themes) ? savedSettings.themes : DEFAULT_SETTINGS.themes,
+    },
     blocks: [],
     dataVersion: 0,
-    // 02 的 data.json 迁入内核 SettingsStore 前，读写都留空：读当作「还没有数据」，
-    // 写只记一行日志（当前会话内 settings 对象的改动仍会生效，重开丢失）。
-    loadData: async () => ({}),
-    saveData: async () => {
-      console.warn("[workbench:knowledge] 02 设置写路径未接入内核，本次保存仅内存生效");
+    // 02 的 data.json 顶层键 → 内核 state 桶的适配层。loadData 返回 02 视角的顶层键视图
+    // （只含 settings；数据键暂缓），saveData 只把 settings 键写回 state，其余键暂不落盘。
+    loadData: async () => ({ "highlight-blocks-settings": host.settings }),
+    saveData: async (data) => {
+      const next = (data as Record<string, unknown> | null | undefined)?.["highlight-blocks-settings"];
+      if (next && typeof next === "object") {
+        await ctx.settings.state.set("pluginSettings", next);
+      }
+    },
+    saveSettings: async () => {
+      await ctx.settings.state.set("pluginSettings", host.settings);
     },
     manifest: services.manifest,
     sidebarView: null,
