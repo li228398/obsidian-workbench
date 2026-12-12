@@ -11,7 +11,8 @@
 
 import { Notice, type App, type Plugin } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
-import type { KnowledgeAppPort, KnowledgeManifest } from "./public.ts";
+import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
+import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
 import {
   DEFAULT_SETTINGS,
   getBlocksFromCache,
@@ -31,7 +32,7 @@ import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
 import { removeBlockData } from "./ports/02/core/memory/analyticsStorage.ts";
 
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
-export interface LegacyKnowledgeHost {
+export interface LegacyKnowledgeHost extends RenderHostMembers {
   readonly app: KnowledgeAppPort;
   settings: PluginSettings;
   blocks: HighlightBlock[];
@@ -95,7 +96,7 @@ export interface LegacyKnowledgeHost {
 
 export function createLegacyKnowledgeHost(
   ctx: ModuleContext,
-  services: { appPort: KnowledgeAppPort; manifest: KnowledgeManifest },
+  services: { appPort: KnowledgeAppPort; manifest: KnowledgeManifest; editor?: KnowledgeEditorPort },
 ): LegacyKnowledgeHost {
   // 写面服务实例：host 定义后构造（deleteBlock 经闭包延迟引用，运行时已就绪）
   let blockService!: BlockService;
@@ -104,7 +105,10 @@ export function createLegacyKnowledgeHost(
   // 内核 settings 桶只支持 8 种标量控件装不下；且 02 设置面板未搬，settingsSection 无消费方。
   // 数据键（highlight-blocks-index/scan-records/data/memory-eco）仍暂缓，本批只收 settings。
   const savedSettings = ctx.settings.state.get<Partial<PluginSettings>>("pluginSettings", {});
-  const host: LegacyKnowledgeHost = {
+  // 先建主体、再 `Object.assign` 补「文档内渲染」域（M3-52）：
+  // 渲染域的方法要在运行时反查 blocks / settings / editBlock，这些都在同一个 host 上，
+  // 写进字面量会变成自引用初始化（TDZ）。与 01 把编辑器通道延后注入同一思路。
+  const host: Omit<LegacyKnowledgeHost, keyof RenderHostMembers> = {
     app: services.appPort,
     settings: {
       ...DEFAULT_SETTINGS,
@@ -112,7 +116,7 @@ export function createLegacyKnowledgeHost(
       // themes 是唯一权威源，坏类型回退默认（同 storage.ts loadSettings 的 Array.isArray 保护）
       themes: Array.isArray(savedSettings.themes) ? savedSettings.themes : DEFAULT_SETTINGS.themes,
     },
-    blocks: [],
+    blocks: [] as HighlightBlock[],
     dataVersion: 0,
     // 02 的 data.json 顶层键 → 内核 state 桶的适配层。loadData 返回 02 视角的顶层键视图
     // （只含 settings；数据键暂缓），saveData 只把 settings 键写回 state，其余键暂不落盘。
@@ -190,7 +194,27 @@ export function createLegacyKnowledgeHost(
     activateMemoryEcoView: () => {
       void ctx.navigate.openView("memory-eco-view");
     },
-  };
+  } ;
+
+  // ---- 文档内渲染域（M3-52 / A2-1）----
+  // 18 个成员全是 `components/MarkdownProcessors.ts` 里 `plugin.xxx` 的落点：
+  // 位置解析（源文件=真相）、元数据小条、引用角标、DOM 反查、拆 callout 保留正文、
+  // 以及菜单里的「定位到侧栏 / 在引用视图查看 / 编辑 / 主题模板」。
+  Object.assign(
+    host,
+    createRenderHostMembers({
+      app: services.appPort,
+      getBlocks: () => host.blocks,
+      getSettings: () => host.settings,
+      log: (message) => ctx.log(message),
+      reloadBlocks: () => host.loadBlocks(),
+      openView: (viewId) => {
+        void ctx.navigate.openView(viewId);
+      },
+      editBlock: (blockId) => host.editBlock(blockId),
+      getEditorPort: () => services.editor ?? null,
+    }),
+  );
 
   // 写面服务（M3-28）：BlockService 是 02 编辑/删除高亮块的唯一权威实现。
   // ctx 里写面相关成员按「有据降级」补齐：refreshViews 合一无集中刷新通道 → 记日志跳过；
@@ -217,5 +241,5 @@ export function createLegacyKnowledgeHost(
     generateFarewellMessage: (block) => generateFarewellMessage(block),
   });
 
-  return host;
+  return host as LegacyKnowledgeHost;
 }

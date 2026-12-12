@@ -107,6 +107,20 @@ if (!entries.length) {
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 12);
 const rel = (abs) => path.relative(SRC_ROOT, abs).split(path.sep).join("/");
 
+/**
+ * 已知的「就地适配件」（M3-52 起）：这些搬迁件被有意改过（合一适配），
+ * 与 legacy 字节不一致是**预期**，通道不该判冲突、也不该覆盖。
+ *
+ * 清单与 `src/tests/ports.test.ts` 的 ADAPTED 保持同一份——
+ * 那边有断言逐条核对「目标里确有该文件且确实与源不同」，
+ * 这边只负责「重跑通道时不炸、不覆盖」。加新条目时两处都要加。
+ */
+const ADAPTED = new Set([
+  "02/cache/fileUtils.ts", // M3-42 缓存收敛：新增 getCacheDirPath，缓存根唯一出口
+  "02/services/date-range.ts", // M3-41 日志三合一顺手收编：改为 re-export core/util/date-range
+  "02/services/diagnosticService.ts", // M3-41 日志三合一：recordDiagnostic 改薄壳转 runtime-log；M3-52 补 pushDiagnosticContext
+]);
+
 // 判定某文件是否被 shim 顶替：先查全局 SHIMMED（按 basename，如 settings.ts），
 // 再查本仓 REPO.shims（按相对 src 的路径，如 02 的 views/index.tsx——按 basename 会误伤所有 index.tsx）。
 const isShim = (file) => SHIMMED.has(path.basename(file)) || (REPO.shims ?? []).includes(rel(file));
@@ -225,6 +239,9 @@ function closure(entry) {
     // shim 的模块不往里追：旧 settings.ts 自己又 import 了悬浮大纲 / 编辑器工具栏 / 重链，
     // 追进去会把半个插件拖进来（实测 24 文件里 6 个是这么来的，白带 35KB CSS）。
     if (isShim(file)) continue;
+    // 已适配件同样不追（M3-52）：它们的依赖早已被重定向到内核，
+    // 追进去会把被内核接管掉的旧件（如 diagnosticStore）又拖回 ports。
+    if (ADAPTED.has(`${repoId}/${rel(file)}`)) continue;
     for (const dep of localImports(file)) if (!seen.has(dep)) stack.push(dep);
   }
   for (const file of seen) {
@@ -256,6 +273,7 @@ if (forbidden.length) {
 const copied = [];
 const skipped = [];
 const shimmed = [];
+const adapted = [];
 for (const file of files) {
   if (isShim(file)) {
     shimmed.push(rel(file));
@@ -269,6 +287,11 @@ for (const file of files) {
   const target = path.join(DEST_ROOT, rel(file));
   const buf = fs.readFileSync(file);
   if (fs.existsSync(target)) {
+    // 已知适配件：字节不同是预期的，跳过（不覆盖、不判冲突）
+    if (ADAPTED.has(`${repoId}/${rel(file)}`)) {
+      adapted.push(rel(file));
+      continue;
+    }
     const old = fs.readFileSync(target);
     if (sha(old) !== sha(buf)) {
       console.error(`冲突：${rel(file)} 在目标里已存在且内容不同（源 ${sha(buf)} / 目标 ${sha(old)}）。`);
@@ -533,7 +556,7 @@ if (!dry && !nothingNew && classTokens.size > 0) {
 }
 
 console.log(`入口 ${entries.join(", ")}`);
-console.log(`闭包 ${files.length} 个文件 → 新搬 ${copied.length}，已存在且字节一致 ${skipped.length}`);
+console.log(`闭包 ${files.length} 个文件 → 新搬 ${copied.length}，已存在且字节一致 ${skipped.length}${adapted.length ? `，已知适配件跳过 ${adapted.length}（${adapted.join(", ")}）` : ""}`);
 for (const c of copied) console.log(`  + ${c.file}  ${c.kb}KB  ${c.sha}`);
 console.log(`CSS：类名命中 ${classTokens.size} 个，切出规则 ${keptRules.length} 条 / 关键帧 ${keptKeyframes.size} 个 / 变量 ${ownVars.length} 个 → ${(Buffer.byteLength(cssText) / 1024).toFixed(1)}KB`);
 console.log(`样式落点 ${path.relative(process.cwd(), cssTarget)}${dry ? "（dry，未写盘）" : ""}${!dry && nothingNew && classTokens.size > 0 ? "（**未写盘**：这套规则已在别的搬迁件里，见上一行）" : ""}`);

@@ -817,7 +817,7 @@ async function main() {
   const editorExts = plugin._editorExtensions?.length ?? 0;
   const statusItems = plugin._statusBarItems?.length ?? 0;
   if (editorExts < 4) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥4：docDup + fragmentBadge + crossDoc + blockRefInline）`);
-  if ((plugin._postProcessors?.length ?? 0) < 1) errors.push("阅读模式后处理器 0 个（块引用的阅读视图渲染会缺席）");
+  if ((plugin._postProcessors?.length ?? 0) < 2) errors.push(`阅读模式后处理器只挂了 ${plugin._postProcessors?.length ?? 0} 个（应 ≥2：01 行内块引用 + 02 callout 渲染管线）`);
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
@@ -979,7 +979,7 @@ main()
   .catch((e) => { noteError("onload", e); })
   .finally(() => {
     const failed = results.filter((r) => !r.ok);
-    console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条`);
+    console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条 · 后处理器 ${plugin._postProcessors?.length ?? 0} 个`);
     console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
     for (const r of results) {
       console.log(`${r.ok ? "  ok  " : "  FAIL"} ${r.id.padEnd(30)} 子节点 ${String(r.nodes).padStart(3)} · DOM ${String(r.htmlKB).padStart(4)}KB ${r.note ? "｜" + r.note : ""}`);

@@ -87,11 +87,18 @@ export interface KnowledgeAppPort {
     openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
     /** 取活跃视图（写作台「插入引用到编辑器」用）；M3-36 开 editor 写面第二档，透传真 workspace */
     getActiveViewOfType<T>(type: new (...args: unknown[]) => T): T | null;
+    /**
+     * 遍历所有 leaf（M3-52 开，只读）：文档内 callout 的 DOM 反查要走它——
+     * 「这个 DOM 节点属于哪个文件」与「哪个编辑器真正包含这个节点」都靠遍历，
+     * 只取 getActiveFile 会在分屏 / 非活动文件下错位（legacy 注释 R5 同款结论）。
+     */
+    iterateAllLeaves(callback: (leaf: unknown) => void): void;
+    /** 派发自定义事件（M3-52）：引用计数刷新后通知文档内角标增量更新，避免整文档重渲染 */
+    trigger(name: string): void;
   };
 }
 
-/** 装配根调用：把 App 收在这里，别漏进模块 */
-export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
+/** 装配根调用：把 App 收在这里，别漏进模块 */export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
   return {
     vault: {
       adapter: {
@@ -148,8 +155,26 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
             getActiveViewOfType<T>(t: new (...args: unknown[]) => T): T | null;
           }
         ).getActiveViewOfType(type),
+      iterateAllLeaves: (callback) => app.workspace.iterateAllLeaves(callback as never),
+      trigger: (name) => app.workspace.trigger(name),
     },
   };
+}
+
+/**
+ * 02 编辑器侧注册通道（M3-52 起，照 01 的 `ChangelogEditorPort` 先例）。
+ *
+ * 为什么必须单开一条：`registerMarkdownPostProcessor` / `registerEvent` 都是 **Plugin 生命周期**
+ * 注册动作，模块拿不到 Plugin；而 02 的文档内渲染管线（callout 复制键 / 元数据条 / 引用角标）
+ * 全靠 `components/MarkdownProcessors.ts` 里一次 `registerMarkdownPostProcessor` 挂上去。
+ *
+ * 只给注册动作、不给句柄：模块仍然看不到 App / Plugin 本体。
+ * 缺省（单测、冒烟）时渲染管线整条不挂——这与"挂上去但没数据"相比是更诚实的失败。
+ */
+export interface KnowledgeEditorPort {
+  registerMarkdownPostProcessor(callback: (el: HTMLElement, ctx: unknown) => void): void;
+  /** 把 workspace/vault 事件的 EventRef 交给插件托管，卸载时自动 offref */
+  registerEvent(ref: unknown): void;
 }
 
 /** 知识花园模块需要的、由装配根造好再注入的服务 */
@@ -158,4 +183,9 @@ export interface KnowledgeServices {
   readonly appPort: KnowledgeAppPort;
   /** manifest 最小面（fileUtils 定位插件目录） */
   readonly manifest: KnowledgeManifest;
+  /**
+   * 编辑器侧注册通道（可选）：缺省时文档内渲染管线不挂。
+   * 与 01 的 `ChangelogServices.editor` 同口径——测试里不必造 Plugin。
+   */
+  readonly editor?: KnowledgeEditorPort;
 }

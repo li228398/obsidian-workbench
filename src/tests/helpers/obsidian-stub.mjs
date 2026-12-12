@@ -12,6 +12,9 @@ export class TAbstractFile {}
 export class TFolder {}
 export class MarkdownView {}
 export class WorkspaceLeaf {}
+// M3-52：`locationService.ts` 是 `import { Editor }`（作类型用），
+// 但 ESM 静态导入会校验具名导出，缺它整个渲染域单测都加载不了。
+export class Editor {}
 export class Modal {}
 export class Menu {}
 export class ItemView {}

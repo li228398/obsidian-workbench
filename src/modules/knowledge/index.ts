@@ -7,6 +7,9 @@ import type { WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
+import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
+import { updateCalloutStyles } from "./ports/02/services/CalloutStyles.ts";
+import { getReferenceCounts } from "./ports/02/services/referenceService.ts";
 import { LighthouseSidebarViewWrapper } from "./ports/02/views/LighthouseSidebarView/index.tsx";
 import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
 import { StatsViewWrapper } from "./ports/02/views/StatsView/index.tsx";
@@ -38,6 +41,41 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // 02 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`blocks` 先只读（见 host.ts）
       const host = createLegacyKnowledgeHost(ctx, services);
 
+      // M3-52 / A2-1：文档内渲染管线 + callout 皮肤。
+      //
+      // 这两步的顺序有讲究：**先注样式、再挂后处理器**。post processor 里会立刻读
+      // `--hb-skin-*` / `--hb-theme-color` 这组变量画卡片，样式晚到一帧就会先闪一遍裸 callout。
+      //
+      // 皮肤是「变量定义」（ports/02/core/cardSkins.ts，M3-2x 就搬进来了），
+      // CalloutStyles 是「变量消费」（把 `--callout-padding` / `--hb-skin-*` 写进动态 <style>）。
+      // 之前只有前者没有后者，等于**有壳无骨**：cardSkins 462 行没有一个消费方。
+      try {
+        updateCalloutStyles(host.settings.themes ?? [], "hb-callout-theme-style");
+      } catch (e) {
+        ctx.log(`callout 皮肤注入失败（按原生外观继续）：${e instanceof Error ? e.message : String(e)}`);
+      }
+
+      // 渲染管线：复制键 / 更多菜单 / 创建时间+字数条 / 被引用角标 / 点击委派侧栏，
+      // 并顺手把内联元数据 token（`[title:: …]`）从正文删掉——不挂这条，文档里就是裸 callout。
+      // 缺 editorPort（单测/冒烟）时 host 只记日志、不假装注册。
+      registerMarkdownProcessors(host as never);
+
+      // 引用计数：必须在 `loadBlocks()` **之后**算——之前 host.blocks 还是空数组，
+      // 算出来全是 0，角标一个都不会出现（"看起来挂上了"的典型假成功）。
+      // legacy 在扫描/写面后都会重算并派发 `highlight-blocks:refcounts-updated`；
+      // 本批只在载入后算一次，写面后的重算随 deleteBlock/updateBlockInFile 再补。
+      const recount = (): void => {
+        try {
+          const counts = getReferenceCounts(services.appPort as never, host.blocks);
+          for (const block of host.blocks) {
+            block.referenceCount = counts[block.id] || 0;
+          }
+          services.appPort.workspace.trigger("highlight-blocks:refcounts-updated");
+        } catch (e) {
+          ctx.log(`引用计数扫描失败（角标按 0 显示）：${e instanceof Error ? e.message : String(e)}`);
+        }
+      };
+
       // 只订阅自己关心的。高亮块将来要响应文件变动重扫，本批先留空订阅占位。
       disposers.push(ctx.events.on("highlight-changed", () => {}));
 
@@ -50,6 +88,8 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       } catch (e) {
         ctx.log(`blocks 载入失败（视图以空态打开）：${e instanceof Error ? e.message : String(e)}`);
       }
+
+      recount();
 
       // M3-23：灯塔检索（02 第一个 React 视图，闭包 36 文件）。
       // 它只吃 `plugin.app`（传进 LighthouseModal，但模态内部没解引用）、`plugin.blocks`

@@ -15,6 +15,7 @@ import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
 import type { ChangelogEditorPort } from "./modules/changelog/public.ts";
+import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
 import { createChangelogAppPort } from "./modules/changelog/public.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
@@ -114,10 +115,20 @@ export default class WorkbenchPlugin extends Plugin {
     await outlineServices.ready();
     this.host.register(createOutlineModule(outlineServices));
     // 02 的门面与 manifest 同样是装配根造好再交：模块自己看不到 App、也不碰 manifest
+    // M3-52：渲染管线要走 Plugin 生命周期注册，故照 01 先例单开一条编辑器通道
+    const knowledgeEditor: KnowledgeEditorPort = {
+      registerMarkdownPostProcessor: (callback) => {
+        this.registerMarkdownPostProcessor(callback as never);
+      },
+      registerEvent: (ref) => {
+        this.registerEvent(ref as never);
+      },
+    };
     this.host.register(
       createKnowledgeModule({
         appPort: createKnowledgeAppPort(this.app),
         manifest: this.manifest,
+        editor: knowledgeEditor,
       }),
     );
 
