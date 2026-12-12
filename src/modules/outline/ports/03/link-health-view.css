@@ -1,0 +1,2518 @@
+/* 03 搬迁件样式（由 scripts/port-03.mjs 从 legacy/03-超级大纲/src/styles.css 切出，不要手改） */
+/* 入口：link-health-view.ts · 命中类名 105 个 · 本轮新增规则 380 条（族内共 380 条，其余已在别的搬迁件里） · 变量 53 个 */
+/* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-14 --ds-fs-title --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-6 --ds-hair-2 --ds-sp-1 --background-modifier-hover --background-modifier-border --background-secondary --text-normal --ds-ico-2 --ds-fs-body --background-primary --ds-c-line --ds-r-3 --ds-sp-3 --ds-sp-4 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-c-line-soft --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-r-1 --ds-sp-6 --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-c-accent-deep --ds-fs-1 --ds-fs-6 --ds-c-danger --ds-c-surface */
+:root {
+  --ds-sp-2: 8px;
+  --ds-fs-5: 20px;
+  --ds-fs-small: var(--ds-fs-2);
+  --text-muted: #636363;
+  --text-faint: #8A8A8A;
+  --ds-hair-14: 14px;
+  --ds-fs-title: var(--ds-fs-4);
+  --ds-hair-10: 10px;
+  --ds-fs-meta: var(--ds-fs-1);
+  --ds-fs-display: var(--ds-fs-6);
+  --ds-hair-6: 6px;
+  --ds-hair-2: 2px;
+  --ds-sp-1: 4px;
+  --background-modifier-hover: #DFDFDF;
+  --background-modifier-border: #D2D2D2;
+  --background-secondary: #EAEAEA;
+  --text-normal: #2A2A2A;
+  --ds-ico-2: 16px;
+  --ds-fs-body: var(--ds-fs-3);
+  --background-primary: #F0F0F0;
+  --ds-c-line: #d2d2d2;
+  --ds-r-3: 12px;
+  --ds-sp-3: 12px;
+  --ds-sp-4: 16px;
+  --ds-r-2: 8px;
+  --ds-c-accent: #6B8CA8;
+  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --ds-c-line-soft: #dcdcdc;
+  --ds-hit: 26px;
+  --ds-fs-2: 12px;
+  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --ds-fs-4: 16px;
+  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ds-lh-title: 1.35;
+  --ds-sp-sm: var(--ds-sp-2);
+  --ds-r-chip: 6px;
+  --ds-dur-1: 120ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-color-accent: var(--ds-c-accent);
+  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
+  --ds-color-accent-deep: var(--ds-c-accent-deep);
+  --ds-sp-md: var(--ds-sp-3);
+  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --ds-r-1: 4px;
+  --ds-sp-6: 24px;
+  --ds-sp-5: 20px;
+  --ds-ico-3: 24px;
+  --ds-fs-3: 14px;
+  --ds-c-accent-deep: #4F7490;
+  --ds-fs-1: 11px;
+  --ds-fs-6: 24px;
+  --ds-c-danger: #A26653;
+  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+}
+/* 重复率主卡：容器内一块白底 hero，左侧保留语义强调条 */
+/* hero 档（批 31）：同一指标带的「单值强调」变体 —— 只换 data-layout，不新增类名族。
+   原先 .hdd-stat-hero / -main / .hdd-stat-sub 三处手写规则已并入这里。 */
+.hdd-stat-strip[data-layout="hero"] {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+    width: 100%;
+    border-top: 0;
+}
+.hdd-stat-strip[data-layout="hero"] .hdd-stat {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: default;
+}
+.hdd-stat-strip[data-layout="hero"] .hdd-stat::before { display: none; }
+.hdd-stat-strip[data-layout="hero"] .hdd-stat-top {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+}
+.hdd-stat-strip[data-layout="hero"] .hdd-stat-num {
+    font-size: var(--ds-fs-5);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--interactive-accent);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-stat-strip[data-layout="hero"] .hdd-stat-cap {
+    font-size: var(--ds-fs-small);
+    color: var(--text-muted);
+    margin-left: auto;
+    margin-top: 0;
+    white-space: nowrap;
+}
+/* 其余四项：两列白底指标格 */
+/* 统计卡片：容器内的白底格，不各带边框/阴影 */
+/* 批12：.hdd-stat-num 多波定义已并入末波 */
+/* 批12：.hdd-stat-label 多波定义已并入末波 */
+/* 语义强调：左条用纯语义色；数字文字混入正常文字色提对比度
+   （纯 --hdd-gutter-similar 在白底仅 2.85:1、在深底仅 2.97:1，大字也偏低） */
+/* 可点击的统计卡片（按类型筛选） */
+/* 已忽略标题区块 */
+.hdd-section-ignored {
+    color: var(--text-faint);
+}
+/* 批20：组卡旧按钮族已整体迁到 .hd-btn（4 变体 × 2 尺寸），本处不留兼容层。 */
+
+/* Group body */
+.hdd-group-body {
+    padding: 0 12px 12px 28px;
+}
+/* ===== Mobile Responsive ===== */
+
+/* 移动端：模态统一兜底 ----------------------------------------------------
+   此前只有 diff-modal 做了系统适配，其余模态在手机上依赖 Obsidian 默认行为，
+   常见问题：宽度溢出、按钮触摸目标过小、iOS 输入框聚焦时整页缩放。
+   各模态 onOpen 里统一 `modalEl.addClass("hd-modal-root")` 后由这里兜底。
+
+   注意：全部加上 `:not(.diff-modal)` —— diff-modal 是唯一早就做过完整移动端
+   适配的模态（.is-mobile .diff-modal 为 95dvh，且工具栏/按钮都单独调过）。
+   兜底选择器的特异性（3 个 class）高于它（2 个 class），若不限定会把 diff
+   弹窗高度从 95dvh 压到 92dvh、并覆盖它自己的内边距，等于自己打自己。 */
+.is-mobile .modal.hd-modal-root:not(.diff-modal) {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: 0;
+    border-radius: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    box-sizing: border-box;
+}
+.is-mobile .modal.hd-modal-root:not(.diff-modal) .modal-content {
+    padding: 8px calc(12px + env(safe-area-inset-right))
+        calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+/* 触摸目标 ≥ 40px */
+.is-mobile .hd-modal-root:not(.diff-modal) button {
+    min-height: 40px;
+    padding: var(--ds-sp-2) var(--ds-hair-14);
+}
+/* iOS 聚焦缩放防护：小于 16px 的输入框会被 Safari 自动放大页面 */
+.is-mobile .hd-modal-root:not(.diff-modal) input,
+.is-mobile .hd-modal-root:not(.diff-modal) textarea,
+.is-mobile .hd-modal-root:not(.diff-modal) select {
+    font-size: var(--ds-fs-title);
+}
+/* 内容过长的模态在手机上改为内部滚动，避免把确认按钮挤出屏幕 */
+.is-mobile .hd-modal-root:not(.diff-modal) ul,
+.is-mobile .hd-modal-root:not(.diff-modal) ol {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+/* 触摸端：22px 的 sm 按钮不够点，动作行整排加高到 28px（不改字号，避免撑破一行） */
+.is-mobile .hdd-group-actions-row .hd-btn,
+body.is-phone .hdd-group-actions-row .hd-btn {
+    height: 28px;
+    padding: 0 var(--ds-hair-10);
+}
+.is-mobile .hdd-stat-strip[data-layout="hero"] .hdd-stat-cap {
+    font-size: var(--ds-fs-meta);
+}
+.is-mobile .hdd-stat-num {
+    font-size: var(--ds-fs-display);
+}
+.is-mobile .hdd-stat-label {
+    font-size: var(--ds-fs-meta);
+}
+/* 状态下拉改用通用件 hd-select（见下方「批 24 · 最近任务」段）：
+   原生 chrome 抹掉后靠 hd-select::after 自画的箭头，不再依赖 app.css 的 .dropdown 背景图。 */
+
+/* 批 30：四格指标带通用化 —— .hd-task-board-stats / .hd-task-stats-item 全族已删除，
+   统一改用 .hdd-stat-strip[data-boxed] + .hdd-stat[data-size="sm"]（竖线、选中态只有一处定义）。 */
+.hd-task-board-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+}
+/* 统计条：四格等分，数字换到标签下方 */
+.is-mobile .hdd-stat-strip[data-boxed] {
+    gap: var(--ds-hair-6);
+}
+.is-mobile .hdd-stat[data-size="sm"] {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 5px 4px;
+}
+.is-mobile .hdd-stat-label {
+    font-size: 0.7em;
+}
+.is-mobile .hdd-stat-num {
+    font-size: 1em;
+    line-height: 1.25;
+}
+/* 批12：.is-mobile .hdbm-more-btn 多波定义已并入末波 */
+
+/* 可点击的状态 / 重复角标（⚠️ 失效、❓ 歧义、⚠N 重复） */
+.hdbm-badge.is-clickable {
+    cursor: pointer;
+}
+.hdbm-badge.is-clickable:hover {
+    filter: brightness(1.35);
+}
+/* 批11：.heading-normalize-summary 多波定义已并入末波 */
+/* 批11：.heading-normalize-clean 多波定义已并入末波 */
+/* 批11：.heading-normalize-list 多波定义已并入末波 */
+
+/* ===== v2.0.61：标题链接健康度侧边栏视图 ===== */
+/* 由模态改为常驻侧边栏：跳转核对后回来，扫描结果 / 勾选 / 滚动位置都还在。
+   信息层级：新标题（重点，强调色）> 旧锚点（次要，灰）> 源位置 / 徽章（再次）。 */
+/* 滚动模型与任务看板同款：整个视图滚动，工具栏/底栏 sticky 固定。
+   旧版是「.so-body 唯一滚动区」的嵌套滚动模型，依赖 .so-root height:100% 的高度链；
+   该高度链在 Obsidian 视图容器（尤其移动端）不成立时 body 不滚动、内容被外层裁剪——
+   顶部"压扁的分组头"与"无法滚动浏览"即此因。 */
+.so-root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    /* 面板不自滚：滚动交给 .so-body，底栏才能稳稳钉在卡片底部、不压住最后一行 */
+    overflow: hidden;
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+    gap: var(--ds-hair-6);
+}
+/* 视图一句话说明：打开就知道这视图是干什么的 */
+.lh-desc {
+    color: var(--text-muted);
+    font-size: 0.8em;
+    line-height: 1.5;
+    margin-top: var(--ds-hair-2);
+    overflow-wrap: anywhere;
+}
+/* 状态筛选（v2.0.76）：原先 4 个带计数的胶囊，手机上折成两行、占掉半屏；
+   收成一个下拉后一行放得下，计数写进选项文字里。 */
+.lh-status-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+}
+.lh-status-label {
+    flex-shrink: 0;
+    font-size: 0.8em;
+    color: var(--text-faint);
+}
+.lh-status-select {
+    flex: 0 0 auto;
+    width: 132px;
+    max-width: 58%;
+}
+/* —— 主体（随整个视图滚动，不再自建滚动区）—— */
+.so-body {
+    display: flex;
+    flex-direction: column;
+    /* 列表本体就是滚动层：撑满面板剩余高度，内容超出一屏就在卡内滚 */
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: var(--ds-sp-2);
+}
+/* 组卡按自身高度排，压缩会让长组被裁、滚动条也不出现 */
+.so-body > * {
+    flex-shrink: 0;
+}
+.so-hint {
+    color: var(--text-muted);
+    font-size: 0.9em;
+    line-height: 1.6;
+    padding: var(--ds-sp-2) var(--ds-sp-1);
+}
+/* 批59：.lh-clean 已从本共享组拆出（它有自己的块，挂在组里只会被后波覆盖）；批14 多波定义已并入末波 */
+
+/* 批5：.so-group 多波定义已并入末波 */
+/* 批5：.so-group__head 多波定义已并入末波 */
+.so-group__head:hover {
+    background: var(--background-modifier-hover);
+}
+.so-group[data-tone="renamed"] .so-group__head { border-left-color: var(--color-green, var(--interactive-accent)); }
+.so-group[data-tone="ambiguous"] .so-group__head { border-left-color: var(--color-yellow, var(--hd-blue)); }
+.so-group[data-tone="lost"] .so-group__head { border-left-color: var(--color-red, var(--text-error)); }
+/* 批14：.lh-caret 多波定义已并入末波 */
+.so-group__title {
+    flex-shrink: 0;
+    font-weight: 600;
+}
+.so-group[data-tone="renamed"] .so-group__title { color: var(--color-green, var(--hd-ice)); }
+.so-group[data-tone="ambiguous"] .so-group__title { color: var(--color-yellow, var(--hd-blue)); }
+.so-group[data-tone="lost"] .so-group__title { color: var(--color-red, var(--text-error)); }
+.so-group__hint {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 0.9em;
+    /* 单行省略：说明文字自己折成两行会把「全选」挤到第二行（v2.0.76 实测 420px 下头高 42px） */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.so-group__count {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: var(--ds-fs-small);
+    font-variant-numeric: tabular-nums;
+}
+.so-group__bulk {
+    flex-shrink: 0;
+    /* Obsidian 给 button 写死 height: var(--input-height)（30px），在 30px 高的分区头里
+       会把整行顶高；桌面压到 24px，手机上再放大成 30px 保证点得中。 */
+    height: 24px;
+    min-height: 24px;
+    font-size: 0.8em;
+    padding: 0 var(--ds-sp-2);
+    line-height: 1;
+}
+/* —— 卡片 —— */
+/* 真正的卡片：分组底是 secondary，卡片用 primary + 圆角 + 细边框，两者拉开层次。
+   原先是"卡片底色与分组头一样、只靠一条 border-top 分隔"，整块糊在一起没有边界感。 */
+/* 批5：.so-group__body 多波定义已并入末波 */
+
+/* "显示全部 N 条"：整组节流后的展开入口 */
+.so-more {
+    align-self: flex-start;
+    font-size: var(--ds-fs-small);
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+    color: var(--text-accent);
+    cursor: pointer;
+}
+.so-more:hover { background: var(--background-modifier-hover); }
+/* lost 卡的"手动指认目标标题"触发按钮：默认收起下拉，点开才显示 */
+/* 批14：.lh-manual 多波定义已并入末波 */
+.lh-manual:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.lh-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    flex-shrink: 0;
+    font-size: 0.9em;
+    color: var(--text-normal);
+    cursor: pointer;
+}
+.lh-check input { margin: 0; }
+.lh-check-text { user-select: none; }
+/* 批5：.so-footer 多波定义已并入末波 */
+/* 批14：.lh-apply 多波定义已并入末波 */
+.so-footer__hint {
+    color: var(--text-faded);
+    font-size: var(--ds-fs-small);
+    overflow-wrap: anywhere;
+}
+/* ============================================================
+   无意义链接体检（2026-11-06）——复用 lh-* 骨架，这里只补差异
+   ============================================================ */
+
+/* 底部多一颗「撤销上一批」：侧栏窄，允许换行而不是把提示挤没 */
+.so-root .so-footer {
+    flex-wrap: wrap;
+}
+/* 分组色：死链=红（真的坏了）、页码=黄（信息在但形式无效）、其余=中性（等人判断） */
+.so-group[data-tone="deadlink"] .so-group__head { border-left-color: var(--color-red, var(--text-error)); }
+.so-group[data-tone="pageref"] .so-group__head { border-left-color: var(--color-yellow, var(--hd-blue)); }
+.so-group[data-tone="suspect"] .so-group__head { border-left-color: var(--background-modifier-border); }
+.so-group[data-tone="emptylabel"] .so-group__head { border-left-color: var(--background-modifier-border); }
+.so-group[data-tone="deadlink"] .so-group__title { color: var(--color-red, var(--text-error)); }
+.so-group[data-tone="pageref"] .so-group__title { color: var(--color-yellow, var(--hd-blue)); }
+.so-group[data-tone="suspect"] .so-group__title,
+.so-group[data-tone="emptylabel"] .so-group__title { color: var(--text-muted); }
+/* 键盘可达元素的焦点环 */
+.so-group__head:focus-visible,
+.so-new:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+.is-mobile .lh-check {
+    padding: var(--ds-sp-1) 0;
+}
+/* 状态下拉是高频筛选入口：手机上让它吃满剩余宽度（高度由 hd-select 的触摸档给） */
+.is-mobile .lh-status-select {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+}
+/* 分区头的说明文字（"标题变了，可一键修复"）在窄屏把「全选」挤到第二行 ——
+   手机上直接不显示：标题名 + 计数 + 全选 才是操作必需。 */
+.is-mobile .so-group__hint {
+    display: none;
+}
+.is-mobile .lh-apply {
+    min-height: 40px;
+}
+/* ═══════════════════════════════════════════════════════════════════
+   视图头部卡（2026-11-02，组件见 src/header-card.ts）
+   -------------------------------------------------------------------
+   八个视图的顶部原来各长各的：任务板 4 行平铺、重复浏览器 ≥6 行、
+   书籍大纲 3~4 行、收藏面板三段。共同毛病是头部没有边界、信息与操作挤在
+   同一片背景上、想多看内容只能硬滚。这张卡给它们一个统一的「头恒在、体可收」。
+   ═══════════════════════════════════════════════════════════════════ */
+/* 批5：.hd-hcard 多波定义已并入末波 */
+/* 批5：.hd-hcard-head 多波定义已并入末波 */
+.hd-hcard-icon {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    color: var(--text-muted);
+}
+.hd-hcard-icon svg {
+    width: 15px;
+    height: 15px;
+}
+/* R2 剩余：下滑收起头部卡（高度折叠，不用 translateY 留白），上滑移除类即恢复。 */
+.hd-hcard.is-head-away {
+    max-height: 0 !important;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition: max-height 150ms ease, opacity 150ms ease;
+}
+/* R2-c2：标题左侧槽，☰ 视图切换进这里，不再挤右侧操作区。 */
+.hd-hcard-lead { display: flex; align-items: center; flex: 0 0 auto; }
+.hd-hcard-lead:empty { display: none; }
+.hd-hcard-title {
+    /* R2-c1（2026-11-25）：标题改为可收缩，空间不够先截标题，
+       不再把右侧按钮挤出卡片被 overflow:hidden 裁掉（重复浏览器 ⋯ 被裁的根因）。 */
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--ds-fs-small);
+    font-weight: 650;
+    color: var(--text-normal);
+    white-space: nowrap;
+}
+/* 概要先让位：basis:0 + ellipsis —— 空间不够时省自己，绝不把按钮挤到第二行 */
+.hd-hcard-sum {
+    /* 批38：原来是 flex:1 1 0 —— 摘要先把中段吃满，标题只能让位，于是
+       「重复大纲浏览器」被截成「重复大纲浏览…」。改成「标题优先、摘要上限 52%」，
+       窄到放不下时先牺牲摘要（它还有 title 提示兜底）。 */
+    flex: 0 1 auto;
+    max-width: 52%;
+    min-width: 0;
+    font-size: var(--ds-fs-small);
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* 批5：.hd-hcard-acts 多波定义已并入末波 */
+/* 卡面本身就是底色，按钮一律幽灵：再给次按钮加底就是卡中卡 */
+/* 批13：.hd-hbtn 多波定义已并入末波 */
+/* 批13：.hd-hbtn:hover 多波定义已并入末波 */
+/* 批13：.hd-hbtn.is-on 多波定义已并入末波 */
+/* 一屏只留一颗实心主 CTA */
+/* 批13：.hd-hbtn.is-primary 多波定义已并入末波 */
+.hd-hbtn.is-primary:hover {
+    background: var(--interactive-accent-hover);
+    color: var(--text-on-accent);
+}
+.hd-hbtn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+.hd-hbtn-ico {
+    display: flex;
+    align-items: center;
+}
+.hd-hbtn-ico svg {
+    width: var(--ds-ico-2);
+    height: var(--ds-ico-2);
+}
+.hd-hbtn-label {
+    white-space: nowrap;
+}
+.hd-hcard-body {
+    padding: var(--ds-sp-2) var(--ds-hair-10) var(--ds-hair-10);
+    border-top: 1px solid var(--background-modifier-border);
+}
+.hd-hcard.is-collapsed .hd-hcard-body {
+    display: none;
+}
+/* 收藏星原来是一颗带底的大按钮；搬进卡头后压成与其它卡头按钮同高的幽灵位 */
+.fov-headcard .hd-hcard-acts .fov-star-btn {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--ds-fs-body);
+    line-height: 1;
+}
+.fov-headcard .hd-hcard-acts .fov-star-btn:hover {
+    background: var(--background-modifier-hover);
+}
+/* ── 链接健康卡体（2026-11-02）── */
+/* 原来工具栏自己 sticky；改成卡后把 sticky 交给整张卡：
+   长列表滚动时「重新扫描 / 状态筛选」不跟着滚走，卡头也恒在。 */
+.so-headcard {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 0 var(--ds-sp-2);
+    background: var(--background-primary);
+}
+.lh-headbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-6);
+}
+.lh-headbody .lh-headbody-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-6);
+}
+/* 顶部数据卡（2026-11-11 改）：数字独占一行，档位标签另起一小枚角标，
+   不再把「★5–6」和计数挤在同一行 —— 原来「★5–6 0」会被扫成「6 0」。
+   单行不换行，窄视口横向滚动；下面模块卡仍一律竖排一行一张。 */
+/* 批12：.hdd-stat 多波定义已并入末波 */
+.hdd-stat:hover{background:var(--background-modifier-hover)}
+.hdd-stat:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:-2px}
+.hdd-stat.is-neutral{border-top-color:var(--text-faint)}
+.hdd-stat.is-blue{border-top-color:var(--color-blue)}
+.hdd-stat.is-green{border-top-color:var(--color-green, #4caf50)}
+.hdd-stat.is-orange{border-top-color:var(--color-orange)}
+.hdd-stat-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:14px}
+/* 批12：.hdd-stat-label 多波定义已并入末波 */
+/* 批12：.hdd-stat-tag 多波定义已并入末波 */
+/* 批12：.hdd-stat-num 多波定义已并入末波 */
+/* 批12：.hdd-stat-cap 多波定义已并入末波 */
+.hdd-board-card.is-flash{box-shadow:0 0 0 2px var(--hd-blue)}
+/* 看板数值徽标：宽度定死让数值右缘成一条竖轴，其它全交给 .hd-badge + tone。
+   用容器规则而不是给每枚徽标加族名 —— 族名一多，"这个类该不该存在"就没人说得清。 */
+.hdd-board-list-item > .hd-badge:first-child{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.hdd-board-doc-row > .hd-badge:first-child{min-width:32px}
+.hdd-board-domain-row > .hd-badge:first-child{min-width:32px}
+/* ===== 书籍大纲 · 编辑模式（结构手术台，3.0 序 6）=====
+   卡头的编辑开关：与收藏星并排，强调色只在开启态点缀 */
+/* R2 收尾：与卡头内置按钮（.hd-hbtn）统一为 24px / 6px 幽灵按钮，
+   不再是「图标 + 有框文字 + 文字箭头」三类混排。is-on 仍用强调色点缀。 */
+.fov-edit-toggle {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 7px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--ds-fs-small);
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+}
+/* 塞进视图头部操作区时跟「收起 / ⋯」同高，不额外占一行。 */
+.hd-hcard-acts .hd-side-switcher, .hd-hcard-actions .hd-side-switcher,
+.hd-card-actions .hd-side-switcher, .hd-card-head > .hd-side-switcher {
+    width: 24px;
+    min-width: 24px;
+    height: 24px !important; /* 平台 button 高度规则在部分主题里特异度更高 */
+    min-height: 24px;
+    padding: 0;
+    margin-left: var(--ds-hair-2);
+    background: transparent; /* 头部里做幽灵按钮，避免紫色实心圆 */
+    border-color: var(--background-modifier-border);
+}
+/* R2-c1（2026-11-25）：删掉「有 ☰ 就隐藏所有按钮文字」的旧规则。
+   收藏视图「收藏 / 路标」只有文字没图标 → 被清空成两个空白方块；
+   与更好仓库 11-21 的结论一致：宁可窄栏换行，也不能清掉文字。 */
+.hd-hcard-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-2);
+    margin-left: auto;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+}
+.hdbm-root .hd-hcard { margin-bottom: 8px; }
+/* ③ 标题链接健康度：降绿 / 行内 diff / 判据折叠 / 主次与控件语义 */
+.so-root .so-group[data-tone="renamed"] .so-group__title { color: var(--text-muted); }
+.so-root .so-group[data-tone="renamed"] .so-group__head { border-left-color: color-mix(in srgb, var(--color-green, #4caf50) 45%, transparent); }
+/* 批59：`.so-root .lh-clean` 那条 muted 覆盖已删——基础块现在就是 muted，不再需要靠特异度盖回 */
+/* 批5：.so-root .so-card__body 多波定义已并入末波 */
+/* 批5：.so-root .so-loc__name 多波定义已并入末波 */
+.so-root .so-loc__line { font-size: 0.8em; }
+.so-root .so-old { font-size: 0.85em; }
+.so-root .so-new { font-size: 0.9em; }
+.so-root .lh-diff-same { color: var(--text-faint); }
+.so-root .lh-diff-hit {
+    color: var(--text-normal);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+    border-radius: 4px;
+    padding: 0 var(--ds-hair-2);
+}
+.so-root .lh-reason {
+    margin-top: 7px;
+    padding-top: var(--ds-hair-6);
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.so-root .lh-reason-toggle {
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    color: var(--text-faint);
+    font-size: 0.75em;
+    cursor: pointer;
+}
+.so-root .lh-reason:not(.is-open) .lh-reason-text { display: none; }
+.so-root .lh-reason.is-open .lh-reason-text { display: inline; }
+.so-root .lh-reason:hover .lh-reason-text { display: inline; }
+.so-root .lh-check-text { color: var(--text-muted); }
+.so-root .so-footer .lh-apply { min-height: 30px; }
+/* ④ 无意义链接体检：卡片从「现在 / 改成」两枚灰块改为有主次的一行对照 */
+.so-root .so-preview { background: var(--background-primary); border: 1px solid var(--background-modifier-border); }
+.so-root .so-preview__row { border-bottom: none; }
+.so-root .so-preview__before { text-decoration: none; color: var(--text-faint); }
+/* 2026-12-08 批2：这里原有的 card padding 与 card-body gap 两行覆盖已删，
+   真源统一到 L12255 起的 .hdd-board-card 族。 */
+/* 2026-12-07「一行一张卡」真因：flex-basis: calc(50% - 4px) 配 gap: 9px，
+   2×464 + 9 = 937 > 936（实测容器宽），第二张必然换行 → 每张都撑满整行、右侧 90% 空白。
+   现在改 grid 四等分（一条统计条，见 16490 附近的材料定义），列宽由容器算，不再和 gap 抢 1px。 */
+/* 批12：.hdd-stat 多波定义已并入末波 */
+/* 批12：.hdd-stat-label 多波定义已并入末波 */
+.hdd-stat-tag {
+    flex: 0 0 auto;
+    padding: 0 var(--ds-sp-1);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 4px;
+    line-height: 1.4;
+    color: var(--text-faint);
+    white-space: nowrap;
+    font-size: var(--ds-fs-meta);
+}
+/* 批12：.hdd-stat-cap 多波定义已并入末波 */
+.hdd-board-next-title {
+    font-size: var(--ds-fs-body);
+    font-weight: 700;
+    color: var(--text-normal);
+    line-height: 1.5;
+}
+/* ⑥.5 wiki 断链：文件名做成明显的跳转入口，并补一句可操作的说明 */
+.so-root .so-loc__name {
+    font-size: 0.8em;
+    font-weight: 400;
+    color: var(--text-accent);
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+}
+.so-root .ml-loc-cta { flex: 0 0 auto; font-size: 0.7em; color: var(--text-faint); }
+.so-root .ml-wiki-hint { margin-top: 5px; font-size: 0.75em; color: var(--text-faint); line-height: 1.5; }
+/* ⑦ 导航卡 + 内容头卡：历史 is-head-away 残留一律强制可见。
+   这是 261201「头部偶发崩掉」的兜底：JS 已不再添加该类，但同一次 Obsidian 会话里
+   旧 DOM 可能还带着它，CSS 再压一道，保证头卡永远不会被压成 0 高。 */
+.hd-switch-strip.hd-nav-card.is-head-away,
+.hd-hcard.is-head-away {
+    max-height: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+}
+/* 头卡恒占自然高度：移动端浮层的 flex 高度链不稳定，禁止被压扁 */
+.hd-hcard {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto !important;
+    margin: 0 var(--ds-sp-2) var(--ds-sp-2);
+    background: var(--background-primary);
+    border: 1px solid var(--ds-c-line);
+    border-radius: 10px;
+    overflow: hidden;
+    min-height: 34px;
+}
+/* ================================================================
+   头部卡 hero 档（批36）—— 之前「大纲看板 / 体检中心」各手写一套
+   大图标头部，任务视图却还是单行老版式。现在两种版式是同一个组件的
+   data-layout 变体：图标块 44 + 标题/副标题两行 + 右侧操作 + 可选底栏。
+   材质统一为内容卡（surface + 62% 发丝 + 一档阴影 + 10 圆角），
+   只给 view-catalog 里 side: "main" 的三个主视图（任务 / 看板 / 体检中心）；
+   右侧栏承担不了 44px 图标块，仍是默认单行档。
+   ================================================================ */
+.hd-hcard[data-layout="hero"] {
+    /* 三个主视图的容器都是 flex column + gap，外边距留给 gap，避免双间距 */
+    margin: 0;
+    background: var(--hd-surface);
+    border: var(--hd-elev-line);
+    border-radius: var(--ds-r-3);
+    box-shadow: var(--hd-elev-1);
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-head {
+    align-items: flex-start;
+    gap: var(--ds-sp-3);
+    min-height: 0;
+    padding: var(--ds-hair-14) var(--ds-sp-4);
+    row-gap: var(--ds-sp-2);
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-icon {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ds-r-2);
+    display: grid;
+    place-items: center;
+    color: var(--text-on-accent, #fff);
+    background: var(--ds-c-accent);
+    box-shadow: var(--hd-shadow-badge);
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-icon svg {
+    width: 22px;
+    height: 22px;
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-icon.is-empty { display: none; }
+.hd-hcard[data-layout="hero"] .hd-hcard-id {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-title {
+    font-size: var(--ds-fs-title);
+    font-weight: 650;
+    letter-spacing: 0.2px;
+    white-space: normal;
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-sum {
+    flex: 0 0 auto;
+    font-size: var(--ds-fs-meta);
+    color: var(--text-muted);
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+}
+.hd-hcard[data-layout="hero"] .hd-hcard-acts {
+    align-self: flex-start;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+.hd-hcard-foot {
+    border-top: 1px solid var(--ds-c-line-soft);
+}
+.hd-hcard-foot:empty { display: none; }
+/* 批38 · 搜索行：卡片的第三行（卡头 / 底栏 / 搜索 / 卡体）。
+   放在卡里而不是视图顶部裸着，是为了让它随卡片一起收起 —— 收起后整张卡
+   只剩一行「图标 + 标题 + 收起」，信息全部让位给列表。 */
+.hd-hcard-search {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    padding: 5px 10px;
+    border-top: 1px solid var(--ds-c-line-soft);
+}
+.hd-hcard-search-ico {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--text-faint);
+}
+.hd-hcard-search-ico svg { width: 14px; height: 14px; }
+.hd-hcard-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: var(--ds-hit);
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--ds-fs-2);
+    color: var(--text-normal);
+}
+.hd-hcard-search-input:focus { outline: none; box-shadow: none; border: none; }
+.hd-hcard-search-input::placeholder { color: var(--text-faint); }
+/* 收起态：只留卡头一行，摘要 / 底栏 / 搜索 / 卡体全部收起 */
+.hd-hcard.is-collapsed .hd-hcard-search,
+.hd-hcard.is-collapsed .hd-hcard-foot,
+.hd-hcard.is-collapsed .hd-hcard-sum,
+.hd-hcard.is-collapsed .hd-hcard-sub { display: none; }
+/* 侧栏窄但视口宽：不靠 640px 媒体查询，直接允许头部按钮折行 */
+.hd-hcard-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    min-height: 34px;
+    padding: var(--ds-sp-1) var(--ds-hair-6) var(--ds-sp-1) var(--ds-hair-10);
+    flex-wrap: wrap;
+    row-gap: var(--ds-sp-1);
+}
+/* ═══════════ 通用侧栏骨架 vc-shell（2026-12-10 定稿，侧栏视图唯一实现） ═══════════
+   卡片式分区：头卡一张卡、列表区一张卡、其它模块（日历 / 指标 / 提示）各一张卡，
+   卡与卡之间留缝，谁也不盖谁。
+     .vc-shell        视图根：定高 + 内边距 + 间距，自己绝不滚动，背景透明
+     .vc-shell-head   头卡区：flex:0 0 auto，**不 sticky**；里面就是 .hd-hcard 那张卡
+     .vc-shell-body   列表卡区：flex:1 + min-height:0，圆角+描边+overflow:hidden
+     .vc-shell-scroll 列表卡里的唯一滚动层：flex:1 + overflow-y:auto
+     .vc-shell-zone   额外卡片模块（日历等）：flex:0 0 auto，与列表卡同一材质
+   两种模式：视图自带列表滚动容器时用 mode:"inner"（body 即卡片，内部列表自己滚）。
+   ⚠️ 视图根不要再写 height/overflow；不要用「根滚动 + 头 sticky」——侧栏里根高度链
+   常算不出来，结果就是头浮在列表上、内容被外层裁断（2026-12-10 实机截图，两次踩同一个坑）。 */
+.vc-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: var(--ds-sp-2);
+    gap: var(--ds-sp-2);
+    overflow: hidden;
+    box-sizing: border-box;
+    background: transparent;
+}
+/* 头卡自己已经是卡（.hd-hcard 带背景/描边/圆角），骨架只把它的外边距清零，
+   免得与骨架的 padding 叠成 16px 大边。 */
+.vc-shell-head > .hd-hcard {
+    margin: 0;
+    flex: 0 0 auto;
+}
+/* ═══════════ 链接体检（B9-1 合并入口；一屏一张头卡） ═══════════
+   外壳就是通用骨架（.vc-shell / .vc-shell-head / .vc-shell-body）；这里只留皮肤。
+   每个面板里挂的是原视图自己的列表（bare 模式），面板在渲染时会被内嵌视图加上
+   .so-root（同一个元素），所以规则写 .lk-panel.so-root；写 .lk-panel > .so-root
+   永远匹配不到。
+   面板是列表卡里唯一的滚动层：用 flex 撑满卡片，**不再依赖 height:100%**
+   （百分比在侧栏里算不出来时，列表会塌成 0 高度，只剩底栏一条）。 */
+.lk-head {
+    padding: 0;
+    background: none;
+}
+.vc-shell-body .lk-panel.so-root {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+    padding: var(--ds-sp-2);
+    box-sizing: border-box;
+    gap: var(--ds-sp-2);
+}
+/* ═══ 2026-12-03：全局展开/折叠的两颗固定语义按钮 ═══
+   禁用态只在"当前已经处于该状态"时出现（全展开时的「展开全部」），
+   要能一眼看出"现在不能点"，但不能糊到看不见。 */
+/* 批13：.hd-hbtn:disabled, .hd-hbtn.is-disabled 多波定义已并入末波 */
+/* 批 23：方图标宽度并入文件末的书籍族动作行口径 */
+
+/* ===== 大纲字数视图 · 参考稿 R2 对齐（2026-12-05） =====
+   三处改动：行尾字数改「字符 / 词」双值并右对齐、总计改两列指标卡、头部加单位胶囊。
+   只新增/覆盖本视图自己的选择器，不动其他视图共用的 .hd-hcard 规则。 */
+
+/* 头部：标题在左，单位胶囊在右 */
+.wc-headcard .hd-hcard-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-sp-2);
+}
+/* ===== 大纲收藏 · R4 参考稿对齐（2026-12-05） =====
+   角标的 ⚠️/🌐/❓/💬/🗂 与排序 ↑↓、复选 ✓ 全部换成 Lucide 线性图标；
+   只给尺寸与对齐，颜色沿用各角标既有语义色。 */
+
+.hdbm-badge svg { width: 13px; height: 13px; stroke-width: 1.8; }
+/* ===== R-B2 · 链接健康度 / 无意义链接 / 任务视图 图标线性化（2026-12-05） =====
+   caret ▸▾ → chevron；空态 ✓ → circle-check；📑 角标 → archive；手动指认 ▸ → crosshair；
+   任务空态 🎉 → sparkles；备注 📝 → file-text。字符与 emoji 全部退出 UI。 */
+
+.lh-caret {
+    flex-shrink: 0;
+    width: 12px;
+    color: var(--text-faded);
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 16px;
+}
+.lh-caret svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.9;
+}
+/* 批59 · `.lh-clean` 唯一终态（Q4 定稿）：
+   语义 = 「全部正常 / 已确认」，归 03 季节色里的檐冰青（色卡 v2：03 B 色 = 已标记 / 已确认）；
+   03 骨架禁绿（--color-green 已清零，只留 diff 增删），所以既不是 success 绿，也不是"无状态"的灰图标。
+   分工：文字走中性（信息不抢眼），仅图标上冰青墨点明状态。 */
+.lh-clean {
+    color: var(--text-muted);
+    font-size: 0.9em;
+    line-height: 1.6;
+    padding: var(--ds-sp-2) var(--ds-sp-1);
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+}
+.lh-clean-ico {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+.lh-clean-ico svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.8;
+    color: var(--hd-ice-deep);
+}
+.lh-clean-text {
+    line-height: 1.5;
+}
+.lh-manual {
+    flex-shrink: 0;
+    font-size: 0.8em;
+    padding: 1px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.lh-manual svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.8;
+}
+.hd-task-item-head > .hd-pill {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+}
+/* =====================================================================
+   N3 质感提升（2026-12-05）：体检中心 / 大纲看板
+   取 L2 取鉴档的语言——图标块 + 分隔式统计条 + 四阶蓝分色卡；不引入位图、
+   不做玻璃拟态（Obsidian 主题变量下不可控），也不自造数据（进度仍用横条）。
+   ===================================================================== */
+
+/* ---------- 体检中心：头部 ---------- */
+
+/* 批36：strip / progress 现在装在头部卡的底栏（.hd-hcard-foot）里，
+   底栏自带一条上发丝，条子自己那条要去掉，免得双线。 */
+.hd-hcard-foot .hdd-hc-strip { border-top: none; }
+.hd-hcard-foot .hdd-hc-progress:empty { display: none; }
+/* ---------- 大纲看板：统计条与模块卡 ----------
+   2026-12-07 重审：统计格从「四张独立卡」改成「一条统计条 + 竖分隔」。
+   理由（质感基线 §二）：这四个数是同一量纲的分类计数，一张卡一个数 = 四块同色白，
+   右边 90% 空白，术业上叫「没被填满的留白」，不是呼吸。整条 4 等分 + 发丝竖线，
+   数字着色、文字压淡，一屏只占 56px，和体检中心头卡底栏同一套语法。 */
+
+.hdd-stat {
+    flex: 1 0 96px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-2);
+    cursor: pointer;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 9px 16px 10px;
+    box-shadow: none;
+    /* 竖线由 ::before 画（border 只能通栏，做不到上下留白） */
+    position: relative;
+}
+/* 批次28（用户：加粗、但仍看不清 → 且不要通栏）：竖线 2px、上下各留 8%，
+   高度约占 84%，不顶到卡片上下缘。颜色仍是语义线令牌，不新增令牌也不新增类。 */
+.hdd-stat::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8%;
+    bottom: 8%;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--ds-c-line);
+}
+.hdd-stat:first-child::before { display: none; }
+.hdd-stat-num {
+    color: var(--text-normal);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--ds-fs-display);
+    font-weight: 700;
+    letter-spacing: -.4px;
+    margin-top: var(--ds-hair-2);
+    line-height: 1.2;
+}
+.hdd-stat-label {
+    white-space: nowrap;
+    font-size: var(--ds-fs-meta);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.hdd-stat-cap {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--ds-fs-meta);
+    margin-top: var(--ds-hair-2);
+    color: var(--text-faint);
+}
+/* 指标带：一条横排、零底色零描边，只靠格间 hairline 分隔（头部卡体内专用） */
+.hdd-stat-strip {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    border-top: 1px solid var(--ds-c-line-soft);
+}
+/* 盒装变体（批 30）：同一套四格指标带要当一块面板用时，只加 data-boxed / data-elevated，
+   不新增类名。任务视图头部、看板统计条、重复浏览器统计条从此共用这一套 —— 竖线、数字、
+   选中态、暗色、移动端都只有一处定义。 */
+.hdd-stat-strip[data-boxed] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    border: 1px solid var(--ds-c-line);
+    border-radius: var(--ds-r-2);
+    background: var(--ds-c-page);
+    overflow: hidden;
+}
+.hdd-stat-strip[data-elevated] {
+    box-shadow: var(--hd-shadow-1);
+}
+/* 紧凑档：380 侧栏里放得下四格 */
+.hdd-stat[data-size="sm"] {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 10px 7px;
+    gap: var(--ds-hair-6);
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+}
+.hdd-stat[data-size="sm"] .hdd-stat-top {
+    flex: 0 0 auto;
+}
+.hdd-stat[data-size="sm"] .hdd-stat-num {
+    margin-top: 1px;
+    font-size: var(--ds-fs-4);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.2;
+}
+/* 只读档：数字只供读，不伪装成可点 */
+.hdd-stat[data-static] { cursor: default; }
+.hdd-stat[data-static]:hover { background: transparent; }
+/* 筛选选中：数字转主色 + 标签落下一条 2px 短线，不铺底色、不加框 */
+.hdd-stat[aria-pressed="true"] .hdd-stat-num { color: var(--hd-blue-deep); }
+.hdd-stat[aria-pressed="true"] .hdd-stat-label {
+    color: var(--hd-blue-deep);
+    box-shadow: inset 0 -2px 0 0 var(--hd-blue);
+}
+.is-mobile .hdd-stat[data-size="sm"] { padding: 8px 10px 9px; }
+.is-mobile .hdd-stat[data-size="sm"] .hdd-stat-num { font-size: var(--ds-fs-4); }
+/* 数字着色取代顶部色条：色条只会让四张卡看起来像随机抽出来的 */
+.hdd-stat.is-blue .hdd-stat-num { color: var(--color-blue); }
+.hdd-stat.is-green .hdd-stat-num { color: var(--color-green, #4caf50); }
+.hdd-stat.is-orange .hdd-stat-num { color: var(--color-orange); }
+.hdd-stat.is-neutral .hdd-stat-num { color: var(--text-normal); }
+/* =====================================================================
+   N3 · 标题链接健康度（右栏视图，2026-12-05）
+   只借 N3 的"语言"：渐变图标块 + 分隔式四格 + 圆角卡；右栏窄，一切靠换行，
+   不写死高度，容器加 overflow:hidden 时同块给子项 flex-shrink:0（H-22）。
+   ===================================================================== */
+
+/* ---------- 四格态势条 ---------- */
+/* 批60：`.lh-strip / .lh-cell` 这套「第二套指标带」已删（两个页签都改走 kit.statStrip）。
+   留此注释是因为历史报告与探针还引用旧类名，别再按旧类名补样式。 */
+.lh-headbody > * { flex-shrink: 0; }
+/* ---------- 分组头：状态色只留一个圆点 ---------- */
+.so-group {
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    background: var(--background-primary);
+    overflow: hidden;
+    box-shadow: var(--hd-shadow-1);
+}
+.so-group__head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    padding: var(--ds-hair-10) var(--ds-sp-3);
+    cursor: pointer;
+    user-select: none;
+    border-left: 0;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.so-group__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-6);
+    padding: var(--ds-hair-10) var(--ds-sp-3) var(--ds-sp-3);
+}
+/* ---------- 底栏 ---------- */
+.so-footer {
+    flex-shrink: 0;
+    /* 不再 sticky：底栏是列表卡的固定下沿（滚动发生在 .so-body 里），
+       这样最后一行可以滚到底栏之上，不会被压住 */
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    margin: 0;
+    padding: 9px 10px;
+    background: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 10px;
+    box-shadow: 0 -2px 14px rgba(38, 62, 80, .08);
+}
+.lh-apply {
+    flex-shrink: 0;
+    border-radius: 8px;
+    font-weight: 600;
+}
+.as-headcard .hd-hcard-body {
+    padding: 0;
+}
+/* 卡体里的工具栏原本自带下边框与内边距（它原来直接贴在内容顶），
+   放进卡体后与卡体的上边框构成双层线，这里让掉一头。 */
+.wc-headcard .hd-hcard-body {
+    padding: 0;
+}
+/* 批5：.hd-card 多波定义已并入末波 */
+/* 暗色不靠阴影，靠边线与表面阶梯；纸面高光换成"石板微亮" */
+/* 批13：body.theme-dark .hd-card 多波定义已并入末波 */
+
+/* ---------- 2. hd-row：左主体 → 右槽，行间 40% 发丝线（左缩 16） ---------- */
+.hd-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    min-height: 36px;
+    padding: var(--ds-sp-1) 0;
+    box-sizing: border-box;
+    border-radius: 6px;
+    transition: background-color 120ms ease;
+}
+/* 悬停：4% 石蓝，不是灰。灰底在蓝白纸上像"选中"，淡蓝才像"指尖扫过" */
+.hd-wc .hd-row:hover,
+.hd-bkeview .hd-row:hover {
+    background: color-mix(in srgb, var(--hd-blue) 5%, transparent);
+}
+.hd-row + .hd-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 1px;
+    background: var(--hd-hair);
+    pointer-events: none;
+}
+.hd-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-2);
+}
+.hd-row-title {
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--hd-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hd-row-sub {
+    font-size: var(--ds-fs-meta);
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--hd-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hd-row-title--clamp {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.hd-slot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ds-sp-2);
+    flex: 0 0 auto;
+}
+/* 触摸端：行 48（两行内容也放得下），幽灵钮 44 —— 手指点得住 */
+body.is-mobile .hd-row,
+body.is-phone .hd-row {
+    min-height: 48px;
+}
+/* ---------- 5. 字数统计：卡头 / 单排工具栏 / 总计 / 树 ---------- */
+.hd-wc .hd-hcard.hd-card {
+    margin: 0 0 0 0;
+    padding: 0;
+}
+.hd-wc .hd-hcard-head {
+    min-height: 0;
+    padding: var(--ds-sp-3) var(--ds-sp-3) var(--ds-sp-3);
+    gap: var(--ds-sp-2);
+}
+/* 批：.hd-wc .hd-hcard-title 多波定义已并入末波 */
+.hd-wc .hd-hcard-sum {
+    font-size: var(--ds-fs-meta);
+    font-weight: 400;
+    color: var(--hd-muted);
+}
+.hd-wc .hd-hcard-icon svg { width: 16px; height: 16px; }
+.hd-wc .hd-hcard-body {
+    padding: 0 var(--ds-sp-3) var(--ds-sp-3);
+    border-top: 0;
+}
+.hd-wc .word-count-item.level-2 > .hd-row { padding-left: 8px; }
+.hd-wc .word-count-item.level-3 > .hd-row { padding-left: 16px; }
+.hd-wc .word-count-item.level-4 > .hd-row,
+.hd-wc .word-count-item.level-5 > .hd-row,
+.hd-wc .word-count-item.level-6 > .hd-row { padding-left: 24px; }
+/* 2026-12-09 批次18：重复角标改由 .hd-badge[data-tone="dup"] 上色，这层覆盖已删 */
+
+/* 搜索态：一行 11px 弱化文字 + 仍然可点的 chip */
+.hd-wc .word-count-search-summary {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-2) 0;
+    margin: 0 0 var(--ds-sp-2);
+    background: var(--hd-paper);
+    border-bottom: 1px solid var(--hd-hair-faint);
+}
+/* ---------- 6. 书架条目：组头 / 行 / 右槽 ---------- */
+.hd-bkeview .hd-hcard.hd-card {
+    margin: 0 0 var(--ds-sp-3);
+    padding: 0;
+}
+.hd-bkeview .hd-hcard-head {
+    min-height: 0;
+    padding: var(--ds-sp-3);
+    gap: var(--ds-sp-2);
+}
+.hd-bkeview .hd-hcard-title {
+    font-size: var(--ds-fs-title);
+    font-weight: 600;
+    line-height: 1.4;
+}
+.hd-bkeview .hd-hcard-sum {
+    font-size: var(--ds-fs-meta);
+    font-weight: 400;
+    color: var(--hd-muted);
+}
+.hd-bkeview .hd-hcard-body {
+    padding: 0 var(--ds-sp-3) var(--ds-sp-3);
+    border-top: 0;
+}
+/* 批：.hd-wc .hd-hcard-title 多波定义已并入末波 */
+
+/* ② 总计：大数字用衬线；右侧补内距，不再贴边 */
+.hd-wc .hd-total {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: end;
+    gap: 30px;
+    margin-top: var(--ds-sp-3);
+    padding-top: var(--ds-sp-3);
+    border-top: 1px solid var(--hd-hair);
+    padding-right: var(--ds-sp-1);
+}
+/* 章头：与子项同一行高，只靠字重与字号抬头，不额外加高 */
+.hd-wc .word-count-item.hd-chap > .hd-row .word-count-heading,
+.hd-wc .word-count-item.hd-chap > .hd-row .word-count-title {
+    font-family: var(--hd-serif);
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+/* 批：.hd-wc .word-count-item.hd-chap > .heading-word-count-subtree 多波定义已并入末波 */
+
+/* ⑤ 行：40 高（触摸 46）、左右内距、分隔线两端淡出 */
+.hd-wc .word-count-item.hd-chap .hd-row {
+    min-height: var(--hd-airy);
+    padding: 5px 6px;
+    border-radius: 8px;
+}
+.hd-wc .word-count-item.hd-chap .hd-row:hover {
+    background: color-mix(in srgb, var(--hd-blue) 5%, transparent);
+}
+/* ═══ 批次 01-F：窄栏换行的根因修正 ═══
+   上一步 flex-wrap 后，标题过长会把 main 整体挤到第二行，编号 7.2 被孤零零留在上一行。
+   根因是 hd-row-main 的 flex-basis 是 auto（按内容宽度算），空间不够就整块换行。
+   把 basis 归 0 后，编号与标题锁在同一行、标题在剩余宽度里自己折行；
+   slot 仍独占第二行右对齐。章头行标题短，直接不换行。 */
+body.is-mobile .hd-wc .heading-word-count-tree .hd-row-main {
+    flex: 1 1 0;
+    min-width: 0;
+}
+/* 批：.hd-wc .heading-word-count-subtree > .word-count-item > .hd-row::before 多波定义已并入末波 */
+
+/* ---------- 层级不再靠 padding，靠子树缩进（不然线会歪） ---------- */
+.hd-wc .word-count-item.level-2 > .hd-row,
+.hd-wc .word-count-item.level-3 > .hd-row,
+.hd-wc .word-count-item.level-4 > .hd-row,
+.hd-wc .word-count-item.level-5 > .hd-row,
+.hd-wc .word-count-item.level-6 > .hd-row {
+    padding-left: var(--ds-hair-6);
+}
+/* 行内距：左 6 起，圆点与线都在行的左侧空白里 */
+.hd-wc .heading-word-count-tree .hd-row {
+    padding: var(--ds-sp-1) var(--ds-hair-6);
+}
+.hd-wc .heading-word-count-tree > .word-count-item > .hd-row {
+    min-height: 38px;
+}
+/* 必须用 > .hd-row 限定"自己这一行"：只写 .level-1 .hd-lv-badge 会把 H1 整棵
+   子树里的 H2/H3 徽标一起染成实心（后代选择器，实测 900 版全变深蓝） */
+.hd-wc .word-count-item.level-1 > .hd-row .hd-lv-badge {
+    color: #ffffff;
+    background: var(--hd-blue-deep);
+}
+/* ---------- 标题：一级宋、二级黑、三级以下正文（三档各有其位） ---------- */
+.hd-wc .word-count-item.level-1 > .hd-row .word-count-heading,
+.hd-wc .word-count-item.level-1 > .hd-row .word-count-title {
+    font-family: var(--hd-font-display);
+    font-size: var(--ds-fs-title);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+.hd-wc .word-count-item.level-2 > .hd-row .word-count-heading,
+.hd-wc .word-count-item.level-2 > .hd-row .word-count-title {
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+}
+.hd-wc .word-count-item.level-3 > .hd-row .word-count-heading,
+.hd-wc .word-count-item.level-3 > .hd-row .word-count-title {
+    font-size: var(--ds-fs-body);
+    font-weight: 500;
+}
+/* ---------- 胶囊与按钮：粗体档 ---------- */
+.hd-wc .hd-pill,
+.hd-bkeview .hd-pill {
+    font-family: var(--hd-font-strong);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+/* 批14：body.is-mobile .hd-wc .heading-word-count-subtree 多波定义已并入末波 */
+body.is-mobile .hd-wc .heading-word-count-subtree > .word-count-item > .hd-row::before { left: -15px; }
+/* 批：.hd-wc .heading-word-count-subtree > .word-count-item > .hd-row::before 多波定义已并入末波 */
+
+/* ═══ 01-H 修正：节点圆点改画在 li 上（与线同一坐标系） ═══
+   之前画在 .hd-row 的 ::before 上，绝对定位基准含 padding，导致窄栏圆点离线 10px；
+   末项线止于"li 高度的一半"，而圆点在"行高的一半"，两行制下相差近 27px，线拖出一截。
+   改到 li 上：圆点 top:50%、末项线 bottom:50%，同一基准，天然对齐。 */
+.hd-wc .heading-word-count-subtree > .word-count-item > .hd-row::before {
+    content: none;
+    position: absolute;
+    left: -18px;
+    top: calc(var(--hd-airy) / 2);
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border: 1.4px solid color-mix(in srgb, var(--hd-blue) 52%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--background-primary) 84%, #ffffff);
+    pointer-events: none;
+    border-color: color-mix(in srgb, var(--hd-blue) 60%, transparent);
+}
+/* 一级行永不换行：徽标 + 短标题 + 值应在一行内，值不许掉到第二行 */
+body.is-mobile .hd-wc .word-count-item.level-1 > .hd-row {
+    flex-wrap: nowrap;
+}
+/* 01-H 补丁8：行左内距归零，缩进全部交给子树。
+   行有 padding-left 时，绝对定位节点与 ul 的 border-left 参照不一致（level-3 差 7px）。
+   行左 0 后两者同基准，各层级一致。右内距保留 6，值列照旧。 */
+.hd-wc .heading-word-count-tree .hd-row,
+.hd-wc .word-count-item.level-2 > .hd-row,
+.hd-wc .word-count-item.level-3 > .hd-row,
+.hd-wc .word-count-item.level-4 > .hd-row,
+.hd-wc .word-count-item.level-5 > .hd-row,
+.hd-wc .word-count-item.level-6 > .hd-row {
+    padding: var(--ds-sp-1) var(--ds-hair-6) var(--ds-sp-1) 0;
+}
+/* 缩进步长与点位全部由变量驱动，媒体查询只改变量 */
+
+/* ---------- ①b 层级树 v3：把点与枝从 li 迁到 .hd-row ---------- */
+/* v2 之后放大 3x 实测，看到三个"不协调"的真因（都不是粗细问题）：
+   ① li 的 ::before 早被"行间分隔线"规则占用（`.word-count-item + .word-count-item::before`
+     带 left/right 两端），层级线的圆点规则又去改同一个伪元素 → left/width 被 right 挤压，
+      渲染成一条横椭圆；::after 同样被两代旧枝规则抢。
+   ② 圆点定位在 li 上时，left 相对的是 li 的 padding box，而每层 li 的历史 padding 不同，
+      点因此逐层漂 5px —— 上一版"补 5px"补的是一个会变的量。
+   ③ 竖线在 ul 上、点在 li 上，两套坐标系。
+   正解：**点与枝都画在 .hd-row 上**。row 的伪元素没人占用，且每层 row 的左缘恰好
+   等于该层子树的内容左缘，于是三者自动同轴，不需要任何"实测补偿"。
+   几何：竖线中心 = 子树左缘 + 1px；行内锚点 = 竖线中心 − 缩进步长（因为 row 被钢进了一整格）；
+   横枝宽 = 缩进步长 − 1，正好从线心画到内容左缘。 */
+/* 清掉 li 上两代遗留的树/分隔线伪元素。行分隔改由 40px 行高 + 5% hover 承担，
+   避免"分隔线 + 树线 + 圆点"三套图形在同一行左端争位置。
+   选择器刻意叠到 6 个类：历史上有 5 个类的分隔线规则与 4 个类的两代树规则都在抢
+   同一个伪元素，这里必须在特异性上一次性压过。等历史块清完，这段可收回到 3 个类。 */
+.hd-wc .heading-word-count-tree .heading-word-count-tree .heading-word-count-subtree > .word-count-item.word-count-item::before,
+.hd-wc .heading-word-count-tree .heading-word-count-tree .heading-word-count-subtree > .word-count-item.word-count-item::after {
+    content: none;
+}
+.hd-wc .hd-row {
+    position: relative;
+}
+/* 子项圆点：中心 = 子树竖线中心 */
+.hd-wc .heading-word-count-tree .heading-word-count-subtree > .word-count-item > .hd-row::before {
+    content: "";
+    position: absolute;
+    left: var(--hd-tree-node-c);
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: var(--hd-tree-dot);
+    height: var(--hd-tree-dot);
+    box-sizing: border-box;
+    border: 2px solid color-mix(in srgb, var(--hd-blue) 68%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--background-primary) 84%, #ffffff);
+    pointer-events: none;
+    z-index: 2;
+}
+/* 子项横枝：从线心向右画到内容左缘，长度随缩进步长自动变 */
+.hd-wc .heading-word-count-tree .heading-word-count-subtree > .word-count-item > .hd-row::after {
+    content: "";
+    position: absolute;
+    left: var(--hd-tree-node-c);
+    top: 50%;
+    transform: translateY(-50%);
+    width: calc(var(--hd-tree-pad) - var(--hd-tree-line-c));
+    height: 2px;
+    background: color-mix(in srgb, var(--hd-blue) 42%, transparent);
+    pointer-events: none;
+    z-index: -1;
+}
+/* H1：实心大点（对照原生大纲的父节点实心圆）。同样用 translateX(-50%) 钉在竖线中心，
+   row 左缘即 root 左缘，锚点直接取 --hd-tree-line-c，不再写"实测 4px 内缩" */
+.hd-wc .heading-word-count-tree > .word-count-item.level-1 > .hd-row::before {
+    content: "";
+    position: absolute;
+    left: var(--hd-tree-line-c);
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 9px;
+    height: 9px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hd-blue-deep);
+    pointer-events: none;
+    z-index: 2;
+}
+/* ---------- ③ 按钮：四种变体 × 两档尺寸 ---------- */
+.hd-btn,
+.ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-sp-1);
+    height: 26px;
+    padding: 0 var(--ds-hair-10);
+    border: 1px solid transparent;
+    border-radius: var(--ds-r-2);
+    background: transparent;
+    font-family: var(--ds-ff-strong);
+    font-size: var(--ds-fs-small);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    line-height: 1;
+    color: var(--text-normal);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.hd-btn:hover,
+.ds-btn:hover { background: color-mix(in srgb, var(--hd-blue, #6B8CA8) 8%, transparent); }
+/* 幽灵：只有字 */
+.hd-btn--ghost,
+.ds-btn--ghost { color: var(--text-muted); }
+/* 尺寸 */
+.hd-btn--sm,
+.ds-btn--sm { height: 22px; padding: 0 8px; font-size: var(--ds-fs-meta); }
+/* 禁用：置灰但不换脸，避免"看起来像个可用按钮" */
+.hd-btn:disabled,
+.ds-btn:disabled,
+.hd-btn.is-disabled {
+    opacity: 0.45;
+    cursor: default;
+    background: transparent;
+}
+/* 键盘可达：焦点环只用 2px 外描边，不改变布局 */
+.hd-btn:focus-visible,
+.ds-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--hd-blue, #6B8CA8) 60%, transparent);
+    outline-offset: 1px;
+}
+.hd-wc .hd-hcard-title {
+    font-size: var(--ds-fs-title);
+    font-weight: 600;
+    line-height: 1.4;
+    font-family: var(--hd-serif);
+    letter-spacing: 0.3px;
+}
+.hd-wc .word-count-item.level-1 > .hd-row .word-count-heading,
+.hd-wc .word-count-item.level-1 > .hd-row .word-count-heading, .hd-wc .word-count-item.level-1 > .hd-row .word-count-title {
+    font-family: var(--hd-font-display);
+    font-size: var(--ds-fs-title);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    line-height: var(--ds-lh-title);
+}
+.hd-wc .word-count-item.level-2 > .hd-row .word-count-heading,
+.hd-wc .word-count-item.level-2 > .hd-row .word-count-heading, .hd-wc .word-count-item.level-2 > .hd-row .word-count-title {
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+}
+.hd-wc .word-count-item.level-3 > .hd-row .word-count-heading,
+.hd-wc .word-count-item.level-3 > .hd-row .word-count-heading, .hd-wc .word-count-item.level-3 > .hd-row .word-count-title {
+    font-size: var(--ds-fs-small);
+    font-weight: 500;
+}
+/* ═══════════════════════════════════════════════════════════════════════════
+   设计系统 v1.1 —— 令牌九类 + 组件库 + 别名层（2026-12-07）
+   ───────────────────────────────────────────────────────────────────────────
+   为什么要"别名层"：03 有 11 个视图、四代按钮并存（.hd-hbtn 24px、ghost 胶囊
+   26px、.hd-btn/ds-btn 26px、.wc-unit-pill）。逐个改 DOM 必然"改好一处、压坏
+   另一处"。这里的做法是：**DOM 与 class 一律不动**，只把老组件的视觉参数
+   指到同一套 --ds-* 令牌上。令牌改一处，全 03 同频；结构差异（树/行/组卡）
+   保持各自的变体，不做合并。
+   ───────────────────────────────────────────────────────────────────────────
+   九类令牌：颜色 / 字号 / 行高 / 间距 / 圆角 / 描边 / 阴影 / 列表 / 安全区
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 暗色：不靠阴影，靠表面阶梯 + 提亮线 */
+body.theme-dark {
+    /* 批 26：中性黑板（纸-线明度差 25） */
+    --ds-c-page: #232323;
+    --ds-c-line: #3c3c3c;
+    --ds-c-line-soft: #2e2e2e;
+    --ds-c-surface: color-mix(in srgb, var(--background-primary) 94%, #ffffff);
+    --ds-c-sunken: color-mix(in srgb, var(--background-secondary) 88%, #ffffff);
+    --ds-c-line: color-mix(in srgb, #ffffff 10%, transparent);
+    --ds-c-line-soft: color-mix(in srgb, #ffffff 6%, transparent);
+    --ds-shadow-1: none;
+}
+/* ═══════════════════════════════════════════════════════════════════════════
+   别名层：四代老组件 → 同一套令牌。这里只改"长什么样"，不改"是什么"。
+   顺序有意义：越靠后越能覆盖旧声明；不要在此处加 !important，
+   否则以后真需要单页微调时无从下手。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* .hd-hbtn（卡头按钮，24px 一代）：抬高到 26 命中区，字族切圆体 —— 卡头里
+   "圆的字"意味着可点，与正文的方字拉开 */
+.hd-hbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    line-height: 1;
+    cursor: pointer;
+    height: var(--ds-hit);
+    padding: 0 var(--ds-sp-sm);
+    border-radius: var(--ds-r-chip);
+    font-family: var(--ds-ff-strong);
+    font-size: var(--ds-fs-small);
+    font-weight: 600;
+    transition: background-color var(--ds-dur-1) var(--ds-ease), color var(--ds-dur-1) var(--ds-ease);
+}
+.hd-hbtn:hover {
+    color: var(--text-normal);
+    background: color-mix(in srgb, var(--ds-color-accent) 8%, transparent);
+}
+.hd-hbtn.is-on {
+    background: var(--ds-c-accent-tint);
+    color: var(--ds-color-accent-deep);
+    font-weight: 700;
+}
+.hd-hbtn.is-primary {
+    background: var(--ds-color-accent-deep);
+    color: #ffffff;
+    font-weight: 700;
+}
+.hd-hbtn:disabled, .hd-hbtn.is-disabled {
+    cursor: default;
+    box-shadow: none;
+    opacity: 0.45;
+    background: transparent;
+}
+.hd-hbtn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ds-color-accent) 60%, transparent);
+    outline-offset: 1px;
+}
+/* .hd-pill（20px 小件）：chip 圆角 + 圆体 600，11px 不再用 500 —— 500 在
+   11px 上等于没加粗，读起来和其它灰字一样 */
+
+/* ===== .hd-pill：03 唯一的状态胶囊（2026-12-09 批次01）=====
+   一处几何、一处配色。视图只写 class="hd-pill" + data-tone，
+   禁止再自己写 padding / border-radius / 背景色。
+   变体：pending（待判断·石蓝）/ ok（已收敛·冰青）/ neutral（计数·灰）
+        danger（错误·红）/ dup（同名入口，同石蓝）/ faint（未标记）
+   高度 20、圆角 6、字 11/600 —— 与 36 的行高对齐，不抢标题。 */
+.hd-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    height: 20px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--hd-r-pill);
+    font-size: var(--ds-fs-meta);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--ds-ff-strong);
+    color: var(--hd-state-neutral-ink);
+    background: color-mix(in srgb, var(--hd-state-neutral) 6%, transparent);
+    /* 留 1px 透明边框占位：tone 换的是颜色，不是盒模型（否则并排时宽度会跳 2px） */
+    border: 1px solid transparent;
+}
+/* 胶囊图标：纯图标胶囊的 svg 直接挂在 .hd-pill 下；「图标 + 文字」由 kit 包一层 .hd-pill__ico 留 2px 缝 */
+.hd-pill > svg,
+.hd-pill__ico svg { width: 13px; height: 13px; stroke-width: 1.8; }
+/* 2026-12-09 批次18：徽标 = 胶囊的紧凑档。
+   tone 取值、语义、三种手段（光底 / 描边 / 实心）与 .hd-pill 共用下面同一组规则，
+   这里只换几何：17px 高、4px 圆角、fs-meta、0 5px。
+   为什么要立这一档：之前 13 个徽标族各写各的内距与圆角，其中 3 族直接吃主题色
+   （--interactive-accent 的紫、--text-accent、--background-modifier-active），换主题就变色。 */
+.hd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    height: 17px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: var(--ds-fs-meta);
+    line-height: 1;
+    font-weight: 500;
+    color: var(--hd-state-neutral-ink);
+    background: transparent;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+/* 2026-12-09（第二版）：只靠浓度分不清 —— 20px 高的胶囊上，9% / 18% / 26% 的底几乎一样。
+   改成三种**手段**而不是三种浓度：
+     中性 = 光底无描边；待办 = 浅底 + 色描边；重复 = 实心深底 + 白字；完成 = 浅冰底 + 色描边；弱 = 光底。
+   小尺寸上，描边与实心比透明度可靠得多 —— 这是尺寸决定的，不是审美。 */
+.hd-pill[data-tone="pending"],
+.hd-badge[data-tone="pending"] {
+    background: color-mix(in srgb, var(--hd-state-pending) 12%, transparent);
+    border-color: color-mix(in srgb, var(--hd-state-pending) 55%, transparent);
+    color: var(--hd-state-pending-ink);
+}
+.hd-pill[data-tone="ok"],
+.hd-badge[data-tone="ok"] {
+    background: color-mix(in srgb, var(--hd-state-ok) 12%, transparent);
+    border-color: color-mix(in srgb, var(--hd-state-ok) 55%, transparent);
+    color: var(--hd-state-ok-ink);
+}
+.hd-pill[data-tone="neutral"],
+.hd-badge[data-tone="neutral"] {
+    background: color-mix(in srgb, var(--hd-state-neutral) 10%, transparent);
+    color: var(--hd-state-neutral-ink);
+}
+.hd-pill[data-tone="danger"],
+.hd-badge[data-tone="danger"] {
+    background: color-mix(in srgb, var(--hd-state-danger) 12%, transparent);
+    border-color: color-mix(in srgb, var(--hd-state-danger) 55%, transparent);
+    color: var(--hd-state-danger);
+}
+/* 重复是同屏最重的一枚：实心石蓝深底 + 白字（5.0:1）。一屏最多一两枚，多了就失去「重」的意义。 */
+.hd-pill[data-tone="dup"],
+.hd-badge[data-tone="dup"] {
+    background: var(--hd-state-dup-bg);
+    border-color: var(--hd-state-dup-bg);
+    color: var(--hd-state-dup-ink);
+}
+.hd-pill[data-tone="faint"],
+.hd-badge[data-tone="faint"] {
+    background: color-mix(in srgb, var(--hd-state-neutral) 5%, transparent);
+    color: var(--hd-state-faint-ink);
+}
+/* 只留布局钩子，几何与配色全部来自 .hd-pill */
+.hdd-level-badge { margin-right: 4px; user-select: none; }
+/* 2026-12-09 批次20：行内档 —— 徽标在笔记标题行里的形态。
+   同色、同语义、同 4px 圆角，只把高度交还给行高、字号交给 em（跟着 H1..H6 一起缩放）。
+   为什么这里不用实心：正文的对比预算和卡片不一样。十几个实心块会把段落戳出一排洞，
+   反而让「重复」这个本该抢眼的信号失去对比。所以行内 dup = 14% 底 + 深墨，
+   靠色相与位置认，不靠块面砸。 */
+.hd-badge[data-size="inline"] {
+    height: auto;
+    padding: 0 5px;
+    font-size: .72em;
+    line-height: 1.25;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+.hd-badge[data-size="inline"][data-tone="dup"] {
+    background: color-mix(in srgb, var(--hd-state-pending) 14%, transparent);
+    color: var(--hd-state-pending-ink);
+}
+/* 徽标里的图标比胶囊再小一号：徽标本身只有 17px 高，13px 图标会顶满 */
+.hd-badge > svg,
+.hd-badge__ico svg { width: 11px; height: 11px; stroke-width: 1.9; }
+/* .hd-card（全 03 的内容卡基类）：圆角 12，材质走 --hd-surface / --hd-elev-*。
+   内距 12 保持不动 —— 改内距会同时压到 20 个视图的行宽 */
+.hd-card {
+    background: var(--hd-surface);
+    border: var(--hd-elev-line);
+    border-radius: var(--ds-r-3);
+    padding: var(--ds-sp-3);
+    box-shadow: var(--hd-elev-1);
+}
+/* 卡的两档变体与两个槽位（批33）：原先 .so-card 自成一套材质，现已并入这里。
+   内距 12 / tight 8·12；stacked = 卡内自带头+体两段时的纵向流。 */
+.hd-card[data-layout="stacked"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-1);
+}
+.hd-card[data-density="tight"] {
+    padding: var(--ds-sp-sm) var(--ds-sp-md);
+}
+.hd-card[data-interactive="true"] {
+    cursor: pointer;
+    transition: border-color 120ms ease;
+}
+.hd-card[data-interactive="true"]:hover {
+    border-color: var(--interactive-accent);
+}
+/* 批次06：内容卡统一材质。此前同一个角色各说各话 ——
+   .hd-task-card 用 --ds-c-page(#ececec)（与底纸几乎同色）、
+   .hd-hcard / .hdd-board-card 用 --background-primary（就是底纸本身）、
+   已并入 .hd-card（批33）：内容卡只此一件，材质走 --hd-surface + 62% 发丝 + 一档阴影 + 12 圆角。
+   圆角 8 / 10 / 12 / 16 四种。于是同屏里有的浮、有的塌、有的根本看不出是卡。
+   现统一：亮一档 + 62% 发丝 + 一档阴影 + 12 圆角。
+   .gmp-card 只是分组分隔（仅底部虚线），不是卡，不在此列。 */
+.hd-hcard,
+.hdd-board-card,
+.section-export-card,
+.hn-relink-card {
+    background: var(--hd-surface);
+    border-color: color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
+    border-radius: var(--ds-r-3);
+    box-shadow: var(--hd-elev-1);
+}
+/* 悬停反馈：卡可点时由 .hd-card[data-interactive="true"]:hover 接管 */
+
+/* 任务卡左条是状态色（pending / done / ignored），只改三边，绝不碰 border-left-color */
+.hd-task-card {
+    background: var(--hd-surface);
+    border-top-color: color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
+    border-right-color: color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
+    border-radius: var(--ds-r-3);
+    box-shadow: var(--hd-elev-1);
+}
+/* ═══════════════════════════════════════════════════════════════════════
+   层级树 v3 · 终章覆盖（2026-12-07）
+   实测（注入 getBoundingClientRect + getComputedStyle('::before')）：
+     H1  rowL=23 dotCenter=24  lineCenter=24   ✓ 同轴
+     H2  rowL=41 dotCenter=24  lineCenter=24   ✓ 落在父线轴上
+     个别行 dotW=9px、dotLeft=rowL+3           ✗ 被残留旧规则抢走
+   为不再和历史特异性打游击，这里放在文件最末尾，按"最后写者胜 + 明确排除 level-1"
+   一次性钉死点与枝的全部盒模型属性（left/width/height/border/background/transform）。
+   等历史块清理完毕，本块可整体删除，几何仍由前面的 v3 块承担。
+   ═══════════════════════════════════════════════════════════════════════ */
+.hd-wc .heading-word-count-tree .word-count-item:not(.level-1) > .hd-row::before {
+    content: "";
+    position: absolute;
+    left: var(--hd-tree-node-c);
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: var(--hd-tree-dot);
+    height: var(--hd-tree-dot);
+    box-sizing: border-box;
+    margin: 0;
+    border: 2px solid color-mix(in srgb, var(--hd-blue) 68%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--background-primary) 84%, #ffffff);
+    box-shadow: none;
+    pointer-events: none;
+    z-index: 2;
+}
+.hd-wc .heading-word-count-tree .word-count-item:not(.level-1) > .hd-row::after {
+    content: "";
+    position: absolute;
+    left: var(--hd-tree-node-c);
+    top: 50%;
+    transform: translateY(-50%);
+    width: calc(var(--hd-tree-pad) - var(--hd-tree-line-c));
+    height: 2px;
+    margin: 0;
+    border: 0;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--hd-blue) 42%, transparent);
+    box-shadow: none;
+    pointer-events: none;
+    z-index: -1;
+}
+.hd-wc .heading-word-count-tree .word-count-item.level-1 > .hd-row::before {
+    content: "";
+    position: absolute;
+    left: var(--hd-tree-line-c);
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 9px;
+    height: 9px;
+    box-sizing: border-box;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hd-blue-deep);
+    box-shadow: none;
+    pointer-events: none;
+    z-index: 2;
+}
+.hd-seg-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--ds-sp-2);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-family: var(--ds-ff-body);
+    font-size: var(--ds-fs-meta);
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.hd-seg-btn + .hd-seg-btn { border-left: 1px solid var(--ds-c-line-soft); }
+.hd-seg-btn:hover { color: var(--text-normal); }
+.hd-seg-btn.is-active {
+    background: color-mix(in srgb, var(--hd-blue, #6B8CA8) 84%, transparent);
+    color: #FFFFFF;
+    font-weight: 700;
+}
+.hd-seg-btn.is-active:hover { color: #FFFFFF; }
+.hd-seg-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--hd-blue, #6B8CA8) 55%, transparent);
+    outline-offset: -2px;
+}
+/* ── 通用下拉 hd-select：原生 select 只留文字，箭头自己画 ── */
+.hd-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    min-width: 0;
+    max-width: 100%;
+}
+.hd-select > select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 26px;
+    min-height: 26px;
+    margin: 0;
+    padding: 0 var(--ds-sp-4) 0 var(--ds-sp-1);
+    border: 0;
+    border-radius: var(--ds-r-1);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-family: var(--ds-ff-body);
+    font-size: var(--ds-fs-meta);
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+}
+.hd-select > select:hover {
+    color: var(--text-normal);
+    background: color-mix(in srgb, var(--hd-blue, #6B8CA8) 8%, transparent);
+}
+.hd-select > select:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--hd-blue, #6B8CA8) 55%, transparent);
+    outline-offset: 0;
+}
+.hd-select::after {
+    content: "";
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin-top: -4px;
+    border-right: 1px solid var(--text-faint);
+    border-bottom: 1px solid var(--text-faint);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+.hd-bke-selrow .hd-select { flex: 0 0 auto; }
+/* ═══════════════ 批 24 · 最近任务（task-view）头部与卡体口径 ═══════════════
+   一串四颗灰底胶囊（2 行）+ 原生 select + 四颗并排动作钮：和书籍族同一病灶。
+   本批：统计条收成一条四格指标带；下拉换 hd-select；动作行右槽；卡内距 12。 */
+
+/* 下拉在 380 档只占 96px，高度按 hd-select 的 26；label 与它同基线 */
+.hd-task-status .hd-select {
+    max-width: 104px;
+}
+/* 头卡按钮的两个形态 */
+button.hd-hbtn.is-on:not(.clickable-icon) {
+    background-color: var(--ds-c-accent-tint);
+    color: var(--ds-color-accent-deep);
+}
+button.hd-hbtn.is-primary:not(.clickable-icon) {
+    background-color: var(--ds-color-accent-deep);
+    color: #ffffff;
+}
+/* 头卡的 收起 / 更多：图标按钮，靠 Lucide 线性图标 + 26px 命中区，不写汉字符号 */
+.hd-task-board button.hd-hbtn:not(.clickable-icon),
+.hd-task-board button.hd-task-btn-more:not(.clickable-icon) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-sp-1);
+    min-width: var(--ds-hit);
+    min-height: var(--ds-hit);
+    padding: 0 var(--ds-sp-1);
+}
+.hd-task-board button.hd-hbtn .svg-icon,
+.hd-task-board button.hd-task-btn-more .svg-icon {
+    width: var(--ds-ico-2);
+    height: var(--ds-ico-2);
+    color: currentColor;
+}
+/* 卡片标题用显示字族（宋/衬线）已有，这里只补"数字不抖" */
+.hd-task-card-meta,
+.hdd-stat-num {
+    font-variant-numeric: tabular-nums;
+}
+/* ===== .hd-row：03 唯一的列表行骨架（2026-12-09 批次02）=====
+   改前实测：11 个行族用了 6 种内距（7x10 / 4x8 / 6x10 / 6x8 / 4x14 / 6）、
+   4 种圆角（4 / 6 / 8 / 无）、4 种间距（2 / 6 / 8 / 10）——
+   "这个视图比那个松一点"不是感觉，是六个碎值。现在只留一组。
+   行高 36（触屏 44）、内距 6x8、圆角 8、列间距 8，全部来自令牌。
+   视图不许再自己写 padding / border-radius 覆盖本骨架。 */
+.hd-row,
+.hdbm-item,
+.hd-evo-row,
+.hd-elog-row,
+.hdd-hc-row,
+.hdd-ignored-row,
+.bsk-piece-row,
+.health-report-row {
+    min-height: var(--hd-row-h);
+    gap: var(--ds-sp-2);
+    padding: var(--hd-row-py) var(--hd-row-px);
+    border-radius: var(--hd-r-row);
+}
+/* ===== .hd-empty：03 唯一的空态（2026-12-09 批次05）=====
+   改前 28 个空态族各写一套内距、图标尺寸与文字层级。
+   两种版式：dashed = 整块占位（图标 + 标题 + 说明 + 一个出口）
+            inline = 行内一行（"未启用""渲染出错"这类）
+   尺寸全部取自已有令牌：图标 24（--ds-ico-3）、内距 24x20（--ds-sp-6 / --ds-sp-5）。
+   出口一律用 .hd-btn，不再为每个空态造一颗按钮。 */
+.hd-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-sp-3);
+    padding: var(--ds-sp-6) var(--ds-sp-5);
+    text-align: center;
+}
+.hd-empty[data-layout="dashed"] {
+    border: 1px dashed color-mix(in srgb, var(--text-faint) 40%, transparent);
+    border-radius: var(--hd-r-row);
+    background: color-mix(in srgb, var(--background-primary) 45%, transparent);
+}
+.hd-empty[data-layout="inline"] {
+    display: block;
+    padding: var(--ds-hair-6) var(--ds-hair-2);
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: var(--text-faint);
+    font-size: var(--ds-fs-meta);
+    line-height: 1.5;
+}
+.hd-empty-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hd-state-pending) 12%, transparent);
+    color: var(--hd-state-pending);
+}
+.hd-empty-ico svg {
+    width: var(--ds-ico-3);
+    height: var(--ds-ico-3);
+    stroke-width: 1.6;
+}
+.hd-empty-title {
+    font-size: var(--ds-fs-3);
+    font-weight: 600;
+    color: var(--text-normal);
+}
+.hd-empty-desc {
+    margin: 0;
+    max-width: 34em;
+    font-size: var(--ds-fs-meta);
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+/* ================================================================
+   批次09 浮层（2026-12-09）：03 的三个弹窗共用这一层骨架
+   （书籍骨架 / 进化对比 / 大纲体检，三者都挂 .hd-modal-root）
+   ----------------------------------------------------------------
+   之前弹窗是「主题默认样式 + 各自补丁」：阴影主题给的偏黑、圆角小、
+   标题 1.1em 随正文缩放，于是三个弹窗的字阶和边距都不完全一致。
+   这里只补三件事：浮层档抬起来、标题归到字阶、分组标题给足呼吸。
+   ================================================================ */
+@media (min-width: 601px) {
+    /* 手机端弹窗是全屏层，不走"浮在卡上"的语义，所以只给桌面宽度 */
+    .modal.hd-modal-root:not(.diff-modal) {
+        border: var(--hd-elev-line);
+        border-radius: var(--ds-r-3);
+        box-shadow: var(--hd-elev-2);
+    }
+}
+/* ─────────────────────────────────────────────────────────────
+   批次14（2026-12-09）看板：把 5 个同款模块卡合成一张「体检单」
+   实测症状：结构体检 / 标题链接健康 / 重复标题 / 未打分 / 领域分布 五张卡
+   结构完全同款（标题 + 一行说明 + 4 条全宽进度条 + 一个描边按钮），
+   连续竖排时每张都要重新认一遍「这是什么」，而且五层卡材质叠在一起，
+   等于把「层级」这个词抹掉了。
+   改法：外层只留一层卡材质（.hdd-board-sheet = .hd-card），内部模块退成区块，
+   只靠 1px 发丝分隔 + 内距分组。这不是「去掉卡片」，是把卡片用在正确的地方。
+   ───────────────────────────────────────────────────────────── */
+/* 批次25/26 更正记录（2026-12-09 实测推翻原判断）：
+   当时以为「1024 宽时右栏越过窗口右缘、数值看不见」是 flex 子项 min-width:auto 造成的溢出。
+   DOM 实测：sheet 1456 / grid 1454 / 两轨 718.2+718.2+18，右卡右缘 1511 ≤ innerWidth 1536 —— 从来没有越界。
+   真因是截屏进程 DPI 不感知：屏幕 1920 物理 px、系统 125%，CopyFromScreen 只抓到左侧 1536 宽，
+   于是右边 20% 被裁掉，看起来就像卡片越界。
+   下面两条 min-width:0 仍保留：它们是对的 CSS 卫生（grid 子项默认 min-width:auto），但不是修 bug。
+   正确截屏方式：先 SetProcessDpiAwarenessContext(-4)，再 GetClientRect + CopyFromScreen，
+   或用 PrintWindow(PW_RENDERFULLCONTENT) 一次渲染整窗（可超屏，无需拼接）。 */
+.hdd-board-sheet { padding: 0; overflow: hidden; width: 100%; max-width: 100%; min-width: 0; }
+/* ================================================================
+   批42 · 通用层统一挪到文件末（末波）
+   ----------------------------------------------------------------
+   这些规则原本写在 8300 行附近，被后面 10451 / 16759 / 18104 等同名单类
+   选择器整片盖掉 —— 「短书籍、书籍大纲看起来没改」就是这个原因：不是没写，
+   是先写的输了。CSS 只认顺序与特异性，通用层必须最后写。
+   以后新增通用层同样加在本节之后，别插到中间。
+   ================================================================ */
+/* ================================================================
+   批38 · 套一（分组列表）—— 通用层
+   ----------------------------------------------------------------
+   一条规则同时喂三个类族，视图不用各写一份：
+     .hd-group*      中性通用名（新视图直接用这组）
+     .hd-author-*    作者汇总
+     .hd-bke-*       短书籍
+   口径见 04/05 号审阅稿：分组行与条目靠「字体 + 字号 + 彩色图标」三重标记
+   拉开，不靠斑马纹。以后哪个视图想要这套观感，只换类名，不动样式。
+   ================================================================ */
+.hd-hcard-toggle-ico { display: none; }
+/* ================================================================
+   批42 · 侧栏头部卡栅格化（只作用于非 hero 档）
+   ----------------------------------------------------------------
+   侧栏视图（右栏 340 左右）与主视图是两套版式，不能一起套：
+   · 侧栏 = 紧凑档：图标 + 标题 / 摘要分两行，操作区跨两行居右，行高恒定；
+   · 主视图 = hero 档（data-layout="hero"）：44px 图标块 + 标题/副标题 + 底栏。
+   本节用 :not([data-layout="hero"]) 把 hero 全部排除，主视图一行都不受影响。
+   搜索行两档共用（.hd-hcard-search）。
+   ================================================================ */
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-head {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "lead icon title acts"
+        "lead icon sum   acts";
+    align-items: center;
+    column-gap: var(--ds-hair-6);
+    row-gap: 0;
+    min-height: 34px;
+    padding: var(--ds-sp-1) var(--ds-hair-6) var(--ds-sp-1) var(--ds-hair-10);
+}
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-lead { grid-area: lead; }
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-icon { grid-area: icon; align-self: center; }
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-title { grid-area: title; }
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-sum {
+    grid-area: sum;
+    max-width: none;
+    min-width: 0;
+}
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-acts {
+    grid-area: acts;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-2);
+}
+/* 操作区按钮统一命中格：图标按钮互相等宽，文字按钮不再各自撑开 */
+.hd-hcard-acts .hd-hbtn {
+    min-width: var(--ds-hit);
+    justify-content: center;
+}
+/* 批43 · 侧栏头部卡：图标只占第一行，与标题同排居中（之前跨两行，看着比标题高半格） */
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-head {
+    grid-template-areas:
+        "lead icon title acts"
+        "lead .    sum   acts";
+}
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-icon {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    line-height: 0;
+}
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-icon svg { width: 15px; height: 15px; }
+/* ============================================================
+   批44 · 双生视图切换收进卡头（.hd-seg--inline 紧凑档）
+   ------------------------------------------------------------
+   用户要求：双生视图「收敛为一个」，但切换按钮要和普通按钮区分开。
+   底座沿用 17976 行的 .hd-seg / .hd-seg-btn（书籍大纲早就在用），
+   这里只加一个紧凑档给「卡头 lead 位」：
+   · 宽度自适应、高 24（普通按钮 26）、无图标；
+   · 整组 12% 灰底 + 6px 圆角 → 读起来是一个「格」而不是三颗按钮；
+   · 当前段实底 --ds-c-accent-deep 反白 → 「正在显示哪一种」。
+   为什么不再造一套类名：同一语义位置只允许一套实现（用户定过的规矩）。
+   ============================================================ */
+.hd-seg--inline {
+    width: auto;
+    max-width: none;
+    /* 高度跟着内容走：段里带三位数计数时也只涨不裁 */
+    height: auto;
+    min-height: 24px;
+    padding: var(--ds-hair-2);
+    border: 0;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text-normal) 12%, transparent);
+    box-sizing: border-box;
+}
+.hd-seg--inline .hd-seg-btn {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 20px;
+    padding: 0 var(--ds-sp-2);
+    border-radius: 4px;
+    font-size: var(--ds-fs-meta);
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+.hd-seg--inline .hd-seg-btn + .hd-seg-btn {
+    border-left: 1px solid color-mix(in srgb, var(--text-normal) 12%, transparent);
+}
+.hd-seg--inline .hd-seg-btn.is-active {
+    background: var(--ds-c-accent-deep);
+    color: #FFFFFF;
+    font-weight: 600;
+    border-left-color: transparent;
+}
+.hd-seg--inline .hd-seg-btn.is-active:hover { color: #FFFFFF; }
+.hd-hcard-lead .hd-seg--inline { margin-right: 4px; }
+/* 卡头一行只有 340px：分段控件让位时不换行，标题照样省略 */
+.hd-hcard-head .hd-hcard-lead { flex: 0 0 auto; }
+/* ============================================================
+   批46 · 头部收成一行 + 两种列表的几何（分组列表 / 大纲树）
+   ------------------------------------------------------------
+   用户实拍反馈（342px 侧栏）：
+   · 双生三段常显把「作者汇总」挤成了「作」——标题必须不可被让位；
+   · 短书籍两个原生 select 把「按作者」裁成「按」、箭头离文字很远；
+   · 分组列表组卡 padding 10 + 组间距 8 + 行高 40，一屏只放 5 组；
+   · 叶子右侧「同名 2 条 + 忽略」占掉近半行，标题很短就开始省略；
+   · 书籍大纲「当前书」仍是整卡 + 蓝色左条，和分组列表两套几何。
+   做法：卡头固定三列（图标 / 身份 / 动作），模式钮挨着标题；列表改「浅底 + 发丝 + 两行」。
+   ============================================================ */
+
+/* ── ① 双生视图：一颗模式钮（文字 + 下划线 + 折角） ── */
+.hd-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+    height: 20px;
+    margin-left: var(--ds-hair-6);
+    padding: 0 1px;
+    border: 0;
+    border-bottom: 1.5px solid var(--ds-c-accent);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ds-c-accent-deep);
+    font: 600 var(--ds-fs-meta)/1 var(--ds-ff-body);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.hd-mode:hover { background: color-mix(in srgb, var(--ds-c-accent) 9%, transparent); }
+.hd-mode:focus-visible { outline: 2px solid var(--ds-c-accent); outline-offset: 2px; }
+.hd-mode-label { line-height: 1; }
+.hd-mode-cg { display: inline-flex; align-items: center; }
+.hd-mode-cg svg { width: 9px; height: 9px; opacity: 0.75; }
+/* ── ② 卡头：标题永不被让位，摘要负责省略 ── */
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-head {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    column-gap: var(--ds-hair-6);
+}
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-title {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-sum {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+/* 标题 + 模式钮共享 title 这一格（同一 id 行内横排），不与标题抢格、不叠在一起 */
+.hd-hcard:not([data-layout="hero"]) .hd-hcard-idline {
+    grid-area: title;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+}
+.hd-bkeview .hd-bke-selrow .hd-select {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+/* ════════════════════════════════════════════════════════════════
+   2026-12-10 · 链接体检：分组卡 + 行流（单层级列表）
+   ----------------------------------------------------------------
+   原来每条问题包一张 .hd-card（头段 + 旧/新两行 + 判据行）：一屏 6 条，
+   卡与卡之间 6px 间隙把列表读成「一叠卡片」，也看不出组与条目的从属关系。
+   参考「分组卡 + 行」的目录式列表后，组体内距清零、行间一条发丝线：
+   组头是封面，条目是行，连续同质内容不再各穿一件外套。
+   ════════════════════════════════════════════════════════════════ */
+.so-group[data-variant="rows"] .so-group__body {
+    padding: 0;
+    gap: 0;
+}
+.so-group[data-variant="rows"] .so-group__body > .so-more {
+    margin: var(--ds-hair-6) var(--ds-sp-3) var(--ds-hair-10);
+}
+.so-group[data-variant="rows"] .lrow + .lrow::before {
+    left: 12px;
+    right: 0;
+    background: var(--hd-hair, var(--background-modifier-border));
+}
+.lrow .hd-row-main {
+    gap: 3px;
+}
+.lrow .hd-row-title {
+    font-size: var(--ds-fs-body);
+    line-height: 1.5;
+}
+/* 标题 = 旧文字 →（图标箭头）新文字；未变段降对比、变化段强调 */
+.lrow-old { color: var(--text-muted); }
+.lrow-arrow {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 var(--ds-sp-1);
+    vertical-align: -2px;
+    color: var(--text-faint);
+}
+.lrow-arrow svg { width: 12px; height: 12px; }
+.lrow-new { color: var(--text-normal); font-weight: 600; }
+.lrow-new.is-link { cursor: pointer; }
+.lrow-new.is-link:hover { text-decoration: underline; }
+.lrow-new.is-none { color: var(--text-faint); font-weight: 500; }
+/* 副行：来源（可点跳转）· 判据入口；三段以内，超长省略 */
+.lrow .hd-row-sub {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    min-width: 0;
+    white-space: normal;
+}
+.lrow-src {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    min-width: 0;
+    color: var(--text-faint);
+    cursor: pointer;
+    border-radius: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.lrow-src:hover { color: var(--text-muted); }
+.lrow-src-ico { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.lrow-src-ico svg { width: 12px; height: 12px; }
+.lrow-src-name { overflow: hidden; text-overflow: ellipsis; }
+.lrow-src-line,
+.lrow-src-cta { flex: 0 0 auto; }
+.lrow-why {
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    flex: 0 0 auto;
+    color: var(--text-faint);
+}
+.lrow-why:hover { color: var(--text-normal); }
+/* 详情行（判据）：默认隐藏，点 ⓘ 才展开 */
+.lrow-detail {
+    display: none;
+    margin-top: 5px;
+    font-size: var(--ds-fs-meta);
+    line-height: 1.5;
+    color: var(--text-faint);
+    overflow-wrap: anywhere;
+}
+.lrow-detail.is-open { display: block; }
+.lrow-detail .hd-pill { margin-left: 6px; }
+/* 多个候选 / 手动指认：下拉铺满行宽（窄栏 380 也放得下），不挤右槽 */
+.lrow-pick { margin-top: 6px; }
+.lrow-select {
+    width: 100%;
+    max-width: 340px;
+    height: 26px;
+    min-height: 26px;
+    font-size: var(--ds-fs-meta);
+}
+.lrow .hd-slot { gap: 6px; }
+/* 组头的类型图标（替代彩色圆点：状态色只留在组标题一处） */
+.lh-gicon {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    color: var(--text-muted);
+}
+.lh-gicon svg { width: 14px; height: 14px; }
+/* 模式钮里的页签计数（两个页签各算各的，绝不合并成总数） */
+.hd-mode-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 15px;
+    height: 14px;
+    padding: 0 var(--ds-sp-1);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ds-c-accent) 14%, transparent);
+    font: 600 9px/1 var(--ds-ff-body);
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-c-accent-deep);
+}
+/* 头卡在 380 侧栏里只留一行说明：完整句子在 title，规则细节在行尾 ⓘ */
+.lk-headcard .lh-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+/* 组头恒为一行：说明自己省略，不许把批量动作挤到第二行（参考「马戎 6 篇 ☆」） */
+.so-group[data-variant="rows"] .so-group__head {
+    flex-wrap: nowrap;
+}
+.hdd-group-actions-row .hd-btn {
+    min-width: 66px;
+    justify-content: center;
+}
+/* ════════════════════════════════════════════════════════════════
+   批47 · 头部卡按侧栏样板重做 + 三个实机问题（2026-12-10 用户截图）
+   ----------------------------------------------------------------
+   样板（大纲收藏）：主行 → 模式行 → 范围/排序行 → 搜索行 → 三格数据卡，
+   行与行之间用一条发丝线分隔、行内上下各 9–10px 内距。
+   旧实现把「摘要 / 统计带 / 说明句 / 状态」四类东西堆在卡体里且没有分隔线，
+   于是又挤又被裁。这里只补结构与节奏，颜色与字号仍走既有令牌。
+   ════════════════════════════════════════════════════════════════ */
+
+/* ---- 1. 行结构：一行一类信息，行间发丝线，行内 9/12 ---- */
+.hd-hcard .hd-hcard-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 68%, transparent);
+}
+.hd-hcard .hd-hcard-row > * { min-width: 0; }
+.hd-hcard .hd-hcard-mode { gap: 10px; }
+/* 模式行：分段控件占满整行，段可收缩、标签省略 ——
+   340px 卡里「标题链接 214 / 无效链接 8」两段也要排得下（不外溢、不裁切）。 */
+.hd-hcard .hd-hcard-mode .hd-seg--inline {
+    width: 100%;
+    max-width: 100%;
+}
+.hd-hcard .hd-hcard-mode .hd-seg--inline .hd-seg-btn {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.hd-hcard .hd-hcard-mode .hd-seg--inline .hd-seg-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hd-hcard .hd-hcard-scope { gap: 10px; }
+.hd-hcard .hd-hcard-tools { gap: 8px; }
+/* 工具行里的状态下拉：左贴轴、别拉满整行（拉满会让右侧留一片死白） */
+.hd-hcard .hd-hcard-tools .lh-status-row { flex: 0 1 auto; flex-wrap: nowrap; }
+.hd-hcard .hd-hcard-tools .lh-status-select { max-width: 200px; }
+.hd-hcard .hd-hcard-search {
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 68%, transparent);
+    padding: var(--ds-sp-2) var(--ds-sp-3);
+}
+.hd-hcard .hd-hcard-search-input { width: 100%; }
+.hd-hcard .hd-hcard-body {
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 68%, transparent);
+    padding: var(--ds-hair-10) var(--ds-sp-3) var(--ds-sp-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+}
+/* 卡头那一行不留上边线，只留自己的内距 */
+.hd-hcard .hd-hcard-head { padding: 10px 12px; }
+/* ---- 3. 链接体检：四格指标带 ----
+   批60：原先这里把 `.lh-strip` 改写成「四张小卡」（border 9px 圆角 + primary-alt 底 + 竖排数字）。
+   问题是卡片只该用于异质内容块，四格计数是同质的，包成四张卡在已包卡的头卡里成了「卡中卡」；
+   同时它是同一个槽的第三套实现（另两套是 `.hdd-stat-strip` 与 `.hd-statcards`）。
+   现在两个页签都走 kit.statStrip() 的盒装紧凑档，这里不再有专属覆写。 */
+
+/* ---- 4. 重复浏览器：两列由**面板宽度**决定，窄栏一律单列 ----
+   旧规则是 @media(min-width:640px) → 1400px 窗口里 340px 侧栏也排两列，
+   卡片被压到 ~270px，标题只剩五个字（用户截图：完全看不见里边是什么）。 */
+.hdd-browser-scroll { container-type: inline-size; }
+/* 收起语义（批47）：范围行 / 工具行 / 搜索 / 数据收起；模式行常驻，收起后仍能切模式 */
+.hd-hcard.is-collapsed .hd-hcard-scope,
+.hd-hcard.is-collapsed .hd-hcard-tools { display: none; }
+/* 分段控件的计数徽标（批47 补）：文字与徽标横排居中，徽标按内容涨高 ——
+   三位数（如 214）也不能撑出按钮方框。⚠️ 上面这行必须是完整注释：
+   缺了 `/*` 会把紧跟的 .hd-seg--inline .hd-seg-btn 规则整条吃掉（2026-12-10 实证）。 */
+.hd-seg--inline .hd-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    padding: 0 var(--ds-sp-2);
+}
+.hd-seg--inline .hd-seg-btn .hd-seg-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: auto;
+    min-height: 14px;
+    padding: 0 var(--ds-sp-1);
+    margin-left: 0;
+    border-radius: 999px;
+    font-size: 9px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+@keyframes hdd-flash {
+    0% { background: var(--interactive-accent); color: var(--text-on-accent); }
+    100% { background: transparent; color: inherit; }
+}
+@keyframes fov-words-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@media (max-width: 560px) {
+.hd-wc .word-count-item.level-1 > .hd-row {
+        flex-wrap: nowrap;
+    }
+.hd-wc .word-count-item.level-1 > .hd-row .hd-slot {
+        flex: 0 0 auto;
+    }
+}
+@media (max-width: 560px) {
+.hd-wc .heading-word-count-tree .hd-row {
+        flex-wrap: wrap;
+        row-gap: 1px;
+    }
+.hd-wc .heading-word-count-tree .hd-slot {
+        flex: 1 0 100%;
+        justify-content: flex-end;
+        gap: var(--ds-hair-6);
+    }
+}
+@media (max-width: 560px) {
+.hd-wc .heading-word-count-subtree > .word-count-item > .hd-row::before { left: -15px; }
+}

@@ -10,7 +10,7 @@ import { SettingsStore } from "./core/settings/store.ts";
 import { ModuleHost } from "./core/modules/host.ts";
 import { MODULE_IDS } from "./core/modules/contract.ts";
 import { ViewRegistry } from "./core/views/registrar.ts";
-import { navCoverage } from "./core/views/nav.ts";
+import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
@@ -125,7 +125,14 @@ export default class WorkbenchPlugin extends Plugin {
 
   private async openView(viewType: string): Promise<void> {
     const existing = this.app.workspace.getLeavesOfType(viewType);
-    const leaf = existing[0] ?? this.app.workspace.getLeaf("tab");
+    // 侧栏视图（01/03 的多数面板）要开在侧栏，开成主区页签等于把侧栏面板横着拉满
+    const side = navIndex().get(viewType)?.view.side ?? "main";
+    let leaf = existing[0];
+    if (!leaf) {
+      if (side === "right") leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf("tab");
+      else if (side === "left") leaf = this.app.workspace.getLeftLeaf(false) ?? this.app.workspace.getLeaf("tab");
+      else leaf = this.app.workspace.getLeaf("tab");
+    }
     await leaf.setViewState({ type: viewType, active: true });
     this.app.workspace.revealLeaf(leaf);
   }
