@@ -400,6 +400,39 @@ const bookmark = (id, filePath, title, level, extra = {}) => ({
   ...extra,
 });
 
+// 事件台账（M3-12 起）：大纲按日期视图 / 变动浏览器的徽章都读 `.repo-dashboard/events.json`。
+// 不预置的话它永远是空账本，"画得对但从来没数据流过"是冒烟第五类坑 —— 空态能过、有数据未必能过。
+fs.mkdirSync(path.join(vaultDir, ".repo-dashboard"), { recursive: true });
+fs.writeFileSync(
+  path.join(vaultDir, ".repo-dashboard", "events.json"),
+  JSON.stringify(
+    [
+      {
+        id: "ev-1",
+        type: "custom",
+        date: "2026-12-12",
+        paths: ["台地志/卷一·台地总述.md"],
+        note: "台地与古城分布",
+        createdAt: nowMs,
+        source: "manual",
+        level: 2,
+      },
+      {
+        id: "ev-2",
+        type: "custom",
+        date: "2026-12-12",
+        paths: ["台地志/卷二·水系考.md"],
+        note: "水系与台地的关系",
+        createdAt: nowMs,
+        source: "manual",
+        level: 3,
+      },
+    ],
+    null,
+    2,
+  ),
+);
+
 fs.writeFileSync(
   path.join(pluginDir, "heading-bookmarks.json"),
   JSON.stringify(

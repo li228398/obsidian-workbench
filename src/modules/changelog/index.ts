@@ -19,6 +19,7 @@ import { ChangelogPanelView } from "./ports/01/views/changelog-panel-view.ts";
 import { KnowledgeMapView } from "./ports/01/views/knowledge-map-view.ts";
 import { ChangelogExplorerView } from "./ports/01/views/changelog-explorer-view.ts";
 import { CalendarView } from "./ports/01/views/calendar-view.ts";
+import { OutlineByDateView } from "./ports/01/views/outline-by-date-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -170,8 +171,22 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "时光回廊",
       );
 
+      // M3-12：大纲按日期（93.5KB 视图本体 + 6 个核心件，边际 7 文件 130KB）。
+      // 它是 01 里**第一个真用事件台账写侧**的视图：日期改写 / 清理 / 备注都走 `events.add/update/remove`
+      // （M3-10 把 EventsStore 造成真类，这里直接吃）。做法是写 `.repo-dashboard/events.json`，
+      // 走 `writeTextAtomic`（写 tmp → rename，rename 不可用就退回覆盖写 + 读回校验）。
+      // 两处**明确降级**（旧代码自己写了 `?.`，不是我们硬塞空实现）：
+      //   · `outlineCapture?.captureImportedOn` —— 导入大纲的采集运行时（`OutlineCaptureRuntime`）没搬，
+      //     那两颗按钮点了不报错也不干活；
+      //   · `snapshot ?? null` —— 快照历史后端没搬，"写入历史"列恒空（`OutlineWriteHistory` 照建，只是没后端）。
+      ctx.views.register(
+        "vault-changelog-outline-by-date",
+        (leaf) => new OutlineByDateView(leaf as WorkspaceLeaf, host as never),
+        "大纲按日期",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 15/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊）",
+        "模块壳就位 · 01 搬迁件 16/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期）",
       );    },
     onunload(): void {
       for (const off of disposers) off();

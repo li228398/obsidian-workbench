@@ -90,6 +90,16 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
   // 真正写它的是设置面板（settings.ts:1882 的 toggle，未搬），视图只读；进表是为了别把 true 读成 undefined，
   // 否则日历会一直当"编年史关了"处理 —— 页签直接消失，也不报错。
   chronicleEnabled: { key: "changelog.chronicle-enabled", fallback: true },
+
+  // 大纲按日期视图（M3-12）。6 个字段**全部在视图内可写**（折叠哪几个文件、日历收缩、分组模式、
+  // 时间轴基准、回填天数、采集层级），不进表就会被 saveSettings 的整表覆盖静默丢掉 ——
+  // 用户现象：展开的文件夹一刷新又全收起。默认值逐条抄 01 的 DEFAULT_SETTINGS（settings.ts:1158-1166）。
+  outlineCaptureMaxLevel: { key: "changelog.outline-capture-max-level", fallback: 3 },
+  outlineCalCollapsed: { key: "changelog.outline-cal-collapsed", fallback: false },
+  outlineCollapsedFiles: { key: "changelog.outline-collapsed-files", fallback: [] },
+  outlineGroupMode: { key: "changelog.outline-group-mode", fallback: "file" },
+  outlineTimelineBasis: { key: "changelog.outline-timeline-basis", fallback: "recorded" },
+  outlineBackfillDays: { key: "changelog.outline-backfill-days", fallback: 7 },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
