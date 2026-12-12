@@ -27,6 +27,9 @@ import type { ChangelogAppPort } from "./public.ts";
  */
 const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
 
+/** 高级搜索的视图 id（同上：只写字面量，避免 host 成环） */
+const AI_SEARCH_VIEW_TYPE = "vault-changelog-ai-search";
+
 /** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
   channels: { key: "changelog.channels", fallback: [] },
@@ -100,6 +103,23 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
   outlineGroupMode: { key: "changelog.outline-group-mode", fallback: "file" },
   outlineTimelineBasis: { key: "changelog.outline-timeline-basis", fallback: "recorded" },
   outlineBackfillDays: { key: "changelog.outline-backfill-days", fallback: 7 },
+
+  // 高级搜索（M3-13）。13 个字段，全部**视图内可写**（存片段 / 存搜索式 / 星标笔记 / 记历史 /
+  // 忽略重复 / 排除文件夹 / 复制口径），默认值逐条抄 01 的 DEFAULT_SETTINGS：
+  // `settings.ts:1270-1294` 与 `1125`。漏一个的现象是"刚存的搜索式刷新后不见了"，不报错。
+  copyFormat: { key: "changelog.copy-format", fallback: "wiki" },
+  copyScope: { key: "changelog.copy-scope", fallback: "all" },
+  docDupMinLength: { key: "changelog.doc-dup-min-length", fallback: 20 },
+  searchResultDupMark: { key: "changelog.search-result-dup-mark", fallback: false },
+  searchResultDupNear: { key: "changelog.search-result-dup-near", fallback: false },
+  searchResultDupNearThreshold: { key: "changelog.search-result-dup-near-threshold", fallback: 0.9 },
+  ignoreFolders: { key: "changelog.ignore-folders", fallback: [".obsidian", ".trash", ".repo-dashboard"] },
+  savedPhrases: { key: "changelog.saved-phrases", fallback: [] },
+  savedSearches: { key: "changelog.saved-searches", fallback: [] },
+  favoriteNotes: { key: "changelog.favorite-notes", fallback: [] },
+  searchHistory: { key: "changelog.search-history", fallback: [] },
+  searchFeedback: { key: "changelog.search-feedback", fallback: [] },
+  searchDupIgnored: { key: "changelog.search-dup-ignored", fallback: [] },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
@@ -162,6 +182,17 @@ export interface LegacyChangelogHost {
    * 书架里的调用没有 `?.`，所以这个必须有实现。
    */
   readingProfileRefresh?(): void;
+  /**
+   * 待查片段的三个写入口（M3-13，旧主类 `main.ts:1412/1574/1581`）。
+   * 这是 01 里第一次出现"视图直接调 `plugin.<业务方法>`"—— 方法不在设置系统里、也不在任何被搬的模块里，
+   * 只存在于旧主类。做法照 M2-11 的 diff/merge 宿主层：**逐句照抄实现，只换拿依赖的方式**。
+   */
+  addSavedPhrase?(
+    text: string,
+    opts?: { sourcePath?: string; note?: string },
+  ): Promise<{ ok: boolean; reason?: string; truncated?: boolean }>;
+  removeSavedPhrase?(id: string): Promise<void>;
+  renameSavedPhrase?(id: string, note: string): Promise<void>;
   [key: string]: unknown;
 }
 
@@ -190,6 +221,17 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   settings.lastOpenAt = new Date().toISOString();
   void ctx.settings.state.set(STATE_FIELDS.lastOpenAt.key, settings.lastOpenAt);
 
+  /**
+   * 一次性把整张表写回状态桶。
+   * 旧代码的写法是"换对象再 save"（`settings.channelViewCounts = counts`），
+   * 所以这里不能记"哪个字段脏了"，只能整表覆盖 —— 逐字段写会漏掉被替换掉的引用。
+   * M3-13 起抽成具名函数：待查片段的三个写入口也要用它（同一个口径，别抄第二份）。
+   */
+  const saveSettingsNow = (): Promise<void> =>
+    Promise.all(
+      Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
+    ).then(() => undefined);
+
   return {
     app,
     store,
@@ -203,10 +245,7 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
      * 旧代码的写法是"换对象再 save"（`settings.channelViewCounts = counts`），
      * 所以这里不能记"哪个字段脏了"，只能整表覆盖 —— 逐字段写会漏掉被替换掉的引用。
      */
-    saveSettings: () =>
-      Promise.all(
-        Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
-      ).then(() => undefined),
+    saveSettings: saveSettingsNow,
     // 旧名字 activateView：任务中心的"去看书架"等按钮用它。未注册的视图 navigate.openView 只记日志、不报错
     activateView: async (viewId: string): Promise<void> => {
       await ctx.navigate.openView(viewId);
@@ -235,6 +274,53 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
         const view = leaf.view as { refresh?: () => void } | null;
         view?.refresh?.();
       }
+    },
+    /**
+     * 待查片段（M3-13）。逐句照抄旧主类 `main.ts:1412`：
+     *   · `phraseKey`：把换行/制表符压成空格、trim，超过 500 字截断（`MAX_SAVED_PHRASE`，`main.ts:168`）；
+     *   · 空文本 → `{ok:false, reason:"文本是空的"}`；已存在 → `{ok:false, reason:"这个片段已经在清单里了"}`
+     *     （判重比的是**换算后**的文本，不是原文）；
+     *   · 新条目 `unshift` 到头部（最近的排最前），id 是 `p<时间戳><4 位随机>`；
+     *   · 存完刷新已打开的高级搜索视图的片段面板（`refreshPhrasePanel`，认方法不认 instanceof）。
+     */
+    addSavedPhrase: async (text, opts = {}) => {
+      const clean = (text ?? "").replace(/[\r\n\t]+/g, " ").trim();
+      const truncated = clean.length > 500;
+      const capped = truncated ? clean.slice(0, 500) : clean;
+      if (!capped) return { ok: false, reason: "文本是空的" };
+      const list = (settings.savedPhrases ??= []) as Array<{
+        id: string;
+        text: string;
+        createdAt: string;
+        sourcePath?: string;
+        note?: string;
+      }>;
+      if (list.some((x) => x.text === capped)) return { ok: false, reason: "这个片段已经在清单里了" };
+      list.unshift({
+        id: `p${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
+        text: capped,
+        createdAt: new Date().toISOString(),
+        sourcePath: opts.sourcePath,
+        note: opts.note,
+      });
+      await saveSettingsNow();
+      for (const leaf of app.workspace.getLeavesOfType(AI_SEARCH_VIEW_TYPE)) {
+        const view = leaf.view as { refreshPhrasePanel?: () => void } | null;
+        view?.refreshPhrasePanel?.();
+      }
+      return { ok: true, truncated };
+    },
+    removeSavedPhrase: async (id: string): Promise<void> => {
+      const list = (settings.savedPhrases ?? []) as Array<{ id: string }>;
+      settings.savedPhrases = list.filter((x) => x.id !== id);
+      await saveSettingsNow();
+    },
+    renameSavedPhrase: async (id: string, note: string): Promise<void> => {
+      const list = (settings.savedPhrases ?? []) as Array<{ id: string; note?: string }>;
+      const hit = list.find((x) => x.id === id);
+      if (!hit) return;
+      hit.note = note.trim() || undefined;
+      await saveSettingsNow();
     },
   };
 }

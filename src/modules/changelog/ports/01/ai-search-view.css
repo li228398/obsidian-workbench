@@ -1,0 +1,1002 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/ai-search-view.ts · 命中类名 276 个 · 本轮新增规则 285 条（族内共 415 条，其余已在别的搬迁件里） · 变量 61 + 16 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-vc-space-md --p01-vc-space-8 --p01-vc-space-2 --p01-vc-space-4 --p01-vc-radius --p01-vc-shadow-2 --p01-vc-space-sm --p01-vc-fs-md --p01-vc-radius-md --p01-vc-moss --p01-ds-color-amber --p01-vc-fs-lg --p01-vc-radius-lg --p01-vc-fs-xs --p01-vc-fs-2xs --p01-vc-clay-text --p01-vc-space-xs --p01-vc-radius-pill --p01-vc-clay --p01-vc-moss-text --p01-vc-radius-xs --p01-vc-space-20 --p01-vc-sediment --p01-vc-fs-xl --p01-vc-shadow-3 --p01-vc-amber --p01-vc-space-10 --p01-ds-color-tan --p01-vc-space-1 --p01-vc-focus --p01-ds-color-white --p01-vc-space-6 --p01-vc-space-12 --p01-vc-space-14 --p01-vc-shadow-1 --p01-vc-space-16 --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-slate --p01-vc-xdup --p01-vc-green --p01-vc-red --p01-vc-serif --p01-vc-bottom-safe --p01-vc-head-font --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-space-8: 8px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-radius: 8px;
+  --p01-vc-shadow-2: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-fs-md: 12px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-moss: #587a5f;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-clay: #a26653;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-space-20: 20px;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-shadow-3: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-vc-space-10: 10px;
+  --p01-ds-color-tan: #b07d56;
+  --p01-vc-space-1: 1px;
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-space-6: 6px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-14: 14px;
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-vc-space-16: 16px;
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-bottom-safe: calc(100px + env(safe-area-inset-bottom, 0px));
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+/* ── 高级搜索（视图） ── */
+.vc-search-view { display: flex; flex-direction: column; gap: var(--p01-vc-space-md); padding: 10px 12px; }
+.vc-search-body { display: flex; flex-direction: column; gap: var(--p01-vc-space-8); }
+.vc-search-toolbar { display: flex; flex-direction: column; gap: var(--p01-vc-space-8); }
+.vc-search-inputrow { display: flex; align-items: center; gap: var(--p01-vc-space-8); position: relative; }
+/* 后台自动补全下拉（历史 ↺ / 收藏搜索式 ★） */
+.vc-search-suggest {
+	position: absolute; top: 100%; left: 0; right: 0; z-index: 10;
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-2); margin-top: 2px; padding: var(--p01-vc-space-4);
+	border-radius: var(--p01-vc-radius); border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	box-shadow: var(--p01-vc-shadow-2);
+}
+.vc-search-suggest-item {
+	display: flex; align-items: center; gap: var(--p01-vc-space-sm); text-align: left;
+	font-size: var(--p01-vc-fs-md); padding: 6px 8px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid transparent; background: transparent; color: var(--text-normal);
+}
+.vc-search-suggest-item:hover,
+.vc-search-suggest-item.is-active { background: var(--background-secondary); border-color: var(--p01-vc-moss); }
+.vc-search-suggest-kind { flex: 0 0 auto; color: var(--text-faint); }
+.vc-search-suggest-item.is-saved .vc-search-suggest-kind { color: var(--p01-ds-color-amber); }
+.vc-search-suggest-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 搜索框：独占一行 + 自动增高（textarea，长文本可见） */
+.vc-search-input {
+	flex: 1 1 auto; min-width: 0;
+	min-height: 34px; max-height: 140px;
+	padding: 8px 12px; border-radius: var(--p01-vc-radius); font-size: var(--p01-vc-fs-lg); line-height: 1.4;
+	font-family: inherit; resize: none; overflow-y: auto;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-normal);
+}
+/* 焦点环：Obsidian 不为自定义控件提供焦点反馈，键盘用户会「看不见光标在哪」 */
+.vc-search-input:focus-visible,
+.vc-search-op:focus-visible,
+.vc-search-date:focus-visible,
+.vc-search-kind:focus-visible,
+.vc-search-value:focus-visible { outline: 2px solid var(--p01-vc-moss); outline-offset: 1px; }
+/* 两个按钮：高级搜索 / 标题 */
+.vc-search-btnrow { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); }
+.vc-search-advpanel { gap: var(--p01-vc-space-md); }
+.vc-search-iconbtn {
+	flex: 0 0 auto; height: 34px; width: 34px; border-radius: var(--p01-vc-radius); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-faint);
+}
+.vc-search-iconbtn:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+/* 工具栏按钮（筛选 / 收藏夹）：带计数徽标用文本体现 */
+/* 工具栏按钮（高级搜索 / 标题 / ⋯）：无边框 ghost 风格，与 Obsidian 原生 header 一致（#2） */
+.vc-search-toolbtn {
+	flex: 0 0 auto; height: 34px; padding: 0 12px; border-radius: var(--p01-vc-radius); cursor: pointer;
+	font-family: inherit; font-size: var(--p01-vc-fs-md); white-space: nowrap;
+	border: 1px solid transparent; background: transparent; color: var(--text-muted);
+}
+.vc-search-toolbtn:hover { color: var(--text-normal); border-color: var(--background-modifier-border); }
+.vc-search-toolbtn.is-active { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+/* 第 2 行：匹配模式（左） + 收藏动作（右） */
+.vc-search-modesrow { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; justify-content: space-between; }
+.vc-search-modes { display: flex; gap: var(--p01-vc-space-sm); flex-wrap: wrap; }
+.vc-search-mode {
+	font-size: var(--p01-vc-fs-md); padding: 5px 10px; border-radius: var(--p01-vc-radius); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-mode.is-active {
+	color: var(--text-on-accent); background: var(--p01-vc-moss);
+	border-color: var(--p01-vc-moss); font-weight: 600;
+}
+.vc-search-modetools { display: flex; gap: var(--p01-vc-space-sm); flex-wrap: wrap; }
+/* 「全段」开关：全文模式下无意义 → 置灰 */
+.vc-search-fullscope:disabled { opacity: 0.45; cursor: not-allowed; }
+.vc-search-ghostbtn {
+	font-size: var(--p01-vc-fs-md); padding: 5px 10px; border-radius: var(--p01-vc-radius); cursor: pointer; font-family: inherit;
+	border: 1px solid transparent; background: transparent; color: var(--text-muted);
+}
+.vc-search-ghostbtn:hover { color: var(--text-normal); border-color: var(--background-modifier-border); }
+/* 激活态统一为苔藓绿（与 toolbtn / mode / seg / preset / tab 一致）；
+   var(--p01-ds-color-amber) 琥珀色保留给「收藏 ★」语义，避免两类状态撞色 */
+.vc-search-ghostbtn.is-active { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+/* 次级面板（筛选 / 收藏夹） */
+.vc-search-panel {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-8);
+	padding: 10px 12px; border-radius: var(--p01-vc-radius-lg);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+.vc-search-filterpanel { border-style: dashed; }
+.vc-search-panel-label { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); }
+.vc-search-kwchip-x {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-2xs); line-height: 1; padding: 0 4px; border-radius: var(--p01-vc-radius-md); cursor: pointer;
+	color: var(--text-faint);
+}
+.vc-search-kwchip-x:hover { color: var(--p01-vc-clay-text); }
+/* ── 模块一：分词标签 + 条件行（布尔构建器） ── */
+.vc-search-tags { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-search-tags-hint { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); }
+.vc-search-tags-head { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); align-items: center; }
+.vc-search-tagrow { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
+.vc-search-tag {
+	display: inline-flex; align-items: center; gap: var(--p01-vc-space-xs); max-width: 100%;
+	padding: 4px 6px 4px 8px; border-radius: var(--p01-vc-radius); cursor: pointer; font-size: var(--p01-vc-fs-md);
+	border: 1px solid var(--background-modifier-border); border-left-width: 4px;
+	background: var(--background-primary); color: var(--text-normal);
+}
+.vc-search-tag-text { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-search-tag-op {
+	font-size: var(--p01-vc-fs-2xs); font-weight: 600; padding: 0 5px; border-radius: var(--p01-vc-radius-pill);
+	background: var(--background-secondary); color: var(--text-muted);
+}
+.vc-search-tag-lock { font-size: var(--p01-vc-fs-2xs); }
+.vc-search-tag.is-and { border-left-color: var(--p01-vc-moss); }
+.vc-search-tag.is-or { border-left-color: var(--p01-ds-color-amber); }
+.vc-search-tag.is-not { border-left-color: var(--p01-vc-clay); }
+.vc-search-tag.is-and .vc-search-tag-op { color: var(--p01-vc-moss-text); }
+.vc-search-tag.is-or .vc-search-tag-op { color: var(--p01-ds-color-amber); }
+.vc-search-tag.is-not .vc-search-tag-op { color: var(--p01-vc-clay-text); }
+.vc-search-tag.is-selected { border-color: var(--p01-vc-moss); background: color-mix(in srgb, var(--p01-vc-moss) 10%, var(--background-primary)); }
+.vc-search-tag.is-checked { box-shadow: 0 0 0 2px color-mix(in srgb, var(--p01-vc-moss) 45%, transparent); }
+.vc-search-tagactions {
+	display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); align-items: center;
+	padding: 6px 8px; border-radius: var(--p01-vc-radius); background: var(--background-secondary);
+}
+.vc-search-tagactions-label { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-normal); margin-right: 4px; }
+.vc-search-rows { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-search-rows-empty { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); }
+.vc-search-row {
+	display: flex; flex-wrap: wrap; align-items: center; gap: var(--p01-vc-space-sm);
+	padding: 4px 6px; border-radius: var(--p01-vc-radius); background: var(--background-primary);
+}
+.vc-search-row-bar { width: 4px; align-self: stretch; border-radius: var(--p01-vc-radius-xs); background: var(--background-modifier-border); }
+.vc-search-row.is-and .vc-search-row-bar { background: var(--p01-vc-moss); }
+.vc-search-row.is-or .vc-search-row-bar { background: var(--p01-ds-color-amber); }
+.vc-search-row.is-not .vc-search-row-bar { background: var(--p01-vc-clay); }
+.vc-search-row-conn {
+	height: 28px; border-radius: var(--p01-vc-radius-md); padding: 0 4px; font-size: var(--p01-vc-fs-md);
+	border: 1px solid var(--background-modifier-border); background: var(--background-secondary);
+}
+.vc-search-row-text {
+	flex: 1 1 8em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	font-size: var(--p01-vc-fs-md); cursor: pointer;
+}
+.vc-search-row-btn {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-md); padding: 0 8px; height: 26px; border-radius: var(--p01-vc-radius-md); cursor: pointer;
+	font-family: inherit; border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary); color: var(--text-muted);
+}
+.vc-search-row-btn:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+.vc-search-rows-head { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); align-items: center; margin-bottom: 2px; }
+/* 组内行：虚线缩进，视觉表达层级 */
+.vc-search-row.is-nested { border-left: 2px dashed color-mix(in srgb, var(--p01-vc-moss) 40%, var(--background-modifier-border)); }
+.vc-search-row-check {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-lg); line-height: 1; padding: 0 4px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-muted);
+}
+.vc-search-row-check.is-on { color: var(--p01-vc-moss-text); border-color: var(--p01-vc-moss); }
+.vc-search-row-grouptoggle {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-xs); padding: 0 6px; height: 26px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-muted);
+}
+/* 撤销提示条（破坏性操作后可回退） */
+.vc-search-snack {
+	display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; justify-content: space-between;
+	padding: 6px 10px; border-radius: var(--p01-vc-radius); font-size: var(--p01-vc-fs-md);
+	background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+}
+.vc-search-snack-msg { color: var(--text-normal); }
+.vc-search-snack-undo {
+	font-size: var(--p01-vc-fs-md); padding: 2px 10px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--p01-vc-moss); background: transparent; color: var(--p01-vc-moss-text);
+}
+.vc-search-snack-undo:hover { background: color-mix(in srgb, var(--p01-vc-moss) 14%, transparent); }
+/* ══════════════ 搜索结果反馈（2026-10-06）：沉底条 + 「你的判断」统计页 ══════════════ */
+/* 沉底提示条：判为「不相关」的条目排到列表末尾，最容易被 MAX_RENDERED 截掉。
+   没有这个出口的话，用户判过"这条没用"却连它沉到哪都看不到。 */
+.vc-search-sunk {
+	   
+	 
+	
+	
+	
+	 
+}
+.vc-search-sunk-btn {
+	  
+	  
+	
+	 
+}
+.vc-search-sunk-btn:hover {  }
+/* 「你的判断」：结论句置顶（回答"我判错过多少"，不是炫数字） */
+.vc-search-fbstat-head {
+	 
+	
+	
+	
+	  
+}
+.vc-search-fbstat-grid {
+	
+	
+	
+}
+.vc-search-fbstat-cell {
+	  
+	/* gap 必须走令牌：设计令牌护栏会拦裸值（2026-10-06 被拦过两次） */
+	 
+	
+	
+	
+}
+.vc-search-fbstat-val {     }
+.vc-search-fbstat-lbl {   }
+.vc-search-fbstat-hint {     }
+.vc-search-fbstat-tip {
+	   
+}
+.vc-search-fbstat-actions {    }
+/* 反馈项选中态已在 .vc-search-hit-menu-fb.is-on 定义（琥珀 + 加粗）。
+   统计页的「清空」沿用既有 .vc-search-ghostbtn，不另立样式。 */
+
+/* 贴底操作栏：翻译行 + [检索][清空]（条件再长也在） */
+.vc-search-actionbar {
+	position: sticky; bottom: 0; z-index: 2;
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-sm);
+	padding: 8px 10px; margin-top: 4px; border-radius: var(--p01-vc-radius-lg);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+.vc-search-translate { font-size: var(--p01-vc-fs-md); line-height: 1.5; color: var(--text-muted); }
+.vc-search-translate-head { color: var(--text-faint); }
+.vc-search-translate-lit { color: var(--text-muted); }
+.vc-search-translate-tail { color: var(--text-faint); }
+.vc-search-translate-seg {
+	color: var(--text-normal); border-bottom: 1px dashed var(--p01-vc-moss); cursor: pointer; border-radius: var(--p01-vc-radius-xs);
+}
+.vc-search-translate-seg:hover { background: color-mix(in srgb, var(--p01-vc-moss) 16%, transparent); }
+.vc-search-actions { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); justify-content: flex-end; }
+.vc-search-go {
+	font-size: var(--p01-vc-fs-lg); font-weight: 600; padding: 6px 20px; border-radius: var(--p01-vc-radius); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--p01-vc-moss); background: var(--p01-vc-moss); color: var(--text-on-accent);
+}
+.vc-search-clearall {
+	font-size: var(--p01-vc-fs-lg); padding: 6px 16px; border-radius: var(--p01-vc-radius); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-clearall.is-arm { border-color: var(--p01-vc-clay); color: var(--p01-vc-clay-text); font-weight: 600; }
+/* ── 回程入口：从搜索结果打开笔记后的「回到搜索」胶囊（2026-10-31）──
+   为什么不插在正文顶部：本插件没有文档内横幅组件，且阅读模式（preview）与编辑模式
+   （CM6 scroller）是两套正文容器，往正文插条子会被重渲染吞掉。body 级固定定位一份实现
+   同时覆盖两种模式 + 桌面/移动端，且**不占正文**。
+   默认 display:none，只在「打开的那篇笔记是当前活动文档」时由 JS 加 .is-on —— 切走即隐，
+   不制造噪音。 */
+.vc-search-return {
+	position: fixed;
+	right: 16px;
+	bottom: calc(var(--p01-vc-space-20) + env(safe-area-inset-bottom, 0px));
+	z-index: var(--layer-notice, 200);
+	box-sizing: border-box;
+	display: none;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+	max-width: min(70vw, 420px);
+	padding: 4px 6px 4px 4px;
+	border: 1px solid color-mix(in srgb, var(--p01-vc-moss) 45%, var(--background-modifier-border));
+	border-radius: var(--p01-vc-radius-pill);
+	background: var(--background-secondary);
+	box-shadow: var(--p01-vc-shadow-2);
+	animation: vc-search-return-in 150ms ease-out;
+}
+.vc-search-return.is-on {
+	display: flex;
+}
+/* 交叉高亮：翻译片段定位到条件行时闪烁 */
+.vc-search-row.is-flash { background: color-mix(in srgb, var(--p01-vc-moss) 22%, var(--background-primary)); }
+.vc-search-presets { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
+.vc-search-preset {
+	font-size: var(--p01-vc-fs-md); padding: 4px 10px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-preset:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+.vc-search-preset.is-on { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+.vc-search-custom { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; }
+.vc-search-kind,
+.vc-search-value {
+	height: 30px; border-radius: var(--p01-vc-radius); padding: 0 8px; font-size: var(--p01-vc-fs-md);
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary);
+}
+.vc-search-value { flex: 1 1 200px; min-width: 140px; }
+.vc-search-valuewrap { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; flex: 1 1 100%; }
+.vc-search-hint { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); }
+/* 状态分段（免手打） */
+.vc-search-seg { display: inline-flex; gap: var(--p01-vc-space-xs); }
+.vc-search-seg-btn {
+	font-size: var(--p01-vc-fs-md); padding: 4px 12px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-seg-btn.is-active { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+/* 评分 / 进度滑杆 */
+.vc-search-slider { flex: 1 1 160px; min-width: 120px; accent-color: var(--p01-vc-moss); }
+.vc-search-sliderval { flex: 0 0 auto; font-size: var(--p01-vc-fs-md); color: var(--text-normal); font-variant-numeric: tabular-nums; min-width: 2.5em; text-align: right; }
+/* 日期选择器 + 相对预设 */
+.vc-search-op { height: 30px; border-radius: var(--p01-vc-radius); padding: 0 6px; font-size: var(--p01-vc-fs-md); border: 1px solid var(--background-modifier-border); background: var(--background-primary); }
+.vc-search-date { height: 30px; border-radius: var(--p01-vc-radius); padding: 0 6px; font-size: var(--p01-vc-fs-md); border: 1px solid var(--background-modifier-border); background: var(--background-primary); }
+.vc-search-relpresets { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); width: 100%; }
+/* 模块二：文件范围卡片（可折叠） */
+.vc-search-cardhead { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; }
+/* 「已失效」标记（路径丢失的收藏 / 文件夹） */
+.vc-search-saved-row.is-missing .vc-search-saved-name { color: var(--p01-vc-clay-text); }
+.vc-search-saved-warn { flex: 0 0 auto; color: var(--p01-ds-color-amber); cursor: help; }
+.vc-search-saved-clean {
+	align-self: flex-start; font-size: var(--p01-vc-fs-xs); padding: 2px 10px; border-radius: var(--p01-vc-radius-pill); cursor: pointer;
+	font-family: inherit; border: 1px dashed var(--p01-vc-clay); background: transparent; color: var(--p01-vc-clay-text);
+}
+.vc-search-saved-clean:hover { background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent); }
+.vc-search-folderchip.is-missing { border-color: var(--p01-vc-clay); border-style: dashed; }
+.vc-search-folderchip-warn { flex: 0 0 auto; color: var(--p01-vc-clay-text); cursor: help; }
+.vc-search-cardhead-title { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-normal); }
+.vc-search-cardhead-sum {
+	flex: 1 1 auto; min-width: 0; font-size: var(--p01-vc-fs-xs); color: var(--text-faint);
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-search-daterow { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); align-items: center; }
+.vc-search-folders { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
+.vc-search-folderchip {
+	display: inline-flex; align-items: center; gap: var(--p01-vc-space-xs); max-width: 100%;
+	padding: 2px 4px 2px 10px; border-radius: var(--p01-vc-radius-pill); font-size: var(--p01-vc-fs-md);
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-folderchip.is-or { border-color: color-mix(in srgb, var(--p01-ds-color-amber) 55%, var(--background-modifier-border)); }
+.vc-search-folderchip-text { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 元信息行：左=搜索含义，右=状态/命中数 */
+.vc-search-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; justify-content: space-between; }
+/* 搜索含义说明：常驻浅底一行，回答"这句查询被理解成了什么" */
+.vc-search-explain {
+	flex: 1 1 260px; min-width: 0;
+	font-size: var(--p01-vc-fs-md); color: var(--text-muted); line-height: 1.5;
+	padding: 6px 10px; border-radius: var(--p01-vc-radius);
+	background: color-mix(in srgb, var(--background-secondary) 60%, var(--background-primary));
+	border-left: 3px solid var(--p01-vc-sediment);
+}
+.vc-search-status {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-md); color: var(--text-muted); text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+/* chip 摘要行 */
+.vc-search-chips { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); align-items: center; }
+.vc-search-chip {
+	display: inline-flex; align-items: center; gap: var(--p01-vc-space-xs);
+	padding: 4px 6px 4px 10px; border-radius: var(--p01-vc-radius-pill); font-size: var(--p01-vc-fs-md);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-chip.is-negate { border-color: var(--p01-vc-clay); color: var(--p01-vc-clay-text); }
+.vc-search-chip.is-or { border-color: var(--p01-vc-sediment); color: var(--text-normal); }
+.vc-search-chip-text { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-search-chip-btn {
+	font-size: var(--p01-vc-fs-xs); padding: 1px 6px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary); color: var(--text-muted);
+}
+.vc-search-chip-btn:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+.vc-search-chipclear {
+	font-size: var(--p01-vc-fs-xs); padding: 2px 8px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px dashed var(--background-modifier-border); background: transparent; color: var(--text-faint);
+}
+.vc-search-chipclear:hover { color: var(--p01-vc-clay-text); border-color: var(--p01-vc-clay); }
+.vc-search-chiphint { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); }
+/* 结果列表（可聚焦，键盘上下选择） */
+.vc-search-results { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); outline: none; }
+.vc-search-results:focus-visible { outline: 1px solid var(--p01-vc-moss); outline-offset: 2px; border-radius: var(--p01-vc-radius); }
+.vc-search-hit-card {
+	padding: 8px 10px; border-radius: var(--p01-vc-radius-lg); cursor: pointer;
+	border: 1px solid var(--background-modifier-border);
+	border-left-width: 3px;
+	border-left-color: color-mix(in srgb, var(--p01-vc-moss) 28%, var(--background-modifier-border));
+	background: var(--background-primary);
+	transition: border-color 120ms ease, background 120ms ease;
+	/* CSS 原生虚拟化：视口外卡片跳过布局/绘制，DOM 仍在（键盘与折叠照常工作）。
+	   auto 记住真实高度，展开整段后不会把滚动条跳乱。 */
+	content-visibility: auto;
+	contain-intrinsic-size: auto 82px;
+}
+.vc-search-hit-card:hover { border-color: var(--p01-vc-moss); }
+.vc-search-hit-card.is-selected {
+	border-color: var(--p01-vc-moss);
+	background: color-mix(in srgb, var(--p01-vc-moss) 10%, var(--background-primary));
+}
+.vc-search-hit-head { display: flex; align-items: center; gap: var(--p01-vc-space-8); position: relative; }
+.vc-search-hit-name {
+	flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+	white-space: nowrap; font-size: var(--p01-vc-fs-md); font-weight: 600;
+}
+/* #11 命中卡 ⋯ 菜单：2026-10-06 起**桌面与移动端一致**（旧版桌面平铺「复制 / ★」、
+   手机收进 ⋯，靠 display:none 切换）。用户拍板「两端全部收进菜单」——
+   反馈有五项，平铺会把卡片头撑爆，且两端行为不一致本身就是 bug 温床。 */
+.vc-search-hit-more {
+	display: inline-flex; align-items: center; justify-content: center;
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-xl); padding: 1px 8px; border-radius: var(--p01-vc-radius-md);
+	cursor: pointer; font-family: inherit; line-height: 1;
+	/* 2026-10-25 用户反馈：外框让卡片头像"一堆按钮"，改幽灵样式（与移动端既有做法一致）。
+	   ⚠️ 必须 !important：Obsidian 主题对 button 的边框/底色选择器特异性更高（如
+	   `.theme-dark button` / `.workspace-leaf-content button`），单类名规则会被盖掉 ——
+	   上一轮就是因此「改了没生效」。 */
+	border: 1px solid transparent !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	color: var(--text-muted) !important;
+}
+.vc-search-hit-more:hover { background: var(--background-secondary) !important; color: var(--text-normal) !important; }
+.vc-search-hit-more.is-open { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); }
+.vc-search-hit-menu {
+	position: absolute; top: calc(100% + 4px); right: 0; z-index: 30;
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-2); padding: var(--p01-vc-space-4);
+	/* 五项 + 分组标题 → 宽度要放得下「本次检索（换个关键词就失效）」这类说明 */
+	min-width: 208px; max-width: 74vw;
+	border-radius: var(--p01-vc-radius); background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border); box-shadow: var(--p01-vc-shadow-3);
+}
+.vc-search-hit-menu-item {
+	/* ⚠️ 必须逐项复位：Obsidian 基线把所有 button 设成
+	   display:inline-flex + justify-content:center + background + 固定 height。
+	   不复位就会渲染成「一排居中白块」（2026-10-06 出图实测：bg=rgb(255,255,255)、
+	   文字居中），完全不是菜单该有的样子。 */
+	display: flex !important;
+	align-items: center !important;
+	justify-content: flex-start !important;
+	width: 100% !important;
+	height: auto !important;
+	text-align: left !important;
+	white-space: normal !important;
+	background: transparent !important;
+	border: none !important;
+	box-shadow: none !important;
+	padding: 8px 10px !important;
+	border-radius: var(--p01-vc-radius-md) !important;
+	cursor: pointer;
+	font-family: inherit;
+	font-size: var(--p01-vc-fs-md) !important;
+	line-height: 1.5 !important;
+	color: var(--text-normal) !important;
+}
+.vc-search-hit-menu-item:hover { background: var(--background-secondary) !important; }
+/* 分组标题：说明这一组的作用域（全局 vs 仅本次检索）—— 用户最容易误解的就是这点 */
+.vc-search-hit-menu-label {
+	padding: 4px 10px 2px; font-size: var(--p01-vc-fs-2xs); color: var(--text-faint);
+	letter-spacing: .02em; user-select: none; line-height: 1.4;
+}
+.vc-search-hit-menu-sep { height: 1px; margin: 2px 0; background: var(--background-modifier-border); }
+/* 反馈项：选中态用琥珀（与书签 ★ 同色系），一眼看出「已打过分」 */
+.vc-search-hit-menu-fb.is-on { color: var(--p01-vc-amber); font-weight: 600; }
+.vc-search-hit-menu-fb.is-on::after { content: ""; }
+/* 卡头状态徽标：动作收进菜单后，状态必须仍然可见（可点 = 取消该项） */
+.vc-search-hit-mark {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-md); line-height: 1; padding: 2px 6px;
+	border-radius: var(--p01-vc-radius-md, 4px); cursor: pointer; font-family: inherit;
+	border: 1px solid color-mix(in srgb, var(--p01-vc-amber) 45%, transparent);
+	background: color-mix(in srgb, var(--p01-vc-amber) 14%, transparent); color: var(--p01-vc-amber);
+}
+.vc-search-hit-mark:hover { background: color-mix(in srgb, var(--p01-vc-amber) 24%, transparent); }
+/* ══════════════ 搜索结果反馈 · 批次 3（2026-10-06）：沉底条 + 「你的判断」统计页 ══════════════ */
+/* 沉底提示条：判为「不相关」的条目排到列表末尾，最容易被 MAX_RENDERED(300) 截掉。
+   没有这个出口，用户判过"这条没用"却连它沉到哪都看不到、更无法发现"我判错过"。 */
+.vc-search-sunk {
+	display: flex; align-items: center; gap: var(--p01-vc-space-8); flex-wrap: wrap;
+	margin-top: var(--p01-vc-space-8); padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	border-radius: var(--p01-vc-radius-md);
+	border: 1px dashed color-mix(in srgb, var(--p01-vc-clay) 40%, transparent);
+	background: color-mix(in srgb, var(--p01-vc-clay) 6%, transparent);
+	font-size: var(--p01-vc-fs-md); color: var(--text-muted);
+}
+.vc-search-sunk-btn {
+	flex: 0 0 auto; padding: 2px 10px; border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer; font-family: inherit; font-size: var(--p01-vc-fs-md);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 45%, transparent);
+	background: transparent; color: var(--p01-vc-clay-text);
+}
+.vc-search-sunk-btn:hover { background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent); }
+/* 「你的判断」：结论句置顶 —— 回答"我判错过多少"，不是炫数字 */
+.vc-search-fbstat-head {
+	padding: 8px 10px; margin-bottom: var(--p01-vc-space-8);
+	border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+	background: color-mix(in srgb, var(--p01-vc-amber) 8%, transparent);
+	font-size: var(--p01-vc-fs-md); line-height: 1.55; color: var(--text-normal);
+}
+.vc-search-fbstat-grid {
+	display: grid !important;
+	grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important;
+	gap: var(--p01-vc-space-8) !important;
+}
+.vc-search-fbstat-cell {
+	display: flex !important; flex-direction: column !important; align-items: center !important;
+	/* ⚠️ gap 必须走令牌：设计令牌护栏会拦裸值（本次实测被拦过一次） */
+	gap: var(--p01-vc-space-2) !important; padding: 8px 6px !important;
+	border-radius: var(--p01-vc-radius-md) !important;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+.vc-search-fbstat-val { font-size: var(--p01-vc-fs-xl); font-weight: 700; line-height: 1.2; color: var(--text-normal); }
+.vc-search-fbstat-lbl { font-size: var(--p01-vc-fs-2xs); color: var(--text-muted); }
+.vc-search-fbstat-hint { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); text-align: center; line-height: 1.3; }
+.vc-search-fbstat-tip {
+	margin-top: var(--p01-vc-space-8); font-size: var(--p01-vc-fs-xs); color: var(--text-faint); line-height: 1.55;
+}
+.vc-search-fbstat-actions { margin-top: var(--p01-vc-space-8); display: flex; gap: var(--p01-vc-space-8); }
+.vc-search-hit-snips { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); margin-top: 4px; }
+/* 结果元数据徽标：评分 / 阅读状态 / 标签数 */
+.vc-search-hit-badges { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-xs); margin-top: 4px; }
+.vc-search-hit-badge {
+	font-size: var(--p01-vc-fs-2xs); padding: 0 6px; border-radius: var(--p01-vc-radius-md); line-height: 1.6;
+	border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-faint);
+}
+.vc-search-hit-badge.is-rating { color: var(--p01-ds-color-amber); border-color: var(--p01-ds-color-amber); }
+.vc-search-hit-badge.is-status { color: var(--p01-vc-moss-text); border-color: var(--p01-vc-moss); }
+.vc-search-hit-badge.is-tag { color: var(--text-muted); }
+/* 标题模式卡片：主标题=命中标题，副行=文件路径，右侧=层级 */
+.vc-search-hit-card.is-titlehit { border-left-color: var(--p01-vc-moss); }
+.vc-search-title-lv {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-xs); font-weight: 600; padding: 1px 7px; border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--p01-vc-moss); color: var(--p01-vc-moss-text);
+}
+.vc-search-hit-sub { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); margin-top: 3px; }
+.vc-search-hit-path { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); word-break: break-all; }
+/* 空态即入口：最近搜索（点一下即可复用） */
+.vc-search-empty { display: flex; flex-direction: column; gap: var(--p01-vc-space-8); padding: 12px 4px; }
+.vc-search-empty-label { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); }
+.vc-search-empty-hint { font-size: var(--p01-vc-fs-md); color: var(--text-muted); }
+.vc-search-empty-browse {
+	align-self: flex-start; font-size: var(--p01-vc-fs-md); padding: 5px 11px; border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer; font-family: inherit; border: 1px solid var(--p01-vc-moss);
+	background: var(--background-primary); color: var(--p01-vc-moss-text);
+}
+.vc-search-empty-browse:hover { background: color-mix(in srgb, var(--p01-vc-moss) 10%, var(--background-primary)); }
+.vc-search-history { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
+.vc-search-history-item {
+	font-size: var(--p01-vc-fs-md); padding: 4px 10px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-history-item:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+/* 搜索历史条目：主体 + 置顶 / 删除 */
+.vc-search-empty-head { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; }
+.vc-search-hist-item { display: inline-flex; align-items: center; gap: var(--p01-vc-space-2); }
+.vc-search-hist-item.is-pinned .vc-search-history-item { border-color: var(--p01-vc-moss); }
+.vc-search-hist-pin,
+.vc-search-hist-del {
+	font-size: var(--p01-vc-fs-xs); padding: 2px 7px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-faint);
+}
+.vc-search-hist-pin:hover { color: var(--p01-vc-moss-text); border-color: var(--p01-vc-moss); }
+.vc-search-hist-del:hover { color: var(--p01-vc-clay-text); border-color: var(--p01-vc-clay); }
+/* 「⋯」溢出菜单（2026-10-25 起桌面也显示：排序 / 片段清单 / 展开全部段落 / 重建缓存都收在这里） */
+.vc-search-morebtn { display: inline-flex; }
+.vc-search-overflow {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-xs);
+	padding: 6px 8px; border-radius: var(--p01-vc-radius); background: var(--background-secondary);
+}
+.vc-search-overflow-item {
+	text-align: left; font-size: var(--p01-vc-fs-md); padding: 7px 10px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid transparent; background: transparent; color: var(--text-normal);
+}
+.vc-search-overflow-item:hover { background: var(--background-primary); border-color: var(--p01-vc-moss); }
+.vc-search-overflow-item.is-active { color: var(--p01-vc-moss-text); font-weight: 600; }
+.vc-search-hit-snip {
+	/* 2026-10-25 用户反馈「略微增大命中正文」：md(12px) → lg(13px)，只大一号不破排版 */
+	font-size: var(--p01-vc-fs-lg); line-height: 1.55; color: var(--text-muted);
+	/* 每段最多 2 行，避免"展示太多"把列表撑爆 */
+	display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.vc-search-hit-snip.is-expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* 结果工具条 + 按文件聚合（Obsidian 风格） */
+.vc-search-resultsbar { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); align-items: center; }
+.vc-search-filegroup {
+	display: flex; flex-wrap: wrap; align-items: center; gap: var(--p01-vc-space-8);
+	margin-top: 6px; padding: 4px 2px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	/* 折叠交互：整行可点（Obsidian 风格） */
+	cursor: pointer; user-select: none;
+}
+.vc-search-filegroup-name { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-normal); }
+.vc-search-filegroup-path { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); word-break: break-all; }
+.vc-search-filegroup:hover .vc-search-filegroup-name { color: var(--p01-vc-moss-text); }
+.vc-search-filegroup.is-collapsed { border-bottom-style: dashed; }
+.vc-search-filegroup-toggle { font-size: var(--p01-vc-fs-2xs); line-height: 1; color: var(--text-faint); width: 10px; text-align: center; }
+/* 文件内命中次数：右对齐（Obsidian 风格） */
+.vc-search-filegroup-count {
+	margin-left: auto; padding-left: 8px;
+	font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+/* BM25 匹配度徽标（2026-11-18）：让"为何这篇排最前"可见。弱色小胶囊，不抢文件名。 */
+.vc-search-filegroup-rel {
+	flex: 0 0 auto;
+	padding: 0 6px;
+	font-size: var(--p01-vc-fs-2xs);
+	line-height: 1.6;
+	border-radius: var(--p01-vc-radius-md);
+	color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+/* 标题行弹性占位：分组模式无文件名时把「复制 / 收藏」推到右侧，同时让「展开」留在最左 */
+.vc-search-hit-headfill { flex: 1 1 auto; min-width: 0; }
+/* 「展开整段」并入标题行（原先在正文下方独占一行 → 浪费高度）；flex:0 0 auto 防被长文件名挤扁。
+   2026-10-25 与 ⋯ 一起改幽灵样式：两者在同一行，只给 ⋯ 去框会显得不一致 */
+.vc-search-hit-expand {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-xs); padding: 1px 8px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid transparent !important; background: transparent !important; box-shadow: none !important;
+	color: var(--text-muted) !important;
+}
+.vc-search-hit-expand:hover { color: var(--text-normal) !important; background: var(--background-secondary) !important; }
+.vc-search-hit-expand.is-expanded { color: var(--p01-vc-moss-text); }
+/* 底部低频动作 */
+.vc-search-foot { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); justify-content: center; }
+.vc-search-more {
+	font-size: var(--p01-vc-fs-md); padding: 5px 14px; border-radius: var(--p01-vc-radius);
+	cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary); color: var(--text-muted);
+}
+.vc-search-more:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+.vc-search-more.is-active { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+/* 收藏夹：两个分页签（搜索式 / 笔记） */
+.vc-search-saved { background: var(--background-primary); }
+.vc-search-tabs { display: flex; gap: var(--p01-vc-space-sm); flex-wrap: wrap; }
+.vc-search-tab {
+	font-size: var(--p01-vc-fs-md); padding: 4px 10px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-primary); color: var(--text-muted);
+}
+.vc-search-tab.is-active { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+.vc-search-tabbody { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-search-saved-empty { font-size: var(--p01-vc-fs-md); color: var(--text-faint); }
+.vc-search-saved-row { display: flex; align-items: center; gap: var(--p01-vc-space-sm); }
+.vc-search-saved-name {
+	flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	font-size: var(--p01-vc-fs-md); padding: 3px 8px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-normal);
+}
+.vc-search-saved-name:hover { border-color: var(--p01-vc-moss); color: var(--text-normal); }
+.vc-search-saved-sum {
+	flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	font-size: var(--p01-vc-fs-xs); color: var(--text-faint);
+}
+.vc-search-saved-del {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-xs); padding: 2px 7px; border-radius: var(--p01-vc-radius-md); cursor: pointer; font-family: inherit;
+	border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-faint);
+}
+.vc-search-saved-del:hover { color: var(--p01-vc-clay-text); border-color: var(--p01-vc-clay); }
+.vc-search-phrasepanel { margin-top: 6px; }
+.vc-search-phraserow { display: flex; gap: var(--p01-vc-space-sm); margin-bottom: 6px; }
+.vc-search-phraseitem {
+	display: flex; align-items: center; gap: var(--p01-vc-space-sm);
+	padding: 4px 6px; margin-bottom: 4px; border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+}
+.vc-search-phrasetext {
+	flex: 1 1 auto; min-width: 0; font-size: var(--p01-vc-fs-md); color: var(--text-muted);
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-search-phraseempty { font-size: var(--p01-vc-fs-md); color: var(--text-faint); }
+/* 「显示更多」到达渲染上限后的提示（不是错误，是指引收窄条件） */
+.vc-search-morelimit {
+	font-size: var(--p01-vc-fs-md); color: var(--text-faint); line-height: 1.6;
+	padding: 8px 10px; border-radius: var(--p01-vc-radius);
+	background: var(--background-secondary);
+	border: 1px dashed var(--background-modifier-border);
+}
+/* 搜索中骨架屏：避免大库检索时结果区一片空白、像卡死 */
+.vc-search-skeleton { padding: 6px 0; }
+.vc-search-skelrow {
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-sm);
+	padding: 8px 10px; margin-bottom: 6px; border-radius: var(--p01-vc-radius);
+	border: 1px solid var(--background-modifier-border);
+}
+.vc-search-skelline {
+	height: 8px; border-radius: var(--p01-vc-radius-xs);
+	background: linear-gradient(
+		90deg,
+		var(--background-secondary) 25%,
+		var(--background-modifier-border) 37%,
+		var(--background-secondary) 63%
+	);
+	background-size: 400% 100%;
+	animation: vc-search-shimmer 1.2s ease-in-out infinite;
+}
+.vc-search-skelline.is-title { width: 42%; height: 10px; }
+/* 搜索结果「重 ×N」徽标：与片段模式「重复 N」同源琥珀，点一下在同组重复结果间跳转 */
+.vc-search-hit-badge.is-dup {
+	color: var(--text-on-accent); background: var(--p01-vc-clay, var(--p01-ds-color-tan));
+	border-color: var(--p01-vc-clay, var(--p01-ds-color-tan)); font-weight: 600; cursor: pointer;
+}
+.vc-search-hit-badge.is-dup:hover { filter: brightness(1.08); }
+/* 重复组卡片：左侧一条琥珀强调，信息不丢但不抢阅读 */
+.vc-search-hit-card.is-dup-group {
+	box-shadow: inset 3px 0 0 0 var(--p01-vc-clay, var(--p01-ds-color-tan));
+}
+/* 片段主体：标题行 + 来源行（来源可点开） */
+.vc-search-phrasemain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--p01-vc-space-1); }
+.vc-search-phrasesrc {
+	font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); cursor: pointer;
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-search-phrasesrc:hover { color: var(--text-accent); text-decoration: underline; }
+.vc-search-phrasenote {
+	font-size: var(--p01-vc-fs-md); padding: 2px 6px; border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary); color: var(--text-normal);
+}
+/* ===== 261111 视图侧批次 D：状态可见性 / 分组头 / 浮条关闭 =====
+   统一用主题变量与既有令牌；这些覆盖只补「看不清 / 分不清 / 关不掉」三类问题，不改数据结构。 */
+/* VC-07：选中态同时认 class 与 aria-pressed —— class 若被别的路径清掉，
+   只剩文案变化会让人判断不出范围（2026-11-13 用户复反馈）。 */
+.vc-search-toolbtn.is-active,
+.vc-search-toolbtn[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 var(--p01-vc-space-1) var(--text-on-accent);
+	text-decoration-line: underline;
+	text-decoration-style: solid;
+	text-underline-offset: var(--p01-vc-space-2);
+}
+/* VC-08：组头底色绝不能用 --background-primary —— 它与命中卡片同色
+   （真渲染实测亮色 var(--p01-ds-color-white) / 暗色 #1e1e1e，组头 24.6px 只剩一根 4px 细条），
+   吸顶了也看不出「换文件了」。淡强调底 + 粗色条 + 顶边 + 文件图标，亮暗双主题实测可辨。 */
+.vc-search-filegroup {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	flex-wrap: nowrap;
+	min-width: 0;
+	background: var(--background-secondary);
+	background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary));
+	border-left: var(--p01-vc-space-6) solid var(--interactive-accent);
+	border-top: var(--p01-vc-space-2) solid var(--interactive-accent);
+	border-radius: 0;
+	padding: var(--p01-vc-space-8);
+	margin-top: var(--p01-vc-space-12);
+}
+.vc-search-filegroup:first-child { margin-top: 0; }
+/* 文件图标：「已经到另一篇文档」的非颜色线索，快速滑动时比细色条更易捕捉。 */
+.vc-search-filegroup-icon {
+	flex: 0 0 auto;
+	color: var(--interactive-accent);
+	font-size: var(--p01-vc-fs-xl);
+	line-height: 1;
+}
+.vc-search-filegroup-name,
+.vc-search-filegroup-path,
+.vc-search-filegroup .vc-search-hit-badges {
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-search-filegroup-name { flex: 0 1 auto; font-size: var(--p01-vc-fs-lg); font-weight: 700; }
+.vc-search-filegroup-path { flex: 1 1 auto; }
+.vc-search-filegroup .vc-search-hit-badges { flex: 0 1 auto; }
+.vc-search-filegroup-count { flex: 0 0 auto; }
+/* ===== A2 边框减法 2026-11-30：普通操作去框、信息去壳（不动 class 名 / DOM，测试门禁安全） ===== */
+/* chip 行三颗按钮：描边淡底→无框文字，hover/focus 才给淡底。触摸端不隐藏，只降噪 */
+.vc-search-chip-btn { border: none !important; background: transparent !important; color: var(--text-faint) !important; padding: 2px 6px; }
+.vc-search-chip-btn:hover, .vc-search-chip-btn:focus-visible { color: var(--text-normal) !important; background: var(--background-modifier-hover) !important; border-radius: var(--p01-vc-radius-md); }
+/* 「清除全部」虚线框→quiet 文字 */
+.vc-search-chipclear { border: none !important; background: transparent !important; color: var(--text-faint) !important; }
+.vc-search-chipclear:hover { color: var(--p01-vc-clay-text) !important; background: var(--background-modifier-hover) !important; }
+/* 底部普通操作：复制格式/复制范围/复制全部/清空——描边→无框文字（「检索」实心唯一保留） */
+.vc-search-op, .vc-search-more:not(.is-active) { border: none !important; background: transparent !important; color: var(--text-muted) !important; }
+.vc-search-op:hover, .vc-search-more:not(.is-active):hover { color: var(--text-normal) !important; background: var(--background-modifier-hover) !important; }
+.vc-search-clearall { border: none !important; background: transparent !important; color: var(--text-muted) !important; }
+.vc-search-clearall:hover, .vc-search-clearall.is-arm { color: var(--p01-vc-clay-text) !important; background: var(--background-modifier-hover) !important; }
+/* 「清理失效收藏」虚线框→quiet 文字 */
+.vc-search-saved-clean { border: none !important; background: transparent !important; }
+.vc-search-saved-clean:hover { background: var(--background-modifier-hover) !important; }
+/* 口径说明「正在搜索：…」：浅底 + 左色条→纯灰字无壳（信息不是控件，第 5 级） */
+.vc-search-explain { background: transparent !important; border: none !important; padding: 0 !important; color: var(--text-faint) !important; }
+/* A2 实心唯一：高级面板/收藏面板的 segmented active 改淡底+强调文字，全页只留「检索」一颗实心 */
+.vc-search-mode.is-active, .vc-search-preset.is-on, .vc-search-seg-btn.is-active, .vc-search-tab.is-active, .vc-search-ghostbtn.is-active {
+  background: color-mix(in srgb, var(--p01-vc-moss) 14%, var(--background-primary)) !important;
+  color: var(--p01-vc-moss-text) !important;
+  border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, var(--background-modifier-border)) !important;
+  font-weight: 600;
+}
+/* ===== V6b（2026-12-05）：高级搜索 · 顶卡化 + 通用件对齐 =====
+   搜索视图本身已经齐了通用件：骨架（.vc-search-skeleton）、空态、命中卡（.vc-search-hit-card）、
+   虚拟化（content-visibility）。缺的只是「工具栏裸铺」——输入行、按钮行、标签行、溢出面板
+   直接摊在视图底色上，和下面的命中卡不是一个物种。这一段只给工具栏一张白卡，不动结构。 */
+.vc-search-toolbar {
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--p01-vc-radius-lg);
+  padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
+  box-shadow: 0 1px 2px rgba(47, 58, 44, 0.05);
+  gap: var(--p01-vc-space-6);
+}
+/* 卡内输入行：输入框本体已经有边，行内不再叠间距 */
+.vc-search-toolbar .vc-search-inputrow { gap: var(--p01-vc-space-6); }
+/* 按钮行：允许换行，窄栏下不横向溢出 */
+.vc-search-toolbar .vc-search-btnrow { flex-wrap: wrap; gap: var(--p01-vc-space-4) var(--p01-vc-space-6); }
+/* 高级面板在卡外，仍用分节底；命中区的结果条与底栏收边 */
+.vc-search-resultsbar { padding-top: var(--p01-vc-space-2); }
+.vc-search-foot, .vc-search-actionbar { border-top: 1px solid var(--background-modifier-border); padding-top: var(--p01-vc-space-8); }
+/* ===== 手动标记弹窗 ===== */
+.vc-modal-hint { font-size: var(--p01-vc-fs-md); opacity: 0.75; margin: 0 0 12px 0; }
+/* ===== 跨文件重复删除（预览骨架） ===== */
+.vc-cfdup-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); margin: 6px 0 12px; }
+.vc-cfdup-row { display: flex; align-items: flex-start; gap: var(--p01-vc-space-8); padding: 6px 8px; border-radius: var(--p01-vc-radius-md); background: var(--background-secondary); }
+.vc-cfdup-radio { flex: none; margin-top: 3px; }
+.vc-cfdup-meta { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); min-width: 0; }
+.vc-cfdup-path { font-weight: 600; font-size: var(--p01-vc-fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-cfdup-snip { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-modal-actions { display: flex; gap: var(--p01-vc-space-8); justify-content: flex-end; }
+.vc-modal-actions button { padding: 6px 14px; border-radius: var(--p01-vc-radius-md); border: 1px solid var(--background-modifier-border); background: var(--background-modifier-hover); cursor: pointer; }
+.vc-modal-actions button:hover { border-color: var(--interactive-accent); }
+/* ── ④ P7 收编所需的收尾样式（原本靠 JS 内联，这次落进共享层） ── */
+
+/* 通用文本输入（PromptModal）：宽度跟随外壳，不再写 100% !important */
+.vc-prompt-input {
+	width: 100%;
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, var(--text-faint));
+	border-radius: var(--p01-vc-radius-md);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--p01-vc-fs-lg);
+}
+.vc-prompt-input:focus-visible {
+	border-color: var(--p01-vc-moss);
+	outline: none;
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--p01-vc-moss) 30%, transparent);
+}
+/* 窄屏：让出 Obsidian 手机端底部工具栏（--vc-bottom-safe），并允许更宽的单行文案 */
+@media (max-width: 640px) {
+.vc-search-return {
+		right: 10px;
+		left: auto;
+		bottom: var(--p01-vc-bottom-safe);
+		max-width: calc(100vw - 20px);
+	}
+}
+/* 移动端紧凑：筛选控件纵向铺满、分组/分段可换行（C5 移动端） */
+@media (max-width: 640px) {
+.vc-search-custom { flex-direction: column; align-items: stretch; }
+.vc-search-valuewrap { flex: 1 1 100%; }
+.vc-search-value,
+	.vc-search-kwinput { flex: 1 1 100%; min-width: 0; }
+.vc-search-seg { flex-wrap: wrap; }
+.vc-search-hit-name { white-space: normal; overflow: visible; }
+/* 条件行：折行（操作数独占一行）+ 44px 触控目标 */
+	.vc-search-row { align-items: flex-start; row-gap: var(--p01-vc-space-4); min-height: 44px; }
+.vc-search-row-text { flex: 1 1 100%; white-space: normal; overflow: visible; }
+.vc-search-row-conn { height: 32px; }
+.vc-search-row-btn,
+	.vc-search-row-check,
+	.vc-search-row-grouptoggle { min-height: 32px; min-width: 32px; }
+.vc-search-tag { min-height: 32px; }
+.vc-search-tagrow,
+	.vc-search-tags-head,
+	.vc-search-rows-head { row-gap: var(--p01-vc-space-6); }
+.vc-search-folders,
+	.vc-search-relpresets { row-gap: var(--p01-vc-space-6); }
+/* 贴底栏按钮：撑满、够大 */
+	.vc-search-actions { justify-content: stretch; }
+.vc-search-go,
+	.vc-search-clearall { flex: 1 1 45%; min-height: 44px; }
+.vc-search-actionbar { padding: var(--p01-vc-space-8); }
+/* ⋯ 菜单化：二级控件条收进 ⋯，主区只留搜索框 + 两个按钮 */
+	.vc-search-morebtn { display: inline-flex; }
+.vc-search-tags-head,
+	.vc-search-rows-head { display: none; }
+.vc-search-hist-pin,
+	.vc-search-hist-del { min-height: 32px; }
+.vc-search-hit-more { display: inline-flex; }
+/* 命中卡头部按钮：改成「幽灵按钮」——透明底 / 无边框 / 取消系统撑开的宽度。
+	   原先被系统 button 样式渲染成大方块，移动端视觉重量压过正文（用户 2026-09-28 反馈）。 */
+	.vc-search-hit-expand,
+	.vc-search-hit-more {
+		display: inline-flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		width: auto !important;
+		min-width: 0 !important;
+		height: 32px !important;
+		min-height: 32px !important;
+		padding: 0 8px !important;
+		font-size: var(--p01-vc-fs-md) !important;
+		line-height: 1 !important;
+		border: 1px solid transparent !important;
+		border-radius: var(--p01-vc-radius) !important;
+		background: transparent !important;
+		color: var(--text-muted) !important;
+		box-shadow: none !important;
+	}
+/* 展开态 / 菜单打开态：只靠颜色提示，不再回填深色底 */
+	.vc-search-hit-expand.is-expanded { color: var(--p01-vc-moss-text) !important; }
+.vc-search-hit-more.is-open {
+		color: var(--text-on-accent) !important;
+		background: var(--p01-vc-moss) !important;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+.vc-search-skelline { animation: none; }
+}
+@media (max-width: 640px) {
+.vc-search-phraseitem { flex-wrap: wrap; }
+.vc-search-phrasetext { flex: 1 1 100%; white-space: normal; overflow: visible; }
+}
+/* ============================================================
+   VC-06（2026-11-12）：高级搜索移动端偶发横向撑破
+   病根：命中名 / 文件组路径等长文本在窄屏放开 white-space 后没有断词点，
+   flex 子项又保留 min-width:auto 下限 → 偶发把整页撑出视口。
+   ============================================================ */
+@media (max-width: 640px) {
+.vc-search-view {
+		width: 100%;
+		min-width: 0;
+		overflow-x: clip;
+	}
+.vc-search-view .vc-search-hit-name,
+	.vc-search-view .vc-search-row-text,
+	.vc-search-view .vc-search-filegroup-name,
+	.vc-search-view .vc-search-filegroup-path,
+	.vc-search-view .vc-search-chip-text {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+}
+@media (max-width: 640px) {
+.vc-search-filegroup-path,
+	.vc-search-filegroup .vc-search-hit-badges { display: none; }
+}
+@media (max-width: 500px) {
+.vc-search-toolbar { padding: var(--p01-vc-space-8); }
+.vc-search-toolbar .vc-search-toolbtn { min-height: 30px; }
+}

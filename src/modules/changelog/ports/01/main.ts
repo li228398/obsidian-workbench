@@ -15,7 +15,15 @@
 
 import type { App, MarkdownPostProcessorContext } from "obsidian";
 import type { ChangeSource } from "./models";
-import type { ReadingPlan, NoteGroup, IncompleteNotesSettings } from "./settings";
+import type {
+  ReadingPlan,
+  NoteGroup,
+  IncompleteNotesSettings,
+  SavedSearch,
+  SavedPhrase,
+  FavoriteNote,
+  SearchHistoryItem,
+} from "./settings";
 
 export default interface VaultChangelog {
   app: App;
@@ -50,6 +58,25 @@ export default interface VaultChangelog {
     pinnedGroups?: Record<string, string>;
     /** 标签树「忽略的标签」 */
     tagTreeIgnoreTags?: string[];
+    /**
+     * 高级搜索（M3-13）读写的 7 个结构化字段 + 排除文件夹。它们都**在视图内可写**
+     * （存片段、存搜索式、星标笔记、记历史、忽略重复、排除文件夹），所以：
+     *   · **不写成可选**：视图里是 `settings.favoriteNotes.find(...)` 这种无判空调用，
+     *     写成可选当场 TS2532/TS18048（实测 20 余处）；旧 settings 里它们本就是必填。
+     *   · **元素用 `any` 不写形状**：这些结构（FavoriteNote / SavedSearch / SearchFeedback…）
+     *     的权威定义在各自模块里，抄一份到 shim 会与真类型对不上（实测 TS2322 双向报），
+     *     而 `any[]` 已足够让 `.filter((x) => x.hash)` 拿到上下文类型（不再 TS7006）。
+     *   · 值必须走 host 的 `STATE_FIELDS`，否则 saveSettings 整表覆盖时静默丢。
+     */
+    savedPhrases: any[];
+    /** 收藏的搜索式：`s.chips.filter((c) => …)` 要元素形状（`c.kind`/`c.value`），写成 `any` 会落 TS7006 */
+    savedSearches: SavedSearch[];
+    favoriteNotes: any[];
+    searchHistory: any[];
+    searchFeedback: any[];
+    searchDupIgnored: any[];
+    /** 排除文件夹（旧 settings.ts:1125 默认 `[".obsidian", ".trash", ".repo-dashboard"]`） */
+    ignoreFolders: string[];
     [key: string]: any;
   };
   /**
@@ -70,5 +97,16 @@ export default interface VaultChangelog {
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
   ): void;
   registerEvent(eventRef: any): void;
+  /**
+   * 待查片段的三个写入口（M3-13）。实现不在视图里、也不在旧 `settings.ts` 里，
+   * 而在旧主类 `main.ts:1412/1574/1581` —— 属**宿主层重写**（照抄逻辑，只换拿依赖的方式）：
+   * 抄进 `host.ts`，并把 `savedPhrases` 挂到 host 上（视图调的是 `plugin.addSavedPhrase`）。
+   */
+  addSavedPhrase(
+    text: string,
+    opts?: { sourcePath?: string; note?: string },
+  ): Promise<{ ok: boolean; reason?: string; truncated?: boolean }>;
+  removeSavedPhrase(id: string): Promise<void>;
+  renameSavedPhrase(id: string, note: string): Promise<void>;
   [key: string]: any;
 }

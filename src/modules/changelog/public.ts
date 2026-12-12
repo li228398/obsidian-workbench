@@ -58,6 +58,17 @@ export interface ChangelogAppPort {
      * 只读遍历，不创建/不迁移 leaf。
      */
     getLeavesOfType(type: string): Array<{ view: unknown }>;
+  /**
+   * 订阅 workspace 事件（M3-13 加）。高级搜索用 `registerEvent(app.workspace.on("active-leaf-change"/"layout-change"))`
+   * 让「回到搜索」胶囊跟着活动文档显隐。视图自己写了 `typeof ws.on === "function"` 的探测，
+   * 缺了不崩；但那是**为老版本/桩留的**，不是给我们的 —— 这里给真的，胶囊才会真的跟。
+   */
+  on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
+  /**
+   * 把某个 leaf 设为活动 leaf（M3-13 加）。高级搜索点结果时若目标笔记已打开，
+   * 走 `setActiveLeaf(existing, { focus: true })` 切过去 —— 这行**没有判空**，缺了就抛。
+   */
+  setActiveLeaf(leaf: unknown, opts?: { focus?: boolean }): void;
   };
 }
 
@@ -103,6 +114,17 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       iterateAllLeaves: (callback) => app.workspace.iterateAllLeaves((leaf) => callback(leaf)),
       openLinkText: (linktext, sourcePath, newLeaf) => app.workspace.openLinkText(linktext, sourcePath, newLeaf),
       getLeavesOfType: (type) => app.workspace.getLeavesOfType(type) as unknown as Array<{ view: unknown }>,
+      // M3-13：事件订阅与焦点切换。两者都只读/只切焦点，不碰文件。
+      // `workspace.on` 在 Obsidian 里是按事件名重载的联合签名，传 `string` 过不了重载检查；
+      // 这里按"注册一个任意事件"的窄形状收口，EventRef 原样交回（视图用 registerEvent 退订）。
+      on: (name, callback) =>
+        (
+          app.workspace as unknown as {
+            on(event: string, cb: (...data: unknown[]) => unknown): EventRef;
+          }
+        ).on(name, callback),
+      setActiveLeaf: (leaf, opts) =>
+        app.workspace.setActiveLeaf(leaf as Parameters<typeof app.workspace.setActiveLeaf>[0], opts),
     },
   };
 }

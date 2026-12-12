@@ -20,6 +20,7 @@ import { KnowledgeMapView } from "./ports/01/views/knowledge-map-view.ts";
 import { ChangelogExplorerView } from "./ports/01/views/changelog-explorer-view.ts";
 import { CalendarView } from "./ports/01/views/calendar-view.ts";
 import { OutlineByDateView } from "./ports/01/views/outline-by-date-view.ts";
+import { AiSearchView } from "./ports/01/views/ai-search-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -185,8 +186,21 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "大纲按日期",
       );
 
+      // M3-13：高级搜索（01 最大的单视图之一，视图本体 182.8KB）。闭包 26 文件、边际 11 个 236KB。
+      // 这批和前几件不同之处在于：它**直接调 `plugin.<业务方法>`**（`addSavedPhrase` / `removeSavedPhrase` /
+      // `renameSavedPhrase`）。这三个方法在旧主类 `main.ts:1412/1574/1581`，既不在设置系统也不在任何被搬模块里，
+      // 所以按 M2-11 的做法**抄进 host**（逐句照抄，只换拿依赖的方式）。
+      // 宿主面同时扩了两项：`workspace.on`（"回到搜索"胶囊跟活动文档显隐）与 `setActiveLeaf`
+      // （点结果时切到已打开的 leaf；这行旧代码**没有判空**，缺了就抛）。
+      // 13 个结构化设置字段全进 STATE_FIELDS —— 它们都在视图内可写，漏一个就是"刚存的搜索式刷新后不见了"。
+      ctx.views.register(
+        "vault-changelog-ai-search",
+        (leaf) => new AiSearchView(leaf as WorkspaceLeaf, host as never),
+        "高级搜索",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 16/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期）",
+        "模块壳就位 · 01 搬迁件 17/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索）",
       );    },
     onunload(): void {
       for (const off of disposers) off();

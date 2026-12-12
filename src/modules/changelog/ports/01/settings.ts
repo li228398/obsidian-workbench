@@ -45,8 +45,7 @@ export interface NoteGroup {
   order: number;
 }
 
-/** 未完成笔记视图的配置（逐字段抄自旧 settings.ts:112） */
-export interface IncompleteNotesSettings {
+/** 未完成笔记视图的配置（逐字段抄自旧 settings.ts:112） */export interface IncompleteNotesSettings {
   /** 单篇目标字数（默认 20000），低于此值的笔记视为「未完成」 */
   targetWords: number;
   /** 排除的文件夹（相对 vault 根），其下笔记不计入达标考核 */
@@ -59,6 +58,64 @@ export interface IncompleteNotesSettings {
   cardsCollapsed?: boolean;
   /** 头部卡是否收起 */
   headerCollapsed?: boolean;
+}
+
+/**
+ * 高级搜索（M3-13 加）。这四个是 `ai-search-view.ts` 从 `../settings` 里**真值 + 类型**一起拿的：
+ *   `import { HISTORY_MAX, type CopyFormat, type CopyScope, type SavedSearch } from "../settings"`。
+ * 值只有一个常量（`HISTORY_MAX = 12`，抄旧 settings.ts:872），类型只声明形状、不抄逻辑。
+ * 三个被引用的子类型用 `import type` 从各自的真实归属文件取（编译期擦掉，不进包、不违规）。
+ */
+import type { MatchMode } from "./core/search-scan";
+import type { ExprLevel } from "./core/search-expr";
+import type { FilterChip } from "./core/search-filter";
+
+/** 搜索历史最多留几条（旧 settings.ts:872） */
+export const HISTORY_MAX = 12;
+
+/** 「复制全部」的格式：wiki 链接 / 纯路径 / markdown 链接 */
+export type CopyFormat = "wiki" | "path" | "md";
+
+/** 「复制全部」的范围：all = 全部命中；visible = 当前已显示 */
+export type CopyScope = "all" | "visible";
+
+/** 收藏的搜索式（逐字段抄旧 settings.ts:902） */
+export interface SavedSearch {
+  id: string;
+  name: string;
+  query: string;
+  mode: MatchMode;
+  chips: FilterChip[];
+  /** 布尔分组：任一包含（OR）关键词 */
+  any?: string[];
+  /** 布尔分组：排除（NOT）关键词 */
+  none?: string[];
+  /** 布尔构建器的表达式树（新格式；旧数据无此字段时由 any/none 还原） */
+  expr?: ExprLevel;
+  /** 全段匹配：要求每个窗口都满足条件，而非"存在某个窗口满足" */
+  fullScope?: boolean;
+}
+
+/** 收藏的单条结果（旧 settings.ts:917） */
+export interface FavoriteNote {
+  path: string;
+  addedAt: string;
+}
+
+/** 一条搜索历史（旧 settings.ts:874） */
+export interface SearchHistoryItem {
+  text: string;
+  /** 置顶：始终排在前面，不被新搜索挤下去 */
+  pinned?: boolean;
+}
+
+/** 一条待查片段（旧主类 `addSavedPhrase` 写入的结构） */
+export interface SavedPhrase {
+  id: string;
+  text: string;
+  createdAt: string;
+  sourcePath?: string;
+  note?: string;
 }
 
 /**
