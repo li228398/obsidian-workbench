@@ -12,6 +12,7 @@ import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
 import { StatsViewWrapper } from "./ports/02/views/StatsView/index.tsx";
 import { StarMapViewWrapper } from "./ports/02/views/StarMapView/index.tsx";
 import { RecycleBinViewWrapper } from "./ports/02/views/RecycleBinView/index.tsx";
+import { FlomoViewWrapper } from "./ports/02/views/FlomoView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -88,7 +89,19 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "回收站",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 5/17（灯塔检索 + 笔记管家 + 统计视图 + 星图 + 回收站）");
+      // M3-30：闪念（flomo-view，02 第六个 React 视图，闭包 84 文件/新搬 34）。
+      // 无批量操作、无 Compose 直接渲染；写面只在缓存元数据（收藏/评分/复制次数/最近访问 →
+      // getCacheManager().updateBlockMeta 写 dynamic-data.json，M3-24 缓存链已就绪），不碰用户笔记。
+      // showEditModal / showDailyInspiration / showRandomRoamModal / openQuickCapture /
+      // promptDailyReviewIfNeeded 全是 `?.` 软调用，host 未接 → 降级不崩。
+      // 通道缺陷：io.ts 的 `import type { PastureData } from './model'` 不追 → 手工补搬 model.ts。
+      ctx.views.register(
+        "flomo-view",
+        (leaf) => new FlomoViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "闪念",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 6/17（灯塔检索 + 笔记管家 + 统计视图 + 星图 + 回收站 + 闪念）");
     },
     onunload(): void {
       for (const off of disposers) off();

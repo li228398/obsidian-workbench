@@ -1,0 +1,424 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/FlomoView/index.tsx · 命中类名 77 个 · 本轮新增规则 61 条（族内共 74 条，其余已在别的搬迁件里） · 变量 12 + 10 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-paper-bg --p02-hb-color-paper-dark --p02-hb-font-size-xl --p02-hb-hit-bg --p02-hb-hit-radius --p02-hb-hit-pad --p02-hb-radius-md --p02-hb-font-size-lg --p02-hb-font-size-xs --p02-hb-radius-lg --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-paper-bg: #fdfcf7;
+  --p02-hb-color-paper-dark: #f5efe8;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-hit-bg: var(--text-highlight-bg, rgba(251, 191, 36, 0.42));
+  --p02-hb-hit-radius: 2px;
+  --p02-hb-hit-pad: 0 1px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-bottom-safe: 0px;
+}
+.theme-dark {
+  --p02-hb-color-paper-dark: #1f2937;
+  --p02-hb-paper-bg: #4b5563;
+}
+/* ========== 暗色主题适配 ========== */
+.theme-dark {
+  --p02-hb-paper-bg: #374151;
+}
+.hb-card-body{padding:16px}
+.hb-card-title{font-size:14px;font-weight:700;color:var(--text-normal);margin:0 0 8px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hb-card-content{font-size:14px;line-height:1.6;color:var(--text-muted);word-break:break-word;white-space:pre-wrap;margin:0}
+.hb-card-content-compact{font-size:13px;line-height:1.7;color:var(--text-muted);word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.hb-card-header{padding:4px 12px;display:flex;align-items:center;justify-content:space-between}
+.hb-card-theme-label{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hb-card-footer{margin-top:12px;padding-top:10px;font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative}
+.hb-card-footer::before{content:"";position:absolute;top:0;left:10%;width:80%;height:1px;background:var(--background-modifier-border)}
+.hb-card-footer-item{display:inline-flex;align-items:center;gap:4px}
+.hb-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:12px;cursor:pointer;background:#8C4F2814;color:var(--text-muted);transition:background-color .15s}
+.hb-tag:hover{background:#8C4F2824}
+.hb-tag:active{transform:scale(.95);background:#8C4F2830}
+.hb-btn-action{padding:5px 7px;border-radius:4px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);transition:all 150ms;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px}
+.hb-btn-action:hover{background:var(--background-modifier-hover)}
+.hb-btn-action:active{transform:scale(.95)}
+.hb-card-left-bar{width:6px;border-radius:6px 0 0 6px;flex-shrink:0;transition:box-shadow .2s ease}
+.hb-tags-row{display:flex;flex-wrap:wrap;gap:6px}
+.hb-flomo-stat-card{background:var(--background-primary);border-radius:10px;padding:10px 6px;text-align:center;flex:1;min-width:0;border:1px solid var(--background-modifier-border)}
+.hb-flomo-stat-value{font-size:15px;font-weight:700;margin-top:3px;line-height:1.2}
+.hb-flomo-stat-label{font-size:11px;color:var(--text-muted);margin-top:2px}
+/* ========== 移动端无框按钮令牌（对应批注「按钮都去掉方框」） ========== */
+/* Obsidian 原生 button 写死 height: var(--input-height)（30px），所以只做外观令牌、
+   放开高度，触摸目标交给 min-height。用法：给按钮加 class="hb-btn-ghost"。
+   注意：田野 / 工坊的按钮样式内联在 FieldManorView.tsx 里（.fm-btn），那边要另加一份。 */
+.hb-btn-ghost {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  padding: 6px 10px !important;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: auto !important;
+  min-height: 32px;
+  line-height: 1.4;
+}
+.hb-btn-ghost:hover {
+  background: var(--background-modifier-hover) !important;
+  color: var(--text-normal);
+}
+.hb-btn-ghost:active { transform: scale(.97); }
+.hb-btn-ghost.is-active {
+  color: var(--interactive-accent);
+  background: var(--background-modifier-hover) !important;
+}
+/* 视图内高亮块卡片头部操作按钮背景 + 压缩顶部条高度 */
+.hb-card-header .hb-btn-action,
+.hb-card-header .hb-btn-action:hover,
+.hb-card-header .hb-btn-action:active {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 1px 4px !important;
+}
+/* 约束头部图标尺寸，避免移动端大图标把顶部条撑高 */
+.hb-card-header .hb-btn-action svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+/* 左侧抽屉遮罩 */
+.hb-left-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-start;
+  background: rgba(0, 0, 0, 0.5);
+  animation: hb-fade-in 0.25s ease-out;
+}
+/* 左侧抽屉主体 */
+.hb-left-drawer {
+  display: flex;
+  flex-direction: column;
+  width: 85%;
+  max-width: 380px;
+  height: 100%;
+  background: var(--background-primary);
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+  animation: hb-slideInLeft 0.3s ease-out;
+}
+/* 抽屉头部 */
+.hb-left-drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  flex-shrink: 0;
+}
+.hb-left-drawer-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.hb-left-drawer-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-xl);
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+.hb-left-drawer-close:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+/* 抽屉内容区 */
+.hb-left-drawer-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: calc(140px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+/* ========== 移动端顶部导航栏 ========== */
+.hb-mobile-topbar {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: env(safe-area-inset-top) 8px 0;
+  background: var(--background-primary);
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+  /* 2026-10-14：8px → 6px。三个图标按钮 + 搜索框在 360dp 上原来的间隙太浪费，
+     按钮又全是固定 44px 不收缩，搜索框被压到和按钮贴在一起（用户反馈"挤在一起"）。 */
+  gap: 6px;
+}
+.hb-mobile-topbar-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
+  color: var(--text-normal);
+  font-size: 20px;
+  cursor: pointer;
+  transition: all 150ms ease;
+  flex-shrink: 0;
+}
+.hb-mobile-topbar-btn:hover {
+  background: var(--background-modifier-hover);
+}
+.hb-mobile-topbar-btn:active {
+  transform: scale(0.95);
+  background: var(--background-modifier-hover);
+}
+.hb-mobile-topbar-title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-normal);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.hb-mobile-topbar-action {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-xl);
+  cursor: pointer;
+  transition: all 150ms ease;
+  flex-shrink: 0;
+}
+.hb-mobile-topbar-action:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+/* 内联搜索单行模式：搜索框占满顶栏剩余空间 */
+.hb-mobile-topbar-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.hb-mobile-topbar-search > div {
+  flex: 1;
+  min-width: 0;
+}
+.hb-mobile-topbar-search input {
+  width: 100%;
+}
+/* 移动端主屏内容区统一安全区 */
+.hb-mobile-main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+/* actionSlot 多按钮容器（2026-10-14）：原来复用单按钮的 .hb-mobile-topbar-action
+   （44px 固定宽），Flomo 顶栏放了 3 个按钮进去 → 132px 挤在 44px 容器里溢出重叠，
+   用户两次反馈「时间流按钮和筛选挤在一起」。改为自适应宽度 + 内部小 gap，
+   容器不收缩（flex-shrink:0），窄屏时由搜索框让步。 */
+.hb-mobile-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+/* 容器内的按钮比单按钮档小一号：360dp 上给搜索框留足空间 */
+.hb-mobile-topbar-actions .hb-mobile-topbar-action {
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
+}
+/* 抽屉底部的「⚙️ 更多工具」入口（2026-10-14：壳头在移动端不渲染后，工具菜单的落脚处）
+   HZ-19：原来是整块灰底长按钮 + 20px 上间距，看着像上一版残留；改成轻量文字行（无底色、左图标）。 */
+.hb-flomo-drawer-tools {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.hb-flomo-drawer-tools-btn {
+  width: 100%;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--hb-font-size-base);
+  text-align: left;
+  cursor: pointer;
+  min-height: 36px;
+}
+.hb-flomo-drawer-tools-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+/* HZ-17：长列表一键回顶（滚动超过一屏才出现，避开底部导航） */
+.hb-flomo-backtop {
+  position: fixed;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--text-normal);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  z-index: 40;
+  opacity: 0.9;
+}
+.hb-flomo-backtop:hover { opacity: 1; }
+/* 搜索高亮：卡片内匹配文字包裹 <mark class="hb-search-hit">（令牌见上方命中高亮统一块） */
+mark.hb-search-hit{
+  background-color: var(--p02-hb-hit-bg, var(--text-highlight-bg, rgba(251, 191, 36, 0.42)));
+  color: inherit;
+  border-radius: var(--p02-hb-hit-radius, 2px);
+  padding: var(--p02-hb-hit-pad, 0 1px);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* 星星只留评分行一处：隐藏卡片内重复星标（全局锁，不依赖组件内联 style） */
+.hb-random-roam-modal .hb-card-rating { display: none !important; }
+/* 计划引用按钮（卡片内） */
+.hb-card-footer button[title*="计划引用"],
+.hb-strata-content button[title*="计划引用"] {
+  white-space: nowrap;
+}
+/* 顶部主题色条：色相 = --hb-theme-color（React 卡片由 TSX inline 注入；callout 见 CalloutStyles） */
+.hb-card-header {
+  background: rgba(128, 128, 128, 0.08);
+  background: color-mix(in srgb, var(--hb-theme-color, #888888) var(--hb-skin-header-tint, 8%), transparent);
+}
+/* 正文 / 标题 */
+/* 标题必须比正文"重"：旧规则只有颜色，字号字重全靠 h3 默认值 → 卡片里标题和正文分不出来。
+   现在显式给出字号/字重/行高，并压住 margin（Obsidian 的 h3 默认带较大上下间距）。 */
+.hb-card-title {
+  color: var(--hb-skin-text, var(--text-normal));
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 0 0 10px;
+  letter-spacing: 0.01em;
+}
+.hb-card-content,
+.hb-card-content-compact,
+.hb-sidebar-content { color: var(--hb-skin-text, var(--text-muted)); }
+/* 底部信息区：文字色 + 分割线 */
+.hb-card-footer { color: var(--hb-skin-muted, var(--text-muted)); }
+.hb-card-footer::before { background: var(--hb-skin-divider, var(--background-modifier-border)); }
+/* 标签 chip 与卡片内操作按钮（深色 skin 下需要跟随提亮） */
+.hb-tag {
+  background: var(--hb-skin-chip, #6e768626);
+  color: var(--hb-skin-muted, var(--text-muted));
+}
+.highlight-block-card .hb-btn-action,
+.hb-sidebar-card .hb-btn-action { color: var(--hb-skin-muted, var(--text-muted)); }
+@media (pointer: coarse){
+.hb-btn-action{min-width:45px;min-height:45px}
+}
+@media (max-width: 768px){
+.hb-card-left-bar{width:4px!important;border-radius:6px 0 0 6px}
+.hb-card-header{padding:5px 12px}
+.hb-card-theme-label{font-size:var(--p02-hb-font-size-sm)}
+.hb-card-body{padding:12px}
+.hb-card-title{font-size:var(--hb-font-size-base);margin-bottom:6px}
+.hb-card-content{font-size:var(--hb-font-size-base)}
+.hb-card-footer{font-size:var(--p02-hb-font-size-xs);padding-top:8px;margin-top:10px;gap:10px}
+}
+@media (hover: none) and (pointer: coarse) {
+.hb-btn-ghost { min-height: 36px; padding: 8px 12px !important; }
+}
+/* ========== 移动端视图切换 Tab 栏 ========== */
+@media (max-width: 768px) {
+/* 跨视图滚动容器：在 Obsidian 移动端留出底部安全区，避免最后一行被原生工具栏覆盖 */
+  .hb-view-scroll {
+    padding-bottom: var(--p02-hb-bottom-safe);
+  }
+/* 导航壳头部：防止在移动端被挤压成窄条，或按钮意外垂直堆叠 */
+  .hb-nav-header {
+    width: 100%;
+    box-sizing: border-box;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+.hb-nav-header .hb-nav-left,
+  .hb-nav-header .hb-nav-actions {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+.hb-card-header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}
+/* ===== 移动端优化（按文档视图 / 侧边栏视图 / 高亮块卡片头部） ===== */
+@media (max-width: 768px) {
+/* 问题一：高亮块卡片头部压扁（同时收缩色条整体高度，而非只缩内部元素） */
+  .hb-card-header { padding: 1px 8px !important; gap: 4px !important; min-height: 0 !important; line-height: 1 !important; align-items: center !important; }
+/* 触屏设备 .hb-btn-action 被 @media(pointer:coarse) 强制 44px，导致色条偏高；此处缩小头部按钮 */
+  .hb-card-header .hb-btn-action,
+  .hb-card-header .hb-btn-action-touch {
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 2px !important;
+  }
+.hb-card-theme-label { font-size: var(--p02-hb-font-size-xs) !important; line-height: 1 !important; }
+/* 问题三：标签胶囊（TagFilter flat，所有视图共用） */
+  .hb-tag-pill { padding: 2px 7px !important; font-size: var(--p02-hb-font-size-xs) !important; line-height: 1.2 !important; }
+}
+/* 键盘弹起时的适配 */
+@media (max-height: 500px) {
+.hb-left-drawer-content {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+.hb-mobile-main-content {
+    padding-bottom: 0;
+  }
+}
+/* ========== 移动端 flomo 视图优化 ========== */
+@media (max-width: 768px) {
+.hb-mobile-main-content {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+.hb-flomo-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--background-primary);
+    padding: 4px 0 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--background-modifier-border);
+  }
+.hb-flomo-stat-card {
+    padding: 8px 6px !important;
+  }
+.hb-flomo-stat-value {
+    font-size: var(--p02-hb-font-size-xl) !important;
+  }
+}
