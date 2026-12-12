@@ -9,7 +9,8 @@ import { LinkHealthView } from "./ports/03/link-health-view.ts";
 import { AuthorSummaryView } from "./ports/03/author-summary-view.ts";
 import { MeaninglessLinkView } from "./ports/03/meaningless-link-view.ts";
 import { BookEntryView } from "./ports/03/book-entry-view.ts";
-import { createLegacyBridge, outlineSettingsItems } from "./legacy-bridge.ts";
+import { BookmarkView } from "./ports/03/bookmark-view.ts";
+import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
 import type { OutlineServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -94,6 +95,32 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         "短书籍",
       );
 
+      // 搬迁件（M2-5）：大纲收藏。它是第一个真正需要"活数据"的搬迁件 ——
+      // 构造器第一句就是 plugin.bookmarkStore，直接存成 this.store，所以这一项必须在。
+      // 它还给 plugin.bookmarkResolver 留了 `?.`：重定位那套服务本批没搬，
+      // 于是"重新定位/问题条目"这些按钮静默失效，其余交互照常。功能缺口记账，不假装。
+      ctx.views.register(
+        "heading-bookmarks-view",
+        (leaf) =>
+          new BookmarkView(
+            leaf as WorkspaceLeaf,
+            bridge({
+              services: {
+                headingIndex: services.headingIndex,
+                bookmarkStore: services.bookmarkStore,
+              },
+            }),
+          ),
+        "大纲收藏",
+      );
+
+      // 收藏库的备份开关也是真设置（默认开、备份到仓库根），得把用户的选择同步给库
+      services.bookmarkStore.syncBackupConfig(
+        ctx.settings.get<boolean>(LEGACY_SETTING_KEYS.bookmarkBackupEnabled!) !== false,
+        String(ctx.settings.get<string>(LEGACY_SETTING_KEYS.bookmarkBackupPath!) ?? "") ||
+          "大纲收藏备份.md",
+      );
+
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
       const started = Date.now();
       void services.headingIndex
@@ -114,11 +141,13 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         }),
       );
 
-      ctx.log("模块壳就位 · 已接视图 5（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view）");
+      ctx.log("模块壳就位 · 已接视图 6（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view, heading-bookmarks-view）");
     },
     onunload(): void {
       for (const off of disposers) off();
       disposers = [];
+      // 收藏库有写盘防抖，卸载时不 flush 会丢掉最后几秒的改动
+      void services.bookmarkStore.saveNow().catch(() => undefined);
     },
   };
 }

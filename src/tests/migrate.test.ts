@@ -64,9 +64,9 @@ test("buildPlan：三插件各自映射到模块，02 子键落在 knowledge 且
     "03": { minTitleLength: 5 },
   });
   const targets = plan.entries.map((e) => e.to);
-  assert.ok(targets.includes("modules.changelog.monthlyWordGoal"));
+  assert.ok(targets.includes("modules.changelog.monthly-word-goal"));
   assert.ok(targets.includes("modules.knowledge.theme"));
-  assert.ok(targets.includes("modules.outline.minTitleLength"));
+  assert.ok(targets.includes("modules.outline.min-title-length"));
   assert.equal(plan.counts.setting, 3);
 });
 

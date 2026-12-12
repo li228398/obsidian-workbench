@@ -5,7 +5,14 @@
 import type { SettingsData } from "../settings/store.ts";
 import { SETTINGS_SCHEMA_VERSION } from "../settings/store.ts";
 import { setByPath } from "../settings/registry.ts";
-import { classifyKey, expandLegacy, type KeyKind, type LegacyPlugin, type PlanEntry } from "./classify.ts";
+import {
+  classifyKey,
+  expandLegacy,
+  toCanonicalKey,
+  type KeyKind,
+  type LegacyPlugin,
+  type PlanEntry,
+} from "./classify.ts";
 
 /** 插件 → 模块 id。01 仓库变动 / 02 知识花园 / 03 大纲与质量 */
 export const PLUGIN_TO_MODULE: Readonly<Record<LegacyPlugin, string>> = {
@@ -42,10 +49,12 @@ export function buildPlan(snapshots: Readonly<Partial<Record<LegacyPlugin, Recor
       counts[kind] += 1;
       byPlugin[plugin] += 1;
       const key = flat.path;
+      // 目标键统一换算成 kebab：旧键是 camelCase，新声明是 kebab，照抄旧名等于写进没人认的键
+      const targetKey = toCanonicalKey(flat.key);
       if (kind === "setting") {
-        entries.push({ plugin, from: key, kind, to: `modules.${moduleId}.${flat.key}`, reason });
+        entries.push({ plugin, from: key, kind, to: `modules.${moduleId}.${targetKey}`, reason });
       } else if (kind === "state") {
-        entries.push({ plugin, from: key, kind, to: `state.${moduleId}.${flat.key}`, reason });
+        entries.push({ plugin, from: key, kind, to: `state.${moduleId}.${targetKey}`, reason });
       } else {
         entries.push({ plugin, from: key, kind, reason });
       }

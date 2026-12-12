@@ -140,6 +140,22 @@ export interface FlatEntry {
   readonly forcedSetting: boolean;
 }
 
+/**
+ * 旧键名是 camelCase（`bookmarkNoteDisplay`），新设置/状态键一律 kebab-case
+ * （`bookmark-note-display`）。迁移时若照抄旧名，写进去的键谁都不认识 ——
+ * 搬迁件读的是新键，只会拿到默认值，用户的偏好等于被静默清空。
+ * 所以键名在这一处统一换算，桥和声明侧都按同一个形态对齐。
+ */
+export function toCanonicalKey(legacyKey: string): string {
+  return legacyKey
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+    .replace(/[^A-Za-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
+}
+
 /** 02 的设置整体塞在一个对象里，展开成扁平键；否则搬一条会带走整包默认值 */
 export function expandLegacy(plugin: LegacyPlugin, data: Record<string, unknown>): FlatEntry[] {
   const out: FlatEntry[] = [];

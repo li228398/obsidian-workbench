@@ -22,6 +22,12 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   wordCountMode: "word-count-mode",
   bookEntryGroupMode: "book-entry-group-mode",
   bookEntryScope: "book-entry-scope",
+  // 收藏面板（M2-5）：三个显示口径 + 收藏库的两个备份开关
+  bookmarkNoteDisplay: "bookmark-note-display",
+  bookmarkTitleFormat: "bookmark-title-format",
+  sectionWordLimit: "section-word-limit",
+  bookmarkBackupEnabled: "bookmark-backup-enabled",
+  bookmarkBackupPath: "bookmark-backup-path",
 };
 
 /**
@@ -53,6 +59,7 @@ export interface LegacyBridgeDeps {
   readonly services?: {
     readonly headingIndex?: unknown;
     readonly bookEntryIgnores?: unknown;
+    readonly bookmarkStore?: unknown;
   };
   readonly adapter?: LegacyVaultAdapter;
 }
@@ -66,6 +73,8 @@ export interface LegacyBridge {
   readonly app?: { readonly vault: { readonly adapter: LegacyVaultAdapter } };
   readonly headingIndex?: unknown;
   readonly bookEntryIgnores?: unknown;
+  /** 收藏库：收藏面板的构造器直接把它存成 this.store，必须真有 */
+  readonly bookmarkStore?: unknown;
   saveSettings(): Promise<void>;
   jumpToHeading(path: string, line: number): Promise<void>;
 }
@@ -119,6 +128,7 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     manifest: { id: PLUGIN_ID },
     ...(services.headingIndex !== undefined ? { headingIndex: services.headingIndex } : {}),
     ...(services.bookEntryIgnores !== undefined ? { bookEntryIgnores: services.bookEntryIgnores } : {}),
+    ...(services.bookmarkStore !== undefined ? { bookmarkStore: services.bookmarkStore } : {}),
     ...(deps.adapter ? { app: { vault: { adapter: deps.adapter } } } : {}),
     saveSettings: () => pending,
     jumpToHeading: (path, line) => deps.openAt(path, line),
@@ -203,6 +213,59 @@ export function outlineSettingsItems(): SettingItem[] {
         { value: "marked", label: "只含已确认" },
         { value: "everything", label: "全部（含待复核）" },
       ],
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookmarkNoteDisplay!,
+      label: "收藏 · 笔记显示",
+      desc: "收藏下面附的笔记，显示成什么程度。",
+      group: "大纲收藏",
+      default: "icon",
+      options: [
+        { value: "hidden", label: "不显示" },
+        { value: "icon", label: "只显示图标" },
+        { value: "first-line", label: "只显示首行" },
+        { value: "full", label: "全文" },
+      ],
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookmarkTitleFormat!,
+      label: "收藏 · 标题格式",
+      desc: "只看标题本身，还是带上它所属的文档名。",
+      group: "大纲收藏",
+      default: "heading",
+      options: [
+        { value: "heading", label: "仅标题" },
+        { value: "doc-heading", label: "文档名 › 标题" },
+      ],
+    },
+    {
+      kind: "number",
+      key: LEGACY_SETTING_KEYS.sectionWordLimit!,
+      label: "收藏 · 章节字数上限",
+      desc: "超过这个字数在收藏行上标提醒；也是全库口径的超长阈值。",
+      group: "大纲收藏",
+      default: 7000,
+      min: 0,
+      step: 100,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.bookmarkBackupEnabled!,
+      label: "收藏 · 备份成 md",
+      desc: "把收藏同步成仓库里的一份 Markdown，核心 JSON 丢了还能捞回来。",
+      group: "大纲收藏",
+      default: true,
+    },
+    {
+      kind: "text",
+      key: LEGACY_SETTING_KEYS.bookmarkBackupPath!,
+      label: "收藏 · 备份路径",
+      desc: "仓库相对路径。别放进插件目录 —— 那样和核心数据同生共死。",
+      group: "大纲收藏",
+      default: "大纲收藏备份.md",
+      placeholder: "大纲收藏备份.md",
     },
   ];
 }

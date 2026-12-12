@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "../modules/outline/legacy-bridge.ts";
+import { toCanonicalKey } from "../core/migrate/classify.ts";
 import { validateSection } from "../core/settings/registry.ts";
 import { PLUGIN_ID } from "../core/identity.ts";
 
@@ -127,8 +128,28 @@ test("搬迁桥：注入的服务与只读 adapter 原样转手，没注入就�
   assert.equal(full.app?.vault.adapter, adapter);
 });
 
-test("搬迁桥：设置区声明覆盖映射表的所有键", () => {
-  const declared = outlineSettingsItems().map((item) => item.key);
+test("搬迁桥：收藏库原样转手（收藏面板的构造器直接取它当 this.store）", () => {
+  const { deps } = fakeDeps();
+  assert.equal("bookmarkStore" in createLegacyBridge(deps), false, "没注入就别给假对象");
+
+  const bookmarkStore = { onDidChange: () => () => {}, getRoot: () => ({ type: "group", children: [] }) };
+  const bridge = createLegacyBridge({ ...deps, services: { bookmarkStore } });
+  assert.equal(bridge.bookmarkStore, bookmarkStore);
+});
+
+test("搬迁桥：映射表的新键必须等于迁移器换算出来的键（否则迁移等于白搬）", () => {
+  for (const [legacy, key] of Object.entries(LEGACY_SETTING_KEYS)) {
+    assert.equal(
+      toCanonicalKey(legacy),
+      key,
+      `旧键 ${legacy} 迁移后是 ${toCanonicalKey(legacy)}，桥读的却是 ${key} —— 用户的旧偏好在迁移后会静默退回默认值`,
+    );
+  }
+  assert.equal(toCanonicalKey("headCollapsed"), "head-collapsed");
+  assert.equal(toCanonicalKey("bookEntryCollapsedGroups"), "book-entry-collapsed-groups");
+});
+
+test("搬迁桥：设置区声明覆盖映射表的所有键", () => {  const declared = outlineSettingsItems().map((item) => item.key);
   for (const key of Object.values(LEGACY_SETTING_KEYS)) {
     assert.ok(declared.includes(key), `设置区没声明 ${key}，搬迁件一写就会抛错`);
   }

@@ -1,0 +1,835 @@
+/* 03 搬迁件样式（由 scripts/port-03.mjs 从 legacy/03-超级大纲/src/styles.css 切出，不要手改） */
+/* 入口：bookmark-view.ts · 命中类名 143 个 · 本轮新增规则 119 条（族内共 442 条，其余已在别的搬迁件里） · 变量 53 个 */
+/* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-14 --ds-fs-title --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-6 --ds-sp-3 --background-modifier-border --ds-sp-1 --background-modifier-hover --text-normal --background-modifier-active --background-primary --ds-hair-2 --background-secondary --ds-sp-6 --ds-sp-4 --ds-ico-2 --ds-fs-body --ds-c-line --ds-r-3 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-c-line-soft --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-c-accent-deep --ds-fs-1 --ds-fs-6 --ds-c-danger --ds-c-surface */
+:root {
+  --ds-sp-2: 8px;
+  --ds-fs-5: 20px;
+  --ds-fs-small: var(--ds-fs-2);
+  --text-muted: #636363;
+  --text-faint: #8A8A8A;
+  --ds-hair-14: 14px;
+  --ds-fs-title: var(--ds-fs-4);
+  --ds-hair-10: 10px;
+  --ds-fs-meta: var(--ds-fs-1);
+  --ds-fs-display: var(--ds-fs-6);
+  --ds-hair-6: 6px;
+  --ds-sp-3: 12px;
+  --background-modifier-border: #D2D2D2;
+  --ds-sp-1: 4px;
+  --background-modifier-hover: #DFDFDF;
+  --text-normal: #2A2A2A;
+  --background-modifier-active: #D7D7D7;
+  --background-primary: #F0F0F0;
+  --ds-hair-2: 2px;
+  --background-secondary: #EAEAEA;
+  --ds-sp-6: 24px;
+  --ds-sp-4: 16px;
+  --ds-ico-2: 16px;
+  --ds-fs-body: var(--ds-fs-3);
+  --ds-c-line: #d2d2d2;
+  --ds-r-3: 12px;
+  --ds-r-2: 8px;
+  --ds-c-accent: #6B8CA8;
+  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --ds-c-line-soft: #dcdcdc;
+  --ds-hit: 26px;
+  --ds-fs-2: 12px;
+  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --ds-fs-4: 16px;
+  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ds-lh-title: 1.35;
+  --ds-sp-sm: var(--ds-sp-2);
+  --ds-r-chip: 6px;
+  --ds-dur-1: 120ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-color-accent: var(--ds-c-accent);
+  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
+  --ds-color-accent-deep: var(--ds-c-accent-deep);
+  --ds-sp-md: var(--ds-sp-3);
+  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --ds-sp-5: 20px;
+  --ds-ico-3: 24px;
+  --ds-fs-3: 14px;
+  --ds-c-accent-deep: #4F7490;
+  --ds-fs-1: 11px;
+  --ds-fs-6: 24px;
+  --ds-c-danger: #A26653;
+  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+}
+.hdbm-title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+}
+.hdbm-top-row .hdbm-title-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.hdbm-sort {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    margin-left: auto;
+    flex-shrink: 0;
+}
+/* 排序下拉：沿用原生 dropdown 外观（箭头来自 .dropdown 的背景图），只压高度与字号 */
+.hdbm-sort-select {
+    height: 26px;
+    min-height: 26px;
+    max-width: 104px;
+    padding: 0 22px 0 8px;
+    font-size: 0.8em;
+}
+.hdbm-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+}
+/* 标题图标用强调色的极淡底衬托：面板标题不至于光秃秃，
+   又不像 emoji 那样在不同字体下忽大忽小 */
+.hdbm-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+    color: var(--interactive-accent);
+    flex-shrink: 0;
+}
+.hdbm-title-icon svg {
+    width: 13px;
+    height: 13px;
+}
+/* 侧栏被拖窄时先牺牲标题（省略号），图标按钮一个都不许被挤掉 */
+.hdbm-title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+/* 收藏总数：淡底小胶囊，给"我现在有多少收藏"一个稳定锚点 */
+.hdbm-title-count {
+    /* 计数胶囊：几何与配色来自 .hd-pill，这里只保证两位数时不被压扁 */
+    min-width: 20px;
+}
+/* ⚠️ 图标按钮必须挂 `.hdbm-root` 祖先：Obsidian 的 `button:not(.clickable-icon)`
+   （specificity 0,1,1）会给所有普通 button 加底色 `--interactive-normal` + inset 描边，
+   单靠 `.hdbm-icon-btn`（0,1,0）压不住 —— 手机截图里「⋯」和顶部图标按钮的方框就是这么来的。
+   加祖先变成 (0,2,0) 才盖得住；同时必须显式清掉 box-shadow（描边来自它，不是 border）。 */
+.hdbm-root .hdbm-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 150ms, color 150ms, border-color 150ms;
+    flex-shrink: 0;
+}
+/* 批12：.hdbm-icon-btn svg 多波定义已并入末波 */
+
+.hdbm-root .hdbm-icon-btn:hover {
+    background: var(--background-modifier-hover);
+    border-color: var(--background-modifier-border);
+    box-shadow: none;
+    color: var(--text-normal);
+}
+.hdbm-root .hdbm-icon-btn:active {
+    background: var(--background-modifier-active);
+}
+.hdbm-root .hdbm-icon-btn:focus-visible {
+    box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+/* 搜索框：前置放大镜 + 后置清除按钮，图标绝对定位在输入框内 */
+.hdbm-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.hdbm-search-icon {
+    position: absolute;
+    left: 7px;
+    display: inline-flex;
+    color: var(--text-faint);
+    pointer-events: none;
+}
+.hdbm-search-icon svg {
+    width: 13px;
+    height: 13px;
+}
+.hdbm-root .hdbm-search-clear {
+    position: absolute;
+    right: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--background-modifier-active);
+    box-shadow: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.hdbm-search-clear svg {
+    width: 11px;
+    height: 11px;
+}
+.hdbm-root .hdbm-search-clear:hover {
+    background: var(--background-modifier-hover);
+    box-shadow: none;
+    color: var(--text-normal);
+}
+.hdbm-search-input {
+    width: 100%;
+    padding: 5px 26px 5px 25px;
+    font-size: 0.85em;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    background: var(--background-primary);
+    color: var(--text-normal);
+    transition: border-color 150ms, box-shadow 150ms;
+}
+/* 原生 type=search 的清除按钮与自定义 × 会重影，统一关掉原生的 */
+.hdbm-search-input::-webkit-search-cancel-button,
+.hdbm-search-input::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+.hdbm-search-input:hover {
+    border-color: var(--background-modifier-border-hover);
+}
+.hdbm-search-input:focus {
+    border-color: var(--interactive-accent);
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+}
+/* 排序改成 Obsidian 风格的分段控件：外框淡底 + 选中项浮起 */
+.hdbm-sort-row {
+    display: flex;
+    gap: var(--ds-hair-2);
+    padding: var(--ds-hair-2);
+    border-radius: 6px;
+    background: var(--background-modifier-active);
+}
+/* 批12：.hdbm-sort-btn 多波定义已并入末波 */
+
+.hdbm-sort-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hdbm-filter-meta {
+    font-size: 0.7em;
+    color: var(--text-faint);
+    padding: 0 var(--ds-hair-2);
+}
+/* 搜索命中片段：与 Obsidian 的 ==高亮== 同一色板，视觉语义一致 */
+.hdbm-hl {
+    border-radius: 2px;
+    background: var(--text-highlight-bg, color-mix(in srgb, var(--text-accent) 30%, transparent));
+    color: var(--text-normal);
+}
+/* 列表区：占据剩余高度并独立滚动，避免与外层产生双层滚动条 */
+/* ── 批量整理操作条（2026-11-15 OD-09）──────────────────────────────
+   只在多选态出现，夹在头部卡与列表之间：底部会被 Obsidian 移动端原生工具栏
+   压住，所以操作条放上面。 */
+.hdbm-select-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    flex-wrap: wrap;
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+    border-bottom: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+}
+.hdbm-select-count {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--text-normal);
+    margin-right: auto;
+}
+.hdbm-node.is-selected {
+    background: var(--background-modifier-hover);
+    box-shadow: inset 2px 0 0 var(--interactive-accent);
+}
+.hdbm-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--ds-hair-6) var(--ds-hair-6) var(--ds-sp-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-2);
+}
+.hdbm-node {
+    position: relative;
+    padding: var(--ds-hair-6) var(--ds-hair-10);
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 120ms ease, box-shadow 120ms ease;
+}
+.hdbm-node:hover {
+    background: var(--background-modifier-hover);
+}
+/* 键盘导航焦点：与鼠标 hover 区分开，用强调色描边（鼠标操作时不出现） */
+.hdbm-node:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -2px;
+    background: var(--background-modifier-hover);
+}
+/* 嵌套层级引导线：深度 > 0 的行画一条竖线，指明"它属于上面那个文件夹"。
+   x 位置 = 父级缩进 + 半个缩进，与 paddingLeft(6 + depth*14) 对齐。 */
+.hdbm-node[data-depth]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(6px + (var(--depth, 0) - 1) * 14px + 5px);
+    width: 1px;
+    background: var(--background-modifier-border);
+    opacity: 0.6;
+    pointer-events: none;
+}
+.hdbm-node[data-depth="0"]::after {
+    display: none;
+}
+/* 状态色条：只在"这行有话要说"时出现（失效 / 歧义 / 已读 / 在读）。
+   用 inset box-shadow 而不是 border-left，避免把整行内容横向推走。 */
+.hdbm-node.hdbm-rail-lost {
+    box-shadow: inset 3px 0 0 var(--color-red, #e74c3c);
+}
+.hdbm-node.hdbm-rail-ambiguous {
+    box-shadow: inset 3px 0 0 var(--text-accent);
+}
+.hdbm-node.hdbm-rail-done {
+    box-shadow: inset 3px 0 0 var(--hd-ice);
+}
+.hdbm-node.hdbm-rail-reading {
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--text-accent) 55%, transparent);
+}
+/* 相邻条目分隔线：约 85% 宽、居中、极淡，缓解"条目贴太近"。
+   由 bookmark-view 在「不同文件夹之间 / 不同大纲之间」给行加 .hdbm-sep
+   （文件夹与其下的条目之间不加）。 */
+.hdbm-node.hdbm-sep::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 85%;
+    height: 1px;
+    background: var(--background-modifier-border);
+    opacity: 0.55;
+    pointer-events: none;
+}
+.hdbm-group {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--text-normal);
+    /* 给文件夹分组一层极淡底 + 上间距：与下面的条目形成层次，
+       滚动时能一眼看出"换了分组"（hover 由 .hdbm-node:hover 覆盖，不受影响） */
+    margin-top: 3px;
+    background: color-mix(in srgb, var(--background-modifier-border) 28%, transparent);
+}
+.hdbm-group-icon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+.hdbm-group-icon svg {
+    width: 13px;
+    height: 13px;
+}
+.hdbm-group:hover .hdbm-group-icon,
+.hdbm-group:hover .hdbm-arrow {
+    color: var(--text-normal);
+}
+.hdbm-group-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* 计数：淡底而非强调色实心块——整列文件夹都挂一个亮色胶囊太吵，
+   会盖过真正需要强调的内容（失效 / 歧义角标）。 */
+.hdbm-count {
+    flex-shrink: 0;
+    font-size: 0.7em;
+    font-weight: 600;
+    min-width: 18px;
+    text-align: center;
+    color: var(--text-faint);
+    padding: 0 var(--ds-hair-6);
+    line-height: 16px;
+    border-radius: 999px;
+    background: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+    font-variant-numeric: tabular-nums;
+}
+/* 移动端没有右键：行尾「⋯」是打开菜单的可见入口。桌面端悬停才浮现，移动端常驻。
+   同样要挂 `.hdbm-root`（见 .hdbm-icon-btn 上方说明）：否则 Obsidian 给 button 的
+   底色 + inset 描边会把「⋯」画成一个带方框的按钮。 */
+.hdbm-root .hdbm-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    box-shadow: none;
+    cursor: pointer;
+    color: var(--text-faint);
+    opacity: 0;
+    transition: opacity 150ms, color 150ms, background 150ms;
+}
+.hdbm-node:hover .hdbm-more-btn,
+.hdbm-item-main:hover .hdbm-more-btn {
+    opacity: 0.7;
+}
+.hdbm-root .hdbm-more-btn:hover {
+    opacity: 1;
+    color: var(--text-accent);
+    background: var(--background-modifier-hover);
+    box-shadow: none;
+}
+/* 收藏条目上的入口（2026-11-01）：图标已换成书签，且**默认半透明可见** ——
+   它是这个视图的主操作入口，只在 hover 时才存在会让用户以为"这行没有操作"。
+   文件夹行不受影响，仍是 hover 浮现的「⋯」。 */
+.hdbm-root .hdbm-more-btn.is-item {
+    opacity: 0.45;
+    color: var(--text-muted);
+}
+.hdbm-node:hover .hdbm-more-btn.is-item,
+.hdbm-item-main:hover .hdbm-more-btn.is-item,
+.hdbm-root .hdbm-more-btn.is-item:focus-visible {
+    opacity: 1;
+    color: var(--text-accent);
+}
+/* 批12：.hdbm-item 多波定义已并入末波 */
+
+.hdbm-item-main {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    /* 防御「文字竖排」：主行原先不换行，角标 + 更多按钮都是 flex-shrink:0，
+       容器一挤就把标题压到只剩一个字宽，中文便一列竖直往下掉。
+       改成允许换行 + 标题给下限，挤的时候让角标掉到下一行，标题始终读得成句。 */
+    flex-wrap: wrap;
+}
+/* 悬停给标题加下划线：明确"这一行点得动、会跳转"，比整行变色克制得多 */
+.hdbm-node.hdbm-item:hover .hdbm-item-title {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--text-accent) 55%, transparent);
+    text-underline-offset: 2px;
+}
+/* 主行标题完整显示：允许换行，不截断（微信长标题虽占空间，但保证名称完整可读） */
+.hdbm-item-title {
+    flex: 1 1 auto;
+    min-width: 12em;           /* 下限：低于约 12 个字宽就换行让角标下移，不再把中文压成一列 */
+    font-size: 0.9em;
+    font-weight: 500;          /* 略提字重：主行是扫读锚点，太细会与副行糊在一起 */
+    line-height: 1.45;
+    color: var(--text-normal);
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+.hdbm-badges {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    flex-shrink: 0;
+}
+/* 「章节过长」角标：警示色（琥珀）而非红——"该拆"是提醒不是错误，与健康报告 too-long 呼应 */
+.hdbm-item-sub {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-1);
+    flex-wrap: wrap;
+    font-size: 0.75em;         /* 原 0.72em 偏小；--text-faint 又太淡，副行几乎看不清 */
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+.hdbm-sub-loc {
+    min-width: 0;
+    word-break: break-all;
+}
+.hdbm-sub-dot {
+    opacity: 0.5;
+}
+/* 时间/增量：比文件名**略小一档**即可（次要信息，不抢注意力）。
+   ⚠️ em 是相对单位、会逐层相乘：副行已是 0.76em，这里只能取接近 1 的值。
+   旧实现写 0.72em → 实际 0.76 × 0.72 ≈ 0.55em，比文件名小一大截（缺陷）；
+   现在 0.76 × 0.92 ≈ 0.70em，只比文件名小约 8%，看得出层级又不至于看不清。 */
+.hdbm-sub-time {
+    font-size: 0.9em;
+    color: var(--text-faint);
+}
+.hdbm-sub-delta {
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+}
+.hdbm-sub-delta.is-up {
+    color: var(--hd-ice-deep);
+}
+.hdbm-sub-delta.is-down {
+    color: var(--hd-blue-deep);
+}
+.hdbm-note {
+    margin-top: 3px;
+    padding: 5px 8px;
+    border-left: 2px solid var(--background-modifier-border);
+    border-radius: 4px;
+    background: var(--background-modifier-active);
+    font-size: 0.8em;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.hdbm-note.is-clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.hdbm-note-editor {
+    width: 100%;
+    margin-top: 3px;
+    padding: 5px 8px;
+    font-size: 0.8em;
+    font-family: inherit;
+    border: 1px solid var(--interactive-accent);
+    border-radius: 4px;
+    background: var(--background-primary);
+    color: var(--text-normal);
+    resize: vertical;
+}
+.hdbm-empty {
+    padding: var(--ds-sp-6) var(--ds-sp-4);
+    font-size: 0.85em;
+    line-height: 1.6;
+    color: var(--text-faint);
+    text-align: center;
+}
+/* 空状态：图标 + 主副两行，比一句灰色文字更像"这里可以做什么" */
+/* BUG-07：筛选时文件夹标题命中、子项无一命中的行内提示（缩进对齐子项） */
+.hdbm-prompt-row {
+    display: flex;
+    gap: var(--ds-sp-2);
+    justify-content: flex-end;
+    margin-top: var(--ds-sp-3);
+}
+.hdbm-prompt-input {
+    width: 100%;
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 4px;
+    background: var(--background-modifier-form-field);
+    color: var(--text-normal);
+    font-size: var(--font-ui-medium);
+}
+.hdbm-prompt-input:focus {
+    border-color: var(--interactive-accent);
+    outline: none;
+}
+/* 别名候选：点选即可填入，免去手打 */
+.hdbm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    margin-bottom: var(--ds-hair-10);
+}
+.hdbm-chips-label {
+    font-size: 0.75em;
+    color: var(--text-faint);
+    margin-right: var(--ds-hair-2);
+}
+.hdbm-chip {
+    padding: var(--ds-hair-2) var(--ds-sp-2);
+    font-size: 0.8em;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background: var(--background-modifier-active);
+    color: var(--text-normal);
+    cursor: pointer;
+}
+.hdbm-chip:hover {
+    border-color: var(--interactive-accent);
+    color: var(--interactive-accent);
+}
+/* 备注行内编辑的快捷操作 */
+.hdbm-note-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-hair-6);
+    margin-top: var(--ds-sp-1);
+}
+/* 批12：.hdbm-mini-btn 多波定义已并入末波 */
+/* 批12：.hdbm-mini-btn:hover 多波定义已并入末波 */
+.hdbm-mini-btn.mod-cta {
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+    border-color: var(--interactive-accent);
+}
+/* ===== 拖放 ===== */
+.hdbm-node.is-dragging {
+    opacity: 0.45;
+    transform: scale(0.995);
+    box-shadow: none;
+}
+/* "放进这个文件夹"：整块淡底 + 描边 */
+.hdbm-node.drop-inside {
+    background: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+    outline: 1px solid var(--interactive-accent);
+    outline-offset: -1px;
+}
+/* "插到这一行之间"：只给一条淡底色带，配合下方的插入线指示落点。
+   之前只有 drop-inside 有样式，"插到前面 / 后面"全靠一条 2px 线，拖拽时几乎看不清。 */
+.hdbm-node.drop-before {
+    background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+}
+.hdbm-drop-indicator {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    height: 2px;
+    background: var(--interactive-accent);
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 2;
+}
+/* 插入线左端加一个圆点：一眼看出"从这里插进去"，而不是一条无头线 */
+.hdbm-drop-indicator.before {
+    top: -1px;
+}
+.hdbm-drop-indicator.before::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--interactive-accent);
+}
+.hdbm-drop-indicator.inside {
+    bottom: 1px;
+    background: transparent;
+    border-top: 2px dashed var(--interactive-accent);
+}
+/* ==========================================================================
+   需要关注区（P3）：失效 / 歧义的收藏
+   单独列出来，因为它们可能埋在很深的文件夹里，只靠树里的角标找不到。
+   ========================================================================== */
+/* 2026-11-16：这块已移进 .hdbm-list（滚动区）里，外边距改由列表 padding 提供，
+   这里只留一条下间距，避免上下边距叠加把第一条收藏推得更远。 */
+.hdbm-problems {
+    margin: 0 var(--ds-hair-2) var(--ds-hair-6);
+    padding: var(--ds-sp-2) var(--ds-hair-10);
+    border: 1px solid color-mix(in srgb, var(--color-red, #e74c3c) 35%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 6%, transparent);
+    flex-shrink: 0;
+}
+.hdbm-problems.is-collapsed .hdbm-problems-head {
+    margin-bottom: 0;
+}
+.hdbm-problems-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    margin-bottom: var(--ds-hair-6);
+}
+.hdbm-problems-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-red, #e74c3c);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.hdbm-problems-toggle svg {
+    width: 13px;
+    height: 13px;
+}
+.hdbm-problems-toggle:hover {
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 14%, transparent);
+}
+.hdbm-problems-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-red, #e74c3c);
+    flex-shrink: 0;
+}
+.hdbm-problems-icon svg {
+    width: 13px;
+    height: 13px;
+}
+.hdbm-problems-title {
+    flex: 1;
+    font-size: 0.8em;
+    font-weight: 700;
+    color: var(--color-red, #e74c3c);
+}
+.hdbm-problem-item {
+    padding: 5px 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
+    border-top: 1px dashed var(--background-modifier-border);
+}
+.hdbm-problem-item:hover {
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 8%, transparent);
+}
+.hdbm-problems-more {
+    display: block;
+    width: 100%;
+    margin-top: var(--ds-sp-1);
+    padding: 3px 0;
+    font-size: 0.75em;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.hdbm-problems-more:hover {
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 10%, transparent);
+    color: var(--color-red, #e74c3c);
+}
+.hdbm-problem-title {
+    font-size: 0.85em;
+    color: var(--text-normal);
+    word-break: break-word;
+}
+.hdbm-problem-meta {
+    font-size: 0.7em;
+    color: var(--text-faint);
+    word-break: break-all;
+}
+.hdbm-problem-acts {
+    display: flex;
+    gap: var(--ds-hair-6);
+    margin-top: var(--ds-sp-1);
+}
+.hdbm-mini-btn {
+    padding: 2px 9px;
+    font-size: 0.75em;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 4px;
+    background: var(--background-primary);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 150ms;
+}
+.hdbm-mini-btn:hover {
+    border-color: var(--interactive-accent);
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+/* 危险操作（删除 / 清理失效）：不悬停也要看得出是"会删东西"的按钮 */
+.hdbm-mini-btn.is-danger {
+    color: var(--color-red, #e74c3c);
+    border-color: color-mix(in srgb, var(--color-red, #e74c3c) 35%, transparent);
+}
+.hdbm-mini-btn.is-danger:hover {
+    color: var(--color-red, #e74c3c);
+    border-color: var(--color-red, #e74c3c);
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 12%, transparent);
+}
+/* ===== 移动端：面板更窄，压缩内边距并放大可点区域 =====
+   触摸端没有 hover，所以"悬停才出现"的东西必须常驻（⋯ 已在通用规则里常驻），
+   可点目标一律不低于 32px，否则手指点不准。 */
+.is-mobile .hdbm-header {
+    padding: var(--ds-sp-2) var(--ds-hair-10) var(--ds-hair-6);
+}
+.is-mobile .hdbm-sort-select {
+    height: 30px;
+    min-height: 30px;
+    font-size: 0.8em;
+}
+.is-mobile .hdbm-node {
+    padding: 9px 8px;
+}
+.is-mobile .hdbm-item-title {
+    font-size: 0.9em;
+}
+.is-mobile .hdbm-icon-btn {
+    width: 32px;
+    height: 32px;
+}
+.is-mobile .hdbm-search-input {
+    padding-top: 7px;
+    padding-bottom: 7px;
+}
+.is-mobile .hdbm-problems-toggle,
+.is-mobile .hdbm-problems-more {
+    min-height: 32px;
+}
+/* ===== v2.0.61：收藏阅读状态角标 ===== */
+/* 未读不给角标（否则每行都挂一个标记，反而变成噪音），只有在读/已读才显示 */
+.hdbm-badges .is-read {
+    min-width: 3.2em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+}
+/* ── 大纲收藏卡体（2026-11-02）── */
+.hdbm-headcard {
+    margin: 0 0 var(--ds-sp-2);
+}
+.hdbm-headbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+}
+/* 排序原来靠 tools-row 的 margin-left:auto 贴右；单独成行后要归零 */
+.hdbm-headbody .hdbm-sort {
+    margin-left: 0;
+}
+.hdbm-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-2);
+    padding: 7px 10px;
+}
+.hdbm-item + .hdbm-item { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent); }
+.hdbm-root .hdbm-list { gap: 6px; }
+.hdbm-badge-ico { display: inline-flex; align-items: center; margin-right: 2px; }
+.hdbm-icon-btn svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.8;
+}

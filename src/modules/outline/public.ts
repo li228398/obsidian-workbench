@@ -3,11 +3,11 @@
 // 铁律：App 只在装配根手里。模块内部看不见 App，main 也只能从这里拿到"造好的服务"，
 // 拿不到 App 本身 —— 这样搬迁件那句 `plugin.app.vault...` 才有唯一的收口处。
 
-import type { App } from "obsidian";
+import type { App, PluginManifest } from "obsidian";
 import { HeadingIndex } from "./ports/03/heading-index.ts";
 import { BookEntryIgnoreStore } from "./ports/03/book-entry-ignores.ts";
+import { BookmarkStore } from "./ports/03/bookmark-store.ts";
 import type { LegacyVaultAdapter } from "./legacy-bridge.ts";
-import { PLUGIN_ID } from "../../core/identity.ts";
 
 export const OUTLINE_MODULE_ID = "outline" as const;
 
@@ -23,20 +23,30 @@ export interface OutlineServices {
   readonly headingIndex: HeadingIndex;
   /** 短书籍的忽略清单（落在插件目录里的旁路文件） */
   readonly bookEntryIgnores: BookEntryIgnoreStore;
+  /** 收藏库：收藏面板的 this.store，读写 bookmarks.json */
+  readonly bookmarkStore: BookmarkStore;
   /** 只读的库外文件口子：短书籍要读 01 插件的 events.json 做"收录日期" */
   readonly adapter: LegacyVaultAdapter;
+  /** 需要 await 的初始化（收藏库要先读盘）。装配根 await 完再注册模块，
+   *  否则面板首次打开会拿到空收藏夹且不再刷新 —— 它的 load() 不发通知。 */
+  ready(): Promise<void>;
 }
 
 /** 装配根调用：把 App 收在这里，别漏进模块 */
-export function createOutlineServices(app: App): OutlineServices {
+export function createOutlineServices(app: App, manifest: PluginManifest): OutlineServices {
+  const bookmarkStore = new BookmarkStore(app, manifest);
+  let loaded: Promise<void> | null = null;
+
   return {
     headingIndex: new HeadingIndex(app),
-    bookEntryIgnores: new BookEntryIgnoreStore(app, { id: PLUGIN_ID } as never),
+    bookEntryIgnores: new BookEntryIgnoreStore(app, manifest),
+    bookmarkStore,
     adapter: {
       exists: (path) => app.vault.adapter.exists(path),
       read: (path) => app.vault.adapter.read(path),
     },
+    ready: () => (loaded ??= bookmarkStore.load()),
   };
 }
 
-export type { HeadingIndex, BookEntryIgnoreStore };
+export type { HeadingIndex, BookEntryIgnoreStore, BookmarkStore };
