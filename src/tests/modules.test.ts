@@ -23,6 +23,8 @@ const reader = {
   get: <T,>(_moduleId: string, _key: string) => true as T,
   module: (_moduleId: string) => ({}),
   set: async (_moduleId: string, _key: string, _value: unknown) => {},
+  getState: <T,>(_moduleId: string, _key: string, fallback: T) => fallback,
+  setState: async (_moduleId: string, _key: string, _value: unknown) => {},
 };
 
 // HostOptions 现在还要视图表与数据源；单测里给最小替身
@@ -113,6 +115,8 @@ test("宿主：模块上下文把 moduleId 绑好，模块拿不到别的模块�
       set: async (moduleId: string, key: string, value: unknown) => {
         calls.push(`set:${moduleId}.${key}=${String(value)}`);
       },
+      getState: <T,>(_moduleId: string, _key: string, fallback: T) => fallback,
+      setState: async (_moduleId: string, _key: string, _value: unknown) => {},
     },
   });
   let got: unknown;

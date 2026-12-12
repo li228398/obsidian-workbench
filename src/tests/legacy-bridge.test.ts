@@ -10,18 +10,25 @@ import assert from "node:assert/strict";
 
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "../modules/outline/legacy-bridge.ts";
 import { validateSection } from "../core/settings/registry.ts";
+import { PLUGIN_ID } from "../core/identity.ts";
 
 function fakeDeps(initial: Record<string, unknown> = {}) {
   const bag = { ...initial };
   const writes: Array<{ key: string; value: unknown }> = [];
+  const state: Record<string, unknown> = {};
   return {
     bag,
     writes,
+    state,
     deps: {
       get: <T,>(key: string) => bag[key] as T,
       set: async (key: string, value: unknown) => {
         writes.push({ key, value });
         bag[key] = value;
+      },
+      getState: <T,>(key: string, fallback: T) => (key in state ? (state[key] as T) : fallback),
+      setState: async (key: string, value: unknown) => {
+        state[key] = value;
       },
       openAt: async () => {},
     },
@@ -67,12 +74,29 @@ test("搬迁桥：跳转原样转给核心的 navigate", async () => {
   const bridge = createLegacyBridge({
     get: <T,>() => undefined as T,
     set: async () => {},
+    getState: <T,>(_key: string, fallback: T) => fallback,
+    setState: async () => {},
     openAt: async (path, line) => {
       seen.push([path, line]);
     },
   });
   await bridge.jumpToHeading("书/某篇.md", 42);
   assert.deepEqual(seen, [["书/某篇.md", 42]]);
+});
+
+test("搬迁桥：头卡折叠态走界面状态桶，不写进设置", async () => {
+  const { deps, state, writes } = fakeDeps();
+  const bridge = createLegacyBridge(deps);
+  assert.deepEqual(bridge.settings.headCollapsed, {}, "初始应为空映射，不是 undefined");
+  bridge.settings.headCollapsed = { meaninglessLink: true };
+  await bridge.saveSettings();
+  assert.deepEqual(state["head-collapsed"], { meaninglessLink: true });
+  assert.deepEqual(writes, [], "折叠态不该落到设置桶");
+});
+
+test("搬迁桥：manifest.id 给的是新插件 id（备份目录据此分家）", () => {
+  const { deps } = fakeDeps();
+  assert.equal(createLegacyBridge(deps).manifest.id, PLUGIN_ID);
 });
 
 test("搬迁桥：设置区声明覆盖映射表的所有键", () => {

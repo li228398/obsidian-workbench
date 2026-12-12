@@ -11,6 +11,7 @@
 // 桥只允许出现在视图注册处，搬迁件本身不许 import 这里 —— 它只认构造器第二个参数。
 
 import type { SettingItem } from "../../core/settings/types.ts";
+import { PLUGIN_ID } from "../../core/identity.ts";
 
 /** 旧键（03 settings.ts 里的字段名）→ 新键（modules.outline.<key>） */
 export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
@@ -20,15 +21,25 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   authorSummaryGroup: "author-summary-group",
 };
 
+/**
+ * 头卡折叠态走**界面状态**桶，不走设置：它不算用户偏好，只是"上次收没收起来"。
+ * 旧插件塞在 settings.headCollapsed 里；新世界放 `state.outline.head-collapsed`。
+ */
+export const HEAD_COLLAPSED_KEY = "head-collapsed";
+
 export interface LegacyBridgeDeps {
   get<T>(key: string): T;
   set(key: string, value: unknown): Promise<void>;
   openAt(path: string, line?: number): Promise<void>;
+  getState<T>(key: string, fallback: T): T;
+  setState(key: string, value: unknown): Promise<void>;
 }
 
 export interface LegacyBridge {
-  /** 搬迁件读写的那个"设置对象"，键名仍是旧的 */
+  /** 搬迁件读写的那个"设置对象"，键名仍是旧的（含 headCollapsed） */
   readonly settings: Record<string, unknown>;
+  /** 搬迁件问 plugin.manifest.id 时拿到的是新插件 id */
+  readonly manifest: { readonly id: string };
   saveSettings(): Promise<void>;
   jumpToHeading(path: string, line: number): Promise<void>;
 }
@@ -54,8 +65,20 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     });
   }
 
+  // header-card 会整块读、整块写 settings.headCollapsed（{key: boolean} 映射）
+  Object.defineProperty(settings, "headCollapsed", {
+    enumerable: true,
+    configurable: false,
+    get: () => deps.getState<Record<string, boolean>>(HEAD_COLLAPSED_KEY, {}),
+    set: (value: unknown) => {
+      const next = value && typeof value === "object" ? (value as Record<string, boolean>) : {};
+      pending = pending.then(() => deps.setState(HEAD_COLLAPSED_KEY, next)).catch(() => undefined);
+    },
+  });
+
   return {
     settings,
+    manifest: { id: PLUGIN_ID },
     saveSettings: () => pending,
     jumpToHeading: (path, line) => deps.openAt(path, line),
   };

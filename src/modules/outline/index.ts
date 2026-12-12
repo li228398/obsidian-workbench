@@ -7,6 +7,7 @@ import type { SettingsSection } from "../../core/settings/types.ts";
 import { HeadingWordCountView } from "./heading-word-count-view.ts";
 import { LinkHealthView } from "./ports/03/link-health-view.ts";
 import { AuthorSummaryView } from "./ports/03/author-summary-view.ts";
+import { MeaninglessLinkView } from "./ports/03/meaningless-link-view.ts";
 import { createLegacyBridge, outlineSettingsItems } from "./legacy-bridge.ts";
 
 let disposers: Array<() => void> = [];
@@ -46,21 +47,31 @@ export function createOutlineModule(): WorkbenchModule {
 
       // 搬迁件（M2-2）：作者汇总会读写自己的排序/筛选，还会跳转到具体行，
       // 所以它拿的是显式桥（设置映射 + 跳转能力），不是插件实例。
+      const bridge = () =>
+        createLegacyBridge({
+          get: (key) => ctx.settings.get(key),
+          set: (key, value) => ctx.settings.set(key, value),
+          getState: (key, fallback) => ctx.settings.state.get(key, fallback),
+          setState: (key, value) => ctx.settings.state.set(key, value),
+          openAt: (path, line) => ctx.navigate.openAt(path, line),
+        });
+
       ctx.views.register(
         "author-summary-view",
-        (leaf) =>
-          new AuthorSummaryView(
-            leaf as WorkspaceLeaf,
-            createLegacyBridge({
-              get: (key) => ctx.settings.get(key),
-              set: (key, value) => ctx.settings.set(key, value),
-              openAt: (path, line) => ctx.navigate.openAt(path, line),
-            }),
-          ),
+        (leaf) => new AuthorSummaryView(leaf as WorkspaceLeaf, bridge()),
         "作者汇总",
       );
 
-      ctx.log("模块壳就位 · 已接视图 3（heading-word-count, link-health-view, author-summary-view）");
+      // 搬迁件（M2-3）：无意义链接体检。除设置外还问 plugin.manifest.id（备份目录按插件 id 分），
+      // 桥里给的是新插件 id —— 备份会落到 `.obsidian/plugins/obsidian-workbench/`，
+      // 与旧插件的历史备份不再同目录，这是合并的必然结果。
+      ctx.views.register(
+        "meaningless-link-view",
+        (leaf) => new MeaninglessLinkView(leaf as WorkspaceLeaf, bridge()),
+        "无意义链接体检",
+      );
+
+      ctx.log("模块壳就位 · 已接视图 4（heading-word-count, link-health-view, author-summary-view, meaningless-link-view）");
     },
     onunload(): void {
       for (const off of disposers) off();

@@ -32,6 +32,14 @@ export interface ModuleContext {
     module(): Record<string, unknown>;
     /** 写设置：只能写自己在 settingsSection 里声明过的键，未声明的当场抛错 */
     set(key: string, value: unknown): Promise<void>;
+    /**
+     * 界面状态（折叠、最近打开、上次筛选…）：与设置分两桶存，不进注册表、不给默认值。
+     * 折叠态这类"重开回来应该还在，但不算用户偏好"的东西放这里。
+     */
+    state: {
+      get<T>(key: string, fallback: T): T;
+      set(key: string, value: unknown): Promise<void>;
+    };
   };
   readonly events: import("../events/bus.ts").EventBus;
   readonly log: (message: string) => void;

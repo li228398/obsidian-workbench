@@ -10,6 +10,8 @@ export interface SettingsReader {
   get<T>(moduleId: string, key: string): T;
   module(moduleId: string): Record<string, unknown>;
   set(moduleId: string, key: string, value: unknown): Promise<void>;
+  getState<T>(moduleId: string, key: string, fallback: T): T;
+  setState(moduleId: string, key: string, value: unknown): Promise<void>;
 }
 
 export interface HostOptions {
@@ -119,6 +121,10 @@ export class ModuleHost {
         get: <T>(key: string): T => this.options.settings.get<T>(id, key),
         module: () => this.options.settings.module(id),
         set: (key: string, value: unknown) => this.options.settings.set(id, key, value),
+        state: {
+          get: <T>(key: string, fallback: T): T => this.options.settings.getState<T>(id, key, fallback),
+          set: (key: string, value: unknown) => this.options.settings.setState(id, key, value),
+        },
       },
       events: this.events,
       log: (message: string) => this.log(`[${id}] ${message}`),
