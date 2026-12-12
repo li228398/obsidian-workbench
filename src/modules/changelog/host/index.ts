@@ -21,6 +21,7 @@ import { ChangelogStore } from "../ports/01/store.ts";
 import { DocDupManager } from "../ports/01/ui/doc-dup-decor.ts";
 import { FragmentIndexManager } from "../ports/01/ui/fragment-index.ts";
 import { createCollapseApi } from "./collapse.ts";
+import { createExportApi } from "./export.ts";
 import { createNavApi } from "./nav.ts";
 import { createPhraseApi } from "./phrases.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
@@ -33,6 +34,10 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   const settings: LegacyChangelogHost["settings"] = {
     // 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）
     completion: { blockRefRender: true },
+    // 两个"目录"设置（旧 `settings.ts:1114/1220`）：设置面板搬家前先给旧默认值，
+    // 保证 events / export-history / 导出日志三处指向同一处（改这两项要连 export.ts 的常量一起改）。
+    storageDir: ".repo-dashboard",
+    exportDir: "仓库变动导出",
   };
   for (const [field, { key, fallback }] of Object.entries(STATE_FIELDS)) {
     settings[field] = ctx.settings.state.get(key, fallback);
@@ -96,5 +101,17 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
    */
   host.docDup = new DocDupManager(host as unknown as VaultChangelog);
   host.fragIndex = new FragmentIndexManager(host as unknown as VaultChangelog);
+
+  /**
+   * 导出域（M3-17B）：同样"先有宿主再造"。四个成员在暂存区视图里都是硬调用。
+   * 顺序注意：`staging` 的 lastExportResolver 是闭包，`resolveLastExportTime` 晚分配也不会崩
+   * （闭包里读的是 `host.resolveLastExportTime`，调用发生在用户点导出之后）。
+   */
+  const exportApi = createExportApi(host, app);
+  host.staging = exportApi.staging;
+  host.exportHistory = exportApi.exportHistory;
+  host.recordExport = exportApi.recordExport;
+  host.resolveLastExportTime = exportApi.resolveLastExportTime;
+
   return host;
 }

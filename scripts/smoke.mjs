@@ -284,6 +284,10 @@ const seed = [
   // 「0 组」，和"链路断了"长得一样。
   ["台地志/卷一·台地总述.md", "# 卷一综述\n\n## 台地的形成条件\n\n台地由山前洪积扇抬升而成，边缘常见陡坎与泉水出露，古城多据其上台平缓处。\n\n台地由山前洪积扇抬升而成，边缘常见陡坎与泉水出露，古城多据其上台平缓处。\n\n## 台地与古城分布\n\n正文。\n"],
   ["台地志/卷二·水系考.md", "# 卷二综述\n\n## 水系与台地的关系\n\n台地由山前洪积扇抬升而成，边缘常见陡坎与泉水出露，古城多据其上台平缓处。\n"],
+  // 收集箱（M3-17B）：捕获区根目录默认「收件箱」，这里放两篇"待分流"的真笔记，
+  // 否则收集箱只剩空态文案，26 个节点里没有一条是"条目行"。
+  ["收件箱/随手记 2026-12-11.md", "# 随手记\n\n待分流：台地边缘陡坎与古城选址的关系。\n"],
+  ["收件箱/灵感.md", "# 灵感\n\n- 不周山的台地怎么画剖面\n- 两山台地对照表\n"],
 ];
 for (const [name, text] of seed) {
   const abs = path.join(vaultDir, name);
@@ -357,6 +361,10 @@ const adapter = {
   async write(p, d) { fs.mkdirSync(path.dirname(absOf(p)), { recursive: true }); fs.writeFileSync(absOf(p), d); },
   async mkdir(p) { fs.mkdirSync(absOf(p), { recursive: true }); },
   async remove(p) { fs.rmSync(absOf(p), { force: true }); },
+  // rename：导出记录 / 事件台账的"原子写"（tmp→rename）都要它。
+  // 之前替身没有它，那两处都静默掉进 catch 回退分支（覆盖写 + 读回校验），
+  // 冒烟照样绿 —— 那种绿是假的，补上才是真的走原子写。
+  async rename(a, b) { fs.mkdirSync(path.dirname(absOf(b)), { recursive: true }); fs.renameSync(absOf(a), absOf(b)); },
   async stat(p) { try { const s = fs.statSync(absOf(p)); return { mtime: s.mtimeMs, size: s.size, ctime: s.ctimeMs }; } catch { return null; } },
   // 这一条是真踩到的：扫全库的视图会调 adapter.list，缺它就是"扫了个寂寞"
   async list(dir) {
@@ -438,6 +446,28 @@ fs.writeFileSync(
   ),
 );
 
+// 导出记录（M3-17B）：暂存区视图的"最近导出 / 导出历史"块读 `.repo-dashboard/export-history.json`
+// （ExportHistoryStore 的 basePath）。不预置的话那块永远空，「暂存区一开就是 4 个节点」也能判 ok ——
+// 第五类坑（空态能过、有数据未必能过）的又一例。这条同时验证了 persist 的 tmp→rename 原子写路径。
+fs.writeFileSync(
+  path.join(vaultDir, ".repo-dashboard", "export-history.json"),
+  JSON.stringify(
+    [
+      {
+        at: "2026-12-10T09:00:00.000Z",
+        format: "zip",
+        files: [
+          { path: "台地志/卷一·台地总述.md", versionNo: 3, words: 1280 },
+          { path: "台地志/卷二·水系考.md", versionNo: 2, words: 960 },
+        ],
+        archivePath: "仓库变动导出/台地志-20261210.zip",
+      },
+    ],
+    null,
+    2,
+  ),
+);
+
 fs.writeFileSync(
   path.join(pluginDir, "heading-bookmarks.json"),
   JSON.stringify(
@@ -485,6 +515,8 @@ fs.writeFileSync(
 );
 
 const createdFiles = [];
+/** 运行期建出来的文件夹路径（createFolder 登记，全量清单里回读，别让"刚建的目录"查不到） */
+const folderPaths = [];
 const vault = {
   configDir: ".obsidian",
   adapter,
@@ -492,6 +524,16 @@ const vault = {
   // 早一版只认 "笔记.md"：diff/合并那条链要按真实路径取文件，取不到就只弹"找不到文件"。
   getAbstractFileByPath: (p) => mdFiles.find((f) => f.path === p) ?? createdFiles.find((f) => f.path === p) ?? null,
   getMarkdownFiles: () => mdFiles,
+  // 全量清单（M3-17B）：收集箱待处理判定（capture-triage）、自动整理、文件夹建议都靠它枚举整库。
+  // 替身以前只有 getMarkdownFiles，所以这三处一调就 TypeError；给"文件 + 自建文件 + 文件夹"的并集，
+  // 与真实 Obsidian 的语义一致（返回 TAbstractFile[]，含文件夹）。
+  getAllLoadedFiles: () => [...mdFiles, ...createdFiles, ...folderPaths.map((p) => new TFolder(p))],
+  // 根文件夹：`vault.getRoot()` 的调用方要 `.children`（这里只保证拿到对象、children 走全量清单，够结构判断）
+  getRoot: () => {
+    const root = new TFolder("/");
+    root.children = [...folderPaths.map((p) => new TFolder(p)), ...mdFiles];
+    return root;
+  },
   getFiles: () => [...mdFiles, ...createdFiles],
   cachedRead: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
   read: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
@@ -504,7 +546,7 @@ const vault = {
     createdFiles.push(f);
     return f;
   },
-  createFolder: async (p) => { fs.mkdirSync(path.join(vaultDir, p), { recursive: true }); return new TFolder(p); },
+  createFolder: async (p) => { fs.mkdirSync(path.join(vaultDir, p), { recursive: true }); folderPaths.push(p); return new TFolder(p); },
   trash: async (f) => { try { fs.rmSync(path.join(vaultDir, f.path), { force: true }); } catch {} },
   on: () => ({ unload() {} }),
   offref() {},

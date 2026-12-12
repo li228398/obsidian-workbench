@@ -23,8 +23,10 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "@types/jszip": "^3.4.0",
     "@types/pako": "^2.0.4",
     "diff": "^5.2.2",
+    "jszip": "^3.10.2",
     "pako": "^3.0.3"
   }
 }

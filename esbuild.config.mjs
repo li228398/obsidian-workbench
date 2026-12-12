@@ -39,7 +39,11 @@ function writeStyles() {
 const ctx = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
-  external: ["obsidian", "electron", "@codemirror/*", "@lezer/*"],
+  // `fs` / `path` / `os`：01 的导出件在"导出目录是库外绝对路径"时走 Node 原生写盘
+  // （`ui/export.ts` / `ui/export-zip.ts` 里是真 `require("fs")`，不是我们的写法）。
+  // 桌面端由 Electron 提供，运行期能解析；移动端没有 Node，那条分支会抛 —— 与旧插件同口径，
+  // 属"桌面专用"能力，别在这里改成 browser 垫片假装能跑。
+  external: ["obsidian", "electron", "fs", "path", "os", "@codemirror/*", "@lezer/*"],
   format: "cjs",
   platform: "browser",
   target: "es2018",

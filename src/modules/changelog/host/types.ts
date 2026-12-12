@@ -14,6 +14,20 @@ export interface LegacyChangelogHost {
   readonly app: ChangelogAppPort;
   settings: Record<string, unknown> & {
     completion?: { blockRefRender?: boolean };
+    /**
+     * 以下四项是 M3-17B 的导出域在装配层内部直接读的（视图侧读的是 `ports/01/main.ts` shim 的同名字段）。
+     * 装配层自己也需要真形状：`settings.exportBatchFieldName as string` 这种断言一多，
+     * 说明类型没写；写清可选即可。值全部来自 `STATE_FIELDS`（见 state-fields.ts 末尾四条）。
+     */
+    staging?: { summaryCollapsed?: boolean; importantDates?: unknown[] };
+    exportBatchFieldName?: string;
+    exportBatchFieldEnabled?: boolean;
+    exportBatchFieldKeep?: number;
+    /** 导出记录旧字段：`ExportHistoryStore.load()` 迁移一次就清空，之后恒 `[]` */
+    exportHistory?: unknown[];
+    /** 导出目录（旧默认「仓库变动导出」）与存储目录（旧默认 `.repo-dashboard`），设置面板搬前用默认 */
+    exportDir?: string;
+    storageDir?: string;
   };
   /**
    * 旧主类的 `saveSettings` 是 async：搬迁件会写 `void this.plugin.saveSettings().then(() => this.render())`。
@@ -91,5 +105,13 @@ export interface LegacyChangelogHost {
   emitCollapsedChanged?(): void;
   /** 最近一次整理的记录（视图写、撤销按钮读） */
   lastOrganizeRecord?: unknown;
+  /**
+   * 导出域（M3-17B，实现见 `host/export.ts`）。暂存区视图对这四个全是硬调用，
+   * 所以类型写"有"不写可选；真值在 `host/index.ts` 里构造完宿主后回填（同 docDup 的理由）。
+   */
+  staging?: import("../ports/01/ui/export-staging.ts").ExportStagingStore;
+  exportHistory?: import("../ports/01/core/export-history-store.ts").ExportHistoryStore;
+  recordExport?(rec: import("../ports/01/ui/export.ts").ExportRecord): Promise<void>;
+  resolveLastExportTime?(): Promise<string | null>;
   [key: string]: unknown;
 }

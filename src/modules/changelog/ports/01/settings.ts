@@ -69,6 +69,8 @@ export interface NoteGroup {
 import type { MatchMode } from "./core/search-scan";
 import type { ExprLevel } from "./core/search-expr";
 import type { FilterChip } from "./core/search-filter";
+import type { ClassifyRule } from "./core/auto-classify";
+import type { NumberingConfig } from "./core/auto-number";
 
 /** 搜索历史最多留几条（旧 settings.ts:872） */
 export const HISTORY_MAX = 12;
@@ -171,3 +173,45 @@ export const DEFAULT_SETTINGS: {
     headerCollapsed: false,
   },
 };
+
+/**
+ * 增量导出·暂存区视图配置（M3-17B 加，逐字段抄旧 `settings.ts` 的 `StagingSettings`）。
+ *
+ * 写成可选是**照原样**：旧 settings 里这两个字段本来就带 `?`，视图里也都是 `?.` 取值。
+ * 但类型不能省 —— 省掉就落到索引签名的 `any` 上，`dates.forEach((d, i) => …)` 两个参数
+ * 各掉一个 TS7006（本批实测 3 处）。
+ */
+export interface StagingSettings {
+  /** 概览区六张统计卡是否收起（缺省 false = 展开） */
+  summaryCollapsed?: boolean;
+  /** 用户备注的重要日期列表 */
+  importantDates?: ImportantDate[];
+}
+
+/**
+ * 重要日期（M3-17B 加）：暂存区导出筛选与「重要日期」弹窗共用。
+ * 逐字段抄自旧 `settings.ts:137`，**只声明形状、不抄任何筛选逻辑**。
+ */
+export interface ImportantDate {
+  /** 稳定 id（用于颜色分配与去重） */
+  id: string;
+  /** 备注名（如「项目X启动」），可空 */
+  label: string;
+  /** 起：YYYY-MM-DD（含当天） */
+  start: string;
+  /** 止：YYYY-MM-DD；缺省 = 该日期起之后全部命中 */
+  end?: string;
+}
+
+/**
+ * 自动整理配置（M3-17B 加）：`ui/capture-rules-modal.ts` 从 `../settings` 取它。
+ * 逐字段抄自旧 `settings.ts:58`；两个子类型分别来自 auto-classify / auto-number（已搬的真文件），
+ * 所以用 `import type` 指过去，不在本文件重抄第二份。
+ */
+export interface AutoOrganizeSettings {
+  /** 分类规则（数组顺序即优先级，先命中先移动） */
+  rules: ClassifyRule[];
+  numbering: NumberingConfig;
+  /** 单次最多改动多少个条目（安全上限） */
+  maxMoves: number;
+}

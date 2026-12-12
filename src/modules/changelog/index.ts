@@ -23,6 +23,8 @@ import { OutlineByDateView } from "./ports/01/views/outline-by-date-view.ts";
 import { AiSearchView } from "./ports/01/views/ai-search-view.ts";
 import { DocDupView } from "./ports/01/views/doc-dup-view.ts";
 import { CardWorkspaceView } from "./ports/01/views/card-workspace-view.ts";
+import { StagingView } from "./ports/01/views/staging-view.ts";
+import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -226,8 +228,24 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "卡片工作台",
       );
 
+      // M3-17B：增量导出暂存区 + 收集箱。
+      // 暂存区的宿主成员（`staging` / `exportHistory` / `recordExport` / `resolveLastExportTime`）
+      // 在 `host/export.ts` 里照旧主类造真实现（导出记录独立文件、批次字段写笔记、日志回退解析），
+      // 不是空壳：`onOpen` 里 `plugin.staging` 与 `plugin.resolveLastExportTime()` 都是无 `?.` 的硬调用。
+      // 收集箱只吃 `settings` + `saveSettings`（写面 `vault.modify`/`delete` 已在 M3-16 门面里）。
+      ctx.views.register(
+        "vault-changelog-staging",
+        (leaf) => new StagingView(leaf as WorkspaceLeaf, host as never),
+        "增量导出",
+      );
+      ctx.views.register(
+        "vault-changelog-capture-inbox",
+        (leaf) => new CaptureInboxView(leaf as WorkspaceLeaf, host as never),
+        "收集箱",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 19/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段、卡片工作台）",
+        "模块壳就位 · 01 搬迁件 21/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段、卡片工作台、增量导出、收集箱）",
       );    },
     onunload(): void {
       for (const off of disposers) off();

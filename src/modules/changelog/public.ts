@@ -36,6 +36,12 @@ export interface ChangelogAppPort {
       stat(path: string): Promise<{ mtime: number; size: number } | null>;
       mkdir(path: string): Promise<void>;
       rename(oldPath: string, newPath: string): Promise<void>;
+      /**
+       * M3-17B 增：`ExportHistoryStore.persist()` 的原子写套路是「write tmp → **remove 旧文件** → rename」，
+       * 少了 `remove` 就每次落盘都走进 catch 回退分支（三连覆盖写 + 读回校验，能成但慢三倍），
+       * 且 catch 里还要 `remove(tmp)` 收尾。同属插件缓存目录内的文件动作。
+       */
+      remove(path: string): Promise<void>;
     };
     getMarkdownFiles(): TFile[];
     cachedRead(file: TFile): Promise<string>;
@@ -141,6 +147,7 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         stat: (path) => app.vault.adapter.stat(path),
         mkdir: (path) => app.vault.adapter.mkdir(path),
         rename: (oldPath, newPath) => app.vault.adapter.rename(oldPath, newPath),
+        remove: (path) => app.vault.adapter.remove(path),
       },
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
       cachedRead: (file) => app.vault.cachedRead(file),

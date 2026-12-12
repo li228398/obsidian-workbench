@@ -132,6 +132,16 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   searchHistory: { key: "changelog.search-history", fallback: [] },
   searchFeedback: { key: "changelog.search-feedback", fallback: [] },
   searchDupIgnored: { key: "changelog.search-dup-ignored", fallback: [] },
+
+  // 增量导出 / 暂存区（M3-17B）。
+  // staging 是**视图内可写**的结构化对象（概览卡收起 + 用户备注的重要日期），必须进表，
+  // 否则「收起后重开又展开」「重要日期一存就没」。默认值抄旧 `settings.ts` 的 StagingSettings（两项都可选，缺省即展开/空表）。
+  staging: { key: "changelog.staging", fallback: {} },
+  // 导出批次字段三个（旧 `settings.ts:1224/1223/1225`）。视图只读前两个、`writeExportBatchField` 全读；
+  // 设置面板还没搬，但先进表，免得接面板那天用户改了不落盘。
+  exportBatchFieldName: { key: "changelog.export-batch-field-name", fallback: "文件导出批次" },
+  exportBatchFieldEnabled: { key: "changelog.export-batch-field-enabled", fallback: false },
+  exportBatchFieldKeep: { key: "changelog.export-batch-field-keep", fallback: 20 },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

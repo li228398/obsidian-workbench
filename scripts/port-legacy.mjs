@@ -152,9 +152,20 @@ function closure(entry) {
 }
 
 // ---------- 复制 ----------
-const { files, forbidden } = closure(entries[0]);
+/**
+ * 闭包要算**所有入口**的并集。
+ *
+ * 这里原来是 `closure(entries[0])` —— 多入口时只有第一个真的算闭包，后面的入口全靠
+ * "碰巧在第一个的依赖里"才被搬。首个撞上的反例（M3-17B）：`ui/export-preview.ts` 只被
+ * `import type`（擦掉、不追）和 `await import("./export-preview")`（动态导入、正则不匹配）引用，
+ * 于是它既不在 staging-view 的闭包里，也没人替它算 —— **13 个入口只搬了 12 个，日志还照样打 13 个**。
+ * 这类"静默漏文件"最伤：视图能编译、能开，点开导出预览才炸。
+ */
+const closures = entries.map((e) => closure(e));
+const forbidden = closures.flatMap((c) => c.forbidden);
+const files = [...new Set(closures.flatMap((c) => c.files))].sort();
 if (forbidden.length) {
-  console.error(`拒绝搬迁：闭包里出现设置系统文件 ${forbidden.map(rel).join(", ")}。`);
+  console.error(`拒绝搬迁：闭包里出现设置系统文件 ${[...new Set(forbidden.map(rel))].join(", ")}。`);
   console.error("这条通道只做换壳子，碰设置就得先在内核里给它开适配口子，不能直接搬。");
   process.exit(2);
 }

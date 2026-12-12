@@ -26,6 +26,7 @@ import type {
   FavoriteNote,
   SearchHistoryItem,
   CardBoxSettings,
+  StagingSettings,
 } from "./settings";
 
 export default interface VaultChangelog {
@@ -120,17 +121,14 @@ export default interface VaultChangelog {
     cwNavWidth: number;
     cwRepoOptimize: boolean;
     cwSearchHistory: string[];
-  /**
-   * 导航折叠集合（M3-16）。**必须是"共享的一份 Set"**：旧主类在 `main.ts:183` 缓存成一个实例，
-   * 多个卡片面板订阅同一份、谁折叠都广播给所有面板；每次调用返回新 Set 的话，A 面板的折叠永远传不到 B。
-   */
-  sharedCollapsedSet(): Set<string>;
-  /** 订阅折叠变化，返回退订函数（旧 `main.ts:192`） */
-  onCollapsedChanged(cb: () => void): () => void;
-  /** 广播折叠变化；单个订阅者抛错不影响其它面板（旧 `main.ts:200`） */
-  emitCollapsedChanged(): void;
-  /** 最近一次整理的记录（视图写它，"撤销整理"读它）。旧声明 `main.ts:296`，初值 null */
-  lastOrganizeRecord: unknown;
+    /**
+     * 增量导出·暂存区（M3-17B）。`staging?.importantDates ?? []` 落在索引签名上就是 any，
+     * 下游 `dates.forEach((d, i) => …)` 两个参数各掉一个 TS7006（本批 3 处）。
+     * 用真类型 `StagingSettings`（可选，因为旧 settings 里本就是可选的）。
+     */
+    staging?: StagingSettings;
+    /** 导出批次属性名（旧 `settings.exportBatchFieldName`，默认「文件导出批次」） */
+    exportBatchFieldName?: string;
     [key: string]: any;
   };
   /**
@@ -147,6 +145,21 @@ export default interface VaultChangelog {
    * 所以**照旧主类的声明写 `ChangeSource | null`**，真值由 host 明确给 `null`（见 host.ts）。
    */
   changeSource: ChangeSource | null;
+  /**
+   * 导航折叠集合（M3-16）。**必须是"共享的一份 Set"**：旧主类在 `main.ts:183` 缓存成一个实例，
+   * 多个卡片面板订阅同一份、谁折叠都广播给所有面板；每次调用返回新 Set 的话，A 面板的折叠永远传不到 B。
+   *
+   * 位置说明（M3-17B 修）：这三方法原本被误写进上面的 `settings` 对象类型里（缩进错了一层），
+   * 靠 `[key: string]: any` 没报错 —— 但语义是错的（它们在**插件**上，不在 settings 上）。
+   * 谁再往 `settings` 块里加方法，先看这里：方法属于插件，字段属于 settings。
+   */
+  sharedCollapsedSet(): Set<string>;
+  /** 订阅折叠变化，返回退订函数（旧 `main.ts:192`） */
+  onCollapsedChanged(cb: () => void): () => void;
+  /** 广播折叠变化；单个订阅者抛错不影响其它面板（旧 `main.ts:200`） */
+  emitCollapsedChanged(): void;
+  /** 最近一次整理的记录（视图写它，"撤销整理"读它）。旧声明 `main.ts:296`，初值 null */
+  lastOrganizeRecord: unknown;
   registerMarkdownPostProcessor(
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
   ): void;
