@@ -44,6 +44,12 @@ export interface ChangelogAppPort {
     getActiveViewOfType(type: unknown): unknown;
     iterateAllLeaves(callback: (leaf: unknown) => void): void;
     openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
+    /**
+     * 按视图类型找 leaf（M3-7 加）：书架改完阅读状态要"联动刷新阅读画像"，
+     * 旧实现就是 `getLeavesOfType(READING_PROFILE_VIEW_TYPE)` 再 `view.refresh()`。
+     * 只读遍历，不创建/不迁移 leaf。
+     */
+    getLeavesOfType(type: string): Array<{ view: unknown }>;
   };
 }
 
@@ -85,6 +91,7 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         app.workspace.getActiveViewOfType(type as Parameters<typeof app.workspace.getActiveViewOfType>[0]),
       iterateAllLeaves: (callback) => app.workspace.iterateAllLeaves((leaf) => callback(leaf)),
       openLinkText: (linktext, sourcePath, newLeaf) => app.workspace.openLinkText(linktext, sourcePath, newLeaf),
+      getLeavesOfType: (type) => app.workspace.getLeavesOfType(type) as unknown as Array<{ view: unknown }>,
     },
   };
 }

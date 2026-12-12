@@ -14,6 +14,7 @@
 // 通道会把它当新的硬依赖暴露在冒烟对账里，不许用 shim 蒙过去。
 
 import type { App, MarkdownPostProcessorContext } from "obsidian";
+import type { ChangeSource } from "./models";
 import type { ReadingPlan } from "./settings";
 
 export default interface VaultChangelog {
@@ -45,6 +46,12 @@ export default interface VaultChangelog {
    * 也会诱导后来者把 host 的实现写成同步；host 那边因此也返回 Promise。
    */
   saveSettings(): Promise<void>;
+  /**
+   * 变更数据源（git / 快照后端）。本仓**没有实例**（后端子系统未搬），所以是可选：
+   * 但类型必须写出来 —— 写成索引签名 any 会让 `src?.getAllEntries()` 的返回值退化成 any，
+   * 下游 `.map((e) => e.path)` 立刻掉一串 TS7006（书架 2186 行就是这么炸的）。
+   */
+  changeSource?: ChangeSource;
   registerMarkdownPostProcessor(
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
   ): void;

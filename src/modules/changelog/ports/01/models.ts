@@ -24,8 +24,7 @@ export interface DayEntry {
   renamed: number;
 }
 
-/** 一条文件变动（与旧 models.ts 的 FileChange 逐字段一致，注释语义原样保留） */
-export interface FileChange {
+/** 一条文件变动（与旧 models.ts 的 FileChange 逐字段一致，注释语义原样保留） */export interface FileChange {
   path: string; // 相对 vault 根
   status: ChangeStatus;
   addedLines: number;
@@ -53,4 +52,66 @@ export interface FileChange {
    * 快照后端直接取版本索引；git 后端按提交序反查。无版本元数据时为 undefined（UI 不显示）。
    */
   versionNo?: number;
+}
+
+/**
+ * 一个文件的版本（旧 models.ts 的 FileVersion，逐字段一致）。
+ * `ui/version-sparkline.ts` 与 `ui/file-history-modal.ts` 要它。
+ */
+export interface FileVersion {
+  ref: string; // 同上；WORKING 视为当前工作区
+  /** 单调递增版本号（第几次改动）：快照后端持久化于索引，git 后端按提交序生成；旧数据/未升级为 undefined。 */
+  versionNo?: number;
+  timestamp: string;
+  addedLines: number;
+  removedLines: number;
+  words: number; // 该版本字数
+  message?: string; // GitBackend: commit message；SnapshotBackend: 手动标签
+  author?: string; // 仅 GitBackend 有
+  /** 内容是否仍可读取；false=blob 已被冗余基线回收（仅存元数据）。undefined 视为 true。 */
+  hasContent?: boolean;
+}
+
+/** 单文件版本链（旧 models.ts 的 FileHistory） */
+export interface FileHistory {
+  path: string;
+  currentStatus: ChangeStatus;
+  versions: FileVersion[];
+}
+
+/**
+ * 后端条目（旧 `backends/snapshot-index.ts` 的 `IndexFileEntry`，只抄书架与高频榜真读到的字段）。
+ * 书架拿 `deleted` 判断"绝版"、`versions.length` 算编辑次数。
+ */
+export interface SnapshotIndexEntry {
+  path: string; // 相对 vault 根
+  createdAt: string;
+  currentStatus: ChangeStatus;
+  deleted: boolean;
+  renamedTo?: string;
+  versions: unknown[];
+  recovered?: boolean;
+  maxVersionNo?: number;
+}
+
+/**
+ * 变更数据源（旧 models.ts 的 `ChangeSource`，**只声明本仓搬迁件真的调用到的成员**）。
+ *
+ * 它是 git 后端 / 快照后端共同实现的接口，整份抄会顺带把 `Period`、`VaultStateAtDate`、
+ * `StaleResult`、`StreakInfo`、`CochangeIndex` 五个还没搬的类型的依赖一起拉进来。
+ * 现在用到的是：版本链（file-history-modal）、取全文、恢复/忽略版本、快照前后安全网、
+ * 以及书架专用的 `getAllEntries`。将来某视图要 `getMonthEntries` / `queryChanges` 之类，往这里加，
+ * 加的时候**照旧写成可选**（`?`）：本仓当前根本没有 changeSource 实例，任何"必然存在"的签名都是假的。
+ *
+ * 注意：本仓**故意不提供** changeSource（git/快照后端未搬），所以这个类型目前只用于标注与降级分支；
+ * 搬迁件里所有取数点都写了 `src?.xxx`，没后端就走"无版本数据"的降级路径。
+ */
+export interface ChangeSource {
+  readonly type: BackendType;
+  getFileHistory(path: string): Promise<FileHistory>;
+  getFileContent(ref: string, path: string): Promise<string>;
+  restoreVersion(ref: string, path: string): Promise<void>;
+  snapshotCurrent?(path: string): Promise<void>;
+  ignoreVersion?(ref: string, path: string): Promise<void>;
+  getAllEntries?(): Promise<SnapshotIndexEntry[]>;
 }

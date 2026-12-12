@@ -1,0 +1,2361 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/bookshelf-view.ts · 命中类名 700 个 · 本轮新增规则 482 条（族内共 1175 条，其余已在别的搬迁件里） · 变量 78 + 24 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-ds-radius-sm --p01-ds-space-1 --p01-ds-color-moss --p01-vc-focus --p01-vc-radius-xs --p01-vc-fs-xs --p01-vc-space-8 --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-space-10 --p01-vc-radius-md --p01-vc-fs-lg --p01-vc-space-2 --p01-vc-fs-2xs --p01-vc-space-4 --p01-vc-radius-lg --p01-vc-fs-md --p01-vc-radius-pill --p01-vc-space-1 --p01-vc-clay --p01-vc-fs-xl --p01-vc-clay-text --p01-vc-moss --p01-vc-sediment --p01-vc-space-14 --p01-vc-shadow-hover --p01-vc-strata-line --p01-vc-head-font --p01-vc-moss-text --p01-vc-amber --p01-ds-color-black --p01-vc-space-sm --p01-vc-pos --p01-vc-neg --p01-vc-space-xs --p01-vc-mark-add-rgb --p01-vc-mark-del-rgb --p01-vc-radius --p01-vc-shadow-2 --p01-vc-up --p01-vc-down --p01-vc-green-text --p01-vc-red-text --p01-vc-space-lg --p01-ds-color-white --p01-vc-green --p01-vc-red --p01-vc-sediment-text --p01-vc-space-md --p01-vc-shadow-1 --p01-vc-leaf --p01-vc-font-reading --p01-vc-fs-reading --p01-vc-lh-reading --p01-ds-color-brown --p01-ds-color-danger --p01-ds-color-moss-alt --p01-vc-space-16 --p01-vc-lh-tight --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-serif --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-space-20: 20px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-space-10: 10px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-fs-md: 12px;
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-space-1: 1px;
+  --p01-vc-clay: #a26653;
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
+  --p01-vc-moss: #587a5f;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-space-14: 14px;
+  --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-ds-color-black: #000000;
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-pos: var(--p01-vc-moss);
+  --p01-vc-neg: var(--p01-vc-clay);
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-vc-mark-del-rgb: 248, 81, 73;
+  --p01-vc-radius: 8px;
+  --p01-vc-shadow-2: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-up: var(--p01-vc-moss);
+  --p01-vc-down: var(--p01-vc-clay);
+  --p01-vc-green-text: color-mix(in srgb, var(--p01-vc-green) 58%, var(--text-normal));
+  --p01-vc-red-text: color-mix(in srgb, var(--p01-vc-red) 62%, var(--text-normal));
+  --p01-vc-space-lg: var(--p01-vc-space-14);
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-vc-sediment-text: color-mix(in srgb, var(--p01-vc-sediment) 45%, var(--text-normal));
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-vc-leaf: #6b8f74;
+  --p01-vc-font-reading: var(--p01-vc-serif);
+  --p01-vc-fs-reading: var(--p01-vc-fs-xl, 15px);
+  --p01-vc-lh-reading: 1.75;
+  --p01-ds-color-brown: #b4543c;
+  --p01-ds-color-danger: #e5534b;
+  --p01-ds-color-moss-alt: #6a8f5a;
+  --p01-vc-space-16: 16px;
+  --p01-vc-lh-tight: 1.35;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+/* 暗色主题：同色系提亮，保证深底上的可见度 */
+.theme-dark {
+  --p01-vc-mark-add-rgb: 63, 185, 80;
+  --p01-vc-mark-del-rgb: 248, 81, 73;
+}
+/* ============================================================
+   L1 统一小提示（2026-10-04）
+   · B 档「内嵌小空态 / 表单·设置页提示 / 截断提示」：保持紧凑，统一 xs(11) + faint，不加插画
+   · A 档（视图 / 模态级空态）**已全部迁到统一组件** `ui/empty-state.ts` 的 `buildEmptyState`，
+     故这里不再保留那 9 个裸空态类的统一规则（L1-f-2 迁移 → L1-f-3 清规则，2026-10-04）
+   明确排除（它们不是空态而是占位/结构）：.vc-cal-cell.is-empty、.vc-contrib-cell.is-empty、.vc-heat-blank、.vc-diff-empty
+   ============================================================ *//* B 档：内嵌小空态 / 表单·设置页提示 / 截断提示 —— 不抢戏，只统一字号与颜色。
+   .vc-epm-empty 是「… 其余 N 个文件省略」这类**截断提示**，不是空态：曾误入 A 档，会被加上居中+插画。 */
+:is(
+	.vc-cache-empty,
+	.vc-roam-empty,
+	.vc-scope-empty,
+	.vc-search-saved-empty,
+	.vc-search-rows-empty,
+	.vc-search-empty-label,
+	.vc-bs-next-empty,
+	.vc-bs-filter-empty,
+	.vc-epm-empty
+) {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-faint);
+	line-height: 1.55;
+}
+.vc-repo-diff-body .vc-diff-eq,
+.vc-repo-diff-body .vc-diff-add,
+.vc-repo-diff-body .vc-diff-del {
+	padding: 0 4px;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+/* ===== 单文件历史 · 字数心电图（新功能一 P1，2026-10-30）=====
+   与左侧版本链是同一批数据的另一种看法：横向真实时间、纵向字数。
+   静默期用浅色竖带（长静默一眼可见）；大改 = 实心点、重构 = 橙点、首次 = 灰点。
+   判据在 `src/ui/version-sparkline.ts` 顶部常量（SILENT_DAYS / BIG_* / REFACTOR_*）。 */
+.vc-spark-box {
+	margin-bottom: var(--p01-vc-space-10);
+	padding-bottom: var(--p01-vc-space-8);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.vc-spark-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+}
+.vc-spark-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+	height: 22px;
+	min-height: 22px;
+	padding: 0 var(--p01-vc-space-4);
+	margin: 0;
+	border: none;
+	border-radius: var(--p01-vc-radius-xs);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-xs);
+	cursor: pointer;
+}
+.vc-spark-toggle:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-spark-arrow { color: var(--text-faint); }
+.vc-spark-body.is-collapsed { display: none; }
+.vc-spark-svg {
+	width: 100%;
+	height: auto;
+	display: block;
+	margin-top: var(--p01-vc-space-2);
+}
+.vc-spark-grid { stroke: var(--background-modifier-border); stroke-width: 1; }
+.vc-spark-axis { fill: var(--text-muted); font-size: 10px; }
+.vc-spark-area { fill: var(--interactive-accent); opacity: 0.1; }
+.vc-spark-line {
+	stroke: var(--interactive-accent);
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.vc-spark-silent { fill: var(--text-faint); opacity: 0.1; }
+.vc-spark-silent-label {
+	fill: var(--text-faint);
+	font-size: var(--p01-vc-fs-2xs);
+}
+.vc-spark-dot { fill: var(--background-modifier-border); }
+/* 事件点描一圈底色，避免叠在面积上糊掉 */
+.vc-spark-dot.is-big,
+.vc-spark-dot.is-birth,
+.vc-spark-dot.is-refactor {
+	stroke: var(--background-primary);
+	stroke-width: 1;
+}
+.vc-spark-dot.is-big,
+.vc-spark-dot.is-birth { fill: var(--interactive-accent); }
+.vc-spark-dot.is-refactor { fill: var(--color-orange); }
+.vc-spark-dot.is-selected {
+	fill: var(--text-accent);
+	stroke: var(--background-primary);
+	stroke-width: 1.5;
+}
+.vc-spark-hit { fill: transparent; cursor: pointer; }
+/* 疑似合并/搬迁（P2）：内容腰斩 —— 用红系，与「大改（强调色）」区分开 */
+.vc-spark-dot.is-move {
+	fill: var(--color-red);
+	stroke: var(--background-primary);
+	stroke-width: 1;
+}
+.vc-spark-lg-move .vc-spark-lg-dot { background: var(--color-red); }
+/* 框选区间（P2，桌面按住拖动）：半透明强调色，一眼看出选的是哪一段 */
+.vc-spark-selrect {
+	fill: var(--interactive-accent);
+	/* 0.14 在大片区域上像一块色斑，真渲染看过：降到 0.10 并加描边，读起来才像"选择框" */
+	opacity: 0.1;
+	stroke: var(--interactive-accent);
+	stroke-width: 1;
+	stroke-dasharray: 3, 2;
+	pointer-events: none;
+}
+/* 缩放条：只在跨度足够长时出现；触摸端靠它（拖动会和页面滚动抢手势），桌面也可用 */
+.vc-spark-zoom {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+	margin-top: var(--p01-vc-space-2);
+	color: var(--text-muted);
+}
+.vc-spark-zoom[hidden] { display: none; }
+.vc-spark-zoomlabel {
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-2xs);
+	font-variant-numeric: tabular-nums;
+}
+.vc-spark-zoombtn {
+	height: 20px;
+	min-height: 20px;
+	padding: 0 var(--p01-vc-space-6);
+	margin: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-xs);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-2xs);
+	line-height: 1.2;
+	cursor: pointer;
+}
+.vc-spark-zoombtn:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-spark-zoombtn.is-on {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+.vc-spark-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--p01-vc-space-8);
+	margin-top: var(--p01-vc-space-2);
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-muted);
+}
+.vc-spark-lg-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--text-faint);
+}
+.vc-spark-lg-big .vc-spark-lg-dot,
+.vc-spark-lg-birth .vc-spark-lg-dot { background: var(--interactive-accent); }
+.vc-spark-lg-refactor .vc-spark-lg-dot { background: var(--color-orange); }
+.vc-spark-lg-silent .vc-spark-lg-dot {
+	border-radius: 0;
+	opacity: 0.5;
+}
+.vc-spark-total {
+	margin-left: auto;
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+.vc-spark-empty {
+	padding: var(--p01-vc-space-6) 0;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-faint);
+}
+.vc-history-modal {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+/* 移动端版本链折叠开关：桌面端隐藏，点击收起/展开版本链给 diff 让出空间 */
+.vc-version-list-toggle {
+	display: none;
+}
+.vc-history-modal .vc-history-layout {
+	display: flex;
+	gap: var(--p01-vc-space-12);
+	flex: 1;
+	min-height: 320px;
+	min-width: 0;
+}
+.vc-version-list {
+	flex: 0 0 240px;
+	overflow-y: auto;
+	border-right: 1px solid var(--background-modifier-border);
+	padding-right: 8px;
+}
+.vc-version-item {
+	padding: 6px 8px;
+	border-radius: var(--p01-vc-radius-md);
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+	transition: background 120ms ease;
+}
+.vc-version-item:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-version-item.is-selected {
+	background: var(--background-modifier-hover);
+}
+/* 键盘焦点可见环（V2 2026-10-14）：版本项是可聚焦 div，须显式给焦点反馈 */
+.vc-version-item:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+.vc-version-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--p01-vc-space-8);
+}
+.vc-version-data {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-1);
+}
+.vc-version-ref {
+	font-family: var(--font-monospace);
+	font-weight: 700;
+}
+.vc-version-time,
+.vc-version-meta,
+.vc-version-author {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-version-delta {
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 600;
+}
+.vc-version-msg {
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-version-detail {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+}
+.vc-diff-box {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	background: var(--background-primary-alt);
+	border-radius: var(--p01-vc-radius-md);
+	padding: var(--p01-vc-space-8);
+	font-family: var(--font-monospace);
+	font-size: var(--p01-vc-fs-md);
+	/* 长行自动换行，避免横向裁剪/左右拖动看不全 */
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+}
+.vc-diff-line {
+	
+	overflow-wrap: anywhere;
+}
+/* 差异高亮：底色用柔和的主题无关色，文字回到 --text-normal，保证可读性；
+   仅靠左侧 3px 强调色条区分增/删，避免「亮色盖住文字」看不清。 */
+.vc-diff-add {
+	color: var(--text-normal);
+	background: rgba(var(--p01-vc-mark-add-rgb), 0.12);
+	border-left: 3px solid rgba(var(--p01-vc-mark-add-rgb), 0.5);
+}
+.vc-diff-del {
+	color: var(--text-normal);
+	background: rgba(var(--p01-vc-mark-del-rgb), 0.12);
+	border-left: 3px solid rgba(var(--p01-vc-mark-del-rgb), 0.5);
+}
+/* 内联视图：上下文行淡化；修改行词级高亮 */
+.vc-diff-ctx {
+	color: var(--text-muted);
+}
+.vc-diff-change {
+	background: var(--background-secondary);
+	border-left: 3px solid var(--text-warning);
+}
+.vc-diff-ins {
+	color: var(--text-normal);
+	background: rgba(var(--p01-vc-mark-add-rgb), 0.22);
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-diff-del-inline {
+	color: var(--text-normal);
+	background: rgba(var(--p01-vc-mark-del-rgb), 0.22);
+	border-radius: var(--p01-vc-radius-xs);
+	text-decoration: line-through;
+}
+.vc-diff-split-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	column-gap: var(--p01-vc-space-8);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.vc-diff-side {
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+	padding: 0 2px;
+	min-width: 0;
+}
+.vc-diff-side-old {
+	border-right: 1px solid var(--background-modifier-border);
+}
+.vc-diff-empty {
+	background: var(--background-secondary-alt);
+}
+/* 视图切换按钮组 */
+.vc-diff-toggle {
+	display: inline-flex;
+	gap: var(--p01-vc-space-2);
+	margin-right: auto;
+}
+.vc-toggle-btn {
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	padding: 2px 10px;
+	border-radius: var(--p01-vc-radius-xs);
+	cursor: pointer;
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-toggle-btn.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: var(--interactive-accent);
+}
+.vc-content-box {
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+}
+/* 无基线对照（初始版本/已删除文件）的降级展示 */
+.vc-diff-add-block {
+	border-left: 3px solid rgba(var(--p01-vc-mark-add-rgb), 0.5);
+	background: rgba(var(--p01-vc-mark-add-rgb), 0.08);
+}
+.vc-diff-del-block {
+	border-left: 3px solid rgba(var(--p01-vc-mark-del-rgb), 0.5);
+	background: rgba(var(--p01-vc-mark-del-rgb), 0.08);
+}
+.vc-version-actions {
+	display: flex;
+	gap: var(--p01-vc-space-8);
+}
+.vc-version-actions button {
+	flex: 1;
+}
+.vc-card-action-btn {
+	
+	padding: 2px 8px;
+	
+	
+	
+	
+	
+}
+.vc-card-action-btn:hover {
+	background: var(--background-modifier-hover);
+	border-color: var(--interactive-accent);
+	color: var(--text-accent);
+}
+.vc-card-action-btn:active {
+	transform: translateY(1px);
+}
+.vc-card-collapse {
+	cursor: pointer;
+	font-size: 16px;
+	color: var(--text-muted);
+	transition: transform 150ms ease;
+	user-select: none;
+	margin-left: auto;
+	padding: 2px 6px;
+	border-radius: var(--p01-vc-radius-md);
+}
+.vc-card-collapse:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+/* 动作按钮：去边框胶囊化 + 图标感，hover 琥珀描边；按下微缩 */
+.vc-card-action-btn {
+	font-size: var(--p01-vc-fs-xs);
+	
+	border-radius: var(--p01-vc-radius-pill);
+	background: var(--background-modifier-hover);
+	
+	
+	
+	transition: background 120ms ease, border-color 120ms ease, color 120ms ease,
+		transform 100ms ease, box-shadow 120ms ease;
+}
+.vc-card-action-btn:hover {
+	background: color-mix(in srgb, var(--p01-vc-amber) 14%, var(--background-modifier-hover));
+	border-color: var(--p01-vc-amber);
+	color: var(--p01-vc-amber);
+	box-shadow: 0 1px 4px color-mix(in srgb, var(--p01-vc-amber) 30%, transparent);
+}
+.vc-card-action-btn:active {
+	transform: scale(0.96);
+}
+.vc-merge-diff .vc-diff-change {
+	margin: 2px 0;
+}
+.vc-merge-diff .vc-diff-del {
+	background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent);
+	text-decoration: line-through;
+}
+.vc-merge-diff .vc-diff-add {
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+}
+.vc-merge-diff .vc-diff-del .vc-diff-mark {
+	background: color-mix(in srgb, var(--p01-vc-clay) 30%, transparent);
+}
+.vc-merge-diff .vc-diff-add .vc-diff-mark {
+	background: color-mix(in srgb, var(--p01-vc-moss) 30%, transparent);
+}
+.vc-tt-row > .vc-muted {
+	flex: 0 1 auto;
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.45;
+}
+.vc-muted { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.vc-card-action-btn {
+  background: var(--interactive-normal);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--p01-vc-radius-md);
+  padding: 4px 10px;
+  font-size: var(--p01-vc-fs-md);
+  cursor: pointer;
+}
+.vc-card-action-btn:hover { background: var(--interactive-hover); }
+/* ---- 4. 精品化：卡片动作按钮/命令按钮统一圆角与按压 ---- */
+.vc-card-action-btn {
+	min-height: 30px;
+}
+.vc-inbox-act:active,
+.vc-cmd-btn:active,
+.vc-card-action-btn:active {
+	transform: scale(0.97);
+}
+/* ===== 仓库书架视图（P0 整理视图） =====
+   注意：本段（工具条 / 文件夹树 / 书卡）是**桌面也要生效**的基础样式。
+   上面 5757 行打开的 @media (max-width: 640px) 必须在此处闭合——此前它一直延伸到
+   下方「书架仪表盘」之前才闭合，把整段书架基础样式吞进移动端媒体查询 → 桌面端静默失效。 */
+.vc-bookshelf-root {    padding: 10px 12px; }
+/* ── 工具条：紧凑两行（搜索+状态chips / 可折叠标签+维度） ── */
+.vc-bookshelf-root .vc-toolbar { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); padding: 10px 12px; border-radius: var(--radius-m); background: color-mix(in srgb, var(--background-secondary) 50%, var(--background-primary)); border: 1px solid color-mix(in srgb, var(--p01-vc-strata-line) 30%, var(--background-modifier-border)); }
+.vc-bs-toolbar-row { display: flex; align-items: center; gap: var(--p01-vc-space-8); }
+.vc-bs-search { flex: 1 1 160px; min-width: 0; padding: 5px 9px; border-radius: var(--radius-s);    font-size: var(--font-smaller);  transition: border-color 150ms ease; }
+.vc-bs-search:focus { border-color: var(--p01-vc-amber); }
+.vc-bs-search::placeholder { color: var(--text-faint); font-size: var(--font-smallest); }
+.vc-bs-chips { display: flex; gap: var(--p01-vc-space-4); flex-shrink: 0; }
+.vc-bs-chip {  padding: 4px 12px;  border: 1px solid var(--background-modifier-border); background: transparent; color: var(--text-muted); font-size: var(--p01-vc-fs-lg); font-weight: 500; transition: all 150ms ease; line-height: 1.45;  }
+.vc-bs-chip.is-active { background: color-mix(in srgb, var(--p01-vc-amber) 16%, transparent); border-color: color-mix(in srgb, var(--p01-vc-amber) 45%, transparent); color: var(--p01-vc-amber);  }
+.vc-bs-chip:hover:not(.is-active) { border-color: color-mix(in srgb, var(--p01-vc-amber) 32%, transparent); color: var(--text-normal); }
+/* B-5 图书馆叙事说明条 */
+.vc-bs-libnote {
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.55;
+	color: var(--text-muted);
+	padding: 8px 12px;
+	border-radius: var(--radius-m, 10px);
+	background: color-mix(in srgb, var(--p01-vc-moss) 9%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-moss) 22%, transparent);
+	margin-bottom: 8px;
+}
+.vc-bs-adv-toggle {
+	align-self: flex-start;
+	font-size: var(--p01-vc-fs-md);
+	padding: 4px 10px;
+	
+	background: color-mix(in srgb, var(--background-secondary) 60%, transparent);
+	
+	
+	
+	transition: all 120ms ease;
+	line-height: 1.6;
+}
+.vc-bs-adv-toggle:hover { color: var(--text-normal);  }
+/* 筛选面板：现在是卡片列表容器，各分块各自成卡 */
+.vc-bs-adv-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+	padding: 8px 0 0;
+	background: transparent;
+	border: none;
+}
+.vc-bs-filter-card.vc-bs-filter-block .vc-bs-filter-head {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 700;
+	color: var(--text-normal);
+	letter-spacing: 0.02em;
+	padding: 0 2px;
+	border-left: 3px solid var(--p01-vc-moss);
+	padding-left: 8px;
+}
+.vc-bs-tag-chip {
+	
+	
+	padding: 4px 8px;
+	
+	border: 1px solid color-mix(in srgb, var(--p01-vc-sediment) 30%, transparent);
+	background: transparent;
+	color: var(--p01-vc-sediment-text);
+	transition: all 120ms ease;
+	
+}
+.vc-bs-tag-chip:hover { background: color-mix(in srgb, var(--p01-vc-sediment) 10%, transparent); }
+.vc-bs-tag-clear {   color: var(--text-faint); background: none; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); padding: 2px 8px; }
+.vc-bs-tag-clear:hover { color: var(--p01-vc-clay-text); border-color: var(--p01-vc-clay); }
+/* 维度切换 */
+.vc-bs-groups { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
+.vc-bs-group-btn {
+	font-size: var(--p01-vc-fs-xl);
+	padding: 4px 13px;
+	border-radius: var(--radius-s);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	background: color-mix(in srgb, var(--background-secondary) 45%, transparent);
+	color: var(--text-faint);
+	cursor: pointer;
+	transition: all 120ms ease;
+	white-space: nowrap;
+}
+.vc-bs-group-btn:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+.vc-bs-group-btn.is-active { color: var(--text-on-accent); background: var(--p01-vc-moss); border-color: var(--p01-vc-moss); font-weight: 600; }
+/* 字数区间筛选 chips */
+.vc-bs-word-chips { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
+.vc-bs-word-chip {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 500;
+	padding: 4px 13px;
+	border-radius: var(--radius-s);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-sediment) 30%, transparent);
+	background: transparent;
+	color: var(--p01-vc-sediment-text);
+	cursor: pointer;
+	transition: all 120ms ease;
+	white-space: nowrap;
+}
+.vc-bs-word-chip:hover { background: color-mix(in srgb, var(--p01-vc-sediment) 12%, transparent); color: var(--text-normal); }
+.vc-bs-word-chip.is-active {
+	border-color: var(--p01-vc-moss);
+	background: color-mix(in srgb, var(--p01-vc-moss) 18%, transparent);
+	color: var(--p01-vc-moss-text);
+	font-weight: 700;
+}
+/* ── 书架层大卡（未读/在读/已读/绝版） ── */
+.vc-shelf-layer { overflow: hidden; }
+.vc-bs-layer-sub { font-size: var(--p01-vc-fs-md); color: var(--text-faint); margin-left: 6px; }
+.vc-bs-count {
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 600;
+	color: var(--p01-vc-amber);
+	background: color-mix(in srgb, var(--p01-vc-amber) 10%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-amber) 25%, transparent);
+	border-radius: var(--p01-vc-radius-pill);
+	padding: 1px 8px;
+	min-width: 18px;
+	text-align: center;
+	margin-left: 6px;
+}
+/* 层标题右侧：展开/折叠全部按钮 */
+.vc-bs-toggle-all {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--background-modifier-border) 24%, transparent);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent);
+	border-radius: var(--p01-vc-radius-pill);
+	padding: 1px 8px;
+	margin-left: auto;
+	cursor: pointer;
+	line-height: 1.6;
+	white-space: nowrap;
+	transition: all 120ms ease;
+}
+.vc-bs-toggle-all:hover {
+	color: var(--p01-vc-moss-text);
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+}
+/* 「已筛选 X ✕」回显条：筛选激活时显示命中篇数 + 一键清除（桌面基础样式） */
+.vc-bs-filterbar {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-md);
+	padding: 6px 12px;
+	margin-bottom: 6px;
+	background: color-mix(in srgb, var(--p01-vc-moss) 10%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-moss) 30%, var(--background-modifier-border));
+	border-radius: var(--p01-vc-radius);
+	font-size: var(--p01-vc-fs-md);
+}
+.vc-bs-filterbar-txt { color: var(--text-normal); font-weight: 600; }
+.vc-bs-filterbar-clear {
+	margin-left: auto;
+	padding: 2px 10px;
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--background-modifier-border) 20%, transparent);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+	border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer;
+	transition: color 120ms ease, border-color 120ms ease;
+}
+.vc-bs-filterbar-clear:hover {
+	color: var(--p01-vc-clay-text);
+	border-color: color-mix(in srgb, var(--p01-vc-clay) 45%, transparent);
+}
+/* ── 文件夹层级树（骨架，默认折叠） ── */
+.vc-bs-layer-body {    }
+.vc-bs-tree {   gap: var(--p01-vc-space-xs); }
+.vc-bs-tree-node {
+	
+	
+	gap: var(--p01-vc-space-2);
+	padding-left: 6px;
+	border-left: 2px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent);
+}
+.vc-bs-tree-node .vc-bs-tree-node { border-left-color: color-mix(in srgb, var(--background-modifier-border) 20%, transparent); margin-left: 1px; }
+/* 文件夹头：紧凑，层次感弱于书卡 */
+.vc-bs-folder-head {
+	
+	
+	
+	padding: 4px 8px;
+	border-radius: var(--radius-s);
+	background: color-mix(in srgb, var(--background-secondary) 35%, transparent);
+	
+	
+	transition: background 120ms ease;
+}
+.vc-bs-folder-head:hover { background: color-mix(in srgb, var(--background-secondary) 55%, transparent); }
+.vc-bs-folder-toggle {        }
+.vc-bs-tree-node:not(.is-collapsed) > .vc-bs-folder-head .vc-bs-folder-toggle {  }
+.vc-bs-folder-icon {   opacity: .7; }
+.vc-bs-folder-name {
+	
+	
+	
+	letter-spacing: .01em;
+	
+	
+	
+	
+	min-width: 0;
+}
+.vc-bs-folder-prog {
+	margin-left: auto;
+	
+	
+	
+	
+	background: color-mix(in srgb, var(--background-secondary) 50%, transparent);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent);
+	
+	
+	line-height: 1.5;
+	
+}
+/* 文件夹内容区（默认折叠） */
+.vc-bs-folder-body {
+	display: none;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+	padding-left: 8px;
+}
+.vc-bs-folder-body:not(.is-collapsed) { display: flex; padding-top: 2px; }
+/* ── 二级分组 ── */
+.vc-bs-subgroup {     }
+.vc-bs-subgroup-head {    padding: 2px 6px 1px; }
+.vc-bs-subgroup-name { font-size: var(--p01-vc-fs-xl); font-weight: 700; color: var(--text-normal); letter-spacing: .01em; }
+.vc-bs-subgroup-count {
+	font-size: var(--p01-vc-fs-lg);
+	font-weight: 700;
+	color: var(--p01-vc-clay-text);
+	background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent);
+	border-radius: var(--p01-vc-radius-pill);
+	padding: 0 8px;
+	line-height: 1.5;
+}
+/* ════════════════ 书卡网格容器（竖长书籍比例） ════════════════ */
+.vc-book-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: var(--p01-vc-space-md);
+	padding: 4px 0;
+}
+/* ════════════════ 书卡（竖长书籍比例：窄而高，三段式） ════════════════ */
+.vc-book-row {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	padding: 10px 12px 10px 14px;
+	border-radius: var(--radius-m, 8px);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	background: linear-gradient(175deg, var(--background-primary) 0%, color-mix(in srgb, var(--background-secondary) 40%, var(--background-primary)) 100%);
+	cursor: pointer;
+	transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+	box-shadow: var(--p01-vc-shadow-1);
+	overflow: hidden;
+	min-height: 130px; /* 竖长书籍比例：最小高度增加 */
+}
+.vc-book-row:hover {
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 30%, transparent);
+	box-shadow: var(--p01-vc-shadow-2);
+	transform: translateY(-1.5px);
+}
+.vc-book-row:focus-visible { outline: 2px solid var(--p01-vc-amber); outline-offset: -1px; }
+.vc-book-row.is-gone { opacity: .5; }
+.vc-book-row.is-gone .vc-book-title { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-faint) 50%, transparent); }
+/* 左侧状态色条（绝对定位，不占文档流） */
+.vc-book-spine {
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	width: 3px;
+	border-radius: 0 var(--p01-vc-radius-xs) var(--p01-vc-radius-xs) 0;
+	background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+	transition: background 200ms ease;
+}
+.vc-book-spine.is-reading { background: var(--p01-vc-leaf); }
+.vc-book-spine.is-read { background: var(--p01-vc-moss); }
+/* ── 第一段：文件名 + 状态徽标 ── */
+.vc-book-top {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+	margin-bottom: 6px;
+	padding-left: 4px;
+}
+.vc-book-title {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 650;
+	color: var(--text-normal);
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	flex: 1;
+	min-width: 0;
+}
+/* ── 第二段：正文预览（竖长卡片可容纳更多行） ── */
+.vc-book-excerpt {
+	/* 2026-12-02 阅读体：成段正文用衬线 + 15px + 行高 1.75（参考字体观感，去 AI 味） */
+	font-family: var(--p01-vc-font-reading);
+	font-size: var(--p01-vc-fs-reading);
+	line-height: var(--p01-vc-lh-reading);
+	color: var(--text-normal);
+	margin-bottom: 8px;
+	padding-left: 4px;
+	display: -webkit-box;
+	-webkit-line-clamp: 4; /* 竖长卡片允许4行正文 */
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	min-height: 52px; /* 占位，防止异步加载前塌陷 */
+	flex: 1; /* 弹性填充剩余空间 */
+}
+.vc-book-excerpt:empty { min-height: 0; margin-bottom: 4px; }
+/* ── 第三段：底部元信息 + 标签 + 操作按钮 ── */
+.vc-book-bottom {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-4);
+	padding-left: 4px;
+	padding-top: 6px;
+	border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent);
+}
+.vc-book-bottom-row {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	flex-wrap: wrap;
+}
+.vc-book-meta {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-faint);
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+/* 行内小标签（底部独立一行显示） */
+.vc-book-tags-inline { display: inline-flex; gap: var(--p01-vc-space-2); flex-wrap: wrap; flex: 1; }
+.vc-book-tag-sm {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-faint);
+	background: color-mix(in srgb, var(--p01-vc-sediment) 12%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-sediment) 22%, transparent);
+	padding: 0 4px;
+	border-radius: var(--p01-vc-radius-pill);
+	white-space: nowrap;
+	line-height: 1.6;
+}
+.vc-book-tag-sm.vc-more { font-weight: 600; color: var(--p01-vc-sediment-text); }
+/* 底部操作按钮（文字型，融入 meta 行，不抢眼） */
+.vc-book-actions { display: inline-flex; gap: var(--p01-vc-space-2); flex: 0 0 auto; margin-left: auto; }
+.vc-book-act-btn {
+	font-size: var(--p01-vc-fs-md);
+	padding: 1px 6px;
+	border: none;
+	border-radius: var(--p01-vc-radius-pill);
+	background: color-mix(in srgb, var(--background-modifier-border) 28%, transparent);
+	color: var(--text-faint);
+	cursor: pointer;
+	white-space: nowrap;
+	line-height: 1.6;
+	transition: all 120ms ease;
+}
+.vc-book-act-btn:hover {
+	background: color-mix(in srgb, var(--p01-vc-moss) 14%, transparent);
+	color: var(--p01-vc-moss-text);
+}
+/* 按下瞬间的反馈：让「已点击」在视觉上立刻可见，避免误判为无响应 */
+.vc-book-act-btn:active {
+	background: color-mix(in srgb, var(--p01-vc-moss) 26%, transparent);
+	transform: scale(0.92);
+}
+/* 操作菜单入口（书卡上唯一的操作控件）：比普通小按钮略强一点，便于发现；栏内其余操作收进菜单。 */
+.vc-book-menu-btn {
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+	color: color-mix(in srgb, var(--p01-vc-moss) 78%, var(--text-normal));
+}
+.vc-book-menu-btn:hover {
+	background: color-mix(in srgb, var(--p01-vc-moss) 22%, transparent);
+	color: var(--p01-vc-moss-text);
+}
+.vc-toast-host { pointer-events: none; }
+/* 书卡底部极简阅读周期一行（方案 A） */
+.vc-book-cycle {
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.5;
+	color: var(--text-faint);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-book-cycle.is-overdue {
+	color: var(--p01-vc-clay-text);
+	font-weight: 600;
+}
+/* ── 顶部仪表盘（紧凑） ── */
+.vc-bs-topdash { display: flex; flex-direction: column; gap: var(--p01-vc-space-8); }
+/* 统计数字：一行横排小卡 */
+.vc-bs-stats {  gap: var(--p01-vc-space-sm);  }
+.vc-bs-stat-val {   line-height: 1.1;  font-variant-numeric: tabular-nums; }
+.vc-bs-stat-lbl {  color: var(--text-faint); white-space: nowrap; }
+.vc-bs-stat-unread .vc-bs-stat-val { color: var(--text-faint); }
+.vc-bs-stat-reading .vc-bs-stat-val { color: var(--p01-vc-amber); }
+.vc-bs-stat-read .vc-bs-stat-val { color: var(--p01-vc-moss-text); }
+.vc-bs-stat-gone .vc-bs-stat-val { color: var(--text-faint); opacity: .6; }
+/* ── 「我的借阅」行动摘要卡（P0：逾期预警常驻强提示） ── */
+.vc-bs-borrow { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-bs-borrow-lbl { font-size: var(--p01-vc-fs-md); color: var(--text-muted); }
+.vc-bs-borrow-val { font-size: var(--p01-vc-fs-lg); font-weight: 700; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.vc-bs-borrow-reading .vc-bs-borrow-val { color: var(--p01-vc-leaf); }
+.vc-bs-borrow-overdue .vc-bs-borrow-lbl,
+.vc-bs-borrow-overdue .vc-bs-borrow-val { color: color-mix(in srgb, var(--p01-vc-down, var(--p01-ds-color-brown)) 72%, var(--text-normal)); }
+.vc-bs-borrow-oldest .vc-bs-borrow-val { color: var(--p01-vc-amber); }
+/* ── 「下一步该做什么」聚合卡（把散落各卡的信号排成可点击的下一步） ── */
+.vc-bs-next { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-bs-next-icon { flex: 0 0 auto; font-size: var(--p01-vc-fs-lg); line-height: 1; }
+.vc-bs-next-text { font-size: var(--p01-vc-fs-md); color: var(--text-muted); line-height: 1.4; }
+.vc-bs-next-overdue .vc-bs-next-icon { color: color-mix(in srgb, var(--p01-vc-down, var(--p01-ds-color-brown)) 72%, var(--text-normal)); }
+.vc-bs-next-idle .vc-bs-next-icon { color: var(--p01-vc-amber); }
+.vc-bs-next-priority .vc-bs-next-icon { color: var(--p01-vc-moss-text); }
+.vc-bs-next-empty { font-size: var(--p01-vc-fs-md); color: var(--text-muted); padding: 4px 2px; }
+/* 书卡索书号（所属顶层文件夹，常显）——图书馆"馆藏位置" */
+.vc-book-loc { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); padding: 1px 0 3px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 二级分组独立"加载更多"按钮（分页下放，尊重文件夹边界） */
+.vc-bs-loadmore { display: block; width: 100%; margin: 6px 0 2px; padding: var(--p01-vc-space-6); border: 1px dashed color-mix(in srgb, var(--p01-vc-strata-line, #5a4632) 40%, var(--background-modifier-border)); border-radius: var(--radius-s); background: transparent; color: var(--text-muted); font-size: var(--p01-vc-fs-md); cursor: pointer; transition: all 120ms ease; }
+.vc-bs-loadmore:hover { background: color-mix(in srgb, var(--p01-vc-amber) 10%, transparent); color: var(--text-normal); border-color: color-mix(in srgb, var(--p01-vc-amber) 45%, transparent); }
+/* 优先 chip 强调（顶部快捷筛选） */
+.vc-bs-chip-priority.is-active { background: color-mix(in srgb, var(--p01-vc-clay) 18%, transparent); border-color: color-mix(in srgb, var(--p01-vc-clay) 50%, transparent); color: var(--p01-vc-clay-text); }
+/* ── 底部仪表盘 ①：已读进度条（紧凑） ── */
+.vc-bs-readprog { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+.vc-bs-readprog-head { display: flex; align-items: baseline; justify-content: space-between; }
+.vc-bs-readprog-title { font-size: var(--p01-vc-fs-lg); font-weight: 600; color: var(--text-normal); }
+.vc-bs-readprog-val { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--p01-vc-moss-text); font-variant-numeric: tabular-nums; }
+.vc-bs-readprog-track { height: 10px; border-radius: var(--p01-vc-radius-md); background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent); overflow: hidden; }
+/* ── 底部仪表盘 ②：每月已读（紧凑柱状图） ── */
+.vc-bs-monthly { display: flex; flex-direction: column; gap: var(--p01-vc-space-md); }
+/* 注：早期这里放的是紧凑柱状图（.vc-bs-monthly-bars / -col / -bar）。
+   已改为「月份数据卡」（复用 .vc-bs-stats / .vc-bs-stat），柱状图样式随之移除：
+   柱子的填充曾因嵌套 color-mix 在部分环境解析失败 → 透明，只剩悬空的数字。 */
+.vc-bs-monthly-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-bs-monthly-item {   overflow: hidden; }
+.vc-bs-monthly-item > summary { list-style: none; cursor: pointer; padding: 9px 14px; background: color-mix(in srgb, var(--background-secondary) 55%, transparent); display: flex; align-items: center; justify-content: space-between; transition: background 120ms ease; }
+.vc-bs-monthly-item > summary:hover { background: var(--background-secondary); }
+.vc-bs-monthly-item > summary::-webkit-details-marker { display: none; }
+.vc-bs-monthly-sum-k { font-size: var(--p01-vc-fs-lg); font-weight: 600; color: var(--text-normal); }
+.vc-bs-monthly-sum-n { font-size: var(--p01-vc-fs-lg); color: var(--p01-vc-amber); font-weight: 600; }
+.vc-bs-monthly-file.vc-more { cursor: default; color: var(--text-faint); background: none; border-style: dashed; }
+.vc-bs-monthly-file.vc-more:hover { color: var(--text-faint); background: none; }
+/* ── 书架顶部仪表盘区 / 书架区容器：flex 列 + 间距（与 .vc-bookshelf-root 一致） ── */
+.vc-bs-dash-body,
+.vc-bs-shelf-body { display: flex; flex-direction: column; gap: var(--p01-vc-space-md); }
+/* 顶部「书架说明」长文：默认收起为一行小字，点击展开全文（长说明可折叠） */
+.vc-bs-libnote { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); }
+.vc-bs-libnote-toggle {
+	align-self: flex-start;
+	font-size: var(--p01-vc-fs-md); color: var(--text-muted); cursor: pointer;
+	background: none; border: none; padding: 0; font-family: inherit;
+}
+.vc-bs-libnote-toggle:hover { color: var(--p01-vc-amber); }
+.vc-bs-libnote-body {
+	font-size: var(--p01-vc-fs-md); line-height: 1.55; color: var(--text-muted);
+	padding: 8px 10px; border-radius: var(--radius-s);
+	background: color-mix(in srgb, var(--background-secondary) 55%, var(--background-primary));
+	border: 1px dashed color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+/* ── 阅读完成度：未读 / 在读 / 已读 三段堆叠条 + 图例 ── */
+.vc-bs-readprog-track { display: flex; }
+.vc-bs-readprog-legend { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-md); }
+.vc-bs-readprog-legend-item { display: inline-flex; align-items: center; gap: var(--p01-vc-space-4); font-size: var(--p01-vc-fs-md); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-bs-readprog-dot { width: 9px; height: 9px; border-radius: var(--p01-vc-radius-xs); flex: 0 0 auto; }
+.vc-bs-readprog-dot.is-unread { background: color-mix(in srgb, var(--text-faint) 45%, transparent); }
+.vc-bs-readprog-dot.is-reading { background: var(--p01-vc-amber); }
+.vc-bs-readprog-dot.is-read { background: var(--p01-vc-moss); }
+/* ── 每月已读：扁平明细列表（每月一行 + 文件 chips） ── */
+/* 明细 = 扁平列表（每月一行 + 文件 chips），不再用 <details> 手风琴 */
+.vc-bs-monthly-item {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	overflow: visible;
+	padding: 8px 10px;
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-sm);
+}
+.vc-bs-monthly-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--p01-vc-space-8); }
+/* ── 书架浏览模式切换（书架 / 已读事件流） ── */
+.vc-bs-mode-row { display: flex; gap: var(--p01-vc-space-8); flex-wrap: wrap; }
+.vc-bs-mode-btn {
+	font-size: var(--p01-vc-fs-md); line-height: 1.2;
+	padding: 4px 12px; border-radius: var(--p01-vc-radius);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-muted);
+	cursor: pointer; font-family: inherit;
+	transition: all 120ms ease;
+}
+.vc-bs-mode-btn:hover { color: var(--text-normal); border-color: var(--p01-vc-moss); }
+.vc-bs-mode-btn.is-active {
+	color: var(--text-on-accent);
+	background: var(--p01-vc-moss);
+	border-color: var(--p01-vc-moss);
+	font-weight: 600;
+}
+/* ── 已读事件流（书架的另一种浏览范式：按月列出已读，点开进阅读详情） ── */
+.vc-bs-stream { display: flex; flex-direction: column; gap: var(--p01-vc-space-lg); }
+.vc-bs-stream-month { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-bs-stream-head {
+	display: flex; align-items: center; justify-content: space-between; gap: var(--p01-vc-space-8);
+	padding: 6px 10px; border-radius: var(--p01-vc-radius);
+	border: 1px solid var(--background-modifier-border);
+	background: color-mix(in srgb, var(--p01-vc-moss) 16%, var(--background-primary));
+}
+.vc-bs-stream-month-k { font-size: var(--p01-vc-fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-bs-stream-month-n { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); }
+/* ── 图书馆「缺失能力」①：待整理队列（预约/排队虚拟层）──
+   桌面基础样式（此前误留在 @media (max-width:640px) 内 → 桌面端完全没样式）。 */
+.vc-bs-queue { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); }
+.vc-bs-queue-head { display: flex; align-items: baseline; gap: var(--p01-vc-space-8); padding-bottom: 2px; }
+.vc-bs-queue-count { font-size: var(--p01-vc-fs-lg); font-weight: 700; color: var(--p01-vc-clay-text); }
+.vc-bs-queue-hint { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); }
+.vc-bs-queue-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); }
+.vc-bs-queue-name { font-size: var(--p01-vc-fs-md); color: var(--text-normal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-bs-queue-meta { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.vc-bs-queue-more { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); text-align: right; }
+/* 被排除的「已读优先笔记」计数：说明队列为什么不含它们，避免被误读为漏项 */
+.vc-bs-queue-done { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); padding-top: 2px; border-top: 1px dashed color-mix(in srgb, var(--background-modifier-border) 70%, transparent); }
+/* 移动端紧凑优化（续）：图书馆缺失能力面板 / 仓库概况 / 变动浏览器筛选区 / 趋势图高度 */
+/* ── 图书馆「缺失能力」②③：借阅历史时间线 / 高频访问榜 ──
+   桌面基础样式（此前误留在 @media (max-width:640px) 内 → 桌面端完全没样式）。 */
+.vc-bs-hist { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
+.vc-bs-hist-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); position: relative; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent); }
+.vc-bs-hist-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; margin-left: -19px; box-shadow: 0 0 0 2px var(--background-primary); }
+.vc-bs-hist-borrow .vc-bs-hist-dot { background: var(--p01-vc-clay); }
+.vc-bs-hist-return .vc-bs-hist-dot { background: var(--p01-vc-moss); }
+.vc-bs-hist-txt { font-size: var(--p01-vc-fs-md); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-bs-hist-more { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); text-align: right; }
+/* 借阅历史的来源标注：账本（精确、不可变） / 回填（frontmatter 日期级） */
+.vc-bs-hist-src { font-size: var(--p01-vc-fs-2xs); flex: 0 0 auto; margin-left: auto; padding: 0 5px; border-radius: var(--p01-vc-radius-pill); color: var(--text-faint); background: color-mix(in srgb, var(--background-modifier-border) 30%, transparent); }
+.vc-bs-hist-loading { font-size: var(--p01-vc-fs-md); color: var(--text-faint); padding: 2px 0; }
+.vc-bs-hist-note { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); line-height: 1.5; padding-top: 3px; border-top: 1px dashed color-mix(in srgb, var(--background-modifier-border) 70%, transparent); }
+/* ── 图书馆「缺失能力」③：高频访问榜（快照后端专属；git 后端降级说明） ── */
+.vc-bs-hot { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
+.vc-bs-hot-degraded { font-size: var(--p01-vc-fs-md); color: var(--text-muted); line-height: 1.45; padding: 4px 2px; background: color-mix(in srgb, var(--p01-vc-amber) 6%, transparent); border-left: 2.5px solid color-mix(in srgb, var(--p01-vc-amber) 40%, transparent); border-radius: var(--radius-s); }
+.vc-bs-hot-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); }
+.vc-bs-hot-name { font-size: var(--p01-vc-fs-md); color: var(--text-normal); flex: 0 0 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-bs-hot-track { flex: 1; height: 7px; border-radius: var(--p01-vc-radius-xs); background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent); overflow: hidden; }
+.vc-bs-hot-bar { display: block; height: 100%; border-radius: var(--p01-vc-radius-xs); background: linear-gradient(90deg, var(--p01-vc-amber), color-mix(in srgb, var(--p01-vc-clay) 60%, var(--p01-vc-amber))); transition: width 300ms ease; }
+.vc-bs-hot-cnt { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+/* ============================================================
+   字数范围分布图（横向条形图）
+   ============================================================ */
+.vc-word-range-dist {
+	padding: 4px 0;
+}
+.vc-wrd-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-sm);
+}
+.vc-wrd-row {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-md);
+	min-height: 28px;
+}
+.vc-wrd-label {
+	width: 100px;
+	flex-shrink: 0;
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-normal);
+	text-align: right;
+}
+.vc-wrd-bar-wrap {
+	flex: 1;
+	height: 18px;
+	background: var(--background-modifier-border);
+	border-radius: var(--p01-vc-radius-md);
+	overflow: hidden;
+	min-width: 40px;
+}
+.vc-wrd-bar {
+	height: 100%;
+	border-radius: var(--p01-vc-radius-md);
+	transition: width 300ms ease;
+	min-width: 2px;
+}
+.vc-wrd-stat {
+	width: 90px;
+	flex-shrink: 0;
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+	text-align: right;
+	display: flex;
+	gap: var(--p01-vc-space-sm);
+}
+.vc-wrd-pct {
+	color: var(--text-faded);
+}
+.vc-wrd-summary {
+	margin-top: 8px;
+	padding-top: 6px;
+	border-top: 1px solid var(--background-modifier-border-hover);
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+	text-align: center;
+}
+/* ═══════════════════════════════════════════
+   书架视图 — 全局样式（不依赖 .vc-bookshelf-root 前缀）
+   Obsidian 插件 styles.css 的后代选择器在某些情况下不匹配，
+   故全部提升为全局 !important 确保生效。
+   ═══════════════════════════════════════════ */
+
+/* 根容器 */
+.vc-bookshelf-root { display: flex; flex-direction: column; gap: var(--p01-vc-space-md); }
+.vc-bs-search { flex: 0 1 220px; min-width: 120px; max-width: 360px; height: 28px; border-radius: var(--radius-s,4px); background: var(--background-primary); color: var(--text-normal); font-size: var(--p01-vc-fs-md); padding: 0 8px; border: 1px solid var(--background-modifier-border); outline: none; transition: border-color 150ms ease, box-shadow 150ms ease;  }
+.vc-bs-search:focus { border-color: color-mix(in srgb,var(--p01-vc-amber)40%,transparent); box-shadow: 0 0 0 2px color-mix(in srgb,var(--p01-vc-amber)18%,transparent); }
+.vc-bs-chip { display: inline-flex; align-items: center; gap: var(--p01-vc-space-2); padding: 2px 8px; border-radius: var(--p01-vc-radius-pill); font-size: var(--p01-vc-fs-xs); cursor: pointer; white-space: nowrap; user-select: none; border: 1px solid transparent; line-height: 1.25; transition: background 120ms ease, border-color 120ms ease; }
+.vc-bs-chip.is-active { font-weight: 600; }
+.vc-bs-chip[data-key="unread"] { --p01-chip-bg: color-mix(in srgb,var(--p01-vc-amber)14%,transparent); --p01-chip-fg: var(--text-normal); --p01-chip-active: color-mix(in srgb,var(--p01-vc-amber)30%,transparent); --p01-chip-border: color-mix(in srgb,var(--p01-vc-amber)35%,transparent); }
+.vc-bs-chip[data-key="reading"] { --p01-chip-bg: color-mix(in srgb,var(--p01-vc-clay)14%,transparent); --p01-chip-fg: var(--text-normal); --p01-chip-active: color-mix(in srgb,var(--p01-vc-clay)30%,transparent); --p01-chip-border: color-mix(in srgb,var(--p01-vc-clay)35%,transparent); }
+.vc-bs-chip[data-key="read"] { --p01-chip-bg: color-mix(in srgb,var(--p01-vc-moss)14%,transparent); --p01-chip-fg: var(--text-normal); --p01-chip-active: color-mix(in srgb,var(--p01-vc-moss)30%,transparent); --p01-chip-border: color-mix(in srgb,var(--p01-vc-moss)35%,transparent); }
+/* 注意：选中类是 .is-active（不是 .active）。历史上一度写成 .active，
+   而 JS 打的是 .is-active → :not(.active) 恒匹配全部胶囊，把选中态的底色覆盖掉（选中无高亮）。 */
+.vc-bs-chip:not(.is-active) { background: var(--p01-chip-bg,color-mix(in srgb,var(--background-secondary)60%,var(--background-primary))); color: var(--p01-chip-fg,var(--text-muted)); }
+.vc-bs-chip.is-active { background: var(--p01-chip-active); color: var(--p01-chip-fg); border-color: var(--p01-chip-border); }
+.vc-bs-adv-toggle { display: inline-flex; align-items: center; gap: var(--p01-vc-space-xs); padding: 2px 8px; border-radius: var(--radius-s,4px); font-size: var(--p01-vc-fs-xs); cursor: pointer; color: var(--text-muted); background: color-mix(in srgb,var(--background-secondary)50%,transparent); border: 1px solid var(--background-modifier-border); user-select: none; transition: background 120ms ease; }
+.vc-bs-adv-toggle:hover { background: var(--background-secondary); }
+/* 统计卡 */
+.vc-bs-stats { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-8); }
+/* T6 CSS 考古：本条 .vc-bs-stat（第一轮全局 !important）已被下方「补齐缺失的全局 !important 规则」
+   里的同名规则整条覆盖（12 属性 ⊇ 本条 10 属性，且 gap/padding/min-width 取后轮值）。
+   前轮整条为冗余补丁，删除；保留后轮一条即可。其余 394 条 !important 属不同选择器对抗
+   Obsidian 默认样式，不是补丁互压，不动。 */
+.vc-bs-stat-val { font-size: var(--p01-vc-fs-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--text-normal); line-height: 1.2; }
+.vc-bs-stat-lbl { font-size: var(--p01-vc-fs-2xs); color: var(--text-muted); line-height: 1.2; }
+/* 书架层大卡 */
+.vc-shelf-layer { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); }
+.vc-bs-layer-body { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); padding: 6px 8px; }
+/* 文件夹树 */
+.vc-bs-tree { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); }
+.vc-bs-tree-node { display: flex; flex-direction: column; }
+.vc-bs-folder-head { display: flex; align-items: center; gap: var(--p01-vc-space-4); padding: 5px 6px; border-radius: var(--radius-s,3px); cursor: pointer; user-select: none; transition: background 100ms ease; font-size: var(--p01-vc-fs-lg); color: var(--text-muted); }
+.vc-bs-folder-head:hover { background: color-mix(in srgb,var(--background-secondary)70%,transparent); color: var(--text-normal); }
+.vc-bs-folder-toggle { font-size: var(--p01-vc-fs-2xs); width: 13px; text-align: center; flex: 0 0 auto; color: var(--text-faint); transition: transform 150ms ease; transform: rotate(0deg); }
+.vc-bs-tree-node:not(.is-collapsed) > .vc-bs-folder-head .vc-bs-folder-toggle { transform: rotate(90deg); }
+.vc-bs-folder-icon { font-size: var(--p01-vc-fs-lg); flex: 0 0 auto; }
+.vc-bs-folder-name { flex: 1; font-weight: 600; font-size: var(--p01-vc-fs-xl); color: var(--text-normal);  text-overflow: ellipsis; white-space: nowrap; }
+.vc-bs-folder-prog { font-size: var(--p01-vc-fs-lg); font-weight: 600; color: var(--text-muted); flex: 0 0 auto; background: color-mix(in srgb,var(--background-secondary)50%,transparent); border: 1px solid color-mix(in srgb,var(--background-modifier-border)30%,transparent); padding: 2px 9px; border-radius: var(--p01-vc-radius-pill); white-space: nowrap; }
+/* 文件夹内容区 —— 折叠核心 */
+.vc-bs-folder-body { display: none !important; flex-direction: column; gap: var(--p01-vc-space-2); padding-left: 8px; }
+.vc-bs-folder-body:not(.is-collapsed) { display: flex !important; padding-top: 2px; }
+/* 二级分组 */
+.vc-bs-subgroup { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); padding: 3px 0; }
+.vc-bs-subgroup-head { display: flex; align-items: center; gap: var(--p01-vc-space-4); padding: 2px 4px; }
+.vc-bs-subgroup-head .vc-bs-subgroup-name { font-size: var(--p01-vc-fs-lg); font-weight: 700; color: var(--text-normal); }
+.vc-bs-subgroup-head .vc-bs-subgroup-count { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-muted); }
+/* ── 嵌套标签树（筛选）：父标签与同级子标签水平 inline 展开，不再垂直缩进浪费空间 ── */
+/* BX-08：标签筛选改多列网格（原来每个顶级标签独占一整行，纵向很占地方） */
+.vc-bs-tagtree {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	gap: var(--p01-vc-space-4);
+	align-items: start;
+}
+.vc-bs-tagnode { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.vc-bs-tagnode.is-child { /* 子标签 inline，不再缩进 */ }
+.vc-bs-tag-kids { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.vc-bs-tag-chip {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 500;
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--p01-vc-sediment) 12%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-sediment) 22%, transparent);
+	padding: 2px 8px;
+	border-radius: var(--p01-vc-radius-pill);
+	white-space: nowrap;
+	cursor: pointer;
+	line-height: 1.6;
+}
+.vc-bs-tag-chip:hover { background: color-mix(in srgb, var(--p01-vc-sediment) 20%, transparent); color: var(--text-normal); }
+.vc-bs-tag-chip.is-child {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 400;
+	color: var(--p01-vc-sediment-text);
+	background: transparent;
+	border-style: dashed;
+	padding: 2px 8px;
+}
+.vc-bs-tag-chip.is-child:hover { background: color-mix(in srgb, var(--p01-vc-sediment) 12%, transparent); }
+.vc-bs-tag-clear {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--p01-vc-clay-text);
+	background: color-mix(in srgb, var(--p01-vc-clay) 14%, transparent);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 30%, transparent);
+	padding: 2px 10px;
+	border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer;
+}
+.vc-bs-filter-head {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 700;
+	color: var(--text-normal);
+	letter-spacing: 0.02em;
+	padding-left: 8px;
+	border-left: 3px solid var(--p01-vc-moss);
+}
+.vc-bs-clear-all {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--background-secondary) 50%, transparent);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent);
+	padding: 6px 16px;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+	align-self: flex-start;
+	transition: all 120ms ease;
+	margin-top: 2px;
+}
+.vc-bs-clear-all:hover { background: color-mix(in srgb, var(--p01-vc-red) 14%, transparent); color: var(--p01-vc-red-text); border-color: color-mix(in srgb, var(--p01-vc-red) 30%, transparent); }
+/* ════════════════ 书卡（三段式 · 全局 !important 覆盖 Obsidian 默认样式） ════════════════ */
+.vc-book-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; gap: var(--p01-vc-space-md) !important; padding: 4px 0 !important; }
+.vc-book-row {
+	display: flex !important;
+	flex-direction: column !important;
+	gap: 0 !important;
+	padding: 12px 14px 10px 16px !important;
+	border-radius: var(--radius-m, 8px) !important;
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent) !important;
+	background: linear-gradient(175deg, var(--background-primary) 0%, color-mix(in srgb, var(--background-secondary) 40%, var(--background-primary)) 100%) !important;
+	cursor: pointer !important;
+	transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease !important;
+	/* T7：书卡靠底色渐变+边框分层，去掉装饰性 drop shadow（阴影只留浮层） */
+	overflow: hidden !important;
+	position: relative !important;
+	min-height: 150px !important; /* 竖长书籍比例：更高 */
+}
+.vc-book-row:hover {
+	/* T7：保留上浮与边框变色（灵动感），去掉 hover 装饰阴影 */
+	transform: translateY(-1.5px) !important;
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 30%, transparent) !important;
+}
+.vc-book-row:focus-visible { outline: 2px solid var(--p01-vc-amber) !important; outline-offset: -1px !important; }
+.vc-book-row.is-gone { opacity: .5 !important; }
+.vc-book-row.is-gone .vc-book-title { text-decoration: line-through !important; text-decoration-color: color-mix(in srgb, var(--text-faint) 50%, transparent) !important; }
+/* 左侧色条 */
+.vc-book-spine {
+	position: absolute !important;
+	left: 0 !important;
+	top: 6px !important;
+	bottom: 6px !important;
+	width: 3px !important;
+	border-radius: 0 var(--p01-vc-radius-xs) var(--p01-vc-radius-xs) 0 !important;
+	background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent) !important;
+}
+.vc-book-spine.is-reading { background: var(--p01-vc-leaf) !important; }
+.vc-book-spine.is-read { background: var(--p01-vc-moss) !important; }
+/* 第一段：文件名 + 徽标 */
+.vc-book-top { display: flex !important; align-items: center !important; gap: var(--p01-vc-space-6) !important; margin-bottom: 6px !important; padding-left: 6px !important; }
+.vc-book-title {
+	font-size: 16px !important;
+	font-weight: 650 !important;
+	color: var(--text-normal) !important;
+	line-height: 1.3 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	flex: 1 !important;
+	min-width: 0 !important;
+}
+/* 久未动标记（未读/在读 且距上次编辑超阈值）：虚线描边提示胶囊，与状态徽标并排 */
+.vc-book-idle {
+	display: inline-flex !important;
+	align-items: center !important;
+	font-size: var(--p01-vc-fs-md) !important;
+	font-weight: 650 !important;
+	padding: 1px 8px !important;
+	border-radius: var(--p01-vc-radius-pill) !important;
+	line-height: 1.6 !important;
+	flex-shrink: 0 !important;
+	white-space: nowrap !important;
+	color: var(--p01-vc-clay-text) !important;
+	background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent) !important;
+	border: 1px dashed color-mix(in srgb, var(--p01-vc-clay) 55%, transparent) !important;
+}
+/* 第二段：正文预览（竖长卡片允许5行） */
+.vc-book-excerpt {
+	font-family: var(--p01-vc-font-reading) !important;
+	font-size: var(--p01-vc-fs-reading) !important;
+	line-height: var(--p01-vc-lh-reading) !important;
+	color: var(--text-normal) !important;
+	margin-bottom: 8px !important;
+	padding-left: 6px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 5 !important; /* 竖长卡片允许5行正文 */
+	-webkit-box-orient: vertical !important;
+	overflow: hidden !important;
+	min-height: 52px !important;
+	flex: 1 !important;
+}
+.vc-book-excerpt:empty { min-height: 0 !important; margin-bottom: 3px !important; }
+/* 第三段：底部元信息 + 标签 + 按钮（竖向排列） */
+.vc-book-bottom {
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: stretch !important;
+	gap: var(--p01-vc-space-4) !important;
+	padding-left: 6px !important;
+	padding-top: 6px !important;
+	border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent) !important;
+}
+.vc-book-meta {
+	font-size: var(--p01-vc-fs-lg) !important;
+	color: var(--text-faint) !important;
+	white-space: nowrap !important;
+	flex: 0 0 auto !important;
+}
+/* 底部第一行：元信息 + 操作按钮并排 */
+.vc-book-bottom-row { display: flex !important; align-items: center !important; gap: var(--p01-vc-space-6) !important; flex-wrap: wrap !important; }
+.vc-book-tags-inline { display: inline-flex !important; gap: var(--p01-vc-space-2) !important; flex-wrap: wrap !important; flex: 1 !important; }
+.vc-book-tag-sm {
+	font-size: var(--p01-vc-fs-md) !important;
+	color: var(--text-faint) !important;
+	background: color-mix(in srgb, var(--p01-vc-sediment) 12%, transparent) !important;
+	border: 1px solid color-mix(in srgb, var(--p01-vc-sediment) 22%, transparent) !important;
+	padding: 0 4px !important;
+	border-radius: var(--p01-vc-radius-pill) !important;
+	white-space: nowrap !important;
+	line-height: 1.6 !important;
+}
+.vc-book-tag-sm.vc-more { font-weight: 600 !important; color: var(--p01-vc-sediment-text) !important; }
+/* 底部操作按钮（文字型，融入 meta 行） */
+.vc-book-actions { display: inline-flex !important; gap: var(--p01-vc-space-2) !important; flex: 0 0 auto !important; margin-left: auto !important; }
+.vc-book-act-btn {
+	font-size: var(--p01-vc-fs-md) !important;
+	padding: 1px 6px !important;
+	border: none !important;
+	border-radius: var(--p01-vc-radius-pill) !important;
+	background: color-mix(in srgb, var(--background-modifier-border) 28%, transparent) !important;
+	color: var(--text-faint) !important;
+	cursor: pointer !important;
+	white-space: nowrap !important;
+	line-height: 1.6 !important;
+	transition: all 120ms ease !important;
+}
+.vc-book-act-btn:hover {
+	background: color-mix(in srgb, var(--p01-vc-moss) 14%, transparent) !important;
+	color: var(--p01-vc-moss-text) !important;
+}
+.vc-book-act-btn:active {
+	background: color-mix(in srgb, var(--p01-vc-moss) 26%, transparent) !important;
+	transform: scale(0.92) !important;
+}
+/* 书卡底部极简阅读周期一行（方案 A，移动端同步放大） */
+.vc-book-cycle {
+	font-size: var(--p01-vc-fs-md) !important;
+	line-height: 1.5 !important;
+	color: var(--text-faint) !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+.vc-book-cycle.is-overdue {
+	color: var(--p01-vc-clay-text) !important;
+	font-weight: 600 !important;
+}
+/* ── 补齐缺失的全局 !important 规则（避免旧版非全局样式不生效） ── */
+
+/* 根容器：flex column + 正常 gap，不用 z-index/position 堆叠上下文（避免视觉混乱） */
+.vc-bookshelf-root { display: flex !important; flex-direction: column !important; gap: var(--p01-vc-space-lg) !important; padding: 10px 12px !important; }
+/* 仪表盘卡片：不裁剪，书卡不向外溢出覆盖 */
+.vc-bs-topdash-card,
+.vc-bs-readprog-card,
+.vc-bs-monthly-card { overflow: visible; }
+/* 书架层内书卡行 */
+.vc-book-row { overflow: visible !important; }
+/* 层卡片：允许内容自然溢出（避免被 vc-card overflow:hidden 裁剪） */
+.vc-shelf-layer { overflow: visible !important; }
+/* 顶部仪表盘内容容器 */
+.vc-bs-topdash { display: flex !important; flex-direction: column; gap: var(--p01-vc-space-md); }
+/* 统计行：横排小卡 */
+.vc-bs-stats { display: flex !important; flex-wrap: wrap !important; gap: var(--p01-vc-space-8); }
+/* T7：去装饰性 drop shadow，靠底色+边框分层 */
+.vc-bs-stat-val { font-size: 17px; font-weight: 700; line-height: 1.1; color: var(--text-normal) !important; font-variant-numeric: tabular-nums !important; }
+.vc-bs-stat-lbl { font-size: var(--p01-vc-fs-2xs); color: var(--text-muted) !important; line-height: 1.2; white-space: nowrap; }
+.vc-bs-stat-unread .vc-bs-stat-val { color: var(--p01-vc-amber) !important; }
+/* ===== 整理计划卡片区（书架视图顶部，仪表盘之下单独拆出） ===== */
+.vc-bs-planzone { display: flex !important; flex-direction: column; gap: 0; }
+.vc-bs-plan-body { display: flex !important; flex-direction: column; gap: var(--p01-vc-space-8); overflow: visible; }
+/* 截止 / 剩余天数 */
+.vc-bs-plan-head { font-size: var(--p01-vc-fs-md); }
+.vc-bs-plan-deadline { color: var(--text-muted) !important; font-weight: 600; }
+.vc-bs-plan-deadline.overdue { color: var(--p01-vc-red-text) !important; }
+/* 进度条 */
+.vc-bs-plan-bar {
+	position: relative !important;
+	height: 10px !important;
+	border-radius: var(--p01-vc-radius-pill);
+	background: color-mix(in srgb, var(--p01-vc-amber) 16%, var(--background-secondary)) !important;
+	border: 1px solid color-mix(in srgb, var(--p01-vc-amber) 30%, transparent) !important;
+	overflow: hidden;
+}
+.vc-bs-plan-bar-fill {
+	height: 100% !important;
+	border-radius: var(--p01-vc-radius-pill);
+	background: linear-gradient(90deg, var(--p01-vc-amber), color-mix(in srgb, var(--p01-vc-amber) 70%, var(--p01-ds-color-black))) !important;
+	transition: width 200ms ease !important;
+}
+.vc-bs-plan-bar.overdue .vc-bs-plan-bar-fill {
+	background: linear-gradient(90deg, var(--p01-vc-red), color-mix(in srgb, var(--p01-vc-red) 70%, var(--p01-ds-color-black))) !important;
+}
+.vc-bs-plan-pct { font-size: var(--p01-vc-fs-md); color: var(--text-normal) !important; font-variant-numeric: tabular-nums !important; }
+/* 节奏建议 */
+.vc-bs-plan-tip { font-size: var(--p01-vc-fs-md); color: var(--text-muted) !important; line-height: 1.5; }
+.vc-bs-plan-tip b { color: var(--p01-vc-amber) !important; font-variant-numeric: tabular-nums !important; }
+/* 打卡日历：7 列网格（近 35 天窗口） */
+.vc-bs-plan-cal {
+	display: grid !important;
+	grid-template-columns: repeat(7, 1fr) !important;
+	gap: var(--p01-vc-space-2);
+	margin-top: 2px;
+}
+.vc-bs-plan-cell {
+	aspect-ratio: 1 / 1 !important;
+	border-radius: var(--p01-vc-radius-xs);
+	background: color-mix(in srgb, var(--background-modifier-border) 50%, transparent) !important;
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent) !important;
+}
+.vc-bs-plan-cell.on {
+	background: color-mix(in srgb, var(--p01-vc-moss) 60%, transparent) !important;
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 70%, transparent) !important;
+	box-shadow: 0 0 4px color-mix(in srgb, var(--p01-vc-moss) 40%, transparent);
+}
+/* 连续 / 中断（互斥） */
+.vc-bs-plan-streak { font-size: var(--p01-vc-fs-md); color: var(--text-muted) !important; }
+.vc-bs-plan-streak b { font-variant-numeric: tabular-nums !important; }
+.vc-bs-plan-streak:not(:empty) { color: var(--text-normal) !important; }
+/* 多计划 chip */
+.vc-bs-plan-chips { display: flex !important; flex-wrap: wrap !important; gap: var(--p01-vc-space-sm); margin-top: 2px; }
+.vc-bs-plan-chip {
+	font-size: var(--p01-vc-fs-xs);
+	padding: 2px 10px;
+	border-radius: var(--p01-vc-radius-pill);
+	cursor: pointer !important;
+	color: var(--text-muted) !important;
+	background: var(--background-modifier-hover) !important;
+	border: 1px solid var(--background-modifier-border) !important;
+}
+.vc-bs-plan-chip.active {
+	color: var(--p01-vc-amber) !important;
+	border-color: var(--p01-vc-amber) !important;
+	background: color-mix(in srgb, var(--p01-vc-amber) 14%, var(--background-modifier-hover)) !important;
+}
+.vc-card-action-btn.danger:hover { color: var(--p01-vc-red-text) !important; border-color: var(--p01-vc-red) !important; box-shadow: 0 1px 4px color-mix(in srgb, var(--p01-vc-red) 30%, transparent) !important; }
+.vc-bs-stat-reading .vc-bs-stat-val { color: var(--p01-vc-clay-text) !important; }
+.vc-bs-stat-read .vc-bs-stat-val { color: var(--p01-vc-moss-text) !important; }
+.vc-bs-stat-gone .vc-bs-stat-val { color: var(--text-faint) !important; opacity: .6 !important; }
+.vc-bs-stat-idle .vc-bs-stat-val { color: var(--p01-vc-clay-text) !important; }
+.vc-bs-toggle-all { margin-left: auto; padding: 0; }
+/* ════════════════ 书架工具栏打磨：一行内分组、整组换行（覆写上方两套旧规则） ════════════════
+   旧问题：搜索 / 筛选胶囊 / 折叠按钮 / 排序 / 日志各自独占一行，工具栏被拉成竖排；
+   且旧样式用 .active 判定，而 JS 实际打的是 .is-active，导致选中胶囊没有高亮。 */
+.vc-bs-toolbar-row {
+	display: flex !important;
+	flex-wrap: wrap !important;
+	align-items: center;
+	gap: var(--p01-vc-space-8);
+}
+.vc-bs-search {
+	height: 30px !important;
+	max-width: 340px !important;
+	box-sizing: border-box !important;
+	font-size: var(--p01-vc-fs-md);
+}
+/* 筛选胶囊：单一语法（.is-active），选中态用琥珀，优先用陶土色区分 */
+.vc-bs-chips {
+	display: flex !important;
+	flex-wrap: wrap !important;
+	gap: var(--p01-vc-space-4);
+	flex: 0 1 auto;
+	
+}
+.vc-bs-chip {
+	display: inline-flex !important;
+	align-items: center;
+	padding: 4px 11px;
+	border-radius: var(--p01-vc-radius-pill);
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 500;
+	line-height: 1.5;
+	white-space: nowrap;
+	cursor: pointer !important;
+	border: 1px solid var(--background-modifier-border) !important;
+	background: transparent !important;
+	color: var(--text-muted) !important;
+	transition: background 120ms ease, border-color 120ms ease, color 120ms ease !important;
+}
+.vc-bs-chip:hover:not(.is-active) {
+	color: var(--text-normal) !important;
+	border-color: color-mix(in srgb, var(--p01-vc-amber) 34%, transparent) !important;
+	background: color-mix(in srgb, var(--p01-vc-amber) 8%, transparent) !important;
+}
+.vc-bs-chip.is-active {
+	background: color-mix(in srgb, var(--p01-vc-amber) 16%, transparent) !important;
+	border-color: color-mix(in srgb, var(--p01-vc-amber) 46%, transparent) !important;
+	color: var(--p01-vc-amber) !important;
+	font-weight: 600;
+}
+.vc-bs-chip-priority.is-active {
+	background: color-mix(in srgb, var(--p01-vc-clay) 18%, transparent) !important;
+	border-color: color-mix(in srgb, var(--p01-vc-clay) 50%, transparent) !important;
+	color: var(--p01-vc-clay-text) !important;
+}
+/* 联动定位高亮（书架书卡被阅读画像定位时闪现） */
+.vc-book-row.vc-book-located {
+	outline: 2px solid var(--p01-vc-clay);
+	outline-offset: -2px;
+	background: color-mix(in srgb, var(--p01-vc-clay) 14%, transparent);
+	border-radius: var(--radius-m, 8px);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--p01-vc-clay) 22%, transparent);
+	animation: vc-book-locate-pulse 1.6s ease-out 1;
+}
+.vc-diff-line {
+	padding: 0 var(--p01-vc-space-8);
+	color: var(--text-normal);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.vc-diff-line.is-add {
+	background: color-mix(in srgb, var(--p01-vc-moss) 16%, transparent);
+	border-left: 2px solid var(--p01-vc-moss);
+}
+.vc-diff-line.is-del {
+	background: color-mix(in srgb, var(--p01-vc-clay) 16%, transparent);
+	border-left: 2px solid var(--p01-vc-clay);
+}
+.vc-diff-empty {
+	padding: var(--p01-vc-space-10) var(--p01-vc-space-8);
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-md);
+}
+/* 行内小提示（如 diff 里的「（无差异）」）：既不是空态也不是截断提示，别套居中 + 插画 */
+.vc-hint {
+	display: inline-block;
+	padding: var(--p01-vc-space-2) 0;
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.5;
+}
+/* ---------- 阅读详情模态（ReadingDetailModal）----------
+   原先是 14 处 element.style.cssText 内联（L3 试点下沉，2026-10-04）。为什么下沉：
+     · 内联**无法参与 @media**（窄屏要收窄栅格、回落标题字号时无从下手）；
+     · 一套观感散在 JS 字符串里，改不动、也看不见（想调就得读 TS）。
+   作用域用 `.vc-rd-modal`（模态内容根类 → 特异度 0,2,0）：比裸类多一层，
+   用来对冲「主题的单类规则盖掉插件样式」这一历史顾虑（R10 的由来），故不靠 !important。
+   注：.vc-rd-name 的 14px → --vc-fs-xl(15px) 是 L1-a 字号收敛的既定结果（14px 属杂音值，已禁）。 */
+.vc-rd-modal .vc-rd-title {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-8);
+	margin: var(--p01-vc-space-2) 0 var(--p01-vc-space-10);
+	flex-wrap: wrap;
+}
+.vc-rd-modal .vc-rd-name {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 600;
+}
+.vc-rd-modal .vc-rd-status {
+	font-size: var(--p01-vc-fs-xs);
+	padding: 1px var(--p01-vc-space-8);
+	border-radius: var(--p01-vc-radius-pill);
+	background: color-mix(in srgb, var(--p01-vc-moss) 22%, var(--background-primary));
+	border: 1px solid var(--background-modifier-border);
+}
+/* 2026-12-02：Hero 三数字卡（.vc-rd-hero / .vc-rd-cell*）已随信息重排移除。
+   原因：总时长/阅读天数/次数与下面字段条**同一信息两处编码**（层级平铺、还占掉一屏三分之一），
+   改成一条字段 + note 收进去；改动见 ui/reading-detail-modal.ts。 */
+.vc-rd-modal .vc-rd-fields {
+	display: flex;
+	flex-direction: column;
+	margin: 0 0 var(--p01-vc-space-12);
+	border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+/* 2026-12-02：字段改成**两列栅格 + 行间细线**（参考图那种"明细表"观感）。
+   label 固定 84px 一列、值靠左对齐，扫读时数值成一条竖线，不用逐行找。
+   note（补充说明）落到第二行第二列，不跟值抢同一行。 */
+.vc-rd-modal .vc-rd-field {
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	column-gap: var(--p01-vc-space-10);
+	row-gap: var(--p01-vc-space-2);
+	padding: 8px 0;
+	font-size: var(--p01-vc-fs-md);
+	border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.vc-rd-modal .vc-rd-field-lbl {
+	color: var(--text-muted);
+}
+.vc-rd-modal .vc-rd-field-val {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	word-break: break-word;
+}
+.vc-rd-modal .vc-rd-field-note {
+	grid-column: 2;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-faint);
+}
+/* 副标题（作者 · 分类）：比书名弱一档，又不至于像 faint 那样看不见 */
+.vc-rd-modal .vc-rd-sub {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+	margin: calc(-1 * var(--p01-vc-space-6)) 0 var(--p01-vc-space-12);
+}
+/* 状态胶囊里的圆点：颜色是唯一"语义色"，文字照旧（法则：别只靠颜色传达） */
+.vc-rd-modal .vc-rd-status {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+}
+.vc-rd-modal .vc-rd-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex: 0 0 auto;
+	background: var(--text-faint);
+}
+.vc-rd-modal .vc-rd-dot.is-done { background: var(--p01-vc-moss); }
+.vc-rd-modal .vc-rd-dot.is-reading { background: var(--p01-vc-amber); }
+.vc-rd-modal .vc-rd-dot.is-todo { background: var(--text-faint); }
+/* 两条统计条：阅读进度（苔绿）/ 批注密度（暖赭）。
+   轨道用 12 等分的发丝刻度，替代参考图里那一格格小方块——不用多 12 个 DOM 节点。 */
+.vc-rd-modal .vc-rd-bar {
+	margin: 0 0 var(--p01-vc-space-12);
+}
+.vc-rd-modal .vc-rd-bar-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--p01-vc-space-8);
+	margin-bottom: var(--p01-vc-space-6);
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-rd-modal .vc-rd-bar-val {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 700;
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+}
+.vc-rd-modal .vc-rd-bar-track {
+	position: relative;
+	height: 10px;
+	border-radius: var(--p01-vc-radius-pill);
+	overflow: hidden;
+	background-color: color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+}
+/* 刻度：每 1/12 一道 1px 分隔线，画在填充之上（否则填满时整条糊成一块，看不出格子）。 */
+.vc-rd-modal .vc-rd-bar-track::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background-image: linear-gradient(
+		90deg,
+		transparent calc(100% - 1px),
+		color-mix(in srgb, var(--background-primary) 55%, transparent) calc(100% - 1px)
+	);
+	background-size: calc(100% / 12) 100%;
+}
+.vc-rd-modal .vc-rd-bar-fill {
+	height: 100%;
+	width: 0;
+	border-radius: inherit;
+	background: var(--p01-vc-moss);
+	transition: width 200ms ease;
+}
+.vc-rd-modal .vc-rd-bar.is-density .vc-rd-bar-fill {
+	background: var(--p01-vc-clay, var(--p01-vc-amber));
+}
+.vc-rd-modal .vc-rd-bar-note {
+	margin-top: var(--p01-vc-space-6);
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	line-height: 1.5;
+}
+/* 圆角用 --vc-radius(8px) 而非 md(6px)：与下沉前的内联值一致，不做顺手改版 */
+.vc-rd-modal .vc-rd-tip {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-faint);
+	line-height: 1.6;
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	border-radius: var(--p01-vc-radius);
+	background: color-mix(in srgb, var(--background-primary) 60%, var(--text-faint) 4%);
+	border: 1px dashed var(--background-modifier-border);
+}
+/* 窄屏计数可能变成 4 位数（「未读 1234」），胶囊行必须允许断行而不是把整行撑破 */
+.vc-bs-chips { min-width: 0 !important; }
+/* ═══════════════════════════════════════════════════════════════════
+   已读事件流 · 卡片式（2026-10-06）
+   ───────────────────────────────────────────────────────────────────
+   旧版是「文件名 + 日期」的单行列表，信息量只有两个字段、扫读时看不出
+   「这本读了多久 / 属于哪个知识域 / 多少字」。改为卡片：
+     绿书脊 + 书名 + 读完日期（MM-DD）+ 一行元信息（📍 顶层文件夹 · 字数 · 借读天数 · ⭐ 评分）
+   与书架 .vc-book-row 同源令牌（--vc-moss / --vc-amber），两处浏览不跳眼。
+   ⚠ 平台陷阱：Obsidian 给所有 button 写死 height: var(--input-height)（30px），
+     卡片是 div[role=button]，不受该基线影响；切勿改回 <button>。
+   ═══════════════════════════════════════════════════════════════════ */
+.vc-bs-scard {
+	position: relative;
+	display: flex;
+	gap: var(--p01-vc-space-8);
+	padding: 8px 10px 8px 14px;
+	border-radius: var(--radius-m, 8px);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	transition: border-color 120ms ease, background 120ms ease;
+}
+.vc-bs-scard:hover {
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 55%, transparent);
+	background: color-mix(in srgb, var(--p01-vc-moss) 6%, var(--background-primary));
+}
+/* 已读书脊：与书架 .vc-book-spine.is-read 同色，卡片化后一眼看出「这本已读完」 */
+.vc-bs-scard-spine {
+	position: absolute;
+	left: 0; top: 6px; bottom: 6px;
+	width: 3px; border-radius: var(--p01-vc-radius-pill);
+	background: var(--p01-vc-moss);
+}
+.vc-bs-scard-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--p01-vc-space-2); }
+.vc-bs-scard-top { display: flex; align-items: baseline; gap: var(--p01-vc-space-8); }
+/* flex 防坑：长文件名必须 min-width:0 + ellipsis，否则会把右侧日期挤出卡片 */
+.vc-bs-scard-title {
+	flex: 1 1 auto; min-width: 0;
+	 text-overflow: ellipsis; white-space: nowrap;
+	font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-normal);
+}
+.vc-bs-scard-date {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-xs); font-weight: 600; color: var(--p01-vc-moss-text);
+	font-variant-numeric: tabular-nums;
+}
+.vc-bs-scard-meta {
+	font-size: var(--p01-vc-fs-xs); color: var(--text-muted);
+	 text-overflow: ellipsis; white-space: nowrap;
+}
+/* 月份头兼折叠开关：div[role=button]，故补齐可点区域与焦点反馈 */
+.vc-bs-stream-head { cursor: pointer; user-select: none; }
+/* 加了 caret 后若沿用 space-between，「月份名」会被挤到正中（▾  2026-09  2 篇）。
+   改为左起顺排 + 篇数右推，月份名回到左侧与 caret 相邻。 */
+.vc-bs-stream-head { justify-content: flex-start; }
+.vc-bs-stream-month-n { margin-left: auto; }
+.vc-bs-stream-head:hover { border-color: color-mix(in srgb, var(--p01-vc-moss) 50%, var(--background-modifier-border)); }
+.vc-bs-stream-caret {
+	flex: 0 0 auto; width: 12px;
+	font-size: var(--p01-vc-fs-xs); color: var(--text-faint);
+}
+.vc-bs-stream-head.is-folded .vc-bs-stream-month-k { color: var(--text-muted); }
+.vc-bs-stream-head.is-folded { background: color-mix(in srgb, var(--background-secondary) 55%, var(--background-primary)); }
+/* ── 已读事件流卡片：底部行 = 元信息（截断）+ 跳转笔记按钮（不收缩） ──
+   按钮放右侧固定、meta 用省略号截断：不新增一行 → 卡片高度不变（事件流一屏仍 8-9 条），
+   且按钮不会被长路径挤出卡片。完整元信息仍在 meta 的 title 里。 */
+.vc-bs-scard-foot {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-8);
+	min-width: 0;
+}
+/* flex 防坑：不给 min-width:0，meta 不会收缩，长路径会顶飞右侧按钮 */
+.vc-bs-scard-foot .vc-bs-scard-meta { flex: 1 1 auto; min-width: 0; }
+/* 阅读会话统计（阶段二）：读了多久 / 最后阅读。默认空（无数据不占位） */
+.vc-bs-scard-read {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-faint);
+	white-space: nowrap;
+}
+.vc-bs-scard-read.is-on { color: var(--text-muted); }
+.vc-bs-scard-jump {
+	flex: 0 0 auto;
+	/* Obsidian 基线把所有 button 锁死 height: var(--input-height)（30px），
+	   直接用 <button> 会把这一行从 ~18px 撑到 30px、卡片整体变高 */
+	height: auto !important;
+	padding: 1px 8px;
+	border-radius: var(--p01-vc-radius-pill);
+	border: 1px solid var(--background-modifier-border) !important;
+	background: transparent !important;
+	color: var(--text-muted) !important;
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.5;
+	cursor: pointer !important;
+	white-space: nowrap;
+	transition: color 120ms ease, border-color 120ms ease, background 120ms ease !important;
+}
+.vc-bs-scard-jump:hover {
+	color: var(--text-normal) !important;
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 50%, transparent) !important;
+	background: color-mix(in srgb, var(--p01-vc-moss) 10%, transparent) !important;
+}
+.vc-repo-diff-body .vc-diff-change-block .vc-diff-side { min-width: 0; }
+/* V4（2026-10-14）：下一处/上一处差异当前项高亮 + 导航栏 */
+.vc-diff-hunk-active {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-diff-nav {
+	display: flex;
+	gap: var(--p01-vc-space-sm);
+	align-items: center;
+	flex-wrap: wrap;
+	margin: var(--p01-vc-space-sm) 0;
+}
+/* 书架的卡体：内部沿用旧工具条的纵向排布（模式行 / 搜索+胶囊 / 筛选与分组） */
+.vc-bs-headbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+}
+/* BH-09：每月已读明细 = 正常列表（一文件一行），替代原来的文件 chips（胶囊汤） */
+.vc-bs-monthly-filelist {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+	margin-top: var(--p01-vc-space-4);
+}
+.vc-bs-monthly-file-row {
+	display: block;
+	width: 100%;
+	
+	height: auto;
+	min-height: 0;
+	padding: var(--p01-vc-space-2) var(--p01-vc-space-6);
+	border: 0;
+	border-radius: var(--p01-vc-radius-xs);
+	background: transparent;
+	color: var(--text-normal);
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+	text-align: left;
+	cursor: pointer;
+}
+.vc-bs-monthly-file-row:hover {
+	background: var(--background-modifier-hover);
+}
+.vc-bs-monthly-file-row.vc-more {
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-xs);
+	cursor: default;
+}
+.vc-bs-monthly-file-row.vc-more:hover {
+	background: transparent;
+}
+/* ============================================================
+   BH-06 · 变更详情弹窗按钮收敛（文件历史 / 版本差）
+   原来一次排 10 颗按钮（内联/并排/仅差异/上一处/下一处/对比当前文件/查看全文/
+   打开笔记/恢复此版本/忽略此变更），窄屏挤成三四行。
+   现在可见 6 个：视图下拉 + 导航 2 + 查看全文 + 打开笔记 + 「⋯」，
+   低频与危险动作收进「⋯」菜单。
+   ============================================================ */
+.vc-version-actions .vc-view-mode-btn {
+	min-width: 92px;
+	text-align: left;
+}
+.vc-version-actions .vc-more-btn {
+	flex: 0 0 auto;
+	width: 32px;
+	min-width: 32px;
+	padding: 2px 0;
+	font-size: var(--p01-vc-fs-lg);
+	line-height: 1;
+}
+/* ============================================================
+   批次 C（2026-11-12）：VC-03 两行制 / VC-05 信息行 / VC-32 总控
+   统一放在文件末尾，压过 9485 与 13686 两处旧的书架规则。
+   ============================================================ */
+/* VC-03：文件夹名最多两行全展示，右侧进度拆两行（X/Y + 已读 N%） */
+.vc-bs-folder-name {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	overflow: hidden;
+	text-overflow: clip;
+}
+.vc-bs-folder-prog {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--p01-vc-space-1);
+	line-height: 1.25;
+	white-space: normal;
+	text-align: right;
+}
+.vc-bs-folder-prog-l1 {
+	font-variant-numeric: tabular-nums;
+}
+.vc-bs-folder-prog-l2 {
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 500;
+	color: var(--text-faint);
+}
+/* VC-05：第一行只放文档名，第二行信息完整（日期移到信息行） */
+.vc-bs-scard-top { align-items: flex-start; }
+.vc-bs-scard-title {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-overflow: clip;
+}
+.vc-bs-scard-meta {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.vc-bs-scard-foot .vc-bs-scard-date {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-xs);
+}
+/* VC-04：已读事件流顶部 2 张年度小卡；窄屏仍保持一行 2 张（用户明确要求） */
+.vc-bs-yearcards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--p01-vc-space-sm);
+	margin-bottom: var(--p01-vc-space-8);
+}
+.vc-bs-yearcard {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-1);
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-8);
+	border-radius: var(--radius-s, 6px);
+	background: color-mix(in srgb, var(--background-secondary) 70%, var(--background-primary));
+	border: 1px solid color-mix(in srgb, var(--p01-vc-strata-line) 45%, var(--background-modifier-border));
+	min-width: 0;
+}
+.vc-bs-yearcard-lbl { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); white-space: nowrap; }
+.vc-bs-yearcard-val {
+	font-size: var(--p01-vc-fs-lg);
+	font-weight: 700;
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* ===== 书架：今日整理进度条 + 总整理进度水位池（2026-11-17） ===== */
+/* 两者共用「已读 / 已读日期」这一套口径，不新增统计来源：
+   ① .vc-bs-dailybar 挂在「已读统计」卡（今日已读 数字下面）；
+   ② .vc-bs-pool 挂在「阅读完成度」卡三段条左侧。 */
+
+/* ── ① 今日整理进度条 ── */
+.vc-bs-dailybar {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-6);
+	margin-top: var(--p01-vc-space-10);
+}
+.vc-bs-dailybar-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--p01-vc-space-8);
+}
+.vc-bs-dailybar-title {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--text-normal);
+}
+.vc-bs-dailybar-val {
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	color: var(--p01-vc-moss-text);
+	font-variant-numeric: tabular-nums;
+}
+.vc-bs-dailybar-track {
+	height: 8px;
+	border-radius: var(--p01-vc-radius-pill);
+	background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+	overflow: hidden;
+}
+.vc-bs-dailybar-fill {
+	height: 100%;
+	border-radius: var(--p01-vc-radius-pill);
+	background: linear-gradient(90deg, var(--p01-vc-moss), color-mix(in srgb, var(--p01-vc-moss) 68%, transparent));
+	transition: width 400ms cubic-bezier(.4,0,.2,1);
+}
+.vc-bs-dailybar.is-done .vc-bs-dailybar-fill {
+	background: linear-gradient(90deg, var(--p01-vc-moss), color-mix(in srgb, var(--p01-vc-moss) 55%, var(--p01-vc-amber)));
+}
+.vc-bs-dailybar-hint {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-faint);
+	line-height: 1.4;
+}
+/* ── ② 总整理进度水位池 ── */
+.vc-bs-readprog-main {
+	display: flex;
+	align-items: stretch;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-md);
+}
+.vc-bs-readprog-side {
+	flex: 1 1 180px;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: var(--p01-vc-space-6);
+}
+.vc-bs-pool-col {
+	flex: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+}
+.vc-bs-pool {
+	position: relative;
+	width: 54px;
+	height: 64px;
+	border-radius: var(--p01-vc-radius-lg);
+	overflow: hidden;
+	background: color-mix(in srgb, var(--background-modifier-border) 26%, transparent);
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+}
+.vc-bs-pool-water {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--p01-vc-moss) 60%, transparent), var(--p01-vc-moss));
+	transition: height 400ms cubic-bezier(.4,0,.2,1);
+}
+/* 水面：一条提亮细线，让「水位到哪」比纯色块更易读（暗色主题也成立） */
+.vc-bs-pool-water::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 2px;
+	background: color-mix(in srgb, var(--p01-vc-moss) 30%, var(--text-on-accent));
+}
+.vc-bs-pool-pct {
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 600;
+	color: var(--p01-vc-moss-text);
+	font-variant-numeric: tabular-nums;
+}
+.vc-bs-pool-note {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+.vc-bs-folder-body + .vc-bs-folder-head,
+.vc-bs-subgroup + .vc-bs-subgroup {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.vc-card-action-btn {
+	
+	
+	gap: var(--p01-vc-space-4);
+	line-height: var(--p01-vc-lh-tight);
+}
+.vc-card-action-ico { display: inline-flex; align-items: center; }
+.vc-card-action-ico svg { width: 12px; height: 12px; }
+/* ===== V6a（2026-12-05）：仓库书架 · 图标口径收口 =====
+   顺手项：① 「下一步该做什么」原来把 Lucide 名（alarm-clock / hourglass…）当文字
+   塞进 span，屏幕上直接显示英文单词 —— 已改 setIcon，这里补尺寸；② 浏览模式按钮
+   与整理计划按钮原来是 emoji 拼字符串（📚/🌊/✏️/🗑️），改成 图标 span + 文字标签，
+   这里给 span 排版，保证图标和文字永远同一基线、不会再被 setIcon 吞掉文字。 */
+.vc-bs-mode-btn { display: inline-flex; align-items: center; gap: var(--p01-vc-space-6); }
+.vc-bs-mode-ico { display: inline-flex; align-items: center; }
+.vc-bs-mode-ico svg { width: 13px; height: 13px; stroke-width: 1.9; }
+.vc-bs-next-icon { display: inline-flex; align-items: center; }
+.vc-bs-next-icon svg { width: 14px; height: 14px; stroke-width: 1.9; }
+.vc-card-action-btn { display: inline-flex; align-items: center; gap: var(--p01-vc-space-6); }
+@media (max-width: 640px) {
+.vc-spark-box { margin-bottom: var(--p01-vc-space-6); }
+}
+/* 窄屏降级（V1 2026-10-14）：并排 diff 两栏各半，窄屏会被挤成难以辨认的窄条。
+   窄屏改为上下堆叠（旧在上、新在下），保留对照又不挤压。断点与移动端布局一致。 */
+@media (max-width: 640px) {
+.vc-history-modal .vc-diff-split-row {
+		grid-template-columns: 1fr;
+	}
+.vc-history-modal .vc-diff-side-old {
+		border-right: none;
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
+}
+/* 移动端：版本链与 diff 改为上下堆叠，避免窄屏下并排挤压导致左右拖动 */
+@media (max-width: 640px) {
+.vc-history-modal .vc-history-layout {
+		flex-direction: column;
+		min-height: 0;
+	}
+/* 折叠开关：移动端显示，默认收起版本链，给 diff 区近乎全屏高度（非暴力缩窄） */
+	.vc-version-list-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		cursor: pointer;
+		padding: 6px 10px;
+		background: var(--background-secondary);
+		border: 1px solid var(--background-modifier-border);
+		border-radius: var(--p01-vc-radius-md);
+		font-size: var(--p01-vc-fs-md);
+		color: var(--text-muted);
+	}
+.vc-version-list-arrow {
+		font-size: var(--p01-vc-fs-md);
+	}
+.vc-version-list {
+		flex: 0 0 auto;
+		max-height: 32vh;
+		overflow-y: auto;
+		border-right: none;
+		border-bottom: 1px solid var(--background-modifier-border);
+		padding-right: 0;
+		padding-bottom: 8px;
+		transition: max-height 200ms ease, padding 200ms ease;
+	}
+/* 收起态：隐藏内容、去掉边框与内边距，把高度完全让给 diff */
+	.vc-version-list.vc-collapsed {
+		max-height: 0;
+		overflow: hidden;
+		padding-top: 0;
+		padding-bottom: 0;
+		border-bottom: none;
+	}
+/* 移动端可选项「同步事件流」：版本项横向排列成事件流，信息密度更高（仿 Obsidian 同步版本历史） */
+	.vc-version-list.vc-version-list-event {
+		display: flex;
+		flex-direction: row;
+		overflow-x: auto;
+		overflow-y: hidden;
+		max-height: none;
+		border-bottom: 1px solid var(--background-modifier-border);
+		padding-bottom: 10px;
+		gap: var(--p01-vc-space-8);
+	}
+.vc-version-list.vc-version-list-event .vc-version-item {
+		flex: 0 0 auto;
+		min-width: 150px;
+		max-width: 200px;
+		border-left: none;
+		border-bottom: 2px solid var(--background-modifier-border);
+	}
+.vc-version-list.vc-version-list-event .vc-version-item.is-selected {
+		border-bottom-color: var(--interactive-accent);
+	}
+/* 收起态下事件流同样隐藏 */
+	.vc-version-list.vc-version-list-event.vc-collapsed {
+		max-height: 0;
+		padding-bottom: 0;
+		border-bottom: none;
+	}
+.vc-version-head {
+		flex-wrap: wrap;
+	}
+/* 操作按钮：移动端改 2 列紧凑网格，避免窄条挤压 */
+	.vc-version-actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--p01-vc-space-sm);
+		flex-wrap: initial;
+	}
+.vc-version-actions button {
+		flex: none;
+	}
+/* 「⋯」在 2 列网格里会缩成一颗小方块，撑满整格才和旁边的按钮同宽（2026-10-30 真渲染发现） */
+	.vc-version-actions .vc-more-btn {
+		width: 100%;
+		justify-content: center;
+	}
+/* 移动端 diff 文本适配阅读：合理行高与内边距，不靠缩小字号硬塞 */
+	.vc-diff-box {
+		font-size: var(--p01-vc-fs-md);
+		line-height: 1.55;
+		padding: var(--p01-vc-space-10);
+	}
+}
+/* 移动端 Treemap 适配 */
+@media (max-width: 640px) {
+.vc-wrd-label {
+		width: 76px;
+		font-size: var(--p01-vc-fs-xs);
+	}
+.vc-wrd-bar-wrap {
+		height: 14px;
+	}
+.vc-wrd-stat {
+		width: 72px;
+		font-size: var(--p01-vc-fs-2xs);
+	}
+.vc-wrd-row {
+		min-height: 24px;
+		gap: var(--p01-vc-space-sm);
+	}
+}
+@media (max-width: 500px) {
+.vc-wrd-label {
+		width: 64px;
+		font-size: var(--p01-vc-fs-2xs);
+	}
+.vc-wrd-bar-wrap {
+		height: 12px;
+	}
+.vc-wrd-stat {
+		width: 60px;
+		font-size: var(--p01-vc-fs-2xs);
+	}
+}
+/* 窄屏：Hero 栅格收窄、标题字号回落 —— 这两条在内联时代**根本无法表达**（内联 !important 会压住 @media） */
+@media (max-width: 640px) {
+/* 窄屏：字段 label 列收窄一点，值那一列多留 8px（320 容器下正文更整） */
+	.vc-rd-modal .vc-rd-field { grid-template-columns: 84px minmax(0, 1fr); }
+.vc-rd-modal .vc-rd-name { font-size: var(--p01-vc-fs-lg); }
+}
+@media (max-width: 500px) {
+/* 搜索框独占一行：flex-basis 220px 在窄屏会把胶囊挤到第二行且留大片空白 */
+	.vc-bs-search {
+		flex: 1 1 100%;
+		max-width: 100% !important;
+	}
+.vc-bs-chips { flex: 1 1 100%; }
+}
+/* 触摸可达性：卡片与月份头在触摸设备上给足点击高度 */
+@media (pointer: coarse) {
+.vc-bs-scard { padding-top: 9px; padding-bottom: 9px; }
+}
+/* 触摸端热区：胶囊本身只有 ~20px 高，手指戳不准。
+   用 ::after 把可点区域向上下各扩 10px（有效 ≥40px，符合移动可点规范），
+   **不占布局** —— 直接给按钮加 min-height:40px 会把每张卡片撑高 20px，
+   事件流一屏能看的条数会从 8-9 条掉到 6 条。 */
+@media (pointer: coarse) {
+.vc-bs-scard-jump { position: relative; }
+.vc-bs-scard-jump::after {
+		content: "";
+		position: absolute;
+		inset: -11px -8px;
+	}
+}
+@media (max-width: 640px) {
+.vc-version-actions .vc-more-btn {
+		width: 40px;
+		min-width: 40px;
+		justify-self: end;
+	}
+}
+@media (max-width: 500px) {
+.vc-bs-mode-btn { min-height: 30px; }
+}
+@media (max-width: 500px) {
+.vc-bs-shelf-body { gap: var(--p01-vc-space-8); }
+.vc-bs-layer-body { gap: var(--p01-vc-space-2); }
+}
+/* ==========================================================================
+   打印 / 导出 PDF 降级（2026-12-06 H-5）
+   纸面上：没有 hover、没有背景色（Chromium 默认不打印）、没有阴影位移。
+   本插件的正文标记全靠「12% 底色 + 左侧 3px 条」和「虚线/下划线」承载，
+   不显式处理的话导出 PDF 里 diff 只剩一条灰边、基线洗底全丢。
+   ========================================================================== */
+@media print {
+/* ① 显式允许打印底色，并把透明度提一档：12% 在纸上几乎看不见 */
+	.vc-diff-add,
+	.vc-diff-del,
+	.vc-diff-add-block,
+	.vc-diff-del-block {
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+		box-shadow: none !important;
+		transform: none !important;
+		break-inside: avoid;
+	}
+.vc-diff-add,
+	.vc-diff-add-block {
+		background-color: rgba(var(--p01-vc-mark-add-rgb), 0.2) !important;
+		border-left-color: rgba(var(--p01-vc-mark-add-rgb), 0.72) !important;
+	}
+.vc-diff-del,
+	.vc-diff-del-block {
+		background-color: rgba(var(--p01-vc-mark-del-rgb), 0.2) !important;
+		border-left-color: rgba(var(--p01-vc-mark-del-rgb), 0.72) !important;
+	}
+}

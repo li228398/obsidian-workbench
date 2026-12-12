@@ -11,6 +11,7 @@ import { TaskCenterView } from "./ports/01/views/task-center-view.ts";
 import { ReadingCalendarView } from "./ports/01/views/reading-calendar-view.ts";
 import { ReadingProfileView } from "./ports/01/views/reading-profile-view.ts";
 import { HomeView } from "./ports/01/views/home/home-view.ts";
+import { BookshelfView } from "./ports/01/views/bookshelf-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -87,7 +88,19 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "首页",
       );
 
-      ctx.log("模块壳就位 · 01 搬迁件 7/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页）");    },
+      // M3-7：书架（仓库书架）。01 里最大的一件（143.5KB / 闭包 48 文件）。
+      // 它要 `plugin.store`（真 ChangelogStore 实例，onOpen 第一句就 subscribe）、
+      // `readingProfileRefresh`（改状态后联动刷新阅读画像）、`changeSource`（**故意不给**：
+      // 那是 git/快照后端，未搬；书架里所有取数点都写了 `src?.getAllEntries`，没后端就只显示无版本数据）。
+      ctx.views.register(
+        "vault-changelog-bookshelf",
+        (leaf) => new BookshelfView(leaf as WorkspaceLeaf, host as never),
+        "仓库书架",
+      );
+
+      ctx.log(
+        "模块壳就位 · 01 搬迁件 8/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架）",
+      );    },
     onunload(): void {
       for (const off of disposers) off();
       disposers = [];

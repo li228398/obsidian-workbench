@@ -14,6 +14,7 @@
 
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import { DEFAULT_CAPTURE_SETTINGS } from "./ports/01/capture-inbox.ts";
+import { ChangelogStore } from "./ports/01/store.ts";
 import type { ChangelogAppPort } from "./public.ts";
 
 /** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */
@@ -73,6 +74,19 @@ export interface LegacyChangelogHost {
    * 书架搬进来后要改回"定位并高亮"，别留着这个近似实现。
    */
   focusBookshelfNote?(path: string): Promise<void>;
+  /**
+   * 中央状态 store（M3-7 起是**真类**，不再是类型 shim）。
+   * 书架 `onOpen` 里第一件事就是 `this.plugin.store.subscribe(() => this.refresh())`（没有 `?.`），
+   * 所以必须给真实例；浏览器/右栏/仪表盘搬进来时也共用这一个，三处联动才有意义。
+   */
+  readonly store?: ChangelogStore;
+  /**
+   * 书架改完阅读状态后"联动刷新阅读画像"（旧 `main.readingProfileRefresh`）。
+   * 旧实现是 `getLeavesOfType(READING_PROFILE_VIEW_TYPE)` 逐个 `view.refresh()`，这里照抄，
+   * 但不用 `instanceof`（那个类在别的模块里）：认"有 refresh 方法"即可，避免跨模块类型耦合。
+   * 书架里的调用没有 `?.`，所以这个必须有实现。
+   */
+  readingProfileRefresh?(): void;
   [key: string]: unknown;
 }
 
@@ -84,9 +98,11 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   for (const [field, { key, fallback }] of Object.entries(STATE_FIELDS)) {
     settings[field] = ctx.settings.state.get(key, fallback);
   }
+  const store = new ChangelogStore();
 
   return {
     app,
+    store,
     settings,
     /**
      * 一次性把整张表写回状态桶。
@@ -104,6 +120,13 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
     // 帆布：书架没搬 → 退化成"打开这条笔记"（见接口上的说明）
     focusBookshelfNote: async (path: string): Promise<void> => {
       await app.workspace.openLinkText(path, "", false);
+    },
+    // 书架改状态后联动刷新阅读画像：照旧实现走 getLeavesOfType + 有 refresh 就调，找不到就是没打开
+    readingProfileRefresh: (): void => {
+      for (const leaf of app.workspace.getLeavesOfType("vault-changelog-reading-profile")) {
+        const view = leaf.view as { refresh?: () => void } | null;
+        view?.refresh?.();
+      }
     },
   };
 }

@@ -201,7 +201,15 @@ class View {
     this.app = leaf.app;
     this.containerEl = window.document.createElement("div");
     this.containerEl.classList.add("workspace-leaf-content");
+    // 真实 Obsidian 的结构是 containerEl > [view-header, view-content]：
+    // 01 的搬迁件里有 `this.containerEl.children[1]` 取"内容区"的写法（书架 222/378 行），
+    // 替身若只有 contentEl 一个孩子，children[1] 就是 undefined，视图当场 "Cannot read properties of undefined"。
+    // 所以这里照真实结构补一个 header 占位，不可省。
+    this.headerEl = window.document.createElement("div");
+    this.headerEl.classList.add("view-header");
+    this.containerEl.appendChild(this.headerEl);
     this.contentEl = window.document.createElement("div");
+    this.contentEl.classList.add("view-content");
     this.containerEl.appendChild(this.contentEl);
   }
   getViewType() { return "view"; }
