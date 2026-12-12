@@ -10,6 +10,7 @@
 // 用法（仓根）：
 //   node scripts/port-legacy.mjs --repo 01 views/underline-view.ts
 //   node scripts/port-legacy.mjs --repo 01 views/underline-view.ts --dry   # 只算不动盘
+//   node scripts/port-legacy.mjs --repo 01|03 --renamespace                # 就地回填变量命名空间（M3-19）
 //   node scripts/port-03.mjs link-health-view.ts                          # 03 的薄壳转发（历史命令不变）
 //
 // 故意做成"可重跑"：已存在的目标文件必须与源字节一致，否则直接报错，避免有人手改了搬迁件还以为在搬。
@@ -40,8 +41,9 @@ const REPOS = {
     dest: "src/modules/outline/ports/03",
     css: ["styles.css"],
     classPrefix: /^(?:hd|hdd|hdbm|so|lh|lrow|vc|ol)-/,
-    // 03 的已搬件是 M2 期产物，变量命名空间留给 M3 收尾统一回填（见 docs/25 缺口）
-    varPrefix: null,
+    // 03 在 :root 上声明 106 个变量（53 个 --ds-* 与工作台核心 tokens 撞名、10 个宿主同名 --background-*/--text-* 会污染 Obsidian 皮肤）。
+    // M2 期是 null（回填机制未建），M3-19 起改为 p03；已搬件用 `--renamespace` 就地回填，此后重跑也同口径。
+    varPrefix: "p03",
   },
 };
 
@@ -65,6 +67,7 @@ const LEGACY_CSS = LEGACY_CSS_FILES.map((f) => `/* ===== ${path.basename(f)} ===
 
 const entries = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--repo");
 const dry = argv.includes("--dry");
+const renamespace = argv.includes("--renamespace");
 
 // 绝对不许搬的东西：设置系统属于新内核，旧 settings.ts 194KB 一旦进来就等于把旧 regime 带进来
 const FORBIDDEN = ["settings-migrations.ts", "main.ts"];
@@ -74,8 +77,14 @@ const FORBIDDEN = ["settings-migrations.ts", "main.ts"];
 // 运行期的设置值全走 bridge.settings，所以 shim 只声明类型，不带任何设置逻辑。
 const SHIMMED = new Set(["settings.ts"]);
 
+if (renamespace) {
+  renamespaceDest();
+  process.exit(0);
+}
+
 if (!entries.length) {
   console.error("用法：node scripts/port-legacy.mjs --repo 01|03 <相对 src 的入口文件...> [--dry]");
+  console.error("回填：node scripts/port-legacy.mjs --repo 01|03 --renamespace");
   process.exit(1);
 }
 
@@ -102,15 +111,65 @@ function resolveImport(fromFile, spec) {
  * 做法：把**本仓自己声明过**的变量名统一加 `--p01-` 前缀，声明与 `var()` 引用一起改，
  * 语义与旧插件内部完全一致（自洽），对外零泄漏；宿主变量（没被旧仓声明的）一个不碰。
  */
+/** 按 own 集合 + 前缀生成重命名函数（声明与 var() 引用一起改，own 之外的变量原样透传）。 */
+function makeVarRenamer(own, ns) {
+  return (text) =>
+    text
+      .replace(/(^|[;{\s])(--[\w-]+)(\s*:)/g, (w, lead, name, colon) =>
+        own.has(name) ? `${lead}--${ns}-${name.slice(2)}${colon}` : w,
+      )
+      .replace(/var\(\s*(--[\w-]+)/g, (w, name) => (own.has(name) ? `var(--${ns}-${name.slice(2)}` : w));
+}
+
 function namespaceVars(text) {
   const ns = REPO.varPrefix;
   if (!ns) return text;
   // 只改"这批输出里真的声明了"的名字：没声明的名字是宿主提供，必须原样透传
   const own = new Set();
   for (const m of text.matchAll(/(^|[;{\s])(--[\w-]+)\s*:/g)) own.add(m[2]);
-  return text
-    .replace(/(^|[;{\s])(--[\w-]+)(\s*:)/g, (w, lead, name, colon) => (own.has(name) ? `${lead}--${ns}-${name.slice(2)}${colon}` : w))
-    .replace(/var\(\s*(--[\w-]+)/g, (w, name) => (own.has(name) ? `var(--${ns}-${name.slice(2)}` : w));
+  return makeVarRenamer(own, ns)(text);
+}
+
+/**
+ * 变量命名空间回填（M3-19）：对已搬进 dest 的 CSS 就地加 `--<prefix>-` 前缀。
+ * 给 M2 期（varPrefix 机制引入前）搬完、却一直裸名的旧仓收尾用；own 集合取**整个 dest 目录**，
+ * 因为分片搬运时变量声明与 var() 引用常不在同一个 CSS 文件里，只按单文件会漏掉跨文件引用。
+ * 只改 CSS，不碰 .ts：已核对 03 的 .ts 仅一处字符串变量 `--vc-leaf-h`（动态属性、不在 own 集合，无需改）。
+ */
+function renamespaceDest() {
+  const ns = REPO.varPrefix;
+  if (!ns) {
+    console.error(`${REPO.name} 未配 varPrefix，无需回填。`);
+    process.exit(1);
+  }
+  if (!fs.existsSync(DEST_ROOT)) {
+    console.error(`dest 不存在：${DEST_ROOT}`);
+    process.exit(5);
+  }
+  const cssFiles = [];
+  (function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".css")) cssFiles.push(p);
+    }
+  })(DEST_ROOT);
+  const own = new Set();
+  for (const f of cssFiles) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/(^|[;{\s])(--[\w-]+)\s*:/g)) own.add(m[2]);
+  }
+  const rename = makeVarRenamer(own, ns);
+  let changed = 0;
+  for (const f of cssFiles) {
+    const t = fs.readFileSync(f, "utf8");
+    const out = rename(t);
+    if (out !== t) {
+      fs.writeFileSync(f, out);
+      changed++;
+    }
+  }
+  console.log(`[renamespace] ${REPO.name} · ${cssFiles.length} 个 CSS · 声明 ${own.size} 个变量 · 加 --${ns}- 前缀 · 改写 ${changed} 个文件`);
 }
 
 /**

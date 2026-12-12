@@ -2,64 +2,64 @@
 /* 入口：bookmark-view.ts · 命中类名 143 个 · 本轮新增规则 119 条（族内共 442 条，其余已在别的搬迁件里） · 变量 53 个 */
 /* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-14 --ds-fs-title --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-6 --ds-sp-3 --background-modifier-border --ds-sp-1 --background-modifier-hover --text-normal --background-modifier-active --background-primary --ds-hair-2 --background-secondary --ds-sp-6 --ds-sp-4 --ds-ico-2 --ds-fs-body --ds-c-line --ds-r-3 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-c-line-soft --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-c-accent-deep --ds-fs-1 --ds-fs-6 --ds-c-danger --ds-c-surface */
 :root {
-  --ds-sp-2: 8px;
-  --ds-fs-5: 20px;
-  --ds-fs-small: var(--ds-fs-2);
-  --text-muted: #636363;
-  --text-faint: #8A8A8A;
-  --ds-hair-14: 14px;
-  --ds-fs-title: var(--ds-fs-4);
-  --ds-hair-10: 10px;
-  --ds-fs-meta: var(--ds-fs-1);
-  --ds-fs-display: var(--ds-fs-6);
-  --ds-hair-6: 6px;
-  --ds-sp-3: 12px;
-  --background-modifier-border: #D2D2D2;
-  --ds-sp-1: 4px;
-  --background-modifier-hover: #DFDFDF;
-  --text-normal: #2A2A2A;
-  --background-modifier-active: #D7D7D7;
-  --background-primary: #F0F0F0;
-  --ds-hair-2: 2px;
-  --background-secondary: #EAEAEA;
-  --ds-sp-6: 24px;
-  --ds-sp-4: 16px;
-  --ds-ico-2: 16px;
-  --ds-fs-body: var(--ds-fs-3);
-  --ds-c-line: #d2d2d2;
-  --ds-r-3: 12px;
-  --ds-r-2: 8px;
-  --ds-c-accent: #6B8CA8;
-  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
-  --ds-c-line-soft: #dcdcdc;
-  --ds-hit: 26px;
-  --ds-fs-2: 12px;
-  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
-  --ds-fs-4: 16px;
-  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --ds-lh-title: 1.35;
-  --ds-sp-sm: var(--ds-sp-2);
-  --ds-r-chip: 6px;
-  --ds-dur-1: 120ms;
-  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
-  --ds-color-accent: var(--ds-c-accent);
-  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
-  --ds-color-accent-deep: var(--ds-c-accent-deep);
-  --ds-sp-md: var(--ds-sp-3);
-  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
-  --ds-sp-5: 20px;
-  --ds-ico-3: 24px;
-  --ds-fs-3: 14px;
-  --ds-c-accent-deep: #4F7490;
-  --ds-fs-1: 11px;
-  --ds-fs-6: 24px;
-  --ds-c-danger: #A26653;
-  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+  --p03-ds-sp-2: 8px;
+  --p03-ds-fs-5: 20px;
+  --p03-ds-fs-small: var(--p03-ds-fs-2);
+  --p03-text-muted: #636363;
+  --p03-text-faint: #8A8A8A;
+  --p03-ds-hair-14: 14px;
+  --p03-ds-fs-title: var(--p03-ds-fs-4);
+  --p03-ds-hair-10: 10px;
+  --p03-ds-fs-meta: var(--p03-ds-fs-1);
+  --p03-ds-fs-display: var(--p03-ds-fs-6);
+  --p03-ds-hair-6: 6px;
+  --p03-ds-sp-3: 12px;
+  --p03-background-modifier-border: #D2D2D2;
+  --p03-ds-sp-1: 4px;
+  --p03-background-modifier-hover: #DFDFDF;
+  --p03-text-normal: #2A2A2A;
+  --p03-background-modifier-active: #D7D7D7;
+  --p03-background-primary: #F0F0F0;
+  --p03-ds-hair-2: 2px;
+  --p03-background-secondary: #EAEAEA;
+  --p03-ds-sp-6: 24px;
+  --p03-ds-sp-4: 16px;
+  --p03-ds-ico-2: 16px;
+  --p03-ds-fs-body: var(--p03-ds-fs-3);
+  --p03-ds-c-line: #d2d2d2;
+  --p03-ds-r-3: 12px;
+  --p03-ds-r-2: 8px;
+  --p03-ds-c-accent: #6B8CA8;
+  --p03-hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --p03-ds-c-line-soft: #dcdcdc;
+  --p03-ds-hit: 26px;
+  --p03-ds-fs-2: 12px;
+  --p03-hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --p03-ds-fs-4: 16px;
+  --p03-ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --p03-ds-lh-title: 1.35;
+  --p03-ds-sp-sm: var(--p03-ds-sp-2);
+  --p03-ds-r-chip: 6px;
+  --p03-ds-dur-1: 120ms;
+  --p03-ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --p03-ds-color-accent: var(--p03-ds-c-accent);
+  --p03-ds-c-accent-tint: color-mix(in srgb, var(--p03-ds-color-accent) 14%, transparent);
+  --p03-ds-color-accent-deep: var(--p03-ds-c-accent-deep);
+  --p03-ds-sp-md: var(--p03-ds-sp-3);
+  --p03-ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --p03-ds-sp-5: 20px;
+  --p03-ds-ico-3: 24px;
+  --p03-ds-fs-3: 14px;
+  --p03-ds-c-accent-deep: #4F7490;
+  --p03-ds-fs-1: 11px;
+  --p03-ds-fs-6: 24px;
+  --p03-ds-c-danger: #A26653;
+  --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 88%, #ffffff);
 }
 .hdbm-title-row {
     display: flex;
     align-items: center;
-    gap: var(--ds-sp-1);
+    gap: var(--p03-ds-sp-1);
 }
 .hdbm-top-row .hdbm-title-wrap {
     flex: 1 1 auto;
@@ -68,7 +68,7 @@
 .hdbm-sort {
     display: flex;
     align-items: center;
-    gap: var(--ds-sp-1);
+    gap: var(--p03-ds-sp-1);
     margin-left: auto;
     flex-shrink: 0;
 }
@@ -134,7 +134,7 @@
     border-radius: 6px;
     background: transparent;
     box-shadow: none;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
     cursor: pointer;
     transition: background 150ms, color 150ms, border-color 150ms;
     flex-shrink: 0;
@@ -142,13 +142,13 @@
 /* 批12：.hdbm-icon-btn svg 多波定义已并入末波 */
 
 .hdbm-root .hdbm-icon-btn:hover {
-    background: var(--background-modifier-hover);
-    border-color: var(--background-modifier-border);
+    background: var(--p03-background-modifier-hover);
+    border-color: var(--p03-background-modifier-border);
     box-shadow: none;
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
 }
 .hdbm-root .hdbm-icon-btn:active {
-    background: var(--background-modifier-active);
+    background: var(--p03-background-modifier-active);
 }
 .hdbm-root .hdbm-icon-btn:focus-visible {
     box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
@@ -163,7 +163,7 @@
     position: absolute;
     left: 7px;
     display: inline-flex;
-    color: var(--text-faint);
+    color: var(--p03-text-faint);
     pointer-events: none;
 }
 .hdbm-search-icon svg {
@@ -181,9 +181,9 @@
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: var(--background-modifier-active);
+    background: var(--p03-background-modifier-active);
     box-shadow: none;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
     cursor: pointer;
 }
 .hdbm-search-clear svg {
@@ -191,18 +191,18 @@
     height: 11px;
 }
 .hdbm-root .hdbm-search-clear:hover {
-    background: var(--background-modifier-hover);
+    background: var(--p03-background-modifier-hover);
     box-shadow: none;
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
 }
 .hdbm-search-input {
     width: 100%;
     padding: 5px 26px 5px 25px;
     font-size: 0.85em;
-    border: 1px solid var(--background-modifier-border);
+    border: 1px solid var(--p03-background-modifier-border);
     border-radius: 6px;
-    background: var(--background-primary);
-    color: var(--text-normal);
+    background: var(--p03-background-primary);
+    color: var(--p03-text-normal);
     transition: border-color 150ms, box-shadow 150ms;
 }
 /* 原生 type=search 的清除按钮与自定义 × 会重影，统一关掉原生的 */
@@ -222,10 +222,10 @@
 /* 排序改成 Obsidian 风格的分段控件：外框淡底 + 选中项浮起 */
 .hdbm-sort-row {
     display: flex;
-    gap: var(--ds-hair-2);
-    padding: var(--ds-hair-2);
+    gap: var(--p03-ds-hair-2);
+    padding: var(--p03-ds-hair-2);
     border-radius: 6px;
-    background: var(--background-modifier-active);
+    background: var(--p03-background-modifier-active);
 }
 /* 批12：.hdbm-sort-btn 多波定义已并入末波 */
 
@@ -235,14 +235,14 @@
 }
 .hdbm-filter-meta {
     font-size: 0.7em;
-    color: var(--text-faint);
-    padding: 0 var(--ds-hair-2);
+    color: var(--p03-text-faint);
+    padding: 0 var(--p03-ds-hair-2);
 }
 /* 搜索命中片段：与 Obsidian 的 ==高亮== 同一色板，视觉语义一致 */
 .hdbm-hl {
     border-radius: 2px;
     background: var(--text-highlight-bg, color-mix(in srgb, var(--text-accent) 30%, transparent));
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
 }
 /* 列表区：占据剩余高度并独立滚动，避免与外层产生双层滚动条 */
 /* ── 批量整理操作条（2026-11-15 OD-09）──────────────────────────────
@@ -252,47 +252,47 @@
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: var(--ds-hair-6);
+    gap: var(--p03-ds-hair-6);
     flex-wrap: wrap;
-    padding: var(--ds-hair-6) var(--ds-sp-2);
-    border-bottom: 1px solid var(--background-modifier-border);
-    background: var(--background-secondary);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-sp-2);
+    border-bottom: 1px solid var(--p03-background-modifier-border);
+    background: var(--p03-background-secondary);
 }
 .hdbm-select-count {
     font-size: 0.85em;
     font-weight: 600;
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
     margin-right: auto;
 }
 .hdbm-node.is-selected {
-    background: var(--background-modifier-hover);
+    background: var(--p03-background-modifier-hover);
     box-shadow: inset 2px 0 0 var(--interactive-accent);
 }
 .hdbm-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--ds-hair-6) var(--ds-hair-6) var(--ds-sp-6);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-hair-6) var(--p03-ds-sp-6);
     display: flex;
     flex-direction: column;
-    gap: var(--ds-hair-2);
+    gap: var(--p03-ds-hair-2);
 }
 .hdbm-node {
     position: relative;
-    padding: var(--ds-hair-6) var(--ds-hair-10);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-hair-10);
     border-radius: 6px;
     cursor: pointer;
     user-select: none;
     transition: background 120ms ease, box-shadow 120ms ease;
 }
 .hdbm-node:hover {
-    background: var(--background-modifier-hover);
+    background: var(--p03-background-modifier-hover);
 }
 /* 键盘导航焦点：与鼠标 hover 区分开，用强调色描边（鼠标操作时不出现） */
 .hdbm-node:focus-visible {
     outline: 2px solid var(--interactive-accent);
     outline-offset: -2px;
-    background: var(--background-modifier-hover);
+    background: var(--p03-background-modifier-hover);
 }
 /* 嵌套层级引导线：深度 > 0 的行画一条竖线，指明"它属于上面那个文件夹"。
    x 位置 = 父级缩进 + 半个缩进，与 paddingLeft(6 + depth*14) 对齐。 */
@@ -303,7 +303,7 @@
     bottom: 0;
     left: calc(6px + (var(--depth, 0) - 1) * 14px + 5px);
     width: 1px;
-    background: var(--background-modifier-border);
+    background: var(--p03-background-modifier-border);
     opacity: 0.6;
     pointer-events: none;
 }
@@ -319,7 +319,7 @@
     box-shadow: inset 3px 0 0 var(--text-accent);
 }
 .hdbm-node.hdbm-rail-done {
-    box-shadow: inset 3px 0 0 var(--hd-ice);
+    box-shadow: inset 3px 0 0 var(--p03-hd-ice);
 }
 .hdbm-node.hdbm-rail-reading {
     box-shadow: inset 3px 0 0 color-mix(in srgb, var(--text-accent) 55%, transparent);
@@ -335,27 +335,27 @@
     transform: translateX(-50%);
     width: 85%;
     height: 1px;
-    background: var(--background-modifier-border);
+    background: var(--p03-background-modifier-border);
     opacity: 0.55;
     pointer-events: none;
 }
 .hdbm-group {
     display: flex;
     align-items: center;
-    gap: var(--ds-sp-1);
+    gap: var(--p03-ds-sp-1);
     font-size: 0.9em;
     font-weight: 600;
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
     /* 给文件夹分组一层极淡底 + 上间距：与下面的条目形成层次，
        滚动时能一眼看出"换了分组"（hover 由 .hdbm-node:hover 覆盖，不受影响） */
     margin-top: 3px;
-    background: color-mix(in srgb, var(--background-modifier-border) 28%, transparent);
+    background: color-mix(in srgb, var(--p03-background-modifier-border) 28%, transparent);
 }
 .hdbm-group-icon {
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
 }
 .hdbm-group-icon svg {
     width: 13px;
@@ -363,7 +363,7 @@
 }
 .hdbm-group:hover .hdbm-group-icon,
 .hdbm-group:hover .hdbm-arrow {
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
 }
 .hdbm-group-title {
     flex: 1;
@@ -380,12 +380,12 @@
     font-weight: 600;
     min-width: 18px;
     text-align: center;
-    color: var(--text-faint);
-    padding: 0 var(--ds-hair-6);
+    color: var(--p03-text-faint);
+    padding: 0 var(--p03-ds-hair-6);
     line-height: 16px;
     border-radius: 999px;
-    background: var(--background-primary);
-    border: 1px solid var(--background-modifier-border);
+    background: var(--p03-background-primary);
+    border: 1px solid var(--p03-background-modifier-border);
     font-variant-numeric: tabular-nums;
 }
 /* 移动端没有右键：行尾「⋯」是打开菜单的可见入口。桌面端悬停才浮现，移动端常驻。
@@ -405,7 +405,7 @@
     background: none;
     box-shadow: none;
     cursor: pointer;
-    color: var(--text-faint);
+    color: var(--p03-text-faint);
     opacity: 0;
     transition: opacity 150ms, color 150ms, background 150ms;
 }
@@ -416,7 +416,7 @@
 .hdbm-root .hdbm-more-btn:hover {
     opacity: 1;
     color: var(--text-accent);
-    background: var(--background-modifier-hover);
+    background: var(--p03-background-modifier-hover);
     box-shadow: none;
 }
 /* 收藏条目上的入口（2026-11-01）：图标已换成书签，且**默认半透明可见** ——
@@ -424,7 +424,7 @@
    文件夹行不受影响，仍是 hover 浮现的「⋯」。 */
 .hdbm-root .hdbm-more-btn.is-item {
     opacity: 0.45;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
 }
 .hdbm-node:hover .hdbm-more-btn.is-item,
 .hdbm-item-main:hover .hdbm-more-btn.is-item,
@@ -437,7 +437,7 @@
 .hdbm-item-main {
     display: flex;
     align-items: center;
-    gap: var(--ds-hair-6);
+    gap: var(--p03-ds-hair-6);
     /* 防御「文字竖排」：主行原先不换行，角标 + 更多按钮都是 flex-shrink:0，
        容器一挤就把标题压到只剩一个字宽，中文便一列竖直往下掉。
        改成允许换行 + 标题给下限，挤的时候让角标掉到下一行，标题始终读得成句。 */
@@ -456,25 +456,25 @@
     font-size: 0.9em;
     font-weight: 500;          /* 略提字重：主行是扫读锚点，太细会与副行糊在一起 */
     line-height: 1.45;
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
     word-break: break-word;
     white-space: pre-wrap;
 }
 .hdbm-badges {
     display: flex;
     align-items: center;
-    gap: var(--ds-sp-1);
+    gap: var(--p03-ds-sp-1);
     flex-shrink: 0;
 }
 /* 「章节过长」角标：警示色（琥珀）而非红——"该拆"是提醒不是错误，与健康报告 too-long 呼应 */
 .hdbm-item-sub {
     display: flex;
     align-items: baseline;
-    gap: var(--ds-sp-1);
+    gap: var(--p03-ds-sp-1);
     flex-wrap: wrap;
     font-size: 0.75em;         /* 原 0.72em 偏小；--text-faint 又太淡，副行几乎看不清 */
     line-height: 1.45;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
 }
 .hdbm-sub-loc {
     min-width: 0;
@@ -489,26 +489,26 @@
    现在 0.76 × 0.92 ≈ 0.70em，只比文件名小约 8%，看得出层级又不至于看不清。 */
 .hdbm-sub-time {
     font-size: 0.9em;
-    color: var(--text-faint);
+    color: var(--p03-text-faint);
 }
 .hdbm-sub-delta {
     font-size: 0.9em;
     font-variant-numeric: tabular-nums;
 }
 .hdbm-sub-delta.is-up {
-    color: var(--hd-ice-deep);
+    color: var(--p03-hd-ice-deep);
 }
 .hdbm-sub-delta.is-down {
-    color: var(--hd-blue-deep);
+    color: var(--p03-hd-blue-deep);
 }
 .hdbm-note {
     margin-top: 3px;
     padding: 5px 8px;
-    border-left: 2px solid var(--background-modifier-border);
+    border-left: 2px solid var(--p03-background-modifier-border);
     border-radius: 4px;
-    background: var(--background-modifier-active);
+    background: var(--p03-background-modifier-active);
     font-size: 0.8em;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
     white-space: pre-wrap;
     word-break: break-word;
 }
@@ -526,32 +526,32 @@
     font-family: inherit;
     border: 1px solid var(--interactive-accent);
     border-radius: 4px;
-    background: var(--background-primary);
-    color: var(--text-normal);
+    background: var(--p03-background-primary);
+    color: var(--p03-text-normal);
     resize: vertical;
 }
 .hdbm-empty {
-    padding: var(--ds-sp-6) var(--ds-sp-4);
+    padding: var(--p03-ds-sp-6) var(--p03-ds-sp-4);
     font-size: 0.85em;
     line-height: 1.6;
-    color: var(--text-faint);
+    color: var(--p03-text-faint);
     text-align: center;
 }
 /* 空状态：图标 + 主副两行，比一句灰色文字更像"这里可以做什么" */
 /* BUG-07：筛选时文件夹标题命中、子项无一命中的行内提示（缩进对齐子项） */
 .hdbm-prompt-row {
     display: flex;
-    gap: var(--ds-sp-2);
+    gap: var(--p03-ds-sp-2);
     justify-content: flex-end;
-    margin-top: var(--ds-sp-3);
+    margin-top: var(--p03-ds-sp-3);
 }
 .hdbm-prompt-input {
     width: 100%;
-    padding: var(--ds-hair-6) var(--ds-sp-2);
-    border: 1px solid var(--background-modifier-border);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-sp-2);
+    border: 1px solid var(--p03-background-modifier-border);
     border-radius: 4px;
     background: var(--background-modifier-form-field);
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
     font-size: var(--font-ui-medium);
 }
 .hdbm-prompt-input:focus {
@@ -563,21 +563,21 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ds-hair-6);
-    margin-bottom: var(--ds-hair-10);
+    gap: var(--p03-ds-hair-6);
+    margin-bottom: var(--p03-ds-hair-10);
 }
 .hdbm-chips-label {
     font-size: 0.75em;
-    color: var(--text-faint);
-    margin-right: var(--ds-hair-2);
+    color: var(--p03-text-faint);
+    margin-right: var(--p03-ds-hair-2);
 }
 .hdbm-chip {
-    padding: var(--ds-hair-2) var(--ds-sp-2);
+    padding: var(--p03-ds-hair-2) var(--p03-ds-sp-2);
     font-size: 0.8em;
-    border: 1px solid var(--background-modifier-border);
+    border: 1px solid var(--p03-background-modifier-border);
     border-radius: 999px;
-    background: var(--background-modifier-active);
-    color: var(--text-normal);
+    background: var(--p03-background-modifier-active);
+    color: var(--p03-text-normal);
     cursor: pointer;
 }
 .hdbm-chip:hover {
@@ -588,8 +588,8 @@
 .hdbm-note-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ds-hair-6);
-    margin-top: var(--ds-sp-1);
+    gap: var(--p03-ds-hair-6);
+    margin-top: var(--p03-ds-sp-1);
 }
 /* 批12：.hdbm-mini-btn 多波定义已并入末波 */
 /* 批12：.hdbm-mini-btn:hover 多波定义已并入末波 */
@@ -651,8 +651,8 @@
 /* 2026-11-16：这块已移进 .hdbm-list（滚动区）里，外边距改由列表 padding 提供，
    这里只留一条下间距，避免上下边距叠加把第一条收藏推得更远。 */
 .hdbm-problems {
-    margin: 0 var(--ds-hair-2) var(--ds-hair-6);
-    padding: var(--ds-sp-2) var(--ds-hair-10);
+    margin: 0 var(--p03-ds-hair-2) var(--p03-ds-hair-6);
+    padding: var(--p03-ds-sp-2) var(--p03-ds-hair-10);
     border: 1px solid color-mix(in srgb, var(--color-red, #e74c3c) 35%, transparent);
     border-radius: 8px;
     background: color-mix(in srgb, var(--color-red, #e74c3c) 6%, transparent);
@@ -664,8 +664,8 @@
 .hdbm-problems-head {
     display: flex;
     align-items: center;
-    gap: var(--ds-hair-6);
-    margin-bottom: var(--ds-hair-6);
+    gap: var(--p03-ds-hair-6);
+    margin-bottom: var(--p03-ds-hair-6);
 }
 .hdbm-problems-toggle {
     display: inline-flex;
@@ -708,7 +708,7 @@
     padding: 5px 6px;
     margin: 0 -6px;
     border-radius: 6px;
-    border-top: 1px dashed var(--background-modifier-border);
+    border-top: 1px dashed var(--p03-background-modifier-border);
 }
 .hdbm-problem-item:hover {
     background: color-mix(in srgb, var(--color-red, #e74c3c) 8%, transparent);
@@ -716,13 +716,13 @@
 .hdbm-problems-more {
     display: block;
     width: 100%;
-    margin-top: var(--ds-sp-1);
+    margin-top: var(--p03-ds-sp-1);
     padding: 3px 0;
     font-size: 0.75em;
     border: none;
     border-radius: 4px;
     background: transparent;
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
     cursor: pointer;
 }
 .hdbm-problems-more:hover {
@@ -731,33 +731,33 @@
 }
 .hdbm-problem-title {
     font-size: 0.85em;
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
     word-break: break-word;
 }
 .hdbm-problem-meta {
     font-size: 0.7em;
-    color: var(--text-faint);
+    color: var(--p03-text-faint);
     word-break: break-all;
 }
 .hdbm-problem-acts {
     display: flex;
-    gap: var(--ds-hair-6);
-    margin-top: var(--ds-sp-1);
+    gap: var(--p03-ds-hair-6);
+    margin-top: var(--p03-ds-sp-1);
 }
 .hdbm-mini-btn {
     padding: 2px 9px;
     font-size: 0.75em;
-    border: 1px solid var(--background-modifier-border);
+    border: 1px solid var(--p03-background-modifier-border);
     border-radius: 4px;
-    background: var(--background-primary);
-    color: var(--text-muted);
+    background: var(--p03-background-primary);
+    color: var(--p03-text-muted);
     cursor: pointer;
     transition: all 150ms;
 }
 .hdbm-mini-btn:hover {
     border-color: var(--interactive-accent);
-    background: var(--background-modifier-hover);
-    color: var(--text-normal);
+    background: var(--p03-background-modifier-hover);
+    color: var(--p03-text-normal);
 }
 /* 危险操作（删除 / 清理失效）：不悬停也要看得出是"会删东西"的按钮 */
 .hdbm-mini-btn.is-danger {
@@ -773,7 +773,7 @@
    触摸端没有 hover，所以"悬停才出现"的东西必须常驻（⋯ 已在通用规则里常驻），
    可点目标一律不低于 32px，否则手指点不准。 */
 .is-mobile .hdbm-header {
-    padding: var(--ds-sp-2) var(--ds-hair-10) var(--ds-hair-6);
+    padding: var(--p03-ds-sp-2) var(--p03-ds-hair-10) var(--p03-ds-hair-6);
 }
 .is-mobile .hdbm-sort-select {
     height: 30px;
@@ -808,12 +808,12 @@
 }
 /* ── 大纲收藏卡体（2026-11-02）── */
 .hdbm-headcard {
-    margin: 0 0 var(--ds-sp-2);
+    margin: 0 0 var(--p03-ds-sp-2);
 }
 .hdbm-headbody {
     display: flex;
     flex-direction: column;
-    gap: var(--ds-sp-2);
+    gap: var(--p03-ds-sp-2);
 }
 /* 排序原来靠 tools-row 的 margin-left:auto 贴右；单独成行后要归零 */
 .hdbm-headbody .hdbm-sort {
@@ -822,10 +822,10 @@
 .hdbm-item {
     display: flex;
     flex-direction: column;
-    gap: var(--ds-hair-2);
+    gap: var(--p03-ds-hair-2);
     padding: 7px 10px;
 }
-.hdbm-item + .hdbm-item { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent); }
+.hdbm-item + .hdbm-item { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--p03-background-modifier-border) 45%, transparent); }
 .hdbm-root .hdbm-list { gap: 6px; }
 .hdbm-badge-ico { display: inline-flex; align-items: center; margin-right: 2px; }
 .hdbm-icon-btn svg {

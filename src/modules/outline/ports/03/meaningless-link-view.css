@@ -2,58 +2,58 @@
 /* 入口：meaningless-link-view.ts · 命中类名 108 个 · 本轮新增规则 16 条（族内共 376 条，其余已在别的搬迁件里） · 变量 52 个 */
 /* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-14 --ds-fs-title --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-6 --background-modifier-border --background-primary --text-normal --ds-hair-2 --ds-sp-1 --background-modifier-hover --background-secondary --ds-ico-2 --ds-fs-body --ds-c-line --ds-r-3 --ds-sp-3 --ds-sp-4 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-c-line-soft --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-sp-6 --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-c-accent-deep --ds-fs-1 --ds-fs-6 --ds-c-danger --ds-c-surface */
 :root {
-  --ds-sp-2: 8px;
-  --ds-fs-5: 20px;
-  --ds-fs-small: var(--ds-fs-2);
-  --text-muted: #636363;
-  --text-faint: #8A8A8A;
-  --ds-hair-14: 14px;
-  --ds-fs-title: var(--ds-fs-4);
-  --ds-hair-10: 10px;
-  --ds-fs-meta: var(--ds-fs-1);
-  --ds-fs-display: var(--ds-fs-6);
-  --ds-hair-6: 6px;
-  --background-modifier-border: #D2D2D2;
-  --background-primary: #F0F0F0;
-  --text-normal: #2A2A2A;
-  --ds-hair-2: 2px;
-  --ds-sp-1: 4px;
-  --background-modifier-hover: #DFDFDF;
-  --background-secondary: #EAEAEA;
-  --ds-ico-2: 16px;
-  --ds-fs-body: var(--ds-fs-3);
-  --ds-c-line: #d2d2d2;
-  --ds-r-3: 12px;
-  --ds-sp-3: 12px;
-  --ds-sp-4: 16px;
-  --ds-r-2: 8px;
-  --ds-c-accent: #6B8CA8;
-  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
-  --ds-c-line-soft: #dcdcdc;
-  --ds-hit: 26px;
-  --ds-fs-2: 12px;
-  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
-  --ds-fs-4: 16px;
-  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --ds-lh-title: 1.35;
-  --ds-sp-sm: var(--ds-sp-2);
-  --ds-r-chip: 6px;
-  --ds-dur-1: 120ms;
-  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
-  --ds-color-accent: var(--ds-c-accent);
-  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
-  --ds-color-accent-deep: var(--ds-c-accent-deep);
-  --ds-sp-md: var(--ds-sp-3);
-  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
-  --ds-sp-6: 24px;
-  --ds-sp-5: 20px;
-  --ds-ico-3: 24px;
-  --ds-fs-3: 14px;
-  --ds-c-accent-deep: #4F7490;
-  --ds-fs-1: 11px;
-  --ds-fs-6: 24px;
-  --ds-c-danger: #A26653;
-  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+  --p03-ds-sp-2: 8px;
+  --p03-ds-fs-5: 20px;
+  --p03-ds-fs-small: var(--p03-ds-fs-2);
+  --p03-text-muted: #636363;
+  --p03-text-faint: #8A8A8A;
+  --p03-ds-hair-14: 14px;
+  --p03-ds-fs-title: var(--p03-ds-fs-4);
+  --p03-ds-hair-10: 10px;
+  --p03-ds-fs-meta: var(--p03-ds-fs-1);
+  --p03-ds-fs-display: var(--p03-ds-fs-6);
+  --p03-ds-hair-6: 6px;
+  --p03-background-modifier-border: #D2D2D2;
+  --p03-background-primary: #F0F0F0;
+  --p03-text-normal: #2A2A2A;
+  --p03-ds-hair-2: 2px;
+  --p03-ds-sp-1: 4px;
+  --p03-background-modifier-hover: #DFDFDF;
+  --p03-background-secondary: #EAEAEA;
+  --p03-ds-ico-2: 16px;
+  --p03-ds-fs-body: var(--p03-ds-fs-3);
+  --p03-ds-c-line: #d2d2d2;
+  --p03-ds-r-3: 12px;
+  --p03-ds-sp-3: 12px;
+  --p03-ds-sp-4: 16px;
+  --p03-ds-r-2: 8px;
+  --p03-ds-c-accent: #6B8CA8;
+  --p03-hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --p03-ds-c-line-soft: #dcdcdc;
+  --p03-ds-hit: 26px;
+  --p03-ds-fs-2: 12px;
+  --p03-hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --p03-ds-fs-4: 16px;
+  --p03-ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --p03-ds-lh-title: 1.35;
+  --p03-ds-sp-sm: var(--p03-ds-sp-2);
+  --p03-ds-r-chip: 6px;
+  --p03-ds-dur-1: 120ms;
+  --p03-ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --p03-ds-color-accent: var(--p03-ds-c-accent);
+  --p03-ds-c-accent-tint: color-mix(in srgb, var(--p03-ds-color-accent) 14%, transparent);
+  --p03-ds-color-accent-deep: var(--p03-ds-c-accent-deep);
+  --p03-ds-sp-md: var(--p03-ds-sp-3);
+  --p03-ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --p03-ds-sp-6: 24px;
+  --p03-ds-sp-5: 20px;
+  --p03-ds-ico-3: 24px;
+  --p03-ds-fs-3: 14px;
+  --p03-ds-c-accent-deep: #4F7490;
+  --p03-ds-fs-1: 11px;
+  --p03-ds-fs-6: 24px;
+  --p03-ds-c-danger: #A26653;
+  --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 88%, #ffffff);
 }
 .hdbm-select-btn {
     flex: 0 0 auto;
@@ -61,9 +61,9 @@
     padding: 3px 10px;
     border-radius: 6px;
     box-shadow: none;
-    border: 1px solid var(--background-modifier-border);
-    background: var(--background-primary);
-    color: var(--text-normal);
+    border: 1px solid var(--p03-background-modifier-border);
+    background: var(--p03-background-primary);
+    color: var(--p03-text-normal);
 }
 .hdbm-select-btn:hover:not(:disabled) {
     border-color: var(--interactive-accent);
@@ -85,49 +85,49 @@ body.is-mobile .hdbm-select-btn {
 }
 /* 应用前的预览对照：左「现在」右「改成」，一对一竖排，长串自动换行 */
 .so-preview {
-    margin: var(--ds-sp-2) 0 var(--ds-hair-10);
-    padding: var(--ds-sp-2) var(--ds-hair-10);
+    margin: var(--p03-ds-sp-2) 0 var(--p03-ds-hair-10);
+    padding: var(--p03-ds-sp-2) var(--p03-ds-hair-10);
     border-radius: var(--radius-s, 6px);
-    background: var(--background-secondary);
+    background: var(--p03-background-secondary);
 }
 .so-preview__row {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ds-hair-6);
-    padding: var(--ds-sp-1) 0;
-    border-bottom: 1px solid var(--background-modifier-border);
+    gap: var(--p03-ds-hair-6);
+    padding: var(--p03-ds-sp-1) 0;
+    border-bottom: 1px solid var(--p03-background-modifier-border);
     font-size: 0.9em;
 }
 .so-preview__row:last-child {
     border-bottom: none;
 }
 .so-preview__before {
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
     text-decoration: line-through;
     overflow-wrap: anywhere;
 }
 .so-preview__after {
-    color: var(--text-normal);
+    color: var(--p03-text-normal);
     overflow-wrap: anywhere;
 }
 .so-preview__more,
 .so-preview__note {
-    color: var(--text-muted);
+    color: var(--p03-text-muted);
     font-size: 0.85em;
 }
 .hd-bke-ignore-list {
     display: flex;
     flex-direction: column;
-    gap: var(--ds-hair-6);
+    gap: var(--p03-ds-hair-6);
     max-height: 56vh;
     overflow-y: auto;
 }
 .hd-bke-ignore-row {
     display: flex;
     align-items: baseline;
-    gap: var(--ds-sp-2);
-    padding: var(--ds-hair-6) var(--ds-sp-2);
-    border: 1px solid var(--background-modifier-border);
+    gap: var(--p03-ds-sp-2);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-sp-2);
+    border: 1px solid var(--p03-background-modifier-border);
     border-radius: 6px;
 }
 .hd-bke-ignore-title {
