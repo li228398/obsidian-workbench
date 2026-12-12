@@ -15,6 +15,7 @@ import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
+import { createOutlineServices } from "./modules/outline/public.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
 
@@ -52,7 +53,8 @@ export default class WorkbenchPlugin extends Plugin {
     });
 
     this.host.register(createChangelogModule());
-    this.host.register(createOutlineModule());
+    // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App
+    this.host.register(createOutlineModule(createOutlineServices(this.app)));
     this.host.register(createKnowledgeModule());
 
     const missing = MODULE_IDS.filter((id) => !this.host.registeredIds().includes(id));

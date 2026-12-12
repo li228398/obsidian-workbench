@@ -8,11 +8,13 @@ import { HeadingWordCountView } from "./heading-word-count-view.ts";
 import { LinkHealthView } from "./ports/03/link-health-view.ts";
 import { AuthorSummaryView } from "./ports/03/author-summary-view.ts";
 import { MeaninglessLinkView } from "./ports/03/meaningless-link-view.ts";
+import { BookEntryView } from "./ports/03/book-entry-view.ts";
 import { createLegacyBridge, outlineSettingsItems } from "./legacy-bridge.ts";
+import type { OutlineServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
 
-export function createOutlineModule(): WorkbenchModule {
+export function createOutlineModule(services: OutlineServices): WorkbenchModule {
   return {
     id: "outline",
     label: MODULE_LABEL.outline,
@@ -47,13 +49,14 @@ export function createOutlineModule(): WorkbenchModule {
 
       // 搬迁件（M2-2）：作者汇总会读写自己的排序/筛选，还会跳转到具体行，
       // 所以它拿的是显式桥（设置映射 + 跳转能力），不是插件实例。
-      const bridge = () =>
+      const bridge = (extra: Partial<Parameters<typeof createLegacyBridge>[0]> = {}) =>
         createLegacyBridge({
           get: (key) => ctx.settings.get(key),
           set: (key, value) => ctx.settings.set(key, value),
           getState: (key, fallback) => ctx.settings.state.get(key, fallback),
           setState: (key, value) => ctx.settings.state.set(key, value),
           openAt: (path, line) => ctx.navigate.openAt(path, line),
+          ...extra,
         });
 
       ctx.views.register(
@@ -71,7 +74,47 @@ export function createOutlineModule(): WorkbenchModule {
         "无意义链接体检",
       );
 
-      ctx.log("模块壳就位 · 已接视图 4（heading-word-count, link-health-view, author-summary-view, meaningless-link-view）");
+      // 搬迁件（M2-4）：短书籍。它除了设置还要两样外部东西：
+      //   1. 标题索引（03 所有视图的共同底料）—— 由装配根造好注入；
+      //   2. 插件目录里的忽略清单，以及读 01 插件的 events.json（只读 adapter）——
+      //      同样由装配根造好，桥只转手，模块始终拿不到 App。
+      ctx.views.register(
+        "book-entry-view",
+        (leaf) =>
+          new BookEntryView(
+            leaf as WorkspaceLeaf,
+            bridge({
+              services: {
+                headingIndex: services.headingIndex,
+                bookEntryIgnores: services.bookEntryIgnores,
+              },
+              adapter: services.adapter,
+            }),
+          ),
+        "短书籍",
+      );
+
+      // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
+      const started = Date.now();
+      void services.headingIndex
+        .buildFull()
+        .then(() => ctx.log(`标题索引就绪 · ${Date.now() - started}ms · ${services.headingIndex.getAllHeadings().length} 条标题`))
+        .catch((error) => ctx.log(`标题索引建立失败：${error instanceof Error ? error.message : String(error)}`));
+
+      let indexQueued = false;
+      disposers.push(
+        ctx.events.on("file-changed", () => {
+          // 防抖：一次批量改文件不该触发十几次补建
+          if (indexQueued) return;
+          indexQueued = true;
+          setTimeout(() => {
+            indexQueued = false;
+            void services.headingIndex.indexMissingCandidateFiles().catch(() => undefined);
+          }, 800);
+        }),
+      );
+
+      ctx.log("模块壳就位 · 已接视图 5（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view）");
     },
     onunload(): void {
       for (const off of disposers) off();

@@ -19,6 +19,9 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   authorSummaryOnlyCo: "author-summary-only-co",
   authorSummaryOnlyFav: "author-summary-only-fav",
   authorSummaryGroup: "author-summary-group",
+  wordCountMode: "word-count-mode",
+  bookEntryGroupMode: "book-entry-group-mode",
+  bookEntryScope: "book-entry-scope",
 };
 
 /**
@@ -27,19 +30,42 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
  */
 export const HEAD_COLLAPSED_KEY = "head-collapsed";
 
+/**
+ * 短书籍视图的分组折叠记忆：旧插件存成 `settings.bookEntryCollapsedGroups` 数组。
+ * 设置框架没有"数组"这种控件（只有开关/文本/数字/滑杆/下拉/颜色/按钮），
+ * 而它本质是"上次收了哪几组"——同样属于界面状态，落 `state.outline.book-entry-collapsed-groups`。
+ */
+export const BOOK_ENTRY_COLLAPSED_KEY = "book-entry-collapsed-groups";
+
+/** 旧 `plugin.app` 上搬迁件真正碰到的部分：只读两个 adapter 方法，别的一概不给 */
+export interface LegacyVaultAdapter {
+  exists(path: string): Promise<boolean>;
+  read(path: string): Promise<string>;
+}
+
 export interface LegacyBridgeDeps {
   get<T>(key: string): T;
   set(key: string, value: unknown): Promise<void>;
   openAt(path: string, line?: number): Promise<void>;
   getState<T>(key: string, fallback: T): T;
   setState(key: string, value: unknown): Promise<void>;
+  /** 搬迁件要的 03 服务：由装配根造好注入，桥只转手 */
+  readonly services?: {
+    readonly headingIndex?: unknown;
+    readonly bookEntryIgnores?: unknown;
+  };
+  readonly adapter?: LegacyVaultAdapter;
 }
 
 export interface LegacyBridge {
-  /** 搬迁件读写的那个"设置对象"，键名仍是旧的（含 headCollapsed） */
+  /** 搬迁件读写的那个"设置对象"，键名仍是旧的（含 headCollapsed / bookEntryCollapsedGroups） */
   readonly settings: Record<string, unknown>;
   /** 搬迁件问 plugin.manifest.id 时拿到的是新插件 id */
   readonly manifest: { readonly id: string };
+  /** 搬迁件问 plugin.app.vault.adapter 时拿到的是窄口子 */
+  readonly app?: { readonly vault: { readonly adapter: LegacyVaultAdapter } };
+  readonly headingIndex?: unknown;
+  readonly bookEntryIgnores?: unknown;
   saveSettings(): Promise<void>;
   jumpToHeading(path: string, line: number): Promise<void>;
 }
@@ -76,9 +102,24 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     },
   });
 
+  // 短书籍：整块读、整块写 settings.bookEntryCollapsedGroups（组键数组）
+  Object.defineProperty(settings, "bookEntryCollapsedGroups", {
+    enumerable: true,
+    configurable: false,
+    get: () => deps.getState<string[]>(BOOK_ENTRY_COLLAPSED_KEY, []),
+    set: (value: unknown) => {
+      const next = Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+      pending = pending.then(() => deps.setState(BOOK_ENTRY_COLLAPSED_KEY, next)).catch(() => undefined);
+    },
+  });
+
+  const services = deps.services ?? {};
   return {
     settings,
     manifest: { id: PLUGIN_ID },
+    ...(services.headingIndex !== undefined ? { headingIndex: services.headingIndex } : {}),
+    ...(services.bookEntryIgnores !== undefined ? { bookEntryIgnores: services.bookEntryIgnores } : {}),
+    ...(deps.adapter ? { app: { vault: { adapter: deps.adapter } } } : {}),
     saveSettings: () => pending,
     jumpToHeading: (path, line) => deps.openAt(path, line),
   };
@@ -87,6 +128,18 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
 /** 大纲模块的设置区：只声明搬迁件真的会读写的键，键名与新口径一一对应 */
 export function outlineSettingsItems(): SettingItem[] {
   return [
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.wordCountMode!,
+      label: "字数口径",
+      desc: "中文按字算，还是英文按词算。",
+      group: "通用",
+      default: "chinese",
+      options: [
+        { value: "chinese", label: "中文（按字）" },
+        { value: "english", label: "英文（按词）" },
+      ],
+    },
     {
       kind: "dropdown",
       key: LEGACY_SETTING_KEYS.authorSummarySort!,
@@ -125,6 +178,31 @@ export function outlineSettingsItems(): SettingItem[] {
       label: "作者汇总 · 只看收藏",
       group: "作者汇总",
       default: false,
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookEntryGroupMode!,
+      label: "短书籍 · 分组",
+      desc: "按所在文档分组，还是按收录日期分组。",
+      group: "短书籍",
+      default: "doc",
+      options: [
+        { value: "doc", label: "按文档" },
+        { value: "date", label: "按收录日期" },
+      ],
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookEntryScope!,
+      label: "短书籍 · 收录范围",
+      desc: "只看已确认的书籍，还是把待复核的也算进来。",
+      group: "短书籍",
+      default: "books",
+      options: [
+        { value: "books", label: "书籍（不含待复核）" },
+        { value: "marked", label: "只含已确认" },
+        { value: "everything", label: "全部（含待复核）" },
+      ],
     },
   ];
 }

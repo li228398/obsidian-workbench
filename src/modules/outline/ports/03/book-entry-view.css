@@ -1,0 +1,874 @@
+/* 03 搬迁件样式（由 scripts/port-03.mjs 从 legacy/03-超级大纲/src/styles.css 切出，不要手改） */
+/* 入口：book-entry-view.ts · 命中类名 104 个 · 本轮新增规则 106 条（族内共 449 条，其余已在别的搬迁件里） · 变量 58 个 */
+/* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-14 --ds-fs-title --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-6 --ds-sp-3 --background-modifier-border --background-modifier-hover --background-secondary --text-normal --ds-ico-2 --ds-fs-body --ds-sp-1 --ds-r-2 --ds-hair-2 --background-primary --ds-c-line --ds-r-3 --ds-sp-4 --ds-c-accent --hd-shadow-badge --ds-c-line-soft --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --background-primary-alt --ds-sp-6 --ds-ff-display --ds-ff-strong --ds-ease --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-r-1 --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-ff-serif --ds-fs-1 --ds-c-domain-book --ds-c-domain-folder --ds-c-accent-deep --ds-fs-6 --ds-c-danger --ds-c-surface */
+:root {
+  --ds-sp-2: 8px;
+  --ds-fs-5: 20px;
+  --ds-fs-small: var(--ds-fs-2);
+  --text-muted: #636363;
+  --text-faint: #8A8A8A;
+  --ds-hair-14: 14px;
+  --ds-fs-title: var(--ds-fs-4);
+  --ds-hair-10: 10px;
+  --ds-fs-meta: var(--ds-fs-1);
+  --ds-fs-display: var(--ds-fs-6);
+  --ds-hair-6: 6px;
+  --ds-sp-3: 12px;
+  --background-modifier-border: #D2D2D2;
+  --background-modifier-hover: #DFDFDF;
+  --background-secondary: #EAEAEA;
+  --text-normal: #2A2A2A;
+  --ds-ico-2: 16px;
+  --ds-fs-body: var(--ds-fs-3);
+  --ds-sp-1: 4px;
+  --ds-r-2: 8px;
+  --ds-hair-2: 2px;
+  --background-primary: #F0F0F0;
+  --ds-c-line: #d2d2d2;
+  --ds-r-3: 12px;
+  --ds-sp-4: 16px;
+  --ds-c-accent: #6B8CA8;
+  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --ds-c-line-soft: #dcdcdc;
+  --ds-hit: 26px;
+  --ds-fs-2: 12px;
+  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --ds-fs-4: 16px;
+  --background-primary-alt: #F5F5F5;
+  --ds-sp-6: 24px;
+  --ds-ff-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "华文宋体", Georgia, serif;
+  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-lh-title: 1.35;
+  --ds-sp-sm: var(--ds-sp-2);
+  --ds-r-chip: 6px;
+  --ds-dur-1: 120ms;
+  --ds-color-accent: var(--ds-c-accent);
+  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
+  --ds-color-accent-deep: var(--ds-c-accent-deep);
+  --ds-sp-md: var(--ds-sp-3);
+  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --ds-r-1: 4px;
+  --ds-sp-5: 20px;
+  --ds-ico-3: 24px;
+  --ds-fs-3: 14px;
+  --ds-ff-serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", STSong, "SimSun", serif;
+  --ds-fs-1: 11px;
+  --ds-c-domain-book: #4F6E80;
+  --ds-c-domain-folder: #6A5566;
+  --ds-c-accent-deep: #4F7490;
+  --ds-fs-6: 24px;
+  --ds-c-danger: #A26653;
+  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+}
+/* flex: 0 0 auto 必须保留：父容器是「定高 flex 列 + overflow-y:auto」，
+   子项默认 flex-shrink:1 会被长列表压扁；本元素又有 overflow:hidden（最小高度退化为 0），
+   几十个分组会全被压成 1px 细线、文字被裁掉且无法点击。
+   （与 2026-11-08「头部卡被压扁」同一根因，别再删。） */
+/* B7 变体 C 基线落地（2026-12-02）：分组从「一卡一组」改成「一组一段」——
+   卡片墙会把 8 个作者变成 8 张卡（每张都在喊"我是独立的"），实际它们是同一张清单的分组。
+   去边框去圆角，组间靠 12px 间距分开（组间 > 组内），组头靠字重 + muted 区分。 */
+.hd-bke-group {
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+}
+.hd-bke-grouphead {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-1) var(--ds-hair-10);
+    /* 组头不再铺底色：一屏七八条灰条会把"分组"变成"另一种卡片"。
+       靠字重 + muted 色 + 子行缩进区分层级，悬停时才给淡底。 */
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+}
+.hd-bke-grouphead:hover {
+    background: var(--background-modifier-hover);
+}
+.hd-bke-grouphead:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -2px;
+}
+.hd-bke-caret {
+    flex: 0 0 auto;
+    color: var(--text-faint);
+}
+.hd-bke-groupname {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 700;
+    color: var(--text-normal);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hd-bke-groupcount {
+    flex: 0 0 auto;
+    font-size: 0.8em;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+}
+.hd-bke-rows {
+    display: flex;
+    flex-direction: column;
+}
+/* 没有卡片边框之后，靠缩进表达"这行属于上面那组"（组头 10px，子行 18px）。
+   缩进只用在一处，别再加第二个 8px —— 那样会在窄栏里把标题挤成一条。 */
+.hd-bke-rows .hd-bke-row {
+    padding-left: 18px;
+}
+.hd-bke-row:hover {
+    background: var(--background-modifier-hover);
+}
+.hd-bke-row:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -1px;
+}
+.hd-bke-title {
+    flex: 1 1 100%;
+    min-width: 0;
+    color: var(--text-normal);
+    white-space: normal;
+    word-break: break-word;
+}
+/* 「书评/收录」用虚线弱化：它不是书，只是用户可能想看一眼的候选 */
+.hd-bke-badge.is-review {
+    background: transparent;
+    border: 1px dashed var(--text-faint);
+    color: var(--text-faint);
+}
+/* 忽略：行内小按钮。刻意不用原生 button —— 平台给它写死 30px 高，
+   移动端还会被「触摸目标 ≥40px」撑成竖条。用 span + role=button 自己定尺寸。 */
+.hd-bke-ignore {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 22px;
+    padding: 0 var(--ds-sp-2);
+    border-radius: var(--ds-r-2);
+    color: var(--text-faint);
+    font-size: var(--ds-fs-meta);
+    white-space: nowrap;
+    cursor: pointer;
+    /* 常态 0.55 而不是 0：这是「把收录文章踢出去」的主操作，彻底藏起来等于没这功能。
+       淡一点是为了不抢书名，指针移到该行才实心。 */
+    opacity: 0.55;
+}
+.hd-bke-row:hover .hd-bke-ignore,
+.hd-bke-row:focus-within .hd-bke-ignore {
+    opacity: 1;
+}
+.hd-bke-ignore:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+.hd-bke-ignore:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+/* 触摸端常显（没有 hover，淡出等于不存在），并给足点按面积 */
+body.is-mobile .hd-bke-ignore,
+body.is-phone .hd-bke-ignore {
+    opacity: 1;
+    min-height: 28px;
+    padding: 0 var(--ds-hair-10);
+}
+.hd-bke-empty {
+    flex: 0 0 auto;
+    padding: var(--ds-hair-10) var(--ds-sp-1);
+    color: var(--text-muted);
+    font-size: 0.9em;
+    line-height: 1.7;
+}
+.hd-bke-empty-tip {
+    margin-top: var(--ds-hair-6);
+    color: var(--text-faint);
+    font-size: 0.85em;
+    white-space: pre-wrap;
+}
+/* 忽略清单管理弹窗 */
+.hd-bke-ignore-hint {
+    color: var(--text-muted);
+    font-size: 0.9em;
+    line-height: 1.6;
+}
+.hd-bke-ignore-file {
+    flex: 0 0 auto;
+    max-width: 42%;
+    color: var(--text-faint);
+    font-size: 0.8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* 批6：.word-count-value 多波定义已并入末波 */
+.hd-bke-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--ds-hair-6);
+    row-gap: var(--ds-hair-2);
+    min-height: 34px;
+    border-top: 1px solid var(--background-modifier-border);
+    cursor: pointer;
+    font-size: 0.95em;
+    padding: var(--ds-sp-2) var(--ds-hair-10);
+}
+.hd-bke-row + .hd-bke-row { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent); }
+/* 批11：body 多波定义已并入末波 */
+.hdd-board-list-item, .hd-bke-row, .hdd-file-item, .hdbm-item {
+    padding-top: var(--hdd-list-pad-y);
+    padding-bottom: var(--hdd-list-pad-y);
+    margin-bottom: var(--hdd-list-gap);
+}
+/* ============================================================
+   I-3 交互五态：按下反馈（只补「有 hover、无 active」的可点件）
+   依据 Material 3 States：pressed 需比 hover 更高强调；
+   本项目既有语言为位移/缩放，这里取 1px 下落，不猜色值、不触发重排。
+   ============================================================ */
+.ftoc-item:active,
+.hd-task-btn:active,
+.hd-task-btn-danger:active,
+.word-count-item:active,
+.fov-file:active,
+.fov-folder:active,
+.fov-heading:active,
+.ftoc-grip:active,
+.hd-bke-row:active,
+.hd-guide-item:active,
+.hd-task-btn-done:active,
+.hd-task-btn-ignore:active,
+.hdbm-group:active,
+.hdbm-item-main:active,
+.hdbm-mini-btn:active,
+.hdbm-sort-btn:active,
+.hdd-hc-metric:active,
+.hdd-hc-task:active,
+.hdwp-row:active,
+.bsk-piece-row:active,
+.diff-fold-placeholder:active,
+.diff-merge-pending-head:active,
+.diff-merged-line:active,
+.diff-mode-btn:active,
+.diff-structural-banner-btn:active,
+.diff-toolbar-btn:active,
+.doc-replace-hit-item:active,
+.fov-ch-heading:active,
+.fov-doc:active,
+.fov-edit-btn:active,
+.fov-edit-toggle:active {
+  transform: translateY(1px);
+}
+/* ═══════════════════════════════════════════════════════════════════════════
+   03 批次 01 · hd- 骨架 + 字数统计 / 书架条目改造（2026-12-07）
+   ───────────────────────────────────────────────────────────────────────────
+   口径：豆包_UI审查产出-三插件视图/00_规范与对照/23-质感基线v1.md
+         + 重审-视图精细化/03超级大纲/批次01/01-审查报告.md
+   本块是这两屏的结构定义，作用域只到 .hd-wc / .hd-bkeview，不外溢。
+   取代的旧规则（就地保留但不再生效，DOM 已换）：
+     · 427/469/488/510/525  字数树的行、编号胶囊、悬停实心 accent
+     · 655/665/712/766/784  字数工具栏两排、吸顶概览条、999 圆角 chip
+     · 11983/12037/12059…12156 书架行 flex-wrap + 标题独占整行 + 内联忽略
+     · 14192/14206          总计条的第二张卡
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ---------- 0. 变量与纸面 ---------- */
+body {
+    --hdd-list-pad-y: 6px;
+    --hdd-list-gap: 8px;
+    --hd-safe-bottom: 0px;
+    /* 2026-12-09：03 的四支季节色提到全局。
+       原来只定义在 .hd-wc / .hd-bkeview 作用域，任务板/看板拿不到 →
+       退回主题的 warning 橙 / success 绿，于是「色彩搭配不见了」。
+       一支色只允许一处定义：这里定义，视图只引用。 */
+    --hd-blue: #6B8CA8;
+    --hd-blue-deep: #4F7490;
+    --hd-blue-wash: #7FA0BB;
+    --hd-ice: #6FA8A0;
+    --hd-ice-deep: #4E8078;
+
+    /* L2 语义层（2026-12-09 组件枚举 v1）：视图只准引用这一层。
+       改用语义名之后，换季节色或调深浅都只动上面 L1 一处。 */
+    --hd-state-pending: var(--hd-blue);
+    --hd-state-pending-ink: #3F5D74;
+    --hd-state-ok: var(--hd-ice);
+    --hd-state-ok-ink: #3B6A64;
+    /* 重复态是唯一「实心」的胶囊：底与墨单独成对，暗色要反向改（白字压浅蓝读不出） */
+    --hd-state-dup-bg: var(--hd-blue-deep);
+    --hd-state-dup-ink: #FFFFFF;
+    /* 2026-12-09（A 案之后）：中性态改吃石蓝，只靠浓度区分，不再用「彩色灰冒充中性」。 */
+       底纸已无彩，如果连胶囊也是灰的，屏上就一个彩色都不剩 —— 彩要留着被衬托，那就得真在屏上。 */
+    --hd-state-neutral: var(--hd-blue);
+    --hd-state-neutral-ink: #55636E;
+    --hd-state-faint-ink: #5E6A74;
+    --hd-state-danger: var(--text-error);
+
+    /* 结构层：尺寸也只留一处，组件不许再写 6/8/12 这种碎值 */
+    --hd-paper: var(--background-secondary);
+    --hd-row-h: 36px;
+    --hd-row-h-touch: 44px;
+    --hd-row-py: 6px;
+    --hd-row-px: 8px;
+    --hd-r-row: 8px;
+
+    /* 材质四层（2026-12-09 批次06）：底纸 → 卡 → 凹面 → 浮层。
+       实测：把卡底从底纸里调白 12% 只有 1.017:1 的对比 —— 人眼等于看不见，
+       所以"卡浮起来"不能只靠填色，必须 值差(≈1.05) + 发丝 + 阴影 三件一起上。 */
+    --hd-surface: color-mix(in srgb, var(--background-primary) 50%, #ffffff);
+    --hd-elev-line: 1px solid color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
+    --hd-elev-1: 0 1px 2px color-mix(in srgb, #263E50 7%, transparent), 0 6px 16px -12px color-mix(in srgb, #263E50 30%, transparent);
+    --hd-elev-2: 0 2px 6px color-mix(in srgb, #263E50 10%, transparent), 0 20px 44px -22px color-mix(in srgb, #263E50 40%, transparent);
+    --hd-r-pill: 6px;
+}
+/* 批14：.hd-wc, .hd-bkeview 多波定义已并入末波 */
+/* 暗色：同两支色整体提亮约两档，保证 11px 小字还能读 */
+body.theme-dark :is(.hd-wc, .hd-bkeview) {
+    --hd-blue: #8FAEC4;
+    --hd-blue-deep: #B3C9D8;
+    --hd-blue-wash: #A2BCCE;
+    --hd-ice: #93C2BB;
+    --hd-ice-deep: #B4D8D1;
+}
+/* L0 底纸：比卡片的 primary 深一档（侧栏本身已是 secondary 时等于不变）
+   批次 01 质感层：页面用 180° 两档渐变（上浅下深 2 档），肉眼看是「纸的呼吸」，
+   不是一块死色；暗色下反向压深，避免大面积平涂发灰。 */
+/* 批14：.hd-wc, .hd-bkeview 多波定义已并入末波 */
+body.theme-dark .hd-wc,
+body.theme-dark .hd-bkeview {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--hd-paper) 94%, #000000) 0%,
+        var(--hd-paper) 100%
+    );
+}
+.hd-bkeview .hd-bke-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+}
+.hd-bkeview .hd-bke-search {
+    flex: 1 1 140px;
+    min-width: 110px;
+    height: 28px;
+    font-size: var(--ds-fs-meta);
+    border-radius: 6px;
+    border: 1px solid var(--hd-hair);
+    background: var(--background-primary-alt, var(--background-primary));
+}
+.hd-bkeview .hd-bke-select {
+    flex: 0 0 auto;
+    height: 28px;
+    max-width: 46%;
+    font-size: var(--ds-fs-meta);
+    border-radius: 6px;
+}
+.hd-bkeview .hd-bke-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0 12px calc(12px + var(--hd-safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-6);
+}
+.hd-bkeview .hd-bke-grouphead:hover { background: var(--background-modifier-hover); }
+.hd-bkeview .hd-bke-caret {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    color: var(--hd-faint);
+}
+.hd-bkeview .hd-bke-caret svg { width: 12px; height: 12px; }
+.hd-bkeview .hd-bke-rows { display: flex; flex-direction: column; }
+.hd-bkeview .hd-bke-rows .hd-bke-row { padding-left: 16px; }
+.hd-bkeview .hd-bke-row + .hd-bke-row {
+    margin-top: 0;
+    border-top: 0;
+}
+.hd-bkeview .hd-bke-row + .hd-bke-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 1px;
+    background: var(--hd-hair);
+    pointer-events: none;
+}
+.hd-bkeview .hd-bke-row:focus-visible { outline-offset: -1px; }
+.hd-bkeview .hd-bke-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-2);
+}
+/* 一个行只留一个胶囊：同名 > 书评 > 未标记（由 TS 择一） */
+.hd-bkeview .hd-bke-badge.is-review {
+    border: 1px dashed color-mix(in srgb, var(--hd-state-neutral) 45%, transparent);
+    background: transparent;
+    color: var(--hd-faint);
+}
+.hd-bkeview .hd-bke-badge.is-dup {
+    background: color-mix(in srgb, var(--hd-blue) 16%, transparent);
+    color: color-mix(in srgb, var(--hd-blue-deep) 78%, var(--text-normal));
+    cursor: pointer;
+}
+.hd-bkeview .hd-bke-badge.is-dup:hover { filter: brightness(1.08); }
+/* 忽略：行内文字 → 右槽幽灵钮；常态就可见，但比标题暗 */
+.hd-bkeview .hd-bke-ignore:hover {
+    color: var(--hd-ink);
+    background: var(--background-modifier-hover);
+}
+.hd-bkeview .hd-bke-words { display: none; }
+.hd-bkeview .hd-bke-file { display: none; }
+.hd-bkeview .hd-bke-empty {
+    padding: var(--ds-sp-6);
+    border: 1px dashed var(--hd-hair);
+    border-radius: 10px;
+    color: var(--hd-muted);
+    font-size: var(--ds-fs-meta);
+    line-height: 1.6;
+}
+.hd-bkeview .hd-bke-empty-tip { margin-top: 8px; color: var(--hd-faint); }
+/* ═══════════════════════════════════════════════════════════════════════════
+   批次 01-D（2026-12-07 晚）：卡片式分组 · 呼吸 · 水彩质感
+   用户反馈四条：① 列表拥挤、闷 ② 最右数字贴边 ③ 要卡片式 UI ④ 重点信息用优质字体
+   五个质感细节（都不显眼）：卡面渐变 / 左上水彩晕 / 发丝线两端淡出 /
+   胶囊径向水彩底 / 行悬停 5% 石蓝。共同目标是"看着不累"，不是加装饰。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 批14：.hd-wc, .hd-bkeview 多波定义已并入末波 */
+body.is-mobile .hd-wc,
+body.is-mobile .hd-bkeview { --hd-airy: 46px; }
+/* ═══ 批次 01-G：书架条目屏卡片化（同上四条诉求，结构不动，只给皮肤） ═══
+   .hd-bke-group 本来就是「一组一张卡」的容器，之前被压成 0 边框的分区，
+   现在补回卡片：极淡渐变 + 11 圆角 + 发丝边；组名走衬线，行内距放宽。 */
+.hd-bkeview .hd-bke-group {
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 var(--ds-sp-3);
+    padding: var(--ds-hair-2) 0 var(--ds-sp-1);
+    border: 1px solid color-mix(in srgb, var(--background-modifier-border) 40%, transparent);
+    border-radius: 11px;
+    background: linear-gradient(
+        172deg,
+        color-mix(in srgb, var(--background-primary) 88%, #ffffff) 0%,
+        color-mix(in srgb, var(--background-primary) 97%, #ffffff) 100%
+    );
+}
+/* 组卡左上角同一枚水彩晕，与字数统计的章卡一个语汇 */
+.hd-bkeview .hd-bke-group::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        120% 70% at 0% 0%,
+        color-mix(in srgb, var(--hd-blue) 8%, transparent),
+        transparent 56%
+    );
+}
+.hd-bkeview .hd-bke-grouphead {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    min-height: 36px;
+    cursor: pointer;
+    color: var(--hd-muted);
+    background: transparent;
+    border-radius: 0;
+    padding: 6px 12px 5px;
+}
+.hd-bkeview .hd-bke-groupname {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--hd-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--hd-serif);
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+.hd-bkeview .hd-bke-groupcount {
+    flex: 0 0 auto;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--ds-fs-meta);
+    color: var(--hd-muted);
+}
+/* 行：34 → 40（触摸 46），左右内距与卡对齐，分隔线两端淡出 */
+.hd-bkeview .hd-bke-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--ds-sp-2);
+    font-size: var(--ds-fs-body);
+    cursor: pointer;
+    min-height: var(--hd-airy);
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+    margin: 0 5px;
+    border-top: 0;
+    border-radius: 8px;
+    transition: background-color 120ms ease;
+}
+.hd-bkeview .hd-bke-rows .hd-bke-row + .hd-bke-row {
+    position: relative;
+    border-top: 0;
+}
+.hd-bkeview .hd-bke-rows .hd-bke-row + .hd-bke-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 8px;
+    right: 8px;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--hd-hair) 12%,
+        var(--hd-hair) 88%,
+        transparent
+    );
+    pointer-events: none;
+}
+.hd-bkeview .hd-bke-row:hover {
+    background: color-mix(in srgb, var(--hd-blue) 5%, transparent);
+}
+.hd-bkeview .hd-bke-title {
+    flex: none;
+    min-width: 0;
+    line-height: 1.45;
+    color: var(--hd-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+}
+.hd-bkeview .hd-bke-sub {
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--ds-fs-meta);
+    color: var(--hd-muted);
+}
+/* 右槽不再贴卡边：值与胶囊外侧留 8 */
+.hd-bkeview .hd-bke-slot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-right: var(--ds-hair-6);
+    gap: var(--ds-sp-2);
+}
+/* 批20：从「48×26 描边小方块」降为右槽幽灵字钮 —— 描边让它在纸色底上像贴上去的按钮，
+   而它的语义只是"这条不是书，踢出去"。常态 0.55 可见但不抢书名，指针到行才实心。 */
+.hd-bkeview .hd-bke-ignore {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 var(--ds-sp-2);
+    border: 0;
+    border-radius: var(--ds-r-2);
+    color: var(--hd-muted);
+    background: transparent;
+    font-size: var(--ds-fs-meta);
+    font-weight: 400;
+    opacity: 0.55;
+    transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease;
+    cursor: pointer;
+    margin-right: var(--ds-hair-2);
+}
+/* 视图级规则特异性高于基座，悬停/焦点/触摸三态必须在这里补回来 */
+.hd-bkeview .hd-bke-row:hover .hd-bke-ignore,
+.hd-bkeview .hd-bke-row:focus-within .hd-bke-ignore,
+body.is-mobile .hd-bkeview .hd-bke-ignore,
+body.is-phone .hd-bkeview .hd-bke-ignore {
+    opacity: 1;
+}
+/* ═══════════════════════════════════════════════════════════════════════════
+   批次 01-H（2026-12-07 深夜）：层级线取代章卡 · H1/H2 徽标 · 三档字体
+   用户判定三条：
+   ① 卡片式布局不必盲目用 —— 文档大纲的行业惯例是"层级线 + 缩进"（图二）
+   ② 章卡淡入背景，等于没卡：一张卡套着一堆同色卡，层次反而糊
+   ③ 分不清层级 —— 编号 2.1.1 要数点，加 H1/H2 徽标
+   做法：整屏只留"一张列表卡"，卡内用一条竖线串起层级 + 空芯圆点做节点，
+   末项线段止于圆点（不拖到底）。字体三档：大字宋 / 粗体圆 / 正文系统。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ---------- 三档字体 ---------- */
+.hd-wc, .hd-bkeview {
+    --hd-hair: color-mix( in srgb, color-mix(in srgb, var(--background-modifier-border) 90%, var(--hd-blue)) 40%, transparent );
+    --hd-hair-faint: color-mix( in srgb, color-mix(in srgb, var(--background-modifier-border) 90%, var(--hd-blue)) 28%, transparent );
+    --hd-paper: var(--background-secondary);
+    --hd-ink: var(--text-normal);
+    --hd-muted: var(--text-muted);
+    --hd-faint: var(--text-faint);
+    --hd-blue: #6B8CA8;
+    --hd-blue-deep: #4F7490;
+    --hd-blue-wash: #7FA0BB;
+    --hd-ice: #6FA8A0;
+    --hd-ice-deep: #4E8078;
+    background: linear-gradient( 180deg, color-mix(in srgb, var(--hd-paper) 82%, #ffffff) 0%, var(--hd-paper) 100% );
+    --hd-airy: 40px;
+    --hd-font-display: var(--ds-ff-display);
+    --hd-font-strong: var(--ds-ff-strong);
+    --hd-serif: var(--hd-font-display);
+}
+.hd-wc .wc-unit-pill,
+  .hd-wc .word-count-scope-btn,
+  .hd-bkeview .hd-bke-ignore {
+    font-family: var(--hd-font-strong);
+    font-weight: 600;
+}
+/* ---------- ② 组头容器图标：容器有容器形，叶子有叶形 ---------- */
+/* 批21：三个视图的分组头原来只有 chevron + 文字，和一众叶子行（标题 + 出处）几乎同形，
+   要点开才知道里面还有东西。加一枚线性图标，把「这是容器」提前说出来。
+   形状按容器类别选：日历（年 / 月）、文件夹（合集、类别）、文件（按文档分组）、图层（重复组）。 */
+.hd-group-ico {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    color: var(--text-faint);
+    transition: color 150ms var(--ds-ease);
+}
+.hd-group-ico svg {
+    width: var(--ds-ico-2);
+    height: var(--ds-ico-2);
+}
+/* ---------- ⑤ 03 的字号归整到阶梯（去碎值） ---------- */
+/* 数值一律等宽数字：右列是"逐行扫读"的，比例数字会让 1 和 7 宽窄不一，
+   整列右缘看起来在轻微抖动 —— 这是"对齐灾难"最常见的一种 */
+.hd-wc .word-count-value,
+.hd-wc .word-count-number,
+.hd-wc .hd-metric-value,
+.hd-wc .hd-total-n,
+.hd-bkeview .hd-bke-slot { font-variant-numeric: tabular-nums; }
+/* ═══════════════════════════════════════════════════════════════════════════
+   设计系统 v1.2 —— 中性底 + 彩色点睛（2026-12-07 用户定调）
+   ───────────────────────────────────────────────────────────────────────────
+   原则：大面积（页面底、卡片、行底）一律不带色相，用米白 / 中性灰承托；
+   彩色只做"小、集中、可解释"的点缀：层级线、节点、等级徽标、线性图标、状态胶囊。
+   面积预算：彩色 ≤ 12%，且每一处彩色都要能回答"它在表示什么状态 / 什么可点"。
+
+   为什么：大面积淡彩看着"有设计"，但三屏并排就会互相打架，且和用户主题色
+   永远差半档；中性底反而让那 12% 的彩色变成信号 —— 这正是"精致感"的来源。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body.theme-light .hd-wc,
+body.theme-light .hd-bkeview {
+    /* 往米白偏：纯灰显冷，纯白刺眼；米白像纸，长期阅读不累 */
+    --hd-paper: color-mix(in srgb, var(--background-secondary) 84%, #F4F2EC);
+}
+/* ── 短书籍工具行：搜索整宽一行，两个下拉并肩一行 ── */
+.hd-bke-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-hair-6) var(--ds-sp-2);
+}
+.hd-bke-selrow {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+}
+/* 书单的行原本被 .hd-bkeview .hd-bke-rows .hd-bke-row（0,3,0）压着，
+   这条用同特异度把同一组令牌接上去，值仍只有一份。 */
+.hd-bkeview .hd-bke-rows .hd-bke-row {
+    min-height: var(--hd-row-h);
+    gap: var(--ds-sp-2);
+    padding: var(--hd-row-py) var(--hd-row-px);
+    border-radius: var(--hd-r-row);
+}
+.hd-bke-group .hd-group-ico {
+    color: color-mix(in srgb, var(--ds-c-domain-book) 42%, var(--text-on-accent, #fff));
+}
+.fov-folder .hd-group-ico {
+    color: var(--ds-c-domain-folder);
+}
+.hd-bkeview .hd-bke-grouphead {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    min-height: 38px;
+    padding: 7px 10px;
+    background: var(--ds-color-accent-deep);
+    color: var(--text-on-accent, #fbf8f1);
+    border-bottom: none;
+    border-radius: 0;
+}
+.hd-bkeview .hd-bke-grouphead:hover {
+    background: color-mix(in srgb, var(--ds-color-accent-deep) 86%, #000);
+}
+.hd-bkeview .hd-bke-grouphead .hd-bke-caret,
+.hd-bkeview .hd-bke-grouphead .hd-group-ico {
+    color: color-mix(in srgb, var(--text-on-accent, #fff) 72%, transparent);
+}
+.hd-bkeview .hd-bke-grouphead .hd-group-ico svg { width: 16px; height: 16px; }
+.hd-bkeview .hd-bke-groupname {
+    font-family: var(--ds-ff-serif);
+    font-size: var(--ds-fs-3);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+    color: var(--text-on-accent, #fbf8f1);
+}
+.hd-bkeview .hd-bke-groupcount {
+    font-size: var(--ds-fs-1);
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--text-on-accent, #fff) 78%, transparent);
+    background: color-mix(in srgb, var(--text-on-accent, #fff) 14%, transparent);
+    border-radius: 5px;
+    padding: 0 5px;
+    line-height: 16px;
+}
+.hd-bkeview .hd-bke-rows { display: flex; flex-direction: column; }
+.hd-bkeview .hd-bke-rows .hd-bke-row {
+    margin: 0;
+    padding: 9px 11px;
+    border-top: 1px solid var(--ds-c-line-soft);
+    border-radius: 0;
+    background: transparent;
+}
+.hd-bkeview .hd-bke-rows .hd-bke-row:first-child { border-top: none; }
+.hd-bkeview .hd-bke-rows .hd-bke-row:hover { background: var(--background-modifier-hover); }
+.hd-bkeview .hd-bke-title {
+    font-size: var(--ds-fs-2);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+/* ── ③ 短书籍：原生 select 不再被拉宽、不再裁字 ── */
+.hd-bkeview .hd-bke-selrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    min-width: 0;
+}
+.hd-bkeview .hd-bke-select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    padding-right: 18px;
+    text-overflow: ellipsis;
+}
+/* ── ④ 分组列表（单层级）：浅底组头 + 两行 + 发丝，不再整卡 ── */
+.hd-bkeview .hd-bke-group {
+    border: 0;
+    border-bottom: 1px solid var(--ds-c-line-soft);
+    border-radius: 0;
+    background: transparent;
+    margin: 0;
+    overflow: visible;
+}
+.hd-bkeview .hd-bke-grouphead {
+    min-height: 32px;
+    padding: 5px 9px 5px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text-normal) 7%, transparent);
+    color: var(--text-normal);
+}
+.hd-bkeview .hd-bke-grouphead:hover {
+    background: color-mix(in srgb, var(--text-normal) 11%, transparent);
+}
+.hd-bkeview .hd-bke-grouphead .hd-bke-caret,
+.hd-bkeview .hd-bke-grouphead .hd-group-ico {
+    color: var(--text-faint);
+}
+.hd-bkeview .hd-bke-grouphead .hd-group-ico svg { width: 14px; height: 14px; }
+.hd-bkeview .hd-bke-groupname {
+    font-family: var(--ds-ff-serif);
+    font-size: var(--ds-fs-2);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    line-height: 1.35;
+    color: var(--text-normal);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.hd-bkeview .hd-bke-groupcount {
+    font-size: var(--ds-fs-1);
+    color: var(--text-faint);
+    background: color-mix(in srgb, var(--text-normal) 8%, transparent);
+    line-height: 16px;
+    padding: 0 5px;
+}
+.hd-bkeview .hd-bke-rows .hd-bke-row {
+    display: block;
+    padding: 7px 10px 8px 13px;
+    border-top: 1px solid var(--ds-c-line-soft);
+    min-height: 44px;
+}
+.hd-bkeview .hd-bke-rows .hd-bke-row:first-child { border-top: none; }
+.hd-bkeview .hd-bke-main { min-width: 0; }
+.hd-bkeview .hd-bke-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--ds-fs-2);
+    line-height: 1.45;
+    font-weight: 500;
+}
+.hd-bkeview .hd-bke-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    margin-top: var(--ds-hair-2);
+    min-width: 0;
+    font-size: var(--ds-fs-1);
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.hd-bkeview .hd-bke-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+    flex: 0 0 auto;
+}
+.hd-bkeview .hd-bke-badge {
+    height: 16px;
+    padding: 0 5px;
+    font-size: 10px;
+    line-height: 16px;
+}
+/* 单条动作：桌面 hover 才出现（标题因此多出约 30px 宽）；触屏常显 */
+.hd-bkeview .hd-bke-ignore {
+    position: absolute;
+    right: 8px;
+    top: 6px;
+    opacity: 0;
+    transition: opacity 120ms var(--ds-ease);
+}
+.hd-bkeview .hd-bke-rows .hd-bke-row { position: relative; }
+.hd-bkeview .hd-bke-rows .hd-bke-row:hover .hd-bke-ignore { opacity: 1; }
+@media (max-width: 560px) {
+.hd-bkeview .hd-bke-group { margin: 0 0 10px; }
+.hd-bkeview .hd-bke-row { margin: 0 3px; }
+}

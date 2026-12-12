@@ -99,6 +99,34 @@ test("搬迁桥：manifest.id 给的是新插件 id（备份目录据此分家�
   assert.equal(createLegacyBridge(deps).manifest.id, PLUGIN_ID);
 });
 
+test("搬迁桥：短书籍的折叠组键走界面状态桶，且只留字符串", async () => {
+  const { deps, state, writes } = fakeDeps();
+  const bridge = createLegacyBridge(deps);
+  assert.deepEqual(bridge.settings.bookEntryCollapsedGroups, [], "初始应为空数组");
+  bridge.settings.bookEntryCollapsedGroups = ["书/A.md", 3, null, "书/B.md"];
+  await bridge.saveSettings();
+  assert.deepEqual(state["book-entry-collapsed-groups"], ["书/A.md", "书/B.md"]);
+  assert.deepEqual(writes, []);
+});
+
+test("搬迁桥：注入的服务与只读 adapter 原样转手，没注入就没有", () => {
+  const { deps } = fakeDeps();
+  const bare = createLegacyBridge(deps);
+  assert.equal("headingIndex" in bare, false, "没注入就不该有 key，别给假对象");
+  assert.equal(bare.app, undefined);
+
+  const headingIndex = { getAllHeadings: () => [] };
+  const bookEntryIgnores = { has: () => false };
+  const adapter = {
+    exists: async () => true,
+    read: async () => "{}",
+  };
+  const full = createLegacyBridge({ ...deps, services: { headingIndex, bookEntryIgnores }, adapter });
+  assert.equal(full.headingIndex, headingIndex);
+  assert.equal(full.bookEntryIgnores, bookEntryIgnores);
+  assert.equal(full.app?.vault.adapter, adapter);
+});
+
 test("搬迁桥：设置区声明覆盖映射表的所有键", () => {
   const declared = outlineSettingsItems().map((item) => item.key);
   for (const key of Object.values(LEGACY_SETTING_KEYS)) {
