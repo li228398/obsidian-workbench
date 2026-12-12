@@ -128,13 +128,16 @@ test("搬迁桥：注入的服务与只读 adapter 原样转手，没注入就�
   assert.equal(full.app?.vault.adapter, adapter);
 });
 
-test("搬迁桥：收藏库原样转手（收藏面板的构造器直接取它当 this.store）", () => {
+test("搬迁桥：收藏库与书库都原样转手（两个视图都直接把库当 this.store 用）", () => {
   const { deps } = fakeDeps();
   assert.equal("bookmarkStore" in createLegacyBridge(deps), false, "没注入就别给假对象");
+  assert.equal("folderBookStore" in createLegacyBridge(deps), false, "没注入就别给假对象");
 
   const bookmarkStore = { onDidChange: () => () => {}, getRoot: () => ({ type: "group", children: [] }) };
-  const bridge = createLegacyBridge({ ...deps, services: { bookmarkStore } });
+  const folderBookStore = { onDidChange: () => () => {}, list: () => [] };
+  const bridge = createLegacyBridge({ ...deps, services: { bookmarkStore, folderBookStore } });
   assert.equal(bridge.bookmarkStore, bookmarkStore);
+  assert.equal(bridge.folderBookStore, folderBookStore);
 });
 
 test("搬迁桥：映射表的新键必须等于迁移器换算出来的键（否则迁移等于白搬）", () => {

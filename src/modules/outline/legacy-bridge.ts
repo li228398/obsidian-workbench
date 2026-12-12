@@ -28,6 +28,11 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   sectionWordLimit: "section-word-limit",
   bookmarkBackupEnabled: "bookmark-backup-enabled",
   bookmarkBackupPath: "bookmark-backup-path",
+  // 书籍大纲（M2-7）：两个开关 + 书名/合集靠哪个属性识别
+  folderOutlineRecursive: "folder-outline-recursive",
+  folderOutlineContinuous: "folder-outline-continuous",
+  bookCategoryProperty: "book-category-property",
+  bookCollectionProperty: "book-collection-property",
 };
 
 /**
@@ -60,6 +65,7 @@ export interface LegacyBridgeDeps {
     readonly headingIndex?: unknown;
     readonly bookEntryIgnores?: unknown;
     readonly bookmarkStore?: unknown;
+    readonly folderBookStore?: unknown;
   };
   readonly adapter?: LegacyVaultAdapter;
 }
@@ -75,6 +81,8 @@ export interface LegacyBridge {
   readonly bookEntryIgnores?: unknown;
   /** 收藏库：收藏面板的构造器直接把它存成 this.store，必须真有 */
   readonly bookmarkStore?: unknown;
+  /** 书库：书籍大纲视图直接读 plugin.folderBookStore */
+  readonly folderBookStore?: unknown;
   saveSettings(): Promise<void>;
   jumpToHeading(path: string, line: number): Promise<void>;
 }
@@ -129,6 +137,7 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     ...(services.headingIndex !== undefined ? { headingIndex: services.headingIndex } : {}),
     ...(services.bookEntryIgnores !== undefined ? { bookEntryIgnores: services.bookEntryIgnores } : {}),
     ...(services.bookmarkStore !== undefined ? { bookmarkStore: services.bookmarkStore } : {}),
+    ...(services.folderBookStore !== undefined ? { folderBookStore: services.folderBookStore } : {}),
     ...(deps.adapter ? { app: { vault: { adapter: deps.adapter } } } : {}),
     saveSettings: () => pending,
     jumpToHeading: (path, line) => deps.openAt(path, line),
@@ -266,6 +275,40 @@ export function outlineSettingsItems(): SettingItem[] {
       group: "大纲收藏",
       default: "大纲收藏备份.md",
       placeholder: "大纲收藏备份.md",
+    },
+    {
+      kind: "text",
+      key: LEGACY_SETTING_KEYS.bookCategoryProperty!,
+      label: "书籍 · 分类属性",
+      desc: "frontmatter 里哪个属性写着这本书的类别。",
+      group: "书籍大纲",
+      default: "书籍",
+      placeholder: "书籍",
+    },
+    {
+      kind: "text",
+      key: LEGACY_SETTING_KEYS.bookCollectionProperty!,
+      label: "书籍 · 合集属性",
+      desc: "frontmatter 里哪个属性写着它属于哪个合集。",
+      group: "书籍大纲",
+      default: "合集",
+      placeholder: "合集",
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.folderOutlineRecursive!,
+      label: "书籍大纲 · 递归子文件夹",
+      desc: "把子文件夹里的书也算进这本书。",
+      group: "书籍大纲",
+      default: false,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.folderOutlineContinuous!,
+      label: "书籍大纲 · 续读模式",
+      desc: "按全书顺序连续编号与滚动，适合通读长篇。",
+      group: "书籍大纲",
+      default: false,
     },
   ];
 }

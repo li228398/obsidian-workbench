@@ -11,6 +11,7 @@ import { MeaninglessLinkView } from "./ports/03/meaningless-link-view.ts";
 import { BookEntryView } from "./ports/03/book-entry-view.ts";
 import { BookmarkView } from "./ports/03/bookmark-view.ts";
 import { LinkCheckupView } from "./ports/03/link-checkup-view.ts";
+import { FolderOutlineView } from "./ports/03/folder-outline-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
 import type { OutlineServices } from "./public.ts";
 
@@ -132,6 +133,24 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         "链接体检",
       );
 
+      // 搬迁件（M2-7）：书籍大纲。它读三样：书库（文件夹当一本书）、标题索引、
+      // 以及四个新设置键（书名/合集靠哪个属性识别、递归子文件夹、续读模式）。
+      // 书库和收藏库一样"load 不发通知"，已在 services.ready() 里一起 await 过。
+      ctx.views.register(
+        "folder-outline-view",
+        (leaf) =>
+          new FolderOutlineView(
+            leaf as WorkspaceLeaf,
+            bridge({
+              services: {
+                headingIndex: services.headingIndex,
+                folderBookStore: services.folderBookStore,
+              },
+            }),
+          ),
+        "书籍大纲",
+      );
+
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
       const started = Date.now();
       void services.headingIndex
@@ -152,13 +171,14 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         }),
       );
 
-      ctx.log("模块壳就位 · 已接视图 7（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view, heading-bookmarks-view, link-checkup-view）");
+      ctx.log("模块壳就位 · 已接视图 8（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view, heading-bookmarks-view, link-checkup-view, folder-outline-view）");
     },
     onunload(): void {
       for (const off of disposers) off();
       disposers = [];
-      // 收藏库有写盘防抖，卸载时不 flush 会丢掉最后几秒的改动
+      // 两个库都有写盘防抖，卸载时不 flush 会丢掉最后几秒的改动
       void services.bookmarkStore.saveNow().catch(() => undefined);
+      void services.folderBookStore.saveNow().catch(() => undefined);
     },
   };
 }

@@ -7,6 +7,7 @@ import type { App, PluginManifest } from "obsidian";
 import { HeadingIndex } from "./ports/03/heading-index.ts";
 import { BookEntryIgnoreStore } from "./ports/03/book-entry-ignores.ts";
 import { BookmarkStore } from "./ports/03/bookmark-store.ts";
+import { FolderBookStore } from "./ports/03/folder-books.ts";
 import type { LegacyVaultAdapter } from "./legacy-bridge.ts";
 
 export const OUTLINE_MODULE_ID = "outline" as const;
@@ -25,6 +26,8 @@ export interface OutlineServices {
   readonly bookEntryIgnores: BookEntryIgnoreStore;
   /** 收藏库：收藏面板的 this.store，读写 bookmarks.json */
   readonly bookmarkStore: BookmarkStore;
+  /** 书库：把文件夹当一本书收藏，独立数据文件 folder-books.json */
+  readonly folderBookStore: FolderBookStore;
   /** 只读的库外文件口子：短书籍要读 01 插件的 events.json 做"收录日期" */
   readonly adapter: LegacyVaultAdapter;
   /** 需要 await 的初始化（收藏库要先读盘）。装配根 await 完再注册模块，
@@ -35,18 +38,21 @@ export interface OutlineServices {
 /** 装配根调用：把 App 收在这里，别漏进模块 */
 export function createOutlineServices(app: App, manifest: PluginManifest): OutlineServices {
   const bookmarkStore = new BookmarkStore(app, manifest);
+  const folderBookStore = new FolderBookStore(app, manifest);
   let loaded: Promise<void> | null = null;
 
   return {
     headingIndex: new HeadingIndex(app),
     bookEntryIgnores: new BookEntryIgnoreStore(app, manifest),
     bookmarkStore,
+    folderBookStore,
     adapter: {
       exists: (path) => app.vault.adapter.exists(path),
       read: (path) => app.vault.adapter.read(path),
     },
-    ready: () => (loaded ??= bookmarkStore.load()),
+    // 两个库都是"读盘不发通知"的类型，必须一起 await 完再注册模块
+    ready: () => (loaded ??= Promise.all([bookmarkStore.load(), folderBookStore.load()]).then(() => undefined)),
   };
 }
 
-export type { HeadingIndex, BookEntryIgnoreStore, BookmarkStore };
+export type { HeadingIndex, BookEntryIgnoreStore, BookmarkStore, FolderBookStore };
