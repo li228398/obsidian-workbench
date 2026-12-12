@@ -17,7 +17,17 @@ import type { App, MarkdownPostProcessorContext } from "obsidian";
 
 export default interface VaultChangelog {
   app: App;
-  settings: any;
+  /**
+   * 设置对象：绝大多数键按索引签名兜底（any）。
+   * 但 `channels` / `kmTagRoots` 必须写出数组形状 —— 旧代码是
+   * `(plugin.settings.channels ?? []).filter((c) => …)`，`any ?? []` 得不到元素类型，直落 TS7006。
+   */
+  settings: {
+    channels?: any[];
+    kmTagRoots?: string[];
+    headCollapsed?: Record<string, boolean>;
+    [key: string]: any;
+  };
   saveSettings(): void;
   registerMarkdownPostProcessor(
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
