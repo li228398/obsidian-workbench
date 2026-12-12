@@ -51,7 +51,16 @@ const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 //   01/main.ts    —— 旧插件主类只会被 `import type` 引用，声明成接口即可（132KB 真主类不搬）
 //   01/settings.ts —— 只声明搬迁件真的用到的那几个设置类型（ReadingPlan…），255KB 真设置系统不搬
 //   01/models.ts   —— 旧 models.ts 不是纯类型（还引 backends/core 的类型），整份搬会炸 TS2307，只留 FileChange
-const SHIMS = new Set(["03/settings.ts", "01/main.ts", "01/settings.ts", "01/models.ts"]);
+//   01/store.ts    —— 中央状态只留形状；真 store.ts 有运行期 ChangelogStore 类，等搬三视图时整份换掉
+//   01/core/keyword-drift.ts —— 只留 KeywordDrift 接口，运行期的 buildKeywordDrift 属数据层，暂不搬
+const SHIMS = new Set([
+  "03/settings.ts",
+  "01/main.ts",
+  "01/settings.ts",
+  "01/models.ts",
+  "01/store.ts",
+  "01/core/keyword-drift.ts",
+]);
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();

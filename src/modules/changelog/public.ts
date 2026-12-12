@@ -40,11 +40,21 @@ export interface ChangelogAppPort {
   };
   readonly workspace: {
     getActiveFile(): TFile | null;
-    getLeaf(newLeaf?: boolean | "split" | "tab" | "window"): unknown;
+    getLeaf(newLeaf?: boolean | "split" | "tab" | "window"): ChangelogLeafPort;
     getActiveViewOfType(type: unknown): unknown;
     iterateAllLeaves(callback: (leaf: unknown) => void): void;
     openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
   };
+}
+
+/**
+ * leaf 只开 `openFile`。
+ * 为什么现在才加：阅读日历写 `this.plugin.app.workspace.getLeaf(false).openFile(file)`（两处，直接点行打开笔记）。
+ * 若 `getLeaf` 返回 `unknown`，这行在 tsc 里根本过不去；写成 `any` 又会让后来的调用失去检查。
+ * 用到别的 leaf 能力时（如 `setViewState`、`revealLeaf`），照这个形状加，别退成 any。
+ */
+export interface ChangelogLeafPort {
+  openFile(file: TFile): Promise<void>;
 }
 
 /** 装配根调用：把 App 收在这里，别漏进模块 */
@@ -69,7 +79,8 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
     },
     workspace: {
       getActiveFile: () => app.workspace.getActiveFile(),
-      getLeaf: (newLeaf) => app.workspace.getLeaf(newLeaf as Parameters<typeof app.workspace.getLeaf>[0]),
+      getLeaf: (newLeaf) =>
+        app.workspace.getLeaf(newLeaf as Parameters<typeof app.workspace.getLeaf>[0]) as ChangelogLeafPort,
       getActiveViewOfType: (type) =>
         app.workspace.getActiveViewOfType(type as Parameters<typeof app.workspace.getActiveViewOfType>[0]),
       iterateAllLeaves: (callback) => app.workspace.iterateAllLeaves((leaf) => callback(leaf)),

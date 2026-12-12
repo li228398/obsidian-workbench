@@ -60,8 +60,19 @@ export interface LegacyChangelogHost {
    * 所以这里必须真的返回 Promise（状态桶的 set 本身就是异步的），别退化成同步函数。
    */
   saveSettings(): Promise<void>;
-  /** 01 的"打开某个视图"：旧名 activateView，映射到内核的 navigate.openView（未注册的 id 只记日志） */
-  activateView?(viewId: string): void;
+  /**
+   * 01 的"打开某个视图"：旧名 `activateView`，映射到内核的 `navigate.openView`（未注册的 id 只记日志）。
+   * 旧主类签名是 `async activateView(type, sidebar?): Promise<void>`，而阅读日历写
+   * `void this.plugin.activateView(X).catch(() => {})` —— **必须返回 Promise**，否则 `.catch` 直接崩。
+   */
+  activateView?(viewId: string): Promise<void>;
+  /**
+   * 阅读日历的"在书架里定位这条笔记"（旧 `main.focusBookshelfNote`）。
+   * 旧实现依赖 `BookshelfView.locateNote()` 与 `getLeavesOfType`，**书架视图还没搬**，
+   * 所以这里做**有据可查的降级**：直接把这条笔记打开（用户点一下至少到得了目标）。
+   * 书架搬进来后要改回"定位并高亮"，别留着这个近似实现。
+   */
+  focusBookshelfNote?(path: string): Promise<void>;
   [key: string]: unknown;
 }
 
@@ -87,8 +98,12 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
         Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
       ).then(() => undefined),
     // 旧名字 activateView：任务中心的"去看书架"等按钮用它。未注册的视图 navigate.openView 只记日志、不报错
-    activateView: (viewId: string) => {
-      void ctx.navigate.openView(viewId);
+    activateView: async (viewId: string): Promise<void> => {
+      await ctx.navigate.openView(viewId);
+    },
+    // 帆布：书架没搬 → 退化成"打开这条笔记"（见接口上的说明）
+    focusBookshelfNote: async (path: string): Promise<void> => {
+      await app.workspace.openLinkText(path, "", false);
     },
   };
 }

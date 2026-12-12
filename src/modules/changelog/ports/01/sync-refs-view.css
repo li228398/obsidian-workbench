@@ -1,5 +1,5 @@
 /* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
-/* 入口：views/sync-refs-view.ts · 命中类名 117 个 · 本轮新增规则 207 条（族内共 213 条，其余已在别的搬迁件里） · 变量 54 + 14 个 */
+/* 入口：views/sync-refs-view.ts · 命中类名 117 个 · 本轮新增规则 195 条（族内共 213 条，其余已在别的搬迁件里） · 变量 54 + 14 个 */
 /* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-space-8 --p01-vc-space-2 --p01-vc-radius-md --p01-vc-shadow-3 --p01-vc-fs-md --p01-vc-fs-xs --p01-vc-space-4 --p01-vc-clay --p01-vc-clay-text --p01-vc-xdup --p01-vc-xdup-text --p01-vc-space-10 --p01-vc-space-14 --p01-vc-space-16 --p01-vc-moss --p01-vc-fs-lg --p01-vc-amber --p01-vc-radius-xs --p01-vc-fs-2xs --p01-vc-radius-pill --p01-vc-space-lg --p01-vc-radius-lg --p01-vc-moss-text --p01-vc-sediment --p01-vc-fs-xl --p01-vc-focus --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-green --p01-vc-red --p01-vc-serif --p01-ds-color-white --p01-vc-head-font --p01-vc-fs-entry --p01-vc-font-ui */
 :root {
   --p01-vc-space-20: 20px;
@@ -13,9 +13,9 @@
   --p01-vc-fs-xs: 11px;
   --p01-vc-space-4: 4px;
   --p01-vc-clay: #a26653;
-  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--p01-text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
   --p01-vc-xdup: #66808f;
-  --p01-vc-xdup-text: color-mix(in srgb, var(--p01-vc-xdup) 55%, var(--p01-text-normal));
+  --p01-vc-xdup-text: color-mix(in srgb, var(--p01-vc-xdup) 55%, var(--text-normal));
   --p01-vc-space-10: 10px;
   --p01-vc-space-14: 14px;
   --p01-vc-space-16: 16px;
@@ -27,7 +27,7 @@
   --p01-vc-radius-pill: 999px;
   --p01-vc-space-lg: var(--p01-vc-space-14);
   --p01-vc-radius-lg: 10px;
-  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--p01-text-normal));
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
   --p01-vc-sediment: #a89063;
   --p01-vc-fs-xl: 15px;
   --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
@@ -57,33 +57,6 @@
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
   --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
 }
-/* ===== styles.css ===== */
-/* ===== 春 · 米白基础背景（2026-12-05 用户拍板，取代 2026-11-28 的中性灰）· vault =====
-   作用范围：仅本插件视图/面板，不碰 :root，笔记正文与其它插件不受影响。
-   口径：春·绿植物系 —— 米白基底 + 苔藓绿强调（--vc-moss 一个不动），暖灰描边，禁冷蓝/冷灰。
-   2026-12-05 G4b（季节辨识度）：用户反馈三插件底色都退成米白、季节感淡了。
-   处理：大面积仍低饱和（S ≤ 8%），但**卡片底带绿灰倾向** #EAF0E1、页面底压到 #F8F4E9，
-   让"春天"从底色就能读出来，而不是全靠强调色补。对比：正文 12.9:1、次要 5.8:1。
-   为什么不是纯亮白：var(--p01-ds-color-white) 大面积压在米白上会发亮，最低只到 #FCFAF3 一档。
-   只作用于亮色主题；暗色主题仍走 Obsidian 自带底色。 */
-body.theme-light :is([class^="vc-"], [class*=" vc-"]):not([class*="vc-expl-"]) {
-  --p01-background-primary: #F8F4E9;
-  --p01-background-secondary: #EAF0E1;
-  --p01-background-primary-alt: #FCFAF3;
-  --p01-background-modifier-hover: #DFE6D1;
-  --p01-background-modifier-border: #CFD8BE;
-  --p01-text-normal: #2F3A2C;
-  --p01-text-muted: #5C6355;
-  --p01-text-faint: #828A7C;
-}
-/* 暗色主题：同色系提亮，保证深底上的可见度 */
-.theme-dark {
-  --p01-vc-mark-add-rgb: 63, 185, 80;
-}
-/* 「衬线标题」开关：开启后整站卡片/节标题用衬线叙事字体 */
-body.vc-serif-headings {
-  --p01-vc-head-font: var(--p01-vc-serif);
-}
 /* ===== 跨文档重复（灰蓝 + 虚线）=====
    与「文档内重复」的区分是**双编码**：形状 = 关系（实线=文档内 / 虚线=跨文档 / 点线=收藏），
    颜色 = 类别（红紫=文档内、**灰蓝=跨文档**）。不辨色也能分辨。
@@ -104,8 +77,8 @@ body.vc-serif-headings {
 .theme-dark {
   --p01-vc-xdup: #9cc3dc;
   --p01-vc-xdup-text: var(--p01-vc-xdup);
-  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--p01-text-normal));
-  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 60%, var(--p01-text-normal));
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 60%, var(--text-normal));
 }
 /* ============================================================
    I-3 交互五态：按下反馈（只补「有 hover、无 active」的可点件）
@@ -146,21 +119,6 @@ body.vc-serif-headings {
 .vc-today-row:active {
   transform: translateY(1px);
 }
-/* ============================================================
-   I-3c 空态规格三档（依据 20 号 §九：空态必须是「说明 + 入口」的一块，
-   不能一处整页留白、一处 5px 内联；档位按原竖向 padding 归并，不新增观感判断）
-   ============================================================ */
-/* 区块空态：卡片/分区内 */
-.vc-cw-empty,
-.vc-empty-state,
-.vc-stg-filter-empty,
-.vc-obd-empty,
-.vc-km-tm-empty,
-.vc-story-empty {
-  padding: var(--p01-vc-space-20) var(--p01-vc-space-12);
-  gap: var(--p01-vc-space-6);
-  text-align: center;
-}
 /* 头部显式两行（BH-34）：第一行 标题 + 一级范围（右）+ 状态开关 / 更多；
    第二行 二级页签。以前靠 flex-wrap 自然折行，动作按钮落到哪行全看宽度。 */
 /* 重复片段头部卡（2026-11-02 用户：裸胶囊像堆叠的 div）：根容器自带 10/12 内边距，
@@ -193,7 +151,7 @@ body.vc-serif-headings {
 	margin-left: var(--p01-vc-space-2);
 	/* 头部里做成幽灵按钮，别再像一颗紫色实心圆 */
 	background: transparent;
-	border-color: var(--p01-background-modifier-border);
+	border-color: var(--background-modifier-border);
 }
 /* 属性浏览器（2026-11-02 第二批）：原来「两张统计卡 + 工具栏 + 范围 + 图例」四段平铺，
    现在全收进一张头部卡。卡体的内边距由这里统一给，内部各段只留纵向间距。 */
@@ -210,17 +168,17 @@ body.vc-serif-headings {
 	width: max-content;
 	max-width: min(360px, calc(100vw - 16px));
 	padding: 8px 10px 8px;
-	background: var(--p01-background-primary);
-	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: var(--p01-vc-shadow-3);
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.45;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-dup-pop-head {
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	margin-bottom: 4px;
 	white-space: nowrap;
 }
@@ -247,19 +205,19 @@ body.vc-serif-headings {
 }
 .vc-dup-pop-row:hover,
 .vc-dup-pop-row:focus-visible {
-	background: var(--p01-background-modifier-hover);
+	background: var(--background-modifier-hover);
 	outline: none;
 }
 /* 当前点中的那一处：左侧一道色条 + 稍强底色，避免用户分不清"我点的是哪一条" */
 .vc-dup-pop-row.is-current {
-	background: var(--p01-background-modifier-hover);
+	background: var(--background-modifier-hover);
 	box-shadow: inset 2px 0 0 var(--interactive-accent);
 }
 /* 行号定宽 + 等宽数字：多行时纵向对齐才好扫 */
 .vc-dup-pop-pos {
 	flex: 0 0 auto;
 	min-width: 5.5em;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
 .vc-dup-pop-text {
@@ -277,7 +235,7 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-8);
 	margin-top: 6px;
 	padding-top: 6px;
-	border-top: 1px solid var(--p01-background-modifier-border);
+	border-top: 1px solid var(--background-modifier-border);
 }
 .vc-dup-pop-btn {
 	flex: 1 1 auto;
@@ -285,9 +243,9 @@ body.vc-serif-headings {
 	min-height: 28px;
 	padding: 4px 10px;
 	font-size: var(--p01-vc-fs-md);
-	color: var(--p01-text-normal);
-	background: var(--p01-background-modifier-hover);
-	border: 1px solid var(--p01-background-modifier-border);
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: none;
 	cursor: pointer;
@@ -316,34 +274,6 @@ body.vc-serif-headings {
 }
 /* 补锚点回执里的「撤销」：Notice 默认没有按钮位，给它一点距离，别贴着正文 */
 .vc-anchor-notice-undo { margin-left: var(--p01-vc-space-10, 10px); }
-/* ---------- 统一空态组件（ui/empty-state.ts；class 仅作降级补充，主样式由 JS 内联兜底 R10） ----------
-   A 档空态的唯一路径：视图 / 模态级用整幅，仪表盘小卡片加 .vc-empty-state-compact（小图标 + 小留白）。 */
-.vc-empty-state {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	text-align: center;
-	padding: var(--p01-vc-space-14) var(--p01-vc-space-16);
-	color: var(--p01-text-muted);
-	gap: var(--p01-vc-space-8);
-}
-.vc-empty-state-icon {
-	display: inline-flex;
-	font-size: 30px;
-	opacity: 0.5;
-	line-height: 1;
-	color: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--p01-text-muted));
-}
-.vc-empty-state-text { font-size: var(--p01-vc-fs-lg); line-height: 1.6; color: var(--p01-text-muted); max-width: 320px; }
-.vc-empty-state-compact .vc-empty-state-text { font-size: var(--p01-vc-fs-md); }
-.vc-empty-state-sub { font-size: var(--p01-vc-fs-md); line-height: 1.5; opacity: 0.75; max-width: 320px; }
-.vc-empty-state-compact .vc-empty-state-sub { font-size: var(--p01-vc-fs-xs); }
-.vc-empty-state-action {
-	cursor: pointer; font-size: var(--p01-vc-fs-md); padding: 5px 14px;
-	border-radius: var(--radius-s, 6px); border: 1px solid var(--p01-background-modifier-border);
-	background: color-mix(in srgb, var(--p01-vc-amber) 16%, transparent); color: var(--p01-text-normal); font-weight: 600;
-	}
 /* ---------- 行内块引用：正文里铺开的引用内容 ---------- */
 /* 参照 a-outline 的 span.oo-ref：零边框、零阴影、极淡背景（7%）、零 margin。
    任何边框/阴影/外边距都会让它重新变成「一个卡片」，那正是 Obsidian 原生
@@ -371,27 +301,27 @@ body.vc-serif-headings {
 /* 索引未就绪：半透明幽灵态，加载完成后重绘为正文 */
 .vc-blockref--ghost {
 	opacity: 0.6;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	background-color: transparent;
 	cursor: default;
 }
 /* 失链兜底：源已不存在，但还记得上次的内容 —— 保留正文色（内容还在），只加虚线提示 */
 .vc-blockref--stale {
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	background-color: transparent;
-	border-bottom: 1px dashed var(--p01-background-modifier-border);
+	border-bottom: 1px dashed var(--background-modifier-border);
 }
 /* 引用失效：虚线淡色，和 a-outline 的 oo-ref-missing 一致 */
 .vc-blockref--missing {
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 	background-color: transparent;
-	border-bottom: 1px dashed var(--p01-background-modifier-border);
+	border-bottom: 1px dashed var(--background-modifier-border);
 	cursor: default;
 }
 /* ---------- 第 4 步「双向同步」：锚点淡显 / 被引用角标 / 就地编辑 ---------- */
 /* 段尾锚点 `^id` 是元数据（a-outline 直接隐藏）；这里淡显，既弱化又不失「它在那儿」的可感知 */
 .vc-anchor-dim {
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 	font-size: var(--p01-vc-fs-2xs);
 }
 /* 同步块基准：整段左侧一道竖条（逐行 Decoration.line 拼成连续竖条，多行段落也成立） */
@@ -417,7 +347,7 @@ body.vc-serif-headings {
 	margin-left: var(--p01-vc-space-4);
 	padding: 0 4px;
 	border-radius: var(--p01-vc-radius-xs);
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 	cursor: pointer;
 	opacity: 0.55;
 	transition: opacity 150ms ease, background-color 150ms ease;
@@ -427,7 +357,7 @@ body.vc-serif-headings {
 }
 .vc-blockref-edit:hover {
 	color: var(--text-accent);
-	background-color: var(--p01-background-modifier-hover);
+	background-color: var(--background-modifier-hover);
 }
 .vc-blockref-edit:focus-visible {
 	outline: 2px solid var(--interactive-accent);
@@ -468,14 +398,14 @@ body.vc-serif-headings {
 	flex-direction: column;
 	gap: var(--p01-vc-space-6);
 	padding: var(--p01-vc-space-10);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--p01-background-primary);
+	background: var(--background-primary);
 	box-shadow: var(--p01-vc-shadow-3);
 }
 .vc-blockref-editor-head {
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -487,10 +417,10 @@ body.vc-serif-headings {
 	resize: vertical;
 	box-sizing: border-box;
 	padding: var(--p01-vc-space-6);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-xs);
-	background: var(--p01-background-secondary);
-	color: var(--p01-text-normal);
+	background: var(--background-secondary);
+	color: var(--text-normal);
 	font-family: inherit;
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.5;
@@ -501,7 +431,7 @@ body.vc-serif-headings {
 }
 .vc-blockref-editor-hint {
 	font-size: var(--p01-vc-fs-2xs);
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 	line-height: 1.45;
 }
 .vc-blockref-editor-actions {
@@ -531,19 +461,19 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-2);
 	min-width: 0;
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--p01-background-primary);
+	background: var(--background-primary);
 }
 .vc-sref-stat-num {
 	font-size: 22px;
 	font-weight: 700;
 	line-height: 1.15;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-stat-label {
 	font-size: var(--p01-vc-fs-2xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-sref-stat.is-moss .vc-sref-stat-num {
 	color: var(--p01-vc-moss-text);
@@ -564,14 +494,14 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-8);
 	min-width: 0;
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--p01-background-primary);
+	background: var(--background-primary);
 }
 .vc-sref-chart-head {
 	font-size: var(--p01-vc-fs-2xs);
 	font-weight: 600;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 /* ① 来源构成：环形 + 图例（环形用 stroke-dasharray 表现占比，无第三方依赖） */
 .vc-sref-chart-kind {
@@ -597,7 +527,7 @@ body.vc-serif-headings {
 	align-items: center;
 	gap: var(--p01-vc-space-6);
 	font-size: var(--p01-vc-fs-2xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-sref-legend-dot {
 	flex: 0 0 auto;
@@ -613,7 +543,7 @@ body.vc-serif-headings {
 .vc-sref-legend-num {
 	margin-left: auto;
 	font-weight: 600;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 	font-variant-numeric: tabular-nums;
 }
 /* ② Top 文件：文件名 + 数值一行，条形独占一行（窄卡片也不挤） */
@@ -632,13 +562,13 @@ body.vc-serif-headings {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: var(--p01-vc-fs-2xs);
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-chart-num {
 	grid-area: num;
 	font-size: var(--p01-vc-fs-2xs);
 	font-weight: 600;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
 .vc-sref-chart-track {
@@ -646,7 +576,7 @@ body.vc-serif-headings {
 	display: block;
 	height: 6px;
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--p01-background-modifier-border);
+	background: var(--background-modifier-border);
 	overflow: hidden;
 }
 .vc-sref-chart-fill {
@@ -672,14 +602,14 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-8);
 	padding: var(--p01-vc-space-8) 0;
 	margin-bottom: var(--p01-vc-space-10);
-	background: var(--p01-background-primary);
+	background: var(--background-primary);
 }
 .vc-sref-search {
 	flex: 1 1 240px;
 	min-width: 160px;
 	font-size: 16px;
 	padding: var(--p01-vc-space-6) var(--p01-vc-space-10);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
 	background: var(--background-modifier-form-field);
 }
@@ -693,11 +623,11 @@ body.vc-serif-headings {
 .vc-sref-sec-title {
 	font-size: var(--p01-vc-fs-lg);
 	font-weight: 600;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-sec-count {
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 /* 基准卡片 */
 .vc-sref-list {
@@ -718,7 +648,7 @@ body.vc-serif-headings {
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
-	background: var(--p01-text-faint);
+	background: var(--text-faint);
 }
 .vc-sref-dot.is-hl {
 	background: var(--p01-vc-moss);
@@ -728,7 +658,7 @@ body.vc-serif-headings {
 }
 .vc-sref-kind {
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	white-space: nowrap;
 }
 .vc-sref-file {
@@ -739,7 +669,7 @@ body.vc-serif-headings {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 }
 .vc-sref-title {
 	overflow: hidden;
@@ -747,7 +677,7 @@ body.vc-serif-headings {
 	white-space: nowrap;
 	font-size: var(--p01-vc-fs-xl);
 	font-weight: 600;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-tags {
 	display: flex;
@@ -757,13 +687,13 @@ body.vc-serif-headings {
 .vc-sref-tag {
 	padding: 1px var(--p01-vc-space-6);
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--p01-background-secondary);
-	color: var(--p01-text-muted);
+	background: var(--background-secondary);
+	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-2xs);
 }
 .vc-sref-refs {
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-sref-refs.is-hot {
 	color: var(--p01-vc-moss-text);
@@ -780,14 +710,14 @@ body.vc-serif-headings {
 	width: 26px;
 	height: 26px;
 	border-radius: var(--p01-vc-radius-md);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	font-size: 16px;
 	line-height: 1;
 	cursor: pointer;
 }
 .vc-sref-more:hover {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
 .vc-sref-more:focus-visible {
 	outline: none;
@@ -813,7 +743,7 @@ body.vc-serif-headings {
 	cursor: pointer;
 }
 .vc-sref-ref-toggle:hover {
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-ref-list {
 	display: flex;
@@ -821,7 +751,7 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-2);
 	padding: var(--p01-vc-space-6) var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--p01-background-secondary);
+	background: var(--background-secondary);
 }
 .vc-sref-ref-list.is-collapsed {
 	display: none;
@@ -832,13 +762,13 @@ body.vc-serif-headings {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-xs);
 	cursor: pointer;
 }
 .vc-sref-ref:hover {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
 .vc-sref-ref:focus-visible {
 	outline: none;
@@ -849,11 +779,11 @@ body.vc-serif-headings {
 	height: auto;
 	min-height: 0;
 	padding: var(--p01-vc-space-4) var(--p01-vc-space-10);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: none;
-	background: var(--p01-background-primary);
-	color: var(--p01-text-muted);
+	background: var(--background-primary);
+	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-md);
 	cursor: pointer;
 }
@@ -864,7 +794,7 @@ body.vc-serif-headings {
 .vc-sref-toggle.is-active {
 	border-color: var(--p01-vc-clay);
 	background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent);
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 /* 分组 / 折叠 / 展开全文 */
 .vc-sref-sec-head.is-collapsible,
@@ -875,7 +805,7 @@ body.vc-serif-headings {
 .vc-sref-chevron {
 	flex: 0 0 auto;
 	width: 12px;
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 	font-size: var(--p01-vc-fs-2xs);
 }
 .vc-sref-group-head {
@@ -884,12 +814,12 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-8);
 	margin: var(--p01-vc-space-12) 0 var(--p01-vc-space-8);
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-14);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--p01-background-secondary);
+	background: var(--background-secondary);
 }
 .vc-sref-group-head:hover {
-	background: var(--p01-background-modifier-hover);
+	background: var(--background-modifier-hover);
 }
 .vc-sref-group-head:focus-visible {
 	outline: none;
@@ -898,7 +828,7 @@ body.vc-serif-headings {
 .vc-sref-group-icon {
 	display: inline-flex;
 	flex: 0 0 auto;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-sref-group-icon svg {
 	width: 15px;
@@ -910,19 +840,19 @@ body.vc-serif-headings {
 	white-space: nowrap;
 	font-size: var(--p01-vc-fs-xl);
 	font-weight: 700;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-group-count {
 	margin-left: auto;
 	padding: 1px var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--p01-background-primary);
-	color: var(--p01-text-muted);
+	background: var(--background-primary);
+	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-2xs);
 	font-weight: 600;
 }
 .vc-sref-group-head.is-collapsed {
-	border-bottom: 1px dashed var(--p01-background-modifier-border);
+	border-bottom: 1px dashed var(--background-modifier-border);
 }
 /* 正文：默认显示 3 行，展开后全文（2026-10-28 · BH-49）
    旧实现折叠态只显示一行 .vc-sref-title，正文默认 display:none，信息量太少、
@@ -935,12 +865,12 @@ body.vc-serif-headings {
 	max-height: none;
 	padding: var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--p01-background-secondary);
+	background: var(--background-secondary);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.6;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-card.is-expanded .vc-sref-body {
 	display: block;
@@ -969,7 +899,7 @@ body.vc-serif-headings {
 	display: block;
 }
 .vc-sref-fold:hover {
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 /* 原来的 ↗ 跳转按钮样式 2026-10-30 移除：跳转已并入 ⋯ 菜单首项，卡片右上角只留 ⋯。
    整块删掉而不是留着不用 —— 留着会被下次「加个图标」时误用。 */
@@ -987,20 +917,20 @@ body.vc-serif-headings {
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: none;
 	background: transparent;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-xs);
 	cursor: pointer;
 }
 .vc-sref-more-btn:hover {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
 /* 未被引用分区弱化 */
 .vc-sref-section.is-muted .vc-sref-sec-title {
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-sref-section.is-muted .vc-sref-card {
-	background: var(--p01-background-secondary);
+	background: var(--background-secondary);
 }
 /* 失效引用 */
 .vc-sref-section.is-broken {
@@ -1013,7 +943,7 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-2);
 	margin-bottom: var(--p01-vc-space-6);
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 40%, var(--p01-background-modifier-border));
+	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 40%, var(--background-modifier-border));
 	border-radius: var(--p01-vc-radius-md);
 	background: color-mix(in srgb, var(--p01-vc-clay) 6%, transparent);
 	cursor: pointer;
@@ -1034,7 +964,7 @@ body.vc-serif-headings {
 .vc-sref-broken-path {
 	font-size: var(--p01-vc-fs-md);
 	font-weight: 600;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-broken-anchor {
 	font-family: var(--font-monospace);
@@ -1043,21 +973,21 @@ body.vc-serif-headings {
 }
 .vc-sref-broken-hint {
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 /* 加载 / 错误 */
 .vc-sref-loading {
 	padding: var(--p01-vc-space-14) 0;
 	text-align: center;
 	font-size: var(--p01-vc-fs-md);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-sref-error {
 	padding: var(--p01-vc-space-12);
 	border: 1px solid var(--p01-vc-clay);
 	border-radius: var(--p01-vc-radius-md);
 	background: color-mix(in srgb, var(--p01-vc-clay) 8%, transparent);
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-sref-btn {
 	height: auto;
@@ -1086,8 +1016,8 @@ body.vc-serif-headings {
 	gap: var(--p01-vc-space-4);
 	min-height: 30px;
 	padding: var(--p01-vc-space-2) var(--p01-vc-space-8);
-	background: var(--p01-background-secondary);
-	border-bottom: 1px solid var(--p01-background-modifier-border);
+	background: var(--background-secondary);
+	border-bottom: 1px solid var(--background-modifier-border);
 }
 /* 两行档：概要在上、操作在下（控件多的视图按需开启，别为凑一行把功能塞进「⋯」） */
 .vc-vh.is-wrap {
@@ -1109,7 +1039,7 @@ body.vc-serif-headings {
 	font-size: var(--p01-vc-fs-xs);
 	font-weight: 600;
 	line-height: 1.3;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-vh-acts {
 	flex: 0 0 auto;
@@ -1134,21 +1064,21 @@ body.vc-serif-headings {
 	border-radius: var(--p01-vc-radius-md);
 	background: transparent;
 	box-shadow: none;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.2;
 	white-space: nowrap;
 	cursor: pointer;
 }
 .vc-vh-btn:hover {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 	transform: none; /* 横排工具条里不要位移：一排按钮各自上下抖很吵 */
 }
 /* 当前生效态（如"日历展开中"）：用弱底标记，而不是再多一个胶囊 */
 .vc-vh-btn.is-on {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
 /* 2026-12-03：当前没意义的那一颗（已全部展开时的「展开全部」）—— 置灰禁用，
    而不是让它"变脸"去执行相反动作。灰态要能一眼看出"现在不能点"，但不能糊到看不见。 */
@@ -1173,10 +1103,10 @@ body.vc-serif-headings {
 .vc-vh-more {
 	min-width: 22px;
 	padding: 0;
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 }
 .vc-vh-more:hover {
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 }
 .vc-vh-btn-icon {
 	display: inline-flex;
@@ -1202,9 +1132,9 @@ body.vc-serif-headings {
 .vc-hcard {
 	flex: 0 0 auto;
 	margin: var(--p01-vc-space-8) var(--p01-vc-space-8) 0;
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--p01-background-secondary);
+	background: var(--background-secondary);
 	overflow: hidden;
 }
 .vc-hcard-head {
@@ -1218,7 +1148,7 @@ body.vc-serif-headings {
 .vc-hcard-icon {
 	display: flex;
 	flex: 0 0 auto;
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 .vc-hcard-icon > svg {
 	width: 14px;
@@ -1244,7 +1174,7 @@ body.vc-serif-headings {
 	flex: 0 0 auto;
 	font-size: var(--p01-vc-fs-lg);
 	font-weight: 600;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 	white-space: nowrap;
 }
 /* ⚠️ basis 必须是 0 而不是 auto：flex-wrap 的换行判断用的是 flex base size，
@@ -1257,7 +1187,7 @@ body.vc-serif-headings {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	font-size: var(--p01-vc-fs-xs);
-	color: var(--p01-text-muted);
+	color: var(--text-muted);
 }
 /* R1-c2：窄档整段隐藏，由 JS 按头部宽度切换；不吃 ellipsis。 */
 .vc-hcard-sum.vc-sum-hidden { display: none !important; }
@@ -1284,7 +1214,7 @@ body.vc-serif-headings {
 	height: 14px;
 }
 .vc-hcard-body {
-	border-top: 1px solid var(--p01-background-modifier-border);
+	border-top: 1px solid var(--background-modifier-border);
 }
 .vc-hcard.is-collapsed .vc-hcard-body {
 	display: none;
@@ -1342,16 +1272,16 @@ body.vc-serif-headings {
 	padding: 0 var(--p01-vc-space-6);
 	font-size: var(--p01-vc-fs-xs);
 	line-height: 24px;
-	color: var(--p01-text-normal);
+	color: var(--text-normal);
 	/* ⚠️ 必须写 background-color：`background` 简写会把 Obsidian 给 select 画的
 	   下拉箭头（background-image）一起重置掉 —— 实测出图后箭头就没了（2026-11-01）。 */
-	background-color: var(--p01-background-primary);
+	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border-hover);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: 0 1px 2px var(--background-modifier-box-shadow);
 }
 .vc-hcard .vc-tb-control:hover {
-	border-color: var(--p01-text-faint);
+	border-color: var(--text-faint);
 }
 .vc-hcard .vc-tb-control:focus,
 .vc-hcard .vc-tb-control:focus-visible {
@@ -1360,7 +1290,7 @@ body.vc-serif-headings {
 	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
 .vc-hcard input.vc-tb-control::placeholder {
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 }
 /* ---------- 同步块筛选收敛：下拉按钮 + 去框（2026-10-28 · S2 收尾） ----------
    原来一排 6 个控件（3 个类型按钮 + 排序 select + 分组 select + 2 个切换），
@@ -1374,10 +1304,10 @@ body.vc-serif-headings {
 	height: auto;
 	min-height: 0;
 	padding: var(--p01-vc-space-4) var(--p01-vc-space-8);
-	border: 1px solid var(--p01-background-modifier-border);
+	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--p01-background-primary);
-	color: var(--p01-text-normal);
+	background: var(--background-primary);
+	color: var(--text-normal);
 	font-family: inherit;
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.4;
@@ -1389,11 +1319,11 @@ body.vc-serif-headings {
 .vc-sref-menu-btn::after {
 	content: "\25BE";
 	margin-left: var(--p01-vc-space-2);
-	color: var(--p01-text-faint);
+	color: var(--text-faint);
 	font-size: var(--p01-vc-fs-xs);
 }
 .vc-sref-menu-btn:hover {
-	background: var(--p01-background-modifier-hover);
+	background: var(--background-modifier-hover);
 }
 .vc-sref-menu-btn:focus-visible {
 	outline: none;
@@ -1406,8 +1336,8 @@ body.vc-serif-headings {
 	color: var(--p01-vc-moss-text);
 }
 .vc-sref-toggle:hover {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
 .vc-hcard-acts .vc-side-switcher:hover,
 .vc-card-actions .vc-side-switcher:hover,
@@ -1426,7 +1356,7 @@ body.vc-serif-headings {
 	margin-right: var(--p01-vc-space-6);
 	order: -1; /* head 里若被别的元素插到后面，也仍然显示在最左 */
 	background: transparent;
-	border-color: var(--p01-background-modifier-border);
+	border-color: var(--background-modifier-border);
 }
 /* ---------- 同步块可读性（2026-11-24）----------
    用户反馈：同步块的内容在暗色下不明显，而下划线、虚线这些装饰反而更抢眼。
@@ -1436,7 +1366,7 @@ body.vc-serif-headings {
    · 失链 --stale 正文 #b3b3b3、缺失 --missing 正文 #666 —— 内容先被压没，只剩虚线可看。
 
    方针（内容优先）：
-   1) 正文永远保持 var(--p01-text-normal)，状态不再靠削文字表达；
+   1) 正文永远保持 var(--text-normal)，状态不再靠削文字表达；
    2) 块身份由「淡底色 + 左侧同步条」承担（与基准块的 .vc-syncbase-line 同一套语言，仍不加外框、不做卡片）；
    3) 虚线/下划线只做弱提示：调亮一点、给下划线留 offset，不与文字争位。 */
 .vc-blockref {
@@ -1456,49 +1386,19 @@ body.vc-serif-headings {
 /* 失链 / 缺失：内容照旧是正文色；只把底色和左侧竖条转成灰，虚线略提亮做提示 */
 .vc-blockref--stale,
 .vc-blockref--missing {
-	color: var(--p01-text-normal);
-	background-color: color-mix(in srgb, var(--p01-text-faint) 14%, transparent);
-	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--p01-text-faint) 70%, transparent);
-	border-bottom: 1px dashed color-mix(in srgb, var(--p01-text-faint) 70%, transparent);
+	color: var(--text-normal);
+	background-color: color-mix(in srgb, var(--text-faint) 14%, transparent);
+	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--text-faint) 70%, transparent);
+	border-bottom: 1px dashed color-mix(in srgb, var(--text-faint) 70%, transparent);
 }
 .vc-blockref--stale:hover,
 .vc-blockref--missing:hover {
-	background-color: color-mix(in srgb, var(--p01-text-faint) 26%, transparent);
+	background-color: color-mix(in srgb, var(--text-faint) 26%, transparent);
 }
 /* 「同步」小标签：重一点、实一点，读者一眼知道这是镜像内容而不是原文 */
 .vc-blockref-sync {
 	font-weight: 500;
 	background: color-mix(in srgb, var(--text-accent) 22%, transparent);
-}
-/* ============================================================
-   全局图标钮（2026-12-02 任务③：展开全部 / 折叠全部 / 定位当前）
-   ------------------------------------------------------------
-   侧栏里「全部展开」「全部折叠」两颗文字钮要吃掉约 150px，把「共 N 条」挤没了。
-   统一换成 26px 方形图标（手机 34px，触摸目标）。图标语义固定：
-   chevrons-up-down = 展开、chevrons-down-up = 折叠、target = 定位/聚焦当前。
-   铁律：纯图标必须有 title + aria-label（手机没有 hover），见 ui/icon-button.ts。
-   ============================================================ */
-button.vc-icon-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 26px;
-	height: 26px;
-	min-width: 26px;
-	min-height: 26px;
-	padding: 0;
-	margin: 0;
-	border: none;
-	border-radius: var(--p01-vc-radius-md);
-	background: transparent;
-	box-shadow: none;
-	color: var(--p01-text-muted);
-	cursor: pointer;
-	flex: 0 0 auto;
-}
-button.vc-icon-btn:hover {
-	color: var(--p01-text-normal);
-	background: var(--p01-background-modifier-hover);
 }
 .vc-obd-topcard .vc-obd-head {
   background: transparent;
@@ -1510,7 +1410,7 @@ button.vc-icon-btn:hover {
 .vc-obd-topcard .vc-obd-sum {
   font-size: var(--p01-vc-fs-xs);
   font-weight: 600;
-  color: var(--p01-text-normal);
+  color: var(--text-normal);
   letter-spacing: 0;
 }
 /* 头部按钮：从「裸文字按钮」改成描边 chip；日历展开态用苔藓淡底 */
@@ -1518,14 +1418,14 @@ button.vc-icon-btn:hover {
   height: 26px;
   min-height: 26px;
   padding: 0 var(--p01-vc-space-8);
-  border: 1px solid var(--p01-background-modifier-border);
+  border: 1px solid var(--background-modifier-border);
   border-radius: var(--p01-vc-radius-md);
-  background: var(--p01-background-secondary);
-  color: var(--p01-text-muted);
+  background: var(--background-secondary);
+  color: var(--text-muted);
 }
 .vc-obd-topcard .vc-obd-btn:hover {
-  border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, var(--p01-background-modifier-border));
-  color: var(--p01-text-normal);
+  border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, var(--background-modifier-border));
+  color: var(--text-normal);
 }
 .vc-obd-topcard .vc-obd-btn.is-on {
   background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
@@ -1534,47 +1434,6 @@ button.vc-icon-btn:hover {
 }
 .vc-obd-topcard .vc-obd-btn .vc-vh-btn-icon svg,
 .vc-obd-topcard .vc-obd-btn .svg-icon { width: 13px; height: 13px; }
-/* ============================================================
-   2026-12-05 V8a：全局「展开/折叠」一律两颗固定语义图标钮
-   变动浏览器 / 书架分层 / 同步块 / 暂存区日期树 原来各写一颗
-   「展开全部 ↔ 折叠全部」文字二态钮：占宽 60–120px，且图标含义随
-   状态翻转，点之前猜不到会发生什么。这里统一压掉旧文字钮的
-   底色/描边/内边距（旧规则仍散在上文，勿删，留给历史类名），
-   视觉全部交给 button.vc-icon-btn；语义交给 ui/expand-collapse.ts。
-   ============================================================ */
-button.vc-icon-btn.vc-bs-toggle-all,
-button.vc-icon-btn.vc-sref-toggle,
-button.vc-icon-btn.vc-fold-all-btn,
-button.vc-icon-btn.vc-date-fold-btn {
-	width: 26px;
-	height: 26px;
-	min-width: 26px;
-	padding: 0 !important;
-	margin-left: 0;
-	border: none !important;
-	border-radius: var(--p01-vc-radius-md);
-	background: transparent !important;
-	box-shadow: none;
-	color: var(--p01-text-muted);
-	font-size: 0;
-}
-button.vc-icon-btn:disabled:hover {
-	background: transparent !important;
-	color: var(--p01-text-muted);
-}
-@keyframes vc-ediff-flash {
-	0% {
-		background-color: rgba(var(--p01-vc-mark-add-rgb), 0.55);
-	}
-	100% {
-		background-color: transparent;
-	}
-}
-@keyframes vc-book-locate-pulse {
-	0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--p01-vc-clay) 45%, transparent); }
-	70%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--p01-vc-clay) 0%, transparent); }
-	100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--p01-vc-clay) 22%, transparent); }
-}
 /* 触摸设备：按钮给足命中面积（手指点 28px 的并排按钮容易点错） */
 @media (pointer: coarse) {
 .vc-dup-pop-btn {
@@ -1622,8 +1481,8 @@ button.vc-icon-btn:disabled:hover {
 /* 触摸端 ⋯ 常显（触屏没有 hover，否则入口等于消失） */
 @media (hover: none) {
 .vc-sref-more {
-		background: var(--p01-background-modifier-hover);
-		color: var(--p01-text-normal);
+		background: var(--background-modifier-hover);
+		color: var(--text-normal);
 	}
 }
 @media (max-width: 640px) {

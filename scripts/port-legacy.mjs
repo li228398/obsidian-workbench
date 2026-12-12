@@ -374,16 +374,27 @@ function filterRootVars(block) {
 }
 
 // 同一条规则只落一次：已经写在别的搬迁 CSS 里的规则（头卡、kit、shell 这类共享件）不再重复
+//
+// **比较前必须先抹掉变量命名空间前缀**（M3-5 修）：老文件里的规则长这样
+// `color: var(--p01-vc-fs-md)`，而本次跑出来的候选块还是 `var(--vc-fs-md)`
+// —— 只要规则里带 var()，两边就永远对不上，去重静默失效。
+// 实测：01 的 6 个搬迁件 CSS 里曾有 **334 个重复规则块**（最多重复 6 次，都是空状态/头卡这类共享件）。
+// 所以 both sides 都归一到"无前缀"再比。
+const canonChunk = (chunk) => {
+  let t = chunk.replace(/\s+/g, " ").trim();
+  if (REPO.varPrefix) t = t.replace(new RegExp(`--${REPO.varPrefix}-`, "g"), "--");
+  return t;
+};
 const alreadyEmitted = new Set();
 if (fs.existsSync(DEST_ROOT)) {
   for (const name of fs.readdirSync(DEST_ROOT)) {
     if (!name.endsWith(".css")) continue;
     for (const chunk of splitTopLevel(fs.readFileSync(path.join(DEST_ROOT, name), "utf8"))) {
-      alreadyEmitted.add(chunk.replace(/\s+/g, " ").trim());
+      alreadyEmitted.add(canonChunk(chunk));
     }
   }
 }
-const isEmitted = (chunk) => alreadyEmitted.has(chunk.replace(/\s+/g, " ").trim());
+const isEmitted = (chunk) => alreadyEmitted.has(canonChunk(chunk));
 
 const realRules = keptRules.filter((r) => !isEmitted(r));
 const realKeyframes = [...keptKeyframes.values()].filter((c) => !isEmitted(c));

@@ -1,0 +1,283 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/reading-calendar-view.ts · 命中类名 311 个 · 本轮新增规则 32 条（族内共 477 条，其余已在别的搬迁件里） · 变量 67 + 18 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-vc-focus --p01-vc-radius-xs --p01-vc-space-8 --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-radius-md --p01-vc-space-10 --p01-vc-space-4 --p01-vc-radius-pill --p01-vc-space-2 --p01-vc-shadow-hover --p01-vc-strata-line --p01-vc-head-font --p01-vc-moss --p01-vc-sediment --p01-vc-clay --p01-vc-moss-text --p01-vc-clay-text --p01-vc-amber --p01-ds-color-black --p01-vc-fs-md --p01-vc-space-sm --p01-vc-fs-2xs --p01-vc-pos --p01-vc-neg --p01-vc-space-xs --p01-vc-fs-xl --p01-vc-radius --p01-vc-shadow-2 --p01-vc-fs-xs --p01-vc-up --p01-vc-down --p01-vc-fs-lg --p01-vc-green-text --p01-vc-red-text --p01-vc-space-lg --p01-ds-color-white --p01-vc-green --p01-vc-red --p01-vc-shadow-1 --p01-vc-space-14 --p01-vc-space-16 --p01-vc-radius-lg --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-serif --p01-vc-space-md --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-space-20: 20px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-space-10: 10px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-moss: #587a5f;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-clay: #a26653;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-ds-color-black: #000000;
+  --p01-vc-fs-md: 12px;
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-pos: var(--p01-vc-moss);
+  --p01-vc-neg: var(--p01-vc-clay);
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-radius: 8px;
+  --p01-vc-shadow-2: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-up: var(--p01-vc-moss);
+  --p01-vc-down: var(--p01-vc-clay);
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-green-text: color-mix(in srgb, var(--p01-vc-green) 58%, var(--text-normal));
+  --p01-vc-red-text: color-mix(in srgb, var(--p01-vc-red) 62%, var(--text-normal));
+  --p01-vc-space-lg: var(--p01-vc-space-14);
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-vc-space-14: 14px;
+  --p01-vc-space-16: 16px;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+/* 胶囊/副标题禁止被压成竖排：容器可换行 + 文本 nowrap（用户 2026-09-30 反馈文字竖着写） */
+.vc-rc-tl-titlerow {
+	flex-wrap: wrap !important;
+	row-gap: var(--p01-vc-space-4) !important;
+}
+.vc-rc-datepill,
+.vc-rc-tl-sub,
+.vc-rc-scope,
+.vc-rc-scope-btn,
+.vc-rc-anchor,
+.vc-rc-tl-stat,
+.vc-rc-tl-statstoggle,
+.vc-rc-chip,
+.vc-rc-tl-tag,
+.vc-rc-tl-act,
+.vc-rc-tl-locate,
+.vc-rc-tl-time,
+.vc-rc-tl-prog-txt {
+	white-space: nowrap !important;
+	flex-shrink: 0 !important;
+}
+/* ==================== 阅读明细 · 显式计时器（2026-11-18） ==================== */
+/* 读书日历内的「阅读计时 · 当前文档」卡。全部走主题变量，字号只用 --vc-fs-* 令牌。 */
+.vc-rt-card[data-rt-state] { position: relative; }
+.vc-rt-collapsed { display: none; }
+.vc-rt-summary {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+	padding: 2px 0 4px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-rt-summary.is-inline {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0 var(--p01-vc-space-6) 0 var(--p01-vc-space-8);
+	padding: 0;
+	font-size: var(--p01-vc-fs-2xs);
+	/* B4b（261202 V-06）：摘要必须完整可读，窄栏允许换行而不是省略号。 */
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+}
+.vc-rt-clockrow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--p01-vc-space-4) var(--p01-vc-space-6);
+	margin-bottom: var(--p01-vc-space-6);
+}
+/* B4b（261202 V-06）：窄栏里时钟不缩、状态徽标换到下一行，避免文字被截断。 */
+.vc-rt-clock { flex: 0 0 auto; white-space: nowrap; }
+.vc-rt-clock {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 1px;
+	color: var(--text-normal);
+	line-height: 1.2;
+}
+.vc-rt-state {
+	font-size: var(--p01-vc-fs-2xs);
+	padding: 2px 8px;
+	border-radius: var(--p01-vc-radius-pill);
+	border: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+.vc-rt-btns { display: flex; gap: var(--p01-vc-space-6); margin-bottom: var(--p01-vc-space-6); }
+.vc-rt-btn {
+	flex: 1 1 0;
+	min-height: 44px;
+	min-width: 0;
+	padding: 6px 4px;
+	font-size: var(--p01-vc-fs-md);
+	font-weight: 600;
+	border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	cursor: pointer;
+	transition: background 120ms ease, transform 120ms ease;
+}
+.vc-rt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary)); }
+.vc-rt-btn:active:not(:disabled) { transform: translateY(1px); }
+.vc-rt-btn:disabled { opacity: .45; cursor: default; }
+.vc-rt-btn.mod-cta { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
+.vc-rt-btn.mod-cta:hover:not(:disabled) { filter: brightness(1.06); }
+.vc-rt-hint {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	line-height: 1.5;
+	margin-bottom: var(--p01-vc-space-6);
+}
+.vc-rt-detail { border-top: 1px solid var(--background-modifier-border); padding-top: var(--p01-vc-space-6); }
+.vc-rt-detail-head {
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 600;
+	color: var(--text-muted);
+	margin-bottom: var(--p01-vc-space-4);
+}
+.vc-rt-detail-empty { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); line-height: 1.5; }
+.vc-rt-detail-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
+.vc-rt-detail-row {
+	display: flex;
+	align-items: baseline;
+	gap: var(--p01-vc-space-6);
+	font-size: var(--p01-vc-fs-xs);
+	padding: 4px 6px;
+	border-radius: var(--p01-vc-radius-md);
+	background: var(--background-primary);
+}
+.vc-rt-d-date { flex: 1 1 auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-rt-d-progress { color: var(--interactive-accent); font-weight: 600; }
+.vc-rt-d-dur { color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.vc-rt-detail-more { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); margin-top: var(--p01-vc-space-4); }
+.vc-rc-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-4);
+}
+.vc-rc-chip-ico { display: inline-flex; align-items: center; }
+.vc-rc-chip-ico svg { width: 11px; height: 11px; }
+.vc-rc-done-mark { display: inline-flex; align-items: center; }
+.vc-rc-done-mark svg { width: 10px; height: 10px; }
+/* 读书日历移动端适配（阶段 7.2）：7.1 已去除布局类 JS 内联 !important，
+   此处用 !important 即可压过内联，覆写移动端布局。 */
+@media (max-width: 640px) {
+.vc-rc-root {
+		padding: 6px 8px 8px !important;
+		gap: var(--p01-vc-space-xs) !important;
+		overflow-x: hidden !important; /* 安全网：裁掉任何残余横向溢出 */
+	}
+.vc-rc-bar {
+		flex-wrap: wrap !important;
+		gap: var(--p01-vc-space-sm) !important;
+	}
+.vc-rc-actions {
+		width: 100% !important;
+		justify-content: flex-start !important; /* 窄屏下控件换行、左对齐 */
+	}
+/* 7 列网格溢出根因：单元格默认 min-width:auto 下限（数字盘+角标≈50px）×7
+	   超出窄屏视口。解除下限让 1fr 轨道可收缩到视口宽度，根治横向溢出（P0-4）。 */
+	.vc-rc-cal-card,
+	.vc-card-body.vc-rc-cal-card,
+	.vc-rc-grid {
+		min-width: 0 !important;
+	}
+.vc-rc-cell {
+		min-width: 0 !important;
+		/* VC-26 复发（2026-11-12 真机三图）：JS 内联本就是 aspect-ratio:1/1 正方形，
+		   窄屏 CSS 却压成 1/0.68，格子变横向长方形、数字盘居中后左右看着空。
+		   恢复与 JS 一致的正方形；overflow 收回 hidden，填充/角标不再溢出到相邻格。 */
+		min-height: 48px !important;
+		aspect-ratio: 1 / 1 !important;
+		overflow: hidden !important;
+	}
+.vc-rc-numwrap {
+		width: 34px !important;
+		height: 34px !important;
+	}
+.vc-rc-num {
+		font-size: 13px !important;
+	}
+/* 最右列（周六）右下角标内缩，避免被卡片圆角裁掉一半 */
+	.vc-rc-cell:nth-child(7n) .vc-rc-count {
+		right: 8px !important;
+	}
+.vc-card-body.vc-rc-cal-card {
+		overflow: hidden !important;
+	}
+.vc-rc-wd {
+		font-size: var(--p01-vc-fs-2xs) !important;
+		padding: 4px 0 !important;
+	}
+/* 文档条第 2/3 行允许换行，避免子项撑破窄屏宽度 */
+	.vc-rc-tl-l2,
+	.vc-rc-tl-l3 {
+		flex-wrap: wrap !important;
+		row-gap: var(--p01-vc-space-2) !important;
+	}
+.vc-rc-tl-time {
+		font-size: var(--p01-vc-fs-2xs) !important;
+	}
+}
+@media (max-width: 500px) {
+/* VC-26 复发（2026-11-12 真机三图）：极窄屏也不许再把格子压成横向长方形，
+	   否则数字盘居中后左右像各占一条空带、填充还会串到相邻格。全断点统一正方形。 */
+	.vc-rc-cell {
+		min-height: 42px !important;
+		aspect-ratio: 1 / 1 !important;
+		overflow: hidden !important;
+	}
+.vc-rc-numwrap {
+		width: 28px !important;
+		height: 28px !important;
+	}
+.vc-rc-num {
+		font-size: var(--p01-vc-fs-xs) !important;
+	}
+}
+@media (max-width: 500px) {
+.vc-rc-chip { max-width: 46vw; }
+.vc-rc-chip-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}

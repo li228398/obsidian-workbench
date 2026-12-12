@@ -11,6 +11,19 @@
 /** 变动种类（与旧 models.ts 一致） */
 export type ChangeStatus = "added" | "modified" | "deleted" | "renamed";
 
+/** 后端种类（旧 models.ts） */
+export type BackendType = "git" | "snapshot";
+
+/** 一天的汇总（旧 models.ts 的 DayEntry，热力图/按日日志用） */
+export interface DayEntry {
+  date: string; // YYYY-MM-DD
+  totalChanges: number; // added + modified + deleted + renamed（含未提交 WORKING）
+  added: number;
+  modified: number;
+  deleted: number;
+  renamed: number;
+}
+
 /** 一条文件变动（与旧 models.ts 的 FileChange 逐字段一致，注释语义原样保留） */
 export interface FileChange {
   path: string; // 相对 vault 根

@@ -8,6 +8,7 @@ import { UnderlineView } from "./ports/01/views/underline-view.ts";
 import { SyncRefsView } from "./ports/01/views/sync-refs-view.ts";
 import { ChannelView } from "./ports/01/views/channel-view.ts";
 import { TaskCenterView } from "./ports/01/views/task-center-view.ts";
+import { ReadingCalendarView } from "./ports/01/views/reading-calendar-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -59,8 +60,16 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "全局中枢",
       );
 
-      ctx.log("模块壳就位 · 01 搬迁件 4/22（文档标记、同步块管理、频道、全局中枢）");
-    },
+      // M3-5：阅读日历。要 `app`（getLeaf().openFile 打开笔记）、`activateView`（跳书架，返回 Promise）、
+      // `focusBookshelfNote`（书架的定位能力，书架未搬 → 降级为直接打开笔记，见 host.ts）。
+      // 顺带把 01 的共享组件件 `ui/components.ts`（92.8KB）搬进来 —— 后面的阅读画像/首页/书架都吃它，只落一次。
+      ctx.views.register(
+        "vault-changelog-reading-calendar",
+        (leaf) => new ReadingCalendarView(leaf as WorkspaceLeaf, host as never),
+        "阅读日历",
+      );
+
+      ctx.log("模块壳就位 · 01 搬迁件 5/22（文档标记、同步块管理、频道、全局中枢、阅读日历）");    },
     onunload(): void {
       for (const off of disposers) off();
       disposers = [];
