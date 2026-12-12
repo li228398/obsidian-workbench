@@ -14,7 +14,7 @@
 
 import type { DataAdapter } from "obsidian";
 import type { ModuleContext } from "../../../core/modules/contract.ts";
-import type { ChangelogAppPort } from "../public.ts";
+import type { ChangelogAppPort, ChangelogEditorPort } from "../public.ts";
 import { EventsStore } from "../ports/01/events.ts";
 import type VaultChangelog from "../ports/01/main.ts";
 import { ChangelogStore } from "../ports/01/store.ts";
@@ -32,10 +32,20 @@ import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
 export type { LegacyChangelogHost } from "./types.ts";
 export { STATE_FIELDS } from "./state-fields.ts";
 
-export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppPort): LegacyChangelogHost {
+export function createLegacyChangelogHost(
+  ctx: ModuleContext,
+  app: ChangelogAppPort,
+  editor?: ChangelogEditorPort,
+): LegacyChangelogHost {
   const settings: LegacyChangelogHost["settings"] = {
     // 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）
     completion: { blockRefRender: true },
+    /**
+     * M3-48：判重跟踪的扩展名（旧 `settings.ts:1124` 默认 `["md"]`）。
+     * `DocDupManager.schedule()` 第一行就是 `settings.trackExtensions.includes(ext)` —— **没有 `?.`**，
+     * 缺了这键在真机第一次敲字就 TypeError，所以必须给默认值。
+     */
+    trackExtensions: ["md"],
     // 两个"目录"设置（旧 `settings.ts:1114/1220`）：
     // storageDir 已改为插件目录 `cache/changelog/`（M3-44），由 core/paths 在 onload 写定；
     // 这里每次建宿主时惰性取一次（不能放模块顶层常量——那样会在 bundle 初始化时求值，早于 onload）。
@@ -85,6 +95,11 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
     changeSource: null,
     lastSessionAt,
     saveSettings: saveSettingsNow,
+    // M3-48：状态栏项由装配根注入；未注入（测试/冒烟）时给出明确错误，而不是悄悄返回假元素
+    addStatusBarItem: () => {
+      if (!editor) throw new Error("ChangelogEditorPort 未注入：状态栏项不可用");
+      return editor.addStatusBarItem();
+    },
     ...createNavApi({ ctx, app }),
     ...createPhraseApi({ app, settings, save: saveSettingsNow }),
     ...createCollapseApi({ settings }),

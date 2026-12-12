@@ -35,6 +35,12 @@ export interface LegacyChangelogHost {
    */
   saveSettings(): Promise<void>;
   /**
+   * 状态栏项（M3-48）：旧主类 `main.ts:564` 的 `this.docDup.attachStatusBar(...)` 内部直接调
+   * `plugin.addStatusBarItem()` 且**不判空**（`el.addClass` 紧跟其后），所以这里必须是真实现。
+   * 由装配根经 ChangelogEditorPort 注入；移动端 attachStatusBar 自己 `Platform.isMobile` 早退，不会走到这。
+   */
+  addStatusBarItem(): HTMLElement;
+  /**
    * 01 的"打开某个视图"：旧名 `activateView`，映射到内核的 `navigate.openView`（未注册的 id 只记日志）。
    * 旧主类签名是 `async activateView(type, sidebar?): Promise<void>`，而阅读日历写
    * `void this.plugin.activateView(X).catch(() => {})` —— **必须返回 Promise**，否则 `.catch` 直接崩。

@@ -27,6 +27,8 @@ import { StagingView } from "./ports/01/views/staging-view.ts";
 import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
+import { docDupExtension } from "./ports/01/ui/doc-dup-decor.ts";
+import type { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
 import type { ChangelogServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -40,7 +42,27 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       disposers = [];
 
       // 01 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`saveSettings` 映射到内核的桶
-      const host = createLegacyChangelogHost(ctx, services.appPort);
+      const host = createLegacyChangelogHost(ctx, services.appPort, services.editor);
+
+      /**
+       * M3-48 · A1-1：编辑器侧首个能力落地 —— 本文重复片段底色 + 状态栏计数。
+       *
+       * 三件缺一不可（docs/68 §8 量出来的）：
+       *   ① 扩展本体（StateField + 点击弹面板）：`docDupExtension`
+       *   ② 驱动器：旧主类在 `editor-change` 调 `docDup.schedule(path, cm)`、在 `active-leaf-change`
+       *      调 `docDup.scheduleActive()`（legacy main.ts:720/732）。没有这两行，StateField 永远空集。
+       *   ③ 状态栏 `attachStatusBar`（内部自己判 Platform.isMobile）。
+       * 开关沿用旧默认（`trackExtensions: ["md"]`，已补进 host.settings）；上色开关在设置面板未搬，暂不做门控。
+       */
+      if (services.editor) {
+        const editorPort = services.editor;
+        // host.docDup 在类型上是 unknown（宿主契约按索引签名兜底），到这一层才收窄成真类
+        const docDup = host.docDup as unknown as DocDupManager;
+        editorPort.registerExtension(docDupExtension(host as never));
+        editorPort.onEditorChange((path, cmView) => docDup.schedule(path, cmView as never));
+        editorPort.onActiveLeafChange(() => docDup.scheduleActive());
+        docDup.attachStatusBar(() => void ctx.navigate.openView("vault-changelog-doc-dup"));
+      }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新
       disposers.push(ctx.events.on("file-changed", () => {}));

@@ -217,7 +217,27 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
   };
 }
 
+/**
+ * 编辑器侧注册通道（M3-48 加）。
+ *
+ * 为什么必须由装配根注入：CM6 扩展 / EditorSuggest / 状态栏项都靠 Plugin 生命周期注册
+ * （`registerEditorExtension` / `registerEditorSuggest` / `addStatusBarItem`），而模块按纪律拿不到 App 与 Plugin。
+ * 照 navigate 的先例，只给"注册动作"、不给句柄：
+ *   · registerExtension：透传 Plugin.registerEditorExtension（卸载自动清理）
+ *   · onEditorChange：workspace "editor-change"，回调只给 (path, cmView)，不给 Editor 句柄
+ *   · onActiveLeafChange：workspace "active-leaf-change"
+ *   · addStatusBarItem：Plugin.addStatusBarItem（移动端由调用方跳过）
+ */
+export interface ChangelogEditorPort {
+  registerExtension(extension: unknown): void;
+  onEditorChange(callback: (path: string, cmView: unknown) => void): void;
+  onActiveLeafChange(callback: () => void): void;
+  addStatusBarItem(): HTMLElement;
+}
+
 /** 仓库变动模块需要的、由装配根造好再注入的服务 */
 export interface ChangelogServices {
   readonly appPort: ChangelogAppPort;
+  /** M3-48：编辑器侧注册通道；缺省时编辑器侧能力一律不挂（视图侧不受影响） */
+  readonly editor?: ChangelogEditorPort;
 }

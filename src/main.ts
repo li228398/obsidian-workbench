@@ -14,6 +14,7 @@ import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
+import type { ChangelogEditorPort } from "./modules/changelog/public.ts";
 import { createChangelogAppPort } from "./modules/changelog/public.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
@@ -78,7 +79,26 @@ export default class WorkbenchPlugin extends Plugin {
     });
 
     // 01 的门面也是装配根造的：模块自己永远看不到 App
-    this.host.register(createChangelogModule({ appPort: createChangelogAppPort(this.app) }));
+    // M3-48：编辑器侧注册通道一并在装配根实现（registerEditorExtension / addStatusBarItem 是 Plugin 生命周期 API）
+    const changelogEditor: ChangelogEditorPort = {
+      registerExtension: (extension) => this.registerEditorExtension(extension as never),
+      onEditorChange: (callback) => {
+        this.registerEvent(
+          this.app.workspace.on("editor-change", (editor, info) => {
+            const file = (info as { file?: TFile } | undefined)?.file;
+            const cmView = (editor as unknown as { cm?: unknown }).cm;
+            if (file && cmView) callback(file.path, cmView);
+          }),
+        );
+      },
+      onActiveLeafChange: (callback) => {
+        this.registerEvent(this.app.workspace.on("active-leaf-change", () => callback()));
+      },
+      addStatusBarItem: () => this.addStatusBarItem(),
+    };
+    this.host.register(
+      createChangelogModule({ appPort: createChangelogAppPort(this.app), editor: changelogEditor }),
+    );
     // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App
     const outlineServices = createOutlineServices(this.app, this.manifest);
     // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
