@@ -56,6 +56,19 @@ function installObsidianDom() {
   };
   P.createDiv = function (o) { return this.createEl("div", typeof o === "string" ? { cls: o } : o); };
   P.createSpan = function (o) { return this.createEl("span", typeof o === "string" ? { cls: o } : o); };
+  // Obsidian 还往全局挂了 createEl / createDiv / createSpan（不挂在元素上，直接裸调）。
+  // 重复大纲浏览器的异步渲染就用了裸 createEl —— 少这一个就是 unhandledRejection。
+  globalThis.createEl = function (tag, o = {}, cb) {
+    const el = window.document.createElement(tag);
+    if (o.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
+    if (o.text !== undefined) el.textContent = String(o.text);
+    if (o.attr) for (const [k, v] of Object.entries(o.attr)) if (v !== null && v !== undefined) el.setAttribute(k, String(v));
+    if (typeof cb === "function") cb(el);
+    return el;
+  };
+  globalThis.createDiv = (o) => globalThis.createEl("div", typeof o === "string" ? { cls: o } : o);
+  globalThis.createSpan = (o) => globalThis.createEl("span", typeof o === "string" ? { cls: o } : o);
+
   P.createSvg = function (tag, o = {}) {
     const el = window.document.createElementNS("http://www.w3.org/2000/svg", tag);
     if (o.cls) el.setAttribute("class", o.cls);
@@ -119,7 +132,7 @@ class Notice {
 const notices = [];
 
 class Menu {
-  constructor() { this.items = []; }
+  constructor() { this.items = []; globalThis.__lastMenu = this; }
   addItem(cb) { const item = { setTitle() { return item; }, setIcon() { return item; }, onClick(fn) { item._fn = fn; return item; } }; cb(item); this.items.push(item); return this; }
   addSeparator() { return this; }
   showAtMouseEvent() { return this; }
@@ -416,24 +429,36 @@ fs.writeFileSync(
   ),
 );
 
+const createdFiles = [];
 const vault = {
   configDir: ".obsidian",
   adapter,
   getName: () => "smoke",
-  getAbstractFileByPath: (p) => (p === "笔记.md" ? mdFiles[0] : null),
+  // 早一版只认 "笔记.md"：diff/合并那条链要按真实路径取文件，取不到就只弹"找不到文件"。
+  getAbstractFileByPath: (p) => mdFiles.find((f) => f.path === p) ?? createdFiles.find((f) => f.path === p) ?? null,
   getMarkdownFiles: () => mdFiles,
-  getFiles: () => mdFiles,
+  getFiles: () => [...mdFiles, ...createdFiles],
   cachedRead: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
   read: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
-  modify: async () => {},
-  create: async (p) => { fs.writeFileSync(path.join(vaultDir, p), ""); return new TFile(p); },
+  modify: async (f, d) => { fs.writeFileSync(path.join(vaultDir, f.path), d); },
+  // 报告/合并结果都走 create：这里必须真写盘并留住文件，否则"写能力"等于没验
+  create: async (p, d = "") => {
+    fs.mkdirSync(path.dirname(path.join(vaultDir, p)), { recursive: true });
+    fs.writeFileSync(path.join(vaultDir, p), d);
+    const f = new TFile(p);
+    createdFiles.push(f);
+    return f;
+  },
   createFolder: async (p) => { fs.mkdirSync(path.join(vaultDir, p), { recursive: true }); return new TFolder(p); },
+  trash: async (f) => { try { fs.rmSync(path.join(vaultDir, f.path), { force: true }); } catch {} },
   on: () => ({ unload() {} }),
   offref() {},
   trigger() {},
 };
 
 const leaves = [];
+let exportProbe = null;
+let failedExport = false;
 const app = {
   vault,
   __creators: new Map(),
@@ -596,6 +621,30 @@ async function main() {
           await settle(1200);
         }
       }
+      // 重复大纲：点一次「导出」，把"整库报告写库"这条写路径真跑一遍
+      // （它是 host.showAllDuplicates —— 旧 main.ts 的实现，纯靠冒烟才验得到）
+      if (id === "heading-dup-browser") {
+        const createdBefore = createdFiles.length;
+        const noticesBefore = notices.length;
+        const btn = [...(leaf.view?.contentEl?.querySelectorAll("button, .clickable-icon") ?? [])].find((b) =>
+          (b.textContent ?? "").includes("导出"),
+        );
+        if (btn) {
+          btn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+          // 「导出」本身只弹一个 Menu（Markdown / HTML 两条），替用户点第一条 = 导出 Markdown
+          const menu = globalThis.__lastMenu;
+          const first = menu?.items?.[0];
+          if (first?._fn) first._fn();
+          await settle(600);
+          exportProbe = {
+            clicked: true,
+            created: createdFiles.length - createdBefore,
+            notice: notices.slice(noticesBefore).map((n) => n.message).join(" | "),
+          };
+        } else {
+          exportProbe = { clicked: false, created: 0, notice: "" };
+        }
+      }
       const el = leaf.view?.contentEl;
       const html = el?.innerHTML ?? "";
       const nodes = el?.childNodes?.length ?? 0;
@@ -648,9 +697,16 @@ main()
       console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个 · getActiveFile ${trace.activeCalls} 次（最后 ${trace.lastActive || "-"}）`);
     }
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
+    if (exportProbe) {
+      console.log(
+        `[smoke] 重复大纲导出：${exportProbe.clicked ? "已点" : "没找到按钮"} · 新文件 ${exportProbe.created} 个${exportProbe.notice ? " · 提示：" + exportProbe.notice.slice(0, 60) : ""}`,
+      );
+      // 导出是"写库"路径：点了没产物 = 写能力没接上，算失败
+      if (exportProbe.clicked && exportProbe.created < 1) failedExport = true;
+    }
     if (errors.length) {
       console.log(`[smoke] 过程错误 ${errors.length} 条：`);
       for (const e of errors.slice(0, 8)) console.log("   - " + e);
     }
-    process.exit(failed.length || !results.length ? 1 : 0);
+    process.exit(failed.length || !results.length || failedExport ? 1 : 0);
   });

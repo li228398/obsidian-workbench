@@ -11,6 +11,7 @@
 // 桥只允许出现在视图注册处，搬迁件本身不许 import 这里 —— 它只认构造器第二个参数。
 
 import type { SettingItem } from "../../core/settings/types.ts";
+import type { IgnoredHeading } from "./ports/03/types.ts";
 import { PLUGIN_ID } from "../../core/identity.ts";
 
 /** 旧键（03 settings.ts 里的字段名）→ 新键（modules.outline.<key>） */
@@ -35,6 +36,9 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   bookCollectionProperty: "book-collection-property",
   // 看板与体检（M2-8）
   similarityThreshold: "similarity-threshold",
+  // 重复大纲 / 任务板（M2-11）：对比时是否忽略空白、合并后怎么处理源段落
+  flatIgnoreWhitespace: "flat-ignore-whitespace",
+  mergeWriteBack: "merge-write-back",
 };
 
 /**
@@ -56,6 +60,18 @@ export const BOOK_ENTRY_COLLAPSED_KEY = "book-entry-collapsed-groups";
  */
 export const BOARD_CARD_ORDER_KEY = "board-card-order";
 
+/**
+ * 被忽略的标题清单（旧 `settings.ignoredTitles` + `settings.ignoredHeadings` 两套并存）。
+ *
+ * 旧插件是双写：`ignoredTitles`（string[]，老版本兼容）与 `ignoredHeadings`（对象数组，
+ * 带原题/路径/时间戳）。两套同时写、靠"后者是真相"维持一致。这里**合成一处**：
+ * 只存对象数组到 `state.outline.ignored-headings`，`ignoredTitles` 变成它派生出来的只读视图。
+ *
+ * 为什么进状态桶而不是设置桶：它是用户资产（点出来的结果），不是可调选项；
+ * 设置框架也只有开关/文本/数字/滑杆/下拉/颜色/按钮，没有数组控件。
+ */
+export const IGNORED_HEADINGS_KEY = "ignored-headings";
+
 /** 旧 `plugin.app` 上搬迁件真正碰到的部分：只读两个 adapter 方法，别的一概不给 */
 export interface LegacyVaultAdapter {
   exists(path: string): Promise<boolean>;
@@ -63,22 +79,42 @@ export interface LegacyVaultAdapter {
 }
 
 /**
- * 只读 App 门面（M2-10）。
+ * 合并子系统要的那套 ragged adapter（M2-11）。
  *
- * 由来：03 的体检子系统签名是 `collectHealthSources(plugin.app, ...)` —— 无 `?.` 的硬调用，
- * 且内部要 vault.getMarkdownFiles / metadataCache.getFileCache / cachedRead 这些面。
- * 搬迁件不许改，所以只能由装配根造一个**只读门面**递进去：它手里是真 App，
- * 但对外只暴露白名单里的读取能力，写能力（create/modify/rename/delete）一个都不给。
+ * 与上面那个**故意**分开：短书籍/看板只该拿到 exists+read，合并要写合并结果、
+ * 写任务表、写备份，躲不掉。两个接口指向同一个真 adapter，但类型上各拿各的面。
+ */
+export interface LegacyVaultAdapterFull extends LegacyVaultAdapter {
+  write(path: string, data: string): Promise<void>;
+  mkdir(path: string): Promise<void>;
+  remove(path: string): Promise<void>;
+  rename(from: string, to: string): Promise<void>;
+  list(path: string): Promise<{ files: string[]; folders: string[] }>;
+}
+
+/**
+ * App 门面（M2-10 只读 → M2-11 加写面）。
+ *
+ * 由来：03 的体检子系统签名是 `collectHealthSources(plugin.app, ...)`、合并子系统是
+ * `new MergeExporter(plugin)`（构造器第一句就 `plugin.app.vault`）—— 都是无 `?.` 的硬调用，
+ * 搬迁件不许改，所以由装配根造门面递进去。
+ *
+ * M2-11 起加了写面（create / modify / trash / 全量 adapter / getLeaf）：
+ * **合并本身就是写笔记**，这是功能成立的硬前提，不是顺手放水。
+ * 门面之外仍然拿不到 App 本身。
  */
 export interface LegacyAppPort {
   readonly vault: {
     readonly configDir: string;
-    readonly adapter: LegacyVaultAdapter;
+    readonly adapter: LegacyVaultAdapterFull;
     getMarkdownFiles(): unknown[];
     getFiles(): unknown[];
     getAbstractFileByPath(path: string): unknown;
     cachedRead(file: unknown): Promise<string>;
     read(file: unknown): Promise<string>;
+    create(path: string, data: string): Promise<unknown>;
+    modify(file: unknown, data: string): Promise<void>;
+    trash(file: unknown, system?: boolean): Promise<void>;
     on?(...args: unknown[]): unknown;
   };
   readonly metadataCache: {
@@ -88,7 +124,13 @@ export interface LegacyAppPort {
     readonly unresolvedLinks: unknown;
     on?(...args: unknown[]): unknown;
   };
-  readonly workspace: { getActiveFile(): unknown };
+  readonly workspace: {
+    getActiveFile(): unknown;
+    getLeaf(newLeaf?: boolean | "tab" | "split"): unknown;
+    getActiveViewOfType(type: unknown): unknown;
+    readonly activeEditor?: unknown;
+    getLeavesOfType?(type: string): unknown[];
+  };
 }
 
 export interface LegacyBridgeDeps {
@@ -142,6 +184,16 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
   let pending: Promise<void> = Promise.resolve();
   const settings: Record<string, unknown> = {};
 
+  /**
+   * 忽略清单：一个**稳定引用**的数组。
+   *
+   * 搬迁件的写法是 `settings.ignoredHeadings.push(entry)` —— 就地改数组、不改引用，
+   * 所以每次 get 都返回新数组的话，push 会改到副本上、当场丢失。
+   * 这里让 get 永远返回同一个数组，saveSettings 时才落盘。
+   */
+  const ignoredHeadings = sanitizeIgnoredHeadings(deps.getState<unknown>(IGNORED_HEADINGS_KEY, []));
+  let ignoredDirty = false;
+
   for (const [legacyKey, key] of Object.entries(LEGACY_SETTING_KEYS)) {
     Object.defineProperty(settings, legacyKey, {
       enumerable: true,
@@ -186,6 +238,32 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     },
   });
 
+  // 忽略清单（M2-11）：对象数组是真相，字符串数组是它的派生视图。
+  // 旧插件两套都写、谁后写谁算；这里只认对象数组，`ignoredTitles` 的赋值直接丢掉，
+  // 免得"派生视图"和"真相"打架。
+  Object.defineProperty(settings, "ignoredHeadings", {
+    enumerable: true,
+    configurable: false,
+    get: () => {
+      ignoredDirty = true;
+      return ignoredHeadings;
+    },
+    set: (value: unknown) => {
+      const next = sanitizeIgnoredHeadings(value);
+      ignoredHeadings.splice(0, ignoredHeadings.length, ...next);
+      ignoredDirty = true;
+    },
+  });
+
+  Object.defineProperty(settings, "ignoredTitles", {
+    enumerable: true,
+    configurable: false,
+    get: () => ignoredHeadings.map((h) => h.coreTitle),
+    set: () => {
+      // 派生视图，不接受赋值：写它等于制造第二处真相
+    },
+  });
+
   const services = deps.services ?? {};
   return {
     settings,
@@ -206,9 +284,37 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
           activateLinkCheckupView: (tab: string) => deps.openView!("link-checkup-view", { tab }),
         }
       : {}),
-    saveSettings: () => pending,
+    saveSettings: () => {
+      if (ignoredDirty) {
+        ignoredDirty = false;
+        const snapshot = ignoredHeadings.map((h) => ({ ...h }));
+        pending = pending.then(() => deps.setState(IGNORED_HEADINGS_KEY, snapshot)).catch(() => undefined);
+      }
+      return pending;
+    },
     jumpToHeading: (path, line) => deps.openAt(path, line),
   };
+}
+
+/** 把磁盘/状态里的任意东西净化成合法的忽略清单（坏条目丢掉，不整份作废） */
+export function sanitizeIgnoredHeadings(value: unknown): IgnoredHeading[] {
+  if (!Array.isArray(value)) return [];
+  const out: IgnoredHeading[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Partial<IgnoredHeading>;
+    const coreTitle = typeof item.coreTitle === "string" ? item.coreTitle : "";
+    if (!coreTitle) continue;
+    out.push({
+      target: typeof item.target === "string" ? item.target : coreTitle,
+      original: typeof item.original === "string" ? item.original : coreTitle,
+      coreTitle,
+      filePath: typeof item.filePath === "string" ? item.filePath : "",
+      scope: item.scope === "file" ? "file" : "global",
+      ignoredAt: typeof item.ignoredAt === "number" ? item.ignoredAt : 0,
+    });
+  }
+  return out;
 }
 
 /** 大纲模块的设置区：只声明搬迁件真的会读写的键，键名与新口径一一对应 */
@@ -388,6 +494,27 @@ export function outlineSettingsItems(): SettingItem[] {
       max: 1,
       step: 0.01,
       format: (v) => `${Math.round(v * 100)}%`,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.flatIgnoreWhitespace!,
+      label: "内容对比 · 忽略空白",
+      desc: "开着时，只差空格/缩进的段落不算改动。",
+      group: "重复与合并",
+      default: false,
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.mergeWriteBack!,
+      label: "合并后 · 源段落怎么处理",
+      desc: "合并总是新建一个文件；这里定源文档里的旧段落留不改、换成链接，还是删掉（会先备份）。",
+      group: "重复与合并",
+      default: "none",
+      options: [
+        { value: "none", label: "只新建，源稿不动" },
+        { value: "link", label: "源段落换成合并文件链接" },
+        { value: "delete", label: "删除源段落（先备份）" },
+      ],
     },
   ];
 }

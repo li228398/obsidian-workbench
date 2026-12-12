@@ -52,17 +52,23 @@ export function createOutlineServices(app: App, manifest: PluginManifest): Outli
       exists: (path) => app.vault.adapter.exists(path),
       read: (path) => app.vault.adapter.read(path),
     },
-    // 只读 App 门面：白名单式，只给读取面，写能力（create/modify/rename/delete）一个都不露。
-    // 存在的唯一理由：03 体检子系统写死了 `collectHealthSources(plugin.app, ...)`，搬迁件不许改。
+    // App 门面（M2-10 只读 → M2-11 加写面）：
+    // 存在的唯一理由是 03 有几处把 `plugin.app` 写进了签名（体检 collectHealthSources、
+    // 合并 new MergeExporter(plugin)），搬迁件不许改。
+    // 写面（create/modify/trash/全量 adapter）是合并功能成立的前提——合并本身就产出一个新文件；
+    // 它是白名单，不是把 App 递出去：门面之外仍然没有 App。
     appPort: {
       vault: {
         configDir: app.vault.configDir,
-        adapter: app.vault.adapter,
+        adapter: app.vault.adapter as unknown as LegacyAppPort["vault"]["adapter"],
         getMarkdownFiles: () => app.vault.getMarkdownFiles(),
         getFiles: () => app.vault.getFiles(),
         getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
         cachedRead: (file) => app.vault.cachedRead(file as Parameters<typeof app.vault.cachedRead>[0]),
         read: (file) => app.vault.read(file as Parameters<typeof app.vault.read>[0]),
+        create: (path, data) => app.vault.create(path, data),
+        modify: (file, data) => app.vault.modify(file as Parameters<typeof app.vault.modify>[0], data),
+        trash: (file, system) => app.vault.trash(file as Parameters<typeof app.vault.trash>[0], system === true),
         on: (...args: unknown[]) => (app.vault.on as unknown as (...a: unknown[]) => unknown)(...args),
       },
       metadataCache: {
@@ -74,6 +80,11 @@ export function createOutlineServices(app: App, manifest: PluginManifest): Outli
       },
       workspace: {
         getActiveFile: () => app.workspace.getActiveFile(),
+        getLeaf: (newLeaf) => app.workspace.getLeaf(newLeaf as Parameters<typeof app.workspace.getLeaf>[0]),
+        getActiveViewOfType: (type) =>
+          app.workspace.getActiveViewOfType(type as Parameters<typeof app.workspace.getActiveViewOfType>[0]),
+        get activeEditor() { return app.workspace.activeEditor; },
+        getLeavesOfType: (type) => app.workspace.getLeavesOfType(type),
       },
     },
     // 两个库都是"读盘不发通知"的类型，必须一起 await 完再注册模块

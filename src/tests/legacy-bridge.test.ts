@@ -13,10 +13,10 @@ import { toCanonicalKey } from "../core/migrate/classify.ts";
 import { validateSection } from "../core/settings/registry.ts";
 import { PLUGIN_ID } from "../core/identity.ts";
 
-function fakeDeps(initial: Record<string, unknown> = {}) {
+function fakeDeps(initial: Record<string, unknown> = {}, initialstate: Record<string, unknown> = {}) {
   const bag = { ...initial };
   const writes: Array<{ key: string; value: unknown }> = [];
-  const state: Record<string, unknown> = {};
+  const state: Record<string, unknown> = { ...initialstate };
   return {
     bag,
     writes,
@@ -166,4 +166,43 @@ test("搬迁桥：设置区能过注册表校验（默认值、选项、键名�
     items: outlineSettingsItems(),
   });
   assert.deepEqual(issues, []);
+});
+
+// M2-11：忽略清单的迁移口径。
+// 旧代码是 `settings.ignoredHeadings.push(entry)` —— 就地改数组、不改引用，
+// 所以桥每次 get 都返回新数组的话，这一 push 会打到副本上、当场丢失（而且不报错）。
+test("搬迁桥：忽略清单是同一个数组，push 之后 saveSettings 才落盘", async () => {
+  const { deps, state } = fakeDeps();
+  const bridge = createLegacyBridge(deps);
+
+  const list = bridge.settings.ignoredHeadings as Array<Record<string, unknown>>;
+  assert.equal(bridge.settings.ignoredHeadings, list, "两次 get 必须是同一引用，否则 push 会丢");
+
+  list.push({ target: "台地地形", original: "台地地形分布", coreTitle: "台地地形", filePath: "甲.md", scope: "global", ignoredAt: 7 });
+  assert.deepEqual(bridge.settings.ignoredTitles, ["台地地形"], "字符串清单由对象数组派生，不许各自维护");
+  assert.equal("ignored-headings" in state, false, "没调 saveSettings 不许提前落盘");
+
+  await bridge.saveSettings();
+  assert.deepEqual(state["ignored-headings"], [
+    { target: "台地地形", original: "台地地形分布", coreTitle: "台地地形", filePath: "甲.md", scope: "global", ignoredAt: 7 },
+  ]);
+});
+
+test("搬迁桥：坏掉的忽略条目逐条丢掉，不整份作废", () => {
+  const { deps } = fakeDeps({}, {
+    "ignored-headings": [null, 5, { coreTitle: "" }, { coreTitle: "好条目", original: "好条目" }],
+  });
+  const bridge = createLegacyBridge(deps);
+  const list = bridge.settings.ignoredHeadings as Array<Record<string, unknown>>;
+  assert.equal(list.length, 1);
+  assert.equal(list[0]!.coreTitle, "好条目");
+  assert.equal(list[0]!.filePath, "", "缺字段要补默认值，不能留 undefined");
+  assert.equal(list[0]!.scope, "global");
+});
+
+test("搬迁桥：给字符串清单赋值等于空写（它只是派生视图）", () => {
+  const { deps } = fakeDeps({}, { "ignored-headings": [{ coreTitle: "a", original: "A" }] });
+  const bridge = createLegacyBridge(deps);
+  bridge.settings.ignoredTitles = [];
+  assert.deepEqual(bridge.settings.ignoredTitles, ["a"], "派生视图不该被写坏");
 });

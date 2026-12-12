@@ -14,7 +14,11 @@ import { LinkCheckupView } from "./ports/03/link-checkup-view.ts";
 import { FolderOutlineView } from "./ports/03/folder-outline-view.ts";
 import { OutlineBoardView } from "./ports/03/outline-board-view.ts";
 import { HealthCenterView } from "./ports/03/health-center-view.ts";
+import { DuplicateBrowserView } from "./ports/03/duplicate-browser-view.ts";
+import { TaskBoardView } from "./ports/03/task-view.ts";
+import type { TaskBoardPluginLike as TaskBoardPlugin } from "./ports/03/task-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
+import { DiffMergeHost, workbenchManifest } from "./diff-merge-host.ts";
 import type { OutlineServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -177,9 +181,37 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
       ctx.views.register(
         "outline-health-center-view",
         // M2-10：体检查子系统签名写死 `collectHealthSources(plugin.app, ...)`，搬迁件不许改，
-        // 于是装配根造一个只读 App 门面（services.appPort）递进来 —— 写能力一个都不给。
+        // 于是装配根造一个 App 门面（services.appPort）递进来。
         (leaf) => new HealthCenterView(leaf as WorkspaceLeaf, bridge({ appPort: services.appPort })),
         "体检中心",
+      );
+
+      // 搬迁件（M2-11）：重复大纲 + 任务板。这两个视图对宿主是**无 ?. 的硬调用**，
+      // 要 mergeExporter / taskManager / openDirectContentDiff / 忽略清单 / 报告 六样，
+      // 而它们的实现全在旧主类里（搬不过来）—— 故由 diff-merge-host 逐句照抄旧 main.ts 顶替。
+      //
+      // 两个视图共用**同一个** host 实例：它们看的是同一份忽略清单、同一张任务表，
+      // 各造一个会立刻分叉（忽略了一条，另一个还显示重复）。
+      const hostBridge = bridge({ appPort: services.appPort });
+      const host = new DiffMergeHost({
+        app: services.appPort,
+        headingIndex: services.headingIndex,
+        settings: hostBridge.settings,
+        saveSettings: () => hostBridge.saveSettings(),
+        jumpToHeading: (path, line) => hostBridge.jumpToHeading(path, line),
+        manifest: workbenchManifest(services.appPort.vault.configDir),
+      });
+
+      ctx.views.register(
+        "heading-dup-browser",
+        (leaf) => new DuplicateBrowserView(leaf as WorkspaceLeaf, services.headingIndex, host),
+        "重复大纲",
+      );
+
+      ctx.views.register(
+        "duplicate-task-board",
+        (leaf) => new TaskBoardView(leaf as WorkspaceLeaf, host as unknown as TaskBoardPlugin),
+        "重复任务",
       );
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
@@ -202,7 +234,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         }),
       );
 
-      ctx.log("模块壳就位 · 已注册视图 10/12（剩 heading-dup-browser 与 duplicate-task-board 待接）");
+      ctx.log("模块壳就位 · 03 的 12 个视图已全部注册（含 M2-11 重复大纲与任务板）");
     },
     onunload(): void {
       for (const off of disposers) off();
