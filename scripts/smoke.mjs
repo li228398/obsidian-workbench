@@ -274,6 +274,15 @@ class Plugin {
   async loadData() { return this._data ?? null; }
   async saveData(d) { this._data = d; }
   addCommand(c) { (this._commands ||= []).push(c); return c; }
+  addRibbonIcon(icon, title, cb) {
+    const el = window.document.createElement("div");
+    el.className = "side-dock-ribbon-action";
+    el.setAttribute("data-icon", String(icon ?? ""));
+    el.setAttribute("aria-label", String(title ?? ""));
+    el.addEventListener("click", () => cb?.(new window.MouseEvent("click")));
+    (this._ribbons ||= []).push(el);
+    return el;
+  }
   addSettingTab(t) { (this._tabs ||= []).push(t); }
   registerView(id, creator) { this.app.__creators.set(id, creator); }
   registerEvent() {}

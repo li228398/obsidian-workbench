@@ -20,6 +20,7 @@ import { createOutlineServices } from "./modules/outline/public.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
+import { probeLayout, isProbeActive } from "./design/layout-probe.ts";
 
 export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
@@ -117,6 +118,30 @@ export default class WorkbenchPlugin extends Plugin {
           openView: (id) => void this.openView(id),
         }).open(),
     });
+
+    // 布局自检（B1）：独立开发工具，命令 / ribbon 两处触发，第三处挂统一头部（P3）。
+    // 只读 DOM 与写自己的快照文件，不碰任何业务视图。
+    this.addCommand({
+      id: "workbench-probe-layout",
+      name: "布局自检（线框标注当前视图并记录实测值）",
+      callback: () => void this.runProbe(),
+    });
+    const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
+    probeRibbon.classList.add("wb-ribbon-probe");
+  }
+
+  /** 布局自检的装配入口：把 vault 的读写面摘成探针只认的三个成员 */
+  private async runProbe(): Promise<void> {
+    const adapter = this.app.vault.adapter;
+    const configDir = this.app.vault.configDir;
+    const message = await probeLayout({
+      configDir,
+      read: (path) => adapter.read(path),
+      write: (path, data) => adapter.write(path, data),
+    });
+    new Notice(message, 6000);
+    const ribbon = document.querySelector(".wb-ribbon-probe");
+    ribbon?.setAttribute("data-wb-probe-active", isProbeActive() ? "true" : "false");
   }
 
   async onunload(): Promise<void> {
