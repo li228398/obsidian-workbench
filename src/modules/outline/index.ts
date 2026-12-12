@@ -10,6 +10,7 @@ import { AuthorSummaryView } from "./ports/03/author-summary-view.ts";
 import { MeaninglessLinkView } from "./ports/03/meaningless-link-view.ts";
 import { BookEntryView } from "./ports/03/book-entry-view.ts";
 import { BookmarkView } from "./ports/03/bookmark-view.ts";
+import { LinkCheckupView } from "./ports/03/link-checkup-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
 import type { OutlineServices } from "./public.ts";
 
@@ -121,6 +122,16 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           "大纲收藏备份.md",
       );
 
+      // 搬迁件（M2-6）：链接体检。它是个纯外壳 —— 一个视图两个页签，
+      // 里面直接 new 出已搬的 LinkHealthView / MeaninglessLinkView 挂进去（legacy 原样）。
+      // 因为内层用的是同一个 leaf 与同一个 plugin 对象，这里给的桥必须和上面两个视图一致，
+      // 否则"从体检中心进去"和"从导航直接进去"看到的设置、折叠态会是两套。
+      ctx.views.register(
+        "link-checkup-view",
+        (leaf) => new LinkCheckupView(leaf as WorkspaceLeaf, bridge()),
+        "链接体检",
+      );
+
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
       const started = Date.now();
       void services.headingIndex
@@ -141,7 +152,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         }),
       );
 
-      ctx.log("模块壳就位 · 已接视图 6（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view, heading-bookmarks-view）");
+      ctx.log("模块壳就位 · 已接视图 7（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view, heading-bookmarks-view, link-checkup-view）");
     },
     onunload(): void {
       for (const off of disposers) off();
