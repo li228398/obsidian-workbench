@@ -1,0 +1,1970 @@
+/* 03 搬迁件样式（由 scripts/port-03.mjs 从 legacy/03-超级大纲/src/styles.css 切出，不要手改） */
+/* 入口：outline-board-view.ts · 命中类名 325 个 · 本轮新增规则 381 条（族内共 793 条，其余已在别的搬迁件里） · 变量 59 个 */
+/* 本文件自带变量：--ds-hair-6 --ds-sp-2 --ds-sp-1 --background-modifier-border --background-primary --text-normal --text-faint --ds-c-line-soft --ds-fs-5 --ds-fs-small --text-muted --ds-hair-14 --ds-sp-3 --ds-hair-10 --background-primary-alt --background-modifier-hover --ds-hair-2 --background-modifier-active --background-secondary --ds-fs-title --ds-fs-meta --ds-fs-display --ds-ico-2 --ds-fs-body --hd-shadow-1 --ds-sp-4 --ds-sp-7 --hc-ink --hc-sub --hc-dim --ds-c-line --ds-r-3 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-hit --ds-fs-2 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-r-1 --ds-sp-6 --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-c-accent-deep --ds-fs-1 --ds-fs-6 --ds-c-danger --ds-c-surface */
+:root {
+  --ds-hair-6: 6px;
+  --ds-sp-2: 8px;
+  --ds-sp-1: 4px;
+  --background-modifier-border: #D2D2D2;
+  --background-primary: #F0F0F0;
+  --text-normal: #2A2A2A;
+  --text-faint: #8A8A8A;
+  --ds-c-line-soft: #dcdcdc;
+  --ds-fs-5: 20px;
+  --ds-fs-small: var(--ds-fs-2);
+  --text-muted: #636363;
+  --ds-hair-14: 14px;
+  --ds-sp-3: 12px;
+  --ds-hair-10: 10px;
+  --background-primary-alt: #F5F5F5;
+  --background-modifier-hover: #DFDFDF;
+  --ds-hair-2: 2px;
+  --background-modifier-active: #D7D7D7;
+  --background-secondary: #EAEAEA;
+  --ds-fs-title: var(--ds-fs-4);
+  --ds-fs-meta: var(--ds-fs-1);
+  --ds-fs-display: var(--ds-fs-6);
+  --ds-ico-2: 16px;
+  --ds-fs-body: var(--ds-fs-3);
+  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --ds-sp-4: 16px;
+  --ds-sp-7: 32px;
+  --hc-ink: var(--text-normal);
+  --hc-sub: var(--text-muted);
+  --hc-dim: var(--text-faint);
+  --ds-c-line: #d2d2d2;
+  --ds-r-3: 12px;
+  --ds-r-2: 8px;
+  --ds-c-accent: #6B8CA8;
+  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --ds-hit: 26px;
+  --ds-fs-2: 12px;
+  --ds-fs-4: 16px;
+  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ds-lh-title: 1.35;
+  --ds-sp-sm: var(--ds-sp-2);
+  --ds-r-chip: 6px;
+  --ds-dur-1: 120ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-color-accent: var(--ds-c-accent);
+  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
+  --ds-color-accent-deep: var(--ds-c-accent-deep);
+  --ds-sp-md: var(--ds-sp-3);
+  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --ds-r-1: 4px;
+  --ds-sp-6: 24px;
+  --ds-sp-5: 20px;
+  --ds-ico-3: 24px;
+  --ds-fs-3: 14px;
+  --ds-c-accent-deep: #4F7490;
+  --ds-fs-1: 11px;
+  --ds-fs-6: 24px;
+  --ds-c-danger: #A26653;
+  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+}
+/* 搜索行 */
+.hdd-search-row {
+    display: flex;
+    gap: var(--ds-hair-6);
+    margin-bottom: var(--ds-sp-2);
+    align-items: center;
+}
+.hdd-search-input {
+    flex: 1;
+    padding: var(--ds-sp-1) var(--ds-sp-2);
+    border-radius: 4px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    font-size: 0.9em;
+    min-width: 0;
+}
+.hdd-search-input::placeholder {
+    color: var(--text-faint);
+}
+.hdd-search-input:focus {
+    border-color: var(--interactive-accent);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+/* 按钮行 */
+.hdd-browser-btnrow {
+    display: flex;
+    gap: var(--ds-hair-6);
+    flex-wrap: wrap;
+}
+/* 选择辅助行（全选 / 取消全选 / 全选组）：仅多选模式开启时显示 */
+.hdd-select-row {
+    padding: 0 0 var(--ds-hair-6);
+    border-bottom: 1px solid var(--ds-c-line-soft);
+}
+/* 批12：.hdd-batch-row 多波定义已并入末波 */
+
+/* 批12：.hdd-batch-label 多波定义已并入末波 */
+
+/* 统计信息区：容器卡 + 白底指标格（2026-10-17 卡片式改造）
+   只调结构（分层 / 圆角 / 间距 / 字阶），颜色沿用主题变量与既有 --hdd-* 语义色 */
+.hdd-browser-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.hdd-section-ignored .hdd-section-toggle {
+    color: var(--text-faint);
+}
+.hdd-ignored-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-1) var(--ds-hair-14);
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.hdd-ignored-title {
+    font-size: 0.85em;
+    color: var(--text-muted);
+    font-style: italic;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* 过滤标签 */
+.hdd-filter-tag {
+    font-size: 0.8em;
+    color: var(--text-muted);
+    margin-left: var(--ds-sp-2);
+    font-weight: normal;
+}
+/* 空状态 */
+.hdd-browser-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+}
+/* Section titles */
+.hdd-section-title {
+    padding: var(--ds-sp-3) var(--ds-hair-14) var(--ds-hair-10);
+    font-size: 0.9em;
+    font-weight: 600;
+    border-bottom: 1px solid var(--background-modifier-border);
+    margin-top: var(--ds-hair-6);
+    /* 给 section 之间明显留白 */
+    background: var(--background-primary-alt);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+}
+.hdd-section-exact { color: var(--hdd-gutter-exact); }
+.hdd-section-similar { color: var(--hdd-gutter-similar); }
+/* 移动端：分区标题**不吸顶**（2026-11-15 OD-07）。
+   吸顶块本身 ~40px + 不透明底 + 描边，手机一屏本来就矮，滚动时它一直压住
+   列表最上面一行 —— 用户原话「那个分组会一直悬挂跟随滚动导致遮挡底下的列表显示」。
+   桌面保留吸顶（屏幕高、列表长，需要「我在哪个分区」的位置感）。
+   这里用 body.is-mobile 提高特异性，压住上面的 position: sticky。 */
+body.is-mobile .hdd-section-title {
+    position: static;
+}
+/* Duplicate group */
+.hdd-dup-group {
+    border-bottom: 1px solid var(--background-modifier-border);
+    /* 组之间留出呼吸感，同时提高一屏可见条数 */
+    margin: var(--ds-sp-1) var(--ds-sp-2);
+    border-radius: 6px;
+    background: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+    transition: box-shadow 150ms ease, background 150ms ease, border-color 150ms ease;
+    position: relative;
+}
+.hdd-dup-group:hover {
+    border-color: var(--interactive-accent);
+}
+.hdd-group-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-2) var(--ds-sp-3);
+    cursor: pointer;
+    user-select: none;
+    transition: background 100ms ease;
+    /* 标题与胶囊已改为纵向两行，组头不再需要换行 */
+    flex-wrap: nowrap;
+    border-radius: 6px 6px 0 0;
+    position: relative;
+}
+/* 激活指示条：hover 时左侧出现柔和色条（不影响布局） */
+.hdd-group-header::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 8px; bottom: 8px;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: transparent;
+    transition: background 150ms ease;
+}
+.hdd-group-header:hover::before {
+    background: var(--interactive-accent);
+}
+.hdd-group-header:hover {
+    background: var(--background-modifier-hover);
+}
+.hdd-toggle {
+    font-size: 0.85em;
+    color: var(--text-muted);
+    width: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: color 150ms, transform 150ms;
+}
+.hdd-group-header:hover .hdd-toggle {
+    color: var(--interactive-accent);
+}
+.hdd-group-checkbox {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 3px;
+    margin-right: var(--ds-hair-2);
+    cursor: pointer;
+    width: 14px;
+    height: 14px;
+    /* 默认隐藏：由「多选」按钮触发后才显示 */
+    display: none;
+}
+/* 多选模式：点击「多选」按钮后，组复选框与单条复选框才显示 */
+.hdd-multiselect .hdd-group-checkbox {
+    display: inline-block;
+}
+/* 标题区：独占一行，长标题最多三行截断（完整内容走 tooltip） */
+.hdd-group-title {
+    font-size: 0.9em;
+    font-weight: 500;
+    line-height: 1.4;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+/* 标题 + 信息胶囊的纵向容器 */
+.hdd-group-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-1);
+}
+/* 信息胶囊行：与标题分列两行，右对齐 */
+.hdd-group-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ds-hair-6);
+    flex-wrap: wrap;
+}
+/* 动作行 = 卡片页脚（批20）：读完标题→列表之后才给动作，统一右对齐。
+   原来是「展开体顶部、左对齐」，与内容同权重混排，看着像另一段正文，
+   而且动作会跟着列表一起滚动到看不见的地方。 */
+.hdd-group-actions-row {
+    display: flex;
+    gap: var(--ds-hair-6);
+    padding: var(--ds-sp-2) var(--ds-sp-3) var(--ds-hair-10);
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    border-top: 1px solid var(--ds-c-line-soft);
+    border-radius: 0 0 6px 6px;
+}
+.hdd-group-actions-row:empty {
+    display: none;
+}
+.hdd-file-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+/* 列表项之间细微分隔线，营造节奏感 */
+.hdd-file-list > .hdd-file-item + .hdd-file-item {
+    border-top: 1px solid var(--background-modifier-border);
+}
+/* 批12：.hdd-file-item 多波定义已并入末波 */
+
+/* 同文档内重复（同一文档出现多次）：左侧竖条 + 底色，与跨文档重复区分 */
+.hdd-file-item.is-same-doc {
+    background: var(--background-modifier-hover);
+    box-shadow: inset 2px 0 0 var(--hdd-gutter-similar);
+}
+/* 批12：.hdd-file-item:hover 多波定义已并入末波 */
+.hdd-file-item:active {
+    background: var(--background-modifier-active);
+}
+.hdd-file-item:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -2px;
+}
+/* 短暂点击闪烁反馈（跳转后给用户视觉确认） */
+.hdd-file-item.hdd-flash {
+    animation: hdd-flash 1.4s ease;
+}
+/* 批12：.hdd-file-path 多波定义已并入末波 */
+
+.hdd-file-line {
+    font-size: 0.8em;
+    color: var(--text-faint);
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--background-modifier-hover);
+}
+/* 行号：同文档多处重复时，路径相同，靠行号定位到具体哪一处 */
+.hdd-file-loc {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+/* 每条重复前的小灰层级徽标（H1~H6）：字号小于标题，灰色，方便判断标题等级 */
+/* Similar subgroup */
+.hdd-similar-group {
+    border-left: 2px solid var(--hdd-gutter-similar);
+    margin-left: var(--ds-sp-1);
+}
+/* 完全重复组：红色左边框强提示，与相似组橙色形成视觉分级 */
+.hdd-exact-group {
+    border-left: 3px solid var(--hdd-warn-border);
+}
+.hdd-exact-group:hover {
+    border-color: var(--hdd-warn-border);
+}
+/* 相似度 / 完全一致 徽标 */
+
+/* 搜索命中关键词高亮 */
+.hdd-dup-group mark,
+.hdd-dup-list mark {
+    background: var(--text-highlight-bg, rgba(255, 221, 87, 0.5));
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 1px;
+}
+.hdd-similar-subgroup {
+    margin: var(--ds-sp-1) 0;
+    padding: var(--ds-sp-1) 0;
+    border-bottom: 1px dotted var(--background-modifier-border);
+}
+.hdd-similar-subgroup:last-child {
+    border-bottom: none;
+}
+.hdd-similar-subtitle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-hair-6);
+    padding: var(--ds-hair-2) 0;
+}
+.hdd-similar-title-text {
+    font-size: 0.85em;
+    font-weight: 500;
+    font-style: italic;
+}
+/* Footer */
+.hdd-browser-footer {
+    padding: var(--ds-sp-2) var(--ds-sp-3);
+    border-top: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+}
+.hdd-browser-footer-text {
+    font-size: 0.75em;
+    color: var(--text-faint);
+}
+.hdd-browser-footer-link {
+    font-size: 0.75em;
+    color: var(--text-accent);
+    cursor: pointer;
+    text-decoration: underline;
+    margin-left: var(--ds-sp-1);
+}
+.hdd-browser-footer-link:hover {
+    color: var(--text-accent-hover);
+}
+.is-mobile .hdd-search-row {
+    flex-wrap: wrap;
+}
+.is-mobile .hdd-search-input {
+    font-size: var(--ds-fs-title); /* 防止 iOS 缩放 */
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+    min-height: 34px;
+}
+.is-mobile .hdd-browser-btnrow {
+    gap: var(--ds-sp-1);
+}
+.is-mobile .hdd-batch-row {
+    gap: var(--ds-sp-1);
+}
+.is-mobile .hdd-group-header {
+    padding: var(--ds-sp-2) var(--ds-sp-2);
+    gap: var(--ds-sp-1);
+}
+/* 批12：.is-mobile .hdd-file-item 多波定义已并入末波 */
+
+.is-mobile .hdd-file-path {
+    font-size: 0.9em;
+}
+/* 统计信息移动端：内层字号已改显式 px，不再随 em 级联缩小，需单独下调 */
+.is-mobile .hdd-browser-stats {
+    gap: var(--ds-sp-2);
+}
+/* ===== 批量操作栏 ===== */
+.hdd-batch-row {
+    padding: var(--ds-sp-2) 0 0;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ds-hair-6);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--ds-c-line-soft);
+    margin-top: var(--ds-sp-1);
+}
+.hdd-batch-label {
+    font-size: 0.85em;
+    color: var(--text-muted);
+    margin-right: var(--ds-sp-1);
+    font-weight: 500;
+    user-select: none;
+}
+/* 文件列表复选框（默认隐藏，多选模式才显示） */
+.hdd-checkbox {
+    margin-right: var(--ds-hair-6);
+    cursor: pointer;
+    flex-shrink: 0;
+    accent-color: var(--interactive-accent);
+    display: none;
+}
+.hdd-multiselect .hdd-checkbox {
+    display: inline-block;
+}
+/* 批12：.hdd-file-item 多波定义已并入末波 */
+
+.hdd-file-item:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+    border-radius: 4px;
+}
+.hdd-file-path {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--text-accent);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-all;
+    line-height: 1.35;
+}
+/* ===== 移动端触控增强 ===== */
+
+/* 浏览器面板 — 条目增加触摸高度、防止误触 */
+.is-mobile .hdd-file-item {
+    min-height: 44px;
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+}
+/* 浏览器面板 — 点击状态反馈 */
+.is-mobile .hdd-file-item:active {
+    background: var(--background-modifier-active);
+}
+/* 浏览器批量操作按钮 */
+.is-mobile .hdd-batch-row button {
+    min-height: 34px;
+    padding: var(--ds-sp-1) var(--ds-sp-3);
+}
+/* 滚动动量回弹 */
+.is-mobile .hdd-browser-scroll,
+.is-mobile .diff-lines,
+.is-mobile .hdd-ignored-list {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+/* ===== 跳转后临时高亮（字数视图搜索跳转 / 大纲跳转时短暂标出对应内容，约 1.8s 自动消退） ===== */
+/* 编辑器：CM line 装饰加到 .cm-line；阅读视图：加到渲染后的 heading 元素。
+   用专用类 .hdd-jump-flash，避免与 .hdd-file-item.hdd-flash 的动画关键帧冲突。 */
+.hdd-jump-flash {
+    background-color: var(--text-highlight-bg, rgba(255, 212, 0, 0.32)) !important;
+    border-radius: 4px;
+    transition: background-color 400ms ease;
+}
+/* ── 重复大纲浏览器卡体（2026-11-02）── */
+.hdd-browser-headcard {
+    margin: 0 0 var(--ds-sp-2);
+}
+.hdd-browser-headbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+}
+.hdd-browser-headbody .hdd-search-row {
+    margin-bottom: 0;
+}
+/* 批 23：分组标签与下拉的口径移到文件末（下拉改通用件） */
+
+/* 批次 4 / F4-1：组卡「为什么算重复」判据 + 原始标题对照 */
+.hdd-dup-reason{margin:6px 10px 8px;border:1px solid var(--background-modifier-border);border-radius:8px;background:var(--background-secondary);font-size: var(--ds-fs-meta)}
+.hdd-dup-reason>summary{padding:6px 10px;cursor:pointer;list-style:none;color:var(--text-muted)}
+.hdd-dup-reason>summary::-webkit-details-marker{display:none}
+.hdd-dup-reason>summary:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:1px}
+.hdd-dup-reason-text{padding:0 10px 6px;line-height:1.55;color:var(--text-normal)}
+.hdd-dup-reason-originals{padding:0 10px 8px;display:flex;flex-direction:column;gap:3px}
+.hdd-dup-reason-label{color:var(--text-faint);font-size:var(--ds-fs-meta)}
+.hdd-dup-reason-original{color:var(--text-muted);word-break:break-word;line-height:1.45}
+/* 批：.hdd-board 多波定义已并入末波 */
+/* 批：.hdd-board-head 多波定义已并入末波 */
+/* 批：.hdd-board-title 多波定义已并入末波 */
+/* 批：.hdd-board-filters 多波定义已并入末波 */
+/* 批：.hdd-board-chip 多波定义已并入末波 */
+/* 批：.hdd-board-chip.is-on 多波定义已并入末波 */
+/* 批：.hdd-board-next 多波定义已并入末波 */
+.hdd-board-next-main{flex:1 1 240px;min-width:0}
+/* 批：.hdd-board-next-title 多波定义已并入末波 */
+/* 批：.hdd-board-next-body 多波定义已并入末波 */
+/* 批：.hdd-board-next-cta 多波定义已并入末波 */
+.hdd-board-next-cta:hover{filter:brightness(1.1)}
+/* 竖排单列：一行一张卡（用户明确要求，不要再做两列并排） */
+/* 批次07 节奏：看板原来是一张接一张的等宽卡，一路竖排到底 —— 视线没有起伏，
+   再好看的单卡叠十张也累。改成瀑布式两栏（列宽 320px 起，窄栏自动落回一栏），
+   卡高不同自然错落；顶部「下一步 + 四格统计条」仍是通栏，形成「通栏—双栏」的节奏。 */
+/* 批次22：看板容器 multicol -> grid。
+   multicol 的 break-inside:avoid 会在列底留洞（实机截图左栏那片空白就是它），
+   列宽由 columns 推出来、断点不受控，601-719px 之间还会挤成两个 300px 窄栏。 */
+.hdd-board-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+}
+.hdd-board-grid > .hdd-board-card {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    margin: 0 0 var(--ds-sp-3);
+}
+/* 2026-12-08 批2 合并：这一族此前被 L13873 与 L16500 两处覆盖过三轮，
+   最终生效值是三处拼出来的（白底/圆角 16/无内距来自第三层，1px 边框来自第一层，
+   头内距与分割线来自第三层，标题字号被第三层从 fs-body 压成 fs-small）。
+   现在把终态写在这一处，另两处删除 —— 以后改这张卡只看这里。
+   终态：白底 + 1px 边框 + 16px 圆角 + 卡片本身无内距（内距交给 __head 与 __body）+ 阴影 + 裁溢出。 */
+.hdd-board-card{border:1px solid var(--background-modifier-border);border-radius:16px;background:var(--background-primary);padding:0;min-width:0;box-shadow:var(--hd-shadow-1);overflow:hidden}
+.hdd-board-card-head{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;padding:12px 15px 10px;margin-bottom:0;border-bottom:1px solid var(--background-modifier-border);min-width:0}
+.hdd-board-card-title{font-size:var(--ds-fs-small);font-weight:700;color:var(--text-normal);flex:0 0 auto}
+/* 批次23：hint 一律单行省略（全文在 title 里）。原来它随宽度折两三行，
+   每张卡头部高度都不同，一排卡片顶边就对不齐。 */
+.hdd-board-card-hint{font-size:var(--ds-fs-meta);color:var(--text-faint);margin-left:auto;text-align:right;line-height:1.5;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdd-board-card-body{display:flex;flex-direction:column;gap:4px;padding:11px 15px 12px}
+/* 卡片折叠态（2026-11-15 OD-14 ①）：收起后只留标题 + hint（hint 就是完整摘要，不省略） */
+.hdd-board-card-body.is-hidden{display:none}
+.hdd-board-card.is-collapsed .hdd-board-card-head{margin-bottom:0;border-bottom:none}
+.hdd-board-card-toggle,.hdd-board-card-move{flex:0 0 auto;width:18px;height:18px;padding:0;line-height:1;font-size:var(--ds-fs-meta);border:none;background:transparent;color:var(--text-faint);border-radius:4px;cursor:pointer}
+.hdd-board-card-toggle:hover,.hdd-board-card-move:hover{background:var(--background-modifier-hover);color:var(--text-normal)}
+.hdd-board-card-toggle:focus-visible,.hdd-board-card-move:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:1px}
+/* 批：.hdd-board-row 多波定义已并入末波 */
+/* 可下钻的条形（2026-11-15 OD-14 ②）：整行可点，右侧 › 说明它能点 */
+.hdd-board-row.is-clickable{cursor:pointer;border-radius:4px}
+.hdd-board-row.is-clickable:hover{background:var(--background-modifier-hover)}
+.hdd-board-row.is-clickable:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:1px}
+.hdd-board-row-go{flex:0 0 auto;color:var(--text-faint);font-size:var(--ds-fs-small)}
+.hdd-board-row-label{flex:0 0 auto;min-width:44px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 261202：横条只留给「长名称的分布」（领域/诊断）。去掉灰轨道的进度条观感，
+   颜色收进 accent 一族，避免蓝/紫/绿多色同时出现（色彩滥用）。 */
+/* 批：.hdd-board-row-track 多波定义已并入末波 */
+/* 批：.hdd-board-row-fill 多波定义已并入末波 */
+/* 批：.hdd-board-row-fill.is-muted 多波定义已并入末波 */
+/* 批：.hdd-board-row-fill.is-high 多波定义已并入末波 */
+.hdd-board-row-value{flex:0 0 auto;min-width:26px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-normal)}
+/* 0 与「无」是同一件事：数值位降一档，不让 0 抢走正常值的墨色 */
+.hdd-board-row-value.is-zero{color:var(--text-faint);font-weight:500}
+.hdd-board-row-note{flex:0 0 auto;font-size: var(--ds-fs-meta);color:var(--text-faint)}
+.hdd-board-list{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+/* 批：.hdd-board-list-item 多波定义已并入末波 */
+.hdd-board-list-item:hover{background:var(--background-modifier-hover)}
+.hdd-board-list-title{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-normal)}
+.hdd-board-list-file{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-faint);font-size: var(--ds-fs-meta)}
+.hdd-board-preview{margin:2px 0 4px 26px;padding:6px 8px;border-left:2px solid var(--hd-blue);background:var(--background-primary);border-radius:0 4px 4px 0;font-size:var(--ds-fs-meta);line-height:1.6;color:var(--text-muted);white-space:pre-wrap;max-height:220px;overflow:auto}
+.hdd-board-preview-text{white-space:pre-wrap}
+.hdd-board-preview-foot{display:flex;align-items:center;gap:8px;margin-top:6px}
+.hdd-board-preview-btn{height:22px;padding:0 8px;border-radius:4px;border:1px solid var(--background-modifier-border);background:transparent;color:var(--text-normal);font-size:var(--ds-fs-meta);cursor:pointer}
+.hdd-board-preview-meta{font-size: var(--ds-fs-meta);color:var(--text-faint)}
+/* 批：.hdd-board-list-item 多波定义已并入末波 */
+/* 键盘可达：看板里每一行都能 Tab 到、Enter/空格触发 */
+.hdd-board-list-item:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:-2px}
+/* 行尾「↗ 直接打开」，不必先展开；桌面小一号，触屏按下面一档放大 */
+.hdd-board-open{flex:0 0 auto;width:18px;height:18px;padding:0;border:none;border-radius:4px;background:transparent;color:var(--text-faint);font-size:var(--ds-fs-meta);line-height:1;cursor:pointer}
+.hdd-board-open:hover{background:var(--background-modifier-hover);color:var(--text-normal)}
+/* 高分文档展开出来的章节清单 */
+.hdd-board-sublist{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px 20px;padding-left:6px;border-left:2px solid var(--background-modifier-border);max-height:220px;overflow:auto}
+/* 结构体检明细 / 全库检索（2026-11-11 加） */
+.hdd-board-more{align-self:flex-start;height:22px;padding:0 8px;border-radius:4px;border:1px solid var(--background-modifier-border);background:transparent;color:var(--text-muted);font-size:var(--ds-fs-meta);cursor:pointer}
+.hdd-board-more:hover{background:var(--background-modifier-hover);color:var(--text-normal)}
+.hdd-board-issues{display:flex;flex-direction:column;gap:2px}
+.hdd-board-search{display:flex;gap:6px;margin-bottom:4px}
+.hdd-board-search-input{flex:1 1 auto;min-width:0;height:26px;padding:0 8px;border-radius:4px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-normal);font-size:var(--ds-fs-meta)}
+.hdd-board-search-input:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:-1px}
+.hdd-board-search-results{display:flex;flex-direction:column;gap:2px}
+/* 标题链接健康 / 领域评分榜（2026-11-11 加） */
+.hdd-board-seg{display:flex;gap:6px;align-self:flex-start;margin:2px 0 6px;width:100%}
+.hdd-board-domain-rank{display:flex;flex-direction:column;gap:1px}
+.hdd-board-domain-row .hdd-board-list-file{max-width:52%}
+.hdd-board-sublist.hdd-board-empty{display:block;font-size:var(--ds-fs-meta)}
+/* ============================================================
+   体检中心（3.0 序5，2026-11-17）
+   四张指标卡可点筛选 + 一张待处理队列卡；全部走主题变量，不写裸色。
+   ============================================================ */
+.hdd-hc {
+    padding: 10px 12px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-14);
+    container-type: inline-size;
+}
+/* Obsidian 给所有 button 写死 height: var(--input-height)；这里只放大点击区，不改字号 */
+.hdd-hc-run {
+    height: auto;
+    min-height: 30px;
+    padding: var(--ds-sp-1) var(--ds-sp-3);
+}
+.hdd-hc-run.is-busy {
+    opacity: 0.7;
+}
+/* 2026-12-08 批4：.hdd-hc-progress 的多波定义已并入末波 */
+
+.hdd-hc-progress:empty {
+    display: none;
+}
+.hdd-hc-metric.is-na {
+    opacity: 0.55;
+}
+.hdd-hc-metric:focus-visible,
+.hdd-hc-row:focus-visible,
+.hdd-hc-fixed-head:focus-visible,
+.hdd-hc-chip.is-link:focus-visible,
+.hdd-hc-drill:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+/* 2026-12-08 批4：.hdd-hc-metric-chips 的多波定义已并入末波 */
+
+.hdd-hc-chip {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--background-modifier-hover);
+    color: var(--text-muted);
+    font-size: var(--ds-fs-meta);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-hc-chip.is-add {
+    color: var(--hd-blue-deep);
+}
+.hdd-hc-chip.is-up {
+    color: var(--text-error);
+}
+.hdd-hc-chip.is-down {
+    color: var(--hd-ice-deep);
+}
+.hdd-hc-chip.is-link {
+    color: var(--text-accent);
+    cursor: pointer;
+}
+/* 2026-12-08 批4：.hdd-hc-drill 的多波定义已并入末波 */
+
+.hdd-hc-warn {
+    padding: var(--ds-hair-6) var(--ds-hair-10);
+    border: 1px solid var(--background-modifier-error);
+    border-radius: 8px;
+    /* ⚠️ 不能用 --background-modifier-error-rgb：那是 "r, g, b" 三元组，当颜色用会被整条丢弃 */
+    background: color-mix(in srgb, var(--text-error) 8%, transparent);
+    color: var(--hd-blue-deep);
+    font-size: var(--font-ui-smaller, 12px);
+}
+.hdd-hc-warn-line + .hdd-hc-warn-line {
+    margin-top: var(--ds-hair-2);
+}
+.hdd-hc-queue,
+.hdd-hc-fixed {
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 10px;
+    background: var(--background-primary);
+    padding: var(--ds-sp-2) var(--ds-hair-10);
+}
+.hdd-hc-queue-head,
+.hdd-hc-fixed-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--ds-sp-1);
+}
+.hdd-hc-queue-empty,
+.hdd-hc-more {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller, 12px);
+    padding: var(--ds-sp-1) var(--ds-hair-2);
+}
+.hdd-hc-fixed-title {
+    font-size: var(--font-ui-small, 13px);
+}
+.hdd-hc-fixed-toggle {
+    color: var(--text-accent);
+    font-size: var(--ds-fs-meta);
+    cursor: pointer;
+}
+.hdd-hc-fixed-head {
+    cursor: pointer;
+}
+.hdd-hc-fixed-list {
+    margin-top: var(--ds-sp-1);
+    max-height: 220px;
+    overflow: auto;
+}
+.hdd-hc-fixed-line {
+    color: var(--text-muted);
+    font-size: var(--ds-fs-small);
+    padding: 1px 0;
+    overflow-wrap: anywhere;
+}
+.hdd-hc-empty {
+    padding: var(--ds-sp-4) var(--ds-hair-14);
+    border: 1px dashed var(--background-modifier-border);
+    border-radius: 10px;
+    background: var(--background-secondary);
+}
+.hdd-hc-empty-title {
+    font-weight: 600;
+    font-size: var(--font-ui-medium, 14px);
+    margin-bottom: var(--ds-sp-1);
+}
+.hdd-hc-empty-line {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller, 12px);
+    line-height: 1.6;
+}
+.hdd-hc-empty-line.is-dim {
+    color: var(--text-faint);
+}
+/* 窄屏：指标两列、主按钮撑到 40px 触摸目标（只锁 height 会被 Obsidian 的 button 规则拉回 30px） */
+/* 批7：此处的 .hdd-hc-metrics 两列已被后面那条同条件媒体规则完整覆盖（当时还夹着一条
+   auto-fit 顶层，这条从未生效），删除；640px 下的两列由批7 查到的末条负责。 */
+@media (max-width: 640px) {
+    .hdd-hc {
+        padding: var(--ds-sp-2) var(--ds-sp-2) var(--ds-sp-7);
+    }
+
+    .hdd-hc-run {
+        height: auto;
+        min-height: 40px;
+    }
+}
+/* 体检中：进度条（3.0 序5 补，2026-11-17 用户反馈"进去很卡、不知道在干什么"） */
+.hdd-hc-bar {
+    height: 6px;
+    margin-top: var(--ds-sp-1);
+    border-radius: 999px;
+    background: var(--background-modifier-border);
+    overflow: hidden;
+}
+.hdd-hc-bar-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 999px;
+    background: var(--interactive-accent);
+    transition: width 120ms linear;
+}
+.hdd-hc-progress-text {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller, 12px);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-hc-run.is-stop {
+    color: var(--text-error);
+}
+/* 严重度筛选 chip：与「看全部」「显示更多」区分开，避免一排长得一样的胶囊 */
+.hdd-hc-chip.is-filter {
+    cursor: pointer;
+}
+.hdd-hc-chip.is-filter.is-on {
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+.hdd-hc-more.is-link {
+    color: var(--text-accent);
+    cursor: pointer;
+}
+.hdd-hc-warn-line.is-dim {
+    color: var(--text-faint);
+}
+.hdd-hc-warn-line.is-dim:before {
+    content: none;
+}
+/* ============================================================
+   暗色主题对比度兜底（2026-11-17，用户实测截图：整页发灰、CTA 像禁用）
+   根因：用户的主题把 --text-normal / --text-muted 压到 ~#7a7a7a，
+   加上原来主 CTA 没用 mod-cta（灰底灰字），整个视图看起来"没生效"。
+   这里给本视图单独定义有对比下限的文字变量：亮色主题原样，暗色主题与白色混合。
+   ============================================================ */
+body.theme-dark .hdd-hc {
+    --hc-ink: color-mix(in srgb, var(--text-normal) 62%, white);
+    --hc-sub: color-mix(in srgb, var(--text-muted) 62%, white);
+    --hc-dim: color-mix(in srgb, var(--text-faint) 52%, white);
+}
+.hdd-hc-empty-title,
+.hdd-hc-row-title,
+.hdd-hc-queue-title,
+.hdd-hc-fixed-title {
+    color: var(--hc-ink);
+}
+.hdd-hc-empty-line,
+.hdd-hc-row-meta,
+.hdd-hc-progress-text,
+.hdd-hc-queue-count,
+.hdd-hc-more,
+.hdd-hc-fixed-line {
+    color: var(--hc-sub);
+}
+.hdd-hc-empty-line.is-dim,
+.hdd-hc-warn-line.is-dim {
+    color: var(--hc-dim);
+}
+/* Obsidian 的 button 写死 height: var(--input-height)，这里只放大点击区，不改主题配色 */
+.hdd-hc-run.mod-cta,
+.hdd-hc-empty-cta {
+    height: auto;
+    min-height: 30px;
+    padding: 5px 16px;
+}
+.hdd-hc-empty-cta {
+    margin-top: var(--ds-hair-10);
+    font-weight: 600;
+}
+/* ============================================================
+   体检中心 · 队列重做（2026-11-17）：分类汇聚卡 + 任务条
+   设计语言按 obsidian-card-ui：底/卡分离、大圆角、8px 节奏、
+   一屏最多 5 张卡（4 指标 + 1 汇总）、颜色只走主题变量。
+   ============================================================ */
+/* 批14：.hdd-hc 多波定义已并入首波 */
+
+/* 2026-12-08 批4：.hdd-hc-queue 的多波定义已并入末波 */
+
+.theme-dark .hdd-hc-queue {
+    box-shadow: none;
+    border: 1px solid var(--background-modifier-border);
+}
+/* 2026-12-08 批4：.hdd-hc-queue-top 的多波定义已并入末波 */
+
+.hdd-hc-queue-titlerow {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-hair-10);
+    flex-wrap: wrap;
+}
+/* 2026-12-08 批4：.hdd-hc-queue-title 的多波定义已并入末波 */
+
+.hdd-hc-queue-count {
+    color: var(--hc-sub);
+    font-size: var(--ds-fs-small);
+    font-variant-numeric: tabular-nums;
+}
+/* 2026-12-08 批4：.hdd-hc-sevbar 的多波定义已并入末波 */
+
+.hdd-hc-sevseg.is-high { background: var(--text-error); }
+.hdd-hc-sevseg.is-medium { background: var(--hd-blue); }
+.hdd-hc-sevseg.is-low { background: var(--text-faint); }
+.hdd-hc-queue-legend {
+    display: flex;
+    gap: var(--ds-sp-3);
+    flex-wrap: wrap;
+    font-size: var(--ds-fs-meta);
+    color: var(--hc-sub);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-hc-legend::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--text-faint);
+}
+.hdd-hc-legend.is-high::before { background: var(--text-error); }
+.hdd-hc-legend.is-medium::before { background: var(--hd-blue); }
+/* 批 23：健康中心分段并入 hd-seg（改 span 时高度由通用件接管） */
+
+/* 分类卡：默认只展开一张，避免又变回一根长列表 */
+.hdd-hc-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-10);
+}
+/* 2026-12-08 批4：.hdd-hc-group 的多波定义已并入末波 */
+
+.hdd-hc-group.is-open {
+    background: var(--background-primary);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--background-modifier-border) 35%, transparent);
+}
+/* 2026-12-08 批4：.hdd-hc-group-head 的多波定义已并入末波 */
+
+.hdd-hc-group-head:hover {
+    background: var(--background-modifier-hover);
+}
+.hdd-hc-group-dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--interactive-accent);
+}
+.hdd-hc-group.is-dangling-anchor .hdd-hc-group-dot { background: var(--hd-blue); }
+.hdd-hc-group.is-invalid-link .hdd-hc-group-dot { background: var(--text-error); }
+.hdd-hc-group.is-structure .hdd-hc-group-dot { background: var(--hd-ice); }
+.hdd-hc-group-name {
+    font-size: var(--ds-fs-small);
+    font-weight: 600;
+    color: var(--hc-ink);
+}
+.hdd-hc-group-count {
+    min-width: 22px;
+    text-align: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--background-modifier-hover);
+    color: var(--hc-sub);
+    font-size: var(--ds-fs-meta);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-hc-group-mix {
+    display: inline-flex;
+    gap: var(--ds-sp-1);
+    flex-wrap: wrap;
+}
+.hdd-hc-group-mix .hdd-hc-chip.is-high { color: var(--text-error); }
+.hdd-hc-group-mix .hdd-hc-chip.is-medium { color: var(--hd-blue); }
+.hdd-hc-group-chev {
+    margin-left: auto;
+    color: var(--text-accent);
+    font-size: var(--ds-fs-meta);
+}
+.hdd-hc-group-drill {
+    color: var(--text-accent);
+    font-size: var(--ds-fs-meta);
+    cursor: pointer;
+}
+/* 2026-12-08 批4：.hdd-hc-group-body 的多波定义已并入末波 */
+
+.hdd-hc-filegroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-1);
+}
+/* 2026-12-08 批4：.hdd-hc-file 的多波定义已并入末波 */
+
+/* 2026-12-08 批4：.hdd-hc-file-icon 的多波定义已并入末波 */
+
+.hdd-hc-file-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hdd-hc-file-count {
+    flex: 0 0 auto;
+    color: var(--hc-dim);
+    font-variant-numeric: tabular-nums;
+}
+/* 2026-12-08 批4：.hdd-hc-task 的多波定义已并入末波 */
+
+.hdd-hc-task:hover {
+    background: var(--background-modifier-hover);
+}
+.hdd-hc-task-rail {
+    flex: 0 0 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--text-faint);
+}
+.hdd-hc-task.is-high .hdd-hc-task-rail { background: var(--text-error); }
+.hdd-hc-task.is-medium .hdd-hc-task-rail { background: var(--hd-blue); }
+.hdd-hc-task-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+}
+/* 2026-12-08 批4：.hdd-hc-task-title 的多波定义已并入末波 */
+
+.hdd-hc-task-meta {
+    display: flex;
+    gap: var(--ds-hair-6);
+    align-items: center;
+    color: var(--hc-dim);
+    font-size: var(--ds-fs-meta);
+}
+.hdd-hc-task-kind {
+    padding: 0 var(--ds-hair-6);
+    border-radius: 999px;
+    background: var(--background-modifier-hover);
+    color: var(--hc-sub);
+}
+/* 2026-12-08 批4：.hdd-hc-task-go 的多波定义已并入末波 */
+
+.hdd-hc-task:hover .hdd-hc-task-go { opacity: 1; }
+.hdd-hc-group-head:focus-visible,
+.hdd-hc-task:focus-visible,
+.hdd-hc-group-drill:focus-visible,
+.hdd-hc-more:focus-visible,
+.hdd-hc-chip.is-link:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+/* 分类卡 / 任务条的对比度沿用同一套 --hc-* 变量（2026-11-17 补：用户低对比主题实测） */
+.hdd-hc-group-name,
+.hdd-hc-task-title {
+    color: var(--hc-ink);
+}
+.hdd-hc-file-path,
+.hdd-hc-task-meta,
+.hdd-hc-queue-legend,
+.hdd-hc-group-chev,
+.hdd-hc-group-drill,
+.hdd-hc-more,
+.hdd-hc-task-line {
+    color: var(--hc-sub);
+}
+.hdd-hc-file-count,
+.hdd-hc-task-kind {
+    color: var(--hc-dim);
+}
+/* 分类分页（2026-11-17）：每页 2 类，任务条总量不随类别数膨胀 */
+.hdd-hc-pager {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+}
+.hdd-hc-page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    color: var(--text-accent);
+    cursor: pointer;
+    font-size: var(--ds-fs-body);
+    line-height: 1;
+}
+.hdd-hc-page-btn:hover {
+    background: var(--background-modifier-hover);
+}
+.hdd-hc-page-btn.is-disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+.hdd-hc-page-label {
+    color: var(--hc-sub);
+    font-size: var(--ds-fs-meta);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-hc-page-btn:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+/* 体检中心「导出报告」次按钮：与主 CTA「重新体检」并列但不抢强调色（3.0 序 8） */
+.hdd-hc-run.is-export {
+    color: var(--text-muted);
+}
+.hdd-hc-run.is-export:hover {
+    color: var(--text-normal);
+    border-color: var(--interactive-accent);
+}
+/* ② 列表类视图：条目上下留白 + 同层细分割线（重复浏览器 / 书籍大纲 / 字数页 / 收藏 / 短书籍） */
+.hdd-file-item {
+    font-size: 0.85em;
+    border-radius: 4px;
+    transition: background 120ms ease, color 120ms ease;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-2) var(--ds-hair-10);
+}
+.hdd-file-item + .hdd-file-item { margin-top: 4px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent); }
+/* 批：.hdd-board 多波定义已并入末波 */
+/* 批：.hdd-board-title 多波定义已并入末波 */
+/* 2026-12-08 批2：这里原有的 card-title / card-hint 两行字号覆盖已删，
+   真源统一到 L12255 起的 .hdd-board-card 族。 */
+.hdd-board-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    font-size: var(--ds-fs-small);
+    color: var(--text-muted);
+}
+.hdd-board-list-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-hair-6);
+    padding: 5px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: var(--ds-fs-small);
+}
+.hdd-board-list-item + .hdd-board-list-item { border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent); }
+.hdd-board-next-body {
+    font-size: var(--ds-fs-small);
+    color: var(--text-muted);
+    margin-top: var(--ds-hair-2);
+    line-height: 1.6;
+}
+/* ================================================================
+   261201 大纲：看板图表 + 通用列表间距令牌
+   ================================================================ */
+/* 261202 通用竖柱图（BI 打磨）：增量/评分/等级共用一套，风格统一、颜色收敛到 3 主色 */
+.hdd-board-cadence-sum { font-size: var(--ds-fs-small); color: var(--text-muted); padding-bottom: 8px; }
+.hdd-board-cols {
+    display: flex; align-items: flex-end; gap: 5px;
+    min-height: 116px; padding: 8px 2px 6px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.hdd-board-col {
+    flex: 1 0 22px; min-width: 22px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;
+    border-radius: 6px; padding: 2px 0;
+}
+.hdd-board-col.is-clickable { cursor: pointer; }
+.hdd-board-col.is-clickable:hover { background: var(--background-modifier-hover); }
+.hdd-board-col.is-active { background: color-mix(in srgb, var(--hd-blue) 16%, transparent); }
+.hdd-board-col-num {
+    min-height: 13px; font-size: var(--ds-fs-meta); font-weight: 600;
+    color: var(--text-normal); font-variant-numeric: tabular-nums;
+}
+/* 三主色：主=accent / 好=绿 / 待整=暖；未评=灰。不再蓝绿紫混用（色彩滥用） */
+.hdd-board-col-bar {
+    width: 14px; min-height: 3px;
+    border-radius: 6px 6px 2px 2px;
+    transition: height 150ms ease;
+}
+.hdd-board-col-bar.tone-accent { background: var(--hd-blue); }
+.hdd-board-col-bar.tone-good { background: var(--color-green, var(--hd-ice)); }
+.hdd-board-col-bar.tone-warn { background: var(--hdd-warn-fg, #c2410c); }
+.hdd-board-col-bar.tone-muted { background: var(--text-faint); opacity: 0.55; }
+.hdd-board-col-bar.is-empty { background: var(--background-modifier-border); opacity: 0.6; border-radius: 1px; min-height: 2px; }
+.hdd-board-col-label { font-size: var(--ds-fs-meta); color: var(--text-muted); white-space: nowrap; }
+.hdd-board-col-caption { font-size: var(--ds-fs-meta); color: var(--text-faint); padding-top: 6px; line-height: 1.5; }
+/* 增量卡：日期竖排一列 + 淡色横条（用户参考图样式），数值落在条尾 */
+.hdd-board-hbars { display: flex; flex-direction: column; gap: 3px; padding: 2px 0; }
+.hdd-board-hbar-row {
+    display: flex; align-items: center; gap: 8px;
+    height: 22px; padding: 0 4px; border-radius: 4px;
+}
+.hdd-board-hbar-row.is-clickable { cursor: pointer; }
+.hdd-board-hbar-row.is-clickable:hover { background: var(--background-modifier-hover); }
+/* 下钻高亮只染日期与数值，不改轨道底色——否则整行像一条满格条，误读数据 */
+.hdd-board-hbar-row.is-active .hdd-board-hbar-date,
+.hdd-board-hbar-row.is-active .hdd-board-hbar-num { color: var(--hd-blue-deep); font-weight: 600; }
+.hdd-board-hbar-date {
+    flex: 0 0 34px; font-size: var(--ds-fs-meta); color: var(--text-muted);
+    font-variant-numeric: tabular-nums; text-align: right;
+}
+.hdd-board-hbar-track {
+    flex: 1 1 auto; height: 14px; display: flex; align-items: center;
+    border-left: 1px solid var(--background-modifier-border);
+    background-image: repeating-linear-gradient(
+        to right, transparent 0,
+        transparent calc(25% - 1px),
+        color-mix(in srgb, var(--background-modifier-border) 40%, transparent) calc(25% - 1px),
+        color-mix(in srgb, var(--background-modifier-border) 40%, transparent) 25%
+    );
+}
+.hdd-board-hbar-fill {
+    flex: 0 0 auto; height: 100%;
+    background: color-mix(in srgb, var(--hd-blue) 34%, transparent);
+    border-radius: 2px;
+}
+.hdd-board-hbar-row.is-active .hdd-board-hbar-fill {
+    background: color-mix(in srgb, var(--hd-blue) 55%, transparent);
+}
+.hdd-board-hbar-num {
+    flex: 0 0 auto; margin-left: 5px; font-size: var(--ds-fs-meta);
+    color: var(--hd-blue-deep); font-variant-numeric: tabular-nums;
+}
+.hdd-board-hbar-num.is-zero { color: var(--text-faint); opacity: 0.6; }
+/* 批次21（看板实机验收）：连续零值折叠行 —— 只占一行高，不当柱子读 */
+.hdd-board-hbar-gap {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    height: 18px; padding: 0 4px; border-radius: 4px;
+    font-size: var(--ds-fs-meta); color: var(--text-faint);
+    background: color-mix(in srgb, var(--background-modifier-border) 22%, transparent);
+}
+.hdd-board-hbar-gap-range { font-variant-numeric: tabular-nums; }
+.hdd-board-hbar-gap-text { opacity: 0.85; }
+/* 空档的数值位给一个短横：0 与「没有」在这张图里是同一件事，不必再念一遍 0 */
+.hdd-board-col-num.is-zero { color: var(--text-faint); font-weight: 500; opacity: 0.65; }
+.hdd-board-hbar-caption { font-size: var(--ds-fs-meta); color: var(--text-faint); padding-top: 8px; line-height: 1.5; }
+/* ===== 重复大纲浏览器 · R3 参考稿对齐（2026-12-05） =====
+   1) ▸/▾ 字符与 🔍/✨ 换成 Lucide 线性图标：caret 与空态图标给统一尺寸；
+   2) 图标容器只做对齐，不改颜色（仍走主题变量）；
+   3) 完全重复组在 ≥640px 双列，窄栏（侧栏/移动端）保持单列。 */
+
+.hdd-toggle,
+.hdd-section-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+.hdd-toggle svg,
+.hdd-section-toggle svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.8;
+    color: var(--text-muted);
+}
+/* 完全重复组的两列规则：见文件末「批47」一节（按面板宽度做容器查询，不再按窗口宽度） */
+
+/* 分区折叠（2026-12-08 批2 补）
+   这条规则此前根本不存在：TS 里加了 hdd-section-collapsed 却没有任何样式，
+   实际隐藏全靠内联 style.display，等于状态有两个来源。
+   用 .grid.hdd-section-collapsed 提特异性压过上面的 display:grid，不加 !important。 */
+.hdd-section-collapsed {
+    display: none;
+}
+.hdd-exact-grid.hdd-section-collapsed {
+    display: none;
+}
+.hdd-board-next-ico {
+    display: inline-flex;
+    align-items: center;
+    margin-right: var(--ds-hair-6);
+    color: var(--text-accent);
+    vertical-align: -1px;
+}
+.hdd-board-next-ico svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.7;
+}
+.hdd-board-card-toggle,
+.hdd-board-card-move,
+.hdd-board-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.hdd-board-card-toggle svg,
+.hdd-board-card-move svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.9;
+}
+.hdd-board-open svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.9;
+}
+/* 2026-12-08 批4：.hdd-hc-drill 的多波定义已并入末波 */
+.hdd-hc-drill svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 1.9;
+}
+.hdd-hc-delta-ico {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 1px;
+}
+.hdd-hc-delta-ico svg {
+    width: 10px;
+    height: 10px;
+    stroke-width: 2;
+}
+.hdd-hc-warn-ico {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 5px;
+    vertical-align: -1px;
+}
+.hdd-hc-warn-ico svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.8;
+}
+.hdd-hc-file-icon {
+    color: var(--text-accent);
+    display: inline-flex;
+    align-items: center;
+    margin-right: var(--ds-sp-1);
+}
+.hdd-hc-file-icon svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.9;
+}
+.hdd-hc-task-go {
+    flex: 0 0 auto;
+    align-self: center;
+    color: var(--text-accent);
+    font-size: var(--ds-fs-small);
+    opacity: 0.55;
+    display: inline-flex;
+    align-items: center;
+}
+.hdd-hc-task-go svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.9;
+}
+.hdd-hc-strip {
+    display: flex;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--background-modifier-border);
+    background: rgba(247, 250, 251, .6);
+}
+.hdd-hc-cell {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--ds-hair-10) var(--ds-sp-4) var(--ds-sp-3);
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-hair-6);
+}
+.hdd-hc-cell + .hdd-hc-cell { border-left: 1px solid var(--background-modifier-border); }
+.hdd-hc-cell b { font-size: var(--ds-fs-display); font-weight: 700; color: var(--text-accent); font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+.hdd-hc-cell span { font-size: var(--ds-fs-meta); color: var(--text-faint); white-space: nowrap; }
+.hdd-hc-cell.is-high b { color: var(--text-error); }
+.hdd-hc-cell.is-mid b { color: var(--hd-blue); }
+.hdd-hc-cell.is-low b { color: var(--text-muted); }
+.hdd-hc-progress {
+    flex: 1 1 100%;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller, 12px);
+    padding: 0 18px 12px;
+}
+/* ---------- 体检中心：指标卡（图标块 + 百分比大字） ---------- */
+/* 2026-12-08 批3：本族原为三波增量叠加（L12480 结构 / L12816 令牌化 / 此处重构），
+   同一属性分写在 3 处、改一处不生效；现按各属性终值收敛为单一定义。 */
+.hdd-hc-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 9px;
+    flex: 0 0 auto;
+}
+.hdd-hc-metric {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 3px 8px;
+    align-items: center;
+    padding: 12px 12px 11px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    background: var(--background-primary);
+    box-shadow: var(--hd-shadow-1);
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+    cursor: pointer;
+    min-width: 0;
+}
+.hdd-hc-metric:hover {
+    transform: translateY(-1px);
+    border-color: var(--background-modifier-border-hover);
+}
+.hdd-hc-metric.is-active {
+    border-color: var(--interactive-accent);
+    box-shadow: 0 0 0 2px rgba(107, 140, 168, .16), 0 8px 20px -14px rgba(38, 62, 80, .35);
+}
+.hdd-hc-metric-mark {
+    grid-column: 1;
+    grid-row: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+}
+.hdd-hc-metric-mark svg { width: 14px; height: 14px; }
+.hdd-hc-metric-label {
+    grid-column: 2;
+    grid-row: 1;
+    color: var(--hc-sub);
+    font-size: var(--ds-fs-meta);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.hdd-hc-metric-value {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: var(--ds-hair-6);
+    color: var(--hc-ink);
+    font-size: var(--ds-fs-display);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.6px;
+    font-variant-numeric: tabular-nums;
+}
+.hdd-hc-metric-ratio {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 1px;
+    color: var(--hc-dim);
+    font-size: var(--ds-fs-meta);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.hdd-hc-metric-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-hair-6);
+    margin-top: 7px;
+    grid-column: 1 / -1;
+    grid-row: 4;
+}
+.hdd-hc-drill {
+    display: inline-flex;
+    margin-top: var(--ds-hair-6);
+    color: var(--text-accent);
+    font-size: var(--ds-fs-meta);
+    cursor: pointer;
+    align-items: center;
+    gap: var(--ds-hair-2);
+    grid-column: 1 / -1;
+    grid-row: 5;
+}
+/* 五枚色块，全部落在蓝白系里（禁绿禁赭）：石蓝 / 深青蓝 / 冰青 / 灰蓝 / 雾蓝 */
+.hdd-hc-metric:nth-child(1) .hdd-hc-metric-mark { background: rgba(107, 140, 168, .14); color: #4f7490; }
+.hdd-hc-metric:nth-child(2) .hdd-hc-metric-mark { background: rgba(79, 116, 144, .13); color: #41647e; }
+.hdd-hc-metric:nth-child(3) .hdd-hc-metric-mark { background: rgba(111, 168, 160, .15); color: #3f7d71; }
+.hdd-hc-metric:nth-child(4) .hdd-hc-metric-mark { background: rgba(154, 165, 173, .16); color: #5f6b73; }
+.hdd-hc-metric:nth-child(5) .hdd-hc-metric-mark { background: rgba(143, 168, 196, .18); color: #5b7f9c; }
+/* ---------- 体检中心：队列与已修复 ---------- */
+.hdd-hc-queue {
+    padding: var(--ds-hair-14) var(--ds-sp-4) var(--ds-sp-4);
+    border-radius: 10px;
+    background: var(--background-primary);
+    box-shadow: var(--hd-shadow-1);
+    overflow: hidden;
+}
+.hdd-hc-queue-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+    margin-bottom: var(--ds-sp-3);
+    padding: 13px 16px 12px;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.hdd-hc-queue-title {
+    font-weight: 700;
+    font-size: var(--ds-fs-body);
+    color: var(--hc-ink);
+}
+.hdd-hc-sevbar {
+    display: flex;
+    height: 6px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--background-modifier-border);
+    gap: var(--ds-hair-2);
+}
+.hdd-hc-sevseg { border-radius: 4px; }
+.hdd-hc-group {
+    border-radius: 10px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary);
+    overflow: hidden;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.hdd-hc-group:last-child { border-bottom: none; }
+.hdd-hc-group-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+    padding: var(--ds-hair-10) var(--ds-sp-4);
+    cursor: pointer;
+    min-height: 40px;
+}
+.hdd-hc-group-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-10);
+    padding: 0 14px 8px 30px;
+}
+.hdd-hc-task {
+    display: flex;
+    align-items: stretch;
+    gap: var(--ds-sp-2);
+    min-height: 46px;
+    padding: var(--ds-hair-6) var(--ds-hair-6);
+    border-radius: 8px;
+    background: var(--background-secondary);
+    cursor: pointer;
+    overflow: hidden;
+}
+.hdd-hc-task-title {
+    font-size: var(--ds-fs-small);
+    line-height: 1.35;
+    color: var(--hc-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+.hdd-hc-file {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    min-width: 0;
+    padding: var(--ds-sp-2) 0 var(--ds-sp-1);
+    color: var(--hc-sub);
+    font-size: var(--ds-fs-meta);
+    border-top: 1px dashed var(--background-modifier-border);
+}
+.hdd-hc-fixed {
+    border-radius: 10px;
+    background: linear-gradient(90deg, rgba(111, 168, 160, .1), rgba(107, 140, 168, .07) 60%, rgba(255, 255, 255, 0));
+}
+/* ---------- 大纲看板：头部 ---------- */
+.hdd-board {
+    padding: 12px 14px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-10);
+    font-size: var(--ds-fs-small);
+}
+.hdd-board-filters {
+    display: flex;
+    gap: var(--ds-hair-6) var(--ds-sp-2);
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+.hdd-board-chip {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+    color: var(--text-muted);
+    font-size: var(--ds-fs-meta);
+    cursor: pointer;
+    font-weight: 600;
+}
+.hdd-board-chip.is-on {
+    background: rgba(107, 140, 168, .14);
+    border-color: rgba(107, 140, 168, .35);
+    color: var(--text-accent);
+}
+.hdd-board-next {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-3);
+    flex-wrap: wrap;
+    padding: var(--ds-hair-14) var(--ds-sp-4);
+    border-radius: 12px;
+    background: linear-gradient(120deg, rgba(107, 140, 168, .1) 0%, rgba(255, 255, 255, .6) 70%);
+    border: 1px solid rgba(107, 140, 168, .28);
+}
+.hdd-board-next-cta {
+    appearance: none;
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 34px;
+    padding: 0 var(--ds-hair-14);
+    border-radius: 8px;
+    border: 1px solid var(--interactive-accent);
+    background: linear-gradient(135deg, #5b7f9c 0%, #4f7490 60%, #476a85 100%);
+    color: var(--text-on-accent);
+    font-size: var(--ds-fs-small);
+    cursor: pointer;
+    white-space: nowrap;
+    border-color: transparent;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(47, 76, 96, .25), 0 6px 14px -8px rgba(47, 76, 96, .6);
+}
+/* 2026-12-08 批2：这一整段（card / head / title / hint / body / is-collapsed）已合并进
+   L12260 起的 .hdd-board-card 族，值完全一致，删除以免再次出现"改这里不生效"。 */
+
+.hdd-board-row-track {
+    flex: 1 1 auto;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--background-modifier-border);
+    overflow: hidden;
+}
+/* 2026-12-09：进度条原来写裸 hex（#86a6bf / #6b8ca8）与 --interactive-accent（主题强调色，可能是紫的）。
+   底纸无彩之后这里是全屏最大的彩色面，必须吃季节色：石蓝两档 + 一支更浅的石蓝；弱项走无彩灰。 */
+.hdd-board-row-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--hd-blue-wash), var(--hd-blue));
+}
+.hdd-board-row-fill.is-high {
+    background: linear-gradient(90deg, var(--hd-blue), var(--hd-blue-deep));
+}
+/* ---------- 修正：flex 列容器内的卡不许被压缩 ----------
+   .hdd-hc / .hdd-board 都是 flex-column，子项默认 flex-shrink:1；N3 给卡片加了
+   overflow:hidden 做圆角后，浏览器会把超高的卡压扁，内容就被裁断（头部压成一条、
+   队列底部切半行）。这里把子项钉成不收缩，超高改由容器滚动。 */
+.hdd-hc > *,
+.hdd-board > * { flex-shrink: 0; }
+.hdd-hc-queue,
+.hdd-hc-fixed { flex: 0 0 auto; }
+/* ═══════════════════════════════════════════════════════════════════════════
+   批 23 · 书籍族头部口径（2026-12-08）
+   ───────────────────────────────────────────────────────────────────────────
+   参考稿是一条头部对照（标题 + 动作组 / 三格指标 / 一条分段 / 低位行），
+   只学手法，不搬配色。五条手法落成规则：
+     ① 标题与动作钮同高一排、动作贴右缘；
+     ② 二选一的模式用一条分段（等分 + 选中实底），不用两颗独立胶囊；
+     ③ 低频开关用无底文字钮，选中靠文字色 + 2px 内描线，不铺色；
+     ④ 下拉统一成「文字 + 小箭头」，不保留原生灰盒子；
+     ⑤ 一行只有一条主轴 + 一个右槽，其余交给 8px 行距。
+   本批新增两个通用件：hd-seg（分段）、hd-select（下拉）。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 通用分段 hd-seg：等分、26 高、选中实底（一屏只留这一处彩色） ── */
+.hd-seg {
+    display: flex;
+    width: 100%;
+    max-width: 340px;
+    height: 26px;
+    border: 1px solid var(--ds-c-line-soft);
+    border-radius: var(--ds-r-2);
+    overflow: hidden;
+}
+/* ================================================================
+   批次07 节奏（2026-12-09）：卡头收紧 + 重复控件降噪
+   ================================================================ */
+/* 一张接一张的卡，卡头 12/15/10 的内距重复十次就是十条粗横带；收到 10/13/8 */
+.hdd-board-card-head { padding: 10px 13px 8px; }
+/* 「调序」不是常驻动作：默认藏起来，悬停/键盘聚焦才现身。「折叠」是主操作，保留常驻 */
+.hdd-board-card-move { opacity: 0; transition: opacity 120ms ease; }
+.hdd-board-card:hover .hdd-board-card-move,
+.hdd-board-card-move:focus-visible { opacity: 1; }
+/* 体征中心统计条：原来数字借的是主题的 --text-accent（换主题就变紫/变蓝），
+   底色也是写死的 rgba(247,250,251,.6)。归位到 03 自己的季节色与卡材质。 */
+.hdd-hc-strip {
+    background: color-mix(in srgb, var(--hd-surface) 60%, transparent);
+}
+.hdd-hc-cell b {
+    color: var(--hd-blue-deep);
+}
+/* 批次22：两栏交给容器查询 —— 量的是这张卡自己的宽度，不是窗口宽度。
+   620px 是实测拐点：两张 320px 走道 + 18px 栏距 = 658，再窄就该落回单栏。 */
+.hdd-board-sheet { container-type: inline-size; }
+.hdd-board-sheet .hdd-board-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+    min-width: 0;
+}
+.hdd-board-sheet .hdd-board-card {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    /* 批次26：grid 子项默认 min-width:auto，卡片里的 nowrap 说明会把整栏顶宽，
+       1536px 窗口下右栏数值被推出屏幕。允许收缩后 1fr 才是真 1fr。 */
+    min-width: 0;
+}
+/* 区块标题本身就是分隔线：不再额外画一条 head 下边线，避免「线—条—线—标题」四层横线 */
+.hdd-board-sheet .hdd-board-card-head {
+    padding: 11px 12px 6px;
+    border-bottom: 0;
+}
+.hdd-board-sheet .hdd-board-card-body {
+    padding: 0 var(--ds-sp-3) var(--ds-sp-3);
+    gap: var(--ds-hair-2);
+}
+/* 「查看明细」是模块的出口，不该比数据本身更重：描边按钮 → 文字出口 */
+.hdd-board-sheet .hdd-board-more {
+    height: auto;
+    margin-top: var(--ds-sp-2);
+    padding: var(--ds-hair-2) 0;
+    border: 0;
+    background: transparent;
+    color: var(--hd-blue-deep);
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+}
+.hdd-board-sheet .hdd-board-more:hover {
+    background: transparent;
+    color: var(--hd-blue);
+    text-decoration: underline;
+}
+/* ════════════════════════════════════════════════════════════════
+   2026-12-10 · 重复浏览器：卡片三行制 + 单行四列条目 + 按钮带
+   ----------------------------------------------------------------
+   旧卡片把「▶ / 标题 / 2 枚彩色胶囊 / 5 处出现 / 2 个文件 / 100% /
+   为什么算重复」全塞进一行，靠右对齐的胶囊还各自换行，扫读时视线左右横跳。
+   现在固定成：第 1 行标题（主信息）／第 2 行统计（纯灰字）／右列固定 84px
+   放「重复度 + 判据入口」→ 所有卡片共用同一条右缘竖轴。
+   颜色也收敛：状态色只留 100%（红）与 ≈N%（橙），统计文字一律灰。
+   ════════════════════════════════════════════════════════════════ */
+/* 网格项默认 min-width:auto，卡片会被标题的 min-content 撑破（380 侧栏实测 431 > 356） */
+.hdd-dup-group { margin: 0; min-width: 0; max-width: 100%; }
+.hdd-group-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--ds-sp-2);
+    padding: 9px 10px 8px 8px;
+}
+.hdd-group-lead {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    flex: none;
+}
+.hdd-group-lead .hdd-toggle {
+    margin-top: 0;
+    display: inline-flex;
+    align-items: center;
+}
+.hdd-group-lead .hdd-group-checkbox { margin: 0; }
+/* 第 1 行：最大字号、最深颜色、一行截断（完整标题在 title 里） */
+.hdd-group-title {
+    font-size: var(--ds-fs-body);
+    font-weight: 600;
+    color: var(--text-normal);
+    line-height: 1.4;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+}
+/* 第 2 行：统计一律次级灰字，用「·」分段，不再各发彩色胶囊 */
+.hdd-group-meta {
+    justify-content: flex-start;
+    gap: var(--ds-sp-1);
+    flex-wrap: nowrap;
+    overflow: hidden;
+    font-size: var(--ds-fs-meta);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-group-sep { color: var(--text-faint); }
+/* 右列：所有卡片同宽同位 → 一条竖直轴线 */
+.hdd-group-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--ds-hair-2);
+    width: 84px;
+    flex: none;
+}
+.hdd-group-side .hdd-similarity-badge { margin: 0; }
+/* ⚠️ 必须带父级选择器：平台 button:not(.clickable-icon) 会把灰底胶囊塞回来 */
+.hdd-group-side .hdd-reason-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0 var(--ds-hair-2);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-faint);
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.hdd-group-side .hdd-reason-entry:hover {
+    color: var(--text-accent);
+    background: transparent;
+}
+.hdd-reason-entry-ico { display: inline-flex; align-items: center; }
+.hdd-reason-entry svg { width: 12px; height: 12px; }
+/* 判据块：入口在右列，block 本身只留内容（summary 收起） */
+.hdd-dup-reason { margin: 0 10px 8px; }
+.hdd-dup-reason > summary { display: none; }
+/* 动作带：左下「对比」/ 右下「合并」+ ⋯（至多 3 颗直给钮） */
+.hdd-group-actions-row {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: var(--ds-hair-6);
+    padding: 8px 10px 9px;
+}
+.hdd-act-left,
+.hdd-act-right {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+}
+.hdd-act-right { margin-left: auto; }
+.hdd-act-more {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0;
+}
+/* 展开体与条目：单行四列（H 等级 | 文件名 | 第 X 行 | X 字） */
+.hdd-group-body { padding: 0 6px 6px; }
+.hdd-file-list > .hdd-file-item {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-hair-6) var(--ds-sp-2);
+    font-size: var(--ds-fs-meta);
+    line-height: 1.5;
+}
+.hdd-file-list > .hdd-file-item + .hdd-file-item {
+    margin-top: 0;
+    padding-top: var(--ds-hair-6);
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.hdd-file-item .hdd-level-badge {
+    flex: none;
+    width: 26px;
+    min-width: 26px;
+    margin: 0;
+    text-align: center;
+}
+.hdd-file-namecell {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-1);
+}
+.hdd-file-item .hdd-file-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: block;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--text-normal);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: normal;
+    -webkit-line-clamp: unset;
+}
+/* ×N：同一文件内的出现次数（计数，不与"第几条"混写成分数） */
+.hdd-file-x {
+    flex: none;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--background-modifier-hover);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+.hdd-file-cont {
+    flex: 1 1 auto;
+    color: var(--text-faint);
+}
+.hdd-file-cont svg { width: 13px; height: 13px; }
+/* 行号 / 字数：定宽右对齐，所有条目共用两条竖轴 */
+.hdd-file-item .hdd-file-line,
+.hdd-file-item .hdd-file-count {
+    flex: none;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+.hdd-file-item .hdd-file-line { width: 62px; }
+.hdd-file-item .hdd-file-count { width: 58px; color: var(--text-faint); }
+/* 同文档：只留左侧一道细条，不再整行铺底色（底色会和 hover 撞成一片） */
+.hdd-file-item.is-same-doc {
+    background: transparent;
+    box-shadow: inset 2px 0 0 var(--hdd-gutter-similar);
+}
+.hdd-file-item.is-cont { box-shadow: none; }
+/* 分区标题与卡片左边缘对齐（原来标题缩进比卡片多 6px，看着像两级） */
+.hdd-section-title { padding: 16px 12px 10px; }
+.hdd-exact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-hair-14);
+    align-items: start;
+    padding: 0 var(--ds-sp-3);
+}
+/* ---- 5. 同文档：一块「厚」的东西（淡描边 + 左色条 + 文件名只出现一次） ---- */
+.hdd-file-item.is-same-doc {
+    border: 1px solid color-mix(in srgb, var(--hdd-gutter-exact, var(--interactive-accent)) 22%, transparent);
+    border-left: 3px solid color-mix(in srgb, var(--hdd-gutter-exact, var(--interactive-accent)) 62%, transparent);
+    border-radius: 8px;
+    margin: 3px 0;
+}
+.hdd-file-item.is-same-doc.is-cont {
+    border-top: 0;
+    border-radius: 0 8px 8px 0;
+    margin-top: 0;
+}
+.hdd-file-item.is-same-doc .hdd-file-ico { color: var(--text-faint); display: inline-flex; margin-right: 2px; }
+.hdd-file-item.is-same-doc .hdd-file-ico svg { width: 12px; height: 12px; stroke-width: 1.8; }
+/* ── 批47 补：同文档默认收起 + 连成一块 + 彩色 ×N ── */
+.hdd-file-item.is-cont[hidden] { display: none !important; }
+.hdd-file-item.is-same-doc { margin: 0; border-radius: 0; }
+.hdd-file-item.is-same-doc:not(.is-cont) { border-radius: 8px 8px 0 0; }
+.hdd-file-item.is-same-doc.is-same-doc-open { border-radius: 8px 8px 0 0; }
+.hdd-file-item.is-same-doc.is-same-doc-open ~ .hdd-file-item.is-same-doc.is-cont { border-radius: 0 0 8px 8px; }
+.hdd-file-item.is-same-doc.is-cont { border-top: 0; border-radius: 0; }
+.hdd-file-item.is-same-doc.is-cont:last-child { border-radius: 0 0 8px 8px; }
+/* ×N 改成彩色计数徽标：不再是「看不清的灰字」 */
+.hdd-file-x {
+    background: color-mix(in srgb, var(--hdd-gutter-exact, var(--interactive-accent)) 16%, transparent);
+    color: var(--hdd-gutter-exact, var(--interactive-accent));
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+}
+.hdd-file-x:hover { background: color-mix(in srgb, var(--hdd-gutter-exact, var(--interactive-accent)) 26%, transparent); }
+/* 组头的「含同文档重复」也改成彩色徽标，与 ×N 同一语义色 */
+.hdd-group-meta .hdd-group-count.count-samedoc {
+    padding: 0 var(--ds-hair-6);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hdd-gutter-exact, var(--interactive-accent)) 14%, transparent);
+    color: var(--hdd-gutter-exact, var(--interactive-accent));
+    font-weight: 600;
+}
+@media (pointer: coarse){
+/* 触屏没有 hover：折叠/调序按钮给足 28px 触摸区（视觉仍靠 color 收着） */
+.hdd-board-card-toggle,.hdd-board-card-move{width:28px;height:28px;font-size: var(--ds-fs-small)}
+}
+@media (pointer: coarse){
+.hdd-board-list-item{padding:6px 4px}
+.hdd-board-open{width:32px;height:32px;font-size: var(--ds-fs-small)}
+}
+@media (max-width: 640px) {
+.hdd-hc-run.mod-cta,
+    .hdd-hc-empty-cta {
+        height: auto;
+        min-height: 40px;
+    }
+}
+@media (max-width: 640px) {
+.hdd-board-card-toggle svg,
+    .hdd-board-card-move svg {
+        width: 14px;
+        height: 14px;
+    }
+}
+@media (hover: none) {
+.hdd-board-card-move { opacity: 1; }
+}

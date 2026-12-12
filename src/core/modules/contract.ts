@@ -55,6 +55,14 @@ export interface ModuleContext {
    */
   readonly navigate: {
     openAt(path: string, line?: number): Promise<void>;
+    /**
+     * 打开本插件的另一个视图（按旧视图 id）。
+     * 三个搬迁视图都有"下一步去某个视图"的按钮，旧实现是 plugin.activateViewByType；
+     * 模块拿不到 workspace，所以这里只给"按 id 开一个我已注册的视图"这一个动作。
+     * 未注册的 id 不报错、只记日志 —— 导航表里本来就标着"待接入"。
+     * tab：落地到视图的某个页签（链接体检那种"一个视图两个页签"的外壳用得上）。
+     */
+    openView(viewId: string, opts?: { tab?: string }): Promise<void>;
   };
 }
 

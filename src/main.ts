@@ -48,7 +48,10 @@ export default class WorkbenchPlugin extends Plugin {
       },
       views: this.views,
       data: { wordIndex },
-      navigate: { openAt: (path, line) => this.openAt(path, line) },
+      navigate: {
+        openAt: (path, line) => this.openAt(path, line),
+        openView: (viewId, opts) => this.openView(viewId, opts),
+      },
       log: (message) => console.log(`[workbench] ${message}`),
     });
 
@@ -151,7 +154,12 @@ export default class WorkbenchPlugin extends Plugin {
     editor.scrollIntoView({ from: pos, to: pos }, true);
   }
 
-  private async openView(viewType: string): Promise<void> {
+  private async openView(viewType: string, opts?: { tab?: string }): Promise<void> {
+    // 没注册的视图（导航里标着"待接入"）不报错也不假装打开，只留一行日志
+    if (!this.views.has(viewType)) {
+      console.log(`[workbench] 视图 ${viewType} 还没接入，跳过打开`);
+      return;
+    }
     const existing = this.app.workspace.getLeavesOfType(viewType);
     // 侧栏视图（01/03 的多数面板）要开在侧栏，开成主区页签等于把侧栏面板横着拉满
     const side = navIndex().get(viewType)?.view.side ?? "main";
@@ -163,6 +171,11 @@ export default class WorkbenchPlugin extends Plugin {
     }
     await leaf.setViewState({ type: viewType, active: true });
     this.app.workspace.revealLeaf(leaf);
+    // 落地到指定页签：外壳视图（如链接体检）自己有 selectTab，有就喊一声，没有就停在默认页签
+    if (opts?.tab) {
+      const view = leaf.view as unknown as { selectTab?: (tab: string) => unknown };
+      if (typeof view.selectTab === "function") await view.selectTab(opts.tab);
+    }
   }
 
   /** 自检：只报告事实，不修任何东西 */

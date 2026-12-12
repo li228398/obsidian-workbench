@@ -33,6 +33,8 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   folderOutlineContinuous: "folder-outline-continuous",
   bookCategoryProperty: "book-category-property",
   bookCollectionProperty: "book-collection-property",
+  // 看板与体检（M2-8）
+  similarityThreshold: "similarity-threshold",
 };
 
 /**
@@ -47,6 +49,12 @@ export const HEAD_COLLAPSED_KEY = "head-collapsed";
  * 而它本质是"上次收了哪几组"——同样属于界面状态，落 `state.outline.book-entry-collapsed-groups`。
  */
 export const BOOK_ENTRY_COLLAPSED_KEY = "book-entry-collapsed-groups";
+
+/**
+ * 看板的卡片顺序（旧 `settings.boardCardOrder`，是用户拖出来的卡片顺序）。
+ * 同属"上次摆成什么样"，落 `state.outline.board-card-order`。
+ */
+export const BOARD_CARD_ORDER_KEY = "board-card-order";
 
 /** 旧 `plugin.app` 上搬迁件真正碰到的部分：只读两个 adapter 方法，别的一概不给 */
 export interface LegacyVaultAdapter {
@@ -68,6 +76,8 @@ export interface LegacyBridgeDeps {
     readonly folderBookStore?: unknown;
   };
   readonly adapter?: LegacyVaultAdapter;
+  /** 按旧视图 id 打开另一个视图；由核心 navigate.openView 提供 */
+  readonly openView?: (viewId: string, opts?: { tab?: string }) => Promise<void>;
 }
 
 export interface LegacyBridge {
@@ -83,6 +93,10 @@ export interface LegacyBridge {
   readonly bookmarkStore?: unknown;
   /** 书库：书籍大纲视图直接读 plugin.folderBookStore */
   readonly folderBookStore?: unknown;
+  /** 开另一个视图（旧 activateViewByType） */
+  readonly activateViewByType?: (viewId: string) => Promise<void>;
+  /** 开「链接体检」并落在指定页签（旧 activateLinkCheckupView） */
+  readonly activateLinkCheckupView?: (tab: string) => Promise<void>;
   saveSettings(): Promise<void>;
   jumpToHeading(path: string, line: number): Promise<void>;
 }
@@ -130,6 +144,17 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     },
   });
 
+  // 看板：整块读、整块写 settings.boardCardOrder（卡片键数组）
+  Object.defineProperty(settings, "boardCardOrder", {
+    enumerable: true,
+    configurable: false,
+    get: () => deps.getState<string[]>(BOARD_CARD_ORDER_KEY, []),
+    set: (value: unknown) => {
+      const next = Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+      pending = pending.then(() => deps.setState(BOARD_CARD_ORDER_KEY, next)).catch(() => undefined);
+    },
+  });
+
   const services = deps.services ?? {};
   return {
     settings,
@@ -139,6 +164,12 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     ...(services.bookmarkStore !== undefined ? { bookmarkStore: services.bookmarkStore } : {}),
     ...(services.folderBookStore !== undefined ? { folderBookStore: services.folderBookStore } : {}),
     ...(deps.adapter ? { app: { vault: { adapter: deps.adapter } } } : {}),
+    ...(deps.openView
+      ? {
+          activateViewByType: (viewId: string) => deps.openView!(viewId),
+          activateLinkCheckupView: (tab: string) => deps.openView!("link-checkup-view", { tab }),
+        }
+      : {}),
     saveSettings: () => pending,
     jumpToHeading: (path, line) => deps.openAt(path, line),
   };
@@ -309,6 +340,18 @@ export function outlineSettingsItems(): SettingItem[] {
       desc: "按全书顺序连续编号与滚动，适合通读长篇。",
       group: "书籍大纲",
       default: false,
+    },
+    {
+      kind: "slider",
+      key: LEGACY_SETTING_KEYS.similarityThreshold!,
+      label: "相似标题 · 阈值",
+      desc: "看板与重复检测用同一条线；调高只会更严。",
+      group: "重复与体检",
+      default: 0.85,
+      min: 0.5,
+      max: 1,
+      step: 0.01,
+      format: (v) => `${Math.round(v * 100)}%`,
     },
   ];
 }

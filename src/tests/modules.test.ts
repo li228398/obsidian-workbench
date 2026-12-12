@@ -30,7 +30,7 @@ const reader = {
 // HostOptions 现在还要视图表与数据源；单测里给最小替身
 const stubViews = { register: () => {}, has: () => false, ids: () => [] };
 const stubData = { wordIndex: {} as never };
-const stubNavigate = { openAt: async () => {} };
+const stubNavigate = { openAt: async () => {}, openView: async () => {} };
 const hostOptions = (settings = reader) => ({ settings, views: stubViews, data: stubData, navigate: stubNavigate });
 
 test("契约：三个模块 id 固定，没有第四个", () => {

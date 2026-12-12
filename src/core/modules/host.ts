@@ -135,7 +135,9 @@ export class ModuleHost {
         openAt: async (path: string) => {
           this.log(`[${id}] 没有配置跳转能力，无法打开 ${path}`);
         },
-      },
+        openView: async (viewId: string) => {
+          this.log(`[${id}] 没有配置跳转能力，无法打开视图 ${viewId}`);
+        },      },
     };
   }
 }

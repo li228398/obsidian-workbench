@@ -12,6 +12,8 @@ import { BookEntryView } from "./ports/03/book-entry-view.ts";
 import { BookmarkView } from "./ports/03/bookmark-view.ts";
 import { LinkCheckupView } from "./ports/03/link-checkup-view.ts";
 import { FolderOutlineView } from "./ports/03/folder-outline-view.ts";
+import { OutlineBoardView } from "./ports/03/outline-board-view.ts";
+import { HealthCenterView } from "./ports/03/health-center-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
 import type { OutlineServices } from "./public.ts";
 
@@ -59,6 +61,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           getState: (key, fallback) => ctx.settings.state.get(key, fallback),
           setState: (key, value) => ctx.settings.state.set(key, value),
           openAt: (path, line) => ctx.navigate.openAt(path, line),
+          openView: (viewId, opts) => ctx.navigate.openView(viewId, opts),
           ...extra,
         });
 
@@ -151,6 +154,26 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         "书籍大纲",
       );
 
+      // 搬迁件（M2-8）：大纲看板 + 体检中心。
+      // 两者都靠"下一步跳到某个视图"串成一条动线（看板 → 重复大纲 / 体检中心 → 链接体检），
+      // 旧实现是 plugin.activateViewByType，现在走核心 navigate.openView（未注册的视图只记日志）。
+      // 看板还读 `.repo-dashboard/events.json`，用的是桥给的那个只读 adapter 口子。
+      ctx.views.register(
+        "outline-board-view",
+        (leaf) =>
+          new OutlineBoardView(
+            leaf as WorkspaceLeaf,
+            bridge({ services: { headingIndex: services.headingIndex }, adapter: services.adapter }),
+          ),
+        "大纲看板",
+      );
+
+      ctx.views.register(
+        "outline-health-center-view",
+        (leaf) => new HealthCenterView(leaf as WorkspaceLeaf, bridge()),
+        "体检中心",
+      );
+
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
       const started = Date.now();
       void services.headingIndex
@@ -171,7 +194,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         }),
       );
 
-      ctx.log("模块壳就位 · 已接视图 8（heading-word-count, link-health-view, author-summary-view, meaningless-link-view, book-entry-view, heading-bookmarks-view, link-checkup-view, folder-outline-view）");
+      ctx.log("模块壳就位 · 已注册视图 10/12（剩 heading-dup-browser 与 duplicate-task-board 待接）");
     },
     onunload(): void {
       for (const off of disposers) off();
