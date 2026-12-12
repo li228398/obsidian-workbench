@@ -15,10 +15,14 @@
     "tokens": "node scripts/generate-tokens.mjs"
   },
   "devDependencies": {
+    "@types/diff": "^5.2.3",
     "@types/node": "^22.15.0",
     "esbuild": "^0.25.0",
     "jsdom": "^31.2.0",
     "obsidian": "^1.8.7",
     "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "diff": "^5.2.2"
   }
 }

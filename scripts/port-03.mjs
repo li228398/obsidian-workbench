@@ -25,7 +25,12 @@ const entries = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const dry = process.argv.includes("--dry");
 
 // 绝对不许搬的东西：设置系统属于新内核，旧 settings.ts 194KB 一旦进来就等于把旧 regime 带进来
-const FORBIDDEN = ["settings.ts", "settings-migrations.ts", "main.ts"];
+const FORBIDDEN = ["settings-migrations.ts", "main.ts"];
+
+// 允许"被 import 但不复制"的模块：目标目录里有一份**手写 shim**替它。
+// 目前只有 settings.ts —— 搬迁件只从它拿一个类型（HeadingDuplicateSettings），
+// 运行期的设置值全走 bridge.settings，所以 shim 只声明类型，不带任何设置逻辑。
+const SHIMMED = new Set(["settings.ts"]);
 
 if (!entries.length) {
   console.error("用法：node scripts/port-03.mjs <相对 src 的入口文件...> [--dry]");
@@ -61,10 +66,14 @@ function closure(entry) {
     const file = stack.pop();
     if (seen.has(file)) continue;
     seen.add(file);
+    // shim 的模块不往里追：旧 settings.ts 自己又 import 了悬浮大纲 / 编辑器工具栏 / 重链，
+    // 追进去会把半个插件拖进来（实测 24 文件里 6 个是这么来的，白带 35KB CSS）。
+    if (SHIMMED.has(path.basename(file))) continue;
     for (const dep of localImports(file)) if (!seen.has(dep)) stack.push(dep);
   }
   for (const file of seen) {
-    if (FORBIDDEN.includes(path.basename(file))) missing.push(file);
+    const base = path.basename(file);
+    if (FORBIDDEN.includes(base)) missing.push(file);
   }
   return { files: [...seen].sort(), forbidden: missing };
 }
@@ -79,7 +88,17 @@ if (forbidden.length) {
 
 const copied = [];
 const skipped = [];
+const shimmed = [];
 for (const file of files) {
+  if (SHIMMED.has(path.basename(file))) {
+    shimmed.push(rel(file));
+    const shimPath = path.join(DEST_ROOT, rel(file));
+    if (!fs.existsSync(shimPath)) {
+      console.error(`缺少手写 shim：${rel(file)}（应在 ${rel(shimPath)} 有一份）`);
+      process.exit(4);
+    }
+    continue;
+  }
   const target = path.join(DEST_ROOT, rel(file));
   const buf = fs.readFileSync(file);
   if (fs.existsSync(target)) {

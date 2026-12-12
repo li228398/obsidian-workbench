@@ -40,6 +40,10 @@ function portRoots(): Array<{ legacy: string; dir: string }> {
 
 const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
+// 手写 shim 白名单：这些文件在 ports 里**不是** legacy 的拷贝，而是我们替旧设置系统造的"只留类型"替身。
+// 规矩：shim 只能是纯类型（不许有任何 import / 运行期代码），否则等于把旧设置系统搬进来了。
+const SHIMS = new Set(["03/settings.ts"]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -49,6 +53,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
     assert.ok(base, `不知道 ${root.legacy} 的 legacy 源在哪，先补映射再搬`);
     for (const file of walk(root.dir)) {
       const relPath = relative(root.dir, file).split(sep).join("/");
+      if (SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -58,9 +63,24 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
   assert.ok(checked >= 17, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
 });
 
-test("搬迁件不许碰旧设置系统", () => {
-  const banned = ["settings", "settings-migrations", "main"];
+test("手写 shim 只许是纯类型（不 import、不执行）", () => {
   for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      if (!SHIMS.has(`${root.legacy}/${relPath}`)) continue;
+      const src = readFileSync(file, "utf8");
+      assert.equal(/^\s*import\s/m.test(src), false, `shim ${relPath} 里有 import，等于把别的模块拖进来`);
+      assert.equal(/=\s*/.test(src.replace(/^\s*\/\/.*$/gm, "")), false, `shim ${relPath} 里有赋值，shim 只能声明类型`);
+    }
+  }
+  assert.ok(SHIMS.size >= 1, "shim 白名单空了");
+});
+
+test("搬迁件不许碰旧设置系统", () => {
+  for (const root of portRoots()) {
+    // settings 只有在同目录有 shim 时才放行；settings-migrations / main 永远禁
+    const hasSettingsShim = existsSync(join(root.dir, "settings.ts"));
+    const banned = hasSettingsShim ? ["settings-migrations", "main"] : ["settings", "settings-migrations", "main"];
     for (const file of walk(root.dir)) {
       const src = readFileSync(file, "utf8");
       for (const m of src.matchAll(/from\s+['"](\.[^'"]*)['"]/g)) {

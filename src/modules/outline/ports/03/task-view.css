@@ -1,0 +1,501 @@
+/* 03 搬迁件样式（由 scripts/port-03.mjs 从 legacy/03-超级大纲/src/styles.css 切出，不要手改） */
+/* 入口：task-view.ts · 命中类名 221 个 · 本轮新增规则 63 条（族内共 579 条，其余已在别的搬迁件里） · 变量 54 个 */
+/* 本文件自带变量：--ds-sp-2 --ds-fs-5 --ds-fs-small --text-muted --text-faint --ds-hair-14 --ds-fs-title --ds-hair-10 --ds-fs-meta --ds-fs-display --ds-hair-2 --ds-sp-3 --background-modifier-border --background-secondary --ds-sp-1 --text-normal --background-primary --ds-hair-6 --background-modifier-hover --background-modifier-active --ds-r-1 --ds-c-line --ds-c-line-soft --ds-sp-6 --ds-sp-4 --ds-ico-2 --ds-fs-body --ds-r-3 --ds-r-2 --ds-c-accent --hd-shadow-badge --ds-hit --ds-fs-2 --hd-shadow-1 --ds-fs-4 --ds-ff-strong --ds-lh-title --ds-sp-sm --ds-r-chip --ds-dur-1 --ds-ease --ds-color-accent --ds-c-accent-tint --ds-color-accent-deep --ds-sp-md --ds-ff-body --ds-c-accent-deep --ds-sp-5 --ds-ico-3 --ds-fs-3 --ds-fs-1 --ds-fs-6 --ds-c-danger --ds-c-surface */
+:root {
+  --ds-sp-2: 8px;
+  --ds-fs-5: 20px;
+  --ds-fs-small: var(--ds-fs-2);
+  --text-muted: #636363;
+  --text-faint: #8A8A8A;
+  --ds-hair-14: 14px;
+  --ds-fs-title: var(--ds-fs-4);
+  --ds-hair-10: 10px;
+  --ds-fs-meta: var(--ds-fs-1);
+  --ds-fs-display: var(--ds-fs-6);
+  --ds-hair-2: 2px;
+  --ds-sp-3: 12px;
+  --background-modifier-border: #D2D2D2;
+  --background-secondary: #EAEAEA;
+  --ds-sp-1: 4px;
+  --text-normal: #2A2A2A;
+  --background-primary: #F0F0F0;
+  --ds-hair-6: 6px;
+  --background-modifier-hover: #DFDFDF;
+  --background-modifier-active: #D7D7D7;
+  --ds-r-1: 4px;
+  --ds-c-line: #d2d2d2;
+  --ds-c-line-soft: #dcdcdc;
+  --ds-sp-6: 24px;
+  --ds-sp-4: 16px;
+  --ds-ico-2: 16px;
+  --ds-fs-body: var(--ds-fs-3);
+  --ds-r-3: 12px;
+  --ds-r-2: 8px;
+  --ds-c-accent: #6B8CA8;
+  --hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
+  --ds-hit: 26px;
+  --ds-fs-2: 12px;
+  --hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
+  --ds-fs-4: 16px;
+  --ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ds-lh-title: 1.35;
+  --ds-sp-sm: var(--ds-sp-2);
+  --ds-r-chip: 6px;
+  --ds-dur-1: 120ms;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ds-color-accent: var(--ds-c-accent);
+  --ds-c-accent-tint: color-mix(in srgb, var(--ds-color-accent) 14%, transparent);
+  --ds-color-accent-deep: var(--ds-c-accent-deep);
+  --ds-sp-md: var(--ds-sp-3);
+  --ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --ds-c-accent-deep: #4F7490;
+  --ds-sp-5: 20px;
+  --ds-ico-3: 24px;
+  --ds-fs-3: 14px;
+  --ds-fs-1: 11px;
+  --ds-fs-6: 24px;
+  --ds-c-danger: #A26653;
+  --ds-c-surface: color-mix(in srgb, var(--background-primary) 88%, #ffffff);
+}
+/* 批11：.hd-task-actions 多波定义已并入末波 */
+
+/* 批 24：动作钮两层——
+   ① 默认（打开文件 / ⋯）无底无框，靠文字色分级，hover 才给 8% 底；
+   ② 「对比」是这条任务的主动作，保留一颗描边（一屏描边钮 ≤1，见 24 号 2.5 可量清单）。 */
+.hd-task-btn {
+    font-size: var(--ds-fs-meta);
+    min-height: 26px;
+    padding: var(--ds-hair-2) var(--ds-sp-2);
+    border-radius: var(--ds-r-1);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 150ms, background 150ms, border-color 150ms;
+}
+/* 批11：.hd-task-btn:hover 多波定义已并入末波 */
+
+.hd-task-btn-done {
+    color: var(--color-green, #4caf50);
+    border-color: color-mix(in srgb, var(--color-green, #4caf50) 40%, transparent);
+}
+/* 批11：.is-mobile .hd-task-btn 多波定义已并入末波 */
+
+/* ===== 文档内常驻提醒横幅（v2.0.53） ===== */
+.hd-doc-banner {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--background-modifier-border);
+    background: color-mix(in srgb, var(--background-secondary) 92%, var(--hd-blue) 4%);
+    font-size: 0.85em;
+    z-index: 20;
+}
+/* ===== 最近 7 天任务视图（v2.0.54） ===== */
+.hd-task-board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-hair-10);
+    padding: 14px 18px;
+    overflow-y: auto;
+    height: 100%;
+}
+.hd-task-board-btn {
+    font-size: var(--ds-fs-meta);
+    min-height: 26px;
+    padding: var(--ds-hair-2) var(--ds-hair-10);
+    border-radius: var(--ds-r-1);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 150ms, background 150ms;
+}
+.hd-task-board-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+    border-color: transparent;
+}
+.hd-task-board-btn-danger:hover {
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 14%, transparent);
+    border-color: var(--color-red, #e74c3c);
+    color: var(--color-red, #e74c3c);
+}
+.hd-task-board-count {
+    font-size: 0.8em;
+    color: var(--text-faint);
+    margin-left: auto;
+}
+/* 控制行（v2.0.76）：模式胶囊 + 状态下拉 + 计数合成一行 */
+.hd-task-board-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-10);
+    flex-wrap: wrap;
+}
+.hd-task-status {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    flex-shrink: 0;
+}
+.hd-task-status-label {
+    font-size: var(--ds-fs-meta);
+    color: var(--text-faint);
+    line-height: 1;
+}
+/* 批11：.hd-task-board-empty-title 多波定义已并入末波 */
+
+.hd-task-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-3) var(--ds-hair-14);
+    border: 1px solid var(--ds-c-line);
+    border-left-width: 3px;
+    border-radius: 8px;
+    background: var(--ds-c-page);
+}
+.hd-task-card-done .hd-task-card-title,
+.hd-task-card-ignored .hd-task-card-title {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+.hd-task-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    flex-wrap: wrap;
+}
+/* 批11：.hd-task-badge-done 多波定义已并入末波 */
+
+.hd-task-card-title {
+    font-weight: 600;
+    color: var(--text-normal);
+    word-break: break-word;
+}
+.hd-task-card-times {
+    font-size: var(--ds-fs-small);
+    color: var(--text-faint);
+}
+.hd-task-card-meta {
+    display: flex;
+    gap: var(--ds-sp-1) var(--ds-sp-3);
+    flex-wrap: wrap;
+    font-size: var(--ds-fs-meta);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.hd-task-card-time {
+    font-size: var(--ds-fs-small);
+    color: var(--text-faint);
+}
+/* 动作行：左一颗「打开文件」、右一组「对比 + ⋯」，末钮贴右缘（右槽） */
+.hd-task-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-sp-2);
+    margin-top: var(--ds-hair-2);
+    padding-top: var(--ds-hair-2);
+}
+.hd-task-act-left,
+.hd-task-act-right {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-6);
+    min-width: 0;
+}
+.hd-task-btn:hover {
+    background: var(--background-modifier-hover);
+    border-color: transparent;
+    color: var(--text-normal);
+}
+/* 卡片上的「对比 / 合并」是这条任务的主动作，用强调色与查看/完成等次要按钮区分 */
+.hd-task-btn-diff,
+.hd-task-btn-merge {
+    color: var(--interactive-accent);
+    border-color: transparent;
+    font-weight: 600;
+}
+.hd-task-btn-diff:hover,
+.hd-task-btn-merge:hover {
+    background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+    border-color: transparent;
+    color: var(--interactive-accent);
+}
+/* 批11：.hd-task-btn-more 多波定义已并入末波 */
+
+.hd-task-board-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--ds-hair-10);
+    padding-top: var(--ds-hair-10);
+    border-top: 1px solid var(--ds-c-line-soft);
+}
+/* ===== 移动端适配（v2.0.56）：最近 7 天任务视图 ===== */
+.is-mobile .hd-task-board {
+    padding: var(--ds-hair-10) var(--ds-sp-3);
+    gap: var(--ds-sp-2);
+}
+.is-mobile .hd-task-board-tab,
+.is-mobile .hd-task-board-btn {
+    flex-shrink: 0;
+    min-height: 30px;
+    padding: 5px 14px;
+    font-size: 0.8em;
+}
+/* 控制行：模式胶囊先占满，状态下拉 + 计数换行后仍同排 */
+.is-mobile .hd-task-board-controls {
+    gap: var(--ds-hair-6) var(--ds-sp-2);
+}
+.is-mobile .hd-task-status {
+    margin-left: auto;
+}
+.is-mobile .hd-task-board-count {
+    margin-left: 0;
+    flex: 0 0 auto;
+    text-align: right;
+    font-size: 0.75em;
+}
+/* 趋势条：标签与柱子上下排列，压缩高度 */
+.is-mobile .hd-task-board-trend {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ds-sp-1);
+    padding: 7px 10px;
+}
+.is-mobile .hd-task-trend-bars {
+    height: 22px;
+    gap: var(--ds-hair-2);
+}
+/* 任务卡片：标题独占一行，操作按钮改成等宽网格 */
+.is-mobile .hd-task-card {
+    padding: 9px 11px;
+    gap: 5px;
+}
+.is-mobile .hd-task-card-head {
+    gap: var(--ds-hair-6);
+}
+.is-mobile .hd-task-card-title {
+    flex: 1 1 100%;
+    font-size: 0.95em;
+}
+.is-mobile .hd-task-card-meta {
+    gap: var(--ds-sp-1) var(--ds-hair-10);
+    font-size: 0.75em;
+}
+.is-mobile .hd-task-card-time {
+    font-size: 0.7em;
+}
+.is-mobile .hd-task-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-hair-6);
+    margin-top: var(--ds-sp-1);
+}
+.is-mobile .hd-task-card-actions .hd-task-btn {
+    min-height: 34px;
+    padding: 5px 12px;
+    font-size: 0.8em;
+}
+.is-mobile .hd-task-btn {
+    min-height: 30px;
+    padding: 5px 14px;
+    font-size: 0.8em;
+}
+.is-mobile .hd-task-board-footer {
+    flex-direction: column;
+    gap: var(--ds-hair-6);
+    padding-top: var(--ds-hair-10);
+}
+.is-mobile .hd-task-board-footer .hd-task-board-btn {
+    width: 100%;
+    min-height: 36px;
+}
+/* ===== 近 30 天新增趋势迷你条（v2.0.55） ===== */
+.hd-task-board-trend {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--ds-hair-6);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.hd-task-trend-label {
+    font-size: 0.8em;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.hd-task-trend-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    flex: 1;
+    height: 22px;
+    min-height: 22px;
+}
+.hd-task-trend-bar {
+    flex: 1;
+    min-width: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--background-modifier-border);
+    transition: height 200ms;
+}
+.hd-task-trend-bar.has-data {
+    background: var(--interactive-accent);
+    opacity: 0.55;
+}
+.hd-task-trend-bar.has-data:hover {
+    opacity: 1;
+}
+/* ===== 任务备注 ===== */
+/* 批 24：备注原来是一整条灰底块 —— 卡片里再套一块有底色的东西（卡内套卡的老毛病）。
+   改成左侧 2px 素线 + 无底，和「时间 / 元信息」同为文字层。 */
+.hd-task-card-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ds-hair-6);
+    padding: 1px 0 1px 8px;
+    border-radius: 0;
+    border-left: 2px solid color-mix(in srgb, var(--hd-blue, #6B8CA8) 34%, transparent);
+    background: transparent;
+    font-size: var(--ds-fs-meta);
+    line-height: 1.55;
+    color: var(--text-muted);
+    word-break: break-word;
+}
+/* 批11：.hd-task-note-icon 多波定义已并入末波 */
+
+/* ===== 待办阈值红色提醒（高价值2） ===== */
+.status-bar-item.hd-task-alert {
+    background: color-mix(in srgb, var(--color-red, #e74c3c) 22%, transparent);
+    color: var(--color-red, #e74c3c);
+    font-weight: 700;
+    border-radius: 4px;
+}
+.hd-task-headbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-sp-2);
+}
+/* 趋势条原来自己是一张带底带框的小卡；放进卡体后必须压平，否则卡中卡 */
+.hd-task-headbody .hd-task-board-trend {
+    padding: var(--ds-sp-1) 0 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+.hd-task-actions .hd-task-btn,
+.hd-task-actions .hd-task-btn-done,
+.hd-task-actions .hd-task-btn-ignore,
+.hd-task-actions .hd-task-btn-danger {
+    /* 平台对 button 有 .modal/.view-content 级规则，必须抬高特异性并用 !important 才压得住 */
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--text-muted);
+    padding: 2px 7px;
+    font-size: var(--ds-fs-small);
+    /* Obsidian 全局 button 写死 height: var(--input-height)（30px），
+       会把一行小字撑成"零件块"；这里重置成文字自然高。 */
+    height: auto;
+    min-height: 0;
+    line-height: 1.4;
+}
+.hd-task-btn:hover,
+.hd-task-btn-done:hover,
+.hd-task-btn-ignore:hover,
+.hd-task-btn-danger:hover {
+    background: var(--background-modifier-hover);
+    border: none;
+    color: var(--text-normal);
+}
+.hd-task-note-icon {
+    color: var(--text-accent);
+    display: inline-flex;
+    align-items: center;
+    margin-right: var(--ds-sp-1);
+    vertical-align: -1px;
+}
+.hd-task-note-icon svg {
+    width: 13px;
+    height: 13px;
+    stroke-width: 1.9;
+}
+.hd-task-btn-more {
+    min-width: 32px;
+    max-width: 32px;
+    padding: 3px 6px;
+    font-size: 1.1em;
+    line-height: 1;
+    letter-spacing: 0;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+}
+.hd-task-btn-more svg {
+    width: 14px;
+    height: 14px;
+}
+/* M6：卡片动作沿用插件既有的 quiet 文字按钮（13835 行有 !important，别再抬高特异性去对撞），
+   只给「对比」一个软底胶囊，让它在三个动作里仍是明显的主动作 */
+.hd-task-actions .hd-task-btn-diff {
+    background: color-mix(in srgb, var(--interactive-accent) 8%, transparent) !important;
+    border: 0 !important;
+    color: var(--interactive-accent);
+    padding: var(--ds-hair-2) var(--ds-hair-10);
+    font-weight: 600;
+}
+/* 主动作钮保留主色字（已去描边，改无边框软底 / 纯文字） */
+button.hd-task-btn-diff:not(.clickable-icon),
+button.hd-task-btn-merge:not(.clickable-icon),
+button.hd-task-board-empty-action:not(.clickable-icon) {
+    color: var(--interactive-accent);
+}
+/* ═══════════════ 批 26 · 容器级按钮兜底 + 图标/数字收口 ═══════════════
+   批 25 是逐一枚举类名（0,2,1），漏了 .hd-task-btn-more、清理行、卡片头部的小钮，
+   真机上仍能看到 app.css 的内描边。改成在视图根容器内全量兜底：0,4,0，
+   不用 !important，也不会污染 Obsidian 其它 UI（选择器带 .hd-task-board 前缀）。 */
+.hd-task-board button:not(.clickable-icon):not(.mod-cta) {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: 0;
+    outline: 0;
+    color: var(--text-muted);
+    font-size: var(--ds-fs-meta);
+    border-radius: var(--ds-r-2);
+    padding: 3px 6px;
+}
+.hd-task-board button:not(.clickable-icon):not(.mod-cta):hover {
+    background-color: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+/* 主色动作钮：软底 + 主色字，是这一屏唯一有底色的按钮 */
+.hd-task-board button.hd-task-btn-diff:not(.clickable-icon) {
+    color: var(--ds-c-accent-deep);
+    background-color: var(--ds-c-accent-tint);
+    padding: 3px 8px;
+}
+.hd-task-board button.hd-task-btn-diff:not(.clickable-icon):hover {
+    background-color: color-mix(in srgb, var(--ds-c-accent-deep) 20%, transparent);
+    color: var(--ds-c-accent-deep);
+}
+@media (hover: none) {
+.hd-task-btn,
+    .hd-task-btn-done,
+    .hd-task-btn-ignore,
+    .hd-task-btn-danger {
+        min-height: 32px;
+        min-width: 32px;
+    }
+}
+@media (max-width: 640px) {
+.hd-task-actions .hd-task-btn {
+        flex: 1 1 auto;
+        min-height: 32px;
+        justify-content: center;
+    }
+}
