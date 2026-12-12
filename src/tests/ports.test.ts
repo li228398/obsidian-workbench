@@ -1,9 +1,12 @@
-// M2 搬迁件的不变形测试
+// M2 搬迁件的不变形测试（M3-1 起加 01）
 //
 // 这里钉两条纪律，都是在"没人盯着"的时候最容易破的：
 //   1. 搬迁件必须与 legacy 源**逐字节一致**（只换壳子 = 一行都不改）。谁在搬迁件里就地改逻辑，这条就红。
-//   2. 搬迁件不许 import 旧设置系统（./settings、settings-migrations、main）。
+//   2. 搬迁件不许**运行期**碰旧设置系统（./settings、settings-migrations、main）。
 //      设置只有一条通路：`modules.<模块>.<key>`，走内核的 SettingsStore；搬进来就等于开了第二条。
+//      M3-1 修正：01 的视图全都 `import type VaultChangelog from "../main"`，那是编译期就擦掉的类型标注，
+//      不是"碰设置系统"。所以这条测试按**类型 / 真值**分开判：真值 import 一律禁，纯类型 import 放行
+//      （前提是该旧仓的 ports 根里有一份只声明类型的 shim 供 tsc 解析）。
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +15,10 @@ import { createHash } from "node:crypto";
 import { join, relative, sep } from "node:path";
 
 const PORTS = "src/modules";
-const LEGACY_03 = "legacy/03-超级大纲/src";
+const LEGACY_SRC: Record<string, string> = {
+  "01": "legacy/01-更好的仓库/src",
+  "03": "legacy/03-超级大纲/src",
+};
 
 function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
@@ -40,16 +46,16 @@ function portRoots(): Array<{ legacy: string; dir: string }> {
 
 const sha = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
-// 手写 shim 白名单：这些文件在 ports 里**不是** legacy 的拷贝，而是我们替旧设置系统造的"只留类型"替身。
+// 手写 shim 白名单：这些文件在 ports 里**不是** legacy 的拷贝，而是我们替旧插件造的"只留类型"替身。
 // 规矩：shim 只能是纯类型（不许有任何 import / 运行期代码），否则等于把旧设置系统搬进来了。
-const SHIMS = new Set(["03/settings.ts"]);
+const SHIMS = new Set(["03/settings.ts", "01/main.ts"]);
 
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
   let checked = 0;
   for (const root of roots) {
-    const base = root.legacy === "03" ? LEGACY_03 : null;
+    const base = LEGACY_SRC[root.legacy];
     assert.ok(base, `不知道 ${root.legacy} 的 legacy 源在哪，先补映射再搬`);
     for (const file of walk(root.dir)) {
       const relPath = relative(root.dir, file).split(sep).join("/");
@@ -60,7 +66,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       checked += 1;
     }
   }
-  assert.ok(checked >= 17, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
+  assert.ok(checked >= 25, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
 });
 
 test("手写 shim 只许是纯类型（不 import、不执行）", () => {
@@ -76,19 +82,26 @@ test("手写 shim 只许是纯类型（不 import、不执行）", () => {
   assert.ok(SHIMS.size >= 1, "shim 白名单空了");
 });
 
-test("搬迁件不许碰旧设置系统", () => {
+test("搬迁件不许在运行期碰旧设置系统", () => {
   for (const root of portRoots()) {
-    // settings 只有在同目录有 shim 时才放行；settings-migrations / main 永远禁
+    // settings 只有在同目录有 shim 时才放行；settings-migrations 永远禁。
+    // main 更细：值 import 永远禁；`import type ... from "../main"` 只是类型标注，有 main.ts shim 就放行。
     const hasSettingsShim = existsSync(join(root.dir, "settings.ts"));
+    const hasMainShim = existsSync(join(root.dir, "main.ts"));
     const banned = hasSettingsShim ? ["settings-migrations", "main"] : ["settings", "settings-migrations", "main"];
     for (const file of walk(root.dir)) {
+      if (SHIMS.has(`${root.legacy}/${relative(root.dir, file).split(sep).join("/")}`)) continue;
       const src = readFileSync(file, "utf8");
-      for (const m of src.matchAll(/from\s+['"](\.[^'"]*)['"]/g)) {
-        const spec = m[1].split("/").pop() ?? "";
+      for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s+(type\s+)?[^;]*?from\s+['"](\.[^'"]*)['"]/g)) {
+        const isTypeOnly = Boolean(m[1]);
+        const spec = m[2];
+        const tail = spec.split("/").pop() ?? "";
+        // 纯类型的 main 引用：它是插件主类的类型锚点，编译后消失，只要 shim 在就放行
+        if (isTypeOnly && tail === "main" && hasMainShim) continue;
         assert.equal(
-          banned.includes(spec),
+          banned.includes(tail),
           false,
-          `${relative(process.cwd(), file)} 引用了旧设置系统 ${m[1]}，设置只能走内核 SettingsStore`,
+          `${relative(process.cwd(), file)} 引用了旧设置系统 ${spec}${isTypeOnly ? "（类型引用）" : "（真值引用）"}，设置只能走内核 SettingsStore`,
         );
       }
     }

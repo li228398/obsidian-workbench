@@ -1,0 +1,1201 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：views/underline-view.ts · 命中类名 87 个 · 本轮新增规则 132 条（族内共 132 条，其余已在别的搬迁件里） · 变量 64 + 17 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-ds-radius-md --p01-vc-focus --p01-vc-radius-xs --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-radius-md --p01-vc-space-md --p01-vc-fs-md --p01-vc-space-8 --p01-vc-radius-lg --p01-vc-space-sm --p01-vc-fs-xs --p01-vc-space-2 --p01-vc-space-1 --p01-vc-moss-text --p01-vc-moss --p01-vc-ul --p01-vc-ul-strong --p01-vc-shadow-1 --p01-vc-fs-lg --p01-vc-fs-2xs --p01-vc-clay-text --p01-vc-radius --p01-vc-fs-xl --p01-vc-radius-pill --p01-vc-clay --p01-vc-ul-thickness --p01-vc-ul-offset --p01-vc-shadow-3 --p01-vc-space-xs --p01-ds-color-white --p01-vc-space-10 --p01-vc-space-14 --p01-vc-space-16 --p01-vc-amber --p01-vc-red --p01-vc-red-text --p01-vc-lh-reading --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-sediment --p01-vc-green --p01-vc-space-4 --p01-vc-serif --p01-vc-head-font --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-ds-radius-md: 6px;
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-space-20: 20px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-fs-md: 12px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-space-1: 1px;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--p01-text-normal));
+  --p01-vc-moss: #587a5f;
+  --p01-vc-ul: color-mix(in srgb, var(--p01-vc-moss) 78%, transparent);
+  --p01-vc-ul-strong: color-mix(in srgb, var(--p01-vc-moss) 95%, transparent);
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--p01-text-normal));
+  --p01-vc-radius: 8px;
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-clay: #a26653;
+  --p01-vc-ul-thickness: 1.8px;
+  --p01-vc-ul-offset: 2.5px;
+  --p01-vc-shadow-3: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-space-10: 10px;
+  --p01-vc-space-14: 14px;
+  --p01-vc-space-16: 16px;
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-vc-red: #d15656;
+  --p01-vc-red-text: color-mix(in srgb, var(--p01-vc-red) 62%, var(--p01-text-normal));
+  --p01-vc-lh-reading: 1.75;
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-space-4: 4px;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+/* ===== styles.css ===== */
+/* ===== 春 · 米白基础背景（2026-12-05 用户拍板，取代 2026-11-28 的中性灰）· vault =====
+   作用范围：仅本插件视图/面板，不碰 :root，笔记正文与其它插件不受影响。
+   口径：春·绿植物系 —— 米白基底 + 苔藓绿强调（--vc-moss 一个不动），暖灰描边，禁冷蓝/冷灰。
+   2026-12-05 G4b（季节辨识度）：用户反馈三插件底色都退成米白、季节感淡了。
+   处理：大面积仍低饱和（S ≤ 8%），但**卡片底带绿灰倾向** #EAF0E1、页面底压到 #F8F4E9，
+   让"春天"从底色就能读出来，而不是全靠强调色补。对比：正文 12.9:1、次要 5.8:1。
+   为什么不是纯亮白：var(--p01-ds-color-white) 大面积压在米白上会发亮，最低只到 #FCFAF3 一档。
+   只作用于亮色主题；暗色主题仍走 Obsidian 自带底色。 */
+body.theme-light :is([class^="vc-"], [class*=" vc-"]):not([class*="vc-expl-"]) {
+  --p01-background-primary: #F8F4E9;
+  --p01-background-secondary: #EAF0E1;
+  --p01-background-primary-alt: #FCFAF3;
+  --p01-background-modifier-hover: #DFE6D1;
+  --p01-background-modifier-border: #CFD8BE;
+  --p01-text-normal: #2F3A2C;
+  --p01-text-muted: #5C6355;
+  --p01-text-faint: #828A7C;
+}
+/* 暗色主题：同色系提亮，保证深底上的可见度 */
+.theme-dark {
+  --p01-vc-mark-add-rgb: 63, 185, 80;
+}
+/* 「衬线标题」开关：开启后整站卡片/节标题用衬线叙事字体 */
+body.vc-serif-headings {
+  --p01-vc-head-font: var(--p01-vc-serif);
+}
+/* ===== 跨文档重复（灰蓝 + 虚线）=====
+   与「文档内重复」的区分是**双编码**：形状 = 关系（实线=文档内 / 虚线=跨文档 / 点线=收藏），
+   颜色 = 类别（红紫=文档内、**灰蓝=跨文档**）。不辨色也能分辨。
+   2026-10-16 用户拍板 + 340px 窄屏出图核验后的分工（**推翻此前的"三档底纹"**）：
+   · **虚线 = "这是跨文档"**：所有形态共享（命中处与基准本体都有）；
+   · **底色 = 只有「基准本体」才有**：一眼可判的二分，不靠"浓一点 / 淡一点"。
+   为什么废掉命中处的底纹：
+     ① 三档透明度（命中 8% / 自动扫描 14% / 基准 18%）在窄屏与暗色主题下**肉眼分不出**，等于没编码；
+     ② 命中处那层是"行盒底部 12% 的渐变带"，在换行段落里几乎不可见（出图实测）；
+     ③ 底色要落在正文上，命中处一多整篇就花。
+   身份改由**角标**承担：自动扫描 ×N（.vc-frag-badge）、手动命中行尾 [[基准名]]（.vc-xdup-link）、
+   手动基准 ×N（.vc-xdup-count）。 */
+/* 暗色主题单独提亮（2026-10-16 用户报「自动扫描出来的跨文档，暗色下几乎不可见」）：
+   #6f93ab 在近黑底上对比度不足，虚线又薄 → 读不出来。
+   只提亮"跨文档"这一支，不动整套岩土暖调；亮色主题保持原色（白底上原色反而更稳）。
+   ⚠️ 选择器只写类名、不绑 `body`：主题类可能落在 html / body / 外壳任一层，
+   只写类名在哪层都命中；且特异性高于上面 `:root, body` 那组令牌，不会被它盖掉。 */
+.theme-dark {
+  --p01-vc-xdup: #9cc3dc;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--p01-text-normal));
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 60%, var(--p01-text-normal));
+  --p01-vc-red-text: color-mix(in srgb, var(--p01-vc-red) 50%, var(--p01-text-normal));
+}
+/* .vc-shell-close 已移除：Obsidian Modal 自带 .modal-close-button，
+   自建关闭按钮会出现「两个叉」，故全站统一用原生按钮。 */
+
+/* G5 外壳两档：破坏性模态只在"线 + 图标 + 按钮"上表态，整条标题栏保持与普通模态同底 */
+body {
+  --p01-vc-danger: #b4534b;
+}
+body {
+  --p01-vc-font-display: var(--p01-vc-head-font);
+  --p01-vc-icon-sm: 13px;
+}
+/* ============================================================
+   ds-input · 文本框唯一基类
+
+   实测（2026-12-08）：本插件真正有类名的文本框只有 4 个搜索框 +
+   若干专用框，另有 68 个 input 完全没类名、直接吃 Obsidian 原生样式。
+   4 个搜索框的共性只有「1px modifier-border + radius 6px」：
+     vc-pt-search      padding 5px 8px
+     vc-ul-search      padding 5px 8px + width 100%
+     vc-stg-search     height 30px + padding 0 10px + width 100%
+     vc-fm-search      只有 :focus 规则
+   padding / height / width 三者不一致，因此基类**只收边界与圆角**，
+   其余留给各视图 —— 这样挂类前后逐像素一致；要统一高度是下一批的事。
+   ============================================================ */
+.ds-input {
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-ds-radius-md);
+}
+/* ============================================================
+   L1 统一焦点环（2026-10-04）
+   此前 focus-visible 只有 34 条，且集中在少数已打磨过的类上（.vc-ul-root / .vc-task-root / .vc-dpr-root …），
+   其余视图与**全部模态**（.vc-shell）键盘走到按钮上「看不见焦点在哪」。
+   这里按「视图根类 + 模态外壳 + 设置页」统一兜一层，并用设计令牌 --vc-focus（琥珀强调环）替代此前各视图
+   自定的绿色环 —— 这一步会让那几处键盘焦点环由绿转琥珀，属**有意的统一**。
+   只作用于 button / [role=button] / 可聚焦元素，不碰原生 input（Obsidian 自带输入框焦点样式，不抢）。
+   ============================================================ */
+:is(
+	.vc-ul-root,
+	.vc-dpr-root,
+	.vc-inc-root,
+	.vc-rc-root,
+	.vc-staging-root,
+	.vc-task-root,
+	.vc-calendar-root,
+	.vc-bookshelf-root,
+	.vc-capture-view,
+	.vc-reading-profile,
+	.vc-search-view,
+	.vc-shell,
+	.vc-settings
+) :is(button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+	outline: 2px solid var(--p01-vc-focus);
+	outline-offset: 2px;
+	border-radius: var(--p01-vc-radius-xs);
+}
+/* ============================================================
+   I-3c 空态规格三档（依据 20 号 §九：空态必须是「说明 + 入口」的一块，
+   不能一处整页留白、一处 5px 内联；档位按原竖向 padding 归并，不新增观感判断）
+   ============================================================ */
+/* 区块空态：卡片/分区内 */
+.vc-cw-empty,
+.vc-empty-state,
+.vc-stg-filter-empty,
+.vc-obd-empty,
+.vc-km-tm-empty,
+.vc-story-empty {
+  padding: var(--p01-vc-space-20) var(--p01-vc-space-12);
+  gap: var(--p01-vc-space-6);
+  text-align: center;
+}
+/* 展开态：给足够大的上限而不是 none —— none 无法参与过渡 */
+.vc-dpr-text.vc-expanded {
+	-webkit-line-clamp: unset;
+	max-height: 100vh;
+}
+.vc-confirm-ok {
+	border-color: var(--interactive-accent) !important;
+	background: color-mix(in srgb, var(--interactive-accent) 18%, transparent) !important;
+	color: var(--p01-text-normal) !important;
+	font-weight: 600;
+}
+/* 确认文案保留换行：`confirmAction` 的多行消息（引用化 / 批量操作）靠 `\n` 分行，
+   不设 pre-line 会被 HTML 折叠成一行 */
+.vc-confirm-msg {
+	white-space: pre-line;
+	line-height: 1.55;
+}
+.vc-confirm-cancel:hover {
+	background: var(--p01-background-modifier-hover);
+}
+.vc-confirm-cancel {
+	padding: 6px 16px;
+	border-radius: var(--p01-vc-radius-md);
+	background: var(--p01-background-modifier-border);
+	color: var(--p01-text-normal);
+	border: none;
+	cursor: pointer;
+}
+.vc-confirm-ok {
+	padding: 6px 16px;
+	border-radius: var(--p01-vc-radius-md);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border: none;
+	cursor: pointer;
+}
+.vc-ul-root {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-md);
+	padding: 10px 12px;
+	/* BX-18：内容少时（比如只有 1 张卡）下面会留一大片没有解释的空白。
+	   撑满可视高度 + 列表体能伸展，空白就落在列表内部，收尾处有「已到末尾」提示。 */
+	min-height: 100%;
+}
+/* 当前文档名（口径锚点：只扫这一篇） */
+.vc-ul-file {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--p01-text-muted);
+	margin-top: -6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 头部两行分组（BH-32）：第一行 = 标题 + 口径 + 范围切换（右）；
+   第二行 = 展示模式 + 全部展开（同组左对齐，中间不再拉空 —— 修 BX-17）。 */
+.vc-ul-head {
+	/* 2026-11-24：和其他视图统一成卡片头（原来只是一段平铺文字，浮在列表上方）。
+	   2026-11-29：外大内小——外卡 lg(10)、内 segmented md(6)、内档 xs(4)，同心递减；
+	   左侧一条 accent 语义轨给焦点（不靠堆阴影/边框）。 */
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--p01-vc-space-8);
+	padding: var(--p01-vc-space-12);
+	margin-bottom: var(--p01-vc-space-8);
+	background: var(--p01-background-secondary);
+	border: 1px solid var(--p01-background-modifier-border);
+	border-left: 3px solid var(--interactive-accent);
+	border-radius: var(--p01-vc-radius-lg);
+}
+.vc-ul-head-row {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+	flex-wrap: wrap;
+	min-width: 0;
+}
+.vc-ul-tools {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	flex-wrap: wrap;
+}
+.vc-ul-title {
+	font-weight: 600;
+	color: var(--p01-text-normal);
+}
+/* 2026-11-29：「仅当前文档」是**口径说明**，不是控件——去胶囊壳降为灰字，
+   避免和右边 segmented 长得一样导致「方框乱用 / 信息伪装成按钮」。 */
+.vc-ul-scope {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-faint);
+	white-space: nowrap;
+}
+/* 模式循环切换按钮：划线 → 删除线 → 全部（省位置）
+   2026-11-29：胶囊 → md 小圆角，与外卡同心（外 10 / 内 6）。 */
+.vc-ul-mode {
+	/* 2026-12-01 用户：带边框的「全部展开 / 划线」不好看，统一为无框 quiet：
+	   与「复制全部」同款（灰字 + hover 淡底），不再用边框/底色假装成一组胶囊。
+	   区分角色靠文案与 hover 时的语义色，不靠框。 */
+	cursor: pointer;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+	background: transparent;
+	border: 0;
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 1px var(--p01-vc-space-8);
+	margin-left: 0;
+	white-space: nowrap;
+}
+.vc-ul-mode:hover {
+	color: var(--interactive-accent);
+	background: var(--p01-background-modifier-hover);
+}
+.vc-ul-mode.is-active {
+	color: var(--p01-text-normal);
+	background: var(--p01-background-modifier-hover);
+}
+/* T5 S2：操作类按钮降级——无框文字，hover 才出淡底，与模式切换胶囊分角色 */
+.vc-ul-quiet {
+	cursor: pointer;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+	background: transparent;
+	border: 0;
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 1px var(--p01-vc-space-8);
+	white-space: nowrap;
+}
+.vc-ul-quiet:hover {
+	background: var(--p01-background-modifier-hover);
+	color: var(--p01-text-normal);
+}
+.vc-ul-quiet:disabled { opacity: 0.45; cursor: default; }
+/* ===== 划线视图：本文档 / 文件列表 切换（2026-10-09）=====
+   2026-11-29：两颗独立胶囊 → 一条 segmented（同一互斥维度连成一体），外 md / 内 xs 同心。 */
+.vc-ul-modes {
+	display: inline-flex;
+	gap: 0;
+	margin-left: auto;
+	padding: var(--p01-vc-space-2);
+	background: var(--p01-background-primary);
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-vc-radius-md);
+}
+.vc-ul-listmode {
+	flex: 0 0 auto;
+	height: auto;
+	padding: var(--p01-vc-space-2) var(--p01-vc-space-8);
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+	background: transparent;
+	border: 0;
+	border-radius: var(--p01-vc-radius-xs);
+	white-space: nowrap;
+	cursor: pointer;
+}
+.vc-ul-listmode + .vc-ul-listmode { border-left: 1px solid var(--p01-background-modifier-border); }
+.vc-ul-listmode:hover { color: var(--p01-text-normal); }
+.vc-ul-listmode.is-active {
+	color: var(--text-on-accent);
+	background: var(--interactive-accent);
+}
+.vc-ul-filelist-bar { display: flex; align-items: center; gap: var(--p01-vc-space-8); }
+.vc-ul-filelist { display: flex; flex-direction: column; gap: var(--p01-vc-space-1); }
+.vc-ul-filerow {
+	display: flex;
+	align-items: baseline;
+	gap: var(--p01-vc-space-6);
+	padding: 6px 8px;
+	border: 1px solid transparent;
+	border-radius: var(--p01-vc-radius-md);
+	cursor: pointer;
+}
+.vc-ul-filerow:hover,
+.vc-ul-filerow:focus-visible {
+	background: var(--p01-background-modifier-hover);
+	border-color: var(--p01-background-modifier-border);
+}
+.vc-ul-filerow:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.vc-ul-filename {
+	font-size: var(--p01-vc-fs-md);
+	color: var(--p01-text-normal);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-ul-filemeta {
+	margin-left: auto;
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+/* 「全部展开 / 收起」：与模式按钮同款外观，但用苔藓绿区分"这是批量操作"而非切换口径 */
+.vc-ul-expandall:hover {
+	color: var(--p01-vc-moss-text);
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+}
+/* 没有可展开内容时隐藏按钮（display:none 而非移除，避免 render 期间引用失效） */
+.vc-ul-hide {
+	display: none;
+}
+.vc-ul-list {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	gap: var(--p01-vc-space-sm);
+}
+.vc-ul-row {
+	display: flex;
+	
+	gap: var(--p01-vc-space-8);
+	padding: 8px 11px 8px 13px;
+	border: 1px solid var(--p01-background-modifier-border);
+	/* 左侧一条划线色竖边：在视觉上呼应 <u> 的高亮色 */
+	border-left: 2px solid var(--p01-vc-ul);
+	border-radius: var(--p01-vc-radius-lg);
+	flex-wrap: wrap;
+	/* 背景 / 边框 / 左侧色条 / 抬升 一起过渡：hover 时卡片「浮起」而不是突然变色 */
+	transition:
+		background 150ms ease,
+		border-color 150ms ease,
+		border-left-color 150ms ease,
+		transform 150ms ease,
+		box-shadow 150ms ease;
+}
+.vc-ul-row:hover {
+	background: var(--p01-background-modifier-hover);
+	border-color: var(--background-modifier-border-hover);
+	border-left-color: var(--p01-vc-ul-strong);
+	transform: translateX(1px);
+	box-shadow: var(--p01-vc-shadow-1);
+}
+/* 键盘聚焦同样给出「指向」反馈（不只鼠标悬停才有） */
+.vc-ul-row:focus-within {
+	border-left-color: var(--p01-vc-ul-strong);
+}
+/* 文档内点击划线 → 侧栏滚动到对应项时的短暂高亮（1.6s 后由 JS 移除） */
+.vc-ul-row.vc-ul-flash {
+	background: color-mix(in srgb, var(--p01-vc-moss) 18%, transparent);
+	border-color: var(--p01-vc-moss);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--p01-vc-moss) 30%, transparent);
+}
+.vc-ul-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	/* 字号走设置项（--vc-ul-font），默认行数由 body 上的 vc-ul-rows-2/3/5 决定 */
+	font-size: var(--vc-ul-font, var(--p01-vc-fs-lg));
+	color: var(--p01-text-normal);
+	cursor: pointer;
+	word-break: break-word;
+	line-height: 1.55;
+	/* 「点一下闪一下」的根因修复（2026-10-03）：
+	   原先用 display:-webkit-box + -webkit-line-clamp 收起，展开时切成 display:block。
+	   display 属**不可过渡**属性，浏览器只能一次性重排整块文本盒 → 观感就是闪一下。
+	   改为 max-height 过渡即可平滑生长；行数用 em 倍数对齐行高。 */
+	max-height: calc(2em * 1.55);
+	overflow: hidden;
+	transition: max-height 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 展开态：给一个足够大的上限而不是 none —— none 无法参与过渡 */
+.vc-ul-text.vc-expanded {
+	max-height: 100vh;
+}
+.vc-ul-text:hover {
+	color: var(--p01-vc-moss-text);
+}
+/* 键盘可达：设了 tabindex 就必须既可用、又看得见焦点 */
+.vc-ul-root [role="button"]:focus-visible,
+.vc-ul-root button:focus-visible {
+	outline: 2px solid var(--p01-vc-moss);
+	outline-offset: 2px;
+}
+/* 操作按钮一律**无框**（BX-19 / 与 BH-48-49 的去框策略统一）：
+   以前 4 颗等宽方框按钮排一行，像表单控件；现在只剩「展开全文」+「⋯」，都靠文字/图标表达。 */
+.vc-ul-act {
+	flex: 0 0 auto;
+	font-size: var(--p01-vc-fs-2xs);
+	padding: 2px 4px;
+	border-radius: var(--p01-vc-radius-xs);
+	border: none;
+	background: transparent;
+	color: var(--p01-text-muted);
+	cursor: pointer;
+	white-space: nowrap;
+}
+.vc-ul-act:hover {
+	color: var(--p01-text-normal);
+	background: var(--p01-background-modifier-hover);
+}
+.vc-ul-more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+}
+/* B4b（261202 V-08）：图标按 16px 定尺，别跟着 10px 字号缩到看不见。 */
+.vc-ul-more svg {
+	width: 16px;
+	height: 16px;
+}
+.vc-ul-del:hover {
+	color: var(--p01-vc-clay-text);
+}
+/* 列表收尾提示（BX-18）：让「下面是空白」变成「下面是结束」 */
+.vc-ul-end {
+	padding: 6px 2px 2px;
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--p01-text-faint);
+	text-align: center;
+}
+/* 顶部数据卡片：处数 / 划线合计字数 / 文档日期 */
+.vc-ul-cards {
+	display: flex;
+	gap: var(--p01-vc-space-sm);
+}
+.vc-ul-card {
+	flex: 1 1 0;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-1);
+	padding: 6px 8px;
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-vc-radius);
+	background: var(--p01-background-primary);
+}
+.vc-ul-card-num {
+	font-size: var(--p01-vc-fs-xl);
+	font-weight: 700;
+	color: var(--p01-vc-moss-text);
+	line-height: 1.2;
+}
+.vc-ul-card-num.vc-plain {
+	color: var(--p01-text-normal);
+	font-size: var(--p01-vc-fs-lg);
+}
+.vc-ul-card-label {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--p01-text-faint);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* 搜索框 */
+.vc-ul-search {
+	width: 100%;
+	font-size: var(--p01-vc-fs-md);
+	padding: 4px 8px;
+	border-radius: var(--p01-vc-radius-md);
+	border: 1px solid var(--p01-background-modifier-border);
+	background: var(--p01-background-primary);
+	color: var(--p01-text-normal);
+	box-sizing: border-box;
+}
+/* 行内元信息 chips：行号 / 字数 / 日期 */
+.vc-ul-meta-row {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+	flex-wrap: wrap;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.vc-ul-chip {
+	font-size: var(--p01-vc-fs-2xs);
+	padding: 1px 6px;
+	border-radius: var(--p01-vc-radius-pill);
+	border: 1px solid var(--p01-background-modifier-border);
+	color: var(--p01-text-muted);
+	white-space: nowrap;
+}
+.vc-ul-chip.vc-ul-chars {
+	color: var(--p01-vc-moss-text);
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 35%, transparent);
+}
+/* 操作行：独占一行，避免与元信息挤在一起。
+   2026-11-01 用户：「更多菜单放到右下角而不是挨着展开全文」——
+   故行内改右对齐，只有「展开（字数）」用 margin-right:auto 留在左下。 */
+.vc-ul-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-sm);
+	flex-wrap: wrap;
+	flex-basis: 100%;
+	margin-top: 2px;
+	justify-content: flex-end;
+}
+/* 勾选框（批量选择，2026-11-01）：Obsidian 的 input[type=checkbox] 自带主题样式，
+   这里只锁尺寸与外距 —— 尺寸两个方向都写，免得被平台 --checkbox-size 撑大/压扁。
+   ⚠️ 选择器必须带上 `input[type="checkbox"]`：app.css 的 `input[type=checkbox]`
+   （特异度 0,1,1）会压过裸类名 `.vc-ul-check`，实测尺寸恒为主题默认的 16px（写 15px 无效）。 */
+input[type="checkbox"].vc-ul-check {
+	flex: 0 0 auto;
+	width: 15px;
+	height: 15px;
+	margin: 0 2px 0 0;
+	cursor: pointer;
+}
+/* 勾中态用插件主色（平台默认吃主题 accent，紫/蓝勾与苔藓绿的选中底色撞在一起很跳）。
+   只换底色与描边：白勾是平台用 ::after 画的，别去动它。
+   特异度需压过 app.css 的 `input[type=checkbox]:checked`（0,2,1），故带上属性选择器。 */
+input[type="checkbox"].vc-ul-check:checked {
+	background-color: var(--p01-vc-moss);
+	border-color: var(--p01-vc-moss);
+}
+/* 选中态：整张卡片加一层苔藓绿底 + 加深左缘 —— 批量删除前必须一眼看出"会动到哪几条" */
+.vc-ul-row.is-checked {
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 45%, transparent);
+	border-left-color: var(--p01-vc-moss);
+}
+/* 批量操作条：常显（勾选框很小、又不在头部，藏起来的入口等于没有） */
+.vc-ul-selbar {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	flex-wrap: wrap;
+}
+/* 弹性占位：把「已选 N 处」与批量动作分开，避免读成一串 */
+.vc-ul-selbar-fill {
+	flex: 1 1 auto;
+}
+.vc-ul-selcount {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-faint);
+	white-space: nowrap;
+}
+.vc-ul-selcount.is-on {
+	color: var(--p01-vc-moss-text);
+	font-weight: 600;
+}
+/* 按钮禁用态：只降透明度 + 换指针，别整颗消失（消失会让用户以为功能没了） */
+.vc-ul-mode:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.vc-ul-mode:disabled:hover {
+	border-color: var(--p01-background-modifier-border);
+	color: var(--p01-text-normal);
+}
+/* 「移除标记」是危险动作：与删除线同色系（clay），与普通切换按钮区分 */
+.vc-ul-seldel:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--p01-vc-clay) 45%, transparent);
+	color: var(--p01-vc-clay-text);
+}
+/* 展开全文的规则已合并进 .vc-ul-text 主规则（max-height 过渡，见上方注释） */
+/* 列表里的文字同样带 <u>，并按所选样式呈现 —— 与文档中的观感保持一致 */
+.vc-ul-text u {
+	text-decoration: underline;
+	text-decoration-color: var(--p01-vc-ul);
+	text-decoration-thickness: var(--p01-vc-ul-thickness);
+	text-underline-offset: var(--p01-vc-ul-offset);
+	/* 与文档内保持一致：不在降部断口 */
+	text-decoration-skip-ink: none;
+}
+/* 「展开（字数）」：留在操作行左侧（⋯ 靠右下，见 .vc-ul-actions 的 justify-content）。
+   padding 上下留 2px 是为了可点：原来 padding:0 只有文字高，移动端点不准。 */
+.vc-ul-expand {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--p01-vc-moss-text);
+	cursor: pointer;
+	background: transparent;
+	border: none;
+	padding: 2px 0;
+	margin-right: auto;
+	text-align: left;
+}
+/* ===== 划线动作条（点击文档内划线弹出：复制 / 移除划线 / 引用）=====
+   仿微信：以触点为中心浮在正文之上，先给一眼预览（避免点错一处就"移除"），
+   再给三颗动作。position: fixed 是因为坐标来自 clientX/clientY（编辑器滚动容器内
+   绝对定位会被 overflow 裁掉）。 */
+.vc-ulmenu {
+	position: fixed;
+	z-index: var(--layer-menu, 100);
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+	max-width: min(360px, calc(100vw - 16px));
+	padding: 8px 10px 8px;
+	background: var(--p01-background-primary);
+	border: 1px solid var(--p01-background-modifier-border);
+	border-radius: var(--p01-vc-radius-md);
+	box-shadow: var(--p01-vc-shadow-3);
+	/* 这是「主操作面」而不是列表里的次要说明 → 用 13px（12px 在动作条上偏小，
+	   与任务中心正文同一档；大纲名另用 11px，10px 出图后确认过小） */
+	font-size: var(--p01-vc-fs-lg);
+	line-height: 1.45;
+	animation: vc-ulmenu-in 120ms ease-out;
+}
+/* 大纲名称：说明"这段出自哪一节"（引用复制用的也是它，故显示口径与复制口径一致：不带 #） */
+.vc-ulmenu-heading {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--p01-text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 划线内容预览：两行封顶（与列表里的片段一致），太长不撑爆浮层 */
+.vc-ulmenu-preview {
+	color: var(--p01-text-normal);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	word-break: break-word;
+}
+/* 次要动作行（定位侧栏 / 编辑）：比主动作更轻的幽灵按钮，
+   单独一行 —— 五颗并排既挤，又会让「移除划线」这种不可逆动作混在中间点得到。 */
+.vc-ulmenu-extra {
+	display: flex;
+	gap: var(--p01-vc-space-8);
+	padding-top: var(--p01-vc-space-xs);
+	border-top: 1px solid var(--p01-background-modifier-border);
+}
+.vc-ulmenu-xbtn {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 26px;
+	padding: 2px 10px;
+	font-size: var(--p01-vc-fs-md);
+	color: var(--p01-text-muted);
+	background: none;
+	border: 1px solid transparent;
+	border-radius: var(--p01-vc-radius-md);
+	box-shadow: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.vc-ulmenu-xbtn:hover {
+	color: var(--text-accent);
+	border-color: var(--p01-background-modifier-border);
+	background: var(--p01-background-modifier-hover);
+}
+.vc-ulmenu-xbtn:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.vc-ulmenu-actions {
+	display: flex;
+	gap: var(--p01-vc-space-8);
+}
+/* 「移除划线」是去标记、不是删文字，故用克制的陶土色而非危险红 */
+.vc-ulmenu-del:hover {
+	border-color: var(--p01-vc-clay);
+	color: var(--p01-vc-clay-text);
+}
+/* 「引用」是本次的主推动作（古籍 App 那套叙述引用） */
+.vc-ulmenu-quote {
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 45%, var(--p01-background-modifier-border));
+	color: var(--p01-vc-moss-text);
+}
+.vc-ulmenu-quote:hover {
+	border-color: var(--p01-vc-moss);
+	color: var(--p01-vc-moss-text);
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+}
+/* ============================================================
+   P1-B 统一模态框脚手架（.vc-shell-* 补充降级；视觉主兜底在 JS 内联，R10）
+   ============================================================ */
+.vc-shell { width: auto; max-width: 92vw; }
+.vc-shell-head-title { color: var(--p01-text-normal); }
+.vc-shell-card { transition: border-color 120ms ease, box-shadow 120ms ease; }
+.vc-shell-card-head { font-weight: 600; }
+.vc-shell-head.is-danger {
+	background: var(--p01-background-primary);
+	border-left: 3px solid var(--p01-vc-danger);
+}
+.vc-shell-head.is-danger .vc-shell-head-icon { color: var(--p01-vc-danger); }
+.vc-shell-foot .mod-warning { background: var(--p01-vc-danger); color: var(--p01-ds-color-white); border-color: transparent; }
+/* 标题条下沿：2px 苔藓渐变收边（左侧重、右侧散），替代原来的一条硬边框 */
+.vc-shell-head { position: relative; }
+.vc-shell-head::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	height: 2px;
+	pointer-events: none;
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--p01-vc-moss) 55%, transparent) 0%,
+		color-mix(in srgb, var(--p01-vc-moss) 14%, transparent) 42%,
+		transparent 82%
+	);
+}
+/* 破坏性模态保持"红线 + 红图标"，不再叠苔藓渐变，避免两条色带撞车 */
+.vc-shell-head.is-danger::after {
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--p01-vc-danger) 50%, transparent) 0%,
+		color-mix(in srgb, var(--p01-vc-danger) 10%, transparent) 42%,
+		transparent 82%
+	);
+}
+/* ── ③ 分节卡（P4 起新增的结构，此前真机零样式） ──
+   与 .vc-shell-card 的分工写在 modal-shell.ts 注释里：
+   分节卡 = 同一对象的几个侧面（时间区间 / 纳入范围 / 导出格式），
+   所以这里刻意**不给重色标题条**，只做"浅底 + 细线 + 一行小节标题"。 */
+.vc-sec-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+	padding: var(--p01-vc-space-12);
+	margin: var(--p01-vc-space-10) 0;
+	border: 1px solid color-mix(in srgb, var(--p01-background-modifier-border) 82%, var(--p01-text-faint));
+	border-radius: var(--p01-vc-radius-lg);
+	background: color-mix(in srgb, var(--p01-background-secondary) 52%, var(--p01-background-primary));
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.55),
+		0 2px 6px -3px rgba(47, 58, 44, 0.14);
+	overflow: hidden;
+}
+/* 卡头：图标 + 小节标题 + 右侧小字，底下一道细虚线；背景从标题处向右渐隐（薄雾） */
+.vc-sec-card-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-2) 0 var(--p01-vc-space-8);
+	border-bottom: 1px solid color-mix(in srgb, var(--p01-background-modifier-border) 60%, transparent);
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--p01-vc-moss) 9%, transparent) 0%,
+		transparent 62%
+	);
+}
+/* 图标也是"字"：用 -text 版令牌，别拿图形色上字（BX-26 护栏） */
+.vc-sec-card-icon { display: inline-flex; color: var(--p01-vc-moss-text); }
+.vc-sec-card-icon .svg-icon { width: var(--p01-vc-icon-sm); height: var(--p01-vc-icon-sm); }
+.vc-sec-card-title {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--p01-vc-font-display);
+	font-size: var(--p01-vc-fs-lg);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: var(--p01-text-normal);
+}
+.vc-sec-card-badge {
+	flex: 0 0 auto;
+	padding: 1px var(--p01-vc-space-8);
+	border-radius: var(--p01-vc-radius-pill);
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+	color: var(--p01-text-muted);
+	font-size: var(--p01-vc-fs-2xs);
+	letter-spacing: 0.02em;
+}
+.vc-sec-card-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-8);
+}
+/* 外壳底栏里的「打开大纲视图」——跟关闭分开站，不要挤成一对同权按钮 */
+.vc-shell-foot .vc-sm-jump-outline {
+	margin-right: var(--p01-vc-space-8);
+}
+/* ---------- 统一空态组件（ui/empty-state.ts；class 仅作降级补充，主样式由 JS 内联兜底 R10） ----------
+   A 档空态的唯一路径：视图 / 模态级用整幅，仪表盘小卡片加 .vc-empty-state-compact（小图标 + 小留白）。 */
+.vc-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	padding: var(--p01-vc-space-14) var(--p01-vc-space-16);
+	color: var(--p01-text-muted);
+	gap: var(--p01-vc-space-8);
+}
+.vc-empty-state-icon {
+	display: inline-flex;
+	font-size: 30px;
+	opacity: 0.5;
+	line-height: 1;
+	color: color-mix(in srgb, var(--p01-vc-moss) 70%, var(--p01-text-muted));
+}
+.vc-empty-state-compact .vc-empty-state-icon { font-size: 18px; }
+.vc-empty-state-text { font-size: var(--p01-vc-fs-lg); line-height: 1.6; color: var(--p01-text-muted); max-width: 320px; }
+.vc-empty-state-compact .vc-empty-state-text { font-size: var(--p01-vc-fs-md); }
+.vc-empty-state-sub { font-size: var(--p01-vc-fs-md); line-height: 1.5; opacity: 0.75; max-width: 320px; }
+.vc-empty-state-compact .vc-empty-state-sub { font-size: var(--p01-vc-fs-xs); }
+.vc-empty-state-action {
+	cursor: pointer; font-size: var(--p01-vc-fs-md); padding: 5px 14px;
+	border-radius: var(--radius-s, 6px); border: 1px solid var(--p01-background-modifier-border);
+	background: color-mix(in srgb, var(--p01-vc-amber) 16%, transparent); color: var(--p01-text-normal); font-weight: 600;
+	}
+/* ═══ P0 修复（2026-11-13）：模态底栏补移动端安全区 ═══
+   视图层用 --vc-bottom-safe（100px，给底部工具栏让位），模态不能直接复用，
+   否则主按钮会被顶到半屏。这里只叠加 env(safe-area-inset-bottom)。
+   .vc-shell-foot 的内联 padding 需要 !important 才能覆盖。 */
+.vc-shell-foot {
+	padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+/* 文档标记视图：删除线卡片的左竖条与字数 chip 也改用红系；划线仍保持绿色。 */
+.vc-ul-row[data-kind="strike"] { border-left-color: var(--p01-vc-red); }
+.vc-ul-row[data-kind="strike"]:hover { border-left-color: var(--p01-vc-red); }
+.vc-ul-row[data-kind="strike"] .vc-ul-chars {
+	color: var(--p01-vc-red-text);
+	border-color: color-mix(in srgb, var(--p01-vc-red) 45%, transparent);
+	background: color-mix(in srgb, var(--p01-vc-red) 8%, transparent);
+}
+/* ============================================================
+   全局图标钮（2026-12-02 任务③：展开全部 / 折叠全部 / 定位当前）
+   ------------------------------------------------------------
+   侧栏里「全部展开」「全部折叠」两颗文字钮要吃掉约 150px，把「共 N 条」挤没了。
+   统一换成 26px 方形图标（手机 34px，触摸目标）。图标语义固定：
+   chevrons-up-down = 展开、chevrons-down-up = 折叠、target = 定位/聚焦当前。
+   铁律：纯图标必须有 title + aria-label（手机没有 hover），见 ui/icon-button.ts。
+   ============================================================ */
+button.vc-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	min-width: 26px;
+	min-height: 26px;
+	padding: 0;
+	margin: 0;
+	border: none;
+	border-radius: var(--p01-vc-radius-md);
+	background: transparent;
+	box-shadow: none;
+	color: var(--p01-text-muted);
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+button.vc-icon-btn:hover {
+	color: var(--p01-text-normal);
+	background: var(--p01-background-modifier-hover);
+}
+button.vc-icon-btn:focus-visible {
+	outline: 2px solid var(--text-accent);
+	outline-offset: 1px;
+}
+button.vc-icon-btn svg {
+	width: 16px;
+	height: 16px;
+}
+/* 变动面板工具条原本给 .vc-tool-btn 加了底色/描边，图标钮要把它抹掉 */
+.vc-panel-toolbar .vc-icon-btn.vc-tool-iconbtn {
+	border: none;
+	background: transparent;
+	min-height: 0;
+	padding: 0;
+}
+/* ============================================================
+   2026-12-05 V8a：全局「展开/折叠」一律两颗固定语义图标钮
+   变动浏览器 / 书架分层 / 同步块 / 暂存区日期树 原来各写一颗
+   「展开全部 ↔ 折叠全部」文字二态钮：占宽 60–120px，且图标含义随
+   状态翻转，点之前猜不到会发生什么。这里统一压掉旧文字钮的
+   底色/描边/内边距（旧规则仍散在上文，勿删，留给历史类名），
+   视觉全部交给 button.vc-icon-btn；语义交给 ui/expand-collapse.ts。
+   ============================================================ */
+button.vc-icon-btn.vc-bs-toggle-all,
+button.vc-icon-btn.vc-sref-toggle,
+button.vc-icon-btn.vc-fold-all-btn,
+button.vc-icon-btn.vc-date-fold-btn {
+	width: 26px;
+	height: 26px;
+	min-width: 26px;
+	padding: 0 !important;
+	margin-left: 0;
+	border: none !important;
+	border-radius: var(--p01-vc-radius-md);
+	background: transparent !important;
+	box-shadow: none;
+	color: var(--p01-text-muted);
+	font-size: 0;
+}
+button.vc-icon-btn.vc-bs-toggle-all { margin-left: auto; }
+button.vc-icon-btn:disabled {
+	opacity: .32;
+	cursor: default;
+	background: transparent !important;
+}
+button.vc-icon-btn:disabled:hover {
+	background: transparent !important;
+	color: var(--p01-text-muted);
+}
+/* ============================================================
+   2026-12-05 V9a · #14 文档划线按 R4 定稿档收行（DOM 不动，用 order 换序）
+   定稿档：正文在上（两行截断）→ 元信息（章节 · 行号）→ 行尾两颗常用动作（定位 / 移除）+ ⋯
+   现状是元信息顶在正文上面，读起来像表格；这里把阅读顺序纠正过来。
+   ============================================================ */
+.vc-ul-row {
+	gap: var(--p01-vc-space-6) var(--p01-vc-space-8);
+	padding: var(--p01-vc-space-10) var(--p01-vc-space-12) var(--p01-vc-space-8) 13px;
+	align-items: flex-start;
+}
+.vc-ul-row .vc-ul-text {
+	order: 1;
+	flex: 1 1 100%;
+	font-size: var(--p01-vc-fs-lg);
+	line-height: var(--p01-vc-lh-reading, 1.75);
+	color: var(--p01-text-normal);
+}
+.vc-ul-row .vc-ul-meta-row {
+	order: 2;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.vc-ul-row .vc-ul-actions {
+	order: 3;
+	flex: 0 0 auto;
+	margin-left: auto;
+	gap: var(--p01-vc-space-2);
+}
+/* 行尾三颗：26px 无框图标，悬停才现底；移除走 clay，避免和定位长得一样 */
+.vc-ul-row .vc-ul-act {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	min-height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--p01-vc-radius-md);
+	background: transparent;
+	color: var(--p01-text-faint);
+	cursor: pointer;
+}
+.vc-ul-row .vc-ul-act:hover {
+	background: var(--p01-background-modifier-hover);
+	color: var(--p01-text-normal);
+}
+.vc-ul-row .vc-ul-act svg { width: 15px; height: 15px; }
+.vc-ul-row .vc-ul-del:hover {
+	color: var(--p01-vc-clay-text);
+	background: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent);
+}
+.vc-ul-row .vc-ul-expand {
+	width: auto;
+	padding: 0 var(--p01-vc-space-6);
+	font-size: var(--p01-vc-fs-xs);
+}
+/* 首屏卡片淡入（仅首次渲染播放一次；后续数据更新不再重复动画以避免闪烁）。
+   由 JS 在首次渲染后给容器添加 .is-rendered 标记来跳过重复动画（看板 .vc-dashboard 同机制）。 */
+@keyframes vc-card-in {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+@keyframes vc-trend-pick {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.45; }
+}
+@keyframes vc-pulse {
+	0%, 100% { opacity: 0.7; }
+	50% { opacity: 0.4; }
+}
+@keyframes vc-ulmenu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-2px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes vc-ediff-flash {
+	0% {
+		background-color: rgba(var(--p01-vc-mark-add-rgb), 0.55);
+	}
+	100% {
+		background-color: transparent;
+	}
+}
+@keyframes vc-pulse-opacity {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.45; }
+}
+/* ---- 5. 精品化：加载态骨架 + 列表项进入动画 ---- */
+@keyframes vc-shimmer {
+	0% { background-position: -200px 0; }
+	100% { background-position: 200px 0; }
+}
+@keyframes vc-list-in {
+	from { opacity: 0; transform: translateY(4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+/* 操作反馈浮层 vc-toast（见 src/ui/action-toast.ts）
+   注意：视觉主要靠组件内联 setProperty 兜底（R10），此处只提供动画与降级样式。 */
+@keyframes vc-toast-in {
+	from { opacity: 0; transform: translateY(10px) scale(0.98); }
+	to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes vc-search-return-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+@keyframes vc-book-locate-pulse {
+	0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--p01-vc-clay) 45%, transparent); }
+	70%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--p01-vc-clay) 0%, transparent); }
+	100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--p01-vc-clay) 22%, transparent); }
+}
+/* ============================================================
+   P1-A 看板骨架屏（shimmer 占位，数据就绪后由双缓冲无缝替换）
+   ============================================================ */
+@keyframes vc-skel-shimmer {
+	0% { background-position: -480px 0; }
+	100% { background-position: 480px 0; }
+}
+@keyframes vc-search-shimmer {
+	0% { background-position: 100% 50%; }
+	100% { background-position: 0 50%; }
+}
+@keyframes vc-bmenu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-2px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes vc-bmenu-up {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@keyframes vc-bmenu-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes vc-bguide-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(-50%);
+	}
+}
+@media (max-width: 640px) {
+/* 字号交给设置项控制，这里不再覆盖；只加大操作按钮的触摸目标 */
+	.vc-ul-act {
+		padding: 4px 8px;
+	}
+/* 勾选框同样放大：15px 的方框在手机上点不准（桌面保持 15px，少占横向空间）。
+	   特异度同上，带上 input[type=checkbox] 才压得住 app.css。 */
+	input[type="checkbox"].vc-ul-check {
+		width: 20px;
+		height: 20px;
+	}
+}
+@media (pointer: coarse) {
+.vc-ulmenu-xbtn {
+		min-height: 34px;
+	}
+}
+/* ============================================================
+   P1-C 移动端适配增强（主断点 640，对齐 ui/responsive.ts）
+   ============================================================ */
+@media (max-width: 640px) {
+/* 模态框外壳在小屏贴边、不留大留白 */
+	.vc-shell { max-width: 100vw; border-radius: var(--p01-vc-radius-lg); }
+.modal-shell .vc-shell-head,
+	.vc-shell-head { padding: 10px 12px; }
+.vc-shell-body { padding: var(--p01-vc-space-12); }
+.vc-shell-foot { padding: 8px 12px; }
+.vc-shell-foot button { min-height: 40px; padding: 0 16px; }
+}
+@media (max-width: 500px) {
+/* 进一步压缩：标题字号与间距 */
+	.vc-shell-head-title { font-size: var(--p01-vc-fs-xl); }
+}
+@media (max-width: 640px) {
+.vc-shell-foot {
+		padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+	}
+}
+/* ═══ P0（2026-11-14）：设置页 17 个 tab 在 360px 折 5–6 行，吃掉首屏 ═══
+   窄屏改单行横向滚动，sticky 保留；激活 tab 由 settings.ts 滚入视野。 */
+@media (max-width: 640px) {
+/* P2（2026-11-14）：Obsidian 关闭键默认 30px，手机达不到 40px 触摸目标。
+	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
+	.modal:has(.vc-shell) .modal-close-button,
+	.modal:has(.vc-error-log-panel) .modal-close-button {
+		width: 40px !important;
+		height: 40px !important;
+	}
+}
+@media (max-width: 500px) {
+/* 统一直达触摸目标：列表条目 ≥44px 行高，卡片内边距回落到 10/12 */
+	.vc-ul-card { padding: var(--p01-vc-space-10) var(--p01-vc-space-12); }
+.vc-ul-card + .vc-ul-card { margin-top: var(--p01-vc-space-6); }
+.vc-ul-card-num { font-size: var(--p01-vc-fs-lg); }
+}
