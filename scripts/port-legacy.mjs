@@ -202,7 +202,7 @@ function renamespaceDest() {
 function localImports(file) {
   const src = fs.readFileSync(file, "utf8");
   const out = [];
-  for (const m of src.matchAll(/(?:^|\n)\s*(import|export)\s+(type\s+)?[^;]*?from\s+['"](\.[^'"]+)['"]/g)) {
+  for (const m of src.matchAll(/(?:^|\n)\s*(import|export)\s+(type\s+)?[^;=]*?from\s+['"](\.[^'"]+)['"]/g)) {
     if (m[2]) continue; // 纯类型导入：擦掉，不进包
     const hit = resolveImport(file, m[3]);
     if (hit) out.push(hit);
@@ -514,7 +514,14 @@ for (const chunk of realKeyframes) cssOut.push(chunk);
 for (const block of realRoots) cssOut.push(block);
 
 const cssText = namespaceVars(cssOut.join("\n") + "\n");
-const cssTarget = path.join(DEST_ROOT, `${path.basename(entries[0], ".ts")}.css`);
+// 目录式入口（02 的 views/XxxView/index.tsx）的 basename 都是 index.tsx，若照 basename 命名
+// 会全部撞成 index.tsx.css、后搬的覆盖先搬的（M3-25 实测：FriendView 覆盖了灯塔检索的 CSS）。
+// 目录式入口用**父目录名**（视图名），文件式入口照旧用 basename —— 和 01/03 每视图一个 CSS 对齐。
+const rawBase = path.basename(entries[0]);
+const cssBase = /^index\.(ts|tsx)$/.test(rawBase)
+  ? path.basename(path.dirname(entries[0]))
+  : rawBase.replace(/\.(ts|tsx)$/, "");
+const cssTarget = path.join(DEST_ROOT, `${cssBase}.css`);
 const nothingNew = realRules.length === 0 && realKeyframes.length === 0 && realRoots.length === 0;
 if (!dry && !nothingNew && classTokens.size > 0) {
   fs.mkdirSync(path.dirname(cssTarget), { recursive: true });

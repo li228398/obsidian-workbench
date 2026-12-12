@@ -8,6 +8,7 @@ import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } 
 import { createLegacyKnowledgeHost } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
 import { LighthouseSidebarViewWrapper } from "./ports/02/views/LighthouseSidebarView/index.tsx";
+import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -45,7 +46,18 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "灯塔检索",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 1/17（灯塔检索）");
+      // M3-25：笔记管家（friend-view，02 第二个 React 视图，闭包 48 文件）。
+      // 它是只读 + 独立文件存储（friend-data.json 走 adapter，不碰 data.json、不写用户笔记），
+      // 所以复用 M3-24 的 blocks 加载链 + 现有门面即可，无需扩宿主成员。
+      // plugin.activateMemoryEcoView/activateMineView 是 `?.` 软调用（跳记忆森林/矿脉），
+      // 目标视图未搬，恒走 undefined 降级不崩；friend-data.json 落到新插件目录、旧好友数据不继承，记缺口。
+      ctx.views.register(
+        "friend-view",
+        (leaf) => new FriendViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "笔记管家",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 2/17（灯塔检索 + 笔记管家）");
     },
     onunload(): void {
       for (const off of disposers) off();
