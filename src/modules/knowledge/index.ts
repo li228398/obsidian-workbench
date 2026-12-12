@@ -20,6 +20,7 @@ import { MemoryEcoViewWrapper } from "./ports/02/views/MemoryEcoView/index.tsx";
 import { GrowthTrajectoryViewWrapper } from "./ports/02/views/GrowthTrajectoryView/index.tsx";
 import { FieldManorViewWrapper } from "./ports/02/views/FieldManorView/index.tsx";
 import { MemoriaViewWrapper } from "./ports/02/views/MemoriaView/index.tsx";
+import { MineViewWrapper } from "./ports/02/views/MineView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -178,7 +179,17 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "闪念灵感",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 13/17（前 11 + 大河田野 + 闪念灵感）");
+      // M3-35：矿脉（mine-view，02 第十四个 React 视图，闭包 67 文件/新搬 19）。
+      // 关键：index.tsx 用 this.app（ItemView 注入的真 App）而非 plugin.app，getLeaf/openFile/editor
+      // 绕过门面直接可用（原仓设计，逐字节保留）；saveSettings 走 plugin.saveData 空写（settings 持久化
+      // 未决缺口）；AddBlockModal 的 createTheme/updateThemeColor/updateThemeSkin 点击触发（host 未接，降级崩）。
+      ctx.views.register(
+        "mine-view",
+        (leaf) => new MineViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "矿脉",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 14/17（前 13 + 矿脉）");
     },
     onunload(): void {
       for (const off of disposers) off();

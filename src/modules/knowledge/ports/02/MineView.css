@@ -1,0 +1,538 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/MineView/index.tsx · 命中类名 56 个 · 本轮新增规则 36 条（族内共 50 条，其余已在别的搬迁件里） · 变量 19 + 10 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-hit-bg --p02-hb-hit-radius --p02-hb-hit-pad --p02-hb-font-size-md --p02-hb-font-size-xs --p02-hb-bottom-safe --p02-hb-color-primary --p02-hb-color-primary-dark --p02-hb-strata-rich --p02-hb-strata-medium --p02-hb-strata-harvested --p02-hb-strata-sparse --p02-hb-chart-green --p02-hb-spacing-xs --p02-hb-radius-md --p02-hb-font-size-lg --p02-hb-font-size-xl --p02-hb-radius-lg */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-hit-bg: var(--text-highlight-bg, rgba(251, 191, 36, 0.42));
+  --p02-hb-hit-radius: 2px;
+  --p02-hb-hit-pad: 0 1px;
+  --p02-hb-font-size-md: 14px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-bottom-safe: 0px;
+  --p02-hb-color-primary: #8b7355;
+  --p02-hb-color-primary-dark: #6b5344;
+  --p02-hb-strata-rich: #7a9e8e;
+  --p02-hb-strata-medium: #7a90ad;
+  --p02-hb-strata-harvested: #b8946a;
+  --p02-hb-strata-sparse: #8e9fb5;
+  --p02-hb-chart-green: #5aa88c;
+  --p02-hb-spacing-xs: 4px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-radius-lg: 12px;
+}
+.theme-dark {
+  --p02-hb-color-primary: #9ca3af;
+  --p02-hb-color-primary-dark: #6b7280;
+}
+.hb-mine-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--background-modifier-border); }
+.hb-mine-title { font-size: var(--p02-hb-font-size-md); font-weight: 700; }
+.hb-mine-spacer { margin-left: auto; }
+.hb-mine-btn { font-size: var(--p02-hb-font-size-xs); padding: 4px 9px; border-radius: 8px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-normal); cursor: pointer; }
+.hb-mine-btn.is-on { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
+.hb-mine-btn:disabled { opacity: 0.6; cursor: default; }
+/* 扫描进度：3px 细条贴在头部下沿，不挤占布局；几百个文件逐个读盘时必须让用户看到动 */
+.hb-mine-progress { height: 3px; background: var(--background-modifier-border); overflow: hidden; }
+/* 状态行必须是 flex：里面的 .hb-mine-spacer 靠 margin-left:auto 右对齐，
+   纯文本流里 spacer 不生效，右侧按钮会贴着文字折到下一行（2026-10-20 移动端截图问题） */
+.hb-mine-status {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 4px 12px; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+/* HB-11（2026-11-12）：滚到最底部最后一条仍被压住。
+   真因不在「间距不够」：Obsidian 状态栏是 position:fixed（app.css 的 --p02-status-bar-position: fixed），
+   桌面端它也盖在内容上；而矿脉真正的滚动容器是这里的 .hb-mine-list ——
+   根容器虽然挂了 .hb-view-scroll，但它自己 overflow:hidden，scroll-padding 对它无效，
+   所以安全区必须加在内层滚动容器上，且桌面（状态栏 ≈28px）与移动端（工具栏 56px+safe）都要留。 */
+.hb-mine-list {
+  flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  padding: 10px 10px calc(10px + max(var(--p02-hb-bottom-safe, 0px), 28px));
+}
+/* 筛选条：信号 chips（多选）+ 排序下拉 */
+.hb-mine-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 10px; border-bottom: 1px solid var(--background-modifier-border);
+}
+.hb-mine-sort {
+  font-size: var(--p02-hb-font-size-xs); padding: 3px 6px; border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary); color: var(--text-normal);
+}
+/* 页签：候选段 / 富矿体检 */
+/* 2026-10-20：两枚页签等宽 —— 原来是 flex 内容自适应，「候选段 0」窄、「富矿体检 259」宽，
+   手机上两块宽度参差很难看，也不像一组切换控件。 */
+.hb-mine-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px 0; }
+.hb-mine-veinCfgActions .hb-mine-tool { font-size: var(--p02-hb-font-size-sm); padding: 5px 10px; }
+.hb-mine-veinCfgActions .hb-mine-tool.is-on {
+  background: var(--interactive-accent); color: var(--text-on-accent);
+}
+.hb-mine-veinCfgActions .hb-mine-tool[disabled] { opacity: 0.6; cursor: default; }
+/* 处理记录面板（已跳过 / 已摘） */
+.hb-mine-status .hb-mine-tool.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+/* ===== HB-12 阶段一（2026-11-12）：矿脉定位条 + 当前页签说明 =====
+   视图原来只有「⛏️ 矿脉」一个标题，三个页签并排却不说明它们是一条漏斗，
+   用户读成「猜你喜欢」。定位条一行说清"这里能干什么"，右侧给当前库三个数。 */
+.hb-mine-claim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 7px 12px;
+  font-size: var(--p02-hb-font-size-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+/* 推荐线三档（HB-12 阶段二）：分段控件要看起来是一组，不是三颗散装 chip */
+.hb-mine-strict { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; }
+.hb-mine-caret { flex: 0 0 auto; width: 12px; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); }
+.hb-mine-dots { display: inline-flex; align-items: center; gap: 2px; }
+.hb-mine-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.72; }
+.hb-mine-row { border: 1px solid var(--background-modifier-border); border-radius: 10px; background: var(--background-primary); padding: 12px 14px; }
+.hb-mine-ore {
+  flex: 0 0 auto; width: 6px; height: 6px; border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--text-faint);
+}
+.hb-mine-file { flex: 1; min-width: 0; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.hb-mine-jump {
+  flex: 0 0 auto; font-size: var(--p02-hb-font-size-xs); color: var(--interactive-accent);
+  background: none; border: none; cursor: pointer; padding: 3px 5px; border-radius: 6px;
+}
+.hb-mine-jump:hover { background: var(--background-modifier-hover); }
+/* 2026-11-26：右上角图标按钮（跳转 / 复制）。Obsidian 给 button 写死 height，
+   这里用 class 特异性显式收成 26px 方块；移动端另放大到 36px 触摸目标。 */
+.hb-mine-iconbtn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0;
+  border: none; border-radius: 6px;
+  background: transparent; color: var(--text-muted); cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.hb-mine-iconbtn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.hb-mine-icon { display: inline-flex; align-items: center; justify-content: center; }
+.hb-mine-icon svg { width: 15px; height: 15px; }
+.hb-mine-text {
+  margin-top: 8px; font-size: var(--p02-hb-font-size-sm); line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hb-mine-reasons { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+}
+/* 2026-11-26：展开 / 跳过 / 摘成高亮块 同一行，主按钮不再 flex:1 撑满整行 */
+.hb-mine-foot { margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hb-mine-foot .hb-mine-act { flex: 0 0 auto; }
+.hb-mine-expand { flex: 0 0 auto; }
+.hb-mine-actions { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+.hb-mine-act {
+  flex: 1; height: 36px; border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary); color: var(--text-normal);
+  font-size: var(--p02-hb-font-size-sm); cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.hb-mine-act:hover { background: var(--background-modifier-hover); }
+/* 2026-11-30：主按钮改用高亮块自有大地色，不再跟随主题紫 accent；图标走 setIcon 线性图标 */
+.hb-mine-act.is-primary { flex: 0 0 auto; padding: 0 14px;background: var(--p02-hb-color-primary, var(--p02-hb-color-primary)); color: #fff; border-color: transparent; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.hb-mine-act.is-primary:hover {background: var(--p02-hb-color-primary-dark, var(--p02-hb-color-primary-dark)); }
+.hb-mine-act.is-primary .hb-mine-icon svg { width: 14px; height: 14px; }
+/* HZ-34：跳过是低频的否定动作，不该和主按钮各占一半宽度、一样实心 —— 收成一颗窄的弱按钮 */
+.hb-mine-act.is-quiet {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+.hb-mine-act.is-quiet:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.hb-mine-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-sm);
+  line-height: 1.6;
+}
+/* 空态诊断：先说清「段落太短」还是「分数不够」，比一句"没找到"有用 */
+.hb-mine-emptySub { font-size: var(--p02-hb-font-size-sm); opacity: .85; }
+.hb-mine-emptyAction { margin-top: 2px; }
+
+/* ===== 内容密度地图（并入富矿体检）===== */
+.hb-mine-density {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 10px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--text-muted);
+}
+.hb-mine-densityItem b { color: var(--text-normal); font-weight: 700; }
+/* S1 矿床剖面：四层各一条、带占比（替换原单条 8px 堆叠 distbar）。
+   只借参考图的行列结构，配色全部沿用既有语义令牌，不引入外部 hex。 */
+.hb-mine-strata { display: flex; flex-direction: column; gap: 5px; margin: 0 10px 8px; }
+.hb-mine-strataRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hb-mine-strataLabel { flex: 0 0 76px; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); white-space: nowrap; }
+.hb-mine-strataTrack { flex: 1; min-width: 0; height: 9px; border-radius: 6px; background: var(--background-modifier-border); overflow: hidden; }
+.hb-mine-strataFill { display: block; height: 100%; min-width: 2px; border-radius: 6px; }
+.hb-mine-strataFill.is-rich { background: var(--p02-hb-strata-rich); }
+.hb-mine-strataFill.is-medium { background: var(--p02-hb-strata-medium); }
+.hb-mine-strataFill.is-harvested { background: var(--p02-hb-strata-harvested); }
+.hb-mine-strataFill.is-sparse { background: var(--p02-hb-strata-sparse); opacity: 0.72; }
+/* 分层标签左侧色块：图例语义，颜色即类别 */
+.hb-mine-strataLabel { position: relative; padding-left: 12px; }
+.hb-mine-strataRow:nth-child(1) .hb-mine-strataLabel::before,
+.hb-mine-strataRow:nth-child(2) .hb-mine-strataLabel::before,
+.hb-mine-strataRow:nth-child(3) .hb-mine-strataLabel::before,
+.hb-mine-strataRow:nth-child(4) .hb-mine-strataLabel::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 7px; height: 7px; border-radius: 2px;
+}
+.hb-mine-strataRow:nth-child(1) .hb-mine-strataLabel::before { background: var(--p02-hb-strata-rich); }
+.hb-mine-strataRow:nth-child(2) .hb-mine-strataLabel::before { background: var(--p02-hb-strata-medium); }
+.hb-mine-strataRow:nth-child(3) .hb-mine-strataLabel::before { background: var(--p02-hb-strata-harvested); }
+.hb-mine-strataRow:nth-child(4) .hb-mine-strataLabel::before { background: var(--p02-hb-strata-sparse); }
+.hb-mine-strataPct { flex: 0 0 34px; text-align: right; font-size: var(--p02-hb-font-size-xs); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.hb-mine-strataHint { color: var(--text-faint); font-size: var(--p02-hb-font-size-xs); }
+
+/* S1 矿石标本卡：默认只露色块 + 标签簇 + 块数，点开看共现/关联度/示例。
+   用原生 details/summary：键盘可达自带，且不受 Obsidian button 固定 30px 高度影响。 */
+.hb-mine-specimenList { display: flex; flex-direction: column; gap: 8px; }
+.hb-mine-specimen { border: 1px solid var(--background-modifier-border); border-radius: 10px; background: var(--background-primary); overflow: hidden; }
+.hb-mine-specimen > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.hb-mine-specimen > summary::-webkit-details-marker { display: none; }
+.hb-mine-specimen > summary:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.hb-mine-specimenChip { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 4px; background: var(--interactive-accent); }
+.hb-mine-specimenChip.is-1 { background: color-mix(in srgb, var(--p02-hb-chart-green, var(--interactive-accent)) 70%, var(--background-primary)); }
+.hb-mine-specimenChip.is-2 { background: color-mix(in srgb, var(--text-faint) 55%, var(--background-primary)); }
+.hb-mine-specimenTags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.hb-mine-specimenCount { flex: 0 0 auto; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.hb-mine-specimenCaret { flex: 0 0 auto; color: var(--text-faint); font-size: var(--p02-hb-font-size-xs); transition: transform 120ms ease; }
+.hb-mine-specimen[open] .hb-mine-specimenCaret { transform: rotate(90deg); }
+.hb-mine-specimenBody { padding: 0 12px 10px 30px; font-size: var(--p02-hb-font-size-sm); line-height: 1.6; color: var(--text-muted); }
+@media (max-width: 640px) {
+  .hb-mine-strataLabel { flex-basis: 66px; font-size: var(--p02-hb-font-size-xs); }
+.hb-mine-specimen > summary { padding: 12px; }
+}
+
+
+/* 矿脉线性图标：与文字垂直居中对齐（2026-11-30 emoji→线性图标） */
+.hb-mine-title { display: inline-flex; align-items: center; gap: var(--p02-hb-spacing-xs); }
+.hb-mine-title .hb-mine-icon svg { width: 16px; height: 16px; color: var(--interactive-accent); }
+.hb-mine-subHead { display: inline-flex; align-items: center; gap: var(--p02-hb-spacing-xs); }
+.hb-mine-subHead .hb-mine-icon svg { width: 14px; height: 14px; }
+.hb-mine-btn .hb-mine-icon, .hb-mine-tool .hb-mine-icon { vertical-align: -2px; margin-right: var(--p02-hb-spacing-xs); }
+.hb-mine-btn .hb-mine-icon svg, .hb-mine-tool .hb-mine-icon svg { width: 13px; height: 13px; }
+
+/* ===== 02 双色（A 蜜橘）· 2026-12-05 =====
+   骨架焦赭 #8C4F28，活泼点缀蜜橘 #C9783C；只给「进度 / 主按钮 / 点标记」，
+   枫红仍是警示色，不与点缀混用。 */
+:root {
+	--p02-hb-sienna: #8C4F28;
+	--p02-hb-sienna-text: #A05B22;
+	--p02-hb-apricot: #C9783C;
+	--p02-hb-apricot-strong: #B96A31;
+	--p02-hb-apricot-deep: #A85A26;
+	--p02-hb-apricot-soft: #F0D9C3;
+}
+
+/* ===== 今日工作台（P2-a 第 1 个视图）=====
+   原先五个数字卡与两个按钮全是内联样式，数字用 --text-accent（主题紫），
+   与插件自身的赭色体系无关；标题还挂了一个 ☀️。这里改为类 + 令牌，逻辑不动。 */
+.hb-today-workbench {
+	padding: 10px 12px 12px;
+	margin-bottom: 8px;
+}
+.hb-today-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+	font-size: var(--p02-hb-font-size-sm);
+	font-weight: 600;
+	color: var(--p02-hb-sienna-text);
+}
+.hb-today-title::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--p02-hb-apricot);
+	flex-shrink: 0;
+}
+.hb-today-entries {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+.hb-today-entry {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 4px 9px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: var(--p02-hb-font-size-sm);
+	line-height: 1.6;
+	cursor: pointer;
+	transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+.hb-today-entry:hover {
+	color: var(--text-normal);
+	border-color: var(--p02-hb-apricot, var(--interactive-accent));
+	background: var(--background-secondary);
+}
+.hb-today-entry:focus-visible {
+	outline: 2px solid var(--p02-hb-apricot, var(--interactive-accent));
+	outline-offset: 1px;
+}
+.hb-today-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.hb-today-card {
+	position: relative;
+	flex: 1 1 92px;
+	min-width: 88px;
+	padding: 8px 10px 8px 14px;
+	text-align: left;
+	cursor: pointer;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 10px;
+	background: var(--background-secondary);
+	transition: border-color 120ms ease, background 120ms ease;
+}
+/* 与 03 看板 .hdd-board-next 同一形态：10px 圆角 + 左侧 3px 强调条。
+   只用伪元素：不占布局、不改字号行高，卡高不变 */
+.hb-today-card::before {
+	content: "";
+	position: absolute;
+	left: 0; top: 0; bottom: 0;
+	width: 3px;
+	border-radius: 10px 0 0 10px;
+	background: var(--p02-hb-apricot, var(--interactive-accent));
+	opacity: .9;
+	pointer-events: none;
+}
+.hb-today-card:hover::before { background: var(--p02-hb-sienna, var(--interactive-accent)); }
+.hb-today-card:hover {
+	border-color: var(--p02-hb-apricot);
+	background: var(--background-primary);
+}
+.hb-today-card:focus-visible {
+	outline: 2px solid var(--p02-hb-apricot);
+	outline-offset: 1px;
+}
+.hb-today-num {
+	display: block;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: var(--p02-hb-sienna);
+	font-variant-numeric: tabular-nums;
+}
+.hb-today-label {
+	font-size: var(--p02-hb-font-size-xs);
+	color: var(--text-muted);
+}
+.hb-today-actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 10px;
+	flex-wrap: wrap;
+}
+.hb-today-btn {
+	padding: 5px 12px;
+	border-radius: 8px;
+	font-size: var(--p02-hb-font-size-sm);
+	cursor: pointer;
+	border: 1px solid transparent;
+	transition: background 120ms ease, border-color 120ms ease;
+}
+.hb-today-btn.is-primary {
+	background: var(--p02-hb-apricot-deep);
+	color: #fff;
+}
+.hb-today-btn.is-primary:hover {
+	background: var(--p02-hb-sienna);
+}
+.hb-today-btn.is-ghost {
+	background: transparent;
+	border-color: var(--background-modifier-border);
+	color: var(--text-normal);
+}
+.hb-today-btn.is-ghost:hover {
+	background: var(--p02-hb-apricot-soft);
+	border-color: var(--p02-hb-apricot);
+}
+.hb-today-btn:focus-visible {
+	outline: 2px solid var(--p02-hb-sienna);
+	outline-offset: 1px;
+}
+@media (max-width: 600px) {
+	.hb-today-card {
+		flex: 1 1 calc(50% - 6px);
+	}
+}
+
+/* ═══════════ L2 取鉴：矿脉页头（暖纸带 + 衬线标题，只动观感） ═══════════ */
+.hb-mine-head {
+	padding: 12px 14px;
+	background:
+		radial-gradient(140% 180% at 96% -30%, color-mix(in srgb, var(--p02-hb-apricot) 12%, transparent) 0%, transparent 62%),
+		linear-gradient(135deg, #f3ede2 0%, #ece5d7 100%);
+	border-bottom: 1px solid color-mix(in srgb, var(--p02-hb-sienna) 18%, var(--background-modifier-border));
+}
+.hb-mine-title {
+	font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	color: var(--p02-hb-sienna);
+}
+.hb-mine-title .hb-mine-icon svg { color: var(--p02-hb-sienna); }
+.hb-mine-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	background: color-mix(in srgb, var(--background-primary) 80%, transparent);
+}
+.hb-mine-btn:hover { border-color: var(--p02-hb-apricot); color: var(--p02-hb-sienna); }
+.hb-mine-claim {
+	margin: 8px 12px 4px;
+	padding: 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--p02-hb-sienna) 18%, var(--background-modifier-border));
+	border-left: 3px solid var(--p02-hb-apricot);
+	border-radius: 0 10px 10px 0;
+	background: color-mix(in srgb, var(--p02-hb-apricot-soft) 32%, var(--background-primary));
+}
+.hb-mine-claim b { color: var(--p02-hb-sienna); }
+.hb-mine-claim__stats { color: var(--p02-hb-sienna-text); font-weight: 600; }
+body.theme-dark .hb-mine-head {
+	background:
+		radial-gradient(140% 180% at 96% -30%, color-mix(in srgb, var(--p02-hb-apricot) 10%, transparent) 0%, transparent 62%),
+		linear-gradient(135deg, #2c2822 0%, #26231e 100%);
+}
+body.theme-dark .hb-mine-title { color: var(--p02-hb-apricot-soft); }
+body.theme-dark .hb-mine-title .hb-mine-icon svg { color: var(--p02-hb-apricot-soft); }
+body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apricot) 8%, transparent); }
+
+/* ═══════════ P2-d 今日队列：L2 语言（图标块 + 档位徽片 + 圆形勾选） ═══════════ */
+.hb-today-queue {
+	padding: 10px 12px;
+	/* 口径：卡片 ≤10。原 12 是 P2-d 手写值，属档位外 */
+	border-radius: 10px;
+	background: var(--background-primary);
+}
+.hb-today-queue-head { margin-bottom: 8px; }
+.hb-today-queue-count { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); }
+.hb-today-queue-count b { color: var(--p02-hb-sienna); font-variant-numeric: tabular-nums; }
+.hb-today-queue-list { gap: 6px; max-height: 360px; padding-right: 2px; }
+.hb-today-queue-item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	padding: 9px 10px;
+	border: 1px solid var(--background-modifier-border);
+	/* 行卡档 8（原 10 与「分组卡/主 CTA」同档，行卡比它轻一档） */
+	border-radius: 8px;
+	background: var(--background-secondary);
+	cursor: pointer;
+	transition: border-color 120ms ease, background 120ms ease;
+}
+.hb-today-queue-item:hover { border-color: color-mix(in srgb, var(--p02-hb-apricot) 55%, var(--background-modifier-border)); background: var(--background-primary); }
+.hb-today-queue-item.is-on {
+	border-color: color-mix(in srgb, var(--p02-hb-apricot) 70%, transparent);
+	background: color-mix(in srgb, var(--p02-hb-apricot-soft) 55%, var(--background-primary));
+}
+.hb-tq-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.hb-tq-check {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	display: grid;
+	place-items: center;
+	border: 1.5px solid color-mix(in srgb, var(--p02-hb-sienna) 35%, var(--background-modifier-border));
+	border-radius: 50%;
+	background: var(--background-primary);
+	color: #fff;
+	transition: background 120ms ease, border-color 120ms ease;
+}
+.hb-today-queue-item.is-on .hb-tq-check { background: var(--p02-hb-sienna); border-color: var(--p02-hb-sienna); }
+.hb-today-queue-item:has(.hb-tq-input:focus-visible) { outline: 2px solid var(--p02-hb-sienna); outline-offset: 1px; }
+.hb-tq-icon {
+	flex-shrink: 0;
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--p02-hb-apricot) 13%, var(--background-primary));
+	color: var(--p02-hb-sienna);
+}
+.hb-tq-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hb-tq-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hb-tq-title {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--hb-font-size-base);
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hb-tq-tier {
+	flex-shrink: 0;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--p02-hb-font-size-xs);
+	line-height: 1.7;
+	white-space: nowrap;
+}
+.hb-tq-tier.is-overdue {background: color-mix(in srgb, var(--hb-rococo-danger) 14%, transparent); color: #94452f; }
+.hb-tq-tier.is-new { background: color-mix(in srgb, #5f7d54 14%, transparent); color: #4f6b46; }
+.hb-tq-tier.is-due { background: color-mix(in srgb, var(--p02-hb-apricot) 16%, transparent); color: var(--p02-hb-sienna-text); }
+.hb-tq-tier.is-soon { background: color-mix(in srgb, #6f7d7d 14%, transparent); color: #5d6b6b; }
+.hb-tq-reason {
+	font-size: var(--p02-hb-font-size-xs);
+	line-height: 1.45;
+	color: var(--text-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hb-today-queue-more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	margin-top: 6px;
+}
+.hb-today-queue-more:hover { color: var(--p02-hb-sienna); }
+.hb-today-queue-start { background: var(--p02-hb-apricot-deep); border-radius: 8px; }
+.hb-today-queue-start:hover:not(:disabled) { background: var(--p02-hb-sienna); }
+.hb-tq-empty { display: flex; align-items: center; gap: 8px; padding: 10px 4px; }
+.hb-tq-empty-icon { color: var(--p02-hb-apricot); display: inline-flex; }
+.hb-tq-empty-text { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); }
+body.theme-dark .hb-tq-icon { background: color-mix(in srgb, var(--p02-hb-apricot) 20%, transparent); color: var(--p02-hb-apricot-soft); }
+body.theme-dark .hb-today-queue-start { background: var(--p02-hb-apricot); }
+
+@media (max-width: 600px) {
+	.hb-today-queue-item { padding: 8px 9px; gap: 8px; }
