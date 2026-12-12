@@ -1,0 +1,138 @@
+// 「01 视图读写的字段 → 状态桶键」唯一一张表。
+//
+// 加字段就在这张表上加一行；**不要在视图或装配函数里各写各的**——
+// 01 的 `saveSettings` 是"换对象再存"，我们这边是"整表覆盖"，表外的字段一律写不回去。
+//
+// 落桶口径（重要）：
+//   · 折叠态这类界面状态 → `state.changelog.*`（不进设置注册表，不给默认值）
+//   · 频道目录 / 静音表 / 访问计数 → 暂落 `state.changelog.*`。
+//     它们其实是"数据"（频道列表、计数），01 当年塞在 settings 里是因为只有一个插件。
+//     新内核的设置控件只有 8 种（toggle/text/number/slider/dropdown/color/button），装不下结构化对象，
+//     硬塞要么给框架加类型、要么把对象序列化成字符串 —— 两件都该单独立项，先落状态桶保功能，记缺口。
+//
+// `fallback` 一律是**01 的真实默认值**（逐条抄 legacy `settings.ts` 的行号写在注释里），不自己发明：
+// 写错的后果不是报错，而是"功能静默消失"（默认 true 写成 undefined = 关闭）。
+
+import { DEFAULT_CAPTURE_SETTINGS } from "../ports/01/capture-inbox.ts";
+import { DEFAULT_SETTINGS } from "../ports/01/settings.ts";
+
+export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
+  headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
+  channels: { key: "changelog.channels", fallback: [] },
+  channelPrefs: { key: "changelog.channel-prefs", fallback: {} },
+  channelMuted: { key: "changelog.channel-muted", fallback: {} },
+  channelViewCounts: { key: "changelog.channel-view-counts", fallback: {} },
+  channelPeekCounts: { key: "changelog.channel-peek-counts", fallback: {} },
+  channelLastId: { key: "changelog.channel-last-id", fallback: "" },
+  kmTagRoots: { key: "changelog.km-tag-roots", fallback: ["关键词"] },
+
+  // 任务中心 / 全局中枢（M3-4）。默认值一律抄 01 的 DEFAULT_SETTINGS，不自己发明：
+  // 比如 taskCenterShowDone 旧默认是 true、taskCenterDonePerFile 是 20，写错就会让用户"完成为什么不见了"。
+  taskCenterGroupMode: { key: "changelog.task-center-group-mode", fallback: "date" },
+  taskCenterInlineDateProps: {
+    key: "changelog.task-center-inline-date-props",
+    fallback: ["due", "scheduled", "start", "created"],
+  },
+  taskCenterShowDone: { key: "changelog.task-center-show-done", fallback: true },
+  taskCenterDonePerFile: { key: "changelog.task-center-done-per-file", fallback: 20 },
+  taskCenterCollapsedKeys: { key: "changelog.task-center-collapsed-keys", fallback: [] },
+  taskCenterExpandedKeys: { key: "changelog.task-center-expanded-keys", fallback: [] },
+  hubOverviewExpanded: { key: "changelog.hub-overview-expanded", fallback: false },
+
+  // 阅读计划 / 划线样式（M3-4；reading-plan.ts 与 mark-progress.ts 要用）
+  readingPlans: { key: "changelog.reading-plans", fallback: [] },
+  activePlanId: { key: "changelog.active-plan-id", fallback: undefined },
+  readingMarkStyle: { key: "changelog.reading-mark-style", fallback: "callout" },
+
+  // 收件箱：默认值直接引搬进来的常量（一处定义，别抄第二份）
+  capture: { key: "changelog.capture", fallback: { ...DEFAULT_CAPTURE_SETTINGS } },
+
+  // 标签树 / 属性树 / 未完成笔记（M3-8）。默认值逐条抄 01 的 DEFAULT_SETTINGS（settings.ts:1231-1258），
+  // 不自己发明：`tagTreeIgnoreTags` 旧默认是 `["高亮块"]`（不是空数组），
+  // `tagTreeSkipRoots` 是 `["关键词"]`，`tagTreeOtherTags` 是 `"all"` —— 写错会让树"多出一堆根"。
+  // 这几个字段都是**视图内可写**的（折叠、忽略、分组），所以必须进这张表：
+  // 只写进 settings 对象而不进表，saveSettings 的整表覆盖会跳过它们，用户点完重开就丢。
+  tagTreeOtherTags: { key: "changelog.tag-tree-other-tags", fallback: "all" },
+  tagTreeRowSeparator: { key: "changelog.tag-tree-row-separator", fallback: false },
+  tagTreeSkipRoots: { key: "changelog.tag-tree-skip-roots", fallback: ["关键词"] },
+  tagTreeBranchCap: { key: "changelog.tag-tree-branch-cap", fallback: 50 },
+  tagTreeCollapsedKeys: { key: "changelog.tag-tree-collapsed-keys", fallback: [] },
+  tagTreeIgnoreTags: { key: "changelog.tag-tree-ignore-tags", fallback: ["高亮块"] },
+  incompleteGroups: { key: "changelog.incomplete-groups", fallback: [] },
+  pinnedGroups: { key: "changelog.pinned-groups", fallback: {} },
+  propertyTreeIgnored: { key: "changelog.property-tree-ignored", fallback: [] },
+  propertyTreeIgnoredKinds: { key: "changelog.property-tree-ignored-kinds", fallback: [] },
+  // 未完成笔记的目标字数等：默认值引 ports/01/settings.ts 抄下来的那一份，别在这里抄第二份
+  incompleteNotes: { key: "changelog.incomplete-notes", fallback: { ...DEFAULT_SETTINGS.incompleteNotes } },
+
+  // 「自打开以来」的基准（M3-9）。旧主类在 onload 里：
+  //   lastSessionAt = settings.lastOpenAt ?? (现在 - 7 天)；随后 settings.lastOpenAt = 现在 并保存。
+  // 所以这格存的是"上次打开时间"，不是阅读会话时间 —— 别按名字猜成 reading-session 的东西。
+  lastOpenAt: { key: "changelog.last-open-at", fallback: undefined },
+
+  // 变动浏览器的"事件徽章"开关（M3-10）。旧默认 **true**（settings.ts:1143）：
+  // 不进这张表的话 settings 上是 undefined，徽章永远不出现 —— 静默改默认值，属于"看着能跑其实少一块"。
+  // 目前只读（设置面板未搬），进表只为拿到真默认值；写回时整表覆盖把它一并写进状态桶，无害。
+  explorerEventBadges: { key: "changelog.explorer-event-badges", fallback: true },
+
+  // 时光回廊（日历）的编年史开关（M3-11）。旧默认 **true**（settings.ts:1138）。
+  // 真正写它的是设置面板（settings.ts:1882 的 toggle，未搬），视图只读；进表是为了别把 true 读成 undefined，
+  // 否则日历会一直当"编年史关了"处理 —— 页签直接消失，也不报错。
+  chronicleEnabled: { key: "changelog.chronicle-enabled", fallback: true },
+
+  // 大纲按日期视图（M3-12）。6 个字段**全部在视图内可写**（折叠哪几个文件、日历收缩、分组模式、
+  // 时间轴基准、回填天数、采集层级），不进表就会被 saveSettings 的整表覆盖静默丢掉 ——
+  // 用户现象：展开的文件夹一刷新又全收起。默认值逐条抄 01 的 DEFAULT_SETTINGS（settings.ts:1158-1166）。
+  outlineCaptureMaxLevel: { key: "changelog.outline-capture-max-level", fallback: 3 },
+  outlineCalCollapsed: { key: "changelog.outline-cal-collapsed", fallback: false },
+  outlineCollapsedFiles: { key: "changelog.outline-collapsed-files", fallback: [] },
+  outlineGroupMode: { key: "changelog.outline-group-mode", fallback: "file" },
+  outlineTimelineBasis: { key: "changelog.outline-timeline-basis", fallback: "recorded" },
+  outlineBackfillDays: { key: "changelog.outline-backfill-days", fallback: 7 },
+
+  // 高级搜索（M3-13）。13 个字段，全部**视图内可写**（存片段 / 存搜索式 / 星标笔记 / 记历史 /
+  // 忽略重复 / 排除文件夹 / 复制口径），默认值逐条抄 01 的 DEFAULT_SETTINGS：
+  // `settings.ts:1270-1294` 与 `1125`。漏一个的现象是"刚存的搜索式刷新后不见了"，不报错。
+  copyFormat: { key: "changelog.copy-format", fallback: "wiki" },
+  copyScope: { key: "changelog.copy-scope", fallback: "all" },
+  docDupMinLength: { key: "changelog.doc-dup-min-length", fallback: 20 },
+  // M3-14 补齐的 7 个（旧 settings.ts:1124 与 1176-1182）：
+  // docDupHighlight 默认 **true** —— 不进表就会被当 false，文档内重复高亮静默全灭；
+  // docDupIgnoreLinks / docDupIgnoreHeadings 默认 true（视图里写的是 `!== false`，false 才是例外）；
+  // docDupIgnored 是"用户手动忽略的重复组"清单，丢了用户白忽略一遍。
+  docDupHighlight: { key: "changelog.doc-dup-highlight", fallback: true },
+  docDupHighlightMigrated: { key: "changelog.doc-dup-highlight-migrated", fallback: false },
+  docDupIgnoreLinks: { key: "changelog.doc-dup-ignore-links", fallback: true },
+  docDupIgnoreHeadings: { key: "changelog.doc-dup-ignore-headings", fallback: true },
+  docDupIgnored: { key: "changelog.doc-dup-ignored", fallback: [] },
+  fragNearThreshold: { key: "changelog.frag-near-threshold", fallback: 0.92 },
+  fragNearMinLength: { key: "changelog.frag-near-min-length", fallback: 40 },
+  trackExtensions: { key: "changelog.track-extensions", fallback: ["md"] },
+  // M3-16 卡片工作台 11 个字段（旧 settings.ts:1152-1173），全部**视图内可写**：
+  // 折叠集合 / 隐藏分区 / 导航宽度 / 收藏 / 卡片盒 / 搜索历史 —— 漏一个的现象都是"刚调好，重开又回默认"。
+  cwFavorites: { key: "changelog.cw-favorites", fallback: [] },
+  cwBoxes: { key: "changelog.cw-boxes", fallback: [] },
+  cwFullNames: { key: "changelog.cw-full-names", fallback: false },
+  cwPreheatLinks: { key: "changelog.cw-preheat-links", fallback: true },
+  cwBatchClickOpen: { key: "changelog.cw-batch-click-open", fallback: true },
+  cwPropertyTree: { key: "changelog.cw-property-tree", fallback: [] },
+  cwHiddenSections: { key: "changelog.cw-hidden-sections", fallback: [] },
+  cwCollapsed: { key: "changelog.cw-collapsed", fallback: [] },
+  cwNavCollapsed: { key: "changelog.cw-nav-collapsed", fallback: false },
+  cwNavWidth: { key: "changelog.cw-nav-width", fallback: 240 },
+  cwRepoOptimize: { key: "changelog.cw-repo-optimize", fallback: true },
+  cwSearchHistory: { key: "changelog.cw-search-history", fallback: [] },
+  searchResultDupMark: { key: "changelog.search-result-dup-mark", fallback: false },
+  searchResultDupNear: { key: "changelog.search-result-dup-near", fallback: false },
+  searchResultDupNearThreshold: { key: "changelog.search-result-dup-near-threshold", fallback: 0.9 },
+  ignoreFolders: { key: "changelog.ignore-folders", fallback: [".obsidian", ".trash", ".repo-dashboard"] },
+  savedPhrases: { key: "changelog.saved-phrases", fallback: [] },
+  savedSearches: { key: "changelog.saved-searches", fallback: [] },
+  favoriteNotes: { key: "changelog.favorite-notes", fallback: [] },
+  searchHistory: { key: "changelog.search-history", fallback: [] },
+  searchFeedback: { key: "changelog.search-feedback", fallback: [] },
+  searchDupIgnored: { key: "changelog.search-dup-ignored", fallback: [] },
+};
+
+/** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */
+export type StateFieldName = keyof typeof STATE_FIELDS;

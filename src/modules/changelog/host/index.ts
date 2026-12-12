@@ -1,0 +1,100 @@
+// 装配入口：把各**域**拼成一个"长得像旧插件"的对象。
+//
+// 分层约定（本文件是这条约定的执行点）：
+//   1. `ports/01/**` —— **冻结镜像层**：逐字节等于 legacy，路径同构，单测钉死。
+//      不许在这里"顺手优化"，否则就失去"搬得对不对"的唯一判据。
+//   2. `host/**`（本目录）—— **装配层**：所有"旧主类上的业务方法/实例"只在这里造。
+//      每加一个域就一个文件，`index.ts` 只多一行 `...createXxxApi(deps)`；
+//      不在这个文件里堆 if/else，也不在视图里 any 绕过。
+//   3. `public.ts` —— **门面层**：App 能力白名单，按真实调用点逐条开。
+//
+// 为什么这样拆：装配层是"每个搬迁视图都要碰"的唯一热点。混在一起时，
+// 每批都在同一个 441 行的文件里加字段、加方法，diff 全叠在一处，出问题也难定位到域。
+// 拆开后一批只动一个域文件 + 表里几行，回滚粒度也对得上。
+
+import type { DataAdapter } from "obsidian";
+import type { ModuleContext } from "../../../core/modules/contract.ts";
+import type { ChangelogAppPort } from "../public.ts";
+import { EventsStore } from "../ports/01/events.ts";
+import type VaultChangelog from "../ports/01/main.ts";
+import { ChangelogStore } from "../ports/01/store.ts";
+import { DocDupManager } from "../ports/01/ui/doc-dup-decor.ts";
+import { FragmentIndexManager } from "../ports/01/ui/fragment-index.ts";
+import { createCollapseApi } from "./collapse.ts";
+import { createNavApi } from "./nav.ts";
+import { createPhraseApi } from "./phrases.ts";
+import { STATE_FIELDS } from "./state-fields.ts";
+import type { LegacyChangelogHost } from "./types.ts";
+
+export type { LegacyChangelogHost } from "./types.ts";
+export { STATE_FIELDS } from "./state-fields.ts";
+
+export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppPort): LegacyChangelogHost {
+  const settings: LegacyChangelogHost["settings"] = {
+    // 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）
+    completion: { blockRefRender: true },
+  };
+  for (const [field, { key, fallback }] of Object.entries(STATE_FIELDS)) {
+    settings[field] = ctx.settings.state.get(key, fallback);
+  }
+
+  /**
+   * 一次性把整张表写回状态桶。
+   * 旧代码的写法是"换对象再 save"（`settings.channelViewCounts = counts`），
+   * 所以这里不能记"哪个字段脏了"，只能整表覆盖 —— 逐字段写会漏掉被替换掉的引用。
+   * 各域（片段 / 折叠 / …）共用这一个函数，别各写一份。
+   */
+  const saveSettingsNow = (): Promise<void> =>
+    Promise.all(
+      Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
+    ).then(() => undefined);
+
+  /**
+   * 「自打开以来」基准：照旧主类的算法（上次打开 ?? 7 天前），然后把 lastOpenAt 推到现在。
+   * 只写这一个键：onload 阶段整表覆盖没有意义，反而可能盖掉别处的改动。
+   * 注意它存的是"上次打开插件的时间"，不是阅读会话时间（别按名字猜）。
+   */
+  const lastSessionAt =
+    (settings.lastOpenAt as string | undefined) ?? new Date(Date.now() - 7 * 86400000).toISOString();
+  settings.lastOpenAt = new Date().toISOString();
+  void ctx.settings.state.set(STATE_FIELDS.lastOpenAt.key, settings.lastOpenAt);
+
+  /**
+   * 事件台账：`EventsStore` 的构造签名要 Obsidian 的 `DataAdapter`，而门面给的是**白名单** adapter
+   * （exists/read/write/stat/mkdir/rename 六项，全在插件缓存目录内）。结构够用但类型不同名 ——
+   * 显式窄化并写明理由，别在别处偷偷 any。
+   * 目录与条数上限走旧默认（`.repo-dashboard` / 500）：写这两项的是设置面板、还没搬。
+   */
+  const events = new EventsStore(app.vault.adapter as unknown as DataAdapter, ".repo-dashboard", 500);
+
+  const host: LegacyChangelogHost = {
+    app,
+    settings,
+    store: new ChangelogStore(),
+    events,
+    // git / 快照后端未搬：照旧主类声明给 null（不是省掉键，理由见 types.ts 的注释）
+    changeSource: null,
+    lastSessionAt,
+    saveSettings: saveSettingsNow,
+    ...createNavApi({ ctx, app }),
+    ...createPhraseApi({ app, settings, save: saveSettingsNow }),
+    ...createCollapseApi({ settings }),
+  };
+
+  /**
+   * 两个编辑器侧管理器（M3-14）：`docDup`（本文重复高亮）与 `fragIndex`（跨文档片段索引）。
+   * 旧主类在 `main.ts:554/558` 各 `new` 一个，构造器只存 `plugin` 引用、没有副作用，照造真实例。
+   *
+   * 为什么**必须先有对象再赋值**：两者都吃"差不多整个宿主"（`plugin.settings` / `plugin.app` /
+   * `plugin.saveSettings`），而宿主对象正是现在在拼的这一个 —— 直接写在字面量里就是循环引用。
+   *
+   * 未接的部分（如实记账，别当已通）：
+   *   · `docDupExtension` / `fragmentBadgeExtension` 两个 CM6 扩展靠 `registerEditorExtension` 挂，属插件生命周期，
+   *     **不接** → 真实库里正文不会自己出现重复高亮与 ×N 角标；视图侧扫描/统计/对比/去重仍可用。
+   *   · `attachStatusBar` 未调（要 `Platform.isMobile` + `addStatusBarItem`）→ 状态栏计数不显示，
+   *     `updateStatusBar` 见 `statusEl` 为空直接返回，不会崩。
+   */
+  host.docDup = new DocDupManager(host as unknown as VaultChangelog);
+  host.fragIndex = new FragmentIndexManager(host as unknown as VaultChangelog);
+  return host;
+}

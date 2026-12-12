@@ -1,0 +1,95 @@
+// 搬迁件眼里的"插件"契约。
+//
+// 这是**唯一**允许 01 视图看见的宿主形状；每加一个成员都必须写清三件事：
+//   ① 它在旧主类里的出处（文件:行号）；② 视图里是硬调用还是 `?.`（决定了缺了会崩还是降级）；
+//   ③ 缺省行为（真实现 / 降级 / 恒 null）。
+// 写全这三条，后面谁接手都不会把"当前是降级"误当成"已经通了"。
+
+import type { ChangelogAppPort } from "../public.ts";
+import type { EventsStore } from "../ports/01/events.ts";
+import type { ChangelogStore } from "../ports/01/store.ts";
+
+/** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
+export interface LegacyChangelogHost {
+  readonly app: ChangelogAppPort;
+  settings: Record<string, unknown> & {
+    completion?: { blockRefRender?: boolean };
+  };
+  /**
+   * 旧主类的 `saveSettings` 是 async：搬迁件会写 `void this.plugin.saveSettings().then(() => this.render())`。
+   * 所以这里必须真的返回 Promise（状态桶的 set 本身就是异步的），别退化成同步函数。
+   */
+  saveSettings(): Promise<void>;
+  /**
+   * 01 的"打开某个视图"：旧名 `activateView`，映射到内核的 `navigate.openView`（未注册的 id 只记日志）。
+   * 旧主类签名是 `async activateView(type, sidebar?): Promise<void>`，而阅读日历写
+   * `void this.plugin.activateView(X).catch(() => {})` —— **必须返回 Promise**，否则 `.catch` 直接崩。
+   */
+  activateView?(viewId: string): Promise<void>;
+  /**
+   * 阅读日历的"在书架里定位这条笔记"（旧 `main.focusBookshelfNote`）。
+   * M3-5 时书架还没搬，这里做的是降级（直接打开笔记）；**M3-8 书架已搬，改回旧实现的真实语义**：
+   * 先找已打开的书架 leaf，找不到就 activateView 拉起，然后调它的 `locateNote(path)`（展开祖先文件夹 + 滚动居中）。
+   * 仍不比 `instanceof`（跨模块类型耦合）：认"有 locateNote 方法"。
+   * 注意旧实现里 `activateView` 之后**不会等视图 onOpen 画完**，这里照抄（等也等不到：openView 只保证 leaf 建好）；
+   * 因此 locateNote 在"刚被拉起、还没渲染"时会命中"该笔记不在书架当前视图中"的 Notice —— 旧插件同样如此。
+   */
+  focusBookshelfNote?(path: string): Promise<void>;
+  /**
+   * 中央状态 store（M3-7 起是**真类**，不再是类型 shim）。
+   * 书架 `onOpen` 里第一件事就是 `this.plugin.store.subscribe(() => this.refresh())`（没有 `?.`），
+   * 所以必须给真实例；浏览器/右栏/仪表盘搬进来时也共用这一个，三处联动才有意义。
+   */
+  readonly store?: ChangelogStore;
+  /**
+   * 事件台账（M3-10）。旧主类 `main.ts:385` 就是 `new EventsStore(app.vault.adapter, settings.storageDir, settings.maxEvents)`，
+   * 这里**照造真类**，不塞空壳：变动浏览器的路径徽章（merge/split/reorg/custom）读的就是它。
+   * 存储目录与条数上限走旧默认（`.repo-dashboard` / 500），因为写这两项的是设置面板、还没搬；
+   * 后面接采集/暂存件时一并从设置桶取。
+   */
+  readonly events?: EventsStore;
+  /**
+   * 变更数据源。**给 `null` 而不是省掉这个键**：旧主类声明就是 `changeSource: ChangeSource | null = null`，
+   * 而面板写的是 `private get src(): ChangeSource | null { return this.plugin.changeSource; }` ——
+   * 省掉键会让类型变成 `undefined`，`undefined` 不在 `ChangeSource | null` 里，当场 TS2322。
+   * 给 null 还有个好处：`if (!src)` 与 `src?.x` 两种写法行为一致，不会有一处漏判。
+   */
+  readonly changeSource?: null;
+  /**
+   * 「自打开以来」基准（面板 "自打开以来 N 条" 那个入口）。旧主类在 onload 里算一次并存回：
+   * `lastSessionAt = settings.lastOpenAt ?? 现在-7 天`，然后 `settings.lastOpenAt = 现在`。
+   * 这里同步算，**只把 lastOpenAt 一个键写回**（不整表覆盖：onload 时别的字段还没被用户碰过，
+   * 整表写回反而会把并发改动盖掉）。
+   */
+  readonly lastSessionAt?: string;
+  /**
+   * 书架改完阅读状态后"联动刷新阅读画像"（旧 `main.readingProfileRefresh`）。
+   * 旧实现是 `getLeavesOfType(READING_PROFILE_VIEW_TYPE)` 逐个 `view.refresh()`，这里照抄，
+   * 但不用 `instanceof`（那个类在别的模块里）：认"有 refresh 方法"即可，避免跨模块类型耦合。
+   * 书架里的调用没有 `?.`，所以这个必须有实现。
+   */
+  readingProfileRefresh?(): void;
+  /**
+   * 待查片段的三个写入口（M3-13，旧主类 `main.ts:1412/1574/1581`）。
+   * 这是 01 里第一次出现"视图直接调 `plugin.<业务方法>`"—— 方法不在设置系统里、也不在任何被搬的模块里，
+   * 只存在于旧主类。做法照 M2-11 的 diff/merge 宿主层：**逐句照抄实现，只换拿依赖的方式**。
+   */
+  addSavedPhrase?(
+    text: string,
+    opts?: { sourcePath?: string; note?: string },
+  ): Promise<{ ok: boolean; reason?: string; truncated?: boolean }>;
+  removeSavedPhrase?(id: string): Promise<void>;
+  renameSavedPhrase?(id: string, note: string): Promise<void>;
+  /** "这个片段已经在清单里了吗"（M3-14，旧 `main.ts:1401`） */
+  hasSavedPhrase?(text: string): boolean;
+  /**
+   * 卡片工作台的折叠广播（M3-16）：视图 `onOpen` 里 `sharedCollapsedSet()` 与 `onCollapsedChanged()`
+   * 都是**没有 `?.` 的硬调用**，缺一个就整屏打不开。
+   */
+  sharedCollapsedSet?(): Set<string>;
+  onCollapsedChanged?(cb: () => void): () => void;
+  emitCollapsedChanged?(): void;
+  /** 最近一次整理的记录（视图写、撤销按钮读） */
+  lastOrganizeRecord?: unknown;
+  [key: string]: unknown;
+}

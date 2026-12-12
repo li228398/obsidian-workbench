@@ -382,7 +382,6 @@ export class CardWorkspaceView extends ItemView {
 			}),
 		);
 		this.render();
-		console.log("[cw-debug] after render", this.rootEl?.childElementCount, this.rootEl?.textContent?.length);
 		// 容器宽度跨过单面板阈值时必须重算：窗口/侧栏拉窄后不会自动重渲染，
 		// 否则两块一直并排、被挤成各几十像素（用户 2026-10-23 截图）。
 		if (typeof ResizeObserver !== "undefined") {
