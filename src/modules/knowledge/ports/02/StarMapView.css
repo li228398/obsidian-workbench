@@ -1,0 +1,586 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/StarMapView/index.tsx · 命中类名 97 个 · 本轮新增规则 120 条（族内共 133 条，其余已在别的搬迁件里） · 变量 9 + 8 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-font-size-lg --p02-hb-font-size-xs --p02-hb-color-honey-light --p02-hb-font-size-xl --p02-hb-font-size-md --p02-hb-radius-md --p02-hb-radius-lg --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-color-honey-light: #fbbf24;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-font-size-md: 14px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-bottom-safe: 0px;
+}
+/* 星图（Constellation）：主题 / 标签关系图谱 —— 独立 workspace 视图，深度对齐 Obsidian 关系图谱 */
+.hb-starmap-view { height: 100%; width: 100%; }
+.hb-starmap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--hb-font-size-base);
+}
+.hb-starmap-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-wrap: wrap;
+}
+/* 2026-12-06 P3-a：标题由 14px 抬到 15px —— 视图标题是「主信息」，与统计页 hb-stats-title 的档位对齐 */
+.hb-starmap-title { font-weight: 700; font-size: var(--p02-hb-font-size-lg); }
+.hb-starmap-search {
+  flex: 1;
+  min-width: 160px;
+  max-width: 320px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 5px 9px;
+  color: var(--text-normal);
+}
+/* 搜索框原本没有任何 focus 态：键盘 Tab 进去后看不出焦点在哪 */
+.hb-starmap-search:focus,
+.hb-starmap-search:focus-visible {
+  outline: none;
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+}
+.hb-starmap-search-wrap { position: relative; flex: 1; min-width: 140px; max-width: 340px; }
+.hb-starmap-search-wrap .hb-starmap-search { min-width: 0; max-width: none; width: 100%; padding-left: 26px; }
+.hb-starmap-meta { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); }
+.hb-starmap-empty {
+  /* 空态改为覆盖层：此前与 SVG 在同一个 flex 容器里各占 flex:1，空数据时提示被挤到左半边 */
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px;
+  /* P3-b 修缺陷：这块覆盖层画在 .hb-starmap-body 的深空底上，但文字用的是正文令牌（--text-muted）。
+     浅色主题下正文令牌是深褐，压在 #0a0e19 上对比不足 2:1，空态几乎读不出来。
+     深空区需要自己的文字阶梯，与画布上的 .hb-starmap-label 同族。 */
+  color: rgba(232, 237, 255, 0.72);
+  pointer-events: none;
+}
+.hb-starmap-empty-title { font-size: 16px; font-weight: 600; color: #e8edff; }
+.hb-starmap-empty-sub { font-size: var(--p02-hb-font-size-sm); line-height: 1.7; max-width: 360px; color: rgba(232, 237, 255, 0.6); }
+.hb-starmap-btn {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: none;
+  border-radius: 8px;
+  padding: 5px 11px;
+  cursor: pointer;
+  font-size: var(--p02-hb-font-size-sm);
+}
+/* 主按钮原本只有 secondary 有 hover，实心主按钮鼠标移上去毫无反馈 */
+.hb-starmap-btn:hover { filter: brightness(1.06); }
+.hb-starmap-btn:active { transform: translateY(0.5px); }
+.hb-starmap-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 28%, transparent);
+}
+.hb-starmap-btn.secondary { background: var(--background-modifier-border); color: var(--text-normal); }
+.hb-starmap-btn.secondary:hover { background: var(--background-modifier-hover); }
+.hb-starmap-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  /* HZ-30：画布内拖动/缩放不再把滚动「传染」给外层（手机上横滑误触侧栏多半是这条链） */
+  overscroll-behavior: contain;
+  touch-action: none;
+  /* 星图画布恒为深空底色（不跟随主题）：
+     星图的视觉编码全靠「发光」，亮底上光晕必然糊成脏色块、文字只能靠模糊阴影救、必然发虚。
+     顶栏 / 右侧面板 / 按钮仍跟随主题，只有这块画布保持深色。 */
+  background:
+    radial-gradient(circle at 28% 18%, rgba(124,108,240,0.12), transparent 58%),
+    radial-gradient(circle at 76% 82%, rgba(56,189,248,0.09), transparent 62%),
+    #0a0e19;
+}
+.hb-starmap-svg { flex: 1; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.hb-starmap-svg:active { cursor: grabbing; }
+/* ⚠️ 不要在 CSS 里给星图名称写 font-size：字号由组件按缩放动态计算并以 SVG 属性下发，
+   而 CSS 规则的优先级高于 presentation attribute，写死会把「屏幕恒定字号」覆盖掉。 */
+/* 文字：白字 + 底色描边。用 stroke 做对比，不再用 text-shadow——
+   3px 模糊阴影在亮底/缩放时会糊成一团，是「字体发虚」的直接原因。 */
+/* 不描边：深底 + 浅字已足够对比；stroke 会随缩放放大、糊住笔画 */
+.hb-starmap-label {
+  fill: #e8edff;
+  pointer-events: none;
+  paint-order: normal;
+  stroke: none;
+  text-shadow: none;
+}
+.hb-starmap-tag-label {
+  fill: #a8d8ff;
+  opacity: 0.95;
+  pointer-events: none;
+  paint-order: normal;
+  stroke: none;
+  text-shadow: none;
+}
+.hb-starmap-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--text-muted);
+}
+.hb-starmap-legend span { display: flex; align-items: center; gap: 6px; }
+.hb-starmap-legend .dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  display: inline-block; flex: none;
+}
+/* 图例注释行（如「名称 X/Y」格式说明）：更小更淡，允许折行，与图例色点条目区分 */
+.hb-starmap-legend-note {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--p02-hb-font-size-xs);
+  line-height: 1.45;
+  color: var(--text-faint);
+  white-space: normal;
+}
+/* 时间切片（历史地图）：月份选择器 */
+.hb-starmap-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+  min-width: 200px;
+  max-width: 320px;
+}
+.hb-starmap-timeline-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.hb-starmap-month-icon {
+  font-size: var(--p02-hb-font-size-sm);
+  opacity: 0.75;
+  flex: none;
+}
+.hb-starmap-timeline-label {
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--text-normal);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* 时间切片：播放 / 累积·当月 切换 */
+.hb-starmap-tl-btn {
+  flex: none;
+  height: 24px;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(140,160,255,0.25);
+  background: rgba(140,160,255,0.08);
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-xs);
+  line-height: 1;
+  cursor: pointer;
+}
+.hb-starmap-tl-btn:hover {
+  background: rgba(140,160,255,0.18);
+  color: var(--text-normal);
+}
+.hb-starmap-tl-btn.is-on {
+  background: rgba(251,191,36,0.22);
+  border-color: rgba(251,191,36,0.45);
+color: var(--p02-hb-color-honey-light);
+}
+/* 搜索结果键盘选中项（↑↓ 移动） */
+.hb-starmap-search-item.is-active {
+  background: rgba(140,160,255,0.18);
+  border-radius: 8px;
+}
+/* 分帧布局进度（覆盖层，不挡操作） */
+.hb-starmap-layout {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(10, 14, 25, 0.55);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+.hb-starmap-layout-bar {
+  width: 160px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(140, 160, 255, 0.18);
+  overflow: hidden;
+}
+.hb-starmap-layout-bar i {
+  display: block;
+  height: 100%;
+  background: #7c8cff;
+  transition: width 120ms linear;
+}
+.hb-starmap-layout-text {
+  color: #aab6ff;
+  font-size: var(--p02-hb-font-size-xs);
+}
+.hb-starmap-timeline-track {
+  position: relative;
+  padding: 2px 0 14px;
+}
+.hb-starmap-timeline-range {
+  width: 100%;
+  accent-color: var(--interactive-accent);
+  margin: 0;
+  cursor: pointer;
+}
+.hb-starmap-timeline-scale {
+  position: relative;
+  height: 12px;
+  margin-top: 1px;
+}
+.hb-starmap-tick {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hb-starmap-tick.active {
+  color: var(--interactive-accent);
+  font-weight: 700;
+}
+.hb-starmap-timeline-stats {
+  display: flex;
+  gap: 12px;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+.hb-starmap-timeline-stats b {
+  color: var(--text-normal);
+  font-size: var(--p02-hb-font-size-xs);
+}
+.hb-starmap-tip {
+  position: fixed;
+  z-index: 50;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  pointer-events: none;
+  max-width: 200px;
+}
+.hb-starmap-tip-title { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 4px; }
+.hb-starmap-tip-row { font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); }
+.hb-starmap-tip-hint { font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); margin-top: 3px; }
+.hb-starmap-panel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  bottom: 10px;
+  width: 240px;
+  max-width: 82vw;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 30;
+}
+.hb-starmap-panel-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  font-size: var(--p02-hb-font-size-xl); line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.hb-starmap-panel-close:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.hb-starmap-panel-sec { display: flex; flex-direction: column; gap: 8px; }
+/* 面板小节标题：原来 700 + uppercase + 0.5px 字距。中文没有大小写，uppercase 是空操作；
+   0.5px 字距在中文字面上是「散开」而不是「紧凑」，读起来比正文还松。改为 600 / 0.2px。 */
+.hb-starmap-panel-h { font-weight: 600; font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); letter-spacing: 0.2px; padding-right: 18px; }
+.hb-starmap-row { display: flex; align-items: center; gap: 6px; font-size: var(--p02-hb-font-size-sm); cursor: pointer; }
+.hb-starmap-row.col { flex-direction: column; align-items: stretch; gap: 4px; }
+.hb-starmap-row input[type="range"] { width: 100%; }
+.hb-starmap-row .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.hb-starmap-panel-btns { display: flex; gap: 8px; }
+.hb-starmap-panel-btns .hb-starmap-btn { flex: 1; }
+.hb-starmap-panel-btns .hb-starmap-btn.ghost { background: transparent; border: 1px solid var(--background-modifier-border); }
+.hb-starmap-panel-btns .hb-starmap-btn.ghost:hover { background: var(--background-modifier-hover); }
+.hb-starmap-panel-hint { font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); line-height: 1.5; }
+.hb-starmap-detail {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: min(300px, 80vw);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  background: var(--background-secondary);
+  z-index: 20;
+  overflow: hidden;
+}
+.hb-starmap-side-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-wrap: wrap;
+}
+.hb-starmap-side-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-starmap-side-close {
+  flex: none;
+  width: 24px; height: 24px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-muted);
+  font-size: var(--p02-hb-font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+.hb-starmap-side-close:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.hb-starmap-side-focus {
+  flex: none;
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  font-size: var(--hb-font-size-base);
+  line-height: 1;
+  cursor: pointer;
+}
+.hb-starmap-side-focus:hover { background: var(--background-modifier-hover); }
+.hb-starmap-side-sub { width: 100%; font-size: var(--p02-hb-font-size-xs); font-weight: 400; color: var(--text-muted); }
+.hb-starmap-side-list { flex: 1; overflow-y: auto; padding: 8px; }
+.hb-starmap-side-empty { color: var(--text-muted); font-size: var(--p02-hb-font-size-sm); padding: 8px; }
+.hb-starmap-side-item {
+  padding: 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  background: var(--background-primary);
+}
+.hb-starmap-side-item:hover { border-color: var(--interactive-accent); }
+.hb-starmap-side-item-head { display: flex; align-items: flex-start; gap: 7px; }
+.hb-starmap-side-item-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex: none; margin-top: 3px;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.06);
+}
+.hb-starmap-side-item-title {
+  font-size: var(--p02-hb-font-size-sm);
+  line-height: 1.35;
+  flex: 1; min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hb-starmap-side-item-meta { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); margin-top: 4px; padding-left: 16px; }
+/* 星图侧栏：分段分组（恒星详情 → 跃迁点 → 连接恒星） */
+.hb-starmap-side-group { margin-bottom: 12px; }
+.hb-starmap-side-group-title {
+  font-size: var(--p02-hb-font-size-xs); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 6px; padding: 0 4px;
+}
+.hb-starmap-side-tag {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; margin-bottom: 5px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-primary);
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 120ms ease;
+}
+.hb-starmap-side-tag:hover { border-color: var(--interactive-accent); transform: translateX(2px); }
+.hb-starmap-side-tag .dot { width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); flex: none; }
+.hb-starmap-side-tag-name { font-size: var(--p02-hb-font-size-sm); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-starmap-side-tag-meta { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); flex: none; }
+/* 星图画布分层与「星云光带」边样式（标签不再挤成中央圆点，而是半透明纤维连接各恒星） */
+.hb-starmap-edges { transition: opacity 150ms ease; }
+.hb-starmap-nodes { transition: opacity 150ms ease; }
+.hb-starmap-band {
+  transition: stroke-opacity 200ms ease, stroke-width 200ms ease, stroke 200ms ease;
+}
+/* ===== 星图 V2.6：深空星系视觉（星系核 + 星域边界 + 背景星点 + 搜索 + 主题导航） ===== */
+/* 深空背景星点：静态微光点，随画布平移缩放（在 viewBox 坐标内） */
+.hb-starmap-bgstars { pointer-events: none; }
+.hb-starmap-bgstars circle { pointer-events: none; }
+/* 星域边界：虚线描边圆，让「主题星域」边界可辨 */
+.hb-starmap-domains { pointer-events: none; transition: opacity 150ms ease; }
+.hb-starmap-domains circle { pointer-events: none; }
+/* 星系核：主题中心发光核心 + 名称 */
+.hb-starmap-cores { pointer-events: none; }
+.hb-starmap-core-label {
+  font-weight: 700;
+  /* 画布恒深色，文字也随之固定为浅色 + 深色描边。
+     此前描边用 var(--background-primary)：亮色主题下是白描边压白字，字直接糊成一团。 */
+  fill: #e8edff;
+  pointer-events: none;
+  /* 不再描边：画布恒深、光晕很淡，白字本身的对比度已经足够；
+     任何 stroke 都会随缩放放大并糊住细笔画（汉字尤其明显）。 */
+  paint-order: normal;
+  stroke: none;
+  text-shadow: none;
+}
+/* 顶部搜索框（可折叠，移动端自适应） */
+.hb-starmap-search-wrap { position: relative; flex: 1; min-width: 140px; max-width: 340px; }
+.hb-starmap-search {
+  width: 100%;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 5px 9px 5px 26px;
+  color: var(--text-normal);
+  font-size: var(--p02-hb-font-size-sm);
+}
+.hb-starmap-search-icon {
+  position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: var(--p02-hb-font-size-md); pointer-events: none;
+}
+.hb-starmap-search-results {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  max-height: 260px; overflow-y: auto;
+  z-index: 60;
+}
+.hb-starmap-search-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; cursor: pointer;
+  font-size: var(--p02-hb-font-size-sm);
+}
+.hb-starmap-search-item:hover { background: var(--background-modifier-hover); }
+.hb-starmap-search-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.hb-starmap-search-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-starmap-search-kind { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); flex: none; }
+.hb-starmap-search-empty { padding: 10px; font-size: var(--p02-hb-font-size-sm); color: var(--text-muted); text-align: center; }
+.hb-starmap-theme-nav-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 6px rgba(255,255,255,0.25); }
+.hb-starmap-theme-nav-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--p02-hb-font-size-sm); }
+.hb-starmap-theme-nav-count { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); flex: none; }
+/* 跃迁点导航（标签列表）：与星系导航并列，可滚动，避免长列表把面板撑爆 */
+.hb-starmap-tag-nav-list {
+  display: flex; flex-direction: column; gap: 4px;
+  max-height: 210px; overflow-y: auto;
+  padding-right: 2px;
+}
+.hb-starmap-tag-nav .hb-starmap-theme-nav-name { font-size: var(--p02-hb-font-size-xs); }
+.hb-starmap-tag-nav .hb-starmap-theme-nav-count { font-size: var(--p02-hb-font-size-xs); opacity: 0.8; }
+/* 右键上下文菜单：轻量浮层 */
+.hb-starmap-ctxmenu {
+  position: absolute;
+  z-index: 60;
+  min-width: 180px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hb-starmap-ctx-item {
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text-normal);
+  font-size: var(--p02-hb-font-size-sm);
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hb-starmap-ctx-item:hover { background: var(--background-modifier-hover); }
+/* 缩放控制（右下角悬浮）：竖排四键，移动端也能单手缩放。
+   HZ-41：① 常态半透明、悬停/按下才实心，别把星图内容整块挡住；
+          ② 手机端上移到右侧垂直居中，避开底部详情面板（z-index 40 会盖住它）与底栏。 */
+.hb-starmap-zoomctl {
+  position: absolute;
+  right: 14px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0.55;
+  transition: opacity 150ms ease;
+}
+.hb-starmap-zoomctl:hover,
+.hb-starmap-zoomctl:focus-within { opacity: 1; }
+.hb-starmap-zoomctl button {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: color-mix(in srgb, var(--background-primary) 82%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--text-normal);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+  padding: 0;
+}
+.hb-starmap-zoomctl button:hover { background: var(--background-modifier-hover); }
+.hb-starmap-zoomctl button:active { transform: scale(0.94); }
+/* 移动端：面板覆盖式抽屉、顶栏紧凑、侧栏悬浮 */
+@media (max-width: 640px) {
+.hb-starmap-topbar { gap: 8px; padding: 6px 10px; }
+.hb-starmap-title { font-size: var(--hb-font-size-base); }
+.hb-starmap-meta { order: 20; width: 100%; font-size: var(--p02-hb-font-size-xs); }
+.hb-starmap-search-wrap { min-width: 100%; max-width: none; order: 15; }
+.hb-starmap-btn { padding: 4px 8px; font-size: var(--p02-hb-font-size-xs); }
+.hb-starmap-panel { width: min(240px, 84vw); top: 8px; left: 8px; bottom: 8px; }
+.hb-starmap-detail {
+    position: absolute;
+    left: 8px; right: 8px; bottom: 8px; top: auto;
+    width: auto;
+    max-height: 46vh;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 10px;
+    box-shadow: 0 -8px 30px rgba(0,0,0,0.35);
+    z-index: 40;
+  }
+.hb-starmap-tip { display: none; }
+}
+@media (max-width: 600px) {
+.hb-starmap-zoomctl {
+    top: 46%;
+    bottom: auto;
+    right: 8px;
+    transform: translateY(-50%);
+    opacity: 0.7;
+  }
+.hb-starmap-zoomctl button { width: 32px; height: 32px; font-size: var(--p02-hb-font-size-lg); }
+}

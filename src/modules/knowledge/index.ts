@@ -10,6 +10,7 @@ import type { KnowledgeServices } from "./public.ts";
 import { LighthouseSidebarViewWrapper } from "./ports/02/views/LighthouseSidebarView/index.tsx";
 import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
 import { StatsViewWrapper } from "./ports/02/views/StatsView/index.tsx";
+import { StarMapViewWrapper } from "./ports/02/views/StarMapView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -67,7 +68,16 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "统计视图",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 3/17（灯塔检索 + 笔记管家 + 统计视图）");
+      // M3-27：星图（star-map-view，02 第四个 React 视图，闭包 34 文件）。
+      // 纯读：只吃 plugin.blocks（M3-24 就绪）+ plugin.openFileAtLine（M3-26 就绪），
+      // 写面 0（全目录复查 vault./adapter./workspace./editor 均无调用），无需扩 host / 门面。
+      ctx.views.register(
+        "star-map-view",
+        (leaf) => new StarMapViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "星图",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 4/17（灯塔检索 + 笔记管家 + 统计视图 + 星图）");
     },
     onunload(): void {
       for (const off of disposers) off();
