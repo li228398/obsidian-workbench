@@ -75,6 +75,11 @@ export interface LegacyKnowledgeHost {
   toggleFavorite(blockId: string): Promise<void>;
   /** 批量设卡片状态（写 dynamic-data.json，不碰 markdown）；cardStatus 非 BlockService 静态键，直接写缓存 */
   setCardStatus(blockId: string, status: CardStatus | undefined): Promise<void>;
+  /**
+   * 打开块编辑模态（小镇居民 4 处硬调用）。合一未传真 App + EditBlockModal / 主题管理未搬，
+   * 降级为「定位到块所在笔记」——用户直接在笔记里编辑 callout，不崩但不弹结构化编辑框；记缺口。
+   */
+  editBlock(blockId: string): Promise<void>;
   /** 从当前 blocks 提取全部标签（纯读，去重排序，`#` 前缀） */
   getAllTags(): string[];
   /** 主题列表（settings.themes 的 name/color 映射，供 BlockService 编辑块候选） */
@@ -146,6 +151,12 @@ export function createLegacyKnowledgeHost(
       const label = status ? CARD_STATUS_META[status].label : "未设置（按主题派生）";
       new Notice(`状态已设为「${label}」`);
       host.dataVersion += 1;
+    },
+    editBlock: async (blockId) => {
+      const block = host.blocks.find((b) => b.id === blockId);
+      if (!block?.filePath) return;
+      new Notice("02 编辑模态未接，已定位到块所在笔记（可直接编辑 callout）");
+      await ctx.navigate.openAt(block.filePath, 0);
     },
     getAllTags: () => {
       const tags = new Set<string>();

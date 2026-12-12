@@ -1,0 +1,490 @@
+/* 02 高亮块搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/02-高亮块/src 的样式切出，不要手改） */
+/* 入口：views/HealthCenterView/index.tsx · 命中类名 176 个 · 本轮新增规则 29 条（族内共 48 条，其余已在别的搬迁件里） · 变量 24 + 19 个 */
+/* 本文件自带变量（已加 --p02 命名空间，防与宿主/别的旧仓撞名）：--p02-hb-font-size-sm --p02-hb-spacing-xl --p02-hb-color-border --p02-hb-color-primary --p02-hb-spacing-sm --p02-hb-font-size-xl --p02-hb-color-text --p02-hb-font-family-serif --p02-hb-paper-bg --p02-hb-color-paper-dark --p02-hb-font-size-lg --p02-hb-color-text-muted --p02-hb-transition-fast --p02-hb-color-paper --p02-hb-town-noise --p02-hb-paper-border --p02-hb-spacing-2xl --p02-hb-color-primary-dark --p02-hb-font-size-xs --p02-hb-radius-md --p02-hb-radius-lg --p02-hb-paper-bg-light --p02-hb-color-paper-light --p02-hb-bottom-safe */
+:root {
+  --p02-hb-font-size-sm: 12px;
+  --p02-hb-spacing-xl: 24px;
+  --p02-hb-color-border: #d4c4b0;
+  --p02-hb-color-primary: #8b7355;
+  --p02-hb-spacing-sm: 8px;
+  --p02-hb-font-size-xl: 18px;
+  --p02-hb-color-text: #2a1f14;
+  --p02-hb-font-family-serif: Georgia,"Times New Roman",serif;
+  --p02-hb-paper-bg: #fdfcf7;
+  --p02-hb-color-paper-dark: #f5efe8;
+  --p02-hb-font-size-lg: 15px;
+  --p02-hb-color-text-muted: #8b7355;
+  --p02-hb-transition-fast: 0.15s ease;
+  --p02-hb-color-paper: #fdfcf7;
+  --p02-hb-town-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  --p02-hb-paper-border: #d4c4b0;
+  --p02-hb-spacing-2xl: 32px;
+  --p02-hb-color-primary-dark: #6b5344;
+  --p02-hb-font-size-xs: 11px;
+  --p02-hb-radius-md: 8px;
+  --p02-hb-radius-lg: 12px;
+  --p02-hb-paper-bg-light: #faf8f5;
+  --p02-hb-color-paper-light: #faf8f5;
+  --p02-hb-bottom-safe: 0px;
+}
+.theme-dark {
+  --p02-hb-color-primary: #9ca3af;
+  --p02-hb-color-primary-dark: #6b7280;
+  --p02-hb-color-paper: #374151;
+  --p02-hb-color-paper-light: #4b5563;
+  --p02-hb-color-paper-dark: #1f2937;
+  --p02-hb-color-border: #4b5563;
+  --p02-hb-color-text: #e5e7eb;
+  --p02-hb-color-text-muted: #9ca3af;
+  --p02-hb-paper-bg: #4b5563;
+  --p02-hb-paper-bg-light: #374151;
+}
+/* ========== 暗色主题适配 ========== */
+.theme-dark {
+  --p02-hb-paper-bg: #374151;
+  --p02-hb-paper-border: #4b5563;
+}
+/* ========== BaseModal 样式 ========== */
+.hb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(139, 115, 85, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: hb-fade-in 0.2s ease-out;
+}
+.hb-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--p02-hb-spacing-xl);
+  border-bottom: 1px solid var(--p02-hb-color-border);
+  position: relative;
+  flex-shrink: 0;
+}
+.hb-modal-header::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--p02-hb-color-primary), transparent);
+  opacity: 0.3;
+}
+.hb-modal-title {
+  display: flex;
+  align-items: center;
+  gap: var(--p02-hb-spacing-sm);
+}
+.hb-modal-icon {
+  font-size: var(--p02-hb-font-size-xl);
+}
+.hb-modal-title-text {
+  font-size: var(--p02-hb-font-size-xl);
+  font-weight: bold;
+  color: var(--p02-hb-color-text);
+  font-family: var(--p02-hb-font-family-serif);
+  letter-spacing: 1px;
+}
+.hb-modal-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--p02-background-modifier-border);
+background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--p02-hb-font-size-lg);
+  color: var(--p02-hb-color-text-muted);
+  transition: all var(--p02-hb-transition-fast);
+}
+.hb-modal-close:hover {
+  background: rgba(0,0,0,0.05);
+  color: var(--p02-hb-color-text);
+}
+.hb-community-card-message {
+  font-size: var(--p02-hb-font-size-sm);
+  font-style: italic;
+  padding: 10px 14px;
+  background: rgba(139, 115, 85, 0.06);
+  border-radius: 10px;
+  margin-top: 14px;
+  border-left: 3px solid rgba(139, 115, 85, 0.3);
+}
+.hb-modal-body {
+  padding: var(--p02-hb-spacing-xl);
+}
+/* ========== 居民档案信纸样式 ========== */
+.hb-town-letter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(139, 115, 85, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: hb-fade-in 0.2s ease-out;
+}
+.hb-town-letter-paper {
+  width: 90%;
+  max-width: 580px;
+  max-height: 85vh;
+  overflow-y: auto;
+background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper));
+  background-image: var(--p02-hb-town-noise);
+  background-repeat: repeat;
+border: 1px solid var(--p02-hb-paper-border, var(--p02-hb-color-border));
+  border-radius: 8px;
+  padding: var(--p02-hb-spacing-2xl) 36px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+  animation: hb-slide-up 0.3s ease-out;
+  position: relative;
+}
+.hb-stamp {
+  display: inline-block;
+  padding: 4px 10px;
+border: 2px dashed var(--theme-color, var(--p02-hb-color-primary-dark));
+  background: rgba(255,255,255,0.7);
+color: var(--theme-color, var(--p02-hb-color-primary-dark));
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: var(--hb-font-size-base);
+  transform: rotate(-3deg);
+  margin-bottom: 12px;
+}
+.hb-postmark {
+  float: right;
+  font-family: "Courier New", monospace;
+  font-size: var(--p02-hb-font-size-xs);
+  color: #9f2d2d;
+  border: 1px solid rgba(159, 45, 45, 0.2);
+  border-radius: 50%;
+  padding: 4px 8px;
+  transform: rotate(2deg);
+  margin-top: -6px;
+}
+/* === 移动端优化：小镇居民视图「小镇足迹」里程碑单行截断 === */
+/* 桌面端描述仍单行省略（nowrap），移动端改换行展示，避免显示不全 */
+.hb-eco-footprint-row{
+  min-width: 0;
+}
+.hb-eco-footprint-desc{
+  min-width: 0;
+}
+/* HB-14（2026-11-12）：居民卡列表统一容器。放 styles.css 而不是 RococoCard 的注入样式，
+   因为注入发生在小镇居民视图挂载时，而名册 / 社区详情等 modal 可能先于它渲染。
+   `--hb-resident-gap` 由 RococoCard 注入（含 .theme-dark 变体），这里给 12px 兜底。 */
+.hb-resident-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hb-resident-gap, 12px);
+}
+.hb-health-center.hb-rococo-page .hb-topbar-chips { flex-wrap: nowrap; gap: 3px; }
+.hb-health-center.hb-rococo-page .hb-topbar-chip { flex: 0 0 auto; min-height: 34px; padding: 5px 8px; font-size: var(--p02-hb-font-size-xs); }
+.hb-health-center.hb-rococo-page .hb-topbar-chip svg { width: 12px; height: 12px; }
+.hb-town-hero > div:first-child { flex-direction: column; align-items: stretch !important; gap: 10px; }
+.hb-town-hero > div:first-child > div:last-child { text-align: left !important; }
+.hb-town-hero .hb-town-title { font-size: 20px; }
+.hb-town-hero .hb-town-report { padding: 16px !important; }
+.hb-town-search { padding: 6px 12px !important; font-size: var(--p02-hb-font-size-sm) !important; }
+}
+
+
+
+
+
+
+/* ═══════════ P2-l 小镇居民 · 居民卡 / 需要帮助 / 社区一览 ═══════════ */
+.hb-health-center .hb-resident-avatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--hb-sienna);
+}
+.hb-health-center .hb-resident-avatar svg { display: block; }
+.hb-health-center .hb-resident-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	line-height: 1.5;
+}
+.hb-health-center .hb-resident-chip svg { flex: none; opacity: .9; }
+.hb-health-center .hb-resident-status {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex: none;
+	background: var(--hb-rococo-info);
+	box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+}
+.hb-health-center .hb-resident-status.is-fresh { background: #7D8A5C; }
+.hb-health-center .hb-resident-status.is-warm { background: #C9A86A; }
+.hb-health-center .hb-resident-status.is-stale { background: #9B8B72; }
+.hb-health-center .hb-resident-status.is-cold {background: var(--hb-rococo-danger); }
+.hb-health-center .hb-resident-rank { color: var(--hb-rococo-matte-gold); }
+.hb-health-center .hb-resident-rank.is-silver { color: #A9A29A; }
+.hb-health-center .hb-resident-rank.is-bronze { color: #B0805A; }
+.hb-health-center .hb-resident-card .hb-rococo-row-icon svg { display: block; }
+.hb-health-center .hb-rococo-row-icon { display: inline-flex; align-items: center; justify-content: center; }
+
+/* 社区卡：去掉灰底，回到暖纸；左条保留社区语义色（已收进秋系） */
+.hb-health-center .hb-community-card.hb-rococo-tint {background: color-mix(in srgb, var(--hb-apricot-soft, var(--hb-apricot-soft)) 16%, var(--p02-background-primary)) !important;
+	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--p02-background-modifier-border)) !important;
+	box-shadow: 0 3px 12px rgba(140, 79, 40, .06);
+}
+.hb-health-center .hb-community-card .hb-rococo-mini-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.hb-health-center .hb-community-card .hb-rococo-mini-badge svg { opacity: .85; }
+.hb-health-center .hb-community-card span > svg { vertical-align: -2px; }
+.hb-health-center .hb-rococo-section-title .ico svg { display: block; }
+.hb-health-center .hb-rococo-section-title .ico { display: inline-flex; align-items: center; justify-content: center; }
+
+/* 待助居民卡：去掉灰底，回到暖纸；左条仍表示“需要搭把手” */
+.hb-health-center .hb-resident-card.is-distressed {
+	background: #FBF4EA !important;
+	background-image: none;
+	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--p02-background-modifier-border));
+}
+
+
+/* ============================================================
+   P2-m 小镇居民 · 主视图数字卡 / 足迹 / 居民详情 / 社区详情 / 学院
+   A 蜜橘：焦赭骨架 #8C4F28，点缀 #C9783C；只做局部变量与图标块，不改骨架
+   ============================================================ */
+.hb-health-center.hb-rococo-page {
+	--p02-background-primary: #FFFBF3;
+	--p02-background-secondary: #F7EFE2;
+	--p02-background-secondary-alt: #F2E6D4;
+	--p02-background-modifier-border: rgba(190, 133, 74, .26);
+	--p02-text-normal: #38281E;
+	--p02-text-muted: #7C6A57;
+	--p02-text-faint: #9B8B72;
+}
+
+/* 小镇总览：数字卡图标块 */
+.hb-health-center .hb-rococo-stat-icon {
+	width: 30px; height: 30px; border-radius: 8px;
+	background: var(--hb-apricot-soft);
+	color: var(--hb-sienna);
+	display: inline-flex; align-items: center; justify-content: center;
+	margin-bottom: 8px;
+}
+.hb-health-center .hb-rococo-stat-card { transition: transform 150ms ease, box-shadow 150ms ease; }
+.hb-health-center .hb-rococo-stat-card:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(140,79,40,.10); }
+
+/* 居民档案信纸：暖纸 + 焦赭细边，去掉偏灰的底 */
+.hb-town-letter-paper {
+	background: linear-gradient(180deg, #FFFCF5 0%, #FBF4E7 100%) !important;
+	border: 1px solid rgba(190, 133, 74, .30) !important;
+	box-shadow: 0 18px 48px rgba(90, 58, 34, .20) !important;
+}
+.hb-town-letter-paper .hb-resident-action-bar {
+	background: linear-gradient(180deg, rgba(255,251,243,.92) 0%, #FFFBF3 100%) !important;
+	border-top-color: rgba(190, 133, 74, .26) !important;
+	backdrop-filter: blur(6px);
+}
+
+/* 社区详情：暖纸底，列表行图标统一焦赭 */
+.hb-community-detail-modal {
+	background: linear-gradient(180deg, #FFFCF5 0%, #FAF3E6 100%) !important;
+	border: 1px solid rgba(190, 133, 74, .28) !important;
+}
+.hb-health-center .hb-community-detail-modal .hb-rococo-row-icon svg,
+.hb-health-center .hb-rococo-row-icon svg { color: var(--hb-sienna); }
+
+/* 学院：徽片与图标不挤字 */
+.hb-health-center .hb-rococo-mini-badge {
+	display: inline-flex; align-items: center; gap: 4px;
+	line-height: 1.5;
+}
+.hb-health-center .hb-rococo-mini-badge svg { flex: none; opacity: .9; }
+.hb-health-center .hb-acad-dist-card { background: #FFFBF3; border-color: rgba(190, 133, 74, .22); }
+.hb-health-center .hb-acad-trend { font-size: var(--p02-hb-font-size-xs); }
+
+/* 窄屏：档案底部动作条吃掉安全区，按钮等宽一些 */
+@media (max-width: 768px) {
+	.hb-town-letter-paper .hb-resident-action-bar { gap: 6px; }
+.hb-town-letter-paper .hb-resident-action-bar button { flex: 1 1 calc(50% - 6px); justify-content: center; }
+.hb-health-center .hb-rococo-stat-icon { width: 26px; height: 26px; }
+}
+
+/* ============================================================
+   P2-n 小镇居民 · 镇务数据 / 互助 / 孪生 / 天气 / 社区档案 / 小镇档案
+   只做图标与徽片对齐；配色沿用 P2-k/P2-m 的暖纸令牌
+   ============================================================ */
+.hb-health-center .hb-arc-name svg,
+.hb-health-center .hb-arc-dominant svg,
+.hb-health-center .hb-arc-chronicle-emoji svg,
+.hb-health-center .hb-town-weather-metric-ico svg,
+.hb-health-center .hb-town-weather-fc-icon svg,
+.hb-health-center .hb-town-weather-emoji svg {
+	display: block;
+}
+.hb-health-center .hb-town-weather-action {
+	display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+}
+.hb-health-center .hb-town-weather-emoji { color: var(--hb-sienna); }
+.hb-health-center .hb-arc-chronicle-emoji { color: var(--hb-sienna); }
+.hb-health-center .hb-arc-dominant { color: var(--hb-rococo-plum-ink); }
+.hb-health-center .hb-arc-chip svg { flex: none; opacity: .8; }
+.hb-health-center .hb-rococo-link-row svg { vertical-align: -2px; }
+
+/* ===== P2-p 侧栏与剩余视图（2026-12-06） =====
+   Flomo / 主题侧栏 / 引用管理 / 文件浏览 / 知音 / 收件箱：
+   线性图标对齐、暖纸头、低饱和债务色，不新增功能。 */
+.hb-inbox__title-main,
+.hb-inbox__empty-title,
+.hb-inbox-donenote {
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.hb-inbox-donenote svg { color: #6f8a5e; flex: none; }
+.hb-inbox__empty-title { gap: 7px; }
+.hb-inbox__empty-title svg { color: #6f8a5e; }
+.hb-inbox__title-main svg {color: var(--hb-sienna, var(--hb-sienna)); flex: none; }
+.hb-inbox-debt__title svg {color: var(--hb-sienna, var(--hb-sienna)); flex: none; }
+.hb-inbox-debt__level svg { flex: none; }
+.hb-inbox-debt__list-label svg,
+.hb-inbox-debt__chip svg { flex: none; opacity: .85; }
+
+.hb-flomo-drawer-tools-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding-left: 10px;
+}
+.hb-flomo-drawer-tools-btn svg {color: var(--hb-sienna, var(--hb-sienna)); flex: none; }
+
+.hb-ref-empty-action svg { flex: none; }
+.hb-sidebar-container .hb-sidebar-header {
+  border-bottom-color: rgba(212, 196, 176, .55);
+}
+.hb-sidebar-container .hb-sidebar-bottom {
+  border-top-color: rgba(212, 196, 176, .45);
+}
+.hb-sidebar-container .hb-sidebar-stat-card {background: var(--p02-hb-paper-bg-light, var(--p02-hb-color-paper-light));
+  border-color: rgba(212, 196, 176, .35);
+}
+.hb-sidebar-container .hb-sidebar-stat-card:hover {
+  border-color: rgba(201, 120, 60, .35);
+}
+.hb-sidebar-container .hb-sidebar-stat-card svg,
+.hb-sidebar-container .hb-sidebar-bottom svg,
+.hb-sidebar-container .hb-sidebar-filename svg { flex: none; }
+
+/* 折叠箭头收口：▲▼▾▸ 全换线性 chevron（收件箱链接 / 标签开关 / 知音口袋按钮） */
+.hb-inbox-link {
+  display: inline-flex; align-items: center; gap: 4px;
+color: var(--hb-apricot-deep, var(--hb-apricot-deep));
+}
+.hb-inbox-link svg { flex: none; opacity: .85; }
+.hb-inbox-section__title {
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.hb-inbox-section__title svg { flex: none; color: var(--p02-text-muted); }
+.hb-friend-footBtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+
+/* 收件箱主按钮 / 当前主题药丸：主题紫换成 A 蜜橘 */
+.hb-inbox-btn--primary {background: var(--hb-apricot, var(--hb-apricot)); color: #fff; }
+.hb-inbox-themechip.is-current {background: var(--hb-apricot, var(--hb-apricot)); color: #fff; }
+/* 「稍后」药丸原为紫色，收进暖灰褐，不再和暖纸抢 */
+.hb-inbox-pill--skip { background: rgba(138, 122, 92, .16); color: #8a7a5c; }.hb-inbox-pill { display: inline-flex; align-items: center; gap: 3px; }
+.hb-inbox-pill svg { flex: none; }
+/* ===== P2-q 回收站 · 折叠箭头与暖纸（2026-12-06） ===== */
+.hb-recycle-root .hb-recycle-group-caret {
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.hb-recycle-root .hb-recycle-group-caret svg { display: block; }
+.hb-recycle-root .hb-recycle-row-expand {
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.hb-recycle-root .hb-recycle-row-expand svg { flex: none; opacity: .85; }
+/* 暖纸：只换底与描边，不动盒模型（用 inset 阴影代替 border，避免 1px 位移） */
+.hb-recycle-root .hb-recycle-panel {
+  background: linear-gradient(180deg, #FFFCF5 0%, #FBF4E7 100%);
+  box-shadow: inset 0 0 0 1px rgba(190, 133, 74, .22);
+}/* 选中态收软：整块实心蜜橘在暖纸上太重，改成淡底 + 焦赭字（分段控件与写作台页签一致） */
+.hb-recycle-root .hb-recycle-seg-btn.is-active {
+  background: rgba(201, 120, 60, .16);
+color: var(--hb-sienna, var(--hb-sienna));
+  font-weight: 700;
+}
+/* ── 深色主题可读性兜底（I-2c）────────────────────────────
+   下列规则把文本色写死成 hex，在深色底（#1f2937）上对比不足：
+   正文最低 1.56:1、图标最低 2.02:1，属缺陷而非审美。
+   这里只追加 .theme-dark 覆盖：保持原色相、略降饱和、提亮到 AA（正文 4.5 / 图标 3.0）。
+   浅色主题一个字未改。 */
+.theme-dark .hb-postmark { color: #d17575; }
+.theme-dark .hb-lighthouse-reason.reason-semantic { color: #37a33e; }
+.theme-dark .hb-lighthouse-reason.reason-fuzzy { color: #b674e0; }
+.theme-dark .hb-lighthouse-reason.reason-tag { color: #5490e8; }
+.theme-dark .hb-inbox-debt__item-debt { color: #c27e6d; }
+.theme-dark .hb-easy-day-btn.is-on { color: #e37017; }
+.theme-dark .hb-flow-balance.is-ok { color: #759a68; }
+.theme-dark .hb-flow-balance.is-bad { color: #c87c67; }
+.theme-dark .hb-tq-tier.is-overdue { color: #c87c67; }
+.theme-dark .hb-tq-tier.is-new { color: #759a68; }
+.theme-dark .hb-tq-tier.is-soon { color: #679999; }
+.theme-dark .hb-tree-dormant-badge { color: #7c91a8; }
+.theme-dark .hb-tree-dormant-badge.is-withered { color: #ce8014; }
+.theme-dark .hb-tree-chip.is-yellow { color: #ae8940; }
+.theme-dark .hb-tree-chip.is-litter { color: #e2701d; }
+.theme-dark .hb-tree-chip.is-frozen { color: #179cba; }
+.theme-dark .hb-tree-chip.is-thaw { color: #699b81; }
+.theme-dark .hb-freeze-risk-banner { color: #bf8528; }
+.theme-dark .hb-freeze-risk-banner svg { color: #a36510; }
+.theme-dark .hb-fruit-badge.manual { color: #ae8940; }
+
+/* ── 跨端收口（I-2e）────────────────────────────────────────
+   1) 触屏热区：pointer:coarse 下常用可点件最小 45×45。
+      为什么 45 不是 44：44 是 Apple HIG 的下限，取 45 仍在标准之上，且避开 44；
+      再低（如 42）就掉到 HIG / WCAG 2.5.5 的 44 之下，不做。
+      只在 coarse 生效，桌面密集布局一个像素不动。
+   2) 键盘焦点环：hb-* 前缀的可点件若自己没写 :focus-visible，统一 2px accent + 2px offset（WCAG 2.4.7）。 */
+@media (pointer: coarse) {
+  .hb-btn-action,
+  .hb-fruit-action-btn,
+  .hb-ta-nav-btn,
+  .hb-starmap-tl-btn,
+  .hb-starmap-panel-close,
+  .hb-starmap-side-close,
+  .hb-lighthouse-explainBtn,
+  .hb-sort-btn,
+  .hb-batch-toggle,
+  .hb-today-queue-btn,
+  .hb-recycle-btn,
+  .hb-recycle-seg-btn,
+  .hb-easy-day-btn,
+  .hb-reply-chip-x,
+  .hb-tq-icon,
+  .hb-mine-iconbtn,
+  .hb-mine-groupIcon,
+  .hb-settings-tab {
+    min-width: 45px;
+    min-height: 45px;
+  }
+@media (max-width: 640px){
+.hb-eco-footprint-row{
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+  }
+.hb-eco-footprint-desc{
+    flex-basis: 100% !important;
+    margin-top: 2px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}

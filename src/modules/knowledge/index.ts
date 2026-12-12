@@ -23,6 +23,7 @@ import { MemoriaViewWrapper } from "./ports/02/views/MemoriaView/index.tsx";
 import { MineViewWrapper } from "./ports/02/views/MineView/index.tsx";
 import { WritingDeskViewWrapper } from "./ports/02/views/WritingDeskView/index.tsx";
 import { BrowseViewWrapper } from "./ports/02/views/BrowseView/index.tsx";
+import { HealthCenterViewWrapper } from "./ports/02/views/HealthCenterView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -210,7 +211,17 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "浏览",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 16/17（前 15 + 浏览）");
+      // M3-38：小镇居民（health-center-view，02 最后一个 React 视图，17/17）。
+      // 硬调用仅 editBlock（4 处编辑入口）——host 已降级为「定位到块所在笔记」，不弹结构化编辑框；
+      // createTheme 是 try/catch 软调用安全降级；hcLoad/hcSave 写 data.json 顶层 healthCenter 键，
+      // 按用户拍板测试库阶段暂不管持久化（会话内生效）。editBlock 结构化编辑 + 主题管理记缺口。
+      ctx.views.register(
+        "health-center-view",
+        (leaf) => new HealthCenterViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "小镇居民",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 17/17（全部）");
     },
     onunload(): void {
       for (const off of disposers) off();
