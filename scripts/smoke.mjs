@@ -585,7 +585,7 @@ const app = {
   },
   commands: { commands: {}, listCommands: () => [], executeCommandById: () => false },
   keymap: {},
-  fileManager: { processFrontMatter: async () => {} },
+  fileManager: { processFrontMatter: async () => {}, renameFile: async () => {} },
   setting: { open() {}, openTabById() {} },
 };
 vault.configDir = ".obsidian";
@@ -709,6 +709,7 @@ async function main() {
     const leaf = new WorkspaceLeaf(app);
     leaves.push(leaf);
     const before = errors.length;
+    const logBefore = globalThis.window?.__vcErrorLogCount ?? 0;
     try {
       await leaf.setViewState({ type: id, active: true });
       await settle(); // 搬迁件大量 void 起异步渲染，等它把行画完再量
@@ -812,9 +813,17 @@ async function main() {
       }
       if (softMissing.length) softGaps.push(`${id}: ${softMissing.join("/")}`);
       const bridgeOk = hardMissing.length === 0;
+      // M3-16：吞掉的错误日志直接算失败。成因：搬迁件大量用
+      //   `try { … } catch (e) { logError(…) }` 包住整屏渲染，而 logError 只进 ErrorLogManager
+      //   的环形缓冲（不落 console），冒烟看不见 —— "整屏空白"和"画好了"在冒烟里长得一模一样。
+      //   card-workspace 第一跑就是这样：3 节点 / 0.1KB 却"通过"，真因是门面缺
+      //   `metadataCache.resolvedLinks`，`Object.keys(undefined)` 被 catch 吞了。
+      //   ErrorLogManager 会把条数同步到 `window.__vcErrorLogCount`，用差值判。
+      const logCount = () => globalThis.window?.__vcErrorLogCount ?? 0;
+      const logGrew = logCount() - logBefore;
       results.push({
         id,
-        ok: ok && bridgeOk && rendered,
+        ok: ok && bridgeOk && rendered && logGrew === 0,
         nodes,
         htmlKB: +(html.length / 1024).toFixed(1),
         text,
@@ -824,6 +833,7 @@ async function main() {
           ok ? "" : errors.slice(before).join(" ‖ "),
           bridgeOk ? "" : `桥缺 ${hardMissing.join("/")}`,
           rendered ? "" : `开了视图但一个节点都没画（contentEl ${contentNodes} / containerEl ${hostNodes}）`,
+          logGrew > 0 ? `吞掉了 ${logGrew} 条错误日志` : "",
         ].filter(Boolean).join(" ‖ "),
       });
     } catch (e) {

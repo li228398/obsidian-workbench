@@ -119,6 +119,43 @@ export interface SavedPhrase {
 }
 
 /**
+ * 卡片工作台左侧导航的分区表（M3-16）。**真值**、视图直接 `map` 它渲染，
+ * 逐字抄自旧 `settings.ts:1075`（含 2026-11-05 补的那条「文件列表」——
+ * 它原先不在表里，导致设置页关不掉、折叠全部也折不掉）。
+ */
+export const CW_NAV_SECTIONS: Array<{ id: string; label: string }> = [
+  { id: "reading", label: "在读" },
+  { id: "folder", label: "文件夹" },
+  { id: "tag", label: "标签" },
+  { id: "property", label: "属性" },
+  { id: "plugin-links", label: "三插件联动" },
+  { id: "task", label: "有未完成任务" },
+  { id: "recent", label: "最近编辑" },
+  { id: "usage", label: "工作轨迹" },
+  { id: "fav", label: "收藏" },
+  { id: "box", label: "卡片盒" },
+  { id: "links", label: "双链" },
+  { id: "files", label: "文件列表" },
+];
+
+/**
+ * 卡片盒（保存的筛选视角）。旧 `settings.ts:1096` 原注释：
+ * "用宽松字符串类型，避免 settings 反向依赖 card-source（保持依赖单向）"——这里照抄。
+ */
+export interface CardBoxSettings {
+  id: string;
+  name: string;
+  source: { kind: string; value?: string; includeSubs?: boolean };
+  sortField: string;
+  sortDir: string;
+  groupDim: string;
+  /** 手动加入（即使不在范围内也显示） */
+  added: string[];
+  /** 手动移出（即使范围内也不显示） */
+  removed: string[];
+}
+
+/**
  * 搬迁件用到的默认值。**只放被 `??` 兜底的那几个字段**（值逐字抄自旧 settings.ts:1259）。
  * 缺字段是故意的：谁要新字段，编译器会当场报错，而不是悄悄拿到一个错的默认值。
  */

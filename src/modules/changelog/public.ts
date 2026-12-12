@@ -4,7 +4,7 @@
 // 「只换壳子」要求业务代码一行不改，所以必须有一个**看起来像 App** 的东西喂给它。
 // 门面是白名单：只列 01 视图真实调用的成员（先量后加），加一个成员就是多开一扇窗。
 
-import type { App, EventRef, TAbstractFile, TFile } from "obsidian";
+import type { App, EventRef, TAbstractFile, TFile, TFolder } from "obsidian";
 
 export const CHANGELOG_MODULE_ID = "changelog" as const;
 
@@ -41,10 +41,52 @@ export interface ChangelogAppPort {
     cachedRead(file: TFile): Promise<string>;
     getAbstractFileByPath(path: string): TAbstractFile | null;
     on(name: string, callback: (file: TAbstractFile, oldPath?: string) => unknown, ctx?: unknown): EventRef;
+    /**
+     * ── 笔记写面（M3-16 起开放，**本模块第一次能改用户笔记**）──
+     *
+     * 为什么要开：卡片工作台的卡片不是陈列品 —— 新建卡片/新建文件夹、拖动改归属（rename）、
+     * 拆条（create + modify）、删除条目（delete）、编号与自动整理（createFolder + rename）全都要写。
+     * 不开这一面，那 12 处调用点会在点击时抛 `app.vault.create is not a function`，比"少一个功能"更糟。
+     *
+     * 批准口径（用户 2026-12-12「按照你的建议」）：照 03 merge 的先例开窄写面，**只列视图真实调用的方法**，
+     * 不把整个 `vault` 递进来（`process` / `configDir` / `copy` 等仍不开，用到再单独立项审）。
+     *
+     * 风险与对策（写进 docs/39）：这些动作都是**用户显式点击**触发，且移植是逐字节照搬旧实现，
+     * 行为与旧插件一致；但批量整理/批量改名会成批移动磁盘文件 → **建议操作前先 `git commit` 或用 Obsidian 的
+     * 文件恢复快照**；`delete` 走 Obsidian 的删除语义（第二个参数 `true` = 走系统回收站/库回收站，不硬删）。
+     */
+    read(file: TFile): Promise<string>;
+    create(path: string, data: string): Promise<TFile>;
+    createFolder(path: string): Promise<TFolder>;
+    modify(file: TFile, data: string): Promise<void>;
+    rename(file: TAbstractFile, newPath: string): Promise<void>;
+    delete(file: TAbstractFile, force?: boolean): Promise<void>;
+    getAllLoadedFiles(): TAbstractFile[];
+    getRoot(): TFolder;
   };
   readonly metadataCache: {
     getFileCache(file: TFile): unknown;
     fileToLinktext(file: TFile, sourcePath: string, omitMdExtension?: boolean): string;
+    /**
+     * 订阅元数据变化（M3-16 加）：卡片工作台靠 `metadataCache.on("changed")` 决定"这张卡要不要重画"
+     * （改标题/加属性/改任务状态都会命中）。视图用 `registerEvent` 登记，EventRef 原样交回。
+     */
+    on(name: string, callback: (...args: unknown[]) => unknown, ctx?: unknown): EventRef;
+    /**
+     * 全库反链表（M3-16 加）：卡片工作台算「被引次数」是一次性反查这张表
+     * （`buildItems` 里 `Object.keys(resolvedLinks)`），拿不到就 `Object.keys(undefined)` 直接抛，
+     * 被视图 catch 成"整屏空白"—— 冒烟第一跑就是这个坑。
+     * **必须是 getter / 实时读**：元数据一变 Obsidian 就换一张表，固化成字段会一直算旧反链数。
+     */
+    readonly resolvedLinks: Record<string, Record<string, number>>;
+  };
+  /**
+   * 文件管理面（M3-16 加）：`fileManager.renameFile` 是 Obsidian 推荐的改名通道
+   * （会一并更新全库双链与嵌入引用），`vault.rename` 只动文件不改引用。
+   * 自动整理用它而不是 `vault.rename`（旧代码 511 行的注释就写着"老版本 renameFile 不一定支持文件夹，回退 vault.rename"）。
+   */
+  readonly fileManager: {
+    renameFile(file: TAbstractFile, newPath: string): Promise<void>;
   };
   readonly workspace: {
     getActiveFile(): TFile | null;
@@ -69,6 +111,12 @@ export interface ChangelogAppPort {
    * 走 `setActiveLeaf(existing, { focus: true })` 切过去 —— 这行**没有判空**，缺了就抛。
    */
   setActiveLeaf(leaf: unknown, opts?: { focus?: boolean }): void;
+    /**
+     * 当前活动 leaf（M3-16 加）。卡片工作台 `const leaf = this.app.workspace.activeLeaf` 用它判断
+     * "当前是不是 markdown 视图、要不要把焦点还给编辑器"。**必须是 getter**：写成普通属性会在门面造好那一刻
+     * 就固化成 null，之后再也没变过。
+     */
+    readonly activeLeaf: unknown;
   };
 }
 
@@ -97,6 +145,18 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
       cachedRead: (file) => app.vault.cachedRead(file),
       getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
+      // ── M3-16 写面：全部直通 Obsidian 原生 API，门面不自己做任何路径判断/兜底 ──
+      // 不在这里加"路径白名单"：卡片工作台的写入目标是**用户指定**的位置，插件没有立场替用户筛；
+      // 真正该守的是"只有用户点击才走到这里"（视图里每处都有确认框或显式按钮）。
+      read: (file) => app.vault.read(file),
+      create: (path, data) => app.vault.create(path, data),
+      createFolder: (path) => app.vault.createFolder(path),
+      modify: (file, data) => app.vault.modify(file, data),
+      rename: (file, newPath) => app.vault.rename(file, newPath),
+      // force=true 时 Obsidian 会把文件挪进库回收站（.trash）而不是直接删，视图里传的正是 true
+      delete: (file, force) => app.vault.delete(file, force),
+      getAllLoadedFiles: () => app.vault.getAllLoadedFiles(),
+      getRoot: () => app.vault.getRoot(),
       // 视图用 ItemView.registerEvent 登记事件，EventRef 必须原样交回去，否则卸载时退不掉
       on: (name, callback, ctx) => app.vault.on(name as Parameters<typeof app.vault.on>[0], callback as never, ctx),
     },
@@ -104,6 +164,23 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       getFileCache: (file) => app.metadataCache.getFileCache(file),
       fileToLinktext: (file, sourcePath, omitMdExtension) =>
         app.metadataCache.fileToLinktext(file, sourcePath, omitMdExtension),
+      on: (name, callback, ctx) =>
+        (
+          app.metadataCache as unknown as {
+            on(event: string, cb: (...data: unknown[]) => unknown, ctx?: unknown): EventRef;
+          }
+        ).on(name, callback, ctx),
+      // getter：每次读都取当前表（见接口处的注释）
+      get resolvedLinks() {
+        return (
+          app.metadataCache as unknown as {
+            resolvedLinks?: Record<string, Record<string, number>>;
+          }
+        ).resolvedLinks ?? {};
+      },
+    },
+    fileManager: {
+      renameFile: (file, newPath) => app.fileManager.renameFile(file, newPath),
     },
     workspace: {
       getActiveFile: () => app.workspace.getActiveFile(),
@@ -125,6 +202,10 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         ).on(name, callback),
       setActiveLeaf: (leaf, opts) =>
         app.workspace.setActiveLeaf(leaf as Parameters<typeof app.workspace.setActiveLeaf>[0], opts),
+      // getter：每次读都是当下的 activeLeaf，不是门面造好那一刻的快照
+      get activeLeaf() {
+        return app.workspace.activeLeaf;
+      },
     },
   };
 }

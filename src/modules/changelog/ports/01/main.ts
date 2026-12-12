@@ -25,6 +25,7 @@ import type {
   SavedPhrase,
   FavoriteNote,
   SearchHistoryItem,
+  CardBoxSettings,
 } from "./settings";
 
 export default interface VaultChangelog {
@@ -102,6 +103,34 @@ export default interface VaultChangelog {
     fragNearMinLength?: number;
     /** 只对哪些扩展名做重复检测（旧 settings.ts:1124 默认 `["md"]`） */
     trackExtensions: string[];
+    /**
+     * 卡片工作台（M3-16）的 11 个字段，**必须写出真形状**：
+     * 它们在 `(this.plugin.settings.cwPropertyTree ?? []).filter((n) => …)` 这种写法里被 `??` 兜底，
+     * 索引签名给 any 时 `any ?? []` 仍是 any → 回调参数掉 TS7006（本批 8 处）。默认值抄 `settings.ts:1152-1173`。
+     */
+    cwFavorites: Array<{ kind: string; value: string }>;
+    cwBoxes: CardBoxSettings[];
+    cwFullNames: boolean;
+    cwPreheatLinks: boolean;
+    cwBatchClickOpen: boolean;
+    cwPropertyTree: string[];
+    cwHiddenSections: string[];
+    cwCollapsed: string[];
+    cwNavCollapsed: boolean;
+    cwNavWidth: number;
+    cwRepoOptimize: boolean;
+    cwSearchHistory: string[];
+  /**
+   * 导航折叠集合（M3-16）。**必须是"共享的一份 Set"**：旧主类在 `main.ts:183` 缓存成一个实例，
+   * 多个卡片面板订阅同一份、谁折叠都广播给所有面板；每次调用返回新 Set 的话，A 面板的折叠永远传不到 B。
+   */
+  sharedCollapsedSet(): Set<string>;
+  /** 订阅折叠变化，返回退订函数（旧 `main.ts:192`） */
+  onCollapsedChanged(cb: () => void): () => void;
+  /** 广播折叠变化；单个订阅者抛错不影响其它面板（旧 `main.ts:200`） */
+  emitCollapsedChanged(): void;
+  /** 最近一次整理的记录（视图写它，"撤销整理"读它）。旧声明 `main.ts:296`，初值 null */
+  lastOrganizeRecord: unknown;
     [key: string]: any;
   };
   /**

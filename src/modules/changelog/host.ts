@@ -43,6 +43,12 @@ const phraseKeyOf = (text: string): string => {
   return clean.length > 500 ? clean.slice(0, 500) : clean;
 };
 
+/** host 内部的"吞掉但留痕"：门上没有 01 的 swallow 依赖，这里只打日志、不抛 */
+const swallowHostError = (where: string, e: unknown): void => {
+  // eslint-disable-next-line no-console
+  console.warn(`[changelog] ${where}: ${e instanceof Error ? e.message : String(e)}`);
+};
+
 /** 01 视图读写的字段 → 状态桶键（加字段就在这张表上加一行，别在视图里各写各的） */const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
   channels: { key: "changelog.channels", fallback: [] },
@@ -135,6 +141,20 @@ const phraseKeyOf = (text: string): string => {
   fragNearThreshold: { key: "changelog.frag-near-threshold", fallback: 0.92 },
   fragNearMinLength: { key: "changelog.frag-near-min-length", fallback: 40 },
   trackExtensions: { key: "changelog.track-extensions", fallback: ["md"] },
+  // M3-16 卡片工作台 11 个字段（旧 settings.ts:1152-1173），全部**视图内可写**：
+  // 折叠集合 / 隐藏分区 / 导航宽度 / 收藏 / 卡片盒 / 搜索历史 —— 漏一个的现象都是"刚调好，重开又回默认"。
+  cwFavorites: { key: "changelog.cw-favorites", fallback: [] },
+  cwBoxes: { key: "changelog.cw-boxes", fallback: [] },
+  cwFullNames: { key: "changelog.cw-full-names", fallback: false },
+  cwPreheatLinks: { key: "changelog.cw-preheat-links", fallback: true },
+  cwBatchClickOpen: { key: "changelog.cw-batch-click-open", fallback: true },
+  cwPropertyTree: { key: "changelog.cw-property-tree", fallback: [] },
+  cwHiddenSections: { key: "changelog.cw-hidden-sections", fallback: [] },
+  cwCollapsed: { key: "changelog.cw-collapsed", fallback: [] },
+  cwNavCollapsed: { key: "changelog.cw-nav-collapsed", fallback: false },
+  cwNavWidth: { key: "changelog.cw-nav-width", fallback: 240 },
+  cwRepoOptimize: { key: "changelog.cw-repo-optimize", fallback: true },
+  cwSearchHistory: { key: "changelog.cw-search-history", fallback: [] },
   searchResultDupMark: { key: "changelog.search-result-dup-mark", fallback: false },
   searchResultDupNear: { key: "changelog.search-result-dup-near", fallback: false },
   searchResultDupNearThreshold: { key: "changelog.search-result-dup-near-threshold", fallback: 0.9 },
@@ -218,6 +238,15 @@ export interface LegacyChangelogHost {
   ): Promise<{ ok: boolean; reason?: string; truncated?: boolean }>;
   removeSavedPhrase?(id: string): Promise<void>;
   renameSavedPhrase?(id: string, note: string): Promise<void>;
+  /**
+   * 卡片工作台的折叠广播（M3-16）：视图 `onOpen` 里 `sharedCollapsedSet()` 与 `onCollapsedChanged()`
+   * 都是**没有 `?.` 的硬调用**，缺一个就整屏打不开。
+   */
+  sharedCollapsedSet?(): Set<string>;
+  onCollapsedChanged?(cb: () => void): () => void;
+  emitCollapsedChanged?(): void;
+  /** 最近一次整理的记录（视图写、撤销按钮读） */
+  lastOrganizeRecord?: unknown;
   [key: string]: unknown;
 }
 
@@ -255,6 +284,15 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
     Promise.all(
       Object.entries(STATE_FIELDS).map(([field, { key }]) => ctx.settings.state.set(key, settings[field])),
     ).then(() => undefined);
+
+  /**
+   * 导航折叠集合与它的订阅者（M3-16，旧 `main.ts:183/192/200`）。
+   * 关键在"**共享同一份 Set**"：视图 `onOpen` 拿它、点折叠时改它、再 `settings.cwCollapsed = [...它]` 回写；
+   * 若每次 `sharedCollapsedSet()` 都新建一个 Set，就会变成"回写了但下一个面板拿到的仍是旧集合"。
+   * 默认值 `["links"]` 不是 `[]` —— 旧代码原来就默认收起「双链」分区。
+   */
+  let cwCollapsedSet: Set<string> | null = null;
+  const collapsedSubs = new Set<() => void>();
 
   const host: LegacyChangelogHost = {
     app,
@@ -356,6 +394,30 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
       if (!key) return false;
       return ((settings.savedPhrases ?? []) as Array<{ text: string }>).some((x) => x.text === key);
     },
+    sharedCollapsedSet: (): Set<string> => {
+      if (!cwCollapsedSet) {
+        const saved = settings.cwCollapsed;
+        cwCollapsedSet = new Set(Array.isArray(saved) && saved.length ? saved : ["links"]);
+      }
+      return cwCollapsedSet;
+    },
+    onCollapsedChanged: (cb: () => void): (() => void) => {
+      collapsedSubs.add(cb);
+      return () => {
+        collapsedSubs.delete(cb);
+      };
+    },
+    emitCollapsedChanged: (): void => {
+      for (const cb of [...collapsedSubs]) {
+        try {
+          cb();
+        } catch (e) {
+          // 单个面板出错不该影响其它面板（旧代码同一个吞法）
+          swallowHostError("changelog/card-workspace:collapsed", e);
+        }
+      }
+    },
+    lastOrganizeRecord: null,
   };
 
   /**

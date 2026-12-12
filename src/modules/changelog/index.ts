@@ -22,6 +22,7 @@ import { CalendarView } from "./ports/01/views/calendar-view.ts";
 import { OutlineByDateView } from "./ports/01/views/outline-by-date-view.ts";
 import { AiSearchView } from "./ports/01/views/ai-search-view.ts";
 import { DocDupView } from "./ports/01/views/doc-dup-view.ts";
+import { CardWorkspaceView } from "./ports/01/views/card-workspace-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -213,8 +214,20 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "重复片段",
       );
 
+      // M3-16：卡片工作台（视图本体 203.6KB，闭包 49 / 边际 16 文件 404KB）。01 侧栏的主入口之一。
+      // **这批第一次给本模块开"笔记写面"**：卡片能新建/移动/拆条/删除，编号与自动整理还会成批改名。
+      // 写面（`public.ts` 的 vault.read/create/createFolder/modify/rename/delete + fileManager.renameFile）
+      // 是逐条照视图真实调用点开的，不是整包递 App；`vault.process`/`configDir`/`copy` 仍不开。
+      // 宿主同时补了折叠集合三个方法（`sharedCollapsedSet`/`onCollapsedChanged`/`emitCollapsedChanged`，
+      // 旧 main.ts:183-205）—— `onOpen` 里是无 `?.` 的硬调用，缺一个就整屏打不开。
+      ctx.views.register(
+        "vault-changelog-card-workspace",
+        (leaf) => new CardWorkspaceView(leaf as WorkspaceLeaf, host as never),
+        "卡片工作台",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 18/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段）",
+        "模块壳就位 · 01 搬迁件 19/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段、卡片工作台）",
       );    },
     onunload(): void {
       for (const off of disposers) off();
