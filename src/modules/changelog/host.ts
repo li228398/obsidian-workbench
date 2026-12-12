@@ -73,6 +73,11 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
   propertyTreeIgnoredKinds: { key: "changelog.property-tree-ignored-kinds", fallback: [] },
   // 未完成笔记的目标字数等：默认值引 ports/01/settings.ts 抄下来的那一份，别在这里抄第二份
   incompleteNotes: { key: "changelog.incomplete-notes", fallback: { ...DEFAULT_SETTINGS.incompleteNotes } },
+
+  // 「自打开以来」的基准（M3-9）。旧主类在 onload 里：
+  //   lastSessionAt = settings.lastOpenAt ?? (现在 - 7 天)；随后 settings.lastOpenAt = 现在 并保存。
+  // 所以这格存的是"上次打开时间"，不是阅读会话时间 —— 别按名字猜成 reading-session 的东西。
+  lastOpenAt: { key: "changelog.last-open-at", fallback: undefined },
 };
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
@@ -108,6 +113,20 @@ export interface LegacyChangelogHost {
    */
   readonly store?: ChangelogStore;
   /**
+   * 变更数据源。**给 `null` 而不是省掉这个键**：旧主类声明就是 `changeSource: ChangeSource | null = null`，
+   * 而面板写的是 `private get src(): ChangeSource | null { return this.plugin.changeSource; }` ——
+   * 省掉键会让类型变成 `undefined`，`undefined` 不在 `ChangeSource | null` 里，当场 TS2322。
+   * 给 null 还有个好处：`if (!src)` 与 `src?.x` 两种写法行为一致，不会有一处漏判。
+   */
+  readonly changeSource?: null;
+  /**
+   * 「自打开以来」基准（面板 "自打开以来 N 条" 那个入口）。旧主类在 onload 里算一次并存回：
+   * `lastSessionAt = settings.lastOpenAt ?? 现在-7 天`，然后 `settings.lastOpenAt = 现在`。
+   * 这里同步算，**只把 lastOpenAt 一个键写回**（不整表覆盖：onload 时别的字段还没被用户碰过，
+   * 整表写回反而会把并发改动盖掉）。
+   */
+  readonly lastSessionAt?: string;
+  /**
    * 书架改完阅读状态后"联动刷新阅读画像"（旧 `main.readingProfileRefresh`）。
    * 旧实现是 `getLeavesOfType(READING_PROFILE_VIEW_TYPE)` 逐个 `view.refresh()`，这里照抄，
    * 但不用 `instanceof`（那个类在别的模块里）：认"有 refresh 方法"即可，避免跨模块类型耦合。
@@ -127,10 +146,21 @@ export function createLegacyChangelogHost(ctx: ModuleContext, app: ChangelogAppP
   }
   const store = new ChangelogStore();
 
+  // 「自打开以来」基准：照旧主类的算法（上次打开 ?? 7 天前），然后把 lastOpenAt 推到现在。
+  // 只写这一个键：onload 阶段整表覆盖没有意义，反而可能盖掉别处的改动。
+  const lastSessionAt =
+    (settings.lastOpenAt as string | undefined) ??
+    new Date(Date.now() - 7 * 86400000).toISOString();
+  settings.lastOpenAt = new Date().toISOString();
+  void ctx.settings.state.set(STATE_FIELDS.lastOpenAt.key, settings.lastOpenAt);
+
   return {
     app,
     store,
     settings,
+    // git / 快照后端未搬：照旧主类的声明给 null（不是省掉键，理由见接口注释）
+    changeSource: null,
+    lastSessionAt,
     /**
      * 一次性把整张表写回状态桶。
      * 旧代码的写法是"换对象再 save"（`settings.channelViewCounts = counts`），

@@ -95,6 +95,19 @@ export interface SnapshotIndexEntry {
 }
 
 /**
+ * 连续写作天数（旧 models.ts 的 StreakInfo，逐字段一致）。
+ * 面板「今日小结」的连更提醒用它。
+ */
+export interface StreakInfo {
+  /** 截至今天连续写作天数。 */
+  current: number;
+  /** 历史最长连续天数。 */
+  best: number;
+  /** 有写作活动的天数。 */
+  activeDays: number;
+}
+
+/**
  * 变更数据源（旧 models.ts 的 `ChangeSource`，**只声明本仓搬迁件真的调用到的成员**）。
  *
  * 它是 git 后端 / 快照后端共同实现的接口，整份抄会顺带把 `Period`、`VaultStateAtDate`、
@@ -108,12 +121,31 @@ export interface SnapshotIndexEntry {
  */
 export interface ChangeSource {
   readonly type: BackendType;
+  /** 某月每天的 DayEntry（热力图 + 统计卡 + 日报表） */
+  getMonthEntries(month: string): Promise<DayEntry[]>;
+  /**
+   * 统一周期查询（month/week/range 一个入参）。`Period` 用内联 import 指向**已搬真文件**
+   * `utils/period.ts`（M3-9 随面板搬进来），不往文件头拖。
+   * 注意路径是 `./utils/period`：本文件就在 `ports/01/` 根上，别按 ui/ 里的相对位置写 `../utils`。
+   */
+  queryChanges(
+    period: import("./utils/period").Period,
+    opts?: { statuses?: ChangeStatus[] },
+  ): Promise<FileChange[]>;
+  /** 文件变更列表，按天 / 按状态过滤 */
+  getFileChanges(opts: {
+    month: string;
+    day?: string;
+    statuses?: ChangeStatus[];
+  }): Promise<FileChange[]>;
   getFileHistory(path: string): Promise<FileHistory>;
   getFileContent(ref: string, path: string): Promise<string>;
   restoreVersion(ref: string, path: string): Promise<void>;
   snapshotCurrent?(path: string): Promise<void>;
   ignoreVersion?(ref: string, path: string): Promise<void>;
   getAllEntries?(): Promise<SnapshotIndexEntry[]>;
+  getWorkingCount?(): Promise<number>;
+  getStreak?(): Promise<StreakInfo>;
   /** 提交共变索引（标签树的「同批变更」小节用；快照后端没有 commit 概念，故可选） */
   getCochangeIndex?(opts?: {
     months?: number;

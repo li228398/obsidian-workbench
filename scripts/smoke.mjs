@@ -286,7 +286,15 @@ for (const [name, text] of seed) {
   fs.writeFileSync(abs, text);
 }
 
-const mdFiles = seed.map(([name]) => new TFile(name));
+// `stat.size` 必须给真实字节数：01 的字数估算 `getNoteWordCount` 走
+// `cache.frontmatter.words ?? max(1, round(stat.size/3))`，替身若一律 0，
+// 每篇都算出「1 字」→ 知识地图的表头会打出「10 文档 · 10 字」这种一眼假的数，
+// 而且字数相关的最小值/分档/排序全都测不出东西。
+const mdFiles = seed.map(([name, text]) => {
+  const f = new TFile(name);
+  f.stat = { ...f.stat, size: Buffer.byteLength(text, "utf8") };
+  return f;
+});
 const activeFile = mdFiles.find((f) => f.path.startsWith("台地志/")) ?? mdFiles[0];
 
 // 真解析一遍合成库：标题索引是从 metadataCache 拿标题的，替身如果只会返回一句假标题，

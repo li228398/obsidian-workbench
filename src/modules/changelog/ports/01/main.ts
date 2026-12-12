@@ -59,11 +59,13 @@ export default interface VaultChangelog {
    */
   saveSettings(): Promise<void>;
   /**
-   * 变更数据源（git / 快照后端）。本仓**没有实例**（后端子系统未搬），所以是可选：
-   * 但类型必须写出来 —— 写成索引签名 any 会让 `src?.getAllEntries()` 的返回值退化成 any，
-   * 下游 `.map((e) => e.path)` 立刻掉一串 TS7006（书架 2186 行就是这么炸的）。
+   * 变更数据源（git / 快照后端）。本仓**没有实例**（后端子系统未搬），**但类型不能省、也不能写成可选**：
+   *   · 写成索引签名 any → `src?.getAllEntries()` 返回值退化成 any，下游 `.map((e) => e.path)` 一串 TS7006（书架 2186 行）；
+   *   · 写成 `changeSource?: ChangeSource`（可选）→ 面板 `get src(): ChangeSource | null` 的返回类型对不上，
+   *     `undefined` 不能赋给 `ChangeSource | null`（TS2322）。
+   * 所以**照旧主类的声明写 `ChangeSource | null`**，真值由 host 明确给 `null`（见 host.ts）。
    */
-  changeSource?: ChangeSource;
+  changeSource: ChangeSource | null;
   registerMarkdownPostProcessor(
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
   ): void;

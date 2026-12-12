@@ -15,6 +15,8 @@ import { BookshelfView } from "./ports/01/views/bookshelf-view.ts";
 import { TagTreeView } from "./ports/01/views/tag-tree-view.ts";
 import { PropertyTreeView } from "./ports/01/views/property-tree-view.ts";
 import { IncompleteNotesView } from "./ports/01/views/incomplete-notes-view.ts";
+import { ChangelogPanelView } from "./ports/01/views/changelog-panel-view.ts";
+import { KnowledgeMapView } from "./ports/01/views/knowledge-map-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { ChangelogServices } from "./public.ts";
 
@@ -125,8 +127,25 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "未完成笔记",
       );
 
+      // M3-9：变动面板（右栏）+ 知识地图 —— 面板先搬，地图才便宜。
+      // 面板要吃 `store`（真实例，三处联动）、`lastSessionAt`（"自打开以来"那一格的基准，
+      // 旧主类在 onload 里取 `settings.lastOpenAt ?? 7 天前` 再刷新，host 照抄）与 `changeSource`（**仍是 null**）。
+      ctx.views.register(
+        "vault-changelog-panel",
+        (leaf) => new ChangelogPanelView(leaf as WorkspaceLeaf, host as never),
+        "变动面板",
+      );
+
+      // 知识地图：`import` 了面板的类（同一套月份筛选），另有 treemap + 仓库历史卡。
+      // 它还要 `activateView`（点方块跳到对应视图），已在 M3-4 就位。
+      ctx.views.register(
+        "vault-changelog-knowledge-map",
+        (leaf) => new KnowledgeMapView(leaf as WorkspaceLeaf, host as never),
+        "知识地图",
+      );
+
       ctx.log(
-        "模块壳就位 · 01 搬迁件 11/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记）",
+        "模块壳就位 · 01 搬迁件 13/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图）",
       );    },
     onunload(): void {
       for (const off of disposers) off();
