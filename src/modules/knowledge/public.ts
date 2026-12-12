@@ -51,8 +51,9 @@ export interface KnowledgeAppPort {
     };
     readonly configDir: string;
     getMarkdownFiles(): TFile[];
-    getAbstractFileByPath(path: string): TAbstractFile | null;
-    read(file: TFile): Promise<string>;
+    /** 遍历所有已加载文件（写作台扫描加工区子文件夹用）；M3-36 补，只读 */
+    getAllLoadedFiles(): TAbstractFile[];
+    getAbstractFileByPath(path: string): TAbstractFile | null;    read(file: TFile): Promise<string>;
     cachedRead(file: TFile): Promise<string>;
     /**
      * 写面窄面（M3-28 起开）：原子改写用户笔记。只暴露给 02 的 BlockService（编辑/删除高亮块）
@@ -84,6 +85,8 @@ export interface KnowledgeAppPort {
     getActiveFile(): TFile | null;
     /** 只读导航：按 `#^id` 锚点打开并定位（回收站 / 统计 / 星图跳块共用） */
     openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
+    /** 取活跃视图（写作台「插入引用到编辑器」用）；M3-36 开 editor 写面第二档，透传真 workspace */
+    getActiveViewOfType<T>(type: new (...args: unknown[]) => T): T | null;
   };
 }
 
@@ -106,6 +109,7 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
       },
       configDir: app.vault.configDir,
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
+      getAllLoadedFiles: () => app.vault.getAllLoadedFiles(),
       getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
       read: (file) => app.vault.read(file),
       cachedRead: (file) => app.vault.cachedRead(file),
@@ -138,6 +142,12 @@ export function createKnowledgeAppPort(app: App): KnowledgeAppPort {
       getActiveFile: () => app.workspace.getActiveFile(),
       openLinkText: (linktext, sourcePath, newLeaf) =>
         app.workspace.openLinkText(linktext, sourcePath, newLeaf),
+      getActiveViewOfType: (type) =>
+        (
+          app.workspace as unknown as {
+            getActiveViewOfType<T>(t: new (...args: unknown[]) => T): T | null;
+          }
+        ).getActiveViewOfType(type),
     },
   };
 }

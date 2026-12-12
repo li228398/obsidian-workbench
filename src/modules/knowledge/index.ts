@@ -21,6 +21,7 @@ import { GrowthTrajectoryViewWrapper } from "./ports/02/views/GrowthTrajectoryVi
 import { FieldManorViewWrapper } from "./ports/02/views/FieldManorView/index.tsx";
 import { MemoriaViewWrapper } from "./ports/02/views/MemoriaView/index.tsx";
 import { MineViewWrapper } from "./ports/02/views/MineView/index.tsx";
+import { WritingDeskViewWrapper } from "./ports/02/views/WritingDeskView/index.tsx";
 
 let disposers: Array<() => void> = [];
 
@@ -189,7 +190,16 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "矿脉",
       );
 
-      ctx.log("模块壳就位 · 02 搬迁件 14/17（前 13 + 矿脉）");
+      // M3-36：写作台（writing-desk-view，02 第十五个 React 视图）。
+      // 写面 vault.process/createFolder 走门面（已开）；editor 写面 workspace.getActiveViewOfType
+      // 本批门面开（透传真 workspace）；M3-33 的 appendDraft shim 桩被原字节覆盖（PORT_SHIMS 已移除）。
+      ctx.views.register(
+        "writing-desk-view",
+        (leaf) => new WritingDeskViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "写作台",
+      );
+
+      ctx.log("模块壳就位 · 02 搬迁件 15/17（前 14 + 写作台）");
     },
     onunload(): void {
       for (const off of disposers) off();

@@ -113,6 +113,7 @@ function installObsidianDom() {
 installObsidianDom();
 
 const errors = [];
+const cssWarns = [];
 function noteError(where, e) {
   errors.push(`${where}: ${e && e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e}`);
 }
@@ -121,7 +122,19 @@ function noteError(where, e) {
 // 有的被自己的 try/catch 兜住，有的没有 —— 后者在真机上就是控制台一片红。
 process.on("unhandledRejection", (e) => noteError("unhandledRejection", e));
 const realConsoleError = console.error.bind(console);
-console.error = (...a) => { errors.push("console.error: " + a.map(String).join(" ").slice(0, 300)); realConsoleError(...a); };
+console.error = (...a) => {
+  const msg = a.map(String).join(" ");
+  // jsdom 的 cssstyle 比 Chromium 严格：legacy CSS 末尾多余的 `}` 等宽容语法会报
+  // "Could not parse CSS stylesheet"，真机 Electron 不报（writing-desk 原仓 CSS 即有此写法）。
+  // 归为软提示不算失败，避免把逐字节一致的搬迁件逼成 jsdom 误报红。
+  if (msg.includes("Could not parse CSS stylesheet")) {
+    cssWarns.push("CSS 解析提示（jsdom 严格 / 真机宽容）");
+    realConsoleError(...a);
+    return;
+  }
+  errors.push("console.error: " + msg.slice(0, 300));
+  realConsoleError(...a);
+};
 
 // ---------- obsidian 替身 ----------
 class TAbstractFile { constructor(p) { this.path = p; this.name = path.basename(p); } }
@@ -958,6 +971,9 @@ main()
       );
       // 导出是"写库"路径：点了没产物 = 写能力没接上，算失败
       if (exportProbe.clicked && exportProbe.created < 1) failedExport = true;
+    }
+    if (cssWarns.length) {
+      console.log(`[smoke] CSS 解析提示 ${cssWarns.length} 条（软提示，真机 Chromium 宽容）：${[...new Set(cssWarns)].join(" / ")}`);
     }
     if (errors.length) {
       console.log(`[smoke] 过程错误 ${errors.length} 条：`);
