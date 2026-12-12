@@ -21,6 +21,11 @@ function fakeModule(id: WorkbenchModule["id"], onload: () => void = () => {}): W
 
 const reader = { get: <T,>(_moduleId: string, _key: string) => true as T, module: (_moduleId: string) => ({}) };
 
+// HostOptions 现在还要视图表与数据源；单测里给最小替身
+const stubViews = { register: () => {}, has: () => false, ids: () => [] };
+const stubData = { wordIndex: {} as never };
+const hostOptions = (settings = reader) => ({ settings, views: stubViews, data: stubData });
+
 test("契约：三个模块 id 固定，没有第四个", () => {
   assert.deepEqual([...MODULE_IDS], ["changelog", "outline", "knowledge"]);
   assert.equal(isModuleId("changelog"), true);
@@ -33,24 +38,24 @@ test("契约：加载顺序 10/20/30，仓库先于大纲、大纲先于知识�
 });
 
 test("宿主：拒绝未知 id", () => {
-  const host = new ModuleHost({ settings: reader });
+  const host = new ModuleHost(hostOptions());
   assert.throws(() => host.register({ ...fakeModule("changelog"), id: "ghost" as never }), /未知模块 id/);
 });
 
 test("宿主：拒绝重复注册", () => {
-  const host = new ModuleHost({ settings: reader });
+  const host = new ModuleHost(hostOptions());
   host.register(fakeModule("changelog"));
   assert.throws(() => host.register(fakeModule("changelog")), /重复/);
 });
 
 test("宿主：order 与 label 必须与契约一致（顺序只在一处定义）", () => {
-  const host = new ModuleHost({ settings: reader });
+  const host = new ModuleHost(hostOptions());
   assert.throws(() => host.register({ ...fakeModule("outline"), order: 5 }), /order 应为 20/);
   assert.throws(() => host.register({ ...fakeModule("outline"), label: "大纲" }), /label 与契约不一致/);
 });
 
 test("宿主：按 order 串行加载，全成功才记录", async () => {
-  const host = new ModuleHost({ settings: reader });
+  const host = new ModuleHost(hostOptions());
   const seen: string[] = [];
   host.register(fakeModule("knowledge", () => void seen.push("knowledge")));
   host.register(fakeModule("changelog", () => void seen.push("changelog")));
@@ -62,7 +67,7 @@ test("宿主：按 order 串行加载，全成功才记录", async () => {
 });
 
 test("宿主：任一模加载失败 → 回滚已加载的，loadedIds 清空", async () => {
-  const host = new ModuleHost({ settings: reader });
+  const host = new ModuleHost(hostOptions());
   const unloaded: string[] = [];
   host.register(fakeModule("changelog", () => {}));
   host.register({
@@ -78,7 +83,7 @@ test("宿主：任一模加载失败 → 回滚已加载的，loadedIds 清空",
 });
 
 test("宿主：sections 只收声明了 settingsSection 的模块", () => {
-  const host = new ModuleHost({ settings: reader });
+  const host = new ModuleHost(hostOptions());
   host.register(fakeModule("changelog"));
   host.register({
     ...fakeModule("outline"),
@@ -90,6 +95,7 @@ test("宿主：sections 只收声明了 settingsSection 的模块", () => {
 test("宿主：模块上下文把 moduleId 绑好，模块拿不到别的模块的设置", async () => {
   const calls: string[] = [];
   const host = new ModuleHost({
+    ...hostOptions(),
     settings: {
       get: <T,>(moduleId: string, key: string) => {
         calls.push(`${moduleId}.${key}`);

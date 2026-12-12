@@ -1,7 +1,9 @@
-// 大纲与质量模块 · 模块壳（M1-1）
-// 只登记 + 订阅，不做大纲解析。视图/命令留 M1-2。
+// 大纲与质量模块 · 模块壳（M1-2）
+// M1-2 先接一个真视图（heading-word-count，老 id 不变），其余 11 个随模块搬迁再接。
 
+import type { WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
+import { HeadingWordCountView } from "./heading-word-count-view.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -12,10 +14,15 @@ export function createOutlineModule(): WorkbenchModule {
     order: MODULE_ORDER.outline,
     onload(ctx: ModuleContext): void {
       disposers = [];
-      // 大纲关心文件变动（需要重算大纲）与自己的大纲事件（去重/联动）
       disposers.push(ctx.events.on("file-changed", () => {}));
-      disposers.push(ctx.events.on("outline-changed", () => {}));
-      ctx.log("模块壳就位（视图与命令留 M1-2）");
+
+      ctx.views.register(
+        "heading-word-count",
+        (leaf) => new HeadingWordCountView(leaf as WorkspaceLeaf, { index: ctx.data.wordIndex, events: ctx.events }),
+        "大纲字数",
+      );
+
+      ctx.log("模块壳就位 · 已接视图 1（heading-word-count）");
     },
     onunload(): void {
       for (const off of disposers) off();

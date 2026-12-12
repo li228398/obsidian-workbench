@@ -25,7 +25,7 @@ export function isModuleId(value: string): value is ModuleId {
   return (MODULE_IDS as readonly string[]).includes(value);
 }
 
-/** 模块能拿到的东西：设置读写、事件、日志。拿不到 app / vault（需要文件时必须走 core/data） */
+/** 模块能拿到的东西：设置读写、事件、日志、视图注册。拿不到 app / vault（需要文件时必须走 core/data） */
 export interface ModuleContext {
   readonly settings: {
     get<T>(key: string): T;
@@ -33,6 +33,12 @@ export interface ModuleContext {
   };
   readonly events: import("../events/bus.ts").EventBus;
   readonly log: (message: string) => void;
+  /** 视图注册：id 必须是 51 个旧 id 之一，或 workbench-<模块>-<功能> */
+  readonly views: import("../views/registrar.ts").ViewRegistrar;
+  /** 数据源：由插件层建好注入，模块自己不 new（这样能换实现、能在测试里替身） */
+  readonly data: {
+    readonly wordIndex: import("../data/word-index.ts").WordIndex;
+  };
 }
 
 export interface WorkbenchModule {

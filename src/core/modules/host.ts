@@ -15,6 +15,8 @@ export interface HostOptions {
   readonly settings: SettingsReader;
   readonly events?: EventBus;
   readonly log?: (message: string) => void;
+  readonly views: import("../views/registrar.ts").ViewRegistrar;
+  readonly data: import("./contract.ts").ModuleContext["data"];
 }
 
 export interface LoadReport {
@@ -117,6 +119,8 @@ export class ModuleHost {
       },
       events: this.events,
       log: (message: string) => this.log(`[${id}] ${message}`),
+      views: this.options.views,
+      data: this.options.data,
     };
   }
 }

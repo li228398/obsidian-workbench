@@ -1,14 +1,16 @@
-// 插件入口（M1-1）
-// 这一层是"接线"：读盘 → 建注册表/仓库 → 装三个模块壳 → 挂设置页与命令。
+// 插件入口（M1-2）
+// 接线层：读盘 → 建注册表/仓库/视图表/数据源 → 装三个模块 → 挂设置页与命令 → 把库事件转成工作台事件。
 // 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
 
 import { Notice, Plugin } from "obsidian";
-import type { App } from "obsidian";
+import type { TAbstractFile, ViewCreator, WorkspaceLeaf } from "obsidian";
 
 import { SettingsRegistry } from "./core/settings/registry.ts";
-import { SettingsStore, normalize } from "./core/settings/store.ts";
+import { SettingsStore } from "./core/settings/store.ts";
 import { ModuleHost } from "./core/modules/host.ts";
 import { MODULE_IDS } from "./core/modules/contract.ts";
+import { ViewRegistry } from "./core/views/registrar.ts";
+import { WordIndex } from "./core/data/word-index.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
@@ -18,15 +20,20 @@ export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
   private store!: SettingsStore;
   private host!: ModuleHost;
+  private readonly views = new ViewRegistry();
   private loadMs: Array<{ id: string; ms: number }> = [];
 
   async onload(): Promise<void> {
     this.registry = new SettingsRegistry();
+    const wordIndex = new WordIndex(this.app);
+
     this.host = new ModuleHost({
       settings: {
         get: (moduleId, key) => this.store.get(moduleId, key),
         module: (moduleId) => this.store.module(moduleId),
       },
+      views: this.views,
+      data: { wordIndex },
       log: (message) => console.log(`[workbench] ${message}`),
     });
 
@@ -34,7 +41,6 @@ export default class WorkbenchPlugin extends Plugin {
     this.host.register(createOutlineModule());
     this.host.register(createKnowledgeModule());
 
-    // 主动发现漏注册：三个模块必须齐，缺一个说明接线断了
     const missing = MODULE_IDS.filter((id) => !this.host.registeredIds().includes(id));
     if (missing.length) throw new Error(`模块未注册：${missing.join(", ")}`);
 
@@ -47,17 +53,61 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.loadMs = (await this.host.load()).map((r) => ({ id: r.id, ms: r.ms }));
 
+    // 模块注册完，一次性交给 Obsidian；id 已由 ViewRegistry 守住，这里不再判
+    for (const entry of this.views.entries()) {
+      this.registerView(
+        entry.id,
+        ((leaf: WorkspaceLeaf) => entry.factory(leaf)) as unknown as ViewCreator,
+      );
+    }
+
     this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store));
+
+    this.bindVaultEvents();
 
     this.addCommand({
       id: "workbench-self-check",
-      name: "状态自检（模块 / 设置区 / 事件订阅）",
+      name: "状态自检（模块 / 视图 / 设置区 / 事件订阅）",
       callback: () => this.showSelfCheck(),
+    });
+
+    this.addCommand({
+      id: "workbench-open-word-count",
+      name: "打开：大纲字数",
+      callback: () => void this.openView("heading-word-count"),
     });
   }
 
   async onunload(): Promise<void> {
     await this.host?.unload();
+  }
+
+  /** 库事件 → 工作台事件：模块只认那三类，不直接碰 vault.on */
+  private bindVaultEvents(): void {
+    const bus = this.host.bus();
+    const pathOf = (file: TAbstractFile) => file.path;
+
+    this.registerEvent(
+      this.app.vault.on("create", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "create" })),
+    );
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "modify" })),
+    );
+    this.registerEvent(
+      this.app.vault.on("delete", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "delete" })),
+    );
+    this.registerEvent(
+      this.app.vault.on("rename", (file) =>
+        bus.emit({ type: "file-changed", path: pathOf(file), kind: "rename" }),
+      ),
+    );
+  }
+
+  private async openView(viewType: string): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(viewType);
+    const leaf = existing[0] ?? this.app.workspace.getLeaf("tab");
+    await leaf.setViewState({ type: viewType, active: true });
+    this.app.workspace.revealLeaf(leaf);
   }
 
   /** 自检：只报告事实，不修任何东西 */
@@ -72,16 +122,15 @@ export default class WorkbenchPlugin extends Plugin {
     const data = this.store.snapshot();
     const settingKeys = Object.values(data.modules).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
     const stateKeys = Object.values(data.state ?? {}).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
+    const viewStats = this.views.stats();
     const lines = [
       `模块：${mods}`,
+      `视图：${viewStats.legacy} 个旧 id + ${viewStats.added} 个新增（共 ${this.views.ids().length}）`,
       `设置区：${this.registry.list().length} · 已落盘设置键：${settingKeys}`,
-      `界面状态键：${stateKeys} · 视图：0（M1-2 才注册）`,
+      `界面状态键：${stateKeys} · 事件订阅：${JSON.stringify(this.host.bus().counts())}`,
       `旧数据留档：${data._legacy ? "有" : "无"}`,
     ];
-    new Notice(lines.join("\n"), 8000);
+    new Notice(lines.join("\n"), 10000);
     console.log("[workbench] 自检\n" + lines.join("\n"));
   }
 }
-
-// Obsidian 会在卸载时调 onunload；这里显式导出类型便于测试环境引用
-export type { App };
