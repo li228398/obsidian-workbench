@@ -179,3 +179,93 @@
   color: var(--wb-c-ink-3);
   font-size: var(--wb-fs-13);
 }
+
+/* P3-2：搜索、图钉、最近、键盘游标、已开标记 */
+.wb-nav__search {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  padding: 0 var(--wb-sp-2);
+  margin-bottom: var(--wb-sp-3);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  border-radius: var(--wb-r-pill);
+  background: var(--wb-c-surface);
+}
+
+.wb-nav__search-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-nav__search-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--wb-sp-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
+  box-shadow: none;
+}
+
+.wb-nav__search-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.wb-nav__section-label {
+  margin-top: var(--wb-sp-2);
+  margin-bottom: var(--wb-hair-2);
+  font-size: var(--wb-fs-11);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-nav__crumb {
+  margin-top: var(--wb-hair-2);
+  font-size: var(--wb-fs-10);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-nav__badge {
+  flex: none;
+  font-size: var(--wb-fs-10);
+  color: var(--wb-c-accent);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  border-radius: var(--wb-r-chip);
+  padding: 0 var(--wb-hair-2);
+}
+
+.wb-nav__pin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-r-1);
+  background: transparent;
+  color: var(--wb-c-ink-3);
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.wb-nav__pin:hover {
+  background: var(--wb-c-surface);
+  opacity: 1;
+}
+
+.wb-nav__pin[data-wb-pinned="true"] {
+  color: var(--wb-c-accent);
+  opacity: 1;
+}
+
+.wb-nav__row.is-cursor {
+  background: color-mix(in srgb, var(--wb-nav-mod) 10%, transparent);
+}
+
+.wb-nav__row[data-wb-state="off"] {
+  opacity: 0.45;
+}

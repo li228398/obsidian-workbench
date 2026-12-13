@@ -18,6 +18,7 @@ import {
 } from "./core/modules/switches.ts";
 import { ViewRegistry } from "./core/views/registrar.ts";
 import { navCoverage, navIndex } from "./core/views/nav.ts";
+import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { WordIndex } from "./core/data/word-index.ts";
@@ -241,6 +242,18 @@ export default class WorkbenchPlugin extends Plugin {
     this.bindVaultEvents();
 
     this.addCommand({
+      id: "open-function-menu",
+      name: "功能菜单（全部视图与模态入口）",
+      callback: () => this.openViewNav(),
+    });
+
+    this.addCommand({
+      id: "diagnose-view-switcher",
+      name: "诊断视图切换条（已开视图是否都挂上）",
+      callback: () => void this.diagnoseViewSwitcher(),
+    });
+
+    this.addCommand({
       id: "workbench-self-check",
       name: "状态自检（模块 / 视图 / 设置区 / 事件订阅）",
       callback: () => this.showSelfCheck(),
@@ -323,7 +336,16 @@ export default class WorkbenchPlugin extends Plugin {
       isRegistered: (id) => this.views.has(id),
       openView: (id) => void this.openView(id),
       isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
+      isOpen: (id) => this.app.workspace.getLeavesOfType(id).length > 0,
+      readState: (key, fallback) => this.store.getState("core", key, fallback),
+      writeState: (key, value) => void this.store.setState("core", key, value),
     }).open();
+  }
+
+  /** P3-2：最近打开记在界面状态里（命令打开也记，不只导航弹窗里点的那次） */
+  private rememberRecent(viewType: string): void {
+    const list = pushRecent(this.store.getState("core", "nav-recent", []), viewType);
+    void this.store.setState("core", "nav-recent", list);
   }
 
   /** 打开本插件的设置页并落到「工作台」这一栏（Obsidian 没有公开 API，取 setting 容器上的方法） */
@@ -337,6 +359,38 @@ export default class WorkbenchPlugin extends Plugin {
     }
     setting.open();
     setting.openTabById(this.manifest.id);
+  }
+
+  /**
+   * 01 旧命令 `diagnose-view-switcher` 的合一版：查"已开着的 01/03 视图是不是都挂上了切换条"。
+   * 只报告事实，不修；复制到剪贴板并留一份文件（旧版也是这么做的，出问题时用户直接粘给作者）。
+   */
+  private async diagnoseViewSwitcher(): Promise<void> {
+    const ids = this.views.ids().filter((id) => navIndex().get(id)?.module !== "knowledge");
+    const openIds = ids.filter((id) => this.app.workspace.getLeavesOfType(id).length > 0);
+    const missing = openIds.filter((id) =>
+      this.app.workspace.getLeavesOfType(id).some((leaf) => {
+        const el = (leaf.view as unknown as { contentEl?: HTMLElement }).contentEl;
+        return !el?.querySelector(".wb-switcher-bar");
+      }),
+    );
+    const off = disabledModules(this.switches);
+    const text = [
+      "=== 工作台 · 视图切换条诊断 ===",
+      `插件 ${this.manifest.id} · ${this.manifest.version}`,
+      `01/03 视图 ${ids.length} 个 · 已开 ${openIds.length} 个 · 挂条 ${openIds.length - missing.length}/${openIds.length}`,
+      `模块开关：${off.length ? `关闭 ${off.map((id) => MODULE_LABEL[id]).join(" / ")}` : "三个全开"}`,
+      missing.length ? `缺条：${missing.join(", ")}` : "缺条：无",
+      `时间：${new Date().toISOString()}`,
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      await this.app.vault.adapter.write(`${this.app.vault.configDir}/switcher-diagnostic-vault.txt`, text);
+      new Notice(`诊断已复制并写入 .obsidian/switcher-diagnostic-vault.txt\n${text}`, 12000);
+    } catch {
+      new Notice(text, 12000);
+    }
   }
 
   /**
@@ -555,6 +609,7 @@ export default class WorkbenchPlugin extends Plugin {
     }
     await leaf.setViewState({ type: viewType, active: true });
     this.app.workspace.revealLeaf(leaf);
+    this.rememberRecent(viewType);
     // 落地到指定页签：外壳视图（如链接体检）自己有 selectTab，有就喊一声，没有就停在默认页签
     if (opts?.tab) {
       const view = leaf.view as unknown as { selectTab?: (tab: string) => unknown };

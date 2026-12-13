@@ -1,0 +1,76 @@
+// P3-2 单测：导航弹窗的纯规则（core/views/nav-state.ts）
+//
+// 这三条都是"看起来只是界面"，实际最容易悄悄坏掉的：
+//   ① 搜索只筛不改表 —— 51 条全量地图不能被筛少；
+//   ② 最近/图钉是界面状态，盘上的坏值不能进内存（state 没有 schema）；
+//   ③ 图钉满额时不挤掉已有的（用户钉的东西不能被新钉顶掉）。
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  NAV_PINS_MAX,
+  NAV_RECENT_MAX,
+  navHitOf,
+  normalizeViewIds,
+  pushRecent,
+  searchNav,
+  togglePin,
+} from "../core/views/nav-state.ts";
+import { NAV } from "../core/views/nav.ts";
+
+const firstId = NAV[0]!.groups[0]!.views[0]!.id;
+
+test("搜索：命中 label / 说明 / 分组 / 模块名，可跨模块", () => {
+  const byLabel = searchNav("首页");
+  assert.ok(byLabel.length >= 1);
+  assert.ok(byLabel.some((h) => h.view.id === firstId));
+
+  const byModule = searchNav("知识花园");
+  assert.ok(byModule.length >= 10, `按模块名搜应命中 02 的多数视图，实得 ${byModule.length}`);
+  assert.ok(byModule.every((h) => h.moduleId === "knowledge"));
+
+  assert.equal(searchNav("   ").length, 0);
+  assert.equal(searchNav("不存在的视图名").length, 0);
+});
+
+test("normalizeViewIds：丢未知 id、丢重复、丢非字符串", () => {
+  assert.deepEqual(normalizeViewIds(undefined), []);
+  assert.deepEqual(normalizeViewIds("vault-changelog-home"), []);
+  assert.deepEqual(
+    normalizeViewIds(["not-a-view", firstId, firstId, 42, null]),
+    [firstId],
+  );
+});
+
+test("最近：新打的排最前，去重，超上限截尾", () => {
+  const list = pushRecent([firstId], firstId);
+  assert.deepEqual(list, [firstId]);
+
+  const ids = NAV.flatMap((m) => m.groups.flatMap((g) => g.views.map((v) => v.id)));
+  const many = pushRecent(ids.slice(0, 10), ids[10]!);
+  assert.equal(many.length, NAV_RECENT_MAX);
+  assert.equal(many[0], ids[10]);
+  assert.deepEqual(many, [ids[10], ids[0], ids[1], ids[2], ids[3], ids[4]]);
+  assert.ok(!many.includes(ids[9]), "第 10 条应被截尾");
+});
+
+test("图钉：点一次加、再点去；满额不挤掉已有的", () => {
+  const add = togglePin([], firstId);
+  assert.deepEqual(add, { list: [firstId], pinned: true });
+  const remove = togglePin(add.list, firstId);
+  assert.deepEqual(remove, { list: [], pinned: false });
+
+  const full = Array.from({ length: NAV_PINS_MAX }, (_, i) => NAV[0]!.groups.flatMap((g) => g.views)[i]!.id);
+  const extra = NAV.flatMap((m) => m.groups.flatMap((g) => g.views)).find((v) => !full.includes(v.id))!;
+  const overflow = togglePin(full, extra.id);
+  assert.equal(overflow.pinned, false);
+  assert.deepEqual(overflow.list, full);
+});
+
+test("navHitOf：已知 id 能还原模块与分组；脏 id 返回 null", () => {
+  const hit = navHitOf(firstId);
+  assert.ok(hit);
+  assert.equal(hit?.moduleId, "changelog");
+  assert.equal(navHitOf("not-a-view"), null);
+});

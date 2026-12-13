@@ -1,0 +1,72 @@
+// 视图导航的纯逻辑（P3-2）
+// 搜索筛、最近、图钉都放这里，Modal 只负责画——这样这几条规则能在单测里钉住。
+// 最近/图钉存 `state.core.nav-recent` / `nav-pins`（界面状态，不进 registry、不给默认值）。
+
+import { NAV } from "./nav.ts";
+import type { NavView } from "./nav.ts";
+import type { ModuleId } from "../modules/contract.ts";
+
+export interface NavHit {
+  readonly moduleId: ModuleId;
+  readonly moduleLabel: string;
+  readonly groupLabel: string;
+  readonly view: NavView;
+}
+
+export const NAV_RECENT_MAX = 6;
+export const NAV_PINS_MAX = 8;
+
+/** 搜索即筛：在 51 个视图的 label/desc/分组名/模块名里找；空查询返回空（调用方显示常规分组） */
+export function searchNav(query: string): NavHit[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const hits: NavHit[] = [];
+  for (const module of NAV) {
+    for (const group of module.groups) {
+      for (const view of group.views) {
+        const hay = `${view.label} ${view.desc ?? ""} ${group.label} ${module.label}`.toLowerCase();
+        if (hay.includes(q)) {
+          hits.push({ moduleId: module.id, moduleLabel: module.label, groupLabel: group.label, view });
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+/** 只收已知 id，去重；坏值一律丢掉（state 没有 schema，不能信盘上的东西） */
+export function normalizeViewIds(raw: unknown): string[] {
+  const known = new Set(NAV.flatMap((m) => m.groups.flatMap((g) => g.views.map((v) => v.id))));
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string" || !known.has(item) || out.includes(item)) continue;
+    out.push(item);
+  }
+  return out;
+}
+
+/** 最近：新打的排最前，超上限截尾（不放图钉，两者互不顶替） */
+export function pushRecent(raw: unknown, id: string, max = NAV_RECENT_MAX): string[] {
+  const list = normalizeViewIds(raw).filter((x) => x !== id);
+  return [id, ...list].slice(0, max);
+}
+
+/** 图钉：点一次加、再点去；满额时不挤掉已有的（提示交给调用方） */
+export function togglePin(raw: unknown, id: string, max = NAV_PINS_MAX): { list: string[]; pinned: boolean } {
+  const list = normalizeViewIds(raw);
+  if (list.includes(id)) return { list: list.filter((x) => x !== id), pinned: false };
+  if (list.length >= max) return { list, pinned: false };
+  return { list: [id, ...list], pinned: true };
+}
+
+/** 把一个 id 还原成展示信息（最近/图钉区用；找不到就是脏数据，返回 null 由调用方跳过） */
+export function navHitOf(id: string): NavHit | null {
+  for (const module of NAV) {
+    for (const group of module.groups) {
+      const view = group.views.find((v) => v.id === id);
+      if (view) return { moduleId: module.id, moduleLabel: module.label, groupLabel: group.label, view };
+    }
+  }
+  return null;
+}

@@ -174,6 +174,8 @@ class Modal {
     this.contentEl = window.document.createElement("div");
     this.modalEl.appendChild(this.titleEl);
     this.modalEl.appendChild(this.contentEl);
+    // 真 Modal 自带 scope（快捷键注册用）；P3-2 起导航弹窗真的会注册 Ctrl+K / ↑↓ / 1-3。
+    this.scope = { register: () => () => {}, unregister: () => {} };
   }
   open() {
     window.document.body.appendChild(this.containerEl);
@@ -1501,9 +1503,12 @@ async function main() {
     if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 诊断命令 ${id} 的文案丢了「更好的仓库：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 诊断命令 ${id} 没有 callback（点了没反应）`);
   }
-  // `diagnose-view-switcher` 依赖未搬的 FunctionMenuModal：**注册了才算错**（假入口）
-  if (cmdIds.includes("diagnose-view-switcher")) {
-    errors.push("diagnose-view-switcher 被注册了：它的实现依赖未搬的 FunctionMenuModal，属于假入口");
+  // P3-2：01 剩下的两条已接回（切换条诊断改用本仓 switch 条统计，不再依赖 FunctionMenuModal）。
+  //   `open-function-menu` 指向全量视图地图（本仓的导航弹窗就是功能菜单），不是假入口；只验注册与回调。
+  for (const id of ["open-function-menu", "diagnose-view-switcher"]) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) errors.push(`01 遗留命令 ${id} 未注册（命令面板里点了没反应）`);
+    else if (typeof cmd.callback !== "function") errors.push(`01 遗留命令 ${id} 没有 callback`);
   }
   {
     let copied = "";
@@ -1523,6 +1528,32 @@ async function main() {
       await settle(160);
       const usageModal = globalThis.document?.body?.innerHTML ?? "";
       if (!/使用频次/.test(usageModal)) errors.push("「查看使用频次」没有画出面板（Modal 未打开）");
+
+      // P3-2 导航弹窗：真开一次，验搜索框 / 三个模块标签 / 行 / 输入过滤后行变少。
+      (plugin._commands ?? []).find((c) => c?.id === "open-function-menu")?.callback?.();
+      await settle(160);
+      const navEl = globalThis.document?.body?.querySelector?.(".wb-nav-modal");
+      if (!navEl) errors.push("P3-2 导航弹窗没画出来（.wb-nav-modal 不存在）");
+      else {
+        if (!navEl.querySelector(".wb-nav__search-input")) errors.push("导航弹窗缺搜索框");
+        const tabs = navEl.querySelectorAll(".wb-nav__tab");
+        if (tabs.length !== 3) errors.push(`导航弹窗模块标签应 3 个，实收 ${tabs.length}`);
+        const before = navEl.querySelectorAll(".wb-nav__row").length;
+        if (before < 5) errors.push(`导航弹窗首屏行太少：${before}`);
+        const input = navEl.querySelector(".wb-nav__search-input");
+        input.value = "首页";
+        input.dispatchEvent(new globalThis.window.Event("input"));
+        await settle(120);
+        const after = navEl.querySelectorAll(".wb-nav__row").length;
+        if (after === 0 || after >= before) errors.push(`导航弹窗搜索没筛：${before} → ${after}`);
+      }
+      navEl?.remove?.();
+
+      // 切换条诊断：只读，验它真产出报告且不依赖已删除的 FunctionMenuModal。
+      copied = "";
+      await (plugin._commands ?? []).find((c) => c?.id === "diagnose-view-switcher")?.callback?.();
+      await settle(160);
+      if (!/切换条诊断/.test(copied)) errors.push(`切换条诊断没产出报告：${copied.slice(0, 80)}`);
     } catch (e) {
       errors.push(`01 诊断命令执行即报错：${String(e)}`);
     } finally {
