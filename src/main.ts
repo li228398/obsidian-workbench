@@ -378,15 +378,19 @@ export default class WorkbenchPlugin extends Plugin {
     editor.scrollIntoView({ from: pos, to: pos }, true);
   }
 
-  private async openView(viewType: string, opts?: { tab?: string }): Promise<void> {
+  private async openView(
+    viewType: string,
+    opts?: { tab?: string; side?: "main" | "left" | "right" },
+  ): Promise<void> {
     // 没注册的视图（导航里标着"待接入"）不报错也不假装打开，只留一行日志
     if (!this.views.has(viewType)) {
       console.log(`[workbench] 视图 ${viewType} 还没接入，跳过打开`);
       return;
     }
     const existing = this.app.workspace.getLeavesOfType(viewType);
-    // 侧栏视图（01/03 的多数面板）要开在侧栏，开成主区页签等于把侧栏面板横着拉满
-    const side = navIndex().get(viewType)?.view.side ?? "main";
+    // 侧栏视图（01/03 的多数面板）要开在侧栏，开成主区页签等于把侧栏面板横着拉满。
+    // 默认落点由导航索引一处定义；opts.side 只给"同一视图两种落点"的少数命令覆盖用。
+    const side = opts?.side ?? navIndex().get(viewType)?.view.side ?? "main";
     let leaf = existing[0];
     if (!leaf) {
       if (side === "right") leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf("tab");

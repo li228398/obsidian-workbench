@@ -44,6 +44,7 @@ import {
   scheduleBlockRefRefresh,
 } from "./ports/01/ui/block-ref-inline.ts";
 import type { ChangelogServices } from "./public.ts";
+import { registerChangelogViewCommands } from "./commands.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -257,6 +258,37 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
             void undoLint(host as never);
           },
         });
+
+        /**
+         * M3-75 · B2-1：01 的**视图打开类命令 22 条**（legacy `commands/register.ts` 的 `open-*`）。
+         *
+         * 这批全是「按一个旧 view id 把视图拉起来」，看上去一条 `openView` 就够，实际量出两处
+         * 不能一把梭：
+         *   ① **落点**：旧命令写 `activateView(TYPE, "right"|"left")`，其中 `open-card-workspace`
+         *      与 `open-card-workspace-main` 是**同一个 view type 的两种落点**。合一的 `openView`
+         *      默认按导航索引决定落点（口径一处定义），并为这两条开了 `side` 覆盖口。
+         *   ② **落点表与旧命令打架两处**：`outline-by-date` 导航索引写的 left、旧命令与它自己的
+         *      文案都是「右侧栏」；`card-workspace` 导航索引 main、旧命令还有一条 left。前者已把
+         *      索引改回 right，后者靠 `open-card-workspace` 的 `side: "left"` 显式覆盖。
+         *
+         * 两条不是纯跳转的（`open-cross-doc` 切「手动基准」页签、`open-doc-dup` 解释高亮为何没色）
+         * 也已接，行为照旧实现（含 60ms 一帧的等待）。
+         */
+        const registeredViews = registerChangelogViewCommands(
+          (command) => editorPort.registerCommand(command),
+          {
+            openView: (view, opts) => ctx.navigate.openView(view, opts),
+            openDocDupBaselines: () => {
+              const leaf = host.app.workspace.getLeavesOfType("vault-changelog-doc-dup")[0];
+              const view = leaf?.view as { openBaselines?: () => void } | undefined;
+              view?.openBaselines?.();
+            },
+            isDocDupHighlightOn: () =>
+              (host.settings as unknown as { docDupHighlight?: boolean }).docDupHighlight !== false,
+            notice: (message) => new Notice(message),
+          },
+        );
+        ctx.log(`命令就位 · 01 视图打开类 ${registeredViews} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

@@ -1058,6 +1058,56 @@ async function main() {
     errors.push(`02 命令条数对不上：期望 ${KB_COMMANDS.length} 条，实到 ${kbHits} 条（多注册或漏注册）`);
   }
 
+  // M3-75 B2-1：01 的**视图打开类 22 条**（legacy `commands/register.ts` 的 open-*）。
+  // 这批最容易"看着注册了、点开却落在错的栏位"，所以除了点名，还验 callback 真挂着
+  // （空 callback 等于假命令，用户点了没反应 —— 比不放更糟）。
+  const CG_VIEW_COMMANDS = [
+    "open-home",
+    "open-changelog-panel",
+    "open-changelog-dashboard",
+    "open-changelog-explorer",
+    "open-bookshelf",
+    "open-reading-profile",
+    "open-reading-calendar",
+    "open-tag-tree",
+    "open-calendar",
+    "open-incomplete-notes",
+    "open-staging-view",
+    "open-capture-inbox",
+    "open-task-center",
+    "open-sync-refs",
+    "open-knowledge-map",
+    "open-channel-view",
+    "open-cross-doc",
+    "open-outline-by-date",
+    "open-card-workspace",
+    "open-card-workspace-main",
+    "open-advanced-search",
+    "open-doc-dup",
+  ];
+  const missingCg = CG_VIEW_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCg.length) errors.push(`01 视图命令未注册：${missingCg.join(", ")}（命令面板里点了没反应）`);
+  for (const id of CG_VIEW_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.callback !== "function") errors.push(`01 命令 ${id} 没有 callback（是假命令）`);
+  }
+  // 01 侧应有 28 条：本批 22 条视图 + 之前内联的 6 条（跨文档基准 3 + 排版整理 3）
+  const CG_ALL = [
+    ...CG_VIEW_COMMANDS,
+    "mark-cross-doc-baseline",
+    "rescan-cross-doc-baselines",
+    "cancel-cross-doc-scan",
+    "open-linter",
+    "lint-current-note",
+    "undo-lint",
+  ];
+  const cgHits = cmdIds.filter((id) => CG_ALL.includes(id)).length;
+  if (cgHits !== CG_ALL.length) {
+    errors.push(`01 命令条数对不上：期望 ${CG_ALL.length} 条，实到 ${cgHits} 条（多注册或漏注册）`);
+  }
+
   // 前缀桥：01 的「去复习」「打开大河田野」与 02 体检报告写死 `obsidian-highlight-blocks:xxx`，
   // 合一后前缀失效 → executeCommandById 返回 false，点了没反应也不报错。这里用一条**不存在的命令**验
   // "前缀被改写且确实走回原函数"，零副作用（真命令留到视图开完再验）。

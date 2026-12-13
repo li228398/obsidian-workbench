@@ -51,7 +51,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-doc-dup", label: "重复片段", icon: "copy", side: "right", desc: "本文档与跨文档的重复片段，可去重、引用化。" },
           { id: "vault-changelog-property-tree", label: "属性浏览器", icon: "table-properties", side: "left", desc: "全库属性 → 值 → 文件三级树，只读。" },
           { id: "vault-changelog-knowledge-map", label: "知识地图", icon: "map", side: "main", desc: "以关键词标签层级聚合全库知识。" },
-          { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "calendar-days", side: "left", desc: "选中某天，展示那一天的跨文件大纲树。" },
+          { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "calendar-days", side: "right", desc: "选中某天，展示那一天的跨文件大纲树。" },
           { id: "vault-changelog-sync-refs", label: "同步块管理", icon: "link", side: "main", desc: "全库同步块全景与断链扫描。" },
         ],
       },

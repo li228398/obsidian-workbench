@@ -61,8 +61,14 @@ export interface ModuleContext {
      * 模块拿不到 workspace，所以这里只给"按 id 开一个我已注册的视图"这一个动作。
      * 未注册的 id 不报错、只记日志 —— 导航表里本来就标着"待接入"。
      * tab：落地到视图的某个页签（链接体检那种"一个视图两个页签"的外壳用得上）。
+     * side：覆盖这个视图的默认落点（左/右侧栏、主区）。默认值仍由导航索引一处定义，
+     *       这里只给"同一个视图有两种落点"的少数命令留出口 —— 01 的卡片工作台有
+     *       「左侧栏」与「主区大面板」两条旧命令，共用一个 view type。
      */
-    openView(viewId: string, opts?: { tab?: string }): Promise<void>;
+    openView(
+      viewId: string,
+      opts?: { tab?: string; side?: "main" | "left" | "right" },
+    ): Promise<void>;
   };
 }
 
