@@ -186,11 +186,25 @@ class Modal {
 }
 
 class Setting {
-  constructor(containerEl) { this.containerEl = containerEl; this.settingEl = window.document.createElement("div"); }
+  static count = 0;
+  constructor(containerEl) {
+    this.containerEl = containerEl;
+    this.settingEl = window.document.createElement("div");
+    // 真 Obsidian 会把 settingEl 挂进容器；替身原来只建不挂，导致冒烟里数 DOM 永远数不到设置项。
+    // M3-85 实测：16 项的 changelog 区只数出 7 个 div（3 个组头 + 导航/容器），
+    // 而旧的 `< 6` 断言是靠这 7 个巧合通过的 —— 一项都没画出来也会绿。
+    containerEl?.appendChild?.(this.settingEl);
+    Setting.count += 1;
+  }
   setName() { return this; }
   setDesc() { return this; }
   setHeading() { return this; }
-  setClass(cls) { this._cls = cls; return this; }
+  setClass(cls) {
+    this._cls = cls;
+    // 真 Obsidian 的 setClass 会写进 class；替身原来只记在字段里，于是冒烟无法按类数设置项。
+    for (const c of String(cls ?? "").split(/\s+/).filter(Boolean)) this.settingEl?.classList?.add?.(c);
+    return this;
+  }
   addText(cb) { cb(this._input()); return this; }
   addTextArea(cb) { cb(this._input()); return this; }
   addToggle(cb) { cb({ setValue() { return this; }, onChange() { return this; } }); return this; }
@@ -904,8 +918,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 6) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 6：编号五项 + 整理台一项）`);
+    else if ((sec.items ?? []).length !== 16) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 16：编号五项 + 整理台一项 + 变更总览条十项）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -922,8 +936,20 @@ async function main() {
     try {
       const tab = plugin._tabs?.[0];
       tab?.display?.();
+      // `renderSettings` 只画 registry 里**第一个** section（左侧导航切页），
+      // 所以必须先点 changelog 的导航按钮，否则数的是别的模块的行数（M3-85 实测：只有 7 个 div）。
+      const navBtn = tab?.containerEl?.querySelector?.('[data-wb-module="changelog"]');
+      if (!navBtn) errors.push("设置页左侧没有 changelog 导航按钮（切不到 01 的区）");
+      navBtn?.click?.();
       const rows = tab?.containerEl?.querySelectorAll?.("div")?.length ?? 0;
-      if (rows < 6) errors.push(`设置页渲染后容器里只有 ${rows} 个 div（6 项都该画出 Setting）`);
+      // 16 项 + 3 组头（编号 / 整理台 / 变更总览条）+ 头部（h3 + desc）已远超 16；
+      // 阈值取 16 是为了"少一项就报"，而不是钉死 jsdom 的节点细节。
+      if (rows < 16) errors.push(`设置页 changelog 区渲染后只有 ${rows} 个 div（16 项都该画出 Setting）`);
+      const groups = [...(tab?.containerEl?.querySelectorAll?.(".wb-settings-group") ?? [])].map((n) => n.textContent ?? "");
+      if (!groups.includes("变更总览条")) errors.push(`设置页没有「变更总览条」分组（实有：${groups.join(" / ")}）`);
+      // 更硬的一条：渲染 changelog 区时真的 new 了 16 个 Setting（替身会 append，DOM 里也数得到）
+      const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
+      if (settingsDrawn < 16) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 16）`);
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
@@ -1415,8 +1441,45 @@ async function main() {
       if (prevNav) Object.defineProperty(globalThis, "navigator", prevNav);
     }
   }
-  // 01 侧合计 94 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
-  //                   + 编号整理与领域 10 + 编辑器侧 4 + 诊断与清理 4 + 早前内联 6。
+  // M3-85：变更总览条九条。这一批的特殊风险是"命令在、但右边那条子不存在"——
+  // 九条命令全靠 `getStrip(cm)`，而 strip 来自 CM6 扩展 `changeRulerExtension`。
+  // 扩展漏注册时**一条命令都不报错**，只是永远静默空转。所以这里三件事一起验：
+  //   ① 九条命令都在且都是 editorCallback；
+  //   ② 条子默认关（旧默认 false）时，pin-nav 走到"请先在设置里开启"分支且不抛；
+  //   ③ 设置区把十项开关都摆出来了（否则命令等于不可达）。
+  const CG_CHANGE_RULER_COMMANDS = [
+    "jump-to-next-change",
+    "jump-to-prev-change",
+    "change-ruler-open-list",
+    "change-ruler-diagnose",
+    "change-ruler-pin-nav",
+    "change-ruler-toggle-bookmark",
+    "change-ruler-clear-bookmarks",
+    "change-ruler-mark-selection",
+    "change-ruler-clear-search",
+  ];
+  const missingCgRuler = CG_CHANGE_RULER_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgRuler.length) {
+    errors.push(`01 变更总览条命令未注册：${missingCgRuler.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_CHANGE_RULER_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 总览条命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.editorCallback !== "function") errors.push(`01 总览条命令 ${id} 没有 editorCallback（它是编辑器侧命令）`);
+  }
+  {
+    // 真跑 pin-nav：默认总览条是关的，manager 拿不到 strip → 应走提示分支且不抛。
+    // 传的 cm 是空对象：getStrip 内部按 WeakMap 查，查不到就是 undefined，零副作用。
+    try {
+      await (plugin._commands ?? []).find((c) => c?.id === "change-ruler-pin-nav")?.editorCallback?.({ cm: {} });
+      await settle(60);
+    } catch (e) {
+      errors.push(`change-ruler-pin-nav 执行即报错：${String(e)}`);
+    }
+  }
+  // 01 侧合计 103 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
+  //                   + 编号整理与领域 10 + 编辑器侧 4 + 诊断与清理 4 + 变更总览条 9 + 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
@@ -1427,6 +1490,7 @@ async function main() {
     ...CG_ORGANIZE_COMMANDS,
     ...CG_MAIN_EDITOR_COMMANDS,
     ...CG_DIAGNOSTIC_COMMANDS,
+    ...CG_CHANGE_RULER_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

@@ -35,6 +35,7 @@ import { createPhraseApi } from "./phrases.ts";
 import { createSnapshotApi } from "./snapshot.ts";
 import { attachChangelogBackend, type ChangelogBackendApi } from "./backend.ts";
 import { TimeTravelManager } from "../ports/01/ui/time-travel.ts";
+import { ChangeRulerManager, changeRulerExtension } from "../ports/01/ui/change-ruler.ts";
 import { DomainStore } from "../ports/01/core/domain-store.ts";
 import type VaultChangelogLike from "../ports/01/main.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
@@ -310,5 +311,24 @@ export function createLegacyChangelogHost(
    */
   host.timeTravel = new TimeTravelManager(host as unknown as VaultChangelogLike);
 
+  /**
+   * M3-85：编辑器右侧「变更总览条」（旧 `main.ts:569-570`）。
+   *
+   * 旧主类是两行：`new ChangeRulerManager(this)` + `registerEditorExtension(changeRulerExtension(mgr))`。
+   * 这里只造实例；**扩展注册留给模块 onload**（模块看不见 Plugin），
+   * 由 `index.ts` 经 `ChangelogEditorPort.registerExtension` 注册 —— 同 M3-48 的 doc-dup 口径。
+   *
+   * 构造器读 `plugin.changeSource`（可能为 null，管理器自己判空降级）、
+   * `plugin.settings.changeRuler*`（已进 STATE_FIELDS）与 `plugin.app.workspace`（门面已含）。
+   */
+  host.changeRuler = new ChangeRulerManager(host as unknown as VaultChangelogLike);
+
   return { host, backend: backendApi };
 }
+
+/**
+ * 编辑器扩展工厂转出口（M3-85）：模块 onload 拿到 host.changeRuler 后，
+ * 用本函数造 CM6 扩展再交给 `editor.registerExtension`。
+ * 搬件原样导出，不在装配层重写（任何包装都会让"字节一致"失去意义）。
+ */
+export { changeRulerExtension };

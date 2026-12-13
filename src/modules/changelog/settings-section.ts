@@ -12,7 +12,7 @@
 
 import { MODULE_ORDER, type ModuleContext } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
-import type { AutoOrganizeSettings } from "./ports/01/settings.ts";
+import type { AutoOrganizeSettings, ChangeRulerSettingsFields } from "./ports/01/settings.ts";
 import { DEFAULT_NUMBERING_CONFIG } from "./ports/01/core/auto-number.ts";
 import type { LegacyChangelogHost } from "./host/types.ts";
 
@@ -92,6 +92,112 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       max: 2000,
       step: 10,
     },
+
+    // ── 变更总览条（M3-85）：旧设置页「编辑器 · 变更总览条」组 ──────────────────
+    // 这一组是**总开关性质**：关着的时候九条 `change-ruler-*` 命令只会提示"请先在设置里开启"，
+    // 所以设置区必须给出口，否则命令等于不可达（不放假入口是红线，反过来"有命令没开关"同样是断链）。
+    {
+      key: "editor-change-ruler",
+      label: "编辑器右侧变更总览条",
+      kind: "toggle",
+      group: "变更总览条",
+      desc: "在编辑区边缘显示一条细长总览条：色块标出相对基线新增 / 修改的行，点击可跳转。仅在实时预览 / 源码模式有效。",
+      default: false,
+    },
+    {
+      key: "change-ruler-side",
+      label: "总览条位置",
+      kind: "dropdown",
+      group: "变更总览条",
+      desc: "默认靠左：右侧常被悬浮大纲 / 小地图占用。两侧都会自动避让原生滚动条与行号栏。",
+      default: "left",
+      options: [
+        { value: "left", label: "靠左（默认，避让行号栏）" },
+        { value: "right", label: "靠右（避让原生滚动条）" },
+      ],
+    },
+    {
+      key: "change-ruler-baseline",
+      label: "总览条基线",
+      kind: "dropdown",
+      group: "变更总览条",
+      desc: "色块 = 当前内容相对哪个版本改了什么。切换后文档内标记与总览条一起重算。",
+      default: "lastStable",
+      options: [
+        { value: "lastStable", label: "最近稳定版本（默认）" },
+        { value: "prevStable", label: "上一个稳定版本" },
+        { value: "monthFirst", label: "本月第一个版本" },
+      ],
+    },
+    {
+      key: "change-ruler-precise",
+      label: "精确模式（像素贴合滚动条）",
+      kind: "toggle",
+      group: "变更总览条",
+      desc: "默认按行号比例定位、不随滚动跳动。仅在行高差异极大的文档（满屏大图 / 长代码块）下才需要打开。",
+      default: false,
+    },
+    {
+      key: "change-ruler-merge-gap",
+      label: "改动块合并间距",
+      kind: "dropdown",
+      group: "变更总览条",
+      desc: "两处改动之间只隔这么几行没变时并成一条色块。只影响条数，不改真实行范围。",
+      default: "1",
+      options: [
+        { value: "0", label: "不合并（照实画）" },
+        { value: "1", label: "隔 1 行以内合并（默认）" },
+        { value: "2", label: "隔 2 行以内合并" },
+      ],
+    },
+    {
+      key: "change-ruler-hide-native-scrollbar",
+      label: "隐藏原生滚动条",
+      kind: "toggle",
+      group: "变更总览条",
+      desc: "由总览条接管滚动定位（拖动条子即可滚动文档）。默认关。",
+      default: false,
+    },
+    {
+      key: "change-ruler-minimap",
+      label: "总览条旁的小地图",
+      kind: "toggle",
+      group: "变更总览条",
+      desc: "在条子旁加一列缩略图，概览全文段落分布。默认关。",
+      default: false,
+    },
+    {
+      key: "change-ruler-minimap-width",
+      label: "小地图宽度",
+      kind: "number",
+      group: "变更总览条",
+      desc: "仅在开启小地图时生效。旧默认 64。",
+      default: 64,
+      min: 24,
+      max: 200,
+      step: 4,
+    },
+    {
+      key: "change-ruler-nav-bar",
+      label: "浮条导航提示",
+      kind: "dropdown",
+      group: "变更总览条",
+      desc: "「第几处 / 共几处」浮条的显示时机。auto = 跳转时出现几秒后自动收。",
+      default: "auto",
+      options: [
+        { value: "off", label: "不显示" },
+        { value: "auto", label: "跳转时短暂显示（默认）" },
+        { value: "always", label: "常显" },
+      ],
+    },
+    {
+      key: "change-ruler-mark-search",
+      label: "搜索命中标记",
+      kind: "toggle",
+      group: "变更总览条",
+      desc: "用命令「总览条 · 把选中内容标为搜索命中」后，全文命中处在条上标蓝点（可点击跳转）。",
+      default: true,
+    },
   ],
 };
 
@@ -145,4 +251,66 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
       base = value;
     },
   });
+
+  /**
+   * 变更总览条十键（M3-85）：**同样的读时现算**，理由与 autoOrganize 一致 ——
+   * `ChangeRulerManager` 每个渲染帧都读 `plugin.settings.changeRulerXxx`，
+   * 若这里留的是装配时的快照，用户在设置页把条子从「关」打开后，
+   * 得重启插件才出现（旧插件是直接读 settings 对象，改完 `scheduleAll()` 立刻生效）。
+   *
+   * 旧件对这几个键的读取方式不统一，投影必须**逐个按旧语义给类型**：
+   *   · `changeRulerSide` 旧代码 `?? "right"`，但默认档是 left → 这里永远给真值，让 `??` 不触发；
+   *   · `changeRulerMarkSearch` 旧代码 `!== false` → 未落盘时必须给 true；
+   *   · `changeRulerMergeGap` 旧设置页只允许 0/1/2，飘值一律回 1。
+   *
+   * `changeRulerBookmarks` 不在这里：它是**数据**（书签表），由总览条自己写 + `saveSettings` 回状态桶，
+   * 设置页没有它的入口，投影只会把它变成只读，反而挡住写入。
+   */
+  const rulerRead = (key: string, fallback: unknown): unknown => {
+    const v = ctx.settings.get<unknown>(key);
+    return v === undefined ? fallback : v;
+  };
+  const rulerProps: Array<[keyof ChangeRulerSettingsFields, string, () => unknown]> = [
+    ["editorChangeRuler", "editor-change-ruler", () => rulerRead("editor-change-ruler", false) === true],
+    [
+      "changeRulerSide",
+      "change-ruler-side",
+      () => (rulerRead("change-ruler-side", "left") === "right" ? "right" : "left"),
+    ],
+    ["changeRulerBaseline", "change-ruler-baseline", () => {
+      const v = rulerRead("change-ruler-baseline", "lastStable");
+      return v === "prevStable" || v === "monthFirst" ? v : "lastStable";
+    }],
+    ["changeRulerPrecise", "change-ruler-precise", () => rulerRead("change-ruler-precise", false) === true],
+    ["changeRulerMergeGap", "change-ruler-merge-gap", () => {
+      const n = Number(rulerRead("change-ruler-merge-gap", 1));
+      return n === 0 ? 0 : n === 2 ? 2 : 1;
+    }],
+    [
+      "changeRulerHideNativeScrollbar",
+      "change-ruler-hide-native-scrollbar",
+      () => rulerRead("change-ruler-hide-native-scrollbar", false) === true,
+    ],
+    ["changeRulerMinimap", "change-ruler-minimap", () => rulerRead("change-ruler-minimap", false) === true],
+    ["changeRulerMinimapWidth", "change-ruler-minimap-width", () => {
+      const n = Number(rulerRead("change-ruler-minimap-width", 64));
+      return Number.isFinite(n) && n >= 24 && n <= 200 ? Math.round(n) : 64;
+    }],
+    ["changeRulerNavBar", "change-ruler-nav-bar", () => {
+      const v = rulerRead("change-ruler-nav-bar", "auto");
+      return v === "off" || v === "always" ? v : "auto";
+    }],
+    ["changeRulerMarkSearch", "change-ruler-mark-search", () => rulerRead("change-ruler-mark-search", true) !== false],
+  ];
+  for (const [prop, , read] of rulerProps) {
+    Object.defineProperty(host.settings, prop, {
+      configurable: true,
+      enumerable: true,
+      get: read,
+      /** 旧设置页写的是这个对象本身；写进来就丢弃（真值在设置区，写回是为了不让旧件报错） */
+      set() {
+        /* no-op：设置区是唯一写入点 */
+      },
+    });
+  }
 }

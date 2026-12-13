@@ -10,12 +10,17 @@ import type { EventsStore } from "../ports/01/events.ts";
 import type { ChangelogStore } from "../ports/01/store.ts";
 import type { LinterManager, LintUndoRecord } from "../ports/01/commands/linter.ts";
 import type { VaultCompletionSuggest } from "../ports/01/ui/completion-suggest.ts";
-import type { CompletionSettings, LinterSettings, AutoOrganizeSettings } from "../ports/01/settings.ts";
+import type {
+  CompletionSettings,
+  LinterSettings,
+  AutoOrganizeSettings,
+  ChangeRulerSettingsFields,
+} from "../ports/01/settings.ts";
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
 export interface LegacyChangelogHost {
   readonly app: ChangelogAppPort;
-  settings: Record<string, unknown> & {
+  settings: Record<string, unknown> & ChangeRulerSettingsFields & {
     /**
      * 智能自动补全（M3-54）：块引用渲染开关也在这里（`blockRefRender`）。
      * 旧件只读 `plugin.settings.completion?.xxx`，给整份 `CompletionSettings` 才满足它全部读取点。
@@ -230,5 +235,34 @@ export interface LegacyChangelogHost {
    * 只写搬件真正用到的面：`getAll()` / `load()`，其余（增删改、监听）走实例自身。
    */
   domains?: import("../ports/01/core/domain-store.ts").DomainStore;
+
+  // ── M3-85：编辑器右侧变更总览条 ──────────────────────────────────────────────
+  /**
+   * `ChangeRulerManager`（旧 `main.ts:569` `new ChangeRulerManager(this)` + `registerEditorExtension`）。
+   * 这里只写命令与装配真正碰到的面：九条命令全是"拿到 strip 再转手"，
+   * 类本体（91.7KB）留在 `ports/01/ui/change-ruler.ts`，装配层不实现它的任何逻辑。
+   */
+  changeRuler?: {
+    getStrip(cm: unknown): ChangeRulerStripLike | undefined;
+    openList(): Promise<void> | void;
+    diagnose(): Promise<void> | void;
+    toggleBookmark(cm: unknown, path: string): boolean;
+    clearBookmarks(path: string): number;
+    setSearchQuery(cm: unknown, q: string): void;
+    clearSearch(cm: unknown): void;
+  } | null;
+  /**
+   * 编辑器右侧总览条的**条目级**接口（只列命令用到的四个）。
+   * `getStrip` 返回 undefined 的两种情况在旧代码里是分开提示的：
+   * 没开总览条（`isEnabled()` 假）与"当前文档没有改动"（`hasChanges()` 假），
+   * 所以 `hasChanges` 必须显式声明，不能靠索引签名。
+   */
   [key: string]: unknown;
+}
+
+/** 总览条实例的最小面（命令侧只用这四个） */
+export interface ChangeRulerStripLike {
+  jumpByDir(dir: 1 | -1): void;
+  hasChanges(): boolean;
+  togglePinned(): boolean;
 }

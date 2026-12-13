@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，6 项，key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，16 项（编号 5 + 整理台 1 + 变更总览条 10），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 6);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 16);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -162,4 +162,68 @@ test("投影：读的是快照，改返回值不会污染 base（避免搬迁件
   const first = host.settings.autoOrganize;
   first.numbering.maxSegment = 7;
   assert.equal(host.settings.autoOrganize.numbering.maxSegment, 99);
+});
+
+// ── M3-85：变更总览条十键的投影 ────────────────────────────────────────────────
+
+test("投影（总览条）：默认值与旧 DEFAULT_SETTINGS 一致（关 / 左 / lastStable / 精确关 / 合并 1 / 小地图关 64 / auto / 搜索标记开）", () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  const s = host.settings;
+  assert.equal(s.editorChangeRuler, false, "总览条默认关（旧 settings.ts:1185）");
+  assert.equal(s.changeRulerSide, "left", "默认靠左；不是旧代码里那个 ?? \"right\" 的历史残留");
+  assert.equal(s.changeRulerBaseline, "lastStable");
+  assert.equal(s.changeRulerPrecise, false);
+  assert.equal(s.changeRulerMergeGap, 1);
+  assert.equal(s.changeRulerHideNativeScrollbar, false);
+  assert.equal(s.changeRulerMinimap, false);
+  assert.equal(s.changeRulerMinimapWidth, 64);
+  assert.equal(s.changeRulerNavBar, "auto");
+  // `change-ruler.ts:1755` 写的是 `!== false`：默认必须是 true，否则蓝点全灭
+  assert.equal(s.changeRulerMarkSearch, true, "搜索命中标记默认开（!== false 语义）");
+});
+
+test("投影（总览条）：改设置后立刻读到新值，不需要保存或重启", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  await store.set("changelog", "editor-change-ruler", true);
+  await store.set("changelog", "change-ruler-side", "right");
+  await store.set("changelog", "change-ruler-merge-gap", "2");
+  await store.set("changelog", "change-ruler-minimap", true);
+  await store.set("changelog", "change-ruler-minimap-width", 96);
+  await store.set("changelog", "change-ruler-nav-bar", "always");
+  await store.set("changelog", "change-ruler-mark-search", false);
+  const s = host.settings;
+  assert.equal(s.editorChangeRuler, true);
+  assert.equal(s.changeRulerSide, "right");
+  assert.equal(s.changeRulerMergeGap, 2, "dropdown 回传的是字符串 \"2\"，投影要收窄成数字 2");
+  assert.equal(s.changeRulerMinimap, true);
+  assert.equal(s.changeRulerMinimapWidth, 96);
+  assert.equal(s.changeRulerNavBar, "always");
+  assert.equal(s.changeRulerMarkSearch, false);
+});
+
+test("投影（总览条）：飘值一律回落默认，不留 undefined（旧件对这些键没有 ?. 兜底）", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  await store.set("changelog", "change-ruler-side", "up");
+  await store.set("changelog", "change-ruler-merge-gap", "7");
+  await store.set("changelog", "change-ruler-nav-bar", "sometimes");
+  await store.set("changelog", "change-ruler-minimap-width", 9999);
+  const s = host.settings;
+  assert.equal(s.changeRulerSide, "left");
+  assert.equal(s.changeRulerMergeGap, 1);
+  assert.equal(s.changeRulerNavBar, "auto");
+  assert.equal(s.changeRulerMinimapWidth, 64);
+});
+
+test("投影（总览条）：书签表不被投影接管，写入后仍读得到（它是数据不是设置）", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  host.settings.changeRulerBookmarks = { "a.md": [{ line: 3, text: "标题" }] };
+  assert.deepEqual(host.settings.changeRulerBookmarks, { "a.md": [{ line: 3, text: "标题" }] });
 });

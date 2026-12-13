@@ -161,6 +161,12 @@ export default interface VaultChangelog {
      * 值由 host 的 STATE_FIELDS fallback 保证（不进桶就会在 saveSettings 后丢）。
      */
     autoOrganize: AutoOrganizeSettings;
+    /**
+     * 变更总览条的书签表（M3-85，旧 `settings.ts:399` 必填、默认 `{}`）。
+     * 必须写出元素形状：`change-ruler.ts:1711` 是 `list.findIndex((b) => b.text === text)`，
+     * 落在索引签名 any 上时回调参数 `b` 掉 TS7006（本批实测）。
+     */
+    changeRulerBookmarks: Record<string, { line: number; text: string }[]>;
     [key: string]: any;
   };
   /**

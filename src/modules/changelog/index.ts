@@ -63,6 +63,11 @@ import {
 let disposers: Array<() => void> = [];
 
 import { CHANGELOG_SETTINGS_SECTION, bindSettingsProjection } from "./settings-section.ts";
+import {
+  CHANGELOG_CHANGE_RULER_COMMANDS,
+  registerChangelogChangeRulerCommands,
+} from "./change-ruler-commands.ts";
+import { changeRulerExtension } from "./host.ts";
 
 
 
@@ -448,6 +453,29 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
          */
         registerChangelogDiagnosticCommands(host, ctx, editorPort);
         ctx.log(`命令就位 · 01 诊断与清理 ${CHANGELOG_DIAGNOSTIC_COMMANDS.length} 条`);
+
+        /**
+         * 第九段 · M3-85：编辑器右侧「变更总览条」——**扩展 + 九条命令一起上**。
+         *
+         * 这一批不能只注册命令：九条命令全是"先 `getStrip(cm)` 再转手"，
+         * 而 strip 是 CM6 扩展在 `cm-editor` 上挂在的实例（`changeRulerExtension`）。
+         * 扩展不注册 → `getStrip` 永远 undefined → 九条命令全部静默空转，命令面板里却在，
+         * 属于最坏的那种"看起来做了"。所以两件事必须同批：`registerExtension` + `registerCommand`。
+         *
+         * 旧主类在 `main.ts:569-570` 就是这么配对的（`new ChangeRulerManager` 紧跟
+         * `registerEditorExtension(changeRulerExtension(...))`）。
+         */
+        const ruler = host.changeRuler as
+          | Parameters<typeof changeRulerExtension>[0]
+          | null
+          | undefined;
+        if (ruler) {
+          editorPort.registerExtension(changeRulerExtension(ruler));
+          const registeredRuler = registerChangelogChangeRulerCommands(host, ctx, editorPort);
+          ctx.log(`命令就位 · 01 变更总览条 ${registeredRuler} 条（含 CM6 扩展）`);
+        } else {
+          ctx.log("变更总览条未启用：宿主上没有 changeRuler 实例（九条命令一并跳过）");
+        }
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

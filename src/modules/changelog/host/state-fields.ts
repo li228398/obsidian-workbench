@@ -183,6 +183,31 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   },
   refactorRouting: { key: "changelog.refactor-routing", fallback: { ...DEFAULT_REFACTOR_ROUTING } },
   outlineCaptureEnabled: { key: "changelog.outline-capture-enabled", fallback: true },
+
+  // ── M3-85：编辑器右侧变更总览条（ChangeRuler）八键 + 一份书签数据 ─────────────
+  // 它们原本是旧设置页（`settings.ts:1185-1198`）里的"编辑器"组，`ChangeRulerManager` 每次渲染
+  // 都直接读 `plugin.settings.<key>`（没有 `?.` 兜底的那几条见 change-ruler.ts:1640-1682）。
+  // 不进表 → settings 上恒 undefined → `isEnabled()` 永远 false，右侧那条子**整个不出现**，
+  // 而命令只会礼貌地提示"请先在设置里开启"，看起来像没做。
+  //
+  // `editorChangeRuler` 旧默认是 **false**（装上就画条子太打扰，用户自己开）；
+  // `changeRulerSide` 新默认 "left"（旧代码 `?? "right"` 是历史残留，`shouldMigrateChangeRulerSideTo`
+  // 已把老用户迁到 left，见 settings.ts:364 的迁移标记注释）。
+  editorChangeRuler: { key: "changelog.editor-change-ruler", fallback: false },
+  changeRulerSide: { key: "changelog.change-ruler-side", fallback: "left" },
+  changeRulerPrecise: { key: "changelog.change-ruler-precise", fallback: false },
+  changeRulerMergeGap: { key: "changelog.change-ruler-merge-gap", fallback: 1 },
+  changeRulerHideNativeScrollbar: { key: "changelog.change-ruler-hide-native-scrollbar", fallback: false },
+  changeRulerMinimap: { key: "changelog.change-ruler-minimap", fallback: false },
+  changeRulerMinimapWidth: { key: "changelog.change-ruler-minimap-width", fallback: 64 },
+  changeRulerNavBar: { key: "changelog.change-ruler-nav-bar", fallback: "auto" },
+  // 基线档（`core/stable-baseline.ts:86` 读，缺省兜 lastStable）与搜索命中标记开关
+  // （`change-ruler.ts:1755` 写的是 `!== false`，所以缺省必须是 **true**，写成 false 会让蓝点全灭）。
+  changeRulerBaseline: { key: "changelog.change-ruler-baseline", fallback: "lastStable" },
+  changeRulerMarkSearch: { key: "changelog.change-ruler-mark-search", fallback: true },
+  // 书签是**数据**不是配置（按文件路径存 {line,text}[]），旧件写它后立刻 `saveSettings()`。
+  // 放进表是为了让那次整表覆盖能把它带回桶里 —— 不进去等于"书签加完重开就没"。
+  changeRulerBookmarks: { key: "changelog.change-ruler-bookmarks", fallback: {} },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

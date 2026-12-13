@@ -97,12 +97,6 @@ body.theme-dark {
 :root {
   /* 间距（32） */
   --ds-list-line-inset: var(--wb-sp-4);
-  /* M3-59：03 搬入样式里的「发丝级」尺寸别名——legacy 全局定义了 --ds-hair-2，
-     新仓只有 --wb-hair-2，缺别名会让 `padding: var(--ds-hair-2) …` 整条声明失效
-     （CSS 变量未定义 = invalid at computed-value time，不报错、只是没内距）。 */
-  --ds-hair-1: var(--wb-hair-1);
-  --ds-hair-2: var(--wb-hair-2);
-  --ds-hair-6: var(--wb-hair-6);
   --ds-sp-1: var(--wb-sp-1);
   --ds-sp-2: var(--wb-sp-2);
   --ds-sp-3: var(--wb-sp-3);
@@ -214,4 +208,21 @@ body.theme-dark {
   --ds-c-ink-2: var(--wb-c-ink-2);
   --ds-c-accent: var(--wb-c-accent);
   --ds-c-accent-deep: var(--wb-c-accent-deep);
+  --vc-shadow-2: var(--wb-elev-1);
+  --vc-focus: var(--wb-c-accent-deep);
+  --ds-hair-1: var(--wb-hair-1);
+  --ds-hair-2: var(--wb-hair-2);
+  --ds-hair-6: var(--wb-hair-6);
+}
+
+/* 变更标记三色（RGB 三元组，任意 alpha 复用；暗色提亮）*/
+:root {
+  --vc-mark-add-rgb: 46, 160, 67;
+  --vc-mark-del-rgb: 248, 81, 73;
+  --vc-mark-dup-rgb: 224, 168, 0;
+}
+body.theme-dark {
+  --vc-mark-add-rgb: 63, 185, 80;
+  --vc-mark-del-rgb: 248, 81, 73;
+  --vc-mark-dup-rgb: 210, 153, 34;
 }

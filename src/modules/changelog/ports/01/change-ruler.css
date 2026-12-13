@@ -1,0 +1,266 @@
+/* 变更总览条（M3-85）：从 legacy `src/styles.css` 摘取，字节不改。
+ *
+ * 为什么单独成文件而不是进某个视图 css：总览条挂在编辑器上，不属于任何视图；
+ * 条子本体的视觉/定位由 `change-ruler.ts` 的 vis()/lay() 内联写（含 !important 兜底），
+ * 这里只放**类名可挂**的部分：悬停提示、底部浮条、本文变更清单、标记层 pointer-events、
+ * 以及总览条点行时的闪烁动画。
+ *
+ * 来源行号（legacy src/styles.css，742KB）：
+ *   · 6715-6745  悬停即时提示 .vc-ruler-tip*
+ *   · 6752-6869  变更导航浮条 .vc-crnav*（含 pointer:coarse 与 max-width:480 两条 media）
+ *   · 7167-7234  「本文变更清单」弹窗 .vc-chglist*
+ *   · 7861-7873  点行闪烁 .cm-line.vc-ediff-flash + @keyframes
+ *   · 16353-16365 标记层 / 章节色带 / 光标 / 缩略图的 pointer-events
+ *
+ * 四段之间原本夹着别的视图样式，这里按语义并到一处，规则顺序与 legacy 一致
+ * （后写的覆盖先写的，搬动时不要调换段序）。
+ */
+/* ===== 变更总览条的悬停即时提示（自定义 tooltip）=====
+   为什么不用系统 title：约 1 秒延迟、样式不可控、且表达不了"哪几行"。
+   条子只有 7px 宽，提示不能挂在条子内（会被 overflow:hidden 裁掉），
+   改挂在 .cm-editor 上、贴在条子旁边（见 change-ruler.ts 的 showTip）。 */
+.vc-ruler-tip {
+	box-sizing: border-box;
+	max-width: 260px;
+	padding: 6px 8px;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-md);
+	box-shadow: var(--vc-shadow-2);
+	font-size: var(--vc-fs-md);
+	line-height: 1.4;
+	color: var(--text-normal);
+	/* 不设 nowrap：分段多时主行会变长，靠 max-width 换行比溢出到卡片外好 */
+	word-break: break-word;
+}
+.vc-ruler-tip-main {
+	font-weight: 600;
+}
+.vc-ruler-tip-sub {
+	margin-top: 2px;
+	font-size: var(--vc-fs-xs);
+	color: var(--text-muted);
+}
+/* 悬停命中的色块加亮：条子窄、色块小而多，必须一眼看出"说的是哪一块" */
+.vc-ruler-seg.is-hot {
+	filter: brightness(1.45);
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+/* ===== 变更导航浮条（2026-10-25）：↑ 3 / 12 ↓ =====
+   条子只有 7px 宽、放不下文字，故单独一个浮层贴在编辑器底部居中。
+   默认「触发式」：跳转 / 点色块 / 光标进入改动时浮现 3 秒（常驻会盖住底部一行正文）。
+   位置（bottom）由 JS 按底部工具栏 / 安全区实测后写死，这里只管长相。 */
+.vc-crnav {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	display: none; /* 由 JS 切成 flex */
+	align-items: center;
+	gap: var(--vc-space-2);
+	box-sizing: border-box;
+	padding: 4px 4px;
+	border-radius: var(--vc-radius-pill);
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	box-shadow: var(--vc-shadow-2);
+	color: var(--text-muted);
+	font-size: var(--vc-fs-md);
+	line-height: 1;
+	user-select: none;
+	white-space: nowrap;
+}
+/* 用 div[role="button"] 而非 <button>：Obsidian 基线 button{height:var(--input-height)}
+   会把浮条撑到 30px（与「胶囊按钮被写死高度」同一条血案）。 */
+.vc-crnav-btn {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: var(--vc-radius-pill);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.vc-crnav-btn:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-crnav-btn:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+/* 已到最前 / 最后一处：变淡而不是隐藏（位置别跳来跳去），点了会给一句提示 */
+.vc-crnav-btn.is-disabled {
+	opacity: 0.35;
+}
+/* 钉住态（命令「钉住浮条」）：描一圈强调色，提醒"它现在不会自己消失" */
+.vc-crnav.is-pinned {
+	border-color: var(--interactive-accent);
+	box-shadow:
+		0 0 0 1px var(--interactive-accent),
+		0 4px 14px rgba(0, 0, 0, 0.22);
+}
+.vc-crnav-count {
+	flex: 0 0 auto;
+	min-width: 3.4em;
+	padding: 0 2px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+}
+.vc-crnav-where {
+	flex: 0 0 auto;
+	margin-left: 2px;
+	padding-left: 8px;
+	border-left: 1px solid var(--background-modifier-border);
+	font-size: var(--vc-fs-xs);
+	/* 原 --text-faint：机器审计实测 2.64:1（暗色下几乎看不清行号），提到 muted */
+	color: var(--text-muted);
+}
+/* 红色 −N：基线有、当前已删的行。当前文档没有这些行，没法画红底，只能在浮条上写清楚。 */
+.vc-crnav-del {
+	flex: 0 0 auto;
+	margin-left: 6px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: rgb(var(--vc-mark-del-rgb));
+}
+.vc-crnav-del.is-empty {
+	display: none;
+}
+/* 「查看变更内容」：与 ↑ ↓ ✕ 同一套 22px 圆按钮，视觉上稍强调一点。 */
+.vc-crnav-peek {
+	font-size: var(--vc-fs-md);
+	color: var(--text-normal);
+}
+.vc-crnav-peek.is-busy {
+	opacity: 0.5;
+	cursor: progress;
+}
+/* 触摸端：按钮给足命中面积（22px / 30px 用手指点容易点错，36px 才稳） */
+@media (pointer: coarse) {
+	.vc-crnav-btn {
+		width: 36px;
+		height: 36px;
+	}
+	.vc-crnav {
+		padding: 4px 6px;
+	}
+	/* 条子视觉 9px，可点范围左右各外扩 10px（透明）。只给触摸端：
+	   桌面上外扩会抢走"点编辑器右边缘 / 滚动条"的正常点击。 */
+	.vc-change-ruler::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: -10px;
+		right: -10px;
+	}
+}
+/* 窄屏：省掉行区间，序号才是关键信息 */
+@media (max-width: 480px) {
+	.vc-crnav-where {
+		display: none;
+	}
+}
+
+/* ===== 「本文变更清单」弹窗（2026-10-29；命令 `change-ruler-open-list`）=====
+   用户要求「提供单独触发方式，不必非得点击总览条」：一行一段，点即跳。
+   色点沿用条上的语义（绿 = 新增 / 修改、黄 = 复制 / 移动），不新造颜色。 */
+.vc-chglist h3 { margin: 0 0 2px; }
+.vc-chglist-sub { margin-bottom: var(--vc-space-6); font-size: var(--vc-fs-2xs); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+/* P5b：三个计数胶囊 —— 先给规模感，再去看逐段；颜色沿用标记三色，不新造色 */
+.vc-chglist-chips { display: flex; flex-wrap: wrap; gap: var(--vc-space-6); margin-bottom: var(--vc-space-8); }
+.vc-chglist-chip {
+	padding: 1px var(--vc-space-8);
+	border-radius: var(--vc-radius-pill);
+	font-size: var(--vc-fs-2xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+.vc-chglist-chip.is-add { color: rgb(var(--vc-mark-add-rgb)); background: rgba(var(--vc-mark-add-rgb), 0.1); }
+.vc-chglist-chip.is-del { color: rgb(var(--vc-mark-del-rgb)); background: rgba(var(--vc-mark-del-rgb), 0.1); }
+.vc-chglist-chip.is-dup { color: rgb(var(--vc-mark-dup-rgb)); background: rgba(var(--vc-mark-dup-rgb), 0.12); }
+/* 滚动交给外壳 .vc-shell-body：这里再给 max-height 会变成两条并列滚动条（P5b 修） */
+.vc-chglist-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-2);
+}
+.vc-chglist-row {
+	display: flex;
+	align-items: center;
+	gap: var(--vc-space-6);
+	padding: 4px 8px;
+	border-radius: var(--vc-radius-xs);
+	cursor: pointer;
+}
+.vc-chglist-row:hover { background: var(--background-modifier-hover); }
+.vc-chglist-row:focus-visible {
+	outline: 2px solid var(--vc-focus);
+	outline-offset: -2px;
+}
+.vc-chglist-dot {
+	flex: 0 0 auto;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: rgb(var(--vc-mark-add-rgb));
+}
+.vc-chglist-dot.is-dup { background: rgb(var(--vc-mark-dup-rgb)); }
+.vc-chglist-ln {
+	flex: 0 0 auto;
+	min-width: 56px;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+.vc-chglist-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: var(--vc-fs-xs);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-chglist-diff {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.vc-chglist-tag { flex: 0 0 auto; font-size: var(--vc-fs-2xs); color: var(--text-muted); }
+
+/* ===== 变更总览条：标记层 / 章节色带 / 光标 / 缩略图 ===== */
+.vc-ruler-section,
+.vc-ruler-mark,
+.vc-ruler-cursor,
+.vc-ruler-mini { pointer-events: none; }
+.vc-ruler-tip-snip {
+	margin-top: var(--vc-space-2);
+	max-width: 320px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller, 12px);
+	opacity: 0.9;
+	overflow-wrap: anywhere;
+}
+
+/* ===== 总览条联动：点击 / 悬停某段时，把文档里对应的行「闪」一下 =====
+   来源 legacy src/styles.css L7861-7873（字节不改）。
+   动画结束不带 forwards → 自动退回行本身的样式（内联 diff 标记或透明）。
+   色值走 tokens.css 的 --vc-mark-add-rgb（:root / body.theme-dark 两套）。 */
+.cm-line.vc-ediff-flash {
+	animation: vc-ediff-flash 1.2s ease-out;
+}
+@keyframes vc-ediff-flash {
+	0% {
+		background-color: rgba(var(--vc-mark-add-rgb), 0.55);
+	}
+	100% {
+		background-color: transparent;
+	}
+}

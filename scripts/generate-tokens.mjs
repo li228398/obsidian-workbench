@@ -214,8 +214,35 @@ for (const [old, target] of COLOR_ALIASES) {
   colorAliases.push([old, target]);
   L.push(`  ${old}: var(${target});`);
 }
+// 消费方直接写 var(--vc-xxx) 的两条：主令牌里有语义等价物，接上就够，不必新增刻度
+L.push('  --vc-shadow-2: var(--wb-elev-1);');
+L.push('  --vc-focus: var(--wb-c-accent-deep);');
+// M3-59：03 搬入样式里的「发丝级」尺寸别名 —— legacy 全局定义过 --ds-hair-*，
+// 新仓主令牌只有 --wb-hair-*；缺别名会让 `padding: var(--ds-hair-2) …` 整条声明失效
+// （CSS 变量未定义 = invalid at computed-value time，不报错、只是没间距）。
+// 这三条原来只手写在 tokens.css 里，重生成会被抹掉，写进脚本才守得住。
+L.push('  --ds-hair-1: var(--wb-hair-1);');
+L.push('  --ds-hair-2: var(--wb-hair-2);');
+L.push('  --ds-hair-6: var(--wb-hair-6);');
 L.push('');
 L.pop();
+L.push('}');
+L.push('');
+
+/* 主题感知令牌：在亮/暗主题里各定义一次，上面「值→刻度」接线算法按上下文重定义跳过，
+ * 但 01 的变更总览条（change-ruler.css）真的在消费它们，缺了 rgb() 里没有三元组 → 颜色整块失效。
+ * 值是 legacy 01 `src/styles.css` L1054-1072 的原文，暗色同色系提亮（深底上要看得见）。
+ * 只放当前真有消费方的三个：add / del / dup。frag 四色等 doc-dup-decor 的样式批一起接。 */
+L.push('/* 变更标记三色（RGB 三元组，任意 alpha 复用；暗色提亮）*/');
+L.push(':root {');
+L.push('  --vc-mark-add-rgb: 46, 160, 67;');
+L.push('  --vc-mark-del-rgb: 248, 81, 73;');
+L.push('  --vc-mark-dup-rgb: 224, 168, 0;');
+L.push('}');
+L.push('body.theme-dark {');
+L.push('  --vc-mark-add-rgb: 63, 185, 80;');
+L.push('  --vc-mark-del-rgb: 248, 81, 73;');
+L.push('  --vc-mark-dup-rgb: 210, 153, 34;');
 L.push('}');
 L.push('');
 fs.mkdirSync(path.join(ROOT, 'src', 'core', 'tokens'), { recursive: true });

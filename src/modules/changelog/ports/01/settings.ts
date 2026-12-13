@@ -682,3 +682,47 @@ export function normalizeUnderlineSettings(raw: unknown): {
     underlineClampRows: rows === 3 ? 3 : rows === 5 ? 5 : 2,
   };
 }
+
+/**
+ * 编辑器右侧「变更总览条」的设置面（M3-85 加，旧 `settings.ts:364-399 / 1185-1198`）。
+ *
+ * 九个键都是**平铺在主 settings 上**的老写法，`ChangeRulerManager` 直接读
+ * `plugin.settings.changeRulerXxx`（见 `change-ruler.ts:1640-1709`），
+ * 不要在这里改成嵌套对象 —— 搬迁件是逐字节一致的，改了就读不到。
+ *
+ * 类型名字必须显式写出：`host.settings` 带索引签名，不写清会被吞成 `unknown`，
+ * 读 `.changeRulerSide` 之类会报 TS18046（M3-81/M3-83 已踩两次）。
+ */
+export interface ChangeRulerSettingsFields {
+  editorChangeRuler?: boolean;
+  changeRulerSide?: "left" | "right";
+  changeRulerPrecise?: boolean;
+  changeRulerMergeGap?: 0 | 1 | 2;
+  changeRulerHideNativeScrollbar?: boolean;
+  changeRulerMinimap?: boolean;
+  changeRulerMinimapWidth?: number;
+  changeRulerNavBar?: "off" | "auto" | "always";
+  /** 基线档（`core/stable-baseline.ts` 读；缺省 lastStable） */
+  changeRulerBaseline?: "lastStable" | "prevStable" | "monthFirst";
+  /** 搜索命中蓝点开关（`change-ruler.ts:1755` 用 `!== false`，所以缺省语义是开） */
+  changeRulerMarkSearch?: boolean;
+  /** 数据而非配置：`{ "笔记路径": [{line,text}] }`，由总览条自己写并 saveSettings */
+  changeRulerBookmarks?: Record<string, { line: number; text: string }[]>;
+  /** 旧迁移标记：把「右边」迁到「左边」只做一次，迁过就不再覆盖用户选择 */
+  changeRulerSideMigrated?: boolean;
+}
+
+/** 旧默认（`settings.ts:1185-1198`）：总览条关、条在左、精确关、合并间距 1、小地图关 64px、导航条 auto */
+export const DEFAULT_CHANGE_RULER: Required<Omit<ChangeRulerSettingsFields, "changeRulerSideMigrated">> = {
+  editorChangeRuler: false,
+  changeRulerSide: "left",
+  changeRulerPrecise: false,
+  changeRulerMergeGap: 1,
+  changeRulerHideNativeScrollbar: false,
+  changeRulerMinimap: false,
+  changeRulerMinimapWidth: 64,
+  changeRulerNavBar: "auto",
+  changeRulerBaseline: "lastStable",
+  changeRulerMarkSearch: true,
+  changeRulerBookmarks: {},
+};

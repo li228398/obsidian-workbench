@@ -11,7 +11,20 @@ export class PluginManifest {}
 // stub 缺这个具名导出会让整条 import 链在加载期就报 "does not provide an export named"。
 export function setIcon() {}
 export class TFile {}
-export class Notice {}
+export class Notice {
+  // M3-85：命令批的失败分支全是 `new Notice("…")`（没开总览条 / 没改动 / 请先选中），
+  // 不记文案就只能测"没抛错"，测不出"提示是不是说清了原因"。收集不改任何行为。
+  static all = [];
+  constructor(message) {
+    this.message = String(message ?? "");
+    Notice.all.push(this.message);
+  }
+  setMessage(message) {
+    this.message = String(message ?? "");
+    Notice.all.push(this.message);
+  }
+  hide() {}
+}
 export class Plugin {}
 export class PluginSettingTab {}
 export class Setting {}
