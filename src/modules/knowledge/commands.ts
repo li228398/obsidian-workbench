@@ -43,7 +43,8 @@ interface ActionCommand {
     | "diagnostics"
     | "selfcheck"
     | "mark-start"
-    | "open-frontline";
+    | "open-frontline"
+    | "open-topography";
 }
 
 export interface KnowledgeCommandSpec {
@@ -293,6 +294,13 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "复习",
     target: { kind: "action", action: "open-frontline" },
   },
+  {
+    // legacy `registerCommands.ts:374`（`打开 · 我的用户画像`，无快捷键）
+    id: "highlight-blocks-open-topography",
+    name: "打开 · 我的用户画像",
+    group: "打开",
+    target: { kind: "action", action: "open-topography" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
@@ -320,6 +328,8 @@ export interface KnowledgeCommandDeps {
     markMultiSelectStart?(): void;
     /** M3-68：战线每日模态（服务首开时才 init，缺了要提示而不是静默） */
     showFrontlineModal?(): void;
+    /** M3-69：用户画像模态（settings 传引用，置顶写入才留得住） */
+    showTopographyModal?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -421,6 +431,10 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
       // 按本表既有口径写成可选 + 明示缺什么，不做静默失败。
       if (typeof deps.host.showFrontlineModal === "function") deps.host.showFrontlineModal();
       else deps.notice("战线面板未接线（缺 host.showFrontlineModal）");
+      return;
+    case "open-topography":
+      if (typeof deps.host.showTopographyModal === "function") deps.host.showTopographyModal();
+      else deps.notice("用户画像面板未接线（缺 host.showTopographyModal）");
       return;
     case "insert-draft-idea":
       void (async () => {

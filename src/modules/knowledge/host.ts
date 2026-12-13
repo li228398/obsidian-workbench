@@ -213,6 +213,12 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * `main.tsx:1003-1018`）—— 那个开关目前没有设置面板可点，本批只接命令入口。
    */
   showFrontlineModal(): void;
+  /**
+   * 主题与标签总览（用户画像）模态（M3-69）。legacy 的 `showTopographyModal`。
+   * 除命令面板外，02 头部菜单「我的用户画像」（`ShellHeader.tsx:73`）与功能中枢
+   * （`entryGroups.ts:59`）两处 `p.showTopographyModal?.()` 软调用也靠它落地。
+   */
+  showTopographyModal(): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -637,6 +643,26 @@ export function createLegacyKnowledgeHost(
         .catch((e) => {
           ctx.log(`战线面板打开失败：${e instanceof Error ? e.message : String(e)}`);
           new Notice("战线面板打开失败，详见运行日志");
+        });
+    },
+    // ---- 主题与标签总览（用户画像）模态（M3-69）----
+    // 组件字节复制（645 行，SHA 9F5C3327AF0A）。它只要 5 个 plugin 成员，4 个在 host 上现成，
+    // 第 5 个 `closeModal` 由壳提供。settings 必须传引用：组件会 `settings.topoPinned = next`
+    // 再调 saveSettings，拷一份就等于「置顶点了、关掉就没了」。
+    showTopographyModal: () => {
+      void import("./modals/topography-modal.tsx")
+        .then((m) => {
+          m.openTopographyModal({
+            app: host.app,
+            blocks: host.blocks,
+            settings: host.settings as unknown as Record<string, unknown>,
+            saveSettings: () => host.saveSettings(),
+            updateViews: () => host.updateViews(),
+          });
+        })
+        .catch((e) => {
+          ctx.log(`用户画像面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("用户画像面板打开失败，详见运行日志");
         });
     },
   } ;

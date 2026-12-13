@@ -1,0 +1,977 @@
+/* 主题与标签总览（用户画像）弹窗样式 —— 整段搬自 legacy `02-高亮块/src/styles.css:3506-4479`，
+   169 个选择器全部 `.hb-topo*`（段内无夹带），声明一字未改。 */
+
+/* =========================================================
+   主题与标签总览页（TopographyModal）v2：卡片式驾驶舱
+   ========================================================= */
+/* 主题与标签总览页（Topography）v2：卡片式驾驶舱。全部用 Obsidian 原生变量。 */
+.hb-topo-root {
+  padding: 18px 22px 30px;
+  color: var(--text-normal);
+  background: var(--background-primary);
+  min-height: 100%;
+  font-size: var(--hb-font-size-md);
+  line-height: 1.5;
+}
+
+/* Header */
+.hb-topo-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.hb-topo-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-normal);
+}
+.hb-topo-subtitle {
+  margin-top: 6px;
+  font-size: var(--hb-font-size-sm);
+  color: var(--text-muted);
+}
+.hb-topo-closeBtn {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 4px 10px;
+  font-size: 16px;
+}
+.hb-topo-closeBtn:hover { color: var(--text-normal); }
+
+/* 通用卡片 */
+.hb-topo-card {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.hb-topo-card--small {
+  padding: 12px 14px;
+}
+.hb-topo-cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--hb-font-size-md);
+  font-weight: 700;
+  color: var(--text-normal);
+  margin-bottom: 12px;
+}
+.hb-topo-cardIcon { font-size: var(--hb-font-size-lg); }
+/* 卡片功能说明：人话解释这个子功能在干嘛 */
+.hb-topo-cardDesc {
+  font-size: var(--hb-font-size-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: -4px 0 10px;
+}
+
+/* 指标卡组容器：移动优先单列，宽屏 2×2 */
+.hb-topo-metrics {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.hb-topo-metrics > .hb-topo-card { margin: 0; }
+
+/* 分区（驾驶舱大区）：左侧色条 + 编号标题 */
+.hb-topo-zone { margin: 18px 0 0; }
+/* zone 内卡片去掉默认外边距，由 zone 间距统一控制 */
+.hb-topo-zone > .hb-topo-card,
+.hb-topo-zone .hb-topo-stack > .hb-topo-card { margin: 0; }
+.hb-topo-zoneHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--hb-font-size-base);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding-left: 10px;
+  border-left: 3px solid var(--interactive-accent);
+  margin-bottom: 10px;
+}
+.hb-topo-zoneNo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+  font-size: var(--hb-font-size-xs);
+  font-weight: 700;
+}
+
+/* 主驾驶舱：始终单列（用户要求两列太挤） */
+.hb-topo-cockpit {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.hb-topo-zone--main, .hb-topo-zone--side { margin-top: 0; }
+.hb-topo-stack { display: flex; flex-direction: column; gap: 14px; }
+
+/* 去内边距卡片（包在 zone 内时更紧凑） */
+.hb-topo-card--flush { padding: 12px 14px; margin: 0; }
+
+/* 主题卡片网格 */
+.hb-topo-topicGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.hb-topo-topicCard {
+  position: relative;
+  display: flex;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 150ms ease, border-color 150ms ease;
+}
+.hb-topo-topicCard:hover {
+  border-color: var(--background-modifier-border-hover);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.hb-topo-topicCard--open {
+  grid-column: 1 / -1;
+  border-color: var(--interactive-accent);
+}
+
+.hb-topo-topicStripe {
+  width: 5px;
+  flex-shrink: 0;
+  min-height: 100%;
+}
+
+.hb-topo-topicBody {
+  flex: 1;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-topo-topicTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hb-topo-topicName {
+  font-weight: 700;
+  font-size: var(--hb-font-size-md);
+  color: var(--text-normal);
+  word-break: break-word;
+}
+.hb-topo-topicStats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: var(--hb-font-size-sm);
+  color: var(--text-muted);
+}
+.hb-topo-topicCount {
+  font-weight: 700;
+  font-size: var(--hb-font-size-lg);
+  color: var(--text-normal);
+}
+.hb-topo-topicPct {
+  background: rgba(128, 128, 128, 0.14);
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: var(--hb-font-size-xs);
+}
+.hb-topo-heat { font-size: var(--hb-font-size-xs); }
+
+.hb-topo-barTrack {
+  height: 8px;
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.hb-topo-barFill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.hb-topo-topicActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 按钮 */
+.hb-topo-miniBtn {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  border-radius: 6px;
+  font-size: var(--hb-font-size-xs);
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.hb-topo-miniBtn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.hb-topo-linkBtn {
+  background: transparent;
+  border: none;
+  color: var(--interactive-accent);
+  cursor: pointer;
+  font-size: inherit;
+  padding: 0 2px;
+  text-decoration: underline;
+}
+.hb-topo-linkBtn:hover { color: var(--text-accent); }
+
+.hb-topo-renameBox {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+.hb-topo-input {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-normal);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: var(--hb-font-size-sm);
+  flex: 1;
+}
+
+/* 主题详情面板 */
+.hb-topo-detail {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--background-modifier-border);
+}
+.hb-topo-detailHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--hb-font-size-sm);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.hb-topo-detailList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hb-topo-detailItem {
+  background: var(--background-secondary);
+  border-radius: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+}
+.hb-topo-detailTitle {
+  font-size: var(--hb-font-size-base);
+  color: var(--text-normal);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.hb-topo-detailMeta {
+  margin-top: 4px;
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.hb-topo-detailMore {
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  text-align: center;
+  padding: 4px 0;
+}
+
+/* 指标区 chip */
+.hb-topo-chipRow { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-topo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--hb-font-size-sm);
+  font-family: inherit;
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 3px 9px;
+  background: var(--background-primary);
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+.hb-topo-chip:hover { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+.hb-topo-chipBadge {
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+
+.hb-topo-hint {
+  font-size: var(--hb-font-size-sm);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* 沉睡主题 */
+.hb-topo-dormantRow { display: flex; flex-wrap: wrap; gap: 7px; }
+.hb-topo-dormantChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--hb-font-size-sm);
+  color: var(--text-muted);
+  background: var(--background-primary);
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.hb-topo-dormantChip:hover {
+  color: var(--text-normal);
+  border-color: var(--background-modifier-border-hover);
+}
+.hb-topo-dormantHint {
+  font-size: var(--hb-font-size-xs);
+  opacity: 0.7;
+}
+
+/* 演化轨迹迷你柱 */
+.hb-topo-driftRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 74px;
+  padding-top: 4px;
+}
+.hb-topo-driftCell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 4px;
+}
+.hb-topo-driftBar {
+  width: 60%;
+  background: var(--interactive-accent);
+  border-radius: 4px 4px 0 0;
+  min-height: 3px;
+}
+.hb-topo-driftLabel { font-size: var(--hb-font-size-xs); color: var(--text-muted); }
+
+/* 跳转枢纽 */
+.hb-topo-jumpRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.hb-topo-jumpBtn {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: none;
+  border-radius: 8px;
+  font-size: var(--hb-font-size-sm);
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+.hb-topo-jumpBtn:hover { filter: brightness(1.08); }
+
+.hb-topo-empty {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: var(--hb-font-size-base);
+  padding: 16px;
+  text-align: center;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: 10px;
+}
+
+/* 概览帽子：移动优先，窄屏 2×2，宽屏展开 */
+.hb-topo-overview { margin-bottom: 4px; }
+.hb-topo-kpiRow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.hb-topo-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  padding: 12px 8px;
+  text-align: center;
+  min-width: 0;
+}
+.hb-topo-kpiVal {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-normal);
+  line-height: 1.1;
+}
+.hb-topo-kpiLabel {
+  margin-top: 4px;
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.hb-topo-overviewCards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.hb-topo-overviewCard { margin: 0; }
+
+/* 标签层级分布 */
+.hb-topo-depthRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 96px;
+  margin-top: 6px;
+}
+.hb-topo-depthItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  height: 100%;
+  justify-content: flex-end;
+}
+.hb-topo-depthBarWrap {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+}
+.hb-topo-depthBar {
+  width: 100%;
+  background: var(--interactive-accent);
+  border-radius: 4px 4px 0 0;
+  min-height: 4px;
+}
+.hb-topo-depthMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hb-topo-depthNum { font-size: var(--hb-font-size-sm); font-weight: 700; color: var(--text-normal); }
+.hb-topo-depthLv { font-size: var(--hb-font-size-xs); color: var(--text-muted); }
+
+/* 最热标签云 */
+.hb-topo-tagCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+}
+.hb-topo-tagItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--background-modifier-border);
+  border-left-width: 3px;
+  border-radius: 8px;
+  color: var(--text-normal);
+  background: var(--background-primary);
+}
+.hb-topo-tagCount {
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+/* 标签地震 + 生命周期 双卡布局 */
+.hb-topo-pair {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.hb-topo-jumpChip {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  border-radius: 999px;
+  font-size: var(--hb-font-size-xs);
+  padding: 2px 8px;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+.hb-topo-jumpChip:hover { color: var(--interactive-accent); border-color: var(--interactive-accent); }
+.hb-topo-cardFoot {
+  margin-top: 10px;
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+}
+
+/* 标签地震列表 */
+.hb-topo-quakeList { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.hb-topo-quakeItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+}
+.hb-topo-quakeDot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.hb-topo-quakeTag { color: var(--text-normal); font-size: var(--hb-font-size-sm); font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-topo-quakeMag { font-size: var(--hb-font-size-base); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hb-topo-quakeLabel { font-size: var(--hb-font-size-xs); color: var(--text-muted); width: 48px; text-align: right; }
+
+/* 主题生命周期格子 */
+/* 主题生命周期：默认（窄屏）为 5 个紧凑小卡片横向网格，宽屏展开为行列表 */
+.hb-topo-lifeGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 2px;
+}
+.hb-topo-lifeStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  min-width: 0;
+}
+.hb-topo-lifeStageHead { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hb-topo-lifeIcon { font-size: 16px; line-height: 1; }
+.hb-topo-lifeLabel { font-size: var(--hb-font-size-xs); font-weight: 600; color: var(--text-muted); }
+.hb-topo-lifeCount {
+  font-size: var(--hb-font-size-base); font-weight: 700; color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+.hb-topo-lifeCells {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  max-height: 72px;
+  overflow-y: auto;
+}
+.hb-topo-lifeCell {
+  font-size: var(--hb-font-size-xs); color: var(--text-normal);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px; padding: 2px 6px; cursor: pointer;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: all 120ms ease;
+}
+.hb-topo-lifeCell:hover { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+.hb-topo-lifeEmpty { color: var(--text-faint); font-size: var(--hb-font-size-xs); align-self: center; }
+
+/* 宽屏（容器 ≥ 680px）：展开为多栏 + 生命周期行列表 */
+@media (min-width: 680px) {
+  .hb-topo-kpiRow { grid-template-columns: repeat(4, 1fr); }
+  .hb-topo-kpiVal { font-size: 26px; }
+  .hb-topo-overviewCards { grid-template-columns: 1fr 1fr; }
+  .hb-topo-metrics { grid-template-columns: repeat(2, 1fr); }
+
+  /* 生命周期宽屏展开为「阶段行 + 横排主题」行列表 */
+  .hb-topo-lifeGrid { display: flex; flex-direction: column; gap: 8px; }
+  .hb-topo-lifeStage {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 8px 10px;
+  }
+  .hb-topo-lifeStageHead {
+    flex-direction: row;
+    width: 96px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+  }
+  .hb-topo-lifeIcon { font-size: var(--hb-font-size-base); }
+  .hb-topo-lifeCount { font-size: var(--hb-font-size-xs); background: rgba(128,128,128,0.15); border-radius: 999px; padding: 0 7px; }
+  .hb-topo-lifeCells { justify-content: flex-start; max-height: none; overflow: visible; }
+}
+
+/* 兴趣光谱（第 5 个兴趣指标）：专注型 / 涉猎型 + 前 3 主题占比条 */
+.hb-topo-spectrumSummary {
+  font-size: var(--hb-font-size-sm);
+  color: var(--text-normal);
+  line-height: 1.6;
+  margin: 2px 0 8px;
+}
+.hb-topo-spectrum { display: flex; flex-direction: column; gap: 7px; }
+.hb-topo-spectrumRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+.hb-topo-spectrumName {
+  flex-shrink: 0;
+  width: 80px;
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-topo-spectrumBarWrap {
+  flex: 1;
+  height: 8px;
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.hb-topo-spectrumBar {
+  display: block;
+  height: 100%;
+  background: var(--interactive-accent);
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+.hb-topo-spectrumPct {
+  flex-shrink: 0;
+  width: 38px;
+  text-align: right;
+  font-size: var(--hb-font-size-xs);
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hb-topo-spectrumRow:hover .hb-topo-spectrumName { color: var(--interactive-accent); }
+
+/* ⑤ 我的用户画像（信件风画像头） */
+.hb-topo-persona {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--interactive-accent);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+/* 第一行：头像 + 人格名 + 徽章（徽章靠右，窄屏自动换行） */
+.hb-topo-personaTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.hb-topo-personaIcon { font-size: 22px; line-height: 1; }
+.hb-topo-personaName {
+  font-size: var(--hb-font-size-xl);
+  font-weight: 700;
+  color: var(--text-normal);
+}
+.hb-topo-personaHeadline {
+  margin-top: 8px;
+  font-size: var(--hb-font-size-base);
+  color: var(--text-normal);
+  line-height: 1.6;
+}
+.hb-topo-personaBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.hb-topo-personaBadge {
+  font-size: var(--hb-font-size-sm);
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: rgba(var(--interactive-accent-rgb), 0.12);
+  /* 纯 accent 做 11px 小字只有 3.55:1，混入正文色把对比度拉到 ~4.5:1，色相不变 */
+  color: color-mix(in srgb, var(--interactive-accent) 78%, var(--text-normal));
+  border: 1px solid rgba(var(--interactive-accent-rgb), 0.25);
+  white-space: nowrap;
+}
+/* 数字栅格：固定 4 列等宽 → 8 项正好两行对齐（原来 flex 换行，6+3 参差） */
+.hb-topo-personaStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--background-modifier-border);
+}
+.hb-topo-personaStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hb-topo-personaHlVal {
+  font-size: var(--hb-font-size-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-topo-personaHlLabel {
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+}
+
+/* 六维度卡：自适应 2 列（窄屏 1 列）；每卡只露 2 个指标 + 一句洞察 */
+.hb-topo-zone--hero { margin-top: 0; }
+.hb-topo-zone--slim { margin-top: 8px; }
+
+/* ===== 兴趣版图折叠（2026-10-17 T3）：首屏只留画像 ===== */
+.hb-topo-boardToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-normal);
+  font-size: var(--hb-font-size-base);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.hb-topo-boardToggle:hover { background: var(--background-modifier-hover); }
+.hb-topo-boardToggle:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.hb-topo-boardToggleHint {
+  margin-left: auto;
+  font-size: var(--hb-font-size-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.hb-topo-boardToggleCaret { font-size: var(--hb-font-size-xs); color: var(--text-muted); }
+
+/* 版图内分组小标题（替代原来的 ①②③ 圆标） */
+.hb-topo-subHead {
+  margin: 18px 0 10px;
+  font-size: var(--hb-font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* 兴趣光谱带（由「兴趣光谱」卡片并入主题版图顶部） */
+.hb-topo-spectrumStrip {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+.hb-topo-spectrumStripHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: var(--hb-font-size-sm);
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.hb-topo-spectrumStripType {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* 兴趣预测注脚（由「兴趣预测」卡片并入主题版图底部） */
+.hb-topo-predictNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--background-secondary);
+  border-left: 2px solid var(--background-modifier-border);
+  font-size: var(--hb-font-size-sm);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.hb-topo-predictIcon { margin-right: 2px; }
+
+/* 空状态引导（0 块时首屏给出第一步） */
+.hb-topo-emptyGuide {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--background-modifier-border);
+  text-align: center;
+}
+.hb-topo-emptyGuideTitle { font-size: var(--hb-font-size-md); font-weight: 700; color: var(--text-normal); }
+.hb-topo-emptyGuideText { margin-top: 4px; font-size: var(--hb-font-size-sm); color: var(--text-muted); }
+.hb-topo-dims {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.hb-topo-dimCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+.hb-topo-dimHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--hb-font-size-base);
+  font-weight: 700;
+  color: var(--text-normal);
+}
+.hb-topo-dimIcon { font-size: var(--hb-font-size-lg); line-height: 1; }
+.hb-topo-dimMetrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hb-topo-dimMetric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--hb-font-size-sm);
+}
+.hb-topo-dimMetricLabel {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+.hb-topo-dimMetricVal {
+  font-weight: 600;
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-topo-dimInsight {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--hb-font-size-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+/* ⑥ 内容篇幅画像（平均字数 + 区间分布） */
+.hb-topo-lengthStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 14px 0 18px;
+}
+.hb-topo-lengthStat {
+  flex: 1;
+  min-width: 90px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  text-align: center;
+}
+.hb-topo-lengthStatVal {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+.hb-topo-lengthStatLabel {
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.hb-topo-lengthBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 160px;
+  padding: 0 4px;
+}
+.hb-topo-lengthBarItem {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+.hb-topo-lengthBarWrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: var(--background-secondary);
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 24px;
+}
+.hb-topo-lengthBar {
+  width: 100%;
+  background: var(--interactive-accent);
+  opacity: 0.55;
+  border-radius: 6px 6px 0 0;
+  min-height: 2px;
+  transition: height 200ms ease;
+}
+.hb-topo-lengthBar--common {
+  opacity: 1;
+  background: var(--interactive-accent);
+  box-shadow: 0 0 0 2px rgba(var(--interactive-accent-rgb), 0.3);
+}
+.hb-topo-lengthBarLabel {
+  font-size: var(--hb-font-size-xs);
+  color: var(--text-muted);
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.hb-topo-lengthBarCount {
+  font-size: var(--hb-font-size-xs);
+  font-weight: 600;
+  color: var(--text-normal);
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}

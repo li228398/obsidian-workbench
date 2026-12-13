@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 34", () => {
+test("命令表：id 唯一，分组文案齐，总数 35", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 34, "本批应注册 34 条（视图 17 + 动作 17）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 35, "本批应注册 35 条（视图 17 + 动作 18）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -74,6 +74,7 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "selfcheck",
     "mark-start",
     "open-frontline",
+    "open-topography",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -343,4 +344,29 @@ test("执行：今日战线命令落到 host.showFrontlineModal，缺了要明�
   } as never);
   assert.equal(notices.length, 1);
   assert.match(notices[0], /战线面板未接线/);
+});
+
+test("执行：用户画像命令落到 host.showTopographyModal，文案与 legacy 一致", () => {
+  let called = 0;
+  const notices: string[] = [];
+  const spec = KNOWLEDGE_COMMANDS.find((c: AnyObj) => c.id === "highlight-blocks-open-topography") as AnyObj;
+  assert.ok(spec, "命令表里没有 highlight-blocks-open-topography");
+  assert.equal(spec.name, "打开 · 我的用户画像");
+  assert.equal(spec.group, "打开");
+  assert.equal(spec.hotkeys, undefined, "legacy 这条没有快捷键");
+
+  runCommand(spec as never, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, showTopographyModal: () => void (called += 1), app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(called, 1, "用户画像命令没调到 host.showTopographyModal");
+
+  runCommand(spec as never, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /用户画像面板未接线/);
 });

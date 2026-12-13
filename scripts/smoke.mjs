@@ -639,6 +639,8 @@ let selfCheckProbe = "";
 let markStartProbe = "";
 // M3-68：战线面板首段（出现即说明 命令 → host → 首次 init 服务 → Modal + React 整条链通了）
 let frontlineProbe = "";
+// M3-69：用户画像面板首段（同上；它只读 blocks + settings，链更短）
+let topographyProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1012,6 +1014,8 @@ async function main() {
     "highlight-blocks-mark-start",
     // M3-68 今日战线（每日模态）
     "highlight-blocks-open-frontline",
+    // M3-69 用户画像（主题与标签总览）
+    "highlight-blocks-open-topography",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1167,6 +1171,24 @@ async function main() {
     flEl?.closest(".modal-container")?.remove();
   } catch (e) {
     errors.push(`战线面板抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-69：用户画像（主题与标签总览）。链是「命令 → host.showTopographyModal → Modal + React 面板」。
+  // 这条不 init 任何服务，全部数据从 host.blocks + host.settings 现算，所以判定比战线更硬：
+  // 面板出现 + 有「画像/主题」这种本组件独有字样，就说明渲染的是真组件而不是空壳。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-open-topography");
+    await settle(1500);
+    const topoEl = window.document.querySelector(".hb-topo-root");
+    const topoText = (topoEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    topographyProbe = topoEl ? topoText.slice(0, 56) : "";
+    if (!topoEl) errors.push("用户画像命令点了没开面板（.hb-topo-root 不存在）");
+    else if (!/画像|主题|标签/.test(topoText)) {
+      errors.push(`用户画像面板内容不对（找不到「画像/主题/标签」，实际「${topoText.slice(0, 40)}」）`);
+    }
+    topoEl?.closest(".modal-container")?.remove();
+  } catch (e) {
+    errors.push(`用户画像面板抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -1371,6 +1393,7 @@ main()
     if (selfCheckProbe) console.log(`[smoke] 02 全面自检：${selfCheckProbe}`);
     if (markStartProbe) console.log(`[smoke] 02 多段选择：${markStartProbe}`);
   if (frontlineProbe) console.log(`[smoke] 02 今日战线：${frontlineProbe}`);
+  if (topographyProbe) console.log(`[smoke] 02 用户画像：${topographyProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(
