@@ -8,7 +8,14 @@ import type { TAbstractFile, ViewCreator, WorkspaceLeaf } from "obsidian";
 import { SettingsRegistry } from "./core/settings/registry.ts";
 import { SettingsStore } from "./core/settings/store.ts";
 import { ModuleHost } from "./core/modules/host.ts";
-import { MODULE_IDS } from "./core/modules/contract.ts";
+import { MODULE_IDS, MODULE_LABEL, isModuleId } from "./core/modules/contract.ts";
+import {
+  allModulesEnabled,
+  coreSettingsSection,
+  disabledModules,
+  readModuleSwitches,
+  type ModuleSwitches,
+} from "./core/modules/switches.ts";
 import { ViewRegistry } from "./core/views/registrar.ts";
 import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
@@ -54,6 +61,8 @@ export default class WorkbenchPlugin extends Plugin {
   private disposeLegacyBridge: (() => void) | null = null;
   private disposeLegacyAliases: (() => void) | null = null;
   private knowledgeRuntime: KnowledgeRuntimeFacade | null = null;
+  /** P2：装配根读一次的模块开关；决定建不建模块，不随设置页即时变化（要重载插件） */
+  private switches: ModuleSwitches = allModulesEnabled();
 
   async onload(): Promise<void> {
     // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
@@ -72,10 +81,18 @@ export default class WorkbenchPlugin extends Plugin {
     // 这里只重写前缀，命令本体与"是否安装"的判断都不碰；三个模块注册命令之前装好即可。
     this.disposeLegacyBridge = installLegacyCommandBridge(this.app, this.manifest.id);
 
+    // P2：开关要先于"建模块"知道。这里直接读一次盘（模块都还没建，store 也还不存在；
+    // 用 store 判定会绕成鸡生蛋：store 的默认值来自各模块的 settingsSection）。
+    const rawSettings = await this.loadData();
+    this.switches = readModuleSwitches(rawSettings);
+
     // 01 缓存根必须在任何模块取路径之前定下来（M3-44），随后完成一次性搬迁。
-    await this.initChangelogCache();
+    // 模块关掉就不搬：不留没人读的目录，重开时自动补搬。
+    if (this.switches.changelog) await this.initChangelogCache();
 
     this.registry = new SettingsRegistry();
+    // core 设置区（P2）：模块开关自己也得有地方按，且必须排在模块区之前（左侧导航第一项）
+    this.registry.register(coreSettingsSection());
     const wordIndex = new WordIndex(this.app);
 
     this.host = new ModuleHost({
@@ -95,96 +112,111 @@ export default class WorkbenchPlugin extends Plugin {
       log: (message) => console.log(`[workbench] ${message}`),
     });
 
+    // P2：三个模块都"按开关建"。关掉的模块不建 → 它的 settingsSection、视图、命令、
+    // 缓存加载全部不发生；它的设置与数据仍原样留在 data.json 里（store 整份写回）。
     // 01 的门面也是装配根造的：模块自己永远看不到 App
     // M3-48：编辑器侧注册通道一并在装配根实现（registerEditorExtension / addStatusBarItem 是 Plugin 生命周期 API）
-    const changelogEditor: ChangelogEditorPort = {
-      registerExtension: (extension) => this.registerEditorExtension(extension as never),
-      onEditorChange: (callback) => {
-        this.registerEvent(
-          this.app.workspace.on("editor-change", (editor, info) => {
-            const file = (info as { file?: TFile } | undefined)?.file;
-            const cmView = (editor as unknown as { cm?: unknown }).cm;
-            if (file && cmView) callback(file.path, cmView);
-          }),
-        );
-      },
-      onActiveLeafChange: (callback) => {
-        this.registerEvent(this.app.workspace.on("active-leaf-change", () => callback()));
-      },
-      addStatusBarItem: () => this.addStatusBarItem(),
-      // M3-50：命令也走这条通道（`editorCallback` 的 editor 由 Obsidian 触发时传入，
-      // 模块始终不持有编辑器句柄）。
-      registerCommand: (command) => {
-        this.addCommand(command as never);
-      },
-      // M3-51：阅读模式渲染（`registerBlockRefReading` 内部就是调它）
-      registerMarkdownPostProcessor: (callback) => {
-        this.registerMarkdownPostProcessor(callback as never);
-      },
-      // M3-54：编辑器建议（自动补全）。缺这条时实例在、输入时什么都不弹，且不报错
-      registerEditorSuggest: (suggest) => {
-        this.registerEditorSuggest(suggest as never);
-      },
-    };
-    this.host.register(
-      createChangelogModule({
-        appPort: createChangelogAppPort(this.app),
-        editor: changelogEditor,
-        manifest: { id: this.manifest.id, version: this.manifest.version, dir: this.manifest.dir },
-      }),
-    );
+    if (this.switches.changelog) {
+      const changelogEditor: ChangelogEditorPort = {
+        registerExtension: (extension) => this.registerEditorExtension(extension as never),
+        onEditorChange: (callback) => {
+          this.registerEvent(
+            this.app.workspace.on("editor-change", (editor, info) => {
+              const file = (info as { file?: TFile } | undefined)?.file;
+              const cmView = (editor as unknown as { cm?: unknown }).cm;
+              if (file && cmView) callback(file.path, cmView);
+            }),
+          );
+        },
+        onActiveLeafChange: (callback) => {
+          this.registerEvent(this.app.workspace.on("active-leaf-change", () => callback()));
+        },
+        addStatusBarItem: () => this.addStatusBarItem(),
+        // M3-50：命令也走这条通道（`editorCallback` 的 editor 由 Obsidian 触发时传入，
+        // 模块始终不持有编辑器句柄）。
+        registerCommand: (command) => {
+          this.addCommand(command as never);
+        },
+        // M3-51：阅读模式渲染（`registerBlockRefReading` 内部就是调它）
+        registerMarkdownPostProcessor: (callback) => {
+          this.registerMarkdownPostProcessor(callback as never);
+        },
+        // M3-54：编辑器建议（自动补全）。缺这条时实例在、输入时什么都不弹，且不报错
+        registerEditorSuggest: (suggest) => {
+          this.registerEditorSuggest(suggest as never);
+        },
+      };
+      this.host.register(
+        createChangelogModule({
+          appPort: createChangelogAppPort(this.app),
+          editor: changelogEditor,
+          manifest: { id: this.manifest.id, version: this.manifest.version, dir: this.manifest.dir },
+        }),
+      );
+    }
+
     // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App
     // M3-53：五个 CM6 扩展同样要走 Plugin 生命周期，编辑器通道在这里造好递进去
-    const outlineServices = createOutlineServices(this.app, this.manifest, {
-      registerEditorExtension: (extension) => {
-        this.registerEditorExtension(extension as never);
-      },
-    });
-    // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
-    await outlineServices.ready();
-    this.host.register(createOutlineModule(outlineServices));
+    if (this.switches.outline) {
+      const outlineServices = createOutlineServices(this.app, this.manifest, {
+        registerEditorExtension: (extension) => {
+          this.registerEditorExtension(extension as never);
+        },
+      });
+      // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
+      await outlineServices.ready();
+      this.host.register(createOutlineModule(outlineServices));
+    }
+
     // 02 的门面与 manifest 同样是装配根造好再交：模块自己看不到 App、也不碰 manifest
     // M3-52：渲染管线要走 Plugin 生命周期注册，故照 01 先例单开一条编辑器通道
-    const knowledgeEditor: KnowledgeEditorPort = {
-      registerMarkdownPostProcessor: (callback) => {
-        this.registerMarkdownPostProcessor(callback as never);
-      },
-      registerEvent: (ref) => {
-        this.registerEvent(ref as never);
-      },
-      // M3-60：02 的 50 条命令此前一条都没注册（shim 只留了纯数据目录）。
-      // 命令也走这条通道 —— 模块不持有 Plugin 本体，只拿"注册这个动作"。
-      registerCommand: (command) => {
-        this.addCommand(command as never);
-      },
-    };
-    this.host.register(
-      createKnowledgeModule({
-        appPort: createKnowledgeAppPort(this.app),
-        manifest: this.manifest,
-        editor: knowledgeEditor,
-        // M3-61：02 宿主建好后交一份运行期面出来，供下面的"旧插件安装态"别名使用
-        onRuntime: (runtime) => {
-          this.knowledgeRuntime = runtime;
+    if (this.switches.knowledge) {
+      const knowledgeEditor: KnowledgeEditorPort = {
+        registerMarkdownPostProcessor: (callback) => {
+          this.registerMarkdownPostProcessor(callback as never);
         },
-      }),
-    );
+        registerEvent: (ref) => {
+          this.registerEvent(ref as never);
+        },
+        // M3-60：02 的 50 条命令此前一条都没注册（shim 只留了纯数据目录）。
+        // 命令也走这条通道 —— 模块不持有 Plugin 本体，只拿"注册这个动作"。
+        registerCommand: (command) => {
+          this.addCommand(command as never);
+        },
+      };
+      this.host.register(
+        createKnowledgeModule({
+          appPort: createKnowledgeAppPort(this.app),
+          manifest: this.manifest,
+          editor: knowledgeEditor,
+          // M3-61：02 宿主建好后交一份运行期面出来，供下面的"旧插件安装态"别名使用
+          onRuntime: (runtime) => {
+            this.knowledgeRuntime = runtime;
+          },
+        }),
+      );
+    }
 
     // M3-61：01 判断"高亮块插件装没装"是点查 `app.plugins.plugins['obsidian-highlight-blocks']`，
     // 合一后这个键永远不存在 → 首页把已安装显示成未装、卡片全走"去安装"。
     // 别名只对**点查**生效（枚举仍只有真实插件，避免重复卸载）；facade 懒取，02 未 onload 时读到 null。
-    this.disposeLegacyAliases = installLegacyPluginAliases(this.app, ["obsidian-highlight-blocks"], {
-      facade: () => this.knowledgeRuntime,
-      manifest: this.manifest,
-    });
+    if (this.switches.knowledge) {
+      this.disposeLegacyAliases = installLegacyPluginAliases(this.app, ["obsidian-highlight-blocks"], {
+        facade: () => this.knowledgeRuntime,
+        manifest: this.manifest,
+      });
+    }
 
-    const missing = MODULE_IDS.filter((id) => !this.host.registeredIds().includes(id));
+    // 关掉的模块本来就不该注册 —— 只校验"开着的必须齐"
+    const missing = MODULE_IDS.filter(
+      (id) => this.switches[id] && !this.host.registeredIds().includes(id),
+    );
     if (missing.length) throw new Error(`模块未注册：${missing.join(", ")}`);
 
     const sections = this.host.sections();
     for (const section of sections) this.registry.register(section);
 
-    this.store = new SettingsStore(await this.loadData(), this.registry.list(), async (data) => {
+    this.store = new SettingsStore(rawSettings, this.registry.list(), async (data) => {
       await this.saveData(data);
     });
 
@@ -221,6 +253,7 @@ export default class WorkbenchPlugin extends Plugin {
         new ViewNavModal(this.app, {
           isRegistered: (id) => this.views.has(id),
           openView: (id) => void this.openView(id),
+          isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
         }).open(),
     });
 
@@ -444,9 +477,14 @@ export default class WorkbenchPlugin extends Plugin {
     viewType: string,
     opts?: { tab?: string; side?: "main" | "left" | "right" },
   ): Promise<void> {
-    // 没注册的视图（导航里标着"待接入"）不报错也不假装打开，只留一行日志
+    // 没注册的视图分两种原因，别混成一句"还没接入"：模块被关掉，还是真没接
     if (!this.views.has(viewType)) {
-      console.log(`[workbench] 视图 ${viewType} 还没接入，跳过打开`);
+      const module = navIndex().get(viewType)?.module;
+      if (module && !this.switches[module]) {
+        new Notice(`${MODULE_LABEL[module]} 模块已关闭：设置 → 工作台 → 模块启用 里打开并重载插件`);
+      } else {
+        console.log(`[workbench] 视图 ${viewType} 还没接入，跳过打开`);
+      }
       return;
     }
     const existing = this.app.workspace.getLeavesOfType(viewType);
@@ -482,8 +520,10 @@ export default class WorkbenchPlugin extends Plugin {
     const stateKeys = Object.values(data.state ?? {}).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
     const viewStats = this.views.stats();
     const coverage = navCoverage();
+    const off = disabledModules(this.switches);
     const lines = [
-      `模块：${mods}`,
+      `模块：${mods || "无（全部关闭）"}`,
+      `模块开关：${off.length ? `关闭 ${off.map((id) => MODULE_LABEL[id]).join(" / ")}` : "三个全开"}`,
       `视图：${viewStats.legacy} 个旧 id + ${viewStats.added} 个新增（共 ${this.views.ids().length}）`,
       `导航：${coverage.inNav}/${coverage.total} 已收录 · 缺 ${coverage.missing.length} · 重复 ${coverage.duplicated.length}`,
       `设置区：${this.registry.list().length} · 已落盘设置键：${settingKeys}`,

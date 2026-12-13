@@ -964,6 +964,40 @@ async function main() {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
   }
+  // P2：模块开关区必须真的排在设置页第一栏（关掉模块的唯一入口；默认三开）。
+  {
+    const secs = typeof plugin.registry?.list === "function" ? plugin.registry.list() : [];
+    const sec = secs.find((s) => s?.id === "core");
+    if (!sec) errors.push("设置页没有 core 区（模块开关无处可关）");
+    else {
+      const keys = (sec.items ?? []).map((i) => i.key);
+      const expect = ["module-changelog", "module-outline", "module-knowledge"];
+      if (keys.length !== 3) errors.push(`core 设置区有 ${keys.length} 项（应 3：三个模块开关）`);
+      for (const key of expect) {
+        if (!keys.includes(key)) errors.push(`core 设置区缺 ${key}（实有：${keys.join(" / ")}）`);
+      }
+      const off = sec.items.filter((i) => i.kind !== "toggle" || i.default !== true);
+      if (off.length) errors.push(`core 开关应全是默认 true 的 toggle（异常：${off.map((i) => i.key).join(" / ")}）`);
+      const first = secs[0];
+      if (first?.id !== "core") errors.push(`设置页第一栏应为 core（实为 ${first?.id ?? "无"}）`);
+      const store = plugin.store;
+      if (store) {
+        if (store.get("core", "module-changelog") !== true) errors.push("默认 module-changelog 应为 true");
+        if (store.get("core", "module-outline") !== true) errors.push("默认 module-outline 应为 true");
+        if (store.get("core", "module-knowledge") !== true) errors.push("默认 module-knowledge 应为 true");
+      }
+      try {
+        const tab = plugin._tabs?.[0];
+        const nav = tab?.containerEl?.querySelector?.('[data-wb-module="core"]');
+        if (!nav) errors.push("设置页左侧没有 core 导航按钮（切不到模块开关）");
+        nav?.click?.();
+        const drawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
+        if (drawn !== 3) errors.push(`设置页 core 区画出 ${drawn} 个 Setting（应 3）`);
+      } catch (e) {
+        errors.push(`core 设置区渲染抛错：${e?.message ?? e}`);
+      }
+    }
+  }
   // M3-88：02 的第一个设置区（外部镜像 / 离线包自动导出）必须真的进设置页。
   // 这两个开关是"写入侧从没被打开过"的入口 —— 没有它们，`.hb-mirror/` 永远是旧数据、
   // 离线包只有手动导出。所以这里查：区在、键在、默认值对、切得过去、画得出来。
