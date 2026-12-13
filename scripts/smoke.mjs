@@ -1185,12 +1185,50 @@ async function main() {
       errors.push(`01 索引体检没有给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
     }
   }
-  // 01 侧合计 58 条：视图打开 22 + 动作 13 + 后端依赖 17 + 早前内联 6（跨文档基准 3 + 排版整理 3）。
+  // ── M3-79：模态类 7 条（旬报 / 时间旅行 3 / 批量属性 3）------------------------------
+  //   这批命令体只做"判前置 → 开模态"，所以在冒烟里能守的是：
+  //     ① 7 条都在、都有 callback、都带前缀；
+  //     ② 真跑一条**零副作用**的：撤销栈空时 `bulk-props-undo` 必须念「没有可撤销的批量操作记录」——
+  //        这条能顺带证明宿主上的撤销栈真的装上了（`popBulkUndo` 不是 undefined）。
+  const CG_MODAL_COMMANDS = [
+    "open-period-report",
+    "open-time-travel",
+    "time-travel-doc",
+    "clear-time-travel-markers",
+    "bulk-props-current-folder",
+    "bulk-props-current-file",
+    "bulk-props-undo",
+  ];
+  const missingCgModal = CG_MODAL_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgModal.length) {
+    errors.push(`01 模态类命令未注册：${missingCgModal.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_MODAL_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 模态命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.callback !== "function") errors.push(`01 模态命令 ${id} 没有 callback（是假命令）`);
+  }
+  {
+    notices.length = 0;
+    try {
+      await (plugin._commands ?? []).find((c) => c?.id === "bulk-props-undo")?.callback?.();
+      await settle(120);
+    } catch (e) {
+      errors.push(`01 模态命令 bulk-props-undo 执行即报错：${String(e)}`);
+    }
+    const msg = notices.map((n) => n?.message ?? String(n)).join(" | ");
+    if (!/没有可撤销的批量操作记录|已撤销/.test(msg)) {
+      errors.push(`01 撤销命令没给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
+    }
+  }
+  // 01 侧合计 65 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 早前内联 6（跨文档基准 3 + 排版整理 3）。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
     ...CG_ACTION_COMMANDS,
     ...CG_BACKEND_COMMANDS,
+    ...CG_MODAL_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

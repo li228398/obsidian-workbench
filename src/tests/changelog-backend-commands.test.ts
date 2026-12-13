@@ -49,18 +49,20 @@ test("后端表：17 条，id 唯一、文案带「更好的仓库：」前缀",
 
 test("后端表：不接的那几条确实不在表里（避免以后有人顺手加回来）", () => {
   const ids = new Set(CHANGELOG_BACKEND_COMMANDS.map((s: Spec) => s.id));
+  for (const id of ["chronicle-stats", "undo-last-outline-capture"]) {
+    assert.equal(ids.has(id), false, `${id} 依赖件未搬，不该出现在表里`);
+  }
+  // M3-79：这 7 条已接回，但落在 modal-commands.ts 的表里，不该又被塞回后端表
   for (const id of [
-    "chronicle-stats",
     "open-period-report",
     "open-time-travel",
     "time-travel-doc",
     "clear-time-travel-markers",
-    "undo-last-outline-capture",
     "bulk-props-current-file",
     "bulk-props-current-folder",
     "bulk-props-undo",
   ]) {
-    assert.equal(ids.has(id), false, `${id} 依赖件未搬，不该出现在表里`);
+    assert.equal(ids.has(id), false, `${id} 已在模态表（M3-79），不该重复出现在后端表`);
   }
 });
 

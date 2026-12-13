@@ -177,6 +177,13 @@ export interface ChangeSource {
     maxFilesPerCommit?: number;
     minShared?: number;
   }): Promise<import("./core/doc-neighborhood-build").CochangeIndex | null>;
+  /**
+   * 「时间旅行」：某日整库状态（legacy `models.ts:187`，M3-79 补）。
+   *
+   * 快照后端的实现叫 `getVaultStateAtDate`，旧主类在装配时把两者接成同一个：
+   * 这里保持旧接口的可选签名，`time-travel-modal` 用的就是 `src.getVaultStateAt?.(date)`。
+   */
+  getVaultStateAt?(date: string): Promise<VaultStateAtDate>;
 }
 
 /**

@@ -34,6 +34,8 @@ import { createNavApi } from "./nav.ts";
 import { createPhraseApi } from "./phrases.ts";
 import { createSnapshotApi } from "./snapshot.ts";
 import { attachChangelogBackend, type ChangelogBackendApi } from "./backend.ts";
+import { TimeTravelManager } from "../ports/01/ui/time-travel.ts";
+import type VaultChangelogLike from "../ports/01/main.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
 import type { LegacyChangelogHost } from "./types.ts";
 import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
@@ -242,6 +244,49 @@ export function createLegacyChangelogHost(
   );
   host.changeSource = backendApi.changeSource;
   host.snapshot = backendApi.snapshot;
+
+  /**
+   * M3-79：批量属性撤销栈（照抄旧主类 `main.ts:253-281`）。
+   *
+   * 只存内存、绝不落盘：撤销记录里是**文件全文快照**，落进 data.json 会污染设置桶。
+   * 深度取 `settings.bulkUndoDepth`（1–10，非法值回退 5），与旧实现同口径。
+   * `lastBulkRecord` / `lastBulkReq` 是栈顶的镜像 —— 旧代码里 dashboard 与模态读这两个字段。
+   */
+  host.bulkUndoStack = [];
+  const bulkUndoDepth = (): number => {
+    const s = (host.settings ?? {}) as { bulkUndoDepth?: unknown };
+    const n = Number(s.bulkUndoDepth);
+    if (!Number.isFinite(n)) return 5;
+    return Math.max(1, Math.min(10, Math.round(n)));
+  };
+  host.bulkUndoDepth = bulkUndoDepth;
+  const syncBulkTop = (): void => {
+    const top = host.bulkUndoStack?.[(host.bulkUndoStack?.length ?? 0) - 1];
+    host.lastBulkRecord = top ? top.record : null;
+    host.lastBulkReq = top ? top.req : null;
+  };
+  host.pushBulkUndo = (record, req) => {
+    const stack = host.bulkUndoStack ?? (host.bulkUndoStack = []);
+    stack.push({ record: record as never, req: req as never });
+    while (stack.length > bulkUndoDepth()) stack.shift();
+    syncBulkTop();
+  };
+  host.popBulkUndo = () => {
+    const top = host.bulkUndoStack?.pop() ?? null;
+    syncBulkTop();
+    return top ?? null;
+  };
+
+  /**
+   * M3-79：文档内时间旅行管理器（旧 `main.ts:573` `new TimeTravelManager(this)`）。
+   *
+   * 它读 `plugin.app` / `settings.editorTimeTravel*` / `changeSource` / `snapshot` 与
+   * `saveSettings()`，这些在 host 上都已是真值，所以直接把 host 当"长得像旧插件"的装配体传进去。
+   *
+   * **本批不注册 `timeTravelExtension`**（编辑器内的行内标记装饰）：那是编辑器通道的活，
+   * 与 01 的 doc-dup 扩展同一类。命令（打开模态 / 清除标记）不依赖装饰也能用。
+   */
+  host.timeTravel = new TimeTravelManager(host as unknown as VaultChangelogLike);
 
   return { host, backend: backendApi };
 }

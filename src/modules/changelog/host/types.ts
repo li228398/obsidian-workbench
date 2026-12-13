@@ -182,5 +182,33 @@ export interface LegacyChangelogHost {
    * 从这里引类型会把装配层和搬迁件绑死，后面换实现要动两处。
    */
   snapshot?: { dispose(): void | Promise<void> } | null;
+  /**
+   * 文档内「时间旅行」管理器（M3-79）。旧主类 `main.ts:573` 在 reconcile 之后
+   * `new TimeTravelManager(this)`，命令与 ribbon 都读 `plugin.timeTravel`。
+   * 类型只写命令真正用的三个方法：编辑器装饰扩展（`timeTravelExtension`）本批不注册。
+   */
+  timeTravel?: {
+    isEnabled(): boolean;
+    clearMarkers(path: string): Promise<boolean>;
+    setMarkersVisible(on: boolean): void;
+  } | null;
+  /**
+   * 批量属性/标签的**撤销栈**（M3-79，照抄 `main.ts:253-281`）。
+   *
+   * 旧实现是"最近 N 批"的栈（N = `settings.bulkUndoDepth`，默认 5），连按「撤销上次批量操作」
+   * 可逐批往回退。只存内存，绝不落盘（快照是全文，落盘会污染 data.json）。
+   */
+  bulkUndoStack?: Array<{
+    record: import("../ports/01/commands/bulk-props.ts").BulkUndoRecord;
+    req: import("../ports/01/commands/bulk-props.ts").BulkApplyRequest;
+  }>;
+  pushBulkUndo?(record: unknown, req: unknown): void;
+  popBulkUndo?(): {
+    record: import("../ports/01/commands/bulk-props.ts").BulkUndoRecord;
+    req: import("../ports/01/commands/bulk-props.ts").BulkApplyRequest;
+  } | null;
+  bulkUndoDepth?(): number;
+  lastBulkRecord?: import("../ports/01/commands/bulk-props.ts").BulkUndoRecord | null;
+  lastBulkReq?: import("../ports/01/commands/bulk-props.ts").BulkApplyRequest | null;
   [key: string]: unknown;
 }
