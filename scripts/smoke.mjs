@@ -291,6 +291,7 @@ class Plugin {
   // M3-48/49：编辑器侧能力（CM6 扩展 / 状态栏项）。视图之外的注册动作，
   // 真实 Obsidian 里随插件卸载自动清理；冒烟只收着，用来证明"装配根真的挂了"。
   registerEditorExtension(ext) { (this._editorExtensions ||= []).push(ext); return ext; }
+  registerEditorSuggest(suggest) { (this._editorSuggests ||= []).push(suggest); return suggest; }
   registerMarkdownPostProcessor(fn) { (this._postProcessors ||= []).push(fn); return fn; }
   addStatusBarItem() {
     const el = window.document.createElement("div");
@@ -741,6 +742,14 @@ const obsidianStub = {
   requestUrl: async () => ({ status: 200, text: "" }),
   moment: () => ({ format: () => "" }),
   MarkdownRenderer: { render: async () => {} },
+  // M3-54：自动补全的两个基类。`VaultCompletionSuggest extends EditorSuggest`、
+  // `CompletionManualModal extends SuggestModal` 都在**模块求值**时定类，
+  // 缺 `EditorSuggest` 就是同一句 "Class extends value undefined"，bundle 顶层直接崩。
+  // 冒烟不驱动弹窗（真机才验），只需要一个可被 extends 的壳。
+  EditorSuggest: class EditorSuggest {
+    constructor(app) { this.app = app; }
+    close() {}
+  },
   SuggestModal: Modal,
   FuzzySuggestModal: Modal,
   ButtonComponent: class {},
@@ -819,12 +828,21 @@ async function main() {
   const editorExts = plugin._editorExtensions?.length ?? 0;
   const statusItems = plugin._statusBarItems?.length ?? 0;
   if (editorExts < 9) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥9：A1 四组 + 03 五组装饰）`);
+  if ((plugin._editorSuggests?.length ?? 0) < 1) errors.push(`编辑器建议 0 个（自动补全 VaultCompletionSuggest 应挂 1 个；不注册时输入完全不弹且不报错）`);
   if ((plugin._postProcessors?.length ?? 0) < 2) errors.push(`阅读模式后处理器只挂了 ${plugin._postProcessors?.length ?? 0} 个（应 ≥2：01 行内块引用 + 02 callout 渲染管线）`);
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);
-  for (const need of ["mark-cross-doc-baseline", "rescan-cross-doc-baselines", "cancel-cross-doc-scan"]) {
+  for (const need of [
+    "mark-cross-doc-baseline",
+    "rescan-cross-doc-baselines",
+    "cancel-cross-doc-scan",
+    // M3-54：排版整理的三条命令是它**唯一**界面入口（模态只能从 open-linter 打开）
+    "open-linter",
+    "lint-current-note",
+    "undo-lint",
+  ]) {
     if (!cmdIds.includes(need)) errors.push(`命令 ${need} 未注册（跨文档基准没有入口）`);
   }
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -981,7 +999,7 @@ main()
   .catch((e) => { noteError("onload", e); })
   .finally(() => {
     const failed = results.filter((r) => !r.ok);
-    console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条 · 后处理器 ${plugin._postProcessors?.length ?? 0} 个`);
+    console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 建议 ${plugin._editorSuggests?.length ?? 0} 个 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条 · 后处理器 ${plugin._postProcessors?.length ?? 0} 个`);
     console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
     for (const r of results) {
       console.log(`${r.ok ? "  ok  " : "  FAIL"} ${r.id.padEnd(30)} 子节点 ${String(r.nodes).padStart(3)} · DOM ${String(r.htmlKB).padStart(4)}KB ${r.note ? "｜" + r.note : ""}`);

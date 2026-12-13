@@ -105,6 +105,10 @@ export default class WorkbenchPlugin extends Plugin {
       registerMarkdownPostProcessor: (callback) => {
         this.registerMarkdownPostProcessor(callback as never);
       },
+      // M3-54：编辑器建议（自动补全）。缺这条时实例在、输入时什么都不弹，且不报错
+      registerEditorSuggest: (suggest) => {
+        this.registerEditorSuggest(suggest as never);
+      },
     };
     this.host.register(
       createChangelogModule({ appPort: createChangelogAppPort(this.app), editor: changelogEditor }),

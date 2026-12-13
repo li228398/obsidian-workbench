@@ -257,6 +257,14 @@ export interface ChangelogEditorPort {
    * 把段落撑开（旧插件 2026-10-12 正是为此补的这条路）。编辑器侧扩展与它是两条独立的渲染通道。
    */
   registerMarkdownPostProcessor(callback: (el: HTMLElement, ctx: unknown) => void): void;
+  /**
+   * 编辑器建议注册（M3-54 加）：透传 `Plugin.registerEditorSuggest`。
+   *
+   * 自动补全靠这一条进生命周期 —— 旧插件 `main.ts:708` 附近 `this.registerEditorSuggest(this.completionSuggest)`。
+   * 少了它，`VaultCompletionSuggest` 类存在、实例也造了，但 Obsidian 根本不知道它的存在：
+   * 输入时**不会触发任何补全**，也没有任何报错。这是"搬了等于没搬"的又一例。
+   */
+  registerEditorSuggest(suggest: unknown): void;
 }
 
 /** 仓库变动模块需要的、由装配根造好再注入的服务 */

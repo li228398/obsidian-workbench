@@ -12,7 +12,7 @@
 // 每批都在同一个 441 行的文件里加字段、加方法，diff 全叠在一处，出问题也难定位到域。
 // 拆开后一批只动一个域文件 + 表里几行，回滚粒度也对得上。
 
-import type { DataAdapter } from "obsidian";
+import type { App, DataAdapter } from "obsidian";
 import type { ModuleContext } from "../../../core/modules/contract.ts";
 import type { ChangelogAppPort, ChangelogEditorPort } from "../public.ts";
 import { EventsStore } from "../ports/01/events.ts";
@@ -20,6 +20,9 @@ import type VaultChangelog from "../ports/01/main.ts";
 import { ChangelogStore } from "../ports/01/store.ts";
 import { DocDupManager } from "../ports/01/ui/doc-dup-decor.ts";
 import { FragmentIndexManager } from "../ports/01/ui/fragment-index.ts";
+import { LinterManager } from "../ports/01/commands/linter.ts";
+import { VaultCompletionSuggest } from "../ports/01/ui/completion-suggest.ts";
+import { normalizeCompletion, normalizeLinterSettings, DEFAULT_COMPLETION } from "../ports/01/settings.ts";
 import { createCollapseApi } from "./collapse.ts";
 import { createExportApi } from "./export.ts";
 import { createNavApi } from "./nav.ts";
@@ -38,8 +41,12 @@ export function createLegacyChangelogHost(
   editor?: ChangelogEditorPort,
 ): LegacyChangelogHost {
   const settings: LegacyChangelogHost["settings"] = {
-    // 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）
-    completion: { blockRefRender: true },
+    /**
+     * 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）。
+     * M3-54 起 `completion` 整份来自 STATE_FIELDS（`DEFAULT_COMPLETION`），下面循环会覆盖这一行；
+     * 留在这里只为让"字面量里一眼看得到 completion 存在"，真值以表为准。
+     */
+    completion: DEFAULT_COMPLETION,
     /**
      * M3-48：判重跟踪的扩展名（旧 `settings.ts:1124` 默认 `["md"]`）。
      * `DocDupManager.schedule()` 第一行就是 `settings.trackExtensions.includes(ext)` —— **没有 `?.`**，
@@ -55,6 +62,14 @@ export function createLegacyChangelogHost(
   for (const [field, { key, fallback }] of Object.entries(STATE_FIELDS)) {
     settings[field] = ctx.settings.state.get(key, fallback);
   }
+  /**
+   * 两组结构化设置再过一遍归一化（M3-54）：旧 data.json 里可能是**半截**对象
+   * （比如只有 `{enabled:true}` 没有 `autoMode`，或 completion 只有 `blockRefRender`）。
+   * 少了这步，`LinterManager` 读到 `cfg.autoMode === undefined` 就两种模式都不触发，
+   * 现象是"开关明明开着却从不整理"—— 不报错、最难查的那类。
+   */
+  settings.linter = normalizeLinterSettings(settings.linter);
+  settings.completion = normalizeCompletion(settings.completion);
 
   /**
    * 一次性把整张表写回状态桶。
@@ -110,6 +125,14 @@ export function createLegacyChangelogHost(
     ...createCollapseApi({ settings }),
     // 快照后端未搬：snapshot 恒 null（不是省键，仪表盘两处 `?.` 判空、缺省走 0 降级分支）
     snapshot: null,
+    /**
+     * 两件编辑器侧实例在下面「先有宿主再造」（构造器吃宿主自身，写进字面量就是循环引用）。
+     * 这里先占位：**不是恒 null**，紧接的几行就换成真实例；类型断言只为过字面量检查。
+     * `lastLintUndo` 按旧声明的初值就是 null。
+     */
+    linter: null as unknown as LegacyChangelogHost["linter"],
+    completionSuggest: null as unknown as LegacyChangelogHost["completionSuggest"],
+    lastLintUndo: null,
   };
 
   /**
@@ -127,6 +150,20 @@ export function createLegacyChangelogHost(
    */
   host.docDup = new DocDupManager(host as unknown as VaultChangelog);
   host.fragIndex = new FragmentIndexManager(host as unknown as VaultChangelog);
+
+  /**
+   * 编辑器侧两件（M3-54）：
+   *   · `LinterManager` 构造器会读一次当前活动笔记路径（`app.workspace.getActiveViewOfType`），
+   *     门面已含该方法，构造期安全；真正"会不会改文件"取决于 `settings.linter.enabled`（默认 false）。
+   *   · `VaultCompletionSuggest` 是 `EditorSuggest` 子类，`super(app)` 需要 App。门面给的是**白名单** app
+   *     （vault/metadataCache/workspace 的窄面），而本件实测只用 `metadataCache.fileToLinktext/getFileCache`、
+   *     `vault.adapter/cachedRead/getAbstractFileByPath/getMarkdownFiles` 六个成员 —— 全在白名单内。
+   *     仍然显式窄化 `as unknown as App` 并写在这里：**这是类型谎的唯一一处**，不许在别处复制。
+   *     注册（`registerEditorSuggest`）不在这里做，属插件生命周期，由模块经 ChangelogEditorPort 发起。
+   */
+  host.linter = new LinterManager(host as unknown as VaultChangelog);
+  host.completionSuggest = new VaultCompletionSuggest(app as unknown as App, host as unknown as VaultChangelog);
+  host.lastLintUndo = null;
 
   /**
    * 导出域（M3-17B）：同样"先有宿主再造"。四个成员在暂存区视图里都是硬调用。

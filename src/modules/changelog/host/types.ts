@@ -8,12 +8,21 @@
 import type { ChangelogAppPort } from "../public.ts";
 import type { EventsStore } from "../ports/01/events.ts";
 import type { ChangelogStore } from "../ports/01/store.ts";
+import type { LinterManager, LintUndoRecord } from "../ports/01/commands/linter.ts";
+import type { VaultCompletionSuggest } from "../ports/01/ui/completion-suggest.ts";
+import type { CompletionSettings, LinterSettings } from "../ports/01/settings.ts";
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
 export interface LegacyChangelogHost {
   readonly app: ChangelogAppPort;
   settings: Record<string, unknown> & {
-    completion?: { blockRefRender?: boolean };
+    /**
+     * 智能自动补全（M3-54）：块引用渲染开关也在这里（`blockRefRender`）。
+     * 旧件只读 `plugin.settings.completion?.xxx`，给整份 `CompletionSettings` 才满足它全部读取点。
+     */
+    completion?: CompletionSettings;
+    /** 排版整理（M3-54）：`LinterManager` 每次调度都整份读 */
+    linter?: LinterSettings;
     /**
      * 以下四项是 M3-17B 的导出域在装配层内部直接读的（视图侧读的是 `ports/01/main.ts` shim 的同名字段）。
      * 装配层自己也需要真形状：`settings.exportBatchFieldName as string` 这种断言一多，
@@ -47,6 +56,20 @@ export interface LegacyChangelogHost {
    * 由装配根经 ChangelogEditorPort 注入。
    */
   registerMarkdownPostProcessor(callback: (el: HTMLElement, ctx: unknown) => void): void;
+  /**
+   * 排版整理调度器（M3-54）：旧主类 `main.ts:361` 在 onload 里 `new LinterManager(this)`；
+   * 三个事件钩子（editor-change / active-leaf-change / vault modify）在旧 `main.ts:724/733/2236`。
+   * 构造器会读一次 `app.workspace.getActiveViewOfType(MarkdownView)`（门面已含），所以必须"先有宿主再造"。
+   */
+  linter: LinterManager;
+  /**
+   * 智能自动补全（M3-54）：`new VaultCompletionSuggest(app, plugin)`，旧 `main.ts:708` 附近
+   * `this.registerEditorSuggest(this.completionSuggest)`。它是 `EditorSuggest` 子类，
+   * **注册动作必须走 ChangelogEditorPort**（模块看不见 Plugin），本字段只提供实例。
+   */
+  completionSuggest: VaultCompletionSuggest;
+  /** 上一次排版的整篇快照（撤销用）。旧声明 `main.ts:308`，初值 null。 */
+  lastLintUndo: LintUndoRecord | null;
   /**
    * 01 的"打开某个视图"：旧名 `activateView`，映射到内核的 `navigate.openView`（未注册的 id 只记日志）。
    * 旧主类签名是 `async activateView(type, sidebar?): Promise<void>`，而阅读日历写

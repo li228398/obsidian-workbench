@@ -14,7 +14,7 @@
 // 写错的后果不是报错，而是"功能静默消失"（默认 true 写成 undefined = 关闭）。
 
 import { DEFAULT_CAPTURE_SETTINGS } from "../ports/01/capture-inbox.ts";
-import { DEFAULT_SETTINGS } from "../ports/01/settings.ts";
+import { DEFAULT_SETTINGS, DEFAULT_COMPLETION, DEFAULT_LINT_SETTINGS } from "../ports/01/settings.ts";
 
 export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
@@ -148,6 +148,15 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   exportBatchFieldName: { key: "changelog.export-batch-field-name", fallback: "文件导出批次" },
   exportBatchFieldEnabled: { key: "changelog.export-batch-field-enabled", fallback: false },
   exportBatchFieldKeep: { key: "changelog.export-batch-field-keep", fallback: 20 },
+
+  // 编辑器侧两组结构化设置（M3-54）。都**用户可改**（排版整理有自带模态、补全旧设置页），
+  // 所以必须进表，否则 saveSettings 的整表覆盖会把用户改动写丢。
+  // 默认值逐字取 01 settings.ts 的 DEFAULT_LINT_SETTINGS / DEFAULT_COMPLETION（连注释里的口径一起抄）：
+  //   · linter.enabled 默认 **false**（装上就改文件太危险，用户自己开）；
+  //   · completion.enabled 默认 true、scopes 已含 blockRef（块引用渲染开关也在这份里）。
+  // 设置控件只有 8 种、装不下 extraProps[] / scopes[] 这种结构化字段 → 面板暂未暴露，落状态桶保功能（同 staging 口径）。
+  linter: { key: "changelog.linter", fallback: DEFAULT_LINT_SETTINGS },
+  completion: { key: "changelog.completion", fallback: DEFAULT_COMPLETION },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

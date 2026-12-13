@@ -22,6 +22,12 @@ export class Vault {}
 export class MetadataCache {}
 export class Events {}
 export class Component {}
+// M3-54：`ui/completion-suggest.ts` 里 `class VaultCompletionSuggest extends EditorSuggest`、
+// `class CompletionManualModal extends SuggestModal`。类定义在**模块求值时就执行**，
+// 基类缺失 → "Class extends value undefined"，整个 bundle 连顶层都过不去（同 M3-52 的 MarkdownRenderChild）。
+// 只给空类：单测不驱动补全弹窗，冒烟只数注册数。
+export class EditorSuggest {}
+export class SuggestModal {}
 export class normalizePath {
   static normalizePath(p) {
     return p

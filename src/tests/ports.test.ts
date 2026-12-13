@@ -132,6 +132,9 @@ const RELOCATED_M3_44 = new Set([
   "01/ui/fragment-index.ts",
   "01/ui/block-ref-inline.ts",
   "01/ui/export-staging.ts",
+  // M3-54：智能自动补全的全库词表落盘口（旧 `.repo-dashboard/vault-words.json`）。
+  // 只改两行常量 + 一行 import，业务（分词/增量/序列化）一字未动。
+  "01/ui/completion-suggest.ts",
   "01/views/doc-dup-view.ts",
   "01/views/capture-inbox-view.ts",
   "01/views/changelog-dashboard-view.ts",

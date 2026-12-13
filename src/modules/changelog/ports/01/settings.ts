@@ -231,3 +231,338 @@ export function formatBytes(n: number): string {
   if (mb < 1024) return `${mb.toFixed(2)} MB`;
   return `${(mb / 1024).toFixed(2)} GB`;
 }
+
+// ---------------------------------------------------------------------------
+// M3-54 追加：智能自动补全 + 排版整理 两组设置（照旧 settings.ts:664-858 / 922-1056 抄）
+//
+// 为什么它们必须在这里：`ui/completion-suggest.ts` 与 `commands/linter.ts` 都写
+// `import … from "../settings"`，缺任何一项当场 TS2305；而 `normalize*` 是**运行期真用**的
+// （旧 data.json 没有该字段时按默认补齐，缺了就是 undefined 一路传下去）。
+// 仍然是老规矩：只抄**默认值 + 纯归一化函数**，不抄设置页/迁移/控件。
+// ---------------------------------------------------------------------------
+
+/** 智能自动补全的「范围」：勾选即启用，未勾选的 provider 不注册、不建索引。 */
+export type CompletionScopeId =
+  | "currentFile"
+  | "vault"
+  | "dictionary"
+  | "semantic"
+  | "frontmatterKey"
+  | "frontmatterValue"
+  | "tag"
+  | "searchTerm"
+  | "blockRef";
+
+/** 范围清单（设置页据此渲染多选；ready=false 表示 provider 尚未落地；icon 用于候选左侧图标）。 */
+export const COMPLETION_SCOPES: {
+  id: CompletionScopeId;
+  label: string;
+  desc: string;
+  /** 候选左侧图标（Lucide 名，与 Obsidian 内置图标同源） */
+  icon: string;
+  ready: boolean;
+}[] = [
+  {
+    id: "currentFile",
+    label: "当前文档",
+    desc: "正在编辑的这篇里的词与小节标题",
+    icon: "file-text",
+    ready: true,
+  },
+  {
+    id: "vault",
+    label: "全库",
+    desc: "全库笔记的词（含文件名与标题）；首次会后台建一次索引，之后按改动增量更新",
+    icon: "library",
+    ready: true,
+  },
+  {
+    id: "dictionary",
+    label: "自定义词典",
+    desc: "你指定的词典文件（可含 显示=>插入、别名、$END$ 光标位）；内置词典开箱可用",
+    icon: "book-open",
+    ready: true,
+  },
+  {
+    id: "semantic",
+    label: "语义实体（插件数据）",
+    desc: "最近改动 / 在读 / 收藏 / 待查片段 / 重要日期 —— Various Complements 给不出",
+    icon: "sparkles",
+    ready: true,
+  },
+  {
+    id: "frontmatterKey",
+    label: "frontmatter 键",
+    desc: "全库出现过的键名（不只当前文件）",
+    icon: "braces",
+    ready: true,
+  },
+  {
+    id: "frontmatterValue",
+    label: "frontmatter 值",
+    desc: "该键在全库的高频取值",
+    icon: "type",
+    ready: true,
+  },
+  { id: "tag", label: "标签", desc: "全库标签（含子标签）", icon: "hash", ready: true },
+  {
+    id: "searchTerm",
+    label: "搜索词",
+    desc: "搜索历史与保存的检索式（仅搜索框内）—— 需接管 Obsidian 搜索框，暂不落地",
+    icon: "search",
+    ready: false,
+  },
+  {
+    id: "blockRef",
+    label: "行内块引用",
+    desc: "打 @ 搜全库块并插入 [[文件#^锚点]]，正文里直接铺开引用内容（不撑成块级嵌入）",
+    icon: "link",
+    ready: true,
+  },
+];
+
+/** 范围 → 图标（候选列表左侧那枚，用来一眼区分来源）。 */
+export const COMPLETION_SCOPE_ICONS: Record<CompletionScopeId, string> = Object.fromEntries(
+  COMPLETION_SCOPES.map((s) => [s.id, s.icon]),
+) as Record<CompletionScopeId, string>;
+
+export interface CompletionSettings {
+  /** 总开关 */
+  enabled: boolean;
+  /** 启用的范围 */
+  scopes: CompletionScopeId[];
+  autoTrigger: boolean;
+  delayMs: number;
+  /** 最少几个字才触发（中文默认 2） */
+  minChars: number;
+  /** 输入法组字期间不弹（中文刚需） */
+  suppressDuringIme: boolean;
+  suppressInCodeBlock: boolean;
+  suppressInMath: boolean;
+  /** 行首命中这些前缀则不弹（| 分隔） */
+  suppressLinePrefixes: string;
+  /** 整行命中这些正则则不弹（每行一条） */
+  suppressLinePatterns: string;
+  maxSuggestions: number;
+  fuzzy: boolean;
+  minScore: number;
+  /** 各范围权重 0~1（用于排序第 5 维） */
+  scopeWeights: Record<CompletionScopeId, number>;
+  /** 语义补全的显式触发前缀（默认 /）；留空表示不用前缀触发 */
+  semanticPrefix: string;
+  /** 语义实体是否也参与普通输入的自动补全（默认否 —— 避免无差别打扰） */
+  semanticAutoTrigger: boolean;
+  /** 词典文件路径（每行一条，相对 vault 根） */
+  dictionaryPaths: string;
+  /** 内置词典（callout 片段 / frontmatter 模板…），保证开箱就有用 */
+  builtinDictionary: boolean;
+  /** 词典列分隔符（默认 |） */
+  dictionaryColDelim: string;
+  /** 显示文本 → 插入文本 的分隔符（默认 =>） */
+  dictionaryInsertDelim: string;
+  /** 插入后光标落点的占位符（默认 $END$） */
+  dictionaryCaretSymbol: string;
+  /** 块引用的显式触发前缀（默认 @）；留空表示不用前缀触发 */
+  blockRefPrefix: string;
+  /** 是否把 ![[文件#^锚点]] 在编辑器里渲染成引用正文（关掉则保持原生链接样式） */
+  blockRefRender: boolean;
+  /** 检测到 Various Complements 时自动让位（通用词范围不抢它的触发） */
+  yieldToVariousComplements: boolean;
+  forceOverride: boolean;
+  disableOnMobile: boolean;
+}
+
+export const DEFAULT_COMPLETION: CompletionSettings = {
+  enabled: true,
+  // 已落地：当前文档 + 全库 + 词典 + 语义 + frontmatter 键值 + 标签 + 块引用
+  scopes: [
+    "currentFile",
+    "vault",
+    "dictionary",
+    "semantic",
+    "frontmatterKey",
+    "frontmatterValue",
+    "tag",
+    "blockRef",
+  ],
+  autoTrigger: true,
+  delayMs: 120,
+  minChars: 1,
+  suppressDuringIme: true,
+  suppressInCodeBlock: true,
+  suppressInMath: true,
+  // `#` 必须留着：否则在「## 小节标题」里打字也会被弹补全
+  suppressLinePrefixes: ">|-|+|#",
+  suppressLinePatterns: "^---$|^\\|",
+  maxSuggestions: 8,
+  fuzzy: true,
+  minScore: 0.35,
+  scopeWeights: {
+    currentFile: 1,
+    semantic: 0.85,
+    frontmatterKey: 0.9,
+    frontmatterValue: 0.9,
+    searchTerm: 0.8,
+    dictionary: 0.7,
+    tag: 0.6,
+    vault: 0.5,
+    blockRef: 0.9,
+  },
+  semanticPrefix: "/",
+  semanticAutoTrigger: false,
+  blockRefPrefix: "@",
+  blockRefRender: true,
+  dictionaryPaths: "",
+  builtinDictionary: true,
+  dictionaryColDelim: "|",
+  dictionaryInsertDelim: "=>",
+  dictionaryCaretSymbol: "$END$",
+  yieldToVariousComplements: true,
+  forceOverride: false,
+  // 默认在手机端也启用（弹窗已限宽）；如不想要可在设置里打开「手机上禁用」。
+  disableOnMobile: false,
+};
+
+/** 兼容：旧 data.json 没有 completion 字段时按默认补齐（不报错、不丢用户已配项）。 */
+export function normalizeCompletion(raw: unknown): CompletionSettings {
+  const r = (raw ?? {}) as Partial<CompletionSettings>;
+  const scopes = Array.isArray(r.scopes) ? r.scopes : DEFAULT_COMPLETION.scopes;
+  return {
+    ...DEFAULT_COMPLETION,
+    ...r,
+    scopes: scopes.filter((s): s is CompletionScopeId =>
+      COMPLETION_SCOPES.some((x) => x.id === s),
+    ),
+    scopeWeights: { ...DEFAULT_COMPLETION.scopeWeights, ...(r.scopeWeights ?? {}) },
+  };
+}
+
+/** 修改时间属性的书写格式（`core/linter.ts` 的 `LintDateFormat`）。 */
+export type LintDateFormatSetting = "minute" | "datetime" | "date" | "iso";
+
+/** 「补充属性」一条：排版整理时自动补进 frontmatter 的自定义属性（可为空值）。 */
+export interface LintExtraPropSetting {
+  /** 属性名（frontmatter 顶层键）。 */
+  key: string;
+  /** 默认值；允许空串（写成 `键:`）。 */
+  value: string;
+  /** 已有该键时是否覆盖；false = 只补缺失（默认）。 */
+  overwrite: boolean;
+}
+
+/**
+ * 轻量排版整理（Linter）配置：空行规范化 + 写入修改时间属性，每条规则独立开关。
+ * 与「笔记体检」的分工：体检修 PDF 复制带来的乱格式（空格 / 断行），
+ * 这里修结构层面的排版（属性块与标题之间、标题与正文之间、连续空行、文末换行）。
+ */
+export interface LinterSettings {
+  /** 总开关：关掉后不再自动整理（手动命令仍可跑）。默认关 —— 装上就改文件太危险。 */
+  enabled: boolean;
+  /**
+   * 自动整理的触发时机：`"save"` 每次保存；`"exit"` 离开且这篇被编辑过时整篇整理。
+   * 默认 `"exit"`：没改过的笔记不动，不打断打字手感。
+   * ⚠️ 旧数据（没有 autoMode 字段）**一律落到 "exit"**，不再按 autoOnSave 反推。
+   */
+  autoMode: "save" | "exit";
+  /** @deprecated 仅用于旧数据兼容，已被 autoMode 取代。 */
+  autoOnSave: boolean;
+  /** 把文件修改时间写进 frontmatter 属性。 */
+  writeModified: boolean;
+  /** 把文件创建时间写进 frontmatter 属性（仅缺时补，不覆盖既有值）。 */
+  writeCreated: boolean;
+  /** 修改时间写入的属性名（默认 `modified`；与官方 Linter 同时装时建议错开）。 */
+  propName: string;
+  /** 创建时间写入的属性名（默认 `created`）。 */
+  createdPropName: string;
+  /** 时间书写格式，默认 `minute` = `YYYY-MM-DD HH:mm`。 */
+  dateFormat: LintDateFormatSetting;
+  /** 属性块（`---`）与正文 / 标题之间补一个空行。 */
+  blankAfterFrontmatter: boolean;
+  /** 正文结尾与下一个标题之间补一个空行。 */
+  blankBeforeHeading: boolean;
+  /** 标题与正文之间补一个空行。 */
+  blankAfterHeading: boolean;
+  /** 连续空行压成一个（跳过代码围栏）。 */
+  collapseBlankLines: boolean;
+  /** 文末恰好一个换行（缺了补、多了删）。 */
+  trailingNewline: boolean;
+  /** 删除行尾多余空格（保留 Markdown「行尾两空格 = 硬换行」的写法）。 */
+  trimTrailingSpaces: boolean;
+  /** 行内连续多个半角空格压成一个（保留行首缩进与行尾空白）。 */
+  collapseSpaces: boolean;
+  /** 额外补充的自定义属性（如 阅读状态；可空值）。默认空。 */
+  extraProps: LintExtraPropSetting[];
+  /** 忽略的文件夹（含子路径），点选添加。 */
+  ignoreFolders: string[];
+  /** 同时继承全局「忽略的文件夹」（追踪与后端分区里的那份）。 */
+  inheritGlobalIgnore: boolean;
+}
+
+export const DEFAULT_LINT_SETTINGS: LinterSettings = {
+  enabled: false,
+  autoMode: "exit",
+  autoOnSave: true,
+  writeModified: true,
+  writeCreated: true,
+  propName: "修改",
+  createdPropName: "创建",
+  dateFormat: "minute",
+  blankAfterFrontmatter: true,
+  blankBeforeHeading: true,
+  blankAfterHeading: true,
+  collapseBlankLines: true,
+  trailingNewline: true,
+  trimTrailingSpaces: true,
+  collapseSpaces: true,
+  extraProps: [],
+  ignoreFolders: [],
+  inheritGlobalIgnore: true,
+};
+
+/** 排版整理设置兜底：旧数据 / 半截数据逐字段补默认，保证每条规则都读得到布尔值。 */
+export function normalizeLinterSettings(raw: unknown): LinterSettings {
+  const s = (raw && typeof raw === "object" ? raw : {}) as Partial<LinterSettings>;
+  const bool = (v: unknown, d: boolean): boolean => (typeof v === "boolean" ? v : d);
+  const name = String(s.propName ?? DEFAULT_LINT_SETTINGS.propName).trim();
+  const folders = Array.isArray(s.ignoreFolders)
+    ? s.ignoreFolders.map((f) => String(f ?? "").trim()).filter(Boolean)
+    : [];
+  const fmt = s.dateFormat;
+  // 旧数据没有 autoMode：一律按新默认 "exit"（「退出笔记时整理」），
+  // 绝不把用户显式关掉的「保存后整理」又打开（旧逻辑反推 autoOnSave=false → "save" 的 bug）。
+  const autoMode: "save" | "exit" =
+    s.autoMode === "save" || s.autoMode === "exit" ? s.autoMode : DEFAULT_LINT_SETTINGS.autoMode;
+  return {
+    enabled: bool(s.enabled, DEFAULT_LINT_SETTINGS.enabled),
+    autoMode,
+    autoOnSave: bool(s.autoOnSave, DEFAULT_LINT_SETTINGS.autoOnSave),
+    writeModified: bool(s.writeModified, DEFAULT_LINT_SETTINGS.writeModified),
+    writeCreated: bool(s.writeCreated, DEFAULT_LINT_SETTINGS.writeCreated),
+    propName: name || DEFAULT_LINT_SETTINGS.propName,
+    createdPropName:
+      String(s.createdPropName ?? DEFAULT_LINT_SETTINGS.createdPropName).trim() ||
+      DEFAULT_LINT_SETTINGS.createdPropName,
+    dateFormat:
+      fmt === "minute" || fmt === "datetime" || fmt === "date" || fmt === "iso"
+        ? fmt
+        : DEFAULT_LINT_SETTINGS.dateFormat,
+    blankAfterFrontmatter: bool(s.blankAfterFrontmatter, DEFAULT_LINT_SETTINGS.blankAfterFrontmatter),
+    blankBeforeHeading: bool(s.blankBeforeHeading, DEFAULT_LINT_SETTINGS.blankBeforeHeading),
+    blankAfterHeading: bool(s.blankAfterHeading, DEFAULT_LINT_SETTINGS.blankAfterHeading),
+    collapseBlankLines: bool(s.collapseBlankLines, DEFAULT_LINT_SETTINGS.collapseBlankLines),
+    trailingNewline: bool(s.trailingNewline, DEFAULT_LINT_SETTINGS.trailingNewline),
+    trimTrailingSpaces: bool(s.trimTrailingSpaces, DEFAULT_LINT_SETTINGS.trimTrailingSpaces),
+    collapseSpaces: bool(s.collapseSpaces, DEFAULT_LINT_SETTINGS.collapseSpaces),
+    extraProps: Array.isArray(s.extraProps)
+      ? s.extraProps
+          .map((p) => ({
+            key: String(p?.key ?? "").trim(),
+            value: String(p?.value ?? ""),
+            overwrite: p?.overwrite === true,
+          }))
+          .filter((p) => p.key.length > 0)
+      : [],
+    ignoreFolders: folders,
+    inheritGlobalIgnore: bool(s.inheritGlobalIgnore, DEFAULT_LINT_SETTINGS.inheritGlobalIgnore),
+  };
+}

@@ -1,0 +1,146 @@
+/* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
+/* 入口：core/linter.ts, commands/linter.ts, ui/linter-modal.ts, ui/completion-suggest.ts · 命中类名 136 个 · 本轮新增规则 30 条（族内共 167 条，其余已在别的搬迁件里） · 变量 56 + 16 个 */
+/* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-vc-focus --p01-vc-radius-xs --p01-vc-fs-xs --p01-vc-space-2 --p01-vc-space-4 --p01-vc-space-6 --p01-vc-fs-2xs --p01-vc-radius-md --p01-vc-space-8 --p01-vc-moss --p01-vc-fs-md --p01-vc-space-xs --p01-vc-space-md --p01-vc-space-sm --p01-vc-radius-pill --p01-vc-clay-text --p01-vc-radius --p01-vc-space-10 --p01-vc-clay --p01-vc-moss-text --p01-vc-space-14 --p01-vc-space-12 --p01-vc-radius-lg --p01-vc-fs-lg --p01-vc-amber --p01-vc-shadow-1 --p01-ds-color-white --p01-vc-fs-xl --p01-vc-space-1 --p01-vc-shadow-3 --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-sediment --p01-vc-green --p01-vc-red --p01-vc-serif --p01-vc-head-font --p01-vc-fs-entry --p01-vc-font-ui */
+:root {
+  --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
+  --p01-vc-radius-xs: 4px;
+  --p01-vc-fs-xs: 11px;
+  --p01-vc-space-2: 2px;
+  --p01-vc-space-4: 4px;
+  --p01-vc-space-6: 6px;
+  --p01-vc-fs-2xs: 10px;
+  --p01-vc-radius-md: 6px;
+  --p01-vc-space-8: 8px;
+  --p01-vc-moss: #587a5f;
+  --p01-vc-fs-md: 12px;
+  --p01-vc-space-xs: var(--p01-vc-space-4);
+  --p01-vc-space-md: var(--p01-vc-space-10);
+  --p01-vc-space-sm: var(--p01-vc-space-6);
+  --p01-vc-radius-pill: 999px;
+  --p01-vc-clay-text: color-mix(in srgb, var(--p01-vc-clay) 62%, var(--text-normal));
+  --p01-vc-radius: 8px;
+  --p01-vc-space-10: 10px;
+  --p01-vc-clay: #a26653;
+  --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
+  --p01-vc-space-14: 14px;
+  --p01-vc-space-12: 12px;
+  --p01-vc-radius-lg: 10px;
+  --p01-vc-fs-lg: 13px;
+  --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p01-ds-color-white: #ffffff;
+  --p01-vc-fs-xl: 15px;
+  --p01-vc-space-1: 1px;
+  --p01-vc-shadow-3: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --p01-vc-mark-add-rgb: 46, 160, 67;
+  --p01-ds-font-meta: 11px;
+  --p01-ds-font-small: 12px;
+  --p01-ds-font-body: 14px;
+  --p01-ds-font-title: 15px;
+  --p01-ds-font-h1: 16px;
+  --p01-ds-space-1: 4px;
+  --p01-ds-space-2: 8px;
+  --p01-ds-space-3: 12px;
+  --p01-ds-space-4: 16px;
+  --p01-ds-radius-sm: 4px;
+  --p01-ds-radius-md: 6px;
+  --p01-ds-radius-card: 8px;
+  --p01-ds-radius-pill: 999px;
+  --p01-ds-color-moss: #587a5f;
+  --p01-ds-color-green: #3f7d59;
+  --p01-ds-color-amber: #e0a93b;
+  --p01-ds-color-slate: #66808f;
+  --p01-vc-xdup: #66808f;
+  --p01-vc-sediment: #a89063;
+  --p01-vc-green: #3f7d59;
+  --p01-vc-red: #d15656;
+  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
+  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+}
+/* ─── 笔记体检（格式校正 + 元数据修复）────────────────────── */
+.vc-nh-desc {
+	font-size: var(--p01-vc-fs-md); line-height: 1.65; color: var(--text-muted);
+	margin: 0 0 10px;
+}
+.vc-nh-opts { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); margin-bottom: 8px; }
+.vc-nh-opt {
+	display: flex; align-items: center; gap: var(--p01-vc-space-6); padding: 2px 0;
+	font-size: var(--p01-vc-fs-md); color: var(--text-normal); cursor: pointer;
+}
+.vc-nh-opt input { margin: 0; }
+.vc-nh-opt-sub { padding-left: 22px; color: var(--text-muted); cursor: default; }
+.vc-nh-scanrow { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.vc-nh-status {
+	font-size: var(--p01-vc-fs-md); line-height: 1.5; padding: 8px 10px; border-radius: var(--p01-vc-radius);
+	background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+}
+.vc-nh-list {
+	max-height: 42vh; overflow-y: auto; margin-top: 8px;
+	display: flex; flex-direction: column; gap: var(--p01-vc-space-4);
+}
+.vc-nh-head { display: flex; align-items: center; gap: var(--p01-vc-space-sm); flex-wrap: wrap; }
+.vc-nh-badge {
+	font-size: var(--p01-vc-fs-2xs); padding: 1px 6px; border-radius: var(--p01-vc-radius-pill);
+	border: 1px solid var(--background-modifier-border); color: var(--text-muted);
+}
+.vc-nh-badge.is-meta { color: var(--p01-vc-clay-text); border-color: color-mix(in srgb, var(--p01-vc-clay) 45%, transparent); }
+.vc-nh-badge.is-fmt { color: var(--p01-vc-moss-text); border-color: color-mix(in srgb, var(--p01-vc-moss) 45%, transparent); }
+.vc-nh-badge.is-done { color: var(--p01-vc-moss-text); }
+.vc-nh-path { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-normal); word-break: break-all; }
+.vc-nh-sample { margin-top: 4px; font-size: var(--p01-vc-fs-xs); line-height: 1.45; }
+.vc-nh-before { color: var(--text-faint); word-break: break-all; }
+.vc-nh-after { color: var(--p01-vc-moss-text); word-break: break-all; }
+.vc-nh-act { margin-top: 6px; display: flex; justify-content: flex-end; }
+.vc-nh-done { font-size: var(--p01-vc-fs-xs); color: var(--p01-vc-moss-text); }
+.vc-nh-more { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); padding: 4px 2px; }
+.vc-nh-foot { display: flex; justify-content: flex-end; gap: var(--p01-vc-space-8); margin-top: 12px; }
+/* 建议浮层里的单条建议 */
+.vc-completion-item {
+	display: flex; align-items: center; gap: var(--p01-vc-space-8);
+	padding: 4px 6px;
+}
+/* 来源图标：一眼分清「当前文档 / 全库 / 词典 / 语义 / 标签 / 块引用」（仿 Various Complements） */
+.vc-completion-icon {
+	flex: 0 0 auto;
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 16px; height: 16px;
+	color: var(--text-muted);
+}
+.vc-completion-icon svg {
+	width: 14px; height: 14px;
+}
+/* 占位提示（如「没有匹配的块」）：不出图标，只给一句说明，避免用户以为弹层坏了 */
+.vc-completion-none {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	padding: 2px 2px;
+}
+.vc-completion-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--p01-vc-space-1); }
+.vc-completion-text {
+	font-size: var(--font-ui-small); color: var(--text-normal);
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-completion-desc {
+	font-size: var(--p01-vc-fs-2xs); color: var(--text-faint);
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-completion-badge {
+	flex: 0 0 auto; font-size: var(--p01-vc-fs-2xs); color: var(--text-faint);
+	padding: 1px 6px; border-radius: var(--p01-vc-radius-pill);
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+}
+/* 建议浮层容器（2026-10-22，手机端启用补全后的配套限宽）。
+   `.suggestion-container` 是 Obsidian **全局共用**的容器（链接补全 / 快速切换 / 全局搜索都用它），
+   绝不能整体改宽高 —— 用 `:has()` 只命中「里面装的是本插件候选」的那一个。
+   手机端浮层若按原生宽度铺满，会连正在编辑的正文一起盖住；限到 92vw，并压一层高度，
+   避免候选多时顶到键盘上方把编辑器挤没。桌面窄窗口同样受益（不会顶出屏幕右边缘）。 */
+.suggestion-container:has(.vc-completion-item) {
+	max-width: min(520px, 92vw);
+}
+@media (max-width: 640px) {
+.vc-nh-list { max-height: 36vh; }
+}

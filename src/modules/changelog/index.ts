@@ -2,7 +2,9 @@
 // 业务代码逐字节复制进 ports/01/，这里只做三件事：造假插件、注册视图、记账。
 // "假插件"本身抽在 host.ts —— 它会长（每搬一个视图就可能多两三个字段），别把模块壳撑成杂物间。
 
-import type { WorkspaceLeaf } from "obsidian";
+import { LinterModal } from "./ports/01/ui/linter-modal.ts";
+import { undoLint } from "./ports/01/commands/linter.ts";
+import { Notice, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { UnderlineView } from "./ports/01/views/underline-view.ts";
 import { SyncRefsView } from "./ports/01/views/sync-refs-view.ts";
@@ -182,6 +184,78 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
             }
           }),
         );
+
+        /**
+         * M3-54 · A2-3：智能自动补全（IDE 式）+ 轻量排版整理（Linter）。
+         *
+         * 两件在旧插件里都是"主类上的一个实例 + 几个事件钩子"，量出来缺的完全不是算法
+         *（`core/completion.ts` 21.2KB、`core/linter.ts` 18.9KB 都已搬且字节一致），而是：
+         *   ① 补全要 `registerEditorSuggest` —— 不注册，实例在、输入时什么都不弹，**不报错**；
+         *   ② 整理要三个钩子：`editor-change` 标脏、`active-leaf-change` 决定"离开才整理"、
+         *      vault `modify` 走"保存即整理"；缺任一，开关打开也不会动；
+         *   ③ 两组的设置键必须进状态桶（`linter` / `completion`）+ 归一化，否则读到 undefined 静默不工作。
+         *
+         * 入口命令照旧 id 三条（`open-linter` / `lint-current-note` / `undo-lint`）：
+         * 旧插件里排版整理唯一的界面入口就是这三条命令，不接就没有任何办法打开那个模态。
+         */
+        const linter = host.linter;
+        const completion = host.completionSuggest;
+        editorPort.registerEditorSuggest(completion);
+        editorPort.onEditorChange((path) => {
+          // 标脏只认 Markdown（LinterManager.onEditorChange 自己也会再判一次 extension）
+          const file = host.app.vault.getAbstractFileByPath(path);
+          if (file) linter.onEditorChange(file as never);
+          // 补全：当前文档词表按文件增量重建（旧 main.ts:708 附近同款）
+          completion.markDirty(path);
+        });
+        editorPort.onActiveLeafChange(() => linter.onActiveLeafChange());
+        disposers.push(
+          ctx.events.on("file-changed", (e) => {
+            if (e.kind !== "modify" && e.kind !== "create") return;
+            const file = host.app.vault.getAbstractFileByPath(e.path);
+            if (!file) return;
+            if (e.kind === "modify") linter.onModify(file as never);
+            completion.markDirty(e.path);
+          }),
+        );
+
+        editorPort.registerCommand({
+          id: "open-linter",
+          name: "更好的仓库：排版整理（空行 / 修改时间属性）",
+          // 模态本体已搬（`ui/linter-modal.ts`），它 `extends ModalShell`，构造要 (app, plugin)。
+          // 静态 import 而不是 `import()`：插件是 CJS 单包，动态 import 要么被内联（等于静态）、
+          // 要么在真机上留下一个按相对路径找模块的分支 —— 后者在 Obsidian 里必然失败，不必留这个赌。
+          callback: () => {
+            new LinterModal(host.app as never, host as never).open();
+          },
+        });
+        editorPort.registerCommand({
+          id: "lint-current-note",
+          name: "更好的仓库：排版整理当前笔记",
+          editorCallback: (editor) => {
+            const file = host.app.workspace.getActiveFile();
+            if (!file) {
+              new Notice("请先打开一个 Markdown 笔记");
+              return;
+            }
+            void editor;
+            void linter
+              .run(file as never)
+              .then((ok) =>
+                new Notice(ok ? "已整理当前笔记" : "当前笔记无需整理"),
+              )
+              .catch((e: unknown) =>
+                new Notice(`整理失败：${String((e as Error)?.message ?? e)}`),
+              );
+          },
+        });
+        editorPort.registerCommand({
+          id: "undo-lint",
+          name: "更好的仓库：撤销上一次排版整理",
+          callback: () => {
+            void undoLint(host as never);
+          },
+        });
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

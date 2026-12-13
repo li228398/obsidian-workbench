@@ -17,6 +17,8 @@ import type { App, MarkdownPostProcessorContext } from "obsidian";
 import type { ChangeSource } from "./models";
 import type { DocDupManager } from "./ui/doc-dup-decor";
 import type { FragmentIndexManager } from "./ui/fragment-index";
+import type { LinterManager, LintUndoRecord } from "./commands/linter";
+import type { VaultCompletionSuggest } from "./ui/completion-suggest";
 import type {
   ReadingPlan,
   NoteGroup,
@@ -27,6 +29,8 @@ import type {
   SearchHistoryItem,
   CardBoxSettings,
   StagingSettings,
+  CompletionSettings,
+  LinterSettings,
 } from "./settings";
 
 export default interface VaultChangelog {
@@ -129,6 +133,10 @@ export default interface VaultChangelog {
     staging?: StagingSettings;
     /** 导出批次属性名（旧 `settings.exportBatchFieldName`，默认「文件导出批次」） */
     exportBatchFieldName?: string;
+    /** 排版整理设置（M3-54）：`LinterManager` 每次调度都读 `cfg.enabled` / `cfg.autoMode` */
+    linter?: LinterSettings;
+    /** 智能自动补全设置（M3-54）：`onTrigger` 第一屏就读 `enabled`/`scopes`/抑制表 */
+    completion?: CompletionSettings;
     [key: string]: any;
   };
   /**
@@ -185,5 +193,17 @@ export default interface VaultChangelog {
    */
   docDup: DocDupManager;
   fragIndex: FragmentIndexManager;
+  /**
+   * 排版整理调度器（M3-54）：`linter.run(file)` 被命令调、`onEditorChange` / `onActiveLeafChange`
+   * / `onModify` 被主类的三个事件钩子调（legacy `main.ts:724/733/2236`）。
+   */
+  linter: LinterManager;
+  /** 智能自动补全（M3-54）：`EditorSuggest` 子类，必须由装配根 `registerEditorSuggest` 挂进插件生命周期 */
+  completionSuggest: VaultCompletionSuggest;
+  /**
+   * 上一次排版整理的整篇原文快照（旧声明 `main.ts:308`）。
+   * 规则会改正文，所以撤销只能存整篇而不能只存属性；初值 null。
+   */
+  lastLintUndo: LintUndoRecord | null;
   [key: string]: any;
 }

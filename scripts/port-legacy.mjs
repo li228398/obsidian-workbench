@@ -121,6 +121,18 @@ const ADAPTED = new Set([
   "02/services/diagnosticService.ts", // M3-41 日志三合一：recordDiagnostic 改薄壳转 runtime-log；M3-52 补 pushDiagnosticContext
   "03/bookmark-store.ts", // M3-42 缓存收敛：收藏库备份落 cache/outline，不再落插件根
   "03/error-log.ts", // M3-41 日志三合一：存储下沉 core，本文件只留兼容壳
+  "01/core/audit-log.ts", // M3-44 缓存根迁出库根：audit.json 落 cache/changelog（新增 changelogCacheDir 引用）
+  "01/core/chronicle.ts", // M3-44 缓存根迁出库根：编年史目录默认 cache/changelog/chronicle
+  "01/core/log.ts", // M3-41 日志三合一：存储下沉 core/log，本文件只留 ErrorLogManager 兼容壳
+  "01/ui/error-log-panel.ts", // M3-41 日志三合一：面板转开 core/log/log-panel.ts
+  "01/core/date-range.ts", // M3-41 日志三合一顺手收编：改为 re-export core/util/date-range
+  "01/core/reading-session.ts", // M3-44 缓存根迁出库根：reading-sessions 落 cache/changelog
+  "01/ui/fragment-index.ts", // M3-44 缓存根迁出库根：fragment-index.json 落 cache/changelog
+  "01/core/doc-dup-cache.ts", // M3-44 缓存根迁出库根：doc-dup-cache.json 落 cache/changelog
+  "01/core/search-cache-store.ts", // M3-44 缓存根迁出库根：search-cache 落 cache/changelog
+  "01/events.ts", // M3-44 缓存根迁出库根：事件台账默认落 cache/changelog
+  "01/ui/block-ref-inline.ts", // M3-44 缓存根迁出库根：blockref-snapshots.json 落 cache/changelog
+  "01/ui/completion-suggest.ts", // M3-54 缓存根迁出库根：vault-words.json 落 cache/changelog
 ]);
 
 // 判定某文件是否被 shim 顶替：先查全局 SHIMMED（按 basename，如 settings.ts），
