@@ -33,10 +33,13 @@ function registeredViewTypes(): Set<string> {
 test("命令表：id 唯一，分组文案齐，总数 22", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 21, "本批应注册 21 条（视图 17 + 动作 4）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 22, "本批应注册 22 条（视图 17 + 动作 5）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
-    assert.ok(["打开", "切换", "采集", "复习", "整理"].includes(c.group), `命令「${c.id}」分组非法`);
+    assert.ok(
+      ["打开", "切换", "采集", "复习", "整理", "维护"].includes(c.group),
+      `命令「${c.id}」分组非法`,
+    );
   }
 });
 
@@ -52,8 +55,14 @@ test("命令表：每条视图命令都指向 index.ts 里真注册过的视图"
   }
 });
 
-test("命令表：动作命令只允许落在已接好的四类宿主能力上", () => {
-  const allowed = new Set(["add-block", "quick-capture-inbox", "quick-capture-memoria", "reply-draft"]);
+test("命令表：动作命令只允许落在已接好的宿主能力上", () => {
+  const allowed = new Set([
+    "add-block",
+    "quick-capture-inbox",
+    "quick-capture-memoria",
+    "reply-draft",
+    "export",
+  ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
     assert.ok(allowed.has(c.target.action), `命令「${c.id}」的动作「${c.target.action}」没有实现`);
@@ -118,4 +127,33 @@ test("执行：没有活动的 Markdown 编辑器时，新建高亮块要明说�
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(notices.length, 1);
   assert.match(notices[0], /请先打开一个 Markdown 文件/);
+});
+
+test("执行：导出命令落到 host.showExportModal；host 没接线时如实提示，不静默", () => {
+  let called = 0;
+  const notices: string[] = [];
+  const wired = {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, showExportModal: () => void (called += 1), app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  };
+  const spec = {
+    id: "highlight-blocks-export",
+    name: "导出 · 高亮块",
+    group: "维护",
+    target: { kind: "action", action: "export" },
+  } as never;
+  runCommand(spec, wired as never);
+  assert.equal(called, 1, "导出命令没有调到 host.showExportModal");
+  assert.equal(notices.length, 0);
+
+  // 未接线：必须有一条提示，而不是"点了没反应"
+  const unwired = {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  };
+  runCommand(spec, unwired as never);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /导出面板未接线/);
 });

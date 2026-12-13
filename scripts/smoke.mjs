@@ -609,6 +609,8 @@ let exportProbe = null;
 let docDupProbe = null;
 let searchProbe = null;
 let knowledgeProbe = null;
+// M3-62：导出面板真挂出来没有（命令 → host.showExportModal → body 容器）
+let exportModalProbe = false;
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -939,8 +941,8 @@ async function main() {
     if (!cmdIds.includes(need)) errors.push(`命令 ${need} 未注册（跨文档基准没有入口）`);
   }
 
-  // M3-60 B1：02 高亮块的命令目录本来是空的（legacy 靠 shim 删掉的 registerHighlightBlockCommands 填），
-  // 合一一来命令面板里 02 一条都没有。这里按 id 点名 21 条 = 17 条视图 + 4 条动作。
+  // M3-60 B1 / M3-62：02 高亮块的命令目录本来是空的（legacy 靠 shim 删掉的 registerHighlightBlockCommands 填），
+  // 合一一来命令面板里 02 一条都没有。这里按 id 点名 22 条 = 17 条视图 + 5 条动作（M3-62 增「导出」）。
   const KB_COMMANDS = [
     "highlight-blocks-open",
     "highlight-blocks-open-writing-desk",
@@ -963,6 +965,7 @@ async function main() {
     "highlight-blocks-quick-capture",
     "highlight-blocks-quick-note",
     "highlight-blocks-open-reply-draft",
+    "highlight-blocks-export",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -983,6 +986,21 @@ async function main() {
       errors.push(`legacy 前缀没被改写成当前插件 id：实收 ${JSON.stringify(app.commands.__calls)}`);
     }
   }
+
+  // M3-62：导出面板三个入口（命令面板 / 功能中枢卡片 / 浏览视图按钮）共用一个挂载器。
+  // 真开一次：命令 → host.showExportModal → body 上出现 #hb-export-modal-container。
+  // 只验"挂出来没有"，不验导出格式（那是纯函数，另有单测）。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-export");
+    await settle(400);
+    const modalEl = window.document.getElementById("hb-export-modal-container");
+    exportModalProbe = !!modalEl;
+    if (!modalEl) errors.push("导出命令点了没挂出面板（#hb-export-modal-container 不存在）");
+    else modalEl.remove();
+  } catch (e) {
+    errors.push(`导出面板打开抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
   for (const id of ids) {
@@ -1179,6 +1197,7 @@ main()
         `[smoke] 02 blocks 加载链：扫出 ${knowledgeProbe.blocks} 块 · 首块：${knowledgeProbe.first}`,
       );
     }
+    console.log(`[smoke] 02 导出面板：#hb-export-modal-container ${exportModalProbe ? "已挂出" : "没挂出"}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

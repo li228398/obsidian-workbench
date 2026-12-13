@@ -1,12 +1,12 @@
-// 02 的命令表（M3-60 · B1）
+// 02 的命令表（M3-60 · B1，M3-62 起增补）
 //
-// 背景：legacy 的 49 条命令全写在 `registerCommands.ts` 里，每条 callback 都是 `p.xxx()` ——
+// 背景：legacy 的 50 条命令全写在 `registerCommands.ts` 里，每条 callback 都是 `p.xxx()` ——
 // 而 `p` 是 `HighlightBlocksPlugin` 类实例，合一后**这个类根本不存在**。所以这里不是"搬文件"，
 // 是**重写一份入口表**：每条命令只映射到"新仓确实已经有了的能力"。
 //
 // 硬纪律（用户红线）：**不做假命令**。点了没反应的菜单项，比没有这一项更糟。
 // 所以本表只列「视图已注册」或「服务已接好」的条目，接不了的一律不注册，
-// 缺口如实记在 docs/81，而不是先注册一个空壳骗过冒烟。
+// 缺口如实记在 docs/81 §3 / docs/83，而不是先注册一个空壳骗过冒烟。
 //
 // 命令 id 沿用 legacy（`highlight-blocks-*`），这样用户原来的快捷键/肌肉记忆不用重学；
 // 实际全 id 会带新插件前缀 `obsidian-workbench:`，这一点在 docs/81 里写明。
@@ -26,7 +26,7 @@ interface ViewCommand {
 /** 动作类：走 host 上已接好的方法，或用动态 import 拉的模态 */
 interface ActionCommand {
   kind: "action";
-  action: "add-block" | "quick-capture-inbox" | "quick-capture-memoria" | "reply-draft";
+  action: "add-block" | "quick-capture-inbox" | "quick-capture-memoria" | "reply-draft" | "export";
 }
 
 export interface KnowledgeCommandSpec {
@@ -35,17 +35,17 @@ export interface KnowledgeCommandSpec {
   /** 沿用 legacy 文案，动作写在前面（「打开 · xxx」），命令面板里按动作聚类 */
   name: string;
   hotkeys?: { modifiers: string[]; key: string }[];
-  /** 命令面板里按分组排序用；与 COMMAND_GROUP_DICT 的「打开/切换/采集/复习/整理」同口径 */
-  group: "打开" | "切换" | "采集" | "复习" | "整理";
+  /** 命令面板里按分组排序用；与 COMMAND_GROUP_DICT 的「打开/切换/采集/复习/整理/维护」同口径 */
+  group: "打开" | "切换" | "采集" | "复习" | "整理" | "维护";
   target: ViewCommand | ActionCommand;
 }
 
 /**
  * 本批注册的命令。顺序即命令面板里的分组顺序。
  *
- * 覆盖 17 条视图跳转 + 4 条动作 = 21 条；legacy 的其余 29 条（实测 50 条 id，不是 48：
+ * 覆盖 17 条视图跳转 + 5 条动作 = 22 条；legacy 的其余 28 条（实测 50 条 id，不是 48：
  * 盘点脚本按 `reg({...})` 一种写法抽，漏了 'highlight-blocks-open-mine' / '-friend' 两条）
- * 按族记在 docs/81 §3，等它们依赖的服务搬进来再开（不是漏了，是**故意不注册**）。
+ * 按族记在 docs/81 §3 / docs/83，等它们依赖的服务搬进来再开（不是漏了，是**故意不注册**）。
  */
 export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
   // ---- 打开：主视图族 ----
@@ -187,15 +187,25 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "整理",
     target: { kind: "action", action: "reply-draft" },
   },
+
+  // ---- 维护 ----
+  {
+    id: "highlight-blocks-export",
+    name: "导出 · 高亮块",
+    group: "维护",
+    target: { kind: "action", action: "export" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
 export interface KnowledgeCommandDeps {
   /** 打开某个视图（模块拿的是 navigate 窄面） */
   openView(type: string): void;
-  /** 02 的宿主机（`openQuickCapture` / `app` / `blocks` 都在上面） */
+  /** 02 的宿主机（`openQuickCapture` / `showExportModal` / `app` / `blocks` 都在上面） */
   host: {
     openQuickCapture(target?: "inbox" | "memoria"): void;
+    /** M3-62：导出面板。缺了它三个入口都会静默跳过（软调用），所以这里也按可选写 */
+    showExportModal?(blocks?: readonly unknown[]): void;
     app: unknown;
     blocks: unknown;
   };
@@ -252,6 +262,11 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
       return;
     case "reply-draft":
       void runReplyDraft(deps);
+      return;
+    case "export":
+      // M3-62：host 上没有就如实说，不静默（软调用最容易变成"点了没反应也不报错"）
+      if (typeof deps.host.showExportModal === "function") deps.host.showExportModal();
+      else deps.notice("导出面板未接线（缺 host.showExportModal）");
       return;
   }
 }

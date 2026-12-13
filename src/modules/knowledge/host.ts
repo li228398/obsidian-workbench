@@ -144,6 +144,13 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   activateMineView(): void;
   /** 取 BlockService 实例（部分组件拿它直接读写缓存元数据，不是视图跳转） */
   getBlockService(): BlockService;
+  /**
+   * 导出面板（M3-62）。三个入口都在调它：命令面板 `highlight-blocks-export`、功能中枢
+   * 「导出高亮块」卡片（`entryGroups.ts:72`）、浏览视图导出按钮（`FileBrowseView.tsx:799`）——
+   * 后两个是 `p.showExportModal?.()` 软调用，host 上没这个方法就静默跳过、点了没反应。
+   * 不传 blocks 时导出全部。
+   */
+  showExportModal(blocks?: readonly HighlightBlock[]): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -284,6 +291,17 @@ export function createLegacyKnowledgeHost(
       void ctx.navigate.openView("mine-view");
     },
     getBlockService: () => blockService,
+    // ---- 导出面板（M3-62）----
+    // 动态 import：ExportModal 是 React 组件，静态 import 会把整棵 React 树拖进单测与命令表加载路径。
+    showExportModal: (blocks) => {
+      void import("./export-modal.tsx")
+        .then((m) => {
+          m.showKnowledgeExportModal(blocks ?? host.blocks);
+        })
+        .catch((e) => {
+          ctx.log(`导出面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+        });
+    },
   } ;
 
   // ---- 文档内渲染域（M3-52 / A2-1）----
