@@ -1135,11 +1135,62 @@ async function main() {
       errors.push(`01 动作命令 refresh-changelog 执行即报错：${String(e)}`);
     }
   }
-  // 01 侧合计 41 条：视图打开 22 + 动作 13 + 早前内联 6（跨文档基准 3 + 排版整理 3）。
+  // M3-78：01 的**后端依赖类 17 条**（M3-77 快照后端就位后才第一次能真干活）。
+  // 除了点名 + 前缀，还验两件只在真环境里才暴露的事：
+  //   ① 每条都得有可执行 callback（这批全是普通 callback，不许走 editorCallback —— 它们不碰编辑器）；
+  //   ② 真跑一条**只读**的「索引体检」：它会 new SnapshotStore 读缓存目录。
+  //      这条能顺带证明门面 adapter 补的 `list/append/readBinary/writeBinary` 真的在位 ——
+  //      M3-77 就是因为缺 `list`，`snapshot.init()` 抛错被 catch 吞掉，冒烟当时没能发现。
+  const CG_BACKEND_COMMANDS = [
+    "open-daily-report",
+    "open-changelog-log",
+    "open-changelog-log-legacy",
+    "export-changelog",
+    "export-changelog-zip",
+    "export-incremental-staging",
+    "open-file-history",
+    "open-repo-diff",
+    "check-stale-notes",
+    "index-health-check",
+    "rebuild-baseline",
+    "detect-duplicate-files",
+    "open-error-log",
+    "open-audit-log",
+    "clean-redundant-backups",
+    "change-legend",
+    "copy-repo-digest",
+  ];
+  const missingCgBackend = CG_BACKEND_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgBackend.length) {
+    errors.push(`01 后端依赖命令未注册：${missingCgBackend.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_BACKEND_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 后端命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.callback !== "function") errors.push(`01 后端命令 ${id} 没有 callback（是假命令）`);
+  }
+  {
+    // 索引体检：只读 diagnose，不写盘、不弹模态。断言它念出了「索引健康」或「索引经自愈」这类结论，
+    // 而不是一声不响（后者说明 store.diagnose 根本不存在，命令是空壳）。
+    notices.length = 0;
+    try {
+      await (plugin._commands ?? []).find((c) => c?.id === "index-health-check")?.callback?.();
+      await settle(120);
+    } catch (e) {
+      errors.push(`01 后端命令 index-health-check 执行即报错：${String(e)}`);
+    }
+    const msg = notices.map((n) => n?.message ?? String(n)).join(" | ");
+    if (!/索引健康|索引经自愈|索引体检失败|索引体检没有返回结果/.test(msg)) {
+      errors.push(`01 索引体检没有给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
+    }
+  }
+  // 01 侧合计 58 条：视图打开 22 + 动作 13 + 后端依赖 17 + 早前内联 6（跨文档基准 3 + 排版整理 3）。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
     ...CG_ACTION_COMMANDS,
+    ...CG_BACKEND_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

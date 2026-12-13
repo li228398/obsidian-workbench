@@ -42,6 +42,20 @@ export interface ChangelogAppPort {
        * 且 catch 里还要 `remove(tmp)` 收尾。同属插件缓存目录内的文件动作。
        */
       remove(path: string): Promise<void>;
+      /**
+       * M3-78 增（这一条是**补漏**，不是新能力）：快照后端真的在用这四个，而上游白名单只开了
+       * exists/read/write/stat/mkdir/rename/remove —— 缺了它们的后果不是报文错，而是 `snapshot.init()`
+       * 在 `adapter.list` 处抛 `not a function`，被 `host/backend.ts` 的 `.catch` 吞掉，
+       * 表现成"后端已接上、但索引永远空、热力图只有今天"。M3-77 的冒烟就是这样被蒙过去的。
+       *
+       * 四者的动作范围：`list` 扫全库（只读目录树，不读内容）、`append` 写增量 journal、
+       * `readBinary`/`writeBinary` 读写快照 blob —— 全部落在插件自己的 `cache/changelog/` 缓存根下，
+       * 与笔记写入无关。
+       */
+      append(path: string, data: string): Promise<void>;
+      list(path: string): Promise<{ files: string[]; folders: string[] }>;
+      readBinary(path: string): Promise<ArrayBuffer>;
+      writeBinary(path: string, data: ArrayBuffer): Promise<void>;
     };
     getMarkdownFiles(): TFile[];
     cachedRead(file: TFile): Promise<string>;
@@ -160,6 +174,10 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         mkdir: (path) => app.vault.adapter.mkdir(path),
         rename: (oldPath, newPath) => app.vault.adapter.rename(oldPath, newPath),
         remove: (path) => app.vault.adapter.remove(path),
+        append: (path, data) => app.vault.adapter.append(path, data),
+        list: (path) => app.vault.adapter.list(path),
+        readBinary: (path) => app.vault.adapter.readBinary(path),
+        writeBinary: (path, data) => app.vault.adapter.writeBinary(path, data),
       },
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
       cachedRead: (file) => app.vault.cachedRead(file),

@@ -81,6 +81,19 @@ export class SuggestModal {}
  * 动作批的 `createInCaptureBox` 会牵到它，所以补一个空类；单测不驱动下拉。
  */
 export class AbstractInputSuggest {}
+/**
+ * M3-78：`backends/snapshot-store.ts` 是 `import { DataAdapter, normalizePath } from "obsidian"`
+ * —— `DataAdapter` 是**值导入**（旧代码用它做 `instanceof` 判"本地文件系统适配器"），
+ * TS 不会擦掉。缺这个导出，单测在模块求值期就报 "does not provide an export named"。
+ * 单测不驱动真实适配器，所以是空类。
+ */
+export class DataAdapter {}
+/** 同上：`ui/export.ts` 判"绝对路径导出目录"时用 `instanceof FileSystemAdapter` */
+export class FileSystemAdapter extends DataAdapter {
+  getBasePath() {
+    return ""
+  }
+}
 export class normalizePath {
   static normalizePath(p) {
     return p

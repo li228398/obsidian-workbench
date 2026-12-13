@@ -46,6 +46,7 @@ import {
 import type { ChangelogServices } from "./public.ts";
 import { registerChangelogViewCommands } from "./commands.ts";
 import { registerChangelogActionCommands } from "./actions.ts";
+import { registerChangelogBackendCommands } from "./backend-commands.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -315,6 +316,28 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           },
         );
         ctx.log(`命令就位 · 01 动作类 ${registeredActions} 条`);
+
+        /**
+         * M3-78：**后端依赖类 16 条**（快照后端 M3-77 就位后才第一次能真干活）。
+         *
+         * 与动作批分开的理由：这批的失败模式是"后端没就绪 / 存储目录里没数据"，
+         * 而不是"业务函数调错"。所以统一走 `srcOf(deps)` 判空 + 照抄 legacy 的「后端未就绪」文案，
+         * 不做"没后端就静默返回"。
+         *
+         * 仍然**不注册**的（见 `backend-commands.ts` 文件头的逐条理由）：`chronicle-stats`（账本写入侧没接）、
+         * `open-period-report`（模态没搬）、时间旅行三条（`TimeTravelManager` 没搬）、
+         * `undo-last-outline-capture`（`outlineCapture` 没搬）、`bulk-props-*`（撤销栈没搬）。
+         */
+        const registeredBackend = registerChangelogBackendCommands(
+          (command) => editorPort.registerCommand(command),
+          {
+            host,
+            getView: (type) => host.app.workspace.getLeavesOfType(type)[0]?.view,
+            notice: (message, timeout) => new Notice(message, timeout),
+            openView: (view, opts) => ctx.navigate.openView(view, opts),
+          },
+        );
+        ctx.log(`命令就位 · 01 后端依赖类 ${registeredBackend} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新
