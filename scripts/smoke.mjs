@@ -190,6 +190,7 @@ class Setting {
   setName() { return this; }
   setDesc() { return this; }
   setHeading() { return this; }
+  setClass(cls) { this._cls = cls; return this; }
   addText(cb) { cb(this._input()); return this; }
   addTextArea(cb) { cb(this._input()); return this; }
   addToggle(cb) { cb({ setValue() { return this; }, onChange() { return this; } }); return this; }
@@ -916,6 +917,16 @@ async function main() {
       if (typeof roots !== "string") errors.push(`设置区 numbering-roots 默认应为字符串，实为 ${typeof roots}`);
     }
     if (!(plugin._tabs ?? []).length) errors.push(`addSettingTab 未调用（「设置 → 工作台」页不存在）`);
+    // 真跑一次设置页渲染：`render.ts` 里任何一个控件方法在真机缺失都是"整页白屏"，
+    // registry 有 section 不等于画得出来（addColor / addSlider 这类差异只有真渲染才暴露）。
+    try {
+      const tab = plugin._tabs?.[0];
+      tab?.display?.();
+      const rows = tab?.containerEl?.querySelectorAll?.("div")?.length ?? 0;
+      if (rows < 6) errors.push(`设置页渲染后容器里只有 ${rows} 个 div（6 项都该画出 Setting）`);
+    } catch (e) {
+      errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
+    }
   }
   // M3-55：正文划线三档是 **body 上的类/变量**，不注册任何东西，但也没有任何视图会因为缺它而报错 ——
   // 现象只是「文档标记」视图字号/行数永远默认、正文 `<u>` 永远实线。这里直接查 body。
