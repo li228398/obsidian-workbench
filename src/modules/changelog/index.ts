@@ -29,6 +29,7 @@ import { StagingView } from "./ports/01/views/staging-view.ts";
 import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
+import type { LegacyChangelogHost } from "./host.ts";
 import { applyUnderlineStyle } from "./host/underline.ts";
 import { docDupExtension } from "./ports/01/ui/doc-dup-decor.ts";
 import type { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
@@ -44,6 +45,9 @@ import {
   scheduleBlockRefRefresh,
 } from "./ports/01/ui/block-ref-inline.ts";
 import type { ChangelogServices } from "./public.ts";
+import type { SettingsSection } from "../../core/settings/types.ts";
+import type { AutoOrganizeSettings } from "./ports/01/settings.ts";
+import { DEFAULT_NUMBERING_CONFIG } from "./ports/01/core/auto-number.ts";
 import { registerChangelogViewCommands } from "./commands.ts";
 import { registerChangelogActionCommands } from "./actions.ts";
 import { registerChangelogBackendCommands } from "./backend-commands.ts";
@@ -54,11 +58,19 @@ import { registerChangelogEditorCommands } from "./editor-commands.ts";
 
 let disposers: Array<() => void> = [];
 
+import { CHANGELOG_SETTINGS_SECTION, bindSettingsProjection } from "./settings-section.ts";
+
+
+
 export function createChangelogModule(services: ChangelogServices): WorkbenchModule {
   return {
     id: "changelog",
     label: MODULE_LABEL.changelog,
     order: MODULE_ORDER.changelog,
+    /** M3-83：01 的设置区（只放编号与整理的关键项，见 CHANGELOG_SETTINGS_SECTION 注释） */
+    settingsSection(): SettingsSection {
+      return CHANGELOG_SETTINGS_SECTION;
+    },
     onload(ctx: ModuleContext): void {
       disposers = [];
 
@@ -67,6 +79,9 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       // 否则卸载后 vault 事件还在、`ensureBaseline` 的 debounce 还活着，实机重载会看到重复写入。
       const { host, backend } = createLegacyChangelogHost(ctx, services.appPort, services.editor);
       disposers.push(() => backend.dispose());
+
+      // M3-83：设置区的值在"读的那一刻"投影到宿主（编号根等），见 bindSettingsProjection 的注释
+      bindSettingsProjection(host, ctx);
 
       /**
        * M3-48 · A1-1：编辑器侧首个能力落地 —— 本文重复片段底色 + 状态栏计数。

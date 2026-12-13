@@ -895,6 +895,28 @@ async function main() {
   if ((plugin._editorSuggests?.length ?? 0) < 1) errors.push(`编辑器建议 0 个（自动补全 VaultCompletionSuggest 应挂 1 个；不注册时输入完全不弹且不报错）`);
   if ((plugin._postProcessors?.length ?? 0) < 2) errors.push(`阅读模式后处理器只挂了 ${plugin._postProcessors?.length ?? 0} 个（应 ≥2：01 行内块引用 + 02 callout 渲染管线）`);
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
+  // M3-83：01 设置区必须真的被统一设置页收到。
+  // 模块里写了 `settingsSection()` 但 `host.sections()` 漏收 / 注册在 store 之后 —— 都是一行之差，
+  // 页面上表现为"设置里根本没有这一栏"，而其它 250 条测试全绿。
+  {
+    const reg = plugin.registry;
+    const secs = typeof reg?.list === "function" ? reg.list() : [];
+    const sec = secs.find((s) => s?.id === "changelog");
+    if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
+    else if ((sec.items ?? []).length !== 6) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 6：编号五项 + 整理台一项）`);
+    }
+    const store = plugin.store;
+    if (!store) {
+      errors.push(`store 未挂（设置区无法读写）`);
+    } else {
+      const seg = store.get("changelog", "numbering-max-segment");
+      if (seg !== 99) errors.push(`设置区 numbering-max-segment 默认应为 99，实为 ${String(seg)}`);
+      const roots = store.get("changelog", "numbering-roots");
+      if (typeof roots !== "string") errors.push(`设置区 numbering-roots 默认应为字符串，实为 ${typeof roots}`);
+    }
+    if (!(plugin._tabs ?? []).length) errors.push(`addSettingTab 未调用（「设置 → 工作台」页不存在）`);
+  }
   // M3-55：正文划线三档是 **body 上的类/变量**，不注册任何东西，但也没有任何视图会因为缺它而报错 ——
   // 现象只是「文档标记」视图字号/行数永远默认、正文 `<u>` 永远实线。这里直接查 body。
   {

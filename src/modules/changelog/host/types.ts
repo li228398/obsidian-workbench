@@ -10,7 +10,7 @@ import type { EventsStore } from "../ports/01/events.ts";
 import type { ChangelogStore } from "../ports/01/store.ts";
 import type { LinterManager, LintUndoRecord } from "../ports/01/commands/linter.ts";
 import type { VaultCompletionSuggest } from "../ports/01/ui/completion-suggest.ts";
-import type { CompletionSettings, LinterSettings } from "../ports/01/settings.ts";
+import type { CompletionSettings, LinterSettings, AutoOrganizeSettings } from "../ports/01/settings.ts";
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
 export interface LegacyChangelogHost {
@@ -45,6 +45,12 @@ export interface LegacyChangelogHost {
     /** 导出目录（旧默认「仓库变动导出」）与存储目录（旧默认 `.repo-dashboard`），设置面板搬前用默认 */
     exportDir?: string;
     storageDir?: string;
+    /**
+     * 整理与编号（M3-81 补：此前只在内存，`saveSettings` 整表覆盖后重启回默认）。
+     * M3-83 起这个属性在装配后由 `bindSettingsProjection` 改写成 getter（读的时刻取设置区），
+     * 名字仍须显式写出，否则索引签名会把它吞成 unknown，读 `.numbering` 全部报 TS18046。
+     */
+    autoOrganize?: AutoOrganizeSettings;
   };
   /**
    * 旧主类的 `saveSettings` 是 async：搬迁件会写 `void this.plugin.saveSettings().then(() => this.render())`。

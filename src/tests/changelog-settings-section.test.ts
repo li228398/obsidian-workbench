@@ -1,0 +1,163 @@
+// M3-83 单测：01 的设置区（接进统一设置框架）+ 设置 → 宿主的单向直读。
+//
+// 这批要守的不是"表结构好看"，而是三件容易退化的性质：
+//   ① 设置区的每个 key、每个 kind 都是 `core/settings` 真支持的那 8 种（多一个控件名等于渲染期炸）；
+//   ② 键必须与 `store` 的声明一致 —— `store.set` 对未声明键直接抛错，拼错一个字母就是"改了不保存"；
+//   ③ 投影是**读时现算**：改键之后立刻读宿主的 `settings.autoOrganize` 就得是新值，
+//      中间不许有"要重启/要保存才生效"的第二份副本（M3-55 划线样式的坑不能再踩）。
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { installTestHooks } from "./helpers/test-hooks.mjs";
+
+installTestHooks();
+
+const { CHANGELOG_SETTINGS_SECTION, parseRoots, bindSettingsProjection } = await import(
+  "../modules/changelog/settings-section.ts"
+);
+const { SettingsStore } = await import("../core/settings/store.ts");
+const { DEFAULT_NUMBERING_CONFIG } = await import("../modules/changelog/ports/01/core/auto-number.ts");
+
+const KINDS = ["toggle", "text", "textarea", "number", "slider", "dropdown", "color", "button"];
+
+function makeStore(): InstanceType<typeof SettingsStore> {
+  return new SettingsStore({}, [CHANGELOG_SETTINGS_SECTION], async () => {});
+}
+
+/** 真 store 包一层，默认值走 schema 回落 —— 与运行期 `ctx.settings` 的行为一致 */
+function makeCtx(store: InstanceType<typeof SettingsStore>) {
+  return {
+    settings: {
+      get: (key: string) => store.get("changelog", key),
+      set: (key: string, value: unknown) => store.set("changelog", key, value),
+    },
+  } as never;
+}
+
+function makeHost(overrides: Record<string, unknown> = {}) {
+  return {
+    settings: {
+      autoOrganize: {
+        rules: [{ id: "r1" }],
+        numbering: { ...DEFAULT_NUMBERING_CONFIG, roots: ["来自桶的根"] },
+        maxMoves: 200,
+      },
+      ...overrides,
+    },
+  } as never;
+}
+
+test("设置区：id 为 changelog，6 项，key 唯一且全是小写连字符", () => {
+  assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 6);
+  const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
+  assert.equal(new Set(keys).size, keys.length, "key 有重复");
+  for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
+});
+
+test("设置区：kind 全在 core/settings 支持的 8 种之内，number 项带 min/max/step", () => {
+  for (const item of CHANGELOG_SETTINGS_SECTION.items) {
+    assert.ok(KINDS.includes(item.kind), `${item.key} 的 kind 不受支持：${item.kind}`);
+    if (item.kind === "number") {
+      assert.equal(typeof item.min, "number", `${item.key} 缺 min`);
+      assert.equal(typeof item.max, "number", `${item.key} 缺 max`);
+      assert.equal(typeof item.step, "number", `${item.key} 缺 step`);
+    }
+  }
+});
+
+test("设置区：默认值与 legacy 一致（重算开 / 手动重算关 / 上限 99 / 分隔符空 / 移动 200）", () => {
+  const store = makeStore();
+  assert.equal(store.get("changelog", "numbering-renumber-on-move"), true);
+  assert.equal(store.get("changelog", "numbering-renumber-on-manual-move"), false);
+  assert.equal(store.get("changelog", "numbering-max-segment"), 99);
+  assert.equal(store.get("changelog", "numbering-separator"), "");
+  assert.equal(store.get("changelog", "organize-max-moves"), 200);
+  assert.equal(store.get("changelog", "numbering-roots"), "");
+});
+
+test("设置区：键都已在 store 声明，写入不抛错并回读一致", async () => {
+  const store = makeStore();
+  for (const item of CHANGELOG_SETTINGS_SECTION.items) {
+    if (item.kind === "button") continue;
+    await assert.doesNotReject(
+      () => store.set("changelog", item.key, item.default),
+      `${item.key} 写入被拒（说明未在 section 里声明）`,
+    );
+  }
+  await store.set("changelog", "numbering-max-segment", 128);
+  assert.equal(store.get("changelog", "numbering-max-segment"), 128);
+});
+
+test("parseRoots：逐行去空、去重、去首尾斜杠、忽略纯空白行", () => {
+  assert.deepEqual(parseRoots("01 工作区\n\n /02 资料库/ \r\n01 工作区\n   \n03/04 "), [
+    "01 工作区",
+    "02 资料库",
+    "03/04",
+  ]);
+  assert.deepEqual(parseRoots(""), []);
+  assert.deepEqual(parseRoots("  \n\t\n"), []);
+});
+
+test("投影：编号根留空时交回 core 自动发现（保留桶里的值），不写成空数组", () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  assert.deepEqual(host.settings.autoOrganize.numbering.roots, ["来自桶的根"]);
+});
+
+test("投影：设置区填了编号根就以设置区为准，且是解析后的数组", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  await store.set("changelog", "numbering-roots", "10 项目\n20 归档\n10 项目");
+  assert.deepEqual(host.settings.autoOrganize.numbering.roots, ["10 项目", "20 归档"]);
+});
+
+test("投影：改键后立刻读到新值，不需要保存或重启（单向直读）", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+
+  await store.set("changelog", "numbering-renumber-on-move", false);
+  await store.set("changelog", "numbering-renumber-on-manual-move", true);
+  await store.set("changelog", "numbering-max-segment", 999);
+  await store.set("changelog", "numbering-separator", " ");
+  await store.set("changelog", "organize-max-moves", 500);
+
+  const s = host.settings.autoOrganize;
+  assert.equal(s.numbering.renumberOnMove, false);
+  assert.equal(s.numbering.renumberOnManualMove, true);
+  assert.equal(s.numbering.maxSegment, 999);
+  assert.equal(s.numbering.separator, " ");
+  assert.equal(s.maxMoves, 500);
+});
+
+test("投影：搬迁件整份写回（capture-rules-modal）只换 base，设置区五项仍说了算", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+
+  await store.set("changelog", "numbering-max-segment", 42);
+  host.settings.autoOrganize = {
+    rules: [{ id: "新规则" }, { id: "另一条" }],
+    numbering: { ...DEFAULT_NUMBERING_CONFIG, roots: ["模态写进来的根"] },
+    maxMoves: 999,
+  };
+
+  const s = host.settings.autoOrganize;
+  assert.equal(s.rules.length, 2, "rules 应来自整份写回");
+  assert.equal(s.maxMoves, 200, "maxMoves 由设置区决定，不被整份写回覆盖");
+  assert.equal(s.numbering.maxSegment, 42, "maxSegment 由设置区决定");
+  assert.deepEqual(s.numbering.roots, ["模态写进来的根"], "根留空时回落到整份写回值");
+});
+
+test("投影：读的是快照，改返回值不会污染 base（避免搬迁件误改内部状态）", () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  const first = host.settings.autoOrganize;
+  first.numbering.maxSegment = 7;
+  assert.equal(host.settings.autoOrganize.numbering.maxSegment, 99);
+});
