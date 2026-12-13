@@ -44,6 +44,14 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // 02 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`blocks` 先只读（见 host.ts）
       const host = createLegacyKnowledgeHost(ctx, services);
 
+      // M3-61：把运行期面交回装配根 —— 01 仍按旧插件习惯点查
+      // `app.plugins.plugins['obsidian-highlight-blocks'].blocks`，别名层靠这份对象读到真数据。
+      try {
+        services.onRuntime?.(host);
+      } catch (e) {
+        ctx.log(`运行期面交接失败（01 的"已安装"判断会退回未装）：${e instanceof Error ? e.message : String(e)}`);
+      }
+
       // M3-52 / A2-1：文档内渲染管线 + callout 皮肤。
       //
       // 这两步的顺序有讲究：**先注样式、再挂后处理器**。post processor 里会立刻读

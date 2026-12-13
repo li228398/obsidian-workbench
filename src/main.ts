@@ -13,7 +13,8 @@ import { ViewRegistry } from "./core/views/registrar.ts";
 import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
-import { installLegacyCommandBridge } from "./core/legacy-identity.ts";
+import { installLegacyCommandBridge, installLegacyPluginAliases } from "./core/legacy-identity.ts";
+import type { KnowledgeRuntimeFacade } from "./modules/knowledge/public.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
 import type { ChangelogEditorPort } from "./modules/changelog/public.ts";
 import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
@@ -44,6 +45,8 @@ export default class WorkbenchPlugin extends Plugin {
   private readonly views = new ViewRegistry();
   private loadMs: Array<{ id: string; ms: number }> = [];
   private disposeLegacyBridge: (() => void) | null = null;
+  private disposeLegacyAliases: (() => void) | null = null;
+  private knowledgeRuntime: KnowledgeRuntimeFacade | null = null;
 
   async onload(): Promise<void> {
     // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
@@ -138,7 +141,7 @@ export default class WorkbenchPlugin extends Plugin {
       registerEvent: (ref) => {
         this.registerEvent(ref as never);
       },
-      // M3-60：02 的 49 条命令此前一条都没注册（shim 只留了纯数据目录）。
+      // M3-60：02 的 50 条命令此前一条都没注册（shim 只留了纯数据目录）。
       // 命令也走这条通道 —— 模块不持有 Plugin 本体，只拿"注册这个动作"。
       registerCommand: (command) => {
         this.addCommand(command as never);
@@ -149,8 +152,20 @@ export default class WorkbenchPlugin extends Plugin {
         appPort: createKnowledgeAppPort(this.app),
         manifest: this.manifest,
         editor: knowledgeEditor,
+        // M3-61：02 宿主建好后交一份运行期面出来，供下面的"旧插件安装态"别名使用
+        onRuntime: (runtime) => {
+          this.knowledgeRuntime = runtime;
+        },
       }),
     );
+
+    // M3-61：01 判断"高亮块插件装没装"是点查 `app.plugins.plugins['obsidian-highlight-blocks']`，
+    // 合一后这个键永远不存在 → 首页把已安装显示成未装、卡片全走"去安装"。
+    // 别名只对**点查**生效（枚举仍只有真实插件，避免重复卸载）；facade 懒取，02 未 onload 时读到 null。
+    this.disposeLegacyAliases = installLegacyPluginAliases(this.app, ["obsidian-highlight-blocks"], {
+      facade: () => this.knowledgeRuntime,
+      manifest: this.manifest,
+    });
 
     const missing = MODULE_IDS.filter((id) => !this.host.registeredIds().includes(id));
     if (missing.length) throw new Error(`模块未注册：${missing.join(", ")}`);
@@ -301,6 +316,9 @@ export default class WorkbenchPlugin extends Plugin {
   }
 
   async onunload(): Promise<void> {
+    this.disposeLegacyAliases?.();
+    this.disposeLegacyAliases = null;
+    this.knowledgeRuntime = null;
     this.disposeLegacyBridge?.();
     this.disposeLegacyBridge = null;
     uninstallLogCapture();

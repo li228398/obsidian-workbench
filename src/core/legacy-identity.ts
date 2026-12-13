@@ -65,3 +65,64 @@ export function installLegacyCommandBridge(app: unknown, selfId: string): Dispos
     }
   };
 }
+
+/**
+ * 装"旧插件已安装"的别名（M3-61）。
+ *
+ * 01 判断高亮块插件装没装是 `!!app.plugins.plugins['obsidian-highlight-blocks']`，
+ * 合一后这个键永远不存在 —— 首页会把"已安装"显示成未安装，卡片全走"去安装"分支。
+ *
+ * 做法是给 `app.plugins.plugins` / `manifests` 各包一层 Proxy：
+ * - **点查**（`plugins[legacyId]`、`in`）返回 facade，于是安装态成立、`plugin.blocks` 读到真数据；
+ * - **枚举**（`Object.keys` / `for…in` / 遍历卸载）仍然只看到真实插件 —— 别名不会让 Obsidian
+ *   误把同一个实例卸载两次；
+ * - 真实装了旧插件时**优先真实插件**，不遮蔽；
+ * - facade 由调用方惰性提供，模块还没 onload 时返回 null（此时仍视为未装，不假装成功）。
+ */
+export interface LegacyAliasOptions {
+  /** 惰性取值：02 模块 onload 之后才会有真对象 */
+  facade: () => unknown;
+  /** `app.plugins.manifests[legacyId]` 返回什么（一般就是本插件 manifest） */
+  manifest: unknown;
+}
+
+export function installLegacyPluginAliases(
+  app: unknown,
+  legacyIds: readonly string[],
+  options: LegacyAliasOptions,
+): Dispose {
+  const manager = (app as { plugins?: Record<string, unknown> } | undefined)?.plugins as
+    | { plugins?: Record<string, unknown>; manifests?: Record<string, unknown> }
+    | undefined;
+  if (!manager || typeof manager !== "object") return () => {};
+
+  const ids = legacyIds.filter((id) => typeof id === "string" && id);
+  if (!ids.length) return () => {};
+
+  const realPlugins = manager.plugins ?? {};
+  const realManifests = manager.manifests ?? {};
+  const hit = (key: string | symbol) => typeof key === "string" && ids.includes(key);
+  const wrap = (target: Record<string, unknown>, value: () => unknown) => {
+    const proxy = new Proxy(target, {
+      get(t, key, receiver) {
+        if (hit(key) && !Reflect.has(t, key)) return value();
+        return Reflect.get(t, key, receiver);
+      },
+      has(t, key) {
+        if (hit(key)) return true;
+        return Reflect.has(t, key);
+      },
+    });
+    return proxy;
+  };
+
+  const pluginsProxy = wrap(realPlugins, () => options.facade());
+  const manifestsProxy = wrap(realManifests, () => options.manifest);
+  manager.plugins = pluginsProxy;
+  manager.manifests = manifestsProxy;
+
+  return () => {
+    if (manager.plugins === pluginsProxy) manager.plugins = realPlugins;
+    if (manager.manifests === manifestsProxy) manager.manifests = realManifests;
+  };
+}

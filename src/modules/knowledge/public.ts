@@ -191,6 +191,17 @@ export interface KnowledgeCommandDefinition {
   callback: () => unknown;
 }
 
+/** 02 在运行期对外露的最小面（只给装配层的"旧插件安装态"别名用，见 M3-61）。
+ *  刻意**不**包含 `getCrossStats` / `openCrossView` / `settings` —— 本仓还没有这些实现，
+ *  伪造一个空实现会让 01 以为"门面在"而走错分支；缺了它们 01 会自己退回命令桥（现在能落地）。 */
+export interface KnowledgeRuntimeFacade {
+  readonly blocks: readonly unknown[];
+  openQuickCapture?(target?: "inbox" | "memoria"): unknown;
+  activateFieldManorView?(): unknown;
+  activateMineView?(): unknown;
+  getBlockService?(): unknown;
+}
+
 /** 知识花园模块需要的、由装配根造好再注入的服务 */
 export interface KnowledgeServices {
   /** App 门面：02 搬迁件那句 `plugin.app.vault…` 的唯一收口 */
@@ -202,4 +213,10 @@ export interface KnowledgeServices {
    * 与 01 的 `ChangelogServices.editor` 同口径——测试里不必造 Plugin。
    */
   readonly editor?: KnowledgeEditorPort;
+  /**
+   * 运行期门面回收口（可选）：模块 onload 建好宿主后交一份出来，
+   * 装配根用它给 `app.plugins.plugins['obsidian-highlight-blocks']` 装别名。
+   * 不提供时别名读到 null，01 那边仍按"未安装"处理（不假装）。
+   */
+  readonly onRuntime?: (runtime: KnowledgeRuntimeFacade) => void;
 }

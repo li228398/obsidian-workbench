@@ -693,6 +693,9 @@ const app = {
       return true;
     },
   },
+  // M3-61：01 的 isPluginEnabled / pluginOf 都点查 `app.plugins.plugins[旧插件 id]`。
+  // 替身必须有这一层，别名装没装上才验得出来（真实 Obsidian 里这层一定存在）。
+  plugins: { plugins: {}, manifests: {}, enabledPlugins: new Set() },
   keymap: {},
   fileManager: { processFrontMatter: async () => {}, renameFile: async () => {} },
   setting: { open() {}, openTabById() {} },
@@ -1071,6 +1074,20 @@ async function main() {
         const blocks = leaf.view?.plugin?.blocks ?? [];
         knowledgeProbe = { blocks: blocks.length, first: (blocks[0]?.content ?? "").replace(/\s+/g, " ").slice(0, 40) };
         if (blocks.length < 2) failedKnowledge = true;
+
+        // M3-61：01 判断"高亮块插件装没装"点查旧插件 id。别名必须指向 02 的真实运行期面，
+        // 且 blocks 与宿主同一份 —— 否则首页会显示"已安装但 0 块"，比未安装更误导。
+        const alias = app.plugins?.plugins?.["obsidian-highlight-blocks"];
+        if (!alias) {
+          errors.push("旧插件安装态别名没装上（01 首页会把已安装显示成未安装、卡片全走「去安装」）");
+        } else if (!Array.isArray(alias.blocks)) {
+          errors.push("别名 facade 的 blocks 不是数组（01 的块统计会全 0）");
+        } else if (alias.blocks.length !== blocks.length) {
+          errors.push(`别名 blocks 数与宿主不一致：别名 ${alias.blocks.length} / 宿主 ${blocks.length}`);
+        }
+        if (app.plugins?.manifests?.["obsidian-highlight-blocks"]?.id !== "obsidian-workbench") {
+          errors.push("别名 manifests 没指向本插件（01 的 pluginDir 会算到不存在的旧目录）");
+        }
       }
 
       // 量"这个视图到底画出来没有"。
