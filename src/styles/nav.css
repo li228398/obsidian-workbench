@@ -3,6 +3,9 @@
 
 .wb-nav-modal {
   width: min(680px, 92vw);
+  /* 统一暖纸底（--wb-c-paper-warm）：导航是全插件共用入口，先在这里把纸底立住；
+     彩色只留给圆点/浅底/按钮，不铺面。 */
+  background: var(--wb-c-paper-warm);
 }
 
 .wb-nav__tabs {
