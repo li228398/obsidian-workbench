@@ -12,7 +12,11 @@
 
 import { MODULE_ORDER, type ModuleContext } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
-import type { AutoOrganizeSettings, ChangeRulerSettingsFields } from "./ports/01/settings.ts";
+import type {
+  AutoOrganizeSettings,
+  BlockOpsSettingsFields,
+  ChangeRulerSettingsFields,
+} from "./ports/01/settings.ts";
 import { DEFAULT_NUMBERING_CONFIG } from "./ports/01/core/auto-number.ts";
 import type { LegacyChangelogHost } from "./host/types.ts";
 
@@ -198,6 +202,84 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       desc: "用命令「总览条 · 把选中内容标为搜索命中」后，全文命中处在条上标蓝点（可点击跳转）。",
       default: true,
     },
+    // ── M3-86：块操作七项（旧设置页「🧩 块操作」组，`settings.ts:3254-3407`）──
+    // 总开关**默认关**是旧件原意（"v1 默认关"）。这里必须留入口，否则用户没有任何办法打开它。
+    {
+      key: "block-ops-enabled",
+      label: "块操作（行首手柄）",
+      kind: "toggle",
+      group: "块操作",
+      desc: "鼠标悬停某行行首出现手柄，点它弹出动作条（复制 / 剪切 / 删除 / 缩进 / 编辑块内容…）。默认关。",
+      default: false,
+    },
+    {
+      key: "block-ops-desktop-style",
+      label: "桌面手柄位置",
+      kind: "dropdown",
+      group: "块操作",
+      desc: "row = 画在段落行首（借首行缩进的位置，正文零位移）；gutter = 左侧独立一带。移动端恒为行首。",
+      default: "row",
+      options: [
+        { value: "row", label: "行首（默认）" },
+        { value: "gutter", label: "左侧独立带" },
+      ],
+    },
+    {
+      key: "block-ops-mobile-handles",
+      label: "移动端手柄显示",
+      kind: "dropdown",
+      group: "块操作",
+      desc: "仅在触摸设备生效。all = 视口内每块都画（默认，始终可见更好点）；current = 只画当前块；off = 不画。",
+      default: "all",
+      options: [
+        { value: "all", label: "每块都画（默认）" },
+        { value: "current", label: "只画当前块" },
+        { value: "off", label: "不画" },
+      ],
+    },
+    {
+      key: "block-ops-handle-trigger",
+      label: "触摸触发时机",
+      kind: "dropdown",
+      group: "块操作",
+      desc: "release = 抬手才开（默认，防手指划过就弹菜单）；press = 按下即开（响应最快但易误触）。",
+      default: "release",
+      options: [
+        { value: "release", label: "抬手才开（默认）" },
+        { value: "press", label: "按下即开" },
+      ],
+    },
+    {
+      key: "block-ops-handle-tap",
+      label: "淡档手柄轻点行为",
+      kind: "dropdown",
+      group: "块操作",
+      desc: "open = 轻点就弹动作条（默认）；cursor = 轻点只把光标放进这一块（把「轻点」还给正文，第二次轻点才开条）。",
+      default: "open",
+      options: [
+        { value: "open", label: "弹动作条（默认）" },
+        { value: "cursor", label: "只落光标" },
+      ],
+    },
+    {
+      key: "block-ops-select-limit",
+      label: "多选块数上限",
+      kind: "number",
+      group: "块操作",
+      desc: "连选（shift+点手柄 / 移动端长按）最多能选几块。旧默认 200，最小 20。",
+      default: 200,
+      min: 20,
+      max: 1000,
+      step: 10,
+    },
+    {
+      key: "block-ops-confirm-delete",
+      label: "删除块前二次确认",
+      kind: "toggle",
+      group: "块操作",
+      desc: "多块删除与单块删除都会先问一次。默认开 —— 关掉后删错了只能靠 Ctrl/Cmd+Z。",
+      default: true,
+    },
   ],
 };
 
@@ -308,6 +390,58 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
       enumerable: true,
       get: read,
       /** 旧设置页写的是这个对象本身；写进来就丢弃（真值在设置区，写回是为了不让旧件报错） */
+      set() {
+        /* no-op：设置区是唯一写入点 */
+      },
+    });
+  }
+
+  /**
+   * 块操作（M3-86）：八个键的读时现算投影。
+   *
+   * 要紧的是 `blockOpsEnabled` —— 它**默认关**（旧件"v1 默认关"），不投影的话 host 上永远是
+   * STATE_FIELDS 的 fallback false，用户在设置页打开开关也读不到 → 手柄永远不出现，
+   * 表现为"开关是假的"。
+   *
+   * `blockOpsGuideSeen` 不投影：它是"引导看过"的**标记**，由 block-guide 自己写 + saveSettings，
+   * 投影成只读会把那次写入吞掉（下次进编辑器又弹一遍）。
+   */
+  const blockRead = (key: string, fallback: unknown): unknown => {
+    const v = ctx.settings.get<unknown>(key);
+    return v === undefined ? fallback : v;
+  };
+  const blockProps: Array<[keyof BlockOpsSettingsFields, string, () => unknown]> = [
+    ["blockOpsEnabled", "block-ops-enabled", () => blockRead("block-ops-enabled", false) === true],
+    [
+      "blockOpsDesktopStyle",
+      "block-ops-desktop-style",
+      () => (blockRead("block-ops-desktop-style", "row") === "gutter" ? "gutter" : "row"),
+    ],
+    ["blockOpsMobileHandles", "block-ops-mobile-handles", () => {
+      const v = blockRead("block-ops-mobile-handles", "all");
+      return v === "current" || v === "off" ? v : "all";
+    }],
+    [
+      "blockOpsHandleTrigger",
+      "block-ops-handle-trigger",
+      () => (blockRead("block-ops-handle-trigger", "release") === "press" ? "press" : "release"),
+    ],
+    [
+      "blockOpsHandleTap",
+      "block-ops-handle-tap",
+      () => (blockRead("block-ops-handle-tap", "open") === "cursor" ? "cursor" : "open"),
+    ],
+    ["blockOpsSelectLimit", "block-ops-select-limit", () => {
+      const n = Number(blockRead("block-ops-select-limit", 200));
+      return Number.isFinite(n) && n >= 20 ? Math.round(n) : 200;
+    }],
+    ["blockOpsConfirmDelete", "block-ops-confirm-delete", () => blockRead("block-ops-confirm-delete", true) !== false],
+  ];
+  for (const [prop, , read] of blockProps) {
+    Object.defineProperty(host.settings, prop, {
+      configurable: true,
+      enumerable: true,
+      get: read,
       set() {
         /* no-op：设置区是唯一写入点 */
       },

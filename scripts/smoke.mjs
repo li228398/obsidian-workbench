@@ -918,8 +918,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 16) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 16：编号五项 + 整理台一项 + 变更总览条十项）`);
+    else if ((sec.items ?? []).length !== 23) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 23：编号五项 + 整理台一项 + 变更总览条十项 + 块操作七项）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -942,14 +942,16 @@ async function main() {
       if (!navBtn) errors.push("设置页左侧没有 changelog 导航按钮（切不到 01 的区）");
       navBtn?.click?.();
       const rows = tab?.containerEl?.querySelectorAll?.("div")?.length ?? 0;
-      // 16 项 + 3 组头（编号 / 整理台 / 变更总览条）+ 头部（h3 + desc）已远超 16；
+      // 23 项 + 4 组头（编号 / 整理台 / 变更总览条 / 块操作）+ 头部（h3 + desc）已远超 23；
       // 阈值取 16 是为了"少一项就报"，而不是钉死 jsdom 的节点细节。
-      if (rows < 16) errors.push(`设置页 changelog 区渲染后只有 ${rows} 个 div（16 项都该画出 Setting）`);
+      if (rows < 23) errors.push(`设置页 changelog 区渲染后只有 ${rows} 个 div（23 项都该画出 Setting）`);
       const groups = [...(tab?.containerEl?.querySelectorAll?.(".wb-settings-group") ?? [])].map((n) => n.textContent ?? "");
       if (!groups.includes("变更总览条")) errors.push(`设置页没有「变更总览条」分组（实有：${groups.join(" / ")}）`);
-      // 更硬的一条：渲染 changelog 区时真的 new 了 16 个 Setting（替身会 append，DOM 里也数得到）
+      // M3-86：块操作七项必须有入口 —— 总开关默认关，没有这个分组就等于这个功能永远开不出来。
+      if (!groups.includes("块操作")) errors.push(`设置页没有「块操作」分组（实有：${groups.join(" / ")}）`);
+      // 更硬的一条：渲染 changelog 区时真的 new 了 23 个 Setting（替身会 append，DOM 里也数得到）
       const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-      if (settingsDrawn < 16) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 16）`);
+      if (settingsDrawn < 23) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 23）`);
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
@@ -1478,8 +1480,23 @@ async function main() {
       errors.push(`change-ruler-pin-nav 执行即报错：${String(e)}`);
     }
   }
-  // 01 侧合计 103 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
-  //                   + 编号整理与领域 10 + 编辑器侧 4 + 诊断与清理 4 + 变更总览条 9 + 早前内联 6。
+  // 块操作两条（M3-86）：同样全靠 `getStrip` 之外的通道 —— 命令本身只做"取活动编辑器 → 开弹窗"，
+  // 但手柄 CM6 扩展 `blockHandleExtension` 与首次引导 `maybeShowBlockGuide` 都在注册时挂上，
+  // 通道（services.editor）缺失就整段不注册。所以：①两条命令在且都是 editorCallback；②默认关时
+  // 不抛（弹窗自己会提示先开开关）。设置区七项另在设置页断言里数。
+  const CG_BLOCK_COMMANDS = ["block-ops-current", "block-edit-current"];
+  const missingCgBlock = CG_BLOCK_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgBlock.length) {
+    errors.push(`01 块操作命令未注册：${missingCgBlock.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_BLOCK_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 块操作命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.editorCallback !== "function") errors.push(`01 块操作命令 ${id} 没有 editorCallback（它是编辑器侧命令）`);
+  }
+  // 01 侧合计 105 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
+  //                   + 编号整理与领域 10 + 编辑器侧 4 + 诊断与清理 4 + 变更总览条 9 + 块操作 2 + 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
@@ -1491,6 +1508,7 @@ async function main() {
     ...CG_MAIN_EDITOR_COMMANDS,
     ...CG_DIAGNOSTIC_COMMANDS,
     ...CG_CHANGE_RULER_COMMANDS,
+    ...CG_BLOCK_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

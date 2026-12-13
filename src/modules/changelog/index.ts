@@ -56,6 +56,10 @@ import { registerChangelogCurationCommands } from "./curation-commands.ts";
 import { registerChangelogOrganizeCommands } from "./organize-commands.ts";
 import { registerChangelogEditorCommands } from "./editor-commands.ts";
 import {
+  CHANGELOG_BLOCK_COMMANDS,
+  registerChangelogBlockCommands,
+} from "./block-commands.ts";
+import {
   CHANGELOG_DIAGNOSTIC_COMMANDS,
   registerChangelogDiagnosticCommands,
 } from "./diagnostic-commands.ts";
@@ -476,6 +480,19 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         } else {
           ctx.log("变更总览条未启用：宿主上没有 changeRuler 实例（九条命令一并跳过）");
         }
+
+        /**
+         * 第十段 · M3-86：块操作 —— 两条命令 + 手柄扩展 + 首次引导同批。
+         *
+         * 与第九段同理：命令只是"取块 → 开条"，呈现全在 block-handle 的 CM6 扩展上。
+         * 扩展不注册 → 命令能开条但正文没有手柄，"已选 N 块"也画不出标记。
+         * 旧主类 `main.ts:592-645` 就是三段挨着写的。
+         *
+         * `blockOpsFocus*`（当前块聚焦高亮）与 `SelectionMenuHost`（移动端选段即弹）**不在这里**：
+         * 前者是主类 `applyBlockOpsFocus()` 往编辑器根挂类，后者独立于块操作 —— 各另批。
+         */
+        const registeredBlock = registerChangelogBlockCommands(host, ctx, editorPort);
+        ctx.log(`命令就位 · 01 块操作 ${registeredBlock} 条（含手柄 CM6 扩展与首次引导）`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

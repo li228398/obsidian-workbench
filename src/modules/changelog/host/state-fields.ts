@@ -208,6 +208,23 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   // 书签是**数据**不是配置（按文件路径存 {line,text}[]），旧件写它后立刻 `saveSettings()`。
   // 放进表是为了让那次整表覆盖能把它带回桶里 —— 不进去等于"书签加完重开就没"。
   changeRulerBookmarks: { key: "changelog.change-ruler-bookmarks", fallback: {} },
+
+  // ── M3-86：块操作七键（桌面手柄 / 移动端手柄 / 触发时机 / 轻点行为 / 多选上限 / 删除确认 / 首次引导）──
+  // 旧设置页在「🧩 块操作」组（`settings.ts:1309-1317`）。`block-actions.ts` 每次开条都直接读
+  // `plugin.settings.blockOpsEnabled`（没有 `?.`），不进表 → 恒 undefined → 命令只会弹
+  // 「块操作当前是关闭的」，看起来像没做。
+  //
+  // 总开关旧默认 **false**（"v1 默认关"，装上就先弹一屏手柄太吵）；其余照抄旧默认。
+  blockOpsEnabled: { key: "changelog.block-ops-enabled", fallback: false },
+  blockOpsDesktopStyle: { key: "changelog.block-ops-desktop-style", fallback: "row" },
+  blockOpsMobileHandles: { key: "changelog.block-ops-mobile-handles", fallback: "all" },
+  blockOpsHandleTrigger: { key: "changelog.block-ops-handle-trigger", fallback: "release" },
+  blockOpsHandleTap: { key: "changelog.block-ops-handle-tap", fallback: "open" },
+  blockOpsSelectLimit: { key: "changelog.block-ops-select-limit", fallback: 200 },
+  blockOpsConfirmDelete: { key: "changelog.block-ops-confirm-delete", fallback: true },
+  // 引导"看过"标记：不是配置，但 `block-guide.ts` 写完立刻 `saveSettings()`，
+  // 不进表那次整表覆盖会把它丢掉 → 每次进编辑器都再弹一遍引导。
+  blockOpsGuideSeen: { key: "changelog.block-ops-guide-seen", fallback: false },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

@@ -245,6 +245,26 @@ L.push('  --vc-mark-del-rgb: 248, 81, 73;');
 L.push('  --vc-mark-dup-rgb: 210, 153, 34;');
 L.push('}');
 L.push('');
+
+/* 01 语义色（M3-86 块操作批）：legacy `styles.css` L1086-1106 的原文。
+ * 这四条在旧件里是**全站语义色**（琥珀=当前块/强调、苔绿=选中、红土=删除、clay-text=文字版），
+ * 新仓主令牌没有刻度等价物（--wb-c-* 里没有 moss/amber/clay），直接照抄值。
+ *
+ * 必须写成 `:root, body` 而不是只有 `:root`：`--vc-amber` 内部 `color-mix(… var(--interactive-accent) …)`，
+ * 而 Obsidian 把 --interactive-accent 定义在 body 上（legacy L1078-1085 那条血案注记就是为这个写的）——
+ * 只放 :root 会让这条声明 invalid at computed-value time，引用它的 166 处全站静默失效。
+ *
+ * `--vc-shadow-3` 同理照抄：块动作条 / 移动本节弹窗都按它做浮层投影，缺了就是"菜单贴在地上"。 */
+L.push('/* 01 语义色与浮层投影（legacy 01 styles.css L1086-1230 原文；无 --wb-* 刻度等价物）*/');
+L.push(':root,');
+L.push('body {');
+L.push('  --vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);');
+L.push('  --vc-moss: #587a5f;');
+L.push('  --vc-clay: #a26653;');
+L.push('  --vc-clay-text: color-mix(in srgb, var(--vc-clay) 62%, var(--text-normal));');
+L.push('  --vc-shadow-3: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);');
+L.push('}');
+L.push('');
 fs.mkdirSync(path.join(ROOT, 'src', 'core', 'tokens'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'src', 'core', 'tokens', 'tokens.css'), L.join('\n'), 'utf8');
 

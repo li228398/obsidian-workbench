@@ -726,3 +726,45 @@ export const DEFAULT_CHANGE_RULER: Required<Omit<ChangeRulerSettingsFields, "cha
   changeRulerMarkSearch: true,
   changeRulerBookmarks: {},
 };
+
+/**
+ * 块操作（Notion 式块手柄）的设置面（M3-86 加，旧 `settings.ts:625-661 / 1309-1319`）。
+ *
+ * 同样是**平铺在主 settings 上**：`ui/block-actions.ts` 直接读
+ * `plugin.settings.blockOpsEnabled`（`!== true` 才算关）、`blockOpsConfirmDelete`
+ * （`!== false` 才算开）、`blockOpsSelectLimit`；`ui/block-handle.ts` 不读 settings，
+ * 七项全由装配处通过回调传给它（见 `main.ts:595-628`）。
+ *
+ * 旧默认里 **总开关是 false**（"v1 默认关"），别好心改成 true —— 装上就先铺一屏手柄太吵。
+ */
+export interface BlockOpsSettingsFields {
+  blockOpsEnabled?: boolean;
+  blockOpsConfirmDelete?: boolean;
+  blockOpsDesktopStyle?: "row" | "gutter";
+  blockOpsMobileHandles?: "all" | "current" | "off";
+  blockOpsHandleTrigger?: "release" | "press";
+  blockOpsHandleTap?: "open" | "cursor";
+  blockOpsMobileBand?: boolean;
+  blockOpsSelectLimit?: number;
+  blockOpsGuideSeen?: boolean;
+  blockOpsFocusTint?: boolean;
+  blockOpsFocusBar?: boolean;
+  blockOpsFocusStyle?: "both" | "bar" | "off";
+}
+
+/** 旧默认（`settings.ts:1309-1319`）。本批只消费前八项；focus 三键留给「块聚焦」那一批。 */
+export const DEFAULT_BLOCK_OPS: Required<
+  Omit<
+    BlockOpsSettingsFields,
+    "blockOpsFocusTint" | "blockOpsFocusBar" | "blockOpsFocusStyle" | "blockOpsMobileBand"
+  >
+> = {
+  blockOpsEnabled: false,
+  blockOpsConfirmDelete: true,
+  blockOpsDesktopStyle: "row",
+  blockOpsMobileHandles: "all",
+  blockOpsHandleTrigger: "release",
+  blockOpsHandleTap: "open",
+  blockOpsSelectLimit: 200,
+  blockOpsGuideSeen: false,
+};

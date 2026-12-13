@@ -226,3 +226,13 @@ body.theme-dark {
   --vc-mark-del-rgb: 248, 81, 73;
   --vc-mark-dup-rgb: 210, 153, 34;
 }
+
+/* 01 语义色与浮层投影（legacy 01 styles.css L1086-1230 原文；无 --wb-* 刻度等价物）*/
+:root,
+body {
+  --vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
+  --vc-moss: #587a5f;
+  --vc-clay: #a26653;
+  --vc-clay-text: color-mix(in srgb, var(--vc-clay) 62%, var(--text-normal));
+  --vc-shadow-3: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+}

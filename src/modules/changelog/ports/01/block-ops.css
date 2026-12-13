@@ -1,0 +1,598 @@
+/* 01 块操作样式（M3-86）：从 legacy src/styles.css 原样摘录三段，逐行未改。
+ *
+ * 段落来源（legacy 行号，1-based）：
+ *   ① 块编辑弹窗 2174–2191 —— 只有触屏两件（iOS 输入框 <16px 会自动放大整页）
+ *   ② 移动本节弹窗 2193–2222 —— H 徽标 + 缩进标题 + 行数
+ *   ③ 块操作主段 16840–17370 —— 当前块/选中块指示、行首手柄、gutter 带、动作条、首次引导
+ *
+ * 为什么这三段必须同批进来：M3-86 搬入的 11 个 .ts 里，手柄和动作条全靠这些类名上样式；
+ * 缺了它们功能不报错、只是"手柄是个裸 div、菜单是无框文字堆"—— 按"功能在但看起来坏了"计。
+ *
+ * 搬入纪律：本文件是**搬迁件**，逐行照抄 legacy（含少量 !important —— 那是旧件为压主题写的，
+ * 不属于新写样式的 0 !important 口径）；要改外观请走 shim / tokens，不在这里动。
+ */
+
+/* ── ① 块编辑弹窗（legacy 2174–2191）── */
+/* ── 块编辑弹窗（2026-10-25 加）──
+   视觉以内联为准（见 ui/block-edit-modal.ts，本环境 .vc-* 常被主题压制），
+   这里只补两件"内联管不了"的事：
+     ① 触屏上字号必须 ≥16px —— iOS 聚焦 <16px 的输入框会**自动放大整页**，退出后还缩不回去；
+     ② 触屏按钮 ≥44px 高（拇指标准），桌面维持 Obsidian 默认紧凑。 */
+@media (pointer: coarse) {
+	.vc-boe-text {
+		font-size: 16px !important;
+		min-width: 100% !important;
+		max-height: 46vh !important;
+	}
+	.vc-boe-ok,
+	.vc-boe-cancel {
+		min-height: 45px;
+		padding: 0 18px;
+		font-size: 15px;
+	}
+}
+
+/* ── ② 移动本节弹窗（legacy 2193–2222）── */
+/* ── 「移动本节（含子树）」选择目标弹窗（2026-11-11 加）──
+   一行三件：H 级别徽标 + 按层级缩进的标题（缩进由 JS 写 padding-left，不用空格）
+   + 这一条会搬走多少行。目的是"一眼看出层级与体量"，不必点进去试。 */
+.vc-move-section-row {
+	display: flex;
+	align-items: baseline;
+	gap: var(--vc-space-6);
+	min-width: 0;
+}
+.vc-move-section-lv {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	font-weight: 600;
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+.vc-move-section-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--text-normal);
+}
+.vc-move-section-span {
+	flex: 0 0 auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+}
+
+/* ── ③ 块操作主段（legacy 16840–17370）── */
+/* ===== 块操作（Notion 式块手柄）样式 · B7，2026-10-16 =====
+   五块 UI：① 当前块高亮（CM6 mark）② 桌面行首手柄（widget）
+   ③ 行首触摸带（gutter：移动端恒用 / 桌面可在设置里切这个形态）④ 动作条（桌面浮层 · 移动端贴底）
+   ⑤ 首次引导浮动提示。
+
+   纪律（报告 §10#5 / #6 / #8）：
+   · 颜色一律走 --vc-* 令牌 + 主题变量，不写死「品牌色」；亮暗都要能看（本仓库两次
+     「降权过头」都是只在暗色下看出来的）。
+   · 字号 / 圆角 / 单值间距一律走令牌（`styles-tokens` 护栏会拦裸值回流）。
+   · 只把 px 留在**功能尺寸**上：触摸带 28px、手柄 16px、移动端按钮 44px（iOS HIG）。
+     那是「热区够不够点」，不是间距审美，做成令牌只会多一层间接。
+   · 动作条是**一套 DOM、两套 CSS**（规范 §10 血案：两套 DOM 共用一个字段引用 → 后建的
+     覆盖先建的，某处永不更新）。形态只靠容器类 `.is-mobile` 切，JS 里不分叉。 */
+
+/* ── ① 当前块高亮 ──
+   手柄在场时指出"要操作的是哪一块"。只给一层很淡的琥珀底：
+   一眼看清是哪块，但**不做成"像被选中"**（做成选中态会让人以为要复制 / 替换掉它）。
+   多行块由 CM6 每行切一段 mark，相邻行自然连成一片。 */
+.vc-bh-active {
+	/* 2026-11-24 用户实测：12% 透明主题色叠在暗色背景上几乎看不见。
+	   改为「Obsidian 表面色打底 + 16% 主题色」——亮暗主题都形成可见填充，颜色仍由 --vc-amber 驱动。
+	   同时给一条 2px 左细线（参考图是「填充 + 细左边框」），不依赖竖条开关就有轮廓。 */
+	background-color: color-mix(in srgb, var(--vc-amber) 16%, var(--background-primary));
+	box-shadow: inset 2px 0 var(--vc-amber);
+}
+
+/* 两个**可叠加**的指示器开关（设置 → 🧩 块操作 → 当前块指示器）：
+   它们是两条独立规则、只增不减，所以顺序无关、也不会"切了 A 忘了同步 B"。
+
+   ① 左侧竖条（默认关）：基线已有 2px 细线，打开后用**背景渐变**加粗到 3px（不用 box-shadow，
+   保持与底色同属背景层），"要不要底色"（下一条）只动一个属性。宽度 **3px**：2026-10-16 出图
+   实测 2px 在整屏截图里基本看不见，而"只留竖条"时它是**唯一**的指示器（本仓库"降权过头"栽过三次）。
+   多行块由 CM6 每行切一段 mark，每行各画一根，自然连成一条左边线。 */
+body.vc-bh-bar .vc-bh-active {
+	background-image: linear-gradient(
+		to right,
+		var(--vc-amber) 0 3px,
+		transparent 3px
+	);
+}
+
+/* ② 关掉底色（`tint` 默认开）：把编辑器背景让给重复片段色块 / 划线 / 总览条行背景。
+   只**减**底色、不动竖条 —— 竖条是上面那条独立规则管的。 */
+body.vc-bh-tint-off .vc-bh-active {
+	background-color: transparent;
+}
+
+/* ── ①·b 多选选中的块（2026-10-16 加）──
+   多选开着时，**已选中的每一块**都标出来（此前只有"已选 N 块"这句标题，正文里看不出
+   选了哪些，"接着点"就无从谈起）。与"当前块"刻意用**不同色系**区分：
+     · 当前块（动作条正在操作的那块）= 琥珀底（上面 .vc-bh-active）；
+     · 选中块 = 苔绿底 + 左侧 3px 实线（与全局"已选中"惯例一致：本插件里 moss 就是选中态）。
+   强度 **22% + 3px** 是用户 2026-10-16 看着三档对比图选的（10% 在亮色下几乎看不见 → 反馈"太淡"）。
+   当前块若也在选中集里，**只画当前块那一条**（在 JS 层就分流了，不靠 CSS 叠加）——
+   两个类同时挂上会让底色互相覆盖、竖条并排成两根，脏且分不清。 */
+.vc-bh-selected {
+	background-color: color-mix(in srgb, var(--vc-moss) 22%, transparent);
+	box-shadow: inset 3px 0 var(--vc-moss);
+}
+
+/* ── ①·c 已选块行首的勾选框（2026-10-16 加）──
+   "点它 = 把这块移出选中集"。这是多选里**唯一**的逐个取消入口（点行首只加入、不取消）。
+   定位用**负外边距**而不是绝对定位：盒子往左借 16px、自身占 14px、右边再留 2px →
+   净位移 ≈ 0，**正文文字位置不变**。好处是不用给 `.cm-line` 加 `position: relative`
+   （那是全局改动，可能影响主题 / 别的插件），也不会被滚动容器裁掉。
+
+   尺寸 16px（含 1px 边框）：这是**可点控件**不是装饰，12px 以下在触摸端几乎点不准；
+   `-2px` 的负外边距微调让方框与首行文字中线对齐（inline-block 默认按基线对齐，会偏下）。 */
+.vc-bh-check {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	margin: 0 2px 0 -18px;
+	vertical-align: -3px;
+	border: 1px solid var(--vc-moss);
+	border-radius: var(--vc-radius-xs);
+	background-color: var(--vc-moss);
+	color: var(--text-on-accent);
+	font-size: var(--vc-fs-xs);
+	line-height: 1;
+	font-weight: 700;
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.vc-bh-check:hover {
+	background-color: color-mix(in srgb, var(--vc-moss) 78%, var(--text-normal));
+}
+.vc-bh-check:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: 1px;
+}
+/* 区间起点块：勾选框换字「起」（同一个槽位、同一套几何，不增加控件），并加一圈琥珀描边
+   —— 两点定区间时"头在哪"必须看得见，否则用户不知道下一次长按 / shift 从哪儿开始连。
+   保留苔绿填充（对比度已按 `--text-on-accent` 定过），只加描边，不引第二套配色。 */
+.vc-bh-check.is-anchor {
+	border-color: var(--vc-amber);
+	box-shadow: 0 0 0 1px var(--vc-amber);
+}
+
+/* ── ② 桌面行首手柄（hover 出现）──
+   widget 插在行首（side:1）：宽 16px + 右侧 2px ≈ 18px，只在 hover 时占位、移开即消失
+   （报告 §5：默认走"行首推右"，不再新增一条 gutter 列）。
+   六个点用**径向渐变**画，不用字符（⠿ / ⋮ 依赖字体，部分主题/系统会渲染成方框）。 */
+.vc-bh-handle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 18px;
+	margin-inline-end: var(--vc-space-2);
+	vertical-align: middle;
+	/* 用 --text-muted 而不是 --text-faint：出图实测亮色主题下 faint（#ababab）在 1px 点阵上
+	   对比度只有 ~2.2:1，而这是整个功能的**唯一发现入口** —— 本仓库"降权过头"栽过三次，
+	   这里选可读的那一档；悬停再升到 --text-normal。 */
+	color: var(--text-muted);
+	border-radius: var(--vc-radius-xs);
+	cursor: pointer;
+	user-select: none;
+}
+.vc-bh-handle::before {
+	content: "";
+	width: 10px;
+	height: 15px;
+	background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+	background-size: 5px 5px;
+}
+.vc-bh-handle:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+/* 键盘走到手柄上要看得见（§10#2 键盘可达）：与全站焦点环同一根令牌 */
+/* ── ②b 移动端**行首内联手柄**（2026-10-20 加）──
+   不再单占左侧一列（旧 gutter 带子触屏 34px，等于永久吃掉 390px 屏幕约 9% 的正文宽）。
+   手柄插在段落行首正文里（宽 16 + 右 2 = 18px），两档浓度：
+     当前块 = 实心点阵 + 底色（与桌面 hover 同款语言）；其余块 = 淡点阵。
+   为什么"始终可见"：手机第一次点之前屏幕上没有任何靶子 → 用户瞄正文行首 → 点进文本
+   → 光标 + 输入法（用户 2026-10-20 的截图正是这个）。有靶子才点得中。
+   淡档用 opacity 而不是更浅的颜色：点阵是 1px 径向渐变，换色会直接糊掉。 */
+.vc-bh-handle-inline.is-faint {
+	opacity: 0.38;
+}
+.vc-bh-handle-inline.is-faint:hover,
+.vc-bh-handle-inline.is-faint:active {
+	opacity: 0.72;
+}
+.vc-bh-handle-inline.is-cur {
+	background: var(--background-modifier-hover);
+}
+/* 抬手触发（2026-10-25）：既然不在 touchstart 里 preventDefault 了（拦了这次滚动就滚不动），
+   那些"默认行为"改由 CSS 兜住：
+     touch-action: manipulation → 允许竖直滚动 / 缩放，只干掉双击缩放（否则抬手后可能放大）；
+     -webkit-touch-callout: none → 长按不弹系统「拷贝 / 查询」气泡（长按在手柄上 = 连选区间）。 */
+.vc-bh-handle-inline {
+	touch-action: manipulation;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+/* 按下态：手指按在手柄上先变「实心 + 琥珀底」，松手前就能确认按到了哪一块；
+   滑走 / 抬手后自动摘掉（不留残留态）。淡档 opacity 必须被这里压回 1，否则看不出反馈。 */
+.vc-bh-handle-inline.is-pressed {
+	opacity: 1;
+	color: var(--text-normal);
+	background: color-mix(in srgb, var(--vc-amber) 26%, transparent);
+}
+/* 缩进借位：块首行有全角空格缩进时，widget 插在**缩进之后**、用负外边距把最后一格
+   "借"过来自己站 —— 净位移 0，正文文字位置完全不变（与 .vc-bh-check 同一套几何：
+   -18px 左缩 + 16px 宽 + 2px 右 margin = 0）。没有缩进的块不借位，把首行推右 18px，
+   读起来正好像首行缩进 —— 两条路都指向"段首留白"，视觉语言统一。 */
+.vc-bh-handle-inline.is-in-indent {
+	margin: 0 var(--vc-space-2) 0 -18px;
+}
+
+.vc-bh-handle:focus-visible {
+	outline: 2px solid var(--vc-focus);
+	outline-offset: 1px;
+}
+
+/* ── ③ 行首触摸带（gutter）──
+   每个块起点一行一条带子，**平时完全透明** —— 一篇笔记里几乎每一行都是块起点，
+   画成彩条就是满屏噪声。带子本身就是热区：宽 28px、高 = 行高（报告 §6.3）。
+   触摸设备没有 hover，靠点下去后的 .vc-bh-active 高亮确认"按对了哪一块"；
+   hover 设备（桌面切"左侧独立带"形态）必须给悬停反馈，否则那 28px 从哪都看不出能点。 */
+.vc-bh-gutter .vc-bh-band {
+	box-sizing: border-box;
+	width: 28px;
+	cursor: pointer;
+}
+/* ── ③b 当前块那条 = **看得见的拖柄**（2026-10-16 用户反馈）──
+   问题：触摸设备没有 hover，带子"平时完全透明"→ 手机上整个功能**没有可见入口**，
+   用户原话「看不到按钮，很难点击触发菜单」。
+   现在只有**当前块**（光标所在 / 刚点过的块）那条画拖柄，其余块起点仍是透明热区：
+   既给出看得见的入口，又不至于每行一条彩条（一篇笔记几乎每行都是块起点）。
+   点阵刻意与桌面手柄 `.vc-bh-handle::before` 同一套语言，不引出第二套视觉。 */
+.vc-bh-gutter .vc-bh-band-cur {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted);
+	background: var(--background-modifier-hover);
+	border-radius: var(--vc-radius-xs);
+}
+.vc-bh-gutter .vc-bh-band-cur::before {
+	content: "";
+	width: 10px;
+	height: 15px;
+	background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+	background-size: 5px 5px;
+}
+.vc-bh-gutter .vc-bh-band-cur:active {
+	color: var(--text-normal);
+	background: color-mix(in srgb, var(--vc-amber) 30%, transparent);
+}
+/* 没有块起点（空文档 / frontmatter-only / 降级文档）时整条 gutter 收掉，
+   否则桌面"行首小手柄"形态会白留一条 28px 空栏 —— 这就是"看不见的 28px"。 */
+.vc-bh-gutter:empty {
+	display: none;
+}
+@media (hover: hover) {
+	.vc-bh-gutter .vc-bh-band:hover {
+		background: color-mix(in srgb, var(--vc-amber) 30%, transparent);
+	}
+}
+/* 触屏：热区加宽到 34px（28px 是按鼠标精度定的，拇指容易点偏；仍贴着行首不挤正文） */
+@media (pointer: coarse) {
+	.vc-bh-gutter .vc-bh-band {
+		width: 34px;
+	}
+}
+
+/* ── ④ 动作条（桌面 = 触点旁浮层；移动端 = 贴底 + 遮罩）──
+   桌面定位由 JS 算（优先落触点下方、整体夹在视口内，下面不够就翻到上方），
+   这里只管长相；`position: fixed` 是因为坐标来自 clientX/clientY，
+   编辑器滚动容器里的绝对定位会被 overflow 裁掉。 */
+.vc-bmenu {
+	position: fixed;
+	z-index: var(--layer-menu, 100);
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-8);
+	max-width: min(340px, calc(100vw - 16px));
+	padding: var(--vc-space-8) var(--vc-space-10) var(--vc-space-10);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-md);
+	box-shadow: var(--vc-shadow-3);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	line-height: 1.45;
+	animation: vc-bmenu-in 120ms ease-out;
+}
+@keyframes vc-bmenu-in {
+	from {
+		opacity: 0;
+		transform: translateY(-2px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.vc-bmenu-head {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-2);
+}
+/* 标题 = 块形态（或"已选 N 块"）：是"这是哪一块"的说明，不该比内容预览更抢眼 */
+.vc-bmenu-title {
+	font-size: var(--vc-fs-xs);
+	font-weight: 600;
+	color: var(--text-muted);
+	letter-spacing: 0.02em;
+}
+/* 块内容预览：两行封顶，太长不撑爆浮层（点之前先确认一眼） */
+.vc-bmenu-preview {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	color: var(--text-normal);
+	word-break: break-word;
+}
+.vc-bmenu-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-8);
+}
+.vc-bmenu-group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--vc-space-4);
+}
+/* 组标签（读 / 标 / 区间 / 改）：动作不能平铺，先分组再排 */
+.vc-bmenu-group-label {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-faint);
+	letter-spacing: 0.08em;
+}
+/* 组内按钮横排；可换行 —— 窄屏 / 长标签（"标记为跨文档基线"）不许被压成竖排 */
+.vc-bmenu-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--vc-space-6);
+}
+.vc-bmenu-btn {
+	flex: 1 1 auto;
+	/* Obsidian 基线给 button 写死 height: var(--input-height)（30px） */
+	height: auto;
+	min-height: 30px;
+	padding: var(--vc-space-4) var(--vc-space-10);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--vc-radius-md);
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	line-height: 1.2;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.vc-bmenu-btn:hover {
+	border-color: var(--interactive-accent);
+	color: var(--text-accent);
+}
+.vc-bmenu-btn:focus-visible {
+	outline: 2px solid var(--vc-focus);
+	outline-offset: 1px;
+}
+/* 置灰：点不动，且 title 已写清原因（§10#3 不静默失败），所以这里不再加"禁用感"过重的灰 */
+.vc-bmenu-btn[disabled] {
+	opacity: 0.5;
+	cursor: default;
+}
+.vc-bmenu-btn[disabled]:hover {
+	border-color: var(--background-modifier-border);
+	color: var(--text-normal);
+}
+/* 危险动作（删除）单独用陶土色描边，不藏在中间 —— 与划线动作条同一套语义色 */
+.vc-bmenu-btn.is-danger:hover {
+	border-color: var(--vc-clay);
+	color: var(--vc-clay-text);
+}
+/* 开关类动作（多选）开着时给**明确态**：底色 + 勾。只靠颜色深浅不足以说明"这是开着的" */
+.vc-bmenu-btn.is-on {
+	background: color-mix(in srgb, var(--vc-amber) 24%, var(--background-modifier-hover));
+	border-color: color-mix(in srgb, var(--vc-amber) 55%, var(--background-modifier-border));
+}
+.vc-bmenu-btn.is-on .vc-bmenu-btn-label::before {
+	content: "✓";
+	margin-inline-end: var(--vc-space-4);
+}
+
+/* 移动端贴底（报告 §6.3）：**不靠 JS 定位**，CSS 贴底 + env(safe-area-inset-bottom)
+   吃 iOS 手势条；圆角只留上面两个（贴底的那条边不该有圆角缺口）。 */
+.vc-bmenu.is-mobile {
+	top: auto;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	max-width: none;
+	border-radius: var(--vc-radius-lg) var(--vc-radius-lg) 0 0;
+	padding-bottom: calc(var(--vc-space-10) + env(safe-area-inset-bottom, 0px));
+	animation: vc-bmenu-up 140ms ease-out;
+}
+@keyframes vc-bmenu-up {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+/* 44px 热区（iOS HIG）：30px 在手机上点不准，而这颗按钮常常只有一次机会 */
+.vc-bmenu.is-mobile .vc-bmenu-btn {
+	min-height: 44px;
+	padding: var(--vc-space-8) var(--vc-space-12);
+	font-size: var(--vc-fs-lg);
+}
+.vc-bmenu-foot {
+	display: flex;
+	justify-content: flex-end;
+}
+/* 移动端的显眼出口（键盘 / 读屏用户也需要一个明确可点的"完成"） */
+.vc-bmenu-done {
+	height: auto;
+	min-height: 44px;
+	padding: var(--vc-space-8) var(--vc-space-20);
+	border: 1px solid transparent;
+	border-radius: var(--vc-radius-md);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: var(--vc-fs-lg);
+	cursor: pointer;
+}
+.vc-bmenu-done:hover {
+	background: var(--interactive-accent-hover, var(--interactive-accent));
+}
+.vc-bmenu-done:focus-visible {
+	outline: 2px solid var(--vc-focus);
+	outline-offset: 2px;
+}
+/* 移动端遮罩：给贴底条一个明确的"焦点区"，点它就关（桌面浮层点外即关，不需要这层） */
+.vc-bmenu-mask {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: calc(var(--layer-menu, 100) - 1);
+	background: rgba(0, 0, 0, 0.35);
+	animation: vc-bmenu-fade 120ms ease-out;
+}
+/* 「选择区间」两步定点中（body.vc-bmenu-armed）：遮罩必须给正文让路 ——
+   用户要去点"起点块 / 终点块"的行首手柄，而遮罩是全屏且压在正文之上，
+   不放开 pointer-events 的话手指点下去只会命中遮罩 → 条子被关掉、上膛也丢了。
+   视觉上保留一层淡压暗（焦点还在条子上），关闭仍由"点外"监听负责。 */
+body.vc-bmenu-armed .vc-bmenu-mask {
+	pointer-events: none;
+	background: rgba(0, 0, 0, 0.18);
+}
+@keyframes vc-bmenu-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+/* 贴底条打开时给正文底部留白：不加的话"最后几行"永远滚不到条子上方 ——
+   那不是"能操作"，是"看不见"（报告 §6.3）。只在移动端开条子时生效，关闭即撤。
+   这里必须 !important：Obsidian 自己的 `.markdown-source-view.mod-cm6 .cm-scroller`
+   选择器权重更高，不加就静默不生效（血案 §15 同款：改了但没生效）。 */
+body.vc-bmenu-open .cm-scroller {
+	padding-bottom: min(45vh, 320px) !important;
+}
+
+/* ── ⑤ 首次引导浮动提示 ──
+   默认关的功能，用户开它时本来不知道手柄长什么样 → 给一次提示；看过永不再来，不刷屏。
+   贴底居中（不挡正文开头），左侧琥珀竖条和"当前块高亮"是同一根视觉线索。 */
+.vc-bguide {
+	position: fixed;
+	bottom: calc(var(--vc-space-20) + env(safe-area-inset-bottom, 0px));
+	left: 50%;
+	z-index: var(--layer-notice, 200);
+	box-sizing: border-box;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--vc-space-10);
+	max-width: min(560px, calc(100vw - 24px));
+	padding: var(--vc-space-10) var(--vc-space-12);
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-inline-start: 3px solid var(--vc-amber);
+	border-radius: var(--vc-radius-md);
+	box-shadow: var(--vc-shadow-3);
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	line-height: 1.5;
+	transform: translateX(-50%);
+	animation: vc-bguide-in 160ms ease-out;
+}
+@keyframes vc-bguide-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(-50%);
+	}
+}
+.vc-bguide-text {
+	flex: 1 1 auto;
+}
+.vc-bguide-ok {
+	flex: 0 0 auto;
+	height: auto;
+	min-height: 28px;
+	padding: var(--vc-space-4) var(--vc-space-12);
+	border: 1px solid color-mix(in srgb, var(--vc-amber) 50%, var(--background-modifier-border));
+	border-radius: var(--vc-radius-md);
+	background: none;
+	color: var(--text-normal);
+	font-size: var(--vc-fs-md);
+	white-space: nowrap;
+	cursor: pointer;
+}
+.vc-bguide-ok:hover {
+	border-color: var(--vc-amber);
+	background: color-mix(in srgb, var(--vc-amber) 16%, transparent);
+}
+.vc-bguide-ok:focus-visible {
+	outline: 2px solid var(--vc-focus);
+	outline-offset: 1px;
+}
+.vc-bguide-close {
+	flex: 0 0 auto;
+	width: 24px;
+	height: auto;
+	min-height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: var(--vc-radius-xs);
+	background: none;
+	color: var(--text-faint);
+	font-size: var(--vc-fs-lg);
+	line-height: 1;
+	cursor: pointer;
+}
+.vc-bguide-close:hover {
+	color: var(--text-normal);
+	background: var(--background-modifier-hover);
+}
+.vc-bguide-close:focus-visible {
+	outline: 2px solid var(--vc-focus);
+	outline-offset: 1px;
+}
+/* 窄屏（手机竖屏）：提示文字占满整行，两个按钮落到第二行 —— 否则一行塞三块，文字被挤成竖排 */
+@media (max-width: 480px) {
+	.vc-bguide {
+		flex-wrap: wrap;
+	}
+	.vc-bguide-text {
+		flex: 1 1 100%;
+	}
+}

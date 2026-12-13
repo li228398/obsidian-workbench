@@ -15,12 +15,13 @@ import type {
   LinterSettings,
   AutoOrganizeSettings,
   ChangeRulerSettingsFields,
+  BlockOpsSettingsFields,
 } from "../ports/01/settings.ts";
 
 /** 搬迁件眼里的"插件"：`app` 是门面，其余字段都在 `settings` 上，写回走 `saveSettings` */
 export interface LegacyChangelogHost {
   readonly app: ChangelogAppPort;
-  settings: Record<string, unknown> & ChangeRulerSettingsFields & {
+  settings: Record<string, unknown> & ChangeRulerSettingsFields & BlockOpsSettingsFields & {
     /**
      * 智能自动补全（M3-54）：块引用渲染开关也在这里（`blockRefRender`）。
      * 旧件只读 `plugin.settings.completion?.xxx`，给整份 `CompletionSettings` 才满足它全部读取点。

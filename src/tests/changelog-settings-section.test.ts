@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，16 项（编号 5 + 整理台 1 + 变更总览条 10），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，23 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 16);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 23);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -226,4 +226,69 @@ test("投影（总览条）：书签表不被投影接管，写入后仍读得�
   bindSettingsProjection(host, makeCtx(store));
   host.settings.changeRulerBookmarks = { "a.md": [{ line: 3, text: "标题" }] };
   assert.deepEqual(host.settings.changeRulerBookmarks, { "a.md": [{ line: 3, text: "标题" }] });
+});
+
+// ───────────────── M3-86：块操作七项 ─────────────────
+
+test("设置区（块操作）：七项全在，且总开关默认关（旧件 v1 默认关，改默认等于替用户开功能）", () => {
+  const block = CHANGELOG_SETTINGS_SECTION.items.filter((it) => it.group === "块操作");
+  assert.equal(block.length, 7);
+  // `SettingItem` 是带 button 变体的联合，`default` 只存在于非 button 成员上 —— 收窄成 record 读
+  const byKey = new Map(block.map((it) => [it.key, it as unknown as Record<string, unknown>]));
+  assert.equal(byKey.get("block-ops-enabled")?.default, false, "总开关默认必须是 false");
+  assert.equal(byKey.get("block-ops-desktop-style")?.default, "row");
+  assert.equal(byKey.get("block-ops-mobile-handles")?.default, "all");
+  assert.equal(byKey.get("block-ops-handle-trigger")?.default, "release");
+  assert.equal(byKey.get("block-ops-handle-tap")?.default, "open");
+  assert.equal(byKey.get("block-ops-select-limit")?.default, 200);
+  assert.equal(byKey.get("block-ops-confirm-delete")?.default, true);
+});
+
+test("投影（块操作）：默认值与旧 DEFAULT_SETTINGS 逐条对齐", () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  const s = host.settings;
+  assert.equal(s.blockOpsEnabled, false);
+  assert.equal(s.blockOpsDesktopStyle, "row");
+  assert.equal(s.blockOpsMobileHandles, "all");
+  assert.equal(s.blockOpsHandleTrigger, "release");
+  assert.equal(s.blockOpsHandleTap, "open");
+  assert.equal(s.blockOpsSelectLimit, 200);
+  assert.equal(s.blockOpsConfirmDelete, true);
+});
+
+test("投影（块操作）：总开关是最容易「开关是假的」的一条 —— 改设置后立刻读到 true", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  await store.set("changelog", "block-ops-enabled", true);
+  await store.set("changelog", "block-ops-select-limit", 50);
+  assert.equal(host.settings.blockOpsEnabled, true, "开关打开后 host 必须立刻是 true");
+  assert.equal(host.settings.blockOpsSelectLimit, 50);
+});
+
+test("投影（块操作）：飘值回落默认；上限低于 20 也回落（旧件按 20 兜底）", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  await store.set("changelog", "block-ops-desktop-style", "side");
+  await store.set("changelog", "block-ops-mobile-handles", "some");
+  await store.set("changelog", "block-ops-handle-trigger", "double");
+  await store.set("changelog", "block-ops-handle-tap", "peek");
+  await store.set("changelog", "block-ops-select-limit", 3);
+  const s = host.settings;
+  assert.equal(s.blockOpsDesktopStyle, "row");
+  assert.equal(s.blockOpsMobileHandles, "all");
+  assert.equal(s.blockOpsHandleTrigger, "release");
+  assert.equal(s.blockOpsHandleTap, "open");
+  assert.equal(s.blockOpsSelectLimit, 200);
+});
+
+test("投影（块操作）：引导标记不投影 —— 投影成只读会吞掉 block-guide 的写入（每次都重弹）", () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  host.settings.blockOpsGuideSeen = true;
+  assert.equal(host.settings.blockOpsGuideSeen, true, "blockOpsGuideSeen 必须是可写的普通字段");
 });
