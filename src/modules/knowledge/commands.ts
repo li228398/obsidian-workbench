@@ -46,7 +46,8 @@ interface ActionCommand {
     | "open-frontline"
     | "open-topography"
     | "open-inbox"
-    | "collect-inbox";
+    | "collect-inbox"
+    | "open-stream-strata";
 }
 
 export interface KnowledgeCommandSpec {
@@ -133,7 +134,8 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
   },
   {
     id: "highlight-blocks-open-mine",
-    name: "打开 · 矿脉",
+    // 文案照 legacy 原文（老用户按记忆找得到）；分组仍归「打开」——它是视图命令直接开面板
+    name: "复习 · 矿脉（值得摘的段落）",
     group: "打开",
     target: { kind: "view", view: "mine-view" },
   },
@@ -167,7 +169,7 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
   // ---- 切换：两个侧栏 ----
   {
     id: "highlight-blocks-toggle-sidebar",
-    name: "切换 · 侧栏",
+    name: "切换 · 侧边栏",
     group: "切换",
     hotkeys: [{ modifiers: ["Mod", "Shift"], key: "s" }],
     target: { kind: "view", view: "highlight-blocks-sidebar-view" },
@@ -320,6 +322,13 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "整理",
     target: { kind: "action", action: "collect-inbox" },
   },
+  {
+    // legacy `registerCommands.ts:365-368`（`复习 · 溪流与地层`，无快捷键；名册 group 检索）
+    id: "highlight-blocks-open-stream-strata",
+    name: "复习 · 溪流与地层",
+    group: "复习",
+    target: { kind: "action", action: "open-stream-strata" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
@@ -353,6 +362,8 @@ export interface KnowledgeCommandDeps {
     showInboxModal?(): void;
     /** M3-70：一键归入收件箱（无主题的块统一标成真实主题「收件箱」） */
     collectInboxBlocks?(): Promise<void>;
+    /** M3-71：溪流与地层模态（内部轮询 blocks，等缓存加载完） */
+    showStreamStrataModal?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -467,6 +478,10 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
       // legacy 是 `void p.collectInboxBlocks()`：失败由方法体自己 Notice，这里只管调用
       if (typeof deps.host.collectInboxBlocks === "function") void deps.host.collectInboxBlocks();
       else deps.notice("一键归入未接线（缺 host.collectInboxBlocks）");
+      return;
+    case "open-stream-strata":
+      if (typeof deps.host.showStreamStrataModal === "function") deps.host.showStreamStrataModal();
+      else deps.notice("溪流面板未接线（缺 host.showStreamStrataModal）");
       return;
     case "insert-draft-idea":
       void (async () => {

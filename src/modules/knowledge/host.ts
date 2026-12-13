@@ -244,6 +244,22 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * React 侧的 `useMemo` 依赖数组要换引用才重算，只广播不换引用列表不会变。
    */
   refreshViews(): Promise<void>;
+  /**
+   * 溪流与地层模态（M3-71）：按「流 / 雨」分层的批量翻阅。legacy 的 `showStreamStrataModal`。
+   * 组件内部会轮询 `plugin.blocks` 等缓存加载完，所以这里传的是**数组引用**而不是快照。
+   */
+  showStreamStrataModal(): void;
+  /**
+   * 只改正文（`main.tsx:3081` 的方法体）。等价于 `updateBlockInFile` 保留 tags/note/theme/title，
+   * 单独抽出来是因为 RandomRoam / StreamStrata 的「就地编辑」回调只给 id + content 两个参数。
+   */
+  saveBlockContent(blockId: string, content: string): Promise<void>;
+  /**
+   * 计划引用标记（`main.tsx:2934` 方法体 + `syncPlanTag` 30 行）。
+   * 双写：`dynamic-data.json` 的 `planToCite` 是唯一真相源，文档侧 `#计划引用` 标签只是呈现层
+   * （标记即加、取消即删，同步失败不影响主流程）。
+   */
+  togglePlanToCite(blockId: string): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -813,7 +829,99 @@ export function createLegacyKnowledgeHost(
       host.dataVersion += 1;
       await host.updateViews();
     },
+    // ---- 溪流与地层（M3-71）----
+    // 两件组件都是字节复制（RandomRoamModal 324 行 / StreamStrataModal 512 行），
+    // 依赖（HighlightBlockCard / streamSampler / memoryService / analyticsStorage）全在仓。
+    // StreamStrataModal 只碰 plugin 的 3 个成员：blocks（轮询等缓存加载）、
+    // settings.streamHistoryLimit、showTimeArchiveModal —— 前两个 host 现成，第三个见壳。
+    showStreamStrataModal: () => {
+      void import("./modals/stream-strata-modal.tsx")
+        .then((m) => {
+          m.openStreamStrataModal({
+            app: host.app,
+            blocks: host.blocks,
+            settings: host.settings,
+            saveSettings: () => host.saveSettings(),
+            refreshViews: () => host.refreshViews(),
+            openFileAtLine: (filePath, lineNumber, blockId) => host.openFileAtLine(filePath, lineNumber, blockId),
+            toggleFavorite: (blockId) => host.toggleFavorite(blockId),
+            togglePlanToCite: (blockId) => host.togglePlanToCite(blockId),
+            handleRate: (blockId, rating) => host.handleRate(blockId, rating),
+            saveBlockContent: (blockId, content) => host.saveBlockContent(blockId, content),
+            editBlock: (blockId) => host.editBlock(blockId),
+            openFlomoAndFocus: (blockId) => {
+              // legacy `activateFlomoViewAndFocus(blockId)`：切到闪念视图并定位该块。
+              // 合一的 openView 不带参数，所以退化为「打开闪念视图」（定位靠视图自己的入口）——如实记缺口。
+              void ctx.navigate.openView("flomo-view");
+              ctx.log(`溪流面板「在闪念中打开」：已切到闪念视图（未传 blockId=${blockId}，openView 无参数通道）`);
+            },
+            // legacy 是弹「时光档案」模态；合一里时光档案是独立视图，落到视图是**真入口**不是假按钮
+            openTimeArchive: () => {
+              void ctx.navigate.openView("growth-trajectory-view");
+            },
+          });
+        })
+        .catch((e) => {
+          ctx.log(`溪流面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("溪流面板打开失败，详见运行日志");
+        });
+    },
+    saveBlockContent: async (blockId, content) => {
+      const block = host.blocks.find((b) => b.id === blockId);
+      if (!block) return;
+      await host.updateBlockInFile(blockId, content, block.tags || [], block.note, block.theme, block.title, block);
+      new Notice("已保存正文");
+    },
+    togglePlanToCite: async (blockId) => {
+      const block = host.blocks.find((b) => b.id === blockId);
+      if (!block) return;
+      const next = !block.planToCite;
+      block.planToCite = next;
+      getCacheManager()?.updateBlockMeta(blockId, { planToCite: next } as never);
+      // 文档侧标签只是呈现：与 planToCite 单一真相源收敛，失败不影响主流程（legacy 原注释）
+      await syncPlanTagToFile(block, next).catch((e) => {
+        ctx.log(`计划引用标签同步失败：${e instanceof Error ? e.message : String(e)}`);
+      });
+      new Notice(next ? "已加入计划引用" : "已取消计划引用");
+      await host.refreshViews();
+    },
   } ;
+
+  // 计划引用的文档侧标签同步（`main.tsx:3006` 的私有方法体）。
+  // 写锁是必须的：勾选/取消会改正文，与编辑器自动保存并发时 process 的读-改-写会互相覆盖，
+  // 表现为「标签写了又没」。
+  async function syncPlanTagToFile(block: HighlightBlock, on: boolean): Promise<void> {
+    if (!block.filePath) return;
+    const app = host.app as unknown as App;
+    const file = app.vault.getAbstractFileByPath(block.filePath);
+    if (!(file instanceof TFile)) return;
+    const rawId = block.id.startsWith("hl-") ? block.id.slice(3) : block.id;
+    const PLAN_TAG = "计划引用";
+    await withFileWriteLock(file.path, () =>
+      app.vault.process(file, (data: string) => {
+        const lines = data.split("\n");
+        for (let i = 0; i < lines.length; i += 1) {
+          if (lines[i].trim().startsWith(`> ^hl-${rawId}`)) {
+            const cIdx = i - 1;
+            if (cIdx >= 0) {
+              if (on) {
+                if (!lines[cIdx].includes(`#${PLAN_TAG}`)) {
+                  lines[cIdx] = `${lines[cIdx].replace(/\s+$/, "")} #${PLAN_TAG}`;
+                }
+              } else {
+                lines[cIdx] = lines[cIdx]
+                  .replace(`#${PLAN_TAG}`, "")
+                  .replace(/\s+/g, " ")
+                  .trim();
+              }
+            }
+            break;
+          }
+        }
+        return lines.join("\n");
+      }),
+    );
+  }
 
   // ---- 文档内渲染域（M3-52 / A2-1）----
   // 18 个成员全是 `components/MarkdownProcessors.ts` 里 `plugin.xxx` 的落点：

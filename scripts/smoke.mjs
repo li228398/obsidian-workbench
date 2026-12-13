@@ -643,6 +643,8 @@ let frontlineProbe = "";
 let topographyProbe = "";
 // M3-70：收件箱面板首段（判定比前两条更硬：它要 blocks 里真有块才不只是空态）
 let inboxProbe = "";
+// M3-71：溪流与地层选择页首段（三张卡片是本批唯一的静态可见面）
+let streamStrataProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1021,6 +1023,8 @@ async function main() {
     // M3-70 收件箱（同一面板的两半，一起验）
     "highlight-blocks-open-inbox",
     "highlight-blocks-collect-inbox",
+    // M3-71 溪流与地层（选择页 + 随机漫游）
+    "highlight-blocks-open-stream-strata",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1219,6 +1223,30 @@ async function main() {
   }
   // `collect-inbox` 故意不实跑：它会把测试库里所有无主题的块真的改成「收件箱」主题并写回文件。
   // 冒烟不许改用户数据，所以只由上面的 KB_COMMANDS 断言「命令已注册」，链路正确性由单测覆盖。
+
+  // M3-71：溪流与地层（选择页 → 溪流/降水/地层三种翻法）。链是
+  // 「命令 → host.showStreamStrataModal → Modal + StreamStrataModal（字节复制）+ 内嵌 RandomRoamModal」。
+  // 只验选择页：三张卡片是纯静态文案 + streamCount 插值，不依赖 blocks、不写数据；
+  // 点进「溪流」会起随机批次与计时器，属有副作用分支，留实机手验。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-open-stream-strata");
+    await settle(1200);
+    const ssEl = window.document.querySelector(".hb-stream-strata-modal");
+    const ssText = (ssEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const ssCards = ssEl?.querySelectorAll(".hb-stream-strata-select-card") ?? [];
+    streamStrataProbe = ssEl ? ssText.slice(0, 64) : "";
+    if (!ssEl) errors.push("溪流命令点了没开面板（.hb-stream-strata-modal 不存在）");
+    else {
+      if (ssCards.length !== 3) errors.push(`溪流选择页卡片数不对：${ssCards.length}（应 3 张：溪流/降水/地层）`);
+      if (!/溪流|降水|地层/.test(ssText)) {
+        errors.push(`溪流面板内容不对（找不到「溪流/降水/地层」，实际「${ssText.slice(0, 40)}」）`);
+      }
+      if (ssText.includes("加载出错")) errors.push("溪流面板落进了 ErrorBoundary");
+    }
+    ssEl?.closest(".modal-container")?.remove();
+  } catch (e) {
+    errors.push(`溪流面板抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
@@ -1424,6 +1452,7 @@ main()
   if (frontlineProbe) console.log(`[smoke] 02 今日战线：${frontlineProbe}`);
   if (topographyProbe) console.log(`[smoke] 02 用户画像：${topographyProbe}`);
   if (inboxProbe) console.log(`[smoke] 02 收件箱：${inboxProbe}`);
+  if (streamStrataProbe) console.log(`[smoke] 02 溪流与地层：${streamStrataProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

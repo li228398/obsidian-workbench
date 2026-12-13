@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 37", () => {
+test("命令表：id 唯一，分组文案齐，总数 38", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 37, "本批应注册 37 条（视图 17 + 动作 20）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 38, "本批应注册 38 条（视图 17 + 动作 21）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -41,6 +41,23 @@ test("命令表：id 唯一，分组文案齐，总数 37", () => {
       `命令「${c.id}」分组非法`,
     );
   }
+});
+
+test("命令文案：与 legacy 原文一字不差（防「自己起名」）", () => {
+  // M3-70 踩过：初版把「采集 · 收件箱」写成「打开 · 收件箱」——功能没坏，但用户找不到原来那条命令。
+  // 守门规则：新仓每条命令只要 id 能在 legacy 名册里找到，`name` 就必须与 legacy 完全一致。
+  const src = readFileSync("legacy/02-高亮块/src/registerCommands.ts", "utf8");
+  const legacyName = new Map<string, string>();
+  const re = /id:\s*['"]([^'"]+)['"][\s\S]{0,80}?name:\s*['"]([^'"]+)['"]/g;
+  let m: RegExpExecArray | null = null;
+  while ((m = re.exec(src))) legacyName.set(m[1], m[2]);
+  assert.ok(legacyName.size >= 40, `只解出 ${legacyName.size} 条 legacy 命令，解析正则可能失效`);
+  const wrong: string[] = [];
+  for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
+    const want = legacyName.get(c.id);
+    if (want !== undefined && want !== c.name) wrong.push(`${c.id}: 新「${c.name}」/ 旧「${want}」`);
+  }
+  assert.deepEqual(wrong, [], `命令名与 legacy 不一致：\n${wrong.join("\n")}`);
 });
 
 test("命令表：每条视图命令都指向 index.ts 里真注册过的视图", () => {
@@ -77,6 +94,7 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "open-topography",
     "open-inbox",
     "collect-inbox",
+    "open-stream-strata",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
