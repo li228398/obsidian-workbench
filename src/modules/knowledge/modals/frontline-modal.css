@@ -1,0 +1,111 @@
+/* 战线（每日模态）样式 —— 整段搬自 legacy `02-高亮块/src/styles.css:6576-6675`，
+   选择器与声明一字未改。
+
+   只有三处 `var(--hb-color-*, var(--hb-color-*))` 的「自引用兜底」换成了 legacy `:root` 里的
+   真值：那三个令牌（honey / success / danger）在新仓 tokens.css 里从未定义（实查 0 处），
+   自引用兜底等于没兜底 —— 变量解析失败，整条 `color` 声明失效、颜色退回继承。
+   填回 legacy 真值后像素与 legacy 完全一致：
+     --hb-color-honey   #f59e0b
+     --hb-color-success #10b981
+     --hb-color-danger  #ef4444
+   其余 `rgba(245,158,11,…)` 之类是 legacy 原值（同一色系的透明度变体），照抄不动。 */
+
+.hb-frontline {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 16px 16px 10px;
+  gap: 12px;
+  box-sizing: border-box;
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+.hb-frontline--loading { align-items: center; justify-content: center; color: var(--text-muted); font-size: var(--hb-font-size-base); }
+
+.hb-frontline__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
+.hb-frontline__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hb-frontline__title-main { font-size: var(--hb-font-size-xl); font-weight: 700; font-family: var(--hb-font-family-serif, Georgia, serif); }
+.hb-frontline__title-sub { font-size: var(--hb-font-size-xs); color: var(--text-muted); }
+
+.hb-frontline__streak {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 56px; padding: 6px 10px; border-radius: 12px;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+  transition: all 150ms ease;
+}
+.hb-frontline__streak.is-lit {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
+}
+.hb-frontline__streak-num { font-size: 20px; font-weight: 800; line-height: 1; color: var(--text-normal); }
+.hb-frontline__streak.is-lit .hb-frontline__streak-num { color: var(--hb-color-honey, #f59e0b); }
+.hb-frontline__streak-label { font-size: var(--hb-font-size-xs); color: var(--text-muted); margin-top: 2px; }
+
+.hb-frontline__summary {
+  flex: 0 0 auto; padding: 12px 14px; border-radius: 12px;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+}
+.hb-frontline__summary-text { margin: 0 0 10px; font-size: var(--hb-font-size-base); line-height: 1.6; color: var(--text-normal); }
+.hb-frontline__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb-frontline__chip {
+  font-size: var(--hb-font-size-xs); padding: 3px 9px; border-radius: 999px;
+  background: var(--background-primary); border: 1px solid var(--background-modifier-border); color: var(--text-muted);
+}
+.hb-frontline__chip b { color: var(--text-normal); }
+.hb-frontline__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.hb-frontline-btn {
+  padding: 7px 14px; font-size: var(--hb-font-size-base); border: 1px solid var(--background-modifier-border);
+  border-radius: 8px; cursor: pointer; transition: all 150ms ease; white-space: nowrap;
+  background: var(--background-primary); color: var(--text-normal);
+}
+.hb-frontline-btn:hover { background: var(--background-modifier-hover); }
+.hb-frontline-btn:active { transform: scale(.98); }
+.hb-frontline-btn--primary { background: var(--color-accent); color: #fff; border-color: transparent; }
+.hb-frontline-btn--primary:active { opacity: .9; }
+
+.hb-frontline__scroll { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+.hb-frontline__empty { text-align: center; color: var(--text-muted); padding: var(--hb-spacing-2xl) 0; font-size: var(--hb-font-size-base); }
+
+.hb-frontline-task {
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary); transition: all 150ms ease;
+}
+.hb-frontline-task--done { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); }
+.hb-frontline-task--fallen { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.06); opacity: .85; }
+.hb-frontline-task__main { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.hb-frontline-task__title { font-size: var(--hb-font-size-base); font-weight: 600; color: var(--text-normal); line-height: 1.4; }
+.hb-frontline-task__badge { font-size: var(--hb-font-size-xs); padding: 2px 8px; border-radius: 999px; flex-shrink: 0; }
+.hb-frontline-task__badge--active { background: rgba(59, 130, 246, 0.12); color: var(--hb-color-info, #3b82f6); }
+.hb-frontline-task__badge--done { background: rgba(16, 185, 129, 0.15); color: var(--hb-color-success, #10b981); }
+.hb-frontline-task__badge--fallen { background: rgba(239, 68, 68, 0.15); color: var(--hb-color-danger, #ef4444); }
+
+.hb-frontline-task__track { height: 6px; border-radius: 999px; background: var(--background-modifier-border); overflow: hidden; }
+.hb-frontline-task__fill { height: 100%; border-radius: 999px; background: var(--color-accent); transition: width 300ms ease; }
+.hb-frontline-task--done .hb-frontline-task__fill { background: var(--hb-color-success, #10b981); }
+.hb-frontline-task--fallen .hb-frontline-task__fill { background: var(--hb-color-danger, #ef4444); }
+
+.hb-frontline-task__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: var(--hb-font-size-xs); color: var(--text-muted); }
+.hb-frontline-task__ops { display: flex; gap: 6px; }
+.hb-frontline-mini {
+  font-size: var(--hb-font-size-xs); padding: 3px 9px; border-radius: 6px; cursor: pointer;
+  background: var(--background-secondary); border: 1px solid var(--background-modifier-border); color: var(--text-normal);
+}
+.hb-frontline-mini:hover { background: var(--background-modifier-hover); }
+.hb-frontline-mini--danger { color: var(--hb-color-danger, #ef4444); }
+
+.hb-frontline__add { display: flex; gap: 8px; flex: 0 0 auto; }
+.hb-frontline-input {
+  flex: 1 1 auto; min-width: 0; padding: 7px 10px; font-size: var(--hb-font-size-sm); border-radius: 8px;
+  border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-normal); outline: none;
+}
+.hb-frontline-input--num { flex: 0 0 64px; width: 64px; }
+.hb-frontline__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 0 0 auto; }
+.hb-frontline__hint { font-size: var(--hb-font-size-xs); color: var(--text-faint); flex: 1 1 auto; }
+
+@media (max-width: 600px) {
+  .hb-frontline { padding: 10px 10px 8px; gap: 10px; }
+  .hb-frontline__title-main { font-size: 16px; }
+  .hb-frontline__hint { display: none; }
+}

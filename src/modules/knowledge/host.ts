@@ -207,6 +207,12 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 双快捷键 `Mod+Shift+M` / `Mod+Shift+Enter` 沿用 legacy（V1-D 已把「完成」并进来）。
    */
   markMultiSelectStart(): void;
+  /**
+   * 战线每日模态（M3-68）：复盘陪伴 + 今日任务 + 自定义任务（推进 / 反推 / 失守）。
+   * legacy 还有一个自动入口（`settings.frontlineAutoOpen` 为真时当天首次启动弹一次，
+   * `main.tsx:1003-1018`）—— 那个开关目前没有设置面板可点，本批只接命令入口。
+   */
+  showFrontlineModal(): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -594,6 +600,43 @@ export function createLegacyKnowledgeHost(
         .catch((e) => {
           ctx.log(`多段选择失败：${e instanceof Error ? e.message : String(e)}`);
           new Notice("多段选择失败，详见运行日志");
+        });
+    },
+    // ---- 战线模态（M3-68）----
+    // 组件（`components/frontline/FrontlineModal.tsx`）与服务（`services/frontlineService.ts`）
+    // 都是字节复制，一行未改。两处「合一口径」在壳里：`plugin` 换成跳转表、`isMobile` 不传。
+    //
+    // 服务是**首次打开时**initialized（legacy 在 onload 里 init，为了当天自动弹窗读
+    // lastShownDate；自动弹窗开关还没有 UI，所以这里没必要占启动时间）。
+    showFrontlineModal: () => {
+      void import("./ports/02/services/frontlineService.ts")
+        .then(async (svc) => {
+          if (!svc.getFrontlineService()) {
+            // legacy 把 `this.manifest.dir!`（桌面端是**绝对路径**）交给 vault.adapter，
+            // 而 adapter 以 vault 根为工作目录 —— 实机只会拼成 `<vault>/C:/…` 这种垃圾树
+            // （memoryService 为此专门写了 toVaultRelative）。合一里直接给 vault 相对路径。
+            const cacheRel = `${host.app.vault.configDir}/plugins/${services.manifest.id}/cache/knowledge`;
+            svc.initFrontlineService(host.app as unknown as App, cacheRel);
+          }
+          const m = await import("./modals/frontline-modal.tsx");
+          m.openFrontlineModal({
+            app: host.app,
+            blocks: host.blocks,
+            quickTargets: {
+              // 唯一有落点的一个：闪念视图 M3-30 已接回
+              activateFlomoView: () => {
+                void ctx.navigate.openView("flomo-view");
+              },
+              // 下面三个新仓**只有调用方、没有实现**（实查：showRandomRoamModal /
+              // showInboxModal / showTopographyModal 在 ports 里全是 `p.xxx?.()`）。
+              // 故意不填：组件的 typeof 守卫会让它们「点了只关面板」，不做假按钮。
+              // 补齐点分别是 RandomRoamModal / InboxModal / TopographyModal 三批。
+            },
+          });
+        })
+        .catch((e) => {
+          ctx.log(`战线面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("战线面板打开失败，详见运行日志");
         });
     },
   } ;

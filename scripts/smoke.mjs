@@ -637,6 +637,8 @@ let diagnosticProbe = "";
 let selfCheckProbe = "";
 // M3-67：多段选择在无编辑器时的提示文案
 let markStartProbe = "";
+// M3-68：战线面板首段（出现即说明 命令 → host → 首次 init 服务 → Modal + React 整条链通了）
+let frontlineProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1008,6 +1010,8 @@ async function main() {
     "highlight-blocks-selfcheck",
     // M3-67 多段选择（标记起点 / 完成）
     "highlight-blocks-mark-start",
+    // M3-68 今日战线（每日模态）
+    "highlight-blocks-open-frontline",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1142,6 +1146,27 @@ async function main() {
     markStartProbe += said2 ? ` → ${said2.slice(0, 40)}` : "";
   } catch (e) {
     errors.push(`多段选择抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-68：今日战线。整条链是「命令 → host.showFrontlineModal → 首次调用才 init 服务 → Modal 里挂 React 面板」，
+  // 探针钉三件事：
+  //   1. 面板真的出现（.hb-frontline 存在）—— 缺任一环（模块没注册 / 服务 init 抛 / React 没渲染）都会空
+  //   2. 不是停在 loading 态 —— 那是「组件渲染了但 state 没载入」，看起来像好了
+  //   3. 标题与连击区块在 —— 证明渲染的是这个组件本身，不是一个壳
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-open-frontline");
+    await settle(1500); // state 走一次 async loadState，比自检轻但比诊断重
+    const flEl = window.document.querySelector(".hb-frontline");
+    const flText = (flEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    frontlineProbe = flEl ? flText.slice(0, 56) : "";
+    if (!flEl) errors.push("战线命令点了没开面板（.hb-frontline 不存在）");
+    else if (flEl.classList.contains("hb-frontline--loading")) {
+      errors.push("战线面板停在「正在集结今日战线…」（state 没载入）");
+    } else if (!/今日战线/.test(flText)) errors.push(`战线面板内容不对（找不到「今日战线」，实际「${flText.slice(0, 40)}」）`);
+    else if (!/连击/.test(flText)) errors.push("战线面板缺连击区块");
+    flEl?.closest(".modal-container")?.remove();
+  } catch (e) {
+    errors.push(`战线面板抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -1345,6 +1370,7 @@ main()
     if (diagnosticProbe) console.log(`[smoke] 02 诊断弹窗：${diagnosticProbe}`);
     if (selfCheckProbe) console.log(`[smoke] 02 全面自检：${selfCheckProbe}`);
     if (markStartProbe) console.log(`[smoke] 02 多段选择：${markStartProbe}`);
+  if (frontlineProbe) console.log(`[smoke] 02 今日战线：${frontlineProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

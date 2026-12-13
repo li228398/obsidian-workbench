@@ -42,7 +42,8 @@ interface ActionCommand {
     | "insert-draft-idea"
     | "diagnostics"
     | "selfcheck"
-    | "mark-start";
+    | "mark-start"
+    | "open-frontline";
 }
 
 export interface KnowledgeCommandSpec {
@@ -285,6 +286,13 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "维护",
     target: { kind: "action", action: "export" },
   },
+  {
+    // legacy `registerCommands.ts:431`（`复习 · 今日战线`，无快捷键）
+    id: "highlight-blocks-open-frontline",
+    name: "复习 · 今日战线",
+    group: "复习",
+    target: { kind: "action", action: "open-frontline" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
@@ -310,6 +318,8 @@ export interface KnowledgeCommandDeps {
     showSelfCheckModal?(): void;
     /** M3-67：多段选择（标记起点 / 完成选择，智能切换）。内部会真选文本并弹 AddBlockModal */
     markMultiSelectStart?(): void;
+    /** M3-68：战线每日模态（服务首开时才 init，缺了要提示而不是静默） */
+    showFrontlineModal?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -405,6 +415,12 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "mark-start":
       if (typeof deps.host.markMultiSelectStart === "function") deps.host.markMultiSelectStart();
       else deps.notice("多段选择未接线（缺 host.markMultiSelectStart）");
+      return;
+    case "open-frontline":
+      // legacy 是 `p.showFrontlineModal()`（硬调用）；合一里 host 与命令表分处两文件，
+      // 按本表既有口径写成可选 + 明示缺什么，不做静默失败。
+      if (typeof deps.host.showFrontlineModal === "function") deps.host.showFrontlineModal();
+      else deps.notice("战线面板未接线（缺 host.showFrontlineModal）");
       return;
     case "insert-draft-idea":
       void (async () => {
