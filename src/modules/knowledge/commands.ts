@@ -39,7 +39,8 @@ interface ActionCommand {
     | "fix-defective"
     | "format-audit"
     | "fix-anchor-spacing"
-    | "insert-draft-idea";
+    | "insert-draft-idea"
+    | "diagnostics";
 }
 
 export interface KnowledgeCommandSpec {
@@ -252,6 +253,12 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     target: { kind: "action", action: "fix-anchor-spacing" },
   },
   {
+    id: "highlight-blocks-diagnostics",
+    name: "维护 · 诊断与错误日志",
+    group: "维护",
+    target: { kind: "action", action: "diagnostics" },
+  },
+  {
     id: "highlight-blocks-export",
     name: "导出 · 高亮块",
     group: "维护",
@@ -277,6 +284,7 @@ export interface KnowledgeCommandDeps {
     auditFormatIssues?(): Promise<{ files: number; total: number; text: string }>;
     fixAnchorSpacing?(): Promise<{ filesFixed: number; linesFixed: number }>;
     insertDraftIdea?(): Promise<boolean>;
+    showDiagnosticModal?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -360,6 +368,10 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
       return;
     case "fix-anchor-spacing":
       void runMaintenance(deps, "fix-anchor-spacing");
+      return;
+    case "diagnostics":
+      if (typeof deps.host.showDiagnosticModal === "function") deps.host.showDiagnosticModal();
+      else deps.notice("诊断弹窗未接线（缺 host.showDiagnosticModal）");
       return;
     case "insert-draft-idea":
       void (async () => {

@@ -162,9 +162,27 @@ class Menu {
 }
 
 class Modal {
-  constructor(app) { this.app = app; this.containerEl = window.document.createElement("div"); this.modalEl = this.containerEl; this.titleEl = window.document.createElement("div"); this.contentEl = window.document.createElement("div"); }
-  open() { try { this.onOpen && this.onOpen(); } catch (e) { noteError("Modal.open", e); } }
-  close() { try { this.onClose && this.onClose(); } catch (e) { noteError("Modal.close", e); } }
+  // M3-65：原 stub 的 contentEl 是游离 div，open() 不挂 DOM —— 于是「真点一次弹窗」类探针
+  // 永远查不到 .hb-xxx，假红。按真机 Obsidian 的结构补：containerEl > modalEl > (titleEl, contentEl)，
+  // open() 挂到 body、close() 摘掉。不改产品代码，只让探针看得见。
+  constructor(app) {
+    this.app = app;
+    this.containerEl = window.document.createElement("div");
+    if (typeof this.containerEl.addClass === "function") this.containerEl.addClass("modal-container");
+    this.modalEl = this.containerEl;
+    this.titleEl = window.document.createElement("div");
+    this.contentEl = window.document.createElement("div");
+    this.modalEl.appendChild(this.titleEl);
+    this.modalEl.appendChild(this.contentEl);
+  }
+  open() {
+    window.document.body.appendChild(this.containerEl);
+    try { this.onOpen && this.onOpen(); } catch (e) { noteError("Modal.open", e); }
+  }
+  close() {
+    this.containerEl.remove();
+    try { this.onClose && this.onClose(); } catch (e) { noteError("Modal.close", e); }
+  }
 }
 
 class Setting {
@@ -613,6 +631,8 @@ let knowledgeProbe = null;
 let exportModalProbe = false;
 // M3-64：格式体检报告首行（probe 有值即说明整件服务搬对且真跑通）
 let formatAuditProbe = "";
+// M3-65：诊断弹窗报告首段（有值即说明命令 → host → 裸 DOM Modal 整条链通了）
+let diagnosticProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -978,6 +998,8 @@ async function main() {
     "highlight-blocks-format-audit",
     "highlight-blocks-fix-anchor-spacing",
     "highlight-blocks-insert-draft-idea",
+    // M3-65 诊断弹窗（同时是 02 头部菜单 / 功能中枢两处软调用的落点）
+    "highlight-blocks-diagnostics",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1044,6 +1066,22 @@ async function main() {
     notices.push(...noticesBefore);
   } catch (e) {
     errors.push(`格式体检抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-65：诊断弹窗是 02 头部菜单与功能中枢「查看诊断 · 错误日志」的唯一落点（两处都是软调用）。
+  // 真开一次：命令 → host.showDiagnosticModal → 弹窗内容里出现 .hb-diag 与报告文本。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-diagnostics");
+    await settle(500);
+    const diagEl = window.document.querySelector(".hb-diag");
+    const diagText = diagEl?.textContent ?? "";
+    diagnosticProbe = diagEl ? diagText.replace(/\s+/g, " ").slice(0, 60) : "";
+    if (!diagEl) errors.push("诊断命令点了没开弹窗（.hb-diag 不存在）");
+    else if (!/诊断/.test(diagText)) errors.push("诊断弹窗开了但内容不对（找不到「诊断」字样）");
+    // 收尾摘掉，别把 Modal 留在 DOM 里影响后续测量
+    diagEl?.closest(".modal-container")?.remove();
+  } catch (e) {
+    errors.push(`诊断弹窗抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -1244,6 +1282,7 @@ main()
     }
     console.log(`[smoke] 02 导出面板：#hb-export-modal-container ${exportModalProbe ? "已挂出" : "没挂出"}`);
     if (formatAuditProbe) console.log(`[smoke] 02 格式体检：${formatAuditProbe}`);
+    if (diagnosticProbe) console.log(`[smoke] 02 诊断弹窗：${diagnosticProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

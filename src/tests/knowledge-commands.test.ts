@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 30", () => {
+test("命令表：id 唯一，分组文案齐，总数 31", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 30, "本批应注册 30 条（视图 17 + 动作 13）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 31, "本批应注册 31 条（视图 17 + 动作 14）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -70,6 +70,7 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "format-audit",
     "fix-anchor-spacing",
     "insert-draft-idea",
+    "diagnostics",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -234,4 +235,29 @@ test("执行：格式体检走 12s 长提示（报告多行，2s 看不完）；
   assert.match(notices[0].text, /格式体检/);
   // legacy 这里把「文件数」当成「处数」写进文案（total 每文件 +1）；本批按真实插入行数报
   assert.match(notices[1].text, /2 篇文档补了 5 处/);
+});
+
+test("执行：诊断命令落到 host.showDiagnosticModal；未接线要提示", () => {
+  let opened = 0;
+  const notices: string[] = [];
+  const spec = {
+    id: "highlight-blocks-diagnostics",
+    name: "维护 · 诊断与错误日志",
+    group: "维护",
+    target: { kind: "action", action: "diagnostics" },
+  } as never;
+  runCommand(spec, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, showDiagnosticModal: () => void (opened += 1), app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(opened, 1, "诊断命令没调到 host.showDiagnosticModal");
+
+  runCommand(spec, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /诊断弹窗未接线/);
 });

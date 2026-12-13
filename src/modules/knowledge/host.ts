@@ -181,6 +181,12 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   fixAnchorSpacing(): Promise<{ filesFixed: number; linesFixed: number }>;
   /** 采集 · 追加写作草稿：弹文本输入 → 追加到当前文档草稿区；返回是否写入 */
   insertDraftIdea(): Promise<boolean>;
+  /**
+   * 诊断 / 错误日志弹窗（M3-65）。三处入口：命令面板、功能中枢「查看诊断 · 错误日志」、
+   * 02 视图头部菜单（`ShellHeader.tsx:110`）——后两处是 `p.showDiagnosticModal?.()` 软调用，
+   * host 缺了就静默跳过、点了没反应。
+   */
+  showDiagnosticModal(): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -500,6 +506,25 @@ export function createLegacyKnowledgeHost(
       await appendDraft(app, file, text.trim());
       new Notice("已追加到写作草稿区");
       return true;
+    },
+    // ---- 诊断弹窗（M3-65）----
+    // 裸 DOM Modal，不是 React 组件，所以静态 import 也不会拖组件树；
+    // 但它只在点命令时用一次，仍走动态 import 保持一致（加载路径不背常量）。
+    showDiagnosticModal: () => {
+      void import("./modals/diagnostic-modal.ts")
+        .then((m) => {
+          m.openDiagnosticModal({
+            // KnowledgeManifest 只有 id / dir（version 在 manifest.json 里，不在门面上），
+            // 报告头会显示版本为「-」，属已知差异，记在 docs/86
+            manifest: { id: services.manifest.id },
+            blocks: host.blocks,
+            app: host.app,
+          });
+        })
+        .catch((e) => {
+          ctx.log(`诊断弹窗打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("诊断弹窗打开失败，详见运行日志");
+        });
     },
   } ;
 
