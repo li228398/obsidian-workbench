@@ -75,6 +75,12 @@ export class Menu {
 // 只给空类：单测不驱动补全弹窗，冒烟只数注册数。
 export class EditorSuggest {}
 export class SuggestModal {}
+/**
+ * M3-76：`ui/folder-suggest.ts` 里 `class FolderSuggest extends AbstractInputSuggest`
+ * —— 与上面两个同理，基类缺失是模块求值期就炸（"Class extends value undefined"）。
+ * 动作批的 `createInCaptureBox` 会牵到它，所以补一个空类；单测不驱动下拉。
+ */
+export class AbstractInputSuggest {}
 export class normalizePath {
   static normalizePath(p) {
     return p

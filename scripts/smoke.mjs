@@ -1093,9 +1093,53 @@ async function main() {
     if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 命令 ${id} 的文案丢了「更好的仓库：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 命令 ${id} 没有 callback（是假命令）`);
   }
-  // 01 侧应有 28 条：本批 22 条视图 + 之前内联的 6 条（跨文档基准 3 + 排版整理 3）
+  // M3-76 B2-2：01 的**动作类首批 13 条**。这批不是"点开视图"而是"真改东西/真写设置"，
+  // 所以除了点名，还验 ① 有真的可执行回调；② 编辑器命令必须走 editorCallback（否则没有活动编辑器时
+  // 也会出现在面板里，点了报错）；③ 至少真跑一条只碰内存的命令，证明通道连到了宿主而不是空壳。
+  const CG_ACTION_COMMANDS = [
+    "quick-task-insert",
+    "quick-task-from-selection",
+    "channel-next",
+    "channel-prev",
+    "outline-backfill-entries",
+    "undo-last-export-batch",
+    "create-capture-note",
+    "add-selection-to-saved-phrase",
+    "toggle-doc-dup-highlight",
+    "mark-reading-progress",
+    "jump-to-last-read",
+    "reconcile-reading-progress",
+    "refresh-changelog",
+  ];
+  const missingCgAct = CG_ACTION_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgAct.length) {
+    errors.push(`01 动作命令未注册：${missingCgAct.join(", ")}（命令面板里点了没反应）`);
+  }
+  const CG_EDITOR_COMMANDS = ["quick-task-insert", "quick-task-from-selection", "add-selection-to-saved-phrase"];
+  for (const id of CG_ACTION_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 动作命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (CG_EDITOR_COMMANDS.includes(id)) {
+      if (typeof cmd.editorCallback !== "function") errors.push(`01 动作命令 ${id} 没走 editorCallback（无活动编辑器时会变成点了报错的项）`);
+    } else if (typeof cmd.callback !== "function") {
+      errors.push(`01 动作命令 ${id} 没有 callback（是假命令）`);
+    }
+  }
+  {
+    // 只跑"碰内存不碰盘"的一条：store.refresh + Notice。它能证明动作通道真的连到宿主上。
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === "refresh-changelog");
+    try {
+      cmd?.callback?.();
+    } catch (e) {
+      errors.push(`01 动作命令 refresh-changelog 执行即报错：${String(e)}`);
+    }
+  }
+  // 01 侧合计 41 条：视图打开 22 + 动作 13 + 早前内联 6（跨文档基准 3 + 排版整理 3）。
+  // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
+    ...CG_ACTION_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

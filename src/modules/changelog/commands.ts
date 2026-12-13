@@ -163,11 +163,16 @@ export interface ChangelogCommandDeps {
   notice(message: string): void;
 }
 
-/** `Plugin.addCommand` 的最小签名（模块不 import obsidian 的 Plugin） */
+/**
+ * `Plugin.addCommand` 的最小签名（模块不 import obsidian 的 Plugin）。
+ * `editorCallback` 与 `callback` 二选一：前者由 Obsidian 在触发时把 editor 传进来，
+ * 也是"没有活动编辑器就不出现在面板里"的唯一办法（旧插件的编辑器命令都靠这个）。
+ */
 export type RegisterCommandFn = (command: {
   id: string;
   name: string;
-  callback: () => unknown;
+  callback?: () => unknown;
+  editorCallback?: (editor: unknown) => void;
 }) => void;
 
 /**

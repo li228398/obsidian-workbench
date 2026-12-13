@@ -45,6 +45,7 @@ import {
 } from "./ports/01/ui/block-ref-inline.ts";
 import type { ChangelogServices } from "./public.ts";
 import { registerChangelogViewCommands } from "./commands.ts";
+import { registerChangelogActionCommands } from "./actions.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -289,6 +290,28 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           },
         );
         ctx.log(`命令就位 · 01 视图打开类 ${registeredViews} 条`);
+
+        /**
+         * M3-76 · B2-2：01 的**动作类首批 12 条**。
+         *
+         * 与视图批分开的理由不只是"文件太长"：这批每条都要真调一个业务函数，风险集中在
+         * 「调用的搬入件在不在、拿不到的能力怎么转」而不是「表填没填对」。所以：
+         *   · 能调搬入件的（`createInCaptureBox` / `undoLastExportBatch` / 三条阅读进度）一律调搬入件，不在模块层重写；
+         *   · 需要"视图实例上的方法"的（频道切换、补录条目）靠 `getView` 探测，与旧插件同序（先开再调）；
+         *   · **依赖未搬后端的命令不注册**（`changeSource` / `snapshot` / `outlineCapture` / `popBulkUndo`：
+         *     每日旬报、变动日志、导出月报、索引体检、重建基线、撤销大纲收录、批量属性撤销…），
+         *     注册了就是"点了没反应"的假命令，比不放更糟 —— 等后端搬迁批一起接。
+         */
+        const registeredActions = registerChangelogActionCommands(
+          (command) => editorPort.registerCommand(command),
+          {
+            host,
+            getView: (type) => host.app.workspace.getLeavesOfType(type)[0]?.view,
+            notice: (message, timeout) => new Notice(message, timeout),
+            openView: (view, opts) => ctx.navigate.openView(view, opts),
+          },
+        );
+        ctx.log(`命令就位 · 01 动作类 ${registeredActions} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新
