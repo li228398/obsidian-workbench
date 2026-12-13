@@ -162,3 +162,61 @@
   color: var(--wb-c-ink-3);
   font-variant-numeric: tabular-nums;
 }
+
+/* 视图切换条（P3）：全局唯一一套，01/03 视图共用；02 的 React 头另有桥，暂不挂。
+   只管"去哪"：左汉堡开导航弹窗、中间视图名与落点、右 ⋯ 动作/模态。
+   与视图头部卡（view-header-card）分开：那张卡管"这页看什么"。 */
+.wb-switcher-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-2);
+  background: var(--wb-c-paper-warm);
+  border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+}
+
+.wb-switcher-bar__btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-3);
+  cursor: pointer;
+}
+
+.wb-switcher-bar__btn:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.wb-switcher-bar__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--wb-sp-2);
+}
+
+.wb-switcher-bar__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wb-fs-13);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.wb-switcher-bar__meta {
+  flex: none;
+  font-size: var(--wb-fs-11);
+  color: var(--wb-c-ink-3);
+}

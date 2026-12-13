@@ -674,6 +674,8 @@ let usageLogProbe = "";
 let posDiagProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
+// P3：切换条是"装配根从外面挂"的，视图自己不会碰；挂漏了视图照样全绿、真机上就是少一条
+let switcherBars = 0;
 const app = {
   vault,
   __creators: new Map(),
@@ -683,6 +685,18 @@ const app = {
     const view = creator(leaf);
     leaf.view = view;
     await view.onOpen();
+    // P3：01/03 的视图应在 contentEl 顶部有一条切换条（左汉堡 + 中间名 + 右 ⋯）
+    {
+      const bar = view.contentEl?.querySelector?.(":scope > .wb-switcher-bar");
+      if (bar) {
+        switcherBars += 1;
+        const btns = bar.querySelectorAll("button").length;
+        if (btns !== 2) errors.push(`切换条按钮 ${btns} 个（应 2：汉堡 + ⋯）`);
+        if (!(bar.querySelector(".wb-switcher-bar__title")?.textContent ?? "").trim()) {
+          errors.push(`切换条没有视图名（${state.type}）`);
+        }
+      }
+    }
     // 落定窗口：01 有不少视图是"先落壳、再防抖渲染"（标签树 refresh() 就是 220ms 防抖，
     // 书目/事件流同理）。onOpen 返回时 DOM 里只有空壳，同步量会得出
     // "3 个节点 / 0.1KB"这种假通过。等一拍再量，量到的才是用户真看到的东西。
@@ -2082,8 +2096,10 @@ main()
   .catch((e) => { noteError("onload", e); })
   // async：M3-74 起 finally 里要真跑一次 onunload（卸载收尾探针），未来还有别的收尾也要 await
   .finally(async () => {
+    if (switcherBars < 20) errors.push(`切换条只挂出 ${switcherBars} 条（01/03 的视图都该挂）`);
     const failed = results.filter((r) => !r.ok);
     console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 建议 ${plugin._editorSuggests?.length ?? 0} 个 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条 · 后处理器 ${plugin._postProcessors?.length ?? 0} 个`);
+    console.log(`[smoke] 视图切换条：${switcherBars} 条`);
     console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
     for (const r of results) {
       console.log(`${r.ok ? "  ok  " : "  FAIL"} ${r.id.padEnd(30)} 子节点 ${String(r.nodes).padStart(3)} · DOM ${String(r.htmlKB).padStart(4)}KB ${r.note ? "｜" + r.note : ""}`);

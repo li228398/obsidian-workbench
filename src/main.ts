@@ -3,7 +3,7 @@
 // 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
 
 import { MarkdownView, Notice, Plugin, TFile } from "obsidian";
-import type { TAbstractFile, ViewCreator, WorkspaceLeaf } from "obsidian";
+import type { TAbstractFile, View, ViewCreator, WorkspaceLeaf } from "obsidian";
 
 import { SettingsRegistry } from "./core/settings/registry.ts";
 import { SettingsStore } from "./core/settings/store.ts";
@@ -19,6 +19,7 @@ import {
 import { ViewRegistry } from "./core/views/registrar.ts";
 import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
+import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { installLegacyCommandBridge, installLegacyPluginAliases } from "./core/legacy-identity.ts";
 import type { KnowledgeRuntimeFacade } from "./modules/knowledge/public.ts";
@@ -223,10 +224,15 @@ export default class WorkbenchPlugin extends Plugin {
     this.loadMs = (await this.host.load()).map((r) => ({ id: r.id, ms: r.ms }));
 
     // 模块注册完，一次性交给 Obsidian；id 已由 ViewRegistry 守住，这里不再判
+    // P3：视图创建后自动挂「视图切换条」（01/03；02 的 React 头另有桥，先不挂）
     for (const entry of this.views.entries()) {
       this.registerView(
         entry.id,
-        ((leaf: WorkspaceLeaf) => entry.factory(leaf)) as unknown as ViewCreator,
+        ((leaf: WorkspaceLeaf) => {
+          const view = entry.factory(leaf) as unknown as View;
+          this.attachSwitcherBar(view, entry.id);
+          return view;
+        }) as unknown as ViewCreator,
       );
     }
 
@@ -249,12 +255,7 @@ export default class WorkbenchPlugin extends Plugin {
     this.addCommand({
       id: "workbench-view-nav",
       name: "视图导航（三模块 / 分组 / 51 视图）",
-      callback: () =>
-        new ViewNavModal(this.app, {
-          isRegistered: (id) => this.views.has(id),
-          openView: (id) => void this.openView(id),
-          isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
-        }).open(),
+      callback: () => this.openViewNav(),
     });
 
     // 日志面板（B2 三合一后的唯一入口）：级别 + 日期范围 + 复制，数据落在 cache/logs/runtime.json
@@ -281,6 +282,61 @@ export default class WorkbenchPlugin extends Plugin {
       name: "清缓存（只清可重建索引，保留用户数据）",
       callback: () => void this.clearWorkbenchCache(),
     });
+  }
+
+  /**
+   * P3：往 01/03 的视图上挂切换条。
+   * 搬迁件的 onOpen 在原型上，这里只在实例上包一层（先跑原逻辑，再插条），业务文件零改动。
+   * 02 跳过：React 根会重渲染 contentEl，DOM 插进去会被抹掉，等专用桥。
+   */
+  private attachSwitcherBar(view: View, viewType: string): void {
+    const info = navIndex().get(viewType);
+    if (!info || info.module === "knowledge") return;
+    const target = view as unknown as { onOpen?: () => Promise<void> | void };
+    const original = target.onOpen?.bind(view);
+    if (!original) return;
+    target.onOpen = async () => {
+      await original();
+      mountViewSwitcherBar(view, {
+        module: info.module,
+        label: info.view.label,
+        side: this.sideOfLeaf(view.leaf, info.view.side),
+        openNav: () => this.openViewNav(),
+        openSettings: () => this.openWorkbenchSettings(),
+        clearCache: () => void this.clearWorkbenchCache(),
+        openLog: () => openLogPanel(this.app),
+        runProbe: () => void this.runProbe(),
+      });
+    };
+  }
+
+  /** 实际落点优先：同一个视图可以从命令开在左/右/主区，导航里记的只是默认值 */
+  private sideOfLeaf(leaf: WorkspaceLeaf, fallback: "main" | "left" | "right"): "main" | "left" | "right" {
+    const root = (leaf as unknown as { getRoot?: () => unknown }).getRoot?.();
+    if (root && root === (this.app.workspace as unknown as { leftSplit?: unknown }).leftSplit) return "left";
+    if (root && root === (this.app.workspace as unknown as { rightSplit?: unknown }).rightSplit) return "right";
+    return fallback;
+  }
+
+  private openViewNav(): void {
+    new ViewNavModal(this.app, {
+      isRegistered: (id) => this.views.has(id),
+      openView: (id) => void this.openView(id),
+      isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
+    }).open();
+  }
+
+  /** 打开本插件的设置页并落到「工作台」这一栏（Obsidian 没有公开 API，取 setting 容器上的方法） */
+  private openWorkbenchSettings(): void {
+    const setting = (this.app as unknown as {
+      setting?: { open: () => void; openTabById: (id: string) => void };
+    }).setting;
+    if (!setting) {
+      new Notice("当前版本没有可用的设置入口：请从 设置 → 第三方插件 → 工作台 进入");
+      return;
+    }
+    setting.open();
+    setting.openTabById(this.manifest.id);
   }
 
   /**
