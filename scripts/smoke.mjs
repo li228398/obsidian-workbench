@@ -1307,8 +1307,36 @@ async function main() {
       errors.push(`01 撤销整理命令没给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
     }
   }
-  // 01 侧合计 86 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
-  //                   + 编号整理与领域 10 + 早前内联 6。
+  // M3-82：编辑器侧 4 条（来源是旧主类 `main.ts` 的 addCommand，不在 register.ts）。
+  //   全部走编辑器通道；真跑一条**零副作用**的：`toggle-doc-underline` 在没有选中时第一行就返回，
+  //   不写正文、不弹窗 —— 它同时也验证了"命令拿到空 editor 不会炸"（smoke 的 editor 没有 getSelection）。
+  const CG_MAIN_EDITOR_COMMANDS = [
+    "toggle-doc-underline",
+    "toggle-doc-strikethrough",
+    "delete-strikethrough-content",
+    "new-numbered-note-current",
+  ];
+  const missingCgEditor = CG_MAIN_EDITOR_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgEditor.length) {
+    errors.push(`01 编辑器侧命令未注册：${missingCgEditor.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_MAIN_EDITOR_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 编辑器命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.editorCallback !== "function") errors.push(`01 编辑器命令 ${id} 不是编辑器通道`);
+  }
+  {
+    try {
+      const cmd = (plugin._commands ?? []).find((c) => c?.id === "toggle-doc-underline");
+      await cmd?.editorCallback?.({});
+      await settle(120);
+    } catch (e) {
+      errors.push(`01 编辑器命令 toggle-doc-underline 执行即报错：${String(e)}`);
+    }
+  }
+  // 01 侧合计 90 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
+  //                   + 编号整理与领域 10 + 编辑器侧 4 + 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
@@ -1317,6 +1345,7 @@ async function main() {
     ...CG_MODAL_COMMANDS,
     ...CG_CURATION_COMMANDS,
     ...CG_ORGANIZE_COMMANDS,
+    ...CG_MAIN_EDITOR_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

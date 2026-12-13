@@ -50,6 +50,7 @@ import { registerChangelogBackendCommands } from "./backend-commands.ts";
 import { registerChangelogModalCommands } from "./modal-commands.ts";
 import { registerChangelogCurationCommands } from "./curation-commands.ts";
 import { registerChangelogOrganizeCommands } from "./organize-commands.ts";
+import { registerChangelogEditorCommands } from "./editor-commands.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -398,6 +399,25 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           },
         );
         ctx.log(`命令就位 · 01 编号整理与大纲领域类 ${registeredOrganize} 条`);
+
+        /**
+         * M3-82：**编辑器侧 4 条**（来源是旧主类 `main.ts` 的 `addCommand`，不在 `register.ts` 里）。
+         *
+         * 这批是"从没进过账"的一块：旧口径 94 条漏了 `main.ts` 的 24 条，真实总数 112。
+         * 本批只接依赖已全在仓里的 4 条 —— 划线 / 删除线两条只需 `core/underline.ts` 的两个纯函数，
+         * 删删除线内容搬入 `ui/strike-delete-modal.ts`（1.4KB），当前位置新建编号笔记复用 M3-81 的 `createNumberedNoteAtCurrent`。
+         * 其余 17 条的依赖逐条写在 `editor-commands.ts` 文件头，下次不用重新量。
+         */
+        const registeredEditor = registerChangelogEditorCommands(
+          (command) => editorPort.registerCommand(command),
+          {
+            host,
+            getView: (type) => host.app.workspace.getLeavesOfType(type)[0]?.view,
+            notice: (message, timeout) => new Notice(message, timeout),
+            openView: (view, opts) => ctx.navigate.openView(view, opts),
+          },
+        );
+        ctx.log(`命令就位 · 01 编辑器侧 ${registeredEditor} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新
