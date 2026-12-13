@@ -883,6 +883,29 @@ async function main() {
       if (!new RegExp(`\\b${need}\\s*:`).test(bridgeSrc)) errors.push(`桥里没有 ${need}（角标菜单的忽略动作会静默失败）`);
     }
   }
+  // M3-59：文档内「已收藏标题」的行菜单。此前桥里是降级（跳走 + 开收藏视图 + console.warn），
+  // 点角标有反应但没用。契约四重：
+  //   ① 桥挂的是真菜单（能查到 openBookmarkLineMenu 调用）；② 菜单文件动作项齐；
+  //   ③ 改笔记动作走白名单文件；④ 撤销按钮的样式真的进了打包产物（否则按钮裸奔/无内距）。
+  {
+    const indexSrc = fs.readFileSync(path.join(ROOT, "src/modules/outline/index.ts"), "utf8");
+    const cssText = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+    if (!/bookmarkLineMenu\s*:/.test(indexSrc)) errors.push(`outline/index.ts 没把 bookmarkLineMenu 挂到桥（点收藏角标无反应）`);    if (!/openBookmarkLineMenu\(\s*$/m.test(indexSrc)) errors.push(`bookmarkLineMenu 没有调用真实实现（还是降级版）`);
+    const menuSrc = fs.readFileSync(path.join(ROOT, "src/modules/outline/bookmark-line-menu.ts"), "utf8");
+    for (const need of ["移动到文件夹…", "重命名标题（保持收藏）", "复制大纲名称", "复制 Obsidian 链接", "阅读状态", "取消收藏"]) {
+      if (!menuSrc.includes(need)) errors.push(`书签行菜单缺动作项「${need}」`);
+    }
+    const renameSrc = fs.readFileSync(path.join(ROOT, "src/modules/outline/bookmark-rename.ts"), "utf8");
+    for (const need of ["rewriteLinksToHeading", "validateHeadingTitle", "locateLine", "undoRename"]) {
+      if (!renameSrc.includes(need)) errors.push(`改笔记动作缺「${need}」（白名单/链接同步/撤销任一缺失都不许上线）`);
+    }
+    for (const selector of [".hdd-undo-notice", ".hdd-undo-btn"]) {
+      if (!cssText.includes(selector)) errors.push(`打包 styles.css 里没有 ${selector}（撤销按钮会裸奔：无内距、无边框、无法点击区分）`);
+    }
+    if (!/--ds-hair-2:\s*var\(--wb-hair-2\)/.test(cssText)) {
+      errors.push(`tokens.css 缺 --ds-hair-2 别名（03 搬入样式的 hair 内距会整条失效，不报错、只是没间距）`);
+    }
+  }
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);

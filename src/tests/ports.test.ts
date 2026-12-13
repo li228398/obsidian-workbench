@@ -152,6 +152,11 @@ const ADAPTED = new Set([
   "01/ui/hub-overview.ts", // 待复习 analytics-data.json 同上
 ]);
 
+// M3-59：只加了 `type` 关键字的两处声明修饰，零运行时语义 —— 单独一类，
+// 不许混进 ADAPTED（那是"缓存路径适配"的语义，混进来会让那条断言变成假绿）。
+// 下面另有一条测试专门咬死"除了 type 关键字之外必须逐字节一致"。
+const TYPE_ONLY = new Set(["03/link-health-scan.ts"]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -167,6 +172,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (CONVERGED.has(`${root.legacy}/${relPath}`)) continue;
       if (RELOCATED.has(`${root.legacy}/${relPath}`)) continue;
       if (ADAPTED.has(`${root.legacy}/${relPath}`)) continue;
+      if (TYPE_ONLY.has(`${root.legacy}/${relPath}`)) continue;
       if (RELOCATED_M3_44.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
@@ -175,6 +181,30 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
     }
   }
   assert.ok(checked >= 25, `搬迁件只查到 ${checked} 个，比已搬的少，说明有文件丢了`);
+});
+
+test("只加 type 修饰的搬迁件：删掉 type 关键字后必须与 legacy 逐字节一致", () => {
+  // 这条是给 TYPE_ONLY 上的锁：允许差异只有"多/少一个 type 词"。
+  // 谁想在搬迁件里顺手改逻辑，删掉所有 `type ` 之后两边的哈希就对不上了。
+  const strip = (s: string) => s.replace(/\btype\s+/g, "");
+  let checked = 0;
+  for (const root of portRoots()) {
+    const base = LEGACY_SRC[root.legacy];
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      const key = `${root.legacy}/${relPath}`;
+      if (!TYPE_ONLY.has(key)) continue;
+      const source = join(base, relPath);
+      assert.ok(existsSync(source), `${key} 在 legacy 里找不到对应源`);
+      assert.equal(
+        sha(Buffer.from(strip(readFileSync(file, "utf8")))),
+        sha(Buffer.from(strip(readFileSync(source, "utf8")))),
+        `${key} 不只改了 type 修饰——有人借这个口子动了别的东西`,
+      );
+      checked += 1;
+    }
+  }
+  assert.equal(checked, TYPE_ONLY.size, `TYPE_ONLY 有 ${TYPE_ONLY.size} 条，实际只查到 ${checked} 个文件`);
 });
 
 test("缓存搬家的搬迁件只许改路径（不许夹带逻辑）", () => {

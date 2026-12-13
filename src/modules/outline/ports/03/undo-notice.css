@@ -1,0 +1,31 @@
+/* 03 编辑器内装饰 · 从 legacy 03 styles.css 切出（M3-53） */
+/* 目标类：hdd-undo-notice hdd-undo-btn */
+/* 规则数：4 / 全表顶层规则 2967——不做改写，字节与 legacy 一致 *//* ===== 撤销栈 · 操作成功通知里的「撤销」按钮（3.0 序 7）=====
+   给原有的成功通知加一个按钮，不新增通知条数；配色全走主题变量 */
+.hdd-undo-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+}
+
+.hdd-undo-btn {
+    padding: var(--ds-hair-2) var(--ds-sp-2);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 4px;
+    background: var(--background-secondary);
+    color: var(--text-accent);
+    font-size: 0.9em;
+    line-height: 1.4;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.hdd-undo-btn:hover {
+    background: var(--background-modifier-hover);
+    border-color: var(--interactive-accent);
+}
+
+.hdd-undo-btn:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}

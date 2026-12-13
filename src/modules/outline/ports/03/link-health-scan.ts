@@ -16,7 +16,7 @@ import type { App } from "obsidian";
 import { TFile } from "obsidian";
 import { isPluginGeneratedCache } from "./backup-md";
 import {
-    HeadingLite,
+    type HeadingLite,
     type AnchorMatch,
     matchHeadingAnchor,
     rewriteLinkAnchor,

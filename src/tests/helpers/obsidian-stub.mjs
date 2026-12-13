@@ -3,6 +3,13 @@
 // 由 test-hooks.mjs 把裸标识符 'obsidian' 指到本文件，导出空类足够测试加载。
 // 被测的纯函数（findCalloutRangeInFile / anchorGuard）运行时不碰这些类，所以空实现即可。
 export class App {}
+// M3-59：`bookmark-store.ts` 里 `import { App, Notice, TFile, PluginManifest }`（PluginManifest 只作类型用，
+// 但没写 type 修饰）—— ESM 具名导出校验会因此报「does not provide an export named」。
+// build 阶段 esbuild 会擦掉它，生产无影响；stub 补个空类即可让加载链通过。
+export class PluginManifest {}
+// M3-59：搬入的 `heading-rename-modal.ts` 用到 `setIcon`（值导入），
+// stub 缺这个具名导出会让整条 import 链在加载期就报 "does not provide an export named"。
+export function setIcon() {}
 export class TFile {}
 export class Notice {}
 export class Plugin {}
@@ -29,7 +36,11 @@ class StubMenuItem {
   setIcon(i) { this.icon = i; return this }
   setDisabled(v) { this.disabled = v; return this }
   setChecked(v) { this.checked = v; return this }
-  setSubmenu() { return null }
+  /** M3-59：书签菜单的「移动到文件夹…」用真子菜单，返回一个同样可断言的 Menu */
+  setSubmenu() {
+    this.submenu = new Menu()
+    return this.submenu
+  }
   onClick(fn) { this.onClickHandler = fn; return this }
 }
 export class Menu {
@@ -49,6 +60,9 @@ export class Menu {
   }
   showAtPosition(pos) {
     this.position = pos
+    // 子菜单在构造时也会 new Menu()（从而覆盖 __lastMenu），但真正"弹出来"的只有主菜单，
+    // 所以这里以"最后一次 showAtPosition"为准，单测拿到的永远是被弹出的那张。
+    globalThis.__lastMenu = this
   }
   /** 测试助手：按标题找菜单项 */
   findItem(title) {

@@ -97,6 +97,12 @@ body.theme-dark {
 :root {
   /* 间距（32） */
   --ds-list-line-inset: var(--wb-sp-4);
+  /* M3-59：03 搬入样式里的「发丝级」尺寸别名——legacy 全局定义了 --ds-hair-2，
+     新仓只有 --wb-hair-2，缺别名会让 `padding: var(--ds-hair-2) …` 整条声明失效
+     （CSS 变量未定义 = invalid at computed-value time，不报错、只是没内距）。 */
+  --ds-hair-1: var(--wb-hair-1);
+  --ds-hair-2: var(--wb-hair-2);
+  --ds-hair-6: var(--wb-hair-6);
   --ds-sp-1: var(--wb-sp-1);
   --ds-sp-2: var(--wb-sp-2);
   --ds-sp-3: var(--wb-sp-3);

@@ -171,6 +171,17 @@ export interface LegacyBridgeDeps {
   readonly notice?: (msg: string) => void;
   /** 忽略清单变化后同步给标题索引（`headingIndex.setIgnoredTitlesFromHeadings`） */
   readonly syncIgnored?: (headings: IgnoredHeading[]) => void;
+  /**
+   * 书签行菜单的真实现（M3-59，由装配根在 `bookmark-line-menu.ts` 之上包好）。
+   * 不传时退回"跳走 + 开收藏视图"的降级实现。
+   */
+  readonly bookmarkLineMenu?: (
+    filePath: string,
+    line: number,
+    x: number,
+    y: number,
+    coreTitleHint?: string,
+  ) => void;
 }
 
 export interface LegacyBridge {
@@ -368,28 +379,30 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
       deps.notice?.("已取消忽略标题");
     },
     jumpToHeading: (path, line) => deps.openAt(path, line),
-    // 书签行菜单：见接口注释（A3 模态批之前只做有据降级）
-    ...(deps.openView
-      ? {
-          openBookmarkLineMenu: (
-            filePath: string,
-            line: number,
-            _x: number,
-            _y: number,
-            coreTitleHint?: string,
-          ) => {
-            void deps.openAt(filePath, line).catch(() => undefined);
-            void deps.openView!("heading-bookmarks-view").catch(() => undefined);
-            // Notice 在 core 的类型里不保证有；用 console 级别的一条日志代替弹窗，
-            // 免得"点标记先跳走再弹两条提示"打断阅读。
-            console.warn(
-              `[bookmark] 书签菜单（移动/改名/别名/删除）未接，已定位到 ${filePath}:${line}${
-                coreTitleHint ? `（${coreTitleHint}）` : ""
-              }；请在「大纲收藏」视图操作`,
-            );
-          },
-        }
-      : {}),
+    // 书签行菜单：有真实现就用真实现（M3-59）；否则留降级（见接口注释）
+    ...(deps.bookmarkLineMenu
+      ? { openBookmarkLineMenu: deps.bookmarkLineMenu }
+      : deps.openView
+        ? {
+            openBookmarkLineMenu: (
+              filePath: string,
+              line: number,
+              _x: number,
+              _y: number,
+              coreTitleHint?: string,
+            ) => {
+              void deps.openAt(filePath, line).catch(() => undefined);
+              void deps.openView!("heading-bookmarks-view").catch(() => undefined);
+              // Notice 在 core 的类型里不保证有；用 console 级别的一条日志代替弹窗，
+              // 免得"点标记先跳走再弹两条提示"打断阅读。
+              console.warn(
+                `[bookmark] 书签菜单（移动/改名/别名/删除）未接，已定位到 ${filePath}:${line}${
+                  coreTitleHint ? `（${coreTitleHint}）` : ""
+                }；请在「大纲收藏」视图操作`,
+              );
+            },
+          }
+        : {}),
   };
 }
 

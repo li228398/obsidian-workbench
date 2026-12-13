@@ -6,7 +6,7 @@
   "description": "Obsidian 工作台（01 更好的仓库 / 02 高亮块 / 03 超级大纲 三插件合一）",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --experimental-strip-types --test src/tests/*.test.ts",
+    "test": "node --experimental-transform-types --test src/tests/*.test.ts",
     "build": "node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs",
     "smoke": "node scripts/smoke.mjs",

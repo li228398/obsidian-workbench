@@ -1,7 +1,7 @@
 // 大纲与质量模块 · 模块壳（M1-2）
 // M1-2 先接一个真视图（heading-word-count，老 id 不变），其余 11 个随模块搬迁再接。
 
-import { Notice, type WorkspaceLeaf } from "obsidian";
+import { Notice, type App, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import { HeadingWordCountView } from "./heading-word-count-view.ts";
@@ -25,12 +25,41 @@ import { HeadingCountMark } from "./ports/03/heading-count-mark.ts";
 import { SectionScoreMark } from "./ports/03/section-score-mark.ts";
 import { DuplicateHeadingMark } from "./ports/03/duplicate-heading-mark.ts";
 import { openDuplicateLineMenu } from "./dup-line-menu.ts";
+import { openBookmarkLineMenu } from "./bookmark-line-menu.ts";
+import { renameBookmarkHeading } from "./bookmark-rename.ts";
+import { promptText } from "./ports/03/bookmark-view.ts";
+import { UndoStack } from "./ports/03/undo-stack.ts";
 import type { HeadingInfo } from "./ports/03/types.ts";
+import type { HeadingBookmark } from "./ports/03/bookmark-store.ts";
 import type { OutlineServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
 /** 重复标题装饰的实例（模块级：忽略状态变化后要就地 refresh，见 openDuplicateLineMenu） */
 let duplicateMark: DuplicateHeadingMark | null = null;
+/**
+ * 全局撤销栈（M3-59）：目前只有「重命名标题」往里压。
+ * 本类零 Obsidian 依赖、可单测，是原样搬入的 legacy `undo-stack.ts`。
+ */
+const undoStack = new UndoStack(10);
+
+/** 带「撤销」按钮的提示条（照 legacy `noticeWithUndo`，撤销栈按 id 精确移除） */
+function noticeWithUndo(msg: string, entryId: number): void {
+  const wrap = document.createElement("div");
+  wrap.className = "hdd-undo-notice";
+  const span = document.createElement("span");
+  span.textContent = msg;
+  const btn = document.createElement("button");
+  btn.textContent = "撤销";
+  btn.className = "hdd-undo-btn";
+  btn.setAttribute("aria-label", "撤销上一步");
+  btn.addEventListener("click", () => {
+    void undoStack.undoById(entryId).then((r) => {
+      if (!r.ok) new Notice("这次操作已撤销过或已被新操作覆盖。");
+    });
+  });
+  wrap.append(span, btn);
+  new Notice(wrap as unknown as DocumentFragment);
+}
 
 export function createOutlineModule(services: OutlineServices): WorkbenchModule {
   return {
@@ -97,6 +126,48 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               | { setIgnoredTitlesFromHeadings?: (h: unknown[]) => void }
               | undefined
           )?.setIgnoredTitlesFromHeadings?.(list),
+        // M3-59：编辑器里点收藏标题「⋯」/右键的菜单。此前这里是降级（跳走 + 开收藏视图），
+        // 现在换成真菜单（移动/改名/别名/复制/阅读状态/取消收藏）。
+        bookmarkLineMenu: (filePath, line, x, y, coreTitleHint) =>
+          openBookmarkLineMenu(
+            {
+              isEnabled: () => Boolean(ctx.settings.get<boolean>("bookmarks-enabled")),
+              store: services.bookmarkStore as never,
+              index: services.headingIndex as never,
+              notify: (msg) => new Notice(msg),
+              promptText: (title, desc, initial) =>
+                promptText(services.appPort as never, title, desc, initial),
+              renameHeading: (bm: HeadingBookmark) =>
+                renameBookmarkHeading(
+                  {
+                    app: services.appPort as unknown as App,
+                    // 两个清洗设置键在新仓设置区还没声明（桥的代理会抛），
+                    // 所以走 try/catch 退化到 legacy 默认值；将来补了设置自动生效。
+                    readSetting: <T,>(key: string, fallback: T): T => {
+                      try {
+                        const v = (markBridge.settings as Record<string, unknown>)[key];
+                        return (v ?? fallback) as T;
+                      } catch {
+                        return fallback;
+                      }
+                    },
+                    notify: (msg) => new Notice(msg),
+                    notifyStoreChanged: () => services.bookmarkStore.notifyChange(),
+                    pushUndo: (label, run) => {
+                      const entry = undoStack.push({ kind: "bookmark", label, run });
+                      noticeWithUndo(label, entry.id);
+                    },
+                  },
+                  bm,
+                ),
+              openAt: (path, at) => ctx.navigate.openAt(path, at),
+            },
+            filePath,
+            line,
+            x,
+            y,
+            coreTitleHint,
+          ),
       });
 
       // M3-58：文档内「重复大纲」角标的动作面板。
