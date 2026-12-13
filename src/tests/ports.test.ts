@@ -67,8 +67,15 @@ const SHIMS = new Set([
 const HANDWRITTEN = new Set(["01/settings.ts"]);
 const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 
-// 通道 shim（M3-22 起，02 专用）：不是 legacy 的拷贝，也不是「只留类型」的纯 shim，
-// 而是替旧插件的 `views/index.tsx` 造的**切断 re-export 传染**的替身 —— 它必须保留 17 个
+// 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。
+// `ui/file-explorer-enhance.ts`（31,516B，字节一致）写的是 `import VaultChangelogPlugin from "../main";`，
+// 全文只用它标注构造器参数 `constructor(private plugin: VaultChangelogPlugin)` —— TypeScript 会把
+// "只出现在类型位置"的默认导入整条擦掉，esbuild 同理，运行期不会 require 那个 shim。
+// 为什么不在搬迁件里改成 `import type`：改一个字节就撞「逐字节一致」那条红，而且这属于旧仓原文。
+// 白名单只放这一行，后续若在同一文件里出现**真值**用法（`new VaultChangelogPlugin(...)`），这里必须回来收紧。
+const MAIN_VALUE_IMPORT_TYPE_ONLY = new Set(["01/ui/file-explorer-enhance.ts"]);
+
+// 通道 shim（M3-22 起，02 专用）：不是 legacy 的拷贝，也不是「只留类型」的纯 shim，// 而是替旧插件的 `views/index.tsx` 造的**切断 re-export 传染**的替身 —— 它必须保留 17 个
 // `*_VIEW_TYPE` 常量（真值）+ `isMobile`/`registerViewType` 两个真函数，视图壳类才编译得过去。
 // 因此它既不满足 SHIMS（纯类型、禁赋值），也不满足 HANDWRITTEN（禁真值 import），单独立一条规：
 // 真值 import 只许来自 `obsidian`，类型 re-export 只许来自同仓 `../types`，其余一律拖业务模块 = 传染回来了。
@@ -390,6 +397,11 @@ test("搬迁件不许在运行期碰旧设置系统", () => {
         const tail = spec.split("/").pop() ?? "";
         // 纯类型的 main 引用：它是插件主类的类型锚点，编译后消失，只要 shim 在就放行
         if (isTypeOnly && tail === "main" && hasMainShim) continue;
+        // M3-89：唯一一处「值 import 但只当类型用」的旧原文（见 MAIN_VALUE_IMPORT_TYPE_ONLY 注释）
+        if (!isTypeOnly && tail === "main" && hasMainShim) {
+          const rel = `${root.legacy}/${relative(root.dir, file).split(sep).join("/")}`;
+          if (MAIN_VALUE_IMPORT_TYPE_ONLY.has(rel)) continue;
+        }
         assert.equal(
           banned.includes(tail),
           false,

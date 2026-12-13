@@ -1,11 +1,12 @@
-// 01「今天 / 快捷任务 / 编年史统计」命令批（M3-87）。
+// 01「今天 / 快捷任务 / 编年史统计」命令批（M3-87）+ 文件浏览器诊断（M3-89）。
 //
 // 来源：
 //   · `open-today-panel` —— 旧主类 `main.ts:537-541`（内联 24 条之一）
 //   · `quick-task-new`   —— 旧 `commands/register.ts:219-223`
 //   · `chronicle-stats`  —— 旧 `commands/register.ts:874-906`
+//   · `debug-explorer-decor` —— 旧 `commands/register.ts:98-112`（M3-89 补，依赖已随 explorer 子系统搬入）
 //
-// 这三条同批的理由：它们的"真实工作"全在**已搬好的**件里 ——
+// 前三条同批的理由：它们的"真实工作"全在**已搬好的**件里 ——
 //   · 今天面板本体 = `ports/01/ui/today-panel.ts`（`buildTodayPanel`，仪表盘首屏同一份）
 //   · 新建任务     = `ports/01/ui/task-quick-add.ts`（`quickAddTask`，任务中心也在用）
 //   · 编年史统计   = `ports/01/core/chronicle.ts`（`chronicle.getStats()`）
@@ -13,10 +14,10 @@
 // 以及**编年史写入侧接线**（`host/backend.ts`）：账本只读不写时这条命令永远是
 // "编年史暂无记录"，那就是典型假命令，M3-78 当时就是按这个理由把它排除的。
 //
-// 仍然不注册的两条（写在这里免忘，都不在本批能力范围内）：
-//   · `undo-last-outline-capture` —— 需 `OutlineCaptureRuntime`（旧 `src/outline-capture-runtime.ts`
-//     27,872B，未搬；它同时被 create / modify / paste / rename 四个 vault 事件依赖）
-//   · `debug-explorer-decor` —— 需 `ExplorerEnhance`（旧 `ui/file-explorer-enhance.ts` 31,516B，未搬）
+// `debug-explorer-decor` 原本缺 `ExplorerEnhance`（旧 `ui/file-explorer-enhance.ts` 31,516B）；
+// M3-89 把 explorer 子系统（增强本体 + 字数扫描器 + 使用轨迹）整批搬入并接到宿主上，
+// 这条命令才有真实现可调。仍然不注册的只剩 `undo-last-outline-capture`
+// （需 `OutlineCaptureRuntime`，旧 `src/outline-capture-runtime.ts` 27,872B，未搬）。
 
 import { Notice } from "obsidian";
 import type { App } from "obsidian";
@@ -98,9 +99,28 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
       );
     },
   },
+  // `register.ts:98-112` 命令体逐字照搬：未启用 → 一句带路径的提示；启用 → dumpDiagnostics 两行
+  // 立刻吐总条数与异常条数。这是唯一一条"靠自证诊断定位装饰 bug"的入口（2026-10-12 连猜三轮才加）。
+  {
+    id: "debug-explorer-decor",
+    name: "更好的仓库：诊断：文件浏览器装饰（写 explorer-debug.json）",
+    run: async (host) => {
+      const enh = host.explorerEnhance;
+      if (!enh) {
+        new Notice("文件浏览器增强未启用（设置 → 文件浏览器增强）", 5000);
+        return;
+      }
+      try {
+        const r = await enh.dumpDiagnostics();
+        new Notice(`诊断已写入 ${r.file}\n共 ${r.total} 个条目，异常 ${r.bad} 个`, 8000);
+      } catch (e) {
+        new Notice(`诊断失败：${e instanceof Error ? e.message : String(e)}`, 5000);
+      }
+    },
+  },
 ];
 
-/** 三条都是 app 级回调（不需要编辑器），与后端依赖类同一注册口径。 */
+/** 四条都是 app 级回调（不需要编辑器），与后端依赖类同一注册口径。 */
 export function registerChangelogMiscCommands(
   register: RegisterCommandFn,
   host: LegacyChangelogHost,

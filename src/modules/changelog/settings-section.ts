@@ -280,6 +280,77 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       desc: "多块删除与单块删除都会先问一次。默认开 —— 关掉后删错了只能靠 Ctrl/Cmd+Z。",
       default: true,
     },
+    // ── M3-89：文件浏览器增强（旧设置页「📂 文件浏览器增强」组，`settings.ts:1998-2135`）──
+    // 这一组之前**整组没有入口**：总开关默认 true 但 STATE_FIELDS 里没有，启动判空即不启用；
+    // 现象是左侧文件树没有字数/链接/已读、没有 x/y 进度，也不报错。八项逐条对应真实读取点。
+    {
+      key: "explorer-enhance",
+      label: "文件浏览器增强",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "在左侧原生文件树里追加第二行（字数 / 链接 / 已读）与文件夹 x/y 进度、顶部统计栏。关掉后整组装饰不再画。",
+      default: true,
+    },
+    {
+      key: "word-count-format",
+      label: "字数格式",
+      kind: "dropdown",
+      group: "文件浏览器增强",
+      desc: "full = 1,234 字；short = 1.2k。只影响文件树里的显示，不改任何笔记。",
+      default: "short",
+      options: [
+        { value: "short", label: "简写 1.2k（默认）" },
+        { value: "full", label: "全数字 1,234" },
+      ],
+    },
+    {
+      key: "explorer-all-read-highlight",
+      label: "文件夹全部读完高亮",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "文件夹内所有笔记都读过后，整行标题变色（配合 x/y 进度一眼看到「这条线读完了」）。",
+      default: true,
+    },
+    {
+      key: "explorer-incomplete-mark",
+      label: "未完成笔记标记",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "按「未完成笔记」的目标字数与排除表，在文件树里标出没写完的笔记。",
+      default: true,
+    },
+    {
+      key: "explorer-incomplete-badge",
+      label: "文件夹未完成计数徽标",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "文件夹行额外显示「还有 n 篇未完成」（递归含子文件夹）。默认关 —— 树会变宽，需要时再开。",
+      default: false,
+    },
+    {
+      key: "usage-track",
+      label: "记录打开次数与时间",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "纯本地记「哪篇打开过、打开几次」（落 .repo-dashboard/usage.json，90 天按日明细）。关掉后「今日读过」痕迹不再更新。",
+      default: true,
+    },
+    {
+      key: "explorer-usage-trace",
+      label: "文件树显示打开痕迹",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "在文件行显示「今日读过 / 最近打开」。需要上面的记录开关同时开着才有数据。",
+      default: true,
+    },
+    {
+      key: "explorer-auto-expand",
+      label: "启动时自动展开文件夹",
+      kind: "toggle",
+      group: "文件浏览器增强",
+      desc: "启动后把「有内容」的文件夹展开一层；用户手动点过任一文件夹标题后即解除，不跟手动折叠抢。",
+      default: true,
+    },
   ],
 };
 
@@ -438,6 +509,42 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
     ["blockOpsConfirmDelete", "block-ops-confirm-delete", () => blockRead("block-ops-confirm-delete", true) !== false],
   ];
   for (const [prop, , read] of blockProps) {
+    Object.defineProperty(host.settings, prop, {
+      configurable: true,
+      enumerable: true,
+      get: read,
+      set() {
+        /* no-op：设置区是唯一写入点 */
+      },
+    });
+  }
+
+  /**
+   * 文件浏览器增强（M3-89）：八个键读时现算。
+   *
+   * `ExplorerEnhance` 每个渲染帧都读 `plugin.settings.explorerXxx` / `wordCountFormat`，
+   * 装配时的快照会让"设置页改了字数格式"要重启才生效（旧插件是改完 `applyExplorerEnhance()` 立刻刷）。
+   * 这里全部投影成 getter，模块那边只需要在变更回调里调一次 refresh / 启停。
+   */
+  const explRead = (key: string, fallback: unknown): unknown => {
+    const v = ctx.settings.get<unknown>(key);
+    return v === undefined ? fallback : v;
+  };
+  const explorerProps: Array<[string, string, () => unknown]> = [
+    ["explorerEnhance", "explorer-enhance", () => explRead("explorer-enhance", true) !== false],
+    ["wordCountFormat", "word-count-format", () => (explRead("word-count-format", "short") === "full" ? "full" : "short")],
+    [
+      "explorerAllReadHighlight",
+      "explorer-all-read-highlight",
+      () => explRead("explorer-all-read-highlight", true) !== false,
+    ],
+    ["explorerIncompleteMark", "explorer-incomplete-mark", () => explRead("explorer-incomplete-mark", true) !== false],
+    ["explorerIncompleteBadge", "explorer-incomplete-badge", () => explRead("explorer-incomplete-badge", false) === true],
+    ["usageTrack", "usage-track", () => explRead("usage-track", true) !== false],
+    ["explorerUsageTrace", "explorer-usage-trace", () => explRead("explorer-usage-trace", true) !== false],
+    ["explorerAutoExpand", "explorer-auto-expand", () => explRead("explorer-auto-expand", true) !== false],
+  ];
+  for (const [prop, , read] of explorerProps) {
     Object.defineProperty(host.settings, prop, {
       configurable: true,
       enumerable: true,

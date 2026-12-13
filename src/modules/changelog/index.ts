@@ -69,8 +69,22 @@ import {
 } from "./diagnostic-commands.ts";
 
 let disposers: Array<() => void> = [];
+/** M3-89：文件浏览器增强的控制器（设置页改开关要能立刻启停，不能只靠重载） */
+let explorerCtl: ExplorerController | null = null;
+/** 设置区里属于「文件浏览器增强」的键（改任一键都让控制器重判一次） */
+const EXPLORER_SETTING_KEYS = new Set([
+  "explorer-enhance",
+  "word-count-format",
+  "explorer-all-read-highlight",
+  "explorer-incomplete-mark",
+  "explorer-incomplete-badge",
+  "usage-track",
+  "explorer-usage-trace",
+  "explorer-auto-expand",
+]);
 
 import { CHANGELOG_SETTINGS_SECTION, bindSettingsProjection } from "./settings-section.ts";
+import { installExplorer, type ExplorerController } from "./host/explorer.ts";
 import {
   CHANGELOG_CHANGE_RULER_COMMANDS,
   registerChangelogChangeRulerCommands,
@@ -88,6 +102,14 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
     settingsSection(): SettingsSection {
       return CHANGELOG_SETTINGS_SECTION;
     },
+    /**
+     * M3-89：文件浏览器增强这八项改完要**立刻**生效（旧插件是改完直接 `applyExplorerEnhance()`）。
+     * 其余设置键（编号根等）是"读时现算"的 getter，不需要回调，这里忽略即可。
+     */
+    onSettingsChanged(key: string): void {
+      if (!EXPLORER_SETTING_KEYS.has(key)) return;
+      explorerCtl?.apply();
+    },
     onload(ctx: ModuleContext): void {
       disposers = [];
 
@@ -99,6 +121,19 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
 
       // M3-83：设置区的值在"读的那一刻"投影到宿主（编号根等），见 bindSettingsProjection 的注释
       bindSettingsProjection(host, ctx);
+
+      /**
+       * M3-89 · 文件浏览器增强 + 使用轨迹：01 最后一块"只存在于旧主类"的非视图能力。
+       *
+       * 必须落在这里（`bindSettingsProjection` 之后）：增强一启用就读 `settings.explorerEnhance`，
+       * 而那是投影 getter，早一步读到的还是 STATE_FIELDS 的静态快照。
+       * 三件全部寄在宿主上（搬迁件直接读 `plugin.wordScanner` / `plugin.usage`）。
+       */
+      explorerCtl = installExplorer(host, ctx, services.appPort);
+      disposers.push(() => {
+        explorerCtl?.dispose();
+        explorerCtl = null;
+      });
 
       /**
        * M3-48 · A1-1：编辑器侧首个能力落地 —— 本文重复片段底色 + 状态栏计数。

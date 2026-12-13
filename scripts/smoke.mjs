@@ -622,6 +622,8 @@ const vault = {
     return root;
   },
   getFiles: () => [...mdFiles, ...createdFiles],
+  // M3-89：explorer 的「可自动展开文件夹」靠它也拿文件夹（缺了会被 swallow 成静默退化）
+  getAllFolders: () => folderPaths.map((p) => new TFolder(p)),
   cachedRead: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
   read: async (f) => fs.readFileSync(path.join(vaultDir, f.path), "utf8"),
   modify: async (f, d) => { fs.writeFileSync(path.join(vaultDir, f.path), d); },
@@ -723,6 +725,10 @@ const app = {
     getActiveFile: () => { trace.activeCalls += 1; trace.lastActive = activeFile?.path; return activeFile; },
     revealLeaf: () => {},
     on: () => ({ unload() {} }),
+    // M3-89：explorer 在 disable/卸载时逐条 offref（无判空），替身必须给
+    offref() {},
+    // 有些门面把 trigger 当"广播事件"用；给空实现即可，不影响断言
+    trigger() {},
     onLayoutReady: (fn) => fn(),
     iterateAllLeaves: () => {},
     getLeafById: () => null,
@@ -736,6 +742,8 @@ const app = {
     getCache: (p) => cacheByPath.get(p) ?? null,
     getFirstLinkpathDest: (link) => mdFiles.find((f) => f.basename === link || f.path === link || f.path === link + ".md") ?? null,
     on: () => ({ unload() {} }),
+    // M3-89：explorer 的 metadataCache 订阅在 disable 时 offref（无判空）
+    offref() {},
     resolvedLinks,
     unresolvedLinks: {},
   },
@@ -918,8 +926,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 23) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 23：编号五项 + 整理台一项 + 变更总览条十项 + 块操作七项）`);
+    else if ((sec.items ?? []).length !== 31) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 31：编号五项 + 整理台一项 + 变更总览条十项 + 块操作七项 + 文件浏览器增强八项）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -942,16 +950,16 @@ async function main() {
       if (!navBtn) errors.push("设置页左侧没有 changelog 导航按钮（切不到 01 的区）");
       navBtn?.click?.();
       const rows = tab?.containerEl?.querySelectorAll?.("div")?.length ?? 0;
-      // 23 项 + 4 组头（编号 / 整理台 / 变更总览条 / 块操作）+ 头部（h3 + desc）已远超 23；
+      // 31 项 + 5 组头（编号 / 整理台 / 变更总览条 / 块操作 / 文件浏览器增强）+ 头部（h3 + desc）已远超 31；
       // 阈值取 16 是为了"少一项就报"，而不是钉死 jsdom 的节点细节。
-      if (rows < 23) errors.push(`设置页 changelog 区渲染后只有 ${rows} 个 div（23 项都该画出 Setting）`);
+      if (rows < 31) errors.push(`设置页 changelog 区渲染后只有 ${rows} 个 div（31 项都该画出 Setting）`);
       const groups = [...(tab?.containerEl?.querySelectorAll?.(".wb-settings-group") ?? [])].map((n) => n.textContent ?? "");
       if (!groups.includes("变更总览条")) errors.push(`设置页没有「变更总览条」分组（实有：${groups.join(" / ")}）`);
       // M3-86：块操作七项必须有入口 —— 总开关默认关，没有这个分组就等于这个功能永远开不出来。
       if (!groups.includes("块操作")) errors.push(`设置页没有「块操作」分组（实有：${groups.join(" / ")}）`);
-      // 更硬的一条：渲染 changelog 区时真的 new 了 23 个 Setting（替身会 append，DOM 里也数得到）
+      // 更硬的一条：渲染 changelog 区时真的 new 了 31 个 Setting（替身会 append，DOM 里也数得到）
       const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-      if (settingsDrawn < 23) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 23）`);
+      if (settingsDrawn < 31) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 31）`);
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
@@ -1525,11 +1533,16 @@ async function main() {
     if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 块操作命令 ${id} 的文案丢了「更好的仓库：」前缀`);
     if (typeof cmd.editorCallback !== "function") errors.push(`01 块操作命令 ${id} 没有 editorCallback（它是编辑器侧命令）`);
   }
-  // 01 侧合计 108 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
+  // 01 侧合计 109 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
   //                   + 编号整理与领域 10 + 编辑器侧 4 + 诊断与清理 4 + 变更总览条 9 + 块操作 2
-  //                   + 今天与杂项 3（M3-87）+ 早前内联 6。
+  //                   + 今天与杂项 4（M3-88/89：今天面板、快捷任务、编年史统计、文件浏览器诊断）+ 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
-  const CG_MISC_COMMANDS = ["open-today-panel", "quick-task-new", "chronicle-stats"];
+  const CG_MISC_COMMANDS = [
+    "open-today-panel",
+    "quick-task-new",
+    "chronicle-stats",
+    "debug-explorer-decor",
+  ];
   const missingCgMisc = CG_MISC_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingCgMisc.length) {
     errors.push(`01 今天与杂项命令未注册：${missingCgMisc.join(", ")}（命令面板里点了没反应）`);

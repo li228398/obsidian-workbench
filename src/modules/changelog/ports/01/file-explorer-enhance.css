@@ -1,0 +1,193 @@
+/* ===== 原生文件浏览器增强（ExplorerEnhance） =====
+   在左侧原生文件树的文件夹/文件标题里追加第二行（字数/链接/已读），不改动原生结构。 */
+
+/* 宿主：标题行改为可换行，才能让「统计行」落到第二行。
+   原生 .nav-*-title 是 flex 但不换行，光给子元素 flex-basis:100% 无效（会挤在同一行）。
+   宿主类由 JS 在装饰时添加，未装饰的标题不受影响。 */
+.nav-folder-title.vc-expl-host,
+.nav-file-title.vc-expl-host {
+	flex-wrap: wrap;
+	height: auto;
+	overflow: visible;
+}
+/* 三区布局（2026-10-11 用户拍板）：左上=文件夹名、左下=统计行、右侧=已读进度 x/y（垂直居中）。
+   x/y 走绝对定位移出文档流 → 不再和名称抢同一行；右侧预留一列 padding，
+   名称/统计行都在它之前省略号收口，绝不重叠。
+   ⚠️ 已实测（visual-check）：给标题加 position: relative 不会挪动原生折叠箭头
+   （.collapse-icon 前后都在同一坐标），故可安全使用。 */
+.nav-folder-title.vc-expl-host {
+	position: relative;
+	/* 右列预留：要容得下最宽的 x/y（如「0/1180」）。3.2em 时压力值只剩 ~0.4px 间隙，
+	   2026-10-12 提到 3.6em 留安全边距（实测名称内容右边缘 202 < x/y 左边缘 224）。 */
+	padding-right: calc(3.6em + var(--vc-space-6));
+}
+/* 名称允许收缩出省略号（否则长名会把 x/y 挤出视口） */
+.nav-folder-title.vc-expl-host .nav-folder-title-content,
+.nav-file-title.vc-expl-host .nav-file-title-content {
+	min-width: 0;
+}
+.vc-expl-line {
+	flex-basis: 100%;
+	font-size: var(--vc-fs-2xs);
+	line-height: 1.35;
+	color: var(--text-faint);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 6px;
+	padding: 1px 0 2px;
+}
+.vc-expl-sep {
+	color: var(--background-modifier-border);
+}
+/* 文件夹「更新于 YYYY年M月D日」：与第二行同调，数字等宽避免跳动 */
+.vc-expl-latest {
+	font-variant-numeric: tabular-nums;
+}
+/* 右侧已读进度 x/y：独占右列、跨两行垂直居中，整行最醒目的一处
+   2026-10-11 用户反馈「0/7 要更明显 + 位置优化」：绝对定位到右列、加粗到 700、
+   底色调到 text-normal（原 text-muted 偏灰）、字号 2xs(10px) → md(12px)；
+   右列宽度由宿主 padding-right 预留，所以放大不会挤占名称。 */
+.vc-expl-read {
+	position: absolute;
+	right: var(--vc-space-6);
+	top: 50%;
+	transform: translateY(-50%);
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	font-size: var(--vc-fs-md);
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	color: var(--text-normal);
+}
+/* 已读进度五档着色：占比越高越接近强调色（5 档=全读，走 .vc-expl-read-done） */
+.vc-expl-read-t1 {
+	color: color-mix(in srgb, var(--interactive-accent) 30%, var(--text-normal));
+}
+.vc-expl-read-t2 {
+	color: color-mix(in srgb, var(--interactive-accent) 50%, var(--text-normal));
+}
+.vc-expl-read-t3 {
+	color: color-mix(in srgb, var(--interactive-accent) 70%, var(--text-normal));
+}
+.vc-expl-read-t4 {
+	color: var(--interactive-accent);
+}
+/* 已读文件：淡显 + 左侧 ✓（沿用主题色，避免抢眼）
+   ⚠️ 用 opacity 而非 color 覆盖：彩虹文件夹/彩色文件名主题会给文件单独配色，
+   直接改 color 会把主题色相抹成灰；降不透明度既保留主题色相，又能表达"已读、退后"。 */
+.vc-expl-file-read .nav-file-title-content {
+	opacity: 0.5;
+}
+.vc-expl-check {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 4px;
+	color: var(--interactive-accent);
+}
+.vc-expl-check svg {
+	width: 13px;
+	height: 13px;
+}
+/* ---------- 未完成笔记标记（文件浏览器） ---------- */
+/* 四档进度：tier1 刚开头（数量最多，最不抢眼）→ tier4 快写完（最值得注意）。
+   ⚠️ 低档用 opacity 而不是 color：彩虹文件夹 / 彩色文件名主题会给文件单独配色，
+   直接改 color 会把主题色相抹成灰（与 .vc-expl-file-read 同一条经验）；
+   只有最高档才动用强调色 —— 与 .vc-expl-read-done 的强调方式保持一致。 */
+.vc-expl-inc1 .nav-file-title-content { opacity: 0.68; }
+.vc-expl-inc2 .nav-file-title-content { opacity: 0.85; }
+.vc-expl-inc3 .nav-file-title-content { font-weight: 500; }
+.vc-expl-inc4 .nav-file-title-content { color: var(--interactive-accent); font-weight: 600; }
+/* 行尾进度徽标：与文件夹的 x/y 同一竖列（名称行右端）。
+   ⚠️ 2026-10-12：原先排在 .vc-expl-line（flex-basis:100% 的统计行）**之后**，
+   被 flex 换行挤到**第三行独占** → 每篇文件占 3 行。现在改为与名称同一行、
+   靠 margin-left:auto 顶到右端，与文件夹行的 .vc-expl-read 对齐成一条竖列。
+   字色用 --text-muted 而不是 --text-faint：亮色主题下 faint(#ababab) 压在
+   background-secondary(#f6f6f6) 上对比度只有约 1.9:1，实测偏淡到差点看不见。 */
+.vc-expl-inc-badge {
+	flex: 0 0 auto;
+	margin-left: auto;
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-muted);
+	padding: 1px 6px;
+	border-radius: var(--vc-radius-pill);
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	white-space: nowrap;
+}
+/* 文件夹第二行开头的「未完成 n」：属于另一个维度（写没写完）。
+   ⚠️ 2026-10-12：不再挤在右侧 x/y 徽标里（那会让绝对定位的徽标变宽、超出宿主预留的右列、
+   压住文件夹名）。现为第二行的领读项，用 --text-muted 比同行统计（--text-faint）略亮。 */
+.vc-expl-inc-count {
+	font-size: var(--vc-fs-2xs);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+/* 用量痕迹（文件行第二行）：今日读过 / 常返 / 久未打开。
+   今日读过=强调色（当下在做的事，最值得看见）；常返=正常偏灰；久未打开=淡显（退后）。 */
+.vc-expl-usage-today {
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+.vc-expl-usage-freq {
+	color: var(--text-muted);
+}
+.vc-expl-usage-idle {
+	color: var(--text-faint);
+}
+
+/* 整文件夹已读：醒目标记（强调色 ✓ + 左侧强调条 + 轻高亮底） */
+.nav-folder-title.vc-expl-folder-read {
+	background: var(--background-modifier-hover);
+	box-shadow: inset 3px 0 0 0 var(--interactive-accent);
+	border-radius: var(--vc-radius-xs);
+}
+.vc-expl-read-done {
+	color: var(--interactive-accent);
+	font-weight: 600;
+}
+.vc-expl-alldone {
+	display: inline-flex;
+	align-items: center;
+	margin-right: 4px;
+}
+.vc-expl-alldone svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* ---------- 仓库级统计栏（文件树顶部） ---------- */
+/* 总字数 · 文件数 · 本月净变动。由 JS 插在 `.nav-files-container` 之前（同级），
+   故不随树滚动；原生重建后被 decorateAll 重建（自愈）。 */
+.vc-expl-summary {
+	flex: 0 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--vc-space-2) var(--vc-space-6);
+	padding: var(--vc-space-4) var(--vc-space-6);
+	font-size: var(--vc-fs-2xs);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.vc-expl-sum-seg {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--vc-space-4);
+}
+.vc-expl-sum-k {
+	color: var(--text-faint);
+}
+.vc-expl-sum-v {
+	color: var(--text-normal);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.vc-expl-sum-up {
+	color: var(--color-green);
+}
+.vc-expl-sum-down {
+	color: var(--color-red);
+}
+.vc-expl-sum-sep {
+	color: var(--background-modifier-border);
+}

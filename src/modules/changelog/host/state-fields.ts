@@ -77,6 +77,21 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   // 目前只读（设置面板未搬），进表只为拿到真默认值；写回时整表覆盖把它一并写进状态桶，无害。
   explorerEventBadges: { key: "changelog.explorer-event-badges", fallback: true },
 
+  // 文件浏览器增强（M3-89）：8 个字段，默认值逐条抄 legacy `settings.ts:1143-1151`。
+  //   · explorerEnhance 是**总开关**（默认 true）：漏进表就是 undefined，启动时 `if (settings.explorerEnhance)`
+  //     判假 → 整个增强静默不启用，现象是"文件树没有字数/链接/已读"。
+  //   · explorerIncompleteBadge 默认 **false**（旧默认就是关，别按"功能该开"改）。
+  //   · usageTrack 是使用轨迹采集的开关（默认 true）；usage 实例未接时它无害。
+  //   · wordCountFormat 只有 "full" | "short" 两档（默认 short）。
+  explorerEnhance: { key: "changelog.explorer-enhance", fallback: true },
+  wordCountFormat: { key: "changelog.word-count-format", fallback: "short" },
+  explorerAllReadHighlight: { key: "changelog.explorer-all-read-highlight", fallback: true },
+  explorerIncompleteMark: { key: "changelog.explorer-incomplete-mark", fallback: true },
+  explorerIncompleteBadge: { key: "changelog.explorer-incomplete-badge", fallback: false },
+  usageTrack: { key: "changelog.usage-track", fallback: true },
+  explorerUsageTrace: { key: "changelog.explorer-usage-trace", fallback: true },
+  explorerAutoExpand: { key: "changelog.explorer-auto-expand", fallback: true },
+
   // 时光回廊（日历）的编年史开关（M3-11）。旧默认 **true**（settings.ts:1138）。
   // 真正写它的是设置面板（settings.ts:1882 的 toggle，未搬），视图只读；进表是为了别把 true 读成 undefined，
   // 否则日历会一直当"编年史关了"处理 —— 页签直接消失，也不报错。

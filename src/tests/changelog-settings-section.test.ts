@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，23 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，31 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7 + 文件浏览器增强 8），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 23);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 31);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -291,4 +291,51 @@ test("投影（块操作）：引导标记不投影 —— 投影成只读会吞
   bindSettingsProjection(host, makeCtx(store));
   host.settings.blockOpsGuideSeen = true;
   assert.equal(host.settings.blockOpsGuideSeen, true, "blockOpsGuideSeen 必须是可写的普通字段");
+});
+
+test("M3-89 · 投影（文件浏览器增强）：默认值与 legacy 一致（总开关开 / 徽标关 / 字数 short）", () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  const s = host.settings;
+  assert.equal(s.explorerEnhance, true, "总开关默认 true（漏投影就是增强静默不启用）");
+  assert.equal(s.wordCountFormat, "short");
+  assert.equal(s.explorerAllReadHighlight, true);
+  assert.equal(s.explorerIncompleteMark, true);
+  assert.equal(s.explorerIncompleteBadge, false, "徽标旧默认是关，别按「功能该开」改");
+  assert.equal(s.usageTrack, true);
+  assert.equal(s.explorerUsageTrace, true);
+  assert.equal(s.explorerAutoExpand, true);
+});
+
+test("M3-89 · 投影（文件浏览器增强）：改设置立刻读到新值（设置页关总开关要能马上停）", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  await store.set("changelog", "explorer-enhance", false);
+  await store.set("changelog", "word-count-format", "full");
+  await store.set("changelog", "explorer-incomplete-badge", true);
+  await store.set("changelog", "explorer-auto-expand", false);
+  assert.equal(host.settings.explorerEnhance, false);
+  assert.equal(host.settings.wordCountFormat, "full");
+  assert.equal(host.settings.explorerIncompleteBadge, true);
+  assert.equal(host.settings.explorerAutoExpand, false);
+});
+
+test("M3-89 · STATE_FIELDS 里这八格都在，且键就是设置区键加 changelog. 前缀", async () => {
+  const { STATE_FIELDS } = await import("../modules/changelog/host/state-fields.ts");
+  const pairs: Array<[string, string]> = [
+    ["explorerEnhance", "explorer-enhance"],
+    ["wordCountFormat", "word-count-format"],
+    ["explorerAllReadHighlight", "explorer-all-read-highlight"],
+    ["explorerIncompleteMark", "explorer-incomplete-mark"],
+    ["explorerIncompleteBadge", "explorer-incomplete-badge"],
+    ["usageTrack", "usage-track"],
+    ["explorerUsageTrace", "explorer-usage-trace"],
+    ["explorerAutoExpand", "explorer-auto-expand"],
+  ];
+  for (const [field, key] of pairs) {
+    assert.ok(STATE_FIELDS[field], `${field} 不在 STATE_FIELDS（saveSettings 整表覆盖会丢）`);
+    assert.equal(STATE_FIELDS[field].key, `changelog.${key}`, `${field} 的桶键与设置区键不一致`);
+  }
 });

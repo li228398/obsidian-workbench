@@ -67,7 +67,18 @@ export interface LegacyChangelogHost {
    * 插件标识（M3-84）：旧件 `this.plugin.manifest.id|version` 的两处读取（诊断包 env 段）。
    * 合一里 manifest 由 Obsidian 持有，装配根只转交两个字符串；缺省时诊断包写 unknown。
    */
-  manifest?: { readonly id: string; readonly version: string };
+  manifest?: { readonly id: string; readonly version: string; readonly dir?: string };
+  /**
+   * 文件浏览器增强三件（M3-89，旧主类 `main.ts:229-232` / `main.ts:336-341`）。
+   *
+   * 为什么放在宿主上而不是模块局部变量里：`file-explorer-enhance.ts` 是**字节一致搬迁件**，
+   * 它读 `this.plugin.wordScanner.getMap()`、`this.plugin.wordScanner.remove(path)`、
+   * `this.plugin.usage.isEnabled()/record()`，一处都不能改；所以这三件必须是宿主字段。
+   * 生命周期由模块 onload 造、onunload 收（见 `changelog/index.ts` 的 explorer 段）。
+   */
+  wordScanner?: import("../ports/01/core/explorer-wordcount.ts").ExplorerWordScanner;
+  usage?: import("../ports/01/core/usage-tracker.ts").UsageTracker;
+  explorerEnhance?: import("../ports/01/ui/file-explorer-enhance.ts").ExplorerEnhance;
   /**
    * 状态栏项（M3-48）：旧主类 `main.ts:564` 的 `this.docDup.attachStatusBar(...)` 内部直接调
    * `plugin.addStatusBarItem()` 且**不判空**（`el.addClass` 紧跟其后），所以这里必须是真实现。

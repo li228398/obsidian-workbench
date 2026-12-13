@@ -123,7 +123,7 @@ export default class WorkbenchPlugin extends Plugin {
       createChangelogModule({
         appPort: createChangelogAppPort(this.app),
         editor: changelogEditor,
-        manifest: { id: this.manifest.id, version: this.manifest.version },
+        manifest: { id: this.manifest.id, version: this.manifest.version, dir: this.manifest.dir },
       }),
     );
     // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App

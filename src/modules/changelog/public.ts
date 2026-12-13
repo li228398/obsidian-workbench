@@ -58,6 +58,20 @@ export interface ChangelogAppPort {
       writeBinary(path: string, data: ArrayBuffer): Promise<void>;
     };
     getMarkdownFiles(): TFile[];
+    /**
+     * 全库文件表（M3-89 加）：`ExplorerWordScanner.scanAll()` 第一行就是
+     * `app.vault.getFiles().filter(f => f.extension === "md")` —— **没有判空**。
+     * 门面若缺它，增强开启瞬间就抛 `getFiles is not a function`，冒烟把它记成过程错误。
+     * 只读列举，不写盘。
+     */
+    getFiles(): TFile[];
+    /**
+     * 全库文件夹表（M3-89 加）：`ExplorerEnhance.recomputeExpandable()` 用 `app.vault.getAllFolders()`
+     * 推"哪些文件夹可自动展开"（外面包了 try/catch + swallow，缺了就**静默**退化：
+     * `expandTargetOf` 全返回 null，设置里的「启动自动展开」等于永远不生效 —— 正是假功能形态）。
+     * 只读列举，不写盘。
+     */
+    getAllFolders(): TFolder[];
     cachedRead(file: TFile): Promise<string>;
     getAbstractFileByPath(path: string): TAbstractFile | null;
     /**
@@ -66,6 +80,8 @@ export interface ChangelogAppPort {
      */
     getName(): string;
     on(name: string, callback: (file: TAbstractFile, oldPath?: string) => unknown, ctx?: unknown): EventRef;
+    /** 退订 vault 事件（M3-89 加）：`ExplorerEnhance.disable()` 逐个 `app.vault.offref(ref)`，无判空 */
+    offref(ref: EventRef): void;
     /**
      * ── 笔记写面（M3-16 起开放，**本模块第一次能改用户笔记**）──
      *
@@ -103,6 +119,8 @@ export interface ChangelogAppPort {
      * （改标题/加属性/改任务状态都会命中）。视图用 `registerEvent` 登记，EventRef 原样交回。
      */
     on(name: string, callback: (...args: unknown[]) => unknown, ctx?: unknown): EventRef;
+    /** 退订元数据事件（M3-89 加）：`ExplorerEnhance.bindEvents()` 的 `metadataCache.offref` 无判空 */
+    offref(ref: EventRef): void;
     /**
      * 全库反链表（M3-16 加）：卡片工作台算「被引次数」是一次性反查这张表
      * （`buildItems` 里 `Object.keys(resolvedLinks)`），拿不到就 `Object.keys(undefined)` 直接抛，
@@ -150,6 +168,14 @@ export interface ChangelogAppPort {
    */
   on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
   /**
+   * 退订 workspace 事件（M3-89 加）。
+   *
+   * 为什么现在才加：`ExplorerEnhance.bindEvents()` 的收尾是
+   * `this.offs.push(() => app.workspace.offref(layout))` —— **没有 `?.`**，
+   * 门面缺它就等于"每次禁用增强都抛 TypeError"，而 `disable()` 里先抛会跳过后面的 cleanup。
+   */
+  offref(ref: EventRef): void;
+  /**
    * 把某个 leaf 设为活动 leaf（M3-13 加）。高级搜索点结果时若目标笔记已打开，
    * 走 `setActiveLeaf(existing, { focus: true })` 切过去 —— 这行**没有判空**，缺了就抛。
    */
@@ -191,6 +217,10 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         writeBinary: (path, data) => app.vault.adapter.writeBinary(path, data),
       },
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
+      // M3-89：explorer 字数扫描要"全库文件"而不是"md 文件"（它自己按 extension 过滤）
+      getFiles: () => app.vault.getFiles(),
+      // M3-89：自动展开的可展开集合靠"全库文件夹表"
+      getAllFolders: () => app.vault.getAllFolders(),
       getName: () => app.vault.getName(),
       cachedRead: (file) => app.vault.cachedRead(file),
       getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
@@ -208,6 +238,8 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       getRoot: () => app.vault.getRoot(),
       // 视图用 ItemView.registerEvent 登记事件，EventRef 必须原样交回去，否则卸载时退不掉
       on: (name, callback, ctx) => app.vault.on(name as Parameters<typeof app.vault.on>[0], callback as never, ctx),
+      // M3-89：`ExplorerEnhance` 的 offs 全是 `() => app.vault.offref(ref)`，无判空
+      offref: (ref) => app.vault.offref(ref as never),
     },
     metadataCache: {
       getFileCache: (file) => app.metadataCache.getFileCache(file),
@@ -224,6 +256,8 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
             on(event: string, cb: (...data: unknown[]) => unknown, ctx?: unknown): EventRef;
           }
         ).on(name, callback, ctx),
+      // M3-89：增强的 metadataCache 订阅同样用 offref 退订
+      offref: (ref) => app.metadataCache.offref(ref as never),
       // getter：每次读都取当前表（见接口处的注释）
       get resolvedLinks() {
         return (
@@ -261,6 +295,8 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
             on(event: string, cb: (...data: unknown[]) => unknown): EventRef;
           }
         ).on(name, callback),
+      // M3-89：`layout-change` / `file-open` 两条订阅在 disable 时逐条 offref
+      offref: (ref) => app.workspace.offref(ref as never),
       setActiveLeaf: (leaf, opts) =>
         app.workspace.setActiveLeaf(leaf as Parameters<typeof app.workspace.setActiveLeaf>[0], opts),
       // getter：每次读都是当下的 activeLeaf，不是门面造好那一刻的快照
@@ -331,5 +367,5 @@ export interface ChangelogServices {
    * 搬迁件读的是 `this.manifest.id|version`，合一里没有 manifest 句柄，由装配根给两个字符串。
    * 缺省时诊断包这两栏写 unknown，不阻塞其它能力。
    */
-  readonly manifest?: { readonly id: string; readonly version: string };
+  readonly manifest?: { readonly id: string; readonly version: string; readonly dir?: string };
 }
