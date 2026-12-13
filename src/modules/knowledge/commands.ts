@@ -26,7 +26,17 @@ interface ViewCommand {
 /** 动作类：走 host 上已接好的方法，或用动态 import 拉的模态 */
 interface ActionCommand {
   kind: "action";
-  action: "add-block" | "quick-capture-inbox" | "quick-capture-memoria" | "reply-draft" | "export";
+  action:
+    | "add-block"
+    | "quick-capture-inbox"
+    | "quick-capture-memoria"
+    | "reply-draft"
+    | "export"
+    | "refresh"
+    | "rescan"
+    | "prune-ghosts"
+    | "clean-dirty"
+    | "fix-defective";
 }
 
 export interface KnowledgeCommandSpec {
@@ -43,9 +53,9 @@ export interface KnowledgeCommandSpec {
 /**
  * 本批注册的命令。顺序即命令面板里的分组顺序。
  *
- * 覆盖 17 条视图跳转 + 5 条动作 = 22 条；legacy 的其余 28 条（实测 50 条 id，不是 48：
+ * 覆盖 17 条视图跳转 + 10 条动作 = 27 条；legacy 的其余 23 条（实测 50 条 id，不是 48：
  * 盘点脚本按 `reg({...})` 一种写法抽，漏了 'highlight-blocks-open-mine' / '-friend' 两条）
- * 按族记在 docs/81 §3 / docs/83，等它们依赖的服务搬进来再开（不是漏了，是**故意不注册**）。
+ * 按族记在 docs/84，等它们依赖的服务搬进来再开（不是漏了，是**故意不注册**）。
  */
 export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
   // ---- 打开：主视图族 ----
@@ -190,6 +200,37 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
 
   // ---- 维护 ----
   {
+    id: "highlight-blocks-refresh",
+    name: "维护 · 刷新当前缓存",
+    group: "维护",
+    hotkeys: [{ modifiers: ["Mod", "Shift"], key: "R" }],
+    target: { kind: "action", action: "refresh" },
+  },
+  {
+    id: "highlight-blocks-rescan-all",
+    name: "维护 · 重新扫描全库",
+    group: "维护",
+    target: { kind: "action", action: "rescan" },
+  },
+  {
+    id: "highlight-blocks-cleanup-ghosts",
+    name: "维护 · 清理幽灵块",
+    group: "维护",
+    target: { kind: "action", action: "prune-ghosts" },
+  },
+  {
+    id: "highlight-blocks-clean-dirty",
+    name: "维护 · 修复脏数据",
+    group: "维护",
+    target: { kind: "action", action: "clean-dirty" },
+  },
+  {
+    id: "highlight-blocks-fix-defective",
+    name: "维护 · 补缺陷块锚点",
+    group: "维护",
+    target: { kind: "action", action: "fix-defective" },
+  },
+  {
     id: "highlight-blocks-export",
     name: "导出 · 高亮块",
     group: "维护",
@@ -201,11 +242,16 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
 export interface KnowledgeCommandDeps {
   /** 打开某个视图（模块拿的是 navigate 窄面） */
   openView(type: string): void;
-  /** 02 的宿主机（`openQuickCapture` / `showExportModal` / `app` / `blocks` 都在上面） */
+  /** 02 的宿主机（`openQuickCapture` / `showExportModal` / 维护域方法 / `app` / `blocks` 都在上面） */
   host: {
     openQuickCapture(target?: "inbox" | "memoria"): void;
     /** M3-62：导出面板。缺了它三个入口都会静默跳过（软调用），所以这里也按可选写 */
     showExportModal?(blocks?: readonly unknown[]): void;
+    // M3-63 维护域四条（同样按可选写：缺了要给提示，不许静默）
+    rescanBlocks?(mode: "refresh" | "full"): Promise<void>;
+    pruneGhostBlocks?(): Promise<number>;
+    cleanDirtyBlocks?(): Promise<number>;
+    fixDefectiveCallouts?(): Promise<number>;
     app: unknown;
     blocks: unknown;
   };
@@ -268,6 +314,21 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
       if (typeof deps.host.showExportModal === "function") deps.host.showExportModal();
       else deps.notice("导出面板未接线（缺 host.showExportModal）");
       return;
+    case "refresh":
+      void runMaintenance(deps, "refresh");
+      return;
+    case "rescan":
+      void runMaintenance(deps, "rescan");
+      return;
+    case "prune-ghosts":
+      void runMaintenance(deps, "prune-ghosts");
+      return;
+    case "clean-dirty":
+      void runMaintenance(deps, "clean-dirty");
+      return;
+    case "fix-defective":
+      void runMaintenance(deps, "fix-defective");
+      return;
   }
 }
 
@@ -303,5 +364,49 @@ async function runReplyDraft(deps: KnowledgeCommandDeps): Promise<void> {
     openReplyDraftModal(deps.host.app as never, deps.host as never, blocks as never);
   } catch (e) {
     deps.notice(`回复草稿打不开：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+// M3-63 维护域四条。文案沿用 legacy（清理幽灵块 / 修复脏数据 有明确的"0 条"分支），
+// host 缺方法时一律提示，不静默——这四条都是「点了会动数据」的动作，静默最危险。
+type MaintenanceKind = "refresh" | "rescan" | "prune-ghosts" | "clean-dirty" | "fix-defective";
+
+async function runMaintenance(deps: KnowledgeCommandDeps, kind: MaintenanceKind): Promise<void> {
+  const host = deps.host;
+  try {
+    if (kind === "refresh" || kind === "rescan") {
+      if (typeof host.rescanBlocks !== "function") {
+        deps.notice("重扫未接线（缺 host.rescanBlocks）");
+        return;
+      }
+      await host.rescanBlocks(kind === "rescan" ? "full" : "refresh");
+      return;
+    }
+    if (kind === "prune-ghosts") {
+      if (typeof host.pruneGhostBlocks !== "function") {
+        deps.notice("清理幽灵块未接线（缺 host.pruneGhostBlocks）");
+        return;
+      }
+      const n = await host.pruneGhostBlocks();
+      deps.notice(n > 0 ? `已清理 ${n} 个幽灵块` : "未发现幽灵块，缓存健康");
+      return;
+    }
+    if (kind === "clean-dirty") {
+      if (typeof host.cleanDirtyBlocks !== "function") {
+        deps.notice("修复脏数据未接线（缺 host.cleanDirtyBlocks）");
+        return;
+      }
+      const n = await host.cleanDirtyBlocks();
+      deps.notice(n > 0 ? `已修复 ${n} 个脏数据块` : "未发现需要修复的脏数据");
+      return;
+    }
+    if (typeof host.fixDefectiveCallouts !== "function") {
+      deps.notice("补缺陷块锚点未接线（缺 host.fixDefectiveCallouts）");
+      return;
+    }
+    const fixed = await host.fixDefectiveCallouts();
+    deps.notice(fixed > 0 ? `已补 ${fixed} 个缺陷块的锚点` : "未发现缺陷块");
+  } catch (e) {
+    deps.notice(`维护动作失败：${e instanceof Error ? e.message : String(e)}`);
   }
 }

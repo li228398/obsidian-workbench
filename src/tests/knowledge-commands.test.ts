@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 22", () => {
+test("命令表：id 唯一，分组文案齐，总数 27", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 22, "本批应注册 22 条（视图 17 + 动作 5）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 27, "本批应注册 27 条（视图 17 + 动作 10）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -62,6 +62,11 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "quick-capture-memoria",
     "reply-draft",
     "export",
+    "refresh",
+    "rescan",
+    "prune-ghosts",
+    "clean-dirty",
+    "fix-defective",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -156,4 +161,45 @@ test("执行：导出命令落到 host.showExportModal；host 没接线时如实
   runCommand(spec, unwired as never);
   assert.equal(notices.length, 1);
   assert.match(notices[0], /导出面板未接线/);
+});
+
+test("执行：维护域五条各自落到 host 对应方法，0 条/未接线都要明说", async () => {
+  const calls: string[] = [];
+  const notices: string[] = [];
+  const make = (action: string) =>
+    ({ id: `x-${action}`, name: "维护 · 某动作", group: "维护", target: { kind: "action", action } }) as never;
+  const deps = {
+    openView: () => {},
+    host: {
+      openQuickCapture: () => {},
+      rescanBlocks: async (mode: string) => void calls.push(`rescan:${mode}`),
+      pruneGhostBlocks: async () => 0,
+      cleanDirtyBlocks: async () => 2,
+      fixDefectiveCallouts: async () => 1,
+      app: {},
+      blocks: [],
+    },
+    notice: (m: string) => notices.push(m),
+  };
+  runCommand(make("refresh"), deps as never);
+  runCommand(make("rescan"), deps as never);
+  runCommand(make("prune-ghosts"), deps as never);
+  runCommand(make("clean-dirty"), deps as never);
+  runCommand(make("fix-defective"), deps as never);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(calls, ["rescan:refresh", "rescan:full"]);
+  assert.equal(notices.length, 3);
+  assert.match(notices[0], /未发现幽灵块/);
+  assert.match(notices[1], /已修复 2 个脏数据块/);
+  assert.match(notices[2], /已补 1 个缺陷块的锚点/);
+
+  // host 未接线：五条都必须给提示（这四条会动数据，静默最危险）
+  const bare = { openView: () => {}, host: { openQuickCapture: () => {}, app: {}, blocks: [] }, notice: (m: string) => notices.push(m) };
+  notices.length = 0;
+  for (const a of ["refresh", "prune-ghosts", "clean-dirty", "fix-defective"]) {
+    runCommand(make(a), bare as never);
+  }
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(notices.length, 4);
+  for (const n of notices) assert.match(n, /未接线/);
 });

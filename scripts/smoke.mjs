@@ -941,8 +941,8 @@ async function main() {
     if (!cmdIds.includes(need)) errors.push(`命令 ${need} 未注册（跨文档基准没有入口）`);
   }
 
-  // M3-60 B1 / M3-62：02 高亮块的命令目录本来是空的（legacy 靠 shim 删掉的 registerHighlightBlockCommands 填），
-  // 合一一来命令面板里 02 一条都没有。这里按 id 点名 22 条 = 17 条视图 + 5 条动作（M3-62 增「导出」）。
+  // M3-60 B1 / M3-62 / M3-63：02 高亮块的命令目录本来是空的（legacy 靠 shim 删掉的 registerHighlightBlockCommands 填），
+  // 合一一来命令面板里 02 一条都没有。这里按 id 点名 27 条 = 17 条视图 + 10 条动作（M3-62 增导出，M3-63 增维护五条）。
   const KB_COMMANDS = [
     "highlight-blocks-open",
     "highlight-blocks-open-writing-desk",
@@ -966,6 +966,12 @@ async function main() {
     "highlight-blocks-quick-note",
     "highlight-blocks-open-reply-draft",
     "highlight-blocks-export",
+    // M3-63 维护五条
+    "highlight-blocks-refresh",
+    "highlight-blocks-rescan-all",
+    "highlight-blocks-cleanup-ghosts",
+    "highlight-blocks-clean-dirty",
+    "highlight-blocks-fix-defective",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -999,6 +1005,23 @@ async function main() {
     else modalEl.remove();
   } catch (e) {
     errors.push(`导出面板打开抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-63：维护域真点一次。选「修复脏数据」而不是「重扫全库」——它只对内存块做类型归一，
+  // 不读盘不写库，冒烟里 2 个块都合法 → 应当弹「未发现需要修复的脏数据」，用来证明
+  // host.cleanDirtyBlocks 真的接通了（而不是只注册了一条点不动的命令）。
+  try {
+    const noticesBefore = notices.slice();
+    notices.length = 0;
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-clean-dirty");
+    await settle(300);
+    const msg = notices.map((n) => n.message).join(" | ");
+    if (!/脏数据/.test(msg)) errors.push(`维护「修复脏数据」点了没提示：实收 ${JSON.stringify(msg)}`);
+    // 恢复现场：Notice 清单后段还要用于汇报，别把前序提示吃掉
+    notices.length = 0;
+    notices.push(...noticesBefore);
+  } catch (e) {
+    errors.push(`维护动作抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上

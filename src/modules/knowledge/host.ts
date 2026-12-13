@@ -9,18 +9,22 @@
 //     避免与内核 SettingsStore 的整份 data.json 写打架 —— 这条缺口单独记账。
 // 后续视图搬进来，成员按真实调用点往这里加（和 01 的 host 一样逐批扩）。
 
-import { Notice, type App, type Plugin } from "obsidian";
+import { Notice, TFile, type App, type Plugin } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
 import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
 import {
   DEFAULT_SETTINGS,
+  fixDefectiveCallouts,
   getBlocksFromCache,
   getCacheManager,
   initializeCache,
   saveAllBlocksToCache,
   scanAllFiles,
 } from "./ports/02/core/storage.ts";
+import { normalizeHighlightBlock } from "./ports/02/core/schemaGuards.ts";
+import { hasOwnedAnchor } from "./ports/02/core/anchorGuard.ts";
+import { buildAnchorIndex } from "./ports/02/services/scanService.ts";
 import {
   CARD_STATUS_META,
   type CardStatus,
@@ -151,6 +155,19 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 不传 blocks 时导出全部。
    */
   showExportModal(blocks?: readonly HighlightBlock[]): void;
+  // ---- 维护域（M3-63）----
+  // 这四条的软调用方都在已搬的 React 侧（设置面板 / 诊断卡片 / 视图空态"点这里重扫"），
+  // 之前 host 上一个都没有 → 点了没反应。它们的共同点是**依赖件全是已搬的纯函数**：
+  // scanAllFiles / buildAnchorIndex / hasOwnedAnchor / normalizeHighlightBlock /
+  // fixDefectiveCallouts / saveAllBlocksToCache，所以本批零新搬文件即可接回。
+  /** 刷新当前缓存（`p.refreshViews()` → legacy 的 scanBlocks）：强制全量重扫并落盘 */
+  rescanBlocks(mode: "refresh" | "full"): Promise<void>;
+  /** 清理幽灵块：源文件已删/锚点已丢的记录从内存与缓存剔除，返回剔除数 */
+  pruneGhostBlocks(): Promise<number>;
+  /** 修复脏数据：字段类型异常（tags 非数组 / theme 非字符串 / createdAt 非法）就地归一，返回修复数 */
+  cleanDirtyBlocks(): Promise<number>;
+  /** 补缺陷块锚点（`core/storage.fixDefectiveCallouts`），返回修复数 */
+  fixDefectiveCallouts(): Promise<number>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -301,6 +318,111 @@ export function createLegacyKnowledgeHost(
         .catch((e) => {
           ctx.log(`导出面板打开失败：${e instanceof Error ? e.message : String(e)}`);
         });
+    },
+    // ---- 维护域（M3-63）----
+    // 四条都是「把已搬的纯函数按 legacy 的顺序串起来」，不新增依赖件。
+    rescanBlocks: async (mode) => {
+      // legacy `rescanAllFiles` 先清空再关增量扫描；合一里增量路径没接（loadBlocks 走全量），
+      // 所以这里就是「清空 → 全量扫 → 落盘 → 广播」。
+      if (mode === "full") host.blocks = [];
+      try {
+        const fresh = await scanAllFiles(host.app as unknown as App, {});
+        host.blocks = fresh;
+        await saveAllBlocksToCache(fresh);
+        host.dataVersion += 1;
+        emitHighlightChange({ kind: "refresh", blockIds: [], source: `host.rescanBlocks:${mode}` });
+        new Notice(
+          mode === "full" ? `已重新扫描全库：${fresh.length} 个高亮块` : `缓存已刷新：${fresh.length} 个高亮块`,
+        );
+        ctx.log(`02 rescanBlocks(${mode}) → ${fresh.length} 块`);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        ctx.log(`重扫失败：${msg}`);
+        new Notice(`重扫失败：${msg}`);
+      }
+    },
+    pruneGhostBlocks: async () => {
+      if (host.blocks.length === 0) return 0;
+      const groups = new Map<string, HighlightBlock[]>();
+      for (const b of host.blocks) {
+        if (!b.filePath) continue;
+        const arr = groups.get(b.filePath);
+        if (arr) arr.push(b);
+        else groups.set(b.filePath, [b]);
+      }
+      // 一次全库扫描建表：filePath 失效的块查这张表兜底，避免逐块读全库
+      const anchorIndex = await buildAnchorIndex(host.app as unknown as App);
+      const vault = (host.app as unknown as App).vault;
+      const ghostIds = new Set<string>();
+      for (const [filePath, list] of groups) {
+        const file = vault.getAbstractFileByPath(filePath);
+        if (!(file instanceof TFile)) {
+          for (const b of list) if (!anchorIndex.has(b.id)) ghostIds.add(b.id);
+          continue;
+        }
+        let content = "";
+        try {
+          content = await vault.cachedRead(file);
+        } catch {
+          continue; // 读失败（文件锁定等瞬态）：保守跳过，不误删
+        }
+        const lines = content.split("\n");
+        for (const b of list) {
+          // RH1：锚点必须在自己的 callout 里才算存活（只看 ^id 是否出现，孤儿锚点永远清不掉）
+          if (!hasOwnedAnchor(lines, b.id) && !anchorIndex.has(b.id)) ghostIds.add(b.id);
+        }
+      }
+      if (ghostIds.size === 0) return 0;
+      host.blocks = host.blocks.filter((b) => !ghostIds.has(b.id));
+      const manager = getCacheManager();
+      for (const id of ghostIds) {
+        await manager?.deleteCachedBlock(id);
+        removeBlockData(id);
+      }
+      await saveAllBlocksToCache(host.blocks);
+      host.dataVersion += 1;
+      emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.pruneGhostBlocks" });
+      ctx.log(`存活校验剔除 ${ghostIds.size} 个幽灵块`);
+      return ghostIds.size;
+    },
+    cleanDirtyBlocks: async () => {
+      if (!Array.isArray(host.blocks)) return 0;
+      const bad = host.blocks.filter((b) => {
+        const raw = b as unknown as Record<string, unknown>;
+        const badTags = raw.tags != null && !Array.isArray(raw.tags);
+        const badTheme = raw.theme != null && typeof raw.theme !== "string";
+        const c = raw.createdAt;
+        let badCreated = false;
+        if (c != null) {
+          const n = typeof c === "number" ? c : Number(c);
+          if (!Number.isFinite(n)) badCreated = true;
+          else {
+            const ms = n < 1e12 ? n * 1000 : n;
+            const y = new Date(ms).getFullYear();
+            if (y < 2000 || y > 2100) badCreated = true;
+          }
+        }
+        return badTags || badTheme || badCreated;
+      });
+      if (bad.length === 0) return 0;
+      host.blocks = host.blocks.map((b) => normalizeHighlightBlock(b as Partial<HighlightBlock>));
+      try {
+        await saveAllBlocksToCache(host.blocks);
+      } catch (e) {
+        ctx.log(`脏数据落盘失败：${e instanceof Error ? e.message : String(e)}`);
+      }
+      host.dataVersion += 1;
+      emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.cleanDirtyBlocks" });
+      return bad.length;
+    },
+    fixDefectiveCallouts: async () => {
+      const res = await fixDefectiveCallouts(host.app as unknown as App);
+      if (res.errors.length) ctx.log(`补缺陷块锚点 ${res.errors.length} 处报错：${res.errors.slice(0, 3).join(" / ")}`);
+      if (res.fixed > 0) {
+        host.dataVersion += 1;
+        emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.fixDefectiveCallouts" });
+      }
+      return res.fixed;
     },
   } ;
 
