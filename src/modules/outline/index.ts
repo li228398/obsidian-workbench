@@ -19,6 +19,11 @@ import { TaskBoardView } from "./ports/03/task-view.ts";
 import type { TaskBoardPluginLike as TaskBoardPlugin } from "./ports/03/task-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
 import { DiffMergeHost, workbenchManifest } from "./diff-merge-host.ts";
+import { BookmarkEditorMark } from "./ports/03/bookmark-editor-mark.ts";
+import { flashExtension } from "./ports/03/flash-highlight.ts";
+import { HeadingCountMark } from "./ports/03/heading-count-mark.ts";
+import { SectionScoreMark } from "./ports/03/section-score-mark.ts";
+import { DuplicateHeadingMark } from "./ports/03/duplicate-heading-mark.ts";
 import type { OutlineServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
@@ -70,6 +75,33 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           openView: (viewId, opts) => ctx.navigate.openView(viewId, opts),
           ...extra,
         });
+
+      // M3-53 / A2-2：03 的五个 CM6 扩展（编辑器内装饰）。
+      //
+      // 五个都吃「桥」当 plugin：书签标记要 `bookmarkStore` + `openBookmarkLineMenu`，
+      // 重复标题要 `headingIndex`，其余三个只读 settings。
+      // 注意桥的 settings 是按 LEGACY_SETTING_KEYS 动态代理的——**没有对应设置项就会抛错**，
+      // 所以本批把 13 个装饰开关一起声明进了设置区（此前"有代码没设置"＝五个扩展一律走关闭分支）。
+      //
+      // 顺序照 legacy main.ts:444-464（书签 → 闪烁 → 字数 → 评分 → 重复）。
+      const markBridge = bridge({
+        services: { headingIndex: services.headingIndex, bookmarkStore: services.bookmarkStore },
+      });
+      if (services.editor) {
+        const register = (extension: unknown) => services.editor!.registerEditorExtension(extension);
+        const bookmarkMark = new BookmarkEditorMark(markBridge as never);
+        register(bookmarkMark.createExtension()); // 收藏标题的行标记（四种笔触）
+        register(flashExtension); // 跳转后 1.8s 整行高亮
+        const headingCount = new HeadingCountMark(markBridge as never);
+        register(headingCount.createExtension()); // 标题行尾 X / Y 字数小签
+        const sectionScore = new SectionScoreMark(markBridge as never);
+        register(sectionScore.createExtension()); // 章节评分档位徽标（默认关）
+        const duplicateMark = new DuplicateHeadingMark(markBridge as never);
+        register(duplicateMark.createExtension()); // 重复标题波形/底色
+        ctx.log("编辑器装饰已挂 5 组（书签标记 / 跳转闪烁 / 字数小签 / 章节评分 / 重复标题）");
+      } else {
+        ctx.log("编辑器装饰未挂：OutlineEditorPort 未注入（单测/冒烟环境属预期）");
+      }
 
       ctx.views.register(
         "author-summary-view",

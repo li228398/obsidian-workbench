@@ -119,6 +119,8 @@ const ADAPTED = new Set([
   "02/cache/fileUtils.ts", // M3-42 缓存收敛：新增 getCacheDirPath，缓存根唯一出口
   "02/services/date-range.ts", // M3-41 日志三合一顺手收编：改为 re-export core/util/date-range
   "02/services/diagnosticService.ts", // M3-41 日志三合一：recordDiagnostic 改薄壳转 runtime-log；M3-52 补 pushDiagnosticContext
+  "03/bookmark-store.ts", // M3-42 缓存收敛：收藏库备份落 cache/outline，不再落插件根
+  "03/error-log.ts", // M3-41 日志三合一：存储下沉 core，本文件只留兼容壳
 ]);
 
 // 判定某文件是否被 shim 顶替：先查全局 SHIMMED（按 basename，如 settings.ts），

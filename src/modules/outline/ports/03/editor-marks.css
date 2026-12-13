@@ -1,0 +1,464 @@
+/* 03 编辑器内装饰 · 从 legacy 03 styles.css 切出（M3-53） */
+/* 目标类：hdbm-dash-refined hdbm-dash-classic hdbm-dash-highlight hdbm-dash-double hdbm-act-badge hdbm-heading-marked hdbm-heading-marked-hover hdbm-mark-normal hdbm-mark-subtle hdbm-mark-strong hdd-hc-z hdd-wc hdd-dup-badge hdd-dup-badge-read hdd-jump-flash hdd-hc-lv */
+/* 变量前缀：--hd- --hdbm- --hdd-（定义块已前置） */
+/* 规则数：46 / 全表顶层规则 2967——不做改写，字节与 legacy 一致 */body.is-mobile .hdbm-list,
+body.is-mobile .fov-root,
+body.is-mobile .so-root,
+body.is-mobile .hd-author-list,
+body.is-mobile .hd-bke-list,
+body.is-mobile .hd-task-board,
+body.is-mobile .hdd-browser-scroll {
+    padding-bottom: var(--hd-bottom-safe);
+}
+
+body.theme-dark {
+    /* 材质四层·暗色：阴影在暗底本来就弱，主要靠描边亮度抬层 */
+    --hd-surface: color-mix(in srgb, var(--background-primary) 84%, #ffffff);
+    --hd-elev-line: 1px solid color-mix(in srgb, #ffffff 12%, transparent);
+    --hd-elev-1: 0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 20px -14px rgba(0, 0, 0, 0.60);
+    --hd-elev-2: 0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70);
+    --hd-blue: #8FAEC4;
+    --hd-blue-deep: #B3C9D8;
+    --hd-blue-wash: #A2BCCE;
+    --hd-ice: #93C2BB;
+    --hd-ice-deep: #B4D8D1;
+    /* 暗色下状态墨一律提亮：亮色墨（#3F5D74 这类）压在暗底上等于没有 */
+    --hd-state-pending-ink: #C6D8E6;
+    --hd-state-ok-ink: #BEE0DA;
+    --hd-state-neutral-ink: #C4CCD4;
+    --hd-state-faint-ink: #B4BCC4;
+    --hd-state-dup-bg: #35505F;
+    --hd-state-dup-ink: #EAF2F8;
+}
+
+body.theme-dark .hd-wc .hd-lv-badge {
+    color: var(--hd-blue-wash);
+    background: color-mix(in srgb, var(--hd-blue) 20%, transparent);
+}
+
+body.theme-dark .hd-wc .word-count-item.level-1 > .hd-row .hd-lv-badge {
+    color: #0F1A20;
+    background: var(--hd-blue-wash);
+}
+
+body.is-mobile .hd-wc { --hd-tree-pad: 15px; }
+
+body.theme-dark .hdd-hc-cell b {
+    color: var(--hd-blue-deep);
+}
+
+/* ==========================================================================
+   文档内收藏标记：标题下的"读书笔记式"虚线
+   目标 = 一眼看得见，但不抢正文注意力：
+   - 线宽 2px：浏览器 dashed 的 dash 长度约 3×线宽，1px 时短得像噪点，
+     2px 才有约 6px 实线 + 6px 空隙的"刻度感"（读书写批注那种下划线）；
+   - 偏移用 em：H1~H6 字号差别大，固定 3px 会让大标题贴字、小标题离太远；
+   - skip-ink:none：否则 g/y/p 等降部会把虚线切碎，看着更像杂点；
+   - 颜色留约 28% 透明：只做标记不做强调，深/浅色主题都不刺眼。
+   三档浓度由设置项「下划线浓度」切换（class = hdbm-mark-*）。
+   ========================================================================== */
+.hdbm-heading-marked,
+.hdbm-cm-marked {
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-decoration-color: color-mix(
+        in srgb,
+        var(--text-accent, var(--interactive-accent)) var(--hdbm-dash-alpha, 72%),
+        transparent
+    );
+    text-decoration-thickness: var(--hdbm-dash-width, 2px);
+    text-underline-offset: var(--hdbm-dash-offset, 0.18em);
+    text-decoration-skip-ink: none;
+    /* 「实线 + 背景高亮」档的极淡底色：透明度由 --hdbm-hl-alpha 按浓度三档缩放，
+       刻意压得很低，只做"扫读时能发现"的底纹，不与正文抢注意力。 */
+    --hdbm-hl-bg: color-mix(
+        in srgb,
+        var(--text-accent, var(--interactive-accent)) var(--hdbm-hl-alpha, 12%),
+        transparent
+    );
+}
+
+/* 阅读视图额外给一条左侧竖条：滚动时能快速扫到收藏位置。
+   始终比虚线弱一档，避免"两处都在喊"造成视觉负担。 */
+.hdbm-heading-marked {
+    box-shadow: inset 2px 0 0 0
+        color-mix(in srgb, var(--interactive-accent) var(--hdbm-bar-alpha, 55%), transparent);
+    border-radius: 4px;
+}
+
+/* 批12：.hdbm-mark-subtle 多波定义已并入末波 */
+/* 批12：.hdbm-mark-normal 多波定义已并入末波 */
+/* 批12：.hdbm-mark-strong 多波定义已并入末波 */
+
+/* ==========================================================================
+   虚线样式二选一（设置项：下划线样式）
+   - classic 经典：浏览器原生 dashed。dash:gap 固定约 1:1 且随线宽同比放大，
+     所以"细而疏"调不出来，只能是略密、存在感强的样子。
+   - refined 精致（默认）：改用 background 渐变自己画，dash 更长、间隙更宽、
+     线更细、颜色更柔 —— 单位长度里的墨迹更少，接近读书批注的下划线，
+     看着舒展而不刺眼。
+   两种样式都受「下划线浓度」三档缩放（--hdbm-dash-alpha / --hdbm-dash-width）。
+   ========================================================================== */
+/* 精致档公共变量（两种载体共用） */
+.hdbm-dash-refined {
+    --hdbm-dash-len: 7px;
+    --hdbm-dash-gap: 6px;
+    --hdbm-dash-color: color-mix(
+        in srgb,
+        var(--text-accent, var(--interactive-accent)) calc(var(--hdbm-dash-alpha, 72%) * 0.82),
+        transparent
+    );
+        to right,
+        var(--hdbm-dash-color) 0 var(--hdbm-dash-len),
+        transparent var(--hdbm-dash-len) calc(var(--hdbm-dash-len) + var(--hdbm-dash-gap))
+    );
+}
+
+/* 载体一：编辑器内联 mark（.hdbm-cm-dash）。
+   原先用自绘 background 渐变，但 Live Preview 下 mark 是内联盒，其背景盒的高度/位置
+   不稳定，实测在编辑模式下完全画不出下划线（阅读视图正常）。改用与阅读视图一致的
+   原生 dashed text-decoration：inline 盒逐行绘制，位置正确且必然可见。 */
+.hdbm-cm-dash.hdbm-dash-refined {
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-decoration-color: var(--hdbm-dash-color);
+    text-decoration-thickness: var(--hdbm-dash-width, 2px);
+    text-underline-offset: 0.16em;
+    background-image: none;
+}
+
+/* 载体二：阅读视图标题（h1~h6 是 block）。
+   ⚠️ 这里**不能**用 background 渐变：block 的背景只会在整块底部画一条横跨元素
+   宽度的虚线 —— 多行标题就会"错位到整块下方、还超出文字宽度"（用户实测）。
+   改用浏览器原生 dashed text-decoration：逐行绘制，位置永远正确。
+   .hdbm-heading-marked 已定义 underline / dashed / 颜色 / 线宽，这里只需清掉自绘背景。 */
+.hdbm-heading-marked.hdbm-dash-refined {
+    background-image: none;
+    background-size: auto;
+}
+
+/* 内层 inline mark 只负责实线下划线：inline 背景天然只到文字宽度，不拖到行尾。
+   这里显式清掉背景，避免底色被 inline 盒再叠一层（会比整行底色更深一档）。 */
+.hdbm-cm-dash.hdbm-dash-highlight {
+    text-decoration-line: underline;
+    text-decoration-style: solid;
+    text-decoration-color: color-mix(
+        in srgb,
+        var(--text-accent, var(--interactive-accent)) var(--hdbm-dash-alpha, 72%),
+        transparent
+    );
+    text-decoration-thickness: var(--hdbm-dash-width, 2px);
+    text-underline-offset: var(--hdbm-dash-offset, 0.18em);
+    text-decoration-skip-ink: none;
+    background-image: none;
+    background-color: transparent;
+}
+
+/* 载体二：阅读视图标题（block）—— 底色 + 实线下划线。
+   ⚠️ 底色必须用 background-color 整块平铺；不能用 background 渐变画笔画，
+   block 的渐变只会画一条横跨整块宽度的线，多行标题会错位到整块下方。 */
+.hdbm-heading-marked.hdbm-dash-highlight {
+    background-color: var(--hdbm-hl-bg);
+    background-image: none;
+    text-decoration-style: solid;
+}
+
+/* ==========================================================================
+   双实线档（2026-11-01 用户拍板）
+   --------------------------------------------------------------------------
+   · 浏览器 `text-decoration-style: double` 的两条线**间距写死**，总厚度由
+     text-decoration-thickness 控制：2px 时两条线各约 0.6px，14~16px 中文标题上
+     会糊成一条粗线 → 双线必须 3px 起步。
+   · 因此只有 H1/H2 画真双线，H3 及以下自动降为单线（小字号撑不住两条线）。
+   · 与重复的琥珀双实线撞在同一行时**收藏让位**（不画线、双实线保留）：
+     两层线压在同一段文字下会变噪点，而「重复」是更需要处理的信息。
+   ========================================================================== */
+.hdbm-heading-marked.hdbm-dash-double {
+    text-decoration-style: solid;
+    text-decoration-color: color-mix(
+        in srgb,
+        var(--text-accent, var(--interactive-accent)) var(--hdbm-dash-alpha, 72%),
+        transparent
+    );
+    text-decoration-thickness: var(--hdbm-dash-width, 2px);
+    text-underline-offset: var(--hdbm-dash-offset, 0.18em);
+    text-decoration-skip-ink: none;
+    background-color: transparent;
+    background-image: none;
+}
+
+/* 编辑器内层 mark 不在上面那条选择器的范围内（它没有 .hdbm-heading-marked），
+   所以这里要自己写 text-decoration-line；悬停档的 `none` 规则在文件更后面，仍能收起它。 */
+.hdbm-cm-dash.hdbm-dash-double {
+    text-decoration-line: underline;
+    text-decoration-style: solid;
+    text-decoration-color: color-mix(
+        in srgb,
+        var(--text-accent, var(--interactive-accent)) var(--hdbm-dash-alpha, 72%),
+        transparent
+    );
+    text-decoration-thickness: var(--hdbm-dash-width, 2px);
+    text-underline-offset: var(--hdbm-dash-offset, 0.18em);
+    text-decoration-skip-ink: none;
+    background-color: transparent;
+    background-image: none;
+}
+
+）。
+   厚度实测：无头 Chromium 出图（2x）对照 3 / 4 / 5px ——
+   3px 时两条线几乎贴在一起、看着就是一条粗线，4px 才分得开，5px 明显但过重。
+   梯度：H1/H2 = 4px 双线，H3 及以下 = 沿用浓度档的单线（2~2.5px）。 */
+h1.hdbm-heading-marked.hdbm-dash-double,
+h2.hdbm-heading-marked.hdbm-dash-double,
+.hdbm-cm-dash.hdbm-dash-double.hdbm-lv1,
+.hdbm-cm-dash.hdbm-dash-double.hdbm-lv2 {
+    text-decoration-style: double;
+    text-decoration-thickness: 4px;
+    text-underline-offset: 0.14em;
+}
+
+/* 撞车让位：行内已有重复双实线 → 收藏不画线。
+   `:has` 不可用时这条失效（退化为两层线叠加），不破坏任何功能。 */
+.cm-line:has(.hdd-dup-wave) .hdbm-cm-dash.hdbm-dash-double {
+    text-decoration-line: none;
+}
+
+/* ==========================================================================
+   收藏标记「悬停时显示」模式：默认不画下划线，鼠标悬停/触摸到该标题行才出现。
+   用于收藏很多、满屏虚线显得杂乱的场景（设置项：下划线显示时机）。
+   原生下划线只切 decoration-line（样式/粗细/颜色/偏移沿用上面的声明）；
+   精致档是渐变背景，用同一组 hover 规则收起/恢复。
+   ========================================================================== */
+.hdbm-cm-marked-hover,
+.hdbm-heading-marked-hover {
+    text-decoration-line: none;
+}
+
+.hdbm-cm-marked-hover:hover,
+.hdbm-heading-marked-hover:hover {
+    text-decoration-line: underline;
+}
+
+/* CM 的笔画现在也走 text-decoration（见 .hdbm-cm-dash.hdbm-dash-refined），
+   悬停模式下必须同步收起/展开 mark 自身的下划线，否则会常驻显示。 */
+.hdbm-cm-marked-hover .hdbm-cm-dash {
+    text-decoration-line: none;
+}
+
+/* 悬停模式下底色也要同步收起/恢复，否则淡底色会常驻，
+   与「悬停到标题行才显示」的语义矛盾。 */
+.hdbm-heading-marked-hover.hdbm-dash-highlight,
+.hdbm-cm-marked-hover.hdbm-cm-line-band {
+    background-color: transparent;
+}
+
+.hdbm-heading-marked-hover.hdbm-dash-highlight:hover,
+.hdbm-cm-marked-hover.hdbm-cm-line-band:hover {
+    background-color: var(--hdbm-hl-bg);
+}
+
+/* 「×N」角标：小药丸，不抢标题视线；hover 时加重 */
+/* 2026-11-30 区分：重复 ×N = 灰底药丸 + **琥珀左边框**（警告语义）；
+   阅读状态用底线、收藏操作无底透明，三者不再同形（审查 P0）。 */
+/* 2026-12-09 批次19：编辑器内角标不在主题作用域内（`body.theme-light :is([class^="hd-"])` 只认 hd- / hdbm- 前缀），
+   所以原来这几行拿的是**用户主题**的 --background-modifier-active —— 换个主题底色就变，
+   而同一个「重复」在面板里是石蓝。改为直接引用季节色，与面板同源。 */
+.hdd-dup-badge {
+    margin-inline-start: .4em;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.85;
+}
+
+.hdd-dup-badge:hover {
+    opacity: 1;
+}
+
+.hdd-dup-badge[data-tone="faint"] {
+    opacity: 0.35;
+}
+
+.hdd-dup-badge[data-tone="faint"]:hover {
+    opacity: 0.7;
+}
+
+/* 阅读视图的行首角标（与编辑器内同一套菜单） */
+.hdd-dup-badge-read {
+    margin-inline-end: .4em;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.85;
+}
+
+.hdd-dup-badge-read:hover {
+    opacity: 1;
+}
+
+.hdd-dup-badge-read[data-tone="faint"] {
+    opacity: 0.35;
+}
+
+/* 暗主题 + 笔记正文：角标挂在 .cm-line 里，不在本插件作用域内（作用域只认 hd- / hdbm- 前缀），
+   所以深蓝墨压深底会读不出 —— 这里单独补一支暗色墨，底也跟着提一档。 */
+body.theme-dark .hdd-dup-badge,
+body.theme-dark .hdd-dup-badge-read {
+    color: var(--hd-blue-wash);
+    background: color-mix(in srgb, var(--hd-blue) 22%, transparent);
+}
+
+.hdd-dup-line.is-hover .hdd-dup-badge {
+    opacity: 0;
+}
+
+.hdd-dup-line.is-hover:hover .hdd-dup-badge {
+    opacity: 0.85;
+}
+
+/* 收藏操作角标（v2.0.75）：阅读视图行首「⋯」
+   2026-11-30：与编辑器版一致改无底透明（操作语义，不做状态徽章）。 */
+.hdbm-act-badge {
+    display: inline-block;
+    margin-right: var(--ds-hair-6);
+    padding: 0 5px;
+    color: var(--text-faint);
+    background: transparent;
+    font-size: 0.7em;
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+}
+
+.hdbm-act-badge:hover {
+    color: var(--text-normal);
+    background: var(--background-modifier-hover);
+}
+
+/* ===== 跳转后临时高亮（字数视图搜索跳转 / 大纲跳转时短暂标出对应内容，约 1.8s 自动消退） ===== */
+/* 编辑器：CM line 装饰加到 .cm-line；阅读视图：加到渲染后的 heading 元素。
+   用专用类 .hdd-jump-flash，避免与 .hdd-file-item.hdd-flash 的动画关键帧冲突。 */
+.hdd-jump-flash {
+    background-color: var(--text-highlight-bg, rgba(255, 212, 0, 0.32)) !important;
+    border-radius: 4px;
+    transition: background-color 400ms ease;
+}
+
+/* 阅读视图 heading 元素高亮时给一点左描边，定位更醒目 */
+h1.hdd-jump-flash,
+h2.hdd-jump-flash,
+h3.hdd-jump-flash,
+h4.hdd-jump-flash,
+h5.hdd-jump-flash,
+h6.hdd-jump-flash {
+    box-shadow: inset 3px 0 0 var(--interactive-accent);
+}
+
+/* ================================================================
+   文档内收藏标记 · 显示优化（2026-10-05 用户反馈"感觉不太好"）
+   ------------------------------------------------------------------
+   调查发现两个具体成因（不是审美玄学）：
+   ① **淡档实机等于看不见**：subtle = 1px + 50% alpha（styles.css:6495）—— 这与"1px 时短得像噪点"的原始设计注释自相矛盾；
+   ② **两个渲染器画得不一样**：阅读视图有**左侧竖条**（:6487-6490）、编辑器**没有**；且 refined 样式在编辑器再乘 0.82（:6531/6548），
+      于是同一篇笔记在阅读视图 72%、在编辑器只有 ≈59% —— 切换模式时"明明收藏了却像没收藏"。
+   本次只做"补齐一致性 + 提到能看见"，不改变形态语言（仍是标题下虚线 + 左侧竖条），避免又一轮大改。
+   ================================================================ */
+
+/* ① 三档浓度：淡档 1px→1.5px、50%→66%；标准 72%→85%；清晰 92%→100%。竖条同步提一档。 */
+.hdbm-mark-subtle {
+    --hdbm-bar-alpha: 50%;
+    --hdbm-hl-alpha: 12%;
+    --hdbm-dash-offset: 3px;
+    --hdbm-dash-alpha: 66%;
+    --hdbm-dash-width: 1.5px;
+}
+
+.hdbm-mark-normal {
+    --hdbm-bar-alpha: 65%;
+    --hdbm-hl-alpha: 16%;
+    --hdbm-dash-offset: 0.18em;
+    --hdbm-dash-alpha: 85%;
+    --hdbm-dash-width: 2px;
+}
+
+.hdbm-mark-strong {
+    --hdbm-dash-width: max(2.5px, 0.07em);
+    --hdbm-dash-offset: 0.2em;
+    --hdbm-dash-alpha: 100%;
+    --hdbm-bar-alpha: 90%;
+    --hdbm-hl-alpha: 22%;
+}
+
+/* ===== 编辑器内「章节字数」行内小签（v2026.10.06） =====
+   由 heading-count-mark.ts 的 WidgetType 挂在**标题行末尾**（行内 widget）。
+   ⚠️ 它是标题行的子元素，会继承标题的字号与颜色 —— 而主题（如 Ink 的逐级配色）会把标题
+   渲染成彩色大号字，所以这里必须把字号/颜色/字面填充**显式写死**，否则小签会跟着标题一起变大变色。
+   三态：静止 = 只显示 `X / Y`；悬停标题行 = 补一枚极淡的 z；移动端无 hover → z 常显但更淡。 */
+.hdd-wc {
+    font-family: var(--font-interface);
+    /* 2026-11-24 用户要求「字数稍微放大」：11px → 12.5px；
+       同时类名与体检中心根容器 `.hdd-hc` 撞名已拆开（见 heading-count-mark.ts 注释），
+       否则会被体检中心的 display:flex + padding 撑成独占一行的块。 */
+    /* 契约：小签必须显式写死字号，不许继承标题字号（令牌漂移会破功） */
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+    line-height: 1;
+    /* 2026-12-09 批次19 结论：小签**必须**跟主题墨色，不许换成季节令牌（--hd-state-neutral-ink 没有暗色档，
+       暗主题笔记上会读不出）。它是一枚中性的数字，应该和正文同一个灰；有语义的是 ×N 角标，那不是同一件事。 */
+    color: var(--text-muted);
+    opacity: .7;
+    margin-left: .55em;
+    white-space: nowrap;
+    user-select: none;
+    /* 复位：避免被标题的渐变裁字（background-clip: text + -webkit-text-fill-color: transparent）波及 */
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    transition: opacity 150ms ease;
+}
+
+/* 等级徽标（H1~H6）：小胶囊。
+   2026-10-07 用户拍板：从「行尾小签内部」拆到**行首标题文字之前**，
+   视觉顺序由「标题 H1 字数」改为「H1 标题 字数」；同时放大徽标（9.5px → 11px）。
+   注意：它现在是独立 widget（HeadingLevelWidget），不再是 .hdd-wc 的子元素，
+   故不透明度要自己给（此前靠父级 .hdd-wc 的 opacity 传导）。
+   ⚠️ 与 .hdd-wc 同理必须显式写死字号/颜色 —— 它是标题行的子元素，
+   不写死会继承标题的大字号与主题逐级配色（Ink 等主题会把标题染成彩色大字）。 */
+.hdd-hc-lv {
+    display: inline-block;
+    margin-right: .5em;
+    padding: 2px .55em;
+    border-radius: var(--radius-s, 4px);
+    /* 契约：徽标必须显式写死 11px，不许继承标题字号 */
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .04em;
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+    vertical-align: 1px;
+    -webkit-text-fill-color: currentColor;
+}
+
+/* z：本节之后剩余字数（本节结束行之后、直到文末还有多少字）。
+   默认完全透明，悬停标题行才浮出。
+   ⚠️ 视觉必须明显弱于 X / Y（2026-10-06 用户拍板「灰色小数字、小于 X 和 Y」）：
+     · 字号 .92em → .8em（X / Y 是 11px，z 落到约 8.8px）；
+     · 颜色用 text-faint 并压一档不透明度，避免与 X / Y 的 text-muted 撞在一起。 */
+.hdd-hc-z {
+    margin-left: .45em;
+    font-size: .8em;
+    color: var(--text-faint);
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+.cm-line:hover .hdd-wc { opacity: .9; }
+
+.cm-line:hover .hdd-hc-z { opacity: .6; }
+
+/* 触屏没有 hover：z 常显（更淡），否则手机上永远看不到剩余字数 */
+body.is-mobile .hdd-hc-z { opacity: .38; }
+
+@media print {
+    .hdd-wc { display: none; }
+}

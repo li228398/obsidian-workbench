@@ -39,6 +39,22 @@ export const LEGACY_SETTING_KEYS: Readonly<Record<string, string>> = {
   // 重复大纲 / 任务板（M2-11）：对比时是否忽略空白、合并后怎么处理源段落
   flatIgnoreWhitespace: "flat-ignore-whitespace",
   mergeWriteBack: "merge-write-back",
+  // 编辑器内装饰（M3-53）：五个 CM6 扩展的开关/口径。原先是"搬了代码没搬设置"，
+  // 扩展里 `plugin?.settings?.xxx` 全部读到 undefined → 一律走关闭分支（等于装了个哑巴）。
+  sectionScorePanel: "section-score-panel",
+  sectionScoreInline: "section-score-inline",
+  headingCountEnabled: "heading-count-enabled",
+  headingCountShowRemaining: "heading-count-show-remaining",
+  headingCountLevelBadge: "heading-count-level-badge",
+  bookmarksEnabled: "bookmarks-enabled",
+  bookmarkShowMarks: "bookmark-show-marks",
+  bookmarkMarkMode: "bookmark-mark-mode",
+  bookmarkMarkStyle: "bookmark-mark-style",
+  bookmarkMarkStrength: "bookmark-mark-strength",
+  duplicateShowMarks: "duplicate-show-marks",
+  duplicateMarkMode: "duplicate-mark-mode",
+  duplicateMarkStrength: "duplicate-mark-strength",
+  duplicateMarkMaxLevel: "duplicate-mark-max-level",
 };
 
 /**
@@ -172,6 +188,21 @@ export interface LegacyBridge {
   readonly activateLinkCheckupView?: (tab: string) => Promise<void>;
   saveSettings(): Promise<void>;
   jumpToHeading(path: string, line: number): Promise<void>;
+  /**
+   * 编辑器里点书签标记/右键标题时的菜单（M3-53）。
+   *
+   * legacy 版本是 `Menu` + 移动文件夹 / 重命名标题（保持收藏）/ 别名 / 跳转 / 删除 / 复制链接
+   * 一大串（`appendBookmarkMenuItems` 40+ 行 + `BookmarkFolderPicker` 模态）。
+   * 那套属于 A3 模态批，本批按「有据降级」只开收藏视图并说明——比"点了没反应"诚实，
+   * 也比假装菜单能用安全（重命名标题会改用户笔记）。
+   */
+  openBookmarkLineMenu?: (
+    filePath: string,
+    line: number,
+    x: number,
+    y: number,
+    coreTitleHint?: string,
+  ) => void;
 }
 
 /**
@@ -293,6 +324,28 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
       return pending;
     },
     jumpToHeading: (path, line) => deps.openAt(path, line),
+    // 书签行菜单：见接口注释（A3 模态批之前只做有据降级）
+    ...(deps.openView
+      ? {
+          openBookmarkLineMenu: (
+            filePath: string,
+            line: number,
+            _x: number,
+            _y: number,
+            coreTitleHint?: string,
+          ) => {
+            void deps.openAt(filePath, line).catch(() => undefined);
+            void deps.openView!("heading-bookmarks-view").catch(() => undefined);
+            // Notice 在 core 的类型里不保证有；用 console 级别的一条日志代替弹窗，
+            // 免得"点标记先跳走再弹两条提示"打断阅读。
+            console.warn(
+              `[bookmark] 书签菜单（移动/改名/别名/删除）未接，已定位到 ${filePath}:${line}${
+                coreTitleHint ? `（${coreTitleHint}）` : ""
+              }；请在「大纲收藏」视图操作`,
+            );
+          },
+        }
+      : {}),
   };
 }
 
@@ -515,6 +568,148 @@ export function outlineSettingsItems(): SettingItem[] {
         { value: "link", label: "源段落换成合并文件链接" },
         { value: "delete", label: "删除源段落（先备份）" },
       ],
+    },
+    // ---- 编辑器内装饰（M3-53）----
+    // 默认值照 legacy settings.ts 的 DEFAULT_SETTINGS（headingCountLevelBadge 默认 "hidden"
+    // 而非注释里写的 "hover"——以代码为准）。
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.headingCountEnabled!,
+      label: "标题行 · 字数小签",
+      desc: "每个标题行末尾显示「本级/全级」字数；文档超过 40 万字自动不显示。",
+      group: "编辑器装饰",
+      default: true,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.headingCountShowRemaining!,
+      label: "标题行 · 悬停显示剩余",
+      desc: "鼠标移到标题行上，另浮出「本节之后还剩多少字」。",
+      group: "编辑器装饰",
+      default: false,
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.headingCountLevelBadge!,
+      label: "标题行 · 等级徽标",
+      desc: "H1/H2 小标：常显、悬停显示，或完全隐藏。",
+      group: "编辑器装饰",
+      default: "hidden",
+      options: [
+        { value: "always", label: "常显" },
+        { value: "hover", label: "悬停显示" },
+        { value: "hidden", label: "隐藏" },
+      ],
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.sectionScorePanel!,
+      label: "章节评分 · 侧栏面板",
+      desc: "在编辑区右侧挂一条当前文档的章节给分带（关掉只剩行内徽标）。",
+      group: "编辑器装饰",
+      default: true,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.sectionScoreInline!,
+      label: "标题行 · 章节评分",
+      desc: "按长短/密度给章节一个档位徽标（复用同一套字数扫描）。",
+      group: "编辑器装饰",
+      default: false,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.bookmarksEnabled!,
+      label: "书签 · 启用",
+      desc: "关掉后编辑器不再标收藏的标题，收藏视图也以只读为主。",
+      group: "编辑器装饰",
+      default: true,
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.bookmarkShowMarks!,
+      label: "书签 · 编辑器内显示标记",
+      desc: "在收藏过的标题行上画标记（形状由下面的「样式」决定）。",
+      group: "编辑器装饰",
+      default: true,
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookmarkMarkMode!,
+      label: "书签 · 显示时机",
+      group: "编辑器装饰",
+      default: "always",
+      options: [
+        { value: "always", label: "常显" },
+        { value: "hover", label: "悬停显示" },
+      ],
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookmarkMarkStyle!,
+      label: "书签 · 标记样式",
+      desc: "四种笔触：细分线 / 经典 / 荧光 / 双线。",
+      group: "编辑器装饰",
+      default: "refined",
+      options: [
+        { value: "refined", label: "细分线" },
+        { value: "classic", label: "经典" },
+        { value: "highlight", label: "荧光" },
+        { value: "double", label: "双线" },
+      ],
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.bookmarkMarkStrength!,
+      label: "书签 · 标记浓度",
+      group: "编辑器装饰",
+      default: "normal",
+      options: [
+        { value: "subtle", label: "淡" },
+        { value: "normal", label: "标准" },
+        { value: "strong", label: "浓" },
+      ],
+    },
+    {
+      kind: "toggle",
+      key: LEGACY_SETTING_KEYS.duplicateShowMarks!,
+      label: "重复标题 · 编辑器内标出",
+      desc: "把重复的标题在正文里标出来（波形/底色），点角标看重复面。",
+      group: "编辑器装饰",
+      default: true,
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.duplicateMarkMode!,
+      label: "重复标题 · 显示时机",
+      group: "编辑器装饰",
+      default: "always",
+      options: [
+        { value: "always", label: "常显" },
+        { value: "hover", label: "悬停显示" },
+      ],
+    },
+    {
+      kind: "dropdown",
+      key: LEGACY_SETTING_KEYS.duplicateMarkStrength!,
+      label: "重复标题 · 标记浓度",
+      group: "编辑器装饰",
+      default: "normal",
+      options: [
+        { value: "subtle", label: "淡" },
+        { value: "normal", label: "标准" },
+        { value: "strong", label: "浓" },
+      ],
+    },
+    {
+      kind: "number",
+      key: LEGACY_SETTING_KEYS.duplicateMarkMaxLevel!,
+      label: "重复标题 · 最深到几级",
+      desc: "只标 H1–H<N>；更深的标题不参与重复标记。",
+      group: "编辑器装饰",
+      default: 6,
+      min: 1,
+      step: 1,
     },
   ];
 }

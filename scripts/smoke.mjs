@@ -813,10 +813,12 @@ async function main() {
   await plugin.onload();
   // M3-48/49 编辑器侧装配断言：视图通过数证明"壳子都在"，但编辑器扩展/状态栏项是看不见的注册动作 ——
   // 少了它们视图照样全绿、真机上却"什么都不显示"（这正是 A1 那批能力丢掉的形态）。
-  // 这里显式数一遍：docDup 一口 + fragmentBadge 一口 = 2 组扩展；状态栏项 docDup 1 个（移动端会跳过）。
+  // 这里显式数一遍：A1 四组（docDup / fragmentBadge / crossDoc / blockRefInline）
+  // + A2-2 03 五组（书签标记 / 跳转闪烁 / 字数小签 / 章节评分 / 重复标题）= 9 组；
+  // 状态栏项 docDup 1 个（移动端会跳过）。
   const editorExts = plugin._editorExtensions?.length ?? 0;
   const statusItems = plugin._statusBarItems?.length ?? 0;
-  if (editorExts < 4) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥4：docDup + fragmentBadge + crossDoc + blockRefInline）`);
+  if (editorExts < 9) errors.push(`编辑器扩展只挂了 ${editorExts} 组（应 ≥9：A1 四组 + 03 五组装饰）`);
   if ((plugin._postProcessors?.length ?? 0) < 2) errors.push(`阅读模式后处理器只挂了 ${plugin._postProcessors?.length ?? 0} 个（应 ≥2：01 行内块引用 + 02 callout 渲染管线）`);
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。

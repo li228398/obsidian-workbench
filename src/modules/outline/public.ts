@@ -18,6 +18,17 @@ export interface OutlinePublicApi {
   readonly hasOutline?: (path: string) => boolean;
 }
 
+/**
+ * 03 编辑器侧注册通道（M3-53 起，照 01 `ChangelogEditorPort` / 02 `KnowledgeEditorPort` 先例）。
+ *
+ * 03 的五个 CM6 扩展（书签标记 / 字数小签 / 章节评分 / 重复标题 / 跳转闪烁）全是
+ * `plugin.registerEditorExtension` 挂上去的；模块拿不到 Plugin，故单开一条只给注册动作的通道。
+ * 缺省（单测、冒烟）时五个扩展整条不挂——比"挂上一个读不到设置的哑巴"诚实。
+ */
+export interface OutlineEditorPort {
+  registerEditorExtension(extension: unknown): void;
+}
+
 /** 大纲模块需要的、由装配根造好再注入的服务 */
 export interface OutlineServices {
   /** 标题索引：03 全部视图的共同底料（重复检测、短书籍、看板都从它取标题） */
@@ -32,13 +43,19 @@ export interface OutlineServices {
   readonly adapter: LegacyVaultAdapter;
   /** 只读 App 门面：只有体检子系统（签名写死 plugin.app）用得到 */
   readonly appPort: LegacyAppPort;
+  /** 编辑器侧注册通道（可选，M3-53）：缺省时五个 CM6 扩展不挂 */
+  readonly editor?: OutlineEditorPort;
   /** 需要 await 的初始化（收藏库要先读盘）。装配根 await 完再注册模块，
    *  否则面板首次打开会拿到空收藏夹且不再刷新 —— 它的 load() 不发通知。 */
   ready(): Promise<void>;
 }
 
 /** 装配根调用：把 App 收在这里，别漏进模块 */
-export function createOutlineServices(app: App, manifest: PluginManifest): OutlineServices {
+export function createOutlineServices(
+  app: App,
+  manifest: PluginManifest,
+  editor?: OutlineEditorPort,
+): OutlineServices {
   const bookmarkStore = new BookmarkStore(app, manifest);
   const folderBookStore = new FolderBookStore(app, manifest);
   let loaded: Promise<void> | null = null;
@@ -89,6 +106,7 @@ export function createOutlineServices(app: App, manifest: PluginManifest): Outli
     },
     // 两个库都是"读盘不发通知"的类型，必须一起 await 完再注册模块
     ready: () => (loaded ??= Promise.all([bookmarkStore.load(), folderBookStore.load()]).then(() => undefined)),
+    ...(editor ? { editor } : {}),
   };
 }
 

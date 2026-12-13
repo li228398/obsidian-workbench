@@ -110,7 +110,12 @@ export default class WorkbenchPlugin extends Plugin {
       createChangelogModule({ appPort: createChangelogAppPort(this.app), editor: changelogEditor }),
     );
     // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App
-    const outlineServices = createOutlineServices(this.app, this.manifest);
+    // M3-53：五个 CM6 扩展同样要走 Plugin 生命周期，编辑器通道在这里造好递进去
+    const outlineServices = createOutlineServices(this.app, this.manifest, {
+      registerEditorExtension: (extension) => {
+        this.registerEditorExtension(extension as never);
+      },
+    });
     // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
     await outlineServices.ready();
     this.host.register(createOutlineModule(outlineServices));
