@@ -135,8 +135,16 @@ export default interface VaultChangelog {
     exportBatchFieldName?: string;
     /** 排版整理设置（M3-54）：`LinterManager` 每次调度都读 `cfg.enabled` / `cfg.autoMode` */
     linter?: LinterSettings;
-    /** 智能自动补全设置（M3-54）：`onTrigger` 第一屏就读 `enabled`/`scopes`/抑制表 */
+    /** 动补设置（M3-54）：`onTrigger` 第一屏就读 `enabled`/`scopes`/抑制表 */
     completion?: CompletionSettings;
+    /**
+     * 正文划线样式三档（M3-55，旧 `settings.ts:431-435`）。**必须写出这三个属性的名字**：
+     * `applyUnderlineStyle()` 的入参要求"至少有这些属性"，纯索引签名不算（TS2345，本批实测）。
+     * 三键都是可选：旧 data.json 缺项时由 `normalizeUnderlineSettings` 兜默认。
+     */
+    underlineStyle?: "line" | "dashed" | "marker";
+    underlineFontSize?: "small" | "normal" | "large";
+    underlineClampRows?: 2 | 3 | 5;
     [key: string]: any;
   };
   /**

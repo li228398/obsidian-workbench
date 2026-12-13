@@ -29,6 +29,7 @@ import { StagingView } from "./ports/01/views/staging-view.ts";
 import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
+import { applyUnderlineStyle } from "./host/underline.ts";
 import { docDupExtension } from "./ports/01/ui/doc-dup-decor.ts";
 import type { DocDupManager } from "./ports/01/ui/doc-dup-decor.ts";
 import { fragmentBadgeExtension, notifyFragBadge } from "./ports/01/ui/fragment-badge.ts";
@@ -470,6 +471,22 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         (leaf) => new ChangelogDashboardView(leaf as WorkspaceLeaf, host as never),
         "仓库仪表盘",
       );
+
+      /**
+       * M3-55：正文划线样式三档 + 「文档标记」视图正文的字号/默认行数。
+       *
+       * 这条在旧主类里是 `main.ts:1017` 的一句 `this.applyUnderlineStyle()` —— 一行调用，
+       * 背后是三件事，本批之前**三件都没搬**：
+       *   ① 三个设置键（`underlineStyle` / `underlineFontSize` / `underlineClampRows`）没进状态桶；
+       *   ② `applyUnderlineStyle()` 本体没搬 → body 上没有任何 `vc-ul-style-*` / `vc-ul-rows-*` 类；
+       *   ③ CSS 的档位规则（`body.vc-ul-style-* u` / `body.vc-ul-rows-N .vc-ul-text`）也没搬。
+       * 结果：`underline-view.css` 里 `font-size: var(--vc-ul-font, …)` 一直吃回退值，
+       * 行数永远 2、划线永远实线 —— 设置"存在"但改不动的典型。
+       *
+       * 调用时机照旧：模块加载完落一次即可（档位是全局的，不随视图切换变）。
+       * 设置面板改这三项时的即时重放，随「01 设置区补面板」一起做（01 目前没有设置区）。
+       */
+      applyUnderlineStyle(host.settings);
 
       ctx.log(
         "模块壳就位 · 01 搬迁件 22/22（文档标记、同步块管理、频道、全局中枢、阅读日历、阅读画像、首页、书架、标签树、属性树、未完成笔记、变动面板、知识地图、变动浏览器、时光回廊、大纲按日期、高级搜索、重复片段、卡片工作台、增量导出、收集箱、仓库仪表盘）",

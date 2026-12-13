@@ -72,6 +72,11 @@ const OVERRIDES: Readonly<Record<string, KeyKind>> = {
   autoOrganize: "setting",
   refactorRouting: "setting",
   linter: "setting",
+  // 正文划线样式三档（M3-55）。归 state 而非 setting：01 在新仓**没有设置区**（不进注册表），
+  // 宿主一律从 `state.changelog.*` 读；归 setting 会写进 `modules.changelog.*`，那边无人读。
+  underlineStyle: "state",
+  underlineFontSize: "state",
+  underlineClampRows: "state",
   // ── 03 ──
   bookEntryCollapsedGroups: "state",
   defaultCollapsed: "setting",

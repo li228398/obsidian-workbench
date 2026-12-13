@@ -157,6 +157,14 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   // 设置控件只有 8 种、装不下 extraProps[] / scopes[] 这种结构化字段 → 面板暂未暴露，落状态桶保功能（同 staging 口径）。
   linter: { key: "changelog.linter", fallback: DEFAULT_LINT_SETTINGS },
   completion: { key: "changelog.completion", fallback: DEFAULT_COMPLETION },
+
+  // 正文划线样式三档（M3-55）。作用面：阅读 / 实时预览里的 `<u>` + 「文档标记」视图正文。
+  // 旧 `main.ts:2601 applyUnderlineStyle()` 把档位打成 body 类与 `--vc-ul-font`，CSS 据此切；
+  // 三键以前既没进表、apply 也没搬 → 视图字号、默认行数、划线样式一直吃"缺省口径"，改设置不生效。
+  // 默认值逐字抄旧 `settings.ts:1213-1215`（line / normal / 2）。
+  underlineStyle: { key: "changelog.underline-style", fallback: "line" },
+  underlineFontSize: { key: "changelog.underline-font-size", fallback: "normal" },
+  underlineClampRows: { key: "changelog.underline-clamp-rows", fallback: 2 },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

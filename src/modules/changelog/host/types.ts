@@ -24,6 +24,14 @@ export interface LegacyChangelogHost {
     /** 排版整理（M3-54）：`LinterManager` 每次调度都整份读 */
     linter?: LinterSettings;
     /**
+     * 正文划线样式三档（M3-55，旧 `settings.ts:431-435` 平铺三键）。
+     * 名字必须写出来：`applyUnderlineStyle()` 的参数要求"至少有这些属性"，
+     * 纯索引签名不算（TS2345"no properties in common"，本批实测）。
+     */
+    underlineStyle?: "line" | "dashed" | "marker";
+    underlineFontSize?: "small" | "normal" | "large";
+    underlineClampRows?: 2 | 3 | 5;
+    /**
      * 以下四项是 M3-17B 的导出域在装配层内部直接读的（视图侧读的是 `ports/01/main.ts` shim 的同名字段）。
      * 装配层自己也需要真形状：`settings.exportBatchFieldName as string` 这种断言一多，
      * 说明类型没写；写清可选即可。值全部来自 `STATE_FIELDS`（见 state-fields.ts 末尾四条）。

@@ -118,6 +118,32 @@ const BODY_HINT =
 /** 插件自有类名前缀（用于区分 Obsidian 内置/主题通用类，避免把 markdown-rendered 这类算成"没搬"） */
 const OWN_PREFIX = /^(vc-|vcl-|hdbm-|hdd-|hdb-|hdc-|hl-|obd-|hb-|ol-|wb-|sun-)/;
 
+/**
+ * 正文类**已核实豁免**（M3-55 加）。
+ *
+ * 为什么需要：这个脚本只按"类名在 legacy CSS 里出现过、且挂在阅读/编辑选择器上"判"未搬"，
+ * **不查这个类现在还有没有生成方**。于是三类必然误报，且每批都要人工重判一遍：
+ *   ① 所属功能模块整体未搬 —— 单搬 CSS 只会得到孤儿样式（比没搬更难查）；
+ *   ② 生成方已在 legacy 里废弃（只留 .closest 之类的处理器）—— 搬了也永不命中；
+ *   ③ 类名只在设计备案表里出现（`design/catalog.ts` 的 doc 档）—— 从来不上 DOM。
+ * 处理方式同 03 的 `CLASSES_SPARE`：**登记 + 写理由 + 留依据**，扫描时跳过；
+ * 依据一变（模块要搬了），删掉条目它就会重新出现在"未搬"里，不会悄悄漏掉。
+ */
+const EXEMPT_BODY_CLASSES = {
+  // ① 功能模块整体未搬：01 的行级编辑差异（ui/editor-diff.ts）+ 变更标尺（change-ruler.ts）
+  'vc-ediff-slim': '01 · 所属 editor-diff（行级差异装饰）模块未搬，CSS 不单搬',
+  'vc-ediff-add': '01 · 同上（editor-diff）',
+  'vc-ediff-mod': '01 · 同上（editor-diff）',
+  'vc-ediff-dup': '01 · 同上（editor-diff）；另被 doc-dup-decor 复用，随 editor-diff 一起接',
+  'vc-ediff-flash': '01 · 所属 change-ruler（变更标尺）模块未搬',
+  'vc-tt-add': '01 · 所属 time-travel（整库时间旅行还原）模块未搬',
+  // ② 生成方已废：02 的跳转脉冲（CSS 在，TS 零引用）、03 的行内跳转按钮（2.0.50 后不再生成）
+  'hl-jump-highlight': '02 · 仅 styles.css:2087 有定义，TS 零引用（生成方已不存在）',
+  'hdd-jump-btn': '03 · 生成方已废（legacy main.ts:952 只剩 .closest 处理器），搬了也永不命中',
+  // ③ 设计备案类：03 catalog.ts 的「doc 仅文档/JSON 提及」档
+  'hdd-label-tag': '03 · design/catalog.ts 登记为 doc 类（仅文档提及，从不上 DOM）',
+};
+
 function cssSelectors(file) {
   if (!fs.existsSync(file)) return [];
   let text = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -169,6 +195,9 @@ for (const [g, rel] of Object.entries(CSS_FILES)) {
 const ownTop = [...ownClass.entries()].sort((a, b) => b[1].count - a[1].count);
 const ownMissing = ownTop.filter(([name]) => !newCss.includes('.' + name));
 const ownBodyMissing = ownMissing.filter(([, r]) => r.body > 0);
+// 正文类分两槽：真缺 vs 已核实豁免（理由见 EXEMPT_BODY_CLASSES）
+const ownBodyExempt = ownBodyMissing.filter(([name]) => EXEMPT_BODY_CLASSES[name]);
+const ownBodyGap = ownBodyMissing.filter(([name]) => !EXEMPT_BODY_CLASSES[name]);
 
 // ── 输出 ─────────────────────────────────────────────────────────
 const keys = Object.keys(PATTERNS);
@@ -215,7 +244,7 @@ out.push('| --- | --- |');
 for (const g of Object.keys(CSS_FILES)) out.push(`| ${g} | ${bodyStats[g]} |`);
 out.push('');
 out.push(
-  `插件自有类名共 **${ownTop.length}** 个，新仓 styles.css **完全没有**的有 **${ownMissing.length}** 个（其中 ${ownBodyMissing.length} 个是正文内用到的）：`
+  `插件自有类名共 **${ownTop.length}** 个，新仓 styles.css **完全没有**的有 **${ownMissing.length}** 个（其中 ${ownBodyMissing.length} 个是正文内用到的：真缺 **${ownBodyGap.length}** · 已核实豁免 **${ownBodyExempt.length}**）：`
 );
 out.push('');
 out.push(
@@ -228,8 +257,51 @@ out.push('');
 out.push('### 按插件分组的自有正文类（未搬）');
 out.push('');
 for (const g of Object.keys(CSS_FILES)) {
-  const list = ownMissing.filter(([, r]) => r.groups.has(g) && r.body > 0);
+  const list = ownBodyGap.filter(([, r]) => r.groups.has(g));
   out.push(`- **${g}** ${list.length} 个：${list.slice(0, 40).map(([n]) => `\`${n}\``).join('、') || '—'}`);
+}
+out.push('');
+out.push('### 正文类已核实豁免（不搬，理由见脚本 EXEMPT_BODY_CLASSES）');
+out.push('');
+for (const [name] of ownBodyExempt) out.push(`- \`${name}\` — ${EXEMPT_BODY_CLASSES[name]}`);
+if (!ownBodyExempt.length) out.push('- （无）');
+out.push('');
+
+// ── 三之二、内置选择器正文覆写（M3-55 新增）─────────────────────────
+// 为什么单开一节：上面数的是"插件自有类名"，而插件还有一大类正文样式是**直接覆写 Obsidian 内置选择器**
+// （`.markdown-rendered u` / `li.task-list-item[data-task="x"]` / `del, s, .cm-strikethrough` …）。
+// 这些类名不是插件前缀，永远进不了上面那张表 —— 01 的「删除线弱化 / 已完成任务降权 / 划线基础」
+// 就是这么整段丢的（M3-55 用同样口径量出来的 4 条）。
+// 判定：legacy 选择器命中 BODY_HINT 且**不含**插件自有前缀；与打包后的 styles.css 做选择器集合比对
+// （空白归一化，不做语义等价判断——宁可报一条假差异，也不漏真缺）。
+const normSel = (s) => s.replace(/\s+/g, ' ').trim();
+/** 已核实的"静态里没有但不算缺"：运行时注入到 head 的 CSS 字符串，静态扫描必然看不到 */
+const EXEMPT_BUILTIN_BODY = {
+  '.callout[data-callout^="highlight-"] > .callout-content':
+    '02 · `services/CalloutStyles.ts` 运行时拼 CSS 注入 head（同文件同族十几条都走这条路）',
+};
+const newSelSet = new Set(cssSelectors(path.join(ROOT, 'styles.css')).map(normSel));
+out.push('### 内置选择器正文覆写（自有类名口径数不到的那一半）');
+out.push('');
+out.push('| 组 | legacy 内置正文规则 | 静态缺 | 已核实豁免 |');
+out.push('| --- | --- | --- | --- |');
+const builtinGaps = [];
+for (const g of Object.keys(CSS_FILES)) {
+  const sels = cssSelectors(path.join(ROOT, CSS_FILES[g]));
+  const builtin = sels.filter((s) => BODY_HINT.test(s) && !OWN_PREFIX.test(s.replace(/^.*\./, '')) && !/\.[a-z]+-(?:vc|hb|hdd|hdbm|hl)-/.test(s));
+  const missing = builtin.filter((s) => !newSelSet.has(normSel(s)));
+  const exempt = missing.filter((s) => EXEMPT_BUILTIN_BODY[normSel(s)]);
+  const gap = missing.filter((s) => !EXEMPT_BUILTIN_BODY[normSel(s)]);
+  out.push(`| ${g} | ${builtin.length} | ${gap.length} | ${exempt.length} |`);
+  for (const s of gap) builtinGaps.push({ g, s: normSel(s) });
+}
+out.push('');
+if (builtinGaps.length) {
+  out.push('**未搬（真缺）**：');
+  out.push('');
+  for (const { g, s } of builtinGaps.slice(0, 40)) out.push(`- **${g}** \`${s.slice(0, 160)}\``);
+} else {
+  out.push('真缺 **0** 条。');
 }
 out.push('');
 out.push('## 四、文件量');

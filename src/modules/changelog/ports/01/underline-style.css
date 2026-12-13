@@ -1,0 +1,112 @@
+/* 正文划线样式 + 删除线弱化 + 「文档标记」视图字号码（M3-55）
+ *
+ * 来源：legacy 01 `src/styles.css` 的四处（行号指旧文件）：
+ *   · 6093-6117 划线基础规则（`<u>` 常态 + 悬停强调）
+ *   · 6133-6157 删除线弱化（`~~文字~~` → 淡灰 + 降透明）
+ *   · 6159-6180 划线样式②虚线 / ③荧光底（作用于阅读、实时预览里的 `<u>`）
+ *   · 6472-6477 行数档位（`body.vc-ul-rows-3/5` → 「文档标记」视图正文的默认高）
+ *   · 6678-6689 同一套划线样式在「文档标记」视图正文里的二次声明
+ * 逐字照抄，只去掉与本节无关的空行。档位由 `host/underline.ts` 打到 body。
+ *
+ * 为什么单独一个文件：这些规则的选择器都挂在 `body.vc-ul-*` 上，跨视图共用，
+ * 不是「文档标记」视图的私有样式（放进 underline-view.css 会让别人以为只有那一个视图吃）。
+ */
+
+/* ── 划线基础：常态克制（1.8px / 78% 浓度）、悬停才强调 ──────────────
+   变量（--vc-ul / --vc-ul-strong / --vc-ul-thickness / --vc-ul-offset）在 tokens 段里定义，
+   这里只消费。`skip-ink: none` 是刻意的：这是**标注**语义，不是拼写检查，
+   一条连续的线比在西文降部处断口更好读。 */
+.markdown-preview-view u,
+.markdown-rendered u,
+.markdown-source-view u,
+.cm-line u {
+	text-decoration: underline;
+	text-decoration-color: var(--p01-vc-ul);
+	text-decoration-thickness: var(--p01-vc-ul-thickness);
+	text-underline-offset: var(--p01-vc-ul-offset);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	text-decoration-skip-ink: none;
+	transition: text-decoration-color 150ms ease-out;
+}
+.markdown-preview-view u:hover,
+.markdown-rendered u:hover,
+.markdown-source-view u:hover,
+.cm-line u:hover {
+	text-decoration-color: var(--p01-vc-ul-strong);
+	text-decoration-thickness: 2px;
+}
+
+/* ── 删除线弱化 ──────────────────────────────────────────────
+   Live Preview 里 `~~文字~~` 不产生 del/s 元素，Obsidian 挂的是 `.cm-strikethrough`，
+   所以两套选择器都要写（旧版只写元素选择器，编辑模式从头到尾没被覆盖到）。 */
+.markdown-preview-view del,
+.markdown-rendered del,
+.markdown-source-view del,
+.cm-line del,
+.markdown-preview-view s,
+.markdown-rendered s,
+.markdown-source-view s,
+.cm-line s,
+.cm-strikethrough {
+	text-decoration-color: color-mix(in srgb, var(--p01-vc-red) 72%, transparent);
+	text-decoration-thickness: 1.5px;
+	text-decoration-skip-ink: auto;
+	opacity: 0.72;
+}
+/* 删除线里的链接 / 行内代码不该恢复成醒目色，否则会从灰里跳出来 */
+.markdown-preview-view del a,
+.markdown-rendered del a,
+.cm-line del a,
+.markdown-preview-view del code,
+.markdown-rendered del code,
+.cm-line del code {
+	color: inherit;
+	text-decoration-color: inherit;
+}
+
+/* ── 划线样式②：虚线（原波浪线在小字号下观感差，已改为虚线） */
+body.vc-ul-style-dashed .markdown-preview-view u,
+body.vc-ul-style-dashed .markdown-rendered u,
+body.vc-ul-style-dashed .markdown-source-view u,
+body.vc-ul-style-dashed .cm-line u {
+	text-decoration-style: dashed;
+	text-decoration-thickness: 2px;
+	text-decoration-skip-ink: none;
+	text-underline-offset: 3px;
+}
+/* ── 样式③：荧光笔底纹（不用下划线，改半高底色） */
+body.vc-ul-style-marker .markdown-preview-view u,
+body.vc-ul-style-marker .markdown-rendered u,
+body.vc-ul-style-marker .markdown-source-view u,
+body.vc-ul-style-marker .cm-line u {
+	text-decoration: none;
+	background-image: linear-gradient(
+		transparent 62%,
+		color-mix(in srgb, var(--p01-vc-moss) 34%, transparent) 62%
+	);
+	background-repeat: no-repeat;
+	background-size: 100% 100%;
+}
+
+/* ── 「文档标记」视图正文的默认展开行数（字号走 --vc-ul-font，由 host 写在 body 上） */
+body.vc-ul-rows-3 .vc-ul-text {
+	max-height: calc(3em * 1.55);
+}
+body.vc-ul-rows-5 .vc-ul-text {
+	max-height: calc(5em * 1.55);
+}
+
+/* ── 同一套划线样式在「文档标记」视图正文里的二次声明 */
+body.vc-ul-style-dashed .vc-ul-text u {
+	text-decoration-style: dashed;
+	text-decoration-skip-ink: none;
+}
+body.vc-ul-style-marker .vc-ul-text u {
+	text-decoration: none;
+	background-image: linear-gradient(
+		transparent 62%,
+		color-mix(in srgb, var(--p01-vc-moss) 34%, transparent) 62%
+	);
+	background-repeat: no-repeat;
+}

@@ -22,7 +22,12 @@ import { DocDupManager } from "../ports/01/ui/doc-dup-decor.ts";
 import { FragmentIndexManager } from "../ports/01/ui/fragment-index.ts";
 import { LinterManager } from "../ports/01/commands/linter.ts";
 import { VaultCompletionSuggest } from "../ports/01/ui/completion-suggest.ts";
-import { normalizeCompletion, normalizeLinterSettings, DEFAULT_COMPLETION } from "../ports/01/settings.ts";
+import {
+  normalizeCompletion,
+  normalizeLinterSettings,
+  normalizeUnderlineSettings,
+  DEFAULT_COMPLETION,
+} from "../ports/01/settings.ts";
 import { createCollapseApi } from "./collapse.ts";
 import { createExportApi } from "./export.ts";
 import { createNavApi } from "./nav.ts";
@@ -70,6 +75,21 @@ export function createLegacyChangelogHost(
    */
   settings.linter = normalizeLinterSettings(settings.linter);
   settings.completion = normalizeCompletion(settings.completion);
+  /**
+   * 正文划线样式三键（M3-55）：旧 data.json 里可能是缺项，也可能是飘值
+   *（`underlineClampRows` 旧设置页只认 3/5，其余一律 2）。归一化后写回三个平铺字段，
+   * 搬迁件与 `applyUnderlineStyle()` 读的就是这三个（旧代码是 `settings.underlineStyle` 平铺，不要改成嵌套对象）。
+   */
+  {
+    const u = normalizeUnderlineSettings({
+      underlineStyle: settings.underlineStyle,
+      underlineFontSize: settings.underlineFontSize,
+      underlineClampRows: settings.underlineClampRows,
+    });
+    settings.underlineStyle = u.underlineStyle;
+    settings.underlineFontSize = u.underlineFontSize;
+    settings.underlineClampRows = u.underlineClampRows;
+  }
 
   /**
    * 一次性把整张表写回状态桶。

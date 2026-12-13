@@ -831,6 +831,15 @@ async function main() {
   if ((plugin._editorSuggests?.length ?? 0) < 1) errors.push(`编辑器建议 0 个（自动补全 VaultCompletionSuggest 应挂 1 个；不注册时输入完全不弹且不报错）`);
   if ((plugin._postProcessors?.length ?? 0) < 2) errors.push(`阅读模式后处理器只挂了 ${plugin._postProcessors?.length ?? 0} 个（应 ≥2：01 行内块引用 + 02 callout 渲染管线）`);
   if (statusItems < 1) errors.push(`状态栏项 0 个（docDup 计数应挂 1 个）`);
+  // M3-55：正文划线三档是 **body 上的类/变量**，不注册任何东西，但也没有任何视图会因为缺它而报错 ——
+  // 现象只是「文档标记」视图字号/行数永远默认、正文 `<u>` 永远实线。这里直接查 body。
+  {
+    const body = globalThis.document?.body;
+    const cls = body?.className ?? "";
+    if (!/vc-ul-style-(line|dashed|marker)/.test(cls)) errors.push(`body 上没有 vc-ul-style-* 档位类（applyUnderlineStyle 未生效；当前 "${cls}"）`);
+    if (!/vc-ul-rows-(2|3|5)/.test(cls)) errors.push(`body 上没有 vc-ul-rows-N 行数档（默认展开行数会失效）`);
+    if (!body?.style?.getPropertyValue("--vc-ul-font")) errors.push(`body 上没有 --vc-ul-font（「文档标记」视图字号会吃回退值）`);
+  }
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);

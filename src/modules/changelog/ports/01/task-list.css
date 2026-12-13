@@ -1,0 +1,28 @@
+/* 已完成任务降权（M3-55，逐字抄 legacy 01 `src/styles.css:18494-18517`）
+ *
+ * 用户 2026-10-23 拍板：已完成任务**不沉底、只变淡**。
+ *   · 不沉底：实时预览的块顺序归 CM6，插件挪 DOM 会被下一次重绘覆盖，还会打乱光标与滚动；
+ *     真要物理重排只能改正文，那会触发版本快照 + 大纲收录扫描，代价远大于收益。
+ *   · 用 CSS 不用 post processor：原生渲染已经打好标记 ——
+ *     阅读视图 `li.task-list-item.is-checked` / `[data-task="x"]`，实时预览 `.HyperMD-task-line[data-task="x"]`。
+ *   · 只降**文字颜色**、不整体 `opacity`：勾选框是「取消完成」的入口，必须保持可辨可点。
+ *
+ * 这条挂在 Obsidian 内置选择器上，不含插件自有类名 —— 所以能力审计的"自有类名"口径数不到，
+ * 是 M3-55 用「内置选择器比对」单独量出来的四类之一。
+ */
+
+.markdown-rendered li.task-list-item.is-checked,
+.markdown-rendered li.task-list-item[data-task="x"],
+.markdown-rendered li.task-list-item[data-task="X"],
+.markdown-source-view.mod-cm6 .cm-line.HyperMD-task-line[data-task="x"],
+.markdown-source-view.mod-cm6 .cm-line.HyperMD-task-line[data-task="X"] {
+	color: var(--text-faint);
+	transition: color 120ms ease;
+}
+.markdown-rendered li.task-list-item.is-checked:hover,
+.markdown-rendered li.task-list-item[data-task="x"]:hover,
+.markdown-rendered li.task-list-item[data-task="X"]:hover,
+.markdown-source-view.mod-cm6 .cm-line.HyperMD-task-line[data-task="x"]:hover,
+.markdown-source-view.mod-cm6 .cm-line.HyperMD-task-line[data-task="X"]:hover {
+	color: var(--text-muted);
+}

@@ -566,3 +566,58 @@ export function normalizeLinterSettings(raw: unknown): LinterSettings {
     inheritGlobalIgnore: bool(s.inheritGlobalIgnore, DEFAULT_LINT_SETTINGS.inheritGlobalIgnore),
   };
 }
+
+/**
+ * 正文划线样式（M3-55 加，字段与默认值逐字抄旧 `settings.ts:431-435 / 1213-1215`）。
+ *
+ * 三键决定「阅读 / 实时预览里的 `<u>`」和「文档标记」视图正文怎么画：
+ *   · `underlineStyle`     line 下划线 / dashed 虚线 / marker 荧光底；
+ *   · `underlineFontSize`  视图正文三档字号（12 / 13 / 15px）；
+ *   · `underlineClampRows` 视图正文默认展开几行（2 / 3 / 5）。
+ *
+ * 生效方式不是直接改样式，而是 `applyUnderlineStyle()` 把档位打到 `body`
+ * （`vc-ul-style-*` / `vc-ul-rows-*` 类 + `--vc-ul-font` 变量），CSS 据此切档 ——
+ * 与 legacy `main.ts:2601` 同一条通路，别在视图里另写一份。
+ */
+export const UNDERLINE_STYLES = ["line", "dashed", "marker"] as const;
+export type UnderlineStyle = (typeof UNDERLINE_STYLES)[number];
+export const UNDERLINE_FONT_SIZES = ["small", "normal", "large"] as const;
+export type UnderlineFontSize = (typeof UNDERLINE_FONT_SIZES)[number];
+export const UNDERLINE_CLAMP_ROWS = [2, 3, 5] as const;
+export type UnderlineClampRows = (typeof UNDERLINE_CLAMP_ROWS)[number];
+
+export interface UnderlineSettings {
+  underlineStyle?: UnderlineStyle;
+  underlineFontSize?: UnderlineFontSize;
+  underlineClampRows?: number;
+}
+
+/** 旧默认：line / normal / 2（`settings.ts:1213-1215`） */
+export const DEFAULT_UNDERLINE: Required<UnderlineSettings> = {
+  underlineStyle: "line",
+  underlineFontSize: "normal",
+  underlineClampRows: 2,
+};
+
+/**
+ * 归一化：旧 data.json 里这三键可能是缺的、也可能是飘的字符串
+ * （`underlineClampRows` 旧设置页只写 3/5，其余一律 2，见 `settings.ts:4240`）。
+ * 返回的是**已收窄**的三档字面量，调用方不必再断言。
+ */
+export function normalizeUnderlineSettings(raw: unknown): {
+  underlineStyle: UnderlineStyle;
+  underlineFontSize: UnderlineFontSize;
+  underlineClampRows: UnderlineClampRows;
+} {
+  const s = (raw && typeof raw === "object" ? raw : {}) as UnderlineSettings;
+  const rows = Number(s.underlineClampRows);
+  return {
+    underlineStyle: (UNDERLINE_STYLES as readonly string[]).includes(String(s.underlineStyle))
+      ? (s.underlineStyle as UnderlineStyle)
+      : DEFAULT_UNDERLINE.underlineStyle,
+    underlineFontSize: (UNDERLINE_FONT_SIZES as readonly string[]).includes(String(s.underlineFontSize))
+      ? (s.underlineFontSize as UnderlineFontSize)
+      : DEFAULT_UNDERLINE.underlineFontSize,
+    underlineClampRows: rows === 3 ? 3 : rows === 5 ? 5 : 2,
+  };
+}

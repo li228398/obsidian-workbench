@@ -1,7 +1,7 @@
 /* 03 编辑器内装饰 · 从 legacy 03 styles.css 切出（M3-53） */
-/* 目标类：hdbm-dash-refined hdbm-dash-classic hdbm-dash-highlight hdbm-dash-double hdbm-act-badge hdbm-heading-marked hdbm-heading-marked-hover hdbm-mark-normal hdbm-mark-subtle hdbm-mark-strong hdd-hc-z hdd-wc hdd-dup-badge hdd-dup-badge-read hdd-jump-flash hdd-hc-lv */
+/* 目标类：hdbm-dash-refined hdbm-dash-classic hdbm-dash-highlight hdbm-dash-double hdbm-act-badge hdbm-heading-marked hdbm-heading-marked-hover hdbm-mark-normal hdbm-mark-subtle hdbm-mark-strong hdd-hc-z hdd-wc hdd-dup-badge hdd-dup-badge-read hdd-jump-flash hdd-hc-lv hdd-hc-lv-start hdd-hc-lv-hover hdd-sec-grade--hover hdbm-cm-line-plain */
 /* 变量前缀：--hd- --hdbm- --hdd-（定义块已前置） */
-/* 规则数：46 / 全表顶层规则 2967——不做改写，字节与 legacy 一致 */body.is-mobile .hdbm-list,
+/* 规则数：53 / 全表顶层规则 2967——不做改写，字节与 legacy 一致 */body.is-mobile .hdbm-list,
 body.is-mobile .fov-root,
 body.is-mobile .so-root,
 body.is-mobile .hd-author-list,
@@ -135,6 +135,15 @@ body.theme-dark .hdd-hc-cell b {
 .hdbm-heading-marked.hdbm-dash-refined {
     background-image: none;
     background-size: auto;
+}
+
+/* 实时预览 / 源码：行装饰只承担语义与 hover，不画笔画。
+   refined 的虚线由内层 mark 装饰（.hdbm-cm-dash）承担 —— 此前行装饰也带着
+   hdbm-dash-refined 的 background-image，而它没设 background-position（默认 top），
+   会在标题行顶部画出一条通栏虚线（下划线跑到标题上方）。 */
+.hdbm-cm-marked.hdbm-cm-line-plain,
+.hdbm-cm-marked.hdbm-cm-line-plain:hover {
+    text-decoration-line: none;
 }
 
 /* 内层 inline mark 只负责实线下划线：inline 背景天然只到文字宽度，不拖到行尾。
@@ -439,6 +448,20 @@ h6.hdd-jump-flash {
     -webkit-text-fill-color: currentColor;
 }
 
+/* 行首徽标：紧贴「# 」之后、标题文字之前；左边不再需要额外间距（前面已有一个空格）。 */
+.hdd-hc-lv-start {
+    margin-left: 0;
+    opacity: .78;
+}
+
+.cm-line:hover .hdd-hc-lv-start { opacity: 1; }
+
+/* v2026.10.11：悬停档（默认）——主题（Ink 等）自带标题徽章时避免两枚等级标记并排。
+   静止完全透明、鼠标移到标题行才浮现；必须放在上面的 :hover 规则之后才能压过它。 */
+.hdd-hc-lv-hover { opacity: 0; }
+
+.cm-line:hover .hdd-hc-lv-hover { opacity: .78; }
+
 /* z：本节之后剩余字数（本节结束行之后、直到文末还有多少字）。
    默认完全透明，悬停标题行才浮出。
    ⚠️ 视觉必须明显弱于 X / Y（2026-10-06 用户拍板「灰色小数字、小于 X 和 Y」）：
@@ -462,3 +485,7 @@ body.is-mobile .hdd-hc-z { opacity: .38; }
 @media print {
     .hdd-wc { display: none; }
 }
+
+.hdd-sec-grade--hover{opacity:0}
+
+.cm-line:hover .hdd-sec-grade--hover{opacity:1}
