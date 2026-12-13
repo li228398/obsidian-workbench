@@ -28,6 +28,7 @@ import { CardWorkspaceView } from "./ports/01/views/card-workspace-view.ts";
 import { StagingView } from "./ports/01/views/staging-view.ts";
 import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
+import { ContinuousScrollView, CONTINUOUS_SCROLL_VIEW_TYPE } from "./continuous-scroll-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { LegacyChangelogHost } from "./host.ts";
 import { applyUnderlineStyle } from "./host/underline.ts";
@@ -580,6 +581,19 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新
       disposers.push(ctx.events.on("file-changed", () => {}));
+
+      // M1 连续滚动：三插件融为一体后的第一个"新视图样板"。
+      // 数据只读走已搬的 changeSource；状态（面板三态 / 月份 / 筛选 / 排序）走界面状态桶。
+      ctx.views.register(
+        CONTINUOUS_SCROLL_VIEW_TYPE,
+        (leaf) =>
+          new ContinuousScrollView(leaf as WorkspaceLeaf, {
+            host,
+            state: ctx.settings.state,
+            events: ctx.events,
+          }),
+        "连续滚动",
+      );
 
       // M3-1：文档标记。01 里最干净的一个视图 —— 全文没有一处 `plugin.` 解引用，全靠 `this.app`。
       ctx.views.register(

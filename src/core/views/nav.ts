@@ -4,6 +4,7 @@
 // 不是新造的品味；分组名如需调整，改这张表即可，不牵动任何实现。
 
 import { LEGACY_VIEW_IDS } from "./view-ids.ts";
+import { isValidNewViewId } from "./registrar.ts";
 import type { ModuleId } from "../modules/contract.ts";
 
 export interface NavView {
@@ -46,6 +47,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-dashboard", label: "仓库仪表盘", icon: "layout-grid", side: "main", desc: "全库变动总览、幅度分布、导出历史时间轴。" },
           { id: "vault-changelog-calendar", label: "变动日历", icon: "calendar-range", side: "main", desc: "按月热力、日/年视图切换的变动日历。" },
           { id: "vault-changelog-explorer", label: "变动浏览器", icon: "list-tree", side: "left", desc: "按文件/文件夹浏览每日变动。" },
+          { id: "workbench-changelog-continuous-scroll", label: "连续滚动", icon: "scroll-text", side: "main", desc: "按目录与文件连续阅读本月变动，M1 骨架。" },
           { id: "vault-changelog-panel", label: "变动面板", icon: "scroll-text", side: "right", desc: "当日变动速览与快捷操作。" },
           { id: "vault-changelog-ai-search", label: "高级搜索", icon: "search", side: "main", desc: "全库正文检索，点结果跳到命中处。" },
           { id: "vault-changelog-doc-dup", label: "重复片段", icon: "copy", side: "right", desc: "本文档与跨文档的重复片段，可去重、引用化。" },
@@ -202,7 +204,7 @@ export interface NavCoverage {
   readonly missing: string[];
   /** 导航里重复出现的 */
   readonly duplicated: string[];
-  /** 导航里出现但不在 51 个老 id 里的 */
+  /** 导航里出现但既不是 51 个老 id、也不是合法的 workbench-<模块>-<功能> 新 id */
   readonly unknown: string[];
 }
 
@@ -218,7 +220,7 @@ export function navCoverage(): NavCoverage {
       for (const view of group.views) {
         if (seen.has(view.id)) duplicated.push(view.id);
         seen.add(view.id);
-        if (!legacySet.has(view.id)) unknown.push(view.id);
+        if (!legacySet.has(view.id) && !isValidNewViewId(view.id)) unknown.push(view.id);
       }
     }
   }
