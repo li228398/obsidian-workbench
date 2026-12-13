@@ -37,6 +37,13 @@ import {
   setChangelogCacheDir,
 } from "./core/paths/changelog-cache.ts";
 import { migrateChangelogCache } from "./core/migrate/changelog-cache.ts";
+import {
+  CACHE_CLEAR_PROTECTED_NOTE,
+  planCacheClear,
+  runCacheClear,
+  type CacheFsPort,
+} from "./core/cache/clear.ts";
+import { confirmModal } from "./core/ui/confirm.ts";
 
 export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
@@ -233,6 +240,57 @@ export default class WorkbenchPlugin extends Plugin {
     });
     const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
     probeRibbon.classList.add("wb-ribbon-probe");
+
+    // P1 缓存收敛：一键清「可重建索引」。白名单在 core/cache/clear.ts，
+    // 用户数据（评分/日记/领域词表/收录台账/阅读进度/回收站…）不在清单里。
+    this.addCommand({
+      id: "workbench-clear-cache",
+      name: "清缓存（只清可重建索引，保留用户数据）",
+      callback: () => void this.clearWorkbenchCache(),
+    });
+  }
+
+  /**
+   * P1：一键清缓存。
+   * 只删 `core/cache/clear.ts` 白名单里的「重扫/重建能恢复」的索引；
+   * 清前先扫一遍给数量与体积，再确认（取消/ESC 都按取消处理，不静默放行）。
+   */
+  private async clearWorkbenchCache(): Promise<void> {
+    const baseDir = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    const fsPort = this.app.vault.adapter as unknown as CacheFsPort;
+
+    let plan;
+    try {
+      plan = await planCacheClear(fsPort, baseDir);
+    } catch (e) {
+      new Notice(`清缓存：扫描失败（${e instanceof Error ? e.message : String(e)}）`);
+      return;
+    }
+
+    if (plan.totalFiles === 0) {
+      new Notice("没有可清的重建型缓存（用户数据与设置一个都没动）");
+      return;
+    }
+
+    const kb = Math.round(plan.totalBytes / 1024);
+    const lines = plan.groups
+      .filter((g) => g.files.length > 0)
+      .map((g) => `· ${g.label}：${g.files.length} 个文件（约 ${Math.round(g.bytes / 1024)}KB）`)
+      .join("\n");
+
+    const ok = await confirmModal(this.app, {
+      title: "清缓存（只清可重建索引）",
+      message: `将删除：\n${lines}\n\n${CACHE_CLEAR_PROTECTED_NOTE}\n\n清完后相关视图首次打开会重新扫描/重建，耗时随库大小。`,
+      confirmText: `清 ${plan.totalFiles} 个文件（${kb}KB）`,
+      danger: true,
+    });
+    if (!ok) return;
+
+    const result = await runCacheClear(fsPort, plan);
+    const tail = result.failed.length
+      ? `，失败 ${result.failed.length} 项（首个：${result.failed[0]}）`
+      : "";
+    new Notice(`已清 ${result.removed} 个文件（约 ${Math.round(result.bytes / 1024)}KB）${tail}`);
   }
 
   /**

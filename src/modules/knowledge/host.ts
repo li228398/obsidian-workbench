@@ -5,12 +5,15 @@
 // 先只读后写（docs/45 §二.C）：
 //   - settings 先用内存默认值（02 旧 data.json 尚未迁进内核 SettingsStore，迁移器没接）；
 //   - blocks 由 loadBlocks() 真加载：读独立缓存（blocks-cache.json / 分片）→ 空则全量扫描 → 写回缓存；
-//   - loadData/saveData 给空实现，写路径（保存搜索等）只在当前会话内存生效、不落盘，
-//     避免与内核 SettingsStore 的整份 data.json 写打架 —— 这条缺口单独记账。
+//   - loadData/saveData（P0 起）走 `host-data.ts`：settings 仍进统一设置库，
+//     其余顶层数据键（index / scan-records / data / memory-eco / pasture / healthCenter）
+//     落 `<插件目录>/cache/knowledge/legacy-data/` 的独立文件，不再整份丢给 data.json。
 // 后续视图搬进来，成员按真实调用点往这里加（和 01 的 host 一样逐批扩）。
 
 import { Notice, Modal, Platform, TFile, normalizePath, type App, type Plugin } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
+import { CacheStore } from "../../core/cache/store.ts";
+import { KnowledgeLegacyDataStore } from "./host-data.ts";
 import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
 import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
 import {
@@ -321,8 +324,22 @@ export function createLegacyKnowledgeHost(
   // 02 设置持久化（M3-39）：整份 PluginSettings 存一个 state 键（state.knowledge.pluginSettings）。
   // 选 state 桶不选 settings 桶：02 有 12 个结构化字段（tagColors/themes/heatmap/glacierSink 等），
   // 内核 settings 桶只支持 8 种标量控件装不下；且 02 设置面板未搬，settingsSection 无消费方。
-  // 数据键（highlight-blocks-index/scan-records/data/memory-eco）仍暂缓，本批只收 settings。
+  //
+  // P0（M3-91）：其余六个顶层数据键不再"暂缓"，落 cache/knowledge/legacy-data/ 独立文件。
+  // 目录口径与 02 的 `getCacheDirPath()` 一致（插件目录下的 cache/knowledge），
+  // 只是在它下面单开 legacy-data/，免得跟块缓存/分片混在一层、清缓存时误删用户数据。
   const savedSettings = ctx.settings.state.get<Partial<PluginSettings>>("pluginSettings", {});
+  const pluginDir =
+    services.manifest.dir ??
+    `${services.appPort.vault.configDir}/plugins/${services.manifest.id}`;
+  const legacyData = new KnowledgeLegacyDataStore({
+    store: new CacheStore(services.appPort.vault.adapter, `${pluginDir}/cache/knowledge/legacy-data`),
+    // 延迟取值：host.settings 在字面量里才建出来，构造时还没轮到它
+    readSettings: () => host.settings,
+    writeSettings: async (next) => {
+      await ctx.settings.state.set("pluginSettings", next);
+    },
+  });
   // 先建主体、再 `Object.assign` 补「文档内渲染」域（M3-52）：
   // 渲染域的方法要在运行时反查 blocks / settings / editBlock，这些都在同一个 host 上，
   // 写进字面量会变成自引用初始化（TDZ）。与 01 把编辑器通道延后注入同一思路。
@@ -336,14 +353,11 @@ export function createLegacyKnowledgeHost(
     },
     blocks: [] as HighlightBlock[],
     dataVersion: 0,
-    // 02 的 data.json 顶层键 → 内核 state 桶的适配层。loadData 返回 02 视角的顶层键视图
-    // （只含 settings；数据键暂缓），saveData 只把 settings 键写回 state，其余键暂不落盘。
-    loadData: async () => ({ "highlight-blocks-settings": host.settings }),
+    // 02 的 data.json 顶层键 → 统一设置库（settings）+ legacy-data 独立文件（其余数据键）。
+    // loadData 返回 02 视角的完整顶层视图；saveData 只写变化过的键（见 host-data.ts）。
+    loadData: async () => legacyData.loadData(),
     saveData: async (data) => {
-      const next = (data as Record<string, unknown> | null | undefined)?.["highlight-blocks-settings"];
-      if (next && typeof next === "object") {
-        await ctx.settings.state.set("pluginSettings", next);
-      }
+      await legacyData.saveData(data);
     },
     saveSettings: async () => {
       await ctx.settings.state.set("pluginSettings", host.settings);
