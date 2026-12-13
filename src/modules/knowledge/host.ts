@@ -24,13 +24,18 @@ import {
 } from "./ports/02/core/storage.ts";
 import { normalizeHighlightBlock } from "./ports/02/core/schemaGuards.ts";
 import { hasOwnedAnchor } from "./ports/02/core/anchorGuard.ts";
-import { buildAnchorIndex } from "./ports/02/services/scanService.ts";
+import { buildAnchorIndex, findCalloutRangeInFile } from "./ports/02/services/scanService.ts";
 import {
   auditAllFormatIssues,
   fixAnchorSpacing as fixAnchorSpacingText,
   summarizeFormatAudit,
 } from "./ports/02/services/formatAudit.ts";
 import { withFileWriteLock } from "./ports/02/core/fileLock.ts";
+// M3-70：收件箱。`INBOX_THEME` 是「收件箱」这个真实主题名的唯一权威（inboxService.ts:17），
+// `themeNameToCalloutSuffix` 负责主题名 → callout 后缀的统一清洗（空名写回不带后缀的
+// `> [!highlight]`，绝不产出畸形的 `> [!highlight-]`）。
+import { INBOX_THEME } from "./ports/02/core/inboxService.ts";
+import { themeNameToCalloutSuffix } from "./ports/02/utils/helpers.ts";
 import {
   CARD_STATUS_META,
   type CardStatus,
@@ -219,6 +224,26 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * （`entryGroups.ts:59`）两处 `p.showTopographyModal?.()` 软调用也靠它落地。
    */
   showTopographyModal(): void;
+  /**
+   * 收件箱模态（M3-70）：集中处理「已创建但还没想好怎么分配」的高亮块。
+   * 组件纯受控（10 个副作用全走 props），合一口径全在 `modals/inbox-modal.tsx`。
+   * legacy 的 5 个入口（`registerCommands` / `entryGroups` / `ShellHeader` / `TodayWorkbench` /
+   * `FrontlineModal`）全是 `p.showInboxModal?.()` 软调用，这里一实现全部落地。
+   */
+  showInboxModal(): void;
+  /**
+   * 只改 callout 的主题后缀（M3-70 从 `main.tsx:791` 的方法体搬来）。
+   * silent 时不弹 Notice、不重扫 —— 收件箱批量改主题/一键归入会逐块调用，靠调用方统一收尾，
+   * 否则 N 个块弹 N 次提示。写回照旧「重读 → 内容变了就放弃」（`withFileWriteLock` 内二次校验）。
+   */
+  retitleCalloutTheme(blockId: string, newTheme: string, silent?: boolean): Promise<void>;
+  /** 一键归入：把无主题的块统一标成真实主题「收件箱」（主题不存在时自动创建） */
+  collectInboxBlocks(): Promise<void>;
+  /**
+   * 刷新 = `blocks` 换新引用 + 广播 `refresh`。legacy `refreshViews()` 的合一等价物：
+   * React 侧的 `useMemo` 依赖数组要换引用才重算，只广播不换引用列表不会变。
+   */
+  refreshViews(): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -664,6 +689,129 @@ export function createLegacyKnowledgeHost(
           ctx.log(`用户画像面板打开失败：${e instanceof Error ? e.message : String(e)}`);
           new Notice("用户画像面板打开失败，详见运行日志");
         });
+    },
+    // ---- 收件箱（M3-70）----
+    // 组件是 4 件字节复制（inbox/）+ ProgressBar，纯受控：10 个副作用全走 props，
+    // 所以合一口径全在壳（`modals/inbox-modal.tsx`）里。这里只补它调用的两个写面方法。
+    showInboxModal: () => {
+      void import("./modals/inbox-modal.tsx")
+        .then((m) => {
+          m.openInboxModal({
+            app: host.app,
+            blocks: host.blocks,
+            settings: host.settings,
+            saveSettings: () => host.saveSettings(),
+            refreshViews: () => host.refreshViews(),
+            retitleCalloutTheme: (blockId, theme, silent) => host.retitleCalloutTheme(blockId, theme, silent),
+            updateBlockInFile: (blockId, content, tags, note, theme, title, existingBlock) =>
+              host.updateBlockInFile(blockId, content, tags, note, theme, title, existingBlock),
+            openFileAtLine: (filePath, lineNumber, blockId) => host.openFileAtLine(filePath, lineNumber, blockId),
+            editBlock: (blockId) => host.editBlock(blockId),
+            collectInboxBlocks: () => host.collectInboxBlocks(),
+            // 主题管理子模态：7 个方法 M3-56 已接，直接透传
+            createTheme: (name, color, templateId) => host.createTheme(name, color, templateId),
+            updateThemeColor: (name, color) => host.updateThemeColor(name, color),
+            updateThemeSkin: (name, scope, skinId) =>
+              host.updateThemeSkin(name, scope as "view" | "doc", skinId == null ? null : Number(skinId)),
+            updateGlobalSkin: (scope, skinId) =>
+              host.updateGlobalSkin(scope as "view" | "doc", skinId == null ? null : Number(skinId)),
+            renameTheme: (oldName, newName) => host.renameTheme(oldName, newName),
+            deleteTheme: (name) => host.deleteTheme(name),
+          });
+        })
+        .catch((e) => {
+          ctx.log(`收件箱打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("收件箱打开失败，详见运行日志");
+        });
+    },
+    // 方法体来自 `legacy/02-高亮块/src/main.tsx:791`（45 行）。只换三处宿主口径：
+    //   `this.blocks` → `host.blocks`、`this.app` → `host.app as unknown as App`、
+    //   `recordDiagnostic` / `setSafeTimeout` / `scanBlocks` → `ctx.log` / `setTimeout` / `rescanBlocks`。
+    // 其余逐字保留，特别是「改前先读、`withFileWriteLock` 内再读一次比对，内容变了就放弃」——
+    // 这条是防「用户在编辑区改了同一行、插件拿旧 content 覆盖回去」的唯一闸门。
+    retitleCalloutTheme: async (blockId, newTheme, silent = false) => {
+      try {
+        const block = host.blocks.find((b) => b.id === blockId);
+        if (!block) return;
+        const app = host.app as unknown as App;
+        const file = app.vault.getAbstractFileByPath(block.filePath) as TFile | null;
+        if (!file) {
+          new Notice("找不到源文件");
+          return;
+        }
+        const content = await app.vault.read(file);
+        const lines = content.split("\n");
+        const range = findCalloutRangeInFile(lines, blockId);
+        const calloutStart = range.calloutStart;
+        if (calloutStart < 0) {
+          new Notice("找不到 callout 起始位置");
+          return;
+        }
+        const firstLine = lines[calloutStart];
+        const re = /^(\s*>?\s*\[!highlight)(?:-[^\]]+)?(\])/;
+        const suffix = themeNameToCalloutSuffix(newTheme);
+        const newFirst = firstLine.replace(re, (_m: string, g1: string, g2: string) =>
+          (suffix ? `${g1}-${suffix}` : g1) + g2,
+        );
+        if (newFirst === firstLine) return;
+        lines[calloutStart] = newFirst;
+        const nextContent = lines.join("\n");
+        let skipped = false;
+        await withFileWriteLock(file.path, async () => {
+          const current = await app.vault.read(file);
+          if (current !== content) {
+            skipped = true;
+            return;
+          }
+          await app.vault.modify(file, nextContent);
+        });
+        if (skipped) {
+          if (!silent) new Notice("文件已被修改，已跳过主题切换，请重试");
+          return;
+        }
+        block.theme = newTheme;
+        if (!silent) {
+          new Notice(`已切换主题：${newTheme}`);
+          setTimeout(() => void host.rescanBlocks("refresh"), 300);
+        }
+      } catch (e) {
+        ctx.log(`[retitleCalloutTheme] 失败：${e instanceof Error ? e.message : String(e)}`);
+        new Notice("切换主题失败，请检查控制台");
+      }
+    },
+    // 方法体来自 `legacy/02-高亮块/src/main.tsx:4031`（40 行）。
+    // `this.refreshViews()` → `host.refreshViews()`；其余判定（哪些算「未分配」）一字未动。
+    collectInboxBlocks: async () => {
+      const isUnassigned = (b: HighlightBlock) => {
+        const t = b?.theme == null ? "" : String(b.theme).trim();
+        return t === "" || t === "未分类";
+      };
+      const targets = (host.blocks || []).filter(isUnassigned);
+      if (targets.length === 0) {
+        new Notice("没有待分配的高亮块，收件箱是空的");
+        return;
+      }
+      // 保证「收件箱」是真实主题（可被分配、改色、删除），而非视图里的虚拟兜底
+      if (!(host.settings.themes || []).some((t) => t?.name === INBOX_THEME)) {
+        await createTheme(host as never, INBOX_THEME, "#6366f1");
+      }
+      let ok = 0;
+      for (const b of targets) {
+        try {
+          await host.retitleCalloutTheme(b.id, INBOX_THEME, true);
+          ok += 1;
+        } catch (e) {
+          ctx.log(`[collectInboxBlocks] 失败：${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      await host.refreshViews();
+      new Notice(`已把 ${ok} 个高亮块归入「${INBOX_THEME}」`);
+    },
+    refreshViews: async () => {
+      // 换新引用是必须的：React 侧 useMemo 依赖 `blocks`，原地改属性不会重算（legacy 原注释）
+      host.blocks = [...host.blocks];
+      host.dataVersion += 1;
+      await host.updateViews();
     },
   } ;
 

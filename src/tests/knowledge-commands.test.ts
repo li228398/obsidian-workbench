@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 35", () => {
+test("命令表：id 唯一，分组文案齐，总数 37", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 35, "本批应注册 35 条（视图 17 + 动作 18）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 37, "本批应注册 37 条（视图 17 + 动作 20）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -75,6 +75,8 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "mark-start",
     "open-frontline",
     "open-topography",
+    "open-inbox",
+    "collect-inbox",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -369,4 +371,55 @@ test("执行：用户画像命令落到 host.showTopographyModal，文案与 leg
   } as never);
   assert.equal(notices.length, 1);
   assert.match(notices[0], /用户画像面板未接线/);
+});
+
+test("执行：收件箱与一键归入各自落到 host，缺了要明示（同一面板的两半）", () => {
+  let inboxOpened = 0;
+  let collected = 0;
+  const notices: string[] = [];
+
+  const openSpec = KNOWLEDGE_COMMANDS.find((c: AnyObj) => c.id === "highlight-blocks-open-inbox") as AnyObj;
+  assert.ok(openSpec, "命令表里没有 highlight-blocks-open-inbox");
+  assert.equal(openSpec.name, "采集 · 收件箱", "文案要与 legacy 一致（命令面板靠名字检索）");
+  assert.equal(openSpec.group, "采集");
+  assert.equal(openSpec.hotkeys, undefined, "legacy 这条没有快捷键");
+
+  const collectSpec = KNOWLEDGE_COMMANDS.find((c: AnyObj) => c.id === "highlight-blocks-collect-inbox") as AnyObj;
+  assert.ok(collectSpec, "命令表里没有 highlight-blocks-collect-inbox");
+  assert.equal(collectSpec.name, "整理 · 未分配归入收件箱");
+  assert.equal(collectSpec.group, "整理");
+  assert.equal(collectSpec.hotkeys, undefined);
+
+  runCommand(openSpec as never, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, showInboxModal: () => void (inboxOpened += 1), app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(inboxOpened, 1, "收件箱命令没调到 host.showInboxModal");
+
+  runCommand(collectSpec as never, {
+    openView: () => {},
+    host: {
+      openQuickCapture: () => {},
+      collectInboxBlocks: () => { collected += 1; return Promise.resolve(); },
+      app: {},
+      blocks: [],
+    },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(collected, 1, "一键归入没调到 host.collectInboxBlocks");
+
+  runCommand(openSpec as never, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  runCommand(collectSpec as never, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(notices.length, 2, "两条命令都缺方法时必须各给一条提示，不许静默");
+  assert.match(notices[0], /收件箱未接线/);
+  assert.match(notices[1], /一键归入未接线/);
 });

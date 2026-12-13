@@ -641,6 +641,8 @@ let markStartProbe = "";
 let frontlineProbe = "";
 // M3-69：用户画像面板首段（同上；它只读 blocks + settings，链更短）
 let topographyProbe = "";
+// M3-70：收件箱面板首段（判定比前两条更硬：它要 blocks 里真有块才不只是空态）
+let inboxProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1016,6 +1018,9 @@ async function main() {
     "highlight-blocks-open-frontline",
     // M3-69 用户画像（主题与标签总览）
     "highlight-blocks-open-topography",
+    // M3-70 收件箱（同一面板的两半，一起验）
+    "highlight-blocks-open-inbox",
+    "highlight-blocks-collect-inbox",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1190,6 +1195,30 @@ async function main() {
   } catch (e) {
     errors.push(`用户画像面板抛错：${e instanceof Error ? e.message : String(e)}`);
   }
+
+  // M3-70：收件箱（📥 集中处理还没分配主题的块）。链是
+  // 「命令 → host.showInboxModal → Modal + InboxModal（纯受控）+ 4 件字节复制组件」。
+  // 判定三件事：面板出现 / 范围切换与统计在 / 卡片区不是异常空态。
+  // 注意 InboxModal 的根是 `.hb-inbox`（不是 .hb-inbox-root）。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-open-inbox");
+    await settle(1500);
+    const inboxEl = window.document.querySelector(".hb-inbox");
+    const inboxText = (inboxEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    inboxProbe = inboxEl ? inboxText.slice(0, 64) : "";
+    if (!inboxEl) errors.push("收件箱命令点了没开面板（.hb-inbox 不存在）");
+    else {
+      if (!/收件箱|待分配|全部/.test(inboxText)) {
+        errors.push(`收件箱面板内容不对（找不到范围/统计字样，实际「${inboxText.slice(0, 40)}」）`);
+      }
+      if (inboxText.includes("加载出错")) errors.push("收件箱面板落进了 ErrorBoundary");
+    }
+    inboxEl?.closest(".modal-container")?.remove();
+  } catch (e) {
+    errors.push(`收件箱面板抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+  // `collect-inbox` 故意不实跑：它会把测试库里所有无主题的块真的改成「收件箱」主题并写回文件。
+  // 冒烟不许改用户数据，所以只由上面的 KB_COMMANDS 断言「命令已注册」，链路正确性由单测覆盖。
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
@@ -1394,6 +1423,7 @@ main()
     if (markStartProbe) console.log(`[smoke] 02 多段选择：${markStartProbe}`);
   if (frontlineProbe) console.log(`[smoke] 02 今日战线：${frontlineProbe}`);
   if (topographyProbe) console.log(`[smoke] 02 用户画像：${topographyProbe}`);
+  if (inboxProbe) console.log(`[smoke] 02 收件箱：${inboxProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

@@ -44,7 +44,9 @@ interface ActionCommand {
     | "selfcheck"
     | "mark-start"
     | "open-frontline"
-    | "open-topography";
+    | "open-topography"
+    | "open-inbox"
+    | "collect-inbox";
 }
 
 export interface KnowledgeCommandSpec {
@@ -301,6 +303,23 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "打开",
     target: { kind: "action", action: "open-topography" },
   },
+  {
+    // legacy `registerCommands.ts:425-429`（`采集 · 收件箱`）。legacy 名册的 group 是另一套
+    // 六组（采集/组织/检索/复习/维护/整理），新仓 command group 只用于面板排序，按文案动作归「采集」。
+    id: "highlight-blocks-open-inbox",
+    name: "采集 · 收件箱",
+    group: "采集",
+    target: { kind: "action", action: "open-inbox" },
+  },
+  {
+    // legacy `registerCommands.ts:437-441`（`整理 · 未分配归入收件箱`）。
+    // 这是同一面板的另一半：收件箱底部「一键归入」按钮与这条命令共用 host.collectInboxBlocks，
+    // 分开做会剩半个按钮，所以同批接。
+    id: "highlight-blocks-collect-inbox",
+    name: "整理 · 未分配归入收件箱",
+    group: "整理",
+    target: { kind: "action", action: "collect-inbox" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
@@ -330,6 +349,10 @@ export interface KnowledgeCommandDeps {
     showFrontlineModal?(): void;
     /** M3-69：用户画像模态（settings 传引用，置顶写入才留得住） */
     showTopographyModal?(): void;
+    /** M3-70：收件箱模态（组件纯受控，10 个副作用全在壳里） */
+    showInboxModal?(): void;
+    /** M3-70：一键归入收件箱（无主题的块统一标成真实主题「收件箱」） */
+    collectInboxBlocks?(): Promise<void>;
     app: unknown;
     blocks: unknown;
   };
@@ -435,6 +458,15 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "open-topography":
       if (typeof deps.host.showTopographyModal === "function") deps.host.showTopographyModal();
       else deps.notice("用户画像面板未接线（缺 host.showTopographyModal）");
+      return;
+    case "open-inbox":
+      if (typeof deps.host.showInboxModal === "function") deps.host.showInboxModal();
+      else deps.notice("收件箱未接线（缺 host.showInboxModal）");
+      return;
+    case "collect-inbox":
+      // legacy 是 `void p.collectInboxBlocks()`：失败由方法体自己 Notice，这里只管调用
+      if (typeof deps.host.collectInboxBlocks === "function") void deps.host.collectInboxBlocks();
+      else deps.notice("一键归入未接线（缺 host.collectInboxBlocks）");
       return;
     case "insert-draft-idea":
       void (async () => {
