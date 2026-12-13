@@ -157,6 +157,16 @@ const ADAPTED = new Set([
 // 下面另有一条测试专门咬死"除了 type 关键字之外必须逐字节一致"。
 const TYPE_ONLY = new Set(["03/link-health-scan.ts"]);
 
+// M3-67：因合一本就没有「插件实例」而**必须改写**的件 —— 不是搬路径、也不是读缓存适配，
+// 而是把 `plugin.xxx` 换成本模块的宿主窄接口。单独一类、单独守门（见下方「改写件」测试）：
+//   - 不许 import `./main`（合一里没有那个模块，真 import 会直接炸 bundle）
+//   - 必须声明自己的宿主接口（证明是「显式换口子」而不是偷偷塞 any）
+const REWRITTEN = new Set([
+  // HighlightBlocksPlugin → MultiSelectHost；plugin.registerEvent → 导出 resetMultiSelectMark
+  // 由模块壳（index.ts）注册 workspace 事件并塞进 disposers；AddBlockModal 改动态 import
+  "02/multiSelect.ts",
+]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -174,6 +184,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (ADAPTED.has(`${root.legacy}/${relPath}`)) continue;
       if (TYPE_ONLY.has(`${root.legacy}/${relPath}`)) continue;
       if (RELOCATED_M3_44.has(`${root.legacy}/${relPath}`)) continue;
+      if (REWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -238,8 +249,7 @@ test("缓存搬家的搬迁件只许改路径（不许夹带逻辑）", () => {
   );
 });
 
-test("合一适配件必须真的切到本插件缓存", () => {
-  let checked = 0;
+test("合一适配件必须真的切到本插件缓存", () => {  let checked = 0;
   for (const root of portRoots()) {
     for (const file of walk(root.dir)) {
       const relPath = relative(root.dir, file).split(sep).join("/");
@@ -251,6 +261,24 @@ test("合一适配件必须真的切到本插件缓存", () => {
     }
   }
   assert.equal(checked, ADAPTED.size, `适配白名单有 ${ADAPTED.size} 条，实际只查到 ${checked} 个文件`);
+});
+
+test("改写件只换了宿主口子：不许 import 旧主类，也不许把类型糊成 any", () => {
+  let checked = 0;
+  for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      const key = `${root.legacy}/${relPath}`;
+      if (!REWRITTEN.has(key)) continue;
+      const src = readFileSync(file, "utf8");
+      // 合一里没有 `./main`：真 import 会把整份旧插件拖进来，bundle 顶层就崩
+      assert.doesNotMatch(src, /from\s+["'][^"']*\/main["']/, `${key} 还在 import 旧插件主类`);
+      // 必须显式声明自己的宿主接口（证明是换口子，不是补个 any 糊过去）
+      assert.match(src, /export interface \w*Host\b/, `${key} 没有声明宿主窄接口`);
+      checked += 1;
+    }
+  }
+  assert.equal(checked, REWRITTEN.size, `改写白名单有 ${REWRITTEN.size} 条，实际只查到 ${checked} 个文件`);
 });
 
 test("已收敛的搬迁件必须真的指向 core（不许一边登记一边偷偷留一套）", () => {

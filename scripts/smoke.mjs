@@ -635,6 +635,8 @@ let formatAuditProbe = "";
 let diagnosticProbe = "";
 // M3-66：自检弹窗摘要行（「N 通过 N 警告 N 错误」出现即说明命令 → host → 自检执行整条链通了）
 let selfCheckProbe = "";
+// M3-67：多段选择在无编辑器时的提示文案
+let markStartProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1004,6 +1006,8 @@ async function main() {
     "highlight-blocks-diagnostics",
     // M3-66 全面自检
     "highlight-blocks-selfcheck",
+    // M3-67 多段选择（标记起点 / 完成）
+    "highlight-blocks-mark-start",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1109,6 +1113,35 @@ async function main() {
     selfEl?.closest(".modal-container")?.remove();
   } catch (e) {
     errors.push(`自检弹窗抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-67：多段选择。这条命令最容易写成「点了没反应」，探针钉的是**必有可见反馈**：
+  //   - 没有活动 MarkdownView → 「请先打开一个 Markdown 文件」
+  //   - 有视图 → 「📍 已标记起点（第 N 行）」
+  // jsdom 的 workspace 替身其实会给回一个带 editor 的视图，所以实测走的是第二条；
+  // 两支都算通过，只把「静默无反应」判红。
+  try {
+    const before = notices.length;
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-mark-start");
+    await settle(300);
+    const said = notices.slice(before).map((n) => n.message).join(" | ");
+    markStartProbe = said ? said.slice(0, 60) : "";
+    if (!/请先打开一个 Markdown 文件|已标记起点/.test(said)) {
+      errors.push(`多段选择第一次点击没给预期提示（实际：「${said}」）`);
+    }
+
+    // 再点一次：起点已存在 → 走「智能切换」的完成分支。光标没动 → 应提示起点与终点相同，
+    // 绝不能真去建一个空块。这条钉的是 V1-D 合并后的边界守卫。
+    const before2 = notices.length;
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-mark-start");
+    await settle(400);
+    const said2 = notices.slice(before2).map((n) => n.message).join(" | ");
+    if (!/起点与终点相同|已切换文件|已选中跨段落内容/.test(said2)) {
+      errors.push(`多段选择第二次点击（完成分支）没有守卫提示（实际：「${said2}」）`);
+    }
+    markStartProbe += said2 ? ` → ${said2.slice(0, 40)}` : "";
+  } catch (e) {
+    errors.push(`多段选择抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -1311,6 +1344,7 @@ main()
     if (formatAuditProbe) console.log(`[smoke] 02 格式体检：${formatAuditProbe}`);
     if (diagnosticProbe) console.log(`[smoke] 02 诊断弹窗：${diagnosticProbe}`);
     if (selfCheckProbe) console.log(`[smoke] 02 全面自检：${selfCheckProbe}`);
+    if (markStartProbe) console.log(`[smoke] 02 多段选择：${markStartProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

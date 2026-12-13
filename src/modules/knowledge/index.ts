@@ -100,6 +100,18 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // 只订阅自己关心的。高亮块将来要响应文件变动重扫，本批先留空订阅占位。
       disposers.push(ctx.events.on("highlight-changed", () => {}));
 
+      // M3-67：切 leaf 时清「多段选择」起点（legacy installMultiSelectAutoReset 的行为）。
+      // legacy 用 plugin.registerEvent 自动卸载；合一没有插件实例，改为自己 on + offref 进 disposers。
+      // 模块用惰性 import 拿一次函数引用，事件回调里不重复走 import。
+      let resetMultiSelectMark: (() => void) | null = null;
+      void import("./ports/02/multiSelect.ts")
+        .then((m) => {
+          resetMultiSelectMark = m.resetMultiSelectMark;
+        })
+        .catch((e) => ctx.log(`多段选择复位未装上：${e instanceof Error ? e.message : String(e)}`));
+      const leafRef = services.appPort.workspace.on("active-leaf-change", () => resetMultiSelectMark?.());
+      disposers.push(() => services.appPort.workspace.offref(leafRef));
+
       // M3-24：onload 阶段先把 blocks 载入（缓存优先，空则全量扫描），
       // 让灯塔检索这类只读视图一打开就有数据。缓存命中只读盘（快）；首开全量扫描会慢一次，
       // 但测试库体量小、可接受，大库的增量/后台扫描留后续批次。

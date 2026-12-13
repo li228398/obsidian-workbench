@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 32", () => {
+test("命令表：id 唯一，分组文案齐，总数 33", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 32, "本批应注册 32 条（视图 17 + 动作 15）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 33, "本批应注册 33 条（视图 17 + 动作 16）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -72,6 +72,7 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "insert-draft-idea",
     "diagnostics",
     "selfcheck",
+    "mark-start",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -286,4 +287,35 @@ test("执行：自检命令落到 host.showSelfCheckModal；未接线要提示",
   } as never);
   assert.equal(notices.length, 1);
   assert.match(notices[0], /自检弹窗未接线/);
+});
+
+test("执行：多段选择命令落到 host.markMultiSelectStart，双快捷键沿用 legacy", () => {
+  let called = 0;
+  const notices: string[] = [];
+  const spec = {
+    id: "highlight-blocks-mark-start",
+    name: "采集 · 多段选择（标记 / 完成）",
+    group: "采集",
+    target: { kind: "action", action: "mark-start" },
+  } as never;
+
+  runCommand(spec, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, markMultiSelectStart: () => void (called += 1), app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(called, 1, "多段选择命令没调到 host.markMultiSelectStart");
+
+  runCommand(spec, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /多段选择未接线/);
+
+  // legacy V1-D：Mod+Shift+M 与 Mod+Shift+Enter 都挂在同一条命令上，别丢
+  const entry = KNOWLEDGE_COMMANDS.find((c: AnyObj) => c.id === "highlight-blocks-mark-start") as AnyObj;
+  const keys = (entry.hotkeys ?? []).map((h: AnyObj) => `${h.modifiers.join("+")}+${h.key}`.toLowerCase());
+  assert.deepEqual(keys.sort(), ["mod+shift+enter", "mod+shift+m"]);
 });

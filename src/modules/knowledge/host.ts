@@ -202,6 +202,11 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 弹窗只渲染；「修复脏数据」回落到 host.cleanDirtyBlocks。
    */
   showSelfCheckModal(): void;
+  /**
+   * 多段选择（M3-67）：无起点时标记起点、有起点时完成选择并弹 AddBlockModal。
+   * 双快捷键 `Mod+Shift+M` / `Mod+Shift+Enter` 沿用 legacy（V1-D 已把「完成」并进来）。
+   */
+  markMultiSelectStart(): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -578,6 +583,17 @@ export function createLegacyKnowledgeHost(
         .catch((e) => {
           ctx.log(`自检弹窗打开失败：${e instanceof Error ? e.message : String(e)}`);
           new Notice("自检弹窗打开失败，详见运行日志");
+        });
+    },
+    // ---- 多段选择（M3-67）----
+    // legacy 的 multiSelect 是模块级纯函数（状态也存模块级），所以这里只是转发；
+    // 宿主整体传进去，因为完成选择时要 `new AddBlockModal(host, ...)`（要 blocks/settings/主题方法）。
+    markMultiSelectStart: () => {
+      void import("./ports/02/multiSelect.ts")
+        .then((m) => m.markSelectionStart(host as never))
+        .catch((e) => {
+          ctx.log(`多段选择失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("多段选择失败，详见运行日志");
         });
     },
   } ;

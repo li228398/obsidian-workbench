@@ -41,7 +41,8 @@ interface ActionCommand {
     | "fix-anchor-spacing"
     | "insert-draft-idea"
     | "diagnostics"
-    | "selfcheck";
+    | "selfcheck"
+    | "mark-start";
 }
 
 export interface KnowledgeCommandSpec {
@@ -266,6 +267,19 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     target: { kind: "action", action: "selfcheck" },
   },
   {
+    // legacy V1-D：原独立的「完成多段选择并创建」(Mod+Shift+Enter) 已并入本命令，
+    // markSelectionStart 本来就有「已有起点 → 走完成流程」的智能切换。两条快捷键都挂过来，
+    // 老肌肉记忆不用重学。
+    id: "highlight-blocks-mark-start",
+    name: "采集 · 多段选择（标记 / 完成）",
+    group: "采集",
+    hotkeys: [
+      { modifiers: ["Mod", "Shift"], key: "m" },
+      { modifiers: ["Mod", "Shift"], key: "Enter" },
+    ],
+    target: { kind: "action", action: "mark-start" },
+  },
+  {
     id: "highlight-blocks-export",
     name: "导出 · 高亮块",
     group: "维护",
@@ -294,6 +308,8 @@ export interface KnowledgeCommandDeps {
     showDiagnosticModal?(): void;
     /** M3-66：全面自检弹窗（同 diagnostics，缺了要提示而不是静默） */
     showSelfCheckModal?(): void;
+    /** M3-67：多段选择（标记起点 / 完成选择，智能切换）。内部会真选文本并弹 AddBlockModal */
+    markMultiSelectStart?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -385,6 +401,10 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "selfcheck":
       if (typeof deps.host.showSelfCheckModal === "function") deps.host.showSelfCheckModal();
       else deps.notice("自检弹窗未接线（缺 host.showSelfCheckModal）");
+      return;
+    case "mark-start":
+      if (typeof deps.host.markMultiSelectStart === "function") deps.host.markMultiSelectStart();
+      else deps.notice("多段选择未接线（缺 host.markMultiSelectStart）");
       return;
     case "insert-draft-idea":
       void (async () => {
