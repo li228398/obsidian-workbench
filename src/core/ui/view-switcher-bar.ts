@@ -2,9 +2,8 @@
 // 全局唯一一套：左汉堡 = 视图导航弹窗，中间 = 当前视图名 + 所属模块/落点，右 ⋯ = 动作与模态入口。
 // 它和「视图头部卡」是两件东西：切换条管"去哪"，头部卡管"这页看什么"。
 //
-// 装配方式：装配根在 registerView 时套一层装饰器，视图 onOpen 之后往 contentEl 顶部插一条。
-// 01/03 的搬迁视图不认自定义基座，所以不能改业务代码去继承 —— 只能从外面挂（业务件零改动）。
-// 02 的 React 视图有自己的头部桥，暂不挂，避免 React 重渲染把 DOM 抹掉。
+// 02 的 React 视图根只接管自己那个容器 div，但它会在 onOpen 里 `contentEl.empty()` 一次；
+// P3-3 起挂「韧性模式」：插入后盯 contentEl 的 childList，被 React 重渲染抹掉就补回去。
 
 import { Menu, setIcon } from "obsidian";
 import type { View } from "obsidian";
@@ -29,8 +28,17 @@ export interface SwitcherBarDeps {
   readonly runProbe: () => void;
 }
 
+export interface MountOptions {
+  /** 02 的 React 视图用：DOM 被视图自己清掉/重渲染后自动补回 */
+  readonly resilient?: boolean;
+}
+
 /** 已挂过就返回 null（视图重开或 onOpen 被调两次时不叠两条） */
-export function mountViewSwitcherBar(view: View, deps: SwitcherBarDeps): HTMLElement | null {
+export function mountViewSwitcherBar(
+  view: View,
+  deps: SwitcherBarDeps,
+  options: MountOptions = {},
+): HTMLElement | null {
   const host = (view as unknown as { contentEl?: HTMLElement }).contentEl;
   if (!host) return null;
   if (host.querySelector(":scope > .wb-switcher-bar")) return null;
@@ -83,5 +91,19 @@ export function mountViewSwitcherBar(view: View, deps: SwitcherBarDeps): HTMLEle
 
   // 放到最前：视图自己的头部卡留在下面，切换条永远在窗口最上沿
   host.prepend(bar);
+
+  if (options.resilient) {
+    const observer = new MutationObserver(() => {
+      if (!host.contains(bar)) host.prepend(bar);
+    });
+    observer.observe(host, { childList: true });
+    const target = view as unknown as { onClose?: (...args: unknown[]) => unknown };
+    const originalClose = target.onClose;
+    target.onClose = async function patchedClose(this: unknown, ...args: unknown[]) {
+      observer.disconnect();
+      return originalClose?.apply(this, args);
+    };
+  }
+
   return bar;
 }

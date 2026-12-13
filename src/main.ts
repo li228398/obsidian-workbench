@@ -298,28 +298,32 @@ export default class WorkbenchPlugin extends Plugin {
   }
 
   /**
-   * P3：往 01/03 的视图上挂切换条。
+   * P3：往所有视图上挂切换条。
    * 搬迁件的 onOpen 在原型上，这里只在实例上包一层（先跑原逻辑，再插条），业务文件零改动。
-   * 02 跳过：React 根会重渲染 contentEl，DOM 插进去会被抹掉，等专用桥。
+   * 02 的 React 视图用韧性模式：它 onOpen 里会 contentEl.empty() 一次，插入后由 MutationObserver 补位。
    */
   private attachSwitcherBar(view: View, viewType: string): void {
     const info = navIndex().get(viewType);
-    if (!info || info.module === "knowledge") return;
+    if (!info) return;
     const target = view as unknown as { onOpen?: () => Promise<void> | void };
     const original = target.onOpen?.bind(view);
     if (!original) return;
     target.onOpen = async () => {
       await original();
-      mountViewSwitcherBar(view, {
-        module: info.module,
-        label: info.view.label,
-        side: this.sideOfLeaf(view.leaf, info.view.side),
-        openNav: () => this.openViewNav(),
-        openSettings: () => this.openWorkbenchSettings(),
-        clearCache: () => void this.clearWorkbenchCache(),
-        openLog: () => openLogPanel(this.app),
-        runProbe: () => void this.runProbe(),
-      });
+      mountViewSwitcherBar(
+        view,
+        {
+          module: info.module,
+          label: info.view.label,
+          side: this.sideOfLeaf(view.leaf, info.view.side),
+          openNav: () => this.openViewNav(),
+          openSettings: () => this.openWorkbenchSettings(),
+          clearCache: () => void this.clearWorkbenchCache(),
+          openLog: () => openLogPanel(this.app),
+          runProbe: () => void this.runProbe(),
+        },
+        { resilient: info.module === "knowledge" },
+      );
     };
   }
 
@@ -366,7 +370,7 @@ export default class WorkbenchPlugin extends Plugin {
    * 只报告事实，不修；复制到剪贴板并留一份文件（旧版也是这么做的，出问题时用户直接粘给作者）。
    */
   private async diagnoseViewSwitcher(): Promise<void> {
-    const ids = this.views.ids().filter((id) => navIndex().get(id)?.module !== "knowledge");
+    const ids = this.views.ids().filter((id) => navIndex().has(id));
     const openIds = ids.filter((id) => this.app.workspace.getLeavesOfType(id).length > 0);
     const missing = openIds.filter((id) =>
       this.app.workspace.getLeavesOfType(id).some((leaf) => {
@@ -378,7 +382,7 @@ export default class WorkbenchPlugin extends Plugin {
     const text = [
       "=== 工作台 · 视图切换条诊断 ===",
       `插件 ${this.manifest.id} · ${this.manifest.version}`,
-      `01/03 视图 ${ids.length} 个 · 已开 ${openIds.length} 个 · 挂条 ${openIds.length - missing.length}/${openIds.length}`,
+      `全部视图 ${ids.length} 个 · 已开 ${openIds.length} 个 · 挂条 ${openIds.length - missing.length}/${openIds.length}`,
       `模块开关：${off.length ? `关闭 ${off.map((id) => MODULE_LABEL[id]).join(" / ")}` : "三个全开"}`,
       missing.length ? `缺条：${missing.join(", ")}` : "缺条：无",
       `时间：${new Date().toISOString()}`,
