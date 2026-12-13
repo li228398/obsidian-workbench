@@ -74,6 +74,13 @@ const SLOTS_LIGHT = [
   ['--wb-c-danger', '#b4534b'],
   ['--wb-c-success', '#3f7d59'],
   ['--wb-c-warn', '#B96A31'],
+  // P4 三模块色卡：沿用三插件原色，不新造色值
+  // 01 仓库变动 = legacy 01 --ds-color-moss #587a5f（苔绿）
+  // 02 知识花园 = legacy 02 --hb-color-primary #8b7355（暖褐）
+  // 03 大纲与质量 = legacy 03 --ds-c-accent #6B8CA8（雨雪蓝）
+  ['--wb-mod-changelog', '#587A5F'],
+  ['--wb-mod-knowledge', '#8B7355'],
+  ['--wb-mod-outline', '#6B8CA8'],
   ['--wb-elev-line', '1px solid color-mix(in srgb, var(--background-modifier-border) 62%, transparent)'],
   ['--wb-elev-1', '0 1px 2px color-mix(in srgb, #263E50 7%, transparent), 0 6px 16px -12px color-mix(in srgb, #263E50 30%, transparent)'],
   ['--wb-elev-2', '0 2px 6px color-mix(in srgb, #263E50 10%, transparent), 0 20px 44px -22px color-mix(in srgb, #263E50 40%, transparent)'],
@@ -83,6 +90,10 @@ const SLOTS_DARK = [
   ['--wb-c-accent-deep', '#B3C9D8'],
   ['--wb-c-accent-wash', '#A2BCCE'],
   ['--wb-c-ice', '#93C2BB'],
+  // 三模块色卡暗色：同色系提亮，深底上要看得见（与 --wb-c-accent 的处理一致）
+  ['--wb-mod-changelog', '#8AA98F'],
+  ['--wb-mod-knowledge', '#B39A79'],
+  ['--wb-mod-outline', '#93AEC4'],
   ['--wb-elev-line', '1px solid color-mix(in srgb, #ffffff 12%, transparent)'],
   ['--wb-elev-1', '0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 20px -14px rgba(0, 0, 0, 0.60)'],
   ['--wb-elev-2', '0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70)'],

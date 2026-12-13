@@ -53,7 +53,7 @@ export class ViewNavModal extends Modal {
     for (const module of NAV) {
       const tab = tabs.createEl("button", {
         cls: "wb-nav__tab",
-        attr: { type: "button", "data-wb-active": module.id === this.active ? "true" : "false" },
+        attr: { type: "button", "data-wb-active": module.id === this.active ? "true" : "false", "data-wb-module": module.id },
       });
       tab.setText(module.label);
       tab.addEventListener("click", () => {
@@ -63,7 +63,7 @@ export class ViewNavModal extends Modal {
     }
 
     const module = NAV.find((m) => m.id === this.active) ?? NAV[0]!;
-    const body = contentEl.createDiv({ cls: "wb-nav__body" });
+    const body = contentEl.createDiv({ cls: "wb-nav__body", attr: { "data-wb-module": module.id } });
 
     for (const group of module.groups) {
       const groupEl = body.createDiv({ cls: "wb-nav__group" });

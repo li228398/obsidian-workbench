@@ -13,6 +13,9 @@
 }
 
 .wb-nav__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-hair-6);
   padding: var(--wb-hair-6) var(--wb-sp-3);
   border-radius: var(--wb-r-pill);
   border: none;
@@ -22,9 +25,36 @@
   cursor: pointer;
 }
 
+/* P4 色卡：三个一级模块各一色（--wb-mod-* 来自 tokens）。
+   只做「归属提示」——一个圆点 + 浅底，不给正文染色（避免对比度问题）。
+   根标签缺 data-wb-module 时退回 01 色，不出现无色状态。 */
+.wb-nav__tab,
+.wb-nav__body {
+  --wb-nav-mod: var(--wb-mod-changelog);
+}
+
+.wb-nav__tab[data-wb-module="knowledge"],
+.wb-nav__body[data-wb-module="knowledge"] {
+  --wb-nav-mod: var(--wb-mod-knowledge);
+}
+
+.wb-nav__tab[data-wb-module="outline"],
+.wb-nav__body[data-wb-module="outline"] {
+  --wb-nav-mod: var(--wb-mod-outline);
+}
+
+.wb-nav__tab::before {
+  content: "";
+  flex: none;
+  width: var(--wb-hair-6);
+  height: var(--wb-hair-6);
+  border-radius: var(--wb-r-pill);
+  background: var(--wb-nav-mod);
+}
+
 .wb-nav__tab[data-wb-active="true"] {
-  background: var(--wb-c-accent-wash);
-  color: var(--wb-c-accent-deep);
+  background: color-mix(in srgb, var(--wb-nav-mod) 14%, transparent);
+  color: var(--wb-c-ink);
   font-weight: 600;
 }
 
@@ -48,6 +78,18 @@
   align-items: baseline;
   gap: var(--wb-sp-2);
   margin-bottom: var(--wb-hair-2);
+}
+
+/* 分组头小色点：同模块色，比标签页更淡，只用来给「分组属于哪个模块」留个锚 */
+.wb-nav__group-head::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: var(--wb-hair-6);
+  height: var(--wb-hair-6);
+  border-radius: var(--wb-r-pill);
+  background: var(--wb-nav-mod);
+  opacity: 0.55;
 }
 
 .wb-nav__group-label {
