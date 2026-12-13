@@ -9,8 +9,10 @@
  * `obsidian-workbench:memory-eco-open`。于是这些跳转在 `executeCommandById` 里
  * 直接返回 false —— **点了没反应、也不报错**，比"菜单里没有这一项"更难发现。
  *
- * 本层只做一件事：命中 legacy 前缀时把前缀换成当前插件 id，再交回原函数。
- * 不改命令本身、不伪造"旧插件已安装"的判断（那是另一批，见 docs/81 §4）。
+ * 本层做两件事，各自都可单独卸载：
+ *   1. `installLegacyCommandBridge`（M3-60）：命中 legacy 前缀时换成当前插件 id，再交回原函数；
+ *   2. `installLegacyPluginAliases`（M3-61）：让"旧插件装没装"的点查成立（Proxy 点查/枚举分离）。
+ * 两者都不改被搬代码本身。
  */
 
 /** 三个 legacy 插件 id（搬运来源，不是运行期依赖） */
