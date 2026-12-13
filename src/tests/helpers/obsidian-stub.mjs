@@ -10,6 +10,29 @@ export class PluginManifest {}
 // M3-59：搬入的 `heading-rename-modal.ts` 用到 `setIcon`（值导入），
 // stub 缺这个具名导出会让整条 import 链在加载期就报 "does not provide an export named"。
 export function setIcon() {}
+// M3-87：`task-center-view.ts` 具名导入 `debounce`（真 Obsidian 有），替身缺它会让
+// `quick-task-new` 的 import 链（task-quick-add → 任务中心）在加载期就报
+// "does not provide an export named 'debounce'"。测试里不验去抖时序，
+// 给"立即执行 + 可 cancel"的最小实现即可。
+export function debounce(fn, wait = 0, resetTimer = false) {
+  let timer = null;
+  const wrapped = (...args) => {
+    if (timer !== null) clearTimeout(timer);
+    if (resetTimer) {
+      timer = setTimeout(() => {
+        timer = null;
+        fn(...args);
+      }, wait);
+      return;
+    }
+    fn(...args);
+  };
+  wrapped.cancel = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+  return wrapped;
+}
 export class TFile {}
 export class Notice {
   // M3-85：命令批的失败分支全是 `new Notice("…")`（没开总览条 / 没改动 / 请先选中），
@@ -52,6 +75,15 @@ export class Vault {}
 export class MetadataCache {}
 export class Events {}
 export class Component {}
+// M3-87：`today-panel` 链路（today-data → block-ref-inline）在模块加载期就 `import MarkdownRenderer`，
+// 替身缺这个导出会让整条 `open-today-panel` 命令链在 import 阶段就崩（报
+// "does not provide an export named 'MarkdownRenderer'"）。真实现只负责把 md 渲染成 DOM，
+// 单测不驱动渲染，给最小可用的异步空实现即可。
+export const MarkdownRenderer = {
+  async render() {},
+  async renderMarkdown() {},
+  async postProcess() {},
+};
 // M3-58：`dup-line-menu.ts` 运行时会 `new Menu()` 并逐项 addItem —— 空类会直接崩在
 // `addItem is not a function`。这里给最小可用实现：item 链式方法返回自身，菜单记在
 // globalThis.__lastMenu 上，单测据此断言文案与顺序（不驱动真实弹窗）。

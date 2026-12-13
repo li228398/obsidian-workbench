@@ -60,6 +60,10 @@ import {
   registerChangelogBlockCommands,
 } from "./block-commands.ts";
 import {
+  CHANGELOG_MISC_COMMANDS,
+  registerChangelogMiscCommands,
+} from "./misc-commands.ts";
+import {
   CHANGELOG_DIAGNOSTIC_COMMANDS,
   registerChangelogDiagnosticCommands,
 } from "./diagnostic-commands.ts";
@@ -356,8 +360,10 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
          * 而不是"业务函数调错"。所以统一走 `srcOf(deps)` 判空 + 照抄 legacy 的「后端未就绪」文案，
          * 不做"没后端就静默返回"。
          *
-         * 仍然**不注册**的（见 `backend-commands.ts` 文件头的逐条理由）：`chronicle-stats`（账本写入侧没接）、
-         * `undo-last-outline-capture`（`outlineCapture` 没搬）。
+         * 仍然**不注册**的（见 `misc-commands.ts` / `backend-commands.ts` 文件头的逐条理由）：
+         * `undo-last-outline-capture`（`OutlineCaptureRuntime` 没搬）、`debug-explorer-decor`（`ExplorerEnhance` 没搬）。
+         * `chronicle-stats` 已在 M3-87 接回（账本写入侧同批接到 `host/backend.ts` 的 vault 事件上），
+         * 不再是"只读不写"的假命令。
          * 原先一并列在这里的 `open-period-report` / 时间旅行三条 / `bulk-props-*` 三条，
          * 已由 M3-79 的模态批接回（见下面第四段）。
          */
@@ -493,6 +499,19 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
          */
         const registeredBlock = registerChangelogBlockCommands(host, ctx, editorPort);
         ctx.log(`命令就位 · 01 块操作 ${registeredBlock} 条（含手柄 CM6 扩展与首次引导）`);
+
+        /**
+         * 第十一段 · M3-87：今天面板 1 条 + 杂项 2 条（新建任务 / 编年史统计）。
+         *
+         * 这批不需要编辑器，走 app 级 `callback`（与后端依赖类同口径）。
+         * 今天的真实渲染在 `ports/01/ui/today-panel.ts`（仪表盘首屏同一份），本批只补了 1,578B 的
+         * `ui/today-modal.ts` 壳子；编年史统计的前提是账本**写侧已接**（`host/backend.ts` 四个 vault 钩子）。
+         */
+        const registeredMisc = registerChangelogMiscCommands(
+          (command) => editorPort.registerCommand(command),
+          host,
+        );
+        ctx.log(`命令就位 · 01 今天与杂项 ${registeredMisc} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

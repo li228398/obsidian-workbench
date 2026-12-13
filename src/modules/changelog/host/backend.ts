@@ -8,8 +8,10 @@
 // 没搬，`changeSource` 恒为快照实例，`backendType` 恒 "snapshot"。
 
 import type { App, TAbstractFile } from "obsidian";
+import { TFile } from "obsidian";
 import { resolveBackendType } from "../ports/01/backends/detect.ts";
 import { SnapshotBackend } from "../ports/01/backends/snapshot-backend.ts";
+import { chronicle } from "../ports/01/core/chronicle.ts";
 import type { VaultChangelogSettings } from "../ports/01/settings.ts";
 import type { LegacyChangelogHost } from "./types.ts";
 
@@ -53,6 +55,32 @@ export function attachChangelogBackend(
   snapshot.onHealed = refresh;
 
   /**
+   * 编年史账本（M3-87）：`core/chronicle.ts` 早在 M3-77 前后就搬好了，但**写入侧一直没接** ——
+   * 旧 `main.ts:413-418` 在 onload 里 `chronicle.init(adapter, storageDir)` + `configure({...})`，
+   * 四个 vault 事件里各挂一行 `fileCreated/fileEdited/fileDeleted/fileRenamed`。
+   * 不接的后果不是崩，而是「时光回廊与读日历永远空」+ `chronicle-stats` 永远说"暂无记录"。
+   *
+   * 目录口径：`settings.storageDir` 在合一里已改成插件目录 `cache/changelog/`（M3-44）；
+   * `init` 内部自己 mkdir `chronicle/` 子目录（DataAdapter.write 不会建父目录，这是旧 bug 的真因，
+   * 见 `core/chronicle.ts:118-135` 的注释）。
+   *
+   * 开关：`chronicleEnabled` 默认 true（`state-fields.ts:83`），关掉时 `shouldTrack` 直接返回 false，
+   * 四个钩子变成空跑，不写盘。
+   */
+  const chronicleSettings = host.settings as unknown as {
+    storageDir?: string;
+    chronicleEnabled?: boolean;
+    trackExtensions?: string[];
+    ignoreFolders?: string[];
+  };
+  chronicle.init(app.vault.adapter, chronicleSettings.storageDir ?? "");
+  chronicle.configure({
+    enabled: chronicleSettings.chronicleEnabled,
+    trackExtensions: chronicleSettings.trackExtensions,
+    ignoreFolders: chronicleSettings.ignoreFolders,
+  });
+
+  /**
    * 后台初始化：init（loadIndex + 自愈）与 ensureBaseline 都是重活，**不能 await 在 onload 里**。
    * 旧代码的注释写得很直白：大库时同步等会让 Obsidian 报「插件加载慢 / 卡死」。
    * 顺序不能换：init 里才有 `this.ready = doInit()`，而 doInit 会 `await waitVaultReady()`
@@ -77,23 +105,37 @@ export function attachChangelogBackend(
    *   rename → handleRename(file, oldPath)（旧路径迁到新路径，共享版本引用）
    *
    * 旧代码在 create 里还挂了 outlineCapture / chronicle / git 打戳 / refreshStoreIfNote；
-   * 这些依赖（OutlineCaptureRuntime、chronicle、GitBackend）都没搬，本批**只接快照**，
-   * 别在这里写空函数假装接上了 —— 空函数会让后来的人以为"已经处理了"。
+   * 其中 **chronicle 已在 M3-87 接上**（账本是纯本地追加写，不依赖任何未搬件），
+   * `OutlineCaptureRuntime` 与 `GitBackend` 仍未搬，这两类钩子继续不写（空函数会让后来的人以为"已经处理了"）。
    */
   const disposes: Array<() => void> = [];
   disposes.push(
-    registerVaultEvent("create", (file) => void snapshot.handleCreate(file as TAbstractFile)),
+    registerVaultEvent("create", (file) => {
+      const f = file as TAbstractFile;
+      if (f instanceof TFile) chronicle.fileCreated(f.path);
+      void snapshot.handleCreate(f);
+    }),
   );
   disposes.push(
-    registerVaultEvent("modify", (file) => snapshot.handleModify(file as TAbstractFile)),
+    registerVaultEvent("modify", (file) => {
+      const f = file as TAbstractFile;
+      if (f instanceof TFile) chronicle.fileEdited(f.path);
+      snapshot.handleModify(f);
+    }),
   );
   disposes.push(
-    registerVaultEvent("delete", (file) => void snapshot.handleDelete(file as TAbstractFile)),
+    registerVaultEvent("delete", (file) => {
+      const f = file as TAbstractFile;
+      if (f instanceof TFile) chronicle.fileDeleted(f.path);
+      void snapshot.handleDelete(f);
+    }),
   );
   disposes.push(
-    registerVaultEvent("rename", (file, oldPath) =>
-      void snapshot.handleRename(file as TAbstractFile, String(oldPath ?? "")),
-    ),
+    registerVaultEvent("rename", (file, oldPath) => {
+      const f = file as TAbstractFile;
+      if (f instanceof TFile) chronicle.fileRenamed(f.path, String(oldPath ?? ""));
+      void snapshot.handleRename(f, String(oldPath ?? ""));
+    }),
   );
 
   return {
@@ -111,6 +153,8 @@ export function attachChangelogBackend(
       }
       // dispose 内部会清防抖计时器、自愈计时器并置 disposed 标志，阻止卸载后的迟到写入
       snapshot.dispose();
+      // 编年史：与旧 `main.ts:2820` 同口径 —— 卸载时 flush 未落盘的尾批再关账本
+      void chronicle.dispose();
     },
   };
 }
