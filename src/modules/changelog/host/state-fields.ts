@@ -198,6 +198,16 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   },
   refactorRouting: { key: "changelog.refactor-routing", fallback: { ...DEFAULT_REFACTOR_ROUTING } },
   outlineCaptureEnabled: { key: "changelog.outline-capture-enabled", fallback: true },
+  /**
+   * M3-90：大纲收录的另两项（旧 `settings.ts:1159-1160`）。
+   *
+   * 不进表 = `OutlineCaptureRuntime.pasteMode()` 永远读不到 `"confirm"`/`"off"`（粘粘贴永远静默），
+   * `renameMergeMs()` 也只能吃常量 120s —— 设置页那两个下拉等于假的。
+   * 类型不是 string/number 的普通字段：`renameMergeSec` 允许 **0**（表示关闭合并），
+   * 读的地方用 `??` 而不是 `||`，见运行时 L131 的注释。
+   */
+  outlineCapturePasteMode: { key: "changelog.outline-capture-paste-mode", fallback: "silent" },
+  outlineCaptureRenameMergeSec: { key: "changelog.outline-capture-rename-merge-sec", fallback: 120 },
 
   // ── M3-85：编辑器右侧变更总览条（ChangeRuler）八键 + 一份书签数据 ─────────────
   // 它们原本是旧设置页（`settings.ts:1185-1198`）里的"编辑器"组，`ChangeRulerManager` 每次渲染

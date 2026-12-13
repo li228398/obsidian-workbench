@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，31 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7 + 文件浏览器增强 8），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，35 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7 + 文件浏览器增强 8 + 大纲收录 4），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 31);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 35);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -338,4 +338,27 @@ test("M3-89 · STATE_FIELDS 里这八格都在，且键就是设置区键加 cha
     assert.ok(STATE_FIELDS[field], `${field} 不在 STATE_FIELDS（saveSettings 整表覆盖会丢）`);
     assert.equal(STATE_FIELDS[field].key, `changelog.${key}`, `${field} 的桶键与设置区键不一致`);
   }
+});
+test("M3-90 · 大纲收录四项的默认值与 legacy 一致（开 / H1-H3 / 合并 120 秒 / 粘贴静默）", () => {
+  const store = makeStore();
+  assert.equal(store.get("changelog", "outline-capture-enabled"), true);
+  assert.equal(store.get("changelog", "outline-capture-max-level"), "3");
+  assert.equal(store.get("changelog", "outline-capture-rename-merge-sec"), "120");
+  assert.equal(store.get("changelog", "outline-capture-paste-mode"), "silent");
+});
+
+test("M3-90 · STATE_FIELDS 里大纲收录四格都在（键 = 设置区键 + changelog. 前缀）", async () => {
+  const { STATE_FIELDS } = await import("../modules/changelog/host/state-fields.ts");
+  const pairs: Array<[string, string]> = [
+    ["outlineCaptureEnabled", "outline-capture-enabled"],
+    ["outlineCaptureMaxLevel", "outline-capture-max-level"],
+    ["outlineCapturePasteMode", "outline-capture-paste-mode"],
+    ["outlineCaptureRenameMergeSec", "outline-capture-rename-merge-sec"],
+  ];
+  for (const [field, key] of pairs) {
+    assert.ok(STATE_FIELDS[field], `${field} 不在 STATE_FIELDS（saveSettings 整表覆盖会丢）`);
+    assert.equal(STATE_FIELDS[field].key, `changelog.${key}`, `${field} 的桶键与设置区键不一致`);
+  }
+  // 语义要点：改名合并窗口的 0 是有效值（关闭合并），fallback 必须是 120 而不是 0
+  assert.equal(STATE_FIELDS.outlineCaptureRenameMergeSec.fallback, 120);
 });

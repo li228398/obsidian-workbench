@@ -34,6 +34,7 @@ import { createNavApi } from "./nav.ts";
 import { createPhraseApi } from "./phrases.ts";
 import { createSnapshotApi } from "./snapshot.ts";
 import { attachChangelogBackend, type ChangelogBackendApi } from "./backend.ts";
+import { attachOutlineCapture, type OutlineCaptureApi } from "./outline-capture.ts";
 import { TimeTravelManager } from "../ports/01/ui/time-travel.ts";
 import { ChangeRulerManager, changeRulerExtension } from "../ports/01/ui/change-ruler.ts";
 import { DomainStore } from "../ports/01/core/domain-store.ts";
@@ -51,7 +52,7 @@ export function createLegacyChangelogHost(
   editor?: ChangelogEditorPort,
   /** M3-84：诊断包要的 pluginId / version，由装配根从 Obsidian 的 manifest 转交两个字符串 */
   manifest?: { readonly id: string; readonly version: string },
-): { host: LegacyChangelogHost; backend: ChangelogBackendApi } {
+): { host: LegacyChangelogHost; backend: ChangelogBackendApi; outlineCapture: OutlineCaptureApi } {
   const settings: LegacyChangelogHost["settings"] = {
     /**
      * 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）。
@@ -252,6 +253,16 @@ export function createLegacyChangelogHost(
   host.snapshot = backendApi.snapshot;
 
   /**
+   * M3-90：大纲自动收录运行时（旧 `main.ts:214/392`）。
+   *
+   * 位置理由：它要 `host.events`（事件台账）与 `host.settings`（两个收录开关），
+   * 只有把上面那批字面量 + 编辑器实例都装完后才能造。四条入口的订阅与退订在
+   * `host/outline-capture.ts`，模块 onunload 时由 `index.ts` 调 `dispose()`。
+   */
+  const outlineCaptureApi = attachOutlineCapture(host, app);
+  host.outlineCapture = outlineCaptureApi.runtime;
+
+  /**
    * M3-81：大纲领域词表 + 整理台的两个运行期字段。
    *
    * `domain-store` 落 `cache/changelog/domains.json`（与 data.json 隔离，旧 `main.ts:382` 同构）。
@@ -323,7 +334,7 @@ export function createLegacyChangelogHost(
    */
   host.changeRuler = new ChangeRulerManager(host as unknown as VaultChangelogLike);
 
-  return { host, backend: backendApi };
+  return { host, backend: backendApi, outlineCapture: outlineCaptureApi };
 }
 
 /**

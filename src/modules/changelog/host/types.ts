@@ -80,6 +80,16 @@ export interface LegacyChangelogHost {
   usage?: import("../ports/01/core/usage-tracker.ts").UsageTracker;
   explorerEnhance?: import("../ports/01/ui/file-explorer-enhance.ts").ExplorerEnhance;
   /**
+   * 大纲自动收录运行时（M3-90，旧主类 `main.ts:214/392`）。
+   *
+   * 为什么是宿主字段：`views/outline-by-date-view.ts` 与 `ui/domain-insert-modal.ts` 是字节一致搬迁件，
+   * 直接调 `this.plugin.outlineCapture?.captureImportedOn()` / `acknowledgeCurrentHeadings()`；
+   * 命令「撤销上次大纲收录」调的 `plugin.outlineCapture?.undoLast()`。三处都无法改成走别的入口。
+   * 四条入口（create / modify / rename / editor-paste）的事件订阅由 `host/outline-capture.ts` 管，
+   * 生命周期在 `changelog/index.ts` 的 disposer 栈里收。
+   */
+  outlineCapture?: import("../ports/01/outline-capture-runtime.ts").OutlineCaptureRuntime;
+  /**
    * 状态栏项（M3-48）：旧主类 `main.ts:564` 的 `this.docDup.attachStatusBar(...)` 内部直接调
    * `plugin.addStatusBarItem()` 且**不判空**（`el.addClass` 紧跟其后），所以这里必须是真实现。
    * 由装配根经 ChangelogEditorPort 注入；移动端 attachStatusBar 自己 `Platform.isMobile` 早退，不会走到这。

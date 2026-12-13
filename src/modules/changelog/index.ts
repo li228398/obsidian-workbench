@@ -69,6 +69,15 @@ import {
 } from "./diagnostic-commands.ts";
 
 let disposers: Array<() => void> = [];
+/** M3-90：宿主引用（设置页改「大纲收录」四项时要把新值写回，运行时读的是同一份字段） */
+let legacyHost: LegacyChangelogHost | null = null;
+/** 设置区里属于「大纲收录」的键：它们不是 getter 投影（旧件会临时改写 enabled），改完直接写回字段 */
+const OUTLINE_CAPTURE_SETTING_KEYS = new Set([
+  "outline-capture-enabled",
+  "outline-capture-max-level",
+  "outline-capture-paste-mode",
+  "outline-capture-rename-merge-sec",
+]);
 /** M3-89：文件浏览器增强的控制器（设置页改开关要能立刻启停，不能只靠重载） */
 let explorerCtl: ExplorerController | null = null;
 /** 设置区里属于「文件浏览器增强」的键（改任一键都让控制器重判一次） */
@@ -106,7 +115,22 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
      * M3-89：文件浏览器增强这八项改完要**立刻**生效（旧插件是改完直接 `applyExplorerEnhance()`）。
      * 其余设置键（编号根等）是"读时现算"的 getter，不需要回调，这里忽略即可。
      */
-    onSettingsChanged(key: string): void {
+    onSettingsChanged(key: string, value: unknown): void {
+      if (OUTLINE_CAPTURE_SETTING_KEYS.has(key)) {
+        const s = legacyHost?.settings;
+        if (s) {
+          if (key === "outline-capture-enabled") s.outlineCaptureEnabled = value !== false;
+          else if (key === "outline-capture-max-level") {
+            const n = Number(value);
+            s.outlineCaptureMaxLevel = Number.isFinite(n) ? Math.max(1, Math.min(6, Math.round(n))) : 3;
+          } else if (key === "outline-capture-paste-mode") {
+            s.outlineCapturePasteMode = value === "confirm" || value === "off" ? value : "silent";
+          } else if (key === "outline-capture-rename-merge-sec") {
+            const n = Number(value);
+            s.outlineCaptureRenameMergeSec = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 120;
+          }
+        }
+      }
       if (!EXPLORER_SETTING_KEYS.has(key)) return;
       explorerCtl?.apply();
     },
@@ -116,8 +140,13 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       // 01 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`saveSettings` 映射到内核的桶
       // M3-77：装配同时产出快照后端（`backend`），它的 `dispose()` 必须挂进下面的 disposers，
       // 否则卸载后 vault 事件还在、`ensureBaseline` 的 debounce 还活着，实机重载会看到重复写入。
-      const { host, backend } = createLegacyChangelogHost(ctx, services.appPort, services.editor, services.manifest);
+      const { host, backend, outlineCapture } = createLegacyChangelogHost(ctx, services.appPort, services.editor, services.manifest);
+      legacyHost = host;
       disposers.push(() => backend.dispose());
+      disposers.push(() => {
+        outlineCapture.dispose();
+        legacyHost = null;
+      });
 
       // M3-83：设置区的值在"读的那一刻"投影到宿主（编号根等），见 bindSettingsProjection 的注释
       bindSettingsProjection(host, ctx);

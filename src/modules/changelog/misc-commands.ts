@@ -1,10 +1,11 @@
-// 01「今天 / 快捷任务 / 编年史统计」命令批（M3-87）+ 文件浏览器诊断（M3-89）。
+// 01「今天 / 快捷任务 / 编年史统计 / 文件浏览器诊断 / 撤销大纲收录」命令批（M3-87 + M3-89 + M3-90）。
 //
 // 来源：
 //   · `open-today-panel` —— 旧主类 `main.ts:537-541`（内联 24 条之一）
 //   · `quick-task-new`   —— 旧 `commands/register.ts:219-223`
 //   · `chronicle-stats`  —— 旧 `commands/register.ts:874-906`
 //   · `debug-explorer-decor` —— 旧 `commands/register.ts:98-112`（M3-89 补，依赖已随 explorer 子系统搬入）
+//   · `undo-last-outline-capture` —— 旧 `commands/register.ts` 名册（M3-90 补，依赖 `OutlineCaptureRuntime`）
 //
 // 前三条同批的理由：它们的"真实工作"全在**已搬好的**件里 ——
 //   · 今天面板本体 = `ports/01/ui/today-panel.ts`（`buildTodayPanel`，仪表盘首屏同一份）
@@ -14,10 +15,10 @@
 // 以及**编年史写入侧接线**（`host/backend.ts`）：账本只读不写时这条命令永远是
 // "编年史暂无记录"，那就是典型假命令，M3-78 当时就是按这个理由把它排除的。
 //
-// `debug-explorer-decor` 原本缺 `ExplorerEnhance`（旧 `ui/file-explorer-enhance.ts` 31,516B）；
-// M3-89 把 explorer 子系统（增强本体 + 字数扫描器 + 使用轨迹）整批搬入并接到宿主上，
-// 这条命令才有真实现可调。仍然不注册的只剩 `undo-last-outline-capture`
-// （需 `OutlineCaptureRuntime`，旧 `src/outline-capture-runtime.ts` 27,872B，未搬）。
+// M3-89 补 `debug-explorer-decor`（explorer 子系统）；M3-90 补 `undo-last-outline-capture`
+// —— 后者旧回调只有一行 `void plugin.outlineCapture?.undoLast()`，`OutlineCaptureRuntime` 接上后
+// 命令才不是空壳；没有"上次收录"时运行时自己给「没有可撤销的收录」Notice，命令层不重复包装。
+// 01 仍未注册的只剩 `open-function-menu` / `diagnose-view-switcher`，两条都等 P3 统一头部外壳。
 
 import { Notice } from "obsidian";
 import type { App } from "obsidian";
@@ -118,9 +119,18 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
       }
     },
   },
+  // 旧 `commands/register.ts`：`callback: () => void plugin.outlineCapture?.undoLast()`
+  // 逐字照搬回调（不包 Notice）：撤销成功/无记录两种提示都由运行时自己给。
+  {
+    id: "undo-last-outline-capture",
+    name: "更好的仓库：撤销上次大纲收录（自动收录的条目）",
+    run: async (host) => {
+      await host.outlineCapture?.undoLast();
+    },
+  },
 ];
 
-/** 四条都是 app 级回调（不需要编辑器），与后端依赖类同一注册口径。 */
+/** 五条都是 app 级回调（不需要编辑器），与后端依赖类同一注册口径。 */
 export function registerChangelogMiscCommands(
   register: RegisterCommandFn,
   host: LegacyChangelogHost,
