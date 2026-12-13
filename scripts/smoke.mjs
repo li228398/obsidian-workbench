@@ -956,6 +956,36 @@ async function main() {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }
   }
+  // M3-88：02 的第一个设置区（外部镜像 / 离线包自动导出）必须真的进设置页。
+  // 这两个开关是"写入侧从没被打开过"的入口 —— 没有它们，`.hb-mirror/` 永远是旧数据、
+  // 离线包只有手动导出。所以这里查：区在、键在、默认值对、切得过去、画得出来。
+  {
+    const secs = typeof plugin.registry?.list === "function" ? plugin.registry.list() : [];
+    const sec = secs.find((s) => s?.id === "knowledge");
+    if (!sec) errors.push("设置页没有 knowledge 区（02 镜像 / 离线包开关无处可开）");
+    else {
+      const keys = (sec.items ?? []).map((i) => i.key);
+      if (keys.length !== 2) errors.push(`knowledge 设置区有 ${keys.length} 项（应 2：镜像 + 离线包）`);
+      const mirror = sec.items.find((i) => i.key === "mirror-export");
+      if (mirror?.default !== false) errors.push("knowledge mirror-export 默认应为 false（legacy 也是 opt-in）");
+      const snap = sec.items.find((i) => i.key === "snapshot-offline-auto-export");
+      if (snap?.default !== true) errors.push("knowledge snapshot-offline-auto-export 默认应为 true（对齐 snapshotAutoExport）");
+      // 文案在 items 上查（冒烟的 Setting 替身 setName 是空实现，DOM 里读不到 label）
+      const labels = (sec.items ?? []).map((i) => i.label ?? "").join(" / ");
+      if (!labels.includes("镜像")) errors.push(`knowledge 设置区没有「镜像」文案（实有：${labels}）`);
+      if (!labels.includes("离线包")) errors.push(`knowledge 设置区没有「离线包」文案（实有：${labels}）`);
+      try {
+        const tab = plugin._tabs?.[0];
+        const nav = tab?.containerEl?.querySelector?.('[data-wb-module="knowledge"]');
+        if (!nav) errors.push("设置页左侧没有 knowledge 导航按钮（切不到 02 的区）");
+        nav?.click?.();
+        const drawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
+        if (drawn !== 2) errors.push(`设置页 knowledge 区画出 ${drawn} 个 Setting（应 2）`);
+      } catch (e) {
+        errors.push(`knowledge 设置区渲染抛错：${e?.message ?? e}`);
+      }
+    }
+  }
   // M3-55：正文划线三档是 **body 上的类/变量**，不注册任何东西，但也没有任何视图会因为缺它而报错 ——
   // 现象只是「文档标记」视图字号/行数永远默认、正文 `<u>` 永远实线。这里直接查 body。
   {

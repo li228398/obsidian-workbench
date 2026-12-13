@@ -7,16 +7,20 @@ import type { App, Plugin } from "obsidian";
 
 import type { SettingsRegistry } from "./core/settings/registry.ts";
 import type { SettingsStore } from "./core/settings/store.ts";
+import type { ModuleHost } from "./core/modules/host.ts";
 import { renderSettings } from "./core/settings/render.ts";
 
 export class WorkbenchSettingTab extends PluginSettingTab {
   private readonly registry: SettingsRegistry;
   private readonly store: SettingsStore;
+  /** M3-88：设置页只负责画与落盘，落地动作（写镜像 / 重挂导出）交回模块 */
+  private readonly modules: ModuleHost;
 
-  constructor(app: App, plugin: Plugin, registry: SettingsRegistry, store: SettingsStore) {
+  constructor(app: App, plugin: Plugin, registry: SettingsRegistry, store: SettingsStore, modules: ModuleHost) {
     super(app, plugin);
     this.registry = registry;
     this.store = store;
+    this.modules = modules;
   }
 
   display(): void {
@@ -27,7 +31,9 @@ export class WorkbenchSettingTab extends PluginSettingTab {
       app: this.app,
       registry: this.registry,
       store: this.store,
-      onChanged: (moduleId, key, value) => console.log(`[workbench] 设置变更 ${moduleId}.${key} = ${String(value)}`),
+      onChanged: (moduleId, key, value) => {
+        void this.modules.notifySettingsChanged(moduleId, key, value);
+      },
     });
   }
 }

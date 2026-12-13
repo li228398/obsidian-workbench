@@ -107,6 +107,23 @@ export class ModuleHost {
     return [...this.loaded];
   }
 
+  /**
+   * 设置项变化 → 找对应模块的 `onSettingsChanged`（M3-88）。
+   *
+   * `core/settings` 只管落盘（它不认识视图、缓存、镜像目录），
+   * 真正"打开开关后要立刻干什么"归模块。回调失败只记日志：设置已经存下，
+   * 不能让一次副作用异常把设置页搞崩。
+   */
+  async notifySettingsChanged(moduleId: string, key: string, value: unknown): Promise<void> {
+    const module = this.modules.get(moduleId as ModuleId);
+    if (!module?.onSettingsChanged) return;
+    try {
+      await module.onSettingsChanged(key, value);
+    } catch (error) {
+      this.log(`[${moduleId}] 设置 ${key} 的落地动作失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
   registeredIds(): ModuleId[] {
     return [...this.modules.keys()].sort((a, b) => MODULE_ORDER[a] - MODULE_ORDER[b]);
   }

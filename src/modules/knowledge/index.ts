@@ -12,6 +12,11 @@ import { forceSave } from "./ports/02/core/memory/analyticsStorage.ts";
 import { getStyleManager } from "./ports/02/services/styleManager.ts";
 import { removeCardLayout } from "./ports/02/services/cardLayoutStyles.ts";
 import { cancelScheduledMirror } from "./ports/02/services/mirrorExport.ts";
+import { exportMirrorNow } from "./ports/02/services/mirrorExportRunner.ts";
+import { cancelIdleExport, publishSnapshot, scheduleIdleExport } from "./ports/02/cache/snapshotPublisher.ts";
+import type { Plugin } from "obsidian";
+import { KNOWLEDGE_SETTINGS_SECTION } from "./settings-section.ts";
+import type { SettingsSection } from "../../core/settings/types.ts";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
@@ -42,6 +47,29 @@ let disposers: Array<() => void> = [];
 
 /** 当前这次 onload 造出来的宿主，卸载时要按它收尾（onunload 拿不到 onload 的局部变量） */
 let activeHost: ReturnType<typeof createLegacyKnowledgeHost> | null = null;
+
+/** M3-88：启动后 30s 的那次「先合并再导快照」，卸载时必须能取消（否则关掉插件还会写一次盘） */
+let startupExportTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * M3-88 · 把内核设置桶的两个「对外通道」开关投影进 02 的 settings。
+ *
+ * 02 的搬迁件只认 `plugin.settings.xxx`（`mirrorExport.ts` 判开关、`snapshotPublisher` 读
+ * `snapshotIdleMinutes`），所以这里做**读时投影**而不是去改搬迁件：
+ *   · 权威值 = 内核 `modules.knowledge.mirror-export` / `snapshot-offline-auto-export`
+ *   · `host.settings` 里的同名字段 = 本次 onload 的副本，设置变化时由 `onSettingsChanged` 再投影一次
+ */
+function projectChannelSettings(
+  ctx: ModuleContext,
+  host: ReturnType<typeof createLegacyKnowledgeHost>,
+): void {
+  try {
+    host.settings.mirrorExportEnabled = ctx.settings.get<boolean>("mirror-export") === true;
+    host.settings.snapshotAutoExport = ctx.settings.get<boolean>("snapshot-offline-auto-export") !== false;
+  } catch (e) {
+    ctx.log(`对外通道开关投影失败（镜像按关闭、离线包按开启继续）：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
 
 /**
  * 02 的卸载收尾（`main.tsx:4367-4424` 那一段的合一版）。
@@ -99,6 +127,21 @@ async function teardownLegacyServices(host: ReturnType<typeof createLegacyKnowle
       /* 退出阶段忽略 */
     }
   }
+  // 6b. 离线包（M3-88）：取消 10 分钟空闲导出与启动后 30s 的首导。
+  // 不清的话，禁用插件后计时器仍会到点写一次 `.hb-mirror/`（用户以为已经关了）。
+  try {
+    cancelIdleExport();
+  } catch {
+    /* 退出阶段忽略 */
+  }
+  if (startupExportTimer !== null) {
+    try {
+      clearTimeout(startupExportTimer);
+    } catch {
+      /* 退出阶段忽略 */
+    }
+    startupExportTimer = null;
+  }
   // 7. 卡片皮肤（M3-56 就接了，位置照 legacy 放在最后）
   try {
     removeCardSkins();
@@ -112,12 +155,69 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
     id: "knowledge",
     label: MODULE_LABEL.knowledge,
     order: MODULE_ORDER.knowledge,
+    /**
+     * M3-88：02 的第一个统一设置区（只两项，都是**已经有写盘动作、却一直没有入口**的开关）。
+     * 声明放在 `settings-section.ts`，避免单测为了数设置项把 20 个 React 视图拖进进程。
+     */
+    settingsSection(): SettingsSection {
+      return KNOWLEDGE_SETTINGS_SECTION;
+    },
+    /**
+     * M3-88：设置项落地。`core/settings` 只落盘，真正的副作用在这里：
+     *   · 打开镜像 → 立刻写一次 `.hb-mirror`（否则用户要等下次编辑才见到目录）；
+     *   · 关掉离线包自动导出 → 取消已排队的空闲导出。
+     * 文案照 legacy `settings/SettingTab.tsx:668-679`，分片数与体积现算。
+     */
+    async onSettingsChanged(key: string, value: unknown): Promise<void> {
+      const host = activeHost;
+      if (!host) return;
+
+      if (key === "mirror-export") {
+        const on = value === true;
+        host.settings.mirrorExportEnabled = on;
+        await host.saveSettings();
+        if (!on) {
+          new Notice("镜像已关闭（已生成的 .hb-mirror 保留，可手动删除）");
+          return;
+        }
+        // `exportMirrorNow` 内部再判一次开关并取 adapter；拿不到就返回 null（不抛）
+        const res = await exportMirrorNow(host as unknown as Plugin);
+        if (res && !res.skipped) {
+          new Notice(
+            `镜像已开启：.hb-mirror 已写入 ${res.writtenShards} 个分片（约 ${Math.round(res.bytes / 1024)}KB）`,
+          );
+        } else if (res?.reason === "empty") {
+          new Notice("镜像已开启：库里还没有高亮块，暂时没有可写的内容");
+        } else {
+          new Notice("镜像已开启：下次块数据保存时写入 .hb-mirror");
+        }
+        return;
+      }
+
+      if (key === "snapshot-offline-auto-export") {
+        host.settings.snapshotAutoExport = value !== false;
+        await host.saveSettings();
+        if (value === false) {
+          cancelIdleExport();
+          new Notice("离线包自动导出已关闭（仍可用命令手动导出）");
+        } else {
+          // 打开即补一次，不必等 30s 首导或下一次编辑
+          void publishSnapshot(host as unknown as Plugin).catch(() => {
+            /* 静默：导出失败下一次会补 */
+          });
+        }
+      }
+    },
     async onload(ctx: ModuleContext): Promise<void> {
       disposers = [];
 
       // 02 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`blocks` 先只读（见 host.ts）
       const host = createLegacyKnowledgeHost(ctx, services);
       activeHost = host;
+
+      // M3-88：先把两个对外通道开关投影进 host.settings，**早于 loadBlocks** ——
+      // `saveBlockData` 内部会 `scheduleMirrorExport(plugin, blocks)`，开关晚一步就白挂一次。
+      projectChannelSettings(ctx, host);
 
       // M3-61：把运行期面交回装配根 —— 01 仍按旧插件习惯点查
       // `app.plugins.plugins['obsidian-highlight-blocks'].blocks`，别名层靠这份对象读到真数据。
@@ -198,6 +298,37 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       }
 
       recount();
+
+      /**
+       * M3-88：离线包（.hb-mirror）自动导出，legacy `main.tsx:935-954` 的合一版。
+       *
+       * ① 启动 30s 后：先 `mergeAppUsage()`（**不受自动导出开关影响**，旧注释写明"用户关了导出，
+       *    写回仍应生效"），再在 `snapshotAutoExport` 开时 `publishSnapshot()`；
+       * ② 编辑后延迟导出：vault `modify` → `scheduleIdleExport`（内部读 `snapshotIdleMinutes`，默认 10 分钟）。
+       *
+       * 与旧实现的一处**有意差异**：旧代码把 modify 订阅整个包在「启动时开关开」的条件里，
+       * 用户中途打开开关要重启才接上订阅；这里常挂、在事件里判开关 —— 开关改完立刻生效。
+       */
+      const idleRef = services.appPort.vault.on("modify", () => {
+        if (host.settings.snapshotAutoExport === false) return;
+        scheduleIdleExport(host as unknown as Plugin);
+      });
+      disposers.push(() => services.appPort.vault.offref(idleRef));
+
+      startupExportTimer = setTimeout(() => {
+        startupExportTimer = null;
+        void (async () => {
+          try {
+            await host.mergeAppUsage();
+          } catch (e) {
+            ctx.log(`启动合并 App 使用事件失败（不影响导出）：${e instanceof Error ? e.message : String(e)}`);
+          }
+          if (host.settings.snapshotAutoExport === false) return;
+          void publishSnapshot(host as unknown as Plugin).catch(() => {
+            /* 静默：保存笔记永远优先于导出 */
+          });
+        })();
+      }, 30000);
 
       // M3-23：灯塔检索（02 第一个 React 视图，闭包 36 文件）。
       // 它只吃 `plugin.app`（传进 LighthouseModal，但模态内部没解引用）、`plugin.blocks`

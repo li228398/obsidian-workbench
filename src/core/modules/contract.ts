@@ -79,6 +79,14 @@ export interface WorkbenchModule {
   readonly order: number;
   /** 设置区；没有就返回 undefined，M1 阶段三个模块都不造设置项 */
   settingsSection?(): SettingsSection | undefined;
+  /**
+   * 设置项变化后的回调（M3-88 增）：`core/settings` 只负责落盘，**落地动作归模块自己**。
+   *
+   * 为什么要这个钩子：02 的镜像开关在旧插件里是「改设置 → 立刻写一次 .hb-mirror + 弹提示」，
+   * 只落盘不执行的话，用户打开开关后要等下一次编辑才见目录，等于"开关点了没反应"。
+   * 回调只在**本模块自己的键**变化时收到，模块无需判 moduleId。
+   */
+  onSettingsChanged?(key: string, value: unknown): void | Promise<void>;
   onload(ctx: ModuleContext): void | Promise<void>;
   onunload(): void | Promise<void>;
 }

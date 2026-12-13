@@ -191,7 +191,7 @@ export default class WorkbenchPlugin extends Plugin {
       );
     }
 
-    this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store));
+    this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store, this.host));
 
     this.bindVaultEvents();
 
