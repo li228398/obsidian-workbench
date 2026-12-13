@@ -175,6 +175,20 @@ export interface KnowledgeEditorPort {
   registerMarkdownPostProcessor(callback: (el: HTMLElement, ctx: unknown) => void): void;
   /** 把 workspace/vault 事件的 EventRef 交给插件托管，卸载时自动 offref */
   registerEvent(ref: unknown): void;
+  /**
+   * M3-60：命令注册通道（与 01 的 `ChangelogEditorPort.registerCommand` 同口径）。
+   * `Plugin.addCommand` 是生命周期 API，模块只拿这个门面；缺省时 02 一条命令都不注册，
+   * 而不是注册一批点了没用的空壳。
+   */
+  registerCommand?(command: KnowledgeCommandDefinition): void;
+}
+
+/** 命令定义的最小面（模块不 import obsidian 的 Command 类型） */
+export interface KnowledgeCommandDefinition {
+  id: string;
+  name: string;
+  hotkeys?: { modifiers: string[]; key: string }[];
+  callback: () => unknown;
 }
 
 /** 知识花园模块需要的、由装配根造好再注入的服务 */

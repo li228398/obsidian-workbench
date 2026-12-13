@@ -4,9 +4,11 @@
 // 别在 onload 里提前 createRoot —— 那是 02 原仓的纪律，照旧。
 
 import type { WorkspaceLeaf } from "obsidian";
+import { Notice } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
+import { registerKnowledgeCommands } from "./commands.ts";
 import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
 import { updateCalloutStyles } from "./ports/02/services/CalloutStyles.ts";
 import { applyCardSkins, removeCardSkins } from "./ports/02/services/cardSkinStyles.ts";
@@ -271,6 +273,27 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         (leaf) => new HealthCenterViewWrapper(leaf as WorkspaceLeaf, host as never),
         "小镇居民",
       );
+
+      // M3-60 · B1：命令注册。此前 02 的命令目录 `COMMAND_CATALOG` 恒为空 ——
+      // 不是"少了 50 条"，是**一条都没注册**：shim 把 registerHighlightBlockCommands 整个删了，
+      // 而插件类在合一后也不存在，所以只能重写一份入口表（commands.ts）。
+      //
+      // 只注册"确实打得开"的：17 条视图跳转 + 4 条动作。接不了的 29 条**故意不注册**，
+      // 缺口记 docs/81 —— 注册一个点了没反应的命令，比没有这一项更糟。
+      // 缺 editorPort（单测/冒烟）时如实记日志，不假装注册。
+      if (services.editor?.registerCommand) {
+        const registered = registerKnowledgeCommands(
+          (command) => services.editor?.registerCommand?.(command),
+          {
+            openView: (type) => void ctx.navigate.openView(type),
+            host,
+            notice: (message) => new Notice(message),
+          },
+        );
+        ctx.log(`命令就位 · 02 注册 ${registered} 条（视图 17 + 动作 4）`);
+      } else {
+        ctx.log("命令未注册 · 缺 editorPort.registerCommand（单测/冒烟环境属正常）");
+      }
 
       ctx.log("模块壳就位 · 02 搬迁件 17/17（全部）");
     },

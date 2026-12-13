@@ -678,7 +678,21 @@ const app = {
     resolvedLinks,
     unresolvedLinks: {},
   },
-  commands: { commands: {}, listCommands: () => [], executeCommandById: () => false },
+  commands: {
+    commands: {},
+    listCommands: () => [],
+    __calls: [],
+    // M3-60：替身不能永远返回 false —— 那会让"跳转根本没落地"这类问题一条都照不出来。
+    // 真按 id 查本插件注册过的命令再执行；命令不存在才 false（与 Obsidian 语义一致）。
+    executeCommandById(id) {
+      this.__calls.push(id);
+      const base = typeof id === "string" ? id.slice(id.indexOf(":") + 1) : "";
+      const hit = (globalThis.__wbCommandOwner?._commands ?? []).find((c) => c?.id === base);
+      if (!hit) return false;
+      void hit.callback?.();
+      return true;
+    },
+  },
   keymap: {},
   fileManager: { processFrontMatter: async () => {}, renameFile: async () => {} },
   setting: { open() {}, openTabById() {} },
@@ -787,6 +801,7 @@ const plugin = new PluginClass(app, {
   dir: path.join(vaultDir, ".obsidian", "plugins", "obsidian-workbench"),
   minAppVersion: "1.4.0",
 });
+globalThis.__wbCommandOwner = plugin; // 让 app.commands 替身能查到本插件注册的命令
 
 const results = [];
 const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -919,6 +934,51 @@ async function main() {
     "undo-lint",
   ]) {
     if (!cmdIds.includes(need)) errors.push(`命令 ${need} 未注册（跨文档基准没有入口）`);
+  }
+
+  // M3-60 B1：02 高亮块的命令目录本来是空的（legacy 靠 shim 删掉的 registerHighlightBlockCommands 填），
+  // 合一一来命令面板里 02 一条都没有。这里按 id 点名 21 条 = 17 条视图 + 4 条动作。
+  const KB_COMMANDS = [
+    "highlight-blocks-open",
+    "highlight-blocks-open-writing-desk",
+    "field-manor-open",
+    "highlight-blocks-open-memoria",
+    "highlight-blocks-open-recycle-bin",
+    "highlight-blocks-open-growth-trajectory",
+    "highlight-blocks-open-browse",
+    "highlight-blocks-open-reference",
+    "highlight-blocks-open-health-center",
+    "highlight-blocks-open-friend",
+    "highlight-blocks-open-mine",
+    "memory-eco-open",
+    "highlight-blocks-open-review",
+    "highlight-blocks-open-starmap",
+    "highlight-blocks-open-stats",
+    "highlight-blocks-toggle-sidebar",
+    "highlight-blocks-toggle-lighthouse",
+    "highlight-blocks-add",
+    "highlight-blocks-quick-capture",
+    "highlight-blocks-quick-note",
+    "highlight-blocks-open-reply-draft",
+  ];
+  const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
+  const kbHits = cmdIds.filter((id) => KB_COMMANDS.includes(id)).length;
+  if (kbHits !== KB_COMMANDS.length) {
+    errors.push(`02 命令条数对不上：期望 ${KB_COMMANDS.length} 条，实到 ${kbHits} 条（多注册或漏注册）`);
+  }
+
+  // 前缀桥：01 的「去复习」「打开大河田野」与 02 体检报告写死 `obsidian-highlight-blocks:xxx`，
+  // 合一后前缀失效 → executeCommandById 返回 false，点了没反应也不报错。这里用一条**不存在的命令**验
+  // "前缀被改写且确实走回原函数"，零副作用（真命令留到视图开完再验）。
+  if (app.commands.executeCommandById?.__wbLegacyBridgeSelfId !== "obsidian-workbench") {
+    errors.push("legacy 命令前缀桥没装上（01/02 里写死旧插件 id 的跳转会静默失败）");
+  } else {
+    app.commands.__calls.length = 0;
+    app.commands.executeCommandById("obsidian-highlight-blocks:__probe_nonexistent__");
+    if (!app.commands.__calls.includes("obsidian-workbench:__probe_nonexistent__")) {
+      errors.push(`legacy 前缀没被改写成当前插件 id：实收 ${JSON.stringify(app.commands.__calls)}`);
+    }
   }
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
@@ -1117,5 +1177,9 @@ main()
       console.log(`[smoke] 过程错误 ${errors.length} 条：`);
       for (const e of errors.slice(0, 8)) console.log("   - " + e);
     }
-    process.exit(failed.length || !results.length || failedExport || failedKnowledge ? 1 : 0);
+    // errors 是"契约类"失败（命令没注册、样式选择器缺席、桥没装上…）：以前只打印不改退出码，
+    // 一键围栏会把红看成绿。M3-60 起一律算失败。
+    process.exit(
+      failed.length || !results.length || failedExport || failedKnowledge || errors.length ? 1 : 0,
+    );
   });

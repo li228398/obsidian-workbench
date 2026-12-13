@@ -13,6 +13,7 @@ import { ViewRegistry } from "./core/views/registrar.ts";
 import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { WordIndex } from "./core/data/word-index.ts";
+import { installLegacyCommandBridge } from "./core/legacy-identity.ts";
 import { createChangelogModule } from "./modules/changelog/index.ts";
 import type { ChangelogEditorPort } from "./modules/changelog/public.ts";
 import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
@@ -42,6 +43,7 @@ export default class WorkbenchPlugin extends Plugin {
   private host!: ModuleHost;
   private readonly views = new ViewRegistry();
   private loadMs: Array<{ id: string; ms: number }> = [];
+  private disposeLegacyBridge: (() => void) | null = null;
 
   async onload(): Promise<void> {
     // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
@@ -55,6 +57,10 @@ export default class WorkbenchPlugin extends Plugin {
     // 日志最先接上：之后 onload 里任何一步报错都要能落到同一份日志里（否则等于没日志）。
     await initRuntimeLog(this.logEnv());
     installLogCapture(this.manifest.id);
+
+    // M3-60：01/02 里硬编码的 `${对方插件 id}:${命令}` 跳转，合一后前缀失效（点了一点反应都没有）。
+    // 这里只重写前缀，命令本体与"是否安装"的判断都不碰；三个模块注册命令之前装好即可。
+    this.disposeLegacyBridge = installLegacyCommandBridge(this.app, this.manifest.id);
 
     // 01 缓存根必须在任何模块取路径之前定下来（M3-44），随后完成一次性搬迁。
     await this.initChangelogCache();
@@ -131,6 +137,11 @@ export default class WorkbenchPlugin extends Plugin {
       },
       registerEvent: (ref) => {
         this.registerEvent(ref as never);
+      },
+      // M3-60：02 的 49 条命令此前一条都没注册（shim 只留了纯数据目录）。
+      // 命令也走这条通道 —— 模块不持有 Plugin 本体，只拿"注册这个动作"。
+      registerCommand: (command) => {
+        this.addCommand(command as never);
       },
     };
     this.host.register(
@@ -290,6 +301,8 @@ export default class WorkbenchPlugin extends Plugin {
   }
 
   async onunload(): Promise<void> {
+    this.disposeLegacyBridge?.();
+    this.disposeLegacyBridge = null;
     uninstallLogCapture();
     await flushRuntimeLog();
     await this.host?.unload();

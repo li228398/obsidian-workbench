@@ -1,0 +1,292 @@
+// 02 的命令表（M3-60 · B1）
+//
+// 背景：legacy 的 49 条命令全写在 `registerCommands.ts` 里，每条 callback 都是 `p.xxx()` ——
+// 而 `p` 是 `HighlightBlocksPlugin` 类实例，合一后**这个类根本不存在**。所以这里不是"搬文件"，
+// 是**重写一份入口表**：每条命令只映射到"新仓确实已经有了的能力"。
+//
+// 硬纪律（用户红线）：**不做假命令**。点了没反应的菜单项，比没有这一项更糟。
+// 所以本表只列「视图已注册」或「服务已接好」的条目，接不了的一律不注册，
+// 缺口如实记在 docs/81，而不是先注册一个空壳骗过冒烟。
+//
+// 命令 id 沿用 legacy（`highlight-blocks-*`），这样用户原来的快捷键/肌肉记忆不用重学；
+// 实际全 id 会带新插件前缀 `obsidian-workbench:`，这一点在 docs/81 里写明。
+//
+// 本文件顶层**只允许** import 类型、纯数据和 obsidian 的类（MarkdownView）：
+// 具体模态用动态 import 拉，否则单测加载这条链时会连带把 React 组件树拖进来（M3-56 同款坑）。
+
+import { MarkdownView } from "obsidian";
+
+/** 视图跳转类：直接用新仓已注册的 view type */
+interface ViewCommand {
+  kind: "view";
+  /** 02 的 view type（`ctx.views.register` 的 key） */
+  view: string;
+}
+
+/** 动作类：走 host 上已接好的方法，或用动态 import 拉的模态 */
+interface ActionCommand {
+  kind: "action";
+  action: "add-block" | "quick-capture-inbox" | "quick-capture-memoria" | "reply-draft";
+}
+
+export interface KnowledgeCommandSpec {
+  /** 沿用 legacy id（不含插件前缀） */
+  id: string;
+  /** 沿用 legacy 文案，动作写在前面（「打开 · xxx」），命令面板里按动作聚类 */
+  name: string;
+  hotkeys?: { modifiers: string[]; key: string }[];
+  /** 命令面板里按分组排序用；与 COMMAND_GROUP_DICT 的「打开/切换/采集/复习/整理」同口径 */
+  group: "打开" | "切换" | "采集" | "复习" | "整理";
+  target: ViewCommand | ActionCommand;
+}
+
+/**
+ * 本批注册的命令。顺序即命令面板里的分组顺序。
+ *
+ * 覆盖 17 条视图跳转 + 4 条动作 = 21 条；legacy 的其余 29 条（实测 50 条 id，不是 48：
+ * 盘点脚本按 `reg({...})` 一种写法抽，漏了 'highlight-blocks-open-mine' / '-friend' 两条）
+ * 按族记在 docs/81 §3，等它们依赖的服务搬进来再开（不是漏了，是**故意不注册**）。
+ */
+export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
+  // ---- 打开：主视图族 ----
+  {
+    id: "highlight-blocks-open",
+    name: "打开 · 今日工作台",
+    group: "打开",
+    hotkeys: [{ modifiers: ["Mod", "Shift"], key: "h" }],
+    target: { kind: "view", view: "highlight-blocks-view" },
+  },
+  {
+    id: "highlight-blocks-open-writing-desk",
+    name: "打开 · 写作台",
+    group: "打开",
+    target: { kind: "view", view: "writing-desk-view" },
+  },
+  {
+    id: "field-manor-open",
+    name: "打开 · 大河田野",
+    group: "打开",
+    hotkeys: [{ modifiers: ["Mod", "Shift"], key: "f" }],
+    target: { kind: "view", view: "field-manor-view" },
+  },
+  {
+    id: "highlight-blocks-open-memoria",
+    name: "打开 · 闪念灵感",
+    group: "打开",
+    target: { kind: "view", view: "memoria-view" },
+  },
+  {
+    id: "highlight-blocks-open-recycle-bin",
+    name: "打开 · 回收站",
+    group: "打开",
+    target: { kind: "view", view: "recycle-bin-view" },
+  },
+  {
+    id: "highlight-blocks-open-growth-trajectory",
+    name: "打开 · 时光档案",
+    group: "打开",
+    target: { kind: "view", view: "growth-trajectory-view" },
+  },
+  {
+    id: "highlight-blocks-open-browse",
+    name: "打开 · 浏览视图",
+    group: "打开",
+    target: { kind: "view", view: "browse-view" },
+  },
+  {
+    id: "highlight-blocks-open-reference",
+    name: "打开 · 引用管理",
+    group: "打开",
+    target: { kind: "view", view: "reference-manager-view" },
+  },
+  {
+    id: "highlight-blocks-open-health-center",
+    name: "打开 · 小镇居民",
+    group: "打开",
+    target: { kind: "view", view: "health-center-view" },
+  },
+  {
+    id: "highlight-blocks-open-friend",
+    name: "打开 · 笔记管家",
+    group: "打开",
+    target: { kind: "view", view: "friend-view" },
+  },
+  {
+    id: "highlight-blocks-open-mine",
+    name: "打开 · 矿脉",
+    group: "打开",
+    target: { kind: "view", view: "mine-view" },
+  },
+
+  // ---- 复习 ----
+  {
+    id: "memory-eco-open",
+    name: "复习 · 记忆生态（FSRS）",
+    group: "复习",
+    target: { kind: "view", view: "memory-eco-view" },
+  },
+  {
+    id: "highlight-blocks-open-review",
+    name: "复习 · 今日回顾（Flomo）",
+    group: "复习",
+    target: { kind: "view", view: "flomo-view" },
+  },
+  {
+    id: "highlight-blocks-open-starmap",
+    name: "复习 · 星图",
+    group: "复习",
+    target: { kind: "view", view: "star-map-view" },
+  },
+  {
+    id: "highlight-blocks-open-stats",
+    name: "打开 · 统计报告",
+    group: "打开",
+    target: { kind: "view", view: "stats-view" },
+  },
+
+  // ---- 切换：两个侧栏 ----
+  {
+    id: "highlight-blocks-toggle-sidebar",
+    name: "切换 · 侧栏",
+    group: "切换",
+    hotkeys: [{ modifiers: ["Mod", "Shift"], key: "s" }],
+    target: { kind: "view", view: "highlight-blocks-sidebar-view" },
+  },
+  {
+    id: "highlight-blocks-toggle-lighthouse",
+    name: "切换 · 灯塔侧栏",
+    group: "切换",
+    target: { kind: "view", view: "lighthouse-sidebar-view" },
+  },
+
+  // ---- 采集 ----
+  {
+    id: "highlight-blocks-add",
+    name: "采集 · 新建高亮块",
+    group: "采集",
+    hotkeys: [{ modifiers: ["Mod", "Shift"], key: "b" }],
+    target: { kind: "action", action: "add-block" },
+  },
+  {
+    id: "highlight-blocks-quick-capture",
+    name: "采集 · 快速采集到收件箱",
+    group: "采集",
+    target: { kind: "action", action: "quick-capture-inbox" },
+  },
+  {
+    id: "highlight-blocks-quick-note",
+    name: "采集 · 快速记闪念",
+    group: "采集",
+    target: { kind: "action", action: "quick-capture-memoria" },
+  },
+
+  // ---- 整理 ----
+  {
+    id: "highlight-blocks-open-reply-draft",
+    name: "整理 · 回复草稿",
+    group: "整理",
+    target: { kind: "action", action: "reply-draft" },
+  },
+];
+
+/** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
+export interface KnowledgeCommandDeps {
+  /** 打开某个视图（模块拿的是 navigate 窄面） */
+  openView(type: string): void;
+  /** 02 的宿主机（`openQuickCapture` / `app` / `blocks` 都在上面） */
+  host: {
+    openQuickCapture(target?: "inbox" | "memoria"): void;
+    app: unknown;
+    blocks: unknown;
+  };
+  /** 弹一条提示（不做假命令，但"这里还差什么"要能说清） */
+  notice(message: string): void;
+}
+
+/** `Plugin.addCommand` 的最小签名（模块不 import obsidian 的 Plugin） */
+export type RegisterCommandFn = (command: {
+  id: string;
+  name: string;
+  hotkeys?: { modifiers: string[]; key: string }[];
+  callback: () => unknown;
+}) => void;
+
+/**
+ * 注册全部命令。
+ *
+ * @returns 实际注册条数（冒烟与单测据此对账；少于表长就说明有分支被静默跳过）
+ */
+export function registerKnowledgeCommands(
+  register: RegisterCommandFn,
+  deps: KnowledgeCommandDeps,
+): number {
+  let count = 0;
+  for (const spec of KNOWLEDGE_COMMANDS) {
+    register({
+      id: spec.id,
+      name: spec.name,
+      hotkeys: spec.hotkeys,
+      callback: () => runCommand(spec, deps),
+    });
+    count += 1;
+  }
+  return count;
+}
+
+/** 执行一条命令。全部走 `void`：命令面板不等 Promise，异常各自吞掉并提示 */
+export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDeps): void {
+  const target = spec.target;
+  if (target.kind === "view") {
+    deps.openView(target.view);
+    return;
+  }
+  switch (target.action) {
+    case "quick-capture-inbox":
+      deps.host.openQuickCapture("inbox");
+      return;
+    case "quick-capture-memoria":
+      deps.host.openQuickCapture("memoria");
+      return;
+    case "add-block":
+      void runAddBlock(deps);
+      return;
+    case "reply-draft":
+      void runReplyDraft(deps);
+      return;
+  }
+}
+
+/**
+ * 新建高亮块：legacy 是 `new AddBlockModal(plugin, editor)`，没有活动编辑器就提示。
+ * 模态用动态 import —— 这条链会拖进 React，静态 import 会让本文件的单测整块加载不了。
+ */
+async function runAddBlock(deps: KnowledgeCommandDeps): Promise<void> {
+  const app = deps.host.app as {
+    workspace?: { getActiveViewOfType?: (type: unknown) => unknown };
+  };
+  // 用真 MarkdownView 类去问：门面签名就是 `getActiveViewOfType<T>(type: new (...) => T)`，
+  // 传 undefined 在真 App 上会直接抛（这里不靠"碰巧能用"）。
+  const view = app?.workspace?.getActiveViewOfType?.(MarkdownView) as { editor?: unknown } | null;
+  const editor = view?.editor;
+  if (!editor) {
+    deps.notice("请先打开一个 Markdown 文件");
+    return;
+  }
+  try {
+    const { AddBlockModal } = await import("./ports/02/components/AddBlockModal.tsx");
+    new AddBlockModal(deps.host as never, editor as never).open();
+  } catch (e) {
+    deps.notice(`新建高亮块失败：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/** 回复草稿：素材篮 → 纯文本草稿，入口内部自己处理空素材 */
+async function runReplyDraft(deps: KnowledgeCommandDeps): Promise<void> {
+  try {
+    const { openReplyDraftModal } = await import("./ports/02/components/ReplyDraftModal.tsx");
+    const blocks = Array.isArray(deps.host.blocks) ? deps.host.blocks : [];
+    openReplyDraftModal(deps.host.app as never, deps.host as never, blocks as never);
+  } catch (e) {
+    deps.notice(`回复草稿打不开：${e instanceof Error ? e.message : String(e)}`);
+  }
+}

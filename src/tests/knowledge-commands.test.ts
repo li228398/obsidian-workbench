@@ -1,0 +1,121 @@
+// M3-60 · B1：02 命令表的单测。
+//
+// 钉的不是"注册了几条"，而是**每条命令都指向一个真的存在的东西**：
+//   ① 视图类命令的 type 必须出现在 `index.ts` 的 `ctx.views.register(...)` 里；
+//   ② 动作类命令必须落到 host 上已有方法（不是凭空造一个 `p.xxx`）；
+//   ③ 找不到活动编辑器时，`add-block` 要给提示，不能静默什么都不发生。
+//
+// 用户红线是"不做假命令"——所以这里宁可失败，也不接受"命令注册了、点了没反应"。
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { installTestHooks } from "./helpers/test-hooks.mjs";
+
+installTestHooks();
+
+const { KNOWLEDGE_COMMANDS, registerKnowledgeCommands, runCommand } = await import(
+  "../modules/knowledge/commands.ts"
+);
+
+type AnyObj = Record<string, any>;
+
+/** 从模块壳里抽出真正注册过的 view type（真相只有这一份） */
+function registeredViewTypes(): Set<string> {
+  const src = readFileSync("src/modules/knowledge/index.ts", "utf8");
+  const set = new Set<string>();
+  const re = /ctx\.views\.register\(\s*\n?\s*"([a-z0-9-]+)"/g;
+  let m: RegExpExecArray | null = null;
+  while ((m = re.exec(src))) set.add(m[1]);
+  return set;
+}
+
+test("命令表：id 唯一，分组文案齐，总数 22", () => {
+  const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
+  assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 21, "本批应注册 21 条（视图 17 + 动作 4）");
+  for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
+    assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
+    assert.ok(["打开", "切换", "采集", "复习", "整理"].includes(c.group), `命令「${c.id}」分组非法`);
+  }
+});
+
+test("命令表：每条视图命令都指向 index.ts 里真注册过的视图", () => {
+  const types = registeredViewTypes();
+  assert.ok(types.size >= 17, `只抽到 ${types.size} 个视图 type，抽取正则可能失效`);
+  for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
+    if (c.target.kind !== "view") continue;
+    assert.ok(
+      types.has(c.target.view),
+      `命令「${c.id}」指向未注册视图「${c.target.view}」——这就是假命令`,
+    );
+  }
+});
+
+test("命令表：动作命令只允许落在已接好的四类宿主能力上", () => {
+  const allowed = new Set(["add-block", "quick-capture-inbox", "quick-capture-memoria", "reply-draft"]);
+  for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
+    if (c.target.kind !== "action") continue;
+    assert.ok(allowed.has(c.target.action), `命令「${c.id}」的动作「${c.target.action}」没有实现`);
+  }
+});
+
+test("注册：表长多少就注册多少，不静默跳过", () => {
+  const got: AnyObj[] = [];
+  const n = registerKnowledgeCommands((cmd: AnyObj) => got.push(cmd), {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: () => {},
+  });
+  assert.equal(n, KNOWLEDGE_COMMANDS.length);
+  assert.equal(got.length, KNOWLEDGE_COMMANDS.length);
+  for (const cmd of got) {
+    assert.equal(typeof cmd.callback, "function", `命令「${cmd.id}」没有 callback`);
+  }
+});
+
+test("执行：视图命令只调 openView，不碰别的", () => {
+  const opened: string[] = [];
+  const deps = {
+    openView: (t: string) => opened.push(t),
+    host: { openQuickCapture: () => assert.fail("视图命令不该调 openQuickCapture"), app: {}, blocks: [] },
+    notice: () => {},
+  };
+  runCommand({ id: "x", name: "打开 · 某视图", group: "打开", target: { kind: "view", view: "stats-view" } } as never, deps as never);
+  assert.deepEqual(opened, ["stats-view"]);
+});
+
+test("执行：两条采集命令分别落到收件箱与闪念，不互相串", () => {
+  const targets: string[] = [];
+  const deps = {
+    openView: () => {},
+    host: { openQuickCapture: (t?: string) => targets.push(t ?? "(default)"), app: {}, blocks: [] },
+    notice: () => {},
+  };
+  runCommand(
+    { id: "a", name: "采集 · 收件箱", group: "采集", target: { kind: "action", action: "quick-capture-inbox" } } as never,
+    deps as never,
+  );
+  runCommand(
+    { id: "b", name: "采集 · 闪念", group: "采集", target: { kind: "action", action: "quick-capture-memoria" } } as never,
+    deps as never,
+  );
+  assert.deepEqual(targets, ["inbox", "memoria"]);
+});
+
+test("执行：没有活动的 Markdown 编辑器时，新建高亮块要明说，不静默", async () => {
+  const notices: string[] = [];
+  const deps = {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: { workspace: { getActiveViewOfType: () => null } }, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  };
+  runCommand(
+    { id: "c", name: "采集 · 新建高亮块", group: "采集", target: { kind: "action", action: "add-block" } } as never,
+    deps as never,
+  );
+  // add-block 是 async 分支：等一拍再断言，否则测试会"跑完就绿"（假绿）
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /请先打开一个 Markdown 文件/);
+});
