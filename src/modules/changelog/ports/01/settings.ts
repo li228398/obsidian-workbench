@@ -209,6 +209,15 @@ export interface VaultChangelogSettings {
   storageDir: string;
   /** 纳入跟踪的扩展名（旧默认 ["md"]；`schedule()` 里没有 `?.`，缺了会 TypeError） */
   trackExtensions: string[];
+  /**
+   * 大纲自动收录开关（legacy `settings.ts:285`，M3-80 补）。
+   *
+   * `ui/format-normalize-modal.ts` 写 `this.plugin.settings.outlineCaptureEnabled`，
+   * 而 `core/normalize-transaction.ts` 的 `withCaptureFrozen(settings, …)` 要求入参带这个键 ——
+   * 新仓此前没有该字段，类型上两个对象"没有共同属性"（TS2559）。
+   * 旧默认值 `true`（`settings.ts:1157`）；合一里自动收录运行时未接，这里只作为类型与默认值口径。
+   */
+  outlineCaptureEnabled: boolean;
 }
 
 /**

@@ -1222,13 +1222,57 @@ async function main() {
       errors.push(`01 撤销命令没给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
     }
   }
-  // 01 侧合计 65 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 早前内联 6（跨文档基准 3 + 排版整理 3）。
+  // ── M3-80：体检 / 格式 / 重构类 11 条 ----------------------------------------------
+  //   4 条走编辑器通道（旧实现就是 editorCallback），其余 7 条普通 callback；
+  //   真跑一条**零副作用**的：撤销分流在空栈时必须念「没有可撤销的摘录分流记录」，
+  //   这条能顺带证明 `refactorUndoStack` 的懒字段兜底真的在（旧实现这里 TypeError 静默失败过）。
+  const CG_CURATION_COMMANDS = [
+    "repair-frontmatter",
+    "note-health",
+    "batch-switch-reading-status",
+    "format-normalize",
+    "undo-last-format-normalize",
+    "completion-manual",
+    "refactor-outline-view",
+    "create-capture-note-titled",
+    "refactor-route-split",
+    "refactor-route-subsplit",
+    "refactor-route-undo",
+  ];
+  const missingCgCuration = CG_CURATION_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgCuration.length) {
+    errors.push(`01 体检格式重构命令未注册：${missingCgCuration.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_CURATION_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 体检命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    const hasCb = typeof cmd.callback === "function";
+    const hasEd = typeof cmd.editorCallback === "function";
+    if (hasCb === hasEd) errors.push(`01 体检命令 ${id} 必须恰好有一种触发通道（实收 cb=${hasCb} ed=${hasEd}）`);
+  }
+  {
+    notices.length = 0;
+    try {
+      const cmd = (plugin._commands ?? []).find((c) => c?.id === "refactor-route-undo");
+      await (cmd?.callback ?? cmd?.editorCallback)?.({});
+      await settle(200);
+    } catch (e) {
+      errors.push(`01 体检命令 refactor-route-undo 执行即报错：${String(e)}`);
+    }
+    const msg = notices.map((n) => n?.message ?? String(n)).join(" | ");
+    if (!/没有可撤销的摘录分流记录|已撤销/.test(msg)) {
+      errors.push(`01 撤销分流命令没给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
+    }
+  }
+  // 01 侧合计 76 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11 + 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
     ...CG_ACTION_COMMANDS,
     ...CG_BACKEND_COMMANDS,
     ...CG_MODAL_COMMANDS,
+    ...CG_CURATION_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

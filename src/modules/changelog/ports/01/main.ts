@@ -145,6 +145,13 @@ export default interface VaultChangelog {
     underlineStyle?: "line" | "dashed" | "marker";
     underlineFontSize?: "small" | "normal" | "large";
     underlineClampRows?: 2 | 3 | 5;
+    /**
+     * 大纲自动收录开关（M3-80）。`core/normalize-transaction.ts` 的
+     * `withCaptureFrozen(settings, …)` 入参形状是 `{ outlineCaptureEnabled?: boolean }` ——
+     * **只有可选属性的目标是"弱类型"**，纯索引签名不算"有共同属性"（TS2559 实测），
+     * 所以必须把键名写出来。旧默认 `true`（`settings.ts:1157`）。
+     */
+    outlineCaptureEnabled?: boolean;
     [key: string]: any;
   };
   /**
@@ -176,6 +183,12 @@ export default interface VaultChangelog {
   emitCollapsedChanged(): void;
   /** 最近一次整理的记录（视图写它，"撤销整理"读它）。旧声明 `main.ts:296`，初值 null */
   lastOrganizeRecord: unknown;
+  /**
+   * 摘录分流撤销栈（M3-80）。`undoLastRoute` 写 `const stack = plugin.refactorUndoStack ?? []`，
+   * 落到索引签名上就是 `any[]`，栈顶 `rec` 变 any，`rec.targets.map((t) => t.path)` 的参数掉
+   * TS7006（实测 1 处）。写出元素类型即可，元素形状来自已搬的 `core/refactor-transaction.ts`。
+   */
+  refactorUndoStack?: import("./core/refactor-transaction").RefactorRecord[];
   registerMarkdownPostProcessor(
     callback: (el: HTMLElement, ctx: MarkdownPostProcessorContext) => any,
   ): void;

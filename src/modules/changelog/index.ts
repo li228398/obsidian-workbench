@@ -48,6 +48,7 @@ import { registerChangelogViewCommands } from "./commands.ts";
 import { registerChangelogActionCommands } from "./actions.ts";
 import { registerChangelogBackendCommands } from "./backend-commands.ts";
 import { registerChangelogModalCommands } from "./modal-commands.ts";
+import { registerChangelogCurationCommands } from "./curation-commands.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -358,6 +359,23 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           },
         );
         ctx.log(`命令就位 · 01 模态类 ${registeredModal} 条`);
+
+        /**
+         * M3-80：**体检 / 格式 / 重构类 11 条**。
+         *
+         * 这批的闸门都在模态与写事务内部（扫描→预览→二次确认→备份→整批撤销），
+         * 命令体只负责把入口接上。3 条走编辑器通道（补全 / 重构大纲 / 两级分流），与旧实现一致。
+         */
+        const registeredCuration = registerChangelogCurationCommands(
+          (command) => editorPort.registerCommand(command),
+          {
+            host,
+            getView: (type) => host.app.workspace.getLeavesOfType(type)[0]?.view,
+            notice: (message, timeout) => new Notice(message, timeout),
+            openView: (view, opts) => ctx.navigate.openView(view, opts),
+          },
+        );
+        ctx.log(`命令就位 · 01 体检格式重构类 ${registeredCuration} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新
