@@ -167,6 +167,10 @@ export interface LegacyBridgeDeps {
   readonly appPort?: LegacyAppPort;
   /** 按旧视图 id 打开另一个视图；由核心 navigate.openView 提供 */
   readonly openView?: (viewId: string, opts?: { tab?: string }) => Promise<void>;
+  /** 弹一条提示（legacy 里是 `new Notice`）；桥不 import obsidian，由装配根注入 */
+  readonly notice?: (msg: string) => void;
+  /** 忽略清单变化后同步给标题索引（`headingIndex.setIgnoredTitlesFromHeadings`） */
+  readonly syncIgnored?: (headings: IgnoredHeading[]) => void;
 }
 
 export interface LegacyBridge {
@@ -187,6 +191,11 @@ export interface LegacyBridge {
   /** 开「链接体检」并落在指定页签（旧 activateLinkCheckupView） */
   readonly activateLinkCheckupView?: (tab: string) => Promise<void>;
   saveSettings(): Promise<void>;
+  /** 忽略/取消忽略某标题（M3-58）：只动忽略清单，不碰笔记正文；由装配根注入 notice/syncIgnored */
+  ignoreHeading?(info: { coreTitle: string; original: string; filePath: string }): Promise<void>;
+  unignoreHeading?(coreTitle: string): Promise<void>;
+  /** 文档内「重复大纲」角标的动作面板（M3-58）：实现由装配根挂上，桥只保留软调用位 */
+  openDuplicateLineMenu?(filePath: string, line: number, x: number, y: number): void;
   jumpToHeading(path: string, line: number): Promise<void>;
   /**
    * 编辑器里点书签标记/右键标题时的菜单（M3-53）。
@@ -296,6 +305,18 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
   });
 
   const services = deps.services ?? {};
+  /**
+   * 落盘忽略清单。`ignoredDirty` 一旦置位就说明"真相变了"，
+   * 不论是从 saveSettings 还是 ignoreHeading 进来，都只写一次、都等同一条链。
+   */
+  const commitIgnored = (): Promise<void> => {
+    if (ignoredDirty) {
+      ignoredDirty = false;
+      const snapshot = ignoredHeadings.map((h) => ({ ...h }));
+      pending = pending.then(() => deps.setState(IGNORED_HEADINGS_KEY, snapshot)).catch(() => undefined);
+    }
+    return pending;
+  };
   return {
     settings,
     manifest: { id: PLUGIN_ID },
@@ -315,13 +336,36 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
           activateLinkCheckupView: (tab: string) => deps.openView!("link-checkup-view", { tab }),
         }
       : {}),
-    saveSettings: () => {
-      if (ignoredDirty) {
-        ignoredDirty = false;
-        const snapshot = ignoredHeadings.map((h) => ({ ...h }));
-        pending = pending.then(() => deps.setState(IGNORED_HEADINGS_KEY, snapshot)).catch(() => undefined);
+    saveSettings: () => commitIgnored(),
+    // 忽略清单：legacy 会同时写 ignoredTitles（派生）+ ignoredHeadings（真相）+ headingIndex +
+    // highlighter.invalidate()。这里只认真相那份，派生那份由上面只读 getter 提供，
+    // 高亮器没有等价物（装饰重画由装配根在 ignore 之后调 refresh）——见 openDuplicateLineMenu 调用处。
+    ignoreHeading: async (info) => {
+      const core = info.coreTitle;
+      if (ignoredHeadings.some((h) => h.coreTitle === core)) {
+        deps.notice?.("此标题已经被忽略了。");
+        return;
       }
-      return pending;
+      ignoredHeadings.push({
+        target: core,
+        original: info.original,
+        coreTitle: core,
+        filePath: info.filePath,
+        scope: "global",
+        ignoredAt: Date.now(),
+      });
+      ignoredDirty = true;
+      deps.syncIgnored?.(ignoredHeadings);
+      await commitIgnored();
+      deps.notice?.(`已忽略标题：「${info.original}」`);
+    },
+    unignoreHeading: async (coreTitle) => {
+      const at = ignoredHeadings.findIndex((h) => h.coreTitle === coreTitle);
+      if (at >= 0) ignoredHeadings.splice(at, 1);
+      ignoredDirty = true;
+      deps.syncIgnored?.(ignoredHeadings);
+      await commitIgnored();
+      deps.notice?.("已取消忽略标题");
     },
     jumpToHeading: (path, line) => deps.openAt(path, line),
     // 书签行菜单：见接口注释（A3 模态批之前只做有据降级）

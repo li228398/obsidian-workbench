@@ -206,3 +206,57 @@ test("搬迁桥：给字符串清单赋值等于空写（它只是派生视图�
   bridge.settings.ignoredTitles = [];
   assert.deepEqual(bridge.settings.ignoredTitles, ["a"], "派生视图不该被写坏");
 });
+
+// M3-58：忽略/取消忽略是「文档内重复角标菜单」的两个动作。
+// 旧实现还顺手写 ignoredTitles（派生）+ 调 highlighter.invalidate()；这里只认真相那份，
+// 派生由 getter 现算，装饰重画交给调用侧。三条失败方式各钉一下。
+test("搬迁桥：忽略标题只写真相那份，派生清单跟着变", async () => {
+  const { deps, state } = fakeDeps();
+  const notices: string[] = [];
+  const synced: unknown[][] = [];
+  const bridge = createLegacyBridge({
+    ...deps,
+    notice: (m) => notices.push(m),
+    syncIgnored: (list) => synced.push([...list]),
+  });
+
+  await bridge.ignoreHeading!({ coreTitle: "台地", original: "台地地形分布", filePath: "甲.md" });
+
+  assert.deepEqual(bridge.settings.ignoredTitles, ["台地"], "派生清单必须跟着真相变");
+  const saved = (state["ignored-headings"] as Array<Record<string, unknown>>) ?? [];
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0]!.target, "台地", "target 是旧字段名，缺了旧视图按 target 过滤就失效");
+  assert.equal(saved[0]!.scope, "global");
+  assert.equal(synced.length, 1, "忽略后必须同步给标题索引，否则索引里仍算重复");
+  assert.match(notices[0] ?? "", /已忽略标题/);
+});
+
+test("搬迁桥：重复忽略同一个标题不重复入账", async () => {
+  const { deps, state } = fakeDeps({}, { "ignored-headings": [{ coreTitle: "台地", original: "台地地形分布" }] });
+  const notices: string[] = [];
+  const bridge = createLegacyBridge({ ...deps, notice: (m) => notices.push(m) });
+
+  await bridge.ignoreHeading!({ coreTitle: "台地", original: "台地地形分布", filePath: "甲.md" });
+
+  assert.equal((state["ignored-headings"] as unknown[]).length, 1, "不该长成两条");
+  assert.match(notices[0] ?? "", /已经被忽略/);
+});
+
+test("搬迁桥：取消忽略会从真相清单里摘掉那一条并落盘", async () => {
+  const { deps, state } = fakeDeps({}, {
+    "ignored-headings": [
+      { coreTitle: "台地", original: "台地地形分布" },
+      { coreTitle: "水系", original: "水系分布" },
+    ],
+  });
+  const bridge = createLegacyBridge(deps);
+
+  await bridge.unignoreHeading!("台地");
+
+  assert.deepEqual(bridge.settings.ignoredTitles, ["水系"]);
+  assert.deepEqual(
+    (state["ignored-headings"] as Array<Record<string, unknown>>).map((h) => h.coreTitle),
+    ["水系"],
+  );
+});
+

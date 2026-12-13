@@ -1,7 +1,7 @@
 // 大纲与质量模块 · 模块壳（M1-2）
 // M1-2 先接一个真视图（heading-word-count，老 id 不变），其余 11 个随模块搬迁再接。
 
-import type { WorkspaceLeaf } from "obsidian";
+import { Notice, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import { HeadingWordCountView } from "./heading-word-count-view.ts";
@@ -24,9 +24,13 @@ import { flashExtension } from "./ports/03/flash-highlight.ts";
 import { HeadingCountMark } from "./ports/03/heading-count-mark.ts";
 import { SectionScoreMark } from "./ports/03/section-score-mark.ts";
 import { DuplicateHeadingMark } from "./ports/03/duplicate-heading-mark.ts";
+import { openDuplicateLineMenu } from "./dup-line-menu.ts";
+import type { HeadingInfo } from "./ports/03/types.ts";
 import type { OutlineServices } from "./public.ts";
 
 let disposers: Array<() => void> = [];
+/** 重复标题装饰的实例（模块级：忽略状态变化后要就地 refresh，见 openDuplicateLineMenu） */
+let duplicateMark: DuplicateHeadingMark | null = null;
 
 export function createOutlineModule(services: OutlineServices): WorkbenchModule {
   return {
@@ -86,7 +90,72 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
       // 顺序照 legacy main.ts:444-464（书签 → 闪烁 → 字数 → 评分 → 重复）。
       const markBridge = bridge({
         services: { headingIndex: services.headingIndex, bookmarkStore: services.bookmarkStore },
+        notice: (msg) => new Notice(msg),
+        syncIgnored: (list) =>
+          (
+            services.headingIndex as unknown as
+              | { setIgnoredTitlesFromHeadings?: (h: unknown[]) => void }
+              | undefined
+          )?.setIgnoredTitlesFromHeadings?.(list),
       });
+
+      // M3-58：文档内「重复大纲」角标的动作面板。
+      // 搬迁件里是 `plugin.openDuplicateLineMenu?.()` 软调用 —— 桥里没有这一项时
+      // 可选链静默跳过，用户点「×N」角标毫无反应（视图冒烟照样全绿）。
+      // 数据（标题索引 / 收藏库 / 忽略清单）全在仓内，所以这里挂的是真实现。
+      (
+        markBridge as unknown as {
+          openDuplicateLineMenu: (filePath: string, line: number, x: number, y: number) => void;
+        }
+      ).openDuplicateLineMenu = (filePath, line, x, y) =>
+        openDuplicateLineMenu(
+          {
+            isEnabled: () => Boolean(ctx.settings.get<boolean>("duplicate-show-marks")),
+            idx: services.headingIndex as never,
+            openAt: (path, at) => ctx.navigate.openAt(path, at),
+            openBrowser: () => ctx.navigate.openView("heading-dup-browser"),
+            isIgnored: (core) =>
+              Boolean(
+                (
+                  services.headingIndex as unknown as
+                    | { isIgnored?: (c: string) => boolean }
+                    | undefined
+                )?.isIgnored?.(core),
+              ),
+            ignore: (info: HeadingInfo) =>
+              markBridge.ignoreHeading?.({
+                coreTitle: info.coreTitle,
+                original: info.original,
+                filePath: info.filePath,
+              }) ?? Promise.resolve(),
+            unignore: (core) => markBridge.unignoreHeading?.(core) ?? Promise.resolve(),
+            addBookmark: (info: HeadingInfo) =>
+              (
+                services.bookmarkStore as unknown as
+                  | { addBookmark?: (spec: unknown, parentId?: string) => { ok: boolean; reason?: string } }
+                  | undefined
+              )?.addBookmark?.(
+                {
+                  filePath: info.filePath,
+                  title: info.original || info.coreTitle,
+                  coreTitle: info.coreTitle,
+                  level: info.level,
+                  line: info.position.startLine,
+                  ancestorTitles: [],
+                  contentFingerprint: "",
+                  occurrence: 1,
+                  wordCount: 0,
+                },
+                undefined,
+              ) ?? { ok: false },
+            notify: (msg) => new Notice(msg),
+            refreshMarks: () => duplicateMark?.refresh(),
+          },
+          filePath,
+          line,
+          x,
+          y,
+        );
       if (services.editor) {
         const register = (extension: unknown) => services.editor!.registerEditorExtension(extension);
         const bookmarkMark = new BookmarkEditorMark(markBridge as never);
@@ -96,8 +165,9 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         register(headingCount.createExtension()); // 标题行尾 X / Y 字数小签
         const sectionScore = new SectionScoreMark(markBridge as never);
         register(sectionScore.createExtension()); // 章节评分档位徽标（默认关）
-        const duplicateMark = new DuplicateHeadingMark(markBridge as never);
-        register(duplicateMark.createExtension()); // 重复标题波形/底色
+        const dupMark = new DuplicateHeadingMark(markBridge as never);
+        register(dupMark.createExtension()); // 重复标题波形/底色
+        duplicateMark = dupMark;
         ctx.log("编辑器装饰已挂 5 组（书签标记 / 跳转闪烁 / 字数小签 / 章节评分 / 重复标题）");
       } else {
         ctx.log("编辑器装饰未挂：OutlineEditorPort 未注入（单测/冒烟环境属预期）");

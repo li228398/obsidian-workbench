@@ -866,6 +866,23 @@ async function main() {
     if (!/\bopenQuickCapture\s*:/.test(hostSrc)) errors.push(`host 上没有 openQuickCapture（功能中心「快速采集」点了没反应）`);
     if (!/new\s+QuickCaptureModal\s*\(/.test(hostSrc)) errors.push(`host 的 openQuickCapture 没有真的 new QuickCaptureModal`);
   }
+  // M3-58：文档内「重复大纲」角标菜单。`duplicate-heading-mark.ts:325/401` 是
+  // `plugin.openDuplicateLineMenu?.()` —— 桥里没有就静默跳过，点「×N」什么都不发生，
+  // 视图冒烟照样全绿（A3-1 盘点"真缺口 0"背后最阴的一类）。三重文本契约：
+  //   ① 装配根确实把实现挂上了；② 菜单文件在且动作项齐；③ 忽略两方法进了桥。
+  {
+    const indexSrc = fs.readFileSync(path.join(ROOT, "src/modules/outline/index.ts"), "utf8");
+    if (!/openDuplicateLineMenu\s*=/.test(indexSrc)) errors.push(`outline/index.ts 没把 openDuplicateLineMenu 挂到桥（点「×N」角标无反应）`);
+    if (!/openDuplicateLineMenu\(\s*$/m.test(indexSrc)) errors.push(`openDuplicateLineMenu 没有调用真实实现`);
+    const menuSrc = fs.readFileSync(path.join(ROOT, "src/modules/outline/dup-line-menu.ts"), "utf8");
+    for (const need of ["在重复浏览器中查看全部", "收藏此标题", "复制 Obsidian 链接", "忽略此标题"]) {
+      if (!menuSrc.includes(need)) errors.push(`重复角标菜单缺动作项「${need}」`);
+    }
+    const bridgeSrc = fs.readFileSync(path.join(ROOT, "src/modules/outline/legacy-bridge.ts"), "utf8");
+    for (const need of ["ignoreHeading", "unignoreHeading"]) {
+      if (!new RegExp(`\\b${need}\\s*:`).test(bridgeSrc)) errors.push(`桥里没有 ${need}（角标菜单的忽略动作会静默失败）`);
+    }
+  }
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);
