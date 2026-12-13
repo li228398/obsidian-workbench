@@ -858,6 +858,14 @@ async function main() {
       if (docBlocks.size < 20) errors.push(`皮肤 <style> 只生成了 ${docBlocks.size} 个文档内皮肤段（应 ≥20，生成器或 themes 遍历漏了）`);
     }
   }
+  // M3-57：采集入口。`entryGroups.ts:44` 的「快速采集」项是 `p.openQuickCapture?.()` ——
+  // 软调用，缺了不报错、点了没反应（这正是"视图全绿但功能不在"的典型）。
+  // host 拿不到实例引用，这里对源码做文本契约（同 scanBridgeNeeds 的口径）。
+  {
+    const hostSrc = fs.readFileSync(path.join(ROOT, "src/modules/knowledge/host.ts"), "utf8");
+    if (!/\bopenQuickCapture\s*:/.test(hostSrc)) errors.push(`host 上没有 openQuickCapture（功能中心「快速采集」点了没反应）`);
+    if (!/new\s+QuickCaptureModal\s*\(/.test(hostSrc)) errors.push(`host 的 openQuickCapture 没有真的 new QuickCaptureModal`);
+  }
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);

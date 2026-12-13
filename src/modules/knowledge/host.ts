@@ -45,6 +45,7 @@ import {
   switchCurrentFileTheme,
 } from "./ports/02/services/ThemeController.ts";
 import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
+import { QuickCaptureModal } from "./ports/02/components/QuickCaptureModal.tsx";
 
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
 export interface LegacyKnowledgeHost extends RenderHostMembers {
@@ -129,6 +130,20 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   renameTheme(oldName: string, newName: string): Promise<{ success: boolean; message: string }>;
   deleteTheme(name: string): Promise<{ success: boolean; message: string }>;
   switchCurrentFileTheme(oldTheme: string, newTheme: string): Promise<{ success: boolean; message: string }>;
+  // ---- 采集入口（M3-57）----
+  /**
+   * 快速采集 / 快速记闪念（`entryGroups.ts:44` 功能中心「快速采集」项调 `p.openQuickCapture?.()`）。
+   * 之前 host 上没有这个方法 → 软调用静默跳过，点了没反应且不报错。
+   */
+  openQuickCapture(target?: "inbox" | "memoria"): void;
+  /**
+   * 视图跳转（`activateFieldManorView` / `activateMineView`）：大河田野、矿脉里的"去另一视图"按钮。
+   * 两个都是 `plugin.xxx?.()` 软调用，缺了静默跳过。
+   */
+  activateFieldManorView(): void;
+  activateMineView(): void;
+  /** 取 BlockService 实例（部分组件拿它直接读写缓存元数据，不是视图跳转） */
+  getBlockService(): BlockService;
 }
 
 export function createLegacyKnowledgeHost(
@@ -252,6 +267,23 @@ export function createLegacyKnowledgeHost(
     renameTheme: (oldName, newName) => renameTheme(host, oldName, newName),
     deleteTheme: (name) => deleteTheme(host, name),
     switchCurrentFileTheme: (oldTheme, newTheme) => switchCurrentFileTheme(host, oldTheme, newTheme),
+
+    // ---- 采集入口（M3-57）----
+    // 构造签名照 legacy `main.tsx:3287`：模态只吃 app / target / memoriaFolder，
+    // 写面走 panelsShared 的 captureBlock / appendFlashNote（门面已开 vault 写面第二档）。
+    openQuickCapture: (target = "inbox") => {
+      const memoriaFolder = (host.settings?.memoriaFolder || "闪念") as string;
+      const modal = new QuickCaptureModal(host.app as unknown as App, target, memoriaFolder);
+      modal.open();
+    },
+    // ---- 跳转与服务获取（M3-57）----
+    activateFieldManorView: () => {
+      void ctx.navigate.openView("field-manor-view");
+    },
+    activateMineView: () => {
+      void ctx.navigate.openView("mine-view");
+    },
+    getBlockService: () => blockService,
   } ;
 
   // ---- 文档内渲染域（M3-52 / A2-1）----
