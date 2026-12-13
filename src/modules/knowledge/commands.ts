@@ -51,7 +51,14 @@ interface ActionCommand {
     | "open-view-switcher"
     | "focus-search"
     | "export-snapshot"
-    | "export-doc-full";
+    | "export-doc-full"
+    | "check-and-fix-current"
+    | "pos-diag"
+    | "migrate-tags"
+    | "data-maintenance"
+    | "tag-management"
+    | "clean-metadata"
+    | "show-usage";
 }
 
 export interface KnowledgeCommandSpec {
@@ -362,6 +369,56 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "复习",
     target: { kind: "action", action: "open-stream-strata" },
   },
+  // ---- M3-73：02 命令面收尾 7 条（名册里剩 merge-app-usage，依赖 mergeAppUsage 主类方法，留 M3-74）----
+  {
+    // legacy `registerCommands.ts:298`（`整理 · 检查并修复当前文档`）
+    id: "highlight-blocks-check-and-fix-current",
+    name: "整理 · 检查并修复当前文档",
+    group: "整理",
+    target: { kind: "action", action: "check-and-fix-current" },
+  },
+  {
+    // legacy `registerCommands.ts:645`（`维护 · 定位诊断统计`）
+    id: "highlight-blocks-pos-diag",
+    name: "维护 · 定位诊断统计",
+    group: "维护",
+    target: { kind: "action", action: "pos-diag" },
+  },
+  {
+    // legacy `registerCommands.ts:651`（`整理 · 迁移旧标签到文档`）
+    id: "highlight-blocks-migrate-tags",
+    name: "整理 · 迁移旧标签到文档",
+    group: "整理",
+    target: { kind: "action", action: "migrate-tags" },
+  },
+  {
+    // legacy `registerCommands.ts:481`（`整理 · 数据维护`，MODAL_COMMAND_IDS 里也登记了）
+    id: "highlight-blocks-data-maintenance",
+    name: "整理 · 数据维护",
+    group: "整理",
+    target: { kind: "action", action: "data-maintenance" },
+  },
+  {
+    // legacy `registerCommands.ts:487`（`整理 · 标签治理`）
+    id: "highlight-blocks-tag-management",
+    name: "整理 · 标签治理",
+    group: "整理",
+    target: { kind: "action", action: "tag-management" },
+  },
+  {
+    // legacy `registerCommands.ts:502`（`维护 · 清理旧动态元数据`）
+    id: "highlight-blocks-clean-metadata",
+    name: "维护 · 清理旧动态元数据",
+    group: "维护",
+    target: { kind: "action", action: "clean-metadata" },
+  },
+  {
+    // legacy `registerCommands.ts:694`（`维护 · 使用频次`）
+    id: "highlight-blocks-show-usage",
+    name: "维护 · 使用频次",
+    group: "维护",
+    target: { kind: "action", action: "show-usage" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
@@ -403,8 +460,23 @@ export interface KnowledgeCommandDeps {
     focusHighlightView?(): void;
     /** M3-72：导出离线阅读包（真写「高亮块镜像」目录，冒烟不实跑） */
     exportSnapshot?(): Promise<void>;
-    /** M3-72：导出当前文档全文（同上，真写盘） */
+    // M3-72：导出当前文档全文（同上，真写盘）
     exportCurrentDocFull?(): Promise<void>;
+    // ---- M3-73：02 命令面收尾 7 条 ----
+    /** 一键检查并修复当前文档（DOM 统计 → 重校准 → 必要时单文件重扫 → 开维护面板） */
+    checkAndFixCurrentDocument?(): Promise<void>;
+    /** 定位诊断统计（本会话采样计数 + 无法解析块列表） */
+    showPosDiagStats?(): void;
+    /** 迁移旧标签到文档（只给「内存有标签、正文没写」的块补 `> #tag` 行） */
+    migrateLegacyTags?(): Promise<void>;
+    /** 数据维护面板（挂 body，含修复当前文件 / 自检 / 清理脏数据 / 幽灵块 / 元数据 / 定位诊断） */
+    showDataMaintenancePanel?(): void;
+    /** 标签治理面板（重命名 / 合并 / 删除 / 别名，直接改 settings.tagAliases） */
+    showTagManagementPanel?(): void;
+    /** 清理旧动态元数据（扫描 → 列行 → 二次确认 → 逐文件带锁删） */
+    cleanLegacyMetadata?(): Promise<void>;
+    /** 使用频次（近 4 周，只记入口 id 与时间戳） */
+    showUsageLogModal?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -553,6 +625,44 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
           deps.notice(`追加草稿失败：${e instanceof Error ? e.message : String(e)}`);
         }
       })();
+      return;
+    // ---- M3-73：收尾 7 条。全部按「可选 + 明示缺什么」写，静默失败在这批里最危险 ----
+    case "check-and-fix-current":
+      if (typeof deps.host.checkAndFixCurrentDocument === "function") {
+        void deps.host.checkAndFixCurrentDocument().catch((e: unknown) => {
+          deps.notice(`检查修复失败：${e instanceof Error ? e.message : String(e)}`);
+        });
+      } else deps.notice("检查并修复未接线（缺 host.checkAndFixCurrentDocument）");
+      return;
+    case "pos-diag":
+      if (typeof deps.host.showPosDiagStats === "function") deps.host.showPosDiagStats();
+      else deps.notice("定位诊断统计未接线（缺 host.showPosDiagStats）");
+      return;
+    case "migrate-tags":
+      if (typeof deps.host.migrateLegacyTags === "function") {
+        void deps.host.migrateLegacyTags().catch((e: unknown) => {
+          deps.notice(`迁移旧标签失败：${e instanceof Error ? e.message : String(e)}`);
+        });
+      } else deps.notice("迁移旧标签未接线（缺 host.migrateLegacyTags）");
+      return;
+    case "data-maintenance":
+      if (typeof deps.host.showDataMaintenancePanel === "function") deps.host.showDataMaintenancePanel();
+      else deps.notice("数据维护面板未接线（缺 host.showDataMaintenancePanel）");
+      return;
+    case "tag-management":
+      if (typeof deps.host.showTagManagementPanel === "function") deps.host.showTagManagementPanel();
+      else deps.notice("标签治理面板未接线（缺 host.showTagManagementPanel）");
+      return;
+    case "clean-metadata":
+      if (typeof deps.host.cleanLegacyMetadata === "function") {
+        void deps.host.cleanLegacyMetadata().catch((e: unknown) => {
+          deps.notice(`清理旧元数据失败：${e instanceof Error ? e.message : String(e)}`);
+        });
+      } else deps.notice("清理旧动态元数据未接线（缺 host.cleanLegacyMetadata）");
+      return;
+    case "show-usage":
+      if (typeof deps.host.showUsageLogModal === "function") deps.host.showUsageLogModal();
+      else deps.notice("使用频次面板未接线（缺 host.showUsageLogModal）");
       return;
   }
 }

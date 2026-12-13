@@ -9,7 +9,7 @@
 //     避免与内核 SettingsStore 的整份 data.json 写打架 —— 这条缺口单独记账。
 // 后续视图搬进来，成员按真实调用点往这里加（和 01 的 host 一样逐批扩）。
 
-import { Notice, TFile, type App, type Plugin } from "obsidian";
+import { Notice, Modal, Platform, TFile, normalizePath, type App, type Plugin } from "obsidian";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
 import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
@@ -21,8 +21,10 @@ import {
   initializeCache,
   saveAllBlocksToCache,
   scanAllFiles,
+  scanSingleFile,
 } from "./ports/02/core/storage.ts";
-import { normalizeHighlightBlock } from "./ports/02/core/schemaGuards.ts";
+import { stripLegacyDynamicMetadata, type LegacyMetaHit } from "./ports/02/core/legacyMetadataCleaner.ts";
+import { normalizeHighlightBlock, safeTags } from "./ports/02/core/schemaGuards.ts";
 import { hasOwnedAnchor } from "./ports/02/core/anchorGuard.ts";
 import { buildAnchorIndex, findCalloutRangeInFile } from "./ports/02/services/scanService.ts";
 import {
@@ -60,6 +62,9 @@ import {
   switchCurrentFileTheme,
 } from "./ports/02/services/ThemeController.ts";
 import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
+import { makeKey } from "./ports/02/services/usageLogService.ts";
+import { KNOWLEDGE_COMMANDS } from "./commands.ts";
+import type { Root } from "react-dom/client";
 import { QuickCaptureModal } from "./ports/02/components/QuickCaptureModal.tsx";
 import { getRuntimeLog } from "../../core/log/runtime-log.ts";
 
@@ -275,6 +280,23 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   exportSnapshot(): Promise<void>;
   /** 导出当前文档全文（`snapshotPublisher.exportCurrentDocFullText`） */
   exportCurrentDocFull(): Promise<void>;
+  // ---- 维护面板与收尾模态（M3-73）----
+  // 这批把 02 命令面的最后 8 条接回来，共同点是**组件已经在 legacy 里"挂到 body"**，
+  // 不是 ItemView：数据维护面板、标签治理面板、使用频次、定位诊断统计都是这种。
+  /** 数据维护面板：`ModalControllers.tsx:491` 原样重放（缓存未初始化时提示而不是挂空面板） */
+  showDataMaintenancePanel(): void;
+  /** 标签治理面板：`ModalControllers.tsx:571`。面板会直接改 `plugin.settings.tagAliases`，所以传 host 本体 */
+  showTagManagementPanel(): void;
+  /** 使用频次（近 4 周）：`registerCommands.ts` 的 `new UsageLogModal(app, p, allKeys)` */
+  showUsageLogModal(): void;
+  /** 清理旧动态元数据：先扫描 → 列将删行 → 二次确认 → 逐文件精确删（`registerCommands.ts:512-560`） */
+  cleanLegacyMetadata(): Promise<void>;
+  /** 定位诊断统计（`main.tsx:4290`）：本会话 posAtDOM 采样计数 + 无法解析块列表（点击跳转） */
+  showPosDiagStats(): void;
+  /** 迁移旧标签到文档（`main.tsx:301`）：只给「内存有标签、正文还没写」的块补一行 `> #tag` */
+  migrateLegacyTags(): Promise<void>;
+  /** 一键检查并修复当前文档（`main.tsx:1564`）：统计 → 重校准 → 必要时单文件重扫 → 二次统计 → 开维护面板 */
+  checkAndFixCurrentDocument(): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -283,6 +305,9 @@ export function createLegacyKnowledgeHost(
 ): LegacyKnowledgeHost {
   // 写面服务实例：host 定义后构造（deleteBlock 经闭包延迟引用，运行时已就绪）
   let blockService!: BlockService;
+  // M3-73：两个「挂到 body」的面板各自持有 React 根，重开时先卸载旧的（legacy 同款单例口径）
+  let dataMaintenanceRoot: Root | null = null;
+  let tagManagementRoot: Root | null = null;
   // 02 设置持久化（M3-39）：整份 PluginSettings 存一个 state 键（state.knowledge.pluginSettings）。
   // 选 state 桶不选 settings 桶：02 有 12 个结构化字段（tagColors/themes/heatmap/glacierSink 等），
   // 内核 settings 桶只支持 8 种标量控件装不下；且 02 设置面板未搬，settingsSection 无消费方。
@@ -967,7 +992,518 @@ export function createLegacyKnowledgeHost(
         new Notice("导出全文失败，详见运行日志");
       }
     },
+    // ---- 维护面板 / 收尾模态（M3-73）----
+    // 面板类不是 Modal 子类，legacy 直接 `ReactDOM.createRoot` 挂到 body 的容器上；
+    // 这里保持同一挂载方式（容器 id 也照抄），这样样式与「点关闭 = 卸载 + 删容器」的语义不变。
+    showDataMaintenancePanel: () => {
+      const cacheManager = getCacheManager();
+      if (!cacheManager) {
+        new Notice("缓存系统未就绪，请稍后再试");
+        return;
+      }
+      const active = (host.app as unknown as App).workspace.getActiveFile();
+      const currentFile = active ? { path: active.path, name: active.name } : null;
+
+      if (dataMaintenanceRoot) {
+        dataMaintenanceRoot.unmount();
+        dataMaintenanceRoot = null;
+      }
+      const existing = document.getElementById("hb-data-maintenance-container");
+      if (existing) existing.remove();
+
+      const container = document.createElement("div");
+      container.id = "hb-data-maintenance-container";
+      document.body.appendChild(container);
+
+      void Promise.all([
+        import("react"),
+        import("react-dom/client"),
+        import("./ports/02/components/DataMaintenanceModal.tsx"),
+        import("./ports/02/components/ErrorBoundary.tsx"),
+      ])
+        .then(([React, ReactDOM, modalMod, ebMod]) => {
+          const root = ReactDOM.createRoot(container);
+          dataMaintenanceRoot = root;
+          const close = () => {
+            root.unmount();
+            dataMaintenanceRoot = null;
+            container.remove();
+          };
+          root.render(
+            React.createElement(
+              ebMod.ErrorBoundary,
+              { fallback: "数据维护面板加载出错" },
+              React.createElement(modalMod.DataMaintenanceModal, {
+                app: host.app as unknown as App,
+                cacheManager,
+                currentFile,
+                onFixCurrentFile: () => {
+                  void host.checkAndFixCurrentDocument();
+                },
+                onAfterFix: () => {
+                  void host.loadBlocks();
+                },
+                onRunMaintenance: (key: string) => {
+                  switch (key) {
+                    case "selfcheck":
+                      host.showSelfCheckModal();
+                      break;
+                    case "diagnostics":
+                      host.showDiagnosticModal();
+                      break;
+                    case "cleanDirty":
+                      void host
+                        .cleanDirtyBlocks()
+                        .then((n) => new Notice(n > 0 ? `已修复 ${n} 处脏数据` : "未发现脏数据"))
+                        .catch((err) =>
+                          new Notice(`修复脏数据失败：${err instanceof Error ? err.message : String(err)}`),
+                        );
+                      break;
+                    case "pruneGhosts":
+                      void host
+                        .pruneGhostBlocks()
+                        .then((n) => new Notice(n > 0 ? `已清理 ${n} 个幽灵块` : "未发现幽灵块，缓存健康"))
+                        .catch((err) =>
+                          new Notice(`清理幽灵块失败：${err instanceof Error ? err.message : String(err)}`),
+                        );
+                      break;
+                    case "cleanMeta":
+                      void host.cleanLegacyMetadata();
+                      break;
+                    case "posDiag":
+                      host.showPosDiagStats();
+                      break;
+                  }
+                },
+                onClose: close,
+              }),
+            ) as never,
+          );
+        })
+        .catch((e) => {
+          ctx.log(`数据维护面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+          container.remove();
+          new Notice("数据维护面板加载失败，详见运行日志");
+        });
+    },
+    showTagManagementPanel: () => {
+      const containerId = "hb-tag-management-container";
+      if (tagManagementRoot) {
+        tagManagementRoot.unmount();
+        tagManagementRoot = null;
+      }
+      const existing = document.getElementById(containerId);
+      if (existing) existing.remove();
+
+      const container = document.createElement("div");
+      container.id = containerId;
+      document.body.appendChild(container);
+
+      void Promise.all([
+        import("react"),
+        import("react-dom/client"),
+        import("./ports/02/components/TagManagementPanel.tsx"),
+        import("./ports/02/components/ErrorBoundary.tsx"),
+      ])
+        .then(([React, ReactDOM, panelMod, ebMod]) => {
+          const root = ReactDOM.createRoot(container);
+          tagManagementRoot = root;
+          const close = () => {
+            root.unmount();
+            tagManagementRoot = null;
+            container.remove();
+          };
+          root.render(
+            React.createElement(
+              ebMod.ErrorBoundary,
+              { fallback: "标签治理面板加载出错" },
+              React.createElement(panelMod.TagManagementPanel, {
+                app: host.app as unknown as App,
+                // 面板会直接写 `plugin.settings.tagAliases` 再 `saveSettings(plugin, settings)`，
+                // 所以这里传 host 本体：settings 是同一引用，赋值立刻生效。
+                plugin: host,
+                blocks: host.blocks,
+                tagColors: host.settings.tagColors || {},
+                isMobile: Platform.isMobile,
+                onClose: close,
+              } as never),
+            ) as never,
+          );
+        })
+        .catch((e) => {
+          ctx.log(`标签治理面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+          container.remove();
+          new Notice("标签治理面板加载失败，详见运行日志");
+        });
+    },
+    /**
+     * 使用频次。allKeys 的视图部分由命令表里 `kind:"view"` 的条目反推（命令表已覆盖全部
+     * 17 个视图入口），不再手抄一份视图 id —— 两处清单会漂移，而漂移的结果是「从没点过」误报。
+     */
+    showUsageLogModal: () => {
+      const viewKeys = Array.from(
+        new Set(
+          KNOWLEDGE_COMMANDS.filter((s) => s.target.kind === "view").map(
+            (s) => (s.target as { view: string }).view,
+          ),
+        ),
+      ).map((v) => makeKey("view", v));
+      const cmdKeys = KNOWLEDGE_COMMANDS.map((s) => makeKey("cmd", s.id));
+      const allKeys = [...viewKeys, ...cmdKeys];
+      void import("./ports/02/components/UsageLogModal.tsx")
+        .then((m) => {
+          // 只读 `app` 与 `manifest`（usageLogPath 用），传 host 本体即可
+          new m.UsageLogModal(host.app as unknown as App, host, allKeys).open();
+        })
+        .catch((e) => {
+          ctx.log(`使用频次面板打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("使用频次面板加载失败，详见运行日志");
+        });
+    },
+    /**
+     * 清理旧动态元数据（`registerCommands.ts:512-560` 原样重放）：
+     * 先扫描 → 列出将删的行 → `window.confirm` 二次确认 → 逐文件带写锁精确删，
+     * 写前重读比对基线（确认框期间用户可能正在编辑）。
+     */
+    cleanLegacyMetadata: async () => {
+      const app = host.app as unknown as App;
+      const files = app.vault.getMarkdownFiles();
+      const targets: Array<{ file: TFile; hits: LegacyMetaHit[]; cleaned: string; original: string }> = [];
+      let totalHits = 0;
+      for (const file of files) {
+        if (!(file instanceof TFile)) continue;
+        let content: string;
+        try {
+          content = await app.vault.read(file);
+        } catch {
+          continue;
+        }
+        const { cleaned, hits } = stripLegacyDynamicMetadata(content);
+        if (hits.length === 0) continue;
+        // 清理后整篇为空 → 不写（绝不能把用户的笔记清成空文件）
+        if (cleaned.trim() === "") continue;
+        targets.push({ file, hits, cleaned, original: content });
+        totalHits += hits.length;
+      }
+      if (targets.length === 0) {
+        new Notice("未发现旧版动态元数据，无需清理");
+        return;
+      }
+      const preview = targets
+        .slice(0, 8)
+        .map((t) => `${t.file.path}：${t.hits[0].line.trim()}`)
+        .join("\n");
+      const ok = window.confirm(
+        `将清理 ${targets.length} 个文件中的 ${totalHits} 行旧版动态元数据。\n\n` +
+          "只删除形如 [copied:: 3] 的整行（插件旧版写入的机器值），" +
+          "不会动你手写的其它行，也不会碰引用块里的 [xxx:: ...]。\n\n" +
+          `将被删除的行（最多列 8 条）：\n${preview}\n\n确认继续？`,
+      );
+      if (!ok) {
+        new Notice("已取消清理");
+        return;
+      }
+      let cleanedCount = 0;
+      let skipped = 0;
+      for (const t of targets) {
+        try {
+          await withFileWriteLock(t.file.path, async () => {
+            const now = await app.vault.read(t.file);
+            if (now !== t.original) {
+              skipped += 1;
+              return;
+            }
+            await app.vault.modify(t.file, t.cleaned);
+            cleanedCount += 1;
+          });
+        } catch (e) {
+          ctx.log(`清理旧元数据失败（${t.file.path}）：${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      new Notice(
+        `已清理 ${cleanedCount} 个文件中的旧动态元数据（共 ${totalHits} 行）` +
+          (skipped ? ` · ${skipped} 个文件在确认期间被修改，已跳过` : ""),
+        8000,
+      );
+    },
+    /** 定位诊断统计（`main.tsx:4290`）：只读计数 + 失败明细点行跳文档 */
+    showPosDiagStats: () => {
+      // 字面量阶段 host 的类型是 Omit<…, keyof RenderHostMembers>（渲染域由 Object.assign 补齐），
+      // 这里要读 posDiag 计数/明细，必须先宽化成完整门面。
+      const rh = host as unknown as LegacyKnowledgeHost;
+      const d = rh.getPosDiagSnapshot();
+      const lines: string[] = [];
+      lines.push("=== 定位诊断统计 (P0) ===");
+      const comparable = d.total - d.mcNull - d.mcNoBlocks - d.mcMiss;
+      lines.push(`采样样本(本会话 posAtDOM 成功解析的 callout): ${d.total}`);
+      lines.push(`可对比(在 metadataCache.blocks 中找到该锚点): ${comparable}`);
+      lines.push(`锚点行不一致(posAtDOM≠metadataCache): ${d.mismatch}`);
+      lines.push(`metadataCache 缓存缺失(已解析id不在blocks中): ${d.mcMiss}`);
+      lines.push(`textContent(400字符)兜底命中(posAtDOM 完全失败): ${d.textFallback}`);
+      lines.push(`解析失败(posAtDOM窗口与textContent均无锚点): ${d.fail}`);
+      lines.push(`metadataCache 缓存未就绪(getFileCache=null): ${d.mcNull}`);
+      lines.push(`文件无 blocks 属性: ${d.mcNoBlocks}`);
+      let verdict: string;
+      if (d.total === 0) {
+        verdict = "⚠️ 本会话尚未采集样本：请打开/滚动过含高亮块的文档后重试。";
+      } else if (d.mcNull > 0) {
+        verdict = `🟠 ${d.mcNull} 次 metadataCache 未就绪(getFileCache=null)，属时序问题，需等 resolved 或 await 单文件重扫后再取。可对比 ${comparable} 次。`;
+      } else if (d.mcMiss > 0 || d.mcNoBlocks > 0) {
+        verdict = `🔴 ${d.mcMiss + d.mcNoBlocks} 次锚点未进 metadataCache.blocks（id键缺失/无blocks）。需确认块锚点为何未被索引。可对比 ${comparable} 次。`;
+      } else if (d.fail > 0) {
+        verdict = `🔴 出现 ${d.fail} 次解析彻底失败（posAtDOM窗口+textContent均无锚点）→ 即大库"id缺失"根因。`;
+      } else if (d.mismatch === 0 && d.textFallback === 0) {
+        verdict = `✅ ${comparable} 次对比 posAtDOM 与 metadataCache.blocks 完全一致，当前定位稳定。`;
+      } else if (d.mismatch > 0) {
+        verdict = `🔴 已出现 ${d.mismatch} 次锚点行偏差，posAtDOM 估算不可靠。`;
+      } else {
+        verdict = `🟠 已 ${d.textFallback} 次命中脆弱兜底路径(textContent)。`;
+      }
+      lines.push("");
+      lines.push(verdict);
+      const report = lines.join("\n");
+
+      const modal = new Modal(host.app as unknown as App);
+      modal.titleEl.setText("定位诊断统计 (P0)");
+      const pre = modal.contentEl.createEl("pre", { text: report });
+      pre.style.cssText =
+        "white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto;font-size:13px;background:var(--background-secondary);padding:8px;border-radius:6px;";
+      const errors = rh.getPosDiagErrors();
+      if (errors.length > 0) {
+        const errWrap = modal.contentEl.createDiv();
+        errWrap.style.cssText = "margin-top:12px;";
+        const h = errWrap.createEl("div", { text: `无法解析的高亮块（${errors.length} 个，点击定位）` });
+        h.style.cssText = "font-weight:600;margin-bottom:6px;color:var(--text-error);";
+        errors
+          .slice()
+          .reverse()
+          .forEach((it) => {
+            const row = errWrap.createDiv();
+            row.style.cssText =
+              "display:flex;gap:6px;align-items:baseline;padding:4px 6px;margin-bottom:4px;border:1px solid var(--background-modifier-border);border-radius:6px;cursor:pointer;background:var(--background-secondary);";
+            const loc = it.line != null ? "行 " + (it.line + 1) : "行未知";
+            const fname = (it.file || "").split("/").pop();
+            const a = row.createEl("span", { text: fname + " · " + loc });
+            a.style.cssText =
+              "flex:0 0 auto;color:var(--text-accent);font-weight:600;white-space:nowrap;";
+            const b = row.createEl("span", { text: it.text ? "「" + it.text + "」" : "（无文本内容）" });
+            b.style.cssText =
+              "flex:1 1 auto;color:var(--text-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+            row.addEventListener("click", () => {
+              void host.openFileAtLine(it.file, it.line != null ? it.line : undefined);
+              modal.close();
+            });
+            row.addEventListener("mouseenter", () => {
+              row.style.background = "var(--background-modifier-hover)";
+            });
+            row.addEventListener("mouseleave", () => {
+              row.style.background = "var(--background-secondary)";
+            });
+          });
+      }
+      modal.open();
+    },
+    /**
+     * 迁移旧标签（`main.tsx:301`）：只在 callout 末尾 `^id` 行前补一行 `> #tag1 #tag2`。
+     * 文档写入后 vault 的 modify 事件会触发重扫，原生标签自动回填 block.tags，无需手动持久化。
+     */
+    migrateLegacyTags: async () => {
+      const app = host.app as unknown as App;
+      let migrated = 0;
+      let skipped = 0;
+      for (const block of host.blocks) {
+        if (safeTags(block).length === 0) continue;
+        const file = app.vault.getAbstractFileByPath(block.filePath);
+        if (!(file instanceof TFile)) {
+          skipped += 1;
+          continue;
+        }
+        let fileContent: string;
+        try {
+          fileContent = await app.vault.read(file);
+        } catch {
+          skipped += 1;
+          continue;
+        }
+        const lines = fileContent.split("\n");
+        const idLine = lines.findIndex((l) => l.trim() === `^${block.id}`);
+        if (idLine < 0) {
+          skipped += 1;
+          continue;
+        }
+        const calloutText = lines.slice(0, idLine).join("\n");
+        const existing = new Set(
+          (calloutText.match(/#[^\s#]+/g) || []).map((t) => t.slice(1).toLowerCase()),
+        );
+        const missing = safeTags(block).filter((t) => !existing.has(t.toLowerCase()));
+        if (missing.length === 0) continue;
+        const tagLine = "> " + missing.map((t) => "#" + t).join(" ");
+        const newLines = [...lines.slice(0, idLine), tagLine, ...lines.slice(idLine)];
+        try {
+          await withFileWriteLock(file.path, async () => {
+            await app.vault.modify(file, newLines.join("\n"));
+          });
+          migrated += 1;
+        } catch {
+          skipped += 1;
+        }
+      }
+      await host.refreshViews();
+      new Notice(
+        `已迁移 ${migrated} 个高亮块的标签到文档${skipped ? `（${skipped} 个跳过）` : ""}`,
+      );
+    },
+    /** 一键检查并修复当前文档（`main.tsx:1564` 原样重放，DOM 统计两份口径都在） */
+    checkAndFixCurrentDocument: async () => {
+      const rh = host as unknown as LegacyKnowledgeHost;
+      const app = host.app as unknown as App;
+      const file = app.workspace.getActiveFile();
+      if (!file || file.extension !== "md") {
+        new Notice("当前没有打开的 Markdown 笔记");
+        return;
+      }
+      const normalizedPath = normalizePath(file.path);
+      const collect = (): HTMLElement[] =>
+        (Array.from(document.querySelectorAll('.callout[data-callout^="highlight-"]')) as HTMLElement[]).filter(
+          (c) => {
+            const f = rh.resolveFileFromCalloutEl(c);
+            return f && normalizePath(f.path) === normalizedPath;
+          },
+        );
+      const stat = (list: HTMLElement[]) => {
+        let missing = 0;
+        let mismatch = 0;
+        for (const c of list) {
+          if (!c.dataset.blockId) {
+            missing += 1;
+            continue;
+          }
+          try {
+            const realId = rh.resolveCalloutBlockId(c).id;
+            if (realId && c.dataset.blockId !== realId) mismatch += 1;
+          } catch (e) {
+            ctx.log(`[checkAndFix] 校验 blockId 失败：${e instanceof Error ? e.message : String(e)}`);
+          }
+        }
+        return { missing, mismatch };
+      };
+
+      const docCallouts = collect();
+      const total = docCallouts.length;
+      const before = stat(docCallouts);
+      const cacheCount = host.blocks.filter((b) => b.filePath === normalizedPath).length;
+      let scanCount = 0;
+      try {
+        const scanned = await scanSingleFile(host as unknown as Plugin, file);
+        scanCount = scanned.length;
+      } catch (e) {
+        ctx.log(`[checkAndFix] 扫描失败：${e instanceof Error ? e.message : String(e)}`);
+      }
+      let fixed = 0;
+      try {
+        fixed = await rh.recalibrateRenderedCallouts(normalizedPath);
+      } catch (e) {
+        ctx.log(`[checkAndFix] 重校准失败：${e instanceof Error ? e.message : String(e)}`);
+      }
+      let refreshed = false;
+      if (before.missing > 0 || before.mismatch > 0 || scanCount !== cacheCount) {
+        try {
+          await refreshSingleFile(rh, file);
+          refreshed = true;
+        } catch (e) {
+          ctx.log(`[checkAndFix] 单文件重扫失败：${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      const after = stat(collect());
+      const summary = [
+        `《${file.name}》高亮块检查`,
+        `DOM 高亮块：${total} 个`,
+        `缺失 blockId：${before.missing} → ${after.missing} 个`,
+        `blockId 错位：${before.mismatch} → ${after.mismatch} 个`,
+        `缓存/扫描：${cacheCount} / ${scanCount}`,
+        `即时修复：${fixed} 个`,
+        refreshed ? "已刷新文件缓存" : "缓存无需刷新",
+      ].join("\n");
+      new Notice(summary, 8000);
+      ctx.log(`02 当前文档检查/修复：\n${summary}`);
+      host.showDataMaintenancePanel();
+    },
   } ;
+
+  /**
+   * legacy `main.tsx:1660 #refreshFile`：只重扫一个文件，按 diff 合并进 blocks。
+   *
+   * 三处如实差异（都不影响块数据本身）：
+   * ① legacy 用 `updateFileMetadata` 把内容/标签/主题写回 callout 的 JSON 元数据 —— 该写面合一来未接，只记日志；
+   * ② legacy 走 `dirtyFilePaths + scheduleCacheSave` 节流写，合一没有增量脏路径，改整份落盘（与 rescanBlocks 同）；
+   * ③ legacy 定向补刷 `sidebarView`，合一的侧栏视图靠 changeBus 自订阅，广播即可。
+   * 「四类真实变化都没有就直接返回」这条早退原样保留 —— 它是统计视图不闪的根因。
+   */
+  async function refreshSingleFile(h: LegacyKnowledgeHost, file: TFile): Promise<void> {
+    if (file.extension !== "md") return;
+    const newBlocks = await scanSingleFile(h as unknown as Plugin, file);
+    const normalizedFilePath = normalizePath(file.path);
+    const fileBlocks = h.blocks.filter((b) => b.filePath === normalizedFilePath);
+    const fileBlockIds = new Set(fileBlocks.map((b) => b.id));
+    const newBlockIds = new Set(newBlocks.map((b) => b.id));
+
+    const removedBlocks = fileBlocks.filter((b) => !newBlockIds.has(b.id));
+    const addedBlocks = newBlocks.filter((b) => !fileBlockIds.has(b.id));
+    const updatedBlocks = newBlocks.filter((b) => fileBlockIds.has(b.id));
+
+    const blocksToUpdate: Array<{ old: HighlightBlock; new: HighlightBlock }> = [];
+    for (const nb of updatedBlocks) {
+      const ob = fileBlocks.find((b) => b.id === nb.id);
+      if (!ob) continue;
+      const changed =
+        ob.content !== nb.content ||
+        JSON.stringify(ob.tags) !== JSON.stringify(nb.tags) ||
+        ob.theme !== nb.theme ||
+        ob.title !== nb.title;
+      if (changed) blocksToUpdate.push({ old: ob, new: nb });
+    }
+
+    if (removedBlocks.length === 0 && addedBlocks.length === 0 && blocksToUpdate.length === 0) return;
+
+    const now = Date.now();
+    const updatedBlockIds = new Set(blocksToUpdate.map((b) => b.new.id));
+    h.blocks = h.blocks
+      .filter((b) => !removedBlocks.some((r) => r.id === b.id))
+      .map((b) => {
+        const updated = updatedBlocks.find((u) => u.id === b.id);
+        if (updated) {
+          const oldBlock = fileBlocks.find((o) => o.id === b.id);
+          const shouldUpdateTime = updatedBlockIds.has(b.id);
+          return {
+            ...oldBlock,
+            content: updated.content,
+            tags: updated.tags,
+            theme: updated.theme,
+            title: updated.title,
+            updatedAt: shouldUpdateTime ? now : oldBlock?.updatedAt || b.updatedAt,
+          };
+        }
+        return b;
+      })
+      .concat(addedBlocks) as HighlightBlock[];
+
+    if (blocksToUpdate.length > 0) {
+      ctx.log(
+        `[refreshFile] 元数据写回未接：${blocksToUpdate.length} 个块的 JSON 元数据跳过（正文已是最新，合一下次全量扫描会重建）`,
+      );
+    }
+
+    h.dataVersion += 1;
+    await saveAllBlocksToCache(h.blocks);
+    emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.refreshSingleFile" });
+    await h.updateViews();
+
+    try {
+      await h.recalibrateRenderedCallouts(normalizedFilePath);
+    } catch (e) {
+      ctx.log(`[refreshFile] 重校准失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   // 计划引用的文档侧标签同步（`main.tsx:3006` 的私有方法体）。
   // 写锁是必须的：勾选/取消会改正文，与编辑器自动保存并发时 process 的读-改-写会互相覆盖，
@@ -1022,6 +1558,12 @@ export function createLegacyKnowledgeHost(
       },
       editBlock: (blockId) => host.editBlock(blockId),
       getEditorPort: () => services.editor ?? null,
+      // M3-73：主题模板选择器（文档内「更多操作 → 设置主题模板」）的写面，全部转 host 既有实现
+      createTheme: (name, color, templateId) => host.createTheme(name, color, templateId),
+      updateThemeColor: (name, color) => host.updateThemeColor(name, color),
+      updateThemeSkin: (name, scope, skinId) => host.updateThemeSkin(name, scope, skinId),
+      retitleCalloutTheme: (blockId, theme, silent) => host.retitleCalloutTheme(blockId, theme, silent),
+      refreshViews: () => host.refreshViews(),
     }),
   );
 

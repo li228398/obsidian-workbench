@@ -647,6 +647,11 @@ let inboxProbe = "";
 let streamStrataProbe = "";
 // M3-72：主视图切换菜单项数（14 = TAB_VIEWS 全量，少一项就是 facade 缺方法）
 let viewSwitcherProbe = "";
+// M3-73：两个挂 body 的面板 + 两个只读 Modal 的开合结果
+let dataMaintenanceProbe = "";
+let tagManagementProbe = "";
+let usageLogProbe = "";
+let posDiagProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1032,6 +1037,14 @@ async function main() {
     "highlight-blocks-focus-search",
     "highlight-blocks-export-snapshot",
     "highlight-blocks-export-doc-full",
+    // M3-73 02 收尾七条（面板 / 模态 / 维护动作）
+    "highlight-blocks-check-and-fix-current",
+    "highlight-blocks-pos-diag",
+    "highlight-blocks-migrate-tags",
+    "highlight-blocks-data-maintenance",
+    "highlight-blocks-tag-management",
+    "highlight-blocks-clean-metadata",
+    "highlight-blocks-show-usage",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1288,6 +1301,60 @@ async function main() {
   // 两条导出（export-snapshot / export-doc-full）故意不实跑：它们会真的写「高亮块镜像/」
   // 目录到测试库里（含全文与快照文件）。冒烟不许改用户库，只断言命令已注册。
 
+  // M3-73：数据维护 / 标签治理两个「挂 body」的面板。链是
+  // 「命令 → host.showXxxPanel → 动态 import 组件 → ReactDOM.createRoot(容器).render」。
+  // 两个容器 id 照抄 legacy，所以直接按 id 断言「真的挂上去了且没落进 ErrorBoundary」。
+  // 不点面板里的动作按钮：修复/清理都会真写文件。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-data-maintenance");
+    await settle(600);
+    const dmEl = window.document.getElementById("hb-data-maintenance-container");
+    const dmText = (dmEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (!dmEl) errors.push("数据维护：命令点了没挂容器（#hb-data-maintenance-container 不存在）");
+    else if (!dmText) errors.push("数据维护：容器挂上了但内容为空（React 根没渲染）");
+    else if (dmText.includes("加载出错")) errors.push("数据维护面板落进了 ErrorBoundary");
+    else dataMaintenanceProbe = dmText.slice(0, 40);
+    dmEl?.remove();
+  } catch (e) {
+    errors.push(`数据维护面板抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-tag-management");
+    await settle(600);
+    const tmEl = window.document.getElementById("hb-tag-management-container");
+    const tmText = (tmEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (!tmEl) errors.push("标签治理：命令点了没挂容器（#hb-tag-management-container 不存在）");
+    else if (!tmText) errors.push("标签治理：容器挂上了但内容为空（React 根没渲染）");
+    else if (tmText.includes("加载出错")) errors.push("标签治理面板落进了 ErrorBoundary");
+    else tagManagementProbe = tmText.slice(0, 40);
+    tmEl?.remove();
+  } catch (e) {
+    errors.push(`标签治理面板抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-73：使用频次 / 定位诊断统计（两条原生 Modal）。都只读：一个读 usage-log.json
+  // （不存在就当空表），一个读本会话 posDiag 计数（冒烟没渲染过文档 → 全 0，走「尚未采集样本」分支）。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-show-usage");
+    await settle(500);
+    const usageText = (window.document.body.textContent ?? "").replace(/\s+/g, " ");
+    if (!usageText.includes("使用频次")) errors.push("使用频次命令点了没开面板");
+    else usageLogProbe = "已开";
+    window.document.querySelectorAll(".modal-container").forEach((n) => n.remove());
+  } catch (e) {
+    errors.push(`使用频次面板抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-pos-diag");
+    await settle(300);
+    const diagText = (window.document.body.textContent ?? "").replace(/\s+/g, " ");
+    if (!diagText.includes("定位诊断统计")) errors.push("定位诊断统计命令点了没开面板");
+    else posDiagProbe = "已开";
+    window.document.querySelectorAll(".modal-container").forEach((n) => n.remove());
+  } catch (e) {
+    errors.push(`定位诊断统计抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
   for (const id of ids) {
@@ -1494,6 +1561,10 @@ main()
   if (inboxProbe) console.log(`[smoke] 02 收件箱：${inboxProbe}`);
   if (streamStrataProbe) console.log(`[smoke] 02 溪流与地层：${streamStrataProbe}`);
   if (viewSwitcherProbe) console.log(`[smoke] 02 主视图切换：${viewSwitcherProbe}`);
+  if (dataMaintenanceProbe) console.log(`[smoke] 02 数据维护面板：${dataMaintenanceProbe}`);
+  if (tagManagementProbe) console.log(`[smoke] 02 标签治理面板：${tagManagementProbe}`);
+  if (usageLogProbe) console.log(`[smoke] 02 使用频次：${usageLogProbe}`);
+  if (posDiagProbe) console.log(`[smoke] 02 定位诊断统计：${posDiagProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

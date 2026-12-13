@@ -12,7 +12,7 @@
 // 本域只做一件事：把那些 `plugin.xxx` 补齐，语义逐句照 legacy `main.tsx`，
 // 差异只在「拿 App / 拿 blocks / 打开视图」的方式（走门面与 navigate，不持真 App）。
 
-import { Notice, TFile, type App } from "obsidian";
+import { Notice, TFile, normalizePath, type App } from "obsidian";
 import type { KnowledgeAppPort, KnowledgeEditorPort } from "./public.ts";
 import type { HighlightBlock, PluginSettings } from "./ports/02/types.ts";
 import { recordDiagnostic } from "./ports/02/services/diagnosticService.ts";
@@ -46,6 +46,16 @@ export interface RenderHostDeps {
   editBlock(blockId: string): Promise<void>;
   /** 编辑器侧注册通道（缺省时渲染管线整条不挂，单测/冒烟不必造 Plugin） */
   getEditorPort(): KnowledgeEditorPort | null;
+  /** 主题模板选择器要的写面（host 已接，缺省时本域只提示不弹窗） */
+  createTheme?(
+    name: string,
+    color: string,
+    templateId?: number,
+  ): Promise<{ success: boolean; message: string }>;
+  updateThemeColor?(name: string, color: string): Promise<{ success: boolean; message: string }>;
+  updateThemeSkin?(name: string, scope: "view" | "doc", skinId: number | null): Promise<void>;
+  retitleCalloutTheme?(blockId: string, newTheme: string, silent?: boolean): Promise<void>;
+  refreshViews?(): Promise<void>;
 }
 
 /** 渲染域补到 host 上的成员（MarkdownProcessors 里 `plugin.xxx` 的逐个对应） */
@@ -81,6 +91,16 @@ export interface RenderHostMembers {
   setSafeTimeout(fn: () => void, ms: number): number;
   scanBlocks(): Promise<void>;
   pushPosDiagError(file: string, line: number | null, text: string): void;
+  /**
+   * legacy `main.tsx#recalibrateRenderedCallouts`：遍历已渲染 callout，
+   * 按源文件真实 `^hl-` 锚点重校准 `dataset.blockId`，修「多 callout 一律定位到第一个块」。
+   * 只改 DOM 上的 id 与元数据小条，不碰 blocks / 缓存。
+   */
+  recalibrateRenderedCallouts(targetPath?: string): Promise<number>;
+  /** 定位诊断计数快照（legacy `_posDiag`；错误明细由 recordDiagnostic 落在日志） */
+  getPosDiagSnapshot(): PosDiagState;
+  /** 定位失败明细（legacy `_posDiagErrors`，诊断面板点行跳文档用；只留最近 50 条） */
+  getPosDiagErrors(): Array<{ file: string; line: number | null; text: string }>;
 }
 
 /** 定位链的累计诊断（与 legacy `_posDiag` 同口径，只记账不外抛） */
@@ -94,9 +114,15 @@ const posDiag: PosDiagState = {
   fail: 0,
 };
 
+/** 定位失败的明细上限：同一篇坏文档能刷出成百条，诊断面板只要「最近的一批」 */
+const POS_DIAG_ERROR_LIMIT = 50;
+const posDiagErrors: Array<{ file: string; line: number | null; text: string }> = [];
+
 export function createRenderHostMembers(deps: RenderHostDeps): RenderHostMembers {
   const pushPosDiagError = (file: string, line: number | null, text: string): void => {
     posDiag.fail += 1;
+    posDiagErrors.push({ file, line, text });
+    if (posDiagErrors.length > POS_DIAG_ERROR_LIMIT) posDiagErrors.shift();
     recordDiagnostic(
       "warn",
       `[locator] 取不到块 id：${file}${line === null ? "" : ` L${line}`} ${text.slice(0, 80)}`,
@@ -430,6 +456,38 @@ export function createRenderHostMembers(deps: RenderHostDeps): RenderHostMembers
     }
   };
 
+  /**
+   * legacy `recalibrateRenderedCallouts`：源文件=真相。
+   * 逐 callout 用 posAtDOM 取源行再向下扫首个严格 `^hl-` 锚点（排除正文 `[[#^...]]` 引用污染），
+   * 与 DOM 上 `dataset.blockId` 比对，不一致就改 id + 刷元数据小条。
+   */
+  const recalibrateRenderedCallouts = async (targetPath?: string): Promise<number> => {
+    const app = deps.app as unknown as App;
+    const callouts = Array.from(
+      document.querySelectorAll('.callout[data-callout^="highlight-"]'),
+    ) as HTMLElement[];
+    const target = targetPath ? normalizePath(targetPath) : null;
+    let fixed = 0;
+    for (const callout of callouts) {
+      const file = resolveFileFromCalloutEl(app, callout) ?? deps.app.workspace.getActiveFile();
+      if (!file) continue;
+      if (target && normalizePath(file.path) !== target) continue;
+      const realId = locResolveCalloutBlockId(app, callout, undefined, locatorDiag).id;
+      if (!realId) continue;
+      if (callout.dataset.blockId !== realId) {
+        callout.dataset.blockId = realId;
+        fixed += 1;
+      }
+      const meta = callout.querySelector('.hl-callout-meta') as HTMLElement | null;
+      if (meta) {
+        meta.dataset.blockId = realId;
+        updateRefBadge(meta, realId);
+      }
+      ensureCalloutMeta(callout, realId);
+    }
+    return fixed;
+  };
+
   const members: RenderHostMembers = {
     registerMarkdownPostProcessor: (cb) => {
       const port = deps.getEditorPort();
@@ -492,12 +550,65 @@ export function createRenderHostMembers(deps: RenderHostDeps): RenderHostMembers
       new Notice("编辑模态未接，已定位到块所在笔记，可直接编辑 callout");
       void deps.editBlock(block.id);
     },
-    showThemeTemplateModal: () => {
-      new Notice("主题模板选择器（ThemeTemplatePickerModal）未搬，暂用 callout 类型名换主题：改 `> [!highlight-主题]` 即可");
+    /**
+     * legacy `ModalControllers.showThemeTemplateModal`：M3-73 起搬了真的
+     * `ThemeTemplatePickerModal`（含 ThemeCombobox / ErrorBoundary），这里按原文重放：
+     * 当前块主题不在主题表里时补一条占位，避免选择器显示空白。
+     */
+    showThemeTemplateModal: (block) => {
+      const deps4 = deps;
+      if (
+        !deps4.createTheme ||
+        !deps4.updateThemeColor ||
+        !deps4.updateThemeSkin ||
+        !deps4.retitleCalloutTheme
+      ) {
+        new Notice("主题模板选择器未接线（缺 host 主题写面）");
+        return;
+      }
+      const themes = (deps.getSettings().themes || []).slice() as Array<{
+        name: string;
+        color?: string;
+      }>;
+      if (block.theme && !themes.some((t) => t.name === block.theme)) {
+        themes.push({ name: block.theme, color: "#8b5cf6" });
+      }
+      void import("./ports/02/components/ThemeTemplatePickerModal.tsx")
+        .then((m) => {
+          const modal = new m.ThemeTemplatePickerModal(deps.app as unknown as App, {
+            app: deps.app as unknown as App,
+            currentTheme: block.theme,
+            themes: themes as never,
+            onCreateTheme: (n, c, t) => deps4.createTheme!(n, c, t),
+            onUpdateThemeColor: (n, c) => {
+              void deps4
+                .updateThemeColor!(n, c)
+                .then(() => deps4.refreshViews?.())
+                .catch(() => undefined);
+            },
+            onUpdateThemeTemplate: (n, t) => {
+              void deps4
+                .updateThemeSkin!(n, "doc", t)
+                .then(() => deps4.refreshViews?.())
+                .catch(() => undefined);
+            },
+            onApplyTheme: (name) => {
+              void deps4.retitleCalloutTheme!(block.id, name);
+            },
+          });
+          modal.open();
+        })
+        .catch((e) => {
+          deps.log(`主题模板选择器打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("主题模板选择器打开失败，详见控制台");
+        });
     },
     setSafeTimeout: (fn, ms) => window.setTimeout(fn, ms),
     scanBlocks: () => deps.reloadBlocks(),
     pushPosDiagError,
+    recalibrateRenderedCallouts,
+    getPosDiagSnapshot: () => ({ ...posDiag }),
+    getPosDiagErrors: () => posDiagErrors.slice(),
   };
 
   return members;
