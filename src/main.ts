@@ -120,7 +120,11 @@ export default class WorkbenchPlugin extends Plugin {
       },
     };
     this.host.register(
-      createChangelogModule({ appPort: createChangelogAppPort(this.app), editor: changelogEditor }),
+      createChangelogModule({
+        appPort: createChangelogAppPort(this.app),
+        editor: changelogEditor,
+        manifest: { id: this.manifest.id, version: this.manifest.version },
+      }),
     );
     // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App
     // M3-53：五个 CM6 扩展同样要走 Plugin 生命周期，编辑器通道在这里造好递进去

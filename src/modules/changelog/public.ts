@@ -60,6 +60,11 @@ export interface ChangelogAppPort {
     getMarkdownFiles(): TFile[];
     cachedRead(file: TFile): Promise<string>;
     getAbstractFileByPath(path: string): TAbstractFile | null;
+    /**
+     * 库名（M3-84 增）：`copyDiagnosticsBundle` 的 env 段要报"哪个库"，
+     * 脱敏后只报名字不带路径。只读元信息。
+     */
+    getName(): string;
     on(name: string, callback: (file: TAbstractFile, oldPath?: string) => unknown, ctx?: unknown): EventRef;
     /**
      * ── 笔记写面（M3-16 起开放，**本模块第一次能改用户笔记**）──
@@ -86,6 +91,12 @@ export interface ChangelogAppPort {
   };
   readonly metadataCache: {
     getFileCache(file: TFile): unknown;
+    /**
+     * 全库标签表（M3-84 增）：异常标签清理靠 `metadataCache.getTags()` 拿 `{#标签: 次数}`。
+     * 旧件写的是 `(metadataCache as any).getTags` 探测 —— **缺了不报错，返回 `{}`**，
+     * 于是「清理异常标签」永远显示"暂无可疑项"，是标准的假功能形态。这里给真的。
+     */
+    getTags?(): Record<string, number>;
     fileToLinktext(file: TFile, sourcePath: string, omitMdExtension?: boolean): string;
     /**
      * 订阅元数据变化（M3-16 加）：卡片工作台靠 `metadataCache.on("changed")` 决定"这张卡要不要重画"
@@ -180,6 +191,7 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
         writeBinary: (path, data) => app.vault.adapter.writeBinary(path, data),
       },
       getMarkdownFiles: () => app.vault.getMarkdownFiles(),
+      getName: () => app.vault.getName(),
       cachedRead: (file) => app.vault.cachedRead(file),
       getAbstractFileByPath: (path) => app.vault.getAbstractFileByPath(path),
       // ── M3-16 写面：全部直通 Obsidian 原生 API，门面不自己做任何路径判断/兜底 ──
@@ -199,6 +211,11 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
     },
     metadataCache: {
       getFileCache: (file) => app.metadataCache.getFileCache(file),
+      // `getTags` 不在 Obsidian 的公开类型里（社区常用内部 API），这里收窄成"读全库标签计数"
+      getTags: () =>
+        (
+          app.metadataCache as unknown as { getTags?: () => Record<string, number> }
+        ).getTags?.() ?? {},
       fileToLinktext: (file, sourcePath, omitMdExtension) =>
         app.metadataCache.fileToLinktext(file, sourcePath, omitMdExtension),
       on: (name, callback, ctx) =>
@@ -309,4 +326,10 @@ export interface ChangelogServices {
   readonly appPort: ChangelogAppPort;
   /** M3-48：编辑器侧注册通道；缺省时编辑器侧能力一律不挂（视图侧不受影响） */
   readonly editor?: ChangelogEditorPort;
+  /**
+   * 插件自身标识（M3-84 增）：`copyDiagnosticsBundle` 要报 pluginId / version，
+   * 搬迁件读的是 `this.manifest.id|version`，合一里没有 manifest 句柄，由装配根给两个字符串。
+   * 缺省时诊断包这两栏写 unknown，不阻塞其它能力。
+   */
+  readonly manifest?: { readonly id: string; readonly version: string };
 }

@@ -22,7 +22,8 @@ const { DEFAULT_NUMBERING_CONFIG } = await import("../modules/changelog/ports/01
 const KINDS = ["toggle", "text", "textarea", "number", "slider", "dropdown", "color", "button"];
 
 function makeStore(): InstanceType<typeof SettingsStore> {
-  return new SettingsStore({}, [CHANGELOG_SETTINGS_SECTION], async () => {});
+  // `SettingsData` 要 schemaVersion + modules；空表就是"全走 schema 默认"，正是运行期首次安装的样子
+  return new SettingsStore({ schemaVersion: 1, modules: {} } as never, [CHANGELOG_SETTINGS_SECTION], async () => {});
 }
 
 /** 真 store 包一层，默认值走 schema 回落 —— 与运行期 `ctx.settings` 的行为一致 */
@@ -35,7 +36,8 @@ function makeCtx(store: InstanceType<typeof SettingsStore>) {
   } as never;
 }
 
-function makeHost(overrides: Record<string, unknown> = {}) {
+/** 宿主替身：`as never` 会让 `host.settings` 退化成 never，这里用 any 保真形状 */
+function makeHost(overrides: Record<string, unknown> = {}): any {
   return {
     settings: {
       autoOrganize: {
@@ -45,7 +47,7 @@ function makeHost(overrides: Record<string, unknown> = {}) {
       },
       ...overrides,
     },
-  } as never;
+  };
 }
 
 test("设置区：id 为 changelog，6 项，key 唯一且全是小写连字符", () => {

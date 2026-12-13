@@ -23,6 +23,17 @@ export class WorkspaceLeaf {}
 // 但 ESM 静态导入会校验具名导出，缺它整个渲染域单测都加载不了。
 export class Editor {}
 export class Modal {}
+// M3-84：诊断包用 `Platform.isMobile/isWin/...`（值导入，且是对象不是类）。
+// 桌面 Windows 的取值，与 smoke 替身保持同一套口径。
+export const Platform = {
+  isMobile: false,
+  isDesktop: true,
+  isIosApp: false,
+  isAndroidApp: false,
+  isMacOS: false,
+  isWin: true,
+  isLinux: false,
+};
 export class ItemView {}
 export class Vault {}
 export class MetadataCache {}

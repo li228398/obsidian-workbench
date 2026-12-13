@@ -55,6 +55,10 @@ import { registerChangelogModalCommands } from "./modal-commands.ts";
 import { registerChangelogCurationCommands } from "./curation-commands.ts";
 import { registerChangelogOrganizeCommands } from "./organize-commands.ts";
 import { registerChangelogEditorCommands } from "./editor-commands.ts";
+import {
+  CHANGELOG_DIAGNOSTIC_COMMANDS,
+  registerChangelogDiagnosticCommands,
+} from "./diagnostic-commands.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -77,7 +81,7 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       // 01 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`saveSettings` 映射到内核的桶
       // M3-77：装配同时产出快照后端（`backend`），它的 `dispose()` 必须挂进下面的 disposers，
       // 否则卸载后 vault 事件还在、`ensureBaseline` 的 debounce 还活着，实机重载会看到重复写入。
-      const { host, backend } = createLegacyChangelogHost(ctx, services.appPort, services.editor);
+      const { host, backend } = createLegacyChangelogHost(ctx, services.appPort, services.editor, services.manifest);
       disposers.push(() => backend.dispose());
 
       // M3-83：设置区的值在"读的那一刻"投影到宿主（编号根等），见 bindSettingsProjection 的注释
@@ -433,6 +437,17 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           },
         );
         ctx.log(`命令就位 · 01 编辑器侧 ${registeredEditor} 条`);
+
+        /**
+         * 第八段 · M3-84：诊断与使用日志 3 条 + 异常清理 2 条里的 4 条。
+         *
+         * `diagnose-view-switcher` **不在这里**：它挂在 `side-switcher.ts` 上，而那份文件静态依赖
+         * `FunctionMenuModal`（38.8KB）。P3 要重做头部外壳，现在搬等于做两遍 —— 不注册、不造假入口。
+         * 其余三条与两条清理的依赖都已在仓（usage-log / tag-clean / diagnostics 本批搬入，
+         * fileLock / swallow / modal-shell / empty-state / catalog / bulk-props / prop-clean 早已在位）。
+         */
+        registerChangelogDiagnosticCommands(host, ctx, editorPort);
+        ctx.log(`命令就位 · 01 诊断与清理 ${CHANGELOG_DIAGNOSTIC_COMMANDS.length} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

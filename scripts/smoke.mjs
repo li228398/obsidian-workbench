@@ -1368,8 +1368,55 @@ async function main() {
       errors.push(`01 编辑器命令 toggle-doc-underline 执行即报错：${String(e)}`);
     }
   }
-  // 01 侧合计 90 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
-  //                   + 编号整理与领域 10 + 编辑器侧 4 + 早前内联 6。
+  // M3-84：诊断与使用日志 3 条 + 异常清理 2 条里的 4 条。
+  // 真跑两条**只读**的：使用频次面板（读 usage-log.json，库里没有就是空态）与诊断包（写剪贴板）。
+  // 两条清理会删用户笔记里的标签/属性，只验注册与文案，**不点**。
+  const CG_DIAGNOSTIC_COMMANDS = [
+    "view-usage-frequency",
+    "copy-diagnostics-bundle",
+    "clean-anomalous-tags",
+    "clean-anomalous-props",
+  ];
+  const missingCgDiag = CG_DIAGNOSTIC_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgDiag.length) {
+    errors.push(`01 诊断与清理命令未注册：${missingCgDiag.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_DIAGNOSTIC_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 诊断命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (typeof cmd.callback !== "function") errors.push(`01 诊断命令 ${id} 没有 callback（点了没反应）`);
+  }
+  // `diagnose-view-switcher` 依赖未搬的 FunctionMenuModal：**注册了才算错**（假入口）
+  if (cmdIds.includes("diagnose-view-switcher")) {
+    errors.push("diagnose-view-switcher 被注册了：它的实现依赖未搬的 FunctionMenuModal，属于假入口");
+  }
+  {
+    let copied = "";
+    const prevNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    try {
+      Object.defineProperty(globalThis, "navigator", {
+        configurable: true,
+        value: { clipboard: { writeText: async (t) => void (copied = String(t)) } },
+      });
+      await (plugin._commands ?? []).find((c) => c?.id === "copy-diagnostics-bundle")?.callback?.();
+      await settle(120);
+      if (!copied) errors.push("复制诊断包没有写入剪贴板（命令执行了但什么都没发生）");
+      else if (!/obsidian-workbench/.test(copied)) errors.push(`诊断包缺 pluginId：${copied.slice(0, 80)}`);
+      else if (copied.length < 120) errors.push(`诊断包只有 ${copied.length} 字符（四段没拼全）`);
+
+      await (plugin._commands ?? []).find((c) => c?.id === "view-usage-frequency")?.callback?.();
+      await settle(160);
+      const usageModal = globalThis.document?.body?.innerHTML ?? "";
+      if (!/使用频次/.test(usageModal)) errors.push("「查看使用频次」没有画出面板（Modal 未打开）");
+    } catch (e) {
+      errors.push(`01 诊断命令执行即报错：${String(e)}`);
+    } finally {
+      if (prevNav) Object.defineProperty(globalThis, "navigator", prevNav);
+    }
+  }
+  // 01 侧合计 94 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
+  //                   + 编号整理与领域 10 + 编辑器侧 4 + 诊断与清理 4 + 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
@@ -1379,6 +1426,7 @@ async function main() {
     ...CG_CURATION_COMMANDS,
     ...CG_ORGANIZE_COMMANDS,
     ...CG_MAIN_EDITOR_COMMANDS,
+    ...CG_DIAGNOSTIC_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

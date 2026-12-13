@@ -48,6 +48,8 @@ export function createLegacyChangelogHost(
   ctx: ModuleContext,
   app: ChangelogAppPort,
   editor?: ChangelogEditorPort,
+  /** M3-84：诊断包要的 pluginId / version，由装配根从 Obsidian 的 manifest 转交两个字符串 */
+  manifest?: { readonly id: string; readonly version: string },
 ): { host: LegacyChangelogHost; backend: ChangelogBackendApi } {
   const settings: LegacyChangelogHost["settings"] = {
     /**
@@ -134,6 +136,8 @@ export function createLegacyChangelogHost(
     changeSource: null,
     lastSessionAt,
     saveSettings: saveSettingsNow,
+    // M3-84：诊断包的 pluginId / version（旧件读 `this.manifest`，合一里由装配根转交两个字符串）
+    manifest,
     // M3-48：状态栏项由装配根注入；未注入（测试/冒烟）时给出明确错误，而不是悄悄返回假元素
     addStatusBarItem: () => {
       if (!editor) throw new Error("ChangelogEditorPort 未注入：状态栏项不可用");
