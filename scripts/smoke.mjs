@@ -611,6 +611,8 @@ let searchProbe = null;
 let knowledgeProbe = null;
 // M3-62：导出面板真挂出来没有（命令 → host.showExportModal → body 容器）
 let exportModalProbe = false;
+// M3-64：格式体检报告首行（probe 有值即说明整件服务搬对且真跑通）
+let formatAuditProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -972,6 +974,10 @@ async function main() {
     "highlight-blocks-cleanup-ghosts",
     "highlight-blocks-clean-dirty",
     "highlight-blocks-fix-defective",
+    // M3-64 格式体检 / 采集
+    "highlight-blocks-format-audit",
+    "highlight-blocks-fix-anchor-spacing",
+    "highlight-blocks-insert-draft-idea",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1022,6 +1028,22 @@ async function main() {
     notices.push(...noticesBefore);
   } catch (e) {
     errors.push(`维护动作抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-64：格式体检（只读）真跑一次全库，验它能出报告——这条是「整件服务搬对了没有」的唯一活证据。
+  // 只读、不写库，跑在冒烟里安全。
+  try {
+    const noticesBefore = notices.slice();
+    notices.length = 0;
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-format-audit");
+    await settle(900);
+    const msg = notices.map((n) => n.message).join(" | ");
+    if (!/格式体检/.test(msg)) errors.push(`格式体检点了没报告：实收 ${JSON.stringify(msg.slice(0, 120))}`);
+    else formatAuditProbe = msg.split("\n")[0].slice(0, 60);
+    notices.length = 0;
+    notices.push(...noticesBefore);
+  } catch (e) {
+    errors.push(`格式体检抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -1221,6 +1243,7 @@ main()
       );
     }
     console.log(`[smoke] 02 导出面板：#hb-export-modal-container ${exportModalProbe ? "已挂出" : "没挂出"}`);
+    if (formatAuditProbe) console.log(`[smoke] 02 格式体检：${formatAuditProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

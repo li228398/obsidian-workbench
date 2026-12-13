@@ -26,6 +26,12 @@ import { normalizeHighlightBlock } from "./ports/02/core/schemaGuards.ts";
 import { hasOwnedAnchor } from "./ports/02/core/anchorGuard.ts";
 import { buildAnchorIndex } from "./ports/02/services/scanService.ts";
 import {
+  auditAllFormatIssues,
+  fixAnchorSpacing as fixAnchorSpacingText,
+  summarizeFormatAudit,
+} from "./ports/02/services/formatAudit.ts";
+import { withFileWriteLock } from "./ports/02/core/fileLock.ts";
+import {
   CARD_STATUS_META,
   type CardStatus,
   type HighlightBlock,
@@ -168,6 +174,13 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   cleanDirtyBlocks(): Promise<number>;
   /** 补缺陷块锚点（`core/storage.fixDefectiveCallouts`），返回修复数 */
   fixDefectiveCallouts(): Promise<number>;
+  // ---- 格式体检 / 采集（M3-64）----
+  /** 格式体检（只读）：返回可直接弹 Notice 的报告文案 + 计数；不写库、不改缓存 */
+  auditFormatIssues(): Promise<{ files: number; total: number; text: string }>;
+  /** 补锚点后的空行：只对「锚点行后紧跟外部内容」补一行，返回真实文件数与插入行数 */
+  fixAnchorSpacing(): Promise<{ filesFixed: number; linesFixed: number }>;
+  /** 采集 · 追加写作草稿：弹文本输入 → 追加到当前文档草稿区；返回是否写入 */
+  insertDraftIdea(): Promise<boolean>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -423,6 +436,70 @@ export function createLegacyKnowledgeHost(
         emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.fixDefectiveCallouts" });
       }
       return res.fixed;
+    },
+    // ---- 格式体检 / 采集（M3-64）----
+    auditFormatIssues: async () => {
+      const results = await auditAllFormatIssues(host.app as unknown as App);
+      const total = results.reduce((n, r) => n + r.issues.length, 0);
+      return { files: results.length, total, text: summarizeFormatAudit(results) };
+    },
+    fixAnchorSpacing: async () => {
+      const app = host.app as unknown as App;
+      let filesFixed = 0;
+      let linesFixed = 0;
+      for (const file of app.vault.getMarkdownFiles()) {
+        let before = "";
+        try {
+          before = await app.vault.read(file);
+        } catch {
+          continue;
+        }
+        if (!before.includes("^hl-")) continue;
+        if (fixAnchorSpacingText(before).fixed === 0) continue;
+        // 二次校验放在 process 回调里（基于最新内容重算），并用写锁串行化——
+        // 这个动作会改用户的笔记，读-改-写必须防并发覆盖。
+        await withFileWriteLock(file.path, async () => {
+          await app.vault.process(file, (data: string) => {
+            const res = fixAnchorSpacingText(data);
+            if (res.fixed > 0) linesFixed += res.fixed;
+            return res.fixed > 0 ? res.content : data;
+          });
+        });
+        filesFixed += 1;
+      }
+      if (linesFixed > 0) {
+        host.dataVersion += 1;
+        emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.fixAnchorSpacing" });
+      }
+      ctx.log(`补锚点后空行：${filesFixed} 篇 / ${linesFixed} 处`);
+      return { filesFixed, linesFixed };
+    },
+    insertDraftIdea: async () => {
+      const app = host.app as unknown as App;
+      const file = app.workspace.getActiveFile();
+      if (!(file instanceof TFile)) {
+        new Notice("请先打开一个 Markdown 文档");
+        return false;
+      }
+      // 动态 import：promptModal 拉 obsidian 的 Modal，appendDraft 在视图文件里
+      // （静态 import 会把整棵写作台视图拖进命令表加载路径，M3-56 同款坑）。
+      const [{ promptTextModal }, { appendDraft }] = await Promise.all([
+        import("./ports/02/utils/promptModal.ts"),
+        import("./ports/02/views/WritingDeskView/WritingDeskView.tsx"),
+      ]);
+      const text = await promptTextModal(app, {
+        title: "追加写作草稿想法",
+        hint: "将自动带时间戳追加到当前文档的「写作构想与草稿」区。",
+        placeholder: "写一条想法…",
+        okLabel: "追加",
+      });
+      if (text === null || !text.trim()) {
+        new Notice("已取消");
+        return false;
+      }
+      await appendDraft(app, file, text.trim());
+      new Notice("已追加到写作草稿区");
+      return true;
     },
   } ;
 

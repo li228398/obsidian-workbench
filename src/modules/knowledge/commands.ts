@@ -36,7 +36,10 @@ interface ActionCommand {
     | "rescan"
     | "prune-ghosts"
     | "clean-dirty"
-    | "fix-defective";
+    | "fix-defective"
+    | "format-audit"
+    | "fix-anchor-spacing"
+    | "insert-draft-idea";
 }
 
 export interface KnowledgeCommandSpec {
@@ -189,6 +192,12 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "采集",
     target: { kind: "action", action: "quick-capture-memoria" },
   },
+  {
+    id: "highlight-blocks-insert-draft-idea",
+    name: "采集 · 追加写作草稿",
+    group: "采集",
+    target: { kind: "action", action: "insert-draft-idea" },
+  },
 
   // ---- 整理 ----
   {
@@ -231,6 +240,18 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     target: { kind: "action", action: "fix-defective" },
   },
   {
+    id: "highlight-blocks-format-audit",
+    name: "维护 · 格式体检（只读）",
+    group: "维护",
+    target: { kind: "action", action: "format-audit" },
+  },
+  {
+    id: "highlight-blocks-fix-anchor-spacing",
+    name: "维护 · 补锚点后的空行",
+    group: "维护",
+    target: { kind: "action", action: "fix-anchor-spacing" },
+  },
+  {
     id: "highlight-blocks-export",
     name: "导出 · 高亮块",
     group: "维护",
@@ -252,11 +273,16 @@ export interface KnowledgeCommandDeps {
     pruneGhostBlocks?(): Promise<number>;
     cleanDirtyBlocks?(): Promise<number>;
     fixDefectiveCallouts?(): Promise<number>;
+    // M3-64 格式体检 / 采集
+    auditFormatIssues?(): Promise<{ files: number; total: number; text: string }>;
+    fixAnchorSpacing?(): Promise<{ filesFixed: number; linesFixed: number }>;
+    insertDraftIdea?(): Promise<boolean>;
     app: unknown;
     blocks: unknown;
   };
   /** 弹一条提示（不做假命令，但"这里还差什么"要能说清） */
-  notice(message: string): void;
+  /** 第二个参数是停留毫秒数（多行报告用，legacy 格式体检给 12s，2s 看不完） */
+  notice(message: string, durationMs?: number): void;
 }
 
 /** `Plugin.addCommand` 的最小签名（模块不 import obsidian 的 Plugin） */
@@ -329,6 +355,25 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "fix-defective":
       void runMaintenance(deps, "fix-defective");
       return;
+    case "format-audit":
+      void runMaintenance(deps, "format-audit");
+      return;
+    case "fix-anchor-spacing":
+      void runMaintenance(deps, "fix-anchor-spacing");
+      return;
+    case "insert-draft-idea":
+      void (async () => {
+        if (typeof deps.host.insertDraftIdea !== "function") {
+          deps.notice("追加写作草稿未接线（缺 host.insertDraftIdea）");
+          return;
+        }
+        try {
+          await deps.host.insertDraftIdea();
+        } catch (e) {
+          deps.notice(`追加草稿失败：${e instanceof Error ? e.message : String(e)}`);
+        }
+      })();
+      return;
   }
 }
 
@@ -369,11 +414,41 @@ async function runReplyDraft(deps: KnowledgeCommandDeps): Promise<void> {
 
 // M3-63 维护域四条。文案沿用 legacy（清理幽灵块 / 修复脏数据 有明确的"0 条"分支），
 // host 缺方法时一律提示，不静默——这四条都是「点了会动数据」的动作，静默最危险。
-type MaintenanceKind = "refresh" | "rescan" | "prune-ghosts" | "clean-dirty" | "fix-defective";
+type MaintenanceKind =
+  | "refresh"
+  | "rescan"
+  | "prune-ghosts"
+  | "clean-dirty"
+  | "fix-defective"
+  | "format-audit"
+  | "fix-anchor-spacing";
 
 async function runMaintenance(deps: KnowledgeCommandDeps, kind: MaintenanceKind): Promise<void> {
   const host = deps.host;
   try {
+    if (kind === "format-audit") {
+      if (typeof host.auditFormatIssues !== "function") {
+        deps.notice("格式体检未接线（缺 host.auditFormatIssues）");
+        return;
+      }
+      const res = await host.auditFormatIssues();
+      // legacy 用 12s 长提示：报告是多行文本，2s 根本看不完
+      deps.notice(res.text, 12000);
+      return;
+    }
+    if (kind === "fix-anchor-spacing") {
+      if (typeof host.fixAnchorSpacing !== "function") {
+        deps.notice("补锚点空行未接线（缺 host.fixAnchorSpacing）");
+        return;
+      }
+      const res = await host.fixAnchorSpacing();
+      deps.notice(
+        res.linesFixed > 0
+          ? `已在 ${res.filesFixed} 篇文档补了 ${res.linesFixed} 处锚点后空行`
+          : "未发现「锚点后紧跟内容」的文档",
+      );
+      return;
+    }
     if (kind === "refresh" || kind === "rescan") {
       if (typeof host.rescanBlocks !== "function") {
         deps.notice("重扫未接线（缺 host.rescanBlocks）");

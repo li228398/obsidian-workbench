@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 27", () => {
+test("命令表：id 唯一，分组文案齐，总数 30", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 27, "本批应注册 27 条（视图 17 + 动作 10）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 30, "本批应注册 30 条（视图 17 + 动作 13）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -67,6 +67,9 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "prune-ghosts",
     "clean-dirty",
     "fix-defective",
+    "format-audit",
+    "fix-anchor-spacing",
+    "insert-draft-idea",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -202,4 +205,33 @@ test("执行：维护域五条各自落到 host 对应方法，0 条/未接线�
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(notices.length, 4);
   for (const n of notices) assert.match(n, /未接线/);
+});
+
+test("执行：格式体检走 12s 长提示（报告多行，2s 看不完）；补空行报真实行数", async () => {
+  const notices: { text: string; ms?: number }[] = [];
+  const deps = {
+    openView: () => {},
+    host: {
+      openQuickCapture: () => {},
+      auditFormatIssues: async () => ({ files: 2, total: 3, text: "⚠️ 格式体检：2 个文件 / 3 处问题" }),
+      fixAnchorSpacing: async () => ({ filesFixed: 2, linesFixed: 5 }),
+      app: {},
+      blocks: [],
+    },
+    notice: (text: string, ms?: number) => notices.push({ text, ms }),
+  };
+  runCommand(
+    { id: "a", name: "维护 · 格式体检（只读）", group: "维护", target: { kind: "action", action: "format-audit" } } as never,
+    deps as never,
+  );
+  runCommand(
+    { id: "b", name: "维护 · 补锚点后的空行", group: "维护", target: { kind: "action", action: "fix-anchor-spacing" } } as never,
+    deps as never,
+  );
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(notices.length, 2);
+  assert.equal(notices[0].ms, 12000, "格式体检提示必须是长驻，否则多行报告来不及看");
+  assert.match(notices[0].text, /格式体检/);
+  // legacy 这里把「文件数」当成「处数」写进文案（total 每文件 +1）；本批按真实插入行数报
+  assert.match(notices[1].text, /2 篇文档补了 5 处/);
 });

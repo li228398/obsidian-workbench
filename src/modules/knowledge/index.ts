@@ -295,7 +295,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
           {
             openView: (type) => void ctx.navigate.openView(type),
             host,
-            notice: (message) => new Notice(message),
+            notice: (message, durationMs) => new Notice(message, durationMs),
           },
         );
         ctx.log(`命令就位 · 02 注册 ${registered} 条（视图 17 + 动作 4）`);
