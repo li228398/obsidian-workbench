@@ -840,6 +840,24 @@ async function main() {
     if (!/vc-ul-rows-(2|3|5)/.test(cls)) errors.push(`body 上没有 vc-ul-rows-N 行数档（默认展开行数会失效）`);
     if (!body?.style?.getPropertyValue("--vc-ul-font")) errors.push(`body 上没有 --vc-ul-font（「文档标记」视图字号会吃回退值）`);
   }
+  // M3-56：02 卡片皮肤注入。同样是"不注册任何东西、缺了也不报错"的一类 ——
+  // 只搬了生成器（core/cardSkins 462 行）没搬注入器时，body 上一个 hb-skin-* 类都没有，
+  // 22 个皮肤在设置里怎么切都零效果。这里查两处外部可观察物：body 作用域类 + head 里的 <style>。
+  {
+    const doc = globalThis.document;
+    const cls = doc?.body?.className ?? "";
+    if (!/(^|\s)hb-skin-view(\s|$)/.test(cls)) errors.push(`body 上没有 hb-skin-view 基类（applyCardSkins 未生效，视图内皮肤全部不生效；当前 "${cls}"）`);
+    if (!/(^|\s)hb-skin-doc(\s|$)/.test(cls)) errors.push(`body 上没有 hb-skin-doc 基类（文档内 callout 皮肤全部不生效）`);
+    const styleEl = doc?.getElementById?.("highlight-blocks-card-skins");
+    if (!styleEl) {
+      errors.push(`<style id=highlight-blocks-card-skins> 未注入（皮肤 CSS 没写进 head）`);
+    } else {
+      const css = styleEl.textContent ?? "";
+      if (!css.includes("--hb-skin-bg-image")) errors.push(`皮肤 <style> 里没有 --hb-skin-* 变量块`);
+      const docBlocks = new Set((css.match(/body\.hb-skin-doc-\d+/g) ?? []));
+      if (docBlocks.size < 20) errors.push(`皮肤 <style> 只生成了 ${docBlocks.size} 个文档内皮肤段（应 ≥20，生成器或 themes 遍历漏了）`);
+    }
+  }
   // M3-50 A1-3：跨文档基准的三条命令是这套功能的**唯一入口**（视图空态文案直接指向命令面板）。
   // 视图能开 ≠ 功能可用，所以按 id 点名验。
   const cmdIds = (plugin._commands ?? []).map((c) => c?.id);

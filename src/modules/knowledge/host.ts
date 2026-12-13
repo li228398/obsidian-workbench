@@ -30,6 +30,21 @@ import {
 import { BlockService, type BlockServiceContext } from "./ports/02/services/BlockService.ts";
 import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
 import { removeBlockData } from "./ports/02/core/memory/analyticsStorage.ts";
+// M3-56：主题控制与卡片皮肤注入。两者是同一套外观链路的两端——
+// ThemeController 改 settings（主题 / 皮肤 id）并落盘，cardSkinStyles 把 settings 翻译成
+// <style> 文本 + body 作用域 class。缺任一件都会表现为「点了没反应」。
+import { applyCardSkins as applyCardSkinsTo } from "./ports/02/services/cardSkinStyles.ts";
+import { updateCalloutStyles as updateCalloutStylesTo } from "./ports/02/services/CalloutStyles.ts";
+import {
+  createTheme,
+  updateThemeColor,
+  updateThemeSkin,
+  updateGlobalSkin,
+  renameTheme,
+  deleteTheme,
+  switchCurrentFileTheme,
+} from "./ports/02/services/ThemeController.ts";
+import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
 
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
 export interface LegacyKnowledgeHost extends RenderHostMembers {
@@ -92,6 +107,28 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 目标视图 memory-eco-view 未搬，走 navigate.openView 降级（未注册只记日志不崩）。
    */
   activateMemoryEcoView(): void;
+  // ---- 主题与卡片皮肤域（M3-56）----
+  // 这七个方法的调用方全在已搬的 React 侧：ShellHeader 的头部菜单调 updateGlobalSkin /
+  // updateThemeSkin，ThemeManagementPanel / ThemeDetailPanel 调 createTheme / updateThemeColor /
+  // renameTheme / deleteTheme / switchCurrentFileTheme。之前 host 上没有任何一个，
+  // 视图里全是 `plugin.xxx?.()` 软调用 → 点了静默无反应（连报错都没有）。
+  /** 重新注入卡片皮肤 CSS + 更新 body 上的 hb-skin-view/doc 作用域 class */
+  applyCardSkins(): void;
+  /** 重建文档内 callout 的消费规则（CalloutStyles 生成的 <style>） */
+  updateCalloutStyles(): void;
+  /**
+   * 视图刷新。旧实现遍历 8 个视图实例逐个 refresh + pending 补刷；
+   * 合一的 React 视图靠 changeBus 自订阅，这里只广播 `refresh` + 递增 dataVersion
+   * （FieldManorView 等以 dataVersion 为 useEffect 依赖）。
+   */
+  updateViews(force?: boolean): Promise<void>;
+  createTheme(name: string, color: string, templateId?: number): Promise<{ success: boolean; message: string }>;
+  updateThemeColor(name: string, color: string): Promise<{ success: boolean; message: string }>;
+  updateThemeSkin(name: string, scope: "view" | "doc", skinId: number | null): Promise<void>;
+  updateGlobalSkin(scope: "view" | "doc", skinId: number | null): Promise<void>;
+  renameTheme(oldName: string, newName: string): Promise<{ success: boolean; message: string }>;
+  deleteTheme(name: string): Promise<{ success: boolean; message: string }>;
+  switchCurrentFileTheme(oldTheme: string, newTheme: string): Promise<{ success: boolean; message: string }>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -194,6 +231,27 @@ export function createLegacyKnowledgeHost(
     activateMemoryEcoView: () => {
       void ctx.navigate.openView("memory-eco-view");
     },
+
+    // ---- 主题与卡片皮肤域（M3-56）----
+    // 全部延迟引用 host（函数体在调用时才求值），写进字面量不会形成 TDZ 自引用。
+    applyCardSkins: () => {
+      applyCardSkinsTo(host.settings);
+    },
+    updateCalloutStyles: () => {
+      // 与 onload 首次注入同一个 style id：换主题时是「覆盖同一份」而不是越注越多。
+      updateCalloutStylesTo(host.settings.themes ?? [], "hb-callout-theme-style");
+    },
+    updateViews: async () => {
+      emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.updateViews" });
+      host.dataVersion += 1;
+    },
+    createTheme: (name, color, templateId) => createTheme(host, name, color, templateId),
+    updateThemeColor: (name, color) => updateThemeColor(host, name, color),
+    updateThemeSkin: (name, scope, skinId) => updateThemeSkin(host, name, scope, skinId),
+    updateGlobalSkin: (scope, skinId) => updateGlobalSkin(host, scope, skinId),
+    renameTheme: (oldName, newName) => renameTheme(host, oldName, newName),
+    deleteTheme: (name) => deleteTheme(host, name),
+    switchCurrentFileTheme: (oldTheme, newTheme) => switchCurrentFileTheme(host, oldTheme, newTheme),
   } ;
 
   // ---- 文档内渲染域（M3-52 / A2-1）----

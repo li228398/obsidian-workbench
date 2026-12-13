@@ -9,6 +9,7 @@ import { createLegacyKnowledgeHost } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
 import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
 import { updateCalloutStyles } from "./ports/02/services/CalloutStyles.ts";
+import { applyCardSkins, removeCardSkins } from "./ports/02/services/cardSkinStyles.ts";
 import { getReferenceCounts } from "./ports/02/services/referenceService.ts";
 import { LighthouseSidebarViewWrapper } from "./ports/02/views/LighthouseSidebarView/index.tsx";
 import { FriendViewWrapper } from "./ports/02/views/FriendView/index.tsx";
@@ -53,6 +54,16 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         updateCalloutStyles(host.settings.themes ?? [], "hb-callout-theme-style");
       } catch (e) {
         ctx.log(`callout 皮肤注入失败（按原生外观继续）：${e instanceof Error ? e.message : String(e)}`);
+      }
+
+      // M3-56：卡片皮肤注入。**必须排在 updateCalloutStyles 之后**（照 legacy main.tsx:1407-1418
+      // 的顺序：先更新 callout 消费规则，再按 settings 生成 `--hb-skin-*` 定义 + body 作用域 class）。
+      // 之前只有 core/cardSkins.ts 的生成器、没有这个注入器 → 设置里 22 个皮肤切换零效果：
+      // body 上既没有 `hb-skin-view` / `hb-skin-doc` 基类，也没有 `-N` 变体。
+      try {
+        applyCardSkins(host.settings);
+      } catch (e) {
+        ctx.log(`卡片皮肤注入失败（按原生卡片外观继续）：${e instanceof Error ? e.message : String(e)}`);
       }
 
       // 渲染管线：复制键 / 更多菜单 / 创建时间+字数条 / 被引用角标 / 点击委派侧栏，
@@ -266,6 +277,13 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
     onunload(): void {
       for (const off of disposers) off();
       disposers = [];
+      // M3-56：撤掉 `<style id="highlight-blocks-card-skins">` 与 body 上的 hb-skin-* 类。
+      // 不撤的话禁用插件后卡片还挂着旧皮肤 class（02 原仓 P6-e 就是为这个补的方法）。
+      try {
+        removeCardSkins();
+      } catch {
+        /* 无 DOM 环境（单测/冒烟）本来就什么都没挂，忽略 */
+      }
     },
   };
 }
