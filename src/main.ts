@@ -324,6 +324,17 @@ export default class WorkbenchPlugin extends Plugin {
     uninstallLogCapture();
     await flushRuntimeLog();
     await this.host?.unload();
+    // M3-74：摘掉本插件注册过的全部视图标签页。
+    // Obsidian 不会替插件 detach 自己 registerView 的类型（02 原仓 main.tsx:4497 就是为这个
+    // 补的：只摘 4 个时另外 12 个标签页会残留成空白面板）。这里按 ViewRegistry 的 ids 全遍历，
+    // 新增视图不会再漏；要在 host.unload() 之后摘，让视图的 onClose 还能用到服务。
+    for (const id of this.views.ids()) {
+      try {
+        this.app.workspace.getLeavesOfType(id).forEach((leaf) => leaf.detach());
+      } catch {
+        /* 退出阶段忽略：某个视图 detach 失败不该影响后面的 */
+      }
+    }
   }
 
   /** 库事件 → 工作台事件：模块只认那三类，不直接碰 vault.on */

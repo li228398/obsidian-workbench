@@ -434,6 +434,9 @@ const adapter = {
   // 之前替身没有它，那两处都静默掉进 catch 回退分支（覆盖写 + 读回校验），
   // 冒烟照样绿 —— 那种绿是假的，补上才是真的走原子写。
   async rename(a, b) { fs.mkdirSync(path.dirname(absOf(b)), { recursive: true }); fs.renameSync(absOf(a), absOf(b)); },
+  // copy：缓存 shudown 时的 ".lastgood" 备份用它（真 Adapter 有这个 API）。
+  // M3-74 加了"卸载收尾真跑一次"的探针后暴露出来：缺它 → 备份静默失败 → 探针里记成过程错误。
+  async copy(a, b) { fs.mkdirSync(path.dirname(absOf(b)), { recursive: true }); fs.copyFileSync(absOf(a), absOf(b)); },
   async stat(p) { try { const s = fs.statSync(absOf(p)); return { mtime: s.mtimeMs, size: s.size, ctime: s.ctimeMs }; } catch { return null; } },
   // 这一条是真踩到的：扫全库的视图会调 adapter.list，缺它就是"扫了个寂寞"
   async list(dir) {
@@ -1045,6 +1048,8 @@ async function main() {
     "highlight-blocks-tag-management",
     "highlight-blocks-clean-metadata",
     "highlight-blocks-show-usage",
+    // M3-74 02 名册最后一条（App 使用记录合并）
+    "highlight-blocks-merge-app-usage",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1521,7 +1526,8 @@ async function main() {
 
 main()
   .catch((e) => { noteError("onload", e); })
-  .finally(() => {
+  // async：M3-74 起 finally 里要真跑一次 onunload（卸载收尾探针），未来还有别的收尾也要 await
+  .finally(async () => {
     const failed = results.filter((r) => !r.ok);
     console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 建议 ${plugin._editorSuggests?.length ?? 0} 个 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条 · 后处理器 ${plugin._postProcessors?.length ?? 0} 个`);
     console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
@@ -1565,6 +1571,28 @@ main()
   if (tagManagementProbe) console.log(`[smoke] 02 标签治理面板：${tagManagementProbe}`);
   if (usageLogProbe) console.log(`[smoke] 02 使用频次：${usageLogProbe}`);
   if (posDiagProbe) console.log(`[smoke] 02 定位诊断统计：${posDiagProbe}`);
+    // M3-74 卸载收尾探针：禁用 / 热重载时必须能完整收尾。
+    // 真调 onunload —— 02 原仓的教训正是「cacheManager.shutdown 一抛错，后面样式摘除、监听摘除
+    // 全被整段跳过，热重载后旧实例残留」。只断言"方法存在"等于没验，所以这一步真跑并数残留节点。
+    let unloadProbe = "未跑";
+    const gateNodeIds = [
+      "hb-callout-theme-style",
+      "highlight-blocks-card-layout",
+      "highlight-blocks-card-skins",
+    ];
+    const nodesBefore = gateNodeIds.filter((id) => document.getElementById(id));
+    try {
+      await plugin.onunload?.();
+      const left = nodesBefore.filter((id) => document.getElementById(id));
+      unloadProbe =
+        `onunload ok · 收尾前注入节点 ${nodesBefore.length} 个 → 残留 ${left.length} 个` +
+        (left.length ? `（${left.join(", ")}）` : "");
+      if (left.length) errors.push(`卸载后仍有注入节点未摘：${left.join(", ")}`);
+    } catch (e) {
+      unloadProbe = `onunload 抛错：${e?.message || String(e)}`;
+      errors.push(`卸载收尾抛错（禁用后清理会整段跳过）：${e?.message || String(e)}`);
+    }
+    console.log(`[smoke] 卸载收尾：${unloadProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(

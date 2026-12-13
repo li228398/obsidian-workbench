@@ -5,6 +5,13 @@
 
 import type { WorkspaceLeaf } from "obsidian";
 import { Notice } from "obsidian";
+// ---- 卸载期要收的东西（M3-74）：全部沿用 legacy 的服务入口，不自造清理顺序 ----
+import { getDwellService } from "./ports/02/core/dwell.ts";
+import { getCacheManager } from "./ports/02/core/storage.ts";
+import { forceSave } from "./ports/02/core/memory/analyticsStorage.ts";
+import { getStyleManager } from "./ports/02/services/styleManager.ts";
+import { removeCardLayout } from "./ports/02/services/cardLayoutStyles.ts";
+import { cancelScheduledMirror } from "./ports/02/services/mirrorExport.ts";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
@@ -33,6 +40,73 @@ import { HealthCenterViewWrapper } from "./ports/02/views/HealthCenterView/index
 
 let disposers: Array<() => void> = [];
 
+/** 当前这次 onload 造出来的宿主，卸载时要按它收尾（onunload 拿不到 onload 的局部变量） */
+let activeHost: ReturnType<typeof createLegacyKnowledgeHost> | null = null;
+
+/**
+ * 02 的卸载收尾（`main.tsx:4367-4424` 那一段的合一版）。
+ *
+ * 顺序照 legacy：先停统计、再关缓存、再强制落盘、最后摘样式/版式/镜像/皮肤。
+ * 每一步单独 try —— legacy 的原注释写得很清楚：`shutdown` 一旦抛错，后面几项会被整段
+ * 跳过，热重载后旧实例残留、新实例注册不上。所以这里**任何一步失败都不许中断后面的**。
+ */
+async function teardownLegacyServices(host: ReturnType<typeof createLegacyKnowledgeHost> | null): Promise<void> {
+  // 1. 停留时长统计：结算并落盘后停止监听
+  try {
+    getDwellService()?.stop();
+  } catch {
+    /* 退出阶段忽略 */
+  }
+  // 2. 关闭缓存系统（周期惰性同步的 flushAll 在这里落盘）
+  try {
+    await getCacheManager()?.shutdown();
+  } catch {
+    /* 退出阶段忽略 */
+  }
+  // 3. 记忆森林/小镇居民：补上 BATCH_SAVE_DELAY(3s) 防抖窗口外的丢失（崩溃/强退最多丢 3s）
+  if (host) {
+    try {
+      await forceSave(host.app as never);
+    } catch {
+      /* 退出阶段忽略 */
+    }
+  }
+  // 4. 移除动态主题样式（含生态视图与 callout 元样式两组注入）
+  try {
+    getStyleManager()?.removeStyles({ includeInjected: true });
+  } catch {
+    /* 退出阶段忽略 */
+  }
+  // 4b. 合一自造的 callout 主题样式节点（`<style id="hb-callout-theme-style">`）。
+  // legacy 没有这个 id（它的主题样式走 styleManager 的 `highlight-blocks-dynamic-styles`），
+  // 所以 styleManager.removeStyles 的 includeInjected 清单里不含它 —— 不显式摘就会留到重启。
+  try {
+    document.getElementById(CALLOUT_STYLE_ID)?.remove();
+  } catch {
+    /* 无 DOM 环境（单测）忽略 */
+  }
+  // 5. 移除卡片版式样式与 body 作用域 class/data 属性
+  try {
+    removeCardLayout();
+  } catch {
+    /* 退出阶段忽略 */
+  }
+  // 6. 镜像：清掉还没触发的 2s 去抖，禁用后不再写镜像目录
+  if (host) {
+    try {
+      cancelScheduledMirror(host);
+    } catch {
+      /* 退出阶段忽略 */
+    }
+  }
+  // 7. 卡片皮肤（M3-56 就接了，位置照 legacy 放在最后）
+  try {
+    removeCardSkins();
+  } catch {
+    /* 无 DOM 环境（单测/冒烟）本来就什么都没挂，忽略 */
+  }
+}
+
 export function createKnowledgeModule(services: KnowledgeServices): WorkbenchModule {
   return {
     id: "knowledge",
@@ -43,6 +117,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
 
       // 02 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`blocks` 先只读（见 host.ts）
       const host = createLegacyKnowledgeHost(ctx, services);
+      activeHost = host;
 
       // M3-61：把运行期面交回装配根 —— 01 仍按旧插件习惯点查
       // `app.plugins.plugins['obsidian-highlight-blocks'].blocks`，别名层靠这份对象读到真数据。
@@ -310,23 +385,31 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
             notice: (message, durationMs) => new Notice(message, durationMs),
           },
         );
-        ctx.log(`命令就位 · 02 注册 ${registered} 条（视图 17 + 动作 4）`);
+        // 不写死条数：注册条数由命令表决定，写死会在每批加命令时漂移（曾是「动作 4」，早已过时）
+        ctx.log(`命令就位 · 02 注册 ${registered} 条`);
       } else {
         ctx.log("命令未注册 · 缺 editorPort.registerCommand（单测/冒烟环境属正常）");
       }
 
       ctx.log("模块壳就位 · 02 搬迁件 17/17（全部）");
     },
-    onunload(): void {
-      for (const off of disposers) off();
-      disposers = [];
-      // M3-56：撤掉 `<style id="highlight-blocks-card-skins">` 与 body 上的 hb-skin-* 类。
-      // 不撤的话禁用插件后卡片还挂着旧皮肤 class（02 原仓 P6-e 就是为这个补的方法）。
-      try {
-        removeCardSkins();
-      } catch {
-        /* 无 DOM 环境（单测/冒烟）本来就什么都没挂，忽略 */
+    onunload(): Promise<void> {
+      // 每个订阅单独摘：冒烟实测过「某个 unsub 抛错（替身缺 offref）→ 后面整段收尾被跳过」，
+      // 正是 legacy 在 cacheManager.shutdown 那里踩过的同一个坑。一个摘不掉不许拖累其余。
+      for (const off of disposers) {
+        try {
+          off();
+        } catch {
+          /* 退出阶段忽略 */
+        }
       }
+      disposers = [];
+      const host = activeHost;
+      activeHost = null;
+      // M3-74：服务级收尾（缓存 shutdown / 强制落盘 / 样式与版式摘除 / 镜像去抖取消 / 皮肤）。
+      // 此前只摘了卡片皮肤，其余几项留给「进程被 Obsidian 关掉」兜底 —— 热重载（禁用→启用）
+      // 时就会踩：旧的 cacheManager 还没关，新的又 init 一遍，两边同时写同一份缓存。
+      return teardownLegacyServices(host);
     },
   };
 }

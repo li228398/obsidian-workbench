@@ -63,6 +63,8 @@ import {
 } from "./ports/02/services/ThemeController.ts";
 import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
 import { makeKey } from "./ports/02/services/usageLogService.ts";
+/** 只取类型：`usageIngestService` 本体走动态 import（它在服务层，且只在命令触发时用到） */
+import type { IngestSummary } from "./ports/02/services/usageIngestService.ts";
 import { KNOWLEDGE_COMMANDS } from "./commands.ts";
 import type { Root } from "react-dom/client";
 import { QuickCaptureModal } from "./ports/02/components/QuickCaptureModal.tsx";
@@ -297,6 +299,14 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   migrateLegacyTags(): Promise<void>;
   /** 一键检查并修复当前文档（`main.tsx:1564`）：统计 → 重校准 → 必要时单文件重扫 → 二次统计 → 开维护面板 */
   checkAndFixCurrentDocument(): Promise<void>;
+  // ---- P4 跨端链路（M3-74）----
+  /**
+   * 合并 App 递交的使用事件（`main.tsx:839`）：读「高亮块镜像/usage/*.json」，把命中次数
+   * 写回块的 `usageCount`，再写 ack 与 `usage-conflict/`。失败返回 null（不抛给启动流程）。
+   */
+  mergeAppUsage(): Promise<IngestSummary | null>;
+  /** 命令入口（`main.tsx:854`）：合并 + 提示文案 + 开了 `snapshotAutoExport` 时立刻重发快照 */
+  mergeAppUsageFromCommand(): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -1427,6 +1437,54 @@ export function createLegacyKnowledgeHost(
       new Notice(summary, 8000);
       ctx.log(`02 当前文档检查/修复：\n${summary}`);
       host.showDataMaintenancePanel();
+    },
+    /**
+     * P4 跨端链路（`main.tsx:839-851`）：合并 App 递交的使用事件。
+     *
+     * App 把 `hlb-usage-*.json` 投进「高亮块镜像/usage/」，这里读它、把命中次数加到块的
+     * `usageCount`，再写 ack（已收）与 `usage-conflict/`（被拒）。**只合并**，快照由调用方
+     * 按开关决定（避免并发双写）。
+     */
+    mergeAppUsage: async (): Promise<IngestSummary | null> => {
+      try {
+        const deletedIds = new Set<string>(
+          (getCacheManager()?.getDeletedBlocks() || [])
+            .map((r) => String((r as { id?: unknown })?.id ?? ""))
+            .filter(Boolean),
+        );
+        const { scanAndIngestAppUsage } = await import(
+          "./ports/02/services/usageIngestService.ts"
+        );
+        return await scanAndIngestAppUsage(host as unknown as Plugin, { deletedIds });
+      } catch (e) {
+        ctx.log(
+          `[mergeAppUsage] 合并 App 使用事件失败：${e instanceof Error ? e.message : String(e)}`,
+        );
+        return null;
+      }
+    },
+    /**
+     * 命令入口（`main.tsx:854-866`）：合并完立刻重发快照，让 App 下一份镜像就能看到新的
+     * 使用次数。合并出 0 条就不发（`accepted > 0` 才发，同 legacy）。
+     */
+    mergeAppUsageFromCommand: async (): Promise<void> => {
+      const s = await host.mergeAppUsage();
+      if (!s) {
+        new Notice("没有可合并的使用记录，或镜像目录还没建");
+        return;
+      }
+      new Notice(
+        `已合并 ${s.applied} 份 · 新增 ${s.accepted} 次使用` +
+          (s.skipped ? ` · ${s.skipped} 份已收过` : "") +
+          (s.conflicts ? ` · ${s.conflicts} 条冲突见 usage-conflict/` : "") +
+          (s.rejected ? ` · ${s.rejected} 份格式不对` : ""),
+      );
+      if (s.accepted > 0 && host.settings?.snapshotAutoExport !== false) {
+        const { publishSnapshot } = await import("./ports/02/cache/snapshotPublisher.ts");
+        void publishSnapshot(host as unknown as Plugin).catch(() => {
+          /* 静默：快照失败不影响合并结果，下一次导出会补 */
+        });
+      }
     },
   } ;
 

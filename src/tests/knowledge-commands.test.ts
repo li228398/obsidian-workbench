@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 49", () => {
+test("命令表：id 唯一，分组文案齐，总数 50", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 49, "本批应注册 49 条（视图 17 + 动作 32）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 50, "本批应注册 50 条（视图 17 + 动作 33）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -106,6 +106,7 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "tag-management",
     "clean-metadata",
     "show-usage",
+    "merge-app-usage",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;

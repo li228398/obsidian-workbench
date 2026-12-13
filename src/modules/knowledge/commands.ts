@@ -58,7 +58,8 @@ interface ActionCommand {
     | "data-maintenance"
     | "tag-management"
     | "clean-metadata"
-    | "show-usage";
+    | "show-usage"
+    | "merge-app-usage";
 }
 
 export interface KnowledgeCommandSpec {
@@ -419,6 +420,14 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "维护",
     target: { kind: "action", action: "show-usage" },
   },
+  {
+    // legacy `registerCommands.ts:291`（`整理 · 合并 App 使用记录`）——02 名册最后一条。
+    // 与上面「使用频次」是两件事：这条读 App 投递的 usage 文件并合并，那条只看本地计数。
+    id: "highlight-blocks-merge-app-usage",
+    name: "整理 · 合并 App 使用记录",
+    group: "整理",
+    target: { kind: "action", action: "merge-app-usage" },
+  },
 ];
 
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
@@ -477,6 +486,8 @@ export interface KnowledgeCommandDeps {
     cleanLegacyMetadata?(): Promise<void>;
     /** 使用频次（近 4 周，只记入口 id 与时间戳） */
     showUsageLogModal?(): void;
+    /** M3-74：合并 App 递交的使用记录（读镜像 usage/，写回次数 + ack/conflict，再按开关发快照） */
+    mergeAppUsageFromCommand?(): Promise<void>;
     app: unknown;
     blocks: unknown;
   };
@@ -663,6 +674,13 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "show-usage":
       if (typeof deps.host.showUsageLogModal === "function") deps.host.showUsageLogModal();
       else deps.notice("使用频次面板未接线（缺 host.showUsageLogModal）");
+      return;
+    case "merge-app-usage":
+      if (typeof deps.host.mergeAppUsageFromCommand === "function") {
+        void deps.host.mergeAppUsageFromCommand().catch((e: unknown) => {
+          deps.notice(`合并使用记录失败：${e instanceof Error ? e.message : String(e)}`);
+        });
+      } else deps.notice("合并使用记录未接线（缺 host.mergeAppUsageFromCommand）");
       return;
   }
 }
