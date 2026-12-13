@@ -1,4 +1,4 @@
-// 仓库变动 · 连续滚动（M1 骨架）
+// 仓库变动 · 变动长卷（M1 骨架 / M2 正文内联）
 // 本批只做"能打开、能筛选、能定位"的最小闭环：顶部三态 / 左侧文件级目录 / 右侧文件区块 /
 // 分片懒加载 / 空态与加载态 / 筛选后保锚点。正文 diff、折叠两维、速读、已读按方案的 M2–M4 再进。
 // 数据只读走 01 已搬的 changeSource；没有后端就停在空态，不造假数据。
@@ -127,7 +127,7 @@ export class ContinuousScrollView extends WorkbenchView {
   }
 
   getDisplayText(): string {
-    return "连续滚动";
+    return "变动长卷";
   }
 
   getIcon(): string {
@@ -223,8 +223,8 @@ export class ContinuousScrollView extends WorkbenchView {
 
   private renderChrome(fileCount: number, added: number, removed: number): void {
     const head = mountHeadCard(this.contentEl, {
-      title: "仓库变动 · 连续滚动",
-      subtitle: `连续阅读 · ${this.state.month} · 快照后端，只读`,
+      title: "仓库变动 · 变动长卷",
+      subtitle: `长卷阅读 · ${this.state.month} · 快照后端，只读`,
       stats: [
         { label: "文件", value: String(fileCount) },
         { label: "新增行", value: `+${added}`, tone: "add" },

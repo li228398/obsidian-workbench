@@ -2,7 +2,7 @@
 // 接线层：读盘 → 建注册表/仓库/视图表/数据源 → 装三个模块 → 挂设置页与命令 → 把库事件转成工作台事件。
 // 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
 
-import { MarkdownView, Notice, Plugin, TFile } from "obsidian";
+import { MarkdownView, Notice, Plugin, TFile, normalizePath } from "obsidian";
 import type { TAbstractFile, View, ViewCreator, WorkspaceLeaf } from "obsidian";
 
 import { SettingsRegistry } from "./core/settings/registry.ts";
@@ -78,6 +78,11 @@ export default class WorkbenchPlugin extends Plugin {
     // 日志最先接上：之后 onload 里任何一步报错都要能落到同一份日志里（否则等于没日志）。
     await initRuntimeLog(this.logEnv());
     installLogCapture(this.manifest.id);
+
+    // 样式兜底：Obsidian 的插件 CSS 只在应用启动/插件启用时读取一次，
+    // 开发期换 styles.css 后常出现「main.js 已新、CSS 还是旧」的半截界面。
+    // 这里主动读一次成品 CSS 注入 <style>，热重载也立刻一致；读失败不拦启动。
+    await this.installRuntimeStyles();
 
     // M3-60：01/02 里硬编码的 `${对方插件 id}:${命令}` 跳转，合一后前缀失效（点了一点反应都没有）。
     // 这里只重写前缀，命令本体与"是否安装"的判断都不碰；三个模块注册命令之前装好即可。
@@ -267,7 +272,7 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.addCommand({
       id: "workbench-open-continuous-scroll",
-      name: "打开：连续滚动（仓库变动 · M1）",
+      name: "打开：变动长卷（仓库变动 · M2）",
       callback: () => void this.openView("workbench-changelog-continuous-scroll"),
     });
 
@@ -492,6 +497,30 @@ export default class WorkbenchPlugin extends Plugin {
     } catch (e) {
       // 搬不动不能让插件起不来：旧目录还在，这些路径的回退读取仍能用
       console.error("[workbench] 01 缓存搬迁失败，仍按旧目录工作", e);
+    }
+  }
+
+  /**
+   * 主动注入成品 styles.css。
+   * 动机：Obsidian 只在应用启动/插件启用时读插件 CSS，开发期替换 styles.css 后
+   * 常出现「main.js 已新、界面还是旧 CSS」；本方法保证每次 onload 都拿到当前文件。
+   * 若应用已加载同一份 CSS，会出现两份相同规则——后注入的在后，视觉结果一致。
+   */
+  private async installRuntimeStyles(): Promise<void> {
+    const id = `workbench-runtime-styles-${this.manifest.id}`;
+    document.getElementById(id)?.remove();
+    const base = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    const path = normalizePath(`${base}/styles.css`);
+    try {
+      const css = await this.app.vault.adapter.read(path);
+      if (!css.trim()) return;
+      const style = document.createElement("style");
+      style.id = id;
+      style.textContent = css;
+      document.head.appendChild(style);
+      this.register(() => style.remove());
+    } catch (e) {
+      console.warn("[Workbench] 样式注入失败，回退到 Obsidian 自带加载", e);
     }
   }
 

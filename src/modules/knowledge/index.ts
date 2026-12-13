@@ -20,7 +20,7 @@ import type { SettingsSection } from "../../core/settings/types.ts";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
-import { registerKnowledgeCommands } from "./commands.ts";
+import { registerKnowledgeCommands, runCreateHighlightAlias } from "./commands.ts";
 import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
 import { updateCalloutStyles } from "./ports/02/services/CalloutStyles.ts";
 import { applyCardSkins, removeCardSkins } from "./ports/02/services/cardSkinStyles.ts";
@@ -508,16 +508,23 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // 缺口记 docs/81 —— 注册一个点了没反应的命令，比没有这一项更糟。
       // 缺 editorPort（单测/冒烟）时如实记日志，不假装注册。
       if (services.editor?.registerCommand) {
+        const deps = {
+          openView: (type: string) => void ctx.navigate.openView(type),
+          host,
+          notice: (message: string, durationMs?: number) => new Notice(message, durationMs),
+        };
         const registered = registerKnowledgeCommands(
           (command) => services.editor?.registerCommand?.(command),
-          {
-            openView: (type) => void ctx.navigate.openView(type),
-            host,
-            notice: (message, durationMs) => new Notice(message, durationMs),
-          },
+          deps,
         );
+        // 兼容旧名：命令面板同时保留「创建高亮块」这条稳定别名（与目录名同行为）。
+        services.editor.registerCommand({
+          id: "workbench-create-highlight",
+          name: "创建高亮块",
+          callback: () => runCreateHighlightAlias(deps),
+        });
         // 不写死条数：注册条数由命令表决定，写死会在每批加命令时漂移（曾是「动作 4」，早已过时）
-        ctx.log(`命令就位 · 02 注册 ${registered} 条`);
+        ctx.log(`命令就位 · 02 注册 ${registered + 1} 条（含旧名别名）`);
       } else {
         ctx.log("命令未注册 · 缺 editorPort.registerCommand（单测/冒烟环境属正常）");
       }

@@ -526,6 +526,14 @@ export function registerKnowledgeCommands(
   return count;
 }
 
+/**
+ * 旧名兼容入口：legacy 命令叫「创建高亮块」，合一后的目录名是「采集 · 新建高亮块」。
+ * 老用户的肌肉记忆与本地快捷键都按旧名找，命令面板再加一条同行为的稳定别名。
+ */
+export function runCreateHighlightAlias(deps: KnowledgeCommandDeps): void {
+  void runAddBlock(deps);
+}
+
 /** 执行一条命令。全部走 `void`：命令面板不等 Promise，异常各自吞掉并提示 */
 export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDeps): void {
   const target = spec.target;

@@ -592,7 +592,7 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
             state: ctx.settings.state,
             events: ctx.events,
           }),
-        "连续滚动",
+        "变动长卷",
       );
 
       // M3-1：文档标记。01 里最干净的一个视图 —— 全文没有一处 `plugin.` 解引用，全靠 `this.app`。

@@ -148,10 +148,11 @@ export function installLogCapture(pluginId: string): void {
     record(
       "error",
       "未处理的 Promise 拒绝",
-      `最近上下文：\n${contextSnapshot()}\n\n原始错误：\n${msg}`,
+      `最近上下文：\n${contextSnapshot()}\n\n原始错误：\n${msg}${stack && stack !== msg ? `\n\n堆栈：\n${stack}` : ""}`,
       "unhandledrejection",
     );
-    origError(`${LOG_SELF_PREFIX}[未捕获 Promise] ${msg}`);
+    // 控制台也带堆栈：日志面板只显示 message，排查时需要在控制台看位置
+    origError(`${LOG_SELF_PREFIX}[未捕获 Promise] ${msg}${stack && stack !== msg ? `\n${stack}` : ""}`);
     if (shouldNotice(msg)) {
       try {
         new Notice(`⚠️ 工作台有未处理的 Promise 拒绝（已记入日志）：${String(msg).split("\n")[0] || "未知错误"}`);
