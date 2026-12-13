@@ -107,12 +107,13 @@ export interface LegacyChangelogHost {
    */
   readonly events?: EventsStore;
   /**
-   * 变更数据源。**给 `null` 而不是省掉这个键**：旧主类声明就是 `changeSource: ChangeSource | null = null`，
-   * 而面板写的是 `private get src(): ChangeSource | null { return this.plugin.changeSource; }` ——
-   * 省掉键会让类型变成 `undefined`，`undefined` 不在 `ChangeSource | null` 里，当场 TS2322。
-   * 给 null 还有个好处：`if (!src)` 与 `src?.x` 两种写法行为一致，不会有一处漏判。
+   * 变更数据源。旧主类声明是 `changeSource: ChangeSource | null = null`。
+   *
+   * M3-77 起不再是恒 null：快照后端搬进来了，装配时赋同一个 `SnapshotBackend` 实例。
+   * 保留 `| null` 的理由是"启动早期/后端初始化失败"仍会短暂为 null —— 面板与视图的
+   * `if (!src)` 降级分支必须继续有效，不能因为"现在有后端了"就把判空删掉。
    */
-  readonly changeSource?: null;
+  changeSource?: import("../ports/01/models.ts").ChangeSource | null;
   /**
    * 「自打开以来」基准（面板 "自打开以来 N 条" 那个入口）。旧主类在 onload 里算一次并存回：
    * `lastSessionAt = settings.lastOpenAt ?? 现在-7 天`，然后 `settings.lastOpenAt = 现在`。
@@ -175,6 +176,11 @@ export interface LegacyChangelogHost {
   }>;
   pruneCache?(): Promise<number>;
   recordCheckpoint?(): Promise<number>;
-  readonly snapshot?: null;
+  /**
+   * 快照后端实例（M3-77 起非 null）。旧主类 `snapshot: SnapshotBackend | null = null`，
+   * 类型用结构最小面而不是 `import SnapshotBackend`：`ports/01` 是逐字节复制区，
+   * 从这里引类型会把装配层和搬迁件绑死，后面换实现要动两处。
+   */
+  snapshot?: { dispose(): void | Promise<void> } | null;
   [key: string]: unknown;
 }

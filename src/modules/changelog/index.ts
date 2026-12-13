@@ -58,7 +58,10 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       disposers = [];
 
       // 01 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`saveSettings` 映射到内核的桶
-      const host = createLegacyChangelogHost(ctx, services.appPort, services.editor);
+      // M3-77：装配同时产出快照后端（`backend`），它的 `dispose()` 必须挂进下面的 disposers，
+      // 否则卸载后 vault 事件还在、`ensureBaseline` 的 debounce 还活着，实机重载会看到重复写入。
+      const { host, backend } = createLegacyChangelogHost(ctx, services.appPort, services.editor);
+      disposers.push(() => backend.dispose());
 
       /**
        * M3-48 · A1-1：编辑器侧首个能力落地 —— 本文重复片段底色 + 状态栏计数。

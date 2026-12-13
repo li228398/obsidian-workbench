@@ -94,8 +94,20 @@ export interface ChangelogAppPort {
   readonly fileManager: {
     renameFile(file: TAbstractFile, newPath: string): Promise<void>;
   };
-  readonly workspace: {
+    readonly workspace: {
     getActiveFile(): TFile | null;
+    /**
+     * 布局是否已就绪（M3-77 加）。
+     *
+     * 为什么必须有：`SnapshotBackend.waitVaultReady()` 的写法是
+     * `if (ws.layoutReady || !ws.onLayoutReady) resolve()` —— **探测到两个都没有就直接 resolve**。
+     * 门面若不给这两项，init 会以为"已经就绪"，在 onload 阶段就去 `loadIndex` 聚合 files 分桶；
+     * 那时 vault 还没加载完，`adapter.list` 返回空 → 内存索引残缺 → 热力图只剩今天、
+     * 之后文件事件把"不在索引里的文件"当新建覆盖历史。这是旧插件在 2025 年踩过的坑，
+     * 不是理论风险。所以这里不是"顺手补一个可选成员"，缺了它会**静默**写坏索引。
+     */
+    readonly layoutReady: boolean;
+    onLayoutReady(callback: () => void): void;
     getLeaf(newLeaf?: boolean | "split" | "tab" | "window"): ChangelogLeafPort;
     getActiveViewOfType(type: unknown): unknown;
     iterateAllLeaves(callback: (leaf: unknown) => void): void;
@@ -191,6 +203,13 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
     },
     workspace: {
       getActiveFile: () => app.workspace.getActiveFile(),
+      // M3-77：快照后端的"等库就绪再读索引"靠这两个（见接口注释里的静默写坏索引风险）
+      get layoutReady() {
+        return app.workspace.layoutReady;
+      },
+      onLayoutReady: (callback) => {
+        app.workspace.onLayoutReady(callback);
+      },
       getLeaf: (newLeaf) =>
         app.workspace.getLeaf(newLeaf as Parameters<typeof app.workspace.getLeaf>[0]) as ChangelogLeafPort,
       getActiveViewOfType: (type) =>

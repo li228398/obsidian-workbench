@@ -160,6 +160,58 @@ export interface CardBoxSettings {
 }
 
 /**
+ * 后端策略（旧 `settings.ts:2`，逐字一致）。
+ *
+ * M3-77 补：`backends/detect.ts` 的 `resolveBackendType(strategy, gitAvailable, isDesktop)`
+ * 吃这个类型。`auto` = 有 git 用 git，否则快照；`git` / `snapshot` = 强制。
+ */
+export type BackendStrategy = "auto" | "git" | "snapshot";
+
+/**
+ * 快照后端读到的那部分设置（M3-77）。
+ *
+ * **不是**旧 `VaultChangelogSettings` 的全量：旧接口 925 行里绝大多数是设置页 UI 的字段，
+ * 合一里没有设置页（还没搬），抄全量等于为了编译通过造一堆没人写的键。
+ * 这里只声明 `backends/*.ts` 真的读到的 16 个键，字段名与类型逐字照抄旧 `settings.ts:184` 起的
+ * `VaultChangelogSettings`。**后端要新键时，编译器会当场报错**，而不是读到 undefined 后
+ * 在某处静默走降级分支（这类"不报错只是不干活"最难查）。
+ */
+export interface VaultChangelogSettings {
+  /** 自动回收冗余基线快照（旧默认 true） */
+  autoPruneBaselines: boolean;
+  /** 首次建基线的方式：扫描全库 / 跳过 */
+  baselineMode: "scan" | "skip";
+  /** 快照 gzip 压缩（旧默认 true；关掉体积翻几倍） */
+  compressSnapshots: boolean;
+  /** 单日快照条数软上限 */
+  dailySoftCap: number;
+  /** 这些标签的笔记不纳入快照 */
+  excludedTags: string[];
+  /** 导出批次写进正文的字段名 */
+  exportBatchFieldName: string;
+  /** 不纳入快照的文件夹 */
+  ignoreFolders: string[];
+  /** 单文件保留快照上限 */
+  maxSnapshots: number;
+  /** 月度基线保留月数 */
+  monthlyFloorMonths: number;
+  /** 剪枝：改动行数超过它就保留（不剪） */
+  pruneSignificantLines: number;
+  /** 智能剪枝（改动大就留、改一行就并） */
+  pruneSmart: boolean;
+  /** 最近 N 天全留 */
+  recentKeepDays: number;
+  /** 快照目录体积上限（MB） */
+  snapshotStorageCapMB: number;
+  /** 给新建文件打时间戳标记 */
+  stampNewFileMarker: boolean;
+  /** 快照存储目录（合一路径：插件目录 `cache/changelog/`） */
+  storageDir: string;
+  /** 纳入跟踪的扩展名（旧默认 ["md"]；`schedule()` 里没有 `?.`，缺了会 TypeError） */
+  trackExtensions: string[];
+}
+
+/**
  * 搬迁件用到的默认值。**只放被 `??` 兜底的那几个字段**（值逐字抄自旧 settings.ts:1259）。
  * 缺字段是故意的：谁要新字段，编译器会当场报错，而不是悄悄拿到一个错的默认值。
  */

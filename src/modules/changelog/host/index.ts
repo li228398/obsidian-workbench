@@ -33,6 +33,7 @@ import { createExportApi } from "./export.ts";
 import { createNavApi } from "./nav.ts";
 import { createPhraseApi } from "./phrases.ts";
 import { createSnapshotApi } from "./snapshot.ts";
+import { attachChangelogBackend, type ChangelogBackendApi } from "./backend.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
 import type { LegacyChangelogHost } from "./types.ts";
 import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
@@ -44,7 +45,7 @@ export function createLegacyChangelogHost(
   ctx: ModuleContext,
   app: ChangelogAppPort,
   editor?: ChangelogEditorPort,
-): LegacyChangelogHost {
+): { host: LegacyChangelogHost; backend: ChangelogBackendApi } {
   const settings: LegacyChangelogHost["settings"] = {
     /**
      * 旧设置项：块引用内联渲染，默认开（与 01 的默认一致）。
@@ -206,5 +207,41 @@ export function createLegacyChangelogHost(
   host.pruneCache = snapshotApi.pruneCache;
   host.recordCheckpoint = snapshotApi.recordCheckpoint;
 
-  return host;
+  /**
+   * M3-77：快照后端就位。
+   *
+   * 到这一步才有 `changeSource` 真值 —— 此前 01 侧所有"变动/历史/日报/导出"类命令与视图
+   * 都靠 `if (!plugin.changeSource) return` 走降级，命令面板里那些项根本不该注册。
+   * 现在接上，`changeSource` / `snapshot` 同时指向同一个实例（旧主类也是同一个 `this.snapshot`），
+   * 事件订阅与 `snapshot.dispose()` 由 backendApi 管，模块 onunload 时调 `backendApi.dispose()`。
+   *
+   * 注意 `snapshot` 不能写在上面那个字面量里：`SnapshotBackend` 构造要读完 settings，
+   * 而 settings 刚在上面对齐过；放这里只是为了让"后端最后接"这件事在文件里看得见。
+   */
+  const backendApi = attachChangelogBackend(
+    host,
+    app as unknown as App,
+    (name, handler) => {
+      const ref = (
+        app.vault as unknown as {
+          on(event: string, cb: (...args: unknown[]) => unknown): unknown;
+        }
+      ).on(name, handler);
+      return () => {
+        (
+          app.vault as unknown as {
+            offref(ref: unknown): void;
+          }
+        ).offref(ref);
+      };
+    },
+    () => {
+      /* 基线就绪后的动作：旧代码在这里 store.refresh() + updateStatusBar()。refresh 已由 refresh() 做过，
+         状态栏项在合一里由 02 侧统一管，01 不另立一个。 */
+    },
+  );
+  host.changeSource = backendApi.changeSource;
+  host.snapshot = backendApi.snapshot;
+
+  return { host, backend: backendApi };
 }

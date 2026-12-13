@@ -178,3 +178,30 @@ export interface ChangeSource {
     minShared?: number;
   }): Promise<import("./core/doc-neighborhood-build").CochangeIndex | null>;
 }
+
+/**
+ * 时间旅行：某日期结束时单个文件的状态（旧 `models.ts:83`，逐字段一致）。
+ *
+ * M3-77 补：`SnapshotBackend` 的 `getVaultStateAtDate` 返回它。此前新仓没有这个类型，
+ * 是因为快照后端没搬、没人需要它；现在后端搬进来了，缺了它编译就过不去。
+ */
+export interface VaultFileState {
+  path: string;
+  /** 该日末态（用于颜色/图标） */
+  status: ChangeStatus;
+  /** 可取历史内容的版本引用；不存在（当日之后才创建或当日已删除）则为 undefined */
+  ref?: string;
+  /** 该日该文件是否已存在（false=当日之后才创建，或当日末态为删除） */
+  existedAtDate: boolean;
+  /**
+   * 该版本内容是否仍可读取。false=blob 已被冗余基线回收（仅存元数据），
+   * 还原/导出/预览必须跳过，否则会把真实文件写成空内容；undefined 视为 true。
+   */
+  hasContent?: boolean;
+}
+
+/** 时间旅行：某日期整个库的文件状态快照（旧 `models.ts:100`） */
+export interface VaultStateAtDate {
+  date: string;
+  states: VaultFileState[];
+}
