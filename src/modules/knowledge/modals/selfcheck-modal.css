@@ -1,0 +1,83 @@
+/* 全面自检弹窗（M3-66）
+ *
+ * 三档只由 `data-status` 变体表达，不为每个状态新造类名（组件纪律）。
+ * 间距走 8 / 4 / 2 三级，色值一律消费 Obsidian 内置变量，低特异性、0 !important。
+ */
+
+.hb-selfcheck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-selfcheck-summary {
+  font-weight: 600;
+  font-size: var(--font-ui-medium);
+  color: var(--text-normal);
+}
+
+.hb-selfcheck-list {
+  max-height: 60vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-selfcheck-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hb-selfcheck-group-name {
+  font-weight: 600;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-accent);
+  margin-bottom: 2px;
+}
+
+.hb-selfcheck-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+}
+
+.hb-selfcheck-row[data-status="warn"] .hb-selfcheck-detail {
+  color: var(--text-warning);
+}
+
+.hb-selfcheck-row[data-status="error"] .hb-selfcheck-detail {
+  color: var(--text-error);
+}
+
+.hb-selfcheck-dot {
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+.hb-selfcheck-name {
+  flex: 0 0 7.5em;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.hb-selfcheck-detail {
+  flex: 1 1 auto;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  word-break: break-word;
+}
+
+.hb-selfcheck-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.hb-selfcheck-actions button[data-active="false"] {
+  opacity: 0.5;
+}

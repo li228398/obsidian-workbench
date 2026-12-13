@@ -30,10 +30,10 @@ function registeredViewTypes(): Set<string> {
   return set;
 }
 
-test("命令表：id 唯一，分组文案齐，总数 31", () => {
+test("命令表：id 唯一，分组文案齐，总数 32", () => {
   const ids = KNOWLEDGE_COMMANDS.map((c: AnyObj) => c.id);
   assert.equal(new Set(ids).size, ids.length, "命令 id 有重复");
-  assert.equal(KNOWLEDGE_COMMANDS.length, 31, "本批应注册 31 条（视图 17 + 动作 14）");
+  assert.equal(KNOWLEDGE_COMMANDS.length, 32, "本批应注册 32 条（视图 17 + 动作 15）");
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     assert.ok(c.name.includes(" · "), `命令「${c.id}」名字缺「动作 · 对象」结构`);
     assert.ok(
@@ -71,6 +71,7 @@ test("命令表：动作命令只允许落在已接好的宿主能力上", () =>
     "fix-anchor-spacing",
     "insert-draft-idea",
     "diagnostics",
+    "selfcheck",
   ]);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "action") continue;
@@ -260,4 +261,29 @@ test("执行：诊断命令落到 host.showDiagnosticModal；未接线要提示"
   } as never);
   assert.equal(notices.length, 1);
   assert.match(notices[0], /诊断弹窗未接线/);
+});
+
+test("执行：自检命令落到 host.showSelfCheckModal；未接线要提示", () => {
+  let opened = 0;
+  const notices: string[] = [];
+  const spec = {
+    id: "highlight-blocks-selfcheck",
+    name: "维护 · 全面自检",
+    group: "维护",
+    target: { kind: "action", action: "selfcheck" },
+  } as never;
+  runCommand(spec, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, showSelfCheckModal: () => void (opened += 1), app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(opened, 1, "自检命令没调到 host.showSelfCheckModal");
+
+  runCommand(spec, {
+    openView: () => {},
+    host: { openQuickCapture: () => {}, app: {}, blocks: [] },
+    notice: (m: string) => notices.push(m),
+  } as never);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /自检弹窗未接线/);
 });

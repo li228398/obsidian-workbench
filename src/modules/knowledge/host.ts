@@ -56,6 +56,16 @@ import {
 } from "./ports/02/services/ThemeController.ts";
 import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
 import { QuickCaptureModal } from "./ports/02/components/QuickCaptureModal.tsx";
+import { getRuntimeLog } from "../../core/log/runtime-log.ts";
+
+/**
+ * 02 主题样式的注入元素 id（`<style id="...">`）。
+ *
+ * 这个字符串原本有两份字面量：`host.updateCalloutStyles()` 换主题时覆盖注入、`index.ts`
+ * 的 onload 首次注入。M3-66 抽成一处 —— 自检的「CSS 注入覆盖」要按这个 id 找元素，
+ * 两处一漂移，自检就会误报「未找到样式注入元素（calloutStyleId）」。
+ */
+export const CALLOUT_STYLE_ID = "hb-callout-theme-style";
 
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
 export interface LegacyKnowledgeHost extends RenderHostMembers {
@@ -187,6 +197,11 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * host 缺了就静默跳过、点了没反应。
    */
   showDiagnosticModal(): void;
+  /**
+   * 全面自检弹窗（M3-66）。数据源由 host 装配（块 / 主题 / 错误日志 / 样式注入 id 在合一里各有出处），
+   * 弹窗只渲染；「修复脏数据」回落到 host.cleanDirtyBlocks。
+   */
+  showSelfCheckModal(): void;
 }
 
 export function createLegacyKnowledgeHost(
@@ -297,7 +312,7 @@ export function createLegacyKnowledgeHost(
     },
     updateCalloutStyles: () => {
       // 与 onload 首次注入同一个 style id：换主题时是「覆盖同一份」而不是越注越多。
-      updateCalloutStylesTo(host.settings.themes ?? [], "hb-callout-theme-style");
+      updateCalloutStylesTo(host.settings.themes ?? [], CALLOUT_STYLE_ID);
     },
     updateViews: async () => {
       emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.updateViews" });
@@ -524,6 +539,45 @@ export function createLegacyKnowledgeHost(
         .catch((e) => {
           ctx.log(`诊断弹窗打开失败：${e instanceof Error ? e.message : String(e)}`);
           new Notice("诊断弹窗打开失败，详见运行日志");
+        });
+    },
+    // ---- 全面自检弹窗（M3-66）----
+    showSelfCheckModal: () => {
+      void import("./modals/selfcheck-modal.ts")
+        .then((m) => {
+          // 02 块存储的真实位置是「插件目录 / cache/knowledge」（权威定义在
+          // `ports/02/cache/fileUtils.ts` 的 `getCacheDirPath()`）。但那是 AtomicFileWriter 的
+          // 私有方法，ports 是冻结镜像不能加公开访问器 —— 这里按同一口径复述一次路径，
+          // 供自检的「块存储分片 / 迁移状态」两项去找 block-store/ 与 blocks.json。
+          // 传空会让这两项误报「未找到分片目录（可能仍用旧单体）」，那是假警。
+          const cacheRoot = `${host.app.vault.configDir}/plugins/${services.manifest.id}/cache/knowledge`;
+          const logs = getRuntimeLog()?.getAll() ?? [];
+          m.openSelfCheckModal({
+            // selfCheck 只读 manifest.version / manifest.dir 两个字段；version 在 KnowledgeManifest
+            // 门面上没有（与 M3-65 诊断弹窗同一差异），不传则报告里显示「?」，不编造版本号。
+            target: {
+              app: host.app,
+              blocks: host.blocks,
+              manifest: { id: services.manifest.id, dir: cacheRoot },
+              settings: host.settings,
+              // 日志已统一到内核 runtime log（02 的 diagnosticStore 不在合一里），
+              // 按 selfCheck 认的 { type, level } 两个字段映射过去
+              errorLog: logs.map((e) => ({ type: e.level, level: e.level })),
+              calloutStyleId: CALLOUT_STYLE_ID,
+            } as never,
+            fixDirty: () => host.cleanDirtyBlocks(),
+            noteHealth: () => {
+              void import("./ports/02/services/memoryService.ts")
+                .then((mm) => mm.getMemoryService()?.append("health", undefined, "运行了一次健康自检"))
+                .catch(() => {
+                  /* 留痕失败不影响自检结果 */
+                });
+            },
+          });
+        })
+        .catch((e) => {
+          ctx.log(`自检弹窗打开失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("自检弹窗打开失败，详见运行日志");
         });
     },
   } ;

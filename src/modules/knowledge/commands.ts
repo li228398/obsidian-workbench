@@ -40,7 +40,8 @@ interface ActionCommand {
     | "format-audit"
     | "fix-anchor-spacing"
     | "insert-draft-idea"
-    | "diagnostics";
+    | "diagnostics"
+    | "selfcheck";
 }
 
 export interface KnowledgeCommandSpec {
@@ -259,6 +260,12 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     target: { kind: "action", action: "diagnostics" },
   },
   {
+    id: "highlight-blocks-selfcheck",
+    name: "维护 · 全面自检",
+    group: "维护",
+    target: { kind: "action", action: "selfcheck" },
+  },
+  {
     id: "highlight-blocks-export",
     name: "导出 · 高亮块",
     group: "维护",
@@ -285,6 +292,8 @@ export interface KnowledgeCommandDeps {
     fixAnchorSpacing?(): Promise<{ filesFixed: number; linesFixed: number }>;
     insertDraftIdea?(): Promise<boolean>;
     showDiagnosticModal?(): void;
+    /** M3-66：全面自检弹窗（同 diagnostics，缺了要提示而不是静默） */
+    showSelfCheckModal?(): void;
     app: unknown;
     blocks: unknown;
   };
@@ -372,6 +381,10 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "diagnostics":
       if (typeof deps.host.showDiagnosticModal === "function") deps.host.showDiagnosticModal();
       else deps.notice("诊断弹窗未接线（缺 host.showDiagnosticModal）");
+      return;
+    case "selfcheck":
+      if (typeof deps.host.showSelfCheckModal === "function") deps.host.showSelfCheckModal();
+      else deps.notice("自检弹窗未接线（缺 host.showSelfCheckModal）");
       return;
     case "insert-draft-idea":
       void (async () => {

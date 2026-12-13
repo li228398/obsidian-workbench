@@ -6,7 +6,7 @@
 import type { WorkspaceLeaf } from "obsidian";
 import { Notice } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
-import { createLegacyKnowledgeHost } from "./host.ts";
+import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
 import { registerKnowledgeCommands } from "./commands.ts";
 import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
@@ -61,7 +61,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // CalloutStyles 是「变量消费」（把 `--callout-padding` / `--hb-skin-*` 写进动态 <style>）。
       // 之前只有前者没有后者，等于**有壳无骨**：cardSkins 462 行没有一个消费方。
       try {
-        updateCalloutStyles(host.settings.themes ?? [], "hb-callout-theme-style");
+        updateCalloutStyles(host.settings.themes ?? [], CALLOUT_STYLE_ID);
       } catch (e) {
         ctx.log(`callout 皮肤注入失败（按原生外观继续）：${e instanceof Error ? e.message : String(e)}`);
       }

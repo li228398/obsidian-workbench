@@ -633,6 +633,8 @@ let exportModalProbe = false;
 let formatAuditProbe = "";
 // M3-65：诊断弹窗报告首段（有值即说明命令 → host → 裸 DOM Modal 整条链通了）
 let diagnosticProbe = "";
+// M3-66：自检弹窗摘要行（「N 通过 N 警告 N 错误」出现即说明命令 → host → 自检执行整条链通了）
+let selfCheckProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1000,6 +1002,8 @@ async function main() {
     "highlight-blocks-insert-draft-idea",
     // M3-65 诊断弹窗（同时是 02 头部菜单 / 功能中枢两处软调用的落点）
     "highlight-blocks-diagnostics",
+    // M3-66 全面自检
+    "highlight-blocks-selfcheck",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1082,6 +1086,29 @@ async function main() {
     diagEl?.closest(".modal-container")?.remove();
   } catch (e) {
     errors.push(`诊断弹窗抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-66：全面自检。自检是异步的（runSelfCheck 扫块/扫脏数据），要给足等待再取摘要行。
+  try {
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-selfcheck");
+    await settle(1200);
+    const selfEl = window.document.querySelector(".hb-selfcheck");
+    const summaryEl = selfEl?.querySelector(".hb-selfcheck-summary");
+    const summaryText = (summaryEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const rows = selfEl?.querySelectorAll(".hb-selfcheck-row").length ?? 0;
+    // 非 ok 项的「名称：详情」也打出来：警告是合一口径造成的真实差异还是装配错，靠它判断
+    const notOk = Array.from(selfEl?.querySelectorAll('.hb-selfcheck-row:not([data-status="ok"])') ?? [])
+      .map((r) => (r.textContent ?? "").replace(/\s+/g, " ").trim())
+      .slice(0, 3);
+    selfCheckProbe = selfEl
+      ? `${summaryText} · ${rows} 项检查${notOk.length ? " · 非 ok：" + notOk.join(" | ") : ""}`
+      : "";
+    if (!selfEl) errors.push("自检命令点了没开弹窗（.hb-selfcheck 不存在）");
+    else if (!/\d+ 通过/.test(summaryText)) errors.push(`自检弹窗摘要行不对：「${summaryText}」`);
+    else if (rows < 5) errors.push(`自检弹窗只渲染出 ${rows} 项检查（应远多于 5 项）`);
+    selfEl?.closest(".modal-container")?.remove();
+  } catch (e) {
+    errors.push(`自检弹窗抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
@@ -1283,6 +1310,7 @@ main()
     console.log(`[smoke] 02 导出面板：#hb-export-modal-container ${exportModalProbe ? "已挂出" : "没挂出"}`);
     if (formatAuditProbe) console.log(`[smoke] 02 格式体检：${formatAuditProbe}`);
     if (diagnosticProbe) console.log(`[smoke] 02 诊断弹窗：${diagnosticProbe}`);
+    if (selfCheckProbe) console.log(`[smoke] 02 全面自检：${selfCheckProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(
