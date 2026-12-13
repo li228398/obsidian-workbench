@@ -47,7 +47,11 @@ interface ActionCommand {
     | "open-topography"
     | "open-inbox"
     | "collect-inbox"
-    | "open-stream-strata";
+    | "open-stream-strata"
+    | "open-view-switcher"
+    | "focus-search"
+    | "export-snapshot"
+    | "export-doc-full";
 }
 
 export interface KnowledgeCommandSpec {
@@ -180,6 +184,13 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "切换",
     target: { kind: "view", view: "lighthouse-sidebar-view" },
   },
+  {
+    // legacy `registerCommands.ts:243-246`（`切换 · 主视图`；名册 group 组织）
+    id: "highlight-blocks-open-view-switcher",
+    name: "切换 · 主视图",
+    group: "切换",
+    target: { kind: "action", action: "open-view-switcher" },
+  },
 
   // ---- 采集 ----
   {
@@ -206,6 +217,14 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     name: "采集 · 追加写作草稿",
     group: "采集",
     target: { kind: "action", action: "insert-draft-idea" },
+  },
+  {
+    // legacy `registerCommands.ts:328-336`（`采集 · 聚焦搜索`；名册 group 检索）
+    // 行为原文就是「有 leaf 就 reveal，没有就什么都不做」——不补假提示
+    id: "highlight-blocks-focus-search",
+    name: "采集 · 聚焦搜索",
+    group: "采集",
+    target: { kind: "action", action: "focus-search" },
   },
 
   // ---- 整理 ----
@@ -292,6 +311,20 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     target: { kind: "action", action: "export" },
   },
   {
+    // legacy `registerCommands.ts:468-471`（`导出 · 离线阅读包`）
+    id: "highlight-blocks-export-snapshot",
+    name: "导出 · 离线阅读包",
+    group: "维护",
+    target: { kind: "action", action: "export-snapshot" },
+  },
+  {
+    // legacy `registerCommands.ts:474-477`（`导出 · 当前全文`）
+    id: "highlight-blocks-export-doc-full",
+    name: "导出 · 当前全文",
+    group: "维护",
+    target: { kind: "action", action: "export-doc-full" },
+  },
+  {
     // legacy `registerCommands.ts:431`（`复习 · 今日战线`，无快捷键）
     id: "highlight-blocks-open-frontline",
     name: "复习 · 今日战线",
@@ -364,6 +397,14 @@ export interface KnowledgeCommandDeps {
     collectInboxBlocks?(): Promise<void>;
     /** M3-71：溪流与地层模态（内部轮询 blocks，等缓存加载完） */
     showStreamStrataModal?(): void;
+    /** M3-72：主视图切换菜单（14 个 activate 方法由 host 造 facade 指向 openView） */
+    showViewSwitcher?(): void;
+    /** M3-72：聚焦搜索（把已开的今日工作台提到前面；legacy 找不到时静默） */
+    focusHighlightView?(): void;
+    /** M3-72：导出离线阅读包（真写「高亮块镜像」目录，冒烟不实跑） */
+    exportSnapshot?(): Promise<void>;
+    /** M3-72：导出当前文档全文（同上，真写盘） */
+    exportCurrentDocFull?(): Promise<void>;
     app: unknown;
     blocks: unknown;
   };
@@ -482,6 +523,23 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
     case "open-stream-strata":
       if (typeof deps.host.showStreamStrataModal === "function") deps.host.showStreamStrataModal();
       else deps.notice("溪流面板未接线（缺 host.showStreamStrataModal）");
+      return;
+    case "open-view-switcher":
+      if (typeof deps.host.showViewSwitcher === "function") deps.host.showViewSwitcher();
+      else deps.notice("主视图切换菜单未接线（缺 host.showViewSwitcher）");
+      return;
+    case "focus-search":
+      // legacy 找不到今日工作台 leaf 时静默：这里保持原文，不补「没找到」的假提示
+      if (typeof deps.host.focusHighlightView === "function") deps.host.focusHighlightView();
+      else deps.notice("聚焦搜索未接线（缺 host.focusHighlightView）");
+      return;
+    case "export-snapshot":
+      if (typeof deps.host.exportSnapshot === "function") void deps.host.exportSnapshot();
+      else deps.notice("离线包导出未接线（缺 host.exportSnapshot）");
+      return;
+    case "export-doc-full":
+      if (typeof deps.host.exportCurrentDocFull === "function") void deps.host.exportCurrentDocFull();
+      else deps.notice("导出全文未接线（缺 host.exportCurrentDocFull）");
       return;
     case "insert-draft-idea":
       void (async () => {

@@ -260,6 +260,21 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * （标记即加、取消即删，同步失败不影响主流程）。
    */
   togglePlanToCite(blockId: string): Promise<void>;
+  /**
+   * 主视图切换菜单（M3-72）。legacy 是 `showViewSwitcher(plugin)` —— 读 `plugin.app` 并用
+   * `plugin.activateXxx()` 开视图；合一里视图不是主类方法，改由 host 造 14 键 facade 指向
+   * `ctx.navigate.openView(type)`。菜单本体（`views/viewSwitcher.ts`）字节复制在仓，一行未改。
+   */
+  showViewSwitcher(evt?: MouseEvent | { x: number; y: number }): void;
+  /**
+   * 「聚焦搜索」（M3-72，legacy `registerCommands.ts:328`）：把已开着的今日工作台标签提到前面。
+   * legacy 找不到就**静默什么都不做**，这里保持同样行为（不编一个假提示）。
+   */
+  focusHighlightView(): void;
+  /** 导出离线阅读包（`cache/snapshotPublisher.publishSnapshot`），`snapshotIncludeDocs` 决定是否带全文 */
+  exportSnapshot(): Promise<void>;
+  /** 导出当前文档全文（`snapshotPublisher.exportCurrentDocFullText`） */
+  exportCurrentDocFull(): Promise<void>;
 }
 
 export function createLegacyKnowledgeHost(
@@ -884,6 +899,73 @@ export function createLegacyKnowledgeHost(
       });
       new Notice(next ? "已加入计划引用" : "已取消计划引用");
       await host.refreshViews();
+    },
+    // ---- 主视图切换菜单（M3-72）----
+    // 菜单本体 `views/viewSwitcher.ts` 早已在仓（字节复制 6197 字节，一行未改）。
+    // 它只要两样：`plugin.app`（判断当前视图打勾）与 14 个 `activateXxx()`。
+    // 合一里视图不是主类方法 → 按 TAB_VIEWS 清单生成同名 facade，全部指向 `ctx.navigate.openView`。
+    // 动态 import：`viewSwitcher` 会 import `./index`（shim 是 .tsx），静态引入会让单测加载链崩。
+    showViewSwitcher: (evt) => {
+      void import("./ports/02/views/viewSwitcher.ts")
+        .then(({ showViewSwitcher, TAB_VIEWS }) => {
+          const facade: Record<string, unknown> = { app: host.app };
+          for (const v of TAB_VIEWS) {
+            facade[v.method] = () => ctx.navigate.openView(v.type);
+          }
+          showViewSwitcher(facade as never, evt);
+        })
+        .catch((e) => {
+          ctx.log(`主视图切换菜单失败：${e instanceof Error ? e.message : String(e)}`);
+          new Notice("主视图切换菜单打开失败，详见运行日志");
+        });
+    },
+    // legacy `registerCommands.ts:328`：找到今日工作台标签就提到前面，找不到**静默**。
+    // 合一保持原样（不补假提示），视图 type 与 legacy 常量同名，所以过滤条件不变。
+    focusHighlightView: () => {
+      const app = host.app as unknown as App;
+      const leaf = app.workspace.getLeavesOfType?.("highlight-blocks-view")?.[0];
+      if (leaf) void app.workspace.revealLeaf?.(leaf);
+    },
+    // ---- 两条导出（M3-72）：方法体是 legacy registerCommands.ts:18-45 的两支 wrapper ----
+    // 只搬 wrapper 的提示文案，导出本体在 `cache/snapshotPublisher.ts`（字节复制 22959 字节）。
+    exportSnapshot: async () => {
+      const includeDocs =
+        (host.settings as unknown as Record<string, unknown>)?.snapshotIncludeDocs !== false;
+      try {
+        const { publishSnapshot } = await import("./ports/02/cache/snapshotPublisher.ts");
+        const r = await publishSnapshot(host as unknown as Plugin, { includeDocs });
+        if (!r.ok) {
+          new Notice(`离线包导出失败：${r.error || "未知原因"}`);
+          return;
+        }
+        if (r.noData) {
+          new Notice("当前没有可用的高亮块数据（插件可能仍在扫描中），已保留上一份快照");
+          return;
+        }
+        const size = (r.bytes / 1048576).toFixed(2);
+        new Notice(
+          r.skipped
+            ? `离线包无变化（${r.blockCount} 块 / ${r.docCount} 篇）`
+            : `已导出离线包：${r.blockCount} 块 / ${r.docCount} 篇 / ${size}MB / ${r.ms}ms`,
+        );
+      } catch (e) {
+        ctx.log(`离线包导出抛错：${e instanceof Error ? e.message : String(e)}`);
+        new Notice("离线包导出失败，详见运行日志");
+      }
+    },
+    exportCurrentDocFull: async () => {
+      try {
+        const { exportCurrentDocFullText } = await import("./ports/02/cache/snapshotPublisher.ts");
+        const r = await exportCurrentDocFullText(host as unknown as Plugin);
+        if (!r.ok) {
+          new Notice(`导出全文失败：${r.error || "未知原因"}`);
+          return;
+        }
+        new Notice(`已导出全文：${r.path}（${r.chars} 字）`);
+      } catch (e) {
+        ctx.log(`导出全文抛错：${e instanceof Error ? e.message : String(e)}`);
+        new Notice("导出全文失败，详见运行日志");
+      }
     },
   } ;
 

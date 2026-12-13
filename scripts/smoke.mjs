@@ -645,6 +645,8 @@ let topographyProbe = "";
 let inboxProbe = "";
 // M3-71：溪流与地层选择页首段（三张卡片是本批唯一的静态可见面）
 let streamStrataProbe = "";
+// M3-72：主视图切换菜单项数（14 = TAB_VIEWS 全量，少一项就是 facade 缺方法）
+let viewSwitcherProbe = "";
 let failedKnowledge = false;
 let failedExport = false;
 const app = {
@@ -1025,6 +1027,11 @@ async function main() {
     "highlight-blocks-collect-inbox",
     // M3-71 溪流与地层（选择页 + 随机漫游）
     "highlight-blocks-open-stream-strata",
+    // M3-72 主视图切换 / 聚焦搜索 / 两条导出
+    "highlight-blocks-open-view-switcher",
+    "highlight-blocks-focus-search",
+    "highlight-blocks-export-snapshot",
+    "highlight-blocks-export-doc-full",
   ];
   const missingKb = KB_COMMANDS.filter((id) => !cmdIds.includes(id));
   if (missingKb.length) errors.push(`02 命令未注册：${missingKb.join(", ")}（命令面板里点了没反应）`);
@@ -1248,6 +1255,39 @@ async function main() {
     errors.push(`溪流面板抛错：${e instanceof Error ? e.message : String(e)}`);
   }
 
+  // M3-72：主视图切换菜单。链是「命令 → host.showViewSwitcher → 动态 import viewSwitcher →
+  // 按 TAB_VIEWS 生成 14 个 activateXxx facade → Menu」。Menu 替身会记到 __lastMenu，
+  // 所以可以直接数菜单项：少于 14 就是 facade 漏了方法（点了没反应的那种假菜单）。
+  try {
+    globalThis.__lastMenu = null;
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-open-view-switcher");
+    await settle(400); // 菜单是 setTimeout(0) 弹的，等一拍
+    const menu = globalThis.__lastMenu;
+    if (!menu) errors.push("主视图切换：没有构造出 Menu（命令没走到 viewSwitcher）");
+    else if (menu.items.length !== 14) {
+      errors.push(`主视图切换菜单项数不对：${menu.items.length}（应 14，缺项=facade 少方法）`);
+    } else {
+      viewSwitcherProbe = `${menu.items.length} 项`;
+    }
+  } catch (e) {
+    errors.push(`主视图切换菜单抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // M3-72：聚焦搜索。legacy 原文是「有 leaf 就 reveal，没有就静默什么都不做」，
+  // 冒烟替身 getLeavesOfType 返回空数组，所以正确表现就是**不抛错、不弹提示**。
+  try {
+    const beforeFocus = notices.length;
+    app.commands.executeCommandById("obsidian-workbench:highlight-blocks-focus-search");
+    await settle(150);
+    if (notices.length !== beforeFocus) {
+      errors.push(`聚焦搜索不该弹提示（legacy 静默）：弹了「${notices[notices.length - 1]?.message ?? ""}」`);
+    }
+  } catch (e) {
+    errors.push(`聚焦搜索抛错：${e instanceof Error ? e.message : String(e)}`);
+  }
+  // 两条导出（export-snapshot / export-doc-full）故意不实跑：它们会真的写「高亮块镜像/」
+  // 目录到测试库里（含全文与快照文件）。冒烟不许改用户库，只断言命令已注册。
+
   await settle(400); // 标题索引是 onload 之后异步建的：等它建完再开视图，否则开在空索引上
   const ids = [...app.__creators.keys()].sort();
   for (const id of ids) {
@@ -1453,6 +1493,7 @@ main()
   if (topographyProbe) console.log(`[smoke] 02 用户画像：${topographyProbe}`);
   if (inboxProbe) console.log(`[smoke] 02 收件箱：${inboxProbe}`);
   if (streamStrataProbe) console.log(`[smoke] 02 溪流与地层：${streamStrataProbe}`);
+  if (viewSwitcherProbe) console.log(`[smoke] 02 主视图切换：${viewSwitcherProbe}`);
     console.log(`[smoke] Notice ${notices.length} 条${notices.length ? "：" + notices.slice(0, 3).map((n) => n.message.slice(0, 40)).join(" / ") : ""}`);
     if (exportProbe) {
       console.log(
