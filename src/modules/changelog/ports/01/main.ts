@@ -19,6 +19,9 @@ import type { DocDupManager } from "./ui/doc-dup-decor";
 import type { FragmentIndexManager } from "./ui/fragment-index";
 import type { LinterManager, LintUndoRecord } from "./commands/linter";
 import type { VaultCompletionSuggest } from "./ui/completion-suggest";
+import type { DomainStore } from "./core/domain-store";
+import type { OrganizeRecord } from "./commands/auto-organize";
+import type { AutoOrganizeSettings } from "./settings";
 import type {
   ReadingPlan,
   NoteGroup,
@@ -152,6 +155,12 @@ export default interface VaultChangelog {
      * 所以必须把键名写出来。旧默认 `true`（`settings.ts:1157`）。
      */
     outlineCaptureEnabled?: boolean;
+    /**
+     * 自动整理（M3-81）。旧 `settings.ts:1295` 是**必填**（默认 `{rules:[], numbering, maxMoves:200}`），
+     * 这里也写必填：`ui/auto-organize-modal.ts` 的 `get cfg()` 无 `?.` 兜底。
+     * 值由 host 的 STATE_FIELDS fallback 保证（不进桶就会在 saveSettings 后丢）。
+     */
+    autoOrganize: AutoOrganizeSettings;
     [key: string]: any;
   };
   /**
@@ -182,7 +191,14 @@ export default interface VaultChangelog {
   /** 广播折叠变化；单个订阅者抛错不影响其它面板（旧 `main.ts:200`） */
   emitCollapsedChanged(): void;
   /** 最近一次整理的记录（视图写它，"撤销整理"读它）。旧声明 `main.ts:296`，初值 null */
-  lastOrganizeRecord: unknown;
+  lastOrganizeRecord: OrganizeRecord | null;
+  /**
+   * 整理期间的闸门（M3-81，旧 `main.ts:299` 附近）：重命名文件时不要再触发"自动编号"，
+   * 否则整理台自己改名会连锁编号。旧代码 `plugin.suppressRenameRenumber = true` 前后包裹改写。
+   */
+  suppressRenameRenumber: boolean;
+  /** 大纲领域词表（M3-81，旧 `main.ts:382`：`new DomainStore(adapter, storageDir)` + `load()`） */
+  domains: DomainStore;
   /**
    * 摘录分流撤销栈（M3-80）。`undoLastRoute` 写 `const stack = plugin.refactorUndoStack ?? []`，
    * 落到索引签名上就是 `any[]`，栈顶 `rec` 变 any，`rec.targets.map((t) => t.path)` 的参数掉

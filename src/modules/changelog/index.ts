@@ -49,6 +49,7 @@ import { registerChangelogActionCommands } from "./actions.ts";
 import { registerChangelogBackendCommands } from "./backend-commands.ts";
 import { registerChangelogModalCommands } from "./modal-commands.ts";
 import { registerChangelogCurationCommands } from "./curation-commands.ts";
+import { registerChangelogOrganizeCommands } from "./organize-commands.ts";
 
 let disposers: Array<() => void> = [];
 
@@ -376,6 +377,27 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           },
         );
         ctx.log(`命令就位 · 01 体检格式重构类 ${registeredCuration} 条`);
+
+        /**
+         * M3-81：**编号 / 整理台 + 大纲领域 10 条**。
+         *
+         * 编号 6 条：级联补齐、在此新建编号笔记 / 文件夹、整理台、为当前笔记分配编号、撤销上次整理；
+         * 领域 4 条：插入大纲领域（编辑器通道）、撤销上次插入、领域汇总、领域变体体检。
+         *
+         * 与旧版唯一的行为差异写在 `organize-commands.ts` 文件头：旧命令层那道
+         * 「roots 为空就拒绝」的门槛没有搬 —— core 的 `resolveNumberingRoot` 本就自动发现编号根，
+         * 而合一暂无双列设置页，照抄门槛等于四条命令永远弹「请先去设置里配」。
+         */
+        const registeredOrganize = registerChangelogOrganizeCommands(
+          (command) => editorPort.registerCommand(command),
+          {
+            host,
+            getView: (type) => host.app.workspace.getLeavesOfType(type)[0]?.view,
+            notice: (message, timeout) => new Notice(message, timeout),
+            openView: (view, opts) => ctx.navigate.openView(view, opts),
+          },
+        );
+        ctx.log(`命令就位 · 01 编号整理与大纲领域类 ${registeredOrganize} 条`);
       }
 
       // 只订阅自己关心的：文件变动。M1-2 起由这里驱动最近事件列表刷新

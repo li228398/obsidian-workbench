@@ -35,6 +35,7 @@ import { createPhraseApi } from "./phrases.ts";
 import { createSnapshotApi } from "./snapshot.ts";
 import { attachChangelogBackend, type ChangelogBackendApi } from "./backend.ts";
 import { TimeTravelManager } from "../ports/01/ui/time-travel.ts";
+import { DomainStore } from "../ports/01/core/domain-store.ts";
 import type VaultChangelogLike from "../ports/01/main.ts";
 import { STATE_FIELDS } from "./state-fields.ts";
 import type { LegacyChangelogHost } from "./types.ts";
@@ -244,6 +245,23 @@ export function createLegacyChangelogHost(
   );
   host.changeSource = backendApi.changeSource;
   host.snapshot = backendApi.snapshot;
+
+  /**
+   * M3-81：大纲领域词表 + 整理台的两个运行期字段。
+   *
+   * `domain-store` 落 `cache/changelog/domains.json`（与 data.json 隔离，旧 `main.ts:382` 同构）。
+   * **不在 onload 里 await**（M3-77 起的三条装配纪律之一）：`load()` 失败/为空时
+   * 领域模态显示 0 个领域，用户仍可新建；await 会把整个模块启动挂在磁盘 IO 上。
+   *
+   * `suppressRenameRenumber` / `lastOrganizeRecord` 是旧主类上的普通字段：
+   * 前者是整理期间"重命名不要再触发编号"的闸门，后者是"撤销整理"读的最近一次记录。
+   */
+  host.domains = new DomainStore(app.vault.adapter as unknown as DataAdapter, host.settings.storageDir ?? changelogCacheDir());
+  void host.domains
+    .load()
+    .catch((e: unknown) => ctx.log(`01 领域词表加载失败（不影响其他功能）：${String(e)}`));
+  host.suppressRenameRenumber = false;
+  host.lastOrganizeRecord = null;
 
   /**
    * M3-79：批量属性撤销栈（照抄旧主类 `main.ts:253-281`）。

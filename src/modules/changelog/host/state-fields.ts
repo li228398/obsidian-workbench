@@ -15,6 +15,8 @@
 
 import { DEFAULT_CAPTURE_SETTINGS } from "../ports/01/capture-inbox.ts";
 import { DEFAULT_SETTINGS, DEFAULT_COMPLETION, DEFAULT_LINT_SETTINGS } from "../ports/01/settings.ts";
+import { DEFAULT_NUMBERING_CONFIG } from "../ports/01/core/auto-number.ts";
+import { DEFAULT_REFACTOR_ROUTING } from "../ports/01/core/refactor-routing.ts";
 
 export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = {
   headCollapsed: { key: "changelog.head-collapsed", fallback: {} },
@@ -165,6 +167,22 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   underlineStyle: { key: "changelog.underline-style", fallback: "line" },
   underlineFontSize: { key: "changelog.underline-font-size", fallback: "normal" },
   underlineClampRows: { key: "changelog.underline-clamp-rows", fallback: 2 },
+
+  // ── M3-81：三份「结构化设置」进表 ─────────────────────────────────────────────
+  // 它们的共同点：**只有模态里能改**（整理台 / 分流弹窗 / 格式归一），没有设置页控件可表达
+  // `rules[]` / `profiles[]` 这类数组。不进表的后果不是报错，而是"改完重启就回默认"——
+  // `saveSettings` 是整表覆盖，表外的字段一律写不回去。
+  //
+  // 默认值逐字抄旧 `settings.ts:1295-1301`：
+  //   autoOrganize = { rules: [], numbering: {...DEFAULT_NUMBERING_CONFIG}, maxMoves: 200 }
+  //   refactorRouting = { ...DEFAULT_REFACTOR_ROUTING }（enabled:false / 一个默认档案 / 深度 3）
+  //   outlineCaptureEnabled = true（旧 `settings.ts:1157`）
+  autoOrganize: {
+    key: "changelog.auto-organize",
+    fallback: { rules: [], numbering: { ...DEFAULT_NUMBERING_CONFIG }, maxMoves: 200 },
+  },
+  refactorRouting: { key: "changelog.refactor-routing", fallback: { ...DEFAULT_REFACTOR_ROUTING } },
+  outlineCaptureEnabled: { key: "changelog.outline-capture-enabled", fallback: true },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

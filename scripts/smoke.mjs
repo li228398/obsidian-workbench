@@ -1265,7 +1265,50 @@ async function main() {
       errors.push(`01 撤销分流命令没给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
     }
   }
-  // 01 侧合计 76 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11 + 早前内联 6。
+  // M3-81：编号 / 整理台 + 大纲领域 10 条。
+  //   1 条走编辑器通道（插入大纲领域，旧 editorCallback），其余 9 条普通 callback；
+  //   真跑一条零副作用的：撤销整理在没有记录时必须念「没有可撤销的整理记录。」——
+  //   顺带证明 `lastOrganizeRecord` 在宿主上真的是 null 而不是 undefined（旧实现读 undefined 会静默不弹）。
+  const CG_ORGANIZE_COMMANDS = [
+    "assign-numbering-cascade",
+    "new-numbered-note-here",
+    "new-numbered-folder-here",
+    "open-organize",
+    "organize-current-file",
+    "organize-undo",
+    "insert-outline-domain",
+    "undo-last-outline-domain-insert",
+    "open-domain-summary",
+    "domain-variants",
+  ];
+  const missingCgOrganize = CG_ORGANIZE_COMMANDS.filter((id) => !cmdIds.includes(id));
+  if (missingCgOrganize.length) {
+    errors.push(`01 编号整理/领域命令未注册：${missingCgOrganize.join(", ")}（命令面板里点了没反应）`);
+  }
+  for (const id of CG_ORGANIZE_COMMANDS) {
+    const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
+    if (!cmd) continue;
+    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 整理命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    const hasCb = typeof cmd.callback === "function";
+    const hasEd = typeof cmd.editorCallback === "function";
+    if (hasCb === hasEd) errors.push(`01 整理命令 ${id} 必须恰好有一种触发通道（实收 cb=${hasCb} ed=${hasEd}）`);
+  }
+  {
+    notices.length = 0;
+    try {
+      const cmd = (plugin._commands ?? []).find((c) => c?.id === "organize-undo");
+      await (cmd?.callback ?? cmd?.editorCallback)?.({});
+      await settle(200);
+    } catch (e) {
+      errors.push(`01 整理命令 organize-undo 执行即报错：${String(e)}`);
+    }
+    const msg = notices.map((n) => n?.message ?? String(n)).join(" | ");
+    if (!/没有可撤销的整理记录|已撤销/.test(msg)) {
+      errors.push(`01 撤销整理命令没给出可读结论：实收 ${JSON.stringify(msg.slice(0, 120))}`);
+    }
+  }
+  // 01 侧合计 86 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
+  //                   + 编号整理与领域 10 + 早前内联 6。
   // 多注册一条也会在这里露出来（`cmdIds` 里有重复就会被算两次）。
   const CG_ALL = [
     ...CG_VIEW_COMMANDS,
@@ -1273,6 +1316,7 @@ async function main() {
     ...CG_BACKEND_COMMANDS,
     ...CG_MODAL_COMMANDS,
     ...CG_CURATION_COMMANDS,
+    ...CG_ORGANIZE_COMMANDS,
     "mark-cross-doc-baseline",
     "rescan-cross-doc-baselines",
     "cancel-cross-doc-scan",

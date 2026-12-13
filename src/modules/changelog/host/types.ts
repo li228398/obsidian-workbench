@@ -148,8 +148,8 @@ export interface LegacyChangelogHost {
   sharedCollapsedSet?(): Set<string>;
   onCollapsedChanged?(cb: () => void): () => void;
   emitCollapsedChanged?(): void;
-  /** 最近一次整理的记录（视图写、撤销按钮读） */
-  lastOrganizeRecord?: unknown;
+  /** 最近一次整理的记录（视图写、撤销按钮读；M3-81 收紧为真实类型，原 `unknown`） */
+  lastOrganizeRecord?: import("../ports/01/commands/auto-organize.ts").OrganizeRecord | null;
   /**
    * 导出域（M3-17B，实现见 `host/export.ts`）。暂存区视图对这四个全是硬调用，
    * 所以类型写"有"不写可选；真值在 `host/index.ts` 里构造完宿主后回填（同 docDup 的理由）。
@@ -210,5 +210,14 @@ export interface LegacyChangelogHost {
   bulkUndoDepth?(): number;
   lastBulkRecord?: import("../ports/01/commands/bulk-props.ts").BulkUndoRecord | null;
   lastBulkReq?: import("../ports/01/commands/bulk-props.ts").BulkApplyRequest | null;
+
+  // ── M3-81：整理台 + 大纲领域 ────────────────────────────────────────────────
+  /** 整理期间抑制"重命名触发编号"的闸门 */
+  suppressRenameRenumber?: boolean;
+  /**
+   * 大纲领域词表（落 `cache/changelog/domains.json`）。
+   * 只写搬件真正用到的面：`getAll()` / `load()`，其余（增删改、监听）走实例自身。
+   */
+  domains?: import("../ports/01/core/domain-store.ts").DomainStore;
   [key: string]: unknown;
 }
