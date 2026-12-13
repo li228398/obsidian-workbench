@@ -163,7 +163,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 视图切换条（P3）：全局唯一一套，01/03 视图共用；02 的 React 头另有桥，暂不挂。
+/* 视图切换条（P3）：全局唯一一套，01/03/02 视图共用。
    只管"去哪"：左汉堡开导航弹窗、中间视图名与落点、右 ⋯ 动作/模态。
    与视图头部卡（view-header-card）分开：那张卡管"这页看什么"。 */
 .wb-switcher-bar {
@@ -219,4 +219,18 @@
   flex: none;
   font-size: var(--wb-fs-11);
   color: var(--wb-c-ink-3);
+}
+
+/* 头部卡材质基线（P3-3b-1）
+   01 的 .vc-hcard 与 03 的 .hd-hcard 骨架同源（head 恒在 + body 可收），差的是材质取值。
+   这里只统一"材质四项"：底色 / 边线 / 圆角 / 一档阴影；间距、字号、版式一律不动，
+   免得把各视图自己的密度与 03 的 hero 档一起拉平。
+   - 03 hero 是主区三视图的专用版式（44px 图标块 + 两行标题），显式排除。
+   - 本层在 views.css 最后，同特异性天然后到；不写 !important。 */
+.vc-hcard,
+.hd-hcard:not([data-layout="hero"]) {
+  background: var(--wb-c-surface);
+  border: var(--wb-elev-line);
+  border-radius: var(--wb-hair-10);
+  box-shadow: var(--wb-elev-1);
 }
