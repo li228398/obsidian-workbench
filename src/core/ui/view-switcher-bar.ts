@@ -56,6 +56,8 @@ export function mountViewSwitcherBar(
     cls: "wb-switcher-bar__btn",
     attr: { type: "button", "aria-label": "视图导航", "data-wb-action": "nav" },
   });
+  // 血案（21.58 同源坑）：setIcon 只 append 不 empty——对同一容器重复 setIcon 会叠出多个图标。
+  // 换图标 / 重绘前先 empty()；本 bar 靠上面的 querySelector 去重保证整条只挂一次。
   setIcon(left, "menu");
   left.addEventListener("click", () => deps.openNav());
 
@@ -74,6 +76,7 @@ export function mountViewSwitcherBar(
     cls: "wb-switcher-bar__btn",
     attr: { type: "button", "aria-label": "动作与模态", "data-wb-action": "more" },
   });
+  // 同上：setIcon 只 append 不 empty，重复调用叠图标。
   setIcon(right, "more-horizontal");
   right.addEventListener("click", (evt: MouseEvent) => {
     const menu = new Menu();

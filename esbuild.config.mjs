@@ -4,6 +4,8 @@
 //   node esbuild.config.mjs production # 生产：压缩、去 sourcemap
 // 输出：仓根 main.js / styles.css —— 与 Obsidian 插件目录结构一致，可直接复制。
 // 样式顺序固定：tokens.css 先，模块样式后；模块之间按路径字典序，保证多次构建字节一致。
+// ⚠ 血案（21.22）：entry 是相对 cwd 解析的——必须在插件根跑本脚本；从 src/ 里跑会报
+//   Could not resolve src/main.ts（文件没丢，是 cwd 不对）。npm run verify 整链同理在插件根跑。
 
 import esbuild from "esbuild";
 import fs from "node:fs";
@@ -33,6 +35,8 @@ function collectCss(dir) {
  * CSS 结构性修补（2026-12-13）：搬迁件按类名切片后常出现「孤立右括号」或「@media 少一个收尾」。
  * 一个未闭合的 `{` 会把 styles.css 后面所有文件都吞进同一条规则里——表现为整片视图无样式。
  * 这里逐文件修补：深度 0 的 `}` 丢弃；文件末尾按剩余深度补 `}`。跨文件绝不允许欠账。
+ * 另一条同源血案（21.18）：CSS 注释必须成对——注释开头的斜杠星号丢了，结尾的星号斜杠会把
+ * 中间整条规则当注释吞掉，同样表现为「样式凭空消失」。改注释先确认成对再保存。
  */
 function sanitizeCss(src) {
   let out = "";

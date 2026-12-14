@@ -123,6 +123,8 @@ const cssNoComment = css.replace(/\/\*[\s\S]*?\*\//g, "");
 const bang = (cssNoComment.match(/!important/g) || []).length;
 
 /* ---------- 类名：CSS 定义 vs 全仓 TS 引用 ---------- */
+/* 血案 21.47：这条正则不剥注释——注释里提到的 .so-xxx 也会被数进 W2 孤儿类。
+   删类时把注释里的示例类名一并清掉，否则孤儿类永远数着不存在的类。 */
 const cssCls = new Set([...css.matchAll(/\.((?:so|lh|ml|ftoc|wc|hd|hdd)-[a-z0-9_-]+)/g)].map((m) => m[1]));
 
 const tsFiles = [];
