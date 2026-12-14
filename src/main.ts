@@ -22,6 +22,7 @@ import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
+import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { installLegacyCommandBridge, installLegacyPluginAliases } from "./core/legacy-identity.ts";
 import type { KnowledgeRuntimeFacade } from "./modules/knowledge/public.ts";
@@ -435,33 +436,61 @@ export default class WorkbenchPlugin extends Plugin {
   /**
    * 01 旧命令 `diagnose-view-switcher` 的合一版：查"已开着的 01/03 视图是不是都挂上了切换条"。
    * 只报告事实，不修；复制到剪贴板并留一份文件（旧版也是这么做的，出问题时用户直接粘给作者）。
+   * 2026-12-14 批一反馈：升级为「切换条 + 样式体检」——缺条逐叶查明细（疑似延迟视图），
+   * 并实测 :root 令牌 / 金丝雀 computed / 样式表加载 / 模态壳；报告改用带「复制全文」按钮的模态页。
    */
   private async diagnoseViewSwitcher(): Promise<void> {
     const ids = this.views.ids().filter((id) => navIndex().has(id));
     const openIds = ids.filter((id) => this.app.workspace.getLeavesOfType(id).length > 0);
-    const missing = openIds.filter((id) =>
+    const missingIds = openIds.filter((id) =>
       this.app.workspace.getLeavesOfType(id).some((leaf) => {
         const el = (leaf.view as unknown as { contentEl?: HTMLElement }).contentEl;
         return !el?.querySelector(".wb-switcher-bar");
       }),
     );
+    const missing = missingIds.map((id) => ({
+      id,
+      leaves: this.app.workspace.getLeavesOfType(id).map((leaf) => {
+        const v = leaf.view as unknown as {
+          constructor?: { name?: string };
+          getViewType?: () => string;
+          contentEl?: HTMLElement;
+          containerEl?: HTMLElement;
+        };
+        const el = v?.contentEl;
+        return {
+          ctor: v?.constructor?.name ?? "?",
+          type: v?.getViewType?.() ?? "?",
+          connected: el?.isConnected ?? false,
+          childCount: el?.childElementCount ?? -1,
+          barInContent: !!el?.querySelector(".wb-switcher-bar"),
+          barInContainer: !!v?.containerEl?.querySelector(".wb-switcher-bar"),
+        };
+      }),
+    }));
     const off = disabledModules(this.switches);
-    const text = [
-      "=== 工作台 · 视图切换条诊断 ===",
-      `插件 ${this.manifest.id} · ${this.manifest.version}`,
-      `全部视图 ${ids.length} 个 · 已开 ${openIds.length} 个 · 挂条 ${openIds.length - missing.length}/${openIds.length}`,
-      `模块开关：${off.length ? `关闭 ${off.map((id) => MODULE_LABEL[id]).join(" / ")}` : "三个全开"}`,
-      missing.length ? `缺条：${missing.join(", ")}` : "缺条：无",
-      `时间：${new Date().toISOString()}`,
-    ].join("\n");
+    const text = buildAuditText(
+      {
+        pluginId: this.manifest.id,
+        version: this.manifest.version,
+        totalViews: ids.length,
+        openViews: openIds.length,
+        withBar: openIds.length - missingIds.length,
+        moduleOff: off.map((id) => MODULE_LABEL[id]),
+        missing,
+      },
+      collectStyleFacts(this.app),
+      new Date().toISOString(),
+    );
 
     try {
       await navigator.clipboard.writeText(text);
       await this.app.vault.adapter.write(`${this.app.vault.configDir}/switcher-diagnostic-vault.txt`, text);
-      new Notice(`诊断已复制并写入 .obsidian/switcher-diagnostic-vault.txt\n${text}`, 12000);
     } catch {
-      new Notice(text, 12000);
+      // 剪贴板失败不挡报告；文件写失败下面 Notice 里可见
     }
+    new DiagnosticReportModal(this.app, "工作台 · 切换条体检报告", text, `${this.app.vault.configDir}/switcher-diagnostic-vault.txt`).open();
+    new Notice("体检完成：报告已写入 .obsidian/switcher-diagnostic-vault.txt，可一键复制全文");
   }
 
   /**

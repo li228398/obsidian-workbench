@@ -175,14 +175,15 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--wb-sp-2);
+  gap: var(--wb-sp-2, 8px);
   box-sizing: border-box;
-  max-width: calc(100% - var(--wb-sp-3));
-  margin: var(--wb-sp-2) var(--wb-hair-6) 0;
-  padding: var(--wb-sp-1) var(--wb-sp-2);
-  background: var(--wb-c-surface);
-  border: var(--wb-elev-line);
-  border-radius: var(--wb-r-10);
+  max-width: calc(100% - var(--wb-sp-3, 12px));
+  margin: var(--wb-sp-2, 8px) var(--wb-hair-6, 6px) 0;
+  padding: var(--wb-sp-1, 4px) var(--wb-sp-2, 8px);
+  /* 2026-12-14 批一反馈「样式不对」：材质三处补真值兜底（同 nav.css 弹窗底兜底口径，根因定案后可撤） */
+  background: var(--wb-c-surface, var(--background-secondary));
+  border: var(--wb-elev-line, 1px solid var(--background-modifier-border));
+  border-radius: var(--wb-r-10, 10px);
   box-shadow: var(--wb-elev-1);
 }
 
@@ -231,7 +232,8 @@
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: var(--wb-sp-2);
+  /* 兜底同上：标题与落点标签的间距不能塌 */
+  gap: var(--wb-sp-2, 8px);
 }
 
 .wb-switcher-bar__title {

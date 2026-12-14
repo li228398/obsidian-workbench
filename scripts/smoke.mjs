@@ -1553,7 +1553,7 @@ async function main() {
       copied = "";
       await (plugin._commands ?? []).find((c) => c?.id === "diagnose-view-switcher")?.callback?.();
       await settle(160);
-      if (!/切换条诊断/.test(copied)) errors.push(`切换条诊断没产出报告：${copied.slice(0, 80)}`);
+      if (!/(切换条诊断|样式体检)/.test(copied)) errors.push(`切换条诊断没产出报告：${copied.slice(0, 80)}`);
     } catch (e) {
       errors.push(`01 诊断命令执行即报错：${String(e)}`);
     } finally {
