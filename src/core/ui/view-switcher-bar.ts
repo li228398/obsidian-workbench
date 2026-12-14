@@ -60,7 +60,11 @@ export function mountViewSwitcherBar(
   left.addEventListener("click", () => deps.openNav());
 
   const main = bar.createDiv({ cls: "wb-switcher-bar__main" });
-  main.createSpan({ cls: "wb-switcher-bar__title", text: deps.label });
+  main.createSpan({
+    cls: "wb-switcher-bar__title",
+    text: deps.label,
+    attr: { title: deps.label },
+  });
   main.createSpan({
     cls: "wb-switcher-bar__meta",
     text: SIDE_LABEL[deps.side],

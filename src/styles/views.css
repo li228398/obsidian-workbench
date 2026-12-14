@@ -163,9 +163,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 视图切换条（P3）：全局唯一一套，01/03/02 视图共用。
+/* 视图切换条（P3）：全局唯一一套，01/03/02 视图共用，主区与左右侧栏都挂。
    只管"去哪"：左汉堡开导航弹窗、中间视图名与落点、右 ⋯ 动作/模态。
-   与视图头部卡（view-header-card）分开：那张卡管"这页看什么"。 */
+   与视图头部卡（view-header-card）分开：那张卡管"这页看什么"。
+   2026-12-14：去掉整条底边通栏，改成悬浮卡片；侧栏用紧凑卡，隐藏落点标签，避免窄宽度被挤掉。 */
 .wb-switcher-bar {
   position: sticky;
   top: 0;
@@ -173,9 +174,34 @@
   display: flex;
   align-items: center;
   gap: var(--wb-sp-2);
-  padding: var(--wb-sp-2) var(--wb-sp-2);
-  background: var(--wb-c-paper-warm);
-  border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+  box-sizing: border-box;
+  max-width: calc(100% - var(--wb-sp-3));
+  margin: var(--wb-sp-2) var(--wb-hair-6) 0;
+  padding: var(--wb-sp-1) var(--wb-sp-2);
+  background: var(--wb-c-surface);
+  border: var(--wb-elev-line);
+  border-radius: var(--wb-r-10);
+  box-shadow: var(--wb-elev-1);
+}
+
+.wb-switcher-bar[data-wb-side="left"],
+.wb-switcher-bar[data-wb-side="right"] {
+  gap: var(--wb-hair-2);
+  max-width: calc(100% - var(--wb-sp-2));
+  margin: var(--wb-sp-1) var(--wb-hair-6) 0;
+  padding: var(--wb-hair-2) var(--wb-sp-1);
+  border-radius: var(--wb-r-2);
+  box-shadow: none;
+}
+
+.wb-switcher-bar[data-wb-side="left"] .wb-switcher-bar__meta,
+.wb-switcher-bar[data-wb-side="right"] .wb-switcher-bar__meta {
+  display: none;
+}
+
+.wb-switcher-bar[data-wb-side="left"] .wb-switcher-bar__title,
+.wb-switcher-bar[data-wb-side="right"] .wb-switcher-bar__title {
+  font-size: var(--wb-fs-12);
 }
 
 .wb-switcher-bar__btn {
@@ -508,6 +534,8 @@
 }
 
 .wb-cs__file-row-main {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
