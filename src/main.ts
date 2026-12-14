@@ -56,6 +56,7 @@ import {
   type CacheFsPort,
 } from "./core/cache/clear.ts";
 import { confirmModal } from "./core/ui/confirm.ts";
+import { injectBundledFonts } from "./core/ui/font-loader.ts";
 
 export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
@@ -86,6 +87,15 @@ export default class WorkbenchPlugin extends Plugin {
     // 开发期换 styles.css 后常出现「main.js 已新、CSS 还是旧」的半截界面。
     // 这里主动读一次成品 CSS 注入 <style>，热重载也立刻一致；读失败不拦启动。
     await this.installRuntimeStyles();
+
+    // 字体层 P0（批一打磨）：自带子集宋体/等宽（~1.08MB）经 getResourcePath 注入
+    // @font-face；失败不拦启动，字体栈尾部有系统回退（nav.css --wb-f-*）。
+    try {
+      const fontsStyle = injectBundledFonts(this.app, this.manifest);
+      if (fontsStyle) this.register(() => fontsStyle.remove());
+    } catch (e) {
+      console.warn("[Workbench] 字体注入失败，走系统回退栈", e);
+    }
 
     // M3-60：01/02 里硬编码的 `${对方插件 id}:${命令}` 跳转，合一后前缀失效（点了一点反应都没有）。
     // 这里只重写前缀，命令本体与"是否安装"的判断都不碰；三个模块注册命令之前装好即可。
