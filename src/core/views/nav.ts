@@ -77,7 +77,9 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-capture-inbox", label: "收件箱 · 待分流", icon: "inbox", side: "main", desc: "扁平列出待分流笔记，可批量分流。" },
           { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办聚合，可勾选回写笔记。" },
           { id: "vault-changelog-underlines", label: "文档划线", icon: "underline", side: "right", desc: "当前文档里的划线段落。" },
-          { id: "vault-changelog-card-workspace", label: "卡片工作台", icon: "layout-panel-left", side: "main", desc: "左导航树 + 右卡片流。" },
+          // 2026-12-14 用户拍板：卡片工作台默认落点 = 左侧边栏（M3-75 曾裁 main，被此裁决取代）；
+          // 旧命令 open-card-workspace 的 side:"left" 显式覆盖与默认一致，不再是特例。
+          { id: "vault-changelog-card-workspace", label: "卡片工作台", icon: "layout-panel-left", side: "left", desc: "左导航树 + 右卡片流。" },
         ],
       },
     ],
