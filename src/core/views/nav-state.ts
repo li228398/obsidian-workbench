@@ -16,6 +16,13 @@ export interface NavHit {
 export const NAV_RECENT_MAX = 6;
 export const NAV_PINS_MAX = 8;
 
+/** 日报日期栏（真实系统日期，非假数据）：`2026.12.14 星期一 · 共 52 条`；导航/功能菜单共用 */
+export function datelineText(total: number, now = new Date()): string {
+  const wd = "日一二三四五六"[now.getDay()] ?? "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} 星期${wd} · 共 ${total} 条`;
+}
+
 /** 搜索即筛：在 51 个视图的 label/desc/分组名/模块名里找；空查询返回空（调用方显示常规分组） */
 export function searchNav(query: string): NavHit[] {
   const q = query.trim().toLowerCase();

@@ -16,6 +16,7 @@ const MENU_FOOTER_HINTS: ReadonlyArray<readonly [string, string]> = [
   ["Esc", "关闭"],
 ];
 import { FUNCTION_CATALOG, FUNCTION_GROUPS, type FunctionEntry, type FunctionGroup } from "./function-menu-catalog.ts";
+import { datelineText } from "./nav-state.ts";
 
 export interface FunctionMenuDeps {
   readonly isViewRegistered: (id: string) => boolean;
@@ -95,6 +96,8 @@ export class FunctionMenuModal extends Modal {
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
+    // 日报日期栏：真实系统日期 + 功能总数（报头下 2px 规则线所在行）
+    contentEl.createDiv({ cls: "wb-nav__dateline", text: datelineText(FUNCTION_CATALOG.length) });
     this.rows = [];
     this.cursor = -1;
 

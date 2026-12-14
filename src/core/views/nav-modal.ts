@@ -18,6 +18,7 @@ import {
   pushRecent,
   searchNav,
   togglePin,
+  datelineText,
 } from "./nav-state.ts";
 import type { NavHit } from "./nav-state.ts";
 
@@ -91,6 +92,11 @@ export class ViewNavModal extends Modal {
 
   private searchEl: HTMLInputElement | null = null;
 
+  /** 渲染日期栏：真实系统日期 + 视图总数（日报语言 v2 报头下方规则线所在行） */
+  private renderDateline(total: number): void {
+    this.contentEl.createDiv({ cls: "wb-nav__dateline", text: datelineText(total) });
+  }
+
   private jump(index: number, evt: KeyboardEvent): false {
     const target = NAV[index];
     if (!target) return false;
@@ -143,6 +149,7 @@ export class ViewNavModal extends Modal {
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
+    this.renderDateline(NAV.length);
     this.rows = [];
     this.cursor = -1;
 

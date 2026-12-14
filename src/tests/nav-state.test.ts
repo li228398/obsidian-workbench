@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import {
   NAV_PINS_MAX,
   NAV_RECENT_MAX,
+  datelineText,
   navHitOf,
   normalizeViewIds,
   pushRecent,
@@ -73,4 +74,12 @@ test("navHitOf：已知 id 能还原模块与分组；脏 id 返回 null", () =>
   assert.ok(hit);
   assert.equal(hit?.moduleId, "changelog");
   assert.equal(navHitOf("not-a-view"), null);
+});
+
+test("datelineText：日报日期栏格式稳定（YYYY.MM.DD 星期X · 共 N 条）", () => {
+  // 固定参考时间：2026-12-14 是星期一
+  const fixed = new Date(2026, 11, 14, 10, 0, 0);
+  assert.equal(datelineText(52, fixed), "2026.12.14 星期一 · 共 52 条");
+  const d2 = new Date(2026, 0, 3, 9, 0, 0); // 星期六
+  assert.equal(datelineText(29, d2), "2026.01.03 星期六 · 共 29 条");
 });
