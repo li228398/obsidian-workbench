@@ -29,10 +29,59 @@ function collectCss(dir) {
   return out.sort();
 }
 
+/**
+ * CSS 结构性修补（2026-12-13）：搬迁件按类名切片后常出现「孤立右括号」或「@media 少一个收尾」。
+ * 一个未闭合的 `{` 会把 styles.css 后面所有文件都吞进同一条规则里——表现为整片视图无样式。
+ * 这里逐文件修补：深度 0 的 `}` 丢弃；文件末尾按剩余深度补 `}`。跨文件绝不允许欠账。
+ */
+function sanitizeCss(src) {
+  let out = "";
+  let depth = 0;
+  let inComment = false;
+  let inString = null;
+  let dropped = 0;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (inComment) {
+      out += c;
+      if (c === "*" && src[i + 1] === "/") { inComment = false; out += "/"; i++; }
+      continue;
+    }
+    if (inString) {
+      out += c;
+      if (c === "\\" && i + 1 < src.length) { out += src[++i]; continue; }
+      if (c === inString) inString = null;
+      continue;
+    }
+    if (c === "/" && src[i + 1] === "*") { inComment = true; out += "/*"; i++; continue; }
+    if (c === '"' || c === "'") { inString = c; out += c; continue; }
+    if (c === "{") { depth++; out += c; continue; }
+    if (c === "}") {
+      if (depth === 0) { dropped++; continue; }
+      depth--; out += c; continue;
+    }
+    out += c;
+  }
+  const added = depth;
+  if (added > 0) out += "\n" + "}".repeat(added) + "\n";
+  return { css: out, dropped, added };
+}
+
 function writeStyles() {
   const banner = "/* 由 esbuild.config.mjs 生成，不要手改；改 src/**/ *.css 后重新构建 */\n";
-  const css = cssParts.map((p) => `/* ${p.replace(/\\/g, "/")} */\n` + fs.readFileSync(p, "utf8")).join("\n");
+  const issues = [];
+  const css = cssParts
+    .map((p) => {
+      const raw = fs.readFileSync(p, "utf8");
+      const fixed = sanitizeCss(raw);
+      if (fixed.dropped || fixed.added) {
+        issues.push(`${p.replace(/\\/g, "/")}：丢弃孤立 } ×${fixed.dropped}，补收尾 } ×${fixed.added}`);
+      }
+      return `/* ${p.replace(/\\/g, "/")} */\n` + fixed.css;
+    })
+    .join("\n");
   fs.writeFileSync(path.join(root, "styles.css"), banner + css, "utf8");
+  if (issues.length) console.warn("[build] CSS 修补：\n  " + issues.join("\n  "));
   return cssParts;
 }
 

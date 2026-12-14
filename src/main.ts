@@ -21,6 +21,7 @@ import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
+import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
 import { WordIndex } from "./core/data/word-index.ts";
 import { installLegacyCommandBridge, installLegacyPluginAliases } from "./core/legacy-identity.ts";
 import type { KnowledgeRuntimeFacade } from "./modules/knowledge/public.ts";
@@ -242,6 +243,14 @@ export default class WorkbenchPlugin extends Plugin {
       );
     }
 
+    // 兜底：部分视图（尤其 01/03 自绘壳）会在 onOpen 返回后异步清空 contentEl，
+    // 把 onOpen 里插的切换条一起抹掉。布局一就绪就按真实叶子再挂一遍，并在布局变化时补位。
+    this.app.workspace.onLayoutReady(() => {
+      this.mountAllSwitcherBars();
+      void this.maybeRunDiagnosticFromSentinel();
+    });
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.mountAllSwitcherBars()));
+
     this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store, this.host));
 
     this.bindVaultEvents();
@@ -256,6 +265,12 @@ export default class WorkbenchPlugin extends Plugin {
       id: "diagnose-view-switcher",
       name: "诊断视图切换条（已开视图是否都挂上）",
       callback: () => void this.diagnoseViewSwitcher(),
+    });
+
+    this.addCommand({
+      id: "workbench-full-diagnostic",
+      name: "全量体检（逐个打开视图，约 1 分钟）",
+      callback: () => void this.runFullDiagnostic(),
     });
 
     this.addCommand({
@@ -318,24 +333,43 @@ export default class WorkbenchPlugin extends Plugin {
     if (!info) return;
     const target = view as unknown as { onOpen?: () => Promise<void> | void };
     const original = target.onOpen?.bind(view);
-    if (!original) return;
-    target.onOpen = async () => {
-      await original();
-      mountViewSwitcherBar(
-        view,
-        {
-          module: info.module,
-          label: info.view.label,
-          side: this.sideOfLeaf(view.leaf, info.view.side),
-          openNav: () => this.openViewNav(),
-          openSettings: () => this.openWorkbenchSettings(),
-          clearCache: () => void this.clearWorkbenchCache(),
-          openLog: () => openLogPanel(this.app),
-          runProbe: () => void this.runProbe(),
-        },
-        { resilient: info.module === "knowledge" },
-      );
-    };
+    if (original) {
+      target.onOpen = async () => {
+        await original();
+        this.mountSwitcherBar(view, viewType);
+      };
+    }
+    // 无 onOpen 的极少数视图也直接挂，不再让「没包装到」变成「没有切换条」
+    this.mountSwitcherBar(view, viewType);
+  }
+
+  /** 按真实叶子重挂一遍：只补缺失的，已挂的由 mountViewSwitcherBar 自己判重。 */
+  private mountAllSwitcherBars(): void {
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      const view = leaf.view as unknown as View;
+      const type = view?.getViewType?.();
+      if (type) this.mountSwitcherBar(view, type);
+    });
+  }
+
+  private mountSwitcherBar(view: View, viewType: string): void {
+    const info = navIndex().get(viewType);
+    if (!info) return;
+    mountViewSwitcherBar(
+      view,
+      {
+        module: info.module,
+        label: info.view.label,
+        side: this.sideOfLeaf(view.leaf, info.view.side),
+        openNav: () => this.openViewNav(),
+        openSettings: () => this.openWorkbenchSettings(),
+        clearCache: () => void this.clearWorkbenchCache(),
+        openLog: () => openLogPanel(this.app),
+        runProbe: () => void this.runProbe(),
+      },
+      // 所有视图都开韧性模式：01/03 的异步 render 同样会 empty contentEl
+      { resilient: true },
+    );
   }
 
   /** 实际落点优先：同一个视图可以从命令开在左/右/主区，导航里记的只是默认值 */
@@ -344,6 +378,28 @@ export default class WorkbenchPlugin extends Plugin {
     if (root && root === (this.app.workspace as unknown as { leftSplit?: unknown }).leftSplit) return "left";
     if (root && root === (this.app.workspace as unknown as { rightSplit?: unknown }).rightSplit) return "right";
     return fallback;
+  }
+
+  /**
+   * 无人值守体检入口：库根放 `.workbench-run-diagnostic` 后重启 Obsidian，
+   * onLayoutReady 自动跑一次全量体检、写报告，然后删哨兵。
+   * 避免“必须手点命令面板”才能拿到真实数据；哨兵不存在时零动作、零弹窗。
+   */
+  private async maybeRunDiagnosticFromSentinel(): Promise<void> {
+    const flag = normalizePath(`${this.app.vault.configDir}/workbench-run-diagnostic`);
+    try {
+      if (!(await this.app.vault.adapter.exists(flag))) return;
+      await this.app.vault.adapter.remove(flag);
+      await this.runFullDiagnostic();
+    } catch (e) {
+      console.warn("[Workbench] 哨兵体检失败", e);
+    }
+  }
+
+  private async runFullDiagnostic(): Promise<void> {
+    new Notice("全量体检开始：会依次打开全部视图，画面会闪动，请勿操作；约 1 分钟。", 8000);
+    const result = await runFullPass(this.app);
+    new FullDiagnosticModal(this.app, result).open();
   }
 
   private openViewNav(): void {

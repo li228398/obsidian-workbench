@@ -174,6 +174,16 @@ const REWRITTEN = new Set([
   "02/multiSelect.ts",
 ]);
 
+/**
+ * 2026-12-13 事故补丁（允许与 legacy 有差异，但只许是运行期缺省 / 命令 id 解析）：
+ *   - `01/backends/snapshot-backend.ts`：host.settings 只注入已登记字段，excludedTags/ignoreFolders/
+ *     trackExtensions 运行期为 undefined 会把 shouldTrack 整条链打断（300 条 undefined.map + 基线全空）。
+ *   - `01/ui/block-actions.ts`：合一后命令 id 是 `obsidian-workbench:highlight-blocks-add`，
+ *     legacy 的 `findCommand('obsidian-highlight-blocks:...')` 永远查不到 → 右键「创建高亮块」恒灰。
+ * 这两处都属于「装配差异」，不是业务判定改写。
+ */
+const PATCHED = new Set(["01/backends/snapshot-backend.ts", "01/ui/block-actions.ts"]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -192,6 +202,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (TYPE_ONLY.has(`${root.legacy}/${relPath}`)) continue;
       if (RELOCATED_M3_44.has(`${root.legacy}/${relPath}`)) continue;
       if (REWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
+      if (PATCHED.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);

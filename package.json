@@ -10,7 +10,8 @@
     "build": "node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "verify": "npm run typecheck && npm test && npm run build && npm run smoke",
+    "csslint": "node scripts/css-lint.mjs",
+    "verify": "npm run typecheck && npm test && npm run csslint && npm run build && npm run smoke",
     "views": "node scripts/view-ids.mjs",
     "audit": "node scripts/capability-audit.mjs",
     "tokens": "node scripts/generate-tokens.mjs"
@@ -23,6 +24,7 @@
     "esbuild": "^0.25.0",
     "jsdom": "^31.2.0",
     "obsidian": "^1.8.7",
+    "postcss": "^8.5.35",
     "typescript": "^5.7.0"
   },
   "dependencies": {

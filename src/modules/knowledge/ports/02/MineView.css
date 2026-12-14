@@ -120,7 +120,6 @@
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .hb-mine-reasons { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
-}
 /* 2026-11-26：展开 / 跳过 / 摘成高亮块 同一行，主按钮不再 flex:1 撑满整行 */
 .hb-mine-foot { margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .hb-mine-foot .hb-mine-act { flex: 0 0 auto; }
@@ -536,3 +535,4 @@ body.theme-dark .hb-today-queue-start { background: var(--p02-hb-apricot); }
 
 @media (max-width: 600px) {
 	.hb-today-queue-item { padding: 8px 9px; gap: 8px; }
+}

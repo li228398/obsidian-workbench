@@ -11,7 +11,6 @@
   --p02-hb-font-size-2xl: 24px;
   --p02-hb-bottom-safe: 0px;
 }
-}
 
 /* ═══════════ L2 取鉴：统计报告头 + 四格概览（图标块 + 副行） ═══════════ */
 .hb-stats-hero {
@@ -162,3 +161,4 @@ body.theme-dark .hb-stats-title { color: var(--hb-apricot-soft); }
 .hb-stats-cell { padding: 10px; gap: 8px; }
 .hb-stats-cell-icon { width: 30px; height: 30px; }
 .hb-stats-cell-value { font-size: 20px; }
+}

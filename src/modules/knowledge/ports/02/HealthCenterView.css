@@ -196,8 +196,6 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-town-hero .hb-town-title { font-size: 20px; }
 .hb-town-hero .hb-town-report { padding: 16px !important; }
 .hb-town-search { padding: 6px 12px !important; font-size: var(--p02-hb-font-size-sm) !important; }
-}
-
 
 
 
@@ -487,4 +485,5 @@ color: var(--hb-sienna, var(--hb-sienna));
     overflow: visible !important;
     text-overflow: clip !important;
   }
+}
 }

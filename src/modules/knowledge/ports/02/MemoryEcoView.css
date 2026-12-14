@@ -300,7 +300,6 @@
   font-size: var(--p02-hb-font-size-sm); cursor: pointer;
 }
 .hb-memory-more-modes .hb-memory-review-btn:hover { color: var(--text-accent); }
-}
 
 /* 2026-12-05 P2-b 复习：生态绿系 → 秋系（换色不换隐喻，只覆盖令牌） */
 .hb-memory-eco-container {
@@ -1041,4 +1040,5 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 }
 @media (max-width: 600px) {
 .hb-memory-tree-summary { gap: 4px; font-size: var(--p02-hb-font-size-xs); }
+}
 }

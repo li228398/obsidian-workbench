@@ -249,12 +249,39 @@ async function confirmDanger(plugin: VaultChangelog, message: string): Promise<b
 
 // ───────────────────── 创建高亮块（委托对方命令）─────────────────────
 
+/** 找出当前真正注册的「创建高亮块」命令 id（合一后是 `obsidian-workbench:highlight-blocks-add`）。 */
+export function findHighlightAddCommandId(plugin: VaultChangelog): string | null {
+	try {
+		const cmds = (plugin.app as unknown as {
+			commands?: {
+				findCommand?: (id: string) => unknown;
+				commands?: Record<string, unknown>;
+			};
+		}).commands;
+		if (!cmds) return null;
+		const registry = cmds.commands ?? {};
+		const hit = Object.keys(registry).find(
+			(id) => id === HIGHLIGHT_ADD_COMMAND_ID || id.endsWith(":highlight-blocks-add"),
+		);
+		if (hit) return hit;
+		// 少数版本只暴露 findCommand：先试 legacy 全 id，再试当前插件前缀。
+		if (typeof cmds.findCommand === "function" && cmds.findCommand(HIGHLIGHT_ADD_COMMAND_ID)) {
+			return HIGHLIGHT_ADD_COMMAND_ID;
+		}
+		return null;
+	} catch {
+		return null;
+	}
+}
+
 /** 高亮块插件在不在（没装 / 没启用 = 置灰并说明原因）。只读判定，不 import 对方源码。 */
 export function highlightPluginMissing(plugin: VaultChangelog): boolean {
 	try {
 		const reg = (plugin.app as unknown as { plugins?: { plugins?: Record<string, unknown> } })
 			.plugins;
-		return !reg?.plugins?.[HIGHLIGHT_PLUGIN_ID];
+		// 合一后 legacy 键由 Proxy 给 facade；万一 facade 尚未就绪，命令已注册就说明功能在。
+		if (reg?.plugins?.[HIGHLIGHT_PLUGIN_ID]) return false;
+		return !findHighlightAddCommandId(plugin);
 	} catch {
 		return true;
 	}
@@ -266,15 +293,7 @@ export function highlightPluginMissing(plugin: VaultChangelog): boolean {
  * 被隐藏的命令不注册 → `executeCommandById` 会静默什么都不做。
  */
 export function highlightAddCommandMissing(plugin: VaultChangelog): boolean {
-	try {
-		const cmds = (plugin.app as unknown as {
-			commands?: { findCommand?: (id: string) => unknown };
-		}).commands;
-		if (typeof cmds?.findCommand !== "function") return true;
-		return !cmds.findCommand(HIGHLIGHT_ADD_COMMAND_ID);
-	} catch {
-		return true;
-	}
+	return !findHighlightAddCommandId(plugin);
 }
 
 /**
@@ -307,6 +326,7 @@ export async function createHighlightBlock(
 		);
 		return;
 	}
+	const commandId = findHighlightAddCommandId(plugin) ?? HIGHLIGHT_ADD_COMMAND_ID;
 	// ① 只给范围：对方按 `editor.getSelection()` 取内容，所以先把整块选上。
 	// ② 调它的命令：对方弹自己的创建框，提交时由它 `replaceSelection` 写盘。
 	const a = cm.state.doc.line(t.start + 1);
@@ -315,7 +335,7 @@ export async function createHighlightBlock(
 	cm.focus();
 	await (
 		plugin.app as unknown as { commands: { executeCommandById: (id: string) => unknown } }
-	).commands.executeCommandById(HIGHLIGHT_ADD_COMMAND_ID);
+	).commands.executeCommandById(commandId);
 	new Notice("已把这一块交给「高亮块」的创建框 —— 在那边选主题后确认");
 }
 

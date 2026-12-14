@@ -108,10 +108,6 @@ body.theme-dark .hdd-hc-cell b {
         var(--text-accent, var(--interactive-accent)) calc(var(--hdbm-dash-alpha, 72%) * 0.82),
         transparent
     );
-        to right,
-        var(--hdbm-dash-color) 0 var(--hdbm-dash-len),
-        transparent var(--hdbm-dash-len) calc(var(--hdbm-dash-len) + var(--hdbm-dash-gap))
-    );
 }
 
 /* 载体一：编辑器内联 mark（.hdbm-cm-dash）。
@@ -213,7 +209,7 @@ body.theme-dark .hdd-hc-cell b {
     background-image: none;
 }
 
-）。
+/* 双线档的厚度取 4px（2px 贴太近，5px 过重）。
    厚度实测：无头 Chromium 出图（2x）对照 3 / 4 / 5px ——
    3px 时两条线几乎贴在一起、看着就是一条粗线，4px 才分得开，5px 明显但过重。
    梯度：H1/H2 = 4px 双线，H3 及以下 = 沿用浓度档的单线（2~2.5px）。 */

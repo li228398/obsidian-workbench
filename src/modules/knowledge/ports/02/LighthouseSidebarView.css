@@ -342,7 +342,6 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
      注意必须带上 --sidebar 变体：原文那条 min-height:36 特异性更高，只写 .hb-lighthouse-textarea 会被压掉。 */
   .hb-lighthouse-textarea,
   .hb-lighthouse--sidebar .hb-lighthouse-textarea { min-height: 54px; }
-}
 body.is-mobile .hb-lighthouse-tabs { flex-wrap: wrap !important; }
 body.is-mobile .hb-lighthouse-tab { min-height: 40px; }
 body.is-mobile .hb-lighthouse-textarea,
@@ -406,4 +405,5 @@ body.is-mobile .hb-lighthouse--sidebar .hb-lighthouse-textarea { min-height: 54p
 /* 移动端：桶内条件行与范围行纵向堆叠 */
 @media (max-width: 600px) {
 .hb-lighthouse-preview { flex-wrap: wrap; }
+}
 }

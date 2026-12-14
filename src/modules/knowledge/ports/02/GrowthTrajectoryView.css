@@ -533,7 +533,6 @@
 .hb-gt-dwell-val { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hb-gt-dwell-today { opacity: .75; }
 .hb-gt-side { display: contents !important; }
-}
 body.is-mobile .hb-gt-root {
   display: flex !important;
   flex-direction: column !important;
@@ -816,4 +815,5 @@ color: var(--hb-apricot-strong, var(--hb-rococo-warn));
 }
 @media (max-width: 600px) {
 .hb-gt-statgrid { grid-template-columns: repeat(2, 1fr); }
+}
 }

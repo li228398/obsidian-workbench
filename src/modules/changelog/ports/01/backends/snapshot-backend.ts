@@ -1267,14 +1267,15 @@ export class SnapshotBackend implements ChangeSource {
 		const sd = this.settings.storageDir.replace(/\\/g, "/").replace(/\/$/, "");
 		if (sd && (p === sd || p.startsWith(sd + "/"))) return false;
 		// 忽略存储目录与配置的忽略文件夹
-		for (const folder of this.settings.ignoreFolders) {
+		for (const folder of this.settings.ignoreFolders ?? []) {
 			const f = folder.replace(/\\/g, "/").replace(/\/$/, "");
 			if (p === f || p.startsWith(f + "/")) return false;
 		}
 		// 扩展名过滤
 		const ext = p.includes(".") ? p.split(".").pop()!.toLowerCase() : "";
+		const trackExtensions = this.settings.trackExtensions ?? ["md"];
 		if (
-			!this.settings.trackExtensions
+			!trackExtensions
 				.map((e) => e.toLowerCase())
 				.includes(ext)
 		) {
@@ -1287,7 +1288,7 @@ export class SnapshotBackend implements ChangeSource {
 
 	/** 文件是否带被排除的 Obsidian 标签（frontmatter / inline 均识别）。 */
 	private isTagExcluded(file: TFile): boolean {
-		const excluded = this.settings.excludedTags
+		const excluded = (this.settings.excludedTags ?? [])
 			.map((t) => t.trim().toLowerCase())
 			.filter(Boolean);
 		if (excluded.length === 0) return false;
@@ -1470,6 +1471,16 @@ export class SnapshotBackend implements ChangeSource {
 		// 否则 onLayoutReady 抢跑时 index 为空索引、baselineDone=false，会误判「未完成基线」
 		// 而每次启动都重扫一遍并弹「正在建立基线快照」。
 		await this.ready;
+		// 自愈：索引标记已完成基线，但 files 是空表（上一次扫描被异常打断 / 分片写失败）。
+		// 这时继续「已完成」早退，会让整库永远没有版本、变动长卷只剩统计。库里还有可跟踪文件就重扫。
+		if (this.index.baselineDone && Object.keys(this.index.files).length === 0) {
+			const tracked = this.app.vault.getFiles().filter((f) => this.shouldTrack(f.path, f));
+			if (tracked.length > 0) {
+				logWarn(`[VaultChangelog] 基线标记为已完成但索引为空，按 ${tracked.length} 个文件重建基线`);
+				this.index.baselineDone = false;
+				await this.store.saveIndex(this.index);
+			}
+		}
 		if (this.index.baselineDone) {
 			// 基线已建立：静默恢复，不弹 Notice。
 			// 之前这里每次启动（onLayoutReady 无条件调用）都弹「已恢复 N 个文件」，
@@ -1547,16 +1558,21 @@ export class SnapshotBackend implements ChangeSource {
 					continue;
 				}
 				const mtime = await this.getFileMtime(file.path);
-				const content = await this.safeRead(file.path);
-				await this.recordVersion(
-					file.path,
-					"added",
-					content,
-					false,
-					mtime ?? undefined,
-					// 自动回收开启时基线 blob 本就是「写完立刻删」，直接不写（见 finishRecord 注释）
-					{ skipBlob: this.settings.autoPruneBaselines },
-				);
+				try {
+					const content = await this.safeRead(file.path);
+					await this.recordVersion(
+						file.path,
+						"added",
+						content,
+						false,
+						mtime ?? undefined,
+						// 自动回收开启时基线 blob 本就是「写完立刻删」，直接不写（见 finishRecord 注释）
+						{ skipBlob: this.settings.autoPruneBaselines },
+					);
+				} catch (e) {
+					// 单文件失败不能打断整库基线：否则一个异常标签/坏文件就让 600 个文件全部无版本。
+					logWarn(`[VaultChangelog] 基线扫描跳过 ${file.path}:`, e instanceof Error ? e.message : String(e));
+				}
 				done++;
 			}
 			const pct = total > 0 ? Math.floor((done / total) * 100) : 100;

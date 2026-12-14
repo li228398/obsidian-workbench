@@ -95,7 +95,6 @@ body.is-mobile {
 .hb-nav-header--mobile .hb-nav-info { display: none; }
 .hb-nav-header--mobile .hb-nav-left,
   .hb-nav-header--mobile .hb-nav-actions { gap: 2px; }
-}
 
 /* 导航壳：待复习药丸与图标按钮接焦赭/蜜橘（其余视图共用这份壳，一次改处处生效） */
 .hb-nav-info-due {
@@ -604,4 +603,5 @@ body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
     flex-direction: row !important;
     align-items: center !important;
   }
+}
 }

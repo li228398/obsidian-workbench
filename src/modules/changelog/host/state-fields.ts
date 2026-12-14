@@ -149,6 +149,7 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   searchResultDupNear: { key: "changelog.search-result-dup-near", fallback: false },
   searchResultDupNearThreshold: { key: "changelog.search-result-dup-near-threshold", fallback: 0.9 },
   ignoreFolders: { key: "changelog.ignore-folders", fallback: [".obsidian", ".trash", ".repo-dashboard"] },
+  excludedTags: { key: "changelog.excluded-tags", fallback: [] },
   savedPhrases: { key: "changelog.saved-phrases", fallback: [] },
   savedSearches: { key: "changelog.saved-searches", fallback: [] },
   favoriteNotes: { key: "changelog.favorite-notes", fallback: [] },

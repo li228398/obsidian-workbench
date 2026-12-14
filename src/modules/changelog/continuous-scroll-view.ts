@@ -217,14 +217,14 @@ export class ContinuousScrollView extends WorkbenchView {
     const flow = body.createDiv({ cls: "wb-cs__flow" });
     this.renderTree(tree, filtered);
     this.renderFlow(flow, filtered);
-    window.requestAnimationFrame(() => this.contentEl.scrollTo({ top: anchor }));
+    window.requestAnimationFrame(() => this.contentEl.scrollTop = anchor);
     void this.hydrateContent(filtered.slice(0, this.visible), token);
   }
 
   private renderChrome(fileCount: number, added: number, removed: number): void {
     const head = mountHeadCard(this.contentEl, {
       title: "仓库变动 · 变动长卷",
-      subtitle: `长卷阅读 · ${this.state.month} · 快照后端，只读`,
+      subtitle: `长卷阅读 · ${this.state.month} · 快照后端，只读 · 原始 ${this.changes.length} 条`,
       stats: [
         { label: "文件", value: String(fileCount) },
         { label: "新增行", value: `+${added}`, tone: "add" },
@@ -253,7 +253,7 @@ export class ContinuousScrollView extends WorkbenchView {
         this.state.panelMode = mode;
         void this.persist();
         const anchor = this.contentEl.scrollTop;
-        this.loadAndRender().then(() => this.contentEl.scrollTo({ top: anchor }));
+        this.loadAndRender().then(() => this.contentEl.scrollTop = anchor);
       });
     }
 
@@ -287,7 +287,7 @@ export class ContinuousScrollView extends WorkbenchView {
         this.visible = PAGE_SIZE;
         void this.persist();
         const anchor = this.contentEl.scrollTop;
-        void this.loadAndRender().then(() => this.contentEl.scrollTo({ top: anchor }));
+        void this.loadAndRender().then(() => this.contentEl.scrollTop = anchor);
       });
     }
 
@@ -403,7 +403,7 @@ export class ContinuousScrollView extends WorkbenchView {
       more.addEventListener("click", () => {
         const anchor = this.contentEl.scrollTop;
         this.visible += PAGE_SIZE;
-        void this.loadAndRender().then(() => this.contentEl.scrollTo({ top: anchor }));
+        void this.loadAndRender().then(() => this.contentEl.scrollTop = anchor);
       });
     }
   }
@@ -465,21 +465,31 @@ export class ContinuousScrollView extends WorkbenchView {
         return "";
       }
     };
+    // 快照索引可能还没有该文件的基线（新库 / 基线被清过 / 文件是今天才入库）。
+    // 没有历史版本时直接读当前正文，保证「不用打开文件也能看到内容」，而不是只剩统计。
+    const readLive = async (): Promise<string> => {
+      if (change.status === "deleted") return "";
+      try {
+        return await this.deps.host.app.vault.adapter.read(change.path);
+      } catch {
+        return "";
+      }
+    };
 
     let oldText = "";
     let newText = "";
     let note = "";
     if (change.status === "added") {
-      newText = await read(current);
-      if (current?.hasContent === false || !newText) note = "该版本的正文快照已被回收，只保留统计。";
+      newText = (await read(current)) || (await readLive());
+      if (!newText) note = "取不到正文：快照已回收，当前文件也不可读。";
     } else if (change.status === "deleted") {
       oldText = await read(current);
-      if (current?.hasContent === false || !oldText) note = "删除前的正文快照已被回收，只保留统计。";
+      if (!oldText) note = "删除前的正文快照已被回收，只保留统计。";
     } else {
       oldText = await read(previous);
-      newText = await read(current);
-      if (current?.hasContent === false) note = "该版本的正文快照已被回收，只保留统计。";
-      else if (!previous) note = "没有上一版本，以下按全文新增显示。";
+      newText = (await read(current)) || (await readLive());
+      if (!newText) note = "该版本的正文快照已被回收，只保留统计。";
+      else if (!oldText) note = "没有上一版本可对比，以下按当前全文展示。";
     }
 
     const hunks = diffLinesStructured(oldText, newText);
