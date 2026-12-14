@@ -72,6 +72,8 @@ export class HomeView extends ItemView {
 	private daily: Promise<{ lane: HubTaskLane; items: TaskItem[]; hl: HighlightData }> | null = null;
 	/** 本周脉络：只读变动记录，与扫库无关，单独缓存 */
 	private week: Promise<WeekTrendData | null> | null = null;
+	/** 晨报（批二 A0-1）：三数 + 三列一次取数，刷新时作废 */
+	private morning: Promise<MorningData> | null = null;
 
 	constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
 		super(leaf);
@@ -104,9 +106,11 @@ export class HomeView extends ItemView {
 		root.addClass("vc-home");
 		this.daily = null;
 		this.week = null;
+		this.morning = null;
 
 		const files = this.app.vault.getMarkdownFiles();
 		this.renderTopBar(root);
+		this.renderMorning(root);
 		this.renderLaunchBar(root, files);
 		this.renderPulse(root, files);
 		this.renderActions(root);
@@ -126,6 +130,209 @@ export class HomeView extends ItemView {
 
 		const acts = bar.createDiv({ cls: "vc-home-topacts" });
 		iconBtn(acts, "refresh-cw", "重新读取首页数据", "vc-home-refresh", () => this.render());
+	}
+
+	// ——— A1 三模块晨报（批二 A0-1，docs/131）———
+	// 三数：昨天变动文件数（01 变动记录）/ 今日到期复习数（02 计数）/ 现存断链数（03 wiki 断链）。
+	// 三列：昨天变了什么（01 按字数幅度排序）/ 今天该复习什么（02 计数+入口）/ 哪里断了（03 按被引排序）。
+	// 诚实口径：02 复习队列是流式内部状态、无静态清单 API，v1 列 = 计数 + 入口，不伪造清单；
+	// 标题锚点断链扫描较重，留体检视图，这里只报 wiki 断链（metadataCache.unresolvedLinks，零 IO）。
+	private renderMorning(root: HTMLElement): void {
+		const card = root.createDiv({ cls: "vc-home-card vc-home-morning" });
+		const head = card.createDiv({ cls: "vc-home-cardhead" });
+		const ico = head.createSpan({ cls: "vc-home-cardico" });
+		setIcon(ico, "newspaper");
+		head.createSpan({ cls: "vc-home-cardtitle", text: "晨报" });
+		head.createSpan({ cls: "vc-home-cardsub", text: "昨天与今天的三条主线" });
+
+		const body = card.createDiv({ cls: "vc-home-morningbody is-loading" });
+		body.createDiv({ cls: "vc-home-actload", text: "正在汇总昨天与今天…" });
+		void this.fillMorning(body);
+	}
+
+	private async fillMorning(body: HTMLElement): Promise<void> {
+		try {
+			const d = await this.loadMorning();
+			if (!body.isConnected) return;
+			body.empty();
+			body.removeClass("is-loading");
+
+			// 顶部三数（等宽三卡，点数字进对应视图；取不到显示 —，不伪造 0）
+			const nums = body.createDiv({ cls: "vc-home-mnums" });
+			this.morningNum(nums, String(d.changedCount), "昨天变动", "昨天有改动的文件数（按变动记录统计）", () =>
+				this.openView("vault-changelog-calendar"),
+			);
+			this.morningNum(
+				nums,
+				d.dueReview === null ? "—" : String(d.dueReview),
+				"今日到期复习",
+				d.hlInstalled ? "记忆森林今天到期的摘录数" : "未检测到「高亮块」插件",
+				d.hlInstalled ? () => openHighlightCross(this.app, "review") : undefined,
+			);
+			this.morningNum(nums, String(d.brokenTotal), "现存断链", "全库未解析的 wiki 链接目标数（即时统计）", () =>
+				this.openView("meaningless-link-view"),
+			);
+
+			// 三列叙事（等宽三栏，列表行内裸行）
+			const cols = body.createDiv({ cls: "vc-home-mcols" });
+			const colHead = (col: HTMLElement, icon: string, label: string, sub: string): void => {
+				const h = col.createDiv({ cls: "vc-home-mcolhead" });
+				const ci = h.createSpan({ cls: "vc-home-mcolico" });
+				setIcon(ci, icon);
+				h.createSpan({ cls: "vc-home-mcollabel", text: label });
+				h.createSpan({ cls: "vc-home-mcolsub", text: sub });
+			};
+			const colRow = (col: HTMLElement, main: string, meta: string, run?: () => void): void => {
+				const r = col.createDiv({ cls: "vc-home-mcolrow" });
+				if (run) {
+					r.addClass("is-link");
+					r.setAttribute("role", "button");
+					r.setAttribute("tabindex", "0");
+					r.addEventListener("click", run);
+					r.addEventListener("keydown", (ev) => {
+						if (ev.key !== "Enter" && ev.key !== " ") return;
+						ev.preventDefault();
+						run();
+					});
+				}
+				r.createSpan({ cls: "vc-home-mcolmain", text: main });
+				r.createSpan({ cls: "vc-home-mcolmeta", text: meta });
+			};
+
+			// 列一：昨天变了什么（01，按幅度降序）
+			const c1 = cols.createDiv({ cls: "vc-home-mcol" });
+			colHead(c1, "pencil-line", "昨天变了什么", d.changedCount ? `${d.changedCount} 篇` : "—");
+			if (!d.changed.length) {
+				c1.createDiv({ cls: "vc-home-mcolempty", text: "昨天没有文件改动，安静的一天" });
+			} else {
+				for (const f of d.changed) {
+					colRow(c1, basenameOf(f.path), deltaText(f.delta), () => void this.openPath(f.path));
+				}
+			}
+
+			// 列二：今天该复习什么（02，计数 + 入口；模块未装降级一行）
+			const c2 = cols.createDiv({ cls: "vc-home-mcol" });
+			colHead(c2, "highlighter", "今天该复习什么", d.hlInstalled ? "记忆森林" : "—");
+			if (!d.hlInstalled) {
+				c2.createDiv({ cls: "vc-home-mcolempty", text: "未检测到「高亮块」插件，复习数据留空" });
+			} else {
+				colRow(c2, "到期摘录", d.dueReview === null ? "—" : `${d.dueReview} 条`, d.dueReview === null ? undefined : () => openHighlightCross(this.app, "review"));
+				colRow(c2, "待分配摘录", `${d.hlInbox} 条`, () => openHighlightCross(this.app, "inbox"));
+				colRow(c2, "未解问题", `${d.hlQuestions} 条`, () => openHighlightCross(this.app, "questions"));
+			}
+
+			// 列三：哪里断了（03，按被引次数降序）
+			const c3 = cols.createDiv({ cls: "vc-home-mcol" });
+			colHead(c3, "unlink", "哪里断了", d.brokenTotal ? `${d.brokenTotal} 个目标` : "—");
+			if (!d.brokenTop.length) {
+				c3.createDiv({ cls: "vc-home-mcolempty", text: "没有断链，全库链接都健康" });
+			} else {
+				for (const b of d.brokenTop) {
+					colRow(c3, b.name, `被引 ${b.refs} 次`, () => this.openView("meaningless-link-view"));
+				}
+			}
+		} catch (e) {
+			body.empty();
+			body.removeClass("is-loading");
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "晨报读取失败 · 点右上刷新重试" });
+			err.title = e instanceof Error ? e.message : String(e);
+		}
+	}
+
+	private morningNum(
+		host: HTMLElement,
+		val: string,
+		label: string,
+		tip: string,
+		run?: () => void,
+	): void {
+		const el = host.createDiv({ cls: "vc-home-mnum" + (run ? " is-link" : "") });
+		el.title = tip;
+		if (run) {
+			el.setAttribute("role", "button");
+			el.setAttribute("tabindex", "0");
+			el.addEventListener("click", run);
+			el.addEventListener("keydown", (ev) => {
+				if (ev.key !== "Enter" && ev.key !== " ") return;
+				ev.preventDefault();
+				run();
+			});
+		}
+		el.createDiv({ cls: "vc-home-mnum-val", text: val });
+		el.createDiv({ cls: "vc-home-mnum-lbl", text: label });
+	}
+
+	/** 晨报一次取数：01 变动记录（昨天）+ 02 计数（loadDaily 共用）+ 03 wiki 断链聚合。 */
+	private loadMorning(): Promise<MorningData> {
+		if (!this.morning) {
+			this.morning = (async () => {
+				// 01 变动：本+上月记录，取昨天本地自然日；同文件多条记录合并净字数
+				const api = (this.plugin as unknown as { getApi?: () => { getFileChanges?: (q: { month: string }) => FileChange[] } })
+					.getApi?.();
+				const changed: Array<{ path: string; delta: number }> = [];
+				if (api?.getFileChanges) {
+					try {
+						const now = new Date();
+						const y0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime();
+						const y1 = y0 + 86_400_000;
+						const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+						const changes = [
+							...(api.getFileChanges({ month: monthKey(prev) }) ?? []),
+							...(api.getFileChanges({ month: monthKey(now) }) ?? []),
+						];
+						const perFile = new Map<string, number>();
+						for (const c of changes) {
+							const t = Date.parse(c.timestamp);
+							if (!(t >= y0 && t < y1)) continue;
+							const d = typeof c.netWords === "number" ? c.netWords : c.addedLines - c.removedLines;
+							perFile.set(c.path, (perFile.get(c.path) ?? 0) + d);
+						}
+						for (const [path, delta] of perFile) changed.push({ path, delta });
+						changed.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+					} catch (e) {
+						swallow("views/home:morning-changes", e);
+					}
+				}
+
+				// 02 计数：与今日行动/泳道共用同一份扫描缓存，不额外扫库
+				const { hl } = await this.loadDaily();
+
+				// 03 wiki 断链：metadataCache.unresolvedLinks 即时聚合（零 IO），按被引次数排序
+				const agg = new Map<string, number>();
+				const raw = this.app.metadataCache.unresolvedLinks ?? {};
+				for (const src of Object.keys(raw)) {
+					const links = raw[src] ?? {};
+					for (const name of Object.keys(links)) {
+						const n = links[name] ?? 0;
+						if (n > 0) agg.set(name, (agg.get(name) ?? 0) + n);
+					}
+				}
+				const broken = [...agg.entries()]
+					.map(([name, refs]) => ({ name, refs }))
+					.sort((a, b) => b.refs - a.refs);
+
+				return {
+					changed: changed.slice(0, 5),
+					changedCount: changed.length,
+					dueReview: hl.dueReview,
+					hlInstalled: hl.installed,
+					hlInbox: hl.inbox,
+					hlQuestions: hl.openQuestions,
+					brokenTop: broken.slice(0, 5),
+					brokenTotal: broken.length,
+				};
+			})();
+		}
+		return this.morning;
+	}
+
+	private async openPath(path: string): Promise<void> {
+		// 变动记录里的路径可能已被改名/删除（记录滞后于现实），失败吞掉不冒未处理 rejection
+		try {
+			await this.app.workspace.openLinkText(path, "", false);
+		} catch (e) {
+			swallow("views/home:open-path", e);
+		}
 	}
 
 	// ——— B 启动条 ———
@@ -762,6 +969,32 @@ export class HomeView extends ItemView {
 }
 
 // ——— 纯函数 ———
+/** 晨报数据（批二 A0-1）：全部来自只读门面，任何取不到都是 —/空态，不伪造 0。 */
+interface MorningData {
+	/** 昨天有改动的文件（按 |净字数| 降序，top 5） */
+	changed: Array<{ path: string; delta: number }>;
+	changedCount: number;
+	/** 02 今日到期摘录数；null = 读不到 */
+	dueReview: number | null;
+	hlInstalled: boolean;
+	hlInbox: number;
+	hlQuestions: number;
+	/** wiki 断链目标（按被引次数降序，top 5） */
+	brokenTop: Array<{ name: string; refs: number }>;
+	brokenTotal: number;
+}
+
+function basenameOf(path: string): string {
+	const i = path.lastIndexOf("/");
+	return i >= 0 ? path.slice(i + 1) : path;
+}
+
+function deltaText(delta: number): string {
+	if (delta > 0) return `+${delta} 字`;
+	if (delta < 0) return `${delta} 字`;
+	return "改动";
+}
+
 function greetText(): string {
 	const h = new Date().getHours();
 	if (h < 6) return "夜深了";

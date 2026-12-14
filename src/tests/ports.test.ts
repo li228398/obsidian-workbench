@@ -184,6 +184,15 @@ const REWRITTEN = new Set([
  */
 const PATCHED = new Set(["01/backends/snapshot-backend.ts", "01/ui/block-actions.ts"]);
 
+/**
+ * 批二双中枢（docs/131，2026-12-14）：中枢视图按蓝图升级为旗舰档——
+ *   - `01/views/home/home-view.ts`：首页挂三模块晨报（三数 + 三列叙事）。
+ *   - `01/views/card-workspace-view.ts`：卡片工作台接实体卡流（四行 + 三叙事排序）。
+ * 按「视图重造红线」只动壳子/装配/样式：业务函数、缓存键、数据层、命令入口不动。
+ * 单独一类是为了一眼看出「这两个文件在按批次演进」，不许往 ADAPTED/PATCHED 里混。
+ */
+const HUB_V2 = new Set(["01/views/home/home-view.ts", "01/views/card-workspace-view.ts"]);
+
 test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑）", () => {
   const roots = portRoots();
   assert.ok(roots.length > 0, "没有找到任何搬迁件目录");
@@ -203,6 +212,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (RELOCATED_M3_44.has(`${root.legacy}/${relPath}`)) continue;
       if (REWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       if (PATCHED.has(`${root.legacy}/${relPath}`)) continue;
+      if (HUB_V2.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
