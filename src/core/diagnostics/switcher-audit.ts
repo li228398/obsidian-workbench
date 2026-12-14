@@ -39,6 +39,8 @@ export interface StyleFacts {
   readonly sheetHitToken: number;
   readonly sheetHitNav: number;
   readonly sheetHitBar: number;
+  /** 日报风底材探针（批一反馈七）：纸纹 ::before 与模态内令牌解析 */
+  readonly grainProbe: Record<string, string>;
   readonly modalShell: Record<string, string>;
 }
 
@@ -69,6 +71,8 @@ export function buildAuditText(sw: SwitcherFacts, st: StyleFacts | null, nowIso:
   for (const [k, v] of st.vars) lines.push(`  ${k} = ${v}`);
   lines.push(".wb-nav-modal 金丝雀：");
   for (const [k, v] of Object.entries(st.modalCanary)) lines.push(`  ${k} = ${v}`);
+  lines.push("日报风底材探针（纸纹 ::before + 模态内令牌）：");
+  for (const [k, v] of Object.entries(st.grainProbe ?? { note: "(无)" })) lines.push(`  ${k} = ${v}`);
   lines.push(".wb-switcher-bar 金丝雀：");
   for (const [k, v] of Object.entries(st.barCanary)) lines.push(`  ${k} = ${v}`);
   lines.push(".wb-switcher-bar__btn 金丝雀：");
@@ -110,6 +114,7 @@ export function collectStyleFacts(app: App): StyleFacts {
     sheetHitToken: -1,
     sheetHitNav: -1,
     sheetHitBar: -1,
+    grainProbe: { note: "(测量失败)" },
     modalShell: { note: "(测量失败)" },
   };
   try {
@@ -135,9 +140,28 @@ export function collectStyleFacts(app: App): StyleFacts {
     btnCanaryEl.className = "wb-switcher-bar__btn";
     barCanaryEl.appendChild(btnCanaryEl);
 
-    const modalCanary = computedRecord(modalCanaryEl, ["backgroundColor", "width", "borderRadius", "boxShadow"]);
+    const modalCanary = computedRecord(modalCanaryEl, [
+      "backgroundColor",
+      "backgroundImage",
+      "color",
+      "width",
+      "borderRadius",
+      "boxShadow",
+    ]);
     const barCanary = computedRecord(barCanaryEl, ["backgroundColor", "borderRadius", "margin", "padding", "gap", "boxShadow"]);
     const btnCanary = computedRecord(btnCanaryEl, ["borderTopWidth", "borderTopStyle", "backgroundColor", "width", "height"]);
+    // 日报风底材探针（批一反馈七）：纸纹 ::before 是否真叠上、令牌在模态内解析成什么
+    const grainCs = getComputedStyle(modalCanaryEl, "::before");
+    const grainImg = grainCs.backgroundImage ?? "";
+    const grainProbe: Record<string, string> = {
+      beforeBackgroundImage: grainImg.includes("feTurbulence")
+        ? `feTurbulence 已叠印（${grainImg.length} 字符）`
+        : grainImg
+          ? `其它图层：${grainImg.slice(0, 80)}`
+          : "(无 ::before 图层)",
+      beforeOpacity: grainCs.opacity ?? "",
+      paperWarmInModal: getComputedStyle(modalCanaryEl).getPropertyValue("--wb-c-paper-warm").trim() || "(空)",
+    };
 
     modalCanaryEl.remove();
     barCanaryEl.remove();
@@ -190,6 +214,7 @@ export function collectStyleFacts(app: App): StyleFacts {
       sheetHitToken: hitToken,
       sheetHitNav: hitNav,
       sheetHitBar: hitBar,
+      grainProbe,
       modalShell,
     };
   } catch {

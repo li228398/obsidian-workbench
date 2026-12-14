@@ -48,6 +48,7 @@ const baseSt = {
   sheetHitToken: 1,
   sheetHitNav: 1,
   sheetHitBar: 1,
+  grainProbe: { beforeBackgroundImage: "feTurbulence 已叠印", beforeOpacity: "0.06" },
   modalShell: { "modalEl.className": "modal" },
 };
 
