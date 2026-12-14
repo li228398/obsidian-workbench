@@ -7,6 +7,14 @@
 import { MarkdownView, Modal, Notice, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
+
+// 底部 kbd 提示：只列 scope.register 真实注册的键（↑↓/Enter/Ctrl+K）；Esc 为 Modal 内建。
+const MENU_FOOTER_HINTS: ReadonlyArray<readonly [string, string]> = [
+  ["↑↓", "选择"],
+  ["Enter", "打开"],
+  ["Ctrl+K", "搜索"],
+  ["Esc", "关闭"],
+];
 import { FUNCTION_CATALOG, FUNCTION_GROUPS, type FunctionEntry, type FunctionGroup } from "./function-menu-catalog.ts";
 
 export interface FunctionMenuDeps {
@@ -114,6 +122,13 @@ export class FunctionMenuModal extends Modal {
       this.renderSearchResults(body, q);
     } else {
       this.renderSelection(body);
+    }
+
+    // 底部 kbd 提示（批一打磨骨架口径）：逐条对齐 onOpen 里 scope.register 的真实按键
+    const footer = contentEl.createDiv({ cls: "wb-nav__footer" });
+    for (const [key, label] of MENU_FOOTER_HINTS) {
+      footer.createEl("kbd", { text: key });
+      footer.createSpan({ text: label });
     }
     this.markCursor();
   }

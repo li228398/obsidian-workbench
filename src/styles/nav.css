@@ -156,7 +156,8 @@
 .wb-nav__rail-item {
   display: flex;
   align-items: center;
-  gap: var(--wb-hair-6, 6px);
+  /* 自检#3：图文最小间距 8px，细节档（2/4/6）不进图文之间 */
+  gap: var(--wb-sp-2, 8px);
   width: 100%;
   padding: var(--wb-hair-6, 6px) var(--wb-sp-2, 8px);
   border: 0;
@@ -449,6 +450,30 @@
   font-size: var(--wb-fs-13, 13px);
 }
 
+/* 底部 kbd 提示（骨架口径）：只列真实注册的快捷键；kbd 用等宽令牌 + 1px 线框小键帽 */
+.wb-nav__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-2, 8px);
+  margin-top: var(--wb-sp-2, 8px);
+  padding-top: var(--wb-sp-2, 8px);
+  border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  font-size: var(--wb-fs-10, 10px);
+  color: var(--wb-c-ink-3, var(--text-faint));
+}
+
+.wb-nav__footer kbd {
+  font-family: var(--wb-f-mono, ui-monospace, monospace);
+  font-size: var(--wb-fs-10, 10px);
+  line-height: 1;
+  padding: 3px 4px;
+  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border-radius: 2px;
+  background: var(--wb-c-surface, var(--background-secondary));
+  color: var(--wb-c-ink-2, var(--text-muted));
+}
+
 /* ── 移动端 / 窄窗（批一反馈六）：单栏 + 触达目标放大 ─────────────────
    §五纪律：移动端隐藏细纹理，只留底色和大色块（日报层无纹理，天然合规）。
    左栏转横向滚动条；行高抬到 44px 触达标准；皮肤循环按钮无意义，隐藏。 */
@@ -471,4 +496,6 @@
   .wb-nav__rail-skin { display: none; }
   .wb-nav__body { max-height: 54vh; }
   .wb-nav__row { min-height: 44px; }
+  /* 键盘提示在触屏上无意义，隐藏省一行 */
+  .wb-nav__footer { display: none; }
 }

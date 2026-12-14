@@ -21,6 +21,16 @@ import {
 } from "./nav-state.ts";
 import type { NavHit } from "./nav-state.ts";
 
+// 底部 kbd 提示（批一打磨骨架口径）：逐条对齐 onOpen 里 scope.register 的真实按键，
+// 不写不存在的快捷键；Esc 是 Obsidian Modal 内建关闭，不需要注册。
+const NAV_FOOTER_HINTS: ReadonlyArray<readonly [string, string]> = [
+  ["1/2/3", "切换分类"],
+  ["↑↓", "选择"],
+  ["Enter", "打开"],
+  ["Ctrl+K", "搜索"],
+  ["Esc", "关闭"],
+];
+
 export interface NavModalDeps {
   readonly isRegistered: (id: string) => boolean;
   readonly openView: (id: string) => void;
@@ -157,6 +167,13 @@ export class ViewNavModal extends Modal {
       attr: { "data-wb-nav-body": "true", "data-wb-module": this.active },
     });
     this.renderBody();
+
+    // 底部 kbd 提示（骨架口径）：只列 scope 里真实注册的键，不写不存在的快捷键
+    const footer = contentEl.createDiv({ cls: "wb-nav__footer" });
+    for (const [key, label] of NAV_FOOTER_HINTS) {
+      footer.createEl("kbd", { text: key });
+      footer.createSpan({ text: label });
+    }
   }
 
   private bodyEl(): HTMLElement {
