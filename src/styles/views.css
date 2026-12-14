@@ -180,11 +180,17 @@
   max-width: calc(100% - var(--wb-sp-3, 12px));
   margin: var(--wb-sp-2, 8px) var(--wb-hair-6, 6px) 0;
   padding: var(--wb-sp-1, 4px) var(--wb-sp-2, 8px);
-  /* 2026-12-14 批一反馈「样式不对」：材质三处补真值兜底（同 nav.css 弹窗底兜底口径，根因定案后可撤） */
-  background: var(--wb-c-surface, var(--background-secondary));
+  /* 2026-12-14 批一反馈三「打开的页面颜色偏亮」：条体与页底同用暖纸，不再比弹窗白一截 */
+  background: var(--wb-c-paper-warm, var(--background-secondary));
   border: var(--wb-elev-line, 1px solid var(--background-modifier-border));
   border-radius: var(--wb-r-10, 10px);
   box-shadow: var(--wb-elev-1);
+}
+
+/* 批一反馈三：挂了切换条的视图页底统一暖纸（与导航弹窗同源；令牌在深色主题有暗色变体）。
+   只换壳底色，不动视图自身内容；:has 由 Obsidian 1.15 的 Chromium 支持。 */
+.view-content:has(> .wb-switcher-bar) {
+  background: var(--wb-c-paper-warm, #FDFCF7);
 }
 
 .wb-switcher-bar[data-wb-side="left"],

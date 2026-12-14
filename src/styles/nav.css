@@ -99,6 +99,11 @@
   background: var(--wb-nav-mod);
 }
 
+/* 功能菜单分类页签（批一反馈三）：非模块页签不配圆点，避免一排同色假归属 */
+.wb-nav__tab[data-wb-plain="true"]::before {
+  display: none;
+}
+
 .wb-nav__tab[data-wb-active="true"] {
   background: var(--wb-c-paper-warm, #FDFCF7);
   color: var(--wb-c-ink, var(--text-normal));

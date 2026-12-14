@@ -22,6 +22,7 @@ export interface SwitcherBarDeps {
   readonly label: string;
   readonly side: SwitcherSide;
   readonly openNav: () => void;
+  readonly openFunctionMenu: () => void;
   readonly openSettings: () => void;
   readonly clearCache: () => void;
   readonly openLog: () => void;
@@ -81,6 +82,10 @@ export function mountViewSwitcherBar(
   right.addEventListener("click", (evt: MouseEvent) => {
     const menu = new Menu();
     menu.addItem((item) => item.setTitle("视图导航 · 全部 51 图").setIcon("menu").onClick(deps.openNav));
+    // 批一反馈三：⋯ 里要能直达所有模态页面——功能菜单就是那扇门（视图 + 功能两段目录）。
+    menu.addItem((item) =>
+      item.setTitle("功能菜单 · 全部模态与功能").setIcon("layout-grid").onClick(deps.openFunctionMenu),
+    );
     menu.addItem((item) => item.setTitle("工作台设置 · 模块开关").setIcon("settings").onClick(deps.openSettings));
     menu.addSeparator();
     menu.addItem((item) => item.setTitle("清缓存（只清可重建索引）").setIcon("trash").onClick(deps.clearCache));

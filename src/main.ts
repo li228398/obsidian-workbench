@@ -364,6 +364,7 @@ export default class WorkbenchPlugin extends Plugin {
         label: info.view.label,
         side: this.sideOfLeaf(view.leaf, info.view.side),
         openNav: () => this.openViewNav(),
+        openFunctionMenu: () => this.openFunctionMenu(),
         openSettings: () => this.openWorkbenchSettings(),
         clearCache: () => void this.clearWorkbenchCache(),
         openLog: () => openLogPanel(this.app),
@@ -430,17 +431,54 @@ export default class WorkbenchPlugin extends Plugin {
   /** 插件内命令（不带前缀）是否已注册——功能菜单用它把假入口挡在门外。 */
   private isCommandRegistered(commandId: string): boolean {
     const commands = (this.app as unknown as {
-      commands?: { commands?: Record<string, unknown> };
+      commands?: { commands?: Record<string, unknown>; editorCommands?: Record<string, unknown> };
     }).commands;
-    return !!commands?.commands?.[`${this.manifest.id}:${commandId}`];
+    const full = `${this.manifest.id}:${commandId}`;
+    return !!(commands?.commands?.[full] ?? commands?.editorCommands?.[full]);
   }
 
-  /** 与命令面板行为完全一致地执行一条插件内命令。 */
-  private runCommandById(commandId: string): void {
-    const commands = (this.app as unknown as {
-      commands?: { executeCommandById?: (id: string) => boolean };
+  /**
+   * 与命令面板同源执行一条插件内命令；不可执行时给原因并返回 false，不静默失败。
+   * 批一反馈三「功能菜单很多打不开」的根因：checkCallback / editorCheckCallback 系命令
+   * 在条件不满足（典型：没打开笔记）时，命令面板会灰掉，但 executeCommandById 是
+   * 静默无反应——菜单点下去就是"打不开"。这里先探测一次（checking=true 只探不执行），
+   * 条件不满足就 Notice 说原因；全过再真正执行。
+   */
+  private runCommandById(commandId: string): boolean {
+    const registry = (this.app as unknown as {
+      commands?: {
+        commands?: Record<string, unknown>;
+        executeCommandById?: (id: string) => boolean;
+      };
     }).commands;
-    commands?.executeCommandById?.(`${this.manifest.id}:${commandId}`);
+    const full = `${this.manifest.id}:${commandId}`;
+    const cmd = registry?.commands?.[full] as
+      | {
+          checkCallback?: (checking: boolean) => boolean;
+          editorCheckCallback?: (checking: boolean, editor: unknown) => boolean;
+        }
+      | undefined;
+    if (!cmd) {
+      new Notice(`「${commandId}」尚未接入本插件`);
+      return false;
+    }
+    if (typeof cmd.checkCallback === "function" && !cmd.checkCallback(true)) {
+      new Notice("该功能当前不可用：多半是还没打开一篇笔记");
+      return false;
+    }
+    if (typeof cmd.editorCheckCallback === "function") {
+      const editor = this.app.workspace.activeEditor?.editor;
+      if (!editor) {
+        new Notice("请先打开一个 Markdown 笔记编辑器");
+        return false;
+      }
+      if (!cmd.editorCheckCallback(true, editor)) {
+        new Notice("该功能当前不可用");
+        return false;
+      }
+    }
+    registry?.executeCommandById?.(full);
+    return true;
   }
 
   /** P3-2：最近打开记在界面状态里（命令打开也记，不只导航弹窗里点的那次） */

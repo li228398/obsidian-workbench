@@ -50,6 +50,7 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   { id: "time-travel", name: "时间旅行", icon: "history", group: "时间与历史", desc: "预览/导出/还原整库到某日状态。", commandId: "open-time-travel" },
   { id: "file-history", name: "文件版本历史", icon: "file-clock", group: "时间与历史", desc: "查看当前文件的历次版本与 Diff。", commandId: "open-file-history" },
   { id: "changelog-log", name: "变动日志", icon: "scroll-text", group: "时间与历史", desc: "每日变动记录明细。", commandId: "open-changelog-log" },
+  { id: "repo-diff", name: "仓库变动对比", icon: "git-compare", group: "时间与历史", desc: "对比两个快照 / 时间点的仓库差异。", commandId: "open-repo-diff" },
   // ── 导出与查重 ────────────────────────────────────
   { id: "export-zip", name: "导出变动文档（ZIP）", icon: "package", group: "导出与查重", desc: "按日期区间导出变动文档为 ZIP。", commandId: "export-changelog-zip" },
   { id: "export-staging", name: "增量导出（暂存区）", icon: "download", group: "导出与查重", desc: "把选定变更导出到暂存区。", commandId: "export-incremental-staging" },
@@ -64,7 +65,6 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   { id: "mark-progress", name: "标记阅读进度", icon: "book-marked", group: "阅读", desc: "在光标处插入阅读进度标记。", commandId: "mark-reading-progress", requiresEditor: true },
   { id: "jump-last-read", name: "跳到上次阅读位置", icon: "bookmark", group: "阅读", desc: "跳转到上次标记的阅读位置。", commandId: "jump-to-last-read", requiresEditor: true },
   { id: "batch-reading-status", name: "批量切换阅读状态", icon: "book-copy", group: "阅读", desc: "把所选范围的笔记统一设为在读/已读/未读。", commandId: "batch-switch-reading-status" },
-  { id: "roam", name: "随机漫游笔记", icon: "shuffle", group: "阅读", desc: "按范围直接随机打开一篇笔记。", commandId: "roam-random-note" },
   // ── 诊断与维护（合一插件新收口）─────────────────────
   { id: "full-diagnostic", name: "全量体检（逐个打开视图）", icon: "activity", group: "诊断与维护", desc: "逐个打开全部视图做体检并出报告，约 1 分钟。", commandId: "workbench-full-diagnostic" },
   { id: "self-check", name: "状态自检", icon: "list-checks", group: "诊断与维护", desc: "模块 / 视图 / 设置区 / 事件订阅 一处自检。", commandId: "workbench-self-check" },
