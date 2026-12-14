@@ -20,6 +20,7 @@ import { ViewRegistry } from "./core/views/registrar.ts";
 import { navCoverage, navIndex } from "./core/views/nav.ts";
 import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
+import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
 import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
@@ -259,7 +260,7 @@ export default class WorkbenchPlugin extends Plugin {
     this.addCommand({
       id: "open-function-menu",
       name: "功能菜单（全部视图与模态入口）",
-      callback: () => this.openViewNav(),
+      callback: () => this.openFunctionMenu(),
     });
 
     this.addCommand({
@@ -412,6 +413,34 @@ export default class WorkbenchPlugin extends Plugin {
       readState: (key, fallback) => this.store.getState("core", key, fallback),
       writeState: (key, value) => void this.store.setState("core", key, value),
     }).open();
+  }
+
+  /** 功能菜单（导航页）：视图 + 功能两段目录。命令入口只走命令面板同款通道。 */
+  private openFunctionMenu(): void {
+    new FunctionMenuModal(this.app, {
+      isViewRegistered: (id) => this.views.has(id),
+      openView: (id) => void this.openView(id),
+      isViewOpen: (id) => this.app.workspace.getLeavesOfType(id).length > 0,
+      isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
+      isCommandRegistered: (commandId) => this.isCommandRegistered(commandId),
+      runCommand: (commandId) => this.runCommandById(commandId),
+    }).open();
+  }
+
+  /** 插件内命令（不带前缀）是否已注册——功能菜单用它把假入口挡在门外。 */
+  private isCommandRegistered(commandId: string): boolean {
+    const commands = (this.app as unknown as {
+      commands?: { commands?: Record<string, unknown> };
+    }).commands;
+    return !!commands?.commands?.[`${this.manifest.id}:${commandId}`];
+  }
+
+  /** 与命令面板行为完全一致地执行一条插件内命令。 */
+  private runCommandById(commandId: string): void {
+    const commands = (this.app as unknown as {
+      commands?: { executeCommandById?: (id: string) => boolean };
+    }).commands;
+    commands?.executeCommandById?.(`${this.manifest.id}:${commandId}`);
   }
 
   /** P3-2：最近打开记在界面状态里（命令打开也记，不只导航弹窗里点的那次） */

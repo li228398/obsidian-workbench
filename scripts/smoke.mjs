@@ -1504,7 +1504,7 @@ async function main() {
     if (typeof cmd.callback !== "function") errors.push(`01 诊断命令 ${id} 没有 callback（点了没反应）`);
   }
   // P3-2：01 剩下的两条已接回（切换条诊断改用本仓 switch 条统计，不再依赖 FunctionMenuModal）。
-  //   `open-function-menu` 指向全量视图地图（本仓的导航弹窗就是功能菜单），不是假入口；只验注册与回调。
+  //   `open-function-menu` 现在指向真·功能菜单（视图+功能两段，2026-12-14 批一反馈二）；只验注册与回调。
   for (const id of ["open-function-menu", "diagnose-view-switcher"]) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) errors.push(`01 遗留命令 ${id} 未注册（命令面板里点了没反应）`);
@@ -1529,8 +1529,8 @@ async function main() {
       const usageModal = globalThis.document?.body?.innerHTML ?? "";
       if (!/使用频次/.test(usageModal)) errors.push("「查看使用频次」没有画出面板（Modal 未打开）");
 
-      // P3-2 导航弹窗：真开一次，验搜索框 / 三个模块标签 / 行 / 输入过滤后行变少。
-      (plugin._commands ?? []).find((c) => c?.id === "open-function-menu")?.callback?.();
+      // 视图导航弹窗：真开一次，验搜索框 / 三个模块标签 / 行 / 输入过滤后行变少。
+      (plugin._commands ?? []).find((c) => c?.id === "workbench-view-nav")?.callback?.();
       await settle(160);
       const navEl = globalThis.document?.body?.querySelector?.(".wb-nav-modal");
       if (!navEl) errors.push("P3-2 导航弹窗没画出来（.wb-nav-modal 不存在）");
@@ -1548,6 +1548,25 @@ async function main() {
         if (after === 0 || after >= before) errors.push(`导航弹窗搜索没筛：${before} → ${after}`);
       }
       navEl?.remove?.();
+
+      // 功能菜单（导航页）：真开一次，验「视图 + 功能」两段都画出来、搜索会筛。
+      (plugin._commands ?? []).find((c) => c?.id === "open-function-menu")?.callback?.();
+      await settle(160);
+      const fmEl = globalThis.document?.body?.querySelector?.(".wb-nav-modal");
+      if (!fmEl) errors.push("功能菜单没画出来（.wb-nav-modal 不存在）");
+      else {
+        const fmRows = fmEl.querySelectorAll(".wb-nav__row").length;
+        if (fmRows < 8) errors.push(`功能菜单行太少：${fmRows}（视图+功能两段应都出）`);
+        const fmHeads = fmEl.querySelectorAll(".wb-nav__group-head").length;
+        if (fmHeads < 2) errors.push(`功能菜单分组头太少：${fmHeads}（功能段应按主题分组）`);
+        const fmInput = fmEl.querySelector(".wb-nav__search-input");
+        fmInput.value = "体检";
+        fmInput.dispatchEvent(new globalThis.window.Event("input"));
+        await settle(120);
+        const fmAfter = fmEl.querySelectorAll(".wb-nav__row").length;
+        if (fmAfter === 0 || fmAfter >= fmRows) errors.push(`功能菜单搜索没筛：${fmRows} → ${fmAfter}`);
+      }
+      fmEl?.remove?.();
 
       // 切换条诊断：只读，验它真产出报告且不依赖已删除的 FunctionMenuModal。
       copied = "";
