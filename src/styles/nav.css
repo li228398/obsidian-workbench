@@ -79,16 +79,18 @@
    报头下由日期栏压 2px 粗黑规则线（原来 3px double 废止） */
 .modal.wb-nav-modal .modal-title {
   font-family: var(--wb-f-serif, "Source Han Serif SC", Georgia, serif);
-  font-size: 18px;
+  /* 批一返工（用户判"几乎看不出来"）：报头字号 18→24px——18px 是标签不是报头；
+     硬投影 16% 透明度兑水 → 实心墨色（MIUI 签名：实心错位硬投影，不许降 alpha） */
+  font-size: 24px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   color: var(--wb-c-ink, var(--text-normal));
   width: fit-content;
-  padding: var(--wb-sp-2, 8px) var(--wb-sp-3, 12px);
+  padding: var(--wb-sp-2, 8px) var(--wb-sp-4, 16px);
   background: var(--wb-c-surface, var(--background-primary));
-  border: 1.5px solid var(--wb-c-ink, var(--text-normal));
+  border: 2px solid var(--wb-c-ink, var(--text-normal));
   border-radius: 0;
-  box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--wb-c-ink, #1C1C1A) 16%, transparent);
+  box-shadow: 4px 4px 0 0 var(--wb-c-ink, #1C1C1A);
   margin-bottom: var(--wb-sp-2, 8px);
 }
 
@@ -99,7 +101,8 @@
   font-family: var(--wb-f-mono, ui-monospace, monospace);
   font-size: var(--wb-fs-10, 10px);
   letter-spacing: 0.14em;
-  color: var(--wb-c-ink-3, var(--text-faint));
+  /* 批一返工：日期栏文字 ink-3→ink-2（faint 灰在纸上读不出"日期栏"的存在感） */
+  color: var(--wb-c-ink-2, var(--text-faint));
   padding: 0 2px var(--wb-sp-2, 8px);
   border-bottom: 2px solid var(--wb-c-ink, var(--text-normal));
   margin-bottom: var(--wb-sp-3, 12px);
@@ -112,13 +115,13 @@
   gap: var(--wb-sp-2, 8px);
   padding: 0 var(--wb-sp-2, 8px);
   margin-bottom: var(--wb-sp-3, 12px);
-  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border: 1px solid var(--wb-c-ink, var(--background-modifier-border));
   border-radius: 2px;
   background: var(--wb-c-surface, var(--background-secondary));
-  /* 日报语言 v2（对齐「现代日报」主题签名）：实心错位硬投影，不再用模糊落影 */
+  /* 日报语言 v2（对齐「现代日报」主题签名）：实心错位硬投影——批一返工：12% 兑水改实心墨色 */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    3px 3px 0 0 color-mix(in srgb, var(--wb-c-ink, #1C1C1A) 12%, transparent);
+    3px 3px 0 0 var(--wb-c-ink, #1C1C1A);
 }
 
 .wb-nav__search-icon {
@@ -157,7 +160,9 @@
   gap: var(--wb-hair-2, 2px);
   padding-right: var(--wb-sp-3, 12px);
   /* 日报语言 v2：栏间虚线分隔（「现代日报」签名：竖向点线栏界） */
-  border-right: var(--wb-hair-1, 1px) dashed var(--wb-c-line, var(--background-modifier-border));
+  /* 栏间虚线（MIUI 签名）：line 灰压纸底 ≈ 隐形 → 墨色 45% 实见（批一返工） */
+  border-right: var(--wb-hair-1, 1px) dashed
+    color-mix(in srgb, var(--wb-c-ink, #1C1C1A) 45%, transparent);
 }
 
 .wb-nav__rail-title {
