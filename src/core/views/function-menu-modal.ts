@@ -45,6 +45,8 @@ export class FunctionMenuModal extends Modal {
   private rows: MenuRow[] = [];
   private cursor = -1;
   private searchEl: HTMLInputElement | null = null;
+  /** 右列表区容器（render() 建壳一次，renderBody 只重画这里——整页重建会让光标跳到输入框末尾）。 */
+  private bodyEl: HTMLElement | null = null;
 
   constructor(app: App, deps: FunctionMenuDeps) {
     super(app);
@@ -79,7 +81,8 @@ export class FunctionMenuModal extends Modal {
   }
 
   private enter(evt: KeyboardEvent): false {
-    const row = this.rows[this.cursor];
+    // 快速切换器惯例：没按过 ↓ 时 Enter 直接开第一条（与视图导航同口径）
+    const row = this.rows[this.cursor] ?? this.rows[0];
     if (!row) return false;
     evt.preventDefault();
     row.run();
@@ -111,27 +114,42 @@ export class FunctionMenuModal extends Modal {
     this.searchEl.value = this.query;
     this.searchEl.addEventListener("input", () => {
       this.query = this.searchEl?.value ?? "";
-      this.render();
-      this.searchEl?.focus();
+      // 只重画列表区：整页重建会把输入光标顶到末尾（模拟用户实测抓到），与视图导航同口径
+      this.renderBody();
     });
 
     // 双栏：左分类栏 + 右列表（批一反馈四）。胶囊页签废止。
     const layout = contentEl.createDiv({ cls: "wb-nav__layout" });
     this.renderRail(layout.createDiv({ cls: "wb-nav__rail" }));
     const body = layout.createDiv({ cls: "wb-nav__pane wb-nav__body" });
+    this.bodyEl = body;
+
+    // 底部 kbd 提示（批一打磨骨架口径）：只列 scope.register 真实注册的键；
+    // kbd + 说明包成一组（组内 8px），组间 16px
+    const footer = contentEl.createDiv({ cls: "wb-nav__footer" });
+    for (const [key, label] of MENU_FOOTER_HINTS) {
+      const hint = footer.createDiv({ cls: "wb-nav__hint" });
+      hint.createEl("kbd", { text: key });
+      hint.createSpan({ text: label });
+    }
+    this.renderBody();
+  }
+
+  /** 只重画右列表区（搜索输入 / 分类切换共用），壳子（报头/搜索/分类栏/kbd）不动。 */
+  private renderBody(): void {
+    const body = this.bodyEl;
+    if (!body) return;
+    body.empty();
+    // body 跨渲染复用：上次「模块视图」档留下的 data-wb-module 会把模块色带进搜索结果，先清
+    body.removeAttribute("data-wb-module");
+    this.rows = [];
+    this.cursor = -1;
 
     const q = this.query.trim();
     if (q) {
       this.renderSearchResults(body, q);
     } else {
       this.renderSelection(body);
-    }
-
-    // 底部 kbd 提示（批一打磨骨架口径）：逐条对齐 onOpen 里 scope.register 的真实按键
-    const footer = contentEl.createDiv({ cls: "wb-nav__footer" });
-    for (const [key, label] of MENU_FOOTER_HINTS) {
-      footer.createEl("kbd", { text: key });
-      footer.createSpan({ text: label });
     }
     this.markCursor();
   }
@@ -231,18 +249,19 @@ export class FunctionMenuModal extends Modal {
     this.renderFunctionGroup(body, this.sel.slice("g:".length) as FunctionGroup);
   }
 
-  /** 搜索态：视图 + 功能混排一张平铺结果表，行内带来源短径。 */
+  /** 搜索态：视图 + 功能混排一张平铺结果表，行内带来源短径；段标带计数（与视图导航一致）。 */
   private renderSearchResults(body: HTMLElement, q: string): void {
     const lower = q.toLowerCase();
-    body.createDiv({ cls: "wb-nav__section-label", text: "搜索结果" });
+    const viewHits = this.collectViewHits().filter((h) => h.searchText.includes(lower));
+    const funcHits = FUNCTION_CATALOG.filter((e) =>
+      `${e.name} ${e.desc} ${e.group}`.toLowerCase().includes(lower),
+    );
+    body.createDiv({ cls: "wb-nav__section-label", text: `搜索结果 · ${viewHits.length + funcHits.length}` });
     const group = body.createDiv({ cls: "wb-nav__group" });
-    for (const hit of this.collectViewHits()) {
-      if (!hit.searchText.includes(lower)) continue;
+    for (const hit of viewHits) {
       this.renderViewRow(group, hit.moduleId, hit.moduleLabel, hit.groupLabel, hit.view);
     }
-    for (const entry of FUNCTION_CATALOG) {
-      const text = `${entry.name} ${entry.desc} ${entry.group}`.toLowerCase();
-      if (!text.includes(lower)) continue;
+    for (const entry of funcHits) {
       this.renderFunctionRow(group, entry, `${entry.group}`);
     }
     if (!this.rows.length) {

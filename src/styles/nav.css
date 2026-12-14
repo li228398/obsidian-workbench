@@ -146,6 +146,12 @@
   box-shadow: none;
 }
 
+/* 聚焦反馈（模拟用户走查）：原来 :focus 全清空，聚焦与未聚焦一个样；
+   日报语言是单色墨 + 橙点睛——聚焦时边框上点睛橙 */
+.wb-nav__search:focus-within {
+  border-color: var(--wb-c-accent, var(--interactive-accent));
+}
+
 /* ── 双栏 IA（批一反馈四）：左分类栏 + 右列表；胶囊页签废止 ───────── */
 .wb-nav__layout {
   display: grid;
@@ -234,11 +240,6 @@
   font-size: var(--wb-fs-11, 11px);
   color: var(--wb-c-ink-3, var(--text-faint));
   font-variant-numeric: tabular-nums;
-}
-
-.wb-nav__rail-skin {
-  margin-top: auto;
-  color: var(--wb-c-ink-3, var(--text-faint));
 }
 
 .wb-nav__pane {
@@ -446,6 +447,8 @@
 
 .wb-nav__row.is-cursor {
   background: color-mix(in srgb, var(--wb-c-accent) 8%, transparent);
+  /* 键盘游标与悬停区分（模拟用户走查）：左 3px 点睛条，与分类栏激活态同一视觉语言 */
+  box-shadow: inset 3px 0 0 var(--wb-c-accent);
 }
 
 /* 功能行（批一反馈四）：紧凑档，与视图行拉开主次——主是视图，功能是命令清单 */
@@ -480,12 +483,20 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--wb-sp-2, 8px);
+  /* 组间 16px（kbd+说明已包进 .wb-nav__hint 成组，组内 8px），不再是均匀散开的碎行 */
+  gap: var(--wb-sp-4, 16px);
   margin-top: var(--wb-sp-2, 8px);
   padding-top: var(--wb-sp-2, 8px);
   border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
   font-size: var(--wb-fs-10, 10px);
   color: var(--wb-c-ink-3, var(--text-faint));
+}
+
+/* kbd 键帽 + 动作说明是一个语义单元：组内 8px（图文间距底线），键帽不再漂在文字旁边 */
+.wb-nav__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2, 8px);
 }
 
 .wb-nav__footer kbd {
@@ -518,7 +529,6 @@
   }
   .wb-nav__rail-title { margin: 0 var(--wb-hair-2, 2px) 0 var(--wb-hair-4, 4px); align-self: center; flex: none; }
   .wb-nav__rail-item { width: auto; flex: none; }
-  .wb-nav__rail-skin { display: none; }
   .wb-nav__body { max-height: 54vh; }
   .wb-nav__row { min-height: 44px; }
   /* 键盘提示在触屏上无意义，隐藏省一行 */

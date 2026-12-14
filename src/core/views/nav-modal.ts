@@ -98,6 +98,9 @@ export class ViewNavModal extends Modal {
   }
 
   private jump(index: number, evt: KeyboardEvent): false {
+    // 模拟用户实测：搜索框里打 1/2/3 是在输入搜索词，不是切分类——
+    // 不守卫会把"3D 地图"这类搜索词劫持成清空输入+跳分类。
+    if ((evt.target as HTMLElement | null)?.closest?.("input, textarea")) return false;
     const target = NAV[index];
     if (!target) return false;
     evt.preventDefault();
@@ -116,7 +119,8 @@ export class ViewNavModal extends Modal {
   }
 
   private enter(evt: KeyboardEvent): false {
-    const row = this.rows[this.cursor];
+    // 快速切换器惯例：没按过 ↓ 时 Enter 直接开第一条（模拟用户实测：输入后回车无响应违反肌肉记忆）
+    const row = this.rows[this.cursor] ?? this.rows[0];
     if (!row) return false;
     evt.preventDefault();
     this.openHit(row.hit);
@@ -148,6 +152,8 @@ export class ViewNavModal extends Modal {
 
   private render(): void {
     const { contentEl } = this;
+    // 重渲染（跳分类/图钉）会重建搜索框——正在搜索时保住焦点与光标位置
+    const keepSearchFocus = document.activeElement === this.searchEl;
     contentEl.empty();
     this.renderDateline(NAV.length);
     this.rows = [];
@@ -175,11 +181,19 @@ export class ViewNavModal extends Modal {
     });
     this.renderBody();
 
-    // 底部 kbd 提示（骨架口径）：只列 scope 里真实注册的键，不写不存在的快捷键
+    // 底部 kbd 提示（骨架口径）：只列 scope 里真实注册的键，不写不存在的快捷键；
+    // kbd + 说明包成一组（组内 8px），组间 16px，不再均匀散开
     const footer = contentEl.createDiv({ cls: "wb-nav__footer" });
     for (const [key, label] of NAV_FOOTER_HINTS) {
-      footer.createEl("kbd", { text: key });
-      footer.createSpan({ text: label });
+      const hint = footer.createDiv({ cls: "wb-nav__hint" });
+      hint.createEl("kbd", { text: key });
+      hint.createSpan({ text: label });
+    }
+
+    if (keepSearchFocus) {
+      this.searchEl?.focus();
+      const n = this.searchEl?.value.length ?? 0;
+      this.searchEl?.setSelectionRange(n, n);
     }
   }
 
