@@ -8,13 +8,6 @@ import { MarkdownView, Modal, Notice, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
 import { FUNCTION_CATALOG, FUNCTION_GROUPS, type FunctionEntry, type FunctionGroup } from "./function-menu-catalog.ts";
-import {
-  NAV_SKINS,
-  NAV_SKIN_DEFAULT,
-  applyNavSkin,
-  nextNavSkin,
-  normalizeNavSkin,
-} from "./nav-skin.ts";
 
 export interface FunctionMenuDeps {
   readonly isViewRegistered: (id: string) => boolean;
@@ -25,9 +18,6 @@ export interface FunctionMenuDeps {
   readonly isCommandRegistered: (commandId: string) => boolean;
   /** 以命令面板同款方式执行（内部拼 manifest.id 前缀）；返回 false 表示没执行成（原因已 Notice）。 */
   readonly runCommand: (commandId: string) => boolean;
-  /** 界面状态读写（state.core.nav-skin）；不给就退化成无皮肤记忆。 */
-  readonly readState?: (key: string, fallback: unknown) => unknown;
-  readonly writeState?: (key: string, value: unknown) => void;
 }
 
 interface MenuRow {
@@ -37,14 +27,12 @@ interface MenuRow {
 }
 
 const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "右" };
-const SKIN_KEY = "nav-skin";
 
 export class FunctionMenuModal extends Modal {
   private readonly deps: FunctionMenuDeps;
   private query = "";
   /** 分类栏选中项：views / views:<模块> / funcs / g:<功能组>。 */
   private sel = "views";
-  private skin: string = NAV_SKIN_DEFAULT;
   private rows: MenuRow[] = [];
   private cursor = -1;
   private searchEl: HTMLInputElement | null = null;
@@ -57,8 +45,6 @@ export class FunctionMenuModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("wb-nav-modal");
     this.titleEl.setText("工作台 · 功能菜单");
-    this.skin = normalizeNavSkin(this.deps.readState?.(SKIN_KEY, NAV_SKIN_DEFAULT));
-    applyNavSkin(this.modalEl, this.skin);
     this.render();
     this.scope.register([], "ArrowDown", (evt) => this.move(1, evt));
     this.scope.register([], "ArrowUp", (evt) => this.move(-1, evt));
@@ -96,13 +82,6 @@ export class FunctionMenuModal extends Modal {
       this.rows[i]!.el.toggleClass("is-cursor", i === this.cursor);
     }
     this.rows[this.cursor]?.el?.scrollIntoView?.({ block: "nearest" });
-  }
-
-  private cycleSkin(): void {
-    this.skin = nextNavSkin(this.skin);
-    this.deps.writeState?.(SKIN_KEY, this.skin);
-    applyNavSkin(this.modalEl, this.skin);
-    this.render();
   }
 
   private render(): void {
@@ -177,17 +156,7 @@ export class FunctionMenuModal extends Modal {
       });
     }
 
-    rail.createDiv({ cls: "wb-nav__rail-title", text: "外观" });
-    const skinBtn = rail.createEl("button", {
-      cls: "wb-nav__rail-item wb-nav__rail-skin",
-      attr: { type: "button", "data-wb-plain": "true", "aria-label": "切换模态皮肤（春/夏/秋/冬/日报）" },
-    });
-    skinBtn.createSpan({
-      cls: "wb-nav__rail-label",
-      text: `皮肤 · ${NAV_SKINS.find((s) => s.id === this.skin)?.label ?? "春"}`,
-    });
-    skinBtn.createSpan({ cls: "wb-nav__rail-count", text: "›" });
-    skinBtn.addEventListener("click", () => this.cycleSkin());
+    // 皮肤固定为日报风（CSS 层定死），左栏不再放切换入口。
   }
 
   private railItem(

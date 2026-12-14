@@ -20,13 +20,6 @@ import {
   togglePin,
 } from "./nav-state.ts";
 import type { NavHit } from "./nav-state.ts";
-import {
-  NAV_SKINS,
-  NAV_SKIN_DEFAULT,
-  applyNavSkin,
-  nextNavSkin,
-  normalizeNavSkin,
-} from "./nav-skin.ts";
 
 export interface NavModalDeps {
   readonly isRegistered: (id: string) => boolean;
@@ -43,7 +36,6 @@ export interface NavModalDeps {
 const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "右" };
 const RECENT_KEY = "nav-recent";
 const PINS_KEY = "nav-pins";
-const SKIN_KEY = "nav-skin";
 
 export class ViewNavModal extends Modal {
   private readonly deps: NavModalDeps;
@@ -54,7 +46,6 @@ export class ViewNavModal extends Modal {
   private pins: string[] = [];
   private rows: Array<{ hit: NavHit; el: HTMLElement }> = [];
   private cursor = -1;
-  private skin: string = NAV_SKIN_DEFAULT;
 
   constructor(app: App, deps: NavModalDeps) {
     super(app);
@@ -64,8 +55,6 @@ export class ViewNavModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("wb-nav-modal");
     this.titleEl.setText("工作台 · 视图导航");
-    this.skin = normalizeNavSkin(this.deps.readState?.(SKIN_KEY, NAV_SKIN_DEFAULT));
-    applyNavSkin(this.modalEl, this.skin);
     this.recent = normalizeViewIds(this.deps.readState?.(RECENT_KEY, [])).slice(0, NAV_RECENT_MAX);
     this.pins = normalizeViewIds(this.deps.readState?.(PINS_KEY, [])).slice(0, NAV_PINS_MAX);
     this.render();
@@ -139,13 +128,6 @@ export class ViewNavModal extends Modal {
     this.render();
   }
 
-  private cycleSkin(): void {
-    this.skin = nextNavSkin(this.skin);
-    this.deps.writeState?.(SKIN_KEY, this.skin);
-    applyNavSkin(this.modalEl, this.skin);
-    this.render();
-  }
-
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
@@ -199,18 +181,7 @@ export class ViewNavModal extends Modal {
         off: !on,
       });
     }
-    // 皮肤切换（批一反馈四）：春/夏/秋/冬/日报；写在界面状态 nav-skin 里，双模态共用。
-    rail.createDiv({ cls: "wb-nav__rail-title", text: "外观" });
-    const skinBtn = rail.createEl("button", {
-      cls: "wb-nav__rail-item wb-nav__rail-skin",
-      attr: { type: "button", "data-wb-plain": "true", "aria-label": "切换模态皮肤（春/夏/秋/冬/日报）" },
-    });
-    skinBtn.createSpan({
-      cls: "wb-nav__rail-label",
-      text: `皮肤 · ${NAV_SKINS.find((s) => s.id === this.skin)?.label ?? "春"}`,
-    });
-    skinBtn.createSpan({ cls: "wb-nav__rail-count", text: "›" });
-    skinBtn.addEventListener("click", () => this.cycleSkin());
+    // 皮肤固定为日报风（CSS 层定死），左栏不再放切换入口。
   }
 
   private railItem(

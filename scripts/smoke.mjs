@@ -1536,9 +1536,9 @@ async function main() {
       if (!navEl) errors.push("P3-2 导航弹窗没画出来（.wb-nav-modal 不存在）");
       else {
         if (!navEl.querySelector(".wb-nav__search-input")) errors.push("导航弹窗缺搜索框");
-        // 批一反馈四：胶囊页签废止 → 双栏分类栏（全部视图 + 3 模块 + 皮肤）
+        // 批一反馈六：皮肤循环废止，分类栏 = 全部视图 + 3 模块
         const railItems = navEl.querySelectorAll(".wb-nav__rail-item").length;
-        if (railItems < 5) errors.push(`导航弹窗分类栏应 ≥5 项，实收 ${railItems}`);
+        if (railItems !== 4) errors.push(`导航弹窗分类栏应 4 项，实收 ${railItems}`);
         const before = navEl.querySelectorAll(".wb-nav__row").length;
         if (before < 5) errors.push(`导航弹窗首屏行太少：${before}`);
         const input = navEl.querySelector(".wb-nav__search-input");
@@ -1558,9 +1558,9 @@ async function main() {
       else {
         const fmRows = fmEl.querySelectorAll(".wb-nav__row").length;
         if (fmRows < 8) errors.push(`功能菜单行太少：${fmRows}（默认档应出全部视图行）`);
-        // 批一反馈四：双栏分类栏（视图节4 + 功能节8 + 皮肤1）
+        // 批一反馈六：双栏分类栏（视图节4 + 功能节8，皮肤已撤）
         const fmRail = fmEl.querySelectorAll(".wb-nav__rail-item").length;
-        if (fmRail < 12) errors.push(`功能菜单分类栏太少：${fmRail}`);
+        if (fmRail !== 12) errors.push(`功能菜单分类栏应 12 项，实收 ${fmRail}`);
         const fmInput = fmEl.querySelector(".wb-nav__search-input");
         fmInput.value = "体检";
         fmInput.dispatchEvent(new globalThis.window.Event("input"));

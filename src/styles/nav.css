@@ -10,8 +10,38 @@
 
 .modal.wb-nav-modal {
   width: min(720px, 92vw);
-  /* 统一暖纸底；根因定案后兜底值可撤（与 inbox-modal.css 先例同口径） */
+  /* 日报风（中性工具层·现代日报，四季视觉方向 §五）：模态页固定用这一套，不跟四季走——
+     四季是视图层的语言。不只填色：衬线报头 / 全大写元信息 / 0-2px 圆角 / 1px 分隔 /
+     唯一点睛色只给关键数字与选中，小面积。 */
+  --wb-c-paper-warm: #F2F1EE;
+  --wb-c-surface: #FAF9F6;
+  --wb-c-ink: #1C1C1A;
+  --wb-c-ink-2: #6B6A66;
+  --wb-c-ink-3: #98968F;
+  --wb-c-line: #D8D5CF;
+  --wb-c-accent: #C46A3A;
   background: var(--wb-c-paper-warm, #FDFCF7);
+  border-radius: 2px;
+}
+
+/* 日报·暗色：不是亮色反相，纸底/浮起/线/点睛各自取值（文档 §五口径） */
+.theme-dark .modal.wb-nav-modal {
+  --wb-c-paper-warm: #1B1B1A;
+  --wb-c-surface: #232322;
+  --wb-c-ink: #E8E6E0;
+  --wb-c-ink-2: #A6A39C;
+  --wb-c-ink-3: #7C7A74;
+  --wb-c-line: #3A3936;
+  --wb-c-accent: #D98455;
+}
+
+/* 报头：衬线大字标题（§五：标题用报纸式大字号衬线） */
+.modal.wb-nav-modal .modal-title {
+  font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--wb-c-ink, var(--text-normal));
 }
 
 /* ── 搜索 ─────────────────────────────────────────── */
@@ -22,7 +52,7 @@
   padding: 0 var(--wb-sp-2, 8px);
   margin-bottom: var(--wb-sp-3, 12px);
   border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
-  border-radius: var(--wb-r-pill, 999px);
+  border-radius: 2px;
   background: var(--wb-c-surface, var(--background-secondary));
 }
 
@@ -84,7 +114,7 @@
   width: 100%;
   padding: var(--wb-hair-6, 6px) var(--wb-sp-2, 8px);
   border: 0;
-  border-radius: var(--wb-r-chip, 6px);
+  border-radius: 2px;
   background: transparent;
   color: var(--wb-c-ink-2, var(--text-muted));
   font-size: var(--wb-fs-13, 13px);
@@ -92,14 +122,10 @@
   cursor: pointer;
 }
 
-.wb-nav__rail-item::before {
-  content: "";
-  flex: none;
-  width: var(--wb-hair-6, 6px);
-  height: var(--wb-hair-6, 6px);
-  border-radius: var(--wb-r-pill, 999px);
-  background: var(--wb-nav-mod);
-  opacity: 0.55;
+/* 日报口径：无彩色圆片，归属靠节标题与计数表达（§五：不用彩色图标圆片） */
+.wb-nav__rail-item::before,
+.wb-nav__group-head::before {
+  display: none;
 }
 
 .wb-nav__rail-item[data-wb-plain="true"]::before {
@@ -112,7 +138,9 @@
 }
 
 .wb-nav__rail-item[data-wb-active="true"] {
-  background: color-mix(in srgb, var(--wb-nav-mod) 10%, transparent);
+  /* 日报口径：选中 = 左侧 3px 点睛条 + 极浅底，不用整行深色 */
+  background: color-mix(in srgb, var(--wb-c-accent) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--wb-c-accent);
   color: var(--wb-c-ink, var(--text-normal));
   font-weight: 600;
 }
@@ -224,7 +252,7 @@
   align-items: center;
   gap: var(--wb-sp-2, 8px);
   padding: var(--wb-hair-6, 6px) var(--wb-sp-2, 8px);
-  border-radius: var(--wb-r-1, 8px);
+  border-radius: 2px;
   min-height: 40px;
   box-sizing: border-box;
 }
@@ -343,7 +371,7 @@
 }
 
 .wb-nav__row.is-cursor {
-  background: color-mix(in srgb, var(--wb-nav-mod) 10%, transparent);
+  background: color-mix(in srgb, var(--wb-c-accent) 8%, transparent);
 }
 
 /* 功能行（批一反馈四）：紧凑档，与视图行拉开主次——主是视图，功能是命令清单 */
@@ -373,56 +401,24 @@
   font-size: var(--wb-fs-13, 13px);
 }
 
-/* ── 模态皮肤（批一反馈四）：春/夏/秋/冬/日报，只覆写令牌不换结构 ─────────
-   色值全部出自 豆包工作产出/三插件融合/设计/四季视觉方向.md（§二复合配色、§五中性工具层·现代日报）。
-   挂在 .wb-nav-modal[data-wb-skin] 上，nav.css 里消费 --wb-c-* 的规则自动跟随；
-   暗色主题不套亮纸皮肤（nav-skin.ts applyNavSkin 拦截），保持默认令牌。 */
-.modal.wb-nav-modal[data-wb-skin="spring"] {
-  --wb-c-paper-warm: #F4F1E7;
-  --wb-c-surface: #FCFAF4;
-  --wb-c-ink: #2B362F;
-  --wb-c-ink-2: #6E7A70;
-  --wb-c-ink-3: color-mix(in srgb, #2B362F 45%, #F4F1E7);
-  --wb-c-line: #DDE3D5;
-  --wb-c-accent: #6F9A7A;
-}
-
-.modal.wb-nav-modal[data-wb-skin="summer"] {
-  --wb-c-paper-warm: #F3EBDD;
-  --wb-c-surface: #FBF5EA;
-  --wb-c-ink: #2E3027;
-  --wb-c-ink-2: #7B7768;
-  --wb-c-ink-3: color-mix(in srgb, #2E3027 45%, #F3EBDD);
-  --wb-c-line: #DED2BF;
-  --wb-c-accent: #7C8F6B;
-}
-
-.modal.wb-nav-modal[data-wb-skin="autumn"] {
-  --wb-c-paper-warm: #F6EFE4;
-  --wb-c-surface: #FCF7EF;
-  --wb-c-ink: #33261F;
-  --wb-c-ink-2: #7A6A5C;
-  --wb-c-ink-3: color-mix(in srgb, #33261F 45%, #F6EFE4);
-  --wb-c-line: #E3D3C3;
-  --wb-c-accent: #A65A3A;
-}
-
-.modal.wb-nav-modal[data-wb-skin="winter"] {
-  --wb-c-paper-warm: #F4F7F9;
-  --wb-c-surface: #FFFFFF;
-  --wb-c-ink: #1F2A33;
-  --wb-c-ink-2: #677986;
-  --wb-c-ink-3: color-mix(in srgb, #1F2A33 45%, #F4F7F9);
-  --wb-c-line: #DCE6EB;
-  --wb-c-accent: #3E6F8E;
-}
-
-.modal.wb-nav-modal[data-wb-skin="daily"] {
-  --wb-c-paper-warm: #F2F1EE;
-  --wb-c-surface: #FAF9F6;
-  --wb-c-ink: #1C1C1A;
-  --wb-c-ink-2: #6B6A66;
-  --wb-c-ink-3: #98968F;
-  --wb-c-line: #D8D5CF;
-  --wb-c-accent: #C46A3A;
+/* ── 移动端 / 窄窗（批一反馈六）：单栏 + 触达目标放大 ─────────────────
+   §五纪律：移动端隐藏细纹理，只留底色和大色块（日报层无纹理，天然合规）。
+   左栏转横向滚动条；行高抬到 44px 触达标准；皮肤循环按钮无意义，隐藏。 */
+@media (max-width: 640px) {
+  .modal.wb-nav-modal { width: 94vw; }
+  .wb-nav__layout { grid-template-columns: minmax(0, 1fr); gap: var(--wb-sp-3, 12px); }
+  .wb-nav__rail {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-right: 0;
+    padding-bottom: var(--wb-hair-4, 4px);
+    border-right: none;
+    border-bottom: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  }
+  .wb-nav__rail-title { margin: 0 var(--wb-hair-2, 2px) 0 var(--wb-hair-4, 4px); align-self: center; flex: none; }
+  .wb-nav__rail-item { width: auto; flex: none; }
+  .wb-nav__rail-skin { display: none; }
+  .wb-nav__body { max-height: 54vh; }
+  .wb-nav__row { min-height: 44px; }
 }
