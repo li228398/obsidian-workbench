@@ -1536,9 +1536,9 @@ async function main() {
       if (!navEl) errors.push("P3-2 导航弹窗没画出来（.wb-nav-modal 不存在）");
       else {
         if (!navEl.querySelector(".wb-nav__search-input")) errors.push("导航弹窗缺搜索框");
-        // 批一反馈六：皮肤循环废止，分类栏 = 全部视图 + 3 模块
+        // 批一反馈七：分类栏 = 全部视图 + 3 模块 + 3 落点（主区/左/右）
         const railItems = navEl.querySelectorAll(".wb-nav__rail-item").length;
-        if (railItems !== 4) errors.push(`导航弹窗分类栏应 4 项，实收 ${railItems}`);
+        if (railItems !== 7) errors.push(`导航弹窗分类栏应 7 项，实收 ${railItems}`);
         const before = navEl.querySelectorAll(".wb-nav__row").length;
         if (before < 5) errors.push(`导航弹窗首屏行太少：${before}`);
         const input = navEl.querySelector(".wb-nav__search-input");

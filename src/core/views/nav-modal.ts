@@ -34,6 +34,8 @@ export interface NavModalDeps {
 }
 
 const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "右" };
+/** 落点分类的完整称呼（批一反馈七：视图导航按主区/侧栏细分） */
+const SIDE_TITLE: Record<string, string> = { main: "主区视图", left: "左侧栏视图", right: "右侧栏视图" };
 const RECENT_KEY = "nav-recent";
 const PINS_KEY = "nav-pins";
 
@@ -181,6 +183,20 @@ export class ViewNavModal extends Modal {
         off: !on,
       });
     }
+    // 落点细分（批一反馈七）：主区为主战场，侧栏视图单独成节——找侧栏小视图不再混在 51 条里翻。
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "落点" });
+    for (const side of ["main", "left", "right"] as const) {
+      const count = NAV.reduce(
+        (n, m) => n + m.groups.reduce((g, gr) => g + gr.views.filter((v) => v.side === side).length, 0),
+        0,
+      );
+      this.railItem(rail, {
+        key: `side:${side}`,
+        label: SIDE_TITLE[side] ?? side,
+        count,
+        active: this.active === `side:${side}`,
+      });
+    }
     // 皮肤固定为日报风（CSS 层定死），左栏不再放切换入口。
   }
 
@@ -242,6 +258,20 @@ export class ViewNavModal extends Modal {
       }
     }
 
+    // 落点档：跨模块平铺，行内带「模块 · 组」短径（跨模块找视图时不迷路）
+    if (this.active.startsWith("side:")) {
+      const side = this.active.slice("side:".length);
+      const hits = this.collectSideHits(side);
+      if (!hits.length) {
+        body.createDiv({ cls: "wb-nav__empty", text: `没有落在${SIDE_TITLE[side] ?? side}的视图。` });
+      } else {
+        body.createDiv({ cls: "wb-nav__section-label", text: `${SIDE_TITLE[side] ?? side} · ${hits.length}` });
+        for (const hit of hits) this.renderRow(body, hit, undefined, true);
+      }
+      this.markCursor();
+      return;
+    }
+
     const modules = this.active === "all" ? NAV : [NAV.find((m) => m.id === this.active) ?? NAV[0]!];
     for (const module of modules) {
       const moduleOn = this.deps.isModuleEnabled ? this.deps.isModuleEnabled(module.id) : true;
@@ -267,7 +297,21 @@ export class ViewNavModal extends Modal {
     this.markCursor();
   }
 
-  private renderRow(parent: HTMLElement, hit: NavHit, moduleOnOverride?: boolean): void {
+  /** 落点档的跨模块平铺命中表（按 NAV 顺序，保持组内原有次序）。 */
+  private collectSideHits(side: string): NavHit[] {
+    const out: NavHit[] = [];
+    for (const module of NAV) {
+      for (const group of module.groups) {
+        for (const view of group.views) {
+          if (view.side !== side) continue;
+          out.push({ moduleId: module.id, moduleLabel: module.label, groupLabel: group.label, view });
+        }
+      }
+    }
+    return out;
+  }
+
+  private renderRow(parent: HTMLElement, hit: NavHit, moduleOnOverride?: boolean, forceCrumb = false): void {
     const moduleOn =
       moduleOnOverride ??
       (this.deps.isModuleEnabled ? this.deps.isModuleEnabled(hit.moduleId) : true);
@@ -286,7 +330,7 @@ export class ViewNavModal extends Modal {
     const main = row.createDiv({ cls: "wb-nav__main" });
     main.createDiv({ cls: "wb-nav__label", text: hit.view.label });
     if (hit.view.desc) main.createDiv({ cls: "wb-nav__desc", text: hit.view.desc });
-    if (this.query.trim()) {
+    if (this.query.trim() || forceCrumb) {
       main.createDiv({ cls: "wb-nav__crumb", text: `${hit.moduleLabel} · ${hit.groupLabel}` });
     }
     row.createSpan({ cls: "wb-nav__side", text: SIDE_LABEL[hit.view.side] ?? hit.view.side });

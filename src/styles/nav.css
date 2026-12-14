@@ -10,9 +10,9 @@
 
 .modal.wb-nav-modal {
   width: min(720px, 92vw);
-  /* 日报风（中性工具层·现代日报，四季视觉方向 §五）：模态页固定用这一套，不跟四季走——
-     四季是视图层的语言。不只填色：衬线报头 / 全大写元信息 / 0-2px 圆角 / 1px 分隔 /
-     唯一点睛色只给关键数字与选中，小面积。 */
+  /* 日报风（中性工具层·现代日报，四季视觉方向 §五）：模态页固定用这一套，不跟四季走。
+     质感三层（§五「质感不是配色」）：底材层=纸纹颗粒+顶部柔光（本块+::before），
+     结构层=衬线报头/0-2px 圆角/1px 分隔/点睛条；装饰层按纪律不进工具页。 */
   --wb-c-paper-warm: #F2F1EE;
   --wb-c-surface: #FAF9F6;
   --wb-c-ink: #1C1C1A;
@@ -20,11 +20,34 @@
   --wb-c-ink-3: #98968F;
   --wb-c-line: #D8D5CF;
   --wb-c-accent: #C46A3A;
-  background: var(--wb-c-paper-warm, #FDFCF7);
+  position: relative;
+  z-index: 0;
+  /* 底材：左上柔光压在纸底上，不是一块平涂 */
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.5), transparent 60%),
+    var(--wb-c-paper-warm, #F2F1EE);
   border-radius: 2px;
+  /* 纸张边缘：内高光 + 外侧暖线（§五配方） */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--wb-c-line) 80%, transparent),
+    var(--wb-elev-2, 0 4px 16px rgba(0, 0, 0, 0.12));
 }
 
-/* 日报·暗色：不是亮色反相，纸底/浮起/线/点睛各自取值（文档 §五口径） */
+/* 纸纹颗粒：feTurbulence 噪点叠印，opacity 5%、multiply，pointer-events:none（§五配方） */
+.modal.wb-nav-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* 日报·暗色：不是亮色反相，纸底/浮起/线/点睛各自取值（文档 §五口径）；柔光与内高光降档 */
 .theme-dark .modal.wb-nav-modal {
   --wb-c-paper-warm: #1B1B1A;
   --wb-c-surface: #232322;
@@ -33,15 +56,29 @@
   --wb-c-ink-3: #7C7A74;
   --wb-c-line: #3A3936;
   --wb-c-accent: #D98455;
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
+    var(--wb-c-paper-warm, #1B1B1A);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px var(--wb-c-line),
+    var(--wb-elev-2, 0 4px 16px rgba(0, 0, 0, 0.4));
 }
 
-/* 报头：衬线大字标题（§五：标题用报纸式大字号衬线） */
+.theme-dark .modal.wb-nav-modal::before {
+  opacity: 0.04;
+  mix-blend-mode: screen;
+}
+
+/* 报头：衬线大字标题 + 报纸双细线刊头（§五：标题用报纸式大字号衬线） */
 .modal.wb-nav-modal .modal-title {
   font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
   font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--wb-c-ink, var(--text-normal));
+  padding-bottom: var(--wb-sp-2, 8px);
+  border-bottom: 3px double var(--wb-c-line, var(--background-modifier-border));
 }
 
 /* ── 搜索 ─────────────────────────────────────────── */
@@ -54,6 +91,10 @@
   border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
   border-radius: 2px;
   background: var(--wb-c-surface, var(--background-secondary));
+  /* 浮起纸：内高光 + 一档落影（§五配方），搜索框是页面上唯一的"卡" */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .wb-nav__search-icon {
@@ -406,6 +447,8 @@
    左栏转横向滚动条；行高抬到 44px 触达标准；皮肤循环按钮无意义，隐藏。 */
 @media (max-width: 640px) {
   .modal.wb-nav-modal { width: 94vw; }
+  /* §五纪律：移动端隐藏细纹理，只留底色和大色块 */
+  .modal.wb-nav-modal::before { display: none; }
   .wb-nav__layout { grid-template-columns: minmax(0, 1fr); gap: var(--wb-sp-3, 12px); }
   .wb-nav__rail {
     flex-direction: row;
