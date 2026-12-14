@@ -1,9 +1,10 @@
-// 视图导航（M1-3 / P3-2）
+// 视图导航（M1-3 / P3-2 / 批一反馈四双栏重造）
 // 一个 Modal 把"三个模块 → 二级组 → 视图"摊开：已接入的可点开，未接入的标"待接入"并禁用。
 // 不做假入口：点不动的就是真没接，不拿空视图糊弄。
 //
-// P3-2：搜索即筛、最近 6、图钉 8、↑↓/Enter、Ctrl+K 聚焦搜索、当前已开标记、模块色点。
-// 规则全在 nav-state.ts，这里只画。
+// 批一反馈四：胶囊页签废止，改双栏 IA——左分类栏（模块色点 + 右对齐计数，无底胶囊）+ 右列表；
+// 「全部视图」为默认档，视图为主、一眼总览。皮肤（春/夏/秋/冬/日报）挂在 modalEl 上。
+// 搜索即筛、最近 6、图钉 8、↑↓/Enter、Ctrl+K 聚焦搜索、当前已开标记；规则全在 nav-state.ts，这里只画。
 
 import { Modal, setIcon } from "obsidian";
 import type { App } from "obsidian";
@@ -19,6 +20,13 @@ import {
   togglePin,
 } from "./nav-state.ts";
 import type { NavHit } from "./nav-state.ts";
+import {
+  NAV_SKINS,
+  NAV_SKIN_DEFAULT,
+  applyNavSkin,
+  nextNavSkin,
+  normalizeNavSkin,
+} from "./nav-skin.ts";
 
 export interface NavModalDeps {
   readonly isRegistered: (id: string) => boolean;
@@ -27,7 +35,7 @@ export interface NavModalDeps {
   readonly isModuleEnabled?: (moduleId: string) => boolean;
   /** P3-2：已开着的视图标一下，用户知道"点它会切过去还是新开" */
   readonly isOpen?: (id: string) => boolean;
-  /** P3-2：界面状态读写（state.core.nav-recent / nav-pins）；不给就退化成无最近、无图钉 */
+  /** P3-2：界面状态读写（state.core.nav-recent / nav-pins / nav-skin）；不给就退化成无最近、无图钉 */
   readonly readState?: (key: string, fallback: unknown) => unknown;
   readonly writeState?: (key: string, value: unknown) => void;
 }
@@ -35,15 +43,18 @@ export interface NavModalDeps {
 const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "右" };
 const RECENT_KEY = "nav-recent";
 const PINS_KEY = "nav-pins";
+const SKIN_KEY = "nav-skin";
 
 export class ViewNavModal extends Modal {
   private readonly deps: NavModalDeps;
-  private active: string = NAV[0]!.id;
+  /** 分类栏选中项："all" = 全部视图（默认），其余为模块 id。 */
+  private active: string = "all";
   private query = "";
   private recent: string[] = [];
   private pins: string[] = [];
   private rows: Array<{ hit: NavHit; el: HTMLElement }> = [];
   private cursor = -1;
+  private skin: string = NAV_SKIN_DEFAULT;
 
   constructor(app: App, deps: NavModalDeps) {
     super(app);
@@ -53,6 +64,8 @@ export class ViewNavModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("wb-nav-modal");
     this.titleEl.setText("工作台 · 视图导航");
+    this.skin = normalizeNavSkin(this.deps.readState?.(SKIN_KEY, NAV_SKIN_DEFAULT));
+    applyNavSkin(this.modalEl, this.skin);
     this.recent = normalizeViewIds(this.deps.readState?.(RECENT_KEY, [])).slice(0, NAV_RECENT_MAX);
     this.pins = normalizeViewIds(this.deps.readState?.(PINS_KEY, [])).slice(0, NAV_PINS_MAX);
     this.render();
@@ -126,6 +139,13 @@ export class ViewNavModal extends Modal {
     this.render();
   }
 
+  private cycleSkin(): void {
+    this.skin = nextNavSkin(this.skin);
+    this.deps.writeState?.(SKIN_KEY, this.skin);
+    applyNavSkin(this.modalEl, this.skin);
+    this.render();
+  }
+
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
@@ -145,28 +165,13 @@ export class ViewNavModal extends Modal {
       this.renderBody();
     });
 
-    const tabs = contentEl.createDiv({ cls: "wb-nav__tabs" });
-    for (const module of NAV) {
-      const on = this.deps.isModuleEnabled ? this.deps.isModuleEnabled(module.id) : true;
-      const tab = tabs.createEl("button", {
-        cls: "wb-nav__tab",
-        attr: {
-          type: "button",
-          "data-wb-active": module.id === this.active && !this.query ? "true" : "false",
-          "data-wb-module": module.id,
-          "data-wb-off": on ? "false" : "true",
-        },
-      });
-      tab.createSpan({ cls: "wb-nav__tab-label", text: module.label });
-      tab.addEventListener("click", () => {
-        this.active = module.id;
-        this.query = "";
-        this.render();
-      });
-    }
-
-    contentEl
-      .createDiv({ cls: "wb-nav__body", attr: { "data-wb-nav-body": "true", "data-wb-module": this.active } });
+    // 双栏：左分类栏 + 右列表（批一反馈四）。胶囊页签废止。
+    const layout = contentEl.createDiv({ cls: "wb-nav__layout" });
+    this.renderRail(layout.createDiv({ cls: "wb-nav__rail" }));
+    layout.createDiv({
+      cls: "wb-nav__pane wb-nav__body",
+      attr: { "data-wb-nav-body": "true", "data-wb-module": this.active },
+    });
     this.renderBody();
   }
 
@@ -174,15 +179,67 @@ export class ViewNavModal extends Modal {
     return this.contentEl.querySelector('[data-wb-nav-body="true"]') as HTMLElement;
   }
 
+  private renderRail(rail: HTMLElement): void {
+    const total = NAV.reduce((n, m) => n + m.groups.reduce((g, gr) => g + gr.views.length, 0), 0);
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "视图" });
+    this.railItem(rail, {
+      key: "all",
+      label: "全部视图",
+      count: total,
+      active: this.active === "all",
+    });
+    for (const m of NAV) {
+      const on = this.deps.isModuleEnabled ? this.deps.isModuleEnabled(m.id) : true;
+      this.railItem(rail, {
+        key: m.id,
+        label: m.label,
+        count: m.groups.reduce((g, gr) => g + gr.views.length, 0),
+        active: this.active === m.id,
+        moduleId: m.id,
+        off: !on,
+      });
+    }
+    // 皮肤切换（批一反馈四）：春/夏/秋/冬/日报；写在界面状态 nav-skin 里，双模态共用。
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "外观" });
+    const skinBtn = rail.createEl("button", {
+      cls: "wb-nav__rail-item wb-nav__rail-skin",
+      attr: { type: "button", "data-wb-plain": "true", "aria-label": "切换模态皮肤（春/夏/秋/冬/日报）" },
+    });
+    skinBtn.createSpan({
+      cls: "wb-nav__rail-label",
+      text: `皮肤 · ${NAV_SKINS.find((s) => s.id === this.skin)?.label ?? "春"}`,
+    });
+    skinBtn.createSpan({ cls: "wb-nav__rail-count", text: "›" });
+    skinBtn.addEventListener("click", () => this.cycleSkin());
+  }
+
+  private railItem(
+    rail: HTMLElement,
+    o: { key: string; label: string; count: number; active: boolean; moduleId?: string; off?: boolean },
+  ): void {
+    const attr: Record<string, string> = {
+      type: "button",
+      "data-wb-active": String(o.active),
+      "data-wb-plain": o.moduleId ? "false" : "true",
+    };
+    if (o.moduleId) attr["data-wb-module"] = o.moduleId;
+    if (o.off) attr["data-wb-off"] = "true";
+    const item = rail.createEl("button", { cls: "wb-nav__rail-item", attr });
+    item.createSpan({ cls: "wb-nav__rail-label", text: o.label });
+    item.createSpan({ cls: "wb-nav__rail-count", text: `${o.count}` });
+    item.addEventListener("click", () => {
+      this.active = o.key;
+      this.query = "";
+      this.render();
+    });
+  }
+
   private renderBody(): void {
     const body = this.bodyEl();
     if (!body) return;
     body.empty();
     this.rows = [];
-    for (const tab of Array.from(this.contentEl.querySelectorAll(".wb-nav__tab"))) {
-      const isActive = tab.getAttribute("data-wb-module") === this.active && !this.query;
-      tab.setAttribute("data-wb-active", isActive ? "true" : "false");
-    }
+    body.setAttribute("data-wb-module", this.active);
 
     if (this.query.trim()) {
       const hits = searchNav(this.query);
@@ -196,35 +253,44 @@ export class ViewNavModal extends Modal {
       return;
     }
 
-    if (this.pins.length) {
-      body.createDiv({ cls: "wb-nav__section-label", text: "图钉" });
-      for (const id of this.pins) {
-        const hit = navHitOf(id);
-        if (hit) this.renderRow(body, hit);
+    // 图钉 / 最近只在「全部视图」档出现：选了具体模块就以模块为主，不掺杂。
+    if (this.active === "all") {
+      if (this.pins.length) {
+        body.createDiv({ cls: "wb-nav__section-label", text: "图钉" });
+        for (const id of this.pins) {
+          const hit = navHitOf(id);
+          if (hit) this.renderRow(body, hit);
+        }
       }
-    }
-    if (this.recent.length) {
-      body.createDiv({ cls: "wb-nav__section-label", text: "最近打开" });
-      for (const id of this.recent) {
-        const hit = navHitOf(id);
-        if (hit) this.renderRow(body, hit);
+      if (this.recent.length) {
+        body.createDiv({ cls: "wb-nav__section-label", text: "最近打开" });
+        for (const id of this.recent) {
+          const hit = navHitOf(id);
+          if (hit) this.renderRow(body, hit);
+        }
       }
     }
 
-    const module = NAV.find((m) => m.id === this.active) ?? NAV[0]!;
-    const moduleOn = this.deps.isModuleEnabled ? this.deps.isModuleEnabled(module.id) : true;
-    for (const group of module.groups) {
-      const groupEl = body.createDiv({ cls: "wb-nav__group" });
-      const head = groupEl.createDiv({ cls: "wb-nav__group-head" });
-      head.createSpan({ cls: "wb-nav__group-label", text: group.label });
-      head.createSpan({ cls: "wb-nav__group-count", text: `${group.views.length}` });
-      for (const view of group.views) {
-        this.renderRow(groupEl, {
-          moduleId: module.id,
-          moduleLabel: module.label,
-          groupLabel: group.label,
-          view,
-        }, moduleOn);
+    const modules = this.active === "all" ? NAV : [NAV.find((m) => m.id === this.active) ?? NAV[0]!];
+    for (const module of modules) {
+      const moduleOn = this.deps.isModuleEnabled ? this.deps.isModuleEnabled(module.id) : true;
+      if (this.active === "all") {
+        const count = module.groups.reduce((g, gr) => g + gr.views.length, 0);
+        body.createDiv({ cls: "wb-nav__section-label", text: `${module.label} · ${count}` });
+      }
+      for (const group of module.groups) {
+        const groupEl = body.createDiv({ cls: "wb-nav__group", attr: { "data-wb-module": module.id } });
+        const head = groupEl.createDiv({ cls: "wb-nav__group-head" });
+        head.createSpan({ cls: "wb-nav__group-label", text: group.label });
+        head.createSpan({ cls: "wb-nav__group-count", text: `${group.views.length}` });
+        for (const view of group.views) {
+          this.renderRow(groupEl, {
+            moduleId: module.id,
+            moduleLabel: module.label,
+            groupLabel: group.label,
+            view,
+          }, moduleOn);
+        }
       }
     }
     this.markCursor();

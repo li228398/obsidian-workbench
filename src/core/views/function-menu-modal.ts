@@ -1,14 +1,20 @@
-// 功能菜单 · 导航页（2026-12-14 批一反馈二）
-// 「功能菜单（全部视图与模态入口）」命令的真实落点：视图 + 功能两段目录，
-// 可搜、可键盘走（↑↓/Enter、Ctrl+K 聚焦搜索）、点击即开。信息架构借 legacy
-// FunctionMenuModal（按展示位置/主题分区），壳子与排版走模态页模板（wb-nav__* 语言），
-// 与视图导航同一套行壳——模态页模板就是这么用的。
+// 功能菜单 · 导航页（2026-12-14 批一反馈二 / 批一反馈四双栏重造）
+// 「功能菜单（全部视图与模态入口）」命令的真实落点：视图（主）+ 功能（次）两段目录。
+// 批一反馈四：胶囊页签废止，改双栏 IA——左分类栏（视图/功能两节 + 皮肤切换）+ 右列表；
+// 功能行用紧凑档（data-wb-kind="command"）与视图行拉开主次；壳子仍走 wb-nav__* 模态页模板。
 // 不做假入口：命令未注册的条目标「待接入」并禁用；模块关闭的视图标「模块已关闭」。
 
 import { MarkdownView, Modal, Notice, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
 import { FUNCTION_CATALOG, FUNCTION_GROUPS, type FunctionEntry, type FunctionGroup } from "./function-menu-catalog.ts";
+import {
+  NAV_SKINS,
+  NAV_SKIN_DEFAULT,
+  applyNavSkin,
+  nextNavSkin,
+  normalizeNavSkin,
+} from "./nav-skin.ts";
 
 export interface FunctionMenuDeps {
   readonly isViewRegistered: (id: string) => boolean;
@@ -19,6 +25,9 @@ export interface FunctionMenuDeps {
   readonly isCommandRegistered: (commandId: string) => boolean;
   /** 以命令面板同款方式执行（内部拼 manifest.id 前缀）；返回 false 表示没执行成（原因已 Notice）。 */
   readonly runCommand: (commandId: string) => boolean;
+  /** 界面状态读写（state.core.nav-skin）；不给就退化成无皮肤记忆。 */
+  readonly readState?: (key: string, fallback: unknown) => unknown;
+  readonly writeState?: (key: string, value: unknown) => void;
 }
 
 interface MenuRow {
@@ -28,12 +37,14 @@ interface MenuRow {
 }
 
 const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "右" };
+const SKIN_KEY = "nav-skin";
 
 export class FunctionMenuModal extends Modal {
   private readonly deps: FunctionMenuDeps;
   private query = "";
-  /** 分类页签（批一反馈三）：全部 / 视图 / 七个功能主题组。 */
-  private tab: "all" | "views" | FunctionGroup = "all";
+  /** 分类栏选中项：views / views:<模块> / funcs / g:<功能组>。 */
+  private sel = "views";
+  private skin: string = NAV_SKIN_DEFAULT;
   private rows: MenuRow[] = [];
   private cursor = -1;
   private searchEl: HTMLInputElement | null = null;
@@ -46,6 +57,8 @@ export class FunctionMenuModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("wb-nav-modal");
     this.titleEl.setText("工作台 · 功能菜单");
+    this.skin = normalizeNavSkin(this.deps.readState?.(SKIN_KEY, NAV_SKIN_DEFAULT));
+    applyNavSkin(this.modalEl, this.skin);
     this.render();
     this.scope.register([], "ArrowDown", (evt) => this.move(1, evt));
     this.scope.register([], "ArrowUp", (evt) => this.move(-1, evt));
@@ -85,6 +98,13 @@ export class FunctionMenuModal extends Modal {
     this.rows[this.cursor]?.el?.scrollIntoView?.({ block: "nearest" });
   }
 
+  private cycleSkin(): void {
+    this.skin = nextNavSkin(this.skin);
+    this.deps.writeState?.(SKIN_KEY, this.skin);
+    applyNavSkin(this.modalEl, this.skin);
+    this.render();
+  }
+
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
@@ -105,50 +125,123 @@ export class FunctionMenuModal extends Modal {
       this.searchEl?.focus();
     });
 
+    // 双栏：左分类栏 + 右列表（批一反馈四）。胶囊页签废止。
+    const layout = contentEl.createDiv({ cls: "wb-nav__layout" });
+    this.renderRail(layout.createDiv({ cls: "wb-nav__rail" }));
+    const body = layout.createDiv({ cls: "wb-nav__pane wb-nav__body" });
+
     const q = this.query.trim();
-    if (!q) this.renderTabs(contentEl);
-    const body = contentEl.createDiv({ cls: "wb-nav__body" });
     if (q) {
       this.renderSearchResults(body, q);
-    } else if (this.tab === "views") {
-      this.renderViews(body);
-    } else if (this.tab !== "all") {
-      this.renderFunctionGroup(body, this.tab);
     } else {
-      this.renderViews(body);
-      this.renderFunctions(body);
+      this.renderSelection(body);
     }
     this.markCursor();
   }
 
-  /** 分类页签：不配模块圆点（data-wb-plain），避免一排同色假归属；计数直接写进页签。 */
-  private renderTabs(host: HTMLElement): void {
+  /** 左分类栏：视图为主、功能为次，计数右对齐等宽；底部皮肤切换。 */
+  private renderRail(rail: HTMLElement): void {
     const viewCount = NAV.reduce((n, m) => n + m.groups.reduce((g, gr) => g + gr.views.length, 0), 0);
-    const items: Array<{ key: "all" | "views" | FunctionGroup; label: string; count: number }> = [
-      { key: "all", label: "全部", count: viewCount + FUNCTION_CATALOG.length },
-      { key: "views", label: "视图", count: viewCount },
-      ...FUNCTION_GROUPS.map((g) => ({
-        key: g,
-        label: g,
-        count: FUNCTION_CATALOG.filter((e) => e.group === g).length,
-      })),
-    ];
-    const tabs = host.createDiv({ cls: "wb-nav__tabs" });
-    for (const t of items) {
-      const tab = tabs.createEl("button", {
-        cls: "wb-nav__tab",
-        text: `${t.label} ${t.count}`,
-        attr: {
-          type: "button",
-          "data-wb-plain": "true",
-          "data-wb-active": String(this.tab === t.key),
-        },
-      });
-      tab.addEventListener("click", () => {
-        this.tab = t.key;
-        this.render();
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "视图" });
+    this.railItem(rail, {
+      key: "views",
+      label: "全部视图",
+      count: viewCount,
+      active: this.sel === "views",
+    });
+    for (const m of NAV) {
+      const on = this.deps.isModuleEnabled(m.id);
+      this.railItem(rail, {
+        key: `views:${m.id}`,
+        label: m.label,
+        count: m.groups.reduce((g, gr) => g + gr.views.length, 0),
+        active: this.sel === `views:${m.id}`,
+        moduleId: m.id,
+        off: !on,
       });
     }
+
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "功能" });
+    this.railItem(rail, {
+      key: "funcs",
+      label: "全部功能",
+      count: FUNCTION_CATALOG.length,
+      active: this.sel === "funcs",
+    });
+    for (const g of FUNCTION_GROUPS) {
+      this.railItem(rail, {
+        key: `g:${g}`,
+        label: g,
+        count: FUNCTION_CATALOG.filter((e) => e.group === g).length,
+        active: this.sel === `g:${g}`,
+      });
+    }
+
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "外观" });
+    const skinBtn = rail.createEl("button", {
+      cls: "wb-nav__rail-item wb-nav__rail-skin",
+      attr: { type: "button", "data-wb-plain": "true", "aria-label": "切换模态皮肤（春/夏/秋/冬/日报）" },
+    });
+    skinBtn.createSpan({
+      cls: "wb-nav__rail-label",
+      text: `皮肤 · ${NAV_SKINS.find((s) => s.id === this.skin)?.label ?? "春"}`,
+    });
+    skinBtn.createSpan({ cls: "wb-nav__rail-count", text: "›" });
+    skinBtn.addEventListener("click", () => this.cycleSkin());
+  }
+
+  private railItem(
+    rail: HTMLElement,
+    o: { key: string; label: string; count: number; active: boolean; moduleId?: string; off?: boolean },
+  ): void {
+    const attr: Record<string, string> = {
+      type: "button",
+      "data-wb-active": String(o.active),
+      "data-wb-plain": o.moduleId ? "false" : "true",
+    };
+    if (o.moduleId) attr["data-wb-module"] = o.moduleId;
+    if (o.off) attr["data-wb-off"] = "true";
+    const item = rail.createEl("button", { cls: "wb-nav__rail-item", attr });
+    item.createSpan({ cls: "wb-nav__rail-label", text: o.label });
+    item.createSpan({ cls: "wb-nav__rail-count", text: `${o.count}` });
+    item.addEventListener("click", () => {
+      this.sel = o.key;
+      this.query = "";
+      this.render();
+    });
+  }
+
+  /** 右列表：按分类栏选中项渲染。 */
+  private renderSelection(body: HTMLElement): void {
+    if (this.sel === "views") {
+      const hits = this.collectViewHits();
+      body.createDiv({ cls: "wb-nav__section-label", text: `视图 · ${hits.length}` });
+      for (const hit of hits) {
+        this.renderViewRow(body, hit.moduleId, hit.moduleLabel, hit.groupLabel, hit.view);
+      }
+      return;
+    }
+    if (this.sel.startsWith("views:")) {
+      const mid = this.sel.slice("views:".length);
+      const module = NAV.find((m) => m.id === mid) ?? NAV[0]!;
+      const moduleOn = this.deps.isModuleEnabled(module.id);
+      body.setAttribute("data-wb-module", module.id);
+      for (const group of module.groups) {
+        const groupEl = body.createDiv({ cls: "wb-nav__group", attr: { "data-wb-module": module.id } });
+        const head = groupEl.createDiv({ cls: "wb-nav__group-head" });
+        head.createSpan({ cls: "wb-nav__group-label", text: group.label });
+        head.createSpan({ cls: "wb-nav__group-count", text: `${group.views.length}` });
+        for (const view of group.views) {
+          this.renderViewRow(groupEl, module.id, module.label, group.label, view, moduleOn);
+        }
+      }
+      return;
+    }
+    if (this.sel === "funcs") {
+      this.renderFunctions(body);
+      return;
+    }
+    this.renderFunctionGroup(body, this.sel.slice("g:".length) as FunctionGroup);
   }
 
   /** 搜索态：视图 + 功能混排一张平铺结果表，行内带来源短径。 */
@@ -168,34 +261,6 @@ export class FunctionMenuModal extends Modal {
     if (!this.rows.length) {
       body.createDiv({ cls: "wb-nav__empty", text: `没有匹配「${q}」的功能或视图。` });
     }
-  }
-
-  private renderViews(body: HTMLElement): void {
-    const hits = this.collectViewHits();
-    body.createDiv({ cls: "wb-nav__section-label", text: `视图 · ${hits.length}` });
-    for (const hit of hits) {
-      this.renderViewRow(body, hit.moduleId, hit.moduleLabel, hit.groupLabel, hit.view);
-    }
-  }
-
-  private renderFunctions(body: HTMLElement): void {
-    // 批一反馈三：把「可用 / 待接入」直接写进段标——用户不用猜哪条点得动。
-    const pending = FUNCTION_CATALOG.filter((e) => !this.deps.isCommandRegistered(e.commandId)).length;
-    const label = pending
-      ? `功能 · ${FUNCTION_CATALOG.length - pending}/${FUNCTION_CATALOG.length} 可用`
-      : `功能 · ${FUNCTION_CATALOG.length} 条`;
-    body.createDiv({ cls: "wb-nav__section-label", text: label });
-    for (const groupName of FUNCTION_GROUPS) this.renderFunctionGroup(body, groupName);
-  }
-
-  private renderFunctionGroup(body: HTMLElement, groupName: FunctionGroup): void {
-    const entries = FUNCTION_CATALOG.filter((e) => e.group === groupName);
-    if (!entries.length) return;
-    const groupEl = body.createDiv({ cls: "wb-nav__group" });
-    const head = groupEl.createDiv({ cls: "wb-nav__group-head" });
-    head.createSpan({ cls: "wb-nav__group-label", text: groupName });
-    head.createSpan({ cls: "wb-nav__group-count", text: `${entries.length}` });
-    for (const entry of entries) this.renderFunctionRow(groupEl, entry);
   }
 
   private collectViewHits(): Array<{
@@ -228,8 +293,9 @@ export class FunctionMenuModal extends Modal {
     moduleLabel: string,
     groupLabel: string,
     view: (typeof NAV)[number]["groups"][number]["views"][number],
+    moduleOnOverride?: boolean,
   ): void {
-    const moduleOn = this.deps.isModuleEnabled(moduleId);
+    const moduleOn = moduleOnOverride ?? this.deps.isModuleEnabled(moduleId);
     const ready = this.deps.isViewRegistered(view.id) && moduleOn;
     const open = this.deps.isViewOpen(view.id);
     const row = parent.createDiv({
@@ -261,11 +327,34 @@ export class FunctionMenuModal extends Modal {
     }
   }
 
+  private renderFunctions(body: HTMLElement): void {
+    // 把「可用 / 待接入」直接写进段标——用户不用猜哪条点得动。
+    const pending = FUNCTION_CATALOG.filter((e) => !this.deps.isCommandRegistered(e.commandId)).length;
+    const label = pending
+      ? `功能 · ${FUNCTION_CATALOG.length - pending}/${FUNCTION_CATALOG.length} 可用`
+      : `功能 · ${FUNCTION_CATALOG.length} 条`;
+    body.createDiv({ cls: "wb-nav__section-label", text: label });
+    for (const groupName of FUNCTION_GROUPS) this.renderFunctionGroup(body, groupName);
+  }
+
+  private renderFunctionGroup(body: HTMLElement, groupName: FunctionGroup): void {
+    const entries = FUNCTION_CATALOG.filter((e) => e.group === groupName);
+    if (!entries.length) return;
+    const groupEl = body.createDiv({ cls: "wb-nav__group" });
+    const head = groupEl.createDiv({ cls: "wb-nav__group-head" });
+    head.createSpan({ cls: "wb-nav__group-label", text: groupName });
+    head.createSpan({ cls: "wb-nav__group-count", text: `${entries.length}` });
+    for (const entry of entries) this.renderFunctionRow(groupEl, entry);
+  }
+
   private renderFunctionRow(parent: HTMLElement, entry: FunctionEntry, crumb?: string): void {
     const ready = this.deps.isCommandRegistered(entry.commandId);
     const row = parent.createDiv({
       cls: "wb-nav__row",
-      attr: { "data-wb-state": ready ? "ready" : "pending" },
+      attr: {
+        "data-wb-kind": "command",
+        "data-wb-state": ready ? "ready" : "pending",
+      },
     });
     const iconEl = row.createSpan({ cls: "wb-nav__icon" });
     setIcon(iconEl, entry.icon);

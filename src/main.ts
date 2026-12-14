@@ -425,6 +425,8 @@ export default class WorkbenchPlugin extends Plugin {
       isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
       isCommandRegistered: (commandId) => this.isCommandRegistered(commandId),
       runCommand: (commandId) => this.runCommandById(commandId),
+      readState: (key, fallback) => this.store.getState("core", key, fallback),
+      writeState: (key, value) => void this.store.setState("core", key, value),
     }).open();
   }
 
