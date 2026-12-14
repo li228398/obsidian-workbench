@@ -195,10 +195,11 @@
 
 .wb-switcher-bar[data-wb-side="left"],
 .wb-switcher-bar[data-wb-side="right"] {
-  gap: var(--wb-hair-2);
+  /* 批一反馈五：紧凑不等于贴脸——图标与文字最小间距同主档 8px，禁 2px 细节档用在图文之间 */
+  gap: var(--wb-sp-2, 8px);
   max-width: calc(100% - var(--wb-sp-2));
   margin: var(--wb-sp-1) var(--wb-hair-6) 0;
-  padding: var(--wb-hair-2) var(--wb-sp-1);
+  padding: var(--wb-hair-2) var(--wb-hair-6);
   border-radius: var(--wb-r-2);
   box-shadow: none;
 }
