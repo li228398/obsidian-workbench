@@ -190,7 +190,7 @@ export const NAV: readonly NavModule[] = [
         id: "side",
         label: "侧栏与陪伴",
         views: [
-          { id: "highlight-blocks-sidebar-view", label: "高亮侧栏", icon: "panel-right", side: "left", desc: "当前文档高亮块的侧栏形态。" },
+          { id: "highlight-blocks-sidebar-view", label: "高亮侧栏", icon: "panel-right", side: "right", desc: "当前文档高亮块的侧栏形态。" },
           { id: "lighthouse-sidebar-view", label: "灯塔检索", icon: "lighthouse", side: "left", desc: "侧栏检索入口。" },
           { id: "friend-view", label: "笔记管家", icon: "message-circle", side: "right", desc: "答疑与闲聊。" },
         ],

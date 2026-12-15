@@ -261,7 +261,12 @@ export function findHighlightAddCommandId(plugin: VaultChangelog): string | null
 		if (!cmds) return null;
 		const registry = cmds.commands ?? {};
 		const hit = Object.keys(registry).find(
-			(id) => id === HIGHLIGHT_ADD_COMMAND_ID || id.endsWith(":highlight-blocks-add"),
+			(id) =>
+				id === HIGHLIGHT_ADD_COMMAND_ID ||
+				id.endsWith(":highlight-blocks-add") ||
+				// 合一后主 id 是 workbench-create-highlight；只认 highlight-blocks-add 会漏掉它，
+				// 块菜单里就常年灰着（实机复现「创建高亮块置灰」的根因）
+				id.endsWith(":workbench-create-highlight"),
 		);
 		if (hit) return hit;
 		// 少数版本只暴露 findCommand：先试 legacy 全 id，再试当前插件前缀。

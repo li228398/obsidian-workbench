@@ -1355,6 +1355,62 @@
 	letter-spacing: 0.02em;
 }
 
+/* ===== A0-3g 首页全页质感层（2026-12-15，用户："不止晨报，整个首页都没质感"）=====
+ * 按《视图质感施工标准》把结构表达打到**每个组件**：图标着色小底、聚焦/悬停态、
+ * 行文防换行堆叠。三识别色沿用夏配方（鼠尾草/陶土/湖蓝），仍是"标识"不是大面积强调。 */
+
+/* 三入口按钮：图标着色小底 + 悬停浮起（此前是裸白按钮） */
+.vc-home-action {
+	border-radius: var(--p01-vc-radius-s);
+	transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.vc-home-action:hover {
+	transform: translateY(-1px);
+	border-color: color-mix(in srgb, var(--vh-accent) 35%, var(--vh-line));
+	background: color-mix(in srgb, var(--vh-accent) 6%, var(--vh-paper));
+}
+.vc-home-action:nth-child(1) .vc-home-action-ico {
+	color: var(--vh-accent);
+	background: color-mix(in srgb, var(--vh-accent) 12%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: var(--p01-vc-space-2);
+	box-sizing: content-box;
+}
+.vc-home-action:nth-child(2) .vc-home-action-ico {
+	color: var(--vh-clay);
+	background: color-mix(in srgb, var(--vh-clay) 12%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: var(--p01-vc-space-2);
+	box-sizing: content-box;
+}
+.vc-home-action:nth-child(3) .vc-home-action-ico {
+	color: color-mix(in srgb, var(--vh-deep) 70%, var(--vh-lake));
+	background: color-mix(in srgb, var(--vh-lake) 18%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: var(--p01-vc-space-2);
+	box-sizing: content-box;
+}
+/* 搜索卡：聚焦主色描边 + 图标主色，告诉用户"这里能打字" */
+.vc-home-searchbox:focus-within {
+	border-color: var(--vh-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--vh-accent) 12%, transparent);
+}
+.vc-home-searchbox:focus-within .vc-home-searchico {
+	color: var(--vh-accent);
+}
+/* 晨报行文防换行堆叠（图3/4：长文件名换 3~4 行把列撑爆）：主文字钳 2 行、meta 钳 1 行 */
+.vc-home-mcolmain {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.vc-home-mcolmeta {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 /* ===== A0-3e 质感深化 + 完整显示优先（2026-12-15）=====
  * 用户反馈：「只是背景填色、质感几乎没有」「省略号太多，显示不了几个字」。
  * 按设计文档案例 A 教训——「只有填色没有质感」要补**结构表达**（分隔线/层次对比/
