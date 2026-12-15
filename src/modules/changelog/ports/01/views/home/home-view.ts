@@ -52,6 +52,14 @@ function writeSnooze(key: string, set: Set<string>): void {
 }
 
 /** 首页快捷入口只放 main 侧的大屏视图，侧栏小工具不进首页。 */
+/**
+ * 晨报每列最多几行。
+ * 晨报是"一眼三条主线"的摘要，不是全量列表——之前把 116 条断链全倒进第三列，
+ * 卡片被撑到两三屏高、三列高度严重失衡，看着就是"裸元素堆叠"。超出部分收成
+ * 一行「还有 N 条」，点了去对应视图看全量。
+ */
+const MORNING_ROWS = 4;
+
 const ENTRY_TYPES = [
 	"vault-changelog-dashboard",
 	"vault-changelog-bookshelf",
@@ -254,8 +262,16 @@ export class HomeView extends ItemView {
 			if (!d.changed.length) {
 				c1.createDiv({ cls: "vc-home-mcolempty", text: "昨天没有文件改动，安静的一天" });
 			} else {
-				for (const f of d.changed) {
+				for (const f of d.changed.slice(0, MORNING_ROWS)) {
 					colRow(c1, basenameOf(f.path), deltaText(f.delta), () => void this.openPath(f.path));
+				}
+				if (d.changed.length > MORNING_ROWS) {
+					colRow(
+						c1,
+						`还有 ${d.changed.length - MORNING_ROWS} 篇`,
+						"",
+						() => this.openView("vault-changelog-calendar"),
+					);
 				}
 			}
 
@@ -276,8 +292,16 @@ export class HomeView extends ItemView {
 			if (!d.brokenTop.length) {
 				c3.createDiv({ cls: "vc-home-mcolempty", text: "没有断链，全库链接都健康" });
 			} else {
-				for (const b of d.brokenTop) {
+				for (const b of d.brokenTop.slice(0, MORNING_ROWS)) {
 					colRow(c3, b.name, `被引 ${b.refs} 次`, () => this.openView("meaningless-link-view"));
+				}
+				if (d.brokenTop.length > MORNING_ROWS) {
+					colRow(
+						c3,
+						`还有 ${d.brokenTop.length - MORNING_ROWS} 条`,
+						"",
+						() => this.openView("meaningless-link-view"),
+					);
 				}
 			}
 		} catch (e) {
