@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>样板 · 列表区域 · 图集 v3</title>
+<link rel="stylesheet" href="../v2.css">
+</head>
+<body data-season="neutral">
+<div class="top">
+  <div class="top-ico">◫</div>
+  <div class="top-txt">
+    <div class="top-t">样板间 · 列表区域</div>
+    <div class="top-s">7 种列表区，按数据形态挑，行内三段式是默认</div>
+  </div>
+  <div class="top-r"><a class="btn" href="../index.html">回图集</a><a class="btn" href="_samples-header.html">看头卡样板 →</a></div>
+</div>
+<div class="stack">
+  <div class="note">每个样板左上角标了季节：夏 = 01 变动，秋 = 02 知识，冬 = 03 大纲，中性灰 = 模态 / 日报。施工时只换 <code>data-season</code>，组件不写死颜色。</div>
+  <div class="sample" data-season="summer">
+      <div class="sample-h"><span class="sample-no">L1</span><span class="sample-t">勾选行三段式（默认）</span>
+        <span class="season-chip">夏 · 01 变动</span>
+        <span class="sample-d">勾选 / 标题+两行 meta / 右侧跳转；行间 1px 淡线，不画外框</span></div>
+      <div class="card"><div class="line"><span class="check"></span><div class="line-main"><div class="line-t">完善产品需求文档</div><div class="line-m">▤ 12读书笔记/5.4.4俄国联邦制.md</div><div class="line-m warn">◷ 逾期 3 天 · 截止 12-01</div></div><button class="line-go">跳转 ↗</button></div><div class="line"><span class="check"></span><div class="line-main"><div class="line-t">设计用户反馈表</div><div class="line-m">▤ 12读书笔记/《苏共亡党二十年祭》.md</div></div><button class="line-go">跳转 ↗</button></div></div>
+    </div>
+<div class="sample" data-season="autumn">
+      <div class="sample-h"><span class="sample-no">L2</span><span class="sample-t">树线清单</span>
+        <span class="season-chip">秋 · 02 知识</span>
+        <span class="sample-d">文件夹组头 + L 形连线 + 字数右对齐；时光档案、大纲树、标签树共用</span></div>
+      <div class="card"><div class="tree"><div class="tnode">▤ 12读书笔记/（b）《民主联邦制》.md<span class="r">5 条 · 1,280 字</span></div><div class="tkids"><div class="tkid">完成用户调研问卷设计<span class="r">320 字</span></div><div class="tkid">与团队同步项目进度<span class="r">280 字</span></div></div></div></div>
+    </div>
+<div class="sample" data-season="winter">
+      <div class="sample-h"><span class="sample-no">L3</span><span class="sample-t">数据表（横向滚动）</span>
+        <span class="season-chip">冬 · 03 大纲</span>
+        <span class="sample-d">勾选 / 名称两行 / 状态胶囊 / 数字右对齐；窄屏左右滑，不缩字</span></div>
+      <div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:26px"></th><th>条目</th><th>状态</th><th style="text-align:right">字数</th><th style="text-align:right">最近</th></tr></thead><tbody><tr><td><span class="ck"></span></td><td><div class="nm">11核心与聚合文章/11.9中国改革.md</div><div class="sub">示意 · 12 条 · 今天</div></td><td><span class="tag">新增</span></td><td class="num">1,280 字</td><td class="num">12/12</td></tr><tr><td><span class="ck"></span></td><td><div class="nm">0文件与归档/归档/260805模块化.md</div><div class="sub">示意 · 8 条 · 昨天</div></td><td><span class="tag tag-quiet">修改</span></td><td class="num">1,100 字</td><td class="num">11/12</td></tr></tbody></table></div></div>
+    </div>
+<div class="sample" data-season="summer">
+      <div class="sample-h"><span class="sample-no">L4</span><span class="sample-t">卡片流（宫格）</span>
+        <span class="season-chip">夏 · 01 变动</span>
+        <span class="sample-d">每格一图标 + 标题 + 一句「点了会发生什么」；快捷入口用它</span></div>
+      <div class="card"><div class="tiles"><div class="tile"><span class="tile-i">◷</span><span class="tile-t">时光档案</span><span class="tile-s">按天回看</span></div><div class="tile"><span class="tile-i">▤</span><span class="tile-t">高亮侧栏</span><span class="tile-s">按页聚合</span></div><div class="tile"><span class="tile-i">⧉</span><span class="tile-t">卡片工作台</span><span class="tile-s">四行卡</span></div></div></div>
+    </div>
+<div class="sample" data-season="autumn">
+      <div class="sample-h"><span class="sample-no">L5</span><span class="sample-t">时间轴行</span>
+        <span class="season-chip">秋 · 02 知识</span>
+        <span class="sample-d">左侧竖线 + 圆点 + 时间戳；变动浏览器、闪念用它</span></div>
+      <div class="card"><div class="tl"><div class="tl-item"><div class="tl-when">12-15 · 08:00</div><div class="tl-what">改动 12 处</div></div><div class="tl-item"><div class="tl-when">12-14 · 09:05</div><div class="tl-what">改动 8 处</div></div></div></div>
+    </div>
+<div class="sample" data-season="neutral">
+      <div class="sample-h"><span class="sample-no">L6</span><span class="sample-t">空态与加载态</span>
+        <span class="season-chip">中性灰 · 模态</span>
+        <span class="sample-d">空态给一句「为什么空」+ 一个动作；加载态不写「加载中…」四个字就完事</span></div>
+      <div class="card"><div class="search">⌕ 搜索…</div><div class="detail" style="margin:12px 0 0"><b>这里还没有记录</b>今天没写东西，或者筛选太窄。换个范围试试，或直接新建一条。</div><div class="actions" style="border-top:0"><button class="btn">换范围</button><button class="btn btn-primary">新建一条</button></div></div>
+    </div>
+<div class="sample" data-season="winter">
+      <div class="sample-h"><span class="sample-no">L7</span><span class="sample-t">行内展开详情</span>
+        <span class="season-chip">冬 · 03 大纲</span>
+        <span class="sample-d">点一行就地铺开，虚线框；不弹窗、不跳页</span></div>
+      <div class="card"><div class="line"><span class="check"></span><div class="line-main"><div class="line-t">阅读《深度工作》第三章</div><div class="line-m">▤ 0高亮块插件对话记录日志/260725.md</div></div><button class="line-go">收起 ⌃</button></div><div class="detail"><b>◷ 预计阅读 45 分钟</b>重点记录：<ul><li>深度工作的价值</li><li>如何进入深度工作状态</li></ul></div></div>
+    </div>
+</div>
+</body>
+</html>

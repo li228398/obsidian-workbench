@@ -25,6 +25,93 @@
   --deep: #33452f;
 }
 
+/* ══ 四季皮肤：按"模块 → 季节"分配，一套令牌换肤，组件不写死颜色 ══
+   夏 = 01 变动（纸底暖沙 + 深绿）· 秋 = 02 知识（赭石 + 米黄）· 冬 = 03 大纲（冷蓝灰）· 中性灰 = 模态/日报 */
+[data-season="summer"] {
+  --canvas: #ede2cf;
+  --card: #fbf5ea;
+  --tile: #f4ebdb;
+  --line: #e0d3bd;
+  --line-soft: #e9dcc7;
+  --deep: #33452f;
+  --accent: #6e844f;
+  --accent-soft: #e2e8d7;
+  --green: var(--accent);
+  --green-soft: var(--accent-soft);
+  --clay: #b56743;
+  --clay-soft: #f6e4d6;
+  --lake: #7f9ea4;
+  --lake-soft: #e2ecee;
+  --band-a: #3c5638;
+  --band-b: #33452f;
+  --band-c: #547049;
+  --band-ink: #f2f0e6;
+  --band-sub: #d8dccb;
+}
+[data-season="autumn"] {
+  --canvas: #f0e3d0;
+  --card: #fdf7ec;
+  --tile: #f7ecd9;
+  --line: #e4d3b8;
+  --line-soft: #eee0c8;
+  --deep: #6a3d22;
+  --accent: #b4633c;
+  --accent-soft: #f6e2d3;
+  --green: var(--accent);
+  --green-soft: var(--accent-soft);
+  --clay: #8c6b3f;
+  --clay-soft: #f0e4cf;
+  --lake: #8a7b6a;
+  --lake-soft: #eee6d9;
+  --band-a: #8a4b2a;
+  --band-b: #6a3d22;
+  --band-c: #a8683c;
+  --band-ink: #f9f1e4;
+  --band-sub: #ecd9c2;
+}
+[data-season="winter"] {
+  --canvas: #e6eaed;
+  --card: #f8fafb;
+  --tile: #eef2f5;
+  --line: #d6dee3;
+  --line-soft: #e3eaee;
+  --deep: #2f4756;
+  --accent: #54798a;
+  --accent-soft: #dfeaee;
+  --green: var(--accent);
+  --green-soft: var(--accent-soft);
+  --clay: #7c6f68;
+  --clay-soft: #ece7e4;
+  --lake: #4f7f92;
+  --lake-soft: #dfeaef;
+  --band-a: #37515f;
+  --band-b: #2f4756;
+  --band-c: #4d7080;
+  --band-ink: #f0f4f6;
+  --band-sub: #cfdde4;
+}
+[data-season="neutral"] {
+  --canvas: #ededea;
+  --card: #fbfbf9;
+  --tile: #f3f3f0;
+  --line: #dedeD8;
+  --line-soft: #e8e8e2;
+  --deep: #3a3a36;
+  --accent: #6c6c64;
+  --accent-soft: #e9e9e3;
+  --green: var(--accent);
+  --green-soft: var(--accent-soft);
+  --clay: #8a8175;
+  --clay-soft: #eee9e2;
+  --lake: #74838a;
+  --lake-soft: #e6ecee;
+  --band-a: #4a4a45;
+  --band-b: #3a3a36;
+  --band-c: #5c5c55;
+  --band-ink: #f4f4ef;
+  --band-sub: #d5d5cb;
+}
+
 * { box-sizing: border-box; min-width: 0; }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -88,13 +175,13 @@ body {
 
 /* ── 深色标题带 ── */
 .band {
-  border-radius: var(--r); padding: clamp(16px, 2.4vw, 22px); color: #f2f0e6;
-  background: linear-gradient(135deg, #3b5436 0%, var(--deep) 58%, #55704a 100%);
+  border-radius: var(--r); padding: clamp(16px, 2.4vw, 22px); color: var(--band-ink);
+  background: linear-gradient(135deg, var(--band-a) 0%, var(--band-b) 58%, var(--band-c) 100%);
   box-shadow: 0 16px 34px -26px rgba(40, 56, 36, .7);
 }
 .band-h { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .band-t { font-family: var(--serif); font-size: clamp(20px, 2.6vw, 24px); margin: 0; }
-.band-s { font-size: 12.5px; opacity: .8; margin-top: 3px; }
+.band-s { font-size: 12.5px; color: var(--band-sub); margin-top: 3px; }
 .band-r { display: flex; gap: 8px; flex-wrap: wrap; }
 .band .btn { border-color: rgba(255, 255, 255, .24); color: #f2f0e6; }
 .band-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 14px; margin-top: 16px; }
@@ -306,3 +393,22 @@ body {
   .cal .d { height: 44px; }
   .top-r { width: 100%; }
 }
+/* ══ 变动长卷（S 档规划视图）══ */
+.chronicle { position: relative; padding-left: 22px; }
+.chronicle::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 12px); opacity: .45; }
+.chapter { position: relative; margin-bottom: 14px; }
+.chapter::before { content: ""; position: absolute; left: -19px; top: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
+.chapter-l { font-family: var(--serif); font-size: 13px; color: var(--accent); letter-spacing: .04em; }
+.chapter-t { font-family: var(--serif); font-size: clamp(16px, 2vw, 19px); margin: 2px 0 6px; }
+.chapter-body { color: var(--ink); font-size: 13.5px; }
+.chapter-body p { margin: 0 0 6px; }
+
+/* ══ 样板间 ══ */
+.sample { border: 1px dashed var(--line); border-radius: 14px; padding: 14px; background: color-mix(in srgb, var(--card) 60%, transparent); }
+.sample-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.sample-no { font-family: var(--mono); font-size: 11.5px; color: var(--ink2); }
+.sample-t { font-size: 13.5px; font-weight: 600; }
+.sample-d { color: var(--ink2); font-size: 11.5px; flex: 1 1 200px; }
+.season-chip { height: 20px; padding: 0 9px; border-radius: 999px; font-size: 11px; display: inline-flex; align-items: center; white-space: nowrap; background: var(--accent-soft); color: var(--deep); }
+
+/* ── 真实路径比编造的长：允许在任意处断行，绝不撑破卡片 ── */.line-m, .line-t, .nm, .sub, .tnode, .tkid, .duo-s { overflow-wrap: anywhere; }

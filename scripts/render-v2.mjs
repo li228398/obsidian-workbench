@@ -84,7 +84,10 @@ const send = (method, params = {}) =>
 
 await send("Page.enable");
 
-const files = readdirSync(views).filter((f) => f.endsWith(".html")).sort();
+const files = readdirSync(views)
+  .filter((f) => f.endsWith(".html"))
+  .filter((f) => !process.env.ONLY || f.includes(process.env.ONLY))
+  .sort();
 const SCALE = 2;
 const WIDTHS = [
   { w: 1360, dir: pngDir },

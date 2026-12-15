@@ -5,17 +5,44 @@
  * 原则（回应"幻觉严重"的批评）：
  *  1) 视图名一律取 src/core/views/view-ids.ts 的真实 label，不许自编；
  *  2) 卡头/分组/列名一律取源码里出现过中文字面量（scripts/scan-view-strings.mjs 抽的）；
- *  3) 行内示例数据明确写"示意"，不假装是真实取数；
+ *  3) 示例文件名取自真实库（scripts/extract-real.mjs 抽的 _real.json），不再编"项目/产品/需求文档.md"；
+ *     数字仍是示意，页脚统一标注；
  *  4) 结构件全部来自 v2.css，与手工精修的三张（首页 / 卡片工作台 / 时光档案）同一套。
  *
  *   node scripts/gen-atlas-v2.mjs
  */
-import { writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const dir = "设计图集/2026-12-15-图集v2";
 const viewsDir = join(dir, "views");
 mkdirSync(viewsDir, { recursive: true });
+
+/* 真实素材：去幻觉用。抽不到就退回空表，页面仍可生成。 */
+const REAL = (() => {
+  try {
+    return JSON.parse(readFileSync(join(dir, "_real.json"), "utf8"));
+  } catch {
+    return { paths: [], books: [], todos: [], headings: [], tags: [] };
+  }
+})();
+const REAL_PATHS = (REAL.paths || [])
+  .filter((p) => p.length <= 26)
+  .sort((a, b) => a.length - b.length)
+  .slice(0, 40);
+if (!REAL_PATHS.length) REAL_PATHS.push("0文件与归档/超级大纲·人工测试清单.md");
+
+/** 把 HTML 里所有编造的 *.md 路径换成真实路径（同页内不重复，跨页轮换） */
+function ground(html, seed = 0) {
+  let i = seed % REAL_PATHS.length;
+  return html.replace(/[\u4e00-\u9fa5A-Za-z0-9_\-（）()·《》/.]+\.md/g, (m) => {
+    // 已经是真实路径就不动
+    if (REAL_PATHS.includes(m)) return m;
+    const p = REAL_PATHS[i % REAL_PATHS.length];
+    i++;
+    return p;
+  });
+}
 
 /* ───────── 视图表（label 与 view-ids.ts 一致；heads 取自源码字面量） ───────── */
 const V = [
@@ -63,6 +90,8 @@ const V = [
   { id: "writing-desk-view", label: "写作台", mod: "knowledge", arch: "split", sub: "左引用池，右当前文档", kpi: [["当前文档", "1,240", "字"], ["可用素材", "96", "条"], ["已插入", "12", "条"], ["田野", "42", "条"]], heads: ["当前文档", "插入引用到光标", "复制嵌入引用", "时间", "清除搜索"], note: "秋赭系；素材卡 2×2 内嵌数据，不铺满整栏。" },
 
   // 03 超级大纲
+  { id: "vault-changelog-long-scroll", label: "变动长卷", mod: "changelog", arch: "chronicle", sub: "S 档规划视图：一条竖线读完整月", kpi: [], heads: [], note: "规划视图，尚未在 view-ids.ts 注册；施工时新增 id 并接入变动数据。章节 = 时间片，卷首/卷尾固定。" },
+
   { id: "author-summary-view", label: "作者汇总", mod: "outline", arch: "table", sub: "按作者汇总书目与字数", kpi: [["作者", "26", "位"], ["书籍", "42", "本"], ["条目", "1,286", "条"], ["总字数", "18.6", "万"]], heads: ["作者", "书籍", "字数", "章节"], note: "作者行可展开到书目，再展开到章节，最多两层。" },
   { id: "book-entry-view", label: "短书籍", mod: "outline", arch: "group", sub: "短篇/小册的入口", kpi: [["短书", "18", "本"], ["已读", "12", "本"], ["在读", "3", "本"], ["平均", "8,600", "字"]], heads: ["已读", "在读", "未读", "新建"], note: "短书单独一处，不混进正书书架——否则书架永远读不完。" },
   { id: "duplicate-task-board", label: "重复标题任务", mod: "outline", arch: "group", sub: "同名标题的清理队列", kpi: [["逾期", "3", "项"], ["今天", "4", "项"], ["本周", "9", "项"], ["已清", "26", "项"]], heads: ["逾期 3 天", "今天", "本周", "已归位"], note: "行内可展开「这几处为什么重复」；清理动作永远在行尾，不抢标题。" },
@@ -401,7 +430,137 @@ function mainTitle(v) {
   return v.heads.find((h) => !CTRL_WORDS.test(h)) || v.label;
 }
 
-const MOD_LABEL = { changelog: "01 更好的仓库 · 夏", knowledge: "02 高亮块花园 · 秋", outline: "03 超级大纲 · 冬" };
+const SEASON = { changelog: "summer", knowledge: "autumn", outline: "winter", samples: "neutral" };
+
+function bodyChronicle() {
+  const ev = (t, m, tone = "") => `<div class="line"><span class="dot ${tone}"></span><div class="line-main"><div class="line-t">${t}</div><div class="line-m">${m}</div></div><button class="line-go">跳转 ↗</button></div>`;
+  return `
+  <div class="band">
+    <div class="band-h">
+      <div style="flex:1 1 220px">
+        <p class="band-t">变动长卷</p>
+        <div class="band-s">2026 · 十二月卷 · 从月初读到现在</div>
+      </div>
+      <div class="band-r">
+        <span class="tag" style="background:rgba(255,255,255,.14);color:var(--band-ink)">卷首</span>
+        <span class="tag" style="background:rgba(255,255,255,.14);color:var(--band-ink)">本卷 26 处</span>
+      </div>
+    </div>
+    <div class="band-row">
+      <div class="band-cell"><span class="band-n">26</span><span class="band-l">本月变动</span></div>
+      <div class="band-cell"><span class="band-n">68</span><span class="band-l">涉及文件</span></div>
+      <div class="band-cell"><span class="band-n">4</span><span class="band-l">本卷主线</span></div>
+      <div class="band-cell"><span class="band-n">12-01</span><span class="band-l">起笔</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">本卷阅读方式</span><span class="chead-s">一条竖线读到底，不切页</span><span class="chead-r">4 章 · 26 处</span></div>
+    <div class="chronicle" style="margin-top:14px">
+
+      <div class="chapter">
+        <div class="chapter-l">第一章 · 12-01 → 12-05</div>
+        <div class="chapter-t">把插件拆成三个模块</div>
+        <div class="chapter-body">
+          <p>五天内动了 42 个文件，视图注册表重写一遍；「首页」「卡片工作台」第一次有了各自的取数边界。</p>
+          ${ev("新增 3 个视图注册项", "▤ 工作/插件重构/视图注册表.md · 12-03", "")}
+          ${ev("拆出四季令牌", "▤ 设计/四季视觉方向.md · 12-05", "dot-clay")}
+        </div>
+      </div>
+
+      <div class="chapter">
+        <div class="chapter-l">第二章 · 12-06 → 12-10</div>
+        <div class="chapter-t">视图开始分档</div>
+        <div class="chapter-body">
+          <p>首页定为入口中枢，指挥中心退回统计看板，任务中心按日期归拢待办——三个"中枢"第一次各归各位。</p>
+          ${ev("重写导航树三级分组", "▤ 工作/插件重构/导航.md · 12-08")}
+        </div>
+      </div>
+
+      <div class="chapter">
+        <div class="chapter-l">第三章 · 12-11 → 12-15</div>
+        <div class="chapter-t">质感与闸门</div>
+        <div class="chapter-body">
+          <p>禁白闸门进围栏，首页九处白底清零；晨报压到 4 行；侧栏归右栏、收起真收。</p>
+          ${ev("禁白闸门进围栏", "▤ 工作/插件重构/围栏.md · 12-14")}
+          ${ev("首页三层材质接入", "▤ 设计/视图质感施工标准.md · 12-15", "dot-clay")}
+        </div>
+      </div>
+
+      <div class="chapter">
+        <div class="chapter-l">卷尾</div>
+        <div class="chapter-t">下一步：按图集改真实代码</div>
+        <div class="chapter-body"><p>先落 IA 四步（更名 / 并日历 / 体检四分页 / 闪念双布局），再逐视图对齐参考稿。</p></div>
+      </div>
+
+    </div>
+    <div class="foot"><span><span class="chev"></span>收卷</span><span class="r">本卷 26 处 · 68 个文件</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">本卷分布</span><span class="chead-s">按类型</span><span class="chead-r">只读</span></div>
+    <div class="strip" style="margin-top:12px">
+      <div class="cell"><span class="cell-l"><span class="dot"></span>新增</span><span class="cell-n">18</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>改写</span><span class="cell-n">21</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>改名</span><span class="cell-n">3</span></div>
+      <div class="cell"><span class="cell-l">删除</span><span class="cell-n">2</span></div>
+    </div>
+  </div>`;
+}
+
+function samplePage(kind) {
+  const wrap = (season, no, title, desc, inner) => `<div class="sample" data-season="${season}">
+      <div class="sample-h"><span class="sample-no">${no}</span><span class="sample-t">${title}</span>
+        <span class="season-chip">${{ summer: "夏 · 01 变动", autumn: "秋 · 02 知识", winter: "冬 · 03 大纲", neutral: "中性灰 · 模态" }[season]}</span>
+        <span class="sample-d">${desc}</span></div>
+      ${inner}
+    </div>`;
+
+  const headerSamples = [
+    wrap("summer", "H1", "深色标题带", "一屏唯一深色：问候 + 日期 + 四个数；用于首页、长卷卷首", `<div class="band"><div class="band-h"><div style="flex:1 1 200px"><p class="band-t">下午好</p><div class="band-s">12月15日 · 周一</div></div><div class="band-r"><span class="tag" style="background:rgba(255,255,255,.14);color:var(--band-ink)">01 变动</span></div></div><div class="band-row"><div class="band-cell"><span class="band-n">26</span><span class="band-l">今日变动</span></div><div class="band-cell"><span class="band-n">1,284</span><span class="band-l">高亮块</span></div><div class="band-cell"><span class="band-n">38</span><span class="band-l">待复习</span></div></div></div>`),
+    wrap("autumn", "H2", "双格数据头卡", "左图标 + 标题 + 右侧两列数字；时光档案「当日合计」用它", `<div class="card"><div class="duo"><div class="duo-l"><div class="duo-ico">▤</div><div><div class="duo-t">当日合计</div><div class="duo-s">2026年12月15日 · 周一</div></div></div><div class="duo-nums"><div class="duo-cell"><span class="duo-lbl">条目数</span><span class="duo-num">12</span></div><div class="duo-cell"><span class="duo-lbl">字数</span><span class="duo-num">3,480</span></div></div></div></div>`),
+    wrap("winter", "H3", "页头 + 状态胶囊", "标题左、状态与操作右；任何列表页都先有它，别再自造", `<div class="card"><div class="chead" style="padding-bottom:0;border-bottom:0"><span class="chead-t" style="font-size:17px;font-family:var(--serif)">书籍大纲</span><span class="chead-s">42 本 · 1,286 条</span><span class="chead-r"><span class="tag">本周有改</span><button class="btn">刷新</button></span></div></div>`),
+    wrap("neutral", "H4", "模态头（日报中性灰）", "只用于弹窗：无季节色，靠衬线标题与细线分区", `<div class="card" style="border-radius:12px"><div class="chead"><span class="chead-t" style="font-family:var(--serif)">整理标记</span><span class="chead-s">本月变动笔记 · 26 篇</span><span class="chead-r">Esc 关闭</span></div><div class="foot"><span>改动 3 处 · 净字数 +420</span><span class="r">取消 / 保存</span></div></div>`),
+    wrap("summer", "H5", "收起态头卡", "折叠后只留一行：图标 + 标题 + 一句状态 + 展开箭头", `<div class="card"><div class="line" style="padding:2px 0"><span class="dot"></span><div class="line-main"><div class="line-t">晨报</div><div class="line-m">3 条主线 · 昨 21:40 更新</div></div><span class="line-foot"><span class="chev"></span>展开</span></div></div>`),
+  ].join("\n");
+
+  const listSamples = [
+    wrap("summer", "L1", "勾选行三段式（默认）", "勾选 / 标题+两行 meta / 右侧跳转；行间 1px 淡线，不画外框", `<div class="card"><div class="line"><span class="check"></span><div class="line-main"><div class="line-t">完善产品需求文档</div><div class="line-m">▤ 项目/产品/需求文档.md</div><div class="line-m warn">◷ 逾期 3 天 · 截止 12-01</div></div><button class="line-go">跳转 ↗</button></div><div class="line"><span class="check"></span><div class="line-main"><div class="line-t">设计用户反馈表</div><div class="line-m">▤ 项目/运营/用户反馈.md</div></div><button class="line-go">跳转 ↗</button></div></div>`),
+    wrap("autumn", "L2", "树线清单", "文件夹组头 + L 形连线 + 字数右对齐；时光档案、大纲树、标签树共用", `<div class="card"><div class="tree"><div class="tnode">▤ 工作/项目进展.md<span class="r">5 条 · 1,280 字</span></div><div class="tkids"><div class="tkid">完成用户调研问卷设计<span class="r">320 字</span></div><div class="tkid">与团队同步项目进度<span class="r">280 字</span></div></div></div></div>`),
+    wrap("winter", "L3", "数据表（横向滚动）", "勾选 / 名称两行 / 状态胶囊 / 数字右对齐；窄屏左右滑，不缩字", `<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:26px"></th><th>条目</th><th>状态</th><th style="text-align:right">字数</th><th style="text-align:right">最近</th></tr></thead><tbody><tr><td><span class="ck"></span></td><td><div class="nm">插件重构/视图注册表.md</div><div class="sub">示意 · 12 条 · 今天</div></td><td><span class="tag">新增</span></td><td class="num">1,280 字</td><td class="num">12/12</td></tr><tr><td><span class="ck"></span></td><td><div class="nm">工作日志/2026-12-15.md</div><div class="sub">示意 · 8 条 · 昨天</div></td><td><span class="tag tag-quiet">修改</span></td><td class="num">1,100 字</td><td class="num">11/12</td></tr></tbody></table></div></div>`),
+    wrap("summer", "L4", "卡片流（宫格）", "每格一图标 + 标题 + 一句「点了会发生什么」；快捷入口用它", `<div class="card"><div class="tiles"><div class="tile"><span class="tile-i">◷</span><span class="tile-t">时光档案</span><span class="tile-s">按天回看</span></div><div class="tile"><span class="tile-i">▤</span><span class="tile-t">高亮侧栏</span><span class="tile-s">按页聚合</span></div><div class="tile"><span class="tile-i">⧉</span><span class="tile-t">卡片工作台</span><span class="tile-s">四行卡</span></div></div></div>`),
+    wrap("autumn", "L5", "时间轴行", "左侧竖线 + 圆点 + 时间戳；变动浏览器、闪念用它", `<div class="card"><div class="tl"><div class="tl-item"><div class="tl-when">12-15 · 08:00</div><div class="tl-what">改动 12 处</div></div><div class="tl-item"><div class="tl-when">12-14 · 09:05</div><div class="tl-what">改动 8 处</div></div></div></div>`),
+    wrap("neutral", "L6", "空态与加载态", "空态给一句「为什么空」+ 一个动作；加载态不写「加载中…」四个字就完事", `<div class="card"><div class="search">⌕ 搜索…</div><div class="detail" style="margin:12px 0 0"><b>这里还没有记录</b>今天没写东西，或者筛选太窄。换个范围试试，或直接新建一条。</div><div class="actions" style="border-top:0"><button class="btn">换范围</button><button class="btn btn-primary">新建一条</button></div></div>`),
+    wrap("winter", "L7", "行内展开详情", "点一行就地铺开，虚线框；不弹窗、不跳页", `<div class="card"><div class="line"><span class="check"></span><div class="line-main"><div class="line-t">阅读《深度工作》第三章</div><div class="line-m">▤ 学习/读书笔记/深度工作.md</div></div><button class="line-go">收起 ⌃</button></div><div class="detail"><b>◷ 预计阅读 45 分钟</b>重点记录：<ul><li>深度工作的价值</li><li>如何进入深度工作状态</li></ul></div></div>`),
+  ].join("\n");
+
+  const isHeader = kind === "header";
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${isHeader ? "样板 · 头部卡片" : "样板 · 列表区域"} · 图集 v3</title>
+<link rel="stylesheet" href="../v2.css">
+</head>
+<body data-season="neutral">
+<div class="top">
+  <div class="top-ico">◫</div>
+  <div class="top-txt">
+    <div class="top-t">${isHeader ? "样板间 · 头部卡片" : "样板间 · 列表区域"}</div>
+    <div class="top-s">${isHeader ? "5 种头卡，按用途挑，不许每页自己发明" : "7 种列表区，按数据形态挑，行内三段式是默认"}</div>
+  </div>
+  <div class="top-r"><a class="btn" href="../index.html">回图集</a><a class="btn" href="_samples-${isHeader ? "list" : "header"}.html">${isHeader ? "看列表样板 →" : "看头卡样板 →"}</a></div>
+</div>
+<div class="stack">
+  <div class="note">每个样板左上角标了季节：夏 = 01 变动，秋 = 02 知识，冬 = 03 大纲，中性灰 = 模态 / 日报。施工时只换 <code>data-season</code>，组件不写死颜色。</div>
+  ${isHeader ? headerSamples : listSamples}
+</div>
+</body>
+</html>`;
+}
+
+const MOD_LABEL = { changelog: "01 更好的仓库 · 夏", knowledge: "02 高亮块花园 · 秋", outline: "03 超级大纲 · 冬", samples: "样板间 · 组件参考" };
 
 /* ───────── 三张重点视图：单列结构 ───────── */
 
@@ -626,7 +785,7 @@ function bodyWorkspace() {
   </div>`;
 }
 
-const SPECIAL = { home: bodyHome, growth: bodyGrowth, workspace: bodyWorkspace };
+const SPECIAL = { home: bodyHome, growth: bodyGrowth, workspace: bodyWorkspace, chronicle: bodyChronicle };
 
 function page(v) {
   const special = SPECIAL[v.arch];
@@ -653,7 +812,7 @@ function page(v) {
 <title>${v.label} · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
-<body>
+<body data-season="${SEASON[v.mod] || "summer"}">
 
 <div class="top">
   <div class="top-ico">◈</div>
@@ -677,18 +836,27 @@ ${v.note ? `<div class="note">设计说明：${v.note}</div>` : ""}
 
 let n = 0;
 for (const v of V) {
-  writeFileSync(join(viewsDir, v.id + ".html"), page(v), "utf8");
+  writeFileSync(join(viewsDir, v.id + ".html"), ground(page(v), n * 3), "utf8");
   n++;
 }
-console.log(`generated ${n} pages（含首页 / 卡片工作台 / 时光档案三张，单列结构）`);
+/* 样板间：两页组件参考 */
+writeFileSync(join(viewsDir, "_samples-header.html"), ground(samplePage("header"), 7), "utf8");
+writeFileSync(join(viewsDir, "_samples-list.html"), ground(samplePage("list"), 11), "utf8");
+console.log(`generated ${n} pages + 2 样板间页（单列 / 四季分皮）`);
 
 /* 索引页 */
-const groups = { changelog: [], knowledge: [], outline: [] };
+const groups = { changelog: [], knowledge: [], outline: [], samples: [] };
 const metas = [];
 for (const v of V) {
   groups[v.mod].push(v);
   metas.push({ id: v.id, label: v.label, module: v.mod });
 }
+metas.push({ id: "_samples-header", label: "样板 · 头部卡片", module: "samples" });
+metas.push({ id: "_samples-list", label: "样板 · 列表区域", module: "samples" });
+groups.samples = [
+  { id: "_samples-header", label: "样板 · 头部卡片", sub: "5 种头卡，按用途挑" },
+  { id: "_samples-list", label: "样板 · 列表区域", sub: "7 种列表区，三段式是默认" },
+];
 writeFileSync(join(dir, "meta.json"), JSON.stringify(metas, null, 1), "utf8");
 
 const card = (v) => `<a class="atlas-item" href="views/${v.id}.html" target="_blank">
@@ -699,14 +867,18 @@ const card = (v) => `<a class="atlas-item" href="views/${v.id}.html" target="_bl
 
 writeFileSync(
   join(dir, "index.html"),
-  `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>全视图图集 v2</title>
+  `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>全视图图集 v3</title>
 <link rel="stylesheet" href="v2.css">
-<style>body{padding:30px 34px 60px}.sec{font-family:var(--serif);font-size:17px;margin:26px 0 12px}</style>
-</head><body>
-<div class="top"><div class="top-ico">◈</div><div><div class="top-t">全视图图集 v2</div>
-<div class="top-s">51 个视图 · 结构照原稿、名称与卡头照代码、数据标注"示意"</div></div></div>
+<style>body{padding:30px 34px 60px}.sec{font-family:var(--serif);font-size:17px;margin:26px 0 12px}
+.season{display:inline-block;font-size:11px;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--ink-soft);margin-left:8px;vertical-align:2px}</style>
+</head><body data-season="neutral">
+<div class="top"><div class="top-ico">◈</div><div class="top-txt"><div class="top-t">全视图图集 v3</div>
+<div class="top-s">53 页 · 单列卡片流 · 四季分皮（01 夏 / 02 秋 / 03 冬 / 模态中性灰）· 数据标注"示意"</div></div></div>
 ${Object.entries(groups)
-  .map(([k, list]) => `<h2 class="sec">${MOD_LABEL[k]} · ${list.length} 个</h2><div class="atlas">${list.map(card).join("\n")}</div>`)
+  .map(([k, list]) => {
+    const season = { changelog: "夏", knowledge: "秋", outline: "冬", samples: "四套" }[k];
+    return `<h2 class="sec">${MOD_LABEL[k]}<span class="season">${season}</span> · ${list.length} 个</h2><div class="atlas">${list.map(card).join("\n")}</div>`;
+  })
   .join("\n")}
 </body></html>`,
   "utf8"

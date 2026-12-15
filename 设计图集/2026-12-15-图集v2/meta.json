@@ -195,6 +195,11 @@
   "module": "knowledge"
  },
  {
+  "id": "vault-changelog-long-scroll",
+  "label": "变动长卷",
+  "module": "changelog"
+ },
+ {
   "id": "author-summary-view",
   "label": "作者汇总",
   "module": "outline"
@@ -253,5 +258,15 @@
   "id": "outline-health-center-view",
   "label": "体检中心",
   "module": "outline"
+ },
+ {
+  "id": "_samples-header",
+  "label": "样板 · 头部卡片",
+  "module": "samples"
+ },
+ {
+  "id": "_samples-list",
+  "label": "样板 · 列表区域",
+  "module": "samples"
  }
 ]
