@@ -64,7 +64,12 @@ const SHIMS = new Set([
 // 目前只有 01/settings.ts —— 搬迁件把某个设置字段当**值**用（`?? DEFAULT_SETTINGS.incompleteNotes`），
 // 纯类型 shim 编译不过，整个搬 255KB 又等于把旧设置系统带进来，只能抄那一个字段的默认值。
 // 约束：不许 import 任何运行期模块（只许 import type）+ 体积上限 40KB（防它慢慢长成第二套设置系统）。
-const HANDWRITTEN = new Set(["01/settings.ts"]);
+const HANDWRITTEN = new Set([
+  "01/settings.ts",
+  // 批二 A0-2b（docs/132）旗舰壳新写件：独立令牌层 --hb-wb-* + 运行时注入（照 02 injectEcoStyles 模式）。
+  // 不是搬迁件，无 legacy 对应源；< 40KB 上限内。
+  "01/views/card-skin.ts",
+]);
 const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

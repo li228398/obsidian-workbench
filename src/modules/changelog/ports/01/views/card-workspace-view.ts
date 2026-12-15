@@ -75,9 +75,11 @@ import {
 	type WaypointCache,
 } from "../core/plugin-links";
 import { swallow } from '../core/swallow'
-// 批二 A0-2（docs/131）：跨模块体检数据只读门面（02 摘录计数 / 复习入口），01 变动走本插件 getApi
-import { readHighlight, openHighlightCross, type HighlightData } from "../ui/hub-overview";
+// 批二 A0-2（docs/131）：跨模块体检数据只读门面（02 摘录计数），01 变动走本插件 getApi
+import { readHighlight, type HighlightData } from "../ui/hub-overview";
 import type { FileChange } from "../models";
+// 批二 A0-2b（docs/132）：旗舰壳——独立令牌层 + 烟雨远山（手写新件，照 02 injectEcoStyles 模式）
+import { injectCardWorkspaceSkin, buildMountainSvg } from "./card-skin";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -159,7 +161,11 @@ export class CardWorkspaceView extends ItemView {
 	private crossData: {
 		hl: HighlightData | null;
 		links: Map<string, number>;
+		/** 03 断链总数（per 源文件求和；先算再加双键，避免双键重复计数） */
+		linksTotal: number;
 		changes: Map<string, { ts: number; net: number; added: number; removed: number }>;
+		/** 02 最近一条摘录 per 文件（文本截断展示用；02 未装/无块为空） */
+		latest: Map<string, { text: string; at: number }>;
 	} | null = null;
 	private crossDataAt = 0;
 	private crossDataLoading = false;
@@ -371,7 +377,12 @@ export class CardWorkspaceView extends ItemView {
 		void this.loadSearchDiskCache();
 		const container = this.containerEl.children[1] as HTMLElement;
 		container.empty();
+		// 批二 A0-2b（docs/132）：旗舰壳——独立令牌层 --hb-wb-* 运行时注入一次 + 春季挂档。
+		// 与记忆森林 injectEcoStyles 同规格；CSS 全部锁 .vc-cw[data-season="spring"] 不外溢。
+		injectCardWorkspaceSkin();
 		this.rootEl = container.createDiv({ cls: "vc-cw" });
+		this.rootEl.dataset.module = "changelog";
+		this.rootEl.dataset.season = "spring";
 		// 数据变更要**同时**标脏索引（否则会一直显示缓存的旧数据）+ 排一次重渲染
 		const onDataChange = () => {
 			this.invalidateItems();
@@ -2843,6 +2854,66 @@ export class CardWorkspaceView extends ItemView {
 		for (const g of topFolderGroups(items)) mkLeaf(g.label, g.count, g.value);
 	}
 
+	/**
+	 * 旗舰头部卡（A0-2b，docs/132）：题字衬线 + 当前范围水彩晕 + 三模块快捷入口 + 数据带 4 格。
+	 * 布局骨架（四季方向 §五版面骨架）：[页首远山 120px 压卡] / [题字 20px + 快捷入口] / [数据带 ≤4 格]。
+	 * 跨模块数据没到时格值显「—」，由 ensureCrossData 补渲染；本方法纯装配，不做数据计算以外的事。
+	 */
+	private renderHero(main: HTMLElement): void {
+		const hero = main.createDiv({ cls: "vc-cw-hero" });
+		hero.appendChild(buildMountainSvg());
+		const body = hero.createDiv({ cls: "vc-cw-hero-body" });
+		const left = body.createDiv();
+		left.createDiv({ cls: "vc-cw-hero-title", text: "卡片工作台" });
+		// 湿边水彩晕：全视图只此一处，标「当前范围」
+		left.createSpan({ cls: "vc-cw-hero-scope", text: `当前范围：${this.scopeLabel()}` });
+		const quick = body.createDiv({ cls: "vc-cw-hero-quick" });
+		const qbtn = (icon: string, label: string, onClick: () => void): void => {
+			const b = quick.createEl("button", { cls: "vc-cw-icon-btn", attr: { type: "button", "aria-label": label } });
+			setIcon(b, icon);
+			b.title = label;
+			b.addEventListener("click", onClick);
+		};
+		qbtn("history", "01 · 变动记录", () => {
+			(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
+		});
+		qbtn("brain", "02 · 记忆生态", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+		});
+		qbtn("stethoscope", "03 · 链接体检", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+		});
+		// 数据带 4 格：范围内卡数 / 今日到期（02）/ 本月变动（01）/ 断链总数（03）
+		const d = this.crossData;
+		const stats = hero.createDiv({ cls: "vc-cw-hero-stats" });
+		const stat = (k: string, v: string, warn = false, tip = ""): void => {
+			const cell = stats.createDiv({ cls: "vc-cw-hero-stat" + (warn ? " is-warn" : "") });
+			cell.createSpan({ cls: "v", text: v });
+			cell.createSpan({ cls: "k", text: k });
+			if (tip) cell.title = tip;
+		};
+		stat("范围内卡片", fmtCount(this.rangeCount()));
+		stat(
+			"今日到期",
+			// 02 口径：null=读不到（显 —），0 与 null 必须区分（与晨报同款诚实降级）
+			d?.hl?.installed ? (d.hl.dueReview === null ? "—" : fmtCount(d.hl.dueReview)) : "—",
+			false,
+			"02 高亮块 · 今日到期复习数（02 未启用或读不到时显示 —）",
+		);
+		stat(
+			"本月变动",
+			d ? fmtCount(d.changes.size) : "—",
+			false,
+			"01 仓库变动 · 本月有变动的文件数",
+		);
+		stat(
+			"断链总数",
+			d ? fmtCount(d.linksTotal) : "—",
+			!!d && d.linksTotal > 0,
+			"03 链接体检 · 全库 wiki 断链总数",
+		);
+	}
+
 	private renderMain(root: HTMLElement, mobile: boolean): void {
 		const main = root.createDiv({ cls: "vc-cw-main" });
 		// 移动端 main 常驻（导航是覆盖层，见 renderNav 注释），不再按 mobileDetail 隐藏
@@ -2864,6 +2935,11 @@ export class CardWorkspaceView extends ItemView {
 			this.rendered = 0;
 			return;
 		}
+
+		// 批二 A0-2b（docs/132）：旗舰头部卡——衬线题字 + 当前范围（水彩晕一处）+ 三模块快捷入口
+		// + 数据带 ≤4 格（等宽 tabular-nums）；页首 120px 烟雨远山压卡。数据缺项显「—」不伪造，
+		// 跨模块数据晚到由 ensureCrossData 的 schedule 补渲染落位。
+		this.renderHero(main);
 
 		// 工具栏
 		const bar = main.createDiv({ cls: "vc-cw-toolbar" });
@@ -3188,12 +3264,14 @@ export class CardWorkspaceView extends ItemView {
 			}
 		}
 
-		// 批二 A0-2：四行卡 · 跨模块体检行（01 变动 / 02 摘录 / 03 断链）。
-		// 先同步占 is-empty 行位（落在标签行与 meta 之间），数据到了异步填 chip；
-		// 联动条目没有本库路径口径，不挂；三路全无数据时整行移除，卡片保持原四行密度。
+		// 批二 A0-2：四行卡 · 跨模块体检行（01 变动 / 02 摘录 / 03 结构）。
+		// 先同步占 is-empty 行位（落在标签行与 meta 之间），数据到了异步填三段；
+		// 联动条目没有本库路径口径，不挂；三路全无数据时整行移除，卡片保持干净。
 		if (!it.linkKind) {
 			const crossRow = card.createDiv({ cls: "vc-cw-card-cross is-empty" });
 			void this.fillCrossRow(crossRow, it.path);
+			// 批二 A0-2b：动作行（打开 / 复习 / 体检，走原模块命令）——蓝图四行卡第四行
+			this.buildActionRow(card, it.path);
 		}
 
 		const meta = card.createDiv({ cls: "vc-cw-card-meta" });
@@ -3228,8 +3306,9 @@ export class CardWorkspaceView extends ItemView {
 	// ── 批二 A0-2 · 四行卡：跨模块体检行 + 三叙事排序（docs/131） ──
 
 	/**
-	 * 体检行装配（异步填充）：buildCard 里先同步占一个 `is-empty` 的行位（保证落在标签行与
-	 * meta 行之间），数据到了再填 chip；一个 chip 都没有就整行移除——干净优先，不给卡片挂空行。
+	 * 体检行装配（异步填充，A0-2b 升级为三段 k/v）：buildCard 里先同步占一个 `is-empty`
+	 * 的行位（保证落在标签行与 meta 行之间），数据到了再填段；一段都没有就整行移除——
+	 * 干净优先，不给卡片挂空行。三段都可点：01→变动记录、02→记忆生态、03→链接体检。
 	 */
 	private async fillCrossRow(row: HTMLElement, path: string): Promise<void> {
 		await this.ensureCrossData();
@@ -3239,52 +3318,118 @@ export class CardWorkspaceView extends ItemView {
 			row.remove();
 			return;
 		}
-		const { hl, links, changes } = data;
-		// 01 变动：本月最新一次变动的净字数；无记录不显示
+		const { hl, links, changes, latest } = data;
+		/** 段按钮：整段可点 + 键盘激活不冒泡成「打开卡片」。value 为空不建段。 */
+		const seg = (
+			value: string,
+			segKey: "changes" | "excerpt" | "struct",
+			k: string,
+			title: string,
+			onJump: () => void,
+		): HTMLElement | null => {
+			if (!value) return null;
+			const s = row.createEl("button", { cls: "vc-cw-cross-seg", attr: { type: "button" } });
+			s.dataset.seg = segKey;
+			s.createSpan({ cls: "k", text: k });
+			s.createSpan({ cls: "v", text: value });
+			s.title = title;
+			s.setAttribute("aria-label", title);
+			s.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				onJump();
+			});
+			s.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+			return s;
+		};
+		// 01 变动段：本月最新一次变动的净字数与时间；无记录不显示
 		const ch = changes.get(path);
 		if (ch) {
-			const c = row.createEl("button", { cls: "vc-cw-x-chip", attr: { "data-mod": "changelog", type: "button" } });
-			c.setText(ch.net > 0 ? `变动 +${fmtCount(ch.net)} 字` : ch.net < 0 ? `变动 −${fmtCount(-ch.net)} 字` : "有改动");
-			c.title = `01 仓库变动：${timeLabel(ch.ts)} · 新增 ${ch.added} 行 / 删去 ${ch.removed} 行 · 点击打开变动记录`;
-			c.setAttribute("aria-label", c.title);
-			c.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
-			});
-			c.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+			const netTxt =
+				ch.net > 0 ? `+${fmtCount(ch.net)} 字` : ch.net < 0 ? `−${fmtCount(-ch.net)} 字` : "改动";
+			const s = seg(
+				`${netTxt} · ${timeLabel(ch.ts)}`,
+				"changes",
+				"变动",
+				`01 仓库变动：${timeLabel(ch.ts)} · 新增 ${ch.added} 行 / 删去 ${ch.removed} 行 · 点击打开变动记录`,
+				() => {
+					(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
+				},
+			);
+			if (s && ch.net < 0) s.querySelector<HTMLElement>(".v")?.addClass("is-del");
 		}
-		// 02 摘录：本文件高亮块条数；02 未装不显示
+		// 02 摘录段：条数 + 最近一条（截断一行）；02 未装不显示
 		const nExcerpt = hl?.installed ? hl.blockCountByFile.get(path) ?? 0 : 0;
 		if (nExcerpt > 0) {
-			const c = row.createEl("button", { cls: "vc-cw-x-chip", attr: { "data-mod": "knowledge", type: "button" } });
-			c.setText(`摘录 ${fmtCount(nExcerpt)}`);
-			c.title = `02 高亮块：本文件摘录 ${nExcerpt} 条 · 点击进入复习队列（全局入口）`;
-			c.setAttribute("aria-label", c.title);
-			c.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				openHighlightCross(this.app, "review");
-			});
-			c.addEventListener("keydown", (ev) => ev.stopPropagation());
+			const rawText = latest.get(path)?.text?.replace(/\s+/g, " ").trim() ?? "";
+			const last = rawText.slice(0, 24);
+			seg(
+				`${fmtCount(nExcerpt)} 条${last ? ` · 最近「${last}${rawText.length > 24 ? "…" : ""}」` : ""}`,
+				"excerpt",
+				"摘录",
+				`02 高亮块：本文件摘录 ${nExcerpt} 条 · 点击打开记忆生态`,
+				() => {
+					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+				},
+			);
 		}
-		// 03 断链：本文件内的 wiki 断链数；0 不显示
+		// 03 结构段：标题数 · 重复标题数 · 断链数（metadataCache 即时算，零 IO）；全 0 不显示
+		const file = this.app.vault.getAbstractFileByPath(path);
+		const cache = file instanceof TFile ? this.app.metadataCache.getFileCache(file) : null;
+		const heads = cache?.headings ?? [];
+		const seen = new Map<string, number>();
+		for (const h of heads) seen.set(h.heading, (seen.get(h.heading) ?? 0) + 1);
+		let dup = 0;
+		for (const n of seen.values()) if (n >= 2) dup++;
 		const nLinks = links.get(path) ?? 0;
-		if (nLinks > 0) {
-			const c = row.createEl("button", { cls: "vc-cw-x-chip", attr: { "data-mod": "outline", type: "button" } });
-			c.setText(`断链 ${fmtCount(nLinks)}`);
-			c.title = `03 链接体检：本文件 ${nLinks} 处 wiki 断链 · 点击打开链接体检`;
-			c.setAttribute("aria-label", c.title);
-			c.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				// 合一插件顶层的 openView（main.ts）：未注册/模块关闭时内部有 Notice 降级
-				void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
-			});
-			c.addEventListener("keydown", (ev) => ev.stopPropagation());
+		if (heads.length > 0 || nLinks > 0) {
+			const s = seg(
+				`标题 ${heads.length}${dup > 0 ? ` · 重复 ${dup}` : ""}${nLinks > 0 ? ` · 断链 ${nLinks}` : ""}`,
+				"struct",
+				"结构",
+				`03 链接体检：标题 ${heads.length} 个${dup > 0 ? `、重复标题 ${dup} 处` : ""}${nLinks > 0 ? `、wiki 断链 ${nLinks} 处` : ""} · 点击打开链接体检`,
+				() => {
+					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+				},
+			);
+			if (s && (dup > 0 || nLinks > 0)) s.querySelector<HTMLElement>(".v")?.addClass("is-warn");
 		}
 		if (row.children.length === 0) {
 			row.remove();
 			return;
 		}
 		row.removeClass("is-empty");
+	}
+
+	/**
+	 * 动作行（A0-2b 单元一）：打开 / 复习 / 体检——走原模块命令/视图。
+	 * 次按钮口径：透明底 + 图标 + 短文案（勿白底描边）；键盘激活不冒泡成「打开卡片」。
+	 */
+	private buildActionRow(card: HTMLElement, path: string): void {
+		const row = card.createDiv({ cls: "vc-cw-card-actions" });
+		const act = (label: string, icon: string, title: string, onClick: () => void): void => {
+			const b = row.createEl("button", { cls: "vc-cw-act", attr: { type: "button" } });
+			setIcon(b.createSpan({ cls: "vc-cw-act-ico" }), icon);
+			b.createSpan({ text: label });
+			b.title = title;
+			b.setAttribute("aria-label", `${title}：${this.titleOf(path)}`);
+			b.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				onClick();
+			});
+			b.addEventListener("keydown", (ev) => ev.stopPropagation());
+		};
+		act("打开", "file-text", "打开笔记", () => void this.openCard(path));
+		act("复习", "brain", "打开记忆生态（02 复习）", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+		});
+		act("体检", "stethoscope", "打开链接体检（03）", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+		});
+	}
+
+	/** 卡片标题（动作行 aria 用）；联动条目没有本库 path 也安全。 */
+	private titleOf(path: string): string {
+		return this.items.find((i) => i.path === path)?.title ?? path;
 	}
 
 	/**
@@ -3302,14 +3447,39 @@ export class CardWorkspaceView extends ItemView {
 			const hl = await readHighlight(this.app).catch(() => null);
 			const links = new Map<string, number>();
 			const raw = (this.app.metadataCache as { unresolvedLinks?: Record<string, Record<string, number>> }).unresolvedLinks ?? {};
+			let linksTotal = 0;
 			for (const [src, ls] of Object.entries(raw)) {
 				let n = 0;
 				for (const c of Object.values(ls ?? {})) n += c ?? 0;
 				if (n > 0) {
+					linksTotal += n;
 					links.set(src, n);
 					if (src.endsWith(".md")) links.set(src.slice(0, -3), n);
 					else links.set(`${src}.md`, n);
 				}
+			}
+			// 02 最近一条摘录：合一后 02 数据经 M3-61 别名门面（KnowledgeRuntimeFacade.blocks）可读；
+			// 跨模块只读，字段防御性取值（text / createdAt），坏数据跳过不冒错
+			const latest = new Map<string, { text: string; at: number }>();
+			try {
+				const hlPlugin = (
+					this.app as unknown as {
+						plugins?: { plugins?: Record<string, { blocks?: readonly unknown[] } | undefined> };
+					}
+				).plugins?.plugins?.[HIGHLIGHT_PLUGIN_ID];
+				const blocks = Array.isArray(hlPlugin?.blocks) ? hlPlugin!.blocks! : [];
+				for (const b of blocks) {
+					const bb = b as { filePath?: unknown; text?: unknown; createdAt?: unknown };
+					const fp = typeof bb.filePath === "string" ? bb.filePath : null;
+					if (!fp) continue;
+					const at = Number(bb.createdAt) || 0;
+					const prev = latest.get(fp);
+					if (!prev || at >= prev.at) {
+						latest.set(fp, { text: typeof bb.text === "string" ? bb.text : "", at });
+					}
+				}
+			} catch (e) {
+				swallow("card-workspace:cross-latest", e);
 			}
 			const changes = new Map<string, { ts: number; net: number; added: number; removed: number }>();
 			try {
@@ -3339,7 +3509,7 @@ export class CardWorkspaceView extends ItemView {
 				swallow("card-workspace:cross-changes", e);
 			}
 			const hadData = !!this.crossData;
-			this.crossData = { hl, links, changes };
+			this.crossData = { hl, links, linksTotal, changes, latest };
 			this.crossDataAt = Date.now();
 			if (!hadData) this.schedule(); // 首次拿到数据：补一次渲染落体检行
 		} finally {
