@@ -1310,18 +1310,21 @@ body {
 	border: none;
 	box-shadow: none;
 }
-.vc-cw-hero.is-collapsed {
+/* 收起态特异性 (0,4,0) 必须压过 card-skin.ts 后注入的 (0,3,0) 季节规则——
+   `.vc-cw[data-season="spring"] .vc-cw-hero-stats{display:grid}` 同特异后到者赢，
+   实机复现「点收起按钮状态变了但面板没缩」就是被它压的 */
+.vc-cw[data-season] .vc-cw-hero.is-collapsed {
 	min-height: 0;
 	padding-block: var(--p01-vc-space-8);
 }
-.vc-cw-hero.is-collapsed .vc-cw-hero-stats,
-.vc-cw-hero.is-collapsed .vc-cw-hero-quick {
+.vc-cw[data-season] .vc-cw-hero.is-collapsed .vc-cw-hero-stats,
+.vc-cw[data-season] .vc-cw-hero.is-collapsed .vc-cw-hero-quick {
 	display: none;
 }
-.vc-cw-hero.is-collapsed .vc-cw-hero-title {
+.vc-cw[data-season] .vc-cw-hero.is-collapsed .vc-cw-hero-title {
 	font-size: 14px;
 }
-.vc-cw-hero.is-collapsed .vc-cw-hero-mtn {
+.vc-cw[data-season] .vc-cw-hero.is-collapsed .vc-cw-hero-mtn {
 	opacity: 0.45;
 }
 .vc-cw-card.is-batch .vc-cw-card-top {

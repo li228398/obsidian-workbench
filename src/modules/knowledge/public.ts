@@ -79,6 +79,14 @@ export interface KnowledgeAppPort {
   readonly metadataCache: {
     getFileCache(file: TFile): unknown;
   };
+  /** Modal 生命周期通道（P0 实机捕获）：obsidian `Modal.open()/close()` 要调
+   *  `app.keymap.pushScope/popScope`，门面缺它时 extends Modal 的搬迁件（AddBlockModal 等）
+   *  一 open 就抛 "Cannot read properties of undefined (reading 'pushScope')"。
+   *  只透传这两个方法，不放行整个 keymap（窄面纪律同 vault 写面分档）。 */
+  readonly keymap: {
+    pushScope(scope: unknown): void;
+    popScope(scope: unknown): void;
+  };
   readonly workspace: {
     on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
     offref(ref: EventRef): void;
@@ -137,6 +145,12 @@ export interface KnowledgeAppPort {
     },
     metadataCache: {
       getFileCache: (file) => app.metadataCache.getFileCache(file),
+    },
+    keymap: {
+      pushScope: (scope) =>
+        (app as unknown as { keymap?: { pushScope?: (s: unknown) => void } }).keymap?.pushScope?.(scope),
+      popScope: (scope) =>
+        (app as unknown as { keymap?: { popScope?: (s: unknown) => void } }).keymap?.popScope?.(scope),
     },
     workspace: {
       on: (name, callback) =>

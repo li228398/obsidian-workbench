@@ -1265,6 +1265,96 @@
 	opacity: 0.35;
 }
 
+/* ===== A0-3f 晨报质感层（2026-12-15，按《视图质感施工标准》补结构表达）=====
+ * 用户："晨报里边感觉和裸元素堆叠一样，还是只有一个配色"——缺的是**结构与识别色**，
+ * 不是再堆底色。三列各给一组识别色（鼠尾草/陶土/湖蓝=夏配方三色，强强调≤2 不破：
+ * 色点与色条是"标识"不是"强调面"），行间加分隔线，数字块给色条基线。 */
+
+/* 列头：图标着色小底 + 标题前 8px 识别色点 */
+.vc-home-mcol:nth-child(1) .vc-home-mcolico {
+	color: var(--vh-accent);
+	background: color-mix(in srgb, var(--vh-accent) 12%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home-mcol:nth-child(2) .vc-home-mcolico {
+	color: var(--vh-clay);
+	background: color-mix(in srgb, var(--vh-clay) 12%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home-mcol:nth-child(3) .vc-home-mcolico {
+	color: color-mix(in srgb, var(--vh-deep) 70%, var(--vh-lake));
+	background: color-mix(in srgb, var(--vh-lake) 18%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home-mcolico {
+	padding: var(--p01-vc-space-2);
+	box-sizing: content-box;
+}
+.vc-home-mcollabel {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	font-size: 13px;
+}
+.vc-home-mcol:nth-child(1) .vc-home-mcollabel::before,
+.vc-home-mcol:nth-child(2) .vc-home-mcollabel::before,
+.vc-home-mcol:nth-child(3) .vc-home-mcollabel::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	flex: none;
+}
+.vc-home-mcol:nth-child(1) .vc-home-mcollabel::before {
+	background: var(--vh-accent);
+}
+.vc-home-mcol:nth-child(2) .vc-home-mcollabel::before {
+	background: var(--vh-clay);
+}
+.vc-home-mcol:nth-child(3) .vc-home-mcollabel::before {
+	background: var(--vh-lake);
+}
+/* 列头与列表之间一条实线（结构层），行与行之间虚线（轻分隔） */
+.vc-home-mcolhead {
+	border-bottom: 1px solid var(--vh-line);
+	padding-bottom: var(--p01-vc-space-6);
+	margin-bottom: var(--p01-vc-space-4);
+}
+.vc-home-mcolrow + .vc-home-mcolrow {
+	border-top: 1px dashed var(--vh-line);
+	margin-top: var(--p01-vc-space-2);
+	padding-top: var(--p01-vc-space-6);
+}
+/* 三数块：大数 24px 等宽深墨 + 底部 2px 三色基线（与列头同色系呼应） */
+.vc-home-mnum {
+	position: relative;
+	overflow: hidden;
+}
+.vc-home-mnum::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	height: 2px;
+}
+.vc-home-mnum:nth-child(1)::after {
+	background: color-mix(in srgb, var(--vh-accent) 65%, transparent);
+}
+.vc-home-mnum:nth-child(2)::after {
+	background: color-mix(in srgb, var(--vh-clay) 65%, transparent);
+}
+.vc-home-mnum:nth-child(3)::after {
+	background: color-mix(in srgb, var(--vh-lake) 80%, transparent);
+}
+.vc-home-mnum-val {
+	font-size: 24px;
+	letter-spacing: -0.01em;
+}
+.vc-home-mnum-lbl {
+	font-size: var(--p01-vc-fs-xs);
+	letter-spacing: 0.02em;
+}
+
 /* ===== A0-3e 质感深化 + 完整显示优先（2026-12-15）=====
  * 用户反馈：「只是背景填色、质感几乎没有」「省略号太多，显示不了几个字」。
  * 按设计文档案例 A 教训——「只有填色没有质感」要补**结构表达**（分隔线/层次对比/

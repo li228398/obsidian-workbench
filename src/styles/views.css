@@ -170,9 +170,7 @@
    与视图头部卡（view-header-card）分开：那张卡管"这页看什么"。
    2026-12-14：去掉整条底边通栏，改成悬浮卡片；侧栏用紧凑卡，隐藏落点标签，避免窄宽度被挤掉。 */
 .wb-switcher-bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  /* 2026-12-15 用户口径：不吸顶、不跟随滚动——去掉 sticky，随内容正常滚走 */
   display: flex;
   align-items: center;
   gap: var(--wb-sp-2, 8px);
