@@ -1,0 +1,257 @@
+[
+ {
+  "id": "vault-changelog-ai-search",
+  "label": "高级搜索",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-bookshelf",
+  "label": "仓库书架",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-calendar",
+  "label": "变动日历",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-capture-inbox",
+  "label": "收件箱 · 待分流",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-card-workspace",
+  "label": "卡片工作台",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-channel",
+  "label": "频道",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-dashboard",
+  "label": "指挥中心",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-doc-dup",
+  "label": "重复片段",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-explorer",
+  "label": "变动浏览器",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-home",
+  "label": "首页",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-incomplete-notes",
+  "label": "未完成笔记",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-knowledge-map",
+  "label": "知识地图",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-outline-by-date",
+  "label": "时间跨文档大纲",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-panel",
+  "label": "变动面板",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-property-tree",
+  "label": "属性浏览器",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-reading-calendar",
+  "label": "读书日历",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-reading-profile",
+  "label": "阅读画像",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-staging",
+  "label": "增量导出 · 暂存区",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-sync-refs",
+  "label": "同步块管理",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-tag-tree",
+  "label": "标签树浏览器",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-task-center",
+  "label": "全局中枢",
+  "module": "changelog"
+ },
+ {
+  "id": "vault-changelog-underlines",
+  "label": "文档标记",
+  "module": "changelog"
+ },
+ {
+  "id": "browse-view",
+  "label": "浏览",
+  "module": "knowledge"
+ },
+ {
+  "id": "field-manor-view",
+  "label": "大河田野",
+  "module": "knowledge"
+ },
+ {
+  "id": "flomo-view",
+  "label": "闪念",
+  "module": "knowledge"
+ },
+ {
+  "id": "friend-view",
+  "label": "朋友",
+  "module": "knowledge"
+ },
+ {
+  "id": "growth-trajectory-view",
+  "label": "时光档案",
+  "module": "knowledge"
+ },
+ {
+  "id": "health-center-view",
+  "label": "小镇居民",
+  "module": "knowledge"
+ },
+ {
+  "id": "highlight-blocks-sidebar-view",
+  "label": "高亮侧栏",
+  "module": "knowledge"
+ },
+ {
+  "id": "highlight-blocks-view",
+  "label": "今日工作台",
+  "module": "knowledge"
+ },
+ {
+  "id": "lighthouse-sidebar-view",
+  "label": "灯塔检索",
+  "module": "knowledge"
+ },
+ {
+  "id": "memoria-view",
+  "label": "闪念灵感",
+  "module": "knowledge"
+ },
+ {
+  "id": "memory-eco-view",
+  "label": "记忆森林",
+  "module": "knowledge"
+ },
+ {
+  "id": "mine-view",
+  "label": "矿脉",
+  "module": "knowledge"
+ },
+ {
+  "id": "recycle-bin-view",
+  "label": "回收站",
+  "module": "knowledge"
+ },
+ {
+  "id": "reference-manager-view",
+  "label": "引用视图",
+  "module": "knowledge"
+ },
+ {
+  "id": "star-map-view",
+  "label": "星图",
+  "module": "knowledge"
+ },
+ {
+  "id": "stats-view",
+  "label": "统计视图",
+  "module": "knowledge"
+ },
+ {
+  "id": "writing-desk-view",
+  "label": "写作台",
+  "module": "knowledge"
+ },
+ {
+  "id": "author-summary-view",
+  "label": "作者汇总",
+  "module": "outline"
+ },
+ {
+  "id": "book-entry-view",
+  "label": "短书籍",
+  "module": "outline"
+ },
+ {
+  "id": "duplicate-task-board",
+  "label": "重复标题任务",
+  "module": "outline"
+ },
+ {
+  "id": "folder-outline-view",
+  "label": "书籍大纲",
+  "module": "outline"
+ },
+ {
+  "id": "heading-bookmarks-view",
+  "label": "大纲收藏",
+  "module": "outline"
+ },
+ {
+  "id": "heading-dup-browser",
+  "label": "重复大纲",
+  "module": "outline"
+ },
+ {
+  "id": "heading-word-count",
+  "label": "大纲字数",
+  "module": "outline"
+ },
+ {
+  "id": "link-checkup-view",
+  "label": "链接体检",
+  "module": "outline"
+ },
+ {
+  "id": "link-health-view",
+  "label": "标题链接健康度",
+  "module": "outline"
+ },
+ {
+  "id": "meaningless-link-view",
+  "label": "无意义链接体检",
+  "module": "outline"
+ },
+ {
+  "id": "outline-board-view",
+  "label": "大纲看板",
+  "module": "outline"
+ },
+ {
+  "id": "outline-health-center-view",
+  "label": "体检中心",
+  "module": "outline"
+ }
+]

@@ -1,0 +1,848 @@
+// 插件入口（M1-2）
+// 接线层：读盘 → 建注册表/仓库/视图表/数据源 → 装三个模块 → 挂设置页与命令 → 把库事件转成工作台事件。
+// 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
+
+import { MarkdownView, Notice, Plugin, TFile, normalizePath } from "obsidian";
+import type { TAbstractFile, View, ViewCreator, WorkspaceLeaf } from "obsidian";
+
+import { SettingsRegistry } from "./core/settings/registry.ts";
+import { SettingsStore } from "./core/settings/store.ts";
+import { ModuleHost } from "./core/modules/host.ts";
+import { MODULE_IDS, MODULE_LABEL, isModuleId } from "./core/modules/contract.ts";
+import {
+  allModulesEnabled,
+  coreSettingsSection,
+  disabledModules,
+  readModuleSwitches,
+  type ModuleSwitches,
+} from "./core/modules/switches.ts";
+import { ViewRegistry } from "./core/views/registrar.ts";
+import { navCoverage, navIndex } from "./core/views/nav.ts";
+import { pushRecent } from "./core/views/nav-state.ts";
+import { ViewNavModal } from "./core/views/nav-modal.ts";
+import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
+import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
+import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
+import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
+import { WordIndex } from "./core/data/word-index.ts";
+import { installLegacyCommandBridge, installLegacyPluginAliases } from "./core/legacy-identity.ts";
+import type { KnowledgeRuntimeFacade } from "./modules/knowledge/public.ts";
+import { createChangelogModule } from "./modules/changelog/index.ts";
+import type { ChangelogEditorPort } from "./modules/changelog/public.ts";
+import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
+import { createChangelogAppPort } from "./modules/changelog/public.ts";
+import { createOutlineModule } from "./modules/outline/index.ts";
+import { createOutlineServices } from "./modules/outline/public.ts";
+import { createKnowledgeModule } from "./modules/knowledge/index.ts";
+import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
+import { WorkbenchSettingTab } from "./settings-tab.ts";
+import { probeLayout, isProbeActive } from "./design/layout-probe.ts";
+import { initRuntimeLog, flushRuntimeLog, getRuntimeLog } from "./core/log/runtime-log.ts";
+import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
+import { openLogPanel } from "./core/log/log-panel.ts";
+import {
+  CHANGELOG_CACHE_LEGACY_DIRS,
+  CHANGELOG_CACHE_LEGACY_EXCLUDE,
+  CHANGELOG_CACHE_MODULE,
+  LEGACY_STORAGE_DIR,
+  changelogCacheDir,
+  setChangelogCacheDir,
+} from "./core/paths/changelog-cache.ts";
+import { migrateChangelogCache } from "./core/migrate/changelog-cache.ts";
+import {
+  CACHE_CLEAR_PROTECTED_NOTE,
+  planCacheClear,
+  runCacheClear,
+  type CacheFsPort,
+} from "./core/cache/clear.ts";
+import { confirmModal } from "./core/ui/confirm.ts";
+import { injectBundledFonts } from "./core/ui/font-loader.ts";
+
+export default class WorkbenchPlugin extends Plugin {
+  private registry!: SettingsRegistry;
+  private store!: SettingsStore;
+  private host!: ModuleHost;
+  private readonly views = new ViewRegistry();
+  private loadMs: Array<{ id: string; ms: number }> = [];
+  private disposeLegacyBridge: (() => void) | null = null;
+  private disposeLegacyAliases: (() => void) | null = null;
+  private knowledgeRuntime: KnowledgeRuntimeFacade | null = null;
+  /** P2：装配根读一次的模块开关；决定建不建模块，不随设置页即时变化（要重载插件） */
+  private switches: ModuleSwitches = allModulesEnabled();
+
+  async onload(): Promise<void> {
+    // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
+    const coverage = navCoverage();
+    if (coverage.missing.length || coverage.duplicated.length || coverage.unknown.length) {
+      throw new Error(
+        `视图导航表对不上：缺 ${coverage.missing.join(", ") || "无"}｜重复 ${coverage.duplicated.join(", ") || "无"}｜未知 ${coverage.unknown.join(", ") || "无"}`,
+      );
+    }
+
+    // 日志最先接上：之后 onload 里任何一步报错都要能落到同一份日志里（否则等于没日志）。
+    await initRuntimeLog(this.logEnv());
+    installLogCapture(this.manifest.id);
+
+    // 样式兜底：Obsidian 的插件 CSS 只在应用启动/插件启用时读取一次，
+    // 开发期换 styles.css 后常出现「main.js 已新、CSS 还是旧」的半截界面。
+    // 这里主动读一次成品 CSS 注入 <style>，热重载也立刻一致；读失败不拦启动。
+    await this.installRuntimeStyles();
+
+    // 字体层 P0（批一打磨）：自带子集宋体/等宽（~1.08MB）经 getResourcePath 注入
+    // @font-face；失败不拦启动，字体栈尾部有系统回退（nav.css --wb-f-*）。
+    try {
+      const fontsStyle = injectBundledFonts(this.app, this.manifest);
+      if (fontsStyle) this.register(() => fontsStyle.remove());
+    } catch (e) {
+      console.warn("[Workbench] 字体注入失败，走系统回退栈", e);
+    }
+
+    // M3-60：01/02 里硬编码的 `${对方插件 id}:${命令}` 跳转，合一后前缀失效（点了一点反应都没有）。
+    // 这里只重写前缀，命令本体与"是否安装"的判断都不碰；三个模块注册命令之前装好即可。
+    this.disposeLegacyBridge = installLegacyCommandBridge(this.app, this.manifest.id);
+
+    // P2：开关要先于"建模块"知道。这里直接读一次盘（模块都还没建，store 也还不存在；
+    // 用 store 判定会绕成鸡生蛋：store 的默认值来自各模块的 settingsSection）。
+    const rawSettings = await this.loadData();
+    this.switches = readModuleSwitches(rawSettings);
+
+    // 01 缓存根必须在任何模块取路径之前定下来（M3-44），随后完成一次性搬迁。
+    // 模块关掉就不搬：不留没人读的目录，重开时自动补搬。
+    if (this.switches.changelog) await this.initChangelogCache();
+
+    this.registry = new SettingsRegistry();
+    // core 设置区（P2）：模块开关自己也得有地方按，且必须排在模块区之前（左侧导航第一项）
+    this.registry.register(coreSettingsSection());
+    const wordIndex = new WordIndex(this.app);
+
+    this.host = new ModuleHost({
+      settings: {
+        get: (moduleId, key) => this.store.get(moduleId, key),
+        module: (moduleId) => this.store.module(moduleId),
+        set: (moduleId, key, value) => this.store.set(moduleId, key, value),
+        getState: (moduleId, key, fallback) => this.store.getState(moduleId, key, fallback),
+        setState: (moduleId, key, value) => this.store.setState(moduleId, key, value),
+      },
+      views: this.views,
+      data: { wordIndex },
+      navigate: {
+        openAt: (path, line) => this.openAt(path, line),
+        openView: (viewId, opts) => this.openView(viewId, opts),
+      },
+      log: (message) => console.log(`[workbench] ${message}`),
+    });
+
+    // P2：三个模块都"按开关建"。关掉的模块不建 → 它的 settingsSection、视图、命令、
+    // 缓存加载全部不发生；它的设置与数据仍原样留在 data.json 里（store 整份写回）。
+    // 01 的门面也是装配根造的：模块自己永远看不到 App
+    // M3-48：编辑器侧注册通道一并在装配根实现（registerEditorExtension / addStatusBarItem 是 Plugin 生命周期 API）
+    if (this.switches.changelog) {
+      const changelogEditor: ChangelogEditorPort = {
+        registerExtension: (extension) => this.registerEditorExtension(extension as never),
+        onEditorChange: (callback) => {
+          this.registerEvent(
+            this.app.workspace.on("editor-change", (editor, info) => {
+              const file = (info as { file?: TFile } | undefined)?.file;
+              const cmView = (editor as unknown as { cm?: unknown }).cm;
+              if (file && cmView) callback(file.path, cmView);
+            }),
+          );
+        },
+        onActiveLeafChange: (callback) => {
+          this.registerEvent(this.app.workspace.on("active-leaf-change", () => callback()));
+        },
+        addStatusBarItem: () => this.addStatusBarItem(),
+        // M3-50：命令也走这条通道（`editorCallback` 的 editor 由 Obsidian 触发时传入，
+        // 模块始终不持有编辑器句柄）。
+        registerCommand: (command) => {
+          this.addCommand(command as never);
+        },
+        // M3-51：阅读模式渲染（`registerBlockRefReading` 内部就是调它）
+        registerMarkdownPostProcessor: (callback) => {
+          this.registerMarkdownPostProcessor(callback as never);
+        },
+        // M3-54：编辑器建议（自动补全）。缺这条时实例在、输入时什么都不弹，且不报错
+        registerEditorSuggest: (suggest) => {
+          this.registerEditorSuggest(suggest as never);
+        },
+      };
+      this.host.register(
+        createChangelogModule({
+          appPort: createChangelogAppPort(this.app),
+          editor: changelogEditor,
+          manifest: { id: this.manifest.id, version: this.manifest.version, dir: this.manifest.dir },
+        }),
+      );
+    }
+
+    // 装配根的活：造好 03 那套服务（要 App），再把"造好的服务"交给模块 —— 模块自己永远看不到 App
+    // M3-53：五个 CM6 扩展同样要走 Plugin 生命周期，编辑器通道在这里造好递进去
+    if (this.switches.outline) {
+      const outlineServices = createOutlineServices(this.app, this.manifest, {
+        registerEditorExtension: (extension) => {
+          this.registerEditorExtension(extension as never);
+        },
+      });
+      // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
+      await outlineServices.ready();
+      this.host.register(createOutlineModule(outlineServices));
+    }
+
+    // 02 的门面与 manifest 同样是装配根造好再交：模块自己看不到 App、也不碰 manifest
+    // M3-52：渲染管线要走 Plugin 生命周期注册，故照 01 先例单开一条编辑器通道
+    if (this.switches.knowledge) {
+      const knowledgeEditor: KnowledgeEditorPort = {
+        registerMarkdownPostProcessor: (callback) => {
+          this.registerMarkdownPostProcessor(callback as never);
+        },
+        registerEvent: (ref) => {
+          this.registerEvent(ref as never);
+        },
+        // M3-60：02 的 50 条命令此前一条都没注册（shim 只留了纯数据目录）。
+        // 命令也走这条通道 —— 模块不持有 Plugin 本体，只拿"注册这个动作"。
+        registerCommand: (command) => {
+          this.addCommand(command as never);
+        },
+      };
+      this.host.register(
+        createKnowledgeModule({
+          appPort: createKnowledgeAppPort(this.app),
+          manifest: this.manifest,
+          editor: knowledgeEditor,
+          // M3-61：02 宿主建好后交一份运行期面出来，供下面的"旧插件安装态"别名使用
+          onRuntime: (runtime) => {
+            this.knowledgeRuntime = runtime;
+          },
+        }),
+      );
+    }
+
+    // M3-61：01 判断"高亮块插件装没装"是点查 `app.plugins.plugins['obsidian-highlight-blocks']`，
+    // 合一后这个键永远不存在 → 首页把已安装显示成未装、卡片全走"去安装"。
+    // 别名只对**点查**生效（枚举仍只有真实插件，避免重复卸载）；facade 懒取，02 未 onload 时读到 null。
+    if (this.switches.knowledge) {
+      this.disposeLegacyAliases = installLegacyPluginAliases(this.app, ["obsidian-highlight-blocks"], {
+        facade: () => this.knowledgeRuntime,
+        manifest: this.manifest,
+      });
+    }
+
+    // 关掉的模块本来就不该注册 —— 只校验"开着的必须齐"
+    const missing = MODULE_IDS.filter(
+      (id) => this.switches[id] && !this.host.registeredIds().includes(id),
+    );
+    if (missing.length) throw new Error(`模块未注册：${missing.join(", ")}`);
+
+    const sections = this.host.sections();
+    for (const section of sections) this.registry.register(section);
+
+    this.store = new SettingsStore(rawSettings, this.registry.list(), async (data) => {
+      await this.saveData(data);
+    });
+
+    this.loadMs = (await this.host.load()).map((r) => ({ id: r.id, ms: r.ms }));
+
+    // 模块注册完，一次性交给 Obsidian；id 已由 ViewRegistry 守住，这里不再判
+    // P3：视图创建后自动挂「视图切换条」（01/03；02 的 React 头另有桥，先不挂）
+    for (const entry of this.views.entries()) {
+      this.registerView(
+        entry.id,
+        ((leaf: WorkspaceLeaf) => {
+          const view = entry.factory(leaf) as unknown as View;
+          this.attachSwitcherBar(view, entry.id);
+          return view;
+        }) as unknown as ViewCreator,
+      );
+    }
+
+    // 兜底：部分视图（尤其 01/03 自绘壳）会在 onOpen 返回后异步清空 contentEl，
+    // 把 onOpen 里插的切换条一起抹掉。布局一就绪就按真实叶子再挂一遍，并在布局变化时补位。
+    this.app.workspace.onLayoutReady(() => {
+      this.mountAllSwitcherBars();
+      void this.maybeRunDiagnosticFromSentinel();
+    });
+    this.registerEvent(this.app.workspace.on("layout-change", () => this.mountAllSwitcherBars()));
+
+    this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store, this.host));
+
+    this.bindVaultEvents();
+
+    this.addCommand({
+      id: "open-function-menu",
+      name: "功能菜单（全部视图与模态入口）",
+      callback: () => this.openFunctionMenu(),
+    });
+
+    this.addCommand({
+      id: "diagnose-view-switcher",
+      name: "诊断视图切换条（已开视图是否都挂上）",
+      callback: () => void this.diagnoseViewSwitcher(),
+    });
+
+    this.addCommand({
+      id: "workbench-full-diagnostic",
+      name: "全量体检（逐个打开视图，约 1 分钟）",
+      callback: () => void this.runFullDiagnostic(),
+    });
+
+    this.addCommand({
+      id: "workbench-self-check",
+      name: "状态自检（模块 / 视图 / 设置区 / 事件订阅）",
+      callback: () => this.showSelfCheck(),
+    });
+
+    this.addCommand({
+      id: "workbench-open-word-count",
+      name: "打开：大纲字数",
+      callback: () => void this.openView("heading-word-count"),
+    });
+
+    this.addCommand({
+      id: "workbench-open-continuous-scroll",
+      name: "打开：变动长卷（仓库变动 · M2）",
+      callback: () => void this.openView("workbench-changelog-continuous-scroll"),
+    });
+
+    this.addCommand({
+      id: "workbench-view-nav",
+      name: "视图导航（三模块 / 分组 / 全部视图）",
+      callback: () => this.openViewNav(),
+    });
+
+    // 日志面板（B2 三合一后的唯一入口）：级别 + 日期范围 + 复制，数据落在 cache/logs/runtime.json
+    this.addCommand({
+      id: "workbench-open-log",
+      name: "打开：错误与运行日志",
+      callback: () => openLogPanel(this.app),
+    });
+
+    // 布局自检（B1）：独立开发工具，命令 / ribbon 两处触发，第三处挂统一头部（P3）。
+    // 只读 DOM 与写自己的快照文件，不碰任何业务视图。
+    this.addCommand({
+      id: "workbench-probe-layout",
+      name: "布局自检（线框标注当前视图并记录实测值）",
+      callback: () => void this.runProbe(),
+    });
+    const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
+    probeRibbon.classList.add("wb-ribbon-probe");
+
+    // P1 缓存收敛：一键清「可重建索引」。白名单在 core/cache/clear.ts，
+    // 用户数据（评分/日记/领域词表/收录台账/阅读进度/回收站…）不在清单里。
+    this.addCommand({
+      id: "workbench-clear-cache",
+      name: "清缓存（只清可重建索引，保留用户数据）",
+      callback: () => void this.clearWorkbenchCache(),
+    });
+  }
+
+  /**
+   * P3：往所有视图上挂切换条。
+   * 搬迁件的 onOpen 在原型上，这里只在实例上包一层（先跑原逻辑，再插条），业务文件零改动。
+   * 02 的 React 视图用韧性模式：它 onOpen 里会 contentEl.empty() 一次，插入后由 MutationObserver 补位。
+   */
+  private attachSwitcherBar(view: View, viewType: string): void {
+    const info = navIndex().get(viewType);
+    if (!info) return;
+    const target = view as unknown as { onOpen?: () => Promise<void> | void };
+    const original = target.onOpen?.bind(view);
+    if (original) {
+      target.onOpen = async () => {
+        await original();
+        this.mountSwitcherBar(view, viewType);
+      };
+    }
+    // 无 onOpen 的极少数视图也直接挂，不再让「没包装到」变成「没有切换条」
+    this.mountSwitcherBar(view, viewType);
+  }
+
+  /** 按真实叶子重挂一遍：只补缺失的，已挂的由 mountViewSwitcherBar 自己判重。 */
+  private mountAllSwitcherBars(): void {
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      const view = leaf.view as unknown as View;
+      const type = view?.getViewType?.();
+      if (type) this.mountSwitcherBar(view, type);
+    });
+  }
+
+  private mountSwitcherBar(view: View, viewType: string): void {
+    const info = navIndex().get(viewType);
+    if (!info) return;
+    mountViewSwitcherBar(
+      view,
+      {
+        module: info.module,
+        label: info.view.label,
+        side: this.sideOfLeaf(view.leaf, info.view.side),
+        openNav: () => this.openViewNav(),
+        openFunctionMenu: () => this.openFunctionMenu(),
+        openSettings: () => this.openWorkbenchSettings(),
+        clearCache: () => void this.clearWorkbenchCache(),
+        openLog: () => openLogPanel(this.app),
+        runProbe: () => void this.runProbe(),
+      },
+      // 所有视图都开韧性模式：01/03 的异步 render 同样会 empty contentEl
+      { resilient: true },
+    );
+  }
+
+  /** 实际落点优先：同一个视图可以从命令开在左/右/主区，导航里记的只是默认值 */
+  private sideOfLeaf(leaf: WorkspaceLeaf, fallback: "main" | "left" | "right"): "main" | "left" | "right" {
+    const root = (leaf as unknown as { getRoot?: () => unknown }).getRoot?.();
+    if (root && root === (this.app.workspace as unknown as { leftSplit?: unknown }).leftSplit) return "left";
+    if (root && root === (this.app.workspace as unknown as { rightSplit?: unknown }).rightSplit) return "right";
+    return fallback;
+  }
+
+  /**
+   * 无人值守体检入口：库根放 `.workbench-run-diagnostic` 后重启 Obsidian，
+   * onLayoutReady 自动跑一次全量体检、写报告，然后删哨兵。
+   * 避免“必须手点命令面板”才能拿到真实数据；哨兵不存在时零动作、零弹窗。
+   */
+  private async maybeRunDiagnosticFromSentinel(): Promise<void> {
+    const flag = normalizePath(`${this.app.vault.configDir}/workbench-run-diagnostic`);
+    try {
+      if (!(await this.app.vault.adapter.exists(flag))) return;
+      await this.app.vault.adapter.remove(flag);
+      await this.runFullDiagnostic();
+    } catch (e) {
+      console.warn("[Workbench] 哨兵体检失败", e);
+    }
+  }
+
+  private async runFullDiagnostic(): Promise<void> {
+    new Notice("全量体检开始：会依次打开全部视图，画面会闪动，请勿操作；约 1 分钟。", 8000);
+    const result = await runFullPass(this.app);
+    new FullDiagnosticModal(this.app, result).open();
+  }
+
+  private openViewNav(): void {
+    new ViewNavModal(this.app, {
+      isRegistered: (id) => this.views.has(id),
+      openView: (id) => void this.openView(id),
+      isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
+      isOpen: (id) => this.app.workspace.getLeavesOfType(id).length > 0,
+      readState: (key, fallback) => this.store.getState("core", key, fallback),
+      writeState: (key, value) => void this.store.setState("core", key, value),
+    }).open();
+  }
+
+  /** 功能菜单（导航页）：视图 + 功能两段目录。命令入口只走命令面板同款通道。 */
+  private openFunctionMenu(): void {
+    new FunctionMenuModal(this.app, {
+      isViewRegistered: (id) => this.views.has(id),
+      openView: (id) => void this.openView(id),
+      isViewOpen: (id) => this.app.workspace.getLeavesOfType(id).length > 0,
+      isModuleEnabled: (id) => (isModuleId(id) ? this.switches[id] : false),
+      isCommandRegistered: (commandId) => this.isCommandRegistered(commandId),
+      runCommand: (commandId) => this.runCommandById(commandId),
+    }).open();
+  }
+
+  /** 插件内命令（不带前缀）是否已注册——功能菜单用它把假入口挡在门外。 */
+  private isCommandRegistered(commandId: string): boolean {
+    const commands = (this.app as unknown as {
+      commands?: { commands?: Record<string, unknown>; editorCommands?: Record<string, unknown> };
+    }).commands;
+    const full = `${this.manifest.id}:${commandId}`;
+    return !!(commands?.commands?.[full] ?? commands?.editorCommands?.[full]);
+  }
+
+  /**
+   * 与命令面板同源执行一条插件内命令；不可执行时给原因并返回 false，不静默失败。
+   * 批一反馈三「功能菜单很多打不开」的根因：checkCallback / editorCheckCallback 系命令
+   * 在条件不满足（典型：没打开笔记）时，命令面板会灰掉，但 executeCommandById 是
+   * 静默无反应——菜单点下去就是"打不开"。这里先探测一次（checking=true 只探不执行），
+   * 条件不满足就 Notice 说原因；全过再真正执行。
+   */
+  private runCommandById(commandId: string): boolean {
+    const registry = (this.app as unknown as {
+      commands?: {
+        commands?: Record<string, unknown>;
+        executeCommandById?: (id: string) => boolean;
+      };
+    }).commands;
+    const full = `${this.manifest.id}:${commandId}`;
+    const cmd = registry?.commands?.[full] as
+      | {
+          checkCallback?: (checking: boolean) => boolean;
+          editorCheckCallback?: (checking: boolean, editor: unknown) => boolean;
+        }
+      | undefined;
+    if (!cmd) {
+      new Notice(`「${commandId}」尚未接入本插件`);
+      return false;
+    }
+    if (typeof cmd.checkCallback === "function" && !cmd.checkCallback(true)) {
+      new Notice("该功能当前不可用：多半是还没打开一篇笔记");
+      return false;
+    }
+    if (typeof cmd.editorCheckCallback === "function") {
+      const editor = this.app.workspace.activeEditor?.editor;
+      if (!editor) {
+        new Notice("请先打开一个 Markdown 笔记编辑器");
+        return false;
+      }
+      if (!cmd.editorCheckCallback(true, editor)) {
+        new Notice("该功能当前不可用");
+        return false;
+      }
+    }
+    registry?.executeCommandById?.(full);
+    return true;
+  }
+
+  /** P3-2：最近打开记在界面状态里（命令打开也记，不只导航弹窗里点的那次） */
+  private rememberRecent(viewType: string): void {
+    const list = pushRecent(this.store.getState("core", "nav-recent", []), viewType);
+    void this.store.setState("core", "nav-recent", list);
+  }
+
+  /** 打开本插件的设置页并落到「工作台」这一栏（Obsidian 没有公开 API，取 setting 容器上的方法） */
+  private openWorkbenchSettings(): void {
+    const setting = (this.app as unknown as {
+      setting?: { open: () => void; openTabById: (id: string) => void };
+    }).setting;
+    if (!setting) {
+      new Notice("当前版本没有可用的设置入口：请从 设置 → 第三方插件 → 工作台 进入");
+      return;
+    }
+    setting.open();
+    setting.openTabById(this.manifest.id);
+  }
+
+  /**
+   * 01 旧命令 `diagnose-view-switcher` 的合一版：查"已开着的 01/03 视图是不是都挂上了切换条"。
+   * 只报告事实，不修；复制到剪贴板并留一份文件（旧版也是这么做的，出问题时用户直接粘给作者）。
+   * 2026-12-14 批一反馈：升级为「切换条 + 样式体检」——缺条逐叶查明细（疑似延迟视图），
+   * 并实测 :root 令牌 / 金丝雀 computed / 样式表加载 / 模态壳；报告改用带「复制全文」按钮的模态页。
+   */
+  private async diagnoseViewSwitcher(): Promise<void> {
+    const ids = this.views.ids().filter((id) => navIndex().has(id));
+    const openIds = ids.filter((id) => this.app.workspace.getLeavesOfType(id).length > 0);
+    const missingIds = openIds.filter((id) =>
+      this.app.workspace.getLeavesOfType(id).some((leaf) => {
+        const el = (leaf.view as unknown as { contentEl?: HTMLElement }).contentEl;
+        return !el?.querySelector(".wb-switcher-bar");
+      }),
+    );
+    const missing = missingIds.map((id) => ({
+      id,
+      leaves: this.app.workspace.getLeavesOfType(id).map((leaf) => {
+        const v = leaf.view as unknown as {
+          constructor?: { name?: string };
+          getViewType?: () => string;
+          contentEl?: HTMLElement;
+          containerEl?: HTMLElement;
+        };
+        const el = v?.contentEl;
+        return {
+          ctor: v?.constructor?.name ?? "?",
+          type: v?.getViewType?.() ?? "?",
+          connected: el?.isConnected ?? false,
+          childCount: el?.childElementCount ?? -1,
+          barInContent: !!el?.querySelector(".wb-switcher-bar"),
+          barInContainer: !!v?.containerEl?.querySelector(".wb-switcher-bar"),
+        };
+      }),
+    }));
+    const off = disabledModules(this.switches);
+    const text = buildAuditText(
+      {
+        pluginId: this.manifest.id,
+        version: this.manifest.version,
+        totalViews: ids.length,
+        openViews: openIds.length,
+        withBar: openIds.length - missingIds.length,
+        moduleOff: off.map((id) => MODULE_LABEL[id]),
+        missing,
+      },
+      collectStyleFacts(this.app),
+      new Date().toISOString(),
+    );
+
+    try {
+      await navigator.clipboard.writeText(text);
+      await this.app.vault.adapter.write(`${this.app.vault.configDir}/switcher-diagnostic-vault.txt`, text);
+    } catch {
+      // 剪贴板失败不挡报告；文件写失败下面 Notice 里可见
+    }
+    new DiagnosticReportModal(this.app, "工作台 · 切换条体检报告", text, `${this.app.vault.configDir}/switcher-diagnostic-vault.txt`).open();
+    new Notice("体检完成：报告已写入 .obsidian/switcher-diagnostic-vault.txt，可一键复制全文");
+  }
+
+  /**
+   * P1：一键清缓存。
+   * 只删 `core/cache/clear.ts` 白名单里的「重扫/重建能恢复」的索引；
+   * 清前先扫一遍给数量与体积，再确认（取消/ESC 都按取消处理，不静默放行）。
+   */
+  private async clearWorkbenchCache(): Promise<void> {
+    const baseDir = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    const fsPort = this.app.vault.adapter as unknown as CacheFsPort;
+
+    let plan;
+    try {
+      plan = await planCacheClear(fsPort, baseDir);
+    } catch (e) {
+      new Notice(`清缓存：扫描失败（${e instanceof Error ? e.message : String(e)}）`);
+      return;
+    }
+
+    if (plan.totalFiles === 0) {
+      new Notice("没有可清的重建型缓存（用户数据与设置一个都没动）");
+      return;
+    }
+
+    const kb = Math.round(plan.totalBytes / 1024);
+    const lines = plan.groups
+      .filter((g) => g.files.length > 0)
+      .map((g) => `· ${g.label}：${g.files.length} 个文件（约 ${Math.round(g.bytes / 1024)}KB）`)
+      .join("\n");
+
+    const ok = await confirmModal(this.app, {
+      title: "清缓存（只清可重建索引）",
+      message: `将删除：\n${lines}\n\n${CACHE_CLEAR_PROTECTED_NOTE}\n\n清完后相关视图首次打开会重新扫描/重建，耗时随库大小。`,
+      confirmText: `清 ${plan.totalFiles} 个文件（${kb}KB）`,
+      danger: true,
+    });
+    if (!ok) return;
+
+    const result = await runCacheClear(fsPort, plan);
+    const tail = result.failed.length
+      ? `，失败 ${result.failed.length} 项（首个：${result.failed[0]}）`
+      : "";
+    new Notice(`已清 ${result.removed} 个文件（约 ${Math.round(result.bytes / 1024)}KB）${tail}`);
+  }
+
+  /**
+   * 01 缓存根（M3-44）：先定根，再搬一次。
+   * 顺序不能反 —— 搬迁目标就是这里写下的根；根必须在模块取路径之前写好。
+   * 只复制不删：旧 `.repo-dashboard/` 留作回滚，确认新版跑稳后再由用户手工清。
+   */
+  private async initChangelogCache(): Promise<void> {
+    setChangelogCacheDir(`${this.app.vault.configDir}/plugins/${this.manifest.id}/cache/${CHANGELOG_CACHE_MODULE}`);
+    const adapter = this.app.vault.adapter;
+    const reportPath = `${changelogCacheDir()}/_migration.json`;
+    try {
+      const r = await migrateChangelogCache(
+        adapter,
+        LEGACY_STORAGE_DIR,
+        changelogCacheDir(),
+        CHANGELOG_CACHE_LEGACY_EXCLUDE,
+        CHANGELOG_CACHE_LEGACY_DIRS,
+      );
+      if (r.status === "migrated") {
+        const kb = Math.round(r.bytes / 1024);
+        const tail = r.errors.length ? `，失败 ${r.errors.length} 项（首个：${r.errors[0]}）` : "";
+        console.log(`[workbench] 01 缓存已搬入插件目录：${r.files} 个文件 / ${kb}KB${tail}`);
+      } else if (r.status === "failed") {
+        console.error(`[workbench] 01 缓存搬迁失败（旧目录仍可用）：${r.errors[0] ?? "未知原因"}`);
+      }
+      // 留痕：搬没搬、搬了多少、哪几项失败 —— 出问题时不靠猜（也可以留作「已迁」的凭据）
+      await adapter
+        .write(
+          reportPath,
+          JSON.stringify(
+            {
+              at: new Date().toISOString(),
+              from: LEGACY_STORAGE_DIR,
+              to: changelogCacheDir(),
+              status: r.status,
+              files: r.files,
+              bytes: r.bytes,
+              errors: r.errors,
+            },
+            null,
+            2,
+          ),
+        )
+        .catch(() => undefined);
+    } catch (e) {
+      // 搬不动不能让插件起不来：旧目录还在，这些路径的回退读取仍能用
+      console.error("[workbench] 01 缓存搬迁失败，仍按旧目录工作", e);
+    }
+  }
+
+  /**
+   * 主动注入成品 styles.css。
+   * 动机：Obsidian 只在应用启动/插件启用时读插件 CSS，开发期替换 styles.css 后
+   * 常出现「main.js 已新、界面还是旧 CSS」；本方法保证每次 onload 都拿到当前文件。
+   * 若应用已加载同一份 CSS，会出现两份相同规则——后注入的在后，视觉结果一致。
+   */
+  private async installRuntimeStyles(): Promise<void> {
+    const id = `workbench-runtime-styles-${this.manifest.id}`;
+    document.getElementById(id)?.remove();
+    const base = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    const path = normalizePath(`${base}/styles.css`);
+    try {
+      const css = await this.app.vault.adapter.read(path);
+      if (!css.trim()) return;
+      const style = document.createElement("style");
+      style.id = id;
+      style.textContent = css;
+      document.head.appendChild(style);
+      this.register(() => style.remove());
+    } catch (e) {
+      console.warn("[Workbench] 样式注入失败，回退到 Obsidian 自带加载", e);
+    }
+  }
+
+  /** 日志目录与读写面：统一放插件目录 `cache/logs/`，不碰 data.json、不进仓库根 */
+  private logEnv() {
+    const adapter = this.app.vault.adapter;
+    const base = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    return {
+      dir: `${base}/cache/logs`,
+      adapter: {
+        exists: (p: string) => adapter.exists(p),
+        read: (p: string) => adapter.read(p),
+        write: (p: string, d: string) => adapter.write(p, d),
+        remove: (p: string) => adapter.remove(p),
+        rename: (a: string, b: string) => adapter.rename(a, b),
+        mkdir: (p: string) => adapter.mkdir(p),
+        list: async (p: string) => {
+          const listed = await adapter.list(p);
+          return { files: listed.files, folders: listed.folders };
+        },
+      },
+    };
+  }
+
+  /** 布局自检的装配入口：把 vault 的读写面摘成探针只认的三个成员 */
+  private async runProbe(): Promise<void> {
+    const adapter = this.app.vault.adapter;
+    const configDir = this.app.vault.configDir;
+    const message = await probeLayout({
+      configDir,
+      read: (path) => adapter.read(path),
+      write: (path, data) => adapter.write(path, data),
+    });
+    new Notice(message, 6000);
+    const ribbon = document.querySelector(".wb-ribbon-probe");
+    ribbon?.setAttribute("data-wb-probe-active", isProbeActive() ? "true" : "false");
+  }
+
+  async onunload(): Promise<void> {
+    this.disposeLegacyAliases?.();
+    this.disposeLegacyAliases = null;
+    this.knowledgeRuntime = null;
+    this.disposeLegacyBridge?.();
+    this.disposeLegacyBridge = null;
+    uninstallLogCapture();
+    await flushRuntimeLog();
+    await this.host?.unload();
+    // M3-74：摘掉本插件注册过的全部视图标签页。
+    // Obsidian 不会替插件 detach 自己 registerView 的类型（02 原仓 main.tsx:4497 就是为这个
+    // 补的：只摘 4 个时另外 12 个标签页会残留成空白面板）。这里按 ViewRegistry 的 ids 全遍历，
+    // 新增视图不会再漏；要在 host.unload() 之后摘，让视图的 onClose 还能用到服务。
+    for (const id of this.views.ids()) {
+      try {
+        this.app.workspace.getLeavesOfType(id).forEach((leaf) => leaf.detach());
+      } catch {
+        /* 退出阶段忽略：某个视图 detach 失败不该影响后面的 */
+      }
+    }
+  }
+
+  /** 库事件 → 工作台事件：模块只认那三类，不直接碰 vault.on */
+  private bindVaultEvents(): void {
+    const bus = this.host.bus();
+    const pathOf = (file: TAbstractFile) => file.path;
+
+    this.registerEvent(
+      this.app.vault.on("create", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "create" })),
+    );
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "modify" })),
+    );
+    this.registerEvent(
+      this.app.vault.on("delete", (file) => bus.emit({ type: "file-changed", path: pathOf(file), kind: "delete" })),
+    );
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) =>
+        // M3-51：带上旧路径 —— 两份按路径建的索引（fragIndex / BlockRefIndex）要靠它摘旧条目
+        bus.emit({ type: "file-changed", path: pathOf(file), kind: "rename", oldPath }),
+      ),
+    );
+  }
+
+  /** 跳转：打开某篇笔记并把光标落到第 line 行（0 基）。模块只能通过 navigate 调到它 */
+  private async openAt(path: string, line?: number): Promise<void> {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) {
+      new Notice(`找不到笔记：${path}`);
+      return;
+    }
+    const leaf = this.app.workspace.getLeaf(false);
+    await leaf.openFile(file, { active: true });
+    if (typeof line !== "number") return;
+    const view = leaf.view;
+    if (!(view instanceof MarkdownView)) return;
+    const editor = view.editor;
+    const target = Math.max(0, Math.min(Math.trunc(line), Math.max(0, editor.lineCount() - 1)));
+    const pos = { line: target, ch: 0 };
+    editor.setCursor(pos);
+    editor.scrollIntoView({ from: pos, to: pos }, true);
+  }
+
+  private async openView(
+    viewType: string,
+    opts?: { tab?: string; side?: "main" | "left" | "right" },
+  ): Promise<void> {
+    // 没注册的视图分两种原因，别混成一句"还没接入"：模块被关掉，还是真没接
+    if (!this.views.has(viewType)) {
+      const module = navIndex().get(viewType)?.module;
+      if (module && !this.switches[module]) {
+        new Notice(`${MODULE_LABEL[module]} 模块已关闭：设置 → 工作台 → 模块启用 里打开并重载插件`);
+      } else {
+        console.log(`[workbench] 视图 ${viewType} 还没接入，跳过打开`);
+      }
+      return;
+    }
+    const existing = this.app.workspace.getLeavesOfType(viewType);
+    // 侧栏视图（01/03 的多数面板）要开在侧栏，开成主区页签等于把侧栏面板横着拉满。
+    // 默认落点由导航索引一处定义；opts.side 只给"同一视图两种落点"的少数命令覆盖用。
+    const side = opts?.side ?? navIndex().get(viewType)?.view.side ?? "main";
+    let leaf = existing[0];
+    if (!leaf) {
+      if (side === "right") leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf("tab");
+      else if (side === "left") leaf = this.app.workspace.getLeftLeaf(false) ?? this.app.workspace.getLeaf("tab");
+      else leaf = this.app.workspace.getLeaf("tab");
+    }
+    await leaf.setViewState({ type: viewType, active: true });
+    this.app.workspace.revealLeaf(leaf);
+    this.rememberRecent(viewType);
+    // 落地到指定页签：外壳视图（如链接体检）自己有 selectTab，有就喊一声，没有就停在默认页签
+    if (opts?.tab) {
+      const view = leaf.view as unknown as { selectTab?: (tab: string) => unknown };
+      if (typeof view.selectTab === "function") await view.selectTab(opts.tab);
+    }
+  }
+
+  /** 自检：只报告事实，不修任何东西 */
+  private showSelfCheck(): void {
+    const mods = this.host
+      .registeredIds()
+      .map((id) => {
+        const hit = this.loadMs.find((m) => m.id === id);
+        return `${id}${hit ? ` ${hit.ms}ms` : " 未加载"}`;
+      })
+      .join(" · ");
+    const data = this.store.snapshot();
+    const settingKeys = Object.values(data.modules).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
+    const stateKeys = Object.values(data.state ?? {}).reduce((sum, bag) => sum + Object.keys(bag).length, 0);
+    const viewStats = this.views.stats();
+    const coverage = navCoverage();
+    const off = disabledModules(this.switches);
+    const lines = [
+      `模块：${mods || "无（全部关闭）"}`,
+      `模块开关：${off.length ? `关闭 ${off.map((id) => MODULE_LABEL[id]).join(" / ")}` : "三个全开"}`,
+      `视图：${viewStats.legacy} 个旧 id + ${viewStats.added} 个新增（共 ${this.views.ids().length}）`,
+      `导航：${coverage.inNav}/${coverage.total} 已收录 · 缺 ${coverage.missing.length} · 重复 ${coverage.duplicated.length}`,
+      `设置区：${this.registry.list().length} · 已落盘设置键：${settingKeys}`,
+      `界面状态键：${stateKeys} · 事件订阅：${JSON.stringify(this.host.bus().counts())}`,
+      `旧数据留档：${data._legacy ? "有" : "无"}`,
+    ];
+    new Notice(lines.join("\n"), 10000);
+    console.log("[workbench] 自检\n" + lines.join("\n"));
+  }
+}
