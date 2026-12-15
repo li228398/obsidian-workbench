@@ -25,8 +25,9 @@ const CHAIN_DEPTH = 8;
 /** 历史日志保留的最近条数（超出截断最旧，防止无限膨胀） */
 const HISTORY_MAX = 50;
 
-/** 视图宿主选择器：工作台视图（`data-wb-view` / `.wb-view`）+ legacy 基类（`.hd-owned-view`） */
-const HOST_SELECTOR = "[data-wb-view], .wb-view, .hd-owned-view";
+/** 视图宿主选择器：工作台视图（`data-wb-view` / `.wb-view`）+ legacy 基类（`.hd-owned-view`）
+ *  返工补：卡片工作台 `.vc-cw`、首页 `.vc-home` 未挂旧外壳类名，一并兜底识别。 */
+const HOST_SELECTOR = "[data-wb-view], .wb-view, .hd-owned-view, .vc-cw, .vc-home";
 
 /** 探针落盘所需的最小能力（由装配根从 app.vault 摘出来） */
 export interface ProbeEnv {
@@ -104,6 +105,11 @@ const ZONE_NAME: Record<string, string> = {
   "wb-view": "视图根",
   "wb-view__head": "头卡区",
   "wb-view__body": "列表卡",
+  "vc-cw": "视图根",
+  "vc-home": "视图根",
+  "vc-cw-hero": "头卡",
+  "vc-cw-flow": "卡片流",
+  "vc-home-card": "首页卡片",
 };
 
 /** 命名分区：从根向内；root 层直接用宿主元素 */
@@ -114,19 +120,19 @@ interface ZoneTier {
 }
 
 const NAMED_TIERS: ZoneTier[] = [
-  { key: "head", label: "头卡", selector: ".hd-hcard, .wb-view__head" },
+  { key: "head", label: "头卡", selector: ".hd-hcard, .wb-view__head, .vc-cw-hero, .vc-home-top" },
   { key: "strip", label: "切换行", selector: ".hd-switch-strip" },
   {
     key: "list",
     label: "列表区",
-    selector: ".vc-shell-body, .so-root, .lk-panel, .hdd-board, .hd-card, .hdd-board-list, .wb-view__body",
+    selector: ".vc-shell-body, .so-root, .lk-panel, .hdd-board, .hd-card, .hdd-board-list, .wb-view__body, .vc-cw-flow, .vc-home-card",
   },
   { key: "footer", label: "底栏", selector: ".so-footer" },
 ];
 
 /** 条目级选择器（列表区内的行 / 卡片条目 / 分组容器） */
 const ITEM_SELECTORS =
-  ".hdd-board-card, .hdd-board-list-item, .so-item, .lk-item, .hd-row, .hd-empty, .so-group";
+  ".hdd-board-card, .hdd-board-list-item, .so-item, .lk-item, .hd-row, .hd-empty, .so-group, .vc-cw-card, .vc-home-card";
 
 /** 组件级选择器（头部按钮 / 搜索 / 分段 / 统计瓦片 / 下拉 / 行内控件 / 日历 / 图表等，便于查组件间距） */
 const COMPONENT_SELECTORS = [
@@ -149,6 +155,12 @@ const COMPONENT_SELECTORS = [
   ".so-group__bulk",
   ".hd-select",
   ".wb-stats",
+  ".vc-cw-cross-seg",
+  ".vc-cw-act",
+  ".vc-cw-hero-quick",
+  ".vc-cw-hero-stat",
+  ".vc-cw-nav-sum",
+  ".vc-cw-toolbar",
   "[class*='calendar']",
   "[class*='heat']",
   "[class*='hbar']",

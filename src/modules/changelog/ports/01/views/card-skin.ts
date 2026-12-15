@@ -42,18 +42,18 @@ const CSS = `
     var(--hb-wb-paper);
 }
 
-/* 底材层 · 纸纤维纹（feTurbulence data URI，opacity 4%，盖在底色上不进内容层） */
+/* 底材层 · 纸纤维纹（feTurbulence data URI，opacity 6%，盖在底色上不进内容层） */
 .vc-cw[data-season="spring"]::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.04;
+  opacity: 0.06;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
 }
 body.theme-dark .vc-cw[data-season="spring"]::before {
   mix-blend-mode: screen;
-  opacity: 0.03;
+  opacity: 0.04;
 }
 
 /* 暗色：单独取值不反相（底材换深纸、装饰降对比） */
@@ -118,6 +118,11 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   justify-content: space-between;
   gap: var(--wb-sp-4, 16px);
   flex-wrap: wrap;
+  min-width: 0;
+}
+.vc-cw[data-season="spring"] .vc-cw-hero-body > :first-child {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-title {
   font-family: var(--hb-wb-serif);
@@ -126,22 +131,28 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   color: var(--hb-wb-ink);
   letter-spacing: 0.04em;
 }
-/* 湿边水彩晕：全视图只此一处，标「当前范围」 */
+/* 湿边水彩晕：全视图只此一处，标「当前范围」——加重底色与字色，让选中范围一眼可辨 */
 .vc-cw[data-season="spring"] .vc-cw-hero-scope {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-size: var(--wb-fs-11, 11px);
-  color: var(--hb-wb-ink2);
-  padding: 1px 8px;
+  font-weight: 600;
+  color: var(--hb-wb-accent);
+  padding: 2px 10px;
   border-radius: 999px;
-  background: radial-gradient(130% 150% at 28% 22%, color-mix(in srgb, var(--hb-wb-accent) 18%, transparent), transparent 72%);
+  background: var(--hb-wb-accent-light);
+  margin-top: var(--wb-sp-1, 4px);
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-quick {
   display: flex;
   align-items: center;
-  gap: var(--wb-sp-1, 4px);
+  gap: var(--wb-sp-2, 8px);
+  flex: 0 0 auto;
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-quick .vc-cw-icon-btn {
   color: var(--hb-wb-ink2);
+  min-width: 28px;
+  min-height: 28px;
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-quick .vc-cw-icon-btn:hover {
   color: var(--hb-wb-accent);
@@ -187,6 +198,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
 /* ── 体检行三段（单元一）：k/v 结构，数字等宽 ── */
 .vc-cw[data-season="spring"] .vc-cw-card-cross {
   gap: var(--wb-sp-2, 8px);
+  flex-wrap: wrap;
 }
 .vc-cw[data-season="spring"] .vc-cw-cross-seg {
   display: inline-flex;
@@ -200,7 +212,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   line-height: var(--wb-lh-tight, 1.35);
   cursor: pointer;
   box-shadow: none;
-  max-width: 46%;
+  max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -241,7 +253,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
 .vc-cw[data-season="spring"] .vc-cw-act {
   display: inline-flex;
   align-items: center;
-  gap: var(--wb-sp-1, 4px);
+  gap: var(--wb-sp-2, 8px);
   padding: 2px 6px;
   border: none;
   border-radius: var(--wb-r-chip, 6px);
@@ -266,6 +278,47 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
 .vc-cw[data-season="spring"] .vc-cw-act .vc-cw-act-ico svg {
   width: var(--wb-ico-12, 12px);
   height: var(--wb-ico-12, 12px);
+}
+
+/* ── 卡片节奏：间距收到 8px 主步长；摘要不强行撑 4.2em 高，短摘要不留空缝 ── */
+.vc-cw[data-season="spring"] .vc-cw-card {
+  gap: var(--wb-sp-2, 8px);
+}
+.vc-cw[data-season="spring"] .vc-cw-card-excerpt {
+  min-height: 0;
+}
+
+/* ── 导航选中态：浅春绿底 + 左侧 3px 主色条 + 主色字，当前范围一眼可辨 ── */
+.vc-cw[data-season="spring"] .vc-cw-nav-row.is-active,
+.vc-cw[data-season="spring"] .vc-cw-nav-row.is-nest.is-active > .vc-cw-nav-main {
+  background: var(--hb-wb-accent-light);
+  color: var(--hb-wb-accent);
+  box-shadow: inset 3px 0 0 var(--hb-wb-accent);
+}
+.vc-cw[data-season="spring"] .vc-cw-nav-row.is-active .vc-cw-nav-label,
+.vc-cw[data-season="spring"] .vc-cw-nav-row.is-nest.is-active > .vc-cw-nav-main .vc-cw-nav-label {
+  color: var(--hb-wb-accent);
+  font-weight: 600;
+}
+
+/* 文件夹直属文件预览开关（行内常驻，不藏在右键菜单） */
+.vc-cw[data-season="spring"] .vc-cw-nav-filetoggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--wb-r-chip, 6px);
+  color: var(--hb-wb-ink3);
+  cursor: pointer;
+  flex: none;
+}
+.vc-cw[data-season="spring"] .vc-cw-nav-filetoggle:hover {
+  color: var(--hb-wb-accent);
+  background: var(--hb-wb-accent-light);
+}
+.vc-cw[data-season="spring"] .vc-cw-nav-filetoggle.is-on {
+  color: var(--hb-wb-accent);
 }
 
 /* 移动端：藏细纹理与远山，只留底色与结构 */
@@ -321,7 +374,7 @@ export function buildMountainSvg(): HTMLElement {
 		const p = document.createElementNS(NS, "path");
 		p.setAttribute("d", d);
 		p.setAttribute("fill", fill);
-		p.setAttribute("opacity", String(0.1 + i * 0.04));
+		p.setAttribute("opacity", String(0.15 + i * 0.05));
 		svg.appendChild(p);
 	});
 	wrap.appendChild(svg);

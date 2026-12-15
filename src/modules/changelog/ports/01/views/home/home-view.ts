@@ -104,6 +104,8 @@ export class HomeView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("vc-home");
+		// 探针识别钩子：布局自检按 [data-wb-view] 锁定宿主。
+		root.dataset.wbView = "home";
 		this.daily = null;
 		this.week = null;
 		this.morning = null;

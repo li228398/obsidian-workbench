@@ -383,6 +383,8 @@ export class CardWorkspaceView extends ItemView {
 		this.rootEl = container.createDiv({ cls: "vc-cw" });
 		this.rootEl.dataset.module = "changelog";
 		this.rootEl.dataset.season = "spring";
+		// 探针识别钩子（docs/132 返工）：布局自检按 [data-wb-view] 锁定宿主，缺了它探针报「没找到本插件视图」。
+		this.rootEl.dataset.wbView = "card-workspace";
 		// 数据变更要**同时**标脏索引（否则会一直显示缓存的旧数据）+ 排一次重渲染
 		const onDataChange = () => {
 			this.invalidateItems();
@@ -2552,6 +2554,21 @@ export class CardWorkspaceView extends ItemView {
 				// 用户会读成"这里没有笔记"（2026-10-23 收尾）。
 				main.createSpan({ cls: "vc-cw-nav-count", text: String(this.tagCounts().get(n.value) ?? 0) });
 			}
+			// 文件夹直属文件预览（一级）：行内小开关，替代原先藏在右键「更多…」里的入口。
+			// 直属子夹仍走上面的子节点树；这里只列本文件夹直属 .md，封顶 20 条。
+			if (isFolder) {
+				const fileToggle = main.createSpan({ cls: "vc-cw-nav-filetoggle" });
+				const filesOn = this.folderShowFiles.has(n.value);
+				setIcon(fileToggle, filesOn ? "folder-open" : "file-stack");
+				fileToggle.setAttribute("role", "button");
+				fileToggle.setAttribute("aria-label", filesOn ? "收起此文件夹下的直属文件" : "展开此文件夹下的直属文件");
+				fileToggle.title = filesOn ? "收起直属文件" : "展开直属文件（一级）";
+				fileToggle.classList.toggle("is-on", filesOn);
+				fileToggle.addEventListener("click", (ev) => {
+					ev.stopPropagation();
+					this.toggleFolderFiles(n.value);
+				});
+			}
 			const isActive =
 				this.source.kind === kind && (this.source.value ?? "") === n.value;
 			if (isActive) row.addClass("is-active");
@@ -2611,11 +2628,11 @@ export class CardWorkspaceView extends ItemView {
 					: this.navFolderSelected.get(n.value) ?? [];
 				if (list.length > 0) {
 					const wrap = row.createDiv({ cls: "vc-cw-nav-children vc-cw-nav-files" });
-					for (const it of list.slice(0, 200)) this.renderNavFileRow(wrap, it);
-					if (list.length > 200) {
+					for (const it of list.slice(0, 20)) this.renderNavFileRow(wrap, it);
+					if (list.length > 20) {
 						wrap.createDiv({
 							cls: "vc-cw-nav-empty",
-							text: `还有 ${list.length - 200} 篇未显示`,
+							text: `还有 ${list.length - 20} 篇未显示`,
 						});
 					}
 				}
@@ -3288,7 +3305,7 @@ export class CardWorkspaceView extends ItemView {
 		meta.createSpan({ text: timeLabel(it.mtime) });
 		meta.createSpan({ cls: "vc-cw-dot", text: "·" });
 		meta.createSpan({ text: `${fmtCount(this.plugin.wordScanner?.get(it.path) ?? 0)} 字` });
-		if (it.incompletePct >= 0) {
+		if (it.incompletePct > 0) {
 			meta.createSpan({ cls: "vc-cw-dot", text: "·" });
 			meta.createSpan({ cls: "vc-cw-badge-inc", text: `未完成 ${it.incompletePct}%` });
 		}
@@ -5164,12 +5181,15 @@ function extractExcerpt(content: string, maxLines: number): string {
 		if (!t) continue;
 		if (/^#{1,6}\s/.test(t)) continue; // 跳过标题
 		if (/^[-*_]{3,}$/.test(t)) continue; // 跳过分隔线
-		lines.push(
-			t
-				.replace(/[*_`~]/g, "")
-				.replace(/^[>#\-\s]+/, "")
-				.trim(),
-		);
+		// 跳过纯 dataview 字段行（`归档时间:: 2026-11-27`），不进摘要
+		if (/^[\w一-龥\-]+::\s/.test(t)) continue;
+		const cleaned = t
+			// 剥内联 dataview 字段 `[归档时间:: 2026-11-27]` / `[字段::]`
+			.replace(/\[[^\[\]]*::[^\[\]]*\]/g, "")
+			.replace(/[*_`~]/g, "")
+			.replace(/^[>#\-\s]+/, "")
+			.trim();
+		if (cleaned) lines.push(cleaned);
 		if (lines.length >= maxLines) break;
 	}
 	return lines.join(" ").slice(0, 300);

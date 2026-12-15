@@ -66,7 +66,10 @@ export default class WorkbenchPlugin extends Plugin {
   private loadMs: Array<{ id: string; ms: number }> = [];
   private disposeLegacyBridge: (() => void) | null = null;
   private disposeLegacyAliases: (() => void) | null = null;
+  private disposeLegacyAliasesOutline: (() => void) | null = null;
   private knowledgeRuntime: KnowledgeRuntimeFacade | null = null;
+  /** 03 大纲服务门面：供旧插件 id 点查「是否已启用」（与 02 别名同规格） */
+  private outlineRuntime: unknown = null;
   /** P2：装配根读一次的模块开关；决定建不建模块，不随设置页即时变化（要重载插件） */
   private switches: ModuleSwitches = allModulesEnabled();
 
@@ -186,6 +189,14 @@ export default class WorkbenchPlugin extends Plugin {
       // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
       await outlineServices.ready();
       this.host.register(createOutlineModule(outlineServices));
+      // M3-61 同规格：01 判断「大纲插件装没装」是点查旧 id；合一后该键不存在 → 联动分区误报「去安装」。
+      // 别名只对点查生效；facade 懒取，服务未就绪时读到 null 仍视为未启用。
+      this.outlineRuntime = outlineServices;
+      this.disposeLegacyAliasesOutline = installLegacyPluginAliases(
+        this.app,
+        ["heading-duplicate-detector"],
+        { facade: () => this.outlineRuntime, manifest: this.manifest },
+      );
     }
 
     // 02 的门面与 manifest 同样是装配根造好再交：模块自己看不到 App、也不碰 manifest
@@ -722,6 +733,10 @@ export default class WorkbenchPlugin extends Plugin {
   }
 
   async onunload(): Promise<void> {
+    // 别名代理按安装逆序摘除：先拆后装的 03 代理，再拆 02，避免回退到中间层代理。
+    this.disposeLegacyAliasesOutline?.();
+    this.disposeLegacyAliasesOutline = null;
+    this.outlineRuntime = null;
     this.disposeLegacyAliases?.();
     this.disposeLegacyAliases = null;
     this.knowledgeRuntime = null;
