@@ -230,19 +230,47 @@ export class HomeView extends ItemView {
 				this.openView("meaningless-link-view"),
 			);
 
-			// 三列叙事（等宽三栏，列表行内裸行）
-			const cols = body.createDiv({ cls: "vc-home-mcols" });
-			const colHead = (col: HTMLElement, icon: string, label: string, sub: string): void => {
-				const h = col.createDiv({ cls: "vc-home-mcolhead" });
-				const ci = h.createSpan({ cls: "vc-home-mcolico" });
+			// 三条主线：纵向分组清单（C 方案，替代原三列平铺）。
+			// 三列窄栏每列塞 4 行(main+meta) → 文字挤、杂乱、抓取慢（用户 2026-12-15 拍板 C）。
+			// 改为每条主线一个 section 独占整行：名称左对齐为主角、定量右置为配角，
+			// section 间大留白 + 行间轻分隔 → 层级清楚、5 秒扫完三条主线。
+			const list = body.createDiv({ cls: "vc-home-mlist" });
+			const sectionHead = (
+				host: HTMLElement,
+				idx: number,
+				icon: string,
+				label: string,
+				count: string,
+				run?: () => void,
+			): void => {
+				const h = host.createDiv({ cls: "vc-home-msection-head" });
+				h.dataset.section = String(idx);
+				const ci = h.createSpan({ cls: "vc-home-msection-ico" });
 				setIcon(ci, icon);
-				h.createSpan({ cls: "vc-home-mcollabel", text: label });
-				h.createSpan({ cls: "vc-home-mcolsub", text: sub });
-			};
-			const colRow = (col: HTMLElement, main: string, meta: string, run?: () => void): void => {
-				const r = col.createDiv({ cls: "vc-home-mcolrow" });
+				h.createSpan({ cls: "vc-home-msection-title", text: label });
+				h.createSpan({ cls: "vc-home-msection-count", text: count });
 				if (run) {
-					r.addClass("is-link");
+					const more = h.createSpan({ cls: "vc-home-msection-more", text: "查看 →" });
+					more.setAttribute("role", "button");
+					more.setAttribute("tabindex", "0");
+					more.addEventListener("click", run);
+					more.addEventListener("keydown", (ev) => {
+						if (ev.key !== "Enter" && ev.key !== " ") return;
+						ev.preventDefault();
+						run();
+					});
+				}
+			};
+			const sectionRow = (
+				host: HTMLElement,
+				main: string,
+				meta: string,
+				run?: () => void,
+				tip?: string,
+			): void => {
+				const r = host.createDiv({ cls: "vc-home-mrow" + (run ? " is-link" : "") });
+				if (tip) r.title = tip;
+				if (run) {
 					r.setAttribute("role", "button");
 					r.setAttribute("tabindex", "0");
 					r.addEventListener("click", run);
@@ -252,55 +280,68 @@ export class HomeView extends ItemView {
 						run();
 					});
 				}
-				r.createSpan({ cls: "vc-home-mcolmain", text: main });
-				r.createSpan({ cls: "vc-home-mcolmeta", text: meta });
+				r.createSpan({ cls: "vc-home-mrow-main", text: main });
+				if (meta) r.createSpan({ cls: "vc-home-mrow-meta", text: meta });
+			};
+			const section = (
+				idx: number,
+				icon: string,
+				label: string,
+				count: string,
+				run?: () => void,
+			): HTMLElement => {
+				const s = list.createDiv({ cls: "vc-home-msection" });
+				sectionHead(s, idx, icon, label, count, run);
+				return s.createDiv({ cls: "vc-home-msection-rows" });
 			};
 
-			// 列一：昨天变了什么（01，按幅度降序）
-			const c1 = cols.createDiv({ cls: "vc-home-mcol" });
-			colHead(c1, "pencil-line", "昨天变了什么", d.changedCount ? `${d.changedCount} 篇` : "—");
+			// 主线一：昨天变了什么（01，按幅度降序）
+			const r1 = section(1, "pencil-line", "昨天变了什么", d.changedCount ? `${d.changedCount} 篇` : "—", () =>
+				this.openView("vault-changelog-calendar"),
+			);
 			if (!d.changed.length) {
-				c1.createDiv({ cls: "vc-home-mcolempty", text: "昨天没有文件改动，安静的一天" });
+				r1.createDiv({ cls: "vc-home-mrow-empty", text: "昨天没有文件改动，安静的一天" });
 			} else {
 				for (const f of d.changed.slice(0, MORNING_ROWS)) {
-					colRow(c1, basenameOf(f.path), deltaText(f.delta), () => void this.openPath(f.path));
+					sectionRow(r1, basenameOf(f.path), deltaText(f.delta), () => void this.openPath(f.path), f.path);
 				}
 				if (d.changed.length > MORNING_ROWS) {
-					colRow(
-						c1,
-						`还有 ${d.changed.length - MORNING_ROWS} 篇`,
-						"",
-						() => this.openView("vault-changelog-calendar"),
+					sectionRow(r1, `还有 ${d.changed.length - MORNING_ROWS} 篇`, "", () =>
+						this.openView("vault-changelog-calendar"),
 					);
 				}
 			}
 
-			// 列二：今天该复习什么（02，计数 + 入口；模块未装降级一行）
-			const c2 = cols.createDiv({ cls: "vc-home-mcol" });
-			colHead(c2, "highlighter", "今天该复习什么", d.hlInstalled ? "记忆森林" : "—");
+			// 主线二：今天该复习什么（02，计数 + 入口；模块未装降级一行）
+			const r2 = section(
+				2,
+				"highlighter",
+				"今天该复习什么",
+				d.hlInstalled ? (d.dueReview === null ? "—" : `${d.dueReview} 条到期`) : "—",
+				d.hlInstalled ? () => openHighlightCross(this.app, "review") : undefined,
+			);
 			if (!d.hlInstalled) {
-				c2.createDiv({ cls: "vc-home-mcolempty", text: "未检测到「高亮块」插件，复习数据留空" });
+				r2.createDiv({ cls: "vc-home-mrow-empty", text: "未检测到「高亮块」插件，复习数据留空" });
 			} else {
-				colRow(c2, "到期摘录", d.dueReview === null ? "—" : `${d.dueReview} 条`, d.dueReview === null ? undefined : () => openHighlightCross(this.app, "review"));
-				colRow(c2, "待分配摘录", `${d.hlInbox} 条`, () => openHighlightCross(this.app, "inbox"));
-				colRow(c2, "未解问题", `${d.hlQuestions} 条`, () => openHighlightCross(this.app, "questions"));
+				sectionRow(r2, "到期摘录", d.dueReview === null ? "—" : `${d.dueReview} 条`, d.dueReview === null ? undefined : () => openHighlightCross(this.app, "review"));
+				sectionRow(r2, "待分配摘录", `${d.hlInbox} 条`, () => openHighlightCross(this.app, "inbox"));
+				sectionRow(r2, "未解问题", `${d.hlQuestions} 条`, () => openHighlightCross(this.app, "questions"));
 			}
 
-			// 列三：哪里断了（03，按被引次数降序）
-			const c3 = cols.createDiv({ cls: "vc-home-mcol" });
-			colHead(c3, "unlink", "哪里断了", d.brokenTotal ? `${d.brokenTotal} 个目标` : "—");
+			// 主线三：哪里断了（03，按被引次数降序）
+			const r3 = section(3, "unlink", "哪里断了", d.brokenTotal ? `${d.brokenTotal} 处待修` : "—", () =>
+				this.openView("meaningless-link-view"),
+			);
 			if (!d.brokenTop.length) {
-				c3.createDiv({ cls: "vc-home-mcolempty", text: "没有断链，全库链接都健康" });
+				r3.createDiv({ cls: "vc-home-mrow-empty", text: "没有断链，全库链接都健康" });
 			} else {
 				for (const b of d.brokenTop.slice(0, MORNING_ROWS)) {
-					colRow(c3, b.name, `被引 ${b.refs} 次`, () => this.openView("meaningless-link-view"));
+					// b.name 是 wiki 目标原文（可能带长路径），正文显 basename，完整目标放 title。
+					sectionRow(r3, basenameOf(b.name), `被引 ${b.refs} 次`, () => this.openView("meaningless-link-view"), b.name);
 				}
 				if (d.brokenTop.length > MORNING_ROWS) {
-					colRow(
-						c3,
-						`还有 ${d.brokenTop.length - MORNING_ROWS} 条`,
-						"",
-						() => this.openView("meaningless-link-view"),
+					sectionRow(r3, `还有 ${d.brokenTop.length - MORNING_ROWS} 条`, "", () =>
+						this.openView("meaningless-link-view"),
 					);
 				}
 			}

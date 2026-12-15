@@ -1646,3 +1646,157 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* ===== 晨报列布局·唯一终态收口（2026-12-15 首页修复）=====
+ * 病史：.vc-home-mcolmain/meta 在本文件 1184/1402/1420 三处 + src/styles/views.css 一处，
+ * 共四次定义互相盖。特异性压过加载顺序 → views.css 的 nowrap 救不回本文件 (0,2,0) 的
+ * white-space:normal；叠加 main/meta 各 flex:1 1 100% → 每条占两行，第三列爆屏。
+ * 本段置于文件末尾、用同等 (0,2,0) 特异性后定义覆盖前面全部：一行内 main 主 + meta 次，
+ * main 单行省略、meta 不换行。配套：断链名已走 basenameOf，完整路径放 title。
+ * 铁律：改晨报列行布局只改这一段，别再散到上面几处，否则又多一个打架源。 */
+.vc-home .vc-home-mcolrow {
+	flex-wrap: nowrap;
+	align-items: baseline;
+}
+.vc-home .vc-home-mcolmain {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: block;
+	-webkit-line-clamp: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-home .vc-home-mcolmeta {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	overflow: visible;
+	text-align: right;
+	margin-left: var(--p01-vc-space-8);
+}
+
+/* ===== 晨报 C 方案·纵向分组清单（2026-12-15 用户拍板 C）=====
+ * 病史：三列窄栏每列塞 4 行 → 文字挤、副标语义不一、抓取慢（用户原话）。
+ * C 方案换骨架：三条主线各占整行 section，名称左为主角、定量右为配角，组间大留白。
+ * 用全新前缀 vc-home-mlist/msection/mrow 隔离旧 .vc-home-mcol* 四处打架定义——
+ * 旧段已无 DOM 命中（保留仅为兼容历史快照），新清单只认本段；勿再往旧段打补丁。 */
+.vc-home .vc-home-mlist {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-12);
+}
+.vc-home .vc-home-msection {
+	min-width: 0;
+}
+/* 组头：图标 + 标题 + 计数徽章 + 查看入口，一行排开、底部实线分层 */
+.vc-home .vc-home-msection-head {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+	padding-bottom: var(--p01-vc-space-6);
+	border-bottom: 1px solid var(--vh-line);
+}
+.vc-home .vc-home-msection-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 16px;
+	height: 16px;
+	padding: var(--p01-vc-space-2);
+	box-sizing: content-box;
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home .vc-home-msection-ico svg {
+	width: 14px;
+	height: 14px;
+}
+/* 三识别色沿用夏配方（鼠尾草/陶土/湖蓝），仅作标识不作强调面 */
+.vc-home .vc-home-msection[data-section="1"] .vc-home-msection-ico {
+	color: var(--vh-accent);
+	background: color-mix(in srgb, var(--vh-accent) 12%, transparent);
+}
+.vc-home .vc-home-msection[data-section="2"] .vc-home-msection-ico {
+	color: var(--vh-clay);
+	background: color-mix(in srgb, var(--vh-clay) 12%, transparent);
+}
+.vc-home .vc-home-msection[data-section="3"] .vc-home-msection-ico {
+	color: color-mix(in srgb, var(--vh-deep) 70%, var(--vh-lake));
+	background: color-mix(in srgb, var(--vh-lake) 18%, transparent);
+}
+.vc-home .vc-home-msection-title {
+	font-family: var(--p01-vc-serif);
+	font-weight: 700;
+	font-size: 14px;
+	color: var(--vh-ink);
+	white-space: nowrap;
+}
+.vc-home .vc-home-msection-count {
+	font-family: var(--vh-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--vh-line) 35%, transparent);
+	padding: 1px var(--p01-vc-space-6);
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home .vc-home-msection-more {
+	margin-inline-start: auto;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--vh-deep);
+	cursor: pointer;
+}
+.vc-home .vc-home-msection-more:hover {
+	text-decoration: underline;
+}
+/* 行：名称左（整行宽，不再挤）、定量右（等宽弱化），行间细分隔 */
+.vc-home .vc-home-msection-rows {
+	padding-top: var(--p01-vc-space-4);
+}
+.vc-home .vc-home-mrow {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--p01-vc-space-8);
+	min-width: 0;
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-2);
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home .vc-home-mrow + .vc-home-mrow {
+	border-top: 1px dashed var(--vh-line);
+}
+.vc-home .vc-home-mrow.is-link {
+	cursor: pointer;
+}
+.vc-home .vc-home-mrow.is-link:hover {
+	background: color-mix(in srgb, var(--vh-accent-soft) 45%, transparent);
+}
+.vc-home .vc-home-mrow.is-link:focus-visible {
+	outline: 2px solid var(--vh-accent);
+	outline-offset: -1px;
+}
+.vc-home .vc-home-mrow-main {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-home .vc-home-mrow-meta {
+	flex: 0 0 auto;
+	font-family: var(--vh-font-num);
+	font-variant-numeric: tabular-nums;
+	/* 定量是要抓的关键信息，比注释亮一档（text-muted 而非 faint），别虚到看不清 */
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+.vc-home .vc-home-mrow-empty {
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-2);
+	font-size: 12px;
+	color: var(--text-faint);
+}
+
