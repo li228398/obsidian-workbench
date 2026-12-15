@@ -1,0 +1,24 @@
+P5-b 集市与工坊 emoji 清底，向导块与卡头信息层次收口
+
+一、批量换（两文件 157 处）
+market.tsx 与 workshop.tsx 的 JSX 文本 emoji 全换线性图标：
+- 集市：引导三步、方向行、卡片来源徽片、绑定徽片、剩余块 chip、菜单项图标
+- 工坊：材料选择、拼接队列、产物行、文档行、菜单项图标
+JSX 里的图标统一 12/13px；字符串位（setTitle / Notice / title / placeholder）只去符号。
+icon="…"、badge="…"、<UiIcon emoji>、以及只剩 emoji 的字符串值（映射键）一律保留，渲染时过 UiIcon。
+Icons.tsx 补 💾 → save。
+
+二、集市向导块（信息层次 + 交互）
+- 主视觉由 22px emoji（🚀/🎉/①②③）改为 26px 蜜橘图标砖（rocket / trophy），与卡头徽片同形（圆角 9、14% 底）。
+- 三步胶囊的 '✅ '/'▶ ' 字符改为 check / chevron-right 图标（11px），与胶囊文字同基线。
+- 删 PanelHeader 副标题「选料定方向 → 绑文章 → 写进正文（三段式闭环）」——它与紧邻下方的三步胶囊重复，白占一行首屏高度。
+
+三、三处行内符号
+- 方向行「📄 / ⚠」→ file-text / alert-triangle
+- 卡片绑定徽片「📄 文件名」→ file-text 11px
+- 剩余块「✅ / ○」→ check-circle-2 / circle
+- 卡片正文的方向后缀「 🧭」→「 方向 · 」
+- 工坊「加入拼接队列」按钮「＋ / ✓」→ plus / check（13px，两态同尺寸，按钮宽度不再跳动）
+保留「⤵ 跟随」箭头字符：它表示继承关系，不是状态。
+
+main.js 3,190,630 → 3,193,895；styles.css 未变。

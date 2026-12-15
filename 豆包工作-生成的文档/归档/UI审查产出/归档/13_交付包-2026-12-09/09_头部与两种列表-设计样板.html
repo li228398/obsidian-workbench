@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>09 · 头部与两种列表 · 设计样板（342px 实宽）</title>
+<style>
+  :root{
+    --paper:#F6F4EE; --surface:#FBFAF6; --ink:#2B2B28; --ink2:#5C5A53; --ink3:#8C897F;
+    --line:#E2DED3; --line-soft:#ECE8DE; --accent:#4F7490; --accent-deep:#3F5F79;
+    --ok:#4A7A5A; --warn:#8A6A3A; --bad:#8E4A4A;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font:14px/1.6 "PingFang SC","Microsoft YaHei","Source Han Sans SC",system-ui,sans-serif;}
+  .page{max-width:1180px;margin:0 auto;padding:40px 28px 72px}
+  h1{font-size:23px;font-weight:650;margin:0 0 6px;letter-spacing:.01em}
+  .sub{color:var(--ink3);font-size:12.5px;margin-bottom:26px}
+  h2{font-size:16px;font-weight:650;margin:38px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+  h3{font-size:13.5px;font-weight:650;margin:22px 0 8px;color:var(--ink)}
+  p{font-size:13px;color:var(--ink2);margin:8px 0}
+  code{font-family:var(--mono);font-size:11.5px;background:#EFEBE0;border-radius:3px;padding:1px 4px;color:#4A463C}
+  .row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+  .col{flex:0 0 auto}
+  .cap{font-size:11.5px;color:var(--ink3);margin:8px 0 0;max-width:342px}
+  .cap b{color:var(--ink2);font-weight:600}
+
+  /* ===== 342px 侧栏画框 ===== */
+  .frame{width:342px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+         padding:10px;box-shadow:0 1px 2px rgba(38,62,80,.05)}
+  .frame.tight{padding:0}
+  .badmark{outline:2px solid #C98A8A;outline-offset:2px;border-radius:4px}
+
+  /* ===== 头部卡（目标形态） ===== */
+  .head{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ico main acts";
+        align-items:center;gap:0 8px;padding:9px 10px;min-height:52px}
+  .head .ico{grid-area:ico;display:flex;align-items:center;justify-content:center;width:18px;color:var(--accent)}
+  .head .ico svg{width:17px;height:17px}
+  .head .main{grid-area:main;min-width:0}
+  .head .acts{grid-area:acts;display:flex;align-items:center;gap:2px}
+  .tline{display:flex;align-items:center;gap:8px;min-width:0}
+  .title{font-size:14px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+  .sum{font-size:11.5px;color:var(--ink3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .abtn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+        border:0;background:transparent;border-radius:4px;color:var(--ink3);cursor:pointer}
+  .abtn:hover{background:rgba(0,0,0,.05);color:var(--ink)}
+  .abtn svg{width:14px;height:14px}
+
+  /* 模式钮：一颗，只显示当前，下划线 + 折角 */
+  .mode{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 1px;
+        border:0;border-bottom:1.5px solid var(--accent);background:transparent;
+        color:var(--accent-deep);font:600 11.5px/1 inherit;cursor:pointer;white-space:nowrap}
+  .mode .cg{width:9px;height:9px;opacity:.75}
+  .mode:hover{background:rgba(79,116,144,.08)}
+
+  /* 卡体（仅展开时） */
+  .body{border-top:1px solid var(--line-soft);padding:8px 10px 9px}
+  .search{display:flex;align-items:center;gap:7px;height:28px;padding:0 9px;border:1px solid var(--line);
+          border-radius:6px;background:#fff;color:var(--ink3);font-size:12px}
+  .search svg{width:13px;height:13px;flex:0 0 auto}
+  .tools{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--ink3);min-width:0}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:4px;
+        border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:11.5px;white-space:nowrap}
+  .chip .cg{width:9px;height:9px;opacity:.7}
+  .chip.on{border-color:var(--accent);color:var(--accent-deep);background:rgba(79,116,144,.07)}
+  .tools .grow{flex:1 1 auto;min-width:0}
+  .tools .tail{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink3)}
+
+  /* ===== 列表 A：分组列表（单层级） ===== */
+  .gl{padding:4px 2px}
+  .gl-group{border-radius:7px;overflow:hidden;background:#fff;border:1px solid var(--line-soft);margin-bottom:6px}
+  .gl-head{display:grid;grid-template-columns:12px 14px 1fr auto;align-items:center;gap:0 7px;
+           min-height:32px;padding:5px 9px 5px 7px;background:#F1F0EA}
+  .gl-head .cg{width:11px;height:11px;color:var(--ink3)}
+  .gl-head .fico{width:14px;height:14px;color:var(--accent)}
+  .gl-name{font-size:12.5px;font-weight:650;line-height:1.35;color:var(--ink);
+           display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .gl-count{font:600 10.5px/1 inherit;color:var(--ink2);background:rgba(0,0,0,.06);border-radius:9px;padding:3px 6px}
+  .gl-body{padding:0}
+  .li{display:grid;grid-template-columns:1fr auto;align-items:start;gap:0 8px;
+      min-height:44px;padding:7px 9px 8px 13px;border-top:1px solid var(--line-soft)}
+  .li:first-child{border-top:0}
+  .li:hover{background:#FAF9F4}
+  .li-title{font-size:12.5px;font-weight:500;line-height:1.45;color:var(--ink);
+            display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .li-meta{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:10.5px;color:var(--ink3);
+           font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+  .pill{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 5px;border-radius:8px;
+        border:1px solid rgba(142,74,74,.35);background:rgba(142,74,74,.06);color:#8E4A4A;
+        font:600 10px/1 inherit;flex:0 0 auto}
+  .li-acts{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .12s}
+  .li:hover .li-acts{opacity:1}
+
+  /* ===== 列表 B：大纲树（多层级） ===== */
+  .tl{padding:2px 2px 6px;font-size:12.5px}
+  .tl-row{display:grid;grid-template-columns:12px 14px 1fr auto;align-items:center;gap:0 6px;
+          min-height:28px;padding:2px 8px 2px 2px;border-radius:4px;position:relative}
+  .tl-row:hover{background:#F1F0EA}
+  .tl-row .cg{width:10px;height:10px;color:var(--ink3)}
+  .tl-row .fico{width:13px;height:13px;color:var(--accent);opacity:.9}
+  .tl-row .txt{min-width:0;font-size:12.5px;line-height:1.4;
+               display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tl-row .num{font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tl-branch{position:relative;margin-left:8px;padding-left:9px;border-left:1px solid #DFDACE}
+  .tl-branch > .tl-row::before{content:"";position:absolute;left:-9px;top:14px;width:7px;height:1px;background:#DFDACE}
+  .tl-lv{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;
+         margin-right:5px;border-radius:3px;font:600 9.5px/1 inherit;color:#6E5B50;
+         background:rgba(110,91,80,.10);border:1px solid rgba(110,91,80,.26);vertical-align:1px}
+
+  /* ===== 顶部分段控件（旧形态，用来对照） ===== */
+  .seg2{display:flex;width:100%;max-width:340px;height:26px;border:1px solid var(--line);
+        border-radius:8px;overflow:hidden}
+  .seg2 span{flex:1 1 0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--ink3)}
+  .seg2 span.on{background:var(--accent);color:#fff;font-weight:700}
+  .native{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 8px;
+          border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12px;color:var(--ink2);width:100%}
+  .native .cut{color:#8E4A4A}
+  .native .mini{display:flex;align-items:center;gap:4px}
+
+  /* ===== 表格 ===== */
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#EFEBE0;font-weight:650;font-size:12px}
+  td code{font-size:11px}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:9px;border:1px solid;line-height:1.6}
+  .t-bad{color:var(--bad);border-color:#E0C6C6;background:#F8EFEF}
+  .t-ok{color:var(--ok);border-color:#C6DACD;background:#EFF5F0}
+  .t-warn{color:var(--warn);border-color:#E2D3B4;background:#FAF4E7}
+  ul{margin:8px 0;padding-left:20px} li{font-size:12.5px;color:var(--ink2);margin:4px 0}
+  ol{margin:8px 0;padding-left:22px} ol li{font-size:13px;color:var(--ink2);margin:6px 0}
+  .note{background:#FBF7EC;border-left:3px solid #D9C48C;padding:10px 13px;border-radius:0 6px 6px 0;
+        font-size:12.5px;color:#4B4433;margin:14px 0}
+  .foot{margin-top:44px;color:var(--ink3);font-size:11.5px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>头部与两种列表 · 设计样板</h1>
+<div class="sub">342px 真实侧栏宽度 · 口径 2026-12-09 · 用于拍板后再改码，不是已实现的样子</div>
+
+<div class="note">
+<b>先说三个结论。</b>　①双生视图不是「三个并排的分段」，是<b>一颗只显示当前值的模式钮</b>（文字 + 下划线 + 折角），点开才列出其他模式。
+②单层级 / 多层级这两种列表，我建议叫<b>「分组列表」</b>和<b>「大纲树」</b>，代码名 <code>hd-group-list</code> / <code>hd-tree-list</code>。
+③叶子行右边那一堆（同名 2 条 + 忽略）不该占半行：徽标进标题后的第二行，动作收进 hover，标题才能占满宽。
+</div>
+
+<h2>一、现在为什么乱（按你的四张实拍量）</h2>
+<table>
+  <thead><tr><th style="width:15%">症状</th><th style="width:30%">实测</th><th style="width:30%">真因</th><th>修法</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>第一个按钮被裁成「按」</td>
+      <td>短书籍卡体是两个原生 <code>&lt;select&gt;</code>；第一个宽 44px、内容「按作者」</td>
+      <td>原生 select 不会按内容收缩，宽度由栅格给；文字溢出直接被切，不是省略号</td>
+      <td>两个 select 都换成<b>一颗文字 chip</b>（`排序 书名 ⌄`），宽度由文字决定；或整体收进 ⋯</td>
+    </tr>
+    <tr>
+      <td>下拉箭头离「书籍」很远</td>
+      <td>第二个 select 宽约 130px，文字靠左、箭头贴最右</td>
+      <td>同上是原生控件：箭头位置由控件宽决定，不是由文字决定</td>
+      <td>chip 内部 <code>justify-content:space-between</code> 但宽度 <code>fit-content</code>，箭头永远贴文字右侧 4px</td>
+    </tr>
+    <tr>
+      <td>标题只剩「作」一个字</td>
+      <td>作者汇总收起的卡头：seg(约 132px) + icon 18 + 4 颗按钮 96 + 间距 = 已超 342</td>
+      <td>卡头里同时塞了「模式 3 段 + 身份 + 5 个动作」，先挤死的就是标题</td>
+      <td>模式收成 1 颗（约 64px），卡头只留「图标 + 标题 + 摘要」+ 2 颗图标 + ⋯，标题永久保留</td>
+    </tr>
+    <tr>
+      <td>列表间距太大</td>
+      <td>短书籍：组卡 padding 10 + 组间距 8 + 条目行高 40，视觉每屏只能放 5 组</td>
+      <td>三处内距叠加，且组卡还带描边卡片感</td>
+      <td>组头 32 / 条目 44（两行时）/ 组间距 6；条目分隔用 1px 发丝 + 12px 内缩，不再画整卡</td>
+    </tr>
+    <tr>
+      <td>叶子名很短就省略</td>
+      <td>右侧「同名 2 条」pill 46px + 「忽略」28px + 间距 = 约 84px，接近半行</td>
+      <td>动作与徽标都是常显、且占独立列</td>
+      <td>徽标挪到第二行元信息里；「忽略」改为 hover 才出现的 24px ⋯；标题独享整行，两行截断</td>
+    </tr>
+    <tr>
+      <td>书籍大纲「没变化」</td>
+      <td>当前书模式仍是：整卡描边 + 蓝色左条 + 每行 40px，和短书籍两套几何</td>
+      <td>它走的是「总览卡片」那套代码，没接套一也没接套二</td>
+      <td>归到<b>大纲树</b>：无卡片底色、28px 行、肘线、篇行为折叠行</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>二、头部卡：一行身份 + 一行内容，永远不超过两行</h2>
+<p>卡头只回答「我是谁、有多少」，不承担任何切换与筛选。切模式、搜索、排序全部下沉到卡体（展开时才出现），卡片收起后<b>只剩一行 52px</b>。</p>
+
+<div class="row">
+  <div class="col">
+    <div class="frame">
+      <div class="head">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9l1.6 2H19a1 1 0 0 1 1 1v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/></svg></span>
+        <span class="main">
+          <span class="tline">
+            <span class="title">短书籍</span>
+            <button class="mode">按书名 <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+          </span>
+          <span class="sum">125 条 · 已标记 0 · 忽略 3</span>
+        </span>
+        <span class="acts">
+          <button class="abtn" title="展开全部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg></button>
+          <button class="abtn" title="收起全部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></svg></button>
+          <button class="abtn" title="更多"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </span>
+      </div>
+      <div class="body">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          搜索书名 / 作者 / 文档
+        </div>
+        <div class="tools">
+          <span class="chip">排序 书名 <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="chip">分组 来源 <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="grow"></span>
+          <span class="tail">3047 字</span>
+        </div>
+      </div>
+    </div>
+    <p class="cap"><b>短书籍（展开）</b>：模式钮只在真有两种「看法」时才出现，短书籍没有双生，所以不放；排序/分组是筛选，做成 fit-content 的 chip，箭头贴文字。</p>
+  </div>
+
+  <div class="col">
+    <div class="frame">
+      <div class="head">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 7.2a3 3 0 0 1 0 5.6M17.6 19c-.2-1.6-.7-3-1.5-4"/></svg></span>
+        <span class="main">
+          <span class="tline">
+            <span class="title">作者汇总</span>
+            <button class="mode">按作者 <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+          </span>
+          <span class="sum">12 位 · 180 篇 · 合著 4 篇</span>
+        </span>
+        <span class="acts">
+          <button class="abtn" title="展开全部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg></button>
+          <button class="abtn" title="收起全部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></svg></button>
+          <button class="abtn" title="更多"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </span>
+      </div>
+    </div>
+    <p class="cap"><b>作者汇总（收起）</b>：一行 52px。模式钮占 64px（原分段占 132），标题完整；摘要右侧数字保持等宽。</p>
+    <div style="height:14px"></div>
+    <div class="frame">
+      <div class="head">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H9l1.6 2H19a1 1 0 0 1 1 1v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/></svg></span>
+        <span class="main">
+          <span class="tline">
+            <span class="title">书籍大纲</span>
+            <button class="mode">当前书 <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+          </span>
+          <span class="sum">7 篇 · 25 节 · 1.9 万字</span>
+        </span>
+        <span class="acts">
+          <button class="abtn" title="收藏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 9.7l5.4-.8z"/></svg></button>
+          <button class="abtn" title="编辑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16z"/></svg></button>
+          <button class="abtn" title="更多"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </span>
+      </div>
+    </div>
+    <p class="cap"><b>书籍大纲（收起）</b>：三种模式里必有一项，模式钮写「当前书」；那枚原生 select（选篇）下沉到卡体，和搜索同一行。</p>
+  </div>
+</div>
+
+<h3>模式钮 vs 现在的分段：一眼看出差在哪</h3>
+<div class="row">
+  <div class="col">
+    <div class="cap" style="margin:0 0 6px"><b>旧</b>：三段常显，132px，占掉标题的空间，且像一排按钮</div>
+    <div class="frame tight" style="padding:10px"><div class="seg2"><span class="on">作者</span><span>领域</span><span>日期</span></div></div>
+  </div>
+  <div class="col">
+    <div class="cap" style="margin:0 0 6px"><b>新</b>：一颗，只显示当前值，下划线是「我正在按这个看」，折角是「可换」</div>
+    <div class="frame tight" style="padding:10px">
+      <button class="mode">按作者 <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+  </div>
+  <div class="col" style="flex:1 1 320px;min-width:280px">
+    <p style="margin-top:0"><b>为什么是下划线而不是底色块：</b>底色块（含圆角实底）是「动作按钮」的语法；下划线是「当前页签」的语法。双生视图是<b>页签</b>，不是动作。</p>
+    <p><b>为什么必须带「按」字：</b>「作者」单看像一个人名或一个筛选项；「按作者」明确是分组口径，和「按领域 / 按日期」成一组语义。</p>
+    <p><b>为什么折角不放进按钮内右侧、而要贴文字：</b>贴文字 → 读作一个整体；靠右 → 读作「一个空输入框的下拉」。</p>
+  </div>
+</div>
+
+<h2>三、两种列表：先给它们起名字</h2>
+<table>
+  <thead><tr><th style="width:18%">中文名</th><th style="width:22%">类名</th><th style="width:22%">结构</th><th>用在哪</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>分组列表</b>（单层级）</td>
+      <td><code>hd-group-list</code></td>
+      <td>组头（可折叠）+ 组内条目，最多 2 层</td>
+      <td>短书籍（按书名/来源分组）、作者汇总（按作者/领域/日期分组）、重复浏览器（按标题分组）</td>
+    </tr>
+    <tr>
+      <td><b>大纲树</b>（多层级）</td>
+      <td><code>hd-tree-list</code></td>
+      <td>任意深度，竖线 + 肘线，行内可折叠</td>
+      <td>书籍大纲（篇 → 章 → 节）、浮动目录、标签树</td>
+    </tr>
+  </tbody>
+</table>
+<p>命名规则：<b>「列表」只描述几何，不描述业务</b>。业务差异靠 <code>data-*</code> 变体（<code>data-tone</code> / <code>data-size</code> / <code>data-density</code>），不靠复制类名 —— 否则第三个视图又要写第三份。</p>
+
+<h2>四、分组列表（单层级）几何</h2>
+<div class="row">
+  <div class="col">
+    <div class="frame tight" style="padding:10px">
+      <div class="gl">
+        <div class="gl-group">
+          <div class="gl-head">
+            <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/></svg>
+            <span class="gl-name">10.1.1 中国西欧央地关系研究 — 一个很长很长的分组名用来验证两行截断</span>
+            <span class="gl-count">1 条</span>
+          </div>
+          <div class="gl-body">
+            <div class="li">
+              <div>
+                <div class="li-title">《【地区主义】地区主义的两种面孔：中央与地方的权力再分配》</div>
+                <div class="li-meta">第 81 行 · 3047 字 <span class="pill">同名 2 条</span></div>
+              </div>
+              <div class="li-acts">
+                <button class="abtn" title="更多"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+              </div>
+            </div>
+            <div class="li">
+              <div>
+                <div class="li-title">《地区主义与民族国家：一个理论综述》</div>
+                <div class="li-meta">第 12 行 · 812 字</div>
+              </div>
+              <div class="li-acts">
+                <button class="abtn" title="更多"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="gl-group">
+          <div class="gl-head">
+            <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>
+            <svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/></svg>
+            <span class="gl-name">10.1.8 地区制（A）1 万，0</span>
+            <span class="gl-count">1 条</span>
+          </div>
+        </div>
+        <div class="gl-group">
+          <div class="gl-head">
+            <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>
+            <svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/></svg>
+            <span class="gl-name">10.3.8 苏联民族</span>
+            <span class="gl-count">1 条</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="cap"><b>前后对比</b>：组的深色封面改成浅底 + 发丝（深色块在 342px 里像按钮，连排 5 个就把列表读成按钮墙）；组名两行截断；条目两行标题 + 元信息。</p>
+  </div>
+  <div class="col" style="flex:1 1 380px;min-width:320px">
+    <table>
+      <thead><tr><th>位置</th><th>尺寸</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr><td>组头高</td><td>32（单行）/ ≤52（两行名）</td><td>两行名时不强行压成一行，宁可组头长高，也不要「10.1.1 中国西欧央地关系研…」</td></tr>
+        <tr><td>组间距</td><td>6</td><td>原来是 8 卡间 + 10 内距；改 6 后一屏多一组，仍能分清组界</td></tr>
+        <tr><td>条目高</td><td>≥44（两行）</td><td>44 = 两行 12.5/1.45 + 元信息 10.5，正好在 44–46 命中区内</td></tr>
+        <tr><td>条目分隔</td><td>1px 发丝，左内缩 13</td><td>不画整卡就不需要圆角与阴影；发丝只到文字左缘，读起来是「同一组里的行」</td></tr>
+        <tr><td>标题宽</td><td>整行（右侧不留常驻列）</td><td>动作改成 hover 的 24px ⋯，标题宽度从 ~200px 提到 ~290px</td></tr>
+        <tr><td>徽标位</td><td>第二行元信息里</td><td>「同名 2 条」是状态注释，不是动作；跟在字数后面读得通，也不抢标题</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2>五、大纲树（多层级）几何</h2>
+<div class="row">
+  <div class="col">
+    <div class="frame tight" style="padding:10px">
+      <div class="tl">
+        <div class="tl-row">
+          <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+          <svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/></svg>
+          <span class="txt">260726 高亮块</span>
+          <span class="num">17 节 · 8852 字</span>
+        </div>
+        <div class="tl-branch">
+          <div class="tl-row">
+            <span></span><span class="tl-lv">H1</span>
+            <span class="txt">高亮块插件的交互骨架</span>
+            <span class="num">1204</span>
+          </div>
+          <div class="tl-branch">
+            <div class="tl-row">
+              <span></span><span class="tl-lv">H2</span>
+              <span class="txt">卡片三档版式与密度变体：从 compact 到 hero 的取舍</span>
+              <span class="num">486</span>
+            </div>
+            <div class="tl-row">
+              <span></span><span class="tl-lv">H3</span>
+              <span class="txt">为什么不再新增类名</span>
+              <span class="num">132</span>
+            </div>
+          </div>
+        </div>
+        <div class="tl-row">
+          <svg class="cg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>
+          <svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h8l4 4v12H6z"/><path d="M14 4v4h4"/></svg>
+          <span class="txt">260727 高亮块</span>
+          <span class="num">2 节 · 1121 字</span>
+        </div>
+      </div>
+    </div>
+    <p class="cap"><b>大纲树</b>：篇行＝折叠行（caret + 文件名 + 节数/字数），章行带 15×15 等级徽标，肘线横指行首；<b>没有卡片底色</b>，只有 hover 行底。</p>
+  </div>
+  <div class="col" style="flex:1 1 380px;min-width:320px">
+    <table>
+      <thead><tr><th>位置</th><th>尺寸</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr><td>行高</td><td>28（单行）/ ≤44（两行）</td><td>树的密度必须高于分组列表，否则「层级」反而被块感吃掉</td></tr>
+        <tr><td>缩进</td><td>每层 +9（竖线 1 + 内距 8）</td><td>竖线在容器上画一条；行 <code>::before</code> 画 7×1 肘线，<code>top:14</code> 落在行首中线</td></tr>
+        <tr><td>标题</td><td>1–2 行，<code>-webkit-line-clamp:2</code></td><td>长标题（「…：从 compact 到 hero 的取舍」）两行比截一半更有用</td></tr>
+        <tr><td>右侧</td><td>只放字数，10.5 muted</td><td>行内不放动作；动作在 hover 时以 ⋯ 出现在字数左侧</td></tr>
+        <tr><td>篇行</td><td>无左边条、无整卡</td><td>蓝色左条在 7 篇连排时变成 7 根装饰柱，且与「这里有层级」的肘线语义打架</td></tr>
+      </tbody>
+    </table>
+    <p class="cap" style="max-width:none"><b>与总览的关系</b>：书籍总览（全库所有书）仍可用卡片流；一旦进入「当前书 / 单本」，就是大纲树。两者不共用几何，但共用 token 与行内元素（caret / 等级徽标 / 字数）。</p>
+  </div>
+</div>
+
+<h2>六、落地顺序（改码时按这个来，不并行）</h2>
+<ol>
+  <li><b>头部先定型</b>：卡头固定三列（图标 / 身份 / 动作），身份区只允许「标题 + 模式钮」+ 一行摘要。任何新东西一律进卡体。验收：342px 下标题 4 个字完整、摘要不折行。</li>
+  <li><b>模式钮替掉分段</b>：`kit.modeSwitch()` 一颗（文字 + 下划线 + 折角），点开菜单列其余模式，当前项打勾；作者汇总先换，书籍大纲随后。</li>
+  <li><b>短书籍两个 select 换 chip</b>：`kit.filterChip()`，fit-content、箭头贴文字、宽度 ≤110px；放不进一行就整体挪进 ⋯。</li>
+  <li><b>分组列表收紧</b>：组头 32 起、条目 44、组间距 6、标题两行、徽标进元信息行、动作 hover——短书籍 → 作者汇总 → 重复浏览器。</li>
+  <li><b>大纲树落地</b>：书籍大纲「当前书」先去卡片化（去描边/去左条/行高 28），再接肘线与等级徽标。</li>
+  <li><b>最后复拍</b>：342px 三张（分组列表 / 分组列表展开 / 大纲树），与样板逐项对；不一致就改代码，不改样板。</li>
+</ol>
+
+<div class="note">
+<b>需要你拍板的三件事</b>　①模式钮用「按作者 ⌄」这种单枚下划线式，还是要我保留「三段常显」但改成分段（我更建议前者，标题才活得下来）。
+②分组列表要不要去掉深色封面组头（样板里改成了浅底 + 发丝；深色块在 342px 窄栏里更像按钮）。
+③「忽略」这类单条动作，接受 hover 才出现吗（触屏上我会保留常显，只把字号压到 10.5）。
+</div>
+
+<div class="foot">
+样板为 342px 真实宽度画框，尺寸按 4 的节奏（28/32/44/52）。目的：先定几何与语法，再改 CSS；样板与代码冲突时以本页口径为准，改完再回填 07/08 两份报告。
+</div>
+
+</div>
+</body>
+</html>

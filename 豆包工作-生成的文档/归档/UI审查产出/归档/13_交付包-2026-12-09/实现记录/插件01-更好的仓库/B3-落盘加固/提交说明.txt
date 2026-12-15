@@ -1,0 +1,24 @@
+P01 B-3 落盘加固
+
+一、新增 core/atomic-write.ts
+writeTextAtomic / writeJsonAtomic：tmp → rename，带读回 JSON 校验；
+rename 抛错或适配器无 rename 时退回覆盖写 + 校验（3 次）；能力逐项探测。
+只用于插件数据目录，vault 内 .md 不走（避免 Obsidian 看到删除+新建）。
+
+二、events.json
+写：persist 改原子写（仍 2 空格缩进）；读：load 损坏时先改名 .corrupt-<ts> 留证再返回空，
+避免 add() 用「空 + 1 条」把还能救的事件覆盖掉。
+
+三、判重缓存
+writeDupCache 改 writeJsonAtomic，失败仍 swallow，不影响本次结果。
+
+四、设置文件
+loadSettings 加 try/catch；抛错时 quarantineBrokenSettings：改名（失败则复制）留证
++ logWarn + 8 秒 Notice + 以默认设置继续启动。原来这里会打断 onload，插件整个加载失败。
+
+五、重组执行器
+写入失败时倒序回滚已改文件，错误信息带回滚计数，Notice 不再谎称「未改动文件」。
+不引入 reorg-journal.json（回滚已在内存完成，跨进程兜底靠 _重组备份/）。
+
+验证：tsc 通过；新增 7 例 + 回滚 1 例；302 suites / 3850 tests 全绿；
+main.js 2,380,655；已部署测试库与移动端包，旧包备份 main.js.bak-2026-12-06-B3。

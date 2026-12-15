@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大河田野 · 静态 UI 预览（只读样稿）· 秋色系</title>
+<style>
+/* 静态样稿：插件02 高亮块 · 秋·暖赭系；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；单列 ≤640px 降级。结构对照 FieldManorView.tsx home 页。 */
+:root{
+  --text-normal:#2c2a26; --text-muted:#6b6258; --text-faint:#9a8f7d;
+  --background-primary:#fbf7f0; --background-secondary:#f3ecdf;
+  --background-modifier-border:#e8e0d2; --background-modifier-hover:#f0e9dc;
+  --interactive-accent:#bd8550; --text-on-accent:#fff;
+  --autumn-main:#bd8550; --autumn-deep:#a86a3e;
+  --autumn-maple:#b8624f; --autumn-wheat:#c9a86a; --autumn-olive:#8a8a5c; --autumn-warmgray:#9a8f7d;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(90,60,30,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#e6dfd1;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.panel{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+.sec-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:10px}
+/* Hero */
+.hero{display:flex;gap:12px;align-items:center}
+.hero .ico{width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--autumn-wheat) 22%,transparent);display:flex;align-items:center;justify-content:center;color:var(--autumn-deep)}
+.hero .title{font-size:16px;font-weight:700}
+.hero .sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.hero .stats{font-size:10.5px;color:var(--text-faint);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.water-pill{color:var(--interactive-accent);cursor:help}
+/* 流程链 */
+.flowbar{display:flex;align-items:center;gap:2px;flex-wrap:wrap;background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:10px 12px;box-shadow:var(--shadow-s)}
+.stop{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);padding:5px 9px;border-radius:8px}
+.stop.is-current{background:var(--interactive-accent);color:var(--text-on-accent);font-weight:600}
+.stop .n{font-variant-numeric:tabular-nums;opacity:.85}
+.flow-sep{color:var(--text-faint);font-size:12px}
+/* 统计四格 */
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.s4{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px;text-align:center}
+.s4 .num{font-size:17px;font-weight:700;color:var(--autumn-deep);font-variant-numeric:tabular-nums}
+.s4 .label{font-size:10px;color:var(--text-muted);margin-top:2px}
+/* 地图树 */
+.map{display:flex;flex-direction:column;gap:8px}
+.lane{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.side{border:1px dashed var(--background-modifier-border);border-radius:10px;padding:8px 10px;background:var(--background-secondary)}
+.side .t{font-size:10px;color:var(--text-faint)}
+.side .v{font-size:14px;font-weight:700;color:var(--autumn-deep);font-variant-numeric:tabular-nums;margin-top:2px}
+.node{border:1px solid var(--autumn-main);background:color-mix(in srgb,var(--autumn-main) 10%,#fbf7f0);border-radius:12px;padding:10px 12px;text-align:center;min-width:120px}
+.node .nt{font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px}
+.node .nn{font-size:18px;font-weight:700;color:var(--autumn-deep);font-variant-numeric:tabular-nums;margin:2px 0}
+.node .ns{font-size:9.5px;color:var(--text-faint);display:flex;gap:6px;justify-content:center}
+.stem{text-align:center;color:var(--text-faint);font-size:13px}
+.fork{text-align:center;font-size:11px;color:var(--autumn-warmgray)}
+.branches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.branch{border:1px solid var(--background-modifier-border);border-radius:10px;background:var(--background-secondary);padding:10px;text-align:center}
+.branch .bt{font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px}
+.branch .bn{font-size:15px;font-weight:700;color:var(--autumn-deep);font-variant-numeric:tabular-nums;margin-top:2px}
+.branch .bs{font-size:9.5px;color:var(--text-faint)}
+.legend{font-size:10.5px;color:var(--text-faint);line-height:1.7;border-top:1px solid var(--background-modifier-border);padding-top:10px}
+/* 路径胶囊 */
+.paths{display:flex;gap:6px;flex-wrap:wrap}
+.path{font-size:11px;padding:4px 10px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-secondary);color:var(--text-muted);cursor:pointer}
+.path.on{background:color-mix(in srgb,var(--autumn-main) 14%,transparent);color:var(--autumn-deep);border-color:var(--autumn-main);font-weight:600}
+/* 良田卡片 */
+.blocks{display:flex;flex-direction:column;gap:8px}
+.fblock{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.fblock .body{flex:1;min-width:0}
+.fblock .t{font-size:13px;line-height:1.6}
+.fblock .meta{font-size:10.5px;color:var(--text-faint);margin-top:4px;display:inline-flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:10px;color:var(--text-muted);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:7px;padding:1px 7px}
+.state{font-size:10px;padding:1px 8px;border-radius:999px}
+.state.ripe{color:var(--autumn-olive);background:color-mix(in srgb,var(--autumn-olive) 14%,transparent)}
+.state.raw{color:var(--autumn-deep);background:color-mix(in srgb,var(--autumn-wheat) 20%,transparent)}
+.batchbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--background-modifier-border);padding-top:10px}
+.batchbar .count{font-size:12px;font-weight:700;color:var(--autumn-deep)}
+.btn{padding:6px 14px;border:1px solid var(--background-modifier-border);border-radius:8px;background:var(--interactive-accent);color:var(--text-on-accent);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn.ghost{background:var(--background-primary);color:var(--text-normal)}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}.stats4{grid-template-columns:repeat(2,1fr)}.branches{grid-template-columns:1fr}.lane{grid-template-columns:1fr}.side{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Hero -->
+  <div class="panel hero">
+    <div class="ico"><svg class="icon" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 2v20M5 9l7-7 7 7M4 15c2 2 4 2 6 0s4 2 6 0"/></svg></div>
+    <div>
+      <div class="title">大河田野 · 河口</div>
+      <div class="sub">六处：筛选 · 工坊 · 集市 · 问题台 · 冷区（偶遇 / 旧料）</div>
+      <div class="stats"><span>📦 128 块</span><span>🌿 12 主题</span><span>🧪 36 资产</span><span>待处理 9</span><span class="water-pill">🌊 水情平稳</span></div>
+    </div>
+  </div>
+
+  <!-- 流程链 5 站 -->
+  <div class="flowbar">
+    <span class="stop"><svg class="icon" viewBox="0 0 24 24"><path d="M3 8c3-3 6 3 9 0s6 3 9 0"/></svg>河</span>
+    <span class="flow-sep">›</span>
+    <span class="stop"><svg class="icon" viewBox="0 0 24 24"><path d="M4 21V4M20 21V4M4 12h16"/></svg>闸</span>
+    <span class="flow-sep">›</span>
+    <span class="stop is-current"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2v20M5 9l7-7 7 7"/></svg>田 <span class="n">17</span></span>
+    <span class="flow-sep">›</span>
+    <span class="stop"><svg class="icon" viewBox="0 0 24 24"><path d="M14 7l-8 8 3 3 8-8M15 5l4 4"/></svg>工坊</span>
+    <span class="flow-sep">›</span>
+    <span class="stop"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9h18l-2 12H5z"/><path d="M8 9a4 4 0 0 1 8 0"/></svg>集市</span>
+  </div>
+
+  <!-- 统计四格 -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>田野概览</div>
+    <div class="stats4">
+      <div class="s4"><div class="num">12</div><div class="label">主题数</div></div>
+      <div class="s4"><div class="num">6 天</div><div class="label">心情连续</div></div>
+      <div class="s4"><div class="num">36</div><div class="label">知识资产</div></div>
+      <div class="s4"><div class="num">14</div><div class="label">已归档</div></div>
+    </div>
+  </div>
+
+  <!-- 流转地图树 -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>块都在哪一步 <span style="font-weight:400;color:var(--text-faint);font-size:10.5px">主线 → 分发 → 归档</span></div>
+    <div class="map">
+      <!-- 河 -->
+      <div class="lane">
+        <div class="side"><div class="t">近 7 天进料</div><div class="v">11 块</div></div>
+        <div class="node">
+          <div class="nt"><svg class="icon" viewBox="0 0 24 24"><path d="M3 8c3-3 6 3 9 0s6 3 9 0"/></svg>河</div>
+          <div class="nn">9</div>
+          <div class="ns"><span>新 6</span><span>积压 2</span><span>停放 1</span></div>
+        </div>
+        <div class="side"><div class="t">最久积压</div><div class="v">5 天</div></div>
+      </div>
+      <div class="stem">↓</div>
+      <!-- 田 -->
+      <div class="lane">
+        <div class="side"><div class="t">良田存量</div><div class="v">17 块</div></div>
+        <div class="node">
+          <div class="nt"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2v20M5 9l7-7 7 7"/></svg>田</div>
+          <div class="nn">17</div>
+          <div class="ns"><span>过二筛 4</span><span>留下 13</span><span>已用 8</span></div>
+        </div>
+        <div class="side"><div class="t">最久等待</div><div class="v">12 天</div></div>
+      </div>
+      <div class="fork">⇉ 分发：过了复筛的块，分三条不同流向</div>
+      <!-- 三流向 -->
+      <div class="branches">
+        <div class="branch">
+          <div class="bt"><svg class="icon" viewBox="0 0 24 24"><path d="M14 7l-8 8 3 3 8-8"/></svg>工坊</div>
+          <div class="bn">3</div>
+          <div class="bs">把料拼成文章</div>
+        </div>
+        <div class="branch">
+          <div class="bt"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9h18l-2 12H5z"/></svg>集市</div>
+          <div class="bn">5</div>
+          <div class="bs">换成正文引用</div>
+        </div>
+        <div class="branch">
+          <div class="bt"><svg class="icon" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c.8.8 1 1.5 1 3h6c0-1.5.2-2.2 1-3a6 6 0 0 0-4-10z"/></svg>问题台</div>
+          <div class="bn">2</div>
+          <div class="bs">长答案出来</div>
+        </div>
+      </div>
+      <div class="stem">↓</div>
+      <!-- 归档尾站 -->
+      <div class="lane">
+        <div class="side"><div class="t">本周复筛</div><div class="v">71%</div></div>
+        <div class="node" style="border-style:dashed">
+          <div class="nt"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>归档</div>
+          <div class="nn">14</div>
+          <div class="ns">旧料 7 天可找回</div>
+        </div>
+        <div class="side"><div class="t">成文率</div><div class="v">47%</div></div>
+      </div>
+      <div class="legend">主线只有「河 → 田」；分发是三条不同流向：工坊出文章 · 集市换引用 · 问题台长答案。放走的进旧料，7 天内能找回。</div>
+    </div>
+  </div>
+
+  <!-- 路径筛选 8 类 -->
+  <div class="panel">
+    <div class="paths">
+      <span class="path on">初筛直留</span>
+      <span class="path">高评分</span>
+      <span class="path">收藏</span>
+      <span class="path">高引用</span>
+      <span class="path">已用</span>
+      <span class="path">优质</span>
+      <span class="path">计划引用</span>
+      <span class="path">星标</span>
+    </div>
+  </div>
+
+  <!-- 良田卡片 -->
+  <div class="panel">
+    <div class="blocks">
+      <div class="fblock">
+        <div class="body">
+          <div class="t">知识的真正价值不在于信息的积累，而在于思考的深度与连接的广度。</div>
+          <div class="meta"><span class="tag">#方法论</span><span class="state ripe">成熟可摘</span><span>深度工作笔记.md</span><span>186 字 · 评分 3</span></div>
+        </div>
+      </div>
+      <div class="fblock">
+        <div class="body">
+          <div class="t">在信息爆炸的时代，专注力是一种稀缺资源，也是通往深度工作的关键。</div>
+          <div class="meta"><span class="tag">#专注</span><span class="state raw">生料 · 待复筛</span><span>专注札记.md</span><span>62 字 · 未评分</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="batchbar">
+      <span class="count">已选 2 条</span>
+      <button class="btn">🧺 入料 · 送工坊</button>
+      <button class="btn ghost">🛒 送集市 · 待交易</button>
+      <button class="btn ghost">↩ 退回初筛</button>
+    </div>
+  </div>
+
+  <div class="note">说明：流转口径为初筛 → 复筛 → 良田 → 工坊 → 集市；归档 / 丢弃可逆性由牧场数据记录。本视图为硬约束模块，仅做外观层建议，不改流转逻辑与状态机。占位数据仅作静态样稿。</div>
+
+</div>
+</body>
+</html>

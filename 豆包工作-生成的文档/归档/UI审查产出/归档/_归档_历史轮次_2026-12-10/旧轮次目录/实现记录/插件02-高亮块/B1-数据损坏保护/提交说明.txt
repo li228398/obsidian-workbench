@@ -1,0 +1,22 @@
+P02 B-1 数据文件损坏保护
+
+提交：c41b1793（分支 main）
+
+问题：readJSON 把「文件不存在」与「解析失败」都返回 null，loadDynamicData 据此
+走迁移兜底 → 默认空壳 → 下次写盘覆盖 dynamic-data.json，用户评分/日记/人生事件丢失。
+
+改动：
+1. fileUtils.readJSONChecked() 三态：ok / missing / corrupt（空文件也判 corrupt）
+2. loadDynamicData 按三态分流；corrupt 时坏文件改名 .corrupt-<ts> 留证（绝不删），
+   再用 .lastgood 快照顶回；成功/失败各一次 Notice；诊断日志留痕
+3. 快照策略：单份覆盖不轮转，启动 + 退出各刷新一次，内存零增量；
+   .corrupt 只保留最近 2 份
+4. shutdown 刷新快照
+
+未采纳滚动备份（用户否决）：3 份轮转磁盘 ×3。单份「上次正常快照」已覆盖
+写坏/同步写坏两类事故，且不引入每次写的复制 IO。
+
+验证：typecheck 通过；新增 8 例单测；134 suites / 1442 tests 全绿；
+main.js 3,215,119；测试库已部署，旧包备份 main.js.bak-2026-12-06-B1。
+
+后续：B-2 修 loadDataCached 永不失效（写前 stat 比对），不需确认。

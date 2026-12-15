@@ -1,0 +1,9 @@
+V12a: 清理 9 个零引用私有成员 + 补交首页 is-link 样式
+
+- 删 sync-refs-view.toggleAllGroups（已拆成两颗固定语义按钮）
+- 删 ai-search-view.jumpToDupSibling、bookshelf-view.bookBtn、card-workspace-view.navPlaceholder
+- 删 changelog-dashboard-view.renderTopFilesCard（与首屏实现重复）
+- 删 changelog-dashboard-view.confirmAsync + ConfirmAsyncModal（导出确认已迁暂存区）
+- 删 doc-dup-view.pickHint、property-tree-view.ignoredCount、staging-view.appendDateMark
+- 补交 styles.css 中 V11b/V11c 的 .vc-home-lanerow.is-link / .vc-home-curcell.is-link 32 行
+- tsc 零报错；jest 301 套件 / 3842 条全绿；main.js 2,379,241 → 2,377,129

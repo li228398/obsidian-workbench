@@ -1,0 +1,19 @@
+P03 M3-2 体检中心：三张指标卡排成一行
+
+问题：.hdd-hc-metrics 用 repeat(auto-fit, minmax(150px,1fr))，
+侧栏宽度下只排得下两列，恰好三张时是 2 + 1，右下留一块空洞；
+四张 2x2 是满的，没有这个问题。
+
+改：加一条只认「恰好三张」的规则
+.hdd-hc-metrics:has(> .hdd-hc-metric:nth-child(3):last-child)
+  -> grid-template-columns: repeat(3, minmax(0,1fr))
+并把这一情形下卡内边距 12px 收到 10px，让「9 / 412」不换行。
+两道闸：外层 @media (min-width:641px) 保住移动端两列；
+内层 @container (min-width:380px) 太窄就不硬挤。
+
+不动四张（2x2 本来就满）与五张（维持 auto-fit）。
+
+验证：esbuild 通过；styles.css 495,533 -> 496,504；单测 503 pass / 0 fail；
+两处部署 DEPLOY_DONE。页面内实测：620px 容器三张 2 列 -> 3 列（每卡 201px），
+380px 容器四张仍 2 列。
+参考稿：P03-M3-2-三张指标卡一行.png（2000x1904）。

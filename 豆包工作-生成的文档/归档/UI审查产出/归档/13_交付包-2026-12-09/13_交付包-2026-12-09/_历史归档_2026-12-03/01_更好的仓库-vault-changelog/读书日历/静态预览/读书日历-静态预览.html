@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>读书日历 · 静态 UI 预览（只读样稿）</title>
+<style>
+/* 静态样稿：复刻 reading-calendar-view 现状信息架构与令牌；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；单列 ≤640px 降级。 */
+:root{
+  --text-normal:#2c2c2c; --text-muted:#6b6b63; --text-faint:#9a9a91;
+  --background-primary:#fff; --background-secondary:#f6f5f2;
+  --background-modifier-border:#e5e3dd; --background-modifier-hover:#efede7;
+  --interactive-accent:#6f9e74; --text-on-accent:#fff;
+  --vc-moss:#6f9e74; --vc-sediment:#b8a060; --vc-clay:#b06a5a; --vc-xdup:#6f93ab;
+  --vc-green:#2f9e63; --vc-red:#d15656;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(0,0,0,.10);
+  --space-md:12px; --space-10:10px; --space-8:8px; --space-6:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#eceae4;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+/* 头部卡 */
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head-month{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.head-year{font-size:12px;color:var(--text-muted)}
+.head-fill{flex:1}
+.navbtn{width:28px;height:28px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-muted);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.navbtn:hover{border-color:var(--interactive-accent);color:var(--interactive-accent)}
+.todaybtn{height:28px;padding:0 12px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-primary);color:var(--text-muted);font-size:12px;cursor:pointer}
+.filter-cycle{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--interactive-accent);border-radius:999px;background:color-mix(in srgb,var(--interactive-accent) 12%,var(--background-primary));color:var(--interactive-accent);font-size:12px;font-weight:600;cursor:pointer}
+/* 锚点行 */
+.anchors{display:flex;gap:6px;flex-wrap:wrap}
+.anchor{height:24px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-secondary);color:var(--text-muted);font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+/* 日历网格 */
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow{font-size:10px;color:var(--text-faint);text-align:center;padding:2px 0;font-weight:600}
+.cell{position:relative;aspect-ratio:1/1;border:1px solid var(--background-modifier-border);border-radius:9px;background:var(--background-secondary);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;cursor:pointer}
+.cell:hover{border-color:var(--interactive-accent)}
+.cell.is-today{border-color:var(--interactive-accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--interactive-accent) 40%,transparent)}
+.cell .num{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;position:relative;z-index:1}
+.cell .fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--vc-moss) 26%,transparent)}
+.cell .fill.l1{height:20%}.cell .fill.l2{height:40%}.cell .fill.l3{height:60%}.cell .fill.l4{height:80%}.cell .fill.l5{height:100%}
+.cell .check{position:absolute;top:3px;left:4px;color:var(--vc-green);z-index:1}
+.cell .badge{position:absolute;top:3px;right:4px;font-size:9px;color:var(--vc-sediment);font-variant-numeric:tabular-nums;z-index:1}
+.cell.off{opacity:.35}
+/* 底部文档条 */
+.doc{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary)}
+.doc-date{font-size:11px;color:var(--text-faint);width:52px;flex:0 0 52px;font-variant-numeric:tabular-nums}
+.doc-name{flex:1;font-size:12.5px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-prog{font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
+.bar{width:64px;height:5px;border-radius:999px;background:var(--background-modifier-border);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--vc-moss);border-radius:999px}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}.grid{gap:4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 头部卡：月份 + 筛选循环 + 导航 -->
+  <div class="card head">
+    <span class="head-month">12</span><span class="head-year">2026 年 · 读书日历</span>
+    <span class="head-fill"></span>
+    <button class="filter-cycle" title="当前口径：全部 · 当天；点击切换 在读/已完成/逾期">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M8 7h13l-3-3M16 17H3l3 3"/></svg>
+      全部 · 当天
+    </button>
+    <button class="navbtn" title="上月"><svg class="icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="todaybtn">今日</button>
+    <button class="navbtn" title="下月"><svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+
+  <!-- 锚点行 -->
+  <div class="anchors">
+    <button class="anchor"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"/></svg>回到今天</button>
+    <button class="anchor">本月初</button>
+  </div>
+
+  <!-- 月历网格 -->
+  <div class="card">
+    <div class="grid">
+      <div class="dow">一</div><div class="dow">二</div><div class="dow">三</div><div class="dow">四</div><div class="dow">五</div><div class="dow">六</div><div class="dow">日</div>
+
+      <div class="cell off"><span class="num">30</span><span class="fill l2"></span></div>
+      <div class="cell off"><span class="num">1</span><span class="fill l1"></span></div>
+      <div class="cell"><span class="num">2</span><span class="fill l3"></span><span class="badge">2</span></div>
+      <div class="cell"><span class="num">3</span><span class="fill l5"></span><span class="check"><svg class="icon" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span></div>
+      <div class="cell"><span class="num">4</span><span class="fill l2"></span></div>
+      <div class="cell"><span class="num">5</span><span class="fill l4"></span><span class="badge">1</span></div>
+      <div class="cell"><span class="num">6</span><span class="fill l1"></span></div>
+
+      <div class="cell"><span class="num">7</span><span class="fill l5"></span><span class="check"><svg class="icon" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span></div>
+      <div class="cell"><span class="num">8</span><span class="fill l2"></span></div>
+      <div class="cell"><span class="num">9</span><span class="fill l3"></span><span class="badge">3</span></div>
+      <div class="cell"><span class="num">10</span><span class="fill l1"></span></div>
+      <div class="cell"><span class="num">11</span><span class="fill l4"></span></div>
+      <div class="cell"><span class="num">12</span><span class="fill l2"></span><span class="badge">1</span></div>
+      <div class="cell"><span class="num">13</span><span class="fill l3"></span></div>
+
+      <div class="cell is-today"><span class="num">14</span><span class="fill l2"></span><span class="badge">2</span></div>
+      <div class="cell"><span class="num">15</span><span class="fill l1"></span></div>
+      <div class="cell"><span class="num">16</span><span class="fill l5"></span><span class="check"><svg class="icon" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span></div>
+      <div class="cell"><span class="num">17</span><span class="fill l3"></span></div>
+      <div class="cell"><span class="num">18</span><span class="fill l2"></span><span class="badge">1</span></div>
+      <div class="cell"><span class="num">19</span><span class="fill l1"></span></div>
+      <div class="cell"><span class="num">20</span><span class="fill l4"></span></div>
+
+      <div class="cell"><span class="num">21</span><span class="fill l2"></span></div>
+      <div class="cell"><span class="num">22</span><span class="fill l3"></span><span class="badge">2</span></div>
+      <div class="cell"><span class="num">23</span><span class="fill l1"></span></div>
+      <div class="cell"><span class="num">24</span><span class="fill l5"></span><span class="check"><svg class="icon" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span></div>
+      <div class="cell"><span class="num">25</span><span class="fill l2"></span></div>
+      <div class="cell"><span class="num">26</span><span class="fill l1"></span></div>
+      <div class="cell"><span class="num">27</span><span class="fill l3"></span><span class="badge">1</span></div>
+
+      <div class="cell"><span class="num">28</span><span class="fill l2"></span></div>
+      <div class="cell"><span class="num">29</span><span class="fill l1"></span></div>
+      <div class="cell off"><span class="num">30</span><span class="fill l2"></span></div>
+      <div class="cell off"><span class="num">31</span><span class="fill l1"></span></div>
+      <div class="cell off"><span class="num">1</span><span class="fill l1"></span></div>
+      <div class="cell off"><span class="num">2</span><span class="fill l2"></span></div>
+      <div class="cell off"><span class="num">3</span><span class="fill l1"></span></div>
+    </div>
+  </div>
+
+  <!-- 底部时间轴文档条（另一套进度口径） -->
+  <div class="card" style="display:flex;flex-direction:column;gap:8px">
+    <div class="doc">
+      <span class="doc-date">12-14</span>
+      <span class="doc-name">6.2 皇权与官僚体系</span>
+      <span class="doc-prog"><span class="bar"><i style="width:62%"></i></span>62%</span>
+    </div>
+    <div class="doc">
+      <span class="doc-date">12-13</span>
+      <span class="doc-name">民本与皇权的张力</span>
+      <span class="doc-prog"><span class="bar"><i style="width:100%"></i></span>100%</span>
+    </div>
+    <div class="note">说明：格子完成度 = 已读 /（在读+已读）；文档条进度来自「阅读到」标记行，两套口径不可混用。占位数据仅作静态样稿。</div>
+  </div>
+
+</div>
+</body>
+</html>

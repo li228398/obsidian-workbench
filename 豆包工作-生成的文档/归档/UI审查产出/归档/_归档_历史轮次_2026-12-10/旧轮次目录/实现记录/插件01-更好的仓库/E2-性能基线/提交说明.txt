@@ -1,0 +1,12 @@
+E-2 01 性能基线（只测不改）
+
+只加 perf/ 工具，产品代码零改动。
+
+- perf/bundle.mjs + obsidian-stub.ts：esbuild 打 src/backends/diff.ts。
+- perf/bench-diff.cjs：200/800/3000 行整篇 diff 与 countWords。
+- perf/bench-diff-myers.cjs：现状 number[][] DP vs Myers（含增删数一致性）。
+
+热点：diffLines/diffLinesStructured 是 (n+1)x(m+1) number[][]，
+3000 行 355-379ms / 堆 63MB；6000 行 1735-1876ms / 堆 205MB。
+Myers 原型 5.1ms / 12.5ms（75-150x）。
+报告：打包交付\05_代码缺陷审查\轨道E-2-01性能基线.md

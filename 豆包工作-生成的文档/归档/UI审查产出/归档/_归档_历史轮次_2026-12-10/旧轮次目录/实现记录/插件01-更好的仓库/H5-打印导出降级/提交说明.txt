@@ -1,0 +1,13 @@
+style(01): 变更 / 跨文档 / 划线打印与导出 PDF 降级（H-5）
+
+Chromium 默认不打印背景色：.vc-diff-add/.vc-diff-del 的 12% 底色全丢，
+.vc-xdup-base 的 16% 洗底直接归零，导出 PDF 里 diff 只剩一条灰边。
+
+- @media print：diff 走 print-color-adjust: exact，底色 12% → 20%、左条 50% → 72%，
+  break-inside: avoid；色值全部 rgba(var(--vc-mark-*-rgb))（写死会被令牌护栏拦下）
+- 跨文档虚线加深（color-mix 与 --text-normal）；手动基线洗底改内描边 inset 1px
+- 划线苔藓绿加深、线宽固定 1.8px、关 hover 过渡
+- 所有 .vc-* 统一 animation/transition/transform: none
+
+验证：305 suites / 3874 tests 全过；构建 version 2026.12.06；双 target 部署 ALL DONE。
+证据：P03-打印导出降级-实拍.pdf 第二段（绿/红 diff 底色在纸上保住）。

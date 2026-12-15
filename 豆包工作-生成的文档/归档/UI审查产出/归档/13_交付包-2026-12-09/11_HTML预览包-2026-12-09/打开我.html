@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三插件 UI 预览包 · 入口</title>
+<style>
+  :root{
+    --bg:#FAFAFA; --card:#FFFFFF; --line:#E6E6E6; --line-soft:#F0F0F0;
+    --text:#1F2328; --text-2:#5A6270; --text-3:#8A919C;
+    --accent:#6B8CA8; --accent-ink:#4F7490; --accent-wash:#F2F6FA;
+    --r:8px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:32px 24px 64px}
+  h1{margin:0 0 4px; font-size:20px; font-weight:600}
+  .sub{margin:0 0 24px; color:var(--text-2); font-size:13px}
+  h2{margin:32px 0 12px; font-size:14px; font-weight:600; color:var(--text-2);
+     letter-spacing:.02em; border-bottom:1px solid var(--line-soft); padding-bottom:8px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px}
+  .card{
+    display:block; padding:14px 16px; background:var(--card);
+    border:1px solid var(--line); border-radius:var(--r); text-decoration:none; color:inherit;
+    transition:border-color .12s ease, background-color .12s ease;
+  }
+  .card:hover{border-color:var(--accent); background:var(--accent-wash)}
+  .card b{display:block; font-size:14px; font-weight:600; margin-bottom:2px}
+  .card span{display:block; color:var(--text-3); font-size:12px; line-height:1.5}
+  .card .pill{
+    display:inline-block; margin-bottom:6px; padding:1px 8px; border-radius:999px;
+    border:1px solid var(--line); color:var(--text-2); font-size:11px;
+  }
+  .card.is-ref .pill{border-color:var(--accent); color:var(--accent-ink)}
+  .card.is-wide{grid-column:1 / -1}
+  ul{margin:0; padding-left:20px; color:var(--text-2); font-size:13px}
+  li{margin:2px 0}
+  code{
+    padding:1px 5px; border:1px solid var(--line); border-radius:4px;
+    background:var(--card); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px;
+  }
+  .note{
+    margin-top:12px; padding:12px 16px; background:var(--card);
+    border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:var(--r);
+    color:var(--text-2); font-size:13px;
+  }
+  .note b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>三插件 UI 预览包 · 入口</h1>
+  <p class="sub">真实 CSS + 真实 DOM 结构 + 覆盖型假数据；当前版 = 插件现有样式，参考版 = 叠加建议覆盖层。全部本地文件，双击即可打开。</p>
+
+  <h2>先看这两个</h2>
+  <div class="grid">
+    <a class="card is-wide" href="对比.html">
+      <span class="pill">推荐</span>
+      <b>当前版 vs 参考版 · 并排对比</b>
+      <span>左右两栏同视图、同视口、同数据；顶栏可切插件 / 视图 / 视口 / 主题 / 数据集，还能一键给两侧都开诊断面板。</span>
+    </a>
+    <a class="card" href="README.md">
+      <b>README（先读这个）</b>
+      <span>打开方式、快捷键、标注怎么回传、参考版改了什么、覆盖范围与没还原的部分、已知问题清单。</span>
+    </a>
+  </div>
+
+  <h2>03 超级大纲（13 视图，已完成）</h2>
+  <div class="grid">
+    <a class="card" href="当前版/03-超级大纲.html">
+      <span class="pill">当前版</span>
+      <b>03 超级大纲</b>
+      <span>作者汇总 / 短书籍 / 文件夹大纲 / 浮动目录 / 体检中心 / 无意义链接 / 链接健康度 / 链接体检 / 收藏 / 任务 / 字数统计 / 大纲看板 / 重复大纲浏览器</span>
+    </a>
+    <a class="card is-ref" href="参考版/03-超级大纲.html">
+      <span class="pill">参考版</span>
+      <b>03 超级大纲</b>
+      <span>同一套 DOM + <code>assets/css/ref-03.css</code>（13 条改动，每条写明「现状值 → 目标值」与出处）。</span>
+    </a>
+  </div>
+
+  <h2>01 / 02（视图尚未写，页面会提示）</h2>
+  <div class="grid">
+    <a class="card" href="当前版/02-高亮块.html">
+      <span class="pill">当前版</span>
+      <b>02 高亮块</b>
+      <span>17 个视图的部件层与视图还没写，页面显示「该插件尚未注册视图」。样式与外部变量清单已在 <code>_measure/</code> 里备好。</span>
+    </a>
+    <a class="card" href="当前版/01-更好的仓库.html">
+      <span class="pill">当前版</span>
+      <b>01 更好的仓库</b>
+      <span>22 个视图的部件层与视图还没写，页面显示「该插件尚未注册视图」。</span>
+    </a>
+  </div>
+
+  <h2>样例数据与文档</h2>
+  <div class="grid">
+    <a class="card" href="数据/样例笔记/00_说明.md">
+      <b>覆盖型样例笔记（41 篇 + 1 篇链接体检样本）</b>
+      <span>已落成真实 .md，可直接复制进测试仓库，让三插件在 Obsidian 里真实读取；与预览包数据同源。</span>
+    </a>
+    <a class="card" href="../12_外部参考与AI设计方法-2026-12-09.md">
+      <b>外部参考与 AI 设计方法</b>
+      <span>组件库推荐 / 设计方法论 / 如何让 AI 设计出好界面 / 落地动作清单 / 一页速查 / Obsidian 能力边界。</span>
+    </a>
+    <a class="card" href="../10_交接包-2026-12-09/00_先读这个.md">
+      <b>上一阶段交接包</b>
+      <span>5 份方法论文档 + 3 份逐视图审查报告 + 通用骨架参考稿 + 9 张 PNG。</span>
+    </a>
+  </div>
+
+  <h2>怎么用</h2>
+  <ul>
+    <li>页面顶栏：<b>插件 / 视图 / 视口 / 主题 / 数据集</b> 都能切；右上角「→ 切到参考版」直接跳到同视图的参考版。</li>
+    <li>快捷键：<code>A</code> 标注层 · <code>T</code> 主题 · <code>1</code>–<code>4</code> 视口（侧栏 342 / 侧栏 280 / 手机 375 / 电脑 1280）。</li>
+    <li>标注：开标注层后拖框或画圈圈出问题区域 → 自动记下选择器路径、尺寸、文本前 40 字、视图 / 视口 / 主题 / 版本 / 数据集 → 「复制 Markdown 清单」发回给我。</li>
+    <li>诊断：地址栏加 <code>&amp;diag=2</code>（单视图纯数字）或 <code>&amp;diag=all</code>（本插件全部视图量一遍），<code>&amp;only=视图id,视图id</code> 可分段。</li>
+  </ul>
+
+  <div class="note">
+    <b>两个口径先说清楚：</b>① 预览是「静态预览稿」——真实 CSS + 真实 DOM + 假数据，不含插件的 JS 行为（点击、异步回填、虚拟滚动都不跑）；② 参考版只改几何 / 字号 / 热区 / 行内动作与已定位的真 bug，不动颜色体系与已验收形态。
+  </div>
+</div>
+</body>
+</html>

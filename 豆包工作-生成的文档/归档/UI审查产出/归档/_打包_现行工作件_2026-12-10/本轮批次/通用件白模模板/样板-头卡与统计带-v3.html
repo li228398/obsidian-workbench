@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>样板 v3 · 头部卡五行结构 + 三格统计带（暖纸）</title>
+<style>
+:root{
+  --bg:#EFEBE3; --surface:#FCFAF6; --surface-alt:#F4EFE5;
+  --line:#E2D8C7; --line-soft:#EBE3D4;
+  --ink:#2E2A24; --ink-2:#5F594E; --ink-3:#8C8474;
+  --accent:#6B8CA8; --accent-deep:#4F7189; --accent-tint:#E1E9EF;
+  --ok:#4C9A5C; --danger:#D9534F; --warning:#D98A2B;
+  --sp-1:2; --sp-2:4; --sp-3:6; --sp-4:8; --sp-5:10; --sp-6:12; --sp-7:16;
+  --r-1:4; --r-2:8; --r-3:12; --r-pill:999;
+  --fs-1:11; --fs-2:12; --fs-3:14; --fs-4:16; --fs-5:20; --fs-6:24;
+  --shadow-card:0 1px 2px rgba(74,60,36,.06),0 2px 10px rgba(74,60,36,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font:var(--fs-2)/1.6 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:32px}
+.page{max-width:960px;margin:0 auto}
+h1{font-size:var(--fs-5);font-weight:650;margin-bottom:6px;letter-spacing:.2px}
+.sub{color:var(--ink-3);font-size:var(--fs-1);margin-bottom:24px;max-width:660px}
+.cols{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start}
+.col h2{font-size:var(--fs-2);font-weight:600;color:var(--ink-2);margin-bottom:10px}
+
+.sidebar{width:380px;background:var(--surface-alt);border-radius:var(--r-3);padding:var(--sp-4)}
+.hcard{border:1px solid var(--line-soft);border-radius:var(--r-3);background:var(--surface);
+  box-shadow:var(--shadow-card);overflow:hidden}
+.hrow{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-6)}
+.hrow + .hrow{border-top:1px solid var(--line-soft)}
+
+/* 主行：lead 图标 chip + 名称 + 计数；右侧 收起/放下 + ⋯ */
+.lead-chip{width:24px;height:24px;border-radius:var(--r-2);background:var(--accent-tint);
+  color:var(--accent-deep);display:flex;align-items:center;justify-content:center;flex:none}
+.lead-chip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.title{font-weight:650;font-size:var(--fs-3);letter-spacing:.2px}
+.title-count{font-size:var(--fs-1);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+
+/* 动作钮 ghost：无描边无底色，仅 hover 浅底 */
+.text-icon-btn{height:26px;padding:0 var(--sp-3);border:0;border-radius:var(--r-2);
+  display:flex;align-items:center;gap:4px;font-size:var(--fs-1);color:var(--ink-2);background:transparent;cursor:pointer}
+.text-icon-btn:hover{background:var(--surface-alt)}
+.text-icon-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn{width:26px;height:26px;border:0;border-radius:var(--r-2);display:flex;align-items:center;justify-content:center;
+  color:var(--ink-2);background:transparent;cursor:pointer}
+.icon-btn:hover{background:var(--surface-alt)}
+.icon-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.is-disabled{color:var(--ink-3);opacity:.45;pointer-events:none}
+
+/* 模式分段（状态：互斥当前值） */
+.seg{display:flex;gap:2px;background:#ECE5D7;border:1px solid var(--line-soft);border-radius:var(--r-2);padding:2px}
+.seg span{padding:var(--sp-2) var(--sp-5);font-size:var(--fs-1);color:var(--ink-2);border-radius:6px}
+.seg span.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(74,60,36,.1)}
+
+/* Select 触发器：前缀标签 + 当前值 + 语义图标 + 下拉 caret */
+.select-chip{height:26px;padding:0 var(--sp-3);border:1px solid var(--line-soft);border-radius:var(--r-pill);
+  display:flex;align-items:center;gap:4px;font-size:var(--fs-1);color:var(--ink-2);background:var(--surface)}
+.select-chip .pre{color:var(--ink-3)}
+.select-chip .val{color:var(--ink);font-weight:600}
+.select-chip svg.ico{width:12px;height:12px;stroke:var(--ink-3)}
+.select-chip svg.caret{width:11px;height:11px;stroke:var(--ink-3)}
+.select-chip svg{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* 搜索行：表面 + 发丝边 + 圆角，通栏 */
+.search-box{flex:1;display:flex;align-items:center;gap:var(--sp-2);border:1px solid var(--line);
+  border-radius:var(--r-2);height:28px;padding:0 var(--sp-3);color:var(--ink-3);background:var(--surface)}
+.search-box svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.kbd{margin-left:auto;font-size:10px;color:var(--ink-3);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px}
+
+/* 数据行：三格等宽统计带，浅一号圆角底板，格间极淡竖线（不通栏） */
+.stat-band{margin:var(--sp-4) var(--sp-6) var(--sp-6);background:var(--surface-alt);
+  border-radius:var(--r-3);display:flex;padding:var(--sp-4) 0}
+.stat{flex:1;text-align:center;display:flex;flex-direction:column;gap:2px;position:relative}
+.stat + .stat::before{content:"";position:absolute;left:0;top:8%;bottom:8%;width:1px;background:var(--line-soft)}
+.stat .n{font-size:var(--fs-6);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--ink)}
+.stat .n .unit{font-size:var(--fs-1);color:var(--ink-3);font-weight:400;margin-left:2px}
+.stat .l{font-size:var(--fs-1);color:var(--ink-3)}
+
+/* 右栏术语 */
+.legend-list{display:flex;flex-direction:column}
+.legend-item{padding:var(--sp-4) 0;border-top:1px solid var(--line-soft)}
+.legend-item:first-child{border-top:0;padding-top:0}
+.legend-item .t{font-size:var(--fs-2);font-weight:600;margin-bottom:3px}
+.legend-item .d{font-size:var(--fs-1);color:var(--ink-2);line-height:1.65}
+.legend-item .en{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;color:var(--ink-3);font-weight:400}
+.cap{font-size:var(--fs-1);color:var(--ink-3);margin-top:var(--sp-3);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>头部卡样板 v3 · 五行结构 + 三格统计带</h1>
+  <p class="sub">对齐参考样本：行1 身份（lead 图标 + 名称 + 计数 + 收起 + ⋯）；行2 模式分段 + 全局展开/折叠；行3 分组 / 排序双 Select；行4 搜索通栏（⌘K）；行5 三格等宽统计带。口径：14 号 §4，取值：24 号 §四/§七。</p>
+
+  <div class="cols">
+    <!-- 左：集成头卡 -->
+    <div class="col">
+      <h2>头部卡 · 集成态（380 侧栏宽）</h2>
+      <div class="sidebar">
+        <div class="hcard">
+          <!-- 行1 主行：lead 图标 + 名称 + 计数；右侧 收起 + 更多 -->
+          <div class="hrow">
+            <span class="lead-chip"><svg viewBox="0 0 24 24"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+            <span class="title">大纲收藏</span>
+            <span class="title-count">9 条</span>
+            <span class="spacer"></span>
+            <span class="text-icon-btn">收起
+              <svg viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></svg>
+            </span>
+            <span class="icon-btn" title="更多操作"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span>
+          </div>
+
+          <!-- 行2 工具行：模式分段 + 全局展开/折叠（ghost 图标钮） -->
+          <div class="hrow">
+            <div class="seg"><span class="on">收藏</span><span>路标</span></div>
+            <span class="spacer"></span>
+            <span class="icon-btn" title="全部展开"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+            <span class="icon-btn is-disabled" title="全部折叠（已折叠）"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></span>
+          </div>
+
+          <!-- 行3 分组 + 排序：两个 Select，当前值常显 -->
+          <div class="hrow">
+            <span class="select-chip">
+              <span class="pre">分组</span><span class="val">按日期</span>
+              <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/></svg>
+              <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+            <span class="select-chip">
+              <span class="pre">排序</span><span class="val">最近修改</span>
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 8h6"/><path d="M3 12h12"/><path d="M3 16h18"/><path d="m6 3 3 3-3 3"/><path d="M6 6h15"/></svg>
+              <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </div>
+
+          <!-- 行4 搜索行：通栏 -->
+          <div class="hrow">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>搜索标题 / 备注 / 路径</span>
+              <span class="kbd">⌘K</span>
+            </div>
+          </div>
+
+          <!-- 行5 数据行：三格等宽统计带 -->
+          <div class="stat-band">
+            <div class="stat"><span class="n">9<span class="unit">条</span></span><span class="l">收藏条目</span></div>
+            <div class="stat"><span class="n">4<span class="unit">个</span></span><span class="l">所属文件</span></div>
+            <div class="stat"><span class="n">+5<span class="unit">条</span></span><span class="l">本周新增</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">收起态：行2~行5 整体隐藏，行1 常驻。范围非常变时随工具行一起收；常变则留在主行下方。</p>
+    </div>
+
+    <!-- 右：术语对照 -->
+    <div class="col">
+      <h2>五行控件 · 术语对照</h2>
+      <div class="legend-list">
+        <div class="legend-item">
+          <div class="t">身份行 <span class="en">Identity Row</span></div>
+          <div class="d">lead 线性图标（bookmark）+ 视图名 + 计数在左；右侧卡片自身收起（chevrons-up/down + 文字，单图标旋转）与更多菜单 ellipsis，等距右对齐。收起 ≠ 列表全局展开/折叠。</div>
+        </div>
+        <div class="legend-item">
+          <div class="t">模式栏 <span class="en">Mode Switcher</span></div>
+          <div class="d">左侧分段控件承载双模式、互斥切换；右侧全局动作为「全部展开 / 全部折叠」两颗固定语义图标，与普通按钮分组隔离；已到位那颗置灰禁用。</div>
+        </div>
+        <div class="legend-item">
+          <div class="t">分组 / 排序 Select <span class="en">Group / Sort Select</span></div>
+          <div class="d">都是「选一个值」：触发器必须显示当前值，前缀标语义（分组 / 排序），右侧 caret 表可展开。分组重排堆、排序重排队，都不改语料。</div>
+        </div>
+        <div class="legend-item">
+          <div class="t">搜索行 <span class="en">Search Row</span></div>
+          <div class="d">独占一行通栏；防抖触发；快捷键提示 ⌘K 收在输入框右槽；Esc 清空不冒泡。输入框语言：表面 + 发丝边 + 圆角。</div>
+        </div>
+        <div class="legend-item">
+          <div class="t">三格统计带 <span class="en">Stat Strip</span></div>
+          <div class="d">同质指标做一条带、不做一排卡：三格等宽，格间极淡竖线（上下各留约 8% 不通栏）；主数字独占最大字号、标签小灰；整块搁浅一号圆角底板，与上下行拉开层次。</div>
+        </div>
+        <div class="legend-item">
+          <div class="t">状态控件 <span class="en">State · Mode / Scope</span></div>
+          <div class="d">表达「当前停在哪」：分段互斥段或菜单式当前值 + 折角；选中浅底主色字重，常驻常显，不进 ⋯。视觉像值的展示，不像按钮。</div>
+        </div>
+        <div class="legend-item">
+          <div class="t">动作控件 <span class="en">Action · Button / Menu</span></div>
+          <div class="d">点下去立刻做一件事：ghost 文字钮 / 图标钮；一屏 1 主 + 1 次 + ⋯，容器背景稀缺。与状态控件两套视觉语言，不许共用按钮类。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

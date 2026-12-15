@@ -1,0 +1,8 @@
+P6-h 同类视图多开只刷新最后一个（02-1）
+
+- this.xxxView 只记最后 new 出来的实例，同视图开两个 tab 时先建的那个永久停在旧数据
+- 抽 refreshViewWithSiblings：先刷主实例，再按 getViewType() 反查同类型 leaf 一并刷
+- 副本沿用可见性规则，不可见的记 pending 由 flushPendingViewRefresh 补；每个副本独立 try/catch
+- updateViews / flushPendingViewRefresh 都走同一入口
+- 未新增单测（依赖 Workspace leaf 生命周期，避免假测试），全量 jest 133 套件 / 1434 条全绿
+- main.js 3,204,584 → 3,205,115；styles.css 未改

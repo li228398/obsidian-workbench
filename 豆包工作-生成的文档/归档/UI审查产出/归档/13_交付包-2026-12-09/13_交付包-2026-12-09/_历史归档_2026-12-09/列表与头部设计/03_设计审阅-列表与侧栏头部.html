@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>设计审阅 · 列表与侧栏头部</title>
+<style>
+:root{
+  --paper:#F6F4EE; --surface:#FCFAF5; --surface-2:#F1EEE6; --hover:#EFECE3;
+  --ink:#23282B; --ink-2:#4E5A60; --ink-3:#8B9398;
+  --line:#DED9CE; --line-soft:#E9E5DB;
+  --accent:#4F6E80; --accent-deep:#3D5561; --teal:#41665F; --clay:#6B584C;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:14px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  padding:48px 24px 96px}
+.doc{max-width:760px;margin:0 auto}
+.kicker{font-size:11px;letter-spacing:1.6px;color:var(--ink-3);text-transform:uppercase;margin:0 0 10px}
+h1{font-size:26px;line-height:1.35;font-weight:650;margin:0 0 10px;letter-spacing:-.2px}
+.lede{font-size:14.5px;color:var(--ink-2);margin:0 0 6px;max-width:46em}
+.meta{font-size:12px;color:var(--ink-3);margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line-soft);
+  display:flex;gap:18px;flex-wrap:wrap}
+h2{font-size:16px;font-weight:650;margin:44px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  display:flex;align-items:baseline;gap:10px}
+h2 .no{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;font-weight:500}
+h3{font-size:13.5px;font-weight:650;margin:22px 0 8px;color:var(--ink)}
+p{margin:0 0 12px}
+.lead-in{color:var(--ink-2)}
+ul.b,ol.b{padding-left:20px;margin:0 0 14px}
+ul.b li,ol.b li{margin:4px 0}
+strong{font-weight:650}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#EAE6DC;
+  padding:1px 5px;border-radius:3px;color:#3E525C}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:12px 0 16px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600;color:var(--ink-2);white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.callout{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:8px;padding:12px 14px;margin:14px 0 18px;font-size:13px;color:var(--ink-2)}
+.callout b{color:var(--ink)}
+figure{margin:18px 0 6px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:14px 16px 16px}
+figcaption{font-size:11.5px;color:var(--ink-3);margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft)}
+.sample{max-width:380px}
+
+/* ---- 分支线树（本稿核心样式） ---- */
+.tree{font-size:13px;line-height:1.5}
+.tree ul{list-style:none;margin:0;padding:0 0 0 14px}
+.tree > ul{padding-left:0}
+.tree li{position:relative;padding:0}
+.tree ul li::before{content:"";position:absolute;left:-13px;top:0;bottom:0;width:1px;background:var(--line-soft)}
+.tree ul li:last-child::before{height:15px;bottom:auto}
+.tree ul li::after{content:"";position:absolute;left:-13px;top:15px;width:12px;height:1px;background:var(--line-soft)}
+.nd{display:flex;align-items:flex-start;gap:6px;padding:4px 6px 4px 4px;border-radius:5px;cursor:pointer}
+.nd:hover{background:var(--hover)}
+.nd .ic{flex:0 0 auto;width:14px;height:14px;margin-top:2px;color:var(--ink-3)}
+.nd.br .ic.fo{color:#7A6A50}
+.nd .chev{flex:0 0 auto;width:11px;height:11px;margin-top:3px;color:var(--ink-2)}
+.nd .tx{flex:1 1 auto;min-width:0}
+.nd .nm{display:block;overflow-wrap:anywhere}
+.nd.br .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nd.lf .nm{font-size:12.5px;color:var(--ink)}
+.nd .inf{display:flex;gap:6px;margin-top:1px;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.nd .inf .p{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.nd .inf .w{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.nd .cnt{flex:0 0 auto;font-size:11px;color:var(--ink-3);margin-top:3px;font-variant-numeric:tabular-nums}
+.ph{width:11px;flex:0 0 auto}
+
+/* ---- 组头色样本 ---- */
+.bars{display:flex;flex-direction:column;gap:6px;max-width:380px}
+.bar{height:38px;border-radius:7px;display:flex;align-items:center;gap:8px;padding:0 10px;
+  color:#FBF8F1;font-size:12.5px;font-weight:600}
+.bar .c{margin-left:auto;font-weight:500;font-size:10.5px;color:rgba(251,248,241,.78);
+  background:rgba(255,255,255,.14);border-radius:5px;padding:0 5px}
+
+/* ---- 侧栏头部样本 ---- */
+.sh{background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:380px}
+.sh-row{display:flex;align-items:center;gap:6px;min-height:36px;padding:5px 6px 5px 9px}
+.sh .t{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh .k{font-size:10.5px;color:#4B6472;background:#E7EAE4;border-radius:5px;padding:0 5px}
+.sh .acts{margin-left:auto;display:flex;align-items:center;gap:2px}
+.sh .ic2{width:24px;height:24px;display:grid;place-items:center;border-radius:5px;color:var(--ink-3)}
+.sh .ic2:hover{background:var(--hover)}
+
+/* ---- 决策清单 ---- */
+.dec{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 0;margin:14px 0}
+.dec .q{padding:14px 16px;border-top:1px solid var(--line-soft)}
+.dec .q:first-child{border-top:0}
+.dec .qh{font-size:13px;font-weight:650;margin:0 0 6px;display:flex;gap:8px}
+.dec .qh .num{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.dec .opts{font-size:12.5px;color:var(--ink-2);margin:0 0 6px}
+.dec .rec{font-size:12.5px;margin:0}
+.dec .rec b{color:var(--accent)}
+.foot{margin-top:56px;padding-top:16px;border-top:1px solid var(--line-soft);font-size:12px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<div class="doc">
+
+  <p class="kicker">超级大纲 · 设计审阅稿</p>
+  <h1>列表的两套样式 &amp; 侧栏头部通用件</h1>
+  <p class="lede">上一版是并排摆样机的预览页，看着累。这一版只有规格与结论，一页读完，末尾五条等你拍板。</p>
+  <div class="meta">
+    <span>范围：03 超级大纲</span><span>版本：v1</span><span>2026-12-09</span><span>状态：待审</span>
+  </div>
+
+  <h2><span class="no">01</span>这一稿改了什么</h2>
+  <p class="lead-in">基于你三条意见，做三处调整，其余沿用上一版：</p>
+  <ul class="b">
+    <li><strong>纸面换米白。</strong>不用纯白，用暖灰白三档，靠明度分层而不是靠加线（明细见 02 节）。</li>
+    <li><strong>多层级改成“有分支线”的树。</strong>就是你发的那张图上半部分：肘形连接线 + 缩进 + 文件夹/文件图标，<strong>不做逐层底色</strong>。我上一版用“分支行铺灰底”来区分能不能展开，方向是错的——层级一多就会变成一块块补丁，这就是你说的难看。</li>
+    <li><strong>侧栏头部收成一个通用件。</strong>现状的问题不是配色，是<strong>没有规则</strong>：每个视图自己决定放几个按钮。定死“最多 1 个实心 CTA + 1 个 ⋯”。</li>
+  </ul>
+
+  <h2><span class="no">02</span>纸面：米白三档</h2>
+  <p>三档的差值很小（亮 6% / 暗 5%），层次由明度承担，边框只做收口。线也必须跟着变暖，冷灰 <code>#DCDCDC</code> 压在米白上会显脏。</p>
+  <table>
+    <tr><th>令牌</th><th>值</th><th>用途</th></tr>
+    <tr><td><code>--ds-paper</code></td><td class="n">#F6F4EE</td><td>页面底（视图 contentEl）</td></tr>
+    <tr><td><code>--ds-surface</code></td><td class="n">#FCFAF5</td><td>卡面、行底，比纸面亮 6%，非纯白</td></tr>
+    <tr><td><code>--ds-surface-2</code></td><td class="n">#F1EEE6</td><td>表头、选中态、行 hover</td></tr>
+    <tr><td><code>--ds-line</code></td><td class="n">#DED9CE</td><td>卡边</td></tr>
+    <tr><td><code>--ds-line-soft</code></td><td class="n">#E9E5DB</td><td>行间发丝、树的分支线</td></tr>
+  </table>
+  <p>深色模式同构取暖灰：<code>#1B1B19</code> / <code>#212120</code> / <code>#262524</code> / <code>#34332F</code>。不要直接反相——反出来是冷黑，和暖灰主色打架。</p>
+
+  <h2><span class="no">03</span>套二：多层级用分支线树</h2>
+  <p>规则只有五条，都写死，不留给每个视图自由发挥：</p>
+  <ol class="b">
+    <li><strong>层级只靠内距</strong>：每层 +14px，靠缩进长度读出深度。</li>
+    <li><strong>连接线是肘形</strong>：父级子项共用一根 1px 竖轨，每个子项一根 10px 横线接上；最后一个子项的竖轨只画到横线处（不拖尾）。线色 <code>--ds-line-soft</code>，深色模式提亮到 <code>#3A3934</code>。</li>
+    <li><strong>能不能展开看箭头，是什么东西看图标</strong>：分支行 = <code>▸/▾</code> + 文件夹 + 计数；叶子行 = 文件图标，没有箭头。<strong>不铺底色</strong>，只在 hover 时给 <code>--ds-hover</code>。</li>
+    <li><strong>分支行恒定单行</strong>（名称超长省略），<strong>叶子行自由长高</strong>。这样“还能不能点开”在形状上就和叶子分开了，不用猜。</li>
+    <li><strong>名称溢出</strong>：分支行省略号 + tooltip；叶子行允许折行，最多 3 行，信息行最多 2 行。</li>
+  </ol>
+
+  <figure class="sample">
+    <div class="tree">
+      <ul>
+        <li>
+          <div class="nd br"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg><svg class="ic fo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg><span class="tx"><span class="nm">制度与国家治理</span></span><span class="cnt">5</span></div>
+          <ul>
+            <li>
+              <div class="nd br"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg><svg class="ic fo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg><span class="tx"><span class="nm">第一章 集权与分权</span></span><span class="cnt">3</span></div>
+              <ul>
+                <li><div class="nd lf"><span class="ph"></span><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/></svg><span class="tx"><span class="nm">1.1 两种分权路径：行政性分权与政治性分权的历史分野</span><span class="inf"><span class="p">中国政治 · 1.2k</span><span class="w">1,204 字</span></span></span></div></li>
+                <li><div class="nd lf"><span class="ph"></span><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/></svg><span class="tx"><span class="nm">1.2 央地关系的三次调整</span><span class="inf"><span class="p">中国政治 · 860</span><span class="w">860 字</span></span></span></div></li>
+              </ul>
+            </li>
+            <li><div class="nd br"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg><svg class="ic fo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg><span class="tx"><span class="nm">第二章 郡县制的现代变形</span></span><span class="cnt">2</span></div></li>
+          </ul>
+        </li>
+        <li><div class="nd br"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4l4 4-4 4"/></svg><svg class="ic fo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg><span class="tx"><span class="nm">中国政治的变与常</span></span><span class="cnt">7</span></div></li>
+      </ul>
+    </div>
+    <figcaption>340px 侧栏实宽。第三层叶子名称折成两行，行高自然撑开，分支行仍是单行——这就是“形状区分”。</figcaption>
+  </figure>
+
+  <p style="margin-top:18px">尺寸：分支行 30px（<code>4px</code> 上下内距），叶子行名称 <code>12.5/1.5</code>、信息 <code>11.5/1.5</code>，行间距靠内距 3px，不额外加空行。选中态用 <code>--ds-surface-2</code> 整行铺底 + 左侧 2px accent 竖条，不用加粗。</p>
+
+  <h2><span class="no">04</span>套一：单层分组卡</h2>
+  <p>上一版结构你已认可，这里只补三条规格细节，并给出组头配色：</p>
+  <ul class="b">
+    <li>组头 40px、深色底、<strong>只换色相不换亮度</strong>（三色都在 L*≈38），所以三个组并排看不出明暗差，只读出色别。</li>
+    <li>展开后组体为 <code>--ds-surface</code>，条目之间 1px <code>--ds-line-soft</code> 发丝；条目<strong>不套卡</strong>，只有左右 11px 内距。</li>
+    <li>折叠时组头自成小圆角卡；展开时组上圆角保留、下圆角消失，与组体连成一块。</li>
+  </ul>
+
+  <figure class="sample">
+    <div class="bars">
+      <div class="bar" style="background:#3D5561">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".85"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg>
+        曹正汉<span class="c">4 篇</span>
+      </div>
+      <div class="bar" style="background:#41665F">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".85"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg>
+        马戎<span class="c">6 篇</span>
+      </div>
+      <div class="bar" style="background:#6B584C">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".85"><path d="M1.8 4h4l1.3 1.5h7.1v7H1.8z"/></svg>
+        周雪光<span class="c">9 篇</span>
+      </div>
+    </div>
+    <figcaption>三档组头。若你更想要极简，可统一为 <code>#3D5561</code> 一色（见决策 3）。</figcaption>
+  </figure>
+
+  <h2><span class="no">05</span>侧栏头部：一个组件，三档密度</h2>
+  <p>现在八个侧栏视图各自往头部塞按钮，位置和数量都不一致。定成一件通用件，只允许三档，其余一律收进 <code>⋯</code>。</p>
+  <table>
+    <tr><th>档</th><th>结构</th><th>用在</th></tr>
+    <tr><td>A 单行</td><td>标题 + 计数 pill + <code>⋯</code>（36px）</td><td>大多数：标题链接、无意义链接、收藏、词数</td></tr>
+    <tr><td>B 两段</td><td>A + 第二行状态文字（上次运行 / 高·中·低）</td><td>体检中心、重复浏览器这类有“运行态”的</td></tr>
+    <tr><td>C 工具条</td><td>标题行右侧 1 个按钮，下方一排可横滚 chips</td><td>筛选是主操作的：书籍大纲、重复大纲</td></tr>
+  </table>
+  <p><strong>按钮规则</strong>：头部最多 1 个实心 CTA + 1 个 <code>⋯</code>；超过就进 <code>⋯</code> 菜单。<strong>不放假按钮</strong>——没有实现的入口宁可不放。左侧留 24px 固定位给“视图切换/返回”，不放业务按钮。</p>
+
+  <figure class="sample">
+    <div class="sh">
+      <div class="sh-row">
+        <span class="ic2"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg></span>
+        <span class="t">标题链接健康度</span><span class="k">17</span>
+        <span class="acts"><span class="ic2"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="3" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="8" cy="13" r="1.1"/></svg></span></span>
+      </div>
+    </div>
+    <figcaption>A 档，340px 实宽。计数用灰绿底而非灰色底，避免和禁用态混淆。</figcaption>
+  </figure>
+
+  <h2><span class="no">06</span>等你拍板</h2>
+  <div class="dec">
+    <div class="q">
+      <p class="qh"><span class="num">1</span>分支线要不要保留？</p>
+      <p class="opts">有肘线（你发的图上半）／ 纯缩进无连线（下半）。</p>
+      <p class="rec">推荐：<b>有肘线</b>，但只在第二层及更深出现，第一层不画——和参考图一致，密集视图里能一眼数清层级。肘线用最浅的发丝色，不用主色。</p>
+    </div>
+    <div class="q">
+      <p class="qh"><span class="num">2</span>U 分支行还要不要淡淡底色？</p>
+      <p class="opts">不铺底（靠图标 + 箭头）／ 铺 <code>--ds-surface-2</code>。</p>
+      <p class="rec">推荐：<b>不铺底</b>。铺底在多层级下会碎成补丁，正是这一版要去掉的东西。区分交给图标和箭头，它们已经足够清楚。</p>
+    </div>
+    <div class="q">
+      <p class="qh"><span class="num">3</span>组头用三色还是一色？</p>
+      <p class="opts">三色（#3D5561 / #41665F / #6B584C）／ 统一 #3D5561。</p>
+      <p class="rec">推荐：<b>先用一色</b>。三色在作者、书籍多个视图里同时出现会显得花；色别更适合留给“域标签”（如高/中/低）。若你想要一点色彩性格，我可以只给第一组用 accent-deep、其余用中性深灰。</p>
+    </div>
+    <div class="q">
+      <p class="qh"><span class="num">4</span>侧栏头部三档都要，还是先做两档？</p>
+      <p class="opts">A+B+C 全做／ 先 A+B。</p>
+      <p class="rec">推荐：<b>先 A+B</b>。C 档（chips 横滚）只有书籍大纲和重复大纲需要，等这两个视图轮到本批审查时再开，避免一次定太多形态。</p>
+    </div>
+    <div class="q">
+      <p class="qh"><span class="num">5</span>叶子行的信息行允许几行？</p>
+      <p class="opts">强制 1 行省略 + tooltip ／ 允许 2 行折行。</p>
+      <p class="rec">推荐：<b>1 行省略</b>。信息行是“辅助定位”，不是正文；允许折行会让密集列表节奏散掉。真要读全长，hover 给 tooltip、点开进详情。名称行保留 1–3 行折行，因为它是识别主体。</p>
+    </div>
+  </div>
+
+  <p style="margin-top:18px">拍板后按你的规矩走：<strong>一次只落一个视图</strong>。第一个建议 <strong>作者汇总</strong>——它现在是单层分组，正好套一套一（米白 + 组头），同时把头部换成 A 档，改完实拍一张给你看，再动下一个。</p>
+
+  <div class="foot">
+    预览稿仍在同一目录：<code>01_列表样式-套一与套二候选.html</code>（旧）、<code>02_列表与侧栏头部-v2.html</code>（旧）。这一版不再给并排样机页，避免重复看两遍。
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>日历三版 · 观感预览</title>
+<style>
+  :root{
+    --accent:#335894;
+    --ink:#2b2f33;
+    --muted:#6b7280;
+    --faint:#9aa3ad;
+    --hair:rgba(20,24,30,.08);
+    --paper:#f4f3ef;
+    --card:#fffdfa;
+    --tint:rgba(51,88,148,.05);
+  }
+  .dark{
+    --ink:#dfe3e8;
+    --muted:#9aa3ad;
+    --faint:#6d757e;
+    --hair:rgba(255,255,255,.09);
+    --paper:#17191c;
+    --card:#1e2124;
+    --tint:rgba(120,160,220,.07);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:40px 28px 64px;
+    background:#eceae5;color:var(--ink);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:20px;font-weight:600;margin:0 0 6px}
+  .sub{color:#6b7280;font-size:13px;line-height:1.7;margin:0 0 28px}
+  .block{margin:0 0 34px}
+  .block h2{font-size:15px;font-weight:600;margin:0 0 4px}
+  .block p{font-size:12.5px;color:#6b7280;line-height:1.7;margin:0 0 12px}
+  .panes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:840px){.panes{grid-template-columns:1fr}}
+  .pane{background:var(--paper);border-radius:10px;padding:18px}
+  .tagline{font-size:11px;color:var(--faint);letter-spacing:.04em;margin:0 0 10px}
+
+  /* ---------- 日历骨架 ---------- */
+  .cal{background:var(--card);border:1px solid var(--hair);border-radius:8px;padding:14px 12px 10px}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+  .cal-title{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:var(--ink);font:600 13px/1 inherit;cursor:pointer}
+  .cal-caret{color:var(--faint);font-size:10px;transform:translateY(.5px)}
+  .cal-nav{display:flex;gap:2px}
+  .cal-nav button{
+    width:22px;height:22px;display:grid;place-items:center;
+    background:none;border:0;border-radius:4px;color:var(--muted);
+    font-size:13px;line-height:1;cursor:pointer;padding:0;
+  }
+  .cal-nav button:hover{background:var(--tint);color:var(--ink)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .wd{font-size:10.5px;color:var(--faint);text-align:center;padding:0 0 6px;letter-spacing:.02em}
+  .wd.we{color:var(--muted)}
+  .cell{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-variant-numeric:tabular-nums;
+    color:var(--faint);border-radius:6px;min-width:0;
+  }
+  .cell.empty{visibility:hidden}
+  .cell.off{opacity:.38}
+  .cell.has{color:var(--ink);cursor:pointer}
+  .cell .num{position:relative;z-index:1}
+
+  /* ================= A · 素纸 ================= */
+  .v-a .cell{aspect-ratio:1/1}
+  .v-a .cell.has::after{
+    content:"";position:absolute;left:50%;bottom:4px;transform:translateX(-50%);
+    width:10px;height:2px;border-radius:1px;background:var(--accent);opacity:.55
+  }
+  .v-a .cell.has:hover{background:var(--tint)}
+  .v-a .cell.today{box-shadow:inset 0 0 0 1px var(--accent)}
+  .v-a .cell.sel{background:var(--accent);color:#fff}
+  .v-a .cell.sel::after{background:#fff;opacity:.9}
+  .v-a .cell.sel.today{box-shadow:none}
+
+  /* ================= B · 节律 ================= */
+  .v-b .cal{padding:12px 10px 8px}
+  .v-b .cal-grid{border-top:1px solid var(--hair)}
+  .v-b .wd{padding:6px 0 8px}
+  .v-b .wd.we{background:var(--tint);border-radius:4px 4px 0 0}
+  .v-b .cell{height:34px;border-bottom:1px solid var(--hair);border-radius:0}
+  .v-b .cell.we{background:var(--tint)}
+  .v-b .cell.has .num::after{
+    content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);
+    width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.5
+  }
+  .v-b .cell.has:hover{background:rgba(51,88,148,.1)}
+  .v-b .cell.today .num{font-weight:600}
+  .v-b .cell.today::before{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:26px;height:26px;border-radius:50%;border:1px solid var(--accent);opacity:.55
+  }
+  .v-b .cell.sel{background:var(--accent)}
+  .v-b .cell.sel .num{color:#fff;font-weight:600}
+  .v-b .cell.sel .num::after{background:#fff}
+  .v-b .cell.sel::before{display:none}
+
+  /* ================= C · 密格 ================= */
+  .v-c .cal{padding:12px 10px 10px}
+  .v-c .cal-grid{border-left:1px solid var(--hair);border-top:1px solid var(--hair)}
+  .v-c .wd{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:5px 0;background:var(--tint)}
+  .v-c .cell{
+    aspect-ratio:1/.86;display:block;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);
+    border-radius:0;padding:3px 4px;
+  }
+  .v-c .cell .num{font-size:10.5px;line-height:1;display:block;text-align:right;color:var(--faint)}
+  .v-c .cell.has{background:var(--card)}
+  .v-c .cell.has .num{color:var(--muted)}
+  .v-c .cell .n{
+    position:absolute;left:4px;bottom:3px;
+    font-size:10px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;
+  }
+  .v-c .cell .bar{position:absolute;left:4px;right:4px;bottom:2px;height:2px;border-radius:1px;background:var(--accent);opacity:.28}
+  .v-c .cell.lv1 .bar{opacity:.22}
+  .v-c .cell.lv2 .bar{opacity:.42}
+  .v-c .cell.lv3 .bar{opacity:.62}
+  .v-c .cell.lv4 .bar{opacity:.85}
+  .v-c .cell.has:hover{background:var(--tint)}
+  .v-c .cell.today{box-shadow:inset 0 0 0 1px var(--accent)}
+  .v-c .cell.sel{background:rgba(51,88,148,.14)}
+  .v-c .cell.sel .num{color:var(--accent);font-weight:600}
+
+  /* ---------- 规格表 ---------- */
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#fffdfa;border-radius:8px;overflow:hidden}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(20,24,30,.06);vertical-align:top}
+  th{background:#f6f5f1;font-weight:600;color:#3a3f45}
+  td code{font-family:Consolas,Menlo,monospace;font-size:11.5px;background:#f2f1ec;padding:1px 4px;border-radius:3px}
+  .foot{color:#8a9098;font-size:11.5px;line-height:1.7;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>日历三版 · 观感预览</h1>
+  <p class="sub">
+    同一份 DOM、同一个月，三种气质。<b>A 素纸</b>最接近现状，只换标记语言；<b>B 节律</b>把"周"当成行、周末成列，适合按日挑选；
+    <b>C 密格</b>把"每天有多少变动"直接写成数字，适合看密度。左右两块分别是浅色与深色主题下的样子。
+  </p>
+
+  <div class="block">
+    <h2>A · 素纸（Hairline）</h2>
+    <p>去掉一切描边，只用留白和一条 2px 短线表示"这天有变动"。今天是一圈 1px 细环，选中是实心色块。改动最小、最不抢内容。</p>
+    <div class="panes">
+      <div class="pane">
+        <p class="tagline">LIGHT</p>
+        <div class="cal v-a" data-render="a"></div>
+      </div>
+      <div class="pane dark">
+        <p class="tagline">DARK</p>
+        <div class="cal v-a" data-render="a"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>B · 节律（Band）</h2>
+    <p>每周一行、行间发丝线，周末两列整列淡底——不用读日期就知道哪几天是周末。选中日是一整格实心，今天的细环比 A 更含蓄。</p>
+    <div class="panes">
+      <div class="pane">
+        <p class="tagline">LIGHT</p>
+        <div class="cal v-b" data-render="b"></div>
+      </div>
+      <div class="pane dark">
+        <p class="tagline">DARK</p>
+        <div class="cal v-b" data-render="b"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>C · 密格（Grid）</h2>
+    <p>满格发丝线，日期缩到右上角小字，左下角写当天变动条数，底部一条长度不等的横条表示密度。信息最多，也最"表格"。</p>
+    <div class="panes">
+      <div class="pane">
+        <p class="tagline">LIGHT</p>
+        <div class="cal v-c" data-render="c"></div>
+      </div>
+      <div class="pane dark">
+        <p class="tagline">DARK</p>
+        <div class="cal v-c" data-render="c"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>规格（三版共用）</h2>
+    <table>
+      <tr><th>项</th><th>值</th><th>理由</th></tr>
+      <tr><td>数字字体</td><td><code>font-variant-numeric: tabular-nums</code></td><td>日期等宽，换月不跳字</td></tr>
+      <tr><td>日期字号</td><td><code>12px</code></td><td>与 19 号正文最小档一致；再小在 150% 缩放下糊</td></tr>
+      <tr><td>星期字号</td><td><code>10.5px</code>，颜色 <code>--text-faint</code></td><td>辅助信息，不能与日期同重</td></tr>
+      <tr><td>单元格</td><td>A/B 高约 34px，C 用 <code>aspect-ratio: 1/.86</code></td><td>A 的 1:1 在窄侧栏会顶高整卡，B/C 更省竖向</td></tr>
+      <tr><td>圆角</td><td><code>6px</code>（档位内）</td><td>不新增第 10 种圆角</td></tr>
+      <tr><td>今天</td><td>1px 细环，不用填充</td><td>填充会和"选中"抢语义</td></tr>
+      <tr><td>选中</td><td>实心 <code>--accent</code> / 或 14% 淡底（C）</td><td>C 已有密度条，再上实心会盖住数据</td></tr>
+      <tr><td>有变动</td><td>A 横线 10×2 / B 圆点 4px / C 数字 + 密度条</td><td>三种信息量，按视图目的选</td></tr>
+      <tr><td>过渡</td><td><code>120ms</code> 背景色</td><td>与 I-2e 的反馈类时长一致</td></tr>
+    </table>
+  </div>
+
+  <p class="foot">
+    这是静态预览（同一份 mock 数据渲染三次），用来比气质，不是插件实拍。<br>
+    落地时对应 <code>.vc-cal-*</code> 现有类名，不改 DOM 结构。
+  </p>
+</div>
+
+<script>
+  const WD = ['一','二','三','四','五','六','日'];
+  // 2026-12：12 月 1 日是周二 → 周一开头时空 1 格
+  const DAYS = 31;
+  const LEAD = 1;
+  // 固定的 mock 变动数（避免每次刷新都变）
+  const COUNTS = {1:2,2:0,3:5,4:1,5:0,6:0,7:0,8:3,9:7,10:4,11:0,12:0,13:0,
+                  14:1,15:0,16:6,17:2,18:9,19:3,20:0,21:0,22:0,23:4,24:1,
+                  25:0,26:2,27:5,28:0,29:0,30:8,31:1};
+
+  function render(root, variant){
+    const sel = 16, today = 7;
+    let html = '<div class="cal-head"><button class="cal-title">2026 年 12 月<span class="cal-caret">▾</span></button>'
+             + '<div class="cal-nav"><button>‹</button><button>›</button></div></div>'
+             + '<div class="cal-grid">';
+    WD.forEach((w,i) => {
+      const we = i >= 5 ? ' we' : '';
+      html += `<div class="wd${we}">${w}</div>`;
+    });
+    for (let i = 0; i < LEAD; i++) html += '<div class="cell empty"></div>';
+    for (let d = 1; d <= DAYS; d++){
+      const idx = (LEAD + d - 1) % 7;
+      const we = idx >= 5 ? ' we' : '';
+      const n = COUNTS[d] || 0;
+      const cls = ['cell'];
+      if (n > 0) cls.push('has');
+      if (we) cls.push('we');
+      if (d === today) cls.push('today');
+      if (d === sel) cls.push('sel');
+      if (variant === 'c'){
+        const lv = n === 0 ? 0 : n >= 8 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1;
+        if (lv) cls.push('lv' + lv);
+        html += `<div class="${cls.join(' ')}"><span class="num">${d}</span>`
+             + (n ? `<span class="n">${n}</span><span class="bar"></span>` : '')
+             + '</div>';
+      } else {
+        html += `<div class="${cls.join(' ')}"><span class="num">${d}</span></div>`;
+      }
+    }
+    const tail = (7 - ((LEAD + DAYS) % 7)) % 7;
+    for (let i = 0; i < tail; i++) html += '<div class="cell empty"></div>';
+    html += '</div>';
+    root.innerHTML = html;
+  }
+
+  document.querySelectorAll('[data-render]').forEach(el => render(el, el.dataset.render));
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>列表样式 · 套一（分组卡）与套二候选</title>
+<style>
+:root{
+  --ink:#1F2A33; --ink-2:#4A5A67; --ink-3:#8A99A5;
+  --line:#DCDCDC; --line-soft:#ECEEF0;
+  --surface:#FFFFFF; --paper:#F5F7F8; --hover:#F4F8FA;
+  --accent:#4F7490; --accent-deep:#3E5568; --teal:#3F6B6B; --clay:#6E5B50;
+  --r-card:10px; --r-pill:6px;
+  --f-title:13px; --f-meta:11px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  padding:28px 20px 60px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:20px;font-weight:650;margin:0 0 6px}
+.sub{color:var(--ink-3);font-size:12.5px;margin:0 0 26px}
+h2{font-size:14.5px;font-weight:650;margin:34px 0 4px;display:flex;align-items:center;gap:8px}
+h2 .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;
+  background:var(--accent);color:#fff;font-size:11.5px}
+.note{color:var(--ink-3);font-size:12px;margin:0 0 14px}
+.cols{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.pane{background:var(--paper);border:1px dashed #CBD5DB;border-radius:12px;padding:12px}
+.pane .tag{font-size:11px;color:var(--ink-3);margin:0 0 8px;letter-spacing:.3px}
+.side{width:340px}.main{width:720px}
+
+/* ============ 套一：分组卡 ============ */
+.grp{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);
+  overflow:hidden;box-shadow:0 1px 2px rgba(38,62,80,.05),0 8px 18px -16px rgba(38,62,80,.35)}
+.grp + .grp{margin-top:8px}
+.grp-head{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;
+  background:var(--accent-deep);color:#fff;cursor:pointer;user-select:none}
+.grp-head .caret{width:14px;height:14px;flex:0 0 auto;opacity:.85}
+.grp-head .fico{width:16px;height:16px;flex:0 0 auto;opacity:.85}
+.grp-head .name{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;min-width:0}
+.grp-head .count{font-size:11px;font-weight:500;color:rgba(255,255,255,.72);
+  background:rgba(255,255,255,.14);border-radius:var(--r-pill);padding:1px 6px;flex:0 0 auto}
+.grp-head .star{margin-left:auto;flex:0 0 auto;opacity:.55;width:15px;height:15px}
+.grp-head:hover .star{opacity:.9}
+.grp-body{background:var(--surface)}
+.row{padding:10px 12px;cursor:pointer}
+.row + .row{border-top:1px solid var(--line-soft)}
+.row:hover{background:var(--hover)}
+.row .t{font-size:var(--f-title);font-weight:500;line-height:1.5;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .m{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0}
+.pill{font-size:10.5px;line-height:1.5;padding:0 5px;border-radius:4px;flex:0 0 auto;
+  background:#E9EFF4;color:#41607A;font-weight:500}
+.path{font-size:var(--f-meta);color:var(--ink-3);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.words{font-size:var(--f-meta);color:var(--ink-3);flex:0 0 auto;font-variant-numeric:tabular-nums}
+.grp.is-collapsed .grp-body{display:none}
+.grp.is-collapsed .caret{transform:rotate(-90deg)}
+.caret{transition:transform .12s ease}
+
+/* 色档演示 */
+.grp.t-teal .grp-head{background:var(--teal)}
+.grp.t-clay .grp-head{background:var(--clay)}
+.tone-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+.tone{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+.sw{width:12px;height:12px;border-radius:3px}
+
+/* ============ 套二候选：扁平分区 + 多层缩进 ============ */
+.flat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:4px 0 6px;overflow:hidden}
+.flat-h{position:sticky;top:0;display:flex;align-items:center;gap:7px;
+  padding:8px 12px 6px;background:var(--surface);font-size:11px;font-weight:650;
+  letter-spacing:.6px;color:var(--ink-3);text-transform:uppercase}
+.flat-h::after{content:"";flex:1 1 auto;height:1px;background:var(--line-soft)}
+.frow{display:flex;align-items:center;gap:6px;padding:6px 12px;cursor:pointer;min-height:30px}
+.frow:hover{background:var(--hover)}
+.frow .caret{width:13px;height:13px;color:var(--ink-3);flex:0 0 auto}
+.frow .lbl{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .cnt{margin-left:auto;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.l1{padding-left:12px} .l2{padding-left:30px} .l3{padding-left:48px}
+.l2 .lbl,.l3 .lbl{color:var(--ink-2);font-size:12.5px}
+.rail{position:relative}
+.rail::before{content:"";position:absolute;left:20px;top:2px;bottom:2px;width:1px;background:var(--line-soft)}
+.rail.l3::before{left:38px}
+.hint{color:var(--ink-3);font-size:11.5px;margin:8px 0 0}
+table.spec{border-collapse:collapse;font-size:12.5px;margin-top:8px;background:var(--surface)}
+table.spec th,table.spec td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+table.spec th{background:#F0F3F5;font-weight:600;color:var(--ink-2)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#EEF2F5;
+  padding:1px 4px;border-radius:3px;color:#33505F}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>列表样式 · 套一（分组卡）+ 套二候选（扁平分区）</h1>
+  <p class="sub">参照你给的作者汇总实拍：深色组头 + 展开后条目之间发丝分割线。这里把它做成可复用的两档宽度与三档组头色；套二给的是能长到多层级的另一套，不与套一混用。</p>
+
+  <h2><span class="n">1</span>套一 · 分组卡（单层分组）</h2>
+  <p class="note">侧栏 340 与主视图 720 同构：组头是实心深色块，展开后组体白底、条目之间只有 1px 发丝、无条目卡片。折叠时组头自己成一张小圆角卡。</p>
+
+  <div class="cols">
+    <div class="pane side">
+      <p class="tag">侧栏 340 · 两组折叠 + 一组展开</p>
+
+      <div class="grp is-collapsed">
+        <div class="grp-head">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <svg class="fico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 4.2h4l1.2 1.4h7.2v7.2H1.8z"/></svg>
+          <span class="name">马戎</span><span class="count">6 篇</span>
+          <svg class="star" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5l3.8-.5z"/></svg>
+        </div>
+      </div>
+
+      <div class="grp is-collapsed t-teal">
+        <div class="grp-head">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <svg class="fico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 4.2h4l1.2 1.4h7.2v7.2H1.8z"/></svg>
+          <span class="name">陈晓律</span><span class="count">5 篇</span>
+          <svg class="star" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5l3.8-.5z"/></svg>
+        </div>
+      </div>
+
+      <div class="grp">
+        <div class="grp-head">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <svg class="fico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 4.2h4l1.2 1.4h7.2v7.2H1.8z"/></svg>
+          <span class="name">曹正汉</span><span class="count">4 篇</span>
+          <svg class="star" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5l3.8-.5z"/></svg>
+        </div>
+        <div class="grp-body">
+          <div class="row">
+            <div class="t">中国公共事务的集权与分权：与国家治理的关系</div>
+            <div class="m"><span class="pill">合著</span><span class="path">10.4.1.11央地分权11（A）1万,1</span><span class="words">2656 字</span></div>
+          </div>
+          <div class="row">
+            <div class="t">郡县制国家现代化：中央政府如何扩大公共事务治理职能</div>
+            <div class="m"><span class="pill">合著</span><span class="path">10.4.1.11央地分权11（A）1万,1</span><span class="words">831 字</span></div>
+          </div>
+          <div class="row">
+            <div class="t">中国公共事务的集权与分权：与国家治理的关系</div>
+            <div class="m"><span class="pill">合著</span><span class="path">10.4.1.11央地分权11（A）1万,1</span><span class="words">2656 字</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane main">
+      <p class="tag">主视图 720 · 同构，行更宽（路径不再早断，字数右对齐）</p>
+      <div class="grp">
+        <div class="grp-head">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <svg class="fico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 4.2h4l1.2 1.4h7.2v7.2H1.8z"/></svg>
+          <span class="name">曹正汉</span><span class="count">4 篇</span>
+          <svg class="star" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5l3.8-.5z"/></svg>
+        </div>
+        <div class="grp-body">
+          <div class="row">
+            <div class="t">中国公共事务的集权与分权：与国家治理的关系</div>
+            <div class="m"><span class="pill">合著</span><span class="path">中国政治 · 10.4.1.11 央地分权 11（A）1 万,1</span><span class="words">2656 字</span></div>
+          </div>
+          <div class="row">
+            <div class="t">郡县制国家现代化：中央政府如何扩大公共事务治理职能</div>
+            <div class="m"><span class="pill">独著</span><span class="path">中国政治 · 10.4.1.11 央地分权 11（A）1 万,1</span><span class="words">831 字</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="grp t-clay">
+        <div class="grp-head">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <svg class="fico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 4.2h4l1.2 1.4h7.2v7.2H1.8z"/></svg>
+          <span class="name">周雪光</span><span class="count">3 篇</span>
+          <svg class="star" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5l3.8-.5z"/></svg>
+        </div>
+      </div>
+
+      <div class="tone-row">
+        <span class="tone"><i class="sw" style="background:#3E5568"></i>主色 · 作者 / 默认</span>
+        <span class="tone"><i class="sw" style="background:#3F6B6B"></i>次色 · 书籍 / 分类</span>
+        <span class="tone"><i class="sw" style="background:#6E5B50"></i>第三色 · 待办 / 异常</span>
+      </div>
+      <p class="hint">三色都是低饱和深色，只换色相不换亮度，避免“每组成员像来自不同插件”。</p>
+    </div>
+  </div>
+
+  <h2><span class="n">2</span>套二候选 · 扁平分区（能长到多层）</h2>
+  <p class="note">套一是“每个组一张卡”，层级只能到一层。要做 3–4 级（书籍 → 分类 → 章节 → 小节），卡片会套成俄羅斯套娃，所以另立一套：不分卡、只分区，层级靠缩进 + 一条竖向导轨表达。</p>
+
+  <div class="cols">
+    <div class="pane side">
+      <p class="tag">侧栏 340 · 三层缩进</p>
+      <div class="flat">
+        <div class="flat-h">书籍 · 12 本</div>
+        <div class="frow l1">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <span class="lbl">制度与国家治理</span><span class="cnt">5</span>
+        </div>
+        <div class="frow l2 rail">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="lbl">第一章 集权与分权</span><span class="cnt">3</span>
+        </div>
+        <div class="frow l3">
+          <span class="lbl">1.1 两种分权路径</span><span class="cnt">1.2k</span>
+        </div>
+        <div class="frow l3">
+          <span class="lbl">1.2 央地关系的三次调整</span><span class="cnt">860</span>
+        </div>
+        <div class="frow l2 rail">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4l4 4-4 4"/></svg>
+          <span class="lbl">第二章 郡县制的现代变形</span><span class="cnt">2</span>
+        </div>
+        <div class="frow l1">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <span class="lbl">中国政治的变与常</span><span class="cnt">7</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane main">
+      <p class="tag">主视图 720 · 同构，标题列更宽、字数右对齐</p>
+      <div class="flat">
+        <div class="flat-h">作者 · 18 位</div>
+        <div class="frow l1">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <span class="lbl">曹正汉</span><span class="cnt">4 篇 · 6,214 字</span>
+        </div>
+        <div class="frow l2 rail">
+          <span class="lbl">中国公共事务的集权与分权：与国家治理的关系</span><span class="cnt">2,656 字</span>
+        </div>
+        <div class="frow l2 rail">
+          <span class="lbl">郡县制国家现代化：中央政府如何扩大公共事务治理职能</span><span class="cnt">831 字</span>
+        </div>
+        <div class="frow l1">
+          <svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          <span class="lbl">马戎</span><span class="cnt">6 篇 · 9,108 字</span>
+        </div>
+      </div>
+      <p class="hint">层级只靠三件东西：缩进（12 / 30 / 48）、左侧竖向导轨（只在有展开子项的层级出现）、字号与色阶（12.5 → 12.5 但降一档灰）。没有卡片、没有组头色块。</p>
+    </div>
+  </div>
+
+  <h2><span class="n">3</span>两套的边界（别混用）</h2>
+  <table class="spec">
+    <tr><th>判据</th><th>套一 分组卡</th><th>套二 扁平分区</th></tr>
+    <tr><td>层级</td><td>只有一层（组 → 条目）</td><td>2–4 层（缩进 + 导轨）</td></tr>
+    <tr><td>分组数量</td><td>≤ 8 组，组名短</td><td>任意，可滚动</td></tr>
+    <tr><td>组头作用</td><td>着色块，是视觉锚点</td><td>小字分区标签（可 sticky）</td></tr>
+    <tr><td>典型视图</td><td>作者汇总 / 短书籍 / 收藏</td><td>书籍大纲 / 大纲看板条目 / 重复组</td></tr>
+    <tr><td>实现</td><td><code>groupBox()</code> + <code>row()</code>，组头多一个 <code>data-tone</code></td><td><code>outlineRow(level)</code>，一个 <code>data-level</code> 决定缩进</td></tr>
+  </table>
+  <p class="hint">套一的“深色组头”是强调；套二故意不用色块，因为多层里每层都上色 = 花。需要强调就在套二里给一级加一条 3px 左色条，不动底色。</p>
+</div>
+</body>
+</html>

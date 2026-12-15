@@ -1,0 +1,14 @@
+style(02): 文档内高亮块打印 / 导出 PDF 降级（H-5）
+
+Chromium 默认不打印背景色，而 02 的高亮块观感全压在 14%→7% 主题色渐变上：
+导出 PDF 后整块染色消失，只剩左边 4px 条，跟普通 callout 没区别。
+
+- 打印规则写在 CalloutStyles.ts 的注入串里（styles.css 的 @media print 会被后注入的
+  !important 压掉 —— 同优先级注入更晚者赢）
+- 容器：渐变 → 7% 平涂 + print-color-adjust: exact，去阴影/位移，break-inside: avoid
+- 标题条转透明 + 1px 45% 主题色下边线，字色往黑里压一档
+- 折叠箭头 / 更多按钮 / callout 图标不打印；命中 mark 三兄弟显式允许打印底色
+
+验证：prebuild 四项全过；144 suites / 1514 tests（首跑 1 例 flaky，重跑全过）；
+构建 main.js 3,243,387；三件部署测试库（*.bak-2026-12-06-H5）。
+证据：P03-打印导出降级-实拍.pdf 第三段。

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>白模 · 头部卡</title>
+<style>
+:root{
+  --bg:#F2F2EF; --surface:#FFFFFF; --line:#DCDAD3; --line-soft:#EAE8E1;
+  --ink:#262624; --ink-2:#6B6B66; --ink-3:#9A9A93;
+  --ph:#E9E7E0; --ph-2:#F1EFE9;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:20px;margin:0 0 6px;font-weight:650}
+.sub{color:var(--ink-3);font-size:12px;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+.col h2{font-size:13px;font-weight:650;margin:0 0 10px;color:var(--ink-2)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.note{font-size:11px;color:var(--ink-3);margin-top:10px;line-height:1.6}
+/* 头部卡骨架 */
+.hcard{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.row{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line-soft)}
+.row:last-child{border-bottom:0}
+.row.scope{background:var(--ph-2)}
+.row.tool{background:var(--surface)}
+.row.search{background:var(--surface)}
+.row.data{background:var(--ph-2)}
+.slot{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.ph{background:var(--ph);border-radius:6px;height:18px}
+.ph.t{width:90px}
+.ph.s{flex:1}
+.ph.i{width:18px;height:18px;border-radius:5px;background:var(--ph)}
+.spacer{flex:1}
+.icon-btn{width:26px;height:26px;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:12px}
+.chip{height:24px;padding:0 10px;border:1px solid var(--line);border-radius:999px;display:flex;align-items:center;font-size:11px;color:var(--ink-2)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg span{padding:4px 10px;font-size:11px;color:var(--ink-2)}
+.seg span.on{background:var(--ph);color:var(--ink);font-weight:600}
+.stat{flex:1;text-align:center}
+.stat .n{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.stat .l{font-size:10px;color:var(--ink-3)}
+.stat + .stat{border-left:1px solid var(--line-soft)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--ink-3);border:1px dashed var(--line);border-radius:5px;padding:1px 6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--ink-2);margin:14px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ph);margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>白模 · 头部卡（Header Card）</h1>
+  <p class="sub">灰度骨架：色块 = 槽位，文字标令牌/槽名；主色与语义色落地时由令牌填。结构口径：14 号 §4，取值口径：24 号 §四。</p>
+
+  <div class="legend">
+    <span><i></i>占位块</span>
+    <span><span class="tag">slot</span> 槽位标注</span>
+    <span>依赖顺序：范围 → 模式 → 分组/排序 → 筛选 → 动作</span>
+  </div>
+
+  <div class="grid" style="margin-top:22px">
+
+    <!-- 三行版：无范围 -->
+    <div class="col">
+      <h2>三行版 · 无范围选择器</h2>
+      <div class="hcard">
+        <div class="row">
+          <span class="ph i"></span>
+          <span class="ph t"></span>
+          <span class="slot">主行 · 常驻</span>
+          <span class="spacer"></span>
+          <span class="icon-btn">⌄</span>
+          <span class="icon-btn">⋯</span>
+        </div>
+        <div class="row tool">
+          <span class="icon-btn">⇤</span>
+          <span class="icon-btn">⇥</span>
+          <span class="chip">模式 ▾</span>
+          <span class="chip">排序 ▾</span>
+          <span class="slot" style="margin-left:auto">工具行</span>
+        </div>
+        <div class="row search">
+          <span class="ph s" style="height:26px"></span>
+          <span class="slot">搜索行 · 通栏</span>
+        </div>
+      </div>
+      <p class="note">没有范围就不占范围行；工具行只放固定宽度控件，搜索框通栏拉满。</p>
+    </div>
+
+    <!-- 五行版：有范围 -->
+    <div class="col">
+      <h2>五行版 · 有范围选择器</h2>
+      <div class="hcard">
+        <div class="row">
+          <span class="ph i"></span>
+          <span class="ph t"></span>
+          <span class="slot">主行 · 常驻</span>
+          <span class="spacer"></span>
+          <span class="icon-btn">⌄</span>
+          <span class="icon-btn">⋯</span>
+        </div>
+        <div class="row scope">
+          <div class="seg"><span class="on">本文档</span><span>文件列表</span></div>
+          <span class="slot">范围行 · 独占一行</span>
+        </div>
+        <div class="row tool">
+          <span class="chip">模式 ▾</span>
+          <span class="chip">分组 ▾</span>
+          <span class="slot" style="margin-left:auto">工具行</span>
+        </div>
+        <div class="row search">
+          <span class="ph s" style="height:26px"></span>
+          <span class="slot">搜索行 · 通栏</span>
+        </div>
+        <div class="row data">
+          <div class="stat"><div class="n">123</div><div class="l">组重复</div></div>
+          <div class="stat"><div class="n">616</div><div class="l">标题</div></div>
+          <div class="stat"><div class="n">28</div><div class="l">相似</div></div>
+          <span class="slot">数据行 · 可选</span>
+        </div>
+      </div>
+      <p class="note">范围换语料，层级最低，不许和模式并排；数据行三格等宽，格间极淡竖线。</p>
+    </div>
+
+    <!-- 收起态 -->
+    <div class="col">
+      <h2>收起态 · 主行常驻</h2>
+      <div class="hcard">
+        <div class="row">
+          <span class="ph i"></span>
+          <span class="ph t"></span>
+          <span class="slot">主行</span>
+          <span class="spacer"></span>
+          <span class="icon-btn">⌃</span>
+          <span class="icon-btn">⋯</span>
+        </div>
+      </div>
+      <p class="note">收起 = 工具行 + 搜索行 + 数据行整体隐藏；范围行常变则留主行下方，不常变随收。收起钮同一图标旋转，不切 icon name。</p>
+    </div>
+
+    <!-- 迷你态 -->
+    <div class="col">
+      <h2>迷你态（可选）</h2>
+      <div class="hcard">
+        <div class="row">
+          <span class="ph i"></span>
+          <span class="ph t" style="width:64px"></span>
+          <span class="slot">图标 + 视图名</span>
+        </div>
+      </div>
+      <p class="note">长期不需要工具的视图再退到迷你态；当前口径：迷你态暂不做（14 号 §16 第 9 条）。</p>
+    </div>
+
+  </div>
+
+  <p class="note" style="margin-top:20px">硬规则：① 一行只放一类信息，行数是数出来的，不是规定出来的；② 搜索框要么独占一行通栏，要么是工具行唯一弹性项；③ 没有的控件整块不占位，不留空档；④ 状态里不改尺寸（padding/字号/圆角/描边宽），避免切换跳动。</p>
+</div>
+</body>
+</html>

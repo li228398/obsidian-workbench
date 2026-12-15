@@ -1,0 +1,19 @@
+docs(01): V1-P5 发布工程——一条命令同步公开仓 + 版本一致性
+
+背景：每次发版是「手动挑文件 + 手写 CHANGELOG + 再想一遍版本号」，三处都容易漏：
+漏文件公开仓编译不过、漏 versions.json Obsidian 更新不认、README 命令数长期停在旧值。
+
+新增 scripts/sync-public.mjs（npm run sync:public / sync:public:push）：
+- 白名单搬文件（14 个根文件 + src/ 629 个），src 按主仓做镜像（公开仓多余的删掉，不留幽灵）
+- 构建陈旧守卫：main.js 比 src 下任何 .ts/.tsx/.css 旧就拒绝同步（--force 可越过）
+- CHANGELOG：只保证当前版本节存在；默认**不**注入 commit 列表（公开 CHANGELOG 是给人读的
+  策展文本，塞十几条原始 commit 只会像 git log），需要时 --with-commits 走 <!-- auto:commits --> 区块
+- versions.json：缺当前版本就补（minAppVersion 取 manifest）
+- 公开仓 package.json 去掉只在主仓有效的 sync 脚本，免得在公开仓跑报找不到文件
+- 默认只提交不 push（push = 对外发布，留给 --push 显式点名）
+
+本次实跑：8 项变更（main.js / styles.css / README 命令数 44→115 / src/settings.ts /
+src/styles.css / settings-advanced.ts + 测试 / package.json），公开仓 c199687；
+公开仓 tsc -noEmit 通过，main.js SHA256 与主仓一致。
+
+.gitignore 加 scripts/.sync-state.json（增量同步的本机状态）。

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>暂存区 · 静态 UI 预览（只读样稿）</title>
+<style>
+/* 静态样稿：复刻 staging-view 现状信息架构与令牌；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；单列 ≤640px 降级。 */
+:root{
+  --text-normal:#2c2c2c; --text-muted:#6b6b63; --text-faint:#9a9a91;
+  --background-primary:#fff; --background-secondary:#f6f5f2;
+  --background-modifier-border:#e5e3dd; --background-modifier-hover:#efede7;
+  --interactive-accent:#6f9e74; --text-on-accent:#fff;
+  --vc-moss:#6f9e74; --vc-sediment:#b8a060; --vc-clay:#b06a5a; --vc-xdup:#6f93ab;
+  --vc-green:#2f9e63; --vc-red:#d15656;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(0,0,0,.10);
+  --space-md:12px; --space-10:10px; --space-8:8px; --space-6:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#eceae4;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+/* 模式分段 */
+.seg{display:inline-flex;gap:2px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:999px;padding:3px}
+.seg-btn{height:26px;padding:0 14px;border:0;background:transparent;border-radius:999px;font-size:12px;color:var(--text-muted);cursor:pointer}
+.seg-btn.is-on{background:var(--interactive-accent);color:var(--text-on-accent);font-weight:600}
+/* 头部卡 */
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head-title{font-size:15px;font-weight:800}
+.head-sum{font-size:11px;color:var(--text-faint)}
+.head-fill{flex:1}
+.primary{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:999px;background:var(--interactive-accent);color:var(--text-on-accent);font-size:12px;font-weight:600;cursor:pointer}
+.headbtn{width:28px;height:28px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-muted);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.headbtn:hover{border-color:var(--interactive-accent);color:var(--interactive-accent)}
+/* 基线说明条 */
+.baseline{font-size:10.5px;color:var(--text-faint);line-height:1.6;padding:2px 2px}
+/* 六格统计 */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px;display:flex;flex-direction:column;gap:2px}
+.stat .n{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat .l{font-size:10px;color:var(--text-faint)}
+.stat.add .n{color:var(--vc-green)} .stat.del .n{color:var(--vc-red)} .stat.mv .n{color:var(--vc-xdup)}
+/* 状态分组 */
+.group{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);overflow:hidden}
+.ghead{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;background:var(--background-secondary)}
+.ghead .gname{flex:1;font-size:12.5px;font-weight:700}
+.ghead .gmeta{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+/* 文件行 */
+.row{display:flex;align-items:center;gap:9px;padding:9px 12px;border-top:1px solid var(--background-modifier-border)}
+.row .fic{color:var(--text-muted);display:inline-flex}
+.row .fname{flex:1;font-size:12.5px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .fmeta{display:inline-flex;align-items:center;gap:7px;font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;font-size:10px;background:var(--background-primary);color:var(--text-muted)}
+.pill.add{color:var(--vc-green)} .pill.edit{color:var(--vc-sediment)} .pill.del{color:var(--vc-red)}
+/* diff 预览 */
+.preview{margin:0 12px 10px;border:1px dashed var(--background-modifier-border);border-radius:8px;padding:10px 12px;font-size:11.5px;line-height:1.7}
+.preview .bar{display:flex;gap:6px;margin-bottom:6px}
+.preview .ptab{height:22px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:999px;font-size:10.5px;color:var(--text-muted);cursor:pointer;background:var(--background-primary)}
+.preview .ptab.is-on{background:var(--background-secondary);border-color:var(--interactive-accent);color:var(--interactive-accent)}
+.preview p{color:var(--text-muted)}
+.preview .del{color:var(--vc-red);background:color-mix(in srgb,var(--vc-red) 10%,transparent);border-radius:3px}
+.preview .ins{color:var(--vc-green);background:color-mix(in srgb,var(--vc-green) 12%,transparent);border-radius:3px}
+/* 日期态文件夹行 */
+.folder{display:flex;align-items:center;gap:9px;padding:9px 12px;border-top:1px solid var(--background-modifier-border)}
+.folder .fname{flex:1;font-size:12.5px;font-weight:600}
+.folder .fmeta{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 模式分段 -->
+  <div class="seg" role="tablist">
+    <button class="seg-btn is-on" role="tab" aria-selected="true">按增量</button>
+    <button class="seg-btn" role="tab" aria-selected="false">按日期</button>
+  </div>
+
+  <!-- 头部卡 -->
+  <div class="card head">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    <span class="head-title">增量导出 · 暂存区</span>
+    <span class="head-sum">8 项 · 勾 5/8</span>
+    <span class="head-fill"></span>
+    <button class="headbtn" title="刷新"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></button>
+    <button class="primary"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>导出</button>
+  </div>
+
+  <div class="baseline">基线 10-30 起 · 只算这之后的变动 · 未勾选的导出后仍留在暂存区</div>
+
+  <!-- 六格统计 -->
+  <div class="stats">
+    <div class="stat add"><span class="n">2</span><span class="l">新增</span></div>
+    <div class="stat"><span class="n">4</span><span class="l">修改</span></div>
+    <div class="stat mv"><span class="n">1</span><span class="l">改名</span></div>
+    <div class="stat del"><span class="n">1</span><span class="l">已删除</span></div>
+    <div class="stat"><span class="n">+1,860</span><span class="l">净字数</span></div>
+    <div class="stat"><span class="n">5/8</span><span class="l">已勾选</span></div>
+  </div>
+
+  <!-- 状态分组：修改 -->
+  <div class="group">
+    <div class="ghead">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      <span class="gname">修改</span>
+      <span class="gmeta">4 项</span>
+    </div>
+    <div class="row">
+      <span class="fic"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg></span>
+      <span class="fname">6.2 皇权与官僚体系</span>
+      <span class="fmeta"><span class="pill edit">修改</span><span>v3 · ▲180</span></span>
+    </div>
+    <div class="preview">
+      <div class="bar">
+        <button class="ptab is-on">差异</button>
+        <button class="ptab">全文</button>
+      </div>
+      <p><span class="del">旧：相权凌驾于皇权之上。</span></p>
+      <p><span class="ins">新：相权与皇权相互制衡，文书流转支撑层级考核。</span></p>
+    </div>
+    <div class="row">
+      <span class="fic"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg></span>
+      <span class="fname">民本思想札记</span>
+      <span class="fmeta"><span class="pill edit">修改</span><span>v2 · ▲40</span></span>
+    </div>
+  </div>
+
+  <!-- 状态分组：新增 -->
+  <div class="group">
+    <div class="ghead">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      <span class="gname">新增</span>
+      <span class="gmeta">2 项</span>
+    </div>
+    <div class="row">
+      <span class="fic"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg></span>
+      <span class="fname">读书札记 · 第十二周</span>
+      <span class="fmeta"><span class="pill add">新增</span><span>3,120 字</span></span>
+    </div>
+  </div>
+
+  <!-- 日期态文件夹行示意 -->
+  <div class="note" style="padding-top:4px">按日期态示意（无勾选 / diff / 导出）：</div>
+  <div class="group">
+    <div class="folder">
+      <span class="fic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <span class="fname">2026</span>
+      <span class="fmeta">186 篇</span>
+    </div>
+    <div class="folder">
+      <span class="fic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <span class="fname">12 月</span>
+      <span class="fmeta">21 篇</span>
+    </div>
+  </div>
+
+  <div class="note">说明：增量态才有勾选 / diff / 导出；基线之前的变动不回补；折叠由头部卡类名驱动。占位数据仅作静态样稿。</div>
+
+</div>
+</body>
+</html>

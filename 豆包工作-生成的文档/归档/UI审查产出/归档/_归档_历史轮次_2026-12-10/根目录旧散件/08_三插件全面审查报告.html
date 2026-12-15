@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三插件全面审查报告 · 逻辑 / 代码 / 样式</title>
+<style>
+  :root{
+    --paper:#F7F5EF; --surface:#FFFDF8; --line:#DFDACE; --line-soft:#EAE6DC;
+    --ink:#23272B; --ink-2:#5A5F63; --ink-3:#8B8F92;
+    --accent:#4F7490; --ok:#3F6B4E; --warn:#8A6A2F; --bad:#8E4B4B;
+    --serif:"Source Han Serif SC","Noto Serif CJK SC","Songti SC",STSong,SimSun,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.65 var(--sans);}
+  .page{max-width:980px;margin:0 auto;padding:40px 28px 80px;}
+  h1{font-family:var(--serif);font-size:26px;font-weight:600;margin:0 0 6px;}
+  .sub{color:var(--ink-2);font-size:13px;margin-bottom:24px;}
+  h2{font-family:var(--serif);font-size:19px;font-weight:600;margin:36px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line);}
+  h3{font-size:14px;font-weight:600;margin:20px 0 8px;}
+  p{margin:8px 0;}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12.5px;margin:10px 0 6px;}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top;}
+  th{background:#F1EEE5;font-weight:600;color:var(--ink-2);font-size:12px;}
+  tr:last-child td{border-bottom:none;}
+  .tag{display:inline-block;font-size:11px;line-height:16px;padding:0 6px;border-radius:4px;border:1px solid;white-space:nowrap;}
+  .t-ok{color:var(--ok);border-color:#BBD2C2;background:#EEF4EF;}
+  .t-warn{color:var(--warn);border-color:#DCC9A2;background:#F8F2E4;}
+  .t-bad{color:var(--bad);border-color:#DCC0C0;background:#F8EDED;}
+  .t-ver{color:var(--accent);border-color:#B9CBD8;background:#EDF2F6;}
+  code{font-family:var(--mono);font-size:11.5px;background:#F1EEE5;padding:1px 4px;border-radius:3px;}
+  ul,ol{padding-left:20px;margin:8px 0;}
+  li{margin:4px 0;}
+  .note{background:#FBF7EC;border-left:3px solid #D9C48C;padding:10px 13px;border-radius:0 6px 6px 0;font-size:12.5px;color:#4B4433;margin:14px 0;}
+  .sev{font-weight:600;}
+  .p0{color:var(--bad)} .p1{color:var(--warn)} .p2{color:var(--ink-2)}
+  .foot{margin-top:40px;color:var(--ink-3);font-size:11.5px;border-top:1px solid var(--line);padding-top:12px;}
+  .seg{display:flex;gap:0;border:1px solid var(--line);border-radius:7px;overflow:hidden;width:max-content;margin:8px 0;}
+  .seg span{padding:3px 12px;font-size:12px;border-right:1px solid var(--line);}
+  .seg span:last-child{border-right:none}
+  .seg .on{background:#4F7490;color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>三插件全面审查报告</h1>
+<div class="sub">范围：超级大纲（03）· 高亮块（02）· 更好的仓库 ／ 覆盖：逻辑、数据、竞态、错误处理、死代码、无障碍、样式、构建 ／ 截至批 44 <code>f3f9206</code></div>
+
+<h2>一、方法与量具</h2>
+<p>四条各自独立，能机器验的才写结论，验不出的一律标「需人核」，不拿猜测填表。</p>
+<table>
+  <thead><tr><th style="width:26%">量具</th><th style="width:30%">覆盖</th><th>本次结果</th></tr></thead>
+  <tbody>
+    <tr><td>一键闸门 <code>_qa.ps1</code></td><td>03 类型检查 + 单测 + 构建 + 双目标部署</td><td><span class="tag t-ok">通过</span> tests=547 / build=ok / deploy=2</td></tr>
+    <tr><td><code>_audit-b.ps1</code></td><td>03 的 13 个视图 × B1–B10</td><td><span class="tag t-warn">有 flag</span> 见第三节</td></tr>
+    <tr><td><code>_audit-css.ps1</code></td><td>03 / 02 的 styles.css 死令牌、坏声明、裸 hex</td><td><span class="tag t-ok">死令牌 0 / 坏声明 0</span></td></tr>
+    <tr><td>插件自带构建</td><td>更好的仓库 <code>npm run build</code></td><td><span class="tag t-ok">通过</span> tsc -noEmit + esbuild，main.js 2.3mb</td></tr>
+    <tr><td>插件自带构建</td><td>02 高亮块</td><td><span class="tag t-bad">跑不起来</span> 仓库根无 package.json / node_modules，脚本只在 build-config</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+<b>先说三个量具缺陷，它们此前一直在骗人</b>（都已修，报告后面不再重复算错）：
+<ol>
+<li><b>_audit-b 的 B2 空态判据</b>只认 <code>emptyState(</code> 与字面 <code>hd-empty</code>，把 <code>hd-author-empty</code>／<code>hd-bke-empty</code>／<code>fov-empty</code>／<code>word-count-empty</code> 全判成「空态 0」，9 个视图误报。改判据后只剩 1 个真问题。</li>
+<li><b>_audit-css 只扫 .ts</b>，而 02 是 React（.tsx）。9 个 <code>--hb-eco-*</code> 被判死令牌，实测 .tsx/.css 里 216 处引用。改成扫 <code>*.ts,*.tsx,*.css</code> 后死令牌归零。</li>
+<li><b>「写在中间 = 没写」</b>：通用层两次被后波次盖掉。顺序只在特异性相等时有效，<code>:is(.a,.b,.c)</code> 只有 0,1,0，输给 <code>.hd-bkeview .hd-bke-group</code>(0,2,0)。这条是 CSS 层面的系统性缺陷，不是一次笔误。</li>
+</ol>
+</div>
+
+<h2>二、结论矩阵</h2>
+<table>
+  <thead><tr><th style="width:20%">维度</th><th style="width:27%">超级大纲 03</th><th style="width:27%">高亮块 02</th><th>更好的仓库</th></tr></thead>
+  <tbody>
+    <tr><td>类型 / 构建</td><td><span class="tag t-ok">通过</span> 闸门全绿</td><td><span class="tag t-bad">未接入</span> 无依赖、无脚本入口</td><td><span class="tag t-ok">通过</span> 构建产物 2.3mb</td></tr>
+    <tr><td>CSS 死令牌</td><td><span class="tag t-ok">0</span>（157 个定义）</td><td><span class="tag t-ok">0</span>（77 个定义）</td><td>—（未测）</td></tr>
+    <tr><td>坏声明 / 括号</td><td><span class="tag t-ok">0</span> 平衡 2950/2950</td><td><span class="tag t-ok">0</span></td><td>—</td></tr>
+    <tr><td>裸 hex 声明行</td><td><span class="tag t-warn">250</span></td><td><span class="tag t-warn">231</span></td><td>—</td></tr>
+    <tr><td>逻辑 / 错误处理</td><td><span class="tag t-warn">33 处 console 未收敛</span></td><td><span class="tag t-ver">需人核</span>（React，机检启发式不适用）</td><td><span class="tag t-ver">需人核</span></td></tr>
+    <tr><td>无障碍</td><td><span class="tag t-bad">7 视图裸按钮</span></td><td><span class="tag t-ver">需人核</span></td><td><span class="tag t-ver">需人核</span></td></tr>
+  </tbody>
+</table>
+
+<h2>三、缺陷清单（按严重度）</h2>
+<table>
+  <thead><tr><th style="width:6%">级</th><th style="width:22%">缺陷</th><th style="width:26%">位置 / 量据</th><th style="width:32%">影响</th><th class="c" style="width:12%">状态</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="sev p0">P0</td>
+      <td><s>标题链接体检在空库/零结果时没有空态</s></td>
+      <td><code>link-checkup-view.ts</code> 是<b>外壳视图</b>（tabs 宿主 link-health 与 meaningless-link）；空态在下钻视图里：链接健康 L216 <code>so-hint</code>「没有符合当前筛选的问题项。」、无意义链接 L281</td>
+      <td><b>改判：误报</b>。B2 原判据只认 <code>emptyState(</code> 与字面 <code>hd-empty</code>，认不出 <code>so-hint</code>；判据改成 <code>emptyState\(|cls:\s*"[^"]*empty|暂无|没有符合|无内容</code> 后这条归零</td>
+      <td class="c"><span class="tag t-ver">误报·已核</span></td>
+    </tr>
+    <tr>
+      <td class="sev p0">P0</td>
+      <td><code>hd-btn</code> 是半通用件：槽里登记了、没有构造函数</td>
+      <td><code>folder-outline-view.ts</code> 2 处、<code>duplicate-browser-view.ts</code> 12 处手写类名</td>
+      <td>按钮的 4 种变体（ghost/primary/danger/sm）要改样式得改 14 处；B10 会一直报 flag 变成噪音</td>
+      <td class="c"><span class="tag t-ok">已修</span></td>
+    </tr>
+    <tr>
+      <td class="sev p1">P1</td>
+      <td>自造 <code>button</code> 缺 <code>aria-label</code></td>
+      <td>bookmark 23 个按钮/10 处标注、duplicate 15/12、outline-board 17/13、task 5/3、link-health 4/3、meaningless 5/0、health-center 4/0</td>
+      <td>读屏软件只能念出「按钮」；图标按钮在无 hover 的触屏上等于猜</td>
+      <td class="c"><span class="tag t-bad">待修</span></td>
+    </tr>
+    <tr>
+      <td class="sev p1">P1</td>
+      <td><code>console.*</code> 未收敛</td>
+      <td>10 个视图共 33 处（浮动目录 7、书籍大纲 6、无意义链接 6、字数 3、链接健康 3，其余 1–2）</td>
+      <td>生产环境把内部路径/条目数打进控制台；且没有开关，排障时和真错误混在一起</td>
+      <td class="c"><span class="tag t-bad">待修</span></td>
+    </tr>
+    <tr>
+      <td class="sev p1">P1</td>
+      <td>短书籍的「同名/书评/已标记/未标记」四枚徽标手写 <code>hd-pill</code></td>
+      <td><code>book-entry-view.ts</code> 4 处 span → 改调 <code>kit.pill()</code>，<code>data-tone</code> / <code>title</code> 交给 kit，保留 <code>hd-bke-badge</code> / <code>is-dup</code> / <code>is-review</code> 钩子</td>
+      <td>徽标几何与色板绕过 kit，改 tone 语义时要单独改这 4 处</td>
+      <td class="c"><span class="tag t-ok">已修</span></td>
+    </tr>
+    <tr>
+      <td class="sev p1">P1</td>
+      <td>书籍大纲的搜索只在「总览」有，单书模式没有</td>
+      <td><code>fov-overview-search</code> 建在总览工具条里</td>
+      <td>一本书里几十上百节时只能靠滚</td>
+      <td class="c"><span class="tag t-bad">待修</span></td>
+    </tr>
+    <tr>
+      <td class="sev p2">P2</td>
+      <td>双生视图切换藏在 ⋯ 菜单 / 卡体顶部</td>
+      <td>作者汇总（作者/领域/日期）已提到卡头分段控件；书籍大纲（总览/当前书）改走同一出口</td>
+      <td>要点两次才知道当前按什么分；也让按钮区膨胀</td>
+      <td class="c"><span class="tag t-ok">已修</span></td>
+    </tr>
+    <tr>
+      <td class="sev p2">P2</td>
+      <td>同值多令牌</td>
+      <td>03 有 14 组（如 16px = <code>--ds-list-line-inset</code>／<code>--ds-ico-2</code>／<code>--ds-fs-4</code>）</td>
+      <td>语义重复，改一处视觉动了另一处跟不上</td>
+      <td class="c"><span class="tag t-warn">记录</span></td>
+    </tr>
+    <tr>
+      <td class="sev p2">P2</td>
+      <td>数据通路 / 竞态无法机器证</td>
+      <td>B1：各视图数据入口 0–49 处；B3：async 3–19、setTimeout 0–8</td>
+      <td>「抽 2 个数字对真实库」「连点与乱序」必须实机或写用例，机器给不出结论</td>
+      <td class="c"><span class="tag t-ver">需人核</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>四、本批已修</h2>
+<table>
+  <thead><tr><th style="width:38%">修复</th><th style="width:34%">证据</th><th>提交</th></tr></thead>
+  <tbody>
+    <tr><td>CSS 通用层被后波次覆盖（顺序 + 特异性两手）</td><td>批42 挪至文件末（189 行）；批43 用「视图根 + 部件」重述，短书籍组头才真正变深</td><td><code>9128d5a</code> / <code>4dc5ad3</code></td></tr>
+    <tr><td>作者汇总全局展开/折叠从「一颗变脸文字按钮」改为两颗固定图标</td><td>与短书籍、书籍大纲共用 <code>expand-collapse.ts</code>；拆出 <code>setAllCollapsed(bool)</code></td><td><code>9128d5a</code></td></tr>
+    <tr><td>侧栏头部卡栅格：图标只占第一行，与标题同排</td><td>规则限定 <code>:not([data-layout="hero"])</code>，主视图零影响</td><td><code>4dc5ad3</code></td></tr>
+    <tr><td>字数视图头部卡改 <code>card:true</code> 开关（B10 清一处）</td><td>闸门 <code>QA_OK tests=547</code></td><td><code>f3f9206</code></td></tr>
+    <tr><td>B2 / CSS 体检两个判据缺陷</td><td>误报 9 → 1；死令牌 9 → 0</td><td>脚本（不在 git）</td></tr>
+    <tr><td><code>kit.btn()</code> 落地，14 处手写 <code>hd-btn</code> 全部改调</td><td>folder-outline 2（连续 / 含子目录）+ duplicate-browser 12（清除 / 全选 / 取消全选 / 全选组 / 一键合并 / 一键忽略 / 恢复 / 对比 / 合并 / 忽略 ×2 组）；B10 手写通用件 0</td><td><code>d545e56</code> / <code>7dcada2</code></td></tr>
+    <tr><td>双生视图收成一颗分段控件，两处入口统一</td><td><code>kit.segment()</code>；作者汇总从 ⋯ 菜单提到卡头 lead（3 段）、书籍大纲改走同一出口（2 段）；菜单里删掉同名三项避免双入口</td><td><code>d545e56</code></td></tr>
+    <tr><td>短书籍四枚徽标改 <code>kit.pill()</code></td><td>B10 手写通用件 0（该视图），闸门 <code>QA_OK tests=547</code></td><td><code>7dcada2</code></td></tr>
+    <tr><td><code>kit.segment</code> 对原生元素误用 Obsidian 扩展方法</td><td><code>addClass</code> / <code>toggleClass</code> → <code>classList</code>：原生 button 上没有这两个方法，切段刷反白时会抛 TypeError</td><td><code>7dcada2</code></td></tr>
+  </tbody>
+</table>
+
+<h2>五、双生视图切换：从规范到通用件（已落地，并跨插件沉淀）</h2>
+<p>双生视图是<b>同一个视图内的模式</b>，不是两个视图，所以不应该占两套按钮位，也不能长得像普通操作按钮。</p>
+<div class="seg"><span class="on">作者</span><span>领域</span><span>日期</span></div>
+<div class="seg"><span class="on">书籍总览</span><span>当前书</span></div>
+<ul>
+  <li><b>形态</b>：分段控件（segmented），一组 2–3 段，段间 1px 分隔，整组外包一层 12% 灰底 + 6px 圆角；当前段实底 <code>--ds-c-accent-deep</code> 反白，其余透明。</li>
+  <li><b>位置</b>：头部卡 <code>lead</code> 位（图标左侧、恒在），不随收起消失 —— 收起了也要能切回另一种看法。</li>
+  <li><b>与普通按钮的区别</b>：高度 24（普通按钮 26）、无图标、当前段字重 600、整组共用一个 <code>aria-label</code>，单段 <code>aria-pressed</code> + <code>data-seg-id</code>。</li>
+  <li><b>出口只有一个</b>：<code>kit.segment()</code> 建、<code>setSegmentValue()</code> 刷（不重建 DOM，保住焦点）。槽账本已登记 <code>segment</code> 一条。</li>
+  <li><b>不是只有这两个</b>：02 生态/成就、02 清单/画廊、更好的仓库 清单/时间线、知识小镇 居民/建筑视角，都是同一个语义位置 —— 判定三条（同一视图同一数据 / 互斥 / 不下钻）与四条禁忌已写进复用库。</li>
+  <li><b>跨插件沉淀</b>：<code>跨插件复用\snippets\40-segmented-control.css</code>（两档样式）、<code>40-segmented-control.ts</code>（与框架无关的参考实现）、<code>01-经验-通用件与变体.md</code> 第七章（判定 / 为什么收敛 / 四条禁忌 / 专用验收清单）。</li>
+</ul>
+
+<h2>六、建议执行顺序</h2>
+<ol>
+  <li><b>P0 已完成</b>：<code>kit.btn()</code> 落地 + 14 处手写 <code>hd-btn</code> 改调；link-checkup「缺空态」经复核为误报（外壳视图），不改代码只改判据。</li>
+  <li><b>P1 待做</b>：33 处 console 收敛到统一 debug 开关；7 个视图补 aria-label（自造 button 一律要求 title 或 aria）。</li>
+  <li><b>P1 已完成</b>：短书籍四枚徽标改 <code>pill()</code>。<b>仍待</b>：书籍大纲搜索进第三行（先单书模式）。</li>
+  <li><b>P2 已完成</b>：双生视图分段控件（作者汇总 3 段 + 书籍大纲 2 段，同一出口），并沉淀成跨插件通用件。</li>
+  <li><b>P2 待做</b>：02 接入依赖与脚本（否则它永远只能靠眼看）；同值多令牌逐步收口。</li>
+  <li><b>待实机</b>：复拍批 42–45 —— 340 侧栏三拍，确认组头变深、图标对齐、肘线不错位、分段控件不挤标题。</li>
+</ol>
+
+<h2>七、批44–45 之后的真实状态（含未修项）</h2>
+<table>
+  <thead><tr><th style="width:30%">项</th><th style="width:34%">真值</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>闸门</td><td><code>QA_OK tests=547 build=ok deploy=2 targets</code></td><td>批44 <code>d545e56</code>、批45 <code>7dcada2</code> 各跑一次均全绿</td></tr>
+    <tr><td>B10 手写通用件</td><td>folder-outline 0 / duplicate-browser 0 / book-entry 0</td><td>duplicate-browser 的 B10 整体由 FLAG 变为 <b>SKIP</b>：不是回归，是「重复长行组 10 组」超阈值 —— 12 处 <code>btn(...)</code> 是同构调用，机器分不清同构与复制粘贴，需人看</td></tr>
+    <tr><td>B8 无障碍（改过的两视图）</td><td>duplicate 自造 button 2 / aria 12；book-entry 1 / 4</td><td>已无「裸按钮」，但全库仍有 7 个视图待补（P1）</td></tr>
+    <tr><td>B4 错误处理</td><td>两视图各剩 2 处 console</td><td>属「33 处 console 收敛」这条 P1 的一部分，未动</td></tr>
+    <tr><td>双生视图视觉复核</td><td><b>未做</b></td><td>分段控件在 lead 位与标题抢宽；340px 下三段是否仍能显示 ≥6 字标题，必须实拍才算数</td></tr>
+    <tr><td>书籍总览卡片归属</td><td><b>未定</b></td><td>「一本一张卡 + 左侧蓝条」既不是套一也不是套二，等你拍板是并入套一还是单独一套</td></tr>
+    <tr><td>标签视图 / <code>--ds-c-domain-tag</code></td><td><b>未落地</b></td><td>令牌故意不定义，等标签视图改造时一起加</td></tr>
+  </tbody>
+</table>
+
+<h2>八、可复跑命令</h2>
+<pre style="background:#F1EEE5;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:11.5px;overflow:auto">
+&amp; 'D:\...\obsidian 大纲\_qa.ps1'
+&amp; 'D:\...\obsidian 大纲\_audit-b.ps1' -View &lt;视图.ts&gt; -Css &lt;styles.css&gt;
+&amp; 'D:\...\obsidian 大纲\_audit-css.ps1' -Css &lt;styles.css&gt; -Src &lt;src 目录&gt;
+cd 'D:\...\新仓库变动插件'; npm run build; npm test
+</pre>
+
+<div class="foot">
+判定来源：闸门与两个体检脚本的可复现输出、13 个视图的 B 组机检、两次构建。凡标「需人核」的，机器给不出结论，需要实机或补用例，不用它来打勾。
+</div>
+</div>
+</body>
+</html>

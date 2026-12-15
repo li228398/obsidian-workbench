@@ -1,0 +1,18 @@
+P02 C-1 卡片定位判据统一 + 失联提示
+
+提交：83c189e7（分支 main）
+
+一、问题
+main.openFileAtLine 自己写了一份更弱的存活判据：文件里还有 ^hl-x 就算活。
+callout 头被手动删掉、只剩锚点的幽灵块因此被判为活着 → openLinkText 吸附到上一个块
+的 callout（点 A 跳 B），脉冲也打不中。而 anchorGuard 的「有主锚点」才是全仓权威口径。
+
+二、改动
+1) 新增 locationService.locateAliveAnchorLine(content, blockId)，内部调 findOwnedAnchor；
+   openFileAtLine 改调它，不再自写正则。
+2) 失联要说出口：源文件不存在 / 锚点已失，均给 Notice + recordDiagnostic('warn')；
+   Notice 按 key 节流 8 秒，连点不刷屏。锚点已失时仍按记录行号打开，但不假装跳转成功。
+
+三、验证
+tsc 通过；新增 9 例 c1LocateAlive（含幽灵块、引用不算锚点、嵌套、双锚点）；
+136 suites / 1457 tests 全绿；main.js 3,217,751；测试库已部署（旧包 main.js.bak-2026-12-06-C1）。

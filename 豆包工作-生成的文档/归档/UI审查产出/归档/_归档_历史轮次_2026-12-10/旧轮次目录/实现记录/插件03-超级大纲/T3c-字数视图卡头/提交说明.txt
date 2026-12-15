@@ -1,0 +1,16 @@
+T3c: 字数视图卡头移出滚动层
+
+同一个病根：卡头建在 onOpen，refresh() 第一句 empty() 掉 contentEl，
+首次刷新就把卡头与「字符/词」胶囊一起抹掉，切文件后只剩搜索栏。
+
+改动：
+- 头部改 buildHeaderCard：标题 + 概要（N 个标题，文件名进 title）+ 收起
+  （落 settings.headCollapsed["wordCount"]），buildBody 只交出 toolbarHost
+- renderUnitTabs(head, before) 把口径胶囊插到 .hd-hcard-acts 之前
+- 列表进独立 .word-count-scroll，refresh 的 container 改用它
+- 工具栏重建先清 toolbarHost 再 renderToolbar(host)；增量更新分支不动
+- styles.css：该视图 .view-content 改 flex 列 + overflow hidden；
+  .word-count-scroll 独占滚动；卡体内让掉工具栏的下边框与内边距
+
+验证：tsc 0 error；esbuild 通过 main.js 1,056,111 → 1,056,825（+714）
+/ styles.css 494,057；503 单测 + 86 仿真全绿；两处部署已覆盖。

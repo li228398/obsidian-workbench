@@ -1,0 +1,19 @@
+feat(02): 紧凑卡悬停 300ms 就地展开全文（轨道 F-1）
+
+【核查先行】
+轨道 F 11 条逐条核对代码后 10 条已有（空态/复制微反馈/引用弹层/按日分组/恢复此版本/日志级别筛选/
+每处可点跳转/批量进度/03 空态；「从正文返回列表」由平台 Alt+← 覆盖）。只有悬停预览是真的缺。
+
+【做法修正】
+非紧凑卡本来就把 block.content 全文渲染（.hb-card-content 无 clamp），只有紧凑卡 3 行截断需要展开。
+所以只对 compact 生效，且不做浮层（浮层要算定位/贴边/滚动跟随，收益只是多几行），改为就地解除 clamp。
+
+【实现】src/components/HighlightBlockCard.tsx
+- peek 状态 + 300ms 定时器；mouseenter 起表、mouseleave 清表并收回；卸载清定时器
+- 仅 compact && peek 时内联解除 -webkit-line-clamp，不碰 styles.css
+
+【验证】build-config/test/cardHoverPeek.test.tsx（3 例）
+- 299ms 不展开 / 300ms 展开 / 移开收回
+- 120ms 即移开，等 500ms 也不展开
+- 非紧凑卡悬停不动
+141 suites / 1489 tests；prebuild 四项全过；main.js 3,225,064；已部署（备份 main.js.bak-2026-12-06-F1）

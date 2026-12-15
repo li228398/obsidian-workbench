@@ -1,0 +1,7 @@
+P6-d 静默失败补回执 + 统计详情弹窗收口
+
+- 维护动作：壳子菜单「清理幽灵块」「修复高亮块脏数据」、数据维护面板「清理幽灵块」「修复脏数据」四个入口原本 fire-and-forget，统一接返回值 + catch 报错，文案与命令面板同口径
+- 导出：ExportModal.handleExport 补 try/catch 与空内容检查，成功提示条数与文件名，失败留在弹窗报错，只有成功才关窗
+- 统计弹窗：标题 / 分区 / 救回标签 emoji 换 UiIcon（bar-chart-3 / sprout / history / lemon / leaf / snowflake），空态改「结论 + 触发条件」两行
+- 样式：hb-stats-kpi-label 10→11px、section-title 13→14px 并 flex 对齐、row-tag 10→11px inline-flex、empty 行高 1.5
+- main.js 3,201,612 → 3,203,521；styles.css 464,278；全量 jest 132 套件 / 1429 条全绿

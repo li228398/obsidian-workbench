@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>属性树 · 静态 UI 预览（只读样稿）</title>
+<style>
+/* 静态样稿：复刻 property-tree-view 现状信息架构与令牌；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；单列 ≤640px 降级。 */
+:root{
+  --text-normal:#2c2c2c; --text-muted:#6b6b63; --text-faint:#9a9a91;
+  --background-primary:#fff; --background-secondary:#f6f5f2;
+  --background-modifier-border:#e5e3dd; --background-modifier-hover:#efede7;
+  --interactive-accent:#6f9e74; --text-on-accent:#fff;
+  --vc-moss:#6f9e74; --vc-sediment:#b8a060; --vc-clay:#b06a5a; --vc-xdup:#6f93ab;
+  --vc-green:#2f9e63; --vc-red:#d15656;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(0,0,0,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#eceae4;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head .title{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.head .summary{font-size:11px;color:var(--text-muted)}
+.head .fill{flex:1}
+.iconbtn{width:28px;height:28px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-muted);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.iconbtn:hover{border-color:var(--interactive-accent);color:var(--interactive-accent)}
+.seg{display:inline-flex;gap:2px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:999px;padding:3px}
+.seg-btn{height:24px;padding:0 12px;border:0;background:transparent;border-radius:999px;font-size:11.5px;color:var(--text-muted);cursor:pointer}
+.seg-btn.is-active{background:var(--interactive-accent);color:var(--text-on-accent);font-weight:600}
+.search{flex:1;min-width:0;height:30px;padding:0 12px;border:1px solid var(--background-modifier-border);border-radius:9px;background:var(--background-primary);font:inherit;font-size:12.5px;color:var(--text-normal)}
+.search::placeholder{color:var(--text-faint)}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* 属性行 */
+.prop{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px 12px}
+.prop .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prop .name{font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.prop .count{font-size:10.5px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.badges{display:inline-flex;gap:5px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;border-radius:999px;padding:2px 8px}
+.badge.managed{color:var(--vc-xdup);border:1px solid color-mix(in srgb,var(--vc-xdup) 30%,transparent)}
+.badge.system{color:var(--text-muted);border:1px solid var(--background-modifier-border)}
+.badge.suspect{color:var(--vc-clay);border:1px solid color-mix(in srgb,var(--vc-clay) 30%,transparent)}
+.badge.hit{color:var(--vc-moss);border:1px solid color-mix(in srgb,var(--vc-moss) 30%,transparent)}
+.dist{display:inline-flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:10px;color:var(--text-muted);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:7px;padding:2px 8px}
+.chip b{font-weight:600;color:var(--text-normal);font-variant-numeric:tabular-nums}
+.prop .acts{display:inline-flex;gap:2px}
+.act{border:0;background:none;color:var(--text-faint);display:inline-flex;padding:4px;border-radius:6px;cursor:pointer}
+.act:hover{background:var(--background-modifier-hover);color:var(--interactive-accent)}
+/* 值树 */
+.tree{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-left:14px;border-left:1px dashed var(--background-modifier-border)}
+.node{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-normal)}
+.node .arrow{color:var(--text-faint);display:inline-flex}
+.node .val{color:var(--text-muted)}
+.node .n{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.node.empty{color:var(--text-faint)}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 头部卡 -->
+  <div class="card head">
+    <span class="title"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M9 5v14"/></svg>属性浏览器</span>
+    <span class="summary">24 个属性 · 318 篇文档</span>
+    <span class="fill"></span>
+    <button class="iconbtn" title="全部展开"><svg class="icon" viewBox="0 0 24 24"><path d="M7 13l5-5 5 5M7 19l5-5 5 5"/></svg></button>
+    <button class="iconbtn" title="更多：排序 / 筛选 / 忽略属性 / 刷新"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+  </div>
+
+  <!-- 工具行：形态分段 + 搜索 -->
+  <div class="tools">
+    <div class="seg" role="tablist">
+      <button class="seg-btn is-active">按属性</button>
+      <button class="seg-btn">按文件夹</button>
+    </div>
+    <input class="search" type="search" placeholder="按属性名 / 值过滤…" aria-label="过滤属性">
+  </div>
+
+  <!-- 属性行 1：受管 + 文件夹分布 -->
+  <div class="prop">
+    <div class="top">
+      <span class="name"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18"/></svg>标签</span>
+      <span class="count">86 篇</span>
+      <span class="badges">
+        <span class="badge managed"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>受管</span>
+      </span>
+      <span class="fill"></span>
+      <div class="acts">
+        <button class="act" title="更多"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+      </div>
+    </div>
+    <div class="dist" style="margin-top:7px">
+      <span class="chip">6.2 皇权 <b>31</b></span>
+      <span class="chip">民本与皇权 <b>28</b></span>
+      <span class="chip">其余 <b>27</b></span>
+    </div>
+    <div class="tree">
+      <div class="node"><span class="arrow"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span><span class="val">2026</span><span class="n">42 篇</span></div>
+      <div class="node"><span class="arrow"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span><span class="val">2025</span><span class="n">35 篇</span></div>
+      <div class="node empty"><span class="arrow"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>（空值）<span class="n">9 篇 · 置底</span></div>
+    </div>
+  </div>
+
+  <!-- 属性行 2：可疑 + 值命中 -->
+  <div class="prop">
+    <div class="top">
+      <span class="name">阅读状态</span>
+      <span class="count">64 篇</span>
+      <span class="badges">
+        <span class="badge suspect"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>一值一篇</span>
+        <span class="badge hit"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>值命中 3</span>
+      </span>
+      <span class="fill"></span>
+      <div class="acts">
+        <button class="act" title="更多"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+      </div>
+    </div>
+    <div class="tree">
+      <div class="node"><span class="arrow"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span><span class="val">已读</span><span class="n">38 篇</span></div>
+      <div class="node"><span class="arrow"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span><span class="val">在读</span><span class="n">17 篇</span></div>
+      <div class="node"><span class="arrow"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span><span class="val">未读</span><span class="n">9 篇</span></div>
+    </div>
+  </div>
+
+  <!-- 属性行 3：系统 -->
+  <div class="prop">
+    <div class="top">
+      <span class="name">创建时间</span>
+      <span class="count">318 篇</span>
+      <span class="badges">
+        <span class="badge system">系统</span>
+      </span>
+      <span class="fill"></span>
+      <div class="acts">
+        <button class="act" title="更多"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">说明：属性 / 文件夹两套折叠态随形态切换；空值桶固定置底；日期按年→年月、数字按区间、长文本折「其余 N」。展示层只读，批量编辑走确认菜单。占位数据仅作静态样稿。</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+P6-g 读-改-写补基线校验（02-3）
+
+- cleanMeta：targets 增加 original 基线，锁内重读比对，不一致跳过；结果提示带上跳过数
+- unwrapCallout：锁内重读比对，不一致则跳过、不重扫、不弹「已删除」
+- retitleCalloutTheme：同族处理，批量 silent 时只跳过该块
+- 顺手修 unwrapCallout 换 realFile 后未同步 lines/content 的跨文件错位（旧文件片段会被写进新文件）
+- 未新增单测（三处依赖 App/TFile/confirm 交互，现有基建覆盖不到，避免假测试），全量 jest 133 套件 / 1434 条仍全绿
+- main.js 3,203,953 → 3,204,584；styles.css 未改

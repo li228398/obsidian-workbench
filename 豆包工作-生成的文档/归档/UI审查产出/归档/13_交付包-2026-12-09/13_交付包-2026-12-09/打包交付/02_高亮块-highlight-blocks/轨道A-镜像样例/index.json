@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": 1796567327133,
+  "sourceHash": "0b16f041",
+  "blockCount": 342,
+  "fileCount": 77,
+  "excludes": [
+    "content",
+    "note"
+  ],
+  "checksums": {
+    "f13.json": "8e9a16be",
+    "f09.json": "1f3dc9ce",
+    "f05.json": "4af35f8f",
+    "f10.json": "1cc7fad6",
+    "f03.json": "7e4bf17a",
+    "f15.json": "97a88028",
+    "f12.json": "6398b8f0",
+    "f04.json": "9c3fb02b",
+    "f02.json": "16066c9b",
+    "f06.json": "7b0d9eee",
+    "f01.json": "6f1afbb0",
+    "f08.json": "4de26b97",
+    "f14.json": "68a972f8",
+    "f00.json": "6766362c",
+    "f07.json": "9f91610b",
+    "f11.json": "e9be6333"
+  },
+  "checksumAlgorithm": "fnv1a32",
+  "files": [
+    {
+      "path": "0仓库变动监管插件对话日志/260728仓库.md",
+      "name": "260728仓库.md",
+      "blockCount": 1,
+      "shard": "f06.json"
+    },
+    {
+      "path": "0高亮块插件对话记录日志/260726高亮块.md",
+      "name": "260726高亮块.md",
+      "blockCount": 2,
+      "shard": "f11.json"
+    },
+    {
+      "path": "10央地与国家和民族/10.1东西方央地关系/10.1.2欧洲现代地方分权(a)2万,0.md",
+      "name": "10.1.2欧洲现代地方分权(a)2万,0.md",
+      "blockCount": 3,
+      "shard": "f15.json"
+    },
+    {
+      "path": "10央地与国家和民族/10.2国家/10.2.1.2国家构建2@.md",
+      "name": "10.2.1.2国家构建2@.md",
+      "blockCount": 2,
+      "shard": "f11.json"
+    },
+    {
+      "path": "12读书笔记/欧盟/［C］《联邦制理论与欧洲联盟》.md",
+      "name": "［C］《联邦制理论与欧洲联盟》.md",
+      "blockCount": 1,
+      "shard": "f12.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.10诺斯替神话.md",
+      "name": "1.10诺斯替神话.md",
+      "blockCount": 4,
+      "shard": "f15.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.11黄河滩区肥沃.md",
+      "name": "1.11黄河滩区肥沃.md",
+      "blockCount": 6,
+      "shard": "f11.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.12双层制大都市区政府.md",
+      "name": "1.12双层制大都市区政府.md",
+      "blockCount": 6,
+      "shard": "f05.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.13桃花峪水库.md",
+      "name": "1.13桃花峪水库.md",
+      "blockCount": 9,
+      "shard": "f06.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.14城市资源配置.md",
+      "name": "1.14城市资源配置.md",
+      "blockCount": 5,
+      "shard": "f01.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.15现代企业制度.md",
+      "name": "1.15现代企业制度.md",
+      "blockCount": 2,
+      "shard": "f03.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.16心理学.md",
+      "name": "1.16心理学.md",
+      "blockCount": 3,
+      "shard": "f01.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.1郑州市/1.1.1郑州规划1（B）4万，0.md",
+      "name": "1.1.1郑州规划1（B）4万，0.md",
+      "blockCount": 5,
+      "shard": "f01.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.1郑州市/1.1.2 城市规划.md",
+      "name": "1.1.2 城市规划.md",
+      "blockCount": 1,
+      "shard": "f14.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.1郑州市/1.1.3郑州建制和古诗典籍.md",
+      "name": "1.1.3郑州建制和古诗典籍.md",
+      "blockCount": 7,
+      "shard": "f06.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.2郑州商城/1.2.2郑州商城2(B)3,0.md",
+      "name": "1.2.2郑州商城2(B)3,0.md",
+      "blockCount": 1,
+      "shard": "f01.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.2郑州商城/1.2.3郑州商城3(B)3,3.md",
+      "name": "1.2.3郑州商城3(B)3,3.md",
+      "blockCount": 1,
+      "shard": "f04.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.2郑州商城/1.2.6郑州商城4(a)4,1.md",
+      "name": "1.2.6郑州商城4(a)4,1.md",
+      "blockCount": 1,
+      "shard": "f10.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.2郑州商城/1.2.7郑州商城5及外文.md",
+      "name": "1.2.7郑州商城5及外文.md",
+      "blockCount": 2,
+      "shard": "f04.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.10市镇化（b）0万，0.md",
+      "name": "1.3.10市镇化（b）0万，0.md",
+      "blockCount": 1,
+      "shard": "f13.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.11宽马路.md",
+      "name": "1.3.11宽马路.md",
+      "blockCount": 2,
+      "shard": "f09.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.13郑州规划灵感.md",
+      "name": "1.3.13郑州规划灵感.md",
+      "blockCount": 1,
+      "shard": "f06.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.2街区制.md",
+      "name": "1.3.2街区制.md",
+      "blockCount": 1,
+      "shard": "f08.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.4新城市主义.md",
+      "name": "1.3.4新城市主义.md",
+      "blockCount": 1,
+      "shard": "f07.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.5垂直城市.md",
+      "name": "1.3.5垂直城市.md",
+      "blockCount": 2,
+      "shard": "f10.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.3城市规划/1.3.9房产税与物业费.md",
+      "name": "1.3.9房产税与物业费.md",
+      "blockCount": 6,
+      "shard": "f06.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.4朋克.md",
+      "name": "1.4朋克.md",
+      "blockCount": 1,
+      "shard": "f15.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.6伪史论和牛顿万有引力（b）1万，5.md",
+      "name": "1.6伪史论和牛顿万有引力（b）1万，5.md",
+      "blockCount": 2,
+      "shard": "f13.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.7家族企业.md",
+      "name": "1.7家族企业.md",
+      "blockCount": 3,
+      "shard": "f00.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.8古代地圆说和世界观.md",
+      "name": "1.8古代地圆说和世界观.md",
+      "blockCount": 4,
+      "shard": "f08.json"
+    },
+    {
+      "path": "1城市规划包括其它杂谈/1.9外蒙独立.md",
+      "name": "1.9外蒙独立.md",
+      "blockCount": 5,
+      "shard": "f06.json"
+    },
+    {
+      "path": "6民本与皇权与贵族王权/6.1官僚制/6.1.7东西方古代官僚制度.md",
+      "name": "6.1.7东西方古代官僚制度.md",
+      "blockCount": 2,
+      "shard": "f05.json"
+    },
+    {
+      "path": "6民本与皇权与贵族王权/6.7民主与民本/6.7.1民主与民本/6.7.1.3民本与民主3(B)2万,1.md",
+      "name": "6.7.1.3民本与民主3(B)2万,1.md",
+      "blockCount": 1,
+      "shard": "f13.json"
+    },
+    {
+      "path": "7民主制度及其弊病/7.4现代民主/7.4.1内阁制与总统制（s）4万,9.md",
+      "name": "7.4.1内阁制与总统制（s）4万,9.md",
+      "blockCount": 1,
+      "shard": "f10.json"
+    },
+    {
+      "path": "7民主制度及其弊病/7.4现代民主/7.4.2现代管理（b）1万，0.md",
+      "name": "7.4.2现代管理（b）1万，0.md",
+      "blockCount": 1,
+      "shard": "f12.json"
+    },
+    {
+      "path": "7民主制度及其弊病/7.5中国改革/7.5.7内部多元主义.md",
+      "name": "7.5.7内部多元主义.md",
+      "blockCount": 2,
+      "shard": "f09.json"
+    },
+    {
+      "path": "8全球化/8.1地区联盟/8.1.1欧盟/8.1.1.3欧盟3（b）1万，1.md",
+      "name": "8.1.1.3欧盟3（b）1万，1.md",
+      "blockCount": 1,
+      "shard": "f14.json"
+    },
+    {
+      "path": "收件箱/2026/260718Obsidian缓存优化.md",
+      "name": "260718Obsidian缓存优化.md",
+      "blockCount": 1,
+      "shard": "f05.json"
+    },
+    {
+      "path": "收件箱/2026/260718优化方案.md",
+      "name": "260718优化方案.md",
+      "blockCount": 1,
+      "shard": "f06.json"
+    },
+    {
+      "path": "收件箱/2026/知识田野2.0方案.md",
+      "name": "知识田野2.0方案.md",
+      "blockCount": 1,
+      "shard": "f03.json"
+    },
+    {
+      "path": "收件箱/2026/进行重命名测试.md",
+      "name": "进行重命名测试.md",
+      "blockCount": 2,
+      "shard": "f05.json"
+    },
+    {
+      "path": "收件箱/2026/重复检测测试-A.md",
+      "name": "重复检测测试-A.md",
+      "blockCount": 5,
+      "shard": "f00.json"
+    },
+    {
+      "path": "收件箱/2026/重复检测测试-B.md",
+      "name": "重复检测测试-B.md",
+      "blockCount": 2,
+      "shard": "f01.json"
+    },
+    {
+      "path": "有趣的功能探讨.md",
+      "name": "有趣的功能探讨.md",
+      "blockCount": 1,
+      "shard": "f12.json"
+    },
+    {
+      "path": "测试森林/森林测试1.md",
+      "name": "森林测试1.md",
+      "blockCount": 5,
+      "shard": "f02.json"
+    },
+    {
+      "path": "测试森林/森林测试2.md",
+      "name": "森林测试2.md",
+      "blockCount": 5,
+      "shard": "f01.json"
+    },
+    {
+      "path": "测试森林/森林测试3.md",
+      "name": "森林测试3.md",
+      "blockCount": 5,
+      "shard": "f04.json"
+    },
+    {
+      "path": "测试森林/森林测试4.md",
+      "name": "森林测试4.md",
+      "blockCount": 5,
+      "shard": "f15.json"
+    },
+    {
+      "path": "测试森林/森林测试5.md",
+      "name": "森林测试5.md",
+      "blockCount": 5,
+      "shard": "f10.json"
+    },
+    {
+      "path": "测试森林/森林测试6.md",
+      "name": "森林测试6.md",
+      "blockCount": 5,
+      "shard": "f13.json"
+    },
+    {
+      "path": "田野牧场/合成产物/11.2王权与皇权.md",
+      "name": "11.2王权与皇权.md",
+      "blockCount": 1,
+      "shard": "f09.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-01.md",
+      "name": "札记-01.md",
+      "blockCount": 10,
+      "shard": "f14.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-02.md",
+      "name": "札记-02.md",
+      "blockCount": 8,
+      "shard": "f05.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-03.md",
+      "name": "札记-03.md",
+      "blockCount": 9,
+      "shard": "f08.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-04.md",
+      "name": "札记-04.md",
+      "blockCount": 9,
+      "shard": "f05.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-05.md",
+      "name": "札记-05.md",
+      "blockCount": 6,
+      "shard": "f10.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-06.md",
+      "name": "札记-06.md",
+      "blockCount": 8,
+      "shard": "f07.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-07.md",
+      "name": "札记-07.md",
+      "blockCount": 7,
+      "shard": "f12.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-08.md",
+      "name": "札记-08.md",
+      "blockCount": 6,
+      "shard": "f15.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-09.md",
+      "name": "札记-09.md",
+      "blockCount": 7,
+      "shard": "f10.json"
+    },
+    {
+      "path": "高亮块种子数据/研究札记/札记-10.md",
+      "name": "札记-10.md",
+      "blockCount": 7,
+      "shard": "f08.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-01.md",
+      "name": "读书-01.md",
+      "blockCount": 9,
+      "shard": "f04.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-02.md",
+      "name": "读书-02.md",
+      "blockCount": 8,
+      "shard": "f13.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-03.md",
+      "name": "读书-03.md",
+      "blockCount": 6,
+      "shard": "f14.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-04.md",
+      "name": "读书-04.md",
+      "blockCount": 10,
+      "shard": "f03.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-05.md",
+      "name": "读书-05.md",
+      "blockCount": 6,
+      "shard": "f00.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-06.md",
+      "name": "读书-06.md",
+      "blockCount": 9,
+      "shard": "f01.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-07.md",
+      "name": "读书-07.md",
+      "blockCount": 6,
+      "shard": "f06.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-08.md",
+      "name": "读书-08.md",
+      "blockCount": 7,
+      "shard": "f09.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-09.md",
+      "name": "读书-09.md",
+      "blockCount": 6,
+      "shard": "f12.json"
+    },
+    {
+      "path": "高亮块种子数据/读书笔记/读书-10.md",
+      "name": "读书-10.md",
+      "blockCount": 8,
+      "shard": "f06.json"
+    },
+    {
+      "path": "高亮块种子数据/闪念速记/闪念-01.md",
+      "name": "闪念-01.md",
+      "blockCount": 8,
+      "shard": "f13.json"
+    },
+    {
+      "path": "高亮块种子数据/闪念速记/闪念-02.md",
+      "name": "闪念-02.md",
+      "blockCount": 7,
+      "shard": "f06.json"
+    },
+    {
+      "path": "高亮块种子数据/闪念速记/闪念-03.md",
+      "name": "闪念-03.md",
+      "blockCount": 10,
+      "shard": "f15.json"
+    },
+    {
+      "path": "高亮块种子数据/闪念速记/闪念-04.md",
+      "name": "闪念-04.md",
+      "blockCount": 6,
+      "shard": "f12.json"
+    },
+    {
+      "path": "高亮块种子数据/闪念速记/闪念-05.md",
+      "name": "闪念-05.md",
+      "blockCount": 8,
+      "shard": "f01.json"
+    },
+    {
+      "path": "高亮块种子数据/闪念速记/闪念-06.md",
+      "name": "闪念-06.md",
+      "blockCount": 8,
+      "shard": "f02.json"
+    }
+  ]
+}

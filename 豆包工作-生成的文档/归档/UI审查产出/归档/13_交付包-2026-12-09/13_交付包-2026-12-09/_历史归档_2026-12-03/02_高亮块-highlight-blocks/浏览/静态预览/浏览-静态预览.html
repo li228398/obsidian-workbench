@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浏览 · 静态 UI 预览（只读样稿）· 秋色系</title>
+<style>
+/* 静态样稿：插件02 高亮块 · 秋·暖赭系；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；桌面三栏，窄屏单列堆叠。 */
+:root{
+  --text-normal:#2c2a26; --text-muted:#6b6258; --text-faint:#9a8f7d;
+  --background-primary:#fbf7f0; --background-secondary:#f3ecdf;
+  --background-modifier-border:#e8e0d2; --background-modifier-hover:#f0e9dc;
+  --interactive-accent:#bd8550; --text-on-accent:#fff;
+  --autumn-main:#bd8550; --autumn-deep:#a86a3e;
+  --autumn-maple:#b8624f; --autumn-wheat:#c9a86a; --autumn-olive:#8a8a5c; --autumn-warmgray:#9a8f7d;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(90,60,30,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#e6dfd1;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+.cols{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.col-title{font-size:11px;font-weight:600;color:var(--text-muted)}
+.seg{display:inline-flex;gap:2px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg-btn{height:24px;padding:0 10px;border:0;background:transparent;border-radius:999px;font-size:11px;color:var(--text-muted);cursor:pointer}
+.seg-btn.is-active{background:var(--interactive-accent);color:var(--text-on-accent);font-weight:600}
+.search{height:30px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:9px;background:var(--background-primary);font:inherit;font-size:12px;color:var(--text-normal);width:100%}
+.search::placeholder{color:var(--text-faint)}
+.tree{display:flex;flex-direction:column;gap:5px;font-size:11.5px}
+.tree .node{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;color:var(--text-normal)}
+.tree .node:hover{background:var(--background-modifier-hover)}
+.tree .node .n{margin-left:auto;font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.tree .sub{padding-left:18px;color:var(--text-muted)}
+.file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary)}
+.file .f{flex:1;min-width:0;font-size:12px}
+.file .n{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.stats{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text-muted)}
+.stats b{color:var(--autumn-deep);font-variant-numeric:tabular-nums}
+.block{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);padding:9px 10px;background:var(--background-secondary)}
+.block .t{font-size:12px;line-height:1.6}
+.block .meta{font-size:10px;color:var(--text-faint);margin-top:4px;display:inline-flex;gap:5px}
+.more{border:1px dashed var(--background-modifier-border);background:none;color:var(--autumn-main);border-radius:9px;padding:7px;font-size:11.5px;cursor:pointer;width:100%}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <div class="cols">
+
+      <!-- 左：模式 + 日期条 -->
+      <div class="col">
+        <div class="col-title">浏览模式</div>
+        <div class="seg">
+          <button class="seg-btn is-active">全部文档</button>
+          <button class="seg-btn">按增量</button>
+        </div>
+        <div class="tree">
+          <div class="node"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>2026<span class="n">42</span></div>
+          <div class="node sub">12 月<span class="n">18</span></div>
+          <div class="node sub">11 月<span class="n">15</span></div>
+          <div class="node"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>2025<span class="n">31</span></div>
+        </div>
+      </div>
+
+      <!-- 中：搜索 + 文件列表 -->
+      <div class="col">
+        <input class="search" type="search" placeholder="搜索文档、内容、标签、主题…" aria-label="搜索">
+        <div class="file"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg><span class="f">6.2 皇权与官僚体系</span><span class="n">12 块</span></div>
+        <div class="file"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg><span class="f">民本思想札记</span><span class="n">8 块</span></div>
+        <div class="file"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg><span class="f">盐铁论辩摘录</span><span class="n">5 块</span></div>
+      </div>
+
+      <!-- 右：块详情 + 统计 + 分页 -->
+      <div class="col">
+        <div class="stats"><span>主题 <b>3</b></span><span>标签 <b>7</b></span><span>字数 <b>1.2k</b></span></div>
+        <div class="block"><div class="t">诏书与奏疏是皇权下达与反馈的主要通道，效率取决于信息能否直达中枢。</div><div class="meta"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg>今天</div></div>
+        <div class="block"><div class="t">文书流转支撑层级考核，上下信息经逐级上报与批复形成闭环。</div><div class="meta"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg>3 天前</div></div>
+        <button class="more">加载更多（已显示 2 / 12）</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="note">说明：主题 / 标签筛选下钻到块级再回算文件；右侧块列表按页增量加载；卡片状态只写动态数据，不碰正文。占位数据仅作静态样稿。</div>
+
+</div>
+</body>
+</html>

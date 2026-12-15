@@ -1,0 +1,90 @@
+/* 套一 · 分组列表通用层（摘录自 03 超级大纲 styles.css，批38 `1b382ba`）
+   中性名 .hd-group*；同时兼容已有的 .hd-author-* / .hd-bke-*，两者共用一条规则。
+   口径：分组行是「封面」，与条目不是同一物种 —— 衬线 + 大一号 + 深色实底 + 反白图标；
+        条目行无衬线、小一号、标题最多三行；组内发丝线，不套卡；组间只隔 8px。 */
+
+:is(.hd-group, .hd-author-group, .hd-bke-group) {
+    border: 1px solid var(--ds-c-line);
+    border-radius: var(--ds-r-2);
+    background: var(--background-primary);
+    overflow: hidden;
+}
+:is(.hd-group, .hd-author-group, .hd-bke-group):not(:first-child) { margin-top: 8px; }
+
+:is(.hd-group-head, .hd-author-grouphead, .hd-bke-grouphead) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 7px 10px;
+    background: var(--ds-color-accent-deep);
+    color: var(--text-on-accent, #fbf8f1);
+    cursor: pointer;
+    user-select: none;
+    border-radius: 0;
+}
+:is(.hd-group-head, .hd-author-grouphead, .hd-bke-grouphead):hover {
+    background: color-mix(in srgb, var(--ds-color-accent-deep) 86%, #000);
+}
+:is(.hd-author-group, .hd-bke-group).is-fav :is(.hd-author-grouphead, .hd-bke-grouphead) {
+    background: color-mix(in srgb, var(--ds-color-accent-deep) 84%, #fff 16%);
+}
+
+:is(.hd-author-caret, .hd-bke-caret, .hd-group-caret),
+:is(.hd-author-folder-icon, .hd-bke-folder-icon, .hd-group-icon),
+:is(.hd-author-star, .hd-bke-star) {
+    color: color-mix(in srgb, var(--text-on-accent, #fff) 70%, transparent);
+}
+:is(.hd-author-folder-icon, .hd-bke-folder-icon, .hd-group-icon) svg { width: 16px; height: 16px; }
+:is(.hd-author-star, .hd-bke-star).is-fav { color: var(--text-on-accent, #fff); }
+
+:is(.hd-author-name, .hd-bke-groupname, .hd-group-name) {
+    font-family: var(--ds-ff-serif);
+    font-size: var(--ds-fs-3);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+    color: var(--text-on-accent, #fbf8f1);
+}
+:is(.hd-author-count, .hd-bke-groupcount, .hd-group-count) {
+    font-size: var(--ds-fs-1);
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--text-on-accent, #fff) 76%, transparent);
+    background: color-mix(in srgb, var(--text-on-accent, #fff) 14%, transparent);
+    border-radius: 5px;
+    padding: 0 5px;
+    line-height: 16px;
+}
+
+:is(.hd-author-works, .hd-bke-rows, .hd-group-body) {
+    display: flex;
+    flex-direction: column;
+}
+:is(.hd-author-work, .hd-bke-row, .hd-group-row) {
+    border-top: 1px solid var(--ds-c-line-soft);
+    padding: 9px 11px;
+    gap: 4px;
+}
+:is(.hd-author-works, .hd-bke-rows, .hd-group-body) > :first-child { border-top: none; }
+
+:is(.hd-author-worktitle, .hd-bke-title, .hd-group-row-title) {
+    font-size: var(--ds-fs-2);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+:is(.hd-author-file, .hd-bke-doc, .hd-bke-meta, .hd-group-row-meta) { font-size: var(--ds-fs-1); }
+:is(.hd-author-workwords, .hd-bke-words) { font-size: var(--ds-fs-1); }
+
+/* 域色只染分组行的图标（批40 `4b39635`）：不染文字、不染底、不做斑马纹。
+   深底组头取「域色 42% + 反白 58%」——直接把 L*40 的域色画上去会比底色还暗。 */
+.hd-author-group .hd-author-folder-icon {
+    color: color-mix(in srgb, var(--ds-c-domain-author) 42%, var(--text-on-accent, #fff));
+}
+.hd-bke-group .hd-group-ico {
+    color: color-mix(in srgb, var(--ds-c-domain-book) 42%, var(--text-on-accent, #fff));
+}
+/* 浅底的分组头才用整格域色 */
+.fov-folder .hd-group-ico { color: var(--ds-c-domain-folder); }

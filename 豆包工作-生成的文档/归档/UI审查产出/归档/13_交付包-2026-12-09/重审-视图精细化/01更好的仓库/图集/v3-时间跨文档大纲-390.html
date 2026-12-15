@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{
+ --background-primary:#FCFBF8; --background-secondary:#F4F2EC;
+ --text-normal:#2C3238; --text-muted:#59616B; --text-faint:#9AA2AC;
+ --background-modifier-border:#E5E1D8; --background-modifier-hover:rgba(28,32,38,.055);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--background-secondary);font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;padding:10px 10px 18px;width:390px}
+.vc-obd-root{width:100%;font-size:14px;color:var(--text-normal)}
+/* 覆盖块（照抄 styles.css 追加段，仅去掉 !important 以免影响本页） */
+.vc-obd-root{--vc-obd-hair:color-mix(in srgb,var(--background-modifier-border) 72%,transparent)}
+.vc-obd-group-body.is-card-body{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+.vc-obd-group-body .vc-obd-item{background:transparent;border:0;box-shadow:none;border-radius:8px}
+.vc-obd-group-body .vc-obd-item:hover{background:var(--background-modifier-hover)}
+.vc-obd-item[data-lv]:not([data-lv="1"]){--vc-obd-rail-x:6px;background-image:linear-gradient(to bottom,var(--vc-obd-hair) 0,var(--vc-obd-hair) 100%),linear-gradient(to right,var(--vc-obd-hair) 0,var(--vc-obd-hair) 100%);background-size:1px 100%,8px 1px;background-position:var(--vc-obd-rail-x) 0,var(--vc-obd-rail-x) 16px;background-repeat:no-repeat}
+.vc-obd-item[data-lv]:not([data-lv="1"]):last-child{background-size:1px 16px,8px 1px}
+.vc-obd-group-body .vc-obd-item+.vc-obd-item{margin-top:6px}
+.vc-obd-item[data-lv="3"]{--vc-obd-rail-x:24px}.vc-obd-item[data-lv="4"]{--vc-obd-rail-x:42px}.vc-obd-item-wc{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+/* 组件示意（真实 CSS 里的头部与徽标） */
+.vc-obd-date-head{display:flex;align-items:baseline;gap:8px;padding:2px 2px 10px}
+.vc-obd-tl-time,.time{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.cnt{font-size:11px;color:var(--text-faint)}
+.vc-obd-group-head{display:flex;align-items:center;gap:6px;padding:6px 2px 8px;border-bottom:1px solid var(--vc-obd-hair);margin-bottom:6px}
+.vc-obd-group-name{font-size:12px;color:var(--text-muted);flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-obd-group-meta{font-size:11px;color:var(--text-faint);flex:none;font-variant-numeric:tabular-nums}
+.vc-obd-lv{flex:none;font-size:10px;line-height:16px;width:22px;text-align:center;color:#8E97A3;background:rgba(28,32,38,.05);border-radius:4px}
+.icon{stroke:var(--text-faint);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body>
+<div class="vc-obd-root">
+  <div class="vc-obd-date-head"><span class="time">21:59</span><span class="cnt">21 条 · 1 篇</span></div>
+  <div class="vc-obd-group">
+    <div class="vc-obd-group-head">
+      <svg class="icon" width="13" height="13" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      <svg class="icon" width="13" height="13" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+      <span class="vc-obd-group-name">高亮块分阶段测试清单.md</span>
+      <span class="vc-obd-group-meta">7 条 · 3,517 字</span>
+    </div>
+    <div class="vc-obd-group-body is-card-body">
+
+      <div class="vc-obd-item" data-lv="1" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:0px;cursor:pointer">
+        <span class="vc-obd-lv">H1</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:16px;font-weight:600;color:var(--text-normal);line-height:1.5">高亮块插件 · 分阶段实施路线</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">1,204 字</span>
+      </div>
+
+      <div class="vc-obd-item" data-lv="2" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:18px;cursor:pointer">
+        <span class="vc-obd-lv">H2</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.5">0. 覆盖总表与验收口径</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">140 字</span>
+      </div>
+
+      <div class="vc-obd-item" data-lv="2" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:18px;cursor:pointer">
+        <span class="vc-obd-lv">H2</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.5">阶段 0：环境与依赖准备</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">317 字</span>
+      </div>
+
+      <div class="vc-obd-item" data-lv="2" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:18px;cursor:pointer">
+        <span class="vc-obd-lv">H2</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.5">阶段 1：扫描与索引</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">472 字</span>
+      </div>
+
+      <div class="vc-obd-item" data-lv="2" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:18px;cursor:pointer">
+        <span class="vc-obd-lv">H2</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.5">阶段 2：主体逻辑与状态机</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">295 字</span>
+      </div>
+
+      <div class="vc-obd-item" data-lv="3" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:36px;cursor:pointer">
+        <span class="vc-obd-lv">H3</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.5">2.3 冲突检测的二次确认</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">88 字</span>
+      </div>
+
+      <div class="vc-obd-item" data-lv="2" style="display:flex;align-items:flex-start;flex-wrap:nowrap;gap:0 8px;padding:6px 8px;border-radius:8px;padding-left:18px;cursor:pointer">
+        <span class="vc-obd-lv">H2</span>
+        <span class="vc-obd-item-title" style="flex:1 1 auto;min-width:0;font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.5">阶段 4：16 项回归与灰度发布</span>
+        <span class="vc-obd-item-wc" style="font-size:11px;color:var(--text-faint);flex:none;line-height:1.5;margin-left:auto;min-width:3.2em;text-align:right">674 字</span>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body></html>

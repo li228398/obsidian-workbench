@@ -1,0 +1,13 @@
+style(cards): 居民卡收 10px + 双层投影；卡片按钮补键盘 focus 可达
+
+- .hb-distressed-resident-card：圆角 14→10（档位上限，内金边仍撑得住），
+  投影三层→双层（0 3px 12px 环境 + 0 1px 2px 贴地），hover 同步降为双层。
+  去掉的 inset 白高光在噪点纸纹上本来就几乎不可见。
+  保留：噪点纸纹、渐变底、1px 边框、::before/::after 胶带圆孔、内金边、
+  critical/low-mood/defect 三态色 —— 这些是「档案画框」的承重结构
+- 摘录签/索引清单：补 :focus-within → 按钮 .85，纯键盘 Tab 进卡片也能看到
+  复制与更多；桌面 hover / 键盘 focus / 触屏常显 三条通路一致
+
+144 suites / 1514 tests；prebuild 四项通过；main.js 3,240,943；
+styles.css 465,186；已部署（备份 main.js.bak-2026-12-06-P9）。
+本批未出参考稿：只动圆角与投影层数，静态图看不出差别，建议在测试库看实机。

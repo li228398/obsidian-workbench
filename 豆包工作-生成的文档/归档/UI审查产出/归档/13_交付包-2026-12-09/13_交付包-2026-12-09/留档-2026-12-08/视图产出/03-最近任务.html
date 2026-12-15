@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>03 超级大纲 · 最近任务 · 评审页</title>
+<style>
+  :root{
+    --bg:#f3f4f5; --paper:#fff; --line:#e3e5e8; --line-2:#eef0f2;
+    --ink:#1f2328; --ink-2:#565d66; --ink-3:#8b929b;
+    --accent:#3f5b77; --accent-soft:rgba(63,91,119,.10);
+    --ok:#4a7c59; --ok-soft:rgba(74,124,89,.12);
+    --warn:#a3563a; --warn-soft:rgba(163,86,58,.12);
+    --mark:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.9 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{display:flex; gap:24px; max-width:1320px; margin:0 auto; padding:24px}
+  nav{
+    width:188px; flex:0 0 188px; position:sticky; top:24px; align-self:flex-start;
+    font-size:13px; line-height:2;
+  }
+  nav .n-title{font-size:12px; letter-spacing:.08em; color:var(--ink-3); margin-bottom:8px}
+  nav a{display:block; color:var(--ink-2); text-decoration:none; padding:1px 0}
+  nav a:hover{color:var(--accent)}
+  main{flex:1; min-width:0}
+  header.card{padding:24px 24px 20px}
+  h1{font-size:22px; line-height:1.5; margin:0 0 6px; font-weight:700; letter-spacing:.01em}
+  h1 small{font-weight:400; color:var(--ink-3); font-size:13px; margin-left:8px}
+  .meta{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:2px 10px; border-radius:999px; font-size:12px; line-height:1.8;
+    background:var(--line-2); color:var(--ink-2);
+  }
+  .chip.b{background:var(--accent-soft); color:var(--accent)}
+  .chip.o{background:var(--ok-soft); color:var(--ok)}
+  .chip.w{background:var(--warn-soft); color:var(--warn)}
+  section.card{margin-top:16px; padding:24px}
+  h2{font-size:17px; margin:0 0 14px; font-weight:700; display:flex; align-items:baseline; gap:10px}
+  h2 span.no{font:600 12px/1 ui-monospace,Consolas,monospace; color:var(--ink-3); letter-spacing:.06em}
+  h3{font-size:14px; margin:20px 0 8px; color:var(--ink-2); font-weight:600}
+  p{margin:0 0 10px; color:var(--ink)}
+  p.muted{color:var(--ink-2)}
+  .note{background:#fafbfc; border-left:2px solid var(--line); padding:10px 14px; color:var(--ink-2); font-size:13.5px; margin:12px 0}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; margin:10px 0 4px}
+  th,td{border-bottom:1px solid var(--line-2); padding:7px 10px; text-align:left; vertical-align:top}
+  th{font-weight:600; color:var(--ink-2); background:#fafbfc; white-space:nowrap}
+  td code,code{font:12.5px/1.6 ui-monospace,Consolas,monospace; background:#f4f5f6; padding:1px 5px; border-radius:4px; color:#39424c}
+  .shot{margin:18px 0 0}
+  .shot-head{display:flex; align-items:baseline; gap:10px; margin-bottom:8px}
+  .tag{font-size:11.5px; padding:1px 8px; border-radius:999px; white-space:nowrap}
+  .tag.before{background:#ececec; color:#5b5b5b}
+  .tag.after{background:var(--accent-soft); color:var(--accent)}
+  .tag.dark{background:#e7e8ea; color:#3b4148}
+  .tag.empty{background:var(--ok-soft); color:var(--ok)}
+  .tag.probe{background:var(--warn-soft); color:var(--warn)}
+  .cap{font-size:13.5px; color:var(--ink-2); margin:0}
+  .frame{position:relative; display:inline-block; max-width:100%; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff}
+  .frame img{display:block; max-width:100%; height:auto; user-select:none; -webkit-user-drag:none}
+  .layer{position:absolute; inset:0; cursor:crosshair}
+  .mk{position:absolute; border:2px solid var(--mark); background:rgba(192,57,43,.10); border-radius:2px; cursor:pointer}
+  .mk i{
+    position:absolute; left:-1px; top:-1px; transform:translate(-40%,-60%);
+    width:18px; height:18px; border-radius:50%; background:var(--mark); color:#fff;
+    font:600 11px/18px ui-monospace,Consolas,monospace; text-align:center; font-style:normal;
+  }
+  .mk.draft{pointer-events:none; border-style:dashed}
+  .hint{font-size:12px; color:var(--ink-3); margin-top:6px}
+  .marklist{margin-top:12px; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+  .marklist .hd{display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#fafbfc; border-bottom:1px solid var(--line-2)}
+  .marklist .hd b{font-size:13px}
+  .marklist .rows{padding:4px 0; max-height:320px; overflow:auto}
+  .mrow{display:flex; gap:8px; align-items:baseline; padding:6px 12px; border-bottom:1px solid var(--line-2); font-size:13px}
+  .mrow:last-child{border-bottom:0}
+  .mrow .n{font:600 12px/1.4 ui-monospace,Consolas,monospace; color:var(--mark); min-width:18px}
+  .mrow .pos{color:var(--ink-3); font:12px/1.5 ui-monospace,Consolas,monospace; white-space:nowrap}
+  .mrow .t{flex:1; min-width:0; color:var(--ink)}
+  .mrow .del{border:0; background:none; color:var(--ink-3); cursor:pointer; font-size:12px}
+  .mrow .del:hover{color:var(--mark)}
+  .empty-line{padding:14px 12px; color:var(--ink-3); font-size:13px}
+  .acc{border:1px solid var(--line); border-radius:8px; overflow:hidden}
+  .acc-row{display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--line-2)}
+  .acc-row:last-child{border-bottom:0}
+  .acc-row .g{width:132px; flex:0 0 132px; font-size:13.5px; font-weight:600}
+  .acc-row .d{flex:1; min-width:0; color:var(--ink-3); font-size:12.5px}
+  .seg{display:flex; gap:4px}
+  .seg button{
+    font:12.5px/1 "Microsoft YaHei UI",sans-serif; padding:5px 10px; border-radius:6px;
+    border:1px solid var(--line); background:#fff; color:var(--ink-2); cursor:pointer;
+  }
+  .seg button.on-ok{background:var(--ok-soft); border-color:rgba(74,124,89,.4); color:var(--ok); font-weight:600}
+  .seg button.on-fix{background:var(--warn-soft); border-color:rgba(163,86,58,.4); color:var(--warn); font-weight:600}
+  .verdict{display:flex; gap:12px; align-items:center; margin:14px 0 0; flex-wrap:wrap}
+  textarea{
+    width:100%; min-height:76px; border:1px solid var(--line); border-radius:8px; padding:10px 12px;
+    font:14px/1.8 "Microsoft YaHei UI",sans-serif; color:var(--ink); background:#fff; resize:vertical;
+  }
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line);
+    background:#fff; color:var(--ink); border-radius:8px; padding:8px 14px; font-size:13.5px; cursor:pointer;
+  }
+  .btn:hover{border-color:#cfd3d8}
+  .btn.primary{border-color:var(--accent); background:var(--accent); color:#fff}
+  .btn.ghost{border-color:transparent; color:var(--ink-3)}
+  .copywrap{margin-top:12px; display:none}
+  .copywrap.on{display:block}
+  .copywrap textarea{min-height:220px; font:12.5px/1.7 ui-monospace,Consolas,monospace}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:12px; margin-top:12px}
+  .thumb{border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; cursor:zoom-in}
+  .thumb img{display:block; width:100%; height:112px; object-fit:cover; object-position:top}
+  .thumb .n{font-size:11.5px; color:var(--ink-2); padding:6px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #modal{position:fixed; inset:0; background:rgba(24,26,28,.72); display:none; z-index:60; padding:32px; overflow:auto}
+  #modal.on{display:block}
+  #modal .inner{max-width:900px; margin:0 auto; background:#fff; border-radius:12px; padding:20px}
+  #modal .bar{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px}
+  #modal .bar b{font-size:14px}
+  .toast{
+    position:fixed; left:50%; bottom:32px; transform:translateX(-50%) translateY(8px);
+    background:#22262a; color:#fff; padding:8px 16px; border-radius:8px; font-size:13px;
+    opacity:0; pointer-events:none; transition:.2s; z-index:70;
+  }
+  .toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+  footer{padding:24px; color:var(--ink-3); font-size:12.5px; text-align:center}
+  @media (max-width:900px){
+    .wrap{flex-direction:column; padding:12px}
+    nav{position:static; width:auto; flex:none; display:flex; flex-wrap:wrap; gap:12px}
+    nav a{padding:0 8px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="n-title">本页目录</div>
+    <a href="#s1">一 · 这是什么视图</a>
+    <a href="#s2">二 · 改前问题与实测</a>
+    <a href="#s3">三 · 改了什么</a>
+    <a href="#s4">四 · 改后实测</a>
+    <a href="#s5">五 · 彩色面积实测</a>
+    <a href="#s6">六 · 还没做的</a>
+    <a href="#s7">七 · 文件与提交</a>
+    <a href="#s8" style="color:var(--accent);font-weight:600">八 · 评审验收区</a>
+    <a href="#s9">九 · 图集（53 张）</a>
+  </nav>
+
+  <main>
+    <header class="card">
+      <h1>03 超级大纲 · 最近任务视图 <small>task-view.ts</small></h1>
+      <p class="muted" style="margin:0">批 24（结构） + 批 25（真机反馈）一次过完成。这页取代原来那份纯 md：图在本页、能在图上拖框标注、结尾有验收区，标完一键复制回传。</p>
+      <div class="meta">
+        <span class="chip b">批 26 返工后 · 已部署</span>
+        <span class="chip">styles 476278 字符</span>
+        <span class="chip">头卡 231 → 205px</span>
+        <span class="chip o">彩色 62.3% → 18.7%</span>
+        <span class="chip o">按钮皮肤 15 → 0</span>
+        <span class="chip w">待你重启插件后复验</span>
+      </div>
+    </header>
+
+    <section class="card" id="s1">
+      <h2><span class="no">01</span>这是什么视图</h2>
+      <p>「最近任务」是重复检测任务的历史记录页：粘贴或输入重复标题时自动落一条任务，可标待处理 / 已完成 / 已忽略，可打开原文档、进对比、合并。侧栏通常 380 宽，是<b>一屏塞最多信息</b>的视图，也是「卡内套卡」最严重的视图。</p>
+      <div class="note">批 24 做结构与层级（统计条、下拉、动作行、卡内套卡、元信息折行）；批 25 做真机反馈三条（纸色非中性、按钮多一圈边、低饱和在亮屏偏亮）——三条根因都在插件之外，改在令牌层与平台层，不动布局。</div>
+    </section>
+
+    <section class="card" id="s2">
+      <h2><span class="no">02</span>改前：问题清单与实测（380 侧栏）</h2>
+      <table>
+        <tr><th>问题</th><th>表现</th><th>实测</th></tr>
+        <tr><td>统计区自成一块</td><td>4 颗四边描边胶囊，2 行折行</td><td>66px · 单格 94 · 皮肤 4</td></tr>
+        <tr><td>下拉是原生的</td><td>Obsidian 原生灰盒子</td><td>97×28</td></tr>
+        <tr><td>动作行铺满</td><td>4 颗同权重平铺，末钮离右缘很远</td><td>4 颗 · 右缘空档 45px</td></tr>
+        <tr><td>卡内套卡</td><td>备注行一整条灰底；趋势条自带边框 + 灰底</td><td>趋势独占 34px</td></tr>
+        <tr><td>元信息折两行</td><td>三项都塞 3 段相对路径</td><td>46px · 2 行</td></tr>
+        <tr><td>禁用态压正文</td><td>已完成 / 已忽略整卡 <code>opacity .85/.6</code></td><td>正文对比度 &lt; 4.5:1</td></tr>
+        <tr><td>纸色与描边偏色</td><td>直接吃主题的带蓝相灰</td><td>纸 <code>rgb(238,241,245)</code> 偏色 7 · 描边 <code>rgb(223,227,234)</code> 偏色 11</td></tr>
+        <tr><td>按钮全带一圈边</td><td>app.css <code>--input-shadow</code> 内描边</td><td>皮肤 15 / 15</td></tr>
+      </table>
+
+      <div class="shot" data-file="最近任务-批25-改前-380.png">
+        <div class="shot-head"><span class="tag before">改前</span><p class="cap">380 宽。这张是你的真机截图同款状态：四颗动作钮全带灰底描边、卡片偏蓝灰、统计区折两行。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批25-改前-380.png" alt="改前 380"><div class="layer"></div></div>
+        <div class="hint">在图上按住左键拖一个框 → 直接输入问题，会生成带编号的标记。</div>
+      </div>
+    </section>
+
+    <section class="card" id="s3">
+      <h2><span class="no">03</span>改了什么（两批，同一视图一次过）</h2>
+      <h3>批 24 · 结构与层级</h3>
+      <table>
+        <tr><th>改动</th><th>前 → 后</th></tr>
+        <tr><td>统计条 → 四格指标带</td><td>66 → 50px · 2 行 → 1 行 · 皮肤 4 → 0</td></tr>
+        <tr><td>状态下拉 → 通用件 <code>hd-select</code></td><td>97×28 → 53×26</td></tr>
+        <tr><td>动作行分左右两槽</td><td>4 → 3 颗 · 末钮距右缘 45 → 0</td></tr>
+        <tr><td>备注行 / 趋势条去底去框</td><td>34 → 26px</td></tr>
+        <tr><td>禁用态改左条 + 标题字色</td><td>正文回到 ≥ 4.5:1</td></tr>
+        <tr><td>元信息只留文件名（<code>basename()</code> 接上）</td><td>46 → 17px 一行</td></tr>
+      </table>
+      <h3>批 25 · 真机反馈三条（令牌层与平台层，不改布局）</h3>
+      <table>
+        <tr><th>改动</th><th>前 → 后</th></tr>
+        <tr><td>纸色中性化</td><td>卡纸色偏色 7 → <b>0</b>（<code>hsl(from … h 0%)</code>）</td></tr>
+        <tr><td>描边中性化</td><td>卡描边偏色 11 → <b>0</b> · alpha 88% → 96%</td></tr>
+        <tr><td>低饱和亮度补偿</td><td>填充 −3 亮度点 · 描边 −4 点 · 纸-线明度差 7 → <b>16</b></td></tr>
+        <tr><td>按钮去描边</td><td>皮肤 15 → <b>0</b>（<code>button.&lt;cls&gt;:not(.clickable-icon)</code> 抬到 0,2,1）</td></tr>
+        <tr><td>最后两颗描边钮收掉</td><td>「对比」「看全部时间」→ 无边框软底 / 纯文字 · 一屏描边钮 <b>0</b></td></tr>
+      </table>
+    </section>
+
+    <section class="card" id="s4">
+      <h2><span class="no">04</span>改后实测</h2>
+      <table>
+        <tr><th>项</th><th>值</th></tr>
+        <tr><td>头卡 / 卡体 / 单卡</td><td>205 / 137 / 182px</td></tr>
+        <tr><td>指标带 / 元信息行</td><td>50px / 1 行</td></tr>
+        <tr><td>动作钮 / 末钮右缘</td><td>3 颗 / 0px</td></tr>
+        <tr><td>行距</td><td>8 / 8 / 8 / 10</td></tr>
+        <tr><td>纸 / 线（亮）</td><td><code>rgb(234,234,234)</code> / <code>rgb(218,218,218)</code> · 偏色 0 / 0 · 明度差 16</td></tr>
+        <tr><td>纸 / 线（暗）</td><td><code>rgb(36,36,36)</code> / <code>rgb(51,51,51)</code> · 偏色 0 / 0 · 明度差 15</td></tr>
+        <tr><td>按钮 bg / shadow / border</td><td><code>rgba(0,0,0,0)</code> / none / <code>0px</code>（6 颗全查）</td></tr>
+        <tr><td>按钮皮肤 / 有边界方块</td><td>0 / 11</td></tr>
+      </table>
+
+      <div class="shot" data-file="最近任务-批26-改后-380.png">
+        <div class="shot-head"><span class="tag after">改后</span><p class="cap">380 宽。纸色中性、按钮无底无框、只有「对比」一颗主色文字，动作行左右两槽。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批26-改后-380.png" alt="改后 380"><div class="layer"></div></div>
+      </div>
+
+      <div class="shot" data-file="最近任务-批26-改后-760.png">
+        <div class="shot-head"><span class="tag after">改后</span><p class="cap">760 宽。四格指标带一行、卡片留白拉开、动作贴右缘。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批26-改后-760.png" alt="改后 760"><div class="layer"></div></div>
+      </div>
+
+      <div class="shot" data-file="最近任务-批26-改后-暗色-380.png">
+        <div class="shot-head"><span class="tag dark">暗色</span><p class="cap">暗色 380。纸 <code>rgb(36,36,36)</code> / 线 <code>rgb(51,51,51)</code>，明度差 15。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批26-改后-暗色-380.png" alt="暗色 380"><div class="layer"></div></div>
+      </div>
+
+      <div class="shot" data-file="最近任务-批26-空态-380.png">
+        <div class="shot-head"><span class="tag empty">空态</span><p class="cap">空态。「看全部时间」由描边钮改为纯主色文字钮。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批26-空态-380.png" alt="空态 380"><div class="layer"></div></div>
+      </div>
+
+      <div class="shot" data-file="最近任务-批26-探针-改后-380.png">
+        <div class="shot-head"><span class="tag probe">探针</span><p class="cap">改后 computed style 读数：偏色 0、按钮 <code>shadow=none</code>、皮肤 0。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批26-探针-改后-380.png" alt="探针改后"><div class="layer"></div></div>
+      </div>
+      <div class="shot" data-file="最近任务-批25-探针-改前-380.png">
+        <div class="shot-head"><span class="tag probe">探针</span><p class="cap">改前读数：皮肤 15/15、纸偏色 7、线偏色 11。</p></div>
+        <div class="frame"><img src="../图集/最近任务-批25-探针-改前-380.png" alt="探针改前"><div class="layer"></div></div>
+      </div>
+
+      <h3>标记清单</h3>
+      <div class="marklist">
+        <div class="hd"><b>你标出的区域</b><span id="mk-count" style="font-size:12px;color:var(--ink-3)"></span></div>
+        <div class="rows" id="mk-rows"><div class="empty-line">还没有标记。在上面的图里拖一个框即可。</div></div>
+      </div>
+    </section>
+
+    <section class="card" id="s5">
+      <h2><span class="no">05</span>彩色面积实测（你说「彩色超过一半」）</h2>
+      <p>新建量具 <code>b26-color.cjs</code>：解码 PNG 后逐像素算通道差（max−min），按面积统计。结论是<b>你说得准</b>，但主因不是彩块多。</p>
+      <table>
+        <tr><th>图</th><th>带色 ≥4</th><th>看得出色 ≥8</th><th>明确彩色 ≥16</th></tr>
+        <tr><td>你的真机截图（= 批 24 改前态）</td><td><b>62.3%</b></td><td>10.1%</td><td>6.8%</td></tr>
+        <tr><td>批 26 改后 380（亮）</td><td><b>18.7%</b></td><td>8.1%</td><td>6.4%</td></tr>
+        <tr><td>批 25 改后 380（亮，当时仍依赖 hsl(from)）</td><td>21.1%</td><td>7.1%</td><td>6.1%</td></tr>
+        <tr><td>批 25 改后 380（暗）</td><td>59.4%（暗底本身带 8 色度，此栏失真）</td><td>45.5%</td><td>6.1%</td></tr>
+      </table>
+      <div class="note"><b>读法：</b>62.3% 里有 40 多个百分点来自<b>整片卡底带蓝相</b>（去饱和前偏色 7/11）——一块底色就把 60% 面积判成"彩色"。中性化后落到 21.1%，回到 2.5 的 15–25% 预算。<br>两条口径修正：① 预算按<b>面积</b>算不按彩块个数算；② 暗色底天然带 8 色度，看暗色必须用 ≥16 那一栏。</div>
+      <p class="muted" style="font-size:13px">注：你截图里动作行还是 4 颗、元信息还是两行，说明<b>真机跑的是批 23 及更早的构建</b>。当前部署包已是 3 钮 + 单行元信息，需把 <code>插件安装包</code> 覆盖到你的库并重载 Obsidian。</p>
+    </section>
+
+
+    <section class="card" id="s5b">
+      <h2><span class="no">05+</span>批 26 · 你这次报的三条，逐条怎么修的</h2>
+      <table>
+        <tr><th>你看到的</th><th>真实原因</th><th>改法</th></tr>
+        <tr><td>背景色还是蓝色</td><td>批 25 用 `hsl(from … h 0%)` 自动跟随主题；内核不认时**静默回落**成带蓝相的主题灰，等于没改。面板底也仍吃主题蓝。</td><td>改**实色中性**：纸 <code>#ececec</code> / 线 <code>#d2d2d2</code>（暗 <code>#232323</code>/<code>#3c3c3c</code>）；并把视图叶子面板 `data-type="duplicate-task-board"` 的底也拉成同一张纸。</td></tr>
+        <tr><td>按钮自动渲染很明显的边框</td><td>批 25 只枚举了 5 个按钮类（0,2,1），<code>⋯ 更多</code>、卡片头小钮、清理行都漏在名单外，app.css 的 <code>--input-shadow</code> 内描边照旧生效。</td><td>容器级兜底 <code>.hd-task-board button:not(.clickable-icon):not(.mod-cta)</code>（0,4,0），一次覆盖全视图；仍不用 <code>!important</code>。</td></tr>
+        <tr><td>四格分割线几乎看不见</td><td>中性化把纸-线差压到 16，而分割线用的是 <code>--ds-c-line-soft</code>（64% alpha），实际对比不到 3 级。</td><td>纸-线差拉到 **26**，指标带外框与格间线都改**实色** <code>--ds-c-line</code>，不再用 soft。</td></tr>
+        <tr><td>彩色仍偏多</td><td>四格数字是 橙 / 绿 / 灰 三色，占了整条指标带的注意力。</td><td>数字统一墨色、已完成转次级墨，**只有当前筛选格用主色**；彩色 21.1% → **18.7%**（明确彩色 6.4%）。</td></tr>
+        <tr><td>图标与字体</td><td><code>⋯</code> 是一个汉字标点当图标用；数字字体没锁字族，字重不齐。</td><td><code>⋯</code> 换 Lucide <code>more-horizontal</code> 线性图标；数字复用 <code>--ds-ff-strong</code> + <code>tabular-nums</code>，不新造字号。</td></tr>
+      </table>
+      <div class="note"><b>重要：</b>Obsidian 不热重载插件 CSS。安装包已覆盖到测试库，但你必须把插件**关掉再开**（或重启 Obsidian），否则看到的还是上一版——上面四张图是覆盖后新渲染的。</div>
+    </section>
+
+    <section class="card" id="s6">
+      <h2><span class="no">06</span>还没做的（已登记 27 号，不算本视图欠账）</h2>
+      <table>
+        <tr><th>项</th><th>状态</th></tr>
+        <tr><td>⋯ 菜单本身还没有统一形态（收藏面板同族）</td><td>随批 26 处理</td></tr>
+        <tr><td>触控端 <code>hd-hbtn</code> 仍 26px</td><td>27 号第 8 项，需真机确认</td></tr>
+        <tr><td>动作钮 ≥4 颗的另三处（收藏面板 / 作者汇总 / 链接体检）</td><td>随各自视图批</td></tr>
+      </table>
+    </section>
+
+    <section class="card" id="s7">
+      <h2><span class="no">07</span>文件与提交</h2>
+      <table>
+        <tr><th>项</th><th>值</th></tr>
+        <tr><td>代码</td><td><code>src/task-view.ts</code>（批 24）· <code>src/styles.css</code>（批 24 + 批 25 令牌层）</td></tr>
+        <tr><td>提交</td><td>批 24 <code>606882e</code> · 批 25 <code>de4f51c</code> + <code>ab25d42</code></td></tr>
+        <tr><td>样式</td><td>470387 → 472725 → <b>474329</b> 字符</td></tr>
+        <tr><td>部署</td><td>styles.css <code>46146D22423A11856E6A1C58C72D2577</code> · main.js <code>D244844FA122FBFB88F7D2C3E5C8F693</code></td></tr>
+        <tr><td>口径</td><td>24 号 21.52 / 21.53 + 第 22 节验收清单（9 组 + 第 10 组「真机保真」）</td></tr>
+      </table>
+    </section>
+
+    <section class="card" id="s8">
+      <h2><span class="no">08</span>评审验收区</h2>
+      <p class="muted" style="font-size:13.5px">10 组逐条勾（24 号第 22 节）。哪组点「待修」就在下方备注里写一句，或在图上拖框。全部选完点最底「复制验收结论」发给助手即可。</p>
+      <div class="acc" id="acc"></div>
+      <div class="verdict">
+        <span style="font-size:13.5px;font-weight:600">总体结论</span>
+        <div class="seg" id="final">
+          <button data-v="pass">通过 · 封板</button>
+          <button data-v="rework">返工 · 再改</button>
+        </div>
+        <span id="acc-stat" style="font-size:12.5px;color:var(--ink-3)"></span>
+      </div>
+      <h3>备注 / 其他问题</h3>
+      <textarea id="note" placeholder="一句话写清哪里不对，越具体越好；能拖框的尽量拖框。"></textarea>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn primary" id="btn-copy">复制验收结论（含标记清单）</button>
+        <button class="btn" id="btn-clear">清空本页标记与勾选</button>
+        <span class="btn ghost" style="cursor:default">数据只存在本机浏览器，刷新不丢</span>
+      </div>
+      <div class="copywrap" id="copywrap">
+        <h3 style="margin-top:16px">回传文本（已尝试自动复制，如未成功请手动 Ctrl+C）</h3>
+        <textarea id="copybox" readonly></textarea>
+      </div>
+    </section>
+
+    <section class="card" id="s9">
+      <h2><span class="no">09</span>图集 · 全部 53 张（点开可标注）</h2>
+      <p class="muted" style="font-size:13.5px">与 <code>留档-2026-12-08/图集/</code> 同源。任何一张点开都能拖框标注，标记同样进上面的清单。</p>
+      <div class="grid" id="deck"></div>
+    </section>
+
+    <footer>03 超级大纲 · 最近任务 · 评审页 · 生成于 2026-12-08</footer>
+  </main>
+</div>
+
+<div id="modal">
+  <div class="inner">
+    <div class="bar"><b id="m-title"></b><button class="btn" id="m-close">关闭</button></div>
+    <div class="frame" id="m-frame"><img id="m-img" alt=""><div class="layer"></div></div>
+    <div class="hint">拖框标注；点已有标记可删除；双击标记可改备注。</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DECK = ["参考-矿脉头部-改后.png","参考-矿脉头部-改前.png","大纲看板-17组收敛-化石border.png","孤儿类收口-备案38-闸门归零.png","孤儿类首轮清理-76到38.png","卡内动作行归位-页脚右对齐-幽灵钮.png","卡片-单按钮脱离嵌入反例.png","卡片-四按钮反例.png","看板卡-三层合并-改前改后.png","链接体检-错误日志-字数统计-14组收敛.png","令牌四块合一-化石媒体清理.png","媒体块归位-化石清理-21组.png","媒体清理-失效值归位.png","日历-周指标三卡-定稿.png","日历区-V3.17-390.png","日历三态-V3.18-390.png","日历组件-方案B增强-设计参考v2.png","日历组件-三版设计参考.png","日历组件-实机校对-三态.png","日历组件-字体分层-设计参考v3.png","三插件-基色与合成色-对比.png","三视图-兄弟类夹击-22组.png","设计系统-色与字-基础层对照.png","时间轴-日期分组-校对.png","视图头部-筛选胶囊过载反例.png","书籍族-批25回归-改后-760.png","书籍族-批25回归-改前-760.png","书籍族头部-灰盒子清零-分段通用件.png","书签面板-10组收敛-重复归零.png","体检中心-剩余族收敛.png","体检中心-指标卡族-四波收敛.png","通用件-多波收敛-22组.png","通用件开账-按钮行族-ghost裁决.png","通用hd-差异模态-作者汇总-38组收敛.png","悬浮目录-跨段夹击-10组.png","重复检测-收藏面板-26组收敛.png","重复检测头部-批25回归-760.png","重复检测头部-七块收成指标带.png","组头容器形态-三视图接线-野指针令牌.png","组头色块-铺满修复.png","最近任务-改后-380.png","最近任务-改后-暗色-380.png","最近任务-改前-380.png","最近任务-空态-380.png","最近任务-模态群-28组收敛.png","最近任务-批26-改后-380.png","最近任务-批26-改后-760.png","最近任务-批26-改后-暗色-380.png","最近任务-批25-改前-380.png","最近任务-批26-空态-380.png","最近任务-批26-探针-改后-380.png","最近任务-批25-探针-改后-暗色-380.png","最近任务-批25-探针-改前-380.png"];
+const GROUPS = [
+  ["几何", "头卡/卡体高度、行距、内距、末钮到右缘"],
+  ["栅格", "380/760/1200 无半栏碎值；内距 ≥12/≥16"],
+  ["组件统一", "同类控件来自通用件，没有第二套皮肤"],
+  ["秩序与层级", "一行一条主轴 + 一个右槽；层级只靠字号字色"],
+  ["色彩预算", "彩色面积 15–25%（批 26 实测 18.7%）；一屏描边钮 ≤1"],
+  ["主题与尺寸", "亮 + 暗两套；380/760/粗指针"],
+  ["状态与内容", "空态/满态/超长标题/只读态"],
+  ["交互与代码", "aria、键盘可达、菜单与行内钮无重复入口"],
+  ["回归与归档", "机位哈希、闸门、tsc、部署哈希"],
+  ["真机保真", "主题灰带色相、补 app.css 按钮、令牌真抽"],
+];
+const LS = 'hdrev:03:最近任务';
+let state = { marks: {}, acc: {}, final: '', note: '' };
+try { Object.assign(state, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+const save = () => localStorage.setItem(LS, JSON.stringify(state));
+const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1600); };
+const clamp = (v) => Math.max(0, Math.min(100, v));
+
+function renderMarks(layer, key) {
+  layer.querySelectorAll('.mk').forEach((n) => n.remove());
+  (state.marks[key] || []).forEach((m, i) => {
+    const d = document.createElement('div');
+    d.className = 'mk';
+    d.style.cssText = 'left:' + m.x + '%;top:' + m.y + '%;width:' + m.w + '%;height:' + m.h + '%';
+    const b = document.createElement('i'); b.textContent = i + 1; d.appendChild(b);
+    if (m.note) d.title = m.note;
+    d.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (confirm('删除标记 ' + (i + 1) + '？')) { state.marks[key].splice(i, 1); save(); rerender(key); }
+    });
+    d.addEventListener('dblclick', (ev) => {
+      ev.stopPropagation();
+      const v = prompt('改备注（清空则删除文字）', m.note || '');
+      if (v !== null) { m.note = v.trim(); save(); rerender(key); }
+    });
+    layer.appendChild(d);
+  });
+}
+
+function rerender(key) {
+  const scopes = document.querySelectorAll('[data-file="' + key + '"] .layer, #m-frame[data-file="' + key + '"] .layer');
+  scopes.forEach((l) => renderMarks(l, key));
+  renderList();
+}
+
+function bind(frame, key) {
+  const layer = frame.querySelector('.layer');
+  const img = frame.querySelector('img');
+  let st = null, draft = null;
+  layer.addEventListener('pointerdown', (e) => {
+    if (e.target.classList && e.target.classList.contains('mk')) return;
+    const r = img.getBoundingClientRect();
+    st = { x: clamp(((e.clientX - r.left) / r.width) * 100), y: clamp(((e.clientY - r.top) / r.height) * 100) };
+    draft = document.createElement('div'); draft.className = 'mk draft';
+    draft.style.cssText = 'left:' + st.x + '%;top:' + st.y + '%;width:0;height:0';
+    layer.appendChild(draft);
+    try { layer.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  layer.addEventListener('pointermove', (e) => {
+    if (!st || !draft) return;
+    const r = img.getBoundingClientRect();
+    const x = clamp(((e.clientX - r.left) / r.width) * 100), y = clamp(((e.clientY - r.top) / r.height) * 100);
+    draft.style.left = Math.min(st.x, x) + '%';
+    draft.style.top = Math.min(st.y, y) + '%';
+    draft.style.width = Math.abs(x - st.x) + '%';
+    draft.style.height = Math.abs(y - st.y) + '%';
+  });
+  layer.addEventListener('pointerup', () => {
+    if (!st || !draft) return;
+    const g = { x: parseFloat(draft.style.left), y: parseFloat(draft.style.top), w: parseFloat(draft.style.width), h: parseFloat(draft.style.height) };
+    draft.remove(); draft = null; st = null;
+    if (g.w < 1.5 || g.h < 1.5) return;
+    const note = prompt('这个区域的问题（可空，双击标记也能补）', '');
+    if (note === null) return;
+    (state.marks[key] = state.marks[key] || []).push({ x: +g.x.toFixed(1), y: +g.y.toFixed(1), w: +g.w.toFixed(1), h: +g.h.toFixed(1), note: note.trim() });
+    save(); rerender(key);
+  });
+  renderMarks(layer, key);
+}
+
+function pxNote(key, m) {
+  const fig = document.querySelector('[data-file="' + key + '"] img');
+  const w = fig && fig.naturalWidth ? fig.naturalWidth : 0, h = fig && fig.naturalHeight ? fig.naturalHeight : 0;
+  if (!w) return '';
+  return '（px ' + Math.round((m.x / 100) * w) + ',' + Math.round((m.y / 100) * h) + ' → 宽 ' + Math.round((m.w / 100) * w) + ' 高 ' + Math.round((m.h / 100) * h) + '）';
+}
+
+function renderList() {
+  const rows = document.getElementById('mk-rows');
+  const keys = Object.keys(state.marks).filter((k) => (state.marks[k] || []).length);
+  let total = 0;
+  keys.forEach((k) => (total += state.marks[k].length));
+  document.getElementById('mk-count').textContent = total ? total + ' 个标记' : '';
+  if (!total) { rows.innerHTML = '<div class="empty-line">还没有标记。在上面的图里拖一个框即可。</div>'; return; }
+  let html = '';
+  keys.forEach((k) => {
+    state.marks[k].forEach((m, i) => {
+      html += '<div class="mrow"><span class="n">' + (i + 1) + '</span><span class="t"><b style="font-weight:600">' + k + '</b> · ' + (m.note || '<span style="color:var(--ink-3)">未写备注</span>') + '</span><span class="pos">左 ' + m.x + '% 上 ' + m.y + '% ' + m.w + '%×' + m.h + '%</span><button class="del" data-k="' + k + '" data-i="' + i + '">删除</button></div>';
+    });
+  });
+  rows.innerHTML = html;
+  rows.querySelectorAll('.del').forEach((b) => b.addEventListener('click', () => {
+    const k = b.getAttribute('data-k'), i = +b.getAttribute('data-i');
+    state.marks[k].splice(i, 1); save(); rerender(k);
+  }));
+}
+
+function renderAcc() {
+  const box = document.getElementById('acc');
+  box.innerHTML = GROUPS.map((g, i) => {
+    const v = state.acc[i] || '';
+    return '<div class="acc-row"><span class="g">' + g[0] + '</span><span class="d">' + g[1] + '</span>' +
+      '<span class="seg" data-i="' + i + '">' +
+      '<button data-v="ok" class="' + (v === 'ok' ? 'on-ok' : '') + '">通过</button>' +
+      '<button data-v="fix" class="' + (v === 'fix' ? 'on-fix' : '') + '">待修</button></span></div>';
+  }).join('');
+  box.querySelectorAll('.seg').forEach((s) => {
+    s.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const i = s.getAttribute('data-i'), v = b.getAttribute('data-v');
+      state.acc[i] = state.acc[i] === v ? '' : v; save(); renderAcc(); stat();
+    }));
+  });
+  document.getElementById('final').querySelectorAll('button').forEach((b) => {
+    b.className = b.getAttribute('data-v') === state.final ? (b.getAttribute('data-v') === 'pass' ? 'on-ok' : 'on-fix') : '';
+  });
+  stat();
+}
+
+function stat() {
+  const vals = Object.values(state.acc);
+  const ok = vals.filter((v) => v === 'ok').length, fix = vals.filter((v) => v === 'fix').length;
+  document.getElementById('acc-stat').textContent = '已评 ' + vals.length + '/10 · 通过 ' + ok + ' · 待修 ' + fix;
+}
+
+function buildText() {
+  const L = [];
+  L.push('【03 超级大纲 · 最近任务 · 评审回传】');
+  L.push('提交：批 24 606882e · 批 25 de4f51c + ab25d42');
+  L.push('总体结论：' + (state.final === 'pass' ? '通过 · 封板' : state.final === 'rework' ? '返工 · 再改' : '（未选）'));
+  L.push('验收 10 组：');
+  GROUPS.forEach((g, i) => {
+    const v = state.acc[i];
+    L.push('- ' + g[0] + '：' + (v === 'ok' ? '通过' : v === 'fix' ? '待修' : '未评'));
+  });
+  const note = document.getElementById('note').value.trim();
+  L.push('备注：' + (note || '（空）'));
+  L.push('图上标记：');
+  const keys = Object.keys(state.marks).filter((k) => (state.marks[k] || []).length);
+  if (!keys.length) L.push('- （无）');
+  keys.forEach((k) => {
+    L.push('- ' + k);
+    state.marks[k].forEach((m, i) => {
+      L.push('  · 区域 ' + (i + 1) + '  左 ' + m.x + '% 上 ' + m.y + '% 宽 ' + m.w + '% 高 ' + m.h + '% ' + pxNote(k, m));
+      L.push('    备注：' + (m.note || '（空）'));
+    });
+  });
+  return L.join('\n');
+}
+
+function copyText(t) {
+  const box = document.getElementById('copybox');
+  document.getElementById('copywrap').classList.add('on');
+  box.value = t; box.focus(); box.select();
+  try { document.execCommand('copy'); toast('已复制到剪贴板'); } catch (e) { toast('请手动 Ctrl+C'); }
+}
+
+function initDeck() {
+  document.getElementById('deck').innerHTML = DECK.map((f) => '<div class="thumb" data-open="' + f + '"><img src="../图集/' + f + '" alt="' + f + '" loading="lazy"><div class="n">' + f.replace(/\.png$/, '') + '</div></div>').join('');
+  document.querySelectorAll('.thumb').forEach((t) => t.addEventListener('click', () => openModal(t.getAttribute('data-open'))));
+}
+
+let modalBound = false;
+function openModal(file) {
+  const modal = document.getElementById('modal');
+  const frame = document.getElementById('m-frame');
+  frame.setAttribute('data-file', file);
+  document.getElementById('m-img').src = '../图集/' + file;
+  document.getElementById('m-title').textContent = file;
+  modal.classList.add('on');
+  if (!modalBound) { bind(frame, file); modalBound = true; } else { renderMarks(frame.querySelector('.layer'), file); }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.shot').forEach((s) => bind(s, s.getAttribute('data-file')));
+  renderList(); renderAcc(); initDeck();
+  document.getElementById('note').value = state.note || '';
+  document.getElementById('note').addEventListener('input', (e) => { state.note = e.target.value; save(); });
+  document.getElementById('final').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    state.final = state.final === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); save(); renderAcc();
+  }));
+  document.getElementById('btn-copy').addEventListener('click', () => copyText(buildText()));
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    if (!confirm('清空本页全部标记与勾选？')) return;
+    state = { marks: {}, acc: {}, final: '', note: '' }; save();
+    document.querySelectorAll('.layer').forEach((l) => l.querySelectorAll('.mk').forEach((n) => n.remove()));
+    document.getElementById('note').value = ''; renderList(); renderAcc();
+  });
+  document.getElementById('m-close').addEventListener('click', () => document.getElementById('modal').classList.remove('on'));
+  document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') e.currentTarget.classList.remove('on'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('modal').classList.remove('on'); });
+});
+</script>
+</body>
+</html>

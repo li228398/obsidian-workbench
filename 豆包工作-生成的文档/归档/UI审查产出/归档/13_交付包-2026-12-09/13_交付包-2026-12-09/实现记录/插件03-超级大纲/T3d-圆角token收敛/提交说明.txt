@@ -1,0 +1,16 @@
+P03 T3d 圆角 token 收敛（卡片族归一）
+
+按《视图层级与卡片口径》的圆角档位（4/6/8/10/999）收掉 5 处卡片族孤儿值：
+- .hdd-hc-group 16 -> 10（分组卡归 lg；原来是唯一超 lg 的卡片，展开态还叠投影）
+- .hdd-hc-task 12 -> 8（组内任务行卡归默认档）
+- .lh-group 14 -> 10（链接健康分组卡）
+- .lh-card 11 -> 8（链接健康条目卡）
+- .hdd-board-next 12 -> 10（看板首屏 CTA 卡）
+
+不动：46px 图标块 .hdd-hc-mark/.hdd-board-mark 保持 14（窄屏 12）、胶囊 999、
+模态族 12-16、22-26px 小 chip —— 各有语义，留给胶囊统一与模态批次处理。
+
+验证：tsc 0 error；esbuild 通过，main.js 1,056,825（不变）、styles.css 477,360
+（纯 CSS 批，体量下降来自全文行尾 CRLF->LF，git diff 实际只有 5 行）；
+单测 503 pass / 0 fail；仿真 86 通过 / 0 失败；两处部署 DEPLOY_DONE。
+参考稿：P03-T3d-圆角token收敛.png（2000x1460，左改前右改后）。

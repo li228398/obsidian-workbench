@@ -1,0 +1,10 @@
+C-3: 定位失败不再无痕（三条诊断）
+只加日志，不改任何交互行为：
+1. main.highlightCalloutInDocument：跳转后 1.5s 内 DOM 里始终没有该块的 callout
+   （Live Preview 下 data-block-id 常为空 / 文档未渲染完）→ recordDiagnostic warn。
+2. ThemeSidebarView.scrollToBlock：清过分组/标签/搜索/折叠、分页也展开过，
+   20 次轮询仍找不到卡片 → recordDiagnostic warn（附已渲染项数）。
+3. SidebarViewWrapper.focusBlock：内存未索引、全库按锚点反查也未命中 → recordDiagnostic warn。
+
+文案统一带 [locate] 前缀，便于日志面板过滤。不改阈值、不加 Notice。
+typecheck 通过；137 suites / 1466 tests 全绿。

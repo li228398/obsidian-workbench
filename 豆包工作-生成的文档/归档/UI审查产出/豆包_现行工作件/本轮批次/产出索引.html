@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三插件审查 · 产出索引 2026-12-10</title>
+<style>
+:root{
+  --bg:#FAFAF8; --surface:#FFFFFF; --ink:#1B1B1B; --ink-2:#555; --ink-3:#8A8A8A;
+  --line:#E8E6E0; --line-2:#D8D5CC; --accent:#4F7490; --accent-soft:#EDF2F6;
+  --warn:#8A6A3A; --warn-soft:#FBF5EA; --bad:#9A4A4A; --bad-soft:#FAEEEE;
+  --ok:#3F6B52; --ok-soft:#EEF4F0; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:36px 28px 80px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:28px}
+h1{font-size:23px;margin:0 0 6px;font-weight:650}
+.sub{color:var(--ink-3);font-size:12px}
+.lead{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:18px 0}
+.lead b{font-weight:650}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--ink-2)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.todo{background:#C9C9C4}.doing{background:var(--warn)}.done{background:var(--ok)}.block{background:var(--bad)}
+h2{font-size:17px;margin:34px 0 12px;font-weight:650;padding-left:10px;border-left:3px solid var(--accent)}
+h3{font-size:14px;margin:18px 0 8px;font-weight:650;color:var(--ink-2)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0;font-size:13px}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:#F4F3EF;font-weight:650;font-size:12px;color:var(--ink-2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.tag{display:inline-block;font-size:11px;line-height:1;padding:3px 7px;border-radius:5px;border:1px solid var(--line-2);color:var(--ink-2);background:#fff;white-space:nowrap}
+.tag.todo{color:var(--ink-2)}.tag.doing{color:var(--warn);border-color:#E6D8BC;background:var(--warn-soft)}
+.tag.done{color:var(--ok);border-color:#C6DACD;background:var(--ok-soft)}.tag.block{color:var(--bad);border-color:#E2C9C9;background:var(--bad-soft)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.empty{color:var(--ink-3);font-size:12px}
+.note{font-size:12px;color:var(--ink-3);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>三插件审查 · 产出索引</h1>
+  <p class="sub">建立 2026-12-10 ｜ 大批=每插件一批 · 中批=视图/模态/非视图 · 小批=1–2 个近似对象一组 ｜ 报告与图集随批次回填此页</p>
+</header>
+
+<div class="lead">
+  <b>层级约定：</b>大批 P（插件）→ 中批 M（M1 视图 / M2 模态页面 / M3 非视图功能）→ 小批 S（1–2 个近似对象，按形态/数据同族归组）。
+  审查只读：未获「改」授权不动源码；问题分级 ✅ 已测 / ⚠ 未测 / ⛔ 阻断。
+</div>
+
+<div class="legend">
+  <span><span class="dot todo"></span>⬜ 待审</span>
+  <span><span class="dot doing"></span>🟡 审查中</span>
+  <span><span class="dot done"></span>✅ 已出报告</span>
+  <span><span class="dot block"></span>⛔ 阻断</span>
+</div>
+
+<!-- ============ P3 03 超级大纲（首批先行） ============ -->
+<h2>P3 · 03 超级大纲（首批先行）</h2>
+
+<h3>M1 视图小批分组</h3>
+<table>
+  <thead><tr><th>小批</th><th>对象</th><th>分组依据</th><th>状态</th><th>报告 / 证据</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">S03-1</td><td>链接健康 link-health ＋ 无意义链接 meaningless-link（外壳 link-checkup）</td><td>数据同族双生：同一链接体检 tabs 的两个下钻视图</td><td><span class="tag done">✅ 只读报告已出</span></td><td><a href="报告/03超级大纲/S03-1-链接健康与无意义链接-只读审查.md">只读审查报告</a></td></tr>
+    <tr><td class="mono">S03-2</td><td>作者汇总 author-summary ＋ 书籍条目 book-entry</td><td>书籍族：同一作者/书籍数据链路的成对视图</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+    <tr><td class="mono">S03-3</td><td>文件夹大纲 folder-outline ＋ 浮动目录 floating-toc</td><td>树/目录族：层级缩进、肘线、展开折叠同构</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+    <tr><td class="mono">S03-4</td><td>大纲看板 outline-board ＋ 字数统计 word-count</td><td>统计族：指标带 + 卡片/列表统计呈现</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+    <tr><td class="mono">S03-5</td><td>收藏面板 bookmark（单列）</td><td>03 最大视图（2043 行）：23 动作钮、右键菜单与行内钮重复入口</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+    <tr><td class="mono">S03-6</td><td>重复浏览器 duplicate-browser（单列）</td><td>重复片段浏览与处理流</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+    <tr><td class="mono">S03-7</td><td>健康中心 health-center（单列）</td><td>体检指标聚合视图</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+    <tr><td class="mono">S03-8</td><td>任务 task（单列）</td><td>待办与处理流</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">报告未出</td></tr>
+  </tbody>
+</table>
+
+<h3>M2 模态页面（中批，视图批之后）</h3>
+<table>
+  <thead><tr><th>范围</th><th>落点</th><th>状态</th><th>报告 / 证据</th></tr></thead>
+  <tbody>
+    <tr><td>专用弹窗（独立文件）</td><td class="mono">author-normalize / book-skeleton / bookmark-folder-picker / confirm / diff / doc-replace / error-log / evolution / folder-book-manager / global-merge-preview / guide / heading-normalize / heading-relink / heading-rename / launcher-menu / merge-exporter / multi-replace / outline-health / outline-search / paste-confirm / quick-outline-search / scan-report / search / section-export / task-modal / usage-log</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">已按 `extends Modal` 现查；视图内联弹窗随所属视图审</td></tr>
+  </tbody>
+</table>
+
+<h3>M3 非视图功能（中批）</h3>
+<table>
+  <thead><tr><th>范围</th><th>落点</th><th>状态</th><th>报告 / 证据</th></tr></thead>
+  <tbody>
+    <tr><td>通用件层</td><td class="mono">src/design/kit.ts、slots.ts（槽账本、builtBy 覆盖）</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+    <tr><td>健康/性能工具</td><td class="mono">src/health/、src/perf/</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+    <tr><td>命令注册与扫描服务</td><td class="mono">main.ts 命令注册、扫描/缓存服务</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ P1 01 更好的仓库 ============ -->
+<h2>P1 · 01 更好的仓库（03 收口后）</h2>
+<table>
+  <thead><tr><th>中批</th><th>范围</th><th>状态</th><th>报告 / 证据</th></tr></thead>
+  <tbody>
+    <tr><td>M1 视图</td><td>registry.ts 注册 22 个视图（首页/变动面板/看板/浏览器/书架/阅读画像/标签树/日历/阅读日历/待整理/暂存/高级搜索/捕捉收件箱/任务中心/划线/文档重复/属性树/知识地图/时间跨文档大纲/卡片工作台/同步引用/频道）</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+    <tr><td>M2 模态页面</td><td class="mono">src/ui/*-modal.ts 与视图内联 ModalShell 子类（精确清单开工现查）</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+    <tr><td>M3 非视图功能</td><td class="mono">commands/、backends/、core/、utils/、styles/、ui 共享件消费侧</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ P2 02 高亮块 ============ -->
+<h2>P2 · 02 高亮块（01 之后）</h2>
+<table>
+  <thead><tr><th>中批</th><th>范围</th><th>状态</th><th>报告 / 证据</th></tr></thead>
+  <tbody>
+    <tr><td>M1 视图</td><td>views/ 17 个目录（高亮块/侧栏/记忆生态/田地庄园/速记/友人/成长轨迹/健康中心/灯塔侧栏/回忆/我的/回收站/引用管理/星图/写作案头/浏览/统计）</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+    <tr><td>M2 模态页面</td><td class="mono">components/*Modal.tsx、MemoryEcoView/*Modal、HealthReportView/modals/ 弹窗群</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+    <tr><td>M3 非视图功能</td><td class="mono">services/、hooks/、core/、utils/、cache/、settings/、registerCommands、registerVaultEvents</td><td><span class="tag todo">⬜ 待审</span></td><td class="empty">—</td></tr>
+  </tbody>
+</table>
+
+<p class="note">口径：设计规矩见 `规范口径/设计系统.md`；代码逻辑见 `04_审查报告口径.md` B1–B10；外部组件库判据见 `规范口径/外部资源与方法索引.md`。报告落 `报告/<插件>/`，图集落 `图集/<插件>/`。</p>
+
+</div>
+</body>
+</html>

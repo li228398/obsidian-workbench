@@ -1,0 +1,61 @@
+<div class="PLUGIN-scroll" style="height:100%;width:100%;box-sizing:border-box;overflow:auto">
+
+  <div class="PLUGIN-section-title"><span class="PLUGIN-section-toggle">ICON:chevron-down</span>完全重复 (121 组)</div>
+
+  <div class="PLUGIN-grid">
+
+    <!-- 卡片：三行制 -->
+    <div class="PLUGIN-dup-group">
+      <div class="PLUGIN-group-header">
+        <div class="PLUGIN-group-lead"><span class="PLUGIN-toggle">ICON:chevron-down</span></div>
+        <div class="PLUGIN-group-main">
+          <div class="PLUGIN-group-title" title="完整标题">标题（单行截断）</div>
+          <div class="PLUGIN-group-meta">
+            <span class="PLUGIN-group-count">5 处出现</span><span class="PLUGIN-group-sep">·</span>
+            <span class="PLUGIN-group-count">2 个文件</span><span class="PLUGIN-group-sep">·</span>
+            <span class="PLUGIN-group-count count-samedoc">含同文档重复</span>
+          </div>
+        </div>
+        <div class="PLUGIN-group-side">
+          <span class="hd-badge" data-tone="dup">100%</span>
+          <button class="PLUGIN-reason-entry">ICON:help-circle<span>为什么算重复</span></button>
+        </div>
+      </div>
+
+      <!-- 判据：默认收起 -->
+      <details class="PLUGIN-dup-reason">
+        <summary>为什么算重复 · 原始标题对照</summary>
+        <div class="PLUGIN-dup-reason-text">判据一句话</div>
+      </details>
+
+      <div class="PLUGIN-group-body">
+        <ul class="PLUGIN-file-list">
+          <!-- 首行：文件名 + ×N -->
+          <li class="PLUGIN-file-item is-same-doc">
+            <span class="hd-badge" data-tone="faint">H1</span>
+            <div class="PLUGIN-file-namecell"><span class="PLUGIN-file-path">文件名.md</span><span class="PLUGIN-file-x">×4</span></div>
+            <span class="PLUGIN-file-line">第 79 行</span>
+            <span class="PLUGIN-file-count">3049 字</span>
+          </li>
+          <!-- 续行：不重复文件名 -->
+          <li class="PLUGIN-file-item is-same-doc is-cont">
+            <span class="hd-badge" data-tone="faint">H1</span>
+            <div class="PLUGIN-file-namecell PLUGIN-file-cont">ICON:corner-down-right</div>
+            <span class="PLUGIN-file-line">第 88 行</span>
+            <span class="PLUGIN-file-count">412 字</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 动作带：左次、右主 + ⋯ -->
+      <div class="PLUGIN-group-actions-row">
+        <div class="PLUGIN-act-left"><button class="hd-btn hd-btn--secondary hd-btn--sm"><span class="hd-btn-label">对比</span></button></div>
+        <div class="PLUGIN-act-right">
+          <button class="hd-btn hd-btn--primary hd-btn--sm"><span class="hd-btn-label">合并</span></button>
+          <button class="hd-hbtn PLUGIN-act-more">ICON:ellipsis</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

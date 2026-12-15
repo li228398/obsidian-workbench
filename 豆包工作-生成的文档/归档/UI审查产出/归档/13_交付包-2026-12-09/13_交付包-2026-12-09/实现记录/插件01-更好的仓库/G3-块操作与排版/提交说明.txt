@@ -1,0 +1,12 @@
+fix(01): 块批量删除漏删、围栏配对、段落标题取不到（G-3）
+
+- core/block-action-plan.ts：planBatchDeletion 先把「首尾相接」的块并成一个区间。
+  文末那块删除要吃前一行换行，与相邻块区间在换行处重叠，旧的「重叠即丢弃后一条」
+  让用户选了两块只删掉一块（"甲段\n乙段" → 残留 "乙段"）。非法重叠输入语义不变。
+- core/format-normalize.ts：代码围栏改为「同字符 + 不短于起始」才闭合。
+  原来只看奇偶，``` 块里出现 ~~~ 会提前关围栏，其后代码行被当正文改 # 层级。
+- core/block-extract.ts：extractBlock 取上方标题时跳过空行（start 上一行必是空行，
+  旧代码遇空行 break 导致 heading 恒为 undefined）。
+
+测试：新增 block-extract.test.ts（3 例）；block-action-plan / format-normalize 各补 3 / 2 例。
+全量 306 suites / 3886 tests 全过，tsc 无错；构建 2026.12.07 并部署 ×2。

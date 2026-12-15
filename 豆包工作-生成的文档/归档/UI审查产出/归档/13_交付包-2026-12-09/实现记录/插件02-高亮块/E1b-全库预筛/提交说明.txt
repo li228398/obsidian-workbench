@@ -1,0 +1,14 @@
+perf(02): 全库兜底定位先预筛再 split + cachedRead（E-1b）
+
+- scanService.findBlockFileAnywhere：原实现对每个文件 vault.read → split('\n') 出整篇行数组 → 逐行 trim；
+  现在 ① 改走 cachedRead（与 buildAnchorIndex 同口径，不重复读盘）
+       ② 先做一次 O(字符数) 的 content.includes('^<id>') / ('id:: <id>') 预筛，未命中直接跳过 split
+- 命中口径不变：严格 / 宽松格式都含 ^<id>，旧格式含 id:: <id>，三种都能过预筛（补了 2 例测试）
+- 新增 build-config/perf/bench-anywhere.cjs（1000 文件全库兜底对照）
+
+实测（1000 文件 / 每文件 5 块 / 120 行）：
+  目标在最后一份：26.0 → 7.0ms（3.7x）
+  目标全库不存在：21.7 → 6.8ms（3.2x）
+  目标不存在但含相近串：22.8 → 8.1ms（2.8x）
+测试：138 suites / 1475 tests 全通过（原 1473）；prebuild typecheck/零引用/禁词/浏览器全局 全过
+构建 main.js 3,224,416，已备份 main.js.bak-2026-12-06-E1b 后部署测试库

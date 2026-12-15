@@ -1,0 +1,14 @@
+perf(02): 扫描记录上限跟着库规模走（E-1f）
+
+【量化】perf/bench-scan-retention.cjs 按 storage.ts 真实语义建模：
+未变文件不刷新 scanTime，保存只留最新 limit 条。于是文件数 > 2000 时固定闭环：
+丢一批 → 下轮重扫 → 变最新 → 挤掉另一批 → 再重扫。
+3000 文件每轮重扫 1000 个，10000 文件每轮重扫 8000 个。
+
+【改法】limit = max(配置值, ceil(md 文件数 × 1.05))，硬顶 20000（约 2.7MB）。
+  - 新增纯函数 resolveScanRecordsLimit(configured, liveFileCount)
+  - saveScanRecords 用已有的 livePaths.size 现算
+  - 否掉「有块的文件优先留」：重扫成本是读盘+解析，与有没有块无关，被丢的仍要读
+
+【验证】scanRecordsAdaptiveLimit.test.ts（5 例，含三轮模拟 [3000,0,0]）
+142 suites / 1494 tests；prebuild 全过；main.js 部署（备份 -E1f）

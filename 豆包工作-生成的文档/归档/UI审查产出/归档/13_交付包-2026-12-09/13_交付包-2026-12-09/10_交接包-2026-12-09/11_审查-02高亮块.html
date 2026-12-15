@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 · 02 高亮块 · 17 视图逐个审查</title>
+<style>
+:root{
+  --bg:#FAFAFA; --surface:#FFFFFF; --ink:#1B1B1B; --ink-2:#555; --ink-3:#8A8A8A;
+  --line:#E6E6E6; --line-2:#D8D8D8; --accent:#4F7490; --accent-soft:#EDF2F6;
+  --warn:#8A6A3A; --warn-soft:#FBF5EA; --bad:#9A4A4A; --bad-soft:#FAEEEE; --ok:#3F6B52; --ok-soft:#EEF4F0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 28px 72px}
+header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:32px}
+h1{font-size:24px;line-height:1.35;margin:0 0 8px;font-weight:650;letter-spacing:.2px}
+h2{font-size:17px;margin:44px 0 12px;font-weight:650;padding-left:10px;border-left:3px solid var(--accent)}
+h3{font-size:14px;margin:24px 0 8px;font-weight:650}
+p{margin:8px 0}
+.sub{color:var(--ink-3);font-size:12px}
+code{font-family:var(--mono);font-size:12px;background:#F1F1F1;padding:1px 5px;border-radius:4px}
+.lead{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:20px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi .n{font-size:22px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--ink-3);margin-top:4px}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0;font-size:13px}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:#F4F4F4;font-weight:650;font-size:12px;color:var(--ink-2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.bar{position:relative;height:6px;background:#EEE;border-radius:3px;margin-top:4px;min-width:60px}
+.bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.tag{display:inline-block;font-size:11px;line-height:1;padding:3px 6px;border-radius:4px;border:1px solid var(--line-2);color:var(--ink-2);background:#fff;white-space:nowrap}
+.tag.bad{color:var(--bad);border-color:#E2C9C9;background:var(--bad-soft)}
+.tag.warn{color:var(--warn);border-color:#E6D8BC;background:var(--warn-soft)}
+.tag.ok{color:var(--ok);border-color:#C6DACD;background:var(--ok-soft)}
+.view{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:12px 0}
+.view h3{margin:0 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.view .meta{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+.view ul{margin:8px 0 0;padding-left:18px}
+.view li{margin:4px 0}
+.fix{background:var(--accent-soft);border-left:3px solid var(--accent);padding:8px 12px;margin-top:10px;border-radius:0 4px 4px 0;font-size:13px}
+.fix b{color:var(--accent)}
+.note{font-size:12px;color:var(--ink-3);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>02 高亮块 · 17 个视图逐个审查</h1>
+  <p class="sub">审查日期 2026-12-09 · 17 个 <code>*_VIEW_TYPE</code>（定义在 <code>src/views/index.tsx</code> L32–48，注册在 <code>src/main.tsx</code> <code>regView()</code>）· 只读审查，未改任何代码</p>
+</header>
+
+<div class="lead">
+  <p><b>一句话结论：</b>02 的问题不是「没有设计系统」，而是<b>样式有五条通道、而共享件自己走的是最差的那条</b>。
+  17 个视图共 111 个 <code>.tsx</code>、41197 行，其中 <b>2582 处内联 <code>style={{</code></b>、<b>587 处硬编码 hex</b>；
+  而<b>89% 的内联样式集中在 5 个视图</b>（小镇 1349 / 统计 502 / 文献 185 / 庄园 129 / 记忆森林 122）。
+  共享空态件 <code>EmptyState.tsx</code> <b>整套内联、0 个 CSS 类</b>，只被 2 个文件用，却有 72 个文件在手写空态文案。</p>
+  <p class="note">⚠ 本仓库根<b>没有</b> <code>package.json</code> / <code>node_modules</code>（构建脚本在 <code>build-config/</code>）→ <b>无法跑 typecheck / jest</b>。本报告全部结论来自静态测量与源码阅读，<b>不含任何运行时验证</b>。</p>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="n">2582</div><div class="l">内联 <code>style={{</code>（17 视图内）</div></div>
+  <div class="kpi"><div class="n">587</div><div class="l">硬编码 hex（tsx 内）</div></div>
+  <div class="kpi"><div class="n">72 / 2</div><div class="l">手写空态的文件 / 用 EmptyState 的文件</div></div>
+  <div class="kpi"><div class="n">5 条</div><div class="l">并存的样式通道</div></div>
+</div>
+
+<h2>一、17 视图总表（现测）</h2>
+<p class="sub">「内联 / hex / var」为该视图目录下全部 <code>.tsx</code> 的加总；「共享件」为该视图实际引用的共享组件。</p>
+<table>
+<thead><tr>
+  <th>#</th><th>视图（VIEW_TYPE）</th><th class="num">文件</th><th class="num">行</th><th class="num">内联</th><th class="num">hex</th><th class="num">var</th><th>共享件</th><th>判读</th>
+</tr></thead>
+<tbody>
+<tr><td>1</td><td>highlight-blocks-view<br><span class="sub">views/HighlightBlocksView</span></td><td class="num">2</td><td class="num">260</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>ShellHeader · HighlightBlockCard</td><td><span class="tag ok">干净</span></td></tr>
+<tr><td>2</td><td>highlight-blocks-sidebar-view<br><span class="sub">views/SidebarView</span></td><td class="num">2</td><td class="num">1423</td><td class="num">74</td><td class="num">13</td><td class="num">73</td><td>EmptyState · TagFilter</td><td><span class="tag warn">中等</span></td></tr>
+<tr><td>3</td><td>memory-eco-view（记忆森林）<br><span class="sub">components/MemoryEcoView</span></td><td class="num">20</td><td class="num">6552</td><td class="num">122</td><td class="num">91</td><td class="num">92</td><td>SearchBar · FilterPanel</td><td><span class="tag warn">hex 偏多</span></td></tr>
+<tr><td>4</td><td>field-manor-view（庄园）<br><span class="sub">views/FieldManorView</span></td><td class="num">5</td><td class="num">4953</td><td class="num">129</td><td class="num">18</td><td class="num">58</td><td><span class="tag bad">无</span></td><td><span class="tag bad">自带 947 行注入 CSS</span></td></tr>
+<tr><td>5</td><td>writing-desk-view（写作台）<br><span class="sub">views/WritingDeskView</span></td><td class="num">2</td><td class="num">1401</td><td class="num">11</td><td class="num">17</td><td class="num">176</td><td><span class="tag bad">无</span></td><td><span class="tag warn">var 用得多但无共享件</span></td></tr>
+<tr><td>6</td><td>memoria-view<br><span class="sub">views/MemoriaView</span></td><td class="num">2</td><td class="num">940</td><td class="num">54</td><td class="num">0</td><td class="num">109</td><td>TagFilter</td><td><span class="tag warn">中等</span></td></tr>
+<tr><td>7</td><td>flomo-view<br><span class="sub">views/FlomoView</span></td><td class="num">2</td><td class="num">1055</td><td class="num">102</td><td class="num">10</td><td class="num">97</td><td>ShellHeader · SearchBar · HighlightBlockCard · GroupedVirtualScroll · FilterPanel · TagFilter</td><td><span class="tag ok">共享件最全</span></td></tr>
+<tr><td>8</td><td>reference-manager-view（文献）<br><span class="sub">views/ReferenceManagerView</span></td><td class="num">9</td><td class="num">2105</td><td class="num">185</td><td class="num">33</td><td class="num">152</td><td>SearchBar · HighlightBlockCard · FilterPanel</td><td><span class="tag warn">内联偏多</span></td></tr>
+<tr><td>9</td><td>browse-view<br><span class="sub">views/BrowseView</span></td><td class="num">2</td><td class="num">1056</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td>SearchBar · HighlightBlockCard · BatchActionBar · FilterPanel · TagFilter</td><td><span class="tag ok">最规范</span></td></tr>
+<tr><td>10</td><td>health-center-view（小镇）<br><span class="sub">views/HealthCenterView</span></td><td class="num">43</td><td class="num">10665</td><td class="num">1349</td><td class="num">344</td><td class="num">1118</td><td><span class="tag bad">仅 TagFilter（1 处）</span></td><td><span class="tag bad">重灾区：占全库内联 52%</span></td></tr>
+<tr><td>11</td><td>stats-view（统计）<br><span class="sub">views/StatsView</span></td><td class="num">10</td><td class="num">4524</td><td class="num">502</td><td class="num">27</td><td class="num">502</td><td><span class="tag bad">无</span></td><td><span class="tag bad">第二重灾区</span></td></tr>
+<tr><td>12</td><td>star-map-view（星图）<br><span class="sub">views/StarMapView</span></td><td class="num">2</td><td class="num">1780</td><td class="num">31</td><td class="num">23</td><td class="num">0</td><td>ShellHeader</td><td><span class="tag warn">canvas 场景，var=0</span></td></tr>
+<tr><td>13</td><td>mine-view<br><span class="sub">views/MineView</span></td><td class="num">2</td><td class="num">1224</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td><span class="tag bad">无</span></td><td><span class="tag warn">干净但零共享件</span></td></tr>
+<tr><td>14</td><td>growth-trajectory-view<br><span class="sub">views/GrowthTrajectoryView</span></td><td class="num">3</td><td class="num">1063</td><td class="num">12</td><td class="num">11</td><td class="num">5</td><td>ShellHeader</td><td><span class="tag ok">较干净</span></td></tr>
+<tr><td>15</td><td>lighthouse-sidebar-view（灯塔）<br><span class="sub">views/LighthouseSidebarView</span></td><td class="num">1</td><td class="num">78</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td><span class="tag bad">无</span></td><td><span class="tag warn">仅壳，内容在 Modal（1526 行）</span></td></tr>
+<tr><td>16</td><td>friend-view<br><span class="sub">views/FriendView</span></td><td class="num">2</td><td class="num">745</td><td class="num">4</td><td class="num">0</td><td class="num">103</td><td><span class="tag bad">无</span></td><td><span class="tag ok">较干净</span></td></tr>
+<tr><td>17</td><td>recycle-bin-view（回收站）<br><span class="sub">views/RecycleBinView</span></td><td class="num">2</td><td class="num">1373</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td><span class="tag bad">无</span></td><td><span class="tag warn">干净但零共享件</span></td></tr>
+<tr style="background:#F7F7F7"><td colspan="2"><b>合计</b></td><td class="num"><b>111</b></td><td class="num"><b>41197</b></td><td class="num"><b>2582</b></td><td class="num"><b>587</b></td><td class="num"><b>2485</b></td><td colspan="2"></td></tr>
+</tbody>
+</table>
+
+<h2>二、内联样式集中在哪（这张图决定动手顺序）</h2>
+<table>
+<thead><tr><th>视图</th><th class="num">内联</th><th>占比</th><th>分布</th></tr></thead>
+<tbody>
+<tr><td>小镇 health-center</td><td class="num">1349</td><td class="num">52.2%</td><td><div class="bar"><i style="width:52%"></i></div></td></tr>
+<tr><td>统计 stats</td><td class="num">502</td><td class="num">19.4%</td><td><div class="bar"><i style="width:19%"></i></div></td></tr>
+<tr><td>文献 reference-manager</td><td class="num">185</td><td class="num">7.2%</td><td><div class="bar"><i style="width:7%"></i></div></td></tr>
+<tr><td>庄园 field-manor</td><td class="num">129</td><td class="num">5.0%</td><td><div class="bar"><i style="width:5%"></i></div></td></tr>
+<tr><td>记忆森林 memory-eco</td><td class="num">122</td><td class="num">4.7%</td><td><div class="bar"><i style="width:5%"></i></div></td></tr>
+<tr><td>其余 12 个视图合计</td><td class="num">295</td><td class="num">11.4%</td><td><div class="bar"><i style="width:11%"></i></div></td></tr>
+</tbody>
+</table>
+<p class="note"><b>结论：</b>修 5 个视图就解决 89% 的内联样式问题。不要从「每个视图都清一点」开始。</p>
+
+<h2>三、逐视图审查</h2>
+
+<div class="view">
+  <h3>10 · 小镇 health-center-view <span class="meta">43 文件 · 10665 行 · 内联 1349 · hex 344</span> <span class="tag bad">重灾区</span></h3>
+  <ul>
+    <li>单文件之最：<code>ResidentDetailContent.tsx</code> 995 行 / <b>263 处内联</b>；<code>index.tsx</code> 1457 行 / 81 内联 / <b>80 hex</b>；<code>RococoCard.tsx</code> 1072 行 / <b>60 hex</b> / 236 var；<code>CommunityOverviewPanel.tsx</code> 338 行 / <b>100 hex</b>（一个面板里 100 个硬编码色）。</li>
+    <li>43 个文件里只有 1 处引用共享件（<code>TagFilter</code>，在 <code>CommunityDetailModal</code>）—— <b>共享件层等于不存在</b>。</li>
+    <li>有 <code>BaseModal.tsx</code>（134 行）这类自建外壳，但 20+ 个 Modal 各自写内联 → 外壳没被用起来。</li>
+    <li>面板数量极多（学院 / 活动流 / 互助 / 广场地图 / 天气 / 编年史 / 档案 / 关系网 / 居民卡 / 双生居民 …），<b>每个面板一套内联</b>，所以「改一处配色」要改几十处。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>① 先做「小镇专用语义令牌」——把 344 个 hex 按语义归成 12–20 个（如 <code>--town-surface</code> / <code>--town-ink</code> / <code>--town-accent</code>），只改令牌不改结构；② <code>BaseModal</code> 升为强制外壳；③ <code>ResidentCard</code> / <code>RococoCard</code> 这类卡先抽成「解剖面 + 变体」，因为它们被复用最多。</div>
+</div>
+
+<div class="view">
+  <h3>11 · 统计 stats-view <span class="meta">10 文件 · 4524 行 · 内联 502 · var 502</span> <span class="tag bad">第二重灾区</span></h3>
+  <ul>
+    <li><code>MemoriaStats.tsx</code> 1922 行 / <b>241 处内联</b>；<code>GrowthChart.tsx</code> 647 行 / 53 内联；<code>LifecycleAnalysis.tsx</code> 552 行 / 55 内联；<code>HeatmapCard.tsx</code> 540 行 / 37 内联。</li>
+    <li>内联 502 与 var 502 <b>几乎相等</b> —— 说明它「知道用变量，但用变量写内联」，即把 <code>var(--x)</code> 塞进 <code>style={{}}</code>：令牌层被绕过、主题仍能生效，但样式<b>无法被 CSS 统一、无法被审查脚本扫到</b>。</li>
+    <li>图表族（热力图 / 地层 / 潮汐 / 地震 / 成长曲线 / 生命周期）各写各的卡片外壳，没有共用「指标卡」。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>① 图表卡外壳抽一个 <code>MetricCard</code>（标题 / 副标题 / 主体 / 脚注 四槽），10 个图表卡共用；② 内联里的 <code>var()</code> 迁到 CSS 类（同一个值，只换地方）；③ 这条改完能一次消掉 ~500 处内联。</div>
+</div>
+
+<div class="view">
+  <h3>8 · 文献 reference-manager-view <span class="meta">9 文件 · 2105 行 · 内联 185 · hex 33</span></h3>
+  <ul>
+    <li>结构上是对的：左面板 / 块列表 / 文档列表 / 详情面板分文件，且用了 SearchBar + HighlightBlockCard + FilterPanel。</li>
+    <li>但 5 个面板各自内联（<code>RefDetailPanel</code> 315 / <code>RefLeftPanel</code> 176 / <code>RefBlockListPanel</code> 176 / <code>RefDocListPanel</code> 150 / <code>RefDocDetailPanel</code> 125）→ 三栏布局的宽度/间距靠内联维持，改一处要同步 5 处。</li>
+    <li>三栏（或两栏）布局没有走 24 号 §2.4 的 12/8/4 栅格口径。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>三栏宽度与间距收进一个 <code>.ref-split</code> 类（用 <code>@container</code> 判断，不许用 <code>@media (min-width:720px)</code> —— 这是已被用户否决过的判据）。</div>
+</div>
+
+<div class="view">
+  <h3>4 · 庄园 field-manor-view <span class="meta">5 文件 · 4953 行 · 内联 129 · 另带 fieldManorStyles.ts 947 行注入 CSS</span></h3>
+  <ul>
+    <li><b>第三套样式通道</b>：<code>fieldManorStyles.ts</code>（947 行）自己注入 CSS，前缀 <code>fm-</code> / <code>field-</code>；而 <code>styles.css</code> 里 <code>fm-</code> 只有 16 处、<code>field-</code> 13 处 → <b>庄园的样式几乎全在注入通道里</b>，与主 <code>styles.css</code> 的令牌体系脱钩。</li>
+    <li>面板 9 个（overview / market / workshop / pasture / solar / field / barn / fishery / mood）+ <code>panelsShared.tsx</code> 936 行 —— 共享面板件存在，但主视图 <code>FieldManorView.tsx</code>（4034 行）<b>0 共享件引用</b>。</li>
+    <li>空态文案散落 8 处（market 10 处 / workshop 6 / barn 4 / pasture 4 …）。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>① 决定 <code>fm-</code> 通道的去留：要么并入 <code>styles.css</code> 吃令牌，要么明确登记为「独立主题」并在文档里写清；② 面板接 <code>panelsShared</code>；③ 空态统一走 EmptyState。</div>
+</div>
+
+<div class="view">
+  <h3>3 · 记忆森林 memory-eco-view <span class="meta">20 文件 · 6552 行 · 内联 122 · hex 91</span></h3>
+  <ul>
+    <li>第四套样式通道：<code>injectEcoStyles.tsx</code> <b>1091 行</b>注入 CSS（前缀 <code>hb-eco-*</code>）。</li>
+    <li>曾因 <code>_audit-css.ps1</code> 只扫 <code>.ts</code> 被误判 9 个 <code>--hb-eco-*</code> 为死令牌（实测 216 处引用）—— 量具已修。</li>
+    <li>91 处硬编码 hex 集中在卡片/果实/冰川/树抽屉这些「拟物」部件上。</li>
+    <li>文件数最多（20），但共享件只用 SearchBar + FilterPanel；<code>EcoCard</code> / <code>EcoCardRow</code> / <code>TodaySection</code> / <code>PermafrostZone</code> / <code>FruitStorageZone</code> / <code>TreeDetailDrawer</code> 各写各的。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>① <code>EcoCard</code> 定为唯一卡解剖面，其余 zone 复用；② 91 个 hex 归入 eco 语义令牌（与小镇同一批做）；③ 注入通道与 <code>styles.css</code> 的关系要在文档里写清（现在是「两套令牌体系并存」）。</div>
+</div>
+
+<div class="view">
+  <h3>7 · flomo-view <span class="meta">2 文件 · 1055 行 · 内联 102 · 共享件 6 个</span> <span class="tag ok">共享件最全</span></h3>
+  <ul>
+    <li>唯一同时用了 ShellHeader + SearchBar + HighlightBlockCard + GroupedVirtualScroll + FilterPanel + TagFilter 的视图 → <b>02 的正面样板</b>。</li>
+    <li>移动端<b>不套壳头</b>（<code>withShell(plugin, node, { mobile: false })</code>），因为它自带单行顶栏 —— 这个决策有注释记录，是对的；但代价是「移动端有两套头部」。</li>
+    <li>仍有 102 处内联（<code>FlomoView.tsx</code>）—— 共享件齐了，局部仍在手写。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>作为「02 该怎么接共享件」的<b>参考实现</b>；把它的顶栏抽成可复用件给其它移动端视图用。</div>
+</div>
+
+<div class="view">
+  <h3>9 · browse-view <span class="meta">2 文件 · 1056 行 · 内联 2 · hex 0</span> <span class="tag ok">最规范</span></h3>
+  <ul>
+    <li>内联只有 2 处、零硬编码色；共享件 5 个（SearchBar / HighlightBlockCard / BatchActionBar / FilterPanel / TagFilter）。</li>
+    <li><b>这是 02 里唯一一个「照体系写」的视图</b> —— 说明体系是可用的，问题在其它视图没照做。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>把 browse-view 定为 02 的<b>样板视图</b>，其它视图按它的接法改；先核对它是否真的没有空态/错误态缺口。</div>
+</div>
+
+<div class="view">
+  <h3>2 · 侧栏 highlight-blocks-sidebar-view <span class="meta">2 文件 · 1423 行 · 内联 74 · hex 13</span></h3>
+  <ul>
+    <li><code>ThemeSidebarView.tsx</code> 1196 行 / 74 内联 / 13 hex；<b>全 02 唯一使用 <code>EmptyState</code> 的视图</b>（连同另一处共 2 个文件）。</li>
+    <li>有 <code>hdbm-select-btn</code> 之类的类名与 03 书签视图<b>同名</b>（03 那边是自造按钮族）—— 跨插件同名类，需确认不是同一套 CSS 互相影响。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>把它的 EmptyState 用法作为 02 空态接线的<b>起点</b>（72 个手写空态按它改）。</div>
+</div>
+
+<div class="view">
+  <h3>5 / 6 / 12 / 13 / 14 / 15 / 16 / 17 · 其余视图</h3>
+  <ul>
+    <li><b>写作台</b>（1401 行）：var 176 处但 0 共享件 —— 用变量却不用件，17 hex 待归令牌。</li>
+    <li><b>Memoria</b>（940 行）：54 内联 / 109 var，只用 TagFilter。</li>
+    <li><b>星图</b>（1780 行）：canvas 场景，<b>var = 0</b>、23 hex —— 画布上的颜色完全不跟随主题，深色下可能失配。</li>
+    <li><b>我的</b>（1224 行）/ <b>回收站</b>（1373 行）/ <b>好友</b>（745 行）：内联极少（2–4），但<b>零共享件</b> —— 干净是因为自己写了一套，不是接了体系。</li>
+    <li><b>灯塔侧栏</b>：<code>index.tsx</code> 仅 78 行，内容实际在 <code>LighthouseModal.tsx</code>（1526 行）→ 侧栏视图是个空壳，用户在侧栏里看到的东西由 Modal 决定。</li>
+    <li><b>成长轨迹</b>（1063 行）：<code>DwellSection.tsx</code> 153 行里有 <b>11 个 hex</b> 而 var=0 → 局部硬编码。</li>
+  </ul>
+  <div class="fix"><b>建议：</b>这批的共同动作是「接共享件」，不是「改样式」——它们样式本来就不乱，乱的是<b>与其它视图不一致</b>。</div>
+</div>
+
+<h2>四、跨视图结构问题</h2>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>现状（现测）</th><th>建议</th><th>优先级</th></tr></thead>
+<tbody>
+<tr><td>T1</td><td>五条样式通道并存</td><td><code>styles.css</code>(11057) + <code>injectEcoStyles</code>(1091) + <code>fieldManorStyles</code>(947) + <code>cardLayoutStyles</code>(140) + 内联(3977)</td><td>定一条主通道；注入通道要么并入要么登记为独立主题</td><td><span class="tag bad">P0</span></td></tr>
+<tr><td>T2</td><td>共享空态件只被 2 处用，且自身全内联</td><td><code>EmptyState.tsx</code>：0 CSS 类、写死 padding 40 / radius 12 / maxWidth 400 / 字号 18·14·12 / 按钮 minWidth 140；<code>variant</code> 的 default 与 search <b>颜色完全相同</b>（死变体）；72 个文件手写空态文案</td><td>改成纯类名 + <code>data-variant</code>；72 处按它接线</td><td><span class="tag bad">P0</span></td></tr>
+<tr><td>T3</td><td>689 个硬编码 hex 在 tsx</td><td>小镇 344 / 记忆森林 91 / 文献 33 / 统计 27 / 星图 23 / 庄园 18 / 写作台 17 / 侧栏 13 / 成长 11 …</td><td>按视图归语义令牌，先做小镇与记忆森林</td><td><span class="tag bad">P0</span></td></tr>
+<tr><td>T4</td><td>17 个视图只有壳头、没有自己的标题</td><td><code>ShellHeader</code> 是应用级壳（模块菜单/今日概览/统计/主题/溪流/更多），18 处引用；视图自身无标题区</td><td>每个视图加一行「视图标题 + 视图级动作」（可复用 01 的 <code>buildViewHeader</code> 思路）</td><td><span class="tag warn">P1</span></td></tr>
+<tr><td>T5</td><td>emoji 与线性图标混用</td><td><code>UiIcon emoji=</code> <b>168 处</b> vs <code>UiIcon name=</code> 1033 处；ShellHeader 同一排按钮就混着 📅 🌊 与线性图标</td><td>统一线性（24 号 R-ICO-01）；emoji 只允许在内容语义里出现</td><td><span class="tag warn">P1</span></td></tr>
+<tr><td>T6</td><td>头部两套断点</td><td><code>ShellHeader</code> 同时用 <code>matchMedia('(max-width:640px)')</code> 与 <code>ResizeObserver(宽度&lt;400)</code>，再叠 <code>Platform.isMobile</code> 兜底</td><td>统一走容器宽度（<code>@container</code> / ResizeObserver 单一口径）</td><td><span class="tag warn">P1</span></td></tr>
+<tr><td>T7</td><td>头部随滚动隐藏</td><td><code>hb-nav-header--hidden</code>：向下滚隐藏、向上滚恢复</td><td>与「搜索/筛选必须钉在顶部」的规范冲突 → 确认哪些视图受影响</td><td><span class="tag">P2</span></td></tr>
+<tr><td>T8</td><td>长列表虚拟滚动没成为默认</td><td><code>GroupedVirtualScroll</code> 只被 2 个文件用</td><td>长列表视图统一接入</td><td><span class="tag">P2</span></td></tr>
+<tr><td>T9</td><td>批量选择条各写各的</td><td><code>BatchActionBar</code> 只被 2 个文件用</td><td>统一接入</td><td><span class="tag">P2</span></td></tr>
+</tbody>
+</table>
+
+<h2>五、建议动手顺序（02）</h2>
+<table>
+<thead><tr><th>批</th><th>做什么</th><th>消掉什么</th><th>风险</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>EmptyState</code> 改纯类名 + <code>data-variant</code>；72 处手写空态接线</td><td>空态 1 种；主题可跟随；死变体清掉</td><td>低</td></tr>
+<tr><td>2</td><td>小镇 344 个 hex 归 12–20 个语义令牌（只改令牌层，不动结构）</td><td>占全库 hex 59%；深色不再漏色</td><td>中</td></tr>
+<tr><td>3</td><td>统计视图 <code>MetricCard</code> 外壳 + 内联里的 <code>var()</code> 迁 CSS 类</td><td>~500 处内联</td><td>中</td></tr>
+<tr><td>4</td><td>记忆森林 <code>EcoCard</code> 定为唯一卡解剖面；91 hex 归 eco 令牌</td><td>20 个文件共用一套卡</td><td>中</td></tr>
+<tr><td>5</td><td>文献三栏收进 <code>.ref-split</code>（<code>@container</code>）</td><td>185 处内联</td><td>低</td></tr>
+<tr><td>6</td><td>庄园 <code>fm-</code> 通道去留裁决 + 面板接 <code>panelsShared</code></td><td>第三套样式通道</td><td>中</td></tr>
+<tr><td>7</td><td>17 视图补「视图标题行」（复用 01 <code>buildViewHeader</code> 思路）；emoji 归线性</td><td>视图身份 + 图标语言统一</td><td>中</td></tr>
+</tbody>
+</table>
+
+<div class="lead">
+  <p><b>本轮没做（只记录）：</b>02 无法跑 typecheck / jest，因此<b>没有任何运行时验证</b>；所有「行数 / 内联数 / hex 数」是静态计数，
+  不代表视觉结论。要出视觉结论必须实机截图（本轮未做）。</p>
+</div>
+
+</div>
+</body>
+</html>

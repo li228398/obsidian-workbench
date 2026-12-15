@@ -1,0 +1,23 @@
+P03 M4-1 重复检测面板：统计卡标签与徽标圆角归一
+
+问题：.hdd-stat-tag 是全插件最小的字（9px，低于 2xs 10 下限）、圆角 3；
+另有六枚小徽标/小按钮圆角停在 3，与 T3e 定下的「角标一律 4」不一致。
+
+改：
+- .hdd-stat-tag 9 -> 10px，圆角 3 -> 4，横向内边距 3 -> 4
+- .hdd-board-badge 3 -> 4
+- .hdd-board-card-toggle / .hdd-board-card-move 3 -> 4
+- .hdd-board-open 3 -> 4
+- .fov-heading-level 3 -> 4
+- .hd-book-cross 3 -> 4
+
+没动：进度条/严重度条的 3px（细条不是控件）；正文高亮 .lh-diff-hit、
+.hdd-set-hit（属文档内样式轨，后置）。
+
+顺带审计：书库管理弹窗 .hdfb-* 圆角 6/8、内边距 8/10、字阶实测
+13.1/15.2/12.5，与口径吻合，不改 —— em 是跟随 Obsidian 界面字号缩放，
+硬转 px 会丢掉这个行为。
+
+验证：esbuild 通过；styles.css 496,505 -> 496,506；单测 503 pass / 0 fail；
+两处部署 DEPLOY_DONE。
+参考稿：P03-M4-1-统计卡标签与徽标圆角.png（2000x1040）。

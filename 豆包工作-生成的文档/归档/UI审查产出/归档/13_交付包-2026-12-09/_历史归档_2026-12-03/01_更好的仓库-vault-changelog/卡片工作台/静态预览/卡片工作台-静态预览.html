@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卡片工作台 · 静态 UI 预览（只读样稿）</title>
+<style>
+/* 静态样稿：复刻 card-workspace-view 现状信息架构与令牌；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；桌面双栏，≤640px 单列堆叠。 */
+:root{
+  --text-normal:#2c2c2c; --text-muted:#6b6b63; --text-faint:#9a9a91;
+  --background-primary:#fff; --background-secondary:#f6f5f2;
+  --background-modifier-border:#e5e3dd; --background-modifier-hover:#efede7;
+  --interactive-accent:#6f9e74; --text-on-accent:#fff;
+  --vc-moss:#6f9e74; --vc-sediment:#b8a060; --vc-clay:#b06a5a; --vc-xdup:#6f93ab;
+  --vc-green:#2f9e63; --vc-red:#d15656;
+  --radius-m:10px; --radius-s:8px; --shadow-s:0 1px 3px rgba(0,0,0,.10);
+  --space-md:12px; --space-10:10px; --space-8:8px; --space-6:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#eceae4;color:var(--text-normal);padding:24px}
+.wrap{max-width:1080px;margin:0 auto}
+.cw{display:grid;grid-template-columns:232px minmax(0,1fr);gap:var(--space-md);align-items:stretch}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+/* 导航 */
+.nav{background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);display:flex;flex-direction:column;min-height:420px;overflow:hidden}
+.nav-head{display:flex;align-items:center;gap:2px;padding:8px 10px}
+.nav-title{flex:1;font-size:13px;font-weight:700}
+.headbtn{width:26px;height:26px;border:0;background:transparent;color:var(--text-muted);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.headbtn:hover{background:var(--background-modifier-hover);color:var(--text-normal)}
+.nav-filter{padding:0 10px 8px}
+.nav-filter input{width:100%;height:30px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:8px;background:var(--background-primary);font-size:12px;color:var(--text-normal)}
+.nav-sum{display:flex;flex-wrap:wrap;gap:6px 10px;padding:0 12px 10px;font-size:11px;color:var(--text-muted)}
+.nav-sum b{color:var(--text-normal);font-variant-numeric:tabular-nums}
+.is-up{color:var(--vc-green)} .is-down{color:var(--vc-red)}
+.nav-sections{display:flex;flex-direction:column;gap:2px;padding:0 8px 10px;overflow-y:auto}
+.nav-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;color:var(--text-normal)}
+.nav-row:hover{background:var(--background-modifier-hover)}
+.nav-row.is-active{background:color-mix(in srgb,var(--interactive-accent) 14%,var(--background-primary));color:var(--interactive-accent);font-weight:600}
+.nav-ico{display:inline-flex;color:var(--text-muted)}
+.nav-row.is-active .nav-ico{color:var(--interactive-accent)}
+.nav-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-count{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+/* 主区 */
+.main{display:flex;flex-direction:column;gap:var(--space-md);min-width:0}
+.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);padding:8px 10px}
+.search{flex:1;min-width:140px;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-primary)}
+.search input{flex:1;border:0;outline:0;background:transparent;font-size:12px;color:var(--text-normal);min-width:0}
+.scope{font-size:11px;color:var(--text-faint)}
+.count{font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.tbtn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-primary);color:var(--text-muted);font-size:12px;cursor:pointer}
+.tbtn:hover{border-color:var(--interactive-accent);color:var(--interactive-accent)}
+.tbtn.icon-only{width:28px;padding:0;justify-content:center}
+.flow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:var(--space-8);align-content:start}
+.card{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);padding:var(--space-8);background:var(--background-secondary);cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.card:hover{border-color:var(--interactive-accent)}
+.card-top{display:flex;align-items:center;gap:8px}
+.card-ico{display:inline-flex;color:var(--text-muted)}
+.card-title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-more{border:0;background:none;color:var(--text-muted);display:inline-flex;padding:2px;cursor:pointer}
+.hits{font-size:10px;font-weight:600;color:var(--vc-xdup);background:color-mix(in srgb,var(--vc-xdup) 14%,transparent);padding:1px 7px;border-radius:999px}
+.hits.is-hot{color:var(--vc-clay);background:color-mix(in srgb,var(--vc-clay) 14%,transparent)}
+.excerpt{font-size:12px;color:var(--text-muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:4.2em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.badge{font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px}
+.badge-inc{background:color-mix(in srgb,var(--vc-sediment) 18%,transparent);color:var(--vc-sediment)}
+.badge-read{background:color-mix(in srgb,var(--vc-moss) 16%,transparent);color:var(--vc-moss)}
+.dot-sep{color:var(--text-faint)}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+/* 响应式：移动端单列 */
+@media (max-width:640px){
+  body{padding:12px}
+  .cw{grid-template-columns:1fr}
+  .nav{min-height:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="cw">
+
+  <!-- 左导航 -->
+  <aside class="nav">
+    <div class="nav-head">
+      <span class="nav-title">卡片工作台</span>
+      <button class="headbtn" title="新建笔记"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg></button>
+      <button class="headbtn" title="展开全部"><svg class="icon" viewBox="0 0 24 24"><path d="M17 7l-5-5-5 5M17 17l-5 5-5-5"/></svg></button>
+      <button class="headbtn" title="折叠全部"><svg class="icon" viewBox="0 0 24 24"><path d="M7 17l5 5 5-5M7 7l5-5 5 5"/></svg></button>
+      <button class="headbtn" title="定位已选"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    </div>
+    <div class="nav-filter"><input type="text" placeholder="搜索文件 / 筛选文件夹·标签…"></div>
+    <div class="nav-sum">
+      <span>总字数 <b>34.8k</b></span>
+      <span>文件 <b>216</b></span>
+      <span>本月 <b class="is-up">+1.2k</b></span>
+    </div>
+    <div class="nav-sections">
+      <div class="nav-row is-active">
+        <span class="nav-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+        <span class="nav-label">全库</span><span class="nav-count">216</span>
+      </div>
+      <div class="nav-row">
+        <span class="nav-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="nav-label">在读</span><span class="nav-count">6</span>
+      </div>
+      <div class="nav-row">
+        <span class="nav-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+        <span class="nav-label">文件夹</span><span class="nav-count">18</span>
+      </div>
+      <div class="nav-row">
+        <span class="nav-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-7.2-7.2a2 2 0 0 1 0-2.8l7.2-7.2a2 2 0 0 1 2.8 0l7.2 7.2a2 2 0 0 1 0 2.8z"/><circle cx="8.5" cy="8.5" r="1"/></svg></span>
+        <span class="nav-label">标签</span><span class="nav-count">42</span>
+      </div>
+      <div class="nav-row">
+        <span class="nav-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+        <span class="nav-label">未完成任务</span><span class="nav-count">9</span>
+      </div>
+      <div class="nav-row">
+        <span class="nav-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+        <span class="nav-label">最近编辑 · 近 7 天</span><span class="nav-count">14</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右主区 -->
+  <section class="main">
+    <div class="toolbar">
+      <button class="tbtn icon-only" title="回到导航栏"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="search">
+        <svg class="icon" viewBox="0 0 24 24" style="color:var(--text-faint)"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="全库搜索正文…">
+      </div>
+      <span class="scope">全库</span>
+      <span class="count">216 张</span>
+      <button class="tbtn">排序<svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="tbtn icon-only" title="降序"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button>
+      <button class="tbtn">分组<svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="tbtn icon-only" title="批量选择"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg></button>
+    </div>
+
+    <div class="flow">
+      <!-- 卡片 1 -->
+      <div class="card">
+        <div class="card-top">
+          <span class="card-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+          <span class="card-title">变动浏览器设计稿</span>
+          <span class="hits is-hot">5 处</span>
+          <button class="card-more" title="更多操作"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </div>
+        <div class="excerpt">左侧文件夹树按本月状态着色，附字数统计；状态筛选收敛为一颗可展开按钮，搜索框独立一行，折叠箭头与改名标记统一为线性图标……</div>
+        <div class="meta">
+          <span>12-03</span><span class="dot-sep">·</span><span>1,240 字</span>
+          <span class="badge badge-inc">未完成 30%</span>
+          <span class="badge badge-read">已读</span>
+        </div>
+      </div>
+
+      <!-- 卡片 2 -->
+      <div class="card">
+        <div class="card-top">
+          <span class="card-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+          <span class="card-title">通用骨架复用清单</span>
+          <span class="hits">2 处</span>
+          <button class="card-more" title="更多操作"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </div>
+        <div class="excerpt">登记 JS builder、CSS 令牌与通用类，列出分段别名未收全、文本加号未走图标骨架、内联样式待下沉等复用缺口，新视图按统一顺序调用……</div>
+        <div class="meta">
+          <span>12-02</span><span class="dot-sep">·</span><span>980 字</span>
+          <span class="badge badge-read">已读</span>
+        </div>
+      </div>
+
+      <!-- 卡片 3 -->
+      <div class="card">
+        <div class="card-top">
+          <span class="card-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+          <span class="card-title">大纲复审记录</span>
+          <button class="card-more" title="更多操作"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </div>
+        <div class="excerpt">头部、图标钮、形态切换已复用通用骨架；剩余两处全角加号、分段未并入通用别名、部分内联样式待下沉到 CSS 类……</div>
+        <div class="meta">
+          <span>12-03</span><span class="dot-sep">·</span><span>760 字</span>
+          <span class="badge badge-inc">未完成 12%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="note" style="margin-top:12px">占位样稿：反链、三插件联动、批量选择、大纲重构面板与分片续载均未接后端；落地以源码 `card-workspace-view.ts` 为准。</div>
+</div>
+</body>
+</html>

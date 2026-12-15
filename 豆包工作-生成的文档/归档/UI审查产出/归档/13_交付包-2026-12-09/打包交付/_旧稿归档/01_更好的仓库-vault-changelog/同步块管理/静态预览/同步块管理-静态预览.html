@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同步块管理 · 静态 UI 预览（只读样稿）</title>
+<style>
+/* 静态样稿：复刻 sync-refs-view 现状信息架构与令牌；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；单列 ≤640px 降级。 */
+:root{
+  --text-normal:#2c2c2c; --text-muted:#6b6b63; --text-faint:#9a9a91;
+  --background-primary:#fff; --background-secondary:#f6f5f2;
+  --background-modifier-border:#e5e3dd; --background-modifier-hover:#efede7;
+  --interactive-accent:#6f9e74; --text-on-accent:#fff;
+  --vc-moss:#6f9e74; --vc-sediment:#b8a060; --vc-clay:#b06a5a; --vc-xdup:#6f93ab;
+  --vc-green:#2f9e63; --vc-red:#d15656;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(0,0,0,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#eceae4;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head .title{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.head .summary{font-size:11px;color:var(--text-muted)}
+.head .fill{flex:1}
+.headbtn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-primary);color:var(--text-muted);font-size:11.5px;cursor:pointer}
+.headbtn.is-on{border-color:var(--vc-clay);color:var(--vc-clay);background:color-mix(in srgb,var(--vc-clay) 10%,transparent)}
+.iconbtn{width:28px;height:28px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-muted);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+/* 统计 4 格 */
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.stat{background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);padding:10px;text-align:center}
+.stat .num{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .label{font-size:10px;color:var(--text-faint);margin-top:2px}
+.stat.is-moss .num{color:var(--vc-moss)}
+.stat.is-clay .num{color:var(--vc-clay)}
+/* 图表卡 */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.chart{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);padding:10px;background:var(--background-secondary)}
+.chart-head{font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:8px}
+.donut-wrap{display:flex;align-items:center;gap:10px}
+.donut{width:64px;height:64px;flex:0 0 auto}
+.legend{display:flex;flex-direction:column;gap:5px;font-size:10.5px}
+.legend-row{display:inline-flex;align-items:center;gap:5px;color:var(--text-muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+/* 工具行 */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.search{flex:1;min-width:0;height:30px;padding:0 12px;border:1px solid var(--background-modifier-border);border-radius:9px;background:var(--background-primary);font:inherit;font-size:12.5px;color:var(--text-normal)}
+.search::placeholder{color:var(--text-faint)}
+.menu-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border:1px solid var(--background-modifier-border);border-radius:9px;background:var(--background-primary);color:var(--text-muted);font-size:11.5px;cursor:pointer}
+.menu-btn:hover{border-color:var(--interactive-accent);color:var(--interactive-accent)}
+/* 失效分区 */
+.broken-sec{border:1px solid color-mix(in srgb,var(--vc-clay) 35%,transparent);border-radius:var(--radius-lg);overflow:hidden}
+.broken-head{display:flex;align-items:center;gap:8px;padding:10px 14px;background:color-mix(in srgb,var(--vc-clay) 8%,transparent);font-size:12px;font-weight:600;color:var(--vc-clay)}
+.broken-head .count{font-weight:400;color:var(--text-faint);font-size:10.5px}
+.broken-card{padding:10px 14px;border-top:1px solid color-mix(in srgb,var(--vc-clay) 18%,transparent);display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.broken-line{font-size:12px;color:var(--text-normal);display:inline-flex;gap:6px;align-items:center}
+.broken-anchor{font-size:10.5px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.broken-hint{font-size:10.5px;color:var(--text-faint)}
+/* 条目卡 */
+.ref-card{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px 12px}
+.ref-top{display:flex;align-items:flex-start;gap:8px}
+.ref-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.ref-text{font-size:13px;line-height:1.6}
+.ref-meta{font-size:10.5px;color:var(--text-faint);display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.toggle{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--vc-moss);font-size:11px;cursor:pointer;padding:2px 0}
+.ref-acts{display:inline-flex;gap:2px}
+.act{border:0;background:none;color:var(--text-faint);display:inline-flex;padding:4px;border-radius:6px;cursor:pointer}
+.act:hover{background:var(--background-modifier-hover);color:var(--interactive-accent)}
+.ref-list{display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-left:14px;border-left:1px dashed var(--background-modifier-border)}
+.ref-list .f{font-size:11.5px;color:var(--text-muted)}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}.hero{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 头部卡 -->
+  <div class="card head">
+    <span class="title"><svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>同步块管理</span>
+    <span class="summary">86 个同步块 · 142 处引用 · 3 失效</span>
+    <span class="fill"></span>
+    <button class="headbtn"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>只看失效</button>
+    <button class="iconbtn" title="收起头部"><svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+
+  <!-- 统计 4 格 + 来源构成 -->
+  <div class="card">
+    <div class="hero">
+      <div class="stat"><div class="num">86</div><div class="label">同步块</div></div>
+      <div class="stat is-moss"><div class="num">142</div><div class="label">引用总数</div></div>
+      <div class="stat is-clay"><div class="num">3</div><div class="label">失效引用</div></div>
+      <div class="stat"><div class="num">64</div><div class="label">覆盖文件</div></div>
+    </div>
+    <div class="charts">
+      <div class="chart">
+        <div class="chart-head">来源构成</div>
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="24" fill="none" stroke="#e5e3dd" stroke-width="9"/>
+            <circle cx="32" cy="32" r="24" fill="none" stroke="#6f9e74" stroke-width="9" stroke-dasharray="92 151" transform="rotate(-90 32 32)"/>
+            <circle cx="32" cy="32" r="24" fill="none" stroke="#b8a060" stroke-width="9" stroke-dasharray="59 151" stroke-dashoffset="-92" transform="rotate(-90 32 32)"/>
+          </svg>
+          <div class="legend">
+            <span class="legend-row"><span class="legend-dot" style="background:var(--vc-moss)"></span>高亮块引用 58</span>
+            <span class="legend-row"><span class="legend-dot" style="background:var(--vc-sediment)"></span>普通段落 28</span>
+          </div>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="chart-head">失效分布</div>
+        <div class="legend" style="margin-top:4px">
+          <span class="legend-row"><span class="legend-dot" style="background:var(--vc-clay)"></span>基准已删除 2</span>
+          <span class="legend-row"><span class="legend-dot" style="background:var(--vc-xdup)"></span>改名 / 移动 1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具行 -->
+  <div class="toolbar">
+    <input class="search" type="search" placeholder="搜索正文 / 标签 / 文件名 / 锚点" aria-label="搜索同步块">
+    <button class="menu-btn">类型：全部 <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="menu-btn">排序：引用最多 <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+
+  <!-- 失效引用分区 -->
+  <div class="broken-sec">
+    <div class="broken-head"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>失效引用 <span class="count">3 条</span></div>
+    <div class="broken-card">
+      <span class="broken-line">6.2 皇权与官僚体系.md · 第 18 行 <span class="broken-anchor">→ ^scroll-04f2</span></span>
+      <span class="broken-hint">基准已被删除 / 改名 / 移动，点击打开定位</span>
+    </div>
+    <div class="broken-card">
+      <span class="broken-line">民本思想札记.md · 第 7 行 <span class="broken-anchor">→ ^anchor-9c1a</span></span>
+      <span class="broken-hint">基准已被删除 / 改名 / 移动，点击打开定位</span>
+    </div>
+  </div>
+
+  <!-- 同步块条目卡 -->
+  <div class="ref-card">
+    <div class="ref-top">
+      <div class="ref-main">
+        <span class="ref-text">诏书与奏疏是皇权下达与反馈的主要通道，效率取决于信息能否直达中枢。</span>
+        <span class="ref-meta"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg>6.2 皇权与官僚体系 · 今天</span>
+        <button class="toggle"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>被 4 处引用</button>
+        <div class="ref-list">
+          <span class="f">官僚体系·流程.md</span>
+          <span class="f">皇权·笔记二.md</span>
+        </div>
+      </div>
+      <div class="ref-acts">
+        <button class="act" title="更多操作（含跳转到基准）"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ref-card">
+    <div class="ref-top">
+      <div class="ref-main">
+        <span class="ref-text">民本思想在汉代诏令与盐铁论辩中反复出现，构成政策讨论的底色。</span>
+        <span class="ref-meta"><svg class="icon" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/></svg>民本思想札记 · 3 天前</span>
+        <button class="toggle"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>被 2 处引用</button>
+      </div>
+      <div class="ref-acts">
+        <button class="act" title="更多操作（含跳转到基准）"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">说明：视图只读消费块引用索引；菜单需延迟到下一 tick 弹出；失效 = 基准已删除 / 改名 / 移动；分组折叠键按分区 / 文件 / 时间独立维护。占位数据仅作静态样稿。</div>
+
+</div>
+</body>
+</html>

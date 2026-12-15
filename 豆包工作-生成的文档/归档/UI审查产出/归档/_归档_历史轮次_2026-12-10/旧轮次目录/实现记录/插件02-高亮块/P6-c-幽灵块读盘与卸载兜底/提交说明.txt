@@ -1,0 +1,7 @@
+P6-c 幽灵块读盘与卸载兜底（02-6 + X-3b）
+
+- 02-6：新增 buildAnchorIndex（8 路并发 cachedRead，严格锚点口径、支持嵌套层级），pruneGhostBlocks 两个兜底分支改查 Map，正文改 cachedRead。复杂度从「块数 × 全库」降到「一次全库」（20 块 / 800 篇：16,000 → 800 次读取）
+- X-3b：onunload 里裸 await 的 cacheManager.shutdown() 包 try/catch + swallow，避免抛错跳过定时器清理 / 监听摘除 / 16 个视图 detach
+- 新增 4 条 buildAnchorIndex 单测；全量 jest 132 套件 / 1429 条全绿
+- 顺带修 6 条因 emoji 清底而过期的断言（▶ 🛡 🛠 📋 👆 📥 ⌄⌃）
+- main.js 3,201,034 → 3,201,612；styles.css 未改

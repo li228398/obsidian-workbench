@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>短书籍 · 超级大纲 · 静态 UI 预览（只读样稿）· 夏蓝白系</title>
+<style>
+:root{
+  --text-normal:#2b3238; --text-muted:#5f6b73; --text-faint:#8b98a1;
+  --background-primary:#f7fafb; --background-secondary:#eef3f5;
+  --background-modifier-border:#dde5ea; --background-modifier-hover:#e8eff2;
+  --interactive-accent:#6b8ca8; --text-on-accent:#fff;
+  --summer-main:#6b8ca8; --summer-deep:#4f7490;
+  --summer-lilac:#8fa8c4; --summer-mist:#9aa5ad; --summer-ice:#6fa8a0; --summer-ash:#c3d2dc;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(60,90,110,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f3f6f8;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-s);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:9px;padding:12px 14px}
+.card-head .htitle{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--summer-deep)}
+.card-head .summary{font-size:10.5px;color:var(--text-faint);margin-top:2px}
+.toolbar{display:flex;flex-direction:column;gap:8px;padding:0 14px 12px}
+.seg{display:flex;gap:4px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:9px;padding:4px}
+.seg button{flex:1;height:28px;border:0;background:transparent;border-radius:7px;font-size:11px;color:var(--text-muted);cursor:pointer}
+.seg button.is-active{background:var(--background-primary);color:var(--summer-deep);font-weight:600;box-shadow:var(--shadow-s)}
+.search-box{display:flex;gap:7px;align-items:center;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:9px;padding:0 10px;height:32px;color:var(--text-faint)}
+.search-box input{flex:1;border:0;background:transparent;outline:none;font-size:12px;color:var(--text-normal)}
+.group{border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);background:var(--background-primary);overflow:hidden}
+.group-head{display:flex;align-items:center;gap:8px;padding:10px 13px}
+.group-head .gh-name{font-size:12px;font-weight:700;color:var(--summer-deep)}
+.group-head .gh-count{font-size:10.5px;color:var(--text-faint)}
+.group-body{display:flex;flex-direction:column;gap:8px;padding:0 13px 12px}
+.entry{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px 12px}
+.entry .row{display:flex;gap:8px;align-items:center}
+.entry .e-title{flex:1;font-size:12.5px;min-width:0}
+.entry .e-count{font-size:11px;color:var(--summer-deep);font-variant-numeric:tabular-nums;white-space:nowrap}
+.entry .e-meta{font-size:10.5px;color:var(--text-faint);margin-top:5px}
+.entry .actions{display:flex;gap:7px;margin-top:8px}
+.badge{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;font-size:10px}
+.badge.confirmed{background:color-mix(in srgb,var(--summer-main) 14%,transparent);color:var(--summer-deep)}
+.badge.review{background:color-mix(in srgb,var(--summer-ice) 16%,transparent);color:var(--summer-ice)}
+.mini{height:27px;padding:0 10px;border:1px solid var(--background-modifier-border);background:var(--background-primary);border-radius:8px;font-size:11px;color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.empty{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;padding:30px 16px;background:var(--background-primary);border:1px dashed var(--background-modifier-border);border-radius:var(--radius-lg)}
+.empty .et{font-size:12.5px;font-weight:600;color:var(--text-muted)}
+.empty .eh{font-size:11px;color:var(--text-faint)}
+@media (max-width:640px){body{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="htitle"><svg class="icon" viewBox="0 0 24 24" style="color:var(--summer-main)"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>短书籍</div>
+        <div class="summary">24 条 · 已标记 9 · 共 18,640 字</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="seg">
+        <button class="is-active">书籍</button>
+        <button>仅已标记</button>
+        <button>全部</button>
+      </div>
+      <div class="search-box">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" placeholder="搜索书名 / 作者…">
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-head">
+      <span class="gh-name">笔记/田野/2024.md</span>
+      <span class="gh-count">3 条 · 收录 2024-05-18</span>
+    </div>
+    <div class="group-body">
+      <div class="entry">
+        <div class="row">
+          <span class="e-title">《山区聚落的空间形态》 <span class="badge confirmed">已确认</span></span>
+          <span class="e-count">2,140 字</span>
+        </div>
+        <div class="e-meta">林晚舟 · 第 3 行</div>
+        <div class="actions"><button class="mini">打开笔记</button><button class="mini">标记为书</button><button class="mini">忽略</button></div>
+      </div>
+      <div class="entry">
+        <div class="row">
+          <span class="e-title">《乡土访谈记录》 <span class="badge review">书评/收录</span></span>
+          <span class="e-count">1,320 字</span>
+        </div>
+        <div class="e-meta">陈默 · 第 11 行</div>
+        <div class="actions"><button class="mini">打开笔记</button><button class="mini">忽略</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-head">
+      <span class="gh-name">无收录日期</span>
+      <span class="gh-count">5 条</span>
+    </div>
+    <div class="group-body">
+      <div class="entry">
+        <div class="row">
+          <span class="e-title">《旧刊存目》 <span class="badge confirmed">已确认</span></span>
+          <span class="e-count">…</span>
+        </div>
+        <div class="e-meta">第 7 行 · 字数统计中</div>
+        <div class="actions"><button class="mini">打开笔记</button><button class="mini">忽略</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty">
+    <div class="et">没有匹配的短书籍条目</div>
+    <div class="eh">调整搜索词，或切换范围档位与分组维度。</div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -97,8 +97,8 @@
 }
 .vc-home-searchcard,
 .vc-home-card {
-	background: var(--background-primary);
-	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+	background: var(--vh-rise);
+	border: 1px solid var(--vh-line);
 	border-radius: var(--p01-vc-radius-lg);
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
 	box-shadow: 0 1px 0 rgba(47,58,44,.03);
@@ -109,9 +109,10 @@
 	gap: var(--p01-vc-space-8);
 	padding: 0 var(--p01-vc-space-10);
 	height: 36px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--vh-line);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--background-primary);
+	/* 搜索槽=内嵌层（比卡再沉一档），不用纯白，避免"卡上挖一个白洞" */
+	background: var(--vh-tile);
 }
 .vc-home-searchico {
 	display: inline-flex;
@@ -194,8 +195,9 @@
 	gap: var(--p01-vc-space-6);
 	height: 32px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--vh-line);
+	/* 次按钮口径：透明底 + 图标 + 短文案，不做白底描边（白底=像挖洞） */
+	background: transparent;
 	color: var(--text-normal);
 	font-size: var(--p01-vc-fs-md);
 	cursor: pointer;
@@ -220,8 +222,8 @@
 	gap: var(--p01-vc-space-8);
 }
 .vc-home-tile {
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--vh-tile);
+	border: 1px solid var(--vh-line);
 	border-radius: var(--p01-vc-radius-lg);
 	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
 	text-align: center;
@@ -366,8 +368,8 @@
 	height: 34px;
 	padding: 0 var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--vh-line);
+	background: transparent;
 	color: var(--text-normal);
 	font-size: var(--p01-vc-fs-md);
 	cursor: pointer;
@@ -434,7 +436,8 @@
 .vc-home-curbar {
 	height: 6px;
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--background-secondary);
+	/* 槽=画布同族更深一档（暖沙沟槽），不用宿主灰底 */
+	background: var(--vh-paper-edge, var(--vh-line));
 	overflow: hidden;
 }
 .vc-home-curbar-fill {
@@ -448,8 +451,8 @@
 	gap: var(--p01-vc-space-8);
 }
 .vc-home-curcell {
-	background: var(--background-primary);
-	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	background: var(--vh-tile);
+	border: 1px solid color-mix(in srgb, var(--vh-line) 70%, transparent);
 	border-radius: var(--p01-vc-radius-md);
 	padding: var(--p01-vc-space-8);
 	text-align: center;
@@ -880,6 +883,10 @@
 	/* 纸底/浮起/墨/次级墨/主强调/主强调浅/次强调(陶土)/深色/湖蓝/线/阴影/数字字体 */
 	--vh-paper: color-mix(in srgb, #f3ebdd 92%, var(--background-primary));
 	--vh-rise: color-mix(in srgb, #fbf5ea 92%, var(--background-primary));
+	/* 内嵌层与纸缘：三层材质法的第三档，基础层就给默认值，
+	   免得组件早于季节层引用令牌时掉回宿主白底（A0-4 血案：卡片曾一直是纯白） */
+	--vh-tile: color-mix(in srgb, #f4ebdb 92%, var(--background-primary));
+	--vh-paper-edge: color-mix(in srgb, #e3d6c1 90%, var(--background-modifier-border));
 	--vh-ink: color-mix(in srgb, #2e3027 88%, var(--text-normal));
 	--vh-ink2: color-mix(in srgb, #7b7768 85%, var(--text-muted));
 	/* 中浓度档（用户 2026-12-15 三度反馈）：不上 v2 的深亮、也不回浅夏的太淡。
@@ -2159,7 +2166,7 @@
 	padding: 2px;
 	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
 	border-radius: var(--p01-vc-radius, 8px);
-	background: var(--background-secondary);
+	background: var(--vh-tile);
 }
 .vc-home .vc-home-searchmode {
 	appearance: none;
@@ -2178,7 +2185,8 @@
 	color: var(--text-normal);
 }
 .vc-home .vc-home-searchmode.is-active {
-	background: var(--background-primary);
+	/* 选中胶囊=卡层同族（浮起），不是纯白；靠明度差 + 字重 + 浅阴影站立 */
+	background: var(--vh-rise);
 	color: var(--vh-accent);
 	font-weight: 600;
 	box-shadow: 0 1px 2px rgba(47, 58, 44, 0.1);

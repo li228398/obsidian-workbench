@@ -1,0 +1,14 @@
+T2c: 交互控件字符 → 线性图标
+
+diff-modal：上一处/下一处改 chevron-up/down + 文本（移动端短标签不变）；
+  工具栏 ⋯ → more-horizontal；段落结构横幅 ⚠️ → alert-triangle（--text-warning）
+folder-outline-view：结构手术台 ↑↓⊕⊖ → chevron-up/down/right，
+  升级复用 chevron-right 加 .is-promote rotate(180deg)（不引未验证图标名）
+editor-toolbar-settings-ui：排序 ↑↓ → chevron；拖动把手 ⠿ → 纯 CSS 点阵（radial-gradient）
+word-count-view：菜单标题「↻ 重建索引」→「重建索引」
+
+styles.css：diff-nav-ico 12px / more-btn 16px / banner-icon 15px+warning 色 /
+  fov-edit-btn 13px + promote 旋转 / hdd-toolbar-grip 点阵 / toolbar-row-btn 14px
+
+验证：tsc 0 error；esbuild 通过 main.js 1,056,907 / styles.css 492,579；
+503 单测 + 86 仿真全绿；两处部署已覆盖。

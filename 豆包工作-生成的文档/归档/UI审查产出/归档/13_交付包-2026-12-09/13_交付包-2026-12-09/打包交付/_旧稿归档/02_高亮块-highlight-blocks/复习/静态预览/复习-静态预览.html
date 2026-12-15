@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>复习 · 记忆森林 · 静态 UI 预览（只读样稿）· 秋色系</title>
+<style>
+/* 静态样稿：插件02 高亮块 · 秋·暖赭系；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；单列 ≤640px 降级。结构对照 components/MemoryEcoView/index.tsx。 */
+:root{
+  --text-normal:#2c2a26; --text-muted:#6b6258; --text-faint:#9a8f7d;
+  --background-primary:#fbf7f0; --background-secondary:#f3ecdf;
+  --background-modifier-border:#e8e0d2; --background-modifier-hover:#f0e9dc;
+  --interactive-accent:#bd8550; --text-on-accent:#fff;
+  --autumn-main:#bd8550; --autumn-deep:#a86a3e;
+  --autumn-maple:#b8624f; --autumn-wheat:#c9a86a; --autumn-olive:#8a8a5c; --autumn-warmgray:#9a8f7d;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(90,60,30,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#e6dfd1;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.toolbar{display:flex;gap:8px;align-items:center;background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:8px 10px;box-shadow:var(--shadow-s)}
+.toolbar .spacer{flex:1}
+.tbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border:1px solid var(--background-modifier-border);background:var(--background-secondary);border-radius:8px;font-size:11.5px;color:var(--text-muted);cursor:pointer}
+.panel{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);padding:12px 14px;box-shadow:var(--shadow-s)}
+.sec-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:10px}
+.sec-h .sub{font-weight:400;color:var(--text-faint);font-size:10.5px}
+/* 今日概览 */
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.hstat{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:9px;text-align:center}
+.hstat .num{font-size:17px;font-weight:700;color:var(--autumn-deep);font-variant-numeric:tabular-nums}
+.hstat .label{font-size:10px;color:var(--text-muted);margin-top:2px}
+.cta-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:7px 14px;border:1px solid var(--background-modifier-border);border-radius:8px;background:var(--interactive-accent);color:var(--text-on-accent);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn.ghost{background:var(--background-primary);color:var(--text-normal)}
+.btn.wheat{background:color-mix(in srgb,var(--autumn-wheat) 22%,transparent);color:var(--autumn-deep);border-color:var(--autumn-wheat)}
+/* 模式钮网格 */
+.mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.mode{display:flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid var(--background-modifier-border);background:var(--background-secondary);border-radius:9px;font-size:11.5px;color:var(--text-normal);cursor:pointer}
+.mode .cnt{margin-left:auto;font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.quota{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--text-muted);padding:8px 10px;background:var(--background-secondary);border-radius:8px;margin-bottom:10px}
+.strip{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--autumn-deep);padding:8px 10px;background:color-mix(in srgb,var(--autumn-wheat) 14%,transparent);border-radius:8px}
+/* 树卡 */
+.tree-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tree{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:11px}
+.tree .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.tree .name{font-size:12.5px;font-weight:600}
+.badge{font-size:10px;padding:1px 8px;border-radius:999px;border:1px solid;font-weight:600}
+.badge.olive{color:var(--autumn-olive);border-color:var(--autumn-olive);background:color-mix(in srgb,var(--autumn-olive) 12%,transparent)}
+.badge.warmgray{color:var(--autumn-warmgray);border-color:var(--autumn-warmgray)}
+.tree .health{font-size:11px;color:var(--autumn-olive);margin:3px 0}
+.tree .summary{display:flex;flex-wrap:wrap;gap:6px;font-size:10px;color:var(--text-muted);margin:6px 0}
+.tree .summary b{color:var(--text-normal)}
+.growth{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.growth .g{text-align:center;font-size:10px;color:var(--text-faint)}
+.growth .g b{display:block;font-size:12px;color:var(--text-normal);font-variant-numeric:tabular-nums}
+/* 行卡 */
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.row .body{flex:1;min-width:0}
+.row .t{font-size:12.5px;line-height:1.55}
+.row .meta{font-size:10.5px;color:var(--text-faint);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:10px;color:var(--text-muted);background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:7px;padding:1px 7px}
+.badge.new{color:#6f93a6;border-color:#6f93a6;background:rgba(111,147,166,.12)}
+.badge.today{color:var(--autumn-olive);border-color:var(--autumn-olive);background:color-mix(in srgb,var(--autumn-olive) 12%,transparent)}
+.badge.upcoming{color:var(--autumn-wheat);border-color:var(--autumn-wheat);background:color-mix(in srgb,var(--autumn-wheat) 16%,transparent)}
+.zone-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.zone{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:11px}
+.zone .zh{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;margin-bottom:4px}
+.zone .zd{font-size:10.5px;color:var(--text-faint)}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+@media (max-width:640px){body{padding:12px}.hero-stats{grid-template-columns:repeat(2,1fr)}.mode-grid{grid-template-columns:repeat(2,1fr)}.tree-grid,.zone-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 顶栏工具 -->
+  <div class="toolbar">
+    <button class="tbtn"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索</button>
+    <button class="tbtn"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>筛选</button>
+    <div class="spacer"></div>
+    <button class="tbtn"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>统计</button>
+    <button class="tbtn"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m9 14-2 7 5-3 5 3-2-7"/></svg>成就 2</button>
+  </div>
+
+  <!-- 今日概览卡 TodaySection -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>今日复习 <span class="sub">队列 8 · 今日已评 5 · 连续 6 天</span></div>
+    <div class="hero-stats">
+      <div class="hstat"><div class="num">6</div><div class="label">今天到期</div></div>
+      <div class="hstat"><div class="num">2</div><div class="label">新卡</div></div>
+      <div class="hstat"><div class="num">3</div><div class="label">即将到期</div></div>
+      <div class="hstat"><div class="num">1</div><div class="label">近冻结</div></div>
+    </div>
+    <div class="cta-row">
+      <button class="btn"><svg class="icon" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg>开始今日复习</button>
+      <button class="btn ghost"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>抢救逾期</button>
+      <button class="btn ghost"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2c3 3 3 7 0 10-3-3-3-7 0-10z"/></svg>去采摘</button>
+      <button class="btn ghost"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>计划复习</button>
+    </div>
+  </div>
+
+  <!-- 更多 · 复习模式 / 自定义复习 -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/><circle cx="12" cy="12" r="4"/></svg>复习模式与设置</div>
+    <div class="quota">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 6v6l4 2"/></svg>
+      <span>今日已评 5 / 上限 20 · 队列里还有 8 张待复习</span>
+    </div>
+    <div class="mode-grid">
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>今日队列<span class="cnt">8</span></button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>极限抢修<span class="cnt">3</span></button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19V5M20 19V5M4 12h16"/></svg>批量复习</button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3c3 4 3 9 0 12-3-3-3-8 0-12z"/></svg>仅松动</button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3c4 5 4 11 0 15-4-4-4-10 0-15z"/></svg>落叶堆<span class="cnt">5</span></button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21c-4-3-6-7-6-11a6 6 0 0 1 12 0c0 4-2 8-6 11z"/></svg>今日待复习</button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 5-5 2 2-5z"/></svg>探索模式</button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-5 7 5"/></svg>自定义复习</button>
+      <button class="mode"><svg class="icon" viewBox="0 0 24 24"><path d="M4 21V8l4-3 4 3v13M12 21V11l4-3 4 3v10"/></svg>按主题复习</button>
+    </div>
+    <div class="strip"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 20h20z"/></svg>森林建议：3 张即将到期，先巩固松动枝；落叶堆 5 片，复习可化为养分。</div>
+  </div>
+
+  <!-- 我的森林 · 树 / 落叶 / 冻土 / 果仓 -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 5 12h4l-3 6h12l-3-6h4z"/></svg>森林概览 <span class="sub">浇水滋养 · 采摘果实 · 静待花开</span></div>
+    <div class="tree-grid">
+      <div class="tree">
+        <div class="top"><span class="name">方法论</span><span class="badge olive">开花茂盛</span></div>
+        <div class="health">成熟度 78%</div>
+        <div class="summary"><b>本主题 12 块</b><span>树上 9</span><span>松动 2</span><span>掉落 1</span></div>
+        <div class="growth">
+          <div class="g"><b>2</b>嫩芽</div><div class="g"><b>4</b>新叶</div><div class="g"><b>3</b>开花</div><div class="g"><b>3</b>果实</div>
+        </div>
+      </div>
+      <div class="tree">
+        <div class="top"><span class="name">笔记</span><span class="badge warmgray">沉睡</span></div>
+        <div class="health">成熟度 41%</div>
+        <div class="summary"><b>本主题 8 块</b><span>树上 5</span><span>掉落 2</span><span>冻结 1</span></div>
+        <div class="growth">
+          <div class="g"><b>1</b>嫩芽</div><div class="g"><b>2</b>新叶</div><div class="g"><b>1</b>开花</div><div class="g"><b>1</b>果实</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 野生灌木丛 -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21v-8M8 13c-2 0-3-2-3-4 2 0 3 1 3 4M16 13c2 0 3-2 3-4-2 0-3 1-3 4"/></svg>野生灌木丛 <span class="sub">无主题归属</span></div>
+    <div class="summary" style="display:flex;flex-wrap:wrap;gap:8px;font-size:10.5px;color:var(--text-muted)">
+      <span><b>共 6 块</b></span><span>树上 3</span><span>松动 1</span><span>掉落 1</span><span>冻结 1</span>
+    </div>
+  </div>
+
+  <!-- 今日待复习行卡 -->
+  <div class="panel">
+    <div class="sec-h"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21c-4-3-6-7-6-11a6 6 0 0 1 12 0c0 4-2 8-6 11z"/></svg>今日待复习</div>
+    <div class="rows">
+      <div class="row">
+        <div class="body">
+          <div class="t">知识的价值不在积累多少，而在思考的深度与连接的广度。</div>
+          <div class="meta"><span class="badge today">今天到期</span><span class="tag">方法论</span><span>强度：中等</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="body">
+          <div class="t">在信息爆炸的时代，专注力是一种稀缺资源。</div>
+          <div class="meta"><span class="badge upcoming">即将到期</span><span class="tag">笔记</span><span>强度：偏弱</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="body">
+          <div class="t">把零散的高亮块按主题归拢，复习时才找得到来路。</div>
+          <div class="meta"><span class="badge new">新卡</span><span class="tag">未分类</span><span>强度：新叶</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 冻土 / 果仓 双卡 -->
+  <div class="zone-row">
+    <div class="zone">
+      <div class="zh"><span><svg class="icon" viewBox="0 0 24 24"><path d="M12 2v20M4 8h16M4 16h16"/></svg> 冻土区</span><span class="zd">4 层 · 苔原 1</span></div>
+      <div class="zd">封存的卡片逐层解冻；苔原卡可直接复习回到队列。</div>
+    </div>
+    <div class="zone">
+      <div class="zh"><span><svg class="icon" viewBox="0 0 24 24"><path d="M12 2c3 3 3 7 0 10-3-3-3-7 0-10z"/></svg> 果仓</span><span class="zd">已存 5 · 待摘 2</span></div>
+      <div class="zd">成熟果实收藏入库；等待采摘的卡片可一键采摘。</div>
+    </div>
+  </div>
+
+  <div class="note">说明：一块只归一个区域，树上只挂树上状态的块，其余各回落叶堆 / 冻土 / 果仓 / 苔原，计数仍留在树头；成长分布是派生装饰，不占身份。探索模式不计每日上限。占位数据仅作静态样稿，未回写任何记忆元数据。</div>
+
+</div>
+</body>
+</html>

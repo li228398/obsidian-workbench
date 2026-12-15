@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时间跨文档大纲 · 复审静态预览（只读样稿）</title>
+<style>
+/* 复审样稿：复刻 outline-by-date-view 改动后信息架构与令牌；占位数据，不连后端、不回写源码。
+   图标全部内联线性 SVG，不使用 emoji；≤640px 单列堆叠。头部/图标钮/分段对齐通用骨架。 */
+:root{
+  --text-normal:#2c2c2c; --text-muted:#6b6b63; --text-faint:#9a9a91;
+  --background-primary:#fff; --background-secondary:#f6f5f2;
+  --background-modifier-border:#e5e3dd; --background-modifier-hover:#efede7;
+  --interactive-accent:#6f9e74; --text-on-accent:#fff;
+  --vc-moss:#6f9e74; --vc-sediment:#b8a060; --vc-clay:#b06a5a; --vc-xdup:#6f93ab;
+  --vc-amber:#c99a4e; --radius-m:10px; --shadow-s:0 1px 3px rgba(0,0,0,.12);
+  --space-md:12px; --space-10:10px; --space-8:8px; --space-6:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#eceae4;color:var(--text-normal);padding:24px}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.icon{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+/* 通用头部（对齐 buildViewHeader） */
+.vh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-m)}
+.vh-sum{flex:1;min-width:0;font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-acts{display:flex;align-items:center;gap:6px}
+.btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-primary);color:var(--text-muted);font-size:12px;cursor:pointer}
+.btn:hover{border-color:var(--interactive-accent);color:var(--interactive-accent)}
+.btn.is-on{background:color-mix(in srgb,var(--vc-moss) 14%,var(--background-primary));border-color:color-mix(in srgb,var(--vc-moss) 45%,transparent);color:var(--vc-moss)}
+.btn.icon-only{width:28px;padding:0;justify-content:center}
+/* 分段（对齐 .vc-seg） */
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--background-modifier-border);border-radius:999px;background:var(--background-primary)}
+.seg-btn{height:24px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--text-muted);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.seg-btn.is-active{background:var(--interactive-accent);color:var(--text-on-accent);font-weight:600}
+/* 第二行：作用域 + 图标钮 */
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row-acts{margin-left:auto;display:flex;align-items:center;gap:6px}
+/* 卡片 */
+.card{background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);box-shadow:var(--shadow-s);overflow:hidden}
+.card-body{padding:12px 14px}
+.section-title{font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:.04em;padding:2px 2px 0}
+.note{font-size:11px;color:var(--text-faint);line-height:1.7}
+/* 日历网格 */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border-top:1px solid var(--background-modifier-border);border-left:1px solid var(--background-modifier-border);border-radius:6px;overflow:hidden}
+.wd{text-align:center;font-size:11px;font-weight:600;color:var(--text-faint);padding:5px 0;border-right:1px solid color-mix(in srgb,var(--background-modifier-border) 60%,transparent);border-bottom:1px solid var(--background-modifier-border)}
+.cell{min-height:46px;padding:5px 6px;border-right:1px solid color-mix(in srgb,var(--background-modifier-border) 60%,transparent);border-bottom:1px solid color-mix(in srgb,var(--background-modifier-border) 60%,transparent);background:var(--background-primary);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.cell:hover{background:var(--background-modifier-hover)}
+.cell.is-today{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--vc-amber) 60%,transparent)}
+.cell .d{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.cell .count{font-size:10px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.h1{background:color-mix(in srgb,var(--vc-moss) 12%,var(--background-primary))}
+.h2{background:color-mix(in srgb,var(--vc-moss) 24%,var(--background-primary))}
+.h3{background:color-mix(in srgb,var(--vc-moss) 40%,var(--background-primary))}
+.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--text-faint)}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* 按文件分组 */
+.group{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:8px;overflow:hidden}
+.group-head{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer}
+.group-head:hover{background:var(--background-modifier-hover)}
+.group-head .g-ico{color:var(--text-muted);display:inline-flex}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.dot.added{background:var(--vc-moss)} .dot.modified{background:var(--vc-xdup)} .dot.deleted{background:var(--vc-clay)}
+.g-name{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-meta{font-size:11px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.g-plus{color:var(--text-muted);display:inline-flex}
+.group-body{padding:4px 12px 10px;display:flex;flex-direction:column;gap:6px}
+.item{display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:7px}
+.item:hover{background:var(--background-modifier-hover)}
+.lvl{flex:0 0 auto;min-width:20px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--vc-xdup) 16%,var(--background-primary));color:var(--vc-xdup);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.item-title{flex:1;min-width:0;font-size:12.5px;line-height:1.5}
+.item-meta{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums}
+/* 按时间轴 */
+.tl-row{display:flex;gap:10px}
+.tl-time{flex:0 0 52px;font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.tl-rail{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;width:10px}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:var(--vc-moss);margin-top:5px}
+.tl-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.tl-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer}
+.tl-count{font-variant-numeric:tabular-nums;color:var(--text-muted);font-weight:500}
+.tl-src{padding:2px 6px 4px 10px;border-left:1px solid var(--background-modifier-border)}
+.tl-src-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-src-count{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums;margin-left:6px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 12px;color:var(--text-faint);font-size:12px;text-align:center}
+.empty .icon{width:22px;height:22px;opacity:.6}
+/* 响应式：移动端单列 */
+@media (max-width:640px){
+  body{padding:12px}
+  .row-acts{margin-left:0}
+  .group-body{padding:4px 8px 10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 头部：buildViewHeader 骨架 -->
+  <div class="vh">
+    <div class="vh-sum">2026-12-03 · 5 篇 · 共 12 条 · 约 3,480 字</div>
+    <div class="vh-acts">
+      <button class="btn"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>今天</button>
+      <button class="btn is-on"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>日历</button>
+      <button class="btn icon-only" title="更多"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 作用域行：scope 分段 + 展开/折叠图标钮 -->
+  <div class="row">
+    <div class="seg" role="tablist">
+      <button class="seg-btn is-active">全库</button>
+      <button class="seg-btn">本文档</button>
+    </div>
+    <div class="row-acts">
+      <button class="btn icon-only" title="展开全部"><svg class="icon" viewBox="0 0 24 24"><path d="M17 7l-5-5-5 5M17 17l-5 5-5-5"/></svg></button>
+      <button class="btn icon-only" title="收起全部"><svg class="icon" viewBox="0 0 24 24"><path d="M7 17l5 5 5-5M7 7l5-5 5 5"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 日历卡 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="row" style="margin-bottom:10px">
+        <div class="section-title">2026 年 12 月</div>
+        <div class="row-acts">
+          <button class="btn icon-only" title="上一月"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="btn icon-only" title="下一月"><svg class="icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+      </div>
+      <div class="cal">
+        <div class="wd">一</div><div class="wd">二</div><div class="wd">三</div><div class="wd">四</div><div class="wd">五</div><div class="wd">六</div><div class="wd">日</div>
+        <div class="cell blank"></div><div class="cell blank"></div>
+        <div class="cell h1"><span class="d">1</span><span class="count">2 条</span></div>
+        <div class="cell h2"><span class="d">2</span><span class="count">5 条</span></div>
+        <div class="cell h3 is-today"><span class="d">3</span><span class="count">12 条</span></div>
+        <div class="cell h1"><span class="d">4</span><span class="count">3 条</span></div>
+        <div class="cell"><span class="d">5</span><span class="count"></span></div>
+        <div class="cell h2"><span class="d">8</span><span class="count">6 条</span></div>
+        <div class="cell h1"><span class="d">9</span><span class="count">2 条</span></div>
+        <div class="cell"><span class="d">10</span><span class="count"></span></div>
+        <div class="cell h3"><span class="d">11</span><span class="count">9 条</span></div>
+        <div class="cell h2"><span class="d">12</span><span class="count">4 条</span></div>
+        <div class="cell h1"><span class="d">15</span><span class="count">1 条</span></div>
+        <div class="cell"><span class="d">16</span><span class="count"></span></div>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch h1"></span>少</span>
+        <span class="legend-item"><span class="swatch h2"></span>中</span>
+        <span class="legend-item"><span class="swatch h3"></span>多</span>
+        <span>日历仅作日期导航，点选后下方列出当日大纲条目</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 形态分段：按文件 / 按时间 -->
+  <div class="row">
+    <div class="seg" role="tablist">
+      <button class="seg-btn is-active"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M10 13h4M10 17h4"/></svg>按文件</button>
+      <button class="seg-btn"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>按时间</button>
+    </div>
+    <div class="row-acts note">当日 12 条 · 5 个文档</div>
+  </div>
+
+  <!-- 按文件分组示例 -->
+  <div class="group">
+    <div class="group-head">
+      <span class="g-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+      <span class="dot modified"></span>
+      <span class="g-name">插件源码整合说明.md</span>
+      <span class="g-meta">5 条 · 1,240 字</span>
+      <span class="g-plus"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+    </div>
+    <div class="group-body">
+      <div class="item">
+        <span class="lvl">H1</span>
+        <span class="item-title">三插件视图 UI 打磨总览</span>
+        <span class="item-meta">420 字</span>
+      </div>
+      <div class="item">
+        <span class="lvl">H2</span>
+        <span class="item-title">通用骨架与设计令牌复用基线</span>
+        <span class="item-meta">310 字</span>
+      </div>
+      <div class="item">
+        <span class="lvl">H2</span>
+        <span class="item-title">响应式与线性图标约束</span>
+        <span class="item-meta">268 字</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-head">
+      <span class="g-ico"><svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+      <span class="dot added"></span>
+      <span class="g-name">变动日历设计稿.md</span>
+      <span class="g-meta">4 条 · 1,560 字</span>
+      <span class="g-plus"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+    </div>
+    <div class="group-body">
+      <div class="item">
+        <span class="lvl">H1</span>
+        <span class="item-title">月视图网格与状态条口径</span>
+        <span class="item-meta">520 字</span>
+      </div>
+      <div class="item">
+        <span class="lvl">H3</span>
+        <span class="item-title">热力四档与今天描边</span>
+        <span class="item-meta">190 字</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 按时间轴示例（静态并列展示，实际由分段切换） -->
+  <div class="card">
+    <div class="card-body">
+      <div class="section-title" style="margin-bottom:10px">按时间 · 收录时刻簇（示意）</div>
+      <div class="tl-row">
+        <div class="tl-time">09:12</div>
+        <div class="tl-rail"><div class="tl-dot"></div></div>
+        <div class="tl-body">
+          <div class="tl-head"><span class="chevron"><svg class="icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></span>3 条 · 2 个文档</div>
+          <div class="tl-src">
+            <div class="tl-src-name">插件源码整合说明.md<span class="tl-src-count">2 条</span></div>
+            <div class="item"><span class="lvl">H2</span><span class="item-title">通用骨架与设计令牌复用基线</span></div>
+            <div class="item"><span class="lvl">H2</span><span class="item-title">响应式与线性图标约束</span></div>
+          </div>
+          <div class="tl-src">
+            <div class="tl-src-name">变动日历设计稿.md<span class="tl-src-count">1 条</span></div>
+            <div class="item"><span class="lvl">H1</span><span class="item-title">月视图网格与状态条口径</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="tl-row" style="margin-top:10px">
+        <div class="tl-time">21:59</div>
+        <div class="tl-rail"><div class="tl-dot" style="background:var(--vc-sediment)"></div></div>
+        <div class="tl-body">
+          <div class="tl-head"><span class="chevron"><svg class="icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></span>9 条 · 3 个文档（批量收录，已收起）</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">占位样稿：条目下钻、收录弹窗、写作日/收录时刻切换均未接后端；落地以源码 `outline-by-date-view.ts` 为准。</div>
+</div>
+</body>
+</html>

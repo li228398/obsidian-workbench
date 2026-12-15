@@ -1,0 +1,7 @@
+P6-j 分区水印 emoji → 线性图标 mask
+
+- 13 个分区水印原本是 content:"🌱" 这类 emoji 字形，跨系统字形/基线/粗细不一致，且自带彩色
+- 改为 ::after + mask: var(--fm-wm)，内联 SVG 取自 Icons.tsx LINE_PATHS，颜色跟 --text-faint，透明度仍 .1
+- 新增 scale（天平）图标：良田的 ⚖ 原本被映射成 filter 漏斗，语义不对
+- 牧场「36px / 旋转 / 投影」的特例归到基准（mask 下 font-size 与 rotate 无意义）
+- main.js 3,204,982 → 3,211,171（+6,189，全部是内联 SVG）；jest 133 套件 / 1434 条全绿；styles.css 未改

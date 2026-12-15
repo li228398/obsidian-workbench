@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>通用件索引 · 03 超级大纲</title>
+<style>
+    :root {
+        --ink: #1e2125;
+        --ink-2: #4a5058;
+        --ink-3: #7b828b;
+        --line: #e2e2e0;
+        --line-soft: #efefed;
+        --page: #fafafa;
+        --paper: #ffffff;
+        --raise: #f4f5f4;
+        --accent: #4f7490;
+        --ok: #3f7d5c;
+        --warn: #a2762a;
+        --danger: #a34a44;
+        --r: 8px;
+        --gap: 8px;
+        --fs-meta: 11px;
+        --fs-small: 12px;
+        --fs-body: 14px;
+        --fs-title: 16px;
+        --fs-h1: 24px;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        padding: 32px 24px 64px;
+        background: var(--page);
+        color: var(--ink);
+        font: var(--fs-body)/1.65 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px 16px; }
+    header { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0 0 4px; font-size: var(--fs-h1); line-height: 1.3; letter-spacing: -0.01em; }
+    .sub { margin: 0; color: var(--ink-3); font-size: var(--fs-small); }
+    .meta { text-align: right; color: var(--ink-3); font-size: var(--fs-meta); line-height: 1.8; white-space: nowrap; }
+    .meta b { color: var(--ink-2); font-weight: 600; }
+
+    .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); overflow: hidden; }
+    .stat { padding: 14px 16px; position: relative; }
+    .stat + .stat::before { content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 2px; background: var(--line); }
+    .stat .n { font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--accent); }
+    .stat .l { font-size: var(--fs-meta); color: var(--ink-3); margin-top: 2px; }
+    .stat.bad .n { color: var(--danger); }
+    .stat.warn .n { color: var(--warn); }
+    .stat.good .n { color: var(--ok); }
+
+    section { grid-column: 1 / -1; }
+    h2 { margin: 8px 0 4px; font-size: var(--fs-title); font-weight: 650; }
+    .lead { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-small); max-width: 76ch; }
+    .lead b { color: var(--ink); }
+
+    table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; font-size: var(--fs-small); }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    th { background: var(--raise); font-weight: 600; color: var(--ink-2); font-size: var(--fs-meta); white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--ink); background: var(--raise); padding: 1px 5px; border-radius: 4px; }
+    .tag { display: inline-block; font-size: var(--fs-meta); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+    .tag.ok { color: var(--ok); border-color: #cfe2d5; background: #f3f8f4; }
+    .tag.warn { color: var(--warn); border-color: #e6dcc2; background: #fbf7ee; }
+    .tag.bad { color: var(--danger); border-color: #e8d3d1; background: #fbf3f2; }
+    .dim { color: var(--ink-3); }
+
+    .bar { display: inline-block; width: 72px; height: 4px; border-radius: 2px; background: var(--line-soft); vertical-align: middle; margin-right: 6px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--accent); }
+
+    .panel { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 16px; }
+    .panel h3 { margin: 0 0 6px; font-size: var(--fs-body); }
+    .panel p { margin: 0 0 8px; color: var(--ink-2); font-size: var(--fs-small); }
+    .panel ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: var(--fs-small); }
+    .panel li { margin-bottom: 4px; }
+    .split { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+    .matrix td, .matrix th { padding: 7px 8px; text-align: center; font-size: var(--fs-meta); }
+    .matrix td:first-child, .matrix th:first-child { text-align: left; white-space: nowrap; }
+    .matrix .y { color: var(--ok); font-weight: 700; }
+    .matrix .n { color: #cfd3d7; }
+    .matrix .c { color: var(--danger); font-weight: 700; }
+
+    footer { grid-column: 1 / -1; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-meta); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    @media (max-width: 760px) {
+        body { padding: 20px 14px 48px; }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .split { grid-template-columns: 1fr; }
+        header { grid-template-columns: 1fr; }
+        .meta { text-align: left; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+    <header>
+        <div>
+            <h1>通用件索引 · 03 超级大纲</h1>
+            <p class="sub">一个语义位置只许一套活实现。这张表就是「该调谁」的唯一答案，也是「不许再拼一套」的凭据。</p>
+        </div>
+        <div class="meta">
+            <div>2026-12-09 · 批 36</div>
+            <div><b>QA_OK</b> tests=547 · <b>a032c44</b></div>
+            <div>来源：src/design/slots.ts + 实测</div>
+        </div>
+    </header>
+
+    <div class="stats">
+        <div class="stat"><div class="n">10</div><div class="l">语义槽（批36 新增 header）</div></div>
+        <div class="stat good"><div class="n">0</div><div class="l">同槽多实现（批33 清零）</div></div>
+        <div class="stat good"><div class="n">0</div><div class="l">零引用死件（批34 清零）</div></div>
+        <div class="stat"><div class="n">9 / 13</div><div class="l">视图已接入 kit</div></div>
+    </div>
+
+    <section>
+        <h2>一、组件表</h2>
+        <p class="lead">「接法」是实测的 import 数，不是估计。<b>批33 起 card / row / pill / badge 四个槽各只剩一套实现</b>：<code>.so-card</code> 并入 <code>hd-card</code>、<code>.so-tag</code> 并入 <code>hd-pill</code>、<code>.so-row</code> 从「列表行」里拆出来单列为对照行槽（它不是列表行，不该硬合成一行）。</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>槽位</th>
+                    <th>实现类</th>
+                    <th>构造函数（唯一入口）</th>
+                    <th>允许的变体</th>
+                    <th>接入</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><b>视图头部</b><br /><span class="dim">header</span></td>
+                    <td><code>hd-hcard</code></td>
+                    <td><code>buildHeaderCard()</code><br /><span class="dim">（src/header-card.ts）</span></td>
+                    <td><code>data-layout=hero</code>（只给 side=main 的主视图）</td>
+                    <td class="num"><span class="bar"><i style="width:77%"></i></span>10 视图</td>
+                    <td><span class="tag ok">批36 统一</span></td>
+                </tr>
+                <tr>
+                    <td><b>指标带</b><br /><span class="dim">metric-strip</span></td>
+                    <td><code>hdd-stat-strip</code></td>
+                    <td><code>statStrip()</code></td>
+                    <td><code>data-boxed</code> · <code>data-elevated</code> · <code>data-size=sm</code> · <code>data-layout=hero</code> · <code>is-blue/green/orange</code></td>
+                    <td class="num"><span class="bar"><i style="width:23%"></i></span>3 视图</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>卡片容器</b><br /><span class="dim">card</span></td>
+                    <td><code>hd-card</code></td>
+                    <td><code>card()</code> + <code>cardHead()</code> / <code>cardBody()</code></td>
+                    <td><code>data-density=tight</code> · <code>data-layout=stacked</code> · <code>data-interactive=true</code> · <code>data-variant=sunken</code></td>
+                    <td class="num"><span class="bar"><i style="width:23%"></i></span>3 视图</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>列表行</b><br /><span class="dim">row</span></td>
+                    <td><code>hd-row</code></td>
+                    <td><code>row()</code></td>
+                    <td><code>hd-row-title--clamp</code></td>
+                    <td class="num"><span class="bar"><i style="width:8%"></i></span>1 视图</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>对照行</b><br /><span class="dim">inspect-line</span></td>
+                    <td><code>so-row</code></td>
+                    <td><code>inspectLine()</code></td>
+                    <td class="dim">—</td>
+                    <td class="num"><span class="bar"><i style="width:15%"></i></span>2 视图</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>文字胶囊</b><br /><span class="dim">pill</span></td>
+                    <td><code>hd-pill</code></td>
+                    <td><code>pill()</code></td>
+                    <td><code>data-tone=neutral/ok/pending/danger/dup/faint</code></td>
+                    <td class="num"><span class="bar"><i style="width:69%"></i></span>9 文件</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>计数徽标</b><br /><span class="dim">badge</span></td>
+                    <td><code>hd-badge</code></td>
+                    <td><code>badge()</code></td>
+                    <td>六个 tone · <code>data-size=inline</code></td>
+                    <td class="num"><span class="bar"><i style="width:46%"></i></span>6 文件</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>空态</b><br /><span class="dim">empty</span></td>
+                    <td><code>hd-empty</code></td>
+                    <td><code>emptyState()</code></td>
+                    <td><code>data-layout=dashed</code> · <code>data-layout=inline</code></td>
+                    <td class="num"><span class="bar"><i style="width:38%"></i></span>5 文件</td>
+                    <td><span class="tag ok">已唯一</span></td>
+                </tr>
+                <tr>
+                    <td><b>按钮</b><br /><span class="dim">button</span></td>
+                    <td><code>hd-btn</code></td>
+                    <td class="dim">视图手拼（未抽函数）</td>
+                    <td><code>data-size=sm</code> · <code>data-variant=primary/secondary/danger/ghost</code></td>
+                    <td class="num"><span class="bar"><i style="width:15%"></i></span>2 视图</td>
+                    <td><span class="tag warn">死变体 --lg</span></td>
+                </tr>
+                <tr>
+                    <td><b>分组</b><br /><span class="dim">group</span></td>
+                    <td><code>so-group</code></td>
+                    <td class="dim">视图手拼（未上提）</td>
+                    <td class="dim">—</td>
+                    <td class="num"><span class="bar"><i style="width:15%"></i></span>2 视图</td>
+                    <td><span class="tag warn">未上提</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>二、接入矩阵（13 个视图）</h2>
+        <p class="lead">空列不是骂人，是队列：<b>还剩 4 个视图一件没用</b>（书籍条目、悬浮目录、大纲视图目录、健康中心），它们会是自己那套 DOM 的源头。</p>
+        <table class="matrix">
+            <thead>
+                <tr>
+                    <th>视图</th>
+                    <th>statStrip</th>
+                    <th>card</th>
+                    <th>row</th>
+                    <th>pill</th>
+                    <th>badge</th>
+                    <th>emptyState</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>大纲看板</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
+                <tr><td>重复浏览器</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+                <tr><td>任务视图</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+                <tr><td>字数统计</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+                <tr><td>书签</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+                <tr><td>作者汇总</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td><td class="n">—</td></tr>
+                <tr><td>链接健康度</td><td class="n">—</td><td class="y">✓</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
+                <tr><td>无意义链接</td><td class="n">—</td><td class="y">✓</td><td class="n">—</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td></tr>
+                <tr><td>书籍条目</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+                <tr><td>悬浮目录</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+                <tr><td>大纲视图目录</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+                <tr><td>健康中心</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+                <tr><td>链接体检</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>三、批33 已收编的三处（含一次判断修正）</h2>
+        <p class="lead">判定按 30 号 §七 四问走。清单是<b>先量后改</b>：盒模型、结构与令牌来源都实测过，才决定合还是不合。</p>
+        <table>
+            <thead>
+                <tr><th>槽</th><th>原两套</th><th>实测差异</th><th>判定与做法</th><th>结果</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><b>卡片容器</b></td>
+                    <td><code>hd-card</code><br /><code>so-card</code></td>
+                    <td><code>hd-card</code> padding 12 / radius 12 / surface + 发丝 + 一档阴影，子件靠槽位；<code>so-card</code> padding 10·11·8 / radius 8 / 原生 <code>--background-secondary</code>，自带 <code>flex column</code> + gap 5</td>
+                    <td>②：同容器，差在内距档与是否纵向排布 → <code>hd-card</code> 加 <code>data-density=tight</code> 与 <code>data-layout=stacked</code>，头/体成为 <code>cardHead()</code>/<code>cardBody()</code> 槽位</td>
+                    <td><span class="tag ok">so-card 已删</span></td>
+                </tr>
+                <tr>
+                    <td><b>文字胶囊</b></td>
+                    <td><code>hd-pill</code><br /><code>so-tag</code></td>
+                    <td>两者都是单行胶囊 + tone 着色，<code>hd-pill[data-tone]</code> 已覆盖六档（neutral/ok/pending/danger/dup/faint）</td>
+                    <td>②：<code>so-tag</code> 收进 <code>hd-pill</code> 的 <code>tone=neutral</code>；<b>pill 与 badge 不合并</b>——文字状态与计数徽标是两种语义</td>
+                    <td><span class="tag ok">so-tag 已删</span></td>
+                </tr>
+                <tr>
+                    <td><b>行</b></td>
+                    <td><code>hd-row</code><br /><code>so-row</code></td>
+                    <td><code>hd-row</code> min-height 36 / radius 6 / 发丝是 <code>+ .hd-row::before</code> / hover 换底；<code>so-row</code> 只有 baseline 对齐 + gap 6 + <code>min-width:0</code></td>
+                    <td><b>判断修正（推翻「标 retire」的原计划）</b>：<code>so-row</code> 不是列表行，是「旧/新、现在/改成」的对照行，属 ④ 语义交互皆异 → 从 row 槽拆出，单列 <code>inspect-line</code> 槽，不强合并也不删</td>
+                    <td><span class="tag warn">so-row 保留（已分槽）</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <div class="split">
+        <div class="panel">
+            <h3>五道闸（已上线四道）</h3>
+            <ul>
+                <li><b>手写上限 0</b>：关键族名的裸 <code>cls:</code> 必须为 0（<code>kit-usage.test.ts</code>）</li>
+                <li><b>死件检测</b>：kit 每个导出必须有调用点（<code>kit-alive.test.ts</code>）</li>
+                <li><b>槽账本四验</b>：类必须真在 CSS、<code>builtBy</code> 必须活、每槽有 active、冲突只减不增（<code>slot-ledger.test.ts</code>）</li>
+                <li><b>头部档位</b>：主视图（<code>side=main</code>）必须 <code>layout:"hero"</code>、侧栏不许用 hero、视图不许手拼 head 族名（<code>header-standard.test.ts</code>）</li>
+                <li><b>待做</b>：族名唯一扫描（对 <code>slots.ts</code> 比对未登记族根）+ 变体合法性（未声明的 <code>data-x=y</code> 即红）</li>
+            </ul>
+        </div>
+        <div class="panel">
+            <h3>死件账（批34 已清空，含两次记账更正）</h3>
+            <ul>
+                <li><code>hd-btn--lg</code>：全仓 0 引用 → 已删（CSS 选择器行 + 登记 + 预留一并删）。</li>
+                <li><code>--ds-sp-lg</code>：<b>CSS 里从未定义</b>，只是文档写着的幽灵令牌 → 删登记。</li>
+                <li><code>--ds-sp-5</code> / <code>--ds-sp-6</code>：<b>不是死件</b>，<code>.hd-empty</code> 的内距在用 → 保留。判死要 grep 定义处 + 使用处两遍，CSS 自己也是使用者。</li>
+            </ul>
+        </div>
+    </div>
+
+    <section>
+        <h2>五、下一项（按第二轮审查顺序）</h2>
+        <p class="lead">批33 已清零冲突基线 <code>CONFLICT_BASELINE = []</code>：card、tag 两个槽真正合成了一件，row 槽按语义拆成 row 与 inspect-line。<b>这才叫「通用件被用上了」</b>——不是登记，是删掉了另一套实现。</p>
+        <p class="lead">批34 已清完：<code>inspectLine()</code> 上提（<code>so-row</code> 5 处手拼改调用，槽账本 8 个槽的 active 实现<b>全部有构造函数</b>），死件账清零。</p>
+        <p class="lead">批36 已统一头部：<code>buildHeaderCard()</code> 长出 <code>layout:"hero"</code> 一档，三个主视图（任务 / 看板 / 体检中心）同形；两份手拼头部（<code>hdd-board-head</code> 11 行、<code>hdd-hc-head</code> 全族）与侧栏误盖的 46px 图标块同批删除，CSS 净减 195 行。</p>
+        <p class="lead">下一项：① 剩余 4 个未接入 kit 的视图（书籍条目 / 悬浮目录 / 大纲视图目录 / 健康中心）逐个「先列槽 → 有就调 → 缺变体加 <code>data-*</code> → 真缺才建」；② 头部三档实机复拍（主视图 hero 与侧栏单行同屏对照）；③ 通用化仍不单开批次，一律随视图审查走 B10。</p>
+    </section>
+
+    <footer>
+        <span>数据口径：src 下 <code>*-view.ts</code> 13 个、<code>design/kit.ts</code> 导出实测 import 数；CSS 行号以现查为准（会漂移）。</span>
+        <span>03 超级大纲 · 通用件索引 v5（批36 后）</span>
+    </footer>
+
+</div>
+</body>
+</html>

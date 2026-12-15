@@ -1,0 +1,6 @@
+D-2: 三个空态给出口（只补动作，全复用现成方法）
+1) 待办清单筛选空 → 「看全部任务」→ filter='all' + renderAll()
+2) 最近 7 天任务视图空 → 「看全部时间」→ range='all' + refresh()
+3) 全库重复浏览器无重复 → 「重新扫描全库」→ plugin.rebuildIndex() → refresh()
+样式只加 4 条小规则（圆角 6 / 字号 12），不动既有规则。
+typecheck 通过；503 pass / 0 fail；构建 2026.12.06；DEPLOY_DONE 2 targets；main.js 1,060,373。

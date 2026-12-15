@@ -1,0 +1,28 @@
+perf(02): 切换卡片风格不再重写整段样式表（E-1c）
+
+【前提纠正】
+排期原文「皮肤切换别整表 464KB 重算」不准确：464KB 是插件主 styles.css，切皮肤不动它。
+每次 applyCardSkins 重写的是 #highlight-blocks-card-skins：
+22 个 skin 静态 24.1KB，20 个主题覆盖后 47.7KB；JS 侧拼装 0.10–0.15ms/次（perf/bench-skins-css.cjs）。
+
+【为什么值得改】
+这段 CSS 只由「主题名 + 主题级 view/doc 皮肤」决定；全局皮肤 id 只影响 body class。
+切换皮肤改的恰恰只有全局 id → 每次写回的文本与上次逐字节相同，而浏览器要重解析这 24–48KB。
+
+【改动】
+src/services/cardSkinStyles.ts
+- generateSkinsCSS() 结果缓存（模块常量纯函数，只生成一次）
+- themesCssKey(theme.name + viewSkinId + docSkinId) 指纹；指纹相同且 <style> 存在 → 不生成、不写回
+- 元素缺失 / removeCardSkins 后把指纹置 null → 保证重建时必定重写
+- body class 更新逻辑未改动
+
+【验证】
+- build-config/test/skinApplyIdempotent.test.ts（jsdom，7 例）
+  · 对拍旧实现（原样抄一份参考）：写出文本逐字相等
+  · 切全局皮肤 / 恢复默认：写入 0 次，class 正确
+  · 改主题皮肤 / 改主题名 / 元素被移除：各写 1 次
+- 全量 139 suites / 1482 tests 通过；prebuild（typecheck/零引用/禁词/浏览器全局）全过
+- main.js 3,224,656（改前 3,224,416）；已部署测试库，备份 main.js.bak-2026-12-06-E1c
+
+【未量到】
+浏览器侧真实重解析耗时（jsdom 不模拟样式计算）。可选补测：Edge 探针反复写 textContent + 读 offsetHeight 强制重算。

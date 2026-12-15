@@ -1,0 +1,22 @@
+fix(02): 扫描记录不再按 90 天过期，只按配额保留（E-1d）
+
+【前提被推翻】
+排期原文「快扫近 30 天窗口会漏掉老文件里新增的块（正确性）」不成立：
+02 早就是 mtime 水位（record.lastModified + 容差 < file.stat.mtime → 重扫），没有 30 天窗口，
+老文件加块 mtime 必变、必重扫，不会漏。
+
+【真问题】
+CACHE_EXPIRY_DAYS = 90 会按 scanTime 丢记录。但记录是否有效只由 mtime 比较决定：
+200 天前扫过、期间文件没动过的记录仍是最准确结论；丢掉 → 该文件下次启动重新读盘解析。
+僵尸路径由 collectLiveMarkdownPaths 按 vault 现存路径清，不靠时间。
+
+【改动】
+src/core/storage.ts
+- 删除 CACHE_EXPIRY_DAYS 与 scanTime 过期判断
+- 只保留「按 scanTime 倒序取前 limit 条」；超配额丢最久没扫的那批
+- cleanExpiredRecords 加 export（仅测试可达，签名不变）
+
+【验证】
+- 新增 build-config/test/scanRecordsRetention.test.ts（4 例）
+- storage.roundtrip.test.ts：「>90d 丢弃」改写为「>90d 保留」，注释写明依据
+- 140 suites / 1486 tests；prebuild 四项全过；main.js 3,224,626；已部署（备份 main.js.bak-2026-12-06-E1d）

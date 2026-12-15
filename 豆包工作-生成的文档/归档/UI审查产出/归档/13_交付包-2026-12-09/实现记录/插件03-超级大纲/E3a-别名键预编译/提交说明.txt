@@ -1,0 +1,10 @@
+perf(03): 别名键正则预编译 + 记忆化（E-3a）
+
+- 基线：utils.ts:409 对 39 前缀 + 18 后缀每标题现造约 110 条 RegExp；
+  1/3/8 万标题 1,388 / 3,970 / 10,669ms；正则微基准「构造+test」559ms vs 预编译 53ms（10.6x）
+- utils.ts 新增 AliasPrefixRule / getAliasPrefixRules() / getAliasSuffixRules() 懒编译、getAliasSplitRule(separators) 缓存
+- 新增 ALIAS_MEMO_MAX=20000 + aliasMemo（key=original\normalized\autoClean\separators，满则 clear），返回值 Object.freeze
+- 新增 src/tests/alias-keys-equivalence.test.ts（旧实现抄一份做参考：固定 17×3、随机 400 组、记忆化同参同结果）
+
+改后：1/3/8 万标题 1,389→67ms、4,075→156ms、10,511→369ms（21–28x）；稳定态 4.5µs/条（原约 132µs/条）
+507 pass / 0 fail；main.js 1,060,775，DEPLOY_DONE 2 targets

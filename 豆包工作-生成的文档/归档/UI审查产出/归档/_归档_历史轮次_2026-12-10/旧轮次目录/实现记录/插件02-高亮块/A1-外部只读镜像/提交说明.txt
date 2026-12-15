@@ -1,0 +1,15 @@
+feat(02): 外部只读镜像 .hb-mirror（轨道 A-1）
+
+【核心判断】block-store 里 content 与 note 与块同层落盘，路径只 base64 不加密，直接给外部 App 读等于交出笔记正文。
+所以镜像做字段白名单投影，不做搬家；index.json 里显式写 excludes:["content","note"]。
+
+【实现】src/services/mirrorExport.ts
+- projectBlock 白名单投影；buildMirror 按 filePath 哈希分 16 片、按 id 排序、出稳定 sourceHash
+- writeMirror：sourceHash 没变零写盘；变了只重写变化的分片 + index.json
+- scheduleMirrorExport 2s 去抖，cancelScheduledMirror 供卸载清理
+- settings.mirrorExportEnabled 默认关；设置页「扫描设置」加开关；storage.saveBlockData 末尾挂去抖入口
+
+【实测】测试库真实数据：326,173 B / 342 块 → 82,936 B（25.4%），77 文件 16 片；分片内 content/note 键 0 处
+【测试】mirrorExport.test.ts 9 例；143 suites / 1503 tests；prebuild 全过；main.js 3,229,248 已部署（备份 -A1）
+
+【没做】onunload 未接 cancelScheduledMirror；首次开启不会立刻写；未加签名

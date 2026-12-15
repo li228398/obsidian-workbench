@@ -1,0 +1,11 @@
+perf(01): 视图切换兜底轮询后台跳过 + 空闲降频（E-2c）
+
+- side-switcher.ts 新增 createSwitcherPoller()：
+  ① document.hidden 时整轮跳过，不枚举 leaf、不扫 DOM（切回前台由 visibilitychange 强制补一轮）
+  ② 连续 15 轮（约 30s）无新增注入后降频，每 4 轮（8s）跑一次；有新增即回热阶段
+- registerSidebarViewSwitcher 改用该 poller；layout-change / active-leaf-change 的 120ms 防抖调用照旧、始终是热的
+- 新增 src/__tests__/e2c-switcher-poll.test.ts（4 例：后台跳过、热阶段当轮补、降频后 4 轮内兜住、新增回热）
+
+实测（jsdom 20 leaf，明确是上限）：每轮约 30.4ms，其中每 leaf 一次 getComputedStyle；
+后台场景由「每 2s 一次」变「0 次」，前台空闲由 30 次/分降至 7.5 次/分
+测试：304 suites / 3871 tests 全通过（原 303/3867）

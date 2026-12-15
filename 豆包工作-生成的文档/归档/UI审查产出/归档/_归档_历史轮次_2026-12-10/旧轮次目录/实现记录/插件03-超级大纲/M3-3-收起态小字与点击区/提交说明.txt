@@ -1,0 +1,18 @@
+P03 M3-3 浮动大纲：收起态小字与折叠按钮点击区
+
+问题：三处小字低于字号下限 —— .ftoc-flag 9px、.ftoc-time 9.5px、
+.ftoc-empty-tag 9px（规范最小档 2xs 10）；折叠按钮 .ftoc-fold 仅 15x15，
+是这片最小的点击目标。
+
+改：
+- .ftoc-flag 9 -> 10px
+- .ftoc-time 9.5 -> 10px
+- .ftoc-empty-tag 9 -> 10px
+- .ftoc-fold 15x15 -> 18x18，圆角 3 -> 4（对齐 .ftoc-more 的 18px）
+
+没碰：短横条长度阶梯、--ftoc-gap 8px、滚动浮现不透明度逻辑；
+.ftoc-h 第一份 9px 定义被第二份 11px 覆盖，未动。
+
+验证：esbuild 通过；styles.css 496,504 -> 496,505；单测 503 pass / 0 fail；
+两处部署 DEPLOY_DONE；页面内实测 9/9.5/9/15x15 -> 10/10/10/18x18。
+参考稿：P03-M3-3-收起态小字与点击区.png（2000x831）。

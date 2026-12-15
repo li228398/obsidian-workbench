@@ -1,0 +1,13 @@
+fix(03): 标题改名三档联动 + 全库统一 wikilink 锚点转义（G-4）
+
+- 改名联动：settings 布尔 relinkAskOnHeadingRename 改成 relinkOnHeadingRename（ask/auto/off）。
+  旧字段保留做迁移：false → off（当年"以后都不问"的真实效果是关闭监听），其余 → ask；
+  迁移用落盘原样数据判定，不能用已合并默认值的 settings。
+- 弹窗第三个按钮「以后都不问」改为「以后自动改」：切到 auto 后不再弹窗，只留一行结果。
+- 锚点转义统一走 src/link-escape.ts（| → \|）：收藏备注来源 / 右键复制链接 /
+  悬浮大纲复制链接与列表 / 目录生成 / 收藏备份 md。
+  备份原先用全角 ｜ 顶替，Obsidian 按标题原文解析会跳不到，而插件体检做了全半角归一
+  → 永远不报；现统一 \|，解析侧兼容历史全角备份。
+
+测试：新增 link-escape.test.ts / relink-mode.test.ts 共 7 例；03 套件 519 tests 全过，
+tsc 无错；构建 2026.12.07，DEPLOY_DONE (2 target(s))。

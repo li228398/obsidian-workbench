@@ -1,0 +1,14 @@
+feat(03): 文档内重复标记改双实线下划线（H-1）
+
+文档内样式轨第 1 件。重复标题的正文标记从 1px 琥珀波浪下划线改为双实线下划线：
+14px 编辑器里波浪被行高压成毛边、20px 阅读视图更糊，双实线两笔平行、离字 0.22em，
+与中文粗笔画和下一行都不打架；与收藏（虚线 + ⋯）形态仍完全不同，撞行不糊。
+
+- styles.css：.hdd-dup-wave text-decoration-style wavy -> double；
+  淡档由 0.5px/opacity.55 改 1px/opacity.5（双实线无 0.5px 档，两根发丝在 1x 屏糊成一根）；
+  注释重写形态选择理由；类名保留 .hdd-dup-wave 不重命名
+- duplicate-heading-mark.ts / -core.ts / main.ts / settings.ts：文案由"波浪线"改"双实线"
+- tests/index.ts：形态断言改为 double
+
+验证：512 单测全过；tsc 无错；构建 + 双 target 部署完成。
+参考稿：图集\P03-文档内-双实线落版.png（真实 styles.css 抽取，14px / 20px / 三档）

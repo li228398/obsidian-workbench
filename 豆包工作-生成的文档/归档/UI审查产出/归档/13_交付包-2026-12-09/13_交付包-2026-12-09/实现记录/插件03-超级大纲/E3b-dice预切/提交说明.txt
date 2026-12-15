@@ -1,0 +1,15 @@
+perf(03): 相似聚类 dice 改预切 bigram + token 复用（E-3b）
+
+- utils.ts 新增 bigramsOf() 与 diceFromBigrams(a,b,setA,setB)，diceCoefficient 改为薄封装，语义不变
+- heading-index.ts buildSimilarGroups：同一标题会和几十上百个候选配对，原实现每对内部重切两遍 bigram；
+  现在按 bucket 预切一次（bucket 内标题互不相同、不同 bucket 不互比，语义完全等价）
+- buildCandidatePairs：tokensOf(t) 原来每标题调两次（建倒排 + 收候选），改为一次复用
+- 新增 src/tests/dice-bigram-equivalence.test.ts（固定用例 + 500 组随机对拍，差值恒为 0）并在 tests/index.ts 注册
+- 顺带修 src/tests/alias-keys-equivalence.test.ts 的 assert 导入（node:assert/strict 默认导入过不了 typecheck）
+
+实测（bench-dice-after.cjs，真实导出函数，同一套合成标题）：
+  300 标题 / 11,180 对：17.1 → 4.0ms（4.3x）
+  1500 标题 / 88,170 对：72.8 → 11.6ms（6.3x）
+  5000 标题 / 396,760 对：267.8 → 67.9ms（3.9x）
+  命中 1432/1432 一致，最大差值 0
+测试：509 pass / 0 fail（原 507）；typecheck 干净；main.js 1,060,951，DEPLOY_DONE 2 targets

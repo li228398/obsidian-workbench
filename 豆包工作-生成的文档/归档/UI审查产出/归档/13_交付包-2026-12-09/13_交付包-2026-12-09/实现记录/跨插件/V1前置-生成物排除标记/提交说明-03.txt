@@ -1,0 +1,15 @@
+feat(03): 排除插件生成物（hb-generated），判据从「收藏备份」扩为「插件生成物」
+
+背景：高亮块的成文/成书产物带机器排出来的 `## 01 主题 · 首句` 小标题与成片嵌入，
+重复标题索引与链接体检照单全收——同一主题出现在两篇成书里就报重复，越用越吵。
+
+改动：backup-md.ts 新增 EXTERNAL_GENERATED_KEY = "hb-generated"；
+isBookmarkBackupCache → isPluginGeneratedCache：先认自身 outline-bookmark-backup，
+再认 hb-generated（true / "true" / 非空字符串；"" 与纯空白不算）；旧名保留为别名。
+8 个调用点全部改名（author-normalize-modal / book-skeleton-modal / heading-index×3 /
+heading-relink / health-service / link-health-scan×2 / link-health-view /
+meaningless-links-scan×2）——「跳过备份」与「跳过生成物」必须是同一套判据，
+否则迟早漏一处，又变成越用越吵。
+
+测试：新增 1 例（备份/生成物都跳、普通笔记不跳、空值不算），528 tests 全绿；
+构建 main.js 1,076,955，已部署（2 targets）。

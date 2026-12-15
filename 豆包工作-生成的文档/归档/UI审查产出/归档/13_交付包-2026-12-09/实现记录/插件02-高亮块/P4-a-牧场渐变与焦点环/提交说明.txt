@@ -1,0 +1,24 @@
+P4-a 牧场分区竖条、焦点环与四季渐变转暖
+
+只改颜色字面量，不动布局、间距与逻辑。
+
+分区竖条（.fm-section::before，牧场首页第一眼的颜色）
+- 牧场 #7cb8d8→#5a9fd8 → #8aa87f→#6f8f66（麦绿，与 --hb-eco-leaf 同族）
+- 渔场 #7cb8d8→#4a8ab0 → #7f9fa4→#5d7f86（灰青：保留「水域」读感，只降饱和）
+- 待办 #9a90d8→#8f6fd0 → #c0a066→#a8823c（土黄）
+- 工坊 #b890d0→#a66fd8 → #b8795a→#9c5a3a（砖红）
+- 计划 #8b92d8→#7b82d6 → #c19a63→#a87c4a（赭）
+
+焦点环（五处：fm-input / bb__dir-input / fm-chip.active / fm-stage.active / fm-selcard.on）
+- 边框已是 var(--interactive-accent)，光圈却还是天蓝 rgba(14,165,233)/rgba(56,189,248)
+- 统一为 color-mix(in srgb, var(--interactive-accent) N%, transparent)（20/22/25%）
+
+四季渐变
+- 秋 rgba(251,146,60,.28)→rgba(168,85,247,.16) 紫 → rgba(140,79,40,.16) 赭
+- 春 尾部天蓝 → 麦绿 rgba(111,143,102,.18)；冬（冷蓝）与夏（黄绿）保留语义
+
+单点
+- 卡顶「已选」accent rgba(14,165,233,.55) → rgba(201,120,60,.55)
+- 问题台「未答」#4a8ab0 → #8a8072（暖灰，与「已答」绿、「失效」黄同组）
+
+main.js 3,187,991 → 3,188,286；styles.css 未变。

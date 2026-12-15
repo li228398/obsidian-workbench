@@ -1,0 +1,16 @@
+feat(02): 成书 2.0 —— 顺序可调、带目录与脚注来源
+
+与「一键成文」分工明确：那边是素材汇总（按主题/日期自动分组，顺序不可改），
+这边是排一篇稿子（顺序由人定，可上移下移、可剔块，带目录与来源）。
+
+- composeService：抽出 writeWorkshopNote 复用落盘（工坊目录 + 重名递增）；
+  新增 ComposeBookOptions / bookItemLabel / buildBookMarkdown / createBookFile。
+  buildBookMarkdown 为纯函数且不排序，预览与落盘共用同一份。
+- ComposeBookModal：书名、顺序列表（↑↓✕）、小标题/目录/摘录/脚注四开关、实时预览。
+- BatchActionBar：多选条新增「成书」，紧随「一键成文」。
+- FileBrowseView：挂 bookOpen 状态与弹窗，生成后清空选中。
+- 测试：composeBook.test.ts 21 例；全量 146 suites / 1542 tests 全绿。
+- 构建：main.js 3,249,282（+8,538），prebuild 四项检查通过；已部署测试库。
+
+仍不复制正文：嵌入 ![[file#^id]] + 摘录，原文改动后成书跟着变。
+目录仅在 ≥3 块时生成；来源默认脚注。

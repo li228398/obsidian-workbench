@@ -1,0 +1,37 @@
+P02 C-2 卡片「已脱锚」态
+
+一、问题
+卡片原来只有「源文件不在了」才灰显；文件还在、callout 头或锚点被手动删掉的块依旧鲜亮，
+点进去才发现跳不动（C-1 才给它补的提示）。
+
+二、新增 services/blockValidity.ts
+三态：no-file / no-anchor（新）/ ok。
+判据复用 anchorGuard.findOwnedAnchor（严格 > ^id + 同层 callout 头），与扫描判删、
+写回闸门、跳转定位同一口径。
+性能：按文件 mtime 缓存行数组（N 张卡只读一次盘），结果按 path#id#mtime 缓存；
+读不到内容或新建 8 秒内一律当正常，不误伤。
+
+三、卡片三态
+已脱锚：琥珀横幅 + opacity .82（内容仍可复制），按钮「定位」；
+已失效：原错误色横幅 + opacity .55 + 灰度，按钮「从列表移除」。
+
+四、顺手修掉既有布局 bug
+卡片根是 display:flex 一行，横幅作为第三个直接子元素会被挤成竖条、正文顶到右边
+（原有「已失效」横幅一直是这个状态）。改为有横幅时根节点 flex-wrap:wrap，
+横幅 flex:0 0 100%，按钮 flexShrink:0/nowrap。
+
+验证：tsc 通过；新增 9 例（含 mtime 缓存命中、宽限期、读失败不判死）；
+137 suites / 1466 tests 全绿；main.js 3,220,403；测试库已部署（旧包 main.js.bak-2026-12-06-C2）。
+参考稿：打包交付\02_高亮块-highlight-blocks\图集\P02-C2-卡片三态-脱锚.png
+--- 返工 C-2b（2055da7f）---
+C-2b: 卡片横幅/左侧色条布局修正（实测驱动）
+实测两处：横幅 338 宽溢出卡片 20px（flex-basis:100% 按 content-box 算）；
+色条被横幅挤到第二行只覆盖下半截，看着像画在卡片里。
+改：横幅 flex:0 0 auto + width:calc(100% - 4px) + margin-left:4px + border-box；
+色条改绝对定位贯通整卡；正文 padding-left:4；失效文案去 emoji 缩短。
+复测：横幅 25..339 落在卡片内缘，色条全高 111.2。
+--- 返工 C-2c（1360ee4f）---
+C-2c: 横幅文案与正文左缘对齐
+参考稿漏了 .hb-card-body{padding:16px}，图上看着文字贴色条；产品里另有 6px 错位
+（正文 4+16=20，横幅 4+10=14）。横幅左内距 10→16，两处同步。
+复测：bannerTextLeft == titleLeft（396/728），正文距色条 16px。

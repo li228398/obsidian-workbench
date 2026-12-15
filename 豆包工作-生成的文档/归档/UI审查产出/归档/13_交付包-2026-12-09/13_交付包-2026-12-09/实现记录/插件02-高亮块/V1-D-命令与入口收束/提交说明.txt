@@ -1,0 +1,23 @@
+feat(02): 命令与入口收束（B 档）—— 50 条命令统一「动作 · 对象」，四入口今日/记忆/工坊/档案
+
+用户拍板 B 档：统一前缀 + 合并 6 条真重复，id 能不动就不动；四入口同批重排。
+
+命令（56 → 50）：
+- 全部改成「动作 · 对象」（打开 / 切换 / 采集 / 整理 / 复习 / 导出 / 维护），
+  如「导出 · 高亮块」「维护 · 清理幽灵块」「打开 · 统计报告」。命令面板按名排序自动成簇。
+- 合并 6 条：verify-current→check-and-fix-current（后者是超集）、
+  open-sidebar / close-sidebar→toggle-sidebar、open-lighthouse→toggle-lighthouse、
+  open-lighthouse-modal（自标旧版）删除、complete-multiselect→mark-start（智能两步）。
+- Mod+Shift+Enter 从 complete-multiselect 迁到合并后的「多段选择（标记 / 完成）」，热键不丢。
+- 同步清理 COMMAND_GROUP_DICT 与 MODAL_COMMAND_IDS 里已删的 id。
+
+四入口：
+- 新增 components/entryGroups.ts 作单一数据源（今日 / 记忆 / 工坊 / 档案，共 23 项）。
+- 导航壳「☰ 模块菜单」从 13 行平铺改为四组；今日工作台标题下加四个胶囊按钮。
+- 14 个主视图 + 写作台 + 灯塔全部可达（测试用 Proxy 记录方法访问来钉）。
+
+测试：entryGroups 6 例；commandNaming 阈值 55→50；全量 150 suites / 1568 tests。
+构建：main.js 3,251,503、styles.css 466,901；prebuild 四项通过；已部署测试库。
+
+踩坑：reg 块有 4 空格缩进的错版，按缩进切块会吞块 → 改花括号配平后重来；
+测试替身 Menu 缺 setDisabled/showAtPosition → 能力判断兜底，不给 mock 打补丁。

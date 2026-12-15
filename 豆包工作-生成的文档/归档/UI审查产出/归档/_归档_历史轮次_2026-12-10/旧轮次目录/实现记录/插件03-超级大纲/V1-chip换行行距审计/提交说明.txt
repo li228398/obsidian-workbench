@@ -1,0 +1,6 @@
+V1: chip 行换行行距审计（4~5px → 6px）
+
+- 全库扫 flex-wrap + gap<=5 的容器共 22 处，5 处会换行的修为 6px
+- .hd-elog-datepresets 4→6；.hdd-board-filters 5→6/8；.hdd-hc-metric-chips 4→6
+- .paste-confirm-list 5→6；.merge-colored-legend 4/12→6/12
+- 行内基线的 17 处判定不改（不换行）

@@ -1,0 +1,20 @@
+fix(02): 导出产物改真 callout、JSON 字段补齐、镜像空态清幽灵分片（G-5）
+
+必修① Markdown 导出兑现「保持格式」：
+- ExportModal 复用 blockToCallout() 产出 > [!highlight-主题] callout，正文逐行 > 前缀，
+  正文中的 ``` 围栏 / 空行 / === 不再撑破结构；文案与产物一致
+- blockToCallout 新增 opts.anchor（默认 true）；导出传 false 去掉 ^hl-id，
+  避免同一 id 粘回库内撞锚点、扫描互相指错
+
+必修② 转义与缺值：
+- 纯文本分隔线按需加长到正文中不存在的长度
+- createdAt 缺值写「未知」，不再出现 Invalid Date
+- JSON 从 9 键补到 15 键：title / note / theme / updatedAt / isFavorite / userRating
+
+必修③ .hb-mirror 只写不删：
+- 块整体清空且盘上已有镜像时写空 index（blockCount 0 / files [] / checksums {}）并删旧分片
+- 某文件被删空时只删它那片；MirrorSink 新增可选 remove/list，缺省则跳过清理
+- 空库且无镜像仍不建目录；MirrorWriteResult 新增 removedShards
+
+测试：mirrorExport 空态 2 例 + 单文件删空 1 例，callout 导出 2 例；
+144 suites / 1518 tests 全过；typecheck + 零引用/禁词/裸全局护栏通过；版本 2026.12.07

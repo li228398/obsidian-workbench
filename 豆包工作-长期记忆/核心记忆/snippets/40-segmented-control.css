@@ -1,0 +1,117 @@
+/* ============================================================
+   分段控件 · 双生视图切换（跨插件复用片段 40）
+   ------------------------------------------------------------
+   真源：超级大纲 `src/styles.css` L17976（底座）+ 文件末「批44 · 双生视图切换收进卡头」块，
+        提交号见 README「真源」。JS 出口：`src/design/kit.ts` 的 `segment()` / `setSegmentValue()`。
+
+   它解决的问题
+   ------------
+   同一个视图里有两种（或三种）**看法**：按作者 / 按领域 / 按日期，书籍总览 / 当前书，
+   生态 / 成就，清单 / 画廊……如果每一种都做成一颗按钮塞进头部操作区，
+   操作区会膨胀到把标题挤没，而且用户分不清「按钮=动作」还是「按钮=现在看的是哪种」。
+
+   所以它是一条**分段控件**：整组一个语义，段内只有一个当前项。
+   读起来是「我正在看哪一种」，不是一个待点的动作。
+
+   两档
+   ----
+   · 默认档（.hd-seg）          铺满工具条一行：width:100% / max-width:340px / 高 26。
+   · 紧凑档（.hd-seg--inline）   进头部卡 lead 位：宽自适应 / 高 24 / 整组 12% 灰底圆角，
+                                 当前段实底反白。与普通按钮（高 26、有图标、无底）明确区分。
+
+   结构（JS 侧由 kit.segment() 生成，不要手搭）
+   -------------------------------------------
+   <div class="hd-seg hd-seg--inline" role="group" aria-label="分组维度">
+     <button class="hd-seg-btn is-active" aria-pressed="true"  data-seg-id="author">作者</button>
+     <button class="hd-seg-btn"           aria-pressed="false" data-seg-id="domain">领域</button>
+   </div>
+
+   三条硬规矩
+   ----------
+   1. 一段 = 一个 id，不要用文字当 id 匹配（改文案就断）。
+   2. 只换值不换结构时调 setSegmentValue(组元素, id)，别重建 DOM —— 重建会丢焦点。
+   3. 分段控件不是按钮：不要给它 `hd-btn`，也不要给它图标（图标会让它看起来像动作）。
+   ============================================================ */
+
+/* ── 底座：铺满工具条一行 ── */
+.hd-seg {
+    display: flex;
+    width: 100%;
+    max-width: 340px;
+    height: 26px;
+    border: 1px solid var(--ds-c-line-soft);
+    border-radius: var(--ds-r-2);
+    overflow: hidden;
+}
+.hd-seg-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-family: var(--ds-ff-body);
+    font-size: var(--ds-fs-meta);
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.hd-seg-btn + .hd-seg-btn { border-left: 1px solid var(--ds-c-line-soft); }
+.hd-seg-btn:hover { color: var(--text-normal); }
+.hd-seg-btn.is-active {
+    background: color-mix(in srgb, var(--hd-blue, #6B8CA8) 84%, transparent);
+    color: #FFFFFF;
+    font-weight: 700;
+}
+.hd-seg-btn.is-active:hover { color: #FFFFFF; }
+.hd-seg-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--hd-blue, #6B8CA8) 55%, transparent);
+    outline-offset: -2px;
+}
+
+/* ── 紧凑档：进头部卡 lead 位（恒在，不随卡片收起） ── */
+.hd-seg--inline {
+    width: auto;
+    max-width: none;
+    height: 24px;
+    padding: 2px;
+    border: 0;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text-normal) 12%, transparent);
+    box-sizing: border-box;
+}
+.hd-seg--inline .hd-seg-btn {
+    flex: 0 0 auto;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: var(--ds-fs-meta);
+    line-height: 20px;
+    color: var(--text-muted);
+}
+.hd-seg--inline .hd-seg-btn + .hd-seg-btn {
+    border-left: 1px solid color-mix(in srgb, var(--text-normal) 12%, transparent);
+}
+.hd-seg--inline .hd-seg-btn.is-active {
+    background: var(--ds-c-accent-deep);
+    color: #FFFFFF;
+    font-weight: 600;
+    border-left-color: transparent;
+}
+.hd-seg--inline .hd-seg-btn.is-active:hover { color: #FFFFFF; }
+.hd-hcard-lead .hd-seg--inline { margin-right: 4px; }
+.hd-hcard-head .hd-hcard-lead { flex: 0 0 auto; }
+
+/* 注：移动端命中高度沿用真源既有规则 `body.is-mobile .hd-seg`（styles.css L8077），
+   本片段不重复声明，避免两处各写一遍尺寸。 */

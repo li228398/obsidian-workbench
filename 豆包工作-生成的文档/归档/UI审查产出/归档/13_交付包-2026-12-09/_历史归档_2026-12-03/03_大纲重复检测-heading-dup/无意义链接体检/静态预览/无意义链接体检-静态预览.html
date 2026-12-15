@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无意义链接体检 · 超级大纲 · 静态 UI 预览（只读样稿）· 夏蓝白系</title>
+<style>
+:root{
+  --text-normal:#2b3238; --text-muted:#5f6b73; --text-faint:#8b98a1;
+  --background-primary:#f7fafb; --background-secondary:#eef3f5;
+  --background-modifier-border:#dde5ea; --background-modifier-hover:#e8eff2;
+  --interactive-accent:#6b8ca8; --text-on-accent:#fff;
+  --summer-main:#6b8ca8; --summer-deep:#4f7490;
+  --summer-lilac:#8fa8c4; --summer-mist:#9aa5ad; --summer-ice:#6fa8a0; --summer-ash:#c3d2dc;
+  --warn:#b8624f;
+  --radius-m:10px; --radius-lg:14px; --shadow-s:0 1px 3px rgba(60,90,110,.10);
+  --space-md:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f3f6f8;color:var(--text-normal);padding:24px}
+.icon{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-md)}
+.card{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-s);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:9px;padding:12px 14px}
+.card-head .htitle{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--summer-deep)}
+.card-head .summary{font-size:10.5px;color:var(--text-faint);margin-top:2px}
+.head-acts{margin-left:auto;display:flex;gap:7px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border:1px solid var(--background-modifier-border);background:var(--background-secondary);border-radius:8px;font-size:11.5px;color:var(--text-muted);cursor:pointer}
+.btn.cta{background:var(--interactive-accent);color:var(--text-on-accent);border-color:var(--interactive-accent);font-weight:600}
+.card-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.desc{font-size:11px;color:var(--text-muted);line-height:1.6}
+.search-box{display:flex;gap:7px;align-items:center;background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:9px;padding:0 10px;height:32px;color:var(--text-faint)}
+.search-box input{flex:1;border:0;background:transparent;outline:none;font-size:12px;color:var(--text-normal)}
+.group{border:1px solid var(--background-modifier-border);border-radius:var(--radius-lg);background:var(--background-primary);overflow:hidden}
+.group-head{display:flex;align-items:center;gap:8px;padding:10px 13px}
+.group-head .gh-title{font-size:12px;font-weight:700}
+.group-head .gh-hint{font-size:10.5px;color:var(--text-faint)}
+.group-head .gh-count{margin-left:auto;font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.group-head .bulk{height:27px;padding:0 10px;border:1px solid var(--summer-lilac);background:color-mix(in srgb,var(--summer-main) 10%,transparent);color:var(--summer-deep);border-radius:8px;font-size:11px;cursor:pointer}
+.g-deadlink .gh-title{color:var(--summer-deep)}
+.g-pageref .gh-title{color:var(--summer-mist)}
+.g-suspect .gh-title{color:var(--summer-ice)}
+.group-body{display:flex;flex-direction:column;gap:8px;padding:0 13px 12px}
+.issue{border:1px solid var(--background-modifier-border);border-radius:var(--radius-m);background:var(--background-secondary);padding:10px 12px}
+.issue .row{display:flex;gap:8px;align-items:center}
+.check{width:15px;height:15px;border:1.5px solid var(--summer-lilac);border-radius:4px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--summer-deep);background:var(--background-secondary)}
+.check.on{background:var(--interactive-accent);border-color:var(--interactive-accent);color:var(--text-on-accent)}
+.issue .link-text{flex:1;font-size:12.5px;min-width:0}
+.issue .link-target{font-size:10.5px;color:var(--text-faint)}
+.issue .src{font-size:10.5px;color:var(--text-faint);margin-top:5px}
+.issue .actions{display:flex;gap:7px;margin-top:8px}
+.mini{height:27px;padding:0 10px;border:1px solid var(--background-modifier-border);background:var(--background-primary);border-radius:8px;font-size:11px;color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.footer .note{font-size:10.5px;color:var(--text-faint);margin-left:auto}
+.empty{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;padding:30px 16px;background:var(--background-primary);border:1px dashed var(--background-modifier-border);border-radius:var(--radius-lg)}
+.empty .et{font-size:12.5px;font-weight:600;color:var(--text-muted)}
+.empty .eh{font-size:11px;color:var(--text-faint)}
+@media (max-width:640px){body{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="htitle"><svg class="icon" viewBox="0 0 24 24" style="color:var(--summer-main)"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>无意义链接</div>
+        <div class="summary">扫描 128 篇 · 需修 7 · 无害 4 · 已忽略 2 · 用时 0.8s</div>
+      </div>
+      <div class="head-acts">
+        <button class="btn cta"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>重新扫描</button>
+        <button class="btn">标题锚点</button>
+        <button class="btn icon-only">⋯</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="desc">检查 [文字](目标) 里目标无效的链接。页码 / 卷次引用多为摘录复制残留，默认算无害项、不计入需修。</div>
+      <div class="search-box">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" placeholder="筛选：笔记名 / 链接文字 / 目标…">
+      </div>
+    </div>
+  </div>
+
+  <div class="group g-deadlink">
+    <div class="group-head">
+      <span class="gh-title">死链</span>
+      <span class="gh-hint">目标无效，可批量清理</span>
+      <button class="bulk">全选修复</button>
+      <span class="gh-count">3</span>
+    </div>
+    <div class="group-body">
+      <div class="issue">
+        <div class="row">
+          <span class="check on"></span>
+          <span class="link-text">旧版参考资料</span>
+          <span class="link-target">→ javascript:void(0)</span>
+        </div>
+        <div class="src">归档/旧文.md · 第 4 行</div>
+        <div class="actions"><button class="mini">打开源笔记</button><button class="mini">忽略</button></div>
+      </div>
+      <div class="issue">
+        <div class="row">
+          <span class="check on"></span>
+          <span class="link-text">附录链接</span>
+          <span class="link-target">→ 不存在的目标</span>
+        </div>
+        <div class="src">项目/调研.md · 第 18 行</div>
+        <div class="actions"><button class="mini">打开源笔记</button><button class="mini">忽略</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group g-pageref">
+    <div class="group-head">
+      <span class="gh-title">页码引用</span>
+      <span class="gh-hint">摘录残留，默认无害</span>
+      <span class="gh-count">2</span>
+    </div>
+    <div class="group-body">
+      <div class="issue">
+        <div class="row">
+          <span class="check"></span>
+          <span class="link-text">原文页码</span>
+          <span class="link-target">→ P.159</span>
+        </div>
+        <div class="src">笔记/方法论.md · 第 22 行</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group g-suspect">
+    <div class="group-head">
+      <span class="gh-title">疑似空标签</span>
+      <span class="gh-hint">链接文字为空或仅符号</span>
+      <span class="gh-count">2</span>
+    </div>
+    <div class="group-body">
+      <div class="issue">
+        <div class="row">
+          <span class="check on"></span>
+          <span class="link-text">（空文字链接）</span>
+          <span class="link-target">→ 待补标题</span>
+        </div>
+        <div class="src">笔记/草稿.md · 第 9 行</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn cta">应用修复（7 处）</button>
+    <button class="btn">撤销上一批</button>
+    <span class="note">改前已整篇备份，可整批还原</span>
+  </div>
+
+  <div class="empty">
+    <div class="et">当前筛选条件下没有条目</div>
+    <div class="eh">调整筛选词，或重新扫描全库链接。</div>
+  </div>
+
+</div>
+</body>
+</html>

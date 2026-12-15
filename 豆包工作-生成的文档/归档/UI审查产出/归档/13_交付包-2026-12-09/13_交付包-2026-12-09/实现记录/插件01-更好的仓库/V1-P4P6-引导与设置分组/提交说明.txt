@@ -1,0 +1,25 @@
+feat(01): V1-P4 三步上手可点 + P6 设置页高级折叠
+
+先量：设置页 2026-11-17 已做过 17 分区 → 7 组两级分区（带跨组搜索与恢复默认），
+所以"分组"本身不用重做；没过线的是验收另一条「首屏设置项 <15」——
+默认分区「追踪与后端」实测 20 项，其中约一半是预算/阈值/自动探测，装好就不动，
+却把常用项挤到下面。上手引导原是静态三行说明，读完还得自己去命令面板找命令。
+
+P6：新增 src/ui/settings-advanced.ts 的 collapseAdvancedSettings(body, names, title)——
+分区渲染完后按 .setting-item-name 完整文本把命中项移进默认收起的 <details class="vc-set-adv">，
+汇总条写「高级（一般不用改）· N 项」。不重写 17 个 render 函数（各自带联动逻辑），
+只是改变可见性：控件一个不少、事件监听不动。收进 10 项预算/阈值/自动探测；
+刻意不收后端策略/基线模式/忽略文件夹/排除标签/近似重复开关等决定项。
+折叠块插在第一个命中项位置，零命中返回 null 不留空壳。首屏 20 → 10 项 + 1 行折叠条。
+
+P4：GETTING_STARTED_STEPS 三步各带按钮，统一走 executeCommandById("vault-changelog:"+id)：
+① 重建基线 rebuild-baseline ② 打开变更日志 open-changelog-log ③ 按日期看大纲 open-outline-by-date；
+找不到命令给一次 Notice。底下一行保留「变动/快照/时间胶囊」术语表。
+仍不做分步教程弹窗——01 早先判断「教程用一次就烦」，这里只把说明变按钮。
+
+验证：typecheck 通过；新增 settings-advanced.test.ts 8 例（jsdom：折叠行为 + 命令 id 真实存在 +
+真接线 + 高级清单不含核心项）；全量 308 suites / 3906 tests 全绿（原 307/3898）；
+main.js 2,392,206、styles.css 1,013,866；_deploy.ps1 BUILD_GATE_OK + DEPLOYED ×2。
+
+踩坑：styles.css 的「设计令牌护栏」明确禁止 --vc-fs-sm（11.5px 已并入 md），
+第一版用了它被拦下 2 例，改 var(--vc-fs-md) 后全绿。

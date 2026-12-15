@@ -1,0 +1,203 @@
+{
+  "src/core/tokens/tokens.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/ai-search-view.css": {
+    "count": 57
+  },
+  "src/modules/changelog/ports/01/block-ops.css": {
+    "count": 3
+  },
+  "src/modules/changelog/ports/01/bookshelf-view.css": {
+    "count": 39
+  },
+  "src/modules/changelog/ports/01/calendar-view.css": {
+    "count": 16
+  },
+  "src/modules/changelog/ports/01/capture-inbox-view.css": {
+    "count": 6
+  },
+  "src/modules/changelog/ports/01/card-workspace-view.css": {
+    "count": 15
+  },
+  "src/modules/changelog/ports/01/change-ruler.css": {
+    "count": 2
+  },
+  "src/modules/changelog/ports/01/changelog-dashboard-view.css": {
+    "count": 21
+  },
+  "src/modules/changelog/ports/01/changelog-explorer-view.css": {
+    "count": 9
+  },
+  "src/modules/changelog/ports/01/changelog-panel-view.css": {
+    "count": 6
+  },
+  "src/modules/changelog/ports/01/channel-view.css": {
+    "count": 6
+  },
+  "src/modules/changelog/ports/01/components.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/doc-dup-decor.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/doc-dup-view.css": {
+    "count": 9
+  },
+  "src/modules/changelog/ports/01/export-preview.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/export-range-modal.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/file-explorer-enhance.css": {
+    "count": 1
+  },
+  "src/modules/changelog/ports/01/home-view.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/incomplete-notes-view.css": {
+    "count": 13
+  },
+  "src/modules/changelog/ports/01/knowledge-map-view.css": {
+    "count": 15
+  },
+  "src/modules/changelog/ports/01/linter.css": {
+    "count": 2
+  },
+  "src/modules/changelog/ports/01/outline-by-date-view.css": {
+    "count": 12
+  },
+  "src/modules/changelog/ports/01/property-tree-view.css": {
+    "count": 9
+  },
+  "src/modules/changelog/ports/01/reading-calendar-view.css": {
+    "count": 3
+  },
+  "src/modules/changelog/ports/01/reading-profile-view.css": {
+    "count": 9
+  },
+  "src/modules/changelog/ports/01/staging-view.css": {
+    "count": 10
+  },
+  "src/modules/changelog/ports/01/sync-refs-view.css": {
+    "count": 18
+  },
+  "src/modules/changelog/ports/01/tag-tree-view.css": {
+    "count": 8
+  },
+  "src/modules/changelog/ports/01/task-center-view.css": {
+    "count": 27
+  },
+  "src/modules/changelog/ports/01/task-list.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/underline-style.css": {
+    "count": 0
+  },
+  "src/modules/changelog/ports/01/underline-view.css": {
+    "count": 0
+  },
+  "src/modules/knowledge/modals/diagnostic-modal.css": {
+    "count": 3
+  },
+  "src/modules/knowledge/modals/frontline-modal.css": {
+    "count": 8
+  },
+  "src/modules/knowledge/modals/inbox-modal.css": {
+    "count": 9
+  },
+  "src/modules/knowledge/modals/selfcheck-modal.css": {
+    "count": 0
+  },
+  "src/modules/knowledge/modals/stream-strata-modal.css": {
+    "count": 20
+  },
+  "src/modules/knowledge/modals/topography-modal.css": {
+    "count": 21
+  },
+  "src/modules/knowledge/ports/02/BrowseView.css": {
+    "count": 8
+  },
+  "src/modules/knowledge/ports/02/FieldManorView.css": {
+    "count": 1
+  },
+  "src/modules/knowledge/ports/02/FlomoView.css": {
+    "count": 6
+  },
+  "src/modules/knowledge/ports/02/FriendView.css": {
+    "count": 0
+  },
+  "src/modules/knowledge/ports/02/GrowthTrajectoryView.css": {
+    "count": 40
+  },
+  "src/modules/knowledge/ports/02/HealthCenterView.css": {
+    "count": 0
+  },
+  "src/modules/knowledge/ports/02/LighthouseSidebarView.css": {
+    "count": 0
+  },
+  "src/modules/knowledge/ports/02/MemoryEcoView.css": {
+    "count": 48
+  },
+  "src/modules/knowledge/ports/02/MineView.css": {
+    "count": 20
+  },
+  "src/modules/knowledge/ports/02/RecycleBinView.css": {
+    "count": 1
+  },
+  "src/modules/knowledge/ports/02/ReferenceManagerView.css": {
+    "count": 2
+  },
+  "src/modules/knowledge/ports/02/SidebarView.css": {
+    "count": 0
+  },
+  "src/modules/knowledge/ports/02/StarMapView.css": {
+    "count": 13
+  },
+  "src/modules/knowledge/ports/02/StatsView.css": {
+    "count": 4
+  },
+  "src/modules/knowledge/ports/02/WritingDeskView.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/author-summary-view.css": {
+    "count": 2
+  },
+  "src/modules/outline/ports/03/book-entry-view.css": {
+    "count": 2
+  },
+  "src/modules/outline/ports/03/bookmark-view.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/editor-marks.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/folder-outline-view.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/link-health-view.css": {
+    "count": 3
+  },
+  "src/modules/outline/ports/03/meaningless-link-view.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/merge-exporter.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/outline-board-view.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/task-view.css": {
+    "count": 0
+  },
+  "src/modules/outline/ports/03/undo-notice.css": {
+    "count": 1
+  },
+  "src/styles/nav.css": {
+    "count": 6
+  },
+  "src/styles/views.css": {
+    "count": 1
+  }
+}

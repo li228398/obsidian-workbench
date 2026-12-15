@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>白模 · 列表与条目</title>
+<style>
+:root{
+  --bg:#F2F2EF; --surface:#FFFFFF; --line:#DCDAD3; --line-soft:#EAE8E1;
+  --ink:#262624; --ink-2:#6B6B66; --ink-3:#9A9A93;
+  --ph:#E9E7E0; --ph-2:#F1EFE9;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:20px;margin:0 0 6px;font-weight:650}
+.sub{color:var(--ink-3);font-size:12px;margin-bottom:24px}
+h2{font-size:14px;font-weight:650;margin:30px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.note{font-size:11px;color:var(--ink-3);margin-top:10px;line-height:1.6}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--ink-3);border:1px dashed var(--line);border-radius:5px;padding:1px 6px}
+
+/* 条目 */
+.item{display:flex;gap:10px;align-items:flex-start}
+.item .ic{width:16px;height:16px;border-radius:5px;background:var(--ph);margin-top:2px;flex:0 0 auto}
+.item .body{flex:1;min-width:0}
+.item .title{font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{font-size:11px;color:var(--ink-3);margin-top:2px}
+.item .num{font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-2);align-self:flex-start;white-space:nowrap}
+.badge-num{flex:0 0 3.2em;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;background:var(--ph);border-radius:5px;padding:1px 0}
+.badge-text{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--ink-2);white-space:nowrap}
+.dense{padding:6px 8px}
+.comfort{padding:10px 12px}
+.loose{padding:12px 14px}
+.group{border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.group .ghead{padding:10px 12px 0;font-size:12px;font-weight:600;color:var(--ink-2)}
+.group .gbody{padding:6px 12px 10px;display:flex;flex-direction:column;gap:8px}
+.flat{display:flex;flex-direction:column;gap:8px}
+
+/* 按钮 */
+.btn{height:26px;padding:0 10px;border-radius:6px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+.btn.secondary{background:transparent;border:1px solid transparent;color:var(--ink-2)}
+.btn.icon{width:26px;height:26px;justify-content:center;border:1px solid var(--line);border-radius:6px;color:var(--ink-3)}
+.btnrow{display:flex;gap:8px;align-items:center}
+
+/* 指标带 */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);background:var(--ph-2);border-radius:10px;padding:10px 4px}
+.strip .stat{text-align:center}
+.strip .stat .n{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.strip .stat .l{font-size:10px;color:var(--ink-3)}
+.strip .stat + .stat{border-left:1px solid var(--line-soft)}
+
+/* 空态 */
+.empty{border:1px dashed var(--line);border-radius:10px;padding:24px 16px;text-align:center;color:var(--ink-3)}
+.empty .big{width:24px;height:24px;border-radius:6px;background:var(--ph);margin:0 auto 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>白模 · 列表与条目</h1>
+  <p class="sub">灰度骨架：条目默认不画框，靠内距 + hover 表达；同质条目裸堆叠，异质条目才用卡。口径：列表条目设计口径、24 号 §三/§四。</p>
+
+  <h2>1 · 容器两型</h2>
+  <div class="grid">
+    <div>
+      <div class="group">
+        <div class="ghead">分组卡 · 一组同类内容</div>
+        <div class="gbody">
+          <div class="item comfort"><span class="ic"></span><div class="body"><div class="title">条目标题（一行省略号）</div><div class="meta">时间 · 规模 · 状态</div></div><span class="num">128</span></div>
+          <div class="item comfort"><span class="ic"></span><div class="body"><div class="title">另一条目标题</div><div class="meta">元信息三段以内</div></div><span class="num">12</span></div>
+        </div>
+      </div>
+      <p class="note">白卡 + 圆角 10 + 1px 边框 + 双层投影；组头在卡内，组间 8–10px。</p>
+    </div>
+    <div>
+      <div class="flat panel" style="border-style:dashed">
+        <div class="item comfort"><span class="ic"></span><div class="body"><div class="title">裸堆叠 · 无框</div><div class="meta">靠间距与 hover 表达分组</div></div><span class="num">5</span></div>
+        <div class="item comfort"><span class="ic"></span><div class="body"><div class="title">同质条目用这个</div><div class="meta">不每条加框，避免一屏全是线</div></div><span class="num">3</span></div>
+      </div>
+      <p class="note">树形强缩进、虚拟滚动长列表、空/单条、&lt;300px 窄容器不强上卡（口径 §11.3）。</p>
+    </div>
+  </div>
+
+  <h2>2 · 条目三档密度（按一屏要看多少条选）</h2>
+  <div class="grid">
+    <div class="panel">
+      <div class="tag">紧凑 6/8 · 间距 4 · 字号 12.5</div>
+      <div class="flat" style="margin-top:8px">
+        <div class="item dense"><span class="ic"></span><div class="body"><div class="title">左栏树 / 条目 &gt;50</div><div class="meta">元信息一行</div></div></div>
+        <div class="item dense"><span class="ic"></span><div class="body"><div class="title">密集大纲工具</div><div class="meta">行高 33–36px</div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="tag">舒适 10/12 · 间距 8 · 字号 13（默认）</div>
+      <div class="flat" style="margin-top:8px">
+        <div class="item comfort"><span class="ic"></span><div class="body"><div class="title">主区列表 / 右栏清单</div><div class="meta">元信息一行</div></div></div>
+        <div class="item comfort"><span class="ic"></span><div class="body"><div class="title">默认档</div><div class="meta">一屏约 15 条</div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="tag">宽松 12/14 · 间距 10 · 字号 13.5</div>
+      <div class="flat" style="margin-top:8px">
+        <div class="item loose"><span class="ic"></span><div class="body"><div class="title">条目 &lt;12 · 带摘要</div><div class="meta">可带第二行正文</div></div></div>
+        <div class="item loose"><span class="ic"></span><div class="body"><div class="title">信息重的引用卡</div><div class="meta">卡片间 8</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>3 · 条目三槽位（整列表一致）</h2>
+  <div class="panel">
+    <div class="item comfort">
+      <span class="badge-num">×2</span>
+      <div class="body">
+        <div class="title">主文本：flex:1; min-width:0; ellipsis，最多 2 行，禁止三行</div>
+        <div class="meta">辅助文本（第二行可选）：时间 · 规模 · 状态，最多 3 段，段间弱圆点</div>
+      </div>
+      <span class="num">1,284 字</span>
+    </div>
+    <p class="note">辅助信息只用一种位置（右对齐或第二行），全列表统一；右侧数字 tabular-nums，与标题顶对齐（flex-start），不垂直居中。</p>
+  </div>
+
+  <h2>4 · 角标两型（几何不混用）</h2>
+  <div class="grid">
+    <div class="panel">
+      <span class="tag">数字角标 · 定宽 3.2em · 居中</span>
+      <div class="flat" style="margin-top:8px;gap:6px">
+        <div class="item dense"><span class="badge-num">1</span><div class="body"><div class="title">阅读次数 1</div></div></div>
+        <div class="item dense"><span class="badge-num">128</span><div class="body"><div class="title">阅读次数 128</div></div></div>
+      </div>
+      <p class="note">数字/数字+单位；1 与 128 在竖列对齐成一列。</p>
+    </div>
+    <div class="panel">
+      <span class="tag">文字胶囊 · 不定宽 · 左对齐随文本</span>
+      <div class="flat" style="margin-top:8px;gap:6px">
+        <div class="item dense"><span class="badge-text">待确认</span><div class="body"><div class="title">状态词</div></div></div>
+        <div class="item dense"><span class="badge-text">合集</span><div class="body"><div class="title">状态词</div></div></div>
+      </div>
+      <p class="note">内容是词；定宽反而留死白。pill 表状态，badge 表数量。</p>
+    </div>
+  </div>
+
+  <h2>5 · 按钮三型（一屏 1 颗主按钮）</h2>
+  <div class="panel">
+    <div class="btnrow">
+      <span class="btn primary">主按钮 · 唯一有容器</span>
+      <span class="btn secondary">次按钮 · 无容器文字钮</span>
+      <span class="btn icon">⋯</span>
+      <span class="tag">形态 ≤2 种；同类先合并；&gt;3 同权重 → 批量工具条</span>
+    </div>
+    <p class="note">容器背景是稀缺资源：只有主按钮可有底色/描边；次按钮 hover 才给底色；图标钮只用于 ⋯ 与展开收起。按钮不换行。</p>
+  </div>
+
+  <h2>6 · 指标带 Stat Strip</h2>
+  <div class="panel">
+    <div class="strip">
+      <div class="stat"><div class="n">538</div><div class="l">待处理</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">高</div></div>
+      <div class="stat"><div class="n">275</div><div class="l">中</div></div>
+      <div class="stat"><div class="n">263</div><div class="l">低</div></div>
+    </div>
+    <p class="note">几格等宽；数字大而 tabular-nums，标签小而灰；格间极淡竖线，不通栏；同质指标优先指标带，不堆独立卡片。</p>
+  </div>
+
+  <h2>7 · 空态两变体</h2>
+  <div class="grid">
+    <div class="empty">
+      <div class="big"></div>
+      <div>一句话说明这里为什么空</div>
+      <div style="margin-top:10px"><span class="btn primary">主动作</span></div>
+    </div>
+    <div class="panel" style="display:flex;align-items:center;justify-content:center;min-height:96px;color:var(--ink-3);font-size:12px">
+      纯留白空态 · 仅尾注级提示，不承载信息
+    </div>
+  </div>
+</div>
+</body>
+</html>
