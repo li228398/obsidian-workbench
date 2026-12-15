@@ -76,6 +76,8 @@ export class HomeView extends ItemView {
 	private query = "";
 	private searchResultsEl: HTMLElement | null = null;
 	private searchInput: HTMLInputElement | null = null;
+	/** 快搜模式：文件名 / 大纲标题。两者分开搜索，都不搜正文内容（用户 2026-12-15 拍板） */
+	private searchMode: "file" | "heading" = "file";
 	/** 一次渲染内只扫一遍库：今日行动与三插件泳道共用同一份结果 */
 	private daily: Promise<{ lane: HubTaskLane; items: TaskItem[]; hl: HighlightData }> | null = null;
 	/** 本周脉络：只读变动记录，与扫库无关，单独缓存 */
@@ -611,28 +613,65 @@ export class HomeView extends ItemView {
 			cls: "vc-home-search",
 			attr: {
 				placeholder: "搜索笔记名，回车打开第一条",
-				"aria-label": "搜索笔记",
+				"aria-label": "搜索笔记名或大纲标题",
 				spellcheck: "false",
 			},
 		});
 		this.searchInput = input;
 		input.value = this.query;
 
+		// 模式切换：文件名 / 大纲标题各自独立的一组结果，不混排、不搜正文。
+		// 切换不清空输入，同一关键词可直接对比两种命中；placeholder 与 aria 同步跟随。
+		const modes = box.createDiv({ cls: "vc-home-searchmodes" });
+		modes.setAttribute("role", "tablist");
+		modes.setAttribute("aria-label", "快搜范围");
+		const modeBtn = (mode: "file" | "heading", label: string, tip: string): HTMLButtonElement => {
+			const b = modes.createEl("button", { cls: "vc-home-searchmode", text: label });
+			b.type = "button";
+			b.dataset.mode = mode;
+			b.title = tip;
+			b.setAttribute("role", "tab");
+			b.addEventListener("click", () => {
+				this.searchMode = mode;
+				for (const sib of modes.querySelectorAll<HTMLButtonElement>(".vc-home-searchmode")) {
+					const on = sib.dataset.mode === mode;
+					sib.toggleClass("is-active", on);
+					sib.setAttribute("aria-selected", on ? "true" : "false");
+				}
+				input.placeholder = mode === "file" ? "搜索笔记名，回车打开第一条" : "搜索大纲标题，回车跳到第一条";
+				input.setAttribute("aria-label", mode === "file" ? "搜索笔记名" : "搜索大纲标题");
+				input.dataset.mode = mode;
+				paint();
+				input.focus();
+			});
+			return b;
+		};
+		const fileBtn = modeBtn("file", "文件名", "只匹配笔记文件名，不搜正文");
+		const headBtn = modeBtn("heading", "大纲", "只匹配标题大纲，不搜正文");
+		(this.searchMode === "file" ? fileBtn : headBtn).addClass("is-active");
+		(this.searchMode === "file" ? fileBtn : headBtn).setAttribute("aria-selected", "true");
+		fileBtn.setAttribute("aria-selected", this.searchMode === "file" ? "true" : "false");
+		headBtn.setAttribute("aria-selected", this.searchMode === "heading" ? "true" : "false");
+		input.placeholder = this.searchMode === "file" ? "搜索笔记名，回车打开第一条" : "搜索大纲标题，回车跳到第一条";
+		input.dataset.mode = this.searchMode;
+
 		const results = card.createDiv({ cls: "vc-home-results is-empty" });
+		results.dataset.mode = this.searchMode;
 		this.searchResultsEl = results;
 
 		const paint = (): void => {
 			this.query = input.value.trim();
+			results.dataset.mode = this.searchMode;
 			this.paintResults(results, files);
 		};
 		input.addEventListener("input", paint);
 		input.addEventListener("keydown", (ev) => {
 			if (ev.key !== "Enter") return;
 			ev.preventDefault();
-			// 回车打开第一条：笔记优先，没有笔记命中则跳第一条大纲标题
-			const first = this.matchFiles(files)[0];
-			if (first) {
-				void this.openFile(first);
+			// 回车打开当前模式的第一条：文件名模式开文件，大纲模式跳 path#heading 锚点
+			if (this.searchMode === "file") {
+				const first = this.matchFiles(files)[0];
+				if (first) void this.openFile(first);
 				return;
 			}
 			const h = this.matchHeadings(files, input.value.trim().toLowerCase())[0];
@@ -653,51 +692,53 @@ export class HomeView extends ItemView {
 		const q = this.query.toLowerCase();
 		host.toggleClass("is-empty", q.length === 0);
 		if (!q) return;
-		const list = this.matchFiles(files).slice(0, 8);
-		const heads = this.matchHeadings(files, q).slice(0, 8);
-		if (!list.length && !heads.length) {
-			host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的笔记或大纲标题" });
-			return;
-		}
-		// 组一：笔记（文件名命中）
-		for (const f of list) {
-			const row = host.createDiv({ cls: "vc-home-searchrow" });
-			row.setAttribute("role", "button");
-			row.setAttribute("tabindex", "0");
-			const fi = row.createSpan({ cls: "vc-home-searchrow-ico" });
-			setIcon(fi, "file-text");
-			row.createSpan({ cls: "vc-home-searchrow-name", text: f.basename });
-			row.createSpan({ cls: "vc-home-searchrow-path", text: parentLabel(f.path) });
-			row.addEventListener("click", () => void this.openFile(f));
-			row.addEventListener("keydown", (ev) => {
-				if (ev.key !== "Enter" && ev.key !== " ") return;
-				ev.preventDefault();
-				void this.openFile(f);
-			});
-		}
-		// 组二：大纲标题（A0-3c，标题大纲搜索接入快搜——口径同高级搜索「标题」模式：
-		// 匹配标题文本、显示所属文件、点击跳转到该锚点；完整能力仍走「高级搜索」）
-		if (heads.length) {
-			const gh = host.createDiv({ cls: "vc-home-searchgroup", text: "大纲标题" });
-			gh.setAttribute("role", "presentation");
-			for (const h of heads) {
-				const row = host.createDiv({ cls: "vc-home-searchrow is-heading" });
+		// 两种范围分开：文件名模式只出文件、大纲模式只出标题，绝不混排、都不搜正文。
+		if (this.searchMode === "file") {
+			const list = this.matchFiles(files).slice(0, 8);
+			if (!list.length) {
+				host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的笔记名 · 可切到「大纲」试试" });
+				return;
+			}
+			for (const f of list) {
+				const row = host.createDiv({ cls: "vc-home-searchrow" });
 				row.setAttribute("role", "button");
 				row.setAttribute("tabindex", "0");
 				const fi = row.createSpan({ cls: "vc-home-searchrow-ico" });
-				setIcon(fi, "list-tree");
-				row.createSpan({ cls: "vc-home-searchrow-name", text: h.heading });
-				row.createSpan({ cls: "vc-home-searchrow-path", text: basenameOf(h.path) });
-				const jump = (): void => {
-					void this.app.workspace.openLinkText(`${h.path}#${h.heading}`, "", false);
-				};
-				row.addEventListener("click", jump);
+				setIcon(fi, "file-text");
+				row.createSpan({ cls: "vc-home-searchrow-name", text: f.basename });
+				row.createSpan({ cls: "vc-home-searchrow-path", text: parentLabel(f.path) });
+				row.addEventListener("click", () => void this.openFile(f));
 				row.addEventListener("keydown", (ev) => {
 					if (ev.key !== "Enter" && ev.key !== " ") return;
 					ev.preventDefault();
-					jump();
+					void this.openFile(f);
 				});
 			}
+			return;
+		}
+		// 大纲模式：口径同高级搜索「标题」模式，匹配标题文本、显示所属文件、跳 path#heading 锚点
+		const heads = this.matchHeadings(files, q).slice(0, 8);
+		if (!heads.length) {
+			host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的大纲标题 · 可切到「文件名」试试" });
+			return;
+		}
+		for (const h of heads) {
+			const row = host.createDiv({ cls: "vc-home-searchrow is-heading" });
+			row.setAttribute("role", "button");
+			row.setAttribute("tabindex", "0");
+			const fi = row.createSpan({ cls: "vc-home-searchrow-ico" });
+			setIcon(fi, "list-tree");
+			row.createSpan({ cls: "vc-home-searchrow-name", text: h.heading });
+			row.createSpan({ cls: "vc-home-searchrow-path", text: basenameOf(h.path) });
+			const jump = (): void => {
+				void this.app.workspace.openLinkText(`${h.path}#${h.heading}`, "", false);
+			};
+			row.addEventListener("click", jump);
+			row.addEventListener("keydown", (ev) => {
+				if (ev.key !== "Enter" && ev.key !== " ") return;
+				ev.preventDefault();
+				jump();
+			});
 		}
 	}
 

@@ -2148,3 +2148,56 @@
 	height: 18px;
 }
 
+/* ——— 快搜范围切换（2026-12-15）：文件名 / 大纲两个独立模式，都不搜正文 ———
+   放在文件末尾统一收口：本文件历史上有多处 .vc-home-* 重复定义互相覆盖，
+   新增规则一律追加在末尾以保证生效顺序。 */
+.vc-home .vc-home-searchmodes {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+	border-radius: var(--p01-vc-radius, 8px);
+	background: var(--background-secondary);
+}
+.vc-home .vc-home-searchmode {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	font-family: inherit;
+	font-size: var(--p01-vc-fs-xs);
+	line-height: 1;
+	color: var(--text-muted);
+	padding: 5px 10px;
+	border-radius: calc(var(--p01-vc-radius, 8px) - 2px);
+	cursor: pointer;
+	white-space: nowrap;
+}
+.vc-home .vc-home-searchmode:hover {
+	color: var(--text-normal);
+}
+.vc-home .vc-home-searchmode.is-active {
+	background: var(--background-primary);
+	color: var(--vh-accent);
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(47, 58, 44, 0.1);
+}
+.vc-home .vc-home-searchmode:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+/* 当前范围的结果行左缘识别线，让"我现在搜的是哪一类"一眼可见 */
+.vc-home .vc-home-results[data-mode="heading"] .vc-home-searchrow {
+	border-left: 2px solid var(--vh-lake);
+	padding-left: 8px;
+}
+@media (max-width: 40em) {
+	.vc-home .vc-home-searchmode {
+		padding: 5px 7px;
+	}
+	.vc-home .vc-home-searchbox {
+		padding: 0 var(--p01-vc-space-6);
+	}
+}
+
