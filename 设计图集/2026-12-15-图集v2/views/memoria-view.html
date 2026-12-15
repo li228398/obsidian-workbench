@@ -2,14 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>闪念灵感 · 图集 v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>闪念灵感 · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
 <body>
 
 <div class="top">
   <div class="top-ico">◈</div>
-  <div>
+  <div class="top-txt">
     <div class="top-t">闪念灵感</div>
     <div class="top-s">02 高亮块花园 · 秋 · memoria-view · 灵感按成熟度分三列</div>
   </div>
@@ -18,21 +19,21 @@
     <button class="btn">刷新</button>
   </div>
 </div>
+
+<div class="stack">
 <div class="strip strip-4" style="margin-top:16px">
       <div class="cell"><span class="cell-l"><span class="dot"></span>灵感</span><span class="cell-n">268<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>待写</span><span class="cell-n">18<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>在写</span><span class="cell-n">6<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>成文</span><span class="cell-n">31<small style="font-size:12px;color:var(--ink2)"> 篇</small></span></div>
     </div>
-<div class="grid-side" style="margin-top:16px">
-  <div>
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">闪念</span>
-        <span class="chead-s">灵感按成熟度分三列</span>
-        <span class="chead-r">共 42 条</span>
-      </div>
-      <div style="margin-top:12px"><div class="kan"><div class="kan-col">
+  <div class="card">
+    <div class="chead">
+      <span class="chead-t">闪念</span>
+      <span class="chead-s">灵感按成熟度分三列</span>
+      <span class="chead-r">共 42 条</span>
+    </div>
+    <div style="margin-top:12px"><div class="kan"><div class="kan-col">
         <div class="kan-h"><span class="dot"></span>闪念<span class="count">6</span></div>
         <div class="kan-c">待写：视图分层<div class="sub">示意 · 320 字</div></div><div class="kan-c">在写：图集 v2<div class="sub">示意 · 240 字</div></div>
       </div><div class="kan-col">
@@ -42,35 +43,24 @@
         <div class="kan-h"><span class="dot dot-lake"></span>更多操作<span class="count">2</span></div>
         <div class="kan-c">成文：交接机制<div class="sub">示意 · 320 字</div></div><div class="kan-c">待写：季节分配<div class="sub">示意 · 240 字</div></div>
       </div></div></div>
-      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="line-m">示意数据 · 施工按五道闸门</span></div>
-    </div>
-    
+    <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="mk">示意数据 · 施工按五道闸门</span></div>
   </div>
-  <div><div class="card">
-      <div class="chead"><span class="chead-t">筛选</span><span class="chead-s">与主区联动</span></div>
+  
+  <div class="card">
+      <div class="chead"><span class="chead-t">筛选与操作</span><span class="chead-s">与列表联动，不占第二栏</span><span class="chead-r">本页 42 条</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
         <span class="tag">全部</span><span class="tag tag-quiet">闪念</span><span class="tag tag-quiet">批量操作</span><span class="tag tag-quiet">更多操作</span><span class="tag tag-quiet">加入预设方向</span>
       </div>
       <div style="margin-top:12px"><div class="search">⌕ 搜索…</div></div>
-    </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">本页汇总</span><span class="chead-s">只读</span></div>
-      <div class="strip strip-3" style="margin-top:12px">
+      <div class="strip" style="margin-top:12px">
         <div class="cell"><span class="cell-l"><span class="dot"></span>条目</span><span class="cell-n">42</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>待办</span><span class="cell-n">12</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>已完成</span><span class="cell-n">30</span></div>
+        <div class="cell"><span class="cell-l">更新</span><span class="cell-n" style="font-size:13px">刚刚</span></div>
       </div>
-      <div class="foot"><span>更新于刚刚</span><span class="r">刷新</span></div>
+      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出本页</button><button class="btn btn-ghost">批量处理</button></div>
     </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">操作</span></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-        <button class="btn btn-primary" style="justify-content:center">主操作</button>
-        <button class="btn" style="justify-content:center">导出本页</button>
-        <button class="btn btn-ghost" style="justify-content:center">批量处理</button>
-      </div>
-    </div></div>
-</div>
 <div class="note">设计说明：三列：待写 / 在写 / 成文；拖拽可跨列，不做弹窗确认。</div>
+</div>
 </body>
 </html>

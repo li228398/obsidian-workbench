@@ -24,12 +24,12 @@ const V = [
   { id: "vault-changelog-bookshelf", label: "仓库书架", mod: "changelog", arch: "group", sub: "按阅读状态排的书脊", kpi: [["已读", "83", "本"], ["在读", "9", "本"], ["未读", "31", "本"], ["优先", "6", "本"]], heads: ["在读", "未读", "已读", "优先", "评分", "阅读进度"], note: "三档并列，不做「更多」折叠——书架就该一眼看到底。" },
   { id: "vault-changelog-calendar", label: "变动日历", mod: "changelog", arch: "calendar", sub: "每天动了哪几篇", kpi: [["本月变动", "268", "次"], ["新增", "96", "篇"], ["改名", "14", "次"], ["空白天", "6", "天"]], heads: ["新增", "改名", "变动", "无变动"], note: "一天多格：圆点=新增，横条=修改；点格子进当天清单。" },
   { id: "vault-changelog-capture-inbox", label: "收件箱 · 待分流", mod: "changelog", arch: "group", sub: "收进来还没归位的东西", kpi: [["待分流", "18", "条"], ["空文件", "3", "个"], ["待废弃", "2", "个"], ["重复文件", "4", "对"]], heads: ["重复文件", "空文件", "待废弃", "忽略（从待清理隐藏）"], note: "一组一类问题；「忽略」只从本视图隐藏，不动文件。" },
-  { id: "vault-changelog-card-workspace", label: "卡片工作台", mod: "changelog", arch: "manual", sub: "", kpi: [], heads: [], note: "" },
+  { id: "vault-changelog-card-workspace", label: "卡片工作台", mod: "changelog", arch: "workspace", sub: "四行卡（标题 / 摘要 / meta / 动作）", kpi: [], heads: [], note: "同容器卡片等宽；行内三段式，展开走虚线内嵌。" },
   { id: "vault-changelog-channel", label: "频道", mod: "changelog", arch: "split", sub: "按主题分的阅读流", kpi: [["频道", "12", "个"], ["未读", "26", "条"], ["今日更新", "8", "条"], ["已归档", "3", "个"]], heads: ["频道列表", "新建频道", "未读", "这篇笔记已经不在了"], note: "左频道右流；右栏只在点条目时展开，不常驻。" },
   { id: "vault-changelog-dashboard", label: "指挥中心", mod: "changelog", arch: "dashboard", sub: "库健康与冷热分区（统计看板）", kpi: [["在读", "9", "篇"], ["未读", "31", "篇"], ["已读", "83", "篇"], ["归档", "126", "篇"]], heads: ["库健康 · 文件冷区", "年度增长趋势", "变动文件冷热分区", "整理标记统计（本月变动笔记）", "收缩缓存"], note: "IA 结论：这里是「统计看板」不是入口中枢——与首页分工为「看板看趋势 / 首页看下一步」；与任务中心无重叠。" },
   { id: "vault-changelog-doc-dup", label: "重复片段", mod: "changelog", arch: "table", sub: "段级查重，跨文档也算", kpi: [["重复组", "23", "组"], ["跨文档", "14", "组"], ["本文档", "9", "组"], ["可合并", "7", "组"]], heads: ["跨文档", "本文档", "重新扫描", "加入待查片段"], note: "一行一组，展开看两处原文；合并动作放行尾，不抢焦点。" },
   { id: "vault-changelog-explorer", label: "变动浏览器", mod: "changelog", arch: "timeline", sub: "按月回看改动", kpi: [["本月", "268", "次"], ["本周", "62", "次"], ["今天", "12", "次"], ["空白天", "6", "天"]], heads: ["本月", "按月", "当天无变动", "点一下回头部"], note: "时间轴到底自动加载下一个月，不做「加载更多」按钮。" },
-  { id: "vault-changelog-home", label: "首页", mod: "changelog", arch: "manual", sub: "", kpi: [], heads: [], note: "" },
+  { id: "vault-changelog-home", label: "首页", mod: "changelog", arch: "home", sub: "三模块中枢 · 今日行动 · 快捷入口", kpi: [], heads: [], note: "单列：深色标题带 → 泳道 → 晨报 → 今日行动 → 库脉搏 → 联动脉络 → 最近文件 → 快捷入口。" },
   { id: "vault-changelog-incomplete-notes", label: "未完成笔记", mod: "changelog", arch: "group", sub: "写到一半的，按缺口分组", kpi: [["未达标", "14", "篇"], ["未分组", "5", "篇"], ["已忽略", "8", "篇"], ["本周补齐", "6", "篇"]], heads: ["未达标", "未分组", "已忽略", "新建分组"], note: "「未达标」按缺口维度（缺摘要/缺标签/缺结论）再分一层。" },
   { id: "vault-changelog-knowledge-map", label: "知识地图", mod: "changelog", arch: "graph", main: "领域分布", sub: "领域分布与连线", kpi: [["领域", "8", "个"], ["划线", "1,284", "处"], ["摘录", "318", "条"], ["孤立点", "26", "个"]], heads: ["无领域", "划线", "摘录", "摘录划线", "评分"], note: "孤立点单独上色，点一下给「并入最近领域」建议。" },
   { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", mod: "changelog", arch: "timeline", sub: "按天把大纲条目串起来", kpi: [["有改动日", "42", "天"], ["条目", "368", "条"], ["待补", "12", "条"], ["跨文档", "6", "篇"]], heads: ["导入日", "新建大纲条目", "本文档 · 暂无条目", "那天有文件变动但没有大纲条目"], note: "有文件变动但没条目 = 灰底提示，不占正式行位。" },
@@ -48,7 +48,7 @@ const V = [
   { id: "field-manor-view", label: "大河田野", mod: "knowledge", arch: "dashboard", sub: "采集 → 复筛 → 良田 → 产出", kpi: [["田野", "42", "条"], ["待复筛", "18", "条"], ["良田", "96", "条"], ["已产出", "31", "篇"]], heads: ["田野（收件箱）", "复筛（良田）", "引用素材池（集市）", "采集", "待复筛", "产出"], note: "流程带永远显示当前位置；五站不可跳级，但可回退。" },
   { id: "flomo-view", label: "闪念", mod: "knowledge", arch: "timeline", sub: "一条一条的时间流", kpi: [["闪念", "268", "条"], ["今天", "6", "条"], ["被引用", "42", "条"], ["平均", "86", "字"]], heads: ["时间流", "动态流", "复制次数", "字数", "更新时间"], note: "默认时间流；动态流是「谁改了什么」，两者不混排。" },
   { id: "friend-view", label: "朋友", mod: "knowledge", arch: "group", sub: "对话记录与口袋", kpi: [["最近", "20", "场"], ["口袋", "6", "个"], ["收尾", "12", "场"], ["没接", "4", "场"]], heads: ["口袋", "回看最近 20 场", "去做了", "收尾", "没接"], note: "「没接」也是有效状态，别当失败隐藏。" },
-  { id: "growth-trajectory-view", label: "时光档案", mod: "knowledge", arch: "manual", sub: "", kpi: [], heads: [], note: "" },
+  { id: "growth-trajectory-view", label: "时光档案", mod: "knowledge", arch: "growth", sub: "时间 / 成长 / 记录 三主旨", kpi: [], heads: [], note: "当日合计 → 记录清单树 → 插件使用（新）→ 活跃度 → 记忆复习，纵向一条线读完。" },
   { id: "health-center-view", label: "小镇居民", mod: "knowledge", arch: "dashboard", sub: "每篇笔记是一个居民", kpi: [["人口", "412", "位"], ["优质", "38", "位"], ["未评分", "126", "位"], ["老龄化", "9", "位"]], heads: ["人口", "社区", "建镇", "优质", "老龄化", "未评分"], note: "居民卡是唯一用拟人隐喻的地方，其余视图保持工具语气。" },
   { id: "highlight-blocks-sidebar-view", label: "高亮侧栏", mod: "knowledge", arch: "split", sub: "当前文件的高亮块", kpi: [["本文件", "18", "块"], ["未分类", "6", "块"], ["今日新增", "3", "块"], ["已引用", "9", "块"]], heads: ["当前文件", "未分类", "范围切换", "我在哪、切过去变什么"], note: "右栏窄面：范围切换放下拉，别做三段 tab 挤成一排。" },
   { id: "highlight-blocks-view", label: "今日工作台", mod: "knowledge", arch: "dashboard", sub: "今天该做什么 + 全部模块入口", kpi: [["待处理", "12", "项"], ["今日新增", "26", "块"], ["复习", "38", "张"], ["入口", "9", "个"]], heads: ["今日工作台", "侧边栏", "记忆森林", "大河田野", "写作台", "回忆之境"], note: "入口是平铺卡片不是列表——每张卡带一句「点了会发生什么」。" },
@@ -140,7 +140,7 @@ function rows(v, n = 4) {
 function lineRow(r, i) {
   return `<div class="line">
         <span class="check"${i === 9 ? ' style="border-color:#9aae8a;background:#e6ecdc"' : ""}></span>
-        <div>
+        <div class="line-main">
           <div class="line-t">${r.t}</div>
           <div class="line-m">${r.m}</div>
         </div>
@@ -172,10 +172,10 @@ function tableBlock(v) {
         <td class="num">${12 - i}/${12}</td>
       </tr>`;
   });
-  return `<table class="tbl">
+  return `<div class="tbl-wrap"><table class="tbl">
       <thead><tr><th style="width:26px"></th><th>${cols[0]}</th><th>${cols[1]}</th><th style="text-align:right">${cols[2]}</th><th style="text-align:right">${cols[3]}</th></tr></thead>
       <tbody>${body.join("\n")}</tbody>
-    </table>`;
+    </table></div>`;
 }
 
 function groupBlock(v) {
@@ -298,7 +298,7 @@ function splitBlock(v) {
           .map((h, i) => `<div class="rail-item"${i === 0 ? ' data-on="1"' : ""}>${h}<span class="n">${12 - i * 2}</span></div>`)
           .join("")}
       </div>
-      <div>
+      <div class="split-body">
         <div class="search" style="margin-bottom:10px">⌕ 搜索…</div>
         ${tableBlock(v)}
       </div>
@@ -333,40 +333,32 @@ function bodyByArch(v) {
 function sideBlock(v) {
   const heads = v.heads.slice(0, 5);
   return `<div class="card">
-      <div class="chead"><span class="chead-t">筛选</span><span class="chead-s">与主区联动</span></div>
+      <div class="chead"><span class="chead-t">筛选与操作</span><span class="chead-s">与列表联动，不占第二栏</span><span class="chead-r">本页 42 条</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
         <span class="tag">全部</span>${heads.map((h) => `<span class="tag tag-quiet">${h}</span>`).join("")}
       </div>
       <div style="margin-top:12px"><div class="search">⌕ 搜索…</div></div>
-    </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">本页汇总</span><span class="chead-s">只读</span></div>
-      <div class="strip strip-3" style="margin-top:12px">
+      <div class="strip" style="margin-top:12px">
         <div class="cell"><span class="cell-l"><span class="dot"></span>条目</span><span class="cell-n">42</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>待办</span><span class="cell-n">12</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>已完成</span><span class="cell-n">30</span></div>
+        <div class="cell"><span class="cell-l">更新</span><span class="cell-n" style="font-size:13px">刚刚</span></div>
       </div>
-      <div class="foot"><span>更新于刚刚</span><span class="r">刷新</span></div>
-    </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">操作</span></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-        <button class="btn btn-primary" style="justify-content:center">主操作</button>
-        <button class="btn" style="justify-content:center">导出本页</button>
-        <button class="btn btn-ghost" style="justify-content:center">批量处理</button>
-      </div>
+      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出本页</button><button class="btn btn-ghost">批量处理</button></div>
     </div>`;
 }
 
 function secondCard(v) {
   const s = SAMPLES[v.id] || v.heads;
+  const row = (t, meta, btn = "跳转 ↗", dotCls = "") =>
+    `<div class="line" style="padding:9px 0"><span class="dot ${dotCls}"></span><div class="line-main"><div class="line-t">${t}</div><div class="line-m">${meta}</div></div><button class="line-go">${btn}</button></div>`;
   switch (v.arch) {
     case "table":
       return `<div class="card">
         <div class="chead"><span class="chead-t">行内展开</span><span class="chead-s">点一行就在下面铺开，不弹窗</span><span class="chead-r">示意</span></div>
         <div class="line" style="margin-top:8px">
           <span class="check"></span>
-          <div><div class="line-t">${s[0]}</div><div class="line-m">${v.heads[0]} <span class="sep">·</span> 1,280 字</div></div>
+          <div class="line-main"><div class="line-t">${s[0]}</div><div class="line-m">${v.heads[0]} · 1,280 字</div></div>
           <button class="line-go">跳转 ↗</button>
         </div>
         <div class="detail">
@@ -377,7 +369,7 @@ function secondCard(v) {
     case "calendar":
       return `<div class="card">
         <div class="chead"><span class="chead-t">当天清单</span><span class="chead-s">点格子后这里换成那一天</span><span class="chead-r">12-15 · 4 条</span></div>
-        ${s.slice(0, 3).map((t, i) => `<div class="line" style="padding:9px 0"><span class="dot"></span><div><div class="line-t">${t}</div><div class="line-m">示意 · ${8 + i}:1${i}</div></div><button class="line-go">打开 ↗</button></div>`).join("")}
+        ${s.slice(0, 3).map((t, i) => row(t, `示意 · ${8 + i}:1${i}`, "打开 ↗")).join("")}
       </div>`;
     case "timeline":
       return `<div class="card">
@@ -387,18 +379,18 @@ function secondCard(v) {
     case "dashboard":
       return `<div class="card">
         <div class="chead"><span class="chead-t">${v.heads[2] || "切片"}</span><span class="chead-s">一张卡只说一件事</span></div>
-        <div class="line" style="padding:9px 0"><span class="dot dot-clay"></span><div><div class="line-t">${s[0]}</div><div class="line-m">示意 · 占比 32%</div></div><span class="line-m">查看 →</span></div>
-        <div class="line" style="padding:9px 0"><span class="dot"></span><div><div class="line-t">${s[1]}</div><div class="line-m">示意 · 占比 28%</div></div><span class="line-m">查看 →</span></div>
+        ${row(s[0], "示意 · 占比 32%", "查看 →", "dot-clay")}
+        ${row(s[1], "示意 · 占比 28%", "查看 →")}
       </div>`;
     case "graph":
       return `<div class="card">
         <div class="chead"><span class="chead-t">孤立点</span><span class="chead-s">没连上任何邻居的</span><span class="chead-r">26 个</span></div>
-        ${["未命名草稿 12", "截图-2026-12-15", "无标题剪贴"].map((t) => `<div class="line" style="padding:9px 0"><span class="dot dot-clay"></span><div><div class="line-t">${t}</div><div class="line-m">示意 · 0 连线</div></div><button class="line-go">并入 ↗</button></div>`).join("")}
+        ${["未命名草稿 12", "截图-2026-12-15", "无标题剪贴"].map((t) => row(t, "示意 · 0 连线", "并入 ↗", "dot-clay")).join("")}
       </div>`;
     default:
       return `<div class="card">
         <div class="chead"><span class="chead-t">${v.heads[3] || "补充"}</span><span class="chead-s">与主区同源</span></div>
-        ${s.slice(0, 2).map((t) => `<div class="line" style="padding:9px 0"><span class="dot"></span><div><div class="line-t">${t}</div><div class="line-m">示意</div></div><button class="line-go">跳转 ↗</button></div>`).join("")}
+        ${s.slice(0, 2).map((t) => row(t, "示意")).join("")}
       </div>`;
   }
 }
@@ -411,19 +403,261 @@ function mainTitle(v) {
 
 const MOD_LABEL = { changelog: "01 更好的仓库 · 夏", knowledge: "02 高亮块花园 · 秋", outline: "03 超级大纲 · 冬" };
 
+/* ───────── 三张重点视图：单列结构 ───────── */
+
+function bodyHome() {
+  const mod = (no, name, season, val, unit, tag) => `<div class="cell">
+      <span class="cell-l"><span class="dot"></span>${no} ${name}</span>
+      <span class="cell-n">${val}<small style="font-size:12px;color:var(--ink2)"> ${unit}</small></span>
+      <span class="cell-l" style="margin-top:2px">${tag}</span>
+    </div>`;
+  const row = (t, m, warn, btn = "跳转 ↗") =>
+    `<div class="line"><span class="check"></span><div class="line-main"><div class="line-t">${t}</div>
+      <div class="line-m${warn ? " warn" : ""}">${m}</div></div>${btn ? `<button class="line-go">${btn}</button>` : ""}</div>`;
+  return `
+  <div class="band">
+    <div class="band-h">
+      <div style="flex:1 1 220px">
+        <p class="band-t">下午好</p>
+        <div class="band-s">12月15日 · 周一 · 三模块在线</div>
+      </div>
+      <div class="band-r">
+        <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">01 变动</span>
+        <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">02 知识</span>
+        <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">03 大纲</span>
+      </div>
+    </div>
+    <div class="band-row">
+      <div class="band-cell"><span class="band-n">26</span><span class="band-l">今日变动</span></div>
+      <div class="band-cell"><span class="band-n">1,284</span><span class="band-l">高亮块总数</span></div>
+      <div class="band-cell"><span class="band-n">38</span><span class="band-l">今日待复习</span></div>
+      <div class="band-cell"><span class="band-n">4</span><span class="band-l">大纲待补</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">三插件泳道</span><span class="chead-s">各自主线，只看今天要动的数</span><span class="chead-r">在线</span></div>
+    <div class="strip" style="margin-top:12px">
+      ${mod("01", "变动", "夏", "26", "处", "+8 较昨日")}
+      ${mod("02", "知识", "秋", "12", "条", "38 待复习")}
+      ${mod("03", "大纲", "冬", "4", "篇", "2 篇缺二级")}
+    </div>
+    <div class="actions"><button class="btn">进入变动</button><button class="btn">进入知识</button><button class="btn">进入大纲</button><span class="sp"></span><span class="mk">收起 / 放下</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">晨报</span><span class="chead-s">昨天与今天的三条主线</span><span class="chead-r">还有 2 条</span></div>
+    ${row("高亮块把「插件重构」这一章拆成了 14 块", "▤ 工作/插件重构.md · 昨天 21:40", false, "打开 ↗")}
+    ${row("复习完成 9 张，其中 3 张判为「又忘了」", "◷ 时光档案 · 昨天 23:10", false, "跳转 ↗")}
+    <div class="detail"><b>◷ 今日建议</b>3 张「又忘了」集中在《深度工作》第三章，建议今天先复习这一组再往下读。</div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">今日行动</span><span class="chead-s">逾期 3 天 · 今天 2 项</span><span class="chead-r">共 5 项</span></div>
+    <div class="group" data-tone="overdue" style="margin-top:12px">
+      <div class="ghead" data-tone="overdue"><span>⚠</span><span class="ghead-t">逾期 3 天</span><span class="count" data-tone="overdue">2 项</span></div>
+      ${row("完善产品需求文档", "▤ 项目/产品/需求文档.md<br>◷ 逾期 3 天 · 截止 12-01", true)}
+      ${row("设计用户反馈表", "▤ 项目/运营/用户反馈.md<br>◷ 逾期 3 天 · 截止 12-01", true)}
+    </div>
+    <div class="group" data-tone="today" style="margin-top:14px">
+      <div class="ghead" data-tone="today"><span>☀</span><span class="ghead-t">今天</span><span class="count" data-tone="today">2 项</span></div>
+      ${row("整理周会资料", "▤ 日常/周报/周会资料.md · ◷ 今天 · 截止 12-04", false)}
+      ${row("阅读《深度工作》第三章", "▤ 学习/读书笔记/深度工作.md · ◷ 今天 · 截止 12-04", false)}
+      <div class="detail"><b>◷ 预计阅读 45 分钟</b>重点记录：
+        <ul><li>深度工作的价值</li><li>如何进入深度工作状态</li></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">库脉搏</span><span class="chead-s">全库一眼数</span><span class="chead-r">只读</span></div>
+    <div class="strip" style="margin-top:12px">
+      <div class="cell"><span class="cell-l"><span class="dot"></span>笔记</span><span class="cell-n">412</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>高亮块</span><span class="cell-n">1,284</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>本周变动</span><span class="cell-n">96</span></div>
+      <div class="cell"><span class="cell-l">已读 / 总数</span><span class="cell-n" style="font-size:15px">318 / 412</span></div>
+    </div>
+    <div class="foot"><span>高亮块覆盖 74%</span><span class="r">看趋势 → 指挥中心</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">联动脉络</span><span class="chead-s">三模块今日数据流向</span></div>
+    <div class="line" style="padding:9px 0"><span class="dot"></span><div class="line-main"><div class="line-t">变动 → 知识</div><div class="line-m">26 处改动生成 12 条高亮</div></div><span class="line-foot">→</span></div>
+    <div class="line" style="padding:9px 0"><span class="dot dot-clay"></span><div class="line-main"><div class="line-t">知识 → 大纲</div><div class="line-m">12 条高亮喂给 4 篇大纲</div></div><span class="line-foot">→</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">最近文件</span><span class="chead-s">按修改时间，取前 6 篇</span><span class="chead-r">查看全部</span></div>
+    ${row("插件重构 · 视图注册表", "▤ 工作/插件重构/视图注册表.md", false, "")}
+    ${row("十一月复盘", "▤ 日常/月报/十一月复盘.md", false, "")}
+    ${row("读书笔记 · 深度工作", "▤ 学习/读书笔记/深度工作.md", false, "")}
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">快捷入口</span><span class="chead-s">常用视图，点了直接在标签页打开</span></div>
+    <div class="tiles" style="margin-top:12px">
+      <div class="tile"><span class="tile-i">◷</span><span class="tile-t">时光档案</span><span class="tile-s">时间线</span></div>
+      <div class="tile"><span class="tile-i">▤</span><span class="tile-t">高亮侧栏</span><span class="tile-s">按页聚合</span></div>
+      <div class="tile"><span class="tile-i">⧉</span><span class="tile-t">卡片工作台</span><span class="tile-s">四行卡</span></div>
+      <div class="tile"><span class="tile-i">≡</span><span class="tile-t">大纲健康</span><span class="tile-s">体检</span></div>
+    </div>
+  </div>`;
+}
+
+function bodyGrowth() {
+  const folder = (name, cnt, words, items) => `<div class="tnode">▤ ${name}<span class="r">${cnt} 条 · ${words} 字</span></div>
+    <div class="tkids">${items.map((t) => `<div class="tkid">${t[0]}<span class="r">${t[1]} 字</span></div>`).join("")}</div>`;
+  const rank = (n, w, v, dot = "") => `<div class="rank"><span class="rank-l"><span class="dot ${dot}"></span>${n}</span><span class="bar"><i style="width:${w}%"></i></span><span class="rank-n">${v}</span></div>`;
+  return `
+  <div class="card">
+    <div class="duo">
+      <div class="duo-l"><div class="duo-ico">▤</div>
+        <div><div class="duo-t">当日合计</div><div class="duo-s">2026年12月15日 · 周一</div></div>
+      </div>
+      <div class="duo-nums">
+        <div class="duo-cell"><span class="duo-lbl">条目数</span><span class="duo-num">12</span></div>
+        <div class="duo-cell"><span class="duo-lbl">字数</span><span class="duo-num">3,480</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">记录清单</span><span class="chead-s">按文件分组 · 夹内按时间</span><span class="chead-r">今日 12 条</span></div>
+    <div class="tree">
+      ${folder("工作/项目进展.md", 5, "1,280", [["完成用户调研问卷设计", 320], ["与团队同步项目进度", 280], ["整理竞品分析资料", 180], ["优化原型交互流程", 300], ["撰写本周迭代计划", 200]])}
+      ${folder("学习/读书笔记.md", 3, "980", [["阅读《被讨厌的勇气》", 420], ["整理核心观点笔记", 280], ["思考应用场景", 280]])}
+      ${folder("生活/日常记录.md", 2, "620", [["晨跑 5 公里", 260], ["准备周会材料", 360]])}
+      ${folder("灵感/创意想法.md", 2, "600", [["产品功能新思路", 320], ["视觉风格探索", 280]])}
+    </div>
+    <div class="foot"><span><span class="chev"></span>收起</span><span class="r">共 12 条 · 3,480 字</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">插件使用</span><span class="chead-s">近 30 天 · 本设备</span><span class="chead-r"><span class="tag tag-lake">新</span></span></div>
+    <div class="duo" style="margin-top:14px">
+      <div class="duo-l"><div class="ring"><span>68%</span></div>
+        <div><div class="duo-t" style="font-size:16px">利用率</div>
+          <div class="duo-s">常用 14 / 共 21 个入口</div>
+          <div class="duo-s">命令 46 条，用到 31 条</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      ${rank("打开高亮侧栏", 100, 218)}
+      ${rank("新建高亮块", 82, 179)}
+      ${rank("时光档案", 54, 118, "dot-clay")}
+      ${rank("重复标题任务", 31, 67, "dot-clay")}
+      ${rank("增量导出暂存区", 12, 26, "dot-lake")}
+    </div>
+    <div class="foot"><span>从未使用（6）：大纲健康中心 / 日报归档 / 批量重命名</span></div>
+    <div class="mk">统计口径：视图打开 + 命令执行（ribbon / 菜单 / 快捷键三处入口），按日聚合、跨会话累计；只在本机 JSON 落盘，不上传。</div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">活跃度</span><span class="chead-s">按事件类型过滤</span><span class="chead-r"><span class="tag">较上期 +23%</span></span></div>
+    <div class="heat" style="margin-top:12px">
+      ${["1", "2", "3", "", "2", "1", "4", "3", "2", "", "1", "2", "4", "3", "2", "4", "3", "1", "2", "", "1", "3", "4", "2", "1", "3", "2", "1", "", "1", "3", "2", "4", "3", "2", "1", "", "1", "2", "4", "3", "2"].map((lv) => `<i data-lv="${lv}"></i>`).join("")}
+    </div>
+    <div class="strip" style="margin-top:14px">
+      <div class="cell"><span class="cell-l"><span class="dot"></span>采集</span><span class="cell-n">96</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>高亮</span><span class="cell-n">41</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>复习</span><span class="cell-n">38</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">记忆复习</span><span class="chead-s">FSRS 到期</span><span class="chead-r">今日 12 张</span></div>
+    <div class="foot" style="margin-top:10px"><span>连续记录 18 天 · 最长 34 天</span><span class="r">去复习 →</span></div>
+  </div>`;
+}
+
+function bodyWorkspace() {
+  const row = (t, sum, meta, warn, btn = "跳转 ↗") =>
+    `<div class="line"><span class="check"></span><div class="line-main">
+      <div class="line-t">${t}</div><div class="line-m">${sum}</div>
+      <div class="line-m${warn ? " warn" : ""}">${meta}</div></div><button class="line-go">${btn}</button></div>`;
+  return `
+  <div class="card">
+    <div class="strip">
+      <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>逾期</span><span class="cell-n">3</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot"></span>今天</span><span class="cell-n">4</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>本周</span><span class="cell-n">9</span></div>
+      <div class="cell"><span class="cell-l">搁置</span><span class="cell-n">6</span></div>
+    </div>
+    <div class="foot"><span>高亮块 1,284 · 已批注 318 · 待归位 42</span><span class="r">上次同步 12:40</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">需要你动手的</span><span class="chead-s">逾期优先，其次今天</span><span class="chead-r">共 7 项</span></div>
+
+    <div class="group" data-tone="overdue" style="margin-top:12px">
+      <div class="ghead" data-tone="overdue"><span>⚠</span><span class="ghead-t">逾期 3 天</span><span class="count" data-tone="overdue">3 项</span></div>
+      ${row("完善产品需求文档", "第三章口径还没对齐，卡在「视图注册」这一节。", "▤ 项目/产品/需求文档.md · ◷ 逾期 3 天", true)}
+      ${row("设计用户反馈表", "字段定了 8 个，缺一个「使用频率」下拉。", "▤ 项目/运营/用户反馈.md · ◷ 逾期 3 天", true)}
+      <div class="detail"><b>▤ 这块的 3 条高亮</b>
+        <ul><li>「反馈表要能看出哪些功能几乎不用」</li><li>「频率一栏别用 1-5，用 从不 / 偶尔 / 每天」</li><li>「提交后直接进任务中心，别另开表」</li></ul>
+      </div>
+      ${row("整理周会资料", "上周三个结论还没落成待办。", "▤ 日常/周报/周会资料.md · ◷ 逾期 3 天", true)}
+    </div>
+
+    <div class="group" data-tone="today" style="margin-top:16px">
+      <div class="ghead" data-tone="today"><span>☀</span><span class="ghead-t">今天</span><span class="count" data-tone="today">4 项</span></div>
+      ${row("阅读《深度工作》第三章", "读完把「浮浅工作」那段摘成高亮块。", "▤ 学习/读书笔记/深度工作.md · ◷ 今天", false)}
+      <div class="detail"><b>◷ 预计阅读 45 分钟</b>重点记录：
+        <ul><li>深度工作的价值</li><li>如何进入深度工作状态</li></ul>
+      </div>
+      ${row("把首页晨报压到 4 行", "已改 MORNING_ROWS=4，超出的折成「还有 N 条」。", "▤ 工作/插件重构/首页.md · ◷ 今天", false)}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">已归位</span><span class="chead-s">本周处理完的</span><span class="chead-r">9 项</span></div>
+    <div class="line" style="padding:9px 0"><span class="check" style="border-color:#9aae8a;background:#e6ecdc"></span>
+      <div class="line-main"><div class="line-t">禁用白底闸门进围栏</div><div class="line-m">▤ 工作/插件重构/围栏.md</div></div><span class="line-foot">12-14</span></div>
+    <div class="line" style="padding:9px 0"><span class="check" style="border-color:#9aae8a;background:#e6ecdc"></span>
+      <div class="line-main"><div class="line-t">侧栏归右栏 + 收起真收</div><div class="line-m">▤ 工作/插件重构/侧栏.md</div></div><span class="line-foot">12-13</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">搁置</span><span class="chead-s">等条件成熟再动</span><span class="chead-r">6 项</span></div>
+    <div class="line" style="padding:9px 0"><span class="check"></span>
+      <div class="line-main"><div class="line-t">衬线字体层（woff2 注入）</div><div class="line-m">依赖 getResourcePath，排到视图之后</div></div>
+      <button class="line-go">看缘由</button></div>
+  </div>`;
+}
+
+const SPECIAL = { home: bodyHome, growth: bodyGrowth, workspace: bodyWorkspace };
+
 function page(v) {
+  const special = SPECIAL[v.arch];
+  const body = special
+    ? special(v)
+    : `${kpiBlock(v)}
+  <div class="card">
+    <div class="chead">
+      <span class="chead-t">${mainTitle(v)}</span>
+      <span class="chead-s">${v.sub}</span>
+      <span class="chead-r">共 42 条</span>
+    </div>
+    <div style="margin-top:12px">${bodyByArch(v)}</div>
+    <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="mk">示意数据 · 施工按五道闸门</span></div>
+  </div>
+  ${v.arch === "group" || v.arch === "split" || v.arch === "kanban" ? "" : secondCard(v)}
+  ${sideBlock(v)}`;
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>${v.label} · 图集 v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${v.label} · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
 <body>
 
 <div class="top">
   <div class="top-ico">◈</div>
-  <div>
+  <div class="top-txt">
     <div class="top-t">${v.label}</div>
     <div class="top-s">${MOD_LABEL[v.mod]} · ${v.id}${v.sub ? " · " + v.sub : ""}</div>
   </div>
@@ -432,34 +666,21 @@ function page(v) {
     <button class="btn">刷新</button>
   </div>
 </div>
-${kpiBlock(v)}
-<div class="grid-side" style="margin-top:16px">
-  <div>
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">${mainTitle(v)}</span>
-        <span class="chead-s">${v.sub}</span>
-        <span class="chead-r">共 42 条</span>
-      </div>
-      <div style="margin-top:12px">${bodyByArch(v)}</div>
-      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="line-m">示意数据 · 施工按五道闸门</span></div>
-    </div>
-    ${v.arch === "group" || v.arch === "split" || v.arch === "kanban" ? "" : secondCard(v)}
-  </div>
-  <div>${sideBlock(v)}</div>
-</div>
+
+<div class="stack">
+${body}
 ${v.note ? `<div class="note">设计说明：${v.note}</div>` : ""}
+</div>
 </body>
 </html>`;
 }
 
 let n = 0;
 for (const v of V) {
-  if (v.arch === "manual") continue; // 三张手工精修，不覆盖
   writeFileSync(join(viewsDir, v.id + ".html"), page(v), "utf8");
   n++;
 }
-console.log(`generated ${n} pages (skip ${V.filter((v) => v.arch === "manual").length} manual)`);
+console.log(`generated ${n} pages（含首页 / 卡片工作台 / 时光档案三张，单列结构）`);
 
 /* 索引页 */
 const groups = { changelog: [], knowledge: [], outline: [] };
@@ -473,7 +694,7 @@ writeFileSync(join(dir, "meta.json"), JSON.stringify(metas, null, 1), "utf8");
 const card = (v) => `<a class="atlas-item" href="views/${v.id}.html" target="_blank">
   <div class="atlas-shot"><img src="png/${v.id}.png" alt="${v.label}"></div>
   <div class="atlas-meta"><div class="atlas-t">${v.label}</div><div class="atlas-s">${v.id}</div>
-  <div class="atlas-s">${v.sub || "手工精修"}</div></div>
+  <div class="atlas-s">${v.sub || "—"} · <a href="png/mobile/${v.id}.png" target="_blank" style="color:#5c7a52">手机版</a></div></div>
 </a>`;
 
 writeFileSync(

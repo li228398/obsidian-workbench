@@ -86,37 +86,44 @@ await send("Page.enable");
 
 const files = readdirSync(views).filter((f) => f.endsWith(".html")).sort();
 const SCALE = 2;
+const WIDTHS = [
+  { w: 1360, dir: pngDir },
+  { w: 390, dir: join(pngDir, "mobile") },
+];
+for (const { dir: d } of WIDTHS) mkdirSync(d, { recursive: true });
 let ok = 0;
 const failed = [];
 
 for (const f of files) {
-  const out = join(pngDir, basename(f, ".html") + ".png");
-  try {
-    await send("Emulation.setDeviceMetricsOverride", {
-      width: 1360,
-      height: 900,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-    await send("Page.navigate", { url: pathToFileURL(join(views, f)).href });
-    await sleep(900);
-    const { contentSize } = await send("Page.getLayoutMetrics");
-    const h = Math.ceil(contentSize.height);
-    const shot = await send("Page.captureScreenshot", {
-      format: "png",
-      captureBeyondViewport: true,
-      clip: { x: 0, y: 0, width: 1360, height: h, scale: SCALE },
-    });
-    writeFileSync(out, Buffer.from(shot.data, "base64"));
-    console.log(`${f} → ${1360 * SCALE}×${h * SCALE}`);
-    ok++;
-  } catch (e) {
-    console.log(`${f} 失败: ${e.message}`);
-    failed.push(f);
+  for (const { w, dir: outDir } of WIDTHS) {
+    const out = join(outDir, basename(f, ".html") + ".png");
+    try {
+      await send("Emulation.setDeviceMetricsOverride", {
+        width: w,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: w < 500,
+      });
+      await send("Page.navigate", { url: pathToFileURL(join(views, f)).href });
+      await sleep(w < 500 ? 700 : 900);
+      const { contentSize } = await send("Page.getLayoutMetrics");
+      const h = Math.ceil(contentSize.height);
+      const shot = await send("Page.captureScreenshot", {
+        format: "png",
+        captureBeyondViewport: true,
+        clip: { x: 0, y: 0, width: w, height: h, scale: SCALE },
+      });
+      writeFileSync(out, Buffer.from(shot.data, "base64"));
+      if (w === 1360) console.log(`${f} → ${w * SCALE}×${h * SCALE}`);
+      ok++;
+    } catch (e) {
+      console.log(`${f} @${w} 失败: ${e.message}`);
+      failed.push(`${f}@${w}`);
+    }
   }
 }
 
-console.log(`rendered ${ok} / ${files.length}`);
+console.log(`rendered ${ok} / ${files.length * WIDTHS.length}（桌面 + 移动各一轮）`);
 if (failed.length) console.log("failed: " + failed.join(", "));
 
 ws.close();

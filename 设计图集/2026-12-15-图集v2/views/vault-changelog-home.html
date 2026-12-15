@@ -2,239 +2,135 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>首页 · 图集 v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
 <body>
 
 <div class="top">
   <div class="top-ico">◈</div>
-  <div>
+  <div class="top-txt">
     <div class="top-t">首页</div>
-    <div class="top-s">vault-changelog-home · 三模块中枢 · 夏季令牌（--vh-paper / --vh-rise / --vh-tile）</div>
+    <div class="top-s">01 更好的仓库 · 夏 · vault-changelog-home · 三模块中枢 · 今日行动 · 快捷入口</div>
   </div>
   <div class="top-r">
     <button class="btn btn-ghost">＋ 新建</button>
-    <button class="btn">收起</button>
+    <button class="btn">刷新</button>
   </div>
 </div>
 
-<!-- 深色标题带（全页唯一深色） -->
-<div class="band">
-  <div class="band-h">
-    <div>
-      <p class="band-t">下午好</p>
-      <div class="band-s">12月15日 · 周一 · 三模块在线</div>
-    </div>
-    <div class="band-r">
-      <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">01 变动</span>
-      <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">02 知识</span>
-      <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">03 大纲</span>
-    </div>
-  </div>
-  <div class="band-row">
-    <div class="band-cell"><span class="band-n">26</span><span class="band-l">今日变动</span></div>
-    <div class="band-cell"><span class="band-n">1,284</span><span class="band-l">高亮块总数</span></div>
-    <div class="band-cell"><span class="band-n">38</span><span class="band-l">今日待复习</span></div>
-    <div class="band-cell"><span class="band-n">4</span><span class="band-l">大纲待补</span></div>
-  </div>
-</div>
+<div class="stack">
 
-<!-- 三模块中枢带 -->
-<div class="grid3" style="margin-top:16px">
+  <div class="band">
+    <div class="band-h">
+      <div style="flex:1 1 220px">
+        <p class="band-t">下午好</p>
+        <div class="band-s">12月15日 · 周一 · 三模块在线</div>
+      </div>
+      <div class="band-r">
+        <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">01 变动</span>
+        <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">02 知识</span>
+        <span class="tag" style="background:rgba(255,255,255,.14);color:#f2f0e6">03 大纲</span>
+      </div>
+    </div>
+    <div class="band-row">
+      <div class="band-cell"><span class="band-n">26</span><span class="band-l">今日变动</span></div>
+      <div class="band-cell"><span class="band-n">1,284</span><span class="band-l">高亮块总数</span></div>
+      <div class="band-cell"><span class="band-n">38</span><span class="band-l">今日待复习</span></div>
+      <div class="band-cell"><span class="band-n">4</span><span class="band-l">大纲待补</span></div>
+    </div>
+  </div>
+
   <div class="card">
-    <div class="chead"><span class="chead-t">01 变动</span><span class="chead-r">今天</span></div>
-    <div class="duo" style="margin-top:12px">
-      <div><span class="duo-num">26</span><span class="duo-s"> 处</span></div>
-      <span class="tag">+8 较昨日</span>
+    <div class="chead"><span class="chead-t">三插件泳道</span><span class="chead-s">各自主线，只看今天要动的数</span><span class="chead-r">在线</span></div>
+    <div class="strip" style="margin-top:12px">
+      <div class="cell">
+      <span class="cell-l"><span class="dot"></span>01 变动</span>
+      <span class="cell-n">26<small style="font-size:12px;color:var(--ink2)"> 处</small></span>
+      <span class="cell-l" style="margin-top:2px">+8 较昨日</span>
     </div>
-    <div class="foot"><span>● 在线</span><span class="r">进入 →</span></div>
+      <div class="cell">
+      <span class="cell-l"><span class="dot"></span>02 知识</span>
+      <span class="cell-n">12<small style="font-size:12px;color:var(--ink2)"> 条</small></span>
+      <span class="cell-l" style="margin-top:2px">38 待复习</span>
+    </div>
+      <div class="cell">
+      <span class="cell-l"><span class="dot"></span>03 大纲</span>
+      <span class="cell-n">4<small style="font-size:12px;color:var(--ink2)"> 篇</small></span>
+      <span class="cell-l" style="margin-top:2px">2 篇缺二级</span>
+    </div>
+    </div>
+    <div class="actions"><button class="btn">进入变动</button><button class="btn">进入知识</button><button class="btn">进入大纲</button><span class="sp"></span><span class="mk">收起 / 放下</span></div>
   </div>
+
   <div class="card">
-    <div class="chead"><span class="chead-t">02 知识</span><span class="chead-r">今天</span></div>
-    <div class="duo" style="margin-top:12px">
-      <div><span class="duo-num">12</span><span class="duo-s"> 条</span></div>
-      <span class="tag tag-clay">38 待复习</span>
-    </div>
-    <div class="foot"><span>● 在线</span><span class="r">进入 →</span></div>
+    <div class="chead"><span class="chead-t">晨报</span><span class="chead-s">昨天与今天的三条主线</span><span class="chead-r">还有 2 条</span></div>
+    <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">高亮块把「插件重构」这一章拆成了 14 块</div>
+      <div class="line-m">▤ 工作/插件重构.md · 昨天 21:40</div></div><button class="line-go">打开 ↗</button></div>
+    <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">复习完成 9 张，其中 3 张判为「又忘了」</div>
+      <div class="line-m">◷ 时光档案 · 昨天 23:10</div></div><button class="line-go">跳转 ↗</button></div>
+    <div class="detail"><b>◷ 今日建议</b>3 张「又忘了」集中在《深度工作》第三章，建议今天先复习这一组再往下读。</div>
   </div>
+
   <div class="card">
-    <div class="chead"><span class="chead-t">03 大纲</span><span class="chead-r">今天</span></div>
-    <div class="duo" style="margin-top:12px">
-      <div><span class="duo-num">4</span><span class="duo-s"> 篇</span></div>
-      <span class="tag tag-quiet">2 篇缺二级</span>
+    <div class="chead"><span class="chead-t">今日行动</span><span class="chead-s">逾期 3 天 · 今天 2 项</span><span class="chead-r">共 5 项</span></div>
+    <div class="group" data-tone="overdue" style="margin-top:12px">
+      <div class="ghead" data-tone="overdue"><span>⚠</span><span class="ghead-t">逾期 3 天</span><span class="count" data-tone="overdue">2 项</span></div>
+      <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">完善产品需求文档</div>
+      <div class="line-m warn">▤ 项目/产品/需求文档.md<br>◷ 逾期 3 天 · 截止 12-01</div></div><button class="line-go">跳转 ↗</button></div>
+      <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">设计用户反馈表</div>
+      <div class="line-m warn">▤ 项目/运营/用户反馈.md<br>◷ 逾期 3 天 · 截止 12-01</div></div><button class="line-go">跳转 ↗</button></div>
     </div>
-    <div class="foot"><span>● 在线</span><span class="r">进入 →</span></div>
+    <div class="group" data-tone="today" style="margin-top:14px">
+      <div class="ghead" data-tone="today"><span>☀</span><span class="ghead-t">今天</span><span class="count" data-tone="today">2 项</span></div>
+      <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">整理周会资料</div>
+      <div class="line-m">▤ 日常/周报/周会资料.md · ◷ 今天 · 截止 12-04</div></div><button class="line-go">跳转 ↗</button></div>
+      <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">阅读《深度工作》第三章</div>
+      <div class="line-m">▤ 学习/读书笔记/深度工作.md · ◷ 今天 · 截止 12-04</div></div><button class="line-go">跳转 ↗</button></div>
+      <div class="detail"><b>◷ 预计阅读 45 分钟</b>重点记录：
+        <ul><li>深度工作的价值</li><li>如何进入深度工作状态</li></ul>
+      </div>
+    </div>
   </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">库脉搏</span><span class="chead-s">全库一眼数</span><span class="chead-r">只读</span></div>
+    <div class="strip" style="margin-top:12px">
+      <div class="cell"><span class="cell-l"><span class="dot"></span>笔记</span><span class="cell-n">412</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>高亮块</span><span class="cell-n">1,284</span></div>
+      <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>本周变动</span><span class="cell-n">96</span></div>
+      <div class="cell"><span class="cell-l">已读 / 总数</span><span class="cell-n" style="font-size:15px">318 / 412</span></div>
+    </div>
+    <div class="foot"><span>高亮块覆盖 74%</span><span class="r">看趋势 → 指挥中心</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">联动脉络</span><span class="chead-s">三模块今日数据流向</span></div>
+    <div class="line" style="padding:9px 0"><span class="dot"></span><div class="line-main"><div class="line-t">变动 → 知识</div><div class="line-m">26 处改动生成 12 条高亮</div></div><span class="line-foot">→</span></div>
+    <div class="line" style="padding:9px 0"><span class="dot dot-clay"></span><div class="line-main"><div class="line-t">知识 → 大纲</div><div class="line-m">12 条高亮喂给 4 篇大纲</div></div><span class="line-foot">→</span></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">最近文件</span><span class="chead-s">按修改时间，取前 6 篇</span><span class="chead-r">查看全部</span></div>
+    <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">插件重构 · 视图注册表</div>
+      <div class="line-m">▤ 工作/插件重构/视图注册表.md</div></div></div>
+    <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">十一月复盘</div>
+      <div class="line-m">▤ 日常/月报/十一月复盘.md</div></div></div>
+    <div class="line"><span class="check"></span><div class="line-main"><div class="line-t">读书笔记 · 深度工作</div>
+      <div class="line-m">▤ 学习/读书笔记/深度工作.md</div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="chead"><span class="chead-t">快捷入口</span><span class="chead-s">常用视图，点了直接在标签页打开</span></div>
+    <div class="tiles" style="margin-top:12px">
+      <div class="tile"><span class="tile-i">◷</span><span class="tile-t">时光档案</span><span class="tile-s">时间线</span></div>
+      <div class="tile"><span class="tile-i">▤</span><span class="tile-t">高亮侧栏</span><span class="tile-s">按页聚合</span></div>
+      <div class="tile"><span class="tile-i">⧉</span><span class="tile-t">卡片工作台</span><span class="tile-s">四行卡</span></div>
+      <div class="tile"><span class="tile-i">≡</span><span class="tile-t">大纲健康</span><span class="tile-s">体检</span></div>
+    </div>
+  </div>
+<div class="note">设计说明：单列：深色标题带 → 泳道 → 晨报 → 今日行动 → 库脉搏 → 联动脉络 → 最近文件 → 快捷入口。</div>
 </div>
-
-<div class="grid-side" style="margin-top:16px">
-  <!-- 主列 -->
-  <div>
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">晨报</span>
-        <span class="chead-s">昨天与今天的三条主线</span>
-        <span class="chead-r">还有 2 条</span>
-      </div>
-      <div class="line">
-        <span class="check"></span>
-        <div>
-          <div class="line-t">高亮块把「插件重构」这一章拆成了 14 块</div>
-          <div class="line-m"><i>▤</i>工作/插件重构.md <span class="sep">·</span> 昨天 21:40</div>
-        </div>
-        <button class="line-go">打开 ↗</button>
-      </div>
-      <div class="line">
-        <span class="check"></span>
-        <div>
-          <div class="line-t">复习完成 9 张，其中 3 张判为「又忘了」</div>
-          <div class="line-m"><i>◷</i>时光档案 <span class="sep">·</span> 昨天 23:10</div>
-        </div>
-        <button class="line-go">跳转 ↗</button>
-      </div>
-      <div class="detail">
-        <b>◷ 今日建议</b>
-        3 张「又忘了」集中在《深度工作》第三章，建议今天先复习这一组再往下读。
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">今日行动</span>
-        <span class="chead-s">逾期 3 天 · 今天 2 项</span>
-        <span class="chead-r">共 5 项</span>
-      </div>
-
-      <div class="group" data-tone="overdue" style="margin-top:12px">
-        <div class="ghead" data-tone="overdue">
-          <span class="ghead-i">⚠</span><span class="ghead-t">逾期 3 天</span>
-          <span class="count" data-tone="overdue">2 项</span>
-        </div>
-        <div class="line">
-          <span class="check"></span>
-          <div>
-            <div class="line-t">完善产品需求文档</div>
-            <div class="line-m"><i>▤</i>项目/产品/需求文档.md</div>
-            <div class="line-m warn"><i>◷</i>逾期 3 天 · 截止 12-01</div>
-          </div>
-          <button class="line-go">跳转 ↗</button>
-        </div>
-        <div class="line">
-          <span class="check"></span>
-          <div>
-            <div class="line-t">设计用户反馈表</div>
-            <div class="line-m"><i>▤</i>项目/运营/用户反馈.md</div>
-            <div class="line-m warn"><i>◷</i>逾期 3 天 · 截止 12-01</div>
-          </div>
-          <button class="line-go">跳转 ↗</button>
-        </div>
-      </div>
-
-      <div class="group" data-tone="today" style="margin-top:14px">
-        <div class="ghead" data-tone="today">
-          <span class="ghead-i">☀</span><span class="ghead-t">今天</span>
-          <span class="count" data-tone="today">2 项</span>
-        </div>
-        <div class="line">
-          <span class="check"></span>
-          <div>
-            <div class="line-t">整理周会资料</div>
-            <div class="line-m"><i>▤</i>日常/周报/周会资料.md</div>
-            <div class="line-m"><i>◷</i>今天 · 截止 12-04</div>
-          </div>
-          <button class="line-go">跳转 ↗</button>
-        </div>
-        <div class="line">
-          <span class="check"></span>
-          <div>
-            <div class="line-t">阅读《深度工作》第三章</div>
-            <div class="line-m"><i>▤</i>学习/读书笔记/深度工作.md</div>
-            <div class="line-m"><i>◷</i>今天 · 截止 12-04</div>
-          </div>
-          <button class="line-go">跳转 ↗</button>
-        </div>
-        <div class="detail">
-          <b>◷ 预计阅读 45 分钟</b>
-          重点记录：
-          <ul>
-            <li>深度工作的价值</li>
-            <li>如何进入深度工作状态</li>
-          </ul>
-        </div>
-      </div>
-      <div class="mk">分组卡 = 左色轨 + 组头图标 + 计数胶囊；行 = 勾选框 / 标题 / 两行 meta / 右侧「跳转 ↗」；展开详情走虚线内嵌。</div>
-    </div>
-
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">最近文件</span>
-        <span class="chead-s">按修改时间，取前 6 篇</span>
-        <span class="chead-r">查看全部</span>
-      </div>
-      <div class="line" style="padding:9px 0">
-        <span class="check"></span>
-        <div><div class="line-t">插件重构 · 视图注册表</div><div class="line-m"><i>▤</i>工作/插件重构/视图注册表.md</div></div>
-        <span class="line-m">1,240 字</span>
-      </div>
-      <div class="line" style="padding:9px 0">
-        <span class="check"></span>
-        <div><div class="line-t">十一月复盘</div><div class="line-m"><i>▤</i>日常/月报/十一月复盘.md</div></div>
-        <span class="line-m">860 字</span>
-      </div>
-      <div class="line" style="padding:9px 0">
-        <span class="check"></span>
-        <div><div class="line-t">读书笔记 · 深度工作</div><div class="line-m"><i>▤</i>学习/读书笔记/深度工作.md</div></div>
-        <span class="line-m">2,180 字</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- 侧列 -->
-  <div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">库脉搏</span><span class="chead-s">全库一眼数</span></div>
-      <div class="strip strip-3" style="margin-top:12px">
-        <div class="cell"><span class="cell-l"><span class="dot"></span>笔记</span><span class="cell-n">412</span></div>
-        <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>高亮</span><span class="cell-n">1,284</span></div>
-        <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>本周</span><span class="cell-n">96</span></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="chead"><span class="chead-t">联动脉络</span><span class="chead-s">三模块今日数据流向</span></div>
-      <div class="line" style="padding:9px 0">
-        <span class="dot"></span>
-        <div><div class="line-t">变动 → 知识</div><div class="line-m">26 处改动生成 12 条高亮</div></div>
-        <span class="line-m">→</span>
-      </div>
-      <div class="line" style="padding:9px 0">
-        <span class="dot dot-clay"></span>
-        <div><div class="line-t">知识 → 大纲</div><div class="line-m">12 条高亮喂给 4 篇大纲</div></div>
-        <span class="line-m">→</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="chead"><span class="chead-t">整理概况</span><span class="chead-s">已读 / 总数 · 高亮覆盖</span></div>
-      <div class="duo" style="margin-top:12px">
-        <div><span class="duo-num">318</span><span class="duo-s"> / 412</span></div>
-        <span class="tag">覆盖 74%</span>
-      </div>
-      <div class="bar" style="margin-top:8px"><i style="width:74%;display:block;height:100%;background:#7d9370;border-radius:inherit"></i></div>
-    </div>
-
-    <div class="card">
-      <div class="chead"><span class="chead-t">快捷入口</span><span class="chead-s">点了直接在标签页打开</span></div>
-      <div class="tiles" style="margin-top:12px">
-        <div class="tile"><span class="tile-i">◷</span><span class="tile-t">时光档案</span><span class="tile-s">时间线</span></div>
-        <div class="tile"><span class="tile-i">▤</span><span class="tile-t">高亮侧栏</span><span class="tile-s">按页聚合</span></div>
-        <div class="tile"><span class="tile-i">⧉</span><span class="tile-t">卡片工作台</span><span class="tile-s">四行卡</span></div>
-        <div class="tile"><span class="tile-i">≡</span><span class="tile-t">大纲健康</span><span class="tile-s">体检</span></div>
-      </div>
-    </div>
-  </div>
-</div>
-
 </body>
 </html>

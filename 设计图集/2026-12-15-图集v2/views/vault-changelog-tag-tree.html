@@ -2,14 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>标签树浏览器 · 图集 v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标签树浏览器 · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
 <body>
 
 <div class="top">
   <div class="top-ico">◈</div>
-  <div>
+  <div class="top-txt">
     <div class="top-t">标签树浏览器</div>
     <div class="top-s">01 更好的仓库 · 夏 · vault-changelog-tag-tree · 标签层级与字数汇总</div>
   </div>
@@ -18,59 +19,48 @@
     <button class="btn">刷新</button>
   </div>
 </div>
+
+<div class="stack">
 <div class="strip strip-4" style="margin-top:16px">
       <div class="cell"><span class="cell-l"><span class="dot"></span>标签</span><span class="cell-n">96<small style="font-size:12px;color:var(--ink2)"> 个</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>独占</span><span class="cell-n">31<small style="font-size:12px;color:var(--ink2)"> 个</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>已读</span><span class="cell-n">412<small style="font-size:12px;color:var(--ink2)"> 篇</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>总字数</span><span class="cell-n">38.4<small style="font-size:12px;color:var(--ink2)"> 万</small></span></div>
     </div>
-<div class="grid-side" style="margin-top:16px">
-  <div>
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">独占</span>
-        <span class="chead-s">标签层级与字数汇总</span>
-        <span class="chead-r">共 42 条</span>
-      </div>
-      <div style="margin-top:12px"><div class="tree"><div class="tnode">▤ 独占 <span class="r">5 条 · 1280 字</span></div>
+  <div class="card">
+    <div class="chead">
+      <span class="chead-t">独占</span>
+      <span class="chead-s">标签层级与字数汇总</span>
+      <span class="chead-r">共 42 条</span>
+    </div>
+    <div style="margin-top:12px"><div class="tree"><div class="tnode">▤ 独占 <span class="r">5 条 · 1280 字</span></div>
         <div class="tkids"><div class="tkid">#插件 (42) <span class="r">320 字</span></div><div class="tkid">#设计 (31) <span class="r">260 字</span></div><div class="tkid">#阅读 (26) <span class="r">200 字</span></div></div>
 <div class="tnode">▤ 聚焦：未打开笔记 <span class="r">4 条 · 980 字</span></div>
         <div class="tkids"><div class="tkid">#设计 (31) <span class="r">320 字</span></div><div class="tkid">#阅读 (26) <span class="r">260 字</span></div><div class="tkid">#周报 (18) <span class="r">200 字</span></div></div>
 <div class="tnode">▤ 本标签及全部后代文件总字数合计 <span class="r">3 条 · 680 字</span></div>
         <div class="tkids"><div class="tkid">#阅读 (26) <span class="r">320 字</span></div><div class="tkid">#周报 (18) <span class="r">260 字</span></div></div></div>
     <div class="foot"><span><span class="chev"></span>收起</span><span class="r">共 12 条 · 3,480 字</span></div></div>
-      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="line-m">示意数据 · 施工按五道闸门</span></div>
-    </div>
-    <div class="card">
-        <div class="chead"><span class="chead-t">正在统计…</span><span class="chead-s">与主区同源</span></div>
-        <div class="line" style="padding:9px 0"><span class="dot"></span><div><div class="line-t">#插件 (42)</div><div class="line-m">示意</div></div><button class="line-go">跳转 ↗</button></div><div class="line" style="padding:9px 0"><span class="dot"></span><div><div class="line-t">#设计 (31)</div><div class="line-m">示意</div></div><button class="line-go">跳转 ↗</button></div>
-      </div>
+    <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="mk">示意数据 · 施工按五道闸门</span></div>
   </div>
-  <div><div class="card">
-      <div class="chead"><span class="chead-t">筛选</span><span class="chead-s">与主区联动</span></div>
+  <div class="card">
+        <div class="chead"><span class="chead-t">正在统计…</span><span class="chead-s">与主区同源</span></div>
+        <div class="line" style="padding:9px 0"><span class="dot "></span><div class="line-main"><div class="line-t">#插件 (42)</div><div class="line-m">示意</div></div><button class="line-go">跳转 ↗</button></div><div class="line" style="padding:9px 0"><span class="dot "></span><div class="line-main"><div class="line-t">#设计 (31)</div><div class="line-m">示意</div></div><button class="line-go">跳转 ↗</button></div>
+      </div>
+  <div class="card">
+      <div class="chead"><span class="chead-t">筛选与操作</span><span class="chead-s">与列表联动，不占第二栏</span><span class="chead-r">本页 42 条</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
         <span class="tag">全部</span><span class="tag tag-quiet">独占</span><span class="tag tag-quiet">聚焦：未打开笔记</span><span class="tag tag-quiet">本标签及全部后代文件总字数合计</span><span class="tag tag-quiet">正在统计…</span>
       </div>
       <div style="margin-top:12px"><div class="search">⌕ 搜索…</div></div>
-    </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">本页汇总</span><span class="chead-s">只读</span></div>
-      <div class="strip strip-3" style="margin-top:12px">
+      <div class="strip" style="margin-top:12px">
         <div class="cell"><span class="cell-l"><span class="dot"></span>条目</span><span class="cell-n">42</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>待办</span><span class="cell-n">12</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>已完成</span><span class="cell-n">30</span></div>
+        <div class="cell"><span class="cell-l">更新</span><span class="cell-n" style="font-size:13px">刚刚</span></div>
       </div>
-      <div class="foot"><span>更新于刚刚</span><span class="r">刷新</span></div>
+      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出本页</button><button class="btn btn-ghost">批量处理</button></div>
     </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">操作</span></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-        <button class="btn btn-primary" style="justify-content:center">主操作</button>
-        <button class="btn" style="justify-content:center">导出本页</button>
-        <button class="btn btn-ghost" style="justify-content:center">批量处理</button>
-      </div>
-    </div></div>
-</div>
 <div class="note">设计说明：字数按父含子合计，标注写清「含后代」，别让人误会。</div>
+</div>
 </body>
 </html>

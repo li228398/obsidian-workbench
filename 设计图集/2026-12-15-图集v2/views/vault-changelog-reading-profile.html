@@ -2,14 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>阅读画像 · 图集 v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阅读画像 · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
 <body>
 
 <div class="top">
   <div class="top-ico">◈</div>
-  <div>
+  <div class="top-txt">
     <div class="top-t">阅读画像</div>
     <div class="top-s">01 更好的仓库 · 夏 · vault-changelog-reading-profile · 你偏读什么、读到哪</div>
   </div>
@@ -18,58 +19,47 @@
     <button class="btn">刷新</button>
   </div>
 </div>
+
+<div class="stack">
 <div class="strip strip-4" style="margin-top:16px">
       <div class="cell"><span class="cell-l"><span class="dot"></span>已读</span><span class="cell-n">83<small style="font-size:12px;color:var(--ink2)"> 本</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>优先</span><span class="cell-n">6<small style="font-size:12px;color:var(--ink2)"> 本</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>平均</span><span class="cell-n">42<small style="font-size:12px;color:var(--ink2)"> 分钟/次</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>回看</span><span class="cell-n">12<small style="font-size:12px;color:var(--ink2)"> 本</small></span></div>
     </div>
-<div class="grid-side" style="margin-top:16px">
-  <div>
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">普通</span>
-        <span class="chead-s">你偏读什么、读到哪</span>
-        <span class="chead-r">共 42 条</span>
-      </div>
-      <div style="margin-top:12px"><div class="card" style="margin-top:16px">
+  <div class="card">
+    <div class="chead">
+      <span class="chead-t">普通</span>
+      <span class="chead-s">你偏读什么、读到哪</span>
+      <span class="chead-r">共 42 条</span>
+    </div>
+    <div style="margin-top:12px"><div class="card" style="margin-top:16px">
       <div class="chead"><span class="chead-t">优先</span><span class="chead-s">按周</span><span class="chead-r">近 12 周</span></div>
       <div class="chart"><i data-q="1" style="height:28%"></i><i data-q="0" style="height:41%"></i><i data-q="0" style="height:54%"></i><i data-q="0" style="height:67%"></i><i data-q="1" style="height:80%"></i><i data-q="0" style="height:31%"></i><i data-q="0" style="height:44%"></i><i data-q="0" style="height:57%"></i><i data-q="1" style="height:70%"></i><i data-q="0" style="height:83%"></i><i data-q="0" style="height:34%"></i><i data-q="0" style="height:47%"></i></div>
       <div class="legend"><span><span class="dot"></span>本周</span><span><span class="dot dot-clay"></span>峰值</span></div>
     </div></div>
-      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="line-m">示意数据 · 施工按五道闸门</span></div>
-    </div>
-    <div class="card">
-        <div class="chead"><span class="chead-t">去书架</span><span class="chead-s">一张卡只说一件事</span></div>
-        <div class="line" style="padding:9px 0"><span class="dot dot-clay"></span><div><div class="line-t">偏读方法论</div><div class="line-m">示意 · 占比 32%</div></div><span class="line-m">查看 →</span></div>
-        <div class="line" style="padding:9px 0"><span class="dot"></span><div><div class="line-t">平均 42 分钟/次</div><div class="line-m">示意 · 占比 28%</div></div><span class="line-m">查看 →</span></div>
-      </div>
+    <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="mk">示意数据 · 施工按五道闸门</span></div>
   </div>
-  <div><div class="card">
-      <div class="chead"><span class="chead-t">筛选</span><span class="chead-s">与主区联动</span></div>
+  <div class="card">
+        <div class="chead"><span class="chead-t">去书架</span><span class="chead-s">一张卡只说一件事</span></div>
+        <div class="line" style="padding:9px 0"><span class="dot dot-clay"></span><div class="line-main"><div class="line-t">偏读方法论</div><div class="line-m">示意 · 占比 32%</div></div><button class="line-go">查看 →</button></div>
+        <div class="line" style="padding:9px 0"><span class="dot "></span><div class="line-main"><div class="line-t">平均 42 分钟/次</div><div class="line-m">示意 · 占比 28%</div></div><button class="line-go">查看 →</button></div>
+      </div>
+  <div class="card">
+      <div class="chead"><span class="chead-t">筛选与操作</span><span class="chead-s">与列表联动，不占第二栏</span><span class="chead-r">本页 42 条</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
         <span class="tag">全部</span><span class="tag tag-quiet">普通</span><span class="tag tag-quiet">优先</span><span class="tag tag-quiet">去书架</span><span class="tag tag-quiet">生成示例笔记</span>
       </div>
       <div style="margin-top:12px"><div class="search">⌕ 搜索…</div></div>
-    </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">本页汇总</span><span class="chead-s">只读</span></div>
-      <div class="strip strip-3" style="margin-top:12px">
+      <div class="strip" style="margin-top:12px">
         <div class="cell"><span class="cell-l"><span class="dot"></span>条目</span><span class="cell-n">42</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>待办</span><span class="cell-n">12</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>已完成</span><span class="cell-n">30</span></div>
+        <div class="cell"><span class="cell-l">更新</span><span class="cell-n" style="font-size:13px">刚刚</span></div>
       </div>
-      <div class="foot"><span>更新于刚刚</span><span class="r">刷新</span></div>
+      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出本页</button><button class="btn btn-ghost">批量处理</button></div>
     </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">操作</span></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-        <button class="btn btn-primary" style="justify-content:center">主操作</button>
-        <button class="btn" style="justify-content:center">导出本页</button>
-        <button class="btn btn-ghost" style="justify-content:center">批量处理</button>
-      </div>
-    </div></div>
-</div>
 <div class="note">设计说明：画像只陈述事实（读了多少、偏哪类），不给「你应该多读」这种评判。</div>
+</div>
 </body>
 </html>

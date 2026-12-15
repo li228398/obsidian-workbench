@@ -2,14 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>链接体检 · 图集 v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>链接体检 · 图集 v3</title>
 <link rel="stylesheet" href="../v2.css">
 </head>
 <body>
 
 <div class="top">
   <div class="top-ico">◈</div>
-  <div>
+  <div class="top-txt">
     <div class="top-t">链接体检</div>
     <div class="top-s">03 超级大纲 · 冬 · link-checkup-view · 内链外链一次扫</div>
   </div>
@@ -18,21 +19,21 @@
     <button class="btn">刷新</button>
   </div>
 </div>
+
+<div class="stack">
 <div class="strip strip-4" style="margin-top:16px">
       <div class="cell"><span class="cell-l"><span class="dot"></span>链接</span><span class="cell-n">642<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>失效</span><span class="cell-n">18<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>内链</span><span class="cell-n">512<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
       <div class="cell"><span class="cell-l"><span class="dot"></span>外链</span><span class="cell-n">130<small style="font-size:12px;color:var(--ink2)"> 条</small></span></div>
     </div>
-<div class="grid-side" style="margin-top:16px">
-  <div>
-    <div class="card">
-      <div class="chead">
-        <span class="chead-t">失效</span>
-        <span class="chead-s">内链外链一次扫</span>
-        <span class="chead-r">共 42 条</span>
-      </div>
-      <div style="margin-top:12px"><table class="tbl">
+  <div class="card">
+    <div class="chead">
+      <span class="chead-t">失效</span>
+      <span class="chead-s">内链外链一次扫</span>
+      <span class="chead-r">共 42 条</span>
+    </div>
+    <div style="margin-top:12px"><div class="tbl-wrap"><table class="tbl">
       <thead><tr><th style="width:26px"></th><th>条目</th><th>状态</th><th style="text-align:right">字数</th><th style="text-align:right">最近</th></tr></thead>
       <tbody><tr>
         <td><span class="ck"></span></td>
@@ -62,14 +63,14 @@
         <td class="num">740 字</td>
         <td class="num">9/12</td>
       </tr></tbody>
-    </table></div>
-      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="line-m">示意数据 · 施工按五道闸门</span></div>
-    </div>
-    <div class="card">
+    </table></div></div>
+    <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出</button><span class="sp"></span><span class="mk">示意数据 · 施工按五道闸门</span></div>
+  </div>
+  <div class="card">
         <div class="chead"><span class="chead-t">行内展开</span><span class="chead-s">点一行就在下面铺开，不弹窗</span><span class="chead-r">示意</span></div>
         <div class="line" style="margin-top:8px">
           <span class="check"></span>
-          <div><div class="line-t">失效内链 12 条</div><div class="line-m">失效 <span class="sep">·</span> 1,280 字</div></div>
+          <div class="line-main"><div class="line-t">失效内链 12 条</div><div class="line-m">失效 · 1,280 字</div></div>
           <button class="line-go">跳转 ↗</button>
         </div>
         <div class="detail">
@@ -77,32 +78,21 @@
           <ul><li>新增 3 段，删除 1 段</li><li>净字数 +420</li></ul>
         </div>
       </div>
-  </div>
-  <div><div class="card">
-      <div class="chead"><span class="chead-t">筛选</span><span class="chead-s">与主区联动</span></div>
+  <div class="card">
+      <div class="chead"><span class="chead-t">筛选与操作</span><span class="chead-s">与列表联动，不占第二栏</span><span class="chead-r">本页 42 条</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">
         <span class="tag">全部</span><span class="tag tag-quiet">失效</span><span class="tag tag-quiet">内链</span><span class="tag tag-quiet">外链</span><span class="tag tag-quiet">重新扫描</span>
       </div>
       <div style="margin-top:12px"><div class="search">⌕ 搜索…</div></div>
-    </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">本页汇总</span><span class="chead-s">只读</span></div>
-      <div class="strip strip-3" style="margin-top:12px">
+      <div class="strip" style="margin-top:12px">
         <div class="cell"><span class="cell-l"><span class="dot"></span>条目</span><span class="cell-n">42</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-clay"></span>待办</span><span class="cell-n">12</span></div>
         <div class="cell"><span class="cell-l"><span class="dot dot-lake"></span>已完成</span><span class="cell-n">30</span></div>
+        <div class="cell"><span class="cell-l">更新</span><span class="cell-n" style="font-size:13px">刚刚</span></div>
       </div>
-      <div class="foot"><span>更新于刚刚</span><span class="r">刷新</span></div>
+      <div class="actions"><button class="btn btn-primary">主操作</button><button class="btn">导出本页</button><button class="btn btn-ghost">批量处理</button></div>
     </div>
-    <div class="card">
-      <div class="chead"><span class="chead-t">操作</span></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-        <button class="btn btn-primary" style="justify-content:center">主操作</button>
-        <button class="btn" style="justify-content:center">导出本页</button>
-        <button class="btn btn-ghost" style="justify-content:center">批量处理</button>
-      </div>
-    </div></div>
-</div>
 <div class="note">设计说明：体检结果分「必须修 / 建议修 / 可忽略」，不一股脑报红。</div>
+</div>
 </body>
 </html>
