@@ -873,3 +873,70 @@
     min-height: 32px;
   }
 }
+
+/* ── 批二 A0-2 · 卡片工作台四行卡：跨模块体检行（01 变动 / 02 摘录 / 03 断链）──
+   card-workspace-view.css 是搬迁件禁手改，新样式落这里走全局 --wb-* 令牌。
+   chip 视觉对齐既有 .vc-cw-tag-chip 的口径：10px 字号、pill 圆角、模块色 8% 打底。 */
+.vc-cw-card-cross {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wb-sp-1);
+}
+
+.vc-cw-card-cross.is-empty {
+  display: none;
+}
+
+.vc-cw-x-chip {
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px var(--wb-sp-1);
+  border: none;
+  border-radius: var(--wb-r-pill);
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-10);
+  line-height: var(--wb-lh-tight);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.vc-cw-x-chip:hover {
+  color: var(--wb-c-ink);
+  background: color-mix(in srgb, var(--wb-c-ink) 10%, var(--wb-c-surface));
+}
+
+.vc-cw-x-chip:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+.vc-cw-x-chip[data-mod="changelog"] {
+  color: var(--wb-mod-changelog);
+  background: color-mix(in srgb, var(--wb-mod-changelog) 8%, transparent);
+}
+
+.vc-cw-x-chip[data-mod="knowledge"] {
+  color: var(--wb-mod-knowledge);
+  background: color-mix(in srgb, var(--wb-mod-knowledge) 8%, transparent);
+}
+
+.vc-cw-x-chip[data-mod="outline"] {
+  color: var(--wb-mod-outline);
+  background: color-mix(in srgb, var(--wb-mod-outline) 8%, transparent);
+}
+
+.vc-cw-x-chip[data-mod="changelog"]:hover {
+  background: color-mix(in srgb, var(--wb-mod-changelog) 16%, transparent);
+}
+
+.vc-cw-x-chip[data-mod="knowledge"]:hover {
+  background: color-mix(in srgb, var(--wb-mod-knowledge) 16%, transparent);
+}
+
+.vc-cw-x-chip[data-mod="outline"]:hover {
+  background: color-mix(in srgb, var(--wb-mod-outline) 16%, transparent);
+}

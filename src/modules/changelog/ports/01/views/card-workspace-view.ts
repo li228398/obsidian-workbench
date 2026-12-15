@@ -75,8 +75,18 @@ import {
 	type WaypointCache,
 } from "../core/plugin-links";
 import { swallow } from '../core/swallow'
+// 批二 A0-2（docs/131）：跨模块体检数据只读门面（02 摘录计数 / 复习入口），01 变动走本插件 getApi
+import { readHighlight, openHighlightCross, type HighlightData } from "../ui/hub-overview";
+import type { FileChange } from "../models";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
+
+/**
+ * 批二 A0-2：三叙事排序新维度。`core/card-source.ts` 是逐字节比对的搬迁件、union 不动，
+ * 叙事字段由视图层自持并在 `sortNarrative()` 接管排序，不进 `sortCards()`。
+ * 「变动」叙事由现成 mtime「最近编辑」承担，不重复造。
+ */
+type NarrativeSort = "excerpt" | "links";
 
 /** 执行本插件命令的前缀（与 ui/modal-catalog.ts 同一口径）。 */
 const CMD_PREFIX = "vault-changelog:";
@@ -139,8 +149,21 @@ export class CardWorkspaceView extends ItemView {
 	private monthNetBusy = false;
 	/** 当前来源（默认全库）。 */
 	private source: CardSource = { kind: "all" };
-	private sortField: SortField = "mtime";
+	private sortField: SortField | NarrativeSort = "mtime";
 	private sortDir: SortDir = "desc";
+	/**
+	 * 批二 A0-2：跨模块体检数据（02 摘录 per 文件 / 03 wiki 断链 per 源文件 / 01 本月变动 per 文件）。
+	 * 60s TTL + 加载互斥，与卡片索引缓存同模式；全部只读跨模块门面/缓存，失败降级为空（chip 不渲染、
+	 * 叙事排序按 0 兜底走 path 稳定序），不伪造数据。联动条目（linkKind）没有本库路径口径，不挂体检行。
+	 */
+	private crossData: {
+		hl: HighlightData | null;
+		links: Map<string, number>;
+		changes: Map<string, { ts: number; net: number; added: number; removed: number }>;
+	} | null = null;
+	private crossDataAt = 0;
+	private crossDataLoading = false;
+	private static readonly CROSS_TTL = 60_000;
 	private groupDim: GroupDim = "none";
 	/** 折叠的导航节点 key（双链默认折叠：它要现算反链，展开才付代价）。 */
 	private collapsed = new Set<string>(["links"]);
@@ -546,7 +569,11 @@ export class CardWorkspaceView extends ItemView {
 
 	private visibleItems(): CardItem[] {
 		const items = this.rangeItems();
-		if (!this.searchQuery) return sortCards(items, this.sortField, this.sortDir);
+		if (!this.searchQuery) {
+			// 批二 A0-2：叙事排序（摘录/断链）在视图层接管，不进搬迁件 sortCards
+			if (this.sortField === "excerpt" || this.sortField === "links") return this.sortNarrative(items);
+			return sortCards(items, this.sortField, this.sortDir);
+		}
 		// 搜索：命中集与排序由两阶段搜索维护（①同步标题命中 → ②异步正文补全并入）。
 		// 重渲染时直接按那份状态取，**不重新过滤** —— 否则②扫完的结果会在下一次 render 时被丢掉。
 		// searchMatched 为 null = 需要（重）跑一轮搜索（换了搜索词、或换了范围）。
@@ -2907,12 +2934,12 @@ export class CardWorkspaceView extends ItemView {
 		// 搜索时排序被「相关性」接管（applySearch 先返回，sortCards 不执行），
 		// 所以这里必须显式说明并禁用，否则用户点了排序/升降序却毫无反应（静默失效）。
 		const searching = !!this.searchQuery;
-		this.dropdown(ctl, searching ? "相关性" : "排序", SORT_ITEMS, this.sortField, (v) => {
+		this.dropdown(ctl, searching ? "相关性" : "排序", this.sortItemsNow(), this.sortField, (v) => {
 			if (searching) {
 				new Notice("搜索中按相关性排序；清除搜索框后可手动排序");
 				return;
 			}
-			this.sortField = v as SortField;
+			this.sortField = v as SortField | NarrativeSort;
 			this.render();
 		});
 		const dirBtn = ctl.createEl("button", { cls: "vc-cw-icon-btn" });
@@ -3125,6 +3152,10 @@ export class CardWorkspaceView extends ItemView {
 			ev.stopPropagation();
 			this.cardMenu(ev, it);
 		});
+		// ⋯ 聚焦后按 Enter/空格：键盘激活按钮的同时不能冒泡成「打开卡片」（双触发，2026-12-15 走查补）
+		more.addEventListener("keydown", (ev) => {
+			if (ev.key === "Enter" || ev.key === " ") ev.stopPropagation();
+		});
 		// 第 6 期：命中数徽标（N1）；≥3 处用强调色
 		if (hit) {
 			const total = hit.titleHits + hit.bodyHits;
@@ -3157,6 +3188,14 @@ export class CardWorkspaceView extends ItemView {
 			}
 		}
 
+		// 批二 A0-2：四行卡 · 跨模块体检行（01 变动 / 02 摘录 / 03 断链）。
+		// 先同步占 is-empty 行位（落在标签行与 meta 之间），数据到了异步填 chip；
+		// 联动条目没有本库路径口径，不挂；三路全无数据时整行移除，卡片保持原四行密度。
+		if (!it.linkKind) {
+			const crossRow = card.createDiv({ cls: "vc-cw-card-cross is-empty" });
+			void this.fillCrossRow(crossRow, it.path);
+		}
+
 		const meta = card.createDiv({ cls: "vc-cw-card-meta" });
 		// 已选模式：卡片首位显示「来源」（在哪个范围选的；只上溯一级，如 `收件箱` / `#标签`）。
 		// 没记录（旧会话/老数据）就退回父文件夹一级 —— 用户 2026-10-14：跨范围选完看不出哪些区域已有选择。
@@ -3184,6 +3223,151 @@ export class CardWorkspaceView extends ItemView {
 			meta.createSpan({ cls: "vc-cw-badge-today", text: "今日读过" });
 		}
 		return card;
+	}
+
+	// ── 批二 A0-2 · 四行卡：跨模块体检行 + 三叙事排序（docs/131） ──
+
+	/**
+	 * 体检行装配（异步填充）：buildCard 里先同步占一个 `is-empty` 的行位（保证落在标签行与
+	 * meta 行之间），数据到了再填 chip；一个 chip 都没有就整行移除——干净优先，不给卡片挂空行。
+	 */
+	private async fillCrossRow(row: HTMLElement, path: string): Promise<void> {
+		await this.ensureCrossData();
+		if (!row.isConnected) return;
+		const data = this.crossData;
+		if (!data) {
+			row.remove();
+			return;
+		}
+		const { hl, links, changes } = data;
+		// 01 变动：本月最新一次变动的净字数；无记录不显示
+		const ch = changes.get(path);
+		if (ch) {
+			const c = row.createEl("button", { cls: "vc-cw-x-chip", attr: { "data-mod": "changelog", type: "button" } });
+			c.setText(ch.net > 0 ? `变动 +${fmtCount(ch.net)} 字` : ch.net < 0 ? `变动 −${fmtCount(-ch.net)} 字` : "有改动");
+			c.title = `01 仓库变动：${timeLabel(ch.ts)} · 新增 ${ch.added} 行 / 删去 ${ch.removed} 行 · 点击打开变动记录`;
+			c.setAttribute("aria-label", c.title);
+			c.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
+			});
+			c.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+		}
+		// 02 摘录：本文件高亮块条数；02 未装不显示
+		const nExcerpt = hl?.installed ? hl.blockCountByFile.get(path) ?? 0 : 0;
+		if (nExcerpt > 0) {
+			const c = row.createEl("button", { cls: "vc-cw-x-chip", attr: { "data-mod": "knowledge", type: "button" } });
+			c.setText(`摘录 ${fmtCount(nExcerpt)}`);
+			c.title = `02 高亮块：本文件摘录 ${nExcerpt} 条 · 点击进入复习队列（全局入口）`;
+			c.setAttribute("aria-label", c.title);
+			c.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				openHighlightCross(this.app, "review");
+			});
+			c.addEventListener("keydown", (ev) => ev.stopPropagation());
+		}
+		// 03 断链：本文件内的 wiki 断链数；0 不显示
+		const nLinks = links.get(path) ?? 0;
+		if (nLinks > 0) {
+			const c = row.createEl("button", { cls: "vc-cw-x-chip", attr: { "data-mod": "outline", type: "button" } });
+			c.setText(`断链 ${fmtCount(nLinks)}`);
+			c.title = `03 链接体检：本文件 ${nLinks} 处 wiki 断链 · 点击打开链接体检`;
+			c.setAttribute("aria-label", c.title);
+			c.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				// 合一插件顶层的 openView（main.ts）：未注册/模块关闭时内部有 Notice 降级
+				void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+			});
+			c.addEventListener("keydown", (ev) => ev.stopPropagation());
+		}
+		if (row.children.length === 0) {
+			row.remove();
+			return;
+		}
+		row.removeClass("is-empty");
+	}
+
+	/**
+	 * 跨模块体检数据加载：60s TTL + 加载互斥。三路全只读、全降级：
+	 *   - 02：`readHighlight(app)`（内部对坏插件/未装已做降级，返回 installed=false）；
+	 *   - 03：`metadataCache.unresolvedLinks` 即时聚合，零 IO（键与 vault path 可能差一个 .md，双键都放）；
+	 *   - 01：本插件只读 API `getApi().getFileChanges({month})`，取每文件最新一条的净字数。
+	 * 数据晚到一拍（首次约几百 ms）后 schedule 补渲染，让体检行与叙事排序落位；缓存命中不补渲染。
+	 */
+	private async ensureCrossData(): Promise<void> {
+		if (this.crossData && Date.now() - this.crossDataAt < CardWorkspaceView.CROSS_TTL) return;
+		if (this.crossDataLoading) return;
+		this.crossDataLoading = true;
+		try {
+			const hl = await readHighlight(this.app).catch(() => null);
+			const links = new Map<string, number>();
+			const raw = (this.app.metadataCache as { unresolvedLinks?: Record<string, Record<string, number>> }).unresolvedLinks ?? {};
+			for (const [src, ls] of Object.entries(raw)) {
+				let n = 0;
+				for (const c of Object.values(ls ?? {})) n += c ?? 0;
+				if (n > 0) {
+					links.set(src, n);
+					if (src.endsWith(".md")) links.set(src.slice(0, -3), n);
+					else links.set(`${src}.md`, n);
+				}
+			}
+			const changes = new Map<string, { ts: number; net: number; added: number; removed: number }>();
+			try {
+				const api = (
+					this.plugin as {
+						getApi?: () => { getFileChanges?: (q: { month: string }) => FileChange[] | undefined };
+					}
+				).getApi?.();
+				const list = api?.getFileChanges?.({ month: monthKey(new Date()) });
+				if (Array.isArray(list)) {
+					for (const fc of list) {
+						if (!fc?.path) continue;
+						const ts = Date.parse(fc.timestamp);
+						if (!Number.isFinite(ts)) continue;
+						const prev = changes.get(fc.path);
+						if (!prev || ts >= prev.ts) {
+							changes.set(fc.path, {
+								ts,
+								net: fc.netWords ?? 0,
+								added: fc.addedLines ?? 0,
+								removed: fc.removedLines ?? 0,
+							});
+						}
+					}
+				}
+			} catch (e) {
+				swallow("card-workspace:cross-changes", e);
+			}
+			const hadData = !!this.crossData;
+			this.crossData = { hl, links, changes };
+			this.crossDataAt = Date.now();
+			if (!hadData) this.schedule(); // 首次拿到数据：补一次渲染落体检行
+		} finally {
+			this.crossDataLoading = false;
+		}
+	}
+
+	/** 叙事排序：复习=摘录条数、体检=断链数。数据没到按 0 兜底（path 稳定序），到了由 ensureCrossData 补渲染。 */
+	private sortNarrative(items: CardItem[]): CardItem[] {
+		void this.ensureCrossData();
+		const field = this.sortField;
+		const keyOf = (it: CardItem): number => {
+			if (!this.crossData) return 0;
+			if (field === "excerpt") return this.crossData.hl?.blockCountByFile.get(it.path) ?? 0;
+			return this.crossData.links.get(it.path) ?? 0;
+		};
+		const mul = this.sortDir === "asc" ? 1 : -1;
+		return [...items].sort((a, b) => {
+			const d = keyOf(a) - keyOf(b);
+			return d !== 0 ? d * mul : a.path.localeCompare(b.path, "zh");
+		});
+	}
+
+	/** 排序下拉项：02 已探明未装时收起「摘录最多」——不给一个点了没反应的选项（引导纪律）。 */
+	private sortItemsNow(): Array<{ value: string; label: string }> {
+		const hl = this.crossData?.hl;
+		if (hl && !hl.installed) return SORT_ITEMS.filter((x) => x.value !== "excerpt");
+		return SORT_ITEMS;
 	}
 
 	private cardMenu(ev: MouseEvent, it: CardItem): void {
@@ -4872,6 +5056,9 @@ const USAGE_LABEL: Record<string, string> = {
 };
 const SORT_ITEMS: Array<{ value: string; label: string }> = [
 	{ value: "mtime", label: "最近编辑" },
+	// 批二 A0-2：三叙事排序——「变动」由现成 mtime 承担；摘录/断链为视图层新维度（见 NarrativeSort）
+	{ value: "excerpt", label: "摘录最多" },
+	{ value: "links", label: "断链最多" },
 	{ value: "ctime", label: "创建时间" },
 	{ value: "name", label: "文件名" },
 	{ value: "refs", label: "引用次数" },
