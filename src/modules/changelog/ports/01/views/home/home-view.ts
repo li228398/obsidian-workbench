@@ -82,6 +82,8 @@ export class HomeView extends ItemView {
 	private week: Promise<WeekTrendData | null> | null = null;
 	/** 晨报（批二 A0-1）：三数 + 三列一次取数，刷新时作废 */
 	private morning: Promise<MorningData> | null = null;
+	/** hero 顶部三模块状态灯容器（中枢带填充时一并更新，重绘前置空） */
+	private heroStatusEl: HTMLElement | null = null;
 
 	constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
 		super(leaf);
@@ -117,6 +119,7 @@ export class HomeView extends ItemView {
 		this.daily = null;
 		this.week = null;
 		this.morning = null;
+		this.heroStatusEl = null;
 
 		const files = this.app.vault.getMarkdownFiles();
 		// 季节皮肤（A0-3d 修正口径）：不是按月份自动换季，而是按《四季视觉方向.md》的
@@ -129,12 +132,14 @@ export class HomeView extends ItemView {
 		//   主列（8 栏）= 叙事与行动：晨报 / 今日行动 / 三插件泳道 / 本周脉络；
 		//   侧栏（4 栏）= 库存与入口：库脉搏 / 整理概况 / 最近文件 / 快捷入口。
 		this.renderHero(root);
+		this.renderHubBand(root); // 三模块中枢带：01 仓库 / 02 花园 / 03 大纲，真实状态与主数
 		this.renderLaunchBar(root, files); // 快搜条：hero 与网格之间的全宽启动条
 		const grid = root.createDiv({ cls: "vc-home-grid" });
 		const main = grid.createDiv({ cls: "vc-home-col vc-home-col-main" });
 		const side = grid.createDiv({ cls: "vc-home-col vc-home-col-side" });
 
 		this.renderMorning(main);
+		this.renderFlow(main); // 联动脉络：01 变动 → 02 摘录 → 03 体检，真实数字
 		this.renderActions(main);
 		this.renderLanes(main);
 		this.renderWeek(main);
@@ -153,6 +158,12 @@ export class HomeView extends ItemView {
 		const left = bar.createDiv({ cls: "vc-home-greetwrap" });
 		left.createDiv({ cls: "vc-home-greet", text: greetText() });
 		left.createDiv({ cls: "vc-home-date", text: dateText() });
+
+		// 三模块状态灯（中枢在调度三者）：读真实启用状态，pill 挂 hero 内、不进焦点序。
+		// 初值只渲染骨架，真实状态在 fillHubBand 里同一次取数填入（不额外扫库）。
+		const lamps = bar.createDiv({ cls: "vc-home-herolamps" });
+		lamps.setAttribute("aria-hidden", "true");
+		this.heroStatusEl = lamps;
 
 		const acts = bar.createDiv({ cls: "vc-home-topacts" });
 		iconBtn(acts, "refresh-cw", "重新读取首页数据", "vc-home-refresh", () => {
@@ -187,6 +198,146 @@ export class HomeView extends ItemView {
 				/* 忽略 */
 			}
 		});
+	}
+
+	// ——— A2 三模块中枢带（用户 2026-12-15：首页要撑起"核心中枢之一"）———
+	// 三个一级模块各一张卡：编号 + 名称 + 季别 + 主指标 + 启用状态 + 进入口。
+	// 数据源全部复用晨报那次取数（loadMorning/loadDaily），不新增扫库、不新增缓存键。
+	// 定位：一眼看清"三个模块现在怎么样、各有一件什么事要我管"，点卡片直达对应视图。
+	private renderHubBand(root: HTMLElement): void {
+		const band = root.createDiv({ cls: "vc-home-hubband" });
+		const body = band.createDiv({ cls: "vc-home-hubbody is-loading" });
+		body.createDiv({ cls: "vc-home-actload", text: "正在汇总三个模块…" });
+		void this.fillHubBand(body);
+	}
+
+	private async fillHubBand(body: HTMLElement): Promise<void> {
+		try {
+			const d = await this.loadMorning();
+			if (!body.isConnected) return;
+			body.empty();
+			body.removeClass("is-loading");
+
+			// hero 三灯与中枢带共用同一份数据：01 恒在（本插件）、02 看高亮块、03 断链扫描恒可用
+			if (this.heroStatusEl?.isConnected) {
+				this.heroStatusEl.empty();
+				this.heroLamp(this.heroStatusEl, "01", "仓库", true);
+				this.heroLamp(this.heroStatusEl, "02", "花园", d.hlInstalled);
+				this.heroLamp(this.heroStatusEl, "03", "大纲", true);
+			}
+
+			const cards: Array<{
+				no: string; name: string; season: string; mod: string;
+				val: string; unit: string; live: string; on: boolean; run: () => void; tip: string;
+			}> = [
+				{
+					no: "01", name: "仓库变动", season: "春 · 夏", mod: "m1",
+					val: String(d.changedCount), unit: "篇 · 昨日变动",
+					live: "已启用 · 变动记录", on: true,
+					run: () => this.openView("vault-changelog-calendar"),
+					tip: "昨天有改动的文件数 → 打开变动日历看全部",
+				},
+				{
+					no: "02", name: "知识花园", season: "秋", mod: "m2",
+					val: d.dueReview === null ? "—" : String(d.dueReview), unit: "条 · 今日到期复习",
+					live: d.hlInstalled ? "已启用 · 数据同步" : "未检测到高亮块",
+					on: d.hlInstalled,
+					run: d.hlInstalled ? () => openHighlightCross(this.app, "review") : () => {},
+					tip: d.hlInstalled ? "今天到期的摘录数 → 进入复习" : "未检测到高亮块插件，数字留空",
+				},
+				{
+					no: "03", name: "大纲质量", season: "冬", mod: "m3",
+					val: String(d.brokenTotal), unit: "处 · 待修断链",
+					live: "已启用 · 链接体检", on: true,
+					run: () => this.openView("meaningless-link-view"),
+					tip: "全库未解析的 wiki 链接目标数 → 打开链接体检",
+				},
+			];
+			for (const c of cards) {
+				const card = body.createDiv({ cls: `vc-home-hubcard ${c.mod}` + (c.on ? "" : " is-off") });
+				card.setAttribute("role", "button");
+				card.setAttribute("tabindex", "0");
+				card.title = c.tip;
+				card.addEventListener("click", c.run);
+				card.addEventListener("keydown", (ev) => {
+					if (ev.key !== "Enter" && ev.key !== " ") return;
+					ev.preventDefault();
+					c.run();
+				});
+				const top = card.createDiv({ cls: "vc-home-hubtop" });
+				top.createSpan({ cls: "vc-home-hubno", text: c.no });
+				top.createSpan({ cls: "vc-home-hubname", text: c.name });
+				top.createSpan({ cls: "vc-home-hubseason", text: c.season });
+				const mid = card.createDiv({ cls: "vc-home-hubmid" });
+				mid.createSpan({ cls: "vc-home-hubval", text: c.val });
+				mid.createSpan({ cls: "vc-home-hubunit", text: c.unit });
+				const foot = card.createDiv({ cls: "vc-home-hubfoot" });
+				const live = foot.createSpan({ cls: "vc-home-hublive" + (c.on ? "" : " is-off") });
+				live.createSpan({ cls: "vc-home-hubdot" });
+				live.createSpan({ text: c.live });
+				foot.createSpan({ cls: "vc-home-hubgo", text: "进入 →" });
+			}
+		} catch (e) {
+			body.empty();
+			body.removeClass("is-loading");
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "模块状态读取失败 · 点右上刷新重试" });
+			err.title = e instanceof Error ? e.message : String(e);
+		}
+	}
+
+	private heroLamp(host: HTMLElement, no: string, name: string, on: boolean): void {
+		const lamp = host.createSpan({ cls: "vc-home-hlamp" + (on ? "" : " is-off") });
+		lamp.createSpan({ cls: "vc-home-hlamp-no", text: no });
+		lamp.createSpan({ text: name });
+		lamp.createSpan({ cls: "vc-home-hlamp-dot" });
+	}
+
+	// ——— A2b 联动脉络（用户 2026-12-15：首页要显示三模块数据流向）———
+	// 01 变动 → 02 摘录 → 03 体检：一条链看清"改动进来、被摘录、最后被体检"。
+	// 三段数字全部来自已缓存的 loadMorning/loadDaily，零新增 IO。
+	private renderFlow(root: HTMLElement): void {
+		const card = root.createDiv({ cls: "vc-home-card vc-home-flow" });
+		const head = card.createDiv({ cls: "vc-home-cardhead" });
+		const ico = head.createSpan({ cls: "vc-home-cardico" });
+		setIcon(ico, "workflow");
+		head.createSpan({ cls: "vc-home-cardtitle", text: "联动脉络" });
+		head.createSpan({ cls: "vc-home-cardsub", text: "三模块今日数据流向" });
+		const body = card.createDiv({ cls: "vc-home-flowbody is-loading" });
+		body.createDiv({ cls: "vc-home-actload", text: "正在汇总联动数据…" });
+		void this.fillFlow(body);
+	}
+
+	private async fillFlow(body: HTMLElement): Promise<void> {
+		try {
+			const [d, { hl }] = await Promise.all([this.loadMorning(), this.loadDaily()]);
+			if (!body.isConnected) return;
+			body.empty();
+			body.removeClass("is-loading");
+			const weekEx = hl.installed && hl.excerpts7d.length === 7
+				? hl.excerpts7d.reduce((a, b) => a + b, 0)
+				: null;
+			const nodes: Array<{ no: string; name: string; val: string; mod: string }> = [
+				{ no: "01", name: "仓库变动", val: `${d.changedCount} 篇改动`, mod: "n1" },
+				{ no: "02", name: "知识花园", val: weekEx === null ? "摘录待同步" : `本周 ${weekEx} 条摘录`, mod: "n2" },
+				{ no: "03", name: "大纲质量", val: `${d.brokenTotal} 处待修`, mod: "n3" },
+			];
+			const flow = body.createDiv({ cls: "vc-home-flowchain" });
+			nodes.forEach((n, i) => {
+				if (i > 0) {
+					const arrow = flow.createDiv({ cls: "vc-home-flowarrow" });
+					setIcon(arrow, "arrow-right");
+				}
+				const node = flow.createDiv({ cls: `vc-home-flownode ${n.mod}` });
+				node.createDiv({ cls: "vc-home-flowdot", text: n.no });
+				node.createDiv({ cls: "vc-home-flowname", text: n.name });
+				node.createDiv({ cls: "vc-home-flowval", text: n.val });
+			});
+		} catch (e) {
+			body.empty();
+			body.removeClass("is-loading");
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "联动数据读取失败 · 点右上刷新重试" });
+			err.title = e instanceof Error ? e.message : String(e);
+		}
 	}
 
 	// ——— A1 三模块晨报（批二 A0-1，docs/131）———

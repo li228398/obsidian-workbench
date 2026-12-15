@@ -882,20 +882,22 @@
 	--vh-rise: color-mix(in srgb, #fbf5ea 92%, var(--background-primary));
 	--vh-ink: color-mix(in srgb, #2e3027 88%, var(--text-normal));
 	--vh-ink2: color-mix(in srgb, #7b7768 85%, var(--text-muted));
-	--vh-accent: #7c8f6b;
-	--vh-accent-soft: #e2e3c9;
-	--vh-clay: #b96f4e;
-	--vh-deep: #355045;
-	--vh-lake: #a8c4c9;
-	--vh-line: color-mix(in srgb, #ded2bf 88%, var(--background-modifier-border));
-	--vh-shadow: 0 1px 3px rgba(53, 80, 69, 0.1);
+	/* 中浓度档（用户 2026-12-15 三度反馈）：不上 v2 的深亮、也不回浅夏的太淡。
+	   夏=暖黄绿 #6e844f（偏黄暖、晒过太阳）；春=青绿 #5e8c7c（偏蓝凉、烟雨）——两季色相错开。 */
+	--vh-accent: #6e844f;
+	--vh-accent-soft: #dfe5c4;
+	--vh-clay: #b56743;
+	--vh-deep: #33482f;
+	--vh-lake: #93b7bc;
+	--vh-line: color-mix(in srgb, #dcd4c2 88%, var(--background-modifier-border));
+	--vh-shadow: 0 1px 3px rgba(40, 62, 38, 0.12);
 	--vh-font-num: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
 	/* 令牌桥接：旧搬迁件规则引 --p01-vc-moss/clay 等，在 .vc-home 作用域内重绑到夏季配方，
 	   旧 hover/图标色一处改全局跟随（口径一处定义），不逐条翻新旧规则 */
-	--p01-vc-moss: #7c8f6b;
-	--p01-vc-moss-text: color-mix(in srgb, #7c8f6b 60%, var(--text-normal));
-	--p01-vc-clay: #b96f4e;
-	--p01-vc-amber: color-mix(in srgb, #b96f4e 40%, var(--interactive-accent));
+	--p01-vc-moss: #6e844f;
+	--p01-vc-moss-text: color-mix(in srgb, #6e844f 62%, var(--text-normal));
+	--p01-vc-clay: #b56743;
+	--p01-vc-amber: color-mix(in srgb, #b56743 40%, var(--interactive-accent));
 }
 
 /* —— 双栏网格：主列 8 栏（叙事与行动）+ 侧栏 4 栏（库存与入口）—— */
@@ -1535,12 +1537,14 @@
 /* ② 深色标题带（仪表盘骨架 §「[深色标题带 48px]」）：一屏之内唯一的大面积深色，
    立刻和"一片沙色+白卡"区分开，这也是夏季工坊最认得出的那块。 */
 .vc-home .vc-home-hero {
+	/* 中浓度夏（用户 2026-12-15）：从 v2 的冷暗墨绿改暖黄绿鼠尾草——保留"一屏唯一深色标题带"
+	   这个夏季识别锚，但提亮一档、去冷味，不到浅夏的太淡。白字仍然够对比。 */
 	background:
-		linear-gradient(135deg, #2c453a 0%, var(--vh-deep) 52%, #3d5a4c 100%);
-	border-color: color-mix(in srgb, var(--vh-deep) 70%, #000);
+		linear-gradient(135deg, #3c5638 0%, var(--vh-deep) 52%, #547049 100%);
+	border-color: color-mix(in srgb, var(--vh-deep) 68%, #000);
 	box-shadow:
 		0 1px 0 rgba(255, 255, 255, 0.12) inset,
-		0 8px 20px -10px rgba(44, 69, 58, 0.55);
+		0 8px 20px -10px rgba(52, 72, 47, 0.5);
 	min-height: 48px;
 }
 .vc-home .vc-home-hero::after {
@@ -1897,5 +1901,250 @@
 		/* 移动端收装饰纹理，保可读与性能 */
 		background: var(--vh-rise);
 	}
+}
+
+/* ===== A2 三模块中枢带 + 联动脉络 + hero 状态灯（2026-12-15 用户"首页撑起核心中枢之一"）=====
+ * 新增独立前缀 vc-home-hub*/flow*/hlamp*，与既有任何规则无重名（避开本文件四次打架病史）。
+ * 全部走 --vh-* 夏令牌；只装配/样式，不动任何取数与注册。置于文件末尾保证特异性胜出。 */
+
+/* hero 三模块状态灯：编号 + 名称 + 小圆点，亮=启用、灰=未装；暗色标题带上用半透明白 */
+.vc-home .vc-home-herolamps {
+	position: absolute;
+	inset-inline-end: 132px;
+	bottom: 50%;
+	transform: translateY(50%);
+	display: flex;
+	gap: var(--p01-vc-space-12);
+	pointer-events: none;
+}
+.vc-home .vc-home-hlamp {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: var(--p01-vc-fs-xs);
+	color: rgba(248, 242, 230, 0.86);
+	font-variant-numeric: tabular-nums;
+	font-family: var(--vh-font-num);
+}
+.vc-home .vc-home-hlamp-no {
+	font-weight: 700;
+	color: rgba(248, 242, 230, 0.95);
+}
+.vc-home .vc-home-hlamp-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #bcd0a4;
+	box-shadow: 0 0 0 3px rgba(188, 208, 164, 0.18);
+}
+.vc-home .vc-home-hlamp.is-off {
+	color: rgba(248, 242, 230, 0.5);
+}
+.vc-home .vc-home-hlamp.is-off .vc-home-hlamp-dot {
+	background: rgba(248, 242, 230, 0.35);
+	box-shadow: 0 0 0 3px rgba(248, 242, 230, 0.08);
+}
+/* 窄屏：状态灯是纯装饰（aria-hidden），与问候语争位时直接让位，不挤字 */
+@media (max-width: 700px) {
+	.vc-home .vc-home-herolamps {
+		display: none;
+	}
+}
+
+/* 三模块中枢带：三张卡，顶部 2px 识别线（01 鼠尾草→湖蓝 / 02 陶土 / 03 深绿） */
+.vc-home-hubband {
+	margin-top: var(--p01-vc-space-12);
+}
+.vc-home .vc-home-hubbody {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--p01-vc-space-12);
+}
+.vc-home .vc-home-hubbody.is-loading {
+	display: block;
+}
+@media (max-width: 900px) {
+	.vc-home .vc-home-hubbody {
+		grid-template-columns: 1fr;
+	}
+}
+.vc-home .vc-home-hubcard {
+	position: relative;
+	overflow: hidden;
+	padding: var(--p01-vc-space-16) var(--p01-vc-space-16) var(--p01-vc-space-12);
+	background: var(--vh-rise);
+	border: 1px solid var(--vh-line);
+	border-radius: var(--p01-vc-radius-lg);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 4px 14px -9px rgba(52, 72, 47, 0.3);
+	cursor: pointer;
+	transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.vc-home .vc-home-hubcard::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto 0;
+	height: 2px;
+}
+.vc-home .vc-home-hubcard.m1::before {
+	background: linear-gradient(90deg, var(--vh-accent), var(--vh-lake));
+}
+.vc-home .vc-home-hubcard.m2::before {
+	background: var(--vh-clay);
+}
+.vc-home .vc-home-hubcard.m3::before {
+	background: var(--vh-deep);
+}
+.vc-home .vc-home-hubcard:hover,
+.vc-home .vc-home-hubcard:focus-visible {
+	transform: translateY(-1px);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 8px 20px -10px rgba(52, 72, 47, 0.45);
+	outline: none;
+}
+.vc-home .vc-home-hubcard:focus-visible {
+	outline: 2px solid var(--vh-accent);
+	outline-offset: 1px;
+}
+.vc-home .vc-home-hubcard.is-off {
+	opacity: 0.72;
+}
+.vc-home .vc-home-hubtop {
+	display: flex;
+	align-items: center;
+	gap: var(--p01-vc-space-6);
+}
+.vc-home .vc-home-hubno {
+	font-family: var(--vh-font-num);
+	font-size: var(--p01-vc-fs-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	background: var(--vh-paper);
+	border: 1px solid var(--vh-line);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: 1px 6px;
+}
+.vc-home .vc-home-hubname {
+	font-family: var(--p01-vc-serif);
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--vh-ink);
+}
+.vc-home .vc-home-hubseason {
+	margin-inline-start: auto;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+	background: var(--vh-paper);
+	border-radius: 20px;
+	padding: 2px 9px;
+}
+.vc-home .vc-home-hubmid {
+	display: flex;
+	align-items: baseline;
+	gap: var(--p01-vc-space-6);
+	margin-top: var(--p01-vc-space-10);
+}
+.vc-home .vc-home-hubval {
+	font-family: var(--vh-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: 27px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	color: var(--vh-deep);
+}
+.vc-home .vc-home-hubcard.m2 .vc-home-hubval {
+	color: var(--vh-clay);
+}
+.vc-home .vc-home-hubunit {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-home .vc-home-hubfoot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: var(--p01-vc-space-10);
+	padding-top: var(--p01-vc-space-8);
+	border-top: 1px solid var(--vh-line);
+}
+.vc-home .vc-home-hublive {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+.vc-home .vc-home-hubdot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--vh-accent);
+}
+.vc-home .vc-home-hublive.is-off .vc-home-hubdot {
+	background: var(--text-faint);
+}
+.vc-home .vc-home-hubgo {
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--vh-deep);
+}
+
+/* 联动脉络：一条水平链，三节点 + 箭头；窄屏换列 */
+.vc-home .vc-home-flowbody.is-loading {
+	display: block;
+}
+.vc-home .vc-home-flowchain {
+	display: flex;
+	align-items: stretch;
+	gap: var(--p01-vc-space-6);
+}
+.vc-home .vc-home-flownode {
+	flex: 1 1 0;
+	min-width: 0;
+	text-align: center;
+	padding: var(--p01-vc-space-4) var(--p01-vc-space-2);
+}
+.vc-home .vc-home-flowdot {
+	width: 30px;
+	height: 30px;
+	margin: 0 auto var(--p01-vc-space-6);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: var(--vh-font-num);
+	font-size: 11px;
+	font-weight: 700;
+	border: 1px solid var(--vh-line);
+	border-radius: 50%;
+	color: var(--vh-deep);
+	background: var(--vh-accent-soft);
+}
+.vc-home .vc-home-flownode.n2 .vc-home-flowdot {
+	color: var(--vh-clay);
+	background: var(--vh-clay-soft, color-mix(in srgb, var(--vh-clay) 12%, var(--vh-rise)));
+}
+.vc-home .vc-home-flownode.n3 .vc-home-flowdot {
+	color: var(--vh-ink);
+	background: color-mix(in srgb, var(--vh-lake) 22%, var(--vh-rise));
+}
+.vc-home .vc-home-flowname {
+	font-family: var(--p01-vc-serif);
+	font-size: 12px;
+	font-weight: 700;
+}
+.vc-home .vc-home-flowval {
+	font-family: var(--vh-font-num);
+	font-variant-numeric: tabular-nums;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+	margin-top: 3px;
+}
+.vc-home .vc-home-flowarrow {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	color: var(--text-faint);
+}
+.vc-home .vc-home-flowarrow svg {
+	width: 18px;
+	height: 18px;
 }
 
