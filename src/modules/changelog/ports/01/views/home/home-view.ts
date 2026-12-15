@@ -111,6 +111,10 @@ export class HomeView extends ItemView {
 		this.morning = null;
 
 		const files = this.app.vault.getMarkdownFiles();
+		// 季节皮肤开关（A0-3b）：按当前月份挂 data-season，四季 hero 底色/纹理/卡片饰线由
+		// home-view.css 的 [data-season=…] 规则接管。跟随系统时间自动轮换，不进设置。
+		const m = new Date().getMonth() + 1;
+		root.dataset.season = m === 12 || m <= 2 ? "winter" : m <= 5 ? "spring" : m <= 8 ? "summer" : "autumn";
 		// A0-3 首页重造（只换壳/装配/样式，取数口径与 fill*/load* 一行不动）：
 		// 原先是十个模块单列平铺，信息密度低、层级平。现在 hero 横幅 + 双栏卡片网格：
 		//   主列（8 栏）= 叙事与行动：晨报 / 今日行动 / 三插件泳道 / 本周脉络；
@@ -381,8 +385,14 @@ export class HomeView extends ItemView {
 		input.addEventListener("keydown", (ev) => {
 			if (ev.key !== "Enter") return;
 			ev.preventDefault();
+			// 回车打开第一条：笔记优先，没有笔记命中则跳第一条大纲标题
 			const first = this.matchFiles(files)[0];
-			if (first) void this.openFile(first);
+			if (first) {
+				void this.openFile(first);
+				return;
+			}
+			const h = this.matchHeadings(files, input.value.trim().toLowerCase())[0];
+			if (h) void this.app.workspace.openLinkText(`${h.path}#${h.heading}`, "", false);
 		});
 
 		const acts = card.createDiv({ cls: "vc-home-launchacts" });
@@ -400,10 +410,12 @@ export class HomeView extends ItemView {
 		host.toggleClass("is-empty", q.length === 0);
 		if (!q) return;
 		const list = this.matchFiles(files).slice(0, 8);
-		if (!list.length) {
-			host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的笔记" });
+		const heads = this.matchHeadings(files, q).slice(0, 8);
+		if (!list.length && !heads.length) {
+			host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的笔记或大纲标题" });
 			return;
 		}
+		// 组一：笔记（文件名命中）
 		for (const f of list) {
 			const row = host.createDiv({ cls: "vc-home-searchrow" });
 			row.setAttribute("role", "button");
@@ -418,6 +430,30 @@ export class HomeView extends ItemView {
 				ev.preventDefault();
 				void this.openFile(f);
 			});
+		}
+		// 组二：大纲标题（A0-3c，标题大纲搜索接入快搜——口径同高级搜索「标题」模式：
+		// 匹配标题文本、显示所属文件、点击跳转到该锚点；完整能力仍走「高级搜索」）
+		if (heads.length) {
+			const gh = host.createDiv({ cls: "vc-home-searchgroup", text: "大纲标题" });
+			gh.setAttribute("role", "presentation");
+			for (const h of heads) {
+				const row = host.createDiv({ cls: "vc-home-searchrow is-heading" });
+				row.setAttribute("role", "button");
+				row.setAttribute("tabindex", "0");
+				const fi = row.createSpan({ cls: "vc-home-searchrow-ico" });
+				setIcon(fi, "list-tree");
+				row.createSpan({ cls: "vc-home-searchrow-name", text: h.heading });
+				row.createSpan({ cls: "vc-home-searchrow-path", text: basenameOf(h.path) });
+				const jump = (): void => {
+					void this.app.workspace.openLinkText(`${h.path}#${h.heading}`, "", false);
+				};
+				row.addEventListener("click", jump);
+				row.addEventListener("keydown", (ev) => {
+					if (ev.key !== "Enter" && ev.key !== " ") return;
+					ev.preventDefault();
+					jump();
+				});
+			}
 		}
 	}
 
@@ -434,9 +470,37 @@ export class HomeView extends ItemView {
 			});
 	}
 
+	/**
+	 * 大纲标题搜索（A0-3c）：metadataCache 即时扫，零 IO。匹配标题文本（包含、大小写不敏感），
+	 * 前缀命中与浅层级优先。跳转走 `path#heading` 锚点，与高级搜索「标题」模式同一口径。
+	 */
+	private matchHeadings(files: TFile[], q: string): Array<{ path: string; heading: string; level: number }> {
+		const out: Array<{ path: string; heading: string; level: number }> = [];
+		for (const f of files) {
+			const cache = this.app.metadataCache.getFileCache(f);
+			for (const h of cache?.headings ?? []) {
+				const low = h.heading.toLowerCase();
+				if (!low.includes(q)) continue;
+				out.push({ path: f.path, heading: h.heading, level: h.level });
+			}
+		}
+		return out.sort((a, b) => {
+			const ap = a.heading.toLowerCase().startsWith(q) ? 0 : 1;
+			const bp = b.heading.toLowerCase().startsWith(q) ? 0 : 1;
+			return ap - bp || a.level - b.level;
+		});
+	}
+
 	// ——— C 脉搏 ———
 	private renderPulse(root: HTMLElement, files: TFile[]): void {
-		const wrap = root.createDiv({ cls: "vc-home-pulse" });
+		// A0-3b：补卡壳与卡头——原先 tiles 裸排在侧栏，与其它带壳模块不统一（质感断裂）
+		const card = root.createDiv({ cls: "vc-home-card" });
+		const head = card.createDiv({ cls: "vc-home-cardhead" });
+		const ico = head.createSpan({ cls: "vc-home-cardico" });
+		setIcon(ico, "gauge");
+		head.createSpan({ cls: "vc-home-cardtitle", text: "库脉搏" });
+		head.createSpan({ cls: "vc-home-cardsub", text: "全库一眼数" });
+		const wrap = card.createDiv({ cls: "vc-home-pulse" });
 		const weekAgo = Date.now() - 7 * 86400_000;
 		const recent = files.filter((f) => f.stat.mtime >= weekAgo).length;
 		let inbox: number | null = null;

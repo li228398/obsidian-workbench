@@ -271,6 +271,16 @@ export default class WorkbenchPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.mountAllSwitcherBars();
       void this.maybeRunDiagnosticFromSentinel();
+      // A0-3c：空白页兜底首页（Homepage 式，一次性）——启动落点没有任何笔记打开时自动
+      // 开首页当落点。只兜启动这一下，不监听/不劫持之后手动新建的空白页（用户要求
+      // 「有首页时依然可以打开新空白页」）。替身环境缺 workspace 查询 API 时静默跳过。
+      try {
+        const hasDoc = this.app.workspace.getLeavesOfType("markdown").length > 0;
+        const activeEmpty = !this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!hasDoc && activeEmpty) void this.openView("vault-changelog-home").catch(() => {});
+      } catch {
+        /* smoke 替身等环境没有完整 workspace API，忽略 */
+      }
     });
     this.registerEvent(this.app.workspace.on("layout-change", () => this.mountAllSwitcherBars()));
 
