@@ -1184,8 +1184,14 @@ body.is-phone .hdd-group-actions-row .hd-btn {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.hd-row-title--clamp {
+/* 两行 clamp 变体（A0-2d 修：长大纲名被单行省略号截断，用户"希望尽可能看到完整大纲名称，
+   最多两行"）。补 word-break 让无空格长名也能断行；选择器写成双类（0-2-0）压过
+   `.lrow .hd-row-title` 这类祖先组合，保证 normal/2 行不被单行规则盖掉。 */
+.hd-row-title--clamp,
+.hd-row-title.hd-row-title--clamp {
     white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;

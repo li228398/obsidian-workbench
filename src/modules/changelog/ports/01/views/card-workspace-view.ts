@@ -1657,12 +1657,13 @@ export class CardWorkspaceView extends ItemView {
 		const renderFile = (it: CardItem, container: HTMLElement): void => {
 			const on = this.selected.has(it.path);
 			const row = container.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file" });
-			row.style.paddingInlineStart = "22px";
 			row.dataset.path = it.path;
 			row.setAttribute("role", "checkbox");
 			row.setAttribute("aria-checked", String(on));
 			setIcon(row.createSpan({ cls: "vc-cw-nav-ico" }), "file-text");
 			row.createSpan({ cls: "vc-cw-nav-label", text: it.title });
+			// A0-2d：文件行也显示真实字数（此前只有文件夹行有），与文件夹行同口径 fmtCount
+			row.createSpan({ cls: "vc-cw-nav-count", text: fmtCount(it.words) });
 			const apply = (): void => {
 				row.toggleClass("is-selected", this.selected.has(it.path));
 				row.setAttribute("aria-checked", String(this.selected.has(it.path)));
@@ -1817,13 +1818,14 @@ export class CardWorkspaceView extends ItemView {
 	/** 文件夹下的文件行（「展开到文件」与「已选文件」共用）：点=选中/取消，不跳转。 */
 	private renderNavFileRow(host: HTMLElement, it: CardItem): void {
 		const on = this.selected.has(it.path);
-		const row = host.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file" });
-		row.style.paddingInlineStart = "34px";
+		const row = host.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file is-in-files" });
 		row.dataset.navFile = it.path;
 		row.setAttribute("role", "checkbox");
 		row.setAttribute("aria-checked", String(on));
 		setIcon(row.createSpan({ cls: "vc-cw-nav-ico" }), "file-text");
 		row.createSpan({ cls: "vc-cw-nav-label", text: it.title });
+		// A0-2d：文件行显示真实字数（与文件夹行同口径）
+		row.createSpan({ cls: "vc-cw-nav-count", text: fmtCount(it.words) });
 		row.toggleClass("is-selected", on);
 		const apply = (): void => {
 			row.toggleClass("is-selected", this.selected.has(it.path));
@@ -1863,12 +1865,12 @@ export class CardWorkspaceView extends ItemView {
 		for (const path of paths.slice(0, 200)) {
 			const it = byPath.get(path);
 			const row = list.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file is-selected" });
-			row.style.paddingInlineStart = "22px";
 			row.dataset.navFile = path;
 			row.setAttribute("role", "checkbox");
 			row.setAttribute("aria-checked", "true");
 			setIcon(row.createSpan({ cls: "vc-cw-nav-ico" }), "file-text");
 			const label = row.createSpan({ cls: "vc-cw-nav-label", text: it?.title ?? path });
+			if (it) row.createSpan({ cls: "vc-cw-nav-count", text: fmtCount(it.words) }); // A0-2d：文件行字数
 			if (it?.folder) label.setAttribute("title", path);
 			row.addEventListener("click", (ev) => {
 				ev.stopPropagation();
@@ -3341,9 +3343,13 @@ export class CardWorkspaceView extends ItemView {
 	// ── 批二 A0-2 · 四行卡：跨模块体检行 + 三叙事排序（docs/131） ──
 
 	/**
-	 * 体检行装配（异步填充，A0-2b 升级为三段 k/v）：buildCard 里先同步占一个 `is-empty`
-	 * 的行位（保证落在标签行与 meta 行之间），数据到了再填段；一段都没有就整行移除——
-	 * 干净优先，不给卡片挂空行。三段都可点：01→变动记录、02→记忆生态、03→链接体检。
+	 * 体检行装配（异步填充，A0-2d 收敛为「ⓘ 信息」折叠结构）：buildCard 里先同步占一个
+	 * `is-empty` 的行位（保证落在标签行与 meta 行之间），数据到了再填。结构两层——
+	 *   · 头（`.vc-cw-cross-info`）：ⓘ + 三段概览短句，**点击展开/收起**详情（参考链接体检 ⓘ 交互）；
+	 *   · 体（`.vc-cw-cross-body`）：三段 k/v seg，展开后可见，每段仍可点跳 01/02/03 视图。
+	 * 一段都没有就整行移除——干净优先，不给卡片挂空行。A0-2d 走查：原先三段 seg 长得像
+	 * 纯信息提示但整段可点跳视图（hover 有背景、点击没反馈预期），用户分不清"选没选中"——
+	 * 现在头是明确的展开按钮，体内的 seg 保留跳转语义（title/aria-label 写明去向）。
 	 */
 	private async fillCrossRow(row: HTMLElement, path: string): Promise<void> {
 		await this.ensureCrossData();
@@ -3354,6 +3360,8 @@ export class CardWorkspaceView extends ItemView {
 			return;
 		}
 		const { hl, links, changes, latest } = data;
+		const briefs: string[] = [];
+		const body = row.createDiv({ cls: "vc-cw-cross-body" });
 		/** 段按钮：整段可点 + 键盘激活不冒泡成「打开卡片」。value 为空不建段。 */
 		const seg = (
 			value: string,
@@ -3363,7 +3371,7 @@ export class CardWorkspaceView extends ItemView {
 			onJump: () => void,
 		): HTMLElement | null => {
 			if (!value) return null;
-			const s = row.createEl("button", { cls: "vc-cw-cross-seg", attr: { type: "button" } });
+			const s = body.createEl("button", { cls: "vc-cw-cross-seg", attr: { type: "button" } });
 			s.dataset.seg = segKey;
 			s.createSpan({ cls: "k", text: k });
 			s.createSpan({ cls: "v", text: value });
@@ -3374,6 +3382,7 @@ export class CardWorkspaceView extends ItemView {
 				onJump();
 			});
 			s.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+			briefs.push(`${k} ${value.split(" · ")[0] ?? value}`); // 头部概览：每段取第一个短语
 			return s;
 		};
 		// 01 变动段：本月最新一次变动的净字数与时间；无记录不显示
@@ -3392,10 +3401,11 @@ export class CardWorkspaceView extends ItemView {
 			);
 			if (s && ch.net < 0) s.querySelector<HTMLElement>(".v")?.addClass("is-del");
 		}
-		// 02 摘录段：条数 + 最近一条（截断一行）；02 未装不显示
+		// 02 摘录段：条数 + 最近一条（截断一行，剥 HTML 脏标签）；02 未装不显示
 		const nExcerpt = hl?.installed ? hl.blockCountByFile.get(path) ?? 0 : 0;
 		if (nExcerpt > 0) {
-			const rawText = latest.get(path)?.text?.replace(/\s+/g, " ").trim() ?? "";
+			const rawText =
+				latest.get(path)?.text?.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() ?? "";
 			const last = rawText.slice(0, 24);
 			seg(
 				`${fmtCount(nExcerpt)} 条${last ? ` · 最近「${last}${rawText.length > 24 ? "…" : ""}」` : ""}`,
@@ -3428,10 +3438,26 @@ export class CardWorkspaceView extends ItemView {
 			);
 			if (s && (dup > 0 || nLinks > 0)) s.querySelector<HTMLElement>(".v")?.addClass("is-warn");
 		}
-		if (row.children.length === 0) {
+		if (body.children.length === 0) {
 			row.remove();
 			return;
 		}
+		// 头：ⓘ + 概览，点击展开/收起详情（唯一进卡片的信息入口，别再整行像可点却无处下手）
+		const head = row.createEl("button", {
+			cls: "vc-cw-cross-info",
+			attr: { type: "button", "aria-expanded": "false" },
+		});
+		setIcon(head.createSpan({ cls: "vc-cw-cross-ico" }), "info");
+		head.createSpan({ cls: "vc-cw-cross-brief", text: briefs.join(" · ") });
+		head.title = "点击展开/收起体检详情（变动 / 摘录 / 结构）";
+		head.addEventListener("click", (ev) => {
+			ev.stopPropagation();
+			const open = row.hasClass("is-open");
+			row.toggleClass("is-open", !open);
+			head.setAttribute("aria-expanded", String(!open));
+		});
+		head.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+		row.prepend(head);
 		row.removeClass("is-empty");
 	}
 

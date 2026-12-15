@@ -383,10 +383,12 @@ body {
 	min-height: 30px;
 	min-width: 0;
 }
-/* 层级引导线：子节点容器自带左侧竖线，缩进由嵌套产生 */
+/* 层级引导线：子节点容器自带左侧竖线，缩进由嵌套产生。
+   A0-2d：线色改 text-muted 混 35% 透明——`--background-modifier-border` 在部分浅色配色下
+   与背景几乎同色（用户："层线就继续看不到"），text-muted 明暗主题都有可见对比。 */
 .vc-cw-nav-children {
-	margin-inline-start: 22px;
-	border-inline-start: 1px solid var(--background-modifier-border);
+	margin-inline-start: 14px;
+	border-inline-start: 1px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
 }
 /* 统计行与「名称文字」左对齐：
    main 左 padding 6 + chevron 14 + gap 4 + 图标 16 + gap 4 = 44px。
@@ -475,10 +477,10 @@ body {
 .vc-cw-prop-nomatch.is-hidden {
 	display: none;
 }
-/* 文件夹下的文件行：缩进 + 细竖线，视觉上挂在该文件夹底下 */
+/* 文件夹下的文件行：缩进 + 细竖线，视觉上挂在该文件夹底下（A0-2d：18→12px 省空间、线色同上） */
 .vc-cw-nav-files {
-	margin-inline-start: 18px;
-	border-inline-start: 1px solid var(--background-modifier-border);
+	margin-inline-start: 12px;
+	border-inline-start: 1px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
 }
 /* 文件分区：选中态与卡片区一致（强调色），行高比分区树略紧凑 */
 .vc-cw-nav-row.is-selected .vc-cw-nav-label {
@@ -487,6 +489,12 @@ body {
 }
 .vc-cw-nav-file {
 	min-height: 26px;
+	/* A0-2d：文件行缩进收进 class（原三处内联 22/34/22px 碎值），22→14px 省空间；
+	   嵌在 .vc-cw-nav-files 容器里的行（容器已自带 12px 缩进）只补 8px。 */
+	padding-inline-start: 14px;
+}
+.vc-cw-nav-files .vc-cw-nav-file.is-in-files {
+	padding-inline-start: 8px;
 }
 .vc-cw-nav-file .vc-cw-nav-ico > svg {
 	width: 13px;
@@ -1214,4 +1222,85 @@ body {
 	.vc-publish-actions button {
 		flex: 1 1 100%;
 	}
+}
+
+/* ── A0-2d 信息行收敛 + 按钮复位（2026-12-15）──
+ * ① 按钮族基础复位：Obsidian 原生 button 会渲染白底 + 内描边，在带配色的视图背景上
+ *    像"挖了洞"（用户原话）。这里统一 appearance/background/border/box-shadow 复位，
+ *    季节皮肤（card-skin.ts）再叠自己的质感；防原生边框一律走 border:none，不加 !important。
+ * ② cross 行两层结构：头（ⓘ + 概览，点击展开）默认展示，体（三段 seg）折叠在 is-open 下。
+ * ③ 勾选框左对齐：批量模式隐藏行首文件图标，勾选框直接顶到内容左基线；图文间距 8px。
+ */
+.vc-cw-cross-seg,
+.vc-cw-act,
+.vc-cw-card-more,
+.vc-cw-cross-info {
+	appearance: none;
+	-webkit-appearance: none;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+}
+.vc-cw-card-cross {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+}
+.vc-cw-cross-info {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	padding: 2px 6px;
+	border-radius: var(--radius-s, 6px);
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-2xs);
+	text-align: left;
+	width: 100%;
+}
+.vc-cw-cross-info:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-cw-cross-ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+}
+.vc-cw-cross-brief {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.vc-cw-cross-body {
+	display: none;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-2) var(--p01-vc-space-6);
+	padding-inline-start: 2px;
+}
+.vc-cw-card-cross.is-open .vc-cw-cross-body {
+	display: flex;
+}
+.vc-cw-cross-seg {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--p01-vc-space-4);
+	cursor: pointer;
+	padding: 2px 6px;
+	border-radius: var(--radius-s, 6px);
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-2xs);
+}
+.vc-cw-cross-seg:hover {
+	background: var(--background-modifier-hover);
+}
+/* 批量模式：勾选框就是角标，隐藏行首文件图标让勾选框顶到内容左基线（用户："勾选框没左对齐"） */
+.vc-cw-card.is-batch .vc-cw-card-ico {
+	display: none;
+}
+.vc-cw-card.is-batch .vc-cw-card-top {
+	gap: 8px;
+}
+.vc-cw-check {
+	margin-inline: 0;
+	flex: 0 0 auto;
 }
