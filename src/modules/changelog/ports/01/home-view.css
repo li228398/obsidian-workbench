@@ -1494,3 +1494,155 @@
 .vc-home .vc-home-tile-lbl {
 	color: var(--vh-ink2);
 }
+
+/* ===== A0-4 夏季·数据工坊 三层材质接入（2026-12-15，用户三度批评"还是填色/纯白/裸元素"）=====
+ * 之前的错：`--vh-*` 夏季令牌只喂给了 hero，卡片本体一直是
+ * `background: var(--background-primary)`——亮色主题下那**就是纯白**，
+ * 所以页面上永远"卡片=纯白 + 页面=一点沙色"，看起来等于没有主题。
+ * 这里按《四季视觉方向.md》夏配方把三层材质真正接上：
+ *   画布层 --vh-paper（暖沙纸·最深）
+ *   卡片层 --vh-rise （浮起纸·提亮一层 + 阴影 + 1px 暖线）
+ *   内嵌层 --vh-tile （数据格/列组，比卡再压一档，靠明度差分层，不靠描白边）
+ * 一律不用纯白：最亮的一层也是暖沙白（#FBF5EA 系），三档明度差 ≥3。 */
+
+.vc-home {
+	/* 三档同族暖沙：画布 > 卡 （卡比画布亮，才有"浮起"）；内嵌比卡略沉 */
+	--vh-paper: #ede2cf;
+	--vh-rise: #fbf5ea;
+	--vh-tile: #f4ebdb;
+	--vh-paper-edge: #e3d6c1;
+	/* 夏季日照斜影：左上暖光 + 右下叶影，静态不发散 */
+	background:
+		radial-gradient(120% 80% at 8% -10%, rgba(255, 243, 214, 0.85) 0%, transparent 55%),
+		radial-gradient(70% 50% at 100% 105%, rgba(124, 143, 107, 0.12) 0%, transparent 70%),
+		var(--vh-paper);
+}
+
+/* ① 卡片层：亮一档 + 暖线 + 双层阴影（近处 1px 硬边 + 远处柔和扩散） */
+.vc-home .vc-home-card,
+.vc-home .vc-home-searchcard,
+.vc-home .vc-home-hero {
+	background: var(--vh-rise);
+	border: 1px solid var(--vh-line);
+	border-radius: var(--p01-vc-radius-lg);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.7) inset,
+		0 1px 2px rgba(53, 80, 69, 0.06),
+		0 6px 16px -8px rgba(53, 80, 69, 0.18);
+}
+
+/* ② 深色标题带（仪表盘骨架 §「[深色标题带 48px]」）：一屏之内唯一的大面积深色，
+   立刻和"一片沙色+白卡"区分开，这也是夏季工坊最认得出的那块。 */
+.vc-home .vc-home-hero {
+	background:
+		linear-gradient(135deg, #2c453a 0%, var(--vh-deep) 52%, #3d5a4c 100%);
+	border-color: color-mix(in srgb, var(--vh-deep) 70%, #000);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.12) inset,
+		0 8px 20px -10px rgba(44, 69, 58, 0.55);
+	min-height: 48px;
+}
+.vc-home .vc-home-hero::after {
+	/* 标题带右下角一道鼠尾草细水痕，代替"每卡挂装饰" */
+	content: "";
+	position: absolute;
+	right: 12%;
+	bottom: 0;
+	width: 42%;
+	height: 60%;
+	pointer-events: none;
+	background: radial-gradient(60% 100% at 100% 100%, rgba(124, 143, 107, 0.35), transparent 70%);
+	border-radius: inherit;
+}
+.vc-home .vc-home-hero .vc-home-greet {
+	color: #f8f2e6;
+	font-family: var(--p01-vc-serif);
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+.vc-home .vc-home-hero .vc-home-date {
+	color: color-mix(in srgb, var(--vh-lake) 78%, #f8f2e6);
+	letter-spacing: 0.04em;
+}
+.vc-home .vc-home-hero .vc-home-hero-deco {
+	opacity: 0.18;
+}
+/* 深色带上的按钮：幽灵态（半透明白描），不许白底按钮压在深绿上 */
+.vc-home .vc-home-hero .wb-head-toggle,
+.vc-home .vc-home-hero .vc-home-topacts button,
+.vc-home .vc-home-hero .vc-home-topacts .clickable-icon {
+	background: rgba(248, 242, 230, 0.1);
+	border: 1px solid rgba(248, 242, 230, 0.18);
+	color: #f8f2e6;
+	box-shadow: none;
+}
+.vc-home .vc-home-hero .wb-head-toggle:hover,
+.vc-home .vc-home-hero .vc-home-topacts button:hover {
+	background: rgba(248, 242, 230, 0.2);
+	border-color: rgba(248, 242, 230, 0.32);
+}
+
+/* ③ 内嵌层：晨报三列 / 数据格 / 入口按钮 → 卡上再压一档的浅沙块，
+   靠"卡与块"的明度差分层（这才是卡片式 UI，不是给文字上色） */
+.vc-home .vc-home-mcol {
+	background: var(--vh-tile);
+	border: 1px solid color-mix(in srgb, var(--vh-line) 75%, transparent);
+	border-radius: var(--p01-vc-radius);
+	padding: var(--p01-vc-space-10);
+}
+.vc-home .vc-home-mnum,
+.vc-home .vc-home-tile {
+	background: var(--vh-tile);
+	border: 1px solid color-mix(in srgb, var(--vh-line) 75%, transparent);
+	border-radius: var(--p01-vc-radius);
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+}
+.vc-home .vc-home-action {
+	background: var(--vh-tile);
+	border: 1px solid color-mix(in srgb, var(--vh-line) 80%, transparent);
+	border-radius: var(--p01-vc-radius);
+	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+}
+.vc-home .vc-home-action:hover {
+	background: color-mix(in srgb, var(--vh-accent) 10%, var(--vh-tile));
+	border-color: color-mix(in srgb, var(--vh-accent) 42%, var(--vh-line));
+	box-shadow: 0 2px 8px -4px rgba(53, 80, 69, 0.3);
+}
+/* 搜索框：卡内的凹槽（比卡深一档），聚焦时才亮——输入区不该比卡更亮 */
+.vc-home .vc-home-searchbox {
+	background: var(--vh-tile);
+	border: 1px solid color-mix(in srgb, var(--vh-line) 85%, transparent);
+	border-radius: var(--p01-vc-radius);
+	box-shadow: 0 1px 2px rgba(53, 80, 69, 0.06) inset;
+}
+.vc-home .vc-home-searchbox:focus-within {
+	background: var(--vh-rise);
+	border-color: color-mix(in srgb, var(--vh-accent) 55%, var(--vh-line));
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--vh-accent) 14%, transparent);
+}
+/* 卡头：标题走衬线（字体层 P0：衬线只上标题），副题淡一档 */
+.vc-home .vc-home-cardtitle {
+	font-family: var(--p01-vc-serif);
+	font-weight: 700;
+	color: var(--vh-ink);
+}
+.vc-home .vc-home-cardico {
+	color: var(--vh-deep);
+	background: color-mix(in srgb, var(--vh-accent-soft) 70%, transparent);
+	border-radius: var(--p01-vc-radius-xs);
+	padding: var(--p01-vc-space-2);
+	box-sizing: content-box;
+}
+/* 数字一律等宽 + 表格数字（数据工坊的"账本感"来自数字，不来自配色） */
+.vc-home .vc-home-mnum-val,
+.vc-home .vc-home-tile-val {
+	font-family: var(--vh-font-num);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+}
+.vc-home .vc-home-date,
+.vc-home .vc-home-mcolmeta,
+.vc-home .vc-home-mnum-lbl {
+	font-variant-numeric: tabular-nums;
+}
+

@@ -694,6 +694,40 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
 }
 
 /**
+ * 没选中任何文本时，把光标所在**段落**（连续的正文行，空行分段）整段选上。
+ *
+ * 用户口径（2026-12-15）：「没有选中文本时默认以光标在的段落选中创建高亮块」——
+ * legacy 一直是这个手感，合一后丢了，于是右键点了要么没反应要么只包住一个空选区。
+ * 只做"扩选区"，不碰任何写盘逻辑；有选区就一律不动（用户自己选的范围优先）。
+ */
+function ensureParagraphSelection(editor: unknown): void {
+  const ed = editor as {
+    getCursor?: (which?: "from" | "to") => { line: number; ch: number } | null;
+    getValue?: () => string;
+    offsetToPos?: (offset: number) => unknown;
+    setSelection?: (anchor: unknown, head: unknown) => void;
+  } | null;
+  if (!ed?.getCursor || !ed.getValue || !ed.offsetToPos || !ed.setSelection) return;
+  const from = ed.getCursor("from");
+  const to = ed.getCursor("to");
+  if (!from || !to) return;
+  // 有选区（哪怕只选了一个字）就不动：别覆盖用户的选择
+  if (from.line !== to.line || from.ch !== to.ch) return;
+  const lines = ed.getValue().split("\n");
+  const ln = from.line;
+  if (ln < 0 || ln >= lines.length) return;
+  if (!lines[ln]?.trim()) return; // 光标停在空行：没有"段落"可扩，保持原样
+  let start = ln;
+  let end = ln;
+  while (start > 0 && lines[start - 1].trim()) start--;
+  while (end < lines.length - 1 && lines[end + 1].trim()) end++;
+  let startOffset = 0;
+  for (let i = 0; i < start; i++) startOffset += lines[i].length + 1;
+  const endOffset = startOffset + lines.slice(start, end + 1).join("\n").length;
+  ed.setSelection(ed.offsetToPos(startOffset), ed.offsetToPos(endOffset));
+}
+
+/**
  * 新建高亮块：legacy 是 `new AddBlockModal(plugin, editor)`，没有活动编辑器就提示。
  * 模态用动态 import —— 这条链会拖进 React，静态 import 会让本文件的单测整块加载不了。
  * `editorOverride`：编辑器右键等入口直接把右键的那个 editor 传进来（右键的 pane 未必是
@@ -710,6 +744,12 @@ export async function runAddBlock(deps: KnowledgeCommandDeps, editorOverride?: u
   if (!editor) {
     deps.notice("请先打开一个 Markdown 文件");
     return;
+  }
+  // 光标停在段落里、什么都没选 → 按段落整段选中（选中态可见，用户能确认包住的是哪一段）
+  try {
+    ensureParagraphSelection(editor);
+  } catch {
+    /* 编辑器实现差异：扩选区失败不影响后面正常建块 */
   }
   try {
     const { AddBlockModal } = await import("./ports/02/components/AddBlockModal.tsx");

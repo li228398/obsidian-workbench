@@ -539,17 +539,12 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
             ): unknown;
           };
           const editor = args[1] as { getSelection?: () => string } | undefined;
-          const sel = editor?.getSelection?.() ?? "";
-          // 入口永远在（2026-12-15 二修）：实机有用户选着文字右键也找不到入口的反馈，
-          // 且"看不见入口"比"菜单多一项"伤害大得多——无选区也显示，点了给明确提示。
+          // 入口永远在，且**没选文字也能建**：runAddBlock 内部会把光标所在段落整段选上
+          // （用户口径：默认以光标在的段落创建，跟 legacy 手感一致）。
           menu.addItem((item) => {
             item.setTitle("创建高亮块");
             item.setIcon("highlighter");
             item.onClick(() => {
-              if (!sel.trim()) {
-                new Notice("先选中要创建高亮块的文字，再右键");
-                return;
-              }
               void runAddBlock(deps, editor);
             });
           });
