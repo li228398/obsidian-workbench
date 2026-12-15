@@ -14,6 +14,7 @@
     "csslint:white": "node scripts/no-white-gate.mjs --report",
     "verify": "npm run typecheck && npm test && npm run csslint && npm run build && npm run smoke",
     "views": "node scripts/view-ids.mjs",
+    "handoff": "node scripts/handoff.mjs",
     "audit": "node scripts/capability-audit.mjs",
     "tokens": "node scripts/generate-tokens.mjs"
   },
