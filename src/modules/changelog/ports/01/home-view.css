@@ -866,3 +866,175 @@
 		max-width: 18px;
 	}
 }
+
+/* ===== A0-3 首页重造（2026-12-15）：hero 横幅 + 双栏卡片网格 + 按钮复位 =====
+ * 只加布局与质感层：取数口径、模块内容一律不动。间距走 --p01-vc-space 三级栅格
+ * （8 主步长 / 4 半档 / 2 细节），圆角 8/10 两档，按钮统一复位防 Obsidian 原生白底。 */
+
+/* —— 双栏网格：主列 8 栏（叙事与行动）+ 侧栏 4 栏（库存与入口）—— */
+.vc-home-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+	gap: var(--p01-vc-space-12);
+	align-items: start;
+}
+.vc-home-col {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-12);
+	min-width: 0;
+}
+@media (max-width: 900px) {
+	.vc-home-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* —— hero 横幅：问候 + 日期 + 操作；墨绿渐变底 + 纸纹噪点，与卡片工作台 hero 同语言 —— */
+.vc-home-hero {
+	position: relative;
+	overflow: hidden;
+	align-items: center;
+	padding: var(--p01-vc-space-16) var(--p01-vc-space-20);
+	border-radius: var(--p01-vc-radius-lg);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-moss) 22%, var(--background-modifier-border));
+	background:
+		linear-gradient(135deg,
+			color-mix(in srgb, var(--p01-vc-moss) 10%, var(--background-primary)) 0%,
+			var(--background-primary) 55%,
+			color-mix(in srgb, var(--p01-vc-amber) 7%, var(--background-primary)) 100%);
+}
+.vc-home-hero-deco {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0.5;
+	background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='0.05'/></svg>");
+}
+.vc-home-hero .vc-home-greetwrap {
+	position: relative;
+	min-width: 0;
+}
+.vc-home-hero .vc-home-greet {
+	font-size: 22px;
+	letter-spacing: 0.01em;
+}
+.vc-home-hero .vc-home-date {
+	font-size: var(--p01-vc-fs-lg);
+	margin-top: var(--p01-vc-space-4);
+	color: var(--p01-vc-moss-text);
+}
+.vc-home-hero .vc-home-topacts {
+	position: relative;
+}
+
+/* —— 卡片壳统一：hover 边框轻抬（不位移、不加阴影堆叠） —— */
+.vc-home-card {
+	transition: border-color 160ms ease;
+}
+.vc-home-card:hover {
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 32%, var(--background-modifier-border));
+}
+
+/* —— 按钮族复位：防原生 button 白底 + 内描边"挖洞感"（与卡片工作台同口径） —— */
+.vc-home-action,
+.vc-home-entry,
+.vc-home-actgo,
+.vc-home-actlater,
+.vc-home-refresh {
+	appearance: none;
+	-webkit-appearance: none;
+	box-shadow: none;
+}
+.vc-home-action,
+.vc-home-entry {
+	background: transparent;
+	border: 1px solid var(--background-modifier-border);
+}
+.vc-home-action:hover,
+.vc-home-entry:hover {
+	background: var(--background-modifier-hover);
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, var(--background-modifier-border));
+	color: var(--text-normal);
+}
+.vc-home-actgo,
+.vc-home-actlater {
+	border: none;
+	background: transparent;
+	cursor: pointer;
+}
+.vc-home-actgo:hover {
+	background: color-mix(in srgb, var(--p01-vc-moss) 14%, transparent);
+	color: var(--p01-vc-moss-text);
+}
+.vc-home-actlater:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+}
+.vc-home-action:focus-visible,
+.vc-home-entry:focus-visible,
+.vc-home-actgo:focus-visible,
+.vc-home-actlater:focus-visible,
+.vc-home-refresh:focus-visible {
+	outline: 2px solid var(--p01-vc-focus);
+	outline-offset: 1px;
+}
+
+/* —— 快捷入口：一行式（图标 + 名称 + 说明），侧栏里纵向排 —— */
+.vc-home-col-side .vc-home-entries {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-4);
+}
+.vc-home-entry {
+	justify-content: flex-start;
+	text-align: left;
+	width: 100%;
+	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	border-radius: var(--p01-vc-radius-md);
+	cursor: pointer;
+}
+.vc-home-entry-ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+	color: var(--p01-vc-moss-text);
+}
+.vc-home-entry-txt {
+	display: flex;
+	flex-direction: column;
+	gap: var(--p01-vc-space-2);
+	min-width: 0;
+}
+.vc-home-entry-desc {
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* —— 侧栏里的库脉搏 tiles：2×2 等宽（原来一行 4 个，进侧栏后太挤） —— */
+.vc-home-col-side .vc-home-pulse {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vc-home-col-side .vc-home-tile {
+	min-width: 0;
+}
+
+/* —— 交付前三查（图文最小间距 8px / 聚焦反馈 / 基线） —— */
+.vc-home-entry {
+	gap: var(--p01-vc-space-8);
+}
+.vc-home-cardhead {
+	gap: var(--p01-vc-space-8);
+}
+.vc-home-tile.is-clickable:focus-visible,
+.vc-home-mcolrow.is-link:focus-visible,
+.vc-home-curcell.is-link:focus-visible {
+	outline: 2px solid var(--p01-vc-focus);
+	outline-offset: 1px;
+}
+/* 整理概况的三格进侧栏后 3 列太挤，2 列换行（2+1） */
+.vc-home-col-side .vc-home-curstats {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}

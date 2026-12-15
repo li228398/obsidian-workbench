@@ -111,27 +111,42 @@ export class HomeView extends ItemView {
 		this.morning = null;
 
 		const files = this.app.vault.getMarkdownFiles();
-		this.renderTopBar(root);
-		this.renderMorning(root);
-		this.renderLaunchBar(root, files);
-		this.renderPulse(root, files);
-		this.renderActions(root);
-		this.renderLanes(root);
-		this.renderCuration(root);
-		this.renderWeek(root);
-		this.renderRecent(root, files);
-		this.renderEntries(root);
+		// A0-3 首页重造（只换壳/装配/样式，取数口径与 fill*/load* 一行不动）：
+		// 原先是十个模块单列平铺，信息密度低、层级平。现在 hero 横幅 + 双栏卡片网格：
+		//   主列（8 栏）= 叙事与行动：晨报 / 今日行动 / 三插件泳道 / 本周脉络；
+		//   侧栏（4 栏）= 库存与入口：库脉搏 / 整理概况 / 最近文件 / 快捷入口。
+		this.renderHero(root);
+		this.renderLaunchBar(root, files); // 快搜条：hero 与网格之间的全宽启动条
+		const grid = root.createDiv({ cls: "vc-home-grid" });
+		const main = grid.createDiv({ cls: "vc-home-col vc-home-col-main" });
+		const side = grid.createDiv({ cls: "vc-home-col vc-home-col-side" });
+
+		this.renderMorning(main);
+		this.renderActions(main);
+		this.renderLanes(main);
+		this.renderWeek(main);
+
+		this.renderPulse(side, files);
+		this.renderCuration(side);
+		this.renderRecent(side, files);
+		this.renderEntries(side);
 	}
 
-	// ——— A 顶栏 ———
-	private renderTopBar(root: HTMLElement): void {
-		const bar = root.createDiv({ cls: "vc-home-top" });
+	// ——— A 顶栏（A0-3 升级 hero 横幅：问候 + 日期 + 库存短语 + 操作）———
+	private renderHero(root: HTMLElement): void {
+		const bar = root.createDiv({ cls: "vc-home-top vc-home-hero" });
+		// 季节装饰层（纯装饰，pointer-events:none，不进焦点序）
+		bar.createDiv({ cls: "vc-home-hero-deco" });
 		const left = bar.createDiv({ cls: "vc-home-greetwrap" });
 		left.createDiv({ cls: "vc-home-greet", text: greetText() });
 		left.createDiv({ cls: "vc-home-date", text: dateText() });
 
 		const acts = bar.createDiv({ cls: "vc-home-topacts" });
-		iconBtn(acts, "refresh-cw", "重新读取首页数据", "vc-home-refresh", () => this.render());
+		iconBtn(acts, "refresh-cw", "重新读取首页数据", "vc-home-refresh", () => {
+			this.render();
+			// 走查项：全量重绘会把焦点打丢——重绘后把焦点还给刷新按钮
+			this.contentEl.querySelector<HTMLElement>(".vc-home-refresh")?.focus();
+		});
 	}
 
 	// ——— A1 三模块晨报（批二 A0-1，docs/131）———
@@ -917,7 +932,7 @@ export class HomeView extends ItemView {
 		}
 	}
 
-	// ——— F2 快捷入口 ———
+	// ——— F2 快捷入口（A0-3：三插件融合导航卡——图标 + 名称 + 说明，一行式按钮，去白底）———
 	private renderEntries(root: HTMLElement): void {
 		const card = root.createDiv({ cls: "vc-home-card" });
 		const head = card.createDiv({ cls: "vc-home-cardhead" });
@@ -934,7 +949,9 @@ export class HomeView extends ItemView {
 			b.title = meta.desc;
 			const bi = b.createSpan({ cls: "vc-home-entry-ico" });
 			setIcon(bi, meta.icon);
-			b.createSpan({ cls: "vc-home-entry-name", text: meta.name });
+			const txt = b.createSpan({ cls: "vc-home-entry-txt" });
+			txt.createSpan({ cls: "vc-home-entry-name", text: meta.name });
+			txt.createSpan({ cls: "vc-home-entry-desc", text: meta.desc });
 			b.addEventListener("click", () => this.openView(type));
 		}
 	}
