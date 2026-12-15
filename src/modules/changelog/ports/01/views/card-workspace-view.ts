@@ -23,7 +23,6 @@ import { runBulkAction, promptText } from "../ui/prop-bulk-actions";
 import { NoteRefactorOutlineModal } from "../commands/note-refactor-outline-modal";
 import { RefactorOutlinePanel } from "../ui/refactor-outline-panel";
 import { markIncomplete } from "../core/incomplete-mark";
-import { formatWords } from "../core/explorer-stats";
 import { sumNet } from "../utils/agg";
 import { monthKey, dateKey } from "../utils/date";
 import type { CardBoxSettings } from "../settings";
@@ -439,6 +438,8 @@ export class CardWorkspaceView extends ItemView {
 		});
 		// 三插件联动后台预热（星标/收藏读小 JSON、路标 mtime 增量）——点开行即秒出
 		this.preheatPluginLinks();
+		// 字数扫描器预热（缓存为空时全库扫一遍，扫完自动重画）
+		this.warmWordScanner();
 	}
 
 	async onClose(): Promise<void> {
@@ -708,6 +709,20 @@ export class CardWorkspaceView extends ItemView {
 	/** 数据变更时调用：下次 render 重建卡片索引。vault 事件 / 设置变更 / 写入属性后都要调。 */
 	private invalidateItems(): void {
 		this.itemsDirty = true;
+	}
+
+	/** 字数扫描器预热：冷启动缓存为空时全库扫一遍，扫完标脏重画，导航/卡片字数不再恒显 0。 */
+	private warmWordScanner(): void {
+		const scanner = this.plugin.wordScanner;
+		if (!scanner || this.closed || scanner.getMap().size > 0) return;
+		void scanner
+			.scanAll()
+			.then(() => {
+				if (this.closed) return;
+				this.invalidateItems();
+				this.schedule();
+			})
+			.catch(() => undefined);
 	}
 
 	private render(): void {
@@ -983,13 +998,13 @@ export class CardWorkspaceView extends ItemView {
 			s.setAttribute("aria-label", tip);
 		};
 		const sep = () => bar.createSpan({ cls: "vc-cw-nav-sum-sep", text: "·" });
-		seg("总字数", formatWords(root?.words ?? 0, "short"), "全库 Markdown 总字数");
+		seg("总字数", fmtCount(root?.words ?? 0), "全库 Markdown 总字数");
 		sep();
 		seg("文件", String(root?.files ?? 0), "全库 Markdown 文件数");
 		const n = this.monthNet;
 		if (n !== null) {
 			sep();
-			const text = n === 0 ? "0" : `${n > 0 ? "+" : "-"}${formatWords(Math.abs(n), "short")}`;
+			const text = n === 0 ? "0" : `${n > 0 ? "+" : "-"}${fmtCount(Math.abs(n))}`;
 			seg("本月", text, "本月至今净增字数（新增 − 删除）", n > 0 ? "is-up" : n < 0 ? "is-down" : undefined);
 		}
 	}
@@ -1420,7 +1435,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async createNoteInFolder(folder: string): Promise<void> {
-		const name = window.prompt("新建笔记名称（不含扩展名）", "未命名");
+		const name = await promptText(this.plugin, { title: "新建笔记", label: "笔记名称（不含扩展名）", initial: "未命名" });
 		if (name === null) return;
 		const base = name.trim() || "未命名";
 		const path = this.uniquePath(folder, base, ".md");
@@ -1450,7 +1465,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async createSubFolder(folder: string): Promise<void> {
-		const name = window.prompt("子文件夹名称", "新建文件夹");
+		const name = await promptText(this.plugin, { title: "新建子文件夹", label: "文件夹名称", initial: "新建文件夹" });
 		if (name === null) return;
 		const base = name.trim() || "新建文件夹";
 		const path = this.uniquePath(folder, base, "");
@@ -1464,7 +1479,7 @@ export class CardWorkspaceView extends ItemView {
 
 	private async renameFolder(folder: string): Promise<void> {
 		const old = folder.split("/").pop() ?? folder;
-		const name = window.prompt("重命名文件夹", old);
+		const name = await promptText(this.plugin, { title: "重命名文件夹", label: "文件夹名称", initial: old });
 		if (name === null) return;
 		const base = name.trim();
 		if (!base || base === old) return;
@@ -1480,7 +1495,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async moveFolder(folder: string): Promise<void> {
-		const target = window.prompt("移动到（目标父文件夹路径，留空=库根）", "");
+		const target = await promptText(this.plugin, { title: "移动文件夹", label: "目标父文件夹路径（留空 = 库根）", initial: "" });
 		if (target === null) return;
 		const parent = (target.trim() || "").replace(/\/+$/, "");
 		if (parent === folder || parent.startsWith(folder + "/")) {
@@ -1711,7 +1726,7 @@ export class CardWorkspaceView extends ItemView {
 			main.setAttribute("aria-expanded", String(!isCol));
 			main.setAttribute("aria-label", `${b.label}，${b.items.length} 篇，点击折叠或展开`);
 			const totalWords = b.items.reduce((n, it) => n + (it.words || 0), 0);
-			row.createDiv({ cls: "vc-cw-nav-sub", text: `共 ${formatWords(totalWords, "short")} 字` });
+			row.createDiv({ cls: "vc-cw-nav-sub", text: `共 ${fmtCount(totalWords)} 字` });
 			const toggle = (ev: MouseEvent): void => {
 				ev.stopPropagation();
 				this.toggleCollapse(foldKey);
@@ -2537,18 +2552,15 @@ export class CardWorkspaceView extends ItemView {
 				const a = agg?.get(n.value);
 				// 右侧与原生文件浏览器同口径：已读 / 总文件数
 				main.createSpan({ cls: "vc-cw-nav-count", text: a ? `${a.read}/${a.files}` : "0/0" });
-				// 第二行：未完成 N · 子夹 N · 字数（为 0 的不显示；简略文案与文件浏览器增强同口径）。
-				// 不再显示「更新于」——文件夹的更新时间对导航没有决策价值（用户 2026-10-13）。
-				// 行本身允许换行（见 styles.css .vc-cw-nav-sub），窄栏也不截断。
+				// 第二行：未完成 N · 子夹 N · 字数。字数 = 本夹真实总字数（常驻，不是本月变动字数）；
+				// 未完成 / 子夹为 0 不显示。行允许换行（见 styles.css .vc-cw-nav-sub），窄栏不截断。
 				const pieces: string[] = [];
 				if (a) {
 					if (a.incomplete > 0) pieces.push(`未完成${a.incomplete}`);
 					if (a.subfolders > 0) pieces.push(`子夹${a.subfolders}`);
-					if (a.words > 0) pieces.push(`字数 ${formatWords(a.words, "short")}`);
 				}
-				if (pieces.length > 0) {
-					row.createDiv({ cls: "vc-cw-nav-sub", text: pieces.join(" · ") });
-				}
+				pieces.push(`字数 ${fmtCount(a?.words ?? 0)}`);
+				row.createDiv({ cls: "vc-cw-nav-sub", text: pieces.join(" · ") });
 			} else {
 				// 标签：子树口径（父标签 = 自身 + 子孙）。原来显示直接命中，父节点常是 0，
 				// 用户会读成"这里没有笔记"（2026-10-23 收尾）。
@@ -2613,6 +2625,9 @@ export class CardWorkspaceView extends ItemView {
 				this.attachRowMore(main, { kind, value: n.value, includeSubs: true }, (menu) =>
 					this.appendTagMenu(menu, n.value),
 				);
+			} else if (kind === "folder") {
+				// 文件夹行同样挂 ⋯：移动端无右键，新建/重命名/移动/删除/批量选中都走这个可见入口
+				this.attachRowMore(main, { kind, value: n.value, includeSubs: true });
 			}
 			if (hasKids && !collapsed) {
 				const kids = row.createDiv({ cls: "vc-cw-nav-children" });
@@ -3698,7 +3713,7 @@ export class CardWorkspaceView extends ItemView {
 
 	private async moveFile(file: TFile): Promise<void> {
 		const cur = file.parent?.path ?? "";
-		const dir = window.prompt("移动到文件夹（库内相对路径，留空 = 库根）", cur);
+		const dir = await promptText(this.plugin, { title: "移动到文件夹", label: "库内相对路径（留空 = 库根）", initial: cur });
 		if (dir === null) return;
 		const target = dir ? `${dir}/${file.name}` : file.name;
 		if (target === file.path) return;
@@ -3710,7 +3725,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async renameFile(file: TFile): Promise<void> {
-		const next = window.prompt("新文件名", file.basename);
+		const next = await promptText(this.plugin, { title: "重命名文件", label: "文件名（不含扩展名）", initial: file.basename });
 		if (!next || next === file.basename) return;
 		const dir = file.parent?.path ?? "";
 		const target = dir ? `${dir}/${next}.md` : `${next}.md`;
@@ -4331,7 +4346,7 @@ export class CardWorkspaceView extends ItemView {
 			new Notice("未选中任何笔记");
 			return;
 		}
-		const dir = window.prompt(`把选中的 ${files.length} 篇移动到（库内相对路径，留空 = 库根）`, "");
+		const dir = await promptText(this.plugin, { title: "批量移动", label: `把选中的 ${files.length} 篇移动到（库内相对路径，留空 = 库根）`, initial: "" });
 		if (dir === null) return;
 		const target = (dir ?? "").trim().replace(/^\/+|\/+$/g, "");
 		// 目标避让：同名文件自动加序号（renameFile 到已存在路径会失败甚至覆盖）
@@ -4604,7 +4619,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async saveCurrentAsBox(): Promise<void> {
-		const name = window.prompt("卡片盒名称", this.sourceLabel(this.source));
+		const name = await promptText(this.plugin, { title: "卡片盒名称", label: "卡片盒名称", initial: this.sourceLabel(this.source) });
 		if (!name) return;
 		const boxes = (this.plugin.settings.cwBoxes ??= []);
 		boxes.push({
@@ -4633,7 +4648,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async renameBox(b: CardBoxSettings): Promise<void> {
-		const name = window.prompt("卡片盒名称", b.name);
+		const name = await promptText(this.plugin, { title: "重命名卡片盒", label: "卡片盒名称", initial: b.name });
 		if (!name || name === b.name) return;
 		b.name = name;
 		await this.plugin.saveSettings();

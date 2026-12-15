@@ -1,5 +1,5 @@
 /**
- * 批二 A0-2b · 卡片工作台旗舰壳（docs/132，2026-12-15）
+ * 批二 A0-2c · 卡片工作台旗舰壳（docs/132 起，2026-12-15 返工二）
  * ------------------------------------------------------------------
  * 蓝图 §一技术规格：双中枢按 S 档升格——独立令牌层（卡片工作台 `--hb-wb-*`）+
  * 运行时补充层，与记忆森林 injectEcoStyles 同规格。
@@ -7,14 +7,20 @@
  * 季节归属（docs/132 拍板）：卡片工作台 = 01 的实体浏览面 → 春（青绿烟雨）。
  * 质感三层（四季视觉方向 §五「质感不是配色」）：
  *   底材层 = 宣纸米白 + feTurbulence 纸纤维纹 + 左上柔光；
- *   装饰层 = 页首 120px 烟雨远山 SVG（三层青灰绿渐层 + 山脚雾带）+ 湿边水彩晕一处（当前范围）；
+ *   装饰层 = 页首 110px 烟雨远山 SVG（三层青灰绿渐层 + 山脚雾带 + 近坡嫩芽点）；
  *   结构层 = 衬线题字 + 数据带等宽数字 + 1px 分隔（在视图 TS 里装配）。
- * 纪律：装饰全部 aria-hidden + pointer-events:none；透明度 ≤25%；动效不做（一次性入场也省，
- * prefers-reduced-motion 无需处理）；暗色单独取值不反相；移动端藏细纹理只留底色。
+ * 纪律：装饰全部 aria-hidden + pointer-events:none；透明度 ≤25%；动效不做；
+ * 暗色单独取值不反相；移动端藏细纹理只留底色。
  *
  * 注入方式：style 节点 + 内容同一性短路（照 02 injectEcoStyles.ts:1136 模式），热更新安全。
  * 作用域：全部规则锁 `.vc-cw[data-season="spring"]`，不外溢；0 !important；类名只新增
  * `vc-cw-hero*` / `vc-cw-cross-seg` / `vc-cw-card-actions` 三个族，不碰搬迁件类名语义。
+ *
+ * A0-2c 返工二（2026-12-15）：
+ *   - 裁剪根治：hero 作为列 flex 子项必须 `flex:0 0 auto`（防被 flow 压缩），
+ *     body 不换行、快捷组 `flex:0 0 auto`，按钮 28px 固定尺寸，不再被底边切掉下半截。
+ *   - 质感收敛：去亮去飘，底色压回宣纸暖白，强调色压成深叶绿，卡片两层软阴影，
+ *     春季意象落在远山近坡嫩芽与柔光上，不靠平涂填色。
  */
 
 const STYLE_ID = "wb-card-workspace-skin";
@@ -23,32 +29,34 @@ const CSS = `
 /* ── 独立令牌层 --hb-wb-*（春季复合配色，四季视觉方向 §二）── */
 .vc-cw[data-season="spring"] {
   position: relative; /* ::before 纹理的定位上下文（legacy .vc-cw 可能没有，这里兜住） */
-  --hb-wb-paper: #F4F1E7;
-  --hb-wb-rise: #FCFAF4;
-  --hb-wb-ink: #2B362F;
-  --hb-wb-ink2: #6E7A70;
-  --hb-wb-ink3: #9AA39A;
-  --hb-wb-accent: #6F9A7A;
-  --hb-wb-accent-light: #DDE9D8;
-  --hb-wb-sakura: #E7B7B0;
-  --hb-wb-sky: #BCD3D8;
-  --hb-wb-line: #DDE3D5;
-  --hb-wb-shadow: rgba(43, 54, 47, 0.08);
+  --hb-wb-paper: #F1EEE5;
+  --hb-wb-rise: #FBF9F2;
+  --hb-wb-ink: #29322B;
+  --hb-wb-ink2: #5F6B61;
+  --hb-wb-ink3: #929C93;
+  --hb-wb-accent: #588765;
+  --hb-wb-accent-soft: #D9E5D2;
+  --hb-wb-bud: #A9C084;
+  --hb-wb-sakura: #E2B0AB;
+  --hb-wb-sky: #B7CFD4;
+  --hb-wb-line: #D5DCCB;
+  --hb-wb-shadow: rgba(41, 50, 43, 0.10);
+  --hb-wb-shadow-lg: rgba(41, 50, 43, 0.14);
   --hb-wb-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
   --hb-wb-mono: "WB Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
   /* 底材层：纸底 + 左上柔光，不是一块平涂 */
   background:
-    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.42), transparent 60%),
+    radial-gradient(130% 90% at 18% -10%, rgba(255, 255, 255, 0.36), transparent 58%),
     var(--hb-wb-paper);
 }
 
-/* 底材层 · 纸纤维纹（feTurbulence data URI，opacity 6%，盖在底色上不进内容层） */
+/* 底材层 · 纸纤维纹（feTurbulence data URI，opacity 5%，盖在底色上不进内容层） */
 .vc-cw[data-season="spring"]::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.06;
+  opacity: 0.05;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
 }
 body.theme-dark .vc-cw[data-season="spring"]::before {
@@ -58,32 +66,38 @@ body.theme-dark .vc-cw[data-season="spring"]::before {
 
 /* 暗色：单独取值不反相（底材换深纸、装饰降对比） */
 body.theme-dark .vc-cw[data-season="spring"] {
-  --hb-wb-paper: #26221D;
-  --hb-wb-rise: #2E2A24;
-  --hb-wb-ink: #E8E6E0;
-  --hb-wb-ink2: #A6A39C;
-  --hb-wb-ink3: #7C796F;
-  --hb-wb-accent: #8FAE96;
-  --hb-wb-accent-light: #3A4638;
-  --hb-wb-sakura: #B98A86;
-  --hb-wb-sky: #8FA6AB;
-  --hb-wb-line: #3A3A33;
-  --hb-wb-shadow: rgba(0, 0, 0, 0.4);
+  --hb-wb-paper: #24211C;
+  --hb-wb-rise: #2C2822;
+  --hb-wb-ink: #E7E4DC;
+  --hb-wb-ink2: #A2A096;
+  --hb-wb-ink3: #78756B;
+  --hb-wb-accent: #8FB096;
+  --hb-wb-accent-soft: #38443A;
+  --hb-wb-bud: #93AB76;
+  --hb-wb-sakura: #B68782;
+  --hb-wb-sky: #8AA2A7;
+  --hb-wb-line: #38382F;
+  --hb-wb-shadow: rgba(0, 0, 0, 0.40);
+  --hb-wb-shadow-lg: rgba(0, 0, 0, 0.45);
   background:
-    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
+    radial-gradient(130% 90% at 18% -10%, rgba(255, 255, 255, 0.05), transparent 58%),
     var(--hb-wb-paper);
 }
 
-/* 卡片底色对齐浮起纸（只换三件外壳属性，搬迁件类名语义不动） */
+/* 卡片底色对齐浮起纸：两层软阴影（近处贴边 + 远处抬升），只换三件外壳属性，搬迁件类名语义不动 */
 .vc-cw[data-season="spring"] .vc-cw-card {
   background: var(--hb-wb-rise);
   border-color: var(--hb-wb-line);
-  box-shadow: 0 1px 2px var(--hb-wb-shadow);
+  box-shadow:
+    0 1px 2px var(--hb-wb-shadow),
+    0 4px 12px var(--hb-wb-shadow-lg);
 }
 
 /* ── 头部卡（hero）：衬线题字 + 数据带 + 快捷入口；页首烟雨远山压在其上 ── */
 .vc-cw[data-season="spring"] .vc-cw-hero {
   position: relative;
+  /* 裁剪根治：hero 是 main 列 flex 子项，必须锁死不收缩；overflow 只裁远山，不裁正文 */
+  flex: 0 0 auto;
   overflow: hidden;
   background: var(--hb-wb-rise);
   border-bottom: 1px solid var(--hb-wb-line);
@@ -93,7 +107,7 @@ body.theme-dark .vc-cw[data-season="spring"] {
   position: absolute;
   inset-inline: 0;
   top: 0;
-  height: 120px;
+  height: 110px;
   pointer-events: none;
 }
 /* 山脚雾带：横向白雾渐隐，像雨雾漫过山腰 */
@@ -101,23 +115,23 @@ body.theme-dark .vc-cw[data-season="spring"] {
   content: "";
   position: absolute;
   inset-inline: 0;
-  top: 64px;
-  height: 56px;
+  top: 56px;
+  height: 54px;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.30) 62%, var(--hb-wb-rise) 100%);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.28) 62%, var(--hb-wb-rise) 100%);
 }
 body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
-  background: linear-gradient(180deg, transparent, rgba(38, 34, 29, 0.5) 62%, var(--hb-wb-rise) 100%);
+  background: linear-gradient(180deg, transparent, rgba(36, 33, 28, 0.5) 62%, var(--hb-wb-rise) 100%);
 }
 
 .vc-cw[data-season="spring"] .vc-cw-hero-body {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--wb-sp-4, 16px);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-body > :first-child {
@@ -140,7 +154,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   color: var(--hb-wb-accent);
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--hb-wb-accent-light);
+  background: var(--hb-wb-accent-soft);
   margin-top: var(--wb-sp-1, 4px);
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-quick {
@@ -148,15 +162,18 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   align-items: center;
   gap: var(--wb-sp-2, 8px);
   flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-quick .vc-cw-icon-btn {
   color: var(--hb-wb-ink2);
-  min-width: 28px;
-  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--wb-r-chip, 6px);
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-quick .vc-cw-icon-btn:hover {
   color: var(--hb-wb-accent);
-  background: var(--hb-wb-accent-light);
+  background: var(--hb-wb-accent-soft);
 }
 
 /* 数据带：≤4 格等宽，数字 tabular-nums，标签 11px，底边对齐 */
@@ -169,6 +186,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   margin-top: var(--wb-sp-3, 12px);
   border-top: 1px solid var(--hb-wb-line);
   padding-top: var(--wb-sp-2, 8px);
+  flex: 0 0 auto;
 }
 .vc-cw[data-season="spring"] .vc-cw-hero-stat {
   display: flex;
@@ -190,6 +208,9 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   color: var(--hb-wb-sakura);
 }
 @media (max-width: 640px) {
+  .vc-cw[data-season="spring"] .vc-cw-hero-body {
+    flex-wrap: wrap;
+  }
   .vc-cw[data-season="spring"] .vc-cw-hero-stats {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -266,7 +287,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
 }
 .vc-cw[data-season="spring"] .vc-cw-act:hover {
   color: var(--hb-wb-accent);
-  background: var(--hb-wb-accent-light);
+  background: var(--hb-wb-accent-soft);
 }
 .vc-cw[data-season="spring"] .vc-cw-act:focus-visible {
   outline: 2px solid var(--hb-wb-accent);
@@ -280,7 +301,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   height: var(--wb-ico-12, 12px);
 }
 
-/* ── 卡片节奏：间距收到 8px 主步长；摘要不强行撑 4.2em 高，短摘要不留空缝 ── */
+/* ── 卡片节奏：间距收到 8px 主步长；摘要不强行撑高，短摘要不留空缝 ── */
 .vc-cw[data-season="spring"] .vc-cw-card {
   gap: var(--wb-sp-2, 8px);
 }
@@ -288,10 +309,23 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   min-height: 0;
 }
 
+/* ── 选中态：春绿底 + 1.5px 主色边 + 主色勾，当前卡片一眼可辨（不只改底色） ── */
+.vc-cw[data-season="spring"] .vc-cw-card.is-selected {
+  border-color: var(--hb-wb-accent);
+  background: color-mix(in srgb, var(--hb-wb-accent) 9%, var(--hb-wb-rise));
+  box-shadow:
+    0 1px 2px var(--hb-wb-shadow),
+    0 4px 12px var(--hb-wb-shadow-lg),
+    inset 0 0 0 1px var(--hb-wb-accent);
+}
+.vc-cw[data-season="spring"] .vc-cw-card.is-selected .vc-cw-check {
+  color: var(--hb-wb-accent);
+}
+
 /* ── 导航选中态：浅春绿底 + 左侧 3px 主色条 + 主色字，当前范围一眼可辨 ── */
 .vc-cw[data-season="spring"] .vc-cw-nav-row.is-active,
 .vc-cw[data-season="spring"] .vc-cw-nav-row.is-nest.is-active > .vc-cw-nav-main {
-  background: var(--hb-wb-accent-light);
+  background: var(--hb-wb-accent-soft);
   color: var(--hb-wb-accent);
   box-shadow: inset 3px 0 0 var(--hb-wb-accent);
 }
@@ -315,7 +349,7 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
 }
 .vc-cw[data-season="spring"] .vc-cw-nav-filetoggle:hover {
   color: var(--hb-wb-accent);
-  background: var(--hb-wb-accent-light);
+  background: var(--hb-wb-accent-soft);
 }
 .vc-cw[data-season="spring"] .vc-cw-nav-filetoggle.is-on {
   color: var(--hb-wb-accent);
@@ -354,21 +388,21 @@ export function injectCardWorkspaceSkin(): void {
 	injectedCSS = CSS;
 }
 
-/** 页首烟雨远山：三层青灰绿渐层（远→近 fill .10/.14/.18），aria-hidden + pointer-events:none。 */
+/** 页首烟雨远山：三层青灰绿渐层（远→近 fill .10/.14/.18）+ 近坡嫩芽点，aria-hidden + pointer-events:none。 */
 export function buildMountainSvg(): HTMLElement {
 	const wrap = document.createElement("div");
 	wrap.className = "vc-cw-hero-mtn";
 	wrap.setAttribute("aria-hidden", "true");
 	const NS = "http://www.w3.org/2000/svg";
 	const svg = document.createElementNS(NS, "svg");
-	svg.setAttribute("viewBox", "0 0 600 120");
+	svg.setAttribute("viewBox", "0 0 600 110");
 	svg.setAttribute("preserveAspectRatio", "none");
 	svg.setAttribute("width", "100%");
 	svg.setAttribute("height", "100%");
 	const layers: Array<[string, string]> = [
-		["M0 120 L0 78 Q90 30 170 62 T340 58 T520 70 L600 60 L600 120 Z", "#B8C9B4"],
-		["M0 120 L0 92 Q120 52 230 78 T440 72 L600 88 L600 120 Z", "#8FAE96"],
-		["M0 120 L0 104 Q140 76 300 96 T600 98 L600 120 Z", "#6F9A7A"],
+		["M0 110 L0 72 Q90 26 170 56 T340 52 T520 64 L600 54 L600 110 Z", "#B8C9B4"],
+		["M0 110 L0 86 Q120 46 230 72 T440 66 L600 82 L600 110 Z", "#8FAE96"],
+		["M0 110 L0 98 Q140 70 300 90 T600 92 L600 110 Z", "#588765"],
 	];
 	layers.forEach(([d, fill], i) => {
 		const p = document.createElementNS(NS, "path");
@@ -377,6 +411,22 @@ export function buildMountainSvg(): HTMLElement {
 		p.setAttribute("opacity", String(0.15 + i * 0.05));
 		svg.appendChild(p);
 	});
+	// 近坡嫩芽：三两株小点（春季意象），opacity 不超 25%，不进内容层
+	const buds: Array<[number, number, number]> = [
+		[118, 96, 3.2],
+		[292, 91, 2.6],
+		[462, 94, 3.0],
+	];
+	for (const [x, y, r] of buds) {
+		const bud = document.createElementNS(NS, "ellipse");
+		bud.setAttribute("cx", String(x));
+		bud.setAttribute("cy", String(y));
+		bud.setAttribute("rx", String(r * 0.7));
+		bud.setAttribute("ry", String(r));
+		bud.setAttribute("fill", "#A9C084");
+		bud.setAttribute("opacity", "0.22");
+		svg.appendChild(bud);
+	}
 	wrap.appendChild(svg);
 	return wrap;
 }
