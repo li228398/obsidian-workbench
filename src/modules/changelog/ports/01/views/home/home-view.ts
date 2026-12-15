@@ -111,10 +111,11 @@ export class HomeView extends ItemView {
 		this.morning = null;
 
 		const files = this.app.vault.getMarkdownFiles();
-		// 季节皮肤开关（A0-3b）：按当前月份挂 data-season，四季 hero 底色/纹理/卡片饰线由
-		// home-view.css 的 [data-season=…] 规则接管。跟随系统时间自动轮换，不进设置。
-		const m = new Date().getMonth() + 1;
-		root.dataset.season = m === 12 || m <= 2 ? "winter" : m <= 5 ? "spring" : m <= 8 ? "summer" : "autumn";
+		// 季节皮肤（A0-3d 修正口径）：不是按月份自动换季，而是按《四季视觉方向.md》的
+		// **子模块分配**——「更好的仓库」数据密集面 = 夏季·数据工坊（暖沙纸底/鼠尾草/格线/
+		// 等宽数字）；阅读面（卡片工作台）= 春季·青绿烟雨。首页是晨报/统计/行动的账本型
+		// 视图，属数据面 → 固定 summer。同模块内只换令牌与纹理，不换布局与组件结构。
+		root.dataset.season = "summer";
 		// A0-3 首页重造（只换壳/装配/样式，取数口径与 fill*/load* 一行不动）：
 		// 原先是十个模块单列平铺，信息密度低、层级平。现在 hero 横幅 + 双栏卡片网格：
 		//   主列（8 栏）= 叙事与行动：晨报 / 今日行动 / 三插件泳道 / 本周脉络；
