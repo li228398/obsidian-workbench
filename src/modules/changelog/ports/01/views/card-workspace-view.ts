@@ -2920,6 +2920,34 @@ export class CardWorkspaceView extends ItemView {
 		qbtn("stethoscope", "03 · 链接体检", () => {
 			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
 		});
+		// 头部卡收起/放下（A1，用户："收起后可以变为 1 行……想看时放下来就行"）：
+		// 收起态隐藏数据带+快捷入口，只留题字一行，给列表区腾空间；语义「收起/放下」，
+		// 与列表全局折叠/展开（纯图标）区分。状态存 localStorage，重进视图保持。
+		const tog = body.createEl("button", { cls: "wb-head-toggle", attr: { type: "button" } });
+		const setTog = (collapsed: boolean): void => {
+			hero.toggleClass("is-collapsed", collapsed);
+			tog.empty();
+			setIcon(tog, collapsed ? "chevrons-down" : "chevrons-up");
+			tog.createSpan({ text: collapsed ? "放下" : "收起" });
+			tog.setAttribute("aria-expanded", String(!collapsed));
+			tog.title = collapsed ? "放下头部卡（恢复完整统计）" : "收起头部卡（给列表腾空间）";
+		};
+		let headCollapsed = false;
+		try {
+			headCollapsed = localStorage.getItem("wb-head-collapsed:card-workspace") === "1";
+		} catch {
+			/* 隐私模式等读不到就默认展开 */
+		}
+		setTog(headCollapsed);
+		tog.addEventListener("click", () => {
+			headCollapsed = !hero.hasClass("is-collapsed");
+			setTog(headCollapsed);
+			try {
+				localStorage.setItem("wb-head-collapsed:card-workspace", headCollapsed ? "1" : "0");
+			} catch {
+				/* 忽略 */
+			}
+		});
 		// 数据带 4 格：范围内卡数 / 今日到期（02）/ 本月变动（01）/ 断链总数（03）
 		const d = this.crossData;
 		const stats = hero.createDiv({ cls: "vc-cw-hero-stats" });

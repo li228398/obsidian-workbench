@@ -1249,6 +1249,22 @@
 	}
 }
 
+/* —— A1 头部卡收起/放下（2026-12-15）：收起后问候一行小字、日期隐藏，给内容腾空间 —— */
+.vc-home-hero.is-collapsed {
+	min-height: 0;
+	padding-block: var(--p01-vc-space-8);
+}
+.vc-home-hero.is-collapsed .vc-home-date {
+	display: none;
+}
+.vc-home-hero.is-collapsed .vc-home-greet {
+	font-size: 14px;
+	margin: 0;
+}
+.vc-home-hero.is-collapsed .vc-home-hero-deco {
+	opacity: 0.35;
+}
+
 /* ===== A0-3e 质感深化 + 完整显示优先（2026-12-15）=====
  * 用户反馈：「只是背景填色、质感几乎没有」「省略号太多，显示不了几个字」。
  * 按设计文档案例 A 教训——「只有填色没有质感」要补**结构表达**（分隔线/层次对比/

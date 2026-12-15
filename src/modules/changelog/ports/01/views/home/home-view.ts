@@ -152,6 +152,33 @@ export class HomeView extends ItemView {
 			// 走查项：全量重绘会把焦点打丢——重绘后把焦点还给刷新按钮
 			this.contentEl.querySelector<HTMLElement>(".vc-home-refresh")?.focus();
 		});
+		// 头部卡收起/放下（A1，用户口径）：收起后问候缩成一行小字、日期隐藏，给内容腾空间；
+		// 语义「收起/放下」与列表全局折叠（纯图标）区分；状态存 localStorage。
+		const tog = bar.createEl("button", { cls: "wb-head-toggle", attr: { type: "button" } });
+		const setTog = (collapsed: boolean): void => {
+			bar.toggleClass("is-collapsed", collapsed);
+			tog.empty();
+			setIcon(tog, collapsed ? "chevrons-down" : "chevrons-up");
+			tog.createSpan({ text: collapsed ? "放下" : "收起" });
+			tog.setAttribute("aria-expanded", String(!collapsed));
+			tog.title = collapsed ? "放下头部卡（恢复问候与日期）" : "收起头部卡（给内容腾空间）";
+		};
+		let headCollapsed = false;
+		try {
+			headCollapsed = localStorage.getItem("wb-head-collapsed:home") === "1";
+		} catch {
+			/* 隐私模式等读不到就默认展开 */
+		}
+		setTog(headCollapsed);
+		tog.addEventListener("click", () => {
+			headCollapsed = !bar.hasClass("is-collapsed");
+			setTog(headCollapsed);
+			try {
+				localStorage.setItem("wb-head-collapsed:home", headCollapsed ? "1" : "0");
+			} catch {
+				/* 忽略 */
+			}
+		});
 	}
 
 	// ——— A1 三模块晨报（批二 A0-1，docs/131）———

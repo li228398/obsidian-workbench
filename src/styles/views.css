@@ -888,3 +888,39 @@
 .vc-cw-card-cross.is-empty {
   display: none;
 }
+
+/* ── A1 头部卡收起/放下按钮（2026-12-15）：通用件，各视图头部卡共用。
+   口径：透明底 + 图标 + 短文案（「收起」/「放下」），与列表全局折叠/展开（纯图标）区分；
+   图文间距走 8px 主步长（交付前三查：图文间距 ≥8px）。 */
+.wb-head-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  flex: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: var(--wb-r-2);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  white-space: nowrap;
+}
+
+.wb-head-toggle:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.wb-head-toggle:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+.wb-head-toggle svg {
+  width: 12px;
+  height: 12px;
+}

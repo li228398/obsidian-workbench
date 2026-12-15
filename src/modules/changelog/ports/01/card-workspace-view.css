@@ -1297,6 +1297,33 @@ body {
 .vc-cw-card.is-batch .vc-cw-card-ico {
 	display: none;
 }
+
+/* ── A1 白条根治 + 头部卡收起/放下（2026-12-15）──
+ * ① 用户实机"ⓘ 结构 标题 N"信息行整条纯白：Obsidian 原生 button 默认白底在部分主题下
+ *   压过单类复位（`.vc-cw-cross-info` 0,1,0）。双类锚定（0,2,0）稳压元素/单类级默认
+ *   样式，背景透明回归卡底色——这也是《视图质感施工标准》"禁宿主原生背景"红线的实例。
+ * ② 头部卡收起态：隐藏数据带与快捷入口，题字一行极简，给列表区腾空间。 */
+.vc-cw-card-cross .vc-cw-cross-info {
+	appearance: none;
+	-webkit-appearance: none;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+}
+.vc-cw-hero.is-collapsed {
+	min-height: 0;
+	padding-block: var(--p01-vc-space-8);
+}
+.vc-cw-hero.is-collapsed .vc-cw-hero-stats,
+.vc-cw-hero.is-collapsed .vc-cw-hero-quick {
+	display: none;
+}
+.vc-cw-hero.is-collapsed .vc-cw-hero-title {
+	font-size: 14px;
+}
+.vc-cw-hero.is-collapsed .vc-cw-hero-mtn {
+	opacity: 0.45;
+}
 .vc-cw-card.is-batch .vc-cw-card-top {
 	gap: 8px;
 }
