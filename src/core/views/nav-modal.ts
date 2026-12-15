@@ -280,12 +280,17 @@ export class ViewNavModal extends Modal {
 
     // 图钉 / 最近只在「全部视图」档出现：选了具体模块就以模块为主，不掺杂。
     if (this.active === "all") {
+      body.createDiv({ cls: "wb-nav__section-label", text: "常用视图" });
       if (this.pins.length) {
-        body.createDiv({ cls: "wb-nav__section-label", text: "图钉" });
         for (const id of this.pins) {
           const hit = navHitOf(id);
           if (hit) this.renderRow(body, hit);
         }
+      } else {
+        body.createDiv({
+          cls: "wb-nav__empty",
+          text: "还没有收藏的视图——点行尾 ☆ 收藏，它会常驻这里。",
+        });
       }
       if (this.recent.length) {
         body.createDiv({ cls: "wb-nav__section-label", text: "最近打开" });
@@ -385,7 +390,7 @@ export class ViewNavModal extends Modal {
       attr: {
         type: "button",
         "data-wb-pinned": this.pins.includes(hit.view.id) ? "true" : "false",
-        "aria-label": this.pins.includes(hit.view.id) ? "取消图钉" : "钉到顶部",
+        "aria-label": this.pins.includes(hit.view.id) ? "取消收藏" : "收藏到常用视图",
       },
     });
     setIcon(pinBtn, "star");

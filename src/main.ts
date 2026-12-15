@@ -36,7 +36,7 @@ import { createOutlineServices } from "./modules/outline/public.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
-import { probeLayout, isProbeActive } from "./design/layout-probe.ts";
+import { probeLayout, isProbeActive, hostFrom } from "./design/layout-probe.ts";
 import { initRuntimeLog, flushRuntimeLog, getRuntimeLog } from "./core/log/runtime-log.ts";
 import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
 import { openLogPanel } from "./core/log/log-panel.ts";
@@ -389,7 +389,7 @@ export default class WorkbenchPlugin extends Plugin {
         openSettings: () => this.openWorkbenchSettings(),
         clearCache: () => void this.clearWorkbenchCache(),
         openLog: () => openLogPanel(this.app),
-        runProbe: () => void this.runProbe(),
+        runProbe: () => void this.runProbe(view.containerEl),
       },
       // 所有视图都开韧性模式：01/03 的异步 render 同样会 empty contentEl
       { resilient: true },
@@ -718,15 +718,19 @@ export default class WorkbenchPlugin extends Plugin {
     };
   }
 
-  /** 布局自检的装配入口：把 vault 的读写面摘成探针只认的三个成员 */
-  private async runProbe(): Promise<void> {
+  /** 布局自检的装配入口：把 vault 的读写面摘成探针只认的三个成员。
+   *  fromView：从某个视图的头部菜单发起时传入，自检**以该视图为准**（不抢活动 leaf）。 */
+  private async runProbe(fromView?: HTMLElement): Promise<void> {
     const adapter = this.app.vault.adapter;
     const configDir = this.app.vault.configDir;
-    const message = await probeLayout({
-      configDir,
-      read: (path) => adapter.read(path),
-      write: (path, data) => adapter.write(path, data),
-    });
+    const message = await probeLayout(
+      {
+        configDir,
+        read: (path) => adapter.read(path),
+        write: (path, data) => adapter.write(path, data),
+      },
+      { preferredHost: hostFrom(fromView ?? null) },
+    );
     new Notice(message, 6000);
     const ribbon = document.querySelector(".wb-ribbon-probe");
     ribbon?.setAttribute("data-wb-probe-active", isProbeActive() ? "true" : "false");

@@ -334,9 +334,14 @@ interface Collected {
   suspectChain: ChainRecord[];
 }
 
-/** 解析本次自检目标视图：优先当前活动 leaf 内的宿主；活动页不是本插件视图时回退第一个可见宿主。
+/** 解析本次自检目标视图：优先**发起视图**（视图头部菜单「布局自检」传进来的宿主），
+ *  其次当前活动 leaf 内的宿主；活动页不是本插件视图时回退第一个可见宿主。
  *  只锁定一个，避免全局扫描把左右栏 / 后台 tab 的其他视图数据混进来。 */
-function resolveScope(doc: Document): HTMLElement | null {
+function resolveScope(doc: Document, preferred: HTMLElement | null = null): HTMLElement | null {
+  if (preferred && preferred.isConnected) {
+    const r = preferred.getBoundingClientRect();
+    if (r.width >= 2 && r.height >= 2) return preferred;
+  }
   const active = doc.querySelector<HTMLElement>(
     `.workspace-leaf.mod-active .view-content ${HOST_SELECTOR}, .workspace-leaf.mod-active ${HOST_SELECTOR}`,
   );
@@ -520,7 +525,14 @@ function refresh(win: Window): void {
   drawLayer(activeLayer, collected, win);
 }
 
-export async function probeLayout(env: ProbeEnv): Promise<string> {
+/** 在给定元素里（或它本身）找本插件视图宿主；找不到返回 null。 */
+export function hostFrom(el: HTMLElement | null): HTMLElement | null {
+  if (!el) return null;
+  if (el.matches(HOST_SELECTOR)) return el;
+  return el.querySelector<HTMLElement>(HOST_SELECTOR);
+}
+
+export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLElement | null }): Promise<string> {
   const doc = document;
   const win = doc.defaultView;
   if (!win) return "布局自检：拿不到窗口，已跳过";
@@ -539,7 +551,7 @@ export async function probeLayout(env: ProbeEnv): Promise<string> {
   doc.body.appendChild(layer);
   activeLayer = layer;
 
-  const scope = resolveScope(doc);
+  const scope = resolveScope(doc, opts?.preferredHost ?? null);
   probeScope = scope;
   const collected = collect(doc, win, scope);
   if (!collected.views.length) {
