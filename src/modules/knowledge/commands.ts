@@ -696,15 +696,17 @@ export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDep
 /**
  * 新建高亮块：legacy 是 `new AddBlockModal(plugin, editor)`，没有活动编辑器就提示。
  * 模态用动态 import —— 这条链会拖进 React，静态 import 会让本文件的单测整块加载不了。
+ * `editorOverride`：编辑器右键等入口直接把右键的那个 editor 传进来（右键的 pane 未必是
+ * 活动视图，走 getActiveViewOfType 会拿到隔壁编辑器）。
  */
-async function runAddBlock(deps: KnowledgeCommandDeps): Promise<void> {
+export async function runAddBlock(deps: KnowledgeCommandDeps, editorOverride?: unknown): Promise<void> {
   const app = deps.host.app as {
     workspace?: { getActiveViewOfType?: (type: unknown) => unknown };
   };
   // 用真 MarkdownView 类去问：门面签名就是 `getActiveViewOfType<T>(type: new (...) => T)`，
   // 传 undefined 在真 App 上会直接抛（这里不靠"碰巧能用"）。
   const view = app?.workspace?.getActiveViewOfType?.(MarkdownView) as { editor?: unknown } | null;
-  const editor = view?.editor;
+  const editor = editorOverride ?? view?.editor;
   if (!editor) {
     deps.notice("请先打开一个 Markdown 文件");
     return;

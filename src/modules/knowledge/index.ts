@@ -20,7 +20,7 @@ import type { SettingsSection } from "../../core/settings/types.ts";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
-import { registerKnowledgeCommands, runCreateHighlightAlias } from "./commands.ts";
+import { registerKnowledgeCommands, runAddBlock, runCreateHighlightAlias } from "./commands.ts";
 import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
 import { updateCalloutStyles } from "./ports/02/services/CalloutStyles.ts";
 import { applyCardSkins, removeCardSkins } from "./ports/02/services/cardSkinStyles.ts";
@@ -523,6 +523,33 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
           name: "创建高亮块",
           callback: () => runCreateHighlightAlias(deps),
         });
+        // P0 补口（2026-12-15，用户报「创建高亮块完全没有任何作用」）：legacy 的肌肉记忆
+        // 入口是**编辑器右键**「创建高亮块」，合一后全仓没有一条 editor-menu 注册——右键
+        // 菜单里根本没这一项，看起来就是"功能不存在了"。这里补上：选中文本时出菜单项，
+        // 点击直接弹创建框（与命令面板同一实现 runAddBlock，右键 pane 的 editor 直传，
+        // 不依赖活动视图）。没选文本不出，避免菜单噪音。
+        const menuRef = services.appPort.workspace.on("editor-menu", (...args: unknown[]) => {
+          const menu = args[0] as {
+            addItem(
+              cb: (item: {
+                setTitle(t: string): unknown;
+                setIcon(i: string): unknown;
+                onClick(fn: () => void): unknown;
+              }) => unknown,
+            ): unknown;
+          };
+          const editor = args[1] as { getSelection?: () => string } | undefined;
+          const sel = editor?.getSelection?.() ?? "";
+          if (!sel.trim()) return;
+          menu.addItem((item) => {
+            item.setTitle("创建高亮块");
+            item.setIcon("highlighter");
+            item.onClick(() => {
+              void runAddBlock(deps, editor);
+            });
+          });
+        });
+        disposers.push(() => services.appPort.workspace.offref(menuRef));
         // 不写死条数：注册条数由命令表决定，写死会在每批加命令时漂移（曾是「动作 4」，早已过时）
         ctx.log(`命令就位 · 02 注册 ${registered + 1} 条（含旧名别名）`);
       } else {
