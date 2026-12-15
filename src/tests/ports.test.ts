@@ -190,6 +190,50 @@ const REWRITTEN = new Set([
 const PATCHED = new Set(["01/backends/snapshot-backend.ts", "01/ui/block-actions.ts"]);
 
 /**
+ * 字数口径统一（2026-12-15）：允许与 legacy 有差异，但差异**只许落在字数相关行**，
+ * 且由下方专项测试用「mask 后逐字节一致」咬住（mask 掉声明的差异行/块，其余必须原样）：
+ *   - `01/core/explorer-wordcount.ts` —— 扫描口径 v2：剥 frontmatter 再数 + 缓存路径换代
+ *     （`.repo-dashboard/explorer-wordcount.v2.json`，旧缓存作废、全量重扫一次）；
+ *   - `01/reading-status.ts` —— getNoteWordCount 优先真字数（core/util/word-count 的 registry），
+ *     未扫描命中不到才走原来的估算兜底；
+ *   - `01/core/explorer-stats.ts` —— formatWords 的 short 档对齐 fmtWordCount（去尾零 k/w）；
+ *   - 三份 word-count-core（01 utils / 02 utils / 03 根）—— 薄壳化 re-export 到
+ *     `core/util/word-count.ts`（唯一实现），由薄壳形态测试咬住（只许 re-export，不许留实现体）。
+ * `01/views/changelog-dashboard-view.ts` 的局部 formatWords 同批收敛到 fmtCount，
+ * 但它是 RELOCATED_M3_44 件（行数差 ≤3 的既有断言兜底），不进本集合。
+ */
+const WORDCOUNT_SURGERY = new Set([
+  "01/core/explorer-wordcount.ts",
+  "01/reading-status.ts",
+  "01/core/explorer-stats.ts",
+  "01/utils/word-count-core.ts",
+  "02/utils/wordCountCore.ts",
+  "03/word-count-core.ts",
+]);
+
+/** 手术件的允许差异区（正则文本从两边删掉后，剩余必须逐字节一致）。key 是相对 ports/<模块> 根的路径。 */
+const WORDCOUNT_MASKS: Record<string, RegExp[]> = {
+  // import 行换源 + 缓存路径换代 + 两处计数调用换预处理口径
+  "core/explorer-wordcount.ts": [
+    /^import \{ countWords \} from "\.\.\/backends\/diff";\r?\n/m,
+    /^import \{ countTextWords, stripFrontmatter \} from "[^"]+";\r?\n/m,
+    /\.repo-dashboard\/explorer-wordcount(\.v2)?\.json/g,
+    /countWords\(content\)|countTextWords\(stripFrontmatter\(content\)\)/g,
+  ],
+  // import 换源 + getNoteWordCount（含说明注释）整块换真字数优先
+  "reading-status.ts": [
+    /^import \{ getTrueWords \} from "[^"]+";\r?\n/m,
+    /\/\*\*\r?\n \* [^\n]*笔记字数[\s\S]*?^export function getNoteWordCount[\s\S]*?^\}/m,
+  ],
+  // import 换源 + formatWords（含说明注释）整块换 short 档委托
+  "core/explorer-stats.ts": [
+    /^import \{ countWords \} from "\.\.\/backends\/diff";\r?\n/m,
+    /^import \{ fmtWordCount \} from "[^"]+";\r?\n/m,
+    /\/\*\* 字数显示[\s\S]*?^export function formatWords[\s\S]*?^\}/m,
+  ],
+};
+
+/**
  * 批二双中枢（docs/131，2026-12-14）：中枢视图按蓝图升级为旗舰档——
  *   - `01/views/home/home-view.ts`：首页挂三模块晨报（三数 + 三列叙事）。
  *   - `01/views/card-workspace-view.ts`：卡片工作台接实体卡流（四行 + 三叙事排序）。
@@ -218,6 +262,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       if (REWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       if (PATCHED.has(`${root.legacy}/${relPath}`)) continue;
       if (HUB_V2.has(`${root.legacy}/${relPath}`)) continue;
+      if (WORDCOUNT_SURGERY.has(`${root.legacy}/${relPath}`)) continue;
       const source = join(base, relPath);
       assert.ok(existsSync(source), `搬迁件 ${relPath} 在 legacy 里找不到对应源（是手写的就该放进 views/，不该混进 ports/）`);
       assert.equal(sha(readFileSync(file)), sha(readFileSync(source)), `搬迁件被改动过：${relPath}`);
@@ -436,4 +481,56 @@ test("搬迁件不许在运行期碰旧设置系统", () => {
       }
     }
   }
+});
+
+test("字数口径手术件：mask 掉声明差异后与 legacy 逐字节一致", () => {
+  // WORDCOUNT_SURGERY 的锁：允许改的只有 WORDCOUNT_MASKS 里声明的行/块，
+  // 其余每一个字节都必须与 legacy 原文一致——手术不许夹带别的改动。
+  let checked = 0;
+  for (const root of portRoots()) {
+    const base = LEGACY_SRC[root.legacy];
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      const key = `${root.legacy}/${relPath}`;
+      if (!WORDCOUNT_SURGERY.has(key)) continue;
+      const masks = WORDCOUNT_MASKS[relPath];
+      if (masks) {
+        // 带 mask 的手术件：删掉声明差异后必须与 legacy 逐字节一致
+        const source = join(base, relPath);
+        assert.ok(existsSync(source), `${key} 在 legacy 里找不到对应源`);
+        const strip = (s: string) => {
+          // 行尾先归一（手术行可能 LF、legacy 行是 CRLF），行尾不是语义差异
+          s = s.replace(/\r\n/g, "\n");
+          for (const re of masks) s = s.replace(re, "");
+          return s;
+        };
+        assert.equal(
+          sha(Buffer.from(strip(readFileSync(file, "utf8")))),
+          sha(Buffer.from(strip(readFileSync(source, "utf8")))),
+          `${key} 的差异超出了 WORDCOUNT_MASKS 声明的范围——手术不许夹带别的改动`,
+        );
+      } else {
+        // 三份 word-count-core 薄壳：只许 re-export 唯一实现，不许留实现体
+        const src = readFileSync(file, "utf8");
+        assert.match(
+          src,
+          /export \{[^}]*\} from "[^"]*core\/util\/word-count\.ts";/,
+          `${key} 没有指向 core/util/word-count.ts 的 re-export——薄壳不许分家`,
+        );
+        // 删掉注释与 re-export 块后，不允许剩下任何实现体（函数/常量/类）
+        const residue = src
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/\/\/[^\n]*/g, "")
+          .replace(/export \{[^}]*\} from "[^"]*";?/g, "")
+          .trim();
+        assert.equal(residue, "", `${key} 里残留了实现体：${JSON.stringify(residue.slice(0, 80))}`);
+      }
+      checked += 1;
+    }
+  }
+  assert.equal(
+    checked,
+    WORDCOUNT_SURGERY.size,
+    `WORDCOUNT_SURGERY 有 ${WORDCOUNT_SURGERY.size} 条，实际只查到 ${checked} 个文件`,
+  );
 });

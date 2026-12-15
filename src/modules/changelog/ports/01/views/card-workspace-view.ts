@@ -79,6 +79,7 @@ import { readHighlight, type HighlightData } from "../ui/hub-overview";
 import type { FileChange } from "../models";
 // 批二 A0-2b（docs/132）：旗舰壳——独立令牌层 + 烟雨远山（手写新件，照 02 injectEcoStyles 模式）
 import { injectCardWorkspaceSkin, buildMountainSvg } from "./card-skin";
+import { syncTrueWords } from "../../../../../core/util/word-count.ts";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -718,6 +719,8 @@ export class CardWorkspaceView extends ItemView {
 		void scanner
 			.scanAll()
 			.then(() => {
+				// 同步进真字数 registry（2026-12-15 口径统一），其它视图的同步调用面同源
+				syncTrueWords(scanner.getMap());
 				if (this.closed) return;
 				this.invalidateItems();
 				this.schedule();

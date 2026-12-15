@@ -1,5 +1,5 @@
 import { type App, TFile, TFolder } from "obsidian";
-import { countWords } from "../backends/diff";
+import { fmtWordCount } from "../../../../../core/util/word-count.ts";
 import { getReadingStatus } from "../reading-status";
 
 /**
@@ -53,11 +53,10 @@ export function isFolderAllRead(st: Pick<FolderStat, "files" | "read">): boolean
 	return st.files > 0 && st.read === st.files;
 }
 
-/** 字数显示：full=1,239,478；short=1023.95w（万，小数点后两位），不足一万显示原值。 */
+/** 字数显示：full=1,239,478；short=fmtWordCount 同款（2.56k / 1.2w，去尾零，2026-12-15 口径统一）。 */
 export function formatWords(n: number, mode: "full" | "short"): string {
 	if (mode === "full") return n.toLocaleString("en-US");
-	if (n >= 10000) return (n / 10000).toFixed(2) + "w";
-	return String(n);
+	return fmtWordCount(n);
 }
 
 /** 创建时间显示：2026年10月2日（不补零，贴合中文阅读习惯）。 */

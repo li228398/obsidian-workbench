@@ -1,6 +1,7 @@
 import { TFile, Notice, type App } from "obsidian";
 import { chronicle } from "./core/chronicle";
 import { swallow } from './core/swallow'
+import { getTrueWords } from "../../../../core/util/word-count.ts";
 
 /**
  * 阅读状态三态：未读（默认）/ 在读 / 已读。
@@ -39,10 +40,14 @@ export function getNoteTags(app: App, file: TFile): string[] {
 }
 
 /**
- * 估算笔记字数（不读正文，用 frontmatter 缓存的 `words` 或文件字节数近似）。
+ * 笔记字数（2026-12-15 字数口径统一）。
+ * 优先取真字数（ExplorerWordScanner 扫描缓存，经 core/util/word-count 的 registry 同步）；
+ * 未扫描命中不到时降级估算（frontmatter `words` → 文件字节数近似），扫完自动归真值。
  * 只读不改，供书卡展示。
  */
 export function getNoteWordCount(app: App, file: TFile): number {
+	const trueWords = getTrueWords(file.path);
+	if (trueWords !== null) return trueWords;
 	const cache = app.metadataCache.getFileCache(file);
 	const fmWords = cache?.frontmatter?.words;
 	if (typeof fmWords === "number" && fmWords > 0) return fmWords;

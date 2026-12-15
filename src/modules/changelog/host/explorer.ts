@@ -17,6 +17,11 @@ import type { ChangelogAppPort } from "../public.ts";
 import { ExplorerWordScanner } from "../ports/01/core/explorer-wordcount.ts";
 import { UsageTracker } from "../ports/01/core/usage-tracker.ts";
 import { ExplorerEnhance } from "../ports/01/ui/file-explorer-enhance.ts";
+import {
+  syncTrueWords,
+  setTrueWords,
+  removeTrueWords,
+} from "../../../core/util/word-count.ts";
 
 export interface ExplorerController {
   /** 设置页改了这组里的任意键：重判开关（关→销毁、开→首建/刷新） */
@@ -37,7 +42,8 @@ export function installExplorer(
   // ── 依赖两件 ──
   const scanner = new ExplorerWordScanner(app as never);
   host.wordScanner = scanner;
-  void scanner.loadCache();
+  // 字数缓存就绪后同步进真字数 registry（core/util/word-count），全插件同步调用面同源
+  void scanner.loadCache().then(() => syncTrueWords(scanner.getMap()));
 
   const usage = new UsageTracker(app as never);
   host.usage = usage;
@@ -54,12 +60,55 @@ export function installExplorer(
   offs.push(() => app.workspace.offref(opened));
   const renamed = app.vault.on("rename", (file, oldPath) => {
     if (file?.path?.endsWith(".md") && oldPath) usage.rename(oldPath, file.path);
+    // 字数缓存随路径迁移（2026-12-15 口径统一）：旧路径作废，新路径增量补扫
+    if (oldPath) {
+      scanner.remove(oldPath);
+      removeTrueWords(oldPath);
+    }
+    if (file?.path?.endsWith(".md")) void updateOneOf(file as never);
   });
   offs.push(() => app.vault.offref(renamed));
   const deleted = app.vault.on("delete", (file) => {
     if (file?.path?.endsWith(".md")) usage.remove(file.path);
+    scanner.remove(file.path);
+    removeTrueWords(file.path);
   });
   offs.push(() => app.vault.offref(deleted));
+  // 编辑后字数保鲜（2026-12-15 口径统一）：debounce 增量重算，只动被编辑的那一篇
+  const modTimers = new Map<string, number>();
+  const modified = app.vault.on("modify", (file) => {
+    const f = file as { path?: string; extension?: string } | null;
+    const p = f?.path;
+    if (!p || f?.extension !== "md") return;
+    const prev = modTimers.get(p);
+    if (prev) window.clearTimeout(prev);
+    modTimers.set(
+      p,
+      window.setTimeout(() => {
+        modTimers.delete(p);
+        void updateOneOf(file as never);
+      }, 800),
+    );
+  });
+  offs.push(() => app.vault.offref(modified));
+
+  /** 单文件增量重算并同步 registry。 */
+  const updateOneOf = async (file: { path: string; stat?: { mtime?: number } }): Promise<void> => {
+    try {
+      const tfile = app.vault.getAbstractFileByPath(file.path) as { stat?: { mtime?: number } } | null;
+      const content = await (app.vault as { cachedRead?: (f: unknown) => Promise<string> }).cachedRead?.(
+        app.vault.getAbstractFileByPath(file.path),
+      );
+      if (content === undefined) return;
+      await scanner.updateOne(file.path, content, file.stat?.mtime ?? tfile?.stat?.mtime ?? Date.now());
+      setTrueWords(file.path, scanner.get(file.path));
+    } catch {
+      /* 缓存保鲜失败不致命，下次 scanAll 归真 */
+    }
+  };
+
+  /** 全库扫描是否已发起（apply 首扫与开机预热二选一，别重复扫） */
+  let scanStarted = false;
 
   /** 增强开 → ensure + 首扫；关 → disable 并清实例。与旧 `applyExplorerEnhance()` 等价，但可随时调。 */
   const apply = (): void => {
@@ -77,10 +126,14 @@ export function installExplorer(
     const enh = new ExplorerEnhance(host as never);
     host.explorerEnhance = enh;
     enh.enable();
+    scanStarted = true;
     // 逐文件回调必须去抖：scanAll 对每篇笔记回调一次，直接接 refresh 会把主线程冻住（旧注释原话）
     void scanner
       .scanAll(() => host.explorerEnhance?.scheduleRefresh())
-      .then(() => host.explorerEnhance?.refresh())
+      .then(() => {
+        syncTrueWords(scanner.getMap());
+        host.explorerEnhance?.refresh();
+      })
       .catch((e: unknown) => {
         ctx.log(`文件浏览器字数扫描失败（装饰保留缓存值）：${e instanceof Error ? e.message : String(e)}`);
       });
@@ -88,11 +141,24 @@ export function installExplorer(
 
   apply();
 
+  // 开机全量预热（2026-12-15 口径统一）：不等增强开关，启动 5s 后后台扫一遍，
+  // 让书架/标签树/知识地图等同步调用面在没有打开文件浏览器增强时也能命中真字数。
+  window.setTimeout(() => {
+    if (scanStarted) return;
+    scanStarted = true;
+    void scanner
+      .scanAll()
+      .then(() => syncTrueWords(scanner.getMap()))
+      .catch(() => undefined);
+  }, 5000);
+
   return {
     apply,
     dispose(): void {
       host.explorerEnhance?.disable();
       host.explorerEnhance = undefined;
+      for (const t of modTimers.values()) window.clearTimeout(t);
+      modTimers.clear();
       for (const off of offs) {
         try {
           off();

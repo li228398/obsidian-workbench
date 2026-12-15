@@ -1,15 +1,15 @@
 import { normalizePath, type App, type TFile } from "obsidian";
-import { countWords } from "../backends/diff";
+import { countTextWords, stripFrontmatter } from "../../../../../core/util/word-count.ts";
 import { swallow } from './/swallow'
 
 /**
  * 真字数扫描器（对标 novel-word-count 的做法）。
  * - 首次全库扫一遍数真字数；之后只重算 mtime 变化的文件（增量）。
- * - 结果缓存到 `.repo-dashboard/explorer-wordcount.json`，重启只读盘。
+ * - 结果缓存到 `.repo-dashboard/explorer-wordcount.v2.json`，重启只读盘。
  * - 只读不改文件，报错静默跳过。
  */
 
-const CACHE_PATH = ".repo-dashboard/explorer-wordcount.json";
+const CACHE_PATH = ".repo-dashboard/explorer-wordcount.v2.json";
 
 interface CacheEntry {
 	w: number;
@@ -60,7 +60,7 @@ export class ExplorerWordScanner {
 				}
 				try {
 					const content = await this.app.vault.cachedRead(f);
-					this.entries.set(f.path, { w: countWords(content), m: f.stat.mtime });
+					this.entries.set(f.path, { w: countTextWords(stripFrontmatter(content)), m: f.stat.mtime });
 				} catch (e) {
 				  /* 读取失败：跳过，不写缓存 */
 				  swallow('core/explorer-wordcount:silent', e)
@@ -76,7 +76,7 @@ export class ExplorerWordScanner {
 	}
 
 	async updateOne(path: string, content: string, mtime: number): Promise<void> {
-		this.entries.set(path, { w: countWords(content), m: mtime });
+		this.entries.set(path, { w: countTextWords(stripFrontmatter(content)), m: mtime });
 		await this.saveCache();
 	}
 

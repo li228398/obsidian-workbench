@@ -4,6 +4,9 @@
 //   - 去掉 frontmatter 与代码块再算；
 //   - 中文按字计（每个汉字 1），连续字母/数字算 1 个词；
 //   - 标题行本身不计入字数。
+// 2026-12-15：计数算法委托 core/util/word-count（唯一实现），本文件只管标题解析与预处理。
+
+import { countTextWords } from "../util/word-count.ts";
 
 export interface HeadingRow {
   readonly level: number;
@@ -20,8 +23,6 @@ export interface WordSummary {
   readonly byLevel: ReadonlyArray<{ level: number; count: number; words: number; avg: number }>;
 }
 
-const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
-const WORDISH = /[A-Za-z0-9]/;
 
 /** 去掉 YAML frontmatter（只认文件开头的 --- 块） */
 export function stripFrontmatter(text: string): string {
@@ -46,22 +47,9 @@ export function stripCodeFences(text: string): string {
   return out.join("\n");
 }
 
-/** 中文字数 + 英文词数 */
+/** 中文字数 + 英文词数（2026-12-15 口径统一：委托 core/util/word-count 唯一实现） */
 export function countWords(text: string): number {
-  let words = 0;
-  let inWord = false;
-  for (const ch of text) {
-    if (CJK.test(ch)) {
-      words += 1;
-      inWord = false;
-    } else if (WORDISH.test(ch)) {
-      if (!inWord) words += 1;
-      inWord = true;
-    } else {
-      inWord = false;
-    }
-  }
-  return words;
+  return countTextWords(text);
 }
 
 /** 解析标题：跳过代码块内的 # 行，保留真实行号 */

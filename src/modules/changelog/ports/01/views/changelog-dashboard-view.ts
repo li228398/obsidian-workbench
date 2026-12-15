@@ -2336,10 +2336,9 @@ export class ChangelogDashboardView extends ItemView {
 		const body = document.createElement("div");
 		body.className = "vc-repo-stats";
 
-		// 局部工具：格式化字数（w=万）
+		// 局部工具：格式化字数（2026-12-15 口径统一：与 ui/components 的 fmtCount 同款，去尾零 k/w）
 		const formatWords = (n: number): string => {
-			if (n >= 10000) return `${(n / 10000).toFixed(1)}w`;
-			return n.toLocaleString();
+			return fmtCount(n);
 		};
 		// 局部工具：相对时间
 		const timeAgo = (date: Date): string => {
