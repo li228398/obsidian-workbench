@@ -47,8 +47,8 @@ function fakeEditor(selection: string) {
   };
 }
 
-test("编辑器批：4 条，id 唯一、文案带「更好的仓库：」前缀", () => {
-  assert.equal(CHANGELOG_EDITOR_COMMANDS.length, 4);
+test("编辑器批：5 条，id 唯一、文案带「更好的仓库：」前缀", () => {
+  assert.equal(CHANGELOG_EDITOR_COMMANDS.length, 5);
   const seen = new Set<string>();
   for (const s of CHANGELOG_EDITOR_COMMANDS) {
     assert.equal(seen.has(s.id), false, `重复 id：${s.id}`);
@@ -58,9 +58,12 @@ test("编辑器批：4 条，id 唯一、文案带「更好的仓库：」前缀
 });
 
 test("编辑器批：id 与 legacy 逐字一致", () => {
+  // split-merge-note 来源是 legacy note-refactor.ts 的 registerNoteRefactorCommands（id 逐字一致，
+  // 保用户热键）；其余 4 条来自旧主类 main.ts 的 addCommand。
   assert.deepEqual(CHANGELOG_EDITOR_COMMANDS.map((s: Spec) => s.id).sort(), [
     "delete-strikethrough-content",
     "new-numbered-note-current",
+    "split-merge-note",
     "toggle-doc-strikethrough",
     "toggle-doc-underline",
   ]);
@@ -73,8 +76,8 @@ test("通道：4 条全部注册成 editorCallback（不允许有纯 callback）
     (c) => got.push({ id: c.id, cb: typeof c.callback === "function", ed: typeof c.editorCallback === "function" }),
     deps,
   );
-  assert.equal(n, 4);
-  assert.equal(got.length, 4);
+  assert.equal(n, 5);
+  assert.equal(got.length, 5);
   for (const g of got) {
     assert.equal(g.ed, true, `${g.id} 必须走编辑器通道`);
     assert.equal(g.cb, false, `${g.id} 不该有纯 callback`);

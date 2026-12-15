@@ -469,14 +469,19 @@ export default class WorkbenchPlugin extends Plugin {
     const registry = (this.app as unknown as {
       commands?: {
         commands?: Record<string, unknown>;
+        editorCommands?: Record<string, unknown>;
         executeCommandById?: (id: string) => boolean;
       };
     }).commands;
     const full = `${this.manifest.id}:${commandId}`;
-    const cmd = registry?.commands?.[full] as
+    // 2026-12-15 血案修复：`editorCallback` 命令（split-merge-note / 文档划线等）注册在
+    // Obsidian 的 `editorCommands` 表里，这里原来只查 `commands` —— 功能菜单点「笔记重构」
+    // 永远弹"尚未接入本插件"，其实命令注册得好好的。两表都查。
+    const cmd = (registry?.commands?.[full] ?? registry?.editorCommands?.[full]) as
       | {
           checkCallback?: (checking: boolean) => boolean;
           editorCheckCallback?: (checking: boolean, editor: unknown) => boolean;
+          editorCallback?: (editor: unknown) => void;
         }
       | undefined;
     if (!cmd) {
@@ -497,6 +502,11 @@ export default class WorkbenchPlugin extends Plugin {
         new Notice("该功能当前不可用");
         return false;
       }
+    }
+    // 纯 editorCallback 命令同样要编辑器在场（与命令面板灰掉的语义一致），别静默空跑
+    if (typeof cmd.editorCallback === "function" && !this.app.workspace.activeEditor?.editor) {
+      new Notice("请先打开一个 Markdown 笔记编辑器");
+      return false;
     }
     registry?.executeCommandById?.(full);
     return true;

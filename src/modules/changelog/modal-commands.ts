@@ -12,7 +12,7 @@
 //   2. **UI 件一律在命令体里动态 import** —— 搬迁件把纯类型写成了普通 import，
 //      静态引入会让加载本模块的单测在求值期就炸（M3-78 踩过）。
 
-import type { App } from "obsidian";
+import type { App, TFile } from "obsidian";
 import type VaultChangelog from "./ports/01/main.ts";
 import type { ChangeSource } from "./ports/01/models.ts";
 import type { ChangelogActionDeps } from "./actions.ts";
@@ -52,13 +52,18 @@ const asPlugin = (deps: ChangelogActionDeps): VaultChangelog => deps.host as unk
  * 旧命令有两套写法（`getActiveViewOfType(MarkdownView)?.file` 与 `getActiveFile()`），
  * 语义都是"用户正在看的那篇笔记"。这里用 `getActiveFile()` 再判 `.md` 后缀：
  * 拿到 Canvas/PDF 时按"没有打开笔记"处理，与旧命令在非 Markdown 视图下的表现一致。
+ *
+ * 2026-12-15 血案修复：这里原来返回 `{ path, parent }` 的**纯对象包装**，
+ * 而 `openBulkPropsFor` 用 `instanceof TFile` 过滤目标 —— 包装对象全被丢弃，
+ * 「批量添加属性/标签」两条命令在真机上 100% 弹"所选范围没有 Markdown 笔记"。
+ * 现在原样返回 `getActiveFile()` 的真实 TFile，下游 instanceof 才认。
  */
-function activeFile(deps: ChangelogActionDeps): { path: string; parent: unknown } | null {
-  const file = asApp(deps).workspace.getActiveFile?.() ?? null;
+function activeFile(deps: ChangelogActionDeps): TFile | null {
+  const file = (asApp(deps).workspace.getActiveFile?.() ?? null) as TFile | null;
   if (!file) return null;
-  const path = String((file as unknown as { path?: string }).path ?? "");
+  const path = String(file.path ?? "");
   if (!path.toLowerCase().endsWith(".md")) return null;
-  return { path, parent: (file as unknown as { parent?: unknown }).parent };
+  return file;
 }
 
 export interface ChangelogModalCommandSpec {

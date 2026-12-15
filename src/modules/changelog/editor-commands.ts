@@ -107,6 +107,28 @@ export const CHANGELOG_EDITOR_COMMANDS: ChangelogEditorCommandSpec[] = [
       await createNumberedNoteAtCurrent(asPlugin(deps));
     },
   },
+  // 笔记重构（按当前位置）：拆分 / 移动 / 合并选择模态。
+  // 旧实现是 `note-refactor.ts:registerNoteRefactorCommands` 直 addCommand，合一后**无人调用**，
+  // 命令从未注册 —— 2026-12-15 用户报障「笔记重构的选择模态打不开」即此因。
+  // 命令 id 与旧逐字一致（保用户热键）；入口逻辑照抄旧 editorCallback（note-refactor.ts:838-847）。
+  // ⚠ 勿再调用 registerNoteRefactorCommands，本条是唯一注册入口（重复注册 id 冲突）。
+  {
+    id: "split-merge-note",
+    name: "更好的仓库：笔记重构（按当前位置）",
+    run: async (deps, editor) => {
+      const app = asApp(deps);
+      const file = app.workspace.getActiveFile();
+      if (!file) {
+        deps.notice("请先打开一个笔记");
+        return;
+      }
+      const ed = editor as { getCursor?: () => { line: number }; getValue?: () => string } | undefined;
+      const cursorLine = ed?.getCursor?.().line ?? 0;
+      const content = ed?.getValue?.() ?? (await app.vault.read(file as never));
+      const { NoteRefactorModal } = await import("./ports/01/commands/note-refactor.ts");
+      new NoteRefactorModal(asPlugin(deps), { file: file as never, content, cursorLine } as never).open();
+    },
+  },
 ];
 
 /** 注册编辑器侧命令。返回实际注册条数（单测/冒烟据此对账） */

@@ -114,6 +114,9 @@ installObsidianDom();
 
 const errors = [];
 const cssWarns = [];
+// 用户报障探针（2026-12-15）：菜单/功能入口"点了没反应、模态打不开"的开合证据
+const modalProbe = [];
+let failedModal = false;
 function noteError(where, e) {
   errors.push(`${where}: ${e && e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e}`);
 }
@@ -390,6 +393,27 @@ const mdFiles = seed.map(([name, text]) => {
   f.stat = { ...f.stat, size: Buffer.byteLength(text, "utf8") };
   return f;
 });
+// 真机 TFile 一定有 parent（TFolder）且 TFolder 有 children 树；替身原来两者皆无 →
+// `file.parent` 判空的命令（新建编号笔记/文件夹）走"请先打开一个笔记"假红，
+// `collectFilesInFolder`（走 folder.children 遍历）收集为空 → 批量属性假红"没有 Markdown 笔记"。
+// 补一棵共享目录树：同目录的文件共用一个 TFolder 实例，children 互相挂好。
+{
+  const dirOf = (p) => (p.includes("/") ? p.split("/").slice(0, -1).join("/") : "");
+  const dirs = new Map();
+  const dirTF = (d) => {
+    if (!dirs.has(d)) {
+      const t = new TFolder(d || "/");
+      t.children = [];
+      dirs.set(d, t);
+    }
+    return dirs.get(d);
+  };
+  for (const f of mdFiles) {
+    const t = dirTF(dirOf(f.path));
+    f.parent = t;
+    t.children.push(f);
+  }
+}
 const activeFile = mdFiles.find((f) => f.path.startsWith("台地志/")) ?? mdFiles[0];
 
 // 真解析一遍合成库：标题索引是从 metadataCache 拿标题的，替身如果只会返回一句假标题，
@@ -774,8 +798,15 @@ const app = {
       const base = typeof id === "string" ? id.slice(id.indexOf(":") + 1) : "";
       const hit = (globalThis.__wbCommandOwner?._commands ?? []).find((c) => c?.id === base);
       if (!hit) return false;
-      void hit.callback?.();
-      return true;
+      if (typeof hit.callback === "function") { void hit.callback(); return true; }
+      // editorCallback 命令（split-merge-note / mark-reading-progress 等）：给真 editor + view
+      // 上下文再执行——与命令面板同源。替身原来只跑 callback，editorCallback 命令会假通过。
+      if (typeof hit.editorCallback === "function") {
+        const md = app.workspace.getActiveViewOfType();
+        hit.editorCallback(md?.editor ?? {}, md ?? {});
+        return true;
+      }
+      return false;
     },
   },
   // M3-61：01 的 isPluginEnabled / pluginOf 都点查 `app.plugins.plugins[旧插件 id]`。
@@ -2142,6 +2173,32 @@ async function main() {
       results.push({ id, ok: false, nodes: 0, htmlKB: 0, note: String(e && e.message ? e.message : e) });
     }
   }
+
+  // ── 用户报障探针（2026-12-15）：更多菜单 / 功能菜单「点了没反应、模态打不开」──
+  // 与命令面板同源执行这些入口，断言模态真挂出来（modal-container 入 DOM）且开合无错。
+  // 覆盖用户报障：笔记重构选择模态打不开、添加标签/属性失效、新建编号笔记/编号文件夹是否正常。
+  const probeModal = async (label, id) => {
+    const before = errors.length;
+    const noticesBefore = notices.length;
+    const beforeN = window.document.body.querySelectorAll(".modal-container").length;
+    const ran = app.commands.executeCommandById(`obsidian-workbench:${id}`);
+    await settle(250); // onOpen 可能 async（大纲选择面板要 mount），给足落定时间
+    const afterN = window.document.body.querySelectorAll(".modal-container").length;
+    const opened = afterN > beforeN;
+    const clean = errors.length === before;
+    const said = notices.slice(noticesBefore).map((n) => n.message).join("；");
+    const status = ran && opened && clean ? "✅ 已开出" : !ran ? "❌ 命令未执行" : !opened ? `❌ 命令跑了但模态没开${said ? `（提示：${said}）` : ""}` : "❌ 开模态抛异常";
+    modalProbe.push(`${label}：${status}`);
+    if (!(ran && opened && clean)) failedModal = true;
+    // 收掉本次开出的模态，别污染后面的探针
+    window.document.body.querySelectorAll(".modal-container").forEach((el) => el.remove());
+  };
+  await probeModal("批量属性/标签（当前笔记）", "bulk-props-current-file");
+  await probeModal("批量属性/标签（当前文件夹）", "bulk-props-current-folder");
+  await probeModal("笔记重构 · 按当前位置（选择模态）", "split-merge-note");
+  await probeModal("笔记重构 · 大纲选择", "refactor-outline-view");
+  await probeModal("新建编号笔记（编号模态）", "new-numbered-note-here");
+  await probeModal("新建编号文件夹（编号模态）", "new-numbered-folder-here");
 }
 
 main()
@@ -2152,6 +2209,8 @@ main()
     const failed = results.filter((r) => !r.ok);
     console.log(`\n[smoke] 编辑器装配：扩展 ${plugin._editorExtensions?.length ?? 0} 组 · 建议 ${plugin._editorSuggests?.length ?? 0} 个 · 状态栏 ${plugin._statusBarItems?.length ?? 0} 个 · 命令 ${plugin._commands?.length ?? 0} 条 · 后处理器 ${plugin._postProcessors?.length ?? 0} 个`);
     console.log(`[smoke] 视图切换条：${switcherBars} 条`);
+    console.log(`[smoke] 模态探针：${failedModal ? "❌" : "✅"} ${modalProbe.join(" / ")}`);
+    if (failedModal) errors.push("模态探针有失败项（见「[smoke] 模态探针」行）");
     console.log(`\n[smoke] 视图 ${results.length} 个 · 通过 ${results.length - failed.length} · 失败 ${failed.length}`);
     for (const r of results) {
       console.log(`${r.ok ? "  ok  " : "  FAIL"} ${r.id.padEnd(30)} 子节点 ${String(r.nodes).padStart(3)} · DOM ${String(r.htmlKB).padStart(4)}KB ${r.note ? "｜" + r.note : ""}`);
