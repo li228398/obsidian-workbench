@@ -10,7 +10,7 @@ import { NAV, navCoverage, navIndex } from "../core/views/nav.ts";
 test("导航表：51 个旧视图一条不缺、无重复、无未知（另允许 workbench- 新视图）", () => {
   const c = navCoverage();
   assert.equal(c.total, 51);
-  assert.equal(c.inNav, 52);
+  assert.equal(c.inNav, 53);
   assert.deepEqual(c.missing, []);
   assert.deepEqual(c.duplicated, []);
   assert.deepEqual(c.unknown, []);
@@ -58,7 +58,7 @@ test("导航索引：按 id 能查到所属模块与分组", () => {
   const hit = index.get("heading-word-count");
   assert.equal(hit?.module, "outline");
   assert.equal(hit?.group, "大纲");
-  assert.equal(index.size, 52);
+  assert.equal(index.size, 53);
 });
 
 test("导航表：模块分组数与已知旧目录一致（01 四组 / 03 六组 / 02 六组）", () => {

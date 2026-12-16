@@ -29,6 +29,7 @@ import { StagingView } from "./ports/01/views/staging-view.ts";
 import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
 import { ContinuousScrollView, CONTINUOUS_SCROLL_VIEW_TYPE } from "./continuous-scroll-view.ts";
+import ChronicleView, { CHRONICLE_VIEW_TYPE } from "./chronicle-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { LegacyChangelogHost } from "./host.ts";
 import { applyUnderlineStyle } from "./host/underline.ts";
@@ -593,6 +594,14 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
             events: ctx.events,
           }),
         "变动长卷",
+      );
+
+      // 编年史独立视图（v6 设计系统首个样板）：复用 chronicle 账本与 chronicle-story 纯函数，
+      // 只重写渲染层；落点主区，工具行收敛为搜索 + 筛选，窄屏不换行。
+      ctx.views.register(
+        CHRONICLE_VIEW_TYPE,
+        (leaf) => new ChronicleView(leaf as WorkspaceLeaf),
+        "编年史",
       );
 
       // M3-1：文档标记。01 里最干净的一个视图 —— 全文没有一处 `plugin.` 解引用，全靠 `this.app`。

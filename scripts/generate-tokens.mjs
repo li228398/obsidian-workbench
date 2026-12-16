@@ -189,13 +189,17 @@ for (const cat of order) {
   for (const [name, value] of spec.tokens) L.push(`  ${name}: ${value};`);
   L.push('');
 }
-L.push('  /* 颜色槽（主题派生：跟随 Obsidian 变量，无需暗色覆盖） */');
-for (const [name, value] of SLOTS_LIGHT.filter(([n]) => !/^--wb-(elev|r)/.test(n) || n.startsWith('--wb-c'))) L.push(`  ${name}: ${value};`);
-L.push('');
 L.push('  /* 阴影：取 03 的调色系（#263E50），两档；第三档待设计补 */');
 for (const [name, value] of SLOTS_LIGHT.filter(([n]) => n.startsWith('--wb-elev'))) L.push(`  ${name}: ${value};`);
+L.push('}');
 L.push('');
-L.pop();
+// 血案（与下面 --vc-amber 同因，2026-12-16 真机实测）：颜色槽的 var(--text-normal) 等
+// 是 Obsidian 定义在 body 上的主题变量；只写 :root 时在 <html> 上解析失败 → 继承下去变成
+// 空值 → 消费方 background/border 整块静默失效（卡片透明、无边框）。必须 :root, body 双写。
+L.push('/* 颜色槽（主题派生：跟随 Obsidian 变量）。必须 :root, body 双写：主题变量在 body 上 */');
+L.push(':root,');
+L.push('body {');
+for (const [name, value] of SLOTS_LIGHT.filter(([n]) => n.startsWith('--wb-c-'))) L.push(`  ${name}: ${value};`);
 L.push('}');
 L.push('');
 L.push('/* 暗色：只覆盖品牌色与阴影，主题派生槽继续跟 Obsidian */');
@@ -204,7 +208,9 @@ for (const [name, value] of SLOTS_DARK) L.push(`  ${name}: ${value};`);
 L.push('}');
 L.push('');
 L.push('/* ── 别名段：旧名 → 主令牌 ── */');
-L.push(':root {');
+// :root, body 双写：别名引用 var(--wb-c-*)（在 body 上才解析得出值），只写 :root 同样会静默失效
+L.push(':root,');
+L.push('body {');
 const byCat = new Map();
 for (const a of aliases) {
   if (a.old === a.target) continue;

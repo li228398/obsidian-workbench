@@ -420,6 +420,12 @@ export default class WorkbenchPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "workbench-open-chronicle",
+      name: "打开：编年史（知识生长史）",
+      callback: () => void this.openView("workbench-changelog-chronicle"),
+    });
+
+    this.addCommand({
       id: "workbench-view-nav",
       name: "视图导航（三模块 / 分组 / 全部视图）",
       callback: () => this.openViewNav(),

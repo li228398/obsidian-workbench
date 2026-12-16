@@ -323,10 +323,11 @@
   border-top: var(--wb-hair-1) solid var(--wb-c-line);
 }
 
+/* 数字与标签是图文关系，最小间距 8px（禁 2/4px 细节档） */
 .wb-hcard__stat {
   display: flex;
   align-items: baseline;
-  gap: var(--wb-sp-1);
+  gap: var(--wb-sp-2);
 }
 
 .wb-hcard__stat-value {
@@ -921,4 +922,396 @@
 .wb-head-toggle svg {
   width: 12px;
   height: 12px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   编年史独立视图（v6 设计系统首个样板）
+   私有命名空间 .wb-chronicle；只吃语义令牌，0 !important，状态走 data-*。
+   动态位置/宽度走 CSS 变量 --p / --pct，不写死内联数值。
+   ══════════════════════════════════════════════════════════════ */
+
+/* 工具行：搜索框占满 + 单个图标按钮，单行不换行（窄屏靠 min-width:0 压缩） */
+.wb-chronicle__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--wb-sp-2);
+}
+
+.wb-chronicle__search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-chronicle__search-icon {
+  position: absolute;
+  left: var(--wb-sp-2);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__search-icon svg {
+  width: var(--wb-ico-16);
+  height: var(--wb-ico-16);
+}
+
+.wb-chronicle__search .wb-chronicle__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--wb-sp-3) 0 var(--wb-sp-7);
+  border-radius: var(--wb-r-2);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  background: var(--wb-c-paper);
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
+}
+
+.wb-chronicle__input::placeholder {
+  color: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__input:focus,
+.wb-chronicle__input:focus-visible {
+  outline: none;
+  border-color: var(--wb-c-accent);
+}
+
+.wb-chronicle__icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  cursor: pointer;
+}
+
+.wb-chronicle__icon-btn svg {
+  width: var(--wb-ico-16);
+  height: var(--wb-ico-16);
+}
+
+.wb-chronicle__icon-btn:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.wb-chronicle__icon-btn:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+/* 卡片容器 */
+.wb-chronicle__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-3);
+  padding: var(--wb-sp-4);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+}
+
+.wb-chronicle__card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wb-sp-2);
+}
+
+.wb-chronicle__card-title {
+  font-size: var(--wb-fs-14);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.wb-chronicle__card-meta {
+  flex: none;
+  font-size: var(--wb-fs-11);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__card-empty {
+  font-size: var(--wb-fs-12);
+  color: var(--wb-c-ink-3);
+}
+
+/* 时间轴：轴线占满卡片内栅格宽，首尾圆点圆心内收半个圆点（位置由 --p 驱动），
+   圆点边缘正好落在内容左右线，不贴边、不被裁。--dot 为唯一尺寸源。 */
+.wb-chronicle__axis {
+  --dot: 28px;
+  position: relative;
+  height: calc(var(--wb-sp-7) + var(--wb-sp-1));
+}
+
+.wb-chronicle__axis-line {
+  position: absolute;
+  left: calc(var(--dot) / 2);
+  right: calc(var(--dot) / 2);
+  top: 50%;
+  height: var(--wb-hair-1);
+  background: var(--wb-c-line);
+}
+
+.wb-chronicle__dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--dot) / 2 + (100% - var(--dot)) * var(--p) / 100);
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--wb-r-pill);
+  background: var(--wb-c-paper);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  color: var(--wb-c-ink-2);
+  cursor: pointer;
+  transition: transform var(--wb-dur-fast);
+}
+
+.wb-chronicle__dot svg {
+  width: var(--wb-ico-13);
+  height: var(--wb-ico-13);
+}
+
+.wb-chronicle__dot:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.wb-chronicle__dot:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 2px;
+}
+
+.wb-chronicle__dot[data-kind="burst"] {
+  color: var(--wb-c-warn);
+}
+
+.wb-chronicle__dot[data-kind="bigday"] {
+  color: var(--wb-c-accent);
+}
+
+.wb-chronicle__dot[data-kind="silent"] {
+  color: var(--wb-c-ink-3);
+}
+
+/* 节拍详情 */
+.wb-chronicle__beat-detail {
+  padding: var(--wb-sp-3);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  border-left: 3px solid var(--wb-c-ink-3);
+}
+
+.wb-chronicle__beat-detail[data-kind="burst"] {
+  border-left-color: var(--wb-c-warn);
+}
+
+.wb-chronicle__beat-detail[data-kind="bigday"] {
+  border-left-color: var(--wb-c-accent);
+}
+
+.wb-chronicle__beat-detail-head {
+  font-size: var(--wb-fs-12);
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+}
+
+.wb-chronicle__beat-detail-body {
+  margin-top: var(--wb-sp-1);
+  font-size: var(--wb-fs-13);
+  line-height: var(--wb-lh-ui);
+  color: var(--wb-c-ink);
+}
+
+/* 图例（图标 + 文字间距 8px） */
+.wb-chronicle__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-3);
+}
+
+.wb-chronicle__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  font-size: var(--wb-fs-11);
+  color: var(--wb-c-ink-2);
+}
+
+.wb-chronicle__legend-icon {
+  display: inline-flex;
+}
+
+.wb-chronicle__legend-icon svg {
+  width: var(--wb-ico-13);
+  height: var(--wb-ico-13);
+}
+
+.wb-chronicle__legend-icon[data-kind="burst"] {
+  color: var(--wb-c-warn);
+}
+
+.wb-chronicle__legend-icon[data-kind="bigday"] {
+  color: var(--wb-c-accent);
+}
+
+.wb-chronicle__legend-icon[data-kind="silent"] {
+  color: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__legend-chip {
+  width: var(--wb-sp-2);
+  height: var(--wb-sp-2);
+  border-radius: var(--wb-r-hit);
+  background: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__legend-chip[data-tone="fresh"] {
+  background: var(--wb-c-success);
+}
+
+.wb-chronicle__legend-chip[data-tone="revisit"] {
+  background: var(--wb-c-accent);
+}
+
+/* 集中度 */
+.wb-chronicle__hero {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-4);
+}
+
+.wb-chronicle__hero-value {
+  flex: none;
+  font-size: var(--wb-fs-24);
+  font-weight: 700;
+  color: var(--wb-c-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-chronicle__hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+  min-width: 0;
+}
+
+.wb-chronicle__hero-title {
+  font-size: var(--wb-fs-13);
+  line-height: var(--wb-lh-ui);
+  color: var(--wb-c-ink);
+}
+
+.wb-chronicle__hero-sub {
+  font-size: var(--wb-fs-12);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__bar {
+  height: var(--wb-sp-2);
+  border-radius: var(--wb-r-pill);
+  background: color-mix(in srgb, var(--wb-c-line) 55%, transparent);
+  overflow: hidden;
+}
+
+.wb-chronicle__bar-fill {
+  height: 100%;
+  width: calc(var(--pct) * 1%);
+  border-radius: var(--wb-r-pill);
+  background: var(--wb-c-accent);
+  transition: width var(--wb-dur-slow) var(--wb-ease);
+}
+
+.wb-chronicle__conclusion {
+  font-size: var(--wb-fs-12);
+  line-height: var(--wb-lh-ui);
+  color: var(--wb-c-ink-2);
+}
+
+/* 新鲜度堆叠条 */
+.wb-chronicle__stack {
+  display: flex;
+  gap: var(--wb-hair-2);
+  height: var(--wb-sp-3);
+  border-radius: var(--wb-r-2);
+  overflow: hidden;
+}
+
+.wb-chronicle__stack-seg {
+  flex: 0 0 calc(var(--pct) * 1%);
+  min-width: 0;
+  background: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__stack-seg[data-tone="fresh"] {
+  background: var(--wb-c-success);
+}
+
+.wb-chronicle__stack-seg[data-tone="revisit"] {
+  background: var(--wb-c-accent);
+}
+
+/* 空态 */
+.wb-chronicle__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-7) var(--wb-sp-4);
+  text-align: center;
+}
+
+.wb-chronicle__empty-icon {
+  display: inline-flex;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-chronicle__empty-icon svg {
+  width: var(--wb-ico-24);
+  height: var(--wb-ico-24);
+}
+
+.wb-chronicle__empty-title {
+  font-size: var(--wb-fs-14);
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+}
+
+.wb-chronicle__empty-sub {
+  max-width: 360px;
+  font-size: var(--wb-fs-12);
+  line-height: var(--wb-lh-ui);
+  color: var(--wb-c-ink-3);
+}
+
+/* 竖屏/窄屏：卡片收紧，hero 允许换行，工具行保持单行 */
+@media (max-width: 640px) {
+  .wb-chronicle__card {
+    padding: var(--wb-sp-3);
+  }
+
+  .wb-chronicle__hero {
+    flex-wrap: wrap;
+    gap: var(--wb-sp-2);
+  }
+}
+
+/* v6 视图（.wb-view）自带 16px 页边距：切换条在页内不再二次缩进（原本左右各 6px 边距），
+   与头部卡、工具行、卡片共用同一条内容栅格左右线。 */
+.wb-view > .wb-switcher-bar {
+  align-self: stretch;
+  max-width: none;
+  margin: 0;
 }
