@@ -33,6 +33,7 @@ import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
 import { createChangelogAppPort } from "./modules/changelog/public.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
+import { FolderBookManagerModal } from "./modules/outline/ports/03/folder-book-manager-modal.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
@@ -188,6 +189,11 @@ export default class WorkbenchPlugin extends Plugin {
         // 迁移 P0：03 命令端口（视图打开 / 后续编辑器动作），与 01 同一 Plugin 生命周期出口
         registerCommand: (command) => {
           this.addCommand(command as never);
+        },
+      }, {
+        // 迁移 P1b：书库管理是 Obsidian Modal，必须用装配根的真 App 打开
+        openFolderBookManager: (folderBookStore) => {
+          new FolderBookManagerModal(this.app, folderBookStore).open();
         },
       });
       // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹

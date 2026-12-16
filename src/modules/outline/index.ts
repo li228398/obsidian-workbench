@@ -1,7 +1,7 @@
 // 大纲与质量模块 · 模块壳（M1-2）
 // M1-2 先接一个真视图（heading-word-count，老 id 不变），其余 11 个随模块搬迁再接。
 
-import { Notice, type App, type WorkspaceLeaf } from "obsidian";
+import { Notice, type App, type Editor, type MarkdownView, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import { HeadingWordCountView } from "./heading-word-count-view.ts";
@@ -29,6 +29,7 @@ import { openBookmarkLineMenu } from "./bookmark-line-menu.ts";
 import { renameBookmarkHeading } from "./bookmark-rename.ts";
 import { promptText } from "./ports/03/bookmark-view.ts";
 import { UndoStack } from "./ports/03/undo-stack.ts";
+import { buildWaypointLine, insertLineAfter } from "./ports/03/reading-waypoint.ts";
 import type { HeadingInfo } from "./ports/03/types.ts";
 import type { HeadingBookmark } from "./ports/03/bookmark-store.ts";
 import type { OutlineServices } from "./public.ts";
@@ -442,6 +443,182 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           registerAction({ id, name, callback: () => runGuarded(id, run) });
         }
         ctx.log(`已补注册 ${actions.length} 个动作命令（迁移 P1a）`);
+      }
+
+      // 迁移 P1b：需要编辑器光标 / 写当前笔记 / 真模态的命令。
+      // 旧实现见 legacy/03 main.ts：ignoreAtCursor、toggleBookmarkAt、
+      // insertReadingWaypoint、checkCurrentFileDuplicates、
+      // toggleCurrentFolderBook、openFolderBookManager。
+      if (registerAction) {
+        const runAsync = (id: string, fn: () => unknown): void => {
+          void Promise.resolve()
+            .then(fn)
+            .catch((error: unknown) => {
+              console.error(`[outline] 命令 ${id} 失败:`, error);
+              new Notice(`操作失败：${id}（详情见控制台）`);
+            });
+        };
+        const runEditor = (
+          id: string,
+          editorUnknown: unknown,
+          viewUnknown: unknown,
+          fn: (editor: Editor, view: MarkdownView) => void | Promise<void>,
+        ): void => runAsync(id, () => fn(editorUnknown as Editor, viewUnknown as MarkdownView));
+        type ActiveFileLike = { path: string; parent?: { path: string } | null };
+
+        registerAction({
+          id: "ignore-heading-at-cursor",
+          name: "忽略当前标题（不再标记为重复）",
+          editorCallback: (editor, view) =>
+            runEditor("ignore-heading-at-cursor", editor, view, async (ed, mdView) => {
+              const file = mdView.file;
+              if (!file) return;
+              const heading = services.headingIndex.getHeadingAtCursor(file.path, ed.getCursor().line);
+              if (!heading) {
+                new Notice("请将光标放在标题行上。");
+                return;
+              }
+              await host.ignoreHeading(heading);
+            }),
+        });
+
+        registerAction({
+          id: "toggle-heading-bookmark",
+          name: "收藏 / 取消收藏当前标题",
+          editorCallback: (editor, view) =>
+            runEditor("toggle-heading-bookmark", editor, view, async (ed, mdView) => {
+              const file = mdView.file;
+              if (!file) return;
+              const line = ed.getCursor().line;
+              const heading = services.headingIndex.getHeadingAtCursorForBookmark(file.path, line);
+              if (!heading) {
+                new Notice(
+                  services.headingIndex.isReady()
+                    ? "这里不是大纲标题（把光标放到标题行或其正文内再试）"
+                    : "索引尚未就绪，请稍候或执行「重建大纲索引」",
+                );
+                return;
+              }
+              const existing = services.bookmarkStore.findByLocation(file.path, heading.coreTitle, line);
+              if (existing) {
+                services.bookmarkStore.removeNode(existing.id);
+                services.bookmarkStore.notifyChange();
+                new Notice(`已取消收藏：${existing.title}`);
+                return;
+              }
+              const result = services.bookmarkStore.addBookmark({
+                filePath: file.path,
+                title: heading.original || heading.coreTitle,
+                coreTitle: heading.coreTitle,
+                level: heading.level ?? 1,
+                line,
+                ancestorTitles: [],
+                contentFingerprint: "",
+                occurrence: 1,
+                wordCount: 0,
+              });
+              if (result.ok) {
+                services.bookmarkStore.notifyChange();
+                new Notice(`已收藏：${heading.original || heading.coreTitle}`);
+              } else {
+                new Notice("收藏未生效：该标题可能已在收藏中，或数据校验未通过。");
+              }
+            }),
+        });
+
+        registerAction({
+          id: "insert-reading-waypoint",
+          name: "在光标下一行插入阅读路标",
+          editorCallback: (editor, view) =>
+            runEditor("insert-reading-waypoint", editor, view, async (ed, mdView) => {
+              const file = mdView.file;
+              if (!file) {
+                new Notice("请先在笔记里点一下要打路标的位置");
+                return;
+              }
+              const text = await promptText(
+                services.appPort as never,
+                "插入阅读路标",
+                "（可留空）写一句当时的感受…",
+                "",
+              );
+              if (text === null) return;
+              const atLine = ed.getCursor().line;
+              const raw = await services.appPort.vault.cachedRead(file as never);
+              const { lines, insertedAt } = insertLineAfter(
+                String(raw).split("\n"),
+                atLine,
+                buildWaypointLine(Date.now(), text, "visible"),
+              );
+              await services.appPort.vault.modify(file as never, lines.join("\n"));
+              // 插入一行后，其下方收藏行号整体 +1，必须补偿，否则集体错位
+              services.bookmarkStore.shiftLines(file.path, atLine + 1, 1);
+              ed.setCursor({ line: insertedAt, ch: (lines[insertedAt] ?? "").length });
+              new Notice("已插入阅读路标");
+            }),
+        });
+
+        registerAction({
+          id: "check-current-file-duplicates",
+          name: "检查当前文件的重复标题",
+          callback: () =>
+            runAsync("check-current-file-duplicates", async () => {
+              const file = services.appPort.workspace.getActiveFile() as ActiveFileLike | null;
+              if (!file) {
+                new Notice("请先打开一个文件");
+                return;
+              }
+              const headings = services.headingIndex.getFileHeadings(file.path);
+              if (headings.length === 0) {
+                new Notice("当前文件没有标题。");
+                return;
+              }
+              let exact = 0;
+              let similar = 0;
+              for (const h of headings) {
+                const status = services.headingIndex.getDuplicateStatus(h.coreTitle);
+                if (status === "exact") exact += 1;
+                else if (status === "similar") similar += 1;
+              }
+              new Notice(`当前文件：${exact} 个完全重复标题，${similar} 个相似标题。`);
+            }),
+        });
+
+        registerAction({
+          id: "toggle-folder-book",
+          name: "收藏 / 取消收藏当前文件所在文件夹（书库）",
+          callback: () =>
+            runAsync("toggle-folder-book", async () => {
+              const file = services.appPort.workspace.getActiveFile() as ActiveFileLike | null;
+              if (!file) {
+                new Notice("请先打开一篇笔记，再收藏它所在的文件夹。");
+                return;
+              }
+              const folderPath = file.parent?.path ?? "/";
+              const existing = services.folderBookStore.findByPath(folderPath);
+              if (existing) {
+                services.folderBookStore.remove(existing.id);
+                await services.folderBookStore.saveNow();
+                new Notice(`已取消收藏「${existing.name}」（笔记未受影响）`);
+                return;
+              }
+              const book = services.folderBookStore.add({ folderPath, recursive: false });
+              await services.folderBookStore.saveNow();
+              new Notice(`已收藏为书：${book.name}`);
+              await ctx.navigate.openView("folder-outline-view");
+            }),
+        });
+
+        if (services.openFolderBookManager) {
+          const openManager = services.openFolderBookManager;
+          registerAction({
+            id: "manage-folder-books",
+            name: "管理书库（重命名 / 包含子文件夹 / 移除）",
+            callback: () => runAsync("manage-folder-books", () => openManager()),
+          });
+        }
+
+        ctx.log("已补注册编辑器/书库命令（迁移 P1b）");
       }
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建

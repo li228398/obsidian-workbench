@@ -59,6 +59,12 @@ export interface OutlineServices {
   readonly appPort: LegacyAppPort;
   /** 编辑器侧注册通道（可选，M3-53）：缺省时五个 CM6 扩展不挂 */
   readonly editor?: OutlineEditorPort;
+  /**
+   * 打开书库管理模态（迁移 P1b）。Obsidian Modal 构造与 onOpen 依赖真 App，
+   * 模块内只有只读 App 门面，不能直接 new FolderBookManagerModal，故由装配根实现注入。
+   * 缺省时「管理书库」命令不注册。
+   */
+  openFolderBookManager?(): void;
   /** 需要 await 的初始化（收藏库要先读盘）。装配根 await 完再注册模块，
    *  否则面板首次打开会拿到空收藏夹且不再刷新 —— 它的 load() 不发通知。 */
   ready(): Promise<void>;
@@ -69,6 +75,10 @@ export function createOutlineServices(
   app: App,
   manifest: PluginManifest,
   editor?: OutlineEditorPort,
+  ui?: {
+    /** 装配根用真 App 开书库模态；store 由本函数内部创建后回传，避免装配根回引服务自身 */
+    openFolderBookManager?: (store: FolderBookStore) => void;
+  },
 ): OutlineServices {
   const bookmarkStore = new BookmarkStore(app, manifest);
   const folderBookStore = new FolderBookStore(app, manifest);
@@ -121,6 +131,9 @@ export function createOutlineServices(
     // 两个库都是"读盘不发通知"的类型，必须一起 await 完再注册模块
     ready: () => (loaded ??= Promise.all([bookmarkStore.load(), folderBookStore.load()]).then(() => undefined)),
     ...(editor ? { editor } : {}),
+    ...(ui?.openFolderBookManager
+      ? { openFolderBookManager: () => ui.openFolderBookManager?.(folderBookStore) }
+      : {}),
   };
 }
 
