@@ -3,140 +3,125 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>时间跨文档大纲 · 列表区 + 整个视图 · 参考稿</title>
+<title>时间跨文档大纲 · 参考稿（照真实截图修订 v3）</title>
 <style>
-  :root {
-    --paper:#F1EFEA; --surface:#FAF8F3; --ink:#2B2E2A; --ink2:#6E726B; --ink3:#A0A49C;
-    --line:#D6D2C8; --line-soft:#E6E2D8; --accent:#588765; --accent-soft:#D9E5D2; --accent-wash:#EDF3EC;
-    --sakura:#C89A96; --rail:#C2C8BD; --grid:rgba(88,135,101,.28);
-    --g8:8px; --g4:4px; --g2:2px; --pad:12px; --bar:4px;
-    --col-time:48px; --col-rail:16px; --col-badge:24px;
-    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",Georgia,serif;
+  :root{
+    --paper:#F1EFEA;--surface:#FAF8F3;--ink:#2B2E2A;--ink2:#6E726B;--ink3:#A0A49C;
+    --line:#D6D2C8;--line-soft:#E6E2D8;--accent:#588765;--accent-soft:#D9E5D2;--accent-wash:#EDF3EC;
+    --sakura:#C89A96;--rail:#C9CDBF;--panel:#F4F1EA;
     --sans:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:var(--sans);background:#EAE7E0;color:var(--ink);padding:40px 22px 80px;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1320px;margin:0 auto}
-  header{margin-bottom:20px}
-  .kicker{font-size:11px;letter-spacing:.18em;color:var(--ink3);text-transform:uppercase;margin-bottom:8px}
-  h1{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:.02em}
-  h2{font-size:15px;font-weight:700;margin:34px 0 14px;padding-left:10px;border-left:4px solid var(--accent)}
-  .sub{margin-top:8px;font-size:13px;color:var(--ink2);max-width:980px;line-height:1.75}
-  .sub b{color:var(--ink)}
-  code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#ECE9E2;padding:1px 5px;border-radius:4px}
-  .legend{margin:16px 0 18px;padding:12px 15px;background:#F7F5F0;border:1px solid var(--line);border-radius:10px;font-size:12px;line-height:1.85;color:var(--ink2)}
-  .legend b{color:var(--ink)}
+  body{font-family:var(--sans);background:#EAE7E0;color:var(--ink);padding:32px 20px 64px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1280px;margin:0 auto}
+  header{margin-bottom:18px}
+  .kicker{font-size:11px;letter-spacing:.16em;color:var(--ink3);text-transform:uppercase;margin-bottom:7px}
+  h1{font-size:23px;font-weight:700}
+  .sub{margin-top:7px;font-size:12px;color:var(--ink2);line-height:1.7;max-width:960px}
+  h2{font-size:14px;font-weight:700;margin:28px 0 12px;padding-left:9px;border-left:4px solid var(--accent)}
 
-  /* 三态并排 */
-  .stage{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
-  @media(max-width:1080px){.stage{grid-template-columns:1fr}}
-  .panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(40,40,36,.06),0 16px 40px -28px rgba(40,40,36,.30)}
-  .panel-title{padding:9px 13px;font-size:12px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid var(--line);background:#F6F3EC}
+  .stage{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+  @media(max-width:1040px){.stage{grid-template-columns:1fr}}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(40,40,36,.06),0 14px 36px -26px rgba(40,40,36,.30)}
+  .panel-title{padding:9px 13px;font-size:12px;font-weight:700;border-bottom:1px solid var(--line);background:#F6F3EC}
   .panel-title span{font-weight:400;color:var(--ink3);font-size:11px;margin-left:5px}
-  .list{position:relative;padding:13px 12px 16px}
-  .guides{position:absolute;inset:0;pointer-events:none;z-index:0}
-  .guides i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--grid)}
-  .list>*{position:relative;z-index:1}
-  .row{display:flex;align-items:baseline}
-  .right{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .muted{color:var(--ink3)}
+  .list{padding:12px 13px 14px}
+  .end{margin-top:10px;text-align:center;font-size:11px;color:var(--ink3)}
 
-  /* 条目：标题最多 2 行 + 信息行一行 */
-  .entry{padding:6px 4px;border-radius:5px}
-  .entry:hover{background:var(--accent-wash)}
-  .entry-line{display:flex;align-items:flex-start;gap:8px}
-  .badge{flex:none;width:24px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--accent-soft);color:var(--accent);margin-top:1px}
-  .badge.h1{background:var(--accent);color:#fff}
-  .badge.h3{background:#E6E2D8;color:var(--ink2)}
-  .entry-title{flex:1;min-width:0;font-size:13px;line-height:1.5;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .entry-words{flex:none;font-size:11px;color:var(--ink2);padding-top:2px}
-  .entry-info{display:flex;align-items:baseline;gap:8px;margin-top:3px;padding-left:32px;font-size:11px;color:var(--ink3);white-space:nowrap}
-  .entry-src{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .entry-info .entry-words{margin-left:auto}
+  /* ── 条目：标题行（无徽标，最多2行）+ 信息行（徽标/来源/字数） ── */
+  .entry{padding:6px 0}
+  .entry+.entry{margin-top:2px}
+  .e-head{display:flex;gap:8px;align-items:flex-start}
+  .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px}
+  .dot.add{background:var(--accent)}
+  .dot.chg{background:var(--sakura)}
+  .e-title{flex:1;min-width:0;font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .e-meta{display:flex;align-items:baseline;gap:8px;margin-top:3px;padding-left:16px;font-size:11px}
+  .lv{flex:none;width:26px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+  .lv.h1{background:var(--accent);color:#fff}
+  .lv.h3{background:#E6E2D8;color:var(--ink2)}
+  .lv.h4{background:#EFE3DA;color:#A65A3A}
+  .e-src{flex:1;min-width:0;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .e-words{flex:none;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
 
-  /* 态① 按文档 */
-  .f-group{padding:2px 0 4px}
-  .f-group+.f-group{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
-  .f-head{display:flex;align-items:center;gap:8px;padding:4px 2px}
-  .f-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
-  .f-name{font-size:14px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .f-meta{flex:none;font-size:11px;color:var(--ink3)}
-  .f-plus{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:5px;border:1px solid var(--line);color:var(--ink2);font-size:14px;line-height:1}
-  .f-entries{padding-left:16px}
+  /* 态① 按文档：组 = 文档 */
+  .g{padding:2px 0 6px}
+  .g+.g{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
+  .g-head{display:flex;align-items:center;gap:8px;padding:2px 2px 6px}
+  .g-dot{flex:none;width:9px;height:9px;border-radius:2px;border:1.5px solid var(--ink3)}
+  .g-name{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-meta{flex:none;font-size:11px;color:var(--ink3);white-space:nowrap}
+  .g-plus{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:5px;border:1px solid var(--line);color:var(--ink2);font-size:13px;line-height:1}
 
-  /* 态②③ 时间轴 */
-  .day{position:relative}
+  /* 时间态：簇头一行（时间 + 计数 + 变更） */
   .day+.day{margin-top:18px;padding-top:13px;border-top:1px solid var(--line)}
-  .day-head{display:flex;align-items:baseline;gap:7px;padding:2px 2px 9px 12px;position:relative}
-  .day-head::before{content:"";position:absolute;left:0;top:4px;bottom:7px;width:4px;border-radius:2px;background:var(--accent)}
-  .d{font-size:14px;font-weight:700}
+  .day-head{display:flex;align-items:baseline;gap:7px;padding:2px 2px 9px}
+  .day-head::before{content:"";flex:none;width:3px;height:16px;background:var(--accent);border-radius:2px}
+  .d{font-size:15px;font-weight:700}
   .w{font-size:11px;color:var(--ink3)}
   .n{margin-left:auto;font-size:11px;color:var(--ink2)}
-  .cluster{position:relative}
-  .cluster+.cluster{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
-  .cluster-head{display:flex;align-items:center;gap:8px;min-height:22px;padding-left:2px}
-  .time{flex:none;width:48px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
-  .rail{flex:none;width:16px;display:flex;flex-direction:column;align-items:center;position:relative}
-  .rail::before{content:"";position:absolute;top:5px;bottom:-16px;width:1px;background:var(--rail)}
-  .rail .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);position:relative;z-index:1;flex:none}
-  .count{font-size:11px;color:var(--ink3)}
-  .chips{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:10px;color:var(--ink3)}
-  .chip{display:inline-flex;align-items:center;gap:3px}
+  .cluster{margin-top:2px}
+  .cluster+.cluster{margin-top:12px}
+  .c-head{display:flex;align-items:center;gap:8px;min-height:22px}
+  .time{flex:none;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .count{flex:none;font-size:11px;color:var(--ink2);border:1px solid var(--line-soft);border-radius:5px;padding:1px 7px;background:var(--surface)}
+  .chips{margin-left:auto;display:flex;gap:9px;align-items:center;font-size:10px;color:var(--ink3)}
+  .chip{display:inline-flex;align-items:center;gap:4px}
   .chip i{width:7px;height:7px;border-radius:50%}
   .chip.add i{background:var(--accent)}
   .chip.chg i{background:var(--sakura)}
-  .caret{flex:none;width:16px;height:16px;display:grid;place-items:center;color:var(--ink3)}
-  .files{padding-left:72px}
-  .file{margin-top:8px;background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;padding:8px 10px}
-  .file+.file{margin-top:8px}
-  .file-head{display:flex;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line-soft);margin-bottom:2px}
-  .file-name{font-size:12px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .file-count{font-size:10px;color:var(--ink3)}
-  .file .entry-line{padding-left:32px}
-  .file .entry-info{padding-left:64px}
-  .end{margin-top:13px;text-align:center;font-size:11px;color:var(--ink3)}
+  .cluster .entry{padding-left:2px}
+  .files{margin-top:4px}
 
-  /* 整个视图 + 头部卡 */
-  .full-wrap{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start}
-  @media(max-width:980px){.full-wrap{grid-template-columns:1fr}}
-  .viewport{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(40,40,36,.06),0 16px 40px -28px rgba(40,40,36,.30);font-size:12px}
-  .topcard{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(40,40,36,.05)}
+  /* ── 整个视图头部卡 + 日历 ── */
+  .full{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start}
+  @media(max-width:980px){.full{grid-template-columns:1fr}}
+  .viewport{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:13px;box-shadow:0 1px 2px rgba(40,40,36,.06),0 14px 36px -26px rgba(40,40,36,.30);font-size:12px}
+  .topcard{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:9px 11px}
   .head-row{display:flex;align-items:center;gap:8px}
   .summary{flex:1;min-width:0;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .icon-btn{flex:none;height:24px;min-width:24px;padding:0 6px;display:inline-flex;align-items:center;gap:4px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:11px}
-  .icon-btn.on{background:var(--accent-wash);border-color:var(--accent-soft);color:var(--accent)}
+  .ibtn{flex:none;height:23px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink2);font-size:11px}
+  .ibtn.on{background:var(--accent-wash);border-color:var(--accent-soft);color:var(--accent)}
   .scope-row{display:flex;align-items:center;gap:8px;margin-top:8px}
   .seg{display:inline-flex;background:#ECE8DF;border-radius:7px;padding:2px;gap:2px}
-  .seg-btn{height:22px;padding:0 10px;border:none;background:transparent;border-radius:5px;font-size:11px;color:var(--ink2)}
-  .seg-btn.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(40,40,36,.10)}
+  .seg button{height:21px;padding:0 10px;border:none;background:transparent;border-radius:5px;font-size:11px;color:var(--ink2)}
+  .seg button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(40,40,36,.10)}
   .scope-act{margin-left:auto;display:flex;gap:4px}
-  .cal{margin-top:10px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-  .cal-wd{font-size:10px;color:var(--ink3);text-align:center;padding:2px 0}
-  .cal-d{aspect-ratio:1;display:grid;place-items:center;font-size:11px;border-radius:5px;color:var(--ink2);font-variant-numeric:tabular-nums}
-  .cal-d.hot{background:var(--accent-wash);color:var(--accent);font-weight:600}
-  .cal-d.sel{background:var(--accent);color:#fff;font-weight:700}
-  .cal-d.empty{visibility:hidden}
-  .mode{margin-top:10px;display:flex;align-items:center;gap:8px}
-  .legend2{margin-top:10px;font-size:11px;color:var(--ink3);line-height:1.8}
-  .hl{color:var(--ink2)}
-  .notes{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:900px){.notes{grid-template-columns:1fr}}
-  .note{padding:14px 16px;background:#F7F5F0;border:1px solid var(--line);border-radius:10px;font-size:12px;line-height:1.8;color:var(--ink2)}
-  .note h3{font-size:12px;font-weight:700;color:var(--ink);margin-bottom:8px}
-  .note b{color:var(--ink)}
-  .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+
+  /* 日历：w 周数列 + 7 列，网格线连续对齐 */
+  .cal-head{display:flex;align-items:baseline;gap:6px;margin-top:10px}
+  .cal-title{font-size:13px;font-weight:700}
+  .cal-meta{font-size:10px;color:var(--ink3)}
+  .cal-nav{margin-left:auto;display:flex;gap:4px}
+  .cal-nav span{width:20px;height:20px;display:grid;place-items:center;border-radius:5px;color:var(--ink2);font-size:13px;border:1px solid transparent}
+  .cal-grid{margin-top:8px;display:grid;grid-template-columns:22px repeat(7,1fr);gap:3px}
+  .wd{font-size:10px;color:var(--ink3);text-align:center;padding:2px 0}
+  .wk{font-size:10px;color:var(--ink3);display:grid;place-items:center;font-variant-numeric:tabular-nums}
+  .cd{height:26px;display:grid;place-items:center;font-size:11px;border:1px solid var(--line-soft);border-radius:6px;color:var(--ink2);font-variant-numeric:tabular-nums;background:var(--surface)}
+  .cd.hot{background:var(--accent-wash);color:var(--accent);font-weight:600}
+  .cd.sel{background:var(--accent);color:#fff;font-weight:700;border-color:var(--accent)}
+  .cd.empty{border-color:transparent;background:transparent}
+  .cal-legend{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:10px;color:var(--ink3)}
+  .cal-grad{display:inline-flex;gap:2px}
+  .cal-grad i{width:10px;height:10px;border-radius:2px}
+  .cal-grad i:nth-child(1){background:#E3EFE1}
+  .cal-grad i:nth-child(2){background:#BFD8BC}
+  .cal-grad i:nth-child(3){background:#8FBA90}
+  .cal-grad i:nth-child(4){background:#5E9668}
+  .cal-tip{margin-left:auto}
+  .cal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:9px;padding-top:8px;border-top:1px solid var(--line-soft)}
+  .cal-stats b{display:block;font-weight:600;color:var(--ink);font-size:11px}
+  .cal-stats span{font-size:11px;color:var(--ink3)}
+  .mode{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">豆包工作 · 视图审查 · 参考稿（对齐 + 换行修订版）</div>
-    <h1>时间跨文档大纲 · 列表区域 &amp; 整个视图</h1>
-    <p class="sub">照真实代码分区。关键口径：<b>名称行最多 2 行</b>（超长省略）｜<b>信息行单独一行</b>（不换行）｜<b>按时间=时间为核心</b>，信息行展示来源文档（<b>不展示路径</b>）｜<b>按文档=文档为组</b>（组头突出，条目不再重复来源）。下方先三态列表，再整个视图与头部卡片。</p>
+    <div class="kicker">豆包工作 · 视图审查 · 参考稿（照真实截图修订 v3）</div>
+    <h1>时间跨文档大纲 · 列表区 &amp; 整个视图</h1>
+    <p class="sub">条目 = 标题行（无徽标、最多 2 行）+ 信息行（等级徽标 · 来源文档 · 字数右对齐）；按时间信息行展示来源短名不展示路径，按时间时间为核心，按文档文档为组。日历 = w 周数列 + 7 列 + 热力图例 + 三栏统计。</p>
   </header>
-
-  <div class="legend">横向栅格（8/4/2）：时间列 48 · rail 列 16 · H 徽标列 24 · 字数右对齐列；面板内边距 12。<b>左对齐</b>：日期头 / 簇头时间 / 文件头同一左缘；<b>条目标题</b>缩进 24（徽标列）；<b>信息行</b>与标题文字左缘对齐；<b>计数/字数</b>右对齐。</div>
 
   <h2>一、三种列表状态</h2>
   <div class="stage">
@@ -144,32 +129,16 @@
     <div class="panel">
       <div class="panel-title">态① 按文档<span>组 = 文档 · 文档名为核心</span></div>
       <div class="list">
-        <div class="guides"><i style="left:12px"></i><i style="left:28px"></i><i style="left:92px"></i><i style="right:12px;border-left:none;border-right:1px dashed var(--grid)"></i></div>
-        <div class="f-group">
-          <div class="f-head"><span class="f-dot"></span><span class="f-name">时间视图设计稿</span><span class="f-meta">3 条 · 2,960 字</span><span class="f-plus">＋</span></div>
-          <div class="f-entries">
-            <div class="entry">
-              <div class="entry-line"><span class="badge">H2</span><span class="entry-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span><span class="entry-words">1,860 字</span></div>
-              <div class="entry-info"><span class="entry-words" style="margin-left:0">—</span></div>
-            </div>
-            <div class="entry">
-              <div class="entry-line"><span class="badge">H2</span><span class="entry-title">按小时聚合的分组、排序与去重规则</span><span class="entry-words">680 字</span></div>
-            </div>
-            <div class="entry">
-              <div class="entry-line"><span class="badge h3">H3</span><span class="entry-title">跨文档大纲的等级徽标配色与语义映射</span><span class="entry-words">420 字</span></div>
-            </div>
-          </div>
+        <div class="g">
+          <div class="g-head"><span class="g-dot"></span><span class="g-name">时间视图设计稿</span><span class="g-meta">3 条 · 2,960 字</span><span class="g-plus">＋</span></div>
+          <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-words">1,860 字</span></div></div>
+          <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">按小时聚合的分组、排序与去重规则</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-words">680 字</span></div></div>
+          <div class="entry"><div class="e-head"><span class="dot chg"></span><span class="e-title">跨文档大纲的等级徽标配色与语义映射</span></div><div class="e-meta"><span class="lv h3">H3</span><span class="e-words">420 字</span></div></div>
         </div>
-        <div class="f-group">
-          <div class="f-head"><span class="f-dot"></span><span class="f-name">视觉规范</span><span class="f-meta">2 条 · 870 字</span><span class="f-plus">＋</span></div>
-          <div class="f-entries">
-            <div class="entry">
-              <div class="entry-line"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span><span class="entry-words">470 字</span></div>
-            </div>
-            <div class="entry">
-              <div class="entry-line"><span class="badge h3">H3</span><span class="entry-title">大纲条目信息行仅展示来源文档名称，不显示路径</span><span class="entry-words">400 字</span></div>
-            </div>
-          </div>
+        <div class="g">
+          <div class="g-head"><span class="g-dot"></span><span class="g-name">视觉规范</span><span class="g-meta">2 条 · 870 字</span><span class="g-plus">＋</span></div>
+          <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span></div><div class="e-meta"><span class="lv h1">H1</span><span class="e-words">470 字</span></div></div>
+          <div class="entry"><div class="e-head"><span class="dot chg"></span><span class="e-title">大纲条目信息行仅展示来源文档名称，不显示路径</span></div><div class="e-meta"><span class="lv h4">H4</span><span class="e-words">400 字</span></div></div>
         </div>
         <div class="end">共 5 条大纲 · 已到末尾</div>
       </div>
@@ -179,47 +148,30 @@
     <div class="panel">
       <div class="panel-title">态② 按时间 · 单日<span>组 = 小时 · 时间为核心</span></div>
       <div class="list">
-        <div class="guides"><i style="left:12px"></i><i style="left:60px"></i><i style="left:76px"></i><i style="left:84px"></i><i style="right:12px;border-left:none;border-right:1px dashed var(--grid)"></i></div>
-        <div class="cluster">
-          <div class="cluster-head"><span class="time">09:00</span><span class="rail"><span class="dot"></span></span><span class="count">3 条 · 2 篇</span><span class="chips"><span class="chip add"><i></i>新增 2</span><span class="chip chg"><i></i>变动 1</span><span class="caret">▾</span></span></div>
-          <div class="files">
-            <div class="file">
-              <div class="file-head"><span class="file-name">时间视图设计稿</span><span class="file-count">2 条</span></div>
-              <div class="entry">
-                <div class="entry-line"><span class="badge">H2</span><span class="entry-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div>
-                <div class="entry-info"><span class="entry-src">时间视图设计稿</span><span class="entry-words">1,860 字</span></div>
-              </div>
-              <div class="entry">
-                <div class="entry-line"><span class="badge h3">H3</span><span class="entry-title">跨文档大纲的等级徽标配色与语义映射</span></div>
-                <div class="entry-info"><span class="entry-src">主题规范</span><span class="entry-words">420 字</span></div>
-              </div>
+        <div class="day">
+          <div class="cluster">
+            <div class="c-head"><span class="time">09:00</span><span class="count">3 条</span><span class="chips"><span class="chip add"><i></i>新增 2</span><span class="chip chg"><i></i>变动 1</span></span></div>
+            <div class="files">
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-src">时间视图设计稿</span><span class="e-words">1,860 字</span></div></div>
+              <div class="entry"><div class="e-head"><span class="dot chg"></span><span class="e-title">跨文档大纲的等级徽标配色与语义映射</span></div><div class="e-meta"><span class="lv h3">H3</span><span class="e-src">主题规范</span><span class="e-words">420 字</span></div></div>
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">按小时聚合的分组、排序与去重规则</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-src">需求评审记录</span><span class="e-words">680 字</span></div></div>
             </div>
-            <div class="file">
-              <div class="file-head"><span class="file-name">主题规范</span><span class="file-count">1 条</span></div>
-              <div class="entry">
-                <div class="entry-line"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span></div>
-                <div class="entry-info"><span class="entry-src">主题规范</span><span class="entry-words">470 字</span></div>
-              </div>
+          </div>
+          <div class="cluster">
+            <div class="c-head"><span class="time">08:00</span><span class="count">2 条</span><span class="chips"><span class="chip add"><i></i>新增 2</span></span></div>
+            <div class="files">
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">历史快照与提交时间对齐方案</span></div><div class="e-meta"><span class="lv h3">H3</span><span class="e-src">开发日志</span><span class="e-words">350 字</span></div></div>
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span></div><div class="e-meta"><span class="lv h1">H1</span><span class="e-src">视觉规范</span><span class="e-words">1,120 字</span></div></div>
+            </div>
+          </div>
+          <div class="cluster">
+            <div class="c-head"><span class="time">07:00</span><span class="count">1 条</span><span class="chips"><span class="chip chg"><i></i>变动 1</span></span></div>
+            <div class="files">
+              <div class="entry"><div class="e-head"><span class="dot chg"></span><span class="e-title">大纲条目信息行仅展示来源文档名称，不显示路径</span></div><div class="e-meta"><span class="lv h4">H4</span><span class="e-src">交互细节备忘</span><span class="e-words">240 字</span></div></div>
             </div>
           </div>
         </div>
-        <div class="cluster">
-          <div class="cluster-head"><span class="time">08:00</span><span class="rail"><span class="dot"></span></span><span class="count">2 条 · 1 篇</span><span class="chips"><span class="chip add"><i></i>新增 2</span><span class="caret">▾</span></span></div>
-          <div class="files">
-            <div class="file">
-              <div class="file-head"><span class="file-name">开发日志</span><span class="file-count">2 条</span></div>
-              <div class="entry">
-                <div class="entry-line"><span class="badge h3">H3</span><span class="entry-title">历史快照与提交时间对齐方案</span></div>
-                <div class="entry-info"><span class="entry-src">开发日志</span><span class="entry-words">350 字</span></div>
-              </div>
-              <div class="entry">
-                <div class="entry-line"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span></div>
-                <div class="entry-info"><span class="entry-src">视觉规范</span><span class="entry-words">1,120 字</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="end">共 5 条大纲 · 已到末尾</div>
+        <div class="end">共 6 条大纲 · 已到末尾</div>
       </div>
     </div>
 
@@ -227,131 +179,97 @@
     <div class="panel">
       <div class="panel-title">态③ 选中一周<span>天 → 小时 · 时间为核心</span></div>
       <div class="list">
-        <div class="guides"><i style="left:12px"></i><i style="left:60px"></i><i style="left:76px"></i><i style="left:84px"></i><i style="right:12px;border-left:none;border-right:1px dashed var(--grid)"></i></div>
         <div class="day">
-          <div class="day-head"><span class="d">12 月 16 日</span><span class="w">周三</span><span class="n">3 条 · 2 篇</span></div>
+          <div class="day-head"><span class="d">今天</span><span class="w">12月16日·周三</span><span class="n">3 条 · 2,960 字</span></div>
           <div class="cluster">
-            <div class="cluster-head"><span class="time">09:00</span><span class="rail"><span class="dot"></span></span><span class="count">2 条 · 1 篇</span><span class="chips"><span class="chip add"><i></i>新增 1</span><span class="chip chg"><i></i>变动 1</span><span class="caret">▾</span></span></div>
+            <div class="c-head"><span class="time">09:00</span><span class="count">2 条</span><span class="chips"><span class="chip add"><i></i>新增 1</span><span class="chip chg"><i></i>变动 1</span></span></div>
             <div class="files">
-              <div class="file">
-                <div class="file-head"><span class="file-name">时间视图设计稿</span><span class="file-count">2 条</span></div>
-                <div class="entry">
-                  <div class="entry-line"><span class="badge">H2</span><span class="entry-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div>
-                  <div class="entry-info"><span class="entry-src">时间视图设计稿</span><span class="entry-words">1,860 字</span></div>
-                </div>
-                <div class="entry">
-                  <div class="entry-line"><span class="badge h3">H3</span><span class="entry-title">跨文档大纲的等级徽标配色与语义映射</span></div>
-                  <div class="entry-info"><span class="entry-src">主题规范</span><span class="entry-words">420 字</span></div>
-                </div>
-              </div>
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-src">时间视图设计稿</span><span class="e-words">1,860 字</span></div></div>
+              <div class="entry"><div class="e-head"><span class="dot chg"></span><span class="e-title">跨文档大纲的等级徽标配色与语义映射</span></div><div class="e-meta"><span class="lv h3">H3</span><span class="e-src">主题规范</span><span class="e-words">420 字</span></div></div>
             </div>
           </div>
           <div class="cluster">
-            <div class="cluster-head"><span class="time">08:00</span><span class="rail"><span class="dot"></span></span><span class="count">1 条 · 1 篇</span><span class="chips"><span class="chip add"><i></i>新增 1</span><span class="caret">▾</span></span></div>
+            <div class="c-head"><span class="time">08:00</span><span class="count">1 条</span><span class="chips"><span class="chip add"><i></i>新增 1</span></span></div>
             <div class="files">
-              <div class="file">
-                <div class="file-head"><span class="file-name">需求评审记录</span><span class="file-count">1 条</span></div>
-                <div class="entry">
-                  <div class="entry-line"><span class="badge">H2</span><span class="entry-title">按小时聚合的分组、排序与去重规则</span></div>
-                  <div class="entry-info"><span class="entry-src">需求评审记录</span><span class="entry-words">680 字</span></div>
-                </div>
-              </div>
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">按小时聚合的分组、排序与去重规则</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-src">需求评审记录</span><span class="e-words">680 字</span></div></div>
             </div>
           </div>
         </div>
         <div class="day">
-          <div class="day-head"><span class="d">12 月 15 日</span><span class="w">周二</span><span class="n">2 条 · 1 篇</span></div>
+          <div class="day-head"><span class="d">昨天</span><span class="w">12月15日·周二</span><span class="n">3 条 · 1,120 字</span></div>
           <div class="cluster">
-            <div class="cluster-head"><span class="time">23:00</span><span class="rail"><span class="dot"></span></span><span class="count">2 条 · 1 篇</span><span class="chips"><span class="chip add"><i></i>新增 1</span><span class="chip chg"><i></i>变动 1</span><span class="caret">▾</span></span></div>
+            <div class="c-head"><span class="time">23:00</span><span class="count">2 条</span><span class="chips"><span class="chip add"><i></i>新增 1</span><span class="chip chg"><i></i>变动 1</span></span></div>
             <div class="files">
-              <div class="file">
-                <div class="file-head"><span class="file-name">缺陷清单</span><span class="file-count">2 条</span></div>
-                <div class="entry">
-                  <div class="entry-line"><span class="badge h3">H3</span><span class="entry-title">时间轴在移动端的横向溢出、吸顶头部与触摸目标修复</span></div>
-                  <div class="entry-info"><span class="entry-src">缺陷清单</span><span class="entry-words">560 字</span></div>
-                </div>
-                <div class="entry">
-                  <div class="entry-line"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span></div>
-                  <div class="entry-info"><span class="entry-src">视觉规范</span><span class="entry-words">250 字</span></div>
-                </div>
-              </div>
+              <div class="entry"><div class="e-head"><span class="dot chg"></span><span class="e-title">时间轴在移动端的横向溢出、吸顶头部与触摸目标修复</span></div><div class="e-meta"><span class="lv h3">H3</span><span class="e-src">缺陷清单</span><span class="e-words">560 字</span></div></div>
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span></div><div class="e-meta"><span class="lv h1">H1</span><span class="e-src">视觉规范</span><span class="e-words">250 字</span></div></div>
+            </div>
+          </div>
+          <div class="cluster">
+            <div class="c-head"><span class="time">22:00</span><span class="count">1 条</span><span class="chips"><span class="chip add"><i></i>新增 1</span></span></div>
+            <div class="files">
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">小时集合之间的分割线与分组间距节奏</span></div><div class="e-meta"><span class="lv h4">H4</span><span class="e-src">界面走查记录</span><span class="e-words">310 字</span></div></div>
             </div>
           </div>
         </div>
-        <div class="day"><div class="day-head"><span class="d">12 月 14 日</span><span class="w">周一</span><span class="n muted">无变更</span></div></div>
+        <div class="day">
+          <div class="day-head"><span class="d">周一</span><span class="w">12月14日</span><span class="n">无变更</span></div>
+        </div>
         <div class="end">共 7 条大纲 · 已到末尾</div>
       </div>
     </div>
   </div>
 
   <h2>二、整个视图（头部卡 + 日历 + 形态切换 + 列表区）</h2>
-  <div class="full-wrap">
+  <div class="full">
     <div class="viewport">
       <div class="topcard">
         <div class="head-row">
           <span class="summary">12-16 · 2 篇 · 共 7 条 · … 字</span>
-          <button class="icon-btn on">📅 日历</button>
-          <button class="icon-btn">⋯</button>
+          <span class="ibtn on">日历</span><span class="ibtn">⋯</span>
         </div>
         <div class="scope-row">
-          <span class="seg"><button class="seg-btn active">全库</button><button class="seg-btn">本文档</button></span>
-          <span class="scope-act"><button class="icon-btn">⤢</button><button class="icon-btn">⤡</button></span>
+          <span class="seg"><button class="on">全库</button><button>本文档</button></span>
+          <span class="scope-act"><span class="ibtn">⤢</span><span class="ibtn">⤡</span></span>
         </div>
-        <div class="cal">
-          <span class="cal-wd">一</span><span class="cal-wd">二</span><span class="cal-wd">三</span><span class="cal-wd">四</span><span class="cal-wd">五</span><span class="cal-wd">六</span><span class="cal-wd">日</span>
-          <span class="cal-d empty"></span><span class="cal-d">1</span><span class="cal-d">2</span><span class="cal-d">3</span><span class="cal-d">4</span><span class="cal-d">5</span><span class="cal-d">6</span>
-          <span class="cal-d">7</span><span class="cal-d">8</span><span class="cal-d">9</span><span class="cal-d">10</span><span class="cal-d">11</span><span class="cal-d">12</span><span class="cal-d">13</span>
-          <span class="cal-d">14</span><span class="cal-d hot">15</span><span class="cal-d sel">16</span><span class="cal-d">17</span><span class="cal-d">18</span><span class="cal-d">19</span><span class="cal-d">20</span>
-          <span class="cal-d">21</span><span class="cal-d">22</span><span class="cal-d">23</span><span class="cal-d">24</span><span class="cal-d">25</span><span class="cal-d">26</span><span class="cal-d">27</span>
-          <span class="cal-d">28</span><span class="cal-d">29</span><span class="cal-d">30</span><span class="cal-d">31</span><span class="cal-d empty"></span><span class="cal-d empty"></span><span class="cal-d empty"></span>
+
+        <div class="cal-head">
+          <span class="cal-title">2026年12月</span><span class="cal-meta">1 天有内容</span>
+          <span class="cal-nav"><span>‹</span><span>›</span><span>＋</span></span>
         </div>
+        <div class="cal-grid">
+          <span class="wd">w</span><span class="wd">一</span><span class="wd">二</span><span class="wd">三</span><span class="wd">四</span><span class="wd">五</span><span class="wd">六</span><span class="wd">日</span>
+          <span class="wk">1</span><span class="cd empty"></span><span class="cd">1</span><span class="cd">2</span><span class="cd">3</span><span class="cd">4</span><span class="cd">5</span><span class="cd">6</span>
+          <span class="wk">2</span><span class="cd">7</span><span class="cd">8</span><span class="cd">9</span><span class="cd">10</span><span class="cd">11</span><span class="cd">12</span><span class="cd">13</span>
+          <span class="wk">3</span><span class="cd">14</span><span class="cd hot">15</span><span class="cd sel">16</span><span class="cd">17</span><span class="cd">18</span><span class="cd">19</span><span class="cd">20</span>
+          <span class="wk">4</span><span class="cd">21</span><span class="cd">22</span><span class="cd">23</span><span class="cd">24</span><span class="cd">25</span><span class="cd">26</span><span class="cd">27</span>
+          <span class="wk">5</span><span class="cd">28</span><span class="cd">29</span><span class="cd">30</span><span class="cd">31</span><span class="cd empty"></span><span class="cd empty"></span><span class="cd empty"></span>
+        </div>
+        <div class="cal-legend">
+          <span>少</span><span class="cal-grad"><i></i><i></i><i></i><i></i></span><span>多</span>
+          <span class="cal-tip">柱高 = 当天条目</span>
+        </div>
+        <div class="cal-stats">
+          <div><b>第 3 周</b><span>0 条</span></div>
+          <div><b>涉及文档</b><span>0 篇</span></div>
+          <div><b>活跃</b><span>0 天</span></div>
+        </div>
+
         <div class="mode">
-          <span class="seg"><button class="seg-btn active">按文件</button><button class="seg-btn">按时间</button></span>
-          <span class="seg"><button class="seg-btn">日</button><button class="seg-btn active">周</button><button class="seg-btn">月</button></span>
+          <span class="seg"><button>按文件</button><button class="on">按时间</button></span>
+          <span class="seg"><button>日</button><button class="on">周</button><button>月</button></span>
         </div>
       </div>
 
-      <div class="list" style="padding:14px 4px 6px">
+      <div class="list" style="padding:12px 4px 6px">
         <div class="day">
-          <div class="day-head"><span class="d">12 月 16 日</span><span class="w">周三</span><span class="n">3 条 · 2 篇</span></div>
+          <div class="day-head"><span class="d">今天</span><span class="w">12月16日·周三</span><span class="n">3 条 · 2 篇</span></div>
           <div class="cluster">
-            <div class="cluster-head"><span class="time">09:00</span><span class="rail"><span class="dot"></span></span><span class="count">2 条 · 1 篇</span><span class="chips"><span class="chip add"><i></i>新增 1</span><span class="caret">▾</span></span></div>
+            <div class="c-head"><span class="time">09:00</span><span class="count">2 条</span><span class="chips"><span class="chip add"><i></i>新增 1</span></span></div>
             <div class="files">
-              <div class="file">
-                <div class="file-head"><span class="file-name">时间视图设计稿</span><span class="file-count">2 条</span></div>
-                <div class="entry">
-                  <div class="entry-line"><span class="badge">H2</span><span class="entry-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div>
-                  <div class="entry-info"><span class="entry-src">时间视图设计稿</span><span class="entry-words">1,860 字</span></div>
-                </div>
-              </div>
+              <div class="entry"><div class="e-head"><span class="dot add"></span><span class="e-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果并合并为单条记录</span></div><div class="e-meta"><span class="lv">H2</span><span class="e-src">时间视图设计稿</span><span class="e-words">1,860 字</span></div></div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <div class="notes">
-      <div class="note">
-        <h3>整个视图结构（照 render() 真实分区）</h3>
-        <b>顶部卡片</b> = 头部第一行（概要 + 日历 + ⋯）→ 第二行（全库/本文档 seg + 展开/收起）→ 日历（可折叠，7 列月历）→ 形态切换（按文件/按时间 + 日/周/月）。<br>
-        <b>列表区</b> = 周视图「天 → 小时 → 文件卡 → 条目」，日期头只有跨天才出现。<br>
-        窄栏优先级：概要自动省略 → 操作永不被挤到第二行；头部最多两行（BX-27 + VC-23）。
-      </div>
-      <div class="note">
-        <h3>换行与信息行口径（本轮新增）</h3>
-        <b>名称行</b>（条目标题 / 文件名）最多 <b>2 行</b>，超长 <code>-webkit-line-clamp:2</code> 省略。<br>
-        <b>信息行</b>单独一行、不换行：按时间显示「<b>来源文档名（短名，不展示路径）</b> + 字数」；按文档不再重复来源（组头已有）。<br>
-        <b>核心层级</b>：按时间 = 时间标签加粗放大；按文档 = 文档组头加粗放大。
-      </div>
-      <div class="note">
-        <h3>对齐规则</h3>
-        日期头 / 簇头时间 / 文件头同一左缘；条目标题缩进 24（徽标列）；信息行与标题文字左缘对齐；计数、字数、变更统计统一右对齐，数字用等宽字形（tabular-nums）；纵向三级分隔（日间 18px 分区线 ＞ 簇间 12px 发丝线 ＞ 条目 4px 无线 hover 出底）。
-      </div>
-      <div class="note">
-        <h3>发光屏配色（已压暗）</h3>
-        <span class="swatch" style="background:#588765"></span>主强调·春青绿 <code>#588765</code>（不用 <code>#5E8C7C</code>）<br>
-        <span class="swatch" style="background:#F1EFEA"></span>纸底 <code>#F1EFEA</code>（不纯白）<br>
-        <span class="swatch" style="background:#C89A96"></span>次强调·樱粉 <code>#C89A96</code>（仅新增/提醒）
       </div>
     </div>
   </div>
