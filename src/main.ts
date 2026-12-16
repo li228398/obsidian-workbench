@@ -185,6 +185,10 @@ export default class WorkbenchPlugin extends Plugin {
         registerEditorExtension: (extension) => {
           this.registerEditorExtension(extension as never);
         },
+        // 迁移 P0：03 命令端口（视图打开 / 后续编辑器动作），与 01 同一 Plugin 生命周期出口
+        registerCommand: (command) => {
+          this.addCommand(command as never);
+        },
       });
       // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
       await outlineServices.ready();

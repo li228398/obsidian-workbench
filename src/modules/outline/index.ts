@@ -240,6 +240,35 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         register(dupMark.createExtension()); // 重复标题波形/底色
         duplicateMark = dupMark;
         ctx.log("编辑器装饰已挂 5 组（书签标记 / 跳转闪烁 / 字数小签 / 章节评分 / 重复标题）");
+
+        // 迁移 P0：旧 03「打开视图」命令。12 个视图在 M2 已注册，但 outline 此前没有
+        // 命令端口，命令面板/快捷键里搜不到（见《功能全量清单与迁移核对》§3）。
+        // 这里只做 旧命令 id → navigate.openView 的薄接线，不重写视图逻辑。
+        // 刻意不恢复 legacy 默认热键：三插件合一后 Mod+Shift+O/T/B 等多有冲突，
+        // 热键由用户在新插件按新命令 id 重设；旧插件 id 前缀不同，热键本也不会自动继承。
+        if (typeof services.editor.registerCommand === "function") {
+          const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string]> = [
+            ["open-duplicate-browser", "打开重复大纲浏览器", "heading-dup-browser"],
+            ["open-author-summary", "打开作者汇总", "author-summary-view"],
+            ["open-book-entries", "打开短书籍", "book-entry-view"],
+            ["open-task-board", "打开最近 7 天任务视图", "duplicate-task-board"],
+            ["open-folder-outline", "打开书籍大纲视图", "folder-outline-view"],
+            ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],
+            ["open-outline-board", "打开大纲看板（全库评分与分布）", "outline-board-view"],
+          ];
+          for (const [id, name, viewId] of viewCommands) {
+            services.editor.registerCommand({
+              id,
+              name,
+              callback: () => {
+                void ctx.navigate.openView(viewId).catch((error: unknown) => {
+                  console.error(`[outline] 打开视图 ${viewId} 失败:`, error);
+                });
+              },
+            });
+          }
+          ctx.log(`已补注册 ${viewCommands.length} 个视图打开命令（迁移 P0）`);
+        }
       } else {
         ctx.log("编辑器装饰未挂：OutlineEditorPort 未注入（单测/冒烟环境属预期）");
       }

@@ -27,6 +27,20 @@ export interface OutlinePublicApi {
  */
 export interface OutlineEditorPort {
   registerEditorExtension(extension: unknown): void;
+  /**
+   * 命令注册（迁移批次 P0 起）：与 01 `ChangelogEditorPort.registerCommand` 同口径——
+   * 命令和编辑器扩展同属插件生命周期注册，模块拿不到 Plugin，统一从这条端口出，
+   * 不再另开 CommandPort。`editorCallback` 的 editor/view 由 Obsidian 触发时传入，
+   * 模块不长期持有编辑器句柄。缺省（单测/冒烟）时命令整条不注册。
+   */
+  registerCommand?(command: {
+    id: string;
+    name: string;
+    callback?: () => void;
+    editorCallback?: (editor: unknown, view: unknown) => void;
+    /** 仅迁移旧默认热键时透传；合一后默认不挂，避免三插件 Mod+Shift+* 撞车 */
+    hotkeys?: unknown;
+  }): void;
 }
 
 /** 大纲模块需要的、由装配根造好再注入的服务 */
