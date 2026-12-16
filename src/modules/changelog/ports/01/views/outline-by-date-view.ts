@@ -12,7 +12,7 @@ import { App, ItemView, WorkspaceLeaf, Notice, Menu, Modal, setIcon, TFile, Mark
 import type VaultChangelog from "../main";
 import { EVENT_META, type ChangelogEvent } from "../events";
 import { promptText } from "../ui/prop-bulk-actions";
-import { dsGroup, OBD_SHIM_GROUP, OBD_SHIM_TL_SRC } from "../ui/ds";
+import { dsGroup, OBD_SHIM_GROUP } from "../ui/ds";
 import {
 	parseSections,
 	mergeSectionRanges,
@@ -1271,27 +1271,10 @@ export class OutlineByDateView extends ItemView {
 					}
 				});
 			}
-			// 一簇内先按来源文档分组（文件夹层）：组头显示完整文件名（可换行），条目只放内容本身。
-			const byPath = new Map<string, ChangelogEvent[]>();
-			for (const ev of items) {
-				const p = ev.paths?.[0] ?? "(未指定文件)";
-				if (!byPath.has(p)) byPath.set(p, []);
-				byPath.get(p)!.push(ev);
-			}
-			for (const [p, groupItems] of byPath) {
-				// 2026-12-08 设计系统接入：时间轴的文件层 = ds-group 的 card 形态实例。
-				// 与「按文件」同一套规则，差别只在簇头（时间）不是组头（文件名）。
-				const g = dsGroup(list, { shape: "card", shim: OBD_SHIM_TL_SRC });
-				// 2026-11-29：文件夹层用底色块 + CSS ::before 的 📁 标识，和「文件=条目」一眼分开。
-				// 图标走伪元素（不是 DOM span）——长名换行时不会掉成孤立一行；名字的 textContent 保持纯文件名。
-				// 2026-12-01：只显示来源文件名（shortName 早有此函数，这里之前误用了完整路径 p，
-				// 长路径换三行、信息挤成一团）；完整路径仍留在 title 悬浮可见。
-				const srcHead = g.createDiv({ cls: "ds-group__head vc-obd-tl-src-head" });
-				const name = srcHead.createDiv({ cls: "ds-group__title vc-obd-tl-src-name", text: shortName(p) });
-				name.title = p;
-				srcHead.createSpan({ cls: "ds-group__meta vc-obd-tl-src-count", text: `${groupItems.length} 条` });
-				for (const ev of groupItems) this.renderItem(g, ev);
-			}
+			// V4（2026-12-16）：按时间模式以时间为核心，不再在每个时刻簇里套一层文档卡；
+			// 条目直接平铺，来源文档短名收进每条的信息行（renderItem 传 showFile=true）。
+			// 「按文档分组」只发生在 groupMode === "file" 的 renderTree。
+			for (const ev of items) this.renderItem(list, ev, true);
 		}
 	}
 
@@ -1653,7 +1636,7 @@ export class OutlineByDateView extends ItemView {
 			// 标题的 max-content 一旦超过剩余宽度，整块就折到下一行 —— 于是「H2 徽标独占第一行、
 			// 标题第二行、字数第三行」（用户窄栏截图）。同一份代码在 587px 宽下又恰好排得开，
 			// 同视图出现两种语法。这里改成**永不换行**：徽标 | 标题（≤2 行 clamp）| 字数右列。
-			display: "flex", alignItems: "flex-start", flexWrap: "nowrap", gap: "0 8px",
+			display: "flex", alignItems: "flex-start", flexWrap: "wrap", gap: "2px 8px",
 			// OBD-V3（2026-12-07）：行距与圆角归到设计系统档位 —— 上下 6 / 圆角 8。
 			// 层级缩进 18px/级（H1 起手 0）：390 窄栏里 12 与 16 都看不出差，18 刚好半格。
 			// OBD-V3.1：行距用**行内 padding** 而不是行间 margin ——
@@ -1672,22 +1655,37 @@ export class OutlineByDateView extends ItemView {
 		});
 		wrap.addEventListener("click", () => void this.jumpToEntry(ev));
 
-		// 等级徽标（2026-10-15，用户要求）：H1/H2/H3 一眼看出这条大纲的层级。
-		// 只有「大纲收录」写进来的条目带 level；手动新建的没有 → 就不显示，不硬凑。
-		if (typeof ev.level === "number" && ev.level >= 1 && ev.level <= 6) {
-			const lv = wrap.createSpan({ cls: "vc-obd-lv", text: `H${ev.level}` });
-			lv.title = `标题层级 H${ev.level}（收录时的原始层级，不随正文后续改动变化）`;
-		}
-
+		// V4（2026-12-16）：标题独占第一行（最多两行，CSS clamp）；徽标 / 来源 / 字数
+		// 统一收进第二行 .vc-obd-item-meta，长标题不再把徽标和字数挤成第三行。
 		const note = wrap.createSpan({ cls: "vc-obd-item-title", text: ev.note ?? "（空条目）" });
-		// 2026-12-08 只保留布局（flex 分配 / 指针），字号·字重·行高交回 CSS：
-		// 原来内联 line-height:1.5 一直压着卡内的 1.35，所以「卡片收紧了」在实机上仍是松的；
-		// 内联 fontWeight 也压着 ds-item 的层级规则。H1 的强调改由 ds-item[data-level] 表达。
+		// 2026-12-08 只保留布局（flex 分配 / 指针），字号·字重·行高交回 CSS。
 		lay(note, {
-			flex: "1 1 auto",
+			flex: "1 1 100%",
 			minWidth: "0",
 			cursor: "pointer",
 		});
+
+		const meta = wrap.createDiv({ cls: "vc-obd-item-meta" });
+
+		// 等级徽标（2026-10-15，用户要求）：H1/H2/H3 一眼看出这条大纲的层级。
+		// 只有「大纲收录」写进来的条目带 level；手动新建的没有 → 就不显示，不硬凑。
+		if (typeof ev.level === "number" && ev.level >= 1 && ev.level <= 6) {
+			const lv = meta.createSpan({ cls: "vc-obd-lv", text: `H${ev.level}` });
+			lv.title = `标题层级 H${ev.level}（收录时的原始层级，不随正文后续改动变化）`;
+		}
+
+		// V4：按时间模式（showFile=true）每条直接带来源文档短名，不显示路径，完整路径在 title；
+		// 按文件模式外层已有文档组头，不重复渲染。
+		if (showFile) {
+			const filePath = ev.paths?.[0];
+			if (filePath) {
+				const src = meta.createSpan({ cls: "vc-obd-item-src" });
+				const srcIco = src.createSpan({ cls: "vc-obd-item-src-ico" });
+				setIcon(srcIco, "file-text");
+				const srcName = src.createSpan({ cls: "vc-obd-item-src-name", text: shortName(filePath) });
+				srcName.title = filePath;
+			}
+		}
 		note.title =
 			(ev.note ?? "（空条目）") +
 			"\n点击跳转到笔记中的位置（编辑内容请右键）" +
@@ -1702,7 +1700,7 @@ export class OutlineByDateView extends ItemView {
 		// 字数先占位，等 fillSectionWords() 读完正文算出**这一节**的篇幅再回填。
 		// 口径（2026-10-22 修正）：显示的是标题下面这段正文 + 子节的字数，不是标题本身的字数
 		// —— 之前显示 "3 字" 就是因为只数了 `读书-08` 这几个字，用户当场发现不对。
-		const wc = wrap.createSpan({ text: "…", cls: "vc-obd-item-wc" });
+		const wc = meta.createSpan({ text: "…", cls: "vc-obd-item-wc" });
 		wc.dataset.eid = ev.id;
 		// 2026-12-08：字数原本整块靠 vis() 内联 !important（12/11px、faint、右对齐列），
 		// 而 styles.css:16601 的 .vc-obd-item-wc 是个空规则 —— 样式根本不在 CSS 里。

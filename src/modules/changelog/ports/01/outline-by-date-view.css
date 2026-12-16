@@ -1769,6 +1769,184 @@
   }
 .vc-obd-tl-time { font-size: var(--p01-vc-fs-xs); }
 }
+/* ============================================================
+   OBD-V4 · 列表区产品化重塑（2026-12-16）
+   依据用户确认的高保真稿：连续时间轴；标题最多两行 + 单行信息行；
+   按时间以时间为轴、来源短名进信息行；按文档才用文档卡分组。
+   本文件是多层搬迁件，V3 段留有大量 !important 结构开关，本段只在
+   末尾以 .vc-obd-root 命名空间 + 必要的最小 !important 收口列表区；
+   颜色全部走主题变量与既有苔藓/陶土令牌，明暗主题与发光屏压暗自动继承。
+   ============================================================ */
+.vc-obd-root {
+	--obd-v4-rail: color-mix(in srgb, var(--p01-vc-moss) 26%, var(--background-modifier-border));
+	--obd-v4-card-border: color-mix(in srgb, var(--text-normal) 10%, transparent);
+	--obd-v4-card-shadow: 0 1px 2px rgba(31, 41, 32, 0.05), 0 10px 24px -18px rgba(31, 41, 32, 0.35);
+}
+
+/* —— 条目：标题独占第一行，信息行（徽标 · 来源 · 字数）占第二行 —— */
+.vc-obd-root .vc-obd-item {
+	padding: 8px 10px !important;
+	border-radius: 10px !important;
+}
+.vc-obd-root .vc-obd-tl-list .vc-obd-item + .vc-obd-item {
+	margin-top: 2px !important;
+	border-top: 0 !important;
+}
+.vc-obd-root .vc-obd-item-title {
+	font-size: 13px !important;
+	font-weight: 500 !important;
+	line-height: 1.45 !important;
+	color: var(--text-normal);
+}
+.vc-obd-root .vc-obd-item-meta {
+	flex: 1 1 100%;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 3px;
+}
+/* 等级徽标：低饱和苔藓胶囊；H1 不再额外降透明，避免信息行忽明忽暗 */
+.vc-obd-root .vc-obd-item .vc-obd-item-meta .vc-obd-lv {
+	flex: 0 0 auto;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	width: auto !important;
+	min-width: 0 !important;
+	height: 18px;
+	padding: 0 6px;
+	margin: 0;
+	opacity: 1 !important;
+	border-radius: 6px;
+	font-family: var(--font-monospace);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--p01-vc-moss-text);
+	background: color-mix(in srgb, var(--p01-vc-moss) 13%, transparent);
+}
+/* 来源文档：仅短名 + 线性图标，完整路径在 title；字数仍由既有规则右对齐（3.2em 锁定值不动） */
+.vc-obd-root .vc-obd-item-src {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 11px;
+	line-height: 1.35;
+	color: var(--text-faint);
+	white-space: nowrap;
+	overflow: hidden;
+}
+.vc-obd-root .vc-obd-item-src-ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+	opacity: 0.85;
+}
+.vc-obd-root .vc-obd-item-src-ico .svg-icon { width: 11px; height: 11px; }
+.vc-obd-root .vc-obd-item-src-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* 失效条目：旧 ::before 的警告符号会在两行 flex 结构里独占一行，这里收起它，
+   仍保留陶土底色 + 左色条 + 标题删除线 + 字数位「已失效」表达。 */
+.vc-obd-root .vc-obd-item.is-stale::before { content: none !important; }
+/* 时间模式已有时间轴，关掉按文件树的层级 L 形枝线，避免双轨；按文档模式不受影响 */
+.vc-obd-root .vc-obd-tl-body .vc-obd-item[data-lv]::after { display: none !important; }
+.vc-obd-root .vc-obd-tl-body .vc-obd-item[data-lv] { background-image: none !important; }
+
+/* —— 时间轴：恢复被 V3.10 收起的轨道列，画一条连续竖线 + 簇节点 —— */
+.vc-obd-root .vc-obd-tl-row {
+	position: relative !important;
+	padding-left: 20px !important;
+	margin-bottom: 18px !important;
+}
+.vc-obd-root .vc-obd-tl-rail {
+	display: block !important;
+	position: absolute !important;
+	left: 6px;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	height: auto !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+}
+.vc-obd-root .vc-obd-tl-rail::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 15px;
+	bottom: 10px;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--obd-v4-rail);
+}
+.vc-obd-root .vc-obd-tl-dot {
+	position: absolute !important;
+	left: 50% !important;
+	top: 9px !important;
+	transform: translateX(-50%);
+	width: 9px !important;
+	height: 9px !important;
+	margin: 0 !important;
+	border-radius: 50%;
+	background: var(--p01-vc-moss);
+}
+.vc-obd-root .vc-obd-tl-count {
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 7px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 600;
+	color: var(--p01-vc-moss-text);
+	background: color-mix(in srgb, var(--p01-vc-moss) 12%, transparent);
+}
+
+/* —— 跨天/周/月日期分区头：去掉旧 L 形左条，改为基线对齐的分区标题 —— */
+.vc-obd-root .vc-obd-tl-date {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin: 16px 2px 8px !important;
+	padding: 0 2px 8px !important;
+	border-left: 0 !important;
+	border-bottom: 1px solid var(--p01-ds-hair-soft) !important;
+}
+.vc-obd-root .vc-obd-tl-date-d {
+	font-size: 14px !important;
+	font-weight: 700;
+	color: var(--text-normal);
+}
+.vc-obd-root .vc-obd-tl-date-w { font-size: 11px; color: var(--text-faint); }
+.vc-obd-root .vc-obd-tl-date-n {
+	margin-left: auto;
+	font-size: 11px;
+	color: var(--text-faint);
+	white-space: nowrap;
+}
+.vc-obd-root .vc-obd-tl-date.is-sel .vc-obd-tl-date-d { color: var(--p01-vc-moss-text); }
+
+/* —— 按文档模式：一组 = 一张柔和浮起的文档卡（仅壳层，结构/折叠逻辑不变） —— */
+.vc-obd-root .vc-obd-group.ds-group {
+	border-color: var(--obd-v4-card-border) !important;
+	border-radius: 14px !important;
+	box-shadow: var(--obd-v4-card-shadow) !important;
+	margin-bottom: 10px;
+	overflow: hidden;
+}
+.vc-obd-root .vc-obd-group .vc-obd-group-head.is-card-head {
+	padding: 10px 12px 4px !important;
+	gap: 8px;
+}
+.vc-obd-root .vc-obd-group .vc-obd-group-body.is-card-body { padding: 2px 6px 6px !important; }
+.vc-obd-root .vc-obd-group .vc-obd-group-name { font-size: 14px !important; }
+
 @media (max-width: 40em) {
 .vc-stg-headcard .vc-hcard-acts .vc-vh-btn.is-primary {
 		order: -1;
