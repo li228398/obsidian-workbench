@@ -478,7 +478,21 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
                 new Notice("请将光标放在标题行上。");
                 return;
               }
+              const core = heading.coreTitle;
+              // 提前判重：host.ignoreHeading 在已忽略时只提示不写入，不能给那次空操作压撤销栈
+              if (services.headingIndex.isIgnored(core)) {
+                new Notice("此标题已经被忽略了。");
+                return;
+              }
               await host.ignoreHeading(heading);
+              undoStack.push({
+                kind: "ignore",
+                label: `忽略「${heading.original || core}」`,
+                run: async () => {
+                  await host.unignoreHeading(core);
+                  return true;
+                },
+              });
             }),
         });
 
@@ -519,7 +533,23 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               });
               if (result.ok) {
                 services.bookmarkStore.notifyChange();
-                new Notice(`已收藏：${heading.original || heading.coreTitle}`);
+                const label = heading.original || heading.coreTitle;
+                new Notice(`已收藏：${label}`);
+                // 与 legacy 口径一致：只给「新增收藏」压撤销（逆操作=移除该节点）；
+                // 手动取消收藏不压重新添加，避免行号漂移后误重建。
+                const bookmarkId = result.bookmark?.id;
+                if (bookmarkId) {
+                  undoStack.push({
+                    kind: "bookmark",
+                    label: `收藏「${label}」`,
+                    run: () => {
+                      const removed = services.bookmarkStore.removeNode(bookmarkId);
+                      services.bookmarkStore.notifyChange();
+                      if (removed) new Notice(`已取消收藏：${label}`);
+                      return true;
+                    },
+                  });
+                }
               } else {
                 new Notice("收藏未生效：该标题可能已在收藏中，或数据校验未通过。");
               }
@@ -618,7 +648,21 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           });
         }
 
-        ctx.log("已补注册编辑器/书库命令（迁移 P1b）");
+        // 统一撤销：只撤 undoStack 内的忽略 / 新增收藏 / 重命名。
+        // 合并保留专属 undo-last-merge（mtime 校验 + 备份恢复），替换保留模态内 undo，刻意不并入。
+        registerAction({
+          id: "undo-last-action",
+          name: "撤销上一次操作（忽略 / 收藏 / 重命名）",
+          callback: () =>
+            runAsync("undo-last-action", async () => {
+              const result = await undoStack.undoLast();
+              if (!result.ok) {
+                new Notice(result.reason === "empty" ? "没有可撤销的操作。" : "撤销失败，请重试。");
+              }
+            }),
+        });
+
+        ctx.log("已补注册编辑器/书库/撤销命令（迁移 P1b+P1c）");
       }
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
