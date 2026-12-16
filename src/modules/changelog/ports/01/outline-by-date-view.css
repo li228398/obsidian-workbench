@@ -1778,14 +1778,15 @@
    颜色全部走主题变量与既有苔藓/陶土令牌，明暗主题与发光屏压暗自动继承。
    ============================================================ */
 .vc-obd-root {
-	--obd-v4-rail: color-mix(in srgb, var(--p01-vc-moss) 26%, var(--background-modifier-border));
+	--obd-v4-rail: color-mix(in srgb, var(--text-normal) 28%, transparent);
 	--obd-v4-card-border: color-mix(in srgb, var(--text-normal) 10%, transparent);
 	--obd-v4-card-shadow: 0 1px 2px rgba(31, 41, 32, 0.05), 0 10px 24px -18px rgba(31, 41, 32, 0.35);
 }
 
 /* —— 条目：标题独占第一行，信息行（徽标 · 来源 · 字数）占第二行 —— */
 .vc-obd-root .vc-obd-item {
-	padding: 8px 10px !important;
+	/* 左 8 与簇头时间行的左内距同源，保证时间与标题落在同一栅格；文档卡内另有更高特异性覆盖 */
+	padding: 8px 10px 8px 8px !important;
 	border-radius: 10px !important;
 }
 .vc-obd-root .vc-obd-tl-list .vc-obd-item + .vc-obd-item {
@@ -1832,7 +1833,7 @@
 	min-width: 0;
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
+	gap: 8px;
 	font-size: 11px;
 	line-height: 1.35;
 	color: var(--text-faint);
@@ -1844,7 +1845,8 @@
 	flex: 0 0 auto;
 	opacity: 0.85;
 }
-.vc-obd-root .vc-obd-item-src-ico .svg-icon { width: 11px; height: 11px; }
+.vc-obd-root .vc-obd-item-src-ico .svg-icon,
+.vc-obd-root .vc-obd-item-src-ico svg { width: 11px; height: 11px; display: block; }
 .vc-obd-root .vc-obd-item-src-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1853,42 +1855,51 @@
 /* 失效条目：旧 ::before 的警告符号会在两行 flex 结构里独占一行，这里收起它，
    仍保留陶土底色 + 左色条 + 标题删除线 + 字数位「已失效」表达。 */
 .vc-obd-root .vc-obd-item.is-stale::before { content: none !important; }
-/* 时间模式已有时间轴，关掉按文件树的层级 L 形枝线，避免双轨；按文档模式不受影响 */
-.vc-obd-root .vc-obd-tl-body .vc-obd-item[data-lv]::after { display: none !important; }
-.vc-obd-root .vc-obd-tl-body .vc-obd-item[data-lv] { background-image: none !important; }
+/* 层级改由 H 胶囊表达：收起 V3 时代依赖左缩进槽的文件树竖轨与横枝。
+   旧槽位被后续 padding-left:0 清零后，绝对定位的竖线会压到标题首字；时间/文档两种分组统一关闭。 */
+.vc-obd-root .vc-obd-item[data-lv]::after { display: none !important; }
+.vc-obd-root .vc-obd-item[data-lv]:not([data-lv="1"]) { background-image: none !important; }
+/* 字数：按文档模式信息行没有来源段（src flex 占位缺失），用 auto 左外边距仍把字数顶到行尾；
+   时间模式下来源段已 flex:1 占满，auto 剩余空间为 0，互不冲突。3.2em 锁定宽度不动。 */
+.vc-obd-root .vc-obd-item-meta .vc-obd-item-wc { margin-left: auto; }
 
 /* —— 时间轴：恢复被 V3.10 收起的轨道列，画一条连续竖线 + 簇节点 —— */
 .vc-obd-root .vc-obd-tl-row {
 	position: relative !important;
-	padding-left: 20px !important;
+	padding-left: 18px !important;
 	margin-bottom: 18px !important;
+}
+/* 时间标签与条目共享同一内容左缘：row 轴槽 18，时间再补 8，条目自身左 padding 也是 8 */
+.vc-obd-root .vc-obd-tl-time { margin-left: 8px; }
+/* 轨道画在有真实高度的簇行上（不依赖被绝对定位、无内容高度的 rail）；
+   簇与簇之间由 margin 断开，符合「一小时一段」的收录时间轴语义。 */
+.vc-obd-root .vc-obd-tl-row::before {
+	content: "" !important;
+	position: absolute !important;
+	left: 5px;
+	top: 15px;
+	bottom: 12px;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--obd-v4-rail) !important;
+	pointer-events: none;
 }
 .vc-obd-root .vc-obd-tl-rail {
 	display: block !important;
 	position: absolute !important;
-	left: 6px;
+	left: 1px;
 	top: 0;
-	bottom: 0;
-	width: 2px;
-	height: auto !important;
+	width: 10px;
+	height: 24px;
 	margin: 0 !important;
 	padding: 0 !important;
 	background: transparent !important;
 }
-.vc-obd-root .vc-obd-tl-rail::before {
-	content: "";
-	position: absolute;
-	left: 0;
-	top: 15px;
-	bottom: 10px;
-	width: 2px;
-	border-radius: 2px;
-	background: var(--obd-v4-rail);
-}
+.vc-obd-root .vc-obd-tl-rail::before { content: none !important; }
 .vc-obd-root .vc-obd-tl-dot {
 	position: absolute !important;
 	left: 50% !important;
-	top: 9px !important;
+	top: 8px !important;
 	transform: translateX(-50%);
 	width: 9px !important;
 	height: 9px !important;
@@ -1941,11 +1952,30 @@
 	overflow: hidden;
 }
 .vc-obd-root .vc-obd-group .vc-obd-group-head.is-card-head {
-	padding: 10px 12px 4px !important;
+	flex-wrap: nowrap !important;
+	align-items: center !important;
+	padding: 10px 12px 8px !important;
 	gap: 8px;
 }
-.vc-obd-root .vc-obd-group .vc-obd-group-body.is-card-body { padding: 2px 6px 6px !important; }
-.vc-obd-root .vc-obd-group .vc-obd-group-name { font-size: 14px !important; }
+.vc-obd-root .vc-obd-group .vc-obd-group-body.is-card-body { padding: 4px 8px 8px !important; }
+/* 覆盖 V3.6/V3.8 遗留的 group-body item padding-left:0（特异性更高且同源在后），
+   让卡内裸行文字与卡片边缘保持 8(body)+10(item) 的呼吸，标题与信息行仍左对齐。 */
+.vc-obd-root .vc-obd-group .vc-obd-group-body .vc-obd-item { padding: 8px 10px !important; }
+.vc-obd-root .vc-obd-group .vc-obd-group-name {
+	flex: 1 1 auto !important;
+	min-width: 0;
+	font-size: 14px !important;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* 计数与＋按钮不允许被 V3.16 的 flex:100% 挤到第二、三行：单行 = 名字弹性省略，计数/操作固定 */
+.vc-obd-root .vc-obd-group .vc-obd-group-meta {
+	flex: 0 0 auto !important;
+	margin-left: 0 !important;
+	white-space: nowrap;
+}
+.vc-obd-root .vc-obd-group .vc-tool-btn { flex: 0 0 auto; }
 
 @media (max-width: 40em) {
 .vc-stg-headcard .vc-hcard-acts .vc-vh-btn.is-primary {
