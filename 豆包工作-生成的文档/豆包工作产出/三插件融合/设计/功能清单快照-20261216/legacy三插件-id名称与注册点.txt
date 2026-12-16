@@ -1,0 +1,345 @@
+### ID+中文名 总数: 305
+active	活力四射	02-高亮块/src/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+add-selection-to-saved-phrase	更好的仓库：把选中的文本加入待查片段（找重复片段）	01-更好的仓库/src/commands/register.ts
+all	🏆 全部	02-高亮块/src/components/MemoryEcoView/AchievementsPanel.tsx
+archive-10	旧料管家	02-高亮块/src/components/field-manor/panelsShared.tsx
+asset-5	合成工匠	02-高亮块/src/components/field-manor/panelsShared.tsx
+assign-numbering-cascade	更好的仓库：分配编号（级联补齐父目录）	01-更好的仓库/src/commands/register.ts
+audit-log	操作审计日志	01-更好的仓库/src/ui/modal-catalog.ts
+auto-organize	自动分类与编号	01-更好的仓库/src/ui/modal-catalog.ts
+bad	联邦法院	03-超级大纲/src/tests/index.ts
+batch-reading-status	批量切换阅读状态	01-更好的仓库/src/ui/modal-catalog.ts
+batch-switch-reading-status	更好的仓库：批量切换阅读状态	01-更好的仓库/src/commands/register.ts
+block-edit-current	更好的仓库：块编辑 · 当前块…	01-更好的仓库/src/main.ts
+block-ops-current	更好的仓库：块操作 · 当前块…	01-更好的仓库/src/main.ts
+book-skeleton-check	成书体检（当前笔记所在文件夹）	03-超级大纲/src/commands.ts
+bookmark	书签	01-更好的仓库/src/core/channel-model.ts
+bookmark-checkup	大纲收藏体检（重新定位失效/改名的收藏）	03-超级大纲/src/commands.ts
+bookmark-import-native	从 Obsidian 书签导入大纲收藏	03-超级大纲/src/commands.ts
+bookmark-restore-backup	从备份恢复收藏（大纲收藏备份.md）	03-超级大纲/src/commands.ts
+bottom	永冻	02-高亮块/src/components/MemoryEcoView/PermafrostZone.tsx
+bulk-props-current-file	更好的仓库：批量添加属性/标签（仅当前打开的笔记）	01-更好的仓库/src/commands/register.ts
+bulk-props-current-folder	更好的仓库：批量添加属性/标签（当前文件所在文件夹）	01-更好的仓库/src/commands/register.ts
+bulk-props-file	批量属性/标签·当前笔记	01-更好的仓库/src/ui/modal-catalog.ts
+bulk-props-folder	批量属性/标签·当前文件夹	01-更好的仓库/src/ui/modal-catalog.ts
+bulk-props-undo	更好的仓库：撤销上次批量操作（可连按，逐批回退）	01-更好的仓库/src/commands/register.ts
+cancel-cross-doc-scan	更好的仓库：取消跨文档扫描	01-更好的仓库/src/main.ts
+change-legend	更好的仓库：变更高亮 · 图例与帮助	01-更好的仓库/src/commands/register.ts
+change-ruler-clear-bookmarks	更好的仓库：总览条 · 清除本文全部书签	01-更好的仓库/src/main.ts
+change-ruler-clear-search	更好的仓库：总览条 · 清除搜索命中标记	01-更好的仓库/src/main.ts
+change-ruler-diagnose	更好的仓库：变更总览条：诊断为什么没有色块	01-更好的仓库/src/main.ts
+change-ruler-mark-selection	更好的仓库：总览条 · 把选中内容标为搜索命中	01-更好的仓库/src/main.ts
+change-ruler-open-list	更好的仓库：变更总览条：打开本文变更清单	01-更好的仓库/src/main.ts
+change-ruler-pin-nav	更好的仓库：变更导航：钉住 / 取消钉住浮条（保持显示）	01-更好的仓库/src/main.ts
+change-ruler-toggle-bookmark	更好的仓库：总览条 · 书签（在光标行添加 / 移除）	01-更好的仓库/src/main.ts
+changelog-log	变动日志	01-更好的仓库/src/ui/modal-catalog.ts
+channel-next	更好的仓库：频道 · 下一个频道	01-更好的仓库/src/commands/register.ts
+channel-prev	更好的仓库：频道 · 上一个频道	01-更好的仓库/src/commands/register.ts
+check-current-file-duplicates	检查当前文件重复标题	03-超级大纲/src/commands.ts
+check-link-health	链接体检：标题链接（[[笔记#标题]] 锚点）	03-超级大纲/src/commands.ts
+check-meaningless-links	链接体检：无意义链接（死链 / 页码 / 空文字）	03-超级大纲/src/commands.ts
+check-outline-health	章节健康度体检（空章节/跳级/过深/占比失衡）	03-超级大纲/src/commands.ts
+check-stale	检查陈旧笔记	01-更好的仓库/src/ui/modal-catalog.ts
+check-stale-notes	更好的仓库：检查陈旧笔记	01-更好的仓库/src/commands/register.ts
+chronicle-stats	更好的仓库：查看编年史统计	01-更好的仓库/src/commands/register.ts
+clean-anomalous-props	更好的仓库：清理异常属性（过长 / 含标点 / 疑似自动生成 / 只出现一次）	01-更好的仓库/src/main.ts
+clean-anomalous-tags	更好的仓库：清理异常标签（过长 / 含标点 / 只出现一次）	01-更好的仓库/src/main.ts
+clean-backups	清理冗余备份	01-更好的仓库/src/ui/modal-catalog.ts
+clean-redundant-backups	更好的仓库：清理冗余备份	01-更好的仓库/src/commands/register.ts
+clean-time-tags	清理当前文档残留的时间标记	03-超级大纲/src/commands.ts
+clear-time-travel-markers	更好的仓库：清除时间旅行时间戳	01-更好的仓库/src/commands/register.ts
+compare-heading-content	对比大纲内容（Diff）	03-超级大纲/src/commands.ts
+complete_set	主题专家	02-高亮块/src/components/MemoryEcoView/index.tsx
+completion-manual	更好的仓库：手动唤起补全	01-更好的仓库/src/commands/register.ts
+copy-diagnostics-bundle	更好的仓库：复制诊断包（报障用）	01-更好的仓库/src/main.ts
+copy-repo-digest	更好的仓库：复制仓库脉搏摘要（本月仓库变化一句话）	01-更好的仓库/src/commands/register.ts
+create-capture-note	更好的仓库：新建收件箱文档（今日）	01-更好的仓库/src/commands/register.ts
+create-capture-note-titled	更好的仓库：新建收件箱文档（指定标题）	01-更好的仓库/src/commands/register.ts
+d-1	联邦司法	03-超级大纲/src/tests/index.ts
+d-3	联邦法院	03-超级大纲/src/tests/index.ts
+daily-report	变动日报	01-更好的仓库/src/ui/modal-catalog.ts
+daily_streak_7	连续一周	02-高亮块/src/components/MemoryEcoView/index.tsx
+debug-explorer-decor	更好的仓库：诊断：文件浏览器装饰（写 explorer-debug.json）	01-更好的仓库/src/commands/register.ts
+decompose_5	养分循环	02-高亮块/src/components/MemoryEcoView/index.tsx
+deep	深冻	02-高亮块/src/components/MemoryEcoView/PermafrostZone.tsx
+delete-strikethrough-content	更好的仓库：删除当前文档内被删除线标记的内容	01-更好的仓库/src/main.ts
+detect-duplicate-files	更好的仓库：检测重复/相似文件	01-更好的仓库/src/commands/register.ts
+detect-duplicates	检测重复/相似文件	01-更好的仓库/src/ui/modal-catalog.ts
+diagnose-view-switcher	更好的仓库：诊断视图切换入口（自动复制文本）	01-更好的仓库/src/main.ts
+discover_wild	荒野探索	02-高亮块/src/components/MemoryEcoView/index.tsx
+domain-variants	更好的仓库：领域变体体检（只写词表别名，正文不动）	01-更好的仓库/src/commands/register.ts
+duplicate-self-check	重复检测自检（诊断为什么没弹警告）	03-超级大纲/src/commands.ts
+editor:redo	重做	03-超级大纲/src/editor-toolbar.ts
+editor:set-heading-0	正文	03-超级大纲/src/editor-toolbar-core.ts
+editor:set-heading-3	标题 3	03-超级大纲/src/editor-toolbar-core.ts
+editor:set-heading-4	标题 4	03-超级大纲/src/editor-toolbar-core.ts
+editor:set-heading-5	标题 5	03-超级大纲/src/editor-toolbar-core.ts
+editor:set-heading-6	标题 6	03-超级大纲/src/editor-toolbar-core.ts
+editor:undo	撤销	03-超级大纲/src/editor-toolbar.ts
+error-log	错误与运行日志	01-更好的仓库/src/ui/modal-catalog.ts
+excel3	精英荟萃	02-高亮块/src/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+explorer	🧭 探索	02-高亮块/src/components/MemoryEcoView/AchievementsPanel.tsx
+export-changelog	更好的仓库：导出变动文档（Markdown）	01-更好的仓库/src/commands/register.ts
+export-changelog-zip	更好的仓库：导出变动文档（ZIP，按日期区间）	01-更好的仓库/src/commands/register.ts
+export-duplicate-report	导出重复标题 Markdown 清单	03-超级大纲/src/commands.ts
+export-heading-section	导出当前大纲章节为 Markdown	03-超级大纲/src/commands.ts
+export-html-report	导出 HTML 重复报告	03-超级大纲/src/commands.ts
+export-incremental-staging	更好的仓库：增量导出（暂存区）	01-更好的仓库/src/commands/register.ts
+export-staging	增量导出（暂存区）	01-更好的仓库/src/ui/modal-catalog.ts
+export-zip	导出变动文档（ZIP）	01-更好的仓库/src/ui/modal-catalog.ts
+field-manor-open	打开 · 大河田野	02-高亮块/src/registerCommands.ts
+file-history	文件版本历史	01-更好的仓库/src/ui/modal-catalog.ts
+first-asset	首件资产	02-高亮块/src/components/field-manor/panelsShared.tsx
+first-mood	初记心情	02-高亮块/src/components/field-manor/panelsShared.tsx
+first_review	初次浇灌	02-高亮块/src/components/MemoryEcoView/index.tsx
+forest	🌳 森林	02-高亮块/src/components/MemoryEcoView/AchievementsPanel.tsx
+format-normalize	更好的仓库：格式归一（先预览再批量改）	01-更好的仓库/src/commands/register.ts
+freeze_10	冰封记忆	02-高亮块/src/components/MemoryEcoView/index.tsx
+glacier	❄️ 冰川	02-高亮块/src/components/MemoryEcoView/AchievementsPanel.tsx
+global-merge-preview	全局合并去重预览	03-超级大纲/src/commands.ts
+harvest_5	果实丰收	02-高亮块/src/components/MemoryEcoView/index.tsx
+heading-duplicate-detector:quick-outline-search	快速搜索大纲	03-超级大纲/src/editor-toolbar.ts
+heading-duplicate-detector:undo-last-action	撤销上一步大纲操作	03-超级大纲/src/editor-toolbar.ts
+health70	心情舒畅	02-高亮块/src/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+health80	幸福社区	02-高亮块/src/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+highlight-blocks-add	采集 · 新建高亮块	02-高亮块/src/registerCommands.ts
+highlight-blocks-check-and-fix-current	整理 · 检查并修复当前文档	02-高亮块/src/registerCommands.ts
+highlight-blocks-clean-dirty	维护 · 修复脏数据	02-高亮块/src/registerCommands.ts
+highlight-blocks-clean-metadata	维护 · 清理旧动态元数据	02-高亮块/src/registerCommands.ts
+highlight-blocks-cleanup-ghosts	维护 · 清理幽灵块	02-高亮块/src/registerCommands.ts
+highlight-blocks-collect-inbox	整理 · 未分配归入收件箱	02-高亮块/src/registerCommands.ts
+highlight-blocks-data-maintenance	整理 · 数据维护	02-高亮块/src/registerCommands.ts
+highlight-blocks-diagnostics	维护 · 诊断与错误日志	02-高亮块/src/registerCommands.ts
+highlight-blocks-export	导出 · 高亮块	02-高亮块/src/registerCommands.ts
+highlight-blocks-export-doc-full	导出 · 当前全文	02-高亮块/src/registerCommands.ts
+highlight-blocks-export-snapshot	导出 · 离线阅读包	02-高亮块/src/registerCommands.ts
+highlight-blocks-fix-anchor-spacing	维护 · 补锚点后的空行	02-高亮块/src/registerCommands.ts
+highlight-blocks-fix-defective	维护 · 补缺陷块锚点	02-高亮块/src/registerCommands.ts
+highlight-blocks-focus-search	采集 · 聚焦搜索	02-高亮块/src/registerCommands.ts
+highlight-blocks-format-audit	维护 · 格式体检（只读）	02-高亮块/src/registerCommands.ts
+highlight-blocks-insert-draft-idea	采集 · 追加写作草稿	02-高亮块/src/registerCommands.ts
+highlight-blocks-mark-start	采集 · 多段选择（标记 / 完成）	02-高亮块/src/registerCommands.ts
+highlight-blocks-merge-app-usage	整理 · 合并 App 使用记录	02-高亮块/src/registerCommands.ts
+highlight-blocks-migrate-tags	整理 · 迁移旧标签到文档	02-高亮块/src/registerCommands.ts
+highlight-blocks-open	打开 · 今日工作台	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-browse	打开 · 浏览视图	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-friend	打开 · 笔记管家	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-frontline	复习 · 今日战线	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-function-hub	功能导航	02-高亮块/src/main.tsx
+highlight-blocks-open-growth-trajectory	打开 · 时光档案	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-health-center	打开 · 小镇居民	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-inbox	采集 · 收件箱	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-memoria	打开 · 闪念灵感	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-mine	复习 · 矿脉（值得摘的段落）	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-recycle-bin	打开 · 回收站	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-reference	打开 · 引用管理	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-reply-draft	整理 · 回复草稿	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-review	复习 · 今日回顾（Flomo）	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-starmap	复习 · 星图	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-stats	打开 · 统计报告	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-stream-strata	复习 · 溪流与地层	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-topography	打开 · 我的用户画像	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-view-switcher	切换 · 主视图	02-高亮块/src/registerCommands.ts
+highlight-blocks-open-writing-desk	打开 · 写作台	02-高亮块/src/registerCommands.ts
+highlight-blocks-pos-diag	维护 · 定位诊断统计	02-高亮块/src/registerCommands.ts
+highlight-blocks-quick-capture	采集 · 快速采集到收件箱	02-高亮块/src/registerCommands.ts
+highlight-blocks-quick-note	采集 · 快速记闪念	02-高亮块/src/registerCommands.ts
+highlight-blocks-refresh	维护 · 刷新当前缓存	02-高亮块/src/registerCommands.ts
+highlight-blocks-rescan-all	维护 · 重新扫描全库	02-高亮块/src/registerCommands.ts
+highlight-blocks-selfcheck	维护 · 全面自检	02-高亮块/src/registerCommands.ts
+highlight-blocks-show-usage	维护 · 使用频次	02-高亮块/src/registerCommands.ts
+highlight-blocks-tag-management	整理 · 标签治理	02-高亮块/src/registerCommands.ts
+highlight-blocks-toggle-lighthouse	切换 · 灯塔侧栏	02-高亮块/src/registerCommands.ts
+highlight-blocks-toggle-sidebar	切换 · 侧边栏	02-高亮块/src/registerCommands.ts
+ignore-heading-at-cursor	忽略当前标题（不再标记为重复）	03-超级大纲/src/commands.ts
+index-health-check	更好的仓库：索引体检（检查自愈状态与冗余备份）	01-更好的仓库/src/commands/register.ts
+insert-outline-domain	更好的仓库：插入大纲领域（先搜已有，再决定新建）	01-更好的仓库/src/commands/register.ts
+insert-outline-toc	插入/更新大纲目录（TOC）	03-超级大纲/src/commands.ts
+insert-reading-waypoint	插入阅读路标（时间戳 + 一句话）	03-超级大纲/src/commands.ts
+jump-last-read	跳到上次阅读位置	01-更好的仓库/src/ui/modal-catalog.ts
+jump-to-last-read	更好的仓库：跳到上次阅读位置	01-更好的仓库/src/commands/register.ts
+jump-to-next-change	更好的仓库：跳到下一个变更（变更总览条）	01-更好的仓库/src/main.ts
+jump-to-prev-change	更好的仓库：跳到上一个变更（变更总览条）	01-更好的仓库/src/main.ts
+lint-current-note	更好的仓库：排版整理当前笔记	01-更好的仓库/src/commands/register.ts
+linter	排版整理（空行 / 修改时间属性）	01-更好的仓库/src/ui/modal-catalog.ts
+manage-folder-books	管理书库（重命名 / 移除）	03-超级大纲/src/commands.ts
+mark-cross-doc-baseline	更好的仓库：把选中文字标为跨文档基准（并扫描全库）	01-更好的仓库/src/main.ts
+mark-progress	标记阅读进度	01-更好的仓库/src/ui/modal-catalog.ts
+mark-reading-progress	更好的仓库：标记阅读进度（插入阅读到）	01-更好的仓库/src/commands/register.ts
+master_10	知识园丁	02-高亮块/src/components/MemoryEcoView/index.tsx
+memory-eco-open	复习 · 记忆生态（FSRS）	02-高亮块/src/registerCommands.ts
+merge-duplicate-headings	合并重复大纲内容	03-超级大纲/src/commands.ts
+mid	中冻	02-高亮块/src/components/MemoryEcoView/PermafrostZone.tsx
+monument	冻土纪念碑	02-高亮块/src/components/MemoryEcoView/PermafrostZone.tsx
+mood-streak-7	心情七连	02-高亮块/src/components/field-manor/panelsShared.tsx
+new-numbered-folder-here	更好的仓库：在此新建编号文件夹	01-更好的仓库/src/commands/register.ts
+new-numbered-note-current	更好的仓库：在当前位置新建编号笔记（向上追溯）	01-更好的仓库/src/main.ts
+new-numbered-note-here	更好的仓库：在此新建编号笔记	01-更好的仓库/src/commands/register.ts
+normalize-author-separators	规范化作者分隔符（：/空格 → |）	03-超级大纲/src/commands.ts
+normalize-headings	标题规范化（清理副本后缀/多余空白）	03-超级大纲/src/commands.ts
+note-health	更好的仓库：笔记体检（格式校正 + 元数据修复，可一键/逐条）	01-更好的仓库/src/commands/register.ts
+note-properties	笔记属性	01-更好的仓库/src/ui/modal-catalog.ts
+note-refactor	笔记重构：拆分/合并/移动	01-更好的仓库/src/ui/modal-catalog.ts
+open-advanced-search	更好的仓库：打开高级搜索（正文 / 同段 / 同行 + 复制）	01-更好的仓库/src/commands/register.ts
+open-audit-log	更好的仓库：查看操作审计日志	01-更好的仓库/src/commands/register.ts
+open-author-summary	打开作者汇总	03-超级大纲/src/commands.ts
+open-book-entries	打开短书籍	03-超级大纲/src/commands.ts
+open-bookshelf	更好的仓库：打开仓库书架（整理视图）	01-更好的仓库/src/commands/register.ts
+open-calendar	更好的仓库：打开变动日历（月/年热力视图）	01-更好的仓库/src/commands/register.ts
+open-capture-inbox	更好的仓库：打开收件箱（待分流）	01-更好的仓库/src/commands/register.ts
+open-card-workspace	更好的仓库：打开卡片工作台（左侧栏）	01-更好的仓库/src/commands/register.ts
+open-card-workspace-main	更好的仓库：打开卡片工作台（主区大面板）	01-更好的仓库/src/commands/register.ts
+open-changelog-dashboard	更好的仓库：打开 仓库仪表盘 看板	01-更好的仓库/src/commands/register.ts
+open-changelog-explorer	更好的仓库：打开变动浏览器（左侧栏）	01-更好的仓库/src/commands/register.ts
+open-changelog-log	更好的仓库：打开变动日志（每日变动记录）	01-更好的仓库/src/commands/register.ts
+open-changelog-log-legacy	更好的仓库：打开变动日志（兼容旧热键）	01-更好的仓库/src/commands/register.ts
+open-changelog-panel	更好的仓库：打开变动面板（右侧栏）	01-更好的仓库/src/commands/register.ts
+open-channel-view	更好的仓库：打开频道（选一个主题一条条刷）	01-更好的仓库/src/commands/register.ts
+open-cross-doc	更好的仓库：跨文档重复 · 手动基准（在「重复片段」视图里管理）	01-更好的仓库/src/commands/register.ts
+open-daily-report	更好的仓库：生成变动日报（今日小结）	01-更好的仓库/src/commands/register.ts
+open-doc-dup	更好的仓库：重复片段（文档内 / 跨文档重复，可去重与引用化）	01-更好的仓库/src/commands/register.ts
+open-domain-summary	更好的仓库：大纲领域汇总（按领域看条目）	01-更好的仓库/src/commands/register.ts
+open-duplicate-browser	打开重复大纲浏览器	03-超级大纲/src/commands.ts
+open-duplicate-tasks	打开重复标题待办清单	03-超级大纲/src/commands.ts
+open-error-log	更好的仓库：打开错误与运行日志	01-更好的仓库/src/commands/register.ts
+open-file-history	更好的仓库：打开当前文件版本历史与 Diff	01-更好的仓库/src/commands/register.ts
+open-folder-outline	打开书籍大纲视图	03-超级大纲/src/commands.ts
+open-function-menu	更好的仓库：仓库与书架：功能菜单（查看全部视图与模态）	01-更好的仓库/src/commands/register.ts
+open-heading-bookmarks	打开大纲收藏面板	03-超级大纲/src/commands.ts
+open-health-center	打开体检中心（四项指标与待处理队列）	03-超级大纲/src/main.ts
+open-home	更好的仓库：打开首页	01-更好的仓库/src/commands/register.ts
+open-incomplete-notes	更好的仓库：打开未完成笔记（右侧栏）	01-更好的仓库/src/commands/register.ts
+open-knowledge-map	更好的仓库：打开知识地图（分类可视化 · 领域生命周期）	01-更好的仓库/src/commands/register.ts
+open-launcher-menu	打开快速启动菜单（视图·模态）	03-超级大纲/src/commands.ts
+open-linter	更好的仓库：排版整理（空行 / 修改时间属性）	01-更好的仓库/src/commands/register.ts
+open-organize	更好的仓库：打开整理台（自动分类 / 顺位编号）	01-更好的仓库/src/commands/register.ts
+open-outline-board	打开大纲看板（全库评分与分布）	03-超级大纲/src/main.ts
+open-outline-by-date	更好的仓库：打开时间跨文档大纲（右侧栏 · 按日期聚合的跨文件大纲）	01-更好的仓库/src/commands/register.ts
+open-period-report	更好的仓库：生成变动旬报（上/中/下旬小结）	01-更好的仓库/src/commands/register.ts
+open-reading-calendar	更好的仓库：打开读书日历（左侧栏）	01-更好的仓库/src/commands/register.ts
+open-reading-profile	更好的仓库：打开阅读画像	01-更好的仓库/src/commands/register.ts
+open-repo-diff	更好的仓库：打开仓库级变动列表（Diff 总览）	01-更好的仓库/src/commands/register.ts
+open-staging-view	更好的仓库：打开 增量导出 · 暂存区 视图	01-更好的仓库/src/commands/register.ts
+open-sync-refs	更好的仓库：打开同步块管理（全库块引用 · 断链扫描）	01-更好的仓库/src/commands/register.ts
+open-tag-tree	更好的仓库：打开标签树浏览器（左侧栏）	01-更好的仓库/src/commands/register.ts
+open-task-board	打开最近 7 天任务视图	03-超级大纲/src/commands.ts
+open-task-center	更好的仓库：打开全局中枢（全局待办 + 三插件概览）	01-更好的仓库/src/commands/register.ts
+open-time-travel	更好的仓库：时间旅行（预览/导出/还原整库到某日）	01-更好的仓库/src/commands/register.ts
+open-today-panel	更好的仓库：今天（此刻该干什么）	01-更好的仓库/src/main.ts
+open-toolbox	打开超级大纲：功能导航（大纲工具箱）	03-超级大纲/src/commands.ts
+organize-current-file	更好的仓库：为当前笔记分配编号	01-更好的仓库/src/commands/register.ts
+organize-undo	更好的仓库：撤销上次整理	01-更好的仓库/src/commands/register.ts
+outline-backfill-entries	更好的仓库：补录大纲条目（按真实写作日，先预览）	01-更好的仓库/src/commands/register.ts
+outline-evolution	演化史 · 当前笔记	03-超级大纲/src/commands.ts
+period-report	变动旬报	01-更好的仓库/src/ui/modal-catalog.ts
+permanent_1	永久冰封	02-高亮块/src/components/MemoryEcoView/index.tsx
+pop10	繁荣社区	02-高亮块/src/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+pop5	初具规模	02-高亮块/src/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+probe-layout	超级大纲：布局自检（线框标注卡片区并记录实测值）	03-超级大纲/src/main.ts
+process-10	勤快采集	02-高亮块/src/components/field-manor/panelsShared.tsx
+process-50	田野大师	02-高亮块/src/components/field-manor/panelsShared.tsx
+quick-outline-search	快速搜索大纲（全库即时）	03-超级大纲/src/commands.ts
+quick-task-from-selection	更好的仓库：把选中文本转成待办（带今天日期）	01-更好的仓库/src/commands/register.ts
+quick-task-insert	更好的仓库：插入待办（带今天日期）	01-更好的仓库/src/commands/register.ts
+quick-task-new	更好的仓库：新建任务（可选到期日）	01-更好的仓库/src/commands/register.ts
+rebuild-baseline	更好的仓库：重建基线快照（重新扫描所有文件）	01-更好的仓库/src/commands/register.ts
+rebuild-heading-index	重建大纲索引	03-超级大纲/src/commands.ts
+reconcile-reading-progress	更好的仓库：校准阅读进度（按标记实际位置重算）	01-更好的仓库/src/commands/register.ts
+rediscover_fruit	故地重游	02-高亮块/src/components/MemoryEcoView/index.tsx
+refactor-outline-view	更好的仓库：笔记重构 · 大纲选择	01-更好的仓库/src/commands/register.ts
+refactor-route-split	更好的仓库：摘录自动分流（当前文档）	01-更好的仓库/src/commands/register.ts
+refactor-route-subsplit	更好的仓库：就当前文件做二级分流（子主题）	01-更好的仓库/src/commands/register.ts
+refactor-route-undo	更好的仓库：撤销上次摘录分流	01-更好的仓库/src/commands/register.ts
+refresh-changelog	更好的仓库：刷新变动数据	01-更好的仓库/src/commands/register.ts
+remove-outline-toc	删除大纲目录（TOC）	03-超级大纲/src/commands.ts
+repair-frontmatter	更好的仓库：体检并修复 Frontmatter（本地化日期 / 空 {} 根节点）	01-更好的仓库/src/commands/register.ts
+replace	批量替换	01-更好的仓库/src/ui/modal-catalog.ts
+replace-in-doc	文档内批量替换	03-超级大纲/src/commands.ts
+replace-in-files	跨文件批量替换	03-超级大纲/src/commands.ts
+repo-diff	仓库级变动对比	01-更好的仓库/src/ui/modal-catalog.ts
+rescan-cross-doc-baselines	更好的仓库：重新扫描跨文档基准（全库，带进度）	01-更好的仓库/src/main.ts
+roam	随机漫游笔记	01-更好的仓库/src/ui/modal-catalog.ts
+roam-config	更好的仓库：随机漫游笔记 · 设置范围	01-更好的仓库/src/commands/roam.ts
+roam-random-note	更好的仓库：随机漫游笔记（直接打开一篇）	01-更好的仓库/src/commands/roam.ts
+scan-all-duplicates	全库体检：扫描全部重复标题	03-超级大纲/src/commands.ts
+search-heading-duplicate	搜索大纲是否重复（手动查询）	03-超级大纲/src/commands.ts
+serendipity_link	奇妙联结	02-高亮块/src/components/MemoryEcoView/index.tsx
+shallow	浅冻	02-高亮块/src/components/MemoryEcoView/PermafrostZone.tsx
+show-all-duplicates	生成重复大纲报告	03-超级大纲/src/commands.ts
+show-doc-banner	显示当前文档内重复提醒横幅	03-超级大纲/src/commands.ts
+split-merge-note	更好的仓库：笔记重构（按当前位置）	01-更好的仓库/src/commands/note-refactor.ts
+surface	手动冻结	02-高亮块/src/components/MemoryEcoView/PermafrostZone.tsx
+swamp	🫧 沼泽	02-高亮块/src/components/MemoryEcoView/AchievementsPanel.tsx
+tag-heading-time	给当前大纲打时间标记（悬浮大纲里显示）	03-超级大纲/src/commands.ts
+templates:insert-current-date	更多标题等级	03-超级大纲/src/editor-toolbar-core.ts
+thaw_3	破冰者	02-高亮块/src/components/MemoryEcoView/index.tsx
+theme-5	主题管家	02-高亮块/src/components/field-manor/panelsShared.tsx
+time-travel	时间旅行	01-更好的仓库/src/ui/modal-catalog.ts
+time-travel-doc	更好的仓库：时间旅行：本文档（按行回溯新增内容）	01-更好的仓库/src/commands/register.ts
+toggle-doc-dup-highlight	更好的仓库：开 / 关 编辑器内重复片段高亮	01-更好的仓库/src/commands/register.ts
+toggle-doc-strikethrough	更好的仓库：给选中内容加 / 去 文档删除线	01-更好的仓库/src/main.ts
+toggle-doc-underline	更好的仓库：给选中内容加 / 去 文档划线	01-更好的仓库/src/main.ts
+toggle-editor-toolbar	编辑工具栏：收起 / 展开	03-超级大纲/src/commands.ts
+toggle-floating-toc	显示/隐藏悬浮大纲	03-超级大纲/src/commands.ts
+toggle-folder-book	收藏/取消收藏当前文件夹为一本书	03-超级大纲/src/commands.ts
+toggle-heading-bookmark	收藏/取消收藏当前大纲	03-超级大纲/src/commands.ts
+tool-cornell	康奈尔笔记	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-feynman	费曼技巧	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-first-principles	第一性原理	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-memory-palace	记忆宫殿	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-pareto	帕累托(80/20)	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-pyramid	金字塔原理	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-spaced	间隔重复	02-高亮块/src/components/MemoryEcoView/index.tsx
+tool-zettel	卡片盒(Zettelkasten)	02-高亮块/src/components/MemoryEcoView/index.tsx
+tree_planter	种树达人	02-高亮块/src/components/MemoryEcoView/index.tsx
+undo-last-action	撤销上一步操作（忽略/合并/替换/收藏）	03-超级大纲/src/commands.ts
+undo-last-export-batch	更好的仓库：撤销上次导出批次写入（写进笔记的那个字段）	01-更好的仓库/src/commands/register.ts
+undo-last-format-normalize	更好的仓库：撤销上次格式归一（整批还原）	01-更好的仓库/src/commands/register.ts
+undo-last-merge	撤销上一次合并（恢复到合并前）	03-超级大纲/src/commands.ts
+undo-last-outline-capture	更好的仓库：撤销上次大纲收录（自动收录的条目）	01-更好的仓库/src/commands/register.ts
+undo-last-outline-domain-insert	更好的仓库：撤销上次插入大纲领域	01-更好的仓库/src/commands/register.ts
+undo-lint	更好的仓库：撤销上一次排版整理	01-更好的仓库/src/commands/register.ts
+view-usage-frequency	更好的仓库：查看使用频次	01-更好的仓库/src/main.ts
+view-usage-log	查看使用频次（近 4 周我点过哪些入口）	03-超级大纲/src/commands.ts
+volcano	🔥 火山	02-高亮块/src/components/MemoryEcoView/AchievementsPanel.tsx
+volcano_erupt	知识爆发	02-高亮块/src/components/MemoryEcoView/index.tsx
+wild	野生灌木丛	02-高亮块/src/components/MemoryEcoView/index.tsx
+
+### 注册调用文件
+-- registerEditorExtension (12)
+   01-更好的仓库/src/main.ts
+   01-更好的仓库/src/ui/anchor-guard.ts
+   01-更好的仓库/src/ui/block-ref-inline.ts
+   01-更好的仓库/src/ui/change-ruler.ts
+   01-更好的仓库/src/ui/cross-doc.ts
+   01-更好的仓库/src/ui/doc-dup-decor.ts
+   01-更好的仓库/src/ui/editor-diff.ts
+   01-更好的仓库/src/ui/fragment-badge.ts
+   01-更好的仓库/src/ui/time-travel.ts
+   03-超级大纲/src/flash-highlight.ts
+   03-超级大纲/src/main.ts
+   03-超级大纲/src/tests/index.ts
+-- registerMarkdownPostProcessor (4)
+   01-更好的仓库/src/ui/block-ref-inline.ts
+   02-高亮块/src/components/MarkdownProcessors.ts
+   02-高亮块/之前的代码文件/main.js
+   03-超级大纲/src/main.ts
+-- registerEditorSuggest (1)
+   01-更好的仓库/src/main.ts
+-- editorMenu (3)
+   01-更好的仓库/src/main.ts
+   02-高亮块/diff插件/main.js
+   03-超级大纲/src/main.ts
+-- addRibbonIcon (5)
+   01-更好的仓库/src/main.ts
+   02-高亮块/diff插件/main.js
+   02-高亮块/src/main.tsx
+   02-高亮块/之前的代码文件/main.js
+   03-超级大纲/src/main.ts
+-- addStatusBarItem (4)
+   01-更好的仓库/src/main.ts
+   01-更好的仓库/src/ui/doc-dup-decor.ts
+   02-高亮块/diff插件/main.js
+   03-超级大纲/src/main.ts
+-- registerHoverLinkSource (0)
+-- registerMarkdownCodeBlockProcessor (0)

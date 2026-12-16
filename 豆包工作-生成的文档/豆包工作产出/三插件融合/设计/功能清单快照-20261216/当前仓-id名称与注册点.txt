@@ -1,0 +1,296 @@
+### ID+中文名 总数: 249
+active	活力四射	src/modules/knowledge/ports/02/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+add-selection-to-saved-phrase	更好的仓库：把选中的文本加入待查片段（找重复片段）	src/modules/changelog/actions.ts
+all	🏆 全部	src/modules/knowledge/ports/02/components/MemoryEcoView/AchievementsPanel.tsx
+archive-10	旧料管家	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+asset-5	合成工匠	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+assign-numbering-cascade	更好的仓库：分配编号（级联补齐父目录）	src/modules/changelog/organize-commands.ts
+audit-log	操作审计日志	src/core/views/function-menu-catalog.ts
+auto-organize	自动分类与编号	src/core/views/function-menu-catalog.ts
+batch-reading-status	批量切换阅读状态	src/core/views/function-menu-catalog.ts
+batch-switch-reading-status	更好的仓库：批量切换阅读状态	src/modules/changelog/curation-commands.ts
+block-edit-current	更好的仓库：块编辑 · 当前块…	src/modules/changelog/block-commands.ts
+block-ops-current	更好的仓库：块操作 · 当前块…	src/modules/changelog/block-commands.ts
+bookmark	书签	src/modules/changelog/ports/01/core/channel-model.ts
+bottom	永冻	src/modules/knowledge/ports/02/components/MemoryEcoView/PermafrostZone.tsx
+bulk-props-current-file	更好的仓库：批量添加属性/标签（仅当前打开的笔记）	src/modules/changelog/modal-commands.ts
+bulk-props-current-folder	更好的仓库：批量添加属性/标签（当前文件所在文件夹）	src/modules/changelog/modal-commands.ts
+bulk-props-file	批量属性/标签·当前笔记	src/core/views/function-menu-catalog.ts
+bulk-props-folder	批量属性/标签·当前文件夹	src/core/views/function-menu-catalog.ts
+bulk-props-undo	更好的仓库：撤销上次批量操作（可连按，逐批回退）	src/modules/changelog/modal-commands.ts
+cancel-cross-doc-scan	跨文档基准：取消扫描	src/modules/changelog/index.ts
+change-legend	更好的仓库：变更高亮 · 图例与帮助	src/modules/changelog/backend-commands.ts
+change-ruler-clear-bookmarks	更好的仓库：总览条 · 清除本文全部书签	src/modules/changelog/change-ruler-commands.ts
+change-ruler-clear-search	更好的仓库：总览条 · 清除搜索命中标记	src/modules/changelog/change-ruler-commands.ts
+change-ruler-diagnose	更好的仓库：变更总览条：诊断为什么没有色块	src/modules/changelog/change-ruler-commands.ts
+change-ruler-mark-selection	更好的仓库：总览条 · 把选中内容标为搜索命中	src/modules/changelog/change-ruler-commands.ts
+change-ruler-open-list	更好的仓库：变更总览条：打开本文变更清单	src/modules/changelog/change-ruler-commands.ts
+change-ruler-pin-nav	更好的仓库：变更导航：钉住 / 取消钉住浮条（保持显示）	src/modules/changelog/change-ruler-commands.ts
+change-ruler-toggle-bookmark	更好的仓库：总览条 · 书签（在光标行添加 / 移除）	src/modules/changelog/change-ruler-commands.ts
+changelog-log	变动日志	src/core/views/function-menu-catalog.ts
+channel-next	更好的仓库：频道 · 下一个频道	src/modules/changelog/actions.ts
+channel-prev	更好的仓库：频道 · 上一个频道	src/modules/changelog/actions.ts
+check-stale	检查陈旧笔记	src/core/views/function-menu-catalog.ts
+check-stale-notes	更好的仓库：检查陈旧笔记	src/modules/changelog/backend-commands.ts
+chronicle-stats	更好的仓库：查看编年史统计	src/modules/changelog/misc-commands.ts
+clean-anomalous-props	更好的仓库：清理异常属性（过长 / 含标点 / 疑似自动生成 / 只出现一次）	src/modules/changelog/diagnostic-commands.ts
+clean-anomalous-tags	更好的仓库：清理异常标签（过长 / 含标点 / 只出现一次）	src/modules/changelog/diagnostic-commands.ts
+clean-backups	清理冗余备份	src/core/views/function-menu-catalog.ts
+clean-redundant-backups	更好的仓库：清理冗余备份	src/modules/changelog/backend-commands.ts
+clear-cache	清缓存	src/core/views/function-menu-catalog.ts
+clear-time-travel-markers	更好的仓库：清除时间旅行时间戳	src/modules/changelog/modal-commands.ts
+complete_set	主题专家	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+completion-manual	更好的仓库：手动唤起补全	src/modules/changelog/curation-commands.ts
+copy-diagnostics-bundle	更好的仓库：复制诊断包（报障用）	src/modules/changelog/diagnostic-commands.ts
+copy-repo-digest	更好的仓库：复制仓库脉搏摘要（本月仓库变化一句话）	src/modules/changelog/backend-commands.ts
+create-capture-note	更好的仓库：新建收件箱文档（今日）	src/modules/changelog/actions.ts
+create-capture-note-titled	更好的仓库：新建收件箱文档（指定标题）	src/modules/changelog/curation-commands.ts
+daily-report	变动日报	src/core/views/function-menu-catalog.ts
+daily_streak_7	连续一周	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+debug-explorer-decor	更好的仓库：诊断：文件浏览器装饰（写 explorer-debug.json）	src/modules/changelog/misc-commands.ts
+decompose_5	养分循环	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+deep	深冻	src/modules/knowledge/ports/02/components/MemoryEcoView/PermafrostZone.tsx
+delete-strikethrough-content	更好的仓库：删除当前文档内被删除线标记的内容	src/modules/changelog/editor-commands.ts
+detect-duplicate-files	更好的仓库：检测重复/相似文件	src/modules/changelog/backend-commands.ts
+detect-duplicates	检测重复/相似文件	src/core/views/function-menu-catalog.ts
+diagnose-view-switcher	诊断视图切换条（已开视图是否都挂上）	src/main.ts
+discover_wild	荒野探索	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+domain-variants	更好的仓库：领域变体体检（只写词表别名，正文不动）	src/modules/changelog/organize-commands.ts
+error-log	错误与运行日志	src/core/views/function-menu-catalog.ts
+excel3	精英荟萃	src/modules/knowledge/ports/02/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+explorer	🧭 探索	src/modules/knowledge/ports/02/components/MemoryEcoView/AchievementsPanel.tsx
+export-changelog	更好的仓库：导出变动文档（Markdown）	src/modules/changelog/backend-commands.ts
+export-changelog-zip	更好的仓库：导出变动文档（ZIP，按日期区间）	src/modules/changelog/backend-commands.ts
+export-incremental-staging	更好的仓库：增量导出（暂存区）	src/modules/changelog/backend-commands.ts
+export-staging	增量导出（暂存区）	src/core/views/function-menu-catalog.ts
+export-zip	导出变动文档（ZIP）	src/core/views/function-menu-catalog.ts
+field-manor-open	打开 · 大河田野	src/modules/knowledge/commands.ts
+file-history	文件版本历史	src/core/views/function-menu-catalog.ts
+first-asset	首件资产	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+first-mood	初记心情	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+first_review	初次浇灌	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+forest	🌳 森林	src/modules/knowledge/ports/02/components/MemoryEcoView/AchievementsPanel.tsx
+format-normalize	更好的仓库：格式归一（先预览再批量改）	src/modules/changelog/curation-commands.ts
+freeze_10	冰封记忆	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+full-diagnostic	全量体检（逐个打开视图）	src/core/views/function-menu-catalog.ts
+glacier	❄️ 冰川	src/modules/knowledge/ports/02/components/MemoryEcoView/AchievementsPanel.tsx
+harvest_5	果实丰收	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+health70	心情舒畅	src/modules/knowledge/ports/02/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+health80	幸福社区	src/modules/knowledge/ports/02/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+highlight-blocks-add	采集 · 新建高亮块	src/modules/knowledge/commands.ts
+highlight-blocks-check-and-fix-current	整理 · 检查并修复当前文档	src/modules/knowledge/commands.ts
+highlight-blocks-clean-dirty	维护 · 修复脏数据	src/modules/knowledge/commands.ts
+highlight-blocks-clean-metadata	维护 · 清理旧动态元数据	src/modules/knowledge/commands.ts
+highlight-blocks-cleanup-ghosts	维护 · 清理幽灵块	src/modules/knowledge/commands.ts
+highlight-blocks-collect-inbox	整理 · 未分配归入收件箱	src/modules/knowledge/commands.ts
+highlight-blocks-data-maintenance	整理 · 数据维护	src/modules/knowledge/commands.ts
+highlight-blocks-diagnostics	维护 · 诊断与错误日志	src/modules/knowledge/commands.ts
+highlight-blocks-export	导出 · 高亮块	src/modules/knowledge/commands.ts
+highlight-blocks-export-doc-full	导出 · 当前全文	src/modules/knowledge/commands.ts
+highlight-blocks-export-snapshot	导出 · 离线阅读包	src/modules/knowledge/commands.ts
+highlight-blocks-fix-anchor-spacing	维护 · 补锚点后的空行	src/modules/knowledge/commands.ts
+highlight-blocks-fix-defective	维护 · 补缺陷块锚点	src/modules/knowledge/commands.ts
+highlight-blocks-focus-search	采集 · 聚焦搜索	src/modules/knowledge/commands.ts
+highlight-blocks-format-audit	维护 · 格式体检（只读）	src/modules/knowledge/commands.ts
+highlight-blocks-insert-draft-idea	采集 · 追加写作草稿	src/modules/knowledge/commands.ts
+highlight-blocks-mark-start	采集 · 多段选择（标记 / 完成）	src/modules/knowledge/commands.ts
+highlight-blocks-merge-app-usage	整理 · 合并 App 使用记录	src/modules/knowledge/commands.ts
+highlight-blocks-migrate-tags	整理 · 迁移旧标签到文档	src/modules/knowledge/commands.ts
+highlight-blocks-open	打开 · 今日工作台	src/modules/knowledge/commands.ts
+highlight-blocks-open-browse	打开 · 浏览视图	src/modules/knowledge/commands.ts
+highlight-blocks-open-friend	打开 · 笔记管家	src/modules/knowledge/commands.ts
+highlight-blocks-open-frontline	复习 · 今日战线	src/modules/knowledge/commands.ts
+highlight-blocks-open-growth-trajectory	打开 · 时光档案	src/modules/knowledge/commands.ts
+highlight-blocks-open-health-center	打开 · 小镇居民	src/modules/knowledge/commands.ts
+highlight-blocks-open-inbox	采集 · 收件箱	src/modules/knowledge/commands.ts
+highlight-blocks-open-memoria	打开 · 闪念灵感	src/modules/knowledge/commands.ts
+highlight-blocks-open-mine	复习 · 矿脉（值得摘的段落）	src/modules/knowledge/commands.ts
+highlight-blocks-open-recycle-bin	打开 · 回收站	src/modules/knowledge/commands.ts
+highlight-blocks-open-reference	打开 · 引用管理	src/modules/knowledge/commands.ts
+highlight-blocks-open-reply-draft	整理 · 回复草稿	src/modules/knowledge/commands.ts
+highlight-blocks-open-review	复习 · 今日回顾（Flomo）	src/modules/knowledge/commands.ts
+highlight-blocks-open-starmap	复习 · 星图	src/modules/knowledge/commands.ts
+highlight-blocks-open-stats	打开 · 统计报告	src/modules/knowledge/commands.ts
+highlight-blocks-open-stream-strata	复习 · 溪流与地层	src/modules/knowledge/commands.ts
+highlight-blocks-open-topography	打开 · 我的用户画像	src/modules/knowledge/commands.ts
+highlight-blocks-open-view-switcher	切换 · 主视图	src/modules/knowledge/commands.ts
+highlight-blocks-open-writing-desk	打开 · 写作台	src/modules/knowledge/commands.ts
+highlight-blocks-pos-diag	维护 · 定位诊断统计	src/modules/knowledge/commands.ts
+highlight-blocks-quick-capture	采集 · 快速采集到收件箱	src/modules/knowledge/commands.ts
+highlight-blocks-quick-note	采集 · 快速记闪念	src/modules/knowledge/commands.ts
+highlight-blocks-refresh	维护 · 刷新当前缓存	src/modules/knowledge/commands.ts
+highlight-blocks-rescan-all	维护 · 重新扫描全库	src/modules/knowledge/commands.ts
+highlight-blocks-selfcheck	维护 · 全面自检	src/modules/knowledge/commands.ts
+highlight-blocks-show-usage	维护 · 使用频次	src/modules/knowledge/commands.ts
+highlight-blocks-tag-management	整理 · 标签治理	src/modules/knowledge/commands.ts
+highlight-blocks-toggle-lighthouse	切换 · 灯塔侧栏	src/modules/knowledge/commands.ts
+highlight-blocks-toggle-sidebar	切换 · 侧边栏	src/modules/knowledge/commands.ts
+index-health-check	更好的仓库：索引体检（检查自愈状态与冗余备份）	src/modules/changelog/backend-commands.ts
+insert-outline-domain	更好的仓库：插入大纲领域（先搜已有，再决定新建）	src/modules/changelog/organize-commands.ts
+jump-last-read	跳到上次阅读位置	src/core/views/function-menu-catalog.ts
+jump-to-last-read	更好的仓库：跳到上次阅读位置	src/modules/changelog/actions.ts
+jump-to-next-change	更好的仓库：跳转到下一处改动	src/modules/changelog/change-ruler-commands.ts
+jump-to-prev-change	更好的仓库：跳转到上一处改动	src/modules/changelog/change-ruler-commands.ts
+lint-current-note	更好的仓库：排版整理当前笔记	src/modules/changelog/index.ts
+linter	排版整理（空行 / 修改时间属性）	src/core/views/function-menu-catalog.ts
+mark-cross-doc-baseline	跨文档基准：标记选中文字并扫描全库	src/modules/changelog/index.ts
+mark-progress	标记阅读进度	src/core/views/function-menu-catalog.ts
+mark-reading-progress	更好的仓库：标记阅读进度（插入阅读到）	src/modules/changelog/actions.ts
+master_10	知识园丁	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+memory-eco-open	复习 · 记忆生态（FSRS）	src/modules/knowledge/commands.ts
+mid	中冻	src/modules/knowledge/ports/02/components/MemoryEcoView/PermafrostZone.tsx
+monument	冻土纪念碑	src/modules/knowledge/ports/02/components/MemoryEcoView/PermafrostZone.tsx
+mood-streak-7	心情七连	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+new-numbered-folder-here	更好的仓库：在此新建编号文件夹	src/modules/changelog/organize-commands.ts
+new-numbered-note-current	更好的仓库：在当前位置新建编号笔记（向上追溯）	src/modules/changelog/editor-commands.ts
+new-numbered-note-here	更好的仓库：在此新建编号笔记	src/modules/changelog/organize-commands.ts
+note-health	笔记体检（格式校正 + 元数据）	src/core/views/function-menu-catalog.ts
+note-refactor	笔记重构：拆分/合并/移动	src/core/views/function-menu-catalog.ts
+open-advanced-search	更好的仓库：打开高级搜索（正文 / 同段 / 同行 + 复制）	src/modules/changelog/commands.ts
+open-audit-log	更好的仓库：查看操作审计日志	src/modules/changelog/backend-commands.ts
+open-bookshelf	更好的仓库：打开仓库书架（整理视图）	src/modules/changelog/commands.ts
+open-calendar	更好的仓库：打开变动日历（月/年热力视图）	src/modules/changelog/commands.ts
+open-capture-inbox	更好的仓库：打开收件箱（待分流）	src/modules/changelog/commands.ts
+open-card-workspace	更好的仓库：打开卡片工作台（左侧栏）	src/modules/changelog/commands.ts
+open-card-workspace-main	更好的仓库：打开卡片工作台（主区大面板）	src/modules/changelog/commands.ts
+open-changelog-dashboard	更好的仓库：打开 仓库仪表盘 看板	src/modules/changelog/commands.ts
+open-changelog-explorer	更好的仓库：打开变动浏览器（左侧栏）	src/modules/changelog/commands.ts
+open-changelog-log	更好的仓库：打开变动日志（每日变动记录）	src/modules/changelog/backend-commands.ts
+open-changelog-log-legacy	更好的仓库：打开变动日志（兼容旧热键）	src/modules/changelog/backend-commands.ts
+open-changelog-panel	更好的仓库：打开变动面板（右侧栏）	src/modules/changelog/commands.ts
+open-channel-view	更好的仓库：打开频道（选一个主题一条条刷）	src/modules/changelog/commands.ts
+open-cross-doc	更好的仓库：跨文档重复 · 手动基准（在「重复片段」视图里管理）	src/modules/changelog/commands.ts
+open-daily-report	更好的仓库：生成变动日报（今日小结）	src/modules/changelog/backend-commands.ts
+open-doc-dup	更好的仓库：重复片段（文档内 / 跨文档重复，可去重与引用化）	src/modules/changelog/commands.ts
+open-domain-summary	更好的仓库：大纲领域汇总（按领域看条目）	src/modules/changelog/organize-commands.ts
+open-error-log	更好的仓库：打开错误与运行日志	src/modules/changelog/backend-commands.ts
+open-file-history	更好的仓库：打开当前文件版本历史与 Diff	src/modules/changelog/backend-commands.ts
+open-function-menu	功能菜单（全部视图与模态入口）	src/main.ts
+open-home	更好的仓库：打开首页	src/modules/changelog/commands.ts
+open-incomplete-notes	更好的仓库：打开未完成笔记（右侧栏）	src/modules/changelog/commands.ts
+open-knowledge-map	更好的仓库：打开知识地图（分类可视化 · 领域生命周期）	src/modules/changelog/commands.ts
+open-linter	更好的仓库：排版整理（空行 / 修改时间属性）	src/modules/changelog/index.ts
+open-organize	更好的仓库：打开整理台（自动分类 / 顺位编号）	src/modules/changelog/organize-commands.ts
+open-outline-by-date	更好的仓库：打开时间跨文档大纲（右侧栏 · 按日期聚合的跨文件大纲）	src/modules/changelog/commands.ts
+open-period-report	更好的仓库：生成变动旬报（上/中/下旬小结）	src/modules/changelog/modal-commands.ts
+open-reading-calendar	更好的仓库：打开读书日历（左侧栏）	src/modules/changelog/commands.ts
+open-reading-profile	更好的仓库：打开阅读画像	src/modules/changelog/commands.ts
+open-repo-diff	更好的仓库：打开仓库级变动列表（Diff 总览）	src/modules/changelog/backend-commands.ts
+open-staging-view	更好的仓库：打开 增量导出 · 暂存区 视图	src/modules/changelog/commands.ts
+open-sync-refs	更好的仓库：打开同步块管理（全库块引用 · 断链扫描）	src/modules/changelog/commands.ts
+open-tag-tree	更好的仓库：打开标签树浏览器（左侧栏）	src/modules/changelog/commands.ts
+open-task-center	更好的仓库：打开全局中枢（全局待办 + 三插件概览）	src/modules/changelog/commands.ts
+open-time-travel	更好的仓库：时间旅行（预览/导出/还原整库到某日）	src/modules/changelog/modal-commands.ts
+open-today-panel	更好的仓库：今天（此刻该干什么）	src/modules/changelog/misc-commands.ts
+organize-current-file	更好的仓库：为当前笔记分配编号	src/modules/changelog/organize-commands.ts
+organize-undo	更好的仓库：撤销上次整理	src/modules/changelog/organize-commands.ts
+outline-backfill-entries	更好的仓库：补录大纲条目（按真实写作日，先预览）	src/modules/changelog/actions.ts
+period-report	变动旬报	src/core/views/function-menu-catalog.ts
+permanent_1	永久冰封	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+pop10	繁荣社区	src/modules/knowledge/ports/02/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+pop5	初具规模	src/modules/knowledge/ports/02/views/HealthCenterView/HealthReportView/components/CommunityDetailModal.tsx
+probe-layout	布局自检（线框标注）	src/core/views/function-menu-catalog.ts
+process-10	勤快采集	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+process-50	田野大师	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+quick-task-from-selection	更好的仓库：把选中文本转成待办（带今天日期）	src/modules/changelog/actions.ts
+quick-task-insert	更好的仓库：插入待办（带今天日期）	src/modules/changelog/actions.ts
+quick-task-new	更好的仓库：新建任务（可选到期日）	src/modules/changelog/misc-commands.ts
+rebuild-baseline	更好的仓库：重建基线快照（重新扫描所有文件）	src/modules/changelog/backend-commands.ts
+reconcile-reading-progress	更好的仓库：校准阅读进度（按标记实际位置重算）	src/modules/changelog/actions.ts
+rediscover_fruit	故地重游	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+refactor-outline-view	更好的仓库：笔记重构 · 大纲选择	src/modules/changelog/curation-commands.ts
+refactor-route-split	更好的仓库：摘录自动分流（当前文档）	src/modules/changelog/curation-commands.ts
+refactor-route-subsplit	更好的仓库：就当前文件做二级分流（子主题）	src/modules/changelog/curation-commands.ts
+refactor-route-undo	更好的仓库：撤销上次摘录分流	src/modules/changelog/curation-commands.ts
+refresh-changelog	更好的仓库：刷新变动数据	src/modules/changelog/actions.ts
+repair-frontmatter	Frontmatter 体检与修复	src/core/views/function-menu-catalog.ts
+repo-diff	仓库变动对比	src/core/views/function-menu-catalog.ts
+rescan-cross-doc-baselines	跨文档基准：重新扫描全库	src/modules/changelog/index.ts
+runtime-log	运行日志面板	src/core/views/function-menu-catalog.ts
+self-check	状态自检	src/core/views/function-menu-catalog.ts
+serendipity_link	奇妙联结	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+shallow	浅冻	src/modules/knowledge/ports/02/components/MemoryEcoView/PermafrostZone.tsx
+split-merge-note	更好的仓库：笔记重构（按当前位置）	src/modules/changelog/editor-commands.ts
+surface	手动冻结	src/modules/knowledge/ports/02/components/MemoryEcoView/PermafrostZone.tsx
+swamp	🫧 沼泽	src/modules/knowledge/ports/02/components/MemoryEcoView/AchievementsPanel.tsx
+switcher-diagnostic	切换条体检	src/core/views/function-menu-catalog.ts
+thaw_3	破冰者	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+theme-5	主题管家	src/modules/knowledge/ports/02/components/field-manor/panelsShared.tsx
+time-travel	时间旅行	src/core/views/function-menu-catalog.ts
+time-travel-doc	更好的仓库：时间旅行：本文档（按行回溯新增内容）	src/modules/changelog/modal-commands.ts
+toggle-doc-dup-highlight	更好的仓库：开 / 关 编辑器内重复片段高亮	src/modules/changelog/actions.ts
+toggle-doc-strikethrough	更好的仓库：给选中内容加 / 去 文档删除线	src/modules/changelog/editor-commands.ts
+toggle-doc-underline	更好的仓库：给选中内容加 / 去 文档划线	src/modules/changelog/editor-commands.ts
+tool-cornell	康奈尔笔记	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-feynman	费曼技巧	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-first-principles	第一性原理	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-memory-palace	记忆宫殿	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-pareto	帕累托(80/20)	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-pyramid	金字塔原理	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-spaced	间隔重复	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tool-zettel	卡片盒(Zettelkasten)	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+tree_planter	种树达人	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+undo-last-export-batch	更好的仓库：撤销上次导出批次写入（写进笔记的那个字段）	src/modules/changelog/actions.ts
+undo-last-format-normalize	更好的仓库：撤销上次格式归一（整批还原）	src/modules/changelog/curation-commands.ts
+undo-last-outline-capture	更好的仓库：撤销上次大纲收录（自动收录的条目）	src/modules/changelog/misc-commands.ts
+undo-last-outline-domain-insert	更好的仓库：撤销上次插入大纲领域	src/modules/changelog/organize-commands.ts
+undo-lint	更好的仓库：撤销上一次排版整理	src/modules/changelog/index.ts
+view-usage-frequency	更好的仓库：查看使用频次	src/modules/changelog/diagnostic-commands.ts
+volcano	🔥 火山	src/modules/knowledge/ports/02/components/MemoryEcoView/AchievementsPanel.tsx
+volcano_erupt	知识爆发	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+wild	野生灌木丛	src/modules/knowledge/ports/02/components/MemoryEcoView/index.tsx
+workbench-clear-cache	清缓存（只清可重建索引，保留用户数据）	src/main.ts
+workbench-create-highlight	创建高亮块	src/modules/knowledge/index.ts
+workbench-full-diagnostic	全量体检（逐个打开视图，约 1 分钟）	src/main.ts
+workbench-open-continuous-scroll	打开：变动长卷（仓库变动 · M2）	src/main.ts
+workbench-open-log	打开：错误与运行日志	src/main.ts
+workbench-open-word-count	打开：大纲字数	src/main.ts
+workbench-probe-layout	布局自检（线框标注当前视图并记录实测值）	src/main.ts
+workbench-self-check	状态自检（模块 / 视图 / 设置区 / 事件订阅）	src/main.ts
+workbench-view-nav	视图导航（三模块 / 分组 / 全部视图）	src/main.ts
+
+### 注册调用文件
+-- registerEditorExtension (14)
+   src/main.ts
+   src/modules/changelog/host/index.ts
+   src/modules/changelog/host/types.ts
+   src/modules/changelog/index.ts
+   src/modules/changelog/ports/01/ui/block-ref-inline.ts
+   src/modules/changelog/ports/01/ui/change-ruler.ts
+   src/modules/changelog/ports/01/ui/cross-doc.ts
+   src/modules/changelog/ports/01/ui/doc-dup-decor.ts
+   src/modules/changelog/ports/01/ui/fragment-badge.ts
+   src/modules/changelog/ports/01/ui/time-travel.ts
+   src/modules/changelog/public.ts
+   src/modules/outline/index.ts
+   src/modules/outline/ports/03/flash-highlight.ts
+   src/modules/outline/public.ts
+-- registerMarkdownPostProcessor (9)
+   src/main.ts
+   src/modules/changelog/host/index.ts
+   src/modules/changelog/host/types.ts
+   src/modules/changelog/ports/01/main.ts
+   src/modules/changelog/ports/01/ui/block-ref-inline.ts
+   src/modules/changelog/public.ts
+   src/modules/knowledge/host-render.ts
+   src/modules/knowledge/ports/02/components/MarkdownProcessors.ts
+   src/modules/knowledge/public.ts
+-- registerEditorSuggest (6)
+   src/main.ts
+   src/modules/changelog/host/index.ts
+   src/modules/changelog/host/types.ts
+   src/modules/changelog/index.ts
+   src/modules/changelog/ports/01/main.ts
+   src/modules/changelog/public.ts
+-- editorMenu (1)
+   src/modules/knowledge/index.ts
+-- addRibbonIcon (1)
+   src/main.ts
+-- addStatusBarItem (5)
+   src/main.ts
+   src/modules/changelog/host/index.ts
+   src/modules/changelog/host/types.ts
+   src/modules/changelog/ports/01/ui/doc-dup-decor.ts
+   src/modules/changelog/public.ts
+-- registerHoverLinkSource (0)
+-- registerMarkdownCodeBlockProcessor (0)
