@@ -2174,7 +2174,7 @@
 	--obd-sp-4: 12px;
 	--obd-sp-5: 16px;
 	--obd-sp-6: 24px;
-	/* 字号语义阶：10 徽标/状态胶囊 · 11 字数来源等元信息 · 12 文档名/时间锚点标签 · 14 大纲阅读标题 */
+	/* 字号语义阶：10 徽标/状态胶囊 · 11 字数来源/单条时间等元信息 · 12 聚合簇时间等组级标签 · 14 文件组名与大纲标题 */
 	--obd-fs-badge: 10px;
 	--obd-fs-meta: 11px;
 	--obd-fs-label: 12px;
@@ -2215,7 +2215,9 @@
 	border: 1px solid var(--obd-line-card) !important;
 	border-radius: var(--obd-r-card) !important;
 	box-shadow: var(--obd-shadow-card) !important;
-	margin-bottom: var(--obd-sp-3);
+	/* 卡片是文件分组：12 间距让相邻文件卡在长列表里边界清楚，但不靠加大留白制造松散 */
+	margin-bottom: var(--obd-sp-4);
+	overflow: hidden;
 }
 .vc-obd-root .vc-obd-group .vc-obd-group-head .vc-obd-file-ico { display: none !important; }
 .vc-obd-root .vc-obd-group .vc-obd-group-head.is-card-head {
@@ -2223,24 +2225,29 @@
 	align-items: center !important;
 	gap: var(--obd-sp-3);
 	padding: var(--obd-sp-2) var(--obd-sp-4) !important;
-	/* 贯通发丝线把「文件头」与「大纲条目」切成两层，解决同名 H1 与文件名粘连难辨 */
+	/* 组头是一条浅底工具带：权重高于卡内条目，同时与内容区形成「容器头 / 正文」两层，
+	   解决文件名与同名 H1 同字号时无法区分的问题（不靠把文件名做小做灰）。 */
+	background: var(--obd-fill-badge) !important;
 	border-bottom: 1px solid var(--obd-line-divider);
+}
+.vc-obd-root .vc-obd-group .vc-obd-group-head.is-card-head:hover {
+	background: var(--obd-fill-hover) !important;
 }
 /* 折叠后卡体隐藏，头部分隔线转透明（保留 1px 占位，避免展开/收起抖动） */
 .vc-obd-root .vc-obd-group .vc-obd-group-head.is-card-head:has(+ .vc-obd-group-body.is-collapsed) {
 	border-bottom-color: transparent;
 }
 .vc-obd-root .vc-obd-group .vc-obd-group-body.is-card-body {
-	padding: var(--obd-sp-2) var(--obd-sp-4) var(--obd-sp-3) !important;
+	padding: var(--obd-sp-2) var(--obd-sp-4) var(--obd-sp-4) !important;
 }
-/* 文档名 = 容器标签：12 档 + 次级文字色，与卡内 14/600 深色大纲标题形成角色差；
-   字重保留 600 以维持「这是可折叠文件行」的可点感，不靠加大字号与正文抢主角。 */
+/* 文档名 = 文件分组标题：14/700，字重略高于卡内 H1（600），滚动时先识别文件边界；
+   与 H1 的角色差由头带、底线、.md、计数/＋ 与 H 胶囊共同承担。 */
 .vc-obd-root .vc-obd-group .vc-obd-group-name {
 	flex: 1 1 auto !important;
 	min-width: 0;
-	font-size: var(--obd-fs-label) !important;
-	font-weight: 600 !important;
-	color: var(--text-muted) !important;
+	font-size: var(--obd-fs-title) !important;
+	font-weight: 700 !important;
+	color: var(--text-normal) !important;
 	letter-spacing: 0.01em;
 	white-space: nowrap;
 	overflow: hidden;
@@ -2378,6 +2385,73 @@
 	color: var(--text-faint) !important;
 	text-decoration: line-through;
 	text-decoration-color: var(--obd-strike-danger);
+}
+
+/* ============================================================
+   OBD-V4.5 · 分组权重 + 单条时间流降噪（2026-12-16 真机走查）
+   数据现实：按时间模式大量是「一个时刻只有一条」，若每条都套
+   「时间 + N条·M篇 + 轴点 + 标题 + H/字数」三行簇头，会又松又碎，
+   且真正的聚合分组被重复头淹没。这里分两种节奏：
+   · 单条簇 = 连续时间流：时间降为行内轴属性（11/faint），隐藏无聚合
+     意义的计数胶囊，时间与标题首行并排（grid 两列），省掉一整行高度；
+   · 聚合簇（同刻多条 / 跨文件 .is-group）= 真分组：时间回到 12/700，
+     保留 N条·M篇 胶囊，簇间距加大到 16，滚动时能明确意识到进入一组。
+   日期级分区头（.vc-obd-tl-date）仍是最高时间分组，不在本段。
+   ============================================================ */
+
+/* —— 单条时刻：时间 | 条目 同一行 —— */
+.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) {
+	display: grid !important;
+	grid-template-columns: auto minmax(0, 1fr) !important;
+	column-gap: var(--obd-sp-3);
+	align-items: start !important;
+	margin-bottom: var(--obd-sp-2) !important;
+}
+.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-time {
+	grid-column: 1;
+	grid-row: 1;
+	align-self: start;
+	margin: 0 !important;
+	padding-top: var(--obd-sp-2) !important;
+	font-size: var(--obd-fs-meta) !important;
+	font-weight: 600 !important;
+	line-height: var(--obd-time-lh) !important;
+	color: var(--text-faint) !important;
+}
+.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-head {
+	display: none !important;
+}
+.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-body {
+	grid-column: 2;
+	grid-row: 1;
+	flex: none !important;
+	width: auto !important;
+	min-width: 0;
+}
+/* 轴点/竖线对齐右侧标题第一行中心（item 上内距 + 行高/点径推导，不写孤立像素） */
+.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-dot {
+	top: calc(var(--obd-sp-2) + (var(--obd-time-lh) - var(--obd-rail-dot)) / 2) !important;
+}
+.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child)::before {
+	top: calc(var(--obd-sp-2) + (var(--obd-time-lh) + var(--obd-rail-dot)) / 2) !important;
+	bottom: var(--obd-sp-2) !important;
+}
+
+/* —— 聚合簇：更大间隔 + 更强时间锚点，作为滚动中的分组边界 —— */
+.vc-obd-root .vc-obd-tl-row:has(.vc-obd-tl-list > .vc-obd-item + .vc-obd-item),
+.vc-obd-root .vc-obd-tl-row.is-group {
+	margin-bottom: var(--obd-sp-5) !important;
+}
+.vc-obd-root .vc-obd-tl-row:has(.vc-obd-tl-list > .vc-obd-item + .vc-obd-item) .vc-obd-tl-time,
+.vc-obd-root .vc-obd-tl-row.is-group .vc-obd-tl-time {
+	color: var(--text-normal) !important;
+	font-weight: 700 !important;
+}
+/* 聚合簇内条目维持舒适行距，不因为是一组就挤成字墙 */
+.vc-obd-root .vc-obd-tl-row:has(.vc-obd-tl-list > .vc-obd-item + .vc-obd-item) .vc-obd-tl-list .vc-obd-item,
+.vc-obd-root .vc-obd-tl-row.is-group .vc-obd-tl-list .vc-obd-item {
+	padding-top: var(--obd-sp-2) !important;
+	padding-bottom: var(--obd-sp-2) !important;
 }
 
 @media (max-width: 40em) {
