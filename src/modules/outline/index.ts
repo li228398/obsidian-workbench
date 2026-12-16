@@ -416,6 +416,34 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         "重复任务",
       );
 
+      // 迁移 P1a：能力已在、只差命令入口的动作（旧 commands.ts 转发目标）。
+      // 只接无需光标标题解析、不依赖未移植模态的；编辑器当前标题类（忽略/收藏/路标/TOC/
+      // 规范化/章节导出/文档内替换）留 P1b，整块 UI（工具栏/悬浮大纲/跨文件替换）留 P2。
+      const registerAction = services.editor?.registerCommand;
+      if (registerAction) {
+        const runGuarded = (id: string, fn: () => unknown): void => {
+          void Promise.resolve()
+            .then(fn)
+            .catch((error: unknown) => {
+              console.error(`[outline] 命令 ${id} 失败:`, error);
+              new Notice(`操作失败：${id}（详情见控制台）`);
+            });
+        };
+        const actions: ReadonlyArray<readonly [id: string, name: string, run: () => unknown]> = [
+          ["rebuild-heading-index", "重建大纲索引", () => host.rebuildIndex().then(() => new Notice("大纲索引已重建。"))],
+          ["show-all-duplicates", "生成重复大纲报告", () => host.showAllDuplicates()],
+          ["export-html-report", "导出 HTML 重复报告", () => host.exportHtmlReport()],
+          ["undo-last-merge", "撤销上一次合并（恢复到合并前）", () => host.mergeExporter.undoLastMerge()],
+          // 体检视图 onOpen 首次无结果会自动 scan；已有结果时保留滚动/勾选，强制重扫用视图内按钮。
+          ["check-link-health", "链接体检：标题链接（[[笔记#标题]] 锚点）", () => ctx.navigate.openView("link-checkup-view")],
+          ["check-meaningless-links", "链接体检：无意义链接（死链 / 页码 / 空文字）", () => ctx.navigate.openView("meaningless-link-view")],
+        ];
+        for (const [id, name, run] of actions) {
+          registerAction({ id, name, callback: () => runGuarded(id, run) });
+        }
+        ctx.log(`已补注册 ${actions.length} 个动作命令（迁移 P1a）`);
+      }
+
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建
       const started = Date.now();
       void services.headingIndex
