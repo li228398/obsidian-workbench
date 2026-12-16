@@ -9,6 +9,7 @@ import { BookEntryIgnoreStore } from "./ports/03/book-entry-ignores.ts";
 import { BookmarkStore } from "./ports/03/bookmark-store.ts";
 import { FolderBookStore } from "./ports/03/folder-books.ts";
 import type { LegacyAppPort, LegacyVaultAdapter } from "./legacy-bridge.ts";
+import type { ToolbarCommand } from "./ports/03/editor-toolbar-core.ts";
 
 export const OUTLINE_MODULE_ID = "outline" as const;
 
@@ -43,6 +44,28 @@ export interface OutlineEditorPort {
   }): void;
 }
 
+/**
+ * 编辑工具栏的设置面（迁移 P2-1）。模块用统一设置/状态桶实现，
+ * 装配根拿到后补上真 App 即可构造 EditorToolbarManager。
+ * 形状与旧 editor-toolbar 的 host.settings 对齐（少了本批未迁的 ShowProgress）。
+ */
+export interface EditorToolbarSettingsHost {
+  settings: {
+    editorToolbarEnabled: boolean;
+    editorToolbarCollapsed: boolean;
+    editorToolbarMobileVisible: boolean;
+    editorToolbarCommands: ToolbarCommand[];
+  };
+  saveSettings(): Promise<void>;
+}
+
+/** 装配根返回的工具栏句柄：设置翻转/切标签后刷新，卸载时移除 DOM 与 workspace 监听 */
+export interface EditorToolbarHandle {
+  refresh(): void;
+  toggle(): void;
+  destroy(): void;
+}
+
 /** 大纲模块需要的、由装配根造好再注入的服务 */
 export interface OutlineServices {
   /** 标题索引：03 全部视图的共同底料（重复检测、短书籍、看板都从它取标题） */
@@ -65,6 +88,12 @@ export interface OutlineServices {
    * 缺省时「管理书库」命令不注册。
    */
   openFolderBookManager?(): void;
+  /**
+   * 启动编辑工具栏（迁移 P2-1）。运行时依赖真 App 的 workspace/commands，
+   * 由装配根实现：new EditorToolbarManager(app, { app, ...host }) 并挂活动页监听。
+   * 缺省（单测/冒烟）时工具栏不注入，toggle 命令不注册。
+   */
+  startEditorToolbar?(host: EditorToolbarSettingsHost): EditorToolbarHandle;
   /** 需要 await 的初始化（收藏库要先读盘）。装配根 await 完再注册模块，
    *  否则面板首次打开会拿到空收藏夹且不再刷新 —— 它的 load() 不发通知。 */
   ready(): Promise<void>;
@@ -78,10 +107,14 @@ export function createOutlineServices(
   ui?: {
     /** 装配根用真 App 开书库模态；store 由本函数内部创建后回传，避免装配根回引服务自身 */
     openFolderBookManager?: (store: FolderBookStore) => void;
+    /** 装配根用真 App 启动编辑工具栏；设置读写由模块经 host 提供 */
+    startEditorToolbar?: (host: EditorToolbarSettingsHost) => EditorToolbarHandle;
   },
 ): OutlineServices {
   const bookmarkStore = new BookmarkStore(app, manifest);
   const folderBookStore = new FolderBookStore(app, manifest);
+  const openFolderBook = ui?.openFolderBookManager;
+  const startToolbar = ui?.startEditorToolbar;
   let loaded: Promise<void> | null = null;
 
   return {
@@ -131,8 +164,11 @@ export function createOutlineServices(
     // 两个库都是"读盘不发通知"的类型，必须一起 await 完再注册模块
     ready: () => (loaded ??= Promise.all([bookmarkStore.load(), folderBookStore.load()]).then(() => undefined)),
     ...(editor ? { editor } : {}),
-    ...(ui?.openFolderBookManager
-      ? { openFolderBookManager: () => ui.openFolderBookManager?.(folderBookStore) }
+    ...(openFolderBook
+      ? { openFolderBookManager: () => openFolderBook(folderBookStore) }
+      : {}),
+    ...(startToolbar
+      ? { startEditorToolbar: (host: EditorToolbarSettingsHost) => startToolbar(host) }
       : {}),
   };
 }

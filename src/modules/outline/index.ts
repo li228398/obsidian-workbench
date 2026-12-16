@@ -32,11 +32,14 @@ import { UndoStack } from "./ports/03/undo-stack.ts";
 import { buildWaypointLine, insertLineAfter } from "./ports/03/reading-waypoint.ts";
 import type { HeadingInfo } from "./ports/03/types.ts";
 import type { HeadingBookmark } from "./ports/03/bookmark-store.ts";
-import type { OutlineServices } from "./public.ts";
+import type { EditorToolbarHandle, EditorToolbarSettingsHost, OutlineServices } from "./public.ts";
+import { sanitizeToolbarCommands } from "./ports/03/editor-toolbar-core.ts";
 
 let disposers: Array<() => void> = [];
 /** 重复标题装饰的实例（模块级：忽略状态变化后要就地 refresh，见 openDuplicateLineMenu） */
 let duplicateMark: DuplicateHeadingMark | null = null;
+/** 编辑工具栏句柄（迁移 P2-1）：卸载时移除已注入条带与工作区监听 */
+let toolbarHandle: EditorToolbarHandle | null = null;
 /**
  * 全局撤销栈（M3-59）：目前只有「重命名标题」往里压。
  * 本类零 Obsidian 依赖、可单测，是原样搬入的 legacy `undo-stack.ts`。
@@ -663,6 +666,58 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         });
 
         ctx.log("已补注册编辑器/书库/撤销命令（迁移 P1b+P1c）");
+      }
+
+      // P2-1 编辑工具栏：只挂 Markdown 笔记页。开关/折叠/移动端可见/命令序列都属于
+      // 「界面状态」，走 state 桶而不是设置注册表；自定义排序面板在 P2-1b 再接。
+      if (services.startEditorToolbar) {
+        const toolbarWrites = new Set<Promise<void>>();
+        const rememberWrite = (p: Promise<void>): void => {
+          toolbarWrites.add(p);
+          p.catch(() => undefined).finally(() => toolbarWrites.delete(p));
+        };
+        const toolbarHost: EditorToolbarSettingsHost = {
+          settings: {
+            get editorToolbarEnabled() {
+              return ctx.settings.state.get<boolean>("toolbar-enabled", true);
+            },
+            set editorToolbarEnabled(v) {
+              rememberWrite(ctx.settings.state.set("toolbar-enabled", v));
+            },
+            get editorToolbarCollapsed() {
+              return ctx.settings.state.get<boolean>("toolbar-collapsed", false);
+            },
+            set editorToolbarCollapsed(v) {
+              rememberWrite(ctx.settings.state.set("toolbar-collapsed", v));
+            },
+            get editorToolbarMobileVisible() {
+              return ctx.settings.state.get<boolean>("toolbar-mobile-visible", true);
+            },
+            set editorToolbarMobileVisible(v) {
+              rememberWrite(ctx.settings.state.set("toolbar-mobile-visible", v));
+            },
+            get editorToolbarCommands() {
+              return sanitizeToolbarCommands(ctx.settings.state.get<unknown>("toolbar-commands", []));
+            },
+            set editorToolbarCommands(commands) {
+              rememberWrite(ctx.settings.state.set("toolbar-commands", sanitizeToolbarCommands(commands)));
+            },
+          },
+          saveSettings: async () => {
+            await Promise.allSettled([...toolbarWrites]);
+          },
+        };
+        toolbarHandle = services.startEditorToolbar(toolbarHost);
+        disposers.push(() => {
+          toolbarHandle?.destroy();
+          toolbarHandle = null;
+        });
+        services.editor?.registerCommand?.({
+          id: "toggle-editor-toolbar",
+          name: "编辑工具栏：收起 / 展开",
+          callback: () => toolbarHandle?.toggle(),
+        });
+        ctx.log("编辑工具栏已挂载（迁移 P2-1）");
       }
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建

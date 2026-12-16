@@ -34,6 +34,7 @@ import { createChangelogAppPort } from "./modules/changelog/public.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
 import { FolderBookManagerModal } from "./modules/outline/ports/03/folder-book-manager-modal.ts";
+import { EditorToolbarManager } from "./modules/outline/ports/03/editor-toolbar.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
@@ -194,6 +195,24 @@ export default class WorkbenchPlugin extends Plugin {
         // 迁移 P1b：书库管理是 Obsidian Modal，必须用装配根的真 App 打开
         openFolderBookManager: (folderBookStore) => {
           new FolderBookManagerModal(this.app, folderBookStore).open();
+        },
+        // 迁移 P2-1：编辑工具栏依赖真 workspace/commands；设置面由模块经 host 提供。
+        // 模块卸载（开关 outline）时 offref + destroyAll，避免切标签后被事件重新挂回。
+        startEditorToolbar: (toolbarHost) => {
+          const manager = new EditorToolbarManager({ app: this.app, ...toolbarHost });
+          const refresh = (): void => manager.scheduleRefresh();
+          // 启动时 layout 可能未就绪：scheduleRefresh 自带 200/600/1500ms 补试；
+          // 之后切标签靠 active-leaf-change。本仓类型未声明 layout-ready，不强行挂。
+          const leafRef = this.app.workspace.on("active-leaf-change", refresh);
+          manager.scheduleRefresh();
+          return {
+            refresh,
+            toggle: () => manager.toggleCollapsed(),
+            destroy: () => {
+              this.app.workspace.offref(leafRef);
+              manager.destroyAll();
+            },
+          };
         },
       });
       // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹

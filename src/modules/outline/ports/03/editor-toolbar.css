@@ -1,0 +1,103 @@
+/* 编辑工具栏（editor-toolbar.ts）：只挂 Markdown 笔记页标题栏下方。
+   视觉口径：透明次按钮 + 图标/短文案，悬浮才给中性叠加面；间距走 wb 栅格，颜色走 wb 槽。
+   少量 !important 仅用于压过 Obsidian 原生 button:not(.mod-cta) 基线，不用于自有规则互搏。 */
+
+.hdd-editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-hair-2);
+    min-height: 34px;
+    padding: var(--wb-hair-2) var(--wb-sp-2);
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--wb-c-surface);
+    border-bottom: 1px solid var(--wb-c-line);
+    scrollbar-width: thin;
+    pointer-events: auto;
+    position: relative;
+    z-index: 5;
+}
+
+.hdd-editor-toolbar::-webkit-scrollbar {
+    height: 4px;
+}
+
+.hdd-editor-toolbar::-webkit-scrollbar-thumb {
+    background: var(--wb-c-line);
+    border-radius: var(--radius-s);
+}
+
+.hdd-editor-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wb-hair-2);
+    flex: 0 0 auto;
+    height: 28px !important;
+    min-width: 28px;
+    padding: 0 var(--wb-sp-2) !important;
+    margin: 0 !important;
+    border: 1px solid transparent !important;
+    border-radius: var(--radius-s);
+    background: transparent !important;
+    color: var(--wb-c-ink-2) !important;
+    line-height: 1;
+    white-space: nowrap;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.hdd-editor-toolbar button svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+.hdd-editor-toolbar button:hover {
+    background: var(--background-modifier-hover) !important;
+    color: var(--wb-c-ink) !important;
+}
+
+.hdd-editor-toolbar button:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -2px;
+}
+
+.hdd-editor-toolbar button.is-disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+}
+
+.hdd-editor-toolbar.is-collapsed {
+    display: none !important;
+}
+
+/* 带子菜单的命令以胶囊形态提示可展开 */
+.hdd-toolbar-child {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wb-hair-2);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 1px var(--wb-sp-2);
+    border-radius: 999px;
+    background: var(--background-modifier-hover);
+    color: var(--wb-c-ink-2);
+    font-size: var(--font-ui-smaller);
+}
+
+@media (max-width: 640px) {
+    .hdd-editor-toolbar {
+        min-height: 44px;
+        padding: var(--wb-hair-2) var(--wb-sp-2);
+    }
+
+    .hdd-editor-toolbar button {
+        height: 36px !important;
+        min-width: 36px;
+    }
+}

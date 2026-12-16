@@ -187,7 +187,18 @@ const REWRITTEN = new Set([
  *     legacy 的 `findCommand('obsidian-highlight-blocks:...')` 永远查不到 → 右键「创建高亮块」恒灰。
  * 这两处都属于「装配差异」，不是业务判定改写。
  */
-const PATCHED = new Set(["01/backends/snapshot-backend.ts", "01/ui/block-actions.ts"]);
+const PATCHED = new Set([
+  "01/backends/snapshot-backend.ts",
+  "01/ui/block-actions.ts",
+  // 迁移 P2-1 编辑工具栏（2026-12-16）：挂载 / 渲染 / 命令执行 / 折叠等业务逻辑与 legacy 一致，
+  // 仅改合一后才成立的装配点——
+  //   ① overflow 撤销命令前缀 heading-duplicate-detector: → obsidian-workbench:；
+  //   ② 摘除指向「尚未迁移的快速搜索命令」和「旧插件设置 tab」的两个入口（目标在合一后不存在，
+  //      保留就是点了没反应的死按钮）；快速搜索随 P2 搜索块、设置入口随 P2-1b 排序面板迁回；
+  //   ③ 本批没有调用方的 ToolbarCommandPicker 与 ShowProgress 字段先摘除，随 P2-1b 管理面板一起恢复，
+  //      避免在只恢复默认工具条的版本里留下不可达代码。
+  "03/editor-toolbar.ts",
+]);
 
 /**
  * 字数口径统一（2026-12-15）：允许与 legacy 有差异，但差异**只许落在字数相关行**，
