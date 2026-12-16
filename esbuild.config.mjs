@@ -72,7 +72,9 @@ function sanitizeCss(src) {
 }
 
 function writeStyles() {
-  const banner = "/* 由 esbuild.config.mjs 生成，不要手改；改 src/**/ *.css 后重新构建 */\n";
+  // 注意：注释内禁止出现 `*/` 序列（如 glob `src/**/` 里的 `*/` 会被 CSS 解析器当作注释提前闭合，
+  // 曾导致文件头后第一个 :root 主令牌块被整体吞掉、所有 --wb-* 令牌在运行时失效）。用中文描述规避。
+  const banner = "/* 由 esbuild.config.mjs 生成，不要手改；修改 src 目录内的 .css 后重新构建 */\n";
   const issues = [];
   const css = cssParts
     .map((p) => {
