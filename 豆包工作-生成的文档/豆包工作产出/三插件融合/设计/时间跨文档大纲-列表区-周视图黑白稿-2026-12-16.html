@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时间跨文档大纲 · 列表区域 · 周视图黑白稿</title>
+<style>
+  :root {
+    --paper: #F1EFEA;      /* 发光屏校准：米白压暗，不纯白 */
+    --surface: #FAF8F3;    /* 浮起纸 */
+    --ink: #2B2E2A;        /* 墨 */
+    --ink2: #6E726B;       /* 次级墨 */
+    --ink3: #A0A49C;       /* 弱墨 */
+    --line: #D8D5CC;       /* 发丝线 */
+    --line-soft: #E7E4DC;  /* 软线 */
+    --accent: #588765;     /* 春青绿·发光屏压暗（不用 #5E8C7C） */
+    --accent-soft: #D9E5D2;
+    --accent-wash: #EDF3EC;
+    --sakura: #C89A96;     /* 樱粉·压暗，仅新增/提醒 */
+    --rail: #C6CDC2;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: #EAE7E0;
+    color: var(--ink);
+    padding: 40px 24px 64px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { margin-bottom: 28px; }
+  .kicker {
+    font-size: 12px; letter-spacing: .18em; color: var(--ink3);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  h1 { font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: .02em; }
+  .sub { margin-top: 8px; font-size: 13px; color: var(--ink2); max-width: 760px; line-height: 1.7; }
+  .stage {
+    display: grid; grid-template-columns: 400px 1fr; gap: 32px; align-items: start;
+  }
+  @media (max-width: 840px) { .stage { grid-template-columns: 1fr; } }
+
+  /* ── 列表区画布（模拟右侧栏 360–400px）── */
+  .viewport {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 14px 20px;
+    box-shadow: 0 1px 2px rgba(40,40,36,.06), 0 12px 32px -20px rgba(40,40,36,.28);
+    font-size: 13px;
+  }
+  .hint {
+    font-size: 11px; color: var(--ink3); line-height: 1.55;
+    padding: 0 2px 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: 2px;
+  }
+
+  /* 日层分区组：不是整圈卡，只有左点睛条 + 分区头 */
+  .day { position: relative; padding-left: 10px; }
+  .day + .day {
+    margin-top: 22px;                 /* 日间大留白 */
+    padding-top: 16px;
+    border-top: 1px solid var(--line); /* 日间分区线（较强） */
+  }
+  .day-head {
+    display: flex; align-items: baseline; gap: 7px;
+    padding: 6px 0 10px; position: relative;
+  }
+  .day-head::before {
+    content: ""; position: absolute; left: -10px; top: 4px; bottom: 6px;
+    width: 3px; border-radius: 2px; background: var(--accent);  /* 左 3px 点睛条 */
+  }
+  .d { font-size: 14px; font-weight: 700; }
+  .w { font-size: 12px; color: var(--ink3); }
+  .n { margin-left: auto; font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+  /* 簇 rail 行流：不做整圈外框卡 */
+  .cluster { position: relative; padding-left: 18px; }
+  .cluster + .cluster {
+    margin-top: 12px;                 /* 簇间 12px */
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft); /* 簇间发丝线（弱于日间） */
+  }
+  .cluster-head { display: flex; align-items: center; gap: 7px; min-height: 24px; }
+  .time { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); width: 44px; }
+  .rail {
+    position: absolute; left: 0; top: 2px; bottom: 2px; width: 10px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .rail::before {
+    content: ""; width: 1px; flex: 1; background: var(--rail);
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    margin: 5px 0; flex: none;
+  }
+  .cluster .rail { top: 2px; bottom: -2px; }
+  .count { font-size: 11px; color: var(--ink3); }
+  .dot-legend { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .dot-add { background: var(--accent); }
+  .dot-chg { background: var(--sakura); }
+  .dot-note { font-size: 11px; color: var(--ink3); }
+  .caret { margin-left: auto; width: 16px; height: 16px; display: grid; place-items: center; color: var(--ink3); }
+
+  /* 内层文件组 = dsGroup card（唯一真正的卡） */
+  .file {
+    margin-top: 8px; background: var(--surface);
+    border: 1px solid var(--line-soft); border-radius: 8px;
+    padding: 8px 10px; box-shadow: 0 1px 2px rgba(40,40,36,.05);
+  }
+  .file-head {
+    font-size: 12px; font-weight: 600; color: var(--ink);
+    padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); margin-bottom: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .file + .file { margin-top: 8px; }
+
+  /* 条目行：2px 间隙，无线，hover 出底 */
+  .entry {
+    display: flex; align-items: baseline; gap: 7px;
+    padding: 5px 4px; border-radius: 5px; cursor: default;
+  }
+  .entry:hover { background: var(--accent-wash); }
+  .badge {
+    flex: none; width: 22px; height: 18px; border-radius: 4px;
+    display: grid; place-items: center;
+    font-size: 10px; font-weight: 700; letter-spacing: .02em;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .badge.h3 { background: #E6E2D8; color: #6E726B; }
+  .badge.h1 { background: var(--accent); color: #fff; }
+  .entry-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-src { flex: none; max-width: 90px; font-size: 11px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-words { flex: none; font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+
+  .end { margin-top: 14px; text-align: center; font-size: 11px; color: var(--ink3); }
+
+  /* ── 右侧图例 ── */
+  .legend { background: #F7F5F0; border: 1px solid var(--line); border-radius: 12px; padding: 20px 20px 22px; }
+  .legend h2 { font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+  .legend h3 { font-size: 12px; font-weight: 700; color: var(--ink2); margin: 18px 0 8px; }
+  .lg-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 12px; line-height: 1.6; }
+  .lg-key { flex: none; width: 64px; font-weight: 600; color: var(--ink2); }
+  .lg-val { color: var(--ink); }
+  .sep-sample { width: 100%; margin: 4px 0; position: relative; }
+  .sep-bar { height: 14px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--ink3); }
+  .sep-day { border: 1px solid var(--line); }
+  .sep-cluster { border: 1px solid var(--line-soft); }
+  .sep-entry { background: var(--paper); outline: 1px dashed var(--line-soft); }
+  .color-chip { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1px solid var(--line); }
+  code { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: 11px; background: #ECE9E2; padding: 1px 5px; border-radius: 4px; }
+  .note { margin-top: 16px; padding: 10px 12px; background: var(--accent-wash); border-left: 3px solid var(--accent); border-radius: 6px; font-size: 12px; line-height: 1.6; color: #3F4A41; }
+  .muted { color: var(--ink3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">豆包工作 · 视图审查 · S2 黑白稿</div>
+    <h1>时间跨文档大纲 · 列表区域 · 周视图</h1>
+    <p class="sub">照真实代码分区（<code>renderTlDateHead</code> 日层 / <code>renderTlClusters</code> 簇 rail / <code>dsGroup</code> 内层文件卡）。<b>结论：小时簇不拆整圈卡</b>，用「日层分区组 + 簇 rail 行流 + 内层文件卡」+ 分隔分级，替代同一根发丝线通铺。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 列表区 -->
+    <div class="viewport">
+      <div class="hint">按日期分 3 天，新的在上。同一分钟的批量收录会合成一组。</div>
+
+      <section class="day">
+        <div class="day-head"><span class="d">12 月 16 日</span><span class="w">周三</span><span class="n">3 条 · 2 篇</span></div>
+
+        <div class="cluster">
+          <span class="rail"><span class="dot"></span></span>
+          <div class="cluster-head"><span class="time">09:00</span><span class="count">3 条 · 2 篇</span><span class="caret">▾</span></div>
+          <div class="file">
+            <div class="file-head">时间视图设计稿 · 2 条</div>
+            <div class="entry"><span class="badge">H2</span><span class="entry-title">当同一文档在同一个小时内出现多次标题改动时，仅保留最后一次结果</span><span class="entry-words">1,860 字</span></div>
+            <div class="entry"><span class="badge h3">H3</span><span class="entry-title">跨文档大纲的等级徽标配色与语义映射</span><span class="entry-words">420 字</span></div>
+          </div>
+          <div class="file">
+            <div class="file-head">主题规范 · 1 条</div>
+            <div class="entry"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span><span class="entry-words">470 字</span></div>
+          </div>
+        </div>
+
+        <div class="cluster">
+          <span class="rail"><span class="dot"></span></span>
+          <div class="cluster-head"><span class="time">08:00</span><span class="count">2 条 · 1 篇</span><span class="caret">▾</span></div>
+          <div class="file">
+            <div class="file-head">开发日志 · 2 条</div>
+            <div class="entry"><span class="badge h3">H3</span><span class="entry-title">历史快照与提交时间对齐方案</span><span class="entry-words">350 字</span></div>
+            <div class="entry"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span><span class="entry-words">1,120 字</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="day">
+        <div class="day-head"><span class="d">12 月 15 日</span><span class="w">周二</span><span class="n">2 条 · 1 篇</span></div>
+        <div class="cluster">
+          <span class="rail"><span class="dot"></span></span>
+          <div class="cluster-head"><span class="time">23:00</span><span class="count">2 条 · 1 篇</span><span class="caret">▾</span></div>
+          <div class="file">
+            <div class="file-head">缺陷清单 · 2 条</div>
+            <div class="entry"><span class="badge h3">H3</span><span class="entry-title">时间轴在移动端的横向溢出、吸顶头部与触摸目标修复</span><span class="entry-words">560 字</span></div>
+            <div class="entry"><span class="badge h1">H1</span><span class="entry-title">大纲等级徽标 H1–H6 的尺寸与圆角规范</span><span class="entry-words">250 字</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="end">共 7 条大纲 · 已到末尾</div>
+    </div>
+
+    <!-- 图例 -->
+    <div class="legend">
+      <h2>分隔分级（P1 落点）</h2>
+      <div class="lg-row"><span class="lg-key">日间</span><span class="lg-val">22px 留白 + 分区线（较强）<div class="sep-sample sep-day"></div></span></div>
+      <div class="lg-row"><span class="lg-key">簇间</span><span class="lg-val">12px + 发丝线（弱于日间）<div class="sep-sample sep-cluster"></div></span></div>
+      <div class="lg-row"><span class="lg-key">条目间</span><span class="lg-val">2px 间隙、无线，hover 出底<div class="sep-sample sep-entry"></div></span></div>
+
+      <h3>发光屏配色（用户 2026-12-16 提醒）</h3>
+      <div class="lg-row"><span class="lg-key">主强调</span><span class="lg-val"><span class="color-chip" style="background:#588765"></span>春青绿 <code>#588765</code>（压暗，<b>不用</b>四季原始 <code>#5E8C7C</code>）</span></div>
+      <div class="lg-row"><span class="lg-key">纸底</span><span class="lg-val"><span class="color-chip" style="background:#F1EFEA"></span>米白压暗 <code>#F1EFEA</code>（不纯白）</span></div>
+      <div class="lg-row"><span class="lg-key">次强调</span><span class="lg-val"><span class="color-chip" style="background:#C89A96"></span>樱粉压暗 <code>#C89A96</code>，仅「新增/提醒」</span></div>
+
+      <h3>真实代码分区</h3>
+      <div class="lg-row"><span class="lg-key">日层</span><span class="lg-val"><code>renderTlDateHead</code> → <code>.vc-obd-tl-date</code>（左 3px 点睛条 + 分区头）</span></div>
+      <div class="lg-row"><span class="lg-key">簇层</span><span class="lg-val"><code>renderTlClusters</code> → <code>.vc-obd-tl-row</code>（时间 + rail 圆点 + 簇头）</span></div>
+      <div class="lg-row"><span class="lg-key">文件层</span><span class="lg-val"><code>dsGroup</code> card → <code>.vc-obd-tl-src-head</code> + 条目</span></div>
+
+      <div class="note">黑白稿只示意<b>列表区域</b>的结构与分隔节奏，不是整视图；配色按发光屏「不亮的颜色会显亮」先压暗一档，实际值以全局令牌落地为准。周视图的小时簇保持 rail 行流，<b>不套整圈外框卡</b>——否则卡套卡，且 7 天 × 多簇会撑爆侧栏。</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
