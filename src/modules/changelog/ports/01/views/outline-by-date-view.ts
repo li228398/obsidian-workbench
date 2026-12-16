@@ -138,6 +138,8 @@ export class OutlineByDateView extends ItemView {
 	private wordsCache = new Map<string, { mtime: number; sections: CaptureSection[]; lines: string[] }>();
 	/** 渲染序号：异步补字数时若已重绘，丢弃旧结果（防止把旧数字写回新 DOM）。 */
 	private renderSeq = 0;
+	/** 取数是否失败：与「空库」分开，避免读盘报错被当成「还没有条目」（S1 G1）。 */
+	private loadFailed = false;
 	private closed = false;
 
 	constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
@@ -198,7 +200,9 @@ export class OutlineByDateView extends ItemView {
 		let events: ChangelogEvent[] = [];
 		try {
 			events = await this.plugin.events.load();
+			this.loadFailed = false;
 		} catch (e) {
+			this.loadFailed = true;
 		  /* 事件读取失败则日历无标记、树为空 */
 		  swallow('views/outline-by-date-view:silent', e)
 		}
@@ -536,6 +540,7 @@ export class OutlineByDateView extends ItemView {
 			scroll.createDiv({ cls: "vc-obd-empty", text: "请先打开一篇 Markdown 笔记，再切到「只看当前文档」。" });
 			return;
 		}
+		if (this.loadFailed) { this.renderLoadFailed(scroll); return; }
 		if (!events.length) {
 			scroll.createDiv({ cls: "vc-obd-empty", text: "这篇文档还没有收录到任何大纲条目。" });
 			return;
@@ -553,7 +558,17 @@ export class OutlineByDateView extends ItemView {
 				setIcon(ico, "chevron-right");
 				row.createSpan({ text: label, cls: "vc-obd-doc-entry-label" });
 				row.title = `跳到 ${path} 里的「${label}」`;
+				// S1 I2：条目行可点但键盘不可达 → 补 role/tabIndex + Enter·Space。
+				row.setAttribute("role", "button");
+				row.tabIndex = 0;
+				row.setAttribute("aria-label", row.title);
 				row.addEventListener("click", () => void this.jumpToHeading(path, label));
+				row.addEventListener("keydown", (e) => {
+					if (e.key === "Enter" || e.key === " ") {
+						e.preventDefault();
+						void this.jumpToHeading(path, label);
+					}
+				});
 			}
 		}
 	}
@@ -624,7 +639,12 @@ export class OutlineByDateView extends ItemView {
 	private setTimelineScope(scope: "day" | "week" | "month"): void {
 		if (this.timelineScope === scope) return;
 		this.timelineScope = scope;
-		void this.render();
+		// S1 I1：整树重建只还了 scrollTop，没还焦点 → 切换后落回 body，键盘流断。
+		// 重绘完成后把焦点还给当前激活的切换钮，用户能继续用键盘切范围。
+		void this.render().then(() => {
+			if (this.closed) return;
+			this.contentEl.querySelector<HTMLElement>('.vc-obd-seg-btn[aria-pressed="true"]')?.focus();
+		});
 	}
 
 	private setGroupMode(mode: "file" | "timeline"): void {
@@ -632,7 +652,10 @@ export class OutlineByDateView extends ItemView {
 		this.groupMode = mode;
 		this.plugin.settings.outlineGroupMode = mode;
 		void this.plugin.saveSettings();
-		void this.render();
+		void this.render().then(() => {
+			if (this.closed) return;
+			this.contentEl.querySelector<HTMLElement>('.vc-obd-seg-btn[aria-pressed="true"]')?.focus();
+		});
 	}
 
 	/** 时间轴口径切换（2026-10-23 收进「⋯」）：只读，不改条目日期。 */
@@ -904,6 +927,22 @@ export class OutlineByDateView extends ItemView {
 		void this.render();
 	}
 
+	/** 读取失败态（S1 G1）：与「空库」分开，给重试出口，避免读盘报错被当成「还没有条目」。 */
+	private renderLoadFailed(scroll: HTMLElement): void {
+		const empty = scroll.createDiv({ cls: "vc-obd-empty" });
+		const card = empty.createDiv({ cls: "vc-obd-empty-card" });
+		const ico = card.createSpan({ cls: "vc-obd-empty-ico" });
+		setIcon(ico, "cloud-off");
+		card.createDiv({ cls: "vc-obd-empty-title", text: "变动记录读取失败。" });
+		card.createDiv({ cls: "vc-obd-empty-hint", text: "不是空库——刚才读盘出错，可能是文件被占用或格式损坏。" });
+		const retry = card.createEl("button", { cls: "vc-obd-empty-btn" });
+		const retryIco = retry.createSpan({ cls: "vc-obd-empty-btn-ico" });
+		setIcon(retryIco, "refresh-cw");
+		retry.createSpan({ text: "重试" });
+		retry.setAttribute("aria-label", "重新读取变动记录");
+		retry.addEventListener("click", () => void this.render());
+	}
+
 	private async renderTree(
 		root: HTMLElement,
 		dayEvents: ChangelogEvent[],
@@ -921,6 +960,7 @@ export class OutlineByDateView extends ItemView {
 		if (this.groupMode === "timeline") {
 			const tl = this.timelineEventsOf(scoped, dayEvents);
 			if (!tl.length) {
+				if (this.loadFailed) { this.renderLoadFailed(scroll); return; }
 				const empty = scroll.createDiv({ cls: "vc-obd-empty" });
 				const card = empty.createDiv({ cls: "vc-obd-empty-card" });
 				const ico = card.createSpan({ cls: "vc-obd-empty-ico" });
@@ -937,6 +977,7 @@ export class OutlineByDateView extends ItemView {
 		}
 
 		if (!dayEvents.length) {
+			if (this.loadFailed) { this.renderLoadFailed(scroll); return; }
 			// 2026-12-05（V5b）：空态从「三行裸文字 + 一颗默认按钮」改成一张虚线占位卡。
 			// 原来 hint 里写了 Markdown 的 `**…**`，setText 不解析，屏幕上直接显示星号。
 			const empty = scroll.createDiv({ cls: "vc-obd-empty" });
@@ -1026,14 +1067,26 @@ export class OutlineByDateView extends ItemView {
 			for (const ev of items) this.renderItem(gBody, ev);
 
 			// 就地切换（不整篇重绘）：只动这一组的显隐 / 箭头 / 计数，滚动位置也不跳。
-			gHead.addEventListener("click", () => {
+			// S1 I2：组头补键盘可达（Enter/Space 折叠），aria-expanded 同步折叠态。
+			const toggleGroup = () => {
 				const nowCollapsed = !this.collapsedFiles.has(file);
 				if (nowCollapsed) this.collapsedFiles.add(file);
 				else this.collapsedFiles.delete(file);
 				gBody.toggleClass("is-collapsed", nowCollapsed);
 				setIcon(caret, nowCollapsed ? "chevron-right" : "chevron-down");
+				gHead.setAttribute("aria-expanded", nowCollapsed ? "false" : "true");
 				meta.setText(this.groupMeta(items.length, Number(meta.dataset.words ?? "0"), nowCollapsed));
 				this.persistCollapsed();
+			};
+			gHead.setAttribute("role", "button");
+			gHead.tabIndex = 0;
+			gHead.setAttribute("aria-expanded", collapsed ? "false" : "true");
+			gHead.addEventListener("click", toggleGroup);
+			gHead.addEventListener("keydown", (e) => {
+				if (e.key === "Enter" || e.key === " ") {
+					e.preventDefault();
+					toggleGroup();
+				}
 			});
 		}
 
@@ -1113,7 +1166,16 @@ export class OutlineByDateView extends ItemView {
 		head.createSpan({ cls: "vc-obd-tl-date-w", text: wd });
 		head.createSpan({ cls: "vc-obd-tl-date-n", text: `${items.length} 条 · ${files.size} 篇` });
 		head.title = "点击跳回这一天";
+		head.setAttribute("role", "button");
+		head.tabIndex = 0;
+		head.setAttribute("aria-label", `跳回 ${date} 这一天`);
 		head.addEventListener("click", () => this.focusDate(date));
+		head.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" || e.key === " ") {
+				e.preventDefault();
+				this.focusDate(date);
+			}
+		});
 	}
 
 	/** 单个日期内的时刻分簇（原来 renderTimeline 的全部逻辑）。 */
@@ -1190,11 +1252,23 @@ export class OutlineByDateView extends ItemView {
 				list.addClass("is-collapsed");
 				head.addClass("is-toggle");
 				head.title = "点开这一簇";
-				head.addEventListener("click", () => {
+				// S1 I2：簇头补键盘可达；aria-expanded 同步开合。
+				head.setAttribute("role", "button");
+				head.tabIndex = 0;
+				head.setAttribute("aria-expanded", "false");
+				const toggleCluster = () => {
 					const nowOpen = list.classList.contains("is-collapsed");
 					list.toggleClass("is-collapsed", !nowOpen);
 					head.toggleClass("is-open", nowOpen);
 					head.title = nowOpen ? "收起这一簇" : "点开这一簇";
+					head.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+				};
+				head.addEventListener("click", toggleCluster);
+				head.addEventListener("keydown", (e) => {
+					if (e.key === "Enter" || e.key === " ") {
+						e.preventDefault();
+						toggleCluster();
+					}
 				});
 			}
 			// 一簇内先按来源文档分组（文件夹层）：组头显示完整文件名（可换行），条目只放内容本身。
