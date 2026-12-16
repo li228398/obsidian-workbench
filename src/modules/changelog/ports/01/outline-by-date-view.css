@@ -2202,6 +2202,8 @@
 	/* 时间轴几何（calc 派生）与层级缩进 */
 	--obd-rail-w: var(--obd-sp-5);
 	--obd-rail-dot: var(--obd-sp-3);
+	/* 小时大节点之下、每条大纲的小节点直径（走间距阶 sp-2） */
+	--obd-rail-dot-sm: var(--obd-sp-2);
 	--obd-time-lh: 20px;
 	--obd-indent-child: var(--obd-sp-5);
 	/* 文件卡内大纲条目自身的左内距（卡体已有 sp-4 水平 padding）：
@@ -2388,70 +2390,57 @@
 }
 
 /* ============================================================
-   OBD-V4.5 · 分组权重 + 单条时间流降噪（2026-12-16 真机走查）
-   数据现实：按时间模式大量是「一个时刻只有一条」，若每条都套
-   「时间 + N条·M篇 + 轴点 + 标题 + H/字数」三行簇头，会又松又碎，
-   且真正的聚合分组被重复头淹没。这里分两种节奏：
-   · 单条簇 = 连续时间流：时间降为行内轴属性（11/faint），隐藏无聚合
-     意义的计数胶囊，时间与标题首行并排（grid 两列），省掉一整行高度；
-   · 聚合簇（同刻多条 / 跨文件 .is-group）= 真分组：时间回到 12/700，
-     保留 N条·M篇 胶囊，簇间距加大到 16，滚动时能明确意识到进入一组。
-   日期级分区头（.vc-obd-tl-date）仍是最高时间分组，不在本段。
+   OBD-V4.6 · 小时分段 + 上下排布 + 大节点锚点（2026-12-16 真机走查）
+   用户纠正 V4.5：「时间在左、标题在右」的横向两列在窄侧栏/移动端会挤，
+   回到 V3.6 起验证过的上下结构——段头一行（轨道大节点 + 小时 + N条·M篇），
+   条目整宽排在下面；时间放大到 title(14)/700，与文件组头同级，作为连续
+   滚动时的时间锚点（权重略高于单条大纲的 600）。分桶已在 TS 从分钟改为小时，
+   一个活跃小时通常多条，不再需要 V4.5 的「单条簇 grid 两列」特例。
+   节奏：小时段间距 16（段边界），段内条目行距 4/8，避免松散也不挤闷。
+   日期级分区头（.vc-obd-tl-date）仍是更高一级时间分组，不在本段。
    ============================================================ */
 
-/* —— 单条时刻：时间 | 条目 同一行 —— */
-.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) {
-	display: grid !important;
-	grid-template-columns: auto minmax(0, 1fr) !important;
-	column-gap: var(--obd-sp-3);
-	align-items: start !important;
-	margin-bottom: var(--obd-sp-2) !important;
-}
-.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-time {
-	grid-column: 1;
-	grid-row: 1;
-	align-self: start;
-	margin: 0 !important;
-	padding-top: var(--obd-sp-2) !important;
-	font-size: var(--obd-fs-meta) !important;
-	font-weight: 600 !important;
-	line-height: var(--obd-time-lh) !important;
-	color: var(--text-faint) !important;
-}
-.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-head {
-	display: none !important;
-}
-.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-body {
-	grid-column: 2;
-	grid-row: 1;
-	flex: none !important;
-	width: auto !important;
-	min-width: 0;
-}
-/* 轴点/竖线对齐右侧标题第一行中心（item 上内距 + 行高/点径推导，不写孤立像素） */
-.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child) .vc-obd-tl-dot {
-	top: calc(var(--obd-sp-2) + (var(--obd-time-lh) - var(--obd-rail-dot)) / 2) !important;
-}
-.vc-obd-root .vc-obd-tl-row:not(.is-group):has(.vc-obd-tl-list > .vc-obd-item:only-child)::before {
-	top: calc(var(--obd-sp-2) + (var(--obd-time-lh) + var(--obd-rail-dot)) / 2) !important;
-	bottom: var(--obd-sp-2) !important;
-}
-
-/* —— 聚合簇：更大间隔 + 更强时间锚点，作为滚动中的分组边界 —— */
-.vc-obd-root .vc-obd-tl-row:has(.vc-obd-tl-list > .vc-obd-item + .vc-obd-item),
-.vc-obd-root .vc-obd-tl-row.is-group {
+/* —— 小时段：段间留白大于段内，形成分组边界 —— */
+.vc-obd-root .vc-obd-tl-row {
 	margin-bottom: var(--obd-sp-5) !important;
 }
-.vc-obd-root .vc-obd-tl-row:has(.vc-obd-tl-list > .vc-obd-item + .vc-obd-item) .vc-obd-tl-time,
-.vc-obd-root .vc-obd-tl-row.is-group .vc-obd-tl-time {
-	color: var(--text-normal) !important;
+
+/* —— 段头时间：14/700 主文本，滚动锚点 —— */
+.vc-obd-root .vc-obd-tl-row .vc-obd-tl-time {
+	font-size: var(--obd-fs-title) !important;
 	font-weight: 700 !important;
+	line-height: var(--obd-time-lh) !important;
+	color: var(--text-normal) !important;
 }
-/* 聚合簇内条目维持舒适行距，不因为是一组就挤成字墙 */
-.vc-obd-root .vc-obd-tl-row:has(.vc-obd-tl-list > .vc-obd-item + .vc-obd-item) .vc-obd-tl-list .vc-obd-item,
-.vc-obd-root .vc-obd-tl-row.is-group .vc-obd-tl-list .vc-obd-item {
+
+/* —— 大节点（小时）：实心苔点 + 同色柔光环，区别于条目小节点 —— */
+.vc-obd-root .vc-obd-tl-row .vc-obd-tl-dot {
+	width: calc(var(--obd-rail-dot) + var(--obd-sp-1)) !important;
+	height: calc(var(--obd-rail-dot) + var(--obd-sp-1)) !important;
+	top: calc((var(--obd-time-lh) - var(--obd-rail-dot) - var(--obd-sp-1)) / 2) !important;
+	background: var(--p01-vc-moss) !important;
+	box-shadow: 0 0 0 var(--obd-sp-1) color-mix(in srgb, var(--p01-vc-moss) 18%, transparent);
+}
+
+/* —— 段内条目维持舒适行距，不因为同属一小时就挤成字墙 —— */
+.vc-obd-root .vc-obd-tl-list .vc-obd-item {
+	position: relative;
 	padding-top: var(--obd-sp-2) !important;
 	padding-bottom: var(--obd-sp-2) !important;
+}
+
+/* —— 小节点（每条大纲）：落在同一轨道槽、对齐标题首行中心。
+   时间模式没有文档分组节点：文档名只是 meta 信息行（单文件时进一步隐藏）。 —— */
+.vc-obd-root .vc-obd-tl-list .vc-obd-item::before {
+	content: "";
+	position: absolute;
+	left: calc(-1 * var(--obd-rail-w) / 2 - var(--obd-rail-dot-sm) / 2);
+	top: calc(var(--obd-sp-2) + (var(--obd-fs-title) * var(--obd-lh-title) - var(--obd-rail-dot-sm)) / 2);
+	width: var(--obd-rail-dot-sm);
+	height: var(--obd-rail-dot-sm);
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--p01-vc-moss) 42%, transparent);
+	pointer-events: none;
 }
 
 @media (max-width: 40em) {

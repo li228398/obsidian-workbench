@@ -57,11 +57,19 @@ const pad2 = (n: number): string => (n < 10 ? "0" + n : String(n));
  * 桌面靠空间大还能看，手机/窄侧栏直接挤成两行。
  */
 
-/** 收录时刻 → HH:mm（时间轴分簇用）。 */
-function hhmm(ms: number): string {
+/**
+ * 收录时刻 → 小时桶标签（时间轴按小时分段）。
+ * 注意：只改「展示分桶」，原始 createdAt 毫秒仍保留——簇内排序、批量去重、
+ * 同小时先后都依赖完整时间戳；截断存储既不省空间（时间戳本就是一个定长数字），
+ * 还会让同小时多条失去顺序与幂等键，故采集/缓存层不取整。
+ */
+function hourBucket(ms: number): string {
 	const d = new Date(ms);
-	return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+	return `${pad2(d.getHours())} 时`;
 }
+
+/** 一个时间桶（收录小时 / 写作日）超过该条数时默认折叠，避免大批量导入摊成一堵墙。 */
+const COLLAPSE_BUCKET_ITEMS = 12;
 
 /** 文件短名（时间轴里每条都要标来源，长路径只留末段）。 */
 function shortName(p: string): string {
@@ -1116,7 +1124,7 @@ export class OutlineByDateView extends ItemView {
 	 * ⚠️ 数据只能到「收录时刻」：`ChangelogEvent.createdAt` = 写入那一瞬的 `Date.now()`；
 	 * 而 `date` 按设计只有年月日、不含时分（`core/outline-capture` 顶部红线）。所以这里明确是
 	 * **收录时间轴**，不是写作时间轴 —— 批量收录（导入弹框 / 整篇补收）会让同一批 createdAt
-	 * 完全相同，于是合成一个时刻簇；看到「21:59 · 21 条」就说明这批是一起进来的。
+	 * 完全相同；按小时分桶后它们与同一小时内的其他收录合为一段，段头「N 条 · M 篇」仍能反映这一段（或同批导入）的规模。
 	 *
 	 * F-01：外层按**日期**分组，日期内再按时刻分簇。之前只画选中日一天，时间轴和日历
 	 * 是两套互不相干的时间尺度。现在范围可切 day / week / month，日期头只在跨天时出现
@@ -1144,8 +1152,8 @@ export class OutlineByDateView extends ItemView {
 		const multi = dates.length > 1;
 		hint.setText(
 			multi
-				? `按日期分 ${dates.length} 天，新的在上。同一分钟的批量收录会合成一组。`
-				: "按收录时刻排列（不是写作时间）；同一分钟的批量收录会合成一组。",
+				? `按日期分 ${dates.length} 天，新的在上；同一天内按小时分段。`
+				: "按收录时刻排列（不是写作时间）；同一小时内的收录归为一段。",
 		);
 
 		for (const d of dates) {
@@ -1216,7 +1224,7 @@ export class OutlineByDateView extends ItemView {
 			label = (k) => (k === "未知" ? "没有快照证据能证明写作日" : `写于 ${k}`);
 		} else {
 			for (const e of events) {
-				const key = typeof e.createdAt === "number" && e.createdAt > 0 ? hhmm(e.createdAt) : "未知";
+				const key = typeof e.createdAt === "number" && e.createdAt > 0 ? hourBucket(e.createdAt) : "未知";
 				if (!buckets.has(key)) buckets.set(key, []);
 				buckets.get(key)!.push(e);
 			}
@@ -1242,7 +1250,9 @@ export class OutlineByDateView extends ItemView {
 			const files = [...new Set(items.map((e) => e.paths?.[0] ?? "(未指定文件)"))];
 			// 261201：单文件来源不是「分组」，不该占分组的字号和权重
 			if (files.length > 1) row.addClass("is-group");
-			const collapsible = items.length > 3;
+			// 2026-12-16：分桶从「分钟」放宽到「小时」后，>3 就折叠会让一个普通活跃小时
+			// （如 20:00–20:17 的 11 条）默认只剩段头；阈值放宽到 12，只折叠真正的大批量。
+			const collapsible = items.length > COLLAPSE_BUCKET_ITEMS;
 			const head = row.createDiv({ cls: "vc-obd-tl-head" });
 			head.createSpan({ cls: "vc-obd-tl-count", text: `${items.length} 条 · ${files.length} 篇` });
 			const body = row.createDiv({ cls: "vc-obd-tl-body" });
