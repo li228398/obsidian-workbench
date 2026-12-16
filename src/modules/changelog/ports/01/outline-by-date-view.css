@@ -2161,9 +2161,10 @@
 /* ============================================================
    OBD-V4.3 · 秩序化尺度层（2026-12-16）
    列表区唯一调参入口：间距走 8 基准阶（2/4/8/12/16/24），字号走
-   10/11/14 阶，圆角/控件/色面透明度各成一档；时间轴几何由槽宽、
-   点径、时间行高用 calc 推导，不写孤立像素。V4.1/V4.2 仅因层叠
-   与历史 !important 保留，视觉以本段为准，勿再在旧段调数值。
+   10/11/12/14 语义阶（徽标 / 元信息 / 容器标签·时间锚点 / 阅读标题），
+   圆角/控件/色面透明度各成一档；时间轴几何由槽宽、点径、时间行高用
+   calc 推导，不写孤立像素。V4.1/V4.2 仅因层叠与历史 !important 保留，
+   视觉以本段为准，勿再在旧段调数值，也不要新增阶外字号（如 13px）。
    ============================================================ */
 .vc-obd-root {
 	/* 间距阶：2 细节 / 4 半档 / 8 主步长 / 12=8+4 / 16=2×8 / 24=3×8 */
@@ -2173,10 +2174,10 @@
 	--obd-sp-4: 12px;
 	--obd-sp-5: 16px;
 	--obd-sp-6: 24px;
-	/* 字号阶与行高 */
+	/* 字号语义阶：10 徽标/状态胶囊 · 11 字数来源等元信息 · 12 文档名/时间锚点标签 · 14 大纲阅读标题 */
 	--obd-fs-badge: 10px;
 	--obd-fs-meta: 11px;
-	--obd-fs-group: 13px;
+	--obd-fs-label: 12px;
 	--obd-fs-title: 14px;
 	--obd-lh-title: 1.4;
 	/* 圆角 / 控件尺寸 */
@@ -2189,6 +2190,8 @@
 	/* 色面档：4% 沉底卡片 / 8% 描边·悬停·徽章 / 12% 危险底 / 16% 危险强底 / 40% 焦点环 / 50% 删除线 */
 	--obd-surface-card: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
 	--obd-line-card: color-mix(in srgb, var(--text-normal) 8%, transparent);
+	/* 卡头/卡体分隔：同色卡底上需要比卡片描边强一档（12%，与 sp-4 同档差）才看得见 */
+	--obd-line-divider: color-mix(in srgb, var(--text-normal) 12%, transparent);
 	--obd-fill-hover: color-mix(in srgb, var(--text-normal) 8%, transparent);
 	--obd-fill-badge: color-mix(in srgb, var(--text-normal) 8%, transparent);
 	--obd-fill-danger: color-mix(in srgb, var(--p01-vc-clay) 12%, transparent);
@@ -2201,8 +2204,9 @@
 	--obd-rail-dot: var(--obd-sp-3);
 	--obd-time-lh: 20px;
 	--obd-indent-child: var(--obd-sp-5);
-	/* 文件卡内大纲条目的基础左内距：让 H1 也收进卡体，与卡头形成归属，而不是顶到卡缘、比文档名更靠左 */
-	--obd-indent-item: var(--obd-sp-4);
+	/* 文件卡内大纲条目自身的左内距（卡体已有 sp-4 水平 padding）：
+	   让 H1 收进卡体、与头线下方内容区对齐，而不是顶到卡缘。 */
+	--obd-indent-item: var(--obd-sp-3);
 }
 
 /* —— 文件卡：沉底微差面 + 弱边 + 统一卡距 —— */
@@ -2218,23 +2222,25 @@
 	flex-wrap: nowrap !important;
 	align-items: center !important;
 	gap: var(--obd-sp-3);
-	padding: var(--obd-sp-2) var(--obd-sp-3) !important;
+	padding: var(--obd-sp-2) var(--obd-sp-4) !important;
 	/* 贯通发丝线把「文件头」与「大纲条目」切成两层，解决同名 H1 与文件名粘连难辨 */
-	border-bottom: 1px solid var(--obd-line-card);
+	border-bottom: 1px solid var(--obd-line-divider);
 }
 /* 折叠后卡体隐藏，头部分隔线转透明（保留 1px 占位，避免展开/收起抖动） */
 .vc-obd-root .vc-obd-group .vc-obd-group-head.is-card-head:has(+ .vc-obd-group-body.is-collapsed) {
 	border-bottom-color: transparent;
 }
 .vc-obd-root .vc-obd-group .vc-obd-group-body.is-card-body {
-	padding: var(--obd-sp-2) var(--obd-sp-3) var(--obd-sp-3) !important;
+	padding: var(--obd-sp-2) var(--obd-sp-4) var(--obd-sp-3) !important;
 }
-/* 文档名 = 容器标签：比阅读标题小一档、字重收敛，配合头线与计数/＋ 表明它是文件行 */
+/* 文档名 = 容器标签：12 档 + 次级文字色，与卡内 14/600 深色大纲标题形成角色差；
+   字重保留 600 以维持「这是可折叠文件行」的可点感，不靠加大字号与正文抢主角。 */
 .vc-obd-root .vc-obd-group .vc-obd-group-name {
 	flex: 1 1 auto !important;
 	min-width: 0;
-	font-size: var(--obd-fs-group) !important;
+	font-size: var(--obd-fs-label) !important;
 	font-weight: 600 !important;
+	color: var(--text-muted) !important;
 	letter-spacing: 0.01em;
 	white-space: nowrap;
 	overflow: hidden;
@@ -2322,11 +2328,12 @@
 }
 .vc-obd-root .vc-obd-tl-row .vc-obd-tl-time {
 	margin-left: var(--obd-sp-3);
-	font-size: var(--obd-fs-meta) !important;
+	/* 时间是簇锚点：用 label 档（12）+ muted，不再压成 11/faint 导致看不清 */
+	font-size: var(--obd-fs-label) !important;
 	font-weight: 600 !important;
 	line-height: var(--obd-time-lh) !important;
 	letter-spacing: 0.02em;
-	color: var(--text-faint) !important;
+	color: var(--text-muted) !important;
 	font-variant-numeric: tabular-nums;
 }
 .vc-obd-root .vc-obd-tl-rail {
