@@ -7,9 +7,12 @@
  *      实际可用的空间范围（视图内容盒扣 padding/border，再裁到视口与祖先裁剪框的可见区）；
  *   ② 最外根框 + 各子区域（头卡 / 切换行 / 列表区 / 底栏）+ 条目级组件，逐层画线框，
  *      每个分区同时给出相对可用区的占宽 / 占高 / 面积占比，以及压扁 / 横向裁切 / 占比异常判定；
- *   ③ 视口里挂图例，颜色 ↔ 区域名 ↔ 尺寸 ↔ 占比 ↔ 压扁判定一一对应；
- *   ④ 实测值 + 占位与每个视图往上 N 层容器写入 `configDir/vc-layout.json` / `.md`；
- *   ⑤ 与上一份快照比对几何差值，标出疑似塌陷 / 裁剪的容器层。
+ *   ③ 视口里挂图例，颜色 ↔ 区域名 ↔ 尺寸 ↔ 占比 ↔ 压扁判定一一对应；图例含「复制数据」按钮，
+ *      一键把当前实测值（含移动端安全区 / 原生栏占用 / 净可用区）复制到剪贴板；
+ *   ④ 同时量出手机系统安全区（状态栏 / Home 条）与 Obsidian 原生工具栏 / 底部导航栏等非插件占用，
+ *      算出扣除这些占用后的净可用区，便于定位遮挡与裁断；
+ *   ⑤ 实测值 + 占位与每个视图往上 N 层容器写入 `configDir/vc-layout.json` / `.md`；
+ *   ⑥ 与上一份快照比对几何差值，标出疑似塌陷 / 裁剪的容器层。
  *
  * 行为：开关态（再点关闭）；收起 / 展开 / 尺寸变化时实时重画线框；视图全部关闭后自动清层。
  * 红线：本模块独立存在、由命令 / ribbon / 头部菜单触发；业务视图不得内联临时自检代码。
@@ -34,6 +37,71 @@ const HOST_SELECTOR = "[data-wb-view], .wb-view, .hd-owned-view, .vc-cw, .vc-hom
 
 /** 视图落点：主区 / 左侧栏 / 右侧栏（移动端左右栏是抽屉 .workspace-drawer.mod-left/right） */
 export type SlotKey = "main" | "left" | "right";
+
+/** 手机系统安全区（CSS env(safe-area-inset-*)，单位 px） */
+export interface SafeAreaInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** 一个 Obsidian 原生（非插件）栏位/工具栏的实测记录 */
+export interface NativeBarRecord {
+  label: string;
+  sel: string;
+  w: number;
+  h: number;
+  top: number;
+  left: number;
+  visible: boolean;
+  /** 与宿主可用区的关系：重叠 / 上方占位 / 下方占位 / 左右占位 / 其他 / 隐藏 */
+  relation: "overlap" | "above" | "below" | "left" | "right" | "other" | "hidden";
+  overlapW: number;
+  overlapH: number;
+}
+
+/** 移动端实际范围与原生占用记录 */
+export interface NativeRecord {
+  safeArea: SafeAreaInsets;
+  visualViewport: { w: number; h: number; offsetTop: number; offsetLeft: number } | null;
+  screen: { w: number; h: number } | null;
+  bars: NativeBarRecord[];
+  /** 宿主可用区再扣安全区与重叠原生栏后的净可用区 */
+  effective: { left: number; top: number; w: number; h: number };
+  occludedBySafeArea: boolean;
+  occludedByBars: boolean;
+}
+
+/** 需要实测的 Obsidian 原生栏位（非插件 UI）；global 表示整窗级别、不看是否属于目标视图 */
+const NATIVE_CHROME_SELECTORS: Array<{ selectors: string; label: string; global?: boolean }> = [
+  { selectors: ".workspace-tab-header-container", label: "Obsidian 顶部工具栏/标签栏" },
+  { selectors: ".view-header", label: "Obsidian 视图标题栏" },
+  { selectors: ".mobile-navbar", label: "Obsidian 移动端底部导航栏", global: true },
+  { selectors: ".status-bar", label: "Obsidian 状态栏", global: true },
+  { selectors: ".workspace-ribbon, .side-dock-ribbon", label: "Obsidian 侧边功能区" },
+  { selectors: ".workspace-drawer-header", label: "Obsidian 侧栏抽屉头" },
+];
+
+/** 原生栏与可用区的关系文案 */
+export function nativeRelationLabel(relation: NativeBarRecord["relation"]): string {
+  switch (relation) {
+    case "overlap":
+      return "与可用区重叠";
+    case "above":
+      return "位于可用区上方（占位）";
+    case "below":
+      return "位于可用区下方（占位）";
+    case "left":
+      return "位于可用区左侧";
+    case "right":
+      return "位于可用区右侧";
+    case "hidden":
+      return "隐藏";
+    default:
+      return "其他";
+  }
+}
 
 /** 落点中文名 */
 export const SLOT_LABELS: Record<SlotKey, string> = {
@@ -95,6 +163,8 @@ let observers: Array<{ disconnect(): void }> = [];
 let refreshTimer: number | null = null;
 /** 本次自检锁定的目标视图宿主；只测这一个，避免把左右栏 / 后台 tab 的其他视图也采进来。 */
 let probeScope: HTMLElement | null = null;
+/** 最近一次绘制的复制文本（图例「复制数据」按钮直接取它，刷新时跟着重算） */
+let lastCopyText = "";
 
 /** 清除探针线框与图例（幂等）。 */
 export function clearProbe(): void {
@@ -107,6 +177,7 @@ export function clearProbe(): void {
   document.querySelectorAll("[data-vc-probe-layer]").forEach((n) => n.remove());
   activeLayer = null;
   probeScope = null;
+  lastCopyText = "";
 }
 
 /** 探针当前是否处于开启态（供菜单勾选态读取）。 */
@@ -609,6 +680,193 @@ function measureSlot(doc: Document, win: Window, key: SlotKey, scope: HTMLElemen
   };
 }
 
+/** 量系统安全区（状态栏 / 刘海 / Home 条）：借一个隐藏探针元素读 env(safe-area-inset-*) 的计算值 */
+function safeAreaInsets(doc: Document, win: Window): SafeAreaInsets {
+  const el = doc.createElement("div");
+  el.style.position = "fixed";
+  el.style.left = "0";
+  el.style.top = "0";
+  el.style.width = "0";
+  el.style.height = "0";
+  el.style.visibility = "hidden";
+  el.style.pointerEvents = "none";
+  el.style.paddingTop = "env(safe-area-inset-top, 0px)";
+  el.style.paddingRight = "env(safe-area-inset-right, 0px)";
+  el.style.paddingBottom = "env(safe-area-inset-bottom, 0px)";
+  el.style.paddingLeft = "env(safe-area-inset-left, 0px)";
+  doc.body.appendChild(el);
+  const cs = win.getComputedStyle(el);
+  const out: SafeAreaInsets = {
+    top: Math.round(px(cs.paddingTop)),
+    right: Math.round(px(cs.paddingRight)),
+    bottom: Math.round(px(cs.paddingBottom)),
+    left: Math.round(px(cs.paddingLeft)),
+  };
+  el.remove();
+  return out;
+}
+
+/** 只收与发起视图同一落点/同一窗口相关的原生栏；status-bar / mobile-navbar 为整窗级别 */
+function isRelevantChrome(el: HTMLElement, scope: HTMLElement | null, isGlobal: boolean): boolean {
+  if (isGlobal || !scope) return true;
+  if (el.contains(scope) || scope.contains(el)) return true;
+  const leaf = scope.closest(".workspace-leaf");
+  if (leaf && (leaf.contains(el) || el.closest(".workspace-leaf") === leaf)) return true;
+  const tabs = scope.closest(".workspace-tabs");
+  if (tabs && (tabs.contains(el) || el.closest(".workspace-tabs") === tabs)) return true;
+  const drawer = scope.closest(".workspace-drawer");
+  if (drawer && drawer.contains(el)) return true;
+  return false;
+}
+
+/** 实测手机系统安全区 + Obsidian 原生工具栏占用，并算「净可用区」 */
+function measureNative(doc: Document, win: Window, scope: HTMLElement | null, slot: SlotRecord | null): NativeRecord {
+  const safeArea = safeAreaInsets(doc, win);
+  const vv = win.visualViewport;
+  const visualViewport = vv
+    ? {
+        w: Math.round(vv.width),
+        h: Math.round(vv.height),
+        offsetTop: Math.round(vv.offsetTop),
+        offsetLeft: Math.round(vv.offsetLeft),
+      }
+    : null;
+  const scr = win.screen;
+  const screen = scr ? { w: Math.round(scr.width), h: Math.round(scr.height) } : null;
+  const usable: Box =
+    slot && slot.state === "ok"
+      ? { left: slot.usableLeft, top: slot.usableTop, w: slot.usableW, h: slot.usableH }
+      : { left: 0, top: 0, w: 0, h: 0 };
+  const vw = win.innerWidth || 0;
+  const vh = win.innerHeight || 0;
+
+  // 在宿主可用区上先扣系统安全区，再扣真正压在可用区边缘上的原生栏（不把本来就在上方占位的栏重复扣）
+  let left = usable.left;
+  let top = usable.top;
+  let right = usable.left + usable.w;
+  let bottom = usable.top + usable.h;
+  let occludedBySafeArea = false;
+  if (usable.w > 0 && usable.h > 0) {
+    const sl = Math.max(left, safeArea.left);
+    const st = Math.max(top, safeArea.top);
+    const sr = Math.min(right, vw - safeArea.right);
+    const sb = Math.min(bottom, vh - safeArea.bottom);
+    if (sl > left || st > top || sr < right || sb < bottom) occludedBySafeArea = true;
+    left = sl;
+    top = st;
+    right = Math.max(left, sr);
+    bottom = Math.max(top, sb);
+  }
+
+  const seen = new Set<Element>();
+  const bars: NativeBarRecord[] = [];
+  let occludedByBars = false;
+
+  for (const def of NATIVE_CHROME_SELECTORS) {
+    doc.querySelectorAll<HTMLElement>(def.selectors).forEach((el) => {
+      if (seen.has(el)) return;
+      if (!isRelevantChrome(el, scope, !!def.global)) return;
+      seen.add(el);
+      const cs = win.getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const opacity = parseFloat(cs.opacity);
+      const hidden =
+        cs.display === "none" ||
+        cs.visibility === "hidden" ||
+        (!Number.isNaN(opacity) && opacity < 0.1) ||
+        r.width < 2 ||
+        r.height < 2;
+      const cLeft = Math.max(r.left, 0);
+      const cTop = Math.max(r.top, 0);
+      const cRight = Math.min(r.right, vw);
+      const cBottom = Math.min(r.bottom, vh);
+      const visW = Math.max(0, cRight - cLeft);
+      const visH = Math.max(0, cBottom - cTop);
+
+      let relation: NativeBarRecord["relation"] = "hidden";
+      let overlapW = 0;
+      let overlapH = 0;
+      if (!hidden && visW >= 2 && visH >= 2 && usable.w > 0 && usable.h > 0) {
+        const uRight = usable.left + usable.w;
+        const uBottom = usable.top + usable.h;
+        overlapW = Math.max(0, Math.min(cRight, uRight) - Math.max(cLeft, usable.left));
+        overlapH = Math.max(0, Math.min(cBottom, uBottom) - Math.max(cTop, usable.top));
+        const xTouch = Math.min(cRight, uRight) - Math.max(cLeft, usable.left) > 1;
+        if (overlapW > 1 && overlapH > 1) relation = "overlap";
+        else if (cBottom <= usable.top + 1 && xTouch) relation = "above";
+        else if (cTop >= uBottom - 1 && xTouch) relation = "below";
+        else if (cRight <= usable.left + 1) relation = "left";
+        else if (cLeft >= uRight - 1) relation = "right";
+        else relation = "other";
+
+        if (overlapW > 1 && overlapH > 1 && left < right && top < bottom) {
+          const effW = right - left;
+          const effH = bottom - top;
+          const overlapsNow =
+            Math.min(cRight, right) - Math.max(cLeft, left) > 1 &&
+            Math.min(cBottom, bottom) - Math.max(cTop, top) > 1;
+          if (overlapsNow) {
+            if (cTop <= top + 1 && cBottom > top && overlapW >= effW * 0.6) {
+              top = Math.min(bottom, Math.max(top, cBottom));
+              occludedByBars = true;
+            } else if (cBottom >= bottom - 1 && cTop < bottom && overlapW >= effW * 0.6) {
+              bottom = Math.max(top, Math.min(bottom, cTop));
+              occludedByBars = true;
+            } else if (cLeft <= left + 1 && cRight > left && overlapH >= effH * 0.6) {
+              left = Math.min(right, Math.max(left, cRight));
+              occludedByBars = true;
+            } else if (cRight >= right - 1 && cLeft < right && overlapH >= effH * 0.6) {
+              right = Math.max(left, Math.min(right, cLeft));
+              occludedByBars = true;
+            }
+          }
+        }
+      }
+
+      bars.push({
+        label: def.label,
+        sel: shortCls(el),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        top: Math.round(r.top),
+        left: Math.round(r.left),
+        visible: !hidden && visW >= 2 && visH >= 2,
+        relation,
+        overlapW: Math.round(overlapW),
+        overlapH: Math.round(overlapH),
+      });
+    });
+  }
+
+  return {
+    safeArea,
+    visualViewport,
+    screen,
+    bars,
+    effective: {
+      left: Math.round(left),
+      top: Math.round(top),
+      w: Math.max(0, Math.round(right - left)),
+      h: Math.max(0, Math.round(bottom - top)),
+    },
+    occludedBySafeArea,
+    occludedByBars,
+  };
+}
+
+/** 当前环境记录（图例复制文本与落盘报告共用同一份口径） */
+function envRecordOf(win: Window): EnvRecord {
+  return {
+    viewportW: win.innerWidth,
+    viewportH: win.innerHeight,
+    dpr: win.devicePixelRatio || 1,
+    coarse: win.matchMedia?.("(pointer: coarse)").matches ?? false,
+    breakpoint: win.innerWidth <= 380 ? "窄(≤380)" : win.innerWidth <= 760 ? "中(381-760)" : "宽(>760)",
+    orientation: win.innerWidth > win.innerHeight ? "横向" : "竖向",
+    ua: typeof navigator !== "undefined" ? navigator.userAgent : "",
+  };
+}
+
 /** 解析本次自检目标视图：默认**发起视图**（视图菜单/切换条传进来的宿主），
  *  其次当前活动 leaf 内的宿主；活动页不是本插件视图时回退第一个可见宿主。 */
 function resolveScope(doc: Document, preferred: HTMLElement | null = null): HTMLElement | null {
@@ -688,6 +946,7 @@ function viewRoot(hostEl: HTMLElement): HTMLElement | null {
 interface Collected {
   views: HTMLElement[];
   targetSlot: SlotRecord | null;
+  native: NativeRecord;
   baseW: number;
   baseH: number;
   zones: ZoneRecord[];
@@ -706,6 +965,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
   // 只量发起视图所在的落点（主区 / 左侧栏 / 右侧栏之一），它实际可用的空间就是占比基准
   const slotHost = scope ?? views[0] ?? null;
   const targetSlot = slotHost ? measureSlot(doc, win, classifySlot(slotHost), slotHost) : null;
+  const native = measureNative(doc, win, scope ?? slotHost, targetSlot);
   let baseW = targetSlot?.usableW ?? 0;
   let baseH = targetSlot?.usableH ?? 0;
   if (baseW < 2 || baseH < 2) {
@@ -825,6 +1085,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
   return {
     views,
     targetSlot,
+    native,
     baseW,
     baseH,
     zones,
@@ -846,8 +1107,101 @@ export function squeezeShortLabel(squeeze: string[], state: "ok" | "zero" | "hid
   return "异常";
 }
 
+/** 拼一段给人/给 AI 看的紧凑实测文本（图例「复制数据」直接复制它，不必截图） */
+function buildCopyText(collected: Collected, win: Window): string {
+  const env = envRecordOf(win);
+  const t = collected.targetSlot;
+  const n = collected.native;
+  const lines: string[] = [];
+  lines.push(`【布局自检】${new Date().toISOString().replace("T", " ").slice(0, 19)}`);
+  lines.push(
+    `落点: ${t ? `${t.label}${t.note ? `（${t.note}）` : ""}` : "未识别"} | 视图: ${t?.viewType || "—"} | 宿主: ${t?.hostCls || "—"}`,
+  );
+  lines.push(
+    `视口: ${env.viewportW}×${env.viewportH} | 断点: ${env.breakpoint} | ${env.orientation} | DPR ${env.dpr} | ${env.coarse ? "触屏/粗指针" : "鼠标/细指针"}`,
+  );
+  if (n.visualViewport) {
+    lines.push(
+      `视觉视口: ${n.visualViewport.w}×${n.visualViewport.h} (offset ${n.visualViewport.offsetTop},${n.visualViewport.offsetLeft})`,
+    );
+  }
+  if (n.screen) lines.push(`屏幕: ${n.screen.w}×${n.screen.h}`);
+  lines.push(
+    `安全区: top ${n.safeArea.top} / right ${n.safeArea.right} / bottom ${n.safeArea.bottom} / left ${n.safeArea.left}`,
+  );
+  lines.push(
+    `宿主可用区: ${collected.baseW}×${collected.baseH} @top ${t?.usableTop ?? 0},left ${t?.usableLeft ?? 0}${t?.clipped ? "（被视口/祖先裁切）" : ""}`,
+  );
+  lines.push(
+    `扣原生占用后净可用区: ${n.effective.w}×${n.effective.h} @top ${n.effective.top},left ${n.effective.left}${n.occludedBySafeArea ? " [被系统安全区压到]" : ""}${n.occludedByBars ? " [被原生栏重叠]" : ""}`,
+  );
+  if (n.bars.length) {
+    lines.push("原生占用（非插件）:");
+    for (const b of n.bars) {
+      const rel = nativeRelationLabel(b.relation);
+      lines.push(
+        `  - ${b.label} [${b.sel}] ${b.w}×${b.h} @top ${b.top},left ${b.left} → ${rel}${b.overlapW ? `（重叠 ${b.overlapW}×${b.overlapH}）` : ""}`,
+      );
+    }
+  } else {
+    lines.push("原生占用（非插件）: 未检测到 Obsidian 原生栏元素");
+  }
+  const moduleTiers = new Set(["root", "head", "strip", "list", "footer"]);
+  const modules = collected.zones.filter((z) => moduleTiers.has(z.tier));
+  lines.push(`模块占比（基准 ${collected.baseW}×${collected.baseH}）:`);
+  for (const z of modules) {
+    const verdict =
+      z.state !== "ok" ? stateLabel(z.state) : z.squeeze.length ? `异常: ${z.squeeze.join("；")}` : "正常";
+    lines.push(
+      `  - ${z.zone} [${z.sel}] ${z.w}×${z.h} | 占宽 ${z.pctW}% 占高 ${z.pctH}% 面积 ${z.pctArea}% | ${verdict}`,
+    );
+  }
+  const bad = collected.zones.filter((z) => z.state !== "ok" || z.squeeze.length > 0);
+  lines.push(`压扁/异常 (${bad.length}):`);
+  const badTop = bad.slice(0, 16);
+  for (const z of badTop) {
+    lines.push(
+      `  - [${z.tier}] ${z.zone} [${z.sel}] ${z.w}×${z.h} | 占宽 ${z.pctW}% 占高 ${z.pctH}% | ${z.squeeze.join("；") || stateLabel(z.state)}`,
+    );
+  }
+  if (bad.length > badTop.length) lines.push(`  - …其余 ${bad.length - badTop.length} 个见 vc-layout.md`);
+  lines.push(`可疑容器层 (${collected.suspectChain.length}):`);
+  for (const c of collected.suspectChain.slice(0, 12)) {
+    lines.push(`  - 层${c.i} [${c.cls}] ${c.w}×${c.h} → ${c.reasons.join("、")}`);
+  }
+  return lines.join("\n");
+}
+
+/** 复制文本到剪贴板：优先进现代 API，失败（移动端 WebView 常见）回退 textarea + execCommand */
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // 落到下面的回退方案
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "1");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void {
   layer.querySelectorAll(".vc-probe-box, .vc-probe-slot, .vc-probe-legend").forEach((n) => n.remove());
+  lastCopyText = buildCopyText(collected, win);
 
   // ① 发起视图所在落点的实际可用范围（虚线框）
   const targetSlot = collected.targetSlot;
@@ -860,7 +1214,7 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
     box.style.height = `${targetSlot.usableH}px`;
     const tag = document.createElement("span");
     tag.className = "vc-probe-slot-tag";
-    tag.textContent = `${targetSlot.label}可用 ${targetSlot.usableW}×${targetSlot.usableH}`;
+    tag.textContent = `${targetSlot.label}可用 ${targetSlot.usableW}×${targetSlot.usableH} · 净 ${collected.native.effective.w}×${collected.native.effective.h}`;
     box.appendChild(tag);
     layer.appendChild(box);
   }
@@ -890,11 +1244,34 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
   const hiddenCount = collected.zones.filter((z) => z.state !== "ok").length;
   const squeezeCount = collected.zones.filter((z) => z.squeeze.length > 0).length;
   const targetLabel = collected.targetSlot?.label ?? "未知落点";
+  const nativeEff = collected.native.effective;
   const legendEl = document.createElement("div");
   legendEl.className = "vc-probe-legend";
+  const headRow = document.createElement("div");
+  headRow.className = "vc-probe-head";
   const title = document.createElement("b");
-  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length}`;
-  legendEl.appendChild(title);
+  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length}`;
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "vc-probe-copy";
+  copyBtn.type = "button";
+  copyBtn.textContent = "复制数据";
+  copyBtn.addEventListener("pointerdown", (ev) => {
+    ev.stopPropagation();
+  });
+  copyBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const target = ev.currentTarget as HTMLButtonElement;
+    void copyTextToClipboard(lastCopyText).then((ok) => {
+      target.textContent = ok ? "已复制" : "复制失败";
+      window.setTimeout(() => {
+        if (target.isConnected) target.textContent = "复制数据";
+      }, 1600);
+    });
+  });
+  headRow.appendChild(title);
+  headRow.appendChild(copyBtn);
+  legendEl.appendChild(headRow);
 
   const moduleTiers = new Set(["root", "head", "strip", "list", "footer"]);
   const moduleZones = collected.zones.filter((z) => moduleTiers.has(z.tier));
@@ -940,8 +1317,12 @@ function ensureStyle(doc: Document): void {
   font:11px/16px ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
 .vc-probe-legend{position:fixed;left:8px;bottom:8px;z-index:99999;pointer-events:none;
   background:rgba(0,0,0,.82);color:#fff;border-radius:6px;padding:6px 8px;
-  font:11px/16px ui-monospace,SFMono-Regular,Consolas,monospace;max-width:min(560px,92vw)}
-.vc-probe-legend b{font-weight:600;display:block;margin-bottom:2px;font-size:11px}
+  font:11px/16px ui-monospace,SFMono-Regular,Consolas,monospace;max-width:min(600px,94vw);max-height:60vh;overflow:hidden}
+.vc-probe-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:2px}
+.vc-probe-legend b{font-weight:600;display:block;font-size:11px;flex:1 1 auto}
+.vc-probe-copy{pointer-events:auto;cursor:pointer;flex:0 0 auto;border:1px solid rgba(255,255,255,.45);
+  border-radius:3px;background:rgba(255,255,255,.16);color:#fff;font:inherit;line-height:16px;padding:2px 8px;white-space:nowrap}
+.vc-probe-copy:active{background:rgba(255,255,255,.3)}
 .vc-probe-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 `;
   doc.head.appendChild(style);
@@ -1018,7 +1399,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
   attachObservers(win, scope);
 
   // ④ 与上一份快照比对几何差值（先读旧 json，读不到就算首次快照）
-  const { zones, chain, hosts, views, suspectChain, targetSlot, baseW, baseH } = collected;
+  const { zones, chain, hosts, views, suspectChain, targetSlot, native, baseW, baseH } = collected;
   const scopeType =
     scope?.getAttribute("data-wb-view") ?? scope?.getAttribute("data-hd-view-type") ?? "";
   const targetLabel = targetSlot?.label ?? "未识别落点";
@@ -1051,15 +1432,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     changed = [];
   }
 
-  const envRecord: EnvRecord = {
-    viewportW: win.innerWidth,
-    viewportH: win.innerHeight,
-    dpr: win.devicePixelRatio || 1,
-    coarse: win.matchMedia?.("(pointer: coarse)").matches ?? false,
-    breakpoint: win.innerWidth <= 380 ? "窄(≤380)" : win.innerWidth <= 760 ? "中(381-760)" : "宽(>760)",
-    orientation: win.innerWidth > win.innerHeight ? "横向" : "竖向",
-    ua: typeof navigator !== "undefined" ? navigator.userAgent : "",
-  };
+  const envRecord: EnvRecord = envRecordOf(win);
 
   const payload = {
     at: new Date().toISOString(),
@@ -1071,6 +1444,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       usableW: baseW,
       usableH: baseH,
     },
+    native,
     hosts,
     views: views.length,
     prevAt,
@@ -1097,10 +1471,26 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       })()
     : "| — | — | — | — | — | — | — | 未识别到发起视图落点 |";
 
+  const safe = native.safeArea;
+  const vv = native.visualViewport;
+  const scr = native.screen;
+  const nativeSummaryRows = [
+    `| 视口 | ${envRecord.viewportW}×${envRecord.viewportH} |`,
+    `| 视觉视口 | ${vv ? `${vv.w}×${vv.h}（offset ${vv.offsetTop},${vv.offsetLeft}）` : "—"} |`,
+    `| 屏幕 | ${scr ? `${scr.w}×${scr.h}` : "—"} |`,
+    `| 系统安全区 inset | top ${safe.top} / right ${safe.right} / bottom ${safe.bottom} / left ${safe.left} |`,
+    `| 宿主可用区 | ${baseW}×${baseH} @top ${targetSlot?.usableTop ?? 0},left ${targetSlot?.usableLeft ?? 0} |`,
+    `| 扣原生占用后净可用区 | ${native.effective.w}×${native.effective.h} @top ${native.effective.top},left ${native.effective.left}${native.occludedBySafeArea ? "（被安全区压到）" : ""}${native.occludedByBars ? "（被原生栏重叠）" : ""} |`,
+  ];
+  const nativeBarRows = native.bars.map(
+    (b) =>
+      `| ${b.label} | \`${b.sel}\` | ${b.w}×${b.h} | ${b.top}/${b.left} | ${b.visible ? nativeRelationLabel(b.relation) : "隐藏"} | ${b.overlapW ? `${b.overlapW}×${b.overlapH}` : "—"} |`,
+  );
+
   const mdLines: string[] = [
     `# 布局自检 ${payload.at.replace("T", " ").slice(0, 19)}`,
     "",
-    `发起视图落点：${targetLabel}${targetSlot?.note ? `（${targetSlot.note}）` : ""}；实际可用区 ${baseW}×${baseH}（视图内容盒扣 border/padding，再裁到视口与祖先裁剪框后的可见范围）。`,
+    `发起视图落点：${targetLabel}${targetSlot?.note ? `（${targetSlot.note}）` : ""}；实际可用区 ${baseW}×${baseH}；扣安全区/原生栏后净可用区 ${native.effective.w}×${native.effective.h}。`,
     `视口 ${envRecord.viewportW}×${envRecord.viewportH}（${envRecord.breakpoint} · ${envRecord.orientation} · DPR ${envRecord.dpr} · ${envRecord.coarse ? "粗指针/触屏" : "细指针"}），可见本插件视图 ${views.length} 个，分区 ${zones.length} 个，压扁/占比异常 ${squeezeZones.length} 个，可疑容器层 ${suspectChain.length} 个。`,
     prevAt ? `上一份快照：${prevAt.replace("T", " ").slice(0, 19)}。` : "首次快照，无上一份可比。",
     "",
@@ -1111,6 +1501,24 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     "| 落点 | 容器宽×高 | 可用宽×高 | 可用距顶/左 | leaf 宽×高 | 宿主 | 状态 | 备注 |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
     slotRow,
+    "",
+    "## 移动端实际范围与原生占用（系统状态栏 / Obsidian 工具栏）",
+    "",
+    "> 系统安全区取自 CSS `env(safe-area-inset-*)`；原生栏位只统计非插件 UI。净可用区 = 宿主可用区先扣安全区，再扣真正压在可用区边缘上的原生栏（原本在上方占位的不重复扣）。",
+    "",
+    "| 项 | 读数 |",
+    "| --- | --- |",
+    ...nativeSummaryRows,
+    "",
+    ...(nativeBarRows.length
+      ? [
+          "### 原生栏位实测",
+          "",
+          "| 栏位 | 类名 | 宽×高 | 距顶/左 | 与可用区关系 | 重叠 |",
+          "| --- | --- | --- | --- | --- | --- |",
+          ...nativeBarRows,
+        ]
+      : ["未检测到 Obsidian 原生工具栏 / 底部导航栏元素。"]),
     "",
     "## 模块区域占比与压扁判定",
     "",
@@ -1193,6 +1601,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       at: payload.at,
       env: envRecord,
       target: payload.target,
+      native,
       hosts,
       views: views.length,
       zoneCount: zones.length,
@@ -1220,5 +1629,5 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     console.warn("[layout-probe] 历史日志写入失败", e);
   }
 
-  return `布局自检（${scopeType || "本插件视图"} · ${targetLabel}）：可用 ${baseW}×${baseH}，${zones.length} 个分区 / 压扁或占比异常 ${squeezeZones.length} 个 / 可疑层 ${suspectChain.length} 个，已写入 ${dir}/vc-layout.md（再次调用自检即关闭线框）`;
+  return `布局自检（${scopeType || "本插件视图"} · ${targetLabel}）：可用 ${baseW}×${baseH} · 净可用 ${native.effective.w}×${native.effective.h}，${zones.length} 个分区 / 压扁或占比异常 ${squeezeZones.length} 个 / 可疑层 ${suspectChain.length} 个；图例右上「复制数据」可一键复制，已写入 ${dir}/vc-layout.md（再次调用自检即关闭线框）`;
 }

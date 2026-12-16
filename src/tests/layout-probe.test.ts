@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { pctOf, detectZoneIssues, squeezeShortLabel } from "../design/layout-probe.ts";
+import { pctOf, detectZoneIssues, squeezeShortLabel, nativeRelationLabel } from "../design/layout-probe.ts";
 
 const base = {
   w: 600,
@@ -73,6 +73,13 @@ test("detectZoneIssues：模块占高异常只判命名分区", () => {
   // 同尺寸的普通组件不判占比异常
   const innerSmall = detectZoneIssues({ ...base, tier: "inner", h: 100, clientH: 100, scrollH: 100, pctH: 16.7, baseH: 600 });
   assert.deepEqual(innerSmall, []);
+});
+
+test("nativeRelationLabel：原生栏与可用区关系文案", () => {
+  assert.equal(nativeRelationLabel("overlap"), "与可用区重叠");
+  assert.equal(nativeRelationLabel("above"), "位于可用区上方（占位）");
+  assert.equal(nativeRelationLabel("below"), "位于可用区下方（占位）");
+  assert.equal(nativeRelationLabel("hidden"), "隐藏");
 });
 
 test("squeezeShortLabel：短标签映射", () => {
