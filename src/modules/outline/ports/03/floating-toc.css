@@ -1,0 +1,1310 @@
+/* no-white-allow: 03 悬浮大纲（floating-toc / heading-time-tag）样式按选择器从 legacy styles.css 机械抽取；颜色沿用 --ds/--hb 兼容别名（tokens 已映射到 --wb），视觉令牌化在后续打磨批次进行。 */
+.ftoc-root {
+position: relative;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--ftoc-side, auto);
+    
+    right: calc(var(--ftoc-opposite, 0px) + var(--ftoc-scrollbar-gap, 0px));
+    z-index: var(--layer-popover);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--ds-sp-2);
+    
+    padding: var(--ftoc-top, 48px) 4px 10px;
+    pointer-events: none;
+    font-size: var(--font-ui-small, 13px);
+    line-height: 1.5;
+    
+    
+    --ftoc-gap: 8px;
+    --ftoc-r-sm: 4px;
+    --ftoc-r-md: 8px;
+    --ftoc-r-lg: 10px;
+    --ftoc-ease: cubic-bezier(0.32, 0.72, 0.28, 1);
+    --ftoc-t-fast: 140ms;
+    --ftoc-t-mid: 200ms;
+    --ftoc-glass: color-mix(in srgb, var(--background-primary) 80%, transparent);
+    --ftoc-hairline: color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+}
+
+.ftoc-root > * {
+pointer-events: auto;
+}
+
+.ftoc-root.is-left {
+align-items: flex-start;
+}
+
+.ftoc-head {
+display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    flex-shrink: 0;
+}
+
+.ftoc-head-hidden {
+display: none;
+}
+
+.ftoc-root.is-scrolling .ftoc-progress,
+.ftoc-root:hover .ftoc-progress,
+.ftoc-progress:hover,
+.ftoc-progress:focus-visible {
+opacity: 1;
+}
+
+.ftoc-progress-text {
+padding: var(--ds-hair-2) var(--ds-sp-2);
+}
+
+.ftoc-root.ftoc-search-open .ftoc-progress {
+display: none !important;
+}
+
+.ftoc-pct {
+font-size: var(--ds-fs-meta);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--text-normal);
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.ftoc-progress-ring {
+padding: 3px;
+    border-radius: 50%;
+}
+
+.ftoc-progress-ring .ftoc-ring {
+width: 32px;
+    height: 32px;
+}
+
+.ftoc-progress-bar {
+padding: 0;
+    border-radius: 999px;
+    background: none;
+    box-shadow: none;
+}
+
+.ftoc-vbar {
+width: 5px;
+    height: 72px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background-modifier-border) 70%, transparent);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.ftoc-vbar-fill {
+height: var(--ftoc-vfill, 0%);
+    background: var(--interactive-accent);
+    border-radius: 999px;
+    transition: height 150ms linear;
+}
+
+.ftoc-ring-plate {
+display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--background-primary) 62%, transparent);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    opacity: 0.86;
+    cursor: pointer;
+    transition: opacity var(--ftoc-t-mid) var(--ftoc-ease);
+}
+
+.ftoc-root:hover .ftoc-ring-plate,
+.ftoc-ring-plate:hover,
+.ftoc-ring-plate:focus-visible {
+opacity: 1;
+}
+
+.ftoc-ring {
+display: block;
+    flex: 0 0 auto;
+}
+
+.ftoc-ring-trail {
+stroke: var(--background-modifier-border);
+    opacity: 0.45;
+}
+
+.ftoc-ring-path {
+stroke-linecap: butt;
+    transition: stroke-dashoffset 300ms var(--ftoc-ease);
+}
+
+.ftoc-ring-text {
+fill: var(--text-normal);
+    dominant-baseline: central;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.ftoc-ring-num {
+font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.ftoc-ring-pct {
+font-size: var(--ds-fs-body);
+    font-weight: 600;
+    opacity: 0.72;
+}
+
+.ftoc-tools {
+display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--ds-hair-2);
+    padding: var(--ds-hair-6) var(--ds-sp-2) var(--ds-hair-2);
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+
+.ftoc-btn {
+width: 24px;
+    height: 24px;
+    padding: var(--ds-sp-1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--ftoc-r-sm);
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color var(--ftoc-t-fast) ease, color var(--ftoc-t-fast) ease;
+}
+
+.ftoc-btn:hover {
+color: var(--text-normal);
+    background: color-mix(in srgb, var(--background-modifier-hover) 85%, transparent);
+}
+
+.ftoc-btn:focus-visible {
+outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+
+.ftoc-body {
+position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100% - 8px);
+}
+
+.ftoc-rail {
+flex: 0 0 auto;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--ftoc-gap);
+    padding: 0;
+    min-height: 0;
+    
+    max-height: 100%;
+    
+    background: none;
+    border: none;
+}
+
+.ftoc-rail.is-density .ftoc-bars {
+gap: 0;
+}
+
+.ftoc-bars {
+display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--ftoc-gap);
+    min-height: 0;
+    max-height: 100%;
+    
+    overflow: hidden;
+}
+
+.ftoc-rail:hover .ftoc-bar {
+opacity: 0.75;
+}
+
+.ftoc-bar:hover {
+opacity: 1;
+}
+
+.ftoc-root.is-left .ftoc-panel {
+right: auto;
+    left: 0;
+    transform: translateX(-8px) scale(0.99);
+}
+
+.ftoc-root.is-pinned .ftoc-panel,
+.ftoc-root:hover .ftoc-panel,
+.ftoc-root:focus-within .ftoc-panel {
+opacity: 1;
+    transform: translateX(0) scale(1);
+    pointer-events: auto;
+}
+
+.ftoc-root:not(.is-pinned):not(:hover):not(:focus-within) .ftoc-panel,
+.ftoc-root:not(.is-pinned):not(:hover):not(:focus-within) .ftoc-tools {
+display: none;
+}
+
+.ftoc-root.is-pinned .ftoc-rail,
+.ftoc-root:hover .ftoc-rail,
+.ftoc-root:focus-within .ftoc-rail {
+display: none;
+}
+
+.ftoc-progressbar {
+height: 3px;
+    background: color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.ftoc-progressbar-fill {
+height: 100%;
+    width: var(--ftoc-progress, 0%);
+    background: linear-gradient(
+        90deg,
+        var(--interactive-accent) 0%,
+        var(--color-accent-2, var(--interactive-accent)) 100%
+    );
+    transition: width 150ms linear;
+}
+
+.ftoc-search {
+display: none;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--ftoc-hairline);
+    flex: 0 0 auto;
+}
+
+.ftoc-search.is-open {
+display: block;
+}
+
+.ftoc-search-input {
+width: 100%;
+    font-size: var(--font-ui-smaller, 12px);
+    padding: 5px 9px;
+    border-radius: var(--ftoc-r-md);
+    border: 1px solid var(--ftoc-hairline);
+    background: color-mix(in srgb, var(--background-primary) 82%, transparent);
+    color: var(--text-normal);
+    transition: border-color var(--ftoc-t-fast) ease, box-shadow var(--ftoc-t-fast) ease;
+}
+
+.ftoc-search-input::placeholder {
+color: var(--text-faint);
+}
+
+.ftoc-search-input:focus {
+outline: none;
+    border-color: var(--interactive-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+}
+
+.ftoc-listwrap {
+flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ftoc-list {
+flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: 6px 7px 10px;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-faint) 40%, transparent) transparent;
+}
+
+.ftoc-list::-webkit-scrollbar {
+width: 6px;
+}
+
+.ftoc-list::-webkit-scrollbar-thumb {
+background: color-mix(in srgb, var(--text-faint) 35%, transparent);
+    border-radius: 4px;
+}
+
+.ftoc-item::before {
+content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background-color var(--ftoc-t-fast) ease;
+}
+
+.ftoc-item:hover::before {
+background: color-mix(in srgb, var(--text-faint) 55%, transparent);
+}
+
+.ftoc-item:focus-visible {
+outline: 2px solid var(--interactive-accent);
+    outline-offset: -1px;
+}
+
+.ftoc-item.is-active {
+color: var(--interactive-accent);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+}
+
+.ftoc-item.is-active .ftoc-h {
+background: var(--interactive-accent);
+    color: var(--text-on-accent);
+    opacity: 1;
+}
+
+.ftoc-item.is-linked {
+background: color-mix(in srgb, var(--background-modifier-hover) 85%, transparent);
+    color: var(--text-normal);
+}
+
+.ftoc-item.is-filtered,
+.ftoc-item.is-collapsed-hidden {
+display: none;
+}
+
+.ftoc-item[data-depth="0"] {
+padding-left: 6px;
+}
+
+.ftoc-item[data-depth="1"] {
+padding-left: 16px;
+}
+
+.ftoc-item[data-depth="2"] {
+padding-left: 26px;
+}
+
+.ftoc-item[data-depth="3"] {
+padding-left: 36px;
+}
+
+.ftoc-item[data-depth="4"] {
+padding-left: 46px;
+}
+
+.ftoc-item[data-depth="5"] {
+padding-left: 56px;
+}
+
+.ftoc-root.is-flat .ftoc-h,
+.ftoc-drawer.is-flat .ftoc-h {
+background: transparent;
+    border-color: transparent;
+    padding-left: 0;
+    padding-right: 0;
+    color: color-mix(in srgb, var(--text-normal) 42%, transparent);
+}
+
+.ftoc-root.is-flat .ftoc-item[data-depth],
+.ftoc-drawer.is-flat .ftoc-item[data-depth] {
+padding-left: var(--ds-hair-6);
+}
+
+.ftoc-fold:hover {
+color: var(--text-normal);
+    background: var(--background-modifier-hover);
+}
+
+.ftoc-more {
+flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--ftoc-r-sm);
+    color: var(--text-faint);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ftoc-t-fast) ease, background-color var(--ftoc-t-fast) ease,
+        color var(--ftoc-t-fast) ease;
+}
+
+.ftoc-item:hover .ftoc-more,
+.ftoc-item:focus-within .ftoc-more,
+.ftoc-more:focus-visible {
+opacity: 0.7;
+    pointer-events: auto;
+}
+
+.ftoc-more:hover {
+background: var(--background-modifier-hover);
+    color: var(--text-normal);
+    opacity: 1;
+}
+
+.ftoc-slot-flag,
+.ftoc-slot-time {
+flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-hair-2);
+}
+
+.ftoc-item:hover .ftoc-flag,
+.ftoc-item.is-active .ftoc-flag {
+opacity: 0.95;
+}
+
+.ftoc-flag-dup {
+color: var(--text-error);
+}
+
+.ftoc-flag-got {
+color: var(--text-accent);
+}
+
+.ftoc-flag-star {
+color: var(--interactive-accent);
+}
+
+.ftoc-flag-done {
+color: var(--text-accent);
+}
+
+.ftoc-flag-reading {
+color: var(--text-muted);
+}
+
+.ftoc-flag-long {
+color: var(--text-warning);
+}
+
+.ftoc-time {
+font-size: var(--ds-fs-meta);
+    font-family: var(--font-monospace, ui-monospace, monospace);
+    line-height: 1.7;
+    padding: 0 5px;
+    border-radius: 999px;
+    max-width: 9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--text-accent) 11%, transparent);
+    color: var(--text-accent);
+    border: 1px solid color-mix(in srgb, var(--text-accent) 18%, transparent);
+    transition: background-color var(--ftoc-t-fast) ease, border-color var(--ftoc-t-fast) ease;
+}
+
+.ftoc-time:hover {
+background: color-mix(in srgb, var(--text-accent) 20%, transparent);
+    border-color: color-mix(in srgb, var(--text-accent) 55%, transparent);
+}
+
+.ftoc-time-period {
+font-style: italic;
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+    border-color: transparent;
+}
+
+.ftoc-time.is-hidden {
+display: none;
+}
+
+.ftoc-time-input {
+width: 9em;
+    font-size: var(--ds-fs-meta);
+    padding: 0 var(--ds-sp-1);
+    border: 1px solid var(--interactive-accent);
+    border-radius: var(--ftoc-r-sm);
+    background: var(--background-primary);
+    color: var(--text-normal);
+}
+
+.ftoc-empty {
+display: none;
+    padding: 18px 14px;
+    font-size: var(--font-ui-smaller, 12px);
+    color: var(--text-faint);
+    text-align: center;
+    line-height: 1.9;
+}
+
+.ftoc-root.is-empty .ftoc-empty,
+.ftoc-drawer.is-empty .ftoc-empty {
+display: block;
+}
+
+.ftoc-root.is-empty .ftoc-rail,
+.ftoc-root.is-empty .ftoc-list {
+display: none;
+}
+
+.ftoc-loading {
+padding: var(--ds-hair-6) var(--ds-sp-2);
+    font-size: var(--ds-fs-meta);
+    color: var(--text-faint);
+    text-align: center;
+}
+
+.ftoc-grip {
+position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    cursor: ew-resize;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity var(--ftoc-t-fast) ease;
+}
+
+.ftoc-root:hover .ftoc-grip {
+opacity: 0.4;
+}
+
+.ftoc-grip::before {
+content: "";
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: 50%;
+    width: 3px;
+    transform: translateX(-50%);
+    border-radius: 4px;
+    background: var(--background-modifier-border);
+    transition: background-color var(--ftoc-t-fast) ease;
+}
+
+.ftoc-grip:hover {
+opacity: 1;
+}
+
+.ftoc-grip:hover::before {
+background: var(--interactive-accent);
+}
+
+.ftoc-root .ftoc-grip {
+right: -5px;
+}
+
+.ftoc-root.is-left .ftoc-grip {
+left: -5px;
+    right: auto;
+}
+
+.ftoc-root.is-left .ftoc-bars {
+align-items: flex-start;
+}
+
+.ftoc-mbar {
+position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: var(--layer-popover);
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    height: 32px;
+    padding: 0 var(--ds-sp-3);
+    
+    background: var(--background-secondary);
+    border-bottom: 1px solid var(--background-modifier-border);
+    font-size: var(--font-ui-smaller, 12px);
+    cursor: pointer;
+}
+
+.ftoc-mbar-title {
+flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-normal);
+    font-weight: 500;
+}
+
+.ftoc-mbar-right {
+flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+}
+
+.ftoc-mbar-right .ftoc-ring-num {
+font-size: 32px;
+}
+
+.ftoc-mbar-right .ftoc-ring-pct {
+font-size: var(--ds-fs-display);
+}
+
+.ftoc-mbar-right .ftoc-ring-plate {
+padding: 1px;
+}
+
+.ftoc-mbar-top {
+padding-top: env(safe-area-inset-top);
+    height: calc(32px + env(safe-area-inset-top));
+}
+
+.ftoc-drawer {
+position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--layer-popover);
+    display: none;
+    flex-direction: column;
+    background: var(--background-primary);
+    overscroll-behavior: contain;
+}
+
+.ftoc-drawer.is-open {
+display: flex;
+}
+
+.ftoc-drawer-head {
+display: flex;
+    align-items: center;
+    gap: var(--ds-sp-2);
+    padding: var(--ds-sp-3) var(--ds-hair-14);
+    padding-top: calc(12px + env(safe-area-inset-top));
+    border-bottom: 1px solid var(--background-modifier-border);
+    flex: 0 0 auto;
+}
+
+.ftoc-drawer-title {
+flex: 1 1 auto;
+    font-weight: 600;
+    font-size: var(--font-ui-medium, 15px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ftoc-drawer .ftoc-search {
+display: block;
+}
+
+.ftoc-drawer .ftoc-list {
+flex: 1 1 auto;
+    padding: 8px 10px calc(18px + env(safe-area-inset-bottom));
+}
+
+.ftoc-drawer .ftoc-item::before {
+top: 10px;
+    bottom: 10px;
+    width: 3px;
+}
+
+.ftoc-drawer .ftoc-h {
+font-size: var(--ds-fs-meta);
+    padding: 1px 6px;
+}
+
+.ftoc-drawer .ftoc-more {
+width: 32px;
+    height: 32px;
+    opacity: 0.55;
+    pointer-events: auto;
+}
+
+.ftoc-drawer .ftoc-item[data-depth="0"] {
+padding-left: 6px;
+}
+
+.ftoc-drawer .ftoc-item[data-depth="1"] {
+padding-left: 20px;
+}
+
+.ftoc-drawer .ftoc-item[data-depth="2"] {
+padding-left: 34px;
+}
+
+.ftoc-drawer .ftoc-item[data-depth="3"] {
+padding-left: 48px;
+}
+
+.ftoc-drawer .ftoc-item[data-depth="4"] {
+padding-left: 62px;
+}
+
+.ftoc-drawer .ftoc-item[data-depth="5"] {
+padding-left: 76px;
+}
+
+.is-mobile .ftoc-root {
+display: none !important;
+}
+
+.ftoc-desktop-mode .ftoc-root {
+display: flex !important;
+}
+
+.ftoc-desktop-mode .ftoc-mbar,
+.ftoc-desktop-mode .ftoc-drawer {
+display: none !important;
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-root:not(.is-scrolling) .ftoc-progress {
+opacity: 0.35;
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-item {
+min-height: 44px;
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-root {
+padding-right: calc(2px + env(safe-area-inset-right));
+    padding-left: calc(4px + env(safe-area-inset-left));
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-progress-text {
+padding: 1px 6px;
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-pct {
+font-size: var(--ds-fs-meta);
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-ring-plate {
+padding: 1px;
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-panel {
+max-width: min(78vw, 22rem);
+    
+    bottom: auto;
+    height: auto;
+    max-height: min(64vh, calc(100% - 8px));
+}
+
+body.is-mobile .ftoc-fold {
+width: 30px;
+    height: 30px;
+    color: var(--text-muted);
+}
+
+body.is-mobile .ftoc-text {
+white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.ftoc-root,
+.ftoc-drawer,
+.ftoc-mbar {
+--ftoc-ink-1: color-mix(in srgb, var(--text-normal) 88%, transparent); 
+    --ftoc-ink-2: color-mix(in srgb, var(--text-normal) 62%, transparent); 
+    --ftoc-ink-3: color-mix(in srgb, var(--text-normal) 44%, transparent); 
+    --ftoc-ink-4: color-mix(in srgb, var(--text-normal) 28%, transparent); 
+    --ftoc-ink-5: color-mix(in srgb, var(--text-normal) 16%, transparent);
+}
+
+.ftoc-bar {
+flex: 0 0 auto;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ftoc-ink-4) 0%, var(--ftoc-ink-2) 100%);
+    opacity: 0.5;
+    cursor: pointer;
+    transform-origin: right center;
+    transition: height var(--ftoc-t-mid) var(--ftoc-ease), opacity var(--ftoc-t-fast) ease,
+        background var(--ftoc-t-fast) ease, transform var(--ftoc-t-mid) var(--ftoc-ease);
+    box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ftoc-ink-5) 70%, transparent);
+}
+
+.ftoc-root.is-left .ftoc-bar {
+transform-origin: left center;
+    background: linear-gradient(270deg, var(--ftoc-ink-4) 0%, var(--ftoc-ink-2) 100%);
+}
+
+.ftoc-bar.is-active {
+background: linear-gradient(90deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%);
+    opacity: 1;
+    height: 5px;
+    min-width: 18px;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ftoc-ink-3) 60%, transparent);
+}
+
+.ftoc-root.is-left .ftoc-bar.is-active {
+background: linear-gradient(270deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%);
+}
+
+.ftoc-panel {
+position: absolute;
+    top: 0;
+    bottom: auto;
+    height: auto;
+    max-height: 100%;
+    right: 0;
+    z-index: 2;
+    width: var(--ftoc-width, 20rem);
+    max-width: min(24rem, 40vw);
+    display: flex;
+    flex-direction: column;
+    min-height: 120px;
+    background: var(--ftoc-glass);
+    backdrop-filter: blur(16px) saturate(1.15);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+    border: none;
+    border-radius: var(--ftoc-r-lg);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.13), 0 2px 8px rgb(0 0 0 / 0.07);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    opacity: 0;
+    transform: translateX(8px) scale(0.99);
+    pointer-events: none;
+    transition: opacity var(--ftoc-t-mid) var(--ftoc-ease),
+        transform 200ms var(--ftoc-ease);
+    border-color: color-mix(in srgb, var(--ftoc-ink-4) 50%, transparent);
+}
+
+.ftoc-item::before,
+.ftoc-item.is-active::before {
+border-radius: 999px;
+}
+
+.ftoc-item.is-active::before {
+background: var(--ftoc-ink-1);
+}
+
+.ftoc-item:hover {
+color: var(--text-normal);
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--ftoc-ink-5) 92%, transparent) 0%,
+        color-mix(in srgb, var(--ftoc-ink-5) 26%, transparent) 100%
+    );
+}
+
+.ftoc-progress {
+display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background-primary) 70%, transparent);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.1);
+    opacity: 0.1;
+    transition: opacity 300ms var(--ftoc-ease);
+    cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--ftoc-ink-5) 80%, transparent);
+}
+
+.ftoc-empty,
+.ftoc-loading {
+color: color-mix(in srgb, var(--ftoc-ink-3) 90%, transparent);
+}
+
+body .ftoc-root .ftoc-item.is-active,
+body .ftoc-drawer .ftoc-item.is-active {
+color: var(--ftoc-ink-1);
+    background: var(--ftoc-ink-5);
+}
+
+body .ftoc-root .ftoc-item.is-active .ftoc-h,
+body .ftoc-drawer .ftoc-item.is-active .ftoc-h {
+background: var(--ftoc-ink-1);
+    color: var(--background-primary);
+}
+
+body.is-mobile .ftoc-desktop-mode .ftoc-more {
+width: 32px;
+    height: 32px;
+    opacity: 0.55;
+    pointer-events: auto;
+}
+
+body.is-mobile .ftoc-grip {
+display: none;
+}
+
+body.is-mobile .ftoc-search-input {
+font-size: 16px;
+}
+
+.ftoc-text {
+flex: 1 1 auto;
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    letter-spacing: 0.012em;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.ftoc-item {
+position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    min-height: 26px;
+    padding: var(--ds-hair-2) var(--ds-sp-1) var(--ds-hair-2) var(--ds-hair-6);
+    border-radius: var(--ftoc-r-md);
+    cursor: pointer;
+    color: color-mix(in srgb, var(--text-normal) 82%, transparent);
+    transition: background-color var(--ftoc-t-fast) ease, color var(--ftoc-t-fast) ease;
+    padding-top: var(--ds-sp-1);
+    padding-bottom: var(--ds-sp-1);
+}
+
+.ftoc-count {
+flex: 0 0 auto;
+    font-size: var(--ds-fs-meta);
+    color: color-mix(in srgb, var(--text-normal) 55%, transparent);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    white-space: nowrap;
+    margin-top: 1px;
+}
+
+.ftoc-fold {
+flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color var(--ftoc-t-fast) ease, background-color var(--ftoc-t-fast) ease;
+    box-shadow: none;
+    margin-top: 1px;
+}
+
+.ftoc-item.is-dup .ftoc-text {
+text-decoration: underline;
+    text-decoration-color: var(--text-error);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+}
+
+.ftoc-item.is-collected .ftoc-text {
+text-decoration: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: color-mix(in srgb, var(--text-accent) 60%, transparent);
+    text-underline-offset: 3px;
+}
+
+.ftoc-item.is-active.is-dup .ftoc-text {
+text-decoration-color: var(--text-error);
+}
+
+.ftoc-item[data-depth="0"]::after {
+display: none;
+}
+
+.ftoc-item[data-depth="1"]::after {
+left: 7px;
+}
+
+.ftoc-item[data-depth="2"]::after {
+left: 17px;
+}
+
+.ftoc-item[data-depth="3"]::after {
+left: 27px;
+}
+
+.ftoc-item[data-depth="4"]::after {
+left: 37px;
+}
+
+.ftoc-item[data-depth="5"]::after {
+left: 47px;
+}
+
+.ftoc-h {
+flex: 0 0 auto;
+    font-size: var(--ds-fs-meta);
+    font-weight: 700;
+    line-height: 1.7;
+    letter-spacing: 0.06em;
+    padding: 0 var(--ds-sp-1);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--text-normal) 13%, transparent);
+    color: color-mix(in srgb, var(--text-normal) 92%, transparent);
+    opacity: 1;
+    transition: background-color var(--ftoc-t-fast) ease, color var(--ftoc-t-fast) ease,
+        opacity var(--ftoc-t-fast) ease;
+    margin-top: 1px;
+    border: 1px solid color-mix(in srgb, var(--text-normal) 22%, transparent);
+}
+
+.ftoc-item:hover .ftoc-h {
+opacity: 1;
+}
+
+.ftoc-item::after {
+content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: color-mix(in srgb, var(--text-normal) 24%, transparent);
+    pointer-events: none;
+    border-radius: 2px;
+}
+
+.ftoc-item.is-active::after {
+background: color-mix(in srgb, var(--text-normal) 46%, transparent);
+}
+
+.ftoc-item .ftoc-h:first-child {
+flex: 0 0 auto;
+    align-self: flex-start;
+}
+
+.ftoc-share {
+margin-left: 1px;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    color: color-mix(in srgb, var(--text-normal) 52%, transparent);
+    white-space: nowrap;
+}
+
+.ftoc-item.is-empty-section .ftoc-text {
+color: var(--color-green, #4caf50);
+}
+
+.ftoc-empty-tag {
+flex: 0 0 auto;
+    margin-left: var(--ds-sp-1);
+    padding: 0 3px;
+    border-radius: 4px;
+    font-size: var(--ds-fs-meta);
+    line-height: 1.55;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--color-green, #4caf50);
+    background: color-mix(in srgb, var(--color-green, #4caf50) 14%, transparent);
+    white-space: nowrap;
+}
+
+.ftoc-btn-more.is-on {
+color: var(--color-green, #4caf50);
+    background: color-mix(in srgb, var(--color-green, #4caf50) 16%, transparent);
+}
+
+.ftoc-list.has-filter::after {
+content: "没有匹配的标题";
+    display: block;
+    padding: 18px 10px;
+    text-align: center;
+    font-size: var(--font-ui-smaller, 12px);
+    color: var(--text-faint);
+}
+
+.ftoc-scorebar {
+display:flex;align-items:baseline;gap:6px;padding:4px 10px 6px;font-size:var(--ds-fs-meta);color:var(--text-muted)
+}
+
+.ftoc-scorebar.is-empty {
+display:none
+}
+
+.ftoc-scorebar-label {
+font-size:var(--ds-fs-meta);letter-spacing:.04em
+}
+
+.ftoc-scorebar-num {
+font-size: var(--ds-fs-body);font-weight:600;color:var(--text-normal);font-variant-numeric:tabular-nums
+}
+
+.ftoc-scorebar-note {
+font-size:var(--ds-fs-meta)
+}
+
+.ftoc-score {
+display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:var(--radius-s,4px);font-family:var(--font-interface);font-size:var(--ds-fs-meta);font-weight:600;line-height:1;color:var(--text-on-accent);background:var(--interactive-accent)
+}
+
+.ftoc-score.is-auto {
+color:var(--text-muted);background:transparent;border:1px solid var(--background-modifier-border);font-weight:400
+}
+
+.ftoc-score--off {
+color:var(--text-faint);background:transparent;border:1px dashed var(--background-modifier-border);font-weight:400;text-decoration:line-through
+}
+
+.ftoc-panel-head {
+display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: var(--ds-sp-1) var(--ds-sp-2);
+}
+
+.ftoc-panel-head .ftoc-scorebar {
+flex: 1 1 auto; min-width: 0; padding: 2px 4px;
+}
+
+.ftoc-panel-head .ftoc-tools {
+flex: 0 0 auto; padding: 2px 0;
+}
+
+.ftoc-root .ftoc-list .ftoc-item {
+min-height: 30px; padding-top: 4px; padding-bottom: 4px;
+}
+
+.ftoc-root .ftoc-list .ftoc-item + .ftoc-item {
+border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+}
+
+.ftoc-root .ftoc-list .ftoc-text {
+white-space: normal;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.ftoc-flag {
+font-size: var(--ds-fs-meta);
+    line-height: 1;
+    opacity: 0.45;
+    transition: opacity var(--ftoc-t-fast) ease;
+    display: inline-flex;
+    align-items: center;
+}
+
+.ftoc-flag svg {
+width: 11px;
+    height: 11px;
+    stroke-width: 2;
+}
+
+.ftoc-mbar-arrow {
+color: var(--text-muted);
+    font-size: var(--ds-fs-body);
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ftoc-mbar-arrow svg {
+width: 15px;
+    height: 15px;
+    stroke-width: 2;
+}
+
+.ftoc-drawer .ftoc-item {
+min-height: 32px;
+    font-size: var(--font-ui-medium, 14px);
+    padding-right: var(--ds-hair-6);
+}
+
+.ftoc-drawer .ftoc-fold {
+width: 24px;
+    height: 24px;
+}
+
+.ftoc-drawer .ftoc-fold svg {
+width: 15px;
+    height: 15px;
+}
+
+.ftoc-drawer .ftoc-flag svg {
+width: 12px;
+    height: 12px;
+}
+
+@media (max-width: 619px) {
+.ftoc-root {
+display: none !important;
+}
+}
+
+@media (min-width: 620px) {
+body:not(.is-mobile) .ftoc-mbar,
+    body:not(.is-mobile) .ftoc-drawer {
+display: none !important;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+.ftoc-panel,
+    .ftoc-bar,
+    .ftoc-ring-path,
+    .ftoc-item,
+    .ftoc-more,
+    .ftoc-btn,
+    .ftoc-tools {
+transition: none;
+}
+}
+
+.ftoc-item:active,
+.hd-task-btn:active,
+.hd-task-btn-danger:active,
+.word-count-item:active,
+.fov-file:active,
+.fov-folder:active,
+.fov-heading:active,
+.ftoc-grip:active,
+.hd-bke-row:active,
+.hd-guide-item:active,
+.hd-task-btn-done:active,
+.hd-task-btn-ignore:active,
+.hdbm-group:active,
+.hdbm-item-main:active,
+.hdbm-mini-btn:active,
+.hdbm-sort-btn:active,
+.hdd-hc-metric:active,
+.hdd-hc-task:active,
+.hdwp-row:active,
+.bsk-piece-row:active,
+.diff-fold-placeholder:active,
+.diff-merge-pending-head:active,
+.diff-merged-line:active,
+.diff-mode-btn:active,
+.diff-structural-banner-btn:active,
+.diff-toolbar-btn:active,
+.doc-replace-hit-item:active,
+.fov-ch-heading:active,
+.fov-doc:active,
+.fov-edit-btn:active,
+.fov-edit-toggle:active {
+transform: translateY(1px);
+}

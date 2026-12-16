@@ -32,7 +32,14 @@ import { UndoStack } from "./ports/03/undo-stack.ts";
 import { buildWaypointLine, insertLineAfter } from "./ports/03/reading-waypoint.ts";
 import type { HeadingInfo } from "./ports/03/types.ts";
 import type { HeadingBookmark } from "./ports/03/bookmark-store.ts";
-import type { EditorToolbarHandle, EditorToolbarSettingsHost, OutlineServices } from "./public.ts";
+import { FLOATING_TOC_DEFAULTS } from "./public.ts";
+import type {
+  EditorToolbarHandle,
+  EditorToolbarSettingsHost,
+  FloatingTocSettings,
+  FloatingTocSettingsHost,
+  OutlineServices,
+} from "./public.ts";
 import { sanitizeToolbarCommands } from "./ports/03/editor-toolbar-core.ts";
 
 let disposers: Array<() => void> = [];
@@ -723,6 +730,41 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           callback: () => toolbarHandle?.customize(),
         });
         ctx.log("编辑工具栏已挂载（迁移 P2-1 + P2-1b 自定义面板）");
+      }
+
+      // P2-2 悬浮大纲：浮层直接改 settings 散字段，故用可变对象承载、save 时整体入状态桶。
+      // 章节评分 / 规范化 / 章节导出 / 时间标记弹窗等子动作本批未迁，装配根不注入可选回调，
+      // 浮层按 host 可选成员自行降级，不产生点了没反应的死按钮。
+      if (services.startFloatingToc) {
+        const ftocWrites = new Set<Promise<void>>();
+        const ftocSettings = {
+          ...FLOATING_TOC_DEFAULTS,
+          ...(ctx.settings.state.get<Partial<FloatingTocSettings>>("floating-toc", {}) ?? {}),
+        } as FloatingTocSettings;
+        const persistFtoc = (): void => {
+          const p = ctx.settings.state.set("floating-toc", { ...ftocSettings });
+          ftocWrites.add(p);
+          p.catch(() => undefined).finally(() => ftocWrites.delete(p));
+        };
+        const ftocHost: FloatingTocSettingsHost = {
+          settings: ftocSettings,
+          saveSettings: async () => {
+            persistFtoc();
+            await Promise.allSettled([...ftocWrites]);
+          },
+          headingIndex: services.headingIndex,
+          bookmarkStore: services.bookmarkStore,
+        };
+        const ftocHandle = services.startFloatingToc(ftocHost);
+        disposers.push(() => ftocHandle.destroy());
+        services.editor?.registerCommand?.({
+          id: "toggle-floating-toc",
+          name: "悬浮大纲：显示 / 隐藏",
+          callback: () => {
+            void ftocHandle.toggle();
+          },
+        });
+        ctx.log("悬浮大纲主链路已挂载（迁移 P2-2：跟随/层级/进度/收藏角标；治理动作降级）");
       }
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建

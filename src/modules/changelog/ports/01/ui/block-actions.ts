@@ -260,15 +260,14 @@ export function findHighlightAddCommandId(plugin: VaultChangelog): string | null
 		}).commands;
 		if (!cmds) return null;
 		const registry = cmds.commands ?? {};
-		const hit = Object.keys(registry).find(
-			(id) =>
-				id === HIGHLIGHT_ADD_COMMAND_ID ||
-				id.endsWith(":highlight-blocks-add") ||
-				// 合一后主 id 是 workbench-create-highlight；只认 highlight-blocks-add 会漏掉它，
-				// 块菜单里就常年灰着（实机复现「创建高亮块置灰」的根因）
-				id.endsWith(":workbench-create-highlight"),
-		);
-		if (hit) return hit;
+		const ids = Object.keys(registry);
+		// 精确的「创建高亮块」命令优先；别名 workbench-create-highlight 是另一条创建流程，
+		// 遍历顺序不保证时可能先命中别名，导致委托行为与旧插件不一致，故分两轮查找。
+		const exact = ids.find((id) => id.endsWith(":highlight-blocks-add"));
+		if (exact) return exact;
+		const alias = ids.find((id) => id.endsWith(":workbench-create-highlight"));
+		if (alias) return alias;
+		if (ids.includes(HIGHLIGHT_ADD_COMMAND_ID)) return HIGHLIGHT_ADD_COMMAND_ID;
 		// 少数版本只暴露 findCommand：先试 legacy 全 id，再试当前插件前缀。
 		if (typeof cmds.findCommand === "function" && cmds.findCommand(HIGHLIGHT_ADD_COMMAND_ID)) {
 			return HIGHLIGHT_ADD_COMMAND_ID;
@@ -338,9 +337,17 @@ export async function createHighlightBlock(
 	const b = cm.state.doc.line(t.end + 1);
 	cm.dispatch({ selection: { anchor: a.from, head: b.to } });
 	cm.focus();
-	await (
-		plugin.app as unknown as { commands: { executeCommandById: (id: string) => unknown } }
+	// Obsidian 在命令不存在 / 被隐藏时 executeCommandById 返回 false（不抛错）。
+	// 旧代码无条件提示「已交给创建框」，实机表现就是"点了没反应却提示成功"，这里显式拦截。
+	const result = await (
+		plugin.app as unknown as {
+			commands: { executeCommandById: (id: string) => Promise<boolean> | boolean };
+		}
 	).commands.executeCommandById(commandId);
+	if (result === false) {
+		new Notice("没有创建：高亮块创建命令未被接受（可能已被隐藏，或当前编辑器不支持）");
+		return;
+	}
 	new Notice("已把这一块交给「高亮块」的创建框 —— 在那边选主题后确认");
 }
 

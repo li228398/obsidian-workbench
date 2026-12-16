@@ -857,6 +857,17 @@ const obsidianStub = {
     onload() {}
     onunload() {}
   },
+  // P2-2：`FloatingToc extends Component`。缺这个导出时 bundle 顶层求值即
+  // "Class extends value undefined"，整个插件进不去 onload。冒烟默认不开启悬浮，
+  // 壳只需可被继承并提供生命周期/事件注册 no-op（真机由 Obsidian 提供完整实现）。
+  Component: class Component {
+    register() {}
+    registerEvent(ref) { return ref; }
+    registerDomEvent() {}
+    registerScope() {}
+    load() {}
+    unload() {}
+  },
   // M3-18：仪表盘 `renderPublishCard` 等用 `import { setTooltip } from "obsidian"`，
   // 替身缺失时 esbuild 会把导出兜成 `(0, x.setTooltip)`，调用即 "is not a function"。
   // 照 Obsidian 语义落一个最小实现：给元素挂 title，返回原元素即可。

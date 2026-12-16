@@ -36,6 +36,8 @@ import { createOutlineServices } from "./modules/outline/public.ts";
 import { FolderBookManagerModal } from "./modules/outline/ports/03/folder-book-manager-modal.ts";
 import { EditorToolbarManager } from "./modules/outline/ports/03/editor-toolbar.ts";
 import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar-settings-ui.ts";
+import { FloatingTocManager } from "./modules/outline/ports/03/floating-toc-view.ts";
+import { HeadingTimeTagService } from "./modules/outline/ports/03/heading-time-tag.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
@@ -219,6 +221,61 @@ export default class WorkbenchPlugin extends Plugin {
             customize: openCustomizer,
             destroy: () => {
               this.app.workspace.offref(leafRef);
+              manager.destroyAll();
+            },
+          };
+        },
+        // 迁移 P2-2：悬浮大纲。timeTags 依赖真 App，在装配根构造；workspace 事件与
+        // 卸载清理与工具栏同口径。章节评分 / 规范化 / 章节导出 / 时间弹窗等可选动作本批
+        // 不注入，浮层按 host 缺省自行降级，不保留点了无响应的入口。
+        startFloatingToc: (ftocHost) => {
+          const timeTags = new HeadingTimeTagService({
+            app: this.app,
+            bookmarkStore: ftocHost.bookmarkStore,
+          });
+          // 搬迁件 host 是完整旧主类接口；合一仅提供主链路必需成员，其余可选动作缺省。
+          const manager = new FloatingTocManager({
+            app: this.app,
+            ...ftocHost,
+            timeTags,
+          } as never);
+          const activeMdView = (): MarkdownView | null =>
+            this.app.workspace.getActiveViewOfType(MarkdownView);
+          // 默认关闭：未开启时不创建任何浮层实例（也避免冒烟/低端库无谓建 DOM）。
+          // 开启后切标签/开文件才 sweep 失效视图并给当前视图挂载。
+          const syncToActive = (): void => {
+            if (!ftocHost.settings.floatingTocEnabled) return;
+            manager.sweep();
+            manager.attach(activeMdView());
+          };
+          const leafRef = this.app.workspace.on("active-leaf-change", syncToActive);
+          // Quick Switcher / 站内链接切同一 leaf 不触发 active-leaf-change，靠 file-open 补挂。
+          const fileOpenRef = this.app.workspace.on("file-open", syncToActive);
+          this.app.workspace.onLayoutReady(syncToActive);
+          return {
+            refresh: () => manager.refreshAll(),
+            toggle: async () => {
+              const next = !ftocHost.settings.floatingTocEnabled;
+              ftocHost.settings.floatingTocEnabled = next;
+              await ftocHost.saveSettings();
+              const view = activeMdView();
+              if (next) {
+                manager.attach(view);
+                manager.refreshAll();
+                new Notice(
+                  view
+                    ? "悬浮大纲已开启（移动端为编辑区顶部横条，点按展开抽屉）"
+                    : "悬浮大纲已开启（打开 Markdown 笔记后出现）",
+                );
+              } else {
+                // 关闭即销毁全部视图上的浮层实例与 DOM；下次开启重新 attach，状态从设置恢复。
+                manager.destroyAll();
+                new Notice("悬浮大纲已关闭（可再用本命令开启）");
+              }
+            },
+            destroy: () => {
+              this.app.workspace.offref(leafRef);
+              this.app.workspace.offref(fileOpenRef);
               manager.destroyAll();
             },
           };

@@ -68,6 +68,102 @@ export interface EditorToolbarHandle {
   destroy(): void;
 }
 
+/**
+ * 悬浮大纲设置面（迁移 P2-2）。
+ *
+ * 浮层搬迁件直接读写 `settings.floatingToc*` 散字段、变更后回调 `saveSettings()`，
+ * 因此这里用一个**可变对象**承载，模块侧在 save 时把整体快照写进界面状态桶，
+ * 而不是为二十个键各建一条声明式设置（排序/设置 UI 未迁前不放假开关，与工具栏同口径）。
+ *
+ * 末尾四个非 floating 键是**降级切片**：评分面板 / 工具栏进度等子系统本批未迁回，
+ * 显式给安全值关掉对应渲染分支，避免浮层读到 undefined 后走进未接线动作。
+ */
+export interface FloatingTocSettings {
+  floatingTocEnabled: boolean;
+  floatingTocMaxLevel: number;
+  floatingTocSide: "left" | "right";
+  floatingTocWidth: number;
+  floatingTocAutoWidth: boolean;
+  floatingTocOffsetTop: number;
+  floatingTocProgressMode: "text" | "ring" | "bar" | "off";
+  floatingTocShowRing: boolean;
+  floatingTocResizable: boolean;
+  floatingTocDensitySpacing: boolean;
+  floatingTocBarThickness: "uniform" | "subtle" | "distinct" | "absolute" | "mixed";
+  floatingTocShortChars: number;
+  floatingTocShareThreshold: number;
+  floatingTocPinned: boolean;
+  floatingTocMobileStyle: "desktop" | "drawer";
+  floatingTocCollapsedByFile: Record<string, string[]>;
+  floatingTocShowFlags: boolean;
+  floatingTocMarkDup: boolean;
+  floatingTocMarkBookmark: boolean;
+  floatingTocMarkLongSection: boolean;
+  floatingTocShowPin: boolean;
+  floatingTocShowSearch: boolean;
+  floatingTocShowTop: boolean;
+  floatingTocShowBottom: boolean;
+  floatingTocShowCopy: boolean;
+  /** 未迁移的章节评分面板：关闭，浮层不渲染评分区、不依赖 sectionReview。 */
+  sectionScorePanel: boolean;
+  /** 未迁移的工具栏进度联动：0 = 不显示。 */
+  editorToolbarShowProgress: number;
+  /** 长章节阈值（评分/字数分支读取），给默认值避免 NaN。 */
+  sectionWordLimit: number;
+  wordCountMode: "chinese" | "english";
+  /** 兼容搬迁件读取的其余历史键：未显式建模的一律允许，运行时按 undefined 降级。 */
+  [key: string]: unknown;
+}
+
+/** 悬浮大纲默认值，口径对齐 legacy 03 `DEFAULT_SETTINGS` 的 floatingToc 段。 */
+export const FLOATING_TOC_DEFAULTS: FloatingTocSettings = {
+  floatingTocEnabled: false,
+  floatingTocMaxLevel: 6,
+  floatingTocSide: "right",
+  floatingTocWidth: 20,
+  floatingTocAutoWidth: true,
+  floatingTocOffsetTop: 48,
+  floatingTocProgressMode: "text",
+  floatingTocShowRing: false,
+  floatingTocResizable: true,
+  floatingTocDensitySpacing: true,
+  floatingTocBarThickness: "absolute",
+  floatingTocShortChars: 500,
+  floatingTocShareThreshold: 20,
+  floatingTocPinned: false,
+  floatingTocMobileStyle: "desktop",
+  floatingTocCollapsedByFile: {},
+  floatingTocShowFlags: true,
+  // 重复角标默认关：章节级大纲里同名/已收录密度过高会变成噪音（legacy 同默认）。
+  floatingTocMarkDup: false,
+  floatingTocMarkBookmark: true,
+  floatingTocMarkLongSection: true,
+  floatingTocShowPin: true,
+  floatingTocShowSearch: true,
+  floatingTocShowTop: true,
+  floatingTocShowBottom: true,
+  floatingTocShowCopy: true,
+  sectionScorePanel: false,
+  editorToolbarShowProgress: 0,
+  sectionWordLimit: 800,
+  wordCountMode: "chinese",
+};
+
+/** 模块侧造好的悬浮大纲 host：设置持久化 + 两个已迁移的数据服务；真 App 服务由装配根补。 */
+export interface FloatingTocSettingsHost {
+  settings: FloatingTocSettings;
+  saveSettings(): Promise<void>;
+  readonly headingIndex: HeadingIndex;
+  readonly bookmarkStore: BookmarkStore;
+}
+
+/** 装配根返回的悬浮大纲句柄 */
+export interface FloatingTocHandle {
+  toggle(): Promise<void> | void;
+  refresh(): void;
+  destroy(): void;
+}
+
 /** 大纲模块需要的、由装配根造好再注入的服务 */
 export interface OutlineServices {
   /** 标题索引：03 全部视图的共同底料（重复检测、短书籍、看板都从它取标题） */
@@ -96,6 +192,12 @@ export interface OutlineServices {
    * 缺省（单测/冒烟）时工具栏不注入，toggle 命令不注册。
    */
   startEditorToolbar?(host: EditorToolbarSettingsHost): EditorToolbarHandle;
+  /**
+   * 启动悬浮大纲（迁移 P2-2）。运行时依赖真 App 的 workspace 事件与 HeadingTimeTagService，
+   * 由装配根实现：new FloatingTocManager + 活动页/文件打开/布局就绪监听。
+   * 缺省（单测/冒烟）时不注入，toggle 命令不注册。
+   */
+  startFloatingToc?(host: FloatingTocSettingsHost): FloatingTocHandle;
   /** 需要 await 的初始化（收藏库要先读盘）。装配根 await 完再注册模块，
    *  否则面板首次打开会拿到空收藏夹且不再刷新 —— 它的 load() 不发通知。 */
   ready(): Promise<void>;
@@ -111,12 +213,15 @@ export function createOutlineServices(
     openFolderBookManager?: (store: FolderBookStore) => void;
     /** 装配根用真 App 启动编辑工具栏；设置读写由模块经 host 提供 */
     startEditorToolbar?: (host: EditorToolbarSettingsHost) => EditorToolbarHandle;
+    /** 装配根用真 App 启动悬浮大纲；设置与数据服务由模块经 host 提供 */
+    startFloatingToc?: (host: FloatingTocSettingsHost) => FloatingTocHandle;
   },
 ): OutlineServices {
   const bookmarkStore = new BookmarkStore(app, manifest);
   const folderBookStore = new FolderBookStore(app, manifest);
   const openFolderBook = ui?.openFolderBookManager;
   const startToolbar = ui?.startEditorToolbar;
+  const startFtoc = ui?.startFloatingToc;
   let loaded: Promise<void> | null = null;
 
   return {
@@ -171,6 +276,9 @@ export function createOutlineServices(
       : {}),
     ...(startToolbar
       ? { startEditorToolbar: (host: EditorToolbarSettingsHost) => startToolbar(host) }
+      : {}),
+    ...(startFtoc
+      ? { startFloatingToc: (host: FloatingTocSettingsHost) => startFtoc(host) }
       : {}),
   };
 }
