@@ -48,8 +48,13 @@ import {
   type PluginSettings,
 } from "./ports/02/types.ts";
 import { BlockService, type BlockServiceContext } from "./ports/02/services/BlockService.ts";
+import { setRelatedBlocksPlugin } from "./ports/02/components/showRelatedBlocksModal.tsx";
 import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
-import { removeBlockData } from "./ports/02/core/memory/analyticsStorage.ts";
+import {
+  removeBlockData,
+  setPlugin,
+  setAnalyticsFileWriter,
+} from "./ports/02/core/memory/analyticsStorage.ts";
 // M3-56：主题控制与卡片皮肤注入。两者是同一套外观链路的两端——
 // ThemeController 改 settings（主题 / 皮肤 id）并落盘，cardSkinStyles 把 settings 翻译成
 // <style> 文本 + body 作用域 class。缺任一件都会表现为「点了没反应」。
@@ -371,6 +376,12 @@ export function createLegacyKnowledgeHost(
       // 缓存优先：CacheManager 用独立缓存文件，不碰 data.json，所以这步不依赖 settings 迁移。
       const manager = initializeCache(host as unknown as Plugin);
       await manager.initialize();
+      // 补接记忆生态 analytics 的落盘依赖（legacy main.tsx 在缓存初始化后注入，合一漏接，
+      // 导致复习/记忆数据只在内存、重启即丢并告警）。fileWriter 走权威独立文件，plugin 供降级与迁移。
+      setPlugin(host as unknown as Plugin);
+      setAnalyticsFileWriter(manager.getFileWriter());
+      // 相关高亮块模态依赖此注入（缺则 showRelatedBlocksModal 静默 return、点了没反应）。
+      setRelatedBlocksPlugin(host as never);
       let blocks = await getBlocksFromCache();
       if (blocks.length === 0) {
         // 无缓存（首开 / 缓存被清）→ 全量扫描。scan-records 走 data.json 的增量路径没接，

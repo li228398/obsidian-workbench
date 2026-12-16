@@ -96,9 +96,17 @@ export class KnowledgeLegacyDataStore {
 
     for (const [key, file] of Object.entries(KNOWLEDGE_DATA_FILES)) {
       if (!(key in obj)) continue;
-      const json = toJson(obj[key]);
+      const value = obj[key];
+      // undefined 对齐真 Plugin 的 JSON 省略语义 = 删除该键：物理删独立文件，不写入
+      // （analytics 迁移后会用 savePluginDataKey(..., undefined) 清旧键，此前误写成 fs 报错）。
+      if (value === undefined) {
+        await this.opts.store.remove(file);
+        this.written.delete(key);
+        continue;
+      }
+      const json = toJson(value);
       if (this.written.get(key) === json) continue;
-      await this.opts.store.writeJson(file, obj[key]);
+      await this.opts.store.writeJson(file, value);
       this.written.set(key, json);
     }
   }

@@ -32,8 +32,10 @@ const CHAIN_DEPTH = 8;
 const HISTORY_MAX = 50;
 
 /** 视图宿主选择器：工作台视图（`data-wb-view` / `.wb-view`）+ legacy 基类（`.hd-owned-view`）
- *  返工补：卡片工作台 `.vc-cw`、首页 `.vc-home` 未挂旧外壳类名，一并兜底识别。 */
-const HOST_SELECTOR = "[data-wb-view], .wb-view, .hd-owned-view, .vc-cw, .vc-home";
+ *  返工补：卡片工作台 `.vc-cw`、首页 `.vc-home` 未挂旧外壳类名，一并兜底识别。
+ *  02 高亮块的 15 个 React 视图根容器没有上述标记，但都带 `.hb-view-scroll`（每个视图根恰好一个、
+ *  无嵌套），纳入后布局自检才能在「记忆森林 / 浏览 / 溪流」等 02 视图上正常发起。 */
+const HOST_SELECTOR = "[data-wb-view], .wb-view, .hd-owned-view, .vc-cw, .vc-home, .hb-view-scroll";
 
 /** 视图落点：主区 / 左侧栏 / 右侧栏（移动端左右栏是抽屉 .workspace-drawer.mod-left/right） */
 export type SlotKey = "main" | "left" | "right";

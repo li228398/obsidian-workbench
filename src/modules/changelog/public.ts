@@ -201,7 +201,7 @@ export interface ChangelogLeafPort {
 
 /** 装配根调用：把 App 收在这里，别漏进模块 */
 export function createChangelogAppPort(app: App): ChangelogAppPort {
-  return {
+  const port: ChangelogAppPort = {
     vault: {
       adapter: {
         exists: (path) => app.vault.adapter.exists(path),
@@ -305,6 +305,19 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       },
     },
   };
+  // 顶层属性「白名单优先、未命中回落真 App」：
+  // 字节搬迁件（如大纲收录 runtime）会把本门面当 App 传给真 Modal，而 Modal.open 依赖
+  // keymap / scope 等门面未声明的顶层内部结构，缺省回落真 App 即可正常驱动；
+  // 只在顶层回落，子对象（vault / workspace / metadataCache）仍走门面隔离，不扩大面。
+  return new Proxy(port, {
+    has(target, prop) {
+      return Reflect.has(target, prop) || Reflect.has(app, prop);
+    },
+    get(target, prop) {
+      if (Reflect.has(target, prop)) return Reflect.get(target, prop);
+      return Reflect.get(app, prop, app);
+    },
+  }) as ChangelogAppPort;
 }
 
 /**
