@@ -25,6 +25,8 @@
     --clay:#B07A6E; --clay-deep:#8A5A50; --clay-soft:rgba(176,122,110,.12);
     --shadow:0 1px 2px rgba(31,41,32,.05), 0 12px 26px -20px rgba(31,41,32,.42);
     --r-card:14px; --r-md:11px; --r-sm:8px;
+    /* 统一栅格：卡内左右边距 / 时间轴列宽（轴中心=10）/ 文件卡头部图标列宽（body 与文档名对齐） */
+    --card-pad:12px; --rail-w:20px; --rail-cx:10px; --file-indent:62px;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     --serif:Georgia,"Songti SC","STSong","SimSun",serif;
     --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -80,7 +82,9 @@
   .wkcell{font-size:8.5px;letter-spacing:.5px;color:var(--faint);}
   .wd{flex:1 1 0;min-width:0;text-align:center;padding:4px 0;font-size:10.5px;font-weight:600;letter-spacing:.5px;color:var(--moss);background:rgba(79,122,92,.09);border-radius:6px;}
   .wkrow{margin-bottom:3px;}
-  .wk{font-size:10px;font-weight:600;color:var(--moss);background:rgba(79,122,92,.10);border-radius:6px;}
+  .wk{font-size:10px;font-weight:600;color:var(--moss);background:rgba(79,122,92,.10);border-radius:6px;cursor:pointer;user-select:none;transition:background .12s,color .12s;}
+  .wk:hover{background:rgba(79,122,92,.24);}
+  .wkrow[data-sel="true"] .wk{background:var(--moss);color:#fff;}
   .cell{flex:1 1 0;min-width:0;height:39px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(38,48,42,.032);cursor:pointer;}
   .cell.is-empty{background:transparent;cursor:default;}
   .cell:not(.is-empty):not(.is-selected):not(.is-peak):hover{background:rgba(79,122,92,.10);}
@@ -112,8 +116,8 @@
   /* ===== 列表分区：卡片骨架 ===== */
   .panel{display:none;}
   .panel.is-active{display:block;}
-  .list{padding:12px;display:flex;flex-direction:column;gap:12px;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px;}
+  .list{padding:var(--card-pad);display:flex;flex-direction:column;gap:12px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:var(--card-pad);}
   .card-hd{display:flex;align-items:center;gap:8px;padding-bottom:9px;margin-bottom:4px;border-bottom:1px solid var(--line-soft);}
   .card-hd .wk-tag{font-size:10px;font-weight:700;color:var(--moss-deep);background:var(--moss-soft);border-radius:6px;padding:2px 7px;white-space:nowrap;}
   .card-hd .d{font-family:var(--serif);font-size:14px;font-weight:650;white-space:nowrap;}
@@ -123,20 +127,20 @@
   .card.is-today{border-color:rgba(79,122,92,.22);box-shadow:0 0 0 1px rgba(79,122,92,.08),var(--shadow);}
 
   /* 时间轴裸行 */
-  .cluster{position:relative;padding-left:22px;margin-top:11px;}
+  .cluster{position:relative;padding-left:var(--rail-w);margin-top:11px;}
   .cluster:first-child{margin-top:9px;}
-  .cluster::before{content:"";position:absolute;left:6px;top:16px;bottom:12px;width:2px;border-radius:2px;background:rgba(79,122,92,.26);}
-  .cluster:last-child::before{bottom:calc(100% - 22px);}
+  .cluster::before{content:"";position:absolute;left:9px;top:16px;bottom:12px;width:2px;border-radius:2px;background:rgba(79,122,92,.26);}
+  .cluster:last-child::before{bottom:calc(100% - 20px);}
   .cluster.is-clay::before{background:rgba(176,122,110,.28);}
-  .cnode{position:absolute;left:0;top:2px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2.5px solid var(--moss);}
+  .cnode{position:absolute;left:3px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2.5px solid var(--moss);}
   .cnode::after{content:"";position:absolute;inset:0;margin:auto;width:4px;height:4px;border-radius:50%;background:var(--moss);}
   .cluster.is-clay .cnode{border-color:var(--clay);} .cluster.is-clay .cnode::after{background:var(--clay);}
   .ctime{display:flex;align-items:center;gap:8px;}
   .ctime .t{font-size:15.5px;font-weight:750;letter-spacing:.2px;font-variant-numeric:tabular-nums;}
   .ccap{font-size:10px;font-weight:650;color:var(--moss-deep);background:var(--moss-soft);padding:2px 8px;border-radius:999px;white-space:nowrap;}
   .cluster.is-clay .ccap{color:var(--clay-deep);background:var(--clay-soft);}
-  .item{position:relative;padding:8px 8px 7px 0;border-radius:10px;}
-  .itdot{position:absolute;left:-19px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--card);border:1.6px solid rgba(79,122,92,.55);}
+  .item{position:relative;padding:7px 0 6px;border-radius:10px;}
+  .itdot{position:absolute;left:-14px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--card);border:1.6px solid rgba(79,122,92,.55);}
   .itdot.is-clay{border-color:rgba(176,122,110,.6);}
   .item-title{font-size:13px;font-weight:500;line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .item-meta{display:flex;align-items:center;gap:8px;margin-top:4px;}
@@ -144,7 +148,7 @@
   .src{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;color:var(--faint);}
   .src span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .wc{margin-left:auto;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;}
-  .item.is-stale{background:var(--clay-soft);box-shadow:inset 3px 0 0 var(--clay);border-radius:0 10px 10px 0;padding-left:9px;}
+  .item.is-stale{background:var(--clay-soft);box-shadow:inset 3px 0 0 var(--clay);border-radius:0 10px 10px 0;padding:8px 10px 7px 10px;}
   .item.is-stale .item-title{text-decoration:line-through;text-decoration-color:rgba(176,122,110,.7);color:var(--muted);}
   .item.is-stale .wc{color:var(--clay-deep);}
 
@@ -171,19 +175,24 @@
   .day-agg .nums b{color:var(--ink);font-weight:650;}
   .day-agg.is-peak .nums b{color:var(--moss-deep);}
 
-  /* 按文件文档卡 */
-  .dcard .ghead{display:flex;align-items:flex-start;gap:8px;}
+  /* 按文件文档卡：卡头贯通分隔线；子项对齐文档名列，缩进列表 + 极淡行分隔，避免短断线与松散 */
+  .dcard .ghead{display:flex;align-items:flex-start;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line-soft);}
   .g-caret,.g-dot,.g-ico{margin-top:2px;color:var(--faint);display:inline-flex;}
   .g-dot{width:8px;height:8px;border-radius:50%;background:var(--moss);flex:0 0 auto;}
   .g-dot.is-clay{background:var(--clay);}
   .g-ico{color:var(--muted);}
   .g-main{flex:1 1 auto;min-width:0;}
   .g-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.38;}
-  .g-meta{margin-top:4px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .g-plus{margin-top:-4px;}
+  .g-meta{margin-top:3px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .g-plus{margin-top:-4px;margin-right:-6px;}
   .dcard.is-collapsed .g-name{-webkit-line-clamp:1;}
-  .gbody{margin-top:6px;padding-top:4px;border-top:1px solid var(--line-soft);}
-  .gbody .item{padding-left:2px;}
+  .dcard.is-collapsed .ghead{padding-bottom:0;border-bottom:0;}
+  .gbody{margin-left:var(--file-indent);}
+  .gbody .item{padding:8px 0 7px;}
+  .gbody .item:first-child{padding-top:8px;}
+  .gbody .item:last-child{padding-bottom:2px;}
+  .gbody .item + .item{border-top:1px solid var(--line-soft);}
+  .gbody .item-meta{margin-top:3px;}
 
   .list-note{padding:2px 4px 0;font-size:10.5px;color:var(--faint);line-height:1.5;}
 </style>
@@ -228,7 +237,7 @@
         <div class="cal">
           <div class="cal-hd">
             <span class="cal-month">2026 年 12 月</span>
-            <span class="cal-days">20 天有内容</span>
+            <span class="cal-days" id="calDays">20 天有内容</span>
             <div class="cal-nav">
               <button class="icon-btn" title="上个月"><svg class="ico sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
               <button class="icon-btn" title="跳到最近有条目的日子"><svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -528,6 +537,28 @@
   if(q.get('c')==='1') setCollapsed(true);
   if(q.get('mode')==='files') setMode('files'); else setMode('time');
   if(q.get('gran')) setGran(q.get('gran'));
+
+  // 周数 = 周范围选择器（对应真机 .vc-obd-cal-wk + weekSel/toggleWeek）：点选整周并切到周卡，再点取消回日
+  var WEEK_RANGE={1:"12/01 – 12/06",2:"12/07 – 12/13",3:"12/14 – 12/20",4:"12/21 – 12/27",5:"12/28 – 12/31"};
+  var calDays=document.getElementById('calDays');
+  var defaultDays="20 天有内容";
+  function selectWeek(n,switchGran){
+    document.querySelectorAll('.wkrow').forEach(function(r){
+      var wk=r.querySelector('.wk');
+      var on=!!n && wk && Number(wk.textContent)===n;
+      if(on) r.setAttribute('data-sel','true'); else r.removeAttribute('data-sel');
+    });
+    if(n){ calDays.textContent="第 "+n+" 周 · "+WEEK_RANGE[n]; if(switchGran!==false) setGran('week'); }
+    else { calDays.textContent=defaultDays; setGran('day'); }
+  }
+  document.querySelectorAll('.wk').forEach(function(wk){
+    wk.addEventListener('click',function(){
+      var row=wk.closest('.wkrow'); var n=Number(wk.textContent);
+      if(row.getAttribute('data-sel')==='true') selectWeek(null); else selectWeek(n);
+    });
+  });
+  if(q.get('gran')==='week') selectWeek(3,false);
+
   var z=parseFloat(q.get('zoom')||'1'); if(z&&z!==1) document.body.style.zoom=String(z);
 })();
 </script>
