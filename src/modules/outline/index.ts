@@ -717,7 +717,12 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           name: "编辑工具栏：收起 / 展开",
           callback: () => toolbarHandle?.toggle(),
         });
-        ctx.log("编辑工具栏已挂载（迁移 P2-1）");
+        services.editor?.registerCommand?.({
+          id: "customize-editor-toolbar",
+          name: "编辑工具栏：自定义按钮与排序",
+          callback: () => toolbarHandle?.customize(),
+        });
+        ctx.log("编辑工具栏已挂载（迁移 P2-1 + P2-1b 自定义面板）");
       }
 
       // 标题索引是这套视图的地基：先整建一次，之后靠文件变动补建

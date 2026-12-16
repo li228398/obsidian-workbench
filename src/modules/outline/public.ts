@@ -63,6 +63,8 @@ export interface EditorToolbarSettingsHost {
 export interface EditorToolbarHandle {
   refresh(): void;
   toggle(): void;
+  /** 打开命令排序/添加面板（P2-1b） */
+  customize(): void;
   destroy(): void;
 }
 

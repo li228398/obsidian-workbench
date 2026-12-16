@@ -38,6 +38,8 @@ export interface EditorToolbarHost {
         editorToolbarCommands: ToolbarCommand[];
     };
     saveSettings(): Promise<void>;
+    /** 打开自定义命令面板（P2-1b，由装配根注入 Modal）；缺省时 overflow 不显示该入口。 */
+    onCustomize?: () => void;
 }
 
 export interface CommandInfo {
@@ -604,8 +606,13 @@ export class EditorToolbarManager {
                     });
                 });
             }
-            // 自定义排序 / 添加命令的管理面板随 P2-1b 迁回（旧 editor-toolbar-settings-ui），
-            // 此前 overflow 只放真实可执行的兜底动作，不保留打不开的设置入口。
+            if (this.host.onCustomize) {
+                menu.addSeparator();
+                menu.addItem((m) => {
+                    m.setTitle("自定义工具栏…").setIcon("settings-2");
+                    m.onClick(() => this.host.onCustomize?.());
+                });
+            }
             const rect = btn.getBoundingClientRect();
             menu.showAtPosition({ x: rect.left, y: rect.bottom + 2 });
         });

@@ -35,6 +35,7 @@ import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
 import { FolderBookManagerModal } from "./modules/outline/ports/03/folder-book-manager-modal.ts";
 import { EditorToolbarManager } from "./modules/outline/ports/03/editor-toolbar.ts";
+import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar-settings-ui.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
@@ -199,7 +200,14 @@ export default class WorkbenchPlugin extends Plugin {
         // 迁移 P2-1：编辑工具栏依赖真 workspace/commands；设置面由模块经 host 提供。
         // 模块卸载（开关 outline）时 offref + destroyAll，避免切标签后被事件重新挂回。
         startEditorToolbar: (toolbarHost) => {
-          const manager = new EditorToolbarManager({ app: this.app, ...toolbarHost });
+          const openCustomizer = (): void => {
+            new ToolbarCustomizeModal(this.app, toolbarHost, () => manager.scheduleRefresh()).open();
+          };
+          const manager = new EditorToolbarManager({
+            app: this.app,
+            ...toolbarHost,
+            onCustomize: openCustomizer,
+          });
           const refresh = (): void => manager.scheduleRefresh();
           // 启动时 layout 可能未就绪：scheduleRefresh 自带 200/600/1500ms 补试；
           // 之后切标签靠 active-leaf-change。本仓类型未声明 layout-ready，不强行挂。
@@ -208,6 +216,7 @@ export default class WorkbenchPlugin extends Plugin {
           return {
             refresh,
             toggle: () => manager.toggleCollapsed(),
+            customize: openCustomizer,
             destroy: () => {
               this.app.workspace.offref(leafRef);
               manager.destroyAll();

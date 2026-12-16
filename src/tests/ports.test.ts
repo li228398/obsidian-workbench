@@ -195,9 +195,13 @@ const PATCHED = new Set([
   //   ① overflow 撤销命令前缀 heading-duplicate-detector: → obsidian-workbench:；
   //   ② 摘除指向「尚未迁移的快速搜索命令」和「旧插件设置 tab」的两个入口（目标在合一后不存在，
   //      保留就是点了没反应的死按钮）；快速搜索随 P2 搜索块、设置入口随 P2-1b 排序面板迁回；
-  //   ③ 本批没有调用方的 ToolbarCommandPicker 与 ShowProgress 字段先摘除，随 P2-1b 管理面板一起恢复，
-  //      避免在只恢复默认工具条的版本里留下不可达代码。
+  //   ③ ToolbarCommandPicker 与 ShowProgress 字段：Picker 在 P2-1b 随自定义面板内聚到
+  //      editor-toolbar-settings-ui.ts；ShowProgress 依赖尚未迁回的悬浮大纲，暂不放假开关。
   "03/editor-toolbar.ts",
+  // P2-1b：旧「设置页内嵌分区」(renderEditorToolbarSettings) 改为自包含 Modal
+  // (ToolbarCustomizeModal)，因合一统一设置是声明式表单、不支持拖拽命令列表；
+  // 去 ShowProgress、emoji/盲文图标换 Obsidian 线性图标，命令读写口径不变（state 桶）。
+  "03/editor-toolbar-settings-ui.ts",
 ]);
 
 /**

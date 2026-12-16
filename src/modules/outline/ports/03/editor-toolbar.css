@@ -101,3 +101,170 @@
         min-width: 36px;
     }
 }
+
+/* ===== 自定义面板（editor-toolbar-settings-ui.ts，Modal 形态）===== */
+
+.wb-toolbar-modal {
+    width: 600px;
+    max-width: calc(100vw - var(--wb-sp-4) * 2);
+}
+
+.wb-toolbar-modal .modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+}
+
+.hdd-toolbar-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+    margin: var(--wb-sp-1) 0 var(--wb-sp-2);
+}
+
+.hdd-toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wb-sp-1);
+    padding: var(--wb-sp-2);
+    border: 1px solid var(--wb-c-line);
+    border-radius: var(--radius-m, 10px);
+    background: transparent;
+}
+
+.hdd-toolbar-row:hover {
+    background: var(--background-modifier-hover);
+}
+
+.hdd-toolbar-grip {
+    display: inline-flex;
+    align-items: center;
+    color: var(--wb-c-ink-3);
+    cursor: grab;
+    flex: 0 0 auto;
+}
+
+.hdd-toolbar-grip svg {
+    width: 16px;
+    height: 16px;
+}
+
+.hdd-toolbar-row-main {
+    flex: 1 1 200px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hdd-toolbar-row-name {
+    color: var(--wb-c-ink);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hdd-toolbar-row-id {
+    color: var(--wb-c-ink-3);
+    font-size: var(--font-ui-smaller);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hdd-toolbar-row-main .hdd-toolbar-child {
+    margin-top: var(--wb-hair-2);
+    align-self: flex-start;
+}
+
+.hdd-toolbar-row input {
+    width: 132px;
+    padding: var(--wb-hair-2) var(--wb-sp-2);
+    border: 1px solid var(--wb-c-line);
+    border-radius: var(--radius-s);
+    background: transparent;
+    color: var(--wb-c-ink);
+    font-size: var(--font-ui-smaller);
+}
+
+.hdd-toolbar-row input:focus {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -1px;
+}
+
+.hdd-toolbar-row-icon-input {
+    width: 96px !important;
+}
+
+.hdd-toolbar-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wb-hair-2);
+    min-width: 28px;
+    height: 28px;
+    padding: 0 var(--wb-sp-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-s);
+    background: transparent;
+    color: var(--wb-c-ink-2);
+    cursor: pointer;
+}
+
+.hdd-toolbar-row-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+.hdd-toolbar-row-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--wb-c-ink);
+}
+
+.hdd-toolbar-row-danger:hover {
+    color: var(--wb-c-danger);
+    background: color-mix(in srgb, var(--wb-c-danger) 12%, transparent);
+}
+
+.hdd-toolbar-child-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin-left: var(--wb-hair-2);
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.hdd-toolbar-child-del:hover {
+    background: var(--background-modifier-hover);
+    color: var(--wb-c-danger);
+}
+
+.hdd-toolbar-child-del svg {
+    width: 12px;
+    height: 12px;
+}
+
+.hdd-toolbar-picker-id {
+    color: var(--wb-c-ink-3);
+    font-size: var(--font-ui-smaller);
+}
+
+@media (max-width: 640px) {
+    .wb-toolbar-modal {
+        width: 100%;
+    }
+
+    .hdd-toolbar-row input {
+        flex: 1 1 120px;
+        width: auto;
+    }
+}
