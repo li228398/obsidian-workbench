@@ -3,8 +3,8 @@
  *
  * 解决的问题：侧栏 / 主视图出现「卡片区只占上半屏 / 头卡浮在列表上 / 内容被裁一刀」时，
  * 肉眼只能看出「不对」，看不出**断在第几层、哪一块间距塌了**。这个工具给出：
- *   ① 先量落点：当前视图落在主区 / 左侧栏 / 右侧栏哪一处，并把三处各自「实际可用的空间范围」
- *      （视图内容盒扣 padding/border，再裁到视口与祖先裁剪框的可见区）全部采出来；
+ *   ① 先量落点：默认以**发起视图**为准，判定它在主区 / 左侧栏 / 右侧栏哪一处，并量出该视图
+ *      实际可用的空间范围（视图内容盒扣 padding/border，再裁到视口与祖先裁剪框的可见区）；
  *   ② 最外根框 + 各子区域（头卡 / 切换行 / 列表区 / 底栏）+ 条目级组件，逐层画线框，
  *      每个分区同时给出相对可用区的占宽 / 占高 / 面积占比，以及压扁 / 横向裁切 / 占比异常判定；
  *   ③ 视口里挂图例，颜色 ↔ 区域名 ↔ 尺寸 ↔ 占比 ↔ 压扁判定一一对应；
@@ -48,9 +48,6 @@ const SLOT_CONTAINER_SELECTOR: Record<SlotKey, string> = {
   right: ".workspace-drawer.mod-right, .workspace-split.mod-right-split, .mod-right-split",
   main: ".workspace-split.mod-root, .workspace-drawer.mod-main",
 };
-
-/** 报告与图例固定顺序 */
-const SLOT_ORDER: SlotKey[] = ["main", "left", "right"];
 
 /** 面板矩形（屏幕像素） */
 interface Box {
@@ -612,8 +609,24 @@ function measureSlot(doc: Document, win: Window, key: SlotKey, scope: HTMLElemen
   };
 }
 
-function measureSlots(doc: Document, win: Window, scope: HTMLElement | null): SlotRecord[] {
-  return SLOT_ORDER.map((key) => measureSlot(doc, win, key, scope));
+/** 解析本次自检目标视图：默认**发起视图**（视图菜单/切换条传进来的宿主），
+ *  其次当前活动 leaf 内的宿主；活动页不是本插件视图时回退第一个可见宿主。 */
+function resolveScope(doc: Document, preferred: HTMLElement | null = null): HTMLElement | null {
+  // 发起视图只要还挂载着就锁定它；即使隐藏/零尺寸也如实测它，不偷偷改测别的视图
+  if (preferred && preferred.isConnected) return preferred;
+  const active = doc.querySelector<HTMLElement>(
+    `.workspace-leaf.mod-active .view-content ${HOST_SELECTOR}, .workspace-leaf.mod-active ${HOST_SELECTOR}`,
+  );
+  if (active) return active;
+  const win = doc.defaultView;
+  for (const v of Array.from(doc.querySelectorAll<HTMLElement>(HOST_SELECTOR))) {
+    const r = v.getBoundingClientRect();
+    const cs = win?.getComputedStyle(v);
+    if (r.width >= 2 && r.height >= 2 && cs && cs.display !== "none" && cs.visibility !== "hidden") {
+      return v;
+    }
+  }
+  return null;
 }
 
 /** 实测一层容器：几何 + 盒模型 + 疑似问题原因 */
@@ -674,7 +687,6 @@ function viewRoot(hostEl: HTMLElement): HTMLElement | null {
 
 interface Collected {
   views: HTMLElement[];
-  slots: SlotRecord[];
   targetSlot: SlotRecord | null;
   baseW: number;
   baseH: number;
@@ -684,29 +696,6 @@ interface Collected {
   suspectChain: ChainRecord[];
 }
 
-/** 解析本次自检目标视图：优先**发起视图**（视图头部菜单「布局自检」传进来的宿主），
- *  其次当前活动 leaf 内的宿主；活动页不是本插件视图时回退第一个可见宿主。
- *  只锁定一个，避免全局扫描把左右栏 / 后台 tab 的其他视图数据混进来。 */
-function resolveScope(doc: Document, preferred: HTMLElement | null = null): HTMLElement | null {
-  if (preferred && preferred.isConnected) {
-    const r = preferred.getBoundingClientRect();
-    if (r.width >= 2 && r.height >= 2) return preferred;
-  }
-  const active = doc.querySelector<HTMLElement>(
-    `.workspace-leaf.mod-active .view-content ${HOST_SELECTOR}, .workspace-leaf.mod-active ${HOST_SELECTOR}`,
-  );
-  if (active) return active;
-  const win = doc.defaultView;
-  for (const v of Array.from(doc.querySelectorAll<HTMLElement>(HOST_SELECTOR))) {
-    const r = v.getBoundingClientRect();
-    const cs = win?.getComputedStyle(v);
-    if (r.width >= 2 && r.height >= 2 && cs && cs.display !== "none" && cs.visibility !== "hidden") {
-      return v;
-    }
-  }
-  return null;
-}
-
 /** 收集目标视图的分区与容器链。
  *  只采 `scope` 锁定的那一个视图（避免全局多视图混入）；视图内部的压扁 / 隐藏 / 零尺寸元素
  *  不再按尺寸丢弃，全部保留入列并打 `state`，避免"问题元素被自检自己漏掉"。 */
@@ -714,15 +703,14 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
   const all = Array.from(doc.querySelectorAll<HTMLElement>(HOST_SELECTOR));
   const views = scope ? all.filter((v) => v === scope) : all;
 
-  // 先把主区 / 左侧栏 / 右侧栏三处落点的实际可用空间都量出来；目标视图的可用区就是占比基准
-  const slots = measureSlots(doc, win, scope);
-  const targetSlot = slots.find((s) => s.isTarget) ?? null;
+  // 只量发起视图所在的落点（主区 / 左侧栏 / 右侧栏之一），它实际可用的空间就是占比基准
+  const slotHost = scope ?? views[0] ?? null;
+  const targetSlot = slotHost ? measureSlot(doc, win, classifySlot(slotHost), slotHost) : null;
   let baseW = targetSlot?.usableW ?? 0;
   let baseH = targetSlot?.usableH ?? 0;
   if (baseW < 2 || baseH < 2) {
-    const fbHost = scope ?? views[0] ?? null;
-    if (fbHost) {
-      const fb = contentBox(fbHost, win);
+    if (slotHost) {
+      const fb = contentBox(slotHost, win);
       if (baseW < 2) baseW = Math.round(fb.w);
       if (baseH < 2) baseH = Math.round(fb.h);
     }
@@ -836,7 +824,6 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
 
   return {
     views,
-    slots,
     targetSlot,
     baseW,
     baseH,
@@ -862,18 +849,18 @@ export function squeezeShortLabel(squeeze: string[], state: "ok" | "zero" | "hid
 function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void {
   layer.querySelectorAll(".vc-probe-box, .vc-probe-slot, .vc-probe-legend").forEach((n) => n.remove());
 
-  // ① 三处落点的实际可用范围（虚线框）：目标落点高亮，移动端抽屉未展开的落点不画
-  for (const s of collected.slots) {
-    if (s.state !== "ok" || s.usableW < 2 || s.usableH < 2) continue;
+  // ① 发起视图所在落点的实际可用范围（虚线框）
+  const targetSlot = collected.targetSlot;
+  if (targetSlot && targetSlot.state === "ok" && targetSlot.usableW >= 2 && targetSlot.usableH >= 2) {
     const box = document.createElement("div");
-    box.className = "vc-probe-slot" + (s.isTarget ? " is-target" : "");
-    box.style.left = `${s.usableLeft}px`;
-    box.style.top = `${s.usableTop}px`;
-    box.style.width = `${s.usableW}px`;
-    box.style.height = `${s.usableH}px`;
+    box.className = "vc-probe-slot is-target";
+    box.style.left = `${targetSlot.usableLeft}px`;
+    box.style.top = `${targetSlot.usableTop}px`;
+    box.style.width = `${targetSlot.usableW}px`;
+    box.style.height = `${targetSlot.usableH}px`;
     const tag = document.createElement("span");
     tag.className = "vc-probe-slot-tag";
-    tag.textContent = `${s.label}可用 ${s.usableW}×${s.usableH}${s.isTarget ? "（当前）" : ""}`;
+    tag.textContent = `${targetSlot.label}可用 ${targetSlot.usableW}×${targetSlot.usableH}`;
     box.appendChild(tag);
     layer.appendChild(box);
   }
@@ -908,16 +895,6 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
   const title = document.createElement("b");
   title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length}`;
   legendEl.appendChild(title);
-
-  const slotLine = document.createElement("div");
-  slotLine.className = "vc-probe-slotsum";
-  slotLine.textContent = collected.slots
-    .map((s) => {
-      const size = s.state === "ok" ? `${s.usableW}×${s.usableH}` : s.present ? (s.state === "hidden" ? "隐藏" : "零尺寸") : "无";
-      return `${s.label} ${size}${s.isTarget ? "（当前）" : ""}`;
-    })
-    .join(" ｜ ");
-  legendEl.appendChild(slotLine);
 
   const moduleTiers = new Set(["root", "head", "strip", "list", "footer"]);
   const moduleZones = collected.zones.filter((z) => moduleTiers.has(z.tier));
@@ -966,7 +943,6 @@ function ensureStyle(doc: Document): void {
   font:11px/16px ui-monospace,SFMono-Regular,Consolas,monospace;max-width:min(560px,92vw)}
 .vc-probe-legend b{font-weight:600;display:block;margin-bottom:2px;font-size:11px}
 .vc-probe-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.vc-probe-legend .vc-probe-slotsum{margin-bottom:3px;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,.22)}
 `;
   doc.head.appendChild(style);
 }
@@ -1042,7 +1018,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
   attachObservers(win, scope);
 
   // ④ 与上一份快照比对几何差值（先读旧 json，读不到就算首次快照）
-  const { zones, chain, hosts, views, suspectChain, slots, targetSlot, baseW, baseH } = collected;
+  const { zones, chain, hosts, views, suspectChain, targetSlot, baseW, baseH } = collected;
   const scopeType =
     scope?.getAttribute("data-wb-view") ?? scope?.getAttribute("data-hd-view-type") ?? "";
   const targetLabel = targetSlot?.label ?? "未识别落点";
@@ -1095,7 +1071,6 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       usableW: baseW,
       usableH: baseH,
     },
-    slots,
     hosts,
     views: views.length,
     prevAt,
@@ -1114,25 +1089,28 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       ]
     : ["与上一份快照相比，卡片区几何无显著变化。"];
 
-  const slotRows = slots.map((s) => {
-    const viewHost = `${s.hostCls}${s.viewType ? `（${s.viewType}）` : ""}`;
-    return `| ${s.isTarget ? `★ ${s.label}` : s.label} | ${s.isTarget ? "是" : "—"} | ${s.containerW}×${s.containerH} | ${s.usableW}×${s.usableH} | ${s.usableTop}/${s.usableLeft} | ${s.leafW}×${s.leafH} | \`${viewHost}\` | ${s.present ? stateLabel(s.state) : "无容器"} | ${s.note || "—"} |`;
-  });
+  const slotRow = targetSlot
+    ? (() => {
+        const s = targetSlot;
+        const viewHost = `${s.hostCls}${s.viewType ? `（${s.viewType}）` : ""}`;
+        return `| ${s.label} | ${s.containerW}×${s.containerH} | ${s.usableW}×${s.usableH} | ${s.usableTop}/${s.usableLeft} | ${s.leafW}×${s.leafH} | \`${viewHost}\` | ${s.present ? stateLabel(s.state) : "无容器"} | ${s.note || "—"} |`;
+      })()
+    : "| — | — | — | — | — | — | — | 未识别到发起视图落点 |";
 
   const mdLines: string[] = [
     `# 布局自检 ${payload.at.replace("T", " ").slice(0, 19)}`,
     "",
-    `落点：${targetLabel}${targetSlot?.note ? `（${targetSlot.note}）` : ""}；实际可用区 ${baseW}×${baseH}（视图内容盒扣 border/padding，再裁到视口与祖先裁剪框后的可见范围）。`,
+    `发起视图落点：${targetLabel}${targetSlot?.note ? `（${targetSlot.note}）` : ""}；实际可用区 ${baseW}×${baseH}（视图内容盒扣 border/padding，再裁到视口与祖先裁剪框后的可见范围）。`,
     `视口 ${envRecord.viewportW}×${envRecord.viewportH}（${envRecord.breakpoint} · ${envRecord.orientation} · DPR ${envRecord.dpr} · ${envRecord.coarse ? "粗指针/触屏" : "细指针"}），可见本插件视图 ${views.length} 个，分区 ${zones.length} 个，压扁/占比异常 ${squeezeZones.length} 个，可疑容器层 ${suspectChain.length} 个。`,
     prevAt ? `上一份快照：${prevAt.replace("T", " ").slice(0, 19)}。` : "首次快照，无上一份可比。",
     "",
-    "## 落点与实际可用空间（主区 / 左侧栏 / 右侧栏）",
+    "## 发起视图落点与实际可用空间",
     "",
-    "> 可用宽×高 = 该落点当前视图真正能用的可见范围；左右栏在移动端为抽屉，未展开时记为隐藏。占比以目标落点可用区为基准。",
+    "> 只测发起视图所在的那一个落点（主区 / 左侧栏 / 右侧栏）；左右栏在移动端为抽屉，未展开时记为隐藏。占比以该落点可用区为基准。",
     "",
-    "| 落点 | 当前 | 容器宽×高 | 可用宽×高 | 可用距顶/左 | leaf 宽×高 | 宿主 | 状态 | 备注 |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-    ...slotRows,
+    "| 落点 | 容器宽×高 | 可用宽×高 | 可用距顶/左 | leaf 宽×高 | 宿主 | 状态 | 备注 |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    slotRow,
     "",
     "## 模块区域占比与压扁判定",
     "",
@@ -1215,7 +1193,6 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       at: payload.at,
       env: envRecord,
       target: payload.target,
-      slots,
       hosts,
       views: views.length,
       zoneCount: zones.length,
