@@ -138,19 +138,6 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "打开",
     target: { kind: "view", view: "health-center-view" },
   },
-  {
-    id: "highlight-blocks-open-friend",
-    name: "打开 · 笔记管家",
-    group: "打开",
-    target: { kind: "view", view: "friend-view" },
-  },
-  {
-    id: "highlight-blocks-open-mine",
-    // 文案照 legacy 原文（老用户按记忆找得到）；分组仍归「打开」——它是视图命令直接开面板
-    name: "复习 · 矿脉（值得摘的段落）",
-    group: "打开",
-    target: { kind: "view", view: "mine-view" },
-  },
 
   // ---- 复习 ----
   {

@@ -167,7 +167,6 @@ export const NAV: readonly NavModule[] = [
         label: "复习与积累",
         views: [
           { id: "memory-eco-view", label: "复习", icon: "tree-pine", side: "main", desc: "FSRS 复习卡片。" },
-          { id: "mine-view", label: "矿脉", icon: "pickaxe", side: "main", desc: "库里值得摘的段落。" },
           { id: "field-manor-view", label: "大河田野", icon: "wheat", side: "main", desc: "游戏化创造。" },
         ],
       },
@@ -194,7 +193,6 @@ export const NAV: readonly NavModule[] = [
         views: [
           { id: "highlight-blocks-sidebar-view", label: "高亮侧栏", icon: "panel-right", side: "right", desc: "当前文档高亮块的侧栏形态。" },
           { id: "lighthouse-sidebar-view", label: "灯塔检索", icon: "lighthouse", side: "left", desc: "侧栏检索入口。" },
-          { id: "friend-view", label: "笔记管家", icon: "message-circle", side: "right", desc: "答疑与闲聊。" },
         ],
       },
     ],
@@ -206,16 +204,22 @@ export interface NavCoverage {
   readonly inNav: number;
   /** 51 个视图里没被导航收录的 */
   readonly missing: string[];
+  /** 收敛下线、不再出现在导航里的旧 id（注册仍保留，兼容老 workspace） */
+  readonly removed: string[];
   /** 导航里重复出现的 */
   readonly duplicated: string[];
   /** 导航里出现但既不是 51 个老 id、也不是合法的 workbench-<模块>-<功能> 新 id */
   readonly unknown: string[];
 }
 
+/** 视图收敛下线名单（P1-2）：只从导航与命令入口移除，视图注册保留以兼容用户已有 workspace.json。 */
+export const REMOVED_NAV_VIEWS: readonly string[] = ["mine-view", "friend-view"];
+
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */
 export function navCoverage(): NavCoverage {
   const legacy = LEGACY_VIEW_IDS.map((v) => v.id);
   const legacySet = new Set(legacy);
+  const removedSet = new Set(REMOVED_NAV_VIEWS);
   const seen = new Set<string>();
   const duplicated: string[] = [];
   const unknown: string[] = [];
@@ -231,7 +235,8 @@ export function navCoverage(): NavCoverage {
   return {
     total: legacy.length,
     inNav: seen.size,
-    missing: legacy.filter((id) => !seen.has(id)),
+    missing: legacy.filter((id) => !seen.has(id) && !removedSet.has(id)),
+    removed: legacy.filter((id) => removedSet.has(id) && !seen.has(id)),
     duplicated,
     unknown,
   };

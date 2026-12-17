@@ -1189,8 +1189,6 @@ async function main() {
     "highlight-blocks-open-browse",
     "highlight-blocks-open-reference",
     "highlight-blocks-open-health-center",
-    "highlight-blocks-open-friend",
-    "highlight-blocks-open-mine",
     "memory-eco-open",
     "highlight-blocks-open-review",
     "highlight-blocks-open-starmap",
