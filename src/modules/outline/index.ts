@@ -265,6 +265,11 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             ["open-task-board", "打开全局中枢（重复标题任务）", "vault-changelog-task-center"],
             ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],
             ["open-outline-board", "打开大纲看板（全库评分与分布）", "outline-board-view"],
+            // P4-1（2026-12-17）：legacy 03 旧命令 id 的薄补齐——能力与视图都在仓，只差命令名
+            ["open-author-summary", "打开作者汇总", "author-summary-view"],
+            ["open-book-entries", "打开短书籍", "book-entry-view"],
+            ["open-folder-outline", "打开书籍大纲视图", "folder-outline-view"],
+            ["open-duplicate-tasks", "打开重复标题待办清单", "duplicate-task-board"],
           ];
           for (const [id, name, viewId, tab] of viewCommands) {
             services.editor.registerCommand({

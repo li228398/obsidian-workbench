@@ -60,7 +60,8 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   { id: "daily-report", name: "变动日报", icon: "newspaper", group: "报告与分析", desc: "生成本日变动小结。", commandId: "open-daily-report" },
   { id: "period-report", name: "变动旬报", icon: "bar-chart", group: "报告与分析", desc: "生成上/中/下旬变动小结。", commandId: "open-period-report" },
   { id: "audit-log", name: "操作审计日志", icon: "shield-check", group: "报告与分析", desc: "查看写入类操作的审计账本。", commandId: "open-audit-log" },
-  { id: "error-log", name: "错误与运行日志", icon: "terminal", group: "报告与分析", desc: "查看插件运行与错误日志。", commandId: "open-error-log" },
+  // P4-3：日志入口统一——旧 01「错误与运行日志」与合一「运行日志面板」两条并成一条，指向 core 统一日志面板
+  { id: "error-log", name: "错误与运行日志", icon: "terminal", group: "报告与分析", desc: "查看插件运行与错误日志（级别 / 日期范围 / 复制）。", commandId: "workbench-open-log" },
   // ── 阅读 ──────────────────────────────────────────
   { id: "mark-progress", name: "标记阅读进度", icon: "book-marked", group: "阅读", desc: "在光标处插入阅读进度标记。", commandId: "mark-reading-progress", requiresEditor: true },
   { id: "jump-last-read", name: "跳到上次阅读位置", icon: "bookmark", group: "阅读", desc: "跳转到上次标记的阅读位置。", commandId: "jump-to-last-read", requiresEditor: true },
@@ -70,6 +71,5 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   { id: "self-check", name: "状态自检", icon: "list-checks", group: "诊断与维护", desc: "模块 / 视图 / 设置区 / 事件订阅 一处自检。", commandId: "workbench-self-check" },
   { id: "switcher-diagnostic", name: "切换条体检", icon: "wrench", group: "诊断与维护", desc: "样式实测 + 缺条逐叶明细，报告可一键复制。", commandId: "diagnose-view-switcher" },
   { id: "probe-layout", name: "布局自检（线框标注）", icon: "ruler", group: "诊断与维护", desc: "线框标注当前视图并记录实测几何值。", commandId: "workbench-probe-layout" },
-  { id: "runtime-log", name: "运行日志面板", icon: "terminal", group: "诊断与维护", desc: "级别 + 日期范围 + 复制的日志面板。", commandId: "workbench-open-log" },
   { id: "clear-cache", name: "清缓存", icon: "trash", group: "诊断与维护", desc: "只清可重建索引，保留用户数据。", commandId: "workbench-clear-cache" },
 ];

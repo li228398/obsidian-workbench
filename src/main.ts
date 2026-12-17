@@ -442,6 +442,20 @@ export default class WorkbenchPlugin extends Plugin {
       callback: () => this.openFunctionMenu(),
     });
 
+    // P4-1：03 快速启动菜单旧命令名 → 功能菜单（入口统一，旧热键习惯可直接改绑到这条）
+    this.addCommand({
+      id: "open-launcher-menu",
+      name: "打开快速启动菜单（同功能菜单）",
+      callback: () => this.openFunctionMenu(),
+    });
+
+    // P4-1：03 大纲工具箱旧命令名 → 功能菜单（同一入口，不再保留两套导航）
+    this.addCommand({
+      id: "open-toolbox",
+      name: "打开功能导航（大纲工具箱 · 同功能菜单）",
+      callback: () => this.openFunctionMenu(),
+    });
+
     this.addCommand({
       id: "diagnose-view-switcher",
       name: "诊断视图切换条（已开视图是否都挂上）",
@@ -533,6 +547,11 @@ export default class WorkbenchPlugin extends Plugin {
     });
     const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
     probeRibbon.classList.add("wb-ribbon-probe");
+
+    // P4-3（2026-12-17）：主入口侧栏图标——旧 01 的功能菜单图标收编为合一插件唯一主入口，
+    // 命令面板/功能菜单/侧栏三处同源，不再依赖用户记住命令名。
+    const menuRibbon = this.addRibbonIcon("layout-grid", "工作台：功能菜单（全部视图与入口）", () => this.openFunctionMenu());
+    menuRibbon.classList.add("wb-ribbon-menu");
 
     // P1 缓存收敛：一键清「可重建索引」。白名单在 core/cache/clear.ts，
     // 用户数据（评分/日记/领域词表/收录台账/阅读进度/回收站…）不在清单里。
