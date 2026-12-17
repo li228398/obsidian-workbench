@@ -33,23 +33,37 @@ export const REVERSE_CREATION_VIEW_TYPE = "workbench-knowledge-reverse-creation"
 /** 引用式渲染作品在库内的落地目录（真实纯文本 → Obsidian 搜索可命中） */
 export const REVERSE_RENDER_DIR = "工作台作品";
 
+export interface CompositionAnchorOption {
+	value: string;
+	label: string;
+}
+
 export interface CompositionPickEntry {
 	key: string;
 	label: string;
 	sub: string;
+	/** 可选锚点：#标题 / ^块id（仅笔记有） */
+	anchors?: CompositionAnchorOption[];
 }
 
-/** 引用式作品选择器：库内笔记 + 素材库块，可多选并给作品命名。 */
+export interface CompositionPick {
+	key: string;
+	anchor?: string;
+}
+
+/** 引用式作品选择器：库内笔记 + 素材库块，可多选、选锚点、拖动/上下调整来源顺序并给作品命名。 */
 export class CompositionPickerModal extends Modal {
 	private readonly entries: CompositionPickEntry[];
-	private readonly onSubmit: (title: string, keys: string[]) => void;
-	private selected = new Set<string>();
+	private readonly onSubmit: (title: string, picks: CompositionPick[]) => void;
+	private selected = new Map<string, CompositionPick>();
 	private titleValue = "";
 	private query = "";
 	private listEl: HTMLElement | null = null;
+	private selectedEl: HTMLElement | null = null;
 	private countEl: HTMLElement | null = null;
+	private dragKey: string | null = null;
 
-	constructor(app: App, entries: CompositionPickEntry[], onSubmit: (title: string, keys: string[]) => void) {
+	constructor(app: App, entries: CompositionPickEntry[], onSubmit: (title: string, picks: CompositionPick[]) => void) {
 		super(app);
 		this.entries = entries;
 		this.onSubmit = onSubmit;
@@ -62,7 +76,7 @@ export class CompositionPickerModal extends Modal {
 		root.createEl("h2", { cls: "rc-pick-title", text: "新建引用式作品" });
 		root.createDiv({
 			cls: "rc-pick-hint",
-			text: "只记录来源指针，正文由来源生成可搜索的只读渲染作品；来源更新后可一键重新生成。",
+			text: "只记录来源指针，正文由来源生成可搜索的只读渲染作品；笔记可选整篇或某个标题/块锚点，已选顺序即正文顺序。",
 		});
 		const titleInp = root.createEl("input", { cls: "rc-input rc-pick-name" });
 		titleInp.placeholder = "作品标题（留空用日期）";
@@ -71,12 +85,13 @@ export class CompositionPickerModal extends Modal {
 		});
 		const search = root.createEl("input", { cls: "rc-input rc-pick-search" });
 		search.placeholder = "搜索要引用的笔记或素材块…";
-		this.listEl = root.createDiv({ cls: "rc-pick-list" });
 		this.countEl = root.createDiv({ cls: "rc-pick-count", text: "已选 0 项" });
 		search.addEventListener("input", () => {
 			this.query = search.value.trim().toLowerCase();
 			this.renderList();
 		});
+		this.selectedEl = root.createDiv({ cls: "rc-pick-selected" });
+		this.listEl = root.createDiv({ cls: "rc-pick-list" });
 		const footer = root.createDiv({ cls: "rc-pick-footer" });
 		const cancel = footer.createEl("button", { cls: "rc-btn", text: "取消" });
 		cancel.type = "button";
@@ -88,12 +103,108 @@ export class CompositionPickerModal extends Modal {
 				new Notice("至少选择一篇笔记或一个素材块");
 				return;
 			}
-			const keys = [...this.selected];
+			const picks = [...this.selected.values()];
 			const title = this.titleValue.trim() || `未命名作品 ${new Date().toLocaleDateString("zh-CN")}`;
 			this.close();
-			this.onSubmit(title, keys);
+			this.onSubmit(title, picks);
 		});
+		this.renderSelected();
 		this.renderList();
+	}
+
+	private moveSelected(fromKey: string, toKey: string): void {
+		if (fromKey === toKey) return;
+		const items = [...this.selected.entries()];
+		const from = items.findIndex(([k]) => k === fromKey);
+		const to = items.findIndex(([k]) => k === toKey);
+		if (from < 0 || to < 0) return;
+		const [moved] = items.splice(from, 1);
+		items.splice(to, 0, moved);
+		this.selected = new Map(items);
+		this.renderSelected();
+	}
+
+	private shiftSelected(key: string, delta: number): void {
+		const keys = [...this.selected.keys()];
+		const i = keys.indexOf(key);
+		const j = i + delta;
+		if (i < 0 || j < 0 || j >= keys.length) return;
+		const [moved] = keys.splice(i, 1);
+		keys.splice(j, 0, moved);
+		const next = new Map<string, CompositionPick>();
+		for (const k of keys) {
+			const p = this.selected.get(k);
+			if (p) next.set(k, p);
+		}
+		this.selected = next;
+		this.renderSelected();
+	}
+
+	private renderSelected(): void {
+		const box = this.selectedEl;
+		this.countEl?.setText(`已选 ${this.selected.size} 项`);
+		if (!box) return;
+		box.empty();
+		if (this.selected.size === 0) {
+			box.createDiv({ cls: "rc-pick-selected-empty", text: "先勾选下方条目；已选来源会按顺序写入正文，可拖动或点 ↑↓ 调整顺序。" });
+			return;
+		}
+		const head = box.createDiv({ cls: "rc-pick-selected-head" });
+		head.createSpan({ text: `已选来源（${this.selected.size}）· 生成顺序` });
+		head.createSpan({ cls: "rc-pick-selected-tip", text: "拖动 ≡ 或点 ↑↓ 排序" });
+		for (const pick of this.selected.values()) {
+			const entry = this.entries.find((e) => e.key === pick.key);
+			const row = box.createDiv({ cls: "rc-pick-sel-row" });
+			row.draggable = true;
+			row.addEventListener("dragstart", (ev) => {
+				this.dragKey = pick.key;
+				ev.dataTransfer?.setData("text/plain", pick.key);
+				row.addClass("is-dragging");
+			});
+			row.addEventListener("dragend", () => {
+				this.dragKey = null;
+				row.removeClass("is-dragging");
+			});
+			row.addEventListener("dragover", (ev) => {
+				if (this.dragKey) ev.preventDefault();
+			});
+			row.addEventListener("drop", (ev) => {
+				ev.preventDefault();
+				const from = this.dragKey ?? ev.dataTransfer?.getData("text/plain") ?? "";
+				this.moveSelected(from, pick.key);
+			});
+			const handle = row.createSpan({ cls: "rc-pick-handle", text: "≡" });
+			handle.setAttribute("title", "拖动排序");
+			const main = row.createDiv({ cls: "rc-pick-sel-main" });
+			main.createSpan({ cls: "rc-pick-label", text: entry?.label ?? pick.key });
+			if (entry?.anchors?.length) {
+				const sel = main.createEl("select", { cls: "rc-select rc-pick-anchor" });
+				sel.createEl("option", { value: "", text: "整篇正文" });
+				for (const a of entry.anchors) sel.createEl("option", { value: a.value, text: a.label });
+				sel.value = pick.anchor ?? "";
+				sel.addEventListener("change", () => {
+					const cur = this.selected.get(pick.key);
+					if (cur) this.selected.set(pick.key, { ...cur, anchor: sel.value || undefined });
+				});
+			}
+			const acts = row.createDiv({ cls: "rc-pick-sel-acts" });
+			const up = acts.createEl("button", { cls: "rc-btn rc-pick-mini", text: "↑" });
+			up.type = "button";
+			up.title = "上移";
+			up.addEventListener("click", () => this.shiftSelected(pick.key, -1));
+			const down = acts.createEl("button", { cls: "rc-btn rc-pick-mini", text: "↓" });
+			down.type = "button";
+			down.title = "下移";
+			down.addEventListener("click", () => this.shiftSelected(pick.key, 1));
+			const rm = acts.createEl("button", { cls: "rc-btn rc-pick-mini", text: "×" });
+			rm.type = "button";
+			rm.title = "移除";
+			rm.addEventListener("click", () => {
+				this.selected.delete(pick.key);
+				this.renderSelected();
+				this.renderList();
+			});
+		}
 	}
 
 	private renderList(): void {
@@ -113,18 +224,20 @@ export class CompositionPickerModal extends Modal {
 			const cb = row.createEl("input", { cls: "rc-pick-check", type: "checkbox" });
 			cb.checked = this.selected.has(e.key);
 			cb.addEventListener("change", () => {
-				if (cb.checked) this.selected.add(e.key);
+				if (cb.checked) this.selected.set(e.key, { key: e.key });
 				else this.selected.delete(e.key);
-				this.countEl?.setText(`已选 ${this.selected.size} 项`);
+				this.renderSelected();
 			});
 			row.createSpan({ cls: "rc-pick-label", text: e.label });
 			row.createSpan({ cls: "rc-pick-sub", text: e.sub });
+			if (e.anchors?.length) row.createSpan({ cls: "rc-pick-badge", text: `${e.anchors.length} 个锚点` });
 		}
 	}
 
 	onClose(): void {
 		this.contentEl.empty();
 		this.listEl = null;
+		this.selectedEl = null;
 		this.countEl = null;
 	}
 }
@@ -751,9 +864,25 @@ export class ReverseCreationView extends ItemView {
 	private openCompositionPicker(): void {
 		const entries: CompositionPickEntry[] = [];
 		const files = this.app.vault.getMarkdownFiles?.() ?? [];
+		const meta = this.app.metadataCache as unknown as
+			| {
+					getFileCache?: (f: unknown) => {
+						headings?: Array<{ heading: string; level: number }>;
+						blocks?: Record<string, unknown>;
+					} | null;
+			  }
+			| undefined;
 		for (const f of files) {
 			if (f.path.startsWith(`${REVERSE_RENDER_DIR}/`)) continue;
-			entries.push({ key: `note:${f.path}`, label: f.basename, sub: f.path });
+			const cache = meta?.getFileCache?.(f);
+			const anchors: CompositionAnchorOption[] = [];
+			for (const h of cache?.headings ?? []) {
+				if (h.heading && anchors.length < 40) anchors.push({ value: `#${h.heading}`, label: `H${h.level} ${h.heading}` });
+			}
+			for (const id of Object.keys(cache?.blocks ?? {})) {
+				if (anchors.length < 60) anchors.push({ value: `^${id}`, label: `块 ^${id}` });
+			}
+			entries.push({ key: `note:${f.path}`, label: f.basename, sub: f.path, anchors });
 		}
 		for (const b of this.data.blocks.filter((x) => x.kind === "clip")) {
 			entries.push({
@@ -767,7 +896,7 @@ export class ReverseCreationView extends ItemView {
 			this.render();
 			return;
 		}
-		new CompositionPickerModal(this.app, entries, (title, keys) => void this.createReferenceWork(title, keys)).open();
+		new CompositionPickerModal(this.app, entries, (title, picks) => void this.createReferenceWork(title, picks)).open();
 	}
 
 	private async resolveCompositionSections(
@@ -808,14 +937,20 @@ export class ReverseCreationView extends ItemView {
 		return candidate;
 	}
 
-	private async createReferenceWork(title: string, keys: string[]): Promise<void> {
+	private async createReferenceWork(title: string, picks: CompositionPick[]): Promise<void> {
 		const adapter = this.adapter();
 		if (!adapter) return;
 		const refs: ReverseSourceRef[] = [];
-		for (const key of keys) {
+		for (const pick of picks) {
+			const key = pick.key;
 			if (key.startsWith("note:")) {
 				const path = key.slice(5);
-				refs.push({ kind: "note", path, label: path.split("/").pop()?.replace(/\.md$/i, "") ?? path });
+				refs.push({
+					kind: "note",
+					path,
+					...(pick.anchor ? { anchor: pick.anchor } : {}),
+					label: path.split("/").pop()?.replace(/\.md$/i, "") ?? path,
+				});
 			} else if (key.startsWith("clip:")) {
 				const b = this.data.blocks.find((x) => x.id === key.slice(5));
 				if (b) refs.push({ kind: "clip", blockId: b.id, label: b.title || b.text.slice(0, 20) });
