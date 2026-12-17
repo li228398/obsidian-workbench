@@ -803,7 +803,7 @@ export default class SearchConsoleView extends ItemView {
     adv.textContent = "打开高级搜索 →";
     adv.addEventListener("click", () => {
       if (this.isMobile()) this.setSideOpen(false);
-      void this.app.workspace.getLeaf(false).setViewState({ type: "vault-changelog-ai-search" });
+      void this.app.workspace.getLeaf(false).setViewState({ type: "workbench-changelog-advanced-search" });
     });
   }
 

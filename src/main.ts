@@ -23,6 +23,7 @@ import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
+import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
 import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
 import { WordIndex } from "./core/data/word-index.ts";
@@ -365,6 +366,20 @@ export default class WorkbenchPlugin extends Plugin {
       "治理中心",
     );
 
+    // 融合 6（2026-12-17）：高级搜索中心 —— 仓库搜索（ai-search）+ 高亮灯塔（lighthouse）两页签合一
+    this.views.register(
+      ADVANCED_SEARCH_VIEW_TYPE,
+      (leaf) =>
+        new AdvancedSearchCenterView(leaf as WorkspaceLeaf, {
+          createById: (viewId) => {
+            const hit = this.views.entries().find((entry) => entry.id === viewId);
+            if (!hit) return null;
+            return hit.factory(leaf) as never;
+          },
+        }),
+      "高级搜索",
+    );
+
     // 模块注册完，一次性交给 Obsidian；id 已由 ViewRegistry 守住，这里不再判
     // P3：视图创建后自动挂「视图切换条」（01/03；02 的 React 头另有桥，先不挂）
     for (const entry of this.views.entries()) {
@@ -452,6 +467,12 @@ export default class WorkbenchPlugin extends Plugin {
       id: "workbench-open-governance",
       name: "打开：治理中心（质量体检 / 重复治理 / 回收站）",
       callback: () => void this.openView(GOVERNANCE_VIEW_TYPE),
+    });
+
+    this.addCommand({
+      id: "workbench-open-advanced-search",
+      name: "打开：高级搜索（仓库搜索 / 灯塔检索）",
+      callback: () => void this.openView(ADVANCED_SEARCH_VIEW_TYPE),
     });
 
     this.addCommand({

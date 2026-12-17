@@ -175,7 +175,8 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     id: "highlight-blocks-toggle-lighthouse",
     name: "切换 · 灯塔侧栏",
     group: "切换",
-    target: { kind: "view", view: "lighthouse-sidebar-view" },
+    // 融合 6（2026-12-17）：灯塔检索收进高级搜索中心第二页签
+    target: { kind: "view", view: "workbench-changelog-advanced-search", tab: "lighthouse" },
   },
   {
     // legacy `registerCommands.ts:243-246`（`切换 · 主视图`；名册 group 组织）

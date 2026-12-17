@@ -138,7 +138,8 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   {
     id: "open-advanced-search",
     name: "更好的仓库：打开高级搜索（正文 / 同段 / 同行 + 复制）",
-    view: "vault-changelog-ai-search",
+    // 融合 6（2026-12-17）：仓库搜索与高亮灯塔合成高级搜索中心（默认落仓库搜索页签）
+    view: "workbench-changelog-advanced-search",
   },
   // `:390`：开完若「编辑器内高亮」是关的，要说清为什么正文里没颜色
   {

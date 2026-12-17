@@ -51,7 +51,7 @@ export const NAV: readonly NavModule[] = [
           { id: "workbench-changelog-chronicle", label: "编年史", icon: "history", side: "main", desc: "知识生长史：史记时间轴、改动集中度与新鲜度。" },
           { id: "workbench-changelog-search-console", label: "检索台", icon: "search", side: "main", desc: "统一检索正文/标题/大纲/标签，可保存检索式视图配方。" },
           { id: "vault-changelog-panel", label: "变动面板", icon: "scroll-text", side: "right", desc: "当日变动速览与快捷操作。" },
-          { id: "vault-changelog-ai-search", label: "高级搜索", icon: "search", side: "main", desc: "全库正文检索，点结果跳到命中处。" },
+          { id: "workbench-changelog-advanced-search", label: "高级搜索", icon: "search", side: "main", desc: "仓库搜索（全文/同段/同行）与高亮灯塔（块检索/跳转），两页签合一。" },
           { id: "vault-changelog-property-tree", label: "属性浏览器", icon: "table-properties", side: "left", desc: "全库属性 → 值 → 文件三级树，只读。" },
           { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "calendar-days", side: "right", desc: "选中某天，展示那一天的跨文件大纲树。" },
           { id: "vault-changelog-sync-refs", label: "同步块管理", icon: "link", side: "main", desc: "全库同步块全景与断链扫描。" },
@@ -167,7 +167,6 @@ export const NAV: readonly NavModule[] = [
         label: "侧栏与陪伴",
         views: [
           { id: "highlight-blocks-sidebar-view", label: "高亮侧栏", icon: "panel-right", side: "right", desc: "当前文档高亮块的侧栏形态。" },
-          { id: "lighthouse-sidebar-view", label: "灯塔检索", icon: "lighthouse", side: "left", desc: "侧栏检索入口。" },
         ],
       },
     ],
@@ -209,6 +208,9 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "heading-dup-browser",
   "vault-changelog-doc-dup",
   "recycle-bin-view",
+  // 2026-12-17 深度融合：高级搜索中心（仓库搜索 + 高亮灯塔两页签）
+  "vault-changelog-ai-search",
+  "lighthouse-sidebar-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */

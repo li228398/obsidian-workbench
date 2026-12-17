@@ -673,6 +673,7 @@ let exportProbe = null;
 let docDupProbe = null;
 let booksCenterProbe = null;
 let governanceProbe = null;
+let advancedSearchProbe = null;
 let searchProbe = null;
 let searchConsoleProbe = null;
 let knowledgeProbe = null;
@@ -2143,6 +2144,30 @@ async function main() {
         if (panelCount !== 1) errors.push(`治理中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
       }
 
+      // 融合 6：高级搜索中心 —— 仓库搜索 / 灯塔检索 两页签切换
+      if (id === "workbench-changelog-advanced-search") {
+        const root = leaf.view?.contentEl;
+        const panelText = () => (root?.querySelector(".was-panel")?.textContent ?? "").replace(/\s+/g, " ").trim();
+        const clickTab = (txt) =>
+          [...(root?.querySelectorAll(".was-seg .hd-seg-btn") ?? [])].find((b) =>
+            (b.textContent ?? "").includes(txt),
+          );
+        const vaultShown = panelText().length > 0;
+        clickTab("灯塔检索")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(900);
+        const lightText = panelText();
+        const lightOk = lightText.length > 0;
+        clickTab("仓库搜索")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(500);
+        const backOk = panelText().length > 0;
+        const panelCount = root?.querySelectorAll(".was-panel > .workspace-leaf-content").length ?? 0;
+        advancedSearchProbe = { vaultShown, lightOk, backOk, panelCount };
+        if (!vaultShown) errors.push("高级搜索中心首屏（仓库搜索）没有渲染出内容");
+        if (!lightOk) errors.push(`高级搜索中心「灯塔检索」页签没有挂载出内容：${lightText.slice(0, 60)}`);
+        if (!backOk) errors.push("高级搜索中心切回「仓库搜索」后没有恢复内容");
+        if (panelCount !== 1) errors.push(`高级搜索中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
+      }
+
       // M3-15：高级搜索的「输词 → 出结果」链路。M3-13 只验到面板骨架与空态，
       // 那一屏"没有结果"和"搜索链路断了"长得一样。这里替他用户输一个合成库里真有的词
       // （"台地"，出现在卷一/卷二正文里），再等防抖 + 扫描跑完，看 resultsEl 里是否真出命中卡。
@@ -2375,6 +2400,11 @@ main()
     if (docDupProbe) {
       console.log(
         `[smoke] doc-dup 跨文档：${docDupProbe.scope ? "已切范围" : "没找到「跨文档」"} · ${docDupProbe.auto ? "已点自动扫描" : "没找到「自动扫描」"} · 文字：${docDupProbe.text}`,
+      );
+    }
+    if (advancedSearchProbe) {
+      console.log(
+        `[smoke] 高级搜索中心：仓库搜索 ${advancedSearchProbe.vaultShown ? "✅" : "❌"} · 灯塔检索 ${advancedSearchProbe.lightOk ? "✅" : "❌"} · 切回 ${advancedSearchProbe.backOk ? "✅" : "❌"} · 面板实例 ${advancedSearchProbe.panelCount}`,
       );
     }
     if (governanceProbe) {

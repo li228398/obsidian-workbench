@@ -63,7 +63,7 @@ const MORNING_ROWS = 4;
 const ENTRY_TYPES = [
 	"vault-changelog-dashboard",
 	"vault-changelog-bookshelf",
-	"vault-changelog-ai-search",
+	"workbench-changelog-advanced-search",
 	"vault-changelog-card-workspace",
 	"vault-changelog-calendar",
 	"vault-changelog-staging",
@@ -680,7 +680,7 @@ export class HomeView extends ItemView {
 		this.actionButton(acts, "file-plus", "新建笔记", () => void this.newNote());
 		this.actionButton(acts, "calendar-days", "今日日记", () => void this.openDailyNote());
 		this.actionButton(acts, "inbox", "收件箱", () => this.openView("vault-changelog-capture-inbox"));
-		this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("vault-changelog-ai-search"));
+		this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("workbench-changelog-advanced-search"));
 
 		this.paintResults(results, files);
 	}
