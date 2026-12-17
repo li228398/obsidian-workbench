@@ -1086,9 +1086,15 @@ export default class WorkbenchPlugin extends Plugin {
     const side = opts?.side ?? navIndex().get(viewType)?.view.side ?? "main";
     let leaf = existing[0];
     if (!leaf) {
-      if (side === "right") leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf("tab");
-      else if (side === "left") leaf = this.app.workspace.getLeftLeaf(false) ?? this.app.workspace.getLeaf("tab");
-      else leaf = this.app.workspace.getLeaf("tab");
+      if (side === "right" || side === "left") {
+        leaf = await this.app.workspace.ensureSideLeaf(viewType, side, {
+          active: true,
+          split: false,
+          reveal: true,
+        });
+      } else {
+        leaf = this.app.workspace.getLeaf("tab");
+      }
     }
     await leaf.setViewState({ type: viewType, active: true });
     this.app.workspace.revealLeaf(leaf);

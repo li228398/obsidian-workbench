@@ -45,14 +45,7 @@
 }
 
 .wb-books-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--wb-sp-2);
-    flex: 0 0 auto;
-    font-size: var(--wb-fs-14);
-    font-weight: 600;
-    color: var(--wb-c-ink);
-    white-space: nowrap;
+    display: none;
 }
 
 .wb-books-brand-icon {
@@ -93,19 +86,27 @@
     overflow: hidden;
 }
 
-/* 内嵌旧视图的容器：覆盖旧骨架按 leaf 实测高度定高的规则，改吃面板剩余高度 */
-.wb-books-center .wb-books-panel > .workspace-leaf-content:has(> .view-content) {
+/* 内嵌旧视图的容器：覆盖旧骨架按 leaf 实测高度定高的规则，改吃面板剩余高度。
+   外壳已经提供标题与页签，内嵌实例自带的平台视图头需要隐藏，避免双层标题/返回箭头。 */
+.wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
+    width: 100%;
     height: auto;
     max-height: none;
     min-height: 0;
+    padding: 0;
     overflow: hidden;
 }
 
-.wb-books-center .wb-books-panel > .workspace-leaf-content > .view-content {
+.wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed > .view-header {
+    display: none;
+}
+
+.wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed > .view-content {
     flex: 1 1 auto;
+    width: 100%;
     min-height: 0;
     height: auto;
     max-height: none;

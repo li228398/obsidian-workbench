@@ -1,13 +1,20 @@
 /* 书籍大纲 / 书籍中心 空态（补齐此前缺失的 .fov-empty-* 样式）
    设计口径：中性纸面卡片 + 发丝线，不使用大面积彩色底；主按钮强调色填充圆形胶囊。 */
 
+.fov-root:has(> .fov-empty-card) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
 .fov-empty-card {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--wb-sp-2);
     width: min(560px, 100%);
-    margin: var(--wb-sp-8) auto;
+    margin: 0 auto;
     align-self: center;
     padding: var(--wb-sp-7) var(--wb-sp-6);
     border: var(--wb-hair-1) solid var(--background-modifier-border);

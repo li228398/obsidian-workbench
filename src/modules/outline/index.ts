@@ -261,7 +261,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         if (typeof services.editor.registerCommand === "function") {
           const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string, tab?: string]> = [
             ["open-duplicate-browser", "打开治理中心 · 重复大纲", "workbench-outline-governance", "dup:headings"],
-            ["open-books-center", "打开书籍中心（书籍大纲 / 作者汇总 / 短书籍）", BOOKS_CENTER_VIEW_TYPE],
+            ["open-books-center", "打开书籍文章中心（书籍大纲 / 作者汇总 / 短书籍）", BOOKS_CENTER_VIEW_TYPE],
             ["open-task-board", "打开全局中枢（重复标题任务）", "vault-changelog-task-center"],
             ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],
             ["open-outline-board", "打开大纲看板（全库评分与分布）", "outline-board-view"],
@@ -276,7 +276,8 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               id,
               name,
               callback: () => {
-                void ctx.navigate.openView(viewId, tab ? { tab } : undefined).catch((error: unknown) => {
+                const side = viewId === BOOKS_CENTER_VIEW_TYPE ? "right" : undefined;
+                void ctx.navigate.openView(viewId, { tab, side }).catch((error: unknown) => {
                   console.error(`[outline] 打开视图 ${viewId} 失败:`, error);
                 });
               },
@@ -414,7 +415,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
                 }),
               ),
           }),
-        "书籍中心",
+        "书籍文章中心",
       );
 
       // 搬迁件（M2-8）：大纲看板 + 体检中心。
@@ -686,7 +687,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               await services.folderBookStore.saveNow();
               new Notice(`已收藏为书：${book.name}`);
               openBooksCenterTab("books");
-              await ctx.navigate.openView(BOOKS_CENTER_VIEW_TYPE);
+              await ctx.navigate.openView(BOOKS_CENTER_VIEW_TYPE, { side: "right" });
             }),
         });
 

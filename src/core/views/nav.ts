@@ -105,7 +105,7 @@ export const NAV: readonly NavModule[] = [
         id: "book",
         label: "书籍",
         views: [
-          { id: "workbench-outline-books-center", label: "书籍中心", icon: "library-big", side: "main", desc: "书籍大纲 / 作者汇总 / 短书籍，三页签合一。" },
+          { id: "workbench-outline-books-center", label: "书籍文章中心", icon: "library-big", side: "right", desc: "书籍大纲 / 作者汇总 / 短书籍，三页签合一。" },
         ],
       },
       {

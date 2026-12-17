@@ -8,7 +8,7 @@ import type { FolderOutlineView } from "./ports/03/folder-outline-view";
  * 书籍中心（融合 4 · 2026-12-17）
  *
  * 书籍大纲 / 作者汇总 / 短书籍 三视图本就同源（同一个标题索引、同一套书库与统计口径），
- * 只是入口分散在导航三处。这里合成一个主区视图、三个页签：
+ * 只是入口分散在导航三处。这里合成一个右侧边栏视图、三个页签：
  *   - 外壳只负责页签条 + 描述 + 面板切换；
  *   - 页签内容原样挂载旧视图实例（各自保留头卡、工具行、搜索与数据刷新），不重写逻辑；
  *   - 首次切到某页签才创建实例并 onOpen，切走只从 DOM 摘下来（保留状态），
@@ -61,7 +61,7 @@ export class BooksCenterView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return "书籍中心";
+		return "书籍文章中心";
 	}
 
 	getIcon(): string {
@@ -80,7 +80,7 @@ export class BooksCenterView extends ItemView {
 		const brand = top.createDiv({ cls: "wb-books-brand" });
 		const iconEl = brand.createSpan({ cls: "wb-books-brand-icon" });
 		setIcon(iconEl, "library-big");
-		brand.createSpan({ cls: "wb-books-brand-label", text: "书籍中心" });
+		brand.createSpan({ cls: "wb-books-brand-label", text: "书籍文章中心" });
 		this.segHostEl = top.createDiv({ cls: "wb-books-seg" });
 		this.hintEl = bar.createDiv({ cls: "wb-books-hint" });
 		this.panelEl = root.createDiv({ cls: "wb-books-panel" });
