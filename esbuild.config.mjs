@@ -76,7 +76,7 @@ function writeStyles() {
   // 曾导致文件头后第一个 :root 主令牌块被整体吞掉、所有 --wb-* 令牌在运行时失效）。用中文描述规避。
   const banner = "/* 由 esbuild.config.mjs 生成，不要手改；修改 src 目录内的 .css 后重新构建 */\n";
   const issues = [];
-  const css = cssParts
+  let css = cssParts
     .map((p) => {
       const raw = fs.readFileSync(p, "utf8");
       const fixed = sanitizeCss(raw);
@@ -86,6 +86,11 @@ function writeStyles() {
       return `/* ${p.replace(/\\/g, "/")} */\n` + fixed.css;
     })
     .join("\n");
+  if (production) {
+    // P0-4 瘦身（2026-12-17）：生产态压缩 styles.css（去注释 + 空白折叠），开发态保持可读带源文件注释。
+    // 源映射不保留：真机排查仍以 src 目录为准，构建产物只求加载体积小。
+    css = esbuild.transformSync(css, { loader: "css", minify: true, legalComments: "none", target: "es2018" }).code;
+  }
   fs.writeFileSync(path.join(root, "styles.css"), banner + css, "utf8");
   if (issues.length) console.warn("[build] CSS 修补：\n  " + issues.join("\n  "));
   return cssParts;
