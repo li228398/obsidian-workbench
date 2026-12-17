@@ -4,7 +4,7 @@
 // 与高级搜索的分工：这里只做「筛查文件 → 分组列出」的轻量公式，不做正文表达式/打分反馈；
 // 关键词正文检索仍由 search-console-core 负责，两者可叠加（关键词 AND 公式）。
 
-export type FormulaField = "tag" | "prop" | "path" | "title";
+export type FormulaField = "tag" | "prop" | "path" | "title" | "words" | "mtime";
 export type FormulaOp = "contains" | "not-contains" | "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
 export type FormulaGroup = "none" | "folder" | "tag" | "prop";
 
@@ -29,6 +29,8 @@ export interface FormulaDoc {
   tags: string[];
   props: Record<string, unknown>;
   mtime: number;
+  /** 字数值（来自 frontmatter.words / word_count，没有则 undefined）。 */
+  words?: number;
 }
 
 export const FIELD_LABEL: Readonly<Record<FormulaField, string>> = {
@@ -36,6 +38,8 @@ export const FIELD_LABEL: Readonly<Record<FormulaField, string>> = {
   prop: "属性",
   path: "路径",
   title: "文件名",
+  words: "字数",
+  mtime: "修改时间",
 };
 
 export const OP_LABEL: Readonly<Record<FormulaOp, string>> = {
@@ -137,8 +141,46 @@ function compareValue(actual: unknown, cond: FormulaCondition): boolean {
   }
 }
 
+/** 日期值（YYYY-MM-DD 或可解析日期串）转本地零点毫秒；空或非法返回 null。 */
+function dateValue(v: string): number | null {
+  const s = v.trim();
+  if (!s) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : null;
+}
+
+function dayKeyOfMs(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function compareDate(ms: number, cond: FormulaCondition): boolean {
+  const target = dateValue(cond.value);
+  if (target === null) return false;
+  if (cond.op === "eq") return dayKeyOfMs(ms) === dayKeyOfMs(target);
+  if (cond.op === "neq") return dayKeyOfMs(ms) !== dayKeyOfMs(target);
+  if (cond.op === "gt") return ms > target;
+  if (cond.op === "gte") return ms >= target;
+  if (cond.op === "lt") return ms < target;
+  if (cond.op === "lte") return ms <= target;
+  return false;
+}
+
 export function evaluateCondition(doc: FormulaDoc, cond: FormulaCondition): boolean {
   const want = cond.value.trim();
+  if (cond.field === "words") {
+    const words = typeof doc.words === "number" && Number.isFinite(doc.words) ? doc.words : null;
+    if (cond.op === "exists") return words !== null;
+    if (words === null) return false;
+    return compareValue(words, cond);
+  }
+  if (cond.field === "mtime") {
+    if (!doc.mtime) return cond.op === "neq";
+    if (cond.op === "exists") return true;
+    return compareDate(doc.mtime, cond);
+  }
   if (cond.field === "tag") {
     if (cond.op === "exists") return doc.tags.length > 0;
     if (!want) return false;
@@ -257,7 +299,7 @@ export function isValidFormula(raw: unknown): raw is SearchFormula {
     if (!c || typeof c !== "object") return false;
     const cond = c as Partial<FormulaCondition>;
     return (
-      (cond.field === "tag" || cond.field === "prop" || cond.field === "path" || cond.field === "title") &&
+      (cond.field === "tag" || cond.field === "prop" || cond.field === "path" || cond.field === "title" || cond.field === "words" || cond.field === "mtime") &&
       typeof cond.op === "string" &&
       typeof cond.value === "string"
     );

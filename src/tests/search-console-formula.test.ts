@@ -72,6 +72,18 @@ test("分组键：根目录 / 标签 / 属性 / 未设置", () => {
   assert.equal(groupKeyOf(doc, { conditions: [], groupBy: "prop", groupProp: "无此属性" }), "（未设置 无此属性）");
 });
 
+test("字数与修改时间条件：数值比较 / 日期比较 / 缺失不匹配", () => {
+  const d: FormulaDoc = { ...doc, mtime: new Date(2026, 11, 10, 9).getTime(), words: 1200 };
+  const f = (cond: SearchFormula["conditions"][0]): SearchFormula => ({ conditions: [cond], groupBy: "none" });
+  assert.equal(evaluateFormula(d, f({ field: "words", op: "lt", value: "3000" })), true);
+  assert.equal(evaluateFormula(d, f({ field: "words", op: "gte", value: "3000" })), false);
+  assert.equal(evaluateFormula(d, f({ field: "words", op: "exists", value: "" })), true);
+  assert.equal(evaluateFormula({ ...d, words: undefined }, f({ field: "words", op: "exists", value: "" })), false);
+  assert.equal(evaluateFormula(d, f({ field: "mtime", op: "gte", value: "2026-12-01" })), true);
+  assert.equal(evaluateFormula(d, f({ field: "mtime", op: "lt", value: "2026-12-01" })), false);
+  assert.equal(evaluateFormula(d, f({ field: "mtime", op: "eq", value: "2026-12-10" })), true);
+});
+
 test("normalizeFormula 拦截坏档并补全 propKey/groupProp", () => {
   assert.equal(normalizeFormula(null), null);
   assert.equal(normalizeFormula({ conditions: "x", groupBy: "folder" }), null);

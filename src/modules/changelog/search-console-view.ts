@@ -41,6 +41,7 @@ import {
   normalizeFormula,
   OP_LABEL,
   type FormulaCondition,
+  type FormulaDoc,
   type FormulaField,
   type FormulaGroup,
   type FormulaOp,
@@ -826,7 +827,7 @@ export default class SearchConsoleView extends ItemView {
         cls: "wb-sc__editor-select",
         attr: { "aria-label": "条件字段" },
       });
-      (["tag", "prop", "path", "title"] as FormulaField[]).forEach((f) => {
+      ([ "tag", "prop", "words", "mtime", "path", "title"] as FormulaField[]).forEach((f) => {
         const opt = field.createEl("option", { text: FIELD_LABEL[f], value: f });
         opt.selected = cond.field === f;
       });
@@ -852,7 +853,9 @@ export default class SearchConsoleView extends ItemView {
       const ops: FormulaOp[] =
         cond.field === "tag" ? ["contains", "not-contains", "exists"]
           : cond.field === "prop" ? ["eq", "neq", "contains", "gt", "gte", "lt", "lte", "exists"]
-            : ["contains", "not-contains", "eq", "exists"];
+            : cond.field === "words" ? ["lt", "lte", "gt", "gte", "eq", "exists"]
+              : cond.field === "mtime" ? ["gte", "gt", "lte", "lt", "eq", "exists"]
+                : ["contains", "not-contains", "eq", "exists"];
       ops.forEach((o) => {
         const opt = op.createEl("option", { text: OP_LABEL[o], value: o });
         opt.selected = cond.op === o;
@@ -862,9 +865,14 @@ export default class SearchConsoleView extends ItemView {
         this.renderSide();
       });
       if (cond.op !== "exists") {
+        const placeholder =
+          cond.field === "words" ? "字数，如 3000"
+            : cond.field === "mtime" ? "日期，如 2026-01-01"
+              : cond.field === "tag" ? "标签，如 稍后整理"
+                : "值";
         const value = row.createEl("input", {
           cls: "wb-sc__editor-input",
-          attr: { type: "text", placeholder: "值，如 稍后整理", "aria-label": "条件值" },
+          attr: { type: "text", placeholder, "aria-label": "条件值" },
         });
         value.value = cond.value;
         value.addEventListener("input", () => {
@@ -1322,6 +1330,22 @@ export default class SearchConsoleView extends ItemView {
     this.updateHeadStats();
   }
 
+  private formulaDocOf(doc: SearchDoc): FormulaDoc {
+    const props = doc.props ?? {};
+    const rawWords = props.words ?? props.word_count ?? props["字数"];
+    let words: number | undefined;
+    if (typeof rawWords === "number" && Number.isFinite(rawWords)) words = rawWords;
+    else if (typeof rawWords === "string" && rawWords.trim() !== "" && Number.isFinite(Number(rawWords))) words = Number(rawWords);
+    return {
+      path: doc.path,
+      basename: doc.basename,
+      tags: doc.tags,
+      props,
+      mtime: doc.mtime,
+      ...(words !== undefined ? { words } : {}),
+    };
+  }
+
   // ── 检索执行 ────────────────────────────────────────────────
 
   private async runSearch(): Promise<void> {
@@ -1418,10 +1442,7 @@ export default class SearchConsoleView extends ItemView {
           props,
         };
         if (formula) {
-          const ok = evaluateFormula(
-            { path: doc.path, basename: doc.basename, tags, props, mtime: doc.mtime },
-            formula,
-          );
+          const ok = evaluateFormula(this.formulaDocOf(doc), formula);
           if (!ok) continue;
         }
         let score = 0;
@@ -1517,14 +1538,7 @@ export default class SearchConsoleView extends ItemView {
       parts.push(`命中 ${this.results.length} 篇`);
       parts.push(`检查 ${this.totalScanned} 篇`);
       if (formula) {
-        const groups = new Set(
-          this.results.map((hit) =>
-            groupKeyOf(
-              { path: hit.doc.path, basename: hit.doc.basename, tags: hit.doc.tags, props: hit.doc.props ?? {}, mtime: hit.doc.mtime },
-              formula,
-            ),
-          ),
-        );
+        const groups = new Set(this.results.map((hit) => groupKeyOf(this.formulaDocOf(hit.doc), formula)));
         parts.push(formula.groupBy === "none" ? "不分组" : `${groups.size} 组`);
         if (raw) parts.push("关键词 + 公式");
       }
@@ -1624,17 +1638,11 @@ export default class SearchConsoleView extends ItemView {
       let lastGroup: string | null = null;
       const groupCounts = new Map<string, number>();
       for (const hit of this.results.slice(0, this.visible)) {
-        const key = groupKeyOf(
-          { path: hit.doc.path, basename: hit.doc.basename, tags: hit.doc.tags, props: hit.doc.props ?? {}, mtime: hit.doc.mtime },
-          formula,
-        );
+        const key = groupKeyOf(this.formulaDocOf(hit.doc), formula);
         groupCounts.set(key, (groupCounts.get(key) ?? 0) + 1);
       }
       for (const hit of shown) {
-        const key = groupKeyOf(
-          { path: hit.doc.path, basename: hit.doc.basename, tags: hit.doc.tags, props: hit.doc.props ?? {}, mtime: hit.doc.mtime },
-          formula,
-        );
+        const key = groupKeyOf(this.formulaDocOf(hit.doc), formula);
         if (formula.groupBy !== "none" && key !== lastGroup) {
           lastGroup = key;
           const gh = el.createDiv({ cls: "wb-sc__group-head", attr: { role: "presentation" } });
