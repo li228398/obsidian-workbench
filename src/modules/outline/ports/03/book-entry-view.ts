@@ -12,6 +12,7 @@
  *
  * 识别口径见 book-entry.ts：显式 `短书籍：` 标记优先，书名号只作疑似。
  */
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { ItemView, Menu, Modal, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import {
     buildCaptureDateIndex,
@@ -799,9 +800,7 @@ class BookEntryIgnoreModal extends Modal {
         this.onChanged = onChanged;
     }
 
-    onOpen(): void {
-        this.renderBody();
-    }
+    onOpen(): void { applyModalLanguage(this, { size: "md" }); this.renderBody(); }
 
     private renderBody(): void {
         const { contentEl } = this;

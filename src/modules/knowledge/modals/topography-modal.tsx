@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../core/ui/modal-language";
 // 主题与标签总览（用户画像）的挂载控制器（M3-69）。
 //
 // legacy 的壳在 `ModalControllers.tsx` 的 `showTopographyModal()`（约 28 行）：匿名
@@ -62,6 +63,7 @@ export function openTopographyModal(host: TopographyModalHost): void {
   shell = new (class extends Modal {
     private root: ReactDOM.Root | null = null;
     onOpen(): void {
+      applyModalLanguage(this);
       const { contentEl } = this;
       contentEl.style.padding = "0";
       contentEl.style.overflow = "auto";

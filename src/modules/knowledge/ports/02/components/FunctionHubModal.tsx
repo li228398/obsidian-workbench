@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { UiIcon } from './Icons'
 // 🧭 高亮块：功能导航（Function Hub）
 //
@@ -61,6 +62,7 @@ export function openFunctionHub(plugin: any): void {
   const modal = new (class extends Modal {
     private root: ReturnType<typeof ReactDOM.createRoot> | null = null
     onOpen() {
+      applyModalLanguage(this);
       const { contentEl } = this
       contentEl.empty()
       contentEl.addClass('hb-funchub-modal')

@@ -13,6 +13,7 @@
  *
  * 复用 link-health 的 `lh-*` 样式类（同一套卡片/分组骨架），只补 `ml-*` 少量差异。
  */
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { ItemView, WorkspaceLeaf, TFile, MarkdownView, Modal, Notice, Setting, setIcon } from "obsidian";
 import { App } from "obsidian";
 import { KIND_META, MeaningKind, MlIssue, isHarmlessKind } from "./meaningless-links";
@@ -64,6 +65,7 @@ class ApplyPreviewModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "md" });
         const { contentEl, titleEl } = this;
         this.modalEl.addClass("hd-modal-root");
         titleEl.setText("应用修复预览");
@@ -748,6 +750,7 @@ class MlIgnoreManagerModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "md" });
         const { contentEl } = this;
         contentEl.addClass("hd-modal-root ml-ignore-modal");
         contentEl.createEl("h3", { text: "已忽略的无意义链接" });

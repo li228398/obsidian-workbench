@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { UiIcon } from './Icons'
 /**
  * 回复草稿（P1 · 2026-11-04；UI 打磨 2026-11-05）
@@ -345,6 +346,7 @@ export function openReplyDraftModal(app: any, plugin: any, blocks: HighlightBloc
   const modal = new (class extends Modal {
     private root: ReturnType<typeof ReactDOM.createRoot> | null = null
     onOpen() {
+      applyModalLanguage(this);
       const { contentEl, modalEl } = this
       contentEl.empty()
       modalEl.style.width = 'min(760px, 92vw)'

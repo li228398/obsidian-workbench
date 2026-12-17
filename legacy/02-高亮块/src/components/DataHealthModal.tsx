@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 /**
  * 数据健康 · 详情 Modal（3.0 数据健康条 · 2026-11-16）
  *
@@ -31,6 +32,7 @@ export class DataHealthModal extends Modal {
   }
 
   onOpen(): void {
+    applyModalLanguage(this);
     this.titleEl.setText('数据健康 · 详情')
     this.render()
     void this.load()

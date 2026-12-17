@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { App, Modal } from 'obsidian'
 import React from 'react'
 import * as ReactDOM from 'react-dom/client'
@@ -33,6 +34,7 @@ export function showRelatedBlocksModal(app: App, block: HighlightBlock) {
       super(app)
     }
     onOpen() {
+      applyModalLanguage(this);
       const { contentEl, titleEl } = this
       contentEl.empty()
       titleEl.setText('包含标签的相关高亮块')

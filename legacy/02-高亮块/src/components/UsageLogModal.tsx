@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 /**
  * 使用频次 Modal（3.0 批 0 · 2026-11-16）
  *
@@ -117,6 +118,7 @@ export class UsageLogModal extends Modal {
   }
 
   onOpen(): void {
+    applyModalLanguage(this);
     this.titleEl.setText('使用频次（近 4 周）')
     this.root = ReactDOM.createRoot(this.contentEl)
     this.root.render(

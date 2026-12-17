@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { DEFAULT_SIMILARITY_THRESHOLD, SIM_HIGH_THRESHOLD, SIM_MEDIUM_THRESHOLD, formatPct, similarityClass, similarityLegendText, similarityThresholdText } from "./similarity-metrics";
 import { App, Modal, Setting, TFile, MarkdownView, Notice, Platform, Menu, ButtonComponent, setIcon } from "obsidian";
 import { diffChars } from "diff";
@@ -253,6 +254,7 @@ export class DiffModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "xl" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root");
         contentEl.empty();

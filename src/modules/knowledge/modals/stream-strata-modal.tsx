@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../core/ui/modal-language";
 // 溪流与地层模态的挂载控制器（M3-71）。
 //
 // legacy 壳在 `ModalControllers.tsx` 的 `showStreamStrataModal()`（76 行）。同 M3-62/68/69/70
@@ -70,6 +71,7 @@ export function openStreamStrataModal(host: StreamStrataHostDeps): void {
   shell = new (class extends Modal {
     private root: ReactDOM.Root | null = null;
     onOpen(): void {
+      applyModalLanguage(this);
       const { contentEl, modalEl } = this;
       contentEl.style.padding = "0";
       contentEl.style.overflow = "auto";

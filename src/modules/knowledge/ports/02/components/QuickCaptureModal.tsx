@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import React, { useState, useRef, useEffect } from 'react'
 import * as ReactDOM from 'react-dom/client'
 import { App, Modal, Notice } from 'obsidian'
@@ -91,6 +92,7 @@ export class QuickCaptureModal extends Modal {
   }
 
   onOpen() {
+    applyModalLanguage(this);
     const { contentEl } = this
     contentEl.style.padding = '16px'
     // 原代码用 contentEl.appendChild(React.createElement(...))，React element 不是 DOM Node，

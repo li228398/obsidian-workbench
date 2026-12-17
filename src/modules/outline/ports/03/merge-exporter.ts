@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { App, TFile, Notice, Modal, Platform } from "obsidian";
 import { HeadingInfo, MergeSource } from "./types";
 import { NOTICE_MS } from "./utils";
@@ -827,6 +828,7 @@ class MergePreviewModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "lg" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root");
         contentEl.addClass("merge-preview-modal");

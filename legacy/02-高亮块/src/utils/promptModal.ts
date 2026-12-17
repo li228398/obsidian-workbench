@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { App, Modal } from 'obsidian'
 
 export type PromptOptions = {
@@ -30,6 +31,7 @@ export function promptTextModal(app: App, opts: PromptOptions): Promise<string |
     }
     const modal = new (class extends Modal {
       onOpen() {
+        applyModalLanguage(this);
         const { contentEl } = this
         contentEl.empty()
 

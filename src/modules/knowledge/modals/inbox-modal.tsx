@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../core/ui/modal-language";
 // 收件箱（Inbox）模态的挂载控制器（M3-70）。
 //
 // legacy 的壳在 `ModalControllers.tsx` 的 `showInboxModal()`（112 行）。那个文件 689 行钉着
@@ -70,6 +71,7 @@ function openThemeManagement(host: InboxHostDeps): void {
   const shell = new (class extends Modal {
     private root: ReactDOM.Root | null = null;
     onOpen(): void {
+      applyModalLanguage(this);
       const { contentEl } = this;
       contentEl.style.padding = "0";
       contentEl.style.overflow = "auto";
@@ -145,6 +147,7 @@ export function openInboxModal(host: InboxHostDeps): void {
   const shell = new (class extends Modal {
     private root: ReactDOM.Root | null = null;
     onOpen(): void {
+      applyModalLanguage(this);
       const { contentEl } = this;
       contentEl.style.padding = "0";
       // legacy HB-22（2026-11-12）：滚动权交给 `.hb-inbox__scroll`，容器限高 + 禁自身滚动，

@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { useState } from 'react'
 import { App, Modal } from 'obsidian'
 import ReactDOM from 'react-dom/client'
@@ -81,6 +82,7 @@ export class ThemeTemplatePickerModal extends Modal {
   }
 
   onOpen() {
+    applyModalLanguage(this);
     const { contentEl } = this
     contentEl.empty()
     this.root = ReactDOM.createRoot(contentEl)

@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { App, ItemView, WorkspaceLeaf, TFile, MarkdownView, Modal, Notice, Menu, setIcon } from "obsidian";
 import { escapeHeadingAnchorForWikilink } from "./link-escape";
 import { BookmarkStore, HeadingBookmark, BookmarkGroup, BookmarkNode, isGroup } from "./bookmark-store";
@@ -2144,6 +2145,7 @@ export class TextPromptModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "sm" });
         const { contentEl, titleEl } = this;
         this.modalEl.addClass("hd-modal-root");
         titleEl.setText(this.title);

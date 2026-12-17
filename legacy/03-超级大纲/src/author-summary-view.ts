@@ -7,6 +7,7 @@
  *
  * 所有文本用 createEl({text}) 写入，不用 innerHTML。
  */
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { ItemView, WorkspaceLeaf, TFile, Modal, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { groupByDomain } from "./domain-heading";
@@ -729,6 +730,7 @@ class AuthorRecognizeHelpModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "md" });
         const { contentEl } = this;
         contentEl.addClass("hd-author-help-modal");
         contentEl.createEl("h3", { text: "作者是怎么认出来的" });

@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../core/ui/modal-language";
 // 战线（每日模态）的挂载控制器（M3-68）。
 //
 // legacy 的壳在 `ModalControllers.tsx` 的 `showFrontlineModal()`（约 35 行）：一个匿名
@@ -57,6 +58,7 @@ export function openFrontlineModal(host: FrontlineModalHost): void {
       super(app as never);
     }
     onOpen(): void {
+      applyModalLanguage(this);
       const { contentEl } = this;
       // legacy 同款：Modal 默认给内距，React 面板自己排版，所以清掉
       contentEl.style.padding = "0";

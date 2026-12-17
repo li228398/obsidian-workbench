@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../../core/ui/modal-language";
 import { UiIcon } from '../../components/Icons'
 /**
  * 田野牧场（Field Manor）视图 —— 庄园 MVP（一期）
@@ -1575,6 +1576,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     return new Promise((resolve) => {
       const modal = new (class extends Modal {
         onOpen() {
+          applyModalLanguage(this);
           const { contentEl } = this
           contentEl.empty()
           contentEl.style.padding = '18px 22px'
@@ -1620,6 +1622,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       if (alreadyUsed.length === 0 && groups.length === 0 && !dupProduct) { resolve(true); return }
       const modal = new (class extends Modal {
         onOpen() {
+          applyModalLanguage(this);
           const { contentEl } = this
           contentEl.empty()
           contentEl.style.padding = '18px 22px'
@@ -1663,6 +1666,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   const openFullTextView = (title: string, body: string) => {
     const modal = new (class extends Modal {
       onOpen() {
+        applyModalLanguage(this);
         const { contentEl } = this
         contentEl.empty()
         contentEl.style.padding = '18px 22px'
@@ -1711,6 +1715,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     }
     const modal = new (class extends Modal {
       onOpen() {
+        applyModalLanguage(this);
         const { contentEl, modalEl } = this
         contentEl.empty()
         modalEl.addClass('fm-pv-modal')
@@ -1952,6 +1957,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       // 不能叫 setTitle：会覆盖 Modal 基类的 setTitle(title: string)，签名不兼容
       private refreshTitle() { this.titleEl.setText('拼接编辑器（' + this.list.length + ' 块）') }
       async onOpen() {
+        applyModalLanguage(this);
         this.modalEl.addClass('hb-synth-modal-full')
         const { contentEl } = this
         contentEl.empty()

@@ -1,3 +1,4 @@
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { Modal, App, Editor, Notice } from 'obsidian'
 import { useState } from 'react'
 import ReactDOM from 'react-dom/client'
@@ -567,6 +568,7 @@ export class AddBlockModal extends Modal {
   }
 
   async onOpen() {
+    applyModalLanguage(this)
     const { contentEl } = this
     contentEl.empty()
 
