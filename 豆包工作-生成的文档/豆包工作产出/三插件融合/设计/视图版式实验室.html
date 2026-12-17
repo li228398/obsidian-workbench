@@ -8,8 +8,10 @@
 <style>
 /* ===== 令牌：中性色阶 + 单强调色（五季切换） ===== */
 :root {
-  --font: "Noto Sans SC", ui-sans-serif, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-ui: -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-mono: "WB Mono", ui-monospace, "JetBrains Mono", Consolas, monospace;
+  --bg-art: none;
   --bg: #F4F3EF;
   --surface: #FBFAF7;
   --surface-2: #FFFFFF;
@@ -40,10 +42,10 @@
   --shadow-1: 0 1px 2px rgba(31, 42, 53, .05), 0 8px 20px -16px rgba(31, 42, 53, .25);
   --shadow-2: 0 2px 6px rgba(31, 42, 53, .08), 0 20px 44px -24px rgba(31, 42, 53, .35);
 }
-body[data-season="spring"] { --accent: #B76E82; --accent-deep: #965266; --accent-wash: #F4E7EA; }
-body[data-season="summer"] { --accent: #4E8F7E; --accent-deep: #36705F; --accent-wash: #E4F0EC; }
-body[data-season="autumn"] { --accent: #A86B36; --accent-deep: #835027; --accent-wash: #F5EBDF; }
-body[data-season="winter"] { --accent: #5F7FA8; --accent-deep: #43617F; --accent-wash: #E8EEF6; }
+body[data-season="spring"] { --accent: #B76E82; --accent-deep: #965266; --accent-wash: #F4E7EA; --bg-art: url("assets/season-spring.jpg"); }
+body[data-season="summer"] { --accent: #4E8F7E; --accent-deep: #36705F; --accent-wash: #E4F0EC; --bg-art: url("assets/season-summer.jpg"); }
+body[data-season="autumn"] { --accent: #A86B36; --accent-deep: #835027; --accent-wash: #F5EBDF; --bg-art: url("assets/season-autumn.jpg"); }
+body[data-season="winter"] { --accent: #5F7FA8; --accent-deep: #43617F; --accent-wash: #E8EEF6; --bg-art: url("assets/season-winter.jpg"); }
 
 body.theme-dark {
   --bg: #15181B;
@@ -70,7 +72,7 @@ body.theme-dark {
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: var(--font); color: var(--ink); background: #E9E7E1; font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-ui); color: var(--ink); background: #E9E7E1; font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 body.theme-dark { background: #0F1113; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
@@ -165,6 +167,13 @@ button { cursor: pointer; }
   padding: var(--sp-6); min-height: 100%;
 }
 .view, .view * { box-sizing: border-box; }
+.view::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 42%),
+    radial-gradient(110% 80% at 0% 100%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 45%);
+}
+.view > * { position: relative; z-index: 1; }
 .v-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .crumb { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 12px; }
 .crumb b { color: var(--ink-2); font-weight: 500; }
@@ -177,7 +186,7 @@ button { cursor: pointer; }
 .accent-btn:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
 .icon { width: 14px; height: 14px; flex: none; }
 .muted { color: var(--ink-3); }
-.num { font-variant-numeric: tabular-nums; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; background: var(--surface-3); color: var(--ink-2); }
 .tag-ok { background: var(--ok-bg); color: var(--ok); }
 .tag-accent { background: var(--accent-wash); color: var(--accent-deep); }
@@ -224,7 +233,7 @@ body.grid-on .grid-overlay { display: block; }
 .a-star { color: var(--accent); }
 
 /* ===== 方向 B：结构重排 ===== */
-.b-hero { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 24px 26px; margin-bottom: 20px; overflow: hidden; box-shadow: var(--shadow-1); }
+.b-hero { position: relative; background-color: var(--surface-2); background-image: linear-gradient(120deg, color-mix(in srgb, var(--surface-2) 95%, transparent), color-mix(in srgb, var(--surface-2) 76%, transparent) 56%), var(--bg-art); background-size: cover; background-position: right top; background-repeat: no-repeat; border: 1px solid var(--line); border-radius: var(--r-outer); padding: 24px 26px; margin-bottom: 20px; overflow: hidden; box-shadow: var(--shadow-1); }
 .b-hero::after { content: ""; position: absolute; right: -20px; top: -18px; width: 168px; height: 116px; background: var(--accent); opacity: .12; -webkit-mask: var(--deco) no-repeat right top / contain; mask: var(--deco) no-repeat right top / contain; pointer-events: none; }
 body[data-season="spring"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M8 94C40 82 64 58 86 30c8-11 17-17 30-23' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M44 80c8-20 26-29 44-33M70 49c4-12 14-20 27-25' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cg fill='black'%3E%3Ccircle cx='53' cy='68' r='7'/%3E%3Ccircle cx='62' cy='75' r='5'/%3E%3Ccircle cx='89' cy='40' r='7'/%3E%3Ccircle cx='99' cy='30' r='5'/%3E%3Ccircle cx='117' cy='18' r='6'/%3E%3Ccircle cx='130' cy='35' r='3'/%3E%3C/g%3E%3C/svg%3E"); }
 body[data-season="summer"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Ccircle cx='112' cy='50' r='30' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M112 20v60M82 50h60M91 29c12 10 20 25 21 42M133 29c-12 10-20 25-21 42' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M16 86c18-8 36-8 54 0s36 8 54 0M40 97c14-5 26-5 38 0' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E"); }
@@ -278,8 +287,8 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
 .b-note svg { color: var(--accent-deep); margin-top: 1px; }
 
 /* ===== 方向 C：混合（推荐） ===== */
-.c-hero { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow-1); overflow: hidden; }
-.c-hero::after { content: ""; position: absolute; right: -14px; top: -12px; width: 178px; height: 122px; background: var(--accent); opacity: .24; -webkit-mask: var(--deco) no-repeat right top / contain; mask: var(--deco) no-repeat right top / contain; pointer-events: none; }
+.c-hero { position: relative; background-color: var(--surface-2); background-image: linear-gradient(120deg, color-mix(in srgb, var(--surface-2) 95%, transparent), color-mix(in srgb, var(--surface-2) 78%, transparent) 56%), var(--bg-art); background-size: cover; background-position: right top; background-repeat: no-repeat; border: 1px solid var(--line); border-radius: var(--r-outer); padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow-1); overflow: hidden; }
+.c-hero::after { content: ""; position: absolute; right: -14px; top: -12px; width: 178px; height: 122px; background: var(--accent); opacity: .12; -webkit-mask: var(--deco) no-repeat right top / contain; mask: var(--deco) no-repeat right top / contain; pointer-events: none; }
 .c-hero-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
 .c-title { font-family: var(--font-serif); font-size: 25px; line-height: 1.3; font-weight: 700; letter-spacing: .01em; margin: 2px 0 4px; }
 .c-sub { font-size: 12.5px; color: var(--ink-2); margin: 0; }
@@ -374,6 +383,11 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
   .lab-rail { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .lab-rail > div:first-child { grid-column: 1 / -1; }
   .lab-rail .rail-note-block { grid-column: 1 / -1; }
+.art-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.art-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.art-card img { display: block; width: 100%; height: 64px; object-fit: cover; }
+.art-card b { display: block; padding: 7px 9px 6px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.art-card span { display: block; padding: 0 9px 8px; font-size: 10.5px; color: var(--ink-3); line-height: 1.45; }
   .lab-top { padding: 10px 16px; }
   .explain { grid-template-columns: 1fr; padding: 0 16px 32px; }
   .lab-brand small { display: none; }
@@ -430,7 +444,7 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
       </div>
     </div>
     <div>
-      <div class="rail-title">字体层级 · 思源黑体 + 宋体</div>
+      <div class="rail-title">字体层级 · 插件自带宋体 / 等宽</div>
       <div class="typescale">
         <div class="t-row"><span>展示数字</span><b class="num" style="font-size:20px;font-weight:700">189 · 51.4 万</b></div>
         <div class="t-row"><span>视图标题</span><b style="font-family:var(--font-serif);font-size:18px;font-weight:700">作者汇总</b></div>
@@ -448,6 +462,15 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
         <div class="swatch-row"><i class="swatch" style="background:var(--surface-2)"></i><div><b>卡片面</b><span>比底色亮一档，不靠重阴影</span></div></div>
         <div class="swatch-row"><i class="swatch" style="background:var(--surface-3)"></i><div><b>内嵌层</b><span>搜索、标签、次级容器</span></div></div>
         <div class="swatch-row"><i class="swatch" style="background:var(--accent)"></i><div><b>单强调色</b><span>只给主按钮、今日、关键数字</span></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="rail-title">季节外缘素材 · 只画边缘，中心留白</div>
+      <div class="art-strip">
+        <div class="art-card"><img src="assets/season-spring.jpg" alt="春 · 桃花枝"><b>春 · 桃花</b><span>淡粉枝梢，右上 / 左下</span></div>
+        <div class="art-card"><img src="assets/season-summer.jpg" alt="夏 · 荷叶蜻蜓"><b>夏 · 荷叶</b><span>灰青荷影，顶右 / 底边</span></div>
+        <div class="art-card"><img src="assets/season-autumn.jpg" alt="秋 · 枫叶旧书"><b>秋 · 枫叶</b><span>琥珀落叶，左下 / 右下</span></div>
+        <div class="art-card"><img src="assets/season-winter.jpg" alt="冬 · 雪山雪松"><b>冬 · 雪山</b><span>蓝灰雪岭，底边 / 右上</span></div>
       </div>
     </div>
     <div class="rail-note-block">
