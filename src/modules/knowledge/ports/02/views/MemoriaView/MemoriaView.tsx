@@ -145,10 +145,10 @@ const MM_CSS = `:root{--mm-accent:rgb(20,184,166);--mm-accent-2:rgb(168,85,247);
 type TypeKey = 'all' | 'flash' | 'essay' | 'task' | 'image'
 const TYPE_TABS: { key: TypeKey; label: string }[] = [
   { key: 'all', label: '全部' },
-  { key: 'flash', label: '💡 灵感' },
-  { key: 'essay', label: '📜 短文' },
-  { key: 'task', label: '☑️ 任务' },
-  { key: 'image', label: '🖼 图片' },
+  { key: 'flash', label: '灵感' },
+  { key: 'essay', label: '短文' },
+  { key: 'task', label: '任务' },
+  { key: 'image', label: '图片' },
 ]
 
 /** 闪念时间戳：note 上没有 createdAt 字段，统一由 date+time 推算 */

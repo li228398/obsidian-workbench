@@ -610,6 +610,18 @@ export const EMOJI_TO_ICON: Record<string, string> = {
   '🧾': 'file-text',    '🚜': 'construction', '💤': 'moon',         '🌒': 'moon',
   '🌑': 'moon',         '🕳': 'circle',       '▶': 'play',          '🗓': 'calendar-days',
   '🩹': 'pill',          '💾': 'save',
+  // 2026-12-17 · P7-4 第二批：老模块仍在用的图标位 emoji 全部补映射，避免回退成系统 emoji
+  '☕': 'coffee',       '⚖️': 'scale',       '🌋': 'flame',        '🌌': 'orbit',
+  '🌐': 'globe',        '🌗': 'moon',        '🌰': 'leaf',         '🌲': 'tree-pine',
+  '🍁': 'leaf',         '🍃': 'leaf',        '🍏': 'apple',        '🍳': 'coffee',
+  '🎭': 'smile',        '🎵': 'music',       '🏔️': 'mountain',     '🏞️': 'map',
+  '🏥': 'stethoscope',  '🐋': 'waves',       '👤': 'user',         '💌': 'mail',
+  '💚': 'heart',        '💛': 'heart',       '💧': 'droplets',     '💪': 'zap',
+  '💻': 'laptop',       '💼': 'briefcase',   '📐': 'ruler',        '📨': 'mail',
+  '📸': 'image',        '🔦': 'flashlight',  '🔬': 'flask',        '🔭': 'globe',
+  '🗄️': 'archive',      '🗿': 'landmark',    '🤖': 'brain',        '🪟': 'layers',
+  '🫧': 'droplets',     '😟': 'meh',         '😫': 'frown',        '🚨': 'alert-triangle',
+  '🛠️': 'wrench',
 };
 
 /** Lucide path data（viewBox 0 0 24 24）。key = 图标名。 */
@@ -756,6 +768,13 @@ const LINE_PATHS: Record<string, string> = {
   'maximize': '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
   'minus': '<path d="M5 12h14"/>',
   'dna': '<path d="M5 3c0 5 14 5 14 9s-14 4-14 9"/><path d="M19 3c0 5-14 5-14 9s14 4 14 9"/><path d="M7.5 6.5h9M7.5 17.5h9M6 12h12"/>',
+  'coffee': '<path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 9h2a3 3 0 0 1 0 6h-2"/><path d="M7 3v2M11 3v2"/>',
+  'music': '<path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>',
+  'laptop': '<rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/>',
+  'briefcase': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>',
+  'mountain': '<path d="m3 20 6-11 4 7 3-4 5 8z"/><path d="m7 14 2 2 2-2"/>',
+  'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  'flashlight': '<path d="M8 2h8v5l-3 3v10h-2V10L8 7z"/><path d="M11 14h2"/>',
 };
 
 /**
