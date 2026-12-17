@@ -354,6 +354,19 @@ interface SnapshotZone {
   top: number;
 }
 
+/** P7-3：截断溢出诊断记录（文本被 hidden/ellipsis 切掉、或 nowrap 内容超出盒宽） */
+interface TruncRecord {
+  view: number;
+  zone: string;
+  sel: string;
+  w: number;
+  clientW: number;
+  scrollW: number;
+  overflowX: string;
+  ellipsis: boolean;
+  text: string;
+}
+
 interface PreviousSnapshot {
   at: string;
   zones: SnapshotZone[];
@@ -955,6 +968,7 @@ interface Collected {
   chain: ChainRecord[];
   hosts: HostRecord[];
   suspectChain: ChainRecord[];
+  truncated: TruncRecord[];
 }
 
 /** 收集目标视图的分区与容器链。
@@ -981,6 +995,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
   const zones: ZoneRecord[] = [];
   const chain: ChainRecord[] = [];
   const hosts: HostRecord[] = [];
+  const truncated: TruncRecord[] = [];
 
   views.forEach((hostEl, viewIdx) => {
     const root = viewRoot(hostEl);
@@ -1082,6 +1097,36 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
     root.querySelectorAll<HTMLElement>(ITEM_SELECTORS).forEach((t) => push(t, "item", "条目"));
     // ④ 组件级（头部按钮 / 搜索 / 分段 / 日历 / 图表等）
     root.querySelectorAll<HTMLElement>(COMPONENT_SELECTORS).forEach((t) => push(t, "inner", "组件"));
+
+    // ⑤ P7-3：截断溢出诊断——把「字被切了一半 / 文案超出盒宽被裁」的元素单独收出来（上限 2000 个防大库卡顿）
+    let scanned = 0;
+    root.querySelectorAll<HTMLElement>("*").forEach((el) => {
+      if (scanned >= 2000 || truncated.length >= 60) return;
+      scanned++;
+      if (el.childElementCount > 3) return;
+      const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (!text) return;
+      const cs = win.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      const cw = el.clientWidth;
+      const sw = el.scrollWidth;
+      if (cw < 4 || sw <= cw + 2) return;
+      const clipX = /hidden|clip/.test(cs.overflowX);
+      if (!clipX && cs.textOverflow !== "ellipsis") return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;
+      truncated.push({
+        view: viewIdx,
+        zone: zoneName(el),
+        sel: shortCls(el),
+        w: Math.round(r.width),
+        clientW: cw,
+        scrollW: sw,
+        overflowX: cs.overflowX,
+        ellipsis: cs.textOverflow === "ellipsis",
+        text: text.length > 40 ? `${text.slice(0, 40)}…` : text,
+      });
+    });
   });
 
   return {
@@ -1094,6 +1139,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
     chain,
     hosts,
     suspectChain: chain.filter((c) => c.reasons.length > 0),
+    truncated,
   };
 }
 
@@ -1170,6 +1216,10 @@ function buildCopyText(collected: Collected, win: Window): string {
   lines.push(`可疑容器层 (${collected.suspectChain.length}):`);
   for (const c of collected.suspectChain.slice(0, 12)) {
     lines.push(`  - 层${c.i} [${c.cls}] ${c.w}×${c.h} → ${c.reasons.join("、")}`);
+  }
+  lines.push(`文本截断/横向溢出 (${collected.truncated.length}):`);
+  for (const t of collected.truncated.slice(0, 12)) {
+    lines.push(`  - [${t.sel}] 宽 ${t.w} 可视 ${t.clientW} / 内容 ${t.scrollW}${t.ellipsis ? "（省略号截断）" : "（被裁切）"}：${t.text}`);
   }
   return lines.join("\n");
 }
@@ -1252,7 +1302,7 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
   const headRow = document.createElement("div");
   headRow.className = "vc-probe-head";
   const title = document.createElement("b");
-  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length}`;
+  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length} · 文本截断 ${collected.truncated.length}`;
   const copyBtn = document.createElement("button");
   copyBtn.className = "vc-probe-copy";
   copyBtn.type = "button";
@@ -1453,6 +1503,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     changed,
     zones,
     chain,
+    truncated: collected.truncated,
   };
 
   const diffBlock: string[] = changed.length
@@ -1575,6 +1626,19 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
         `| #${c.view + 1} | ${c.i} | \`${c.cls}\` | ${c.w}×${c.h} | ${c.clientH}/${c.scrollH} | ${c.display} | ${c.flex} | ${c.height} | ${c.overflow} | ${c.reasons.join("、") || "—"} |`,
     ),
     "",
+    "## 文本截断 / 横向溢出诊断（P7-3）",
+    "",
+    ...(collected.truncated.length
+      ? [
+          "| 视图 | 类名 | 节点宽 | 可视宽 | 内容宽 | 溢出处理 | 文本片段 |",
+          "| --- | --- | --- | --- | --- | --- | --- |",
+          ...collected.truncated.map(
+            (t) =>
+              `| #${t.view + 1} | \`${t.sel}\` | ${t.w} | ${t.clientW} | ${t.scrollW} | ${t.ellipsis ? "ellipsis 省略号" : `${t.overflowX} 裁切`} | ${t.text.replace(/\|/g, "\\|")} |`,
+          ),
+        ]
+      : ["未发现文本被省略号截断或横向裁切的元素。"]),
+    "",
     "## 与上一份快照差值",
     "",
     ...diffBlock,
@@ -1622,6 +1686,8 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
         pctArea,
         squeeze,
       })),
+      truncCount: collected.truncated.length,
+      truncated: collected.truncated.slice(0, 20),
       suspects: suspectChain.map(({ view, i, cls, w, h, reasons }) => ({ view, i, cls, w, h, reasons })),
       changed,
     });
@@ -1631,5 +1697,5 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     console.warn("[layout-probe] 历史日志写入失败", e);
   }
 
-  return `布局自检（${scopeType || "本插件视图"} · ${targetLabel}）：可用 ${baseW}×${baseH} · 净可用 ${native.effective.w}×${native.effective.h}，${zones.length} 个分区 / 压扁或占比异常 ${squeezeZones.length} 个 / 可疑层 ${suspectChain.length} 个；图例右上「复制数据」可一键复制，已写入 ${dir}/vc-layout.md（再次调用自检即关闭线框）`;
+  return `布局自检（${scopeType || "本插件视图"} · ${targetLabel}）：可用 ${baseW}×${baseH} · 净可用 ${native.effective.w}×${native.effective.h}，${zones.length} 个分区 / 压扁或占比异常 ${squeezeZones.length} 个 / 可疑层 ${suspectChain.length} 个 / 文本截断 ${collected.truncated.length} 个；图例右上「复制数据」可一键复制，已写入 ${dir}/vc-layout.json（最新快照）与 ${dir}/vc-layout.md（可读报告，另含 vc-layout-history.json 历史），再次调用自检即关闭线框`;
 }
