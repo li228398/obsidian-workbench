@@ -355,31 +355,32 @@
     overflow: hidden;
 }
 :is(.hd-group, .hd-author-group, .hd-bke-group):not(:first-child) { margin-top: 8px; }
-/* 组头：深色封面行。它是一段区域的「封面」，与条目不是同一物种 */
+/* 组头：中性纸面行 + 左侧强调色细条（大块容器不铺彩色底，2026-12-17） */
 :is(.hd-group-head, .hd-author-grouphead, .hd-bke-grouphead) {
     display: flex;
     align-items: center;
     gap: var(--p03-ds-sp-2);
     min-height: 38px;
-    padding: 7px 10px;
-    background: var(--p03-ds-color-accent-deep);
-    color: var(--text-on-accent, #fbf8f1);
+    padding: 7px 10px 7px 9px;
+    background: var(--p03-background-secondary);
+    color: var(--p03-text-normal);
+    border-left: 3px solid var(--p03-ds-color-accent);
     cursor: pointer;
     user-select: none;
     border-radius: 0;
 }
 :is(.hd-group-head, .hd-author-grouphead, .hd-bke-grouphead):hover {
-    background: color-mix(in srgb, var(--p03-ds-color-accent-deep) 86%, #000);
+    background: color-mix(in srgb, var(--p03-background-secondary) 85%, var(--p03-ds-color-accent) 15%);
 }
-/* 收藏：只提亮一档，不换色相（换色相会与「域色」抢通道） */
+/* 收藏：只微调底色浓度，不铺大块彩色 */
 :is(.hd-author-group, .hd-bke-group).is-fav :is(.hd-author-grouphead, .hd-bke-grouphead) {
-    background: color-mix(in srgb, var(--p03-ds-color-accent-deep) 84%, #fff 16%);
+    background: color-mix(in srgb, var(--p03-background-secondary) 82%, var(--p03-ds-color-accent) 18%);
 }
-/* 组头里的次级元素一律反白并降饱和，不跟组名抢 */
+/* 组头里的次级元素用中性墨色，不与组名抢 */
 :is(.hd-author-caret, .hd-bke-caret, .hd-group-caret),
 :is(.hd-author-folder-icon, .hd-bke-folder-icon, .hd-group-icon),
 :is(.hd-author-star, .hd-bke-star) {
-    color: color-mix(in srgb, var(--text-on-accent, #fff) 70%, transparent);
+    color: var(--p03-text-muted, var(--p03-text-normal));
 }
 :is(.hd-author-folder-icon, .hd-bke-folder-icon, .hd-group-icon) svg { width: 16px; height: 16px; }
 /* 组名：衬线 + 600 + 字距，字号比条目大一档 —— 层级的第一信号 */
@@ -389,14 +390,14 @@
     font-weight: 600;
     letter-spacing: 0.3px;
     line-height: 1.3;
-    color: var(--text-on-accent, #fbf8f1);
+    color: var(--p03-text-normal);
 }
-/* 组头计数：做成反白小胶囊 */
+/* 组头计数：中性小胶囊 */
 :is(.hd-author-count, .hd-bke-groupcount, .hd-group-count) {
     font-size: var(--p03-ds-fs-1);
     font-variant-numeric: tabular-nums;
-    color: color-mix(in srgb, var(--text-on-accent, #fff) 76%, transparent);
-    background: color-mix(in srgb, var(--text-on-accent, #fff) 14%, transparent);
+    color: var(--p03-text-muted, var(--p03-text-normal));
+    background: color-mix(in srgb, var(--p03-text-normal) 8%, transparent);
     border-radius: 5px;
     padding: 0 5px;
     line-height: 16px;
