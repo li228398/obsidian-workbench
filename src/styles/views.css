@@ -4060,13 +4060,15 @@ body.theme-dark .hd-hcard::after {
   --wb-season-art-live-p: var(--wb-season-art-winter-portrait, none);
 }
 
-/* 试点：作者汇总头卡承接季节素材 —— 母题右上，纸面渐变罩护住左侧文字区 */
-.hd-hcard.as-headcard {
+/* 03 侧栏类头卡统一承接季节素材（2026-12-17 通用化，原试点 .as-headcard）——
+ * 母题右上，左侧 2/3 文字安全区压纸面渐变罩，操作按钮区再加一层径向柔罩；
+ * hero 主区头卡（data-layout="hero"）不在此列。 */
+.hd-hcard:not([data-layout="hero"]) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
-.hd-hcard.as-headcard::before {
+.hd-hcard:not([data-layout="hero"])::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -4092,11 +4094,11 @@ body.theme-dark .hd-hcard::after {
   background-size: 100% 100%, 100% 100%, auto 118%;
   opacity: 0.86;
 }
-body.theme-dark .hd-hcard.as-headcard::before {
+body.theme-dark .hd-hcard:not([data-layout="hero"])::before {
   opacity: 0.32;
 }
 @media (max-width: 768px) {
-  .hd-hcard.as-headcard::before {
+  .hd-hcard:not([data-layout="hero"])::before {
     background-image:
       linear-gradient(
         to right,
@@ -4109,4 +4111,26 @@ body.theme-dark .hd-hcard.as-headcard::before {
     background-size: 100% 100%, cover;
     opacity: 0.8;
   }
+}
+
+/* ===== 视图打磨公共层（2026-12-17 · 豆包工作 · 设计基线 §1 / §4 / §6.1） =====
+ * 1) 头卡标题走自带宋体（WB Serif SC 600 15px）；
+ * 2) 用 mountShell 的视图根（.view-content.vc-shell）加季节强调色外缘径向洗色，
+ *    只透在卡片外侧留白与卡片间隙里，信息卡片保持中性纸面。 */
+.hd-hcard .hd-hcard-title {
+  font-family: var(--wb-f-serif);
+  font-size: var(--wb-fs-15);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.view-content.vc-shell {
+  background-image:
+    radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%),
+    radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 8%, transparent) 0%, transparent 72%);
+  background-repeat: no-repeat;
+}
+body.theme-dark .view-content.vc-shell {
+  background-image:
+    radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 18%, transparent) 0%, transparent 72%),
+    radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%);
 }

@@ -470,24 +470,7 @@
 :is(.hd-author-worktitle, .hd-bke-title, .hd-group-row-title) {
     font-size: 13.5px;
 }
-.hd-hcard.as-headcard .hd-hcard-title {
-    font-family: var(--wb-f-serif);
-    font-size: var(--wb-fs-15);
-    font-weight: 600;
-    letter-spacing: 0.3px;
-}
-/* 视图外缘洗色：只在卡片外侧 8px 留白与卡片间隙里透出季节强调色，不铺内容区 */
-.hd-author-view.vc-shell {
-    background-image:
-        radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%),
-        radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 8%, transparent) 0%, transparent 72%);
-    background-repeat: no-repeat;
-}
-body.theme-dark .hd-author-view.vc-shell {
-    background-image:
-        radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 18%, transparent) 0%, transparent 72%),
-        radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%);
-}
+/* 头卡标题字体与外缘洗色已升入 views.css「视图打磨公共层」，此处不再重复定义。 */
 /* 窄容器（侧栏被拖窄 / 手机端侧栏宽）：列表优先，收紧留白，组头抬到 44px 触控高度 */
 @container (max-width: 420px) {
     .hd-author-list {
