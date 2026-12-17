@@ -1,10 +1,11 @@
 {
-  "generatedAt": "2026-12-17T14:40:00.233Z",
+  "generatedAt": "2026-12-17T14:56:11.275Z",
   "canonical": {
     "space": 12,
     "radius": 8,
     "font-size": 11,
     "leading": 3,
+    "font-family": 3,
     "icon": 4,
     "z": 3,
     "motion": 4
@@ -15,6 +16,7 @@
     "radius": 16,
     "font-size": 30,
     "leading": 4,
+    "font-family": 0,
     "icon": 4,
     "z": 3,
     "motion": 4

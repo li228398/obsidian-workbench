@@ -44,6 +44,11 @@
   --wb-lh-ui: 1.5;
   --wb-lh-reading: 1.75;
 
+  /* 字体族 */
+  --wb-f-sans: -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --wb-f-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --wb-f-mono: "WB Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+
   /* 图标 */
   --wb-ico-12: 12px;
   --wb-ico-13: 13px;

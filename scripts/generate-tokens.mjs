@@ -44,6 +44,16 @@ const SCALES = {
     label: '行高',
     tokens: [['--wb-lh-tight', '1.35'], ['--wb-lh-ui', '1.5'], ['--wb-lh-reading', '1.75']],
   },
+  // 字体族（设计基线 §1）：标题 / 文章名走插件自带 WB Serif SC；数字 / 日期 / 行号走 WB Mono；
+  // 正文永远系统无衬线。字体文件由 core/ui/font-loader.ts 注入，失败自动落到回退栈。
+  'font-family': {
+    label: '字体族',
+    tokens: [
+      ['--wb-f-sans', '-apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif'],
+      ['--wb-f-serif', '"WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif'],
+      ['--wb-f-mono', '"WB Mono", "JetBrains Mono", ui-monospace, Consolas, monospace'],
+    ],
+  },
   icon: {
     label: '图标',
     tokens: [['--wb-ico-12', '12px'], ['--wb-ico-13', '13px'], ['--wb-ico-16', '16px'], ['--wb-ico-24', '24px']],

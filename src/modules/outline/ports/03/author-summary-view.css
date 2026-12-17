@@ -50,7 +50,7 @@
   --p03-ds-sp-5: 20px;
   --p03-ds-ico-3: 24px;
   --p03-ds-fs-3: 14px;
-  --p03-ds-ff-serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", STSong, "SimSun", serif;
+  --p03-ds-ff-serif: var(--wb-f-serif);
   --p03-ds-fs-1: 11px;
   --p03-ds-c-domain-author: #3F6B6B;
   --p03-ds-c-accent-deep: #4F7490;
@@ -453,4 +453,48 @@
     border-radius: var(--p03-ds-r-2);
     background: var(--p03-background-primary);
     box-shadow: none;
+}
+
+/* ================================================================
+   视图打磨 · 作者汇总（2026-12-17 · 豆包工作 · 设计基线 §1 / §2 / §4 / §6.1）
+   1) 数字走 WB Mono + tabular-nums；2) 文章标题 13.5px（基线 13.5–14 档）；
+   3) 头卡标题走 WB Serif SC 600 15px；4) 视图外缘季节强调色径向洗色；
+   5) 窄容器（≤420px，手机 / 窄侧栏）收紧列表留白、组头触控 ≥ 44px。
+   ================================================================ */
+.hd-author-stats,
+:is(.hd-author-count, .hd-bke-groupcount, .hd-group-count),
+:is(.hd-author-workwords, .hd-bke-words) {
+    font-family: var(--wb-f-mono);
+    font-variant-numeric: tabular-nums;
+}
+:is(.hd-author-worktitle, .hd-bke-title, .hd-group-row-title) {
+    font-size: 13.5px;
+}
+.hd-hcard.as-headcard .hd-hcard-title {
+    font-family: var(--wb-f-serif);
+    font-size: var(--wb-fs-15);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+/* 视图外缘洗色：只在卡片外侧 8px 留白与卡片间隙里透出季节强调色，不铺内容区 */
+.hd-author-view.vc-shell {
+    background-image:
+        radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%),
+        radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 8%, transparent) 0%, transparent 72%);
+    background-repeat: no-repeat;
+}
+body.theme-dark .hd-author-view.vc-shell {
+    background-image:
+        radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 18%, transparent) 0%, transparent 72%),
+        radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%);
+}
+/* 窄容器（侧栏被拖窄 / 手机端侧栏宽）：列表优先，收紧留白，组头抬到 44px 触控高度 */
+@container (max-width: 420px) {
+    .hd-author-list {
+        padding: var(--wb-sp-1) var(--wb-sp-2) var(--wb-sp-2);
+        gap: var(--wb-sp-2);
+    }
+    :is(.hd-author-grouphead, .hd-bke-grouphead) {
+        min-height: 44px;
+    }
 }
