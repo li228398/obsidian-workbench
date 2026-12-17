@@ -30,6 +30,7 @@ import { CaptureInboxView } from "./ports/01/views/capture-inbox-view.ts";
 import { ChangelogDashboardView } from "./ports/01/views/changelog-dashboard-view.ts";
 import { ContinuousScrollView, CONTINUOUS_SCROLL_VIEW_TYPE } from "./continuous-scroll-view.ts";
 import ChronicleView, { CHRONICLE_VIEW_TYPE } from "./chronicle-view.ts";
+import SearchConsoleView, { SEARCH_CONSOLE_VIEW_TYPE } from "./search-console-view.ts";
 import { createLegacyChangelogHost } from "./host.ts";
 import type { LegacyChangelogHost } from "./host.ts";
 import { applyUnderlineStyle } from "./host/underline.ts";
@@ -602,6 +603,17 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         CHRONICLE_VIEW_TYPE,
         (leaf) => new ChronicleView(leaf as WorkspaceLeaf),
         "编年史",
+      );
+
+      // 检索台独立视图：统一检索（全文/标题/大纲/标签/路径/否定/OR）+ 可保存检索式配方；
+      // 状态与配方走界面状态桶，默认落主区，窄屏两栏改抽屉。
+      ctx.views.register(
+        SEARCH_CONSOLE_VIEW_TYPE,
+        (leaf) =>
+          new SearchConsoleView(leaf as WorkspaceLeaf, {
+            state: ctx.settings.state,
+          }),
+        "检索台",
       );
 
       // M3-1：文档标记。01 里最干净的一个视图 —— 全文没有一处 `plugin.` 解引用，全靠 `this.app`。

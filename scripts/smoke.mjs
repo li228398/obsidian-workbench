@@ -672,6 +672,7 @@ const leaves = [];
 let exportProbe = null;
 let docDupProbe = null;
 let searchProbe = null;
+let searchConsoleProbe = null;
 let knowledgeProbe = null;
 // M3-62：导出面板真挂出来没有（命令 → host.showExportModal → body 容器）
 let exportModalProbe = false;
@@ -2105,6 +2106,39 @@ async function main() {
         }
       }
 
+      // 检索台：输词 → 命中卡 + 保存检索式配方，验证统一检索与配方持久化链路真跑通。
+      if (id === "workbench-changelog-search-console") {
+        const root = leaf.view?.contentEl;
+        const box = root?.querySelector(".wb-sc__input");
+        if (box) {
+          box.value = "台地";
+          box.dispatchEvent(new window.Event("input", { bubbles: true }));
+          box.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+          await settle(900);
+          const cards = root.querySelectorAll(".wb-sc__hit").length;
+          const summary = (root.querySelector(".wb-sc__summary")?.textContent ?? "").replace(/\s+/g, " ").trim();
+          const saveBtn = root.querySelector(".wb-sc__save-btn");
+          saveBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+          await settle(50);
+          const saveInput = root.querySelector(".wb-sc__save-input");
+          if (saveInput) {
+            saveInput.value = "台地测试";
+            saveInput.dispatchEvent(new window.Event("input", { bubbles: true }));
+            root.querySelector(".wb-sc__save-confirm")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+            await settle(80);
+          }
+          const recipeRows = root.querySelectorAll(".wb-sc__recipe").length;
+          searchConsoleProbe = {
+            typed: true,
+            cards,
+            saved: recipeRows > 0,
+            text: `${summary} ｜ 配方 ${recipeRows} 条`.slice(0, 180),
+          };
+        } else {
+          searchConsoleProbe = { typed: false, cards: 0, saved: false, text: "没找到 .wb-sc__input" };
+        }
+      }
+
       // M3-24：灯塔检索的 blocks 加载链。seed 里放了 2 个高亮块，缓存空 → 全量扫描应扫出 2 块；
       // 从视图的 plugin（= host）直接读 blocks.length，验证 onload 的 loadBlocks 真把数据填进宿主。
       // 只读 host.blocks 就够：能扫出 2 块 = scanFileForBlocks 的 callout 收集 / 锚点前瞻 /
@@ -2238,6 +2272,17 @@ main()
       console.log(
         `[smoke] 高级搜索：${searchProbe.typed ? "已输「台地」" : "没找到输入框"} · 命中卡 ${searchProbe.cards} 张 · 文字：${searchProbe.text}`,
       );
+    }
+    if (searchConsoleProbe) {
+      console.log(
+        `[smoke] 检索台：${searchConsoleProbe.typed ? "已输「台地」" : "没找到输入框"} · 命中卡 ${searchConsoleProbe.cards} 张 · 保存配方 ${searchConsoleProbe.saved ? "✅" : "❌"} · 文字：${searchConsoleProbe.text}`,
+      );
+      if (searchConsoleProbe.typed && searchConsoleProbe.cards === 0) {
+        errors.push("检索台输入「台地」后没有命中卡");
+      }
+      if (searchConsoleProbe.typed && !searchConsoleProbe.saved) {
+        errors.push("检索台保存检索式后没有出现配方行");
+      }
     }
     if (docDupProbe) {
       console.log(

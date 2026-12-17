@@ -20,6 +20,7 @@ const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve
 /** 关键命令：少一条就说明对应功能入口真的没了，不是「换个名字」 */
 const EXPECTED_COMMANDS: Array<{ id: string; label: string }> = [
   { id: "workbench-open-continuous-scroll", label: "打开：变动长卷" },
+  { id: "workbench-open-search-console", label: "打开：检索台" },
   { id: "workbench-create-highlight", label: "创建高亮块（合一别名）" },
   { id: "highlight-blocks-add", label: "采集 · 新建高亮块（02 原名）" },
   { id: "workbench-open-log", label: "打开：错误与运行日志" },

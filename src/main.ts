@@ -426,6 +426,12 @@ export default class WorkbenchPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "workbench-open-search-console",
+      name: "打开：检索台（统一检索）",
+      callback: () => void this.openView("workbench-changelog-search-console"),
+    });
+
+    this.addCommand({
       id: "workbench-view-nav",
       name: "视图导航（三模块 / 分组 / 全部视图）",
       callback: () => this.openViewNav(),
