@@ -674,6 +674,7 @@ let docDupProbe = null;
 let booksCenterProbe = null;
 let governanceProbe = null;
 let advancedSearchProbe = null;
+let reverseProbe = null;
 let searchProbe = null;
 let searchConsoleProbe = null;
 let knowledgeProbe = null;
@@ -2168,6 +2169,40 @@ async function main() {
         if (panelCount !== 1) errors.push(`高级搜索中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
       }
 
+      // P9-3：反向创作中心 —— 收纳一条素材 → 素材库出现条目 → 点复制复用次数累计
+      if (id === "workbench-knowledge-reverse-creation") {
+        const root = leaf.view?.contentEl;
+        const clickTab = (txt) =>
+          [...(root?.querySelectorAll(".rc-mode-seg .hd-seg-btn") ?? [])].find((b) =>
+            (b.textContent ?? "").includes(txt),
+          );
+        const textarea = root?.querySelector("textarea.rc-textarea");
+        if (textarea) {
+          textarea.value = "反向创作验收文本：用于验证收纳、列表与复用计数。第二句用于近似判断。";
+          textarea.dispatchEvent(new window.Event("input", { bubbles: true }));
+        }
+        const save = [...(root?.querySelectorAll(".rc-form-actions button") ?? [])].find((b) =>
+          (b.textContent ?? "").includes("收纳进库"),
+        );
+        save?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(300);
+        const notice = (root?.querySelector(".rc-notice")?.textContent ?? "").trim();
+        clickTab("素材库")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(250);
+        const blockCount = root?.querySelectorAll(".rc-item").length ?? 0;
+        const copyBtn = [...(root?.querySelectorAll(".rc-item .rc-btn") ?? [])].find((b) =>
+          (b.textContent ?? "").includes("复制"),
+        );
+        copyBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(250);
+        const metaAfter = (root?.querySelector(".rc-meta-text")?.textContent ?? "").trim();
+        const emptyOk = blockCount === 0 ? false : true;
+        reverseProbe = { notice, blockCount, metaAfter };
+        if (!notice.includes("已收纳")) errors.push("反向创作收纳后没有出现成功提示");
+        if (!emptyOk) errors.push("反向创作收纳后素材库没有出现条目");
+        if (!metaAfter.includes("复用 1")) errors.push(`反向创作复制后复用次数没累计：${metaAfter}`);
+      }
+
       // M3-15：高级搜索的「输词 → 出结果」链路。M3-13 只验到面板骨架与空态，
       // 那一屏"没有结果"和"搜索链路断了"长得一样。这里替他用户输一个合成库里真有的词
       // （"台地"，出现在卷一/卷二正文里），再等防抖 + 扫描跑完，看 resultsEl 里是否真出命中卡。
@@ -2400,6 +2435,11 @@ main()
     if (docDupProbe) {
       console.log(
         `[smoke] doc-dup 跨文档：${docDupProbe.scope ? "已切范围" : "没找到「跨文档」"} · ${docDupProbe.auto ? "已点自动扫描" : "没找到「自动扫描」"} · 文字：${docDupProbe.text}`,
+      );
+    }
+    if (reverseProbe) {
+      console.log(
+        `[smoke] 反向创作：收纳 ${reverseProbe.notice || "（无提示）"} · 素材库 ${reverseProbe.blockCount} 条 · ${reverseProbe.metaAfter}`,
       );
     }
     if (advancedSearchProbe) {

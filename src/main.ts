@@ -24,6 +24,8 @@ import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
+import { resolveFusionTarget } from "./core/views/fusion-redirect.ts";
+import { ReverseCreationView, REVERSE_CREATION_VIEW_TYPE } from "./core/views/reverse-creation-view.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
 import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
 import { WordIndex } from "./core/data/word-index.ts";
@@ -380,6 +382,16 @@ export default class WorkbenchPlugin extends Plugin {
       "高级搜索",
     );
 
+    // P9-3（2026-12-17）：反向创作中心 v1 —— 素材块收纳 + Diff 去重 + 产出模板（数据落插件目录独立 JSON）
+    this.views.register(
+      REVERSE_CREATION_VIEW_TYPE,
+      (leaf) =>
+        new ReverseCreationView(leaf as WorkspaceLeaf, {
+          dataPath: `${this.app.vault.configDir}/plugins/${this.manifest.id}/data/reverse-creation.json`,
+        }),
+      "反向创作",
+    );
+
     // 模块注册完，一次性交给 Obsidian；id 已由 ViewRegistry 守住，这里不再判
     // P3：视图创建后自动挂「视图切换条」（01/03；02 的 React 头另有桥，先不挂）
     for (const entry of this.views.entries()) {
@@ -473,6 +485,12 @@ export default class WorkbenchPlugin extends Plugin {
       id: "workbench-open-advanced-search",
       name: "打开：高级搜索（仓库搜索 / 灯塔检索）",
       callback: () => void this.openView(ADVANCED_SEARCH_VIEW_TYPE),
+    });
+
+    this.addCommand({
+      id: "workbench-open-reverse-creation",
+      name: "打开：反向创作（素材块收纳 / Diff 去重 / 产出模板）",
+      callback: () => void this.openView(REVERSE_CREATION_VIEW_TYPE),
     });
 
     this.addCommand({
@@ -978,6 +996,10 @@ export default class WorkbenchPlugin extends Plugin {
     viewType: string,
     opts?: { tab?: string; side?: "main" | "left" | "right" },
   ): Promise<void> {
+    // 融合收编重定向（P1-2e）：旧命令 / 旧桥调用的已收编 id 统一落到新中枢对应模式
+    const resolved = resolveFusionTarget(viewType, opts);
+    viewType = resolved.viewId;
+    opts = resolved.opts;
     // 没注册的视图分两种原因，别混成一句"还没接入"：模块被关掉，还是真没接
     if (!this.views.has(viewType)) {
       const module = navIndex().get(viewType)?.module;
