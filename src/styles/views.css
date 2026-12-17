@@ -3933,3 +3933,96 @@
     overflow: hidden;
   }
 }
+
+/* ===== 五季 SVG 装饰（2026-12-17 · 豆包工作） =====
+ * 只做「边缘呼吸」：视图外缘右上角 + 头卡右下角，单色季节强调色低透明度，
+ * pointer-events:none，不参与布局；内容区压在装饰之上，确保不抢信息。 */
+.workspace-leaf-content[data-season] {
+  position: relative;
+}
+.workspace-leaf-content[data-season]::after {
+  display: none;
+}
+.workspace-leaf-content[data-season] > .view-content {
+  position: relative;
+  isolation: isolate;
+}
+.workspace-leaf-content[data-season] > .view-content::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 0;
+  width: 150px;
+  height: 104px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.3;
+  background-color: var(--wb-c-accent);
+  -webkit-mask-image: var(--wb-season-deco);
+  mask-image: var(--wb-season-deco);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: right top;
+  mask-position: right top;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+body.theme-dark .workspace-leaf-content[data-season] > .view-content::after {
+  opacity: 0.18;
+}
+
+.hd-hcard {
+  position: relative;
+  isolation: isolate;
+}
+.hd-hcard::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  top: -20px;
+  width: 92px;
+  height: 70px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.13;
+  background-color: var(--wb-c-accent);
+  -webkit-mask-image: var(--wb-season-deco);
+  mask-image: var(--wb-season-deco);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: right top;
+  mask-position: right top;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+body.theme-dark .hd-hcard::after {
+  opacity: 0.1;
+}
+@media (max-width: 768px) {
+  .workspace-leaf-content[data-season] > .view-content::after {
+    width: 104px;
+    height: 74px;
+    opacity: 0.22;
+  }
+  .hd-hcard::after {
+    width: 72px;
+    height: 56px;
+    opacity: 0.11;
+  }
+}
+
+.workspace-leaf-content[data-season="spring"] {
+  --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M8 94C40 82 64 58 86 30c8-11 17-17 30-23' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M44 80c8-20 26-29 44-33M70 49c4-12 14-20 27-25' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cg fill='black'%3E%3Ccircle cx='53' cy='68' r='7'/%3E%3Ccircle cx='62' cy='75' r='5'/%3E%3Ccircle cx='89' cy='40' r='7'/%3E%3Ccircle cx='99' cy='30' r='5'/%3E%3Ccircle cx='117' cy='18' r='6'/%3E%3Ccircle cx='130' cy='35' r='3'/%3E%3Ccircle cx='30' cy='40' r='3'/%3E%3Ccircle cx='139' cy='58' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+.workspace-leaf-content[data-season="summer"] {
+  --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Ccircle cx='112' cy='50' r='30' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M112 20v60M82 50h60M91 29c12 10 20 25 21 42M133 29c-12 10-20 25-21 42' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M16 86c18-8 36-8 54 0s36 8 54 0M40 97c14-5 26-5 38 0' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cg fill='black'%3E%3Ccircle cx='36' cy='32' r='3'/%3E%3Ccircle cx='48' cy='23' r='2'/%3E%3Ccircle cx='152' cy='18' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+.workspace-leaf-content[data-season="autumn"] {
+  --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M34 74C26 50 38 28 62 18c8 24 2 46-16 58-4 3-8 3-12-2z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M42 70c6-18 12-32 18-44' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M100 30c26 4 42 26 38 54-26-2-44-22-38-54z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M104 36c12 16 22 32 30 44M112 42c8-4 14-8 20-6' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M18 96c22-6 44-6 66 0s44 6 66 0' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
+}
+.workspace-leaf-content[data-season="winter"] {
+  --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M4 98 42 40l18 24 22-36 30 44 16-18 28 44z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='m32 55 10 7 8-9M72 44l10 8 8-11M126 68l8 5 7-7' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cg fill='black'%3E%3Ccircle cx='128' cy='20' r='2'/%3E%3Ccircle cx='102' cy='14' r='1.5'/%3E%3Ccircle cx='148' cy='34' r='1.5'/%3E%3Ccircle cx='20' cy='22' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+.workspace-leaf-content[data-season="daily"] {
+  --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Crect x='18' y='24' width='96' height='58' rx='6' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M32 40h68M32 52h52M32 64h60M126 30h18v48h-18M130 42h10M130 54h10M130 66h6' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cg fill='black'%3E%3Ccircle cx='24' cy='92' r='2'/%3E%3Ccircle cx='36' cy='92' r='2'/%3E%3Ccircle cx='48' cy='92' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
