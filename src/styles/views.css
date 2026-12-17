@@ -4074,17 +4074,23 @@ body.theme-dark .hd-hcard::after {
   pointer-events: none;
   border-radius: inherit;
   background-image:
+    radial-gradient(
+      130px 46px at 86% 16%,
+      var(--wb-c-surface) 0%,
+      color-mix(in srgb, var(--wb-c-surface) 72%, transparent) 55%,
+      transparent 100%
+    ),
     linear-gradient(
       to right,
       var(--wb-c-surface) 0%,
-      color-mix(in srgb, var(--wb-c-surface) 78%, transparent) 34%,
-      transparent 72%
+      color-mix(in srgb, var(--wb-c-surface) 82%, transparent) 40%,
+      transparent 80%
     ),
     var(--wb-season-art-live, none);
   background-repeat: no-repeat;
-  background-position: center, right top;
-  background-size: 100% 100%, auto 118%;
-  opacity: 0.9;
+  background-position: center, center, right top;
+  background-size: 100% 100%, 100% 100%, auto 118%;
+  opacity: 0.86;
 }
 body.theme-dark .hd-hcard.as-headcard::before {
   opacity: 0.32;
