@@ -10,6 +10,7 @@ import { Modal, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
 import type { NavView } from "./nav.ts";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 import {
   NAV_PINS_MAX,
   NAV_RECENT_MAX,
@@ -66,6 +67,7 @@ export class ViewNavModal extends Modal {
   }
 
   onOpen(): void {
+    applyModalLanguage(this);
     this.modalEl.addClass("wb-nav-modal");
     this.titleEl.setText("工作台 · 视图导航");
     this.recent = normalizeViewIds(this.deps.readState?.(RECENT_KEY, [])).slice(0, NAV_RECENT_MAX);
@@ -155,7 +157,8 @@ export class ViewNavModal extends Modal {
     // 重渲染（跳分类/图钉）会重建搜索框——正在搜索时保住焦点与光标位置
     const keepSearchFocus = document.activeElement === this.searchEl;
     contentEl.empty();
-    this.renderDateline(NAV.length);
+    const totalViews = NAV.reduce((n, m) => n + m.groups.reduce((g, gr) => g + gr.views.length, 0), 0);
+    this.renderDateline(totalViews);
     this.rows = [];
     this.cursor = -1;
 

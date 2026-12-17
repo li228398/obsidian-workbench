@@ -52,27 +52,55 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
   );
 
   const offs: Array<() => void> = [];
+  let disposed = false;
+  // 真机 2026-12-17：Obsidian 启动扫描会对库里全部既有 md 逐个触发 vault "create"，
+  // 直接订阅会在每次启动弹「收录大纲条目（444 篇 · 2775 条）」把启动挡住。
+  // 修法：等 layoutReady 再订阅，并把「订阅时库里已有的路径」记为基线——这些 create 一律忽略；
+  // 基线路径只忽略首轮扫描一次（之后删了重建仍能收），新导入/新建的路径不在基线，照常进预览框。
+  const startupBaseline = new Set<string>();
+  let baselineTimer: number | null = null;
 
-  const created = app.vault.on("create", (file) => runtime.onFileCreate(file));
-  offs.push(() => app.vault.offref(created));
+  const register = (): void => {
+    if (disposed) return;
+    for (const f of app.vault.getMarkdownFiles()) startupBaseline.add(f.path);
+    baselineTimer = setTimeout(() => {
+      baselineTimer = null;
+      startupBaseline.clear();
+    }, 5000) as unknown as number;
 
-  const modified = app.vault.on("modify", (file) => runtime.onFileModify(file));
-  offs.push(() => app.vault.offref(modified));
+    const created = app.vault.on("create", (file) => {
+      const p = (file as { path?: unknown }).path;
+      if (typeof p === "string" && startupBaseline.delete(p)) return;
+      runtime.onFileCreate(file);
+    });
+    offs.push(() => app.vault.offref(created));
 
-  const renamed = app.vault.on("rename", (file, oldPath) => {
-    void runtime.onFileRename(file, String(oldPath ?? ""));
-  });
-  offs.push(() => app.vault.offref(renamed));
+    const modified = app.vault.on("modify", (file) => runtime.onFileModify(file));
+    offs.push(() => app.vault.offref(modified));
 
-  // `editor-paste` 的回调是 (evt, editor, view)；`view` 只读 `.file`，门面给 unknown 即可。
-  const pasted = app.workspace.on("editor-paste", (evt, editor, view) => {
-    runtime.onPaste(evt as ClipboardEvent, editor as never, view as never);
-  });
-  offs.push(() => app.workspace.offref(pasted));
+    const renamed = app.vault.on("rename", (file, oldPath) => {
+      void runtime.onFileRename(file, String(oldPath ?? ""));
+    });
+    offs.push(() => app.vault.offref(renamed));
+
+    // `editor-paste` 的回调是 (evt, editor, view)；`view` 只读 `.file`，门面给 unknown 即可。
+    const pasted = app.workspace.on("editor-paste", (evt, editor, view) => {
+      runtime.onPaste(evt as ClipboardEvent, editor as never, view as never);
+    });
+    offs.push(() => app.workspace.offref(pasted));
+  };
+
+  if (app.workspace.layoutReady) register();
+  else app.workspace.onLayoutReady(register);
 
   return {
     runtime,
     dispose(): void {
+      disposed = true;
+      if (baselineTimer !== null) {
+        clearTimeout(baselineTimer);
+        baselineTimer = null;
+      }
       for (const off of offs.splice(0)) {
         try {
           off();

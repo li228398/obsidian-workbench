@@ -1,174 +1,108 @@
-/* 视图导航 / 功能菜单 Modal 样式（M1-3；2026-12-14 批一反馈二 · 排版重造）
+/* 视图导航 / 功能菜单 Modal 样式（M1-3；2026-12-17 真机走查后并入统一模态语言）
    只用语义令牌；类名统一 wb-nav__*；状态走 data-* 变体；0 !important。
-
-   实机反馈「布局混乱、裸元素堆叠」定因：var(--wb-*) 一旦不解析，所有
-   gap/padding/font-size 同时塌成 0/继承值，排版整层蒸发——这正是截图里的样子。
-   本轮起所有排版量都带兜底链：尺寸给 8-4-2 栅格字面值，颜色退回 Obsidian
-   核心变量（任何主题都有），令牌健康时兜底不生效。排版按三轴重排：
-   秩序（统一行壳 + 右侧元信息一列对齐）、层级（字号差四：13/11/10）、
-   一致性（分隔细线 + 分组黑线横切）。 */
+   真机问题（2026-12-17）：旧「日报报头」硬投影 + 衬线大标题与统一模态语言打架，
+   且外壳没有 max-height / 内部滚动，底部快捷键行被视口裁掉。
+   本轮统一改挂 .wb-modal（圆角 12 / 发丝线 / 纸底），弹窗高度锁在视口内，
+   标题/搜索/底栏固定、左栏与右侧列表各自滚动。 */
 
 .modal.wb-nav-modal {
-  width: min(720px, 92vw);
-  /* 日报风（中性工具层·现代日报，四季视觉方向 §五）：模态页固定用这一套，不跟四季走。
-     质感三层（§五「质感不是配色」）：底材层=纸纹颗粒+顶部柔光（本块+::before），
-     结构层=衬线报头/0-2px 圆角/1px 分隔/点睛条；装饰层按纪律不进工具页。 */
-  --wb-c-paper-warm: #F2F1EE;
-  --wb-c-surface: #FAF9F6;
-  --wb-c-ink: #1C1C1A;
-  --wb-c-ink-2: #6B6A66;
-  --wb-c-ink-3: #98968F;
-  --wb-c-line: #D8D5CF;
-  --wb-c-accent: #C46A3A;
-  /* 字体层 P0（四季视觉方向 v2.1）：三族分工——衬线只上标题，等宽只上数字，
-     正文永远黑体；"WB Serif SC"/"WB Mono" 由 font-loader 注入自带子集，
-     不在时走系统回退栈，任何环境不缺字。 */
-  --wb-f-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
-  --wb-f-mono: "WB Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
-  position: relative;
-  z-index: 0;
-  /* 底材：左上柔光压在纸底上，不是一块平涂（0.38：光够柔但不把灰纸冲成白） */
-  background:
-    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.38), transparent 60%),
-    var(--wb-c-paper-warm, #F2F1EE);
-  border-radius: 2px;
-  /* 纸张边缘：内高光 + 外侧暖线（§五配方） */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 0 0 1px color-mix(in srgb, var(--wb-c-line) 80%, transparent),
-    var(--wb-elev-2, 0 4px 16px rgba(0, 0, 0, 0.12));
+  width: min(880px, calc(100vw - 32px));
+  max-width: min(880px, calc(100vw - 32px));
+  max-height: min(760px, 86vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-/* 纸纹颗粒：feTurbulence 噪点叠印，opacity 5%、multiply，pointer-events:none（§五配方） */
-.modal.wb-nav-modal::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.06;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+.modal.wb-nav-modal .modal-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--wb-sp-3);
+  overflow: hidden;
 }
 
-/* 日报·暗色：不是亮色反相，纸底/浮起/线/点睛各自取值（文档 §五口径）；柔光与内高光降档 */
-.theme-dark .modal.wb-nav-modal {
-  --wb-c-paper-warm: #1B1B1A;
-  --wb-c-surface: #232322;
-  --wb-c-ink: #E8E6E0;
-  --wb-c-ink-2: #A6A39C;
-  --wb-c-ink-3: #7C7A74;
-  --wb-c-line: #3A3936;
-  --wb-c-accent: #D98455;
-  background:
-    radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
-    var(--wb-c-paper-warm, #1B1B1A);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px var(--wb-c-line),
-    var(--wb-elev-2, 0 4px 16px rgba(0, 0, 0, 0.4));
-}
-
-.theme-dark .modal.wb-nav-modal::before {
-  opacity: 0.04;
-  mix-blend-mode: screen;
-}
-
-/* 报头（日报语言 v2，对齐「现代日报」签名）：标题装进带实心错位投影的框里，
-   报头下由日期栏压 2px 粗黑规则线（原来 3px double 废止） */
-.modal.wb-nav-modal .modal-title {
-  font-family: var(--wb-f-serif, "Source Han Serif SC", Georgia, serif);
-  /* 批一返工（用户判"几乎看不出来"）：报头字号 18→24px——18px 是标签不是报头；
-     硬投影 16% 透明度兑水 → 实心墨色（MIUI 签名：实心错位硬投影，不许降 alpha） */
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--wb-c-ink, var(--text-normal));
-  width: fit-content;
-  padding: var(--wb-sp-2, 8px) var(--wb-sp-4, 16px);
-  background: var(--wb-c-surface, var(--background-primary));
-  border: 2px solid var(--wb-c-ink, var(--text-normal));
-  border-radius: 0;
-  box-shadow: 4px 4px 0 0 var(--wb-c-ink, #1C1C1A);
-  margin-bottom: var(--wb-sp-2, 8px);
-}
-
-/* 日期栏：等宽全大写小字 + 字距（§五：元信息用全大写小字），底部 2px 粗黑规则线 */
+/* 日期栏：只作元信息，不再抢报头层级 */
 .wb-nav__dateline {
   display: flex;
   align-items: baseline;
-  font-family: var(--wb-f-mono, ui-monospace, monospace);
-  font-size: var(--wb-fs-10, 10px);
-  letter-spacing: 0.14em;
-  /* 批一返工：日期栏文字 ink-3→ink-2（faint 灰在纸上读不出"日期栏"的存在感） */
-  color: var(--wb-c-ink-2, var(--text-faint));
-  padding: 0 2px var(--wb-sp-2, 8px);
-  border-bottom: 2px solid var(--wb-c-ink, var(--text-normal));
-  margin-bottom: var(--wb-sp-3, 12px);
+  font-family: var(--wb-f-mono);
+  font-size: var(--wb-fs-11);
+  letter-spacing: 0.06em;
+  color: var(--wb-c-ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── 搜索 ─────────────────────────────────────────── */
 .wb-nav__search {
   display: flex;
   align-items: center;
-  gap: var(--wb-sp-2, 8px);
-  padding: 0 var(--wb-sp-2, 8px);
-  margin-bottom: var(--wb-sp-3, 12px);
-  border: 1px solid var(--wb-c-ink, var(--background-modifier-border));
-  border-radius: 2px;
-  background: var(--wb-c-surface, var(--background-secondary));
-  /* 日报语言 v2（对齐「现代日报」主题签名）：实心错位硬投影——批一返工：12% 兑水改实心墨色 */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    3px 3px 0 0 var(--wb-c-ink, #1C1C1A);
+  gap: var(--wb-sp-2);
+  padding: 0 var(--wb-sp-3);
+  min-height: 40px;
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .wb-nav__search-icon {
   display: inline-flex;
+  align-items: center;
   flex: none;
-  color: var(--wb-c-ink-3, var(--text-faint));
+  color: var(--wb-c-ink-3);
 }
 
-.wb-nav__search-input {
+.wb-nav__search-icon svg {
+  width: var(--wb-ico-16);
+  height: var(--wb-ico-16);
+}
+
+.wb-nav__search .wb-nav__search-input {
   flex: 1;
   min-width: 0;
-  padding: var(--wb-sp-2, 8px) 0;
+  height: auto;
+  padding: var(--wb-sp-2) 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--wb-c-ink, var(--text-normal));
-  font-size: var(--wb-fs-13, 13px);
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
   box-shadow: none;
-}
-
-.wb-nav__search-input:focus {
   outline: none;
+}
+
+.wb-nav__search .wb-nav__search-input:focus,
+.wb-nav__search .wb-nav__search-input:focus-visible {
+  border: 0;
   box-shadow: none;
+  outline: none;
 }
 
-/* 聚焦反馈（模拟用户走查）：原来 :focus 全清空，聚焦与未聚焦一个样；
-   日报语言是单色墨 + 橙点睛——聚焦时边框上点睛橙 */
 .wb-nav__search:focus-within {
-  border-color: var(--wb-c-accent, var(--interactive-accent));
+  border-color: var(--wb-c-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wb-c-accent) 14%, transparent);
 }
 
-/* ── 双栏 IA（批一反馈四）：左分类栏 + 右列表；胶囊页签废止 ───────── */
+/* ── 双栏 IA：左分类栏 + 右列表 ───────── */
 .wb-nav__layout {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 176px minmax(0, 1fr);
-  gap: var(--wb-sp-4, 16px);
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: var(--wb-sp-4);
   align-items: stretch;
 }
 
 .wb-nav__rail {
   display: flex;
   flex-direction: column;
-  gap: var(--wb-hair-2, 2px);
-  padding-right: var(--wb-sp-3, 12px);
-  /* 日报语言 v2：栏间虚线分隔（「现代日报」签名：竖向点线栏界） */
-  /* 栏间虚线（MIUI 签名）：line 灰压纸底 ≈ 隐形 → 墨色 45% 实见（批一返工） */
-  border-right: var(--wb-hair-1, 1px) dashed
-    color-mix(in srgb, var(--wb-c-ink, #1C1C1A) 45%, transparent);
+  gap: var(--wb-sp-1);
+  min-height: 0;
+  overflow: auto;
+  padding-right: var(--wb-sp-3);
+  border-right: var(--wb-hair-1) solid var(--wb-c-line);
 }
 
 .wb-nav__rail-title {
@@ -184,18 +118,22 @@
 }
 
 /* 分类项：透明底 + 模块色点 + 右对齐等宽计数；激活态用色点同源浅底，不用白底描边胶囊 */
-.wb-nav__rail-item {
+.wb-nav__rail .wb-nav__rail-item {
   display: flex;
   align-items: center;
   /* 自检#3：图文最小间距 8px，细节档（2/4/6）不进图文之间 */
   gap: var(--wb-sp-2, 8px);
   width: 100%;
-  padding: var(--wb-hair-6, 6px) var(--wb-sp-2, 8px);
+  height: auto;
+  min-height: 36px;
+  padding: var(--wb-sp-2, 8px);
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--wb-r-1, 8px);
   background: transparent;
+  box-shadow: none;
   color: var(--wb-c-ink-2, var(--text-muted));
   font-size: var(--wb-fs-13, 13px);
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
 }
@@ -221,6 +159,31 @@
   box-shadow: inset 3px 0 0 var(--wb-c-accent);
   color: var(--wb-c-ink, var(--text-normal));
   font-weight: 600;
+}
+
+.wb-nav__body::-webkit-scrollbar,
+.wb-nav__rail::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.wb-nav__body::-webkit-scrollbar-track,
+.wb-nav__rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wb-nav__body::-webkit-scrollbar-thumb,
+.wb-nav__rail::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--wb-r-pill);
+  background: color-mix(in srgb, var(--wb-c-ink-3) 35%, transparent);
+  background-clip: padding-box;
+}
+
+.wb-nav__body::-webkit-scrollbar-thumb:hover,
+.wb-nav__rail::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--wb-c-ink-3) 55%, transparent);
+  background-clip: padding-box;
 }
 
 .wb-nav__rail-item[data-wb-off="true"] {
@@ -267,9 +230,12 @@
 .wb-nav__body {
   display: flex;
   flex-direction: column;
-  gap: var(--wb-sp-4, 16px);
-  max-height: 62vh;
+  gap: var(--wb-sp-3, 12px);
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
+  padding-right: var(--wb-sp-1, 4px);
+  scrollbar-width: thin;
 }
 
 .wb-nav__section-label {
@@ -327,7 +293,7 @@
   align-items: center;
   gap: var(--wb-sp-2, 8px);
   padding: var(--wb-hair-6, 6px) var(--wb-sp-2, 8px);
-  border-radius: 2px;
+  border-radius: var(--wb-r-1, 8px);
   min-height: 40px;
   box-sizing: border-box;
 }
@@ -481,12 +447,13 @@
 /* 底部 kbd 提示（骨架口径）：只列真实注册的快捷键；kbd 用等宽令牌 + 1px 线框小键帽 */
 .wb-nav__footer {
   display: flex;
+  flex: none;
   align-items: center;
   flex-wrap: wrap;
   /* 组间 16px（kbd+说明已包进 .wb-nav__hint 成组，组内 8px），不再是均匀散开的碎行 */
   gap: var(--wb-sp-4, 16px);
-  margin-top: var(--wb-sp-2, 8px);
-  padding-top: var(--wb-sp-2, 8px);
+  margin-top: 0;
+  padding-top: var(--wb-sp-3, 12px);
   border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
   font-size: var(--wb-fs-10, 10px);
   color: var(--wb-c-ink-3, var(--text-faint));
@@ -514,22 +481,31 @@
    §五纪律：移动端隐藏细纹理，只留底色和大色块（日报层无纹理，天然合规）。
    左栏转横向滚动条；行高抬到 44px 触达标准；皮肤循环按钮无意义，隐藏。 */
 @media (max-width: 640px) {
-  .modal.wb-nav-modal { width: 94vw; }
-  /* §五纪律：移动端隐藏细纹理，只留底色和大色块 */
-  .modal.wb-nav-modal::before { display: none; }
-  .wb-nav__layout { grid-template-columns: minmax(0, 1fr); gap: var(--wb-sp-3, 12px); }
+  .modal.wb-nav-modal {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: 90vh;
+  }
+  .wb-nav__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--wb-sp-3, 12px);
+  }
   .wb-nav__rail {
     flex-direction: row;
     flex-wrap: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
     padding-right: 0;
-    padding-bottom: var(--wb-hair-4, 4px);
+    padding-bottom: var(--wb-sp-1, 4px);
     border-right: none;
-    border-bottom: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+    border-bottom: var(--wb-hair-1, 1px) solid var(--wb-c-line);
+    scrollbar-width: none;
   }
-  .wb-nav__rail-title { margin: 0 var(--wb-hair-2, 2px) 0 var(--wb-hair-4, 4px); align-self: center; flex: none; }
-  .wb-nav__rail-item { width: auto; flex: none; }
-  .wb-nav__body { max-height: 54vh; }
+  .wb-nav__rail::-webkit-scrollbar { display: none; }
+  .wb-nav__rail-title { margin: 0 var(--wb-sp-1, 4px) 0 0; align-self: center; flex: none; }
+  .wb-nav__rail .wb-nav__rail-item { width: auto; flex: none; padding: var(--wb-sp-2, 8px) var(--wb-sp-3, 12px); }
+  .wb-nav__rail-count { margin-left: var(--wb-hair-2, 2px); }
   .wb-nav__row { min-height: 44px; }
   /* 键盘提示在触屏上无意义，隐藏省一行 */
   .wb-nav__footer { display: none; }

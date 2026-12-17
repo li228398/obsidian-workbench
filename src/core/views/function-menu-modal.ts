@@ -7,6 +7,7 @@
 import { MarkdownView, Modal, Notice, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 
 // 底部 kbd 提示：只列 scope.register 真实注册的键（↑↓/Enter/Ctrl+K）；Esc 为 Modal 内建。
 const MENU_FOOTER_HINTS: ReadonlyArray<readonly [string, string]> = [
@@ -54,6 +55,7 @@ export class FunctionMenuModal extends Modal {
   }
 
   onOpen(): void {
+    applyModalLanguage(this);
     this.modalEl.addClass("wb-nav-modal");
     this.titleEl.setText("工作台 · 功能菜单");
     this.render();
@@ -99,8 +101,12 @@ export class FunctionMenuModal extends Modal {
   private render(): void {
     const { contentEl } = this;
     contentEl.empty();
-    // 日报日期栏：真实系统日期 + 功能总数（报头下 2px 规则线所在行）
-    contentEl.createDiv({ cls: "wb-nav__dateline", text: datelineText(FUNCTION_CATALOG.length) });
+    // 日期栏：真实系统日期 + 总条目数（视图 + 功能，与左侧分类栏计数同源）
+    const totalViews = NAV.reduce((n, m) => n + m.groups.reduce((g, gr) => g + gr.views.length, 0), 0);
+    contentEl.createDiv({
+      cls: "wb-nav__dateline",
+      text: datelineText(totalViews + FUNCTION_CATALOG.length),
+    });
     this.rows = [];
     this.cursor = -1;
 

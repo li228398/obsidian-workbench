@@ -56,7 +56,8 @@ export class WelcomeGuideModal extends Modal {
 		if (this.onOpenMenu) {
 			foot.createEl("button", { text: "打开功能菜单看看" }).addEventListener("click", () => {
 				this.close();
-				this.onOpenMenu?.();
+				// 等欢迎层关闭落栈后再开功能菜单，避免两个 Modal 同步叠开导致焦点/遮罩错位
+				window.setTimeout(() => this.onOpenMenu?.(), 30);
 			});
 		}
 	}
