@@ -1,6 +1,7 @@
 import { App, Modal, Setting } from "obsidian";
 import type { PropKind } from "../core/property-index";
 import { ModalShell } from "./modal-shell";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
 const KIND_LABEL: Record<PropKind, string> = {
 	number: "数字",
@@ -30,6 +31,8 @@ export class PropertyIgnoreModal extends ModalShell {
 	}
 
 	onOpen(): void {
+		// P2-3 深审：该类继承 ModalShell 却走自建 contentEl 没调 buildShell，补统一外壳入口
+		applyModalLanguage(this, { size: "md" });
 		const { contentEl } = this;
 		contentEl.empty();
 		this.titleEl.setText("属性浏览器：忽略设置");

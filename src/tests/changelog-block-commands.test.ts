@@ -4,7 +4,7 @@
 //   ① 表里就是 2 条、id 与旧主类 `main.ts:1043/1051` 一致，文案带「更好的仓库：」前缀；
 //   ② 编辑器通道缺失 → **一条都不注册**（两条都是 editorCallback，没有通道就是假入口）；
 //   ③ 通道在时三件事必须同时发生：两条命令 + 手柄扩展 + `active-leaf-change` 引导；
-//   ④ 总开关默认关时命令**不是"什么都不做"**，而要给出可操作的提示（"设置 → 🧩 块操作"）。
+//   ④ 总开关默认关时命令**不是"什么都不做"**，而要给出可操作的提示（"设置 → 工作台 → 仓库变动（01） → 块操作"）。
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -100,7 +100,7 @@ test("块操作：总开关关着时命令给出可操作提示（不是静默�
   NoticeRecorder.all.length = 0;
   for (const c of commands) c.editorCallback?.({ cm: null } as Editor);
   assert.ok(
-    NoticeRecorder.all.some((t) => t.includes("设置 → 🧩 块操作")),
+    NoticeRecorder.all.some((t) => t.includes("设置 → 工作台") && t.includes("块操作")),
     `关闭态应提示开关位置，实收：${NoticeRecorder.all.join(" / ")}`,
   );
 });

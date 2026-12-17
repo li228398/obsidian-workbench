@@ -111,7 +111,7 @@ export function buildBlockHandleExtension(host: LegacyChangelogHost) {
  * 注册两条命令 + 手柄扩展 + 首次引导。
  *
  * 编辑器通道缺失 → 一条都不注册（这两条都是 `editorCallback`，没有编辑器就没有语义）。
- * 总开关关着**仍然注册**：命令自身会给「块操作当前是关闭的（设置 → 🧩 块操作）」的提示，
+ * 总开关关着**仍然注册**：命令自身会给「块操作当前是关闭的（设置 → 工作台 → 仓库变动（01） → 块操作）」的提示，
  * 这是旧件行为（`block-actions.ts:1113`），不是假入口。
  */
 export function registerChangelogBlockCommands(

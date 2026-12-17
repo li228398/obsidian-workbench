@@ -1143,7 +1143,7 @@ export function openBlockMenuAtCursor(plugin: VaultChangelog, editor: Editor): v
 /** 光标落在哪个块上（命令面板两个入口共用；失败时已经给过 Notice）。 */
 function blockAtCursor(plugin: VaultChangelog, editor: Editor): BlockTarget | null {
 	if (plugin.settings.blockOpsEnabled !== true) {
-		new Notice("块操作当前是关闭的（设置 → 🧩 块操作）");
+		new Notice("块操作当前是关闭的（设置 → 工作台 → 仓库变动（01） → 块操作）");
 		return null;
 	}
 	const cm = cmOf(editor);
