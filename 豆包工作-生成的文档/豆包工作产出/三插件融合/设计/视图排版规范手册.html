@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视图排版规范手册 · 豆包工作</title>
+<style>
+@font-face { font-family: "WB Serif SC"; src: url("assets/fonts/wb-serif-sc-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "WB Serif SC"; src: url("assets/fonts/wb-serif-sc-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "WB Mono"; src: url("assets/fonts/wb-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  --font-ui: -apple-system, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-mono: "WB Mono", ui-monospace, "JetBrains Mono", Consolas, monospace;
+  --bg: #F4F3EF; --surface: #FBFAF7; --surface-2: #FFFFFF; --surface-3: #ECEAE4;
+  --line: #E2DFD8; --line-strong: #CFCBC2;
+  --ink: #1E2227; --ink-2: #58606A; --ink-3: #8B929C;
+  --accent: #5F7FA8; --accent-deep: #43617F; --accent-wash: #E8EEF6;
+  --ok: #2F6F4E; --ok-bg: #E6F1EA; --danger: #A6463F; --danger-bg: #F8E9E7;
+  --r-outer: 12px; --r-inner: 8px;
+  --shadow-1: 0 1px 2px rgba(31,42,53,.05), 0 8px 20px -16px rgba(31,42,53,.25);
+  --shadow-2: 0 2px 6px rgba(31,42,53,.08), 0 20px 44px -24px rgba(31,42,53,.35);
+}
+body.theme-dark {
+  --bg: #15181B; --surface: #1C2024; --surface-2: #23282D; --surface-3: #2B3137;
+  --line: #2E343B; --line-strong: #3B434C;
+  --ink: #E9EBEE; --ink-2: #A7AEB7; --ink-3: #7C858F;
+  --accent: #8FAAC8; --accent-deep: #B2C7DD; --accent-wash: #22303E;
+  --ok: #7DC49A; --ok-bg: #1D3328; --danger: #E2948D; --danger-bg: #3B2220;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.35), 0 8px 20px -14px rgba(0,0,0,.6);
+  --shadow-2: 0 2px 8px rgba(0,0,0,.4), 0 24px 48px -24px rgba(0,0,0,.7);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 13px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--surface-2) 92%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14px; }
+.brand svg { width: 18px; height: 18px; color: var(--accent); }
+.brand small { font-weight: 450; color: var(--ink-3); font-size: 12px; }
+.top-actions { display: flex; gap: 8px; }
+.ctrl { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; }
+.ctrl:hover { background: var(--surface-3); color: var(--ink); }
+
+.shell { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 28px; max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; align-items: start; }
+.nav { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 12px; box-shadow: var(--shadow-1); }
+.nav-title { font-size: 11px; font-weight: 650; letter-spacing: .08em; color: var(--ink-3); padding: 4px 8px 8px; }
+.nav a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-inner); color: var(--ink-2); text-decoration: none; font-size: 12.5px; }
+.nav a:hover { background: var(--surface-3); color: var(--ink); }
+.nav a b { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); font-weight: 400; }
+.nav-note { margin-top: 10px; padding: 10px 10px 4px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--ink-3); }
+.main { min-width: 0; display: flex; flex-direction: column; gap: 44px; }
+.sec-head { margin-bottom: 14px; }
+.sec-kicker { font-family: var(--font-mono); font-size: 11px; color: var(--accent-deep); letter-spacing: .04em; margin-bottom: 4px; }
+.sec-head h2 { font-family: var(--font-serif); font-size: 24px; font-weight: 600; line-height: 1.3; }
+.sec-head p { margin-top: 6px; color: var(--ink-2); font-size: 12.5px; max-width: 72ch; }
+.panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 20px; box-shadow: var(--shadow-1); }
+.panel + .panel { margin-top: 12px; }
+.panel h3 { font-size: 13px; font-weight: 650; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.panel h3 em { font-style: normal; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); font-weight: 400; }
+.hint { color: var(--ink-3); font-size: 11.5px; line-height: 1.6; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* 01 栅格与间距 */
+.grid-demo { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-inner); padding: 16px; }
+.grid-cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+.grid-cols i { display: block; height: 56px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent); }
+.grid-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--ink-3); }
+.span-demo { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 12px; }
+.span-demo div { grid-column: span 8; height: 22px; border-radius: 4px; background: var(--surface-3); font-size: 10.5px; color: var(--ink-2); display: grid; place-items: center; }
+.span-demo div:last-child { grid-column: span 4; }
+.sp-scale { display: flex; flex-direction: column; gap: 8px; }
+.sp-row { display: grid; grid-template-columns: 120px 1fr 90px; align-items: center; gap: 12px; font-size: 11.5px; }
+.sp-row code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); background: transparent; }
+.sp-bar { height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 32%, transparent); }
+.sp-row span:last-child { color: var(--ink-3); font-size: 11px; }
+.rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.rule { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-inner); padding: 12px; }
+.rule b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.rule span { color: var(--ink-2); font-size: 11.5px; line-height: 1.6; }
+
+/* 02 字体层级 */
+.type-table { width: 100%; border-collapse: collapse; }
+.type-table tr + tr td { border-top: 1px solid var(--line); }
+.type-table td { padding: 12px 4px; vertical-align: baseline; }
+.type-table td:first-child { width: 120px; color: var(--ink-3); font-size: 11px; line-height: 1.5; }
+.type-table td:nth-child(2) { width: 180px; }
+.type-table td:last-child { color: var(--ink-3); font-size: 11px; line-height: 1.5; }
+.ts-display { font-family: var(--font-mono); font-size: 28px; font-weight: 400; letter-spacing: -.02em; }
+.ts-h1 { font-family: var(--font-serif); font-size: 25px; font-weight: 600; line-height: 1.3; }
+.ts-h2 { font-family: var(--font-serif); font-size: 14px; font-weight: 600; }
+.ts-body { font-size: 12.5px; }
+.ts-cap { font-size: 11.5px; color: var(--ink-3); }
+
+/* 03 卡片解剖 */
+.anatomy { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 24px; }
+.a-hero { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 20px 22px; box-shadow: var(--shadow-1); }
+.a-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.a-kicker { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; color: var(--accent-deep); margin-bottom: 4px; }
+.a-title { font-family: var(--font-serif); font-size: 24px; font-weight: 600; line-height: 1.3; margin-bottom: 4px; }
+.a-sub { font-size: 12.5px; color: var(--ink-2); }
+.a-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.ghost-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ink-2); font-size: 12px; }
+.accent-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+.a-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.a-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.a-stat span { display: block; font-size: 11px; color: var(--ink-3); margin-bottom: 4px; }
+.a-stat b { display: block; font-family: var(--font-mono); font-size: 22px; font-weight: 400; line-height: 1.15; letter-spacing: -.02em; }
+.a-stat:first-child b { color: var(--accent); }
+.pin { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-family: var(--font-mono); font-size: 10.5px; margin-right: 4px; }
+.anat-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+.anat-item { display: flex; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-inner); padding: 10px 12px; font-size: 11.5px; line-height: 1.55; color: var(--ink-2); }
+.anat-item b { color: var(--ink); font-weight: 600; display: block; }
+.anat-item .pin { flex: none; margin: 1px 2px 0 0; }
+
+/* 04 按钮纪律 */
+.btn-rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.btn-rule { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-inner); padding: 12px; }
+.btn-rule .demo { display: flex; align-items: center; gap: 8px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 10px; min-height: 54px; }
+.btn-rule b { display: block; font-size: 12.5px; margin-bottom: 3px; }
+.btn-rule span { font-size: 11.5px; color: var(--ink-2); line-height: 1.55; }
+.icon { width: 14px; height: 14px; flex: none; }
+.btn-text { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; border-radius: 6px; }
+.btn-text:hover { background: var(--surface-3); color: var(--ink); }
+.btn-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; background: transparent; color: var(--ink-3); border-radius: 6px; }
+.btn-icon:hover { background: var(--surface-3); color: var(--ink); }
+.btn-more { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); border-radius: 999px; }
+
+/* 05 列表与信息行 */
+.list-demo { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); overflow: hidden; }
+.ld-group { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); }
+.ld-avatar { width: 26px; height: 26px; border-radius: 7px; background: var(--surface-3); display: grid; place-items: center; font-size: 11.5px; font-weight: 600; color: var(--ink-2); flex: none; }
+.ld-name { font-size: 13px; font-weight: 600; }
+.ld-count { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.ld-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); }
+.ld-main { min-width: 0; flex: 1; }
+.ld-title { font-family: var(--font-serif); font-size: 13.5px; font-weight: 600; line-height: 1.45; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-3); }
+.ld-meta i { display: inline-block; width: 2px; height: 2px; border-radius: 50%; background: var(--ink-3); }
+.ld-side { display: flex; align-items: center; gap: 4px; color: var(--ink-3); flex: none; }
+
+/* 06 病征对照 */
+.badgood { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair { border: 1px solid var(--line); border-radius: var(--r-inner); overflow: hidden; background: var(--surface-2); }
+.pair-tag { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 11px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.pair.bad .pair-tag { background: var(--danger-bg); color: var(--danger); }
+.pair.good .pair-tag { background: var(--ok-bg); color: var(--ok); }
+.pair-body { padding: 14px; min-height: 118px; background: var(--bg); }
+.mini-btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.mini-native { height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 4px; background: #fff; color: var(--ink); font-size: 11px; }
+.mini-primary { height: 28px; padding: 0 10px; border-radius: 7px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; }
+.mini-ghost { height: 28px; padding: 0 8px; border-radius: 7px; color: var(--ink-2); font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
+.mini-cut { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.mini-mix { height: 34px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 10px; }
+.mini-lonely { padding: 16px; border: 1px dashed var(--line-strong); border-radius: 6px; font-size: 11px; color: var(--ink-3); text-align: center; }
+.mini-tight { font-size: 11.5px; line-height: 1.45; color: var(--ink-2); }
+.mini-aligned { padding: 0 12px; }
+.mini-line { height: 10px; border-radius: 3px; background: var(--surface-3); margin-bottom: 8px; }
+.mini-line.w60 { width: 60%; } .mini-line.w80 { width: 80%; } .mini-line.w40 { width: 40%; }
+.mini-card-stack { display: flex; flex-direction: column; gap: 8px; }
+.mini-card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; font-size: 11.5px; }
+
+/* 07 手机端 */
+.phone-wrap { display: flex; justify-content: center; }
+.phone { width: 330px; border: 1px solid var(--line-strong); border-radius: 28px; padding: 10px; background: var(--surface-2); box-shadow: var(--shadow-2); }
+.phone-screen { border-radius: 20px; overflow: hidden; background: var(--bg); padding: 12px; }
+.p-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-3); margin-bottom: 10px; }
+.p-hero { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; overflow: hidden; }
+.p-hero-title { font-family: var(--font-serif); font-size: 17px; font-weight: 600; margin-bottom: 3px; }
+.p-hero-sub { font-size: 11px; color: var(--ink-2); margin-bottom: 10px; }
+.p-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.p-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; }
+.p-stat span { display: block; font-size: 10px; color: var(--ink-3); margin-bottom: 2px; }
+.p-stat b { font-family: var(--font-mono); font-size: 17px; font-weight: 400; line-height: 1.1; }
+.p-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.p-input { flex: 1; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); display: flex; align-items: center; padding: 0 9px; color: var(--ink-3); font-size: 11px; }
+.p-chip { height: 32px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
+.p-rail { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.p-rail small { font-weight: 400; color: var(--ink-3); margin-left: 6px; font-size: 10.5px; }
+.p-item { padding: 9px 2px; border-top: 1px solid var(--line); }
+.p-item-title { font-family: var(--font-serif); font-size: 12.5px; font-weight: 600; line-height: 1.45; margin-bottom: 2px; }
+.p-item-meta { font-size: 10.5px; color: var(--ink-3); }
+
+.footnote { color: var(--ink-3); font-size: 11.5px; text-align: center; padding: 20px 0 0; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; padding: 16px; gap: 20px; }
+  .nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .nav-title, .nav-note { display: none; }
+  .nav a { padding: 6px 9px; font-size: 11.5px; }
+  .rule-grid, .anat-list, .btn-rules, .badgood { grid-template-columns: 1fr; }
+  .type-table td:nth-child(2), .type-table td:last-child { display: none; }
+  .topbar { padding: 10px 16px; }
+  .brand small { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    视图排版规范手册 <small>豆包工作 · 设计基线 · 排版 / 布局 / 信息秩序</small>
+  </div>
+  <div class="top-actions">
+    <button class="ctrl" id="btnTheme" type="button">深浅切换</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="nav" aria-label="章节目录">
+    <div class="nav-title">排版规范</div>
+    <a href="#sec-grid"><b>01</b>栅格与间距</a>
+    <a href="#sec-type"><b>02</b>字体层级</a>
+    <a href="#sec-card"><b>03</b>头部卡片解剖</a>
+    <a href="#sec-btn"><b>04</b>按钮纪律</a>
+    <a href="#sec-list"><b>05</b>列表与信息行</a>
+    <a href="#sec-bad"><b>06</b>常见病征对照</a>
+    <a href="#sec-mobile"><b>07</b>手机端 390</a>
+    <div class="nav-note">本页只呈现排版、布局与信息秩序口径；色值与季节素材见《设计基线-20261217.md》。</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- 01 -->
+    <section id="sec-grid">
+      <div class="sec-head">
+        <div class="sec-kicker">LAYOUT / GRID</div>
+        <h2>先有栅格，再放卡片</h2>
+        <p>卡片乱、按钮堆，根因通常不是元素本身丑，而是没有共享的左对齐轴与间距步长。所有视图共用同一套栅格和 8px 间距。</p>
+      </div>
+      <div class="panel">
+        <h3>桌面 12 列栅格 <em>列距 16px · 外边距 24px</em></h3>
+        <div class="grid-demo">
+          <div class="grid-cols"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="grid-meta"><span>列 1</span><span>列 6</span><span>列 12</span></div>
+          <div class="span-demo"><div>主区 span 8</div><div>侧栏 span 4</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>间距刻度 <em>8 主步长 · 4 半档 · 2 细节档</em></h3>
+        <div class="sp-scale">
+          <div class="sp-row"><code>--wb-sp-1 · 4px</code><span class="sp-bar" style="width:8%"></span><span>紧密关联（图标与文字最小 8px）</span></div>
+          <div class="sp-row"><code>--wb-sp-2 · 8px</code><span class="sp-bar" style="width:16%"></span><span>按钮组内间距、行内元素</span></div>
+          <div class="sp-row"><code>--wb-sp-3 · 12px</code><span class="sp-bar" style="width:24%"></span><span>卡片内元素间距</span></div>
+          <div class="sp-row"><code>--wb-sp-4 · 16px</code><span class="sp-bar" style="width:32%"></span><span>网格列距、卡片内边距</span></div>
+          <div class="sp-row"><code>--wb-sp-5 · 20px</code><span class="sp-bar" style="width:40%"></span><span>卡片内边距上限</span></div>
+          <div class="sp-row"><code>--wb-sp-6 · 24px</code><span class="sp-bar" style="width:48%"></span><span>视图外边距、区块间距</span></div>
+          <div class="sp-row"><code>--wb-sp-7 · 32px</code><span class="sp-bar" style="width:64%"></span><span>大分区间距</span></div>
+        </div>
+        <div class="rule-grid">
+          <div class="rule"><b>同一容器，卡片等宽</b><span>主次差异用跨列（8 / 4）、字号或面层差表达，不要随手把某张卡改成另一个宽度。</span></div>
+          <div class="rule"><b>一条左对齐轴</b><span>标题、说明、列表项左缘共用同一条轴线；数字右对齐或等宽对齐，不混着来。</span></div>
+          <div class="rule"><b>留白是结构，不是空白</b><span>分区间 24–32px、卡内 16–20px、行内 8–12px；不靠“撑高度”制造呼吸感。</span></div>
+          <div class="rule"><b>按钮有固定归位</b><span>主操作固定在头卡右侧同一基线；行内操作固定在行尾，不横穿正文区。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="sec-type">
+      <div class="sec-head">
+        <div class="sec-kicker">TYPOGRAPHY</div>
+        <h2>五档字级撑起秩序</h2>
+        <p>标题用自带宋体 <code>WB Serif SC</code>，正文用系统黑体，数字 / 日期 / 周号用 <code>WB Mono</code> 等宽并开 tabular-nums。全页不超过五档。</p>
+      </div>
+      <div class="panel">
+        <table class="type-table">
+          <tr><td>展示数字</td><td><span class="ts-display">189</span> <span class="ts-display" style="font-size:20px">51.4 万</span></td><td>20–30px · WB Mono · 仅关键指标</td></tr>
+          <tr><td>视图标题</td><td><span class="ts-h1">作者汇总</span></td><td>25–30px · WB Serif SC 600</td></tr>
+          <tr><td>文章 / 卡片标题</td><td><span class="ts-h2">精英与平民的“疏离”和“相遇”</span></td><td>13.5–14px · WB Serif SC 600</td></tr>
+          <tr><td>正文 / 按钮</td><td><span class="ts-body">按作者聚合收录的书籍与文章</span> <span class="ts-body" style="color:var(--accent);font-weight:600">收藏作者</span></td><td>12–13px · 系统黑体 · 按钮 600</td></tr>
+          <tr><td>辅助说明</td><td><span class="ts-cap">本周 +12 · 均 2,719 字</span></td><td>11–11.5px · 次要墨色 · 等宽数字</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="sec-card">
+      <div class="sec-head">
+        <div class="sec-kicker">CARD ANATOMY</div>
+        <h2>一张头卡只做四件事</h2>
+        <p>头卡是视图唯一的视觉焦点：标题、主操作、关键数字。信息元素各有位置，不临时堆叠。</p>
+      </div>
+      <div class="panel">
+        <div class="anatomy">
+          <div class="a-hero">
+            <div class="a-hero-top">
+              <div>
+                <div class="a-kicker">AUTHOR INDEX</div>
+                <div class="a-title">作者汇总</div>
+                <div class="a-sub">按作者聚合收录的书籍与文章，可切换排序与分组。</div>
+              </div>
+              <div class="a-actions">
+                <button class="ghost-btn" type="button">排序</button>
+                <button class="accent-btn" type="button">＋ 收藏作者</button>
+              </div>
+            </div>
+            <div class="a-stats">
+              <div class="a-stat"><span>收录篇目 · 本周 +12</span><b>189</b></div>
+              <div class="a-stat"><span>作者 · 新增 3</span><b>42</b></div>
+              <div class="a-stat"><span>总字数</span><b>51.4 万</b></div>
+              <div class="a-stat"><span>收藏作者</span><b>7</b></div>
+            </div>
+          </div>
+          <div class="anat-list">
+            <div class="anat-item"><span class="pin">1</span><div><b>标题区</b>眉标（等宽小字、强调色）→ 宋体标题 → 一句说明。三行左对齐，间距 4 / 4 / 0。</div></div>
+            <div class="anat-item"><span class="pin">2</span><div><b>操作区</b>固定右上、与标题顶部同一基线；最多一个强调主按钮，其余透明文字按钮，组内间距 8px。</div></div>
+            <div class="anat-item"><span class="pin">3</span><div><b>关键数字区</b>四格等宽（4 列），每格「小标签 + 大数字」，只有第一格数字用强调色。</div></div>
+            <div class="anat-item"><span class="pin">4</span><div><b>头卡边界</b>圆角 12px、1px 发丝线、轻阴影；季节背景只压在头卡右下或右上，中心文字区保持中性。</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="sec-btn">
+      <div class="sec-head">
+        <div class="sec-kicker">BUTTON DISCIPLINE</div>
+        <h2>按钮不是越多越好</h2>
+        <p>一屏一个强调主按钮；次要操作透明底 + 图标 + 短文案；低频操作收进「更多」；任何按钮都不贴容器边缘。</p>
+      </div>
+      <div class="panel">
+        <div class="btn-rules">
+          <div class="btn-rule">
+            <div class="demo"><span class="accent-btn">＋ 收藏作者</span><span class="ghost-btn">排序</span></div>
+            <b>一主一次</b><span>强调色只给唯一主操作；次操作透明底无边框，悬停才有浅底。</span>
+          </div>
+          <div class="btn-rule">
+            <div class="demo"><button class="btn-text" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>按作者</button><button class="btn-icon" type="button" aria-label="收藏"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button></div>
+            <b>图标 + 短文案</b><span>图文间距 ≥ 8px；纯图标必须带 aria-label / tooltip；文案贴动作语义。</span>
+          </div>
+          <div class="btn-rule">
+            <div class="demo"><button class="btn-more" type="button" aria-label="更多"><svg class="icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+            <b>低频收进更多</b><span>一行最多露 2 个操作；第三项起进「⋯」菜单，避免按钮横排堆叠换行。</span>
+          </div>
+          <div class="btn-rule">
+            <div class="demo" style="justify-content:space-between"><span style="font-size:12px;color:var(--ink-2)">按作者</span><span class="ghost-btn" style="height:26px">切换</span></div>
+            <b>不贴边</b><span>按钮距容器边缘至少 8px，不压线不切角；移动端触控高度 ≥ 38px。</span>
+          </div>
+          <div class="btn-rule">
+            <div class="demo"><span class="ghost-btn">取消</span><span class="accent-btn">保存为作品</span></div>
+            <b>主按钮放行尾</b><span>弹窗 / 表单底部：次操作在左、主操作在右，间距 8px，等高 32px。</span>
+          </div>
+          <div class="btn-rule">
+            <div class="demo"><span class="ghost-btn" style="color:var(--danger)">删除</span></div>
+            <b>危险操作降权</b><span>不套主强调色；用语义红文字按钮，必须二次确认。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="sec-list">
+      <div class="sec-head">
+        <div class="sec-kicker">LISTS &amp; INFO ROWS</div>
+        <h2>列表行只保留三层信息</h2>
+        <p>组头（谁）→ 主标题（什么）→ 辅助行（来源 / 字数）。行尾只放收藏与更多，不要堆满操作。</p>
+      </div>
+      <div class="panel">
+        <div class="list-demo">
+          <div class="ld-group">
+            <span class="ld-avatar">安</span><span class="ld-name">安然</span><span class="ld-count">1 篇</span>
+            <span class="ld-side" style="margin-left:8px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="color:var(--accent)"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></span>
+          </div>
+          <div class="ld-row">
+            <div class="ld-main">
+              <div class="ld-title">精英与平民的“疏离”和“相遇”——以霍夫施塔特与拉什民粹主义论述为中心的考察</div>
+              <div class="ld-meta"><span>6.2 尚贤民本和女性与雅典公民兵</span><i></i><span class="num">473 字</span></div>
+            </div>
+            <div class="ld-side"><button class="btn-icon" type="button" aria-label="更多"><svg class="icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+          </div>
+          <div class="ld-row">
+            <div class="ld-main">
+              <div class="ld-title">论现代政治语境中的“平民”</div>
+              <div class="ld-meta"><span>6.2 尚贤民本和女性与雅典公民兵</span><i></i><span class="num">270 字</span></div>
+            </div>
+            <div class="ld-side"><button class="btn-icon" type="button" aria-label="更多"><svg class="icon" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
+          </div>
+        </div>
+        <div class="rule-grid">
+          <div class="rule"><b>组头 = 中性纸面 + 3px 强调细条</b><span>不再整块深色底；组名 13px 600，计数等宽 11px 靠右。</span></div>
+          <div class="rule"><b>行 = 34px 左右内边距</b><span>上下 10–12px；标题单行省略、手机两行截断；辅助行 11px 次要墨。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="sec-bad">
+      <div class="sec-head">
+        <div class="sec-kicker">DIAGNOSIS</div>
+        <h2>四种常见病征，对照着改</h2>
+        <p>这些正是你说的「按钮胡乱堆叠 / 太空太散 / 缺对齐 / 缺呼吸感」。</p>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+        <div class="badgood">
+          <div class="pair bad"><div class="pair-tag">✗ 按钮横排乱堆</div><div class="pair-body"><div class="mini-btn-row"><span class="mini-native">打开</span><span class="mini-native">编辑</span><span class="mini-native">导出</span><span class="mini-native">收藏</span><span class="mini-native">删除</span></div></div></div>
+          <div class="pair good"><div class="pair-tag">✓ 一主 + 一更多</div><div class="pair-body"><div style="display:flex;align-items:center;justify-content:flex-end;gap:8px"><span class="mini-ghost">收藏</span><span class="mini-primary">打开</span><span class="mini-ghost" style="width:28px;justify-content:center;border:1px solid var(--line)">⋯</span></div></div></div>
+        </div>
+        <div class="badgood">
+          <div class="pair bad"><div class="pair-tag">✗ 太空太散：大块空卡片</div><div class="pair-body"><div class="mini-mix" style="height:52px"></div><div class="mini-lonely">暂无内容</div></div></div>
+          <div class="pair good"><div class="pair-tag">✓ 有结构：头卡 + 列表</div><div class="pair-body"><div class="mini-card-stack"><div class="mini-card-row"><span>收录篇目</span><strong class="num">189</strong></div><div class="mini-card-row"><span>作者</span><strong class="num">42</strong></div><div class="mini-card-row"><span>本周新增</span><strong class="num">+12</strong></div></div></div></div>
+        </div>
+        <div class="badgood">
+          <div class="pair bad"><div class="pair-tag">✗ 缺对齐：缩进与宽度随手改</div><div class="pair-body"><div style="padding:0 4px"><div class="mini-line w80" style="margin-left:0"></div><div class="mini-line w60" style="margin-left:18px"></div><div class="mini-line w40" style="margin-left:36px"></div></div></div></div>
+          <div class="pair good"><div class="pair-tag">✓ 一条左轴 + 等宽行</div><div class="pair-body"><div style="padding:0 4px"><div class="mini-line w80"></div><div class="mini-line w60"></div><div class="mini-line w40"></div></div></div></div>
+        </div>
+        <div class="badgood">
+          <div class="pair bad"><div class="pair-tag">✗ 缺呼吸：行挤成一团</div><div class="pair-body"><div class="mini-tight">标题一<br>来源 · 473 字<br>标题二<br>来源 · 270 字<br>标题三<br>来源 · 160 字</div></div></div>
+          <div class="pair good"><div class="pair-tag">✓ 行高与分隔线分组</div><div class="pair-body"><div class="p-item"><div class="p-item-title">标题一</div><div class="p-item-meta">来源 · 473 字</div></div><div class="p-item"><div class="p-item-title">标题二</div><div class="p-item-meta">来源 · 270 字</div></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="sec-mobile">
+      <div class="sec-head">
+        <div class="sec-kicker">MOBILE 390</div>
+        <h2>手机端：列表优先，侧栏收起</h2>
+        <p>竖屏空间有限：侧栏 / 概览默认收成一条可展开条，列表占满整行；按钮 ≥ 38px 触控高度；头卡数字两列排。</p>
+      </div>
+      <div class="panel">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="p-top"><span>书籍文章中心</span><span>作者汇总</span></div>
+              <div class="p-hero">
+                <div class="p-hero-title">作者汇总</div>
+                <div class="p-hero-sub">按作者聚合收录的书籍与文章</div>
+                <div class="p-stats">
+                  <div class="p-stat"><span>收录篇目</span><b>189</b></div>
+                  <div class="p-stat"><span>作者</span><b>42</b></div>
+                  <div class="p-stat"><span>总字数</span><b>51.4万</b></div>
+                  <div class="p-stat"><span>收藏作者</span><b>7</b></div>
+                </div>
+              </div>
+              <div class="p-bar">
+                <div class="p-input">搜索作者名或标题</div>
+                <button class="p-chip" type="button">按作者</button>
+              </div>
+              <div class="p-rail"><span>阅读概览<small>进度 · 收藏作者</small></span><span style="color:var(--ink-3)">⌄</span></div>
+              <div class="p-item"><div class="p-item-title">精英与平民的“疏离”和“相遇”</div><div class="p-item-meta">6.2 尚贤民本 · 473 字</div></div>
+              <div class="p-item"><div class="p-item-title">论现代政治语境中的“平民”</div><div class="p-item-meta">6.2 尚贤民本 · 270 字</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footnote">豆包工作 · 视图排版规范手册 · 与《设计基线-20261217.md》《视图版式实验室》配套使用</div>
+  </main>
+</div>
+
+<script>
+document.getElementById("btnTheme").addEventListener("click", function () {
+  document.body.classList.toggle("theme-dark");
+});
+</script>
+</body>
+</html>
