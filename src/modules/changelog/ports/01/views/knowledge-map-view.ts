@@ -218,7 +218,12 @@ export class KnowledgeMapView extends ItemView {
 		try {
 			const mc = this.app.metadataCache as unknown as { isIndexing?: () => boolean };
 			if (mc.isIndexing && mc.isIndexing()) {
-				this.pendingRefresh = true;
+				if (this.renderTimer === null) {
+					this.renderTimer = window.setTimeout(() => {
+						this.renderTimer = null;
+						if (!this.closed && this.rootEl) void this.doRender(root);
+					}, 500);
+				}
 				return;
 			}
 		} catch (e) {

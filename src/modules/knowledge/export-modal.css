@@ -1,0 +1,244 @@
+/* 02 导出面板（P1-4 / P2-3 重构：去内联样式、统一模态语言、Esc 关闭、移动端 44px 触控） */
+
+.hb-export-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--wb-z-modal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--wb-sp-4);
+    background: var(--background-modifier-cover, rgba(0, 0, 0, 0.55));
+}
+
+.hb-export-dialog {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-4);
+    width: min(480px, 100%);
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: var(--wb-sp-5);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-3);
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+    box-shadow: var(--wb-elev-2);
+    outline: none;
+}
+
+.hb-export-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-3);
+}
+
+.hb-export-title {
+    margin: 0;
+    font-size: var(--wb-fs-16);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--wb-c-ink);
+}
+
+.hb-export-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-20);
+    line-height: 1;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.hb-export-close:hover {
+    background: var(--wb-c-surface);
+    color: var(--wb-c-ink);
+}
+
+.hb-export-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+}
+
+.hb-export-label {
+    margin: 0;
+    font-size: var(--wb-fs-13);
+    font-weight: 500;
+    color: var(--wb-c-ink-2);
+}
+
+.hb-export-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+}
+
+.hb-export-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid transparent;
+    border-radius: var(--wb-r-2);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hb-export-option:hover {
+    background: var(--wb-c-surface);
+}
+
+.hb-export-option[data-checked="true"] {
+    background: var(--wb-c-surface);
+    border-color: var(--wb-c-line);
+}
+
+.hb-export-option input[type="radio"],
+.hb-export-check input[type="checkbox"] {
+    flex: none;
+    margin: 2px 0 0;
+}
+
+.hb-export-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.hb-export-option-label {
+    font-size: var(--wb-fs-14);
+    font-weight: 500;
+    color: var(--wb-c-ink);
+}
+
+.hb-export-option-desc {
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-2);
+    line-height: 1.5;
+}
+
+.hb-export-check {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    font-size: var(--wb-fs-14);
+    color: var(--wb-c-ink);
+    cursor: pointer;
+}
+
+.hb-export-check input[type="checkbox"] {
+    margin-top: 0;
+}
+
+.hb-export-note {
+    margin: 0;
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-surface);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: 1.6;
+}
+
+.hb-export-foot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-3);
+    padding-top: var(--wb-sp-3);
+    border-top: var(--wb-hair-1) solid var(--wb-c-line);
+}
+
+.hb-export-hint {
+    margin: 0;
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-2);
+}
+
+.hb-export-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--wb-sp-2);
+}
+
+.hb-export-btn {
+    min-height: 36px;
+    padding: 0 var(--wb-sp-4);
+    border: none;
+    border-radius: var(--wb-r-chip);
+    font-size: var(--wb-fs-13);
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.hb-export-btn[data-variant="ghost"] {
+    background: transparent;
+    color: var(--wb-c-ink-2);
+}
+
+.hb-export-btn[data-variant="ghost"]:hover {
+    background: var(--wb-c-surface);
+    color: var(--wb-c-ink);
+}
+
+.hb-export-btn[data-variant="primary"] {
+    background: var(--wb-c-accent);
+    color: var(--wb-c-paper);
+}
+
+.hb-export-btn[data-variant="primary"]:hover {
+    background: var(--wb-c-accent-deep);
+}
+
+.hb-export-dialog button:focus-visible,
+.hb-export-dialog input:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-2);
+}
+
+@media (max-width: 640px) {
+    .hb-export-backdrop {
+        align-items: flex-end;
+        padding: var(--wb-sp-3);
+    }
+
+    .hb-export-dialog {
+        width: 100%;
+        max-height: 88vh;
+        padding: var(--wb-sp-4);
+        border-radius: var(--wb-r-xl);
+    }
+
+    .hb-export-option {
+        min-height: 44px;
+        padding: var(--wb-sp-3);
+    }
+
+    .hb-export-close {
+        width: 40px;
+        height: 40px;
+    }
+
+    .hb-export-actions {
+        flex-direction: column-reverse;
+    }
+
+    .hb-export-btn {
+        width: 100%;
+        min-height: 44px;
+        font-size: var(--wb-fs-14);
+    }
+}

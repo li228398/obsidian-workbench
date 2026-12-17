@@ -12,7 +12,6 @@ import React from "react";
 import { Notice } from "obsidian";
 import { ExportModal } from "./ports/02/components/ExportModal.tsx";
 import { ErrorBoundary } from "./ports/02/components/ErrorBoundary.tsx";
-import { isMobile } from "./ports/02/views/index.tsx";
 
 const CONTAINER_ID = "hb-export-modal-container";
 
@@ -48,7 +47,7 @@ export function showKnowledgeExportModal(blocks: readonly unknown[]): boolean {
 
   root.render(
     <ErrorBoundary fallback="导出面板加载出错">
-      <ExportModal blocks={target as never} onClose={closeKnowledgeExportModal} isMobile={isMobile()} />
+      <ExportModal blocks={target as never} onClose={closeKnowledgeExportModal} />
     </ErrorBoundary>,
   );
   return true;

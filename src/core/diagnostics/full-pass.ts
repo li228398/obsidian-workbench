@@ -93,7 +93,7 @@ function classesOf(el: HTMLElement | null, limit = 80): string[] {
 /** 统计 document.styleSheets 里包含这些 class 的规则数（含 @media 内层）。排除全局壳，只算本视图自己的规则。 */
 function countCssRules(classes: string[]): { hits: number; matched: string[] } {
   const common = /^(wb-view($|__)|wb-switcher-bar|wb-hcard|wb-stats|wb-btn|wb-view__)/;
-  const interesting = classes.filter((c) => /^(hb|wb|vc|wk|ol|km|out|p02)-/.test(c) && !common.test(c));
+  const interesting = classes.filter((c) => /^(hb|wb|vc|wk|ol|km|out|p02|hdd|wg|rc|was|gov|ob|hd)-/.test(c) && !common.test(c));
   if (!interesting.length) return { hits: 0, matched: [] };
   const matched = new Set<string>();
   let hits = 0;
