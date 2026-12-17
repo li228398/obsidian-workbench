@@ -245,7 +245,7 @@ export class KnowledgeMapView extends ItemView {
 			if (isFirstPaint && root.isConnected) {
 				root.empty();
 				root.createDiv({ cls: "vc-km-loading", text: "正在统计…" });
-				await new Promise((r) => requestAnimationFrame(() => r(null)));
+				await new Promise<void>((r) => { const t = window.setTimeout(r, 80); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
 			}
 			await this.render(host);
 			if (this.closed || !this.rootEl) return;
@@ -1327,3 +1327,4 @@ export class KnowledgeMapView extends ItemView {
 		});
 	}
 }
+
