@@ -1,0 +1,165 @@
+/* 书籍中心（融合 4 · 2026-12-17）
+   外壳：浅条（标题 + 三档分段 + 一句说明）+ 面板；页签内容由旧视图原样挂载，
+   内层旧视图自带的 `.vc-shell` 依赖 `.workspace-leaf-content` 的 flex 高度链，
+   挂载后的容器改吃面板剩余高度，不再按 leaf 实测高度定高。 */
+
+.workspace-leaf-content:has(> .view-content.wb-books-center) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.workspace-leaf-content .view-content.wb-books-center {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: var(--wb-sp-2);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.wb-books-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+    flex: 0 0 auto;
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+}
+
+.wb-books-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-3);
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.wb-books-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    flex: 0 0 auto;
+    font-size: var(--wb-fs-14);
+    font-weight: 600;
+    color: var(--wb-c-ink);
+    white-space: nowrap;
+}
+
+.wb-books-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--wb-c-accent);
+}
+
+.wb-books-brand-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.wb-books-seg {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.wb-books-seg .hd-seg-btn {
+    white-space: nowrap;
+    min-height: 36px;
+}
+
+.wb-books-hint {
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-2);
+    line-height: 1.5;
+}
+
+.wb-books-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* 内嵌旧视图的容器：覆盖旧骨架按 leaf 实测高度定高的规则，改吃面板剩余高度 */
+.wb-books-center .wb-books-panel > .workspace-leaf-content:has(> .view-content) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.wb-books-center .wb-books-panel > .workspace-leaf-content > .view-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+}
+
+.wb-books-error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+}
+
+.wb-books-error-text {
+    font-size: var(--wb-fs-13);
+    color: var(--wb-c-ink-2);
+    line-height: 1.6;
+}
+
+.wb-books-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wb-sp-1);
+    min-height: 36px;
+    padding: 0 var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-accent);
+    font-size: var(--wb-fs-13);
+    cursor: pointer;
+}
+
+.wb-books-retry:hover {
+    background: var(--wb-c-surface);
+}
+
+.wb-books-retry:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-2);
+}
+
+@media (max-width: 480px) {
+    .wb-books-brand-label {
+        display: none;
+    }
+    .wb-books-bar-top {
+        gap: var(--wb-sp-2);
+    }
+    .wb-books-seg {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+    }
+}

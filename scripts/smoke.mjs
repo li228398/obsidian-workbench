@@ -671,6 +671,7 @@ const vault = {
 const leaves = [];
 let exportProbe = null;
 let docDupProbe = null;
+let booksCenterProbe = null;
 let searchProbe = null;
 let searchConsoleProbe = null;
 let knowledgeProbe = null;
@@ -2079,6 +2080,33 @@ async function main() {
         docDupProbe = { scope: !!sc, auto: !!auto, text: (leaf.view?.contentEl?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 160) };
       }
 
+      // 融合 4：书籍中心 —— 三个页签依次切一遍，确认内嵌旧视图真挂载、切走只摘不毁、切回能复原
+      if (id === "workbench-outline-books-center") {
+        const root = leaf.view?.contentEl;
+        const clickTab = (txt) =>
+          [...(root?.querySelectorAll(".wb-books-seg .hd-seg-btn") ?? [])].find((b) =>
+            (b.textContent ?? "").includes(txt),
+          );
+        const panelText = () => (root?.querySelector(".wb-books-panel")?.textContent ?? "").replace(/\s+/g, " ").trim();
+        const booksShown = panelText().length > 0;
+        clickTab("作者汇总")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(500);
+        const authorsOk = panelText().length > 0 && panelText().includes("作者");
+        clickTab("短书籍")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(500);
+        const shortOk = panelText().length > 0 && !panelText().includes("作者是怎么认出来的");
+        clickTab("书籍大纲")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(400);
+        const backOk = panelText().includes("书籍总览");
+        const panelCount = root?.querySelectorAll(".wb-books-panel > .workspace-leaf-content").length ?? 0;
+        booksCenterProbe = { booksShown, authorsOk, shortOk, backOk, panelCount };
+        if (!booksShown) errors.push("书籍中心首屏（书籍大纲）没有渲染出内容");
+        if (!authorsOk) errors.push("书籍中心切到「作者汇总」页签后没有挂载出内容");
+        if (!shortOk) errors.push("书籍中心切到「短书籍」页签后没有挂载出内容");
+        if (!backOk) errors.push("书籍中心切回「书籍大纲」后没有恢复原页签内容");
+        if (panelCount !== 1) errors.push(`书籍中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
+      }
+
       // M3-15：高级搜索的「输词 → 出结果」链路。M3-13 只验到面板骨架与空态，
       // 那一屏"没有结果"和"搜索链路断了"长得一样。这里替他用户输一个合成库里真有的词
       // （"台地"，出现在卷一/卷二正文里），再等防抖 + 扫描跑完，看 resultsEl 里是否真出命中卡。
@@ -2311,6 +2339,11 @@ main()
     if (docDupProbe) {
       console.log(
         `[smoke] doc-dup 跨文档：${docDupProbe.scope ? "已切范围" : "没找到「跨文档」"} · ${docDupProbe.auto ? "已点自动扫描" : "没找到「自动扫描」"} · 文字：${docDupProbe.text}`,
+      );
+    }
+    if (booksCenterProbe) {
+      console.log(
+        `[smoke] 书籍中心：首屏 ${booksCenterProbe.booksShown ? "✅" : "❌"} · 作者汇总 ${booksCenterProbe.authorsOk ? "✅" : "❌"} · 短书籍 ${booksCenterProbe.shortOk ? "✅" : "❌"} · 切回 ${booksCenterProbe.backOk ? "✅" : "❌"} · 面板实例 ${booksCenterProbe.panelCount}`,
       );
     }
     if (knowledgeProbe) {

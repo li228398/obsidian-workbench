@@ -91,7 +91,6 @@ export const NAV: readonly NavModule[] = [
         id: "outline",
         label: "大纲",
         views: [
-          { id: "folder-outline-view", label: "书籍大纲", icon: "book-open", side: "right", desc: "按文件夹聚合的书籍大纲。" },
           { id: "heading-word-count", label: "大纲字数统计", icon: "hash", side: "right", desc: "按标题切段的字数统计。" },
           { id: "outline-board-view", label: "大纲看板（全库）", icon: "layout-grid", side: "main", desc: "全库标题一屏总览。" },
         ],
@@ -114,8 +113,7 @@ export const NAV: readonly NavModule[] = [
         id: "book",
         label: "书籍",
         views: [
-          { id: "author-summary-view", label: "作者汇总", icon: "user", side: "right", desc: "按作者聚合书籍。" },
-          { id: "book-entry-view", label: "短书籍", icon: "book", side: "right", desc: "短篇书籍的条目视图。" },
+          { id: "workbench-outline-books-center", label: "书籍中心", icon: "library-big", side: "main", desc: "书籍大纲 / 作者汇总 / 短书籍，三页签合一。" },
         ],
       },
       {
@@ -211,6 +209,10 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "vault-changelog-knowledge-map",
   // 2026-12-17 深度融合：时光档案精简并入变动日历「使用概况」模式（保留注册兼容老布局）
   "growth-trajectory-view",
+  // 2026-12-17 深度融合：书籍大纲 / 作者汇总 / 短书籍 → 书籍中心（workbench-outline-books-center，三页签）
+  "folder-outline-view",
+  "author-summary-view",
+  "book-entry-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */

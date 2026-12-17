@@ -12,6 +12,7 @@ import { BookEntryView } from "./ports/03/book-entry-view.ts";
 import { BookmarkView } from "./ports/03/bookmark-view.ts";
 import { LinkCheckupView } from "./ports/03/link-checkup-view.ts";
 import { FolderOutlineView } from "./ports/03/folder-outline-view.ts";
+import { BooksCenterView, BOOKS_CENTER_VIEW_TYPE, openBooksCenterTab } from "./books-center-view.ts";
 import { OutlineBoardView } from "./ports/03/outline-board-view.ts";
 import { HealthCenterView } from "./ports/03/health-center-view.ts";
 import { DuplicateBrowserView } from "./ports/03/duplicate-browser-view.ts";
@@ -260,10 +261,8 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         if (typeof services.editor.registerCommand === "function") {
           const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string]> = [
             ["open-duplicate-browser", "打开重复大纲浏览器", "heading-dup-browser"],
-            ["open-author-summary", "打开作者汇总", "author-summary-view"],
-            ["open-book-entries", "打开短书籍", "book-entry-view"],
+            ["open-books-center", "打开书籍中心（书籍大纲 / 作者汇总 / 短书籍）", BOOKS_CENTER_VIEW_TYPE],
             ["open-task-board", "打开最近 7 天任务视图", "duplicate-task-board"],
-            ["open-folder-outline", "打开书籍大纲视图", "folder-outline-view"],
             ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],
             ["open-outline-board", "打开大纲看板（全库评分与分布）", "outline-board-view"],
           ];
@@ -375,6 +374,42 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             }),
           ),
         "书籍大纲",
+      );
+
+      // 融合 4（2026-12-17）：书籍中心 —— 书籍大纲 / 作者汇总 / 短书籍三页签外壳。
+      // 旧三个视图类型仍注册（保留回退路径与旧命令/深链兼容），导航只留书籍中心一个入口。
+      ctx.views.register(
+        BOOKS_CENTER_VIEW_TYPE,
+        (leaf) =>
+          new BooksCenterView(leaf as WorkspaceLeaf, {
+            createBooks: () =>
+              new FolderOutlineView(
+                leaf as WorkspaceLeaf,
+                bridge({
+                  services: {
+                    headingIndex: services.headingIndex,
+                    folderBookStore: services.folderBookStore,
+                  },
+                }),
+              ),
+            createAuthors: () =>
+              new AuthorSummaryView(
+                leaf as WorkspaceLeaf,
+                bridge({ services: { headingIndex: services.headingIndex } }),
+              ),
+            createShort: () =>
+              new BookEntryView(
+                leaf as WorkspaceLeaf,
+                bridge({
+                  services: {
+                    headingIndex: services.headingIndex,
+                    bookEntryIgnores: services.bookEntryIgnores,
+                  },
+                  adapter: services.adapter,
+                }),
+              ),
+          }),
+        "书籍中心",
       );
 
       // 搬迁件（M2-8）：大纲看板 + 体检中心。
@@ -645,7 +680,8 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               const book = services.folderBookStore.add({ folderPath, recursive: false });
               await services.folderBookStore.saveNow();
               new Notice(`已收藏为书：${book.name}`);
-              await ctx.navigate.openView("folder-outline-view");
+              openBooksCenterTab("books");
+              await ctx.navigate.openView(BOOKS_CENTER_VIEW_TYPE);
             }),
         });
 
