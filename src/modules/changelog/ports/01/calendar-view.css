@@ -453,16 +453,20 @@
 }
 .vc-wcc-title { font-size: var(--p01-vc-fs-md); font-weight: 700; color: var(--text-normal); }
 .vc-wcc-range { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.vc-wcc-link {
+button.vc-wcc-link:not(.clickable-icon) {
+	min-height: 28px;
+	height: auto;
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--text-accent);
 	background: transparent;
 	border: 0;
+	box-shadow: none;
+	font-family: inherit;
 	cursor: pointer;
 	padding: var(--p01-vc-space-2) var(--p01-vc-space-4);
 	white-space: nowrap;
 }
-.vc-wcc-link:hover { text-decoration: underline; }
+button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 .vc-wcc-link:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
 /* 限宽：SVG 随容器等比放大时，viewBox 里的 10px 星期字会被放大 2 倍以上
    （真渲染实测 900px 侧栏下字高 ~25px）；限宽后保持与图表其余元素同一量级。 */
