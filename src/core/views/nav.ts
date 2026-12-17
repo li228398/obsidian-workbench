@@ -75,7 +75,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-tag-tree", label: "标签树", icon: "tags", side: "left", desc: "按标签层级浏览笔记。" },
           { id: "vault-changelog-incomplete-notes", label: "未完成笔记", icon: "clipboard-list", side: "right", desc: "距目标字数差距、继续创作。" },
           { id: "vault-changelog-staging", label: "增量导出 · 暂存区", icon: "layers", side: "right", desc: "自上次导出以来的增量与一键导出。" },
-          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办与收件箱分流入口，可勾选回写笔记。" },
+          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办、收件箱分流入口与重复标题待处理，可勾选回写笔记。" },
           { id: "vault-changelog-underlines", label: "文档划线", icon: "underline", side: "right", desc: "当前文档里的划线段落。" },
           // 2026-12-14 用户拍板：卡片工作台默认落点 = 左侧边栏（M3-75 曾裁 main，被此裁决取代）；
           // 旧命令 open-card-workspace 的 side:"left" 显式覆盖与默认一致，不再是特例。
@@ -117,13 +117,6 @@ export const NAV: readonly NavModule[] = [
         views: [
           { id: "author-summary-view", label: "作者汇总", icon: "user", side: "right", desc: "按作者聚合书籍。" },
           { id: "book-entry-view", label: "短书籍", icon: "book", side: "right", desc: "短篇书籍的条目视图。" },
-        ],
-      },
-      {
-        id: "task",
-        label: "任务",
-        views: [
-          { id: "duplicate-task-board", label: "重复标题任务", icon: "check-square", side: "main", desc: "重复标题的处理任务板。" },
         ],
       },
       {
@@ -216,6 +209,7 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "friend-view",
   "vault-changelog-reading-profile",
   "vault-changelog-capture-inbox",
+  "duplicate-task-board",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */

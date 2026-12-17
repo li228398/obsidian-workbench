@@ -145,7 +145,7 @@ export async function loadTodayInput(plugin: TodayPlugin): Promise<TodayInput> {
 			for (const t of scanTodos(text, f, keys)) {
 				tasks.push({
 					key: t.key,
-					kind: t.kind,
+					kind: t.kind === "duplicate" ? "todo" : t.kind,
 					path: f.path,
 					title: t.title,
 					sub: t.sub,

@@ -208,6 +208,8 @@ const PATCHED = new Set([
   "01/core/channel-model.ts",
   "01/views/bookshelf-view.ts",
   "01/views/task-center-view.ts",
+  // 全局中枢新增 duplicate 任务种类，首页 today-data 做类型收窄（运行期扫描不会产出 duplicate）。
+  "01/ui/today-data.ts",
 ]);
 
 /**

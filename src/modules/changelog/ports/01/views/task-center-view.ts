@@ -49,7 +49,7 @@ export const TASK_CENTER_VIEW_TYPE = "vault-changelog-task-center";
 /** 正文缓存（读盘是唯一瓶颈；按 mtime 失效，避免每次渲染全库重读）。 */
 const cache = new ContentCache(60_000_000);
 
-export type TaskKind = "todo" | "reading" | "capture" | "plan";
+export type TaskKind = "todo" | "reading" | "capture" | "plan" | "duplicate";
 
 export interface TaskItem {
 	kind: TaskKind;
@@ -79,6 +79,8 @@ export interface TaskItem {
 	 * 它们在统计与快捷筛选里一律不算"待办"。
 	 */
 	done?: boolean;
+	/** 重复标题任务 id（来自 03 任务管理器，供完成/忽略回写） */
+	dupId?: string;
 	/** Tasks 插件的完成日 `✅ YYYY-MM-DD`（原生勾选不写时间，没有就没有） */
 	doneDate?: string;
 }
@@ -179,9 +181,14 @@ export function groupTasksByDate(items: TaskItem[], today = todayKey()): TaskGro
 	const dated = new Map<string, TaskItem[]>();
 	const undated: TaskItem[] = [];
 	const capture: TaskItem[] = [];
+	const duplicate: TaskItem[] = [];
 	for (const it of items) {
 		if (it.kind === "capture") {
 			capture.push(it);
+			continue;
+		}
+		if (it.kind === "duplicate") {
+			duplicate.push(it);
 			continue;
 		}
 		if (!it.due) {
@@ -203,6 +210,7 @@ export function groupTasksByDate(items: TaskItem[], today = todayKey()): TaskGro
 	for (const k of keys) out.push(mk(k));
 	if (undated.length) out.push({ key: "nodate", title: "无日期", items: undated });
 	if (capture.length) out.push({ key: "capture", title: "收件箱待分流", items: capture });
+	if (duplicate.length) out.push({ key: "duplicate", title: "重复标题待处理", items: duplicate });
 	return out;
 }
 
@@ -518,6 +526,30 @@ export class TaskCenterView extends ItemView {
 		} catch (e) {
 		  /* 计划数据异常则跳过 */
 		  swallow('views/task-center-view:silent', e)
+		}
+
+		// ⑤ 重复标题待处理（03 大纲模块的标题查重任务，降级为全局中枢子模块）
+		try {
+			const outlinePlugin = (this.app as unknown as { plugins?: { plugins?: Record<string, unknown> } })?.plugins
+				?.plugins?.["heading-duplicate-detector"] as
+				| { taskManager?: { getTasks?: () => Array<{ id: string; coreTitle: string; original?: string; filePath: string; otherFilePath?: string; status: string; hitCount?: number; updatedAt?: number }> } }
+				| undefined;
+			const tasks = outlinePlugin?.taskManager?.getTasks?.() ?? [];
+			for (const t of tasks) {
+				if (t.status !== "pending") continue;
+				const file = this.app.vault.getAbstractFileByPath(t.filePath);
+				out.push({
+					kind: "duplicate",
+					key: `dup#${t.id}`,
+					title: t.coreTitle || t.original || t.filePath,
+					sub: `重复标题 · ${t.filePath}${t.otherFilePath ? " ↔ " + t.otherFilePath : ""}${t.hitCount && t.hitCount > 1 ? ` · 命中 ${t.hitCount} 次` : ""}`,
+					file: file instanceof TFile ? file : undefined,
+					dupId: t.id,
+				});
+			}
+		} catch (e) {
+			/* 重复标题任务不可用则跳过 */
+			swallow("views/task-center-view:duplicate", e);
 		}
 
 		return out;
@@ -1002,15 +1034,42 @@ export class TaskCenterView extends ItemView {
 		}
 
 		// 右侧动作区：「跳转」是**明确的按钮**（用户 2026-10-05：点行不该直接跳走 —— 想读内容却总被带走）
-		if (it.file) {
+		const dup = it.kind === "duplicate" && it.dupId;
+		if (it.file || dup) {
 			const acts = row.createDiv({ cls: "vc-task-acts" });
-			const jump = acts.createEl("button", { cls: "vc-task-jump", text: "跳转" });
-			jump.title = `在笔记里打开这一行：${it.sub ?? it.title}`;
-			jump.setAttribute("aria-label", `跳转到笔记：${it.title}`);
-			jump.addEventListener("click", (e) => {
-				e.stopPropagation();
-				void this.openItem(it);
-			});
+			if (dup) {
+				const finish = async (method: "markDone" | "markIgnored") => {
+					try {
+						const mgr = (this.app as unknown as { plugins?: { plugins?: Record<string, unknown> } })?.plugins
+							?.plugins?.["heading-duplicate-detector"] as
+							| { taskManager?: Record<string, (id: string) => void> }
+							| undefined;
+						mgr?.taskManager?.[method]?.(it.dupId as string);
+						await this.reload();
+					} catch (e) {
+						swallow("views/task-center-view:dup-action", e);
+					}
+				};
+				const done = acts.createEl("button", { cls: "vc-task-jump", text: "完成" });
+				done.addEventListener("click", (e) => {
+					e.stopPropagation();
+					void finish("markDone");
+				});
+				const ignore = acts.createEl("button", { cls: "vc-task-jump", text: "忽略" });
+				ignore.addEventListener("click", (e) => {
+					e.stopPropagation();
+					void finish("markIgnored");
+				});
+			}
+			if (it.file) {
+				const jump = acts.createEl("button", { cls: "vc-task-jump", text: "跳转" });
+				jump.title = `在笔记里打开这一行：${it.sub ?? it.title}`;
+				jump.setAttribute("aria-label", `跳转到笔记：${it.title}`);
+				jump.addEventListener("click", (e) => {
+					e.stopPropagation();
+					void this.openItem(it);
+				});
+			}
 		}
 
 		// 点行 = 展开 / 收起段落（**不再是跳转**）。
