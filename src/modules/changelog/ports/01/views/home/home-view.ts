@@ -63,10 +63,8 @@ const MORNING_ROWS = 4;
 const ENTRY_TYPES = [
 	"vault-changelog-dashboard",
 	"vault-changelog-bookshelf",
-	"vault-changelog-reading-profile",
 	"vault-changelog-ai-search",
 	"vault-changelog-card-workspace",
-	"vault-changelog-knowledge-map",
 	"vault-changelog-calendar",
 	"vault-changelog-staging",
 ];
