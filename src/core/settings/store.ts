@@ -73,6 +73,21 @@ export class SettingsStore {
     await this.persist(this.data);
   }
 
+  /** 把某模块已声明的设置项全部恢复为 schema 默认值并落盘（2026-12-18，设置页「重置本区默认值」）。
+   *  只动该模块声明过的键（button 类纯动作项跳过）；返回实际重置的键与默认值，供调用方通知模块刷新。 */
+  async resetModule(moduleId: string): Promise<Array<{ key: string; value: unknown }>> {
+    const prefix = `modules.${moduleId}.`;
+    const changed: Array<{ key: string; value: unknown }> = [];
+    for (const [path, value] of this.defaultsByPath) {
+      if (!path.startsWith(prefix)) continue;
+      const key = path.slice(prefix.length);
+      setByPath(this.data as unknown as Record<string, unknown>, path, value);
+      changed.push({ key, value });
+    }
+    if (changed.length > 0) await this.persist(this.data);
+    return changed;
+  }
+
   /** 整模块取一份快照（渲染一屏时用，避免逐项 get）。 */
   module(moduleId: string): Record<string, unknown> {
     const raw = this.data.modules[moduleId] ?? {};

@@ -179,6 +179,28 @@ test("normalize：坏数据被丢弃且升到当前 schema 版本", () => {
   assert.deepEqual(out.modules, { changelog: { a: 1 } });
 });
 
+test("store.resetModule：只重置该模块声明过的键为默认值并落盘，其他模块不动", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(section("changelog", [toggle("a", true), toggle("b", false)]));
+  reg.register(section("outline", [toggle("c", true)]));
+  const saved: Array<Record<string, Record<string, unknown>>> = [];
+  const store = new SettingsStore(emptySettings(), reg.list(), async (d) => {
+    saved.push(structuredClone(d.modules));
+  });
+  await store.set("changelog", "a", false);
+  await store.set("changelog", "b", true);
+  await store.set("outline", "c", false);
+  const changed = await store.resetModule("changelog");
+  assert.deepEqual(
+    changed.map((c) => c.key).sort(),
+    ["a", "b"],
+  );
+  assert.equal(store.get<boolean>("changelog", "a"), true);
+  assert.equal(store.get<boolean>("changelog", "b"), false);
+  assert.equal(store.get<boolean>("outline", "c"), false, "别的模块不许被一起重置");
+  assert.equal(saved.length, 4, "两次 set + 一次 reset 各落盘一次");
+});
+
 test("normalize：完全非对象时返回空设置", () => {
   assert.deepEqual(normalize(null), emptySettings());
   assert.deepEqual(normalize("nope"), emptySettings());

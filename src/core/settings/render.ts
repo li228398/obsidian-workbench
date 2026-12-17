@@ -2,7 +2,7 @@
 // 只做「把注册表画出来」：左侧分区导航 + 右侧分区内容，控件全部走 Obsidian 的 Setting。
 // 样式只在 styles 里用 data-* 变体，不在这里写内联样式。
 
-import { Setting } from "obsidian";
+import { Setting, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import type { SettingItem } from "./types.ts";
 import type { SettingsRegistry } from "./registry.ts";
@@ -53,8 +53,27 @@ export function renderSettings(containerEl: HTMLElement, deps: RenderDeps): void
 
 function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, deps: RenderDeps): void {
   const head = containerEl.createDiv({ cls: "wb-settings-head" });
-  head.createEl("h3", { text: section.title });
-  if (section.desc) head.createEl("p", { cls: "wb-settings-desc", text: section.desc });
+  const titles = head.createDiv({ cls: "wb-settings-head-text" });
+  titles.createEl("h3", { text: section.title });
+  if (section.desc) titles.createEl("p", { cls: "wb-settings-desc", text: section.desc });
+  // 2026-12-18：每区补「恢复默认」——只重置本区声明过的设置项，纯动作按钮不动
+  if (section.items.some((it) => it.kind !== "button")) {
+    const reset = head.createEl("button", {
+      cls: "wb-settings-reset",
+      attr: { type: "button", "aria-label": `把「${section.title}」的全部设置恢复为默认值` },
+    });
+    setIcon(reset, "rotate-ccw");
+    reset.createSpan({ text: "恢复默认" });
+    reset.addEventListener("click", () => {
+      void (async () => {
+        const changed = await deps.store.resetModule(section.id);
+        for (const it of changed) deps.onChanged?.(section.id, it.key, it.value);
+        renderSection(containerEl, section, deps);
+        const btn = containerEl.querySelector<HTMLButtonElement>(".wb-settings-reset");
+        btn?.focus();
+      })();
+    });
+  }
 
   let currentGroup: string | undefined;
   for (const item of section.items) {

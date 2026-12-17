@@ -4298,6 +4298,39 @@ body.theme-dark .modal {
   color: var(--wb-c-ink-3);
 }
 
+/* 2026-12-18：设置区头行改为左右排（左标题+说明，右「恢复默认」次按钮：透明底+图标+短文案，图文间距 8px） */
+.wb-settings-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wb-sp-4);
+}
+.wb-settings-head-text {
+  min-width: 0;
+}
+.wb-settings-reset {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  min-height: 32px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  cursor: pointer;
+}
+.wb-settings-reset:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+.wb-settings-reset svg {
+  width: 14px;
+  height: 14px;
+}
+
 .wb-settings-group {
   margin-top: var(--wb-sp-3);
   margin-bottom: var(--wb-hair-2);
