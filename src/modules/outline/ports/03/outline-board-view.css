@@ -1895,6 +1895,52 @@ body.theme-dark .hdd-hc {
     box-shadow: inset 2px 0 0 var(--hdd-gutter-similar);
 }
 .hdd-file-item.is-cont { box-shadow: none; }
+/* 两层重复：文档卡聚合同一文件内的多处，展开后才看文档内位置行 */
+.hdd-file-list { list-style: none; margin: 0; padding: 0; }
+.hdd-file-card + .hdd-file-card {
+    margin-top: var(--p03-ds-sp-2);
+    border-top: 1px solid color-mix(in srgb, var(--p03-background-modifier-border) 45%, transparent);
+}
+.hdd-file-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--p03-ds-sp-2);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-sp-2);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.hdd-file-card-head:hover { background: var(--p03-background-modifier-hover); }
+.hdd-file-card-head:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+.hdd-file-card .hdd-file-ico {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--p03-text-muted);
+}
+.hdd-file-card .hdd-file-namecell { flex: 1 1 auto; }
+.hdd-file-card .hdd-file-line {
+    flex: none;
+    width: 62px;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--p03-text-muted);
+}
+.hdd-file-occurrences {
+    list-style: none;
+    margin: var(--p03-ds-sp-1) 0 0;
+    padding: 0 0 0 20px;
+}
+.hdd-file-occurrences .hdd-file-item {
+    display: flex;
+    align-items: center;
+    gap: var(--p03-ds-sp-2);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-sp-2);
+}
+.hdd-file-occurrences .hdd-file-line { width: 62px; }
 /* 分区标题与卡片左边缘对齐（原来标题缩进比卡片多 6px，看着像两级） */
 .hdd-section-title { padding: 16px 12px 10px; }
 .hdd-exact-grid {

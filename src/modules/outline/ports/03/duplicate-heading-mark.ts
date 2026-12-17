@@ -28,7 +28,7 @@
  */
 import { Extension, RangeSetBuilder, StateEffect } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
-import { MarkdownPostProcessorContext, editorInfoField } from "obsidian";
+import { MarkdownPostProcessorContext, editorInfoField, setIcon } from "obsidian";
 import {
     collectDupMarks,
     dupBadgeLabel,
@@ -176,11 +176,13 @@ export class DuplicateHeadingMark {
                 private lastRev = -1;
                 /** 索引版本边沿：外部改文件 / 重建索引后，编辑器要能自己重画 */
                 private lastIndexVersion = -1;
+                private bannerEl: HTMLElement | null = null;
 
                 constructor(view: EditorView) {
                     this.lastRev = self.revision;
                     this.lastIndexVersion = self.plugin?.headingIndex?.getIndexVersion?.() ?? -1;
                     this.decorations = self.buildDecorations(view);
+                    this.syncBanner(view);
                 }
 
                 update(update: ViewUpdate): void {
@@ -201,8 +203,71 @@ export class DuplicateHeadingMark {
                     ) {
                         this.lastRev = self.revision;
                         this.decorations = self.buildDecorations(update.view);
+                        this.syncBanner(update.view);
                         // 只在"确实读到了标题数据"时消费版本号，空索引期间保留旧值 → 下次重试
                         if (self.lastBuildHadHeadings) this.lastIndexVersion = iv;
+                    }
+                }
+
+                destroy(): void {
+                    this.bannerEl?.remove();
+                    this.bannerEl = null;
+                }
+
+                /** 文档级快速提醒：输入 / 复制收录时，先看到当前文档有重复标题，再点进浏览器处理。 */
+                private syncBanner(view: EditorView): void {
+                    try {
+                        const marks = self.collectFor(view);
+                        const host =
+                            (view.dom as HTMLElement).closest(".markdown-source-view") ??
+                            view.dom.parentElement;
+                        if (!host) return;
+
+                        const existing = host.querySelector<HTMLElement>(".hd-doc-banner");
+                        if (marks.length === 0) {
+                            existing?.remove();
+                            this.bannerEl = null;
+                            return;
+                        }
+
+                        const sameFile = new Map<string, number>();
+                        const cross = new Set<string>();
+                        for (const mark of marks) {
+                            if (mark.sameFile >= 2) sameFile.set(mark.coreTitle, (sameFile.get(mark.coreTitle) ?? 0) + 1);
+                            else cross.add(mark.coreTitle);
+                        }
+
+                        const banner = existing ?? host.createEl("div", { cls: "hd-doc-banner" });
+                        banner.empty();
+                        const row = banner.createDiv({ cls: "hd-doc-banner-row" });
+                        const icon = row.createSpan({ cls: "hd-doc-banner-ico" });
+                        setIcon(icon, "alert-triangle");
+                        const msg = row.createDiv({ cls: "hd-doc-banner-msg" });
+                        const parts: string[] = [];
+                        if (sameFile.size > 0) {
+                            const occurrences = [...sameFile.values()].reduce((sum, n) => sum + n, 0);
+                            parts.push(`本文档有 ${sameFile.size} 个重复标题，共 ${occurrences} 处`);
+                        }
+                        if (cross.size > 0) parts.push(`${cross.size} 个标题与其它笔记重复`);
+                        msg.textContent = parts.join("；");
+
+                        const actions = row.createDiv({ cls: "hd-doc-banner-actions" });
+                        const open = actions.createEl("button", { cls: "hd-doc-banner-btn", text: "查看" });
+                        open.addEventListener("click", () => {
+                            void self.plugin?.activateViewByType?.("heading-dup-browser");
+                        });
+                        const close = actions.createEl("button", {
+                            cls: "hd-doc-banner-btn hd-doc-banner-close",
+                            text: "关闭",
+                        });
+                        close.addEventListener("click", () => {
+                            banner.remove();
+                            this.bannerEl = null;
+                        });
+
+                        this.bannerEl = banner;
+                    } catch (e) {
+                        swallow('duplicate-heading-mark:silent', e);
                     }
                 }
             },

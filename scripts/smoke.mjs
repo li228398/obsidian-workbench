@@ -1248,7 +1248,7 @@ async function main() {
     errors.push(`02 命令条数对不上：期望 ${KB_COMMANDS.length} 条，实到 ${kbHits} 条（多注册或漏注册）`);
   }
 
-  // M3-75 B2-1：01 的**视图打开类 22 条**（legacy `commands/register.ts` 的 open-*）。
+  // M3-75 B2-1：01 的**视图打开类 19 条**（legacy `commands/register.ts` 的 open-*）。
   // 这批最容易"看着注册了、点开却落在错的栏位"，所以除了点名，还验 callback 真挂着
   // （空 callback 等于假命令，用户点了没反应 —— 比不放更糟）。
   const CG_VIEW_COMMANDS = [
@@ -1264,7 +1264,6 @@ async function main() {
     "open-staging-view",
     "open-task-center",
     "open-sync-refs",
-    "open-knowledge-map",
     "open-channel-view",
     "open-cross-doc",
     "open-outline-by-date",

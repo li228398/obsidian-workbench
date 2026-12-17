@@ -91,6 +91,47 @@
     font-size: 0.85em;
     z-index: 20;
 }
+.hd-doc-banner-row {
+    display: flex;
+    align-items: center;
+    gap: var(--p03-ds-sp-2);
+    padding: var(--p03-ds-hair-6) var(--p03-ds-sp-3);
+}
+.hd-doc-banner-ico {
+    flex: none;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    color: var(--p03-text-muted);
+}
+.hd-doc-banner-msg {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.5;
+    color: var(--p03-text-normal);
+}
+.hd-doc-banner-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--p03-ds-sp-1);
+}
+.hd-doc-banner-btn {
+    min-height: 28px;
+    padding: var(--p03-ds-hair-2) var(--p03-ds-sp-2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--p03-text-muted);
+    cursor: pointer;
+}
+.hd-doc-banner-btn:hover {
+    background: var(--p03-background-modifier-hover);
+    color: var(--p03-text-normal);
+}
+.hd-doc-banner-close {
+    color: var(--p03-text-faint);
+}
 /* ===== 最近 7 天任务视图（v2.0.54） ===== */
 .hd-task-board {
     display: flex;

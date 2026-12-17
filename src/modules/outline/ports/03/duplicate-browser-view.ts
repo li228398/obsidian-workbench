@@ -613,21 +613,8 @@ export class DuplicateBrowserView extends ItemView {
         const body = group.createDiv({ cls: "hdd-group-body" });
         if (isCol) body.style.display = "none";
 
-        // 同一文档内出现多次时，路径完全相同，需要额外标记才能区分是哪一处
-        const fileOccurrences = new Map<string, number>();
-        for (const i of infos) {
-            fileOccurrences.set(i.filePath, (fileOccurrences.get(i.filePath) ?? 0) + 1);
-        }
-
-        const fileList = body.createEl("ul", { cls: "hdd-file-list" });
-        // 同一文件的多处只让文件名出现一次：首行带「×N」，后续行只留行号/字数（见 renderFileItem）
-        const seenFiles = new Set<string>();
-        for (const info of infos) {
-            const count = fileOccurrences.get(info.filePath) ?? 1;
-            const isFirstOfFile = !seenFiles.has(info.filePath);
-            seenFiles.add(info.filePath);
-            this.renderFileItem(fileList, info, count, isFirstOfFile, title);
-        }
+        // 同一文档多次出现时，先按文档聚合：文档卡只显示一次并带 ×N，点开再看文档内位置。
+        this.renderFileGroups(body, infos, title);
 
         // 动作带（2026-12-10 收敛）：一卡至多 3 颗直给钮 ——
         // 左下「对比」（次），右下「合并」（唯一实心主操作）+ ⋯「更多」（忽略 / 全局合并）。
@@ -919,20 +906,8 @@ export class DuplicateBrowserView extends ItemView {
             }
             this.fillGroupMeta(subMeta, subParts);
 
-            // 同一文档内出现多次时路径相同，需额外标记以便区分
-            const subFileOccurrences = new Map<string, number>();
-            for (const i of headingInfos) {
-                subFileOccurrences.set(i.filePath, (subFileOccurrences.get(i.filePath) ?? 0) + 1);
-            }
-
-            const fileList = subGroup.createEl("ul", { cls: "hdd-file-list" });
-            const subSeen = new Set<string>();
-            for (const info of headingInfos) {
-                const count = subFileOccurrences.get(info.filePath) ?? 1;
-                const isFirstOfFile = !subSeen.has(info.filePath);
-                subSeen.add(info.filePath);
-                this.renderFileItem(fileList, info, count, isFirstOfFile);
-            }
+            // 先按文档聚合；文档卡内再展开本行/同文档其它出现位置。
+            this.renderFileGroups(subGroup, headingInfos, title);
             // 子项动作行 — 同样是「左对比 / 右合并 + ⋯」，忽略收进 ⋯
             const subActions = subGroup.createDiv({ cls: "hdd-group-actions-row hdd-sub-actions" });
             const subLeft = subActions.createDiv({ cls: "hdd-act-left" });
@@ -1062,122 +1037,104 @@ export class DuplicateBrowserView extends ItemView {
     }
 
     /**
-     * 渲染重复浏览器中的单条文档项（主组 / 子组共用）。
-     *
-     * 2026-12-10：两行制改成**单行四列**——H 等级（定宽）｜文件名（主列，省略号）｜
-     * 第 X 行（定宽右对齐）｜X 字（定宽右对齐）。行号与字数在所有条目上共用两条竖直轴线。
-     * 同一文件的多处：文件名只出现一次（首行带「×N」），后续行用转角图标占位，
-     * 避免「5 条里有 4 条写着同一个文件名」的重复噪音；每条仍可单独勾选 / 跳转。
+     * 两层命中结构：组头显示整体命中次数；展开后先按文档聚合，
+     * 同一文档多次出现只出一张文档卡并带 ×N，点开再展开文档内每一处位置。
      */
-    private renderFileItem(
-        parent: HTMLElement,
-        info: HeadingInfo,
-        occurrenceCount: number = 1,
-        isFirstOfFile: boolean = true,
-        groupTitle?: string
-    ): void {
-        const li = parent.createEl("li", { cls: "hdd-file-item" });
-        if (occurrenceCount > 1) {
-            li.classList.add("is-same-doc");
-            li.dataset.file = info.filePath;
-        }
-        if (!isFirstOfFile) {
-            li.classList.add("is-cont");
-            // 批47：同文档的多处默认收起 —— 只留首行 + ×N，展开是可选动作
-            li.hidden = true;
+    private renderFileGroups(parent: HTMLElement, infos: HeadingInfo[], groupTitle?: string): void {
+        const byFile = new Map<string, HeadingInfo[]>();
+        for (const info of infos) {
+            const list = byFile.get(info.filePath);
+            if (list) list.push(info);
+            else byFile.set(info.filePath, [info]);
         }
 
-        // 复选框：仅在主组渲染时传入 groupTitle
-        const cb = groupTitle
-            ? (li.createEl("input", { type: "checkbox", cls: "hdd-checkbox" }) as HTMLInputElement)
-            : null;
-        if (cb) {
-            const t = groupTitle!;
-            cb.checked = !!this.checkedMap
-                .get(t)
-                ?.some((i) => i.filePath === info.filePath && i.position.startLine === info.position.startLine);
-            cb.addEventListener("change", () => {
-                if (cb.checked) {
-                    const list = this.checkedMap.get(t);
-                    if (list) list.push(info);
-                    else this.checkedMap.set(t, [info]);
-                } else {
-                    const list = this.checkedMap.get(t);
-                    if (list) {
-                        const idx = list.findIndex(
-                            (i) => i.filePath === info.filePath && i.position.startLine === info.position.startLine
-                        );
-                        if (idx >= 0) list.splice(idx, 1);
-                        if (list.length === 0) this.checkedMap.delete(t);
+        const list = parent.createEl("ul", { cls: "hdd-file-list" });
+        for (const [file, items] of byFile) {
+            const card = list.createEl("li", { cls: "hdd-file-card" });
+            if (items.length > 1) card.classList.add("is-same-doc");
+
+            const head = card.createDiv({ cls: "hdd-file-card-head" });
+            let cb: HTMLInputElement | null = null;
+            if (groupTitle) {
+                cb = head.createEl("input", { type: "checkbox", cls: "hdd-checkbox" });
+                const t = groupTitle;
+                cb.checked = !!this.checkedMap.get(t)?.some((i) => i.filePath === file);
+                cb.addEventListener("click", (e) => e.stopPropagation());
+                cb.addEventListener("keydown", (e) => e.stopPropagation());
+                cb.addEventListener("change", () => {
+                    const current = this.checkedMap.get(t) ?? [];
+                    if (cb!.checked) {
+                        const rest = current.filter((i) => i.filePath !== file);
+                        rest.push(...items);
+                        this.checkedMap.set(t, rest);
+                    } else {
+                        this.checkedMap.set(t, current.filter((i) => i.filePath !== file));
                     }
-                }
-                this.updateBatchLabel();
+                    this.updateBatchLabel();
+                });
+            }
+
+            const ico = head.createSpan({ cls: "hdd-file-ico" });
+            setIcon(ico, "file-text");
+            const nameCell = head.createDiv({ cls: "hdd-file-namecell" });
+            nameCell.createSpan({
+                text: file.split("/").pop() ?? file,
+                cls: "hdd-file-path",
+                attr: { title: file },
+            });
+            if (items.length > 1) {
+                nameCell.createSpan({
+                    cls: "hdd-file-x",
+                    text: `×${items.length}`,
+                    attr: { title: `同一文件内有 ${items.length} 处重复（点击展开 / 收起）` },
+                });
+            }
+            head.createSpan({
+                text: `第 ${items[0].position.startLine + 1} 行`,
+                cls: "hdd-file-line hdd-file-loc",
+            });
+
+            const occurrences = card.createEl("ul", { cls: "hdd-file-occurrences" });
+            occurrences.style.display = "none";
+            for (const info of items) this.renderOccurrenceRow(occurrences, info, groupTitle);
+
+            const toggle = (): void => {
+                const willShow = occurrences.style.display === "none";
+                occurrences.style.display = willShow ? "block" : "none";
+                card.classList.toggle("is-same-doc-open", willShow);
+                head.setAttribute("aria-expanded", String(willShow));
+            };
+            head.setAttribute("role", "button");
+            head.setAttribute("tabindex", "0");
+            head.setAttribute("aria-expanded", "false");
+            head.addEventListener("click", (e) => {
+                if (e.target instanceof HTMLInputElement) return;
+                toggle();
+            });
+            head.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                toggle();
             });
         }
+    }
 
+    /** 文档卡内的单处位置行：只承担行号、字数与跳转，不重复堆文件名。 */
+    private renderOccurrenceRow(parent: HTMLElement, info: HeadingInfo, groupTitle?: string): void {
+        const li = parent.createEl("li", { cls: "hdd-file-item hdd-occurrence" });
         badge(li, { text: `H${info.level}`, cls: "hdd-level-badge", title: `大纲等级 H${info.level}`, tone: "faint" });
 
-        if (isFirstOfFile) {
-            const nameCell = li.createDiv({ cls: "hdd-file-namecell" });
-            // 同文档的块：行首一颗文件图标，暗示「这是同一个来源」
-            if (occurrenceCount > 1) {
-                const ico = nameCell.createSpan({ cls: "hdd-file-ico" });
-                setIcon(ico, "file-text");
-            }
-            const fileName = info.filePath.split("/").pop() ?? info.filePath;
-            nameCell.createSpan({
-                text: fileName,
-                cls: "hdd-file-path",
-                attr: { title: info.filePath },
-            });
-            if (occurrenceCount > 1) {
-                // 「×N」只写在首行：N 是**同一文件内的出现次数**（计数），
-                // 不与「第几条 / 共几条」这种进度混写，避免被读成分数。
-                const x = nameCell.createSpan({
-                    cls: "hdd-file-x",
-                    text: `×${occurrenceCount}`,
-                    attr: { title: `同一文件内有 ${occurrenceCount} 处重复（点击展开 / 收起）` },
-                });
-                x.setAttribute("role", "button");
-                x.setAttribute("tabindex", "0");
-                x.setAttribute("aria-expanded", "false");
-                const togglePeers = (e?: Event): void => {
-                    e?.stopPropagation();
-                    const ul = li.parentElement;
-                    if (!ul) return;
-                    const peers: HTMLElement[] = [];
-                    for (const child of Array.from(ul.children)) {
-                        const el = child as HTMLElement;
-                        if (el.classList.contains("is-cont") && el.dataset.file === info.filePath) peers.push(el);
-                    }
-                    if (!peers.length) return;
-                    const willShow = peers[0].hidden;
-                    for (const p of peers) p.hidden = !willShow;
-                    li.classList.toggle("is-same-doc-open", willShow);
-                    x.setAttribute("aria-expanded", String(willShow));
-                };
-                x.addEventListener("click", togglePeers);
-                x.addEventListener("keydown", (e: KeyboardEvent) => {
-                    if (e.key !== "Enter" && e.key !== " ") return;
-                    e.preventDefault();
-                    togglePeers(e);
-                });
-            }
-        } else {
-            const cont = li.createDiv({ cls: "hdd-file-namecell hdd-file-cont" });
-            setIcon(cont.createSpan(), "corner-down-right");
-        }
-
-        li.createSpan({
+        const nameCell = li.createDiv({ cls: "hdd-file-namecell" });
+        nameCell.createSpan({
             text: `第 ${info.position.startLine + 1} 行`,
-            cls: "hdd-file-line hdd-file-loc",
+            cls: "hdd-file-path hdd-file-line hdd-file-loc",
         });
         this.createContentLabelEl(li, info);
 
         li.setAttribute("role", "button");
         li.setAttribute("tabindex", "0");
         li.setAttribute("aria-label", `跳转到 ${info.filePath} 第 ${info.position.startLine + 1} 行`);
-        const handleActivate = (e?: Event) => {
+        const handleActivate = (e?: Event): void => {
             if (e) {
                 const target = e.target as HTMLElement;
                 if (target.tagName === "INPUT") return;

@@ -210,6 +210,10 @@ const PATCHED = new Set([
   "01/views/task-center-view.ts",
   // 全局中枢新增 duplicate 任务种类，首页 today-data 做类型收窄（运行期扫描不会产出 duplicate）。
   "01/ui/today-data.ts",
+  // 重复大纲浏览器：文档级聚合（同文档多次只出一张文档卡 ×N，展开后看文档内位置）。
+  "03/duplicate-browser-view.ts",
+  // 重复标题行内标记：补当前文档级快速横幅提醒（本文档重复 / 跨文档重复 + 查看入口）。
+  "03/duplicate-heading-mark.ts",
 ]);
 
 /**
