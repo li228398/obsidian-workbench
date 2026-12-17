@@ -101,6 +101,73 @@ body.theme-dark {
   --wb-elev-2: 0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70);
 }
 
+/* 五季主题：挂在任意视图根的 data-season 上，覆盖强调色与暖纸底 */
+/* 春 · 桃花 */
+[data-season="spring"] {
+  --wb-c-accent: #C97B8E;
+  --wb-c-accent-deep: #A85C70;
+  --wb-c-accent-wash: #E8B4BE;
+  --wb-c-paper-warm: #FFF6F7;
+}
+body.theme-dark [data-season="spring"] {
+  --wb-c-accent: #D99AA9;
+  --wb-c-accent-deep: #E7B6C2;
+  --wb-c-accent-wash: #8E5A69;
+  --wb-c-paper-warm: #2A1E22;
+}
+/* 夏 · 荷塘 */
+[data-season="summer"] {
+  --wb-c-accent: #5E9C8A;
+  --wb-c-accent-deep: #3F7D6C;
+  --wb-c-accent-wash: #A9D1C4;
+  --wb-c-paper-warm: #F3FAF6;
+}
+body.theme-dark [data-season="summer"] {
+  --wb-c-accent: #84B8A8;
+  --wb-c-accent-deep: #A7CEC2;
+  --wb-c-accent-wash: #3E6258;
+  --wb-c-paper-warm: #1B2522;
+}
+/* 秋 · 书本 */
+[data-season="autumn"] {
+  --wb-c-accent: #B5763F;
+  --wb-c-accent-deep: #8F5A2B;
+  --wb-c-accent-wash: #DFB68C;
+  --wb-c-paper-warm: #FCF6EC;
+}
+body.theme-dark [data-season="autumn"] {
+  --wb-c-accent: #CE955F;
+  --wb-c-accent-deep: #DDB58A;
+  --wb-c-accent-wash: #6B4A31;
+  --wb-c-paper-warm: #261F18;
+}
+/* 冬 · 雪山 */
+[data-season="winter"] {
+  --wb-c-accent: #5F7FA8;
+  --wb-c-accent-deep: #43617F;
+  --wb-c-accent-wash: #AFC4DC;
+  --wb-c-paper-warm: #F2F7FC;
+}
+body.theme-dark [data-season="winter"] {
+  --wb-c-accent: #8AA6C6;
+  --wb-c-accent-deep: #AEC4DB;
+  --wb-c-accent-wash: #3D5068;
+  --wb-c-paper-warm: #1A2129;
+}
+/* 日报 · 中性灰 */
+[data-season="daily"] {
+  --wb-c-accent: #6E7378;
+  --wb-c-accent-deep: #4E5358;
+  --wb-c-accent-wash: #B9BDC2;
+  --wb-c-paper-warm: #F8F8F8;
+}
+body.theme-dark [data-season="daily"] {
+  --wb-c-accent: #A6ABB0;
+  --wb-c-accent-deep: #C4C8CC;
+  --wb-c-accent-wash: #4A4D51;
+  --wb-c-paper-warm: #202225;
+}
+
 /* ── 别名段：旧名 → 主令牌 ── */
 :root,
 body {

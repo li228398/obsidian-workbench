@@ -207,6 +207,35 @@ L.push('body.theme-dark {');
 for (const [name, value] of SLOTS_DARK) L.push(`  ${name}: ${value};`);
 L.push('}');
 L.push('');
+// 五季主题令牌：任何视图根节点挂 data-season="spring|summer|autumn|winter|daily"
+// 即自动覆盖品牌强调色与暖纸底，组件只消费 --wb-c-* / --wb-season-* 不必改类名。
+// 取色偏低饱和、小面积强调，不做整屏染色；每档都给暗色配套。
+const SEASON_SLOTS = {
+  spring: { label: '春 · 桃花', main: ['#C97B8E', '#A85C70', '#E8B4BE', '#FFF6F7'], dark: ['#D99AA9', '#E7B6C2', '#8E5A69', '#2A1E22'] },
+  summer: { label: '夏 · 荷塘', main: ['#5E9C8A', '#3F7D6C', '#A9D1C4', '#F3FAF6'], dark: ['#84B8A8', '#A7CEC2', '#3E6258', '#1B2522'] },
+  autumn: { label: '秋 · 书本', main: ['#B5763F', '#8F5A2B', '#DFB68C', '#FCF6EC'], dark: ['#CE955F', '#DDB58A', '#6B4A31', '#261F18'] },
+  winter: { label: '冬 · 雪山', main: ['#5F7FA8', '#43617F', '#AFC4DC', '#F2F7FC'], dark: ['#8AA6C6', '#AEC4DB', '#3D5068', '#1A2129'] },
+  daily: { label: '日报 · 中性灰', main: ['#6E7378', '#4E5358', '#B9BDC2', '#F8F8F8'], dark: ['#A6ABB0', '#C4C8CC', '#4A4D51', '#202225'] },
+};
+L.push('/* 五季主题：挂在任意视图根的 data-season 上，覆盖强调色与暖纸底 */');
+for (const [key, spec] of Object.entries(SEASON_SLOTS)) {
+  const [accent, deep, wash, paper] = spec.main;
+  L.push(`/* ${spec.label} */`);
+  L.push(`[data-season="${key}"] {`);
+  L.push(`  --wb-c-accent: ${accent};`);
+  L.push(`  --wb-c-accent-deep: ${deep};`);
+  L.push(`  --wb-c-accent-wash: ${wash};`);
+  L.push(`  --wb-c-paper-warm: ${paper};`);
+  L.push('}');
+  const [dAccent, dDeep, dWash, dPaper] = spec.dark;
+  L.push(`body.theme-dark [data-season="${key}"] {`);
+  L.push(`  --wb-c-accent: ${dAccent};`);
+  L.push(`  --wb-c-accent-deep: ${dDeep};`);
+  L.push(`  --wb-c-accent-wash: ${dWash};`);
+  L.push(`  --wb-c-paper-warm: ${dPaper};`);
+  L.push('}');
+}
+L.push('');
 L.push('/* ── 别名段：旧名 → 主令牌 ── */');
 // :root, body 双写：别名引用 var(--wb-c-*)（在 body 上才解析得出值），只写 :root 同样会静默失效
 L.push(':root,');

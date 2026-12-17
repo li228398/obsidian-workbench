@@ -13,6 +13,7 @@
 
 import { ItemView, Notice, setIcon, type TFile, type WorkspaceLeaf } from "obsidian";
 import { mountHeadCard, type HeadCardHandle } from "../../core/ui/head-card.ts";
+import { markSeason } from "../../core/tokens/season";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu.ts";
 import {
   collectSnippets,
@@ -252,6 +253,7 @@ export default class SearchConsoleView extends ItemView {
     await super.onOpen();
     this.contentEl.addClass("wb-view");
     this.contentEl.setAttr("data-wb-view", VIEW_TYPE);
+    markSeason(this.contentEl);
     this.setSideOpen(false);
     this.loadPersisted();
 
@@ -446,6 +448,7 @@ export default class SearchConsoleView extends ItemView {
     root.empty();
     root.addClass("wb-view");
     root.setAttr("data-wb-view", VIEW_TYPE);
+    markSeason(root);
     this.setSideOpen(false);
 
     const head = mountHeadCard(root, {

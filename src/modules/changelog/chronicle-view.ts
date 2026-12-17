@@ -11,6 +11,7 @@
 
 import { ItemView, Notice, setIcon, TFile, type WorkspaceLeaf } from "obsidian";
 import { chronicle, type ChronicleRecord } from "./ports/01/core/chronicle";
+import { markSeason } from "../../core/tokens/season";
 import {
   computeConcentration,
   computeFreshness,
@@ -97,6 +98,7 @@ export default class ChronicleView extends ItemView {
     await super.onOpen();
     this.contentEl.addClass("wb-view");
     this.contentEl.setAttr("data-wb-view", CHRONICLE_VIEW_TYPE);
+    markSeason(this.contentEl);
 
     // 账本在文件增删改、重命名后追加新事实：监听 vault 事件，防抖重建。
     this.registerEvent(this.app.vault.on("modify", () => this.scheduleRefresh()));
@@ -132,6 +134,7 @@ export default class ChronicleView extends ItemView {
     root.empty();
     root.addClass("wb-view");
     root.setAttr("data-wb-view", CHRONICLE_VIEW_TYPE);
+    markSeason(root);
 
     if (records.length === 0) {
       this.renderEmpty(root);
