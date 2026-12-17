@@ -4060,15 +4060,16 @@ body.theme-dark .hd-hcard::after {
   --wb-season-art-live-p: var(--wb-season-art-winter-portrait, none);
 }
 
-/* 03 侧栏类头卡统一承接季节素材（2026-12-17 通用化，原试点 .as-headcard）——
- * 母题右上，左侧 2/3 文字安全区压纸面渐变罩，操作按钮区再加一层径向柔罩；
- * hero 主区头卡（data-layout="hero"）不在此列。 */
-.hd-hcard:not([data-layout="hero"]) {
+/* 头卡统一承接季节素材（2026-12-17，原试点 .as-headcard）：03 侧栏类 .hd-hcard（hero 除外）
+ * 与 01 通用头卡 .wb-hcard —— 母题右上，左侧 2/3 文字安全区压纸面渐变罩，操作按钮区再加一层径向柔罩。 */
+.hd-hcard:not([data-layout="hero"]),
+.wb-hcard {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
-.hd-hcard:not([data-layout="hero"])::before {
+.hd-hcard:not([data-layout="hero"])::before,
+.wb-hcard::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -4094,11 +4095,13 @@ body.theme-dark .hd-hcard::after {
   background-size: 100% 100%, 100% 100%, auto 118%;
   opacity: 0.86;
 }
-body.theme-dark .hd-hcard:not([data-layout="hero"])::before {
+body.theme-dark .hd-hcard:not([data-layout="hero"])::before,
+body.theme-dark .wb-hcard::before {
   opacity: 0.32;
 }
 @media (max-width: 768px) {
-  .hd-hcard:not([data-layout="hero"])::before {
+  .hd-hcard:not([data-layout="hero"])::before,
+  .wb-hcard::before {
     background-image:
       linear-gradient(
         to right,
@@ -4117,7 +4120,8 @@ body.theme-dark .hd-hcard:not([data-layout="hero"])::before {
  * 1) 头卡标题走自带宋体（WB Serif SC 600 15px）；
  * 2) 用 mountShell 的视图根（.view-content.vc-shell）加季节强调色外缘径向洗色，
  *    只透在卡片外侧留白与卡片间隙里，信息卡片保持中性纸面。 */
-.hd-hcard .hd-hcard-title {
+.hd-hcard .hd-hcard-title,
+.wb-hcard__title {
   font-family: var(--wb-f-serif);
   font-size: var(--wb-fs-15);
   font-weight: 600;
@@ -4133,4 +4137,44 @@ body.theme-dark .view-content.vc-shell {
   background-image:
     radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 18%, transparent) 0%, transparent 72%),
     radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%);
+}
+
+/* ===== 模态中性灰底（2026-12-17 · 设计基线 §4 / §5「模态中性灰」） =====
+ * 工具层（模态 / 设置 / 导出 / 确认）不跟季节装饰：统一中性灰，素材是 modal-neutral*.jpg
+ * （银灰到雾白渐层 + 右上极淡同心圆环刻度 + 底部细排版线），经 --wb-modal-art* 注入；
+ * 上面再压一层纸面半透明罩把素材洗到 ~15% 可见，保证任何模态正文对比度。变量缺失回退 none。 */
+.modal {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--wb-c-paper) 90%, transparent) 0%,
+      color-mix(in srgb, var(--wb-c-paper) 78%, transparent) 48%,
+      color-mix(in srgb, var(--wb-c-paper) 58%, transparent) 100%
+    ),
+    var(--wb-modal-art, none);
+  background-repeat: no-repeat;
+  background-position: center, right top;
+  background-size: 100% 100%, auto 120%;
+}
+body.theme-dark .modal {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--wb-c-paper) 92%, transparent) 0%,
+      color-mix(in srgb, var(--wb-c-paper) 84%, transparent) 48%,
+      color-mix(in srgb, var(--wb-c-paper) 70%, transparent) 100%
+    ),
+    var(--wb-modal-art, none);
+}
+@media (max-width: 768px) {
+  .modal {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--wb-c-paper) 92%, transparent) 0%,
+        color-mix(in srgb, var(--wb-c-paper) 84%, transparent) 50%,
+        color-mix(in srgb, var(--wb-c-paper) 72%, transparent) 100%
+      ),
+      var(--wb-modal-art-portrait, none);
+  }
 }
