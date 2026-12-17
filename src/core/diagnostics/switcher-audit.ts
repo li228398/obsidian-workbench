@@ -10,6 +10,7 @@
 
 import { Modal, Notice } from "obsidian";
 import type { App } from "obsidian";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 
 export interface LeafFact {
   readonly ctor: string;
@@ -234,6 +235,7 @@ export class DiagnosticReportModal extends Modal {
   }
 
   onOpen(): void {
+    applyModalLanguage(this, { size: "lg" });
     const { contentEl } = this;
     contentEl.createEl("h2", { text: this.titleText });
     const ta = contentEl.createEl("textarea");

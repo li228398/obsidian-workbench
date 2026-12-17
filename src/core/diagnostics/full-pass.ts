@@ -11,6 +11,7 @@
  */
 
 import { App, Modal, Notice, WorkspaceLeaf } from "obsidian";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 import { getRuntimeLog } from "../log/runtime-log.ts";
 import type { LogEntry } from "../log/runtime-log.ts";
 import { navIndex } from "../views/nav.ts";
@@ -398,6 +399,7 @@ export class FullDiagnosticModal extends Modal {
   }
 
   onOpen(): void {
+    applyModalLanguage(this, { size: "lg" });
     const { contentEl } = this;
     contentEl.createEl("h2", { text: "工作台 · 全量体检报告" });
     const summary = contentEl.createEl("p");

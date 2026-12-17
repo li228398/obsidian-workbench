@@ -192,6 +192,9 @@ export class ModalShell extends Modal {
 		// P0（2026-11-14）：唯一滚动落在 .vc-shell-body 或消费方自建的双栏，
 		// 外层 .modal-content 不能再 auto，否则内外两层都能滚、底栏位置会漂。
 		contentEl.style.setProperty("overflow", "hidden");
+		// P2-1（2026-12-17）：外层统一模态语言标记（圆角/描边/标题/底栏由 modal-language.css 一处定义）
+		this.modalEl.addClass("wb-modal");
+		if (opts.size) this.modalEl.dataset.wbModalSize = opts.size;
 
 		const shell = contentEl.createDiv({ cls: "vc-shell" });
 		shell.style.setProperty("display", "flex");

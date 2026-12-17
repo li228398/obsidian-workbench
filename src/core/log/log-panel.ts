@@ -12,6 +12,7 @@
  *   - 类名沿用 01 的 `vc-error-log-*` / `vc-elog-*`，样式零新增。
  */
 import { App, Modal, Notice, setIcon } from "obsidian";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 
 import {
   EMPTY_RANGE,
@@ -64,6 +65,7 @@ export class LogPanelModal extends Modal {
   onOpen(): void {
     this.modalEl.addClass("vc-modal-wide");
     this.modalEl.addClass("vc-error-log-modal");
+    applyModalLanguage(this, { size: "lg" });
     const content = this.contentEl;
     content.addClass("vc-error-log-panel");
     content.createEl("h2", { cls: "wb-log-title", text: "错误与运行日志" });

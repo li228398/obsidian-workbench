@@ -1,0 +1,86 @@
+/* 模态外壳统一语言（P2-1 · 2026-12-17）
+   所有挂 .wb-modal 的插件模态共用同一套外层骨架：圆角 12 / 发丝描边 / 纸底 / 统一内边距，
+   标题栏与底部动作行（右对齐、发丝分隔、按钮触控 ≥36），窄屏收进视口留安全边距。
+   只作用于 .modal.wb-modal 自身与直接语义区（.modal-title/.modal-content/.modal-button-container），
+   不覆盖各模态内部自定义结构；已有专属宽度/皮肤的模态（wb-nav-modal 等）不设 data-wb-modal-size。 */
+
+.modal.wb-modal {
+    box-sizing: border-box;
+    padding: var(--wb-sp-4);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-3);
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+    box-shadow: var(--wb-elev-2);
+    max-height: 86vh;
+    overflow: hidden;
+}
+
+.modal.wb-modal[data-wb-modal-size="sm"] {
+    width: min(420px, 92vw);
+}
+
+.modal.wb-modal[data-wb-modal-size="md"] {
+    width: min(560px, 92vw);
+}
+
+.modal.wb-modal[data-wb-modal-size="lg"] {
+    width: min(780px, 92vw);
+}
+
+.modal.wb-modal[data-wb-modal-size="xl"] {
+    width: min(960px, 92vw);
+}
+
+.modal.wb-modal .modal-title {
+    margin: 0;
+    padding: 0 var(--wb-sp-6) var(--wb-sp-3) 0;
+    font-size: var(--wb-fs-16);
+    font-weight: 600;
+    line-height: var(--wb-lh-tight);
+    color: var(--wb-c-ink);
+}
+
+.modal.wb-modal .modal-content {
+    padding: 0;
+    color: var(--wb-c-ink);
+}
+
+.modal.wb-modal .modal-button-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--wb-sp-2);
+    margin-top: var(--wb-sp-3);
+    padding-top: var(--wb-sp-3);
+    border-top: var(--wb-hair-1) solid var(--wb-c-line);
+}
+
+.modal.wb-modal .modal-button-container > button {
+    min-height: 36px;
+    padding: 0 var(--wb-sp-4);
+    border-radius: var(--wb-r-chip);
+    font-size: var(--wb-fs-13);
+}
+
+.modal.wb-modal button:focus-visible,
+.modal.wb-modal [tabindex]:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-2);
+}
+
+@media (max-width: 640px) {
+    .modal.wb-modal,
+    .modal.wb-modal[data-wb-modal-size] {
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+        max-height: 90vh;
+        padding: var(--wb-sp-3);
+    }
+
+    .modal.wb-modal .modal-button-container > button {
+        min-height: 40px;
+        flex: 1 1 auto;
+    }
+}
