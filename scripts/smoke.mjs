@@ -989,8 +989,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 35) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 35：编号五项 + 整理台一项 + 变更总览条十项 + 块操作七项 + 文件浏览器增强八项 + 大纲收录四项）`);
+    else if ((sec.items ?? []).length !== 48) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 48：编号五项 + 整理台一项 + 变更总览条十项 + 块操作七项 + 排版整理十三项 + 文件浏览器增强八项 + 大纲收录四项）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -1020,9 +1020,11 @@ async function main() {
       if (!groups.includes("变更总览条")) errors.push(`设置页没有「变更总览条」分组（实有：${groups.join(" / ")}）`);
       // M3-86：块操作七项必须有入口 —— 总开关默认关，没有这个分组就等于这个功能永远开不出来。
       if (!groups.includes("块操作")) errors.push(`设置页没有「块操作」分组（实有：${groups.join(" / ")}）`);
-      // 更硬的一条：渲染 changelog 区时真的 new 了 35 个 Setting（替身会 append，DOM 里也数得到）
+      // P3-3：排版整理规则组必须有入口 —— 否则用户无处配置自动整理
+      if (!groups.includes("排版整理")) errors.push(`设置页没有「排版整理」分组（实有：${groups.join(" / ")}）`);
+      // 更硬的一条：渲染 changelog 区时真的 new 了全部 Setting（替身会 append，DOM 里也数得到）
       const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-      if (settingsDrawn < 35) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 35）`);
+      if (settingsDrawn < 48) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 48）`);
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }

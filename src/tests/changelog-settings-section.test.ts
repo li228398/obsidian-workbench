@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，35 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7 + 文件浏览器增强 8 + 大纲收录 4），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，48 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7 + 排版整理 13 + 文件浏览器增强 8 + 大纲收录 4），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 35);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 48);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -361,4 +361,24 @@ test("M3-90 · STATE_FIELDS 里大纲收录四格都在（键 = 设置区键 + c
   }
   // 语义要点：改名合并窗口的 0 是有效值（关闭合并），fallback 必须是 120 而不是 0
   assert.equal(STATE_FIELDS.outlineCaptureRenameMergeSec.fallback, 120);
+});
+
+test("P3-3 · 排版整理设置区 13 项齐全，改设置后 host.settings.linter 立刻读到新值", async () => {
+  const lintItems = CHANGELOG_SETTINGS_SECTION.items.filter((it) => it.group === "排版整理");
+  assert.equal(lintItems.length, 13);
+  const store = makeStore();
+  const host = makeHost({ linter: { enabled: false, autoMode: "exit", writeModified: true, writeCreated: true, propName: "修改", createdPropName: "创建", blankAfterFrontmatter: true, blankBeforeHeading: true, blankAfterHeading: true, collapseBlankLines: true, trailingNewline: true, trimTrailingSpaces: true, collapseSpaces: true } });
+  bindSettingsProjection(host, makeCtx(store));
+  assert.equal(host.settings.linter.enabled, false, "总开关默认关");
+  await store.set("changelog", "linter-enabled", true);
+  await store.set("changelog", "linter-auto-mode", "save");
+  await store.set("changelog", "linter-prop-name", "updated");
+  await store.set("changelog", "linter-collapse-blank-lines", false);
+  assert.equal(host.settings.linter.enabled, true);
+  assert.equal(host.settings.linter.autoMode, "save");
+  assert.equal(host.settings.linter.propName, "updated");
+  assert.equal(host.settings.linter.collapseBlankLines, false);
+  // 空属性名回落到默认，避免把属性写进空键
+  await store.set("changelog", "linter-prop-name", "   ");
+  assert.equal(host.settings.linter.propName, "修改");
 });

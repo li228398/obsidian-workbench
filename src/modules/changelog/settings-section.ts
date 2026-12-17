@@ -18,6 +18,7 @@ import type {
   ChangeRulerSettingsFields,
 } from "./ports/01/settings.ts";
 import { DEFAULT_NUMBERING_CONFIG } from "./ports/01/core/auto-number.ts";
+import { DEFAULT_LINT_SETTINGS } from "./ports/01/settings.ts";
 import type { LegacyChangelogHost } from "./host/types.ts";
 
 /**
@@ -279,6 +280,115 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       group: "块操作",
       desc: "多块删除与单块删除都会先问一次。默认开 —— 关掉后删错了只能靠 Ctrl/Cmd+Z。",
       default: true,
+    },
+    // ── P3-3 走查补齐（2026-12-17）：排版整理规则组 —— 以前只藏在旧设置页，合一后无处可配 ──
+    {
+      key: "linter-enabled",
+      label: "排版整理 · 自动运行",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "总开关：开启后按下方触发时机自动整理；关闭时仍可用命令「排版整理当前笔记」手动跑。默认关。",
+      default: false,
+    },
+    {
+      key: "linter-auto-mode",
+      label: "自动整理触发时机",
+      kind: "dropdown",
+      group: "排版整理",
+      desc: "save = 每次保存即整理；exit = 离开且这篇被编辑过时才整理（默认，少打断打字）。",
+      default: "exit",
+      options: [
+        { value: "exit", label: "离开笔记时（默认）" },
+        { value: "save", label: "每次保存时" },
+      ],
+    },
+    {
+      key: "linter-blank-after-frontmatter",
+      label: "属性块后补空行",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "`---` 属性块与正文 / 第一个标题之间保留一个空行。",
+      default: true,
+    },
+    {
+      key: "linter-blank-before-heading",
+      label: "标题前补空行",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "正文与下一个标题之间补一个空行。",
+      default: true,
+    },
+    {
+      key: "linter-blank-after-heading",
+      label: "标题后补空行",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "标题与正文之间补一个空行。",
+      default: true,
+    },
+    {
+      key: "linter-collapse-blank-lines",
+      label: "合并连续空行",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "两个及以上连续空行压成一个。",
+      default: true,
+    },
+    {
+      key: "linter-trailing-newline",
+      label: "规整文末换行",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "文末保证有且仅有一个换行。",
+      default: true,
+    },
+    {
+      key: "linter-trim-trailing-spaces",
+      label: "删除行尾空格",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "清掉每行末尾多余的空格与制表符。",
+      default: true,
+    },
+    {
+      key: "linter-collapse-spaces",
+      label: "合并连续空格",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "把正文里连续的多个半角空格合并成一个。",
+      default: true,
+    },
+    {
+      key: "linter-write-modified",
+      label: "写入修改时间属性",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "把文件修改时间写进 frontmatter 属性（仅缺失时写入，不覆盖已有值）。",
+      default: true,
+    },
+    {
+      key: "linter-prop-name",
+      label: "修改时间属性名",
+      kind: "text",
+      group: "排版整理",
+      desc: "默认「修改」。若同时装了官方 Linter，建议改成不同的属性名避免打架。",
+      default: DEFAULT_LINT_SETTINGS.propName,
+    },
+    {
+      key: "linter-write-created",
+      label: "写入创建时间属性",
+      kind: "toggle",
+      group: "排版整理",
+      desc: "把文件创建时间写进 frontmatter 属性（仅缺失时写入）。",
+      default: true,
+    },
+    {
+      key: "linter-created-prop-name",
+      label: "创建时间属性名",
+      kind: "text",
+      group: "排版整理",
+      desc: "默认「创建」。",
+      default: DEFAULT_LINT_SETTINGS.createdPropName,
     },
     // ── M3-89：文件浏览器增强（旧设置页「📂 文件浏览器增强」组，`settings.ts:1998-2135`）──
     // 这一组之前**整组没有入口**：总开关默认 true 但 STATE_FIELDS 里没有，启动判空即不启用；
@@ -570,6 +680,42 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
       },
     });
   }
+
+  /**
+   * 排版整理（P3-3 走查补齐）：`LinterManager` 每轮调度都读整份 `plugin.settings.linter`，
+   * 原先只有旧设置页能改，合一后没有入口 —— 这里把设置区的 13 个键读时现算合成同一对象，
+   * 其余字段（dateFormat/extraProps/ignoreFolders 等）沿用状态桶里的原值，不丢老配置。
+   */
+  const linterBase = host.settings.linter ?? { ...DEFAULT_LINT_SETTINGS };
+  const linterBool = (key: string, fallback: boolean): boolean => blockRead(key, fallback) !== false;
+  Object.defineProperty(host.settings, "linter", {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const propName = String(blockRead("linter-prop-name", linterBase.propName || "修改")).trim();
+      const createdPropName = String(blockRead("linter-created-prop-name", linterBase.createdPropName || "创建")).trim();
+      const autoMode = blockRead("linter-auto-mode", linterBase.autoMode === "save" ? "save" : "exit");
+      return {
+        ...linterBase,
+        enabled: blockRead("linter-enabled", linterBase.enabled === true) === true,
+        autoMode: autoMode === "save" ? "save" : "exit",
+        writeModified: linterBool("linter-write-modified", linterBase.writeModified),
+        writeCreated: linterBool("linter-write-created", linterBase.writeCreated),
+        propName: propName || linterBase.propName || "修改",
+        createdPropName: createdPropName || linterBase.createdPropName || "创建",
+        blankAfterFrontmatter: linterBool("linter-blank-after-frontmatter", linterBase.blankAfterFrontmatter),
+        blankBeforeHeading: linterBool("linter-blank-before-heading", linterBase.blankBeforeHeading),
+        blankAfterHeading: linterBool("linter-blank-after-heading", linterBase.blankAfterHeading),
+        collapseBlankLines: linterBool("linter-collapse-blank-lines", linterBase.collapseBlankLines),
+        trailingNewline: linterBool("linter-trailing-newline", linterBase.trailingNewline),
+        trimTrailingSpaces: linterBool("linter-trim-trailing-spaces", linterBase.trimTrailingSpaces),
+        collapseSpaces: linterBool("linter-collapse-spaces", linterBase.collapseSpaces),
+      };
+    },
+    set() {
+      /* no-op：设置区是唯一写入点 */
+    },
+  });
 
   /**
    * 文件浏览器增强（M3-89）：八个键读时现算。

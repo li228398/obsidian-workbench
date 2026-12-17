@@ -87,7 +87,18 @@ export class LinterModal extends ModalShell {
 		const setBtn = foot.createEl("button", { text: "规则设置", cls: "vc-rp-shelf-btn" });
 		setBtn.addEventListener("click", () => {
 			this.close();
-			this.plugin.openSettingsTab("linter");
+			// P3-3：旧件走 plugin.openSettingsTab("linter")，合一后没有这个方法（点了直接抛错）。
+			// 改为打开统一设置页并定位到工作台插件页；环境不支持时给可操作提示。
+			const setting = (this.app as unknown as {
+				setting?: { open?: () => void; openTabById?: (id: string) => void };
+			}).setting;
+			const pluginId = (this.plugin as unknown as { manifest?: { id?: string } }).manifest?.id;
+			if (setting?.open && setting.openTabById && pluginId) {
+				setting.open();
+				setting.openTabById(pluginId);
+			} else {
+				new Notice("请到 设置 → 工作台 → 仓库变动（01） → 排版整理 调整规则");
+			}
 		});
 		this.batchBtn = foot.createEl("button", { text: "修复全部", cls: "mod-cta" });
 		this.batchBtn.addEventListener("click", () => void this.fixAll());
