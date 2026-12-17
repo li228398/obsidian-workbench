@@ -201,10 +201,13 @@ export class ContinuousScrollView extends WorkbenchView {
   }
 
   async onOpen(): Promise<void> {
-    await super.onOpen();
+    // 先订阅再 renderView（super.onOpen）：避免「首屏取数完成 → 后端/事件刚好到达 → 还没订阅」漏刷新
     this.off = this.deps.events.on("file-changed", (event) => {
-      if (event.kind === "modify" || event.kind === "create" || event.kind === "delete") this.scheduleLoad();
+      if (event.path === "" || event.kind === "modify" || event.kind === "create" || event.kind === "delete") {
+        this.scheduleLoad();
+      }
     });
+    await super.onOpen();
     this.registerDomEvent(this.contentEl, "scroll", () => this.scheduleActiveUpdate(), { passive: true });
     this.registerDomEvent(document, "keydown", (evt) => this.onWindowKeydown(evt));
     this.registerDomEvent(window, "resize", () => {

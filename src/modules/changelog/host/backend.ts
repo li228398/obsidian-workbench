@@ -35,6 +35,7 @@ export function attachChangelogBackend(
   app: App,
   registerVaultEvent: (name: string, handler: (...args: unknown[]) => unknown) => () => void,
   onFirstReady: () => void,
+  onDataChanged?: () => void,
 ): ChangelogBackendApi {
   /**
    * 策略解析走旧函数，但**只判 snapshot**：git 后端没搬。
@@ -51,6 +52,9 @@ export function attachChangelogBackend(
   const snapshot = new SnapshotBackend(app, host.settings as unknown as VaultChangelogSettings);
   const refresh = (): void => {
     (host.store as unknown as { refresh?: () => void }).refresh?.();
+    // 冷启动竞态（2026-12-17 真机）：视图先打开时快照索引还没就绪，读到 0 条；
+    // 索引加载完/自愈后必须通知视图重新取数，否则停在「本月还没有变动」直到手动刷新。
+    onDataChanged?.();
   };
   snapshot.onHealed = refresh;
 

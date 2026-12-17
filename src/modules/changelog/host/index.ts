@@ -248,6 +248,11 @@ export function createLegacyChangelogHost(
       /* 基线就绪后的动作：旧代码在这里 store.refresh() + updateStatusBar()。refresh 已由 refresh() 做过，
          状态栏项在合一里由 02 侧统一管，01 不另立一个。 */
     },
+    () => {
+      /* 后端就绪/自愈后敲一下视图：复用 file-changed 通道（path 为空 = 全局刷新提示），
+         让冷启动时先打开的变动长卷/看板重新取数，不再停在「0 条」空态。 */
+      ctx.events.emit({ type: "file-changed", path: "", kind: "modify" });
+    },
   );
   host.changeSource = backendApi.changeSource;
   host.snapshot = backendApi.snapshot;

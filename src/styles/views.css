@@ -867,20 +867,21 @@
   background-color: color-mix(in srgb, var(--wb-c-danger) 9%, transparent);
 }
 
-/* 双通道：斜纹底纹（色弱也分得清增删） */
+/* 双通道：斜纹底纹（色弱也分得清增删）
+   2026-12-17 真机：13% / 9px 密斜纹铺满长文件时偏吵，压低到 7% 并拉宽节距，保留辨识但退到背景层。 */
 .wb-cs__diff-row[data-diff="add"] {
   background-image: repeating-linear-gradient(
     -45deg,
-    transparent 0 8px,
-    color-mix(in srgb, var(--wb-c-success) 13%, transparent) 8px 9px
+    transparent 0 11px,
+    color-mix(in srgb, var(--wb-c-success) 7%, transparent) 11px 12px
   );
 }
 
 .wb-cs__diff-row[data-diff="del"] {
   background-image: repeating-linear-gradient(
     -45deg,
-    transparent 0 8px,
-    color-mix(in srgb, var(--wb-c-danger) 13%, transparent) 8px 9px
+    transparent 0 11px,
+    color-mix(in srgb, var(--wb-c-danger) 7%, transparent) 11px 12px
   );
 }
 
