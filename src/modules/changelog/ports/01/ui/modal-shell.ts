@@ -3,6 +3,7 @@
 // 本环境下自定义 .vc-* 类 CSS 常被主题静默压制，故视觉以 element.style 内联兜底为准，styles.css 仅补充降级。
 
 import { Modal, setIcon } from "obsidian";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
 /** 子卡片选项：标题、可选图标、可选选中态、可选角标。 */
 export interface ShellCardOptions {
@@ -193,8 +194,8 @@ export class ModalShell extends Modal {
 		// 外层 .modal-content 不能再 auto，否则内外两层都能滚、底栏位置会漂。
 		contentEl.style.setProperty("overflow", "hidden");
 		// P2-1（2026-12-17）：外层统一模态语言标记（圆角/描边/标题/底栏由 modal-language.css 一处定义）
-		this.modalEl.addClass("wb-modal");
-		if (opts.size) this.modalEl.dataset.wbModalSize = opts.size;
+		// P2-2：走统一入口，连同 dialog 语义与关闭后焦点归还一起生效
+		applyModalLanguage(this, opts.size ? { size: opts.size } : {});
 
 		const shell = contentEl.createDiv({ cls: "vc-shell" });
 		shell.style.setProperty("display", "flex");

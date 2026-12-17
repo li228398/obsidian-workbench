@@ -2381,11 +2381,14 @@ async function main() {
     await settle(250); // onOpen 可能 async（大纲选择面板要 mount），给足落定时间
     const afterN = window.document.body.querySelectorAll(".modal-container").length;
     const opened = afterN > beforeN;
+    // P2-1/P2-2：开出的模态必须带统一语言标记与 dialog 语义
+    const modalNode = opened ? window.document.body.querySelector(".wb-modal") : null;
+    const langOk = !!modalNode && modalNode.getAttribute("role") === "dialog" && modalNode.getAttribute("aria-modal") === "true";
     const clean = errors.length === before;
     const said = notices.slice(noticesBefore).map((n) => n.message).join("；");
-    const status = ran && opened && clean ? "✅ 已开出" : !ran ? "❌ 命令未执行" : !opened ? `❌ 命令跑了但模态没开${said ? `（提示：${said}）` : ""}` : "❌ 开模态抛异常";
+    const status = ran && opened && clean && langOk ? "✅ 已开出" : !ran ? "❌ 命令未执行" : !opened ? `❌ 命令跑了但模态没开${said ? `（提示：${said}）` : ""}` : !langOk ? "❌ 未挂 wb-modal/dialog 语义" : "❌ 开模态抛异常";
     modalProbe.push(`${label}：${status}`);
-    if (!(ran && opened && clean)) failedModal = true;
+    if (!(ran && opened && clean && langOk)) failedModal = true;
     // 收掉本次开出的模态，别污染后面的探针
     window.document.body.querySelectorAll(".modal-container").forEach((el) => el.remove());
   };

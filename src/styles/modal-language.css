@@ -44,6 +44,8 @@
 .modal.wb-modal .modal-content {
     padding: 0;
     color: var(--wb-c-ink);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .modal.wb-modal .modal-button-container {
