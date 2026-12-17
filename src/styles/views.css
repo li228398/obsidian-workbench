@@ -20,12 +20,65 @@
 }
 
 .wb-view__head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--wb-sp-3);
-  padding-bottom: var(--wb-sp-2);
-  border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+  padding: var(--wb-sp-3) var(--wb-sp-3);
+  border: var(--wb-hair-1) solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+}
+
+/* 基座头卡承接季节素材：母题右上，左侧 2/3 文字安全区压纸面罩，操作区径向柔罩 */
+.wb-view__head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(
+      130px 46px at 86% 16%,
+      var(--wb-c-surface) 0%,
+      color-mix(in srgb, var(--wb-c-surface) 72%, transparent) 55%,
+      transparent 100%
+    ),
+    linear-gradient(
+      to right,
+      var(--wb-c-surface) 0%,
+      color-mix(in srgb, var(--wb-c-surface) 82%, transparent) 40%,
+      transparent 80%
+    ),
+    var(--wb-season-art-live, none);
+  background-repeat: no-repeat;
+  background-position: center, center, right top;
+  background-size: 100% 100%, 100% 100%, auto 118%;
+  opacity: 0.86;
+}
+
+body.theme-dark .wb-view__head::before {
+  opacity: 0.32;
+}
+
+@media (max-width: 768px) {
+  .wb-view__head::before {
+    background-image:
+      linear-gradient(
+        to right,
+        var(--wb-c-surface) 0%,
+        color-mix(in srgb, var(--wb-c-surface) 84%, transparent) 42%,
+        transparent 84%
+      ),
+      var(--wb-season-art-live-p, none);
+    background-position: center, right top;
+    background-size: 100% 100%, cover;
+    opacity: 0.8;
+  }
 }
 
 .wb-view__head-main {
@@ -34,9 +87,11 @@
 
 .wb-view__title {
   margin: 0;
-  font-size: var(--wb-fs-16);
+  font-family: var(--wb-f-serif);
+  font-size: var(--wb-fs-15);
   line-height: var(--wb-lh-tight);
   font-weight: 600;
+  letter-spacing: 0.3px;
   color: var(--wb-c-ink);
 }
 
@@ -55,7 +110,7 @@
 .wb-view__body {
   display: flex;
   flex-direction: column;
-  gap: var(--wb-sp-2);
+  gap: var(--wb-sp-3);
 }
 
 .wb-view__empty {
@@ -82,7 +137,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--wb-sp-4);
-  padding: var(--wb-sp-3) 0;
+  padding: var(--wb-sp-3) var(--wb-sp-2);
   border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
 }
 
@@ -94,7 +149,8 @@
 }
 
 .wb-stats__value {
-  font-size: var(--wb-fs-20);
+  font-family: var(--wb-f-mono);
+  font-size: var(--wb-fs-18);
   line-height: var(--wb-lh-tight);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -112,8 +168,8 @@
 }
 
 .wb-section__title {
-  margin-top: var(--wb-sp-3);
-  font-size: var(--wb-fs-12);
+  margin: var(--wb-sp-3) 0 var(--wb-sp-2);
+  font-size: var(--wb-fs-13);
   font-weight: 600;
   color: var(--wb-c-ink-2);
 }
@@ -128,13 +184,14 @@
   text-align: left;
   font-weight: 500;
   color: var(--wb-c-ink-3);
-  padding: var(--wb-sp-1) var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-2);
   border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
 }
 
 .wb-table td {
-  padding: var(--wb-sp-1) var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-2);
   border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+  font-family: var(--wb-f-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -143,7 +200,7 @@
   padding-left: var(--wb-sp-4);
   display: flex;
   flex-direction: column;
-  gap: var(--wb-hair-2);
+  gap: var(--wb-sp-2);
 }
 
 .wb-list__item {
@@ -152,6 +209,7 @@
   gap: var(--wb-sp-2);
   align-items: baseline;
   font-size: var(--wb-fs-13);
+  padding: var(--wb-sp-1) 0;
 }
 
 .wb-list__main {
@@ -160,6 +218,7 @@
 }
 
 .wb-list__meta {
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-11);
   color: var(--wb-c-ink-3);
   font-variant-numeric: tabular-nums;
@@ -4176,5 +4235,113 @@ body.theme-dark .modal {
         color-mix(in srgb, var(--wb-c-paper) 72%, transparent) 100%
       ),
       var(--wb-modal-art-portrait, none);
+  }
+}
+
+/* ===== 设置页布局（2026-12-17 · 豆包工作 · 设计基线 §1 栅格 / §6.2 呼吸感） =====
+ * 左侧分组导航 + 右侧内容；分组标题与设置行按 8px 主步长留距，名称与说明分开一档。
+ * 控件本体仍走 Obsidian Setting，只调间距、字号、底色，不新增状态类。 */
+.wb-settings {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wb-sp-4);
+  padding: var(--wb-sp-4);
+}
+
+.wb-settings-nav {
+  flex: 0 0 176px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+}
+
+.wb-settings-nav-item {
+  text-align: left;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-13);
+  cursor: pointer;
+}
+
+.wb-settings-nav-item:hover {
+  background: var(--wb-c-surface);
+}
+
+.wb-settings-nav-item.is-active {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+  font-weight: 600;
+}
+
+.wb-settings-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-3);
+}
+
+.wb-settings-head h3 {
+  margin: 0 0 var(--wb-hair-2);
+  font-family: var(--wb-f-serif);
+  font-size: var(--wb-fs-16);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.wb-settings-desc {
+  margin: 0;
+  font-size: var(--wb-fs-12);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-settings-group {
+  margin-top: var(--wb-sp-3);
+  margin-bottom: var(--wb-hair-2);
+  font-size: var(--wb-fs-11);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-settings .wb-setting {
+  padding: var(--wb-sp-3) var(--wb-sp-2);
+  border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+  gap: var(--wb-sp-3);
+  align-items: flex-start;
+}
+
+.wb-settings .wb-setting .setting-item-info {
+  gap: var(--wb-hair-2);
+}
+
+.wb-settings .wb-setting .setting-item-name {
+  font-size: var(--wb-fs-13);
+  color: var(--wb-c-ink);
+}
+
+.wb-settings .wb-setting .setting-item-description {
+  margin-top: var(--wb-hair-2);
+  font-size: var(--wb-fs-11);
+  color: var(--wb-c-ink-3);
+}
+
+.wb-settings .wb-setting .setting-item-control {
+  gap: var(--wb-sp-2);
+}
+
+@media (max-width: 768px) {
+  .wb-settings {
+    flex-direction: column;
+    gap: var(--wb-sp-3);
+    padding: var(--wb-sp-3);
+  }
+  .wb-settings-nav {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 }
