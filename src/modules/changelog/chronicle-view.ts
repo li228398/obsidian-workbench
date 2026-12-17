@@ -1,16 +1,15 @@
-// 编年史独立视图（v6 设计系统首个产品级样板）
+// 编年史独立视图（v6 设计系统首个产品级样板 · P1-1b 加厚）
 //
-// 定位：把「事实账本 chronicle → 纯函数 chronicle-story → 叙事面板」这条已存在的能力，
-// 从"嵌在变动日历里的一块面板"提升为独立视图，承载知识生长史。
-// 本视图不造新算法：取数与聚合全部复用现成且有单测的模块，只重写渲染层（卡片化 + 新设计语言）。
+// 定位：把「事实账本 chronicle → 纯函数 chronicle-story/chronicle-view-core → 叙事面板」
+// 这条能力，做成可读、可点、可回溯的知识生长史，而不是只有一排圆点的 demo。
 //
 // 工程纪律（样板即标尺）：
-//   - 骨架复用 .wb-view / .wb-stats，本视图私有样式统一在 .wb-chronicle 命名空间；
-//   - 颜色/状态一律走 data-* 变体，不写颜色类；0 内联样式、0 !important；
-//   - 数据驱动的动态位置/宽度通过 CSS 变量（--p / --pct）传入，样式仍归 CSS；
-//   - 工具行收敛为单行：搜索框占满 + 单个漏斗筛选，排序/分组/范围全进菜单，窄屏不换行。
+//   - 骨架复用 .wb-view，本视图私有样式统一在 .wb-chronicle 命名空间；
+//   - 颜色/状态一律走 data-* 变体，0 内联样式色值、0 !important；
+//   - 数据驱动的动态位置/比例通过 CSS 变量（--p / --pct）传入；
+//   - 工具行收敛为单行：搜索框占满 + 单个漏斗筛选，移动端不换行。
 
-import { ItemView, setIcon, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, setIcon, TFile, type WorkspaceLeaf } from "obsidian";
 import { chronicle, type ChronicleRecord } from "./ports/01/core/chronicle";
 import {
   computeConcentration,
@@ -23,6 +22,18 @@ import {
   type Concentration,
   type Freshness,
 } from "./ports/01/core/chronicle-story";
+import {
+  beatMonth,
+  beatRecords,
+  describeRecord,
+  monthPulses,
+  peakHour,
+  recentRecords,
+  recordIcon,
+  relativeTime,
+  shortPath,
+  topFiles,
+} from "./chronicle-view-core";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu";
 import { mountHeadCard } from "../../core/ui/head-card.ts";
 
@@ -51,14 +62,15 @@ function beatKey(beat: Beat): string {
   return beat.dayKey ?? beat.monthKey ?? String(beat.at);
 }
 
-/** 视图内交互状态：搜索词 + 节拍类型筛选（空集合 = 全部）。 */
+/** 视图内交互状态：搜索词 + 节拍类型筛选（空集合 = 全部）+ 月份聚焦。 */
 interface ChronicleState {
   query: string;
   beatKinds: ReadonlySet<BeatKind>;
+  focusMonth: string | null;
 }
 
 export default class ChronicleView extends ItemView {
-  private state: ChronicleState = { query: "", beatKinds: new Set() };
+  private state: ChronicleState = { query: "", beatKinds: new Set(), focusMonth: null };
   private refreshTimer: number | null = null;
   /** 当前展开详情的节拍标识，用于再次点击收起。 */
   private expandedKey: string | null = null;
@@ -112,6 +124,10 @@ export default class ChronicleView extends ItemView {
     const records = await chronicle.getAll();
     if (seq !== this.renderSeq) return;
 
+    const scroller = this.contentEl.closest<HTMLElement>(".workspace-leaf-content") ?? null;
+    const scrollEl = scroller?.querySelector<HTMLElement>(".view-content") ?? null;
+    const scrollTop = scrollEl ? scrollEl.scrollTop : 0;
+
     const root = this.contentEl;
     root.empty();
     root.addClass("wb-view");
@@ -122,22 +138,27 @@ export default class ChronicleView extends ItemView {
       return;
     }
 
-    const beats = this.applyState(detectBeats(records));
+    const allBeats = detectBeats(records);
+    const beats = this.applyState(allBeats);
     const concentration = computeConcentration(records);
     const freshness = computeFreshness(records);
+    const pulses = monthPulses(records);
 
-    this.renderHeadCard(root, records);
+    this.renderHeadCard(root, records, concentration, freshness);
     this.renderToolbar(root);
-    this.renderTimelineCard(root, beats);
-    this.renderConcentrationCard(root, concentration);
-    this.renderFreshnessCard(root, freshness);
+    this.renderTimelineCard(root, beats, records);
+    this.renderGrid(root, pulses, concentration, freshness, records);
     this.renderFoot(root, records);
+
+    if (scrollEl && scrollTop > 0) scrollEl.scrollTop = scrollTop;
   }
 
   private applyState(beats: Beat[]): Beat[] {
     const q = this.state.query.trim().toLowerCase();
+    const month = this.state.focusMonth;
     return beats.filter((b) => {
       if (this.state.beatKinds.size > 0 && !this.state.beatKinds.has(b.kind)) return false;
+      if (month && beatMonth(b) !== month) return false;
       if (!q) return true;
       return (
         b.sentence.toLowerCase().includes(q) ||
@@ -149,16 +170,29 @@ export default class ChronicleView extends ItemView {
 
   // ── 头部卡（概览指标与动作合并一张卡，复用通用头部卡材质）──────
 
-  private renderHeadCard(root: HTMLElement, records: ChronicleRecord[]): void {
+  private renderHeadCard(
+    root: HTMLElement,
+    records: ChronicleRecord[],
+    concentration: Concentration,
+    freshness: Freshness,
+  ): void {
     const monthCount = new Set(records.map((r) => monthKeyOf(r.t))).size;
     const first = dayKeyOf(records[0].t);
     const last = dayKeyOf(records[records.length - 1].t);
     const activeDays = new Set(records.map((r) => dayKeyOf(r.t))).size;
     const files = new Set(records.filter((r) => r.p).map((r) => r.p)).size;
+    const peak = peakHour(records);
+
+    const subtitleParts = [
+      `${first} 起 · 共 ${records.length} 条事实 · 覆盖 ${monthCount} 个月 · 截至 ${last}`,
+      `前 ${concentration.topPct}% 文件占 ${Math.round(concentration.topShare * 100)}% 改动`,
+      TREND_META[freshness.trend],
+    ];
+    if (peak) subtitleParts.push(`写作高峰 ${String(peak.hour).padStart(2, "0")}:00–${String((peak.hour + 1) % 24).padStart(2, "0")}:00`);
 
     const head = mountHeadCard(root, {
       title: "知识生长史",
-      subtitle: `${first} 起 · 共 ${records.length} 条事实 · 覆盖 ${monthCount} 个月 · 截至 ${last}`,
+      subtitle: subtitleParts.join(" · "),
       stats: [
         { label: "事实总数", value: String(records.length) },
         { label: "活跃天数", value: String(activeDays) },
@@ -202,6 +236,7 @@ export default class ChronicleView extends ItemView {
     });
 
     const filter = this.createIconButton(bar, "sliders-horizontal", "筛选节拍类型");
+    filter.setAttribute("data-active", this.state.beatKinds.size > 0 || this.state.focusMonth ? "true" : "false");
     filter.setAttribute("aria-haspopup", "menu");
     filter.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -213,13 +248,13 @@ export default class ChronicleView extends ItemView {
         checked: this.state.beatKinds.has(kind),
         onClick: () => this.toggleBeatKind(kind),
       }));
-      if (this.state.beatKinds.size > 0) {
+      if (this.state.beatKinds.size > 0 || this.state.focusMonth) {
         items.push({
-          label: "清除筛选",
+          label: this.state.focusMonth ? `清除筛选（含 ${this.state.focusMonth}）` : "清除筛选",
           icon: "x",
           group: "reset",
           onClick: () => {
-            this.state = { ...this.state, beatKinds: new Set() };
+            this.state = { ...this.state, beatKinds: new Set(), focusMonth: null };
             void this.render();
           },
         });
@@ -251,16 +286,39 @@ export default class ChronicleView extends ItemView {
     void this.render();
   }
 
-  // ── 卡① 史记时间轴 ───────────────────────────────────────────
+  private toggleFocusMonth(month: string): void {
+    this.state = {
+      ...this.state,
+      focusMonth: this.state.focusMonth === month ? null : month,
+    };
+    void this.render();
+  }
 
-  private renderTimelineCard(root: HTMLElement, beats: Beat[]): void {
+  // ── 卡① 史记时间轴 V2（轴 + 常驻节拍事件列表 + 展开关联记录）─────
+
+  private renderTimelineCard(root: HTMLElement, beats: Beat[], records: ChronicleRecord[]): void {
     const card = root.createDiv({ cls: "wb-chronicle__card" });
     const head = card.createDiv({ cls: "wb-chronicle__card-head" });
     head.createDiv({ cls: "wb-chronicle__card-title", text: "史记时间轴" });
-    head.createDiv({ cls: "wb-chronicle__card-meta", text: `${beats.length} 个节拍` });
+    const meta = head.createDiv({ cls: "wb-chronicle__card-meta" });
+    const focused = this.state.focusMonth;
+    if (focused) {
+      meta.appendText(`${focused} · ${beats.length} 个节拍 `);
+      const clear = meta.createEl("button", {
+        cls: "wb-chronicle__text-btn",
+        attr: { type: "button", "aria-label": "清除月份筛选", title: "清除月份筛选" },
+      });
+      clear.textContent = "清除";
+      clear.addEventListener("click", () => this.toggleFocusMonth(focused));
+    } else {
+      meta.textContent = `${beats.length} 个节拍`;
+    }
 
     if (beats.length === 0) {
-      card.createDiv({ cls: "wb-chronicle__card-empty", text: "没有符合当前搜索与筛选的节拍。" });
+      card.createDiv({
+        cls: "wb-chronicle__card-empty",
+        text: "没有符合当前搜索与筛选的节拍，试试清除月份或节拍类型筛选。",
+      });
       return;
     }
 
@@ -269,13 +327,13 @@ export default class ChronicleView extends ItemView {
     const total = beats.length;
     beats.forEach((beat, i) => {
       const key = beatKey(beat);
-      const dot = axis.createSpan({ cls: "wb-chronicle__dot" });
+      const dot = axis.createEl("button", { cls: "wb-chronicle__dot", attr: { type: "button" } });
       dot.setAttr("data-kind", beat.kind);
+      dot.setAttr("data-active", this.expandedKey === key ? "true" : "false");
       dot.setAttr("data-key", key);
       dot.style.setProperty("--p", total <= 1 ? "50" : String((i / (total - 1)) * 100));
-      dot.setAttribute("role", "button");
-      dot.setAttribute("tabindex", "0");
       dot.setAttribute("aria-label", `${beat.label} · ${beat.sentence}`);
+      dot.setAttribute("title", `${beat.label} · ${beat.sentence}`);
       setIcon(dot, BEAT_KIND_META[beat.kind].icon);
       dot.addEventListener("click", () => {
         this.expandedKey = this.expandedKey === key ? null : key;
@@ -283,16 +341,42 @@ export default class ChronicleView extends ItemView {
       });
     });
 
-    if (this.expandedKey) {
-      const beat = beats.find((b) => beatKey(b) === this.expandedKey);
-      if (beat) {
-        const detail = card.createDiv({ cls: "wb-chronicle__beat-detail" });
+    const list = card.createDiv({ cls: "wb-chronicle__beats" });
+    for (const beat of beats) {
+      const key = beatKey(beat);
+      const expanded = this.expandedKey === key;
+      const row = list.createDiv({ cls: "wb-chronicle__beat", attr: { "data-kind": beat.kind, "data-expanded": expanded ? "true" : "false" } });
+      const trigger = row.createEl("button", {
+        cls: "wb-chronicle__beat-trigger",
+        attr: { type: "button", "aria-expanded": expanded ? "true" : "false" },
+      });
+      const badge = trigger.createSpan({ cls: "wb-chronicle__beat-badge" });
+      badge.setAttr("data-kind", beat.kind);
+      setIcon(badge, BEAT_KIND_META[beat.kind].icon);
+      const body = trigger.createSpan({ cls: "wb-chronicle__beat-body" });
+      const top = body.createSpan({ cls: "wb-chronicle__beat-top" });
+      top.createSpan({ cls: "wb-chronicle__beat-label", text: beat.label });
+      top.createSpan({ cls: "wb-chronicle__beat-kind", text: BEAT_KIND_META[beat.kind].label });
+      body.createSpan({ cls: "wb-chronicle__beat-sentence", text: beat.sentence });
+      const tail = trigger.createSpan({ cls: "wb-chronicle__beat-tail" });
+      tail.createSpan({ cls: "wb-chronicle__beat-count", text: `${beat.count} 条` });
+      const chev = tail.createSpan({ cls: "wb-chronicle__beat-chev" });
+      setIcon(chev, expanded ? "chevron-up" : "chevron-down");
+      trigger.addEventListener("click", () => {
+        this.expandedKey = expanded ? null : key;
+        void this.render();
+      });
+
+      if (expanded) {
+        const detail = list.createDiv({ cls: "wb-chronicle__beat-detail" });
         detail.setAttr("data-kind", beat.kind);
-        detail.createDiv({
-          cls: "wb-chronicle__beat-detail-head",
-          text: `${beat.label} · ${beatKey(beat)}`,
-        });
-        detail.createDiv({ cls: "wb-chronicle__beat-detail-body", text: beat.sentence });
+        const related = beatRecords(beat, records);
+        if (related.length === 0) {
+          detail.createDiv({ cls: "wb-chronicle__beat-detail-empty", text: "该节拍没有可展开的明细记录。" });
+        } else {
+          detail.createDiv({ cls: "wb-chronicle__beat-detail-head", text: `${beat.label} 期间的相关事实（${related.length} 条）` });
+          this.renderRecordList(detail, related);
+        }
       }
     }
 
@@ -306,9 +390,100 @@ export default class ChronicleView extends ItemView {
     });
   }
 
-  // ── 卡② 改动集中度 ───────────────────────────────────────────
+  /** 记录列表：图标 + 描述 + 短路径 + 时间，点击打开对应文件。 */
+  private renderRecordList(parent: HTMLElement, list: ChronicleRecord[]): void {
+    const wrap = parent.createDiv({ cls: "wb-chronicle__recs" });
+    for (const r of list) {
+      const path = r.k === "file.ren" ? r.o ?? r.p : r.p;
+      const row = wrap.createEl("button", {
+        cls: "wb-chronicle__rec",
+        attr: { type: "button", title: path ?? describeRecord(r) },
+      });
+      const ico = row.createSpan({ cls: "wb-chronicle__rec-ico" });
+      setIcon(ico, recordIcon(r));
+      const text = row.createSpan({ cls: "wb-chronicle__rec-text" });
+      text.createSpan({ cls: "wb-chronicle__rec-desc", text: describeRecord(r) });
+      text.createSpan({
+        cls: "wb-chronicle__rec-path",
+        text: path ? shortPath(path) : "（无文件）",
+      });
+      row.createSpan({ cls: "wb-chronicle__rec-time", text: relativeTime(r.t) });
+      const targetPath = r.p;
+      if (targetPath) row.addEventListener("click", () => this.openPath(targetPath));
+    }
+  }
 
-  private renderConcentrationCard(root: HTMLElement, concentration: Concentration): void {
+  private openPath(path: string): void {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (file instanceof TFile) {
+      void this.app.workspace.getLeaf(false).openFile(file);
+    } else {
+      // 文件可能已被删除或重命名，给出一句轻提示而不是静默。
+      new Notice("该文件已不在库中，可能已被删除或重命名。");
+    }
+  }
+
+  // ── 两栏栅格：左 = 月度脉搏 + 改动集中度；右 = 新鲜度 + 最近事实 ──
+
+  private renderGrid(
+    root: HTMLElement,
+    pulses: ReturnType<typeof monthPulses>,
+    concentration: Concentration,
+    freshness: Freshness,
+    records: ChronicleRecord[],
+  ): void {
+    const grid = root.createDiv({ cls: "wb-chronicle__grid" });
+    const left = grid.createDiv({ cls: "wb-chronicle__col" });
+    const right = grid.createDiv({ cls: "wb-chronicle__col" });
+    this.renderPulseCard(left, pulses);
+    this.renderConcentrationCard(left, concentration, records);
+    this.renderFreshnessCard(right, freshness);
+    this.renderRecentCard(right, records);
+  }
+
+  // ── 卡② 月度脉搏（柱状图 + 点击月份筛选时间轴）──────────────────
+
+  private renderPulseCard(root: HTMLElement, pulses: ReturnType<typeof monthPulses>): void {
+    const card = root.createDiv({ cls: "wb-chronicle__card" });
+    const head = card.createDiv({ cls: "wb-chronicle__card-head" });
+    head.createDiv({ cls: "wb-chronicle__card-title", text: "月度脉搏" });
+    const activeDays = pulses.reduce((n, m) => n + m.activeDays, 0);
+    head.createDiv({ cls: "wb-chronicle__card-meta", text: `${pulses.length} 个月 · ${activeDays} 个活跃日` });
+
+    if (pulses.length === 0) {
+      card.createDiv({ cls: "wb-chronicle__card-empty", text: "还没有月份数据。" });
+      return;
+    }
+    const max = Math.max(1, ...pulses.map((m) => m.total));
+    const chart = card.createDiv({ cls: "wb-chronicle__bars" });
+    for (const m of pulses) {
+      const col = chart.createEl("button", {
+        cls: "wb-chronicle__bar-col",
+        attr: {
+          type: "button",
+          "aria-label": `${m.key}：${m.total} 条事实，${m.activeDays} 个活跃日，涉及 ${m.files} 个文件`,
+          title: `${m.key} · ${m.total} 条事实 · 活跃 ${m.activeDays} 天 · 涉及 ${m.files} 个文件`,
+        },
+      });
+      col.setAttr("data-active", this.state.focusMonth === m.key ? "true" : "false");
+      col.createSpan({ cls: "wb-chronicle__bar-value", text: String(m.total) });
+      const track = col.createSpan({ cls: "wb-chronicle__bar-track" });
+      const fill = track.createSpan({ cls: "wb-chronicle__bar-fill" });
+      fill.style.setProperty("--pct", String(Math.max(6, Math.round((m.total / max) * 100))));
+      col.createSpan({ cls: "wb-chronicle__bar-label", text: m.label });
+      col.addEventListener("click", () => this.toggleFocusMonth(m.key));
+    }
+    card.createDiv({
+      cls: "wb-chronicle__conclusion",
+      text: this.state.focusMonth
+        ? `已聚焦 ${this.state.focusMonth}，时间轴只显示该月节拍；再点一次柱子可取消。`
+        : "柱高表示当月事实数，点击任意月份可筛选上方时间轴。",
+    });
+  }
+
+  // ── 卡③ 改动集中度（hero + 分布条 + 活跃文件榜）────────────────
+
+  private renderConcentrationCard(root: HTMLElement, concentration: Concentration, records: ChronicleRecord[]): void {
     const card = root.createDiv({ cls: "wb-chronicle__card" });
     const head = card.createDiv({ cls: "wb-chronicle__card-head" });
     head.createDiv({ cls: "wb-chronicle__card-title", text: "改动集中度" });
@@ -333,10 +508,33 @@ export default class ChronicleView extends ItemView {
     const fill = bar.createDiv({ cls: "wb-chronicle__bar-fill" });
     fill.style.setProperty("--pct", String(Math.round(concentration.topShare * 100)));
 
+    const tops = topFiles(records);
+    if (tops.length > 0) {
+      const list = card.createDiv({ cls: "wb-chronicle__topfiles" });
+      const maxCount = tops[0].count;
+      for (const item of tops) {
+        const row = list.createEl("button", {
+          cls: "wb-chronicle__topfile",
+          attr: {
+            type: "button",
+            title: `${item.path}\n${item.count} 次改动 · 占全部改动 ${Math.round(item.share * 100)}%`,
+          },
+        });
+        const name = row.createSpan({ cls: "wb-chronicle__topfile-name", text: shortPath(item.path) });
+        const count = row.createSpan({ cls: "wb-chronicle__topfile-count", text: String(item.count) });
+        const mini = row.createSpan({ cls: "wb-chronicle__topfile-bar" });
+        const miniFill = mini.createSpan({ cls: "wb-chronicle__topfile-fill" });
+        miniFill.style.setProperty("--pct", String(Math.round((item.count / maxCount) * 100)));
+        void name;
+        void count;
+        row.addEventListener("click", () => this.openPath(item.path));
+      }
+    }
+
     card.createDiv({ cls: "wb-chronicle__conclusion", text: concentration.sentence });
   }
 
-  // ── 卡③ 新鲜度 ───────────────────────────────────────────────
+  // ── 卡④ 新鲜度（多月堆叠柱趋势 + 图例 + 结论）──────────────────
 
   private renderFreshnessCard(root: HTMLElement, freshness: Freshness): void {
     const card = root.createDiv({ cls: "wb-chronicle__card" });
@@ -344,31 +542,60 @@ export default class ChronicleView extends ItemView {
     head.createDiv({ cls: "wb-chronicle__card-title", text: "新鲜度" });
     head.createDiv({ cls: "wb-chronicle__card-meta", text: TREND_META[freshness.trend] });
 
-    const tail = freshness.months[freshness.months.length - 1];
-    if (tail) {
-      const segs: Array<[number, string]> = [
-        [tail.fresh, "fresh"],
-        [tail.revisit, "revisit"],
-        [tail.dormant, "dormant"],
-      ];
-      const stack = card.createDiv({ cls: "wb-chronicle__stack" });
-      segs.forEach(([value, tone]) => {
-        const seg = stack.createDiv({ cls: "wb-chronicle__stack-seg" });
-        seg.setAttr("data-tone", tone);
-        seg.style.setProperty("--pct", tail.total ? String((value / tail.total) * 100) : "0");
-        seg.setAttribute("aria-label", `${FRESH_TONE_META[tone].label} ${value} 个文件`);
-      });
+    if (freshness.months.length > 0) {
+      const chart = card.createDiv({ cls: "wb-chronicle__months" });
+      for (const m of freshness.months) {
+        const col = chart.createDiv({
+          cls: "wb-chronicle__month",
+          attr: {
+            title: `${m.key} · 新鲜 ${m.fresh} · 重温 ${m.revisit} · 沉睡 ${m.dormant}（共 ${m.total} 篇）`,
+          },
+        });
+        const stack = col.createDiv({ cls: "wb-chronicle__mstack" });
+        const segs: Array<[number, string]> = [
+          [m.fresh, "fresh"],
+          [m.revisit, "revisit"],
+          [m.dormant, "dormant"],
+        ];
+        for (const [value, tone] of segs) {
+          const seg = stack.createSpan({ cls: "wb-chronicle__mseg" });
+          seg.setAttr("data-tone", tone);
+          seg.style.setProperty("--pct", m.total ? String((value / m.total) * 100) : "0");
+        }
+        col.createSpan({ cls: "wb-chronicle__mlabel", text: Number(m.key.slice(5, 7)) + "月" });
+      }
 
+      const tail = freshness.months[freshness.months.length - 1];
       const legend = card.createDiv({ cls: "wb-chronicle__legend" });
-      segs.forEach(([value, tone]) => {
+      const vals: Array<[string, number]> = [
+        ["fresh", tail.fresh],
+        ["revisit", tail.revisit],
+        ["dormant", tail.dormant],
+      ];
+      for (const [tone, value] of vals) {
         const item = legend.createSpan({ cls: "wb-chronicle__legend-item" });
         const chip = item.createSpan({ cls: "wb-chronicle__legend-chip" });
         chip.setAttr("data-tone", tone);
         item.appendText(`${FRESH_TONE_META[tone].label} ${value}`);
-      });
+      }
     }
 
     card.createDiv({ cls: "wb-chronicle__conclusion", text: freshness.sentence });
+  }
+
+  // ── 卡⑤ 最近事实 ─────────────────────────────────────────────
+
+  private renderRecentCard(root: HTMLElement, records: ChronicleRecord[]): void {
+    const card = root.createDiv({ cls: "wb-chronicle__card" });
+    const head = card.createDiv({ cls: "wb-chronicle__card-head" });
+    head.createDiv({ cls: "wb-chronicle__card-title", text: "最近事实" });
+    const recent = recentRecords(records, 7);
+    head.createDiv({ cls: "wb-chronicle__card-meta", text: `最新 ${recent.length} 条` });
+    if (recent.length === 0) {
+      card.createDiv({ cls: "wb-chronicle__card-empty", text: "账本里还没有事实。" });
+      return;
+    }
+    this.renderRecordList(card, recent);
   }
 
   // ── 页脚与空态 ───────────────────────────────────────────────
