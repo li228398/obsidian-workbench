@@ -1018,6 +1018,9 @@
 }
 @media (max-width: 640px) {
 	.vc-usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	/* 四档分段（月/年/回廊/使用概况）在窄屏保持单行不换行：必要时横向滚动，不挤成两排 */
+	.vc-calendar-card .vc-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+	.vc-calendar-card .vc-seg-btn { white-space: nowrap; min-height: 36px; }
 	.vc-usage-row { flex-wrap: wrap; row-gap: 4px; min-height: 40px; }
 	.vc-usage-name { max-width: 46%; }
 	.vc-usage-track { order: 9; flex-basis: 100%; }
