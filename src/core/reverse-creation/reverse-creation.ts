@@ -42,6 +42,8 @@ export interface ReverseBlock {
 	composition?: ReverseSourceRef[];
 	/** 渲染作品在库内的相对路径（可被 Obsidian 全文搜索命中） */
 	renderPath?: string;
+	/** 上次生成时来源内容的指纹，用于提示「来源有更新」 */
+	sourceStamp?: string;
 }
 
 /** 渲染作品 frontmatter 的查重豁免标记：大纲索引/重复片段检测据此跳过 */
@@ -77,10 +79,12 @@ export function extractNoteExcerpt(markdown: string, anchor?: string): string {
 		while (start > 0 && lines[start - 1].trim() !== "") start -= 1;
 		let end = idx;
 		while (end + 1 < lines.length && lines[end + 1].trim() !== "") end += 1;
-		return lines
+		const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const keep = lines.slice();
+		keep[idx] = keep[idx].replace(new RegExp(`\\s*\\^${escaped}\\s*$`), "");
+		return keep
 			.slice(start, end + 1)
 			.join("\n")
-			.replace(new RegExp(`\\s*\\^${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`), "")
 			.trim();
 	}
 	return body;

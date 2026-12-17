@@ -1,14 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  composeWorkMarkdown,
   contentHash,
   diffVersions,
   emptyReverseData,
+  extractNoteExcerpt,
   findSourceCandidates,
   groupDuplicateBlocks,
+  isReverseExemptFrontmatter,
   mergeDuplicateGroup,
   normalizeText,
   rankByReuse,
+  REVERSE_EXEMPT_FLAG,
   similarity,
   type ReverseBlock,
 } from "../core/reverse-creation/reverse-creation.ts";
@@ -94,4 +98,45 @@ test("来源候选：为产出找最相近素材并附 diff", () => {
   assert.equal(hits[0].block.id, "c1");
   assert.ok(hits[0].similarity > hits[1].similarity);
   assert.equal(hits[0].diff.kept.length, 1);
+});
+
+test("引用式作品：按标题/块锚点提取正文，整篇去 frontmatter", () => {
+  const md = "---\ntitle: 源\n---\n# 第一章\n正文甲。\n## 小节\n小节内容。\n# 第二章\n正文乙。\n\n独立段落有块锚点。 ^blk-1\n紧跟的同一段。";
+  assert.ok(!extractNoteExcerpt(md).includes("title: 源"));
+  assert.equal(extractNoteExcerpt(md, "#第一章").includes("小节内容"), true);
+  assert.ok(!extractNoteExcerpt(md, "#第一章").includes("正文乙"));
+  assert.equal(extractNoteExcerpt(md, "#第二章").includes("正文乙"), true);
+  const blk = extractNoteExcerpt(md, "^blk-1");
+  assert.ok(blk.includes("独立段落有块锚点"));
+  assert.ok(blk.includes("紧跟的同一段"));
+  assert.ok(!blk.includes("^blk-1"));
+  assert.equal(extractNoteExcerpt(md, "#不存在").includes("正文乙"), true);
+});
+
+test("引用式作品：渲染 Markdown 带豁免标记与来源双链，frontmatter 判定可读", () => {
+  const md = composeWorkMarkdown(
+    "我的成稿",
+    [
+      { kind: "note", path: "笔记/源一.md", anchor: "#第一章" },
+      { kind: "clip", blockId: "c1", label: "素材" },
+    ],
+    [{ label: "源一", text: "第一段正文" }, { label: "素材", text: "第二段正文" }],
+  );
+  assert.ok(md.startsWith("---\n"));
+  assert.ok(md.includes(`${REVERSE_EXEMPT_FLAG}: true`));
+  assert.ok(md.includes('"[[笔记/源一#第一章]]"'));
+  assert.ok(md.includes("第一段正文\n\n第二段正文"));
+  assert.equal(isReverseExemptFrontmatter({ [REVERSE_EXEMPT_FLAG]: true }), true);
+  assert.equal(isReverseExemptFrontmatter({ [REVERSE_EXEMPT_FLAG]: "true" }), true);
+  assert.equal(isReverseExemptFrontmatter({}), false);
+  assert.equal(isReverseExemptFrontmatter(undefined), false);
+});
+
+test("豁免查重：exemptFromDup 的块不进入重复簇", () => {
+  const blocks = [
+    block({ id: "a", text: "一句会被反复引用的成稿内容。", exemptFromDup: true }),
+    block({ id: "b", text: "一句会被反复引用的成稿内容。" }),
+  ];
+  assert.equal(groupDuplicateBlocks(blocks).length, 0);
+  assert.equal(groupDuplicateBlocks([{ ...blocks[0], exemptFromDup: false }, blocks[1]]).length, 1);
 });

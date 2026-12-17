@@ -135,7 +135,16 @@ export class FragmentIndexManager {
 	}
 
 	private targets(): TFile[] {
-		return this.plugin.app.vault.getMarkdownFiles().filter((f) => f.stat.size <= MAX_BYTES);
+		const cache = this.plugin.app.metadataCache as unknown as
+			| { getFileCache?: (f: TFile) => { frontmatter?: Record<string, unknown> } | null }
+			| undefined;
+		return this.plugin.app.vault.getMarkdownFiles().filter((f) => {
+			if (f.stat.size > MAX_BYTES) return false;
+			// 引用式渲染作品带 workbench-rc-exempt: true，不参与片段查重
+			const fm = cache?.getFileCache?.(f)?.frontmatter;
+			if (fm && (fm["workbench-rc-exempt"] === true || fm["workbench-rc-exempt"] === "true")) return false;
+			return true;
+		});
 	}
 
 	// ───────────────────── 落盘（紧凑索引）─────────────────────

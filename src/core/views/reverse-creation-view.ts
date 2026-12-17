@@ -2,6 +2,7 @@ import { App, ItemView, Modal, WorkspaceLeaf, Notice, setIcon } from "obsidian";
 import { segmented } from "../../modules/outline/ports/03/design/kit";
 import {
 	composeWorkMarkdown,
+	contentHash,
 	diffVersions,
 	emptyReverseData,
 	extractNoteExcerpt,
@@ -162,6 +163,8 @@ export class ReverseCreationView extends ItemView {
 	private hintEl: HTMLElement | null = null;
 	private bodyEl: HTMLElement | null = null;
 	private draftFilter: "all" | "draft" | "final" = "all";
+	private staleWorkIds = new Set<string>();
+	private checkingSources = false;
 
 	constructor(leaf: WorkspaceLeaf, deps: ReverseCreationDeps) {
 		super(leaf);
@@ -195,6 +198,7 @@ export class ReverseCreationView extends ItemView {
 		this.hintEl = head.createDiv({ cls: "rc-hint" });
 		this.bodyEl = root.createDiv({ cls: "rc-body" });
 		this.render();
+		void this.refreshReferenceStatus();
 	}
 
 	async onClose(): Promise<void> {
@@ -224,6 +228,35 @@ export class ReverseCreationView extends ItemView {
 		if (!MODES.some((m) => m.key === mode)) return;
 		this.mode = mode as ReverseMode;
 		this.render();
+		if (this.mode === "outputs") void this.refreshReferenceStatus();
+	}
+
+	/** 引用式作品：检查来源内容是否在生成后改过，有变化则在卡片上提示并高亮「重新生成」。 */
+	private async refreshReferenceStatus(): Promise<void> {
+		if (this.checkingSources) return;
+		const refWorks = this.data.blocks.filter((b) => b.composition?.length);
+		if (refWorks.length === 0) {
+			if (this.staleWorkIds.size) {
+				this.staleWorkIds.clear();
+				this.render();
+			}
+			return;
+		}
+		this.checkingSources = true;
+		try {
+			const next = new Set<string>();
+			for (const b of refWorks) {
+				const { sections } = await this.resolveCompositionSections(b.composition!);
+				const nextText = sections.map((s) => s.text).join("\n\n");
+				if (nextText !== b.text) next.add(b.id);
+			}
+			const changed =
+				next.size !== this.staleWorkIds.size || [...next].some((id) => !this.staleWorkIds.has(id));
+			this.staleWorkIds = next;
+			if (changed) this.render();
+		} finally {
+			this.checkingSources = false;
+		}
 	}
 
 	private adapter(): AdapterLike | null {
@@ -633,6 +666,7 @@ export class ReverseCreationView extends ItemView {
 			if (isRefWork) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "引用式作品" });
 			if (b.isTemplate) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "模板" });
 			if (b.exemptFromDup) meta.createSpan({ cls: "rc-chip", text: "已豁免查重" });
+			if (this.staleWorkIds.has(b.id)) meta.createSpan({ cls: "rc-chip rc-chip-warn", text: "来源有更新" });
 			meta.createSpan({ cls: "rc-meta-text", text: `复用 ${b.useCount} 次${b.isTemplate ? ` · 派生 ${b.templateUseCount ?? 0} 次` : ""}` });
 
 			if (b.isDraft) {
@@ -664,7 +698,11 @@ export class ReverseCreationView extends ItemView {
 					openBtn.type = "button";
 					openBtn.addEventListener("click", () => void this.openReferenceWork(b));
 				}
-				const regenBtn = acts.createEl("button", { cls: "rc-btn", text: "重新生成" });
+				const isStale = this.staleWorkIds.has(b.id);
+				const regenBtn = acts.createEl("button", {
+					cls: isStale ? "rc-btn rc-btn-primary" : "rc-btn",
+					text: isStale ? "重新生成（有更新）" : "重新生成",
+				});
 				regenBtn.type = "button";
 				regenBtn.addEventListener("click", () => void this.regenerateReferenceWork(b));
 			} else {
@@ -810,6 +848,7 @@ export class ReverseCreationView extends ItemView {
 			exemptFromDup: true,
 			composition: refs,
 			renderPath,
+			sourceStamp: contentHash(text),
 		};
 		this.data = { version: 1, blocks: [...this.data.blocks, block] };
 		await this.saveData();
@@ -839,9 +878,12 @@ export class ReverseCreationView extends ItemView {
 		const nextText = sections.map((s) => s.text).join("\n\n");
 		this.data = {
 			version: 1,
-			blocks: this.data.blocks.map((b) => (b.id === block.id ? { ...b, text: nextText } : b)),
+			blocks: this.data.blocks.map((b) =>
+				b.id === block.id ? { ...b, text: nextText, sourceStamp: contentHash(nextText) } : b,
+			),
 		};
 		await this.saveData();
+		this.staleWorkIds.delete(block.id);
 		this.noticeText = `已重新生成「${block.title || "引用式作品"}」${missing ? `（${missing} 个来源不可用）` : ""}。`;
 		this.render();
 	}

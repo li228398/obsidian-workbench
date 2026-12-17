@@ -400,6 +400,11 @@
     color: var(--wb-c-accent);
 }
 
+.rc-chip-warn {
+    border-color: var(--wb-c-warn);
+    color: var(--wb-c-warn);
+}
+
 .rc-meta-text {
     font-size: var(--wb-fs-12);
     color: var(--wb-c-ink-3);
