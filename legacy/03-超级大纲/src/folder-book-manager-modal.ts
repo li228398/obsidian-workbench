@@ -8,6 +8,7 @@
  * 随时可以重新收藏。所以弹窗里明确写出这一点，避免用户误以为会删文件。
  */
 import { App, Modal, Notice, Setting, setIcon } from "obsidian";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { FolderBookStore } from "./folder-books";
 import { collectFilesInFolder, NOTICE_MS } from "./utils";
 
@@ -25,6 +26,7 @@ export class FolderBookNameModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "sm" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root", "hdfb-name-modal-root");
         contentEl.empty();
@@ -84,6 +86,7 @@ export class FolderBookManagerModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "md" });
         // M4：补 hd-modal-root —— 移动端统一兜底（按钮/输入热区、单列）只认这个类
         this.modalEl.addClass("hd-modal-root", "hdfb-manager-modal");
         this.render();

@@ -1,4 +1,5 @@
 import { App, Modal, Setting, Notice } from "obsidian";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 
 /**
  * 破坏性操作的统一二次确认弹窗。
@@ -52,6 +53,7 @@ export class ConfirmModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "sm" });
         const { contentEl, titleEl } = this;
         this.modalEl.addClass("hd-modal-root");
         titleEl.setText(this.modalTitle);

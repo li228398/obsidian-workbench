@@ -1,4 +1,5 @@
 import { App, Modal, TFile, Notice } from "obsidian";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { HeadingIndex } from "./heading-index";
 import { HeadingInfo } from "./types";
 
@@ -38,6 +39,7 @@ export class GlobalMergePreviewModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "lg" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root");
         contentEl.empty();

@@ -1,6 +1,7 @@
 // 单输入框弹窗：用于「在此新建编号笔记 / 文件夹」时采集标题。
 // 标题为空（或仅含编号前缀被剥离后为空）时 resolve(null)，调用方视为取消。
 import { App, Modal } from "obsidian";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
 export interface PromptNewOptions {
 	title: string;
@@ -23,6 +24,7 @@ export function promptNewNumbered(
 			private done = false;
 
 			onOpen(): void {
+				applyModalLanguage(this, { size: "sm" });
 				const { contentEl } = this;
 				contentEl.empty();
 				contentEl.style.setProperty("padding", "16px");

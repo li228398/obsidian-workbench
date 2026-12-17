@@ -1,4 +1,5 @@
 import { App, Modal, Setting, setIcon } from "obsidian";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 
 /**
  * 重命名标题的输入弹窗（配合「借助插件重命名」使用）。
@@ -23,6 +24,7 @@ export class HeadingRenameModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "sm" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root", "heading-rename-modal");
         contentEl.empty();

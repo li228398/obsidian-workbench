@@ -1,5 +1,6 @@
 // 删除「被删除线标记的内容」前的确认弹窗：展示将删除的处数与约略字数，避免误删正文。
 import { App, Modal } from "obsidian";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
 export class StrikeDeleteModal extends Modal {
 	private readonly count: number;
@@ -14,6 +15,7 @@ export class StrikeDeleteModal extends Modal {
 	}
 
 	onOpen(): void {
+		applyModalLanguage(this, { size: "sm" });
 		const { contentEl } = this;
 		contentEl.empty();
 		contentEl.createEl("h3", { text: "删除被删除线标记的内容" });

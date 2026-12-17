@@ -1,4 +1,5 @@
 import { App, Modal } from "obsidian";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
 const GREEN = "rgb(46, 160, 67)";
 const AMBER = "rgb(224, 168, 0)";
@@ -14,6 +15,7 @@ export class ChangeLegendModal extends Modal {
 	}
 
 	onOpen(): void {
+		applyModalLanguage(this, { size: "md" });
 		const { contentEl } = this;
 		contentEl.empty();
 		contentEl.addClass("vc-change-legend");

@@ -7,6 +7,7 @@ import {
     Setting,
 } from "obsidian";
 import { BookmarkGroup, BookmarkNode, BookmarkStore, isGroup } from "./bookmark-store";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 
 interface FolderItem {
     /** null = 顶层（不分组） */
@@ -28,6 +29,7 @@ class FolderNameModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "sm" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root");
         contentEl.createEl("h3", { text: "新建文件夹" });
@@ -113,6 +115,7 @@ export class BookmarkAddModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "sm" });
         const { contentEl } = this;
         this.modalEl.addClass("hd-modal-root");
         contentEl.empty();

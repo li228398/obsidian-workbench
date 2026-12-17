@@ -7,6 +7,7 @@ import type { NoteGroup } from "../settings";
 import { FolderInputSuggest } from "./folder-suggest";
 import { TagInputSuggest } from "./tag-suggest";
 import { ModalShell } from "./modal-shell";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
 /** 分组色板（组头细条）。空串 = 跟随主题强调色。 */
 export const GROUP_COLORS: Array<{ label: string; value: string }> = [
@@ -193,6 +194,7 @@ export class GroupPickModal extends Modal {
 	}
 
 	onOpen(): void {
+		applyModalLanguage(this, { size: "sm" });
 		const { contentEl } = this;
 		contentEl.empty();
 		this.titleEl.textContent = "归入分组";
@@ -250,6 +252,7 @@ export class NoteGroupManagerModal extends Modal {
 	}
 
 	onOpen(): void {
+		applyModalLanguage(this, { size: "md" });
 		this.render();
 	}
 

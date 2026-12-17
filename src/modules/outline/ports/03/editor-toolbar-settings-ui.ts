@@ -12,6 +12,7 @@
  */
 
 import { App, FuzzySuggestModal, Modal, Notice, Setting, setIcon, type FuzzyMatch } from "obsidian";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import {
     DEFAULT_TOOLBAR_COMMANDS,
     moveToolbarItem,
@@ -81,6 +82,7 @@ export class ToolbarCustomizeModal extends Modal {
     }
 
     onOpen(): void {
+        applyModalLanguage(this, { size: "lg" });
         const { contentEl, modalEl } = this;
         modalEl.addClass("wb-toolbar-modal");
         contentEl.empty();
