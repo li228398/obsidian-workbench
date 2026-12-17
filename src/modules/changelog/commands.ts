@@ -57,7 +57,8 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   },
   // `:138`
   { id: "open-bookshelf", name: "更好的仓库：打开仓库书架（整理视图）", view: "vault-changelog-bookshelf" },
-  // 阅读画像已并入书架（顶部完读度卡内入口），不再单独占命令/导航位
+  // `:143`
+  { id: "open-reading-profile", name: "更好的仓库：打开阅读画像", view: "vault-changelog-reading-profile" },
   // `:148`
   {
     id: "open-reading-calendar",
@@ -84,7 +85,8 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
     name: "更好的仓库：打开 增量导出 · 暂存区 视图",
     view: "vault-changelog-staging",
   },
-  // 收件箱已并入全局中枢（待分流组内「批量分流」入口），不再单独占导航/命令位
+  // `:173`
+  { id: "open-capture-inbox", name: "更好的仓库：打开收件箱（待分流）", view: "vault-changelog-capture-inbox" },
   // `:178`
   {
     id: "open-task-center",
@@ -96,6 +98,12 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
     id: "open-sync-refs",
     name: "更好的仓库：打开同步块管理（全库块引用 · 断链扫描）",
     view: "vault-changelog-sync-refs",
+  },
+  // `:229`
+  {
+    id: "open-knowledge-map",
+    name: "更好的仓库：打开知识地图（分类可视化 · 领域生命周期）",
+    view: "vault-changelog-knowledge-map",
   },
   // `:234`
   {

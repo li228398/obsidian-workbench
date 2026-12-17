@@ -905,21 +905,6 @@ export class TaskCenterView extends ItemView {
 		if (g.note) head.createSpan({ cls: "vc-task-groupnote", text: g.note });
 		// 数量做成右对齐的小胶囊：组多的时候靠它一眼扫出"哪一组还压着东西"
 		head.createSpan({ cls: "vc-task-groupcount", text: String(g.items.length) });
-		// 收件箱融合：待分流组内直接透传「批量分流」入口，独立收件箱不再占导航与命令位
-		if (g.key === "capture") {
-			const link = head.createEl("button", {
-				cls: "vc-task-group-link",
-				text: "批量分流",
-				attr: { type: "button", title: "打开收件箱批量分流" },
-			});
-			link.addEventListener("click", (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				const ws = this.app.workspace as unknown as { getRightLeaf?: (split: boolean) => import("obsidian").WorkspaceLeaf | null };
-				const leaf = ws.getRightLeaf?.(false) ?? this.app.workspace.getLeaf(false);
-				void leaf.setViewState({ type: "vault-changelog-capture-inbox", active: true });
-			});
-		}
 		const toggle = () => this.toggleGroup(g, today);
 		head.addEventListener("click", toggle);
 		head.addEventListener("keydown", (e) => {

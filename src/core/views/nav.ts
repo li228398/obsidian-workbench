@@ -54,6 +54,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-ai-search", label: "高级搜索", icon: "search", side: "main", desc: "全库正文检索，点结果跳到命中处。" },
           { id: "vault-changelog-doc-dup", label: "重复片段", icon: "copy", side: "right", desc: "本文档与跨文档的重复片段，可去重、引用化。" },
           { id: "vault-changelog-property-tree", label: "属性浏览器", icon: "table-properties", side: "left", desc: "全库属性 → 值 → 文件三级树，只读。" },
+          { id: "vault-changelog-knowledge-map", label: "知识地图", icon: "map", side: "main", desc: "以关键词标签层级聚合全库知识。" },
           { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "calendar-days", side: "right", desc: "选中某天，展示那一天的跨文件大纲树。" },
           { id: "vault-changelog-sync-refs", label: "同步块管理", icon: "link", side: "main", desc: "全库同步块全景与断链扫描。" },
         ],
@@ -62,9 +63,10 @@ export const NAV: readonly NavModule[] = [
         id: "read",
         label: "阅读",
         views: [
-          { id: "vault-changelog-bookshelf", label: "仓库书架", icon: "books", side: "main", desc: "按阅读状态/优先级整理笔记，顶栏含阅读完成度与画像入口。" },
+          { id: "vault-changelog-bookshelf", label: "仓库书架", icon: "books", side: "main", desc: "按阅读状态/优先级整理笔记。" },
+          { id: "vault-changelog-reading-profile", label: "阅读画像", icon: "book-open", side: "main", desc: "阅读统计卡，状态与书架联动。" },
           { id: "vault-changelog-reading-calendar", label: "读书日历", icon: "calendar-clock", side: "left", desc: "读书进度与完成度月历。" },
-          { id: "vault-changelog-channel", label: "频道", icon: "rss", side: "main", desc: "左频道 + 右文档流，导航头可开主题地图（知识地图）。" },
+          { id: "vault-changelog-channel", label: "频道", icon: "rss", side: "main", desc: "左频道 + 右文档流，一条条刷。" },
         ],
       },
       {
@@ -74,7 +76,8 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-tag-tree", label: "标签树", icon: "tags", side: "left", desc: "按标签层级浏览笔记。" },
           { id: "vault-changelog-incomplete-notes", label: "未完成笔记", icon: "clipboard-list", side: "right", desc: "距目标字数差距、继续创作。" },
           { id: "vault-changelog-staging", label: "增量导出 · 暂存区", icon: "layers", side: "right", desc: "自上次导出以来的增量与一键导出。" },
-          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办与待分流聚合，可勾选回写笔记。" },
+          { id: "vault-changelog-capture-inbox", label: "收件箱 · 待分流", icon: "inbox", side: "main", desc: "扁平列出待分流笔记，可批量分流。" },
+          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办聚合，可勾选回写笔记。" },
           { id: "vault-changelog-underlines", label: "文档划线", icon: "underline", side: "right", desc: "当前文档里的划线段落。" },
           // 2026-12-14 用户拍板：卡片工作台默认落点 = 左侧边栏（M3-75 曾裁 main，被此裁决取代）；
           // 旧命令 open-card-workspace 的 side:"left" 显式覆盖与默认一致，不再是特例。
@@ -210,13 +213,7 @@ export interface NavCoverage {
 }
 
 /** 视图收敛下线名单（P1-2）：只从导航与命令入口移除，视图注册保留以兼容用户已有 workspace.json。 */
-export const REMOVED_NAV_VIEWS: readonly string[] = [
-  "mine-view",
-  "friend-view",
-  "vault-changelog-knowledge-map",
-  "vault-changelog-reading-profile",
-  "vault-changelog-capture-inbox",
-];
+export const REMOVED_NAV_VIEWS: readonly string[] = ["mine-view", "friend-view"];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */
 export function navCoverage(): NavCoverage {

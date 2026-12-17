@@ -202,14 +202,6 @@ const PATCHED = new Set([
   // (ToolbarCustomizeModal)，因合一统一设置是声明式表单、不支持拖拽命令列表；
   // 去 ShowProgress、emoji/盲文图标换 Obsidian 线性图标，命令读写口径不变（state 桶）。
   "03/editor-toolbar-settings-ui.ts",
-  // 视图收敛（2026-12-17）：书架顶部完读度卡增加「完整画像」入口，融合阅读画像视图；
-  // 仅壳层加入口按钮与样式钩子，业务口径/取数/状态回写不变。
-  "01/views/bookshelf-view.ts",
-  // 视图收敛（2026-12-17）：全局中枢「收件箱待分流」组头加「批量分流」透明入口，融合收件箱视图；
-  // 仅壳层加入口按钮，取数/分流口径不变。
-  "01/views/task-center-view.ts",
-  // 视图收敛（2026-12-17）：频道导航头加「主题地图」图标入口，融合知识地图；仅壳层入口。
-  "01/views/channel-view.ts",
 ]);
 
 /**
