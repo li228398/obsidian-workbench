@@ -57,6 +57,8 @@ export interface SearchDoc {
   tags: string[];
   headings: SearchHeading[];
   content: string;
+  /** frontmatter 属性（供检索台公式按属性筛查；正文检索不依赖）。 */
+  props?: Record<string, unknown>;
 }
 
 export interface SearchSnippet {
