@@ -84,8 +84,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
     name: "更好的仓库：打开 增量导出 · 暂存区 视图",
     view: "vault-changelog-staging",
   },
-  // `:173`
-  { id: "open-capture-inbox", name: "更好的仓库：打开收件箱（待分流）", view: "vault-changelog-capture-inbox" },
+  // 收件箱已并入全局中枢（待分流组内「批量分流」入口），不再单独占导航/命令位
   // `:178`
   {
     id: "open-task-center",

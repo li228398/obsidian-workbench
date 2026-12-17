@@ -75,8 +75,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-tag-tree", label: "标签树", icon: "tags", side: "left", desc: "按标签层级浏览笔记。" },
           { id: "vault-changelog-incomplete-notes", label: "未完成笔记", icon: "clipboard-list", side: "right", desc: "距目标字数差距、继续创作。" },
           { id: "vault-changelog-staging", label: "增量导出 · 暂存区", icon: "layers", side: "right", desc: "自上次导出以来的增量与一键导出。" },
-          { id: "vault-changelog-capture-inbox", label: "收件箱 · 待分流", icon: "inbox", side: "main", desc: "扁平列出待分流笔记，可批量分流。" },
-          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办聚合，可勾选回写笔记。" },
+          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办与待分流聚合，可勾选回写笔记。" },
           { id: "vault-changelog-underlines", label: "文档划线", icon: "underline", side: "right", desc: "当前文档里的划线段落。" },
           // 2026-12-14 用户拍板：卡片工作台默认落点 = 左侧边栏（M3-75 曾裁 main，被此裁决取代）；
           // 旧命令 open-card-workspace 的 side:"left" 显式覆盖与默认一致，不再是特例。
@@ -212,7 +211,12 @@ export interface NavCoverage {
 }
 
 /** 视图收敛下线名单（P1-2）：只从导航与命令入口移除，视图注册保留以兼容用户已有 workspace.json。 */
-export const REMOVED_NAV_VIEWS: readonly string[] = ["mine-view", "friend-view", "vault-changelog-reading-profile"];
+export const REMOVED_NAV_VIEWS: readonly string[] = [
+  "mine-view",
+  "friend-view",
+  "vault-changelog-reading-profile",
+  "vault-changelog-capture-inbox",
+];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */
 export function navCoverage(): NavCoverage {

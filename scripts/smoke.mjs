@@ -1262,7 +1262,6 @@ async function main() {
     "open-calendar",
     "open-incomplete-notes",
     "open-staging-view",
-    "open-capture-inbox",
     "open-task-center",
     "open-sync-refs",
     "open-knowledge-map",
