@@ -419,20 +419,7 @@ padding-left: 46px;
 padding-left: 56px;
 }
 
-.ftoc-root.is-flat .ftoc-h,
-.ftoc-drawer.is-flat .ftoc-h {
-background: transparent;
-    border-color: transparent;
-    padding-left: 0;
-    padding-right: 0;
-    color: color-mix(in srgb, var(--text-normal) 42%, transparent);
-}
-
-.ftoc-root.is-flat .ftoc-item[data-depth],
-.ftoc-drawer.is-flat .ftoc-item[data-depth] {
-padding-left: var(--ds-hair-6);
-}
-
+/* 2026-12-17：编号徽标取代 H 等级徽标后，扁平文档也不再隐藏徽标/缩进（编号本身有信息量） */
 .ftoc-fold:hover {
 color: var(--text-normal);
     background: var(--background-modifier-hover);
@@ -861,39 +848,28 @@ background: linear-gradient(90deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%)
 background: linear-gradient(270deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%);
 }
 
-/* 2026-12-17：导轨条异常标记 —— 不增加导轨宽度，圆点/环画在条身内部的内侧端：
- * 空标题 = 红实心点（--wb-c-danger），重复标题 = 琥珀空心环（--wb-c-amber），两者都有以红点为主。 */
-.ftoc-bar {
-  position: relative;
+/* 2026-12-17：导轨条异常标记（改版）—— 导轨条宽度/高度/对齐一律不动，也不叠圆点圆环：
+ *   · 空标题 = 整条实心红（--wb-c-danger）；
+ *   · 重复标题 = 琥珀色断续虚线（同一几何尺寸内用 repeating-linear-gradient 分段）；
+ *   · 两者都有以红为主。颜色 + 纹理双编码，不越界挤压正文。 */
+.ftoc-bar.is-dup-title {
+  opacity: 0.95;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--wb-c-amber, #9A6E10) 0 4px,
+    transparent 4px 7px
+  );
 }
-.ftoc-bar.is-dup-title,
+.ftoc-root.is-left .ftoc-bar.is-dup-title {
+  background: repeating-linear-gradient(
+    270deg,
+    var(--wb-c-amber, #9A6E10) 0 4px,
+    transparent 4px 7px
+  );
+}
 .ftoc-bar.is-empty-title {
-  opacity: 0.92;
-}
-.ftoc-bar.is-dup-title::after,
-.ftoc-bar.is-empty-title::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 1px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  transform: translateY(-50%);
-  box-sizing: border-box;
-  pointer-events: none;
-}
-.ftoc-bar.is-dup-title::after {
-  border: 1.5px solid var(--wb-c-amber, #9A6E10);
-  background: transparent;
-}
-.ftoc-bar.is-empty-title::after {
+  opacity: 0.95;
   background: var(--wb-c-danger, #b4534b);
-}
-.ftoc-root.is-left .ftoc-bar.is-dup-title::after,
-.ftoc-root.is-left .ftoc-bar.is-empty-title::after {
-  left: auto;
-  right: 1px;
 }
 
 /* 行内字数与重复角标（2026-12-17，原「大纲与字数统计」并入）：只显示字数，不显示行数 */
@@ -928,7 +904,7 @@ position: absolute;
     right: 0;
     z-index: 2;
     width: var(--ftoc-width, 20rem);
-    max-width: min(24rem, 40vw);
+    max-width: min(30rem, 48vw);
     display: flex;
     flex-direction: column;
     min-height: 120px;
@@ -1112,11 +1088,15 @@ left: 47px;
 
 .ftoc-h {
 flex: 0 0 auto;
+    font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
     font-size: var(--ds-fs-meta);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     line-height: 1.7;
-    letter-spacing: 0.06em;
-    padding: 0 var(--ds-sp-1);
+    letter-spacing: 0;
+    padding: 0 4px;
+    min-width: 18px;
+    text-align: center;
     border-radius: 4px;
     background: color-mix(in srgb, var(--text-normal) 13%, transparent);
     color: color-mix(in srgb, var(--text-normal) 92%, transparent);

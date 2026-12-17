@@ -139,7 +139,7 @@ const FOLLOW_MS = 280;
 /** 宽度自适应时的**上限**：比 MAX_W 更紧。
  *  跟着最长标题一路涨到 30rem（480px）会在宽屏上铺成一大片、压掉半屏正文
  *  （用户实测"展开后还是很糟糕"）。22rem 足够放下常见长标题，超出的走省略号。 */
-const AUTO_W_CAP = 22;
+const AUTO_W_CAP = 26;
 /** 占比提示的**默认**阈值（用户 2026-11-01 指定 20%），真实值读设置项，0 = 关闭。
  *  用整数百分比判定：显示多少就按多少判，避免"超过 20%"却标着「（20%）」的自相矛盾。 */
 const SHARE_ALERT_DEFAULT = 20;
@@ -235,6 +235,8 @@ export class FloatingToc extends Component {
     private rowWords = new Map<number, number>();
     /** 标题文字本身为空的标题行号（如「## 」） */
     private titleEmpty = new Set<number>();
+    /** 虚拟大纲编号（2026-12-17）：行号 → 编号标签（三级内 1.2.3；更深显示 1.H6） */
+    private numbers = new Map<number, string>();
     private emptyBtn: HTMLElement | null = null;
     private destroyed = false;
     /** 当前是否处于阅读视图（决定用 rect 还是光标判当前项） */
@@ -1028,12 +1030,10 @@ export class FloatingToc extends Component {
         // 于是**每次重建都把用户的折叠撤销**（表现为：折叠箭头图标变了、下面的行却原样回来）。
         // 这也正是"bumpEpoch 强制重建"那条老注释修不好的原因 —— 重建本身不知道折叠状态。
         this.restoreCollapsed();
-        this.nodes = buildTocTree(
-            this.rawCache,
-            this.host.settings.floatingTocMaxLevel,
-            this.collapsed
-        );
+        // 2026-12-17：悬浮大纲只看当前文档，必须展示真实结构（H1~H6 全量），不再受 maxLevel 截断。
+        this.nodes = buildTocTree(this.rawCache, 6, this.collapsed);
         this.childCounts = countDescendants(this.nodes);
+        this.computeNumbers();
 
         // ⚠️ 只在**结构真的变了**时才重算时间标记与治理角标。
         // metadataCache 的 changed 事件每次敲字都会来，若无条件重算，等于每敲一下
@@ -1075,7 +1075,7 @@ export class FloatingToc extends Component {
             }
         );
         this.renderBars();
-        // 扁平层级（整篇基本同一个层级）时隐藏 H 标签与缩进，否则每行都挂 "H1" 是纯噪音
+        // 2026-12-17：编号徽标取代 H 等级徽标；扁平文档的编号（1 2 3…）本身有信息量，CSS 侧已不再隐藏徽标
         const flat = this.detectFlatLevel();
         this.root?.toggleClass("is-flat", flat);
         this.drawer?.toggleClass("is-flat", flat);
@@ -1476,6 +1476,26 @@ export class FloatingToc extends Component {
         }
     }
 
+    /** 虚拟大纲编号：按标题出现顺序给每行分配编号（2026-12-17）。
+     *  - 以本篇最浅层级为第 1 级（depth 0），同级递增、下级归零；
+     *  - depth 0~2（前三层）显示完整路径：1 / 1.2 / 1.2.3；
+     *  - depth ≥ 3（H4~H6）避免过长，显示「一级序号.H实际等级」如 1.H6。 */
+    private computeNumbers(): void {
+        this.numbers.clear();
+        const counters = [0, 0, 0, 0, 0, 0];
+        for (const n of this.nodes) {
+            const d = Math.max(0, Math.min(5, n.depth));
+            counters[d] += 1;
+            for (let k = d + 1; k < 6; k++) counters[k] = 0;
+            if (d <= 2) {
+                this.numbers.set(n.line, counters.slice(0, d + 1).join("."));
+            } else {
+                const top = Math.max(1, counters[0]);
+                this.numbers.set(n.line, `${top}.H${n.level}`);
+            }
+        }
+    }
+
     /** 某段区间的可见字符数（trim 后），区间为 [startLine, endLine) */
     private visibleChars(startLine: number, endLine: number): number {
         const pre = this.lineVisPrefix;
@@ -1561,9 +1581,12 @@ export class FloatingToc extends Component {
         row.setAttribute("role", "button");
         row.setAttribute("tabindex", "0");
 
-        // H 等级徽标放到**名称之前**（用户 2026-11-01：「应该在大纲名称前边，H1 美国联邦制」）。
-        // 之前它挂在整行最右，会和字数徽标、时间、治理角标挤在一起，读起来像另一条信息。
-        const hBadge = row.createDiv({ cls: "ftoc-h", text: `H${n.level}` });
+        // 虚拟编号徽标放到**名称之前**（2026-12-17：取代 H1/H2 等级徽标）。
+        // 方案：前三级显示完整路径 1 / 1.2 / 1.2.3；超过三级（H4~H6）只显示「一级序号.H级」如 1.H6，
+        // 避免 1.2.3.4.5.6 这种长编号把标题挤没；真实 H 等级仍写进 aria-label。
+        const numberLabel = this.numbers.get(n.line) ?? `H${n.level}`;
+        const hBadge = row.createDiv({ cls: "ftoc-h ftoc-num", text: numberLabel });
+        hBadge.setAttribute("aria-label", `编号 ${numberLabel} · H${n.level}`);
 
         // 名称与「（31%）」放在**同一个文本块**里：百分比必须紧贴名称、长标题换行时也跟着走；
         // 若做成同级 flex 兄弟，.ftoc-text 的 flex:1 会把它一路推到行尾。
@@ -1604,7 +1627,7 @@ export class FloatingToc extends Component {
         // 空小节：没有子节、自身正文也没有一个字 → 字色 + 「空」角标（不加底色）。
         if (isEmpty) {
             row.addClass("is-empty-section");
-            hBadge.setAttribute("aria-label", `H${n.level}（空小节）`);
+            hBadge.setAttribute("aria-label", `编号 ${numberLabel} · H${n.level}（空小节）`);
         }
 
         if (n.hasChildren) {
