@@ -2203,6 +2203,19 @@ async function main() {
         if (!notice.includes("已收纳")) errors.push("反向创作收纳后没有出现成功提示");
         if (!emptyOk) errors.push("反向创作收纳后素材库没有出现条目");
         if (!metaAfter.includes("复用 1")) errors.push(`反向创作复制后复用次数没累计：${metaAfter}`);
+        // v1.1：删除后可从提示条撤销，块数 1 → 0 → 1
+        const delBtn = [...(root?.querySelectorAll(".rc-item .rc-btn-danger") ?? [])][0];
+        delBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(250);
+        const afterDel = root?.querySelectorAll(".rc-item").length ?? -1;
+        const undoBtn = [...(root?.querySelectorAll(".rc-notice .rc-btn") ?? [])].find((b) =>
+          (b.textContent ?? "").includes("撤销"),
+        );
+        undoBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(250);
+        const afterUndo = root?.querySelectorAll(".rc-item").length ?? -1;
+        reverseProbe.delUndo = `${afterDel}→${afterUndo}`;
+        if (!(afterDel === 0 && afterUndo === 1)) errors.push(`反向创作删除/撤销异常：${afterDel}→${afterUndo}`);
       }
 
       // M3-15：高级搜索的「输词 → 出结果」链路。M3-13 只验到面板骨架与空态，
@@ -2441,7 +2454,7 @@ main()
     }
     if (reverseProbe) {
       console.log(
-        `[smoke] 反向创作：收纳 ${reverseProbe.notice || "（无提示）"} · 素材库 ${reverseProbe.blockCount} 条 · ${reverseProbe.metaAfter}`,
+        `[smoke] 反向创作：收纳 ${reverseProbe.notice || "（无提示）"} · 素材库 ${reverseProbe.blockCount} 条 · ${reverseProbe.metaAfter}${reverseProbe.delUndo ? ` · 删除/撤销 ${reverseProbe.delUndo}` : ""}`,
       );
     }
     if (advancedSearchProbe) {

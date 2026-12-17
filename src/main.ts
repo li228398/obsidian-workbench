@@ -26,6 +26,7 @@ import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governa
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
 import { resolveFusionTarget } from "./core/views/fusion-redirect.ts";
 import { markSeason } from "./core/tokens/season.ts";
+import { buildNavCommandSpecs } from "./core/views/nav-commands.ts";
 import { ReverseCreationView, REVERSE_CREATION_VIEW_TYPE } from "./core/views/reverse-creation-view.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
 import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
@@ -494,6 +495,15 @@ export default class WorkbenchPlugin extends Plugin {
       name: "打开：高级搜索（仓库搜索 / 灯塔检索）",
       callback: () => void this.openView(ADVANCED_SEARCH_VIEW_TYPE),
     });
+
+    // P4-2（2026-12-17）：原生命令面板兜底入口 —— 导航表每个已注册视图一条「打开工作台视图：…」命令
+    for (const spec of buildNavCommandSpecs(undefined, (vid) => this.views.has(vid))) {
+      this.addCommand({
+        id: spec.id,
+        name: spec.name,
+        callback: () => void this.openView(spec.viewId),
+      });
+    }
 
     this.addCommand({
       id: "workbench-open-reverse-creation",

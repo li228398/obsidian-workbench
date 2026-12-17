@@ -134,6 +134,18 @@
     line-height: 1.5;
 }
 
+.rc-notice-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-2);
+    flex-wrap: wrap;
+}
+
+.rc-notice-row .rc-btn {
+    flex: 0 0 auto;
+}
+
 .rc-form,
 .rc-item {
     display: flex;

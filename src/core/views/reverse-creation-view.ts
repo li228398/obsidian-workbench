@@ -53,7 +53,8 @@ export class ReverseCreationView extends ItemView {
 	private query = "";
 	private noticeText = "";
 	private nearPrompt: { text: string; kind: "clip" | "artifact"; sim: number; against: ReverseBlock } | null = null;
-	private readonly diffOpen = new Set<string>();
+	private diffOpen = new Set<string>();
+	private lastDeleted: { block: ReverseBlock; index: number } | null = null;
 	private segEl: HTMLElement | null = null;
 	private hintEl: HTMLElement | null = null;
 	private bodyEl: HTMLElement | null = null;
@@ -176,9 +177,14 @@ export class ReverseCreationView extends ItemView {
 		if (!body) return;
 		body.empty();
 		this.renderStats(body);
-		if (this.noticeText) {
-			const n = body.createDiv({ cls: "rc-notice" });
-			n.setText(this.noticeText);
+		if (this.noticeText || this.lastDeleted) {
+			const n = body.createDiv({ cls: "rc-notice rc-notice-row" });
+			n.createSpan({ text: this.noticeText || `已删除「${this.lastDeleted?.block.title || "未命名块"}」。` });
+			if (this.lastDeleted) {
+				const undoBtn = n.createEl("button", { cls: "rc-btn", text: "撤销删除" });
+				undoBtn.type = "button";
+				undoBtn.addEventListener("click", () => void this.undoDelete());
+			}
 		}
 		if (this.mode === "inbox") this.renderInbox(body);
 		else if (this.mode === "blocks") this.renderBlocks(body);
@@ -392,11 +398,30 @@ export class ReverseCreationView extends ItemView {
 	}
 
 	private async deleteBlock(id: string): Promise<void> {
-		const before = this.data.blocks.length;
+		const index = this.data.blocks.findIndex((b) => b.id === id);
+		if (index < 0) return;
+		const block = this.data.blocks[index];
+		this.lastDeleted = { block, index };
 		this.data = { version: 1, blocks: this.data.blocks.filter((b) => b.id !== id) };
-		if (this.data.blocks.length === before) return;
 		await this.saveData();
-		this.noticeText = "已删除该块。";
+		this.noticeText = "已删除该块（可撤销）。";
+		this.render();
+	}
+
+	private async undoDelete(): Promise<void> {
+		const snap = this.lastDeleted;
+		if (!snap) return;
+		this.lastDeleted = null;
+		if (this.data.blocks.some((b) => b.id === snap.block.id)) {
+			this.noticeText = "该块已存在，无需恢复。";
+			this.render();
+			return;
+		}
+		const next = [...this.data.blocks];
+		next.splice(Math.min(snap.index, next.length), 0, snap.block);
+		this.data = { version: 1, blocks: next };
+		await this.saveData();
+		this.noticeText = "已撤销删除。";
 		this.render();
 	}
 
@@ -441,6 +466,7 @@ export class ReverseCreationView extends ItemView {
 		minSimilarity: number;
 	}): Promise<void> {
 		const before = this.data.blocks.length;
+		this.lastDeleted = null;
 		this.data = mergeDuplicateGroup(this.data, group);
 		const removed = before - this.data.blocks.length;
 		await this.saveData();
