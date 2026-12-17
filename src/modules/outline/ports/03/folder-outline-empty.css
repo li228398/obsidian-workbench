@@ -1,0 +1,118 @@
+/* 书籍大纲 / 书籍中心 空态（补齐此前缺失的 .fov-empty-* 样式）
+   设计口径：中性纸面卡片 + 发丝线，不使用大面积彩色底；主按钮强调色填充圆形胶囊。 */
+
+.fov-empty-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    width: min(560px, 100%);
+    margin: var(--wb-sp-8) auto;
+    padding: var(--wb-sp-7) var(--wb-sp-6);
+    border: var(--wb-hair-1) solid var(--background-modifier-border);
+    border-radius: var(--wb-r-3);
+    background: var(--wb-c-paper);
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.fov-empty-title {
+    font-size: var(--wb-fs-18);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-normal);
+}
+
+.fov-empty-desc {
+    max-width: 42ch;
+    font-size: var(--wb-fs-13);
+    line-height: 1.7;
+    color: var(--text-muted);
+}
+
+button.fov-empty-action.mod-cta:not(.clickable-icon) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    height: auto;
+    margin-top: var(--wb-sp-2);
+    padding: 0 var(--wb-sp-5);
+    border: none;
+    border-radius: var(--wb-r-chip);
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+    font-family: inherit;
+    font-size: var(--wb-fs-13);
+    font-weight: 600;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+button.fov-empty-action.mod-cta:not(.clickable-icon):hover {
+    background: var(--interactive-accent-hover);
+}
+
+.fov-empty-sub {
+    margin-top: var(--wb-sp-3);
+    font-size: var(--wb-fs-12);
+    color: var(--text-faint);
+}
+
+button.fov-empty-book:not(.clickable-icon) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--background-modifier-border);
+    border-radius: var(--wb-r-2);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-normal);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.fov-empty-book:not(.clickable-icon):hover {
+    background: var(--background-modifier-hover);
+}
+
+.fov-empty-book-name {
+    font-size: var(--wb-fs-13);
+    font-weight: 500;
+    color: var(--text-normal);
+}
+
+.fov-empty-book-path {
+    font-size: var(--wb-fs-11);
+    color: var(--text-muted);
+}
+
+.fov-empty-hint {
+    max-width: 46ch;
+    margin-top: var(--wb-sp-2);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-surface);
+    color: var(--text-muted);
+    font-size: var(--wb-fs-12);
+    line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+    .fov-empty-card {
+        margin: var(--wb-sp-4) auto;
+        padding: var(--wb-sp-5) var(--wb-sp-4);
+    }
+
+    button.fov-empty-action.mod-cta:not(.clickable-icon),
+    button.fov-empty-book:not(.clickable-icon) {
+        min-height: 44px;
+        width: 100%;
+    }
+}
