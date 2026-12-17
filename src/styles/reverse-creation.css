@@ -146,9 +146,18 @@
 
 .rc-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--wb-sp-2);
     flex: 0 0 auto;
+}
+
+.rc-output-filter {
+    flex-wrap: wrap;
+}
+
+.rc-draft-editor {
+    min-height: 96px;
+    resize: vertical;
 }
 
 .rc-stat {

@@ -2186,7 +2186,7 @@ async function main() {
           textarea.dispatchEvent(new window.Event("input", { bubbles: true }));
         }
         const save = [...(root?.querySelectorAll(".rc-form-actions button") ?? [])].find((b) =>
-          (b.textContent ?? "").includes("收纳进库"),
+          (b.textContent ?? "").includes("保存为作品"),
         );
         save?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
         await settle(300);
@@ -2202,7 +2202,7 @@ async function main() {
         const metaAfter = (root?.querySelector(".rc-meta-text")?.textContent ?? "").trim();
         const emptyOk = blockCount === 0 ? false : true;
         reverseProbe = { notice, blockCount, metaAfter };
-        if (!notice.includes("已收纳")) errors.push("反向创作收纳后没有出现成功提示");
+        if (!notice.includes("已保存为")) errors.push("反向创作保存素材后没有出现成功提示");
         if (!emptyOk) errors.push("反向创作收纳后素材库没有出现条目");
         if (!metaAfter.includes("复用 1")) errors.push(`反向创作复制后复用次数没累计：${metaAfter}`);
         // v1.1：删除后可从提示条撤销，块数 1 → 0 → 1

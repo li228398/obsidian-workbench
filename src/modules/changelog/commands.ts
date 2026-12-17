@@ -73,7 +73,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
     view: "vault-changelog-tag-tree",
   },
   // `:158`
-  { id: "open-calendar", name: "更好的仓库：打开变动日历（月/年热力视图）", view: "vault-changelog-calendar" },
+  { id: "open-calendar", name: "更好的仓库：打开日历视图（月/年热力视图）", view: "vault-changelog-calendar" },
   // `:163`
   {
     id: "open-incomplete-notes",

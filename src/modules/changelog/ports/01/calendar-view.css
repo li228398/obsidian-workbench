@@ -783,6 +783,39 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 .vc-cal-month .vc-cal-cell-d { position: absolute; top: 5px; right: 6px; line-height: 1; }
 .vc-cal-month .vc-cal-cell-count { position: absolute; left: 6px; bottom: 6px; font-size: 11px; line-height: 1; }
 .vc-cal-month .vc-cal-bar { left: 6px; bottom: 2px; height: 2px; opacity: .6; }
+/* 2026-12-17 日历统一形态：周一起始 + 左侧 ISO 周号；日期格一律正方形，整月上限宽避免宽屏巨格 */
+.vc-cal-month {
+	max-width: 920px;
+	margin-inline: auto;
+}
+.vc-cal-month .vc-cal-cell {
+	aspect-ratio: 1 / 1;
+	height: auto;
+	min-height: 0;
+}
+.vc-cal-month .vc-cal-cell.is-blank {
+	aspect-ratio: 1 / 1;
+	background: var(--wb-c-surface);
+}
+.vc-cal-month .vc-cal-wd {
+	height: 30px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	background: transparent;
+}
+.vc-cal-month .vc-cal-weeknum {
+	font-size: 12px;
+	font-weight: 600;
+	padding: 0;
+}
+@media (max-width: 640px) {
+	.vc-cal-month .vc-cal-cell {
+		min-height: 0;
+		aspect-ratio: 1 / 1;
+	}
+}
 /* 变动日历移动端适配（阶段 7.2）：年视图 3 列迷你日历并排在窄屏严重溢出，改单列堆叠 */
 @media (max-width: 640px) {
 .vc-cal-year {
@@ -794,7 +827,7 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 		min-width: 0 !important; /* 解除 grid 子项 min-width:auto 下限，7 列 1fr 收缩到视口 */
 	}
 .vc-cal-cell {
-		min-height: 46px !important;
+		min-height: 46px;
 	}
 .vc-calendar-root {
 		overflow-x: hidden !important; /* 安全网 */

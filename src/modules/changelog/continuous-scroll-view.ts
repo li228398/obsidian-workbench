@@ -375,10 +375,10 @@ export class ContinuousScrollView extends WorkbenchView {
       return {
         icon: "database",
         title: "变动后端还没就绪",
-        desc: "先打开首页或变动日历，让快照索引完成初始化，再回到这里看长卷。",
+        desc: "先打开首页或日历视图，让快照索引完成初始化，再回到这里看长卷。",
         actions: [
           { label: "打开首页", icon: "house", onClick: () => this.openOther("vault-changelog-home") },
-          { label: "打开变动日历", icon: "calendar-range", onClick: () => this.openOther("vault-changelog-calendar") },
+          { label: "打开日历视图", icon: "calendar-range", onClick: () => this.openOther("vault-changelog-calendar") },
         ],
       };
     }

@@ -2213,17 +2213,17 @@ button.hd-hbtn.is-primary:not(.clickable-icon) {
    ============================================================ */
 
 /* ── ① 双生视图：一颗模式钮（文字 + 下划线 + 折角） ── */
-.hd-mode {
+button.hd-mode:not(.clickable-icon) {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: var(--p03-ds-hair-6);
     flex: 0 0 auto;
-    height: 20px;
-    margin-left: var(--p03-ds-hair-6);
-    padding: 0 1px;
+    height: 28px;
+    min-height: 28px;
+    margin-left: var(--p03-ds-hair-8);
+    padding: 0 var(--p03-ds-hair-8);
     border: 0;
-    border-bottom: 1.5px solid var(--p03-ds-c-accent);
-    border-radius: 0;
+    border-radius: var(--p03-ds-r-6, 6px);
     background: transparent;
     box-shadow: none;
     color: var(--p03-ds-c-accent-deep);
@@ -2231,8 +2231,8 @@ button.hd-hbtn.is-primary:not(.clickable-icon) {
     white-space: nowrap;
     cursor: pointer;
 }
-.hd-mode:hover { background: color-mix(in srgb, var(--p03-ds-c-accent) 9%, transparent); }
-.hd-mode:focus-visible { outline: 2px solid var(--p03-ds-c-accent); outline-offset: 2px; }
+button.hd-mode:not(.clickable-icon):hover { background: color-mix(in srgb, var(--p03-ds-c-accent) 9%, transparent); }
+button.hd-mode:not(.clickable-icon):focus-visible { outline: 2px solid var(--p03-ds-c-accent); outline-offset: 2px; }
 .hd-mode-label { line-height: 1; }
 .hd-mode-cg { display: inline-flex; align-items: center; }
 .hd-mode-cg svg { width: 9px; height: 9px; opacity: 0.75; }

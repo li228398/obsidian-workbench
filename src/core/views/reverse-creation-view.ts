@@ -17,10 +17,10 @@ import {
 /**
  * 反向创作中心（P9-3 v1 · 2026-12-17）
  *
- * 块级收纳 + Diff 去重：把「复制/高亮过的外部内容（素材块）」和「我写的回复/文章（产出，可标模板）」
+ * 块级收纳 + Diff 去重：把「复制/高亮过的外部内容（素材块）」和「我写的回复/文章（作品，可标模板）」
  * 收进同一份本地 JSON（data/reverse-creation.json，与 data.json 分离）。
  * 四档模式：收纳（粘贴入库，精确重复不建副本、近似提示）/ 素材库（搜索 + 复用排序 + 复制计数）/
- * 去重（精确/近似簇，合并累计复用证据不丢原文）/ 产出（模板标记、复制计数、找来源 + 句级 diff）。
+ * 去重（精确/近似簇，合并累计复用证据不丢原文）/ 作品（模板标记、复制计数、找来源 + 句级 diff）。
  * 核心判重/diff/合并全在 core/reverse-creation/reverse-creation.ts 纯函数里（有单测）。
  */
 export const REVERSE_CREATION_VIEW_TYPE = "workbench-knowledge-reverse-creation";
@@ -28,10 +28,10 @@ export const REVERSE_CREATION_VIEW_TYPE = "workbench-knowledge-reverse-creation"
 export type ReverseMode = "inbox" | "blocks" | "dups" | "outputs";
 
 const MODES: ReadonlyArray<{ key: ReverseMode; label: string; hint: string }> = [
-	{ key: "inbox", label: "收纳", hint: "粘贴一段外部素材或自己的产出：精确重复自动归并，近似会先提示再决定。" },
+	{ key: "inbox", label: "收纳", hint: "粘贴一段外部素材或自己的作品：精确重复自动归并，近似会先提示再决定。" },
 	{ key: "blocks", label: "素材库", hint: "按复用热度排序的素材块：复制会累计复用次数，可搜索正文与标签。" },
 	{ key: "dups", label: "去重", hint: "完全相同与近似改写归簇；合并只留主块并累计复用次数，不丢来源记录。" },
-	{ key: "outputs", label: "产出与模板", hint: "回复与文章回流的产出区：可标为模板、复制复用、找来源并看句级 diff。" },
+	{ key: "outputs", label: "作品与模板", hint: "回复与文章回流的作品区：可标为模板、复制复用、找来源并看句级 diff。" },
 ];
 
 export interface ReverseCreationDeps {
@@ -58,6 +58,7 @@ export class ReverseCreationView extends ItemView {
 	private segEl: HTMLElement | null = null;
 	private hintEl: HTMLElement | null = null;
 	private bodyEl: HTMLElement | null = null;
+	private draftFilter: "all" | "draft" | "final" = "all";
 
 	constructor(leaf: WorkspaceLeaf, deps: ReverseCreationDeps) {
 		super(leaf);
@@ -101,14 +102,16 @@ export class ReverseCreationView extends ItemView {
 	}
 
 	/** 外部只读状态（测试/冒烟核对用） */
-	stats(): { total: number; clips: number; artifacts: number; templates: number; dupGroups: number } {
+	stats(): { total: number; clips: number; artifacts: number; drafts: number; templates: number; dupGroups: number } {
 		const clips = this.data.blocks.filter((b) => b.kind === "clip").length;
 		const artifacts = this.data.blocks.filter((b) => b.kind === "artifact").length;
+		const drafts = this.data.blocks.filter((b) => b.kind === "artifact" && b.isDraft).length;
 		const templates = this.data.blocks.filter((b) => b.isTemplate).length;
 		return {
 			total: this.data.blocks.length,
 			clips,
 			artifacts,
+			drafts,
 			templates,
 			dupGroups: groupDuplicateBlocks(this.data.blocks).length,
 		};
@@ -197,7 +200,8 @@ export class ReverseCreationView extends ItemView {
 		const row = body.createDiv({ cls: "rc-stats" });
 		const items: Array<[label: string, value: number]> = [
 			["素材块", s.clips],
-			["产出", s.artifacts],
+			["作品", s.artifacts],
+			["草稿", s.drafts],
 			["模板", s.templates],
 			["重复簇", s.dupGroups],
 		];
@@ -216,14 +220,16 @@ export class ReverseCreationView extends ItemView {
 		const row = form.createDiv({ cls: "rc-form-row" });
 		const kindSel = row.createEl("select", { cls: "rc-select" });
 		kindSel.createEl("option", { text: "外部素材", value: "clip" });
-		kindSel.createEl("option", { text: "我的产出", value: "artifact" });
+		kindSel.createEl("option", { text: "我的作品", value: "artifact" });
 		const titleInp = row.createEl("input", { cls: "rc-input" });
 		titleInp.placeholder = "标题 / 来源说明（可选）";
 		const tagsInp = row.createEl("input", { cls: "rc-input" });
 		tagsInp.placeholder = "标签，逗号分隔（可选）";
 		const actions = form.createDiv({ cls: "rc-form-actions" });
-		const saveBtn = actions.createEl("button", { cls: "rc-btn rc-btn-primary", text: "收纳进库" });
+		const saveBtn = actions.createEl("button", { cls: "rc-btn rc-btn-primary", text: "保存为作品" });
 		saveBtn.type = "button";
+		const draftBtn = actions.createEl("button", { cls: "rc-btn", text: "暂存草稿" });
+		draftBtn.type = "button";
 		const clearBtn = actions.createEl("button", { cls: "rc-btn", text: "清空输入" });
 		clearBtn.type = "button";
 		clearBtn.addEventListener("click", () => {
@@ -235,18 +241,18 @@ export class ReverseCreationView extends ItemView {
 			this.render();
 		});
 
-		const doSave = async (force: boolean): Promise<void> => {
+		const doSave = async (force: boolean, asDraft = false): Promise<void> => {
 			const text = ta.value.trim();
 			if (!text) {
-				this.noticeText = "先粘贴一段内容再收纳。";
+				this.noticeText = "先粘贴一段内容再保存。";
 				this.render();
 				return;
 			}
-			const kind = kindSel.value === "artifact" ? "artifact" : "clip";
+			const kind: "clip" | "artifact" = asDraft ? "artifact" : kindSel.value === "artifact" ? "artifact" : "clip";
 			const norm = normalizeText(text);
-			const exact = this.data.blocks.find((b) => normalizeText(b.text) === norm);
+			const exact = asDraft ? undefined : this.data.blocks.find((b) => normalizeText(b.text) === norm && b.kind === kind);
 			if (exact) {
-				this.noticeText = `已存在相同内容（${exact.kind === "clip" ? "素材块" : "产出"}），未新增副本；可在「素材库」或「产出」里直接复用。`;
+				this.noticeText = `已存在相同内容（${exact.kind === "clip" ? "素材块" : "作品"}），未新增副本；可在「素材库」或「作品」里直接复用。`;
 				this.nearPrompt = null;
 				await this.saveData();
 				this.render();
@@ -256,7 +262,7 @@ export class ReverseCreationView extends ItemView {
 			const nearHit = sameKind
 				.map((b) => ({ b, sim: similarity(text, b.text) }))
 				.sort((a, b) => b.sim - a.sim)[0];
-			if (!force && nearHit && nearHit.sim >= 0.72) {
+			if (!force && !asDraft && nearHit && nearHit.sim >= 0.72) {
 				this.nearPrompt = { text, kind, sim: nearHit.sim, against: nearHit.b };
 				this.noticeText = "";
 				this.render();
@@ -275,25 +281,28 @@ export class ReverseCreationView extends ItemView {
 				tags,
 				createdAt: new Date().toISOString(),
 				useCount: 0,
+				...(asDraft ? { isDraft: true } : {}),
 			};
 			this.data = { version: 1, blocks: [...this.data.blocks, block] };
 			await this.saveData();
-			this.noticeText = `已收纳为${kind === "clip" ? "素材块" : "产出"}。`;
+			this.noticeText = asDraft ? "已暂存草稿，可稍后到「作品与模板」继续编辑或完成。" : `已保存为${kind === "clip" ? "素材块" : "作品"}。`;
 			this.nearPrompt = null;
 			ta.value = "";
 			titleInp.value = "";
 			tagsInp.value = "";
+			if (asDraft) this.mode = "outputs";
 			this.render();
 		};
 
 		saveBtn.addEventListener("click", () => void doSave(false));
+		draftBtn.addEventListener("click", () => void doSave(false, true));
 
 		if (this.nearPrompt) {
 			const p = this.nearPrompt;
 			const warn = form.createDiv({ cls: "rc-warn" });
 			warn.createDiv({
 				cls: "rc-warn-text",
-				text: `与已有${p.kind === "clip" ? "素材块" : "产出"}相似度 ${Math.round(p.sim * 100)}%，可能是改写版本：`,
+				text: `与已有${p.kind === "clip" ? "素材块" : "作品"}相似度 ${Math.round(p.sim * 100)}%，可能是改写版本：`,
 			});
 			warn.createDiv({ cls: "rc-warn-quote", text: p.against.text.slice(0, 80) });
 			const btns = warn.createDiv({ cls: "rc-form-actions" });
@@ -357,7 +366,7 @@ export class ReverseCreationView extends ItemView {
 		if (b.title) card.createDiv({ cls: "rc-item-title", text: b.title });
 		card.createDiv({ cls: "rc-item-text", text: b.text });
 		const meta = card.createDiv({ cls: "rc-item-meta" });
-		meta.createSpan({ cls: "rc-chip", text: b.kind === "clip" ? "素材" : "产出" });
+		meta.createSpan({ cls: "rc-chip", text: b.kind === "clip" ? "素材" : "作品" });
 		if (b.isTemplate) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "模板" });
 		for (const t of b.tags) meta.createSpan({ cls: "rc-chip", text: `#${t}` });
 		meta.createSpan({
@@ -475,19 +484,68 @@ export class ReverseCreationView extends ItemView {
 	}
 
 	private renderOutputs(body: HTMLElement): void {
-		const artifacts = rankByReuse(this.data.blocks.filter((b) => b.kind === "artifact"));
+		const all = rankByReuse(this.data.blocks.filter((b) => b.kind === "artifact"));
+		const draftCount = all.filter((b) => b.isDraft).length;
+		const finalCount = all.length - draftCount;
+		const filterRow = body.createDiv({ cls: "rc-toolbar rc-output-filter" });
+		const filters: Array<{ key: "all" | "draft" | "final"; label: string }> = [
+			{ key: "all", label: `全部 ${all.length}` },
+			{ key: "draft", label: `草稿 ${draftCount}` },
+			{ key: "final", label: `作品 ${finalCount}` },
+		];
+		for (const f of filters) {
+			const btn = filterRow.createEl("button", {
+				cls: "rc-btn" + (this.draftFilter === f.key ? " rc-btn-primary" : ""),
+				text: f.label,
+			});
+			btn.type = "button";
+			btn.addEventListener("click", () => {
+				this.draftFilter = f.key;
+				this.render();
+			});
+		}
+		const artifacts = all.filter((b) =>
+			this.draftFilter === "draft" ? !!b.isDraft : this.draftFilter === "final" ? !b.isDraft : true,
+		);
 		const list = body.createDiv({ cls: "rc-list" });
 		if (artifacts.length === 0) {
-			list.createDiv({ cls: "rc-empty", text: "还没有产出：去「收纳」选「我的产出」粘贴一段回复或文章，可随后标为模板并找来源。" });
+			list.createDiv({
+				cls: "rc-empty",
+				text:
+					this.draftFilter === "draft"
+						? "还没有草稿：去「收纳」粘贴一段内容后点「暂存草稿」，可以随时回来继续写。"
+						: "还没有作品：在「收纳」粘贴一段回复或文章并保存为作品，可随后标为模板、找来源并看句级 diff。",
+			});
 			return;
 		}
 		for (const b of artifacts) {
 			const card = list.createDiv({ cls: "rc-item" });
 			if (b.title) card.createDiv({ cls: "rc-item-title", text: b.title });
-			card.createDiv({ cls: "rc-item-text", text: b.text });
 			const meta = card.createDiv({ cls: "rc-item-meta" });
+			if (b.isDraft) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "草稿" });
 			if (b.isTemplate) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "模板" });
+			if (b.exemptFromDup) meta.createSpan({ cls: "rc-chip", text: "已豁免查重" });
 			meta.createSpan({ cls: "rc-meta-text", text: `复用 ${b.useCount} 次${b.isTemplate ? ` · 派生 ${b.templateUseCount ?? 0} 次` : ""}` });
+
+			if (b.isDraft) {
+				const ta = card.createEl("textarea", { cls: "rc-textarea rc-draft-editor" });
+				ta.value = b.text;
+				ta.rows = 5;
+				ta.placeholder = "继续写……";
+				const acts = card.createDiv({ cls: "rc-item-actions" });
+				const saveDraftBtn = acts.createEl("button", { cls: "rc-btn", text: "保存草稿" });
+				saveDraftBtn.type = "button";
+				saveDraftBtn.addEventListener("click", () => void this.updateArtifact(b.id, { text: ta.value, isDraft: true }));
+				const finishBtn = acts.createEl("button", { cls: "rc-btn rc-btn-primary", text: "完成作品" });
+				finishBtn.type = "button";
+				finishBtn.addEventListener("click", () => void this.updateArtifact(b.id, { text: ta.value, isDraft: false }));
+				const delBtn = acts.createEl("button", { cls: "rc-btn rc-btn-danger", text: "删除" });
+				delBtn.type = "button";
+				delBtn.addEventListener("click", () => void this.deleteBlock(b.id));
+				continue;
+			}
+
+			card.createDiv({ cls: "rc-item-text", text: b.text });
 			const acts = card.createDiv({ cls: "rc-item-actions" });
 			const copyBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "复制复用" : "复制" });
 			copyBtn.type = "button";
@@ -495,6 +553,12 @@ export class ReverseCreationView extends ItemView {
 			const tplBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "取消模板" : "标为模板" });
 			tplBtn.type = "button";
 			tplBtn.addEventListener("click", () => void this.toggleTemplate(b.id));
+			const exemptBtn = acts.createEl("button", {
+				cls: "rc-btn",
+				text: b.exemptFromDup ? "取消豁免查重" : "豁免查重",
+			});
+			exemptBtn.type = "button";
+			exemptBtn.addEventListener("click", () => void this.updateArtifact(b.id, { exemptFromDup: !b.exemptFromDup }));
 			const findBtn = acts.createEl("button", { cls: "rc-btn", text: this.diffOpen.has(b.id) ? "收起来源" : "找来源" });
 			findBtn.type = "button";
 			findBtn.addEventListener("click", () => {
@@ -509,6 +573,29 @@ export class ReverseCreationView extends ItemView {
 			}
 			if (this.diffOpen.has(b.id)) this.renderSources(card, b);
 		}
+	}
+
+	private async updateArtifact(
+		id: string,
+		patch: Partial<Pick<ReverseBlock, "text" | "isDraft" | "exemptFromDup">>,
+	): Promise<void> {
+		const target = this.data.blocks.find((b) => b.id === id);
+		if (!target || target.kind !== "artifact") return;
+		if (patch.text !== undefined && !patch.text.trim()) {
+			this.noticeText = "正文不能为空；要放弃请删除该草稿。";
+			this.render();
+			return;
+		}
+		const nextText = patch.text !== undefined ? patch.text.trim() : target.text;
+		this.data = {
+			version: 1,
+			blocks: this.data.blocks.map((b) => (b.id === id ? { ...b, ...patch, ...(patch.text !== undefined ? { text: nextText } : {}) } : b)),
+		};
+		await this.saveData();
+		if (patch.isDraft === false) this.noticeText = "已完成并保存为作品。";
+		else if (patch.isDraft === true) this.noticeText = "草稿已保存。";
+		else if (patch.exemptFromDup !== undefined) this.noticeText = patch.exemptFromDup ? "已豁免查重：这篇作品不再进入重复簇。" : "已取消豁免查重。";
+		this.render();
 	}
 
 	private renderSources(card: HTMLElement, artifact: ReverseBlock): void {

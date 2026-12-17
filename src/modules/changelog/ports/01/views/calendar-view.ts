@@ -24,9 +24,9 @@ import { readUsageOverview, formatUsageDuration, type UsageOverview } from "../.
 
 export const CALENDAR_VIEW_TYPE = "vault-changelog-calendar";
 
-// 星期表头：周日起始（日 一 二 三 四 五 六），与读书日历/按日模式月历对齐，
-// 让用户浏览时有清晰「今天是周几」的心理锚点（计划/逾期都依赖时间概念）。
-const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+// 星期表头：周一起始（一 二 三 四 五 六 日），与左侧「周次」列和 ISO 周号对齐，
+// 也符合中文日历习惯（周一为一周第一天）。
+const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 
 // 第三档「回廊」= 时光回廊。挂在变动日历里而不是新开一个视图：
 // 两者都是时间维度，共用同一个入口，不必再占用一个 ribbon 图标与一条命令。
@@ -73,7 +73,16 @@ export function dominantStatus(counts: Map<ChangeStatus, number>): ChangeStatus 
  * day 可以是 <=0 或 >当月天数，Date 会自动归一到上/下月。
  */
 function weekMondayKey(year: number, month: number, rowStartDay: number): string {
-	return dateKey(new Date(year, month - 1, rowStartDay + 1));
+	return dateKey(new Date(year, month - 1, rowStartDay));
+}
+
+/** ISO 周号（周一为一周开始、包含周四的那周为本年周号）：11/12/13 这种，跨年也稳定。 */
+function isoWeekNumber(d: Date): number {
+	const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+	const dayNum = t.getUTCDay() || 7;
+	t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+	const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+	return Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
 function weekRangeLabel(mondayKey: string): string {
@@ -121,7 +130,7 @@ export class CalendarView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return "变动日历";
+		return "日历视图";
 	}
 
 	getIcon(): string {
@@ -524,9 +533,9 @@ export class CalendarView extends ItemView {
 			wd.style.setProperty("border-bottom", "1px solid var(--background-modifier-border)", "important");
 		}
 
-		// 计算首格偏移：周日为一周起点（getDay() 0=周日），与读书日历一致
+		// 计算首格偏移：周一为一周起点（getDay() 0=周日 → 映射为 6，周一=0），与表头/ISO 周号一致
 		const first = new Date(this.year, this.month - 1, 1);
-		const offset = first.getDay(); // 0=周日
+		const offset = (first.getDay() + 6) % 7;
 		const daysInMonth = new Date(this.year, this.month, 0).getDate();
 
 		// 折叠态：只渲染一行 —— 当月包含「今天」时取今天所在的那一周（看当日最方便），
@@ -534,14 +543,10 @@ export class CalendarView extends ItemView {
 		const now = new Date();
 		const isCurMonth = this.year === now.getFullYear() && this.month === now.getMonth() + 1;
 		const anchorDay = isCurMonth ? now.getDate() : 1;
-		const weekFirst = anchorDay - ((offset + anchorDay - 1) % 7); // 本周周日对应的「日」序号（可能 ≤0）
-		const rangeStart = this.calendarCollapsed ? Math.max(1, weekFirst) : 1;
-		const rangeEnd = this.calendarCollapsed
-			? Math.min(daysInMonth, weekFirst + 6)
-			: daysInMonth;
+		const weekFirst = anchorDay - ((offset + anchorDay - 1) % 7); // 本周周一对应当月的「日」序号（可能 ≤0）
 
-		// 补齐前置空格（折叠态按区间首日的列对齐：周可能被月初截断）
-		const leadCount = (offset + rangeStart - 1) % 7;
+		// 月初前导空格数 = 1 号在周一起始周里的列偏移（offset）
+		const leadCount = offset;
 		// 本地日期键（勿用 toISOString：东八区 00:00–08:00 会把「今天」标到昨天）
 		const todayStr = dateKey(new Date());
 
@@ -626,15 +631,17 @@ export class CalendarView extends ItemView {
 			}
 		};
 
-		// 按「周」成行输出：每行先一颗可点的周次按钮，再 7 个日期格（越界用 blank 补位）。
-		// 周次不是 ISO 周号，而是当月行序「第 N 周」，自用视图更好读；点它 = 让下方周图切到该周。
+		// 按「周」成行输出：每行先一颗可点的周次按钮（ISO 周号，如 11 / 12），再 7 个正方形日期格。
+		// 点周次 = 让下方周图与时间轴切到该周；周末补位方格保证整张月历是完整的 7 列矩阵。
 		const firstRowStart = 1 - leadCount;
+		const rowCount = Math.ceil((daysInMonth + leadCount) / 7);
 		const rows: Array<{ start: number; label: string }> = this.calendarCollapsed
 			? [{ start: weekFirst, label: "本周" }]
-			: Array.from(
-					{ length: Math.ceil((daysInMonth + leadCount) / 7) },
-					(_, i) => ({ start: firstRowStart + i * 7, label: `第${i + 1}周` }),
-				);
+			: Array.from({ length: rowCount }, (_, i) => {
+					const start = firstRowStart + i * 7;
+					const monday = new Date(this.year, this.month - 1, start);
+					return { start, label: String(isoWeekNumber(monday)) };
+				});
 		const nowD = new Date();
 		const currentMonday = dateKey(
 			new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() - ((nowD.getDay() + 6) % 7)),
@@ -655,8 +662,8 @@ export class CalendarView extends ItemView {
 			wn.setAttribute(
 				"title",
 				selected
-					? `当前已选 ${weekRangeLabel(monday)} · 再点回到本周`
-					: `查看 ${weekRangeLabel(monday)} 的变动（下方周图与时间轴同步）`,
+					? `第 ${row.label} 周（${weekRangeLabel(monday)}） · 再点回到本周`
+					: `第 ${row.label} 周（${weekRangeLabel(monday)}）：点击选中，下方周图与时间轴同步`,
 			);
 			const pick = () => {
 				this.selectedWeek = selected ? null : monday;
@@ -670,10 +677,9 @@ export class CalendarView extends ItemView {
 				}
 			});
 			for (let d = row.start; d < row.start + 7; d++) {
-				// 展开态保留原行为：只补前置空格，月末不补尾格（否则既有「前置 2 格」契约与视觉都会变）。
-				// 折叠态仍需补满整行 7 格，保持连续网格。
-				if (d < rangeStart || (this.calendarCollapsed && d > rangeEnd)) this.buildBlankCell(grid);
-				else if (d <= rangeEnd) renderDateCell(d);
+				// 月历统一补满 7 列：前后越界格用空白方格占位，保证所有行等宽等高的正方形矩阵。
+				if (d < 1 || d > daysInMonth) this.buildBlankCell(grid);
+				else renderDateCell(d);
 			}
 		}
 
@@ -693,7 +699,7 @@ export class CalendarView extends ItemView {
 	private async renderYear(root: HTMLElement): Promise<void> {
 		const { body, actions } = this.buildCardShell(root, {
 			icon: "calendar-range",
-			title: `${this.year} 年 · 变动日历`,
+			title: `${this.year} 年 · 日历视图`,
 		});
 
 		// 工具条按钮

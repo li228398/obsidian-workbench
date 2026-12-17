@@ -21,6 +21,10 @@ export interface ReverseBlock {
 	isTemplate?: boolean;
 	/** 作为模板被复制派生的次数 */
 	templateUseCount?: number;
+	/** 草稿：还没写完或还没决定是否采用；仍可继续编辑，完成后转作品 */
+	isDraft?: boolean;
+	/** 豁免重复/查重：我自己的作品允许与素材或其它作品高度相似，不参与重复簇提醒 */
+	exemptFromDup?: boolean;
 }
 
 export interface ReverseData {
@@ -151,7 +155,9 @@ export function duplicateHash(block: Pick<ReverseBlock, "text">): string {
 
 /** 精确相同（规范化 hash 一致）→ 同簇；近似（相似度 ≥ 阈值）→ 并查集聚合，不自动删任何块 */
 export function groupDuplicateBlocks(blocks: ReverseBlock[], threshold = 0.72): DuplicateGroup[] {
-	const n = blocks.length;
+	// 用户明确豁免的作品（如从库里素材反写的成稿）不参与重复簇，避免被误报为重复片段/大纲
+	const scoped = blocks.filter((b) => !b.exemptFromDup);
+	const n = scoped.length;
 	if (n < 2) return [];
 	const parent = Array.from({ length: n }, (_, i) => i);
 	const find = (x: number): number => {
@@ -167,7 +173,7 @@ export function groupDuplicateBlocks(blocks: ReverseBlock[], threshold = 0.72): 
 		const rb = find(b);
 		if (ra !== rb) parent[rb] = ra;
 	};
-	const hashes = blocks.map((b) => duplicateHash(b));
+	const hashes = scoped.map((b) => duplicateHash(b));
 	const links: Array<{ a: number; b: number; sim: number; exact: boolean }> = [];
 	for (let i = 0; i < n; i += 1) {
 		for (let j = i + 1; j < n; j += 1) {
@@ -176,7 +182,7 @@ export function groupDuplicateBlocks(blocks: ReverseBlock[], threshold = 0.72): 
 				links.push({ a: i, b: j, sim: 1, exact: true });
 				continue;
 			}
-			const sim = similarity(blocks[i].text, blocks[j].text);
+			const sim = similarity(scoped[i].text, scoped[j].text);
 			if (sim >= threshold) {
 				union(i, j);
 				links.push({ a: i, b: j, sim, exact: false });
@@ -195,8 +201,8 @@ export function groupDuplicateBlocks(blocks: ReverseBlock[], threshold = 0.72): 
 		if (list.length < 2) continue;
 		// 主块选复用最多 / 最早创建的
 		const sorted = [...list].sort((x, y) => {
-			const bx = blocks[x];
-			const by = blocks[y];
+			const bx = scoped[x];
+			const by = scoped[y];
 			if ((by.useCount ?? 0) !== (bx.useCount ?? 0)) return (by.useCount ?? 0) - (bx.useCount ?? 0);
 			return bx.createdAt.localeCompare(by.createdAt);
 		});
@@ -210,8 +216,8 @@ export function groupDuplicateBlocks(blocks: ReverseBlock[], threshold = 0.72): 
 			if (!link.exact && sim < minSim) minSim = sim;
 		}
 		groups.push({
-			primaryId: blocks[primaryIdx].id,
-			memberIds: sorted.slice(1).map((i) => blocks[i].id),
+			primaryId: scoped[primaryIdx].id,
+			memberIds: sorted.slice(1).map((i) => scoped[i].id),
 			relation: allExact ? "exact" : "near",
 			minSimilarity: allExact ? 1 : Math.round(minSim * 100) / 100,
 		});

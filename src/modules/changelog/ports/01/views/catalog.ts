@@ -25,7 +25,7 @@ export interface ViewMeta {
 export const VIEW_CATALOG: ViewMeta[] = [
 	{ type: "vault-changelog-home", name: "首页", icon: "house", side: "main", group: "首页", desc: "开机落点：搜索、脉搏、最近文件、快捷入口。" },
 	{ type: "vault-changelog-dashboard", name: "仓库仪表盘 / 看板", icon: "layout-grid", side: "main", group: "追踪", desc: "全库变动总览、幅度分布、导出历史时间轴。" },
-	{ type: "vault-changelog-calendar", name: "变动日历", icon: "calendar-range", side: "main", group: "追踪", desc: "按月热力、日/年视图切换的变动日历。" },
+	{ type: "vault-changelog-calendar", name: "日历视图", icon: "calendar-range", side: "main", group: "追踪", desc: "按月热力、日/年视图切换的变动日历。" },
 	{ type: "vault-changelog-bookshelf", name: "仓库书架", icon: "books", side: "main", group: "阅读", desc: "按阅读状态/优先级整理笔记，联动阅读画像。" },
 	{ type: "vault-changelog-reading-profile", name: "阅读画像", icon: "book-open", side: "main", group: "阅读", desc: "9 模块阅读统计卡，状态/优先级联动书架。" },
 	{ type: "vault-changelog-explorer", name: "变动浏览器", icon: "list-tree", side: "left", group: "追踪", desc: "左侧栏：按文件/文件夹浏览每日变动。" },
