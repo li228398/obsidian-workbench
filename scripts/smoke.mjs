@@ -2031,6 +2031,8 @@ async function main() {
     try {
       await leaf.setViewState({ type: id, active: true });
       await settle(); // 搬迁件大量 void 起异步渲染，等它把行画完再量
+      // P0-1：全部视图注册入口统一挂五季主题属性，视图根缺 data-season 说明季节令牌不生效
+      if (!leaf.view?.containerEl?.dataset?.season) errors.push(`${id} 视图根缺 data-season（P0-1 季节令牌）`);
       // 体检中心是唯一一个"空态本身就是正确状态"的视图：它要用户点一下才扫。
       // 这里替用户点，让五项指标真的算一遍 —— 这是冒烟能覆盖到的最深一层。
       if (id === "outline-health-center-view") {

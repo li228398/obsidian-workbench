@@ -226,6 +226,11 @@ for (const [key, spec] of Object.entries(SEASON_SLOTS)) {
   L.push(`  --wb-c-accent-deep: ${deep};`);
   L.push(`  --wb-c-accent-wash: ${wash};`);
   L.push(`  --wb-c-paper-warm: ${paper};`);
+  // P0-1（2026-12-17）：旧视图大量直接吃 Obsidian 的 --interactive-accent / --text-accent，
+  // 在视图根挂 data-season 后同作用域覆盖这三槽，旧视图不改 CSS 也能跟随季节强调色。
+  L.push(`  --interactive-accent: ${accent};`);
+  L.push(`  --interactive-accent-hover: ${deep};`);
+  L.push(`  --text-accent: ${accent};`);
   L.push('}');
   const [dAccent, dDeep, dWash, dPaper] = spec.dark;
   L.push(`body.theme-dark [data-season="${key}"] {`);
@@ -233,6 +238,9 @@ for (const [key, spec] of Object.entries(SEASON_SLOTS)) {
   L.push(`  --wb-c-accent-deep: ${dDeep};`);
   L.push(`  --wb-c-accent-wash: ${dWash};`);
   L.push(`  --wb-c-paper-warm: ${dPaper};`);
+  L.push(`  --interactive-accent: ${dAccent};`);
+  L.push(`  --interactive-accent-hover: ${dDeep};`);
+  L.push(`  --text-accent: ${dAccent};`);
   L.push('}');
 }
 L.push('');
