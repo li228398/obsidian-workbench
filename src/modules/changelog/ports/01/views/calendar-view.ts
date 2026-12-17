@@ -206,7 +206,7 @@ export class CalendarView extends ItemView {
 		if (!hadContent) {
 			// 只有真·首屏（确实没内容）才给骨架，切换模式不再闪骨架
 			const sk = root.createDiv({ cls: "vc-calendar-skeleton" });
-			sk.setText("正在生成变动日历…");
+			sk.setText("正在生成日历视图…");
 		}
 
 		// 离屏容器：渲染函数只往它里面 append，不碰已上屏的 root
@@ -420,7 +420,7 @@ export class CalendarView extends ItemView {
 			// 折叠态在标题里点明「本周」，避免只剩一行时误以为日历坏了
 			title: this.calendarCollapsed
 				? `${this.year} 年 ${this.month} 月 · 本周`
-				: `${this.year} 年 ${this.month} 月 · 变动日历`,
+				: `${this.year} 年 ${this.month} 月 · 日历视图`,
 		});
 
 		// 工具条按钮（统一卡片 action 风格）
@@ -910,7 +910,7 @@ export class CalendarView extends ItemView {
 		});
 
 		const tip = body.createDiv({
-			text: "回廊会跟着你的使用继续生长。点时间轴节点或已点亮的徽章，可在变动日历里看那个月。",
+			text: "回廊会跟着你的使用继续生长。点时间轴节点或已点亮的徽章，可在日历视图里看那个月。",
 		});
 		tip.style.setProperty("margin-top", "12px");
 		tip.style.setProperty("font-size", "11px", "important");
