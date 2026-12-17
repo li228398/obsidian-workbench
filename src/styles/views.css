@@ -4060,15 +4060,15 @@ body.theme-dark .hd-hcard::after {
   --wb-season-art-live-p: var(--wb-season-art-winter-portrait, none);
 }
 
-/* 头卡统一承接季节素材（2026-12-17，原试点 .as-headcard）：03 侧栏类 .hd-hcard（hero 除外）
+/* 头卡统一承接季节素材（2026-12-17，原试点 .as-headcard）：03 的 .hd-hcard（含 hero 主区头卡）
  * 与 01 通用头卡 .wb-hcard —— 母题右上，左侧 2/3 文字安全区压纸面渐变罩，操作按钮区再加一层径向柔罩。 */
-.hd-hcard:not([data-layout="hero"]),
+.hd-hcard,
 .wb-hcard {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
-.hd-hcard:not([data-layout="hero"])::before,
+.hd-hcard::before,
 .wb-hcard::before {
   content: "";
   position: absolute;
@@ -4095,12 +4095,12 @@ body.theme-dark .hd-hcard::after {
   background-size: 100% 100%, 100% 100%, auto 118%;
   opacity: 0.86;
 }
-body.theme-dark .hd-hcard:not([data-layout="hero"])::before,
+body.theme-dark .hd-hcard::before,
 body.theme-dark .wb-hcard::before {
   opacity: 0.32;
 }
 @media (max-width: 768px) {
-  .hd-hcard:not([data-layout="hero"])::before,
+  .hd-hcard::before,
   .wb-hcard::before {
     background-image:
       linear-gradient(
