@@ -40,6 +40,8 @@ export interface ParsedSearch {
   terms: SearchTerm[];
   errors: string[];
   empty: boolean;
+  /** 末尾是未填完的字段前缀 / 空短语 / 悬空 OR：温和提示“继续输入”，不当错误。 */
+  incomplete: boolean;
 }
 
 export interface SearchHeading {
@@ -163,21 +165,35 @@ function parseTerm(token: RawToken): SearchTerm | null {
   };
 }
 
+function isFieldPrefixToken(text: string): boolean {
+  const clean = text.startsWith("-") ? text.slice(1) : text;
+  if (!clean.endsWith(":")) return false;
+  const key = clean.slice(0, -1).toLowerCase();
+  return !!FIELD_ALIASES[key];
+}
+
 export function parseSearchQuery(raw: string): ParsedSearch {
   const trimmed = raw.trim();
   const errors: string[] = [];
+  let incomplete = false;
   if (!trimmed) {
-    return { groups: [], terms: [], errors, empty: true };
+    return { groups: [], terms: [], errors, empty: true, incomplete: false };
   }
   const { tokens, unclosedQuote } = tokenize(trimmed);
   if (unclosedQuote) errors.push("引号未闭合，已按整段短语处理");
 
   const rawGroups: RawToken[][] = [[]];
-  for (const token of tokens) {
+  for (let tokenIndex = 0; tokenIndex < tokens.length; tokenIndex++) {
+    const token = tokens[tokenIndex];
+    const isLast = tokenIndex === tokens.length - 1;
     const isOr = !token.quoted && (token.text === "OR" || token.text === "or" || token.text === "|");
     if (isOr) {
       if (rawGroups[rawGroups.length - 1].length === 0) {
         errors.push("「OR」两侧都需要检索条件");
+        continue;
+      }
+      if (isLast) {
+        incomplete = true;
         continue;
       }
       rawGroups.push([]);
@@ -193,6 +209,14 @@ export function parseSearchQuery(raw: string): ParsedSearch {
       const parsed = parseTerm(token);
       if (parsed) {
         terms.push(parsed);
+      } else if (token.quoted && token.text.trim() === "") {
+        // 空引号 ""：用户刚插入“精确短语”，温和提示继续输入
+        incomplete = true;
+      } else if (isFieldPrefixToken(token.text)) {
+        // 末尾字段前缀（如 tag: / h2: / -path:）输入中：不报错；中间位置仍提示
+        const isTrailing = token === rawGroup[rawGroup.length - 1] && rawGroup === rawGroups[rawGroups.length - 1];
+        if (isTrailing) incomplete = true;
+        else errors.push(`字段「${token.text}」缺少关键词`);
       } else if (/:$/.test(token.text)) {
         errors.push(`字段「${token.text}」缺少关键词`);
       }
@@ -200,9 +224,9 @@ export function parseSearchQuery(raw: string): ParsedSearch {
     if (terms.length) groups.push(terms);
   }
   if (groups.length === 0) {
-    return { groups: [], terms: [], errors, empty: true };
+    return { groups: [], terms: [], errors, empty: true, incomplete };
   }
-  return { groups, terms: groups.flat(), errors, empty: false };
+  return { groups, terms: groups.flat(), errors, empty: false, incomplete };
 }
 
 function fieldLabel(field: SearchField): string {

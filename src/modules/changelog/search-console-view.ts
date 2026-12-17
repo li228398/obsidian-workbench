@@ -75,15 +75,15 @@ const ORDER_LABEL: Readonly<Record<SearchOrder, string>> = {
   title: "按标题 A→Z",
 };
 
-const SYNTAX_HINTS: readonly { token: string; desc: string }[] = [
-  { token: "tag:项目", desc: "标签（含子标签）" },
-  { token: "path:文件夹", desc: "路径包含" },
-  { token: "title:关键词", desc: "文件名包含" },
-  { token: "heading:关键词", desc: "任意大纲标题" },
-  { token: "h2:关键词", desc: "指定层级大纲" },
-  { token: '""', desc: "精确短语" },
-  { token: "-词", desc: "排除包含该词" },
-  { token: "A OR B", desc: "满足任一" },
+const SYNTAX_HINTS: readonly { display: string; insert: string; desc: string }[] = [
+  { display: "tag:项目", insert: "tag:", desc: "标签（含子标签）" },
+  { display: "path:文件夹", insert: "path:", desc: "路径包含" },
+  { display: "title:关键词", insert: "title:", desc: "文件名包含" },
+  { display: "heading:关键词", insert: "heading:", desc: "任意大纲标题" },
+  { display: "h2:关键词", insert: "h2:", desc: "指定层级大纲" },
+  { display: '""', insert: '""', desc: "精确短语" },
+  { display: "-词", insert: "-", desc: "排除包含该词" },
+  { display: "A OR B", insert: "OR", desc: "满足任一" },
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -155,6 +155,7 @@ export default class SearchConsoleView extends ItemView {
   private hitStatEl: HTMLElement | null = null;
   private recipeStatEl: HTMLElement | null = null;
   private inputEl: HTMLInputElement | null = null;
+  private clearBtn: HTMLButtonElement | null = null;
   private saveBarHost: HTMLElement | null = null;
   private sideEl: HTMLElement | null = null;
   private summaryEl: HTMLElement | null = null;
@@ -229,6 +230,8 @@ export default class SearchConsoleView extends ItemView {
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
     this.searchTimer = null;
     this.refreshTimer = null;
+    void this.persist();
+    this.contentCache.clear();
     await super.onClose();
   }
 
@@ -391,7 +394,7 @@ export default class SearchConsoleView extends ItemView {
     sideToggle.addEventListener("click", () => this.setSideOpen(!this.sideOpen));
     this.sideToggleBtn = sideToggle;
 
-    const search = toolbar.createDiv({ cls: "wb-sc__search" });
+    const search = toolbar.createDiv({ cls: "wb-sc__search", attr: { role: "search" } });
     const searchIcon = search.createSpan({ cls: "wb-sc__search-icon" });
     setIcon(searchIcon, "search");
     const input = search.createEl("input", {
@@ -405,11 +408,27 @@ export default class SearchConsoleView extends ItemView {
       },
     });
     this.inputEl = input;
+    const clear = search.createEl("button", {
+      cls: "wb-sc__clear",
+      attr: { type: "button", "aria-label": "清空搜索", title: "清空搜索" },
+    });
+    setIcon(clear, "x");
+    clear.hidden = true;
+    clear.addEventListener("click", (evt) => {
+      evt.preventDefault();
+      evt.stopPropagation();
+      this.clearQuery();
+    });
+    this.clearBtn = clear;
     input.addEventListener("input", () => {
       this.query = input.value;
       this.activeRecipeId = null;
       this.visible = PAGE_SIZE;
+      this.updateClearButton();
       this.scheduleSearch(280);
+    });
+    input.addEventListener("blur", () => {
+      void this.persist();
     });
     input.addEventListener("keydown", (evt) => {
       if (evt.key === "Enter") {
@@ -451,6 +470,7 @@ export default class SearchConsoleView extends ItemView {
   }
 
   private updateAll(): void {
+    this.updateClearButton();
     this.updateHeadStats();
     this.updateFilterButton();
     this.renderSide();
@@ -459,11 +479,16 @@ export default class SearchConsoleView extends ItemView {
     this.renderResults();
   }
 
+  private updateClearButton(): void {
+    if (this.clearBtn) this.clearBtn.hidden = this.query.length === 0;
+  }
+
   private updateHeadStats(): void {
     const total = this.app.vault.getMarkdownFiles().length;
     if (this.totalStatEl) this.totalStatEl.textContent = String(total);
     if (this.hitStatEl) {
-      this.hitStatEl.textContent = this.query.trim() && !this.loading ? String(this.results.length) : "—";
+      this.hitStatEl.textContent =
+        this.query.trim() && !this.loading && !this.parsed.empty ? String(this.results.length) : "—";
     }
     if (this.recipeStatEl) this.recipeStatEl.textContent = String(this.recipes.length);
   }
@@ -475,10 +500,25 @@ export default class SearchConsoleView extends ItemView {
 
   // ── 左卡：检索式库 + 语法速查 ────────────────────────────────
 
+  private matchingRecipe(): Recipe | null {
+    const query = this.query.trim();
+    if (!query) return null;
+    return (
+      this.recipes.find(
+        (r) =>
+          r.query.trim() === query &&
+          r.scope === this.searchScope &&
+          r.mode === this.mode &&
+          r.order === this.order,
+      ) ?? null
+    );
+  }
+
   private renderSide(): void {
     const side = this.sideEl;
     if (!side) return;
     side.empty();
+    const activeId = this.matchingRecipe()?.id ?? this.activeRecipeId;
 
     const head = side.createDiv({ cls: "wb-sc__side-head" });
     const titleWrap = head.createDiv({ cls: "wb-sc__side-titlewrap" });
@@ -503,7 +543,7 @@ export default class SearchConsoleView extends ItemView {
     } else {
       for (const recipe of this.recipes) {
         const row = list.createDiv({ cls: "wb-sc__recipe" });
-        const isActive = recipe.id === this.activeRecipeId;
+        const isActive = recipe.id === activeId;
         row.setAttr("data-active", isActive ? "true" : "false");
 
         const mainBtn = row.createEl("button", {
@@ -541,11 +581,11 @@ export default class SearchConsoleView extends ItemView {
     for (const hint of SYNTAX_HINTS) {
       const btn = syntax.createEl("button", {
         cls: "wb-sc__hint",
-        attr: { type: "button", "aria-label": `插入 ${hint.token}：${hint.desc}` },
+        attr: { type: "button", "aria-label": `插入 ${hint.display}：${hint.desc}` },
       });
-      btn.createSpan({ cls: "wb-sc__hint-token", text: hint.token });
+      btn.createSpan({ cls: "wb-sc__hint-token", text: hint.display });
       btn.createSpan({ cls: "wb-sc__hint-desc", text: hint.desc });
-      btn.addEventListener("click", () => this.insertIntoQuery(hint.token));
+      btn.addEventListener("click", () => this.insertIntoQuery(hint.insert));
     }
   }
 
@@ -563,6 +603,7 @@ export default class SearchConsoleView extends ItemView {
     this.query = input.value;
     this.activeRecipeId = null;
     this.visible = PAGE_SIZE;
+    this.updateClearButton();
     const caret = start + lead.length + (token === '""' ? 1 : token.length);
     input.focus();
     input.setSelectionRange?.(caret, caret);
@@ -578,6 +619,7 @@ export default class SearchConsoleView extends ItemView {
     this.activeRecipeId = recipe.id;
     this.visible = PAGE_SIZE;
     if (this.inputEl) this.inputEl.value = recipe.query;
+    this.updateClearButton();
     if (this.isMobile()) this.setSideOpen(false);
     this.updateFilterButton();
     this.renderSide();
@@ -603,7 +645,7 @@ export default class SearchConsoleView extends ItemView {
       return;
     }
     this.saveOpen = true;
-    this.saveDraft = defaultRecipeName(this.query, this.mode);
+    this.saveDraft = this.matchingRecipe()?.name ?? defaultRecipeName(this.query, this.mode);
     this.renderSaveBar();
     const input = this.saveBarHost?.querySelector<HTMLInputElement>(".wb-sc__save-input");
     if (input) {
@@ -818,6 +860,7 @@ export default class SearchConsoleView extends ItemView {
     this.activeRecipeId = null;
     this.visible = PAGE_SIZE;
     if (this.inputEl) this.inputEl.value = "";
+    this.updateClearButton();
     this.results = [];
     this.loading = false;
     this.errorText = "";
@@ -843,6 +886,16 @@ export default class SearchConsoleView extends ItemView {
     this.readFailures = 0;
 
     if (!raw) {
+      this.loading = false;
+      this.results = [];
+      this.totalScanned = 0;
+      this.durationMs = 0;
+      this.updateAll();
+      return;
+    }
+
+    if (this.parsed.empty) {
+      // 输入中的字段前缀 / 空短语 / 只写了错误条件：不读盘、不扫全库
       this.loading = false;
       this.results = [];
       this.totalScanned = 0;
@@ -963,28 +1016,37 @@ export default class SearchConsoleView extends ItemView {
     const queryWrap = el.createDiv({ cls: "wb-sc__summary-query" });
     const qIco = queryWrap.createSpan({ cls: "wb-sc__summary-ico" });
     setIcon(qIco, "search");
+    const emptySummary = parsed.empty
+      ? parsed.incomplete
+        ? "继续输入字段值…"
+        : "检索式不完整"
+      : `检索：${describeSearchQuery(parsed)}`;
     queryWrap.createSpan({
       cls: "wb-sc__summary-text",
-      text: parsed.empty ? "检索式不完整" : `检索：${describeSearchQuery(parsed)}`,
+      text: emptySummary,
     });
     if (parsed.errors.length > 0) {
       const errEl = el.createDiv({ cls: "wb-sc__summary-errors", text: parsed.errors.join("；") });
       errEl.setAttr("role", "status");
     }
     const meta = el.createDiv({ cls: "wb-sc__summary-meta" });
+    meta.setAttr("aria-live", "polite");
     if (this.loading) {
       meta.textContent = "正在检索…";
     } else if (this.errorText) {
       meta.textContent = "检索失败";
+    } else if (parsed.empty) {
+      meta.textContent = parsed.incomplete ? "等待补全" : "请修正检索式";
     } else {
       const parts: string[] = [];
       parts.push(`命中 ${this.results.length} 篇`);
       parts.push(`检索 ${this.totalScanned} 篇`);
       parts.push(`${this.durationMs} ms`);
       if (this.mode !== "full") parts.push(MODE_LABEL[this.mode]);
+      if (this.order !== "relevance") parts.push(ORDER_LABEL[this.order]);
       if (this.searchScope === "folder") {
         const folder = this.currentFolder();
-        parts.push(folder ? `目录 ${folder}` : "当前目录");
+        parts.push(folder ? `目录 ${folder}` : "当前目录不可用（按全库）");
       }
       if (this.readFailures > 0) parts.push(`${this.readFailures} 篇读取失败`);
       meta.textContent = parts.join(" · ");
@@ -1022,6 +1084,16 @@ export default class SearchConsoleView extends ItemView {
       this.renderIntro(el);
       return;
     }
+    if (this.parsed.empty && this.parsed.incomplete) {
+      this.renderEmpty(
+        el,
+        "search",
+        "继续输入字段值",
+        "现在是字段前缀，补全后就会开始检索。例如 tag:项目、h2:方法、title:关键词；也可以直接清空后输入关键词。",
+        [{ label: "清空搜索", icon: "x", onClick: () => this.clearQuery() }],
+      );
+      return;
+    }
     if (this.parsed.empty) {
       this.renderEmpty(
         el,
@@ -1034,7 +1106,8 @@ export default class SearchConsoleView extends ItemView {
     }
     if (this.results.length === 0) {
       const actions: { label: string; icon: string; onClick: () => void }[] = [];
-      if (this.mode === "outline") {
+      const needsBody = this.parsed.terms.some((term) => term.field === "any" || term.field === "body");
+      if (this.mode === "outline" && needsBody) {
         actions.push({ label: "改为全文检索", icon: "search", onClick: () => this.setMode("full") });
       }
       actions.push({ label: "清空搜索", icon: "x", onClick: () => this.clearQuery() });
@@ -1173,7 +1246,7 @@ export default class SearchConsoleView extends ItemView {
       meta.createSpan({ cls: "wb-sc__meta-item", text: `${doc.headings.length} 个大纲` });
     }
     if (doc.content.length > 0) {
-      meta.createSpan({ cls: "wb-sc__meta-item", text: `${doc.content.length} 字` });
+      meta.createSpan({ cls: "wb-sc__meta-item", text: `${doc.content.length} 字符` });
     }
 
     if (doc.tags.length > 0) {

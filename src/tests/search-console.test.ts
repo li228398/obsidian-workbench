@@ -70,14 +70,32 @@ test("检索式解析：字段、否定、#标签与未知前缀兜底", () => {
   assert.equal(unknown.terms[0].value, "2026:12");
 });
 
-test("检索式解析：空字段与孤立 OR 给出人话错误", () => {
+test("检索式解析：空字段/悬空 OR/空短语温和提示 incomplete，不吓人", () => {
   const emptyField = parseSearchQuery("tag:");
   assert.equal(emptyField.empty, true);
-  assert.ok(emptyField.errors.some((e) => e.includes("缺少关键词")));
+  assert.equal(emptyField.incomplete, true);
+  assert.equal(emptyField.errors.length, 0);
+
+  const midField = parseSearchQuery("tag: 台地");
+  assert.ok(midField.errors.some((e) => e.includes("缺少关键词")));
+  assert.equal(midField.terms.length, 1);
+
+  const trailingFieldWithTerm = parseSearchQuery("台地 h2:");
+  assert.equal(trailingFieldWithTerm.incomplete, true);
+  assert.equal(trailingFieldWithTerm.errors.length, 0);
+  assert.equal(trailingFieldWithTerm.terms.length, 1);
 
   const orphanOr = parseSearchQuery("OR 台地");
   assert.equal(orphanOr.groups.length, 1);
   assert.ok(orphanOr.errors.some((e) => e.includes("OR")));
+
+  const trailingOr = parseSearchQuery("台地 OR");
+  assert.equal(trailingOr.incomplete, true);
+  assert.equal(trailingOr.terms.length, 1);
+
+  const emptyPhrase = parseSearchQuery('""');
+  assert.equal(emptyPhrase.empty, true);
+  assert.equal(emptyPhrase.incomplete, true);
 
   const unclosed = parseSearchQuery('"台地');
   assert.ok(unclosed.errors.some((e) => e.includes("引号未闭合")));

@@ -2128,11 +2128,26 @@ async function main() {
             await settle(80);
           }
           const recipeRows = root.querySelectorAll(".wb-sc__recipe").length;
+          const clearBtn = root.querySelector(".wb-sc__clear");
+          const clearVisible = !!clearBtn && !clearBtn.hidden;
+          clearBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+          await settle(80);
+          const cleared = root.querySelectorAll(".wb-sc__hit").length === 0 && !!root.querySelector(".wb-sc__intro");
+          const hint = [...root.querySelectorAll(".wb-sc__hint")].find((b) =>
+            (b.textContent ?? "").includes("tag:项目"),
+          );
+          hint?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+          await settle(80);
+          const incompleteTitle = (root.querySelector(".wb-sc__empty-title")?.textContent ?? "").trim();
+          const incompleteOk = incompleteTitle.includes("继续输入字段值");
           searchConsoleProbe = {
             typed: true,
             cards,
             saved: recipeRows > 0,
-            text: `${summary} ｜ 配方 ${recipeRows} 条`.slice(0, 180),
+            clearVisible,
+            cleared,
+            incompleteOk,
+            text: `${summary} ｜ 配方 ${recipeRows} 条 ｜ 清空 ${cleared ? "✅" : "❌"} ｜ 字段前缀提示 ${incompleteOk ? "✅" : "❌"}`.slice(0, 220),
           };
         } else {
           searchConsoleProbe = { typed: false, cards: 0, saved: false, text: "没找到 .wb-sc__input" };
@@ -2282,6 +2297,15 @@ main()
       }
       if (searchConsoleProbe.typed && !searchConsoleProbe.saved) {
         errors.push("检索台保存检索式后没有出现配方行");
+      }
+      if (searchConsoleProbe.typed && !searchConsoleProbe.clearVisible) {
+        errors.push("检索台输入关键词后没有出现清空按钮");
+      }
+      if (searchConsoleProbe.typed && !searchConsoleProbe.cleared) {
+        errors.push("检索台点清空按钮后没有回到引导空态");
+      }
+      if (searchConsoleProbe.typed && !searchConsoleProbe.incompleteOk) {
+        errors.push("检索台点语法速查插入 tag: 后没有显示“继续输入字段值”提示");
       }
     }
     if (docDupProbe) {
