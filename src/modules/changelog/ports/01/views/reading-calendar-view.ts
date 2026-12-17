@@ -50,8 +50,17 @@ const BOOKSHELF_VIEW_TYPE = "vault-changelog-bookshelf";
 
 export const READING_CALENDAR_VIEW_TYPE = "vault-changelog-reading-calendar";
 
-// 周日起始的星期横轴（与顶部「日 一 二 三 四 五 六」标题一致）。
-const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+// 周一表头（2026-12-17 统一日历形态：与变动日历一致，左侧另加 ISO 周号列）。
+const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
+
+/** ISO 8601 周号（周一为一周起点，含 1 月 4 日的那周为第 1 周）。 */
+function isoWeekNumber(date: Date): number {
+	const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+	const dayNum = d.getUTCDay() || 7;
+	d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+	const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+	return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
 
 /** 合法 YYYY-MM-DD（锚点日期校验用）。 */
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -183,7 +192,7 @@ export class ReadingCalendarView extends ItemView {
 	 * 默认改为收起（只留标题行 + 列表），点「精简」再展开。用户手动切换过的值仍以落盘为准。
 	 */
 	private statsCollapsed = true;
-	/** 时间线范围：false=单日（默认，只看选中日）/ true=整周（选中日所在周日→周六，按天分组）。 */
+	/** 时间线范围：false=单日（默认，只看选中日）/ true=整周（选中日所在周一→周日，按天分组）。 */
 	private weekScope = false;
 	/** 月历按哪套日期排布：借阅日 / 完成日 / 到期日。 */
 	private anchor: Anchor = "added";
@@ -938,10 +947,13 @@ export class ReadingCalendarView extends ItemView {
 		grid.style.setProperty("display", "grid");
 		// 必须用 minmax(0,1fr)：1fr 等价 minmax(auto,1fr)，其 auto 下限会被单元格内容
 		// （数字盘 + 角标）撑住，轨道无法收缩到视口宽 → 7 列月历横向溢出。
-		grid.style.setProperty("grid-template-columns", "repeat(7, minmax(0, 1fr))");
+		grid.setAttribute("data-weeks", "1");
+		grid.style.setProperty("grid-template-columns", "32px repeat(7, minmax(0, 1fr))");
 		grid.style.setProperty("width", "100%");
 		grid.style.setProperty("box-sizing", "border-box");
 
+		const headCorner = grid.createDiv({ cls: "vc-rc-wn vc-rc-wn-head", text: "周" });
+		if (this.calendarCollapsed) headCorner.style.setProperty("display", "none", "important");
 		for (const w of WEEKDAYS) {
 			const wd = grid.createDiv({ cls: "vc-rc-wd", text: w });
 			wd.style.setProperty("text-align", "center", "important");
@@ -955,7 +967,7 @@ export class ReadingCalendarView extends ItemView {
 		}
 
 		const first = new Date(this.year, this.month - 1, 1);
-		const offset = first.getDay(); // 周日为起点（与顶部「日 一 二 三 四 五 六」对齐）
+		const offset = (first.getDay() + 6) % 7; // 周一为起点（与表头「一 二 … 日」对齐）
 		const daysInMonth = new Date(this.year, this.month, 0).getDate();
 
 		const monthKey = `${this.year}-${pad2(this.month)}`;
@@ -963,7 +975,7 @@ export class ReadingCalendarView extends ItemView {
 		const byDate = this.buildAnchorIndex();
 
 		if (this.calendarCollapsed) {
-			// 折叠态只渲染一行，但必须是**完整的一周**（周日→周六，共 7 格）。
+			// 折叠态只渲染一行，但必须是**完整的一周**（周一→周日，共 7 格）。
 			// 旧实现把区间夹到当月边界：月末那周只剩 27/28/29/30 四格、右侧三格是隐藏空位，
 			// 看上去像残缺网格（用户 2026-09-28 反馈「日期格子怪异」）。跨月的日子照常显示，
 			// 只是淡化（is-outside）——读起来才是真正的一整周。
@@ -971,9 +983,10 @@ export class ReadingCalendarView extends ItemView {
 			const now = new Date();
 			const isCurMonth = this.year === now.getFullYear() && this.month === now.getMonth() + 1;
 			const anchorDay = isCurMonth ? now.getDate() : 1;
-			const weekFirst = anchorDay - ((offset + anchorDay - 1) % 7); // 本周周日对应的「日」序号（可能 ≤0）
+			const weekFirst = anchorDay - ((offset + anchorDay - 1) % 7); // 本周周一对应的「日」序号（可能 ≤0）
 			// 以「当月某日」为基准偏移出这一周 7 天的真实日期（可落到上月 / 下月）
 			const base = new Date(this.year, this.month - 1, weekFirst);
+			this.renderWeekNumber(grid, base, true);
 			for (let i = 0; i < 7; i++) {
 				const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
 				const inMonth =
@@ -986,19 +999,54 @@ export class ReadingCalendarView extends ItemView {
 				}
 			}
 		} else {
-			// 展开态 = 整月：首尾都用**带格线的占位格**补满，让网格是一个完整矩形。
-			// 旧实现占位格用 visibility:hidden（无格线）→ 首行左侧 / 末行右侧出现一大块
-			// 完全没有网格线的纯灰区域，看起来像「很宽的灰色分隔 / 很大的外框」（用户 2026-09-28 反馈）。
-			for (let i = 0; i < offset; i++) this.renderEmptyCell(grid);
-			for (let d = 1; d <= daysInMonth; d++) {
-				const dayKey = `${monthKey}-${pad2(d)}`;
-				this.renderCell(grid, d, dayKey, byDate.get(dayKey) ?? []);
+			// 展开态 = 整月：按周成行，每行左侧先放 ISO 周号按钮（点击快速选中该周），
+			// 首尾空位保留格线补满矩形，避免残缺网格。
+			const totalCells = offset + daysInMonth;
+			const rows = Math.ceil(totalCells / 7);
+			for (let r = 0; r < rows; r++) {
+				const rowStartDay = 1 - offset + r * 7;
+				const rowBase = new Date(this.year, this.month - 1, rowStartDay);
+				this.renderWeekNumber(grid, rowBase, false);
+				for (let c = 0; c < 7; c++) {
+					const dn = rowStartDay + c;
+					if (dn >= 1 && dn <= daysInMonth) {
+						const dayKey = `${monthKey}-${pad2(dn)}`;
+						this.renderCell(grid, dn, dayKey, byDate.get(dayKey) ?? []);
+					} else {
+						this.renderEmptyCell(grid);
+					}
+				}
 			}
-			const used = offset + daysInMonth;
-			const pad = (7 - (used % 7)) % 7;
-			for (let i = 0; i < pad; i++) this.renderEmptyCell(grid);
 		}
 		root.appendChild(card);
+	}
+
+	/** 左侧 ISO 周号格：显示第几周，点击快速把时间线切到该周（周一→周日）。 */
+	private renderWeekNumber(grid: HTMLElement, weekBase: Date, collapsed: boolean): void {
+		const wn = grid.createDiv({ cls: "vc-rc-wn", text: String(isoWeekNumber(weekBase)) });
+		wn.setAttribute("role", "button");
+		wn.setAttribute("tabindex", "0");
+		const keys = this.weekKeysOf(
+			`${weekBase.getFullYear()}-${pad2(weekBase.getMonth() + 1)}-${pad2(weekBase.getDate())}`,
+		);
+		const isActive = keys.includes(this.selectedDate);
+		wn.classList.toggle("is-active", isActive);
+		wn.setAttribute("title", `第 ${isoWeekNumber(weekBase)} 周（周一→周日）· 点击查看这一周`);
+		const pick = (): void => {
+			const monKey = keys[0];
+			const sameMonth = monKey.startsWith(`${this.year}-${pad2(this.month)}-`);
+			this.selectedDate = sameMonth ? monKey : `${this.year}-${pad2(this.month)}-01`;
+			this.weekScope = true;
+			this.doRender();
+		};
+		wn.addEventListener("click", pick);
+		wn.addEventListener("keydown", (ev) => {
+			if (ev.key === "Enter" || ev.key === " ") {
+				ev.preventDefault();
+				pick();
+			}
+		});
+		if (collapsed) wn.classList.add("is-collapsed");
 	}
 
 	/** 折叠态里跨月的日子：显示日期数字但淡化、不可点（读起来是完整一周，又不误当作本月）。 */
@@ -1291,7 +1339,7 @@ export class ReadingCalendarView extends ItemView {
 		const [, sm, sd] = weekKeys[0].split("-").map(Number);
 		const [, em, ed] = weekKeys[6].split("-").map(Number);
 		const pill = titleRow.createDiv({ cls: "vc-rc-datepill" });
-		// 周视图显示整周区间（周日→周六，与列表实际范围一致）；单日显示「M月D日 周X」
+		// 周视图显示整周区间（周一→周日，与列表实际范围一致）；单日显示「M月D日 周X」
 		pill.textContent = useWeek ? `${sm}月${sd}日 – ${em}月${ed}日` : `${m}月${d}日 ${wd}`;
 		pill.style.setProperty("display", "inline-flex");
 		pill.style.setProperty("align-items", "center");
@@ -1318,7 +1366,7 @@ export class ReadingCalendarView extends ItemView {
 			if (this.statsCollapsed) scopeWrap.style.setProperty("display", "none", "important");
 			const scopeDefs: [boolean, string, string][] = [
 				[false, "单日", "只看选中这一天"],
-				[true, "本周", "看选中日所在整周（周日→周六），记录按天分组"],
+				[true, "本周", "看选中日所在整周（周一→周日），记录按天分组"],
 			];
 			for (const [val, label, tip] of scopeDefs) {
 				const b = scopeWrap.createEl("button", { cls: "vc-rc-scope-btn", text: label });
@@ -1535,14 +1583,14 @@ export class ReadingCalendarView extends ItemView {
 	}
 
 	/**
-	 * 选中日所在「周」的 7 个日期键（周日→周六）。
-	 * 与月历折叠态、变动日历的周起始保持一致（周日为起点）。
+	 * 选中日所在「周」的 7 个日期键（周一→周日）。
+	 * 与月历折叠态、变动日历的周起始保持一致（周一为起点）。
 	 */
 	private weekKeysOf(dateKey: string): string[] {
 		const [y, m, d] = dateKey.split("-").map(Number);
 		const base = new Date(y, m - 1, d);
 		const start = new Date(base);
-		start.setDate(base.getDate() - base.getDay()); // 回退到本周日
+		start.setDate(base.getDate() - ((base.getDay() + 6) % 7)); // 回退到本周一
 		const keys: string[] = [];
 		for (let i = 0; i < 7; i++) {
 			const dt = new Date(start);

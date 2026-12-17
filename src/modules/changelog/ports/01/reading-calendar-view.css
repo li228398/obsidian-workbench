@@ -237,7 +237,7 @@
 		font-size: 13px !important;
 	}
 /* 最右列（周六）右下角标内缩，避免被卡片圆角裁掉一半 */
-	.vc-rc-cell:nth-child(7n) .vc-rc-count {
+	.vc-rc-cell:nth-child(8n) .vc-rc-count {
 		right: 8px !important;
 	}
 .vc-card-body.vc-rc-cal-card {
@@ -280,4 +280,42 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+}
+
+/* 2026-12-17 日历统一形态：读书日历左侧 ISO 周号列（与变动日历同语言） */
+.vc-rc-wn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 100%;
+	padding: 4px 0;
+	border-right: 1px solid color-mix(in srgb, var(--wb-c-line) 60%, transparent);
+	border-bottom: 1px solid var(--wb-c-line);
+	background: color-mix(in srgb, var(--wb-c-surface) 70%, var(--wb-c-paper));
+	color: var(--wb-c-ink-3);
+	font-size: var(--p01-vc-fs-2xs, 11px);
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	user-select: none;
+	transition: background 120ms ease, color 120ms ease;
+}
+.vc-rc-wn:hover {
+	color: var(--wb-c-ink);
+	background: color-mix(in srgb, var(--wb-c-accent) 12%, var(--wb-c-surface));
+}
+.vc-rc-wn.is-active {
+	color: var(--text-on-accent);
+	background: var(--wb-c-accent);
+	font-weight: 700;
+}
+.vc-rc-wn-head {
+	cursor: default;
+	color: var(--wb-c-ink-2);
+	font-weight: 600;
+	background: transparent;
+	border-bottom: 1px solid var(--wb-c-line);
+}
+.vc-rc-wn.is-collapsed {
+	min-height: 42px;
 }

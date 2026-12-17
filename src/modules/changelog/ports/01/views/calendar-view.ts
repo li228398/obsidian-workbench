@@ -749,7 +749,7 @@ export class CalendarView extends ItemView {
 
 			const mini = cardBody.createDiv({ cls: "vc-cal-month-mini" });
 			mini.style.setProperty("display", "grid");
-			// 7 列（周日起始）× 自动多行，真正的月历方块矩阵（GitHub 式）。
+			// 7 列（周一→周日，与月视图表头一致）× 自动多行，真正的月历方块矩阵（GitHub 式）。
 			// 必须显式 grid-auto-flow:row：styles.css 里曾用 grid-auto-flow:column +
 			// grid-auto-columns:1fr 把一个月压成「一行 31 格」，这也是「每月只分配一行」的原因。
 			mini.style.setProperty("grid-template-columns", "repeat(7, minmax(0, 1fr))");
@@ -760,7 +760,7 @@ export class CalendarView extends ItemView {
 			const daysInMonth = new Date(this.year, m, 0).getDate();
 			const byDate = new Map<string, number>();
 			for (const e of entries) byDate.set(e.date, e.totalChanges);
-			const firstW = new Date(this.year, m - 1, 1).getDay(); // 周日起始偏移
+			const firstW = (new Date(this.year, m - 1, 1).getDay() + 6) % 7; // 周一起始偏移（0=周一）
 			for (let i = 0; i < firstW; i++) {
 				const ph = mini.createDiv({ cls: "vc-cal-mini-cell" });
 				ph.style.setProperty("visibility", "hidden", "important");
