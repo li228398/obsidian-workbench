@@ -289,6 +289,7 @@ export class TagTreeView extends ItemView {
 		this.containerEl.style.setProperty("position", "relative");
 		this.containerEl.style.setProperty("overflow", "hidden");
 		this.rootEl = this.containerEl.createDiv({ cls: "vc-tag-tree" });
+		this.rootEl.createDiv({ cls: "vc-tag-loading", text: "正在统计…" });
 		this.unsub = this.plugin.store.subscribe(() => this.refresh());
 		this.registerEvent(
 			this.app.vault.on("rename", () => this.plugin.store.refresh()),

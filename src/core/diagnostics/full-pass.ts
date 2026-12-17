@@ -153,6 +153,12 @@ async function inspectView(app: App, id: string, label: string, module: string):
     if (!el) {
       return { id, label, module, result: "无 contentEl", children: 0, height: 0, cssHits: 0, text: "", note: "" };
     }
+    // 重视图（标签树按需拉历史等）首帧可能仍在加载：等加载文案消失再判定，最多多等 3s
+    for (let i = 0; i < 12; i++) {
+      const probe = (el.innerText || "").replace(/\s+/g, " ").trim();
+      if (!/正在统计|正在加载|载入中/.test(probe) && probe.length > 8) break;
+      await sleep(250);
+    }
     const children = el.children.length;
     const text = (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 90);
     const height = Math.max(el.scrollHeight, Math.round(el.getBoundingClientRect().height));
