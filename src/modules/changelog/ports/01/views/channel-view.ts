@@ -410,6 +410,16 @@ export class ChannelView extends ItemView {
 	private renderNav(nav: HTMLElement): void {
 		const head = nav.createDiv({ cls: "vc-ch-nav-head" });
 		head.createDiv({ cls: "vc-ch-nav-title", text: "频道" });
+		// 知识地图融合：领域结构地图收进频道导航头，不再单独占主导航位
+		const mapBtn = head.createEl("button", {
+			cls: "vc-ch-nav-new",
+			attr: { "aria-label": "主题地图", title: "主题地图（知识地图）" },
+		});
+		setIcon(mapBtn, "map");
+		mapBtn.title = "主题地图（知识地图）";
+		mapBtn.addEventListener("click", () => {
+			void this.app.workspace.getLeaf("tab").setViewState({ type: "vault-changelog-knowledge-map", active: true });
+		});
 		const add = head.createEl("button", {
 			cls: "vc-ch-nav-new",
 			attr: { "aria-label": "新建频道", title: "新建频道" },

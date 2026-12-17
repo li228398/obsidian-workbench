@@ -1264,7 +1264,6 @@ async function main() {
     "open-staging-view",
     "open-task-center",
     "open-sync-refs",
-    "open-knowledge-map",
     "open-channel-view",
     "open-cross-doc",
     "open-outline-by-date",

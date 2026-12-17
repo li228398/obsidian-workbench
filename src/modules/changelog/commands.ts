@@ -97,12 +97,6 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
     name: "更好的仓库：打开同步块管理（全库块引用 · 断链扫描）",
     view: "vault-changelog-sync-refs",
   },
-  // `:229`
-  {
-    id: "open-knowledge-map",
-    name: "更好的仓库：打开知识地图（分类可视化 · 领域生命周期）",
-    view: "vault-changelog-knowledge-map",
-  },
   // `:234`
   {
     id: "open-channel-view",
