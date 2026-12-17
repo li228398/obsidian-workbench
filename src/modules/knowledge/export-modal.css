@@ -43,7 +43,7 @@
     color: var(--wb-c-ink);
 }
 
-.hb-export-close {
+.hb-export-dialog button.hb-export-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -61,7 +61,7 @@
     cursor: pointer;
 }
 
-.hb-export-close:hover {
+.hb-export-dialog button.hb-export-close:hover {
     background: var(--wb-c-surface);
     color: var(--wb-c-ink);
 }
@@ -173,7 +173,7 @@
     gap: var(--wb-sp-2);
 }
 
-.hb-export-btn {
+.hb-export-dialog button.hb-export-btn {
     min-height: 36px;
     padding: 0 var(--wb-sp-4);
     border: none;
@@ -184,22 +184,22 @@
     box-shadow: none;
 }
 
-.hb-export-btn[data-variant="ghost"] {
+.hb-export-dialog button.hb-export-btn[data-variant="ghost"] {
     background: transparent;
     color: var(--wb-c-ink-2);
 }
 
-.hb-export-btn[data-variant="ghost"]:hover {
+.hb-export-dialog button.hb-export-btn[data-variant="ghost"]:hover {
     background: var(--wb-c-surface);
     color: var(--wb-c-ink);
 }
 
-.hb-export-btn[data-variant="primary"] {
+.hb-export-dialog button.hb-export-btn[data-variant="primary"] {
     background: var(--wb-c-accent);
     color: var(--wb-c-paper);
 }
 
-.hb-export-btn[data-variant="primary"]:hover {
+.hb-export-dialog button.hb-export-btn[data-variant="primary"]:hover {
     background: var(--wb-c-accent-deep);
 }
 
@@ -236,7 +236,7 @@
         flex-direction: column-reverse;
     }
 
-    .hb-export-btn {
+    .hb-export-dialog button.hb-export-btn {
         width: 100%;
         min-height: 44px;
         font-size: var(--wb-fs-14);
