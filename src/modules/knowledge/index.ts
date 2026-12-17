@@ -6,7 +6,8 @@
 import type { WorkspaceLeaf } from "obsidian";
 import { Notice } from "obsidian";
 // ---- 卸载期要收的东西（M3-74）：全部沿用 legacy 的服务入口，不自造清理顺序 ----
-import { getDwellService } from "./ports/02/core/dwell.ts";
+import { getDwellService, initDwellService } from "./ports/02/core/dwell.ts";
+import { getMemoryService, initMemoryService } from "./ports/02/services/memoryService.ts";
 import { getCacheManager } from "./ports/02/core/storage.ts";
 import { forceSave } from "./ports/02/core/memory/analyticsStorage.ts";
 import { getStyleManager } from "./ports/02/services/styleManager.ts";
@@ -218,6 +219,23 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // M3-88：先把两个对外通道开关投影进 host.settings，**早于 loadBlocks** ——
       // `saveBlockData` 内部会 `scheduleMirrorExport(plugin, blocks)`，开关晚一步就白挂一次。
       projectChannelSettings(ctx, host);
+
+      // 2026-12-17 · 深度融合：把「实际使用情况」的两条采集链路接活。
+      // 合一后既没人调 initMemoryService（collect/review/export 等事件全是空转的 ?.append），
+      // 也没人调 initDwellService（视图停留 0 记录）→ 使用概况只能永远空态。
+      // 两条链路都只写插件自己的 data/ 逐日聚合文件（各 180 天保留窗口），不新建其他缓存。
+      try {
+        const relDir = `${services.appPort.vault.configDir}/plugins/${services.manifest.id}`;
+        initMemoryService(host.app as never, relDir);
+        const dwell = initDwellService(host.app as never, relDir);
+        const keep = Number((host.settings as { archiveRetentionDays?: number }).archiveRetentionDays);
+        if (Number.isFinite(keep) && keep > 0) {
+          dwell.setRetentionDays(keep);
+          getMemoryService()?.setRetentionDays?.(keep);
+        }
+      } catch (e) {
+        ctx.log(`使用概况采集启动失败（日历使用概况可能为空）：${e instanceof Error ? e.message : String(e)}`);
+      }
 
       // M3-61：把运行期面交回装配根 —— 01 仍按旧插件习惯点查
       // `app.plugins.plugins['obsidian-highlight-blocks'].blocks`，别名层靠这份对象读到真数据。

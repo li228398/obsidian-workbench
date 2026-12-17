@@ -182,6 +182,8 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    */
   activateFieldManorView(): void;
   activateMineView(): void;
+  /** 2026-12-17：时光档案精简并入变动日历「使用概况」，旧入口统一落到变动日历。 */
+  activateGrowthTrajectoryView?(): void;
   /** 取 BlockService 实例（部分组件拿它直接读写缓存元数据，不是视图跳转） */
   getBlockService(): BlockService;
   /**
@@ -473,6 +475,10 @@ export function createLegacyKnowledgeHost(
     },
     activateMineView: () => {
       void ctx.navigate.openView("mine-view");
+    },
+    // 2026-12-17：原「时光档案」入口（功能中心 / 溪流面板）统一指到变动日历（含使用概况模式）
+    activateGrowthTrajectoryView: () => {
+      void ctx.navigate.openView("vault-changelog-calendar");
     },
     getBlockService: () => blockService,
     // ---- 导出面板（M3-62）----
@@ -930,9 +936,9 @@ export function createLegacyKnowledgeHost(
               void ctx.navigate.openView("flomo-view");
               ctx.log(`溪流面板「在闪念中打开」：已切到闪念视图（未传 blockId=${blockId}，openView 无参数通道）`);
             },
-            // legacy 是弹「时光档案」模态；合一里时光档案是独立视图，落到视图是**真入口**不是假按钮
+            // legacy 是弹「时光档案」模态；2026-12-17 起时光档案精简并入变动日历「使用概况」，统一落到变动日历
             openTimeArchive: () => {
-              void ctx.navigate.openView("growth-trajectory-view");
+              void ctx.navigate.openView("vault-changelog-calendar");
             },
           });
         })

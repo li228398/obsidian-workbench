@@ -1,6 +1,9 @@
 import { App, normalizePath } from 'obsidian'
 import { withFileWriteLock } from './fileLock'
 import { swallow } from '../utils/swallow'
+// 2026-12-17 深度融合：停留采集要覆盖三插件合并后的**全部**主区/侧栏视图，
+// 白名单直接取导航表唯一真源（NAV + 已收编保留兼容的旧视图 id），不再手抄 11 个 02 视图。
+import { NAV, REMOVED_NAV_VIEWS } from '../../../../../core/views/nav'
 
 // ===== 视图停留时长统计（使用画像维度）=====
 // 目标：记录「用户在各本插件视图停留了多久」，且不污染时光档案事件流（单独聚合存储）。
@@ -24,19 +27,10 @@ export const DEFAULT_IDLE_CAP_MS = 5 * 60 * 1000
 /** 默认保留天数（防膨胀）。 */
 export const DEFAULT_RETENTION_DAYS = 180
 
-// 本插件注册的视图类型白名单（与 src/views/index.tsx 保持一致）
-const KNOWN_VIEW_TYPES = new Set([
-  'highlight-blocks-view',
-  'highlight-blocks-sidebar-view',
-  'memory-eco-view',
-  'field-manor-view',
-  'writing-desk-view',
-  'memoria-view',
-  'flomo-view',
-  'reference-manager-view',
-  'browse-view',
-  'health-center-view',
-  'stats-view',
+// 本插件注册的视图类型白名单（2026-12-17 起由导航表派生：三个模块全部视图 + 收编保留兼容的旧视图）
+export const KNOWN_VIEW_TYPES: ReadonlySet<string> = new Set<string>([
+  ...NAV.flatMap((m) => m.groups.flatMap((g) => g.views.map((v) => v.id))),
+  ...REMOVED_NAV_VIEWS,
 ])
 
 export type DwellTable = Record<string, number> // viewType -> 累计秒数（整数）
@@ -91,8 +85,21 @@ class DwellService {
   start() {
     const ws = this.app.workspace
     const onLeaf = () => this.onLeafChange()
-    this.events.push({ off: () => ws.off('active-leaf-change', onLeaf) })
-    ws.on('active-leaf-change', onLeaf)
+    // 合一的门面 workspace 只保证 on/offref，不一定有 off(name, cb)：优先 offref，退回 off
+    const wsAny = ws as unknown as {
+      on: (name: string, cb: (...args: unknown[]) => unknown) => unknown
+      offref?: (ref: unknown) => void
+      off?: (name: string, cb: (...args: unknown[]) => unknown) => void
+    }
+    const leafRef = wsAny.on('active-leaf-change', onLeaf)
+    this.events.push({
+      off: () => {
+        try {
+          if (typeof wsAny.offref === 'function') wsAny.offref(leafRef)
+          else if (typeof wsAny.off === 'function') wsAny.off('active-leaf-change', onLeaf)
+        } catch { /* 卸载阶段忽略 */ }
+      },
+    })
 
     const onBlur = () => { this.focused = false; this.settle() }
     const onFocus = () => { this.focused = true; this.lastActivity = Date.now(); this.onLeafChange() }

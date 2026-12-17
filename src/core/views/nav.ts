@@ -45,7 +45,7 @@ export const NAV: readonly NavModule[] = [
         label: "追踪",
         views: [
           { id: "vault-changelog-dashboard", label: "仓库仪表盘", icon: "layout-grid", side: "main", desc: "全库变动总览、幅度分布、导出历史时间轴。" },
-          { id: "vault-changelog-calendar", label: "变动日历", icon: "calendar-range", side: "main", desc: "按月热力、日/年视图切换的变动日历。" },
+          { id: "vault-changelog-calendar", label: "变动日历", icon: "calendar-range", side: "main", desc: "月/年/回廊三档变动日历，外加「使用概况」看全插件热/冷功能。" },
           { id: "vault-changelog-explorer", label: "变动浏览器", icon: "list-tree", side: "left", desc: "按文件/文件夹浏览每日变动。" },
           { id: "workbench-changelog-continuous-scroll", label: "变动长卷", icon: "scroll-text", side: "main", desc: "按目录与文件连续阅读本月变动，正文改动内联。" },
           { id: "workbench-changelog-chronicle", label: "编年史", icon: "history", side: "main", desc: "知识生长史：史记时间轴、改动集中度与新鲜度。" },
@@ -165,7 +165,6 @@ export const NAV: readonly NavModule[] = [
         label: "成长与统计",
         views: [
           { id: "stats-view", label: "统计报告", icon: "bar-chart", side: "main", desc: "数量 / 主题 / 标签统计。" },
-          { id: "growth-trajectory-view", label: "时光档案", icon: "trending-up", side: "main", desc: "积累与使用节奏。" },
           { id: "star-map-view", label: "星图", icon: "sparkles", side: "main", desc: "主题标签关系图谱。" },
         ],
       },
@@ -210,6 +209,8 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "vault-changelog-capture-inbox",
   "duplicate-task-board",
   "vault-changelog-knowledge-map",
+  // 2026-12-17 深度融合：时光档案精简并入变动日历「使用概况」模式（保留注册兼容老布局）
+  "growth-trajectory-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */

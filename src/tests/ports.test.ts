@@ -214,6 +214,10 @@ const PATCHED = new Set([
   "03/duplicate-browser-view.ts",
   // 重复标题行内标记：补当前文档级快速横幅提醒（本文档重复 / 跨文档重复 + 查看入口）。
   "03/duplicate-heading-mark.ts",
+  // 深度融合（2026-12-17）：变动日历新增「使用概况」模式（原时光档案精简并入，读全插件停留与互动数据）。
+  "01/views/calendar-view.ts",
+  // 深度融合（2026-12-17）：停留统计白名单改为从导航表派生（覆盖三模块全部视图），off 改用 offref 兼容合一门面。
+  "02/core/dwell.ts",
 ]);
 
 /**

@@ -18,6 +18,9 @@ import { renderCorridorBadgeWall } from "../ui/corridor-badges";
 import { buildCorridorOriginBar } from "../ui/corridor-origin-bar";
 import { dateKey } from "../utils/date";
 import { swallow } from '../core/swallow'
+// 深度融合（2026-12-17）：日历第四档「使用概况」——原「时光档案」精简并入，
+// 只读 view-dwell / memory-logs 两份逐日聚合，展示全插件（三模块）热/冷功能画像。
+import { readUsageOverview, formatUsageDuration, type UsageOverview } from "../../../../../core/usage/usage-overview";
 
 export const CALENDAR_VIEW_TYPE = "vault-changelog-calendar";
 
@@ -27,7 +30,7 @@ const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
 // 第三档「回廊」= 时光回廊。挂在变动日历里而不是新开一个视图：
 // 两者都是时间维度，共用同一个入口，不必再占用一个 ribbon 图标与一条命令。
-type Mode = "month" | "year" | "corridor";
+type Mode = "month" | "year" | "corridor" | "usage";
 
 // 柔雾热力：单一色相（--vc-moss）+ 主题底色做递进。
 // 2026-11-17：旧写法混 transparent，在暗色主题里被父层底色吃掉，四档几乎一样；
@@ -206,12 +209,15 @@ export class CalendarView extends ItemView {
 				await this.renderMonth(staging);
 			} else if (this.mode === "year") {
 				await this.renderYear(staging);
+			} else if (this.mode === "usage") {
+				await this.renderUsage(staging);
 			} else {
 				await this.renderCorridor(staging);
 			}
 			// VC-29：独立图表卡片（固定本周，不受日历范围/模式切换影响）。
 			// 取数失败只让图表缺席，不能让整张日历挂掉。
-			await this.renderWeekChart(staging);
+			// 使用概况模式不挂「本周变动」：那一档看的是全插件使用画像，不是仓库改动。
+			if (this.mode !== "usage") await this.renderWeekChart(staging);
 		} catch (e) {
 			root.empty();
 			root.createDiv({
@@ -327,6 +333,7 @@ export class CalendarView extends ItemView {
 			{ label: "按月", mode: "month" },
 			{ label: "按年", mode: "year" },
 			{ label: "回廊视图", mode: "corridor" },
+			{ label: "使用概况", mode: "usage" },
 		];
 		for (const o of opts) {
 			const b = seg.createEl("button", {
@@ -351,6 +358,7 @@ export class CalendarView extends ItemView {
 
 	private shift(delta: number): void {
 		this.corridorOrigin = null;
+		if (this.mode === "usage") return;
 		if (this.mode === "month") {
 			this.month += delta;
 			while (this.month < 1) {
@@ -901,6 +909,159 @@ export class CalendarView extends ItemView {
 		tip.style.setProperty("margin-top", "12px");
 		tip.style.setProperty("font-size", "11px", "important");
 		tip.style.setProperty("color", "var(--text-faint)", "important");
+	}
+
+	/**
+	 * 使用概况（2026-12-17 深度融合 · 时光档案精简并入）：
+	 * 保留原时光档案里真正有用的「看整个插件实际用了什么」，去掉年回顾 / 导出 / 区间筛选等重交互。
+	 * 数据只读 data/view-dwell（停留）与 data/memory-logs（采集/复习/导出等互动）逐日文件，
+	 * 不建第二份缓存；每次进入本模式现读，刷新按钮也只是重读磁盘。
+	 */
+	private async renderUsage(root: HTMLElement): Promise<void> {
+		const { body, actions } = this.buildCardShell(root, { icon: "activity", title: "使用概况" });
+		this.buildModeBar(actions);
+		this.actionBtn(actions, "刷新", "refresh-cw", () => void this.doRender());
+
+		const pid =
+			(this.plugin as unknown as { manifest?: { id?: string } })?.manifest?.id ?? "obsidian-workbench";
+		const pluginDir = `${this.app.vault.configDir}/plugins/${pid}`;
+		let overview: UsageOverview | null = null;
+		try {
+			overview = await readUsageOverview(this.app.vault.adapter, pluginDir);
+		} catch (e) {
+			logError("[Vault Changelog] usage overview failed", e instanceof Error ? e.message : String(e));
+		}
+		if (!overview) {
+			body.createDiv({ cls: "vc-usage-empty", text: "读取使用数据失败，点右上角刷新再试一次。" });
+			return;
+		}
+
+		// —— 四个关键数：今日 / 近 7 天 / 累计 / 活跃天数 ——
+		const kpis = body.createDiv({ cls: "vc-usage-kpis" });
+		const mkKpi = (label: string, value: string, hint?: string): void => {
+			const tile = kpis.createDiv({ cls: "vc-usage-kpi" });
+			tile.createDiv({ cls: "vc-usage-kpi-label", text: label });
+			tile.createDiv({ cls: "vc-usage-kpi-value", text: value });
+			if (hint) tile.createDiv({ cls: "vc-usage-kpi-hint", text: hint });
+		};
+		mkKpi("今日停留", formatUsageDuration(overview.todaySec));
+		mkKpi("近 7 天", formatUsageDuration(overview.weekSec));
+		mkKpi("近 180 天累计", formatUsageDuration(overview.totalSec));
+		mkKpi("活跃天数", `${overview.activeDays} 天`);
+
+		if (overview.totalSec <= 0) {
+			body.createDiv({
+				cls: "vc-usage-hint",
+				text: "还没有停留记录：在任一工作台视图停留满 3 秒就开始累计（窗口失焦不计，挂机超 5 分钟自动封顶）。只写一份逐日小文件，180 天后自动裁剪。",
+			});
+		}
+
+		const openView = (id: string): void => {
+			try {
+				void this.app.workspace.getLeaf("tab").setViewState({ type: id, active: true });
+			} catch (e) {
+				swallow("calendar-view:usage-open", e);
+			}
+		};
+
+		// —— 热力排行：按时长降序，一眼看出哪些是热功能 ——
+		const rank = body.createDiv({ cls: "vc-usage-section" });
+		rank.createDiv({ cls: "vc-usage-section-title", text: "热力排行" });
+		const usedRows = overview.rows.slice(0, 12);
+		if (usedRows.length === 0) {
+			rank.createDiv({ cls: "vc-usage-empty", text: "暂无使用记录，随便打开几个视图再回来看。" });
+		} else {
+			const maxSec = usedRows[0].seconds || 1;
+			for (const [idx, row] of usedRows.entries()) {
+				const item = rank.createDiv({
+					cls: "vc-usage-row",
+					attr: { role: "button", tabindex: "0", "aria-label": `打开 ${row.label}` },
+				});
+				item.dataset.temp = row.temperature;
+				item.createSpan({ cls: "vc-usage-rank", text: String(idx + 1) });
+				item.createSpan({ cls: "vc-usage-name", text: row.label });
+				item.createSpan({ cls: "vc-usage-mod", text: row.moduleLabel });
+				const track = item.createDiv({ cls: "vc-usage-track" });
+				const fill = track.createDiv({ cls: "vc-usage-fill" });
+				fill.style.setProperty("width", `${Math.max(4, Math.round((row.seconds / maxSec) * 100))}%`);
+				const valText =
+					formatUsageDuration(row.seconds) +
+					(row.todaySeconds > 0 ? ` · 今日 ${formatUsageDuration(row.todaySeconds)}` : "");
+				item.createSpan({ cls: "vc-usage-val", text: valText });
+				item.addEventListener("click", () => openView(row.id));
+				item.addEventListener("keydown", (e) => {
+					if (e.key !== "Enter" && e.key !== " ") return;
+					e.preventDefault();
+					openView(row.id);
+				});
+			}
+			if (overview.rows.length > usedRows.length) {
+				rank.createDiv({
+					cls: "vc-usage-more",
+					text: `另有 ${overview.rows.length - usedRows.length} 个视图有停留记录，未列入前 12`,
+				});
+			}
+		}
+
+		// —— 冷功能：导航里有、却从没停留过的视图 + 点开就走的浅尝视图 ——
+		const coldSec = body.createDiv({ cls: "vc-usage-section" });
+		coldSec.createDiv({
+			cls: "vc-usage-section-title",
+			text: `冷功能 · 未使用 ${overview.unused.length} 个 / 浅尝 ${overview.cold.length} 个`,
+		});
+		const coldTotal = overview.unused.length + overview.cold.length;
+		if (coldTotal === 0) {
+			coldSec.createDiv({ cls: "vc-usage-empty", text: "导航里的视图都有实打实的使用记录，没有闲置功能。" });
+		} else {
+			const chips = coldSec.createDiv({ cls: "vc-usage-chips" });
+			for (const v of overview.unused) {
+				const chip = chips.createEl("button", {
+					cls: "vc-usage-chip",
+					text: v.label,
+					attr: { title: `${v.moduleLabel} · 近 180 天未使用 · 点击打开` },
+				});
+				chip.type = "button";
+				chip.addEventListener("click", () => openView(v.id));
+			}
+			for (const r of overview.cold) {
+				const chip = chips.createEl("button", {
+					cls: "vc-usage-chip is-cold",
+					text: `${r.label} · ${formatUsageDuration(r.seconds)}`,
+					attr: { title: `${r.moduleLabel} · 浅尝（不足 1 分钟）· 点击打开` },
+				});
+				chip.type = "button";
+				chip.addEventListener("click", () => openView(r.id));
+			}
+		}
+
+		// —— 最近 14 天停留趋势（轻量柱条，不画库） ——
+		const trend = body.createDiv({ cls: "vc-usage-section" });
+		trend.createDiv({ cls: "vc-usage-section-title", text: "最近 14 天停留" });
+		const bars = trend.createDiv({ cls: "vc-usage-bars" });
+		const maxDay = Math.max(1, ...overview.daily.map((d) => d.sec));
+		for (const d of overview.daily) {
+			const col = bars.createDiv({
+				cls: "vc-usage-bar-col",
+				attr: { title: `${d.date} · ${formatUsageDuration(d.sec)}` },
+			});
+			const bar = col.createDiv({ cls: "vc-usage-bar" + (d.sec > 0 ? "" : " is-empty") });
+			bar.style.setProperty("height", `${d.sec > 0 ? Math.max(6, Math.round((d.sec / maxDay) * 100)) : 2}%`);
+		}
+
+		// —— 互动记录：原时光档案的「采集 / 复习 / 导出…」事件流摘要，只留分布不铺时间轴 ——
+		const ev = body.createDiv({ cls: "vc-usage-section" });
+		ev.createDiv({ cls: "vc-usage-section-title", text: `互动记录 · 近 180 天 ${overview.eventTotal} 次` });
+		if (overview.eventKinds.length === 0) {
+			ev.createDiv({
+				cls: "vc-usage-empty",
+				text: "还没有采集 / 复习 / 导出等互动记录，在高亮块与大纲里操作后会自动累计。",
+			});
+		} else {
+			const evChips = ev.createDiv({ cls: "vc-usage-chips" });
+			for (const k of overview.eventKinds.slice(0, 10)) {
+				evChips.createSpan({ cls: "vc-usage-chip is-static", text: `${k.label} ${k.count}` });
+			}
+		}
 	}
 }
 

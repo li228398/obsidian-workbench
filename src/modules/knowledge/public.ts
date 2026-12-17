@@ -90,6 +90,10 @@ export interface KnowledgeAppPort {
   readonly workspace: {
     on(name: string, callback: (...args: unknown[]) => unknown): EventRef;
     offref(ref: EventRef): void;
+    /** 解除事件订阅（2026-12-17：使用概况的停留采集需要按名称 off） */
+    off?(name: string, callback: (...args: unknown[]) => unknown): void;
+    /** 最近活跃 leaf（2026-12-17：停留采集取当前视图类型） */
+    getMostRecentLeaf?(): unknown;
     getActiveFile(): TFile | null;
     /** 只读导航：按 `#^id` 锚点打开并定位（回收站 / 统计 / 星图跳块共用） */
     openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
@@ -160,6 +164,12 @@ export interface KnowledgeAppPort {
           }
         ).on(name, callback),
       offref: (ref) => app.workspace.offref(ref),
+      off: (name, callback) =>
+        (app.workspace as unknown as { off(event: string, cb: (...a: unknown[]) => unknown): void }).off(name, callback),
+      getMostRecentLeaf: () =>
+        (app.workspace as unknown as { getMostRecentLeaf?: () => unknown; activeLeaf?: unknown }).getMostRecentLeaf?.() ??
+        (app.workspace as unknown as { activeLeaf?: unknown }).activeLeaf ??
+        null,
       getActiveFile: () => app.workspace.getActiveFile(),
       openLinkText: (linktext, sourcePath, newLeaf) =>
         app.workspace.openLinkText(linktext, sourcePath, newLeaf),

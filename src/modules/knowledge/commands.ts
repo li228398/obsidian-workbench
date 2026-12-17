@@ -114,12 +114,7 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     group: "打开",
     target: { kind: "view", view: "recycle-bin-view" },
   },
-  {
-    id: "highlight-blocks-open-growth-trajectory",
-    name: "打开 · 时光档案",
-    group: "打开",
-    target: { kind: "view", view: "growth-trajectory-view" },
-  },
+  // 2026-12-17：时光档案精简并入变动日历「使用概况」模式，独立打开命令收编。
   {
     id: "highlight-blocks-open-browse",
     name: "打开 · 浏览视图",

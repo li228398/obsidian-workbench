@@ -1185,7 +1185,6 @@ async function main() {
     "field-manor-open",
     "highlight-blocks-open-memoria",
     "highlight-blocks-open-recycle-bin",
-    "highlight-blocks-open-growth-trajectory",
     "highlight-blocks-open-browse",
     "highlight-blocks-open-reference",
     "highlight-blocks-open-health-center",
