@@ -12,6 +12,7 @@
   --font-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
   --font-mono: "WB Mono", ui-monospace, "JetBrains Mono", Consolas, monospace;
   --bg-art: none;
+  --bg-art-portrait: none;
   --bg: #F4F3EF;
   --surface: #FBFAF7;
   --surface-2: #FFFFFF;
@@ -42,10 +43,10 @@
   --shadow-1: 0 1px 2px rgba(31, 42, 53, .05), 0 8px 20px -16px rgba(31, 42, 53, .25);
   --shadow-2: 0 2px 6px rgba(31, 42, 53, .08), 0 20px 44px -24px rgba(31, 42, 53, .35);
 }
-body[data-season="spring"] { --accent: #4F8A7C; --accent-deep: #3B6B60; --accent-wash: #E3EFEB; --bg-art: url("assets/season-spring.jpg"); }
-body[data-season="summer"] { --accent: #6E844F; --accent-deep: #53663A; --accent-wash: #ECF0DF; --bg-art: url("assets/season-summer.jpg"); }
-body[data-season="autumn"] { --accent: #A86B36; --accent-deep: #835027; --accent-wash: #F5EBDF; --bg-art: url("assets/season-autumn.jpg"); }
-body[data-season="winter"] { --accent: #5F7FA8; --accent-deep: #43617F; --accent-wash: #E8EEF6; --bg-art: url("assets/season-winter.jpg"); }
+body[data-season="spring"] { --accent: #4F8A7C; --accent-deep: #3B6B60; --accent-wash: #E3EFEB; --bg-art: url("assets/season-spring.jpg"); --bg-art-portrait: url("assets/season-spring-portrait.jpg"); }
+body[data-season="summer"] { --accent: #6E844F; --accent-deep: #53663A; --accent-wash: #ECF0DF; --bg-art: url("assets/season-summer.jpg"); --bg-art-portrait: url("assets/season-summer-portrait.jpg"); }
+body[data-season="autumn"] { --accent: #A86B36; --accent-deep: #835027; --accent-wash: #F5EBDF; --bg-art: url("assets/season-autumn.jpg"); --bg-art-portrait: url("assets/season-autumn-portrait.jpg"); }
+body[data-season="winter"] { --accent: #5F7FA8; --accent-deep: #43617F; --accent-wash: #E8EEF6; --bg-art: url("assets/season-winter.jpg"); --bg-art-portrait: url("assets/season-winter-portrait.jpg"); }
 
 body.theme-dark {
   --bg: #15181B;
@@ -307,6 +308,16 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
 /* ===== 容器响应：主区 / 移动 ===== */
 @container (max-width: 760px) {
   .view { padding: 16px; }
+  /* 手机竖版外缘：用 9:16 竖版素材做低透明度边缘淡入，中心保持干净 */
+  .view::before {
+    background-image:
+      linear-gradient(180deg, color-mix(in srgb, var(--bg) 78%, transparent) 0%, transparent 30%, transparent 68%, color-mix(in srgb, var(--bg) 62%, transparent) 100%),
+      var(--bg-art-portrait);
+    background-size: cover;
+    background-position: center;
+    opacity: .55;
+  }
+  body.theme-dark .view::before { opacity: .28; }
   .grid-overlay { padding: 16px; }
   .grid-cols { grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .grid-cols i:nth-child(n+5) { display: none; }
@@ -388,6 +399,9 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
 .art-card img { display: block; width: 100%; height: 64px; object-fit: cover; }
 .art-card b { display: block; padding: 7px 9px 6px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
 .art-card span { display: block; padding: 0 9px 8px; font-size: 10.5px; color: var(--ink-3); line-height: 1.45; }
+.art-strip--portrait { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.art-strip--portrait .art-card img { height: 84px; object-fit: cover; }
+.art-strip--portrait .art-card b { padding: 5px 0 6px; text-align: center; font-size: 10.5px; }
   .lab-top { padding: 10px 16px; }
   .explain { grid-template-columns: 1fr; padding: 0 16px 32px; }
   .lab-brand small { display: none; }
@@ -469,8 +483,15 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
       <div class="art-strip">
         <div class="art-card"><img src="assets/season-spring.jpg" alt="春 · 青绿烟雨"><b>春 · 青绿烟雨</b><span>青灰远山 + 柳枝，右上 / 左下</span></div>
         <div class="art-card"><img src="assets/season-summer.jpg" alt="夏 · 荷叶蜻蜓"><b>夏 · 荷叶</b><span>灰青荷影，顶右 / 底边</span></div>
-        <div class="art-card"><img src="assets/season-autumn.jpg" alt="秋 · 枫叶旧书"><b>秋 · 枫叶</b><span>琥珀落叶，左下 / 右下</span></div>
-        <div class="art-card"><img src="assets/season-winter.jpg" alt="冬 · 雪山雪松"><b>冬 · 雪山</b><span>蓝灰雪岭，底边 / 右上</span></div>
+        <div class="art-card"><img src="assets/season-autumn.jpg" alt="秋 · 欧洲原野"><b>秋 · 欧洲原野</b><span>田野小路、篱笆与枫叶银杏，底边 / 右下</span></div>
+        <div class="art-card"><img src="assets/season-winter.jpg" alt="冬 · 雪夜书屋"><b>冬 · 雪夜书屋</b><span>雪松枝 + 暖窗小屋，右上 / 左下</span></div>
+      </div>
+      <div class="rail-title" style="margin-top:14px">手机竖版 · 9:16</div>
+      <div class="art-strip art-strip--portrait">
+        <div class="art-card"><img src="assets/season-spring-portrait.jpg" alt="春竖版"><b>春</b></div>
+        <div class="art-card"><img src="assets/season-summer-portrait.jpg" alt="夏竖版"><b>夏</b></div>
+        <div class="art-card"><img src="assets/season-autumn-portrait.jpg" alt="秋竖版"><b>秋</b></div>
+        <div class="art-card"><img src="assets/season-winter-portrait.jpg" alt="冬竖版"><b>冬</b></div>
       </div>
     </div>
     <div class="rail-note-block">
