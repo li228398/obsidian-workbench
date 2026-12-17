@@ -670,25 +670,48 @@ body {
 	border-radius: var(--p01-vc-radius);
 	padding: var(--p01-vc-space-2);
 }
-.vc-seg-btn {
+/* Obsidian app.css 的 button:not(.mod-cta):not(.mod-warning) 特异性 0,2,1，单类选择器压不住（白底白边）。
+   这里用 button.类名:not(.clickable-icon) 同档特异性，靠插件样式后加载胜出；隐藏按钮与卡片动作统一透明底。 */
+button.vc-seg-btn:not(.clickable-icon) {
 	flex: 1;
+	min-height: 28px;
+	height: auto;
 	border: none;
 	background: transparent;
-	color: var(--p01-text-muted);
+	box-shadow: none;
+	color: var(--text-muted);
+	font-family: inherit;
 	font-size: var(--p01-vc-fs-md);
-	padding: 4px 4px;
+	padding: 4px 6px;
 	border-radius: var(--p01-vc-radius-md);
 	cursor: pointer;
 	transition: background 120ms ease, color 120ms ease;
 }
-.vc-seg-btn:hover {
-	background: var(--p01-background-modifier-hover);
-	color: var(--p01-text-normal);
+button.vc-seg-btn:not(.clickable-icon):hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
 }
-.vc-seg-btn.is-active {
+button.vc-seg-btn.is-active:not(.clickable-icon) {
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);
 	font-weight: 600;
+}
+button.vc-card-action-btn:not(.clickable-icon) {
+	min-height: 28px;
+	height: auto;
+	padding: 2px 8px;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-family: inherit;
+	font-size: var(--p01-vc-fs-md);
+	border-radius: var(--p01-vc-radius-md);
+	cursor: pointer;
+}
+button.vc-card-action-btn:not(.clickable-icon):hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-accent);
 }
 /* 热力图悬浮预览 */
 .vc-heat-tip {
