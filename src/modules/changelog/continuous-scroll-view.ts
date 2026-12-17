@@ -1,9 +1,12 @@
-// 仓库变动 · 变动长卷（M1 骨架 / M2 正文内联）
-// 本批只做"能打开、能筛选、能定位"的最小闭环：顶部三态 / 左侧文件级目录 / 右侧文件区块 /
-// 分片懒加载 / 空态与加载态 / 筛选后保锚点。正文 diff、折叠两维、速读、已读按方案的 M2–M4 再进。
-// 数据只读走 01 已搬的 changeSource；没有后端就停在空态，不造假数据。
+// 仓库变动 · 变动长卷（v6 重做）
+//
+// 定位：按月份把全库改动铺成一条可扫读的竖流，不打开文件就能读到行级 diff。
+// 结构：头部卡（月份/统计/翻月/刷新）+ 单行工具行（月份步进 + 搜索 + 筛选菜单）
+//      + 左目录卡（独立滚动、滚动联动高亮）+ 右文件卡片流（首屏 20 张，续加载追加不重绘）。
+// 纪律：不造新 diff 引擎（走 changeSource / diffLinesStructured）；不改缓存键语义；
+//      颜色/尺寸只吃语义令牌，0 !important，状态一律 data-* 变体；不发假数据，没后端就给动作出口。
 
-import { setIcon, type WorkspaceLeaf } from "obsidian";
+import { Notice, setIcon, type WorkspaceLeaf } from "obsidian";
 import { WorkbenchView } from "../../core/views/base.ts";
 import { mountHeadCard } from "../../core/ui/head-card.ts";
 import { aggregateFileChanges } from "../changelog/ports/01/ui/components.ts";
@@ -11,21 +14,41 @@ import { diffLinesStructured, type DiffHunk } from "../changelog/ports/01/backen
 import type { ChangeStatus, FileChange, FileVersion } from "../changelog/ports/01/models.ts";
 import type { LegacyChangelogHost } from "../changelog/host.ts";
 import type { EventBus } from "../../core/events/bus.ts";
+import { openMoreMenu, type MoreMenuItem } from "../changelog/ports/01/ui/more-menu.ts";
 
 export const CONTINUOUS_SCROLL_VIEW_TYPE = "workbench-changelog-continuous-scroll";
 const VIEW_TYPE = CONTINUOUS_SCROLL_VIEW_TYPE;
 const PAGE_SIZE = 20;
-/** 单个文件首屏最多画多少条 diff 行；超出给「展开本文件」，避免一个长文把整页拖死。 */
-const MAX_DIFF_LINES = 320;
 const CONTENT_WORKERS = 3;
+const MAX_CACHE = 240;
 
 type PanelMode = "collapsed" | "compact" | "expanded";
 type Order = "desc" | "asc";
+type GroupKey = "added" | "modified" | "deleted";
+
+/** 正文密度：摘要不预载正文；精简/展开给不同的单文件行数上限。 */
+const DIFF_LIMIT: Readonly<Record<PanelMode, number>> = {
+  collapsed: 0,
+  compact: 32,
+  expanded: 160,
+};
+
+const MODE_LABEL: Readonly<Record<PanelMode, string>> = {
+  collapsed: "摘要（只列文件，点开看正文）",
+  compact: "精简（每文件最多 32 行）",
+  expanded: "展开（每文件最多 160 行）",
+};
+
+const MODE_ICON: Readonly<Record<PanelMode, string>> = {
+  collapsed: "list",
+  compact: "align-left",
+  expanded: "rows-3",
+};
 
 interface PersistedState {
   panelMode: PanelMode;
   month: string;
-  groups: Array<"added" | "modified" | "deleted">;
+  groups: GroupKey[];
   order: Order;
 }
 
@@ -54,14 +77,14 @@ const DEFAULT_STATE: PersistedState = {
   order: "desc",
 };
 
-const GROUP_LABEL: Record<PersistedState["groups"][number], string> = {
+const GROUP_LABEL: Record<GroupKey, string> = {
   added: "新增",
   modified: "修改",
   deleted: "删除",
 };
 
 /** 修改组吸收 renamed：界面仍只有三类，与方案 §3.2 一致。 */
-function groupOf(status: ChangeStatus): PersistedState["groups"][number] | null {
+function groupOf(status: ChangeStatus): GroupKey | null {
   if (status === "added") return "added";
   if (status === "deleted") return "deleted";
   return "modified";
@@ -88,6 +111,10 @@ function fmtTime(iso: string): string {
   return `${mm}-${dd} ${hh}:${mi}`;
 }
 
+function fmtCount(n: number): string {
+  return Math.trunc(n).toLocaleString("zh-CN");
+}
+
 function fileTitle(path: string): string {
   return path.split("/").pop() ?? path;
 }
@@ -97,29 +124,66 @@ function dirOf(path: string): string {
   return parts.length > 1 ? parts[0] : "根目录";
 }
 
-function slugOf(path: string): string {
-  return path.replace(/[^a-zA-Z0-9_-]+/g, "-");
+function dirnameOf(path: string): string {
+  const idx = path.lastIndexOf("/");
+  return idx > 0 ? path.slice(0, idx) : "";
+}
+
+interface EmptyAction {
+  label: string;
+  icon?: string;
+  onClick: () => void;
+}
+
+interface EmptySpec {
+  icon: string;
+  title: string;
+  desc: string;
+  actions?: EmptyAction[];
 }
 
 export class ContinuousScrollView extends WorkbenchView {
   private readonly deps: ContinuousScrollDeps;
   private state: PersistedState;
+  private query = "";
   private changes: FileChange[] = [];
+  private filteredList: FileChange[] = [];
   private visible = PAGE_SIZE;
-  private loading = false;
+  private renderedCount = 0;
   private errorText = "";
   private timer: number | null = null;
+  private searchTimer: number | null = null;
   private off: (() => void) | null = null;
-  /** 每次整页重绘加一；异步取正文回来时如果代次已变，就不往旧 DOM 上写。 */
+  /** 每次重建 DOM 加一；异步取正文回来时如果代次已变，就不往旧 DOM 上写。 */
   private token = 0;
+  private scrollRaf = 0;
   private readonly contents = new Map<string, ContentState>();
-  private readonly expanded = new Set<string>();
+  /** 摘要模式下已手动展开正文的文件。 */
+  private readonly detailOpen = new Set<string>();
+  /** 已经点过「展开全部改动」的文件（不受行数上限约束）。 */
+  private readonly fullDiff = new Set<string>();
+  private rowByPath = new Map<string, HTMLElement>();
+  private cardByPath = new Map<string, HTMLElement>();
+  private flowEl: HTMLElement | null = null;
+  private flowFootEl: HTMLElement | null = null;
+  private treeListEl: HTMLElement | null = null;
+  private activePath: string | null = null;
 
   constructor(leaf: WorkspaceLeaf, deps: ContinuousScrollDeps) {
     super(leaf);
     this.deps = deps;
-    this.state = { ...DEFAULT_STATE, ...deps.state.get<Partial<PersistedState>>("continuous-scroll", {}) };
-    if (!Array.isArray(this.state.groups) || this.state.groups.length === 0) this.state.groups = DEFAULT_STATE.groups;
+    const saved = deps.state.get<Partial<PersistedState>>("continuous-scroll", {});
+    const month = typeof saved.month === "string" && /^\d{4}-\d{2}$/.test(saved.month) ? saved.month : DEFAULT_STATE.month;
+    this.state = {
+      panelMode: saved.panelMode === "collapsed" || saved.panelMode === "expanded" ? saved.panelMode : "compact",
+      month: month > currentMonth() ? currentMonth() : month,
+      groups:
+        Array.isArray(saved.groups) && saved.groups.length > 0
+          ? saved.groups.filter((g): g is GroupKey => g === "added" || g === "modified" || g === "deleted")
+          : [...DEFAULT_STATE.groups],
+      order: saved.order === "asc" ? "asc" : "desc",
+    };
+    if (this.state.groups.length === 0) this.state.groups = [...DEFAULT_STATE.groups];
   }
 
   getViewType(): string {
@@ -139,13 +203,18 @@ export class ContinuousScrollView extends WorkbenchView {
     this.off = this.deps.events.on("file-changed", (event) => {
       if (event.kind === "modify" || event.kind === "create" || event.kind === "delete") this.scheduleLoad();
     });
+    this.registerDomEvent(this.contentEl, "scroll", () => this.scheduleActiveUpdate(), { passive: true });
   }
 
   async onClose(): Promise<void> {
     this.off?.();
     this.off = null;
     if (this.timer !== null) window.clearTimeout(this.timer);
+    if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+    if (this.scrollRaf) window.cancelAnimationFrame(this.scrollRaf);
     this.timer = null;
+    this.searchTimer = null;
+    this.scrollRaf = 0;
     await super.onClose();
   }
 
@@ -165,269 +234,597 @@ export class ContinuousScrollView extends WorkbenchView {
     return this.loadAndRender();
   }
 
-  private async loadAndRender(): Promise<void> {
-    const token = ++this.token;
-    const anchor = this.contentEl.scrollTop;
-    this.contentEl.empty();
-    this.contentEl.addClass("wb-view");
-    this.contentEl.setAttr("data-wb-view", VIEW_TYPE);
+  // ── 取数与重建 ───────────────────────────────────────────────
 
+  private async loadAndRender(anchorOverride?: number): Promise<void> {
+    const token = ++this.token;
+    const anchor = anchorOverride ?? this.contentEl.scrollTop;
     const src = this.deps.host.changeSource;
     if (!src) {
-      this.renderChrome(0, 0, 0);
-      this.empty("变动后端未就绪：先打开任一 01 视图让快照索引完成初始化，再回来。");
+      this.changes = [];
+      this.errorText = "";
+      this.renderFromCache({ token, anchor });
       return;
     }
-
     this.busy(true);
-    this.loading = true;
     this.errorText = "";
     try {
       const raw = await src.getFileChanges({ month: this.state.month });
       if (token !== this.token) return;
-      this.changes = aggregateFileChanges(raw).sort((a, b) =>
-        this.state.order === "asc" ? a.timestamp.localeCompare(b.timestamp) : b.timestamp.localeCompare(a.timestamp),
-      );
+      this.changes = this.sortChanges(aggregateFileChanges(raw));
     } catch (error) {
       this.changes = [];
       this.errorText = error instanceof Error ? error.message : String(error);
     } finally {
-      this.loading = false;
       this.busy(false);
     }
-
     if (token !== this.token) return;
-    const filtered = this.filtered();
-    const added = filtered.reduce((sum, item) => sum + item.addedLines, 0);
-    const removed = filtered.reduce((sum, item) => sum + item.removedLines, 0);
-    this.renderChrome(filtered.length, added, removed);
+    this.renderFromCache({ token, anchor });
+  }
 
-    if (this.errorText) {
-      this.empty(`读取变动失败：${this.errorText}`);
+  private sortChanges(list: FileChange[]): FileChange[] {
+    const copy = [...list];
+    copy.sort((a, b) =>
+      this.state.order === "asc" ? a.timestamp.localeCompare(b.timestamp) : b.timestamp.localeCompare(a.timestamp),
+    );
+    return copy;
+  }
+
+  /** 基于已有 changes 重建 DOM（不重新向后端取数）：搜索/筛选/排序/密度/月份都由这里出。 */
+  private renderFromCache(opts: { token?: number; anchor?: number; focus?: "search" | "filter" } = {}): void {
+    const token = opts.token ?? ++this.token;
+    this.token = token;
+    const anchor = opts.anchor ?? this.contentEl.scrollTop;
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("wb-view");
+    root.setAttr("data-wb-view", VIEW_TYPE);
+
+    this.rowByPath = new Map();
+    this.cardByPath = new Map();
+    this.flowEl = null;
+    this.flowFootEl = null;
+    this.treeListEl = null;
+    this.renderedCount = 0;
+    this.activePath = null;
+    this.filteredList = this.filtered();
+
+    const finish = (): void => {
+      window.requestAnimationFrame(() => {
+        root.scrollTop = anchor;
+        if (opts.focus === "search") {
+          const input = root.querySelector<HTMLInputElement>(".wb-cs__input");
+          if (input) {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+          }
+        } else if (opts.focus === "filter") {
+          root.querySelector<HTMLElement>(".wb-cs__filter")?.focus();
+        }
+        this.syncActiveFromScroll();
+      });
+    };
+
+    this.renderHead(root, this.filteredList);
+    this.renderToolbar(root);
+
+    const emptySpec = this.emptySpec();
+    if (emptySpec) {
+      this.renderEmpty(root, emptySpec);
+      finish();
       return;
     }
-    if (!filtered.length) {
-      this.empty(this.state.month === currentMonth() ? "本月还没有变动。去写点什么，或切到上个月看看。" : `${this.state.month} 没有符合条件的变动。`);
-      return;
-    }
 
-    const body = this.body();
+    const body = root.createDiv({ cls: "wb-view__body" });
     body.setAttr("data-wb-layout", "split");
     const tree = body.createDiv({ cls: "wb-cs__tree" });
     const flow = body.createDiv({ cls: "wb-cs__flow" });
-    this.renderTree(tree, filtered);
-    this.renderFlow(flow, filtered);
-    window.requestAnimationFrame(() => this.contentEl.scrollTop = anchor);
-    void this.hydrateContent(filtered.slice(0, this.visible), token);
+    this.flowEl = flow;
+
+    this.visible = Math.min(Math.max(this.visible, PAGE_SIZE), this.filteredList.length);
+    this.renderTree(tree, this.filteredList);
+    this.renderFlow(flow, this.filteredList, token);
+    finish();
   }
 
-  private renderChrome(fileCount: number, added: number, removed: number): void {
-    const head = mountHeadCard(this.contentEl, {
+  private emptySpec(): EmptySpec | null {
+    if (!this.deps.host.changeSource) {
+      return {
+        icon: "database",
+        title: "变动后端还没就绪",
+        desc: "先打开首页或变动日历，让快照索引完成初始化，再回到这里看长卷。",
+        actions: [
+          { label: "打开首页", icon: "house", onClick: () => this.openOther("vault-changelog-home") },
+          { label: "打开变动日历", icon: "calendar-range", onClick: () => this.openOther("vault-changelog-calendar") },
+        ],
+      };
+    }
+    if (this.errorText) {
+      return {
+        icon: "triangle-alert",
+        title: "读取变动失败",
+        desc: this.errorText,
+        actions: [{ label: "重试", icon: "refresh-cw", onClick: () => void this.loadAndRender() }],
+      };
+    }
+    if (this.filteredList.length) return null;
+    if (this.changes.length) {
+      const actions: EmptyAction[] = [];
+      if (this.query.trim()) {
+        actions.push({
+          label: "清空搜索",
+          icon: "x",
+          onClick: () => {
+            this.query = "";
+            this.visible = PAGE_SIZE;
+            this.renderFromCache({ anchor: 0 });
+          },
+        });
+      }
+      if (this.state.groups.length < 3) {
+        actions.push({
+          label: "显示全部类型",
+          icon: "list-filter",
+          onClick: () => {
+            this.state = { ...this.state, groups: [...DEFAULT_STATE.groups] };
+            this.visible = PAGE_SIZE;
+            void this.persist();
+            this.renderFromCache({ anchor: 0 });
+          },
+        });
+      }
+      return {
+        icon: "search-x",
+        title: "当前筛选下没有文件",
+        desc: this.query.trim()
+          ? `没有路径包含「${this.query.trim()}」的文件。换个关键词，或者放宽类型筛选。`
+          : "把变更类型放宽一些就能看到文件。",
+        actions,
+      };
+    }
+    if (this.state.month === currentMonth()) {
+      return {
+        icon: "inbox",
+        title: "本月还没有变动",
+        desc: "去写点什么，或者切到上个月看看。",
+        actions: [{ label: "看上个月", icon: "chevron-left", onClick: () => void this.shiftMonth(-1) }],
+      };
+    }
+    return {
+      icon: "calendar",
+      title: `${this.state.month} 没有变动记录`,
+      desc: "这个月的快照里没有可展示的文件改动。",
+      actions: [{ label: "回到本月", icon: "corner-up-left", onClick: () => void this.shiftMonthTo(currentMonth()) }],
+    };
+  }
+
+  private openOther(viewType: string): void {
+    void this.app.workspace.getLeaf(false).setViewState({ type: viewType });
+  }
+
+  // ── 头部卡与工具行 ───────────────────────────────────────────
+
+  private renderHead(root: HTMLElement, changes: FileChange[]): void {
+    const added = changes.reduce((sum, item) => sum + item.addedLines, 0);
+    const removed = changes.reduce((sum, item) => sum + item.removedLines, 0);
+    const hasSource = !!this.deps.host.changeSource;
+    const head = mountHeadCard(root, {
       title: "仓库变动 · 变动长卷",
-      subtitle: `长卷阅读 · ${this.state.month} · 快照后端，只读 · 原始 ${this.changes.length} 条`,
+      subtitle: `${this.state.month} · 只读快照${hasSource ? ` · 原始 ${fmtCount(this.changes.length)} 条` : ""}`,
       stats: [
-        { label: "文件", value: String(fileCount) },
-        { label: "新增行", value: `+${added}`, tone: "add" },
-        { label: "删除行", value: `−${removed}`, tone: "del" },
+        { label: "文件", value: fmtCount(changes.length) },
+        { label: "新增行", value: `+${fmtCount(added)}`, tone: "add" },
+        { label: "删除行", value: `−${fmtCount(removed)}`, tone: "del" },
       ],
       withActions: (actions) => {
-        const refresh = actions.createEl("button", { cls: "wb-cs__icon-btn", attr: { "aria-label": "刷新" } });
-        setIcon(refresh, "refresh-cw");
+        const refresh = this.iconButton(actions, "refresh-cw", "刷新");
         refresh.addEventListener("click", () => void this.loadAndRender());
       },
     });
     head.root.setAttr("data-wb-hcard", "continuous-scroll");
+  }
 
-    const panel = this.contentEl.createDiv({ cls: "wb-cs__panel" });
-    panel.setAttr("data-wb-panel-mode", this.state.panelMode);
+  private iconButton(parent: HTMLElement, icon: string, label: string): HTMLButtonElement {
+    const btn = parent.createEl("button", {
+      cls: "wb-cs__icon-btn",
+      attr: { type: "button", "aria-label": label, title: label },
+    });
+    setIcon(btn, icon);
+    return btn;
+  }
 
-    const modes = panel.createDiv({ cls: "wb-cs__modes", attr: { role: "group", "aria-label": "面板密度" } });
-    for (const mode of ["collapsed", "compact", "expanded"] as const) {
-      const button = modes.createEl("button", {
-        cls: "wb-cs__mode",
-        text: { collapsed: "收起", compact: "精简", expanded: "展开" }[mode],
-      });
-      button.setAttr("data-mode", mode);
-      button.setAttr("aria-pressed", String(this.state.panelMode === mode));
-      button.addEventListener("click", () => {
-        this.state.panelMode = mode;
-        void this.persist();
-        const anchor = this.contentEl.scrollTop;
-        this.loadAndRender().then(() => this.contentEl.scrollTop = anchor);
-      });
-    }
+  private renderToolbar(root: HTMLElement): void {
+    const bar = root.createDiv({ cls: "wb-cs__toolbar" });
 
-    if (this.state.panelMode === "collapsed") {
-      const row = panel.createDiv({ cls: "wb-cs__collapsed-row" });
-      row.createSpan({ cls: "wb-cs__sum", text: `${fileCount} 个文件 · +${added} / −${removed}` });
-      row.createSpan({ cls: "wb-cs__meta", text: this.state.month });
-      return;
-    }
-
-    const controls = panel.createDiv({ cls: "wb-cs__controls" });
-    const monthBox = controls.createDiv({ cls: "wb-cs__month" });
-    const prev = monthBox.createEl("button", { cls: "wb-cs__icon-btn", attr: { "aria-label": "上个月" } });
-    setIcon(prev, "chevron-left");
+    // 月份步进：与头部箭头的操作等价，放在内容上方方便连续翻月
+    const monthBox = bar.createDiv({ cls: "wb-cs__month" });
+    const prev = this.iconButton(monthBox, "chevron-left", "上个月");
     prev.addEventListener("click", () => void this.shiftMonth(-1));
     monthBox.createSpan({ cls: "wb-cs__month-value", text: this.state.month });
-    const next = monthBox.createEl("button", { cls: "wb-cs__icon-btn", attr: { "aria-label": "下个月" } });
-    setIcon(next, "chevron-right");
-    next.addEventListener("click", () => void this.shiftMonth(1));
+    const next = this.iconButton(monthBox, "chevron-right", "下个月");
+    if (this.state.month >= currentMonth()) {
+      next.disabled = true;
+      next.setAttr("aria-disabled", "true");
+      next.setAttr("title", "已经是本月");
+    }
+    next.addEventListener("click", () => {
+      if (this.state.month < currentMonth()) void this.shiftMonth(1);
+    });
 
-    const filters = controls.createDiv({ cls: "wb-cs__filters", attr: { role: "group", "aria-label": "变更类型" } });
-    for (const group of ["added", "modified", "deleted"] as const) {
-      const button = filters.createEl("button", { cls: "wb-cs__chip", text: GROUP_LABEL[group] });
-      button.setAttr("data-status", group);
-      button.setAttr("aria-pressed", String(this.state.groups.includes(group)));
-      button.addEventListener("click", () => {
-        const on = this.state.groups.includes(group);
-        const nextGroups = on ? this.state.groups.filter((item) => item !== group) : [...this.state.groups, group];
-        if (!nextGroups.length) return;
-        this.state.groups = nextGroups;
+    const search = bar.createDiv({ cls: "wb-cs__search" });
+    const icon = search.createSpan({ cls: "wb-cs__search-icon" });
+    setIcon(icon, "search");
+    const input = search.createEl("input", {
+      cls: "wb-cs__input",
+      attr: { type: "text", placeholder: "搜文件名或路径…", "aria-label": "搜索变动文件" },
+    });
+    input.value = this.query;
+    input.addEventListener("input", () => {
+      this.query = input.value;
+      if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+      this.searchTimer = window.setTimeout(() => {
+        this.searchTimer = null;
         this.visible = PAGE_SIZE;
-        void this.persist();
-        const anchor = this.contentEl.scrollTop;
-        void this.loadAndRender().then(() => this.contentEl.scrollTop = anchor);
-      });
-    }
+        this.renderFromCache({ anchor: this.contentEl.scrollTop, focus: "search" });
+      }, 180);
+    });
 
-    if (this.state.panelMode === "expanded") {
-      const extra = panel.createDiv({ cls: "wb-cs__extra" });
-      const order = extra.createEl("button", {
-        cls: "wb-cs__chip",
-        text: this.state.order === "desc" ? "时间：新 → 旧" : "时间：旧 → 新",
+    const filter = this.iconButton(bar, "sliders-horizontal", "筛选与排序");
+    filter.addClass("wb-cs__filter");
+    filter.setAttr("aria-haspopup", "menu");
+    if (this.filtersActive()) filter.setAttr("data-active", "true");
+    filter.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMoreMenu(this.buildFilterMenu(), { evt: e, anchorEl: filter });
+    });
+  }
+
+  private filtersActive(): boolean {
+    return (
+      this.state.groups.length !== DEFAULT_STATE.groups.length ||
+      this.state.order !== DEFAULT_STATE.order ||
+      this.state.panelMode !== DEFAULT_STATE.panelMode ||
+      this.query.trim().length > 0
+    );
+  }
+
+  private buildFilterMenu(): MoreMenuItem[] {
+    const items: MoreMenuItem[] = [];
+    (["added", "modified", "deleted"] as const).forEach((group) => {
+      items.push({
+        label: `${GROUP_LABEL[group]}文件`,
+        icon: group === "added" ? "plus" : group === "deleted" ? "trash" : "pencil",
+        group: "kind",
+        checked: this.state.groups.includes(group),
+        onClick: () => this.toggleGroup(group),
       });
-      order.addEventListener("click", () => {
-        this.state.order = this.state.order === "desc" ? "asc" : "desc";
-        void this.persist();
-        void this.loadAndRender();
+    });
+    items.push(
+      {
+        label: "时间：新 → 旧",
+        icon: "arrow-down-wide-narrow",
+        group: "order",
+        checked: this.state.order === "desc",
+        onClick: () => this.setOrder("desc"),
+      },
+      {
+        label: "时间：旧 → 新",
+        icon: "arrow-up-narrow-wide",
+        group: "order",
+        checked: this.state.order === "asc",
+        onClick: () => this.setOrder("asc"),
+      },
+    );
+    (["collapsed", "compact", "expanded"] as const).forEach((mode) => {
+      items.push({
+        label: MODE_LABEL[mode],
+        icon: MODE_ICON[mode],
+        group: "mode",
+        checked: this.state.panelMode === mode,
+        onClick: () => this.setMode(mode),
       });
-      extra.createSpan({
-        cls: "wb-cs__meta",
-        text: `本批每页 ${PAGE_SIZE} 个文件 · 未改动段落自动折叠，改动行内联`,
+    });
+    if (this.filtersActive()) {
+      items.push({
+        label: "重置筛选与排序",
+        icon: "rotate-ccw",
+        group: "reset",
+        onClick: () => {
+          this.query = "";
+          this.state = { ...this.state, groups: [...DEFAULT_STATE.groups], order: DEFAULT_STATE.order, panelMode: DEFAULT_STATE.panelMode };
+          this.visible = PAGE_SIZE;
+          void this.persist();
+          this.renderFromCache({ anchor: 0, focus: "filter" });
+        },
       });
     }
+    return items;
+  }
+
+  private toggleGroup(group: GroupKey): void {
+    const on = this.state.groups.includes(group);
+    if (on && this.state.groups.length === 1) {
+      new Notice("至少保留一类变更文件，列表才不会空。");
+      return;
+    }
+    const groups = on ? this.state.groups.filter((g) => g !== group) : [...this.state.groups, group];
+    this.state = { ...this.state, groups };
+    this.visible = PAGE_SIZE;
+    void this.persist();
+    this.renderFromCache({ anchor: 0, focus: "filter" });
+  }
+
+  private setOrder(order: Order): void {
+    this.state = { ...this.state, order };
+    this.changes = this.sortChanges(this.changes);
+    void this.persist();
+    this.renderFromCache({ focus: "filter" });
+  }
+
+  private setMode(mode: PanelMode): void {
+    this.state = { ...this.state, panelMode: mode };
+    void this.persist();
+    this.renderFromCache({ focus: "filter" });
   }
 
   private async shiftMonth(delta: number): Promise<void> {
-    this.state.month = shiftMonth(this.state.month, delta);
+    await this.shiftMonthTo(shiftMonth(this.state.month, delta));
+  }
+
+  private async shiftMonthTo(month: string): Promise<void> {
+    if (month > currentMonth()) return;
+    this.state = { ...this.state, month };
     this.visible = PAGE_SIZE;
     await this.persist();
-    await this.loadAndRender();
+    await this.loadAndRender(0);
   }
 
   private filtered(): FileChange[] {
+    const q = this.query.trim().toLowerCase();
     return this.changes.filter((change) => {
       const group = groupOf(change.status);
-      return group !== null && this.state.groups.includes(group);
+      if (group === null || !this.state.groups.includes(group)) return false;
+      if (!q) return true;
+      return change.path.toLowerCase().includes(q);
     });
   }
+
+  // ── 左目录 ───────────────────────────────────────────────────
 
   private renderTree(root: HTMLElement, changes: FileChange[]): void {
     const treeHead = root.createDiv({ cls: "wb-cs__tree-head" });
     treeHead.createSpan({ cls: "wb-cs__tree-title", text: "目录" });
     treeHead.createSpan({ cls: "wb-cs__meta", text: `${changes.length} 个文件` });
 
+    const list = root.createDiv({ cls: "wb-cs__tree-list" });
+    this.treeListEl = list;
+
     const groups = new Map<string, FileChange[]>();
     for (const change of changes) {
       const dir = dirOf(change.path);
-      const list = groups.get(dir) ?? [];
-      list.push(change);
-      groups.set(dir, list);
+      const items = groups.get(dir) ?? [];
+      items.push(change);
+      groups.set(dir, items);
     }
 
     const dirs = [...groups.keys()].sort((a, b) => a.localeCompare(b, "zh"));
     for (const dir of dirs) {
       const files = groups.get(dir) ?? [];
-      const folder = root.createDiv({ cls: "wb-cs__dir" });
-      folder.createSpan({ cls: "wb-cs__dir-name", text: dir });
+      const folder = list.createDiv({ cls: "wb-cs__dir" });
+      folder.createSpan({ cls: "wb-cs__dir-name", text: dir, attr: { title: dir } });
       folder.createSpan({ cls: "wb-cs__meta", text: String(files.length) });
       for (const file of files) {
-        const row = root.createEl("button", { cls: "wb-cs__file-row", attr: { "data-path": file.path } });
-        row.setAttr("data-status", file.status);
-        const main = row.createSpan({ cls: "wb-cs__file-row-main", text: fileTitle(file.path) });
-        main.setAttr("title", file.path);
-        row.createSpan({ cls: "wb-cs__file-row-meta", text: `+${file.addedLines} −${file.removedLines}` });
-        row.addEventListener("click", () => {
-          const target = this.contentEl.querySelector<HTMLElement>(`[data-cs-file="${slugOf(file.path)}"]`);
-          if (target) {
-            target.scrollIntoView({ behavior: "smooth", block: "start" });
-            return;
-          }
-          // 点到的文件还在分片之外：先把它所在的这一片放出来，再定位。
-          const index = changes.indexOf(file);
-          this.visible = Math.max(this.visible, index + 1);
-          void this.loadAndRender().then(() => {
-            this.contentEl
-              .querySelector<HTMLElement>(`[data-cs-file="${slugOf(file.path)}"]`)
-              ?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
+        const row = list.createEl("button", {
+          cls: "wb-cs__file-row",
+          attr: { type: "button", "data-path": file.path, title: file.path },
         });
+        row.setAttr("data-status", file.status);
+        row.createSpan({ cls: "wb-cs__file-row-main", text: fileTitle(file.path) });
+        row.createSpan({ cls: "wb-cs__file-row-meta", text: `+${file.addedLines} −${file.removedLines}` });
+        this.rowByPath.set(file.path, row);
+        row.addEventListener("click", () => this.locate(file));
       }
     }
   }
 
-  private renderFlow(root: HTMLElement, changes: FileChange[]): void {
-    const intro = root.createDiv({ cls: "wb-cs__intro" });
-    intro.createSpan({
-      cls: "wb-cs__meta",
-      text: `${changes.length} 个文件 · 不用打开文件，改动行与少量上下文直接读；未改动段落折叠。`,
-    });
+  private locate(change: FileChange): void {
+    let card = this.cardByPath.get(change.path);
+    const row = this.rowByPath.get(change.path);
+    if (!card) {
+      const index = this.filteredList.findIndex((item) => item.path === change.path);
+      if (index < 0) return;
+      row?.setAttr("data-pending", "true");
+      const from = this.renderedCount;
+      this.visible = Math.min(Math.max(this.visible, index + 1), this.filteredList.length);
+      this.appendCards(this.filteredList, from, this.visible);
+      this.renderFlowFoot(this.filteredList);
+      void this.hydrateContent(this.filteredList.slice(from, this.visible), this.token);
+      card = this.cardByPath.get(change.path);
+      row?.removeAttribute("data-pending");
+    }
+    this.setActiveRow(change.path, true);
+    card?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
-    const shown = changes.slice(0, this.visible);
-    for (const change of shown) {
-      const section = root.createEl("section", { cls: "wb-cs__file" });
-      section.setAttr("data-cs-file", slugOf(change.path));
-      section.setAttr("data-status", change.status);
-      const head = section.createDiv({ cls: "wb-cs__file-head" });
-      const text = head.createDiv({ cls: "wb-cs__file-head-main" });
-      text.createDiv({ cls: "wb-cs__file-path", text: change.path });
-      text.createDiv({
-        cls: "wb-cs__file-meta",
-        text: `${fmtTime(change.timestamp)} · ${change.status === "added" ? "新增" : change.status === "deleted" ? "删除" : "修改"} · +${change.addedLines} / −${change.removedLines}${change.netWords === undefined ? "" : ` · 字数 ${change.netWords > 0 ? "+" : ""}${change.netWords}`}`,
+  // ── 右文件流 ─────────────────────────────────────────────────
+
+  private renderFlow(flow: HTMLElement, changes: FileChange[], token: number): void {
+    const end = Math.min(this.visible, changes.length);
+    this.appendCards(changes, 0, end);
+    this.flowFootEl = flow.createDiv({ cls: "wb-cs__flow-foot" });
+    this.renderFlowFoot(changes);
+    void this.hydrateContent(changes.slice(0, end), token);
+  }
+
+  private appendCards(changes: FileChange[], from: number, to: number): void {
+    const flow = this.flowEl;
+    if (!flow) return;
+    for (let i = from; i < to; i++) {
+      const change = changes[i];
+      if (!change) continue;
+      const card = this.makeCard(change);
+      this.cardByPath.set(change.path, card);
+      if (this.flowFootEl) flow.insertBefore(card, this.flowFootEl);
+      else flow.appendChild(card);
+    }
+    this.renderedCount = Math.max(this.renderedCount, to);
+  }
+
+  private makeCard(change: FileChange): HTMLElement {
+    const section = createDiv({ cls: "wb-cs__file" });
+    section.setAttr("data-status", change.status);
+    section.setAttr("data-path", change.path);
+
+    const head = section.createDiv({ cls: "wb-cs__file-head" });
+    const main = head.createDiv({ cls: "wb-cs__file-head-main" });
+    main.createDiv({ cls: "wb-cs__file-title", text: fileTitle(change.path) });
+    const dir = dirnameOf(change.path);
+    if (dir) main.createDiv({ cls: "wb-cs__file-dir", text: dir, attr: { title: change.path } });
+
+    const meta = main.createDiv({ cls: "wb-cs__file-meta" });
+    meta.createSpan({ cls: "wb-cs__meta", text: fmtTime(change.timestamp) });
+    const group = groupOf(change.status);
+    const status = meta.createSpan({ cls: "wb-cs__file-status", text: GROUP_LABEL[group ?? "modified"] });
+    status.setAttr("data-status", group ?? "modified");
+    meta.createSpan({ cls: "wb-cs__meta", text: `+${fmtCount(change.addedLines)} / −${fmtCount(change.removedLines)}` });
+    if (change.netWords !== undefined) {
+      meta.createSpan({
+        cls: "wb-cs__meta",
+        text: `字数 ${change.netWords > 0 ? "+" : ""}${fmtCount(change.netWords)}`,
       });
-      const open = head.createEl("button", { cls: "wb-cs__link-btn", text: "打开文件" });
-      open.addEventListener("click", () => void this.deps.host.app.workspace.openLinkText(change.path, "", true));
-      if (change.status === "deleted") {
-        open.setAttr("disabled", "true");
-        open.setAttr("title", "文件已删除，无法打开");
-      }
+    }
 
-      const body = section.createDiv({ cls: "wb-cs__body" });
-      body.setAttr("data-cs-body", "true");
+    const open = head.createEl("button", {
+      cls: "wb-cs__link-btn",
+      attr: { type: "button", "aria-label": `打开文件 ${fileTitle(change.path)}`, title: "打开文件" },
+    });
+    setIcon(open, "arrow-up-right");
+    open.createSpan({ text: "打开" });
+    if (change.status === "deleted") {
+      open.disabled = true;
+      open.setAttr("title", "文件已删除，无法打开");
+    } else {
+      open.addEventListener("click", () => void this.app.workspace.openLinkText(change.path, "", true));
+    }
+
+    const body = section.createDiv({ cls: "wb-cs__body" });
+    body.setAttr("data-cs-body", "true");
+    if (this.state.panelMode === "collapsed" && !this.detailOpen.has(this.contentKey(change))) {
+      this.paintCollapsedPrompt(change, body);
+    } else {
       body.createDiv({ cls: "wb-cs__load", text: "正文加载中…" });
     }
+    return section;
+  }
 
-    if (this.visible < changes.length) {
-      const more = root.createEl("button", { cls: "wb-cs__more", text: `继续加载（剩余 ${changes.length - this.visible}）` });
-      more.addEventListener("click", () => {
-        const anchor = this.contentEl.scrollTop;
-        this.visible += PAGE_SIZE;
-        void this.loadAndRender().then(() => this.contentEl.scrollTop = anchor);
+  private renderFlowFoot(changes: FileChange[]): void {
+    const foot = this.flowFootEl;
+    if (!foot) return;
+    foot.empty();
+    const remain = changes.length - this.renderedCount;
+    if (remain > 0) {
+      const more = foot.createEl("button", {
+        cls: "wb-cs__more",
+        attr: { type: "button" },
+        text: `继续加载 · 还剩 ${remain} 个文件`,
       });
+      more.addEventListener("click", () => this.loadMore());
+    }
+    const top = foot.createEl("button", { cls: "wb-cs__link-btn", attr: { type: "button" } });
+    setIcon(top, "arrow-up");
+    top.createSpan({ text: "回到顶部" });
+    top.addEventListener("click", () => this.contentEl.scrollTo({ top: 0, behavior: "smooth" }));
+    const home = foot.createEl("button", { cls: "wb-cs__link-btn", attr: { type: "button" } });
+    setIcon(home, "house");
+    home.createSpan({ text: "回首页" });
+    home.addEventListener("click", () => this.openOther("vault-changelog-home"));
+  }
+
+  private loadMore(): void {
+    if (this.visible >= this.filteredList.length) return;
+    const from = this.renderedCount;
+    const to = Math.min(this.visible + PAGE_SIZE, this.filteredList.length);
+    this.visible = to;
+    this.appendCards(this.filteredList, from, to);
+    this.renderFlowFoot(this.filteredList);
+    void this.hydrateContent(this.filteredList.slice(from, to), this.token);
+  }
+
+  // ── 目录高亮与滚动联动 ───────────────────────────────────────
+
+  private scheduleActiveUpdate(): void {
+    if (this.scrollRaf) return;
+    this.scrollRaf = window.requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      this.syncActiveFromScroll();
+    });
+  }
+
+  private syncActiveFromScroll(): void {
+    if (!this.cardByPath.size) return;
+    const rootTop = this.contentEl.getBoundingClientRect().top;
+    const threshold = rootTop + 120;
+    let active: string | null = null;
+    for (const [path, card] of this.cardByPath) {
+      const rect = card.getBoundingClientRect();
+      if (rect.top <= threshold) active = path;
+      else break;
+    }
+    if (!active) active = this.cardByPath.keys().next().value ?? null;
+    if (active && (active !== this.activePath || !this.rowByPath.get(active)?.hasAttribute("data-active"))) {
+      this.setActiveRow(active, true);
     }
   }
+
+  private setActiveRow(path: string, ensureVisible: boolean): void {
+    const prev = this.activePath ? this.rowByPath.get(this.activePath) : null;
+    if (prev && prev !== this.rowByPath.get(path)) prev.removeAttribute("data-active");
+    this.activePath = path;
+    const row = this.rowByPath.get(path);
+    if (!row) return;
+    row.setAttribute("data-active", "true");
+    if (ensureVisible && this.treeListEl) {
+      const list = this.treeListEl;
+      const r = row.getBoundingClientRect();
+      const lr = list.getBoundingClientRect();
+      if (r.top < lr.top) list.scrollTop -= lr.top - r.top + 8;
+      else if (r.bottom > lr.bottom) list.scrollTop += r.bottom - lr.bottom + 8;
+    }
+  }
+
+  // ── 正文取数与渲染 ───────────────────────────────────────────
 
   private contentKey(change: FileChange): string {
     return `${change.path}@${change.ref}`;
   }
 
   private async hydrateContent(items: FileChange[], token: number): Promise<void> {
+    const queue = items.filter(
+      (item) => this.state.panelMode !== "collapsed" || this.detailOpen.has(this.contentKey(item)),
+    );
     let cursor = 0;
     const run = async (): Promise<void> => {
-      while (cursor < items.length) {
-        const item = items[cursor++];
+      while (cursor < queue.length) {
+        const item = queue[cursor++];
         if (!item) return;
+        if (token !== this.token) return;
         await this.hydrateOne(item, token);
       }
     };
-    await Promise.all(Array.from({ length: Math.min(CONTENT_WORKERS, items.length) }, () => run()));
+    await Promise.all(Array.from({ length: Math.min(CONTENT_WORKERS, queue.length) }, () => run()));
   }
 
   private async hydrateOne(change: FileChange, token: number): Promise<void> {
     const key = this.contentKey(change);
     const cached = this.contents.get(key);
     if (cached?.status === "ready") {
+      // LRU：命中后挪到队尾
+      this.contents.delete(key);
+      this.contents.set(key, cached);
+      this.paintContent(change, cached);
+      return;
+    }
+    if (cached?.status === "loading") {
       this.paintContent(change, cached);
       return;
     }
@@ -442,8 +839,13 @@ export class ContinuousScrollView extends WorkbenchView {
       state = { status: "error", error: error instanceof Error ? error.message : String(error) };
     }
     if (token !== this.token) return;
-    if (this.contents.size > 240) this.contents.clear();
+    this.contents.delete(key);
     this.contents.set(key, state);
+    while (this.contents.size > MAX_CACHE) {
+      const oldest = this.contents.keys().next().value;
+      if (oldest === undefined) break;
+      this.contents.delete(oldest);
+    }
     this.paintContent(change, state);
   }
 
@@ -470,7 +872,7 @@ export class ContinuousScrollView extends WorkbenchView {
     const readLive = async (): Promise<string> => {
       if (change.status === "deleted") return "";
       try {
-        return await this.deps.host.app.vault.adapter.read(change.path);
+        return await this.app.vault.adapter.read(change.path);
       } catch {
         return "";
       }
@@ -499,12 +901,34 @@ export class ContinuousScrollView extends WorkbenchView {
     return { status: "ready", hunks, note };
   }
 
-  private paintContent(change: FileChange, state: ContentState): void {
-    const section = this.contentEl.querySelector<HTMLElement>(`[data-cs-file="${slugOf(change.path)}"]`);
-    const body = section?.querySelector<HTMLElement>("[data-cs-body]");
-    if (!body) return;
+  private paintCollapsedPrompt(change: FileChange, body: HTMLElement): void {
     body.empty();
     const key = this.contentKey(change);
+    const prompt = body.createDiv({ cls: "wb-cs__prompt" });
+    prompt.createSpan({
+      cls: "wb-cs__prompt-text",
+      text: `+${fmtCount(change.addedLines)} / −${fmtCount(change.removedLines)} 行改动 · 摘要模式不预载正文`,
+    });
+    const btn = prompt.createEl("button", { cls: "wb-cs__action-btn", attr: { type: "button" } });
+    setIcon(btn, "chevron-down");
+    btn.createSpan({ text: "展开正文" });
+    btn.addEventListener("click", () => {
+      this.detailOpen.add(key);
+      void this.hydrateOne(change, this.token);
+    });
+  }
+
+  private paintContent(change: FileChange, state: ContentState): void {
+    const card = this.cardByPath.get(change.path);
+    const body = card?.querySelector<HTMLElement>("[data-cs-body]");
+    if (!body) return;
+    const key = this.contentKey(change);
+
+    if (this.state.panelMode === "collapsed" && !this.detailOpen.has(key)) {
+      this.paintCollapsedPrompt(change, body);
+      return;
+    }
+    body.empty();
 
     if (state.status === "loading") {
       body.createDiv({ cls: "wb-cs__load", text: "正文加载中…" });
@@ -520,21 +944,32 @@ export class ContinuousScrollView extends WorkbenchView {
       return;
     }
 
-    const expanded = this.expanded.has(key);
+    const full = this.fullDiff.has(key);
+    const limit = full ? Number.POSITIVE_INFINITY : DIFF_LIMIT[this.state.panelMode];
     const diff = body.createDiv({ cls: "wb-cs__diff" });
-    const truncated = this.renderHunks(diff, state.hunks, expanded);
+    const truncated = this.renderHunks(diff, state.hunks, full, limit);
 
     if (truncated) {
-      const more = body.createEl("button", { cls: "wb-cs__diff-more", text: "展开本文件全部改动" });
+      const more = body.createEl("button", { cls: "wb-cs__diff-more", attr: { type: "button" } });
+      setIcon(more, "chevrons-down");
+      more.createSpan({ text: "展开本文件全部改动" });
       more.addEventListener("click", () => {
-        this.expanded.add(key);
+        this.fullDiff.add(key);
+        this.paintContent(change, state);
+      });
+    } else if (full) {
+      const less = body.createEl("button", { cls: "wb-cs__diff-more", attr: { type: "button" } });
+      setIcon(less, "chevrons-up");
+      less.createSpan({ text: "收起改动" });
+      less.addEventListener("click", () => {
+        this.fullDiff.delete(key);
         this.paintContent(change, state);
       });
     }
   }
 
-  /** 返回 true 表示被首屏行数上限截断。 */
-  private renderHunks(root: HTMLElement, hunks: DiffHunk[], expanded: boolean): boolean {
+  /** 画 diff 行；返回 true 表示被 maxLines 截断。 */
+  private renderHunks(root: HTMLElement, hunks: DiffHunk[], expanded: boolean, maxLines: number): boolean {
     type Piece = { type: "equal"; lines: string[] } | { type: "change"; oldLines: string[]; newLines: string[] };
     const pieces: Piece[] = [];
     for (const hunk of hunks) {
@@ -543,8 +978,8 @@ export class ContinuousScrollView extends WorkbenchView {
         if (last?.type === "equal") last.lines.push(hunk.new ?? "");
         else pieces.push({ type: "equal", lines: [hunk.new ?? ""] });
       } else {
-        const oldLines = hunk.old === undefined ? [] : hunk.old.split("\n");
-        const newLines = hunk.new === undefined ? [] : hunk.new.split("\n");
+        const oldLines = hunk.old ? hunk.old.split("\n") : [];
+        const newLines = hunk.new ? hunk.new.split("\n") : [];
         pieces.push({ type: "change", oldLines, newLines });
       }
     }
@@ -552,6 +987,7 @@ export class ContinuousScrollView extends WorkbenchView {
     let oldNo = 1;
     let newNo = 1;
     let drawn = 0;
+    const full = (): boolean => drawn >= maxLines;
     for (const piece of pieces) {
       if (piece.type === "equal") {
         const lines = piece.lines;
@@ -561,20 +997,22 @@ export class ContinuousScrollView extends WorkbenchView {
             newNo++;
             oldNo++;
             drawn++;
+            if (full()) return true;
           }
           const skipped = lines.length - 4;
           const collapsed = root.createDiv({ cls: "wb-cs__diff-row" });
           collapsed.setAttr("data-diff", "skip");
-          collapsed.createSpan({ cls: "wb-cs__diff-no", text: "…" });
-          collapsed.createSpan({ cls: "wb-cs__diff-text", text: `${skipped} 行未改动` });
+          collapsed.createSpan({ cls: "wb-cs__diff-skip", text: `⋯ 隐藏 ${skipped} 行未改动 ⋯` });
           newNo += skipped;
           oldNo += skipped;
           drawn++;
+          if (full()) return true;
           for (let i = lines.length - 2; i < lines.length; i++) {
             this.diffRow(root, "ctx", newNo, lines[i] ?? "");
             newNo++;
             oldNo++;
             drawn++;
+            if (full()) return true;
           }
         } else {
           for (const line of lines) {
@@ -582,6 +1020,7 @@ export class ContinuousScrollView extends WorkbenchView {
             newNo++;
             oldNo++;
             drawn++;
+            if (full()) return true;
           }
         }
       } else {
@@ -589,14 +1028,15 @@ export class ContinuousScrollView extends WorkbenchView {
           this.diffRow(root, "del", oldNo, line);
           oldNo++;
           drawn++;
+          if (full()) return true;
         }
         for (const line of piece.newLines) {
           this.diffRow(root, "add", newNo, line);
           newNo++;
           drawn++;
+          if (full()) return true;
         }
       }
-      if (!expanded && drawn >= MAX_DIFF_LINES) return true;
     }
     return false;
   }
@@ -607,5 +1047,24 @@ export class ContinuousScrollView extends WorkbenchView {
     row.createSpan({ cls: "wb-cs__diff-no", text: String(lineNo) });
     row.createSpan({ cls: "wb-cs__diff-sign", text: kind === "add" ? "+" : kind === "del" ? "−" : "" });
     row.createSpan({ cls: "wb-cs__diff-text", text: text || "\u00a0" });
+  }
+
+  // ── 空态 ─────────────────────────────────────────────────────
+
+  private renderEmpty(root: HTMLElement, spec: EmptySpec): void {
+    const box = root.createDiv({ cls: "wb-cs__empty" });
+    const icon = box.createSpan({ cls: "wb-cs__empty-icon" });
+    setIcon(icon, spec.icon);
+    box.createDiv({ cls: "wb-cs__empty-title", text: spec.title });
+    box.createDiv({ cls: "wb-cs__empty-desc", text: spec.desc });
+    if (spec.actions?.length) {
+      const row = box.createDiv({ cls: "wb-cs__empty-actions" });
+      for (const action of spec.actions) {
+        const btn = row.createEl("button", { cls: "wb-cs__action-btn", attr: { type: "button" } });
+        if (action.icon) setIcon(btn, action.icon);
+        btn.createSpan({ text: action.label });
+        btn.addEventListener("click", () => action.onClick());
+      }
+    }
   }
 }
