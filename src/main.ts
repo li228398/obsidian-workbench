@@ -511,7 +511,7 @@ export default class WorkbenchPlugin extends Plugin {
       callback: () => void this.openView(ADVANCED_SEARCH_VIEW_TYPE),
     });
 
-    // P4-2（2026-12-17）：原生命令面板兜底入口 —— 导航表每个已注册视图一条「打开工作台视图：…」命令
+    // P4-2（2026-12-17）：原生命令面板兜底入口 —— 导航表每个已注册视图一条「视图导航：…」命令
     for (const spec of buildNavCommandSpecs(undefined, (vid) => this.views.has(vid))) {
       this.addCommand({
         id: spec.id,

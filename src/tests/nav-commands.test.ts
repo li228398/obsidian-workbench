@@ -8,7 +8,7 @@ test("导航命令规格：每个已注册导航视图一条、id 唯一、名�
   const navCount = NAV.reduce((n, m) => n + m.groups.reduce((k, g) => k + g.views.length, 0), 0);
   assert.equal(all.length, navCount);
   assert.equal(new Set(all.map((s) => s.id)).size, all.length);
-  assert.ok(all.every((s) => s.id.startsWith("workbench-goto-") && s.name.startsWith("打开工作台视图：")));
+  assert.ok(all.every((s) => s.id.startsWith("workbench-goto-") && s.name.startsWith("视图导航：")));
   const chronicle = all.find((s) => s.viewId === "workbench-changelog-chronicle");
   assert.ok(chronicle && chronicle.name.includes("编年史"));
 });
