@@ -270,6 +270,24 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
 .b-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-inner); background: var(--accent-wash); color: var(--ink-2); font-size: 11.5px; line-height: 1.55; }
 .b-note svg { color: var(--accent-deep); margin-top: 1px; }
 
+/* ===== 方向 C：混合（推荐） ===== */
+.c-hero { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow-1); overflow: hidden; }
+.c-hero::after { content: ""; position: absolute; right: -18px; top: -14px; width: 142px; height: 98px; background: var(--accent); opacity: .11; -webkit-mask: var(--deco) no-repeat right top / contain; mask: var(--deco) no-repeat right top / contain; pointer-events: none; }
+.c-hero-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.c-title { font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -.02em; margin: 2px 0 4px; }
+.c-sub { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+.c-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.c-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.c-stat span { display: block; font-size: 11px; color: var(--ink-3); margin-bottom: 4px; }
+.c-stat b { display: block; font-size: 22px; line-height: 1.15; font-weight: 650; letter-spacing: -.02em; }
+.c-stat:first-child b { color: var(--accent); }
+.c-body { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; align-items: start; }
+.c-main { grid-column: span 8; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.c-rail { grid-column: span 4; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.c-rail-toggle { display: none; }
+.c-rail-body { display: flex; flex-direction: column; gap: 12px; }
+.c-side-toggle { display: none; }
+
 /* ===== 容器响应：主区 / 移动 ===== */
 @container (max-width: 760px) {
   .view { padding: 16px; }
@@ -303,6 +321,25 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
   .b-toolbar { flex-wrap: wrap; }
   .b-search { flex-basis: 100%; }
   .b-hero::after { width: 120px; height: 84px; opacity: .1; }
+  /* 混合方向：手机端列表占满整行，概览收成一张可展开条 */
+  .c-hero { padding: 16px 14px; }
+  .c-hero-head { flex-wrap: wrap; align-items: flex-start; }
+  .c-title { font-size: 20px; }
+  .c-hero-head .a-actions { width: 100%; }
+  .c-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .c-stat { padding: 10px 12px; }
+  .c-stat b { font-size: 19px; }
+  .c-body { grid-template-columns: 1fr; gap: 12px; }
+  .c-main, .c-rail { grid-column: 1 / -1; }
+  .c-rail { order: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-outer); padding: 0; overflow: hidden; }
+  .c-rail-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); font-size: 13px; font-weight: 650; }
+  .c-rail-toggle small { font-weight: 450; font-size: 11.5px; color: var(--ink-3); margin-left: 6px; }
+  .c-rail-toggle svg { transition: transform .18s ease; color: var(--ink-3); }
+  .c-rail.is-open .c-rail-toggle svg { transform: rotate(180deg); }
+  .c-rail-body { display: none; padding: 0 12px 12px; }
+  .c-rail.is-open .c-rail-body { display: flex; }
+  .c-rail .b-card { box-shadow: none; }
+  .c-side-toggle { display: inline-flex; }
   .tabs-mini button { height: 30px; padding: 0 11px; }
   .ghost-btn, .accent-btn { min-height: 38px; }
   .a-sort { min-height: 38px; }
@@ -363,7 +400,8 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
       <div class="rail-title">版式方向</div>
       <div class="seg" id="segDir">
         <button data-dir="a" aria-pressed="false" onclick="setDir('a')"><b>A · 保守精修</b><span>保持现有卡片结构，修中性色阶、栅格、字级与留白</span></button>
-        <button data-dir="b" aria-pressed="true" onclick="setDir('b')"><b>B · 结构重排</b><span>主视觉带 + 8/4 分栏，一个焦点、一条辅带、一块安静区</span></button>
+        <button data-dir="b" aria-pressed="false" onclick="setDir('b')"><b>B · 结构重排</b><span>主视觉带 + 8/4 分栏，一个焦点、一条辅带、一块安静区</span></button>
+        <button data-dir="c" aria-pressed="true" onclick="setDir('c')"><b>C · 混合（推荐）</b><span>收紧主视觉带 + 四格关键数字 + 8/4 列表分栏；手机端侧栏收成可展开条，列表占满整行</span></button>
       </div>
     </div>
     <div>
@@ -590,17 +628,85 @@ function viewB() {
   </div>`;
 }
 
+/* ===== 方向 C：混合（推荐） ===== */
+function viewC() {
+  const bars = [34, 52, 28, 66, 48, 74, 40, 82, 58, 92, 46, 70, 55, 88];
+  return `<div class="view" data-view="c">
+    ${deco}
+    <div class="v-top">
+      <div class="crumb">${iconBook}<span>书籍文章中心</span><span>/</span><b>作者汇总</b></div>
+      <div class="sr-row">${tabsHtml("作者汇总")}</div>
+    </div>
+    <div class="c-hero">
+      <div class="c-hero-head">
+        <div>
+          <div class="a-kicker">AUTHOR INDEX</div>
+          <h1 class="c-title">作者汇总</h1>
+          <p class="c-sub">按作者聚合收录的书籍与文章，可切换排序与分组。</p>
+        </div>
+        <div class="a-actions">
+          <button class="ghost-btn">${iconSort}排序</button>
+          <button class="accent-btn">${iconPlus}收藏作者</button>
+        </div>
+      </div>
+      <div class="c-stats">
+        <div class="c-stat"><span>收录篇目 · 本周 +12</span><b class="num">189</b></div>
+        <div class="c-stat"><span>作者 · 新增 3</span><b class="num">42</b></div>
+        <div class="c-stat"><span>总字数</span><b class="num">51.4 万</b></div>
+        <div class="c-stat"><span>收藏作者</span><b class="num">7</b></div>
+      </div>
+    </div>
+    <div class="c-body">
+      <div class="c-main">
+        <div class="b-toolbar">
+          <label class="b-search">${iconSearch}<input value="" placeholder="搜索作者名或标题（Esc 清空）"></label>
+          <button class="a-sort">${iconSort}按作者 <span class="muted">⌄</span></button>
+        </div>
+        <div class="b-list">${listB()}</div>
+      </div>
+      <aside class="c-rail" id="cRail">
+        <button class="c-rail-toggle" type="button" aria-expanded="false" onclick="toggleRail(this)">
+          <span>阅读概览<small>进度 · 收藏作者</small></span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="c-rail-body">
+          <div class="b-card">
+            <div class="b-card-head"><b>阅读概览</b><span>本月</span></div>
+            <div class="b-ratio"><div class="b-ratio-val num">68%</div><div class="b-ratio-note">已读进度<br>较上月 +9%</div></div>
+            <div class="b-bars">${bars.map((h, i) => `<i class="${i === bars.length - 2 ? "today" : (i > 7 ? "on" : "")}" style="height:${h}%"></i>`).join("")}</div>
+            <div class="b-barlabels"><span>第 1 周</span><span>第 2 周</span><span>第 3 周</span><span>本周</span></div>
+          </div>
+          <div class="b-card">
+            <div class="b-card-head"><b>收藏作者</b><span>按篇目</span></div>
+            <div class="b-toplist">
+              <div class="b-toprow"><span class="a-avatar">安</span><span class="b-toprow-name">安然</span><span class="b-track"><i style="width:88%"></i></span><em>12</em></div>
+              <div class="b-toprow"><span class="a-avatar">本</span><span class="b-toprow-name">本期关注</span><span class="b-track"><i style="width:62%"></i></span><em>9</em></div>
+              <div class="b-toprow"><span class="a-avatar">鲍</span><span class="b-toprow-name">鲍文欣</span><span class="b-track"><i style="width:44%"></i></span><em>6</em></div>
+              <div class="b-toprow"><span class="a-avatar">曹</span><span class="b-toprow-name">曹正汉</span><span class="b-track"><i style="width:30%"></i></span><em>4</em></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>`;
+}
+function toggleRail(btn) {
+  const rail = btn.closest(".c-rail");
+  const open = rail.classList.toggle("is-open");
+  btn.setAttribute("aria-expanded", String(open));
+}
+
 /* ===== 交互 ===== */
-const state = { dir: "b", device: "desktop", season: "winter", dark: false, grid: false };
+const state = { dir: "c", device: "desktop", season: "winter", dark: false, grid: false };
 const viewport = document.getElementById("viewport");
 const bodyEl = document.getElementById("viewportBody");
 const stageTitle = document.getElementById("stageTitle");
 const vpLabel = document.getElementById("vpLabel");
 const labels = { desktop: "桌面 · 1440", main: "主区 · 820", mobile: "手机 · 390" };
-const dirNames = { a: "方向 A · 保守精修", b: "方向 B · 结构重排" };
+const dirNames = { a: "方向 A · 保守精修", b: "方向 B · 结构重排", c: "方向 C · 混合（推荐）" };
 
 function render() {
-  bodyEl.innerHTML = state.dir === "a" ? viewA() : viewB();
+  bodyEl.innerHTML = state.dir === "a" ? viewA() : (state.dir === "b" ? viewB() : viewC());
   viewport.dataset.device = state.device;
   vpLabel.textContent = labels[state.device];
   stageTitle.innerHTML = `<b>${dirNames[state.dir]}</b> · 作者汇总`;
