@@ -1257,7 +1257,6 @@ async function main() {
     "open-changelog-dashboard",
     "open-changelog-explorer",
     "open-bookshelf",
-    "open-reading-profile",
     "open-reading-calendar",
     "open-tag-tree",
     "open-calendar",

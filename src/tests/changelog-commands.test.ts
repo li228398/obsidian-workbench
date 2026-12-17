@@ -15,8 +15,8 @@ import { navIndex } from "../core/views/nav.ts";
 
 const VIEW_IDS = new Set(LEGACY_VIEW_IDS.map((v) => v.id));
 
-test("01 命令表：22 条视图打开命令，id 唯一、名字非空", () => {
-  assert.equal(CHANGELOG_VIEW_COMMANDS.length, 22);
+test("01 命令表：21 条视图打开命令，id 唯一、名字非空", () => {
+  assert.equal(CHANGELOG_VIEW_COMMANDS.length, 21);
   const seen = new Set<string>();
   for (const spec of CHANGELOG_VIEW_COMMANDS) {
     assert.equal(seen.has(spec.id), false, `命令 id 重复：${spec.id}`);
@@ -63,15 +63,15 @@ test("01 命令表：后置动作只挂在 doc-dup 的两条上", () => {
   );
 });
 
-test("注册函数：22 条全过注册器，返回条数对得上", () => {
+test("注册函数：21 条全过注册器，返回条数对得上", () => {
   const registered: Array<{ id: string; name: string }> = [];
   const deps: ChangelogCommandDeps = {
     openView: async () => {},
     notice: () => {},
   };
   const n = registerChangelogViewCommands((c) => registered.push({ id: c.id, name: c.name }), deps);
-  assert.equal(n, 22);
-  assert.equal(registered.length, 22);
+  assert.equal(n, 21);
+  assert.equal(registered.length, 21);
   assert.deepEqual(
     registered.map((r) => r.id),
     CHANGELOG_VIEW_COMMANDS.map((s) => s.id),

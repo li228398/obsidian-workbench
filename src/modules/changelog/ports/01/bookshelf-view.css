@@ -991,7 +991,12 @@
 .vc-bs-chip-priority.is-active { background: color-mix(in srgb, var(--p01-vc-clay) 18%, transparent); border-color: color-mix(in srgb, var(--p01-vc-clay) 50%, transparent); color: var(--p01-vc-clay-text); }
 /* ── 底部仪表盘 ①：已读进度条（紧凑） ── */
 .vc-bs-readprog { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
-.vc-bs-readprog-head { display: flex; align-items: baseline; justify-content: space-between; }
+.vc-bs-readprog-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vc-bs-readprog-headside { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.vc-bs-profile-link { appearance: none; border: 0; background: transparent; padding: 2px 4px; margin: 0; box-shadow: none; cursor: pointer; color: var(--wb-c-accent, var(--text-accent)); font-size: 12px; font-weight: 500; line-height: 1.4; border-radius: var(--wb-r-1, 4px); white-space: nowrap; }
+.vc-bs-profile-link:hover { color: var(--wb-c-accent-deep, var(--text-accent-hover)); text-decoration: underline; text-underline-offset: 2px; }
+.vc-bs-profile-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--wb-c-accent, var(--text-accent)) 55%, transparent); outline-offset: 2px; }
+@media (max-width: 640px) { .vc-bs-profile-link { min-height: 36px; padding: 0 6px; } }
 .vc-bs-readprog-title { font-size: var(--p01-vc-fs-lg); font-weight: 600; color: var(--text-normal); }
 .vc-bs-readprog-val { font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--p01-vc-moss-text); font-variant-numeric: tabular-nums; }
 .vc-bs-readprog-track { height: 10px; border-radius: var(--p01-vc-radius-md); background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent); overflow: hidden; }

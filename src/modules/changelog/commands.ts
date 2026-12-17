@@ -57,8 +57,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   },
   // `:138`
   { id: "open-bookshelf", name: "更好的仓库：打开仓库书架（整理视图）", view: "vault-changelog-bookshelf" },
-  // `:143`
-  { id: "open-reading-profile", name: "更好的仓库：打开阅读画像", view: "vault-changelog-reading-profile" },
+  // 阅读画像已并入书架（顶部完读度卡内入口），不再单独占命令/导航位
   // `:148`
   {
     id: "open-reading-calendar",

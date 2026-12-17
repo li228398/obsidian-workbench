@@ -202,6 +202,9 @@ const PATCHED = new Set([
   // (ToolbarCustomizeModal)，因合一统一设置是声明式表单、不支持拖拽命令列表；
   // 去 ShowProgress、emoji/盲文图标换 Obsidian 线性图标，命令读写口径不变（state 桶）。
   "03/editor-toolbar-settings-ui.ts",
+  // 视图收敛（2026-12-17）：书架顶部完读度卡增加「完整画像」入口，融合阅读画像视图；
+  // 仅壳层加入口按钮与样式钩子，业务口径/取数/状态回写不变。
+  "01/views/bookshelf-view.ts",
 ]);
 
 /**

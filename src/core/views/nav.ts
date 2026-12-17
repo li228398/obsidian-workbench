@@ -63,8 +63,7 @@ export const NAV: readonly NavModule[] = [
         id: "read",
         label: "阅读",
         views: [
-          { id: "vault-changelog-bookshelf", label: "仓库书架", icon: "books", side: "main", desc: "按阅读状态/优先级整理笔记。" },
-          { id: "vault-changelog-reading-profile", label: "阅读画像", icon: "book-open", side: "main", desc: "阅读统计卡，状态与书架联动。" },
+          { id: "vault-changelog-bookshelf", label: "仓库书架", icon: "books", side: "main", desc: "按阅读状态/优先级整理笔记，顶栏含阅读完成度与画像入口。" },
           { id: "vault-changelog-reading-calendar", label: "读书日历", icon: "calendar-clock", side: "left", desc: "读书进度与完成度月历。" },
           { id: "vault-changelog-channel", label: "频道", icon: "rss", side: "main", desc: "左频道 + 右文档流，一条条刷。" },
         ],
@@ -213,7 +212,7 @@ export interface NavCoverage {
 }
 
 /** 视图收敛下线名单（P1-2）：只从导航与命令入口移除，视图注册保留以兼容用户已有 workspace.json。 */
-export const REMOVED_NAV_VIEWS: readonly string[] = ["mine-view", "friend-view"];
+export const REMOVED_NAV_VIEWS: readonly string[] = ["mine-view", "friend-view", "vault-changelog-reading-profile"];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */
 export function navCoverage(): NavCoverage {
