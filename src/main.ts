@@ -51,6 +51,7 @@ import { probeLayout, isProbeActive, hostFrom } from "./design/layout-probe.ts";
 import { initRuntimeLog, flushRuntimeLog, getRuntimeLog } from "./core/log/runtime-log.ts";
 import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
 import { openLogPanel } from "./core/log/log-panel.ts";
+import { WelcomeGuideModal, WELCOME_SEEN_KEY } from "./core/ui/welcome-guide-modal.ts";
 import {
   CHANGELOG_CACHE_LEGACY_DIRS,
   CHANGELOG_CACHE_LEGACY_EXCLUDE,
@@ -560,6 +561,38 @@ export default class WorkbenchPlugin extends Plugin {
       name: "清缓存（只清可重建索引，保留用户数据）",
       callback: () => void this.clearWorkbenchCache(),
     });
+
+    // P8-1（2026-12-17）：新手引导命令（随时可重看），并在真实 Obsidian 环境首次安装时自动弹一次。
+    this.addCommand({
+      id: "workbench-welcome-guide",
+      name: "新手引导（快速上手与入口说明）",
+      callback: () => this.openWelcomeGuide(),
+    });
+    this.scheduleFirstRunWelcome();
+  }
+
+  /** P8-1：打开新手引导面板 */
+  openWelcomeGuide(): void {
+    new WelcomeGuideModal(this.app, () => this.openFunctionMenu()).open();
+  }
+
+  /**
+   * P8-1：仅在真实 Obsidian 首次启用时自动弹一次（localStorage 记忆）。
+   * 冒烟/测试替身没有 `app.setting`，这里用该特征避开，绝不污染自动化环境。
+   */
+  private scheduleFirstRunWelcome(): void {
+    try {
+      const realApp = !!(this.app as unknown as { setting?: unknown }).setting;
+      if (!realApp) return;
+      if (window.localStorage.getItem(WELCOME_SEEN_KEY) === "1") return;
+      window.localStorage.setItem(WELCOME_SEEN_KEY, "1");
+      const show = () => this.openWelcomeGuide();
+      const ws = this.app.workspace as unknown as { onLayoutReady?: (cb: () => void) => void };
+      if (typeof ws.onLayoutReady === "function") ws.onLayoutReady(() => window.setTimeout(show, 600));
+      else window.setTimeout(show, 600);
+    } catch {
+      /* 本地存储不可用时不影响插件启动 */
+    }
   }
 
   /**

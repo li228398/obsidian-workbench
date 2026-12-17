@@ -1,0 +1,75 @@
+/* P8-1 新手引导面板（2026-12-17）：只用语义令牌，亮暗/五季自动跟随 */
+.wb-welcome .wb-welcome-lead {
+    margin: 0 0 var(--wb-sp-4);
+    color: var(--wb-c-ink);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.wb-welcome-steps {
+    display: grid;
+    gap: var(--wb-sp-3);
+}
+
+.wb-welcome-step {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: var(--wb-sp-3);
+    align-items: start;
+    padding: var(--wb-sp-3);
+    border: 1px solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-surface);
+}
+
+.wb-welcome-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--wb-r-chip);
+    background: var(--background-modifier-hover);
+    color: var(--interactive-accent);
+}
+
+.wb-welcome-title {
+    font-weight: 600;
+    color: var(--wb-c-ink);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.wb-welcome-desc {
+    margin-top: var(--wb-sp-1);
+    color: var(--wb-c-ink-2);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.wb-welcome-foot-note {
+    margin: var(--wb-sp-4) 0 0;
+    color: var(--wb-c-ink-2);
+    font-size: 12px;
+}
+
+.wb-welcome-actions {
+    display: flex;
+    gap: var(--wb-sp-2);
+    justify-content: flex-end;
+    margin-top: var(--wb-sp-4);
+}
+
+.wb-welcome-actions button {
+    min-height: 36px;
+}
+
+@media (max-width: 640px) {
+    .wb-welcome-actions {
+        flex-direction: column-reverse;
+    }
+
+    .wb-welcome-actions button {
+        width: 100%;
+        min-height: 40px;
+    }
+}

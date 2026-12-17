@@ -10,7 +10,8 @@ export type FunctionGroup =
   | "导出与查重"
   | "报告与分析"
   | "阅读"
-  | "诊断与维护";
+  | "诊断与维护"
+  | "帮助与引导";
 
 export interface FunctionEntry {
   /** 菜单内唯一 id（沿用 legacy MODAL_CATALOG 的 id）。 */
@@ -33,9 +34,12 @@ export const FUNCTION_GROUPS: readonly FunctionGroup[] = [
   "报告与分析",
   "阅读",
   "诊断与维护",
+  "帮助与引导",
 ];
 
 export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
+  // ── 帮助与引导 ────────────────────────────────────
+  { id: "welcome-guide", name: "新手引导（快速上手）", icon: "graduation-cap", group: "帮助与引导", desc: "四个入口速览：功能菜单 / 视图切换条 / 命令面板 / 统一设置。首次安装会自动弹一次。", commandId: "workbench-welcome-guide" },
   // ── 整理 ──────────────────────────────────────────
   { id: "auto-organize", name: "自动分类与编号", icon: "list-tree", group: "整理", desc: "按规则把笔记移动到目标文件夹并重排编号。", commandId: "open-organize" },
   { id: "bulk-props-file", name: "批量属性/标签·当前笔记", icon: "tags", group: "整理", desc: "给当前打开的笔记批量加属性或标签。", commandId: "bulk-props-current-file" },

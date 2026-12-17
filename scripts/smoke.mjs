@@ -1603,7 +1603,7 @@ async function main() {
         if (fmRows < 8) errors.push(`功能菜单行太少：${fmRows}（默认档应出全部视图行）`);
         // 批一反馈六：双栏分类栏（视图节4 + 功能节8，皮肤已撤）
         const fmRail = fmEl.querySelectorAll(".wb-nav__rail-item").length;
-        if (fmRail !== 12) errors.push(`功能菜单分类栏应 12 项，实收 ${fmRail}`);
+        if (fmRail !== 13) errors.push(`功能菜单分类栏应 13 项（视图节 4 + 功能节 9，含 P8-1 新增「帮助与引导」），实收 ${fmRail}`);
         const fmInput = fmEl.querySelector(".wb-nav__search-input");
         fmInput.value = "体检";
         fmInput.dispatchEvent(new globalThis.window.Event("input"));
