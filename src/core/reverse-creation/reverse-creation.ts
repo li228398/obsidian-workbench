@@ -5,6 +5,19 @@
 export type ReverseKind = "clip" | "artifact";
 export type ReverseSource = "web" | "chat" | "book" | "self" | "note" | "paste";
 
+/** 引用式作品的一条来源：库内笔记（可带标题锚点）或素材库块；只存指针不复制正文 */
+export interface ReverseSourceRef {
+	kind: "note" | "clip";
+	/** kind=note 时的库内相对路径 */
+	path?: string;
+	/** 可选锚点：#标题 或 ^块id */
+	anchor?: string;
+	/** kind=clip 时的素材块 id */
+	blockId?: string;
+	/** 仅用于列表展示的名称，可重算 */
+	label?: string;
+}
+
 export interface ReverseBlock {
 	id: string;
 	kind: ReverseKind;
@@ -25,6 +38,92 @@ export interface ReverseBlock {
 	isDraft?: boolean;
 	/** 豁免重复/查重：我自己的作品允许与素材或其它作品高度相似，不参与重复簇提醒 */
 	exemptFromDup?: boolean;
+	/** 引用式作品：有序来源列表（只存引用，正文由来源实时/按需重生成到 Markdown 渲染笔记） */
+	composition?: ReverseSourceRef[];
+	/** 渲染作品在库内的相对路径（可被 Obsidian 全文搜索命中） */
+	renderPath?: string;
+}
+
+/** 渲染作品 frontmatter 的查重豁免标记：大纲索引/重复片段检测据此跳过 */
+export const REVERSE_EXEMPT_FLAG = "workbench-rc-exempt";
+
+/** 从库内 Markdown 中按锚点提取正文；anchor 为空取整篇（去 frontmatter）。 */
+export function extractNoteExcerpt(markdown: string, anchor?: string): string {
+	const body = markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "").trim();
+	if (!anchor) return body;
+	const lines = body.split(/\r?\n/);
+	if (anchor.startsWith("#")) {
+		const target = anchor.slice(1).trim();
+		const idx = lines.findIndex((line) => {
+			const m = /^(#{1,6})\s+(.*?)\s*$/.exec(line);
+			return !!m && m[2].trim() === target;
+		});
+		if (idx < 0) return body;
+		const head = /^(#{1,6})\s+/.exec(lines[idx]);
+		const level = head ? head[1].length : 1;
+		const out: string[] = [lines[idx]];
+		for (let i = idx + 1; i < lines.length; i += 1) {
+			const m = /^(#{1,6})\s+/.exec(lines[i]);
+			if (m && m[1].length <= level) break;
+			out.push(lines[i]);
+		}
+		return out.join("\n").trim();
+	}
+	if (anchor.startsWith("^")) {
+		const id = anchor.slice(1).trim();
+		const idx = lines.findIndex((line) => new RegExp(`\\^${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`).test(line));
+		if (idx < 0) return body;
+		let start = idx;
+		while (start > 0 && lines[start - 1].trim() !== "") start -= 1;
+		let end = idx;
+		while (end + 1 < lines.length && lines[end + 1].trim() !== "") end += 1;
+		return lines
+			.slice(start, end + 1)
+			.join("\n")
+			.replace(new RegExp(`\\s*\\^${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`), "")
+			.trim();
+	}
+	return body;
+}
+
+/** 生成引用式渲染作品的 Markdown：真实纯文本正文（可被搜索）+ 不打扰阅读的豁免/来源元数据。 */
+export function composeWorkMarkdown(
+	title: string,
+	refs: ReverseSourceRef[],
+	sections: Array<{ label: string; text: string }>,
+): string {
+	const sourceLinks = refs
+		.filter((r) => r.kind === "note" && r.path)
+		.map((r) => {
+			const link = r.path!.replace(/\.md$/i, "");
+			return `  - "[[${link}${r.anchor && r.anchor.startsWith("#") ? r.anchor : ""}]]"`;
+		});
+	const fm = [
+		"---",
+		`${REVERSE_EXEMPT_FLAG}: true`,
+		`workbench-rc-title: ${JSON.stringify(title)}`,
+		...(sourceLinks.length ? ["rc-sources:", ...sourceLinks] : []),
+		"---",
+		"",
+	].join("\n");
+	const body = sections
+		.map((s) => s.text.trim())
+		.filter(Boolean)
+		.join("\n\n");
+	return `${fm}${body}\n`;
+}
+
+/** 文件名安全化：去掉 Obsidian/Windows 不允许的字符，空标题回落时间戳。 */
+export function safeWorkFileName(title: string): string {
+	const cleaned = title.replace(/[\\/:*?"<>|#^[\]]+/g, " ").replace(/\s+/g, " ").trim();
+	return (cleaned || `未命名作品-${Date.now().toString(36)}`).slice(0, 80);
+}
+
+/** 渲染作品是否带查重豁免 frontmatter（供大纲索引等外部模块跳过）。 */
+export function isReverseExemptFrontmatter(fm: Record<string, unknown> | undefined | null): boolean {
+	if (!fm) return false;
+	const v = fm[REVERSE_EXEMPT_FLAG];
+	return v === true || v === "true";
 }
 
 export interface ReverseData {

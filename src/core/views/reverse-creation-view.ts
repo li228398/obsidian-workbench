@@ -1,17 +1,21 @@
-import { ItemView, WorkspaceLeaf, Notice, setIcon } from "obsidian";
+import { App, ItemView, Modal, WorkspaceLeaf, Notice, setIcon } from "obsidian";
 import { segmented } from "../../modules/outline/ports/03/design/kit";
 import {
+	composeWorkMarkdown,
 	diffVersions,
 	emptyReverseData,
+	extractNoteExcerpt,
 	findSourceCandidates,
 	groupDuplicateBlocks,
 	mergeDuplicateGroup,
 	normalizeText,
 	rankByReuse,
+	safeWorkFileName,
 	similarity,
 	type ReverseBlock,
 	type ReverseData,
 	type ReverseDiff,
+	type ReverseSourceRef,
 } from "../reverse-creation/reverse-creation.ts";
 
 /**
@@ -24,6 +28,105 @@ import {
  * 核心判重/diff/合并全在 core/reverse-creation/reverse-creation.ts 纯函数里（有单测）。
  */
 export const REVERSE_CREATION_VIEW_TYPE = "workbench-knowledge-reverse-creation";
+
+/** 引用式渲染作品在库内的落地目录（真实纯文本 → Obsidian 搜索可命中） */
+export const REVERSE_RENDER_DIR = "工作台作品";
+
+export interface CompositionPickEntry {
+	key: string;
+	label: string;
+	sub: string;
+}
+
+/** 引用式作品选择器：库内笔记 + 素材库块，可多选并给作品命名。 */
+export class CompositionPickerModal extends Modal {
+	private readonly entries: CompositionPickEntry[];
+	private readonly onSubmit: (title: string, keys: string[]) => void;
+	private selected = new Set<string>();
+	private titleValue = "";
+	private query = "";
+	private listEl: HTMLElement | null = null;
+	private countEl: HTMLElement | null = null;
+
+	constructor(app: App, entries: CompositionPickEntry[], onSubmit: (title: string, keys: string[]) => void) {
+		super(app);
+		this.entries = entries;
+		this.onSubmit = onSubmit;
+	}
+
+	onOpen(): void {
+		const root = this.contentEl;
+		root.empty();
+		root.addClass("rc-pick");
+		root.createEl("h2", { cls: "rc-pick-title", text: "新建引用式作品" });
+		root.createDiv({
+			cls: "rc-pick-hint",
+			text: "只记录来源指针，正文由来源生成可搜索的只读渲染作品；来源更新后可一键重新生成。",
+		});
+		const titleInp = root.createEl("input", { cls: "rc-input rc-pick-name" });
+		titleInp.placeholder = "作品标题（留空用日期）";
+		titleInp.addEventListener("input", () => {
+			this.titleValue = titleInp.value;
+		});
+		const search = root.createEl("input", { cls: "rc-input rc-pick-search" });
+		search.placeholder = "搜索要引用的笔记或素材块…";
+		this.listEl = root.createDiv({ cls: "rc-pick-list" });
+		this.countEl = root.createDiv({ cls: "rc-pick-count", text: "已选 0 项" });
+		search.addEventListener("input", () => {
+			this.query = search.value.trim().toLowerCase();
+			this.renderList();
+		});
+		const footer = root.createDiv({ cls: "rc-pick-footer" });
+		const cancel = footer.createEl("button", { cls: "rc-btn", text: "取消" });
+		cancel.type = "button";
+		cancel.addEventListener("click", () => this.close());
+		const confirm = footer.createEl("button", { cls: "rc-btn rc-btn-primary", text: "生成引用式作品" });
+		confirm.type = "button";
+		confirm.addEventListener("click", () => {
+			if (this.selected.size === 0) {
+				new Notice("至少选择一篇笔记或一个素材块");
+				return;
+			}
+			const keys = [...this.selected];
+			const title = this.titleValue.trim() || `未命名作品 ${new Date().toLocaleDateString("zh-CN")}`;
+			this.close();
+			this.onSubmit(title, keys);
+		});
+		this.renderList();
+	}
+
+	private renderList(): void {
+		const list = this.listEl;
+		if (!list) return;
+		list.empty();
+		const q = this.query;
+		const entries = q
+			? this.entries.filter((e) => `${e.label} ${e.sub}`.toLowerCase().includes(q))
+			: this.entries;
+		if (entries.length === 0) {
+			list.createDiv({ cls: "rc-empty", text: "没有匹配的条目。" });
+			return;
+		}
+		for (const e of entries.slice(0, 200)) {
+			const row = list.createEl("label", { cls: "rc-pick-row" });
+			const cb = row.createEl("input", { cls: "rc-pick-check", type: "checkbox" });
+			cb.checked = this.selected.has(e.key);
+			cb.addEventListener("change", () => {
+				if (cb.checked) this.selected.add(e.key);
+				else this.selected.delete(e.key);
+				this.countEl?.setText(`已选 ${this.selected.size} 项`);
+			});
+			row.createSpan({ cls: "rc-pick-label", text: e.label });
+			row.createSpan({ cls: "rc-pick-sub", text: e.sub });
+		}
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+		this.listEl = null;
+		this.countEl = null;
+	}
+}
 
 export type ReverseMode = "inbox" | "blocks" | "dups" | "outputs";
 
@@ -504,6 +607,9 @@ export class ReverseCreationView extends ItemView {
 				this.render();
 			});
 		}
+		const composeBtn = filterRow.createEl("button", { cls: "rc-btn rc-compose-new", text: "新建引用式作品" });
+		composeBtn.type = "button";
+		composeBtn.addEventListener("click", () => this.openCompositionPicker());
 		const artifacts = all.filter((b) =>
 			this.draftFilter === "draft" ? !!b.isDraft : this.draftFilter === "final" ? !b.isDraft : true,
 		);
@@ -521,8 +627,10 @@ export class ReverseCreationView extends ItemView {
 		for (const b of artifacts) {
 			const card = list.createDiv({ cls: "rc-item" });
 			if (b.title) card.createDiv({ cls: "rc-item-title", text: b.title });
+			const isRefWork = !!b.composition?.length;
 			const meta = card.createDiv({ cls: "rc-item-meta" });
 			if (b.isDraft) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "草稿" });
+			if (isRefWork) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "引用式作品" });
 			if (b.isTemplate) meta.createSpan({ cls: "rc-chip rc-chip-accent", text: "模板" });
 			if (b.exemptFromDup) meta.createSpan({ cls: "rc-chip", text: "已豁免查重" });
 			meta.createSpan({ cls: "rc-meta-text", text: `复用 ${b.useCount} 次${b.isTemplate ? ` · 派生 ${b.templateUseCount ?? 0} 次` : ""}` });
@@ -545,34 +653,202 @@ export class ReverseCreationView extends ItemView {
 				continue;
 			}
 
-			card.createDiv({ cls: "rc-item-text", text: b.text });
+			const textEl = card.createDiv({ cls: isRefWork ? "rc-item-text rc-work-rendered" : "rc-item-text", text: b.text });
+			if (isRefWork && b.renderPath) {
+				textEl.setAttribute("title", `渲染作品：${b.renderPath}（只读，来源更新后可重新生成）`);
+			}
 			const acts = card.createDiv({ cls: "rc-item-actions" });
-			const copyBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "复制复用" : "复制" });
-			copyBtn.type = "button";
-			copyBtn.addEventListener("click", () => void this.copyBlock(b));
-			const tplBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "取消模板" : "标为模板" });
-			tplBtn.type = "button";
-			tplBtn.addEventListener("click", () => void this.toggleTemplate(b.id));
+			if (isRefWork) {
+				if (b.renderPath) {
+					const openBtn = acts.createEl("button", { cls: "rc-btn rc-btn-primary", text: "打开渲染作品" });
+					openBtn.type = "button";
+					openBtn.addEventListener("click", () => void this.openReferenceWork(b));
+				}
+				const regenBtn = acts.createEl("button", { cls: "rc-btn", text: "重新生成" });
+				regenBtn.type = "button";
+				regenBtn.addEventListener("click", () => void this.regenerateReferenceWork(b));
+			} else {
+				const copyBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "复制复用" : "复制" });
+				copyBtn.type = "button";
+				copyBtn.addEventListener("click", () => void this.copyBlock(b));
+				const tplBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "取消模板" : "标为模板" });
+				tplBtn.type = "button";
+				tplBtn.addEventListener("click", () => void this.toggleTemplate(b.id));
+			}
 			const exemptBtn = acts.createEl("button", {
 				cls: "rc-btn",
 				text: b.exemptFromDup ? "取消豁免查重" : "豁免查重",
 			});
 			exemptBtn.type = "button";
 			exemptBtn.addEventListener("click", () => void this.updateArtifact(b.id, { exemptFromDup: !b.exemptFromDup }));
-			const findBtn = acts.createEl("button", { cls: "rc-btn", text: this.diffOpen.has(b.id) ? "收起来源" : "找来源" });
-			findBtn.type = "button";
-			findBtn.addEventListener("click", () => {
-				if (this.diffOpen.has(b.id)) this.diffOpen.delete(b.id);
-				else this.diffOpen.add(b.id);
-				this.render();
-			});
+			if (!isRefWork) {
+				const findBtn = acts.createEl("button", { cls: "rc-btn", text: this.diffOpen.has(b.id) ? "收起来源" : "找来源" });
+				findBtn.type = "button";
+				findBtn.addEventListener("click", () => {
+					if (this.diffOpen.has(b.id)) this.diffOpen.delete(b.id);
+					else this.diffOpen.add(b.id);
+					this.render();
+				});
+			}
 			if (!b.isTemplate) {
 				const delBtn = acts.createEl("button", { cls: "rc-btn rc-btn-danger", text: "删除" });
 				delBtn.type = "button";
 				delBtn.addEventListener("click", () => void this.deleteBlock(b.id));
 			}
+			if (isRefWork && b.composition) {
+				const src = card.createDiv({ cls: "rc-work-sources" });
+				src.createSpan({ cls: "rc-meta-text", text: "来源：" });
+				src.createSpan({
+					cls: "rc-work-source-list",
+					text: b.composition.map((r) => `${r.kind === "note" ? "笔记" : "素材"} · ${r.label ?? r.path ?? r.blockId ?? ""}`).join(" / "),
+				});
+				if (b.renderPath) {
+					src.createSpan({ cls: "rc-meta-text", text: ` · ${b.renderPath}` });
+				}
+			}
 			if (this.diffOpen.has(b.id)) this.renderSources(card, b);
 		}
+	}
+
+	private openCompositionPicker(): void {
+		const entries: CompositionPickEntry[] = [];
+		const files = this.app.vault.getMarkdownFiles?.() ?? [];
+		for (const f of files) {
+			if (f.path.startsWith(`${REVERSE_RENDER_DIR}/`)) continue;
+			entries.push({ key: `note:${f.path}`, label: f.basename, sub: f.path });
+		}
+		for (const b of this.data.blocks.filter((x) => x.kind === "clip")) {
+			entries.push({
+				key: `clip:${b.id}`,
+				label: b.title || b.text.slice(0, 24),
+				sub: `素材块 · ${b.text.slice(0, 36)}`,
+			});
+		}
+		if (entries.length === 0) {
+			this.noticeText = "库里还没有可引用的笔记或素材块。";
+			this.render();
+			return;
+		}
+		new CompositionPickerModal(this.app, entries, (title, keys) => void this.createReferenceWork(title, keys)).open();
+	}
+
+	private async resolveCompositionSections(
+		refs: ReverseSourceRef[],
+	): Promise<{ sections: Array<{ label: string; text: string }>; missing: number }> {
+		const adapter = this.adapter();
+		const sections: Array<{ label: string; text: string }> = [];
+		let missing = 0;
+		for (const ref of refs) {
+			let text = "";
+			if (ref.kind === "clip") {
+				const b = this.data.blocks.find((x) => x.id === ref.blockId);
+				text = b?.text ?? "";
+				if (!b) missing++;
+			} else if (ref.kind === "note" && ref.path && adapter) {
+				try {
+					if (await adapter.exists(ref.path)) {
+						text = extractNoteExcerpt(await adapter.read(ref.path), ref.anchor);
+					} else missing++;
+				} catch {
+					missing++;
+				}
+			}
+			if (text.trim()) sections.push({ label: ref.label ?? ref.path ?? ref.blockId ?? "来源", text: text.trim() });
+		}
+		return { sections, missing };
+	}
+
+	private async uniqueRenderPath(title: string): Promise<string> {
+		const adapter = this.adapter();
+		const base = safeWorkFileName(title);
+		let candidate = `${REVERSE_RENDER_DIR}/${base}.md`;
+		let n = 2;
+		while (adapter && (await adapter.exists(candidate))) {
+			candidate = `${REVERSE_RENDER_DIR}/${base}-${n}.md`;
+			n += 1;
+		}
+		return candidate;
+	}
+
+	private async createReferenceWork(title: string, keys: string[]): Promise<void> {
+		const adapter = this.adapter();
+		if (!adapter) return;
+		const refs: ReverseSourceRef[] = [];
+		for (const key of keys) {
+			if (key.startsWith("note:")) {
+				const path = key.slice(5);
+				refs.push({ kind: "note", path, label: path.split("/").pop()?.replace(/\.md$/i, "") ?? path });
+			} else if (key.startsWith("clip:")) {
+				const b = this.data.blocks.find((x) => x.id === key.slice(5));
+				if (b) refs.push({ kind: "clip", blockId: b.id, label: b.title || b.text.slice(0, 20) });
+			}
+		}
+		const { sections, missing } = await this.resolveCompositionSections(refs);
+		if (sections.length === 0) {
+			this.noticeText = "所选来源没有可用正文（可能需要打开一次源笔记让其进入库索引）。";
+			this.render();
+			return;
+		}
+		const text = sections.map((s) => s.text).join("\n\n");
+		const renderPath = await this.uniqueRenderPath(title);
+		try {
+			if (adapter.mkdir) await adapter.mkdir(REVERSE_RENDER_DIR);
+			await adapter.write(renderPath, composeWorkMarkdown(title, refs, sections));
+		} catch (error) {
+			console.error("[reverse-creation] 写入渲染作品失败:", error);
+			new Notice("写入渲染作品失败，请查看控制台日志");
+			return;
+		}
+		const block: ReverseBlock = {
+			id: `rc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+			kind: "artifact",
+			text,
+			title,
+			tags: [],
+			createdAt: new Date().toISOString(),
+			useCount: 0,
+			exemptFromDup: true,
+			composition: refs,
+			renderPath,
+		};
+		this.data = { version: 1, blocks: [...this.data.blocks, block] };
+		await this.saveData();
+		this.mode = "outputs";
+		this.draftFilter = "all";
+		this.noticeText = `已生成引用式作品「${title}」→ ${renderPath}${missing ? `（${missing} 个来源暂不可用）` : ""}。`;
+		this.render();
+	}
+
+	private async regenerateReferenceWork(block: ReverseBlock): Promise<void> {
+		if (!block.composition?.length || !block.renderPath) return;
+		const adapter = this.adapter();
+		if (!adapter) return;
+		const { sections, missing } = await this.resolveCompositionSections(block.composition);
+		if (sections.length === 0) {
+			this.noticeText = "来源都不可用了，未重新生成。";
+			this.render();
+			return;
+		}
+		try {
+			await adapter.write(block.renderPath, composeWorkMarkdown(block.title || "未命名作品", block.composition, sections));
+		} catch (error) {
+			console.error("[reverse-creation] 重新生成失败:", error);
+			new Notice("重新生成渲染作品失败");
+			return;
+		}
+		const nextText = sections.map((s) => s.text).join("\n\n");
+		this.data = {
+			version: 1,
+			blocks: this.data.blocks.map((b) => (b.id === block.id ? { ...b, text: nextText } : b)),
+		};
+		await this.saveData();
+		this.noticeText = `已重新生成「${block.title || "引用式作品"}」${missing ? `（${missing} 个来源不可用）` : ""}。`;
+		this.render();
+	}
+
+	private async openReferenceWork(block: ReverseBlock): Promise<void> {
+		if (!block.renderPath) return;
+		await this.app.workspace.openLinkText(block.renderPath, "", true);
 	}
 
 	private async updateArtifact(

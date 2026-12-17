@@ -12,6 +12,11 @@ import {
     normalizeMaxEntriesPerTitle,
 } from "./index-limits";
 
+/** 引用式作品渲染笔记带 frontmatter 豁免标记：大纲索引/重复检测跳过它。 */
+function isWorkbenchExemptCache(cache: { frontmatter?: Record<string, unknown> } | null | undefined): boolean {
+    const v = cache?.frontmatter?.["workbench-rc-exempt"];
+    return v === true || v === "true";
+}
 /**
  * 缓存格式版本（H2 修复）。
  * 每次序列化结构（含 position/normalized 等瘦身字段的口径）变更时递增。
@@ -369,6 +374,7 @@ export class HeadingIndex {
             if (!cache?.headings?.length) continue;
             if (isPluginGeneratedCache(cache)) continue;
             if (isHealthReportCache(cache)) continue; // 体检报告笔记不自指（3.0 序 8）
+            if (isWorkbenchExemptCache(cache)) continue; // 引用式作品渲染笔记：查重豁免
             n++;
         }
         return n;
@@ -397,6 +403,7 @@ export class HeadingIndex {
             const cache = this.app.metadataCache.getFileCache(file);
             if (isPluginGeneratedCache(cache)) continue;
             if (isHealthReportCache(cache)) continue; // 体检报告笔记不自指（3.0 序 8）
+            if (isWorkbenchExemptCache(cache)) continue; // 引用式作品渲染笔记：查重豁免
             const fmTitle = (cache?.frontmatter && typeof cache.frontmatter.title === "string")
                 ? (cache.frontmatter.title as string).trim()
                 : "";
@@ -558,6 +565,7 @@ export class HeadingIndex {
         // 不进索引——快照里的人名/书名标题会互相"重复"，还会和真笔记撞车（如"刘红芹"）。
         if (isPluginGeneratedCache(cache)) return;
         if (isHealthReportCache(cache)) return; // 体检报告笔记不自指（3.0 序 8）
+        if (isWorkbenchExemptCache(cache)) return; // 引用式作品渲染笔记：查重豁免
         const fmTitle = (cache?.frontmatter && typeof cache.frontmatter.title === "string")
             ? (cache.frontmatter.title as string).trim()
             : "";
