@@ -102,64 +102,83 @@ body.theme-dark {
 }
 
 /* 五季主题：挂在任意视图根的 data-season 上，覆盖强调色与暖纸底 */
-/* 春 · 桃花 */
+/* 春 · 青绿烟雨 */
 [data-season="spring"] {
-  --wb-c-accent: #C97B8E;
-  --wb-c-accent-deep: #A85C70;
-  --wb-c-accent-wash: #E8B4BE;
-  --wb-c-paper-warm: #FFF6F7;
-  --interactive-accent: #C97B8E;
-  --interactive-accent-hover: #A85C70;
-  --text-accent: #C97B8E;
+  --wb-c-accent: #4F8A7C;
+  --wb-c-accent-deep: #3D6B60;
+  --wb-c-accent-wash: #A8C7C0;
+  --wb-c-paper-warm: #F4F9F7;
+  --interactive-accent: #4F8A7C;
+  --interactive-accent-hover: #3D6B60;
+  --text-accent: #4F8A7C;
 }
 body.theme-dark [data-season="spring"] {
-  --wb-c-accent: #D99AA9;
-  --wb-c-accent-deep: #E7B6C2;
-  --wb-c-accent-wash: #8E5A69;
-  --wb-c-paper-warm: #2A1E22;
-  --interactive-accent: #D99AA9;
-  --interactive-accent-hover: #E7B6C2;
-  --text-accent: #D99AA9;
+  --wb-c-accent: #6FA79A;
+  --wb-c-accent-deep: #93C1B6;
+  --wb-c-accent-wash: #33544E;
+  --wb-c-paper-warm: #1A2422;
+  --interactive-accent: #6FA79A;
+  --interactive-accent-hover: #93C1B6;
+  --text-accent: #6FA79A;
 }
-/* 夏 · 荷塘 */
+/* 夏 · 灰青荷塘 */
 [data-season="summer"] {
-  --wb-c-accent: #5E9C8A;
-  --wb-c-accent-deep: #3F7D6C;
-  --wb-c-accent-wash: #A9D1C4;
-  --wb-c-paper-warm: #F3FAF6;
-  --interactive-accent: #5E9C8A;
-  --interactive-accent-hover: #3F7D6C;
-  --text-accent: #5E9C8A;
+  --wb-c-accent: #6E844F;
+  --wb-c-accent-deep: #586B3F;
+  --wb-c-accent-wash: #BFCBA9;
+  --wb-c-paper-warm: #F6F8F1;
+  --interactive-accent: #6E844F;
+  --interactive-accent-hover: #586B3F;
+  --text-accent: #6E844F;
 }
 body.theme-dark [data-season="summer"] {
-  --wb-c-accent: #84B8A8;
-  --wb-c-accent-deep: #A7CEC2;
-  --wb-c-accent-wash: #3E6258;
-  --wb-c-paper-warm: #1B2522;
-  --interactive-accent: #84B8A8;
-  --interactive-accent-hover: #A7CEC2;
-  --text-accent: #84B8A8;
+  --wb-c-accent: #93A96E;
+  --wb-c-accent-deep: #B3C493;
+  --wb-c-accent-wash: #3C4A2E;
+  --wb-c-paper-warm: #1E2418;
+  --interactive-accent: #93A96E;
+  --interactive-accent-hover: #B3C493;
+  --text-accent: #93A96E;
 }
-/* 秋 · 书本 */
+/* 长夏 · 椰影蝉声 */
+[data-season="changxia"] {
+  --wb-c-accent: #A58B3E;
+  --wb-c-accent-deep: #846F31;
+  --wb-c-accent-wash: #D6C99C;
+  --wb-c-paper-warm: #FAF6EC;
+  --interactive-accent: #A58B3E;
+  --interactive-accent-hover: #846F31;
+  --text-accent: #A58B3E;
+}
+body.theme-dark [data-season="changxia"] {
+  --wb-c-accent: #C4AC63;
+  --wb-c-accent-deep: #D8C58C;
+  --wb-c-accent-wash: #55492A;
+  --wb-c-paper-warm: #252016;
+  --interactive-accent: #C4AC63;
+  --interactive-accent-hover: #D8C58C;
+  --text-accent: #C4AC63;
+}
+/* 秋 · 欧洲原野 */
 [data-season="autumn"] {
-  --wb-c-accent: #B5763F;
-  --wb-c-accent-deep: #8F5A2B;
-  --wb-c-accent-wash: #DFB68C;
-  --wb-c-paper-warm: #FCF6EC;
-  --interactive-accent: #B5763F;
-  --interactive-accent-hover: #8F5A2B;
-  --text-accent: #B5763F;
+  --wb-c-accent: #A86B36;
+  --wb-c-accent-deep: #86562B;
+  --wb-c-accent-wash: #DDB896;
+  --wb-c-paper-warm: #FBF4EB;
+  --interactive-accent: #A86B36;
+  --interactive-accent-hover: #86562B;
+  --text-accent: #A86B36;
 }
 body.theme-dark [data-season="autumn"] {
-  --wb-c-accent: #CE955F;
-  --wb-c-accent-deep: #DDB58A;
-  --wb-c-accent-wash: #6B4A31;
-  --wb-c-paper-warm: #261F18;
-  --interactive-accent: #CE955F;
-  --interactive-accent-hover: #DDB58A;
-  --text-accent: #CE955F;
+  --wb-c-accent: #C68B58;
+  --wb-c-accent-deep: #D8AF86;
+  --wb-c-accent-wash: #5C3E26;
+  --wb-c-paper-warm: #241B13;
+  --interactive-accent: #C68B58;
+  --interactive-accent-hover: #D8AF86;
+  --text-accent: #C68B58;
 }
-/* 冬 · 雪山 */
+/* 冬 · 冰原雪松 */
 [data-season="winter"] {
   --wb-c-accent: #5F7FA8;
   --wb-c-accent-deep: #43617F;
@@ -178,7 +197,7 @@ body.theme-dark [data-season="winter"] {
   --interactive-accent-hover: #AEC4DB;
   --text-accent: #8AA6C6;
 }
-/* 日报 · 中性灰 */
+/* 中性灰 · 模态用 */
 [data-season="daily"] {
   --wb-c-accent: #6E7378;
   --wb-c-accent-deep: #4E5358;

@@ -4017,6 +4017,9 @@ body.theme-dark .hd-hcard::after {
 .workspace-leaf-content[data-season="summer"] {
   --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Ccircle cx='112' cy='50' r='30' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M112 20v60M82 50h60M91 29c12 10 20 25 21 42M133 29c-12 10-20 25-21 42' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M16 86c18-8 36-8 54 0s36 8 54 0M40 97c14-5 26-5 38 0' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cg fill='black'%3E%3Ccircle cx='36' cy='32' r='3'/%3E%3Ccircle cx='48' cy='23' r='2'/%3E%3Ccircle cx='152' cy='18' r='2'/%3E%3C/g%3E%3C/svg%3E");
 }
+.workspace-leaf-content[data-season="changxia"] {
+  --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Ccircle cx='92' cy='34' r='18' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M156 4C130 10 104 30 84 58' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M140 10c-2 14-8 26-18 36M126 18c-4 14-12 24-22 32M112 30c-4 12-10 20-18 26M96 44c-4 8-8 14-14 18' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M144 12c10 8 12 20 8 32M134 22c10 7 12 18 8 28' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M12 94c18-7 36-7 54 0s36 7 54 0M30 103c14-5 28-5 42 0' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+}
 .workspace-leaf-content[data-season="autumn"] {
   --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M34 74C26 50 38 28 62 18c8 24 2 46-16 58-4 3-8 3-12-2z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M42 70c6-18 12-32 18-44' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M100 30c26 4 42 26 38 54-26-2-44-22-38-54z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M104 36c12 16 22 32 30 44M112 42c8-4 14-8 20-6' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M18 96c22-6 44-6 66 0s44 6 66 0' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
 }
@@ -4025,4 +4028,79 @@ body.theme-dark .hd-hcard::after {
 }
 .workspace-leaf-content[data-season="daily"] {
   --wb-season-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Crect x='18' y='24' width='96' height='58' rx='6' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath d='M32 40h68M32 52h52M32 64h60M126 30h18v48h-18M130 42h10M130 54h10M130 66h6' fill='none' stroke='black' stroke-width='1.6'/%3E%3Cg fill='black'%3E%3Ccircle cx='24' cy='92' r='2'/%3E%3Ccircle cx='36' cy='92' r='2'/%3E%3Ccircle cx='48' cy='92' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ===== 五季背景素材接入（2026-12-17 · 豆包工作 · 设计基线 §4 / §4.1 / §5.1） =====
+ * URL 真源：src/core/ui/season-art-loader.ts 把素材路径经 adapter.getResourcePath 写到 :root
+ * 的 --wb-season-art-<key>（横版）/ --wb-season-art-<key>-portrait（竖版）。
+ * 这里只把「当前视图季节」选成 --wb-season-art-live / --wb-season-art-live-p，素材缺失回退 none
+ * （没有素材时只剩中性纸面，不会报错也不会留空框）。
+ * 接入纪律：
+ *   - 装饰只给头卡（试点 .hd-hcard.as-headcard）与视图外缘，信息卡片保持中性纸面；
+ *   - 母题在右上可见区（可见区优先），左侧 2/3 文字安全区压纸面渐变罩；
+ *   - 深色模式降透明度；全部 pointer-events: none；不加 !important、不写死色值。 */
+[data-season="spring"] {
+  --wb-season-art-live: var(--wb-season-art-spring, none);
+  --wb-season-art-live-p: var(--wb-season-art-spring-portrait, none);
+}
+[data-season="summer"] {
+  --wb-season-art-live: var(--wb-season-art-summer, none);
+  --wb-season-art-live-p: var(--wb-season-art-summer-portrait, none);
+}
+[data-season="changxia"] {
+  --wb-season-art-live: var(--wb-season-art-changxia, none);
+  --wb-season-art-live-p: var(--wb-season-art-changxia-portrait, none);
+}
+[data-season="autumn"] {
+  --wb-season-art-live: var(--wb-season-art-autumn, none);
+  --wb-season-art-live-p: var(--wb-season-art-autumn-portrait, none);
+}
+[data-season="winter"] {
+  --wb-season-art-live: var(--wb-season-art-winter, none);
+  --wb-season-art-live-p: var(--wb-season-art-winter-portrait, none);
+}
+
+/* 试点：作者汇总头卡承接季节素材 —— 母题右上，纸面渐变罩护住左侧文字区 */
+.hd-hcard.as-headcard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hd-hcard.as-headcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(
+      to right,
+      var(--wb-c-surface) 0%,
+      color-mix(in srgb, var(--wb-c-surface) 78%, transparent) 34%,
+      transparent 72%
+    ),
+    var(--wb-season-art-live, none);
+  background-repeat: no-repeat;
+  background-position: center, right top;
+  background-size: 100% 100%, auto 118%;
+  opacity: 0.9;
+}
+body.theme-dark .hd-hcard.as-headcard::before {
+  opacity: 0.32;
+}
+@media (max-width: 768px) {
+  .hd-hcard.as-headcard::before {
+    background-image:
+      linear-gradient(
+        to right,
+        var(--wb-c-surface) 0%,
+        color-mix(in srgb, var(--wb-c-surface) 84%, transparent) 42%,
+        transparent 84%
+      ),
+      var(--wb-season-art-live-p, none);
+    background-position: center, right top;
+    background-size: 100% 100%, cover;
+    opacity: 0.8;
+  }
 }

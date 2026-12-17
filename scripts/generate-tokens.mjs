@@ -207,15 +207,18 @@ L.push('body.theme-dark {');
 for (const [name, value] of SLOTS_DARK) L.push(`  ${name}: ${value};`);
 L.push('}');
 L.push('');
-// 五季主题令牌：任何视图根节点挂 data-season="spring|summer|autumn|winter|daily"
+// 五季主题令牌（2026-12-17 对齐设计基线 §5）：任何视图根节点挂
+// data-season="spring|summer|changxia|autumn|winter|daily"
 // 即自动覆盖品牌强调色与暖纸底，组件只消费 --wb-c-* / --wb-season-* 不必改类名。
 // 取色偏低饱和、小面积强调，不做整屏染色；每档都给暗色配套。
+// 五季 = 春夏长夏秋冬（古人五时：长夏为季夏伏天），daily 为模态 / 工具层中性灰，不参与季节切换。
 const SEASON_SLOTS = {
-  spring: { label: '春 · 桃花', main: ['#C97B8E', '#A85C70', '#E8B4BE', '#FFF6F7'], dark: ['#D99AA9', '#E7B6C2', '#8E5A69', '#2A1E22'] },
-  summer: { label: '夏 · 荷塘', main: ['#5E9C8A', '#3F7D6C', '#A9D1C4', '#F3FAF6'], dark: ['#84B8A8', '#A7CEC2', '#3E6258', '#1B2522'] },
-  autumn: { label: '秋 · 书本', main: ['#B5763F', '#8F5A2B', '#DFB68C', '#FCF6EC'], dark: ['#CE955F', '#DDB58A', '#6B4A31', '#261F18'] },
-  winter: { label: '冬 · 雪山', main: ['#5F7FA8', '#43617F', '#AFC4DC', '#F2F7FC'], dark: ['#8AA6C6', '#AEC4DB', '#3D5068', '#1A2129'] },
-  daily: { label: '日报 · 中性灰', main: ['#6E7378', '#4E5358', '#B9BDC2', '#F8F8F8'], dark: ['#A6ABB0', '#C4C8CC', '#4A4D51', '#202225'] },
+  spring: { label: '春 · 青绿烟雨', main: ['#4F8A7C', '#3D6B60', '#A8C7C0', '#F4F9F7'], dark: ['#6FA79A', '#93C1B6', '#33544E', '#1A2422'] },
+  summer: { label: '夏 · 灰青荷塘', main: ['#6E844F', '#586B3F', '#BFCBA9', '#F6F8F1'], dark: ['#93A96E', '#B3C493', '#3C4A2E', '#1E2418'] },
+  changxia: { label: '长夏 · 椰影蝉声', main: ['#A58B3E', '#846F31', '#D6C99C', '#FAF6EC'], dark: ['#C4AC63', '#D8C58C', '#55492A', '#252016'] },
+  autumn: { label: '秋 · 欧洲原野', main: ['#A86B36', '#86562B', '#DDB896', '#FBF4EB'], dark: ['#C68B58', '#D8AF86', '#5C3E26', '#241B13'] },
+  winter: { label: '冬 · 冰原雪松', main: ['#5F7FA8', '#43617F', '#AFC4DC', '#F2F7FC'], dark: ['#8AA6C6', '#AEC4DB', '#3D5068', '#1A2129'] },
+  daily: { label: '中性灰 · 模态用', main: ['#6E7378', '#4E5358', '#B9BDC2', '#F8F8F8'], dark: ['#A6ABB0', '#C4C8CC', '#4A4D51', '#202225'] },
 };
 L.push('/* 五季主题：挂在任意视图根的 data-season 上，覆盖强调色与暖纸底 */');
 for (const [key, spec] of Object.entries(SEASON_SLOTS)) {

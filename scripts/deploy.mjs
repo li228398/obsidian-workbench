@@ -2,7 +2,8 @@
 // 用法（仓根）：
 //   node scripts/deploy.mjs --target "D:\...\<库>\.obsidian\plugins\obsidian-workbench"
 //   node scripts/deploy.mjs --target "..." --dry        # 只打印会做什么
-// 安全线：只复制 manifest.json / main.js / styles.css，绝不碰 data.json（用户数据在那边，别覆盖）。
+// 安全线：复制 manifest.json / main.js / styles.css 与资源目录 fonts/、assets/（字体与五季背景素材，
+// 运行时经 adapter.getResourcePath 按插件目录读取）；绝不碰 data.json（用户数据在那边，别覆盖）。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +16,7 @@ const arg = (name) => {
 const dry = args.includes('--dry');
 const target = arg('target');
 const files = ['manifest.json', 'main.js', 'styles.css'];
+const dirs = ['fonts', 'assets'];
 
 if (!target) {
   console.error('缺 --target，例：--target "D:\\库\\.obsidian\\plugins\\obsidian-workbench"');
@@ -33,6 +35,16 @@ for (const f of files) {
   const size = fs.statSync(f).size;
   console.log(`  ${f} ${(size / 1024).toFixed(1)}KB`);
   if (!dry) fs.copyFileSync(f, to);
+}
+for (const d of dirs) {
+  if (!fs.existsSync(d)) continue;
+  const names = fs.readdirSync(d).filter((n) => fs.statSync(path.join(d, n)).isFile());
+  const total = names.reduce((sum, n) => sum + fs.statSync(path.join(d, n)).size, 0);
+  console.log(`  ${d}/ ${names.length} 个文件 ${(total / 1024).toFixed(1)}KB`);
+  if (!dry) {
+    fs.mkdirSync(path.join(dest, d), { recursive: true });
+    for (const n of names) fs.copyFileSync(path.join(d, n), path.join(dest, d, n));
+  }
 }
 if (fs.existsSync(path.join(dest, 'data.json'))) {
   console.log('  data.json 已存在，保留原文件（未覆盖）');

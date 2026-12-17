@@ -69,6 +69,7 @@ import {
 } from "./core/cache/clear.ts";
 import { confirmModal } from "./core/ui/confirm.ts";
 import { injectBundledFonts } from "./core/ui/font-loader.ts";
+import { injectSeasonArt } from "./core/ui/season-art-loader.ts";
 
 export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
@@ -110,6 +111,15 @@ export default class WorkbenchPlugin extends Plugin {
       if (fontsStyle) this.register(() => fontsStyle.remove());
     } catch (e) {
       console.warn("[Workbench] 字体注入失败，走系统回退栈", e);
+    }
+
+    // 五季背景素材（设计基线 §5.1）：同走 getResourcePath，写 :root --wb-season-art-*；
+    // 素材缺失时变量不注入 → 样式回退 none，只剩中性纸面，不拦启动。
+    try {
+      const artStyle = injectSeasonArt(this.app, this.manifest);
+      if (artStyle) this.register(() => artStyle.remove());
+    } catch (e) {
+      console.warn("[Workbench] 五季背景素材注入失败，只用中性纸面", e);
     }
 
     // M3-60：01/02 里硬编码的 `${对方插件 id}:${命令}` 跳转，合一后前缀失效（点了一点反应都没有）。
