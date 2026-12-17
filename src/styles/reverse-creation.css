@@ -519,7 +519,23 @@
     display: flex;
     flex-direction: column;
     gap: var(--wb-sp-3);
-    min-width: min(560px, 82vw);
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    max-height: calc(100vh - 140px);
+    overflow: hidden;
+}
+.rc-pick > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.rc-pick-footer {
+    flex-wrap: wrap;
+}
+.rc-pick-selected-head {
+    flex-wrap: wrap;
 }
 .rc-pick-title {
     margin: 0;
@@ -549,7 +565,9 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    max-height: 44vh;
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: 34vh;
     overflow-y: auto;
     padding: var(--wb-sp-1);
     border: var(--wb-hair-1) solid var(--background-modifier-border);
@@ -642,7 +660,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--wb-sp-1);
-    max-height: 26vh;
+    flex: 0 0 auto;
+    max-height: 20vh;
     overflow-y: auto;
     padding: var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);

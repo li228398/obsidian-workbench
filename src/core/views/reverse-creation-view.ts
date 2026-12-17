@@ -1025,7 +1025,10 @@ export class ReverseCreationView extends ItemView {
 
 	private async openReferenceWork(block: ReverseBlock): Promise<void> {
 		if (!block.renderPath) return;
-		await this.app.workspace.openLinkText(block.renderPath, "", true);
+		// Obsidian 的 openLinkText 需要「链接文本」（不带 .md 扩展名），否则可能解析不到目标而静默失败。
+		const linkText = (block.renderPath || "").replace(/\.md$/i, "");
+		if (!linkText) return;
+		await this.app.workspace.openLinkText(linkText, "", true);
 	}
 
 	private async updateArtifact(
