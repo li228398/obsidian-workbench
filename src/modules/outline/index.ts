@@ -259,19 +259,19 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         // 刻意不恢复 legacy 默认热键：三插件合一后 Mod+Shift+O/T/B 等多有冲突，
         // 热键由用户在新插件按新命令 id 重设；旧插件 id 前缀不同，热键本也不会自动继承。
         if (typeof services.editor.registerCommand === "function") {
-          const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string]> = [
-            ["open-duplicate-browser", "打开重复大纲浏览器", "heading-dup-browser"],
+          const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string, tab?: string]> = [
+            ["open-duplicate-browser", "打开治理中心 · 重复大纲", "workbench-outline-governance", "dup:headings"],
             ["open-books-center", "打开书籍中心（书籍大纲 / 作者汇总 / 短书籍）", BOOKS_CENTER_VIEW_TYPE],
-            ["open-task-board", "打开最近 7 天任务视图", "duplicate-task-board"],
+            ["open-task-board", "打开全局中枢（重复标题任务）", "vault-changelog-task-center"],
             ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],
             ["open-outline-board", "打开大纲看板（全库评分与分布）", "outline-board-view"],
           ];
-          for (const [id, name, viewId] of viewCommands) {
+          for (const [id, name, viewId, tab] of viewCommands) {
             services.editor.registerCommand({
               id,
               name,
               callback: () => {
-                void ctx.navigate.openView(viewId).catch((error: unknown) => {
+                void ctx.navigate.openView(viewId, tab ? { tab } : undefined).catch((error: unknown) => {
                   console.error(`[outline] 打开视图 ${viewId} 失败:`, error);
                 });
               },

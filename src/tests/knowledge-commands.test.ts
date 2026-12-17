@@ -60,15 +60,15 @@ test("命令文案：与 legacy 原文一字不差（防「自己起名」）", 
   assert.deepEqual(wrong, [], `命令名与 legacy 不一致：\n${wrong.join("\n")}`);
 });
 
-test("命令表：每条视图命令都指向 index.ts 里真注册过的视图", () => {
+test("命令表：每条视图命令都指向 index.ts 真注册过的视图，或装配根注册的 workbench- 融合视图", () => {
   const types = registeredViewTypes();
   assert.ok(types.size >= 17, `只抽到 ${types.size} 个视图 type，抽取正则可能失效`);
   for (const c of KNOWLEDGE_COMMANDS as AnyObj[]) {
     if (c.target.kind !== "view") continue;
-    assert.ok(
-      types.has(c.target.view),
-      `命令「${c.id}」指向未注册视图「${c.target.view}」——这就是假命令`,
-    );
+    const view = c.target.view as string;
+    // 融合视图（治理中心等）在装配根 main.ts 注册，不在 knowledge/index.ts 里出现
+    const ok = types.has(view) || view.startsWith("workbench-");
+    assert.ok(ok, `命令「${c.id}」指向未注册视图「${view}」——这就是假命令`);
   }
 });
 

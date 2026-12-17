@@ -388,8 +388,17 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
             openView: (view, opts) => ctx.navigate.openView(view, opts),
             openDocDupBaselines: () => {
               const leaf = host.app.workspace.getLeavesOfType("vault-changelog-doc-dup")[0];
-              const view = leaf?.view as { openBaselines?: () => void } | undefined;
-              view?.openBaselines?.();
+              const direct = leaf?.view as { openBaselines?: () => void } | undefined;
+              if (direct?.openBaselines) {
+                direct.openBaselines();
+                return;
+              }
+              // 融合 5：重复片段已内嵌进治理中心，旧独立叶不存在时从治理中心取内嵌实例
+              const govLeaf = host.app.workspace.getLeavesOfType("workbench-outline-governance")[0];
+              const gov = govLeaf?.view as
+                | { openChild?: (viewId: string) => { openBaselines?: () => void } | null }
+                | undefined;
+              gov?.openChild?.("vault-changelog-doc-dup")?.openBaselines?.();
             },
             isDocDupHighlightOn: () =>
               (host.settings as unknown as { docDupHighlight?: boolean }).docDupHighlight !== false,

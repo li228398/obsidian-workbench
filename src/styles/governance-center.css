@@ -1,0 +1,195 @@
+/* 治理中心（融合 5 · 2026-12-17）
+   外壳：头部浅卡（标题 + 三档模式 + 子页签 + 一句说明）+ 面板；
+   内嵌旧视图原样挂载，容器改吃面板剩余高度（覆盖旧骨架按 leaf 实测高度定高的规则）。 */
+
+.workspace-leaf-content:has(> .view-content.wg-center) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.workspace-leaf-content .view-content.wg-center {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: var(--wb-sp-2);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.wg-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+    flex: 0 0 auto;
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+}
+
+.wg-head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-3);
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.wg-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    flex: 0 0 auto;
+    font-size: var(--wb-fs-14);
+    font-weight: 600;
+    color: var(--wb-c-ink);
+    white-space: nowrap;
+}
+
+.wg-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--wb-c-accent);
+}
+
+.wg-brand-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.wg-mode-seg,
+.wg-sub-seg {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.wg-mode-seg {
+    justify-content: flex-end;
+}
+
+.wg-mode-seg .hd-seg-btn,
+.wg-sub-seg .hd-seg-btn {
+    white-space: nowrap;
+    min-height: 36px;
+}
+
+.wg-sub-row {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-3);
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.wg-sub-row.is-single .wg-sub-seg {
+    display: none;
+}
+
+.wg-sub-seg {
+    flex: 0 0 auto;
+}
+
+.wg-hint {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-2);
+    line-height: 1.5;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wg-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.wg-center .wg-panel > .workspace-leaf-content:has(> .view-content) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.wg-center .wg-panel > .workspace-leaf-content > .view-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+}
+
+.wg-error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+}
+
+.wg-error-text {
+    font-size: var(--wb-fs-13);
+    color: var(--wb-c-ink-2);
+    line-height: 1.6;
+}
+
+.wg-retry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wb-sp-1);
+    min-height: 36px;
+    padding: 0 var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-accent);
+    font-size: var(--wb-fs-13);
+    cursor: pointer;
+}
+
+.wg-retry:hover {
+    background: var(--wb-c-surface);
+}
+
+.wg-retry:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-2);
+}
+
+@media (max-width: 680px) {
+    .wg-brand-label {
+        display: none;
+    }
+    .wg-head-top {
+        gap: var(--wb-sp-2);
+    }
+    .wg-mode-seg {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+    }
+    .wg-hint {
+        flex-basis: 100%;
+        text-align: left;
+        white-space: normal;
+    }
+}

@@ -672,6 +672,7 @@ const leaves = [];
 let exportProbe = null;
 let docDupProbe = null;
 let booksCenterProbe = null;
+let governanceProbe = null;
 let searchProbe = null;
 let searchConsoleProbe = null;
 let knowledgeProbe = null;
@@ -2107,6 +2108,41 @@ async function main() {
         if (panelCount !== 1) errors.push(`书籍中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
       }
 
+      // 融合 5：治理中心 —— 三档模式 + 子页签依次切换，确认 6 个内嵌视图都能挂载
+      if (id === "workbench-outline-governance") {
+        const root = leaf.view?.contentEl;
+        const panelText = () => (root?.querySelector(".wg-panel")?.textContent ?? "").replace(/\s+/g, " ").trim();
+        const clickBtn = (sel, txt) =>
+          [...(root?.querySelectorAll(`${sel} .hd-seg-btn`) ?? [])].find((b) =>
+            (b.textContent ?? "").includes(txt),
+          );
+        const initial = panelText().length > 0;
+        clickBtn(".wg-sub-seg", "链接体检")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(900);
+        const linksText = panelText();
+        const linksOk = linksText.length > 0 && (linksText.includes("链接") || linksText.includes("标题"));
+        clickBtn(".wg-mode-seg", "重复治理")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(800);
+        const dupText = panelText();
+        const dupOk = dupText.length > 0 && dupText.includes("重复");
+        clickBtn(".wg-sub-seg", "重复片段")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(1200);
+        const fragText = panelText();
+        const fragOk = fragText.length > 0 && (fragText.includes("重复") || fragText.includes("片段"));
+        clickBtn(".wg-mode-seg", "回收站")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(900);
+        const binText = panelText();
+        const binOk = binText.length > 0 && (binText.includes("回收") || binText.includes("删除"));
+        const panelCount = root?.querySelectorAll(".wg-panel > .workspace-leaf-content").length ?? 0;
+        governanceProbe = { initial, linksOk, dupOk, fragOk, binOk, panelCount };
+        if (!initial) errors.push("治理中心首屏（体检总览）没有渲染出内容");
+        if (!linksOk) errors.push(`治理中心「质量体检 › 链接体检」没有挂载出内容：${linksText.slice(0, 60)}`);
+        if (!dupOk) errors.push(`治理中心「重复治理 › 重复大纲」没有挂载出内容：${dupText.slice(0, 60)}`);
+        if (!fragOk) errors.push(`治理中心「重复治理 › 重复片段」没有挂载出内容：${fragText.slice(0, 60)}`);
+        if (!binOk) errors.push(`治理中心「回收站」没有挂载出内容：${binText.slice(0, 60)}`);
+        if (panelCount !== 1) errors.push(`治理中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
+      }
+
       // M3-15：高级搜索的「输词 → 出结果」链路。M3-13 只验到面板骨架与空态，
       // 那一屏"没有结果"和"搜索链路断了"长得一样。这里替他用户输一个合成库里真有的词
       // （"台地"，出现在卷一/卷二正文里），再等防抖 + 扫描跑完，看 resultsEl 里是否真出命中卡。
@@ -2339,6 +2375,11 @@ main()
     if (docDupProbe) {
       console.log(
         `[smoke] doc-dup 跨文档：${docDupProbe.scope ? "已切范围" : "没找到「跨文档」"} · ${docDupProbe.auto ? "已点自动扫描" : "没找到「自动扫描」"} · 文字：${docDupProbe.text}`,
+      );
+    }
+    if (governanceProbe) {
+      console.log(
+        `[smoke] 治理中心：体检总览 ${governanceProbe.initial ? "✅" : "❌"} · 链接体检 ${governanceProbe.linksOk ? "✅" : "❌"} · 重复大纲 ${governanceProbe.dupOk ? "✅" : "❌"} · 重复片段 ${governanceProbe.fragOk ? "✅" : "❌"} · 回收站 ${governanceProbe.binOk ? "✅" : "❌"} · 面板实例 ${governanceProbe.panelCount}`,
       );
     }
     if (booksCenterProbe) {

@@ -1,0 +1,318 @@
+import { ItemView, WorkspaceLeaf, setIcon } from "obsidian";
+import { segmented } from "../../modules/outline/ports/03/design/kit";
+
+/**
+ * 治理中心（融合 5 · 2026-12-17）
+ *
+ * 7 个治理相关旧视图 → 1 个主区入口，三档模式 + 必要时的二级页签：
+ *   质量体检：体检总览（体检中心）｜链接体检（内部再含 标题链接 / 无意义链接）
+ *   重复治理：重复大纲（两层命中）｜重复片段（本文档 / 跨文档）
+ *   回收站：回收站
+ *
+ * 外壳组件放在 core/views，由插件装配根通过 ViewRegistry 取各模块的旧视图 factory 内嵌，
+ * 避免模块之间互相 import；某模块被关闭时对应旧视图取不到，只在该页签给出提示不整屏崩。
+ * 挂载方式与书籍中心一致：首次切到才创建 + onOpen；切走只摘 DOM 保留状态；关闭时统一收尾。
+ */
+export const GOVERNANCE_VIEW_TYPE = "workbench-outline-governance";
+
+export type GovernanceMode = "quality" | "dup" | "recycle";
+
+interface SubTab {
+	key: string;
+	label: string;
+	viewId: string;
+}
+
+interface ModeSpec {
+	key: GovernanceMode;
+	label: string;
+	hint: string;
+	tabs: ReadonlyArray<SubTab>;
+}
+
+const MODES: ReadonlyArray<ModeSpec> = [
+	{
+		key: "quality",
+		label: "质量体检",
+		hint: "库健康指标与链接体检：标题链接缺失、死链、无意义链接都可直接修或忽略。",
+		tabs: [
+			{ key: "overview", label: "体检总览", viewId: "outline-health-center-view" },
+			{ key: "links", label: "链接体检", viewId: "link-checkup-view" },
+		],
+	},
+	{
+		key: "dup",
+		label: "重复治理",
+		hint: "标题重复按文档聚合（同文档多次记 ×N），片段重复分本文档与跨文档，支持去重/引用化/合并。",
+		tabs: [
+			{ key: "headings", label: "重复大纲", viewId: "heading-dup-browser" },
+			{ key: "fragments", label: "重复片段", viewId: "vault-changelog-doc-dup" },
+		],
+	},
+	{
+		key: "recycle",
+		label: "回收站",
+		hint: "容量预算与找回删除的块。",
+		tabs: [{ key: "bin", label: "回收站", viewId: "recycle-bin-view" }],
+	},
+];
+
+export interface GovernanceCenterDeps {
+	/** 按旧视图 id 取工厂创建内嵌视图；未注册（如模块被关）返回 null */
+	createById: (viewId: string) => ItemView | null;
+}
+
+interface ChildState {
+	view: ItemView;
+	host: HTMLElement;
+}
+
+export class GovernanceCenterView extends ItemView {
+	private readonly deps: GovernanceCenterDeps;
+	private activeMode: GovernanceMode = "quality";
+	private readonly subByMode: Record<GovernanceMode, string> = {
+		quality: "overview",
+		dup: "headings",
+		recycle: "bin",
+	};
+	private readonly mounted = new Map<string, ChildState>();
+	private modeSegEl: HTMLElement | null = null;
+	private subSegEl: HTMLElement | null = null;
+	private subRowEl: HTMLElement | null = null;
+	private hintEl: HTMLElement | null = null;
+	private panelEl: HTMLElement | null = null;
+	private switching = false;
+	private queued: { mode: GovernanceMode; tab?: string } | null = null;
+
+	constructor(leaf: WorkspaceLeaf, deps: GovernanceCenterDeps) {
+		super(leaf);
+		this.deps = deps;
+	}
+
+	getViewType(): string {
+		return GOVERNANCE_VIEW_TYPE;
+	}
+
+	getDisplayText(): string {
+		return "治理中心";
+	}
+
+	getIcon(): string {
+		return "shield-check";
+	}
+
+	async onOpen(): Promise<void> {
+		const root = this.contentEl;
+		root.empty();
+		root.addClass("wg-center");
+
+		const head = root.createDiv({ cls: "wg-head" });
+		const top = head.createDiv({ cls: "wg-head-top" });
+		const brand = top.createDiv({ cls: "wg-brand" });
+		const iconEl = brand.createSpan({ cls: "wg-brand-icon" });
+		setIcon(iconEl, "shield-check");
+		brand.createSpan({ cls: "wg-brand-label", text: "治理中心" });
+		this.modeSegEl = top.createDiv({ cls: "wg-mode-seg" });
+
+		this.subRowEl = head.createDiv({ cls: "wg-sub-row" });
+		this.subSegEl = this.subRowEl.createDiv({ cls: "wg-sub-seg" });
+		this.hintEl = this.subRowEl.createDiv({ cls: "wg-hint" });
+
+		this.panelEl = root.createDiv({ cls: "wg-panel" });
+		await this.selectTab(this.activeMode);
+	}
+
+	async onClose(): Promise<void> {
+		const entries = [...this.mounted.values()];
+		this.mounted.clear();
+		for (const { view, host } of entries) {
+			try {
+				await (view as unknown as { onClose(): Promise<void> | void }).onClose();
+			} catch (error) {
+				console.error("[governance] 内嵌视图关闭失败:", error);
+			}
+			try {
+				this.removeChild(view);
+			} catch {
+				/* 已卸载 */
+			}
+			host.remove();
+		}
+		this.modeSegEl = null;
+		this.subSegEl = null;
+		this.subRowEl = null;
+		this.hintEl = null;
+		this.panelEl = null;
+		this.switching = false;
+		this.queued = null;
+		this.contentEl.empty();
+	}
+
+	/** 当前模式（只读，便于测试核对） */
+	activeTab(): string {
+		return this.activeMode;
+	}
+
+	/** 按旧 viewId 取已挂载的内嵌视图（命令后置动作探测用，例如「重复片段 › 手动基准」） */
+	openChild(viewId: string): ItemView | null {
+		for (const child of this.mounted.values()) {
+			if (child.view.getViewType() === viewId) return child.view;
+		}
+		return null;
+	}
+
+	/**
+	 * 命令入口：打开后直接落到某个模式（quality / dup / recycle）。
+	 * 支持 "dup:fragments" 这种「模式:子页签」写法，供旧命令直达二级页签。
+	 */
+	async selectTab(mode: string, opts?: { tab?: string }): Promise<void> {
+		const [modeKey, inlineSub] = mode.split(":");
+		const spec = MODES.find((m) => m.key === modeKey);
+		if (!spec) return;
+		const wantedSub =
+			opts?.tab && spec.tabs.some((t) => t.key === opts.tab)
+				? opts.tab
+				: inlineSub && spec.tabs.some((t) => t.key === inlineSub)
+					? inlineSub
+					: undefined;
+		if (wantedSub) {
+			this.subByMode[spec.key] = wantedSub;
+		}
+		if (this.switching) {
+			this.queued = { mode: spec.key, tab: wantedSub };
+			return;
+		}
+		this.switching = true;
+		try {
+			await this.showMode(spec.key);
+		} finally {
+			this.switching = false;
+		}
+		const next = this.queued;
+		this.queued = null;
+		if (next && next.mode !== this.activeMode) await this.selectTab(next.mode, next.tab ? { tab: next.tab } : undefined);
+	}
+
+	private modeSpec(): ModeSpec {
+		return MODES.find((m) => m.key === this.activeMode) ?? MODES[0];
+	}
+
+	private async showMode(mode: GovernanceMode): Promise<void> {
+		this.activeMode = mode;
+		this.syncHead();
+		await this.mountActive();
+	}
+
+	private async showSubTab(tabKey: string): Promise<void> {
+		const spec = this.modeSpec();
+		if (!spec.tabs.some((t) => t.key === tabKey)) return;
+		if (this.switching) {
+			this.queued = { mode: spec.key, tab: tabKey };
+			return;
+		}
+		this.switching = true;
+		try {
+			this.subByMode[spec.key] = tabKey;
+			this.syncHead();
+			await this.mountActive();
+		} finally {
+			this.switching = false;
+		}
+		const next = this.queued;
+		this.queued = null;
+		if (next) await this.selectTab(next.mode, next.tab ? { tab: next.tab } : undefined);
+	}
+
+	private async mountActive(): Promise<void> {
+		const panel = this.panelEl;
+		if (!panel) return;
+		const spec = this.modeSpec();
+		const subKey = this.subByMode[spec.key] ?? spec.tabs[0].key;
+		const tab = spec.tabs.find((t) => t.key === subKey) ?? spec.tabs[0];
+
+		for (const [key, child] of this.mounted) {
+			if (key !== tab.key) child.host.remove();
+		}
+
+		const existing = this.mounted.get(tab.key);
+		if (existing) {
+			panel.appendChild(existing.host);
+			return;
+		}
+
+		let view: ItemView | null;
+		try {
+			view = this.deps.createById(tab.viewId);
+		} catch (error) {
+			console.error("[governance] 内嵌视图创建失败:", tab.viewId, error);
+			view = null;
+		}
+		if (!view) {
+			this.renderMissing(panel, tab);
+			return;
+		}
+		panel.empty();
+		const host = view.containerEl as HTMLElement;
+		host.addClass("wg-embed");
+		panel.appendChild(host);
+		try {
+			this.addChild(view);
+			this.mounted.set(tab.key, { view, host });
+			await (view as unknown as { onOpen(): Promise<void> | void }).onOpen();
+		} catch (error) {
+			console.error("[governance] 内嵌视图加载失败:", tab.viewId, error);
+			this.mounted.delete(tab.key);
+			try {
+				this.removeChild(view);
+			} catch {
+				/* 忽略 */
+			}
+			host.remove();
+			this.renderMissing(panel, tab, "这个页签加载失败，可以先切到其它页签或稍后重试。");
+		}
+	}
+
+	private syncHead(): void {
+		const spec = this.modeSpec();
+		if (this.modeSegEl) {
+			this.modeSegEl.empty();
+			segmented(this.modeSegEl, {
+				ariaLabel: "治理模式",
+				value: this.activeMode,
+				items: MODES.map((m) => ({ id: m.key, label: m.label, title: m.hint })),
+				onChange: (id) => void this.selectTab(id),
+			});
+		}
+		const subKey = this.subByMode[spec.key] ?? spec.tabs[0].key;
+		const showSub = spec.tabs.length > 1;
+		this.subRowEl?.toggleClass("is-single", !showSub);
+		if (this.subSegEl) {
+			this.subSegEl.empty();
+			if (showSub) {
+				segmented(this.subSegEl, {
+					ariaLabel: `${spec.label}子类型`,
+					value: subKey,
+					items: spec.tabs.map((t) => ({ id: t.key, label: t.label, title: t.label })),
+					onChange: (id) => void this.showSubTab(id),
+				});
+			}
+		}
+		this.hintEl?.setText(spec.hint);
+	}
+
+	private renderMissing(panel: HTMLElement, tab: SubTab, text?: string): void {
+		panel.empty();
+		const box = panel.createDiv({ cls: "wg-error" });
+		box.createDiv({
+			cls: "wg-error-text",
+			text: text ?? "这个页签暂时不可用（对应模块可能已关闭，可在 设置 → 工作台 → 模块启用 里打开）。",
+		});
+		const retry = box.createEl("button", { cls: "wg-retry", text: "重试" });
+		retry.type = "button";
+		retry.addEventListener("click", () => {
+			panel.empty();
+			void this.mountActive();
+		});
+		void tab;
+	}
+}

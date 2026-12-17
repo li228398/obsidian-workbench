@@ -22,6 +22,7 @@ import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
+import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
 import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core/diagnostics/switcher-audit.ts";
 import { WordIndex } from "./core/data/word-index.ts";
@@ -348,6 +349,22 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.loadMs = (await this.host.load()).map((r) => ({ id: r.id, ms: r.ms }));
 
+    // 融合 5（2026-12-17）：治理中心 —— 跨模块汇聚 质量体检 / 重复治理 / 回收站 三档模式。
+    // 7 个旧视图的注册仍在各自模块（保留兼容与旧命令直达）；这里只按旧 viewId 取 factory 内嵌，
+    // 某个模块被关闭时对应旧视图取不到，页签给降级提示而不整屏崩。
+    this.views.register(
+      GOVERNANCE_VIEW_TYPE,
+      (leaf) =>
+        new GovernanceCenterView(leaf as WorkspaceLeaf, {
+          createById: (viewId) => {
+            const hit = this.views.entries().find((entry) => entry.id === viewId);
+            if (!hit) return null;
+            return hit.factory(leaf) as never;
+          },
+        }),
+      "治理中心",
+    );
+
     // 模块注册完，一次性交给 Obsidian；id 已由 ViewRegistry 守住，这里不再判
     // P3：视图创建后自动挂「视图切换条」（01/03；02 的 React 头另有桥，先不挂）
     for (const entry of this.views.entries()) {
@@ -429,6 +446,12 @@ export default class WorkbenchPlugin extends Plugin {
       id: "workbench-open-search-console",
       name: "打开：检索台（统一检索）",
       callback: () => void this.openView("workbench-changelog-search-console"),
+    });
+
+    this.addCommand({
+      id: "workbench-open-governance",
+      name: "打开：治理中心（质量体检 / 重复治理 / 回收站）",
+      callback: () => void this.openView(GOVERNANCE_VIEW_TYPE),
     });
 
     this.addCommand({

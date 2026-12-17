@@ -52,7 +52,6 @@ export const NAV: readonly NavModule[] = [
           { id: "workbench-changelog-search-console", label: "检索台", icon: "search", side: "main", desc: "统一检索正文/标题/大纲/标签，可保存检索式视图配方。" },
           { id: "vault-changelog-panel", label: "变动面板", icon: "scroll-text", side: "right", desc: "当日变动速览与快捷操作。" },
           { id: "vault-changelog-ai-search", label: "高级搜索", icon: "search", side: "main", desc: "全库正文检索，点结果跳到命中处。" },
-          { id: "vault-changelog-doc-dup", label: "重复片段", icon: "copy", side: "right", desc: "本文档与跨文档的重复片段，可去重、引用化。" },
           { id: "vault-changelog-property-tree", label: "属性浏览器", icon: "table-properties", side: "left", desc: "全库属性 → 值 → 文件三级树，只读。" },
           { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "calendar-days", side: "right", desc: "选中某天，展示那一天的跨文件大纲树。" },
           { id: "vault-changelog-sync-refs", label: "同步块管理", icon: "link", side: "main", desc: "全库同步块全景与断链扫描。" },
@@ -96,13 +95,6 @@ export const NAV: readonly NavModule[] = [
         ],
       },
       {
-        id: "dup",
-        label: "查重",
-        views: [
-          { id: "heading-dup-browser", label: "重复大纲浏览器", icon: "copy", side: "right", desc: "重复标题聚类与批量处理。" },
-        ],
-      },
-      {
         id: "bookmark",
         label: "收藏",
         views: [
@@ -117,13 +109,10 @@ export const NAV: readonly NavModule[] = [
         ],
       },
       {
-        id: "health",
-        label: "体检",
+        id: "governance",
+        label: "治理",
         views: [
-          { id: "link-checkup-view", label: "链接体检", icon: "link-2", side: "right", desc: "链接可用性与修复建议。" },
-          { id: "link-health-view", label: "标题链接健康度", icon: "link", side: "right", desc: "标题被引用/被链接的健康度。" },
-          { id: "meaningless-link-view", label: "无意义链接体检", icon: "unlink", side: "right", desc: "只增噪不出信息的链接。" },
-          { id: "outline-health-center-view", label: "体检中心", icon: "activity", side: "main", desc: "大纲与链接质量总览。" },
+          { id: "workbench-outline-governance", label: "治理中心", icon: "shield-check", side: "main", desc: "质量体检（体检总览 + 链接体检）/ 重复治理（重复大纲 + 重复片段）/ 回收站，三模式合一。" },
         ],
       },
     ],
@@ -171,7 +160,6 @@ export const NAV: readonly NavModule[] = [
         label: "巡检与回收",
         views: [
           { id: "health-center-view", label: "小镇居民", icon: "home", side: "main", desc: "健康巡检与体检。" },
-          { id: "recycle-bin-view", label: "回收站", icon: "trash-2", side: "main", desc: "容量预算与找回删除的块。" },
         ],
       },
       {
@@ -213,6 +201,14 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "folder-outline-view",
   "author-summary-view",
   "book-entry-view",
+  // 2026-12-17 深度融合：治理中心（质量体检 / 重复治理 / 回收站 三模式，7 旧视图内嵌）
+  "link-checkup-view",
+  "link-health-view",
+  "meaningless-link-view",
+  "outline-health-center-view",
+  "heading-dup-browser",
+  "vault-changelog-doc-dup",
+  "recycle-bin-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */

@@ -527,7 +527,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // 缺 editorPort（单测/冒烟）时如实记日志，不假装注册。
       if (services.editor?.registerCommand) {
         const deps = {
-          openView: (type: string) => void ctx.navigate.openView(type),
+          openView: (type: string, opts?: { tab?: string }) => void ctx.navigate.openView(type, opts),
           host,
           notice: (message: string, durationMs?: number) => new Notice(message, durationMs),
         };

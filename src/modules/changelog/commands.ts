@@ -30,6 +30,8 @@ export interface ChangelogViewCommandSpec {
   view: string;
   /** 覆盖导航索引的默认落点（只给"一视图两落点"用） */
   side?: ViewSide;
+  /** 融合外壳视图（治理中心 / 书籍中心）直达页签；支持 "模式:子页签" 写法 */
+  tab?: string;
   /** 打开后追加动作 */
   after?: AfterOpen;
 }
@@ -107,8 +109,9 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   // `:249`：不是纯跳转 —— 开完要切到「手动基准」页签（旧实现 setTimeout 60ms）
   {
     id: "open-cross-doc",
-    name: "更好的仓库：跨文档重复 · 手动基准（在「重复片段」视图里管理）",
-    view: "vault-changelog-doc-dup",
+    name: "更好的仓库：跨文档重复 · 手动基准（在「治理中心 › 重复片段」里管理）",
+    view: "workbench-outline-governance",
+    tab: "dup:fragments",
     after: "doc-dup-baselines",
   },
   // `:262`
@@ -140,8 +143,9 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   // `:390`：开完若「编辑器内高亮」是关的，要说清为什么正文里没颜色
   {
     id: "open-doc-dup",
-    name: "更好的仓库：重复片段（文档内 / 跨文档重复，可去重与引用化）",
-    view: "vault-changelog-doc-dup",
+    name: "更好的仓库：重复片段（治理中心 › 重复片段，可去重与引用化）",
+    view: "workbench-outline-governance",
+    tab: "dup:fragments",
     after: "doc-dup-highlight-hint",
   },
 ];
@@ -192,7 +196,10 @@ export function registerChangelogViewCommands(
 /** 单条命令的执行：打开 → （可选）后置动作。与 legacy 的 promise 链同序 */
 export function runViewCommand(spec: ChangelogViewCommandSpec, deps: ChangelogCommandDeps): void {
   void deps
-    .openView(spec.view, spec.side ? { side: spec.side } : undefined)
+    .openView(
+      spec.view,
+      spec.side || spec.tab ? { ...(spec.side ? { side: spec.side } : {}), ...(spec.tab ? { tab: spec.tab } : {}) } : undefined,
+    )
     .then(() => {
       if (spec.after === "doc-dup-baselines") {
         // legacy 用 `setTimeout(…, 60)` 等 leaf 建好再取视图实例；这里 openView 已 await 到

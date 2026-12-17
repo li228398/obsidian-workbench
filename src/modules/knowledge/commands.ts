@@ -21,6 +21,8 @@ interface ViewCommand {
   kind: "view";
   /** 02 的 view type（`ctx.views.register` 的 key） */
   view: string;
+  /** 融合外壳视图直达页签（如治理中心 "recycle"） */
+  tab?: string;
 }
 
 /** 动作类：走 host 上已接好的方法，或用动态 import 拉的模态 */
@@ -112,7 +114,8 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     id: "highlight-blocks-open-recycle-bin",
     name: "打开 · 回收站",
     group: "打开",
-    target: { kind: "view", view: "recycle-bin-view" },
+    // 融合 5（2026-12-17）：回收站已并入治理中心第三档模式
+    target: { kind: "view", view: "workbench-outline-governance", tab: "recycle" },
   },
   // 2026-12-17：时光档案精简并入变动日历「使用概况」模式，独立打开命令收编。
   {
@@ -415,7 +418,7 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
 /** 注册侧要的东西：装配根给的 `Plugin.addCommand` 门面 + 少量运行时依赖 */
 export interface KnowledgeCommandDeps {
   /** 打开某个视图（模块拿的是 navigate 窄面） */
-  openView(type: string): void;
+  openView(type: string, opts?: { tab?: string }): void;
   /** 02 的宿主机（`openQuickCapture` / `showExportModal` / 维护域方法 / `app` / `blocks` 都在上面） */
   host: {
     openQuickCapture(target?: "inbox" | "memoria"): void;
@@ -520,7 +523,7 @@ export function runCreateHighlightAlias(deps: KnowledgeCommandDeps): void {
 export function runCommand(spec: KnowledgeCommandSpec, deps: KnowledgeCommandDeps): void {
   const target = spec.target;
   if (target.kind === "view") {
-    deps.openView(target.view);
+    deps.openView(target.view, target.tab ? { tab: target.tab } : undefined);
     return;
   }
   switch (target.action) {

@@ -27,10 +27,19 @@ test("01 命令表：19 条视图打开命令，id 唯一、名字非空", () =>
   }
 });
 
-test("01 命令表：每条都指向一个真实存在的旧视图 id", () => {
+test("01 命令表：每条都指向一个真实存在并已进导航的视图 id（旧 id 或 workbench- 融合视图）", () => {
+  const index = navIndex();
   for (const spec of CHANGELOG_VIEW_COMMANDS) {
-    assert.ok(VIEW_IDS.has(spec.view), `${spec.id} 指向未知视图 ${spec.view}`);
-    assert.equal(spec.view.startsWith("vault-changelog-"), true, `${spec.id} 的 view 不像 01 的 id`);
+    const isFusionView = spec.view.startsWith("workbench-");
+    assert.ok(
+      VIEW_IDS.has(spec.view) || index.has(spec.view),
+      `${spec.id} 指向未知视图 ${spec.view}`,
+    );
+    assert.equal(
+      spec.view.startsWith("vault-changelog-") || isFusionView,
+      true,
+      `${spec.id} 的 view 不像 01 id 或融合视图 id`,
+    );
   }
 });
 
