@@ -53,7 +53,18 @@ interface SearchConsolePersist {
   mode: SearchMode;
   order: SearchOrder;
   recipes: Recipe[];
+  history: SearchHistoryItem[];
 }
+
+interface SearchHistoryItem {
+  query: string;
+  scope: SearchScope;
+  mode: SearchMode;
+  order: SearchOrder;
+  at: number;
+}
+
+const HISTORY_LIMIT = 12;
 
 interface StatePort {
   get<T>(key: string, fallback: T): T;
@@ -102,6 +113,30 @@ function normalizeRecipe(raw: unknown): Recipe | null {
   return { id, name, query, scope, mode, order };
 }
 
+function normalizeHistory(raw: unknown): SearchHistoryItem | null {
+  if (!isRecord(raw)) return null;
+  const query = typeof raw.query === "string" ? raw.query.trim() : "";
+  if (!query) return null;
+  const scope: SearchScope = raw.scope === "folder" ? "folder" : "all";
+  const mode: SearchMode = raw.mode === "outline" ? "outline" : "full";
+  const order: SearchOrder = raw.order === "updated" || raw.order === "title" ? raw.order : "relevance";
+  const at = typeof raw.at === "number" && Number.isFinite(raw.at) ? raw.at : 0;
+  return { query, scope, mode, order, at };
+}
+
+function formatRelativeTime(ts: number, now = Date.now()): string {
+  if (!ts) return "较早";
+  const diff = Math.max(0, now - ts);
+  if (diff < 60_000) return "刚刚";
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`;
+  if (diff < 7 * 86_400_000) return `${Math.floor(diff / 86_400_000)} 天前`;
+  const d = new Date(ts);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${m}-${day}`;
+}
+
 function defaultRecipeName(query: string, mode: SearchMode): string {
   const clean = query.replace(/\s+/g, " ").trim();
   if (!clean) return "未命名检索式";
@@ -124,6 +159,7 @@ export default class SearchConsoleView extends ItemView {
   private mode: SearchMode = "full";
   private order: SearchOrder = "relevance";
   private recipes: Recipe[] = [];
+  private history: SearchHistoryItem[] = [];
   private activeRecipeId: string | null = null;
 
   private parsed: ParsedSearch = parseSearchQuery("");
@@ -142,6 +178,7 @@ export default class SearchConsoleView extends ItemView {
 
   private searchTimer: number | null = null;
   private refreshTimer: number | null = null;
+  private historyTimer: number | null = null;
   private seq = 0;
 
   private contentCache = new Map<string, { mtime: number; content: string }>();
@@ -227,9 +264,11 @@ export default class SearchConsoleView extends ItemView {
   async onClose(): Promise<void> {
     this.seq++;
     if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+    if (this.historyTimer !== null) window.clearTimeout(this.historyTimer);
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
     this.searchTimer = null;
     this.refreshTimer = null;
+    this.historyTimer = null;
     void this.persist();
     this.contentCache.clear();
     await super.onClose();
@@ -247,6 +286,12 @@ export default class SearchConsoleView extends ItemView {
     if (Array.isArray(saved.recipes)) {
       this.recipes = saved.recipes.map((raw) => normalizeRecipe(raw)).filter((r): r is Recipe => r !== null);
     }
+    if (Array.isArray(saved.history)) {
+      this.history = saved.history
+        .map((raw) => normalizeHistory(raw))
+        .filter((h): h is SearchHistoryItem => h !== null)
+        .slice(0, HISTORY_LIMIT);
+    }
   }
 
   private async persist(): Promise<void> {
@@ -256,8 +301,41 @@ export default class SearchConsoleView extends ItemView {
       mode: this.mode,
       order: this.order,
       recipes: this.recipes,
+      history: this.history,
     };
     await this.deps.state.set("search-console", payload);
+  }
+
+  private historyKey(item: Pick<SearchHistoryItem, "query" | "scope" | "mode" | "order">): string {
+    return `${item.query.trim().toLowerCase()}::${item.scope}::${item.mode}::${item.order}`;
+  }
+
+  private recordHistoryNow(): void {
+    if (this.historyTimer !== null) {
+      window.clearTimeout(this.historyTimer);
+      this.historyTimer = null;
+    }
+    const query = this.query.trim();
+    if (!query || parseSearchQuery(query).empty) return;
+    const item: SearchHistoryItem = {
+      query,
+      scope: this.searchScope,
+      mode: this.mode,
+      order: this.order,
+      at: Date.now(),
+    };
+    const key = this.historyKey(item);
+    this.history = [item, ...this.history.filter((h) => this.historyKey(h) !== key)].slice(0, HISTORY_LIMIT);
+    void this.persist();
+    this.renderSide();
+  }
+
+  private scheduleHistoryRecord(seq: number): void {
+    if (this.historyTimer !== null) window.clearTimeout(this.historyTimer);
+    this.historyTimer = window.setTimeout(() => {
+      this.historyTimer = null;
+      if (seq === this.seq && this.query.trim()) this.recordHistoryNow();
+    }, 900);
   }
 
   private isMobile(): boolean {
@@ -429,6 +507,7 @@ export default class SearchConsoleView extends ItemView {
     });
     input.addEventListener("blur", () => {
       void this.persist();
+      if (this.query.trim()) this.recordHistoryNow();
     });
     input.addEventListener("keydown", (evt) => {
       if (evt.key === "Enter") {
@@ -436,7 +515,7 @@ export default class SearchConsoleView extends ItemView {
         if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
         this.searchTimer = null;
         void this.persist();
-        void this.runSearch();
+        void this.runSearch().then(() => this.recordHistoryNow());
       } else if (evt.key === "Escape" && input.value) {
         evt.preventDefault();
         evt.stopPropagation();
@@ -466,7 +545,7 @@ export default class SearchConsoleView extends ItemView {
 
     const main = body.createDiv({ cls: "wb-sc__main" });
     this.summaryEl = main.createDiv({ cls: "wb-sc__summary" });
-    this.resultsEl = main.createDiv({ cls: "wb-sc__results" });
+    this.resultsEl = main.createDiv({ cls: "wb-sc__results", attr: { role: "list" } });
   }
 
   private updateAll(): void {
@@ -574,6 +653,60 @@ export default class SearchConsoleView extends ItemView {
       }
     }
 
+    if (this.history.length > 0) {
+      const historyEl = side.createDiv({ cls: "wb-sc__history" });
+      const histHead = historyEl.createDiv({ cls: "wb-sc__subhead" });
+      histHead.createDiv({ cls: "wb-sc__subhead-title", text: "最近检索" });
+      const clearBtn = histHead.createEl("button", {
+        cls: "wb-sc__link-btn",
+        attr: { type: "button", "aria-label": "清空最近检索", title: "清空最近检索" },
+      });
+      clearBtn.textContent = "清空";
+      clearBtn.addEventListener("click", () => this.clearHistory());
+
+      const histList = historyEl.createDiv({ cls: "wb-sc__history-list" });
+      for (const item of this.history) {
+        const row = histList.createDiv({ cls: "wb-sc__history-row" });
+        const isCurrent =
+          item.query.trim() === this.query.trim() &&
+          item.scope === this.searchScope &&
+          item.mode === this.mode &&
+          item.order === this.order;
+        row.setAttr("data-active", isCurrent ? "true" : "false");
+        const metaParts = [formatRelativeTime(item.at), MODE_LABEL[item.mode]];
+        if (item.order !== "relevance") metaParts.push(ORDER_LABEL[item.order]);
+        if (item.scope === "folder") metaParts.push("当前目录");
+        const main = row.createEl("button", {
+          cls: "wb-sc__history-main",
+          attr: {
+            type: "button",
+            "aria-label": `再次检索 ${item.query}`,
+            title: `${item.query}\n${metaParts.join(" · ")}`,
+          },
+        });
+        const hIco = main.createSpan({ cls: "wb-sc__history-ico" });
+        setIcon(hIco, "clock");
+        const hText = main.createSpan({ cls: "wb-sc__history-text" });
+        hText.createSpan({ cls: "wb-sc__history-query", text: item.query });
+        hText.createSpan({ cls: "wb-sc__history-meta", text: metaParts.join(" · ") });
+        main.addEventListener("click", () => this.applyHistory(item));
+
+        const saveBtn = row.createEl("button", {
+          cls: "wb-sc__history-save",
+          attr: {
+            type: "button",
+            "aria-label": `将「${item.query}」保存为检索式`,
+            title: "保存为检索式",
+          },
+        });
+        setIcon(saveBtn, "bookmark-plus");
+        saveBtn.addEventListener("click", (evt) => {
+          evt.stopPropagation();
+          this.saveHistoryAsRecipe(item);
+        });
+      }
+    }
+
     const syntax = side.createDiv({ cls: "wb-sc__syntax" });
     const syntaxHead = syntax.createDiv({ cls: "wb-sc__syntax-head" });
     syntaxHead.createDiv({ cls: "wb-sc__syntax-title", text: "语法速查" });
@@ -624,7 +757,48 @@ export default class SearchConsoleView extends ItemView {
     this.updateFilterButton();
     this.renderSide();
     void this.persist();
+    this.recordHistoryNow();
     void this.runSearch();
+  }
+
+  private applyHistory(item: SearchHistoryItem): void {
+    this.query = item.query;
+    this.searchScope = item.scope;
+    this.mode = item.mode;
+    this.order = item.order;
+    this.activeRecipeId = null;
+    this.visible = PAGE_SIZE;
+    if (this.inputEl) this.inputEl.value = item.query;
+    this.updateClearButton();
+    if (this.isMobile()) this.setSideOpen(false);
+    this.updateFilterButton();
+    this.recordHistoryNow();
+    void this.persist();
+    void this.runSearch();
+  }
+
+  private saveHistoryAsRecipe(item: SearchHistoryItem): void {
+    this.query = item.query;
+    this.searchScope = item.scope;
+    this.mode = item.mode;
+    this.order = item.order;
+    this.activeRecipeId = null;
+    this.visible = PAGE_SIZE;
+    if (this.inputEl) this.inputEl.value = item.query;
+    this.updateClearButton();
+    if (this.isMobile()) this.setSideOpen(false);
+    this.updateFilterButton();
+    this.recordHistoryNow();
+    void this.persist();
+    void this.runSearch();
+    this.openSaveBar();
+  }
+
+  private clearHistory(): void {
+    if (this.history.length === 0) return;
+    this.history = [];
+    void this.persist();
+    this.renderSide();
   }
 
   private removeRecipe(recipe: Recipe): void {
@@ -865,6 +1039,10 @@ export default class SearchConsoleView extends ItemView {
     this.loading = false;
     this.errorText = "";
     this.seq++;
+    if (this.historyTimer !== null) {
+      window.clearTimeout(this.historyTimer);
+      this.historyTimer = null;
+    }
     void this.persist();
     this.focusInput();
     this.updateAll();
@@ -984,6 +1162,7 @@ export default class SearchConsoleView extends ItemView {
       this.durationMs = Math.max(1, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started));
       this.loading = false;
       this.updateAll();
+      this.scheduleHistoryRecord(seq);
     } catch (error) {
       if (seq !== this.seq) return;
       this.loading = false;
@@ -1214,7 +1393,7 @@ export default class SearchConsoleView extends ItemView {
 
   private buildHitCard(hit: RankedSearchHit, parent: HTMLElement): HTMLElement {
     const doc = hit.doc;
-    const card = parent.createDiv({ cls: "wb-sc__hit" });
+    const card = parent.createDiv({ cls: "wb-sc__hit", attr: { role: "listitem" } });
 
     const head = card.createDiv({ cls: "wb-sc__hit-head" });
     const titleWrap = head.createDiv({ cls: "wb-sc__hit-titlewrap" });
@@ -1222,7 +1401,17 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__hit-title",
       attr: { type: "button", "aria-label": `打开 ${doc.basename}` },
     });
-    titleBtn.textContent = doc.basename;
+    const titleTerms = this.parsed.terms
+      .filter((term) => !term.negated && (term.field === "any" || term.field === "title"))
+      .map((term) => term.value);
+    if (titleTerms.length > 0) {
+      for (const seg of splitHighlight(doc.basename, titleTerms)) {
+        if (seg.hit) titleBtn.createEl("mark", { cls: "wb-sc__mark", text: seg.text });
+        else titleBtn.createSpan({ text: seg.text });
+      }
+    } else {
+      titleBtn.textContent = doc.basename;
+    }
     const firstLine = hit.snippets.length
       ? hit.snippets[0].line - 1
       : hit.headingHits.length

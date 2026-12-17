@@ -2250,6 +2250,166 @@
   height: var(--wb-ico-12);
 }
 
+/* 最近检索 */
+.wb-sc__history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+  padding-top: var(--wb-sp-3);
+  border-top: var(--wb-hair-1) solid var(--wb-c-line);
+}
+
+.wb-sc__subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-sp-2);
+  margin-bottom: var(--wb-sp-1);
+}
+
+.wb-sc__subhead-title {
+  font-size: var(--wb-fs-12);
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__link-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  height: var(--wb-sp-6);
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-1);
+  background: transparent;
+  color: var(--wb-c-ink-3);
+  font-family: inherit;
+  font-size: var(--wb-fs-11);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__link-btn:hover {
+  background: var(--wb-c-paper);
+  color: var(--wb-c-ink);
+}
+
+.wb-sc__history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+}
+
+.wb-sc__history-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+  min-width: 0;
+  border-radius: var(--wb-r-2);
+}
+
+.wb-sc__history-row:hover {
+  background: var(--wb-c-paper);
+}
+
+.wb-sc__history-row[data-active="true"] {
+  background: var(--wb-c-accent-wash);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-main {
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  cursor: pointer;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-family: inherit;
+  text-align: left;
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-main:hover {
+  color: var(--wb-c-ink);
+}
+
+.wb-sc__history-ico {
+  display: inline-flex;
+  flex: none;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-sc__history-ico svg {
+  width: var(--wb-ico-13);
+  height: var(--wb-ico-13);
+}
+
+.wb-sc__history-row[data-active="true"] .wb-sc__history-ico,
+.wb-sc__history-row[data-active="true"] .wb-sc__history-query {
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-sc__history-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-hair-2);
+  min-width: 0;
+}
+
+.wb-sc__history-query {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wb-fs-12);
+  font-weight: 500;
+  line-height: var(--wb-lh-tight);
+  color: var(--wb-c-ink);
+}
+
+.wb-sc__history-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wb-fs-10);
+  line-height: var(--wb-lh-ui);
+  color: var(--wb-c-ink-3);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-save {
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  cursor: pointer;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wb-sp-7);
+  height: var(--wb-sp-7);
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-r-1);
+  background: transparent;
+  color: var(--wb-c-ink-3);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-save:hover {
+  background: var(--wb-c-accent-wash);
+  color: var(--wb-c-accent-deep);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-save svg {
+  width: var(--wb-ico-13);
+  height: var(--wb-ico-13);
+}
+
 /* 语法速查 */
 .wb-sc__syntax {
   display: flex;
@@ -2417,6 +2577,15 @@
   border: var(--wb-hair-1) solid var(--wb-c-line);
   border-radius: var(--wb-r-2);
   background: var(--wb-c-surface);
+  transition: border-color var(--wb-dur-fast) var(--wb-ease), background var(--wb-dur-fast) var(--wb-ease);
+}
+
+.wb-sc__hit:hover {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 32%, var(--wb-c-line));
+}
+
+.wb-sc__hit-title .wb-sc__mark {
+  padding: 0 1px;
 }
 
 .wb-sc__hit-head {
@@ -2895,6 +3064,12 @@
   [data-wb-view="workbench-changelog-search-console"] .wb-sc__recipe-del {
     width: 36px;
     height: 36px;
+  }
+
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__history-save,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__link-btn {
+    min-width: 36px;
+    min-height: 36px;
   }
 
   [data-wb-view="workbench-changelog-search-console"] .wb-sc__hint {

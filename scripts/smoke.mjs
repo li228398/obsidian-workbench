@@ -2128,6 +2128,8 @@ async function main() {
             await settle(80);
           }
           const recipeRows = root.querySelectorAll(".wb-sc__recipe").length;
+          const historyRows = root.querySelectorAll(".wb-sc__history-row").length;
+          const historySaveBtn = root.querySelector(".wb-sc__history-save");
           const clearBtn = root.querySelector(".wb-sc__clear");
           const clearVisible = !!clearBtn && !clearBtn.hidden;
           clearBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
@@ -2144,10 +2146,11 @@ async function main() {
             typed: true,
             cards,
             saved: recipeRows > 0,
+            history: historyRows > 0 && !!historySaveBtn,
             clearVisible,
             cleared,
             incompleteOk,
-            text: `${summary} ｜ 配方 ${recipeRows} 条 ｜ 清空 ${cleared ? "✅" : "❌"} ｜ 字段前缀提示 ${incompleteOk ? "✅" : "❌"}`.slice(0, 220),
+            text: `${summary} ｜ 配方 ${recipeRows} 条 ｜ 历史 ${historyRows} 条 ｜ 清空 ${cleared ? "✅" : "❌"} ｜ 字段前缀提示 ${incompleteOk ? "✅" : "❌"}`.slice(0, 240),
           };
         } else {
           searchConsoleProbe = { typed: false, cards: 0, saved: false, text: "没找到 .wb-sc__input" };
@@ -2297,6 +2300,9 @@ main()
       }
       if (searchConsoleProbe.typed && !searchConsoleProbe.saved) {
         errors.push("检索台保存检索式后没有出现配方行");
+      }
+      if (searchConsoleProbe.typed && !searchConsoleProbe.history) {
+        errors.push("检索台检索后没有出现最近检索历史或保存按钮");
       }
       if (searchConsoleProbe.typed && !searchConsoleProbe.clearVisible) {
         errors.push("检索台输入关键词后没有出现清空按钮");
