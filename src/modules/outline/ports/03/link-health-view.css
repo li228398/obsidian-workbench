@@ -2257,7 +2257,7 @@ button.hd-mode:not(.clickable-icon):focus-visible { outline: 2px solid var(--p03
     grid-area: title;
     display: flex;
     align-items: center;
-    gap: 0;
+    gap: var(--p03-ds-sp-2);
     min-width: 0;
 }
 .hd-bkeview .hd-bke-selrow .hd-select {
