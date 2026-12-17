@@ -1,0 +1,133 @@
+/* 移动端工具行安全网（P7-2 · 2026-12-17）
+   口径：窄屏（≤640px）下，视图/弹层的工具行与动作行不换行堆叠，改为单行横向滚动；
+   行内按钮/选择器保持触控高度 ≥36 且不被压扁。只覆盖已盘点的工具行类名，不动卡片内部可换行的行。
+   本文件在 src/styles 下，构建顺序排在模块样式之后，同特异性下可覆盖旧规则的 flex-wrap: wrap。 */
+
+@media (max-width: 640px) {
+    .vc-cw-toolbar,
+    .vc-panel-toolbar,
+    .vc-pt-toolbar,
+    .vc-sref-toolbar,
+    .vc-scope-toolbar,
+    .vc-bs-toolbar-row,
+    .vc-search-actions,
+    .vc-search-modetools,
+    .vc-search-btnrow,
+    .vc-search-daterow,
+    .vc-ul-tools,
+    .vc-task-tools,
+    .vc-card-actions,
+    .vc-dpr-actions,
+    .vc-dup-actions,
+    .vc-ul-actions,
+    .vc-ul-meta-row,
+    .vc-hub-head,
+    .vc-home-actrow,
+    .vc-today-recent-head,
+    .vc-usage-row,
+    .hb-browse-toolbar,
+    .hb-flomo-toolbar,
+    .hb-batch-row,
+    .hb-mine-actions,
+    .hb-memory-section-actions,
+    .hb-nav-actions {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .vc-cw-toolbar::-webkit-scrollbar,
+    .vc-panel-toolbar::-webkit-scrollbar,
+    .vc-pt-toolbar::-webkit-scrollbar,
+    .vc-sref-toolbar::-webkit-scrollbar,
+    .vc-scope-toolbar::-webkit-scrollbar,
+    .vc-bs-toolbar-row::-webkit-scrollbar,
+    .vc-search-actions::-webkit-scrollbar,
+    .vc-search-modetools::-webkit-scrollbar,
+    .vc-search-btnrow::-webkit-scrollbar,
+    .vc-search-daterow::-webkit-scrollbar,
+    .vc-ul-tools::-webkit-scrollbar,
+    .vc-task-tools::-webkit-scrollbar,
+    .vc-card-actions::-webkit-scrollbar,
+    .vc-dpr-actions::-webkit-scrollbar,
+    .vc-dup-actions::-webkit-scrollbar,
+    .vc-ul-actions::-webkit-scrollbar,
+    .vc-ul-meta-row::-webkit-scrollbar,
+    .vc-hub-head::-webkit-scrollbar,
+    .vc-home-actrow::-webkit-scrollbar,
+    .vc-today-recent-head::-webkit-scrollbar,
+    .vc-usage-row::-webkit-scrollbar,
+    .hb-browse-toolbar::-webkit-scrollbar,
+    .hb-flomo-toolbar::-webkit-scrollbar,
+    .hb-batch-row::-webkit-scrollbar,
+    .hb-mine-actions::-webkit-scrollbar,
+    .hb-memory-section-actions::-webkit-scrollbar,
+    .hb-nav-actions::-webkit-scrollbar {
+        display: none;
+    }
+
+    :is(
+            .vc-cw-toolbar,
+            .vc-panel-toolbar,
+            .vc-pt-toolbar,
+            .vc-sref-toolbar,
+            .vc-scope-toolbar,
+            .vc-bs-toolbar-row,
+            .vc-search-actions,
+            .vc-search-modetools,
+            .vc-search-btnrow,
+            .vc-search-daterow,
+            .vc-ul-tools,
+            .vc-task-tools,
+            .vc-card-actions,
+            .vc-dpr-actions,
+            .vc-dup-actions,
+            .vc-ul-actions,
+            .vc-hub-head,
+            .vc-home-actrow,
+            .vc-today-recent-head,
+            .vc-usage-row,
+            .hb-browse-toolbar,
+            .hb-flomo-toolbar,
+            .hb-batch-row,
+            .hb-mine-actions,
+            .hb-memory-section-actions,
+            .hb-nav-actions
+        )
+        > button,
+    :is(
+            .vc-cw-toolbar,
+            .vc-panel-toolbar,
+            .vc-pt-toolbar,
+            .vc-sref-toolbar,
+            .vc-scope-toolbar,
+            .vc-bs-toolbar-row,
+            .vc-search-actions,
+            .vc-search-modetools,
+            .vc-search-btnrow,
+            .vc-search-daterow,
+            .vc-ul-tools,
+            .vc-task-tools,
+            .vc-card-actions,
+            .vc-dpr-actions,
+            .vc-dup-actions,
+            .vc-ul-actions,
+            .vc-hub-head,
+            .vc-home-actrow,
+            .vc-today-recent-head,
+            .vc-usage-row,
+            .hb-browse-toolbar,
+            .hb-flomo-toolbar,
+            .hb-batch-row,
+            .hb-mine-actions,
+            .hb-memory-section-actions,
+            .hb-nav-actions
+        )
+        > select {
+        flex: 0 0 auto;
+        min-height: 36px;
+        white-space: nowrap;
+    }
+}
