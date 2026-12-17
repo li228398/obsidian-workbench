@@ -235,6 +235,7 @@ export class TagTreeView extends ItemView {
 	private lastSig: string | null = null;
 	private forceNext = true; // 用户操作路径强制重画，跳过指纹比对
 	private histCache = new Map<string, { t: number; v: SlimHist }>(); // 历史派生字段 TTL 缓存
+	private histFetching = false; // 后台历史拉取进行中（首帧先用缓存渲染，不让 git 子进程阻塞屏）
 	private readonly HIST_TTL = 30000; // 30s：侧栏视图可接受短暂陈旧，换取大幅减少 git 子进程
 
 	// ── 聚焦当前文件模式 ──
@@ -461,23 +462,35 @@ export class TagTreeView extends ItemView {
 				if (c && now - c.t < this.HIST_TTL) histMap.set(p, c.v);
 				else toFetch.push(p);
 			}
-			const CONCURRENCY = 16;
-			for (let i = 0; i < toFetch.length; i += CONCURRENCY) {
-				const slice = toFetch.slice(i, i + CONCURRENCY);
-				const chunk = await Promise.all(
-					slice.map((p) => src.getFileHistory(p).catch(() => null)),
-				);
-				for (let j = 0; j < slice.length; j++) {
-					const h = chunk[j];
-					if (h) {
-						const v = slimFromHistory(h);
-						this.histCache.set(slice[j], { t: now, v });
-						histMap.set(slice[j], v);
+			// 首帧先用缓存渲染：历史拉取移到后台，完成后强制重画一次，避免上百个 git 子进程阻塞标签树首屏
+			if (toFetch.length > 0 && !this.histFetching) {
+				this.histFetching = true;
+				void (async () => {
+					try {
+						const CONCURRENCY = 16;
+						for (let i = 0; i < toFetch.length; i += CONCURRENCY) {
+							if (this.closed) break;
+							const slice = toFetch.slice(i, i + CONCURRENCY);
+							const chunk = await Promise.all(
+								slice.map((p) => src.getFileHistory(p).catch(() => null)),
+							);
+							const ts = Date.now();
+							for (let j = 0; j < slice.length; j++) {
+								const h = chunk[j];
+								if (h) this.histCache.set(slice[j], { t: ts, v: slimFromHistory(h) });
+							}
+							if (i + CONCURRENCY < toFetch.length) {
+								await new Promise((r) => setTimeout(r, 0));
+							}
+						}
+					} finally {
+						this.histFetching = false;
+						if (!this.closed) {
+							this.forceNext = true;
+							this.refresh();
+						}
 					}
-				}
-				if (i + CONCURRENCY < toFetch.length) {
-					await new Promise((r) => setTimeout(r, 0));
-				}
+				})();
 			}
 		}
 
