@@ -281,15 +281,14 @@ export class TagTreeView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.closed = false;
-		// 关键：让 Obsidian 的 ItemView 容器成为「定位 + flex 列」容器，
-		// 我们唯一的子元素 .vc-tag-tree 才能用 flex:1 / absolute:inset:0 真正铺满整个叶子高度。
-		// 否则 containerEl 默认不是 flex 且无确定高度，根容器会被压成内容高度，
-		// 表现为「上半部分空白 / 内容挤在下半部 / 居中」等布局 bug。
-		this.containerEl.style.setProperty("display", "flex");
-		this.containerEl.style.setProperty("flex-direction", "column");
-		this.containerEl.style.setProperty("position", "relative");
-		this.containerEl.style.setProperty("overflow", "hidden");
-		this.rootEl = this.containerEl.createDiv({ cls: "vc-tag-tree" });
+		// 关键：挂到 ItemView.contentEl（.view-content）而不是 containerEl，
+// 与其它视图保持同一挂载口径；同时把 contentEl 设成 flex 列容器让根容器铺满。
+		const host = this.contentEl;
+		host.style.setProperty("display", "flex");
+		host.style.setProperty("flex-direction", "column");
+		host.style.setProperty("position", "relative");
+		host.style.setProperty("overflow", "hidden");
+		this.rootEl = host.createDiv({ cls: "vc-tag-tree" });
 		this.rootEl.createDiv({ cls: "vc-tag-loading", text: "正在统计…" });
 		this.unsub = this.plugin.store.subscribe(() => this.refresh());
 		this.registerEvent(
