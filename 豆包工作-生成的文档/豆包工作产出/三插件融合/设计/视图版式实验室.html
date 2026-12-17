@@ -51,6 +51,7 @@ body[data-season="spring"] { --accent: #4F8A7C; --accent-deep: #3B6B60; --accent
 body[data-season="summer"] { --accent: #6E844F; --accent-deep: #53663A; --accent-wash: #ECF0DF; --bg-art: url("assets/season-summer.jpg"); --bg-art-portrait: url("assets/season-summer-portrait.jpg"); }
 body[data-season="autumn"] { --accent: #A86B36; --accent-deep: #835027; --accent-wash: #F5EBDF; --bg-art: url("assets/season-autumn.jpg"); --bg-art-portrait: url("assets/season-autumn-portrait.jpg"); }
 body[data-season="winter"] { --accent: #5F7FA8; --accent-deep: #43617F; --accent-wash: #E8EEF6; --bg-art: url("assets/season-winter.jpg"); --bg-art-portrait: url("assets/season-winter-portrait.jpg"); }
+body[data-season="daily"] { --accent: #6E7378; --accent-deep: #4E5358; --accent-wash: #ECECEC; --bg-art: url("assets/season-daily.jpg"); --bg-art-portrait: url("assets/season-daily-portrait.jpg"); }
 
 body.theme-dark {
   --bg: #15181B;
@@ -243,7 +244,7 @@ body.grid-on .grid-overlay { display: block; }
 body[data-season="spring"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M152 6c-24 12-42 34-52 62' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M144 12c-10 18-18 38-22 58M126 30c-16 10-28 26-36 44' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cg fill='black'%3E%3Cellipse cx='122' cy='36' rx='3' ry='9' transform='rotate(26 122 36)'/%3E%3Cellipse cx='110' cy='54' rx='3' ry='9' transform='rotate(22 110 54)'/%3E%3Cellipse cx='100' cy='72' rx='3' ry='9' transform='rotate(18 100 72)'/%3E%3Cellipse cx='94' cy='46' rx='3' ry='8' transform='rotate(62 94 46)'/%3E%3Cellipse cx='84' cy='64' rx='3' ry='8' transform='rotate(58 84 64)'/%3E%3C/g%3E%3C/svg%3E"); }
 body[data-season="summer"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Ccircle cx='112' cy='50' r='30' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M112 20v60M82 50h60M91 29c12 10 20 25 21 42M133 29c-12 10-20 25-21 42' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M16 86c18-8 36-8 54 0s36 8 54 0M40 97c14-5 26-5 38 0' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E"); }
 body[data-season="autumn"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cpath d='M34 74C26 50 38 28 62 18c8 24 2 46-16 58-4 3-8 3-12-2z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M42 70c6-18 12-32 18-44' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M100 30c26 4 42 26 38 54-26-2-44-22-38-54z' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M104 36c12 16 22 32 30 44' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E"); }
-body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M14 28c4-4 8-4 11 0M32 18c4-4 7-4 10 0M50 30c3-3 6-3 9 0' stroke-width='1.8'/%3E%3Cpath d='M14 102c2-20 5-34 12-46M26 102c0-16 2-28 9-38M40 104c-1-12 0-22 5-30' stroke-width='1.5'/%3E%3Cpath d='M84 86c12 7 38 7 50-1l-7 10c-11 6-30 6-36-2z' stroke-width='1.8'/%3E%3Cpath d='M104 82h16' stroke-width='2'/%3E%3C/g%3E%3Ccircle cx='112' cy='78' r='3.2' fill='black'/%3E%3Cg fill='black'%3E%3Ccircle cx='132' cy='96' r='1.6'/%3E%3Ccircle cx='64' cy='92' r='1.4'/%3E%3Ccircle cx='146' cy='74' r='1.4'/%3E%3C/g%3E%3C/svg%3E"); }
+body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cg fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M156 8c-26 8-46 24-58 46' stroke-width='1.8'/%3E%3Cpath d='M138 16l-6 16M150 24l-10 14M120 30l-4 16M134 36l-10 12M106 44l-4 14' stroke-width='1.5'/%3E%3Cpath d='M30 98 52 62l10 12 12-18 14 22 8-10 16 30z' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M104 22v20M95 27l18 10M113 27l-18 10' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E"); }
 .b-hero-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .b-title { font-family: var(--font-serif); font-size: 30px; line-height: 1.25; font-weight: 700; letter-spacing: .01em; margin: 4px 0 6px; }
 .b-sub { font-size: 13px; color: var(--ink-2); margin: 0; max-width: 44ch; }
@@ -403,7 +404,7 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
 .art-card img { display: block; width: 100%; height: 64px; object-fit: cover; }
 .art-card b { display: block; padding: 7px 9px 6px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
 .art-card span { display: block; padding: 0 9px 8px; font-size: 10.5px; color: var(--ink-3); line-height: 1.45; }
-.art-strip--portrait { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.art-strip--portrait { grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .art-strip--portrait .art-card img { height: 84px; object-fit: cover; }
 .art-strip--portrait .art-card b { padding: 5px 0 6px; text-align: center; font-size: 10.5px; }
   .lab-top { padding: 10px 16px; }
@@ -459,6 +460,7 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
         <button class="chip" data-season="summer" aria-pressed="false" onclick="setSeason('summer')"><i class="season-dot" style="background:#6E844F"></i>夏</button>
         <button class="chip" data-season="autumn" aria-pressed="false" onclick="setSeason('autumn')"><i class="season-dot" style="background:#A86B36"></i>秋</button>
         <button class="chip" data-season="winter" aria-pressed="true" onclick="setSeason('winter')"><i class="season-dot" style="background:#5F7FA8"></i>冬</button>
+        <button class="chip" data-season="daily" aria-pressed="false" onclick="setSeason('daily')"><i class="season-dot" style="background:#6E7378"></i>日报</button>
       </div>
     </div>
     <div>
@@ -483,12 +485,13 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
       </div>
     </div>
     <div>
-      <div class="rail-title">季节外缘素材 · 只画边缘，中心留白</div>
+      <div class="rail-title">五季外缘素材 · 主母题放在右上 / 底边等可见区</div>
       <div class="art-strip">
         <div class="art-card"><img src="assets/season-spring.jpg" alt="春 · 青绿烟雨"><b>春 · 青绿烟雨</b><span>青灰远山 + 柳枝，右上 / 左下</span></div>
         <div class="art-card"><img src="assets/season-summer.jpg" alt="夏 · 荷叶蜻蜓"><b>夏 · 荷叶</b><span>灰青荷影，顶右 / 底边</span></div>
         <div class="art-card"><img src="assets/season-autumn.jpg" alt="秋 · 欧洲原野"><b>秋 · 欧洲原野</b><span>田野小路、篱笆与枫叶银杏，底边 / 右下</span></div>
-        <div class="art-card"><img src="assets/season-winter.jpg" alt="冬 · 雪江孤舟"><b>冬 · 雪江孤舟</b><span>淡彩水墨，灰蓝/灰白雾江留白，左下乌篷孤舟与雪苇、右上远岸枯树与飞雁</span></div>
+        <div class="art-card"><img src="assets/season-winter.jpg" alt="冬 · 冰原雪松"><b>冬 · 冰原雪松</b><span>灰蓝冰川断崖 + 覆雪松枝从右上入画，左侧雪松剪影，底部冰湖裂纹与驯鹿剪影</span></div>
+        <div class="art-card"><img src="assets/season-daily.jpg" alt="日报 · 中性灰渐层"><b>日报 · 中性灰渐层</b><span>银灰到雾白渐变 + 右上同心圆环刻度 + 底部细排版线，无彩色</span></div>
       </div>
       <div class="rail-title" style="margin-top:14px">手机竖版 · 9:16</div>
       <div class="art-strip art-strip--portrait">
@@ -496,6 +499,7 @@ body[data-season="winter"] { --deco: url("data:image/svg+xml,%3Csvg xmlns='http:
         <div class="art-card"><img src="assets/season-summer-portrait.jpg" alt="夏竖版"><b>夏</b></div>
         <div class="art-card"><img src="assets/season-autumn-portrait.jpg" alt="秋竖版"><b>秋</b></div>
         <div class="art-card"><img src="assets/season-winter-portrait.jpg" alt="冬竖版"><b>冬</b></div>
+        <div class="art-card"><img src="assets/season-daily-portrait.jpg" alt="日报竖版"><b>日报</b></div>
       </div>
     </div>
     <div class="rail-note-block">
