@@ -147,6 +147,8 @@ export class ChannelView extends ItemView {
 	private peekEl: HTMLElement | null = null;
 	/** 主题总览模式：知识地图的领域/关键词结构降级为频道内的分析层。 */
 	private overviewOpen = false;
+	/** 当前频道选中的子主题（来自领域标签第二层），用于在流内二次筛选。 */
+	private activeKeyword: { domainId: string; kw: string } | null = null;
 	/** 本次会话内「稍后」的：channelId → path 集合（落盘只写计划日期）。 */
 	private sessionHidden = new Map<string, Set<string>>();
 
@@ -366,7 +368,19 @@ export class ChannelView extends ItemView {
 	}
 
 	private activeFeed(): DocMeta[] {
-		return this.feeds.get(this.activeId) ?? [];
+		const base = this.feeds.get(this.activeId) ?? [];
+		const ak = this.activeKeyword;
+		if (!ak || ak.domainId !== this.activeId) return base;
+		const derived = this.derived.find((d) => d.def.id === this.activeId);
+		if (!derived) return base;
+		const root = (derived.def.domain?.roots[0] ?? "关键词").toLowerCase();
+		const prefix = `${root}/${derived.def.name}/${ak.kw}`.toLowerCase();
+		return base.filter((m) =>
+			m.tags.some((raw) => {
+				const t = raw.replace(/^#/, "").toLowerCase();
+				return t === prefix || t.startsWith(prefix + "/");
+			}),
+		);
 	}
 
 	private currentBatch(): number {
@@ -438,7 +452,10 @@ export class ChannelView extends ItemView {
 		const domainSmall = this.derived.filter((d) => d.count < DOMAIN_MIN_COUNT);
 
 		this.navSection(nav, "领域 · 自动");
-		for (const d of domainBig) this.navRow(nav, d.def, false);
+		for (const d of domainBig) {
+			this.navRow(nav, d.def, false);
+			this.navKeywords(nav, d);
+		}
 		if (domainSmall.length) {
 			const more = nav.createDiv({ cls: "vc-ch-nav-more" });
 			more.setAttribute("role", "button");
@@ -568,8 +585,52 @@ export class ChannelView extends ItemView {
 		});
 	}
 
+	/** 领域子主题（标签第二层关键词）：把知识地图层级降级成频道左栏的二级导航。 */
+	private navKeywords(nav: HTMLElement, d: DerivedChannel): void {
+		if (!d.keywords.length) return;
+		const rows = d.keywords.slice(0, 3);
+		for (const kw of rows) {
+			const active = this.activeKeyword?.domainId === d.def.id && this.activeKeyword.kw === kw.name;
+			const child = nav.createDiv({ cls: "vc-ch-nav-kw" + (active ? " is-active" : "") });
+			child.setAttribute("role", "button");
+			child.tabIndex = 0;
+			child.dataset.domainId = d.def.id;
+			child.dataset.keyword = kw.name;
+			child.createSpan({ cls: "vc-ch-nav-kw-name", text: kw.name });
+			child.createSpan({ cls: "vc-ch-nav-kw-count", text: String(kw.count) });
+			const pick = (): void => this.selectKeyword(d.def.id, kw.name);
+			child.addEventListener("click", (e) => {
+				e.stopPropagation();
+				pick();
+			});
+			child.addEventListener("keydown", (e) => {
+				if (e.key === "Enter" || e.key === " ") {
+					e.preventDefault();
+					pick();
+				}
+			});
+		}
+		if (d.keywords.length > rows.length) {
+			nav.createDiv({ cls: "vc-ch-nav-kw-more", text: `+${d.keywords.length - rows.length} 个子主题` });
+		}
+	}
+
+	private selectKeyword(domainId: string, kw: string): void {
+		const same = this.activeId === domainId && this.activeKeyword?.domainId === domainId && this.activeKeyword?.kw === kw;
+		if (same) return;
+		this.activeId = domainId;
+		this.activeKeyword = { domainId, kw };
+		this.overviewOpen = false;
+		this.shown = this.currentBatch();
+		this.peekPath = null;
+		this.plugin.settings.channelLastId = domainId;
+		void this.plugin.saveSettings();
+		this.navOpen = false;
+		this.render();
+	}
+
 	private selectChannel(id: string): void {
-		if (id === this.activeId) {
+		if (id === this.activeId && !this.activeKeyword && !this.overviewOpen) {
 			if (this.navOpen) {
 				this.navOpen = false;
 				this.render();
@@ -577,6 +638,7 @@ export class ChannelView extends ItemView {
 			return;
 		}
 		this.activeId = id;
+		this.activeKeyword = null;
 		this.overviewOpen = false;
 		this.shown = this.currentBatch();
 		this.peekPath = null;
@@ -615,6 +677,20 @@ export class ChannelView extends ItemView {
 		if (def) {
 			top.createDiv({ cls: "vc-ch-top-name", text: def.name });
 			top.createDiv({ cls: "vc-ch-top-count", text: channelSubtitle(def, feed.length) });
+			if (this.activeKeyword && this.activeKeyword.domainId === def.id) {
+				const chip = top.createEl("button", {
+					cls: "vc-ch-top-btn vc-ch-kw-chip",
+					attr: { type: "button", title: "清除子主题筛选" },
+				});
+				chip.createSpan({ text: `子主题：${this.activeKeyword.kw}` });
+				const x = chip.createSpan({ cls: "vc-ch-kw-chip-x" });
+				setIcon(x, "x");
+				chip.addEventListener("click", () => {
+					this.activeKeyword = null;
+					this.shown = this.currentBatch();
+					this.render();
+				});
+			}
 			top.createDiv({ cls: "vc-ch-top-fill" });
 			const ovBtn = top.createEl("button", {
 				cls: "vc-ch-top-btn vc-ch-overview-toggle" + (this.overviewOpen ? " is-active" : ""),
