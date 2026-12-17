@@ -2241,9 +2241,22 @@ export class BookshelfView extends ItemView {
 		const header = document.createElement("div");
 		header.className = "vc-bs-readprog-head";
 		header.createSpan({ cls: "vc-bs-readprog-title", text: "阅读完成度" });
-		header.createSpan({
+		const headSide = header.createDiv({ cls: "vc-bs-readprog-headside" });
+		headSide.createSpan({
 			cls: "vc-bs-readprog-val",
 			text: `已读 ${read} / ${total}（${pct(read)}%）`,
+		});
+		// 阅读画像融合：完整统计（效率分/优先级/趋势）仍在原视图，这里只留一个透传入口
+		const profileLink = headSide.createEl("button", {
+			cls: "vc-bs-profile-link",
+			text: "完整画像",
+			attr: { type: "button", title: "打开完整阅读画像" },
+		});
+		profileLink.addEventListener("click", (ev) => {
+			ev.preventDefault();
+			const ws = this.app.workspace as unknown as { getRightLeaf?: (split: boolean) => import("obsidian").WorkspaceLeaf | null };
+			const leaf = ws.getRightLeaf?.(false) ?? this.app.workspace.getLeaf(false);
+			void leaf.setViewState({ type: "vault-changelog-reading-profile", active: true });
 		});
 
 		// 三段堆叠条：未读 | 在读 | 已读（为 0 的段不占位）

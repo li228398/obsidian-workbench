@@ -57,8 +57,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   },
   // `:138`
   { id: "open-bookshelf", name: "更好的仓库：打开仓库书架（整理视图）", view: "vault-changelog-bookshelf" },
-  // `:143`
-  { id: "open-reading-profile", name: "更好的仓库：打开阅读画像", view: "vault-changelog-reading-profile" },
+  // 阅读画像已并入书架（完读度卡内入口），不再占主区导航/命令位
   // `:148`
   {
     id: "open-reading-calendar",
@@ -85,8 +84,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
     name: "更好的仓库：打开 增量导出 · 暂存区 视图",
     view: "vault-changelog-staging",
   },
-  // `:173`
-  { id: "open-capture-inbox", name: "更好的仓库：打开收件箱（待分流）", view: "vault-changelog-capture-inbox" },
+  // 收件箱已并进全局中枢入口（自动归档/分流规则），不再占主区导航/命令位
   // `:178`
   {
     id: "open-task-center",

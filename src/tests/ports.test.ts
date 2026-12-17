@@ -202,6 +202,12 @@ const PATCHED = new Set([
   // (ToolbarCustomizeModal)，因合一统一设置是声明式表单、不支持拖拽命令列表；
   // 去 ShowProgress、emoji/盲文图标换 Obsidian 线性图标，命令读写口径不变（state 桶）。
   "03/editor-toolbar-settings-ui.ts",
+  // 深度融合（2026-12-17）：频道内容区新增「主题总览」模式，把知识地图的领域/关键词结构降级为频道分析层。
+  "01/views/channel-view.ts",
+  // 深度融合（2026-12-17）：DerivedChannel 增加领域下关键词分布，供频道「主题总览」使用。
+  "01/core/channel-model.ts",
+  "01/views/bookshelf-view.ts",
+  "01/views/task-center-view.ts",
 ]);
 
 /**

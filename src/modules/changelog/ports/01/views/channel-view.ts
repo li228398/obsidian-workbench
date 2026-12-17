@@ -145,6 +145,8 @@ export class ChannelView extends ItemView {
 	/** 预览区 Markdown 渲染组件（切条目先 unload，避免旧组件的代码块监听残留） */
 	private peekComp: Component | null = null;
 	private peekEl: HTMLElement | null = null;
+	/** 主题总览模式：知识地图的领域/关键词结构降级为频道内的分析层。 */
+	private overviewOpen = false;
 	/** 本次会话内「稍后」的：channelId → path 集合（落盘只写计划日期）。 */
 	private sessionHidden = new Map<string, Set<string>>();
 
@@ -483,6 +485,43 @@ export class ChannelView extends ItemView {
 		}
 	}
 
+	private renderThemeOverview(flow: HTMLElement): void {
+		const wrap = flow.createDiv({ cls: "vc-ch-ov" });
+		const domains = [...this.derived].sort((a, b) => b.count - a.count || a.def.name.localeCompare(b.def.name, "zh"));
+		if (domains.length === 0) {
+			wrap.createDiv({
+				cls: "vc-ch-nav-hint",
+				text: "还没有领域标签（关键词/<领域>/<子主题>）；给笔记打上关键词标签后，这里会生成主题总览。",
+			});
+			return;
+		}
+		for (const d of domains) {
+			const card = wrap.createEl("button", {
+				cls: "vc-ch-ov-card" + (d.def.id === this.activeId ? " is-active" : ""),
+				attr: { type: "button", title: `进入「${d.def.name}」频道` },
+			});
+			const head = card.createDiv({ cls: "vc-ch-ov-head" });
+			head.createSpan({ cls: "vc-ch-ov-name", text: d.def.name });
+			head.createSpan({ cls: "vc-ch-ov-count", text: `${d.count} 篇` });
+			const roots = d.def.domain?.roots ?? [];
+			if (roots.length) {
+				card.createDiv({ cls: "vc-ch-ov-roots", text: roots.map((r) => `${r}/${d.def.name}`).join(" · ") });
+			}
+			if (d.keywords.length) {
+				const kws = card.createDiv({ cls: "vc-ch-ov-kws" });
+				for (const kw of d.keywords.slice(0, 8)) {
+					kws.createSpan({ cls: "vc-ch-ov-kw", text: `${kw.name} ${kw.count}` });
+				}
+				if (d.keywords.length > 8) {
+					kws.createSpan({ cls: "vc-ch-ov-more", text: `+${d.keywords.length - 8}` });
+				}
+			} else {
+				card.createDiv({ cls: "vc-ch-ov-roots", text: "暂无子主题（可加 关键词/领域/子主题 标签）" });
+			}
+			card.addEventListener("click", () => this.selectChannel(d.def.id));
+		}
+	}
+
 	private navSection(nav: HTMLElement, title: string): void {
 		nav.createDiv({ cls: "vc-ch-nav-group", text: title });
 	}
@@ -538,6 +577,7 @@ export class ChannelView extends ItemView {
 			return;
 		}
 		this.activeId = id;
+		this.overviewOpen = false;
 		this.shown = this.currentBatch();
 		this.peekPath = null;
 		this.peekSeq++;
@@ -576,6 +616,16 @@ export class ChannelView extends ItemView {
 			top.createDiv({ cls: "vc-ch-top-name", text: def.name });
 			top.createDiv({ cls: "vc-ch-top-count", text: channelSubtitle(def, feed.length) });
 			top.createDiv({ cls: "vc-ch-top-fill" });
+			const ovBtn = top.createEl("button", {
+				cls: "vc-ch-top-btn vc-ch-overview-toggle" + (this.overviewOpen ? " is-active" : ""),
+				attr: { type: "button", "aria-pressed": String(this.overviewOpen), title: "主题总览：领域与关键词分布" },
+			});
+			setIcon(ovBtn, "map");
+			ovBtn.createSpan({ text: "总览" });
+			ovBtn.addEventListener("click", () => {
+				this.overviewOpen = !this.overviewOpen;
+				this.render();
+			});
 			const sortWrap = top.createDiv({ cls: "vc-ch-sort" });
 			// 「书签顺序」只对书签频道有意义：其它频道没有路径序，选了会变成不排序的乱序。
 			const sortOptions = SORT_OPTIONS.filter(
@@ -618,6 +668,10 @@ export class ChannelView extends ItemView {
 		const flow = main.createDiv({ cls: "vc-ch-flow" });
 		if (this.loading) {
 			flow.createDiv({ cls: "vc-ch-loading", text: "正在整理频道…" });
+			return;
+		}
+		if (this.overviewOpen) {
+			this.renderThemeOverview(flow);
 			return;
 		}
 		if (this.error) {

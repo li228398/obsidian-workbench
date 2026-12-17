@@ -14,7 +14,7 @@ import {
 	type DocMeta,
 	type FilterChip,
 } from "./search-filter";
-import { domainOf, kwKey, matchRoot } from "./knowledge-map-build";
+import { domainOf, keywordOf, kwKey, matchRoot } from "./knowledge-map-build";
 
 /** 频道来源：领域派生 / 自由组合 / Obsidian 原生书签。 */
 export type ChannelSource = "domain" | "custom" | "bookmark";
@@ -76,6 +76,8 @@ export interface DerivedChannel {
 	def: ChannelDef;
 	/** 该频道当前命中篇数（= buildFeed 的长度）。 */
 	count: number;
+	/** 领域下第二层关键词分布（知识地图降级为频道「主题总览」的数据源）。 */
+	keywords: Array<{ name: string; count: number }>;
 }
 
 // ── 日期 / 哈希 ─────────────────────────────────────────────────────
@@ -134,6 +136,7 @@ export function deriveDomainChannels(
 		{ name: string; roots: Set<string>; paths: Set<string> }
 	>();
 
+	const kwAgg = new Map<string, Map<string, Set<string>>>();
 	for (const f of files) {
 		// 单篇内先去重（同一篇挂 3 个 `关键词/政治/*` 只算 1 篇）。
 		const seen = new Map<string, { display: string; roots: Set<string> }>();
@@ -148,6 +151,21 @@ export function deriveDomainChannels(
 			}
 			const m = matchRoot(tag, roots as string[] | undefined);
 			if (m) s.roots.add(m.root);
+			const kw = keywordOf(tag, roots as string[] | undefined);
+			if (kw) {
+				let byKw = kwAgg.get(key);
+				if (!byKw) {
+					byKw = new Map<string, Set<string>>();
+					kwAgg.set(key, byKw);
+				}
+				const kwName = kw.trim();
+				let set = byKw.get(kwName);
+				if (!set) {
+					set = new Set<string>();
+					byKw.set(kwName, set);
+				}
+				set.add(f.path);
+			}
 		}
 		for (const [key, s] of seen) {
 			let a = agg.get(key);
@@ -174,8 +192,12 @@ export function deriveDomainChannels(
 			value: `${root}/${a.name}`,
 			or: multiRoot ? true : undefined,
 		}));
+		const keywords = [...(kwAgg.get(key)?.entries() ?? [])]
+			.map(([name, paths]) => ({ name, count: paths.size }))
+			.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh"));
 		out.push({
 			count,
+			keywords,
 			def: {
 				id: `domain:${key}`,
 				name: a.name,
@@ -204,6 +226,7 @@ export function deriveBookmarkChannel(paths: readonly string[]): DerivedChannel 
 	if (!paths.length) return null;
 	return {
 		count: paths.length,
+		keywords: [],
 		def: {
 			id: "bookmark",
 			name: "书签",

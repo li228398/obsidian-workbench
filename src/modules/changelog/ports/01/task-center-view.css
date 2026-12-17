@@ -530,6 +530,10 @@
 .vc-task-groupnote { font-size: var(--p01-vc-fs-xs); font-weight: 400; color: var(--text-faint); }
 .vc-task-grouphead.is-today .vc-task-groupnote { color: var(--interactive-accent); opacity: 0.8; }
 /* 数量胶囊右对齐（margin-left:auto 把后续内容推到最右） */
+.vc-task-group-link { appearance: none; border: 0; background: transparent; box-shadow: none; padding: 2px 6px; margin-left: 6px; cursor: pointer; color: var(--wb-c-accent, var(--text-accent)); font-size: 12px; font-weight: 500; line-height: 1.4; border-radius: var(--wb-r-1, 4px); white-space: nowrap; }
+.vc-task-group-link:hover { color: var(--wb-c-accent-deep, var(--text-accent-hover)); text-decoration: underline; text-underline-offset: 2px; }
+.vc-task-group-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--wb-c-accent, var(--text-accent)) 55%, transparent); outline-offset: 2px; }
+@media (max-width: 640px) { .vc-task-group-link { min-height: 36px; padding: 0 8px; } }
 .vc-task-groupcount {
 	margin-left: auto; flex: 0 0 auto;
 	font-size: var(--p01-vc-fs-2xs); font-weight: 400; color: var(--text-muted);

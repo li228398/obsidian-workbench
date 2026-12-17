@@ -821,3 +821,18 @@ body {
 		padding-top: var(--p01-vc-top-safe) !important;
 	}
 }
+
+/* ── 主题总览模式（深度融合：知识地图领域/关键词结构降级为频道分析层） ── */
+.vc-ch-overview-toggle { display: inline-flex; align-items: center; gap: var(--wb-sp-2, 8px); padding: 0 var(--wb-sp-2, 8px); height: 28px; border-radius: var(--wb-r-chip, 6px); font-size: 12px; color: var(--text-muted); }
+.vc-ch-overview-toggle.is-active { color: var(--wb-c-accent, var(--text-accent)); background: color-mix(in srgb, var(--wb-c-accent, var(--text-accent)) 12%, transparent); }
+.vc-ch-ov { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--wb-sp-3, 12px); padding: var(--wb-sp-2, 8px) 0; align-content: start; }
+.vc-ch-ov-card { appearance: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--wb-sp-2, 8px); text-align: left; padding: var(--wb-sp-3, 12px); border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border)); border-radius: var(--wb-r-2, 8px); background: var(--wb-c-surface); color: inherit; cursor: pointer; min-height: 88px; }
+.vc-ch-ov-card:hover { border-color: color-mix(in srgb, var(--wb-c-accent, var(--text-accent)) 45%, var(--wb-c-line, var(--background-modifier-border))); }
+.vc-ch-ov-card.is-active { border-color: var(--wb-c-accent, var(--text-accent)); }
+.vc-ch-ov-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--wb-sp-2, 8px); }
+.vc-ch-ov-name { font-size: 14px; font-weight: 600; color: var(--text-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-ch-ov-count { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vc-ch-ov-roots { font-size: 11px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-ch-ov-kws { display: flex; flex-wrap: wrap; gap: var(--wb-sp-1, 4px); }
+.vc-ch-ov-kw, .vc-ch-ov-more { display: inline-flex; align-items: center; padding: 0 var(--wb-sp-2, 8px); height: 20px; border-radius: var(--wb-r-pill, 999px); font-size: 11px; background: color-mix(in srgb, var(--wb-c-accent, var(--text-accent)) 10%, transparent); color: var(--text-muted); }
+@media (max-width: 640px) { .vc-ch-ov { grid-template-columns: 1fr; } .vc-ch-ov-card { min-height: 44px; } .vc-ch-overview-toggle { min-height: 36px; } }
