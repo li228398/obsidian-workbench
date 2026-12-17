@@ -149,7 +149,7 @@ export function TagManagementPanel({ app, plugin, blocks, tagColors = {}, isMobi
   return (
     <div className="hb-tag-panel">
       <div className="hb-tag-panel-head">
-        <span className="hb-tag-panel-title">🏷️ 标签治理</span>
+        <span className="hb-tag-panel-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><UiIcon emoji="🏷️" size={17} />标签治理</span>
         <span className="hb-tag-panel-sub">共 {tagStats.length} 个标签</span>
         <button style={btn} onClick={onClose}><UiIcon emoji="✕" size={15} /></button>
       </div>

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { App } from 'obsidian'
 import { HighlightBlock } from '../../types'
 import { ProgressBar } from '../gamification/ProgressBar'
+import { UiIcon } from '../Icons'
 import { getMemoryService } from '../../services/memoryService'
 import {
   getFrontlineService,
@@ -165,7 +166,7 @@ export function FrontlineModal({ plugin, blocks, isMobile = false, onClose }: Fr
     <div className="hb-frontline">
       <div className="hb-frontline__head">
         <div className="hb-frontline__title">
-          <span className="hb-frontline__title-main">🛡️ 今日战线</span>
+          <span className="hb-frontline__title-main" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><UiIcon emoji="🛡️" size={20} />今日战线</span>
           <span className="hb-frontline__title-sub">{todayKey} · 你的知识守护前哨</span>
         </div>
         <div className={'hb-frontline__streak' + (state && state.streak > 0 ? ' is-lit' : '')}>
@@ -178,16 +179,16 @@ export function FrontlineModal({ plugin, blocks, isMobile = false, onClose }: Fr
       <div className="hb-frontline__summary">
         <p className="hb-frontline__summary-text">{summaryText}</p>
         <div className="hb-frontline__chips">
-          <span className="hb-frontline__chip">🆕 今日新增 <b>{todayNew}</b></span>
-          <span className="hb-frontline__chip">🔁 今日互动 <b>{todayInteractions}</b></span>
-          <span className="hb-frontline__chip">📚 待复习 <b>{dueCount}</b></span>
-          <span className="hb-frontline__chip">🧬 人格 <b>{persona.archetype}</b></span>
+          <span className="hb-frontline__chip">今日新增 <b>{todayNew}</b></span>
+          <span className="hb-frontline__chip">今日互动 <b>{todayInteractions}</b></span>
+          <span className="hb-frontline__chip">待复习 <b>{dueCount}</b></span>
+          <span className="hb-frontline__chip">人格 <b>{persona.archetype}</b></span>
         </div>
         <div className="hb-frontline__actions">
-          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.activateFlomoView)}>✍️ 写闪念</button>
-          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.showRandomRoamModal)}>🎲 随机漫游</button>
-          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.showInboxModal)}>📥 收件箱</button>
-          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.showTopographyModal)}>🧬 我的用户画像</button>
+          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.activateFlomoView)}><UiIcon emoji="✍️" size={14} /> 写闪念</button>
+          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.showRandomRoamModal)}><UiIcon emoji="🎲" size={14} /> 随机漫游</button>
+          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.showInboxModal)}><UiIcon emoji="📥" size={14} /> 收件箱</button>
+          <button className="hb-frontline-btn" onClick={() => quickAction(plugin?.showTopographyModal)}><UiIcon emoji="🧬" size={14} /> 我的用户画像</button>
         </div>
       </div>
 

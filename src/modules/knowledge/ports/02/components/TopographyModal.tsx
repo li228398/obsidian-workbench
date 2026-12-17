@@ -213,7 +213,7 @@ export function TopographyModal({ app, plugin, onClose }: Props): JSX.Element {
     <div className="hb-topo-root">
       <header className="hb-topo-header">
         <div>
-          <div className="hb-topo-title">🧬 我的用户画像</div>
+          <div className="hb-topo-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><UiIcon emoji="🧬" size={20} />我的用户画像</div>
           <div className="hb-topo-subtitle">你的摘录长成的自画像</div>
         </div>
         <button className="hb-topo-closeBtn" onClick={() => plugin.closeModal?.()}><UiIcon emoji="✕" size={15} /></button>

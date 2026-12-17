@@ -170,9 +170,9 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               onClick={() => plugin?.showTimeArchiveModal()}
-              style={{ border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: '4px 10px', borderRadius: 6 }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: '4px 10px', borderRadius: 6 }}
             >
-              📖 时光档案
+              <UiIcon emoji="📖" size={14} />时光档案
             </button>
             <button
               onClick={onClose}

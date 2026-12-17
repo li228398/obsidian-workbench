@@ -258,7 +258,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-normal)' }}>🧹 数据维护</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 17, fontWeight: 700, color: 'var(--text-normal)' }}><UiIcon emoji="🧹" size={17} />数据维护</span>
           <button onClick={onClose} style={{ ...btn('ghost'), padding: '4px 10px' }}><UiIcon emoji="✕" size={15} /></button>
         </div>
 

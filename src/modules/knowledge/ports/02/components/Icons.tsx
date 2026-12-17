@@ -576,6 +576,7 @@ export const EMOJI_TO_ICON: Record<string, string> = {
   '🌧️': 'cloud-rain',   '⛅️': 'cloud-sun',   '💖': 'heart',        '🏡': 'house',        '🛒': 'shopping-cart',
   '🪴': 'potted-plant', '🔮': 'crystal-ball', '🏷️': 'tag',          '🏷': 'tag',
   '🧭': 'compass',      '🛡️': 'shield',      '🔒': 'lock',          '🔓': 'unlock',
+  '🧬': 'dna',
   '❤': 'heart',        '💯': 'badge-check',   '🗣': 'message-circle', '🎲': 'dices',
   '⏱': 'timer',        '↩': 'undo-2',         '✏': 'pencil',
   '⛏️': 'pickaxe',      '💎': 'gem',          '🪨': 'file-text',    '🏜️': 'sun',
@@ -754,6 +755,7 @@ const LINE_PATHS: Record<string, string> = {
   'pause': '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   'maximize': '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
   'minus': '<path d="M5 12h14"/>',
+  'dna': '<path d="M5 3c0 5 14 5 14 9s-14 4-14 9"/><path d="M19 3c0 5-14 5-14 9s14 4 14 9"/><path d="M7.5 6.5h9M7.5 17.5h9M6 12h12"/>',
 };
 
 /**
