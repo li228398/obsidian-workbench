@@ -84,6 +84,7 @@ const SLOTS_LIGHT = [
   ['--wb-c-danger', '#b4534b'],
   ['--wb-c-success', '#3f7d59'],
   ['--wb-c-warn', '#B96A31'],
+  ['--wb-c-amber', '#9A6E10'],
   // P4 三模块色卡（2026-12-13 按用户口径修订）
   // 统一暖纸底；三模块色只做「按钮 / 圆点 / 浅底」这种小面积强调，不做大面积染色。
   // 01 暖纸偏米黄、02 高亮偏琥珀、03 大纲偏靛蓝；diff 红绿沿用低饱和 --vc-mark-*，不换。
@@ -101,6 +102,7 @@ const SLOTS_DARK = [
   ['--wb-c-accent-deep', '#B3C9D8'],
   ['--wb-c-accent-wash', '#A2BCCE'],
   ['--wb-c-ice', '#93C2BB'],
+  ['--wb-c-amber', '#D9B45A'],
   // 三模块色卡暗色：同色系提亮，深底上要看得见（与 --wb-c-accent 的处理一致）；暖纸底转深棕纸
   ['--wb-c-paper-warm', '#26221D'],
   ['--wb-mod-changelog', '#D8C08C'],

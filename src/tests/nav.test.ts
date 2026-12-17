@@ -10,7 +10,7 @@ import { NAV, navCoverage, navIndex } from "../core/views/nav.ts";
 test("导航表：51 个旧视图一条不缺（下线视图除外）、无重复、无未知（另允许 workbench- 新视图）", () => {
   const c = navCoverage();
   assert.equal(c.total, 51);
-  assert.equal(c.inNav, 39);
+  assert.equal(c.inNav, 38);
   assert.deepEqual([...c.removed].sort(), [
     "author-summary-view",
     "book-entry-view",
@@ -19,6 +19,7 @@ test("导航表：51 个旧视图一条不缺（下线视图除外）、无重�
     "friend-view",
     "growth-trajectory-view",
     "heading-dup-browser",
+    "heading-word-count",
     "lighthouse-sidebar-view",
     "link-checkup-view",
     "link-health-view",
@@ -76,10 +77,10 @@ test("导航表：每条都有名字、图标、位置", () => {
 
 test("导航索引：按 id 能查到所属模块与分组", () => {
   const index = navIndex();
-  const hit = index.get("heading-word-count");
+  const hit = index.get("outline-board-view");
   assert.equal(hit?.module, "outline");
   assert.equal(hit?.group, "大纲");
-  assert.equal(index.size, 39);
+  assert.equal(index.size, 38);
 });
 
 test("导航表：模块分组数与已知旧目录一致（01 四组 / 03 四组 / 02 六组）", () => {

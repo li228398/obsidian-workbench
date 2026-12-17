@@ -227,6 +227,14 @@ export class FloatingToc extends Component {
     private searchQuery = "";
     /** 「只看空小节」过滤开关（工具条按钮；与搜索可叠加） */
     private onlyEmpty = false;
+    /** 「只看重复标题」过滤开关（2026-12-17，与只看空、搜索可叠加） */
+    private onlyDup = false;
+    /** 本文档内重复标题：行号 → 同名出现次数（≥2 才算重复） */
+    private dupCounts = new Map<number, number>();
+    /** 各节自身字数（不含子节、不含标题行）：行号 → 字数 */
+    private rowWords = new Map<number, number>();
+    /** 标题文字本身为空的标题行号（如「## 」） */
+    private titleEmpty = new Set<number>();
     private emptyBtn: HTMLElement | null = null;
     private destroyed = false;
     /** 当前是否处于阅读视图（决定用 rect 还是光标判当前项） */
@@ -743,7 +751,7 @@ export class FloatingToc extends Component {
         }
         mk("chevrons-down-up", "全部展开 / 全部折叠", () => this.toggleAll());
         mk("files", "在重复大纲浏览器中查看本篇", () => this.openDupBrowser());
-        mk("hash", "打开大纲字数", () => this.openWordCountView());
+        mk("hash", "在大纲看板查看全库字数概览", () => this.openWordCountView());
         const more = mk("more-horizontal", "更多操作…", () => this.openToolsMenu(more), "ftoc-btn-more");
         // 「只看空小节」现在是 ⋯ 里的一项，但过滤开启时仍要有个可见提示 →
         // 让 ⋯ 按钮自己亮起 is-on（toggleOnlyEmpty 会切它）。
@@ -786,6 +794,12 @@ export class FloatingToc extends Component {
                 .setChecked(this.onlyEmpty)
                 .onClick(() => this.toggleOnlyEmpty())
         );
+        menu.addItem((i) =>
+            i.setTitle(this.onlyDup ? "取消「只看重复标题」" : "只看本篇重复的标题")
+                .setIcon("copy")
+                .setChecked(this.onlyDup)
+                .onClick(() => this.toggleOnlyDup())
+        );
         const r = anchor.getBoundingClientRect();
         // 面板贴右边缘：菜单往左收，避免开在屏幕外
         const width = 220;
@@ -824,11 +838,7 @@ export class FloatingToc extends Component {
     /** 「只看空小节」：把过滤落到现有的 is-filtered 通道，不重建 DOM（避免面板收回） */
     private toggleOnlyEmpty(): void {
         this.onlyEmpty = !this.onlyEmpty;
-        this.emptyBtn?.toggleClass("is-on", this.onlyEmpty);
-        this.emptyBtn?.setAttribute(
-            "aria-label",
-            this.onlyEmpty ? "取消「只看空小节」" : "只看没有正文的空小节"
-        );
+        this.syncFilterBtn();
         // 先按折叠状态复位隐藏，再叠加过滤条件（两套 is-hidden 语义不同，不能混序）
         this.syncActiveClasses();
         this.applyFilter();
@@ -837,8 +847,29 @@ export class FloatingToc extends Component {
             for (const n of this.nodes) {
                 if (this.matches(n)) this.itemEls[n.index]?.removeClass("is-collapsed-hidden");
             }
-            if (this.emptyLeaves.size === 0) new Notice("本篇没有空小节", NOTICE_MS.normal);
+            if (this.emptyLeaves.size === 0 && this.titleEmpty.size === 0) new Notice("本篇没有空小节", NOTICE_MS.normal);
         }
+    }
+
+    /** 「只看重复标题」（2026-12-17）：同 toggleOnlyEmpty 同一套过滤通道 */
+    private toggleOnlyDup(): void {
+        this.onlyDup = !this.onlyDup;
+        this.syncFilterBtn();
+        this.syncActiveClasses();
+        this.applyFilter();
+        if (this.onlyDup) {
+            for (const n of this.nodes) {
+                if (this.matches(n)) this.itemEls[n.index]?.removeClass("is-collapsed-hidden");
+            }
+            if (this.dupCounts.size === 0) new Notice("本篇没有重复标题", NOTICE_MS.normal);
+        }
+    }
+
+    /** 任一筛选开启时「⋯」按钮亮起 is-on，并更新无障碍文案 */
+    private syncFilterBtn(): void {
+        const on = this.onlyEmpty || this.onlyDup;
+        this.emptyBtn?.toggleClass("is-on", on);
+        this.emptyBtn?.setAttribute("aria-label", on ? "筛选中（只看空 / 只看重复）：点开可取消" : "更多操作…");
     }
 
     private buildSearch(panel: HTMLElement): void {
@@ -1019,6 +1050,8 @@ export class FloatingToc extends Component {
             this.buildLinePrefix(content, file.path);
             // 占比与空小节都靠前缀和，必须紧跟 buildLinePrefix（childCounts 已在上方算好）
             this.computeSharesAndEmpties();
+            // 每行字数 + 重复标题 + 空标题（2026-12-17，与上面同一份 content，不二次读盘）
+            this.computeRowMeta(content);
             this.times = await this.host.timeTags.readAll(file);
             await this.computeFlags(file, content);
             // 章节评分与治理角标同源（都用这份 content），不再二次读盘
@@ -1262,8 +1295,19 @@ export class FloatingToc extends Component {
             bar.setAttribute("data-line", String(n.line));
             bar.setAttribute("role", "button");
             bar.setAttribute("tabindex", "-1");
+            // 2026-12-17：异常状态直接标在导轨条上（不加宽，圆点/环画在条身内）：
+            // 空标题 = 红点（实心），重复标题 = 琥珀环（空心）；两者同时命中以红点为主。
+            const isEmptyTitle = this.emptyLeaves.has(n.line) || this.titleEmpty.has(n.line);
+            const dupN = this.dupCounts.get(n.line) ?? 0;
+            bar.toggleClass("is-empty-title", isEmptyTitle);
+            bar.toggleClass("is-dup-title", dupN >= 2);
             // 同上：不用 title，避免原生 tooltip 压住正文
-            bar.setAttribute("aria-label", n.text);
+            const flagNote = isEmptyTitle
+                ? "（空标题：标题下没有正文）"
+                : dupN >= 2
+                  ? `（重复标题：本篇同名 ${dupN} 处）`
+                  : "";
+            bar.setAttribute("aria-label", `${n.text}${flagNote}`);
             // ⚠️ 导轨条**不随折叠隐藏**：它是全篇结构导航，折叠只影响列表（2026-10-19）。
 
             // 窄条态下"只有横条能点"，所以横条必须自己可点、可识别：
@@ -1398,6 +1442,40 @@ export class FloatingToc extends Component {
         }
     }
 
+    /**
+     * 每行字数、重复标题、空标题（2026-12-17）。
+     * - 字数复用 computeSectionCounts（与旧「大纲与字数统计」同口径：标题行不计、父子不重复计）；
+     * - 重复只判本文档内同名（normalize 归一化后出现次数 ≥2），不依赖全库索引是否就绪；
+     * - 空标题 = 标题行去掉 # 后为空；空小节仍由 computeSharesAndEmpties 判。
+     * 超大文档（> MAX_SEC_DOC_CHARS）跳过字数，避免卡顿。
+     */
+    private computeRowMeta(content: string): void {
+        this.dupCounts.clear();
+        this.rowWords.clear();
+        this.titleEmpty.clear();
+        for (const n of this.nodes) {
+            if (!n.raw.replace(/^#+/, "").trim()) this.titleEmpty.add(n.line);
+        }
+        const counts = new Map<string, number>();
+        for (const n of this.nodes) {
+            const core = normalize(n.raw);
+            counts.set(core, (counts.get(core) ?? 0) + 1);
+        }
+        for (const n of this.nodes) {
+            const c = counts.get(normalize(n.raw)) ?? 0;
+            if (c >= 2) this.dupCounts.set(n.line, c);
+        }
+        if (content.length > FloatingToc.MAX_SEC_DOC_CHARS) return;
+        try {
+            const lines = content.split("\n");
+            const mode = this.host.settings.wordCountMode === "english" ? "english" : "chinese";
+            const sectionCounts = computeSectionCounts(lines, scanHeadings(lines), mode);
+            for (const it of sectionCounts) this.rowWords.set(it.line, it.selfCount);
+        } catch {
+            /* 字数算不出就不显示字数，不影响大纲本身 */
+        }
+    }
+
     /** 某段区间的可见字符数（trim 后），区间为 [startLine, endLine) */
     private visibleChars(startLine: number, endLine: number): number {
         const pre = this.lineVisPrefix;
@@ -1468,7 +1546,7 @@ export class FloatingToc extends Component {
      * 同时：命中的项若被**祖先折叠**藏住，等于"搜到了却看不见" → 过滤态下临时摘掉那层隐藏。
      */
     private replayFilterAfterRebuild(): void {
-        if (!this.searchQuery && !this.onlyEmpty) return;
+        if (!this.searchQuery && !this.onlyEmpty && !this.onlyDup) return;
         this.applyFilter();
         for (const n of this.nodes) {
             if (this.matches(n)) this.itemEls[n.index]?.removeClass("is-collapsed-hidden");
@@ -1489,7 +1567,7 @@ export class FloatingToc extends Component {
 
         // 名称与「（31%）」放在**同一个文本块**里：百分比必须紧贴名称、长标题换行时也跟着走；
         // 若做成同级 flex 兄弟，.ftoc-text 的 flex:1 会把它一路推到行尾。
-        const isEmpty = this.emptyLeaves.has(n.line);
+        const isEmpty = this.emptyLeaves.has(n.line) || this.titleEmpty.has(n.line);
         const text = row.createDiv({ cls: "ftoc-text" });
         text.createSpan({ cls: "ftoc-text-label", text: n.text });
         // 「空」角标：只改字色在实机上太容易被当成"绿色主题"，补一个 9px 小标签
@@ -1512,6 +1590,16 @@ export class FloatingToc extends Component {
         // ⚠️ 不设 title：原生 tooltip 会弹出一块浮窗压在正文上（用户实测截图里的遮挡）。
         // 无障碍信息改用 aria-label（不产生视觉浮层）。
         text.setAttribute("aria-label", n.text);
+
+        // 本节字数（2026-12-17 并入，原「大纲与字数统计」视图能力）：只显示字数，不显示行数
+        const words = this.rowWords.get(n.line);
+        if (words !== undefined) {
+            row.createDiv({
+                cls: "ftoc-words",
+                text: words.toLocaleString(),
+                attr: { "aria-label": `本节 ${words.toLocaleString()} 字` },
+            });
+        }
 
         // 空小节：没有子节、自身正文也没有一个字 → 字色 + 「空」角标（不加底色）。
         if (isEmpty) {
@@ -1621,6 +1709,16 @@ export class FloatingToc extends Component {
         }
         // 章节分角标：不依赖治理角标开关，flags 为空时也要显示
         this.paintScore(n, flagSlot);
+        // 重复标题角标（2026-12-17）：不依赖治理角标开关 —— 本篇同名 ≥2 就标琥珀色「×N」
+        const dupN = this.dupCounts.get(n.line) ?? 0;
+        if (dupN >= 2) {
+            this.itemEls[n.index]?.addClass("is-dup");
+            flagSlot.createSpan({
+                cls: "ftoc-dup-count",
+                text: `×${dupN}`,
+                attr: { "aria-label": `重复标题：本篇同名 ${dupN} 处` },
+            });
+        }
         const f = this.flags.get(n.line);
         if (!f) return;
         // 文本级标记（用户 2026-10-05：重复大纲光靠 emoji 角标不够醒目）：
@@ -1628,7 +1726,6 @@ export class FloatingToc extends Component {
         // · 全库已收录 = **点状下划线**（有参考价值但不必天天处理，故意做轻，避免"满屏噪音"）
         // 为什么用下划线而不是高亮：底色这个语义槽已被"当前项(is-active)"和 hover 占用，
         // 再叠一层高亮就分不清三者的区别了；下划线是就地标记，不抢底色语义。
-        this.itemEls[n.index]?.toggleClass("is-dup", !!f.dup && !f.collected);
         this.itemEls[n.index]?.toggleClass("is-collected", !!f.collected);
         // 角标一律用 aria-label 而不是 title：原生 tooltip 会弹一块浮窗压住正文
         // 2026-12-05：旗帜全部改走 setIcon（★ 之前被 emoji 正则误判成彩色字符）
@@ -1636,7 +1733,7 @@ export class FloatingToc extends Component {
             const el = flagSlot.createSpan({ cls: `ftoc-flag ${cls}`, attr: { "aria-label": label } });
             setIcon(el, iconName);
         };
-        if (f.dup) flag("ftoc-flag-dup", "copy", "本文档内存在同名标题");
+        if (f.dup && dupN < 2) flag("ftoc-flag-dup", "copy", "本文档内存在同名标题");
         if (f.collected) flag("ftoc-flag-got", "book-marked", "全库已收录过");
         if (f.starred) flag("ftoc-flag-star", "star", "已收藏");
         if (f.readState === "done") flag("ftoc-flag-done", "circle-check", "已读");
@@ -2057,7 +2154,8 @@ export class FloatingToc extends Component {
     }
 
     private matches(n: FtocNode): boolean {
-        if (this.onlyEmpty && !this.emptyLeaves.has(n.line)) return false;
+        if (this.onlyEmpty && !this.emptyLeaves.has(n.line) && !this.titleEmpty.has(n.line)) return false;
+        if (this.onlyDup && (this.dupCounts.get(n.line) ?? 0) < 2) return false;
         if (!this.searchQuery) return true;
         return fuzzyMatch(this.searchQuery, n.text);
     }
@@ -2070,7 +2168,7 @@ export class FloatingToc extends Component {
         }
         this.listHost?.toggleClass(
             "has-filter",
-            visible === 0 && (this.searchQuery.length > 0 || this.onlyEmpty)
+            visible === 0 && (this.searchQuery.length > 0 || this.onlyEmpty || this.onlyDup)
         );
     }
 

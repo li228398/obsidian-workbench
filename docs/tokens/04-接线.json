@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T14:56:11.275Z",
+  "generatedAt": "2026-12-17T15:43:28.037Z",
   "canonical": {
     "space": 12,
     "radius": 8,
@@ -48,8 +48,8 @@
     ]
   ],
   "slots": {
-    "light": 20,
-    "dark": 11
+    "light": 21,
+    "dark": 12
   },
   "contextual": [
     {

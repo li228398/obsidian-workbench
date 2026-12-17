@@ -20,6 +20,8 @@
 import { ItemView, Menu, WorkspaceLeaf, TFile, setIcon } from "obsidian";
 import { domainNameOf, loadDomainRegistry, type RegistryMap } from "./domain-registry";
 import { changelogCachePath } from "../../../../core/paths/changelog-cache.ts";
+import type { WordIndexSnapshot } from "../../../../core/data/word-index.ts";
+import { longestHeadings } from "../../../../core/data/headings.ts";
 import {
     STRUCTURE_LABELS,
     buildBoardStats,
@@ -84,6 +86,8 @@ const BOARD_CARDS: Array<{ key: string; defaultCollapsed: boolean; collapsible: 
     { key: "drill", defaultCollapsed: false, collapsible: true },
     { key: "score", defaultCollapsed: false, collapsible: true },
     { key: "docs", defaultCollapsed: false, collapsible: true },
+    // 2026-12-17：全库字数概览（原独立「大纲字数统计」视图并入，默认折叠，不抢主线）
+    { key: "wordcount", defaultCollapsed: true, collapsible: true },
     { key: "levels", defaultCollapsed: true, collapsible: true },
     { key: "domain", defaultCollapsed: true, collapsible: true },
     { key: "domain-rank", defaultCollapsed: true, collapsible: true },
@@ -135,6 +139,10 @@ export class OutlineBoardView extends ItemView {
     private drill: BoardDrill | null = null;
     /** 近 15 天大纲增量（来自 .repo-dashboard/events.json，读不到就空） */
     private cadence: CadenceEntry[] = [];
+    /** 全库字数快照（原「大纲字数统计」视图的数据，按需懒取） */
+    private wordSnap: WordIndexSnapshot | null = null;
+    private wordLoading = false;
+    private wordFailed = false;
 
     constructor(leaf: WorkspaceLeaf, plugin: any) {
         super(leaf);
@@ -387,6 +395,7 @@ export class OutlineBoardView extends ItemView {
             "domain-rank": stats.domainDetails.length > 0,
             drill: this.drill !== null,
             unscored: stats.unscored > 0,
+            wordcount: true,
             search: true,
         };
         const painters: Record<string, () => void> = {
@@ -418,6 +427,7 @@ export class OutlineBoardView extends ItemView {
             "domain-rank": () => this.renderDomainRankCard(grid, stats),
             drill: () => this.renderDrillCard(grid, headings),
             unscored: () => this.renderUnscoredCard(grid, stats),
+            wordcount: () => this.renderWordCountCard(grid),
             search: () => this.renderSearchCard(grid, headings),
         };
 
@@ -481,6 +491,106 @@ export class OutlineBoardView extends ItemView {
                 onClick: () => this.jumpTo(t.target),
             })),
         });
+    }
+
+    /**
+     * 全库字数概览卡（2026-12-17）：原独立「大纲字数统计」视图（heading-word-count）
+     * 并入看板，数据仍复用装配根那一份 WordIndex（按文件 mtime 缓存），不另建索引。
+     * 内容与原视图一致：四指标 + 按级别表 + 最长十标题。
+     */
+    private renderWordCountCard(parent: HTMLElement): void {
+        const snap = this.wordSnap;
+        const body = this.card(
+            parent,
+            "全库字数概览",
+            snap
+                ? `${snap.summary.files} 篇 · ${snap.summary.words.toLocaleString()} 字 · 只读`
+                : "全库按标题切段统计 · 只读",
+            "wordcount"
+        );
+        if (!snap) {
+            if (this.wordFailed) {
+                body.createDiv({ cls: "hdd-board-wc-empty", text: "字数索引暂不可用，稍后自动刷新。" });
+                return;
+            }
+            body.createDiv({ cls: "hdd-board-wc-empty", text: "正在统计全库字数…" });
+            void this.loadWordSnap();
+            return;
+        }
+        const { summary, rows, reads } = snap;
+        if (!rows.length) {
+            body.createDiv({ cls: "hdd-board-wc-empty", text: "这个库里还没有可统计的标题。" });
+            return;
+        }
+        const statsEl = body.createDiv({ cls: "hdd-board-wc-stats" });
+        const cells: ReadonlyArray<{ label: string; value: string; hint?: string }> = [
+            { label: "文档", value: String(summary.files) },
+            { label: "标题", value: String(summary.headings) },
+            { label: "正文字数", value: summary.words.toLocaleString() },
+            {
+                label: "平均每标题",
+                value: `${Math.round(summary.words / Math.max(1, summary.headings))} 字`,
+                hint: reads ? `本次读盘 ${reads} 个文件` : "全部命中缓存",
+            },
+        ];
+        for (const c of cells) {
+            const cell = statsEl.createDiv({ cls: "hdd-board-wc-cell" });
+            cell.createDiv({ cls: "hdd-board-wc-value", text: c.value });
+            cell.createDiv({ cls: "hdd-board-wc-label", text: c.label });
+            if (c.hint) cell.createDiv({ cls: "hdd-board-wc-hint", text: c.hint });
+        }
+        body.createDiv({ cls: "hdd-board-wc-title", text: "按级别" });
+        const table = body.createEl("table", { cls: "hdd-board-wc-table" });
+        const thead = table.createEl("thead").createEl("tr");
+        for (const label of ["级别", "标题数", "合计字数", "平均字数"]) thead.createEl("th", { text: label });
+        const tbody = table.createEl("tbody");
+        for (const row of summary.byLevel) {
+            const tr = tbody.createEl("tr");
+            tr.createEl("td", { text: `H${row.level}` });
+            tr.createEl("td", { text: row.count.toLocaleString() });
+            tr.createEl("td", { text: row.words.toLocaleString() });
+            tr.createEl("td", { text: row.avg.toLocaleString() });
+        }
+        body.createDiv({ cls: "hdd-board-wc-title", text: "字数最多的十个标题" });
+        const list = body.createEl("ol", { cls: "hdd-board-wc-list" });
+        for (const row of longestHeadings(rows, 10)) {
+            const li = list.createEl("li", { cls: "hdd-board-wc-item" });
+            li.createSpan({ cls: "hdd-board-wc-main", text: row.text });
+            li.createSpan({ cls: "hdd-board-wc-meta", text: `${row.words} 字 · H${row.level} · ${row.file}` });
+        }
+    }
+
+    /** 懒取全库字数快照；拿到后只重绘这一张卡（不整页重建） */
+    private async loadWordSnap(): Promise<void> {
+        if (this.wordLoading || this.wordSnap) return;
+        const wi = this.plugin?.wordIndex as { get?: () => Promise<WordIndexSnapshot> } | undefined;
+        if (!wi || typeof wi.get !== "function") {
+            this.wordFailed = true;
+            this.refreshWordCard();
+            return;
+        }
+        this.wordLoading = true;
+        try {
+            this.wordSnap = await wi.get();
+            this.wordFailed = false;
+        } catch {
+            this.wordFailed = true;
+        } finally {
+            this.wordLoading = false;
+            this.refreshWordCard();
+        }
+    }
+
+    private refreshWordCard(): void {
+        const grid = this.contentEl.querySelector<HTMLElement>(".hdd-board-grid");
+        const old = grid?.querySelector<HTMLElement>('[data-board-key="wordcount"]');
+        if (!grid || !old) return;
+        // 在离屏容器里用同一套 card() 骨架画一张新卡，再原地替换，卡片顺序不跳
+        const tmp = document.createElement("div");
+        this.renderWordCountCard(tmp);
+        const fresh = tmp.firstElementChild as HTMLElement | null;
+        if (fresh) old.replaceWith(fresh);
+        else old.remove();
     }
 
     /** 点数据卡 → 滚到对应模块卡并短暂高亮（不切筛选、不改数据，纯导航） */

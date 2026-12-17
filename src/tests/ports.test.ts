@@ -152,7 +152,6 @@ const RELOCATED_M3_44 = new Set([
   "01/views/changelog-dashboard-view.ts",
   "03/domain-registry.ts",
   "03/book-entry-view.ts",
-  "03/outline-board-view.ts",
 ]);
 
 // 合一适配（不是搬家，是**修合一后才暴露的失效**）：读取方仍然按旧插件 id 找目录，
@@ -218,6 +217,8 @@ const PATCHED = new Set([
   "01/views/calendar-view.ts",
   // 深度融合（2026-12-17）：停留统计白名单改为从导航表派生（覆盖三模块全部视图），off 改用 offref 兼容合一门面。
   "02/core/dwell.ts",
+  // 2026-12-17：原独立「大纲字数统计」视图并入大纲看板——新增「全库字数概览」卡（懒取 plugin.wordIndex）。
+  "03/outline-board-view.ts",
 ]);
 
 /**

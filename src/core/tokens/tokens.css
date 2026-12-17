@@ -88,6 +88,7 @@ body {
   --wb-c-danger: #b4534b;
   --wb-c-success: #3f7d59;
   --wb-c-warn: #B96A31;
+  --wb-c-amber: #9A6E10;
   --wb-c-paper-warm: #FDFCF7;
 }
 
@@ -97,6 +98,7 @@ body.theme-dark {
   --wb-c-accent-deep: #B3C9D8;
   --wb-c-accent-wash: #A2BCCE;
   --wb-c-ice: #93C2BB;
+  --wb-c-amber: #D9B45A;
   --wb-c-paper-warm: #26221D;
   --wb-mod-changelog: #D8C08C;
   --wb-mod-knowledge: #DDA45E;

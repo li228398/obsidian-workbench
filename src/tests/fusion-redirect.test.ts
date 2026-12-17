@@ -40,6 +40,6 @@ test("融合重定向：显式 tab 优先、未收编视图原样返回", () => 
   });
 });
 
-test("融合重定向：清单稳定覆盖 12 个旧视图", () => {
-  assert.equal(fusionRedirectIds().length, 12);
+test("融合重定向：清单稳定覆盖 13 个旧视图", () => {
+  assert.equal(fusionRedirectIds().length, 13);
 });

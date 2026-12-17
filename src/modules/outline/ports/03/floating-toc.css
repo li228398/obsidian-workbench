@@ -481,7 +481,7 @@ opacity: 0.95;
 }
 
 .ftoc-flag-dup {
-color: var(--text-error);
+color: var(--wb-c-amber, #9A6E10);
 }
 
 .ftoc-flag-got {
@@ -861,6 +861,64 @@ background: linear-gradient(90deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%)
 background: linear-gradient(270deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%);
 }
 
+/* 2026-12-17：导轨条异常标记 —— 不增加导轨宽度，圆点/环画在条身内部的内侧端：
+ * 空标题 = 红实心点（--wb-c-danger），重复标题 = 琥珀空心环（--wb-c-amber），两者都有以红点为主。 */
+.ftoc-bar {
+  position: relative;
+}
+.ftoc-bar.is-dup-title,
+.ftoc-bar.is-empty-title {
+  opacity: 0.92;
+}
+.ftoc-bar.is-dup-title::after,
+.ftoc-bar.is-empty-title::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.ftoc-bar.is-dup-title::after {
+  border: 1.5px solid var(--wb-c-amber, #9A6E10);
+  background: transparent;
+}
+.ftoc-bar.is-empty-title::after {
+  background: var(--wb-c-danger, #b4534b);
+}
+.ftoc-root.is-left .ftoc-bar.is-dup-title::after,
+.ftoc-root.is-left .ftoc-bar.is-empty-title::after {
+  left: auto;
+  right: 1px;
+}
+
+/* 行内字数与重复角标（2026-12-17，原「大纲与字数统计」并入）：只显示字数，不显示行数 */
+.ftoc-words {
+  flex: 0 0 auto;
+  margin-left: var(--wb-sp-1, 4px);
+  font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+  font-size: var(--wb-fs-11, 11px);
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-c-ink-3, var(--text-faint));
+  white-space: nowrap;
+}
+.ftoc-dup-count {
+  flex: 0 0 auto;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: var(--wb-fs-10, 10px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  color: var(--wb-c-amber, #9A6E10);
+  background: color-mix(in srgb, var(--wb-c-amber, #9A6E10) 14%, transparent);
+  white-space: nowrap;
+}
+
 .ftoc-panel {
 position: absolute;
     top: 0;
@@ -1011,7 +1069,7 @@ flex: 0 0 auto;
 
 .ftoc-item.is-dup .ftoc-text {
 text-decoration: underline;
-    text-decoration-color: var(--text-error);
+    text-decoration-color: var(--wb-c-amber, #9A6E10);
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
     text-decoration-skip-ink: none;
@@ -1025,7 +1083,7 @@ text-decoration: underline;
 }
 
 .ftoc-item.is-active.is-dup .ftoc-text {
-text-decoration-color: var(--text-error);
+text-decoration-color: var(--wb-c-amber, #9A6E10);
 }
 
 .ftoc-item[data-depth="0"]::after {
@@ -1103,7 +1161,7 @@ margin-left: 1px;
 }
 
 .ftoc-item.is-empty-section .ftoc-text {
-color: var(--color-green, #4caf50);
+color: var(--wb-c-danger, #b4534b);
 }
 
 .ftoc-empty-tag {
@@ -1115,8 +1173,8 @@ flex: 0 0 auto;
     line-height: 1.55;
     font-weight: 600;
     letter-spacing: 0;
-    color: var(--color-green, #4caf50);
-    background: color-mix(in srgb, var(--color-green, #4caf50) 14%, transparent);
+    color: var(--wb-c-danger, #b4534b);
+    background: color-mix(in srgb, var(--wb-c-danger, #b4534b) 14%, transparent);
     white-space: nowrap;
 }
 

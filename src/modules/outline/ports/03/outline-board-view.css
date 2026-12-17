@@ -2014,3 +2014,88 @@ body.theme-dark .hdd-hc {
 @media (hover: none) {
 .hdd-board-card-move { opacity: 1; }
 }
+
+/* ===== 全库字数概览卡（2026-12-17 · 豆包工作 · 原 heading-word-count 视图并入） =====
+ * 四指标 + 按级别表 + 最长十标题；数字走等宽字体，行距按 8px 主步长。 */
+.hdd-board-wc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wb-sp-4);
+    padding: var(--wb-sp-3) 0;
+    border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+}
+.hdd-board-wc-cell {
+    min-width: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-hair-2);
+}
+.hdd-board-wc-value {
+    font-family: var(--wb-f-mono);
+    font-size: var(--wb-fs-18);
+    line-height: var(--wb-lh-tight);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--wb-c-ink);
+}
+.hdd-board-wc-label {
+    font-size: var(--wb-fs-11);
+    color: var(--wb-c-ink-3);
+}
+.hdd-board-wc-hint {
+    font-size: var(--wb-fs-10);
+    color: var(--wb-c-ink-3);
+}
+.hdd-board-wc-title {
+    margin: var(--wb-sp-3) 0 var(--wb-hair-2);
+    font-size: var(--wb-fs-12);
+    font-weight: 600;
+    color: var(--wb-c-ink-2);
+}
+.hdd-board-wc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--wb-fs-12);
+}
+.hdd-board-wc-table th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--wb-c-ink-3);
+    padding: var(--wb-sp-1) var(--wb-sp-2);
+    border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+}
+.hdd-board-wc-table td {
+    padding: var(--wb-sp-1) var(--wb-sp-2);
+    border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+    font-family: var(--wb-f-mono);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-board-wc-list {
+    margin: 0;
+    padding-left: var(--wb-sp-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+}
+.hdd-board-wc-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wb-sp-2);
+    align-items: baseline;
+    font-size: var(--wb-fs-13);
+}
+.hdd-board-wc-main {
+    color: var(--wb-c-ink);
+    overflow-wrap: anywhere;
+}
+.hdd-board-wc-meta {
+    font-family: var(--wb-f-mono);
+    font-size: var(--wb-fs-11);
+    color: var(--wb-c-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+.hdd-board-wc-empty {
+    padding: var(--wb-sp-3) 0;
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-3);
+}

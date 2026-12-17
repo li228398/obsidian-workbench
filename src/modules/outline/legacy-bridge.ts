@@ -158,6 +158,7 @@ export interface LegacyBridgeDeps {
   /** 搬迁件要的 03 服务：由装配根造好注入，桥只转手 */
   readonly services?: {
     readonly headingIndex?: unknown;
+    readonly wordIndex?: unknown;
     readonly bookEntryIgnores?: unknown;
     readonly bookmarkStore?: unknown;
     readonly folderBookStore?: unknown;
@@ -192,6 +193,8 @@ export interface LegacyBridge {
   /** 搬迁件问 plugin.app.vault.adapter 时拿到的是窄口子；体检要的那套读取面走 appPort */
   readonly app?: LegacyAppPort;
   readonly headingIndex?: unknown;
+  /** 全库字数索引：大纲看板「全库字数概览」卡读 plugin.wordIndex */
+  readonly wordIndex?: unknown;
   readonly bookEntryIgnores?: unknown;
   /** 收藏库：收藏面板的构造器直接把它存成 this.store，必须真有 */
   readonly bookmarkStore?: unknown;
@@ -332,6 +335,7 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
     settings,
     manifest: { id: PLUGIN_ID },
     ...(services.headingIndex !== undefined ? { headingIndex: services.headingIndex } : {}),
+    ...(services.wordIndex !== undefined ? { wordIndex: services.wordIndex } : {}),
     ...(services.bookEntryIgnores !== undefined ? { bookEntryIgnores: services.bookEntryIgnores } : {}),
     ...(services.bookmarkStore !== undefined ? { bookmarkStore: services.bookmarkStore } : {}),
     ...(services.folderBookStore !== undefined ? { folderBookStore: services.folderBookStore } : {}),

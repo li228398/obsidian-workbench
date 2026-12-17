@@ -297,6 +297,8 @@ export default class WorkbenchPlugin extends Plugin {
             },
           };
         },
+        // 全库字数概览卡（大纲看板内）复用同一份字数索引，不另建
+        wordIndex,
       });
       // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
       await outlineServices.ready();
@@ -487,8 +489,8 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.addCommand({
       id: "workbench-open-word-count",
-      name: "打开：大纲字数",
-      callback: () => void this.openView("heading-word-count"),
+      name: "打开：大纲看板（全库字数概览已并入）",
+      callback: () => void this.openView("outline-board-view"),
     });
 
     this.addCommand({

@@ -168,6 +168,8 @@ export interface FloatingTocHandle {
 export interface OutlineServices {
   /** 标题索引：03 全部视图的共同底料（重复检测、短书籍、看板都从它取标题） */
   readonly headingIndex: HeadingIndex;
+  /** 全库字数索引（可选）：大纲看板的「全库字数概览」卡片复用装配根那一份 */
+  readonly wordIndex?: unknown;
   /** 短书籍的忽略清单（落在插件目录里的旁路文件） */
   readonly bookEntryIgnores: BookEntryIgnoreStore;
   /** 收藏库：收藏面板的 this.store，读写 bookmarks.json */
@@ -215,6 +217,8 @@ export function createOutlineServices(
     startEditorToolbar?: (host: EditorToolbarSettingsHost) => EditorToolbarHandle;
     /** 装配根用真 App 启动悬浮大纲；设置与数据服务由模块经 host 提供 */
     startFloatingToc?: (host: FloatingTocSettingsHost) => FloatingTocHandle;
+    /** 全库字数索引（装配根单例）：只读透传，供大纲看板的字数概览卡使用 */
+    wordIndex?: unknown;
   },
 ): OutlineServices {
   const bookmarkStore = new BookmarkStore(app, manifest);
@@ -280,6 +284,7 @@ export function createOutlineServices(
     ...(startFtoc
       ? { startFloatingToc: (host: FloatingTocSettingsHost) => startFtoc(host) }
       : {}),
+    ...(ui?.wordIndex !== undefined ? { wordIndex: ui.wordIndex } : {}),
   };
 }
 

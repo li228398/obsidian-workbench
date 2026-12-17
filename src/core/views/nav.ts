@@ -90,8 +90,7 @@ export const NAV: readonly NavModule[] = [
         id: "outline",
         label: "大纲",
         views: [
-          { id: "heading-word-count", label: "大纲字数统计", icon: "hash", side: "right", desc: "按标题切段的字数统计。" },
-          { id: "outline-board-view", label: "大纲看板（全库）", icon: "layout-grid", side: "main", desc: "全库标题一屏总览。" },
+          { id: "outline-board-view", label: "大纲看板（全库）", icon: "layout-grid", side: "main", desc: "全库标题一屏总览（含全库字数概览）。" },
         ],
       },
       {
@@ -207,6 +206,8 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "meaningless-link-view",
   "outline-health-center-view",
   "heading-dup-browser",
+  // 2026-12-17：全库字数统计并入大纲看板「全库字数概览」卡，旧视图重定向到大纲看板
+  "heading-word-count",
   "vault-changelog-doc-dup",
   "recycle-bin-view",
   // 2026-12-17 深度融合：高级搜索中心（仓库搜索 + 高亮灯塔两页签）

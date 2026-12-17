@@ -427,7 +427,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         (leaf) =>
           new OutlineBoardView(
             leaf as WorkspaceLeaf,
-            bridge({ services: { headingIndex: services.headingIndex }, adapter: services.adapter }),
+            bridge({ services: { headingIndex: services.headingIndex, wordIndex: services.wordIndex }, adapter: services.adapter }),
           ),
         "大纲看板",
       );
