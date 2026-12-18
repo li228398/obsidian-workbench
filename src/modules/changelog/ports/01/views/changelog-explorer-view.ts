@@ -89,6 +89,8 @@ export class ChangelogExplorerView extends ItemView {
 	// 「预览一级」：已展开行内预览的文件夹路径（不改变下钻基准）。
 	// 口径来自已拍板方案：至多一级面包屑，但能多预览一级（预览封顶 20 条）。
 	private previewPaths = new Set<string>();
+	/** 行内预览带的筛选词（按文件夹路径）。关闭预览即忘；重开同文件夹时仍在会话里保留。 */
+	private peekQueries = new Map<string, string>();
 	private readonly PEEK_CAP = 20;
 	// 「版本信息」就地展开集合（按文件 path）：时钟钮点开才显示基线时间 + ref。
 	// 移动端没有 hover，所以这类次要信息一律用「点开」而不是 tooltip 藏。
@@ -462,6 +464,7 @@ export class ChangelogExplorerView extends ItemView {
 				"vc-tool-iconbtn vc-fold-all-collapse vc-peek-collapse",
 				() => {
 					this.previewPaths.clear();
+					this.peekQueries.clear();
 					this.expandedMeta.clear();
 					this.render();
 				},
@@ -1035,6 +1038,7 @@ export class ChangelogExplorerView extends ItemView {
 		this.drillPath = path ? path.split("/") : [];
 		// 进入后清掉预览：同一批节点已经在列表里，留着预览只会重复两遍
 		this.previewPaths.clear();
+		this.peekQueries.clear();
 		// 整页重建会吞掉焦点 → 下一帧把焦点放到新一层第一行，键盘可继续 ↑↓
 		this.pendingFocusPath = "__first__";
 		this.render();
@@ -1052,8 +1056,10 @@ export class ChangelogExplorerView extends ItemView {
 		dayFilter?: string,
 		pathEvents?: Map<string, ChangelogEventType>,
 	): void {
-		if (this.previewPaths.has(path)) this.previewPaths.delete(path);
-		else this.previewPaths.add(path);
+		if (this.previewPaths.has(path)) {
+			this.previewPaths.delete(path);
+			this.peekQueries.delete(path);
+		} else this.previewPaths.add(path);
 		if (this.treeRerender) {
 			this.treeRerender();
 			return;
@@ -1071,58 +1077,96 @@ export class ChangelogExplorerView extends ItemView {
 	/**
 	 * 行内预览带：把文件夹的直接子项摊在行下面（封顶 20 条，超出给「还有 N 条」）。
 	 * 只列本区间内可见的子项，避免把整库骨架塞进一行。
+	 * 2026-12-18：进入模型下子项多于 6 个时带一个轻量筛选框（按名称过滤，状态存 peekQueries，
+	 * 重开预览仍在）。没有它时封顶 20 条的大文件夹只能「进入」才能找文件，预览本身就少了一半用。
 	 */
 	private appendPeekBand(row: HTMLElement, folder: TreeNode, dayFilter?: string): void {
 		const kids = this.sortChildren(folder).filter((k) => !dayFilter || isDayVisible(k, dayFilter));
 		const band = row.createDiv({ cls: "vc-tree-peek" });
-		for (const k of kids.slice(0, this.PEEK_CAP)) {
-			const r = band.createDiv({ cls: "vc-tree-peek-row" });
-			if (k.file) {
-				const dot = r.createSpan({ cls: "vc-tree-dot", text: k.unchanged ? "·" : statusSymbol(k.file.status) });
-				if (!k.unchanged) dot.style.color = statusColor(k.file.status);
-				r.createSpan({ cls: "vc-tree-peek-name", text: k.name });
-				const a = k.added ?? 0;
-				const rd = k.reduced ?? 0;
-				if (a > 0 || rd > 0) {
-					const d = r.createSpan({ cls: "vc-tree-peek-delta" });
-					if (a > 0) d.createSpan({ cls: "vc-wd-plus", text: `+${fmtCount(a)}` });
-					if (a > 0 && rd > 0) d.createSpan({ cls: "vc-tree-delta-sep", text: " · " });
-					if (rd > 0) d.createSpan({ cls: "vc-wd-minus", text: `-${fmtCount(rd)}` });
-				}
-				r.title = k.path;
-				r.addEventListener("click", (e) => {
-					e.stopPropagation();
-					this.openFileOrHistory(k.path);
-				});
-			} else {
-				setIcon(r.createSpan({ cls: "vc-tree-peek-ico" }), "folder");
-				r.createSpan({ cls: "vc-tree-peek-name", text: k.name });
-				const n = k.agg?.files ?? 0;
-				const total = k.totalFiles;
-				if (n > 0 || (total ?? 0) > 0) {
-					const c = r.createSpan({ cls: "vc-tree-peek-count" });
-					c.createSpan({ cls: "wb-num", text: String(n) });
-					if (total !== undefined) {
-						c.createSpan({ cls: "vc-tree-meta-k", text: "/" });
-						c.createSpan({ cls: "wb-num", text: String(total) });
+		const rowsBox = band.createDiv({ cls: "vc-tree-peek-rows" });
+
+		const drawRows = (rawQuery: string): void => {
+			rowsBox.empty();
+			const q = rawQuery.trim().toLowerCase();
+			const shown = q ? kids.filter((k) => k.name.toLowerCase().includes(q)) : kids;
+			for (const k of shown.slice(0, this.PEEK_CAP)) {
+				const r = rowsBox.createDiv({ cls: "vc-tree-peek-row" });
+				if (k.file) {
+					const dot = r.createSpan({ cls: "vc-tree-dot", text: k.unchanged ? "·" : statusSymbol(k.file.status) });
+					if (!k.unchanged) dot.style.color = statusColor(k.file.status);
+					r.createSpan({ cls: "vc-tree-peek-name", text: k.name });
+					const a = k.added ?? 0;
+					const rd = k.reduced ?? 0;
+					if (a > 0 || rd > 0) {
+						const d = r.createSpan({ cls: "vc-tree-peek-delta" });
+						if (a > 0) d.createSpan({ cls: "vc-wd-plus", text: `+${fmtCount(a)}` });
+						if (a > 0 && rd > 0) d.createSpan({ cls: "vc-tree-delta-sep", text: " · " });
+						if (rd > 0) d.createSpan({ cls: "vc-wd-minus", text: `-${fmtCount(rd)}` });
 					}
+					r.title = k.path;
+					r.addEventListener("click", (e) => {
+						e.stopPropagation();
+						this.openFileOrHistory(k.path);
+					});
+				} else {
+					setIcon(r.createSpan({ cls: "vc-tree-peek-ico" }), "folder");
+					r.createSpan({ cls: "vc-tree-peek-name", text: k.name });
+					const n = k.agg?.files ?? 0;
+					const total = k.totalFiles;
+					if (n > 0 || (total ?? 0) > 0) {
+						const c = r.createSpan({ cls: "vc-tree-peek-count" });
+						c.createSpan({ cls: "wb-num", text: String(n) });
+						if (total !== undefined) {
+							c.createSpan({ cls: "vc-tree-meta-k", text: "/" });
+							c.createSpan({ cls: "wb-num", text: String(total) });
+						}
+					}
+					r.title = `${k.path}（进入）`;
+					r.addEventListener("click", (e) => {
+						e.stopPropagation();
+						this.enterFolder(k.path);
+					});
 				}
-				r.title = `${k.path}（进入）`;
-				r.addEventListener("click", (e) => {
+			}
+			if (shown.length === 0) {
+				rowsBox.createDiv({ cls: "vc-tree-peek-empty", text: `没有名称包含「${rawQuery.trim()}」的项` });
+			} else if (shown.length > this.PEEK_CAP) {
+				const rest = shown.length - this.PEEK_CAP;
+				const more = rowsBox.createDiv({ cls: "vc-tree-peek-more" });
+				more.textContent = `还有 ${rest} 项 · 进入查看`;
+				more.addEventListener("click", (e) => {
 					e.stopPropagation();
-					this.enterFolder(k.path);
+					this.enterFolder(folder.path);
 				});
 			}
-		}
-		if (kids.length > this.PEEK_CAP) {
-			const rest = kids.length - this.PEEK_CAP;
-			const more = band.createDiv({ cls: "vc-tree-peek-more" });
-			more.textContent = `还有 ${rest} 项 · 进入查看`;
-			more.addEventListener("click", (e) => {
+		};
+
+		if (this.enterModel && kids.length > 6) {
+			const filter = band.createDiv({ cls: "vc-tree-peek-filter" });
+			const input = filter.createEl("input", {
+				type: "search",
+				cls: "vc-tree-peek-input",
+				attr: { placeholder: `在「${folder.name}」里找…`, "aria-label": `筛选 ${folder.name} 的预览项` },
+			});
+			input.value = this.peekQueries.get(folder.path) ?? "";
+			input.addEventListener("input", () => {
+				const v = input.value;
+				if (v) this.peekQueries.set(folder.path, v);
+				else this.peekQueries.delete(folder.path);
+				drawRows(v);
+			});
+			input.addEventListener("click", (e) => e.stopPropagation());
+			input.addEventListener("keydown", (e) => {
 				e.stopPropagation();
-				this.enterFolder(folder.path);
+				if (e.key === "Escape") {
+					input.value = "";
+					this.peekQueries.delete(folder.path);
+					drawRows("");
+					input.blur();
+				}
 			});
 		}
+		drawRows(this.peekQueries.get(folder.path) ?? "");
 	}
 
 	/** 下钻层渲染：只渲染当前文件夹的直接子级（一层），量小无需虚拟化。 */
