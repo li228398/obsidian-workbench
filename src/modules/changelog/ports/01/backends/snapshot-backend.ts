@@ -1,7 +1,7 @@
 // SnapshotBackend：本地「类 git」引擎，实现 ChangeSource 接口。
 // 快照即提交、索引即 reflog；不依赖任何外部 git，桌面/移动端通用。
 
-import { App, Notice, Platform, TAbstractFile, TFile, normalizePath } from "obsidian";
+import { App, Notice, Platform, TAbstractFile, TFile, TFolder, normalizePath } from "obsidian";
 import { logWarn } from "../core/log";
 import type {
 	ChangeSource,
@@ -276,6 +276,16 @@ export class SnapshotBackend implements ChangeSource {
 
 	async handleRename(file: TAbstractFile, oldPath: string): Promise<void> {
 		if (this.disposed) return;
+		// 文件夹改名 / 搬家（2026-12-18）：Obsidian 只为**文件夹本身**发一次 rename，
+		// 里面每个文件不会各自收到事件。此前这里只按"单个路径"迁移，于是子文件条目留在旧路径上，
+		// 等它们下次被编辑时新路径没有历史 → 被记成「新增」，旧条目悬空 → 看着像「删除」。
+		// 用户实测反馈就是"我改了个文件夹名，面板里多出一批新增和一批删除"。
+		// 现在按前缀静默迁移：历史/月份索引一起跟过去，**不写 renamed 变动条目**——
+		// 否则一次搬 200 篇的文件夹会刷出 200 条变动，把真正的改动淹掉。
+		if (file instanceof TFolder || !(file instanceof TFile)) {
+			this.migrateFolderRename(oldPath, file.path);
+			return;
+		}
 		const newPath = file.path;
 		const oldEntry = this.index.files[oldPath];
 		// 新路径不被追踪则视为删除旧路径
@@ -332,6 +342,64 @@ export class SnapshotBackend implements ChangeSource {
 	}
 
 	// ==================== 快照记录核心 ====================
+
+	/**
+	 * 文件夹改名 / 搬家：把 `oldPath/` 前缀下的所有条目整体迁到 `newPath/`。
+	 *
+	 * 三条口径：
+	 *  1. 只迁路径，**不写 renamed 变动条目** —— 一次搬 200 篇不该在面板上刷 200 条。
+	 *  2. 仍然被追踪的新路径：`renamedTo` 标记旧键 + 迁移 versions 与月索引里的 path，
+	 *     之后编辑会顺着历史做 diff，而不是当新增。
+	 *  3. 搬到不再追踪的位置（拖进回收站 / 隐藏目录 / 被忽略文件夹）：按删除处理，
+	 *     与单文件被移出追踪范围的既有行为一致。
+	 */
+	private migrateFolderRename(oldPath: string, newPath: string): void {
+		const from = oldPath.replace(/\\/g, "/").replace(/\/$/, "");
+		const to = newPath.replace(/\\/g, "/").replace(/\/$/, "");
+		if (!from || !to || from === to) return;
+		const fromPrefix = `${from}/`;
+		const toPrefix = `${to}/`;
+		const moves: Array<{ from: string; to: string }> = [];
+		for (const path of Object.keys(this.index.files)) {
+			if (!path.startsWith(fromPrefix)) continue;
+			moves.push({ from: path, to: toPrefix + path.slice(fromPrefix.length) });
+		}
+		if (moves.length === 0) return;
+
+		const monthsTouched = new Set<string>();
+		let changed = false;
+		for (const { from: src, to: dst } of moves) {
+			const entry = this.index.files[src];
+			if (!entry) continue;
+			if (!this.shouldTrack(dst)) {
+				// 移出追踪范围：与 handleDelete 同口径，保留历史但标记删除
+				entry.deleted = true;
+				entry.currentStatus = "deleted";
+				this.dirtyPaths.add(src);
+				changed = true;
+				continue;
+			}
+			entry.renamedTo = dst;
+			this.dirtyPaths.add(src);
+			this.index.files[dst] = { ...entry, path: dst, renamedTo: undefined };
+			this.dirtyPaths.add(dst);
+			for (const v of entry.versions) monthsTouched.add(monthOf(v.timestamp));
+			changed = true;
+		}
+		if (!changed) return;
+
+		// 月索引里这些文件的 path 一起改写（只遍历涉及的月份桶）
+		for (const m of monthsTouched) {
+			const bucket = this.index.monthIndex[m];
+			if (!bucket) continue;
+			for (const c of bucket) {
+				if (!c.path.startsWith(fromPrefix)) continue;
+				const dst = toPrefix + c.path.slice(fromPrefix.length);
+				if (this.shouldTrack(dst)) c.path = dst;
+			}
+		}
+		this.scheduleSave();
+	}
 
 	private async recordVersion(
 		path: string,
