@@ -442,14 +442,11 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
     setBusy(true)
     setError('')
     try {
-      // 确保所有来源文档与目标文档都是当前内容
+      // 预览前强制重读所有来源文档，确保展示与待送入内容是最新原文（避免外部编辑后预览失真）
       const sourcePaths = Array.from(new Set(b.items.map((i) => i.sourcePath)))
       for (const p of sourcePaths) {
-        const existed = docsRef.current[p]
-        if (!existed) {
-          const d = await loadDoc(p)
-          if (!d) throw new Error(`读取源文档失败：${p}`)
-        }
+        const d = await loadDoc(p, true)
+        if (!d) throw new Error(`读取源文档失败：${p}`)
       }
       const tf = app.vault.getAbstractFileByPath(b.targetPath)
       if (!(tf instanceof TFile)) throw new Error('目标文档不存在，请重新选择或新建收集册')
@@ -554,8 +551,8 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
       await loadSources()
       await loadTargets()
       if (activePath) await loadDoc(activePath, true)
-      for (const it of basketRef.current.items) {
-        if (!docsRef.current[it.sourcePath]) await loadDoc(it.sourcePath, true)
+      for (const p of new Set(basketRef.current.items.map((it) => it.sourcePath))) {
+        await loadDoc(p, true)
       }
       setMessage('已刷新文档与大纲')
     } finally {
