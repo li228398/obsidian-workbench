@@ -23,7 +23,12 @@ function run(cmd, cmdArgs, options = {}) {
     cwd: process.cwd(),
     stdio: options.stdio ?? "inherit",
     encoding: options.encoding ?? "utf8",
+    // Windows 下直接 spawn npm.cmd 会被 Node 安全策略拒绝，需要 shell 解析。
+    shell: isWin,
   });
+  if (result.error) {
+    console.error(`[git-flow] 无法执行 ${cmd}:`, result.error.message);
+  }
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }
