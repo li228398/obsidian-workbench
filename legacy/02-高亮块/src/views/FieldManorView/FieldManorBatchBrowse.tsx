@@ -480,7 +480,18 @@ export default function FieldManorBatchBrowse({
 
         {list.length > 0 && idx === list.length - 1 && (
           <div className='bb__summary'>
-            <div className='bb__summary-txt'><UiIcon name="sparkles" size={13} /> 本轮结束 · 共 {list.length} 张 · 已处理 {doneOps.size} · 稍后 {skipped.size}</div>
+            {/* 2026-12-18 数字分权：共 / 已处理 / 稍后 三个数字原本连成一句话，
+                现在数字等宽、单位与 「· 已处理」「· 稍后」标签降一档，扫读先看到三个数。 */}
+            <div className='bb__summary-txt'>
+              <UiIcon name="sparkles" size={13} />
+              <span>本轮结束 · 共 </span>
+              <span className='wb-num'>{list.length}</span>
+              <span className='wb-num-unit'>张</span>
+              <span className='bb__summary-k'> · 已处理 </span>
+              <span className='wb-num'>{doneOps.size}</span>
+              <span className='bb__summary-k'> · 稍后 </span>
+              <span className='wb-num'>{skipped.size}</span>
+            </div>
             <div className='bb__summary-ops'>
               {skipped.size > 0 && (
                 <button className='bb-btn bb-btn--primary' onClick={() => { setOnlySkipped(true); setIdx(0) }}><UiIcon name="clock" size={12} /> 继续处理稍后（{skipped.size}）</button>

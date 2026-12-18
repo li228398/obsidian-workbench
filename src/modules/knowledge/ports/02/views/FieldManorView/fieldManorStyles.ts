@@ -587,7 +587,9 @@ export const FIELD_MANOR_CSS = `
 @media (max-width:600px){.field-manor-view-container .bb__swipehint{display:flex}}
 .field-manor-view-container .bb__swipehint{display:none;align-items:center;justify-content:center;gap:6px;font-size:11px;opacity:.55;padding:6px 12px;border-top:1px solid var(--background-modifier-border)}
 .field-manor-view-container .bb__summary{display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-top:1px solid var(--background-modifier-border);background:var(--background-secondary)}
-.field-manor-view-container .bb__summary-txt{font-size:12px;font-weight:700;opacity:.85}
+.field-manor-view-container .bb__summary-txt{font-size:12px;font-weight:700;opacity:.85;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.field-manor-view-container .bb__summary-k{font-weight:400;opacity:.8}
+.field-manor-view-container .bb__summary-txt .wb-num{font-variant-numeric:tabular-nums}
 .field-manor-view-container .bb__summary-ops{display:flex;gap:8px;flex-wrap:wrap}
 
 .field-manor-view-container{--fm-radius:14px;--fm-gap:10px;--fm-paper:color-mix(in srgb,#ece3d0 8%,var(--background-primary));--fm-surface:color-mix(in srgb,#ece3d0 5%,var(--background-primary));--fm-card-bg:var(--fm-paper);--fm-card-border:color-mix(in srgb,var(--background-modifier-border) 72%,#c9b896 28%);--fm-neu-dark:rgba(150,128,92,.28);--fm-neu-light:rgba(255,252,244,.55);--fm-neu:0 3px 9px var(--fm-neu-dark);--fm-neu-hover:0 5px 13px var(--fm-neu-dark);--fm-neu-press:inset 0 2px 6px var(--fm-neu-dark);--fm-field:#bda878;--fm-pasture:#84a892;--fm-workshop:#b08f74;--fm-market:#c0855e;--fm-fishery:#7f9fa4;--fm-barn:#a89a6e;--fm-log:#8a9c78;--fm-serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong",serif;font-family:var(--font-interface);color:var(--text-normal)}
