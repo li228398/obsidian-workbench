@@ -654,7 +654,7 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       ctx.views.register(
         "vault-changelog-task-center",
         (leaf) => new TaskCenterView(leaf as WorkspaceLeaf, host as never),
-        "全局中枢",
+        "任务中枢",
       );
 
       // M3-5：阅读日历。要 `app`（getLeaf().openFile 打开笔记）、`activateView`（跳书架，返回 Promise）、

@@ -94,7 +94,7 @@ export class GovernanceCenterView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return "治理中心";
+		return "体检中心";
 	}
 
 	getIcon(): string {
@@ -111,7 +111,7 @@ export class GovernanceCenterView extends ItemView {
 		const brand = top.createDiv({ cls: "wg-brand" });
 		const iconEl = brand.createSpan({ cls: "wg-brand-icon" });
 		setIcon(iconEl, "shield-check");
-		brand.createSpan({ cls: "wg-brand-label", text: "治理中心" });
+		brand.createSpan({ cls: "wg-brand-label", text: "体检中心" });
 		this.modeSegEl = top.createDiv({ cls: "wg-mode-seg" });
 
 		this.subRowEl = head.createDiv({ cls: "wg-sub-row" });

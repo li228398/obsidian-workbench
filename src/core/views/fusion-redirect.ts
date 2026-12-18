@@ -26,6 +26,8 @@ const REDIRECTS: Readonly<Record<string, FusionRedirect>> = {
 	"lighthouse-sidebar-view": { viewId: "workbench-changelog-advanced-search", tab: "lighthouse" },
 	// 2026-12-17 · 全库字数统计并入大纲看板（原「大纲字数统计」独立视图不再占导航位）
 	"heading-word-count": { viewId: "outline-board-view" },
+	// 2026-12-18 · 知识类「今日工作台」并入任务中枢
+	"highlight-blocks-view": { viewId: "vault-changelog-task-center" },
 };
 
 /** 旧 id → 融合视图与页签；不是被收编的旧视图时原样返回（保留调用方 opts.tab 优先） */

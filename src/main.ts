@@ -380,7 +380,7 @@ export default class WorkbenchPlugin extends Plugin {
             return hit.factory(leaf) as never;
           },
         }),
-      "治理中心",
+      "体检中心",
     );
 
     // 融合 6（2026-12-17）：高级搜索中心 —— 仓库搜索（ai-search）+ 高亮灯塔（lighthouse）两页签合一
@@ -513,7 +513,7 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.addCommand({
       id: "workbench-open-governance",
-      name: "打开：治理中心（质量体检 / 重复治理 / 回收站）",
+      name: "打开：体检中心（质量体检 / 重复治理 / 回收站）",
       callback: () => void this.openView(GOVERNANCE_VIEW_TYPE),
     });
 

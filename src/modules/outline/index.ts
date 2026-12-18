@@ -260,9 +260,9 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         // 热键由用户在新插件按新命令 id 重设；旧插件 id 前缀不同，热键本也不会自动继承。
         if (typeof services.editor.registerCommand === "function") {
           const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string, tab?: string]> = [
-            ["open-duplicate-browser", "打开治理中心 · 重复大纲", "workbench-outline-governance", "dup:headings"],
+            ["open-duplicate-browser", "打开体检中心 · 重复大纲", "workbench-outline-governance", "dup:headings"],
             ["open-books-center", "打开书籍文章中心（书籍大纲 / 作者汇总 / 短书籍）", BOOKS_CENTER_VIEW_TYPE],
-            ["open-task-board", "打开全局中枢（重复标题任务）", "vault-changelog-task-center"],
+            ["open-task-board", "打开任务中枢（重复标题任务）", "vault-changelog-task-center"],
             ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],
             ["open-outline-board", "打开大纲看板（全库评分与分布）", "outline-board-view"],
             // P4-1（2026-12-17）：legacy 03 旧命令 id 的薄补齐——能力与视图都在仓，只差命令名

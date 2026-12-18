@@ -382,8 +382,8 @@ export class TaskCenterView extends ItemView {
 		return TASK_CENTER_VIEW_TYPE;
 	}
 	getDisplayText(): string {
-		// VC-R9：升级为「全局中枢」主标签页（view type / id 不变，只改显示名）
-		return "全局中枢";
+		// VC-R9：升级为「任务中枢」主标签页（view type / id 不变，只改显示名）
+		return "任务中枢";
 	}
 	getIcon(): string {
 		return "check-square";
@@ -579,7 +579,7 @@ export class TaskCenterView extends ItemView {
 
 		const bar = contentEl.createDiv({ cls: "vc-task-bar" });
 		// 标题只留视图名：数字挪到下面一行胶囊，标题不会被拉长，也让首屏一眼看到"今天几件 / 逾期几件"
-		bar.createDiv({ cls: "vc-task-title", text: "任务中心" });
+		bar.createDiv({ cls: "vc-task-title", text: "任务中枢" });
 
 		// 分组模式分段控件（按日期 / 按文件），切换记忆到设置
 		const mode = (this.plugin.settings.taskCenterGroupMode ?? "date") as "date" | "file";

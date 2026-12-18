@@ -90,7 +90,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   // `:178`
   {
     id: "open-task-center",
-    name: "更好的仓库：打开全局中枢（全局待办 + 三插件概览）",
+    name: "更好的仓库：打开任务中枢（全局待办 + 三插件概览）",
     view: "vault-changelog-task-center",
   },
   // `:224`

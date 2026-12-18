@@ -73,7 +73,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-tag-tree", label: "标签树", icon: "tags", side: "left", desc: "按标签层级浏览笔记。" },
           { id: "vault-changelog-incomplete-notes", label: "未完成笔记", icon: "clipboard-list", side: "right", desc: "距目标字数差距、继续创作。" },
           { id: "vault-changelog-staging", label: "增量导出 · 暂存区", icon: "layers", side: "right", desc: "自上次导出以来的增量与一键导出。" },
-          { id: "vault-changelog-task-center", label: "全局中枢", icon: "check-square", side: "main", desc: "全局待办、收件箱分流入口与重复标题待处理，可勾选回写笔记。" },
+          { id: "vault-changelog-task-center", label: "任务中枢", icon: "check-square", side: "main", desc: "全局待办、收件箱分流入口与重复标题待处理，可勾选回写笔记。" },
           { id: "vault-changelog-underlines", label: "文档划线", icon: "underline", side: "right", desc: "当前文档里的划线段落。" },
           // 2026-12-14 用户拍板：卡片工作台默认落点 = 左侧边栏（M3-75 曾裁 main，被此裁决取代）；
           // 旧命令 open-card-workspace 的 side:"left" 显式覆盖与默认一致，不再是特例。
@@ -109,9 +109,9 @@ export const NAV: readonly NavModule[] = [
       },
       {
         id: "governance",
-        label: "治理",
+        label: "体检",
         views: [
-          { id: "workbench-outline-governance", label: "治理中心", icon: "shield-check", side: "main", desc: "质量体检（体检总览 + 链接体检）/ 重复治理（重复大纲 + 重复片段）/ 回收站，三模式合一。" },
+          { id: "workbench-outline-governance", label: "体检中心", icon: "shield-check", side: "main", desc: "质量体检（体检总览 + 链接体检）/ 重复治理（重复大纲 + 重复片段）/ 回收站，三模式合一。" },
         ],
       },
     ],
@@ -124,7 +124,7 @@ export const NAV: readonly NavModule[] = [
         id: "today",
         label: "今日与浏览",
         views: [
-          { id: "highlight-blocks-view", label: "今日工作台", icon: "highlighter", side: "main", desc: "今天该做什么 / 全部模块入口。" },
+          // 2026-12-18：今日工作台并入任务中枢（vault-changelog-task-center）
           { id: "browse-view", label: "浏览", icon: "folder-open", side: "main", desc: "全部高亮块列表。" },
         ],
       },
@@ -213,6 +213,8 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   // 2026-12-17 深度融合：高级搜索中心（仓库搜索 + 高亮灯塔两页签）
   "vault-changelog-ai-search",
   "lighthouse-sidebar-view",
+  // 2026-12-18：知识类「今日工作台」并入任务中枢（全局待办 + 今日该做什么）
+  "highlight-blocks-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */
