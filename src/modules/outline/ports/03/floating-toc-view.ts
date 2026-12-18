@@ -751,7 +751,11 @@ export class FloatingToc extends Component {
         if (s.floatingTocShowSearch) {
             mk("search", "搜索标题（过滤）", () => this.toggleSearch());
         }
-        mk("chevrons-down-up", "全部展开 / 全部折叠", () => this.toggleAll());
+        // 2026-12-18 用户口径：单卡/单条的「收起 ↔ 放下」才合成一颗状态按钮；
+        // 「全部展开 / 全部折叠」是列表子层级的批量动作，必须是两颗语义固定的纯图标钮
+        // （一颗会随状态翻转文案/含义的按钮，用户永远猜不到下次点会发生什么）。
+        mk("chevrons-down-up", "全部展开 · 所有层级", () => this.expandAll(), "ftoc-expand-all");
+        mk("chevrons-up-down", "全部折叠 · 所有层级", () => this.collapseAll(), "ftoc-collapse-all");
         mk("files", "在重复大纲浏览器中查看本篇", () => this.openDupBrowser());
         mk("hash", "在大纲看板查看全库字数概览", () => this.openWordCountView());
         const more = mk("more-horizontal", "更多操作…", () => this.openToolsMenu(more), "ftoc-btn-more");
@@ -2232,6 +2236,26 @@ export class FloatingToc extends Component {
         else for (const n of this.nodes) if (n.hasChildren) this.collapsed.add(collapseKey(n));
         this.persistCollapsed();
         // 与单条折叠同路：就地更新，不重建（理由见 applyCollapseNow 注释）
+        this.applyCollapseNow();
+        this.replayFilterAfterRebuild();
+    }
+
+    /** 全部展开（幂等：已经全展开时不做无用工，也不闪一下）。 */
+    private expandAll(): void {
+        if (this.collapsed.size === 0) return;
+        this.collapsed.clear();
+        this.persistCollapsed();
+        this.applyCollapseNow();
+        this.replayFilterAfterRebuild();
+    }
+
+    /** 全部折叠（幂等：已经全折叠时不重复写状态）。 */
+    private collapseAll(): void {
+        const next = new Set<string>();
+        for (const n of this.nodes) if (n.hasChildren) next.add(collapseKey(n));
+        if (next.size === 0) return;
+        this.collapsed = next;
+        this.persistCollapsed();
         this.applyCollapseNow();
         this.replayFilterAfterRebuild();
     }
