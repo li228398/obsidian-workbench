@@ -296,6 +296,27 @@ export const CARD_SKINS: CardSkin[] = [
     border: '1px solid rgba(90,105,100,0.18)',
     text: '#333a37', muted: '#6f7873', chip: 'rgba(90,110,105,0.10)',
     headerTint: 12, divider: 'rgba(90,105,100,0.26)', blur: 0
+  },
+  // ─────────────── 2026-12-18 新增：琉璃（克制玻璃）/ 夜航（克制深色）───────────────
+  {
+    id: 23, name: '琉璃', family: 'glass', desc: '青白琉璃半透，冷光内敛，克制玻璃质感',
+    bg: 'linear-gradient(150deg, rgba(210,232,238,0.58), rgba(238,244,246,0.46))',
+    shadow: '0 4px 16px rgba(58,110,120,0.18), inset 0 1px 0 rgba(255,255,255,0.62)',
+    shadowHover: '0 8px 22px rgba(58,110,120,0.28)',
+    radius: '12px',
+    border: '1px solid rgba(255,255,255,0.62)',
+    text: '#173a40', muted: '#547a80', chip: 'rgba(23,58,64,0.10)',
+    headerTint: 14, divider: 'rgba(23,58,64,0.14)', blur: 10
+  },
+  {
+    id: 24, name: '夜航', family: 'dark', desc: '深海墨蓝夜航，低饱和暖灯文字，久看不刺眼',
+    bg: 'linear-gradient(160deg,#14202e,#0d1620)',
+    shadow: '0 6px 20px rgba(0,0,0,0.40), inset 0 1px 0 rgba(240,210,160,0.06)',
+    shadowHover: '0 12px 28px rgba(0,0,0,0.50)',
+    radius: '10px',
+    border: '1px solid rgba(214,180,120,0.20)',
+    text: '#e2e0d6', muted: '#9a9a92', chip: 'rgba(214,180,120,0.14)',
+    headerTint: 24, divider: 'rgba(214,180,120,0.20)', blur: 0
   }
 ]
 
@@ -377,7 +398,7 @@ const VIEW_TARGETS = '.highlight-block-card, .hb-sidebar-card'
 const DOC_TARGET = '.callout[data-callout^="highlight-"]'
 
 /**
- * 生成全部 20 个 skin 的 CSS（作用域分离：视图内 / 文档内各一套 body class）。
+ * 生成全部 24 个 skin 的 CSS（作用域分离：视图内 / 文档内各一套 body class）。
  * 只声明变量，不写任何具体属性 —— 具体属性由 styles.css / CalloutStyles 用 var() 消费。
  */
 export function generateSkinsCSS(): string {
