@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback } from 'react'
 import { HighlightBlock, ThemeConfig } from '../../../types'
-import { CARD_SKINS, SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, isDefaultSkin, DEFAULT_SKIN_ID, type SkinFamily } from '../../../core/cardSkins'
+import { getScopedSkins, SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, isDefaultSkin, DEFAULT_SKIN_ID, type SkinFamily } from '../../../core/cardSkins'
 import { countCharacters, getThemeNameIssue } from '../../../utils/helpers'
 import { THEME_PRESET_COLORS } from '../../../constants'
 
@@ -156,7 +156,7 @@ export function ThemeDetailPanel({
           <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>默认（原生）</div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>强制原生，不受全局影响</div>
         </button>
-        {CARD_SKINS.filter(s => templateCategory === null || s.family === templateCategory).map(skin => {
+        {getScopedSkins(scope).filter(s => templateCategory === null || s.family === templateCategory).map(skin => {
           const isSelected = value === skin.id
           return (
             <button key={skin.id} title={skin.desc} onClick={() => onUpdateThemeSkin(selectedTheme, scope, skin.id)} style={{

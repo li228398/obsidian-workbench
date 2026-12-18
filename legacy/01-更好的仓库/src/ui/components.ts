@@ -110,14 +110,14 @@ function subHead(icon: string, text: string): HTMLElement {
  */
 export function fmtCount(n: number): string {
 	const sign = n < 0 ? "-" : "";
-	const abs = Math.abs(n);
-	if (abs < 1000) return sign + String(abs);
+	const abs = Math.abs(Number.isFinite(n) ? n : 0);
+	if (abs < 1000) return sign + String(Math.round(abs));
 	if (abs < 10000) {
-		const v = (abs / 1000).toFixed(2).replace(/\.?0+$/, "");
-		return sign + v + "k";
+		const v = Math.ceil(abs / 10) / 100;
+		return sign + v.toFixed(2).replace(/\.?0+$/, "") + "k";
 	}
-	const v = (abs / 10000).toFixed(2).replace(/\.?0+$/, "");
-	return sign + v + "w";
+	const v = Math.ceil(abs / 100) / 100;
+	return sign + v.toFixed(2).replace(/\.?0+$/, "") + "w";
 }
 
 export interface StatsData {
@@ -1375,8 +1375,7 @@ function fmtInt(n: number): string {
 	return n.toLocaleString("en-US");
 }
 function fmtShort(n: number): string {
-	if (Math.abs(n) >= 10000) return (n / 10000).toFixed(1) + "w";
-	return fmtInt(n);
+	return fmtCount(n);
 }
 
 export function buildWritingProfile(

@@ -468,7 +468,13 @@ export const FileBrowseView = memo(function FileBrowseView({
     return { fileCount: files.length, blockCount, wordCount }
   }, [displayFiles])
 
-  const formatWordCount = (count: number) => count >= 10000 ? `${(count/10000).toFixed(1)}万` : count.toLocaleString()
+  const formatWordCount = (count: number) => {
+    const abs = Math.abs(Number.isFinite(count) ? count : 0)
+    const sign = count < 0 ? '-' : ''
+    if (abs < 1000) return sign + String(Math.round(abs))
+    if (abs < 10000) return sign + (Math.ceil(abs / 10) / 100).toFixed(2).replace(/\.?0+$/, '') + 'k'
+    return sign + (Math.ceil(abs / 100) / 100).toFixed(2).replace(/\.?0+$/, '') + 'w'
+  }
 
   // ====== 主题筛选（仅全部文档模式）======
   // 主题/标签筛选的 state 已上移到组件顶部（themeFilter/selectedTag 的 useState），

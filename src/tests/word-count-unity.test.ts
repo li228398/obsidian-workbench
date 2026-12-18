@@ -83,11 +83,13 @@ test("显示格式行为：short 档去尾零 k/w，full 档千分位", () => {
   assert.equal(fmtWordCount(1000), "1k");
   assert.equal(fmtWordCount(2560), "2.56k");
   assert.equal(fmtWordCount(10000), "1w", "去尾档：1.00w 是旧 bug，必须落 1w");
-  assert.equal(fmtWordCount(12345), "1.23w");
+  assert.equal(fmtWordCount(12345), "1.24w");
   assert.equal(fmtWordCount(10239500), "1023.95w");
-  // formatWordCount 是 02/03 旧调用面的「x 字/万字」档，行为必须保持
-  assert.equal(formatWordCount(12345), "1.2 万字");
-  assert.equal(formatWordCount(0), "");
+  assert.equal(fmtWordCount(1523), "1.53k", "用户口径：1523 → 1.53k");
+  assert.equal(fmtWordCount(1503500), "150.35w", "用户口径：150.35w");
+  // formatWordCount 统一走同一实现（不再有万字/截断第二套口径）
+  assert.equal(formatWordCount(12345), "1.24w");
+  assert.equal(formatWordCount(0), "0");
   // full 档（toLocaleString 千分位）在 01 的 explorer-stats.formatWords 里承载，见 ports 手术件
   assert.equal((12345).toLocaleString("en-US"), "12,345");
 });

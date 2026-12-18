@@ -144,6 +144,7 @@ export function ThemeManagementPanel({
           作用域作用：当某个主题未单独指定风格时，视图内 / 文档内高亮块均应用这里的默认。可一键恢复原生样式。
         </div>
         <SkinPickerSection
+          scope="view"
           label="视图内（默认）"
           hint="高亮块视图 / 侧栏 / 弹窗中的卡片外观"
           value={globalStyle.viewSkinId}
@@ -155,6 +156,7 @@ export function ThemeManagementPanel({
         />
         <div style={{ height: 14 }} />
         <SkinPickerSection
+          scope="doc"
           label="文档内（默认）"
           hint="笔记正文中 callout 卡片的外观"
           value={globalStyle.docSkinId}

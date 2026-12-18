@@ -631,7 +631,7 @@ export class BookEntryView extends ItemView {
 
                 // 副行只说一件事：出处 + 字数（文档模式下组头已是文件名，改说行号）
                 const n = this.countOf(e);
-                const wordsText = n === undefined ? "…" : `${formatWordCount(n) || "0"} 字`;
+                const wordsText = n === undefined ? "…" : formatWordCount(n) || "0";
                 const where =
                     this.groupMode === "date"
                         ? this.basename(e.filePath)

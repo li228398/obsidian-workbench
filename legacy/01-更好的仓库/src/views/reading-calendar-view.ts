@@ -1528,7 +1528,7 @@ export class ReadingCalendarView extends ItemView {
 			"var(--text-normal)",
 			"阅读进度 = 正文「📖 阅读到」标记行的平均值（半自动），没读完也有百分比",
 		);
-		addStat("总字数", `${formatWordCount(sWords)} 字`);
+		addStat("总字数", formatWordCount(sWords));
 
 		// 时间轴：竖线在最左，行内容右移 26px 给圆点留位。
 		// 时分胶囊已改为「行内首行」（见 renderTimelineRow），不再占用竖线左侧 52px → 窄屏可读。
@@ -1879,7 +1879,7 @@ export class ReadingCalendarView extends ItemView {
 		l3.style.setProperty("padding-left", "20px");
 
 		const words = l3.createSpan({ cls: "vc-rc-tl-words" });
-		words.setText(`${formatWordCount(it.words)} 字`);
+		words.setText(formatWordCount(it.words));
 		words.style.setProperty("font-size", "11px", "important");
 		words.style.setProperty("color", "var(--text-faint)", "important");
 		words.style.setProperty("flex-shrink", "0", "important");

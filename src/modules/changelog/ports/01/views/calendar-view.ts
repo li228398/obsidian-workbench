@@ -444,7 +444,7 @@ export class CalendarView extends ItemView {
 		// 折叠开关：折叠＝只留「本周」一行（不是完全隐藏），展开＝整月网格
 		this.actionBtn(
 			actions,
-			this.calendarCollapsed ? "展开" : "收起",
+			this.calendarCollapsed ? "放下" : "收起",
 			this.calendarCollapsed ? "chevron-right" : "chevron-down",
 			() => {
 				this.calendarCollapsed = !this.calendarCollapsed;

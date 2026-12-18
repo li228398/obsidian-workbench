@@ -1,8 +1,10 @@
 import React from 'react'
-import { CARD_SKINS, SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, DEFAULT_SKIN_ID, type SkinFamily } from '../../../core/cardSkins'
+import { CARD_SKINS, getScopedSkins, SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, DEFAULT_SKIN_ID, type SkinFamily } from '../../../core/cardSkins'
 
 /** 单个 skin 选择区（文档内 / 视图内 / 全局默认复用），含分类筛选 + 跟随全局选项。 */
-export function SkinPickerSection({ label, hint, value, setValue, isMobile, category, setCategory, showFollowGlobal = true }: {
+export function SkinPickerSection({ label, hint, value, setValue, isMobile, category, setCategory, showFollowGlobal = true, scope }: {
+  /** 作用域：doc 只展示 2 个口径（原生+摘录），view 展示 3 个（原生+手札+摘录）。 */
+  scope?: 'view' | 'doc'
   label: string
   hint: string
   value: number | null | undefined
@@ -21,6 +23,7 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '10px' }}>
         {hint}
       </div>
+      {!scope && (
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
         <button onClick={() => setCategory(null)} style={{
           padding: '4px 10px', borderRadius: '4px',
@@ -35,6 +38,7 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
           }}>{SKIN_FAMILY_LABELS[family].split(' · ')[0]}</button>
         ))}
       </div>
+      )}
       <div style={{
         display: 'grid',
         gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',
@@ -62,7 +66,7 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
           <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>默认（原生）</div>
           <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>强制原生外观，不受全局影响</div>
         </button>
-        {CARD_SKINS.filter(s => category === null || s.family === category).map(skin => {
+        {(scope ? getScopedSkins(scope) : CARD_SKINS).filter(s => category === null || s.family === category).map(skin => {
           const isSelected = value === skin.id
           return (
             <button key={skin.id} title={skin.desc} onClick={() => setValue(skin.id)} style={{

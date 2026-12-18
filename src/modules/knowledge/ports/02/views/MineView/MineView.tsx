@@ -587,9 +587,17 @@ export function MineView({ app, plugin, onClose }: Props) {
   }, [shown])
 
   const allCollapsed = groups.length > 0 && groups.every(g => collapsed.has(g.filePath))
+  const allExpanded = groups.length > 0 && groups.every(g => !collapsed.has(g.filePath))
 
-  const toggleAllGroups = async () => {
-    const next = allCollapsed ? new Set<string>() : new Set(groups.map(g => g.filePath))
+  /** 列表层级「全部展开」固定语义：只展开，不翻转。 */
+  const expandAllGroups = async () => {
+    const next = new Set<string>()
+    setCollapsed(next)
+    await saveCollapsed(app, plugin.manifest.id, [...next])
+  }
+  /** 列表层级「全部折叠」固定语义：只折叠，不翻转。 */
+  const collapseAllGroups = async () => {
+    const next = new Set<string>(groups.map(g => g.filePath))
     setCollapsed(next)
     await saveCollapsed(app, plugin.manifest.id, [...next])
   }
@@ -615,9 +623,8 @@ export function MineView({ app, plugin, onClose }: Props) {
   /** 移动端首屏只留「↻ 重扫」：全部展开 / 处理记录 / 清空全收进这里 */
   const openMoreMenu = useCallback((e: React.MouseEvent) => {
     const menu = new Menu()
-    menu.addItem(i => i
-      .setTitle(allCollapsed ? '▾ 全部展开' : '▸ 全部收起')
-      .onClick(() => void toggleAllGroups()))
+    menu.addItem(i => i.setTitle('全部展开').onClick(() => void expandAllGroups()))
+    menu.addItem(i => i.setTitle('全部折叠').onClick(() => void collapseAllGroups()))
     menu.addSeparator()
     menu.addItem(i => i.setTitle(`已跳过 ${ignoredCount} 条（可恢复）`).onClick(() => void openProcessed('skipped')))
     menu.addItem(i => i.setTitle(`已摘 ${capturedCount} 条（可恢复）`).onClick(() => void openProcessed('captured')))
@@ -626,7 +633,7 @@ export function MineView({ app, plugin, onClose }: Props) {
       menu.addItem(i => i.setTitle('清空跳过 / 已摘记录').onClick(() => void clearIgnored()))
     }
     menu.showAtPosition({ x: e.clientX, y: e.clientY })
-  }, [allCollapsed, ignoredCount, capturedCount])
+  }, [ignoredCount, capturedCount, groups, collapsed])
 
   /** 筛选按钮上的角标：只看高分 + 已选信号数 */
   const filterCount = signals.size + (highOnly ? 1 : 0)
@@ -653,8 +660,22 @@ export function MineView({ app, plugin, onClose }: Props) {
           className="hb-mine-btn hb-mine-overview-toggle"
           onClick={toggleOverview}
           aria-expanded={!overviewCollapsed}
-          title={overviewCollapsed ? '展开上方概览说明' : '收起上方概览说明，给列表让位'}
-        ><><UiIcon name={overviewCollapsed ? 'chevron-down' : 'chevron-up'} size={13} /> {overviewCollapsed ? '展开概览' : '收起概览'}</></button>
+          title={overviewCollapsed ? '放下上方概览说明' : '收起上方概览说明，给列表让位'}
+        ><><UiIcon name={overviewCollapsed ? 'chevron-down' : 'chevron-up'} size={13} /> {overviewCollapsed ? '放下概览' : '收起概览'}</></button>
+        <button
+          className="hb-mine-btn hb-mine-icon-btn"
+          onClick={() => void expandAllGroups()}
+          title="全部展开 · 分组"
+          aria-label="全部展开"
+          disabled={groups.length === 0 || allExpanded}
+        ><MineIcon name="chevrons-up-down" /></button>
+        <button
+          className="hb-mine-btn hb-mine-icon-btn"
+          onClick={() => void collapseAllGroups()}
+          title="全部折叠 · 分组"
+          aria-label="全部折叠"
+          disabled={groups.length === 0 || allCollapsed}
+        ><MineIcon name="chevrons-down-up" /></button>
         <button className="hb-mine-btn" onClick={() => void run()} disabled={busy}>{busy ? '扫描中…' : <><MineIcon name="refresh-cw" />重扫</>}</button>
         <button
           className="hb-mine-btn hb-mine-more"

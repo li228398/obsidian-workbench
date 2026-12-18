@@ -191,12 +191,12 @@ export function buildHeaderCard(parent: HTMLElement, spec: HeaderCardSpec): Head
 		root.toggleClass("is-collapsed", collapsed);
 		if (!toggleBtn) return;
 		toggleBtn.setAttribute("aria-expanded", String(!collapsed));
-		toggleBtn.title = collapsed ? "展开头部（指标 + 筛选）" : "收起头部，把高度让给列表";
+		toggleBtn.title = collapsed ? "放下头部（恢复指标 + 筛选）" : "收起头部，把高度让给列表";
 		if (toggleIco) {
 			toggleIco.empty(); // ← 先清空：setIcon 只 append 不清旧节点，不 empty 就会叠图标
 			setIcon(toggleIco, collapsed ? "chevrons-down" : "chevrons-up");
 		}
-		toggleLabel?.setText(collapsed ? "展开" : "收起");
+		toggleLabel?.setText(collapsed ? "放下" : "收起");
 	}
 	applyCollapsed(spec.collapsed === true);
 

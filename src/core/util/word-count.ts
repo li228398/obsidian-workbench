@@ -56,15 +56,14 @@ export function countTextWords(text: string): number {
 }
 
 /**
- * 字数的人类可读格式：过万换算成「万字」。
- *
- * 100 万以上不再保留小数（避免"1234.5 万字"这种比原文还长的写法）。
+ * 字数显示唯一口径（2026-12-18 用户统一要求）：
+ *  - 不足 1000：完整数字（如 999 / 0）
+ *  - [1000, 10000)：k 单位，最多两位小数（向上折算，1523 → 1.53k）
+ *  - >= 10000：w 单位，最多两位小数（1503500 → 150.35w）
+ * 尾零去掉，不留 "1.20k" 这类冗余。
  */
 export function formatWordCount(n: number): string {
-	if (!Number.isFinite(n) || n <= 0) return "";
-	if (n < 10000) return `${n} 字`;
-	const w = n / 10000;
-	return `${w >= 100 ? Math.round(w) : w.toFixed(1)} 万字`;
+	return fmtWordCount(n);
 }
 
 // ── 预处理（笔记字数场景唯一口径） ────────────────────────────────
@@ -88,14 +87,14 @@ export function stripFrontmatter(text: string): string {
  */
 export function fmtWordCount(n: number): string {
 	const sign = n < 0 ? "-" : "";
-	const abs = Math.abs(n);
-	if (abs < 1000) return sign + String(abs);
+	const abs = Math.abs(Number.isFinite(n) ? n : 0);
+	if (abs < 1000) return sign + String(Math.round(abs));
 	if (abs < 10000) {
-		const v = (abs / 1000).toFixed(2).replace(/\.?0+$/, "");
-		return sign + v + "k";
+		const v = Math.ceil(abs / 10) / 100;
+		return sign + v.toFixed(2).replace(/\.?0+$/, "") + "k";
 	}
-	const v = (abs / 10000).toFixed(2).replace(/\.?0+$/, "");
-	return sign + v + "w";
+	const v = Math.ceil(abs / 100) / 100;
+	return sign + v.toFixed(2).replace(/\.?0+$/, "") + "w";
 }
 
 // ── 真字数 registry（数据源唯一口子） ────────────────────────────

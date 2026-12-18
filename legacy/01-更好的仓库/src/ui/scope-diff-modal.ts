@@ -15,6 +15,7 @@ import {
 import { FileHistoryModal } from "./file-history-modal";
 import { ModalShell } from "./modal-shell";
 import { buildEmptyState } from "./empty-state";
+import { iconBtn, ICON_EXPAND_ALL, ICON_COLLAPSE_ALL } from "./icon-button";
 import { swallow } from '../core/swallow'
 
 export class ScopeDiffModal extends ModalShell {
@@ -151,17 +152,19 @@ export class ScopeDiffModal extends ModalShell {
 			void this.render();
 		});
 
-		const allCollapsed =
-			dirs.length > 0 && dirs.every((d) => this.collapsedDirs.has(d));
-		const foldBtn = toolbar.createEl("button", {
-			cls: "vc-tool-btn vc-scope-fold",
-			text: allCollapsed ? "全部展开" : "全部折叠",
-		});
-		foldBtn.addEventListener("click", () => {
-			if (allCollapsed) this.collapsedDirs.clear();
-			else this.collapsedDirs = new Set(dirs);
+		const allExpanded = dirs.length > 0 && dirs.every((d) => !this.collapsedDirs.has(d));
+		const allCollapsed = dirs.length === 0 || dirs.every((d) => this.collapsedDirs.has(d));
+		// 列表层级「全部展开 / 全部折叠」：纯图标、固定语义、互不翻转；无意义时置灰
+		const expandBtn = iconBtn(toolbar, ICON_EXPAND_ALL, "全部展开", "vc-scope-fold vc-scope-expand", () => {
+			this.collapsedDirs.clear();
 			void this.render();
 		});
+		expandBtn.disabled = allExpanded;
+		const collapseBtn = iconBtn(toolbar, ICON_COLLAPSE_ALL, "全部折叠", "vc-scope-fold vc-scope-collapse", () => {
+			this.collapsedDirs = new Set(dirs);
+			void this.render();
+		});
+		collapseBtn.disabled = allCollapsed;
 
 		const statusBar = buildStatusFilterBar(this.statuses, (s) => {
 			this.statuses = s;

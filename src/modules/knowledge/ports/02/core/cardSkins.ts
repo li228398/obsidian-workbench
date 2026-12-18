@@ -375,6 +375,21 @@ export const LEGACY_TEMPLATE_MAP: Record<number, number> = {
  */
 export const DEFAULT_SKIN_ID = 0
 
+/**
+ * 主题管理收敛口径（2026-12-18 用户插队要求）：
+ * 可选项按作用域收敛，风格表本身保留（后期再削减）：
+ *  - 文档内：默认（原生） + 25 摘录 = 共 2 个
+ *  - 视图内：默认（原生） + 21 手札 + 25 摘录 = 共 3 个
+ */
+export const DOC_SKIN_IDS: readonly number[] = [25]
+export const VIEW_SKIN_IDS: readonly number[] = [21, 25]
+
+/** 某作用域下允许在主题管理里展示的非默认皮肤（默认「原生」由独立入口固定提供）。 */
+export function getScopedSkins(scope: "doc" | "view") {
+  const ids = scope === "doc" ? DOC_SKIN_IDS : VIEW_SKIN_IDS
+  return CARD_SKINS.filter((s) => ids.includes(s.id))
+}
+
 /** 判断某个值是否为「显式默认（原生）」 */
 export function isDefaultSkin(id: number | null | undefined): boolean {
   return id === DEFAULT_SKIN_ID

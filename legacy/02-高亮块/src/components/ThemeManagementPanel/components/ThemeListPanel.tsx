@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback } from 'react'
 import { HighlightBlock, ThemeConfig } from '../../../types'
-import { CARD_SKINS, SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, type SkinFamily } from '../../../core/cardSkins'
+import { SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, type SkinFamily } from '../../../core/cardSkins'
 import { parsePosStyle } from '../../utils/parsePosStyle'
 import { SkinPickerSection } from './SkinPickerSection'
 import { getThemeNameIssue } from '../../../utils/helpers'
@@ -274,6 +274,7 @@ export function ThemeListPanel({
 
             {/* 卡片风格选择：文档内 / 视图内 分别指定 */}
             <SkinPickerSection
+              scope="doc"
               label="文档内风格"
               hint="只影响 Markdown 笔记正文里的高亮块（callout 卡片），不影响插件视图"
               value={newThemeDocSkin}
@@ -284,6 +285,7 @@ export function ThemeListPanel({
             />
             <div style={{ height: 14 }} />
             <SkinPickerSection
+              scope="view"
               label="视图内风格"
               hint="只影响插件视图 / 侧栏里的卡片列表，不影响笔记正文（留空 = 跟随全局默认）"
               value={newThemeViewSkin}

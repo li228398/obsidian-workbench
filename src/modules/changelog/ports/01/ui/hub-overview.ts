@@ -839,7 +839,7 @@ export function renderHubOverview(parent: HTMLElement, ctx: HubContext): void {
 	const applyExpanded = (next: boolean, persist: boolean): void => {
 		expanded = next;
 		root.toggleClass("is-collapsed", !expanded);
-		toggle.setText(expanded ? "收起" : "展开");
+		toggle.setText(expanded ? "收起" : "放下");
 		toggle.setAttribute("aria-expanded", String(expanded));
 		toggle.title = expanded
 			? "收起中枢概览，把下面的待办露出来"

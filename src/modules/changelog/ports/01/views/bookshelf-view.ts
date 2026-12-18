@@ -1267,7 +1267,7 @@ export class BookshelfView extends ItemView {
 		wrap.appendChild(yearCards);
 		for (const [label, val] of [
 			["本年度已读", String(yearItems.length) + " 篇"],
-			["本年度字数", formatWordCount(yearWords) + " 字"],
+			["本年度字数", formatWordCount(yearWords)],
 		] as Array<[string, string]>) {
 			const cell = document.createElement("div");
 			cell.className = "vc-bs-yearcard";
@@ -1436,7 +1436,7 @@ export class BookshelfView extends ItemView {
 		const parts: string[] = [];
 		const seg = path.split("/");
 		parts.push((seg.length > 1 ? seg[0] : "仓库根目录"));
-		parts.push(`${formatWordCount(item.words)} 字`);
+		parts.push(formatWordCount(item.words));
 		const d = item.dates;
 		if (d.start && d.done) {
 			const days = Math.round(
@@ -2872,7 +2872,7 @@ export class BookshelfView extends ItemView {
 		const when = item.mtime ? fmtDate(new Date(item.mtime).toISOString()) : "";
 		const parts: string[] = [];
 		if (when) parts.push(when);
-		parts.push(`${formatWordCount(item.words)} 字`);
+		parts.push(formatWordCount(item.words));
 		meta.textContent = parts.join(" · ");
 		// 紧凑值可能被误读为精确值 → 精确字数（与日期）留在 title 里，信息不丢。
 		meta.title = (when ? when + " · " : "") + `${item.words} 字（精确）`;
