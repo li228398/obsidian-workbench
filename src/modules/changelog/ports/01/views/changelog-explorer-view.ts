@@ -93,6 +93,9 @@ export class ChangelogExplorerView extends ItemView {
 	// 「版本信息」就地展开集合（按文件 path）：时钟钮点开才显示基线时间 + ref。
 	// 移动端没有 hover，所以这类次要信息一律用「点开」而不是 tooltip 藏。
 	private expandedMeta = new Set<string>();
+	// 进入/返回一层后要还原的键盘焦点：整页重建会吞掉焦点，键盘用户会掉回页首。
+	// 值 = 目标行 data-path；"__first__" 表示聚焦新一层的第一行。
+	private pendingFocusPath: string | null = null;
 	// 虚拟滚动状态：按路径缓存实测行高，仅挂载可视区行
 	private virtualHeights = new Map<string, number>();
 	private virtualMounted = new Map<string, HTMLElement>();
@@ -622,6 +625,7 @@ export class ChangelogExplorerView extends ItemView {
 						? {
 								label: "返回上一级",
 								onClick: () => {
+									this.pendingFocusPath = this.drillPath.join("/");
 									this.drillPath.pop();
 									this.render();
 								},
@@ -973,6 +977,8 @@ export class ChangelogExplorerView extends ItemView {
 	private buildBreadcrumb(body: HTMLElement): void {
 		const bar = body.createDiv({ cls: "vc-crumb" });
 		const jump = (segs: string[]) => {
+			// 返回上层后把焦点还给「刚离开的那一层」那一行，键盘不用重新找位置
+			this.pendingFocusPath = segs.length > 0 ? segs.join("/") : "__first__";
 			this.drillPath = segs;
 			this.render();
 		};
@@ -1029,6 +1035,8 @@ export class ChangelogExplorerView extends ItemView {
 		this.drillPath = path ? path.split("/") : [];
 		// 进入后清掉预览：同一批节点已经在列表里，留着预览只会重复两遍
 		this.previewPaths.clear();
+		// 整页重建会吞掉焦点 → 下一帧把焦点放到新一层第一行，键盘可继续 ↑↓
+		this.pendingFocusPath = "__first__";
 		this.render();
 	}
 
@@ -1129,6 +1137,19 @@ export class ChangelogExplorerView extends ItemView {
 		for (const child of this.sortChildren(node)) {
 			if (dayFilter && !isDayVisible(child, dayFilter)) continue;
 			list.appendChild(this.buildTreeNodeRow(child, dayFilter, pathEvents));
+		}
+		// 进入/返回后的焦点还原（整页重建吞焦点）：把焦点放回指定行或新层第一行。
+		const want = this.pendingFocusPath;
+		this.pendingFocusPath = null;
+		if (want) {
+			requestAnimationFrame(() => {
+				const rows = Array.from(list.querySelectorAll<HTMLElement>(":scope > .vc-tree-row"));
+				if (rows.length === 0) return;
+				const target =
+					want === "__first__" ? rows[0] : rows.find((r) => r.dataset.path === want) ?? rows[0];
+				target.focus({ preventScroll: true });
+				target.scrollIntoView({ block: "nearest" });
+			});
 		}
 	}
 
@@ -1801,7 +1822,9 @@ export class ChangelogExplorerView extends ItemView {
 					if (this.enterModel) {
 						if (this.drillPath.length > 0) {
 							ev.preventDefault();
-							this.drillPath.pop();
+							// 焦点留给「刚离开的这一层」：回到上层后光标落在刚才那个文件夹行上
+							this.pendingFocusPath = this.drillPath.join("/");
+							this.drillPath = this.drillPath.slice(0, -1);
 							this.render();
 						}
 					} else if (isFolder && !collapsedNow) {
