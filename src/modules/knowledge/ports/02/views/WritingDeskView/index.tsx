@@ -3,7 +3,7 @@ import React from 'react'
 import { withShell } from '../../components/ShellHeader'
 import * as ReactDOM from 'react-dom/client'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
-import { WritingDeskView } from './WritingDeskView'
+import { WritingDeskShell, type WritingDeskMode } from './WritingDeskShell'
 import { WRITING_DESK_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
 
 /**
@@ -12,6 +12,8 @@ import { WRITING_DESK_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../ind
 export class WritingDeskViewWrapper extends ItemView {
   private container: HTMLElement | null = null
   private root: ReturnType<typeof ReactDOM.createRoot> | null = null
+  /** 每个叶子页签独立记忆当前模式：整理（默认）｜长文写作 */
+  private mode: WritingDeskMode = 'organize'
 
   constructor(leaf: WorkspaceLeaf, private plugin: IHighlightBlocksPlugin) {
     super(leaf)
@@ -69,10 +71,12 @@ export class WritingDeskViewWrapper extends ItemView {
     if (this.root) {
       this.root.render(withShell(this.plugin,
         <ErrorBoundary fallback="写作台视图加载失败">
-          <WritingDeskView
+          <WritingDeskShell
             app={this.plugin.app}
             plugin={this.plugin}
             isMobile={isMobile()}
+            initialMode={this.mode}
+            onModeChange={(m: WritingDeskMode) => { this.mode = m }}
             onNavigate={(filePath: string, lineNumber?: number, blockId?: string) => {
               this.plugin.openFileAtLine(filePath, lineNumber, blockId)
             }}
