@@ -309,14 +309,14 @@ body.vc-bh-tint-off .vc-bh-active {
 	display: flex;
 	flex-direction: column;
 	gap: var(--vc-space-8);
-	max-width: min(340px, calc(100vw - 16px));
-	padding: var(--vc-space-8) var(--vc-space-10) var(--vc-space-10);
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--vc-radius-md);
+	max-width: min(320px, calc(100vw - 16px));
+	padding: var(--vc-space-10);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
+	border-radius: 8px;
 	box-shadow: var(--vc-shadow-3);
-	color: var(--text-normal);
-	font-size: var(--vc-fs-md);
+	color: var(--wb-c-ink);
+	font-size: var(--wb-fs-13);
 	line-height: 1.45;
 	animation: vc-bmenu-in 120ms ease-out;
 }
@@ -333,14 +333,13 @@ body.vc-bh-tint-off .vc-bh-active {
 .vc-bmenu-head {
 	display: flex;
 	flex-direction: column;
-	gap: var(--vc-space-2);
+	gap: 2px;
 }
-/* 标题 = 块形态（或"已选 N 块"）：是"这是哪一块"的说明，不该比内容预览更抢眼 */
+/* 标题 = 块形态（或"已选 N 块"）：常规字号，不再退成难读的小字 */
 .vc-bmenu-title {
-	font-size: var(--vc-fs-xs);
+	font-size: var(--wb-fs-12);
 	font-weight: 600;
-	color: var(--text-muted);
-	letter-spacing: 0.02em;
+	color: var(--wb-c-ink-2);
 }
 /* 块内容预览：两行封顶，太长不撑爆浮层（点之前先确认一眼） */
 .vc-bmenu-preview {
@@ -348,76 +347,80 @@ body.vc-bh-tint-off .vc-bh-active {
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	color: var(--text-normal);
+	color: var(--wb-c-ink);
+	font-size: var(--wb-fs-13);
 	word-break: break-word;
 }
 .vc-bmenu-body {
 	display: flex;
 	flex-direction: column;
-	gap: var(--vc-space-8);
+	gap: 4px;
 }
 .vc-bmenu-group {
 	display: flex;
 	flex-direction: column;
-	gap: var(--vc-space-4);
+	gap: 4px;
 }
-/* 组标签（读 / 标 / 区间 / 改）：动作不能平铺，先分组再排 */
-.vc-bmenu-group-label {
-	font-size: var(--vc-fs-2xs);
-	color: var(--text-faint);
-	letter-spacing: 0.08em;
+.vc-bmenu-group.has-divider {
+	margin-top: 4px;
+	padding-top: 8px;
+	border-top: 1px solid var(--wb-c-line);
 }
-/* 组内按钮横排；可换行 —— 窄屏 / 长标签（"标记为跨文档基线"）不许被压成竖排 */
+/* 组内按钮两列等宽；长标签自动占满整行，不再被压成竖排 */
 .vc-bmenu-row {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--vc-space-6);
+	gap: 4px;
 }
 .vc-bmenu-btn {
-	flex: 1 1 auto;
+	flex: 1 1 calc(50% - 2px);
+	min-width: 0;
 	/* Obsidian 基线给 button 写死 height: var(--input-height)（30px） */
 	height: auto;
-	min-height: 30px;
-	padding: var(--vc-space-4) var(--vc-space-10);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--vc-radius-md);
-	background: var(--background-modifier-hover);
-	color: var(--text-normal);
-	font-size: var(--vc-fs-md);
+	min-height: 32px;
+	padding: 6px 10px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--wb-c-ink);
+	text-align: left;
+	font-size: var(--wb-fs-13);
 	line-height: 1.2;
 	white-space: nowrap;
 	cursor: pointer;
 }
 .vc-bmenu-btn:hover {
-	border-color: var(--interactive-accent);
-	color: var(--text-accent);
+	background: var(--wb-c-surface);
+	color: var(--wb-c-ink);
 }
 .vc-bmenu-btn:focus-visible {
 	outline: 2px solid var(--vc-focus);
 	outline-offset: 1px;
+	background: var(--wb-c-surface);
 }
-/* 置灰：点不动，且 title 已写清原因（§10#3 不静默失败），所以这里不再加"禁用感"过重的灰 */
+/* 置灰：点不动，title 已写清原因，不再加重灰底 */
 .vc-bmenu-btn[disabled] {
-	opacity: 0.5;
+	opacity: 0.45;
 	cursor: default;
 }
 .vc-bmenu-btn[disabled]:hover {
-	border-color: var(--background-modifier-border);
-	color: var(--text-normal);
+	background: transparent;
+	color: var(--wb-c-ink);
 }
-/* 危险动作（删除）单独用陶土色描边，不藏在中间 —— 与划线动作条同一套语义色 */
+/* 危险动作（删除）悬停用警示色，平时不占视觉重量 */
 .vc-bmenu-btn.is-danger:hover {
-	border-color: var(--vc-clay);
-	color: var(--vc-clay-text);
+	background: color-mix(in srgb, var(--wb-c-danger) 12%, transparent);
+	color: var(--wb-c-danger);
 }
-/* 开关类动作（多选）开着时给**明确态**：底色 + 勾。只靠颜色深浅不足以说明"这是开着的" */
+/* 开关类动作开着时给明确态：淡强调底 + 勾 */
 .vc-bmenu-btn.is-on {
-	background: color-mix(in srgb, var(--vc-amber) 24%, var(--background-modifier-hover));
-	border-color: color-mix(in srgb, var(--vc-amber) 55%, var(--background-modifier-border));
+	background: color-mix(in srgb, var(--wb-c-accent) 16%, transparent);
+	color: var(--wb-c-ink);
+	font-weight: 600;
 }
 .vc-bmenu-btn.is-on .vc-bmenu-btn-label::before {
 	content: "✓";
-	margin-inline-end: var(--vc-space-4);
+	margin-inline-end: 6px;
 }
 
 /* 移动端贴底（报告 §6.3）：**不靠 JS 定位**，CSS 贴底 + env(safe-area-inset-bottom)

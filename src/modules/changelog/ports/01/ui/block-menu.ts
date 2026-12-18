@@ -157,7 +157,8 @@ function renderActions(body: HTMLElement, opts: BlockMenuOptions): void {
 		const items = opts.actions.filter((a) => a.group === g);
 		if (!items.length) continue;
 		const sec = body.createDiv({ cls: "vc-bmenu-group" });
-		sec.createDiv({ cls: "vc-bmenu-group-label", text: g });
+		// 组间只靠分隔线留白，不再渲染「读 / 标 / 区间 / 改」小字标签（避免浮层拥挤）
+		if (body.childElementCount > 0) sec.classList.add("has-divider");
 		const row = sec.createDiv({ cls: "vc-bmenu-row" });
 		for (const a of items) row.appendChild(mkButton(a));
 	}

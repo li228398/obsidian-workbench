@@ -106,8 +106,7 @@ export const FlomoView = memo(function FlomoView({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [showMobileSearch, setShowMobileSearch] = useState(false)
   const [showReviewBanner, setShowReviewBanner] = useState(true)  // F1：今日回顾横幅展开状态
-  const [explainOpen, setExplainOpen] = useState(() => !isMobile)  // 移动端模式说明默认折叠
-  const {
+    const {
     options,
     updateOption,
     search,
@@ -687,23 +686,7 @@ export const FlomoView = memo(function FlomoView({
       )}
       </div>
 
-      {/* 模式说明（移动端默认折叠，点击展开） */}
-      <div style={{ padding: '10px 12px', backgroundColor: 'var(--hb-paper-bg-light, #FAF8F5)', borderRadius: '8px', borderLeft: '3px solid var(--hb-apricot, #C9783C)', marginBottom: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }} onClick={() => setExplainOpen(o => !o)}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-            <strong style={{ color: 'var(--text-normal)', display: 'inline-flex', alignItems: 'center', gap: 5 }}><UiIcon name={flowMode === 'timeline' ? 'clock' : 'activity'} size={13} />{flowMode === 'timeline' ? '时间流' : '动态流'}</strong>
-          </div>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', userSelect: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-            {explainOpen ? '收起' : '说明'}
-            <UiIcon name={explainOpen ? 'chevron-up' : 'chevron-down'} size={12} />
-          </span>
-        </div>
-        {explainOpen && (
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6', marginTop: '6px' }}>
-            {flowMode === 'timeline' ? <span>：按照创建或更新时间顺序显示您的笔记，最新的内容优先展示。</span> : <span>：依据您近期的访问、复制与收藏行为动态排序（越活跃越靠前），自动识别您近期关注的主题，让相关度高的笔记优先显示，帮助您发现知识之间的联系。</span>}
-          </div>
-        )}
-      </div>
+      {/* 模式切换已用图标+当前态表达，不再堆一段小字说明 */}
 
       {/* F2：随机漫步入口 */}
       {onInspiration && (
@@ -1008,13 +991,7 @@ export const FlomoView = memo(function FlomoView({
             <button onClick={() => setFlowMode('dynamic')} style={{ padding: '6px 14px', border: 'none', borderRadius: '6px', backgroundColor: flowMode === 'dynamic' ? 'var(--hb-apricot, #C9783C)' : 'transparent', color: flowMode === 'dynamic' ? '#fff' : 'var(--text-normal)', fontSize: '12px', fontWeight: flowMode === 'dynamic' ? 600 : 400, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}><UiIcon name="activity" size={13} />动态流</button>
           </div>
 
-          {/* 模式说明 */}
-          <div style={{ padding: '10px 12px', backgroundColor: 'var(--background-tertiary)', borderRadius: '8px', borderLeft: '3px solid var(--color-accent)' }}>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-              <strong style={{ color: 'var(--text-normal)', display: 'inline-flex', alignItems: 'center', gap: 5 }}><UiIcon name={flowMode === 'timeline' ? 'clock' : 'activity'} size={13} />{flowMode === 'timeline' ? '时间流' : '动态流'}</strong>
-              {flowMode === 'timeline' ? <span>：按照创建或更新时间顺序显示您的笔记，最新的内容优先展示。</span> : <span>：依据您近期的访问、复制与收藏行为动态排序（越活跃越靠前），自动识别您近期关注的主题，让相关度高的笔记优先显示，帮助您发现知识之间的联系。</span>}
-            </div>
-          </div>
+          {/* 模式说明已收起为一行状态，不再占一块小字面板 */}
 
           {/* 随机漫游入口 */}
           {blocks.length > 0 && (
