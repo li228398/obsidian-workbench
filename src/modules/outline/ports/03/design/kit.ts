@@ -114,6 +114,26 @@ export interface StatStripSpec {
     cls?: string;
 }
 
+/**
+ * 数字 + 单位拆两段（2026-12-18 数字分权，豆包工作）。
+ *
+ * 指标带的 value 常见两种写法：纯数字（'12'）与数字带单位（'1.2k'、'38 篇'、'4.6w 字'）。
+ * 原来整串塞进 .hdd-stat-num 一个 span 里，数字与单位同字号同色，几个指标并排时
+ * 眼睛要先把单位从数字里剥出来。这里拆成 .wb-num（tabular 等宽）+ .wb-num-unit（0.92em），
+ * 单位同时降一档墨色。没有单位时只输出数字段，DOM 与原来等价。
+ */
+function fillStatNum(el: HTMLElement, value: string | number): void {
+    const text = String(value).trim();
+    const m = /^([+-]?[\d.,]+[kKwW万千百]?)(.*)$/.exec(text);
+    if (!m) {
+        el.textContent = text;
+        return;
+    }
+    el.createSpan({ cls: "wb-num", text: m[1] });
+    const unit = m[2].trim();
+    if (unit) el.createSpan({ cls: "wb-num-unit", text: unit });
+}
+
 export function statStrip(parent: HTMLElement, spec: StatStripSpec): HTMLElement {
     const wrap = parent.createDiv({ cls: joinCls("hdd-stat-strip", spec.cls) });
     if (spec.boxed) wrap.setAttribute("data-boxed", "");
@@ -126,7 +146,7 @@ export function statStrip(parent: HTMLElement, spec: StatStripSpec): HTMLElement
         if (spec.compact) tile.setAttribute("data-size", "sm");
         // hero 的阅读顺序是「大数字 → 标签 → 右侧说明」，与四格档相反，分两路输出
         if (spec.layout === "hero") {
-            tile.createDiv({ cls: "hdd-stat-num", text: String(t.value) });
+            fillStatNum(tile.createDiv({ cls: "hdd-stat-num" }), t.value);
             const heroTop = tile.createDiv({ cls: "hdd-stat-top" });
             heroTop.createSpan({ cls: "hdd-stat-label", text: t.label });
             if (t.tag) heroTop.createSpan({ cls: "hdd-stat-tag", text: t.tag });
@@ -135,7 +155,7 @@ export function statStrip(parent: HTMLElement, spec: StatStripSpec): HTMLElement
             const top = tile.createDiv({ cls: "hdd-stat-top" });
             top.createSpan({ cls: "hdd-stat-label", text: t.label });
             if (t.tag) top.createSpan({ cls: "hdd-stat-tag", text: t.tag });
-            tile.createDiv({ cls: "hdd-stat-num", text: String(t.value) });
+            fillStatNum(tile.createDiv({ cls: "hdd-stat-num" }), t.value);
             if (t.caption) tile.createDiv({ cls: "hdd-stat-cap", text: t.caption });
         }
         const pick = t.onClick ?? (spec.onPick ? () => spec.onPick?.(t) : undefined);

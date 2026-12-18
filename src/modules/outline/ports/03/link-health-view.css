@@ -1969,6 +1969,14 @@ button.hd-hbtn.is-primary:not(.clickable-icon) {
 .hdd-stat-num {
     font-variant-numeric: tabular-nums;
 }
+/* 2026-12-18 数字分权：指标带里的「篇 / 字 / %」等后缀由 kit.fillStatNum 拆成 .wb-num-unit。
+   这里让单位跟随本格的语气色（蓝/绿/橙），只降不透明度 —— 若走 .wb-num-unit 的默认次级墨，
+   带色指标格里会出现"蓝数字 + 灰单位"的断层。 */
+.hdd-stat-num .wb-num-unit {
+    color: inherit;
+    opacity: 0.62;
+    font-weight: 500;
+}
 /* ===== .hd-row：03 唯一的列表行骨架（2026-12-09 批次02）=====
    改前实测：11 个行族用了 6 种内距（7x10 / 4x8 / 6x10 / 6x8 / 4x14 / 6）、
    4 种圆角（4 / 6 / 8 / 无）、4 种间距（2 / 6 / 8 / 10）——
