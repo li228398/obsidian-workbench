@@ -138,6 +138,19 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
   const [error, setError] = useState('')
   const [reader, setReader] = useState<ReaderState | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
+
+  // 2026-12-18 走查补：送入预览弹层支持 Esc 关闭（批量翻阅弹层在同目录 BatchOutlineReader 里已处理）；执行中（busy）不关。
+  useEffect(() => {
+    if (!preview) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || busy) return
+      e.preventDefault()
+      e.stopPropagation()
+      setPreview(null)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [preview, busy])
   const rootRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<'wide' | 'mid' | 'narrow'>('wide')
 
@@ -938,7 +951,7 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
       )}
 
       {preview && (
-        <div className="wb-wd-oc-overlay" role="dialog" aria-modal="true" aria-label="送入预览">
+        <div className="wb-wd-oc-overlay" role="dialog" aria-modal="true" aria-label="送入预览" onClick={(e) => { if (e.target === e.currentTarget && !busy) setPreview(null) }}>
           <div className="wb-wd-oc-preview">
             <div className="wb-wd-oc-preview-head">
               <div>
