@@ -2,6 +2,7 @@ import { UiIcon } from '../Icons'
 import React, { useState } from 'react'
 import { EcoCardCorner } from './EcoCard'
 import { ProgressBar } from '../gamification/ProgressBar'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 export interface Achievement {
   id: string
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export const AchievementsPanel: React.FC<Props> = ({ achievements, onClose }) => {
+  useEscapeClose(true, onClose)
   const [activeCategory, setActiveCategory] = useState<string>('all')
 
   const categories = [

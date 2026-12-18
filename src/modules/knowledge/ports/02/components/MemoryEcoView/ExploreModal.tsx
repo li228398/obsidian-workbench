@@ -2,6 +2,7 @@ import { UiIcon } from '../Icons'
 import React from 'react'
 import { EXPLORE_SEEDS, ExploreMode } from './utils/explore'
 import { EcoCardCorner } from './EcoCard'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 interface ExploreModalProps {
   onPick: (mode: ExploreMode) => void
@@ -10,6 +11,7 @@ interface ExploreModalProps {
 
 /** 🧭 探索模式 · 种子选择弹窗（补强好奇心：重温 / 联结 / 拾遗） */
 export const ExploreModal: React.FC<ExploreModalProps> = ({ onPick, onClose }) => {
+  useEscapeClose(true, onClose)
   return (
     <div className="hb-memory-modal-backdrop" onClick={onClose}>
       <div className="hb-memory-explore-picker hb-eco-card-tint" onClick={(e) => e.stopPropagation()}>

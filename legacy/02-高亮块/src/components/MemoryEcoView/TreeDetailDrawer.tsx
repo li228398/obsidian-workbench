@@ -7,6 +7,7 @@ import { HighlightBlock } from '../../types'
 import { TIME } from '../../constants'
 import { EcoCardCorner } from './EcoCard'
 import { computeCardRetentionProbability, computeExpectedForgetDate } from './utils/retention'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 
 interface BlockWithState extends HighlightBlock {
   status: BlockStatus
@@ -134,6 +135,12 @@ export const TreeDetailDrawer: React.FC<Props> = ({
   const handleCloseDetail = useCallback(() => {
     setSelectedBlock(null)
   }, [])
+
+  // Esc：先关最上层的「块详情」，再关抽屉本身。
+  useEscapeClose(true, () => {
+    if (selectedBlock) handleCloseDetail()
+    else onClose()
+  })
 
   const vitality = useMemo(() => getTreeVitality(tree), [tree])
 

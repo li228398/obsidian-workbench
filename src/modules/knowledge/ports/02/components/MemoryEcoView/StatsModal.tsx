@@ -12,6 +12,7 @@ import { UiIcon } from '../Icons'
  */
 import * as React from 'react'
 import { useMemo } from 'react'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 import { createPortal } from 'react-dom'
 import type { HighlightBlock, ReviewEvent } from '../../types'
 import { BLOCK_TITLE_MAX_CHARS } from './constants'
@@ -46,6 +47,7 @@ function fmtDate(ts: number): string {
 }
 
 export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, reviewLog, blocks, summary }) => {
+  useEscapeClose(open, onClose)
   const titleOf = useMemo(() => {
     const m = new Map<string, string>()
     for (const b of blocks) {
