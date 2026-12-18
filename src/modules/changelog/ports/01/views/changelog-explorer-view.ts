@@ -279,6 +279,22 @@ export class ChangelogExplorerView extends ItemView {
 				this.selectedDay = undefined;
 				void this.doRender();
 			});
+			// 2026-12-18：按日模式补一颗「今天」。
+			// 看完历史想跳回今天只能一路点箭头（还要跳过无变动的日子），
+			// 或先回本月再重进按日。今天在本月且有变动时才出现，没变动就没必要给一颗空钮。
+			const todayKey = dateKey(new Date());
+			if (todayKey.startsWith(month) && daysWithChanges.includes(todayKey)) {
+				const todayBtn = header.createEl("button", {
+					cls: "vc-nav vc-today",
+					text: "今天",
+				});
+				todayBtn.title = "跳到今天";
+				todayBtn.disabled = effectiveDay === todayKey;
+				todayBtn.addEventListener("click", () => {
+					this.selectedDay = todayKey;
+					void this.doRender();
+				});
+			}
 		}
 
 		// 「按月 / 按日」收敛成一个开关：点一下在两种颗粒度间切换（不再占一整行）
@@ -522,7 +538,20 @@ export class ChangelogExplorerView extends ItemView {
 				// 原来这张卡只能从上往下数文件夹的 X/Y 才推得出"这个月到底动了多少"，
 				// 用户原话是「我大致都干了什么缺乏感知」。这里直接把三个数摆出来：
 				// 动了几个文件 / 净增删多少字 / 增删多少行；数字等宽、单位降档。
-				if (changes.length > 0) body.appendChild(this.buildScopeSummary(changes, dayArg));
+				if (changes.length > 0) {
+					body.appendChild(
+						this.buildScopeSummary(changes, dayArg, () => {
+							new ChangelogLogModal(
+								this.app,
+								this.src!,
+								this.plugin.store,
+								data.changes,
+								effectiveDay,
+								month,
+							).open();
+						}),
+					);
+				}
 				if (tree.children.size === 0) {
 					let msg = "此范围内暂无变动文件";
 					let icon = "folder-search";
@@ -1304,9 +1333,29 @@ export class ChangelogExplorerView extends ItemView {
 	 * 净字数用各条 `netWords` 累加，增删行数用 `addedLines` / `removedLines`。
 	 * 按日模式前缀「当天」，按月模式前缀「本月」，避免"这个数到底是哪段"含混。
 	 */
-	private buildScopeSummary(changes: FileChange[], dayFilter?: string): HTMLElement {
+	private buildScopeSummary(
+		changes: FileChange[],
+		dayFilter?: string,
+		onOpenLog?: () => void,
+	): HTMLElement {
 		const bar = document.createElement("div");
 		bar.className = "vc-scope-sum";
+		// 整条可点（读数字的人下一步往往想看"哪天动的"）：点了开本范围的每日变动日志。
+		// 用 role=button + tabindex 而不是真 <button>，因为里面是几颗 span 的排版组。
+		if (onOpenLog) {
+			bar.setAttribute("role", "button");
+			bar.tabIndex = 0;
+			bar.setAttribute("aria-label", "打开本范围的每日变动日志");
+			bar.title = "查看每日变动日志";
+			bar.addClass("is-clickable");
+			bar.addEventListener("click", onOpenLog);
+			bar.addEventListener("keydown", (ev: KeyboardEvent) => {
+				if (ev.key === "Enter" || ev.key === " ") {
+					ev.preventDefault();
+					onOpenLog();
+				}
+			});
+		}
 		const scope = dayFilter ? "当天" : "本月";
 
 		const paths = new Set(changes.map((c) => c.path));
