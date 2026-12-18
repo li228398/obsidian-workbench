@@ -2544,6 +2544,83 @@
   color: var(--wb-c-ink);
 }
 
+/* 写前提醒（2026-12-18）：把写作纲领里防忘、防跑偏的几条放在章节工作单最前，只读 */
+.wb-wd-lf-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+  padding: var(--wb-sp-3);
+  border-radius: var(--wb-r-chip);
+  background: color-mix(in srgb, var(--wb-c-accent) 6%, transparent);
+}
+
+.wb-wd-lf-guide-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  color: var(--wb-c-accent-deep);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-guide-head > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-wd-lf-guide-head .wb-wd-btn {
+  flex: 0 0 auto;
+}
+
+.wb-wd-lf-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+  margin: 0;
+}
+
+.wb-wd-lf-guide-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wb-sp-2);
+  min-width: 0;
+  font-size: var(--wb-fs-12);
+}
+
+.wb-wd-lf-guide-item dt {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-guide-item dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--wb-c-ink);
+  overflow-wrap: anywhere;
+}
+
+.wb-wd-lf-guide-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  box-shadow: none;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-wd-lf-guide-empty:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 5%, transparent);
+  color: var(--wb-c-ink);
+}
+
 .wb-wd-lf-banner {
   flex: 0 0 auto;
   display: flex;

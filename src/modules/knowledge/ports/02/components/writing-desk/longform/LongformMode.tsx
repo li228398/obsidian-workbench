@@ -588,6 +588,15 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
     return any?.nextStep ?? ''
   }, [project, selectedIndex])
 
+  // 2026-12-18 收尾：写前「写作纲领」提醒（核心问题 / 中心主张 / 不写清单 / 完成标准）。
+  // 放在当前章节工作单最前，只读；改要到上方「写作纲领」。目的是写久了不忘记设定、不跑偏。
+  const guideItems = useMemo(() => {
+    const f = project?.parsed.outlineFields ?? {}
+    return ['核心问题', '中心主张', '不写清单', '完成标准']
+      .map((k) => ({ key: k, value: (f[k] ?? '').trim() }))
+      .filter((it) => it.value.length > 0)
+  }, [project])
+
   const ideasUndone = useMemo(() => (project?.ideas ?? []).filter((i) => !i.done), [project])
   const ideasDone = useMemo(() => (project?.ideas ?? []).filter((i) => i.done), [project])
   const chapterOptions = project?.chapters ?? []
@@ -1230,6 +1239,29 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                       <span>找不到章节正文「{selectedChapter.linkTarget}.md」，这一章不可写回；可在作品文件夹里补回文件，或打开索引修正链接。</span>
                       <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={openProjectIndex}>打开索引</button>
                     </div>
+                  )}
+
+                  {guideItems.length > 0 ? (
+                    <section className="wb-wd-lf-guide" aria-label="写作纲领提醒">
+                      <div className="wb-wd-lf-guide-head">
+                        <UiIcon name="target" size={13} />
+                        <span>写前提醒</span>
+                        <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => setOutlineOpen(true)}>改纲领</button>
+                      </div>
+                      <dl className="wb-wd-lf-guide-list">
+                        {guideItems.map((it) => (
+                          <div key={it.key} className="wb-wd-lf-guide-item">
+                            <dt>{it.key}</dt>
+                            <dd>{it.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  ) : (
+                    <button type="button" className="wb-wd-lf-guide-empty" onClick={() => setOutlineOpen(true)}>
+                      <UiIcon name="target" size={13} />
+                      <span>写作纲领还没填核心问题与中心主张——先写下这两条，写的时候会一直放在这里提醒你</span>
+                    </button>
                   )}
 
                   <div className="wb-wd-lf-fields" data-disabled={!editable}>
