@@ -77,6 +77,17 @@ export class ChangelogExplorerView extends ItemView {
 	private searchCollapseCleared = false;
 	// 观看颗粒度：按月（保留原行为）/ 按日（下钻到单日，导航跳过无变动日）
 	private granularity: "month" | "day" = "month";
+	// 2026-12-18：文件夹面包屑下钻——当前所在文件夹的路径片段（相对仓库根）。
+	// 月级全仓模式不再用缩进嵌套树：列表只显示当前目录的直接子级，点文件夹进入，
+	// 顶部面包屑回跳；按日 / 搜索模式仍沿用嵌套递归。
+	private drillPath: string[] = [];
+	// 下钻路径对应的作用域快照（月份 / 颗粒度 / 选中日 / 关键字 / 状态筛）；
+	// 作用域一变就丢弃下钻位置，避免旧路径在新范围里指向错节点。
+	private drillScopeKey = "";
+	// 「预览一级」：已展开行内预览的文件夹路径（不改变下钻基准）。
+	// 口径来自已拍板方案：至多一级面包屑，但能多预览一级（预览封顶 20 条）。
+	private previewPaths = new Set<string>();
+	private readonly PEEK_CAP = 20;
 	// 虚拟滚动状态：按路径缓存实测行高，仅挂载可视区行
 	private virtualHeights = new Map<string, number>();
 	private virtualMounted = new Map<string, HTMLElement>();
@@ -223,6 +234,13 @@ export class ChangelogExplorerView extends ItemView {
 			}
 		}
 		const dayArg = this.granularity === "day" ? effectiveDay : undefined;
+
+		// 作用域切换（换月 / 切颗粒度 / 换日 / 改搜索 / 改状态筛）时重置下钻位置。
+		const scopeKey = `${month}|${this.granularity}|${dayArg ?? ""}|${this.filterRaw}|${state.statusFilter?.join(",") ?? ""}`;
+		if (scopeKey !== this.drillScopeKey) {
+			this.drillPath = [];
+			this.drillScopeKey = scopeKey;
+		}
 
 		// BH-21（2026-10-29）：头部三行重排 —— 按用户原始人工批注
 		// 「按月按日收敛为一个 / 第二行 2026年10月移到第一行 / 全部变动新增删除收敛为一个，
@@ -425,18 +443,35 @@ export class ChangelogExplorerView extends ItemView {
 		// 2026-12-05：文字二态钮 → 两颗固定语义图标钮。
 		// 一颗钮既管展开又管折叠，图标/文案随状态翻转，点之前猜不到会发生什么；文字版在 360px 卡头还要吃掉 ~120px。
 		// 当前没意义的那颗置灰，不换语义。
-		const canExpand = this.collapsed.size > 0;
-		const canCollapse = this.collapsed.size < allFolders.length;
-		const foldExpand = iconBtn(tools, ICON_EXPAND_ALL, "全部展开 · 文件夹", "vc-tool-iconbtn vc-fold-all-btn", () => {
-			this.collapsed.clear();
-			this.render();
-		});
-		foldExpand.disabled = !canExpand;
-		const foldCollapse = iconBtn(tools, ICON_COLLAPSE_ALL, "全部折叠 · 文件夹", "vc-tool-iconbtn vc-fold-all-collapse", () => {
-			this.collapsed = new Set(allFolders);
-			this.render();
-		});
-		foldCollapse.disabled = !canCollapse;
+		// 2026-12-18：月级全仓模式改成「进入 + 预览」模型（文件夹单击即进入，不再逐级折叠），
+		// 这两颗钮在该模式下没有作用对象，换成一颗「收起预览」，避免留下点了没反应的死钮。
+		const enterModel = this.enterModel;
+		if (enterModel) {
+			const collapsePeek = iconBtn(
+				tools,
+				ICON_COLLAPSE_ALL,
+				"收起全部预览",
+				"vc-tool-iconbtn vc-fold-all-collapse vc-peek-collapse",
+				() => {
+					this.previewPaths.clear();
+					this.render();
+				},
+			);
+			collapsePeek.disabled = this.previewPaths.size === 0;
+		} else {
+			const canExpand = this.collapsed.size > 0;
+			const canCollapse = this.collapsed.size < allFolders.length;
+			const foldExpand = iconBtn(tools, ICON_EXPAND_ALL, "全部展开 · 文件夹", "vc-tool-iconbtn vc-fold-all-btn", () => {
+				this.collapsed.clear();
+				this.render();
+			});
+			foldExpand.disabled = !canExpand;
+			const foldCollapse = iconBtn(tools, ICON_COLLAPSE_ALL, "全部折叠 · 文件夹", "vc-tool-iconbtn vc-fold-all-collapse", () => {
+				this.collapsed = new Set(allFolders);
+				this.render();
+			});
+			foldCollapse.disabled = !canCollapse;
+		}
 
 		// 更多：每日变动日志 + 仓库 Diff
 		const moreBtn = tools.createEl("button", {
@@ -534,10 +569,16 @@ export class ChangelogExplorerView extends ItemView {
 			content: (() => {
 				const body = document.createElement("div");
 				body.className = "vc-tree";
-				// 2026-12-18：树上面补一条「本范围概览」。
-				// 原来这张卡只能从上往下数文件夹的 X/Y 才推得出"这个月到底动了多少"，
-				// 用户原话是「我大致都干了什么缺乏感知」。这里直接把三个数摆出来：
-				// 动了几个文件 / 净增删多少字 / 增删多少行；数字等宽、单位降档。
+				// 解析下钻目标节点；路径失效（重命名 / 搬家 / 作用域已变）就退回根目录。
+				let drillNode: TreeNode = tree;
+				if (this.drillPath.length > 0) {
+					const at = this.getNodeAt(tree, this.drillPath);
+					if (at && !at.file) drillNode = at;
+					else this.drillPath = [];
+				}
+				// 位置先于统计：面包屑在上，概览条在下（读的顺序是「我在哪」→「这层有多少」）。
+				// 根层不画面包屑——一颗孤零零的「全部」不提供任何信息，只是噪音。
+				if (this.drillPath.length > 0) this.buildBreadcrumb(body);
 				if (changes.length > 0) {
 					body.appendChild(
 						this.buildScopeSummary(changes, dayArg, () => {
@@ -552,10 +593,14 @@ export class ChangelogExplorerView extends ItemView {
 						}),
 					);
 				}
-				if (tree.children.size === 0) {
+
+				if (drillNode.children.size === 0) {
 					let msg = "此范围内暂无变动文件";
 					let icon = "folder-search";
-					if (this.filterText) {
+					if (this.drillPath.length > 0) {
+						msg = "此文件夹内暂无匹配文件";
+						icon = "folder-open";
+					} else if (this.filterText) {
 						msg = `无匹配「${this.filterText}」的变动文件`;
 						icon = "search";
 					} else if (this.granularity === "day" && effectiveDay) {
@@ -565,35 +610,48 @@ export class ChangelogExplorerView extends ItemView {
 						msg = "本月暂无任何变动记录";
 						icon = "calendar-off";
 					}
-					// 空态补一个「下一步」：搜不到就清搜索；确实没变动就记录一次版本。
-					// 原来这里是纯文字，用户唯一能做的是自己猜该去哪个视图（2.0 批 1-③）。
-					const action = this.filterText
+					// 空态补一个「下一步」：在文件夹内就返回上一级；搜不到就清搜索；
+					// 确实没变动就记录一次版本。
+					const action = this.drillPath.length > 0
 						? {
-								label: "清空搜索",
+								label: "返回上一级",
 								onClick: () => {
-									this.filterText = "";
+									this.drillPath.pop();
 									this.render();
 								},
 							}
-						: {
-								label: "记录一次版本（本地快照）",
-								primary: false,
-								onClick: () => {
-									void this.plugin
-										.recordCheckpoint()
-										.then(() => this.plugin.store.refresh());
-								},
-							};
+						: this.filterText
+							? {
+									label: "清空搜索",
+									onClick: () => {
+										this.filterText = "";
+										this.render();
+									},
+								}
+							: {
+									label: "记录一次版本（本地快照）",
+									primary: false,
+									onClick: () => {
+										void this.plugin
+											.recordCheckpoint()
+											.then(() => this.plugin.store.refresh());
+									},
+								};
 					body.appendChild(buildEmptyState({ icon, text: msg, action }));
+				} else if (this.drillPath.length > 0) {
+					// 下钻层：只渲染当前文件夹的直接子级（一层），量小无需虚拟化。
+					this.renderDrillLevel(body, drillNode, dayArg, pathEvents);
+				} else if (this.enterModel) {
+					// 月级全仓（无搜索）=「进入 + 预览」模型：根层也只列一级。
+					// 全量扁平会让深层文件混进根层，把「先进文件夹」的层级感冲掉。
+					this.renderDrillLevel(body, tree, dayArg, pathEvents);
+				} else if (this.granularity === "month") {
+					// 月级搜索：命中项可能散落在任意深度，用虚拟滚动扁平渲染 + 忽略折叠。
+					this.renderTreeVirtual(body, tree, dayArg, pathEvents);
 				} else {
-					// 按月全仓库模式：用虚拟滚动只渲染可视区，防止数千文件卡顿；
 					// 按日 / 搜索模式：嵌套递归渲染（保留竖直从属导引线，量级小无需虚拟化）。
-					if (this.granularity === "month") {
-						this.renderTreeVirtual(body, tree, dayArg, pathEvents);
-					} else {
-						this.treeRerender = undefined;
-						this.renderNode(body, tree, 0, dayArg, pathEvents);
-					}
+					this.treeRerender = undefined;
+					this.renderNode(body, tree, 0, dayArg, pathEvents);
 				}
 				// 键盘导航挂在 body 上做事件委托：虚拟滚动会反复挂卸行，逐行绑会丢。
 				this.attachTreeKeyboard(body);
@@ -884,6 +942,184 @@ export class ChangelogExplorerView extends ItemView {
 		});
 	}
 
+	/** 「进入 + 预览」模型：月级全仓视图（无搜索关键字）用目录下钻，其余模式仍用嵌套树。 */
+	private get enterModel(): boolean {
+		return this.granularity === "month" && !this.filterText;
+	}
+
+	/** 按路径片段解析树节点；任一段缺失返回 undefined（重命名 / 搬家后旧路径失效）。 */
+	private getNodeAt(root: TreeNode, segments: string[]): TreeNode | undefined {
+		let cur: TreeNode | undefined = root;
+		for (const seg of segments) {
+			cur = cur?.children.get(seg);
+			if (!cur) return undefined;
+		}
+		return cur;
+	}
+
+	/** 面包屑导航：全部 › A › B。层级 >4 时首尾常显、中段折叠成 …（已拍板方案 P3）。 */
+	private buildBreadcrumb(body: HTMLElement): void {
+		const bar = body.createDiv({ cls: "vc-crumb" });
+		const jump = (segs: string[]) => {
+			this.drillPath = segs;
+			this.render();
+		};
+		const mkBtn = (parent: HTMLElement, label: string, segs: string[], title?: string) => {
+			const b = parent.createEl("button", { cls: "vc-crumb-btn", text: label });
+			if (title) b.title = title;
+			b.addEventListener("click", () => jump(segs));
+			return b;
+		};
+		mkBtn(bar, "全部", [], "回到仓库根目录");
+		const segs = this.drillPath;
+		// 超过 4 层：展示首层 + 末两层，中间收成一颗 …。… 点开是跳层菜单，不是死符。
+		const collapsed = segs.length > 4;
+		const shown: Array<{ label: string; segs: string[] }> = collapsed
+			? [
+					{ label: segs[0], segs: [segs[0]] },
+					{ label: "", segs: [] },
+					...segs.slice(-2).map((s, i) => ({
+						label: s,
+						segs: segs.slice(0, segs.length - 2 + i + 1),
+					})),
+				]
+			: segs.map((s, i) => ({ label: s, segs: segs.slice(0, i + 1) }));
+		const middle = segs.slice(1, segs.length - 2);
+		for (const item of shown) {
+			bar.createSpan({ cls: "vc-crumb-sep", text: "›" });
+			if (item.label === "" && collapsed) {
+				const more = bar.createEl("button", { cls: "vc-crumb-btn vc-crumb-more", text: "…" });
+				more.title = `展开中间 ${middle.length} 层`;
+				more.setAttribute("aria-label", `中间还有 ${middle.length} 层`);
+				more.addEventListener("click", (evt) => {
+					openMoreMenu(
+						middle.map((name, i) => ({
+							label: name,
+							icon: "corner-down-right",
+							onClick: () => jump(segs.slice(0, i + 2)),
+						})),
+						{ evt },
+					);
+				});
+				continue;
+			}
+			const isLast = item.segs.length === segs.length;
+			if (isLast) {
+				bar.createSpan({ cls: "vc-crumb-cur", text: item.label, attr: { "aria-current": "page" } });
+			} else {
+				mkBtn(bar, item.label, item.segs, `回到 ${item.label}`);
+			}
+		}
+	}
+
+	/** 进入某个文件夹（面包屑前进一层）。 */
+	private enterFolder(path: string): void {
+		this.drillPath = path ? path.split("/") : [];
+		// 进入后清掉预览：同一批节点已经在列表里，留着预览只会重复两遍
+		this.previewPaths.clear();
+		this.render();
+	}
+
+	/**
+	 * 预览下一级（不改变下钻基准）。
+	 * 非虚拟层（进入态 / 下钻层）就地替换这一行：只动一行，滚动位置和别行的悬停都不受影响；
+	 * 虚拟层交给 treeRerender 重排窗口。
+	 */
+	private togglePeek(
+		path: string,
+		row?: HTMLElement,
+		child?: TreeNode,
+		dayFilter?: string,
+		pathEvents?: Map<string, ChangelogEventType>,
+	): void {
+		if (this.previewPaths.has(path)) this.previewPaths.delete(path);
+		else this.previewPaths.add(path);
+		if (this.treeRerender) {
+			this.treeRerender();
+			return;
+		}
+		if (row && child && pathEvents) {
+			const fresh = this.buildTreeNodeRow(child, dayFilter, pathEvents);
+			row.replaceWith(fresh);
+			// 焦点还给新行上的同一颗钮：连点两级预览不用重新找鼠标位置
+			fresh.querySelector<HTMLElement>(".vc-tree-peek-btn")?.focus({ preventScroll: true });
+			return;
+		}
+		this.render();
+	}
+
+	/**
+	 * 行内预览带：把文件夹的直接子项摊在行下面（封顶 20 条，超出给「还有 N 条」）。
+	 * 只列本区间内可见的子项，避免把整库骨架塞进一行。
+	 */
+	private appendPeekBand(row: HTMLElement, folder: TreeNode, dayFilter?: string): void {
+		const kids = this.sortChildren(folder).filter((k) => !dayFilter || isDayVisible(k, dayFilter));
+		const band = row.createDiv({ cls: "vc-tree-peek" });
+		for (const k of kids.slice(0, this.PEEK_CAP)) {
+			const r = band.createDiv({ cls: "vc-tree-peek-row" });
+			if (k.file) {
+				const dot = r.createSpan({ cls: "vc-tree-dot", text: k.unchanged ? "·" : statusSymbol(k.file.status) });
+				if (!k.unchanged) dot.style.color = statusColor(k.file.status);
+				r.createSpan({ cls: "vc-tree-peek-name", text: k.name });
+				const a = k.added ?? 0;
+				const rd = k.reduced ?? 0;
+				if (a > 0 || rd > 0) {
+					const d = r.createSpan({ cls: "vc-tree-peek-delta" });
+					if (a > 0) d.createSpan({ cls: "vc-wd-plus", text: `+${fmtCount(a)}` });
+					if (a > 0 && rd > 0) d.createSpan({ cls: "vc-tree-delta-sep", text: " · " });
+					if (rd > 0) d.createSpan({ cls: "vc-wd-minus", text: `-${fmtCount(rd)}` });
+				}
+				r.title = k.path;
+				r.addEventListener("click", (e) => {
+					e.stopPropagation();
+					this.openFileOrHistory(k.path);
+				});
+			} else {
+				setIcon(r.createSpan({ cls: "vc-tree-peek-ico" }), "folder");
+				r.createSpan({ cls: "vc-tree-peek-name", text: k.name });
+				const n = k.agg?.files ?? 0;
+				const total = k.totalFiles;
+				if (n > 0 || (total ?? 0) > 0) {
+					const c = r.createSpan({ cls: "vc-tree-peek-count" });
+					c.createSpan({ cls: "wb-num", text: String(n) });
+					if (total !== undefined) {
+						c.createSpan({ cls: "vc-tree-meta-k", text: "/" });
+						c.createSpan({ cls: "wb-num", text: String(total) });
+					}
+				}
+				r.title = `${k.path}（进入）`;
+				r.addEventListener("click", (e) => {
+					e.stopPropagation();
+					this.enterFolder(k.path);
+				});
+			}
+		}
+		if (kids.length > this.PEEK_CAP) {
+			const rest = kids.length - this.PEEK_CAP;
+			const more = band.createDiv({ cls: "vc-tree-peek-more" });
+			more.textContent = `还有 ${rest} 项 · 进入查看`;
+			more.addEventListener("click", (e) => {
+				e.stopPropagation();
+				this.enterFolder(folder.path);
+			});
+		}
+	}
+
+	/** 下钻层渲染：只渲染当前文件夹的直接子级（一层），量小无需虚拟化。 */
+	private renderDrillLevel(
+		container: HTMLElement,
+		node: TreeNode,
+		dayFilter: string | undefined,
+		pathEvents: Map<string, ChangelogEventType>,
+	): void {
+		this.treeRerender = undefined;
+		const list = container.createDiv({ cls: "vc-tree-drill" });
+		for (const child of this.sortChildren(node)) {
+			if (dayFilter && !isDayVisible(child, dayFilter)) continue;
+			list.appendChild(this.buildTreeNodeRow(child, dayFilter, pathEvents));
+		}
+	}
+
 	/**
 	 * 构建单个树节点对应的「行」元素（不含子节点）。
 	 * 抽取出来供两种渲染共用：① 嵌套递归（按日/搜索模式）；② 虚拟滚动（按月全仓库）。
@@ -1033,13 +1269,16 @@ export class ChangelogExplorerView extends ItemView {
 			row.addEventListener("click", () => this.openFileOrHistory(c.path));
 		} else {
 			const isCollapsed = this.collapsed.has(child.path);
+			const peeking = this.previewPaths.has(child.path);
 			// 上下排布：标题行（图标 + 名称 + Diff 按钮）在上，统计数字在下
 			const head = row.createDiv({ cls: "vc-tree-folder-head" });
 			const folderIcon = head.createSpan({ cls: "vc-tree-folder-icon" });
 			setIcon(folderIcon, isCollapsed ? "folder" : "folder-open");
 			const folder = head.createSpan({
 				cls: "vc-tree-folder vc-tree-folder-name",
-				text: (isCollapsed ? "▸ " : "▾ ") + child.name,
+				// 进入模型：行本身就是「进入」入口，不再用 ▸/▾ 表达折叠状态；
+				// 嵌套模式（按日 / 搜索）保留原折叠三角。
+				text: this.enterModel ? child.name : (isCollapsed ? "▸ " : "▾ ") + child.name,
 			});
 			if (isCollapsed) folder.addClass("vc-tree-folder-collapsed");
 			// 261202 X/Y：X=本区间变动文件数（accent 着色），Y=该文件夹下全部文件数（含无变动）。
@@ -1057,6 +1296,28 @@ export class ChangelogExplorerView extends ItemView {
 					`本区间变动 ${aggForCount.files} 个 / 共 ${child.totalFiles ?? aggForCount.files} 个文件`,
 				);
 				count.title = `变动 ${aggForCount.files} 个 / 共 ${child.totalFiles ?? aggForCount.files} 个文件`;
+			}
+			// 「预览一级」入口：行尾箭钮（不改变下钻基准，只把下一级摊开在行内）。
+			// 进入模型下文件夹行单击=进入，所以预览必须有自己的钮，不能靠单击。
+			if (this.enterModel && child.children.size > 0) {
+				const peekBtn = head.createSpan({ cls: "vc-tree-peek-btn" });
+				setIcon(peekBtn, peeking ? "chevron-down" : "chevron-right");
+				peekBtn.setAttribute("role", "button");
+				peekBtn.setAttribute("tabindex", "0");
+				peekBtn.setAttribute("aria-label", peeking ? "收起预览" : "预览下一级");
+				peekBtn.setAttribute("aria-expanded", String(peeking));
+				peekBtn.title = peeking ? "收起预览" : "预览下一级（不进入）";
+				peekBtn.addEventListener("click", (e) => {
+					e.stopPropagation();
+					this.togglePeek(child.path, row, child, dayFilter, pathEvents);
+				});
+				peekBtn.addEventListener("keydown", (e) => {
+					if (e.key === "Enter" || e.key === " ") {
+						e.preventDefault();
+						e.stopPropagation();
+						this.togglePeek(child.path, row, child, dayFilter, pathEvents);
+					}
+				});
 			}
 			// 261202 V-04：文件夹行右侧不再挂 ± diff 按钮，避免与 X/Y 徽标挤在一起。
 			const agg = child.agg ?? { files: 0, words: 0, net: 0, added: 0, reduced: 0 };
@@ -1084,7 +1345,14 @@ export class ChangelogExplorerView extends ItemView {
 				// 现在统一两行：文件夹=标题 + 总/净/±，文件=文件名 + 状态/总/基线。
 				this.appendDeltaInline(stats, agg.added, agg.reduced);
 			}
+			// 预览带：展开的下一级（封顶 20 条），挂在行内、跟着行高走。
+			if (peeking) this.appendPeekBand(row, child, dayFilter);
 			row.addEventListener("click", () => {
+				// 进入模型：点文件夹 = 进入这一层（面包屑前进）；嵌套模式：折叠/展开。
+				if (this.enterModel) {
+					this.enterFolder(child.path);
+					return;
+				}
 				if (this.collapsed.has(child.path)) this.collapsed.delete(child.path);
 				else this.collapsed.add(child.path);
 				// 虚拟滚动模式：只重算可见窗口、保留 scrollTop，避免整页重建回到顶部；
@@ -1092,7 +1360,14 @@ export class ChangelogExplorerView extends ItemView {
 				if (this.treeRerender) this.treeRerender();
 				else this.render();
 			});
+			// 文件夹行在进入模型下也是「进入」的激活目标，补键盘语义。
+			if (this.enterModel) {
+				row.setAttribute("role", "button");
+				row.setAttribute("aria-label", `进入文件夹 ${child.name}`);
+			}
 		}
+		// 预览展开状态写进 data-*：虚拟滚动复用已挂载行时据此判断要不要重建（高度已变）。
+		if (!child.file) row.dataset.peek = String(this.previewPaths.has(child.path));
 		return row;
 	}
 
@@ -1221,6 +1496,14 @@ export class ChangelogExplorerView extends ItemView {
 				const { node, depth } = flat[i];
 				const path = node.path;
 				let row = mountedByPath.get(path);
+				// 预览展开/收起会改变行高：复用旧行前先核对 data-peek，
+				// 不一致就丢掉重建，让它走 toMeasure 重新回写高度（否则后面行全错位）。
+				if (row && row.dataset.peek !== String(this.previewPaths.has(path))) {
+					row.remove();
+					mountedByPath.delete(path);
+					this.virtualMounted.delete(path);
+					row = undefined;
+				}
 				if (!row) {
 					row = this.buildTreeNodeRow(node, dayFilter, pathEvents);
 					row.style.position = "absolute";
@@ -1446,14 +1729,25 @@ export class ChangelogExplorerView extends ItemView {
 					row.click();
 					break;
 				case "ArrowRight":
-					// 只展开不折叠：已展开时按 → 不做事，避免"按错了把内容收起来"
-					if (isFolder && collapsedNow) {
+					// 进入模型：→ = 进入文件夹（与单击一致）。
+					// 嵌套模式：只展开不折叠——已展开时按 → 不做事，避免"按错了把内容收起来"
+					if (isFolder && this.enterModel) {
+						ev.preventDefault();
+						row.click();
+					} else if (isFolder && collapsedNow) {
 						ev.preventDefault();
 						row.click();
 					}
 					break;
 				case "ArrowLeft":
-					if (isFolder && !collapsedNow) {
+					// 进入模型：← = 返回上一级（面包屑后退），不再有「折叠」这层含义。
+					if (this.enterModel) {
+						if (this.drillPath.length > 0) {
+							ev.preventDefault();
+							this.drillPath.pop();
+							this.render();
+						}
+					} else if (isFolder && !collapsedNow) {
 						ev.preventDefault();
 						row.click();
 					}
@@ -1472,7 +1766,9 @@ export class ChangelogExplorerView extends ItemView {
 					break;
 			}
 		});
-		body.title = "↑↓ 移动 · Enter 打开/折叠 · ←→ 折叠展开 · H 版本历史";
+		body.title = this.enterModel
+			? "↑↓ 移动 · Enter / → 进入 · ← 返回上一级 · H 版本历史"
+			: "↑↓ 移动 · Enter 打开/折叠 · ←→ 折叠展开 · H 版本历史";
 	}
 
 	/** 行内增删（+A字 · -B字），零项省略。取代原来的 appendDeltaRow 第三行。 */

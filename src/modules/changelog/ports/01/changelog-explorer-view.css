@@ -279,6 +279,170 @@ body {
 	outline: none;
 }
 
+/* 面包屑（2026-12-18）：目录下钻的位置指示。「全部 › A › B」。
+   不做白底描边条（界面克制口径）：只一行、细字、分隔符降档，当前层加粗。
+   层级 >4 时中段收成一颗 …，点开是跳层菜单。 */
+.vc-crumb {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 2px;
+	margin: 0 0 8px;
+	font-size: var(--p01-vc-fs-xs, 11px);
+	line-height: 1.5;
+}
+
+.vc-crumb-btn {
+	background: none;
+	border: none;
+	box-shadow: none;
+	padding: 1px 4px;
+	border-radius: var(--p01-vc-radius-sm, 6px);
+	color: var(--text-muted);
+	font-size: inherit;
+	font-weight: 500;
+	line-height: 1.4;
+	cursor: pointer;
+	height: auto;
+}
+
+.vc-crumb-btn:hover {
+	color: var(--text-normal);
+	background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+}
+
+.vc-crumb-btn:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+	color: var(--text-normal);
+}
+
+.vc-crumb-cur {
+	color: var(--text-normal);
+	font-weight: 700;
+	padding: 1px 4px;
+}
+
+.vc-crumb-sep {
+	color: var(--text-faint);
+	opacity: 0.7;
+	font-size: 0.92em;
+}
+
+.vc-crumb-more {
+	color: var(--text-faint);
+	letter-spacing: 1px;
+}
+
+/* 预览入口箭钮：常态几乎隐形（hover / 展开时才亮），不抢文件夹名的注意力。
+   间距与文件行的版本历史钮一致（6px），两行右边缘保持同一节奏，不用 auto 顶到边。 */
+.vc-tree-peek-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	margin-inline-start: 6px;
+	border-radius: var(--p01-vc-radius-sm, 6px);
+	color: var(--text-faint);
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+
+.vc-tree-peek-btn .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.vc-tree-row:hover .vc-tree-peek-btn,
+.vc-tree-peek-btn[aria-expanded="true"] {
+	color: var(--text-muted);
+}
+
+.vc-tree-peek-btn:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+	color: var(--text-normal);
+}
+
+.vc-tree-peek-btn:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+/* 行内预览带：文件夹卡的下一级。缩进一级 + 左侧细导引线，
+   行高比正式行更紧（这是「先扫一眼」，不是主列表）。 */
+.vc-tree-peek {
+	margin: 6px 0 2px 18px;
+	padding-inline-start: 8px;
+	border-inline-start: 2px solid color-mix(in srgb, var(--text-faint) 30%, transparent);
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.vc-tree-peek-row {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	padding: 2px 6px;
+	border-radius: var(--p01-vc-radius-sm, 6px);
+	font-size: var(--p01-vc-fs-xs, 11px);
+	line-height: 1.5;
+	cursor: pointer;
+	color: var(--text-muted);
+}
+
+.vc-tree-peek-row:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+	color: var(--text-normal);
+}
+
+.vc-tree-peek-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.vc-tree-peek-delta,
+.vc-tree-peek-count {
+	margin-inline-start: auto;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+
+.vc-tree-peek-ico {
+	display: inline-flex;
+	color: var(--text-faint);
+	flex: 0 0 auto;
+}
+
+.vc-tree-peek-ico .svg-icon {
+	width: 12px;
+	height: 12px;
+}
+
+.vc-tree-peek-more {
+	padding: 2px 6px;
+	color: var(--text-faint);
+	font-size: var(--p01-vc-fs-xs, 11px);
+	cursor: pointer;
+	border-radius: var(--p01-vc-radius-sm, 6px);
+}
+
+.vc-tree-peek-more:hover {
+	color: var(--text-normal);
+	background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+}
+
+/* 下钻层：只有一层行，不需要导引线；行间距沿用 fl-row 口径 */
+.vc-tree-drill {
+	display: flex;
+	flex-direction: column;
+	gap: var(--fl-row-gap, 8px);
+}
+
 .vc-tree-row:focus-visible {
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: -2px;
