@@ -64,9 +64,21 @@ export function openSelfCheckModal(host: SelfCheckModalHost): void {
     const ok = results.filter((r) => r.status === "ok").length;
     const warn = results.filter((r) => r.status === "warn").length;
     const err = results.filter((r) => r.status === "error").length;
-    summaryEl.setText(
-      `${SYM.ok} ${ok} 通过　${SYM.warn} ${warn} 警告　${SYM.error} ${err} 错误`,
-    );
+    // 2026-12-18 数字分权：原来「✅ 15 通过　⚠️ 3 警告　❌ 0 错误」是一整句纯文本，
+    // 三个数字和三个状态符号挤在同一字重里。现在每个状态一颗小格：符号 + 等宽数字 + 弱墨单位，
+    // 有问题的状态（warn / error）数字直接吃该状态的语气色 —— 一眼是"哪一类有几条"。
+    summaryEl.empty();
+    const addSum = (status: "ok" | "warn" | "error", n: number, label: string): void => {
+      const cell = summaryEl.createSpan({ cls: "hb-selfcheck-sumcell" });
+      cell.dataset.status = status;
+      cell.createSpan({ cls: "hb-selfcheck-sumcell-sym", text: SYM[status] });
+      cell.createSpan({ cls: "hb-selfcheck-sumcell-num wb-num", text: String(n) });
+      cell.createSpan({ cls: "hb-selfcheck-sumcell-label wb-num-unit", text: label });
+      cell.setAttribute("aria-label", `${n} ${label}`);
+    };
+    addSum("ok", ok, "通过");
+    addSum("warn", warn, "警告");
+    addSum("error", err, "错误");
 
     // 按 group 首次出现顺序分组，组内保持自检结果的原始顺序（便于与报告文本对照）
     const groups: string[] = [];

@@ -1813,7 +1813,9 @@ async function main() {
       ? `${summaryText} · ${rows} 项检查${notOk.length ? " · 非 ok：" + notOk.join(" | ") : ""}`
       : "";
     if (!selfEl) errors.push("自检命令点了没开弹窗（.hb-selfcheck 不存在）");
-    else if (!/\d+ 通过/.test(summaryText)) errors.push(`自检弹窗摘要行不对：「${summaryText}」`);
+    // 2026-12-18：摘要行改成「状态符号 + 等宽数字 + 弱墨单位」的小格组（数字分权），
+    // 小格之间靠 CSS gap 分隔、textContent 里没有空格，所以这里容错空白。
+    else if (!/\d+\s*通过/.test(summaryText)) errors.push(`自检弹窗摘要行不对：「${summaryText}」`);
     else if (rows < 5) errors.push(`自检弹窗只渲染出 ${rows} 项检查（应远多于 5 项）`);
     selfEl?.closest(".modal-container")?.remove();
   } catch (e) {

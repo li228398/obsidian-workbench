@@ -14,6 +14,42 @@
   font-weight: 600;
   font-size: var(--font-ui-medium);
   color: var(--text-normal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+/* 2026-12-18 数字分权：每颗状态小格 = 符号 + 等宽数字 + 弱墨单位；
+   通过/警告/错误各自用语气色点数字，一眼看出是哪一类有几条。 */
+.hb-selfcheck-sumcell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.hb-selfcheck-sumcell-sym {
+  font-size: 0.92em;
+}
+
+.hb-selfcheck-sumcell-num {
+  font-weight: 700;
+}
+
+.hb-selfcheck-sumcell[data-status="warn"] .hb-selfcheck-sumcell-num {
+  color: var(--text-warning, var(--color-orange));
+}
+
+.hb-selfcheck-sumcell[data-status="error"] .hb-selfcheck-sumcell-num {
+  color: var(--text-error, var(--color-red));
+}
+
+.hb-selfcheck-sumcell[data-status="ok"] .hb-selfcheck-sumcell-num {
+  color: var(--text-success, var(--color-green));
+}
+
+.hb-selfcheck-sumcell-label {
+  color: var(--text-muted);
 }
 
 .hb-selfcheck-list {
