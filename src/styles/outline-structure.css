@@ -23,10 +23,37 @@
   display: flex;
   align-items: center;
   gap: var(--wb-sp-2, 8px);
+  min-width: 0;
   font-family: var(--wb-f-serif, var(--font-interface));
   font-size: var(--wb-fs-15, 15px);
   font-weight: 600;
   color: var(--wb-c-ink, var(--text-normal));
+}
+
+.os-brand-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 多选：标题行右侧的一等入口，淡强调底 + 图标 + 短文案，不描边不白底 */
+.os-tool.os-multi-toggle {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--interactive-accent, #6b7fd7);
+  background: color-mix(in srgb, var(--interactive-accent, #6b7fd7) 10%, transparent);
+}
+
+.os-tool.os-multi-toggle:hover {
+  background: color-mix(in srgb, var(--interactive-accent, #6b7fd7) 16%, transparent);
+  color: var(--interactive-accent, #6b7fd7);
+}
+
+.os-tool.os-multi-toggle.is-active {
+  background: color-mix(in srgb, var(--interactive-accent, #6b7fd7) 22%, transparent);
+  color: var(--interactive-accent, #6b7fd7);
+  box-shadow: none;
 }
 
 .os-brand-icon {
@@ -71,7 +98,6 @@
 
 .os-tool.is-active {
   color: var(--interactive-accent, #6b7fd7);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--interactive-accent, #6b7fd7) 45%, transparent);
 }
 
 .os-row:focus-visible,
@@ -167,34 +193,69 @@
 }
 
 .os-row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--wb-sp-1, 4px);
-  padding: 8px 8px 8px 8px;
+  padding: 8px 8px 8px calc(8px + var(--os-indent, 0px));
   border-radius: var(--wb-r-2, 6px);
   border-left: 3px solid transparent;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.os-row[data-depth="1"] { padding-left: 16px; }
-.os-row[data-depth="2"] { padding-left: 24px; }
-.os-row[data-depth="3"] { padding-left: 32px; }
-.os-row[data-depth="4"] { padding-left: 40px; }
-.os-row[data-depth="5"] { padding-left: 48px; }
+/* 层级缩进更谨慎：每层 10~12px；层级线每行最多一条，不做多层竖线阵营 */
+.os-row[data-depth="0"] { --os-indent: 0px; }
+.os-row[data-depth="1"] { --os-indent: 12px; }
+.os-row[data-depth="2"] { --os-indent: 24px; }
+.os-row[data-depth="3"] { --os-indent: 34px; }
+.os-row[data-depth="4"] { --os-indent: 44px; }
+.os-row[data-depth="5"] { --os-indent: 54px; }
+
+.os-row::before {
+  content: "";
+  display: none;
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: calc(var(--os-indent, 0px) + 2px);
+  width: 1px;
+  background: color-mix(in srgb, var(--text-normal) 16%, transparent);
+  pointer-events: none;
+}
+
+.os-row[data-depth="1"]::before,
+.os-row[data-depth="2"]::before,
+.os-row[data-depth="3"]::before,
+.os-row[data-depth="4"]::before,
+.os-row[data-depth="5"]::before {
+  display: block;
+}
 
 .os-row:hover {
   background: var(--wb-c-surface, var(--background-modifier-hover));
 }
 
-.os-row.is-selected {
-  background: color-mix(in srgb, var(--interactive-accent, #6b7fd7) 12%, transparent);
-  border-left-color: var(--interactive-accent, #6b7fd7);
+/* 空标题 / 重复标题：背景色条（红=空，琥珀=重复；同时命中的以红为主） */
+.os-row.is-dup {
+  background: color-mix(in srgb, var(--wb-c-amber, #9A6E10) 11%, transparent);
 }
 
-.os-row.is-dup .os-title {
-  text-decoration: underline dotted var(--wb-c-amber, #9A6E10);
-  text-underline-offset: 3px;
+.os-row.is-dup:hover {
+  background: color-mix(in srgb, var(--wb-c-amber, #9A6E10) 17%, transparent);
+}
+
+.os-row.is-empty {
+  background: color-mix(in srgb, var(--wb-c-danger, #b4534b) 11%, transparent);
+}
+
+.os-row.is-empty:hover {
+  background: color-mix(in srgb, var(--wb-c-danger, #b4534b) 17%, transparent);
+}
+
+.os-row.is-selected {
+  background: color-mix(in srgb, var(--interactive-accent, #6b7fd7) 14%, transparent);
+  border-left-color: var(--interactive-accent, #6b7fd7);
 }
 
 .os-row.is-dragging {
@@ -308,6 +369,16 @@
 .os-title.is-empty-title {
   color: var(--wb-c-danger, #b4534b);
   font-style: italic;
+}
+
+.os-kids {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+  font-size: var(--wb-fs-10, 10px);
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-c-ink-3, var(--text-faint));
+  white-space: nowrap;
 }
 
 .os-words {

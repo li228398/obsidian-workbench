@@ -7,6 +7,7 @@
 import { App, FuzzySuggestModal, ItemView, MarkdownView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import {
   defaultCollapsedLines,
+  descendantCount,
   duplicateTitleLines,
   hasChildNodes,
   moveSection,
@@ -92,10 +93,10 @@ export class OutlineStructureView extends ItemView {
     setIcon(brandIcon, "list-tree");
     brand.createSpan({ cls: "os-brand-label", text: "大纲结构工作台" });
 
-    const tools = head.createDiv({ cls: "os-tools" });
-    const selectBtn = tools.createEl("button", {
-      cls: "os-tool",
-      attr: { type: "button", "aria-label": "打开/关闭多选（也可 Ctrl/⌘ 点击行、Shift 连选）" },
+    // 多选按钮放在标题行右侧，作为一等入口（不再藏在工具行里）
+    const selectBtn = brand.createEl("button", {
+      cls: "os-tool os-multi-toggle",
+      attr: { type: "button", "aria-label": "开启多选：也可 Ctrl/⌘ 点击行、Shift 连选" },
     });
     setIcon(selectBtn, "check-square");
     const selectLabel = selectBtn.createSpan({ text: "多选" });
@@ -110,6 +111,7 @@ export class OutlineStructureView extends ItemView {
       this.render();
     });
 
+    const tools = head.createDiv({ cls: "os-tools" });
     const foldBtn = tools.createEl("button", {
       cls: "os-tool",
       attr: { type: "button", "aria-label": "重新按默认折叠（折叠 H3 以下）" },
@@ -306,6 +308,7 @@ export class OutlineStructureView extends ItemView {
       row.setAttribute("aria-label", `编号 ${n.number}，H${n.level}，${n.text || "空标题"}，本节 ${n.selfCount} 字`);
       row.toggleClass("is-selected", this.selected.has(n.line));
       row.toggleClass("is-dup", this.dups.has(n.line));
+      row.toggleClass("is-empty", !n.text);
       row.draggable = true;
 
       if (hasChild) {
@@ -344,6 +347,17 @@ export class OutlineStructureView extends ItemView {
       const title = row.createSpan({ cls: "os-title", text: n.text || "（空标题）" });
       if (!n.text) title.addClass("is-empty-title");
       title.setAttribute("aria-label", n.text || "空标题");
+
+      if (isCollapsed && hasChild) {
+        const kids = descendantCount(this.nodes, idx);
+        if (kids > 0) {
+          row.createSpan({
+            cls: "os-kids",
+            text: `+${kids}`,
+            attr: { "aria-label": `已折叠 ${kids} 个子标题`, title: `已折叠 ${kids} 个子标题` },
+          });
+        }
+      }
 
       row.createSpan({
         cls: "os-words",

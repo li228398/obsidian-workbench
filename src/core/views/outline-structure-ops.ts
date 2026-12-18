@@ -108,6 +108,18 @@ export function hasChildNodes(nodes: readonly OutlineNode[], index: number): boo
   return !!cur && !!next && next.level > cur.level;
 }
 
+/** 某节点下辖的子标题总数（不含自己，整棵子树） */
+export function descendantCount(nodes: readonly OutlineNode[], index: number): number {
+  const base = nodes[index];
+  if (!base) return 0;
+  let count = 0;
+  for (let i = index + 1; i < nodes.length; i++) {
+    if (nodes[i]!.level <= base.level) break;
+    count += 1;
+  }
+  return count;
+}
+
 /** 默认折叠线：H3 及更深且有子节的节点（即默认隐藏 H4~H6） */
 export function defaultCollapsedLines(nodes: readonly OutlineNode[], thresholdLevel = 3): Set<number> {
   const out = new Set<number>();

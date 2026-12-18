@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import {
   defaultCollapsedLines,
+  descendantCount,
   duplicateTitleLines,
   hasChildNodes,
   moveSection,
@@ -133,6 +134,15 @@ test("visibleOutlineLines：展开折叠后恢复子节可见，多层折叠隐�
   assert.equal([...visibleOutlineLines(deep, new Set())].length, 5);
   assert.equal([...visibleOutlineLines(deep, new Set([0]))].join(","), "0");
   assert.equal([...visibleOutlineLines(deep, new Set([1]))].join(","), "0,1");
+});
+
+test("descendantCount：折叠时显示下辖子标题数量", () => {
+  const deep = parseOutline(["# A", "## B", "### C", "#### D", "##### E", "## F"].join("\n").split("\n"));
+  assert.equal(descendantCount(deep, 0), 5); // A 下 5 个
+  assert.equal(descendantCount(deep, 1), 3); // B 下 C/D/E
+  assert.equal(descendantCount(deep, 2), 2); // C 下 D/E
+  assert.equal(descendantCount(deep, 4), 0); // E 无子节
+  assert.equal(descendantCount(deep, 5), 0); // F 无子节
 });
 
 test("duplicateTitleLines：同名标题（忽略大小写/多余空白）标出", () => {
