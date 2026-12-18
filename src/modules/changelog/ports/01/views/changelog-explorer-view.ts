@@ -85,7 +85,9 @@ export class ChangelogExplorerView extends ItemView {
 	private treeRerender: (() => void) | undefined = undefined;
 	// 按月视图默认折叠文件夹（仅首次进入时应用一次，用户手动展开后不再强制）
 	private defaultCollapsedApplied = false;
-	private readonly EST_FOLDER = 50;
+	// 2026-12-18：文件夹行从三行收成两行（增删数字并回统计行），估算高度同步下调；
+	// 估算只影响首帧滚动条长度，实测会回写覆盖，但估得准能少一次重排。
+	private readonly EST_FOLDER = 44;
 	private readonly EST_FILE = 76;
 	// 261202：虚拟滚动下行走 absolute，fl-row 的 margin-bottom 不产生间距 → 按月视图行贴行。
 	// 在 offsets 累加时显式加这个 gap，与 .fl-row 的 --fl-row-gap(8px) 对齐。
@@ -280,11 +282,15 @@ export class ChangelogExplorerView extends ItemView {
 		}
 
 		// 「按月 / 按日」收敛成一个开关：点一下在两种颗粒度间切换（不再占一整行）
+		// 2026-12-18：纯文字二态钮（显示「按月」= 当前模式还是 = 点下去的结果？）加图标定调，
+		// 图标永远指「现在是哪种颗粒度」：按月=calendar-days / 按日=calendar。
 		const modeBtn = header.createEl("button", {
 			cls: "vc-tool-btn vc-mode-btn",
-			text: this.granularity === "month" ? "按月" : "按日",
-			title: "切换「按月 / 按日」视图",
+			title: this.granularity === "month" ? "当前按月聚合 · 点击切到按日" : "当前按日聚合 · 点击切到按月",
 		});
+		const modeIco = modeBtn.createSpan({ cls: "vc-tool-btn-ico" });
+		setIcon(modeIco, this.granularity === "month" ? "calendar-days" : "calendar");
+		modeBtn.createSpan({ text: this.granularity === "month" ? "按月" : "按日" });
 		modeBtn.setAttribute("aria-label", "切换按月 / 按日视图");
 		modeBtn.addEventListener("click", () => {
 			this.granularity = this.granularity === "month" ? "day" : "month";
@@ -358,6 +364,11 @@ export class ChangelogExplorerView extends ItemView {
 		const filterBtn = tools.createEl("button", {
 			cls: "vc-tool-btn vc-filter-toggle",
 		});
+		// 2026-12-18：去掉「筛选：」前缀，图标 + 当前态短文案（界面克制口径：
+		// 次按钮用图标 + 短文案，语义靠图标和 aria-label 交代，不靠冗余前缀占宽）。
+		const filterIco = filterBtn.createSpan({ cls: "vc-tool-btn-ico" });
+		setIcon(filterIco, "filter");
+		const filterLabel = filterBtn.createSpan({ cls: "vc-filter-toggle-label" });
 		const statusLabel = (): string => {
 			const f = state.statusFilter;
 			if (!f || f.length === 0) return "全部";
@@ -374,7 +385,12 @@ export class ChangelogExplorerView extends ItemView {
 		});
 		statusBar.classList.add("vc-status-seg", "is-hidden");
 		const syncFilterLabel = (): void => {
-			filterBtn.textContent = `筛选：${statusLabel()}`;
+			const label = statusLabel();
+			filterLabel.textContent = label;
+			filterBtn.setAttribute("aria-label", `状态筛选：${label}`);
+			filterBtn.title = `状态筛选：${label}`;
+			// 非「全部」时点亮图标，让当前处于筛选中这件事在收起状态下也看得见
+			filterBtn.toggleClass("is-filtering", label !== "全部");
 			filterBtn.setAttribute(
 				"aria-expanded",
 				String(!statusBar.classList.contains("is-hidden")),
@@ -920,15 +936,22 @@ export class ChangelogExplorerView extends ItemView {
 				}
 				// 统计：总字数 + 上一版本基线日期
 				const meta = stats.createSpan({ cls: "vc-tree-meta" });
-				meta.textContent = `总 ${fmtCount(c.words ?? 0)}`;
+				meta.createSpan({ cls: "vc-tree-meta-k", text: "总" });
+				meta.createSpan({ cls: "wb-num", text: fmtCount(c.words ?? 0) });
 				const baseSpan = document.createElement("span");
 				baseSpan.className = "vc-tree-baseline";
 				if (child.baseline) {
-					baseSpan.textContent = ` · 基线 ${child.baseline.slice(0, 10)}`;
+					// 渐进披露（2026-12-18）：这里原来打完整 ISO 日期（基线 2026-12-03），
+					// 10 个字符挤在第二行尾部，值又只是"上一版是哪天"。收成 MM-DD，
+					// 完整时间进 title / aria-label —— 要精确看日期的人会点历史按钮，不是靠这行扫读。
+					const iso = child.baseline.slice(0, 10);
+					baseSpan.createSpan({ cls: "vc-tree-meta-k", text: " · 基线 " });
+					baseSpan.createSpan({ cls: "wb-num", text: iso.slice(5) });
 					baseSpan.setAttribute(
 						"aria-label",
 						`上一版本时间：${child.baseline.slice(0, 16).replace("T", " ")}`,
 					);
+					baseSpan.title = `上一版本：${iso}`;
 				} else {
 					baseSpan.textContent = " · 首个版本";
 					baseSpan.addClass("is-first");
@@ -976,16 +999,22 @@ export class ChangelogExplorerView extends ItemView {
 				stats.addClass("vc-tree-muted-note");
 			} else {
 				// 261202：文件数已上移到标题行右侧的 X/Y 徽标，这里只留字数，避免同一数字出现两次
-				stats.textContent = `总 ${fmtCount(agg.words)}`;
+				stats.createSpan({ cls: "vc-tree-meta-k", text: "总" });
+				stats.createSpan({ cls: "wb-num", text: fmtCount(agg.words) });
 				const net = agg.net;
 				if (net !== 0) {
-					const netSpan = document.createElement("span");
-					netSpan.className = "vc-wd-" + (net >= 0 ? "plus" : "minus");
-					netSpan.textContent = ` · 净${net >= 0 ? "+" : ""}${fmtCount(net)}`;
-					stats.appendChild(netSpan);
+					stats.createSpan({ cls: "vc-tree-delta-sep", text: " · 净" });
+					const netSpan = stats.createSpan({
+						cls: "wb-num vc-wd-" + (net >= 0 ? "plus" : "minus"),
+						text: `${net >= 0 ? "+" : ""}${fmtCount(net)}`,
+					});
+					netSpan.addClass("vc-tree-net");
 				}
-				// 第三行「增 +A字 · 减 -B字」始终显示；appendDeltaRow 内部已做零省略
-				this.appendDeltaRow(row, agg.added, agg.reduced);
+				// 2026-12-18：增 / 减从「第三行」并回这一行。
+				// 原来文件夹卡是「标题 / 总字数 / 增删」三行、文件卡两行，同列表里行高节奏不齐
+				//（EST_FOLDER=50 也是按三行估的，实测经常偏差、虚拟滚动要反复重排）。
+				// 现在统一两行：文件夹=标题 + 总/净/±，文件=文件名 + 状态/总/基线。
+				this.appendDeltaInline(stats, agg.added, agg.reduced);
 			}
 			row.addEventListener("click", () => {
 				if (this.collapsed.has(child.path)) this.collapsed.delete(child.path);
@@ -1229,17 +1258,23 @@ export class ChangelogExplorerView extends ItemView {
 
 	/** 追加第三行：毛增加 / 毛减少字数（增绿、减红，靠 +/- 号区分方向，不写「增/减」汉字）。
 	 *  优化：任一项为 0 时直接省略该项（如增 100、减 0 → 只显示「+100字」）。 */
-	private appendDeltaRow(row: HTMLElement, added: number, reduced: number): void {
+	/** 行内增删（+A字 · -B字），零项省略。取代原来的 appendDeltaRow 第三行。 */
+	private appendDeltaInline(parent: HTMLElement, added: number, reduced: number): void {
 		if (added <= 0 && reduced <= 0) return;
-		const delta = row.createDiv({ cls: "vc-tree-delta" });
+		const delta = parent.createSpan({ cls: "vc-tree-delta-inline" });
+		delta.createSpan({ cls: "vc-tree-delta-sep", text: " · " });
 		if (added > 0) {
-			delta.createSpan({ cls: "vc-wd-plus", text: `+${fmtCount(added)}字` });
+			delta.createSpan({ cls: "vc-wd-plus", text: "+" });
+			delta.createSpan({ cls: "wb-num vc-wd-plus", text: fmtCount(added) });
+			delta.createSpan({ cls: "vc-wd-plus", text: "字" });
 		}
 		if (added > 0 && reduced > 0) {
 			delta.createSpan({ cls: "vc-tree-delta-sep", text: " · " });
 		}
 		if (reduced > 0) {
-			delta.createSpan({ cls: "vc-wd-minus", text: `-${fmtCount(reduced)}字` });
+			delta.createSpan({ cls: "vc-wd-minus", text: "-" });
+			delta.createSpan({ cls: "wb-num vc-wd-minus", text: fmtCount(reduced) });
+			delta.createSpan({ cls: "vc-wd-minus", text: "字" });
 		}
 	}
 

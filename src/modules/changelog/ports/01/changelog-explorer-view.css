@@ -273,6 +273,26 @@ body {
 	text-align: center;
 	flex: 0 0 auto;
 }
+/* 2026-12-18 数字分权：标签（总 / 净 / 基线）用弱墨小字，数字走 .wb-num（等宽 tabular）。
+   原来「总 121k」整串同色同字重，扫读时要人自己把数字从文字里剥出来。 */
+.vc-tree-meta-k,
+.vc-tree-stats .vc-tree-meta-k {
+	color: var(--wb-c-ink-2);
+	font-weight: 400;
+	font-variant-numeric: normal;
+}
+.vc-tree-net { font-weight: 600; }
+/* 工具钮内的图标槽：图标与文案 8px 起（禁 2px 细节档用在图文之间） */
+.vc-tool-btn-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: var(--p01-vc-space-2);
+	line-height: 0;
+}
+.vc-tool-btn-ico svg { width: 14px; height: 14px; }
+/* 处于筛选中：收起状态下也要看得出「现在不是全部」 */
+.vc-explorer .vc-filter-toggle.is-filtering .vc-tool-btn-ico { color: var(--interactive-accent); }
 .vc-tree-name {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -312,18 +332,8 @@ body {
 	padding: 0;
 	text-align: left;
 }
-/* 第三行（可选）：毛增加 / 毛减少字数；增绿、减红，由 vc-wd-* 着色 */
-.vc-tree-delta {
-	display: block;
-	width: 100%;
-	font-size: var(--p01-vc-fs-xs);
-	line-height: 1.5;
-	white-space: normal;
-	word-break: break-word;
-	overflow-wrap: anywhere;
-	color: var(--text-muted);
-	margin: 1px 0 2px 0;
-}
+/* 2026-12-18：原「第三行 增/减字数」已并入统计行，.vc-tree-delta 规则随 appendDeltaRow 一起删除
+   （避免留下点不到的死样式；增绿/减红仍由 vc-wd-plus / vc-wd-minus 着色）。 */
 .vc-tree-delta-sep {
 	color: var(--text-faint);
 }
