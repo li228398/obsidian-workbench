@@ -61,6 +61,8 @@ interface TreeNode {
 	// X/Y 徽标：X = 本区间变动文件数（= agg.files），Y = 仓库内该文件夹下**全部**文件数。
 	// Y 在 mergeVaultSkeleton 之后一次性缓存（纯内存元数据），避免每行渲染反复数全库。
 	totalFiles?: number;
+	// 子树内最近一次变动时间（ISO）；文件夹信息行显示「最近 MM-DD」，无变动为空
+	latest?: string;
 }
 
 export class ChangelogExplorerView extends ItemView {
@@ -909,6 +911,7 @@ export class ChangelogExplorerView extends ItemView {
 		let net = 0;
 		let added = 0;
 		let reduced = 0;
+		let latest = "";
 		for (const child of node.children.values()) {
 			if (child.file) {
 				if (child.unchanged) continue; // 仓库骨架补齐的无变动文件不计入统计
@@ -918,6 +921,7 @@ export class ChangelogExplorerView extends ItemView {
 					net += child.file.netWords ?? 0;
 					added += child.added ?? 0;
 					reduced += child.reduced ?? 0;
+					if (!latest || child.file.timestamp > latest) latest = child.file.timestamp;
 				}
 			} else {
 				this.computeAgg(child, dayFilter);
@@ -927,9 +931,13 @@ export class ChangelogExplorerView extends ItemView {
 				net += a.net;
 				added += a.added;
 				reduced += a.reduced;
+				if (child.latest && (!latest || child.latest > latest)) latest = child.latest;
 			}
 		}
 		node.agg = { files, words, net, added, reduced };
+		// 子树内最近一次变动时间（ISO）：文件夹卡信息行用它回答「这层最近热不热」，
+		// 比「本月无变动」这类二值判断细一档，又不占一个额外徽标位。
+		node.latest = latest || undefined;
 	}
 
 	/** 子节点排序：文件夹在前，再按名称排序。 */
@@ -1267,6 +1275,10 @@ export class ChangelogExplorerView extends ItemView {
 				stats.addClass("vc-tree-muted-note");
 			}
 			row.addEventListener("click", () => this.openFileOrHistory(c.path));
+			// 完整路径进 title：进入模型下每次只看到一层，同名文件（索引.md / 待办.md）
+			// 在列表里长得一模一样，悬停能立刻分辨自己看到的是哪一个。
+			row.title = c.path;
+			nameSpan.title = c.path;
 		} else {
 			const isCollapsed = this.collapsed.has(child.path);
 			const peeking = this.previewPaths.has(child.path);
@@ -1330,14 +1342,15 @@ export class ChangelogExplorerView extends ItemView {
 				// 261202：文件数已上移到标题行右侧的 X/Y 徽标，这里只留字数，避免同一数字出现两次
 				stats.createSpan({ cls: "vc-tree-meta-k", text: "总" });
 				stats.createSpan({ cls: "wb-num", text: fmtCount(agg.words) });
-				const net = agg.net;
-				if (net !== 0) {
-					stats.createSpan({ cls: "vc-tree-delta-sep", text: " · 净" });
-					const netSpan = stats.createSpan({
-						cls: "wb-num vc-wd-" + (net >= 0 ? "plus" : "minus"),
-						text: `${net >= 0 ? "+" : ""}${fmtCount(net)}`,
-					});
-					netSpan.addClass("vc-tree-net");
+				// 2026-12-18：去掉「净 ±」——它和紧跟的「+A/-B」是同一件事的两种写法
+				//（净 = 增 − 减），一行里重复一遍只是噪音。空出来的位置给「最近」：
+				// 文件卡回答「这条记录发生了什么」，文件夹卡更该回答「这层最近热不热」。
+				this.appendDeltaInline(stats, agg.added, agg.reduced);
+				if (child.latest) {
+					const recent = stats.createSpan({ cls: "vc-tree-recent" });
+					recent.createSpan({ cls: "vc-tree-meta-k", text: " · 最近 " });
+					recent.createSpan({ cls: "wb-num", text: child.latest.slice(5, 10) });
+					recent.title = `最近变动：${child.latest.slice(0, 16).replace("T", " ")}`;
 				}
 				// 2026-12-18：增 / 减从「第三行」并回这一行。
 				// 原来文件夹卡是「标题 / 总字数 / 增删」三行、文件卡两行，同列表里行高节奏不齐
@@ -1365,6 +1378,7 @@ export class ChangelogExplorerView extends ItemView {
 				row.setAttribute("role", "button");
 				row.setAttribute("aria-label", `进入文件夹 ${child.name}`);
 			}
+			row.title = child.path;
 		}
 		// 预览展开状态写进 data-*：虚拟滚动复用已挂载行时据此判断要不要重建（高度已变）。
 		if (!child.file) row.dataset.peek = String(this.previewPaths.has(child.path));
