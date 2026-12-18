@@ -1,0 +1,1174 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { App, TFile } from 'obsidian'
+import type { IHighlightBlocksPlugin } from '../../../types'
+import { UiIcon } from '../../Icons'
+import { fmtWordCount } from '../../../../../../../core/util/word-count'
+import {
+  LONGFORM_ROOT,
+  PROJECT_FILE,
+  type ChapterMeta,
+  type ChapterPatch,
+  type ChapterStatus,
+  type IdeaItem,
+  type LoadedProject,
+  type ProjectSummary,
+  type ResolvedChapter,
+} from './types'
+import {
+  appendIdea,
+  commitIdeaToChapter,
+  createChapter,
+  createProject,
+  initializeFolderAsProject,
+  insertSupportIntoChapter,
+  listProjects,
+  loadIdeasSnapshot,
+  loadProjectWorkspace,
+  removeIdea,
+  reorderProjectChapters,
+  updateChapterMeta,
+  updateOutlineField,
+  updateProjectGoal,
+  updateProjectStatusField,
+} from './service'
+import { loadLongformState, saveLongformState } from './store'
+
+const PROJECT_STATUSES = ['起草', '修订', '搁置', '完成']
+const CHAPTER_STATUS_LIST: ChapterStatus[] = ['待写', '草稿', '修订', '定稿']
+const OUTLINE_KEYS = ['核心问题', '目标读者', '中心主张', '完成标准', '不写清单'] as const
+
+interface LongformModeProps {
+  app: App
+  plugin: IHighlightBlocksPlugin
+  surface: 'main' | 'rail'
+  onOpenMain: () => void
+  onOpenFile: (path: string, line?: number) => void
+}
+
+interface ChapterDraft {
+  purpose: string
+  pointsText: string
+  blocker: string
+  nextStep: string
+  targetText: string
+}
+
+interface OutlineDraft {
+  key: string
+  value: string
+}
+
+const EMPTY_DRAFT: ChapterDraft = { purpose: '', pointsText: '', blocker: '', nextStep: '', targetText: '' }
+
+function draftKeyOf(folder: string, index: number, ch?: ChapterMeta): string {
+  return `${folder}#${index}#${ch?.linkRaw ?? ''}`
+}
+
+function draftFromChapter(ch?: ChapterMeta): ChapterDraft {
+  if (!ch) return { ...EMPTY_DRAFT }
+  return {
+    purpose: ch.purpose,
+    pointsText: ch.points.join('\n'),
+    blocker: ch.blocker,
+    nextStep: ch.nextStep,
+    targetText: ch.targetWords != null ? String(ch.targetWords) : '',
+  }
+}
+
+function parseGoal(raw: string): number | null {
+  const t = raw.trim()
+  if (!t) return null
+  if (!/^\d+$/.test(t)) return null
+  const n = Number(t)
+  return n > 0 ? n : null
+}
+
+export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: LongformModeProps) {
+  const [initialized, setInitialized] = useState(false)
+  const [projects, setProjects] = useState<ProjectSummary[]>([])
+  const [unrecognized, setUnrecognized] = useState<Array<{ folderPath: string; name: string }>>([])
+  const [activeFolder, setActiveFolder] = useState('')
+  const [project, setProject] = useState<LoadedProject | null>(null)
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  const [drafts, setDrafts] = useState<ChapterDraft>({ ...EMPTY_DRAFT })
+  const draftKeyRef = useRef('')
+  const [outlineDraft, setOutlineDraft] = useState<OutlineDraft | null>(null)
+  const [outlineOpen, setOutlineOpen] = useState(false)
+  const [showDoneIdeas, setShowDoneIdeas] = useState(false)
+  const [draftIdea, setDraftIdea] = useState('')
+  const ideaInputRef = useRef<HTMLInputElement>(null)
+
+  const [layout, setLayout] = useState<'wide' | 'mid' | 'narrow'>('wide')
+  const [midTab, setMidTab] = useState<'sheet' | 'side'>('sheet')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const dragIndexRef = useRef<number | null>(null)
+  const [draggingIdx, setDraggingIdx] = useState<number | null>(null)
+
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
+  const [npName, setNpName] = useState('')
+  const [npQuestion, setNpQuestion] = useState('')
+  const [npGoal, setNpGoal] = useState('')
+  const [newChapterOpen, setNewChapterOpen] = useState(false)
+  const [ncTitle, setNcTitle] = useState('')
+  const [ncPurpose, setNcPurpose] = useState('')
+  const [ncGoal, setNcGoal] = useState('')
+  const [pendingIdea, setPendingIdea] = useState<IdeaItem | null>(null)
+  const [commitIndex, setCommitIndex] = useState(0)
+
+  const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
+  const activeFolderRef = useRef('')
+  const selectedIndexRef = useRef(0)
+  activeFolderRef.current = activeFolder
+  selectedIndexRef.current = selectedIndex
+
+  // 容器宽度分档
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const apply = (w: number) => setLayout(w < 600 ? 'narrow' : w < 900 ? 'mid' : 'wide')
+    apply(el.clientWidth || el.getBoundingClientRect().width || 0)
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect
+      if (rect) apply(rect.width)
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const clampIndex = (p: LoadedProject | null, idx: number): number => {
+    if (!p || p.chapters.length === 0) return 0
+    return Math.max(0, Math.min(idx, p.chapters.length - 1))
+  }
+
+  const applyProject = useCallback((p: LoadedProject | null, targetIndex?: number) => {
+    setProject(p)
+    if (p && targetIndex !== undefined) setSelectedIndex(clampIndex(p, targetIndex))
+    else setSelectedIndex((prev) => clampIndex(p, prev))
+  }, [])
+
+  const refreshProjects = useCallback(async (preferredFolder?: string) => {
+    const res = await listProjects(app)
+    setProjects(res.projects)
+    setUnrecognized(res.unrecognized)
+    setActiveFolder((prev) => {
+      const want = preferredFolder ?? prev
+      if (want && res.projects.some((p) => p.folderPath === want)) return want
+      return res.projects[0]?.folderPath ?? ''
+    })
+    return res
+  }, [app])
+
+  const reloadProject = useCallback(async (folder: string, targetIndex?: number): Promise<LoadedProject | null> => {
+    if (!folder) { applyProject(null); return null }
+    const p = await loadProjectWorkspace(app, folder)
+    applyProject(p, targetIndex)
+    return p
+  }, [app, applyProject])
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        savedRef.current = await loadLongformState(plugin)
+        const res = await listProjects(app)
+        if (!alive) return
+        setProjects(res.projects)
+        setUnrecognized(res.unrecognized)
+        const savedFolder = savedRef.current.lastProjectPath
+        const pick = res.projects.find((p) => p.folderPath === savedFolder)?.folderPath ?? res.projects[0]?.folderPath ?? ''
+        setActiveFolder(pick)
+      } catch (e) {
+        if (alive) setError('读取长文作品失败：' + (e instanceof Error ? e.message : String(e)))
+      } finally {
+        if (alive) setInitialized(true)
+      }
+    })()
+    return () => { alive = false }
+  }, [app, plugin])
+
+  // 切换作品：加载作品与想法，尽量恢复上次章节
+  useEffect(() => {
+    if (!initialized) return
+    let alive = true
+    if (!activeFolder) {
+      applyProject(null)
+      return
+    }
+    setLoading(true)
+    setError('')
+    void loadProjectWorkspace(app, activeFolder).then((p) => {
+      if (!alive) return
+      let idx = 0
+      if (p && savedRef.current.lastProjectPath === activeFolder) {
+        const savedIdx = p.chapters.findIndex((c) => c.filePath === savedRef.current.lastChapterPath)
+        if (savedIdx >= 0) idx = savedIdx
+      }
+      applyProject(p, idx)
+    }).catch((e) => {
+      if (alive) setError('读取作品失败：' + (e instanceof Error ? e.message : String(e)))
+    }).finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [activeFolder, initialized, app, applyProject])
+
+  // 选中项/章节键变化时，把工作单草稿同步到当前章节
+  const selectedChapter: ResolvedChapter | undefined = project?.chapters[selectedIndex]
+  useEffect(() => {
+    if (!project) { draftKeyRef.current = ''; return }
+    const key = draftKeyOf(project.folderPath, selectedIndex, selectedChapter)
+    if (key !== draftKeyRef.current) {
+      draftKeyRef.current = key
+      setDrafts(draftFromChapter(selectedChapter))
+    }
+  }, [project, selectedIndex, selectedChapter])
+
+  // 记住最近作品/章节（供「继续写」与重开恢复）
+  useEffect(() => {
+    if (!initialized || !activeFolder) return
+    const ch = project?.folderPath === activeFolder ? project.chapters[selectedIndex] : undefined
+    const next = { lastProjectPath: activeFolder, lastChapterPath: ch?.filePath ?? '' }
+    if (next.lastProjectPath === savedRef.current.lastProjectPath && next.lastChapterPath === savedRef.current.lastChapterPath) return
+    savedRef.current = next
+    void saveLongformState(plugin, next).catch(() => { /* 记忆失败不打断写作 */ })
+  }, [activeFolder, project, selectedIndex, initialized, plugin])
+
+  // 监听作品目录变化（包括外部编辑器 / Obsidian 编辑器保存）→ 防抖重载
+  useEffect(() => {
+    if (!activeFolder) return
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const schedule = () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        void loadProjectWorkspace(app, activeFolderRef.current).then((p) => {
+          applyProject(p, selectedIndexRef.current)
+        }).catch(() => { /* 静默重试下一次事件 */ })
+      }, 420)
+    }
+    const relevant = (path: string) => path.startsWith(activeFolder + '/')
+    const refs = [
+      app.vault.on('modify', (file) => { if (relevant(file.path)) schedule() }),
+      app.vault.on('create', (file) => { if (relevant(file.path)) schedule() }),
+      app.vault.on('delete', (file) => { if (relevant(file.path)) schedule() }),
+      app.vault.on('rename', (file, oldPath) => { if (relevant(file.path) || relevant(oldPath)) schedule() }),
+    ]
+    return () => {
+      for (const r of refs) app.vault.offref(r)
+      if (timer) clearTimeout(timer)
+    }
+  }, [activeFolder, app, applyProject])
+
+  const run = useCallback(async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setError('')
+    try { await fn() } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally { setBusy(false) }
+  }, [])
+
+  const selectChapter = useCallback((idx: number) => {
+    if (!project) return
+    setSelectedIndex(clampIndex(project, idx))
+  }, [project])
+
+  const openChapterFile = useCallback((ch?: ResolvedChapter) => {
+    if (!ch) return
+    if (!ch.fileExists || !ch.filePath) { setError(`找不到章节正文：${ch.linkTarget}.md`); return }
+    onOpenFile(ch.filePath, 1)
+  }, [onOpenFile])
+
+  const continueWriting = useCallback(() => {
+    if (!project) return
+    const current = project.chapters[selectedIndex]
+    if (current?.filePath && current.fileExists) { onOpenFile(current.filePath, 1); return }
+    const first = project.chapters.find((c) => c.filePath && c.fileExists)
+    if (first?.filePath) { onOpenFile(first.filePath, 1); return }
+    setNcTitle(''); setNcPurpose(''); setNcGoal('')
+    setNewChapterOpen(true)
+  }, [project, selectedIndex, onOpenFile])
+
+  const openProjectIndex = useCallback(() => {
+    if (!activeFolder) return
+    onOpenFile(`${activeFolder}/${PROJECT_FILE}`, 1)
+  }, [activeFolder, onOpenFile])
+
+  const saveChapterPatch = useCallback(async (patch: ChapterPatch, okMsg = '已保存') => {
+    if (!activeFolder || !selectedChapter) return
+    if (!selectedChapter.valid || !selectedChapter.fileExists) return
+    await run(async () => {
+      await updateChapterMeta(app, activeFolder, selectedIndex, patch)
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage(okMsg)
+    })
+  }, [activeFolder, selectedChapter, selectedIndex, app, run, reloadProject])
+
+  const commitDraftOnBlur = useCallback(() => {
+    const ch = selectedChapter
+    if (!ch || !activeFolder || !ch.valid || !ch.fileExists) return
+    const patch: ChapterPatch = {}
+    const purpose = drafts.purpose.trim()
+    if (purpose !== ch.purpose) patch.purpose = purpose
+    const points = drafts.pointsText.split('\n').map((p) => p.trim()).filter(Boolean)
+    if (points.join('\u0001') !== ch.points.join('\u0001')) patch.points = points
+    const blocker = drafts.blocker.trim()
+    if (blocker !== ch.blocker) patch.blocker = blocker
+    const nextStep = drafts.nextStep.trim()
+    if (nextStep !== ch.nextStep) patch.nextStep = nextStep
+    const targetRaw = drafts.targetText.trim()
+    let targetWords = ch.targetWords
+    if (targetRaw === '') targetWords = null
+    else {
+      const parsed = parseGoal(targetRaw)
+      if (parsed == null) { setError('目标字数请填正整数，或留空'); return }
+      targetWords = parsed
+    }
+    if (targetWords !== ch.targetWords) patch.targetWords = targetWords
+    if (Object.keys(patch).length === 0) return
+    void saveChapterPatch(patch)
+  }, [selectedChapter, activeFolder, drafts, saveChapterPatch])
+
+  const changeChapterStatus = useCallback((status: ChapterStatus) => {
+    if (!selectedChapter || status === selectedChapter.status) return
+    void saveChapterPatch({ status }, `状态已改为「${status}」`)
+  }, [selectedChapter, saveChapterPatch])
+
+  const moveChapter = useCallback(async (from: number, to: number) => {
+    if (!project || from === to || to < 0 || to >= project.chapters.length) return
+    await run(async () => {
+      await reorderProjectChapters(app, activeFolder, from, to)
+      let nextSelected = selectedIndex
+      if (selectedIndex === from) nextSelected = to
+      else if (from < to && selectedIndex > from && selectedIndex <= to) nextSelected = selectedIndex - 1
+      else if (from > to && selectedIndex >= to && selectedIndex < from) nextSelected = selectedIndex + 1
+      await reloadProject(activeFolder, nextSelected)
+      setMessage('章节顺序已更新')
+    })
+  }, [project, selectedIndex, activeFolder, app, run, reloadProject])
+
+  const changeProjectStatus = useCallback(async (status: string) => {
+    if (!activeFolder) return
+    await run(async () => {
+      await updateProjectStatusField(app, activeFolder, status)
+      await reloadProject(activeFolder, selectedIndex)
+      const res = await listProjects(app)
+      setProjects(res.projects)
+      setMessage(`作品状态已改为「${status}」`)
+    })
+  }, [activeFolder, selectedIndex, app, run, reloadProject])
+
+  const saveProjectGoal = useCallback(async (value: string) => {
+    if (!activeFolder || !project) return
+    const raw = value.trim()
+    let goal: number | null = null
+    if (raw !== '') {
+      goal = parseGoal(raw)
+      if (goal == null) { setError('目标字数请填正整数，或留空'); return }
+    }
+    if (goal === project.parsed.frontmatter.targetWords) return
+    await run(async () => {
+      await updateProjectGoal(app, activeFolder, goal)
+      await reloadProject(activeFolder, selectedIndex)
+      const res = await listProjects(app)
+      setProjects(res.projects)
+      setMessage(goal ? `目标字数已设为 ${fmtWordCount(goal)} 字` : '已清空目标字数')
+    })
+  }, [activeFolder, project, selectedIndex, app, run, reloadProject])
+
+  const saveOutlineField = useCallback(async (key: string, value: string) => {
+    if (!activeFolder || !outlineDraft) return
+    if (outlineDraft.value.trim() === (project?.parsed.outlineFields[key] ?? '')) { setOutlineDraft(null); return }
+    const val = outlineDraft.value.trim()
+    setOutlineDraft(null)
+    await run(async () => {
+      await updateOutlineField(app, activeFolder, key, val)
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage('写作纲领已保存')
+    })
+  }, [activeFolder, outlineDraft, project, selectedIndex, app, run, reloadProject])
+
+  const submitIdea = useCallback(async () => {
+    const text = draftIdea.trim()
+    if (!text || !activeFolder) return
+    setDraftIdea('')
+    setError('')
+    try {
+      await appendIdea(app, activeFolder, text)
+      const snap = await loadIdeasSnapshot(app, activeFolder)
+      setProject((prev) => prev ? { ...prev, ideasRaw: snap.raw, ideas: snap.ideas } : prev)
+      ideaInputRef.current?.focus()
+    } catch (e) {
+      setDraftIdea(text)
+      setError('记想法失败：' + (e instanceof Error ? e.message : String(e)))
+    }
+  }, [draftIdea, activeFolder, app])
+
+  const deleteIdea = useCallback(async (idea: IdeaItem) => {
+    if (!activeFolder) return
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm('删除这条想法？只删这一行。')) return
+    await run(async () => {
+      await removeIdea(app, activeFolder, idea.lineIndex)
+      const snap = await loadIdeasSnapshot(app, activeFolder)
+      setProject((prev) => prev ? { ...prev, ideasRaw: snap.raw, ideas: snap.ideas } : prev)
+      setMessage('已删除这条想法')
+    })
+  }, [activeFolder, app, run])
+
+  const openCommitIdea = useCallback((idea: IdeaItem) => {
+    setPendingIdea(idea)
+    setCommitIndex(project?.chapters.length ? selectedIndex : 0)
+  }, [project, selectedIndex])
+
+  const confirmCommitIdea = useCallback(async () => {
+    if (!pendingIdea || !activeFolder || !project) return
+    const idea = pendingIdea
+    await run(async () => {
+      const res = await commitIdeaToChapter(app, activeFolder, idea.lineIndex, idea.text, commitIndex)
+      setPendingIdea(null)
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage(`已归位到《${res.chapterTitle}》的「灵感与待写」`)
+    })
+  }, [pendingIdea, activeFolder, project, commitIndex, selectedIndex, app, run, reloadProject])
+
+  const insertSupport = useCallback(async (title: string) => {
+    if (!selectedChapter || !selectedChapter.valid || !selectedChapter.fileExists) {
+      setError('先选一章有效章节，再把资料引用进「灵感与待写」')
+      return
+    }
+    await run(async () => {
+      await insertSupportIntoChapter(app, activeFolder, selectedIndex, title)
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage(`已把《${title}》引用到当前章「灵感与待写」`)
+    })
+  }, [selectedChapter, activeFolder, selectedIndex, app, run, reloadProject])
+
+  const submitNewProject = useCallback(async () => {
+    const name = npName.trim()
+    if (!name) { setError('请填写作品名'); return }
+    let goal: number | null = null
+    if (npGoal.trim() !== '') {
+      goal = parseGoal(npGoal)
+      if (goal == null) { setError('目标字数请填正整数，或留空'); return }
+    }
+    await run(async () => {
+      const res = await createProject(app, { name, coreQuestion: npQuestion.trim(), targetWords: goal })
+      setNewProjectOpen(false)
+      setNpName(''); setNpQuestion(''); setNpGoal('')
+      await refreshProjects(res.folderPath)
+      setActiveFolder(res.folderPath)
+      setMessage(`已新建作品《${res.name}》，先建第一章吧`)
+    })
+  }, [npName, npQuestion, npGoal, app, run, refreshProjects])
+
+  const submitNewChapter = useCallback(async () => {
+    const title = ncTitle.trim()
+    if (!title) { setError('请填写章节标题'); return }
+    let goal: number | null = null
+    if (ncGoal.trim() !== '') {
+      goal = parseGoal(ncGoal)
+      if (goal == null) { setError('目标字数请填正整数，或留空'); return }
+    }
+    if (!activeFolder) { setError('请先选择或新建一部作品'); return }
+    await run(async () => {
+      const res = await createChapter(app, activeFolder, { title, purpose: ncPurpose.trim(), targetWords: goal })
+      setNewChapterOpen(false)
+      setNcTitle(''); setNcPurpose(''); setNcGoal('')
+      const p = await loadProjectWorkspace(app, activeFolder)
+      const newIdx = Math.max(0, (p?.chapters.length ?? 1) - 1)
+      draftKeyRef.current = ''
+      applyProject(p, newIdx)
+      setMessage(`已新建章节《${res.title}》并打开正文`)
+      onOpenFile(res.filePath, 1)
+    })
+  }, [ncTitle, ncPurpose, ncGoal, activeFolder, app, run, applyProject, onOpenFile])
+
+  const initFolder = useCallback(async (folderPath: string) => {
+    await run(async () => {
+      await initializeFolderAsProject(app, folderPath)
+      await refreshProjects(folderPath)
+      setActiveFolder(folderPath)
+      setMessage('已初始化为长文作品，原有文件未移动')
+    })
+  }, [app, run, refreshProjects])
+
+  const progress = useMemo(() => {
+    if (!project) return { total: 0, target: null as number | null, pct: 0, text: '' }
+    const total = project.totalWords
+    const target = project.parsed.frontmatter.targetWords
+    if (target && target > 0) {
+      const pct = Math.min(100, Math.round((total / target) * 100))
+      return { total, target, pct, text: `${fmtWordCount(total)} / ${fmtWordCount(target)} 字` }
+    }
+    return { total, target: null, pct: 0, text: `总字数 ${fmtWordCount(total)} 字` }
+  }, [project])
+
+  const nextStepSummary = useMemo(() => {
+    if (!project) return ''
+    const cur = project.chapters[selectedIndex]
+    if (cur?.nextStep) return cur.nextStep
+    const any = project.chapters.find((c) => c.nextStep)
+    return any?.nextStep ?? ''
+  }, [project, selectedIndex])
+
+  const ideasUndone = useMemo(() => (project?.ideas ?? []).filter((i) => !i.done), [project])
+  const ideasDone = useMemo(() => (project?.ideas ?? []).filter((i) => i.done), [project])
+  const chapterOptions = project?.chapters ?? []
+  const editable = !!selectedChapter && selectedChapter.valid && selectedChapter.fileExists
+  const selectedTarget = selectedChapter?.targetWords ?? null
+  const progressGoalValue = project?.parsed.frontmatter.targetWords != null ? String(project.parsed.frontmatter.targetWords) : ''
+
+  // ── 无作品：空态 ──────────────────────────────────────────
+  const renderEmptyWorkspace = () => (
+    <div className="wb-wd-lf-empty">
+      <div className="wb-wd-lf-empty-card">
+        <div className="wb-wd-lf-empty-icon"><UiIcon name="pen-line" size={22} /></div>
+        <div className="wb-wd-lf-empty-title">还没有长文作品</div>
+        <div className="wb-wd-lf-empty-desc">
+          一部作品就是「{LONGFORM_ROOT}」里的一个文件夹：章节正文、想法与资料都在里面，写作台只管章节进度与下一步。
+        </div>
+        <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+          <UiIcon name="plus" size={14} />
+          <span>新建长文作品</span>
+        </button>
+        {unrecognized.length > 0 && (
+          <div className="wb-wd-lf-unrecognized">
+            <span>已有文件夹还没识别为作品</span>
+            {unrecognized.map((u) => (
+              <button key={u.folderPath} type="button" className="wb-wd-btn" onClick={() => void initFolder(u.folderPath)} disabled={busy}>
+                <UiIcon name="folder-open" size={14} />
+                <span>初始化「{u.name}」</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
+  // ── 侧栏精简版 ─────────────────────────────────────────────
+  if (surface === 'rail') {
+    return (
+      <div ref={rootRef} className="wb-wd-lf" data-surface="rail" data-layout="narrow">
+        {!initialized ? (
+          <div className="wb-wd-lf-rail-empty"><UiIcon name="refresh-cw" size={16} /><span>正在读取作品…</span></div>
+        ) : projects.length === 0 && !activeFolder ? (
+          <div className="wb-wd-lf-rail-empty">
+            <span>还没有长文作品</span>
+            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+              <UiIcon name="plus" size={14} /><span>新建长文作品</span>
+            </button>
+          </div>
+        ) : (
+          <div className="wb-wd-lf-rail">
+            <div className="wb-wd-lf-rail-top">
+              <select
+                className="wb-wd-lf-project-select"
+                value={activeFolder}
+                onChange={(e) => setActiveFolder(e.target.value)}
+                aria-label="切换作品"
+              >
+                {projects.map((p) => <option key={p.folderPath} value={p.folderPath}>{p.name}</option>)}
+              </select>
+              <span className="wb-wd-lf-statuspill" data-status={project?.parsed.frontmatter.status ?? ''}>{project?.parsed.frontmatter.status ?? '—'}</span>
+            </div>
+            <div className="wb-wd-lf-rail-progress">
+              {progress.target ? (
+                <div className="wb-wd-lf-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.pct}>
+                  <div className="wb-wd-lf-bar-fill" style={{ width: `${progress.pct}%` }} />
+                </div>
+              ) : null}
+              <span>{progress.text}</span>
+            </div>
+            <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-continue" onClick={continueWriting} disabled={!project}>
+              <span>继续写</span>
+              <UiIcon name="arrow-up-right" size={14} />
+            </button>
+            {selectedChapter ? (
+              <div className="wb-wd-lf-rail-chapter">
+                <div className="wb-wd-lf-rail-chapter-title">
+                  <span>{selectedChapter.displayTitle}</span>
+                  <span className="wb-wd-lf-statuspill" data-status={selectedChapter.status}>{selectedChapter.status}</span>
+                </div>
+                <div className="wb-wd-lf-rail-next">
+                  <UiIcon name="target" size={14} />
+                  <span>{selectedChapter.nextStep || '下一步还没写'}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="wb-wd-lf-rail-empty-small">还没有章节</div>
+            )}
+            <div className="wb-wd-lf-rail-idea">
+              <UiIcon name="lightbulb" size={14} />
+              <input
+                value={draftIdea}
+                onChange={(e) => setDraftIdea(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitIdea() } }}
+                placeholder="记一条想法，Enter 保存"
+                aria-label="记一条想法"
+                ref={ideaInputRef}
+              />
+            </div>
+            <div className="wb-wd-lf-rail-foot">
+              <span>未归位 {ideasUndone.length}</span>
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={onOpenMain}>
+                <UiIcon name="maximize" size={14} />
+                <span>打开主区</span>
+              </button>
+            </div>
+            {message && <div className="wb-wd-lf-rail-msg">{message}</div>}
+            {error && <div className="wb-wd-lf-error"><UiIcon name="alert-triangle" size={14} /><span>{error}</span></div>}
+          </div>
+        )}
+        {newProjectOpen && renderNewProjectModal()}
+        {newChapterOpen && renderNewChapterModal()}
+      </div>
+    )
+  }
+
+  // ── 主区 ────────────────────────────────────────────────
+  function renderNewProjectModal() {
+    return (
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建长文作品">
+        <div className="wb-wd-lf-modal">
+          <div className="wb-wd-lf-modal-head">
+            <strong>新建长文作品</strong>
+            <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setNewProjectOpen(false)} aria-label="关闭"><UiIcon name="x" size={14} /></button>
+          </div>
+          <div className="wb-wd-lf-modal-body">
+            <label className="wb-wd-lf-field">
+              <span>作品名</span>
+              <input
+                value={npName}
+                onChange={(e) => setNpName(e.target.value)}
+                placeholder="如：联邦制比较研究"
+                autoFocus
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitNewProject() } }}
+              />
+            </label>
+            <label className="wb-wd-lf-field">
+              <span>核心问题（可选）</span>
+              <input value={npQuestion} onChange={(e) => setNpQuestion(e.target.value)} placeholder="这部作品要回答什么问题？" />
+            </label>
+            <label className="wb-wd-lf-field">
+              <span>目标字数（可选）</span>
+              <input value={npGoal} onChange={(e) => setNpGoal(e.target.value)} placeholder="如 12000" inputMode="numeric" />
+            </label>
+          </div>
+          <div className="wb-wd-lf-modal-foot">
+            <button type="button" className="wb-wd-btn" onClick={() => setNewProjectOpen(false)} disabled={busy}>取消</button>
+            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void submitNewProject()} disabled={busy || !npName.trim()}>
+              <span>创建作品</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  function renderNewChapterModal() {
+    return (
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建章节">
+        <div className="wb-wd-lf-modal">
+          <div className="wb-wd-lf-modal-head">
+            <strong>新建章节</strong>
+            <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setNewChapterOpen(false)} aria-label="关闭"><UiIcon name="x" size={14} /></button>
+          </div>
+          <div className="wb-wd-lf-modal-body">
+            <label className="wb-wd-lf-field">
+              <span>章节标题</span>
+              <input
+                value={ncTitle}
+                onChange={(e) => setNcTitle(e.target.value)}
+                placeholder="如：联邦制历史概况"
+                autoFocus
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitNewChapter() } }}
+              />
+            </label>
+            <label className="wb-wd-lf-field">
+              <span>作用（可选）</span>
+              <input value={ncPurpose} onChange={(e) => setNcPurpose(e.target.value)} placeholder="这一章在作品里承担什么？" />
+            </label>
+            <label className="wb-wd-lf-field">
+              <span>目标字数（可选）</span>
+              <input value={ncGoal} onChange={(e) => setNcGoal(e.target.value)} placeholder="如 3000" inputMode="numeric" />
+            </label>
+          </div>
+          <div className="wb-wd-lf-modal-foot">
+            <button type="button" className="wb-wd-btn" onClick={() => setNewChapterOpen(false)} disabled={busy}>取消</button>
+            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void submitNewChapter()} disabled={busy || !ncTitle.trim()}>
+              <span>创建并打开</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  function renderCommitIdeaModal() {
+    if (!pendingIdea || !project) return null
+    const target = project.chapters[commitIndex]
+    return (
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="把想法归位到章节">
+        <div className="wb-wd-lf-modal">
+          <div className="wb-wd-lf-modal-head">
+            <strong>归位想法</strong>
+            <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setPendingIdea(null)} disabled={busy} aria-label="关闭"><UiIcon name="x" size={14} /></button>
+          </div>
+          <div className="wb-wd-lf-modal-body">
+            <div className="wb-wd-lf-commit-idea">
+              <span className="wb-wd-lf-commit-time">{pendingIdea.timeText}</span>
+              <span>{pendingIdea.text}</span>
+              {pendingIdea.sourceText && <span className="wb-wd-lf-commit-source">来源：{pendingIdea.sourceText}</span>}
+            </div>
+            <label className="wb-wd-lf-field">
+              <span>归位到章节</span>
+              <select value={commitIndex} onChange={(e) => setCommitIndex(Number(e.target.value))}>
+                {chapterOptions.map((ch, idx) => (
+                  <option key={`${ch.linkRaw}-${idx}`} value={idx} disabled={!ch.valid || !ch.fileExists}>
+                    {ch.displayTitle}{ch.valid ? (ch.fileExists ? '' : '（正文缺失）') : '（无法解析）'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {target && (
+              <div className="wb-wd-lf-commit-preview">
+                <div className="wb-wd-lf-commit-preview-label">将追加到《{target.displayTitle}》的「灵感与待写」</div>
+                <pre>{`## 灵感与待写\n- ${pendingIdea.text}${pendingIdea.sourceText ? `（来源：${pendingIdea.sourceText}）` : ''}`}</pre>
+              </div>
+            )}
+          </div>
+          <div className="wb-wd-lf-modal-foot">
+            <button type="button" className="wb-wd-btn" onClick={() => setPendingIdea(null)} disabled={busy}>取消</button>
+            <button
+              type="button"
+              className="wb-wd-btn wb-wd-btn--primary"
+              onClick={() => void confirmCommitIdea()}
+              disabled={busy || !target || !target.valid || !target.fileExists}
+            >
+              <UiIcon name="check" size={14} />
+              <span>确认归位</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const hasProject = !!project
+
+  return (
+    <div ref={rootRef} className="wb-wd-lf" data-surface={surface} data-layout={layout} data-mid-tab={midTab}>
+      {!initialized ? (
+        <div className="wb-wd-lf-empty"><div className="wb-wd-lf-empty-card"><UiIcon name="refresh-cw" size={18} /><span>正在读取长文作品…</span></div></div>
+      ) : !hasProject ? (
+        renderEmptyWorkspace()
+      ) : (
+        <>
+          <header className="wb-wd-lf-head">
+            <div className="wb-wd-lf-head-row">
+              <div className="wb-wd-lf-project-block">
+                <UiIcon name="book-open" size={16} />
+                <select
+                  className="wb-wd-lf-project-select"
+                  value={activeFolder}
+                  onChange={(e) => setActiveFolder(e.target.value)}
+                  aria-label="切换作品"
+                >
+                  {projects.map((p) => <option key={p.folderPath} value={p.folderPath}>{p.name}</option>)}
+                </select>
+                <select
+                  className="wb-wd-lf-status-select"
+                  data-status={project.parsed.frontmatter.status}
+                  value={project.parsed.frontmatter.status}
+                  onChange={(e) => void changeProjectStatus(e.target.value)}
+                  aria-label="作品状态"
+                >
+                  {(PROJECT_STATUSES.includes(project.parsed.frontmatter.status) ? PROJECT_STATUSES : [project.parsed.frontmatter.status, ...PROJECT_STATUSES]).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="wb-wd-lf-head-actions">
+                <button type="button" className="wb-wd-btn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+                  <UiIcon name="plus" size={14} /><span>新建作品</span>
+                </button>
+                <button type="button" className="wb-wd-btn" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}>
+                  <UiIcon name="plus" size={14} /><span>新建章节</span>
+                </button>
+                <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={continueWriting}>
+                  <span>继续写</span>
+                  <UiIcon name="arrow-up-right" size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="wb-wd-lf-progress-row">
+              <div className="wb-wd-lf-progress-block">
+                {progress.target ? (
+                  <div className="wb-wd-lf-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.pct} aria-label="作品字数进度">
+                    <div className="wb-wd-lf-bar-fill" style={{ width: `${progress.pct}%` }} />
+                  </div>
+                ) : null}
+                <span className="wb-wd-lf-progress-text">{progress.text}{progress.target ? ` · ${progress.pct}%` : ''}</span>
+              </div>
+              <div className="wb-wd-lf-nextstep" title={nextStepSummary || '还没有下一步'}>
+                <UiIcon name="target" size={14} />
+                <span className="wb-wd-lf-nextstep-label">下一步</span>
+                <span className="wb-wd-lf-nextstep-text">{nextStepSummary || '还没有，先在章节工作单里写一条'}</span>
+              </div>
+              <button
+                type="button"
+                className="wb-wd-btn wb-wd-btn--ghost"
+                onClick={() => setOutlineOpen((v) => !v)}
+                aria-expanded={outlineOpen}
+              >
+                <UiIcon name="list" size={14} />
+                <span>写作纲领</span>
+              </button>
+            </div>
+          </header>
+
+          {message && (
+            <div className="wb-wd-lf-banner" data-tone="ok">
+              <UiIcon name="check-circle-2" size={14} />
+              <span>{message}</span>
+              <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setMessage('')} aria-label="关闭提示"><UiIcon name="x" size={12} /></button>
+            </div>
+          )}
+          {error && (
+            <div className="wb-wd-lf-banner" data-tone="error">
+              <UiIcon name="alert-triangle" size={14} />
+              <span>{error}</span>
+              <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setError('')} aria-label="关闭错误提示"><UiIcon name="x" size={12} /></button>
+            </div>
+          )}
+
+          {outlineOpen && (
+            <section className="wb-wd-lf-outline">
+              <div className="wb-wd-lf-outline-head">
+                <span><UiIcon name="list" size={14} /> 写作纲领</span>
+                <span className="wb-wd-lf-outline-hint">失焦即存</span>
+              </div>
+              <div className="wb-wd-lf-outline-grid">
+                {OUTLINE_KEYS.map((key) => {
+                  const value = project.parsed.outlineFields[key] ?? ''
+                  const editing = outlineDraft?.key === key
+                  return (
+                    <label key={key} className="wb-wd-lf-field">
+                      <span>{key}</span>
+                      <input
+                        value={editing ? outlineDraft.value : value}
+                        onFocus={() => setOutlineDraft({ key, value })}
+                        onChange={(e) => setOutlineDraft({ key, value: e.target.value })}
+                        onBlur={() => { void saveOutlineField(key, outlineDraft?.value ?? '') }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        placeholder={key === '核心问题' ? '这部作品要回答的核心问题' : ''}
+                      />
+                    </label>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {layout === 'mid' && (
+            <div className="wb-wd-lf-subtabs" role="tablist" aria-label="右区视图">
+              <button type="button" role="tab" aria-selected={midTab === 'sheet'} data-active={midTab === 'sheet'} onClick={() => setMidTab('sheet')}>当前章节</button>
+              <button type="button" role="tab" aria-selected={midTab === 'side'} data-active={midTab === 'side'} onClick={() => setMidTab('side')}>想法与资料</button>
+            </div>
+          )}
+
+          <div className="wb-wd-lf-body">
+            <aside className="wb-wd-lf-chapters" aria-label="章节列表">
+              <div className="wb-wd-lf-pane-head">
+                <span>章节</span>
+                <span className="wb-wd-lf-pane-meta">{project.chapters.length} 章</span>
+                <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }} title="新建章节" aria-label="新建章节">
+                  <UiIcon name="plus" size={14} />
+                </button>
+              </div>
+              <div className="wb-wd-lf-chapter-list">
+                {project.chapters.length === 0 && (
+                  <div className="wb-wd-lf-chapter-empty">
+                    <span>还没有章节</span>
+                    <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}>
+                      <UiIcon name="plus" size={14} /><span>新建第一章</span>
+                    </button>
+                  </div>
+                )}
+                {project.chapters.map((ch, idx) => (
+                  <div
+                    key={`${ch.linkRaw}-${idx}`}
+                    className="wb-wd-lf-chapter"
+                    data-active={idx === selectedIndex}
+                    data-dragging={draggingIdx === idx}
+                    draggable={ch.valid}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => selectChapter(idx)}
+                    onDoubleClick={() => openChapterFile(ch)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectChapter(idx) } }}
+                    onDragStart={(e) => {
+                      dragIndexRef.current = idx
+                      setDraggingIdx(idx)
+                      try { e.dataTransfer.setData('text/plain', String(idx)); e.dataTransfer.effectAllowed = 'move' } catch { /* 忽略 */ }
+                    }}
+                    onDragEnd={() => { dragIndexRef.current = null; setDraggingIdx(null) }}
+                    onDragOver={(e) => { e.preventDefault() }}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      const from = dragIndexRef.current ?? Number(e.dataTransfer.getData('text/plain'))
+                      dragIndexRef.current = null
+                      setDraggingIdx(null)
+                      if (Number.isInteger(from) && from !== idx) void moveChapter(from, idx)
+                    }}
+                  >
+                    <div className="wb-wd-lf-chapter-head">
+                      <span className="wb-wd-lf-chapter-title" title={ch.displayTitle}>{ch.displayTitle || '未命名章节'}</span>
+                      <span className="wb-wd-lf-statuspill" data-status={ch.valid ? ch.status : 'invalid'}>{ch.valid ? ch.status : '无法解析'}</span>
+                    </div>
+                    <div className="wb-wd-lf-chapter-meta">
+                      {!ch.valid ? '索引行结构不合法' : !ch.fileExists ? '正文文件缺失' : `${fmtWordCount(ch.words)} 字${ch.targetWords ? ` / ${fmtWordCount(ch.targetWords)}` : ''}`}
+                    </div>
+                    {ch.purpose && <div className="wb-wd-lf-chapter-purpose">{ch.purpose}</div>}
+                    <div className="wb-wd-lf-chapter-actions">
+                      <button type="button" className="wb-wd-btn wb-wd-btn--icon" title="上移" aria-label="上移章节" disabled={idx === 0} onClick={(e) => { e.stopPropagation(); void moveChapter(idx, idx - 1) }}>
+                        <UiIcon name="chevron-up" size={14} />
+                      </button>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--icon" title="下移" aria-label="下移章节" disabled={idx === project.chapters.length - 1} onClick={(e) => { e.stopPropagation(); void moveChapter(idx, idx + 1) }}>
+                        <UiIcon name="chevron-down" size={14} />
+                      </button>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-chapter-open" onClick={(e) => { e.stopPropagation(); openChapterFile(ch) }} disabled={!ch.fileExists}>
+                        <UiIcon name="arrow-up-right" size={14} />
+                        <span>正文</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </aside>
+
+            <main className="wb-wd-lf-sheet" aria-label="当前章节工作单">
+              {!selectedChapter ? (
+                <div className="wb-wd-lf-sheet-empty">
+                  <div className="wb-wd-lf-empty-icon"><UiIcon name="file-text" size={22} /></div>
+                  <div className="wb-wd-lf-empty-title">这一部作品还没有章节</div>
+                  <div className="wb-wd-lf-empty-desc">章节是独立文件，正文保持纯内容；作用、要点、卡点与下一步记在作品索引里。</div>
+                  <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}>
+                    <UiIcon name="plus" size={14} /><span>新建第一章</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="wb-wd-lf-sheet-head">
+                    <div className="wb-wd-lf-sheet-title-block">
+                      <h3>{selectedChapter.displayTitle || '未命名章节'}</h3>
+                      <div className="wb-wd-lf-sheet-meta">
+                        <span>第 {selectedIndex + 1} / {project.chapters.length} 章</span>
+                        <span>·</span>
+                        <span>{fmtWordCount(selectedChapter.words)} 字{selectedTarget ? ` / ${fmtWordCount(selectedTarget)}` : ''}</span>
+                      </div>
+                    </div>
+                    <div className="wb-wd-lf-sheet-actions">
+                      <div className="wb-wd-lf-statusgroup" role="group" aria-label="章节状态">
+                        {CHAPTER_STATUS_LIST.map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            data-active={selectedChapter.valid && selectedChapter.status === s}
+                            disabled={!editable || busy}
+                            onClick={() => changeChapterStatus(s)}
+                          >{s}</button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="wb-wd-btn wb-wd-btn--primary"
+                        onClick={() => openChapterFile(selectedChapter)}
+                        disabled={!selectedChapter.fileExists}
+                      >
+                        <UiIcon name="file-text" size={14} />
+                        <span>打开正文</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {!selectedChapter.valid && (
+                    <div className="wb-wd-lf-warn">
+                      <UiIcon name="alert-triangle" size={14} />
+                      <span>这一章的索引行无法解析（头行需是「- [[章节名]]｜状态｜目标字数｜作用：…」），已禁止写回，避免破坏索引。</span>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={openProjectIndex}>打开索引</button>
+                    </div>
+                  )}
+                  {selectedChapter.valid && !selectedChapter.fileExists && (
+                    <div className="wb-wd-lf-warn">
+                      <UiIcon name="alert-triangle" size={14} />
+                      <span>找不到章节正文「{selectedChapter.linkTarget}.md」，这一章不可写回；可在作品文件夹里补回文件，或打开索引修正链接。</span>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={openProjectIndex}>打开索引</button>
+                    </div>
+                  )}
+
+                  <div className="wb-wd-lf-fields" data-disabled={!editable}>
+                    <label className="wb-wd-lf-field wb-wd-lf-field--wide">
+                      <span>作用</span>
+                      <input
+                        value={drafts.purpose}
+                        disabled={!editable}
+                        onChange={(e) => setDrafts((d) => ({ ...d, purpose: e.target.value }))}
+                        onBlur={commitDraftOnBlur}
+                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        placeholder="这一章在整部作品里承担什么？"
+                      />
+                    </label>
+                    <label className="wb-wd-lf-field wb-wd-lf-field--wide">
+                      <span>要点（每行一条，最多 3 条）</span>
+                      <textarea
+                        value={drafts.pointsText}
+                        disabled={!editable}
+                        rows={3}
+                        onChange={(e) => setDrafts((d) => ({ ...d, pointsText: e.target.value }))}
+                        onBlur={commitDraftOnBlur}
+                        placeholder={'起源与类型学\n关键转折\n比较维度'}
+                      />
+                    </label>
+                    <div className="wb-wd-lf-field-row">
+                      <label className="wb-wd-lf-field">
+                        <span>目标字数</span>
+                        <input
+                          value={drafts.targetText}
+                          disabled={!editable}
+                          onChange={(e) => setDrafts((d) => ({ ...d, targetText: e.target.value }))}
+                          onBlur={commitDraftOnBlur}
+                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                          placeholder="如 3000"
+                          inputMode="numeric"
+                        />
+                      </label>
+                      <label className="wb-wd-lf-field">
+                        <span>卡点</span>
+                        <input
+                          value={drafts.blocker}
+                          disabled={!editable}
+                          onChange={(e) => setDrafts((d) => ({ ...d, blocker: e.target.value }))}
+                          onBlur={commitDraftOnBlur}
+                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                          placeholder="现在卡在哪里？"
+                        />
+                      </label>
+                    </div>
+                    <label className="wb-wd-lf-field wb-wd-lf-field--wide">
+                      <span>下一步</span>
+                      <input
+                        value={drafts.nextStep}
+                        disabled={!editable}
+                        onChange={(e) => setDrafts((d) => ({ ...d, nextStep: e.target.value }))}
+                        onBlur={commitDraftOnBlur}
+                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        placeholder="下一步写什么？越具体越好"
+                      />
+                    </label>
+                  </div>
+
+                  <section className="wb-wd-lf-excerpt">
+                    <div className="wb-wd-lf-excerpt-head">
+                      <span>正文摘要</span>
+                      <span className="wb-wd-lf-pane-meta">{fmtWordCount(selectedChapter.words)} 字 · 只读</span>
+                    </div>
+                    <div className="wb-wd-lf-excerpt-body">
+                      {selectedChapter.excerpt || '（正文还没有内容，点「打开正文」开始写）'}
+                    </div>
+                  </section>
+                </>
+              )}
+            </main>
+
+            <aside className="wb-wd-lf-side" aria-label="想法与支撑文档">
+              <section className="wb-wd-lf-ideas">
+                <div className="wb-wd-lf-pane-head">
+                  <span><UiIcon name="lightbulb" size={14} /> 想法</span>
+                  <span className="wb-wd-lf-pane-meta">未归位 {ideasUndone.length}</span>
+                </div>
+                <div className="wb-wd-lf-idea-input">
+                  <input
+                    ref={ideaInputRef}
+                    value={draftIdea}
+                    onChange={(e) => setDraftIdea(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitIdea() } }}
+                    placeholder="记一条想法，Enter 保存"
+                    aria-label="记一条想法"
+                  />
+                  <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => void submitIdea()} disabled={!draftIdea.trim()} title="记下这条想法" aria-label="记下这条想法">
+                    <UiIcon name="plus" size={14} />
+                  </button>
+                </div>
+                <div className="wb-wd-lf-idea-list">
+                  {ideasUndone.length === 0 && <div className="wb-wd-lf-side-empty">想到什么先记在这里，写不动时再决定归位到哪一章。</div>}
+                  {ideasUndone.map((idea) => (
+                    <div key={`${idea.lineIndex}-${idea.timeText}`} className="wb-wd-lf-idea">
+                      <div className="wb-wd-lf-idea-text">{idea.text}</div>
+                      <div className="wb-wd-lf-idea-meta">
+                        <span>{idea.timeText}{idea.sourceText ? ` · 来源：${idea.sourceText}` : ''}</span>
+                        <span className="wb-wd-lf-idea-actions">
+                          <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => openCommitIdea(idea)} disabled={busy || chapterOptions.length === 0} title="归位到某一章的「灵感与待写」">
+                            <span>归位</span>
+                          </button>
+                          <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => void deleteIdea(idea)} disabled={busy} title="删除这条想法" aria-label="删除这条想法">
+                            <UiIcon name="x" size={12} />
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  {ideasDone.length > 0 && (
+                    <div className="wb-wd-lf-idea-done">
+                      <button type="button" className="wb-wd-lf-disclosure" onClick={() => setShowDoneIdeas((v) => !v)} aria-expanded={showDoneIdeas}>
+                        <UiIcon name={showDoneIdeas ? 'chevron-down' : 'chevron-right'} size={14} />
+                        <span>已归位 {ideasDone.length}</span>
+                      </button>
+                      {showDoneIdeas && ideasDone.map((idea) => (
+                        <div key={`${idea.lineIndex}-${idea.timeText}`} className="wb-wd-lf-idea" data-done="true">
+                          <div className="wb-wd-lf-idea-text">{idea.text}</div>
+                          <div className="wb-wd-lf-idea-meta">
+                            <span>{idea.timeText}{idea.sourceText ? ` → ${idea.sourceText}` : ''}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <section className="wb-wd-lf-support">
+                <div className="wb-wd-lf-pane-head">
+                  <span><UiIcon name="folder-open" size={14} /> 支撑文档</span>
+                  <span className="wb-wd-lf-pane-meta">{project.supportDocs.length}</span>
+                </div>
+                <div className="wb-wd-lf-support-list">
+                  {project.supportDocs.length === 0 && <div className="wb-wd-lf-side-empty">作品文件夹里非章节、非下划线的笔记会自动列在这里。</div>}
+                  {project.supportDocs.map((doc) => (
+                    <div key={doc.path} className="wb-wd-lf-support-item">
+                      <button type="button" className="wb-wd-lf-support-open" onClick={() => onOpenFile(doc.path, 1)} title={`打开 ${doc.path}`}>
+                        <UiIcon name="file-text" size={14} />
+                        <span>{doc.title}</span>
+                      </button>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--icon" title="引用到当前章「灵感与待写」" aria-label="引用到当前章" onClick={() => void insertSupport(doc.title)} disabled={!editable || busy}>
+                        <UiIcon name="plus" size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          {newProjectOpen && renderNewProjectModal()}
+          {newChapterOpen && renderNewChapterModal()}
+          {pendingIdea && renderCommitIdeaModal()}
+        </>
+      )}
+      {!hasProject && newProjectOpen && renderNewProjectModal()}
+    </div>
+  )
+}

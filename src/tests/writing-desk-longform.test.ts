@@ -1,0 +1,230 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  addSupportLinkToDoc,
+  appendChapterToDoc,
+  appendIdeaLine,
+  completeIdeaLine,
+  defaultIdeasContent,
+  defaultProjectContent,
+  insertIntoChapterPending,
+  makeChapterDetailLines,
+  makeChapterHeadLine,
+  parseIdeas,
+  parseProjectDoc,
+  removeIdeaLine,
+  reorderChapters,
+  setFrontmatterField,
+  setProjectStatus,
+  setProjectTargetWords,
+  touchProjectUpdated,
+  updateChapterInDoc,
+  updateOutlineField,
+} from '../modules/knowledge/ports/02/components/writing-desk/longform/model.ts'
+
+const BASE = [
+  '---',
+  '类型: 长文作品',
+  '状态: 起草',
+  '目标字数: 12000',
+  '创建: 2026-12-18',
+  '更新: 2026-12-18',
+  '---',
+  '',
+  '## 写作纲领',
+  '- 核心问题：联邦制为何稳定？',
+  '- 目标读者：',
+  '- 中心主张：',
+  '- 完成标准：',
+  '- 不写清单：',
+  '',
+  '## 章节',
+  '',
+  '- [[联邦制历史概况]]｜草稿｜3000｜作用：交代历史脉络',
+  '  - 要点：起源；转折',
+  '  - 下一步：补德国部分',
+  '',
+  '- [[美国联邦制与德国联邦制比较研究]]｜待写｜4000｜作用：核心比较',
+  '',
+  '## 支撑文档',
+  '- [[研究提纲]]',
+  '',
+].join('\n')
+
+test('defaultProjectContent: 新建作品只生成索引骨架，不自动建章节', () => {
+  const raw = defaultProjectContent({ name: '联邦制比较研究', coreQuestion: '为何稳定？', targetWords: 12000, date: '2026-12-18' })
+  const doc = parseProjectDoc(raw)
+  assert.equal(doc.hasType, true)
+  assert.equal(doc.frontmatter.status, '起草')
+  assert.equal(doc.frontmatter.targetWords, 12000)
+  assert.equal(doc.chapters.length, 0)
+  assert.equal(doc.outlineFields['核心问题'], '为何稳定？')
+  assert.equal(defaultIdeasContent(), '# 想法\n\n')
+})
+
+test('parseProjectDoc: 解析章节、细节行与支撑文档', () => {
+  const doc = parseProjectDoc(BASE)
+  assert.equal(doc.hasType, true)
+  assert.equal(doc.chapters.length, 2)
+  const ch0 = doc.chapters[0]
+  assert.equal(ch0.valid, true)
+  assert.equal(ch0.displayTitle, '联邦制历史概况')
+  assert.equal(ch0.status, '草稿')
+  assert.equal(ch0.targetWords, 3000)
+  assert.equal(ch0.purpose, '交代历史脉络')
+  assert.deepEqual(ch0.points, ['起源', '转折'])
+  assert.equal(ch0.nextStep, '补德国部分')
+  assert.equal(doc.chapters[1].status, '待写')
+  assert.equal(doc.support.length, 1)
+  assert.equal(doc.support[0].target, '研究提纲')
+})
+
+test('updateChapterInDoc: 只替换目标章节块，其他章节与注释保留', () => {
+  const raw = BASE.replace('## 章节\n', '## 章节\n\n<!-- 手写注释：不要删我 -->\n')
+  const next = updateChapterInDoc(raw, 0, { status: '修订', nextStep: '补德国案例', blocker: '资料不足' })
+  assert.match(next, /<!-- 手写注释：不要删我 -->/)
+  const doc = parseProjectDoc(next)
+  assert.equal(doc.chapters[0].status, '修订')
+  assert.equal(doc.chapters[0].nextStep, '补德国案例')
+  assert.equal(doc.chapters[0].blocker, '资料不足')
+  assert.equal(doc.chapters[0].purpose, '交代历史脉络')
+  assert.equal(doc.chapters[1].status, '待写')
+  assert.equal(doc.chapters[1].purpose, '核心比较')
+  assert.equal(doc.support[0].target, '研究提纲')
+})
+
+test('updateChapterInDoc: 未知细节行保留，清空卡点会删该行', () => {
+  const raw = BASE.replace('  - 下一步：补德国部分', '  - 下一步：补德国部分\n  - 自定义：保留我')
+  const withBlocker = updateChapterInDoc(raw, 0, { blocker: '等资料' })
+  const doc1 = parseProjectDoc(withBlocker)
+  assert.equal(doc1.chapters[0].blocker, '等资料')
+  assert.ok(withBlocker.includes('  - 自定义：保留我'))
+  const cleared = updateChapterInDoc(withBlocker, 0, { blocker: '' })
+  const doc2 = parseProjectDoc(cleared)
+  assert.equal(doc2.chapters[0].blocker, '')
+  assert.ok(cleared.includes('  - 自定义：保留我'))
+})
+
+test('updateChapterInDoc / reorderChapters: 解析失败的章节原样返回', () => {
+  const broken = BASE.replace('- [[美国联邦制与德国联邦制比较研究]]｜待写｜4000｜作用：核心比较', '- [[美国联邦制与德国联邦制比较研究]]｜奇怪状态｜4000｜作用：核心比较')
+  const doc = parseProjectDoc(broken)
+  assert.equal(doc.chapters[1].valid, false)
+  assert.equal(doc.chapters[1].displayTitle, '美国联邦制与德国联邦制比较研究')
+  assert.equal(updateChapterInDoc(broken, 1, { status: '定稿' }), broken)
+  assert.equal(reorderChapters(broken, 0, 1), broken)
+  assert.equal(updateChapterInDoc(broken, 0, { nextStep: '仍可改有效章' }).includes('仍可改有效章'), true)
+})
+
+test('reorderChapters: 只改章节块顺序，不改其他区块与章节内容', () => {
+  const next = reorderChapters(BASE, 0, 1)
+  const doc = parseProjectDoc(next)
+  assert.equal(doc.chapters[0].displayTitle, '美国联邦制与德国联邦制比较研究')
+  assert.equal(doc.chapters[1].displayTitle, '联邦制历史概况')
+  assert.equal(doc.chapters[1].nextStep, '补德国部分')
+  assert.equal(doc.outlineFields['核心问题'], '联邦制为何稳定？')
+  assert.equal(doc.support[0].target, '研究提纲')
+  assert.equal(reorderChapters(BASE, 0, 0), BASE)
+  assert.equal(reorderChapters(BASE, 0, 9), BASE)
+})
+
+test('写作纲领与 frontmatter: 只改目标行并保留其他内容', () => {
+  const raw = BASE + '\n结尾手写备注\n'
+  const withOutline = updateOutlineField(raw, '核心问题', '改后的问题')
+  assert.match(withOutline, /- 核心问题：改后的问题/)
+  assert.match(withOutline, /结尾手写备注/)
+  const withNewField = updateOutlineField(withOutline, '自定字段', 'abc')
+  const doc = parseProjectDoc(withNewField)
+  assert.equal(doc.outlineFields['自定字段'], 'abc')
+  assert.equal(doc.outlineFields['核心问题'], '改后的问题')
+
+  const fm = setFrontmatterField(withNewField, '状态', '修订')
+  assert.match(fm, /状态: 修订/)
+  assert.equal(parseProjectDoc(setProjectStatus(fm, '搁置')).frontmatter.status, '搁置')
+  assert.equal(parseProjectDoc(setProjectTargetWords(fm, null)).frontmatter.targetWords, null)
+  assert.equal(parseProjectDoc(setProjectTargetWords(fm, 20000)).frontmatter.targetWords, 20000)
+  assert.equal(parseProjectDoc(touchProjectUpdated(fm, '2026-12-19')).frontmatter.updated, '2026-12-19')
+})
+
+test('appendChapterToDoc: 追加新章节且不动已有章节', () => {
+  const head = makeChapterHeadLine('结论', '待写', 1200, '收束论证')
+  const details = makeChapterDetailLines(['总结三点', '  '], '', '先列提纲')
+  const next = appendChapterToDoc(BASE, head, details)
+  const doc = parseProjectDoc(next)
+  assert.equal(doc.chapters.length, 3)
+  assert.equal(doc.chapters[2].displayTitle, '结论')
+  assert.equal(doc.chapters[2].valid, true)
+  assert.equal(doc.chapters[2].targetWords, 1200)
+  assert.deepEqual(doc.chapters[2].points, ['总结三点'])
+  assert.equal(doc.chapters[2].nextStep, '先列提纲')
+  assert.equal(doc.chapters[0].displayTitle, '联邦制历史概况')
+})
+
+test('parseIdeas: 区分未归位/已归位并解析来源', () => {
+  const raw = [
+    '# 想法',
+    '',
+    '- [ ] 2026-12-18 10:20 ｜ 比较两国的参议院设计 ｜ 来源：[[旧笔记]]',
+    '- [x] 2026-12-18 11:00 ｜ 先写历史部分 → [[联邦制历史概况]]',
+    '普通正文行不动',
+    '',
+  ].join('\n')
+  const ideas = parseIdeas(raw)
+  assert.equal(ideas.length, 2)
+  assert.equal(ideas[0].done, false)
+  assert.equal(ideas[0].text, '比较两国的参议院设计')
+  assert.equal(ideas[0].sourceText, '[[旧笔记]]')
+  assert.equal(ideas[0].lineIndex, 2)
+  assert.equal(ideas[1].done, true)
+  assert.equal(ideas[1].text, '先写历史部分')
+  assert.equal(ideas[1].sourceText, '[[联邦制历史概况]]')
+})
+
+test('appendIdeaLine / completeIdeaLine / removeIdeaLine: 只增改删目标想法行', () => {
+  const first = appendIdeaLine(defaultIdeasContent(), ' 第一个  想法 ', '2026-12-18 09:00', '[[来源A]]')
+  assert.match(first, /- \[ \] 2026-12-18 09:00 ｜ 第一个 想法 ｜ 来源：\[\[来源A\]\]/)
+  const second = appendIdeaLine(first, '第二个想法', '2026-12-18 09:01')
+  const ideas = parseIdeas(second)
+  assert.equal(ideas.length, 2)
+
+  const line0 = ideas[0].lineIndex
+  const completed = completeIdeaLine(second, line0, '联邦制历史概况')
+  assert.match(completed, /- \[x\] 2026-12-18 09:00 ｜ 第一个 想法 → \[\[联邦制历史概况\]\]/)
+  assert.match(completed, /第二个想法/)
+  const afterDone = parseIdeas(completed)
+  assert.equal(afterDone[0].done, true)
+  assert.equal(afterDone[1].done, false)
+  // 已完成的再次归位不变
+  assert.equal(completeIdeaLine(completed, line0, '其他'), completed)
+
+  const remaining = removeIdeaLine(completed, afterDone[1].lineIndex)
+  const left = parseIdeas(remaining)
+  assert.equal(left.length, 1)
+  assert.equal(left[0].text, '第一个 想法')
+  assert.equal(removeIdeaLine(remaining, 999), remaining)
+})
+
+test('insertIntoChapterPending: 无区块时文末创建，有区块时追加且不重复建标题', () => {
+  const base = '# 联邦制历史概况\n\n正文第一段。\n'
+  const once = insertIntoChapterPending(base, '补一个重要对照')
+  assert.match(once, /## 灵感与待写\n- 补一个重要对照/)
+  const twice = insertIntoChapterPending(once, '再加一条')
+  const count = (twice.match(/## 灵感与待写/g) ?? []).length
+  assert.equal(count, 1)
+  assert.match(twice, /- 补一个重要对照\n- 再加一条/)
+  // 区块在文中时，应插入到下一个 ## 之前，不影响后续区块
+  const mid = '# 文\n\n## 灵感与待写\n- 旧\n\n## 其他\n内容\n'
+  const updated = insertIntoChapterPending(mid, '新')
+  assert.match(updated, /## 灵感与待写\n- 旧\n- 新\n\n## 其他\n内容/)
+  // 代码块伪标题不误判
+  const fenced = '# 文\n\n```\n## 灵感与待写\n```\n'
+  const fencedOut = insertIntoChapterPending(fenced, '真待写')
+  assert.match(fencedOut, /## 灵感与待写\n- 真待写\n$/)
+})
+
+test('addSupportLinkToDoc: 已存在的链接不重复添加', () => {
+  const next = addSupportLinkToDoc(BASE, '参考书目')
+  const doc = parseProjectDoc(next)
+  assert.equal(doc.support.length, 2)
+  assert.equal(doc.support[1].target, '参考书目')
+  assert.equal(addSupportLinkToDoc(next, '研究提纲'), next)
+})

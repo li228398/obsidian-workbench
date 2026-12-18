@@ -3,7 +3,7 @@ import type { IHighlightBlocksPlugin } from '../../views/index'
 import { WRITING_DESK_VIEW_TYPE } from '../../views/index'
 import { UiIcon } from '../../components/Icons'
 import { OrganizeMode } from '../../components/writing-desk/organize/OrganizeMode'
-import { WritingDeskView as LegacyWritingDeskView } from './WritingDeskView'
+import { LongformMode } from '../../components/writing-desk/longform/LongformMode'
 
 export type WritingDeskMode = 'organize' | 'longform'
 
@@ -54,11 +54,11 @@ export function WritingDeskShell({
   const openInMain = useCallback(() => {
     try {
       const leaf = app.workspace.getLeaf('tab')
-      void leaf.setViewState({ type: WRITING_DESK_VIEW_TYPE, active: true })
+      void leaf.setViewState({ type: WRITING_DESK_VIEW_TYPE, active: true, state: { mode } })
     } catch (err) {
       console.warn('[writing-desk] 在主区打开写作台失败', err)
     }
-  }, [app])
+  }, [app, mode])
 
   const openNote = useCallback((path: string, line?: number) => {
     void plugin.openFileAtLine(path, line ?? 1)
@@ -118,14 +118,13 @@ export function WritingDeskShell({
             onOpenNote={openNote}
           />
         ) : (
-          <div className="wb-wd-legacy-wrap" data-surface={surface}>
-            <LegacyWritingDeskView
-              app={app}
-              plugin={plugin}
-              isMobile={isMobile}
-              onNavigate={onNavigate}
-            />
-          </div>
+          <LongformMode
+            app={app}
+            plugin={plugin}
+            surface={surface}
+            onOpenMain={openInMain}
+            onOpenFile={openNote}
+          />
         )}
       </div>
     </div>

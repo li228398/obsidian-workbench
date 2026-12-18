@@ -1,0 +1,409 @@
+import { TFile, TFolder } from 'obsidian'
+import type { IHighlightBlocksPlugin } from '../../../types'
+import { withFileWriteLock } from '../../../core/fileLock'
+import { countTextWords } from '../../../utils/wordCountCore'
+import {
+  appendChapterToDoc,
+  appendIdeaLine,
+  completeIdeaLine,
+  defaultIdeasContent,
+  defaultProjectContent,
+  insertIntoChapterPending,
+  makeChapterHeadLine,
+  newChapterContent,
+  parseIdeas,
+  parseProjectDoc,
+  removeIdeaLine,
+  reorderChapters,
+  setProjectStatus,
+  setProjectTargetWords,
+  touchProjectUpdated,
+  updateChapterInDoc,
+  updateOutlineField as updateOutlineFieldInDoc,
+} from './model.ts'
+import {
+  IDEAS_FILE,
+  LONGFORM_ROOT,
+  PROJECT_FILE,
+  type ChapterPatch,
+  type IdeaItem,
+  type LoadedProject,
+  type ProjectSummary,
+  type ResolvedChapter,
+  type ResolvedSupport,
+} from './types.ts'
+
+type App = IHighlightBlocksPlugin['app']
+
+export interface ProjectListResult {
+  projects: ProjectSummary[]
+  unrecognized: Array<{ folderPath: string; name: string }>
+  rootExists: boolean
+}
+
+export function todayStamp(d = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+function sanitizeFileName(name: string): string {
+  return name.replace(/[\\/:*?"<>|#^[\]]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || '未命名'
+}
+
+function normFolder(folderPath: string): string {
+  return folderPath.replace(/\\/g, '/').replace(/\/+$/, '')
+}
+
+function asFile(app: App, path: string): TFile | null {
+  const f = app.vault.getAbstractFileByPath(path)
+  return f instanceof TFile ? f : null
+}
+
+function asFolder(app: App, path: string): TFolder | null {
+  const f = app.vault.getAbstractFileByPath(path)
+  return f instanceof TFolder ? f : null
+}
+
+async function ensureFolderRecursive(app: App, folderPath: string): Promise<void> {
+  const parts = normFolder(folderPath).split('/').filter(Boolean)
+  let cur = ''
+  for (const part of parts) {
+    cur = cur ? `${cur}/${part}` : part
+    if (!asFolder(app, cur)) {
+      try { await app.vault.createFolder(cur) } catch { /* 并发已创建 */ }
+    }
+  }
+}
+
+function stripFrontmatter(raw: string): string {
+  return raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
+}
+
+function safeWordCount(raw: string): number {
+  try { return countTextWords(stripFrontmatter(raw)) } catch { return 0 }
+}
+
+function excerptOf(raw: string): string {
+  const body = stripFrontmatter(raw).replace(/^#\s+.*$/m, '').replace(/\n{3,}/g, '\n\n').trim()
+  if (body.length <= 600) return body
+  return body.slice(0, 600).trimEnd() + '…'
+}
+
+/** 解析章节 wikilink 到作品根层的 .md 文件；支持直接路径或同名 basename。 */
+export function resolveChapterFile(app: App, folderPath: string, linkTarget: string): TFile | null {
+  const folder = normFolder(folderPath)
+  const target = linkTarget.trim().replace(/\.md$/i, '')
+  if (!target) return null
+  const direct = asFile(app, `${folder}/${target}.md`)
+  if (direct) return direct
+  const folderObj = asFolder(app, folder)
+  if (!folderObj) return null
+  for (const child of folderObj.children) {
+    if (child instanceof TFile && child.extension === 'md' && child.basename === target) return child
+  }
+  return null
+}
+
+export async function listProjects(app: App): Promise<ProjectListResult> {
+  const root = normFolder(LONGFORM_ROOT)
+  const rootFolder = asFolder(app, root)
+  if (!rootFolder) return { projects: [], unrecognized: [], rootExists: false }
+  const projects: ProjectSummary[] = []
+  const unrecognized: Array<{ folderPath: string; name: string }> = []
+  for (const child of rootFolder.children) {
+    if (!(child instanceof TFolder)) continue
+    const projectPath = `${child.path}/${PROJECT_FILE}`
+    const pf = asFile(app, projectPath)
+    if (!pf) { unrecognized.push({ folderPath: child.path, name: child.name }); continue }
+    let raw = ''
+    try { raw = await app.vault.cachedRead(pf) } catch { unrecognized.push({ folderPath: child.path, name: child.name }); continue }
+    const parsed = parseProjectDoc(raw)
+    if (!parsed.hasType) { unrecognized.push({ folderPath: child.path, name: child.name }); continue }
+    projects.push({
+      folderPath: child.path,
+      name: child.name,
+      status: parsed.frontmatter.status,
+      targetWords: parsed.frontmatter.targetWords,
+      created: parsed.frontmatter.created,
+      updated: parsed.frontmatter.updated,
+      mtime: pf.stat.mtime,
+    })
+  }
+  projects.sort((a, b) => b.mtime - a.mtime || a.name.localeCompare(b.name))
+  unrecognized.sort((a, b) => a.name.localeCompare(b.name))
+  return { projects, unrecognized, rootExists: true }
+}
+
+export async function loadProjectWorkspace(app: App, folderPath: string): Promise<LoadedProject | null> {
+  const folder = normFolder(folderPath)
+  const pf = asFile(app, `${folder}/${PROJECT_FILE}`)
+  if (!pf) return null
+  let raw = ''
+  try { raw = await app.vault.cachedRead(pf) } catch { return null }
+  const parsed = parseProjectDoc(raw)
+  const name = folder.split('/').pop() || folder
+
+  const chapters: ResolvedChapter[] = []
+  for (const ch of parsed.chapters) {
+    const file = ch.valid ? resolveChapterFile(app, folder, ch.linkTarget) : null
+    let words = 0
+    let excerpt = ''
+    if (file) {
+      try {
+        const text = await app.vault.cachedRead(file)
+        words = safeWordCount(text)
+        excerpt = excerptOf(text)
+      } catch { /* 读取失败保留空摘要 */ }
+    }
+    chapters.push({ ...ch, filePath: file?.path ?? null, fileExists: !!file, words, excerpt })
+  }
+  const totalWords = chapters.reduce((s, ch) => s + (ch.fileExists ? ch.words : 0), 0)
+
+  const chapterPaths = new Set(chapters.map((c) => c.filePath).filter(Boolean) as string[])
+  const chapterTargets = new Set(chapters.map((c) => c.linkTarget))
+  const supportDocs: ResolvedSupport[] = []
+  const seenPaths = new Set<string>()
+  for (const ref of parsed.support) {
+    const file = resolveChapterFile(app, folder, ref.target)
+    const path = file?.path ?? `${folder}/${ref.target}.md`
+    if (seenPaths.has(path)) continue
+    seenPaths.add(path)
+    supportDocs.push({ title: ref.display, path, linked: true })
+  }
+  const folderObj = asFolder(app, folder)
+  if (folderObj) {
+    for (const child of folderObj.children) {
+      if (!(child instanceof TFile) || child.extension !== 'md') continue
+      if (child.name.startsWith('_')) continue
+      if (chapterPaths.has(child.path) || chapterTargets.has(child.basename)) continue
+      if (seenPaths.has(child.path)) continue
+      seenPaths.add(child.path)
+      supportDocs.push({ title: child.basename, path: child.path, linked: false })
+    }
+  }
+
+  const ideasFile = asFile(app, `${folder}/${IDEAS_FILE}`)
+  let ideasRaw = ''
+  if (ideasFile) { try { ideasRaw = await app.vault.cachedRead(ideasFile) } catch { ideasRaw = '' } }
+  return {
+    folderPath: folder,
+    name,
+    raw,
+    parsed,
+    chapters,
+    supportDocs,
+    totalWords,
+    ideasRaw,
+    ideas: parseIdeas(ideasRaw),
+  }
+}
+
+async function processText(app: App, file: TFile, transform: (raw: string) => string): Promise<string> {
+  let result = ''
+  await withFileWriteLock(file.path, async () => {
+    await app.vault.process(file, (raw) => {
+      const next = transform(raw)
+      result = next
+      return next
+    })
+  })
+  return result
+}
+
+async function updateProjectDoc(app: App, folderPath: string, transform: (raw: string) => string): Promise<void> {
+  const pf = asFile(app, `${normFolder(folderPath)}/${PROJECT_FILE}`)
+  if (!pf) throw new Error('找不到 _项目.md，无法写回')
+  await processText(app, pf, (raw) => {
+    const next = transform(raw)
+    if (next === raw) return raw
+    return touchProjectUpdated(next, todayStamp())
+  })
+}
+
+export async function updateChapterMeta(app: App, folderPath: string, chapterIndex: number, patch: ChapterPatch): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => updateChapterInDoc(raw, chapterIndex, patch))
+}
+
+export async function updateOutlineField(app: App, folderPath: string, key: string, value: string): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => updateOutlineFieldInDoc(raw, key, value))
+}
+
+export async function updateProjectStatusField(app: App, folderPath: string, status: string): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => setProjectStatus(raw, status))
+}
+
+export async function updateProjectGoal(app: App, folderPath: string, targetWords: number | null): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => setProjectTargetWords(raw, targetWords))
+}
+
+export async function reorderProjectChapters(app: App, folderPath: string, from: number, to: number): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => reorderChapters(raw, from, to))
+}
+
+async function uniquePath(app: App, folder: string, base: string, ext: string): Promise<{ path: string; basename: string }> {
+  let basename = base
+  let path = `${folder}/${basename}${ext}`
+  let n = 2
+  while (app.vault.getAbstractFileByPath(path)) {
+    basename = `${base}-${n}`
+    path = `${folder}/${basename}${ext}`
+    n++
+  }
+  return { path, basename }
+}
+
+export async function createProject(
+  app: App,
+  input: { name: string; coreQuestion?: string; targetWords?: number | null },
+): Promise<{ folderPath: string; name: string }> {
+  const cleanName = sanitizeFileName(input.name)
+  await ensureFolderRecursive(app, LONGFORM_ROOT)
+  const { path: folderPath, basename: folderName } = await uniquePath(app, normFolder(LONGFORM_ROOT), cleanName, '')
+  await ensureFolderRecursive(app, folderPath)
+  const date = todayStamp()
+  await app.vault.create(`${folderPath}/${PROJECT_FILE}`, defaultProjectContent({
+    name: folderName,
+    coreQuestion: input.coreQuestion,
+    targetWords: input.targetWords ?? null,
+    date,
+  }))
+  await app.vault.create(`${folderPath}/${IDEAS_FILE}`, defaultIdeasContent())
+  return { folderPath, name: folderName }
+}
+
+export async function initializeFolderAsProject(app: App, folderPath: string): Promise<void> {
+  const folder = normFolder(folderPath)
+  const name = folder.split('/').pop() || folder
+  if (asFile(app, `${folder}/${PROJECT_FILE}`)) throw new Error('这个文件夹里已经有 _项目.md')
+  const date = todayStamp()
+  await app.vault.create(`${folder}/${PROJECT_FILE}`, defaultProjectContent({ name, date }))
+  if (!asFile(app, `${folder}/${IDEAS_FILE}`)) await app.vault.create(`${folder}/${IDEAS_FILE}`, defaultIdeasContent())
+}
+
+export async function createChapter(
+  app: App,
+  folderPath: string,
+  input: { title: string; purpose?: string; targetWords?: number | null },
+): Promise<{ filePath: string; title: string }> {
+  const folder = normFolder(folderPath)
+  const title = input.title.trim() || '未命名章节'
+  const { path: filePath, basename } = await uniquePath(app, folder, sanitizeFileName(title), '.md')
+  const file = await app.vault.create(filePath, newChapterContent(title))
+  try {
+    const head = makeChapterHeadLine(basename, '待写', input.targetWords ?? null, (input.purpose ?? '').trim())
+    await updateProjectDoc(app, folder, (raw) => appendChapterToDoc(raw, head))
+  } catch (err) {
+    try { await app.vault.delete(file) } catch { /* 回滚新建章节失败不掩盖原错误 */ }
+    throw err
+  }
+  return { filePath, title: basename }
+}
+
+async function ensureIdeasFile(app: App, folderPath: string): Promise<TFile> {
+  const folder = normFolder(folderPath)
+  const path = `${folder}/${IDEAS_FILE}`
+  const existing = asFile(app, path)
+  if (existing) return existing
+  return app.vault.create(path, defaultIdeasContent())
+}
+
+export async function appendIdea(app: App, folderPath: string, text: string, source?: string): Promise<void> {
+  const clean = text.trim()
+  if (!clean) return
+  const file = await ensureIdeasFile(app, folderPath)
+  const timeText = formatNow()
+  await processText(app, file, (raw) => appendIdeaLine(raw, clean, timeText, source))
+}
+
+function formatNow(d = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+export async function removeIdea(app: App, folderPath: string, lineIndex: number): Promise<void> {
+  const file = asFile(app, `${normFolder(folderPath)}/${IDEAS_FILE}`)
+  if (!file) return
+  await processText(app, file, (raw) => removeIdeaLine(raw, lineIndex))
+}
+
+/** 把想法归位到指定章节：先插入到章节「## 灵感与待写」并预览由 UI 完成；成功后把想法行标 [x] 并追加链接。 */
+export async function commitIdeaToChapter(
+  app: App,
+  folderPath: string,
+  ideaLineIndex: number,
+  expectedIdeaText: string,
+  chapterIndex: number,
+): Promise<{ chapterPath: string; chapterTitle: string }> {
+  const folder = normFolder(folderPath)
+  const pf = asFile(app, `${folder}/${PROJECT_FILE}`)
+  const ideasFile = asFile(app, `${folder}/${IDEAS_FILE}`)
+  if (!pf || !ideasFile) throw new Error('作品索引或想法文件不存在')
+  const projectRaw = await app.vault.cachedRead(pf)
+  const parsed = parseProjectDoc(projectRaw)
+  const chapter = parsed.chapters[chapterIndex]
+  if (!chapter || !chapter.valid) throw new Error('目标章节解析失败，不能归位')
+  const chapterFile = resolveChapterFile(app, folder, chapter.linkTarget)
+  if (!chapterFile) throw new Error(`找不到章节正文：${chapter.linkTarget}.md`)
+
+  const ideasRaw = await app.vault.cachedRead(ideasFile)
+  const ideas = parseIdeas(ideasRaw)
+  const idea = ideas.find((it) => it.lineIndex === ideaLineIndex && !it.done && it.text === expectedIdeaText)
+    ?? ideas.find((it) => !it.done && it.text === expectedIdeaText)
+  if (!idea) throw new Error('这条想法已变化或已归位，请刷新后重试')
+
+  const pendingText = idea.sourceText
+    ? `${idea.text}（来源：${idea.sourceText}）`
+    : idea.text
+  await processText(app, chapterFile, (raw) => insertIntoChapterPending(raw, pendingText))
+  const link = `[[${chapter.linkTarget}]]`
+  try {
+    await processText(app, ideasFile, (raw) => {
+      const fresh = parseIdeas(raw)
+      const target = fresh.find((it) => it.lineIndex === idea.lineIndex && !it.done && it.text === expectedIdeaText)
+        ?? fresh.find((it) => !it.done && it.text === expectedIdeaText)
+      if (!target) throw new Error('想法在写入过程中发生变化')
+      return completeIdeaLine(raw, target.lineIndex, link)
+    })
+  } catch (err) {
+    // 回滚章节里刚插入的那一段，避免半写
+    try {
+      await processText(app, chapterFile, (raw) => {
+        const block = pendingText.startsWith('- ') ? pendingText : `- ${pendingText}`
+        const idx = raw.lastIndexOf('\n' + block)
+        if (idx < 0) return raw
+        return raw.slice(0, idx) + raw.slice(idx + 1 + block.length)
+      })
+    } catch { /* 回滚失败留给用户可见内容自行处理 */ }
+    throw err
+  }
+  return { chapterPath: chapterFile.path, chapterTitle: chapter.displayTitle }
+}
+
+export async function loadIdeasSnapshot(app: App, folderPath: string): Promise<{ raw: string; ideas: IdeaItem[] }> {
+  const file = asFile(app, `${normFolder(folderPath)}/${IDEAS_FILE}`)
+  if (!file) return { raw: '', ideas: [] }
+  try {
+    const raw = await app.vault.cachedRead(file)
+    return { raw, ideas: parseIdeas(raw) }
+  } catch { return { raw: '', ideas: [] } }
+}
+
+/** 把支撑文档链接插入当前章节「## 灵感与待写」区块。 */
+export async function insertSupportIntoChapter(
+  app: App,
+  folderPath: string,
+  chapterIndex: number,
+  supportTitle: string,
+): Promise<string> {
+  const folder = normFolder(folderPath)
+  const pf = asFile(app, `${folder}/${PROJECT_FILE}`)
+  if (!pf) throw new Error('找不到 _项目.md')
+  const parsed = parseProjectDoc(await app.vault.cachedRead(pf))
+  const chapter = parsed.chapters[chapterIndex]
+  if (!chapter || !chapter.valid) throw new Error('目标章节解析失败，不能插入资料')
+  const chapterFile = resolveChapterFile(app, folder, chapter.linkTarget)
+  if (!chapterFile) throw new Error(`找不到章节正文：${chapter.linkTarget}.md`)
+  const cleanTitle = supportTitle.replace(/\.md$/i, '')
+  await processText(app, chapterFile, (raw) => insertIntoChapterPending(raw, `资料：[[${cleanTitle}]]`))
+  return chapterFile.path
+}

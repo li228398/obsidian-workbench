@@ -1,0 +1,120 @@
+export const CHAPTER_STATUSES = ['待写', '草稿', '修订', '定稿'] as const
+export type ChapterStatus = typeof CHAPTER_STATUSES[number]
+
+export const OUTLINE_FIELD_KEYS = ['核心问题', '目标读者', '中心主张', '完成标准', '不写清单'] as const
+export type OutlineFieldKey = typeof OUTLINE_FIELD_KEYS[number]
+
+export const LONGFORM_ROOT = 'E长文写作'
+export const PROJECT_FILE = '_项目.md'
+export const IDEAS_FILE = '_想法.md'
+
+export interface ProjectFrontmatter {
+  type: string
+  status: string
+  targetWords: number | null
+  created: string
+  updated: string
+}
+
+export interface ChapterMeta {
+  /** 在 ## 章节 里的顺序索引（0-based，含解析失败行） */
+  index: number
+  /** 头行 0-based */
+  lineIndex: number
+  /** 块结束行（不含），仅含紧随的缩进细节行 */
+  blockEnd: number
+  linkRaw: string
+  linkTarget: string
+  displayTitle: string
+  status: ChapterStatus
+  targetWords: number | null
+  purpose: string
+  points: string[]
+  blocker: string
+  nextStep: string
+  extraDetailLines: string[]
+  /** 是否可写回（头行结构合法） */
+  valid: boolean
+}
+
+export interface SupportDocRef {
+  linkRaw: string
+  target: string
+  display: string
+}
+
+export interface ParsedProject {
+  lines: string[]
+  frontmatter: ProjectFrontmatter
+  hasType: boolean
+  outlineFields: Record<string, string>
+  outlineExtraLines: string[]
+  chapters: ChapterMeta[]
+  support: SupportDocRef[]
+  chaptersSection: { heading: number; start: number; end: number } | null
+}
+
+export interface IdeaItem {
+  lineIndex: number
+  done: boolean
+  timeText: string
+  text: string
+  sourceText: string
+  raw: string
+}
+
+export interface ChapterPatch {
+  status?: ChapterStatus
+  targetWords?: number | null
+  purpose?: string
+  points?: string[]
+  blocker?: string
+  nextStep?: string
+}
+
+export interface NewProjectInput {
+  name: string
+  coreQuestion?: string
+  targetWords?: number | null
+  date: string
+}
+
+export interface ResolvedChapter extends ChapterMeta {
+  filePath: string | null
+  fileExists: boolean
+  words: number
+  excerpt: string
+}
+
+export interface ResolvedSupport {
+  title: string
+  path: string
+  linked: boolean
+}
+
+export interface LoadedProject {
+  folderPath: string
+  name: string
+  raw: string
+  parsed: ParsedProject
+  chapters: ResolvedChapter[]
+  supportDocs: ResolvedSupport[]
+  totalWords: number
+  ideasRaw: string
+  ideas: IdeaItem[]
+}
+
+export interface ProjectSummary {
+  folderPath: string
+  name: string
+  status: string
+  targetWords: number | null
+  created: string
+  updated: string
+  mtime: number
+}
+
+export interface LongformState {
+  lastProjectPath: string
+  lastChapterPath: string
+}

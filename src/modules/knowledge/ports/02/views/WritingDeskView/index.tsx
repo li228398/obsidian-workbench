@@ -32,7 +32,15 @@ export class WritingDeskViewWrapper extends ItemView {
   }
 
   async onOpen() {
+    try {
+      const st = this.getState()
+      if (st?.mode === 'longform' || st?.mode === 'organize') this.mode = st.mode
+    } catch { /* 无持久化状态时沿用当前模式 */ }
     this.render()
+  }
+
+  getState(): { mode: WritingDeskMode } {
+    return { mode: this.mode }
   }
 
   async onClose() {
