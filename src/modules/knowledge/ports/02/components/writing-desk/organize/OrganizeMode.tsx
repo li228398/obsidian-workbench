@@ -321,6 +321,17 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
               <UiIcon name="refresh-cw" size={14} />
               <span>{scanning ? '扫描中…' : '生成快照'}</span>
             </button>
+            {/* 2026-12-18：侧栏此前只有「生成快照 / 打开主区」，大纲收集被锁在主区。
+                收集工作台自己按容器宽度收窄（narrow 单栏），侧栏也能用，入口补齐。 */}
+            <button
+              type="button"
+              className="wb-wd-btn wb-wd-btn--icon"
+              onClick={() => setSubview('collect')}
+              title="大纲收集（从 C 挑选大纲归集到 D）"
+              aria-label="大纲收集"
+            >
+              <UiIcon name="clipboard-list" size={14} />
+            </button>
           </div>
         ) : (
           <>
@@ -346,6 +357,15 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
               <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={onOpenMain}>
                 <UiIcon name="maximize" size={14} />
                 <span>打开主区</span>
+              </button>
+              <button
+                type="button"
+                className="wb-wd-btn wb-wd-btn--icon"
+                onClick={() => setSubview('collect')}
+                title="大纲收集（从 C 挑选大纲归集到 D）"
+                aria-label="大纲收集"
+              >
+                <UiIcon name="clipboard-list" size={14} />
               </button>
               <button
                 type="button"
