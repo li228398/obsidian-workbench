@@ -5,6 +5,7 @@ import { HighlightBlock } from '../../types'
 import { getMemoryService } from '../../services/memoryService'
 import { safeTags } from '../../core/schemaGuards'
 import { ErrorBoundary } from '../ErrorBoundary'
+import { useEscapeClose } from '../../hooks/useEscapeClose'
 let _portalRoot: ReturnType<typeof ReactDOM.createRoot> | null = null
 let _portalEl: HTMLDivElement | null = null
 function getPortalEl(): HTMLDivElement {
@@ -97,6 +98,8 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
 }) => {
   // 探索模式 / 「先回忆后揭晓」：默认遮挡内容（谜面态），点击揭晓后显示；切换卡片时自动重置
   const maskByDefault = exploreMode || recallFirst
+  // 2026-12-18：复习面板是 portal 自绘 overlay，吃不到原生 Modal 的 Esc；补 Esc 退出（评分键 1–4 逻辑不变）。
+  useEscapeClose(true, onClose)
   const [revealed, setRevealed] = React.useState(!maskByDefault)
   React.useEffect(() => { setRevealed(!(exploreMode || recallFirst)) }, [reviewingBlock.id, exploreMode, recallFirst])
   // 关闭时清理 portal

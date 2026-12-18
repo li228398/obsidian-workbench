@@ -1,5 +1,6 @@
 import { UiIcon } from './Icons'
 import React, { useState } from 'react'
+import { useEscapeClose } from '../hooks/useEscapeClose'
 
 interface Props {
   isOpen: boolean
@@ -10,11 +11,15 @@ interface Props {
 
 /** 移动端左侧模态抽屉 - 支持边缘滑动关闭 */
 export const MobileDrawer: React.FC<Props> = ({ isOpen, title, onClose, children }) => {
-  if (!isOpen) return null
-
+  // 2026-12-18：hooks 必须在任何 return 之前调用。原代码先 `if (!isOpen) return null` 再
+  // useState —— 同一个已挂载实例从关→开时 hook 数量变化，React 会报「Rendered more hooks…」。
   const [isDragging, setIsDragging] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
   const SWIPE_THRESHOLD = 0.4
+  // 2026-12-18：自绘抽屉吃不到原生 Modal 的 Esc，补上（桌面用键盘也能关）。
+  useEscapeClose(isOpen, onClose)
+
+  if (!isOpen) return null
 
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0]
