@@ -2049,6 +2049,10 @@
 	color: var(--p01-vc-moss-text);
 	font-variant-numeric: tabular-nums;
 }
+/* 2026-12-18 数字分权：进度数字是主体（保留 600 强调），分隔符与说明语降一档，
+   单位「篇」由 .wb-num-unit 统一处理（0.92em + 0.15em 间距）。 */
+.vc-bs-dailybar-sep { color: var(--text-faint); font-weight: 400; }
+.vc-bs-dailybar-note { color: var(--text-muted); font-weight: 400; }
 .vc-bs-dailybar-track {
 	height: 8px;
 	border-radius: var(--p01-vc-radius-pill);

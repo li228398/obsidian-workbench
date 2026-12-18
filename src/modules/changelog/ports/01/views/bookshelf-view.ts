@@ -1349,7 +1349,11 @@ export class BookshelfView extends ItemView {
 			head.setAttribute("aria-expanded", String(open));
 			head.createSpan({ cls: "vc-bs-stream-caret", text: open ? "▾" : "▸" });
 			head.createSpan({ cls: "vc-bs-stream-month-k", text: k });
-			head.createSpan({ cls: "vc-bs-stream-month-n", text: `${list.length} 篇` });
+			// 2026-12-18 数字分权：数量走 .wb-num（tabular），单位降一档 —— 「篇」和「字」不能同字重同色，
+			// 否则一眼看不出这行讲的是篇数还是字数。
+			const streamN = head.createSpan({ cls: "vc-bs-stream-month-n" });
+			streamN.createSpan({ cls: "wb-num", text: String(list.length) });
+			streamN.createSpan({ cls: "wb-num-unit", text: "篇" });
 
 			// 就地折叠/展开，不走 refresh()：整块重绘会闪烁、且长列表里点中段月份时
 			// 下方内容整体位移，视觉上像「跳了一下」。这里只动本月的卡片区。
@@ -1598,12 +1602,20 @@ export class BookshelfView extends ItemView {
 		const head = document.createElement("div");
 		head.className = "vc-bs-dailybar-head";
 		head.createSpan({ cls: "vc-bs-dailybar-title", text: "今日整理" });
-		head.createSpan({
-			cls: "vc-bs-dailybar-val",
-			text: done
-				? `${today} / ${goal} 篇 · 已达标`
-				: `${today} / ${goal} 篇 · 还差 ${goal - today} 篇`,
+		// 数字分权：「3 / 5 篇」的 3、5 是进度主体，「篇」「· 还差 2 篇」是单位与解释，降一档
+		const valSpan = head.createSpan({ cls: "vc-bs-dailybar-val" });
+		valSpan.createSpan({ cls: "wb-num", text: String(today) });
+		valSpan.createSpan({ cls: "vc-bs-dailybar-sep", text: " / " });
+		valSpan.createSpan({ cls: "wb-num", text: String(goal) });
+		valSpan.createSpan({ cls: "wb-num-unit", text: "篇" });
+		valSpan.createSpan({
+			cls: "vc-bs-dailybar-note",
+			text: done ? " · 已达标" : " · 还差 ",
 		});
+		if (!done) {
+			valSpan.createSpan({ cls: "wb-num", text: String(goal - today) });
+			valSpan.createSpan({ cls: "wb-num-unit", text: "篇" });
+		}
 
 		const track = document.createElement("div");
 		track.className = "vc-bs-dailybar-track";
@@ -2373,7 +2385,9 @@ export class BookshelfView extends ItemView {
 			const row = document.createElement("div");
 			row.className = "vc-bs-monthly-row";
 			row.createSpan({ cls: "vc-bs-monthly-sum-k", text: m.key });
-			row.createSpan({ cls: "vc-bs-monthly-sum-n", text: `${m.count} 篇` });
+			const sumN = row.createSpan({ cls: "vc-bs-monthly-sum-n" });
+			sumN.createSpan({ cls: "wb-num", text: String(m.count) });
+			sumN.createSpan({ cls: "wb-num-unit", text: "篇" });
 			item.appendChild(row);
 			// BH-09（2026-10-29）：明细由「文件 chips（一行铺开像标签）」改为**正常列表**
 			// ——一文件一行，左对齐、可点开，和书架其它条目同一套读法，不再挤成胶囊汤。
@@ -2580,7 +2594,9 @@ export class BookshelfView extends ItemView {
 		bar.className = "vc-bs-filterbar";
 		const txt = document.createElement("span");
 		txt.className = "vc-bs-filterbar-txt";
-		txt.textContent = `已筛选 ${matched} 篇`;
+		txt.textContent = "已筛选 ";
+		txt.createSpan({ cls: "wb-num", text: String(matched) });
+		txt.createSpan({ cls: "wb-num-unit", text: "篇" });
 		const clear = document.createElement("button");
 		clear.className = "vc-bs-filterbar-clear";
 		clear.textContent = "✕ 清除筛选";
