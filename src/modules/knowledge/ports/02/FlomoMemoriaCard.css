@@ -299,3 +299,45 @@
   background: var(--wb-c-surface);
   color: var(--wb-c-ink);
 }
+
+/* 移动端触控安全：卡片动作、编辑保存与来源筛选按钮均 ≥36px */
+@media (max-width: 640px) {
+  .hb-memoria-card-open,
+  .hb-memoria-card-act {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .hb-memoria-card-actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .hb-memoria-card-task-label {
+    min-height: 36px;
+    align-items: center;
+    padding: 4px 0;
+  }
+
+  .hb-memoria-card-task-label input {
+    margin-top: 0;
+    width: 18px;
+    height: 18px;
+  }
+
+  .hb-flomo-control-select,
+  .hb-flomo-control-btn {
+    min-height: 40px;
+  }
+
+  .hb-flomo-quickadd {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .hb-flomo-quickadd-btn {
+    min-height: 40px;
+    justify-content: center;
+  }
+}
