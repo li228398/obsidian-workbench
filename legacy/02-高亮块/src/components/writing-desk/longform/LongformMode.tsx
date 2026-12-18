@@ -150,6 +150,25 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   // 换作品时复活卡重新出现：上一部作品的「继续搁置」不该顺延到下一部。
   useEffect(() => { setReviveDismissed(false) }, [activeFolder])
 
+  // 2026-12-18 走查补：四个弹层（新建作品 / 新建章节 / 归位想法 / 跨章重复体检）此前只能用按钮关，
+  // Esc 与点遮罩都关不掉。捕获阶段拦 Esc，避免同时被 Obsidian 全局快捷键吃掉；提交中（busy）不关。
+  useEffect(() => {
+    const anyOpen = newProjectOpen || newChapterOpen || !!pendingIdea || dupOpen
+    if (!anyOpen) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      if (dupOpen) { setDupOpen(false); return }
+      if (busy) return
+      if (newProjectOpen) setNewProjectOpen(false)
+      else if (newChapterOpen) setNewChapterOpen(false)
+      else if (pendingIdea) setPendingIdea(null)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [newProjectOpen, newChapterOpen, pendingIdea, dupOpen, busy])
+
   // 旧文章库收编：只在"没有打开任何作品"时扫一次，用来在空态给建议
   useEffect(() => {
     if (!initialized || activeFolder) { setLegacySuggestions([]); return }
@@ -717,7 +736,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   // ── 主区 ────────────────────────────────────────────────
   function renderNewProjectModal() {
     return (
-      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建长文作品">
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建长文作品" onClick={(e) => { if (e.target === e.currentTarget && !busy) setNewProjectOpen(false) }}>
         <div className="wb-wd-lf-modal">
           <div className="wb-wd-lf-modal-head">
             <strong>新建长文作品</strong>
@@ -756,7 +775,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
 
   function renderNewChapterModal() {
     return (
-      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建章节">
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建章节" onClick={(e) => { if (e.target === e.currentTarget && !busy) setNewChapterOpen(false) }}>
         <div className="wb-wd-lf-modal">
           <div className="wb-wd-lf-modal-head">
             <strong>新建章节</strong>
@@ -797,7 +816,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
     if (!pendingIdea || !project) return null
     const target = project.chapters[commitIndex]
     return (
-      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="把想法归位到章节">
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="把想法归位到章节" onClick={(e) => { if (e.target === e.currentTarget && !busy) setPendingIdea(null) }}>
         <div className="wb-wd-lf-modal">
           <div className="wb-wd-lf-modal-head">
             <strong>归位想法</strong>
@@ -855,7 +874,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
       onOpenFile(path, line)
     }
     return (
-      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="跨章重复体检">
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="跨章重复体检" onClick={(e) => { if (e.target === e.currentTarget) setDupOpen(false) }}>
         <div className="wb-wd-lf-modal wb-wd-lf-modal--wide">
           <div className="wb-wd-lf-modal-head">
             <strong>跨章重复体检</strong>
