@@ -1094,6 +1094,24 @@ export class DuplicateBrowserView extends ItemView {
                 cls: "hdd-file-line hdd-file-loc",
             });
 
+            // 同文档多处重复：默认收敛成「文档卡 + ×N」，点卡头才展开各处位置；
+            // 单处重复：卡头直接跳转，不再包一层空的展开壳。
+            if (items.length === 1) {
+                head.setAttribute("role", "button");
+                head.setAttribute("tabindex", "0");
+                head.setAttribute("aria-label", `跳转到 ${file} 第 ${items[0].position.startLine + 1} 行`);
+                const go = (): void => this.navigateToHeading(items[0]);
+                head.addEventListener("click", (e) => {
+                    if (e.target instanceof HTMLInputElement) return;
+                    go();
+                });
+                head.addEventListener("keydown", (e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    go();
+                });
+                continue;
+            }
             const occurrences = card.createEl("ul", { cls: "hdd-file-occurrences" });
             occurrences.style.display = "none";
             for (const info of items) this.renderOccurrenceRow(occurrences, info, groupTitle);

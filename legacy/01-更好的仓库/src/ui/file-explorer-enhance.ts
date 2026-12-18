@@ -287,16 +287,18 @@ export class ExplorerEnhance {
 		const rootStat = this.statsMap.get("");
 		const words = rootStat?.words ?? 0;
 		const files = rootStat?.files ?? 0;
-		const seg = (label: string, value: string, tip: string, valCls?: string) => {
+		const seg = (label: string, value: string, tip: string, valCls?: string, unit: "words" | "count" = "count") => {
 			const s = bar.createSpan({ cls: "vc-expl-sum-seg", attr: { title: tip } });
 			s.createSpan({ cls: "vc-expl-sum-k", text: label });
-			s.createSpan({ cls: `vc-expl-sum-v${valCls ? " " + valCls : ""}`, text: value });
+			const v = s.createSpan({ cls: `vc-expl-sum-v${valCls ? " " + valCls : ""}`, text: value });
+			// 字数与文件数用不同字形区分：字数走衬线体，计数走无衬线 tabular
+			v.dataset.wbUnit = unit;
 		};
 		const sep = () => bar.createSpan({ cls: "vc-expl-sum-sep", text: "·" });
 		bar.empty();
-		seg("总字数", formatWords(words, mode), "全库 Markdown 总字数（真字数，随扫描更新）");
+		seg("总字数", formatWords(words, mode), "全库 Markdown 总字数（真字数，随扫描更新）", undefined, "words");
 		sep();
-		seg("文件", fmtCount(files), "全库 Markdown 文件数");
+		seg("文件", fmtCount(files), "全库 Markdown 文件数", undefined, "count");
 		if (this.monthNet !== null) {
 			const n = this.monthNet;
 			const text = n === 0 ? "0" : `${n > 0 ? "+" : "-"}${formatWords(Math.abs(n), mode)}`;
@@ -306,6 +308,7 @@ export class ExplorerEnhance {
 				text,
 				"本月至今净增字数（新增 − 删除）",
 				n > 0 ? "vc-expl-sum-up" : n < 0 ? "vc-expl-sum-down" : undefined,
+				"words",
 			);
 		}
 	}

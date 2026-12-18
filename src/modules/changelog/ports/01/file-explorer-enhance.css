@@ -182,6 +182,15 @@
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 }
+/* 字数 body 量用衬线数字，文件数/条目数走无衬线：同一行里一眼分辨「内容体量」与「条目数量」 */
+.vc-expl-sum-v[data-wb-unit="words"] {
+	font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
+	letter-spacing: 0.015em;
+}
+.vc-expl-sum-v[data-wb-unit="count"] {
+	font-weight: 500;
+	opacity: 0.86;
+}
 .vc-expl-sum-up {
 	color: var(--color-green);
 }

@@ -14,6 +14,7 @@
  * 所有文本用 createEl({text}) 写入，不用 innerHTML。
  */
 import { ItemView, WorkspaceLeaf, TFile, MarkdownView, Notice, setIcon } from "obsidian";
+import { flashHighlight } from "./flash-highlight";
 import { HeadingLite } from "./link-health";
 import { LinkIssue, ScanResult, scanHeadingLinks, applyLinkFixes } from "./link-health-scan";
 import { ConfirmModal } from "./confirm-modal";
@@ -731,6 +732,8 @@ export class LinkHealthView extends ItemView {
             if (view?.editor) {
                 view.editor.setCursor({ line, ch: 0 });
                 view.editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
+                // 跳过去后短促高亮目标整行，避免长文里找不到刚定位到的标题 / 断链位置
+                flashHighlight(view.editor, line, line);
             }
         } catch (e) {
             console.warn("[link-health] 跳转失败:", e);
