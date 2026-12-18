@@ -483,6 +483,27 @@ export class ChangelogExplorerView extends ItemView {
 			this.filterText = this.filterRaw.toLowerCase();
 			this.render();
 		});
+		// 2026-12-18：搜索快捷键。`/` 直接跳进搜索框（Obsidian 习惯），Esc 清空并退出搜索。
+		// 只在焦点不在输入框里时接管 `/`，否则用户在别的输入框打斜杠会被抢走。
+		root.addEventListener("keydown", (ev: KeyboardEvent) => {
+			const target = ev.target as HTMLElement | null;
+			const inField =
+				!!target &&
+				(target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+			if (ev.key === "/" && !inField) {
+				ev.preventDefault();
+				search.focus();
+				search.select();
+			} else if (ev.key === "Escape" && target === search && this.filterRaw) {
+				ev.preventDefault();
+				this.filterRaw = "";
+				this.filterText = "";
+				this.searchSelStart = null;
+				this.render();
+			}
+		});
+		search.title = "搜索文件 / 路径（/ 聚焦，Esc 清空）";
+
 		// 重建后把焦点还回搜索框，并还原光标位置（含中间插入字符的场景）。
 		if (this.filterText) {
 			search.focus({ preventScroll: true });
