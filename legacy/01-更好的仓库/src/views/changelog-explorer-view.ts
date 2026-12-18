@@ -90,6 +90,9 @@ export class ChangelogExplorerView extends ItemView {
 	// 口径来自已拍板方案：至多一级面包屑，但能多预览一级（预览封顶 20 条）。
 	private previewPaths = new Set<string>();
 	private readonly PEEK_CAP = 20;
+	// 「版本信息」就地展开集合（按文件 path）：时钟钮点开才显示基线时间 + ref。
+	// 移动端没有 hover，所以这类次要信息一律用「点开」而不是 tooltip 藏。
+	private expandedMeta = new Set<string>();
 	// 虚拟滚动状态：按路径缓存实测行高，仅挂载可视区行
 	private virtualHeights = new Map<string, number>();
 	private virtualMounted = new Map<string, HTMLElement>();
@@ -452,14 +455,15 @@ export class ChangelogExplorerView extends ItemView {
 			const collapsePeek = iconBtn(
 				tools,
 				ICON_COLLAPSE_ALL,
-				"收起全部预览",
+				"收起全部展开（预览与版本信息）",
 				"vc-tool-iconbtn vc-fold-all-collapse vc-peek-collapse",
 				() => {
 					this.previewPaths.clear();
+					this.expandedMeta.clear();
 					this.render();
 				},
 			);
-			collapsePeek.disabled = this.previewPaths.size === 0;
+			collapsePeek.disabled = this.previewPaths.size === 0 && this.expandedMeta.size === 0;
 		} else {
 			const canExpand = this.collapsed.size > 0;
 			const canCollapse = this.collapsed.size < allFolders.length;
@@ -1181,7 +1185,8 @@ export class ChangelogExplorerView extends ItemView {
 				text: child.unchanged ? "·" : statusSymbol(c.status),
 			});
 			if (!child.unchanged) dot.style.color = statusColor(c.status as ChangeStatus);
-			// 261201：版本号是这条记录的身份，放在文件名前面（V2 / V9），不再埋在第二行徽标簇里。
+			// 261201：版本号是这条记录的身份，放在文件名前面（V2 / V9）。
+			// 2026-12-18 曾试挪到信息行，用户否掉：挪下去等于看不出这是第几版。
 			if (c.versionNo !== undefined) {
 				const vp = head.createSpan({ cls: "vc-tree-ver vc-tree-ver-head", text: "V" + c.versionNo });
 				vp.title = c.ref ? `版本号 V${c.versionNo}（ref：${c.ref}）` : `版本号 V${c.versionNo}`;
@@ -1246,29 +1251,62 @@ export class ChangelogExplorerView extends ItemView {
 				if (c.ref === "WORKING") {
 					badges.createSpan({ cls: "vc-tree-working-pill", text: "未提交" });
 				}
-				// 统计：总字数 + 上一版本基线日期
+				// 统计：总字数 + 「版本信息」按钮（基线时间收在里面，点开才出）
 				const meta = stats.createSpan({ cls: "vc-tree-meta" });
 				meta.createSpan({ cls: "vc-tree-meta-k", text: "总" });
 				meta.createSpan({ cls: "wb-num", text: fmtCount(c.words ?? 0) });
-				const baseSpan = document.createElement("span");
-				baseSpan.className = "vc-tree-baseline";
-				if (child.baseline) {
-					// 渐进披露（2026-12-18）：这里原来打完整 ISO 日期（基线 2026-12-03），
-					// 10 个字符挤在第二行尾部，值又只是"上一版是哪天"。收成 MM-DD，
-					// 完整时间进 title / aria-label —— 要精确看日期的人会点历史按钮，不是靠这行扫读。
-					const iso = child.baseline.slice(0, 10);
-					baseSpan.createSpan({ cls: "vc-tree-meta-k", text: " · 基线 " });
-					baseSpan.createSpan({ cls: "wb-num", text: iso.slice(5) });
-					baseSpan.setAttribute(
+				// 版本号仍留在名称行（用户口径），这里不再重复一枚 V 号。
+				// 渐进披露（2026-12-18 二改）：基线日期原来是第二行常显的「· 基线 12-03」。
+				// 它是追溯信息、历史弹窗里本来就有，常驻只会让第二行更挤。
+				// 关键约束：**移动端没有 hover**，所以不能靠 title 藏 —— 换成一颗可点的钟表钮，
+				// 点一下把这行的时间就地摊开（再点收起）。触屏和键盘都能用。
+				const metaOpen = this.expandedMeta.has(c.path);
+				if (child.baseline || c.versionNo !== undefined) {
+					const metaBtn = stats.createSpan({ cls: "vc-tree-meta-btn" });
+					setIcon(metaBtn, "clock");
+					metaBtn.setAttribute("role", "button");
+					metaBtn.setAttribute("tabindex", "0");
+					metaBtn.setAttribute("aria-expanded", String(metaOpen));
+					metaBtn.setAttribute(
 						"aria-label",
-						`上一版本时间：${child.baseline.slice(0, 16).replace("T", " ")}`,
+						child.baseline ? `版本信息：上一版 ${child.baseline.slice(0, 10)}` : "版本信息：首个版本",
 					);
-					baseSpan.title = `上一版本：${iso}`;
-				} else {
-					baseSpan.textContent = " · 首个版本";
-					baseSpan.addClass("is-first");
+					metaBtn.title = "版本信息";
+					const toggle = (e: Event) => {
+						e.stopPropagation();
+						if (this.expandedMeta.has(c.path)) this.expandedMeta.delete(c.path);
+						else this.expandedMeta.add(c.path);
+						if (this.treeRerender) {
+							this.treeRerender();
+						} else {
+							const fresh = this.buildTreeNodeRow(child, dayFilter, pathEvents);
+							row.replaceWith(fresh);
+							fresh.querySelector<HTMLElement>(".vc-tree-meta-btn")?.focus({ preventScroll: true });
+						}
+					};
+					metaBtn.addEventListener("click", toggle);
+					metaBtn.addEventListener("keydown", (e) => {
+						if (e.key === "Enter" || e.key === " ") {
+							e.preventDefault();
+							toggle(e);
+						}
+					});
 				}
-				meta.appendChild(baseSpan);
+				// 展开后的详情行：完整基线时间 + ref（这两项才是"要精确追溯"时真正需要的）
+				if (metaOpen) {
+					const det = row.createDiv({ cls: "vc-tree-meta-detail" });
+					det.createSpan({ cls: "vc-tree-meta-k", text: "基线 " });
+					det.createSpan({
+						cls: "wb-num",
+						text: child.baseline
+							? child.baseline.slice(0, 16).replace("T", " ")
+							: "首个版本",
+					});
+					if (c.ref) {
+						det.createSpan({ cls: "vc-tree-meta-k", text: " · ref " });
+						det.createSpan({ cls: "wb-num", text: c.ref });
+					}
+				}
 			} else {
 				// 无变动：淡化显示，标注文案而非具体字数统计
 				stats.textContent = child.unchanged ? "本月无变动" : "当天无变动";
@@ -1382,6 +1420,7 @@ export class ChangelogExplorerView extends ItemView {
 		}
 		// 预览展开状态写进 data-*：虚拟滚动复用已挂载行时据此判断要不要重建（高度已变）。
 		if (!child.file) row.dataset.peek = String(this.previewPaths.has(child.path));
+		else row.dataset.meta = String(this.expandedMeta.has(child.path));
 		return row;
 	}
 
@@ -1510,9 +1549,13 @@ export class ChangelogExplorerView extends ItemView {
 				const { node, depth } = flat[i];
 				const path = node.path;
 				let row = mountedByPath.get(path);
-				// 预览展开/收起会改变行高：复用旧行前先核对 data-peek，
+				// 预览展开 / 版本详情展开都会改变行高：复用旧行前先核对 data-*，
 				// 不一致就丢掉重建，让它走 toMeasure 重新回写高度（否则后面行全错位）。
-				if (row && row.dataset.peek !== String(this.previewPaths.has(path))) {
+				if (
+					row &&
+					(row.dataset.peek !== String(this.previewPaths.has(path)) ||
+						row.dataset.meta !== String(this.expandedMeta.has(path)))
+				) {
 					row.remove();
 					mountedByPath.delete(path);
 					this.virtualMounted.delete(path);

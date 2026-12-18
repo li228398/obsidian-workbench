@@ -1061,13 +1061,45 @@ body {
 	color: var(--text-faint);
 	font-size: var(--p01-vc-fs-2xs);
 }
-/* 文件行第二行：上一版本基线日期（取代原「净变化字数」） */
-.vc-tree-baseline {
-	color: var(--text-muted);
-}
-.vc-tree-baseline.is-first {
+/* 「版本信息」钮（2026-12-18）：基线时间从常显收进来。
+   移动端无 hover，所以必须是有面积、可点的钮——不做成 12px 小字靠 tooltip。 */
+.vc-tree-meta-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	margin-inline-start: 6px;
+	border-radius: var(--p01-vc-radius-sm, 6px);
 	color: var(--text-faint);
-	font-style: italic;
+	cursor: pointer;
+	vertical-align: -3px;
+	flex: 0 0 auto;
+}
+
+.vc-tree-meta-btn .svg-icon {
+	width: 13px;
+	height: 13px;
+}
+
+.vc-tree-meta-btn:hover,
+.vc-tree-meta-btn[aria-expanded="true"] {
+	color: var(--text-muted);
+	background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+}
+
+.vc-tree-meta-btn:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+/* 展开后的追溯详情：一行小字，缩进与第二行文本对齐 */
+.vc-tree-meta-detail {
+	margin-top: 2px;
+	padding-inline-start: 18px;
+	font-size: var(--p01-vc-fs-xs, 11px);
+	line-height: 1.5;
+	color: var(--text-muted);
 }
 .vc-cal-wd { text-align: center; font-size: var(--p01-vc-fs-md); font-weight: 600; color: var(--text-faint); padding-bottom: 4px; }
 .vc-cal-cell {
