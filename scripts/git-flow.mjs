@@ -142,8 +142,9 @@ function finishBranch() {
   git("merge", "--no-ff", branch, "-m", `merge: ${branch}`);
   git("push", "origin", base);
 
-  // 远端工作分支已合并，删除可避免分支列表堆积；tag/release 不在此自动处理。
-  git("branch", "-d", branch);
+  // 已成功 --no-ff 合入目标分支；用 -D 避免远端特性分支未同步最后提交时 -d 误判未合并。
+  // 远端工作分支删除可避免分支列表堆积；tag/release 不在此自动处理。
+  git("branch", "-D", branch);
   const remoteDelete = spawnSync("git", ["push", "origin", "--delete", branch], {
     cwd: process.cwd(),
     stdio: "inherit",
