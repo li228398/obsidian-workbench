@@ -1,8 +1,0 @@
-style(01): 错误日志单条按钮改线性图标（去「📷 贴图」与纯文字）
-
-- ui/error-log-panel.ts：每条右侧「复制」「📷 贴图」不再传 text，改 setIcon("clipboard")
-  与 setIcon("image")，aria-label / title 同写保住语义。级别图标早已图标化，这两颗是残留。
-- styles.css：新增 .vc-tool-btn.vc-tool-btn-icon（inline-flex 居中药 + 14px svg），
-  只定尺寸不定颜色，跟随主题 currentColor。
-- 测试：无锁这两颗文案的用例；全量 306 suites / 3886 tests 全过，tsc 无错。
-- 构建 2026.12.07，main.js 2,384,391，部署 ×2（DEPLOYED / ALL DONE）。

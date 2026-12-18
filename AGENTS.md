@@ -39,27 +39,27 @@ node scripts/deploy.mjs --target "<测试库插件目录>"
 - 部署保留测试库 `data.json`；`main.js` 变化后需在 Obsidian 重载插件，必要时完全重启。
 - 不手改根目录 `main.js`、`styles.css`，它们是构建产物。
 
-## 4. Git Flow 与发布归档
+## 4. Git 工作流：轻量 trunk + 远程检查点
+
+单人 + AI 高频小批次优先，不强制 Git Flow 双分支；文档类不进入 Git（`.gitignore` 已排除 `豆包工作-生成的文档/`、`豆包工作-长期记忆/`、`工作日志/`、`归档/`、`设计图集/`、`docs/`、`交接快照.md`），主要提交代码、脚本与运行产物。
 
 ```powershell
-npm run git:start -- fix/short-name   # 从 develop 建分支并推送远端备份
-npm run git:push                      # 有提交后及时推送；新分支自动设置 upstream
-npm run git:finish                    # verify 绿后 --no-ff 合回 develop、推送并清理已合并分支
+npm run git:save -- "fix: 说明"          # 有改动先 verify，再本地提交到 main；不推送
+npm run git:checkpoint -- "批次说明"     # verify + 提交（如有改动）+ 推送当前分支
+npm run git:branch -- fix/short-name     # 可选：高风险/跨多轮才开短分支（本地）
+npm run git:merge                         # 可选：短分支 verify 后合回 main 并本地清理
+npm run git:push                          # 仅推送当前分支/未推送提交
 ```
 
-- `feature/*`、`fix/*`、`chore/*`、`docs/*`、`refactor/*` 从 `develop` 切出；`hotfix/*` 从 `main` 切出。
-- 分支创建后立即推送；每个验证通过的小批次及时提交推送，`develop` 每天至少推送一次。
-- `main` 只接收稳定批次或正式发布；稳定安装包执行：
-
-```powershell
-npm run release:snapshot -- --verified --note "版本说明"
-```
-
-zip 与 `release-log.jsonl` 统一落在 `release-archive/`，不得在仓库外层生成多个发布文件夹。
+- **主线**：`main` 是唯一长期主干；小批次直接在 `main` 提交。仅在跨多轮、高风险或需要并行时开短分支。
+- **提交时机**：一个可交付小批次完成且 `verify` 全绿后提交；文档/台账改动不再单独提交。
+- **推送时机**：按检查点推送——完成一个功能批次、当天收尾、换设备或大改前；至少每个工作日一次，既不每次提交都推，也不长期忘记推。
+- **主干安全**：大改前先 `git:checkpoint` 留远端恢复点；稳定版本再执行 `npm run release:snapshot -- --verified --note "版本说明"`，zip/日志只落 `release-archive/` 且不进 Git。
 
 ## 5. 记忆与文档纪律
 
-- 项目长期记忆 SSOT 是 `豆包工作-长期记忆/`；发现旧口径与 2026-12-17 后设计基线、2026-12-18 Git/全插件审查决策冲突时，直接更新权威文件或把旧文件改成指针。
+- 项目长期记忆/文档只留本地、不再提交 Git；全局长期偏好通过 memory 工具维护。开工仍先读 `AGENTS.md`、`豆包工作-长期记忆/核心记忆/偏好.md`、`工作流程与视图设计.md`、设计基线、验收单与产品台账。
+- 项目内文档与设计基线的 SSOT 仍是 `豆包工作-长期记忆/` 与 `豆包工作-生成的文档/.../设计/`；发现旧口径冲突直接更新权威文件或改成指针。
 - 文档和记忆使用 Edit/Write 精确修改，禁止 shell 拼接插入。
 - AI 生成的文档、记忆、工作文件加「豆包工作」标记；插件源码不加。
 - 口径一处定义，其他文档只指路；新增术语归入 `豆包工作-长期记忆/核心记忆/视图构成与术语定义.md`。

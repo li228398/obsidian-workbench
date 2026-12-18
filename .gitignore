@@ -32,3 +32,12 @@ Thumbs.db
 /release-archive/*.zip
 /release-archive/*.jsonl
 
+# 过程文档/长期记忆/台账/归档素材只留本地，不纳入 Git 提交
+/豆包工作-生成的文档/
+/豆包工作-长期记忆/
+/工作日志/
+/归档/
+/设计图集/
+/docs/
+/交接快照.md
+

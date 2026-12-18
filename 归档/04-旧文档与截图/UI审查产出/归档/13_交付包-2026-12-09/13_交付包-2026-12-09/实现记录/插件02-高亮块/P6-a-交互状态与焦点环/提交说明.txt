@@ -1,6 +1,0 @@
-P6-a 交互状态与焦点环
-
-- 补按下态：10 类控件统一 translateY 归零 + brightness(.97) + --fm-neu-press 内阴影，触屏关 filter
-- 补键盘焦点环：15 个选择器共用 accent 65% 外环 + 2px offset，只走 :focus-visible
-- 禁用态语义化：opacity .45 + not-allowed + 强制无悬停抬起
-- 只追加状态层，不改既有配色/圆角/阴影；main.js 3,195,494 → 3,199,084；styles.css 未改

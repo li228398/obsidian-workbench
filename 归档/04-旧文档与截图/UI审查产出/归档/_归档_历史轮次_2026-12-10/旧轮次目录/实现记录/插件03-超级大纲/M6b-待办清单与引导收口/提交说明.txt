@@ -1,8 +1,0 @@
-M6-b: 轻交互四模态收口（待办清单 / 功能导航 / 粘贴确认）
-
-- 合并 .hd-task-badge / .hd-task-btn 的重复定义，各留一份
-- 待办清单标题 1.1em→15px、条目标题 0.92/0.98em→13px、按钮→12px
-- 筛选 chip 12px / padding 3-10 / 999 圆角，选中态改 interactive-accent
-- 徽标与 task-view 统计的已完成态 --color-green → --text-success
-- 功能导航外壳圆角 12→10，已掌握徽标走 text-success
-- 粘贴确认图标块圆角 7→8

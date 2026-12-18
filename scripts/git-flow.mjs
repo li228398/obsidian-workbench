@@ -1,14 +1,16 @@
-// 轻量 Git Flow 自动化（单人 + AI 高频提交版）。
+// 轻量 trunk 工作流（单人 + AI 高频小批次版）
 //
-//   npm run git:start -- feature/xxx   从 develop 建分支并立即推送备份
-//   npm run git:push                   推送当前分支；新分支自动 -u
-//   npm run git:finish                 verify 全绿后 --no-ff 合回 develop、推送并清理分支
+// 常用：
+//   npm run git:save -- "fix: 说明"         verify + 本地提交（不推送）
+//   npm run git:checkpoint -- "批次说明"    verify + 提交（如有改动）+ 推送当前分支
+//   npm run git:branch -- fix/short-name    可选：高风险/跨多轮时开短分支（不自动推送）
+//   npm run git:merge                        可选：短分支 verify 后合回 main 并本地清理
 //
-// 设计口径：
-// - main 只接收已验证的稳定批次/发布；日常集成在 develop。
-// - feature/fix/chore/docs/refactor 从 develop 切出；hotfix 从 main 切出。
-// - 分支第一次有意义提交后就应推送；即使尚未完成，也先做远端备份。
-// - finish 不自动碰 main、不自动打 tag；正式发布走 release 流程与 release:snapshot。
+// 口径：
+// - main 是唯一长期主干；小批次直接提交 main。
+// - 推送按检查点执行：批次完成、当天收尾、换设备或大改前；不每次提交都推，也不长期不推。
+// - 文档/记忆/台账已在 .gitignore 排除，只提交代码、脚本与运行产物。
+// - 发布归档仍由 npm run release:snapshot 负责；本脚本不自动改版本号。
 
 import { spawnSync } from "node:child_process";
 
@@ -17,30 +19,27 @@ const npm = isWin ? "npm.cmd" : "npm";
 const args = process.argv.slice(2);
 const command = args[0];
 const rest = args.slice(1);
+const flags = new Set(rest.filter((item) => item.startsWith("--")));
+const positional = rest.filter((item) => !item.startsWith("--"));
 
 function run(cmd, cmdArgs, options = {}) {
   const result = spawnSync(cmd, cmdArgs, {
     cwd: process.cwd(),
     stdio: options.stdio ?? "inherit",
     encoding: options.encoding ?? "utf8",
-    // Windows 下直接 spawn npm.cmd 会被 Node 安全策略拒绝，需要 shell 解析。
-    shell: isWin,
+    maxBuffer: options.maxBuffer ?? 64 * 1024 * 1024,
+    // 仅 Windows 下调用 npm.cmd 需要 shell 解析；git 直接走参数数组，避免消息里的空格/中文被拆成多个 pathspec。
+    shell: options.shell ?? (isWin && cmd === npm),
   });
-  if (result.error) {
-    console.error(`[git-flow] 无法执行 ${cmd}:`, result.error.message);
-  }
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-  return result.stdout?.trim() ?? "";
+  if (result.error) console.error(`[git] 无法执行 ${cmd}:`, result.error.message);
+  if (result.status !== 0) process.exit(result.status ?? 1);
+  return (result.stdout ?? "").trim();
 }
 
 function git(...gitArgs) {
   let options = {};
   const last = gitArgs[gitArgs.length - 1];
-  if (last && typeof last === "object" && !Array.isArray(last)) {
-    options = gitArgs.pop();
-  }
+  if (last && typeof last === "object" && !Array.isArray(last)) options = gitArgs.pop();
   return run("git", gitArgs, options);
 }
 
@@ -48,127 +47,113 @@ function currentBranch() {
   return git("branch", "--show-current", { stdio: ["ignore", "pipe", "ignore"] });
 }
 
-function isClean() {
-  const status = git("status", "--porcelain", { stdio: ["ignore", "pipe", "ignore"] });
-  return status.length === 0;
+function hasChanges() {
+  return git("status", "--porcelain", { stdio: ["ignore", "pipe", "ignore"] }).length > 0;
 }
 
 function assertClean(action) {
-  if (!isClean()) {
-    console.error(`[git-flow] 工作区有未提交改动，不能执行 ${action}；请先提交或暂存。`);
+  if (hasChanges()) {
+    console.error(`[git] 工作区有未提交改动，不能执行 ${action}；请先 npm run git:save。`);
     process.exit(1);
   }
 }
 
 function hasUpstream() {
-  const result = spawnSync(
-    "git",
-    ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
-    { cwd: process.cwd(), stdio: ["ignore", "pipe", "ignore"] },
-  );
+  const result = spawnSync("git", ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], {
+    cwd: process.cwd(),
+    stdio: ["ignore", "pipe", "ignore"],
+  });
   return result.status === 0;
 }
 
+function pushCurrent() {
+  const branch = currentBranch();
+  if (!branch) {
+    console.error("[git] 当前处于 detached HEAD，不能推送。");
+    process.exit(1);
+  }
+  if (hasUpstream()) git("push");
+  else git("push", "-u", "origin", "HEAD");
+  console.log(`[git] 已推送 ${branch}。`);
+}
+
+function save(message) {
+  if (!hasChanges()) {
+    console.log("[git] 工作区干净，无需提交。");
+    return false;
+  }
+  const msg = message || "chore: 保存工作批次";
+  if (!flags.has("--no-verify")) {
+    console.log("[git] 有代码/产物改动，先运行 npm run verify。");
+    run(npm, ["run", "verify"]);
+  } else {
+    console.log("[git] 已跳过 verify（--no-verify）。");
+  }
+  git("add", "-A");
+  git("commit", "-m", msg);
+  const hash = git("rev-parse", "--short", "HEAD", { stdio: ["ignore", "pipe", "ignore"] });
+  console.log(`[git] 已提交 ${hash}：${msg}`);
+  return true;
+}
+
+function checkpoint(message) {
+  const saved = save(message);
+  if (saved || hasUpstream()) {
+    // 即使本次无新提交，也把之前未推送的本地提交一起推上去。
+    pushCurrent();
+  }
+  const hash = git("rev-parse", "--short", "HEAD", { stdio: ["ignore", "pipe", "ignore"] });
+  const branch = currentBranch();
+  console.log(`[git] 检查点完成：${branch}@${hash}`);
+  console.log("[git] 提醒：远程检查点至少每个工作日一次；稳定包用 npm run release:snapshot -- --verified。");
+}
+
 function validateBranchName(name) {
-  if (!name || !/^(feature|fix|chore|docs|refactor|hotfix|release)\/[a-z0-9][a-z0-9._-]{1,60}$/.test(name)) {
-    console.error("[git-flow] 分支名应为 type/short-name，例如 fix/outline-empty-state。");
-    console.error("           type 支持 feature/fix/chore/docs/refactor/hotfix/release。");
+  if (!name || !/^(feature|fix|chore|refactor)\/[a-z0-9][a-z0-9._-]{1,60}$/.test(name)) {
+    console.error("[git] 分支名应为 type/short-name，例如 fix/outline-empty-state。");
+    console.error("      type 支持 feature/fix/chore/refactor；轻量改造可直接在 main 提交。");
     process.exit(1);
   }
 }
 
 function startBranch(name) {
   validateBranchName(name);
-  assertClean("start");
-  const type = name.split("/")[0];
-  const base = type === "hotfix" ? "main" : "develop";
-
-  git("fetch", "origin", "--prune");
-  git("checkout", base);
-  git("pull", "--ff-only", "origin", base);
+  assertClean("branch");
+  git("checkout", "main");
   git("checkout", "-b", name);
-  git("push", "-u", "origin", name);
-
-  console.log(`[git-flow] 已从 ${base} 创建并推送 ${name}。`);
-  console.log("[git-flow] 第一次逻辑提交后即可 npm run git:push；完成后 npm run git:finish。");
+  console.log(`[git] 已从 main 创建短分支 ${name}（本地，不自动推送）。`);
+  console.log("[git] 完成后执行 npm run git:merge；检查点用 npm run git:checkpoint。");
 }
 
-function pushCurrent() {
+function mergeBranch(message) {
   const branch = currentBranch();
-  if (!branch) {
-    console.error("[git-flow] 当前处于 detached HEAD，不能推送分支。");
+  if (!branch || branch === "main") {
+    console.error("[git] merge 必须在短分支上执行（main 上的小批次直接 git:save 即可）。");
     process.exit(1);
   }
-  if (hasUpstream()) {
-    git("push");
-  } else {
-    git("push", "-u", "origin", "HEAD");
-  }
-  console.log(`[git-flow] 已推送 ${branch}。`);
-}
-
-function changedCodeFiles(base) {
-  const output = git("diff", "--name-only", `${base}...HEAD`, {
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-  return output
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .filter((file) => !file.endsWith(".md"));
-}
-
-function finishBranch() {
-  const branch = currentBranch();
-  if (!branch || ["main", "develop"].includes(branch)) {
-    console.error("[git-flow] finish 必须在 feature/fix/chore/docs 等工作分支上执行。");
-    process.exit(1);
-  }
-  assertClean("finish");
-
-  const type = branch.split("/")[0];
-  const base = type === "hotfix" ? "main" : "develop";
-  const codeFiles = changedCodeFiles(base);
-
-  if (codeFiles.length > 0 && !rest.includes("--skip-verify")) {
-    console.log(`[git-flow] 检测到 ${codeFiles.length} 个非文档文件，先运行 npm run verify。`);
+  assertClean("merge");
+  if (!flags.has("--no-verify")) {
+    console.log("[git] 合并前运行 npm run verify。");
     run(npm, ["run", "verify"]);
-  } else {
-    console.log("[git-flow] 仅文档变更或显式跳过 verify；仍执行合并。");
   }
-
-  git("checkout", base);
-  git("pull", "--ff-only", "origin", base);
-  git("merge", "--no-ff", branch, "-m", `merge: ${branch}`);
-  git("push", "origin", base);
-
-  // 已成功 --no-ff 合入目标分支；用 -D 避免远端特性分支未同步最后提交时 -d 误判未合并。
-  // 远端工作分支删除可避免分支列表堆积；tag/release 不在此自动处理。
+  git("checkout", "main");
+  git("merge", "--no-ff", branch, "-m", message || `merge: ${branch}`);
   git("branch", "-D", branch);
-  const remoteDelete = spawnSync("git", ["push", "origin", "--delete", branch], {
-    cwd: process.cwd(),
-    stdio: "inherit",
-  });
-  if (remoteDelete.status !== 0) {
-    console.warn(`[git-flow] 本地分支已清理；远端分支删除失败，可稍后手动 git push origin --delete ${branch}。`);
-  }
-
-  if (base === "main") {
-    git("push", "origin", "develop");
-    console.log("[git-flow] hotfix 已合入 main；请确认 develop 已同步，并在需要时打 patch tag。");
-  } else {
-    console.log(`[git-flow] ${branch} 已 --no-ff 合并并推送到 develop。`);
-    console.log("[git-flow] 真机/测试库验收稳定后，再由发布流程合并 main、打 tag 并归档安装包。");
-  }
+  const hash = git("rev-parse", "--short", "HEAD", { stdio: ["ignore", "pipe", "ignore"] });
+  console.log(`[git] ${branch} 已合回 main@${hash} 并清理；检查点用 npm run git:checkpoint 推送。`);
 }
 
-if (command === "start") {
-  startBranch(rest[0]);
+if (command === "save") {
+  save(positional.join(" "));
+} else if (command === "checkpoint") {
+  checkpoint(positional.join(" "));
 } else if (command === "push") {
   pushCurrent();
-} else if (command === "finish") {
-  finishBranch();
+} else if (command === "branch" || command === "start") {
+  startBranch(positional[0]);
+} else if (command === "merge" || command === "finish") {
+  mergeBranch(positional.join(" "));
 } else {
-  console.log("用法：npm run git:start -- <type/name> | npm run git:push | npm run git:finish");
+  console.log("用法：npm run git:save -- <msg> | git:checkpoint -- <msg> | git:branch -- <type/name> | git:merge | git:push");
   process.exit(command ? 1 : 0);
 }

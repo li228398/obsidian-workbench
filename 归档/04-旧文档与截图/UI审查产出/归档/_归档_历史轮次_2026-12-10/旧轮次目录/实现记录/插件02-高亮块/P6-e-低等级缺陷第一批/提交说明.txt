@@ -1,9 +1,0 @@
-P6-e 02 低等级缺陷第一批（5 条）
-
-- 02-9：removeStyles 增加 includeInjected，卸载时一并摘 hb-memory-eco-injected-styles / hb-callout-meta-style（默认仍只清动态样式）
-- 02-7：fastScanRecentFiles 每次重开 AbortController，abort 不再导致后续永久空结果；测试同步改写（+1 条）
-- 02-10：灯塔待解问题改 useMemo 建 Map，去掉渲染期 blocks.find；✅/🧭 换线性图标
-- 02-2：activeLeaf → getMostRecentLeaf?.() ?? activeLeaf（dwell / diagnosticService）
-- 02-8：回复草稿移除卡片 / 标记完成进 withFileWriteLock
-- 未做：02-1 / 02-3 / 02-4 / 02-5（原因见修改日志）
-- main.js 3,203,521 → 3,203,879；styles.css 未改；全量 jest 132 套件 / 1430 条全绿

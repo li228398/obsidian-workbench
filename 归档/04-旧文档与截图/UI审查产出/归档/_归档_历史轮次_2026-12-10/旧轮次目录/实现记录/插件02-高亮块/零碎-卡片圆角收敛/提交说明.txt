@@ -1,9 +1,0 @@
-style(02): 记忆生态三张卡片圆角 14px → 10px（回到卡片口径）
-
-- styles.css：.hb-memory-secondary-card / .hb-memory-primary-card / .hb-fruit-container
-  的 border-radius 14px → 10px（--vc-radius-lg）。移动端媒体查询原本已降到 10/12，
-  桌面反而比手机更圆，同一张卡两种形态。
-- 只动视图内卡片；剩余 9 处 14px（模态 2、面板/横幅/区块 6、徽标 1）未动，待拍板。
-- 验证：145 suites / 1521 tests 全过；构建后 14px 计数 12 → 9，三处均为 10px；
-  styles.css 466,191（等宽替换，体积不变），已部署测试库（备份 *.bak-2026-12-07-misc）。
-- 注：本仓库 styles.css 是 LF 行尾，补丁时曾误转 CRLF，已还原后重建，diff 仅一行。
