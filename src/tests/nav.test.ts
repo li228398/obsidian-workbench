@@ -88,6 +88,30 @@ test("导航索引：按 id 能查到所属模块与分组", () => {
   assert.equal(index.size, 36);
 });
 
+test("导航表：侧栏视图落点不回落到主区（含写作台左栏）", () => {
+  const index = navIndex();
+  const expected: Record<string, string> = {
+    "vault-changelog-explorer": "left",
+    "vault-changelog-property-tree": "left",
+    "vault-changelog-reading-calendar": "left",
+    "vault-changelog-tag-tree": "left",
+    "vault-changelog-card-workspace": "left",
+    "writing-desk-view": "left",
+    "vault-changelog-panel": "right",
+    "vault-changelog-outline-by-date": "right",
+    "vault-changelog-incomplete-notes": "right",
+    "vault-changelog-staging": "right",
+    "vault-changelog-underlines": "right",
+    "heading-bookmarks-view": "right",
+    "workbench-outline-structure": "right",
+    "workbench-outline-books-center": "right",
+    "highlight-blocks-sidebar-view": "right",
+  };
+  for (const [id, side] of Object.entries(expected)) {
+    assert.equal(index.get(id)?.view.side, side, `${id} 应落 ${side}`);
+  }
+});
+
 test("导航表：模块分组数与已知旧目录一致（01 四组 / 03 四组 / 02 六组）", () => {
   const counts = Object.fromEntries(NAV.map((m) => [m.id, m.groups.length]));
   assert.deepEqual(counts, { changelog: 4, outline: 4, knowledge: 6 });

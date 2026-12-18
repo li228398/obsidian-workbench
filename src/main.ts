@@ -1187,7 +1187,18 @@ export default class WorkbenchPlugin extends Plugin {
     // 侧栏视图（01/03 的多数面板）要开在侧栏，开成主区页签等于把侧栏面板横着拉满。
     // 默认落点由导航索引一处定义；opts.side 只给"同一视图两种落点"的少数命令覆盖用。
     const side = opts?.side ?? navIndex().get(viewType)?.view.side ?? "main";
-    let leaf = existing[0];
+    // 2026-12-18：按落点甄别已有 leaf。旧版本把写作台等侧栏视图开进过主区，或工作区里留着
+    // 之前的错位 leaf，若只看 getLeavesOfType()[0] 会一直复用错位页签、怎么点都还在主区。
+    let leaf: WorkspaceLeaf | undefined;
+    const wrongSide: WorkspaceLeaf[] = [];
+    for (const candidate of existing) {
+      const at = this.leafSide(candidate);
+      if (at === side || at === null) {
+        leaf = candidate;
+        break;
+      }
+      wrongSide.push(candidate);
+    }
     if (!leaf) {
       if (side === "right" || side === "left") {
         leaf = await this.app.workspace.ensureSideLeaf(viewType, side, {
@@ -1201,11 +1212,43 @@ export default class WorkbenchPlugin extends Plugin {
     }
     await leaf.setViewState({ type: viewType, active: true });
     this.app.workspace.revealLeaf(leaf);
+    // 默认导航入口打开侧栏视图时，清掉同视图留在错位区域的旧 leaf，避免同一面板一主一侧并存
+    if (opts?.side === undefined && wrongSide.length > 0) {
+      for (const stale of wrongSide) {
+        try {
+          void (stale as unknown as { detach?: () => unknown }).detach?.();
+        } catch {
+          /* 旧 leaf 已随布局关闭则忽略 */
+        }
+      }
+    }
     this.rememberRecent(viewType);
     // 落地到指定页签：外壳视图（如链接体检）自己有 selectTab，有就喊一声，没有就停在默认页签
     if (opts?.tab) {
       const view = leaf.view as unknown as { selectTab?: (tab: string) => unknown };
       if (typeof view.selectTab === "function") await view.selectTab(opts.tab);
+    }
+  }
+
+  /** 判断已有 leaf 当前落在左栏 / 右栏 / 主区；测试替身或未知环境返回 null（按旧行为复用）。 */
+  private leafSide(leaf: WorkspaceLeaf): "left" | "right" | "main" | null {
+    try {
+      const ws = this.app.workspace as unknown as {
+        leftSplit?: unknown;
+        rightSplit?: unknown;
+      };
+      const root = (leaf as unknown as { getRoot?: () => unknown }).getRoot?.();
+      if (root && root === ws.leftSplit) return "left";
+      if (root && root === ws.rightSplit) return "right";
+      const el = (leaf as unknown as { containerEl?: HTMLElement }).containerEl;
+      if (el && typeof el.closest === "function") {
+        if (el.closest(".mod-left-split")) return "left";
+        if (el.closest(".mod-right-split")) return "right";
+        if (el.closest(".workspace-tabs, .workspace-leaf")) return "main";
+      }
+      return null;
+    } catch {
+      return null;
     }
   }
 

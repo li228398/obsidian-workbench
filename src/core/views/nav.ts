@@ -133,7 +133,7 @@ export const NAV: readonly NavModule[] = [
         id: "write",
         label: "写作与灵感",
         views: [
-          { id: "writing-desk-view", label: "写作台", icon: "pen-tool", side: "main", desc: "引用与写作并置的工作台。" },
+          { id: "writing-desk-view", label: "写作台", icon: "pen-tool", side: "left", desc: "左侧栏：引用与写作并置的工作台。" },
           { id: "workbench-knowledge-reverse-creation", label: "反向创作", icon: "sparkles", side: "main", desc: "素材块块级收纳 + Diff 去重 + 产出模板，沉淀可复用块资产。" },
           { id: "workbench-knowledge-flash-center", label: "闪念中心", icon: "lightbulb", side: "main", desc: "闪念灵感（写年记）与 Flomo 回顾（只读漫游）两页签合一。" },
           { id: "reference-manager-view", label: "引用管理", icon: "link", side: "main", desc: "引用关系与失效修复。" },
