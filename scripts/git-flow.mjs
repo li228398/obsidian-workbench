@@ -22,7 +22,7 @@ function run(cmd, cmdArgs, options = {}) {
   const result = spawnSync(cmd, cmdArgs, {
     cwd: process.cwd(),
     stdio: options.stdio ?? "inherit",
-    encoding: options.encoding,
+    encoding: options.encoding ?? "utf8",
   });
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
