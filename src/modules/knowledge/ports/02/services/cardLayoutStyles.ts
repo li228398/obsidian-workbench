@@ -57,11 +57,11 @@ body[data-hb-layout="quote"] .highlight-block-card:focus-within .hb-card-header>
 body[data-hb-layout="quote"] .hb-card-body{display:flex !important;flex-direction:column !important;padding:2px 22px 14px 22px !important;position:relative}
 /* 引文记号收到卡片右下角外沿：原来在右上会和「复制 / 更多」撞在一起，
    现在压到署名基线下方，只露上半截，不压字 */
-body[data-hb-layout="quote"] .hb-card-body::after{content:"\\201D";position:absolute;right:4px;bottom:-18px;font-size:40px;line-height:1;color:color-mix(in srgb, var(--hb-theme-color, var(--interactive-accent)) 22%, transparent);font-family:Georgia,serif;pointer-events:none;user-select:none}
+body[data-hb-layout="quote"] .hb-card-body::after{content:"\\201D";position:absolute;right:4px;bottom:-18px;font-size:40px;line-height:1;color:color-mix(in srgb, var(--hb-theme-color, var(--interactive-accent)) 22%, transparent);font-family: var(--wb-f-serif);pointer-events:none;user-select:none}
 body[data-hb-layout="quote"] .hb-card-date{display:none !important}
 body[data-hb-layout="quote"] .hb-card-title{order:1 !important;font-size:12px !important;font-weight:500 !important;line-height:1.6 !important;margin:0 0 6px !important;color:var(--text-muted) !important;letter-spacing:.02em}
 body[data-hb-layout="quote"] .hb-card-content,
-body[data-hb-layout="quote"] .hb-card-content-compact{order:2 !important;font-size:15px !important;line-height:1.9 !important;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",serif !important;color:var(--text-normal) !important}
+body[data-hb-layout="quote"] .hb-card-content-compact{order:2 !important;font-size:15px !important;line-height:1.9 !important;font-family: var(--wb-f-serif) !important;color:var(--text-normal) !important}
 body[data-hb-layout="quote"] .hb-card-tags{order:3 !important;margin-top:10px !important}
 body[data-hb-layout="quote"] .hb-card-tags>div:first-child{display:none !important}
 body[data-hb-layout="quote"] .hb-tag{background:transparent !important;border:none !important;padding:0 10px 0 0 !important;font-size:11.5px !important;color:color-mix(in srgb, var(--hb-theme-color, var(--interactive-accent)) 65%, var(--text-muted)) !important}
@@ -87,7 +87,7 @@ body[data-hb-layout="index"] .hb-card-left-bar{display:none !important}
 body[data-hb-layout="index"] .hb-emoji{display:none !important}
 body[data-hb-layout="index"] .hb-card-header{background:transparent !important;border:none !important;padding:8px 8px 0 !important;min-height:0 !important;align-items:center !important}
 body[data-hb-layout="index"] .hb-card-body{padding:2px 8px 9px !important;display:block !important}
-body[data-hb-layout="index"] .hb-card-theme-label{writing-mode:horizontal-tb !important;white-space:nowrap !important;flex:0 0 auto !important;font-size:10px !important;letter-spacing:.14em !important;font-family:ui-monospace,SFMono-Regular,Menlo,monospace !important;color:var(--text-faint) !important;opacity:.9}
+body[data-hb-layout="index"] .hb-card-theme-label{writing-mode:horizontal-tb !important;white-space:nowrap !important;flex:0 0 auto !important;font-size:10px !important;letter-spacing:.14em !important;font-family: var(--wb-f-mono) !important;color:var(--text-faint) !important;opacity:.9}
 body[data-hb-layout="index"] .hb-card-status-badge{display:none !important}
 body[data-hb-layout="index"] .hb-card-header>div{opacity:0;transition:opacity .15s ease}
 body[data-hb-layout="index"] .highlight-block-card:hover .hb-card-header>div{opacity:.85}
@@ -102,8 +102,8 @@ body[data-hb-layout="index"] .hb-card-content-compact{order:2 !important;font-si
 body[data-hb-layout="index"] .hb-card-tags{order:3 !important;margin-top:4px !important}
 body[data-hb-layout="index"] .hb-card-tags>div:first-child{display:none !important}
 body[data-hb-layout="index"] .hb-tags-row{gap:10px !important}
-body[data-hb-layout="index"] .hb-tag{background:transparent !important;border:none !important;padding:0 !important;font-size:10.5px !important;color:var(--text-faint) !important;font-family:ui-monospace,SFMono-Regular,Menlo,monospace !important}
-body[data-hb-layout="index"] .hb-card-footer{order:4 !important;font-size:10px !important;font-family:ui-monospace,SFMono-Regular,Menlo,monospace !important;color:var(--text-faint) !important;gap:12px !important;margin-top:4px !important;padding-top:4px !important;justify-content:flex-start !important;flex-wrap:wrap !important}
+body[data-hb-layout="index"] .hb-tag{background:transparent !important;border:none !important;padding:0 !important;font-size:10.5px !important;color:var(--text-faint) !important;font-family: var(--wb-f-mono) !important}
+body[data-hb-layout="index"] .hb-card-footer{order:4 !important;font-size:10px !important;font-family: var(--wb-f-mono) !important;color:var(--text-faint) !important;gap:12px !important;margin-top:4px !important;padding-top:4px !important;justify-content:flex-start !important;flex-wrap:wrap !important}
 body[data-hb-layout="index"] .hb-card-footer::before{display:none !important}
 body[data-hb-layout="index"] .hb-card-divider{display:none !important}
 `

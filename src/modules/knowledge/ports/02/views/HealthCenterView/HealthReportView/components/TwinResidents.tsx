@@ -57,7 +57,7 @@ export const TwinResidents: React.FC<Props> = ({ blocks, onViewResident, onOpenS
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="users" size={17} /></span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>孪生居民</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>孪生居民</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 内容雷同 · {pairs.length} 对</span>
       </div>
 
@@ -70,7 +70,7 @@ export const TwinResidents: React.FC<Props> = ({ blocks, onViewResident, onOpenS
             <RococoCard key={`${p.a.id}-${p.b.id}-${i}`} innerFrame={false} ornament={false} style={{ padding: mobile ? '10px 12px 12px' : '14px 16px 16px', borderLeft: `4px solid ${meta.color}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: mobile ? '8px' : '10px' }}>
                 <span style={{ display: 'inline-flex', color: meta.color }}><UiIcon name="copy" size={14} /></span>
-                <span style={{ fontSize: '13px', fontWeight: 'bold', color: meta.color, fontFamily: 'Georgia, serif' }}>{meta.label}</span>
+                <span style={{ fontSize: '13px', fontWeight: 'bold', color: meta.color, fontFamily: 'var(--wb-f-serif)' }}>{meta.label}</span>
                 <span style={{
                   marginLeft: 'auto', fontSize: '11px', fontWeight: 'bold', color: '#fff',
                   background: meta.color, padding: '2px 9px', borderRadius: '10px',

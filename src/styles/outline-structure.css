@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--wb-sp-2, 8px);
   min-width: 0;
-  font-family: var(--wb-f-serif, var(--font-interface));
+  font-family: var(--wb-f-serif);
   font-size: var(--wb-fs-15, 15px);
   font-weight: 600;
   color: var(--wb-c-ink, var(--text-normal));
@@ -342,7 +342,7 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--text-normal) 10%, transparent);
   color: var(--wb-c-ink-2, var(--text-muted));
-  font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-10, 10px);
   font-variant-numeric: tabular-nums;
   line-height: 1.6;
@@ -376,7 +376,7 @@
 .os-kids {
   flex: 0 0 auto;
   margin-top: 3px;
-  font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-10, 10px);
   font-variant-numeric: tabular-nums;
   color: var(--wb-c-ink-3, var(--text-faint));
@@ -386,7 +386,7 @@
 .os-words {
   flex: 0 0 auto;
   margin-top: 2px;
-  font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-11, 11px);
   font-variant-numeric: tabular-nums;
   color: var(--wb-c-ink-3, var(--text-faint));

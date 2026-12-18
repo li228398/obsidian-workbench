@@ -51,11 +51,11 @@
   --p01-ds-color-slate: #66808f;
   --p01-vc-green: #3f7d59;
   --p01-vc-red: #d15656;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-ds-color-white: #ffffff;
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ===== 跨文档重复（灰蓝 + 虚线）=====
    与「文档内重复」的区分是**双编码**：形状 = 关系（实线=文档内 / 虚线=跨文档 / 点线=收藏），
@@ -967,7 +967,7 @@
 	color: var(--text-normal);
 }
 .vc-sref-broken-anchor {
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--p01-vc-clay-text);
 }

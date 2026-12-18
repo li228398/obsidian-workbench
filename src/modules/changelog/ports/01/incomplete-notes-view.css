@@ -56,10 +56,10 @@
   --p01-vc-sediment: #a89063;
   --p01-vc-green: #3f7d59;
   --p01-vc-red: #d15656;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-serif: var(--wb-f-serif);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* 设置页 · 卡片工作台「属性分区」候选列表 */
 .vc-cw-prop-box {
@@ -119,7 +119,7 @@
 }
 .vc-cache-name {
 	flex: 1 1 auto;
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

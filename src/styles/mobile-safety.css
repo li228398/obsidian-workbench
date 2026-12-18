@@ -130,4 +130,150 @@
         min-height: 36px;
         white-space: nowrap;
     }
+
+    /* 2026-12-18 · P7-2 二批：旧视图漏网工具行/动作行（作者汇总、书籍条目、书签操作、
+       变动日志、浏览器工具、重复大纲头行、大纲看板工具、灯塔/成长/健康/灵感筛选行等） */
+    :is(
+            .hd-author-toolbar,
+            .hd-bke-toolbar,
+            .hdbm-note-actions,
+            .vc-log-actions,
+            .vc-explorer-tools,
+            .vc-log-header,
+            .vc-dpr-head-row,
+            .hdd-toolbar-row,
+            .hdd-group-actions-row,
+            .hdd-browser-btnrow,
+            .hdd-board-filters,
+            .hdd-settings-tabs,
+            .hdd-ignored-toolbar,
+            .ftoc-panel-head,
+            .hb-gt-nav,
+            .hb-arc-header,
+            .hb-settings-tab,
+            .hb-today-actions,
+            .hb-mine-filters,
+            .vc-capture-preview-head,
+            .vc-story-head,
+            .vc-set-tabs,
+            .vc-set-subtabs
+        ) {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    :is(
+            .hd-author-toolbar,
+            .hd-bke-toolbar,
+            .hdbm-note-actions,
+            .vc-log-actions,
+            .vc-explorer-tools,
+            .vc-log-header,
+            .vc-dpr-head-row,
+            .hdd-toolbar-row,
+            .hdd-group-actions-row,
+            .hdd-browser-btnrow,
+            .hdd-board-filters,
+            .hdd-settings-tabs,
+            .hdd-ignored-toolbar,
+            .ftoc-panel-head,
+            .hb-gt-nav,
+            .hb-arc-header,
+            .hb-settings-tab,
+            .hb-today-actions,
+            .hb-mine-filters,
+            .vc-capture-preview-head,
+            .vc-story-head,
+            .vc-set-tabs,
+            .vc-set-subtabs
+        )::-webkit-scrollbar {
+        display: none;
+    }
+
+    :is(
+            .hd-author-toolbar,
+            .hd-bke-toolbar,
+            .hdbm-note-actions,
+            .vc-log-actions,
+            .vc-explorer-tools,
+            .vc-log-header,
+            .vc-dpr-head-row,
+            .hdd-toolbar-row,
+            .hdd-group-actions-row,
+            .hdd-browser-btnrow,
+            .hdd-board-filters,
+            .hdd-settings-tabs,
+            .hdd-ignored-toolbar,
+            .ftoc-panel-head,
+            .hb-gt-nav,
+            .hb-arc-header,
+            .hb-settings-tab,
+            .hb-today-actions,
+            .hb-mine-filters,
+            .vc-capture-preview-head,
+            .vc-story-head,
+            .vc-set-tabs,
+            .vc-set-subtabs
+        )
+        > button,
+    :is(
+            .hd-author-toolbar,
+            .hd-bke-toolbar,
+            .hdbm-note-actions,
+            .vc-log-actions,
+            .vc-explorer-tools,
+            .vc-log-header,
+            .vc-dpr-head-row,
+            .hdd-toolbar-row,
+            .hdd-group-actions-row,
+            .hdd-browser-btnrow,
+            .hdd-board-filters,
+            .hdd-settings-tabs,
+            .hdd-ignored-toolbar,
+            .ftoc-panel-head,
+            .hb-gt-nav,
+            .hb-arc-header,
+            .hb-settings-tab,
+            .hb-today-actions,
+            .hb-mine-filters,
+            .vc-capture-preview-head,
+            .vc-story-head,
+            .vc-set-tabs,
+            .vc-set-subtabs
+        )
+        > select,
+    :is(
+            .hd-author-toolbar,
+            .hd-bke-toolbar,
+            .hdbm-note-actions,
+            .vc-log-actions,
+            .vc-explorer-tools,
+            .vc-log-header,
+            .vc-dpr-head-row,
+            .hdd-toolbar-row,
+            .hdd-group-actions-row,
+            .hdd-browser-btnrow,
+            .hdd-board-filters,
+            .hdd-settings-tabs,
+            .hdd-ignored-toolbar,
+            .ftoc-panel-head,
+            .hb-gt-nav,
+            .hb-arc-header,
+            .hb-settings-tab,
+            .hb-today-actions,
+            .hb-mine-filters,
+            .vc-capture-preview-head,
+            .vc-story-head,
+            .vc-set-tabs,
+            .vc-set-subtabs
+        )
+        > .clickable-icon {
+        flex: 0 0 auto;
+        min-width: 36px;
+        min-height: 36px;
+        white-space: nowrap;
+    }
 }

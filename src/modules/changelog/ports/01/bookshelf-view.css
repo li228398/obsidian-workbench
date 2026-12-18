@@ -30,7 +30,7 @@
   --p01-vc-space-14: 14px;
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
   --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss-text: color-mix(in srgb, var(--p01-vc-moss) 54%, var(--text-normal));
   --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
   --p01-ds-color-black: #000000;
@@ -77,9 +77,9 @@
   --p01-ds-color-amber: #e0a93b;
   --p01-ds-color-slate: #66808f;
   --p01-vc-xdup: #66808f;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* 暗色主题：同色系提亮，保证深底上的可见度 */
 .theme-dark {
@@ -330,7 +330,7 @@
 	gap: var(--p01-vc-space-1);
 }
 .vc-version-ref {
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-weight: 700;
 }
 .vc-version-time,
@@ -360,7 +360,7 @@
 	background: var(--background-primary-alt);
 	border-radius: var(--p01-vc-radius-md);
 	padding: var(--p01-vc-space-8);
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: var(--p01-vc-fs-md);
 	/* 长行自动换行，避免横向裁剪/左右拖动看不全 */
 	white-space: pre-wrap;

@@ -48,11 +48,11 @@
   --p01-vc-red: #d15656;
   --p01-vc-amber: color-mix(in srgb, var(--interactive-accent) 78%, #d4a05a);
   --p01-vc-space-14: 14px;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-fs-xl: 15px;
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* 按区间导出：重复导出预警（T7，2026-10-15）——空位不占空间，有预警才现形 */
 .vc-export-dup:empty {

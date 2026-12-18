@@ -62,10 +62,10 @@
   --p01-vc-sediment: #a89063;
   --p01-vc-green: #3f7d59;
   --p01-vc-space-4: 4px;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-serif: var(--wb-f-serif);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ===== styles.css ===== */
 /* ===== 春 · 米白基础背景（2026-12-05 用户拍板，取代 2026-11-28 的中性灰）· vault =====
@@ -125,7 +125,7 @@ body {
   --p01-vc-danger: #b4534b;
 }
 body {
-  --p01-vc-font-display: var(--p01-vc-head-font);
+  --p01-vc-font-display: var(--wb-f-sans);
   --p01-vc-icon-sm: 13px;
 }
 /* ============================================================

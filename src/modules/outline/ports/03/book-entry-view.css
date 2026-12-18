@@ -36,8 +36,8 @@
   --p03-ds-fs-4: 16px;
   --p03-background-primary-alt: #F5F5F5;
   --p03-ds-sp-6: 24px;
-  --p03-ds-ff-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "华文宋体", Georgia, serif;
-  --p03-ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --p03-ds-ff-display: var(--wb-f-serif);
+  --p03-ds-ff-strong: var(--wb-f-sans);
   --p03-ds-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --p03-ds-lh-title: 1.35;
   --p03-ds-sp-sm: var(--p03-ds-sp-2);
@@ -47,12 +47,12 @@
   --p03-ds-c-accent-tint: color-mix(in srgb, var(--p03-ds-color-accent) 14%, transparent);
   --p03-ds-color-accent-deep: var(--p03-ds-c-accent-deep);
   --p03-ds-sp-md: var(--p03-ds-sp-3);
-  --p03-ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --p03-ds-ff-body: var(--wb-f-sans);
   --p03-ds-r-1: 4px;
   --p03-ds-sp-5: 20px;
   --p03-ds-ico-3: 24px;
   --p03-ds-fs-3: 14px;
-  --p03-ds-ff-serif: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", STSong, "SimSun", serif;
+  --p03-ds-ff-serif: var(--wb-f-serif);
   --p03-ds-fs-1: 11px;
   --p03-ds-c-domain-book: #4F6E80;
   --p03-ds-c-domain-folder: #6A5566;

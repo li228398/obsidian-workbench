@@ -31,7 +31,7 @@ export const TownMapSection: React.FC<Props> = ({ communities, blocks, onOpenCom
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ fontSize: '16px' }}>🗺️</span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>小镇版图</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>小镇版图</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 每片街区按人口占地</span>
       </div>
 
@@ -73,7 +73,7 @@ export const TownMapSection: React.FC<Props> = ({ communities, blocks, onOpenCom
                   <div style={{ fontSize: '10px', letterSpacing: '2px', color: 'var(--hb-rococo-matte-gold)', textTransform: 'uppercase' }}>{d.street}{isHomeless ? ' 帐篷区' : ' 街区'}</div>
                   <div title={`平均健康 ${Math.round(d.avgHealth)} 分`} style={{ width: '9px', height: '9px', borderRadius: '50%', background: hc, boxShadow: `0 0 0 3px ${hc}33` }} />
                 </div>
-                <div style={{ fontSize: '17px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', marginTop: '4px', overflowWrap: 'anywhere' }}>
+                <div style={{ fontSize: '17px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', marginTop: '4px', overflowWrap: 'anywhere' }}>
                   {isHomeless ? '🏚️ ' : ''}{d.name}
                 </div>
                 <div style={{ marginTop: '10px', display: 'flex', alignItems: 'flex-end', gap: '6px' }}>

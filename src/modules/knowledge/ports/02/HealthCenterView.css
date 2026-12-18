@@ -9,7 +9,7 @@
   --p02-hb-spacing-sm: 8px;
   --p02-hb-font-size-xl: 18px;
   --p02-hb-color-text: #2a1f14;
-  --p02-hb-font-family-serif: Georgia,"Times New Roman",serif;
+  --p02-hb-font-family-serif: var(--wb-f-serif);
   --p02-hb-paper-bg: #fdfcf7;
   --p02-hb-color-paper-dark: #f5efe8;
   --p02-hb-font-size-lg: 15px;
@@ -153,9 +153,9 @@ border: 1px solid var(--p02-hb-paper-border, var(--p02-hb-color-border));
   display: inline-block;
   padding: 4px 10px;
 border: 2px dashed var(--theme-color, var(--p02-hb-color-primary-dark));
-  background: rgba(255,255,255,0.7);
+  background: color-mix(in srgb, var(--wb-c-paper) 72%, transparent);
 color: var(--theme-color, var(--p02-hb-color-primary-dark));
-  font-family: Georgia, serif;
+  font-family: var(--wb-f-serif);
   font-weight: 700;
   font-size: var(--hb-font-size-base);
   transform: rotate(-3deg);
@@ -163,7 +163,7 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 }
 .hb-postmark {
   float: right;
-  font-family: "Courier New", monospace;
+  font-family: var(--wb-f-mono);
   font-size: var(--p02-hb-font-size-xs);
   color: #9f2d2d;
   border: 1px solid rgba(159, 45, 45, 0.2);
@@ -252,7 +252,7 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 
 /* 待助居民卡：去掉灰底，回到暖纸；左条仍表示“需要搭把手” */
 .hb-health-center .hb-resident-card.is-distressed {
-	background: #FBF4EA !important;
+	background: var(--hb-distressed-bg, #FBF4EA) !important;
 	background-image: none;
 	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--p02-background-modifier-border));
 }
@@ -285,20 +285,20 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 
 /* 居民档案信纸：暖纸 + 焦赭细边，去掉偏灰的底 */
 .hb-town-letter-paper {
-	background: linear-gradient(180deg, #FFFCF5 0%, #FBF4E7 100%) !important;
-	border: 1px solid rgba(190, 133, 74, .30) !important;
-	box-shadow: 0 18px 48px rgba(90, 58, 34, .20) !important;
+	background: var(--hb-letter-bg, linear-gradient(180deg, #FFFCF5 0%, #FBF4E7 100%)) !important;
+	border: 1px solid var(--hb-letter-border, rgba(190, 133, 74, .30)) !important;
+	box-shadow: var(--hb-letter-shadow, 0 18px 48px rgba(90, 58, 34, .20)) !important;
 }
 .hb-town-letter-paper .hb-resident-action-bar {
-	background: linear-gradient(180deg, rgba(255,251,243,.92) 0%, #FFFBF3 100%) !important;
-	border-top-color: rgba(190, 133, 74, .26) !important;
+	background: var(--hb-actionbar-bg, linear-gradient(180deg, rgba(255,251,243,.92) 0%, #FFFBF3 100%)) !important;
+	border-top-color: var(--hb-actionbar-border, rgba(190, 133, 74, .26)) !important;
 	backdrop-filter: blur(6px);
 }
 
 /* 社区详情：暖纸底，列表行图标统一焦赭 */
 .hb-community-detail-modal {
-	background: linear-gradient(180deg, #FFFCF5 0%, #FAF3E6 100%) !important;
-	border: 1px solid rgba(190, 133, 74, .28) !important;
+	background: var(--hb-community-bg, linear-gradient(180deg, #FFFCF5 0%, #FAF3E6 100%)) !important;
+	border: 1px solid var(--hb-community-border, rgba(190, 133, 74, .28)) !important;
 }
 .hb-health-center .hb-community-detail-modal .hb-rococo-row-icon svg,
 .hb-health-center .hb-rococo-row-icon svg { color: var(--hb-sienna); }
@@ -311,6 +311,46 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-health-center .hb-rococo-mini-badge svg { flex: none; opacity: .9; }
 .hb-health-center .hb-acad-dist-card { background: #FFFBF3; border-color: rgba(190, 133, 74, .22); }
 .hb-health-center .hb-acad-trend { font-size: var(--p02-hb-font-size-xs); }
+
+/* ── 深色主题 · 小镇居民（P7-1 逐视图目检 2026-12-18）─────
+   页面局部把 --p02-background-* 固定成暖纸浅色、多处档案卡/信纸/回收站底写死浅 hex，
+   深色模式下会整片发白；这里统一给深色暖纸层次，不改动浅色口径。 */
+body.theme-dark .hb-health-center.hb-rococo-page {
+	--p02-background-primary: #26221D;
+	--p02-background-secondary: #2E2822;
+	--p02-background-secondary-alt: #352E27;
+	--p02-background-modifier-border: rgba(217, 180, 90, .26);
+	--p02-text-normal: #EDE4D6;
+	--p02-text-muted: #B7A78F;
+	--p02-text-faint: #8A7C68;
+}
+body.theme-dark .hb-health-center .hb-resident-card.is-distressed {
+	--hb-distressed-bg: #2B241D;
+}
+body.theme-dark .hb-town-letter-paper {
+	--hb-letter-bg: linear-gradient(180deg, #2B251F 0%, #211B16 100%);
+	--hb-letter-border: rgba(217, 180, 90, .28);
+	--hb-letter-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+}
+body.theme-dark .hb-town-letter-paper .hb-resident-action-bar {
+	--hb-actionbar-bg: linear-gradient(180deg, rgba(43, 37, 31, .94) 0%, #211B16 100%);
+	--hb-actionbar-border: rgba(217, 180, 90, .26);
+}
+body.theme-dark .hb-community-detail-modal {
+	--hb-community-bg: linear-gradient(180deg, #2B251F 0%, #211B16 100%);
+	--hb-community-border: rgba(217, 180, 90, .26);
+}
+body.theme-dark .hb-health-center .hb-acad-dist-card {
+	background: #2B251F;
+	border-color: rgba(217, 180, 90, .22);
+}
+body.theme-dark .hb-recycle-root .hb-recycle-panel {
+	background: linear-gradient(180deg, #2B251F 0%, #211B16 100%);
+	box-shadow: inset 0 0 0 1px rgba(217, 180, 90, .22);
+}
+body.theme-dark .hb-stamp {
+	background: color-mix(in srgb, #2B251F 82%, transparent);
+}
 
 /* 窄屏：档案底部动作条吃掉安全区，按钮等宽一些 */
 @media (max-width: 768px) {

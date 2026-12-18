@@ -51,7 +51,7 @@ export const MutualAidSection: React.FC<Props> = ({ blocks, referenceCounts, onV
       <div style={{ marginBottom: '20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
           <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="users" size={17} /></span>
-          <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>互助沙龙</h3>
+          <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>互助沙龙</h3>
         </div>
         <RococoCard innerFrame={false} ornament={false} style={{ textAlign: 'center', color: c.textMuted, fontSize: '13px', padding: '22px' }}>
           当前没有待助或孤独的居民，也没有同主题的邻里，小镇一片祥和 <UiIcon name="leaf" size={13} />
@@ -64,7 +64,7 @@ export const MutualAidSection: React.FC<Props> = ({ blocks, referenceCounts, onV
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="users" size={17} /></span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>互助沙龙</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>互助沙龙</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 互助配对 {pairs.length} 组 · 同主题 {themeClusters.length} 个</span>
       </div>
 
@@ -158,7 +158,7 @@ export const MutualAidSection: React.FC<Props> = ({ blocks, referenceCounts, onV
               <RococoCard key={cl.theme + i} innerFrame={false} ornament={false} style={{ padding: '14px 16px 16px', borderLeft: `4px solid ${ROLE_META.commoner.accent}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <span style={{ display: 'inline-flex', color: ROLE_META.commoner.accent }}><UiIcon name="buildings" size={15} /></span>
-                  <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif' }}>{cl.theme}</span>
+                  <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)' }}>{cl.theme}</span>
                   <span style={{ marginLeft: 'auto', fontSize: '11px', color: c.textMuted }}>{cl.count} 位居民同处此社区</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '8px' }}>

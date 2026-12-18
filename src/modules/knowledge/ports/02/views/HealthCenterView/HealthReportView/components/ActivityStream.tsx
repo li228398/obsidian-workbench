@@ -202,7 +202,7 @@ export const ActivityStream: React.FC<Props> = ({ blocks, onViewResident, onView
             {communityName ? `${communityName}动态` : '小镇动态'}
           </h3>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--hb-rococo-matte-gold)', fontFamily: 'Georgia, serif' }}>
+        <div style={{ fontSize: 12, color: 'var(--hb-rococo-matte-gold)', fontFamily: 'var(--wb-f-serif)' }}>
           {currentTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
         </div>
       </div>
@@ -317,7 +317,7 @@ export const ActivityStream: React.FC<Props> = ({ blocks, onViewResident, onView
                   >
                     <span style={{ marginTop: '2px', flexShrink: 0, display: 'inline-flex', color: event.isSummary ? 'var(--hb-rococo-matte-gold)' : 'var(--hb-rococo-info)' }}><UiIcon emoji={event.icon} size={15} /></span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 10, color: event.isSummary ? 'var(--hb-rococo-matte-gold)' : 'var(--hb-rococo-info)', marginBottom: '2px', fontWeight: '500', fontFamily: 'Georgia, serif' }}>{event.timestamp}</div>
+                      <div style={{ fontSize: 10, color: event.isSummary ? 'var(--hb-rococo-matte-gold)' : 'var(--hb-rococo-info)', marginBottom: '2px', fontWeight: '500', fontFamily: 'var(--wb-f-serif)' }}>{event.timestamp}</div>
                       <div style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--hb-rococo-plum-ink)' }}>{event.content}</div>
                       {event.relatedBlockId && (() => {
                         const b = scopedBlocks.find(x => x.id === event.relatedBlockId)

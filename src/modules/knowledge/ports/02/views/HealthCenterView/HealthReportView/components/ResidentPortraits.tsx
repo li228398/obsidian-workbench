@@ -38,7 +38,7 @@ export const ResidentPortraits: React.FC<Props> = ({ blocks, referenceCounts, on
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ fontSize: '16px' }}>🎭</span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>居民群像</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>居民群像</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 按角色分型</span>
       </div>
 
@@ -73,7 +73,7 @@ export const ResidentPortraits: React.FC<Props> = ({ blocks, referenceCounts, on
             <RococoCard key={role} innerFrame={false} ornament={false} style={{ padding: '14px 16px 16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                 <span style={{ fontSize: '18px' }}>{meta.emoji}</span>
-                <span style={{ fontSize: '14px', fontWeight: 'bold', color: meta.accent, fontFamily: 'Georgia, serif' }}>{meta.label}</span>
+                <span style={{ fontSize: '14px', fontWeight: 'bold', color: meta.accent, fontFamily: 'var(--wb-f-serif)' }}>{meta.label}</span>
                 <span style={{ fontSize: '11px', color: c.textMuted }}>{members.length}人</span>
                 <span style={{ fontSize: '11px', color: 'var(--hb-rococo-matte-gold)', marginLeft: 'auto', fontStyle: 'italic', textAlign: 'right', maxWidth: '55%' }}>{meta.blurb}</span>
               </div>

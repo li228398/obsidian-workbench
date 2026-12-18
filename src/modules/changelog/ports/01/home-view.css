@@ -54,10 +54,10 @@
   --p01-vc-xdup: #66808f;
   --p01-vc-green: #3f7d59;
   --p01-vc-red: #d15656;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-serif: var(--wb-f-serif);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ===== 86-home.css ===== */
 /* 域：home（2026-12-08 从 src/styles.css 迁出，块内顺序与原文件一致）
@@ -898,7 +898,7 @@
 	--vh-lake: #93b7bc;
 	--vh-line: color-mix(in srgb, #dcd4c2 88%, var(--background-modifier-border));
 	--vh-shadow: 0 1px 3px rgba(40, 62, 38, 0.12);
-	--vh-font-num: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+	--vh-font-num: var(--wb-f-mono);
 	/* 令牌桥接：旧搬迁件规则引 --p01-vc-moss/clay 等，在 .vc-home 作用域内重绑到夏季配方，
 	   旧 hover/图标色一处改全局跟随（口径一处定义），不逐条翻新旧规则 */
 	--p01-vc-moss: #6e844f;

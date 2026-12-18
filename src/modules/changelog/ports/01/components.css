@@ -14,7 +14,7 @@
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
   --p01-vc-strata-line: color-mix(in srgb, var(--p01-background-modifier-border) 70%, var(--p01-vc-amber) 12%);
   --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
   --p01-vc-clay: #a26653;
@@ -64,10 +64,10 @@
   --p01-ds-color-amber: #e0a93b;
   --p01-ds-color-slate: #66808f;
   --p01-vc-xdup: #66808f;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-space-md: var(--p01-vc-space-10);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ===== styles.css ===== */
 /* ===== 春 · 米白基础背景（2026-12-05 用户拍板，取代 2026-11-28 的中性灰）· vault =====
@@ -286,7 +286,7 @@ body {
 .vc-day-group.vc-day-minus::before { background: var(--p01-vc-clay); }
 /* 按日分组的标题：恢复默认无衬线字体（与 Obsidian 正文一致），仅保留轻量左侧短杠做分组标识 */
 .vc-day-title {
-	font-family: var(--default-font, inherit);
+	font-family: var(--wb-f-sans);
 	letter-spacing: normal;
 	border-left: 3px solid var(--p01-vc-sediment);
 	padding-left: 8px;

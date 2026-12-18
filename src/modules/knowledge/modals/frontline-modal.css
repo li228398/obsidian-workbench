@@ -24,7 +24,7 @@
 
 .hb-frontline__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
 .hb-frontline__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hb-frontline__title-main { font-size: var(--hb-font-size-xl); font-weight: 700; font-family: var(--hb-font-family-serif, Georgia, serif); }
+.hb-frontline__title-main { font-size: var(--hb-font-size-xl); font-weight: 700; font-family: var(--wb-f-serif); }
 .hb-frontline__title-sub { font-size: var(--hb-font-size-xs); color: var(--text-muted); }
 
 .hb-frontline__streak {

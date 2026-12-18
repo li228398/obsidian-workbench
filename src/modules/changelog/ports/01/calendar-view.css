@@ -18,7 +18,7 @@
   --p01-vc-space-2: 2px;
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
   --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
   --p01-vc-clay: #a26653;
@@ -71,10 +71,10 @@
   --p01-ds-color-amber: #e0a93b;
   --p01-ds-color-slate: #66808f;
   --p01-vc-xdup: #66808f;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-top-safe: max(8px, env(safe-area-inset-top, 0px));
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 .vc-merge-diff .vc-diff-mark {
 	border-radius: var(--p01-vc-radius-xs);
@@ -180,7 +180,7 @@
 .vc-diff {
 	max-height: 46vh;
 	overflow-y: auto;
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.5;
 }
@@ -231,7 +231,7 @@
 	overflow-y: auto;
 	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
 	color: var(--text-normal);
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.55;
 	white-space: pre-wrap;

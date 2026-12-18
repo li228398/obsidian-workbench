@@ -19,7 +19,7 @@
   --p01-vc-space-md: var(--p01-vc-space-10);
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
   --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
   --p01-vc-clay: #a26653;
@@ -39,7 +39,7 @@
   --p01-vc-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
   --p01-vc-fs-xs: 11px;
   --p01-vc-space-1: 1px;
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
   --p01-vc-lh-tight: 1.35;
   --p01-vc-mark-add-rgb: 46, 160, 67;
   --p01-vc-mark-del-rgb: 248, 81, 73;
@@ -72,7 +72,7 @@
   --p01-ds-color-amber: #e0a93b;
   --p01-ds-color-slate: #66808f;
   --p01-vc-xdup: #66808f;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-top-safe: max(8px, env(safe-area-inset-top, 0px));
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
 }
@@ -163,7 +163,7 @@ body {
 	background: var(--background-secondary);
 }
 .vc-repo-diff-list .vc-scope-path {
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

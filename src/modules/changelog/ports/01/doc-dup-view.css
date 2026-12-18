@@ -63,11 +63,11 @@
   --p01-ds-color-green: #3f7d59;
   --p01-ds-color-slate: #66808f;
   --p01-vc-green: #3f7d59;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-bottom-safe: calc(100px + env(safe-area-inset-bottom, 0px));
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* 暗色主题：同色系提亮，保证深底上的可见度 */
 .theme-dark {

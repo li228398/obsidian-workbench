@@ -49,7 +49,7 @@
 .hb-memory-skeleton-item:nth-child(3){animation-delay:.2s}
 .hb-memory-loading-text{font-size:13px;color:var(--text-muted);opacity:.6}
 .hb-permafrost-layers{display:flex;flex-direction:column;gap:10px}
-.hb-permafrost-layer-section{overflow:hidden;border:1px solid rgb(96 165 250 / .2);border-radius:10px;background:#ffffffd9;box-shadow:0 2px 8px #06b6d41a}
+.hb-permafrost-layer-section{overflow:hidden;border:1px solid rgb(96 165 250 / .2);border-radius:10px;background:color-mix(in srgb,var(--wb-c-paper) 88%,transparent);box-shadow:0 2px 8px #06b6d41a}
 .hb-permafrost-layer-header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(90deg,rgb(6 182 212 / .05) 0%,transparent 100%);transition:all var(--p02-transition-fast);cursor:pointer;border-left:4px solid transparent}
 .hb-permafrost-layer-header:hover{background:linear-gradient(90deg,#06b6d426,#60a5fa0d)}
 .hb-permafrost-layer-title{display:flex;align-items:center;gap:8px}
@@ -58,7 +58,7 @@
 .hb-permafrost-layer-desc{color:var(--text-muted);font-size:11px}
 .hb-permafrost-layer-count{padding:2px 6px;border-radius:10px;background:var(--background-modifier-border);color:var(--text-muted);font-size:12px}
 .hb-permafrost-expand-icon{color:var(--text-muted);font-size:11px;transition:transform var(--p02-transition-fast)}
-.hb-permafrost-layer-content{padding:12px;border-top:1px solid rgb(96 165 250 / .2);background:#f0f9ff80}
+.hb-permafrost-layer-content{padding:12px;border-top:1px solid rgb(96 165 250 / .2);background:color-mix(in srgb,var(--wb-c-paper) 88%,rgb(96 165 250 / 12%))}
 .hb-permafrost-blocks{display:flex;flex-direction:column;gap:10px}
 .hb-permafrost-monuments{display:flex;flex-direction:column;gap:8px}
 .hb-permafrost-monument{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:6px;background:var(--background-primary)}

@@ -27,19 +27,18 @@
   --p01-vc-radius-pill: 999px;
   --p01-ds-space-half-2: 6px;
   --p01-ds-space-half-3: 10px;
-  --p01-ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --p01-ds-ff-body: var(--wb-f-sans);
   --p01-ds-space-half-1: 2px;
-  --p01-ds-ff-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "华文宋体", Georgia, serif;
+  --p01-ds-ff-display: var(--wb-f-serif);
   --p01-ds-fw-semibold: 600;
-  --p01-ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB",
-		"PingFang SC", "Microsoft YaHei", sans-serif;
+  --p01-ds-ff-strong: var(--wb-f-sans);
   --p01-ds-fw-medium: 500;
   --p01-ds-fw-bold: 700;
   --p01-ds-fw-regular: 400;
   --p01-vc-space-2: 2px;
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
   --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
   --p01-vc-clay: #a26653;
@@ -79,10 +78,10 @@
   --p01-ds-color-amber: #e0a93b;
   --p01-ds-color-slate: #66808f;
   --p01-vc-xdup: #66808f;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
+  --p01-vc-serif: var(--wb-f-serif);
   --p01-vc-space-md: var(--p01-vc-space-10);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ---------- L1 semantic：意图，跟随主题 ---------- */
 .vc-obd-root,
@@ -1097,7 +1096,7 @@
 /* 大纲等级徽标（2026-10-15）：等宽小徽标，弱化颜色不抢条目标题 */
 .vc-obd-lv {
 	flex: 0 0 auto;
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: var(--p01-vc-fs-2xs);
 	line-height: 1.5;
 	color: var(--text-muted);
@@ -1235,7 +1234,7 @@
 	flex: 0 0 auto;
 	width: 38px;
 	text-align: right;
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: 11px;
 	color: var(--text-muted);
 	padding-top: var(--p01-vc-space-4);
@@ -1362,7 +1361,7 @@
 }
 .vc-obd-clean-lv {
 	flex: 0 0 auto;
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: var(--p01-vc-fs-2xs);
 	color: var(--text-muted);
 }
@@ -1821,7 +1820,7 @@
 	margin: 0;
 	opacity: 1 !important;
 	border-radius: 6px;
-	font-family: var(--font-monospace);
+	font-family: var(--wb-f-mono);
 	font-size: 10px;
 	font-weight: 600;
 	line-height: 1;

@@ -35,7 +35,7 @@
   --p03-ds-fs-2: 12px;
   --p03-hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
   --p03-ds-fs-4: 16px;
-  --p03-ds-ff-strong: "方正兰亭圆简体_中粗", "方正兰亭圆简体_准", "FZLanTingYuanS-B-GB", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --p03-ds-ff-strong: var(--wb-f-sans);
   --p03-ds-lh-title: 1.35;
   --p03-ds-sp-sm: var(--p03-ds-sp-2);
   --p03-ds-r-chip: 6px;
@@ -45,7 +45,7 @@
   --p03-ds-c-accent-tint: color-mix(in srgb, var(--p03-ds-color-accent) 14%, transparent);
   --p03-ds-color-accent-deep: var(--p03-ds-c-accent-deep);
   --p03-ds-sp-md: var(--p03-ds-sp-3);
-  --p03-ds-ff-body: var(--font-text, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  --p03-ds-ff-body: var(--wb-f-sans);
   --p03-ds-sp-6: 24px;
   --p03-ds-sp-5: 20px;
   --p03-ds-ico-3: 24px;

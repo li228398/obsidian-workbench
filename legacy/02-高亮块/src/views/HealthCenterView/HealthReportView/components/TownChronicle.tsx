@@ -43,7 +43,7 @@ export const TownChronicle: React.FC<Props> = ({ healthSnapshots, deletedBlocks,
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ fontSize: '16px' }}>📜</span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>小镇编年史</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>小镇编年史</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 叙事时间线 · {entries.length} 件</span>
         {(onExportSnapshots || onClearSnapshots) && (
           <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -77,7 +77,7 @@ export const TownChronicle: React.FC<Props> = ({ healthSnapshots, deletedBlocks,
                   }} />
                   <RococoCard innerFrame={false} ornament={false} style={{ padding: '10px 14px', borderLeft: `4px solid ${accent}` }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)' }}>
                         {e.emoji} {e.title}
                       </span>
                       <span style={{ fontSize: '10px', color: c.textMuted }}>{fmtDate(e.ts)}</span>

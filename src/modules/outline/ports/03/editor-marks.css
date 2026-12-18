@@ -398,7 +398,7 @@ h6.hdd-jump-flash {
    渲染成彩色大号字，所以这里必须把字号/颜色/字面填充**显式写死**，否则小签会跟着标题一起变大变色。
    三态：静止 = 只显示 `X / Y`；悬停标题行 = 补一枚极淡的 z；移动端无 hover → z 常显但更淡。 */
 .hdd-wc {
-    font-family: var(--font-interface);
+    font-family: var(--wb-f-sans);
     /* 2026-11-24 用户要求「字数稍微放大」：11px → 12.5px；
        同时类名与体检中心根容器 `.hdd-hc` 撞名已拆开（见 heading-count-mark.ts 注释），
        否则会被体检中心的 display:flex + padding 撑成独占一行的块。 */

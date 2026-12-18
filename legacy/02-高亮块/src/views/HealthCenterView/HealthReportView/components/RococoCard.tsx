@@ -241,7 +241,7 @@ export function injectRococoStyles(): void {
   pointer-events:none;
 }
 .hb-rococo-title{
-  font-family:Georgia,"Times New Roman",serif;
+  font-family: var(--wb-f-serif);
   font-size:15px;
   font-weight:700;
   letter-spacing:1.5px;
@@ -262,7 +262,7 @@ export function injectRococoStyles(): void {
   align-items:center;
   gap:8px;
   margin:0 0 12px;
-  font-family:Georgia,"Times New Roman",serif;
+  font-family: var(--wb-f-serif);
   font-size:15px;
   font-weight:700;
   letter-spacing:1px;
@@ -411,7 +411,7 @@ export function injectRococoStyles(): void {
 
 .hb-town-weather-sky-inner{ position:relative; z-index:2; }
 .hb-town-weather-emoji{ font-size:54px; line-height:1; margin-bottom:6px; filter:drop-shadow(0 3px 4px rgba(139,115,85,0.25)); }
-.hb-town-weather-name{ font-family:Georgia,"Times New Roman",serif; font-size:22px; font-weight:700; letter-spacing:1px; }
+.hb-town-weather-name{ font-family: var(--wb-f-serif); font-size:22px; font-weight:700; letter-spacing:1px; }
 .hb-town-weather-temp{ font-size:30px; font-weight:700; margin-top:4px; }
 .hb-town-weather-meta{ font-size:12px; color:var(--hb-rococo-ink-soft); margin-top:6px; line-height:1.5; }
 
@@ -948,7 +948,7 @@ export const RococoRibbon: React.FC<{ children: React.ReactNode; style?: React.C
         padding: '4px 16px',
         background: 'var(--hb-rococo-ribbon)',
         color: '#fff8ed',
-        fontFamily: 'Georgia,"Times New Roman",serif',
+        fontFamily: 'var(--wb-f-serif)',
         fontWeight: 700,
         fontSize: '13px',
         letterSpacing: '1.5px',

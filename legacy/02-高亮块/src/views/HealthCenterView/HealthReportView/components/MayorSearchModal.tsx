@@ -52,7 +52,7 @@ export const MayorSearchModal: React.FC<Props> = ({ blocks, onViewResident, onCl
         <div style={{ padding: '22px 24px 12px', position: 'relative' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia,"Times New Roman",serif', letterSpacing: '1px' }}>📯 镇长寻人启事</div>
+              <div style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>📯 镇长寻人启事</div>
               <div style={{ fontSize: '11px', color: 'var(--hb-rococo-info)', marginTop: '2px' }}>全文检索小镇全体居民 · 共 {blocks.length} 人</div>
             </div>
             <button

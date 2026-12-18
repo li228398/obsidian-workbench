@@ -56,7 +56,7 @@ export const NeighborNetwork: React.FC<Props> = ({ blocks, onViewResident }) => 
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ fontSize: '16px' }}>🌐</span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>邻里关系网</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>邻里关系网</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 共 {connected.length} 个家族 · {singles} 位独居</span>
       </div>
 
@@ -72,7 +72,7 @@ export const NeighborNetwork: React.FC<Props> = ({ blocks, onViewResident }) => 
               <RococoCard key={cl.id} innerFrame={false} ornament={false} style={{ padding: '14px 16px 16px', borderLeft: `4px solid ${col}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                   <span style={{ fontSize: '14px' }}><UiIcon emoji="🏡" size={15} /></span>
-                  <span style={{ fontSize: '13px', fontWeight: 'bold', color: col, fontFamily: 'Georgia, serif' }}>{familyName(cl)}</span>
+                  <span style={{ fontSize: '13px', fontWeight: 'bold', color: col, fontFamily: 'var(--wb-f-serif)' }}>{familyName(cl)}</span>
                   <span style={{ fontSize: '11px', color: 'var(--hb-rococo-matte-gold)', fontStyle: 'italic' }} title={cl.bond}>· {cl.bond}</span>
                   <span style={{ fontSize: '11px', color: c.textMuted, marginLeft: 'auto' }}>{cl.size} 位成员</span>
                 </div>

@@ -339,7 +339,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                   <div style={{ fontSize: '10px', letterSpacing: '2px', color: 'var(--hb-rococo-matte-gold)', textTransform: 'uppercase', marginBottom: '8px' }}>
                     ADRESSE · 本镇户籍地址
                   </div>
-                  <div style={{ fontSize: '23px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', letterSpacing: '1.5px', fontFamily: 'Georgia, "Times New Roman", serif', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '23px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', letterSpacing: '1.5px', fontFamily: 'var(--wb-f-serif)', lineHeight: 1.4 }}>
                     {plate.district}区
                   </div>
                   <div style={{ fontSize: '14px', color: 'var(--hb-rococo-plum-ink)', letterSpacing: '1px', marginTop: '4px', fontStyle: 'italic' }}>
@@ -369,7 +369,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                 <div style={{ fontSize: '11px', color: 'var(--hb-rococo-matte-gold)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '10px' }}>
                   ORIGINE · 这位居民来自
                 </div>
-                <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, "Times New Roman", serif', marginBottom: '6px' }}>
+                <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', marginBottom: '6px' }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><UiIcon name="book-open" size={15} /> 「{homeName}」</span>
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>

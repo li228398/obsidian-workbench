@@ -493,7 +493,7 @@ color: var(--text-warning);
 
 .ftoc-time {
 font-size: var(--ds-fs-meta);
-    font-family: var(--font-monospace, ui-monospace, monospace);
+    font-family: var(--wb-f-mono,$1);
     line-height: 1.7;
     padding: 0 5px;
     border-radius: 999px;
@@ -876,7 +876,7 @@ background: linear-gradient(270deg, var(--ftoc-ink-2) 0%, var(--ftoc-ink-1) 100%
 .ftoc-words {
   flex: 0 0 auto;
   margin-left: var(--wb-sp-1, 4px);
-  font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-11, 11px);
   font-variant-numeric: tabular-nums;
   color: var(--wb-c-ink-3, var(--text-faint));
@@ -1088,7 +1088,7 @@ left: 47px;
 
 .ftoc-h {
 flex: 0 0 auto;
-    font-family: var(--wb-f-mono, ui-monospace, Consolas, monospace);
+    font-family: var(--wb-f-mono);
     font-size: var(--ds-fs-meta);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
@@ -1193,7 +1193,7 @@ font-size:var(--ds-fs-meta)
 }
 
 .ftoc-score {
-display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:var(--radius-s,4px);font-family:var(--font-interface);font-size:var(--ds-fs-meta);font-weight:600;line-height:1;color:var(--text-on-accent);background:var(--interactive-accent)
+display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:var(--radius-s,4px);font-family: var(--wb-f-sans);font-size:var(--ds-fs-meta);font-weight:600;line-height:1;color:var(--text-on-accent);background:var(--interactive-accent)
 }
 
 .ftoc-score.is-auto {

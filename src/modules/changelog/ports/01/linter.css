@@ -54,10 +54,10 @@
   --p01-vc-sediment: #a89063;
   --p01-vc-green: #3f7d59;
   --p01-vc-red: #d15656;
-  --p01-vc-serif: "Georgia", "Times New Roman", "Songti SC", "STSong", serif;
-  --p01-vc-head-font: var(--default-font, inherit);
+  --p01-vc-serif: var(--wb-f-serif);
+  --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
-  --p01-vc-font-ui: var(--font-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ─── 笔记体检（格式校正 + 元数据修复）────────────────────── */
 .vc-nh-desc {

@@ -128,7 +128,7 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
                 }}
               >
                 <div style={{ fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--hb-rococo-matte-gold)' }}>待助 · 一类</div>
-                <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'Georgia, serif', marginTop: 4, overflowWrap: 'anywhere' }}>
+                <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'var(--wb-f-serif)', marginTop: 4, overflowWrap: 'anywhere' }}>
                   <UiIcon name={d.icon} size={16} /> {d.label}
                 </div>
                 <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-end', gap: 6 }}>

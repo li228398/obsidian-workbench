@@ -199,7 +199,7 @@
 
 .wb-nav__rail-count {
   margin-left: auto;
-  font-family: var(--wb-f-mono, ui-monospace, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-11, 11px);
   color: var(--wb-c-ink-3, var(--text-faint));
   font-variant-numeric: tabular-nums;
@@ -281,7 +281,7 @@
 
 .wb-nav__group-count {
   margin-left: auto;
-  font-family: var(--wb-f-mono, ui-monospace, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-11, 11px);
   color: var(--wb-c-ink-3, var(--text-faint));
   font-variant-numeric: tabular-nums;
@@ -477,7 +477,7 @@
 }
 
 .wb-nav__footer kbd {
-  font-family: var(--wb-f-mono, ui-monospace, monospace);
+  font-family: var(--wb-f-mono);
   font-size: var(--wb-fs-10, 10px);
   line-height: 1;
   padding: 3px 4px;

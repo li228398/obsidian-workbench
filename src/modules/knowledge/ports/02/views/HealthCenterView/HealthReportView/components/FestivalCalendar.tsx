@@ -26,7 +26,7 @@ export const FestivalCalendar: React.FC<Props> = ({ blocks, excellentCount, popu
     <div style={{ marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
         <span style={{ fontSize: '16px' }}><UiIcon emoji="📅" size={15} /></span>
-        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>节庆日历</h3>
+        <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>节庆日历</h3>
         <span style={{ fontSize: '11px', color: c.textMuted }}>· 小镇周期活动</span>
       </div>
 
@@ -37,7 +37,7 @@ export const FestivalCalendar: React.FC<Props> = ({ blocks, excellentCount, popu
               <span style={{ fontSize: '20px', flexShrink: 0 }}>{ev.emoji}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif' }}>{ev.title}</span>
+                  <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)' }}>{ev.title}</span>
                   <span style={{ fontSize: '10px', color: '#fff', background: ev.accent, padding: '1px 8px', borderRadius: '9px' }}>{cadenceLabel[ev.cadence]}</span>
                 </div>
                 <div style={{ fontSize: '11px', color: c.textMuted, marginTop: '3px', lineHeight: 1.45 }}>{ev.desc}</div>

@@ -69,7 +69,7 @@ export const TownHeader: React.FC<Props> = ({
     <div className="hb-town-hero" style={{ marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingBottom: 12, borderBottom: '2px solid var(--hb-rococo-border)' }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 'bold', marginBottom: 4, fontFamily: 'Georgia, serif', letterSpacing: '1.5px', color: 'var(--hb-rococo-plum-ink)' }}>
+          <h1 style={{ fontSize: 22, fontWeight: 'bold', marginBottom: 4, fontFamily: 'var(--wb-f-serif)', letterSpacing: '1.5px', color: 'var(--hb-rococo-plum-ink)' }}>
             <span className="hb-town-title"><UiIcon name="home" size={22} /> 知识小镇 · 小镇居民</span><ConceptTip item={residentMetaphor} />
           </h1>
           <p style={{ fontSize: 13, color: 'var(--hb-rococo-info)', fontStyle: 'italic' }}>
@@ -84,7 +84,7 @@ export const TownHeader: React.FC<Props> = ({
           <div style={{ fontSize: 11, color: 'var(--hb-rococo-info)', marginTop: 2 }}>
             {currentTime.toLocaleDateString('zh-CN')}
           </div>
-          <div style={{ fontSize: 18, fontWeight: 'bold', marginTop: 4, fontFamily: 'Georgia, serif', color: 'var(--hb-rococo-matte-gold)' }}>
+          <div style={{ fontSize: 18, fontWeight: 'bold', marginTop: 4, fontFamily: 'var(--wb-f-serif)', color: 'var(--hb-rococo-matte-gold)' }}>
             {currentTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         </div>
@@ -95,7 +95,7 @@ export const TownHeader: React.FC<Props> = ({
           <UiIcon name="clipboard-list" size={12} /> 镇长报告
         </div>
         
-        <div style={{ fontSize: 14, marginBottom: 16, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'Georgia, serif', opacity: .85 }}>
+        <div style={{ fontSize: 14, marginBottom: 16, color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', opacity: .85 }}>
           {greeting}
         </div>
 
@@ -112,7 +112,7 @@ export const TownHeader: React.FC<Props> = ({
 
         {townMessages.length > 0 && (
           <div>
-            <div style={{ fontSize: 12, color: 'var(--hb-rococo-matte-gold)', marginBottom: 10, fontWeight: 'bold', paddingBottom: '6px', borderBottom: '1px dashed var(--hb-rococo-border)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}><UiIcon name="mail" size={12} /> 小镇公告</div>
+            <div style={{ fontSize: 12, color: 'var(--hb-rococo-matte-gold)', marginBottom: 10, fontWeight: 'bold', paddingBottom: '6px', borderBottom: '1px dashed var(--hb-rococo-border)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}><UiIcon name="mail" size={12} /> 小镇公告</div>
             <div style={{ 
               display: 'flex', 
               flexDirection: 'column', 
@@ -147,7 +147,7 @@ export const TownHeader: React.FC<Props> = ({
                     boxShadow: '2px 3px 6px rgba(139,115,85,0.10)',
                     transform: `rotate(${rotation}deg)`,
                     marginTop: marginTop,
-                    fontFamily: 'Georgia, serif',
+                    fontFamily: 'var(--wb-f-serif)',
                     position: 'relative'
                   }}>
                     <div style={{ 
@@ -174,7 +174,7 @@ export const TownHeader: React.FC<Props> = ({
                     </div>
                     <span className="hb-town-msg-ico"><UiIcon emoji={msg.icon} size={15} /></span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ fontWeight: 'bold', fontSize: 12, color: 'var(--hb-rococo-info)', fontFamily: 'Georgia, serif' }}>{msg.from}</span>
+                      <span style={{ fontWeight: 'bold', fontSize: 12, color: 'var(--hb-rococo-info)', fontFamily: 'var(--wb-f-serif)' }}>{msg.from}</span>
                       <span style={{ marginLeft: 6, lineHeight: 1.5, color: 'var(--hb-rococo-plum-ink)' }}>{msg.content}</span>
                     </div>
                   </div>
@@ -196,7 +196,7 @@ export const TownHeader: React.FC<Props> = ({
 
         {recommendedTasks && recommendedTasks.length > 0 && (
           <div style={{ marginTop: 16 }}>
-            <div style={{ fontSize: 12, color: 'var(--hb-rococo-matte-gold)', marginBottom: 10, fontWeight: 'bold', paddingBottom: '6px', borderBottom: '1px dashed var(--hb-rococo-border)', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}><UiIcon name="clipboard-list" size={12} /> 今日推荐</div>
+            <div style={{ fontSize: 12, color: 'var(--hb-rococo-matte-gold)', marginBottom: 10, fontWeight: 'bold', paddingBottom: '6px', borderBottom: '1px dashed var(--hb-rococo-border)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}><UiIcon name="clipboard-list" size={12} /> 今日推荐</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {recommendedTasks.map((task, index) => {
                 const priorityStyles: Record<string, { bg: string; border: string; text: string; badge: string }> = {
