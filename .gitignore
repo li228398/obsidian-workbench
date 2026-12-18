@@ -28,3 +28,7 @@ Thumbs.db
 # 构建产物（styles.css 由 esbuild.config.mjs 生成）
 /styles.css
 
+# 本地稳定版安装包与归档日志（保留目录说明，不提交二进制包）
+/release-archive/*.zip
+/release-archive/*.jsonl
+

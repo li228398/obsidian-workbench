@@ -4006,7 +4006,8 @@ body.theme-dark .wb-view__head::before {
   position: relative;
   isolation: isolate;
 }
-.workspace-leaf-content[data-season] > .view-content::after {
+/* 季节线稿只进主工作区；左右工具侧栏保持干净，避免窄栏被装饰占满。 */
+.workspace-split.mod-root .workspace-leaf-content[data-season] > .view-content::after {
   content: "";
   position: absolute;
   top: 6px;
@@ -4026,7 +4027,7 @@ body.theme-dark .wb-view__head::before {
   -webkit-mask-size: contain;
   mask-size: contain;
 }
-body.theme-dark .workspace-leaf-content[data-season] > .view-content::after {
+body.theme-dark .workspace-split.mod-root .workspace-leaf-content[data-season] > .view-content::after {
   opacity: 0.18;
 }
 
@@ -4034,7 +4035,7 @@ body.theme-dark .workspace-leaf-content[data-season] > .view-content::after {
   position: relative;
   isolation: isolate;
 }
-.hd-hcard::after {
+.workspace-split.mod-root .hd-hcard::after {
   content: "";
   position: absolute;
   right: -26px;
@@ -4054,16 +4055,16 @@ body.theme-dark .workspace-leaf-content[data-season] > .view-content::after {
   -webkit-mask-size: contain;
   mask-size: contain;
 }
-body.theme-dark .hd-hcard::after {
+body.theme-dark .workspace-split.mod-root .hd-hcard::after {
   opacity: 0.1;
 }
 @media (max-width: 768px) {
-  .workspace-leaf-content[data-season] > .view-content::after {
+  .workspace-split.mod-root .workspace-leaf-content[data-season] > .view-content::after {
     width: 104px;
     height: 74px;
     opacity: 0.22;
   }
-  .hd-hcard::after {
+  .workspace-split.mod-root .hd-hcard::after {
     width: 72px;
     height: 56px;
     opacity: 0.11;
@@ -4186,57 +4187,21 @@ body.theme-dark .wb-hcard::before {
   font-weight: 600;
   letter-spacing: 0.3px;
 }
-.view-content.vc-shell {
+/* 外缘洗色只给主工作区的视图壳；侧栏 .vc-shell 保持平台原生面层，避免窄栏发灰发蓝。 */
+.workspace-split.mod-root .view-content.vc-shell {
   background-image:
-    radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%),
-    radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 8%, transparent) 0%, transparent 72%);
+    radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 10%, transparent) 0%, transparent 72%),
+    radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 6%, transparent) 0%, transparent 72%);
   background-repeat: no-repeat;
 }
-body.theme-dark .view-content.vc-shell {
+body.theme-dark .workspace-split.mod-root .view-content.vc-shell {
   background-image:
-    radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 18%, transparent) 0%, transparent 72%),
-    radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 0%, transparent 72%);
+    radial-gradient(240px 200px at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 14%, transparent) 0%, transparent 72%),
+    radial-gradient(220px 180px at 0% 100%, color-mix(in srgb, var(--wb-c-accent) 9%, transparent) 0%, transparent 72%);
 }
 
-/* ===== 模态中性灰底（2026-12-17 · 设计基线 §4 / §5「模态中性灰」） =====
- * 工具层（模态 / 设置 / 导出 / 确认）不跟季节装饰：统一中性灰，素材是 modal-neutral*.jpg
- * （银灰到雾白渐层 + 右上极淡同心圆环刻度 + 底部细排版线），经 --wb-modal-art* 注入；
- * 上面再压一层纸面半透明罩把素材洗到 ~15% 可见，保证任何模态正文对比度。变量缺失回退 none。 */
-.modal {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--wb-c-paper) 90%, transparent) 0%,
-      color-mix(in srgb, var(--wb-c-paper) 78%, transparent) 48%,
-      color-mix(in srgb, var(--wb-c-paper) 58%, transparent) 100%
-    ),
-    var(--wb-modal-art, none);
-  background-repeat: no-repeat;
-  background-position: center, right top;
-  background-size: 100% 100%, auto 120%;
-}
-body.theme-dark .modal {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--wb-c-paper) 92%, transparent) 0%,
-      color-mix(in srgb, var(--wb-c-paper) 84%, transparent) 48%,
-      color-mix(in srgb, var(--wb-c-paper) 70%, transparent) 100%
-    ),
-    var(--wb-modal-art, none);
-}
-@media (max-width: 768px) {
-  .modal {
-    background-image:
-      linear-gradient(
-        to right,
-        color-mix(in srgb, var(--wb-c-paper) 92%, transparent) 0%,
-        color-mix(in srgb, var(--wb-c-paper) 84%, transparent) 50%,
-        color-mix(in srgb, var(--wb-c-paper) 72%, transparent) 100%
-      ),
-      var(--wb-modal-art-portrait, none);
-  }
-}
+/* 模态层不使用全局 .modal 背景素材：Obsidian 核心与其他插件弹窗也会命中该选择器。
+   未来若要做工作台品牌模态装饰，必须使用插件专属类（例如 .wb-modal-surface）单独接入。 */
 
 /* ===== 设置页布局（2026-12-17 · 豆包工作 · 设计基线 §1 栅格 / §6.2 呼吸感） =====
  * 左侧分组导航 + 右侧内容；分组标题与设置行按 8px 主步长留距，名称与说明分开一档。
