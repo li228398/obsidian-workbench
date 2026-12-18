@@ -167,9 +167,18 @@ export class FileHistoryModal extends ModalShell {
 			const data = item.createDiv({ cls: "vc-version-data" });
 			// 增/删行数分色：增绿、删红（与「较上版 ±N字」同色系），「行 · 共N字」保持弱灰。
 			const meta = data.createSpan({ cls: "vc-version-meta" });
-			meta.createSpan({ cls: "vc-wd-plus", text: `增${v.addedLines} ` });
-			meta.createSpan({ cls: "vc-wd-minus", text: `删${v.removedLines}` });
-			meta.createSpan({ text: `行 · 共${v.words}字` });
+			// 2026-12-18 数字分权：这一格原来把「行」「字」两种量纲的数字连成一串
+			//（增12 删3行 · 共812字），扫读时分不清哪个是行数、哪个是字数。
+			// 现在数字等宽成组、单位各降一档：增 12 行 / 删 3 行 / 共 812 字。
+			meta.createSpan({ cls: "vc-version-meta-k vc-wd-plus", text: "增 " });
+			meta.createSpan({ cls: "wb-num vc-wd-plus", text: String(v.addedLines) });
+			meta.createSpan({ cls: "wb-num-unit vc-wd-plus", text: "行 " });
+			meta.createSpan({ cls: "vc-version-meta-k vc-wd-minus", text: "删 " });
+			meta.createSpan({ cls: "wb-num vc-wd-minus", text: String(v.removedLines) });
+			meta.createSpan({ cls: "wb-num-unit vc-wd-minus", text: "行 " });
+			meta.createSpan({ cls: "vc-version-meta-k", text: "· 共 " });
+			meta.createSpan({ cls: "wb-num", text: String(v.words) });
+			meta.createSpan({ cls: "wb-num-unit", text: "字" });
 			if (v.hasContent === false) {
 				data.createSpan({
 					text: "内容已回收，仅保留统计",
@@ -179,12 +188,12 @@ export class FileHistoryModal extends ModalShell {
 			// 版本差：本版字数 - 上一版字数（与间隔时长无关）
 			if (prev) {
 				const delta = v.words - prev.words;
-				data.createSpan({
-					text: `较上版 ${delta >= 0 ? "+" : ""}${delta}字`,
-					cls:
-						"vc-version-delta " +
-						(delta > 0 ? "vc-wd-plus" : delta < 0 ? "vc-wd-minus" : "vc-wd-zero"),
-				});
+				const tone =
+					delta > 0 ? "vc-wd-plus" : delta < 0 ? "vc-wd-minus" : "vc-wd-zero";
+				const d = data.createSpan({ cls: "vc-version-delta " + tone });
+				d.createSpan({ cls: "vc-version-meta-k", text: "较上版 " });
+				d.createSpan({ cls: "wb-num", text: `${delta >= 0 ? "+" : ""}${delta}` });
+				d.createSpan({ cls: "wb-num-unit", text: "字" });
 			} else {
 				data.createSpan({ text: "初始版本", cls: "vc-version-delta vc-wd-zero" });
 			}

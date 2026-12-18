@@ -343,6 +343,13 @@
 	font-size: var(--p01-vc-fs-xs);
 	font-weight: 600;
 }
+/* 2026-12-18：标签字（增 / 删 / 共 / 较上版）跟着父级走弱墨，数字才吃强调色与等宽 ——
+   否则整行同色，"哪部分是行数、哪部分是字数"要靠读字。 */
+.vc-version-meta-k {
+	color: var(--text-faint);
+	font-weight: 400;
+	font-variant-numeric: normal;
+}
 .vc-version-msg {
 	font-size: var(--p01-vc-fs-md);
 }
