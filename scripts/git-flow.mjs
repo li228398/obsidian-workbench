@@ -31,7 +31,12 @@ function run(cmd, cmdArgs, options = {}) {
 }
 
 function git(...gitArgs) {
-  return run("git", gitArgs);
+  let options = {};
+  const last = gitArgs[gitArgs.length - 1];
+  if (last && typeof last === "object" && !Array.isArray(last)) {
+    options = gitArgs.pop();
+  }
+  return run("git", gitArgs, options);
 }
 
 function currentBranch() {
