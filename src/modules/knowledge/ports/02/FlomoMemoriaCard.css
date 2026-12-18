@@ -119,21 +119,84 @@
   color: var(--text-muted);
 }
 
-.hb-memoria-card-open {
+.hb-memoria-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
-  padding: 2px 8px;
+}
+
+.hb-memoria-card-open {
+  padding: 4px 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--text-muted);
-  font-size: 11px;
+  color: var(--wb-c-ink-2);
+  font-size: 12px;
   cursor: pointer;
 }
 
 .hb-memoria-card-open:hover,
 .hb-memoria-card-open:focus-visible {
   background: var(--wb-c-surface);
-  color: var(--text-normal);
+  color: var(--wb-c-ink);
+}
+
+.hb-memoria-card-open[data-danger="true"] {
+  background: color-mix(in srgb, var(--wb-c-danger) 12%, transparent);
+  color: var(--wb-c-danger);
+}
+
+.hb-memoria-card-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-memoria-card-edit-input {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 6px;
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.hb-memoria-card-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hb-memoria-card-act {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hb-memoria-card-act:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.hb-memoria-card-act[data-primary="true"] {
+  background: var(--wb-c-accent);
+  color: var(--wb-c-paper);
+  font-weight: 600;
+}
+
+.hb-memoria-card-act:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Phase 2：内联快速记闪念（普通 Markdown 列表行，不转高亮块） */

@@ -8,7 +8,7 @@ import { BlockService } from '../../services/BlockService'
 import { FlomoView as FlomoViewComponent } from './FlomoView'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { FLOMO_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
-import { appendMemoriaNote, listMemoriaNotes, MemoriaNote, setMemoriaTaskDone } from '../../services/memoriaStore'
+import { appendMemoriaNote, deleteMemoriaNote, listMemoriaNotes, MemoriaNote, setMemoriaTaskDone, updateMemoriaNote } from '../../services/memoriaStore'
 
 export class FlomoViewWrapper extends ItemView {
   private root: ReturnType<typeof ReactDOM.createRoot> | null = null
@@ -114,6 +114,25 @@ export class FlomoViewWrapper extends ItemView {
     }
   }
 
+  private async handleUpdateMemoriaNote(note: MemoriaNote, content: string): Promise<void> {
+    try {
+      await updateMemoriaNote(this.app, this.getMemoriaFolder(), note, { date: note.date, time: note.time, content })
+      await this.loadMemoriaNotes()
+    } catch (e) {
+      new Notice(`闪念保存失败：${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
+  private async handleDeleteMemoriaNote(note: MemoriaNote): Promise<void> {
+    try {
+      const soft = (this.plugin as any)?.settings?.memoriaSoftDelete !== false
+      await deleteMemoriaNote(this.app, this.getMemoriaFolder(), note, soft)
+      await this.loadMemoriaNotes()
+    } catch (e) {
+      new Notice(`闪念删除失败：${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
   /** Phase 2 · 闪念卡片内勾选任务：直接改写原 Markdown 任务行，随后刷新时间线 */
   private async handleToggleMemoriaTask(note: MemoriaNote, lineIndex: number, done: boolean): Promise<void> {
     try {
@@ -191,6 +210,8 @@ export class FlomoViewWrapper extends ItemView {
           onOpenMemoriaNote={(note) => void this.openMemoriaNote(note)}
           onAddMemoria={this.handleAddMemoria}
           onToggleMemoriaTask={(note, lineIndex, done) => void this.handleToggleMemoriaTask(note, lineIndex, done)}
+          onUpdateMemoriaNote={(note, content) => void this.handleUpdateMemoriaNote(note, content)}
+          onDeleteMemoriaNote={(note) => void this.handleDeleteMemoriaNote(note)}
           onDailyReviewPrompt={() => void (plugin as any).promptDailyReviewIfNeeded?.()}
           dailyReviewCount={plugin.settings.dailyReviewCount ?? 3}
         />

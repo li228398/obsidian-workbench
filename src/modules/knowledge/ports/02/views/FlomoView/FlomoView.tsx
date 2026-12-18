@@ -45,6 +45,8 @@ interface Props {
   /** Phase 2：Flomo 内联快速记闪念（写到闪念/YYYY.md，返回是否成功） */
   onAddMemoria?: (content: string) => Promise<boolean>
   onToggleMemoriaTask?: (note: MemoriaNote, lineIndex: number, done: boolean) => void
+  onUpdateMemoriaNote?: (note: MemoriaNote, content: string) => void
+  onDeleteMemoriaNote?: (note: MemoriaNote) => void
   tagColors: Record<string, string>
   themes?: { name: string; color: string }[]
   themeColors?: Record<string, string>
@@ -73,6 +75,8 @@ export const FlomoView = memo(function FlomoView({
   onOpenMemoriaNote,
   onAddMemoria,
   onToggleMemoriaTask,
+  onUpdateMemoriaNote,
+  onDeleteMemoriaNote,
   tagColors, 
   themes = [],
   themeColors = {},
@@ -512,7 +516,7 @@ export const FlomoView = memo(function FlomoView({
 
   const renderTimelineItem = (item: FlomoTimelineItem, mobile: boolean) => {
     if (item.source === 'memoria' && item.note) {
-      return <MemoriaTimelineCard note={item.note} onOpen={onOpenMemoriaNote} onToggleTask={onToggleMemoriaTask} isMobile={mobile} />
+      return <MemoriaTimelineCard note={item.note} onOpen={onOpenMemoriaNote} onToggleTask={onToggleMemoriaTask} onUpdate={onUpdateMemoriaNote} onDelete={onDeleteMemoriaNote} isMobile={mobile} />
     }
     const block = item.block
     if (!block) return null
