@@ -81,6 +81,36 @@
   font-size: 11px;
 }
 
+/* Phase 2：卡片内任务勾选 */
+.hb-memoria-card-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-memoria-card-task-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--wb-c-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.hb-memoria-card-task-label input {
+  margin-top: 3px;
+  accent-color: var(--wb-c-accent);
+}
+
+.hb-memoria-card-task[data-done="true"] .hb-memoria-card-task-label span {
+  color: var(--wb-c-ink-3);
+  text-decoration: line-through;
+}
+
 .hb-memoria-card-tag {
   color: var(--text-muted);
 }

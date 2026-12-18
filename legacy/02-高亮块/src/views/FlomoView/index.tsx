@@ -8,7 +8,7 @@ import { BlockService } from '../../services/BlockService'
 import { FlomoView as FlomoViewComponent } from './FlomoView'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { FLOMO_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
-import { appendMemoriaNote, listMemoriaNotes, MemoriaNote } from '../../services/memoriaStore'
+import { appendMemoriaNote, listMemoriaNotes, MemoriaNote, setMemoriaTaskDone } from '../../services/memoriaStore'
 
 export class FlomoViewWrapper extends ItemView {
   private root: ReturnType<typeof ReactDOM.createRoot> | null = null
@@ -114,6 +114,16 @@ export class FlomoViewWrapper extends ItemView {
     }
   }
 
+  /** Phase 2 · 闪念卡片内勾选任务：直接改写原 Markdown 任务行，随后刷新时间线 */
+  private async handleToggleMemoriaTask(note: MemoriaNote, lineIndex: number, done: boolean): Promise<void> {
+    try {
+      await setMemoriaTaskDone(this.app, this.getMemoriaFolder(), note, lineIndex, done)
+      await this.loadMemoriaNotes()
+    } catch (e) {
+      new Notice(`任务更新失败：${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
   async onClose() {
     if (this.memoriaReloadTimer) {
       window.clearTimeout(this.memoriaReloadTimer)
@@ -180,6 +190,7 @@ export class FlomoViewWrapper extends ItemView {
           onQuickNote={() => (plugin as any).openQuickCapture?.('memoria')}
           onOpenMemoriaNote={(note) => void this.openMemoriaNote(note)}
           onAddMemoria={this.handleAddMemoria}
+          onToggleMemoriaTask={(note, lineIndex, done) => void this.handleToggleMemoriaTask(note, lineIndex, done)}
           onDailyReviewPrompt={() => void (plugin as any).promptDailyReviewIfNeeded?.()}
           dailyReviewCount={plugin.settings.dailyReviewCount ?? 3}
         />
