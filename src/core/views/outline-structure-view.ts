@@ -1,16 +1,21 @@
 // 大纲结构工作台（2026-12-18 · 侧边栏视图）
 // 定位：跟随当前打开文档的大纲树 —— 虚拟编号 / 每节字数 / 完整标题；
-// 原生拖拽排序 + 批量选择升降级 + 简易笔记重构（拆分为新笔记 / 移动到其他笔记）。
+// 折叠（默认折叠 H3 以下）+ 原生拖拽排序 + 主动多选（Ctrl/Shift 点选）
+// + 统一等级/统一升降级 + 简易笔记重构（拆分为新笔记 / 移动到其他笔记）。
 // 纯逻辑在 outline-structure-ops.ts（可单测）；本文件只做 Obsidian 壳与 DOM。
 
 import { App, FuzzySuggestModal, ItemView, MarkdownView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import {
+  defaultCollapsedLines,
   duplicateTitleLines,
+  hasChildNodes,
   moveSection,
   nudgeSection,
   outlineToMarkdown,
   parseOutline,
   setHeadingLevels,
+  setHeadingLevelsTo,
+  visibleOutlineLines,
   type OutlineNode,
 } from "./outline-structure-ops.ts";
 
@@ -44,8 +49,14 @@ export class OutlineStructureView extends ItemView {
   private text = "";
   private nodes: OutlineNode[] = [];
   private dups = new Set<number>();
+  /** 折叠偏好：heading 身份（level|text#同标题序号）→ 是否折叠；未记录走默认（H3 以下折叠） */
+  private collapsePrefs = new Map<string, boolean>();
+  private collapsed = new Set<number>();
+  private visible = new Set<number>();
+  private lastPath = "";
   private selectMode = false;
   private selected = new Set<number>();
+  private anchorLine: number | null = null;
   private timer: number | null = null;
   private dragLine: number | null = null;
   private dropLine: number | null = null;
@@ -53,6 +64,8 @@ export class OutlineStructureView extends ItemView {
   private metaEl: HTMLElement | null = null;
   private actionsEl: HTMLElement | null = null;
   private listEl: HTMLElement | null = null;
+  private selectBtnEl: HTMLButtonElement | null = null;
+  private selectLabelEl: HTMLElement | null = null;
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
@@ -82,15 +95,36 @@ export class OutlineStructureView extends ItemView {
     const tools = head.createDiv({ cls: "os-tools" });
     const selectBtn = tools.createEl("button", {
       cls: "os-tool",
-      attr: { type: "button", "aria-label": "打开/关闭多选，用于批量调整等级与重构" },
+      attr: { type: "button", "aria-label": "打开/关闭多选（也可 Ctrl/⌘ 点击行、Shift 连选）" },
     });
     setIcon(selectBtn, "check-square");
-    selectBtn.createSpan({ text: "多选" });
+    const selectLabel = selectBtn.createSpan({ text: "多选" });
+    this.selectBtnEl = selectBtn;
+    this.selectLabelEl = selectLabel;
     selectBtn.addEventListener("click", () => {
-      this.selectMode = !this.selectMode;
-      if (!this.selectMode) this.selected.clear();
+      this.setSelectMode(!this.selectMode);
+      if (!this.selectMode) {
+        this.selected.clear();
+        this.anchorLine = null;
+      }
       this.render();
     });
+
+    const foldBtn = tools.createEl("button", {
+      cls: "os-tool",
+      attr: { type: "button", "aria-label": "重新按默认折叠（折叠 H3 以下）" },
+    });
+    setIcon(foldBtn, "chevrons-down");
+    foldBtn.createSpan({ text: "折叠" });
+    foldBtn.addEventListener("click", () => this.setAllFolded("default"));
+
+    const unfoldBtn = tools.createEl("button", {
+      cls: "os-tool",
+      attr: { type: "button", "aria-label": "展开全部标题" },
+    });
+    setIcon(unfoldBtn, "chevrons-up");
+    unfoldBtn.createSpan({ text: "展开" });
+    unfoldBtn.addEventListener("click", () => this.setAllFolded("expand"));
 
     const copyBtn = tools.createEl("button", {
       cls: "os-tool",
@@ -159,6 +193,33 @@ export class OutlineStructureView extends ItemView {
     return null;
   }
 
+  /** 标题身份：层级 + 标题文字 + 同名序号，尽量在正文编辑后仍能认出同一标题 */
+  private identities(): Map<number, string> {
+    const occ = new Map<string, number>();
+    const out = new Map<number, string>();
+    for (const n of this.nodes) {
+      const base = `${n.level}|${n.text.trim().toLowerCase()}`;
+      const k = (occ.get(base) ?? 0) + 1;
+      occ.set(base, k);
+      out.set(n.line, `${base}#${k}`);
+    }
+    return out;
+  }
+
+  private applyCollapsedState(): void {
+    const ids = this.identities();
+    const defaults = defaultCollapsedLines(this.nodes);
+    this.collapsed = new Set<number>();
+    for (const n of this.nodes) {
+      const pref = this.collapsePrefs.get(ids.get(n.line) ?? "");
+      const isCollapsed = pref ?? defaults.has(n.line);
+      if (isCollapsed) this.collapsed.add(n.line);
+    }
+    this.visible = visibleOutlineLines(this.nodes, this.collapsed);
+    this.selected = new Set([...this.selected].filter((ln) => this.visible.has(ln)));
+    if (this.anchorLine !== null && !this.visible.has(this.anchorLine)) this.anchorLine = null;
+  }
+
   private async reload(): Promise<void> {
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
@@ -168,8 +229,20 @@ export class OutlineStructureView extends ItemView {
       this.text = "";
       this.nodes = [];
       this.dups = new Set();
+      this.collapsed = new Set();
+      this.visible = new Set();
+      this.selected.clear();
+      this.anchorLine = null;
+      this.lastPath = "";
       this.render();
       return;
+    }
+    const path = this.file.path;
+    if (path !== this.lastPath) {
+      this.lastPath = path;
+      this.collapsePrefs.clear();
+      this.selected.clear();
+      this.anchorLine = null;
     }
     const mv = this.findMarkdownView(this.file);
     try {
@@ -181,11 +254,17 @@ export class OutlineStructureView extends ItemView {
     this.dups = duplicateTitleLines(this.nodes);
     const alive = new Set(this.nodes.map((n) => n.line));
     this.selected = new Set([...this.selected].filter((ln) => alive.has(ln)));
+    this.applyCollapsedState();
     this.render();
   }
 
   private render(): void {
     if (!this.listEl || !this.metaEl || !this.actionsEl) return;
+    this.selectBtnEl?.toggleClass("is-active", this.selectMode);
+    this.selectBtnEl?.setAttribute("aria-pressed", String(this.selectMode));
+    if (this.selectLabelEl) this.selectLabelEl.textContent = this.selectMode ? "完成" : "多选";
+
+    const scrollTop = this.listEl.scrollTop;
     this.metaEl.empty();
     if (!this.file) {
       this.metaEl.createSpan({ text: "打开一篇 Markdown 笔记后自动跟随" });
@@ -194,9 +273,13 @@ export class OutlineStructureView extends ItemView {
       return;
     }
     const total = this.nodes.reduce((sum, n) => sum + n.selfCount, 0);
+    const hidden = this.nodes.length - this.visible.size;
     const name = this.file.basename;
     this.metaEl.createSpan({ cls: "os-file", text: name, attr: { "aria-label": `当前笔记：${this.file.path}` } });
-    this.metaEl.createSpan({ cls: "os-stat", text: `${this.nodes.length} 个标题 · ${total.toLocaleString("en-US")} 字` });
+    this.metaEl.createSpan({
+      cls: "os-stat",
+      text: `${this.nodes.length} 个标题 · ${total.toLocaleString("en-US")} 字${hidden > 0 ? ` · 已折叠 ${hidden}` : ""}`,
+    });
     this.renderActions();
     this.listEl.empty();
 
@@ -210,7 +293,11 @@ export class OutlineStructureView extends ItemView {
       return;
     }
 
-    for (const n of this.nodes) {
+    for (let idx = 0; idx < this.nodes.length; idx++) {
+      const n = this.nodes[idx]!;
+      if (!this.visible.has(n.line)) continue;
+      const hasChild = hasChildNodes(this.nodes, idx);
+      const isCollapsed = this.collapsed.has(n.line);
       const row = this.listEl.createDiv({ cls: "os-row" });
       row.setAttribute("data-line", String(n.line));
       row.setAttribute("data-depth", String(n.depth));
@@ -220,6 +307,25 @@ export class OutlineStructureView extends ItemView {
       row.toggleClass("is-selected", this.selected.has(n.line));
       row.toggleClass("is-dup", this.dups.has(n.line));
       row.draggable = true;
+
+      if (hasChild) {
+        const fold = row.createEl("button", {
+          cls: "os-fold",
+          attr: {
+            type: "button",
+            "aria-expanded": String(!isCollapsed),
+            "aria-label": isCollapsed ? `展开「${n.text || "空标题"}」的子节` : `折叠「${n.text || "空标题"}」的子节`,
+            title: isCollapsed ? "展开子节" : "折叠子节",
+          },
+        });
+        setIcon(fold, isCollapsed ? "chevron-right" : "chevron-down");
+        fold.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.toggleFold(n.line);
+        });
+      } else {
+        row.createSpan({ cls: "os-fold is-spacer", attr: { "aria-hidden": "true" } });
+      }
 
       if (this.selectMode) {
         const check = row.createEl("input", { cls: "os-check", attr: { type: "checkbox" } });
@@ -234,32 +340,41 @@ export class OutlineStructureView extends ItemView {
       setIcon(handle, "grip-vertical");
 
       const num = row.createSpan({ cls: "os-num", text: n.number, attr: { "aria-label": `编号 ${n.number}（H${n.level}）` } });
-      const title = row.createSpan({
-        cls: "os-title",
-        text: n.text || "（空标题）",
-      });
+      if (n.depth >= 3) num.addClass("is-deep");
+      const title = row.createSpan({ cls: "os-title", text: n.text || "（空标题）" });
       if (!n.text) title.addClass("is-empty-title");
       title.setAttribute("aria-label", n.text || "空标题");
-      if (n.depth >= 3) num.addClass("is-deep");
 
-      const words = row.createSpan({
+      row.createSpan({
         cls: "os-words",
         text: n.selfCount.toLocaleString("en-US"),
         attr: { "aria-label": `本节 ${n.selfCount} 字（含子节 ${n.totalCount} 字）` },
       });
 
-      row.addEventListener("click", () => {
-        if (this.selectMode) {
+      row.addEventListener("click", (e) => {
+        if (this.selectMode || e.ctrlKey || e.metaKey || e.shiftKey) {
+          if (e.shiftKey) {
+            e.preventDefault();
+            if (!this.selectMode) this.setSelectMode(true);
+            this.selectRangeTo(n.line);
+            this.render();
+            return;
+          }
+          if (!this.selectMode) this.setSelectMode(true);
           this.toggleSelect(n.line);
           return;
         }
         this.jumpTo(n.line);
       });
       row.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.key === "Enter") {
           e.preventDefault();
           if (this.selectMode) this.toggleSelect(n.line);
           else this.jumpTo(n.line);
+        } else if (e.key === " ") {
+          e.preventDefault();
+          if (!this.selectMode) this.setSelectMode(true);
+          this.toggleSelect(n.line);
         }
       });
 
@@ -299,10 +414,19 @@ export class OutlineStructureView extends ItemView {
         const next = moveSection(this.text, from, line, pos);
         if (next !== this.text) {
           this.selected.clear();
+          this.anchorLine = null;
           void this.applyText(next);
         }
       });
     }
+    this.listEl.scrollTop = scrollTop;
+  }
+
+  private setSelectMode(on: boolean): void {
+    this.selectMode = on;
+    this.selectBtnEl?.toggleClass("is-active", on);
+    this.selectBtnEl?.setAttribute("aria-pressed", String(on));
+    if (this.selectLabelEl) this.selectLabelEl.textContent = on ? "完成" : "多选";
   }
 
   private clearDropHint(): void {
@@ -313,10 +437,54 @@ export class OutlineStructureView extends ItemView {
     });
   }
 
-  private toggleSelect(line: number): void {
-    if (this.selected.has(line)) this.selected.delete(line);
-    else this.selected.add(line);
+  private toggleFold(line: number): void {
+    const id = this.identities().get(line);
+    if (!id) return;
+    const next = !this.collapsed.has(line);
+    this.collapsePrefs.set(id, next);
+    this.applyCollapsedState();
     this.render();
+  }
+
+  private setAllFolded(mode: "default" | "expand"): void {
+    if (this.nodes.length === 0) return;
+    if (mode === "default") {
+      this.collapsePrefs.clear();
+    } else {
+      const ids = this.identities();
+      this.collapsePrefs.clear();
+      for (const n of this.nodes) {
+        const id = ids.get(n.line);
+        if (id) this.collapsePrefs.set(id, false);
+      }
+    }
+    this.applyCollapsedState();
+    this.render();
+  }
+
+  private toggleSelect(line: number): void {
+    if (this.selected.has(line)) {
+      this.selected.delete(line);
+    } else {
+      this.selected.add(line);
+      this.anchorLine = line;
+    }
+    this.render();
+  }
+
+  private selectRangeTo(line: number): void {
+    const visLines = this.nodes.filter((n) => this.visible.has(n.line)).map((n) => n.line);
+    const anchor = this.anchorLine ?? line;
+    const a = visLines.indexOf(anchor);
+    const b = visLines.indexOf(line);
+    if (a < 0 || b < 0) {
+      this.selected.add(line);
+      this.anchorLine = line;
+      return;
+    }
+    const [lo, hi] = a <= b ? [a, b] : [b, a];
+    for (let i = lo; i <= hi; i++) this.selected.add(visLines[i]!);
+    if (this.anchorLine === null) this.anchorLine = line;
   }
 
   private renderActions(): void {
@@ -326,13 +494,14 @@ export class OutlineStructureView extends ItemView {
     const show = this.selectMode && this.nodes.length > 0;
     bar.toggleClass("is-visible", show);
     if (!show) return;
-    const count = this.selected.size;
+    const lines = [...this.selected];
+    const count = lines.length;
     bar.createSpan({ cls: "os-actions-count", text: `已选 ${count} 项` });
 
     const mk = (icon: string, label: string, aria: string, onClick: () => void, disabled = false): HTMLButtonElement => {
       const btn = bar.createEl("button", {
         cls: "os-btn",
-        attr: { type: "button", "aria-label": aria, ...(disabled ? { disabled: "true" } : {}) },
+        attr: { type: "button", "aria-label": aria },
       });
       setIcon(btn, icon);
       btn.createSpan({ text: label });
@@ -341,17 +510,35 @@ export class OutlineStructureView extends ItemView {
       return btn;
     };
 
-    const lines = [...this.selected];
-    mk("chevrons-up", "上移", "把选中节上移一个同级位置", () => void this.nudge(lines, -1), lines.length !== 1);
-    mk("chevrons-down", "下移", "把选中节下移一个同级位置", () => void this.nudge(lines, 1), lines.length !== 1);
-    mk("arrow-up-to-line", "升级", "选中标题提升一级", () => void this.changeLevel(lines, -1), count === 0);
-    mk("arrow-down-to-line", "降级", "选中标题降低一级", () => void this.changeLevel(lines, 1), count === 0);
+    mk("check-square", "全选", "选中当前可见的全部标题", () => {
+      for (const n of this.nodes) if (this.visible.has(n.line)) this.selected.add(n.line);
+      this.render();
+    }, this.selected.size === this.visible.size);
+
+    const levelSel = bar.createEl("select", {
+      cls: "os-level-select",
+      attr: { "aria-label": "把选中标题统一设为指定等级" },
+    });
+    levelSel.disabled = count === 0;
+    const ph = levelSel.createEl("option", { text: "统一为…", value: "" });
+    ph.selected = true;
+    for (let lv = 1; lv <= 6; lv++) levelSel.createEl("option", { text: `H${lv}`, value: String(lv) });
+    levelSel.addEventListener("change", () => {
+      if (!levelSel.value) return;
+      void this.changeLevelTo([...this.selected], Number(levelSel.value));
+    });
+
+    mk("arrow-up", "升一级", "把选中标题都提升一级", () => void this.changeLevel(lines, -1), count === 0);
+    mk("arrow-down", "降一级", "把选中标题都降低一级", () => void this.changeLevel(lines, 1), count === 0);
+    mk("chevrons-up", "上移", "把选中节上移一个同级位置（仅单选）", () => void this.nudge(lines, -1), count !== 1);
+    mk("chevrons-down", "下移", "把选中节下移一个同级位置（仅单选）", () => void this.nudge(lines, 1), count !== 1);
     mk("scissors", "拆分", "把选中节拆分为独立新笔记", () => void this.splitSelected(lines), count === 0);
     mk("folder-input", "移动", "把选中节移动到其他笔记", () => void this.moveSelected(lines), count === 0);
     mk("x", "清除", "清除选择", () => {
       this.selected.clear();
+      this.anchorLine = null;
       this.render();
-    });
+    }, count === 0);
   }
 
   private jumpTo(line: number): void {
@@ -389,10 +576,20 @@ export class OutlineStructureView extends ItemView {
     if (next !== this.text) await this.applyText(next);
   }
 
+  private async changeLevelTo(lines: number[], level: number): Promise<void> {
+    const next = setHeadingLevelsTo(this.text, lines, level);
+    if (next !== this.text) await this.applyText(next);
+    else this.render();
+  }
+
   private async nudge(lines: number[], dir: -1 | 1): Promise<void> {
     if (lines.length !== 1) return;
     const next = nudgeSection(this.text, lines[0]!, dir);
-    if (next !== this.text) await this.applyText(next);
+    if (next !== this.text) {
+      this.selected.clear();
+      this.anchorLine = null;
+      await this.applyText(next);
+    }
   }
 
   /** 顶层选中节点：若父子同时选中，只保留父节，避免重复处理子区间 */
@@ -457,6 +654,7 @@ export class OutlineStructureView extends ItemView {
       nextLines.splice(r.start, r.end - r.start, ...r.text.split("\n").slice(0, -1));
     }
     this.selected.clear();
+    this.anchorLine = null;
     await this.applyText(nextLines.join("\n"));
     new Notice(`已拆分为 ${created.length} 篇新笔记（原位置保留链接）`);
   }
@@ -494,6 +692,7 @@ export class OutlineStructureView extends ItemView {
         nextLines.splice(r.start, r.end - r.start, ...r.text.split("\n").slice(0, -1));
       }
       this.selected.clear();
+      this.anchorLine = null;
       await this.applyText(nextLines.join("\n"));
       new Notice(`已移动 ${nodes.length} 节到「${base}」`);
     } catch (e) {

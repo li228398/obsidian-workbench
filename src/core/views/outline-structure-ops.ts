@@ -88,6 +88,49 @@ function blockEndOf(lines: string[], startLine: number, level: number): number {
   return lines.length;
 }
 
+/** 把若干标题行统一设为指定等级（1~6 夹紧），返回新全文 */
+export function setHeadingLevelsTo(text: string, lines: Iterable<number>, level: number): string {
+  const target = Math.max(1, Math.min(6, Math.round(level)));
+  const arr = text.split("\n");
+  for (const ln of lines) {
+    if (ln < 0 || ln >= arr.length) continue;
+    const m = /^([ \t]{0,3})(#{1,6})(?=[ \t]|$)/.exec(arr[ln] ?? "");
+    if (!m) continue;
+    arr[ln] = (arr[ln] ?? "").replace(/^([ \t]{0,3})#{1,6}/, `$1${"#".repeat(target)}`);
+  }
+  return arr.join("\n");
+}
+
+/** 是否含下级标题（相邻下一个节点更深，即自己至少有一个子节） */
+export function hasChildNodes(nodes: readonly OutlineNode[], index: number): boolean {
+  const cur = nodes[index];
+  const next = nodes[index + 1];
+  return !!cur && !!next && next.level > cur.level;
+}
+
+/** 默认折叠线：H3 及更深且有子节的节点（即默认隐藏 H4~H6） */
+export function defaultCollapsedLines(nodes: readonly OutlineNode[], thresholdLevel = 3): Set<number> {
+  const out = new Set<number>();
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]!;
+    if (n.level >= thresholdLevel && hasChildNodes(nodes, i)) out.add(n.line);
+  }
+  return out;
+}
+
+/** 给定折叠行集合，返回当前可见的节点行集合（祖先被折叠则隐藏） */
+export function visibleOutlineLines(nodes: readonly OutlineNode[], collapsed: ReadonlySet<number>): Set<number> {
+  const out = new Set<number>();
+  const stack: OutlineNode[] = [];
+  for (const n of nodes) {
+    while (stack.length > 0 && stack[stack.length - 1]!.level >= n.level) stack.pop();
+    const hidden = stack.some((a) => collapsed.has(a.line));
+    if (!hidden) out.add(n.line);
+    stack.push(n);
+  }
+  return out;
+}
+
 /** 把 fromLine 所在的整节（含子节）移动到 targetLine 节之前 / 之后；目标在自身内部时不动 */
 export function moveSection(
   text: string,

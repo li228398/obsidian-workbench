@@ -3,12 +3,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  defaultCollapsedLines,
   duplicateTitleLines,
+  hasChildNodes,
   moveSection,
   nudgeSection,
   outlineToMarkdown,
   parseOutline,
   setHeadingLevels,
+  setHeadingLevelsTo,
+  visibleOutlineLines,
 } from "../core/views/outline-structure-ops.ts";
 
 const DOC = [
@@ -92,6 +96,43 @@ test("nudgeSection：同级上移/下移；无同级原样返回", () => {
 test("outlineToMarkdown：嵌套列表含编号与字数", () => {
   const md = outlineToMarkdown(parseOutline(DOC.split("\n")), false);
   assert.equal(md, ["- 1 第一章", "  - 1.1 第一节", "    - 1.1.1 小节 A", "  - 1.2 第二节"].join("\n"));
+});
+
+test("setHeadingLevelsTo：选中标题统一设为指定等级（多行一起）", () => {
+  const next = setHeadingLevelsTo(DOC, [0, 3, 6, 9], 2);
+  const nodes = parseOutline(next.split("\n"));
+  assert.deepEqual(nodes.map((n) => n.level), [2, 2, 2, 2]);
+  const six = setHeadingLevelsTo("## A", [0], 99);
+  assert.ok(six.startsWith("###### "));
+});
+
+test("折叠：默认折叠 H3 以下（有子节的 H3/H4…），H1/H2 展开", () => {
+  const nodes = parseOutline(DOC.split("\n"));
+  // 文档：H1 > H2(有 H3 与同级 H2)；无 H3 子节，所以默认无折叠线
+  assert.equal(defaultCollapsedLines(nodes).size, 0);
+  const deep = parseOutline(
+    ["# A", "## B", "### C", "#### D", "##### E", "## F"].join("\n").split("\n"),
+  );
+  assert.equal(hasChildNodes(deep, 0), true);
+  assert.equal(hasChildNodes(deep, 2), true); // C 有子节 D
+  assert.equal(hasChildNodes(deep, 4), false); // E 无子节
+  const defs = defaultCollapsedLines(deep);
+  // C(H3)、D(H4) 都有子节 → 默认折叠；其余无子节不生成折叠线
+  assert.deepEqual([...defs].sort((a, b) => a - b), [2, 3]);
+  const vis = visibleOutlineLines(deep, defs);
+  assert.equal(vis.has(0), true);
+  assert.equal(vis.has(1), true);
+  assert.equal(vis.has(2), true);
+  assert.equal(vis.has(3), false); // H4 被 C 折叠
+  assert.equal(vis.has(4), false); // H5 被 C 折叠
+  assert.equal(vis.has(5), true); // 下一个 H2 可见
+});
+
+test("visibleOutlineLines：展开折叠后恢复子节可见，多层折叠隐藏整棵子树", () => {
+  const deep = parseOutline(["# A", "## B", "### C", "#### D", "##### E"].join("\n").split("\n"));
+  assert.equal([...visibleOutlineLines(deep, new Set())].length, 5);
+  assert.equal([...visibleOutlineLines(deep, new Set([0]))].join(","), "0");
+  assert.equal([...visibleOutlineLines(deep, new Set([1]))].join(","), "0,1");
 });
 
 test("duplicateTitleLines：同名标题（忽略大小写/多余空白）标出", () => {
