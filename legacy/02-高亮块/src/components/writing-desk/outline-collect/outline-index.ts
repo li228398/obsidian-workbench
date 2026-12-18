@@ -157,6 +157,50 @@ export function headingHash(h: OutlineHeading, mode: OutlineRangeMode): string {
   return mode === 'subtree' ? h.hashSubtree : h.hashSection
 }
 
+/**
+ * 文档正文的小写全文索引（按文档对象缓存，WeakMap 不阻止回收）。
+ * 2026-12-18：原来「含正文」在每个标题上各自 `lines.slice(...).join('\n').toLowerCase()`，
+ * 深层嵌套时同一批正文被反复拼接、转小写，等于 O(章节数 × 文档长度)；
+ * 现在一篇文档只拼一次，每节查正文只做一次 substring。
+ */
+interface BodyIndex {
+  core: string
+  starts: number[]
+  total: number
+}
+const bodyIndexCache = new WeakMap<OutlineDocData, BodyIndex>()
+
+function getBodyIndex(doc: OutlineDocData): BodyIndex {
+  const hit = bodyIndexCache.get(doc)
+  if (hit) return hit
+  const lines = doc.lines
+  // 偏移必须按「小写后的行」累计：个别字符（如 İ）转小写后长度会变，
+  // 用原行长算偏移会让 substring 落点漂移。
+  const low = lines.map((l) => l.toLowerCase())
+  const starts = new Array<number>(low.length + 1)
+  let pos = 0
+  for (let i = 0; i < low.length; i++) {
+    starts[i] = pos
+    pos += low[i].length + 1 // 换行符也占位，保证 substring 落点与 join('\n') 一致
+  }
+  starts[low.length] = pos
+  const core = low.join('\n')
+  const idx: BodyIndex = { core, starts, total: core.length }
+  bodyIndexCache.set(doc, idx)
+  return idx
+}
+
+/** 某标题覆盖的正文（小写）。endLine 为独占行号（与 slice 口径一致）。 */
+function bodyOfHeading(doc: OutlineDocData, h: OutlineHeading): string {
+  const idx = getBodyIndex(doc)
+  const n = doc.lines.length
+  const from = idx.starts[Math.min(Math.max(h.line, 0), n)]
+  const toLine = Math.min(Math.max(h.endLine, 0), n)
+  // slice(h.line, endLine) 以换行连接：结尾少一个分隔换行（非末行时）
+  const to = toLine >= n ? idx.total : Math.max(from, idx.starts[toLine] - 1)
+  return idx.core.substring(from, to)
+}
+
 export function filterHeadings(doc: OutlineDocData, filter: OutlineFilter): OutlineHeading[] {
   const q = filter.query.trim().toLowerCase()
   const levels = filter.levels.length > 0 ? new Set(filter.levels) : null
@@ -167,8 +211,7 @@ export function filterHeadings(doc: OutlineDocData, filter: OutlineFilter): Outl
       const hitTitle = h.text.toLowerCase().includes(q)
       let hit = hitTitle
       if (!hit && filter.includeBody) {
-        const body = doc.lines.slice(h.line, h.endLine).join('\n').toLowerCase()
-        hit = body.includes(q)
+        hit = bodyOfHeading(doc, h).includes(q)
       }
       if (!hit) continue
     }

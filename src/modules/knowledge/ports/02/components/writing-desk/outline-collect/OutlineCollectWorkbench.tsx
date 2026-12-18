@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { TFile } from 'obsidian'
 import type { IHighlightBlocksPlugin } from '../../../types'
 import { UiIcon } from '../../Icons'
@@ -272,10 +272,13 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
     return map
   }, [basket.items])
 
+  // 2026-12-18：「含正文」检索降级为可延迟更新——输入框立刻回显，过滤结果稍后跟上，
+  // 大文档里打字不再一顿一顿（标题筛选本身很轻，照旧同步）。
+  const deferredQuery = useDeferredValue(query)
   const visible = useMemo(() => {
     if (!activeDoc) return []
-    return filterHeadings(activeDoc, { levels, query, includeBody: searchBody })
-  }, [activeDoc, levels, query, searchBody])
+    return filterHeadings(activeDoc, { levels, query: searchBody ? deferredQuery : query, includeBody: searchBody })
+  }, [activeDoc, levels, query, deferredQuery, searchBody])
   const filteredWords = useMemo(() => {
     if (!activeDoc) return 0
     return visible.reduce((s, h) => s + (rangeMode === 'subtree' ? h.wordsSubtree : h.wordsSection), 0)

@@ -299,3 +299,49 @@ test('整理事件类型：collect 已登记为大纲归集（重组类）', () 
   assert.equal(ORGANIZE_KIND_META.collect.label, '大纲归集')
   assert.equal(ORGANIZE_KIND_META.collect.tone, 'reorg')
 })
+
+test('含正文检索：全文索引口径与逐标题 slice+join 完全等价', () => {
+  // 2026-12-18：正文检索从「每个标题各自切片+拼串」改为「每篇一次全文索引 + substring」。
+  // 这里以朴素实现为基准，对跨行、末节、大小写、中文与英文混排逐查询比对命中集合。
+  const raw = [
+    '# 总纲',
+    'Intro 行一',
+    'Intro 行二',
+    '',
+    '## 美国 FEDERALISM',
+    'State Rights 保留',
+    '第十修正案',
+    '',
+    '### 州权',
+    'Only in 州权 body 段落',
+    '',
+    '#### 空节',
+    '',
+    '##### 深节',
+    'Deep Token 在此行',
+    '',
+    '## 德国',
+    'Kooperativer Föderalismus',
+    '末行无换行结尾',
+  ].join('\n')
+  const doc = parse(raw)
+  const queries = ['intro', '行二', 'federalism', 'state rights', '修正案', 'only in', 'deep token', 'föderalismus', '末行', '不存在', '总纲']
+  for (const query of queries) {
+    const q = query.toLowerCase()
+    const naive = doc.headings.filter((h) => {
+      if (h.text.toLowerCase().includes(q)) return true
+      return doc.lines.slice(h.line, h.endLine).join('\n').toLowerCase().includes(q)
+    })
+    const actual = filterHeadings(doc, { levels: [1, 2, 3, 4, 5, 6], query, includeBody: true })
+    assert.deepEqual(actual.map((h) => h.line), naive.map((h) => h.line), `query=${query}`)
+  }
+  // 带结尾换行的文档（最后一行是空串）也要一致
+  const docTail = parse(raw + '\n')
+  for (const query of ['末行', 'deep token', '行二']) {
+    const q = query.toLowerCase()
+    const naive = docTail.headings.filter((h) =>
+      h.text.toLowerCase().includes(q) || docTail.lines.slice(h.line, h.endLine).join('\n').toLowerCase().includes(q))
+    const actual = filterHeadings(docTail, { levels: [1, 2, 3, 4, 5, 6], query, includeBody: true })
+    assert.deepEqual(actual.map((h) => h.line), naive.map((h) => h.line), `tail query=${query}`)
+  }
+})
