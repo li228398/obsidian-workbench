@@ -73,7 +73,7 @@ const sidebarModeBtnStyle: React.CSSProperties = {
   padding: '6px 9px',
   borderRadius: '6px',
   border: '1px solid var(--background-modifier-border)',
-  backgroundColor: 'var(--background-secondary)',
+  backgroundColor: 'var(--wb-c-surface)',
   color: 'var(--text-muted)',
   fontSize: '12px',
   cursor: 'pointer',
@@ -488,7 +488,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
     }, [])
 
     const handleSearchBlur = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
-      e.currentTarget.style.borderColor = 'var(--background-modifier-border)'
+      e.currentTarget.style.borderColor = 'var(--wb-c-line)'
       e.currentTarget.style.boxShadow = 'inset 0 1px 2px rgba(0, 0, 0, 0.05)'
     }, [])
 
@@ -602,7 +602,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
     const showNoFilePlaceholder = !currentFilePath && starFilter !== 'star'
     if (showNoFilePlaceholder) {
       return (
-        <div className="hb-sidebar-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--background-primary)' }}>
+        <div className="hb-sidebar-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--wb-c-paper)' }}>
           <div className="hb-sidebar-header" style={{ padding: '12px 16px', borderBottom: '1px solid var(--background-modifier-border)' }}>
             <StarFilterTabs value={starFilter} onChange={setStarFilter} starCount={starCount} starMax={starMax} />
           </div>
@@ -614,7 +614,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
             <button
               className="hb-btn-action"
               onClick={() => { const p = getActivePlugin(); if (p) openFunctionHub(p) }}
-              style={{ marginTop: 14, padding: '6px 12px', borderRadius: 6, fontSize: 12, border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', cursor: 'pointer' }}
+              style={{ marginTop: 14, padding: '6px 12px', borderRadius: 6, fontSize: 12, border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', cursor: 'pointer' }}
             >看看高亮块能做什么</button>
           </div>
         </div>
@@ -627,7 +627,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
         ? { icon: 'star', title: '暂无星标高亮块', sub: '给卡片加星标（收藏的上位，上限见设置）后会出现在这里' }
         : { icon: 'pencil', title: '本文档暂无高亮块', sub: '在笔记里写一段「> [!highlight]」，或在任意文字上右键建块' }
       return (
-        <div className="hb-sidebar-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--background-primary)' }}>
+        <div className="hb-sidebar-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--wb-c-paper)' }}>
           <div className="hb-sidebar-header" style={{ padding: '12px 16px', borderBottom: '1px solid var(--background-modifier-border)' }}>
             <StarFilterTabs value={starFilter} onChange={setStarFilter} starCount={starCount} starMax={starMax} />
           </div>
@@ -641,13 +641,13 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
               <button
                 className="hb-btn-action"
                 onClick={() => setStarFilter('doc')}
-                style={{ marginTop: 14, padding: '6px 12px', borderRadius: 6, fontSize: 12, border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', cursor: 'pointer' }}
+                style={{ marginTop: 14, padding: '6px 12px', borderRadius: 6, fontSize: 12, border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', cursor: 'pointer' }}
               >显示本文档全部高亮块</button>
             ) : (
               <button
                 className="hb-btn-action"
                 onClick={() => { void copyText(HIGHLIGHT_TEMPLATE, { ok: '插入格式已复制，粘到笔记里再改文字', label: '空态·复制插入格式' }) }}
-                style={{ marginTop: 14, padding: '6px 12px', borderRadius: 6, fontSize: 12, border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', cursor: 'pointer' }}
+                style={{ marginTop: 14, padding: '6px 12px', borderRadius: 6, fontSize: 12, border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', cursor: 'pointer' }}
               >复制插入格式</button>
             )}
           </div>
@@ -656,7 +656,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
     }
 
     return (
-      <div ref={rootRef} className="hb-sidebar-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--background-primary)' }}>
+      <div ref={rootRef} className="hb-sidebar-container" style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--wb-c-paper)' }}>
         <div className="hb-sidebar-header" style={{
           padding: '12px 16px',
           borderBottom: '1px solid var(--background-modifier-border)',
@@ -696,7 +696,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
               onClick={toggleOverview}
               aria-expanded={overviewVisible}
               title={overviewVisible ? '收起概览区' : '展开概览区（统计 / 信使）'}
-              style={{ flex: '1 1 100%', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', backgroundColor: 'var(--background-secondary)', color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer' }}
+              style={{ flex: '1 1 100%', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', backgroundColor: 'var(--wb-c-surface)', color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer' }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="bar-chart-3" size={12} /> {stats.blockCount} 块 · {stats.totalChars} 字 · <UiIcon name="message-circle" size={12} /> {messengerMessages.length}</span>
               <span style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name={overviewVisible ? 'chevron-up' : 'chevron-down'} size={10} /> {overviewVisible ? '收起' : '概览'}</span>
@@ -856,7 +856,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
         {overviewVisible && (
         <div className="hb-sidebar-actions-row" style={{
           padding: '8px 12px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           borderBottom: '1px solid var(--background-modifier-border)',
           display: 'flex',
           gap: '4px',
@@ -878,7 +878,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
           <div style={{
             display: 'flex', alignItems: 'center', gap: '6px',
             padding: '6px 12px',
-            backgroundColor: 'var(--background-secondary)',
+            backgroundColor: 'var(--wb-c-surface)',
             borderBottom: '1px solid var(--background-modifier-border)',
             fontSize: '11px'
           }}>
@@ -977,7 +977,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
                   display: 'block', width: '100%', padding: '10px 12px', margin: '2px 0 14px',
                   borderRadius: '8px', cursor: 'pointer',
                   border: '1px dashed var(--background-modifier-border)',
-                  background: 'var(--background-secondary)', color: 'var(--text-muted)', fontSize: '12px'
+                  background: 'var(--wb-c-surface)', color: 'var(--text-muted)', fontSize: '12px'
                 }}
               >继续加载（已显示 {Math.min(visibleCount, renderItems.length)} / {renderItems.length}）</button>
             )}
@@ -1033,7 +1033,7 @@ function BlockListItem({ item, collapsedFiles, onToggleFileCollapse, tagColors, 
             marginBottom: GAP,
             cursor: 'pointer',
             borderRadius: '6px',
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             border: '1px solid var(--background-modifier-border)'
           }}
         >
@@ -1088,7 +1088,7 @@ function BlockListItem({ item, collapsedFiles, onToggleFileCollapse, tagColors, 
         lineHeight: 1.4,
         letterSpacing: '0.3px',
         color: 'var(--text-muted)',
-        backgroundColor: 'var(--background-modifier-border)',
+        backgroundColor: 'var(--wb-c-line)',
         border: '1px solid transparent',
       }
 

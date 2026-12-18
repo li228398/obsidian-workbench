@@ -197,7 +197,7 @@ export const EcoMedallion: React.FC<{ size?: number; progress?: number; style?: 
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0, ...style }}>
       {ring && <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: ring }} />}
-      <div style={{ position: 'absolute', inset: progress != null ? 4 : 0, borderRadius: '50%', background: 'var(--background-primary)', border: '2px solid var(--hb-eco-bark)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ position: 'absolute', inset: progress != null ? 4 : 0, borderRadius: '50%', background: 'var(--wb-c-paper)', border: '2px solid var(--hb-eco-bark)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <EcoTree health={progress ?? 60} size={size * 0.6} />
       </div>
     </div>

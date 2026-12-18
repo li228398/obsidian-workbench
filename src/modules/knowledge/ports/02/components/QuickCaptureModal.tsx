@@ -67,7 +67,7 @@ function QuickCaptureInner(props: {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
-        style={{ width: '100%', minHeight: '120px', resize: 'vertical', background: 'var(--background-primary)', color: 'var(--text-normal)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', padding: '10px', fontSize: '14px', lineHeight: 1.5 }}
+        style={{ width: '100%', minHeight: '120px', resize: 'vertical', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', padding: '10px', fontSize: '14px', lineHeight: 1.5 }}
       />
       <div style={{ marginTop: '8px', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
         <button className="mod-cta" onClick={onClose} disabled={busy}>取消</button>

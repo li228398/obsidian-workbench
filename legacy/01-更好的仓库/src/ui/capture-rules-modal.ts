@@ -95,7 +95,7 @@ export class CaptureRulesModal extends ModalShell {
 			empty.style.setProperty("font-size", "12px", "important");
 			empty.style.setProperty("opacity", "0.7", "important");
 			empty.style.setProperty("border-radius", "8px", "important");
-			empty.style.setProperty("background", "var(--background-secondary)", "important");
+			empty.style.setProperty("background", "var(--wb-c-surface)", "important");
 		}
 
 		ao.rules.forEach((rule, idx) => this.renderRuleRow(body, rule, idx, ao.rules.length));
@@ -120,7 +120,7 @@ export class CaptureRulesModal extends ModalShell {
 		row.style.setProperty("margin-bottom", "6px");
 		row.style.setProperty("border-radius", "8px", "important");
 		row.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-		row.style.setProperty("background", "var(--background-secondary)", "important");
+		row.style.setProperty("background", "var(--wb-c-surface)", "important");
 		row.style.setProperty("cursor", "pointer", "important");
 		if (!rule.enabled) row.style.setProperty("opacity", "0.55", "important");
 

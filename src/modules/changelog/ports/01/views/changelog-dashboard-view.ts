@@ -2688,7 +2688,7 @@ export class ChangelogDashboardView extends ItemView {
 			line.setAttribute("y1", String(y1));
 			line.setAttribute("x2", String(x2));
 			line.setAttribute("y2", String(y2));
-			line.setAttribute("stroke", "var(--background-modifier-border)");
+			line.setAttribute("stroke", "var(--wb-c-line)");
 			svg.appendChild(line);
 		}
 		for (const p of points) {
@@ -3123,7 +3123,7 @@ export class ChangelogDashboardView extends ItemView {
 			reset.style.setProperty("padding", "3px 10px");
 			reset.style.setProperty("border-radius", "var(--radius-s, 6px)", "important");
 			reset.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-			reset.style.setProperty("background", "var(--background-secondary)", "important");
+			reset.style.setProperty("background", "var(--wb-c-surface)", "important");
 			reset.style.setProperty("color", "var(--text-normal)", "important");
 			reset.style.setProperty("cursor", "pointer", "important");
 			reset.addEventListener("click", () => this.resetDismissed());

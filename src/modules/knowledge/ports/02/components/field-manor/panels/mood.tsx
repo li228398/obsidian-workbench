@@ -126,7 +126,7 @@ export function MoodPanel({ fm }: { fm: MoodPanelProps }) {
         <div
           style={{
             marginTop: '6px', padding: '7px 9px', borderRadius: 8,
-            background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)',
+            background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)',
             display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap',
           }}
         >

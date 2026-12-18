@@ -51,7 +51,7 @@ const btn = (variant: 'primary' | 'danger' | 'ghost'): React.CSSProperties => ({
 const card: React.CSSProperties = {
   padding: 14,
   borderRadius: 10,
-  background: 'var(--background-secondary)',
+  background: 'var(--wb-c-surface)',
   border: '1px solid var(--background-modifier-border)',
 }
 
@@ -253,7 +253,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 580, maxHeight: '85vh', overflowY: 'auto',
-          background: 'var(--background-primary)', borderRadius: 14, padding: 20,
+          background: 'var(--wb-c-paper)', borderRadius: 14, padding: 20,
           boxShadow: '0 12px 48px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 18,
         }}
       >
@@ -309,11 +309,11 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
           {cacheStatus === 'report' && report && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', gap: 10 }}>
-                <div style={{ flex: 1, textAlign: 'center', padding: 8, borderRadius: 8, background: 'var(--background-primary)' }}>
+                <div style={{ flex: 1, textAlign: 'center', padding: 8, borderRadius: 8, background: 'var(--wb-c-paper)' }}>
                   <div style={{ fontSize: 20, fontWeight: 700 }}>{report.cacheBlockCount}</div>
                   <div style={label}>缓存块</div>
                 </div>
-                <div style={{ flex: 1, textAlign: 'center', padding: 8, borderRadius: 8, background: 'var(--background-primary)' }}>
+                <div style={{ flex: 1, textAlign: 'center', padding: 8, borderRadius: 8, background: 'var(--wb-c-paper)' }}>
                   <div style={{ fontSize: 20, fontWeight: 700 }}>{report.actualBlockCount}</div>
                   <div style={label}>实际块</div>
                 </div>
@@ -341,7 +341,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
                 <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ ...label, marginBottom: 2 }}>问题高亮块（点击「打开」定位）：</div>
                   {problemItems.slice(0, 100).map(it => (
-                    <div key={it.key} style={{ padding: 8, borderRadius: 6, background: 'var(--background-primary)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div key={it.key} style={{ padding: 8, borderRadius: 6, background: 'var(--wb-c-paper)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <div style={{ fontSize: 12, color: 'var(--text-normal)', fontWeight: 600 }}>
                           {it.badge} <span style={{ fontFamily: 'var(--font-monospace)', fontWeight: 400 }}>{it.title}</span>
@@ -404,7 +404,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
               {defects.length > 0 && (
                 <div style={{ maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {defects.slice(0, 50).map((d, i) => (
-                    <div key={`${d.filePath}-${d.startLine}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--background-primary)' }}>
+                    <div key={`${d.filePath}-${d.startLine}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--wb-c-paper)' }}>
                       <div style={{ fontSize: 12, color: 'var(--text-normal)', fontWeight: 600 }}>
                         📄 {d.fileName} · 第 {d.startLine + 1} 行
                       </div>
@@ -471,7 +471,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
               {broken.length > 0 && (
                 <div style={{ maxHeight: 180, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {broken.slice(0, 50).map((b, i) => (
-                    <div key={`${b.filePath}-${b.startLine}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--background-primary)' }}>
+                    <div key={`${b.filePath}-${b.startLine}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--wb-c-paper)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <div style={{ fontSize: 12, color: 'var(--text-normal)', fontWeight: 600 }}>
                           📄 {b.fileName} · 第 {b.startLine + 1} 行
@@ -518,7 +518,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
             ) : (
               <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {deletedBlocks.slice(0, 50).map((rec, i) => (
-                  <div key={`${rec.id}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--background-primary)' }}>
+                  <div key={`${rec.id}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--wb-c-paper)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                       <div style={{ fontSize: 12, color: 'var(--text-normal)', fontWeight: 600 }}>
                         {rec.title || '（无标题）'}

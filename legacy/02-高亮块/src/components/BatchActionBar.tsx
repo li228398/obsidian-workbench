@@ -41,7 +41,7 @@ export function BatchActionBar({
     padding: isMobile ? '6px 10px' : '5px 10px',
     borderRadius: 6,
     border: '1px solid var(--background-modifier-border)',
-    background: 'var(--background-primary)',
+    background: 'var(--wb-c-paper)',
     color: 'var(--text-normal)',
     fontSize: 12,
     fontWeight: 600,

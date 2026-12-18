@@ -335,7 +335,7 @@ export class RuleEditorModal extends ModalShell {
 			"1px solid var(--background-modifier-border)",
 			"important",
 		);
-		el.style.setProperty("background", "var(--background-primary)", "important");
+		el.style.setProperty("background", "var(--wb-c-paper)", "important");
 		el.style.setProperty("color", "var(--text-normal)", "important");
 		el.style.setProperty("font-size", "13px", "important");
 	}

@@ -55,7 +55,7 @@ const INPUT_STYLE: React.CSSProperties = {
   fontSize: '11px',
   borderRadius: '4px',
   border: '1px solid var(--background-modifier-border)',
-  backgroundColor: 'var(--background-primary)',
+  backgroundColor: 'var(--wb-c-paper)',
   color: 'var(--text-normal)',
   outline: 'none',
   minWidth: 0,
@@ -66,7 +66,7 @@ const CHIP_STYLE: React.CSSProperties = {
   fontSize: '11px',
   borderRadius: '4px',
   border: '1px solid var(--background-modifier-border)',
-  backgroundColor: 'var(--background-primary)',
+  backgroundColor: 'var(--wb-c-paper)',
   color: 'var(--text-normal)',
   cursor: 'pointer',
   transition: 'all 0.2s ease',
@@ -81,7 +81,7 @@ const MODE_TOGGLE_STYLE: React.CSSProperties = {
   fontSize: '10px',
   borderRadius: '3px',
   border: '1px solid var(--background-modifier-border)',
-  backgroundColor: 'var(--background-primary)',
+  backgroundColor: 'var(--wb-c-paper)',
   color: 'var(--text-muted)',
   cursor: 'pointer',
   lineHeight: '1.4',
@@ -224,7 +224,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
     <div style={{
       padding: '16px',
       borderTop: '1px solid var(--background-modifier-border)',
-      backgroundColor: 'var(--background-secondary)'
+      backgroundColor: 'var(--wb-c-surface)'
     }}>
       <div style={{
         display: 'flex',
@@ -244,7 +244,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                 fontSize: '12px',
                 borderRadius: '4px',
                 border: '1px solid var(--background-modifier-border)',
-                backgroundColor: 'var(--background-primary)',
+                backgroundColor: 'var(--wb-c-paper)',
                 color: 'var(--text-muted)',
                 cursor: 'pointer'
               }}
@@ -259,7 +259,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
               fontSize: '12px',
               borderRadius: '4px',
               border: 'none',
-              backgroundColor: 'var(--background-primary)',
+              backgroundColor: 'var(--wb-c-paper)',
               color: 'var(--text-muted)',
               cursor: 'pointer'
             }}
@@ -289,7 +289,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                 onClick={() => toggleBooleanOption(item.key as any)}
                 style={{
                   ...CHIP_STYLE,
-                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                   color: active ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                 }}
               >
@@ -369,7 +369,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                   onClick={() => toggleTheme(theme)}
                   style={{
                     ...CHIP_STYLE,
-                    backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                    backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                     color: active ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                   }}
                 >
@@ -426,7 +426,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                     onClick={() => toggleTag(tag)}
                     style={{
                       ...CHIP_STYLE,
-                      backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                      backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                       color: active ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                     }}
                   >
@@ -461,7 +461,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                 }}
                 style={{
                   ...CHIP_STYLE,
-                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                   color: active ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                 }}
               >
@@ -478,7 +478,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
             }}
             style={{
               ...CHIP_STYLE,
-              backgroundColor: hasCreatedCustom ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+              backgroundColor: hasCreatedCustom ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
               color: hasCreatedCustom ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
             }}
           >
@@ -524,7 +524,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                 }}
                 style={{
                   ...CHIP_STYLE,
-                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                   color: active ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                 }}
               >
@@ -541,7 +541,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
             }}
             style={{
               ...CHIP_STYLE,
-              backgroundColor: hasEditedCustom ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+              backgroundColor: hasEditedCustom ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
               color: hasEditedCustom ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
             }}
           >
@@ -579,7 +579,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                 onClick={() => handleWordCountPreset(preset)}
                 style={{
                   ...CHIP_STYLE,
-                  backgroundColor: active === index ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                  backgroundColor: active === index ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                   color: active === index ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                 }}
               >
@@ -658,7 +658,7 @@ export function FilterPanel({ options, onUpdateOption, onClose, availableThemes,
                 onClick={() => onUpdateOption('ratingFilter', active ? 0 : opt.value)}
                 style={{
                   ...CHIP_STYLE,
-                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--background-primary)',
+                  backgroundColor: active ? ACTIVE_CHIP_BG : 'var(--wb-c-paper)',
                   color: active ? ACTIVE_CHIP_COLOR : 'var(--text-normal)',
                 }}
               >

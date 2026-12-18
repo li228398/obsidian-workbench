@@ -35,7 +35,7 @@ export const ModalBackdrop: React.FC<Props> = ({ onClose, children, maxWidth = 5
         // 2026-11-09 修：原来 `background: linear-gradient(...)` 之后又写 `backgroundImage: paperNoise`，
         // 后者把 gradient 这一层覆盖掉 —— 底色消失，整个弹窗变成半透明（滚动到底部时能看见后面卡片的字）。
         // 正确写法：噪点作为第一层、渐变作为第二层，叠在一起。
-        background: 'var(--background-primary)',
+        background: 'var(--wb-c-paper)',
         backgroundImage: `${paperNoise}, linear-gradient(145deg, var(--background-secondary) 0%, var(--background-primary) 100%)`,
         backgroundRepeat: 'repeat',
         borderRadius: '4px',

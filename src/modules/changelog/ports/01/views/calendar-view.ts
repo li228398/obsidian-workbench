@@ -559,7 +559,7 @@ export class CalendarView extends ItemView {
 			// 尺寸/布局/边框一律交给 CSS（.vc-cal-month .vc-cal-cell），内联只保留「视觉守卫」。
 			const isToday = dayStr === todayStr;
 			const todayRing = "inset 0 0 0 1.5px color-mix(in srgb, var(--vc-amber) 60%, transparent)";
-			const baseBg = total > 0 ? HEAT_TINT[heatLevel(total)] : "var(--background-primary)";
+			const baseBg = total > 0 ? HEAT_TINT[heatLevel(total)] : "var(--wb-c-paper)";
 			cell.style.setProperty("position", "relative", "important");
 			cell.style.setProperty("box-sizing", "border-box", "important");
 			cell.style.setProperty("border-radius", "0", "important");

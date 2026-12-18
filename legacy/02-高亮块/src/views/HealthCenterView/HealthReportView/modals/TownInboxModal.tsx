@@ -40,8 +40,8 @@ const chipStyle = (active: boolean, colors: ColorPalette): React.CSSProperties =
   fontSize: 12,
   borderRadius: 999,
   cursor: 'pointer',
-  background: active ? colors.honeyYellow.bg : 'var(--background-secondary)',
-  border: `1px solid ${active ? colors.honeyYellow.text : 'var(--background-modifier-border)'}`,
+  background: active ? colors.honeyYellow.bg : 'var(--wb-c-surface)',
+  border: `1px solid ${active ? colors.honeyYellow.text : 'var(--wb-c-line)'}`,
   color: active ? colors.honeyYellow.text : 'var(--text-normal)',
   fontWeight: active ? 700 : 400,
 })
@@ -83,7 +83,7 @@ export const TownInboxModal: React.FC<Props> = ({
               <span style={{
                 marginLeft: 5, display: 'inline-block', minWidth: 16, padding: '0 4px', borderRadius: 999,
                 fontSize: 10, lineHeight: '15px', textAlign: 'center',
-                background: colors.warning.text, color: 'var(--background-primary)',
+                background: colors.warning.text, color: 'var(--wb-c-paper)',
               }}>{t.unread}</span>
             )}
           </button>
@@ -93,7 +93,7 @@ export const TownInboxModal: React.FC<Props> = ({
             onClick={onMarkAllRead}
             style={{
               marginLeft: 'auto', height: 'auto', minHeight: 34, padding: '5px 12px', fontSize: 12,
-              background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)',
+              background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)',
               borderRadius: 10, color: 'var(--text-normal)', cursor: 'pointer',
               display: 'inline-flex', alignItems: 'center', gap: 5,
             }}

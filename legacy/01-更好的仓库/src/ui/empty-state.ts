@@ -107,7 +107,7 @@ export function buildEmptyState(opts: EmptyStateOptions): HTMLElement {
 			btn.style.setProperty("color", "var(--text-normal)", "important");
 			btn.style.setProperty("font-weight", "600", "important");
 		} else {
-			btn.style.setProperty("background", "var(--background-secondary)", "important");
+			btn.style.setProperty("background", "var(--wb-c-surface)", "important");
 			btn.style.setProperty("color", "var(--text-normal)", "important");
 		}
 		btn.addEventListener("click", () => opts.action!.onClick());

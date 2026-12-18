@@ -1289,14 +1289,14 @@ const [menuOpen, setMenuOpen] = useState(false)
             <div style={{ background: 'var(--hb-rococo-warn-bg)', borderRadius: '16px', padding: '16px', marginBottom: '16px', borderLeft: '3px solid var(--hb-rococo-matte-gold)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-normal)', display: 'inline-flex', alignItems: 'center', gap: 5 }}><UiIcon name="heart" size={14} /> 今天可以照料的居民</span>
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--background-secondary)', borderRadius: '999px', padding: '2px 8px' }}>共 {cache.distressedResidents?.length || 0} 位</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--wb-c-surface)', borderRadius: '999px', padding: '2px 8px' }}>共 {cache.distressedResidents?.length || 0} 位</span>
               </div>
               {careList.length === 0 ? (
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>今天大家都很好，没有需要照料的居民。</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {careList.map((item, i) => (
-                    <div key={item.block.id || i} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', background: 'var(--background-primary)', borderRadius: '12px', padding: '10px 12px' }}>
+                    <div key={item.block.id || i} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', background: 'var(--wb-c-paper)', borderRadius: '12px', padding: '10px 12px' }}>
                       <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                         <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.name}>{item.name}</div>
                         <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.why}>{item.why}</div>
@@ -1326,7 +1326,7 @@ const [menuOpen, setMenuOpen] = useState(false)
               <button
                 aria-label='更多镇务操作'
                 title='更多镇务操作'
-                style={{ height: 'auto', minHeight: '40px', padding: '8px 16px', fontSize: '16px', borderRadius: '12px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+                style={{ height: 'auto', minHeight: '40px', padding: '8px 16px', fontSize: '16px', borderRadius: '12px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
                 onClick={(e) => openTownMenu(e.currentTarget)}
               ><UiIcon name="more-horizontal" size={16} /></button>
             </div>

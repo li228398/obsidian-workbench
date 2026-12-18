@@ -66,7 +66,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      backgroundColor: 'var(--background-secondary)',
+      backgroundColor: 'var(--wb-c-surface)',
       minWidth: isMobile ? '100%' : '320px',
       maxWidth: isMobile ? '100%' : '500px',
       flex: 1,
@@ -79,7 +79,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: 'var(--background-primary)',
+        backgroundColor: 'var(--wb-c-paper)',
         boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -155,7 +155,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
                     title={fullTitle}
                     aria-label={fullTitle}
                     onClick={() => { onNavigate(ref.filePath, ref.lineNumber, undefined, selectedBlock!.id); if (isMobile) onClearSelection() }}
-                    style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '12px', backgroundColor: 'var(--background-primary)', border: 'none', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}
+                    style={{ width: '100%', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '12px', backgroundColor: 'var(--wb-c-paper)', border: 'none', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}
                   >
                     <div style={{ width: '28px', height: '28px', flexShrink: 0, borderRadius: '8px', backgroundColor: '#5fa88a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '12px', fontWeight: 600 }}>{index + 1}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -182,7 +182,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
               })}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '30px', backgroundColor: 'var(--background-primary)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ textAlign: 'center', padding: '30px', backgroundColor: 'var(--wb-c-paper)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
               <div style={{ marginBottom: '8px', display: 'inline-flex', color: 'var(--text-muted)' }}><UiIcon name="link" size={26} /></div>
               <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>暂无引用</div>
             </div>
@@ -201,7 +201,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
                   const b = blocks.find(x => x.id === id)
                   if (!b) return null
                   return (
-                    <div key={id} onClick={() => onSelectBlock(b)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: '6px', backgroundColor: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)' }}>
+                    <div key={id} onClick={() => onSelectBlock(b)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: '6px', backgroundColor: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)' }}>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{String(b.title ?? '') || String(b.content || '').substring(0, 24) || '未命名'}{String(b.content || '').length > 24 && '…'}</div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '1px' }}><span style={{ color: getHeatColor(blockHeat[b.id] || 0), fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 2 }}><UiIcon name="flame" size={10} /> {blockHeat[b.id] || 0}</span> · {(b.tags || []).length > 0 ? '#' + (b.tags || []).slice(0, 2).join(' #') : '无标签'}</div>
                     </div>
@@ -227,7 +227,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
               <button className="hb-ref-empty-action" onClick={() => handleCopy(selectedBlock.id)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><UiIcon name="clipboard-list" size={12} /> 复制本块 ID</button>
             </div>
           ) : (
-            <div style={{ padding: '14px', backgroundColor: 'var(--background-primary)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ padding: '14px', backgroundColor: 'var(--wb-c-paper)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
                 <span style={{ fontSize: '12px', padding: '6px 14px', borderRadius: '14px', background: '#5fa88a', color: 'white', fontWeight: 600, maxWidth: '90%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={String(selectedBlock.title ?? '') || String(selectedBlock.content || '').substring(0, 40)}>
                   {String(selectedBlock.title ?? '') || String(selectedBlock.content || '').substring(0, 20) || '未命名'}{String(selectedBlock.content || '').length > 20 && '…'}
@@ -245,7 +245,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
           <div style={{ fontSize: '11px', color: 'var(--text-faint)', marginBottom: '10px', lineHeight: 1.5 }}>
             看这个块「活得怎么样」：改得多不多、存在多久、有没有块引用它。
           </div>
-          <div style={{ padding: '14px', backgroundColor: 'var(--background-primary)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
+          <div style={{ padding: '14px', backgroundColor: 'var(--wb-c-paper)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>变异率</div>
@@ -272,7 +272,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
             <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--background-modifier-border)' }}>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>后代（被引用）</span>
-                <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '8px', backgroundColor: 'var(--background-secondary)', color: 'var(--text-muted)' }}>{descendants.length}</span>
+                <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '8px', backgroundColor: 'var(--wb-c-surface)', color: 'var(--text-muted)' }}>{descendants.length}</span>
               </div>
               {descendants.length === 0 ? (
                 <div style={{ fontSize: '11px', color: 'var(--text-faint)', lineHeight: 1.6 }}>
@@ -281,7 +281,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '180px', overflowY: 'auto' }}>
                   {descendants.map(d => (
-                    <div key={d.id} onClick={() => onSelectBlock(d)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: '6px', backgroundColor: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)' }}>
+                    <div key={d.id} onClick={() => onSelectBlock(d)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: '6px', backgroundColor: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)' }}>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-normal)', marginBottom: '2px' }}>{String(d.title ?? '') || String(d.content || '').substring(0, 24) || '未命名'}{String(d.content || '').length > 24 && '…'}</div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'flex', gap: '8px' }}>
                         <span>相似度 {(Math.round(calculateGeneticSimilarity(selectedBlock, d.id) * 100))}%</span>
@@ -308,7 +308,7 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {similarBlocks.map(({ block, score }) => (
-                <div key={block.id} onClick={() => onSelectBlock(block)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: '6px', backgroundColor: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)' }}>
+                <div key={block.id} onClick={() => onSelectBlock(block)} style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: '6px', backgroundColor: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{String(block.title ?? '') || String(block.content || '').substring(0, 24) || '未命名'}{String(block.content || '').length > 24 && '…'}</div>
                     <span style={{ fontSize: '11px', color: '#c79a3a', marginLeft: '8px', whiteSpace: 'nowrap' }}>相似 {Math.round(score * 100)}%</span>

@@ -179,7 +179,7 @@ function AddBlockModalContent({
             padding: '10px 12px',
             borderRadius: '8px',
             border: '1px solid var(--background-modifier-border)',
-            backgroundColor: 'var(--background-secondary)',
+            backgroundColor: 'var(--wb-c-surface)',
             color: 'var(--text-normal)',
             fontSize: '14px',
             outline: 'none',
@@ -248,7 +248,7 @@ function AddBlockModalContent({
             padding: '10px 12px',
             borderRadius: '8px',
             border: '1px solid var(--background-modifier-border)',
-            backgroundColor: 'var(--background-secondary)',
+            backgroundColor: 'var(--wb-c-surface)',
             color: 'var(--text-normal)',
             fontSize: '14px',
             outline: 'none',
@@ -290,7 +290,7 @@ function AddBlockModalContent({
       {/* 分隔线 */}
       <div style={{
         height: '1px',
-        backgroundColor: 'var(--background-modifier-border)',
+        backgroundColor: 'var(--wb-c-line)',
         marginBottom: '16px'
       }} />
 
@@ -352,7 +352,7 @@ function AddBlockModalContent({
             padding: '8px 16px',
             borderRadius: '8px',
             border: 'none',
-            backgroundColor: content.trim() && !submitting ? 'var(--color-accent)' : 'var(--background-modifier-border)',
+            backgroundColor: content.trim() && !submitting ? 'var(--color-accent)' : 'var(--wb-c-line)',
             color: content.trim() && !submitting ? 'white' : 'var(--text-muted)',
             fontSize: '14px',
             cursor: content.trim() && !submitting ? 'pointer' : 'not-allowed',

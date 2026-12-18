@@ -85,7 +85,7 @@ export function ThemeListPanel({
       <div style={{
         margin: isMobile ? '16px' : '20px',
         padding: '20px',
-        backgroundColor: 'var(--background-secondary)',
+        backgroundColor: 'var(--wb-c-surface)',
         borderRadius: '12px',
         border: '1px solid var(--background-modifier-border)'
       }}>
@@ -113,7 +113,7 @@ export function ThemeListPanel({
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  backgroundColor: isActive ? 'var(--color-accent)' : isCompleted ? 'var(--color-accent-hover)' : 'var(--background-modifier-border)',
+                  backgroundColor: isActive ? 'var(--color-accent)' : isCompleted ? 'var(--color-accent-hover)' : 'var(--wb-c-line)',
                   color: isActive || isCompleted ? 'white' : 'var(--text-muted)',
                   display: 'flex',
                   alignItems: 'center',
@@ -135,7 +135,7 @@ export function ThemeListPanel({
                   <div style={{
                     width: '40px',
                     height: '2px',
-                    backgroundColor: isCompleted ? 'var(--color-accent)' : 'var(--background-modifier-border)',
+                    backgroundColor: isCompleted ? 'var(--color-accent)' : 'var(--wb-c-line)',
                     margin: '0 8px'
                   }} />
                 )}
@@ -187,7 +187,7 @@ export function ThemeListPanel({
                       padding: '12px 14px',
                       borderRadius: '8px',
                       border: (createError || nameIssue) ? '1px solid var(--color-red)' : '1px solid var(--background-modifier-border)',
-                      backgroundColor: 'var(--background-primary)',
+                      backgroundColor: 'var(--wb-c-paper)',
                       color: 'var(--text-normal)',
                       fontSize: '14px',
                       outline: 'none',
@@ -435,7 +435,7 @@ export function ThemeListPanel({
       zIndex: 9999
     }}>
       <div style={{
-        backgroundColor: 'var(--background-primary)',
+        backgroundColor: 'var(--wb-c-paper)',
         borderRadius: isMobile ? '16px' : '0',
         padding: 0,
         width: isMobile ? '95%' : '800px',
@@ -455,7 +455,7 @@ export function ThemeListPanel({
           borderBottom: '1px solid var(--background-modifier-border)',
           position: 'sticky',
           top: 0,
-          backgroundColor: 'var(--background-primary)',
+          backgroundColor: 'var(--wb-c-paper)',
           zIndex: 10
         }}>
           <div style={{
@@ -500,7 +500,7 @@ export function ThemeListPanel({
               style={{
                 padding: '8px',
                 borderRadius: '6px',
-                backgroundColor: 'var(--background-secondary)',
+                backgroundColor: 'var(--wb-c-surface)',
                 color: 'var(--text-muted)',
                 border: 'none',
                 cursor: 'pointer',

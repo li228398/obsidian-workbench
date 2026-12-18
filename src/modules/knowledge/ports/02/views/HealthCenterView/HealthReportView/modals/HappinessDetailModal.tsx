@@ -38,7 +38,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
   return (
     <BaseModal onClose={onClose} title="小镇情绪" icon="heart" maxWidth={420}>
       <div style={{
-        background: 'var(--background-primary)',
+        background: 'var(--wb-c-paper)',
         backgroundImage: paperNoise,
         backgroundRepeat: 'repeat',
         borderRadius: 20,
@@ -49,7 +49,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
         <div style={{ position: 'absolute', top: -15, right: -15, color: colors.softOrange.text }}><UiIcon name="home" size={18} /></div>
 
         {/* 批次3：合并成一张卡 —— 上半讲居民此刻状态，下半讲档案质量 */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: 12, padding: '12px', background: 'var(--background-secondary)', borderRadius: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: 12, padding: '12px', background: 'var(--wb-c-surface)', borderRadius: 12 }}>
           <span style={{ display: 'inline-flex', color: cache.overallHealth >= 80 ? colors.healthy.text : cache.overallHealth >= 60 ? colors.honeyYellow.text : colors.danger.text }}><UiIcon name={cache.overallHealth >= 80 ? 'smile' : cache.overallHealth >= 60 ? 'meh' : 'frown'} size={28} /></span>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>居民此刻状态 · 心情值</div>
@@ -58,12 +58,12 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>下面是档案质量 →</span>
         </div>
         {/* 批次 2：一句话说清它和心情值的差别 */}
-        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 12, padding: '8px 10px', background: 'var(--background-secondary)', borderRadius: 10 }}>
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 12, padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: 10 }}>
           心情值看的是<b>居民此刻的状态</b>，幸福指数看的是<b>档案质量与你照料得怎么样</b>。两者会一起变好，但不该混成一个数。
         </div>
 
         <div style={{
-          background: 'var(--background-secondary)',
+          background: 'var(--wb-c-surface)',
           backgroundImage: paperNoise,
           backgroundRepeat: 'repeat',
           borderRadius: 16,
@@ -84,7 +84,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
             {indicators.map((item, index) => (
               <div key={index} style={{
-                background: 'var(--background-secondary)', backgroundImage: paperNoise, backgroundRepeat: 'repeat',
+                background: 'var(--wb-c-surface)', backgroundImage: paperNoise, backgroundRepeat: 'repeat',
                 borderRadius: 12, padding: 12,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
@@ -95,7 +95,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
                   <span style={{ fontSize: 11, color: colors.textMuted }}>权重 {item.weight}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ flex: 1, height: 8, background: 'var(--background-modifier-border)', borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ flex: 1, height: 8, background: 'var(--wb-c-line)', borderRadius: 4, overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: `${Math.min(item.value, 100)}%`, background: item.color, borderRadius: 4, transition: 'width 0.5s ease' }} />
                   </div>
                   <span style={{ fontSize: 14, fontWeight: 'bold', color: item.color, minWidth: '36px', textAlign: 'right' }}>{item.value}%</span>
@@ -106,7 +106,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
         </details>
 
         <div style={{
-          background: 'var(--background-secondary)', backgroundImage: paperNoise, backgroundRepeat: 'repeat',
+          background: 'var(--wb-c-surface)', backgroundImage: paperNoise, backgroundRepeat: 'repeat',
           borderRadius: 12, padding: 12, borderLeft: `4px solid ${colors.softPurple.text}`,
         }}>
           <div style={{ fontSize: 13, fontWeight: 'bold', color: colors.softPurple.text, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}><UiIcon name="lightbulb" size={13} /> 提升幸福指数建议</div>

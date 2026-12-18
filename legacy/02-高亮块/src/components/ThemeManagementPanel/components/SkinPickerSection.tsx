@@ -24,13 +24,13 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
         <button onClick={() => setCategory(null)} style={{
           padding: '4px 10px', borderRadius: '4px',
-          backgroundColor: category === null ? 'var(--color-accent)' : 'var(--background-primary)',
+          backgroundColor: category === null ? 'var(--color-accent)' : 'var(--wb-c-paper)',
           color: category === null ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
         }}>全部</button>
         {SKIN_FAMILY_ORDER.map(family => (
           <button key={family} onClick={() => setCategory(family)} style={{
             padding: '4px 10px', borderRadius: '4px',
-            backgroundColor: category === family ? 'var(--color-accent)' : 'var(--background-primary)',
+            backgroundColor: category === family ? 'var(--color-accent)' : 'var(--wb-c-paper)',
             color: category === family ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
           }}>{SKIN_FAMILY_LABELS[family].split(' · ')[0]}</button>
         ))}
@@ -44,8 +44,8 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
         {showFollowGlobal && (
         <button onClick={() => setValue(null)} style={{
           padding: '10px', borderRadius: '8px',
-          backgroundColor: value == null ? 'var(--background-modifier-hover)' : 'var(--background-primary)',
-          border: `2px solid ${value == null ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+          backgroundColor: value == null ? 'var(--background-modifier-hover)' : 'var(--wb-c-paper)',
+          border: `2px solid ${value == null ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
           cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s ease'
         }}>
           <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>跟随全局</div>
@@ -55,8 +55,8 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
         {/* 默认（原生样式）：显式强制原生，不受全局设置影响 */}
         <button onClick={() => setValue(DEFAULT_SKIN_ID)} style={{
           padding: '10px', borderRadius: '8px',
-          backgroundColor: value === DEFAULT_SKIN_ID ? 'var(--background-modifier-hover)' : 'var(--background-primary)',
-          border: `2px solid ${value === DEFAULT_SKIN_ID ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+          backgroundColor: value === DEFAULT_SKIN_ID ? 'var(--background-modifier-hover)' : 'var(--wb-c-paper)',
+          border: `2px solid ${value === DEFAULT_SKIN_ID ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
           cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s ease'
         }}>
           <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>默认（原生）</div>
@@ -68,7 +68,7 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
             <button key={skin.id} title={skin.desc} onClick={() => setValue(skin.id)} style={{
               padding: '10px', borderRadius: '8px', background: skin.bg,
               boxShadow: isSelected ? skin.shadow : 'none',
-              border: `2px solid ${isSelected ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+              border: `2px solid ${isSelected ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
               cursor: 'pointer', textAlign: 'left', overflow: 'hidden', transition: 'all 0.2s ease'
             }}>
               <div style={{ fontWeight: 500, fontSize: '13px', color: skin.text, marginBottom: '2px' }}>{skin.name}</div>

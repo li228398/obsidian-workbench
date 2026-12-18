@@ -290,7 +290,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
       onClick={() => setSelectedItem(selectedItem === item.name ? null : item.name)}
       style={{
         padding: '10px 12px',
-        background: 'var(--background-secondary)',
+        background: 'var(--wb-c-surface)',
         borderRadius: '8px',
         cursor: 'pointer',
         transition: 'all 0.15s',
@@ -338,7 +338,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
             {Object.entries(item.monthlyData).slice(-6).map(([month, count]) => (
               <span key={month} style={{
                 padding: '2px 6px',
-                background: 'var(--background-modifier-border)',
+                background: 'var(--wb-c-line)',
                 borderRadius: '4px',
                 fontSize: '10px'
               }}>
@@ -362,7 +362,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
         <div style={{ 
           padding: '32px', 
           textAlign: 'center', 
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '12px'
         }}>
@@ -386,7 +386,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
             fontSize: '12px',
             borderRadius: '6px',
             border: 'none',
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             color: 'var(--text-normal)',
             cursor: 'pointer'
           }}
@@ -398,7 +398,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
       {/* 默认折叠状态 - 快照 */}
       {!isExpanded && (
         <div style={{ 
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '12px',
           padding: '16px'
@@ -467,7 +467,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
       {/* 展开状态 - 完整列表 */}
       {isExpanded && (
         <div style={{ 
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '12px',
           padding: '16px'
@@ -482,7 +482,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
                   fontSize: '12px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: activeTab === 'theme' ? 'var(--interactive-accent)' : 'var(--background-secondary)',
+                  background: activeTab === 'theme' ? 'var(--interactive-accent)' : 'var(--wb-c-surface)',
                   color: activeTab === 'theme' ? 'white' : 'var(--text-normal)',
                   cursor: 'pointer'
                 }}
@@ -496,7 +496,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
                   fontSize: '12px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: activeTab === 'tag' ? 'var(--interactive-accent)' : 'var(--background-secondary)',
+                  background: activeTab === 'tag' ? 'var(--interactive-accent)' : 'var(--wb-c-surface)',
                   color: activeTab === 'tag' ? 'white' : 'var(--text-normal)',
                   cursor: 'pointer'
                 }}
@@ -514,7 +514,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
                   fontSize: '12px',
                   borderRadius: '6px',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-secondary)',
+                  background: 'var(--wb-c-surface)',
                   color: 'var(--text-normal)',
                   cursor: 'pointer'
                 }}
@@ -533,7 +533,7 @@ export function LifecycleAnalysis({ blocks, themes = [], tagColors = {}, isMobil
                   fontSize: '12px',
                   borderRadius: '6px',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-secondary)',
+                  background: 'var(--wb-c-surface)',
                   color: 'var(--text-normal)',
                   cursor: 'pointer'
                 }}

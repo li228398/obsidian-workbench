@@ -55,7 +55,7 @@ export const KnowledgeEarthquakeCard = React.memo(function KnowledgeEarthquakeCa
   const hasQuakes = analysis.mainQuakes.length > 0
 
   const cardStyle: React.CSSProperties = {
-    background: 'var(--background-primary)',
+    background: 'var(--wb-c-paper)',
     border: '1px solid var(--background-modifier-border)',
     borderRadius: '16px',
     padding: '20px',
@@ -79,7 +79,7 @@ export const KnowledgeEarthquakeCard = React.memo(function KnowledgeEarthquakeCa
             padding: '4px 10px', borderRadius: '999px'
           }}>主震 {analysis.totalMain} · 余震 {analysis.totalAfter}</span>
         ) : (
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', background: 'var(--background-secondary)', padding: '4px 10px', borderRadius: '999px' }}>地壳平静</span>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)', background: 'var(--wb-c-surface)', padding: '4px 10px', borderRadius: '999px' }}>地壳平静</span>
         )}
       </div>
 
@@ -104,7 +104,7 @@ export const KnowledgeEarthquakeCard = React.memo(function KnowledgeEarthquakeCa
                 <div key={q.theme} style={{ borderRadius: '10px', overflow: 'hidden', border: `1px solid ${getMagnitudeColor(q.magnitude)}33` }}>
                   <div
                     onClick={() => setExpanded(prev => ({ ...prev, [q.theme]: !prev[q.theme] }))}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'var(--background-secondary)', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'var(--wb-c-surface)', cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ fontSize: '18px' }}>🌋</span>
@@ -124,9 +124,9 @@ export const KnowledgeEarthquakeCard = React.memo(function KnowledgeEarthquakeCa
                     </div>
                   </div>
                   {open && as.length > 0 && (
-                    <div style={{ padding: '4px 12px 10px 40px', display: 'flex', flexDirection: 'column', gap: '6px', background: 'var(--background-primary)' }}>
+                    <div style={{ padding: '4px 12px 10px 40px', display: 'flex', flexDirection: 'column', gap: '6px', background: 'var(--wb-c-paper)' }}>
                       {as.map(a => (
-                        <div key={a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: 'var(--background-secondary)', borderRadius: '8px', borderLeft: `3px solid ${getMagnitudeColor(a.magnitude)}` }}>
+                        <div key={a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: '8px', borderLeft: `3px solid ${getMagnitudeColor(a.magnitude)}` }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{ fontSize: '14px' }}>💧</span>
                             <div>
@@ -147,7 +147,7 @@ export const KnowledgeEarthquakeCard = React.memo(function KnowledgeEarthquakeCa
             })}
           </div>
 
-          <div style={{ marginTop: '14px', padding: '12px', background: 'var(--background-secondary)', borderRadius: '8px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          <div style={{ marginTop: '14px', padding: '12px', background: 'var(--wb-c-surface)', borderRadius: '8px', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
             <div style={{ fontWeight: 600, color: 'var(--text-normal)', marginBottom: '6px' }}>📝 说明</div>
             当某主题在 72 小时内的创作量显著高于平均水平时触发<b style={{ color: 'var(--text-normal)' }}>主震</b>；主震后同一主题持续产生的相关高亮块记为<b style={{ color: 'var(--text-normal)' }}>余震</b>，反映该知识脉络的后续涟漪。震级越高代表偏离均值的活跃度越强。
           </div>
@@ -159,7 +159,7 @@ export const KnowledgeEarthquakeCard = React.memo(function KnowledgeEarthquakeCa
 
 function StatCard({ value, label, color }: { value: string; label: string; color?: string }) {
   return (
-    <div style={{ padding: '12px 10px', background: 'var(--background-secondary)', borderRadius: '10px', textAlign: 'center' }}>
+    <div style={{ padding: '12px 10px', background: 'var(--wb-c-surface)', borderRadius: '10px', textAlign: 'center' }}>
       <div style={{ fontSize: '22px', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: color || 'var(--text-normal)', lineHeight: 1.1 }}>{value}</div>
       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>{label}</div>
     </div>

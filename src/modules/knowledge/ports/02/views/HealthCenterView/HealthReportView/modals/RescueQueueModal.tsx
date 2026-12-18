@@ -89,7 +89,7 @@ const chipBtn = (active = false): React.CSSProperties => ({
   fontSize: '11px',
   borderRadius: '8px',
   cursor: 'pointer',
-  background: active ? 'var(--hb-rococo-warn-bg)' : 'var(--background-secondary)',
+  background: active ? 'var(--hb-rococo-warn-bg)' : 'var(--wb-c-surface)',
   border: '1px solid var(--background-modifier-border)',
   color: active ? 'var(--hb-rococo-warn)' : 'var(--text-normal)',
 })
@@ -370,7 +370,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
           <span style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
             第 {idx + 1} 位 / 共 {total} 位
           </span>
-          <div style={{ flex: '1 1 120px', height: '4px', borderRadius: '2px', background: 'var(--background-modifier-border)', overflow: 'hidden' }}>
+          <div style={{ flex: '1 1 120px', height: '4px', borderRadius: '2px', background: 'var(--wb-c-line)', overflow: 'hidden' }}>
             <div style={{ width: pct + '%', height: '100%', background: 'var(--hb-rococo-warn, var(--interactive-accent))', transition: 'width .18s' }} />
           </div>
           <button style={{ ...ghostBtn, minHeight: 36, padding: '4px 12px', fontSize: '11px' }} onClick={onSkip}>
@@ -379,7 +379,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
           <button
             aria-label='关闭'
             onClick={onClose}
-            style={{ width: 36, height: 36, background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '9px', cursor: 'pointer', color: 'var(--text-muted)' }}
+            style={{ width: 36, height: 36, background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '9px', cursor: 'pointer', color: 'var(--text-muted)' }}
           ><UiIcon name="x" size={15} /></button>
         </div>
 
@@ -397,7 +397,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
             border: '1px solid var(--background-modifier-border)',
             borderLeft: '3px solid ' + (current.isCritical ? 'var(--hb-rococo-danger, var(--text-error))' : 'var(--hb-rococo-warn, var(--interactive-accent))'),
             borderRadius: '12px',
-            background: 'var(--background-primary)',
+            background: 'var(--wb-c-paper)',
             padding: '14px 16px',
             display: 'flex',
             flexDirection: 'column',
@@ -409,7 +409,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
             <div
               style={{
                 width: 34, height: 34, minWidth: 34, borderRadius: '50%',
-                background: 'var(--background-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'var(--wb-c-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: '15px', color: 'var(--text-muted)',
               }}
             >{current.isCritical ? '急' : '居'}</div>
@@ -513,7 +513,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
 
           {/* 候选展开区 */}
           {moreFor === 'tag' && (
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: 'var(--background-secondary)', borderRadius: '8px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: '8px' }}>
               {tagSuggest.slice(1).map(([t, n]) => (
                 <button key={t} style={chipBtn()} disabled={busy} onClick={() => onAddTag(t)}>#{t} <span style={{ opacity: 0.6 }}>{n}</span></button>
               ))}
@@ -521,7 +521,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
                 value={customTag}
                 onChange={e => setCustomTag(e.target.value)}
                 placeholder='自定义标签'
-                style={{ minHeight: 32, fontSize: '16px', padding: '4px 8px', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', width: '120px' }}
+                style={{ minHeight: 32, fontSize: '16px', padding: '4px 8px', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', width: '120px' }}
               />
               <button
                 style={chipBtn(true)}
@@ -532,7 +532,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
           )}
 
           {moreFor === 'theme' && (
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: 'var(--background-secondary)', borderRadius: '8px', maxHeight: '132px', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: '8px', maxHeight: '132px', overflowY: 'auto' }}>
               {themeSuggest.slice(1).map(([name, n]) => (
                 <button key={name} style={chipBtn()} disabled={busy} onClick={() => onSetTheme(name)}>{name} <span style={{ opacity: 0.6 }}>{n}</span></button>
               ))}
@@ -540,7 +540,7 @@ export const RescueQueueModal: React.FC<Props> = ({ residents, plugin, onBack, o
                 value={customTheme}
                 onChange={e => setCustomTheme(e.target.value)}
                 placeholder='新社区名'
-                style={{ minHeight: 32, fontSize: '16px', padding: '4px 8px', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', width: '120px' }}
+                style={{ minHeight: 32, fontSize: '16px', padding: '4px 8px', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', width: '120px' }}
               />
               <button
                 style={chipBtn(true)}

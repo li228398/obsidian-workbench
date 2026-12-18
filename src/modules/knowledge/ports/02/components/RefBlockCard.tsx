@@ -238,7 +238,7 @@ export function RefBlockCard({
               width: '85%',
               margin: '0 auto 12px auto',
               height: '1px',
-              backgroundColor: 'var(--background-modifier-border)',
+              backgroundColor: 'var(--wb-c-line)',
             }}
           />
         )}

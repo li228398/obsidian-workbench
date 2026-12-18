@@ -366,7 +366,7 @@ export class SyncRefsView extends ItemView {
 		bgRing.setAttribute("cy", "20");
 		bgRing.setAttribute("r", String(radius));
 		bgRing.setAttribute("fill", "none");
-		bgRing.setAttribute("stroke", "var(--background-modifier-border)");
+		bgRing.setAttribute("stroke", "var(--wb-c-line)");
 		bgRing.setAttribute("stroke-width", "6");
 		donut.appendChild(bgRing);
 		const fgRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");

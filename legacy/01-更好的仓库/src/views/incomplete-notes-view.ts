@@ -554,9 +554,9 @@ export class IncompleteNotesView extends ItemView {
 								? "var(--background-modifier-hover)"
 								: opts.active
 									? "color-mix(in srgb, var(--interactive-accent) 16%, var(--background-secondary))"
-									: "var(--background-secondary)",
+									: "var(--wb-c-surface)",
 							border: `1px solid ${
-								opts.active ? "var(--interactive-accent)" : "var(--background-modifier-border)"
+								opts.active ? "var(--interactive-accent)" : "var(--wb-c-line)"
 							}`,
 						});
 					paint(false);
@@ -858,7 +858,7 @@ export class IncompleteNotesView extends ItemView {
 		lay(head, { display: "flex", alignItems: "center", gap: "7px", padding: "6px 9px", minWidth: "0" });
 		vis(head, {
 			borderRadius: "8px", cursor: "pointer",
-			background: "var(--background-secondary)",
+			background: "var(--wb-c-surface)",
 			border: "1px solid var(--background-modifier-border)",
 		});
 
@@ -979,13 +979,13 @@ export class IncompleteNotesView extends ItemView {
 		});
 		vis(row, {
 			borderRadius: "8px",
-			background: "var(--background-secondary)",
+			background: "var(--wb-c-surface)",
 			border: "1px solid var(--background-modifier-border)",
 			cursor: "pointer",
 		});
 		if (s.excluded || s.ignored) vis(row, { opacity: "0.62" });
 		row.addEventListener("mouseenter", () => vis(row, { background: "var(--background-modifier-hover)" }));
-		row.addEventListener("mouseleave", () => vis(row, { background: "var(--background-secondary)" }));
+		row.addEventListener("mouseleave", () => vis(row, { background: "var(--wb-c-surface)" }));
 		row.addEventListener("click", (e) => {
 			// 拖拽结束后浏览器还会补发一个 click，别把它当成"打开笔记"
 			if (Date.now() - this.dragEndedAt < 300) return;
@@ -1043,7 +1043,7 @@ export class IncompleteNotesView extends ItemView {
 			lay(l2, { display: "flex", alignItems: "center", gap: "8px", minWidth: "0" });
 			const barBg = l2.createDiv();
 			lay(barBg, { flex: "1 1 auto", minWidth: "0", height: "6px" });
-			vis(barBg, { borderRadius: "999px", overflow: "hidden", background: "var(--background-modifier-border)" });
+			vis(barBg, { borderRadius: "999px", overflow: "hidden", background: "var(--wb-c-line)" });
 			const bar = barBg.createDiv();
 			const pct = Math.min(1, s.words / Math.max(1, target));
 			lay(bar, { height: "100%", width: `${Math.round(pct * 100)}%` });
@@ -1345,7 +1345,7 @@ class ExcludePickerModal extends ModalShell {
 		lay(chip, { display: "inline-flex", alignItems: "center", gap: "4px" });
 		vis(chip, {
 			fontSize: "12px", color: "var(--text-normal)", padding: "2px 8px", borderRadius: "999px",
-			background: "var(--background-secondary)", border: "1px solid var(--background-modifier-border)",
+			background: "var(--wb-c-surface)", border: "1px solid var(--background-modifier-border)",
 		});
 		const txt = chip.createSpan();
 		txt.textContent = kind === "tag" ? "#" + label : label;

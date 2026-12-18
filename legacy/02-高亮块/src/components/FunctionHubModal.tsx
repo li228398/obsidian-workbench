@@ -284,14 +284,14 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
 
   const wrap: React.CSSProperties = {
     display: 'flex', flexDirection: 'column', maxHeight: '82vh', color: 'var(--text-normal)',
-    background: 'var(--background-primary)', fontFamily: 'var(--font-interface)',
+    background: 'var(--wb-c-paper)', fontFamily: 'var(--font-interface)',
   }
   const head: React.CSSProperties = {
     display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px',
     borderBottom: '1px solid var(--background-modifier-border)',
   }
   const chip: React.CSSProperties = {
-    border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)',
+    border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)',
     borderRadius: 999, padding: '4px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap',
   }
   const miniBtn: React.CSSProperties = {
@@ -317,7 +317,7 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
         ].map(([k, v]) => (
           <div key={k as string} style={{
             flex: '1 1 90px', minWidth: 90, padding: '8px 10px', borderRadius: 8,
-            background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)',
+            background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)',
           }}>
             <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.1 }}>{v as number}</div>
             <div style={{ fontSize: 11, opacity: 0.65 }}>{k as string}</div>
@@ -377,7 +377,7 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
             key={String(e.timestamp) + e.message}
             style={{
               display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 2px 4px',
-              padding: '5px 8px', borderRadius: 6, background: 'var(--background-secondary)',
+              padding: '5px 8px', borderRadius: 6, background: 'var(--wb-c-surface)',
             }}
           >
             <span style={{ flexShrink: 0, fontSize: 11, lineHeight: 1.5 }}>{LOG_ICON[e.level] ?? 'ℹ️'}</span>
@@ -395,7 +395,7 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
   )
 
   return (
-    <div style={{ ...wrap, background: 'var(--background-primary)' }}>
+    <div style={{ ...wrap, background: 'var(--wb-c-paper)' }}>
       {/* 功能中心不在知识田野容器内，拿不到庄园底纹，这里显式补回背景 */}
       <div style={head}>
         <span style={{ fontSize: 16, fontWeight: 700 }}>高亮块：功能导航</span>
@@ -413,7 +413,7 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
           style={{
             width: '100%', boxSizing: 'border-box', padding: '7px 10px', fontSize: 13,
             borderRadius: 8, border: '1px solid var(--background-modifier-border)',
-            background: 'var(--background-secondary)', color: 'var(--text-normal)',
+            background: 'var(--wb-c-surface)', color: 'var(--text-normal)',
           }}
         />
       </div>
@@ -426,9 +426,9 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
             onClick={() => setTab(t)}
             style={{
               ...chip,
-              background: tab === t ? 'var(--interactive-accent)' : 'var(--background-secondary)',
+              background: tab === t ? 'var(--interactive-accent)' : 'var(--wb-c-surface)',
               color: tab === t ? 'var(--text-on-accent)' : 'var(--text-normal)',
-              borderColor: tab === t ? 'var(--interactive-accent)' : 'var(--background-modifier-border)',
+              borderColor: tab === t ? 'var(--interactive-accent)' : 'var(--wb-c-line)',
             }}
           >
             {t}
@@ -520,7 +520,7 @@ function Row({
           <span
             style={{
               fontSize: 11, padding: '1px 6px', borderRadius: 999, whiteSpace: 'nowrap',
-              border: `1px solid ${badge === '已开' ? 'var(--interactive-accent)' : 'var(--background-modifier-border)'}`,
+              border: `1px solid ${badge === '已开' ? 'var(--interactive-accent)' : 'var(--wb-c-line)'}`,
               color: badge === '已开' ? 'var(--interactive-accent)' : 'var(--text-muted)',
             }}
           >{badge}</span>

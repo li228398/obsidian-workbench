@@ -11,8 +11,8 @@ import { KIND_LABEL, KIND_COLOR } from './kindMeta'
 const ACCENT = 'var(--interactive-accent)'
 const MUTED = 'var(--text-muted)'
 const FAINT = 'var(--text-faint)'
-const BORDER = 'var(--background-modifier-border)'
-const SECONDARY = 'var(--background-secondary)'
+const BORDER = 'var(--wb-c-line)'
+const SECONDARY = 'var(--wb-c-surface)'
 
 function fmtKey(d: Date): string {
   const y = d.getFullYear()
@@ -193,7 +193,7 @@ export function CorridorGrowth({
           style={{ pointerEvents: 'none' }}
         />
         {series.map((s, i) => (
-          <circle key={i} cx={x(i)} cy={y(s.cumCollect)} r={i === n - 1 ? 3.5 : 2} fill={ACCENT} stroke="var(--background-primary)" strokeWidth={1} style={{ pointerEvents: 'none' }} />
+          <circle key={i} cx={x(i)} cy={y(s.cumCollect)} r={i === n - 1 ? 3.5 : 2} fill={ACCENT} stroke="var(--wb-c-paper)" strokeWidth={1} style={{ pointerEvents: 'none' }} />
         ))}
         <text x={padL} y={baseY + 18} fontSize="10" fill={FAINT}>
           {firstDate}

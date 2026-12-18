@@ -22,7 +22,7 @@ function RandomCardPanel(p: {
   discardBlock: (id: string) => void
 }) {
   return (
-    <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)' }}>
+    <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)' }}>
       <div className="fm-subhead" style={{ marginTop: 0 }}>{p.title}</div>
       {p.card ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -191,7 +191,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
       <div className="fm-insight fm-insight--solar"><span className="fm-insight-ico"><UiIcon name="calendar-days" size={15} /></span><span className="fm-insight-txt">当前节气 <b>{solarTermNow}</b> · 本季已过 {solarDate.passedDays} 天，距「{solarDate.nextName}」还有 {Math.max(0, solarDate.totalDays - solarDate.passedDays)} 天{solarInsight ? ' · ' + solarInsight : ''}</span></div>
       {weeklyTip && <div className="fm-weekly-tip">{weeklyTip}</div>}
       {trendForecast && (
-        <div style={{ padding: '9px 12px', borderRadius: '10px', marginBottom: '10px', fontSize: '12px', lineHeight: 1.5, border: '1px solid ' + (trendForecast.status === 'down' ? 'rgba(250,204,21,0.6)' : trendForecast.status === 'up' ? 'color-mix(in srgb, var(--text-success) 50%, transparent)' : 'var(--background-modifier-border)'), background: trendForecast.status === 'down' ? 'rgba(250,204,21,0.14)' : trendForecast.status === 'up' ? 'color-mix(in srgb, var(--text-success) 12%, transparent)' : 'var(--background-secondary)' }}>
+        <div style={{ padding: '9px 12px', borderRadius: '10px', marginBottom: '10px', fontSize: '12px', lineHeight: 1.5, border: '1px solid ' + (trendForecast.status === 'down' ? 'rgba(250,204,21,0.6)' : trendForecast.status === 'up' ? 'color-mix(in srgb, var(--text-success) 50%, transparent)' : 'var(--wb-c-line)'), background: trendForecast.status === 'down' ? 'rgba(250,204,21,0.14)' : trendForecast.status === 'up' ? 'color-mix(in srgb, var(--text-success) 12%, transparent)' : 'var(--wb-c-surface)' }}>
           <span style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="bar-chart-3" size={12} /> 趋势预测</span>（基于近 3 个月线性回归） · {trendWarning}
           <span style={{ opacity: 0.75, marginLeft: '6px' }}>· 预测字数约 {trendForecast.predWords.toLocaleString()} 字</span>
         </div>
@@ -212,7 +212,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
         </div>
         {solarOpen && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
-            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)' }}>
+            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)' }}>
               <div className="fm-subhead" style={{ marginTop: 0 }}><UiIcon name="calendar-days" size={12} /> 节气日程统筹（轻量 · 不接系统日历）</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
                 {upcomingTerms.map((u: any) => (
@@ -224,7 +224,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
                 ))}
               </div>
             </div>
-            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)' }}>
+            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)' }}>
               <div className="fm-subhead" style={{ marginTop: 0 }}><UiIcon name="trending-up" size={12} /> 产出复盘（回顾过去 · 近 7 / 30 天）</div>
               <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '12px', marginBottom: '6px' }}>
                 <span>近 7 天新增 <b>{prodTotals.last7}</b> 张</span>
@@ -272,7 +272,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
                 )}
               </div>
             </div>
-            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)' }}>
+            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)' }}>
               <div className="fm-subhead" style={{ marginTop: 0 }}><UiIcon name="compass" size={12} /> 策略与行动建议（规划未来 · 直接给命令）</div>
               {rhythmTip && <div className="fm-rhythm-tip">{rhythmTip}</div>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
@@ -287,7 +287,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
             </div>
             {/* 原「日常日程统筹」11 行里有 5 行是「去别处做事」的提醒，与上方「<UiIcon name="compass" size={12} />策略与行动建议」重复
                 （加工队列数在 statbar 已有、每周/每月清单策略建议里都有），这里只留真正需要每天看一眼的三项状态。 */}
-            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)' }}>
+            <div style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)' }}>
               <div className="fm-subhead" style={{ marginTop: 0 }}><UiIcon name="hourglass" size={12} /> 今日待办</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px' }}>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>{todayMood ? <UiIcon name="check-circle-2" size={13} /> : <UiIcon name="circle" size={13} />} 心情打卡{todayMood ? '（' + (MOODS.find((m: any) => m.key === todayMood)?.label ?? '') + '）' : ' — 今日待完成（心情面板可打卡）'}</div>
@@ -331,7 +331,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
             </div>
             {showSoc && (
               <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={() => setShowSoc(false)}>
-                <div style={{ background: 'var(--background-primary)', borderRadius: 12, border: '1px solid var(--background-modifier-border)', maxWidth: 560, width: '100%', maxHeight: '86vh', overflow: 'auto', padding: 16 }} onClick={(e) => e.stopPropagation()}>
+                <div style={{ background: 'var(--wb-c-paper)', borderRadius: 12, border: '1px solid var(--background-modifier-border)', maxWidth: 560, width: '100%', maxHeight: '86vh', overflow: 'auto', padding: 16 }} onClick={(e) => e.stopPropagation()}>
                   <div className="fm-subhead" style={{ marginTop: 0 }}><UiIcon name="message-circle" size={12} /> 苏格拉底对话（选 2-3 张卡，逼自己综合）</div>
                   <div className="fm-sub" style={{ marginTop: 0, marginBottom: 8 }}>已选 {socSel.length}/3。下方为你的卡片池，勾选后点「生成张力问题」。</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 220, overflow: 'auto', border: '1px solid var(--background-modifier-border)', borderRadius: 8, padding: 6 }}>
@@ -348,11 +348,11 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
                     <button className="fm-btn ghost" onClick={() => { setShowSoc(false); setSocSel([]); setSocQ(''); setSocAns('') }}>关闭</button>
                   </div>
                   {socQ && (
-                    <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--background-secondary)', fontSize: 13 }}>
+                    <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--wb-c-surface)', fontSize: 13 }}>
                       <div style={{ fontWeight: 600, marginBottom: 4 }}>张力问题</div>
                       <div>{socQ}</div>
                       <div style={{ fontWeight: 600, margin: '8px 0 4px' }}>你的综合看法</div>
-                      <textarea value={socAns} onChange={(e) => setSocAns(e.target.value)} rows={4} style={{ width: '100%', background: 'var(--background-primary)', color: 'var(--text-normal)', border: '1px solid var(--background-modifier-border)', borderRadius: 6, padding: 6, fontSize: 13 }} placeholder="写下你把这几张卡综合后的看法……" />
+                      <textarea value={socAns} onChange={(e) => setSocAns(e.target.value)} rows={4} style={{ width: '100%', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', border: '1px solid var(--background-modifier-border)', borderRadius: 6, padding: 6, fontSize: 13 }} placeholder="写下你把这几张卡综合后的看法……" />
                     </div>
                   )}
                 </div>

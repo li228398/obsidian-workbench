@@ -143,10 +143,10 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
 
   if (!resident) {
     return (
-      <div style={{ padding: '24px', textAlign: 'center', background: 'var(--background-primary)' }}>
+      <div style={{ padding: '24px', textAlign: 'center', background: 'var(--wb-c-paper)' }}>
         <div style={{ fontSize: '32px', marginBottom: '16px' }}><UiIcon emoji="⚠️" size={15} /></div>
         <div style={{ fontSize: '15px', color: colors.danger.text, marginBottom: '8px', fontWeight: 'bold' }}>居民数据为空</div>
-        <button onClick={onClose} style={{ marginTop: '8px', padding: '10px 20px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-muted)' }}>关闭</button>
+        <button onClick={onClose} style={{ marginTop: '8px', padding: '10px 20px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-muted)' }}>关闭</button>
       </div>
     )
   }
@@ -263,7 +263,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
     }
 
     return (
-      <div style={{ padding: isMobile ? '16px 14px' : '32px 36px', background: 'var(--background-primary)' }}>
+      <div style={{ padding: isMobile ? '16px 14px' : '32px 36px', background: 'var(--wb-c-paper)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
           <span className="hb-stamp" style={{ '--theme-color': themeColor }}>
             {resident.theme || '日常'}
@@ -283,8 +283,8 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'serif', letterSpacing: '1px' }}>TOWN RESIDENT FILE</div>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-                  <button onClick={onBack} style={{ fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', padding: '5px 10px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>← 返回</button>
-                  <button onClick={onClose} style={{ fontSize: '15px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--text-muted)', padding: '5px' }}><UiIcon emoji="✕" size={15} /></button>
+                  <button onClick={onBack} style={{ fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', padding: '5px 10px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>← 返回</button>
+                  <button onClick={onClose} style={{ fontSize: '15px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--text-muted)', padding: '5px' }}><UiIcon emoji="✕" size={15} /></button>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
@@ -319,8 +319,8 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               </div>
 
               <div style={{ display: 'flex', gap: '10px', marginTop: '20px', justifyContent: 'flex-end' }}>
-                <button onClick={onBack} style={{ fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)', transition: 'all 0.2s' }}>← 返回</button>
-                <button onClick={onClose} style={{ fontSize: '16px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--text-muted)', padding: '6px', transition: 'color 0.2s' }}><UiIcon emoji="✕" size={15} /></button>
+                <button onClick={onBack} style={{ fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)', transition: 'all 0.2s' }}>← 返回</button>
+                <button onClick={onClose} style={{ fontSize: '16px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', cursor: 'pointer', color: 'var(--text-muted)', padding: '6px', transition: 'color 0.2s' }}><UiIcon emoji="✕" size={15} /></button>
               </div>
             </div>
           )}
@@ -383,9 +383,9 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
           })()}
         </div>
 
-        <div style={{ padding: `0 ${padX}px ${padX}px`, position: 'relative', background: 'var(--background-primary)' }}>
-          <div style={{ height: '1px', background: 'var(--background-modifier-border)', marginBottom: '24px' }}></div>
-          <div style={{ height: '1px', background: 'var(--background-modifier-border)', marginBottom: '24px', marginTop: '4px' }}></div>
+        <div style={{ padding: `0 ${padX}px ${padX}px`, position: 'relative', background: 'var(--wb-c-paper)' }}>
+          <div style={{ height: '1px', background: 'var(--wb-c-line)', marginBottom: '24px' }}></div>
+          <div style={{ height: '1px', background: 'var(--wb-c-line)', marginBottom: '24px', marginTop: '4px' }}></div>
 
           {(resident as any).userRating === 3 && (
             <div style={{ padding: '14px 20px', background: colors.honeyYellow.bg, borderRadius: '12px', border: `1px solid var(--hb-rococo-matte-gold)`, marginBottom: '24px', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', boxShadow: '0 2px 8px rgba(139,115,85,0.2)' }}>
@@ -396,9 +396,9 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
           )}
 
         {/* 批次3：4 组导航（点得到，不是装饰） */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px', padding: '8px', background: 'var(--background-secondary)', borderRadius: '12px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px', padding: '8px', background: 'var(--wb-c-surface)', borderRadius: '12px' }}>
           {[['① 是谁', 'rd-g1'], ['② 状态', 'rd-g2'], ['③ 关系与履历', 'rd-g3'], ['④ 我能做什么', 'rd-g4']].map(([label, id]) => (
-            <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}>{label}</button>
+            <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}>{label}</button>
           ))}
         </div>
         <div id='rd-g1' className='hb-jump-anchor' />
@@ -407,27 +407,27 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ fontSize: '16px' }}><UiIcon emoji="📋" size={15} /></span>
               <h3 style={{ fontSize: '16px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)', fontFamily: 'serif', letterSpacing: '1px' }}>基本信息</h3>
             </div>
-              <div style={{ padding: isMobile ? '14px' : '20px', background: 'var(--background-secondary)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)' }}>
-                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: isMobile ? '12px' : '16px', lineHeight: '1.8', padding: '12px 16px', background: 'var(--background-primary)', borderRadius: '4px', borderLeft: '3px solid var(--hb-rococo-matte-gold)', fontStyle: 'italic' }}>
+              <div style={{ padding: isMobile ? '14px' : '20px', background: 'var(--wb-c-surface)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)' }}>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: isMobile ? '12px' : '16px', lineHeight: '1.8', padding: '12px 16px', background: 'var(--wb-c-paper)', borderRadius: '4px', borderLeft: '3px solid var(--hb-rococo-matte-gold)', fontStyle: 'italic' }}>
                 {describeResident()}。{moodInfo.description}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: gridCols, gap: '0', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--background-primary)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--wb-c-paper)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="user" size={12} /> 年龄阶段</span>
                   <span style={{ fontSize: '15px', fontWeight: 'bold', color: getHealthLabelGlobal(metrics.ageScore).color }}>{metrics.ageStage}</span>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>已居住 {ageDays} 天</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--background-primary)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--wb-c-paper)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="smile" size={12} /> 心情状态</span>
                   <span style={{ fontSize: '15px', fontWeight: 'bold', color: getHealthLabelGlobal(metrics.healthScore).color, display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon emoji={moodInfo.emoji} size={14} /> {moodInfo.mood}</span>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>心情值 {metrics.healthScore}分</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--background-primary)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--wb-c-paper)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="file-pen" size={12} /> 内容字数</span>
                   <span style={{ fontSize: '15px', fontWeight: 'bold', color: getHealthLabelGlobal(metrics.obesityScore).color }}>{(resident.content || '').length} 字</span>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{metrics.obesityLabel}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--background-primary)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', padding: isMobile ? '12px' : '14px', background: 'var(--wb-c-paper)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="clipboard-list" size={12} /> 档案完整度</span>
                   <span style={{ fontSize: '15px', fontWeight: 'bold', color: getHealthLabelGlobal(metrics.completenessScore).color }}>{metrics.completenessScore}%</span>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{metrics.completenessLabel}</span>
@@ -442,7 +442,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ fontSize: '14px' }}><UiIcon emoji="🔍" size={15} /></span>
               <h3 style={{ fontSize: '15px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)', fontFamily: 'serif' }}>档案详情</h3>
             </div>
-            <div style={{ padding: isMobile ? '14px' : '16px', background: 'var(--background-secondary)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)' }}>
+            <div style={{ padding: isMobile ? '14px' : '16px', background: 'var(--wb-c-surface)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: gridCols, gap: '12px', fontSize: `${13 * fontScale}px` }}>
                 <div>
                   <span style={{ color: colors.textMuted }}>更新次数：</span>
@@ -463,8 +463,8 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ fontSize: '14px' }}><UiIcon emoji="📖" size={15} /></span>
               <h3 style={{ fontSize: '15px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)', fontFamily: 'serif' }}>居民小传</h3>
             </div>
-            <div style={{ padding: isMobile ? '14px' : '20px', background: 'var(--background-secondary)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)', fontSize: '14px', lineHeight: '1.8', color: 'var(--text-normal)', position: 'relative' }}>
-              <div style={{ position: 'absolute', top: '-8px', left: '16px', background: 'var(--background-secondary)', padding: '0 8px', fontSize: '11px', color: 'var(--text-muted)' }}>PERSONAL BIOGRAPHY</div>
+            <div style={{ padding: isMobile ? '14px' : '20px', background: 'var(--wb-c-surface)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)', fontSize: '14px', lineHeight: '1.8', color: 'var(--text-normal)', position: 'relative' }}>
+              <div style={{ position: 'absolute', top: '-8px', left: '16px', background: 'var(--wb-c-surface)', padding: '0 8px', fontSize: '11px', color: 'var(--text-muted)' }}>PERSONAL BIOGRAPHY</div>
               {(() => {
                 const biography = []
                 biography.push(`这位居民于 ${new Date(resident.createdAt || Date.now()).toLocaleDateString('zh-CN')} 加入小镇，至今已居住 ${ageDays} 天。`)
@@ -498,13 +498,13 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
 
         <div id='rd-g3' className='hb-jump-anchor' />
         <details className='hb-resident-more' style={{ marginBottom: '20px' }}>
-          <summary style={{ minHeight: 40, display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '8px 12px', background: 'var(--background-secondary)', borderRadius: '12px', fontSize: '12px', color: 'var(--text-muted)' }}>⋯ 关系与履历（点开看全部）</summary>
+          <summary style={{ minHeight: 40, display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '8px 12px', background: 'var(--wb-c-surface)', borderRadius: '12px', fontSize: '12px', color: 'var(--text-muted)' }}>⋯ 关系与履历（点开看全部）</summary>
           <div style={{ marginBottom: '24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', paddingBottom: '4px', borderBottom: '1px dashed var(--background-modifier-border)' }}>
               <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="users" size={15} /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>居民关系</h3>
             </div>
-            <div style={{ padding: '14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
               {(() => {
                 const relationships = calculateResidentRelationships(resident, blockList)
                 if (relationships.length === 0) {
@@ -522,7 +522,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                           alignItems: 'center',
                           gap: '10px',
                           padding: '10px',
-                          background: 'var(--background-primary)',
+                          background: 'var(--wb-c-paper)',
                           borderRadius: '8px',
                           cursor: 'pointer',
                           boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)'
@@ -555,7 +555,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="scroll" size={15} /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>居民履历</h3>
             </div>
-            <div style={{ padding: '14px', background: 'var(--background-secondary)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)' }}>
+            <div style={{ padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)' }}>
               {(() => {
                 const timeline: Array<{ ts: number; icon: string; title: string; detail?: string }> = []
                 const bornTs = resident.createdAt || 0
@@ -610,14 +610,14 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                 return (
                   <button
                     onClick={() => setExpanded(v => !v)}
-                    style={{ fontSize: '12px', color: colors.info.text, cursor: 'pointer', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', padding: '4px 8px' }}
+                    style={{ fontSize: '12px', color: colors.info.text, cursor: 'pointer', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', padding: '4px 8px' }}
                   >
                     {localStorage.getItem(`expanded_${resident.id}`) === 'true' ? '收起 ▴' : '展开 ▾'}
                   </button>
                 )
               })()}
             </div>
-            <div style={{ padding: '12px', background: 'var(--background-secondary)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ padding: '12px', background: 'var(--wb-c-surface)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}>
               {(() => {
                 const content = resident.content || ''
                 const maxLines = 5
@@ -660,11 +660,11 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               ) : (
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button onClick={onSaveTags} style={{ padding: '4px 10px', fontSize: '11px', background: colors.healthy.bg, border: 'none', borderRadius: '6px', color: colors.healthy.text, cursor: 'pointer' }}>[保存]</button>
-                  <button onClick={() => { setEditingTags(false); setTempTags(resident.tags || []) }} style={{ padding: '4px 10px', fontSize: '11px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', color: 'var(--text-muted)', cursor: 'pointer' }}>[取消]</button>
+                  <button onClick={() => { setEditingTags(false); setTempTags(resident.tags || []) }} style={{ padding: '4px 10px', fontSize: '11px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', color: 'var(--text-muted)', cursor: 'pointer' }}>[取消]</button>
                 </div>
               )}
             </div>
-            <div style={{ padding: '12px', background: 'var(--background-secondary)', borderRadius: '8px' }}>
+            <div style={{ padding: '12px', background: 'var(--wb-c-surface)', borderRadius: '8px' }}>
               {editingTags ? (
                 <div>
                   <input
@@ -676,7 +676,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                         e.currentTarget.value = ''
                       }
                     }}
-                    style={{ width: '100%', padding: '8px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', color: 'var(--text-normal)', marginBottom: '8px' }}
+                    style={{ width: '100%', padding: '8px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', color: 'var(--text-normal)', marginBottom: '8px' }}
                   />
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                     {tagList.map((tag, index) => (
@@ -743,7 +743,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                         alignItems: 'center', 
                         justifyContent: 'space-between',
                         padding: '8px 12px', 
-                        background: 'var(--background-secondary)', 
+                        background: 'var(--wb-c-surface)', 
                         borderRadius: '6px', 
                         border: `1px solid ${colors.info.border}`,
                         transition: 'all 0.2s'
@@ -769,7 +769,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="users" size={15} /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>兴趣相近的邻居</h3>
             </div>
-            <div style={{ padding: '14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
               {(() => {
                 const neighbors = getSimilarNeighbors(resident)
                 if (neighbors.length === 0) {
@@ -815,7 +815,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ fontSize: '14px' }}><UiIcon emoji="📎" size={15} /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>被文档引用列表</h3>
             </div>
-            <div style={{ padding: '14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
               {(() => {
                 const refFileList = resident.id ? (refFiles.get(resident.id) || []) : []
                 if (refCount === 0) {
@@ -898,18 +898,18 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="notebook" size={15} /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>居民日记</h3>
             </div>
-            <div style={{ padding: '14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
               <textarea
                 value={diaryText}
                 onChange={(e) => setDiaryText(e.target.value)}
                 placeholder="为这位居民写几句心里话，或记录你与他的故事…"
-                style={{ width: '100%', minHeight: isMobile ? 64 : 56, resize: 'vertical', padding: '8px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', color: 'var(--text-normal)', fontSize: '13px', boxSizing: 'border-box', marginBottom: '8px' }}
+                style={{ width: '100%', minHeight: isMobile ? 64 : 56, resize: 'vertical', padding: '8px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', color: 'var(--text-normal)', fontSize: '13px', boxSizing: 'border-box', marginBottom: '8px' }}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
                 <button
                   onClick={() => { onSaveDiary(diaryText); setDiaryText('') }}
                   disabled={!diaryText.trim()}
-                  style={{ padding: '5px 14px', fontSize: '12px', background: diaryText.trim() ? colors.honeyYellow.bg : 'var(--background-secondary)', border: 'none', borderRadius: '6px', color: diaryText.trim() ? colors.honeyYellow.text : 'var(--text-faint)', cursor: diaryText.trim() ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  style={{ padding: '5px 14px', fontSize: '12px', background: diaryText.trim() ? colors.honeyYellow.bg : 'var(--wb-c-surface)', border: 'none', borderRadius: '6px', color: diaryText.trim() ? colors.honeyYellow.text : 'var(--text-faint)', cursor: diaryText.trim() ? 'pointer' : 'not-allowed', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                 ><UiIcon name="pencil" size={11} /> 写下日记</button>
               </div>
               {(() => {
@@ -920,7 +920,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                 return (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {entries.map((d) => (
-                      <div key={d.id} style={{ padding: '8px 10px', background: 'var(--background-primary)', borderRadius: '6px', borderLeft: '3px solid var(--hb-rococo-matte-gold)' }}>
+                      <div key={d.id} style={{ padding: '8px 10px', background: 'var(--wb-c-paper)', borderRadius: '6px', borderLeft: '3px solid var(--hb-rococo-matte-gold)' }}>
                         <div style={{ fontSize: '11px', color: colors.textMuted, marginBottom: '4px' }}>{new Date(d.createdAt).toLocaleDateString('zh-CN')} {new Date(d.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
                         <div style={{ fontSize: '13px', color: 'var(--text-normal)', lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{d.text}</div>
                       </div>
@@ -937,7 +937,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span><UiIcon emoji="⭐" size={12} filled /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>修改评分</h3>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: isMobile ? '8px' : '12px', padding: isMobile ? '10px' : '14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: isMobile ? '8px' : '12px', padding: isMobile ? '10px' : '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
               {[1, 2, 3].map((score) => (
                 <button
                   key={score}
@@ -948,7 +948,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                   style={{
                     padding: isMobile ? '6px 10px' : '8px 16px',
                     fontSize: isMobile ? '12px' : '14px',
-                    background: residentRating === score ? colors.honeyYellow.bg : 'var(--background-primary)',
+                    background: residentRating === score ? colors.honeyYellow.bg : 'var(--wb-c-paper)',
                     border: residentRating === score ? `2px solid ${colors.honeyYellow.text}` : '1px solid var(--background-modifier-border)',
                     borderRadius: '8px',
                     color: residentRating === score ? colors.honeyYellow.text : 'var(--text-normal)',
@@ -970,14 +970,14 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <span style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="settings" size={15} /></span>
               <h3 style={{ fontSize: '14px', fontWeight: 'bold', margin: 0, color: 'var(--text-normal)' }}>操作</h3>
             </div>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', padding: '14px', background: 'var(--background-secondary)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '4px', border: '1px solid var(--background-modifier-border)' }}>
               <button onClick={() => {
                 if (resident.id) {
                   onEditBlock(resident.id)
                 }
-              }} style={{ padding: '6px 14px', fontSize: '12px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.2s', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="pencil" size={12} /> 编辑高亮块</button>
-              <button onClick={() => onVisitResident(resident)} style={{ padding: '6px 14px', fontSize: '12px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.2s', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="file-text" size={12} /> 跳转文件</button>
-              <button onClick={() => setEditingTags(true)} style={{ padding: '6px 14px', fontSize: '12px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.2s', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="tag" size={12} /> 补标签</button>
+              }} style={{ padding: '6px 14px', fontSize: '12px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.2s', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="pencil" size={12} /> 编辑高亮块</button>
+              <button onClick={() => onVisitResident(resident)} style={{ padding: '6px 14px', fontSize: '12px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.2s', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="file-text" size={12} /> 跳转文件</button>
+              <button onClick={() => setEditingTags(true)} style={{ padding: '6px 14px', fontSize: '12px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', borderRadius: '4px', color: 'var(--text-muted)', cursor: 'pointer', transition: 'all 0.2s', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="tag" size={12} /> 补标签</button>
             </div>
           </div>
 
@@ -991,8 +991,8 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
               <div style={{ marginTop: '2px' }}>{new Date().toLocaleDateString('zh-CN')}</div>
             </div>
           </div>
-          <div style={{ marginTop: '8px', height: '1px', background: 'var(--background-modifier-border)' }}></div>
-          <div style={{ marginTop: '4px', height: '1px', background: 'var(--background-modifier-border)' }}></div>
+          <div style={{ marginTop: '8px', height: '1px', background: 'var(--wb-c-line)' }}></div>
+          <div style={{ marginTop: '4px', height: '1px', background: 'var(--wb-c-line)' }}></div>
         {/* 块小传（2026-11-21）：与「心情曲线」同源（同一份 careHistory + 块自带时间戳），
             不新增写盘字段；把原来的「照料日志」升级成整块一生的倒序时间轴。 */}
         <div style={{ marginTop: '20px' }}>
@@ -1031,11 +1031,11 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
         </div>
 
         {/* 批次3：底部固定操作条，动作都在手边 */}
-        <div className='hb-resident-action-bar' style={{ position: 'sticky', bottom: 0, zIndex: 5, display: 'flex', gap: '8px', flexWrap: 'wrap', padding: '10px', marginTop: '16px', background: 'var(--background-primary)', borderTop: '1px solid var(--background-modifier-border)', borderRadius: '12px' }}>
-          <button onClick={() => document.getElementById('rd-g4')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="pencil" size={11} /> 写日记</button>
-          <button onClick={() => document.getElementById('rd-rating')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}><UiIcon emoji="⭐" size={12} /> 评分</button>
-          <button onClick={() => onEditBlock(resident.id)} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="pencil" size={11} /> 编辑</button>
-          <button onClick={() => onClose()} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}>← 返回</button>
+        <div className='hb-resident-action-bar' style={{ position: 'sticky', bottom: 0, zIndex: 5, display: 'flex', gap: '8px', flexWrap: 'wrap', padding: '10px', marginTop: '16px', background: 'var(--wb-c-paper)', borderTop: '1px solid var(--background-modifier-border)', borderRadius: '12px' }}>
+          <button onClick={() => document.getElementById('rd-g4')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="pencil" size={11} /> 写日记</button>
+          <button onClick={() => document.getElementById('rd-rating')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}><UiIcon emoji="⭐" size={12} /> 评分</button>
+          <button onClick={() => onEditBlock(resident.id)} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="pencil" size={11} /> 编辑</button>
+          <button onClick={() => onClose()} style={{ height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}>← 返回</button>
         </div>
         </div>
       </div>
@@ -1045,11 +1045,11 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
     console.error('居民档案渲染错误:', err.message)
     console.error('居民档案渲染错误堆栈:', err.stack)
     return (
-      <div style={{ padding: '24px', textAlign: 'center', background: 'var(--background-primary)' }}>
+      <div style={{ padding: '24px', textAlign: 'center', background: 'var(--wb-c-paper)' }}>
         <div style={{ fontSize: '32px', marginBottom: '16px' }}><UiIcon emoji="⚠️" size={15} /></div>
         <div style={{ fontSize: '15px', color: colors.danger.text, marginBottom: '8px', fontWeight: 'bold' }}>档案加载失败</div>
         <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px', wordBreak: 'break-all' }}>错误信息: {err.message}</div>
-        <button onClick={onClose} style={{ marginTop: '8px', padding: '10px 20px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-muted)' }}>关闭</button>
+        <button onClick={onClose} style={{ marginTop: '8px', padding: '10px 20px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-muted)' }}>关闭</button>
       </div>
     )
   }

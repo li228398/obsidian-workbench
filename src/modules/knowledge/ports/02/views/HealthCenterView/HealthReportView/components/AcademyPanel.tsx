@@ -236,7 +236,7 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
       {topicStats.length > FIRST_BATCH && (
         <button
           className="hb-rococo-btn"
-          style={{ marginTop: 10, background: 'var(--background-secondary)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
+          style={{ marginTop: 10, background: 'var(--wb-c-surface)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
           onClick={() => setShowAll(!showAll)}
         >{showAll ? `只看前 ${FIRST_BATCH} 个专业` : `展开全部 ${topicStats.length} 个专业`}</button>
       )}

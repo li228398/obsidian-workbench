@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import React, { useState, useEffect } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import React, { useState, useEffect } from 'react';
 import { useInterval } from '../../../../hooks/useInterval.ts';
 import { App } from 'obsidian';
 import { CacheManager, ValidationReport } from '../../../../cache/index.ts';
@@ -111,7 +111,7 @@ export const CacheValidationModal: React.FC<Props> = ({ app, cacheManager, color
                 onClick={handleReset}
                 style={{ 
                   padding: '12px', 
-                  background: 'var(--background-modifier-border)', 
+                  background: 'var(--wb-c-line)', 
                   border: 'none', 
                   borderRadius: 10, 
                   color: colors.textMuted, 
@@ -134,7 +134,7 @@ export const CacheValidationModal: React.FC<Props> = ({ app, cacheManager, color
             <div style={{ fontSize: 14 }}>
               {status === 'validating' ? '正在扫描文件并校对缓存...' : '正在修复缓存问题...'}
             </div>
-            <div style={{ width: '100%', height: 6, background: 'var(--background-modifier-border)', borderRadius: 3, overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: 6, background: 'var(--wb-c-line)', borderRadius: 3, overflow: 'hidden' }}>
               <div 
                 style={{ 
                   width: `${progress}%`, 

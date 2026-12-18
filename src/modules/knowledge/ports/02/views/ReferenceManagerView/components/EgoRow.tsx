@@ -15,7 +15,7 @@ export function EgoRow({ label, color, ids, blocks, onPick, isMobile }: EgoRowPr
     <div style={{ marginBottom: '10px' }}>
       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
         <span style={{ color, fontWeight: 600 }}>{label}</span>
-        <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '8px', backgroundColor: 'var(--background-secondary)', color: 'var(--text-muted)' }}>{ids.length}</span>
+        <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '8px', backgroundColor: 'var(--wb-c-surface)', color: 'var(--text-muted)' }}>{ids.length}</span>
       </div>
       {ids.length === 0 ? (
         <div style={{ fontSize: '11px', color: 'var(--text-faint)' }}>无</div>

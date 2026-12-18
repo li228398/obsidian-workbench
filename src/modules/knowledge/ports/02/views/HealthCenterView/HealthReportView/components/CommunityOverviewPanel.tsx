@@ -204,7 +204,7 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
                 onClick={() => onOpenCommunity(community)}
                 className="hb-community-card hb-rococo-tint"
                 style={{
-                  background: 'var(--background-secondary)',
+                  background: 'var(--wb-c-surface)',
                   border: '1px solid var(--background-modifier-border)',
                   borderLeft: `4px solid ${themeColor.border}`
                 }}

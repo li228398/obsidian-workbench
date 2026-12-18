@@ -114,7 +114,7 @@ export const KnowledgeStrataCard = React.memo(function KnowledgeStrataCard({
   }, [blocks, drillYear])
 
   const wrapStyle: React.CSSProperties = {
-    background: 'var(--background-secondary)',
+    background: 'var(--wb-c-surface)',
     border: '1px solid var(--background-modifier-border)',
     borderRadius: 12,
     padding: isMobile ? 12 : 16,
@@ -201,7 +201,7 @@ export const KnowledgeStrataCard = React.memo(function KnowledgeStrataCard({
       {drillYear != null && (
         <div style={{
           marginTop: 12, padding: 12, borderRadius: 8,
-          background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)'
+          background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <strong style={{ color: 'var(--text-normal)', fontSize: 13 }}>
@@ -219,7 +219,7 @@ export const KnowledgeStrataCard = React.memo(function KnowledgeStrataCard({
               return (
                 <div key={b.id} style={{
                   fontSize: 12, padding: '4px 8px', borderRadius: 5,
-                  background: 'var(--background-secondary)',
+                  background: 'var(--wb-c-surface)',
                   display: 'flex', justifyContent: 'space-between', gap: 8
                 }}>
                   <span style={{ color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

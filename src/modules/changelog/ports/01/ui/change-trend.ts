@@ -206,7 +206,7 @@ function buildLineChart(data: WeekTrendData): SVGSVGElement {
 		grid.setAttribute("x2", String(W - padR));
 		grid.setAttribute("y1", String(y));
 		grid.setAttribute("y2", String(y));
-		grid.style.setProperty("stroke", "var(--background-modifier-border)", "important");
+		grid.style.setProperty("stroke", "var(--wb-c-line)", "important");
 		grid.style.setProperty("stroke-width", "1", "important");
 		if (!isBase) grid.style.setProperty("stroke-dasharray", "3 3", "important");
 		grid.style.setProperty("opacity", isBase ? "1" : "0.6", "important");

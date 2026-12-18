@@ -365,7 +365,7 @@ export class StagingView extends ItemView {
 			display: "flex", flexDirection: "column", height: "100%", overflow: "hidden",
 			minWidth: "0", padding: "8px", gap: "8px",
 		});
-		vis(root, { background: "var(--background-primary)" });
+		vis(root, { background: "var(--wb-c-paper)" });
 
 		if (!this.src) {
 			const tip = root.createDiv();
@@ -846,7 +846,7 @@ export class StagingView extends ItemView {
 		menu.style.setProperty("min-width", "170px");
 		menu.style.setProperty("padding", "4px");
 		menu.style.setProperty("border-radius", "8px");
-		menu.style.setProperty("background", "var(--background-primary)", "important");
+		menu.style.setProperty("background", "var(--wb-c-paper)", "important");
 		menu.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
 		menu.style.setProperty("box-shadow", "0 6px 18px rgba(0,0,0,0.18)");
 		for (const it of items) {
@@ -1117,7 +1117,7 @@ export class StagingView extends ItemView {
 				padding: "16px 11px", borderRadius: "8px",
 				display: "flex", flexDirection: "column", gap: "5px",
 			});
-			vis(empty, { background: "var(--background-primary)", border: "1px dashed var(--background-modifier-border)" });
+			vis(empty, { background: "var(--wb-c-paper)", border: "1px dashed var(--background-modifier-border)" });
 			const et = empty.createDiv({ text: "暂存区是空的" });
 			vis(et, { fontSize: "13px", fontWeight: "600", color: "var(--text-normal)" });
 			const e1 = empty.createDiv({ text: "自上次导出（或清空）以来没有任何变动，暂无增量可导出。" });

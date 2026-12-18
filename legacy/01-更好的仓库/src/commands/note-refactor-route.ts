@@ -698,7 +698,7 @@ class RoutePlanModal extends ModalShell {
 
 		const head = body.createDiv();
 		styleRow(head, (s) => {
-			s.setProperty("background", "var(--background-secondary)");
+			s.setProperty("background", "var(--wb-c-surface)");
 			s.setProperty("border-radius", "6px");
 			s.setProperty("padding", "6px 8px");
 			s.setProperty("margin-top", "6px");

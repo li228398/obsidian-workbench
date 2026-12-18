@@ -133,7 +133,7 @@ export const ResidentCard: React.FC<{
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
             <span className='hb-resident-name' title={title} style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{title}</span>
             {!hasUserTitle(block) && (
-              <span className='hb-resident-chip' style={{ '--rc-chip-bg': 'var(--background-secondary)', '--rc-chip-fg': 'var(--text-normal)', fontSize: '10px', flex: '0 0 auto' } as React.CSSProperties}>首行命名</span>
+              <span className='hb-resident-chip' style={{ '--rc-chip-bg': 'var(--wb-c-surface)', '--rc-chip-fg': 'var(--text-normal)', fontSize: '10px', flex: '0 0 auto' } as React.CSSProperties}>首行命名</span>
             )}
             {resident.isCritical && (
               <span className='hb-resident-chip' style={{ '--rc-chip-bg': dangerBg, '--rc-chip-fg': danger, fontSize: '10px', flex: '0 0 auto' } as React.CSSProperties}>重点关注</span>
@@ -204,7 +204,7 @@ export const ResidentCard: React.FC<{
 
           {/* 展开：心声 + 次要状态 + 编辑，默认不占高度 */}
           {showMore && (
-            <div style={{ marginTop: '8px', padding: '8px 10px', background: 'var(--background-secondary)', borderRadius: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
+            <div style={{ marginTop: '8px', padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
                 <span>{age} 天</span>
                 {resident.reason === 'thin' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="feather" size={12} />体重偏轻</span>}
@@ -216,13 +216,13 @@ export const ResidentCard: React.FC<{
                   {onOpenProfile && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onOpenProfile() }}
-                      style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
+                      style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
                     ><UiIcon name="contact" size={12} /> 居民档案</button>
                   )}
                   {onEdit && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onEdit() }}
-                      style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
+                      style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
                     ><UiIcon name="pencil" size={12} /> 编辑高亮块</button>
                   )}
                 </div>
@@ -289,7 +289,7 @@ export const ResidentCard: React.FC<{
             <summary style={{ cursor: 'pointer', minHeight: 40, display: 'flex', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}><UiIcon name="message-circle" size={12} /> 居民心声</summary>
             <div style={{
               fontStyle: 'italic', color: rococoColors.inkSoft, fontSize: '12px', lineHeight: 1.5,
-              marginTop: '6px', padding: '6px 10px', background: 'var(--background-secondary)',
+              marginTop: '6px', padding: '6px 10px', background: 'var(--wb-c-surface)',
               borderRadius: '8px', borderLeft: '3px solid var(--hb-rococo-matte-gold)',
             }}>"{message}"</div>
           </details>
@@ -328,7 +328,7 @@ export const ResidentCard: React.FC<{
             {onOpenProfile && (
               <button
                 onClick={(e) => { e.stopPropagation(); onOpenProfile() }}
-                style={{ marginTop: '8px', height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
+                style={{ marginTop: '8px', height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
               ><UiIcon name="contact" size={12} /> 居民档案</button>
             )}
           </div>
@@ -368,7 +368,7 @@ export const ResidentCard: React.FC<{
           <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
               onClick={(e) => { e.stopPropagation(); onEdit() }}
-              style={{ height: 'auto', minHeight: '40px', padding: '6px 14px', fontSize: '11px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
+              style={{ height: 'auto', minHeight: '40px', padding: '6px 14px', fontSize: '11px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
             ><UiIcon name="pencil" size={12} /> 编辑高亮块</button>
           </div>
         )}

@@ -8,11 +8,11 @@ export const TIME = {
 export const COLORS = {
   accent: 'var(--color-accent)',
   accentDim: 'var(--color-accent-dim)',
-  background: 'var(--background-primary)',
-  backgroundSecondary: 'var(--background-secondary)',
+  background: 'var(--wb-c-paper)',
+  backgroundSecondary: 'var(--wb-c-surface)',
   backgroundTertiary: 'var(--background-tertiary)',
   backgroundModifier: 'var(--background-modifier-hover)',
-  backgroundBorder: 'var(--background-modifier-border)',
+  backgroundBorder: 'var(--wb-c-line)',
   textNormal: 'var(--text-normal)',
   textMuted: 'var(--text-muted)',
   success: 'var(--color-success)'

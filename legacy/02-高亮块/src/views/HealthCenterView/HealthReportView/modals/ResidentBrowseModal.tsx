@@ -150,13 +150,13 @@ export const ResidentBrowseModal: React.FC<Props> = ({
           <span style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
             第 {idx + 1} 位 / 共 {total} 位
           </span>
-          <div style={{ flex: '1 1 120px', height: '4px', borderRadius: '2px', background: 'var(--background-modifier-border)', overflow: 'hidden' }}>
+          <div style={{ flex: '1 1 120px', height: '4px', borderRadius: '2px', background: 'var(--wb-c-line)', overflow: 'hidden' }}>
             <div style={{ width: pct + '%', height: '100%', background: 'var(--hb-rococo-warn, var(--interactive-accent))', transition: 'width .18s' }} />
           </div>
           <button
             aria-label='关闭'
             onClick={onClose}
-            style={{ width: 36, height: 36, background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '9px', cursor: 'pointer', color: 'var(--text-muted)' }}
+            style={{ width: 36, height: 36, background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '9px', cursor: 'pointer', color: 'var(--text-muted)' }}
           ><UiIcon name="x" size={15} /></button>
         </div>
 
@@ -174,7 +174,7 @@ export const ResidentBrowseModal: React.FC<Props> = ({
             border: '1px solid var(--background-modifier-border)',
             borderLeft: '3px solid var(--hb-rococo-ok, var(--interactive-accent))',
             borderRadius: '12px',
-            background: 'var(--background-primary)',
+            background: 'var(--wb-c-paper)',
             padding: '14px 16px',
             display: 'flex', flexDirection: 'column', gap: '10px',
           }}
@@ -183,7 +183,7 @@ export const ResidentBrowseModal: React.FC<Props> = ({
             <div
               style={{
                 width: 34, height: 34, minWidth: 34, borderRadius: '50%',
-                background: 'var(--background-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'var(--wb-c-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: '15px', color: (metrics?.healthScore || 0) >= 70 ? 'var(--hb-rococo-ok)' : (metrics?.healthScore || 0) >= 50 ? 'var(--hb-rococo-warn)' : 'var(--hb-rococo-danger, #a8543f)',
               }}
             ><UiIcon name={moodIcon(metrics ? metrics.healthScore : 0)} size={18} /></div>
@@ -214,7 +214,7 @@ export const ResidentBrowseModal: React.FC<Props> = ({
           {tags.length > 0 && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {tags.slice(0, 8).map((t, i) => (
-                <span key={i} style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '8px', background: 'var(--background-secondary)', color: 'var(--text-muted)' }}>#{t}</span>
+                <span key={i} style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '8px', background: 'var(--wb-c-surface)', color: 'var(--text-muted)' }}>#{t}</span>
               ))}
             </div>
           )}

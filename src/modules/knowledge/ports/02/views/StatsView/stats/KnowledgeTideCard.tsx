@@ -136,7 +136,7 @@ export const KnowledgeTideCard = React.memo(function KnowledgeTideCard({
 
 function cardStyle(isMobile: boolean): React.CSSProperties {
   return {
-    background: 'var(--background-secondary)',
+    background: 'var(--wb-c-surface)',
     borderRadius: '12px',
     padding: isMobile ? '14px 12px' : '16px',
     border: '1px solid var(--background-modifier-border)'

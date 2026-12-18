@@ -58,7 +58,7 @@ function SynthesisPreviewModalContent(props: {
   }
   return (
     <div className="hb-synth-edit">
-      <div className="hb-synth-top" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--background-primary)', paddingBottom: '8px', borderBottom: '1px solid var(--background-modifier-border)' }}>
+      <div className="hb-synth-top" style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--wb-c-paper)', paddingBottom: '8px', borderBottom: '1px solid var(--background-modifier-border)' }}>
         <input className="hb-synth-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="在此输入文章标题…" />
         <div className="hb-synth-actions">
           <button className={'fm-btn' + (mode === 'edit' ? ' primary' : '')} onClick={() => setMode('edit')} title="直接编辑合成稿，所见即所得"><UiIcon name="pen-line" size={13} />编辑正文</button>
@@ -410,7 +410,7 @@ const wrap: React.CSSProperties = {
   color: 'var(--text-normal)',
 }
 const card: React.CSSProperties = {
-  background: 'var(--background-secondary)', borderRadius: '12px',
+  background: 'var(--wb-c-surface)', borderRadius: '12px',
   padding: '14px 16px', border: '1px solid var(--background-modifier-border)',
   boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
 }
@@ -486,7 +486,7 @@ export function SelectBox({ selected, onSelect, label }: { selected: boolean; on
       aria-label={selected ? '取消选择' : name}
       title={selected ? '取消选择' : name}
       className="fm-selectbox"
-      style={{ position: 'absolute', top: '6px', right: '6px', width: '24px', height: '24px', borderRadius: '6px', border: '2px solid ' + (selected ? 'var(--interactive-accent)' : 'var(--background-modifier-border)'), background: selected ? 'var(--interactive-accent)' : 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-on-accent)', fontSize: '14px', zIndex: 2 }}
+      style={{ position: 'absolute', top: '6px', right: '6px', width: '24px', height: '24px', borderRadius: '6px', border: '2px solid ' + (selected ? 'var(--interactive-accent)' : 'var(--wb-c-line)'), background: selected ? 'var(--interactive-accent)' : 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-on-accent)', fontSize: '14px', zIndex: 2 }}
       onClick={(e) => { e.stopPropagation(); onSelect() }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onSelect() } }}
     >{selected ? <UiIcon name="check" size={14} /> : null}</div>
@@ -762,7 +762,7 @@ function MoodLineChart(props: { log: { date: string; mood: string }[]; days?: nu
         </defs>
         {gridVals.map((g, i) => (
           <g key={'g' + i}>
-            <line x1={padL} y1={yAt(g)} x2={W - padR} y2={yAt(g)} stroke="var(--background-modifier-border)" strokeWidth={1} opacity={0.35} />
+            <line x1={padL} y1={yAt(g)} x2={W - padR} y2={yAt(g)} stroke="var(--wb-c-line)" strokeWidth={1} opacity={0.35} />
             <text x={padL - 5} y={yAt(g) + 3} textAnchor="end" fontSize={8.5} fill="var(--text-muted)" opacity={0.7}>{g}</text>
           </g>
         ))}
@@ -783,7 +783,7 @@ function MoodLineChart(props: { log: { date: string; mood: string }[]; days?: nu
           <polyline key={i} points={sg} fill="none" stroke="var(--interactive-accent)" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
         ))}
         {dots.map((d, i) => (
-          <circle key={i} cx={d.x} cy={d.y} r={2.6} fill={'hsl(' + Math.round(18 + (d.v / 100) * 112) + ', 62%, 50%)'} stroke="var(--background-primary)" strokeWidth={1} />
+          <circle key={i} cx={d.x} cy={d.y} r={2.6} fill={'hsl(' + Math.round(18 + (d.v / 100) * 112) + ', 62%, 50%)'} stroke="var(--wb-c-paper)" strokeWidth={1} />
         ))}
         {dots.length > 0 && (
           <circle cx={dots[dots.length - 1].x} cy={dots[dots.length - 1].y} r={5} fill="none" stroke="var(--interactive-accent)" strokeWidth={1.2} opacity={0.5} />

@@ -48,7 +48,7 @@ export function RefBlockListPanel({
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      backgroundColor: 'var(--background-primary)',
+      backgroundColor: 'var(--wb-c-paper)',
       minWidth: isMobile ? '100%' : '320px',
       maxWidth: isMobile ? '100%' : '500px',
       flex: isMobile ? undefined : 1
@@ -61,7 +61,7 @@ export function RefBlockListPanel({
         alignItems: 'center',
         gap: '10px',
         borderBottom: '1px solid var(--background-modifier-border)',
-        backgroundColor: 'var(--background-secondary)'
+        backgroundColor: 'var(--wb-c-surface)'
       }}>
         <SearchBar
           searchText={searchText}
@@ -93,7 +93,7 @@ export function RefBlockListPanel({
         minHeight: 0,
         overflowY: 'auto',
         padding: isMobile ? '0' : '0 16px',
-        backgroundColor: 'var(--background-primary)'
+        backgroundColor: 'var(--wb-c-paper)'
       }}>
         {selectedNav === 'duplicates' ? (<DuplicateGroupsView app={app} groups={duplicateGroups} onNavigate={onNavigate} isMobile={isMobile} />) : (getFilteredBlocks.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: isMobile ? '80px' : '0' }}>
@@ -150,7 +150,7 @@ export function RefBlockListPanel({
               width: '80px',
               height: '80px',
               borderRadius: '24px',
-              backgroundColor: 'var(--background-secondary)',
+              backgroundColor: 'var(--wb-c-surface)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

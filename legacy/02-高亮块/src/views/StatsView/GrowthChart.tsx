@@ -256,7 +256,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
           height: isMobile ? '200px' : '260px',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px',
           border: '1px solid var(--background-modifier-border)',
-          borderRadius: '12px', background: 'var(--background-primary)'
+          borderRadius: '12px', background: 'var(--wb-c-paper)'
         }}>
           <span style={{ color: 'var(--text-muted)', fontSize: '13px', fontWeight: 600 }}>暂无高亮块数据</span>
           <span style={{ color: 'var(--text-faint)', fontSize: '12px' }}>先高亮几段内容，这里就会长出趋势曲线</span>
@@ -285,17 +285,17 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
         <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '4px' : '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
           <button type="button" onClick={() => moveXunSeg(-1)}
             disabled={activeSegIdx <= 0}
-            style={{ width:'24px',height:'24px',padding:'0',border:'1px solid var(--background-modifier-border)',background:'var(--background-primary)',color:activeSegIdx<=0?'var(--text-faint)':'var(--text-muted)',borderRadius:'999px',cursor:activeSegIdx<=0?'default':'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'10px' }}
+            style={{ width:'24px',height:'24px',padding:'0',border:'1px solid var(--background-modifier-border)',background:'var(--wb-c-paper)',color:activeSegIdx<=0?'var(--text-faint)':'var(--text-muted)',borderRadius:'999px',cursor:activeSegIdx<=0?'default':'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'10px' }}
           >◀</button>
-          <span style={{ padding:'3px 12px',border:'1px solid var(--background-modifier-border)',borderRadius:'999px',fontSize:'11px',color:'var(--text-normal)',background:'var(--background-primary)',fontVariantNumeric:'tabular-nums',minWidth:'130px',textAlign:'center' }}>
+          <span style={{ padding:'3px 12px',border:'1px solid var(--background-modifier-border)',borderRadius:'999px',fontSize:'11px',color:'var(--text-normal)',background:'var(--wb-c-paper)',fontVariantNumeric:'tabular-nums',minWidth:'130px',textAlign:'center' }}>
             {highlightLabel}
           </span>
           <button type="button" onClick={() => moveXunSeg(1)}
             disabled={activeSegIdx >= xunSegments.length - 1}
-            style={{ width:'24px',height:'24px',padding:'0',border:'1px solid var(--background-modifier-border)',background:'var(--background-primary)',color:activeSegIdx>=xunSegments.length-1?'var(--text-faint)':'var(--text-muted)',borderRadius:'999px',cursor:activeSegIdx>=xunSegments.length-1?'default':'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'10px' }}
+            style={{ width:'24px',height:'24px',padding:'0',border:'1px solid var(--background-modifier-border)',background:'var(--wb-c-paper)',color:activeSegIdx>=xunSegments.length-1?'var(--text-faint)':'var(--text-muted)',borderRadius:'999px',cursor:activeSegIdx>=xunSegments.length-1?'default':'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'10px' }}
           >▶</button>
           <button type="button" onClick={() => setXunSegCursor(-1)}
-            style={{ padding:'3px 10px',border:'1px solid var(--background-modifier-border)',borderRadius:'999px',fontSize:'11px',background:xunSegCursor<0?'var(--interactive-accent)':'var(--background-primary)',color:xunSegCursor<0?'white':'var(--text-muted)',cursor:'pointer',marginLeft:'4px' }}
+            style={{ padding:'3px 10px',border:'1px solid var(--background-modifier-border)',borderRadius:'999px',fontSize:'11px',background:xunSegCursor<0?'var(--interactive-accent)':'var(--wb-c-paper)',color:xunSegCursor<0?'white':'var(--text-muted)',cursor:'pointer',marginLeft:'4px' }}
           >今天</button>
         </div>
       )}
@@ -348,7 +348,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
       <div style={{
         border: '1px solid var(--background-modifier-border)',
         borderRadius: '12px',
-        background: 'var(--background-primary)',
+        background: 'var(--wb-c-paper)',
         padding: isMobile ? '4px' : '8px'
       }}>
         <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
@@ -367,7 +367,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
               <g key={ratio}>
                 <line
                   x1={padL} y1={gy} x2={padL + chartW} y2={gy}
-                  stroke="var(--background-modifier-border)"
+                  stroke="var(--wb-c-line)"
                   strokeWidth="1" strokeDasharray="4,4"
                 />
                 {!isMobile && (
@@ -417,7 +417,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
                 {yearChanged && (
                   <>
                     <line x1={x - slotW / 2 + 1} y1={padT} x2={x - slotW / 2 + 1} y2={baseY}
-                      stroke="var(--background-modifier-border)" strokeWidth="1" />
+                      stroke="var(--wb-c-line)" strokeWidth="1" />
                     <text x={cx(i)} y={padT - 16} textAnchor="middle" fontSize="10" fill="var(--text-faint)">
                       {s.year}
                     </text>
@@ -484,7 +484,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
           <polyline
             points={linePoints}
             fill="none"
-            stroke="var(--background-primary)"
+            stroke="var(--wb-c-paper)"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -507,7 +507,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
               key={`dot-${i}`}
               cx={cx(i)} cy={yWords(s.words)} r={hovered === i ? 4 : (isMobile ? 2 : 3)}
               fill={WORDS}
-              stroke="var(--background-primary)" strokeWidth="1"
+              stroke="var(--wb-c-paper)" strokeWidth="1"
               style={{ pointerEvents: 'none' }}
             />
           ))}
@@ -521,7 +521,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
                 x={cx(i)} y={ly}
                 textAnchor="middle" fontSize="9"
                 fill={WORDS} fontWeight={500}
-                stroke="var(--background-primary)" strokeWidth="2.5"
+                stroke="var(--wb-c-paper)" strokeWidth="2.5"
                 paintOrder="stroke"
                 style={{ pointerEvents: 'none' }}
               >
@@ -553,7 +553,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
                     <rect
                       x={tx - 62} y={ty}
                       width="124" height="44" rx="6"
-                      fill="var(--background-secondary)" stroke="var(--background-modifier-border)" strokeWidth="1"
+                      fill="var(--wb-c-surface)" stroke="var(--wb-c-line)" strokeWidth="1"
                     />
                     <text x={tx} y={ty + 14}
                       textAnchor="middle" fontSize="10" fill="var(--text-normal)" fontWeight={600}>
@@ -591,7 +591,7 @@ export function GrowthChart({ blocks, scope, isMobile = false }: Props) {
       {selectedData && (
         <div style={{
           marginTop: '10px', padding: isMobile ? '10px 12px' : '10px 14px',
-          borderRadius: '10px', background: 'var(--background-secondary)',
+          borderRadius: '10px', background: 'var(--wb-c-surface)',
           border: '1px solid var(--interactive-accent)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           flexWrap: 'wrap', gap: '6px 10px', fontSize: '12px'
@@ -621,7 +621,7 @@ function SummaryCard({ title, rows, total, open, onToggle, isMobile }: {
   isMobile?: boolean
 }) {
   return (
-    <div style={{ marginTop: '8px', border: '1px solid var(--background-modifier-border)', borderRadius: '10px', background: 'var(--background-secondary)', overflow: 'hidden' }}>
+    <div style={{ marginTop: '8px', border: '1px solid var(--background-modifier-border)', borderRadius: '10px', background: 'var(--wb-c-surface)', overflow: 'hidden' }}>
       <button type="button" onClick={onToggle} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: isMobile ? '10px 12px' : '10px 14px', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-normal)' }}>
         <span style={{ fontSize: '12px', fontWeight: 600 }}>{title}</span>
         <span style={{ fontSize: '11px', color: 'var(--text-faint)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -681,7 +681,7 @@ function YearButton({ active, onClick, label }: { active: boolean; onClick: () =
         padding: '2px 10px',
         borderRadius: '10px',
         border: '1px solid var(--background-modifier-border)',
-        background: active ? 'var(--interactive-accent)' : 'var(--background-primary)',
+        background: active ? 'var(--interactive-accent)' : 'var(--wb-c-paper)',
         color: active ? 'white' : 'var(--text-muted)',
         cursor: 'pointer',
         lineHeight: 1.4

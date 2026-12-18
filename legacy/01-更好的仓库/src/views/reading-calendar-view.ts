@@ -782,7 +782,7 @@ export class ReadingCalendarView extends ItemView {
 			b.style.setProperty("line-height", "1", "important");
 			b.style.setProperty("border-radius", "var(--radius-s)", "important");
 			b.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-			b.style.setProperty("background", "var(--background-secondary)", "important");
+			b.style.setProperty("background", "var(--wb-c-surface)", "important");
 			b.style.setProperty("color", "var(--text-muted)", "important");
 			b.style.setProperty("cursor", "pointer", "important");
 			b.style.setProperty("transition", "background-color .12s ease, color .12s ease, border-color .12s ease", "important");
@@ -792,9 +792,9 @@ export class ReadingCalendarView extends ItemView {
 				b.style.setProperty("border-color", "color-mix(in srgb, var(--vc-moss) 40%, transparent)", "important");
 			});
 			b.addEventListener("mouseleave", () => {
-				b.style.setProperty("background", "var(--background-secondary)", "important");
+				b.style.setProperty("background", "var(--wb-c-surface)", "important");
 				b.style.setProperty("color", "var(--text-muted)", "important");
-				b.style.setProperty("border-color", "var(--background-modifier-border)", "important");
+				b.style.setProperty("border-color", "var(--wb-c-line)", "important");
 			});
 			b.addEventListener("click", onClick);
 		};
@@ -820,7 +820,7 @@ export class ReadingCalendarView extends ItemView {
 		b.style.setProperty("height", "26px");
 		b.style.setProperty("border-radius", "var(--radius-s)", "important");
 		b.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-		b.style.setProperty("background", "var(--background-secondary)", "important");
+		b.style.setProperty("background", "var(--wb-c-surface)", "important");
 		b.style.setProperty("color", "var(--text-muted)", "important");
 		b.style.setProperty("cursor", "pointer", "important");
 		b.style.setProperty("transition", "background-color .12s ease, color .12s ease, border-color .12s ease", "important");
@@ -829,7 +829,7 @@ export class ReadingCalendarView extends ItemView {
 			b.style.setProperty("color", "var(--text-normal)", "important");
 		});
 		b.addEventListener("mouseleave", () => {
-			b.style.setProperty("background", "var(--background-secondary)", "important");
+			b.style.setProperty("background", "var(--wb-c-surface)", "important");
 			b.style.setProperty("color", "var(--text-muted)", "important");
 		});
 		b.addEventListener("click", onClick);
@@ -875,7 +875,7 @@ export class ReadingCalendarView extends ItemView {
 		toggle.style.setProperty("line-height", "1.4");
 		toggle.style.setProperty("border-radius", "999px", "important");
 		toggle.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-		toggle.style.setProperty("background", "var(--background-secondary)", "important");
+		toggle.style.setProperty("background", "var(--wb-c-surface)", "important");
 		toggle.style.setProperty("color", "var(--text-muted)", "important");
 		toggle.style.setProperty("cursor", "pointer", "important");
 		toggle.addEventListener("click", () => {
@@ -1360,7 +1360,7 @@ export class ReadingCalendarView extends ItemView {
 			scopeWrap.style.setProperty("gap", "2px");
 			scopeWrap.style.setProperty("padding", "2px");
 			scopeWrap.style.setProperty("border-radius", "999px", "important");
-			scopeWrap.style.setProperty("background", "var(--background-secondary)", "important");
+			scopeWrap.style.setProperty("background", "var(--wb-c-surface)", "important");
 			scopeWrap.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
 			// 时间线「精简」时把范围切换一并收起，把高度让给列表（用户 2026-09-30：移动端仍局促）
 			if (this.statsCollapsed) scopeWrap.style.setProperty("display", "none", "important");
@@ -1501,7 +1501,7 @@ export class ReadingCalendarView extends ItemView {
 			chip.style.setProperty("gap", "4px");
 			chip.style.setProperty("padding", "3px 8px");
 			chip.style.setProperty("border-radius", "999px", "important");
-			chip.style.setProperty("background", "var(--background-primary)", "important");
+			chip.style.setProperty("background", "var(--wb-c-paper)", "important");
 			chip.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
 			if (tip) chip.setAttribute("title", tip);
 			const l = chip.createSpan({ text: label });
@@ -1678,7 +1678,7 @@ export class ReadingCalendarView extends ItemView {
 		time.style.setProperty("margin-bottom", "4px");
 		time.style.setProperty("padding", "1px 8px");
 		time.style.setProperty("border-radius", "999px", "important");
-		time.style.setProperty("background", "var(--background-secondary)", "important");
+		time.style.setProperty("background", "var(--wb-c-surface)", "important");
 		time.style.setProperty("font-size", "11px", "important");
 		time.style.setProperty("font-weight", "600", "important");
 		time.style.setProperty("line-height", "1.5", "important");
@@ -1700,7 +1700,7 @@ export class ReadingCalendarView extends ItemView {
 		main.style.setProperty("gap", "3px");
 		main.style.setProperty("padding", "6px 8px");
 		main.style.setProperty("border-radius", "var(--radius-s)", "important");
-		main.style.setProperty("background", "var(--background-secondary)", "important");
+		main.style.setProperty("background", "var(--wb-c-surface)", "important");
 		main.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
 		main.style.setProperty("cursor", "pointer", "important");
 		main.style.setProperty("transition", "background-color .12s ease, border-color .12s ease", "important");
@@ -1709,8 +1709,8 @@ export class ReadingCalendarView extends ItemView {
 			main.style.setProperty("border-color", "color-mix(in srgb, var(--vc-moss) 40%, transparent)", "important");
 		});
 		main.addEventListener("mouseleave", () => {
-			main.style.setProperty("background", "var(--background-secondary)", "important");
-			main.style.setProperty("border-color", "var(--background-modifier-border)", "important");
+			main.style.setProperty("background", "var(--wb-c-surface)", "important");
+			main.style.setProperty("border-color", "var(--wb-c-line)", "important");
 		});
 		main.addEventListener("click", () => {
 			// 整行点击：直接打开笔记本身（不再自动拉起书架）
@@ -1807,7 +1807,7 @@ export class ReadingCalendarView extends ItemView {
 		} else if (it.status === "已读") {
 			tag.setText("已完成");
 			tag.style.setProperty("color", "var(--text-muted)", "important");
-			tag.style.setProperty("background", "var(--background-modifier-border)", "important");
+			tag.style.setProperty("background", "var(--wb-c-line)", "important");
 		} else {
 			tag.setText("在读");
 			tag.style.setProperty("color", "color-mix(in srgb, var(--vc-moss) 90%, #000)", "important");
@@ -1993,7 +1993,7 @@ export class ReadingCalendarView extends ItemView {
 			c.style.setProperty("gap", "4px");
 			c.style.setProperty("padding", "3px 9px");
 			c.style.setProperty("border-radius", "999px", "important");
-			c.style.setProperty("background", "var(--background-primary)", "important");
+			c.style.setProperty("background", "var(--wb-c-paper)", "important");
 			c.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
 			if (tip) c.setAttribute("title", tip);
 			const l = c.createSpan({ text: label });

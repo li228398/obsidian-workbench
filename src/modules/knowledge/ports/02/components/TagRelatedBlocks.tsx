@@ -85,7 +85,7 @@ export function TagRelatedBlocks({
                 cursor: 'pointer',
                 padding: '10px 12px',
                 borderRadius: 8,
-                backgroundColor: 'var(--background-secondary)',
+                backgroundColor: 'var(--wb-c-surface)',
                 border: '1px solid var(--background-modifier-border)'
               }}
             >

@@ -121,7 +121,7 @@ export class BulkPropsModal extends ModalShell {
         cursor: "pointer",
         textAlign: "center",
         color: "var(--text-normal)",
-        background: "var(--background-primary)",
+        background: "var(--wb-c-paper)",
       });
       c.setText(label);
       c.onClickEvent(() => this.selectMode(value, c));
@@ -151,7 +151,7 @@ export class BulkPropsModal extends ModalShell {
         cursor: "pointer",
         textAlign: "center",
         color: "var(--text-normal)",
-        background: "var(--background-primary)",
+        background: "var(--wb-c-paper)",
       });
       c.setText(label);
       c.onClickEvent(() => this.selectKind(value, c));
@@ -207,7 +207,7 @@ export class BulkPropsModal extends ModalShell {
       padding: "6px 12px",
       borderRadius: "8px",
       border: "1px solid var(--background-modifier-border)",
-      background: "var(--background-primary)",
+      background: "var(--wb-c-paper)",
       color: "var(--text-normal)",
       cursor: "pointer",
       display: "none",
@@ -242,7 +242,7 @@ export class BulkPropsModal extends ModalShell {
           : "1px solid var(--background-modifier-border)",
         background: sel
           ? "color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary))"
-          : "var(--background-primary)",
+          : "var(--wb-c-paper)",
       });
     }
     this.renderFieldBody();
@@ -259,7 +259,7 @@ export class BulkPropsModal extends ModalShell {
           : "1px solid var(--background-modifier-border)",
         background: sel
           ? "color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary))"
-          : "var(--background-primary)",
+          : "var(--wb-c-paper)",
       });
     }
     this.renderFieldBody();
@@ -313,7 +313,7 @@ export class BulkPropsModal extends ModalShell {
           : "1px solid var(--background-modifier-border)",
         background: sel
           ? "color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary))"
-          : "var(--background-primary)",
+          : "var(--wb-c-paper)",
       });
     }
   }
@@ -335,7 +335,7 @@ export class BulkPropsModal extends ModalShell {
         padding: "7px 9px",
         borderRadius: "7px",
         border: "1px solid var(--background-modifier-border)",
-        background: "var(--background-primary)",
+        background: "var(--wb-c-paper)",
         color: "var(--text-normal)",
       });
       nameInput.value = this.propName;
@@ -357,7 +357,7 @@ export class BulkPropsModal extends ModalShell {
           padding: "7px 9px",
           borderRadius: "7px",
           border: "1px solid var(--background-modifier-border)",
-          background: "var(--background-primary)",
+          background: "var(--wb-c-paper)",
           color: "var(--text-normal)",
         });
         valInput.value = this.propValue;
@@ -413,7 +413,7 @@ export class BulkPropsModal extends ModalShell {
             border: "1px solid var(--background-modifier-border)",
             borderRadius: "8px",
             cursor: "pointer",
-            background: "var(--background-primary)",
+            background: "var(--wb-c-paper)",
           });
           const t = c.createEl("div", { text: label });
           inline(t, { fontWeight: "600", color: "var(--text-normal)", fontSize: "13px" });
@@ -464,7 +464,7 @@ export class BulkPropsModal extends ModalShell {
           padding: "7px 9px",
           borderRadius: "7px",
           border: "1px solid var(--background-modifier-border)",
-          background: "var(--background-primary)",
+          background: "var(--wb-c-paper)",
           color: "var(--text-normal)",
         });
         matchInput.value = this.propMatchValue;
@@ -513,7 +513,7 @@ export class BulkPropsModal extends ModalShell {
         padding: "7px 9px",
         borderRadius: "7px",
         border: "1px solid var(--background-modifier-border)",
-        background: "var(--background-primary)",
+        background: "var(--wb-c-paper)",
         color: "var(--text-normal)",
       });
       tagInput.value = this.tag;
@@ -607,10 +607,10 @@ export class BulkPropsModal extends ModalShell {
         fontSize: "11px",
         padding: "3px 9px",
         borderRadius: "999px",
-        border: `1px solid ${active ? "var(--interactive-accent)" : "var(--background-modifier-border)"}`,
+        border: `1px solid ${active ? "var(--interactive-accent)" : "var(--wb-c-line)"}`,
         background: active
           ? "color-mix(in srgb, var(--interactive-accent) 18%, transparent)"
-          : "var(--background-primary)",
+          : "var(--wb-c-paper)",
         color: active ? "var(--interactive-accent)" : "var(--text-normal)",
         cursor: "pointer",
         maxWidth: "100%",
@@ -836,7 +836,7 @@ export class BulkPropsModal extends ModalShell {
         padding: "7px 16px",
         borderRadius: "8px",
         border: "1px solid var(--background-modifier-border)",
-        background: "var(--background-primary)",
+        background: "var(--wb-c-paper)",
         color: "var(--text-normal)",
         cursor: "pointer",
       });

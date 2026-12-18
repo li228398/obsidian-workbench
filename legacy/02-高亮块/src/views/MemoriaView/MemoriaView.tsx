@@ -672,7 +672,7 @@ export function MemoriaView(props: MemoriaViewProps) {
               <span style={{ fontSize: '11px', opacity: 0.5, fontVariantNumeric: 'tabular-nums' }}>{n.time}</span>
               <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'color-mix(in srgb, rgb(168,85,247) 18%, transparent)', color: 'rgb(168,85,247)', fontWeight: 700 }}>🧩 拼接产物</span>
               {essay.refs.length > 0 && (
-                <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'var(--background-modifier-border)', color: 'var(--text-muted)' }}>引用 {essay.refs.length} 条</span>
+                <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'var(--wb-c-line)', color: 'var(--text-muted)' }}>引用 {essay.refs.length} 条</span>
               )}
               {n.tags.map((t) => (
                 <span key={t} className="mm-tag" onClick={(e) => { e.stopPropagation(); setTagFilter(tagFilter === t ? '' : t) }}>#{t}</span>

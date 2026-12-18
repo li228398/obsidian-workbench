@@ -92,13 +92,13 @@ export const HeatmapCalendar = ({ blocks, onDateSelect, selectedDate, isMobile }
   // 与统计视图 HeatmapCard 统一：五级蓝→深红，统一 0.8 透明度（对应 flomo-heatmap 1/2/5/10/20）
   const getHeatColor = (level: number) => {
     switch (level) {
-      case 0: return 'var(--background-modifier-border)'
+      case 0: return 'var(--wb-c-line)'
       case 1: return 'rgba(79,195,247,0.8)'
       case 2: return 'rgba(129,199,132,0.8)'
       case 3: return 'rgba(255,183,77,0.8)'
       case 4: return 'rgba(239,83,80,0.8)'
       case 5: return 'rgba(183,28,28,0.8)'
-      default: return 'var(--background-modifier-border)'
+      default: return 'var(--wb-c-line)'
     }
   }
 
@@ -131,7 +131,7 @@ export const HeatmapCalendar = ({ blocks, onDateSelect, selectedDate, isMobile }
   return (
     <div style={{
       padding: '12px',
-      backgroundColor: 'var(--background-primary)',
+      backgroundColor: 'var(--wb-c-paper)',
       borderRadius: '8px'
     }}>
       {/* 标题和统计 */}
@@ -251,7 +251,7 @@ export const HeatmapCalendar = ({ blocks, onDateSelect, selectedDate, isMobile }
         <div style={{
           position: 'absolute',
           padding: '8px 12px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '6px',
           fontSize: '12px',
@@ -270,7 +270,7 @@ export const HeatmapCalendar = ({ blocks, onDateSelect, selectedDate, isMobile }
           marginTop: '10px',
           padding: '8px 12px',
           borderRadius: '8px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           border: '1px solid var(--background-modifier-border)',
           display: 'flex',
           alignItems: 'center',

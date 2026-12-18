@@ -212,7 +212,7 @@ export class ModalShell extends Modal {
 		shell.style.setProperty("overflow", "hidden");
 		shell.style.setProperty(
 			"background",
-			"var(--background-primary)",
+			"var(--wb-c-paper)",
 			"important",
 		);
 		shell.style.setProperty(
@@ -233,7 +233,7 @@ export class ModalShell extends Modal {
 		head.style.setProperty(
 			"background",
 			opts.danger
-				? "var(--background-primary)"
+				? "var(--wb-c-paper)"
 				: `color-mix(in srgb, ${accent} 16%, var(--background-primary))`,
 			"important",
 		);
@@ -279,7 +279,7 @@ export class ModalShell extends Modal {
 			"1px solid var(--background-modifier-border)",
 			"important",
 		);
-		foot.style.setProperty("background", "var(--background-secondary)", "important");
+		foot.style.setProperty("background", "var(--wb-c-surface)", "important");
 		this.footEl = foot;
 
 		this.forceCenter();

@@ -175,7 +175,7 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
         <div
           className="hb-memory-modal-header"
           style={{
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
           }}
         >
           <div className="hb-memory-modal-header-content">

@@ -227,7 +227,7 @@ export class DayChangesModal extends ModalShell {
 		dv.setAttribute("aria-hidden", "true");
 		dv.style.setProperty("height", "1px", "important");
 		dv.style.setProperty("margin", "5px 2px", "important");
-		dv.style.setProperty("background", "var(--background-modifier-border)", "important");
+		dv.style.setProperty("background", "var(--wb-c-line)", "important");
 		dv.style.setProperty("flex", "0 0 auto", "important");
 		return dv;
 	}

@@ -77,7 +77,7 @@ class BulkActionModal extends ModalShell {
 				borderRadius: "8px",
 				cursor: "pointer",
 				border: primary ? "1px solid var(--interactive-accent)" : "1px solid var(--background-modifier-border)",
-				background: primary ? "var(--interactive-accent)" : "var(--background-primary)",
+				background: primary ? "var(--interactive-accent)" : "var(--wb-c-paper)",
 				color: primary ? "var(--text-on-accent)" : "var(--text-normal)",
 			});
 			return b;
@@ -177,7 +177,7 @@ class PromptModal extends ModalShell {
 			padding: "6px 8px",
 			borderRadius: "6px",
 			border: "1px solid var(--background-modifier-border)",
-			background: "var(--background-primary)",
+			background: "var(--wb-c-paper)",
 			color: "var(--text-normal)",
 		});
 
@@ -191,7 +191,7 @@ class PromptModal extends ModalShell {
 				borderRadius: "8px",
 				cursor: "pointer",
 				border: primary ? "1px solid var(--interactive-accent)" : "1px solid var(--background-modifier-border)",
-				background: primary ? "var(--interactive-accent)" : "var(--background-primary)",
+				background: primary ? "var(--interactive-accent)" : "var(--wb-c-paper)",
 				color: primary ? "var(--text-on-accent)" : "var(--text-normal)",
 			});
 			return b;

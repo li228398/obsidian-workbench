@@ -380,9 +380,9 @@ export function MarketPanel(props: {
                     <React.Fragment key={s.t}>
                       {i > 0 && <span style={{ opacity: 0.4 }}>→</span>}
                       <span style={{ fontSize: '12px', padding: '3px 10px', borderRadius: '999px', fontWeight: 600,
-                        background: cls === 'now' ? 'var(--interactive-accent)' : cls === 'done' ? 'color-mix(in srgb, var(--text-success) 18%, transparent)' : 'var(--background-secondary)',
+                        background: cls === 'now' ? 'var(--interactive-accent)' : cls === 'done' ? 'color-mix(in srgb, var(--text-success) 18%, transparent)' : 'var(--wb-c-surface)',
                         color: cls === 'now' ? 'var(--text-on-accent)' : cls === 'done' ? 'var(--color-green)' : 'var(--text-muted)',
-                        border: '1px solid ' + (cls === 'now' ? 'transparent' : cls === 'done' ? 'color-mix(in srgb, var(--text-success) 40%, transparent)' : 'var(--background-modifier-border)') }}>
+                        border: '1px solid ' + (cls === 'now' ? 'transparent' : cls === 'done' ? 'color-mix(in srgb, var(--text-success) 40%, transparent)' : 'var(--wb-c-line)') }}>
                         {cls === 'done' ? <UiIcon name="check" size={11} /> : cls === 'now' ? <UiIcon name="chevron-right" size={11} /> : null} {n}. {s.t}
                       </span>
                     </React.Fragment>
@@ -579,7 +579,7 @@ export function MarketPanel(props: {
                       <span style={{ fontWeight: 400, fontSize: '11px', opacity: 0.7, marginLeft: 8 }}>选一篇文章即进入「写进正文」</span>
                     </div>
                   ) : (
-                    <div id={docAnchorId(row.group)} style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginTop: rowIdx === 0 ? 0 : '14px', padding: '8px 10px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)' }}>
+                    <div id={docAnchorId(row.group)} style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginTop: rowIdx === 0 ? 0 : '14px', padding: '8px 10px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)' }}>
                       <span style={{ fontWeight: 700, fontSize: '13px' }}><UiIcon name="file-text" size={12} />{row.group.split('/').pop()}</span>
                       <button className="fm-btn" style={{ fontSize: 12, padding: '3px 11px' }} onClick={() => { openDoc?.(row.group); void openWritingDesk?.() }} title="打开这篇文章并激活写作台侧栏"><UiIcon name="file-pen" size={13} />打开写作台</button>
                       <span style={{ fontSize: '11px', opacity: 0.7 }}>{row.docBlocks} 块</span>

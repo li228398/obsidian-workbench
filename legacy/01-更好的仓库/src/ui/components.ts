@@ -24,7 +24,7 @@ export type HeatColorMode = "spectral" | "obsidian";
 // 蓝绿黄橙红（用户原配色，色相不变，仅按强度叠加透明度分级：
 // 越低活跃越透、越高活跃越实，图例与色块共用同一函数自动同步）。
 const SPECTRAL_LEVELS: string[] = [
-	"var(--background-modifier-border)", // 0 无变动（保持中性灰，不染色）
+	"var(--wb-c-line)", // 0 无变动（保持中性灰，不染色）
 	"color-mix(in srgb, #3b82f6 40%, transparent)", // 1 轻 蓝
 	"color-mix(in srgb, #10b981 55%, transparent)", // 2 中 绿
 	"color-mix(in srgb, #eab308 70%, transparent)", // 3 较多 黄
@@ -36,7 +36,7 @@ const SPECTRAL_LEVELS: string[] = [
 const OBSIDIAN_PCT = [0, 38, 54, 70, 86, 100];
 function obsidianLevelColor(level: number): string {
 	const pct = OBSIDIAN_PCT[level] ?? 100;
-	if (pct <= 0) return "var(--background-modifier-border)";
+	if (pct <= 0) return "var(--wb-c-line)";
 	return `color-mix(in srgb, var(--interactive-accent) ${pct}%, transparent)`;
 }
 
@@ -439,7 +439,7 @@ export function buildHeatmap(
 		s.appendChild(document.createTextNode(text));
 		return s;
 	};
-	legend.appendChild(leg("var(--background-modifier-border)", "无"));
+	legend.appendChild(leg("var(--wb-c-line)", "无"));
 	legend.appendChild(leg(heatLevelColor(1, mode), `≤${bounds[0]}`));
 	legend.appendChild(leg(heatLevelColor(2, mode), `≤${bounds[1]}`));
 	legend.appendChild(leg(heatLevelColor(3, mode), `≤${bounds[2]}`));

@@ -85,7 +85,7 @@ export function ThemeDetailPanel({
         // 显式「默认（原生）」：即使全局设了风格，本主题也强制保持原生外观
         <div style={{ marginBottom: '12px' }}>
           <div style={{
-            borderRadius: '8px', background: 'var(--background-primary)',
+            borderRadius: '8px', background: 'var(--wb-c-paper)',
             border: '1px solid var(--background-modifier-border)',
             borderLeft: `4px solid ${themeColor}`, overflow: 'hidden', marginBottom: '8px'
           }}>
@@ -120,13 +120,13 @@ export function ThemeDetailPanel({
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
         <button onClick={() => setTemplateCategory(null)} style={{
           padding: '4px 10px', borderRadius: '4px',
-          backgroundColor: templateCategory === null ? 'var(--color-accent)' : 'var(--background-primary)',
+          backgroundColor: templateCategory === null ? 'var(--color-accent)' : 'var(--wb-c-paper)',
           color: templateCategory === null ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
         }}>全部</button>
         {SKIN_FAMILY_ORDER.map(family => (
           <button key={family} onClick={() => setTemplateCategory(family)} style={{
             padding: '4px 10px', borderRadius: '4px',
-            backgroundColor: templateCategory === family ? 'var(--color-accent)' : 'var(--background-primary)',
+            backgroundColor: templateCategory === family ? 'var(--color-accent)' : 'var(--wb-c-paper)',
             color: templateCategory === family ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
           }}>{SKIN_FAMILY_LABELS[family].split(' · ')[0]}</button>
         ))}
@@ -139,8 +139,8 @@ export function ThemeDetailPanel({
         {/* 跟随全局：未指定，随全局变化 */}
         <button onClick={() => onUpdateThemeSkin(selectedTheme, scope, null)} style={{
           padding: '10px', borderRadius: '8px',
-          backgroundColor: value == null ? 'var(--background-modifier-hover)' : 'var(--background-primary)',
-          border: `2px solid ${value == null ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+          backgroundColor: value == null ? 'var(--background-modifier-hover)' : 'var(--wb-c-paper)',
+          border: `2px solid ${value == null ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
           cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s ease'
         }}>
           <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>跟随全局</div>
@@ -149,8 +149,8 @@ export function ThemeDetailPanel({
         {/* 默认（原生）：显式锁定原生外观 */}
         <button onClick={() => onUpdateThemeSkin(selectedTheme, scope, DEFAULT_SKIN_ID)} style={{
           padding: '10px', borderRadius: '8px',
-          backgroundColor: value === DEFAULT_SKIN_ID ? 'var(--background-modifier-hover)' : 'var(--background-primary)',
-          border: `2px solid ${value === DEFAULT_SKIN_ID ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+          backgroundColor: value === DEFAULT_SKIN_ID ? 'var(--background-modifier-hover)' : 'var(--wb-c-paper)',
+          border: `2px solid ${value === DEFAULT_SKIN_ID ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
           cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s ease'
         }}>
           <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>默认（原生）</div>
@@ -161,7 +161,7 @@ export function ThemeDetailPanel({
           return (
             <button key={skin.id} title={skin.desc} onClick={() => onUpdateThemeSkin(selectedTheme, scope, skin.id)} style={{
               padding: '10px', borderRadius: '8px', background: skin.bg, boxShadow: isSelected ? skin.shadow : 'none',
-              border: `2px solid ${isSelected ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+              border: `2px solid ${isSelected ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
               cursor: 'pointer', textAlign: 'left', overflow: 'hidden', transition: 'all 0.2s ease'
             }}>
               <div style={{ fontWeight: 500, fontSize: '13px', color: skin.text, marginBottom: '2px' }}>{skin.name}</div>
@@ -221,7 +221,7 @@ export function ThemeDetailPanel({
     }} onClick={onClose}>
       <div 
         style={{
-          backgroundColor: 'var(--background-primary)',
+          backgroundColor: 'var(--wb-c-paper)',
           borderRadius: isMobile ? '16px' : '0',
           padding: 0,
           width: isMobile ? '95%' : '800px',
@@ -237,7 +237,7 @@ export function ThemeDetailPanel({
         {/* 返回按钮 */}
         <div style={{
           padding: '8px 12px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           borderBottom: '1px solid var(--background-modifier-border)'
         }}>
           <button
@@ -306,7 +306,7 @@ export function ThemeDetailPanel({
           {/* 内容预览 */}
           <div style={{
             padding: '12px 16px',
-            backgroundColor: 'var(--background-primary)'
+            backgroundColor: 'var(--wb-c-paper)'
           }}>
             <p style={{
               margin: 0,
@@ -322,7 +322,7 @@ export function ThemeDetailPanel({
         <div style={{
           margin: isMobile ? '16px' : '20px',
           padding: '16px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           borderRadius: '8px'
         }}>
           <h3 style={{
@@ -348,7 +348,7 @@ export function ThemeDetailPanel({
         <div style={{
           margin: isMobile ? '16px' : '20px',
           padding: '16px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           borderRadius: '8px'
         }}>
           <h3 style={{
@@ -519,7 +519,7 @@ export function ThemeDetailPanel({
                     padding: '10px 12px',
                     borderRadius: '6px',
                     border: renameIssue ? '1px solid var(--color-red)' : '1px solid var(--color-accent)',
-                    backgroundColor: 'var(--background-primary)',
+                    backgroundColor: 'var(--wb-c-paper)',
                     color: 'var(--text-normal)',
                     fontSize: '14px',
                     boxSizing: 'border-box'
@@ -549,7 +549,7 @@ export function ThemeDetailPanel({
                 justifyContent: 'space-between',
                 padding: '10px 12px',
                 borderRadius: '6px',
-                backgroundColor: 'var(--background-primary)',
+                backgroundColor: 'var(--wb-c-paper)',
                 border: '1px solid var(--background-modifier-border)'
               }}>
                 <span style={{ fontSize: '14px', color: 'var(--text-normal)' }}>
@@ -581,7 +581,7 @@ export function ThemeDetailPanel({
         <div style={{
           margin: isMobile ? '16px' : '20px',
           padding: '16px',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           borderRadius: '8px'
         }}>
           <h3 style={{
@@ -600,7 +600,7 @@ export function ThemeDetailPanel({
             gap: '12px'
           }}>
             <div style={{
-              backgroundColor: 'var(--background-primary)',
+              backgroundColor: 'var(--wb-c-paper)',
               borderRadius: '8px',
               padding: '12px',
               textAlign: 'center'
@@ -621,7 +621,7 @@ export function ThemeDetailPanel({
               </div>
             </div>
             <div style={{
-              backgroundColor: 'var(--background-primary)',
+              backgroundColor: 'var(--wb-c-paper)',
               borderRadius: '8px',
               padding: '12px',
               textAlign: 'center'
@@ -642,7 +642,7 @@ export function ThemeDetailPanel({
               </div>
             </div>
             <div style={{
-              backgroundColor: 'var(--background-primary)',
+              backgroundColor: 'var(--wb-c-paper)',
               borderRadius: '8px',
               padding: '12px',
               textAlign: 'center'

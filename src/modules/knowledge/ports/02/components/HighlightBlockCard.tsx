@@ -438,7 +438,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
           </div>
         </div>
       ) : (
-        <div className="hb-card-header" style={{ backgroundColor: 'var(--background-modifier-border)' }}>
+        <div className="hb-card-header" style={{ backgroundColor: 'var(--wb-c-line)' }}>
           <span className="hb-card-theme-label" style={{ color: 'var(--text-muted)' }}><span className="hb-emoji">📄</span> 未分类</span>
           {statusBadge}
           <div style={{ display: 'flex', gap: 8 }}>

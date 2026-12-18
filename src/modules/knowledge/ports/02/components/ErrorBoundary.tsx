@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
               {typeof this.props.fallback === 'string' ? this.props.fallback : '组件加载出错'}
             </div>
             {err && (
-              <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '12px', color: 'var(--text-muted)', background: 'var(--background-secondary)', padding: '10px', borderRadius: '6px', maxHeight: '320px', overflow: 'auto', margin: '0 0 12px' }}>
+              <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '12px', color: 'var(--text-muted)', background: 'var(--wb-c-surface)', padding: '10px', borderRadius: '6px', maxHeight: '320px', overflow: 'auto', margin: '0 0 12px' }}>
                 {String(err.message || err)}
                 {err.stack ? '\n\n' + err.stack : ''}
               </pre>
@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 style={{
                   padding: '8px 16px', borderRadius: '6px',
                   border: '1px solid var(--background-modifier-border)',
-                  backgroundColor: 'var(--background-primary)',
+                  backgroundColor: 'var(--wb-c-paper)',
                   color: 'var(--text-normal)', fontSize: '13px', cursor: 'pointer'
                 }}
               >
@@ -75,7 +75,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 style={{
                   padding: '8px 16px', borderRadius: '6px',
                   border: '1px solid var(--background-modifier-border)',
-                  backgroundColor: 'var(--background-primary)',
+                  backgroundColor: 'var(--wb-c-paper)',
                   color: 'var(--text-normal)', fontSize: '13px', cursor: 'pointer'
                 }}
               >
@@ -90,7 +90,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div style={{
           padding: '40px',
           textAlign: 'center',
-          backgroundColor: 'var(--background-secondary)',
+          backgroundColor: 'var(--wb-c-surface)',
           borderRadius: '8px',
           border: '1px solid var(--background-modifier-border)'
         }}>
@@ -118,7 +118,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 padding: '8px 16px',
                 borderRadius: '6px',
                 border: '1px solid var(--background-modifier-border)',
-                backgroundColor: 'var(--background-primary)',
+                backgroundColor: 'var(--wb-c-paper)',
                 color: 'var(--text-normal)',
                 fontSize: '13px',
                 cursor: 'pointer'
@@ -133,7 +133,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 padding: '8px 16px',
                 borderRadius: '6px',
                 border: '1px solid var(--background-modifier-border)',
-                backgroundColor: 'var(--background-primary)',
+                backgroundColor: 'var(--wb-c-paper)',
                 color: 'var(--text-normal)',
                 fontSize: '13px',
                 cursor: 'pointer',

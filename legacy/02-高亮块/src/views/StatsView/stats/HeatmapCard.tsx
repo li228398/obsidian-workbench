@@ -8,13 +8,13 @@ const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8
 /** 热力图冷暖色五级：蓝→绿→黄→橙红→深红（统一 0.8 透明度，对应 flomo-heatmap 五级阈值 1/2/5/10/20） */
 function getHeatColor(level: number): string {
   switch (level) {
-    case 0: return 'var(--background-modifier-border)'  // 空-中性
+    case 0: return 'var(--wb-c-line)'  // 空-中性
     case 1: return 'rgba(79,195,247,0.8)'   // 蓝-低活跃
     case 2: return 'rgba(129,199,132,0.8)'  // 绿-中低
     case 3: return 'rgba(255,183,77,0.8)'   // 黄橙-中
     case 4: return 'rgba(239,83,80,0.8)'    // 橙红-中高
     case 5: return 'rgba(183,28,28,0.8)'    // 深红-高活跃
-    default: return 'var(--background-modifier-border)'
+    default: return 'var(--wb-c-line)'
   }
 }
 
@@ -87,7 +87,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
               style={{
                 padding: '3px 10px',
                 border: 'none',
-                background: heatmapView === 'year' ? 'var(--interactive-accent)' : 'var(--background-primary)',
+                background: heatmapView === 'year' ? 'var(--interactive-accent)' : 'var(--wb-c-paper)',
                 color: heatmapView === 'year' ? 'white' : 'var(--text-muted)',
                 fontSize: '11px',
                 cursor: 'pointer',
@@ -101,7 +101,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
               style={{
                 padding: '3px 10px',
                 border: 'none',
-                background: heatmapView === 'month' ? 'var(--interactive-accent)' : 'var(--background-primary)',
+                background: heatmapView === 'month' ? 'var(--interactive-accent)' : 'var(--wb-c-paper)',
                 color: heatmapView === 'month' ? 'white' : 'var(--text-muted)',
                 fontSize: '11px',
                 cursor: 'pointer',
@@ -120,7 +120,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   height: '24px',
                   padding: '0',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '999px',
                   cursor: 'pointer',
@@ -134,7 +134,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   e.currentTarget.style.color = 'var(--interactive-accent)'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--background-primary)'
+                  e.currentTarget.style.background = 'var(--wb-c-paper)'
                   e.currentTarget.style.color = 'var(--text-muted)'
                 }}
               >
@@ -144,7 +144,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                 style={{
                   padding: '3px 12px',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '999px',
                   fontSize: '11px',
@@ -161,7 +161,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   height: '24px',
                   padding: '0',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '999px',
                   cursor: 'pointer',
@@ -175,7 +175,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   e.currentTarget.style.color = 'var(--interactive-accent)'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--background-primary)'
+                  e.currentTarget.style.background = 'var(--wb-c-paper)'
                   e.currentTarget.style.color = 'var(--text-muted)'
                 }}
               >
@@ -198,7 +198,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   height: '24px',
                   padding: '0',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '999px',
                   cursor: 'pointer',
@@ -212,7 +212,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   e.currentTarget.style.color = 'var(--interactive-accent)'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--background-primary)'
+                  e.currentTarget.style.background = 'var(--wb-c-paper)'
                   e.currentTarget.style.color = 'var(--text-muted)'
                 }}
               >
@@ -222,7 +222,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                 style={{
                   padding: '3px 10px',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '999px',
                   fontSize: '11px',
@@ -246,7 +246,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   height: '24px',
                   padding: '0',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '999px',
                   cursor: 'pointer',
@@ -260,7 +260,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                   e.currentTarget.style.color = 'var(--interactive-accent)'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--background-primary)'
+                  e.currentTarget.style.background = 'var(--wb-c-paper)'
                   e.currentTarget.style.color = 'var(--text-muted)'
                 }}
               >
@@ -468,7 +468,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
           marginTop: '12px',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '8px',
-          background: 'var(--background-secondary)',
+          background: 'var(--wb-c-surface)',
           overflow: 'hidden'
         }}>
           <div style={{
@@ -532,7 +532,7 @@ export const HeatmapCard = React.memo(function HeatmapCard({
                         style={{
                           fontSize: '10px',
                           color: 'var(--text-muted)',
-                          background: 'var(--background-modifier-border)',
+                          background: 'var(--wb-c-line)',
                           borderRadius: '4px',
                           padding: '1px 5px'
                         }}

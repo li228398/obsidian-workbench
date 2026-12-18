@@ -146,7 +146,7 @@ export function ThemeCombobox({
             padding: '10px 12px',
             borderRadius: 8,
             border: nameIssue ? '1px solid var(--color-red)' : '1px solid var(--background-modifier-border)',
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             color: value ? 'var(--text-normal)' : 'var(--text-muted)',
             fontSize: fs,
             outline: 'none',
@@ -170,7 +170,7 @@ export function ThemeCombobox({
               padding: '0 12px',
               borderRadius: 8,
               border: '1px solid var(--background-modifier-border)',
-              background: 'var(--background-secondary)',
+              background: 'var(--wb-c-surface)',
               color: 'var(--text-muted)',
               cursor: 'pointer',
               fontSize: 13
@@ -191,7 +191,7 @@ export function ThemeCombobox({
             right: 0,
             maxHeight: 240,
             overflowY: 'auto',
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             border: '1px solid var(--background-modifier-border)',
             borderRadius: 8,
             boxShadow: 'var(--shadow-lg)',
@@ -274,7 +274,7 @@ export function ThemeCombobox({
             marginTop: 10,
             padding: 12,
             borderRadius: 8,
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             border: '1px solid var(--background-modifier-border)'
           }}
         >
@@ -322,7 +322,7 @@ export function ThemeCombobox({
               style={{
                 padding: '4px 10px',
                 borderRadius: 4,
-                backgroundColor: pendingTemplateId === null ? 'var(--color-accent)' : 'var(--background-primary)',
+                backgroundColor: pendingTemplateId === null ? 'var(--color-accent)' : 'var(--wb-c-paper)',
                 color: pendingTemplateId === null ? 'white' : 'var(--text-muted)',
                 border: 'none',
                 cursor: 'pointer',
@@ -339,7 +339,7 @@ export function ThemeCombobox({
                 style={{
                   padding: '4px 10px',
                   borderRadius: 4,
-                  backgroundColor: templateCategory === family ? 'var(--color-accent)' : 'var(--background-primary)',
+                  backgroundColor: templateCategory === family ? 'var(--color-accent)' : 'var(--wb-c-paper)',
                   color: templateCategory === family ? 'white' : 'var(--text-muted)',
                   border: 'none',
                   cursor: 'pointer',
@@ -374,7 +374,7 @@ export function ThemeCombobox({
                     borderRadius: 8,
                     background: skin.bg,
                     boxShadow: isSel ? skin.shadow : 'none',
-                    border: `2px solid ${isSel ? 'var(--color-accent)' : 'var(--background-modifier-border)'}`,
+                    border: `2px solid ${isSel ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
                     cursor: 'pointer',
                     textAlign: 'left',
                     overflow: 'hidden'

@@ -113,7 +113,7 @@ const noteStyle: React.CSSProperties = { fontSize: 10, lineHeight: 1.5, color: '
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div style={{ minWidth: 0, padding: '8px 10px', borderRadius: 10, border: '1px dashed var(--background-modifier-border)', background: 'var(--background-secondary)' }}>
+    <div style={{ minWidth: 0, padding: '8px 10px', borderRadius: 10, border: '1px dashed var(--background-modifier-border)', background: 'var(--wb-c-surface)' }}>
       <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>{title}</div>
       {children}
     </div>
@@ -143,7 +143,7 @@ function Funnel({ label, all, hit, onAll, onHit }: { label: string; all: number;
         {' → '}命中 <button type="button" disabled={!onHit} onClick={onHit} title={onHit ? `点「命中 ${hit}」直达命中列表` : undefined} style={jumpNumStyle}>{hit}</button>
         {' · '}筛掉 <b>{Math.max(0, all - hit)}</b>
       </div>
-      <div style={{ height: 6, borderRadius: 999, background: 'var(--background-modifier-border)', overflow: 'hidden', marginTop: 5 }}>
+      <div style={{ height: 6, borderRadius: 999, background: 'var(--wb-c-line)', overflow: 'hidden', marginTop: 5 }}>
         <div style={{ width: pct + '%', height: '100%', background: 'var(--interactive-accent)' }} />
       </div>
     </div>
@@ -205,7 +205,7 @@ export function FarmDashboard({
               <button
                 className="fm-chip"
                 onClick={onClear}
-                style={{ height: 'auto', minHeight: 0, marginTop: 6, padding: '3px 10px', fontSize: 11, border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', cursor: 'pointer' }}
+                style={{ height: 'auto', minHeight: 0, marginTop: 6, padding: '3px 10px', fontSize: 11, border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', cursor: 'pointer' }}
               >清除全部筛选</button>
             )}
           </Section>

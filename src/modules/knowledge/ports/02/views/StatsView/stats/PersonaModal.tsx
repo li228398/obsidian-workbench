@@ -37,7 +37,7 @@ export const PersonaModal: React.FC<Props> = ({ persona, onClose }) => {
       <div
         style={{
           position: 'relative',
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           backgroundImage: 'repeating-linear-gradient(0deg, rgba(128,128,128,0.05) 0px, rgba(128,128,128,0.05) 1px, transparent 1px, transparent 28px)',
           borderRadius: '6px',
           padding: '0',

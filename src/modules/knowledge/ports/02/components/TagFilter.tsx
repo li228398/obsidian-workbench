@@ -126,9 +126,9 @@ export function TagFilter({
         shadow: sel ? '0 2px 8px rgba(37, 99, 235, 0.2)' : '0 1px 3px rgba(0,0,0,0.04)'
       }
     : {
-        bg: sel ? 'var(--color-accent)' : (variant === 'tree' ? 'transparent' : 'var(--background-secondary)'),
+        bg: sel ? 'var(--color-accent)' : (variant === 'tree' ? 'transparent' : 'var(--wb-c-surface)'),
         fg: sel ? 'white' : 'var(--text-normal)',
-        border: 'var(--background-modifier-border)',
+        border: 'var(--wb-c-line)',
         shadow: 'none'
       }
 
@@ -296,11 +296,11 @@ export function TagFilter({
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%', padding: '10px 14px', fontSize: '14px',
-                backgroundColor: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)',
+                backgroundColor: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)',
                 borderRadius: '8px', color: 'var(--text-normal)', outline: 'none', boxSizing: 'border-box', transition: 'border-color 0.2s ease'
               }}
               onFocus={(e) => { e.target.style.borderColor = 'var(--color-accent)' }}
-              onBlur={(e) => { e.target.style.borderColor = 'var(--background-modifier-border)' }}
+              onBlur={(e) => { e.target.style.borderColor = 'var(--wb-c-line)' }}
             />
           </div>
         )}

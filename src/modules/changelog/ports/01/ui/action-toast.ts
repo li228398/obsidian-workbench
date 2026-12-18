@@ -91,7 +91,7 @@ export function showActionToast(opts: ActionToastOptions): void {
 		box.style.setProperty("pointer-events", "auto", "important");
 		box.style.setProperty("padding", "10px 12px");
 		box.style.setProperty("border-radius", "var(--radius-m, 10px)", "important");
-		box.style.setProperty("background", "var(--background-primary)", "important");
+		box.style.setProperty("background", "var(--wb-c-paper)", "important");
 		box.style.setProperty(
 			"border",
 			`1px solid color-mix(in srgb, ${color} 45%, transparent)`,

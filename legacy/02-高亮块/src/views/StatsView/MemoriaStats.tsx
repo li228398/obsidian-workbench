@@ -704,7 +704,7 @@ ${climate.forecast.map(d => {
                 height: '24px',
                 padding: '0',
                 border: '1px solid var(--background-modifier-border)',
-                background: 'var(--background-primary)',
+                background: 'var(--wb-c-paper)',
                 color: 'var(--text-muted)',
                 borderRadius: '999px',
                 cursor: 'pointer',
@@ -720,7 +720,7 @@ ${climate.forecast.map(d => {
               style={{
                 padding: '3px 10px',
                 border: '1px solid var(--background-modifier-border)',
-                background: 'var(--background-primary)',
+                background: 'var(--wb-c-paper)',
                 color: 'var(--text-muted)',
                 borderRadius: '999px',
                 fontSize: '11px',
@@ -744,7 +744,7 @@ ${climate.forecast.map(d => {
                 height: '24px',
                 padding: '0',
                 border: '1px solid var(--background-modifier-border)',
-                background: 'var(--background-primary)',
+                background: 'var(--wb-c-paper)',
                 color: 'var(--text-muted)',
                 borderRadius: '999px',
                 cursor: 'pointer',
@@ -760,7 +760,7 @@ ${climate.forecast.map(d => {
           )}
         />
         <div style={{ 
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '12px',
           overflow: 'hidden'
@@ -845,7 +845,7 @@ ${climate.forecast.map(d => {
                           y1={padT + chartHeight * (1 - ratio)}
                           x2={padL + chartWidth}
                           y2={padT + chartHeight * (1 - ratio)}
-                          stroke="var(--background-modifier-border)"
+                          stroke="var(--wb-c-line)"
                           strokeWidth="1"
                           strokeDasharray={ratio === 0 ? undefined : '3,4'}
                         />
@@ -938,7 +938,7 @@ ${climate.forecast.map(d => {
               display: 'grid',
               gridTemplateColumns: '1fr 1fr 1fr',
               padding: '8px 16px',
-              background: 'var(--background-secondary)',
+              background: 'var(--wb-c-surface)',
               fontSize: '12px',
               fontWeight: 600,
               color: 'var(--text-faint)'
@@ -995,7 +995,7 @@ ${climate.forecast.map(d => {
             display: 'grid',
             gridTemplateColumns: '1fr 1fr 1fr',
             padding: '10px 16px',
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             fontSize: '14px',
             fontWeight: 600,
             color: 'var(--text-normal)'
@@ -1022,7 +1022,7 @@ ${climate.forecast.map(d => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <button
               onClick={() => setXunOffset(xunOffset - 1)}
-              style={{ width: '28px', height: '28px', border: 'none', background: 'var(--background-primary)', color: 'var(--text-muted)', fontSize: '14px', cursor: 'pointer', borderRadius: '4px' }}
+              style={{ width: '28px', height: '28px', border: 'none', background: 'var(--wb-c-paper)', color: 'var(--text-muted)', fontSize: '14px', cursor: 'pointer', borderRadius: '4px' }}
               aria-label="查看上一旬"
             ><UiIcon name="chevron-left" size={13} /></button>
             <span style={{ fontSize: '12px', color: 'var(--text-muted)', minWidth: '112px', textAlign: 'center' }}>
@@ -1033,7 +1033,7 @@ ${climate.forecast.map(d => {
             </span>
             <button
               onClick={() => setXunOffset(xunOffset + 1)}
-              style={{ width: '28px', height: '28px', border: 'none', background: 'var(--background-primary)', color: 'var(--text-muted)', fontSize: '14px', cursor: 'pointer', borderRadius: '4px' }}
+              style={{ width: '28px', height: '28px', border: 'none', background: 'var(--wb-c-paper)', color: 'var(--text-muted)', fontSize: '14px', cursor: 'pointer', borderRadius: '4px' }}
               aria-label="查看下一旬"
             ><UiIcon name="chevron-right" size={13} /></button>
           </div>
@@ -1123,7 +1123,7 @@ ${climate.forecast.map(d => {
                       width: '100%',
                       background: count > 0
                         ? 'linear-gradient(180deg, var(--interactive-accent), color-mix(in srgb, var(--interactive-accent) 60%, transparent))'
-                        : 'var(--background-modifier-border)',
+                        : 'var(--wb-c-line)',
                       opacity: count > 0 ? (isMax ? 1 : 0.85) : 0.5,
                       borderRadius: '3px 3px 0 0',
                       minHeight: '2px',
@@ -1160,7 +1160,7 @@ ${climate.forecast.map(d => {
                       width: '100%',
                       background: count > 0
                         ? `linear-gradient(180deg, ${colors[colorIndex]}, color-mix(in srgb, ${colors[colorIndex]} 60%, transparent))`
-                        : 'var(--background-modifier-border)',
+                        : 'var(--wb-c-line)',
                       opacity: count > 0 ? (isMax ? 1 : 0.85) : 0.5,
                       borderRadius: '3px 3px 0 0',
                       minHeight: '2px',
@@ -1195,7 +1195,7 @@ ${climate.forecast.map(d => {
                 style={{
                   padding: '3px 10px',
                   border: '1px solid var(--background-modifier-border)',
-                  background: 'var(--background-primary)',
+                  background: 'var(--wb-c-paper)',
                   color: 'var(--text-muted)',
                   borderRadius: '8px',
                   fontSize: '11px',
@@ -1207,7 +1207,7 @@ ${climate.forecast.map(d => {
                   e.currentTarget.style.color = 'var(--interactive-accent)'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--background-primary)'
+                  e.currentTarget.style.background = 'var(--wb-c-paper)'
                   e.currentTarget.style.color = 'var(--text-muted)'
                 }}
               >
@@ -1246,7 +1246,7 @@ ${climate.forecast.map(d => {
                         key={`inner-${fullPath}`}
                         d={ringSectorPath(CX, CY, INNER_RIN, INNER_ROUT, a0, a1)}
                         fill={innerRingColor(i)}
-                        stroke="var(--background-primary)"
+                        stroke="var(--wb-c-paper)"
                         strokeWidth={1.3}
                         style={{ cursor: hasChildren ? 'pointer' : 'default', transition: 'opacity 0.15s' }}
                         onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.82' }}
@@ -1274,7 +1274,7 @@ ${climate.forecast.map(d => {
                             key={`outer-${cPath}`}
                             d={ringSectorPath(CX, CY, OUTER_RIN, OUTER_ROUT, ca0, ca1)}
                             fill={outerRingColor(i, k, childEntries.length)}
-                            stroke="var(--background-primary)"
+                            stroke="var(--wb-c-paper)"
                             strokeWidth={1.3}
                             style={{ cursor: 'pointer', transition: 'opacity 0.15s' }}
                             onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.82' }}
@@ -1322,7 +1322,7 @@ ${climate.forecast.map(d => {
                         key="inner-__other__"
                         d={ringSectorPath(CX, CY, INNER_RIN, INNER_ROUT, a0, a1)}
                         fill={innerRingColor(oi)}
-                        stroke="var(--background-primary)"
+                        stroke="var(--wb-c-paper)"
                         strokeWidth={1.3}
                         style={{ cursor: 'default' }}
                       >
@@ -1346,7 +1346,7 @@ ${climate.forecast.map(d => {
 
                   return segs
                 })()}
-                <circle cx="80" cy="80" r="24" fill="var(--background-primary)" />
+                <circle cx="80" cy="80" r="24" fill="var(--wb-c-paper)" />
                 <text x="80" y="74" textAnchor="middle" fontSize="11" fill="var(--text-muted)">
                   标签占比
                 </text>
@@ -1383,7 +1383,7 @@ ${climate.forecast.map(d => {
           </div>
           {/* 详细横条图例（位于饼图底部，全宽；默认折叠，避免标签过多时占据过长区域） */}
           <div style={{ width: '100%', maxWidth: '560px' }}>
-            <button type="button" onClick={() => setTagLegendOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '8px 10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '12px' }}>
+            <button type="button" onClick={() => setTagLegendOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '8px 10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '12px' }}>
               <span><UiIcon name="bar-chart-3" size={12} /> 详细标签列表（含字数 / 占比）</span>
               <span style={{ transform: tagLegendOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', display: 'inline-flex' }}><UiIcon name="chevron-down" size={12} /></span>
             </button>
@@ -1416,7 +1416,7 @@ ${climate.forecast.map(d => {
                       key={fullPath}
                       style={{
                         padding: '8px',
-                        background: 'var(--background-primary)',
+                        background: 'var(--wb-c-paper)',
                         borderRadius: '8px',
                         cursor: hasChildren ? 'pointer' : 'default'
                       }}
@@ -1455,7 +1455,7 @@ ${climate.forecast.map(d => {
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ flex: 1, height: '4px', background: 'var(--background-modifier-border)', borderRadius: '2px', overflow: 'hidden' }}>
+                        <div style={{ flex: 1, height: '4px', background: 'var(--wb-c-line)', borderRadius: '2px', overflow: 'hidden' }}>
                           <div
                             style={{
                               height: '100%',
@@ -1480,7 +1480,7 @@ ${climate.forecast.map(d => {
                           style={{
                             padding: '6px 8px 6px 36px',
                             marginLeft: '8px',
-                            background: 'var(--background-secondary)',
+                            background: 'var(--wb-c-surface)',
                             borderRadius: '8px',
                             cursor: cHasChildren ? 'pointer' : 'default',
                             display: 'flex',
@@ -1509,7 +1509,7 @@ ${climate.forecast.map(d => {
                   key="__other__"
                   style={{
                     padding: '8px',
-                    background: 'var(--background-primary)',
+                    background: 'var(--wb-c-paper)',
                     borderRadius: '8px',
                     display: 'flex',
                     alignItems: 'center',
@@ -1550,7 +1550,7 @@ ${climate.forecast.map(d => {
                 fontSize: '11px',
                 borderRadius: 'var(--radius-s, 6px)',
                 border: '1px solid var(--background-modifier-border)',
-                background: 'var(--background-secondary)',
+                background: 'var(--wb-c-surface)',
                 color: 'var(--text-normal)',
                 cursor: 'pointer',
                 flex: '0 0 auto'
@@ -1564,7 +1564,7 @@ ${climate.forecast.map(d => {
           height: '200px',
           width: '100%',
           position: 'relative',
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           borderRadius: '10px',
           overflow: 'hidden'
         }}>
@@ -1761,7 +1761,7 @@ ${climate.forecast.map(d => {
           themeBlocks.forEach(b => (b.tags || []).forEach(t => { const k = t.split('/')[0]; tagCounts[k] = (tagCounts[k] || 0) + 1 }))
           const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 5)
           return (
-            <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)' }}>
+            <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-normal)', display: 'flex', alignItems: 'center', gap: 4 }}><UiIcon name="search" size={12} /> 主题下钻：{selectedTheme}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{themeCount} 块 / {themeWords} 字 / {themePercent.toFixed(1)}%</div>
@@ -1783,14 +1783,14 @@ ${climate.forecast.map(d => {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>常用标签：</span>
                   {topTags.map(([t, c]) => (
-                    <span key={t} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, background: 'var(--background-modifier-border)', color: 'var(--text-normal)' }}>#{t} {c}</span>
+                    <span key={t} style={{ fontSize: 10, padding: '2px 8px', borderRadius: 10, background: 'var(--wb-c-line)', color: 'var(--text-normal)' }}>#{t} {c}</span>
                   ))}
                 </div>
               )}
             </div>
           )
         })() : (
-          <div style={{ marginTop: 12, padding: '12px 12px', borderRadius: 10, background: 'var(--background-secondary)', border: '1px dashed var(--background-modifier-border)', color: 'var(--text-muted)', fontSize: 12, textAlign: 'center' }}>
+          <div style={{ marginTop: 12, padding: '12px 12px', borderRadius: 10, background: 'var(--wb-c-surface)', border: '1px dashed var(--background-modifier-border)', color: 'var(--text-muted)', fontSize: 12, textAlign: 'center' }}>
             点击上方主题块，可下钻查看近 6 个月趋势与常用标签
           </div>
         )}
@@ -1819,7 +1819,7 @@ ${climate.forecast.map(d => {
                         <span style={{ color: 'var(--interactive-accent)', minWidth: 44, textAlign: 'right' }}>{t.percent.toFixed(1)}%</span>
                       </span>
                     </div>
-                    <div style={{ height: 4, marginTop: 4, borderRadius: 2, background: 'var(--background-modifier-border)', overflow: 'hidden' }}>
+                    <div style={{ height: 4, marginTop: 4, borderRadius: 2, background: 'var(--wb-c-line)', overflow: 'hidden' }}>
                       <div style={{ height: '100%', width: `${Math.min(100, t.percent)}%`, background: t.color }} />
                     </div>
                   </div>
@@ -1848,7 +1848,7 @@ ${climate.forecast.map(d => {
                 fontSize: '12px',
                 borderRadius: '8px',
                 border: '1px solid var(--background-modifier-border)',
-                background: 'var(--background-secondary)',
+                background: 'var(--wb-c-surface)',
                 color: 'var(--text-normal)',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap'
@@ -1862,7 +1862,7 @@ ${climate.forecast.map(d => {
           用天气隐喻展示知识生态状态：温度反映月度产出，湿度反映内容密度，气压反映标签网络，风暴反映极端事件。
         </p>
         <div style={{ 
-          background: 'var(--background-primary)',
+          background: 'var(--wb-c-paper)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '12px',
           padding: '16px'
@@ -1979,7 +1979,7 @@ ${climate.forecast.map(d => {
                     flex: 1, 
                     textAlign: 'center', 
                     padding: '8px 4px',
-                    background: day.active ? 'rgba(16, 185, 129, 0.1)' : 'var(--background-secondary)',
+                    background: day.active ? 'rgba(16, 185, 129, 0.1)' : 'var(--wb-c-surface)',
                     borderRadius: '8px'
                   }}
                 >
@@ -2004,7 +2004,7 @@ ${climate.forecast.map(d => {
                 alignItems: 'flex-start',
                 gap: '12px',
                 padding: '10px 14px',
-                background: 'var(--background-primary)',
+                background: 'var(--wb-c-paper)',
                 border: '1px solid var(--background-modifier-border)',
                 borderRadius: '8px',
                 fontSize: '14px',

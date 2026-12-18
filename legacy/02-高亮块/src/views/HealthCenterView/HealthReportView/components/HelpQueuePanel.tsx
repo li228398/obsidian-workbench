@@ -223,7 +223,7 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
         ><UiIcon name="clipboard-list" size={13} /> 查看全部 {total} 位</button>
         <button
           className="hb-rococo-btn"
-          style={{ height: 'auto', minHeight: 36, background: 'var(--background-secondary)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
+          style={{ height: 'auto', minHeight: 36, background: 'var(--wb-c-surface)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
           onClick={() => onOpenRoster('无家可归')}
         ><UiIcon name="tag" size={13} /> 先补标签</button>
       </div>

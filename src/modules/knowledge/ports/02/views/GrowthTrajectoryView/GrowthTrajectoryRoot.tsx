@@ -47,8 +47,8 @@ function toTs(v: unknown): number | null {
 }
 
 /** 连续记录：从最小日到最大日扫一遍 */
-const SECONDARY = 'var(--background-secondary)'
-const BORDER = 'var(--background-modifier-border)'
+const SECONDARY = 'var(--wb-c-surface)'
+const BORDER = 'var(--wb-c-line)'
 const MUTED = 'var(--text-muted)'
 const FAINT = 'var(--text-faint)'
 

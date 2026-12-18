@@ -80,7 +80,7 @@ export interface OverviewPanelProps {
 
 const CARD: React.CSSProperties = {
   flex: '1 1 260px', minWidth: 0, padding: '10px 12px', borderRadius: '10px',
-  border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)',
+  border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)',
 }
 const HEAD: React.CSSProperties = { display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '8px' }
 const TITLE: React.CSSProperties = { fontSize: '13px', fontWeight: 700 }
@@ -160,7 +160,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
                 style={{
                   fontSize: '10px', padding: '1px 7px', borderRadius: '8px',
                   background: on ? WATER_TONE[k] + '33' : 'transparent',
-                  border: '1px solid ' + (on ? WATER_TONE[k] : 'var(--background-modifier-border)'),
+                  border: '1px solid ' + (on ? WATER_TONE[k] : 'var(--wb-c-line)'),
                   color: on ? 'var(--text-normal)' : 'var(--text-muted)',
                   fontWeight: on ? 700 : 400,
                 }}
@@ -178,7 +178,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
               <span
                 key={i}
                 title={today ? `今天 ${n} 块` : `${arr.length - i} 天前 ${n} 块`}
-                style={{ width: '4px', height: h + 'px', borderRadius: '1px', background: today ? WATER_TONE[p.water.state] : 'var(--background-modifier-border)' }}
+                style={{ width: '4px', height: h + 'px', borderRadius: '1px', background: today ? WATER_TONE[p.water.state] : 'var(--wb-c-line)' }}
               />
             )
           })}
@@ -218,7 +218,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
 
         {/* 分流条：河 → 田 → 出 */}
         <div
-          style={{ display: 'flex', height: '6px', borderRadius: '3px', overflow: 'hidden', marginTop: '8px', background: 'var(--background-modifier-border)' }}
+          style={{ display: 'flex', height: '6px', borderRadius: '3px', overflow: 'hidden', marginTop: '8px', background: 'var(--wb-c-line)' }}
           title={`河 ${riverPct}% · 田 ${fieldPct}% · 出 ${exitPct}%`}
         >
           <span style={{ width: riverPct + '%', background: STATE_COLORS.new }} />
@@ -254,7 +254,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
           {rates.map((r) => (
             <div key={r.key} title={r.hint} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '12px', width: '38px', flex: '0 0 auto' }}>{r.label}</span>
-              <span style={{ flex: '0 0 54px', height: '6px', borderRadius: '3px', background: 'var(--background-modifier-border)', overflow: 'hidden' }}>
+              <span style={{ flex: '0 0 54px', height: '6px', borderRadius: '3px', background: 'var(--wb-c-line)', overflow: 'hidden' }}>
                 <span style={{ display: 'block', width: (r.hold ? 0 : Math.round(r.ratio * 100)) + '%', height: '100%', background: 'var(--interactive-accent)' }} />
               </span>
               <span style={{ fontSize: '12px', fontWeight: 700, flex: '0 0 46px', textAlign: 'right' }}>{r.hold ?? r.percent}</span>
@@ -287,7 +287,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
                   title={isNow ? `本周 ${n} 块` : `${arr.length - i} 周前 ${n} 块`}
                   style={{
                     flex: '1 1 0', height: h + 'px', borderRadius: '2px',
-                    background: isNow ? 'var(--interactive-accent)' : 'var(--background-modifier-border)',
+                    background: isNow ? 'var(--interactive-accent)' : 'var(--wb-c-line)',
                   }}
                 />
               )
@@ -354,7 +354,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
 
           {/* 去向分流：造 / 换 / 答 / 未定（未定排最后，它是唯一要你动手的一段） */}
           <div
-            style={{ display: 'flex', height: '6px', borderRadius: '3px', overflow: 'hidden', marginTop: '8px', background: 'var(--background-modifier-border)' }}
+            style={{ display: 'flex', height: '6px', borderRadius: '3px', overflow: 'hidden', marginTop: '8px', background: 'var(--wb-c-line)' }}
             title={`造 ${p.field.directions.make} · 换 ${p.field.directions.cite} · 答 ${p.field.directions.answer} · 未定 ${p.field.directions.undecided}`}
           >
             <span style={{ width: zonePct(p.field.directions.make) + '%', background: '#9c5a3a' }} />
@@ -371,7 +371,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
       {/* 存量与日历（在「看更多」里）：七态比例条 + 近一年日历 */}
       <div style={{ ...CARD, marginTop: '6px' }}>
           <div style={{ ...MUTED, marginBottom: '4px' }}>七态存量比例</div>
-          <div style={{ display: 'flex', height: '8px', borderRadius: '4px', overflow: 'hidden', background: 'var(--background-modifier-border)' }}>
+          <div style={{ display: 'flex', height: '8px', borderRadius: '4px', overflow: 'hidden', background: 'var(--wb-c-line)' }}>
             {BLOCK_STATES.map((st) => counts[st] > 0 ? (
               <span key={st} title={`${STATE_DEFS[st].label} ${counts[st]} 块`} style={{ width: Math.round((counts[st] / Math.max(1, p.uniqueTotal)) * 100) + '%', background: STATE_COLORS[st] }} />
             ) : null)}
@@ -406,7 +406,7 @@ export function OverviewPanel(p: OverviewPanelProps) {
                       {col.map((n, di) => {
                         const ratio = n / max
                         const bg = n === 0
-                          ? 'var(--background-modifier-border)'
+                          ? 'var(--wb-c-line)'
                           : ratio > 0.66 ? 'var(--interactive-accent)'
                             : ratio > 0.33 ? 'var(--interactive-accent-hover, var(--interactive-accent))'
                               : 'color-mix(in srgb, var(--interactive-accent) 45%, transparent)'

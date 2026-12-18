@@ -26,7 +26,7 @@ function FlowStrip() {
         display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6,
         padding: '7px 10px', marginBottom: 8, borderRadius: 10,
         border: '1px solid var(--background-modifier-border)',
-        background: 'var(--background-secondary)',
+        background: 'var(--wb-c-surface)',
       }}
     >
       <span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 2 }}>水流到这儿：</span>
@@ -148,7 +148,7 @@ export function FieldPanel(props: {
                   ? (b.title || (b.content || '').replace(/\s+/g, ' ').trim() || rm.id)
                   : rm.id + '（不在当前库中）'
                 return (
-                  <div key={rm.id} className="fm-buffer-chip" title={b ? undefined : '该卡不在当前库中，可能已被删除或移出'} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', padding: '4px 6px', maxWidth: '280px' }}>
+                  <div key={rm.id} className="fm-buffer-chip" title={b ? undefined : '该卡不在当前库中，可能已被删除或移出'} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', padding: '4px 6px', maxWidth: '280px' }}>
                     <span style={{ fontSize: '13px', flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
                     <span
                       style={{ fontSize: '11px', opacity: 0.65, whiteSpace: 'nowrap', flex: '0 0 auto' }}
@@ -254,7 +254,7 @@ export function FieldPanel(props: {
               }
             }}
             placeholder="随手记一条灵感 / 临时卡片…（Enter 采集，Shift+Enter 换行）"
-            style={{ flex: 1, minHeight: '48px', resize: 'vertical', background: 'var(--background-primary)', color: 'var(--text-normal)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}
+            style={{ flex: 1, minHeight: '48px', resize: 'vertical', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', borderRadius: '8px', border: '1px solid var(--background-modifier-border)' }}
           />
           <button className="fm-btn primary" style={{ alignSelf: 'flex-end' }} onClick={doCapture} disabled={busy}>采集</button>
         </div>

@@ -36,7 +36,7 @@ export function RefDocDetailPanel({
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', height: '100%',
-      backgroundColor: 'var(--background-secondary)',
+      backgroundColor: 'var(--wb-c-surface)',
       minWidth: isMobile ? '100%' : '320px', maxWidth: isMobile ? '100%' : '500px',
       flex: 1, borderLeft: !isMobile ? '1px solid var(--background-modifier-border)' : 'none',
       borderRadius: isMobile ? '0 0 16px 16px' : '0 16px 16px 0'
@@ -44,7 +44,7 @@ export function RefDocDetailPanel({
       {/* 头部 */}
       <div style={{
         padding: isMobile ? '12px 16px' : '10px 14px', display: 'flex', alignItems: 'center', gap: '10px',
-        backgroundColor: 'var(--background-primary)', boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+        backgroundColor: 'var(--wb-c-paper)', boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
       }}>
         <div style={{ width: '32px', height: '32px', borderRadius: '10px', backgroundColor: '#5fa88a', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <FileIcon size={16} style={{ color: 'white' }} />

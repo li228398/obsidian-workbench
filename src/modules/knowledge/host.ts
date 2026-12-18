@@ -1338,7 +1338,7 @@ export function createLegacyKnowledgeHost(
               row.style.background = "var(--background-modifier-hover)";
             });
             row.addEventListener("mouseleave", () => {
-              row.style.background = "var(--background-secondary)";
+              row.style.background = "var(--wb-c-surface)";
             });
           });
       }

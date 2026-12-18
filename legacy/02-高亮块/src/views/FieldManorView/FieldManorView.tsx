@@ -1274,7 +1274,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         {open && pastureMenuRect && createPortal(
           <div style={{ position: 'fixed', zIndex: 9999 }}>
             <div style={{ position: 'fixed', inset: 0, zIndex: 9998 }} onClick={close} />
-            <div className="fm-pmenu" style={{ position: 'fixed', right: Math.max(8, window.innerWidth - pastureMenuRect.right), top: Math.max(8, Math.min(pastureMenuRect.bottom + 4, window.innerHeight - 300)), zIndex: 9999, maxHeight: 'min(320px, 56vh)', overflowY: 'auto', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,.28)', padding: '4px', display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '140px' }}>
+            <div className="fm-pmenu" style={{ position: 'fixed', right: Math.max(8, window.innerWidth - pastureMenuRect.right), top: Math.max(8, Math.min(pastureMenuRect.bottom + 4, window.innerHeight - 300)), zIndex: 9999, maxHeight: 'min(320px, 56vh)', overflowY: 'auto', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', boxShadow: '0 8px 24px rgba(0,0,0,.28)', padding: '4px', display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '140px' }}>
               {onEdit
                 ? <button className="fm-pmenu-item" onClick={() => { close(); onEdit(b) }} disabled={busy}><UiIcon name="pencil" size={12} /> 编辑</button>
                 : <button className="fm-pmenu-item" onClick={() => { close(); onNavigate(b.filePath, b.lineNumber, b.id) }} disabled={busy} title="此入口没提供编辑对话框：去原文改">去原文改</button>}

@@ -25,7 +25,7 @@ const input: React.CSSProperties = {
   padding: '8px 10px',
   borderRadius: 8,
   border: '1px solid var(--background-modifier-border)',
-  background: 'var(--background-primary)',
+  background: 'var(--wb-c-paper)',
   color: 'var(--text-normal)',
   fontSize: 13,
   boxSizing: 'border-box',
@@ -35,7 +35,7 @@ const btn: React.CSSProperties = {
   padding: '8px 14px',
   borderRadius: 8,
   border: '1px solid var(--background-modifier-border)',
-  background: 'var(--background-primary)',
+  background: 'var(--wb-c-paper)',
   color: 'var(--text-normal)',
   fontSize: 13,
   fontWeight: 600,
@@ -46,7 +46,7 @@ const iconBtn: React.CSSProperties = {
   padding: '2px 7px',
   borderRadius: 6,
   border: '1px solid var(--background-modifier-border)',
-  background: 'var(--background-primary)',
+  background: 'var(--wb-c-paper)',
   color: 'var(--text-muted)',
   fontSize: 12,
   cursor: 'pointer',
@@ -116,7 +116,7 @@ export function ComposeBookModal({ app, plugin, blocks, isMobile = false, onClos
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 680, maxHeight: '88vh', overflowY: 'auto',
-          background: 'var(--background-primary)', borderRadius: 14, padding: 20,
+          background: 'var(--wb-c-paper)', borderRadius: 14, padding: 20,
           boxShadow: '0 12px 48px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', gap: 14,
         }}
       >
@@ -221,7 +221,7 @@ export function ComposeBookModal({ app, plugin, blocks, isMobile = false, onClos
           <pre
             style={{
               margin: 0, padding: 12, borderRadius: 8,
-              background: 'var(--background-secondary)',
+              background: 'var(--wb-c-surface)',
               border: '1px solid var(--background-modifier-border)',
               fontSize: 12, lineHeight: 1.6, color: 'var(--text-normal)',
               whiteSpace: 'pre-wrap', wordBreak: 'break-word',

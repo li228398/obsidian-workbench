@@ -135,7 +135,7 @@ export function ThemeManagementPanel({
       {/* 全局默认卡片风格：所有未单独指定风格的主题，视图内/文档内均跟随此默认 */}
       <div style={{
         marginBottom: '20px', padding: '16px', borderRadius: '12px',
-        backgroundColor: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)'
+        backgroundColor: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)'
       }}>
         <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-normal)', marginBottom: '2px' }}>
           全局默认卡片风格

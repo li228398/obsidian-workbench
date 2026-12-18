@@ -28,7 +28,7 @@ export function BlockPreview({ app, title, theme, themes = [], content }: BlockP
       <div
         style={{
           padding: 16,
-          background: 'var(--background-secondary)',
+          background: 'var(--wb-c-surface)',
           borderRadius: 8,
           border: '1px dashed var(--background-modifier-border)',
           textAlign: 'center',

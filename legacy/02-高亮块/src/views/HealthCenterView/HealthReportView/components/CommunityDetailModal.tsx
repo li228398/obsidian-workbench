@@ -165,11 +165,11 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
         </div>
 
         {/* 批次3：社区门口 —— 先看人，再看数字 */}
-        <div style={{ marginBottom: '16px', padding: '14px', background: 'var(--background-secondary)', borderRadius: '16px', borderLeft: '3px solid var(--hb-rococo-matte-gold)' }}>
+        <div style={{ marginBottom: '16px', padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '16px', borderLeft: '3px solid var(--hb-rococo-matte-gold)' }}>
           <div style={{ fontSize: '13px', lineHeight: 1.6, marginBottom: '10px' }}>{community.message ? '"' + community.message + '"' : '今天这个社区很安静，邻居们都在忙自己的事。'}</div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px', alignItems: 'center' }}>
             {representatives.map(({ block: b, badge }, i) => (
-              <span key={b.id || i} style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '999px', background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span key={b.id || i} style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '999px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {badge ? <UiIcon name={badge} size={11} /> : null} {b.title || (b.content || '').slice(0, 10) || '一位居民'}
               </span>
             ))}
@@ -616,7 +616,7 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
                       ? 'var(--hb-rococo-ok-bg)'
                       : 'linear-gradient(145deg, var(--hb-paper-bg, #f5efe8) 0%, var(--hb-paper-border, #ebe5dc) 100%)',
                     color: communityPage === p ? 'var(--hb-rococo-ok)' : 'var(--text-normal)',
-                    border: `1px solid ${communityPage === p ? 'var(--hb-rococo-ok)' : 'var(--background-modifier-border)'}`,
+                    border: `1px solid ${communityPage === p ? 'var(--hb-rococo-ok)' : 'var(--wb-c-line)'}`,
                     borderRadius: '8px',
                     cursor: 'pointer',
                     boxShadow: communityPage === p

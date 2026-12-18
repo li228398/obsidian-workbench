@@ -643,7 +643,7 @@ export class KnowledgeMapView extends ItemView {
 			bg.setAttribute("cy", "70");
 			bg.setAttribute("r", String(R));
 			bg.setAttribute("fill", "none");
-			bg.setAttribute("stroke", "var(--background-modifier-border)");
+			bg.setAttribute("stroke", "var(--wb-c-line)");
 			bg.setAttribute("stroke-width", "18");
 			svg.appendChild(bg);
 			let acc = 0;

@@ -119,7 +119,7 @@ export function buildKmDomainGrowthChart(
 						cx: xAt(i),
 						cy: yOf(s.values[i]),
 						r: s.values[i] > 0 ? 3 : 2,
-						fill: s.values[i] > 0 ? s.color : "var(--background-modifier-border)",
+						fill: s.values[i] > 0 ? s.color : "var(--wb-c-line)",
 						class: "vc-km-growth-dot",
 					}),
 				);

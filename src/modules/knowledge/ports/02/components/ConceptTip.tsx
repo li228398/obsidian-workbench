@@ -27,7 +27,7 @@ export const ConceptTip: React.FC<Props> = ({ item, style }) => {
             bottom: '100%',
             left: '50%',
             transform: 'translateX(-50%)',
-            background: 'var(--background-secondary)',
+            background: 'var(--wb-c-surface)',
             border: '1px solid var(--background-modifier-border)',
             borderRadius: '8px',
             padding: '12px 16px',
@@ -78,7 +78,7 @@ export const MetaphorModal: React.FC<MetaphorModalProps> = ({ items, title, desc
     >
       <div 
         style={{ 
-          background: 'var(--background-secondary)', 
+          background: 'var(--wb-c-surface)', 
           borderRadius: '16px', 
           padding: '24px', 
           maxWidth: '500px', 
@@ -106,7 +106,7 @@ export const MetaphorModal: React.FC<MetaphorModalProps> = ({ items, title, desc
               key={item.key} 
               style={{ 
                 padding: '12px', 
-                background: 'var(--background-primary)', 
+                background: 'var(--wb-c-paper)', 
                 borderRadius: '10px',
                 border: '1px solid var(--background-modifier-border)'
               }}

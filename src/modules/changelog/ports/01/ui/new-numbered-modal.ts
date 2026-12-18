@@ -44,7 +44,7 @@ export function promptNewNumbered(
 				this.input.style.setProperty("padding", "8px 10px", "important");
 				this.input.style.setProperty("border-radius", "8px", "important");
 				this.input.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-				this.input.style.setProperty("background", "var(--background-secondary)", "important");
+				this.input.style.setProperty("background", "var(--wb-c-surface)", "important");
 				this.input.style.setProperty("color", "var(--text-normal)", "important");
 				this.input.addEventListener("keydown", (e: KeyboardEvent) => {
 					if (e.key === "Enter") {

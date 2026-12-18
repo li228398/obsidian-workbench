@@ -26,15 +26,15 @@ export function EmptyState({
       iconColor: 'var(--text-muted)',
       titleColor: 'var(--text-normal)',
       descColor: 'var(--text-muted)',
-      bgColor: 'var(--background-secondary)',
-      borderColor: 'var(--background-modifier-border)'
+      bgColor: 'var(--wb-c-surface)',
+      borderColor: 'var(--wb-c-line)'
     },
     search: {
       iconColor: 'var(--text-muted)',
       titleColor: 'var(--text-normal)',
       descColor: 'var(--text-muted)',
-      bgColor: 'var(--background-secondary)',
-      borderColor: 'var(--background-modifier-border)'
+      bgColor: 'var(--wb-c-surface)',
+      borderColor: 'var(--wb-c-line)'
     },
     error: {
       iconColor: 'var(--color-red)',
@@ -95,7 +95,7 @@ export function EmptyState({
           style={{
             marginTop: '20px',
             padding: '12px 16px',
-            backgroundColor: 'var(--background-primary)',
+            backgroundColor: 'var(--wb-c-paper)',
             borderRadius: '8px',
             fontSize: '12px',
             fontFamily: 'monospace',

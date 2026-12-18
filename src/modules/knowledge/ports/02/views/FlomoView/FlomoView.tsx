@@ -621,7 +621,7 @@ export const FlomoView = memo(function FlomoView({
                 <div
                   key={b.id}
                   onClick={() => onNavigate(b.filePath, b.lineNumber ?? 0, b.id)}
-                  style={{ cursor: 'pointer', padding: '10px 12px', borderRadius: '8px', backgroundColor: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)' }}
+                  style={{ cursor: 'pointer', padding: '10px 12px', borderRadius: '8px', backgroundColor: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)' }}
                 >
                   <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)', marginBottom: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {b.title || (b.content || '').substring(0, 40) || '未命名'}
@@ -716,7 +716,7 @@ export const FlomoView = memo(function FlomoView({
     const topTags = [...interestHistory].sort((a, b) => b.weight - a.weight).slice(0, 3)
     if (topTags.length === 0) return null
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12, padding: '6px 10px', borderRadius: 8, background: 'var(--background-secondary)', fontSize: 12, color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12, padding: '6px 10px', borderRadius: 8, background: 'var(--wb-c-surface)', fontSize: 12, color: 'var(--text-muted)' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="flame" size={13} /> 本周关注：</span>
         {topTags.map(t => (
           <span key={t.tag} onClick={() => setSelectedTag(t.tag)} style={{ cursor: 'pointer', padding: '2px 8px', borderRadius: 10, background: 'color-mix(in srgb, var(--interactive-accent) 22%, transparent)', color: 'var(--text-normal)', fontWeight: 600 }}>{t.tag}</span>
@@ -878,7 +878,7 @@ export const FlomoView = memo(function FlomoView({
   return (
     <div style={{ display: 'flex', height: '100%', overflow: 'hidden', flexDirection: 'row' }}>
       {/* 左侧边栏 */}
-      <div style={{ width: '280px', flexShrink: 0, minHeight: 0, backgroundColor: 'var(--background-secondary)', borderRight: '1px solid var(--background-modifier-border)', padding: '20px', overflowY: 'auto' }}>
+      <div style={{ width: '280px', flexShrink: 0, minHeight: 0, backgroundColor: 'var(--wb-c-surface)', borderRight: '1px solid var(--background-modifier-border)', padding: '20px', overflowY: 'auto' }}>
         {sidebarContent}
       </div>
 

@@ -23,7 +23,7 @@ export function DuplicateGroupsView({ app, groups, onNavigate, isMobile }: {
       {groups.map((g, gi) => {
         const open = diffIdx === gi
         return (
-          <div key={g.key} style={{ borderRadius: 8, background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)', overflow: 'hidden' }}>
+          <div key={g.key} style={{ borderRadius: 8, background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', overflow: 'hidden' }}>
             <div
               onClick={() => setDiffIdx(open ? null : gi)}
               style={{ padding: 10, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}

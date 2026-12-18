@@ -30,7 +30,7 @@ export function RefLeftPanel({
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
-      backgroundColor: 'var(--background-secondary)',
+      backgroundColor: 'var(--wb-c-surface)',
       borderRight: !isMobile ? '1px solid var(--background-modifier-border)' : 'none',
       minWidth: isMobile ? '100%' : '240px',
       maxWidth: isMobile ? '100%' : '280px',

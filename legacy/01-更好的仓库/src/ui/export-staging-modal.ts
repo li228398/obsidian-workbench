@@ -206,7 +206,7 @@ export class ExportStagingModal extends ModalShell {
 			chip.style.setProperty("cursor", "pointer", "important");
 			chip.style.setProperty(
 				"border",
-				`1px solid ${active ? "var(--vc-moss)" : "var(--background-modifier-border)"}`,
+				`1px solid ${active ? "var(--vc-moss)" : "var(--wb-c-line)"}`,
 				"important",
 			);
 			chip.style.setProperty(

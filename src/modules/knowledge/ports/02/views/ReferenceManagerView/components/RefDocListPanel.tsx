@@ -43,12 +43,12 @@ export function RefDocListPanel({
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', height: '100%',
-      backgroundColor: 'var(--background-primary)',
+      backgroundColor: 'var(--wb-c-paper)',
       minWidth: isMobile ? '100%' : '320px', maxWidth: isMobile ? '100%' : '500px',
       flex: isMobile ? undefined : 1
     }}>
       {!isMobile && (
-        <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: '1px solid var(--background-modifier-border)', backgroundColor: 'var(--background-secondary)' }}>
+        <div style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: '1px solid var(--background-modifier-border)', backgroundColor: 'var(--wb-c-surface)' }}>
           <SearchBar
             searchText={searchText}
             searchHistory={searchHistory}
@@ -62,7 +62,7 @@ export function RefDocListPanel({
           />
         </div>
       )}
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: isMobile ? '8px' : '8px 16px', backgroundColor: 'var(--background-primary)' }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: isMobile ? '8px' : '8px 16px', backgroundColor: 'var(--wb-c-paper)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 4px 8px' }}>
           <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
             {onlyDangling ? '含失效引用的文档' : '引用了高亮块的文档'} · {docList.length}
@@ -96,13 +96,13 @@ export function RefDocListPanel({
                   className={selectedDoc === d.filePath ? 'hb-file-item hb-file-item-active' : 'hb-file-item'}
                   style={{
                     textAlign: 'left', padding: '10px 12px', borderRadius: '8px',
-                    border: 'none', background: isMobile ? 'transparent' : 'var(--background-secondary)',
+                    border: 'none', background: isMobile ? 'transparent' : 'var(--wb-c-surface)',
                     cursor: 'pointer', width: '100%', boxSizing: 'border-box',
                     display: 'flex', alignItems: 'stretch', gap: '8px',
                     ...(!isMobile && { boxShadow: '0 1px 3px rgba(0,0,0,0.05)' })
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--background-modifier-hover)' }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = isMobile ? 'transparent' : 'var(--background-secondary)' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = isMobile ? 'transparent' : 'var(--wb-c-surface)' }}
                 >
                   <span
                     title={`引用密度：${d.refBlockCount} 块（${densityLabel(d.refBlockCount)}）`}
@@ -115,7 +115,7 @@ export function RefDocListPanel({
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'normal', lineHeight: 1.5, flex: 1, minWidth: 0
                     }}><UiIcon name="file-text" size={13} /> {d.fileName}</span>
                     <div style={{ display: 'flex', gap: '4px', flexShrink: 0, alignSelf: 'flex-start' }}>
-                      <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '10px', background: 'var(--background-secondary)', color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '10px', background: 'var(--wb-c-surface)', color: 'var(--text-muted)' }}>
                         引用 {d.refBlockCount}
                       </span>
                       {d.danglingCount > 0 && (
@@ -127,7 +127,7 @@ export function RefDocListPanel({
                   </div>
                 </button>
                 {isMobile && index < docList.length - 1 && (
-                  <div style={{ height: '1px', background: 'var(--background-modifier-border)', margin: '4px auto', width: '85%' }} />
+                  <div style={{ height: '1px', background: 'var(--wb-c-line)', margin: '4px auto', width: '85%' }} />
                 )}
               </div>
             ))}

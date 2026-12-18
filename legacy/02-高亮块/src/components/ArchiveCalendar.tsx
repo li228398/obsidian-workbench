@@ -151,7 +151,7 @@ export function ArchiveCalendar({
         const isToday = c.dateKey === todayKey
         const bg =
           level === 0
-            ? 'var(--background-secondary)'
+            ? 'var(--wb-c-surface)'
             : `color-mix(in srgb, var(--interactive-accent) ${LEVEL_PCT[level]}%, var(--background-primary))`
         return (
           <button
@@ -275,7 +275,7 @@ export function ArchiveCalendar({
               style={{
                 background:
                   i === 0
-                    ? 'var(--background-secondary)'
+                    ? 'var(--wb-c-surface)'
                     : `color-mix(in srgb, var(--interactive-accent) ${pct}%, var(--background-primary))`,
               }}
             />

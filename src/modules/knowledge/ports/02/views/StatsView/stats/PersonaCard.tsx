@@ -13,7 +13,7 @@ export interface PersonaCardProps {
 // 信纸质感背景：跟随 Obsidian 主题（深浅自动适配），加细微横纹与左侧装订线
 const letterStyle: React.CSSProperties = {
   position: 'relative',
-  background: 'var(--background-primary)',
+  background: 'var(--wb-c-paper)',
   backgroundImage: 'repeating-linear-gradient(0deg, rgba(128,128,128,0.05) 0px, rgba(128,128,128,0.05) 1px, transparent 1px, transparent 26px)',
   borderRadius: '10px',
   padding: '20px 22px 18px',
@@ -30,7 +30,7 @@ export const PersonaCard: React.FC<PersonaCardProps> = ({ blocks, persona, isMob
   return (
     <div className="ms-card persona-card" style={cardStyle}>
       {/* 左侧装订线 */}
-      <div style={{ position: 'absolute', left: '8px', top: '14px', bottom: '14px', width: '1px', background: 'var(--background-modifier-border)' }} />
+      <div style={{ position: 'absolute', left: '8px', top: '14px', bottom: '14px', width: '1px', background: 'var(--wb-c-line)' }} />
 
       {/* 信头：火漆印 + 标题 */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
@@ -159,7 +159,7 @@ export const PersonaCard: React.FC<PersonaCardProps> = ({ blocks, persona, isMob
           borderRadius: '8px',
           border: 'none',
           cursor: empty ? 'not-allowed' : 'pointer',
-          background: empty ? 'var(--background-modifier-border)' : 'var(--interactive-accent, #7c6cf0)',
+          background: empty ? 'var(--wb-c-line)' : 'var(--interactive-accent, #7c6cf0)',
           color: empty ? 'var(--text-muted)' : '#fff',
           fontSize: '13px',
           fontWeight: '600',

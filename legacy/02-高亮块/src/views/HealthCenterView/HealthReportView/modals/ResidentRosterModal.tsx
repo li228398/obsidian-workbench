@@ -71,8 +71,8 @@ const chipStyle = (active: boolean): React.CSSProperties => ({
 
 const tabStyle = (active: boolean): React.CSSProperties => ({
   height: 'auto', minHeight: 40, padding: '7px 14px', fontSize: 12, fontWeight: active ? 700 : 400,
-  background: active ? 'var(--hb-rococo-matte-gold)' : 'var(--background-secondary)',
-  border: `1px solid ${active ? 'var(--hb-rococo-matte-gold)' : 'var(--background-modifier-border)'}`,
+  background: active ? 'var(--hb-rococo-matte-gold)' : 'var(--wb-c-surface)',
+  border: `1px solid ${active ? 'var(--hb-rococo-matte-gold)' : 'var(--wb-c-line)'}`,
   color: active ? '#2b1f16' : 'var(--text-normal)',
   borderRadius: 10, cursor: 'pointer',
 })
@@ -80,7 +80,7 @@ const tabStyle = (active: boolean): React.CSSProperties => ({
 const sortChip = (active: boolean): React.CSSProperties => ({
   height: 'auto', minHeight: 40, padding: '6px 12px', fontSize: '11px',
   border: '1px solid var(--background-modifier-border)', borderRadius: '10px', cursor: 'pointer',
-  background: active ? 'var(--hb-rococo-ok-bg)' : 'var(--background-secondary)',
+  background: active ? 'var(--hb-rococo-ok-bg)' : 'var(--wb-c-surface)',
   color: active ? 'var(--hb-rococo-ok)' : 'var(--text-normal)',
 })
 
@@ -207,7 +207,7 @@ export const ResidentRosterModal: React.FC<Props> = ({
             onChange={(e) => { setSearch(e.target.value); reset() }}
             style={{
               width: '100%', padding: '8px 12px', minHeight: 40, boxSizing: 'border-box',
-              background: 'var(--background-primary)', border: '1px solid var(--background-modifier-border)',
+              background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)',
               borderRadius: 10, color: 'var(--text-normal)', fontSize: 16, marginBottom: 12,
             }}
           />
@@ -227,7 +227,7 @@ export const ResidentRosterModal: React.FC<Props> = ({
         <>
           <details style={{ marginBottom: 10 }}>
             <summary style={{ cursor: 'pointer', minHeight: 40, display: 'flex', alignItems: 'center', fontSize: 11, color: 'var(--text-muted)' }}>⋯ 评选口径</summary>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6, padding: '6px 10px', background: 'var(--background-secondary)', borderRadius: 10 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6, padding: '6px 10px', background: 'var(--wb-c-surface)', borderRadius: 10 }}>
               心情值 &gt; 80 或拿到 3 星评分的居民会进榜；综合优秀度 = 引用次数 × 3 + 心情值 + 评分 × 10。
             </div>
           </details>

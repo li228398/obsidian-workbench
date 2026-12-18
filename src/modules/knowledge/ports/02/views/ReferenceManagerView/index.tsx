@@ -157,7 +157,7 @@ export class ReferenceManagerViewWrapper extends ItemView {
           padding: '16px',
           margin: '12px',
           color: 'var(--text-normal)',
-          background: 'var(--background-secondary)',
+          background: 'var(--wb-c-surface)',
           border: '1px solid var(--background-modifier-border)',
           borderRadius: '8px',
           fontSize: '13px',

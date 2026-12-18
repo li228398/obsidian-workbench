@@ -714,7 +714,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               step={1}
               value={sessionSize}
               onChange={(e) => setSessionSize(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-              style={{ width: '72px', padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary)', color: 'var(--text-normal)', fontSize: '14px' }}
+              style={{ width: '72px', padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-paper)', color: 'var(--text-normal)', fontSize: '14px' }}
             />
             <button
               onClick={() => setSessionSize(suggestedSize)}
@@ -734,7 +734,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
             disabled={candidateTotal === 0}
             style={{
               padding: '10px 28px', borderRadius: '8px', border: 'none',
-              background: candidateTotal === 0 ? 'var(--background-modifier-border)' : '#9a86a8',
+              background: candidateTotal === 0 ? 'var(--wb-c-line)' : '#9a86a8',
               color: candidateTotal === 0 ? 'var(--text-muted)' : 'white',
               fontSize: '14px', fontWeight: 600, cursor: candidateTotal === 0 ? 'not-allowed' : 'pointer'
             }}
@@ -858,7 +858,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
           value={currentIndex + 1}
           max={reviewQueue.length}
           color={sc.color}
-          trackStyle={{ height: '3px', background: 'var(--background-secondary)' }}
+          trackStyle={{ height: '3px', background: 'var(--wb-c-surface)' }}
           fillStyle={{ height: '100%', transition: 'width 0.3s ease' }}
           ariaLabel="复习进度"
         />

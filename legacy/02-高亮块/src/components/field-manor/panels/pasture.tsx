@@ -370,15 +370,15 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <input className="fm-input" placeholder="搜索良田卡…" value={pastureSearch} onChange={(e) => setPastureSearch(e.target.value)} style={{ flex: 1, minWidth: '140px', padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)', color: 'var(--text-normal)' }} />
-          <select className="fm-input" value={pastureSort} onChange={(e) => setPastureSort(e.target.value)} style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)', color: 'var(--text-normal)' }}>
+          <input className="fm-input" placeholder="搜索良田卡…" value={pastureSearch} onChange={(e) => setPastureSearch(e.target.value)} style={{ flex: 1, minWidth: '140px', padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)', color: 'var(--text-normal)' }} />
+          <select className="fm-input" value={pastureSort} onChange={(e) => setPastureSort(e.target.value)} style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)', color: 'var(--text-normal)' }}>
             <option value="created">按创建时间</option>
             <option value="health">按健康分</option>
             <option value="source">按来源(自动优先)</option>
           </select>
         </div>
         {pastureSelMode && pastureSelected.size > 0 && (
-          <div className="fm-selbar" style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap', alignItems: 'center', position: 'sticky', bottom: '8px', zIndex: 5, padding: '8px 10px', borderRadius: '10px', background: 'var(--background-secondary)', border: '1px solid var(--background-modifier-border)', boxShadow: '0 -2px 10px rgba(0,0,0,.14)' }}>
+          <div className="fm-selbar" style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap', alignItems: 'center', position: 'sticky', bottom: '8px', zIndex: 5, padding: '8px 10px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', boxShadow: '0 -2px 10px rgba(0,0,0,.14)' }}>
             <span className="fm-count">已选 {pastureSelected.size}</span>
             <button className="fm-btn primary" title="把选中的块批量送进工坊原料" onClick={() => { addToWorkshop(Array.from(pastureSelected)); setPastureSelected(new Set()) }}><UiIcon name="wrench" size={13} /> 送工坊</button>
             <button className="fm-btn primary" title="批量挂上「计划引用」牌送集市，等待被引用" onClick={() => { sendToMarket(Array.from(pastureSelected)); setPastureSelected(new Set()) }}><UiIcon name="shopping-cart" size={13} /> 送集市</button>

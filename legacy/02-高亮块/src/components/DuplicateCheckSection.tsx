@@ -29,7 +29,7 @@ const btn = (variant: 'primary' | 'danger' | 'ghost'): React.CSSProperties => ({
 const card: React.CSSProperties = {
   padding: 14,
   borderRadius: 10,
-  background: 'var(--background-secondary)',
+  background: 'var(--wb-c-surface)',
   border: '1px solid var(--background-modifier-border)',
 }
 const label: React.CSSProperties = { fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }
@@ -99,7 +99,7 @@ export const DuplicateCheckSection: React.FC<Props> = ({ app, cacheManager, open
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {groups.map(g => (
                 <div key={g.key} style={{
-                  borderRadius: 8, background: 'var(--background-primary)',
+                  borderRadius: 8, background: 'var(--wb-c-paper)',
                   border: '1px solid var(--background-modifier-border)',
                 }}>
                   <div

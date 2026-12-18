@@ -91,7 +91,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                background: 'var(--background-secondary)'
+                background: 'var(--wb-c-surface)'
               }}
             >
               <div className="hb-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -105,7 +105,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                   onClick={onClose}
                   style={{
                     border: '1px solid var(--background-modifier-border)',
-                    background: 'var(--background-primary)',
+                    background: 'var(--wb-c-paper)',
                     borderRadius: '10px',
                     width: 40,
                     height: 40,
@@ -116,7 +116,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                     transition: 'background 0.15s'
                   }}
                   onMouseOver={e => (e.currentTarget.style.background = 'var(--background-modifier-hover)')}
-                  onMouseOut={e => (e.currentTarget.style.background = 'var(--background-primary)')}
+                  onMouseOut={e => (e.currentTarget.style.background = 'var(--wb-c-paper)')}
                 ><UiIcon name="x" size={15} /></button>
               )}
             </div>
