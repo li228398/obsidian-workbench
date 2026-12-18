@@ -17,42 +17,42 @@ interface MemoriaViewProps {
 
 // ---------- 样式 ----------
 const MM_CSS = `:root{--mm-accent:rgb(20,184,166);--mm-accent-2:rgb(168,85,247);--mm-line:var(--background-modifier-border);--mm-chip:var(--background-primary);--mm-soft:color-mix(in srgb,var(--mm-accent) 10%,transparent);--mm-soft2:color-mix(in srgb,var(--mm-accent-2) 10%,transparent)}
-.mm-wrap{padding:0;height:100%;overflow-y:auto;box-sizing:border-box;background:linear-gradient(180deg,var(--background-primary),var(--mm-soft))}
+.mm-wrap{padding:0;height:100%;overflow-y:auto;box-sizing:border-box;background:var(--background-primary)}
 .mm-head{padding:0}
-.mm-hero{margin:14px 18px 0;padding:18px 18px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--mm-accent) 20%,var(--background-secondary)),color-mix(in srgb,var(--mm-accent-2) 14%,var(--background-secondary)));border:1px solid var(--mm-line);position:relative;overflow:hidden}
-.mm-hero::after{content:'';position:absolute;right:-26px;top:-26px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--mm-accent) 34%,transparent),transparent 70%);opacity:.55;pointer-events:none}
-.mm-hero h2{margin:0;font-size:20px;font-weight:800;letter-spacing:.4px}
-.mm-hero .mm-sub{margin:8px 0 0;opacity:.75}
+.mm-hero{margin:14px 18px 0;padding:18px 18px;border-radius:12px;background:var(--background-secondary);border:1px solid var(--mm-line);position:relative;overflow:hidden}
+.mm-hero::after{content:none}
+.mm-hero h2{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+.mm-hero .mm-sub{margin:8px 0 0;color:var(--text-muted);opacity:1}
 .mm-hero-stats{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .mm-title{display:flex;align-items:center;gap:8px;margin:0}
-.mm-title h2{margin:0;font-size:19px;font-weight:800;letter-spacing:.5px}
-.mm-sub{font-size:12px;opacity:.6;margin:6px 0 14px;line-height:1.6}
+.mm-title h2{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+.mm-sub{font-size:12px;color:var(--text-muted);opacity:1;margin:6px 0 14px;line-height:1.6}
 .mm-stat{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--background-secondary);border:1px solid var(--mm-line);margin-right:6px;color:var(--text-muted);transition:border-color .15s ease,background .15s ease}
 .mm-stat b{color:var(--text-normal);font-variant-numeric:tabular-nums}
 .mm-stat:hover{border-color:var(--mm-accent)}
 .mm-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 18px 12px}
 .mm-body{padding:0 18px 28px}
-.mm-card{background:var(--background-secondary);border-radius:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--mm-line);transition:box-shadow .18s ease,border-color .18s ease,transform .12s ease;position:relative;overflow:visible}
-.mm-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--mm-accent);opacity:.55;transition:opacity .18s ease,width .18s ease}
-.mm-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.12);border-color:color-mix(in srgb,var(--mm-accent) 40%,var(--mm-line));transform:translateY(-1px)}
-.mm-card:hover::before{opacity:1;width:4px}
-.mm-card.sel{box-shadow:0 0 0 2px var(--mm-accent) inset;border-color:var(--mm-accent)}
-.mm-card.is-focus{box-shadow:0 0 0 2px var(--mm-accent);border-color:var(--mm-accent)}
-.mm-card.is-focus::before{opacity:1;width:4px}
-.mm-essay{border-left:4px solid var(--mm-accent-2);background:linear-gradient(135deg,var(--mm-soft2),var(--background-secondary) 60%)}
-.mm-essay::before{background:var(--mm-accent-2)}
-.mm-essay:hover{border-color:color-mix(in srgb,var(--mm-accent-2) 55%,var(--mm-line));border-left-color:var(--mm-accent-2)}
+.mm-card{background:var(--background-secondary);border-radius:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--mm-line);transition:box-shadow .18s ease,border-color .18s ease,background-color .18s ease;position:relative;overflow:visible}
+.mm-card::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:1px;background:var(--background-modifier-border);transition:background-color .18s ease,width .18s ease}
+.mm-card:hover{box-shadow:var(--wb-elev-1,0 2px 10px rgba(0,0,0,.08));border-color:color-mix(in srgb,var(--interactive-accent) 28%,var(--mm-line))}
+.mm-card:hover::before{background:color-mix(in srgb,var(--interactive-accent) 45%,var(--background-modifier-border))}
+.mm-card.sel{box-shadow:0 0 0 1px color-mix(in srgb,var(--interactive-accent) 55%,transparent) inset;border-color:color-mix(in srgb,var(--interactive-accent) 55%,var(--mm-line))}
+.mm-card.is-focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--interactive-accent) 45%,transparent);border-color:var(--interactive-accent)}
+.mm-card.is-focus::before{background:var(--interactive-accent)}
+.mm-essay{border-left:1px solid var(--mm-line);background:color-mix(in srgb,var(--background-primary) 42%,var(--background-secondary))}
+.mm-essay::before{background:var(--background-modifier-border)}
+.mm-essay:hover{border-color:color-mix(in srgb,var(--interactive-accent) 28%,var(--mm-line));border-left-color:color-mix(in srgb,var(--interactive-accent) 35%,var(--mm-line))}
 /* HZ-16：按钮去方框 —— 平时只留文字，hover 才给底与描边，避免满屏方框像表单 */
 .mm-btn{border:1px solid transparent;background:transparent;color:var(--text-muted);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px;line-height:1.4;transition:all .15s ease}
 .mm-btn:hover{border-color:color-mix(in srgb,var(--mm-accent) 45%,transparent);background:var(--mm-soft);color:var(--mm-accent)}
 .mm-btn-danger{color:rgb(239,68,68);border-color:transparent;background:transparent}
 .mm-btn-danger:hover{border-color:rgba(239,68,68,.35);color:rgb(239,68,68);background:rgba(239,68,68,.1)}
-.mm-btn-primary{background:linear-gradient(135deg,var(--interactive-accent),color-mix(in srgb,var(--mm-accent) 85%,black));color:var(--text-on-accent);border-color:transparent;font-weight:600}
+.mm-btn-primary{background:var(--interactive-accent);color:var(--text-on-accent);border-color:transparent;font-weight:600}
 .mm-btn-primary:hover{color:var(--text-on-accent);opacity:.92}
 .mm-btn-primary:disabled{opacity:.45;cursor:not-allowed}
 .mm-chip{font-size:12px;padding:4px 13px;border-radius:999px;cursor:pointer;border:1px solid var(--mm-line);background:var(--mm-chip);color:var(--text-muted);white-space:nowrap;user-select:none;transition:all .15s ease}
 .mm-chip:hover{border-color:var(--mm-accent);color:var(--mm-accent)}
-.mm-chip.on{background:linear-gradient(135deg,var(--interactive-accent),color-mix(in srgb,var(--mm-accent) 85%,black));color:var(--text-on-accent);border-color:transparent;font-weight:600;box-shadow:0 2px 8px var(--mm-soft)}
+.mm-chip.on{background:var(--interactive-accent);color:var(--text-on-accent);border-color:transparent;font-weight:600}
 .mm-tag{font-size:11px;padding:2px 9px;border-radius:999px;cursor:pointer;background:var(--mm-soft);border:1px solid color-mix(in srgb,var(--mm-accent) 40%,transparent);white-space:nowrap;color:var(--text-normal);transition:all .15s ease}
 .mm-tag:hover{background:color-mix(in srgb,var(--mm-accent) 28%,transparent)}
 .mm-input{background:var(--background-primary);color:var(--text-normal);border:1px solid var(--mm-line);border-radius:9px;padding:8px 11px;font-size:13px;min-height:36px;box-sizing:border-box;transition:border-color .15s ease,box-shadow .15s ease}

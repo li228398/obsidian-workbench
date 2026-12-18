@@ -10,6 +10,7 @@
     "build": "node esbuild.config.mjs production",
     "dev": "node esbuild.config.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "release:snapshot": "node scripts/release-snapshot.mjs",
     "csslint": "node scripts/css-lint.mjs && node scripts/no-white-gate.mjs && node scripts/css-gate.mjs",
     "csslint:white": "node scripts/no-white-gate.mjs --report",
     "verify": "npm run typecheck && npm run sync:legacy && npm test && npm run csslint && npm run build && npm run smoke",
