@@ -2487,9 +2487,34 @@ export class AiSearchView extends ItemView {
 		const unit = this.phraseOnly ? "处" : this.titleOnly ? "条标题" : "篇";
 		// 涉及文件数：与「命中条数」区分开，便于判断是少数笔记密集命中还是广泛散布
 		const filesHit = new Set(this.matches.map((m) => m.file.path)).size;
-		this.statusEl.textContent =
-			`命中 ${this.matches.length} ${unit} · 涉及 ${filesHit} 个文件${extra}${favTag} · 扫描 ${scopeNote} 篇` +
-			` · ${((Date.now() - started) / 1000).toFixed(1)}s（读盘 ${readMs}ms / 匹配 ${matchMs}ms）`;
+		this.statusEl.textContent = "";
+		// 2026-12-18 数字分权：命中条数 / 涉及文件数 / 耗时三组数字各自等宽成组，
+		// 单位（篇·条·处·个文件）降一档 —— 这一行原来 5 个数字连成一串，扫读时要自己断句。
+		const put = (txt: string, cls?: string): void => {
+			this.statusEl.createSpan(cls ? { text: txt, cls } : { text: txt });
+		};
+		const num = (v: string | number): void => put(String(v), "wb-num");
+		const uni = (u: string): void => put(u, "wb-num-unit");
+		put("命中 ");
+		num(this.matches.length);
+		uni(unit);
+		put(" · 涉及 ");
+		num(filesHit);
+		uni("个文件");
+		if (extra) put(extra);
+		if (favTag) put(favTag);
+		put(" · 扫描 ");
+		num(scopeNote);
+		uni("篇");
+		put(" · ");
+		num(((Date.now() - started) / 1000).toFixed(1));
+		uni("s");
+		put("（读盘 ");
+		num(readMs);
+		uni("ms");
+		put(" / 匹配 ");
+		num(matchMs);
+		uni("ms）");
 	}
 
 	/**
@@ -3280,7 +3305,9 @@ export class AiSearchView extends ItemView {
 		// 命中次数（Obsidian 风格：每个文件都显示）：优先「全文出现总次数」，只筛不搜时退化为列出条数
 		const hits = this.hitCounts.get(file.path);
 		const count = hits != null && hits > 0 ? hits : segments;
-		const cnt = gh.createSpan({ cls: "vc-search-filegroup-count", text: String(count) });
+		const cnt = gh.createSpan({ cls: "vc-search-filegroup-count" });
+		cnt.createSpan({ cls: "wb-num", text: String(count) });
+		cnt.createSpan({ cls: "wb-num-unit", text: "处" });
 		cnt.title = hits != null && hits > 0 ? `本文件命中 ${hits} 处（列出 ${segments} 段）` : `本文件命中 ${segments} 条`;
 		cnt.setAttribute("aria-label", cnt.title);
 		gh.setAttribute("aria-label", `${file.basename}，命中 ${count} 处，${collapsed ? "已折叠" : "已展开"}`);
