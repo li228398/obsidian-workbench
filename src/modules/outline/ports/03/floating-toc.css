@@ -504,6 +504,17 @@ background: var(--background-modifier-hover);
     opacity: 1;
 }
 
+/* 触屏（2026-12-18）：悬浮大纲在手机上也用，但「⋯」是 hover 才出、且 pointer-events 还是 none，
+   触屏上完全点不到。触控下常驻并放大到 28px（口径见《设计基线》§6.5）。 */
+@media (hover: none), (pointer: coarse) {
+    .ftoc-more {
+        width: 28px;
+        height: 28px;
+        opacity: 0.7;
+        pointer-events: auto;
+    }
+}
+
 .ftoc-slot-flag,
 .ftoc-slot-time {
 flex: 0 0 auto;

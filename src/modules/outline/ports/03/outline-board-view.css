@@ -1658,6 +1658,15 @@ body.theme-dark .hdd-hc {
 .hdd-board-card-move { opacity: 0; transition: opacity 120ms ease; }
 .hdd-board-card:hover .hdd-board-card-move,
 .hdd-board-card-move:focus-visible { opacity: 1; }
+/* 触屏（2026-12-18）：没有 hover，「调序」在手机上就是隐形按钮。
+   触控下常驻并放大点按面积（口径见《设计基线》§6.5）。 */
+@media (hover: none), (pointer: coarse) {
+    .hdd-board-card-move {
+        opacity: 0.75;
+        min-width: 32px;
+        min-height: 32px;
+    }
+}
 /* 体征中心统计条：原来数字借的是主题的 --text-accent（换主题就变紫/变蓝），
    底色也是写死的 rgba(247,250,251,.6)。归位到 03 自己的季节色与卡材质。 */
 .hdd-hc-strip {
