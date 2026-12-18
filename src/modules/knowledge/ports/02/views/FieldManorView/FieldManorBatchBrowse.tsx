@@ -1,4 +1,5 @@
 import { UiIcon } from '../../components/Icons'
+import { BatchKeyHints } from '../../components/BatchKeyHints'
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { HighlightBlock } from '../../types'
 import { Notice } from 'obsidian'
@@ -277,6 +278,7 @@ export default function FieldManorBatchBrowse({
         case 'k': e.preventDefault(); go(-1); break
         case 'e': case 'E': e.preventDefault(); toggleExpand(b.id); break
         case 's': case 'S': e.preventDefault(); toggleSkip(b.id); break
+        case 'Escape': e.preventDefault(); onClose(); break
         default:
           if (/^[1-9]$/.test(e.key)) {
             const op = opsCache.current[b.id]?.[Number(e.key) - 1]
@@ -405,7 +407,17 @@ export default function FieldManorBatchBrowse({
 
         <div className='bb__meta'>
           <span className='bb__mode'><UiIcon name={MODE_ICON[mode]} size={12} /> {MODE_TAG[mode]} · 已处理 {doneOps.size} · 稍后 {skipped.size}{onlySkipped ? ' · 只看稍后' : ''}</span>
-          <span className='bb__hint'>← → / 空格 翻页 · E 展开 · 1-9 操作 · S 稍后</span>
+          <BatchKeyHints
+            className='bb__hint'
+            hints={[
+              { keys: ['←', '→'], label: '翻页' },
+              { keys: ['空格'], label: '下一张' },
+              { keys: ['E'], label: '展开' },
+              { keys: ['1-9'], label: '操作' },
+              { keys: ['S'], label: '稍后' },
+              { keys: ['Esc'], label: '退出' },
+            ]}
+          />
         </div>
 
         <div

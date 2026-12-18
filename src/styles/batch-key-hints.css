@@ -1,0 +1,38 @@
+/* 批量翻阅的统一键位提示条（2026-12-18，豆包工作）
+   ------------------------------------------------------------------
+   三处翻阅共用：复习屏 / 大纲收集 / 大河田野。
+   只做排版：<kbd> 走等宽 + 细底，说明文字退成次级墨色；整条不描边、不占固定高度。 */
+
+.wb-keyhints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  line-height: 1.6;
+}
+
+.wb-keyhints-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wb-keyhints-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: var(--wb-r-1, 4px);
+  background: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+  color: var(--wb-c-ink);
+  font-family: var(--font-monospace);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.wb-keyhints-label {
+  color: var(--wb-c-ink-2);
+}

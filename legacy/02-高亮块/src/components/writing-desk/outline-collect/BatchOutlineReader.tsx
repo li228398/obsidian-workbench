@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { UiIcon } from '../../Icons'
+import { BatchKeyHints } from '../../BatchKeyHints'
 import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import type { ReaderItem } from './types'
 
@@ -161,12 +162,16 @@ export function BatchOutlineReader({
               </div>
             </div>
             <div className="wb-wd-oc-reader-hints">
-              <span><kbd>Enter</kbd> / <kbd>空格</kbd> 保留</span>
-              <span><kbd>S</kbd> / <kbd>→</kbd> 跳过稍后</span>
-              <span><kbd>Shift+S</kbd> 跳过本文档剩余</span>
-              <span><kbd>←</kbd> 上一张</span>
-              <span><kbd>O</kbd> 打开原文</span>
-              <span><kbd>Esc</kbd> 退出</span>
+              <BatchKeyHints
+                hints={[
+                  { keys: ['Enter', '空格'], label: '保留' },
+                  { keys: ['S', '→'], label: '跳过稍后' },
+                  { keys: ['Shift+S'], label: '跳过本文档剩余' },
+                  { keys: ['←'], label: '上一张' },
+                  { keys: ['O'], label: '打开原文' },
+                  { keys: ['Esc'], label: '退出' },
+                ]}
+              />
             </div>
             <div className="wb-wd-oc-reader-actions">
               <button type="button" className="wb-wd-btn" onClick={() => onOpenSource(current.sourcePath, current.line)}>

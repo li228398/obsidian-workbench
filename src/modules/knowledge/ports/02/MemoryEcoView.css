@@ -141,6 +141,8 @@
 .hb-memory-review-title{color:var(--text-normal);font-size:13px;font-weight:600;line-height:1.4;margin-bottom:8px}
 .hb-memory-review-content{max-height:240px;overflow-y:auto;color:var(--text-normal);font-size:13px;line-height:1.7;white-space:pre-wrap}
 .hb-memory-review-meta{display:flex;flex-wrap:wrap;gap:6px 16px}
+/* 键位提示条：与另两处批量翻阅同一外观，只补一点左右内边距对齐卡面（2026-12-18） */
+.hb-memory-review-keys{padding:2px 12px 4px}
 .hb-memory-review-meta-row{display:flex;align-items:center;gap:6px;font-size:12px}
 .hb-memory-review-meta-label{color:var(--text-muted)}
 .hb-memory-review-meta-value{color:var(--text-normal);font-weight:500}

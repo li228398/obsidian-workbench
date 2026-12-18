@@ -1,4 +1,5 @@
 import { UiIcon } from '../Icons'
+import { BatchKeyHints } from '../BatchKeyHints'
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { HighlightBlock } from '../../types'
 import { TIME } from '../../constants'
@@ -453,6 +454,23 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
 
   // §v3 快捷键（对标 Anki）：1/2/3/4 = 忘记/困难/良好/完美，与单卡复习屏同一套键位。
   // 只在复习阶段生效（配置屏里不拦），输入框与 contentEditable 内不拦截。
+  // Esc 退出：配置屏与复习屏都生效（2026-12-18，与另两处批量翻阅同一键位）。
+  // 单独一个 effect 而不是塞进评分键位里 —— 那个 effect 只在 started 后挂载，
+  // 配置屏按 Esc 会毫无反应。评分已即时落库，关掉不丢数据，未评完的卡下次仍在队列。
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      e.preventDefault()
+      onClose()
+    }
+    window.addEventListener('keydown', onEsc)
+    return () => window.removeEventListener('keydown', onEsc)
+  }, [onClose])
+
+  // §v3 快捷键（对标 Anki）：1/2/3/4 = 忘记/困难/良好/完美，与单卡复习屏同一套键位。
+  // 只在复习阶段生效（配置屏里不拦），输入框与 contentEditable 内不拦截。
   useEffect(() => {
     if (!started) return
     const map: Array<[string, ReviewQuality, ReviewDifficulty]> = [
@@ -464,6 +482,8 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      // 空格：和点击卡面一样，显示 / 收起答案（不评分，避免误触把没看的卡评了）
+      if (e.key === ' ') { e.preventDefault(); setShowAnswer((v) => !v); return }
       const hit = map.find(m => m[0] === e.key)
       if (!hit) return
       e.preventDefault()
@@ -861,6 +881,20 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
           trackStyle={{ height: '3px', background: 'var(--wb-c-surface)' }}
           fillStyle={{ height: '100%', transition: 'width 0.3s ease' }}
           ariaLabel="复习进度"
+        />
+
+        {/* 键位提示（2026-12-18）：这一屏原来只有按钮、没有任何"能按键盘"的暗示，
+            另两处批量翻阅都有，键盘党每次都得摸黑试。放在进度条下、按钮上，不抢卡面。 */}
+        <BatchKeyHints
+          className="hb-memory-review-keys"
+          hints={[
+            { keys: ['空格'], label: '显示答案' },
+            { keys: ['1'], label: '忘记' },
+            { keys: ['2'], label: '困难' },
+            { keys: ['3'], label: '良好' },
+            { keys: ['4'], label: '完美' },
+            { keys: ['Esc'], label: '退出' },
+          ]}
         />
 
         {/* 本次复习数量（已确认开始 → 锁定，不可中途修改，可随时退出重设） */}
