@@ -19,25 +19,7 @@
   flex: 0 0 auto;
 }
 
-.os-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--wb-sp-2, 8px);
-  min-width: 0;
-  font-family: var(--wb-f-serif);
-  font-size: var(--wb-fs-15, 15px);
-  font-weight: 600;
-  color: var(--wb-c-ink, var(--text-normal));
-}
-
-.os-brand-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 多选：标题行右侧的一等入口，淡强调底 + 图标 + 短文案，不描边不白底 */
+/* 多选：工具行右侧的主动模式入口，淡强调底 + 图标 + 短文案，不描边不白底 */
 .os-tool.os-multi-toggle {
   margin-left: auto;
   flex: 0 0 auto;
@@ -54,17 +36,6 @@
   background: color-mix(in srgb, var(--interactive-accent, #6b7fd7) 22%, transparent);
   color: var(--interactive-accent, #6b7fd7);
   box-shadow: none;
-}
-
-.os-brand-icon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--wb-c-ink-3, var(--text-muted));
-}
-
-.os-brand-icon svg {
-  width: 16px;
-  height: 16px;
 }
 
 .os-tools {
@@ -403,6 +374,52 @@
   padding: var(--wb-sp-4, 16px) var(--wb-sp-2, 8px);
   color: var(--wb-c-ink-3, var(--text-faint));
   font-size: var(--wb-fs-12, 12px);
+}
+
+.os-empty.is-guide {
+  align-items: center;
+  margin: auto 0;
+  padding: var(--wb-sp-6, 24px) var(--wb-sp-4, 16px);
+  text-align: center;
+}
+
+.os-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--wb-sp-1, 4px);
+  border-radius: var(--wb-r-2, 8px);
+  color: var(--wb-c-ink-3, var(--text-faint));
+  background: var(--wb-c-surface);
+}
+
+.os-empty-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.os-empty-title {
+  color: var(--wb-c-ink-2, var(--text-muted));
+  font-size: var(--wb-fs-13, 13px);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.os-empty-text {
+  max-width: 240px;
+  line-height: 1.7;
+}
+
+.os-empty-add {
+  margin-top: var(--wb-sp-2, 8px);
+  color: var(--interactive-accent, var(--text-accent));
+  background: color-mix(in srgb, var(--interactive-accent, var(--text-accent)) 10%, transparent);
+}
+
+.os-empty-add:hover {
+  background: color-mix(in srgb, var(--interactive-accent, var(--text-accent)) 16%, transparent);
 }
 
 /* 深色：选中底色与徽标已有 color-mix / 令牌自动跟随，无需额外覆盖 */

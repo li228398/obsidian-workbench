@@ -88,29 +88,8 @@ export class OutlineStructureView extends ItemView {
     root.addClass("os-root");
 
     const head = root.createDiv({ cls: "os-head" });
-    const brand = head.createDiv({ cls: "os-brand" });
-    const brandIcon = brand.createSpan({ cls: "os-brand-icon" });
-    setIcon(brandIcon, "list-tree");
-    brand.createSpan({ cls: "os-brand-label", text: "大纲结构工作台" });
 
-    // 多选按钮放在标题行右侧，作为一等入口（不再藏在工具行里）
-    const selectBtn = brand.createEl("button", {
-      cls: "os-tool os-multi-toggle",
-      attr: { type: "button", "aria-label": "开启多选：也可 Ctrl/⌘ 点击行、Shift 连选" },
-    });
-    setIcon(selectBtn, "check-square");
-    const selectLabel = selectBtn.createSpan({ text: "多选" });
-    this.selectBtnEl = selectBtn;
-    this.selectLabelEl = selectLabel;
-    selectBtn.addEventListener("click", () => {
-      this.setSelectMode(!this.selectMode);
-      if (!this.selectMode) {
-        this.selected.clear();
-        this.anchorLine = null;
-      }
-      this.render();
-    });
-
+    // Obsidian 侧栏已有原生视图标题；插件内不再重复品牌行，第一行直接放高频工具。
     const tools = head.createDiv({ cls: "os-tools" });
     const foldBtn = tools.createEl("button", {
       cls: "os-tool",
@@ -135,6 +114,24 @@ export class OutlineStructureView extends ItemView {
     setIcon(copyBtn, "copy");
     copyBtn.createSpan({ text: "复制" });
     copyBtn.addEventListener("click", () => void this.copyOutline());
+
+    // 多选是主动模式切换，放在工具行右侧；Ctrl/⌘ 点行仍可临时进入多选。
+    const selectBtn = tools.createEl("button", {
+      cls: "os-tool os-multi-toggle",
+      attr: { type: "button", "aria-label": "开启多选：也可 Ctrl/⌘ 点击行、Shift 连选" },
+    });
+    setIcon(selectBtn, "check-square");
+    const selectLabel = selectBtn.createSpan({ text: "多选" });
+    this.selectBtnEl = selectBtn;
+    this.selectLabelEl = selectLabel;
+    selectBtn.addEventListener("click", () => {
+      this.setSelectMode(!this.selectMode);
+      if (!this.selectMode) {
+        this.selected.clear();
+        this.anchorLine = null;
+      }
+      this.render();
+    });
 
     this.metaEl = head.createDiv({ cls: "os-meta", text: "跟随当前笔记" });
     this.actionsEl = root.createDiv({ cls: "os-actions" });
@@ -193,6 +190,16 @@ export class OutlineStructureView extends ItemView {
       if (view instanceof MarkdownView && view.file?.path === file.path) return view;
     }
     return null;
+  }
+
+  /** 无活动 Markdown 时，允许手动选择一篇笔记作为当前大纲来源。 */
+  private pickFileToFollow(): void {
+    const files = this.app.vault.getMarkdownFiles();
+    new NotePickModal(this.app, files, (file) => {
+      this.file = file;
+      this.lastPath = "";
+      void this.reload();
+    }).open();
   }
 
   /** 标题身份：层级 + 标题文字 + 同名序号，尽量在正文编辑后仍能认出同一标题 */
@@ -269,9 +276,18 @@ export class OutlineStructureView extends ItemView {
     const scrollTop = this.listEl.scrollTop;
     this.metaEl.empty();
     if (!this.file) {
-      this.metaEl.createSpan({ text: "打开一篇 Markdown 笔记后自动跟随" });
+      this.metaEl.createSpan({ text: "未跟随笔记" });
       this.renderActions();
       this.listEl.empty();
+      const empty = this.listEl.createDiv({ cls: "os-empty is-guide" });
+      const icon = empty.createDiv({ cls: "os-empty-icon", attr: { "aria-hidden": "true" } });
+      setIcon(icon, "file-text");
+      empty.createDiv({ cls: "os-empty-title", text: "选择一篇笔记开始整理大纲" });
+      empty.createDiv({ cls: "os-empty-text", text: "在编辑器打开 Markdown 后会自动跟随，也可以直接从文件列表选择。" });
+      const pick = empty.createEl("button", { cls: "os-tool os-empty-add", attr: { type: "button" } });
+      setIcon(pick, "search");
+      pick.createSpan({ text: "选择笔记" });
+      pick.addEventListener("click", () => this.pickFileToFollow());
       return;
     }
     const total = this.nodes.reduce((sum, n) => sum + n.selfCount, 0);
