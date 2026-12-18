@@ -33,8 +33,10 @@ import {
     collectDupMarks,
     dupBadgeLabel,
     dupTier,
+    findRenameSuspects,
     type DupMarkEntry,
     type DupMarkTier,
+    type RenameSuspect,
 } from "./duplicate-heading-mark-core";
 import { headingTextWithoutBadges } from "./utils";
 import { swallow } from './swallow'
@@ -102,6 +104,42 @@ class DupCountWidget extends WidgetType {
         // 于是只有一直按住才看得见。阅读视图的角标（createReadBadge）一直用 click，
         // 从未出现过这个问题 —— 两边现在一致。
         el.addEventListener("click", open);
+        return el;
+    }
+}
+
+/**
+ * 「疑似更名」角标（2026-12-18 标题体检补口）。
+ * 与「×N」角标刻意不同形：更名是**提醒你去看一眼**，不是「重复了 N 处」的计数坏味道，
+ * 所以用提示语气 + 点击跳到对照标题，而不是弹处理菜单。
+ */
+class RenameChipWidget extends WidgetType {
+    constructor(
+        private readonly counterpart: string,
+        private readonly counterpartLine: number,
+        private readonly onJump: (line: number) => void
+    ) {
+        super();
+    }
+
+    eq(other: RenameChipWidget): boolean {
+        return other.counterpart === this.counterpart && other.counterpartLine === this.counterpartLine;
+    }
+
+    toDOM(): HTMLElement {
+        const el = document.createElement("span");
+        el.className = "hdd-rename-chip";
+        el.textContent = "疑似更名";
+        el.setAttribute("role", "button");
+        el.title =
+            `疑似更名：本文档里还有「${this.counterpart}」（第 ${this.counterpartLine + 1} 行），` +
+            "标题只差一点 —— 点这里跳过去对照，确认是不是改稿留下的旧标题";
+        el.setAttribute("aria-label", el.title);
+        el.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.onJump(this.counterpartLine);
+        });
         return el;
     }
 }
@@ -363,6 +401,34 @@ export class DuplicateHeadingMark {
         });
     }
 
+    /**
+     * 收集本文件的「疑似更名」标题对（2026-12-18 标题体检补口）。
+     *
+     * 为什么用索引里的标题而不是重扫文档：索引已经有 original / level / startLine，
+     * 每次可见范围变化都扫描整篇文档是纯浪费；索引没建好时返回空，编辑模式自然不标，
+     * 与重复标记同一降级策略（不假装知道）。
+     */
+    private collectRenames(path: string, settings: any): RenameSuspect[] {
+        try {
+            const heads =
+                this.plugin?.headingIndex?.getFileHeadingsUnfiltered?.(path) ??
+                this.plugin?.headingIndex?.getFileHeadings?.(path) ??
+                [];
+            if (!Array.isArray(heads) || heads.length < 2) return [];
+            const items = heads
+                .filter((h: any) => h?.from !== "frontmatter")
+                .map((h: any) => ({
+                    line: h?.position?.startLine ?? h?.startLine ?? 0,
+                    text: String(h?.original ?? ""),
+                    level: Number(h?.level ?? 1),
+                }))
+                .filter((it: { text: string }) => it.text.trim().length > 0);
+            return findRenameSuspects(items, { maxLevel: settings?.duplicateMarkMaxLevel });
+        } catch {
+            return [];
+        }
+    }
+
     private buildDecorations(view: EditorView): DecorationSet {
         try {
             const settings = this.plugin?.settings;
@@ -379,7 +445,10 @@ export class DuplicateHeadingMark {
             this.lastBuildHadHeadings = Array.isArray(heads) && heads.length > 0;
 
             const marks = this.collectFor(view);
-            if (marks.length === 0) return Decoration.none;
+            // 疑似更名：即使这一行/这篇文档没有「重复」，也要画 ——
+            // 改稿留下的旧标题往往全库只出现一次，正好落在重复检测的盲区里。
+            const renames = this.collectRenames(path, settings);
+            if (marks.length === 0 && renames.length === 0) return Decoration.none;
 
             const hoverMode = settings.duplicateMarkMode === "hover";
             const strength =
@@ -389,6 +458,8 @@ export class DuplicateHeadingMark {
                     : "normal";
             const byLine = new Map<number, DupMarkEntry>();
             for (const m of marks) byLine.set(m.line, m);
+            const renameByLine = new Map<number, RenameSuspect>();
+            for (const r of renames) renameByLine.set(r.line, r);
 
             const builder = new RangeSetBuilder<Decoration>();
             const doc = view.state.doc;
@@ -447,6 +518,40 @@ export class DuplicateHeadingMark {
                             })
                         );
                         added = true;
+                    } else {
+                        // ④ 疑似更名（与「×N」互斥：同一行既有重复又有更名时，重复的标记更硬，只画它）
+                        const ren = renameByLine.get(line.number - 1);
+                        if (ren) {
+                            const prefixLen2 = headingPrefixLength(line.text);
+                            if (line.to > line.from + prefixLen2) {
+                                builder.add(
+                                    line.from + prefixLen2,
+                                    line.to,
+                                    Decoration.mark({ class: `hdd-rename-mark hdd-rename-${ren.relation}` })
+                                );
+                            }
+                            builder.add(
+                                line.to,
+                                line.to,
+                                Decoration.widget({
+                                    widget: new RenameChipWidget(ren.counterpart, ren.counterpartLine, (target) => {
+                                        try {
+                                            // 同一编辑器里跳行：把光标放到对照标题上，不打断当前文档上下文
+                                            const targetLine = doc.line(Math.min(target + 1, doc.lines));
+                                            view.dispatch({
+                                                selection: { anchor: targetLine.from },
+                                                scrollIntoView: true,
+                                            });
+                                            view.focus();
+                                        } catch {
+                                            /* 跳不动就算了，标题文字本身已经标出来了 */
+                                        }
+                                    }),
+                                    side: 1,
+                                })
+                            );
+                            added = true;
+                        }
                     }
                     if (line.to >= to) break;
                     pos = line.to + 1;

@@ -319,6 +319,36 @@ body.theme-dark .hdd-dup-badge-read {
     opacity: 0.85;
 }
 
+/* 疑似更名（2026-12-18 标题体检）：与「重复」刻意不同形 ——
+   重复是"这词出现太多次"（计数问题，双实线 + ×N）；
+   更名是"这两处标题只差一点，去看看是不是旧标题没删"（提醒，波浪线 + 一枚轻 chip）。
+   波浪线用文字装饰而不是背景/边框，不占行高、不影响标题自身排版。 */
+.hdd-rename-mark {
+    text-decoration: underline wavy var(--text-warning, #b8860b);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.hdd-rename-chip {
+    display: inline-block;
+    margin-inline-start: .4em;
+    padding: 0 5px;
+    border-radius: var(--radius-s, 4px);
+    background: color-mix(in srgb, var(--text-warning, #b8860b) 14%, transparent);
+    color: var(--text-warning, #b8860b);
+    font-size: 0.72em;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.85;
+}
+
+.hdd-rename-chip:hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--text-warning, #b8860b) 22%, transparent);
+}
+
 /* 收藏操作角标（v2.0.75）：阅读视图行首「⋯」
    2026-11-30：与编辑器版一致改无底透明（操作语义，不做状态徽章）。 */
 .hdbm-act-badge {

@@ -18,7 +18,7 @@
  * frontmatter 与代码围栏），行号即 0 基文档行 —— 与索引的 startLine 同源。
  */
 
-import { scanHeadings } from "./heading-count";
+import { scanHeadings } from "./heading-count.ts";
 
 /** 一条「重复标题」标记。 */
 export interface DupMarkEntry {
@@ -112,6 +112,129 @@ export function collectDupMarks(lines: string[], opts: CollectDupOpts): DupMarkE
             ignored,
             handled: opts.handled.has(core),
         });
+    }
+    return out;
+}
+
+// ── 疑似更名（标题体检）─────────────────────────────────────────────
+
+/** 参与更名比对的标题（调用方从索引 / scanHeadings 映射进来，core 保持零依赖）。 */
+export interface RenameCandidateInput {
+    /** 0-based 行号 */
+    line: number;
+    /** 标题文字（不含 `#`） */
+    text: string;
+    /** 1~6 */
+    level: number;
+}
+
+export interface RenameSuspect {
+    line: number;
+    original: string;
+    level: number;
+    /** 对照标题所在行 */
+    counterpartLine: number;
+    counterpart: string;
+    /** extend = 一个标题是另一个的加长版；near = 只差一两个字 */
+    relation: "extend" | "near";
+    /** 差异字数（extend 是长度差，near 是编辑距离） */
+    delta: number;
+}
+
+/** 比对用的归一化：去序号前缀、去标点空白、小写。只用于判相似，不回写。 */
+export function renameKey(text: string): string {
+    return text
+        .replace(/^[\s　]*[0-9０-９一二三四五六七八九十]+[.、·）)\s　]+/, "")
+        .replace(/[\s　]/g, "")
+        .replace(/[，。；：、！？,.;:!?（）()「」『』“”"'《》<>\[\]【】—–\-~～]/g, "")
+        .toLowerCase();
+}
+
+function editDistance(a: string, b: string): number {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= b.length; j++) {
+            cur[j] = Math.min(
+                prev[j] + 1,
+                cur[j - 1] + 1,
+                prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+            );
+        }
+        prev = cur;
+    }
+    return prev[b.length];
+}
+
+/**
+ * 找「疑似更名」的标题对：同一篇文档里两个标题**极其相似但不相同**，
+ * 典型是改稿时把「台地的形成」改成了「台地的形成条件」，旧标题没删干净。
+ *
+ * 为什么只在同一篇文档内比：跨文档相似标题是主题关联（两篇笔记都可能叫「参考文献」），
+ * 不是更名；跨文档比对会把整库的通用小标题全标出来，噪音远大于收益。
+ *
+ * 判据（宁可漏报，不可满屏）：
+ *   · extend：一方是另一方的开头/结尾，短的一方 ≥3 字，长度差 1~6；
+ *   · near  ：编辑距离 ≤2，两方都 ≥5 字，且互不包含；
+ *   · 归一化后完全相同不算更名 —— 那是「重复」，另有它的标记。
+ * 每个标题只保留最像的一个对照（差异最小者），避免一对多刷屏。
+ */
+export function findRenameSuspects(
+    items: RenameCandidateInput[],
+    opts?: { maxLevel?: number; maxPairs?: number }
+): RenameSuspect[] {
+    const maxLevel = opts?.maxLevel && opts.maxLevel > 0 ? opts.maxLevel : 6;
+    const maxPairs = opts?.maxPairs && opts.maxPairs > 0 ? opts.maxPairs : 30;
+    const pool = items
+        .filter((it) => it.level <= maxLevel)
+        .map((it) => ({ ...it, key: renameKey(it.text) }))
+        .filter((it) => it.key.length >= 3);
+    if (pool.length < 2) return [];
+
+    const out: RenameSuspect[] = [];
+    for (let i = 0; i < pool.length; i++) {
+        let best: RenameSuspect | null = null;
+        for (let j = 0; j < pool.length; j++) {
+            if (i === j) continue;
+            const a = pool[i];
+            const b = pool[j];
+            if (a.key === b.key) continue; // 完全相同 = 重复，不是更名
+            const [shortKey, longKey] = a.key.length <= b.key.length ? [a.key, b.key] : [b.key, a.key];
+            const gap = longKey.length - shortKey.length;
+            let relation: "extend" | "near" | null = null;
+            let delta = 0;
+            if (
+                shortKey.length >= 3 &&
+                gap >= 1 &&
+                gap <= 6 &&
+                (longKey.startsWith(shortKey) || longKey.endsWith(shortKey))
+            ) {
+                relation = "extend";
+                delta = gap;
+            } else if (a.key.length >= 5 && b.key.length >= 5) {
+                const d = editDistance(a.key, b.key);
+                if (d >= 1 && d <= 2) {
+                    relation = "near";
+                    delta = d;
+                }
+            }
+            if (!relation) continue;
+            if (best && delta >= best.delta) continue;
+            best = {
+                line: a.line,
+                original: a.text,
+                level: a.level,
+                counterpartLine: b.line,
+                counterpart: b.text,
+                relation,
+                delta,
+            };
+        }
+        if (best) out.push(best);
+        if (out.length >= maxPairs) break;
     }
     return out;
 }

@@ -100,6 +100,9 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   const [outlineDraft, setOutlineDraft] = useState<OutlineDraft | null>(null)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [showDoneIdeas, setShowDoneIdeas] = useState(false)
+  // 章节卡的「作用」默认收起（渐进披露）：章节名 / 状态 / 字数已经够选章，
+  // 作用是"为什么写这一章"，需要时再展开看，别让每张卡都顶着一段小字。
+  const [purposeOpen, setPurposeOpen] = useState<Record<number, boolean>>({})
   const [draftIdea, setDraftIdea] = useState('')
   const ideaInputRef = useRef<HTMLInputElement>(null)
 
@@ -884,7 +887,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
             <aside className="wb-wd-lf-chapters" aria-label="章节列表">
               <div className="wb-wd-lf-pane-head">
                 <span>章节</span>
-                <span className="wb-wd-lf-pane-meta">{project.chapters.length} 章</span>
+                <span className="wb-wd-lf-pane-meta"><span className="wb-count">{project.chapters.length}</span> 章</span>
                 <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }} title="新建章节" aria-label="新建章节">
                   <UiIcon name="plus" size={14} />
                 </button>
@@ -930,10 +933,28 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                       <span className="wb-wd-lf-statuspill" data-status={ch.valid ? ch.status : 'invalid'}>{ch.valid ? ch.status : '无法解析'}</span>
                     </div>
                     <div className="wb-wd-lf-chapter-meta">
-                      {!ch.valid ? '索引行结构不合法' : !ch.fileExists ? '正文文件缺失' : `${fmtWordCount(ch.words)} 字${ch.targetWords ? ` / ${fmtWordCount(ch.targetWords)}` : ''}`}
+                      {!ch.valid ? '索引行结构不合法' : !ch.fileExists ? '正文文件缺失' : (
+                        <>
+                          <span className="wb-words">{fmtWordCount(ch.words)} 字</span>
+                          {ch.targetWords ? <span className="wb-wd-lf-meta-sep"> / {fmtWordCount(ch.targetWords)}</span> : null}
+                        </>
+                      )}
                     </div>
-                    {ch.purpose && <div className="wb-wd-lf-chapter-purpose">{ch.purpose}</div>}
+                    {ch.purpose && purposeOpen[idx] && <div className="wb-wd-lf-chapter-purpose">{ch.purpose}</div>}
                     <div className="wb-wd-lf-chapter-actions">
+                      {ch.purpose && (
+                        <button
+                          type="button"
+                          className="wb-wd-btn wb-wd-btn--icon"
+                          title={purposeOpen[idx] ? '收起这一章的作用' : '这一章的作用'}
+                          aria-label={purposeOpen[idx] ? '收起这一章的作用' : '这一章的作用'}
+                          aria-expanded={!!purposeOpen[idx]}
+                          data-open={!!purposeOpen[idx]}
+                          onClick={(e) => { e.stopPropagation(); setPurposeOpen((p) => ({ ...p, [idx]: !p[idx] })) }}
+                        >
+                          <UiIcon name="eye" size={14} />
+                        </button>
+                      )}
                       <button type="button" className="wb-wd-btn wb-wd-btn--icon" title="上移" aria-label="上移章节" disabled={idx === 0} onClick={(e) => { e.stopPropagation(); void moveChapter(idx, idx - 1) }}>
                         <UiIcon name="chevron-up" size={14} />
                       </button>
