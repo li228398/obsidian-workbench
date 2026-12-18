@@ -26,12 +26,14 @@ import {
   loadProjectWorkspace,
   removeIdea,
   reorderProjectChapters,
+  scanProjectDuplicates,
   updateChapterMeta,
   updateOutlineField,
   updateProjectGoal,
   updateProjectStatusField,
 } from './service'
 import { loadLongformState, saveLongformState } from './store'
+import type { DupReport } from './dup-check'
 
 const PROJECT_STATUSES = ['起草', '修订', '搁置', '完成']
 const CHAPTER_STATUS_LIST: ChapterStatus[] = ['待写', '草稿', '修订', '定稿']
@@ -122,6 +124,11 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   const [ncGoal, setNcGoal] = useState('')
   const [pendingIdea, setPendingIdea] = useState<IdeaItem | null>(null)
   const [commitIndex, setCommitIndex] = useState(0)
+
+  // 跨章重复体检（2026-12-18）：只在用户点开时扫，不驻留后台。
+  const [dupOpen, setDupOpen] = useState(false)
+  const [dupBusy, setDupBusy] = useState(false)
+  const [dupReport, setDupReport] = useState<DupReport | null>(null)
 
   const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
   const activeFolderRef = useRef('')
@@ -448,6 +455,23 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
     })
   }, [selectedChapter, activeFolder, selectedIndex, app, run, reloadProject])
 
+  /** 跨章重复体检：每次打开重扫（读盘走 cachedRead，命中缓存很快），不缓存结果避免看旧账。 */
+  const openDupCheck = useCallback(async () => {
+    if (!project) return
+    setDupOpen(true)
+    setDupBusy(true)
+    setDupReport(null)
+    try {
+      const report = await scanProjectDuplicates(app, project.chapters)
+      setDupReport(report)
+    } catch (e) {
+      setError('查重失败：' + (e instanceof Error ? e.message : String(e)))
+      setDupOpen(false)
+    } finally {
+      setDupBusy(false)
+    }
+  }, [project, app])
+
   const submitNewProject = useCallback(async () => {
     const name = npName.trim()
     if (!name) { setError('请填写作品名'); return }
@@ -760,6 +784,80 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
     )
   }
 
+  function renderDupModal() {
+    if (!dupOpen) return null
+    const report = dupReport
+    const preview = (text: string): string => {
+      const flat = text.replace(/\s+/g, ' ').trim()
+      return flat.length > 96 ? flat.slice(0, 96) + '…' : flat
+    }
+    const jump = (path: string, line: number): void => {
+      setDupOpen(false)
+      onOpenFile(path, line)
+    }
+    return (
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="跨章重复体检">
+        <div className="wb-wd-lf-modal wb-wd-lf-modal--wide">
+          <div className="wb-wd-lf-modal-head">
+            <strong>跨章重复体检</strong>
+            <span className="wb-wd-lf-dup-scope">
+              {dupBusy
+                ? '正在扫描…'
+                : report
+                  ? <>扫了 <span className="wb-num">{report.chapters}</span> 章 · <span className="wb-num">{report.paragraphs}</span> 段</>
+                  : ''}
+            </span>
+            <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setDupOpen(false)} aria-label="关闭"><UiIcon name="x" size={14} /></button>
+          </div>
+          <div className="wb-wd-lf-modal-body wb-wd-lf-dup-body">
+            {dupBusy && (
+              <div className="wb-wd-lf-dup-empty"><UiIcon name="refresh-cw" size={16} /><span>正在读取章节正文并比对…</span></div>
+            )}
+            {!dupBusy && report && report.pairs.length === 0 && (
+              <div className="wb-wd-lf-dup-empty">
+                <UiIcon name="check-circle-2" size={18} />
+                <strong>没有发现跨章重复段落</strong>
+                <span>只比 40 字以上的正文段落；列表、引用、摘录与资料不计入，避免把「引用同一段资料」误报成重复。</span>
+              </div>
+            )}
+            {!dupBusy && report && report.pairs.length > 0 && (
+              <ul className="wb-wd-lf-dup-list">
+                {report.pairs.map((p, i) => (
+                  <li key={`${p.a.path}:${p.a.line}:${p.b.path}:${p.b.line}:${i}`} className="wb-wd-lf-dup-item">
+                    <div className="wb-wd-lf-dup-item-head">
+                      <span className="wb-wd-lf-dup-kind" data-kind={p.kind}>
+                        {p.kind === 'exact' ? '完全相同' : `相似 ${Math.round(p.score * 100)}%`}
+                      </span>
+                      <button type="button" className="wb-wd-lf-dup-where" onClick={() => jump(p.a.path, p.a.line)} title={p.a.text}>
+                        <UiIcon name="file-text" size={12} />
+                        <span>{p.a.chapter} · 第 {p.a.line} 行</span>
+                      </button>
+                      <span className="wb-wd-lf-dup-vs">↔</span>
+                      <button type="button" className="wb-wd-lf-dup-where" onClick={() => jump(p.b.path, p.b.line)} title={p.b.text}>
+                        <UiIcon name="file-text" size={12} />
+                        <span>{p.b.chapter} · 第 {p.b.line} 行</span>
+                      </button>
+                    </div>
+                    <div className="wb-wd-lf-dup-preview">{preview(p.a.text)}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!dupBusy && report && report.pairs.length >= 40 && (
+              <div className="wb-wd-lf-dup-more">只列相似度最高的 40 处；先改前面的，往下重扫会自然变少。</div>
+            )}
+          </div>
+          <div className="wb-wd-lf-modal-foot">
+            <button type="button" className="wb-wd-btn" onClick={() => setDupOpen(false)}>关闭</button>
+            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void openDupCheck()} disabled={dupBusy}>
+              <UiIcon name="refresh-cw" size={14} /><span>重新扫描</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const hasProject = !!project
 
   return (
@@ -800,6 +898,9 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                 </button>
                 <button type="button" className="wb-wd-btn" onClick={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}>
                   <UiIcon name="plus" size={14} /><span>新建章节</span>
+                </button>
+                <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => void openDupCheck()} title="扫描这部作品里是否有两章说了同一段话">
+                  <UiIcon name="copy" size={14} /><span>查重</span>
                 </button>
                 <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={continueWriting}>
                   <span>继续写</span>
@@ -1187,6 +1288,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
           {newProjectOpen && renderNewProjectModal()}
           {newChapterOpen && renderNewChapterModal()}
           {pendingIdea && renderCommitIdeaModal()}
+          {dupOpen && renderDupModal()}
         </>
       )}
       {!hasProject && newProjectOpen && renderNewProjectModal()}

@@ -32,6 +32,7 @@ import {
   type ResolvedChapter,
   type ResolvedSupport,
 } from './types.ts'
+import { findDupParagraphs, type DupChapterInput, type DupReport } from './dup-check.ts'
 
 type App = IHighlightBlocksPlugin['app']
 
@@ -196,6 +197,29 @@ export async function loadProjectWorkspace(app: App, folderPath: string): Promis
     ideasRaw,
     ideas: parseIdeas(ideasRaw),
   }
+}
+
+/**
+ * 作品内跨章重复体检（只读，不改任何文件）。
+ *
+ * 只读章节正文，不读支撑文档与想法：那两个盒子里重复引用同一段资料是常态，
+ * 报了只会让用户把"体检"当噪音关掉。
+ */
+export async function scanProjectDuplicates(
+  app: App,
+  chapters: ResolvedChapter[],
+  maxPairs = 40
+): Promise<DupReport> {
+  const inputs: DupChapterInput[] = []
+  for (const ch of chapters) {
+    if (!ch.filePath) continue
+    const file = asFile(app, ch.filePath)
+    if (!file) continue
+    let text = ''
+    try { text = await app.vault.cachedRead(file) } catch { continue }
+    inputs.push({ title: ch.displayTitle, path: ch.filePath, text })
+  }
+  return findDupParagraphs(inputs, { maxPairs })
 }
 
 async function processText(app: App, file: TFile, transform: (raw: string) => string): Promise<string> {
