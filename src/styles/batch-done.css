@@ -75,3 +75,18 @@
 	gap: var(--wb-sp-2, 8px);
 	margin-top: var(--wb-sp-2, 8px);
 }
+
+/* 触控（2026-12-18，口径同变动浏览器）：完成页的按钮是"走这一步"的唯一出口，
+   手机上没有 hover 也没有键盘，触控目标要够大、整行铺开才好按。 */
+@media (hover: none), (pointer: coarse) {
+	.wb-batchdone-actions {
+		width: 100%;
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.wb-batchdone-actions > button {
+		min-height: 44px;
+		justify-content: center;
+	}
+}

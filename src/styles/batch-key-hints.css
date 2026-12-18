@@ -36,3 +36,11 @@
 .wb-keyhints-label {
   color: var(--wb-c-ink-2);
 }
+
+/* 触控（2026-12-18）：手机上既没有空格键也没有方向键，整条键位提示只是噪音，
+   还会占掉翻阅时最宝贵的一段竖屏高度 —— 直接收掉，动作按钮本身已经可见。 */
+@media (hover: none), (pointer: coarse) {
+  .wb-keyhints {
+    display: none;
+  }
+}

@@ -2339,6 +2339,22 @@
 		justify-self: end;
 	}
 }
+/* 触控（2026-12-18，口径同变动浏览器）：手机上没有 hover，小内边距的钮点不准。
+   版本项与卡片动作钮按「手指面积」重排，不改信息结构。 */
+@media (hover: none), (pointer: coarse) {
+.vc-version-item {
+		padding: 9px 8px;
+	}
+.vc-version-list-toggle {
+		min-height: 40px;
+	}
+.vc-card-action-btn {
+		padding: 8px 12px;
+	}
+.vc-version-actions button {
+		min-height: 36px;
+	}
+}
 @media (max-width: 500px) {
 .vc-bs-mode-btn { min-height: 30px; }
 }
