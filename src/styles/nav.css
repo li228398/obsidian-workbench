@@ -149,7 +149,7 @@
 }
 
 .wb-nav__rail-item:hover {
-  background: var(--wb-c-surface, var(--background-secondary));
+  background: var(--wb-c-surface, var(--wb-c-surface));
   color: var(--wb-c-ink, var(--text-normal));
 }
 
@@ -259,7 +259,7 @@
   gap: var(--wb-sp-2, 8px);
   padding-bottom: var(--wb-hair-2, 2px);
   margin-bottom: var(--wb-hair-2, 2px);
-  border-bottom: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border-bottom: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
 }
 
 .wb-nav__group-head::before {
@@ -299,7 +299,7 @@
 }
 
 .wb-nav__group .wb-nav__row + .wb-nav__row {
-  border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
@@ -309,7 +309,7 @@
 }
 
 .wb-nav__row[data-wb-state="ready"]:hover {
-  background: var(--wb-c-surface, var(--background-secondary));
+  background: var(--wb-c-surface, var(--wb-c-surface));
 }
 
 .wb-nav__row[data-wb-state="pending"] {
@@ -412,7 +412,7 @@
 }
 
 .wb-nav__pin:hover {
-  background: var(--wb-c-surface, var(--background-secondary));
+  background: var(--wb-c-surface, var(--wb-c-surface));
   opacity: 1;
 }
 
@@ -464,7 +464,7 @@
   gap: var(--wb-sp-4, 16px);
   margin-top: 0;
   padding-top: var(--wb-sp-3, 12px);
-  border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border-top: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
   font-size: var(--wb-fs-10, 10px);
   color: var(--wb-c-ink-3, var(--text-faint));
 }
@@ -481,9 +481,9 @@
   font-size: var(--wb-fs-10, 10px);
   line-height: 1;
   padding: 3px 4px;
-  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
   border-radius: 2px;
-  background: var(--wb-c-surface, var(--background-secondary));
+  background: var(--wb-c-surface, var(--wb-c-surface));
   color: var(--wb-c-ink-2, var(--text-muted));
 }
 

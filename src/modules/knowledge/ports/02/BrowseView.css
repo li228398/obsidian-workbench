@@ -15,13 +15,13 @@
   --p02-hb-radius-lg: 12px;
   --p02-hb-bottom-safe: 0px;
 }
-.hb-browse-panel{display:flex;flex:1;overflow:hidden;height:100%;background:var(--background-primary)}
-.hb-browse-left{width:240px;flex-shrink:0;overflow:hidden;height:100%;border-right:1px solid var(--background-modifier-border);display:flex;flex-direction:column}
-.hb-browse-middle{width:280px;flex-shrink:0;overflow:hidden;height:100%;border-right:1px solid var(--background-modifier-border);display:flex;flex-direction:column}
-.hb-browse-right{flex:1;min-width:0;overflow:hidden;height:100%;background:var(--background-secondary);display:flex;flex-direction:column}
+.hb-browse-panel{display:flex;flex:1;overflow:hidden;height:100%;background:var(--wb-c-paper)}
+.hb-browse-left{width:240px;flex-shrink:0;overflow:hidden;height:100%;border-right:1px solid var(--wb-c-line);display:flex;flex-direction:column}
+.hb-browse-middle{width:280px;flex-shrink:0;overflow:hidden;height:100%;border-right:1px solid var(--wb-c-line);display:flex;flex-direction:column}
+.hb-browse-right{flex:1;min-width:0;overflow:hidden;height:100%;background:var(--wb-c-surface);display:flex;flex-direction:column}
 .hb-browse-right-inner{flex:1;overflow:auto;padding:12px;min-width:0}
-.hb-stat-card{padding:10px 6px;background:var(--background-secondary);border-radius:10px;text-align:center;flex:1;min-width:0;border:1px solid var(--background-modifier-border)}
-.hb-file-item-badge{font-size:11px;font-weight:600;flex-shrink:0;background:var(--background-modifier-border);border-radius:8px;padding:2px 8px;color:var(--text-muted)}
+.hb-stat-card{padding:10px 6px;background:var(--wb-c-surface);border-radius:10px;text-align:center;flex:1;min-width:0;border:1px solid var(--wb-c-line)}
+.hb-file-item-badge{font-size:11px;font-weight:600;flex-shrink:0;background:var(--wb-c-line);border-radius:8px;padding:2px 8px;color:var(--text-muted)}
 .hb-empty-icon{font-size:32px;margin-bottom:8px}
 .hb-empty-text{font-size:13px}
 /* 阶段 2.1：批量组织 */
@@ -29,8 +29,8 @@
     margin-left: 8px;
     padding: 4px 10px;
     border-radius: 6px;
-    border: 1px solid var(--background-modifier-border);
-    background: var(--background-primary);
+    border: 1px solid var(--wb-c-line);
+    background: var(--wb-c-paper);
     color: var(--text-muted);
     font-size: var(--p02-hb-font-size-sm);
     cursor: pointer;
@@ -43,8 +43,8 @@
     padding: 6px 8px;
     font-size: var(--p02-hb-font-size-sm);
     color: var(--text-muted);
-    background: var(--background-secondary);
-    border-bottom: 1px solid var(--background-modifier-border);
+    background: var(--wb-c-surface);
+    border-bottom: 1px solid var(--wb-c-line);
     cursor: pointer;
   }
 .hb-batch-bar {
@@ -54,8 +54,8 @@
     padding: 12px;
     margin-top: 8px;
     border-radius: 10px;
-    border: 1px solid var(--background-modifier-border);
-    background: var(--background-secondary);
+    border: 1px solid var(--wb-c-line);
+    background: var(--wb-c-surface);
     position: sticky;
     bottom: 0;
   }
@@ -65,8 +65,8 @@
 .hb-batch-select, .hb-batch-input {
     padding: 5px 8px;
     border-radius: 6px;
-    border: 1px solid var(--background-modifier-border);
-    background: var(--background-primary);
+    border: 1px solid var(--wb-c-line);
+    background: var(--wb-c-paper);
     color: var(--text-normal);
     font-size: var(--p02-hb-font-size-sm);
   }
@@ -105,7 +105,7 @@
 .hb-browse-left, .hb-browse-middle, .hb-browse-right {
     width: 100% !important;
     border-right: none !important;
-    border-bottom: 1px solid var(--background-modifier-border) !important;
+    border-bottom: 1px solid var(--wb-c-line) !important;
   }
 .hb-browse-right-inner {
     padding: 12px 8px !important;
@@ -125,7 +125,7 @@
 .hb-file-item-badge {
     font-size: var(--p02-hb-font-size-sm) !important;
     padding: 3px 10px !important;
-    background: var(--background-secondary) !important;
+    background: var(--wb-c-surface) !important;
     min-width: 36px !important;
     text-align: center !important;
     flex-shrink: 0 !important;
@@ -176,7 +176,7 @@
 .hb-file-item-badge {
     font-size: var(--p02-hb-font-size-xs) !important;
     padding: 2px 8px !important;
-    background: var(--background-modifier-border) !important;
+    background: var(--wb-c-line) !important;
     min-width: auto !important;
     text-align: center !important;
     flex-shrink: 0 !important;

@@ -122,7 +122,7 @@
 	border: 0;
 	background: transparent;
 	background: none;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	box-shadow: none;
 	cursor: pointer;
@@ -147,7 +147,7 @@
 	line-height: 1.6;
 	color: var(--text-muted);
 	background: none;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	box-shadow: none;
 	cursor: pointer;
@@ -185,7 +185,7 @@
 .vc-dpr-vault-row:hover,
 .vc-dpr-vault-row:focus-visible {
 	background: var(--background-modifier-hover);
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 }
 .vc-dpr-vault-row:focus-visible {
 	outline: 2px solid var(--interactive-accent);
@@ -209,9 +209,9 @@
 .vc-dpr-frag-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
 .vc-dpr-frag-row {
 	padding: 8px 10px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-dpr-frag-head { display: flex; align-items: baseline; gap: var(--p01-vc-space-6); }
 .vc-dpr-frag-n {
@@ -245,7 +245,7 @@
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-pill);
 }
 .vc-dpr-frag-text {
@@ -264,7 +264,7 @@
 	align-items: baseline;
 	gap: var(--p01-vc-space-4);
 	padding: 2px 6px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--text-muted);
@@ -376,14 +376,14 @@
 }
 .vc-dpr-actions .vc-dpr-act:hover {
 	color: var(--text-accent);
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 	background: var(--background-modifier-hover);
 }
 .vc-dpr-actions .vc-dpr-del {
 	color: var(--text-normal);
 	font-weight: 600;
 	background: var(--background-modifier-hover);
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 }
 .vc-dpr-actions .vc-dpr-del:hover {
 	color: var(--p01-vc-clay-text);
@@ -416,8 +416,8 @@
 	padding: 2px 8px;
 	border-radius: var(--p01-vc-radius-pill);
 	cursor: pointer;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-surface);
 	color: var(--text-muted);
 	font-family: inherit;
 	white-space: nowrap;
@@ -483,8 +483,8 @@
 	line-height: 1.55;
 	padding: 6px 8px;
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-secondary);
-	border: 1px dashed var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px dashed var(--wb-c-line);
 }
 .vc-dpr-list {
 	display: flex;
@@ -496,10 +496,10 @@
 	flex-direction: column;
 	gap: var(--p01-vc-space-4);
 	padding: 8px 8px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-left-width: 3px;
 	border-radius: var(--p01-vc-radius);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 .vc-dpr-row:hover {
@@ -523,8 +523,8 @@
 	padding: 0 6px;
 	border-radius: var(--p01-vc-radius-pill);
 	color: var(--text-muted);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-dpr-chars {
 	color: var(--text-faint);
@@ -554,7 +554,7 @@
 	font-size: var(--p01-vc-fs-2xs);
 	padding: 2px 8px;
 	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	background: transparent;
 	color: var(--text-muted);
 	cursor: pointer;
@@ -591,7 +591,7 @@
 	padding: 4px 6px;
 	border-radius: var(--p01-vc-radius-md);
 	border: 1px solid transparent;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	cursor: pointer;
 	font-size: var(--p01-vc-fs-md);
 	line-height: 1.5;
@@ -849,7 +849,7 @@
 	padding: var(--p01-vc-space-4) var(--p01-vc-space-8);
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--text-muted);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	border-radius: var(--p01-vc-radius-xs);
 }
 .vc-dedupe-pos {
@@ -879,7 +879,7 @@
 	font-weight: 600;
 	padding: 2px 10px;
 	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-dcmp-mark.is-same {
 	background: rgba(var(--p01-vc-mark-add-rgb), 0.14);
@@ -903,7 +903,7 @@
 	font-size: var(--p01-vc-fs-2xs);
 	padding: 1px 8px;
 	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-dcmp-legend-item.is-same {
 	background: rgba(var(--p01-vc-mark-add-rgb), 0.16);
@@ -921,7 +921,7 @@
 }
 .vc-dcmp-col {
 	min-width: 0;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	overflow: hidden;
 }
@@ -929,8 +929,8 @@
 	font-size: var(--p01-vc-fs-2xs);
 	color: var(--text-muted);
 	padding: 4px 8px;
-	background: var(--background-secondary);
-	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border-bottom: 1px solid var(--wb-c-line);
 	font-variant-numeric: tabular-nums;
 }
 /* pre-wrap 让被忽略的空白 / 换行「看得见」，否则空格差异无从对照 */
@@ -973,8 +973,8 @@
 	font-size: var(--p01-vc-fs-2xs);
 	padding: 2px 8px;
 	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-surface);
 	color: var(--text-muted);
 	cursor: pointer;
 	font-family: inherit;
@@ -1054,10 +1054,10 @@
 	}
 .vc-dpr-frag-head {
 		padding-bottom: var(--p01-vc-space-4);
-		border-bottom: 1px solid var(--background-modifier-border);
+		border-bottom: 1px solid var(--wb-c-line);
 	}
 .vc-dpr-frag-acts {
-		border-top: 1px solid var(--background-modifier-border);
+		border-top: 1px solid var(--wb-c-line);
 		padding-top: var(--p01-vc-space-6);
 	}
 .vc-dpr-frag-acts .vc-dpr-frag-link {

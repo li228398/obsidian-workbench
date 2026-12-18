@@ -14,7 +14,7 @@
   --p01-vc-radius-pill: 999px;
   --p01-vc-space-2: 2px;
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
-  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-strata-line: color-mix(in srgb, var(--wb-c-line) 70%, var(--p01-vc-amber) 12%);
   --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
@@ -136,7 +136,7 @@
 	font-size: var(--p01-vc-fs-2xs);
 	padding: 2px 8px;
 	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -149,13 +149,13 @@
 	font-size: var(--p01-vc-fs-md);
 	font-weight: 600;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
 	color: var(--text-normal);
 	cursor: pointer;
 	transition: background 120ms ease, transform 120ms ease;
 }
-.vc-rt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary)); }
+.vc-rt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interactive-accent) 12%, var(--wb-c-paper)); }
 .vc-rt-btn:active:not(:disabled) { transform: translateY(1px); }
 .vc-rt-btn:disabled { opacity: .45; cursor: default; }
 .vc-rt-btn.mod-cta { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
@@ -166,7 +166,7 @@
 	line-height: 1.5;
 	margin-bottom: var(--p01-vc-space-6);
 }
-.vc-rt-detail { border-top: 1px solid var(--background-modifier-border); padding-top: var(--p01-vc-space-6); }
+.vc-rt-detail { border-top: 1px solid var(--wb-c-line); padding-top: var(--p01-vc-space-6); }
 .vc-rt-detail-head {
 	font-size: var(--p01-vc-fs-xs);
 	font-weight: 600;
@@ -182,7 +182,7 @@
 	font-size: var(--p01-vc-fs-xs);
 	padding: 4px 6px;
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-rt-d-date { flex: 1 1 auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .vc-rt-d-progress { color: var(--interactive-accent); font-weight: 600; }

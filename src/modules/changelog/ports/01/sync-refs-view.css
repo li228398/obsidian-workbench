@@ -151,7 +151,7 @@
 	margin-left: var(--p01-vc-space-2);
 	/* 头部里做成幽灵按钮，别再像一颗紫色实心圆 */
 	background: transparent;
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 }
 /* 属性浏览器（2026-11-02 第二批）：原来「两张统计卡 + 工具栏 + 范围 + 图例」四段平铺，
    现在全收进一张头部卡。卡体的内边距由这里统一给，内部各段只留纵向间距。 */
@@ -168,8 +168,8 @@
 	width: max-content;
 	max-width: min(360px, calc(100vw - 16px));
 	padding: 8px 10px 8px;
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: var(--p01-vc-shadow-3);
 	font-size: var(--p01-vc-fs-md);
@@ -235,7 +235,7 @@
 	gap: var(--p01-vc-space-8);
 	margin-top: 6px;
 	padding-top: 6px;
-	border-top: 1px solid var(--background-modifier-border);
+	border-top: 1px solid var(--wb-c-line);
 }
 .vc-dup-pop-btn {
 	flex: 1 1 auto;
@@ -245,7 +245,7 @@
 	font-size: var(--p01-vc-fs-md);
 	color: var(--text-normal);
 	background: var(--background-modifier-hover);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: none;
 	cursor: pointer;
@@ -309,13 +309,13 @@
 .vc-blockref--stale {
 	color: var(--text-muted);
 	background-color: transparent;
-	border-bottom: 1px dashed var(--background-modifier-border);
+	border-bottom: 1px dashed var(--wb-c-line);
 }
 /* 引用失效：虚线淡色，和 a-outline 的 oo-ref-missing 一致 */
 .vc-blockref--missing {
 	color: var(--text-faint);
 	background-color: transparent;
-	border-bottom: 1px dashed var(--background-modifier-border);
+	border-bottom: 1px dashed var(--wb-c-line);
 	cursor: default;
 }
 /* ---------- 第 4 步「双向同步」：锚点淡显 / 被引用角标 / 就地编辑 ---------- */
@@ -398,9 +398,9 @@
 	flex-direction: column;
 	gap: var(--p01-vc-space-6);
 	padding: var(--p01-vc-space-10);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	box-shadow: var(--p01-vc-shadow-3);
 }
 .vc-blockref-editor-head {
@@ -417,9 +417,9 @@
 	resize: vertical;
 	box-sizing: border-box;
 	padding: var(--p01-vc-space-6);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	color: var(--text-normal);
 	font-family: inherit;
 	font-size: var(--p01-vc-fs-md);
@@ -461,9 +461,9 @@
 	gap: var(--p01-vc-space-2);
 	min-width: 0;
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-sref-stat-num {
 	font-size: 22px;
@@ -494,9 +494,9 @@
 	gap: var(--p01-vc-space-8);
 	min-width: 0;
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-sref-chart-head {
 	font-size: var(--p01-vc-fs-2xs);
@@ -576,7 +576,7 @@
 	display: block;
 	height: 6px;
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	overflow: hidden;
 }
 .vc-sref-chart-fill {
@@ -602,14 +602,14 @@
 	gap: var(--p01-vc-space-8);
 	padding: var(--p01-vc-space-8) 0;
 	margin-bottom: var(--p01-vc-space-10);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-sref-search {
 	flex: 1 1 240px;
 	min-width: 160px;
 	font-size: 16px;
 	padding: var(--p01-vc-space-6) var(--p01-vc-space-10);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	background: var(--background-modifier-form-field);
 }
@@ -687,7 +687,7 @@
 .vc-sref-tag {
 	padding: 1px var(--p01-vc-space-6);
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-2xs);
 }
@@ -751,7 +751,7 @@
 	gap: var(--p01-vc-space-2);
 	padding: var(--p01-vc-space-6) var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-sref-ref-list.is-collapsed {
 	display: none;
@@ -779,10 +779,10 @@
 	height: auto;
 	min-height: 0;
 	padding: var(--p01-vc-space-4) var(--p01-vc-space-10);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: none;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-md);
 	cursor: pointer;
@@ -814,9 +814,9 @@
 	gap: var(--p01-vc-space-8);
 	margin: var(--p01-vc-space-12) 0 var(--p01-vc-space-8);
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-14);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-sref-group-head:hover {
 	background: var(--background-modifier-hover);
@@ -846,13 +846,13 @@
 	margin-left: auto;
 	padding: 1px var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-pill);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-2xs);
 	font-weight: 600;
 }
 .vc-sref-group-head.is-collapsed {
-	border-bottom: 1px dashed var(--background-modifier-border);
+	border-bottom: 1px dashed var(--wb-c-line);
 }
 /* 正文：默认显示 3 行，展开后全文（2026-10-28 · BH-49）
    旧实现折叠态只显示一行 .vc-sref-title，正文默认 display:none，信息量太少、
@@ -865,7 +865,7 @@
 	max-height: none;
 	padding: var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	font-size: var(--p01-vc-fs-md);
@@ -930,7 +930,7 @@
 	color: var(--text-muted);
 }
 .vc-sref-section.is-muted .vc-sref-card {
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 /* 失效引用 */
 .vc-sref-section.is-broken {
@@ -943,7 +943,7 @@
 	gap: var(--p01-vc-space-2);
 	margin-bottom: var(--p01-vc-space-6);
 	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 40%, var(--background-modifier-border));
+	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 40%, var(--wb-c-line));
 	border-radius: var(--p01-vc-radius-md);
 	background: color-mix(in srgb, var(--p01-vc-clay) 6%, transparent);
 	cursor: pointer;
@@ -1016,8 +1016,8 @@
 	gap: var(--p01-vc-space-4);
 	min-height: 30px;
 	padding: var(--p01-vc-space-2) var(--p01-vc-space-8);
-	background: var(--background-secondary);
-	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border-bottom: 1px solid var(--wb-c-line);
 }
 /* 两行档：概要在上、操作在下（控件多的视图按需开启，别为凑一行把功能塞进「⋯」） */
 .vc-vh.is-wrap {
@@ -1132,9 +1132,9 @@
 .vc-hcard {
 	flex: 0 0 auto;
 	margin: var(--p01-vc-space-8) var(--p01-vc-space-8) 0;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	overflow: hidden;
 }
 .vc-hcard-head {
@@ -1214,7 +1214,7 @@
 	height: 14px;
 }
 .vc-hcard-body {
-	border-top: 1px solid var(--background-modifier-border);
+	border-top: 1px solid var(--wb-c-line);
 }
 .vc-hcard.is-collapsed .vc-hcard-body {
 	display: none;
@@ -1275,7 +1275,7 @@
 	color: var(--text-normal);
 	/* ⚠️ 必须写 background-color：`background` 简写会把 Obsidian 给 select 画的
 	   下拉箭头（background-image）一起重置掉 —— 实测出图后箭头就没了（2026-11-01）。 */
-	background-color: var(--background-primary);
+	background-color: var(--wb-c-paper);
 	border: 1px solid var(--background-modifier-border-hover);
 	border-radius: var(--p01-vc-radius-md);
 	box-shadow: 0 1px 2px var(--background-modifier-box-shadow);
@@ -1304,9 +1304,9 @@
 	height: auto;
 	min-height: 0;
 	padding: var(--p01-vc-space-4) var(--p01-vc-space-8);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: var(--text-normal);
 	font-family: inherit;
 	font-size: var(--p01-vc-fs-md);
@@ -1356,7 +1356,7 @@
 	margin-right: var(--p01-vc-space-6);
 	order: -1; /* head 里若被别的元素插到后面，也仍然显示在最左 */
 	background: transparent;
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 }
 /* ---------- 同步块可读性（2026-11-24）----------
    用户反馈：同步块的内容在暗色下不明显，而下划线、虚线这些装饰反而更抢眼。
@@ -1418,13 +1418,13 @@
   height: 26px;
   min-height: 26px;
   padding: 0 var(--p01-vc-space-8);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: var(--p01-vc-radius-md);
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   color: var(--text-muted);
 }
 .vc-obd-topcard .vc-obd-btn:hover {
-  border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, var(--background-modifier-border));
+  border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, var(--wb-c-line));
   color: var(--text-normal);
 }
 .vc-obd-topcard .vc-obd-btn.is-on {

@@ -238,8 +238,8 @@ body.theme-dark .wb-view__head::before {
   margin: var(--wb-sp-2, 8px) var(--wb-hair-6, 6px) 0;
   padding: var(--wb-sp-1, 4px) var(--wb-sp-2, 8px);
   /* 2026-12-14 批一反馈三「打开的页面颜色偏亮」：条体与页底同用暖纸，不再比弹窗白一截 */
-  background: var(--wb-c-paper-warm, var(--background-secondary));
-  border: var(--wb-elev-line, 1px solid var(--background-modifier-border));
+  background: var(--wb-c-paper-warm, var(--wb-c-surface));
+  border: var(--wb-elev-line, 1px solid var(--wb-c-line));
   border-radius: var(--wb-r-10, 10px);
   box-shadow: var(--wb-elev-1);
 }

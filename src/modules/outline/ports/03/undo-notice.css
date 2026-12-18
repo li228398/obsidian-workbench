@@ -10,9 +10,9 @@
 
 .hdd-undo-btn {
     padding: var(--ds-hair-2) var(--ds-sp-2);
-    border: 1px solid var(--background-modifier-border);
+    border: 1px solid var(--wb-c-line);
     border-radius: 4px;
-    background: var(--background-secondary);
+    background: var(--wb-c-surface);
     color: var(--text-accent);
     font-size: 0.9em;
     line-height: 1.4;

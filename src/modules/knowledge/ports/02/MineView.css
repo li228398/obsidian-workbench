@@ -26,20 +26,20 @@
   --p02-hb-color-primary: #9ca3af;
   --p02-hb-color-primary-dark: #6b7280;
 }
-.hb-mine-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--background-modifier-border); }
+.hb-mine-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--wb-c-line); }
 .hb-mine-title { font-size: var(--p02-hb-font-size-md); font-weight: 700; }
 .hb-mine-spacer { margin-left: auto; }
-.hb-mine-btn { font-size: var(--p02-hb-font-size-xs); padding: 4px 9px; border-radius: 8px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-normal); cursor: pointer; }
+.hb-mine-btn { font-size: var(--p02-hb-font-size-xs); padding: 4px 9px; border-radius: 8px; border: 1px solid var(--wb-c-line); background: var(--wb-c-surface); color: var(--text-normal); cursor: pointer; }
 .hb-mine-btn.is-on { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
 .hb-mine-btn:disabled { opacity: 0.6; cursor: default; }
 /* 扫描进度：3px 细条贴在头部下沿，不挤占布局；几百个文件逐个读盘时必须让用户看到动 */
-.hb-mine-progress { height: 3px; background: var(--background-modifier-border); overflow: hidden; }
+.hb-mine-progress { height: 3px; background: var(--wb-c-line); overflow: hidden; }
 /* 状态行必须是 flex：里面的 .hb-mine-spacer 靠 margin-left:auto 右对齐，
    纯文本流里 spacer 不生效，右侧按钮会贴着文字折到下一行（2026-10-20 移动端截图问题） */
 .hb-mine-status {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
   padding: 4px 12px; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted);
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--wb-c-line);
 }
 /* HB-11（2026-11-12）：滚到最底部最后一条仍被压住。
    真因不在「间距不够」：Obsidian 状态栏是 position:fixed（app.css 的 --p02-status-bar-position: fixed），
@@ -53,12 +53,12 @@
 /* 筛选条：信号 chips（多选）+ 排序下拉 */
 .hb-mine-filters {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 8px 10px; border-bottom: 1px solid var(--background-modifier-border);
+  padding: 8px 10px; border-bottom: 1px solid var(--wb-c-line);
 }
 .hb-mine-sort {
   font-size: var(--p02-hb-font-size-xs); padding: 3px 6px; border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary); color: var(--text-normal);
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper); color: var(--text-normal);
 }
 /* 页签：候选段 / 富矿体检 */
 /* 2026-10-20：两枚页签等宽 —— 原来是 flex 内容自适应，「候选段 0」窄、「富矿体检 259」宽，
@@ -83,15 +83,15 @@
   font-size: var(--p02-hb-font-size-sm);
   line-height: 1.55;
   color: var(--text-muted);
-  background: var(--background-secondary);
-  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border-bottom: 1px solid var(--wb-c-line);
 }
 /* 推荐线三档（HB-12 阶段二）：分段控件要看起来是一组，不是三颗散装 chip */
 .hb-mine-strict { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; }
 .hb-mine-caret { flex: 0 0 auto; width: 12px; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); }
 .hb-mine-dots { display: inline-flex; align-items: center; gap: 2px; }
 .hb-mine-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.72; }
-.hb-mine-row { border: 1px solid var(--background-modifier-border); border-radius: 10px; background: var(--background-primary); padding: 12px 14px; }
+.hb-mine-row { border: 1px solid var(--wb-c-line); border-radius: 10px; background: var(--wb-c-paper); padding: 12px 14px; }
 .hb-mine-ore {
   flex: 0 0 auto; width: 6px; height: 6px; border-radius: 2px;
   transform: rotate(45deg);
@@ -127,8 +127,8 @@
 .hb-mine-actions { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
 .hb-mine-act {
   flex: 1; height: 36px; border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-secondary); color: var(--text-normal);
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface); color: var(--text-normal);
   font-size: var(--p02-hb-font-size-sm); cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease;
 }
@@ -169,7 +169,7 @@
   margin: 0 10px 10px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   font-size: var(--p02-hb-font-size-sm);
   color: var(--text-muted);
 }
@@ -179,7 +179,7 @@
 .hb-mine-strata { display: flex; flex-direction: column; gap: 5px; margin: 0 10px 8px; }
 .hb-mine-strataRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hb-mine-strataLabel { flex: 0 0 76px; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); white-space: nowrap; }
-.hb-mine-strataTrack { flex: 1; min-width: 0; height: 9px; border-radius: 6px; background: var(--background-modifier-border); overflow: hidden; }
+.hb-mine-strataTrack { flex: 1; min-width: 0; height: 9px; border-radius: 6px; background: var(--wb-c-line); overflow: hidden; }
 .hb-mine-strataFill { display: block; height: 100%; min-width: 2px; border-radius: 6px; }
 .hb-mine-strataFill.is-rich { background: var(--p02-hb-strata-rich); }
 .hb-mine-strataFill.is-medium { background: var(--p02-hb-strata-medium); }
@@ -204,13 +204,13 @@
 /* S1 矿石标本卡：默认只露色块 + 标签簇 + 块数，点开看共现/关联度/示例。
    用原生 details/summary：键盘可达自带，且不受 Obsidian button 固定 30px 高度影响。 */
 .hb-mine-specimenList { display: flex; flex-direction: column; gap: 8px; }
-.hb-mine-specimen { border: 1px solid var(--background-modifier-border); border-radius: 10px; background: var(--background-primary); overflow: hidden; }
+.hb-mine-specimen { border: 1px solid var(--wb-c-line); border-radius: 10px; background: var(--wb-c-paper); overflow: hidden; }
 .hb-mine-specimen > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; }
 .hb-mine-specimen > summary::-webkit-details-marker { display: none; }
 .hb-mine-specimen > summary:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
 .hb-mine-specimenChip { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 4px; background: var(--interactive-accent); }
-.hb-mine-specimenChip.is-1 { background: color-mix(in srgb, var(--p02-hb-chart-green, var(--interactive-accent)) 70%, var(--background-primary)); }
-.hb-mine-specimenChip.is-2 { background: color-mix(in srgb, var(--text-faint) 55%, var(--background-primary)); }
+.hb-mine-specimenChip.is-1 { background: color-mix(in srgb, var(--p02-hb-chart-green, var(--interactive-accent)) 70%, var(--wb-c-paper)); }
+.hb-mine-specimenChip.is-2 { background: color-mix(in srgb, var(--text-faint) 55%, var(--wb-c-paper)); }
 .hb-mine-specimenTags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .hb-mine-specimenCount { flex: 0 0 auto; font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .hb-mine-specimenCaret { flex: 0 0 auto; color: var(--text-faint); font-size: var(--p02-hb-font-size-xs); transition: transform 120ms ease; }
@@ -277,7 +277,7 @@
 	align-items: center;
 	gap: 5px;
 	padding: 4px 9px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: 8px;
 	background: transparent;
 	color: var(--text-muted);
@@ -289,7 +289,7 @@
 .hb-today-entry:hover {
 	color: var(--text-normal);
 	border-color: var(--p02-hb-apricot, var(--interactive-accent));
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .hb-today-entry:focus-visible {
 	outline: 2px solid var(--p02-hb-apricot, var(--interactive-accent));
@@ -307,9 +307,9 @@
 	padding: 8px 10px 8px 14px;
 	text-align: left;
 	cursor: pointer;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: 10px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	transition: border-color 120ms ease, background 120ms ease;
 }
 /* 与 03 看板 .hdd-board-next 同一形态：10px 圆角 + 左侧 3px 强调条。
@@ -327,7 +327,7 @@
 .hb-today-card:hover::before { background: var(--p02-hb-sienna, var(--interactive-accent)); }
 .hb-today-card:hover {
 	border-color: var(--p02-hb-apricot);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .hb-today-card:focus-visible {
 	outline: 2px solid var(--p02-hb-apricot);
@@ -368,7 +368,7 @@
 }
 .hb-today-btn.is-ghost {
 	background: transparent;
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 	color: var(--text-normal);
 }
 .hb-today-btn.is-ghost:hover {
@@ -391,7 +391,7 @@
 	background:
 		radial-gradient(140% 180% at 96% -30%, color-mix(in srgb, var(--p02-hb-apricot) 12%, transparent) 0%, transparent 62%),
 		linear-gradient(135deg, #f3ede2 0%, #ece5d7 100%);
-	border-bottom: 1px solid color-mix(in srgb, var(--p02-hb-sienna) 18%, var(--background-modifier-border));
+	border-bottom: 1px solid color-mix(in srgb, var(--p02-hb-sienna) 18%, var(--wb-c-line));
 }
 .hb-mine-title {
 	font-family: var(--wb-f-serif);
@@ -405,16 +405,16 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	background: color-mix(in srgb, var(--background-primary) 80%, transparent);
+	background: color-mix(in srgb, var(--wb-c-paper) 80%, transparent);
 }
 .hb-mine-btn:hover { border-color: var(--p02-hb-apricot); color: var(--p02-hb-sienna); }
 .hb-mine-claim {
 	margin: 8px 12px 4px;
 	padding: 8px 12px;
-	border: 1px solid color-mix(in srgb, var(--p02-hb-sienna) 18%, var(--background-modifier-border));
+	border: 1px solid color-mix(in srgb, var(--p02-hb-sienna) 18%, var(--wb-c-line));
 	border-left: 3px solid var(--p02-hb-apricot);
 	border-radius: 0 10px 10px 0;
-	background: color-mix(in srgb, var(--p02-hb-apricot-soft) 32%, var(--background-primary));
+	background: color-mix(in srgb, var(--p02-hb-apricot-soft) 32%, var(--wb-c-paper));
 }
 .hb-mine-claim b { color: var(--p02-hb-sienna); }
 .hb-mine-claim__stats { color: var(--p02-hb-sienna-text); font-weight: 600; }
@@ -432,7 +432,7 @@ body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apr
 	padding: 10px 12px;
 	/* 口径：卡片 ≤10。原 12 是 P2-d 手写值，属档位外 */
 	border-radius: 10px;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .hb-today-queue-head { margin-bottom: 8px; }
 .hb-today-queue-count { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); }
@@ -445,17 +445,17 @@ body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apr
 	gap: 8px;
 	min-width: 0;
 	padding: 9px 10px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	/* 行卡档 8（原 10 与「分组卡/主 CTA」同档，行卡比它轻一档） */
 	border-radius: 8px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	cursor: pointer;
 	transition: border-color 120ms ease, background 120ms ease;
 }
-.hb-today-queue-item:hover { border-color: color-mix(in srgb, var(--p02-hb-apricot) 55%, var(--background-modifier-border)); background: var(--background-primary); }
+.hb-today-queue-item:hover { border-color: color-mix(in srgb, var(--p02-hb-apricot) 55%, var(--wb-c-line)); background: var(--wb-c-paper); }
 .hb-today-queue-item.is-on {
 	border-color: color-mix(in srgb, var(--p02-hb-apricot) 70%, transparent);
-	background: color-mix(in srgb, var(--p02-hb-apricot-soft) 55%, var(--background-primary));
+	background: color-mix(in srgb, var(--p02-hb-apricot-soft) 55%, var(--wb-c-paper));
 }
 .hb-tq-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .hb-tq-check {
@@ -464,9 +464,9 @@ body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apr
 	height: 20px;
 	display: grid;
 	place-items: center;
-	border: 1.5px solid color-mix(in srgb, var(--p02-hb-sienna) 35%, var(--background-modifier-border));
+	border: 1.5px solid color-mix(in srgb, var(--p02-hb-sienna) 35%, var(--wb-c-line));
 	border-radius: 50%;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: #fff;
 	transition: background 120ms ease, border-color 120ms ease;
 }
@@ -479,7 +479,7 @@ body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apr
 	display: grid;
 	place-items: center;
 	border-radius: 8px;
-	background: color-mix(in srgb, var(--p02-hb-apricot) 13%, var(--background-primary));
+	background: color-mix(in srgb, var(--p02-hb-apricot) 13%, var(--wb-c-paper));
 	color: var(--p02-hb-sienna);
 }
 .hb-tq-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -499,7 +499,7 @@ body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apr
 	flex-shrink: 0;
 	padding: 0 7px;
 	border-radius: 999px;
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	color: var(--text-muted);
 	font-size: var(--p02-hb-font-size-xs);
 	line-height: 1.7;

@@ -57,9 +57,9 @@
   width: 100%;
   padding: 18px 20px;
   border-radius: var(--hb-radius-xl);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-left: 3px solid transparent;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   color: var(--text-normal);
   cursor: pointer;
   overflow: hidden;
@@ -99,36 +99,36 @@
 .hb-stream-strata-select-card.rain:hover::after { color: var(--hb-rain-a); }
 .hb-stream-strata-select-card.strata:hover::after { color: var(--hb-strata-a); }
 .hb-stream-strata-select-card.stream {
-  border-left-color: color-mix(in srgb, var(--hb-stream-a) 55%, var(--background-modifier-border));
+  border-left-color: color-mix(in srgb, var(--hb-stream-a) 55%, var(--wb-c-line));
   background:
     linear-gradient(135deg,
-      color-mix(in srgb, var(--hb-stream-a) 6%, var(--background-secondary)) 0%,
-      var(--background-secondary) 55%,
-      color-mix(in srgb, var(--hb-stream-b) 4%, var(--background-secondary)) 100%
+      color-mix(in srgb, var(--hb-stream-a) 6%, var(--wb-c-surface)) 0%,
+      var(--wb-c-surface) 55%,
+      color-mix(in srgb, var(--hb-stream-b) 4%, var(--wb-c-surface)) 100%
     );
 }
 .hb-stream-strata-select-card.stream::before {
   background: linear-gradient(120deg, var(--hb-stream-a), var(--hb-stream-b));
 }
 .hb-stream-strata-select-card.rain {
-  border-left-color: color-mix(in srgb, var(--hb-rain-a) 55%, var(--background-modifier-border));
+  border-left-color: color-mix(in srgb, var(--hb-rain-a) 55%, var(--wb-c-line));
   background:
     linear-gradient(135deg,
-      color-mix(in srgb, var(--hb-rain-a) 6%, var(--background-secondary)) 0%,
-      var(--background-secondary) 55%,
-      color-mix(in srgb, var(--hb-rain-b) 4%, var(--background-secondary)) 100%
+      color-mix(in srgb, var(--hb-rain-a) 6%, var(--wb-c-surface)) 0%,
+      var(--wb-c-surface) 55%,
+      color-mix(in srgb, var(--hb-rain-b) 4%, var(--wb-c-surface)) 100%
     );
 }
 .hb-stream-strata-select-card.rain::before {
   background: linear-gradient(120deg, var(--hb-rain-a), var(--hb-rain-b));
 }
 .hb-stream-strata-select-card.strata {
-  border-left-color: color-mix(in srgb, var(--hb-strata-a) 55%, var(--background-modifier-border));
+  border-left-color: color-mix(in srgb, var(--hb-strata-a) 55%, var(--wb-c-line));
   background:
     linear-gradient(135deg,
-      color-mix(in srgb, var(--hb-strata-a) 6%, var(--background-secondary)) 0%,
-      var(--background-secondary) 55%,
-      color-mix(in srgb, var(--hb-strata-b) 4%, var(--background-secondary)) 100%
+      color-mix(in srgb, var(--hb-strata-a) 6%, var(--wb-c-surface)) 0%,
+      var(--wb-c-surface) 55%,
+      color-mix(in srgb, var(--hb-strata-b) 4%, var(--wb-c-surface)) 100%
     );
 }
 .hb-stream-strata-select-card.strata::before {
@@ -186,9 +186,9 @@
 .hb-strata-layer {
   position: relative;
   border-radius: var(--hb-radius-xl);
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   overflow: hidden;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   transition: box-shadow 150ms ease;
 }
 .hb-strata-layer:hover {
@@ -254,8 +254,8 @@
 .hb-strata-time-pill {
   padding: 4px 9px;
   border-radius: 999px;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
   font-size: var(--hb-font-size-xs);
   font-weight: 600;
   color: var(--text-muted);
@@ -310,9 +310,9 @@
 .hb-sea-item {
   position: relative;
   padding: 14px 16px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: 8px;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   color: var(--text-normal);
   margin-bottom: 12px;
   transition: transform 150ms ease, box-shadow 150ms ease;
@@ -449,7 +449,7 @@
 .hb-random-roam-progress-track {
   height: 4px;
   border-radius: 999px;
-  background: var(--background-modifier-border);
+  background: var(--wb-c-line);
   overflow: hidden;
 }
 .hb-random-roam-progress-fill {
@@ -495,8 +495,8 @@
   resize: vertical;
   padding: 12px;
   border-radius: 10px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper);
   color: var(--text-normal);
   font-size: var(--hb-font-size-md);
   line-height: 1.6;
@@ -512,7 +512,7 @@
 .hb-random-roam-editor-btn {
   padding: 6px 14px;
   border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -549,7 +549,7 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: var(--hb-font-size-sm);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-normal);
   display: flex;
@@ -579,7 +579,7 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: var(--hb-font-size-base);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-normal);
 }
@@ -608,8 +608,8 @@
   max-width: 380px;
   padding: 2px;
   border-radius: 10px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-roam-segmented .hb-random-roam-rate {
   flex: 1 1 0;
@@ -624,7 +624,7 @@
   color: var(--text-muted);
 }
 .hb-roam-segmented .hb-random-roam-rate.active {
-  background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-primary));
+  background: color-mix(in srgb, var(--interactive-accent) 16%, var(--wb-c-paper));
   color: var(--interactive-accent);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
@@ -637,7 +637,7 @@
 }
 .hb-random-roam-tool.is-main:hover { filter: brightness(1.06); }
 .hb-random-roam-tool.is-main.active {
-  background: color-mix(in srgb, var(--interactive-accent) 82%, var(--background-primary));
+  background: color-mix(in srgb, var(--interactive-accent) 82%, var(--wb-c-paper));
   color: var(--text-on-accent);
   border-color: transparent;
 }
@@ -689,7 +689,7 @@
 .hb-random-roam-finished-btn {
   padding: 8px 16px;
   border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-normal);
   cursor: pointer;
@@ -724,7 +724,7 @@
 }
 .hb-roam-round-bar {
   padding: 8px 14px 10px;
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--wb-c-line);
 }
 .hb-roam-round-meta {
   display: flex;
@@ -770,7 +770,7 @@
   font-size: var(--hb-font-size-sm);
   font-weight: 600;
   color: var(--text-accent);
-  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--wb-c-paper));
   border: 1px solid color-mix(in srgb, var(--interactive-accent) 25%, transparent);
   border-radius: 10px;
 }
@@ -783,8 +783,8 @@
   display: inline-flex;
   padding: 2px;
   border-radius: 999px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-random-roam-kind-switch button {
   border: none;
@@ -822,24 +822,24 @@
   font-size: var(--hb-font-size-xs);
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   color: var(--text-muted);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-stream-strata-select-card.stream .hb-stream-strata-tag {
-  border-color: color-mix(in srgb, var(--hb-stream-a) 28%, var(--background-modifier-border));
+  border-color: color-mix(in srgb, var(--hb-stream-a) 28%, var(--wb-c-line));
   color: color-mix(in srgb, var(--hb-stream-a) 60%, var(--text-muted));
-  background: color-mix(in srgb, var(--hb-stream-a) 5%, var(--background-primary));
+  background: color-mix(in srgb, var(--hb-stream-a) 5%, var(--wb-c-paper));
 }
 .hb-stream-strata-select-card.rain .hb-stream-strata-tag {
-  border-color: color-mix(in srgb, var(--hb-rain-a) 28%, var(--background-modifier-border));
+  border-color: color-mix(in srgb, var(--hb-rain-a) 28%, var(--wb-c-line));
   color: color-mix(in srgb, var(--hb-rain-a) 60%, var(--text-muted));
-  background: color-mix(in srgb, var(--hb-rain-a) 5%, var(--background-primary));
+  background: color-mix(in srgb, var(--hb-rain-a) 5%, var(--wb-c-paper));
 }
 .hb-stream-strata-select-card.strata .hb-stream-strata-tag {
-  border-color: color-mix(in srgb, var(--hb-strata-a) 28%, var(--background-modifier-border));
+  border-color: color-mix(in srgb, var(--hb-strata-a) 28%, var(--wb-c-line));
   color: color-mix(in srgb, var(--hb-strata-a) 60%, var(--text-muted));
-  background: color-mix(in srgb, var(--hb-strata-a) 5%, var(--background-primary));
+  background: color-mix(in srgb, var(--hb-strata-a) 5%, var(--wb-c-paper));
 }
 .hb-random-roam-source-bar {
   display: flex;
@@ -848,8 +848,8 @@
   margin-bottom: 10px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   font-size: var(--hb-font-size-sm);
 }
 .hb-random-roam-modal.is-stream .hb-random-roam-source-bar {
@@ -859,10 +859,10 @@
   border-left: 3px solid var(--hb-rain-a);
 }
 .hb-random-roam-modal.is-stream .hb-random-roam-source-bar {
-  background: color-mix(in srgb, var(--hb-stream-a) 7%, var(--background-secondary));
+  background: color-mix(in srgb, var(--hb-stream-a) 7%, var(--wb-c-surface));
 }
 .hb-random-roam-modal.is-rain .hb-random-roam-source-bar {
-  background: color-mix(in srgb, var(--hb-rain-a) 7%, var(--background-secondary));
+  background: color-mix(in srgb, var(--hb-rain-a) 7%, var(--wb-c-surface));
 }
 .hb-random-roam-source-icon {
   font-size: var(--hb-font-size-md);
@@ -895,7 +895,7 @@
 .hb-strata-filter-btn {
   padding: 5px 12px;
   border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--hb-font-size-sm);
@@ -914,8 +914,8 @@
 .hb-strata-layer {
   position: relative;
   border-radius: 10px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   margin-bottom: 16px;
   overflow: hidden;
   transition: box-shadow 150ms ease;
@@ -963,10 +963,10 @@
   font-size: var(--hb-font-size-sm);
   font-weight: 500;
   color: var(--text-muted);
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-strata-thickness-bar {
   flex-basis: 100%;
@@ -985,8 +985,8 @@
 .hb-strata-content {
   position: relative;
   padding: 14px 18px 18px;
-  border-top: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  border-top: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper);
   animation: hb-strata-content-in 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .hb-strata-content .hb-strata-timeline-item {
@@ -995,7 +995,7 @@
   margin-bottom: 14px;
 }
 .hb-strata-content .hb-strata-timeline-item:not(:last-child) {
-  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 55%, transparent);
 }
 .hb-strata-content .hb-strata-timeline-item:last-child {
   padding-bottom: 0;

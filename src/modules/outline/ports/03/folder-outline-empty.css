@@ -17,7 +17,7 @@
     margin: 0 auto;
     align-self: center;
     padding: var(--wb-sp-7) var(--wb-sp-6);
-    border: var(--wb-hair-1) solid var(--background-modifier-border);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-3);
     background: var(--wb-c-paper);
     text-align: center;
@@ -76,7 +76,7 @@ button.fov-empty-book:not(.clickable-icon) {
     min-height: 0;
     height: auto;
     padding: var(--wb-sp-2) var(--wb-sp-3);
-    border: var(--wb-hair-1) solid var(--background-modifier-border);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-2);
     background: transparent;
     box-shadow: none;

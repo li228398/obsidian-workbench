@@ -30,7 +30,7 @@
 .hb-card-header{padding:4px 12px;display:flex;align-items:center;justify-content:space-between}
 .hb-card-theme-label{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .hb-card-footer{margin-top:12px;padding-top:10px;font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative}
-.hb-card-footer::before{content:"";position:absolute;top:0;left:10%;width:80%;height:1px;background:var(--background-modifier-border)}
+.hb-card-footer::before{content:"";position:absolute;top:0;left:10%;width:80%;height:1px;background:var(--wb-c-line)}
 .hb-card-footer-item{display:inline-flex;align-items:center;gap:4px}
 .hb-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:12px;cursor:pointer;background:#8C4F2814;color:var(--text-muted);transition:background-color .15s}
 .hb-tag:hover{background:#8C4F2824}
@@ -40,7 +40,7 @@
 .hb-btn-action:active{transform:scale(.95)}
 .hb-card-left-bar{width:6px;border-radius:6px 0 0 6px;flex-shrink:0;transition:box-shadow .2s ease}
 .hb-tags-row{display:flex;flex-wrap:wrap;gap:6px}
-.hb-flomo-stat-card{background:var(--background-primary);border-radius:10px;padding:10px 6px;text-align:center;flex:1;min-width:0;border:1px solid var(--background-modifier-border)}
+.hb-flomo-stat-card{background:var(--wb-c-paper);border-radius:10px;padding:10px 6px;text-align:center;flex:1;min-width:0;border:1px solid var(--wb-c-line)}
 .hb-flomo-stat-value{font-size:15px;font-weight:700;margin-top:3px;line-height:1.2}
 .hb-flomo-stat-label{font-size:11px;color:var(--text-muted);margin-top:2px}
 /* ========== 移动端无框按钮令牌（对应批注「按钮都去掉方框」） ========== */
@@ -102,7 +102,7 @@
   width: 85%;
   max-width: 380px;
   height: 100%;
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
   animation: hb-slideInLeft 0.3s ease-out;
 }
@@ -112,8 +112,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid var(--background-modifier-border);
-  background: var(--background-secondary);
+  border-bottom: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface);
   flex-shrink: 0;
 }
 .hb-left-drawer-title {
@@ -153,8 +153,8 @@ background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
   align-items: center;
   height: 52px;
   padding: env(safe-area-inset-top) 8px 0;
-  background: var(--background-primary);
-  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border-bottom: 1px solid var(--wb-c-line);
   flex-shrink: 0;
   /* 2026-10-14：8px → 6px。三个图标按钮 + 搜索框在 360dp 上原来的间隙太浪费，
      按钮又全是固定 44px 不收缩，搜索框被压到和按钮贴在一起（用户反馈"挤在一起"）。 */
@@ -254,7 +254,7 @@ background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
 .hb-flomo-drawer-tools {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid var(--background-modifier-border);
+  border-top: 1px solid var(--wb-c-line);
 }
 .hb-flomo-drawer-tools-btn {
   width: 100%;
@@ -280,8 +280,8 @@ background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  border: 1px solid var(--background-modifier-border);
-  background: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  border: 1px solid var(--wb-c-line);
+  background: color-mix(in srgb, var(--wb-c-paper) 88%, transparent);
   backdrop-filter: blur(6px);
   color: var(--text-normal);
   font-size: 17px;
@@ -329,7 +329,7 @@ mark.hb-search-hit{
 .hb-sidebar-content { color: var(--hb-skin-text, var(--text-muted)); }
 /* 底部信息区：文字色 + 分割线 */
 .hb-card-footer { color: var(--hb-skin-muted, var(--text-muted)); }
-.hb-card-footer::before { background: var(--hb-skin-divider, var(--background-modifier-border)); }
+.hb-card-footer::before { background: var(--hb-skin-divider, var(--wb-c-line)); }
 /* 标签 chip 与卡片内操作按钮（深色 skin 下需要跟随提亮） */
 .hb-tag {
   background: var(--hb-skin-chip, #6e768626);
@@ -410,10 +410,10 @@ mark.hb-search-hit{
     position: sticky;
     top: 0;
     z-index: 5;
-    background: var(--background-primary);
+    background: var(--wb-c-paper);
     padding: 4px 0 8px;
     margin-bottom: 4px;
-    border-bottom: 1px solid var(--background-modifier-border);
+    border-bottom: 1px solid var(--wb-c-line);
   }
 .hb-flomo-stat-card {
     padding: 8px 6px !important;

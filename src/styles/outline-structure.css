@@ -121,7 +121,7 @@
   padding: var(--wb-sp-2, 8px);
   border-radius: var(--wb-r-2, 6px);
   background: var(--wb-c-surface, transparent);
-  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
 }
 
 .os-actions.is-visible {
@@ -139,7 +139,7 @@
 .os-level-select {
   height: 32px;
   padding: 0 6px;
-  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
   border-radius: var(--wb-r-2, 6px);
   background: transparent;
   color: var(--wb-c-ink-2, var(--text-muted));
@@ -324,7 +324,7 @@
 .os-num.is-deep {
   color: var(--wb-c-ink-3, var(--text-faint));
   background: transparent;
-  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--background-modifier-border));
+  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
 }
 
 .os-title {

@@ -20,7 +20,7 @@
   --p01-vc-space-2: 2px;
   --p01-vc-space-md: var(--p01-vc-space-10);
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
-  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-strata-line: color-mix(in srgb, var(--wb-c-line) 70%, var(--p01-vc-amber) 12%);
   --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
@@ -91,8 +91,8 @@
 	flex-wrap: wrap;
 }
 .vc-export-form-row input[type="date"] {
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	padding: 2px 4px;
 	color: var(--text-normal);
@@ -131,7 +131,7 @@
 }
 .vc-er-row:hover {
 	background: var(--background-modifier-hover);
-	border-color: var(--background-modifier-border);
+	border-color: var(--wb-c-line);
 }
 .vc-er-dot {
 	flex: 0 0 auto;
@@ -185,7 +185,7 @@
 .vc-er-back {
 	font-size: var(--p01-vc-fs-xs);
 	padding: 4px 8px;
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	border: none;
 	border-radius: var(--p01-vc-radius-md);
 	cursor: pointer;
@@ -207,14 +207,14 @@
 .vc-er-path {
 	font-size: var(--p01-vc-fs-xs);
 	padding: 1px 4px;
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	cursor: pointer;
 }
 .vc-er-open {
 	font-size: var(--p01-vc-fs-2xs);
 	padding: 1px 6px;
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	border: none;
 	border-radius: var(--p01-vc-radius-xs);
 	cursor: pointer;
@@ -224,7 +224,7 @@
 	margin: 6px 0;
 	font-size: var(--p01-vc-fs-md);
 	padding: 4px 10px;
-	background: color-mix(in srgb, var(--p01-vc-moss) 22%, var(--background-modifier-border));
+	background: color-mix(in srgb, var(--p01-vc-moss) 22%, var(--wb-c-line));
 	color: var(--p01-vc-moss-text);
 	font-weight: 500;
 }
@@ -296,7 +296,7 @@
 .vc-epm-list {
 	max-height: 48vh;
 	overflow-y: auto;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 }
 .vc-epm-row {
@@ -313,7 +313,7 @@
 	font-size: var(--p01-vc-fs-2xs);
 	color: var(--text-muted);
 	font-weight: 600;
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--wb-c-line);
 }
 .vc-epm-head:hover {
 	background: transparent;
@@ -356,7 +356,7 @@
 .vc-erm-list {
 	max-height: 48vh;
 	overflow-y: auto;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 }
 .vc-erm-row {
@@ -408,7 +408,7 @@
 	gap: var(--p01-vc-space-sm);
 	min-height: 34px;
 	padding: 8px 10px;
-	border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+	border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 80%, transparent);
 	font-size: var(--p01-vc-fs-lg);
 	font-weight: 600;
 	color: var(--text-normal);
@@ -428,7 +428,7 @@
 	min-height: 0;
 	padding: 0 8px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	background: transparent;
 	color: var(--text-muted);
 	box-shadow: none;
@@ -447,8 +447,8 @@
 	gap: var(--p01-vc-space-2);
 	padding: var(--p01-vc-space-2);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-stg-seg-btn {
 	flex: 1 1 0;
@@ -486,8 +486,8 @@
 	height: 30px;
 	padding: 0 10px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
 	color: var(--text-normal);
 	font-size: var(--p01-vc-fs-md);
 }
@@ -503,7 +503,7 @@
 	min-height: 0;
 	padding: 0 10px;
 	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	background: transparent;
 	color: var(--text-muted);
 	box-shadow: none;
@@ -526,14 +526,14 @@
 	gap: var(--p01-vc-space-sm);
 	margin-top: 2px;
 	padding-top: 8px;
-	border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--wb-c-line) 60%, transparent);
 }
 .vc-stg-sort {
 	height: 26px;
 	padding: 0 6px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
 	color: var(--text-normal);
 	font-size: var(--p01-vc-fs-md);
 }
@@ -543,7 +543,7 @@
 	min-height: 0;
 	padding: 0 10px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	background: transparent;
 	color: var(--text-muted);
 	box-shadow: none;
@@ -577,22 +577,22 @@
 .vc-staging-count { font-variant-numeric: tabular-nums; }
 /* 行卡：列表卡（secondary 底）里的行用 primary 底，形成「卡里嵌条目」的层次 */
 .vc-staging-row {
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
 	transition: background 120ms ease, border-color 120ms ease;
 }
 .vc-staging-row:hover {
 	background: var(--background-modifier-hover);
-	border-color: color-mix(in srgb, var(--interactive-accent) 40%, var(--background-modifier-border));
+	border-color: color-mix(in srgb, var(--interactive-accent) 40%, var(--wb-c-line));
 }
 .vc-staging-row.is-active {
-	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
-	border-color: color-mix(in srgb, var(--interactive-accent) 55%, var(--background-modifier-border));
+	background: color-mix(in srgb, var(--interactive-accent) 10%, var(--wb-c-paper));
+	border-color: color-mix(in srgb, var(--interactive-accent) 55%, var(--wb-c-line));
 }
 /* 概览 6 格：与卡片底形成对比（沿用 .vc-card-body .vc-stat 的既有约定） */
 .vc-stg-stat {
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-stg-filter-empty {
 	/* R3-a：空态不再占 18px 高，避免卡片出现大片无效空白。 */
@@ -612,7 +612,7 @@
 }
 .vc-preview-diff {
 	margin-top: var(--p01-vc-space-4);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	overflow: hidden;
 }
@@ -639,13 +639,13 @@
 .vc-impdates-hint { margin: 0; font-size: var(--p01-vc-fs-md); color: var(--text-muted); line-height: 1.6; }
 .vc-impdates-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-md); margin: 4px 0; }
 .vc-impdates-empty { margin: 0; font-size: var(--p01-vc-fs-md); color: var(--text-faint); }
-.vc-impdates-row { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); padding: var(--p01-vc-space-10); border: 1px solid var(--background-modifier-border); border-radius: var(--p01-vc-radius-lg); }
+.vc-impdates-row { display: flex; flex-direction: column; gap: var(--p01-vc-space-sm); padding: var(--p01-vc-space-10); border: 1px solid var(--wb-c-line); border-radius: var(--p01-vc-radius-lg); }
 .vc-impdates-meta { font-size: var(--p01-vc-fs-md); color: var(--text-muted); }
 .vc-impdates-row input[type="text"] { width: 100%; }
 .vc-impdates-add { align-self: flex-start; }
 /* 按日期文档条：细 hairline 分隔 + 冷热档位色带 + hover/当前打开态（与增量档 active 一致）。 */
 .vc-date-file {
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--wb-c-line);
 }
 /* 冷热档位淡色带：把「一条细线暗示」升级成「可扫读的色带」 */
 .vc-date-file[data-heat="hot"] {
@@ -655,19 +655,19 @@
 	background: color-mix(in srgb, var(--vc-cold, #5b7d93) 6%, transparent);
 }
 .vc-date-file[data-heat="warm"] {
-	background: color-mix(in srgb, var(--background-modifier-border) 16%, transparent);
+	background: color-mix(in srgb, var(--wb-c-line) 16%, transparent);
 }
 .vc-date-file:hover {
 	background: var(--background-modifier-hover);
 }
 /* 当前打开（点击）条目：moss 淡底 + 描边，与增量档 active 对齐；inset 阴影避免 1px 抖动 */
 .vc-date-file.is-active {
-	background: color-mix(in srgb, var(--p01-vc-moss, var(--p01-ds-color-moss-alt)) 14%, var(--background-secondary));
+	background: color-mix(in srgb, var(--p01-vc-moss, var(--p01-ds-color-moss-alt)) 14%, var(--wb-c-surface));
 	border-bottom-color: var(--p01-vc-moss, var(--p01-ds-color-moss-alt));
 	box-shadow: inset 0 0 0 1px var(--p01-vc-moss, var(--p01-ds-color-moss-alt));
 }
 .vc-date-file.is-active:hover {
-	background: color-mix(in srgb, var(--p01-vc-moss, var(--p01-ds-color-moss-alt)) 22%, var(--background-secondary));
+	background: color-mix(in srgb, var(--p01-vc-moss, var(--p01-ds-color-moss-alt)) 22%, var(--wb-c-surface));
 }
 .vc-stg-filter-empty { display: flex; flex-direction: column; align-items: center; gap: var(--p01-vc-space-6); }
 .vc-stg-filter-reset {
@@ -689,7 +689,7 @@
 .vc-staging-collapseall {
 	flex: 0 0 auto;
 	padding: 2px 8px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-pill);
 	background: transparent;
 	color: var(--text-muted);
@@ -711,8 +711,8 @@
 	height: 26px;
 	padding: 0 var(--p01-vc-space-8);
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-xs);
 	cursor: pointer;

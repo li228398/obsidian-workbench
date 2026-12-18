@@ -18,10 +18,10 @@
   line-height: 1.6;
   padding: 8px;
   border-radius: 6px;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   max-height: 240px;
   overflow: auto;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-dup-equal { background: rgba(34,197,94,0.28); border-radius: 2px; }
 .hb-dup-del { background: rgba(239,68,68,0.28); border-radius: 2px; }

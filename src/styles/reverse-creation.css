@@ -504,7 +504,7 @@
     flex-wrap: wrap;
     gap: var(--wb-sp-1);
     padding-top: var(--wb-sp-1);
-    border-top: var(--wb-hair-1) solid var(--background-modifier-border);
+    border-top: var(--wb-hair-1) solid var(--wb-c-line);
     font-size: var(--wb-fs-11);
     color: var(--text-muted);
 }
@@ -553,7 +553,7 @@
     min-height: 36px;
     height: auto;
     padding: var(--wb-sp-1) var(--wb-sp-3);
-    border: var(--wb-hair-1) solid var(--background-modifier-border);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-2);
     background: var(--wb-c-surface);
     color: var(--text-normal);
@@ -570,7 +570,7 @@
     max-height: 34vh;
     overflow-y: auto;
     padding: var(--wb-sp-1);
-    border: var(--wb-hair-1) solid var(--background-modifier-border);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-2);
 }
 .rc-pick-row {

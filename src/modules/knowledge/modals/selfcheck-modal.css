@@ -42,7 +42,7 @@
   align-items: baseline;
   gap: 4px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--wb-c-line);
   font-size: var(--font-ui-small);
 }
 

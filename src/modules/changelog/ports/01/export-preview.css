@@ -86,7 +86,7 @@
 }
 .vc-epm-filename code {
 	font-family: var(--wb-f-mono);
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	padding: 1px 6px;
 	border-radius: var(--p01-vc-radius-xs);
 }

@@ -8,7 +8,7 @@
 .hb-topo-root {
   padding: 18px 22px 30px;
   color: var(--text-normal);
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   min-height: 100%;
   font-size: var(--hb-font-size-md);
   line-height: 1.5;
@@ -32,8 +32,8 @@
   color: var(--text-muted);
 }
 .hb-topo-closeBtn {
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   color: var(--text-muted);
   border-radius: 8px;
   cursor: pointer;
@@ -46,9 +46,9 @@
 .hb-topo-card {
   margin: 16px 0;
   padding: 16px 18px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: 10px;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .hb-topo-card--small {
@@ -132,8 +132,8 @@
 .hb-topo-topicCard {
   position: relative;
   display: flex;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
   border-radius: 12px;
   overflow: hidden;
   transition: box-shadow 150ms ease, border-color 150ms ease;
@@ -213,8 +213,8 @@
 
 /* 按钮 */
 .hb-topo-miniBtn {
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   color: var(--text-muted);
   border-radius: 6px;
   font-size: var(--hb-font-size-xs);
@@ -245,8 +245,8 @@
   margin-top: 2px;
 }
 .hb-topo-input {
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   color: var(--text-normal);
   border-radius: 6px;
   padding: 4px 8px;
@@ -258,7 +258,7 @@
 .hb-topo-detail {
   margin-top: 10px;
   padding-top: 12px;
-  border-top: 1px dashed var(--background-modifier-border);
+  border-top: 1px dashed var(--wb-c-line);
 }
 .hb-topo-detailHead {
   display: flex;
@@ -274,10 +274,10 @@
   gap: 8px;
 }
 .hb-topo-detailItem {
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   border-radius: 8px;
   padding: 8px 10px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-topo-detailTitle {
   font-size: var(--hb-font-size-base);
@@ -309,10 +309,10 @@
   font-size: var(--hb-font-size-sm);
   font-family: inherit;
   color: var(--text-normal);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: 8px;
   padding: 3px 9px;
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   cursor: pointer;
   transition: all 120ms ease;
 }
@@ -339,8 +339,8 @@
   gap: 5px;
   font-size: var(--hb-font-size-sm);
   color: var(--text-muted);
-  background: var(--background-primary);
-  border: 1px dashed var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px dashed var(--wb-c-line);
   border-radius: 8px;
   padding: 3px 9px;
   cursor: pointer;
@@ -400,7 +400,7 @@
   font-size: var(--hb-font-size-base);
   padding: 16px;
   text-align: center;
-  border: 1px dashed var(--background-modifier-border);
+  border: 1px dashed var(--wb-c-line);
   border-radius: 10px;
 }
 
@@ -417,8 +417,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 12px;
   padding: 12px 8px;
   text-align: center;
@@ -496,11 +496,11 @@
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-left-width: 3px;
   border-radius: 8px;
   color: var(--text-normal);
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
 }
 .hb-topo-tagCount {
   font-size: var(--hb-font-size-xs);
@@ -520,7 +520,7 @@
 .hb-topo-jumpChip {
   margin-left: auto;
   background: transparent;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   color: var(--text-muted);
   border-radius: 999px;
   font-size: var(--hb-font-size-xs);
@@ -543,8 +543,8 @@
   gap: 8px;
   padding: 5px 8px;
   border-radius: 8px;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-topo-quakeDot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .hb-topo-quakeTag { color: var(--text-normal); font-size: var(--hb-font-size-sm); font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -565,8 +565,8 @@
   align-items: center;
   gap: 6px;
   padding: 10px 6px;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
   border-radius: 10px;
   min-width: 0;
 }
@@ -588,8 +588,8 @@
 }
 .hb-topo-lifeCell {
   font-size: var(--hb-font-size-xs); color: var(--text-normal);
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 6px; padding: 2px 6px; cursor: pointer;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   transition: all 120ms ease;
@@ -678,8 +678,8 @@
 
 /* ⑤ 我的用户画像（信件风画像头） */
 .hb-topo-persona {
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-left: 3px solid var(--interactive-accent);
   border-radius: 10px;
   padding: 16px 18px;
@@ -726,7 +726,7 @@
   gap: 14px 12px;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--background-modifier-border);
+  border-top: 1px dashed var(--wb-c-line);
 }
 .hb-topo-personaStat {
   display: flex;
@@ -762,8 +762,8 @@
   margin-top: 16px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   color: var(--text-normal);
   font-size: var(--hb-font-size-base);
   font-weight: 600;
@@ -794,8 +794,8 @@
   margin-bottom: 10px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-topo-spectrumStripHead {
   display: flex;
@@ -821,8 +821,8 @@
   margin-top: 10px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--background-secondary);
-  border-left: 2px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border-left: 2px solid var(--wb-c-line);
   font-size: var(--hb-font-size-sm);
   line-height: 1.6;
   color: var(--text-muted);
@@ -834,7 +834,7 @@
   margin-top: 12px;
   padding: 16px;
   border-radius: 10px;
-  border: 1px dashed var(--background-modifier-border);
+  border: 1px dashed var(--wb-c-line);
   text-align: center;
 }
 .hb-topo-emptyGuideTitle { font-size: var(--hb-font-size-md); font-weight: 700; color: var(--text-normal); }
@@ -852,8 +852,8 @@
   min-width: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
 }
 .hb-topo-dimHead {
   display: flex;
@@ -907,8 +907,8 @@
 .hb-topo-lengthStat {
   flex: 1;
   min-width: 90px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 10px;
   padding: 12px 14px;
   text-align: center;
@@ -944,7 +944,7 @@
   width: 100%;
   display: flex;
   align-items: flex-end;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   border-radius: 6px;
   overflow: hidden;
   min-height: 24px;

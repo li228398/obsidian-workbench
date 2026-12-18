@@ -20,7 +20,7 @@
   height: 100%;
   width: 100%;
   position: relative;
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   color: var(--text-normal);
   font-size: var(--hb-font-size-base);
 }
@@ -29,7 +29,7 @@
   align-items: center;
   gap: 12px;
   padding: 9px 16px;
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--wb-c-line);
   flex-wrap: wrap;
 }
 /* 2026-12-06 P3-a：标题由 14px 抬到 15px —— 视图标题是「主信息」，与统计页 hb-stats-title 的档位对齐 */
@@ -38,8 +38,8 @@
   flex: 1;
   min-width: 160px;
   max-width: 320px;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 8px;
   padding: 5px 9px;
   color: var(--text-normal);
@@ -90,7 +90,7 @@
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 28%, transparent);
 }
-.hb-starmap-btn.secondary { background: var(--background-modifier-border); color: var(--text-normal); }
+.hb-starmap-btn.secondary { background: var(--wb-c-line); color: var(--text-normal); }
 .hb-starmap-btn.secondary:hover { background: var(--background-modifier-hover); }
 .hb-starmap-body {
   position: relative;
@@ -278,8 +278,8 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-tip {
   position: fixed;
   z-index: 50;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 8px;
   padding: 8px 10px;
   box-shadow: 0 6px 20px rgba(0,0,0,0.25);
@@ -296,8 +296,8 @@ color: var(--p02-hb-color-honey-light);
   bottom: 10px;
   width: 240px;
   max-width: 82vw;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 10px;
   box-shadow: 0 8px 30px rgba(0,0,0,0.3);
   overflow-y: auto;
@@ -329,7 +329,7 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-row .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .hb-starmap-panel-btns { display: flex; gap: 8px; }
 .hb-starmap-panel-btns .hb-starmap-btn { flex: 1; }
-.hb-starmap-panel-btns .hb-starmap-btn.ghost { background: transparent; border: 1px solid var(--background-modifier-border); }
+.hb-starmap-panel-btns .hb-starmap-btn.ghost { background: transparent; border: 1px solid var(--wb-c-line); }
 .hb-starmap-panel-btns .hb-starmap-btn.ghost:hover { background: var(--background-modifier-hover); }
 .hb-starmap-panel-hint { font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); line-height: 1.5; }
 .hb-starmap-detail {
@@ -338,12 +338,12 @@ color: var(--p02-hb-color-honey-light);
   right: 8px;
   bottom: 8px;
   width: min(300px, 80vw);
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: 12px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
-  background: var(--background-secondary);
+  background: var(--wb-c-surface);
   z-index: 20;
   overflow: hidden;
 }
@@ -351,7 +351,7 @@ color: var(--p02-hb-color-honey-light);
   display: flex; align-items: center; gap: 6px;
   padding: 10px 12px;
   font-weight: 700;
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--wb-c-line);
   flex-wrap: wrap;
 }
 .hb-starmap-side-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -359,8 +359,8 @@ color: var(--p02-hb-color-honey-light);
   flex: none;
   width: 24px; height: 24px;
   border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper);
   color: var(--text-muted);
   font-size: var(--p02-hb-font-size-lg);
   line-height: 1;
@@ -371,8 +371,8 @@ color: var(--p02-hb-color-honey-light);
   flex: none;
   width: 22px; height: 22px;
   border-radius: 6px;
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary);
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper);
   font-size: var(--hb-font-size-base);
   line-height: 1;
   cursor: pointer;
@@ -383,11 +383,11 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-side-empty { color: var(--text-muted); font-size: var(--p02-hb-font-size-sm); padding: 8px; }
 .hb-starmap-side-item {
   padding: 8px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: 8px;
   margin-bottom: 8px;
   cursor: pointer;
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
 }
 .hb-starmap-side-item:hover { border-color: var(--interactive-accent); }
 .hb-starmap-side-item-head { display: flex; align-items: flex-start; gap: 7px; }
@@ -414,9 +414,9 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-side-tag {
   display: flex; align-items: center; gap: 8px;
   padding: 6px 8px; margin-bottom: 5px;
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--wb-c-line);
   border-radius: 6px;
-  background: var(--background-primary);
+  background: var(--wb-c-paper);
   cursor: pointer;
   transition: border-color 150ms ease, transform 120ms ease;
 }
@@ -442,7 +442,7 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-core-label {
   font-weight: 700;
   /* 画布恒深色，文字也随之固定为浅色 + 深色描边。
-     此前描边用 var(--background-primary)：亮色主题下是白描边压白字，字直接糊成一团。 */
+     此前描边用 var(--wb-c-paper)：亮色主题下是白描边压白字，字直接糊成一团。 */
   fill: #e8edff;
   pointer-events: none;
   /* 不再描边：画布恒深、光晕很淡，白字本身的对比度已经足够；
@@ -455,8 +455,8 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-search-wrap { position: relative; flex: 1; min-width: 140px; max-width: 340px; }
 .hb-starmap-search {
   width: 100%;
-  background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
   border-radius: 6px;
   padding: 5px 9px 5px 26px;
   color: var(--text-normal);
@@ -468,8 +468,8 @@ color: var(--p02-hb-color-honey-light);
 }
 .hb-starmap-search-results {
   position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   max-height: 260px; overflow-y: auto;
@@ -501,8 +501,8 @@ color: var(--p02-hb-color-honey-light);
   position: absolute;
   z-index: 60;
   min-width: 180px;
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   padding: 4px;
@@ -542,8 +542,8 @@ color: var(--p02-hb-color-honey-light);
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  border: 1px solid var(--background-modifier-border);
-  background: color-mix(in srgb, var(--background-primary) 82%, transparent);
+  border: 1px solid var(--wb-c-line);
+  background: color-mix(in srgb, var(--wb-c-paper) 82%, transparent);
   backdrop-filter: blur(4px);
   color: var(--text-normal);
   font-size: 16px;
@@ -567,7 +567,7 @@ color: var(--p02-hb-color-honey-light);
     left: 8px; right: 8px; bottom: 8px; top: auto;
     width: auto;
     max-height: 46vh;
-    border: 1px solid var(--background-modifier-border);
+    border: 1px solid var(--wb-c-line);
     border-radius: 10px;
     box-shadow: 0 -8px 30px rgba(0,0,0,0.35);
     z-index: 40;

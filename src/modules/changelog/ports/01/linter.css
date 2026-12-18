@@ -74,7 +74,7 @@
 .vc-nh-scanrow { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .vc-nh-status {
 	font-size: var(--p01-vc-fs-md); line-height: 1.5; padding: 8px 10px; border-radius: var(--p01-vc-radius);
-	background: var(--background-secondary); border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface); border: 1px solid var(--wb-c-line);
 	color: var(--text-muted);
 }
 .vc-nh-list {
@@ -84,7 +84,7 @@
 .vc-nh-head { display: flex; align-items: center; gap: var(--p01-vc-space-sm); flex-wrap: wrap; }
 .vc-nh-badge {
 	font-size: var(--p01-vc-fs-2xs); padding: 1px 6px; border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--background-modifier-border); color: var(--text-muted);
+	border: 1px solid var(--wb-c-line); color: var(--text-muted);
 }
 .vc-nh-badge.is-meta { color: var(--p01-vc-clay-text); border-color: color-mix(in srgb, var(--p01-vc-clay) 45%, transparent); }
 .vc-nh-badge.is-fmt { color: var(--p01-vc-moss-text); border-color: color-mix(in srgb, var(--p01-vc-moss) 45%, transparent); }
@@ -130,8 +130,8 @@
 .vc-completion-badge {
 	flex: 0 0 auto; font-size: var(--p01-vc-fs-2xs); color: var(--text-faint);
 	padding: 1px 6px; border-radius: var(--p01-vc-radius-pill);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 }
 /* 建议浮层容器（2026-10-22，手机端启用补全后的配套限宽）。
    `.suggestion-container` 是 Obsidian **全局共用**的容器（链接补全 / 快速切换 / 全局搜索都用它），

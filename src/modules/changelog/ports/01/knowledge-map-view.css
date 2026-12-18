@@ -29,7 +29,7 @@
   --p01-vc-radius-pill: 999px;
   --p01-vc-space-md: var(--p01-vc-space-10);
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
-  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-strata-line: color-mix(in srgb, var(--wb-c-line) 70%, var(--p01-vc-amber) 12%);
   --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
@@ -119,10 +119,10 @@
 .vc-km-ov-val { font-size: var(--p01-vc-fs-xl); font-weight: 600; color: var(--text-normal); }
 /* ③ 领域占比图表 */
 .vc-km-share {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-share-head { display: flex; align-items: baseline; gap: var(--p01-vc-space-8); margin-bottom: var(--p01-vc-space-8); }
 .vc-km-share-title { font-weight: 600; font-size: var(--p01-vc-fs-lg); color: var(--text-normal); }
@@ -178,7 +178,7 @@
 	flex: 1;
 	height: 9px;
 	border-radius: var(--p01-vc-radius-xs);
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	overflow: hidden;
 	min-width: 40px;
 }
@@ -188,10 +188,10 @@
 .vc-km-rank-row-untagged { opacity: .85; }
 /* ④ 领域生命周期汇总（全库 5 阶段） */
 .vc-km-life {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-life-head { display: flex; align-items: baseline; gap: var(--p01-vc-space-8); margin-bottom: var(--p01-vc-space-8); }
 .vc-km-life-title { font-weight: 600; font-size: var(--p01-vc-fs-lg); color: var(--text-normal); }
@@ -204,7 +204,7 @@
 	height: 18px;
 	border-radius: var(--p01-vc-radius-xs);
 	overflow: hidden;
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 }
 .vc-km-life-seg { height: 100%; min-width: 1px; }
 .vc-km-life-nums { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-4) var(--p01-vc-space-16); margin-top: var(--p01-vc-space-8); }
@@ -218,10 +218,10 @@
 	gap: var(--p01-vc-space-10);
 }
 .vc-km-card {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 12px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	cursor: pointer;
 	transition: border-color 120ms ease;
 }
@@ -230,7 +230,7 @@
 .vc-km-card-name { font-weight: 600; font-size: var(--p01-vc-fs-xl); color: var(--text-normal); }
 .vc-km-card-pct { margin-left: auto; font-size: var(--p01-vc-fs-md); color: var(--text-muted); }
 .vc-km-trend { font-size: var(--p01-vc-fs-md); }
-.vc-km-divider { height: 1px; background: var(--background-modifier-border); margin: var(--p01-vc-space-8) 0; }
+.vc-km-divider { height: 1px; background: var(--wb-c-line); margin: var(--p01-vc-space-8) 0; }
 .vc-km-card-foot {
 	display: flex;
 	flex-wrap: wrap;
@@ -249,7 +249,7 @@
 	min-width: 40px;
 	border-radius: var(--p01-vc-radius-xs);
 	overflow: hidden;
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 }
 .vc-km-seg { height: 100%; }
 .vc-km-dominant { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); white-space: nowrap; }
@@ -257,7 +257,7 @@
 .vc-km-kw-panel {
 	margin-top: var(--p01-vc-space-8);
 	padding-top: var(--p01-vc-space-8);
-	border-top: 1px dashed var(--background-modifier-border);
+	border-top: 1px dashed var(--wb-c-line);
 	display: flex;
 	flex-direction: column;
 	gap: var(--p01-vc-space-4);
@@ -278,7 +278,7 @@
 .vc-km-direct-panel {
 	margin-top: var(--p01-vc-space-8);
 	padding-top: var(--p01-vc-space-6);
-	border-top: 1px solid var(--background-modifier-border);
+	border-top: 1px solid var(--wb-c-line);
 }
 .vc-km-direct-head {
 	font-size: var(--p01-vc-fs-xs);
@@ -330,9 +330,9 @@
 .vc-km-file-sort-sel {
 	font-size: var(--p01-vc-fs-xs);
 	max-width: 140px;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: var(--text-normal);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 }
 /* 「加载更多」分页按钮（替换原来的死控件「展开全部 N 篇…」） */
@@ -341,7 +341,7 @@
 	width: 100%;
 	margin-top: var(--p01-vc-space-4);
 	padding: 6px 8px;
-	border: 1px dashed var(--background-modifier-border);
+	border: 1px dashed var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	background: transparent;
 	color: var(--text-muted);
@@ -356,10 +356,10 @@
 /* ===== 各领域笔记增长（多重折线图，2026-10-14）===== */
 .vc-km-growth-sec { margin-top: var(--p01-vc-space-12); }
 .vc-km-growth {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-growth-head {
 	display: flex;
@@ -371,8 +371,8 @@
 .vc-km-growth-title { font-weight: 600; font-size: var(--p01-vc-fs-lg); color: var(--text-normal); }
 .vc-km-growth-modes { display: inline-flex; gap: var(--p01-vc-space-2); }
 .vc-km-growth-mode {
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-xs);
 	padding: 2px 10px;
@@ -416,7 +416,7 @@
 /* 图表本体 */
 .vc-km-growth-chart { position: relative; }
 .vc-km-growth-svg { width: 100%; height: auto; display: block; }
-.vc-km-growth-grid { stroke: var(--background-modifier-border); stroke-width: 1; }
+.vc-km-growth-grid { stroke: var(--wb-c-line); stroke-width: 1; }
 .vc-km-growth-axis { fill: var(--text-faint); font-size: 10px; }
 .vc-km-growth-poly { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .vc-km-growth-hover { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 3,3; }
@@ -427,9 +427,9 @@
 	min-width: 120px;
 	max-width: 180px;
 	padding: 6px 8px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	box-shadow: var(--p01-vc-shadow-2);
 	font-size: var(--p01-vc-fs-xs);
 	pointer-events: none;
@@ -461,10 +461,10 @@
    口径：文件数按创建时间（精确）；字数按各篇创建日归集（近似）—— 副标题必须写明，别让人误读成逐日快照。 */
 .vc-km-repo-history-sec { margin-top: var(--p01-vc-space-12); }
 .vc-km-rh {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-rh-head {
 	display: flex;
@@ -500,9 +500,9 @@
 	flex: 0 0 auto;
 	gap: var(--p01-vc-space-2);
 	padding: var(--p01-vc-space-2);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-km-rh-segbtn {
 	height: 22px;
@@ -540,7 +540,7 @@
 	min-height: 22px;
 	padding: 0 var(--p01-vc-space-4);
 	margin: 0;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	background: transparent;
 	box-shadow: none;
@@ -570,7 +570,7 @@
 }
 .vc-km-rh-plot { position: relative; margin-top: var(--p01-vc-space-4); }
 .vc-km-rh-svg { width: 100%; height: auto; display: block; }
-.vc-km-rh-grid { stroke: var(--background-modifier-border); stroke-width: 1; }
+.vc-km-rh-grid { stroke: var(--wb-c-line); stroke-width: 1; }
 /* 轴文字用 muted 而不是 faint：折线图在窄栏会被等比缩小，faint 直接看不见（2026-10-27 同类血案） */
 .vc-km-rh-axis { fill: var(--text-muted); font-size: 11px; }
 .vc-km-rh-area { fill: var(--interactive-accent); opacity: 0.12; }
@@ -588,9 +588,9 @@
 	gap: var(--p01-vc-space-2);
 	margin-top: var(--p01-vc-space-4);
 	padding: var(--p01-vc-space-2);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-km-rh-cmpbar[hidden] { display: none; }
 .vc-km-rh-cmplabel {
@@ -639,9 +639,9 @@
 	z-index: 5;
 	max-width: 92%;
 	padding: 4px 8px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	box-shadow: var(--p01-vc-shadow-2);
 	font-size: var(--p01-vc-fs-2xs);
 	color: var(--text-muted);
@@ -725,7 +725,7 @@
 	min-height: 22px;
 	padding: 0 var(--p01-vc-space-6);
 	margin: 0;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	background: transparent;
 	box-shadow: none;
@@ -739,10 +739,10 @@
 }
 /* ⑤ 关键词共现 TOP */
 .vc-km-cooc {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-cooc-head { display: flex; align-items: baseline; gap: var(--p01-vc-space-8); margin-bottom: var(--p01-vc-space-8); }
 .vc-km-cooc-title { font-weight: 600; font-size: var(--p01-vc-fs-lg); color: var(--text-normal); }
@@ -772,10 +772,10 @@
 .vc-km-cooc-files { margin: 0 0 var(--p01-vc-space-4) 16px; display: flex; flex-direction: column; gap: var(--p01-vc-space-1); }
 /* ⑥ 关键词词云 + 月度时间轴 */
 .vc-km-cloud {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-cloud-head { display: flex; align-items: baseline; gap: var(--p01-vc-space-8); margin-bottom: var(--p01-vc-space-8); }
 .vc-km-cloud-title { font-weight: 600; font-size: var(--p01-vc-fs-lg); color: var(--text-normal); }
@@ -810,10 +810,10 @@
    桌面基础样式一律写在 @media 之外（防被移动端媒体查询吞掉的既有事故），
    移动端只做「矮一档 + 字号收紧」的覆写。 */
 .vc-km-tm-sec {
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius);
 	padding: 10px 14px;
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-km-tm-head {
 	display: flex;
@@ -874,7 +874,7 @@
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	overflow: hidden;
 	cursor: pointer;
@@ -1017,7 +1017,7 @@
 /* ── 261111 视图侧批次 E（VC-04 / 11 / 24 / 29 / 33） ── */
 /* VC-11：知识地图文档列表加虚线分割，只用 border-top 不加 padding，别把列表撑长 */
 .vc-km-file-panel .vc-km-file + .vc-km-file {
-	border-top: 1px dashed var(--background-modifier-border);
+	border-top: 1px dashed var(--wb-c-line);
 }
 /* ============================================================
    可交互矩形树图（Treemap）
@@ -1043,13 +1043,13 @@
 	gap: var(--p01-vc-space-2);
 	padding: 4px 6px;
 	font-size: var(--p01-vc-fs-md);
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 }
 .vc-tm-toggle {
 	display: inline-flex;
 	flex: 0 0 auto;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	overflow: hidden;
 }
@@ -1066,7 +1066,7 @@
 	color: var(--text-normal);
 }
 .vc-tm-toggle-btn.is-active {
-	background: color-mix(in srgb, var(--p01-vc-amber) 18%, var(--background-secondary));
+	background: color-mix(in srgb, var(--p01-vc-amber) 18%, var(--wb-c-surface));
 	border-color: color-mix(in srgb, var(--p01-vc-amber) 45%, transparent);
 	color: var(--p01-vc-amber);
 }
@@ -1210,7 +1210,7 @@
 	padding: 6px 16px;
 	font-size: var(--p01-vc-fs-md);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-modifier-border);
+	background: var(--wb-c-line);
 	color: var(--text-normal);
 	border: none;
 	cursor: pointer;

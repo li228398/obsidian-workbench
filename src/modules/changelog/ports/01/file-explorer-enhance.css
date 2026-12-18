@@ -37,7 +37,7 @@
 	padding: 1px 0 2px;
 }
 .vc-expl-sep {
-	color: var(--background-modifier-border);
+	color: var(--wb-c-line);
 }
 /* 文件夹「更新于 YYYY年M月D日」：与第二行同调，数字等宽避免跳动 */
 .vc-expl-latest {
@@ -111,8 +111,8 @@
 	color: var(--text-muted);
 	padding: 1px 6px;
 	border-radius: var(--vc-radius-pill);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 	white-space: nowrap;
 }
 /* 文件夹第二行开头的「未完成 n」：属于另一个维度（写没写完）。
@@ -167,7 +167,7 @@
 	gap: var(--vc-space-2) var(--vc-space-6);
 	padding: var(--vc-space-4) var(--vc-space-6);
 	font-size: var(--vc-fs-2xs);
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--wb-c-line);
 }
 .vc-expl-sum-seg {
 	display: inline-flex;
@@ -189,5 +189,5 @@
 	color: var(--color-red);
 }
 .vc-expl-sum-sep {
-	color: var(--background-modifier-border);
+	color: var(--wb-c-line);
 }

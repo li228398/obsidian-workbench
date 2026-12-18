@@ -23,8 +23,8 @@
 	box-sizing: border-box;
 	max-width: 260px;
 	padding: 6px 8px;
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--vc-radius-md);
 	box-shadow: var(--vc-shadow-2);
 	font-size: var(--vc-fs-md);
@@ -61,8 +61,8 @@
 	box-sizing: border-box;
 	padding: 4px 4px;
 	border-radius: var(--vc-radius-pill);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 	box-shadow: var(--vc-shadow-2);
 	color: var(--text-muted);
 	font-size: var(--vc-fs-md);
@@ -114,7 +114,7 @@
 	flex: 0 0 auto;
 	margin-left: 2px;
 	padding-left: 8px;
-	border-left: 1px solid var(--background-modifier-border);
+	border-left: 1px solid var(--wb-c-line);
 	font-size: var(--vc-fs-xs);
 	/* 原 --text-faint：机器审计实测 2.64:1（暗色下几乎看不清行号），提到 muted */
 	color: var(--text-muted);
@@ -179,7 +179,7 @@
 	font-size: var(--vc-fs-2xs);
 	font-variant-numeric: tabular-nums;
 	color: var(--text-muted);
-	background: color-mix(in srgb, var(--background-modifier-border) 45%, transparent);
+	background: color-mix(in srgb, var(--wb-c-line) 45%, transparent);
 }
 .vc-chglist-chip.is-add { color: rgb(var(--vc-mark-add-rgb)); background: rgba(var(--vc-mark-add-rgb), 0.1); }
 .vc-chglist-chip.is-del { color: rgb(var(--vc-mark-del-rgb)); background: rgba(var(--vc-mark-del-rgb), 0.1); }

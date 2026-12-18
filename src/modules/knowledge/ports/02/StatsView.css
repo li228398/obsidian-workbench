@@ -21,7 +21,7 @@
 	flex-wrap: wrap;
 	margin-bottom: 20px;
 	padding-bottom: 14px;
-	border-bottom: 1px solid color-mix(in srgb, var(--hb-sienna) 12%, var(--background-modifier-border));
+	border-bottom: 1px solid color-mix(in srgb, var(--hb-sienna) 12%, var(--wb-c-line));
 }
 .hb-stats-hero-main { min-width: 0; }
 .hb-stats-eyebrow {
@@ -49,9 +49,9 @@
 	align-items: center;
 	gap: 2px;
 	padding: 3px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: 999px;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .hb-year-pill {
 	padding: 3px 10px;
@@ -96,9 +96,9 @@
 	gap: 6px;
 	min-height: 30px;
 	padding: 5px 12px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: 999px;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: var(--text-muted);
 	font-size: var(--p02-hb-font-size-sm);
 	cursor: pointer;
@@ -117,14 +117,14 @@
 	gap: 10px;
 	min-width: 0;
 	padding: 12px 14px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: 12px;
 	background:
 		linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
-		var(--background-secondary);
+		var(--wb-c-surface);
 	transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
-.hb-stats-cell:hover { border-color: color-mix(in srgb, var(--hb-apricot) 55%, var(--background-modifier-border)); box-shadow: 0 4px 14px rgba(140,79,40,.07); }
+.hb-stats-cell:hover { border-color: color-mix(in srgb, var(--hb-apricot) 55%, var(--wb-c-line)); box-shadow: 0 4px 14px rgba(140,79,40,.07); }
 .hb-stats-cell-icon {
 	flex-shrink: 0;
 	width: 34px;
@@ -132,7 +132,7 @@
 	display: grid;
 	place-items: center;
 	border-radius: 10px;
-	background: color-mix(in srgb, var(--hb-apricot) 16%, var(--background-primary));
+	background: color-mix(in srgb, var(--hb-apricot) 16%, var(--wb-c-paper));
 	color: var(--hb-sienna);
 }
 .hb-stats-cell-body { min-width: 0; }
@@ -146,7 +146,7 @@
 }
 .hb-stats-cell-label { margin-top: 2px; font-size: var(--p02-hb-font-size-xs); font-weight: 600; color: var(--text-normal); }
 .hb-stats-cell-sub { margin-top: 1px; font-size: var(--p02-hb-font-size-xs); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.theme-dark .hb-stats-cell { background: linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,0) 70%), var(--background-secondary); }
+body.theme-dark .hb-stats-cell { background: linear-gradient(160deg, rgba(255,255,255,.04), rgba(255,255,255,0) 70%), var(--wb-c-surface); }
 body.theme-dark .hb-stats-cell-icon { background: color-mix(in srgb, var(--hb-apricot) 22%, transparent); color: var(--hb-apricot-soft); }
 body.theme-dark .hb-year-pill.is-active { background: var(--hb-apricot); }
 body.theme-dark .hb-stats-cell-value,

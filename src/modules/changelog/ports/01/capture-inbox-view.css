@@ -16,7 +16,7 @@
   --p01-vc-space-2: 2px;
   --p01-vc-fs-2xs: 10px;
   --p01-vc-shadow-hover: 0 4px 14px -4px rgba(0, 0, 0, 0.22);
-  --p01-vc-strata-line: color-mix(in srgb, var(--background-modifier-border) 70%, var(--p01-vc-amber) 12%);
+  --p01-vc-strata-line: color-mix(in srgb, var(--wb-c-line) 70%, var(--p01-vc-amber) 12%);
   --p01-vc-head-font: var(--wb-f-sans);
   --p01-vc-moss: #587a5f;
   --p01-vc-sediment: #a89063;
@@ -88,8 +88,8 @@
 	padding: 8px 10px;
 	/* VC-09：不再 sticky 浮在列表上，改成独立卡片头 + 可折叠（状态落 headCollapsed） */
 	position: relative;
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	margin-bottom: var(--p01-vc-space-8);
 }
@@ -101,7 +101,7 @@
 	width: 24px;
 	height: 24px;
 	padding: 0;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	background: transparent;
 	color: var(--text-muted);
@@ -136,9 +136,9 @@
 	box-sizing: border-box;
 	padding: 6px 8px;
 	font-size: 16px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	color: var(--text-normal);
 }
 .vc-capture-hint {
@@ -146,7 +146,7 @@
 	color: var(--text-muted);
 	padding: 6px 10px;
 	margin: var(--p01-vc-space-8);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	border-radius: var(--p01-vc-radius-md);
 }
 /* 一行紧凑提示（BX-16）：短句 + 「去配置 ›」，点开分流规则面板 */
@@ -184,8 +184,8 @@
 	/* 2026-11-27 分组卡容器：原先只有 margin，行直接贴在分组头下、看不出边界。
 	   加轻底 + 圆角 + 内距，形成「分组卡 → 卡内行」的层次。 */
 	margin-bottom: var(--p01-vc-space-10);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	padding: var(--p01-vc-space-6);
 }
@@ -194,7 +194,7 @@
 	color: var(--text-normal);
 	padding: 4px 8px var(--p01-vc-space-6);
 	font-weight: 700;
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--wb-c-line);
 	margin-bottom: var(--p01-vc-space-4);
 }
 /* 上下布局（BH-28）：勾选列 + 正文列；正文列内再分「名称/信息」与「操作」两段。
@@ -232,7 +232,7 @@
 	align-items: baseline;
 	gap: var(--p01-vc-space-8);
 	padding: 6px 8px 2px;
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--wb-c-line);
 	margin-bottom: 4px;
 }
 .vc-capture-section-head.is-clickable {
@@ -344,8 +344,8 @@
 	gap: var(--p01-vc-space-8);
 	flex-wrap: wrap;
 	padding: 8px 10px;
-	background: var(--background-secondary);
-	border-top: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border-top: 1px solid var(--wb-c-line);
 	z-index: 6;
 }
 .vc-capture-batch-count {
@@ -363,8 +363,8 @@
 	position: sticky;
 	top: 0;
 	z-index: 5;
-	background: var(--background-primary);
-	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border-bottom: 1px solid var(--wb-c-line);
 }
 .vc-capture-preview-row {
 	display: flex;

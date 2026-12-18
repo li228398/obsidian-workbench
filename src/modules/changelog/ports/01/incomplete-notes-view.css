@@ -106,7 +106,7 @@
 	margin-top: 6px;
 	max-height: 200px;
 	overflow-y: auto;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
 	padding: var(--p01-vc-space-4);
 }
@@ -134,7 +134,7 @@
 .vc-cache-del {
 	margin-left: auto;
 	background: transparent;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-xs);
 	cursor: pointer;
 	padding: 0 6px;
@@ -197,7 +197,7 @@
 	max-height: 220px;
 	overflow-y: auto;
 	padding: var(--p01-vc-space-4);
-	background: var(--background-primary-alt, var(--background-secondary));
+	background: var(--background-primary-alt, var(--wb-c-surface));
 	border-radius: var(--p01-vc-radius-md);
 }
 /* 未完成笔记（右侧栏视图 .vc-inc-*）：结构兜底 + 窄屏适配。
@@ -259,8 +259,8 @@
 	padding: 10px 12px;
 	margin-bottom: 10px;
 	border-radius: var(--p01-vc-radius);
-	background: color-mix(in srgb, var(--p01-vc-moss) 10%, var(--background-secondary));
-	border: 1px solid color-mix(in srgb, var(--p01-vc-moss) 30%, var(--background-modifier-border));
+	background: color-mix(in srgb, var(--p01-vc-moss) 10%, var(--wb-c-surface));
+	border: 1px solid color-mix(in srgb, var(--p01-vc-moss) 30%, var(--wb-c-line));
 	font-size: var(--p01-vc-fs-md);
 	color: var(--text-muted);
 }
@@ -296,10 +296,10 @@
 .vc-gs {
 	margin: var(--p01-vc-space-2) 0 var(--p01-vc-space-14);
 	padding: var(--p01-vc-space-12) var(--p01-vc-space-14);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-left: 3px solid var(--interactive-accent);
 	border-radius: var(--p01-vc-radius-lg);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 }
 .vc-gs-title { font-weight: 700; font-size: var(--p01-vc-fs-lg); margin-bottom: var(--p01-vc-space-8); }
 .vc-gs-row { display: flex; gap: var(--p01-vc-space-10); font-size: var(--p01-vc-fs-md); line-height: 1.65; margin: var(--p01-vc-space-4) 0; }
@@ -327,7 +327,7 @@
 	margin: 22px 0 6px;
 	padding: 8px 12px;
 	border-radius: var(--radius-m, 10px);
-	background: color-mix(in srgb, var(--background-secondary) 60%, transparent);
+	background: color-mix(in srgb, var(--wb-c-surface) 60%, transparent);
 	border-left: 3px solid var(--p01-vc-amber);
 	color: var(--text-normal);
 }
@@ -345,8 +345,8 @@
 	padding: var(--p01-vc-space-4);
 	margin: 0 0 16px;
 	border-radius: var(--radius-m, 10px);
-	background: color-mix(in srgb, var(--background-secondary) 45%, transparent);
-	border: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+	background: color-mix(in srgb, var(--wb-c-surface) 45%, transparent);
+	border: 1px solid color-mix(in srgb, var(--wb-c-line) 60%, transparent);
 	position: sticky;
 	top: 0;
 	z-index: 5;
@@ -371,7 +371,7 @@
 .vc-set-tab.is-active {
 	color: var(--text-normal);
 	font-weight: 600;
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 	border-color: color-mix(in srgb, var(--p01-vc-moss) 55%, transparent);
 	box-shadow: var(--p01-vc-shadow-1);
 }
@@ -419,9 +419,9 @@
 	gap: var(--p01-vc-space-sm);
 	margin: 0 0 10px;
 	padding: 4px 10px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--radius-s, 8px);
-	background: var(--background-primary);
+	background: var(--wb-c-paper);
 }
 .vc-set-search-icon {
 	display: inline-flex;
@@ -495,8 +495,8 @@
 	font-size: var(--p01-vc-fs-lg);
 	padding: 6px 8px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-surface);
 	color: var(--text-normal);
 }
 .vc-excl-chips {
@@ -518,9 +518,9 @@
 	.vc-subsection {
 	margin-top: 14px;
 	padding: 12px 14px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	border-radius: var(--radius-s, 8px);
-	background: var(--background-secondary);
+	background: var(--wb-c-surface);
 	}
 .vc-subsection-title { margin: 0 0 6px; font-size: var(--p01-vc-fs-xl); font-weight: 600; color: var(--text-normal); }
 .vc-setting-desc { margin: 0 0 10px; font-size: var(--p01-vc-fs-lg); line-height: 1.6; color: var(--text-muted); }
@@ -531,7 +531,7 @@
 .vc-comp-scopes {
 	display: flex; flex-direction: column; gap: var(--p01-vc-space-2);
 	padding: 8px 10px; margin: 6px 0 10px; border-radius: var(--p01-vc-radius);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-comp-scope { display: flex; align-items: flex-start; gap: var(--p01-vc-space-8); padding: 4px 2px; }
 .vc-comp-scope input[type="checkbox"] { margin-top: 2px; }
@@ -542,8 +542,8 @@
 .vc-comp-tip {
 	font-size: var(--p01-vc-fs-md); color: var(--text-faint); line-height: 1.6;
 	margin: 4px 0 8px; padding: 6px 8px; border-radius: var(--p01-vc-radius-md);
-	background: var(--background-secondary);
-	border: 1px dashed var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px dashed var(--wb-c-line);
 }
 /* ---------- 未完成笔记 · 自定义分组（note-group-modal）----------
    原先是 17 处 element.style.cssText + 4 处 .style.x = 内联（L3 批次 2，2026-10-05）。
@@ -565,8 +565,8 @@
 	padding: 1px 8px;
 	border-radius: var(--p01-vc-radius-pill);
 	cursor: pointer;
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 }
 .vc-ng .vc-ng-chip {
 	display: inline-flex;
@@ -622,8 +622,8 @@
 	margin-bottom: var(--p01-vc-space-6);
 	padding: 8px 10px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
+	border: 1px solid var(--wb-c-line);
+	background: var(--wb-c-surface);
 	cursor: pointer;
 	font-size: var(--p01-vc-fs-lg);
 }
@@ -633,7 +633,7 @@
 	margin-top: var(--p01-vc-space-10);
 	padding: 8px 10px;
 	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	background: transparent;
 	color: var(--text-muted);
 	cursor: pointer;
@@ -659,8 +659,8 @@
 	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
 	margin-bottom: var(--p01-vc-space-6);
 	border-radius: var(--p01-vc-radius);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
 }
 /* 色条：宽度/圆角/不收缩走类；background 是运行时分组色，保留内联 */
 .vc-ng .vc-ng-stripe {
@@ -692,7 +692,7 @@
 	padding: 2px 8px;
 	border-radius: var(--p01-vc-radius-md);
 	cursor: pointer;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--wb-c-line);
 	background: transparent;
 	color: var(--text-muted);
 }
@@ -704,7 +704,7 @@
 	cursor: pointer;
 	font-size: var(--p01-vc-fs-lg);
 	font-weight: 600;
-	border: 1px dashed var(--background-modifier-border);
+	border: 1px dashed var(--wb-c-line);
 	background: transparent;
 	color: var(--text-normal);
 }
@@ -717,7 +717,7 @@
 .vc-extra-del { flex: 0 0 auto; }
 /* 卡片体内第二段（未完成笔记的筛选工具条）：与指标胶囊行隔一条细虚线 */
 .vc-inc-tb {
-	border-top: 1px dashed var(--background-modifier-border);
+	border-top: 1px dashed var(--wb-c-line);
 }
 @media (max-width: 640px) {
 .vc-inc-cards {

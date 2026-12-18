@@ -13,7 +13,7 @@ body.is-mobile .hdd-browser-scroll {
 
 body.theme-dark {
     /* 材质四层·暗色：阴影在暗底本来就弱，主要靠描边亮度抬层 */
-    --hd-surface: color-mix(in srgb, var(--background-primary) 84%, #ffffff);
+    --hd-surface: color-mix(in srgb, var(--wb-c-paper) 84%, #ffffff);
     --hd-elev-line: 1px solid color-mix(in srgb, #ffffff 12%, transparent);
     --hd-elev-1: 0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 20px -14px rgba(0, 0, 0, 0.60);
     --hd-elev-2: 0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70);

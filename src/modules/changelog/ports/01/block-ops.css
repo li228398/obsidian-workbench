@@ -87,7 +87,7 @@
 	/* 2026-11-24 用户实测：12% 透明主题色叠在暗色背景上几乎看不见。
 	   改为「Obsidian 表面色打底 + 16% 主题色」——亮暗主题都形成可见填充，颜色仍由 --vc-amber 驱动。
 	   同时给一条 2px 左细线（参考图是「填充 + 细左边框」），不依赖竖条开关就有轮廓。 */
-	background-color: color-mix(in srgb, var(--vc-amber) 16%, var(--background-primary));
+	background-color: color-mix(in srgb, var(--vc-amber) 16%, var(--wb-c-paper));
 	box-shadow: inset 2px 0 var(--vc-amber);
 }
 
@@ -523,8 +523,8 @@ body.vc-bmenu-open .cm-scroller {
 	gap: var(--vc-space-10);
 	max-width: min(560px, calc(100vw - 24px));
 	padding: var(--vc-space-10) var(--vc-space-12);
-	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	background: var(--wb-c-paper);
+	border: 1px solid var(--wb-c-line);
 	border-inline-start: 3px solid var(--vc-amber);
 	border-radius: var(--vc-radius-md);
 	box-shadow: var(--vc-shadow-3);
@@ -552,7 +552,7 @@ body.vc-bmenu-open .cm-scroller {
 	height: auto;
 	min-height: 28px;
 	padding: var(--vc-space-4) var(--vc-space-12);
-	border: 1px solid color-mix(in srgb, var(--vc-amber) 50%, var(--background-modifier-border));
+	border: 1px solid color-mix(in srgb, var(--vc-amber) 50%, var(--wb-c-line));
 	border-radius: var(--vc-radius-md);
 	background: none;
 	color: var(--text-normal);
