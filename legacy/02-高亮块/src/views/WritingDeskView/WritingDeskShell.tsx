@@ -60,8 +60,8 @@ export function WritingDeskShell({
     }
   }, [app])
 
-  const openNote = useCallback((path: string) => {
-    void plugin.openFileAtLine(path, 1)
+  const openNote = useCallback((path: string, line?: number) => {
+    void plugin.openFileAtLine(path, line ?? 1)
   }, [plugin])
 
   return (

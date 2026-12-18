@@ -6,6 +6,7 @@ import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import { compareSnapshots } from './classify'
 import { scanOrganizeScope, ORGANIZE_ROOTS, type ScanProgress } from './scanner'
 import { loadOrganizeLedger, saveOrganizeLedger } from './store'
+import { OutlineCollectWorkbench } from '../outline-collect/OutlineCollectWorkbench'
 import {
   ORGANIZE_KIND_META,
   emptyLedger,
@@ -21,10 +22,10 @@ interface OrganizeModeProps {
   plugin: IHighlightBlocksPlugin
   surface: 'main' | 'rail'
   onOpenMain: () => void
-  onOpenNote: (path: string) => void
+  onOpenNote: (path: string, line?: number) => void
 }
 
-const REORG_KINDS: OrganizeEventKind[] = ['move', 'split', 'merge', 'composite', 'suspect', 'out']
+const REORG_KINDS: OrganizeEventKind[] = ['collect', 'move', 'split', 'merge', 'composite', 'suspect', 'out']
 const CONTENT_KINDS: OrganizeEventKind[] = ['content', 'add', 'delete']
 
 function fmtTime(iso: string): string {
@@ -50,6 +51,8 @@ function eventMeta(e: OrganizeEvent): string {
   switch (e.kind) {
     case 'move':
       return e.renamed ? '改名/移动 · 正文无变化' : '移动 · 正文无变化'
+    case 'collect':
+      return '大纲归集'
     case 'split':
       return `1 → ${e.to.length} 篇`
     case 'merge':
@@ -178,6 +181,7 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [subview, setSubview] = useState<'records' | 'collect'>('records')
   const mountedRef = useRef(true)
   const scanningRef = useRef(false)
 
@@ -186,9 +190,18 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
     void loadOrganizeLedger(plugin).then((l) => {
       if (!mountedRef.current) return
       setLedger(l)
-      if (l.batches.length > 0) setSelectedBatchId(l.batches[0].id)
+      if (l.batches.length > 0) setSelectedBatchId((prev) => prev ?? l.batches[0].id)
     })
     return () => { mountedRef.current = false }
+  }, [plugin])
+
+  // 从大纲收集返回时刷新台账（收集可能新增了批次 / 刷新了快照）
+  const reloadLedger = useCallback(() => {
+    void loadOrganizeLedger(plugin).then((l) => {
+      if (!mountedRef.current) return
+      setLedger(l)
+      setSelectedBatchId((prev) => (prev && l.batches.some((b) => b.id === prev)) ? prev : (l.batches[0]?.id ?? null))
+    })
   }, [plugin])
 
   const runScan = useCallback(async () => {
@@ -273,6 +286,19 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
   const scanningText = progress && progress.total > 0
     ? `正在扫描 ${progress.done}/${progress.total}`
     : '正在扫描…'
+
+  if (subview === 'collect') {
+    return (
+      <div className="wb-wd-oc-host" data-surface={surface}>
+        <OutlineCollectWorkbench
+          app={app}
+          plugin={plugin}
+          onBack={() => { setSubview('records'); reloadLedger() }}
+          onLedgerChanged={reloadLedger}
+        />
+      </div>
+    )
+  }
 
   if (ledger === null) {
     return (
@@ -359,12 +385,18 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
           )}
           {message && <span className="wb-wd-org-msg">{message}</span>}
         </div>
-        {hasBaseline && (
-          <button type="button" className="wb-wd-btn" onClick={() => void runScan()} disabled={scanning}>
-            <UiIcon name="refresh-cw" size={14} />
-            <span>{scanning ? '扫描中…' : '立即刷新'}</span>
+        <div className="wb-wd-org-bar-actions">
+          <button type="button" className="wb-wd-btn" onClick={() => setSubview('collect')} title="从 C 未完成笔记里按大纲挑段落，批量归集到 D 收集册">
+            <UiIcon name="clipboard-list" size={14} />
+            <span>大纲收集</span>
           </button>
-        )}
+          {hasBaseline && (
+            <button type="button" className="wb-wd-btn" onClick={() => void runScan()} disabled={scanning}>
+              <UiIcon name="refresh-cw" size={14} />
+              <span>{scanning ? '扫描中…' : '立即刷新'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {scanning && progress && progress.total > 0 && (

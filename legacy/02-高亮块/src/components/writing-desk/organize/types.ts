@@ -28,6 +28,7 @@ export type OrganizeEventKind =
   | 'delete'
   | 'out'
   | 'suspect'
+  | 'collect'
 
 export interface OrganizeEvent {
   id: string
@@ -85,6 +86,7 @@ export const ORGANIZE_KIND_META: Record<OrganizeEventKind, OrganizeEventKindMeta
   delete: { label: '删除', icon: 'trash-2', tone: 'change' },
   out: { label: '移出整理区', icon: 'folder', tone: 'warn' },
   suspect: { label: '疑似重组', icon: 'alert-triangle', tone: 'warn' },
+  collect: { label: '大纲归集', icon: 'clipboard-list', tone: 'reorg' },
 }
 
 export const EMPTY_COUNTS: OrganizeCounts = {

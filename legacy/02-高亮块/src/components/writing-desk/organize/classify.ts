@@ -140,7 +140,7 @@ function fileNameOf(path: string): string {
 }
 
 function isReorgKind(kind: OrganizeEvent['kind']): boolean {
-  return kind === 'move' || kind === 'split' || kind === 'merge' || kind === 'composite'
+  return kind === 'move' || kind === 'split' || kind === 'merge' || kind === 'composite' || kind === 'collect'
 }
 
 export interface CompareOptions {
@@ -396,8 +396,8 @@ export function compareSnapshots(prev: Snapshot, curr: Snapshot, opts: CompareOp
 
   // 排序：重组优先，其次内容变动、新增/删除，便于阅读
   const order: Record<OrganizeEvent['kind'], number> = {
-    move: 0, split: 1, merge: 2, composite: 3, suspect: 4,
-    content: 5, add: 6, delete: 7, out: 8,
+    move: 0, split: 1, merge: 2, composite: 3, suspect: 4, collect: 5,
+    content: 6, add: 7, delete: 8, out: 9,
   }
   events.sort((a, b) => order[a.kind] - order[b.kind] || (a.to[0] ?? a.from[0] ?? '').localeCompare(b.to[0] ?? b.from[0] ?? ''))
   const id = `b-${now}`
