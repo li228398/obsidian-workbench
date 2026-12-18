@@ -20,7 +20,6 @@ import { FilterPanel } from '../../components/FilterPanel'
 import { TagFilter, buildTagTree, TagFilterTag } from '../../components/TagFilter'
 import { safeTheme } from '../../core/schemaGuards'
 import { hasUserTitle } from '../../core/blockTitle'
-import { openCardMenu } from '../../components/CardMoreMenu'
 import { MemoriaTimelineCard } from './MemoriaTimelineCard'
 import type { MemoriaNote } from '../../services/memoriaStore'
 import {
@@ -85,8 +84,7 @@ export const FlomoView = memo(function FlomoView({
   focusedBlockId,
   onInspiration,
   onRoam,
-  onQuickNote,
-  onDailyReviewPrompt,
+    onDailyReviewPrompt,
   dailyReviewCount = 3,
   showRelativeTime = true,
   defaultSort = 'createdAt'
@@ -673,109 +671,42 @@ export const FlomoView = memo(function FlomoView({
         />
       )}
 
-            {/* 模式切换（移动端已合并至顶部导航栏的切换按钮，此处仅桌面端显示） */}
-      {!isMobile && (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px', backgroundColor: 'var(--background-secondary)', borderRadius: '8px', marginBottom: '12px' }}>
-        <button onClick={() => setFlowMode('timeline')} style={{ padding: '8px 16px', border: 'none', borderRadius: '6px', backgroundColor: flowMode === 'timeline' ? 'var(--hb-apricot, #C9783C)' : 'transparent', color: flowMode === 'timeline' ? '#fff' : 'var(--text-normal)', fontSize: '13px', fontWeight: flowMode === 'timeline' ? 600 : 400, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}>
-          <UiIcon name="clock" size={14} />时间流
-        </button>
-        <button onClick={() => setFlowMode('dynamic')} style={{ padding: '8px 16px', border: 'none', borderRadius: '6px', backgroundColor: flowMode === 'dynamic' ? 'var(--hb-apricot, #C9783C)' : 'transparent', color: flowMode === 'dynamic' ? '#fff' : 'var(--text-normal)', fontSize: '13px', fontWeight: flowMode === 'dynamic' ? 600 : 400, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}>
-          <UiIcon name="activity" size={14} />动态流
-        </button>
-      </div>
-      )}
-      </div>
+            </div>
 
-      {/* 模式切换已用图标+当前态表达，不再堆一段小字说明 */}
-
-      {/* F2：随机漫步入口 */}
-      {onInspiration && (
-        <button
-          onClick={onInspiration}
-          style={{ width: '100%', marginBottom: '12px', padding: '10px', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', backgroundColor: 'var(--background-primary)', color: 'var(--text-normal)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-        >
-          <UiIcon name="shuffle" size={14} /> 随机漫步
-        </button>
-      )}
-
-      {/* 随机漫游入口 */}
-      {blocks.length > 0 && (
-        <button
-          onClick={() => onRoam?.(blocks)}
-          style={{ width: '100%', marginBottom: '12px', padding: '10px', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', backgroundColor: 'var(--background-primary)', color: 'var(--text-normal)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-        >
-          <UiIcon name="compass" size={14} /> 随机漫游
-        </button>
-      )}
-
-      {/* 就地记闪念：发现灵感立刻写下，打通发现→记录闭环（X2） */}
-      {onQuickNote && (
-        <button
-          onClick={onQuickNote}
-          style={{ width: '100%', marginBottom: '12px', padding: '10px', border: '1px solid var(--interactive-accent)', borderRadius: '8px', backgroundColor: 'var(--interactive-accent)', color: 'var(--text-on-accent)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-        >
-          <UiIcon name="pencil" size={14} /> 记一条闪念
-        </button>
-      )}
-
-      {/* HZ-17：① 切流给一颗**带文字**的常显按钮（原来只有顶栏一个 ⏱️ 图标，点错旁边 ⚙️ 就"变成别的界面"）；
-          ② 5 颗排序胶囊收成一颗「⇅ 排序：当前项」+ 菜单（原来 5 颗各自看像 5 个功能）。 */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-        <button
-          onClick={() => setFlowMode(flowMode === 'timeline' ? 'dynamic' : 'timeline')}
-          style={{
-            padding: '7px 12px', border: '1px solid var(--background-modifier-border)', borderRadius: '8px',
-            backgroundColor: flowMode === 'dynamic' ? 'var(--interactive-accent)' : 'var(--background-secondary)',
-            color: flowMode === 'dynamic' ? 'var(--text-on-accent)' : 'var(--text-normal)',
-            fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', minHeight: '34px'
-          }}
-          title="切换时间流（按时间排）与动态流（按关注度推荐）"
-        >
-          <UiIcon name={flowMode === 'timeline' ? 'clock' : 'activity'} size={14} />
-          {flowMode === 'timeline' ? '时间流' : '动态流'}
-          <UiIcon name="arrow-left-right" size={13} />
-        </button>
-        <button
-          onClick={(e) => {
-            if (flowMode === 'dynamic') return
-            const sorts = [
-              { key: 'createdAt' as const, label: '创建时间' },
-              { key: 'updatedAt' as const, label: '更新时间' },
-              { key: 'copiedCount' as const, label: '复制次数' },
-              { key: 'wordCount' as const, label: '字数' },
-              { key: 'themeGroup' as const, label: '主题分组' },
-            ]
-            openCardMenu([
-              ...sorts.map(s => ({
-                title: (sortBy === s.key ? '✓ ' : '') + '按' + s.label,
-                onClick: () => { setSortBy(s.key as any); setSortOrder('desc') },
-              })),
-              {
-                title: sortOrder === 'desc' ? '改为升序' : '改为降序',
-                separatorBefore: true,
-                onClick: () => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc'),
-              },
-            ], { anchorEl: e.currentTarget as HTMLElement })
-          }}
+      <div className="hb-flomo-controls">
+        <div className="hb-flomo-source-seg" role="tablist" aria-label="内容流">
+          <button type="button" role="tab" aria-selected={flowMode === 'timeline'} className="hb-flomo-source-btn" data-active={flowMode === 'timeline' ? 'true' : 'false'} onClick={() => setFlowMode('timeline')}>时间流</button>
+          <button type="button" role="tab" aria-selected={flowMode === 'dynamic'} className="hb-flomo-source-btn" data-active={flowMode === 'dynamic' ? 'true' : 'false'} onClick={() => setFlowMode('dynamic')}>动态流</button>
+        </div>
+        <select
+          className="hb-flomo-control-select"
+          aria-label="排序方式"
+          value={sortBy}
           disabled={flowMode === 'dynamic'}
-          style={{
-            padding: '7px 12px', border: '1px solid var(--background-modifier-border)', borderRadius: '8px',
-            backgroundColor: 'var(--background-secondary)', color: 'var(--text-normal)',
-            fontSize: '13px', cursor: flowMode === 'dynamic' ? 'default' : 'pointer',
-            display: 'flex', alignItems: 'center', gap: '4px', minHeight: '34px',
-            opacity: flowMode === 'dynamic' ? 0.5 : 1
-          }}
-          title={flowMode === 'dynamic' ? '动态流按关注度排序，切回时间流后可自选排序' : '排序方式与升降序'}
+          onChange={(e) => setSortBy(e.target.value as any)}
         >
-          <UiIcon name="arrow-up-down" size={13} />
-          {({ createdAt: '创建时间', updatedAt: '更新时间', copiedCount: '复制次数', wordCount: '字数', themeGroup: '主题分组' } as Record<string, string>)[sortBy as string] || '创建时间'}
-          <UiIcon name={sortOrder === 'desc' ? 'arrow-down' : 'arrow-up'} size={12} />
+          <option value="createdAt">创建时间</option>
+          <option value="updatedAt">更新时间</option>
+          <option value="copiedCount">复制次数</option>
+          <option value="wordCount">字数</option>
+          <option value="themeGroup">主题分组</option>
+        </select>
+        <button type="button" className="hb-flomo-control-btn" aria-label={sortOrder === 'desc' ? '改为升序' : '改为降序'} disabled={flowMode === 'dynamic'} onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}>
+          <UiIcon name={sortOrder === 'desc' ? 'arrow-down' : 'arrow-up'} size={14} />
         </button>
+        {blocks.length > 0 && onRoam && (
+          <button type="button" className="hb-flomo-control-btn" onClick={() => onRoam(blocks)}>
+            <UiIcon name="compass" size={14} />随机漫游
+          </button>
+        )}
+        {blocks.length > 0 && onInspiration && (
+          <button type="button" className="hb-flomo-control-btn" onClick={onInspiration}>
+            <UiIcon name="shuffle" size={14} />随机漫步
+          </button>
+        )}
       </div>
 
-
-
-{flowMode === 'dynamic' && (() => {
+      {flowMode === 'dynamic' && (() => {
     const topTags = [...interestHistory].sort((a, b) => b.weight - a.weight).slice(0, 3)
     if (topTags.length === 0) return null
     return (
@@ -985,44 +916,42 @@ export const FlomoView = memo(function FlomoView({
             />
           )}
 
-          {/* 模式切换 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px', backgroundColor: 'var(--background-secondary)', borderRadius: '8px' }}>
-            <button onClick={() => setFlowMode('timeline')} style={{ padding: '6px 14px', border: 'none', borderRadius: '6px', backgroundColor: flowMode === 'timeline' ? 'var(--hb-apricot, #C9783C)' : 'transparent', color: flowMode === 'timeline' ? '#fff' : 'var(--text-normal)', fontSize: '12px', fontWeight: flowMode === 'timeline' ? 600 : 400, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}><UiIcon name="clock" size={13} />时间流</button>
-            <button onClick={() => setFlowMode('dynamic')} style={{ padding: '6px 14px', border: 'none', borderRadius: '6px', backgroundColor: flowMode === 'dynamic' ? 'var(--hb-apricot, #C9783C)' : 'transparent', color: flowMode === 'dynamic' ? '#fff' : 'var(--text-normal)', fontSize: '12px', fontWeight: flowMode === 'dynamic' ? 600 : 400, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s ease' }}><UiIcon name="activity" size={13} />动态流</button>
-          </div>
-
-          {/* 模式说明已收起为一行状态，不再占一块小字面板 */}
-
-          {/* 随机漫游入口 */}
-          {blocks.length > 0 && (
-            <button
-              onClick={() => onRoam?.(blocks)}
-              style={{ width: '100%', marginBottom: '12px', padding: '10px', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', backgroundColor: 'var(--background-primary)', color: 'var(--text-normal)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-            >
-              <UiIcon name="compass" size={14} /> 随机漫游
-            </button>
-          )}
-
-          {/* 就地记闪念（移动端）：发现灵感立刻写下（X2） */}
-          {onQuickNote && (
-            <button
-              onClick={onQuickNote}
-              style={{ width: '100%', marginBottom: '12px', padding: '10px', border: '1px solid var(--interactive-accent)', borderRadius: '8px', backgroundColor: 'var(--interactive-accent)', color: 'var(--text-on-accent)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-            >
-              <UiIcon name="pencil" size={14} /> 记一条闪念
-            </button>
-          )}
-
-          {/* 排序选项 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>排序:</span>
-            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-              {[{ key: 'createdAt', label: '创建时间', icon: 'calendar-days' }, { key: 'updatedAt', label: '更新时间', icon: 'refresh-cw' }, { key: 'copiedCount', label: '复制次数', icon: 'clipboard-list' }, { key: 'wordCount', label: '字数', icon: 'pencil' }, { key: 'themeGroup', label: '主题分组', icon: 'folder' }].map(item => (
-                <button key={item.key} onClick={() => { if (sortBy === item.key) { setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc') } else { setSortBy(item.key as any); setSortOrder('desc') } }} style={{ padding: '6px 10px', border: '1px solid var(--background-modifier-border)', borderRadius: '8px', backgroundColor: flowMode === 'timeline' && sortBy === item.key ? 'var(--color-accent)' : 'var(--background-secondary)', color: flowMode === 'timeline' && sortBy === item.key ? 'white' : 'var(--text-normal)', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.2s ease', opacity: flowMode === 'dynamic' ? 0.5 : 1 }} disabled={flowMode === 'dynamic'}>
-                  <UiIcon name={item.icon} size={12} />{item.label}{flowMode === 'timeline' && sortBy === item.key && <UiIcon name={sortOrder === 'desc' ? 'arrow-down' : 'arrow-up'} size={11} />}
-                </button>
-              ))}
+          {/* 一行工具：模式 / 排序方向 / 漫游（原先竖排两块重复模式切换 + 两排通栏按钮） */}
+          <div className="hb-flomo-controls">
+            <div className="hb-flomo-source-seg" role="tablist" aria-label="内容流">
+              <button type="button" role="tab" aria-selected={flowMode === 'timeline'} className="hb-flomo-source-btn" data-active={flowMode === 'timeline' ? 'true' : 'false'} onClick={() => setFlowMode('timeline')}>时间流</button>
+              <button type="button" role="tab" aria-selected={flowMode === 'dynamic'} className="hb-flomo-source-btn" data-active={flowMode === 'dynamic' ? 'true' : 'false'} onClick={() => setFlowMode('dynamic')}>动态流</button>
             </div>
+            <select
+              className="hb-flomo-control-select"
+              aria-label="排序方式"
+              value={sortBy}
+              disabled={flowMode === 'dynamic'}
+              onChange={(e) => setSortBy(e.target.value as any)}
+            >
+              <option value="createdAt">创建时间</option>
+              <option value="updatedAt">更新时间</option>
+              <option value="copiedCount">复制次数</option>
+              <option value="wordCount">字数</option>
+              <option value="themeGroup">主题分组</option>
+            </select>
+            <button
+              type="button"
+              className="hb-flomo-control-btn"
+              aria-label={sortOrder === 'desc' ? '改为升序' : '改为降序'}
+              disabled={flowMode === 'dynamic'}
+              onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
+            ><UiIcon name={sortOrder === 'desc' ? 'arrow-down' : 'arrow-up'} size={14} /></button>
+            {blocks.length > 0 && onRoam && (
+              <button type="button" className="hb-flomo-control-btn" onClick={() => onRoam(blocks)}>
+                <UiIcon name="compass" size={14} />随机漫游
+              </button>
+            )}
+            {blocks.length > 0 && onInspiration && (
+              <button type="button" className="hb-flomo-control-btn" onClick={onInspiration}>
+                <UiIcon name="shuffle" size={14} />随机漫步
+              </button>
+            )}
           </div>
         </div>
 

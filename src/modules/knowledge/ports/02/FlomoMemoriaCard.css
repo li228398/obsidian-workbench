@@ -157,3 +157,52 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* 顶部工具行：模式切换 + 排序 + 漫游，一行排开，不再竖排一摞通栏按钮 */
+.hb-flomo-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.hb-flomo-controls .hb-flomo-source-seg {
+  margin-bottom: 0;
+}
+
+.hb-flomo-control-select {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hb-flomo-control-select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hb-flomo-control-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hb-flomo-control-btn:hover,
+.hb-flomo-control-btn:focus-visible {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
