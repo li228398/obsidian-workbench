@@ -457,12 +457,37 @@ export default class WorkbenchPlugin extends Plugin {
     this.registerEvent(
       (this.app.workspace as unknown as { on: (name: string, cb: (menu: any, file?: unknown) => void) => unknown }).on(
         "file-menu",
-        (menu: { addItem?: (cb: (item: { setTitle(t: string): unknown; setIcon(i: string): unknown; onClick(fn: () => void): unknown }) => unknown) => unknown }) => {
+        (
+          menu: { addItem?: (cb: (item: { setTitle(t: string): unknown; setIcon(i: string): unknown; onClick(fn: () => void): unknown }) => unknown) => unknown },
+          file?: unknown,
+        ) => {
           menu?.addItem?.((item) => {
             item.setTitle("工作台：功能菜单");
             item.setIcon("layout-grid");
             item.onClick(() => this.openFunctionMenu());
           });
+          if (!(file instanceof TFile) || file.extension !== "md") return;
+          menu?.addItem?.((item) => {
+            item.setTitle("编辑笔记属性（阅读状态 / 评分 / 进度）");
+            item.setIcon("pencil");
+            item.onClick(() => {
+              void import("./modules/changelog/ports/01/ui/note-properties-modal.ts")
+                .then(({ NotePropertiesModal }) => new NotePropertiesModal(this.app, file).open())
+                .catch((e: unknown) => new Notice(`打开属性面板失败：${String(e)}`));
+            });
+          });
+          for (const status of ["在读", "已读"] as const) {
+            menu?.addItem?.((item) => {
+              item.setTitle(`标记为${status}`);
+              item.setIcon(status === "在读" ? "book-open" : "check-check");
+              item.onClick(() => {
+                void import("./modules/changelog/ports/01/reading-status.ts")
+                  .then(({ setReadingStatus }) => setReadingStatus(this.app, file, status, { notifyOnFail: false }))
+                  .then(() => new Notice(`已标记为「${status}」`))
+                  .catch((e: unknown) => new Notice(`标记失败：${String(e)}`));
+              });
+            });
+          }
         },
       ) as never,
     );
@@ -487,6 +512,11 @@ export default class WorkbenchPlugin extends Plugin {
             item.setTitle("大纲：删除目录");
             item.setIcon("list-x");
             item.onClick(() => run("remove-outline-toc"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("大纲：插入阅读路标");
+            item.setIcon("flag");
+            item.onClick(() => run("insert-reading-waypoint"));
           });
           menu?.addItem?.((item) => {
             item.setTitle("大纲：收藏 / 取消收藏当前标题");
