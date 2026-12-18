@@ -27,6 +27,7 @@ import {
   removeIdea,
   reorderProjectChapters,
   scanProjectDuplicates,
+  searchVaultNotes,
   updateChapterMeta,
   updateOutlineField,
   updateProjectGoal,
@@ -34,6 +35,7 @@ import {
 } from './service'
 import { loadLongformState, saveLongformState } from './store'
 import type { DupReport } from './dup-check'
+import { daysSinceStamp } from './model'
 
 const PROJECT_STATUSES = ['起草', '修订', '搁置', '完成']
 const CHAPTER_STATUS_LIST: ChapterStatus[] = ['待写', '草稿', '修订', '定稿']
@@ -130,10 +132,19 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   const [dupBusy, setDupBusy] = useState(false)
   const [dupReport, setDupReport] = useState<DupReport | null>(null)
 
+  // 搁置复活卡：只在本会话收起，不落盘 —— 用户下次进来还想再被问一次。
+  const [reviveDismissed, setReviveDismissed] = useState(false)
+
+  // 从全库找资料（只读引用，不复制内容）
+  const [refOpen, setRefOpen] = useState(false)
+  const [refQuery, setRefQuery] = useState('')
+
   const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
   const activeFolderRef = useRef('')
   const selectedIndexRef = useRef(0)
   activeFolderRef.current = activeFolder
+  // 换作品时复活卡重新出现：上一部作品的「继续搁置」不该顺延到下一部。
+  useEffect(() => { setReviveDismissed(false) }, [activeFolder])
   selectedIndexRef.current = selectedIndex
 
   // 容器宽度分档
@@ -370,6 +381,14 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
     })
   }, [activeFolder, selectedIndex, app, run, reloadProject])
 
+  /** 复活：把状态拨回「起草」并直接打开上次停的地方，一步都不多问。 */
+  const reviveProject = useCallback(async () => {
+    if (!project) return
+    setReviveDismissed(true)
+    await changeProjectStatus('起草')
+    continueWriting()
+  }, [project, changeProjectStatus, continueWriting])
+
   const saveProjectGoal = useCallback(async (value: string) => {
     if (!activeFolder || !project) return
     const raw = value.trim()
@@ -543,6 +562,21 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   const ideasUndone = useMemo(() => (project?.ideas ?? []).filter((i) => !i.done), [project])
   const ideasDone = useMemo(() => (project?.ideas ?? []).filter((i) => i.done), [project])
   const chapterOptions = project?.chapters ?? []
+
+  /**
+   * 搁置了几天。用 frontmatter 的「更新」当锚点：改状态为搁置时会 touch 一次，
+   * 所以这个戳就是"最后一次动它"的日子，不需要另建"搁置时间"字段（少一处会写坏的数据）。
+   */
+  const shelvedDays = useMemo(() => {
+    if (!project || project.parsed.frontmatter.status !== '搁置') return null
+    return daysSinceStamp(project.parsed.frontmatter.updated)
+  }, [project])
+
+  /** 全库找资料：只在面板打开且有关键词时算，关掉就零开销。 */
+  const refHits = useMemo(() => {
+    if (!refOpen || refQuery.trim().length === 0) return []
+    return searchVaultNotes(app, refQuery, { limit: 20, excludeUnder: project?.folderPath })
+  }, [refOpen, refQuery, app, project])
   const editable = !!selectedChapter && selectedChapter.valid && selectedChapter.fileExists
   const selectedTarget = selectedChapter?.targetWords ?? null
   const progressGoalValue = project?.parsed.frontmatter.targetWords != null ? String(project.parsed.frontmatter.targetWords) : ''
@@ -934,6 +968,28 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
             </div>
           </header>
 
+          {shelvedDays != null && !reviveDismissed && (
+            <div className="wb-wd-lf-revive" data-stale={shelvedDays >= 14 ? 'long' : 'short'}>
+              <UiIcon name="sprout" size={16} />
+              <div className="wb-wd-lf-revive-main">
+                <div className="wb-wd-lf-revive-title">
+                  《{project.name}》已搁置 <span className="wb-num">{shelvedDays}</span> 天
+                </div>
+                <div className="wb-wd-lf-revive-sub">
+                  {selectedChapter ? `上次停在《${selectedChapter.displayTitle}》` : '还没选章节'}
+                  {nextStepSummary ? ` · ${nextStepSummary}` : ''}
+                </div>
+              </div>
+              <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void reviveProject()}>
+                <span>复活，接着写</span>
+                <UiIcon name="arrow-up-right" size={14} />
+              </button>
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => setReviveDismissed(true)}>
+                继续搁置
+              </button>
+            </div>
+          )}
+
           {message && (
             <div className="wb-wd-lf-banner" data-tone="ok">
               <UiIcon name="check-circle-2" size={14} />
@@ -1266,7 +1322,56 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                 <div className="wb-wd-lf-pane-head">
                   <span><UiIcon name="folder-open" size={14} /> 支撑文档</span>
                   <span className="wb-wd-lf-pane-meta">{project.supportDocs.length}</span>
+                  <button
+                    type="button"
+                    className="wb-wd-btn wb-wd-btn--icon"
+                    onClick={() => { setRefOpen((v) => !v); if (refOpen) setRefQuery('') }}
+                    aria-expanded={refOpen}
+                    title="从全库找资料（只读引用，不复制内容）"
+                    aria-label="从全库找资料"
+                  >
+                    <UiIcon name={refOpen ? 'x' : 'search'} size={14} />
+                  </button>
                 </div>
+                {refOpen && (
+                  <div className="wb-wd-lf-ref">
+                    <input
+                      className="wb-wd-lf-ref-input"
+                      value={refQuery}
+                      onChange={(e) => setRefQuery(e.target.value)}
+                      placeholder="搜笔记名或标题，回车不跳转"
+                      aria-label="搜索全库笔记"
+                      autoFocus
+                    />
+                    {refQuery.trim() && (
+                      refHits.length === 0 ? (
+                        <div className="wb-wd-lf-ref-empty">没有匹配的笔记名或标题</div>
+                      ) : (
+                        <ul className="wb-wd-lf-ref-list">
+                          {refHits.map((hit) => (
+                            <li key={`${hit.path}#${hit.heading ?? ''}`} className="wb-wd-lf-ref-item">
+                              <button type="button" className="wb-wd-lf-ref-main" onClick={() => onOpenFile(hit.path, 1)} title={`打开 ${hit.path}`}>
+                                <UiIcon name={hit.reason === 'file' ? 'file-text' : 'list'} size={13} />
+                                <span className="wb-wd-lf-ref-title">{hit.title}</span>
+                                <span className="wb-wd-lf-ref-sub">{hit.heading ?? hit.folder}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="wb-wd-btn wb-wd-btn--icon"
+                                title={hit.heading ? `引用《${hit.title}》的「${hit.heading}」到当前章` : `引用《${hit.title}》到当前章`}
+                                aria-label="引用到当前章"
+                                disabled={!editable || busy}
+                                onClick={() => void insertSupport(hit.heading ? `${hit.title}#${hit.heading}` : hit.title)}
+                              >
+                                <UiIcon name="plus" size={14} />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )
+                    )}
+                  </div>
+                )}
                 <div className="wb-wd-lf-support-list">
                   {project.supportDocs.length === 0 && <div className="wb-wd-lf-side-empty">作品文件夹里非章节、非下划线的笔记会自动列在这里。</div>}
                   {project.supportDocs.map((doc) => (

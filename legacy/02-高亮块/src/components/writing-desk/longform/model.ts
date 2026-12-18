@@ -506,3 +506,19 @@ export function insertIntoChapterPending(raw: string, text: string): string {
   lines.splice(insertPos, 0, block)
   return lines.join('\n')
 }
+
+/**
+ * 「最后一次动过」距今多少个日历日（2026-12-18，搁置复活卡用）。
+ *
+ * 口径：按本地日历日算，不按 24 小时 —— 昨天深夜改的、今早看是"1 天"，
+ * 比"0.3 天"更符合人的直觉。戳不合法或指向未来一律返回 null / 0，不抛。
+ */
+export function daysSinceStamp(stamp: string, today = new Date()): number | null {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec((stamp ?? '').trim())
+  if (!m) return null
+  const then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  if (Number.isNaN(then.getTime())) return null
+  const now = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const diff = Math.round((now.getTime() - then.getTime()) / 86400000)
+  return diff < 0 ? 0 : diff
+}

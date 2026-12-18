@@ -200,6 +200,51 @@ export async function loadProjectWorkspace(app: App, folderPath: string): Promis
 }
 
 /**
+ * 全库找资料（只读）：按**笔记名 / 大纲标题**匹配，不读正文。
+ *
+ * 为什么不做全文：写作时要的是"把哪篇笔记链进这一章"，笔记名和标题已经足够定位；
+ * 正文全扫一遍在几千篇的库里每次输入都要读盘，反而把"随手引用"变成等待。
+ * 走 `metadataCache`（Obsidian 已缓存），零额外索引。
+ */
+export interface VaultNoteHit {
+  path: string
+  /** 笔记名（链接目标） */
+  title: string
+  /** 命中的大纲标题，null 表示命中的是笔记名 */
+  heading: string | null
+  reason: 'file' | 'heading'
+  folder: string
+}
+
+export function searchVaultNotes(
+  app: App,
+  query: string,
+  opts: { limit?: number; excludeUnder?: string } = {}
+): VaultNoteHit[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const limit = opts.limit ?? 20
+  const exclude = opts.excludeUnder ? normFolder(opts.excludeUnder) : ''
+  const byFile: VaultNoteHit[] = []
+  const byHeading: VaultNoteHit[] = []
+  for (const f of app.vault.getMarkdownFiles()) {
+    if (exclude && (f.path === exclude || f.path.startsWith(`${exclude}/`))) continue
+    if (f.name.startsWith('_')) continue
+    const folder = f.parent?.path ?? ''
+    if (f.basename.toLowerCase().includes(q)) {
+      byFile.push({ path: f.path, title: f.basename, heading: null, reason: 'file', folder })
+      if (byFile.length >= limit) break
+      continue
+    }
+    const headings = app.metadataCache.getFileCache(f)?.headings ?? []
+    const hit = headings.find((h) => h.heading.toLowerCase().includes(q))
+    if (hit) byHeading.push({ path: f.path, title: f.basename, heading: hit.heading, reason: 'heading', folder })
+    if (byFile.length + byHeading.length >= limit * 2) break
+  }
+  return [...byFile, ...byHeading].slice(0, limit)
+}
+
+/**
  * 作品内跨章重复体检（只读，不改任何文件）。
  *
  * 只读章节正文，不读支撑文档与想法：那两个盒子里重复引用同一段资料是常态，

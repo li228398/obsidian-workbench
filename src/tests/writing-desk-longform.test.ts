@@ -5,6 +5,7 @@ import {
   appendChapterToDoc,
   appendIdeaLine,
   completeIdeaLine,
+  daysSinceStamp,
   defaultIdeasContent,
   defaultProjectContent,
   insertIntoChapterPending,
@@ -227,4 +228,14 @@ test('addSupportLinkToDoc: 已存在的链接不重复添加', () => {
   assert.equal(doc.support.length, 2)
   assert.equal(doc.support[1].target, '参考书目')
   assert.equal(addSupportLinkToDoc(next, '研究提纲'), next)
+})
+
+test('daysSinceStamp: 按本地日历日算，非法戳与未来日期不抛', () => {
+  const today = new Date(2026, 11, 18) // 2026-12-18 本地
+  assert.equal(daysSinceStamp('2026-12-18', today), 0)
+  assert.equal(daysSinceStamp('2026-12-11', today), 7)
+  assert.equal(daysSinceStamp('2026-11-18', today), 30)
+  assert.equal(daysSinceStamp('2026-12-20', today), 0, '未来日期夹到 0')
+  assert.equal(daysSinceStamp('', today), null)
+  assert.equal(daysSinceStamp('不是日期', today), null)
 })

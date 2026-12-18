@@ -3575,3 +3575,126 @@
   color: var(--wb-c-ink-2);
   font-size: var(--wb-fs-11);
 }
+
+/* ── 搁置复活卡（2026-12-18） ──────────────────────────────────
+   只在作品状态=「搁置」时出现一条，不是常驻面板。
+   底色用 surface 不做描边；搁置超过两周时左侧图标转成暖色提醒，其余保持一致。 */
+.wb-wd-lf-revive {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-3);
+  margin: var(--wb-sp-2) var(--wb-sp-4) 0;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink-2);
+}
+
+.wb-wd-lf-revive-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wb-wd-lf-revive-title {
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
+}
+
+.wb-wd-lf-revive-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-revive[data-stale="long"] > svg {
+  color: var(--wb-c-warn);
+}
+
+/* ── 全库找资料（2026-12-18） ────────────────────────────────
+   平时只是一颗搜索图标；点开才出现输入框与结果，缩小后不留空壳。 */
+.wb-wd-lf-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border-bottom: 1px solid var(--wb-c-line);
+}
+
+.wb-wd-lf-ref-input {
+  width: 100%;
+  font-size: var(--wb-fs-12);
+  padding: 5px 8px;
+  border-radius: var(--wb-r-2);
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.wb-wd-lf-ref-input:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
+}
+
+.wb-wd-lf-ref-empty {
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  padding: 2px 0;
+}
+
+.wb-wd-lf-ref-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.wb-wd-lf-ref-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wb-wd-lf-ref-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-12);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-wd-lf-ref-main:hover .wb-wd-lf-ref-title {
+  color: var(--interactive-accent);
+}
+
+.wb-wd-lf-ref-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-wd-lf-ref-sub {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}
