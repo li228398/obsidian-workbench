@@ -407,7 +407,7 @@ body.theme-dark .hb-memory-eco-container {
 }
 .hb-review-hero-title {
 	margin: 0;
-	font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+	font-family: var(--wb-f-serif);
 	font-size: 27px;
 	font-weight: 700;
 	line-height: 1.2;

@@ -2149,6 +2149,27 @@ async function main() {
         if (panelCount !== 1) errors.push(`治理中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
       }
 
+      // 收敛 38 → 36：闪念中心 / 成长统计 —— 两个融合页签外壳，切第二页签再切回
+      if (id === "workbench-knowledge-flash-center" || id === "workbench-knowledge-growth-center") {
+        const root = leaf.view?.contentEl;
+        const panelText = () => (root?.querySelector(".wg-panel")?.textContent ?? "").replace(/\s+/g, " ").trim();
+        const clickTab = (idx) =>
+          [...(root?.querySelectorAll(".wg-mode-seg .hd-seg-btn") ?? [])][idx]?.dispatchEvent(
+            new window.MouseEvent("click", { bubbles: true }),
+          );
+        const firstOk = panelText().length > 0;
+        clickTab(1);
+        await settle(900);
+        const secondOk = panelText().length > 0;
+        clickTab(0);
+        await settle(400);
+        const backOk = panelText().length > 0;
+        const panelCount = root?.querySelectorAll(".wg-panel > .workspace-leaf-content").length ?? 0;
+        console.log(`[smoke] ${id}：首屏 ${firstOk ? "✅" : "❌"} · 第二页签 ${secondOk ? "✅" : "❌"} · 切回 ${backOk ? "✅" : "❌"} · 面板 ${panelCount}`);
+        if (!firstOk || !secondOk || !backOk) errors.push(`${id} 融合页签切换后内容为空`);
+        if (panelCount !== 1) errors.push(`${id} 面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
+      }
+
       // 融合 6：高级搜索中心 —— 仓库搜索 / 灯塔检索 两页签切换
       if (id === "workbench-changelog-advanced-search") {
         const root = leaf.view?.contentEl;

@@ -135,8 +135,7 @@ export const NAV: readonly NavModule[] = [
         views: [
           { id: "writing-desk-view", label: "写作台", icon: "pen-tool", side: "main", desc: "引用与写作并置的工作台。" },
           { id: "workbench-knowledge-reverse-creation", label: "反向创作", icon: "sparkles", side: "main", desc: "素材块块级收纳 + Diff 去重 + 产出模板，沉淀可复用块资产。" },
-          { id: "memoria-view", label: "闪念灵感", icon: "lightbulb", side: "main", desc: "写闪念年记的创作入口。" },
-          { id: "flomo-view", label: "Flomo 回顾", icon: "pen-line", side: "main", desc: "只读回顾与漫游。" },
+          { id: "workbench-knowledge-flash-center", label: "闪念中心", icon: "lightbulb", side: "main", desc: "闪念灵感（写年记）与 Flomo 回顾（只读漫游）两页签合一。" },
           { id: "reference-manager-view", label: "引用管理", icon: "link", side: "main", desc: "引用关系与失效修复。" },
         ],
       },
@@ -152,8 +151,7 @@ export const NAV: readonly NavModule[] = [
         id: "growth",
         label: "成长与统计",
         views: [
-          { id: "stats-view", label: "统计报告", icon: "bar-chart", side: "main", desc: "数量 / 主题 / 标签统计。" },
-          { id: "star-map-view", label: "星图", icon: "sparkles", side: "main", desc: "主题标签关系图谱。" },
+          { id: "workbench-knowledge-growth-center", label: "成长统计", icon: "bar-chart", side: "main", desc: "统计报告（数量/主题/标签）与星图（主题关系图谱）两页签合一。" },
         ],
       },
       {
@@ -216,6 +214,11 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "lighthouse-sidebar-view",
   // 2026-12-18：知识类「今日工作台」并入任务中枢（全局待办 + 今日该做什么）
   "highlight-blocks-view",
+  // 2026-12-18：闪念灵感 + Flomo 回顾 → 闪念中心；统计报告 + 星图 → 成长统计（收敛 38 → 36）
+  "memoria-view",
+  "flomo-view",
+  "stats-view",
+  "star-map-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */
