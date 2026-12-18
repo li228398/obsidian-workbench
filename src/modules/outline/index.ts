@@ -19,6 +19,7 @@ import { DuplicateBrowserView } from "./ports/03/duplicate-browser-view.ts";
 import { TaskBoardView } from "./ports/03/task-view.ts";
 import type { TaskBoardPluginLike as TaskBoardPlugin } from "./ports/03/task-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
+import { insertOrUpdateToc, removeToc } from "./ports/03/outline-toc.ts";
 import { DiffMergeHost, workbenchManifest } from "./diff-merge-host.ts";
 import { BookmarkEditorMark } from "./ports/03/bookmark-editor-mark.ts";
 import { flashExtension } from "./ports/03/flash-highlight.ts";
@@ -518,6 +519,55 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           fn: (editor: Editor, view: MarkdownView) => void | Promise<void>,
         ): void => runAsync(id, () => fn(editorUnknown as Editor, viewUnknown as MarkdownView));
         type ActiveFileLike = { path: string; parent?: { path: string } | null };
+
+        // P4-4：补回旧 03 的大纲目录（TOC）插入/更新/删除能力（纯函数已从 legacy outline-toc 搬入）
+        registerAction({
+          id: "insert-outline-toc",
+          name: "插入 / 更新大纲目录",
+          editorCallback: (editor, view) =>
+            runEditor("insert-outline-toc", editor, view, async (_ed, mdView) => {
+              const file = mdView.file;
+              if (!file) {
+                new Notice("请先打开一个文件");
+                return;
+              }
+              try {
+                const result = await insertOrUpdateToc(services.appPort as unknown as App, file, 3);
+                if (result.mode === "unchanged") {
+                  new Notice("当前笔记在 H1~H3 范围内没有标题，未生成目录。");
+                  return;
+                }
+                new Notice(
+                  result.mode === "updated"
+                    ? `已更新大纲目录（${result.count} 项）`
+                    : `已插入大纲目录（${result.count} 项）`,
+                );
+              } catch (e) {
+                console.error("[outline-toc] 生成目录失败:", e);
+                new Notice("生成大纲目录失败，详情见控制台。");
+              }
+            }),
+        });
+
+        registerAction({
+          id: "remove-outline-toc",
+          name: "删除大纲目录",
+          editorCallback: (editor, view) =>
+            runEditor("remove-outline-toc", editor, view, async (_ed, mdView) => {
+              const file = mdView.file;
+              if (!file) {
+                new Notice("请先打开一个文件");
+                return;
+              }
+              try {
+                const removed = await removeToc(services.appPort as unknown as App, file);
+                new Notice(removed ? "已删除大纲目录。" : "当前笔记没有大纲目录。");
+              } catch (e) {
+                console.error("[outline-toc] 删除目录失败:", e);
+                new Notice("删除大纲目录失败，详情见控制台。");
+              }
+            }),
+        });
 
         registerAction({
           id: "ignore-heading-at-cursor",

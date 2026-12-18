@@ -479,6 +479,16 @@ export default class WorkbenchPlugin extends Plugin {
           };
           menu?.addSeparator?.();
           menu?.addItem?.((item) => {
+            item.setTitle("大纲：插入 / 更新目录");
+            item.setIcon("list");
+            item.onClick(() => run("insert-outline-toc"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("大纲：删除目录");
+            item.setIcon("list-x");
+            item.onClick(() => run("remove-outline-toc"));
+          });
+          menu?.addItem?.((item) => {
             item.setTitle("大纲：收藏 / 取消收藏当前标题");
             item.setIcon("bookmark");
             item.onClick(() => run("toggle-heading-bookmark"));
