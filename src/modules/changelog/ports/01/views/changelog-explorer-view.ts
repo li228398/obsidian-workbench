@@ -497,6 +497,11 @@ export class ChangelogExplorerView extends ItemView {
 			content: (() => {
 				const body = document.createElement("div");
 				body.className = "vc-tree";
+				// 2026-12-18：树上面补一条「本范围概览」。
+				// 原来这张卡只能从上往下数文件夹的 X/Y 才推得出"这个月到底动了多少"，
+				// 用户原话是「我大致都干了什么缺乏感知」。这里直接把三个数摆出来：
+				// 动了几个文件 / 净增删多少字 / 增删多少行；数字等宽、单位降档。
+				if (changes.length > 0) body.appendChild(this.buildScopeSummary(changes, dayArg));
 				if (tree.children.size === 0) {
 					let msg = "此范围内暂无变动文件";
 					let icon = "folder-search";
@@ -1258,6 +1263,45 @@ export class ChangelogExplorerView extends ItemView {
 
 	/** 追加第三行：毛增加 / 毛减少字数（增绿、减红，靠 +/- 号区分方向，不写「增/减」汉字）。
 	 *  优化：任一项为 0 时直接省略该项（如增 100、减 0 → 只显示「+100字」）。 */
+	/**
+	 * 本范围概览条（2026-12-18）。
+	 *
+	 * 口径：文件数按**去重路径**算（同一天里一个文件的多条记录算一次），
+	 * 净字数用各条 `netWords` 累加，增删行数用 `addedLines` / `removedLines`。
+	 * 按日模式前缀「当天」，按月模式前缀「本月」，避免"这个数到底是哪段"含混。
+	 */
+	private buildScopeSummary(changes: FileChange[], dayFilter?: string): HTMLElement {
+		const bar = document.createElement("div");
+		bar.className = "vc-scope-sum";
+		const scope = dayFilter ? "当天" : "本月";
+
+		const paths = new Set(changes.map((c) => c.path));
+		let net = 0;
+		let added = 0;
+		let removed = 0;
+		for (const c of changes) {
+			net += c.netWords ?? 0;
+			added += c.addedLines ?? 0;
+			removed += c.removedLines ?? 0;
+		}
+
+		const seg = (label: string, value: string, cls?: string): void => {
+			const cell = bar.createSpan({ cls: "vc-scope-sum-cell" });
+			cell.createSpan({ cls: "vc-scope-sum-k", text: label });
+			cell.createSpan({ cls: "wb-num " + (cls ?? ""), text: value });
+		};
+		const unit = (text: string): void => {
+			bar.createSpan({ cls: "vc-scope-sum-unit wb-num-unit", text });
+		};
+		seg(scope + "变动 ", fmtCount(paths.size));
+		unit("个文件");
+		seg(" · 净 ", (net >= 0 ? "+" : "") + fmtCount(net), net >= 0 ? "vc-wd-plus" : "vc-wd-minus");
+		unit("字");
+		seg(" · 增删 ", fmtCount(added) + " / " + fmtCount(removed));
+		unit("行");
+		return bar;
+	}
+
 	/** 行内增删（+A字 · -B字），零项省略。取代原来的 appendDeltaRow 第三行。 */
 	private appendDeltaInline(parent: HTMLElement, added: number, reduced: number): void {
 		if (added <= 0 && reduced <= 0) return;

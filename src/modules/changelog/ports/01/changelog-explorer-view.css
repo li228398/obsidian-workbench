@@ -273,7 +273,35 @@ body {
 	text-align: center;
 	flex: 0 0 auto;
 }
-/* 2026-12-18 数字分权：标签（总 / 净 / 基线）用弱墨小字，数字走 .wb-num（等宽 tabular）。
+/* 本范围概览条（2026-12-18）：树上方一行三组数 —— 变动文件数 / 净字数 / 增删行数。
+   无描边无底色块，只靠分组间距与墨色层级区分；数字 .wb-num 等宽，单位降一档。 */
+.vc-scope-sum {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px;
+	padding: 0 2px 8px;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+}
+
+.vc-scope-sum-cell {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+}
+
+.vc-scope-sum-k {
+	color: var(--wb-c-ink-2);
+}
+
+.vc-scope-sum .wb-num {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+
+.vc-scope-sum .vc-wd-plus { color: var(--text-success, var(--color-green)); }
+.vc-scope-sum .vc-wd-minus { color: var(--text-error, var(--color-red)); }
    原来「总 121k」整串同色同字重，扫读时要人自己把数字从文字里剥出来。 */
 .vc-tree-meta-k,
 .vc-tree-stats .vc-tree-meta-k {
