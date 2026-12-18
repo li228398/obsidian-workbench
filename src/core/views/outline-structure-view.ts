@@ -95,7 +95,7 @@ export class OutlineStructureView extends ItemView {
       cls: "os-tool",
       attr: { type: "button", "aria-label": "重新按默认折叠（折叠 H3 以下）" },
     });
-    setIcon(foldBtn, "chevrons-down");
+    setIcon(foldBtn, "chevrons-down-up");
     foldBtn.createSpan({ text: "折叠" });
     foldBtn.addEventListener("click", () => this.setAllFolded("default"));
 
@@ -103,7 +103,7 @@ export class OutlineStructureView extends ItemView {
       cls: "os-tool",
       attr: { type: "button", "aria-label": "展开全部标题" },
     });
-    setIcon(unfoldBtn, "chevrons-up");
+    setIcon(unfoldBtn, "chevrons-up-down");
     unfoldBtn.createSpan({ text: "展开" });
     unfoldBtn.addEventListener("click", () => this.setAllFolded("expand"));
 
