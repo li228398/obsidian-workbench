@@ -1,5 +1,0 @@
-M6-c: 待办清单三段间距收紧修正
-
-- .hd-task-modal gap 10 → 14px（统计/筛选/列表三段留气口）
-- .hd-task-stats 补 2px 外边距与换行行距
-- .hd-task-stat 胶囊高 26.2 → 29.4px，圆角 10 → 999

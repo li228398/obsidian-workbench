@@ -1,7 +1,0 @@
-P6-f 生态样式注入 O(1) 短路（02-5）
-
-- injectEcoStyles 增加模块级缓存 injectedEl / injectedCSS：节点 isConnected 且常量引用相同就直接返回，不再每次 getElementById + 比约 1000 行字符串
-- 保留三条慢路径：首次注入、热更新残留节点只改内容不新建、卸载摘除后能重建
-- 新增 injectEcoStyles.test.ts 4 条（50 次只建 1 个节点 / 内容有效 / 旧节点纠正 / 摘除后重建）
-- 未删 EcoCard 三处 render 内调用（现为 O(1) 兜底）
-- typecheck / build 通过；全量 jest 133 套件 / 1434 条全绿；main.js 3,203,879 → 3,203,953；styles.css 未改

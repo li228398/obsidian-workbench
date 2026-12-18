@@ -1,8 +1,0 @@
-P6-b 触屏热区与可点性
-
-- 触屏（pointer:coarse）补 40px 热区：.fm-link-btn（原 padding:0 纯文字按钮）、.fm-detail-item（主题详情一列 12px 行）
-- .fm-used-tag 触屏 32px，并补 role=button + tabIndex + 回车/空格（此前只有鼠标可点，键盘够不到）
-- .fm-detail-item 同样补 role/tabIndex/键盘
-- 焦点环补 4 个选择器：.fm-link-btn / .fm-detail-item / .fm-gate-band / .fm-used-tag
-- 核对 .fm-out-banner、.fm-gate-band 的 cursor:pointer 均确为可点，未改
-- main.js 3,199,084 → 3,201,034；styles.css 未改

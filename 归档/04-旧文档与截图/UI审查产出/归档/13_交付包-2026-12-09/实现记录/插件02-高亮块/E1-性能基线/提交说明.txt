@@ -1,7 +1,0 @@
-E-1 02 性能基线（只测不改）
-
-本批只加可复现的测量工具，产品代码零改动。
-
-- 新增 build-config/perf/：bundle-scan.mjs（esbuild 打 CJS + obsidian 桩别名）、
-  bench-scan.cjs（同语料 A/B 两组口径 + 命中校验）、obsidian-stub.ts、README.md。
-- 报告见 打包交付\05_代码缺陷审查\轨道E-1-02性能基线.md。

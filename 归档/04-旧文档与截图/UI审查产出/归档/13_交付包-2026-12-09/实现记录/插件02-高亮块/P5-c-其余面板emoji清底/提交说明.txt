@@ -1,6 +1,0 @@
-P5-c 其余面板 emoji 清底
-
-- 概览/渔场/谷仓/良田/节气/心情/通用件/主视图 共 8 文件、约 130 处 emoji 转线性图标
-- 手工收 4 处：合成重复提示（x-circle / alert-triangle，并按等级取错误红/警告黄）、多选框 ✓→check、概览诊断行 13px、六格标签 12px
-- 数据键（阶段 icon、成就 emoji、空态默认图标）与写进内容的 ❓ 前缀保留，渲染统一走 UiIcon
-- typecheck 通过；main.js 3,193,895 → 3,195,494；styles.css 未改
