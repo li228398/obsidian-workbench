@@ -1,0 +1,77 @@
+/* 批量翻阅统一「完成页」骨架（2026-12-18，豆包工作）
+   组件：components/BatchDonePanel.tsx
+   口径：无描边、无底色块、数字等宽分权；间距走三级栅格（8 主步长 / 4 半档）。 */
+
+.wb-batchdone {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: var(--wb-sp-2, 8px);
+	padding: var(--wb-sp-4, 24px) var(--wb-sp-3, 16px);
+}
+
+.wb-batchdone-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: var(--wb-r-pill, 999px);
+	color: var(--wb-c-ok, var(--interactive-accent));
+	background: color-mix(in srgb, currentColor 10%, transparent);
+	margin-bottom: var(--wb-sp-1, 4px);
+}
+
+.wb-batchdone-title {
+	font-size: var(--wb-fs-15, 15px);
+	font-weight: 600;
+	color: var(--wb-c-ink, var(--text-normal));
+	line-height: 1.4;
+}
+
+.wb-batchdone-desc {
+	max-width: 46ch;
+	font-size: var(--wb-fs-12, 12px);
+	line-height: var(--wb-lh-reading, 1.7);
+	color: var(--wb-c-ink-2, var(--text-muted));
+}
+
+.wb-batchdone-stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: center;
+	gap: var(--wb-sp-2, 8px) var(--wb-sp-3, 16px);
+	margin-top: var(--wb-sp-1, 4px);
+}
+
+.wb-batchdone-stat {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--wb-sp-1, 4px);
+}
+
+.wb-batchdone-stat-num {
+	font-size: var(--wb-fs-15, 15px);
+	font-weight: 600;
+	color: var(--wb-c-ink, var(--text-normal));
+}
+
+.wb-batchdone-stat[data-tone="positive"] .wb-batchdone-stat-num { color: var(--wb-c-ok, var(--interactive-accent)); }
+.wb-batchdone-stat[data-tone="warn"] .wb-batchdone-stat-num { color: var(--wb-c-warn, var(--text-error)); }
+.wb-batchdone-stat[data-tone="neutral"] .wb-batchdone-stat-num { color: var(--wb-c-ink, var(--text-normal)); }
+
+.wb-batchdone-stat-label {
+	font-size: var(--wb-fs-12, 12px);
+	color: var(--wb-c-ink-2, var(--text-muted));
+}
+
+.wb-batchdone-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: var(--wb-sp-2, 8px);
+	margin-top: var(--wb-sp-2, 8px);
+}

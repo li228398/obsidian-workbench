@@ -1,5 +1,6 @@
 import { UiIcon } from '../Icons'
 import { BatchKeyHints } from '../BatchKeyHints'
+import { BatchDoneStats } from '../BatchDonePanel'
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { HighlightBlock } from '../../types'
 import { TIME } from '../../constants'
@@ -542,60 +543,17 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                   </div>
                 </div>
 
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: '12px'
-                }}>
-                  <div style={{
-                    padding: '12px',
-                    borderRadius: '8px',
-                    background: 'rgba(111,154,122, 0.1)',
-                    textAlign: 'center'
-                  }}>
-                    <div style={{ fontSize: '24px' }}>🌟</div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#6f9a7a' }}>
-                      {reviewStats.mastered}
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>掌握</div>
-                  </div>
-                  <div style={{
-                    padding: '12px',
-                    borderRadius: '8px',
-                    background: 'rgba(111,147,166, 0.1)',
-                    textAlign: 'center'
-                  }}>
-                    <div style={{ fontSize: '24px' }}>😊</div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#6f93a6' }}>
-                      {reviewStats.review}
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>良好</div>
-                  </div>
-                  <div style={{
-                    padding: '12px',
-                    borderRadius: '8px',
-                    background: 'rgba(192,138,118, 0.1)',
-                    textAlign: 'center'
-                  }}>
-                    <div style={{ fontSize: '24px' }}>😓</div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#c08a76' }}>
-                      {reviewStats.hard}
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>困难</div>
-                  </div>
-                  <div style={{
-                    padding: '12px',
-                    borderRadius: '8px',
-                    background: 'rgba(181,113,107, 0.1)',
-                    textAlign: 'center'
-                  }}>
-                    <div style={{ fontSize: '24px' }}>😵</div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#F44336' }}>
-                      {reviewStats.forget}
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>忘记</div>
-                  </div>
-                </div>
+                {/* 2026-12-18：四宫格从「满屏内联样式 + emoji」换成共用完成页骨架的统计行
+                    （components/BatchDonePanel.tsx）。原来每格 20 行内联样式写着圆角/底色/字号，
+                    主题一换就漂；现在数字等宽、单位降档，且与大纲翻阅完成页读法一致。 */}
+                <BatchDoneStats
+                  items={[
+                    { value: reviewStats.mastered, label: '张掌握', tone: 'positive' },
+                    { value: reviewStats.review, label: '张良好' },
+                    { value: reviewStats.hard, label: '张困难', tone: 'warn' },
+                    { value: reviewStats.forget, label: '张忘记', tone: 'warn' },
+                  ]}
+                />
 
                 {/* ——— 养分收益面板 ——— */}
                 {totalNutrients > 0 && (

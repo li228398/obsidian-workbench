@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { UiIcon } from '../../Icons'
 import { BatchKeyHints } from '../../BatchKeyHints'
+import { BatchDonePanel } from '../../BatchDonePanel'
 import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import type { ReaderItem } from './types'
 
@@ -197,34 +198,34 @@ export function BatchOutlineReader({
             </div>
           </>
         ) : (
-          <div className="wb-wd-oc-reader-summary">
-            <div className="wb-wd-oc-reader-summary-icon"><UiIcon name="check-circle-2" size={26} /></div>
-            <div className="wb-wd-oc-reader-summary-title">本轮翻阅完成</div>
-            <div className="wb-wd-oc-reader-summary-desc">
-              共 {queue.length} 段：保留 {keptIds.size} 段，跳过 {skippedIds.size} 段。跳过的段没有删除，下次还可以再翻。
-            </div>
-            <div className="wb-wd-oc-reader-summary-stats">
-              <span className="wb-wd-oc-chip" data-tone="reorg">已保留 {keptIds.size}</span>
-              <span className="wb-wd-oc-chip">跳过 {skippedIds.size}</span>
-            </div>
-            <div className="wb-wd-oc-reader-summary-actions">
-              {skippedIds.size > 0 && (
-                <button type="button" className="wb-wd-btn" onClick={restartSkipped}>
-                  <UiIcon name="refresh-cw" size={14} />
-                  <span>回看跳过的 {skippedIds.size} 段</span>
+          <BatchDonePanel
+            icon={<UiIcon name="check-circle-2" size={26} />}
+            title="本轮翻阅完成"
+            desc={`共 ${queue.length} 段：保留 ${keptIds.size} 段，跳过 ${skippedIds.size} 段。跳过的段没有删除，下次还可以再翻。`}
+            stats={[
+              { value: keptIds.size, label: '段已保留', tone: 'positive' },
+              { value: skippedIds.size, label: '段跳过', tone: skippedIds.size > 0 ? 'warn' : 'neutral' },
+            ]}
+            actions={
+              <>
+                {skippedIds.size > 0 && (
+                  <button type="button" className="wb-wd-btn" onClick={restartSkipped}>
+                    <UiIcon name="refresh-cw" size={14} />
+                    <span>回看跳过的 {skippedIds.size} 段</span>
+                  </button>
+                )}
+                {onRequestCommit && (
+                  <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { onClose(); onRequestCommit() }}>
+                    <UiIcon name="clipboard-list" size={14} />
+                    <span>去送入目标文档</span>
+                  </button>
+                )}
+                <button type="button" className="wb-wd-btn" onClick={onClose}>
+                  <span>返回收集</span>
                 </button>
-              )}
-              {onRequestCommit && (
-                <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { onClose(); onRequestCommit() }}>
-                  <UiIcon name="clipboard-list" size={14} />
-                  <span>去送入目标文档</span>
-                </button>
-              )}
-              <button type="button" className="wb-wd-btn" onClick={onClose}>
-                <span>返回收集</span>
-              </button>
-            </div>
-          </div>
+              </>
+            }
+          />
         )}
       </div>
     </div>
