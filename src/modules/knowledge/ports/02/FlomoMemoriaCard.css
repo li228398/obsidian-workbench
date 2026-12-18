@@ -105,3 +105,55 @@
   background: var(--wb-c-surface);
   color: var(--text-normal);
 }
+
+/* Phase 2：内联快速记闪念（普通 Markdown 列表行，不转高亮块） */
+.hb-flomo-quickadd {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 8px;
+  background: var(--wb-c-paper);
+  margin-bottom: 12px;
+}
+
+.hb-flomo-quickadd-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wb-c-surface);
+  color: var(--text-normal);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.hb-flomo-quickadd-input:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+.hb-flomo-quickadd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wb-c-accent);
+  color: var(--wb-c-paper);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hb-flomo-quickadd-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

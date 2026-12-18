@@ -8,7 +8,7 @@ import { BlockService } from '../../services/BlockService'
 import { FlomoView as FlomoViewComponent } from './FlomoView'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { FLOMO_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
-import { listMemoriaNotes, MemoriaNote } from '../../services/memoriaStore'
+import { appendMemoriaNote, listMemoriaNotes, MemoriaNote } from '../../services/memoriaStore'
 
 export class FlomoViewWrapper extends ItemView {
   private root: ReturnType<typeof ReactDOM.createRoot> | null = null
@@ -96,6 +96,24 @@ export class FlomoViewWrapper extends ItemView {
     await this.plugin.openFileAtLine(note.path, note.startLine)
   }
 
+  /** Phase 2 · 内联快速记闪念：直接追加到 `闪念/YYYY.md`（普通 Markdown 列表行，不转高亮块） */
+  private async handleAddMemoria(content: string): Promise<boolean> {
+    const text = content.trim()
+    if (!text) return false
+    try {
+      const now = new Date()
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+      const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`
+      await appendMemoriaNote(this.app, this.getMemoriaFolder(), { date, time, content: text })
+      await this.loadMemoriaNotes()
+      return true
+    } catch (e) {
+      new Notice(`闪念写入失败：${e instanceof Error ? e.message : String(e)}`)
+      return false
+    }
+  }
+
   async onClose() {
     if (this.memoriaReloadTimer) {
       window.clearTimeout(this.memoriaReloadTimer)
@@ -161,6 +179,7 @@ export class FlomoViewWrapper extends ItemView {
           onRoam={(blocks) => void (plugin as any).showRandomRoamModal?.(blocks)}
           onQuickNote={() => (plugin as any).openQuickCapture?.('memoria')}
           onOpenMemoriaNote={(note) => void this.openMemoriaNote(note)}
+          onAddMemoria={this.handleAddMemoria}
           onDailyReviewPrompt={() => void (plugin as any).promptDailyReviewIfNeeded?.()}
           dailyReviewCount={plugin.settings.dailyReviewCount ?? 3}
         />

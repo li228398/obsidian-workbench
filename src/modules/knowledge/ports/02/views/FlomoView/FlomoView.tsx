@@ -43,6 +43,8 @@ interface Props {
   blocks: HighlightBlock[]
   memoriaNotes?: MemoriaNote[]
   onOpenMemoriaNote?: (note: MemoriaNote) => void
+  /** Phase 2：Flomo 内联快速记闪念（写到闪念/YYYY.md，返回是否成功） */
+  onAddMemoria?: (content: string) => Promise<boolean>
   tagColors: Record<string, string>
   themes?: { name: string; color: string }[]
   themeColors?: Record<string, string>
@@ -69,6 +71,7 @@ export const FlomoView = memo(function FlomoView({
   blocks, 
   memoriaNotes = [],
   onOpenMemoriaNote,
+  onAddMemoria,
   tagColors, 
   themes = [],
   themeColors = {},
@@ -90,6 +93,8 @@ export const FlomoView = memo(function FlomoView({
 }: Props) {
   const [selectedTimeFilter, setSelectedTimeFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year' | 'favorites'>('all')
   const [sourceFilter, setSourceFilter] = useState<FlomoSourceFilter>('all')
+  const [quickDraft, setQuickDraft] = useState('')
+  const [quickSaving, setQuickSaving] = useState(false)
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null)
   // Flomo 不支持按「文件名」排序，故 fileName 时回退到创建时间
@@ -533,6 +538,43 @@ export const FlomoView = memo(function FlomoView({
     )
   }
 
+  const submitQuickAdd = async () => {
+    const text = quickDraft.trim()
+    if (!text || quickSaving || !onAddMemoria) return
+    setQuickSaving(true)
+    try {
+      const ok = await onAddMemoria(text)
+      if (ok) setQuickDraft('')
+    } finally {
+      setQuickSaving(false)
+    }
+  }
+
+  const quickAddComposer = onAddMemoria ? (
+    <div className="hb-flomo-quickadd">
+      <textarea
+        className="hb-flomo-quickadd-input"
+        value={quickDraft}
+        rows={isMobile ? 2 : 1}
+        placeholder="记一条闪念，Enter 保存，Shift+Enter 换行…"
+        aria-label="快速记一条闪念"
+        onChange={(e) => setQuickDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault()
+            void submitQuickAdd()
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="hb-flomo-quickadd-btn"
+        disabled={!quickDraft.trim() || quickSaving}
+        onClick={() => void submitQuickAdd()}
+      ><UiIcon name="pencil" size={14} />{quickSaving ? '保存中…' : '记下'}</button>
+    </div>
+  ) : null
+
   const sourceSegControl = memoriaNotes.length > 0 ? (
     <div className="hb-flomo-source-seg" role="tablist" aria-label="内容来源">
       {([
@@ -599,6 +641,8 @@ export const FlomoView = memo(function FlomoView({
         </h2>
         <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>共 {filteredItems.length} 条</div>
       </div>
+
+      {quickAddComposer}
 
       {sourceSegControl}
 
@@ -928,6 +972,8 @@ export const FlomoView = memo(function FlomoView({
             </h2>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>共 {filteredItems.length} 条</div>
           </div>
+
+          {quickAddComposer}
 
           {sourceSegControl}
 
