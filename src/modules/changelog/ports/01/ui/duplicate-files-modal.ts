@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../../core/util/word-count'
 import { App, Modal, Notice, TFile } from "obsidian";
 import {
 	detectDuplicates,
@@ -127,7 +128,7 @@ export class DuplicateFilesModal extends ModalShell {
 		// 组头右侧补「可省多少字」：判断"值不值得处理"的直接依据，比只给文件数有用
 		const wasted = c.items.slice(1).reduce((n, it) => n + (it.words ?? 0), 0);
 		if (wasted > 0) {
-			head.createSpan({ cls: "vc-dup-wasted", text: `可省 ${wasted.toLocaleString()} 字` });
+			head.createSpan({ cls: "vc-dup-wasted", text: `可省 ${fmtWordCount(wasted)} 字` });
 		}
 		const openAll = head.createEl("button", {
 			text: "打开全部",

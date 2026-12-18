@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../core/util/word-count'
 // 大纲字数（legacy id: heading-word-count）——M1-2 首批真视图
 // 用真实库数据：读所有 md、按标题切段算字数、按级别汇总、列出最长的十个标题。
 // 老 id 一个字没改：用户 workspace.json 里已有的标签页能直接打开它。
@@ -81,7 +82,7 @@ export class HeadingWordCountView extends WorkbenchView {
     this.stats([
       { label: "文档", value: String(summary.files) },
       { label: "标题", value: String(summary.headings) },
-      { label: "正文字数", value: summary.words.toLocaleString() },
+      { label: "正文字数", value: fmtWordCount(summary.words) },
       {
         label: "平均每标题",
         value: `${Math.round(summary.words / Math.max(1, summary.headings))} 字`,

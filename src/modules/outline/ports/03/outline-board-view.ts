@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../core/util/word-count'
 /**
  * 全库大纲看板（标签页视图）。
  *
@@ -504,7 +505,7 @@ export class OutlineBoardView extends ItemView {
             parent,
             "全库字数概览",
             snap
-                ? `${snap.summary.files} 篇 · ${snap.summary.words.toLocaleString()} 字 · 只读`
+                ? `${snap.summary.files} 篇 · ${fmtWordCount(snap.summary.words)} 字 · 只读`
                 : "全库按标题切段统计 · 只读",
             "wordcount"
         );
@@ -526,7 +527,7 @@ export class OutlineBoardView extends ItemView {
         const cells: ReadonlyArray<{ label: string; value: string; hint?: string }> = [
             { label: "文档", value: String(summary.files) },
             { label: "标题", value: String(summary.headings) },
-            { label: "正文字数", value: summary.words.toLocaleString() },
+            { label: "正文字数", value: fmtWordCount(summary.words) },
             {
                 label: "平均每标题",
                 value: `${Math.round(summary.words / Math.max(1, summary.headings))} 字`,

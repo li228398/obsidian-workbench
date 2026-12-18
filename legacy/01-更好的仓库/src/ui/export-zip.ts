@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../../core/util/word-count'
 import JSZip from "jszip";
 import { App, Modal, Notice, TFile, normalizePath, FileSystemAdapter } from "obsidian";
 import type { ChangeSource, ChangeStatus, FileChange } from "../models";
@@ -826,7 +827,7 @@ export class ExportResultModal extends ModalShell {
 		const meta = body.createDiv({ cls: "vc-erm-meta" });
 		meta.createSpan({ cls: "vc-erm-count", text: `共 ${this.files.length} 个文件` });
 		if (this.files.length > 0) {
-			meta.createSpan({ cls: "vc-erm-words-sum", text: `合计 ${totalWords.toLocaleString()} 字` });
+			meta.createSpan({ cls: "vc-erm-words-sum", text: `合计 ${fmtWordCount(totalWords)} 字` });
 		}
 
 		if (this.files.length === 0) {
@@ -842,7 +843,7 @@ export class ExportResultModal extends ModalShell {
 			if (f.zipPath !== f.path) {
 				row.createSpan({ cls: "vc-erm-zip", text: `→ ${f.zipPath}`, title: f.zipPath });
 			}
-			row.createSpan({ cls: "vc-erm-words", text: `${f.words.toLocaleString()} 字` });
+			row.createSpan({ cls: "vc-erm-words", text: `${fmtWordCount(f.words)} 字` });
 		}
 
 		const copyBtn = this.footEl.createEl("button", { text: "复制清单" });

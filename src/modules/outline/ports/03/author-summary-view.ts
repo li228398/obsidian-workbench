@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../core/util/word-count'
 /**
  * 作者汇总（右侧栏视图）。
  *
@@ -632,7 +633,7 @@ export class AuthorSummaryView extends ItemView {
         const wordsText = wordsReady ? formatWordCount(totalWords) || "0" : "…";
         const wordsEl = stats.createSpan({ text: `共 ${wordsText} 字` });
         wordsEl.title = wordsReady
-            ? `全部作品整节字数合计 ${totalWords.toLocaleString()} 字（含子章节，合著只计一次）`
+            ? `全部作品整节字数合计 ${fmtWordCount(totalWords)} 字（含子章节，合著只计一次）`
             : "正在统计字数…";
 
         // 字数要读正文，异步补齐：先渲染占位（…），读完缺的文件后自动重绘一次
@@ -703,7 +704,7 @@ export class AuthorSummaryView extends ItemView {
                 wordsEl.title =
                     w.count === undefined
                         ? "正在统计字数…"
-                        : `整节 ${w.count.toLocaleString()} 字（含子章节）`;
+                        : `整节 ${fmtWordCount(w.count)} 字（含子章节）`;
                 row.title = `${w.filePath} · 第 ${w.line + 1} 行`;
                 makeKeyboardActivatable(
                     row,

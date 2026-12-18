@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import { UiIcon } from '../../Icons'
 import React, { useState } from 'react'
 import { MOODS } from '../model'
@@ -193,7 +194,7 @@ export function SolarPanel(props: { fm: SolarPanelProps }) {
       {trendForecast && (
         <div style={{ padding: '9px 12px', borderRadius: '10px', marginBottom: '10px', fontSize: '12px', lineHeight: 1.5, border: '1px solid ' + (trendForecast.status === 'down' ? 'rgba(250,204,21,0.6)' : trendForecast.status === 'up' ? 'color-mix(in srgb, var(--text-success) 50%, transparent)' : 'var(--wb-c-line)'), background: trendForecast.status === 'down' ? 'rgba(250,204,21,0.14)' : trendForecast.status === 'up' ? 'color-mix(in srgb, var(--text-success) 12%, transparent)' : 'var(--wb-c-surface)' }}>
           <span style={{ fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="bar-chart-3" size={12} /> 趋势预测</span>（基于近 3 个月线性回归） · {trendWarning}
-          <span style={{ opacity: 0.75, marginLeft: '6px' }}>· 预测字数约 {trendForecast.predWords.toLocaleString()} 字</span>
+          <span style={{ opacity: 0.75, marginLeft: '6px' }}>· 预测字数约 {fmtWordCount(trendForecast.predWords)} 字</span>
         </div>
       )}
       {/* 节气看板 */}

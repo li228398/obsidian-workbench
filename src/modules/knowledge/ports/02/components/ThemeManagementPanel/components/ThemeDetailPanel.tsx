@@ -113,24 +113,28 @@ export function ThemeDetailPanel({
         </div>
       ) : (
         <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '10px' }}>
-          当前跟随全局卡片风格（在上方「全局默认卡片风格」中设置）
+          跟随全局卡片风格（在主题列表页的「全局默认卡片风格」里设置）
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
-        <button onClick={() => setTemplateCategory(null)} style={{
-          padding: '4px 10px', borderRadius: '4px',
-          backgroundColor: templateCategory === null ? 'var(--color-accent)' : 'var(--wb-c-paper)',
-          color: templateCategory === null ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
-        }}>全部</button>
-        {SKIN_FAMILY_ORDER.map(family => (
-          <button key={family} onClick={() => setTemplateCategory(family)} style={{
+      {/* 分类筛选只在候选皮肤多的时候有意义；2026-12-18 收敛后文档内 / 视图内各只剩 1–2 个皮肤，
+          再摆一排分类按钮就是纯噪音（用户口径：界面克制，不堆小字与碎按钮）。 */}
+      {getScopedSkins(scope).length > 3 && (
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          <button onClick={() => setTemplateCategory(null)} style={{
             padding: '4px 10px', borderRadius: '4px',
-            backgroundColor: templateCategory === family ? 'var(--color-accent)' : 'var(--wb-c-paper)',
-            color: templateCategory === family ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
-          }}>{SKIN_FAMILY_LABELS[family].split(' · ')[0]}</button>
-        ))}
-      </div>
+            backgroundColor: templateCategory === null ? 'var(--color-accent)' : 'var(--wb-c-paper)',
+            color: templateCategory === null ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
+          }}>全部</button>
+          {SKIN_FAMILY_ORDER.map(family => (
+            <button key={family} onClick={() => setTemplateCategory(family)} style={{
+              padding: '4px 10px', borderRadius: '4px',
+              backgroundColor: templateCategory === family ? 'var(--color-accent)' : 'var(--wb-c-paper)',
+              color: templateCategory === family ? 'white' : 'var(--text-muted)', border: 'none', cursor: 'pointer', fontSize: '12px'
+            }}>{SKIN_FAMILY_LABELS[family].split(' · ')[0]}</button>
+          ))}
+        </div>
+      )}
 
       <div style={{
         display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',

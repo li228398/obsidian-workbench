@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../../core/util/word-count'
 import { setEmojiIcon } from "../ui/emoji-icon-map";
 // 看板（Dashboard）主视图：10+ 模块竖向排列 ——
 // ① 顶栏月份切换 / ② 概览统计 / ③ 写作画像 / ④ 贡献日历 / ⑤ 本月趋势
@@ -2455,7 +2456,7 @@ export class ChangelogDashboardView extends ItemView {
 				name.addEventListener("click", () => this.openPath(e.file.path));
 				row.createSpan({
 					cls: "vc-repo-large-size",
-					text: `${e.words.toLocaleString()} 字 / ${(e.bytes / 1024).toFixed(1)} KB`,
+					text: `${fmtWordCount(e.words)} 字 / ${(e.bytes / 1024).toFixed(1)} KB`,
 				});
 			}
 		}

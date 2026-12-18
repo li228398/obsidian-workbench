@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import React, { useMemo, useState } from 'react'
 import { HighlightBlock } from '../../../types'
 import { countCharacters } from '../../../utils/helpers.ts'
@@ -168,7 +169,7 @@ export const KnowledgeStrataCard = React.memo(function KnowledgeStrataCard({
                   borderRadius: 6, transition: 'width .3s'
                 }} />
                 <span style={{ position: 'relative', color: 'var(--text-normal)', fontSize: isMobile ? 12 : 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {l.count} 块 · {l.words.toLocaleString()} 字 · 厚 {thicknessPct}%{isOil ? ' · 油气层' : ''}
+                  {l.count} 块 · {fmtWordCount(l.words)} 字 · 厚 {thicknessPct}%{isOil ? ' · 油气层' : ''}
                 </span>
                 {l.fault && <span style={{ position: 'relative', marginLeft: 'auto', color: 'var(--text-error)', fontSize: isMobile ? 11 : 10 }}>⚠️断层</span>}
               </div>

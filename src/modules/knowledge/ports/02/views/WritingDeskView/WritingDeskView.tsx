@@ -23,6 +23,7 @@ import { promptTextModal } from '../../utils/promptModal'
 import { copyText } from '../../utils/clipboard'
 import { swallow } from '../../utils/swallow'
 import { countTextWords } from '../../utils/wordCountCore'
+import { fmtWordCount } from '../../../../../../core/util/word-count'
 
 /** 写作台/文章库文档所在文件夹（与工坊文章产物一致） */
 const WORKSHOP_FOLDER = '田野牧场/文章库'
@@ -750,8 +751,8 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
           </div>
           <div className="wd-detail-body">
             <div className="wd-cards3">
-              <div className="wd-card"><div className="wd-card-num">{selected.words.toLocaleString()}</div><div className="wd-card-label">总字数</div></div>
-              <div className="wd-card"><div className="wd-card-num">{selected.today.toLocaleString()}</div><div className="wd-card-label">今日字数</div></div>
+              <div className="wd-card"><div className="wd-card-num">{fmtWordCount(selected.words)}</div><div className="wd-card-label">总字数</div></div>
+              <div className="wd-card"><div className="wd-card-num">{fmtWordCount(selected.today)}</div><div className="wd-card-label">今日字数</div></div>
               <div className="wd-card"><div className="wd-card-num">{selected.refs}</div><div className="wd-card-label">引用数</div></div>
             </div>
             <div className="wd-draft-panel">
@@ -772,7 +773,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                 <div className="wd-card"><div className="wd-card-num">{refBlocks.length}</div><div className="wd-card-label">已引用</div></div>
               </div>
               <div className="wd-progress"><div className="wd-progress-fill" style={{ width: (docGoal ? docPct : 0) + '%' }} /></div>
-              <div className="wd-progress-sub">总 {selected.words.toLocaleString()} / 目标 {docGoal ? docGoal.toLocaleString() : '未设'} 字</div>
+              <div className="wd-progress-sub">总 {fmtWordCount(selected.words)} / 目标 {docGoal ? docGoal.toLocaleString() : '未设'} 字</div>
               <div className="wd-goal-edit">
                 <input type="number" className="wd-goal-input" placeholder={docGoal ? ('本文档目标 ' + docGoal.toLocaleString() + ' 字') : '设定本文档目标字数'} value={docGoalInput} onChange={(e) => setDocGoalInput(e.target.value)} />
                 <button className="wd-mini-btn" onClick={saveDocGoal} disabled={!selectedDoc}>设定</button>
@@ -891,8 +892,8 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                 </div>
                 <div className="wd-cards">
                   <div className="wd-card"><div className="wd-card-num">{docs.length}</div><div className="wd-card-label">文档数</div></div>
-                  <div className="wd-card"><div className="wd-card-num">{m.totalWords.toLocaleString()}</div><div className="wd-card-label">总字数</div></div>
-                  <div className="wd-card"><div className="wd-card-num">{stats.todayWritten.toLocaleString()}</div><div className="wd-card-label">今日字数</div></div>
+                  <div className="wd-card"><div className="wd-card-num">{fmtWordCount(m.totalWords)}</div><div className="wd-card-label">总字数</div></div>
+                  <div className="wd-card"><div className="wd-card-num">{fmtWordCount(stats.todayWritten)}</div><div className="wd-card-label">今日字数</div></div>
                   <div className="wd-card"><div className="wd-card-num">{refTotal}</div><div className="wd-card-label">引用总数</div></div>
                 </div>
               </>
@@ -901,8 +902,8 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCardsOpen(true) } }}
                    title="展开完整概览">
                 <span className="wd-summary-item"><b>{docs.length}</b> 文档</span>
-                <span className="wd-summary-item"><b>{m.totalWords.toLocaleString()}</b> 总字数</span>
-                <span className="wd-summary-item"><b>{stats.todayWritten.toLocaleString()}</b> 今日</span>
+                <span className="wd-summary-item"><b>{fmtWordCount(m.totalWords)}</b> 总字数</span>
+                <span className="wd-summary-item"><b>{fmtWordCount(stats.todayWritten)}</b> 今日</span>
                 <span className="wd-summary-item"><b>{refTotal}</b> 引用</span>
                 <span className="wd-cards-toggle"><UiIcon name="chevron-down" size={12} /></span>
               </div>
@@ -939,7 +940,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                   <div className="wd-group-head" onClick={() => toggleGroup(g.name)} title={g.name}>
                     <span className="wd-group-caret"><UiIcon name={expandedGroups.has(g.name) ? 'chevron-down' : 'chevron-right'} size={12} /></span>
                     <span className="wd-group-name"><UiIcon name="folder" size={12} /> {g.name}</span>
-                    <span className="wd-group-meta">{g.items.length} 篇 · {g.words.toLocaleString()} 字</span>
+                    <span className="wd-group-meta">{g.items.length} 篇 · {fmtWordCount(g.words)} 字</span>
                   </div>
                   {expandedGroups.has(g.name) && g.items.length === 0 && (
                     <div className="wd-group-empty">该分组暂无文档，可在文档列表中拖拽或移动文件至此</div>
@@ -950,8 +951,8 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                       <div className="wd-doc-main">
                         <div className="wd-doc-name">{d.name}</div>
                         <div className="wd-doc-data">
-                          <span><i>总</i>{d.words.toLocaleString()}</span>
-                          <span><i>今</i>{d.today.toLocaleString()}</span>
+                          <span><i>总</i>{fmtWordCount(d.words)}</span>
+                          <span><i>今</i>{fmtWordCount(d.today)}</span>
                           <span><i>引</i>{d.refs}</span>
                         </div>
                       </div>

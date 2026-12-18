@@ -22,6 +22,9 @@ import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } 
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
 import type { KnowledgeServices } from "./public.ts";
 import { registerKnowledgeCommands, runAddBlock, runCreateHighlightAlias } from "./commands.ts";
+import { appendIdeaWithPort, projectNameOf } from "./ports/02/components/writing-desk/longform/capture.ts";
+import { loadLongformState } from "./ports/02/components/writing-desk/longform/store.ts";
+import { promptTextModal } from "./ports/02/utils/promptModal.ts";
 import { registerMarkdownProcessors } from "./ports/02/components/MarkdownProcessors.ts";
 import { updateCalloutStyles } from "./ports/02/services/CalloutStyles.ts";
 import { applyCardSkins, removeCardSkins } from "./ports/02/services/cardSkinStyles.ts";
@@ -568,8 +571,77 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
           });
         });
         disposers.push(() => services.appPort.workspace.offref(menuRef));
+
+        // ── 长文写作 · 随时捕获（2026-12-18 第二批收口）──────────────────
+        // 用户口径：「想到什么先记下来」不能只在写作台里才能做。两条入口：
+        //   1. 命令面板「写作台：记一条想法到当前作品」（弹输入框）
+        //   2. 编辑器右键选区「存为当前作品的想法」（选中文本直接入收件箱，带来源笔记）
+        // 两条都写同一份 `_想法.md` 契约（longform/capture.ts），与工作台内输入框格式一致。
+        let lastProjectPath = "";
+        void loadLongformState(host).then((st) => {
+          lastProjectPath = st.lastProjectPath;
+        });
+        const captureIdea = async (preset?: string, source?: string) => {
+          if (!lastProjectPath) {
+            new Notice("还没有当前长文作品：先打开写作台 → 长文写作，选一部作品再记想法");
+            return;
+          }
+          let text = (preset ?? "").trim();
+          if (!text) {
+            const input = await promptTextModal(services.appPort as never, {
+              title: "记一条想法",
+              hint: `写进《${projectNameOf(lastProjectPath)}》的想法收件箱，之后在写作台里归位到某一章`,
+              placeholder: "想到什么就记什么，稍后再整理",
+              requireValue: true,
+            });
+            if (input == null) return;
+            text = input.trim();
+          }
+          if (!text) return;
+          try {
+            const res = await appendIdeaWithPort(
+              services.appPort as never,
+              lastProjectPath,
+              text,
+              source ? `[[${source}]]` : undefined,
+            );
+            new Notice(res.message);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            new Notice(`记想法失败：${msg}`);
+          }
+        };
+        services.editor.registerCommand({
+          id: "workbench-writing-capture-idea",
+          name: "写作台：记一条想法到当前作品",
+          callback: () => void captureIdea(),
+        });
+        // 右键项：有选区时用选中文本，无选区时弹输入框（与命令同一实现）
+        const ideaMenuRef = services.appPort.workspace.on("editor-menu", (...args: unknown[]) => {
+          const menu = args[0] as {
+            addItem(
+              cb: (item: {
+                setTitle(t: string): unknown;
+                setIcon(i: string): unknown;
+                onClick(fn: () => void): unknown;
+              }) => unknown,
+            ): unknown;
+          };
+          const editor = args[1] as { getSelection?: () => string } | undefined;
+          const name = lastProjectPath ? projectNameOf(lastProjectPath) : "";
+          menu.addItem((item) => {
+            item.setTitle(name ? `存为《${name}》的想法` : "存为长文作品的想法");
+            item.setIcon("lightbulb");
+            item.onClick(() => {
+              const selection = (editor?.getSelection?.() ?? "").trim();
+              const activeFile = services.appPort.workspace.getActiveFile();
+              void captureIdea(selection, activeFile?.basename);
+            });
+          });
+        });
+        disposers.push(() => services.appPort.workspace.offref(ideaMenuRef));
         // 不写死条数：注册条数由命令表决定，写死会在每批加命令时漂移（曾是「动作 4」，早已过时）
-        ctx.log(`命令就位 · 02 注册 ${registered + 1} 条（含旧名别名）`);
+        ctx.log(`命令就位 · 02 注册 ${registered + 2} 条（含旧名别名 + 长文想法捕获）`);
       } else {
         ctx.log("命令未注册 · 缺 editorPort.registerCommand（单测/冒烟环境属正常）");
       }

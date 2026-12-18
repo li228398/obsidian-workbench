@@ -1,3 +1,4 @@
+import { fmtWordCount } from '../../../../core/util/word-count'
 /**
  * 书籍条目（右侧栏视图，2026-11-08）。
  *
@@ -643,7 +644,7 @@ export class BookEntryView extends ItemView {
                 sub.title =
                     n === undefined
                         ? "正在统计字数…"
-                        : `整节 ${n.toLocaleString()} 字（含子章节）`;
+                        : `整节 ${fmtWordCount(n)} 字（含子章节）`;
 
                 const slot = meta.createSpan({ cls: "hd-bke-slot" });
 
