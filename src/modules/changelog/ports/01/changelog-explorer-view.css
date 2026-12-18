@@ -423,6 +423,43 @@ body {
 	height: 12px;
 }
 
+/* 触控适配（2026-12-18）：手机端没有 hover，18px 的图标钮既点不准、hover 才显形等于看不见。
+   口径：① 行内图标钮放大到 28px（桌面 18px）；② 触控下常态就显示，不靠 hover；
+   ③ 面包屑与预览行加大内边距，避免两行小字挤成一片。 */
+@media (hover: none), (pointer: coarse) {
+	.vc-tree-peek-btn,
+	.vc-tree-meta-btn,
+	.vc-tree-hist-btn {
+		width: 28px;
+		height: 28px;
+		margin-inline-start: 8px;
+		color: var(--text-muted);
+	}
+
+	.vc-tree-peek-btn .svg-icon,
+	.vc-tree-meta-btn .svg-icon {
+		width: 16px;
+		height: 16px;
+	}
+
+	.vc-tree-hist-btn svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	.vc-tree-peek-row {
+		padding: 6px 8px;
+	}
+
+	.vc-crumb-btn {
+		padding: 6px 8px;
+	}
+
+	.vc-tree-peek-more {
+		padding: 6px 8px;
+	}
+}
+
 .vc-tree-peek-more {
 	padding: 2px 6px;
 	color: var(--text-faint);
