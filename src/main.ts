@@ -23,6 +23,7 @@ import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
+import { OutlineStructureView, OUTLINE_STRUCTURE_VIEW_TYPE } from "./core/views/outline-structure-view.ts";
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
 import { resolveFusionTarget } from "./core/views/fusion-redirect.ts";
 import { markSeason } from "./core/tokens/season.ts";
@@ -381,6 +382,13 @@ export default class WorkbenchPlugin extends Plugin {
           },
         }),
       "体检中心",
+    );
+
+    // 2026-12-18：大纲结构工作台 —— 侧边栏视图，跟随当前文档的大纲树（编号 + 字数 + 拖拽排序 + 批量升降级 + 简单拆分/移动）。
+    this.views.register(
+      OUTLINE_STRUCTURE_VIEW_TYPE,
+      (leaf) => new OutlineStructureView(leaf as WorkspaceLeaf),
+      "大纲结构工作台",
     );
 
     // 融合 6（2026-12-17）：高级搜索中心 —— 仓库搜索（ai-search）+ 高亮灯塔（lighthouse）两页签合一

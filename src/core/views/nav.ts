@@ -91,6 +91,7 @@ export const NAV: readonly NavModule[] = [
         label: "大纲",
         views: [
           { id: "outline-board-view", label: "大纲看板（全库）", icon: "layout-grid", side: "main", desc: "全库标题一屏总览（含全库字数概览）。" },
+          { id: "workbench-outline-structure", label: "大纲结构工作台", icon: "list-tree", side: "right", desc: "跟随当前文档：大纲编号、每节字数、拖拽排序、批量升降级与简单拆分/移动。" },
         ],
       },
       {

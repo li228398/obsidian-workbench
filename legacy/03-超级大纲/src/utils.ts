@@ -1,8 +1,8 @@
 /**
  * Utility functions for text normalization, similarity, and title cleaning.
  */
-import type { HeadingInfo } from "./types";
-import { stripScoreMark } from "./section-score-markup";
+import type { HeadingInfo } from "./types.ts";
+import { stripScoreMark } from "./section-score-markup.ts";
 
 /**
  * 把某标题的重复位置数组里，指定文件的那些项排到最前。
@@ -355,7 +355,7 @@ export {
     countTextWords,
     countWords,
     formatWordCount,
-} from "./word-count-core";
+} from "./word-count-core.ts";
 
 /**
  * 去掉开头的 YAML frontmatter。

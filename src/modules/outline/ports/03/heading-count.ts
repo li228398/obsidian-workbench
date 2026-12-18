@@ -14,7 +14,7 @@
  *   ⚠️ 三者都**不计标题行自身**的文字（与面板一致）；否则父节会虚高。
  *     因此 z 恒等于「全文 − 本节之前 − 本节子树」，不会再出现几个字的对不上。
  */
-import { countChineseChars, countEnglishWords } from "./utils";
+import { countChineseChars, countEnglishWords } from "./utils.ts";
 
 /** 一个标题在文档中的位置（行号 0-based + 层级 1~6） */
 export interface HeadingLine {
