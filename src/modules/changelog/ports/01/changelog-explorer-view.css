@@ -273,6 +273,18 @@ body {
 	text-align: center;
 	flex: 0 0 auto;
 }
+/* 键盘可达（2026-12-18）：行由 ↑↓ 程序化聚焦，只给 :focus-visible 画环 ——
+   鼠标点击不出现描边，键盘走进来才看得见"我在哪一行"。 */
+.vc-tree-row:focus {
+	outline: none;
+}
+
+.vc-tree-row:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	border-radius: var(--p01-vc-radius-sm, 6px);
+}
+
 /* 本范围概览条（2026-12-18）：树上方一行三组数 —— 变动文件数 / 净字数 / 增删行数。
    无描边无底色块，只靠分组间距与墨色层级区分；数字 .wb-num 等宽，单位降一档。 */
 .vc-scope-sum {

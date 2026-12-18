@@ -545,6 +545,8 @@ export class ChangelogExplorerView extends ItemView {
 						this.renderNode(body, tree, 0, dayArg, pathEvents);
 					}
 				}
+				// 键盘导航挂在 body 上做事件委托：虚拟滚动会反复挂卸行，逐行绑会丢。
+				this.attachTreeKeyboard(body);
 				return body;
 			})(),
 		});
@@ -859,6 +861,17 @@ export class ChangelogExplorerView extends ItemView {
 			"vc-tree-row fl-row " +
 			(isFile ? "file fl-row--md" : "folder fl-row--sm") +
 			(changedToday ? "" : " vc-tree-muted");
+		// 2026-12-18 键盘可达：行可聚焦（tabindex=-1 由 ↑↓ 程序化聚焦），
+		// path / kind 落在 data-* 上供键盘逻辑判断，不额外加类名。
+		row.tabIndex = -1;
+		row.dataset.path = child.path;
+		row.dataset.kind = isFile ? "file" : "folder";
+		row.setAttribute(
+			"aria-label",
+			isFile
+				? `${child.name}${child.unchanged ? "（无变动）" : "，" + (child.added ?? 0) + " 字增 " + (child.reduced ?? 0) + " 字减"}`
+				: `文件夹 ${child.name}`,
+		);
 		if (child.file) {
 			const c = child.file;
 			// 状态类驱动左侧颜色条：绿=新增 / 黄=变动 / 红=删除（仅当日有变动时着色）
@@ -1300,6 +1313,96 @@ export class ChangelogExplorerView extends ItemView {
 		seg(" · 增删 ", fmtCount(added) + " / " + fmtCount(removed));
 		unit("行");
 		return bar;
+	}
+
+	/**
+	 * 树内键盘导航（2026-12-18）。
+	 *
+	 * 这个视图是个"浏览器"，但原来只能鼠标点：翻文件、展开文件夹、看历史全要点。
+	 * 现在按 WAI-ARIA tree 的常见键位补齐，且**复用行自身的 click**（Enter = 点一下），
+	 * 不另写一套开关逻辑 —— 折叠状态、打开文件、历史弹窗都只有一处实现。
+	 *
+	 * ↑↓ 上下行 · Home/End 首尾 · Enter 打开/折叠 · ←→ 折叠/展开文件夹 · H 看版本历史
+	 *
+	 * 事件委托挂在容器上：虚拟滚动每次滚动都会挂卸行，逐行绑监听会丢。
+	 */
+	private attachTreeKeyboard(body: HTMLElement): void {
+		const rowsOf = (): HTMLElement[] =>
+			Array.from(body.querySelectorAll<HTMLElement>(".vc-tree-row"));
+		const focusAt = (idx: number): void => {
+			const rows = rowsOf();
+			if (rows.length === 0) return;
+			const clamped = Math.min(Math.max(idx, 0), rows.length - 1);
+			const row = rows[clamped];
+			const path = row.dataset.path;
+			row.focus({ preventScroll: true });
+			row.scrollIntoView({ block: "nearest" });
+			// 虚拟滚动下 scrollIntoView 会触发重挂行 → 焦点随旧节点一起没了。
+			// 下一帧按 path 找回来（找不到就算了，说明已滚出窗口）。
+			if (path) {
+				requestAnimationFrame(() => {
+					const again = rowsOf().find((r) => r.dataset.path === path);
+					if (again && document.activeElement !== again) again.focus({ preventScroll: true });
+				});
+			}
+		};
+		body.addEventListener("keydown", (ev: KeyboardEvent) => {
+			const row = (ev.target as HTMLElement | null)?.closest<HTMLElement>(".vc-tree-row");
+			if (!row) return;
+			const rows = rowsOf();
+			const at = rows.indexOf(row);
+			const isFolder = row.dataset.kind === "folder";
+			const collapsedNow = isFolder && !!row.querySelector(".vc-tree-folder-collapsed");
+			switch (ev.key) {
+				case "ArrowDown":
+					ev.preventDefault();
+					focusAt(at + 1);
+					break;
+				case "ArrowUp":
+					ev.preventDefault();
+					focusAt(at - 1);
+					break;
+				case "Home":
+					ev.preventDefault();
+					focusAt(0);
+					break;
+				case "End":
+					ev.preventDefault();
+					focusAt(rows.length - 1);
+					break;
+				case "Enter":
+				case " ":
+					ev.preventDefault();
+					row.click();
+					break;
+				case "ArrowRight":
+					// 只展开不折叠：已展开时按 → 不做事，避免"按错了把内容收起来"
+					if (isFolder && collapsedNow) {
+						ev.preventDefault();
+						row.click();
+					}
+					break;
+				case "ArrowLeft":
+					if (isFolder && !collapsedNow) {
+						ev.preventDefault();
+						row.click();
+					}
+					break;
+				case "h":
+				case "H": {
+					if (isFolder) break;
+					const hist = row.querySelector<HTMLElement>(".vc-tree-hist-btn");
+					if (hist) {
+						ev.preventDefault();
+						hist.click();
+					}
+					break;
+				}
+				default:
+					break;
+			}
+		});
+		body.title = "↑↓ 移动 · Enter 打开/折叠 · ←→ 折叠展开 · H 版本历史";
 	}
 
 	/** 行内增删（+A字 · -B字），零项省略。取代原来的 appendDeltaRow 第三行。 */
