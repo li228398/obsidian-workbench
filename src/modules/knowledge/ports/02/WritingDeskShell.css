@@ -1957,51 +1957,9 @@
   flex: 1 1 auto;
 }
 
-.wb-wd-oc-reader-summary {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--wb-sp-3);
-  padding: var(--wb-sp-6) var(--wb-sp-5);
-  text-align: center;
-}
-
-.wb-wd-oc-reader-summary-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--wb-r-3);
-  background: color-mix(in srgb, var(--wb-c-success) 14%, transparent);
-  color: var(--wb-c-success);
-}
-
-.wb-wd-oc-reader-summary-title {
-  font-size: var(--wb-fs-15);
-  font-weight: 600;
-  color: var(--wb-c-ink);
-}
-
-.wb-wd-oc-reader-summary-desc {
-  max-width: 420px;
-  color: var(--wb-c-ink-2);
-  line-height: var(--wb-lh-reading);
-}
-
-.wb-wd-oc-reader-summary-stats {
-  display: flex;
-  align-items: center;
-  gap: var(--wb-sp-2);
-}
-
-.wb-wd-oc-reader-summary-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--wb-sp-2);
-  flex-wrap: wrap;
-  justify-content: center;
-}
+/* 2026-12-18：翻阅完成页已改用共用骨架 components/BatchDonePanel.tsx（样式在
+   src/styles/batch-done.css），原来这一整套 .wb-wd-oc-reader-summary* 规则已无宿主，
+   连删除，避免同一块版式存在两份来源、改一处不生效。 */
 
 /* ── 送入预览 ─────────────────────────────────────────────── */
 

@@ -18,7 +18,7 @@
 	width: 44px;
 	height: 44px;
 	border-radius: var(--wb-r-pill, 999px);
-	color: var(--wb-c-ok, var(--interactive-accent));
+	color: var(--wb-c-success, var(--interactive-accent));
 	background: color-mix(in srgb, currentColor 10%, transparent);
 	margin-bottom: var(--wb-sp-1, 4px);
 }
@@ -58,7 +58,7 @@
 	color: var(--wb-c-ink, var(--text-normal));
 }
 
-.wb-batchdone-stat[data-tone="positive"] .wb-batchdone-stat-num { color: var(--wb-c-ok, var(--interactive-accent)); }
+.wb-batchdone-stat[data-tone="positive"] .wb-batchdone-stat-num { color: var(--wb-c-success, var(--interactive-accent)); }
 .wb-batchdone-stat[data-tone="warn"] .wb-batchdone-stat-num { color: var(--wb-c-warn, var(--text-error)); }
 .wb-batchdone-stat[data-tone="neutral"] .wb-batchdone-stat-num { color: var(--wb-c-ink, var(--text-normal)); }
 
