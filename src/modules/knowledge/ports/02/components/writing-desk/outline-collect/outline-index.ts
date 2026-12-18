@@ -373,6 +373,81 @@ export function buildBasketValidation(
   return out
 }
 
+/** 模糊判重参数：归一化后段落不足 24 字不参与（短句撞车是噪音）；每段只比前 600 字。 */
+const NEAR_DUP_MIN = 24
+const NEAR_DUP_CAP = 600
+const NEAR_DUP_THRESHOLD = 0.62
+
+/** 模糊判重用归一化：去掉标题行与全部空白/标点/符号，只留文字与数字（与长文「跨章重复」体检同口径）。 */
+function normForNear(text: string): string {
+  return text
+    .split('\n')
+    .filter((l) => !/^\s*#{1,6}\s/.test(l))
+    .join('')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, '')
+}
+
+interface ParaGramIndex {
+  /** 目标段落（归一化，截断后）的 3-gram 集合列表 */
+  grams: Set<string>[]
+  /** 3-gram → 段落下标（倒排，候选先用它初筛） */
+  inverted: Map<string, number[]>
+}
+
+function normGrams(norm: string): Set<string> {
+  const chars = Array.from(norm)
+  const out = new Set<string>()
+  for (let i = 0; i + 2 < chars.length; i++) out.add(chars[i] + chars[i + 1] + chars[i + 2])
+  return out
+}
+
+function splitComparableParagraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => normForNear(p))
+    .filter((p) => p.length >= NEAR_DUP_MIN)
+    .map((p) => (p.length > NEAR_DUP_CAP ? p.slice(0, NEAR_DUP_CAP) : p))
+}
+
+function buildParaGramIndex(targetText: string): ParaGramIndex {
+  const grams: Set<string>[] = []
+  const inverted = new Map<string, number[]>()
+  for (const p of splitComparableParagraphs(targetText)) {
+    const g = normGrams(p)
+    if (g.size === 0) continue
+    const idx = grams.length
+    grams.push(g)
+    for (const gram of g) {
+      const list = inverted.get(gram)
+      if (list) list.push(idx)
+      else inverted.set(gram, [idx])
+    }
+  }
+  return { grams, inverted }
+}
+
+function hasNearDuplicate(text: string, index: ParaGramIndex): boolean {
+  if (index.grams.length === 0) return false
+  for (const p of splitComparableParagraphs(text)) {
+    const g = normGrams(p)
+    if (g.size === 0) continue
+    // 数重叠：候选 gram 在哪些目标段落里出现
+    const overlap = new Map<number, number>()
+    for (const gram of g) {
+      const list = index.inverted.get(gram)
+      if (!list) continue
+      for (const j of list) overlap.set(j, (overlap.get(j) ?? 0) + 1)
+    }
+    for (const [j, common] of overlap) {
+      const other = index.grams[j].size
+      const jaccard = common / (g.size + other - common)
+      if (jaccard >= NEAR_DUP_THRESHOLD) return true
+    }
+  }
+  return false
+}
+
 /** 送入前计划：按来源文档分组、去重嵌套区间、识别目标文档里已存在的重复内容。 */
 export function buildCollectPlan(
   items: BasketItem[],
@@ -433,11 +508,14 @@ export function buildCollectPlan(
     const n = normalizeComparable(body)
     if (n) targetBodySet.add(n)
   }
+  // 2026-12-18：相似片段模糊判重——精确包含之外，改写/增删几个字（如「德国强调共同决策」→「德国联邦制强调州的共同决策」）
+  // 在原文里找不到连续子串，但仍值得提示。按空白行切成段落，取归一化后的 3-gram Jaccard ≥ 0.72。
+  const targetParaIndex = buildParaGramIndex(targetDoc.lines.join('\n'))
   const duplicateIds: string[] = []
   for (const it of deduped) {
     const fp = normalizeComparable(it.body || it.text)
     const dup = (fp.length >= 24 && targetComparable.includes(fp)) || (fp.length > 0 && targetBodySet.has(fp))
-    if (dup) { it.duplicate = true; duplicateIds.push(it.id) }
+    if (dup || hasNearDuplicate(it.body || it.text, targetParaIndex)) { it.duplicate = true; duplicateIds.push(it.id) }
   }
 
   return {

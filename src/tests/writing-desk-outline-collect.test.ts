@@ -265,6 +265,34 @@ test('送入计划：按源文档分组、去重嵌套区间、识别目标重�
   assert.equal(nested.hasTargetH1, false)
 })
 
+test('送入计划：模糊判重——改写个别字的近重复段落也默认不勾选，无关段落不误报', () => {
+  const target = parse(
+    '# 联邦制比较研究\n\n## 美国\n美国联邦制的特征包括州权保留与列举权力的制度安排和历史脉络。\n\n## 德国\n德国联邦制强调联邦与州的共同决策机制。\n',
+    'D待审查中转/联邦制比较研究.md',
+    '联邦制比较研究',
+  )
+  const src = parse(
+    '# 摘录\n\n## 近重复\n美国联邦制特征包括州权保留与列举权力的制度安排与历史脉络。\n\n## 无关\n郑州商城是商代早期都城，出土青铜器与夯土城垣遗址。\n',
+    'C未完成笔记/摘录.md',
+    '摘录',
+  )
+  const near = src.headings[1]
+  const other = src.headings[2]
+  const plan = buildCollectPlan(
+    [
+      makeBasketItemFromHeading(src, near, 'sectionOnly', 1, 'bi-near'),
+      makeBasketItemFromHeading(src, other, 'sectionOnly', 2, 'bi-other'),
+    ],
+    { [src.path]: src },
+    target,
+  )
+  assert.deepEqual(plan.duplicateIds, ['bi-near'])
+  const nearItem = plan.groups.flatMap((g) => g.items).find((i) => i.id === 'bi-near')
+  const otherItem = plan.groups.flatMap((g) => g.items).find((i) => i.id === 'bi-other')
+  assert.equal(nearItem?.duplicate, true)
+  assert.equal(otherItem?.duplicate, undefined)
+})
+
 test('翻阅项转换：从列表与从收集篮互转，顶层去重只保留父节', () => {
   const doc = parse(DOC_A)
   const [h1, us, state, de] = doc.headings
