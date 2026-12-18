@@ -10,10 +10,15 @@
 //     多选标记画不出来 → "已选 3 块"只在菜单里闪一下，正文没有呼应。
 // 所以扩展、命令、引导三件事同批注册。
 //
-// 另外两处不是本批能做、写在这里免忘：
-//   · `blockOpsFocusTint/Bar/Style` 三键属「当前块聚焦高亮」，旧实现是主类
-//     `applyBlockOpsFocus()` 往编辑器根挂类，不在 block-handle / block-actions 里 —— 另批。
-//   · `SelectionMenuHost`（移动端"选段即弹"）依赖 `selection-menu.ts`，与块操作正交，另批。
+// 2026-12-18 补齐：`blockOpsFocusTint/Bar` 两键（当前块聚焦高亮）原写在本文档"另批"，
+// 设置页与投影一直没有入口，CSS 里的 `body.vc-bh-bar` / `body.vc-bh-tint-off` 成死规则。
+// 现由下文 `applyBlockOpsFocus` 在启用与设置变更时同步 body 类，旧 `blockOpsFocusStyle` 不再暴露。
+// `SelectionMenuHost`（移动端"选段即弹"）依赖 `selection-menu.ts`，与块操作正交，仍另批。
+
+export const BLOCK_OPS_FOCUS_SETTING_KEYS = new Set([
+  "block-ops-focus-tint",
+  "block-ops-focus-bar",
+]);
 
 import { MarkdownView } from "obsidian";
 import type { App, Editor } from "obsidian";
@@ -105,6 +110,39 @@ export function buildBlockHandleExtension(host: LegacyChangelogHost) {
       if (ed) deselectBlockAt(vc, ed, line);
     },
   });
+}
+
+/**
+ * 同步「当前块指示器」两个可叠加开关到 body 类（旧主类 `applyBlockOpsFocus` 同语义）：
+ *   · `blockOpsFocusTint === false` → `vc-bh-tint-off`（关掉琥珀底色）
+ *   · `blockOpsFocusBar === true`   → `vc-bh-bar`（左侧竖条加粗到 3px）
+ * 两个类只加不减、互不覆盖；`key` 缺省按默认值（底色开、竖条关）。
+ */
+export function syncBlockOpsFocusClasses(
+  doc: Document | undefined,
+  tintOn: boolean,
+  barOn: boolean,
+): void {
+  const body = doc?.body;
+  if (!body) return;
+  body.classList.toggle("vc-bh-tint-off", !tintOn);
+  body.classList.toggle("vc-bh-bar", barOn);
+}
+
+/** 从宿主设置读两键并落 body 类；卸载时调用 `clearBlockOpsFocus` 收尾。 */
+export function applyBlockOpsFocus(host: LegacyChangelogHost, doc?: Document): void {
+  const s = host.settings;
+  syncBlockOpsFocusClasses(
+    doc ?? (typeof document === "undefined" ? undefined : document),
+    s.blockOpsFocusTint !== false,
+    s.blockOpsFocusBar === true,
+  );
+}
+
+export function clearBlockOpsFocus(doc?: Document): void {
+  const body = (doc ?? (typeof document === "undefined" ? undefined : document))?.body;
+  if (!body) return;
+  body.classList.remove("vc-bh-tint-off", "vc-bh-bar");
 }
 
 /**

@@ -251,6 +251,9 @@ export const STATE_FIELDS: Record<string, { key: string; fallback: unknown }> = 
   // 引导"看过"标记：不是配置，但 `block-guide.ts` 写完立刻 `saveSettings()`，
   // 不进表那次整表覆盖会把它丢掉 → 每次进编辑器都再弹一遍引导。
   blockOpsGuideSeen: { key: "changelog.block-ops-guide-seen", fallback: false },
+  // 2026-12-18 补：当前块指示器两键（设置区读时投影，这里留状态条目便于整表回写）
+  blockOpsFocusTint: { key: "changelog.block-ops-focus-tint", fallback: true },
+  blockOpsFocusBar: { key: "changelog.block-ops-focus-bar", fallback: false },
 };
 
 /** 表里的字段名（新批要加字段时，编译期就能看到它有没有进表） */

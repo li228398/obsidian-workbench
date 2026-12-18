@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，48 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 7 + 排版整理 13 + 文件浏览器增强 8 + 大纲收录 4），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，50 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 9 + 排版整理 13 + 文件浏览器增强 8 + 大纲收录 4），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 48);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 50);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -230,9 +230,9 @@ test("投影（总览条）：书签表不被投影接管，写入后仍读得�
 
 // ───────────────── M3-86：块操作七项 ─────────────────
 
-test("设置区（块操作）：七项全在，且总开关默认关（旧件 v1 默认关，改默认等于替用户开功能）", () => {
+test("设置区（块操作）：九项全在，且总开关默认关（旧件 v1 默认关，改默认等于替用户开功能）", () => {
   const block = CHANGELOG_SETTINGS_SECTION.items.filter((it) => it.group === "块操作");
-  assert.equal(block.length, 7);
+  assert.equal(block.length, 9);
   // `SettingItem` 是带 button 变体的联合，`default` 只存在于非 button 成员上 —— 收窄成 record 读
   const byKey = new Map(block.map((it) => [it.key, it as unknown as Record<string, unknown>]));
   assert.equal(byKey.get("block-ops-enabled")?.default, false, "总开关默认必须是 false");
@@ -242,6 +242,8 @@ test("设置区（块操作）：七项全在，且总开关默认关（旧件 v
   assert.equal(byKey.get("block-ops-handle-tap")?.default, "open");
   assert.equal(byKey.get("block-ops-select-limit")?.default, 200);
   assert.equal(byKey.get("block-ops-confirm-delete")?.default, true);
+  assert.equal(byKey.get("block-ops-focus-tint")?.default, true);
+  assert.equal(byKey.get("block-ops-focus-bar")?.default, false);
 });
 
 test("投影（块操作）：默认值与旧 DEFAULT_SETTINGS 逐条对齐", () => {

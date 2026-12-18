@@ -59,7 +59,10 @@ import { registerChangelogCurationCommands } from "./curation-commands.ts";
 import { registerChangelogOrganizeCommands } from "./organize-commands.ts";
 import { registerChangelogEditorCommands } from "./editor-commands.ts";
 import {
+  BLOCK_OPS_FOCUS_SETTING_KEYS,
   CHANGELOG_BLOCK_COMMANDS,
+  applyBlockOpsFocus,
+  clearBlockOpsFocus,
   registerChangelogBlockCommands,
 } from "./block-commands.ts";
 import {
@@ -119,6 +122,9 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
      * 其余设置键（编号根等）是"读时现算"的 getter，不需要回调，这里忽略即可。
      */
     onSettingsChanged(key: string, value: unknown): void {
+      if (BLOCK_OPS_FOCUS_SETTING_KEYS.has(key) && legacyHost) {
+        applyBlockOpsFocus(legacyHost);
+      }
       if (OUTLINE_CAPTURE_SETTING_KEYS.has(key)) {
         const s = legacyHost?.settings;
         if (s) {
@@ -153,6 +159,9 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
 
       // M3-83：设置区的值在"读的那一刻"投影到宿主（编号根等），见 bindSettingsProjection 的注释
       bindSettingsProjection(host, ctx);
+      // 2026-12-18：当前块指示器两键（底色 / 竖条）落到 body 类；改设置时 onSettingsChanged 实时重同步
+      applyBlockOpsFocus(host);
+      disposers.push(() => clearBlockOpsFocus());
 
       /**
        * M3-89 · 文件浏览器增强 + 使用轨迹：01 最后一块"只存在于旧主类"的非视图能力。

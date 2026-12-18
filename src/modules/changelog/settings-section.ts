@@ -281,6 +281,22 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       desc: "多块删除与单块删除都会先问一次。默认开 —— 关掉后删错了只能靠 Ctrl/Cmd+Z。",
       default: true,
     },
+    {
+      key: "block-ops-focus-tint",
+      label: "当前块 · 微高亮底色",
+      kind: "toggle",
+      group: "块操作",
+      desc: "手柄指着 / 动作条正在操作的那一块铺一层琥珀底。默认开；关掉后只保留左侧细线，把编辑器背景让给重复片段色块。",
+      default: true,
+    },
+    {
+      key: "block-ops-focus-bar",
+      label: "当前块 · 左侧竖条加粗",
+      kind: "toggle",
+      group: "块操作",
+      desc: "把当前块左侧的 2px 细线加粗到 3px，可与微高亮底色叠加。默认关。",
+      default: false,
+    },
     // ── P3-3 走查补齐（2026-12-17）：排版整理规则组 —— 以前只藏在旧设置页，合一后无处可配 ──
     {
       key: "linter-enabled",
@@ -669,6 +685,9 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
       return Number.isFinite(n) && n >= 20 ? Math.round(n) : 200;
     }],
     ["blockOpsConfirmDelete", "block-ops-confirm-delete", () => blockRead("block-ops-confirm-delete", true) !== false],
+    // 2026-12-18 补：当前块指示器两键（旧 `applyBlockOpsFocus` 语义；默认底色开、竖条关）
+    ["blockOpsFocusTint", "block-ops-focus-tint", () => blockRead("block-ops-focus-tint", true) !== false],
+    ["blockOpsFocusBar", "block-ops-focus-bar", () => blockRead("block-ops-focus-bar", false) === true],
   ];
   for (const [prop, , read] of blockProps) {
     Object.defineProperty(host.settings, prop, {
