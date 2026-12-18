@@ -2039,11 +2039,11 @@ body.theme-dark .hdd-hc {
     color: var(--wb-c-ink);
 }
 .hdd-board-wc-label {
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
     color: var(--wb-c-ink-3);
 }
 .hdd-board-wc-hint {
-    font-size: var(--wb-fs-10);
+    font-size: var(--wb-fs-12);
     color: var(--wb-c-ink-3);
 }
 .hdd-board-wc-title {
@@ -2090,7 +2090,7 @@ body.theme-dark .hdd-hc {
 }
 .hdd-board-wc-meta {
     font-family: var(--wb-f-mono);
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
     color: var(--wb-c-ink-3);
     font-variant-numeric: tabular-nums;
 }

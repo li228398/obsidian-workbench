@@ -390,7 +390,7 @@
     padding: var(--wb-hair-2) var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-pill);
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
     color: var(--wb-c-ink-2);
     white-space: nowrap;
 }
@@ -505,7 +505,7 @@
     gap: var(--wb-sp-1);
     padding-top: var(--wb-sp-1);
     border-top: var(--wb-hair-1) solid var(--wb-c-line);
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
     color: var(--text-muted);
 }
 .rc-work-source-list {
@@ -597,7 +597,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
     color: var(--text-muted);
 }
 .rc-pick-count {
@@ -654,7 +654,7 @@
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-pill);
     color: var(--wb-c-ink-3);
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
 }
 .rc-pick-selected {
     display: flex;

@@ -97,7 +97,7 @@ button.fov-empty-book:not(.clickable-icon):hover {
 }
 
 .fov-empty-book-path {
-    font-size: var(--wb-fs-11);
+    font-size: var(--wb-fs-12);
     color: var(--text-muted);
 }
 

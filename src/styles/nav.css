@@ -28,7 +28,7 @@
   display: flex;
   align-items: baseline;
   font-family: var(--wb-f-mono);
-  font-size: var(--wb-fs-11);
+  font-size: var(--wb-fs-12);
   letter-spacing: 0.06em;
   color: var(--wb-c-ink-3);
   font-variant-numeric: tabular-nums;
