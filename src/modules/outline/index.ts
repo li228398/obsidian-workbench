@@ -242,6 +242,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
       if (services.editor) {
         const register = (extension: unknown) => services.editor!.registerEditorExtension(extension);
         const bookmarkMark = new BookmarkEditorMark(markBridge as never);
+        disposers.push(() => bookmarkMark.destroy());
         register(bookmarkMark.createExtension()); // 收藏标题的行标记（四种笔触）
         register(flashExtension); // 跳转后 1.8s 整行高亮
         const headingCount = new HeadingCountMark(markBridge as never);
@@ -251,6 +252,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         const dupMark = new DuplicateHeadingMark(markBridge as never);
         register(dupMark.createExtension()); // 重复标题波形/底色
         duplicateMark = dupMark;
+        disposers.push(() => dupMark.destroy());
         ctx.log("编辑器装饰已挂 5 组（书签标记 / 跳转闪烁 / 字数小签 / 章节评分 / 重复标题）");
 
         // 迁移 P0：旧 03「打开视图」命令。12 个视图在 M2 已注册，但 outline 此前没有
@@ -260,7 +262,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         // 热键由用户在新插件按新命令 id 重设；旧插件 id 前缀不同，热键本也不会自动继承。
         if (typeof services.editor.registerCommand === "function") {
           const viewCommands: ReadonlyArray<readonly [id: string, name: string, viewId: string, tab?: string]> = [
-            ["open-duplicate-browser", "打开体检中心 · 重复大纲", "workbench-outline-governance", "dup:headings"],
+            ["open-duplicate-browser", "重复大纲：打开体检中心 › 重复大纲浏览器", "workbench-outline-governance", "dup:headings"],
             ["open-books-center", "打开书籍文章中心（书籍大纲 / 作者汇总 / 短书籍）", BOOKS_CENTER_VIEW_TYPE],
             ["open-task-board", "打开任务中枢（重复标题任务）", "vault-changelog-task-center"],
             ["open-heading-bookmarks", "打开大纲收藏面板", "heading-bookmarks-view"],

@@ -69,17 +69,45 @@ export class BookmarkEditorMark {
      * 拿到空标题集时不消费版本号，下一次 update（滚动/敲字/索引就绪）会重试。
      */
     private lastBuildHadHeadings = false;
+    /** 索引版本轮询：索引全量重建/就绪后主动刷新，不依赖用户碰一下编辑器 */
+    private pollTimer: ReturnType<typeof setInterval> | null = null;
+    private lastPollVersion = -1;
+    private sawBuilding = false;
 
     constructor(plugin: any) {
         this.plugin = plugin;
         this.store = plugin.bookmarkStore as BookmarkStore;
         // 收藏增删改后立刻刷新（面板里取消收藏，文档里的虚线也要马上消失）
         this.unsubscribe = this.store?.onDidChange(() => this.refresh()) ?? null;
+        this.startIndexPoll();
+    }
+
+    private startIndexPoll(): void {
+        if (this.pollTimer !== null) return;
+        this.pollTimer = setInterval(() => {
+            const idx: any = this.plugin?.headingIndex;
+            if (!idx?.getIndexVersion) return;
+            const v = idx.getIndexVersion();
+            const building = typeof idx.isBuilding === "function" ? Boolean(idx.isBuilding()) : false;
+            if (building) {
+                this.sawBuilding = true;
+                return;
+            }
+            if (v !== this.lastPollVersion || this.sawBuilding) {
+                this.lastPollVersion = v;
+                this.sawBuilding = false;
+                this.refresh();
+            }
+        }, 900);
     }
 
     destroy(): void {
         this.unsubscribe?.();
         this.unsubscribe = null;
+        if (this.pollTimer !== null) {
+            clearInterval(this.pollTimer);
+            this.pollTimer = null;
+        }
     }
 
     createExtension(): Extension {
@@ -104,6 +132,23 @@ export class BookmarkEditorMark {
                 }
 
                 update(update: ViewUpdate): void {
+                    // 索引全量重建中先保住现有装饰（文档变更做位置映射），避免被半成品索引清空；
+                    // 重建结束由轮询派发 refresh 重建。
+                    const building =
+                        typeof self.plugin?.headingIndex?.isBuilding === "function"
+                            ? Boolean(self.plugin.headingIndex.isBuilding())
+                            : false;
+                    if (building) {
+                        if (update.docChanged) {
+                            try {
+                                this.decorations = this.decorations.map(update.changes);
+                            } catch (e) {
+                                /* 映射失败就保持旧装饰 */
+                                swallow('bookmark-editor-mark:silent', e)
+                            }
+                        }
+                        return;
+                    }
                     const byEffect = update.transactions.some((tr) =>
                         tr.effects.some((e) => e.is(refreshMarks))
                     );

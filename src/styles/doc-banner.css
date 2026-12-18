@@ -1,0 +1,83 @@
+/* 文档内重复大纲提醒横幅（2026-12-18 修复）
+ * 横幅由 CM 扩展直接挂进 .markdown-source-view，不在 03 视图根作用域内；
+ * 统一改用全局 wb 令牌，避免旧 --p03-* 作用域变化时丢底色/边框/文字色，
+ * 同时固定在编辑区顶部、不参与编辑区滚动。 */
+
+.markdown-source-view > .hd-doc-banner {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  order: -1;
+  z-index: 20;
+  border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+  background: color-mix(in srgb, var(--wb-c-amber, #9A6E10) 10%, var(--wb-c-paper));
+  font-size: var(--wb-fs-12);
+}
+
+.hd-doc-banner-row {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+}
+
+.hd-doc-banner-ico {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--wb-c-amber, #9A6E10);
+}
+
+.hd-doc-banner-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+.hd-doc-banner-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--wb-fs-12);
+  line-height: 1.5;
+  color: var(--wb-c-ink);
+  overflow-wrap: anywhere;
+}
+
+.hd-doc-banner-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+}
+
+.hd-doc-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hd-doc-banner-btn:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 8%, transparent);
+  color: var(--wb-c-ink);
+}
+
+.hd-doc-banner-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--interactive-accent, #6b7fd7) 65%, transparent);
+  outline-offset: -2px;
+}
+
+.hd-doc-banner-close {
+  color: var(--wb-c-ink-3);
+}

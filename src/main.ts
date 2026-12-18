@@ -521,8 +521,15 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.addCommand({
       id: "workbench-open-governance",
-      name: "打开：体检中心（质量体检 / 重复治理 / 回收站）",
+      name: "打开：体检中心（体检总览 / 重复大纲 / 回收站）",
       callback: () => void this.openView(GOVERNANCE_VIEW_TYPE),
+    });
+
+    // 2026-12-18：重复大纲直达命令 —— 用户按「重复大纲」搜命令时能唯一命中
+    this.addCommand({
+      id: "workbench-open-duplicate-outline",
+      name: "打开：重复大纲（体检中心 › 重复治理）",
+      callback: () => void this.openView(GOVERNANCE_VIEW_TYPE, { tab: "dup:headings" }),
     });
 
     this.addCommand({

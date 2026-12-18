@@ -137,13 +137,42 @@ export class DuplicateHeadingMark {
      * 完成态就不会再重画 —— 表现为「双实线和 ×N 显示几秒后整片消失」。
      */
     private lastBuildHadHeadings = false;
+    /** 关闭过的横幅路径（会话内记住，避免每次输入重建） */
+    private dismissedBannerPaths = new Set<string>();
+    /** 索引版本轮询：索引在后台重建/就绪时主动派发刷新，不依赖用户碰一下编辑器 */
+    private pollTimer: ReturnType<typeof setInterval> | null = null;
+    private lastPollVersion = -1;
+    private sawBuilding = false;
 
     constructor(plugin: any) {
         this.plugin = plugin;
+        this.startIndexPoll();
+    }
+
+    private startIndexPoll(): void {
+        if (this.pollTimer !== null) return;
+        this.pollTimer = setInterval(() => {
+            const idx: any = this.plugin?.headingIndex;
+            if (!idx?.getIndexVersion) return;
+            const v = idx.getIndexVersion();
+            const building = typeof idx.isBuilding === "function" ? Boolean(idx.isBuilding()) : false;
+            if (building) {
+                this.sawBuilding = true;
+                return;
+            }
+            if (v !== this.lastPollVersion || this.sawBuilding) {
+                this.lastPollVersion = v;
+                this.sawBuilding = false;
+                this.refresh();
+            }
+        }, 900);
     }
 
     destroy(): void {
-        /* 无长驻订阅（索引变更靠 getIndexVersion 边沿检测），留口供将来扩展 */
+        if (this.pollTimer !== null) {
+            clearInterval(this.pollTimer);
+            this.pollTimer = null;
+        }
     }
 
     /** 设置变更 / 索引重建 / 忽略状态变化后调用：通知所有已打开的编辑器重建装饰 */
@@ -186,6 +215,22 @@ export class DuplicateHeadingMark {
                 }
 
                 update(update: ViewUpdate): void {
+                    // 索引全量重建期间会先清空再分批补回：此时重建装饰会把整片标记抹掉。
+                    // 先保住现有装饰（文档变更则做位置映射），等索引重建结束由轮询主动 refresh。
+                    const building =
+                        typeof self.plugin?.headingIndex?.isBuilding === "function"
+                            ? Boolean(self.plugin.headingIndex.isBuilding())
+                            : false;
+                    if (building) {
+                        if (update.docChanged) {
+                            try {
+                                this.decorations = this.decorations.map(update.changes);
+                            } catch {
+                                /* 映射失败就保持旧装饰 */
+                            }
+                        }
+                        return;
+                    }
                     const byEffect = update.transactions.some((tr) =>
                         tr.effects.some((e) => e.is(refreshDuplicateMarks))
                     );
@@ -223,7 +268,13 @@ export class DuplicateHeadingMark {
                             view.dom.parentElement;
                         if (!host) return;
 
-                        const existing = host.querySelector<HTMLElement>(".hd-doc-banner");
+                        const existing = host.querySelector<HTMLElement>(":scope > .hd-doc-banner");
+                        const path = self.resolvePath(view);
+                        if (path && self.dismissedBannerPaths.has(path)) {
+                            existing?.remove();
+                            this.bannerEl = null;
+                            return;
+                        }
                         if (marks.length === 0) {
                             existing?.remove();
                             this.bannerEl = null;
@@ -238,6 +289,7 @@ export class DuplicateHeadingMark {
                         }
 
                         const banner = existing ?? host.createEl("div", { cls: "hd-doc-banner" });
+                        if (!existing) host.prepend(banner);
                         banner.empty();
                         const row = banner.createDiv({ cls: "hd-doc-banner-row" });
                         const icon = row.createSpan({ cls: "hd-doc-banner-ico" });
@@ -261,6 +313,7 @@ export class DuplicateHeadingMark {
                             text: "关闭",
                         });
                         close.addEventListener("click", () => {
+                            if (path) self.dismissedBannerPaths.add(path);
                             banner.remove();
                             this.bannerEl = null;
                         });
