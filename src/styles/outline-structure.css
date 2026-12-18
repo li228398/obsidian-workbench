@@ -204,23 +204,25 @@
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-/* 层级缩进更谨慎：每层 10~12px；层级线每行最多一条，不做多层竖线阵营 */
+/* 层级缩进压到最小：编号徽标已表达层级，缩进每层 6px，把宽度留给标题与字数 */
 .os-row[data-depth="0"] { --os-indent: 0px; }
-.os-row[data-depth="1"] { --os-indent: 12px; }
-.os-row[data-depth="2"] { --os-indent: 24px; }
-.os-row[data-depth="3"] { --os-indent: 34px; }
-.os-row[data-depth="4"] { --os-indent: 44px; }
-.os-row[data-depth="5"] { --os-indent: 54px; }
+.os-row[data-depth="1"] { --os-indent: 6px; }
+.os-row[data-depth="2"] { --os-indent: 12px; }
+.os-row[data-depth="3"] { --os-indent: 18px; }
+.os-row[data-depth="4"] { --os-indent: 24px; }
+.os-row[data-depth="5"] { --os-indent: 30px; }
 
+/* 每行只画一条当前层级竖线，加粗加深保证可见 */
 .os-row::before {
   content: "";
   display: none;
   position: absolute;
-  top: 7px;
-  bottom: 7px;
+  top: 6px;
+  bottom: 6px;
   left: calc(var(--os-indent, 0px) + 2px);
-  width: 1px;
-  background: color-mix(in srgb, var(--text-normal) 16%, transparent);
+  width: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text-normal) 30%, transparent);
   pointer-events: none;
 }
 
