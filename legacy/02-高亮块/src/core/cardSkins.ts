@@ -317,6 +317,17 @@ export const CARD_SKINS: CardSkin[] = [
     border: '1px solid rgba(214,180,120,0.20)',
     text: '#e2e0d6', muted: '#9a9a92', chip: 'rgba(214,180,120,0.14)',
     headerTint: 24, divider: 'rgba(214,180,120,0.20)', blur: 0
+  },
+  // 25 摘录：结构型（不是换色）——大引文 + 悬挂引号 + 衬线正文 + 出处页脚，规则见 CardStructuralSkins.css
+  {
+    id: 25, name: '摘录', family: 'paper', desc: '大引文摘录卡：衬线正文、悬挂引号、出处页脚',
+    bg: 'linear-gradient(180deg,#fcfbf7,#f7f4ec)',
+    shadow: '0 1px 4px rgba(80,70,50,0.08)',
+    shadowHover: '0 4px 14px rgba(80,70,50,0.14)',
+    radius: '4px',
+    border: '1px solid rgba(120,110,90,0.22)',
+    text: '#322c22', muted: '#827767', chip: 'rgba(120,110,90,0.10)',
+    headerTint: 0, divider: 'rgba(120,110,90,0.22)', blur: 0
   }
 ]
 
@@ -398,7 +409,7 @@ const VIEW_TARGETS = '.highlight-block-card, .hb-sidebar-card'
 const DOC_TARGET = '.callout[data-callout^="highlight-"]'
 
 /**
- * 生成全部 24 个 skin 的 CSS（作用域分离：视图内 / 文档内各一套 body class）。
+ * 生成全部 25 个 skin 的 CSS（作用域分离：视图内 / 文档内各一套 body class）。
  * 只声明变量，不写任何具体属性 —— 具体属性由 styles.css / CalloutStyles 用 var() 消费。
  */
 export function generateSkinsCSS(): string {

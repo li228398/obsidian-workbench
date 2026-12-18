@@ -453,6 +453,20 @@ export default class WorkbenchPlugin extends Plugin {
     });
     this.registerEvent(this.app.workspace.on("layout-change", () => this.mountAllSwitcherBars()));
 
+    // P4-3：文件/文件夹右键统一补一个工作台入口（与 ribbon、命令面板同源，打开功能菜单）
+    this.registerEvent(
+      (this.app.workspace as unknown as { on: (name: string, cb: (menu: any, file?: unknown) => void) => unknown }).on(
+        "file-menu",
+        (menu: { addItem?: (cb: (item: { setTitle(t: string): unknown; setIcon(i: string): unknown; onClick(fn: () => void): unknown }) => unknown) => unknown }) => {
+          menu?.addItem?.((item) => {
+            item.setTitle("工作台：功能菜单");
+            item.setIcon("layout-grid");
+            item.onClick(() => this.openFunctionMenu());
+          });
+        },
+      ) as never,
+    );
+
     this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store, this.host));
 
     this.bindVaultEvents();
