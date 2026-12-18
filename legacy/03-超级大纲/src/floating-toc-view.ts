@@ -227,6 +227,8 @@ export class FloatingToc extends Component {
     private searchQuery = "";
     /** 「只看空小节」过滤开关（工具条按钮；与搜索可叠加） */
     private onlyEmpty = false;
+    /** 当前过滤条件的可见行（chip）；无过滤时整行隐藏 */
+    private filterBar: HTMLElement | null = null;
     /** 「只看重复标题」过滤开关（2026-12-17，与只看空、搜索可叠加） */
     private onlyDup = false;
     /** 本文档内重复标题：行号 → 同名出现次数（≥2 才算重复） */
@@ -491,6 +493,10 @@ export class FloatingToc extends Component {
             cls: "ftoc-progressbar-fill",
         });
         this.buildSearch(panel);
+        // 过滤态可见化（2026-12-18）：只看空小节 / 只看重复 / 关键词以前只在 ⋯ 按钮上"亮一下"，
+        // 用户看不出当前到底筛了什么、也不知道怎么取消。这里给一行可点的 chip。
+        this.filterBar = panel.createDiv({ cls: "ftoc-filterbar" });
+        this.renderFilterChips();
         const listWrap = panel.createDiv({ cls: "ftoc-listwrap" });
         this.listEl = listWrap.createDiv({ cls: "ftoc-list" });
         this.buildEmptyState(listWrap);
@@ -754,8 +760,9 @@ export class FloatingToc extends Component {
         // 2026-12-18 用户口径：单卡/单条的「收起 ↔ 放下」才合成一颗状态按钮；
         // 「全部展开 / 全部折叠」是列表子层级的批量动作，必须是两颗语义固定的纯图标钮
         // （一颗会随状态翻转文案/含义的按钮，用户永远猜不到下次点会发生什么）。
-        mk("chevrons-down-up", "全部展开 · 所有层级", () => this.expandAll(), "ftoc-expand-all");
-        mk("chevrons-up-down", "全部折叠 · 所有层级", () => this.collapseAll(), "ftoc-collapse-all");
+        // lucide 语义：chevrons-up-down = 两个箭头朝外（展开）；chevrons-down-up = 朝内（折叠）。
+        mk("chevrons-up-down", "全部展开 · 所有层级", () => this.expandAll(), "ftoc-expand-all");
+        mk("chevrons-down-up", "全部折叠 · 所有层级", () => this.collapseAll(), "ftoc-collapse-all");
         mk("files", "在重复大纲浏览器中查看本篇", () => this.openDupBrowser());
         mk("hash", "在大纲看板查看全库字数概览", () => this.openWordCountView());
         const more = mk("more-horizontal", "更多操作…", () => this.openToolsMenu(more), "ftoc-btn-more");
@@ -2197,6 +2204,52 @@ export class FloatingToc extends Component {
             "has-filter",
             visible === 0 && (this.searchQuery.length > 0 || this.onlyEmpty || this.onlyDup)
         );
+        this.renderFilterChips(visible);
+    }
+
+    /**
+     * 把当前生效的过滤条件渲染成一行 chip（空条件时整行隐藏）。
+     * chip 只做两件事：说清「现在筛的是什么」+ 点 × 就取消它。
+     */
+    private renderFilterChips(visible?: number): void {
+        const bar = this.filterBar;
+        if (!bar) return;
+        bar.empty();
+        const chips: Array<{ text: string; clear: () => void }> = [];
+        if (this.onlyEmpty) chips.push({ text: "只看空小节", clear: () => this.toggleOnlyEmpty() });
+        if (this.onlyDup) chips.push({ text: "只看重复标题", clear: () => this.toggleOnlyDup() });
+        if (this.searchQuery.trim()) {
+            chips.push({ text: `关键词：${this.searchQuery.trim()}`, clear: () => this.clearSearch() });
+        }
+        if (chips.length === 0) {
+            bar.toggleClass("is-empty", true);
+            return;
+        }
+        bar.toggleClass("is-empty", false);
+        for (const c of chips) {
+            const chip = bar.createEl("button", {
+                cls: "ftoc-filterchip",
+                attr: { type: "button", title: `${c.text} · 点击取消`, "aria-label": `${c.text}，点击取消该过滤` },
+            });
+            chip.createSpan({ text: c.text });
+            const x = chip.createSpan({ cls: "ftoc-filterchip-x", text: "×" });
+            x.setAttribute("aria-hidden", "true");
+            chip.addEventListener("click", (e) => {
+                e.stopPropagation();
+                c.clear();
+            });
+        }
+        if (typeof visible === "number" && visible === 0) {
+            bar.createSpan({ cls: "ftoc-filterchip-none", text: "没有命中的标题" });
+        }
+    }
+
+    /** 清空关键词（chip 取消用）：同步输入框显示，避免"chip 没了但框里还有字"。 */
+    private clearSearch(): void {
+        this.searchQuery = "";
+        const input = this.panelEl?.querySelector<HTMLInputElement>(".ftoc-search-input");
+        if (input) input.value = "";
+        this.applyFilter();
     }
 
     /**

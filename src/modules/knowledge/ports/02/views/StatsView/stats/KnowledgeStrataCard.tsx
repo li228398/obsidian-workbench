@@ -169,7 +169,8 @@ export const KnowledgeStrataCard = React.memo(function KnowledgeStrataCard({
                   borderRadius: 6, transition: 'width .3s'
                 }} />
                 <span style={{ position: 'relative', color: 'var(--text-normal)', fontSize: isMobile ? 12 : 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {l.count} 块 · {fmtWordCount(l.words)} 字 · 厚 {thicknessPct}%{isOil ? ' · 油气层' : ''}
+                  {/* 数字分权（2026-12-18）：块数是实数（与正文同墨），字数退后半步 */}
+                  <span className="wb-count">{l.count}</span> 块 · <span className="wb-words">{fmtWordCount(l.words)}</span> 字 · 厚 {thicknessPct}%{isOil ? ' · 油气层' : ''}
                 </span>
                 {l.fault && <span style={{ position: 'relative', marginLeft: 'auto', color: 'var(--text-error)', fontSize: isMobile ? 11 : 10 }}>⚠️断层</span>}
               </div>

@@ -580,7 +580,7 @@ export class DuplicateBrowserView extends ItemView {
         ];
         if (distinctFiles < infos.length) {
             parts.push({
-                text: "含同文档重复",
+                text: "含同文档",
                 cls: "count-samedoc",
                 title: `有 ${infos.length - distinctFiles} 处重复出现在同一文档内，可在文档内直接合并`,
             });
@@ -735,7 +735,17 @@ export class DuplicateBrowserView extends ItemView {
     ): void {
         parts.forEach((p, i) => {
             if (i > 0) meta.createSpan({ cls: "hdd-group-sep", text: "·" });
-            const span = meta.createSpan({ cls: `hdd-group-count${p.cls ? " " + p.cls : ""}`, text: p.text });
+            const span = meta.createSpan({ cls: `hdd-group-count${p.cls ? " " + p.cls : ""}` });
+            // 数字排版分权（2026-12-18）：同一行里「12 处 · 4 个文件」的实数比单位更值得读，
+            // 把前导数字交给 .wb-num（等宽对齐）、单位交给 .wb-num-unit（弱一档、字号 0.92em）。
+            // 这样一行三段统计不再是一坨同权灰字，扫读时眼睛先抓到数字。
+            const m = /^(\d+)\s*(.*)$/.exec(p.text);
+            if (m) {
+                span.createSpan({ cls: "wb-num", text: m[1] });
+                if (m[2]) span.createSpan({ cls: "wb-num-unit", text: m[2] });
+            } else {
+                span.setText(p.text);
+            }
             if (p.title) span.setAttribute("title", p.title);
         });
     }

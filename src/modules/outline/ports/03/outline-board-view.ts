@@ -536,7 +536,9 @@ export class OutlineBoardView extends ItemView {
         ];
         for (const c of cells) {
             const cell = statsEl.createDiv({ cls: "hdd-board-wc-cell" });
-            cell.createDiv({ cls: "hdd-board-wc-value", text: c.value });
+            // 数字分权（2026-12-18）：「文档 128 / 标题 940 / 12.4w 字」里数字先被眼睛抓到，
+            // 「字」这类单位退半档；tabular-nums 让四格数字上下对齐。
+            this.fillNum(cell.createDiv({ cls: "hdd-board-wc-value" }), c.value);
             cell.createDiv({ cls: "hdd-board-wc-label", text: c.label });
             if (c.hint) cell.createDiv({ cls: "hdd-board-wc-hint", text: c.hint });
         }
@@ -548,9 +550,10 @@ export class OutlineBoardView extends ItemView {
         for (const row of summary.byLevel) {
             const tr = tbody.createEl("tr");
             tr.createEl("td", { text: `H${row.level}` });
-            tr.createEl("td", { text: row.count.toLocaleString() });
-            tr.createEl("td", { text: row.words.toLocaleString() });
-            tr.createEl("td", { text: row.avg.toLocaleString() });
+            // 三列实数统一等宽数字，扫读时个位对齐
+            tr.createEl("td", { cls: "wb-num", text: row.count.toLocaleString() });
+            tr.createEl("td", { cls: "wb-num", text: row.words.toLocaleString() });
+            tr.createEl("td", { cls: "wb-num", text: row.avg.toLocaleString() });
         }
         body.createDiv({ cls: "hdd-board-wc-title", text: "字数最多的十个标题" });
         const list = body.createEl("ol", { cls: "hdd-board-wc-list" });
@@ -559,6 +562,20 @@ export class OutlineBoardView extends ItemView {
             li.createSpan({ cls: "hdd-board-wc-main", text: row.text });
             li.createSpan({ cls: "hdd-board-wc-meta", text: `${row.words} 字 · H${row.level} · ${row.file}` });
         }
+    }
+
+    /**
+     * 把「12.4w 字」「128」这类文本拆成数字 + 单位两段：
+     * 数字走 .wb-num（等宽），单位走 .wb-num-unit（弱一档）。拆不出来就原样写。
+     */
+    private fillNum(el: HTMLElement, text: string): void {
+        const m = /^([\d.,]+)\s*(.*)$/.exec(text);
+        if (!m) {
+            el.setText(text);
+            return;
+        }
+        el.createSpan({ cls: "wb-num", text: m[1] });
+        if (m[2]) el.createSpan({ cls: "wb-num-unit", text: m[2] });
     }
 
     /** 懒取全库字数快照；拿到后只重绘这一张卡（不整页重建） */

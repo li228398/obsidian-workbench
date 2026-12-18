@@ -620,12 +620,11 @@ export function MineView({ app, plugin, onClose }: Props) {
     }
   }, [groups, collapsed, mobile])
 
-  /** 移动端首屏只留「↻ 重扫」：全部展开 / 处理记录 / 清空全收进这里 */
+  /** 移动端首屏只留「↻ 重扫」：处理记录 / 清空收进这里。
+   *  2026-12-18：原来这里还重复了一组「全部展开 / 全部折叠」—— 卡头已经有两颗专用图标钮，
+   *  菜单里再来一份只会让人犹豫「点哪个才是真的」，按口径（批量动作只在列表层级给图标钮）删掉。 */
   const openMoreMenu = useCallback((e: React.MouseEvent) => {
     const menu = new Menu()
-    menu.addItem(i => i.setTitle('全部展开').onClick(() => void expandAllGroups()))
-    menu.addItem(i => i.setTitle('全部折叠').onClick(() => void collapseAllGroups()))
-    menu.addSeparator()
     menu.addItem(i => i.setTitle(`已跳过 ${ignoredCount} 条（可恢复）`).onClick(() => void openProcessed('skipped')))
     menu.addItem(i => i.setTitle(`已摘 ${capturedCount} 条（可恢复）`).onClick(() => void openProcessed('captured')))
     if (ignoredCount + capturedCount > 0) {
@@ -633,7 +632,7 @@ export function MineView({ app, plugin, onClose }: Props) {
       menu.addItem(i => i.setTitle('清空跳过 / 已摘记录').onClick(() => void clearIgnored()))
     }
     menu.showAtPosition({ x: e.clientX, y: e.clientY })
-  }, [ignoredCount, capturedCount, groups, collapsed])
+  }, [ignoredCount, capturedCount, openProcessed, clearIgnored])
 
   /** 筛选按钮上的角标：只看高分 + 已选信号数 */
   const filterCount = signals.size + (highOnly ? 1 : 0)
@@ -680,7 +679,7 @@ export function MineView({ app, plugin, onClose }: Props) {
         <button
           className="hb-mine-btn hb-mine-more"
           onClick={openMoreMenu}
-          title="更多：全部展开 / 处理记录 / 清空"
+          title="更多：处理记录 / 清空"
           aria-label="更多"
         ><UiIcon name="more-horizontal" size={15} /></button>
       </div>
