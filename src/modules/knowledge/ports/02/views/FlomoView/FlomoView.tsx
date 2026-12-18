@@ -2,7 +2,7 @@ import { UiIcon } from '../../components/Icons'
 import React, { useState, useMemo, memo, useCallback, useRef, useEffect } from 'react'
 import { App } from 'obsidian'
 import { HighlightBlock, SortBy } from '../../types'
-import { formatDate, formatRelativeTime, groupByTimeRange, sortBlocks, countCharacters, getMondayOfWeek } from '../../utils/helpers'
+import { formatDate, formatRelativeTime, sortBlocks, countCharacters, getMondayOfWeek } from '../../utils/helpers'
 import { formatDateString } from '../../utils/date'
 import { sortByInterest, getBehaviorInterestHistory, calculateInterestScore, rerankWithDiversity, InterestRecord } from '../../utils/sorting'
 import { HighlightBlockCard } from '../../components/HighlightBlockCard'
@@ -21,12 +21,28 @@ import { TagFilter, buildTagTree, TagFilterTag } from '../../components/TagFilte
 import { safeTheme } from '../../core/schemaGuards'
 import { hasUserTitle } from '../../core/blockTitle'
 import { openCardMenu } from '../../components/CardMoreMenu'
+import { MemoriaTimelineCard } from './MemoriaTimelineCard'
+import type { MemoriaNote } from '../../services/memoriaStore'
+import {
+  FlomoSourceFilter,
+  FlomoTimelineItem,
+  TimelineSortBy,
+  filterMemoriaTimeline,
+  groupTimelineItems,
+  interleaveMemoriaByTime,
+  parseMemoriaTimestamp,
+  sortTimelineItems,
+  toHighlightTimelineItem,
+  toMemoriaTimelineItem,
+} from '../../services/flomoTimeline'
 
 interface Props {
   app: App
   /** 插件实例：移动端顶栏的「☰ 切视图 / ⋯ 工具」要调插件上的激活与弹窗方法（2026-10-16 补传，原先漏了导致 TS2552） */
   plugin?: any
   blocks: HighlightBlock[]
+  memoriaNotes?: MemoriaNote[]
+  onOpenMemoriaNote?: (note: MemoriaNote) => void
   tagColors: Record<string, string>
   themes?: { name: string; color: string }[]
   themeColors?: Record<string, string>
@@ -51,6 +67,8 @@ export const FlomoView = memo(function FlomoView({
   app,
   plugin,
   blocks, 
+  memoriaNotes = [],
+  onOpenMemoriaNote,
   tagColors, 
   themes = [],
   themeColors = {},
@@ -71,6 +89,7 @@ export const FlomoView = memo(function FlomoView({
   defaultSort = 'createdAt'
 }: Props) {
   const [selectedTimeFilter, setSelectedTimeFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year' | 'favorites'>('all')
+  const [sourceFilter, setSourceFilter] = useState<FlomoSourceFilter>('all')
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null)
   // Flomo 不支持按「文件名」排序，故 fileName 时回退到创建时间
@@ -104,11 +123,16 @@ export const FlomoView = memo(function FlomoView({
     return getBehaviorInterestHistory(blocks)
   }, [blocks])
   
-  const allTags = useMemo(() => {
-    return [...new Set(blocks.flatMap(b => b.tags || []))]
-  }, [blocks])
+  const tagSource = useMemo(
+    () => [...blocks, ...memoriaNotes.map((note) => ({ tags: note.tags }))] as HighlightBlock[],
+    [blocks, memoriaNotes],
+  )
 
-  const tagTree = useMemo<TagFilterTag[]>(() => buildTagTree(blocks), [blocks])
+  const allTags = useMemo(() => {
+    return [...new Set(tagSource.flatMap(b => b.tags || []))]
+  }, [tagSource])
+
+  const tagTree = useMemo<TagFilterTag[]>(() => buildTagTree(tagSource), [tagSource])
 
   // F1：今日回顾——取最久未更新的 N 条旧块（reviewCount 未持久化到块，以 updatedAt 升序代理“久未复习”）
   const reviewBlocks = useMemo<HighlightBlock[]>(() => {
@@ -135,7 +159,7 @@ export const FlomoView = memo(function FlomoView({
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const filteredBlocks = useMemo(() => {
-    let result = [...blocks]
+    let result = sourceFilter === 'memoria' ? [] : [...blocks]
     
     if (selectedTag) {
       // 使用 startsWith 逻辑：点击父标签时显示包含父标签及所有子标签的块
@@ -230,33 +254,55 @@ export const FlomoView = memo(function FlomoView({
     }
     
     return sortBlocks(result, sortBy, sortOrder)
-  }, [blocks, selectedTimeFilter, selectedTag, sortBy, sortOrder, selectedRetrieval, selectedDate, searchText, flowMode, interestHistory, options])
+  }, [blocks, selectedTimeFilter, selectedTag, sortBy, sortOrder, selectedRetrieval, selectedDate, searchText, flowMode, interestHistory, options, sourceFilter])
 
   // 动态流下被判定为"探索性内容"的块 id 集合，用于渲染 🧭 角标
   const dynamicExploreIds = useMemo(() => {
     if (flowMode !== 'dynamic') return new Set<string>()
     return rerankWithDiversity(filteredBlocks, interestHistory).exploreIds
   }, [filteredBlocks, interestHistory, flowMode])
+
+  // 统一时间线：高亮块保持原有筛选/重排结果；Memoria 原闪念走同口径筛选后按来源合并。
+  const memoriaItems = useMemo(() => {
+    const all = memoriaNotes.map(toMemoriaTimelineItem)
+    return filterMemoriaTimeline(all, {
+      selectedTag,
+      selectedTheme,
+      selectedRetrieval,
+      selectedTimeFilter,
+      selectedDate,
+      searchText,
+      options,
+    })
+  }, [memoriaNotes, selectedTag, selectedTheme, selectedRetrieval, selectedTimeFilter, selectedDate, searchText, options])
+
+  const filteredItems = useMemo<FlomoTimelineItem[]>(() => {
+    const blockItems = filteredBlocks.map(toHighlightTimelineItem)
+    const notes = sourceFilter === 'highlight' ? [] : memoriaItems
+    if (flowMode === 'dynamic') return interleaveMemoriaByTime(blockItems, notes)
+    return sortTimelineItems([...blockItems, ...notes], sortBy as TimelineSortBy, sortOrder)
+  }, [filteredBlocks, memoriaItems, sourceFilter, flowMode, sortBy, sortOrder])
   
   // 判断是否需要按时间分组
   const needsTimeGrouping = sortBy === 'createdAt' || sortBy === 'updatedAt'
-  const grouped = useMemo(() => {
+  const grouped = useMemo<Record<string, FlomoTimelineItem[]>>(() => {
     if (needsTimeGrouping) {
-      return groupByTimeRange(filteredBlocks)
+      return groupTimelineItems(filteredItems, sortBy === 'updatedAt' ? 'updatedAt' : 'createdAt')
     } else {
       // 对于其他排序方式，不按时间分组，直接显示全部
-      return { '': filteredBlocks }
+      return filteredItems.length ? { '': filteredItems } : {}
     }
-  }, [filteredBlocks, needsTimeGrouping])
+  }, [filteredItems, needsTimeGrouping, sortBy])
   
   const stats = useMemo(() => {
     const today = new Date().setHours(0, 0, 0, 0)
+    const noteTimes = memoriaNotes.map((n) => parseMemoriaTimestamp(n.date, n.time))
     return {
-      total: blocks.length,
+      total: blocks.length + memoriaNotes.length,
       tags: allTags.length,
-      todayCount: blocks.filter(b => b.createdAt >= today).length
+      todayCount: blocks.filter(b => b.createdAt >= today).length + noteTimes.filter(t => t >= today).length
     }
-  }, [blocks, allTags])
+  }, [blocks, memoriaNotes, allTags])
   
   const handleCopy = useCallback((blockId: string) => {
     onCopy(blockId)
@@ -278,7 +324,7 @@ export const FlomoView = memo(function FlomoView({
   const [showBackTop, setShowBackTop] = useState(false)
   
   const groupedArray = useMemo(() => {
-    const result: { group: string; items: HighlightBlock[] }[] = []
+    const result: { group: string; items: FlomoTimelineItem[] }[] = []
     Object.entries(grouped).forEach(([group, items]) => {
       result.push({ group, items })
     })
@@ -297,22 +343,23 @@ export const FlomoView = memo(function FlomoView({
     const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).setHours(0, 0, 0, 0)
     const yearStart = new Date(new Date().getFullYear(), 0, 1).setHours(0, 0, 0, 0)
     
+    const noteTimes = memoriaNotes.map((n) => parseMemoriaTimestamp(n.date, n.time))
     return {
-      today: blocks.filter(b => b.createdAt >= today).length,
-      week: blocks.filter(b => b.createdAt >= weekStart).length,
-      month: blocks.filter(b => b.createdAt >= monthStart).length,
-      year: blocks.filter(b => b.createdAt >= yearStart).length
+      today: blocks.filter(b => b.createdAt >= today).length + noteTimes.filter(t => t >= today).length,
+      week: blocks.filter(b => b.createdAt >= weekStart).length + noteTimes.filter(t => t >= weekStart).length,
+      month: blocks.filter(b => b.createdAt >= monthStart).length + noteTimes.filter(t => t >= monthStart).length,
+      year: blocks.filter(b => b.createdAt >= yearStart).length + noteTimes.filter(t => t >= yearStart).length
     }
-  }, [blocks])
+  }, [blocks, memoriaNotes])
   
   const filterButtons = useMemo(() => [
-    { filter: 'all' as const, label: '全部笔记', icon: 'clipboard-list', count: blocks.length },
+    { filter: 'all' as const, label: '全部笔记', icon: 'clipboard-list', count: blocks.length + memoriaNotes.length },
     { filter: 'favorites' as const, label: '收藏', icon: 'star', count: favoritesCount },
     { filter: 'today' as const, label: '今天', icon: 'sun', count: timeFilterCounts.today },
     { filter: 'week' as const, label: '本周', icon: 'calendar-days', count: timeFilterCounts.week },
     { filter: 'month' as const, label: '本月', icon: 'calendar', count: timeFilterCounts.month },
     { filter: 'year' as const, label: '今年', icon: 'calendar-range', count: timeFilterCounts.year }
-  ], [blocks.length, favoritesCount, timeFilterCounts])
+  ], [blocks.length, memoriaNotes.length, favoritesCount, timeFilterCounts])
   
   const retrievalOptions = useMemo(() => [
     { key: 'noTags', label: '无标签', count: noTagsCount },
@@ -459,11 +506,58 @@ export const FlomoView = memo(function FlomoView({
     </>
   )
 
+  const renderTimelineItem = (item: FlomoTimelineItem, mobile: boolean) => {
+    if (item.source === 'memoria' && item.note) {
+      return <MemoriaTimelineCard note={item.note} onOpen={onOpenMemoriaNote} isMobile={mobile} />
+    }
+    const block = item.block
+    if (!block) return null
+    return (
+      <HighlightBlockCard
+        block={block}
+        onCopy={() => handleCopy(block.id)}
+        onNavigate={() => handleNavigate(block.filePath, block.lineNumber || 0, block.id)}
+        onToggleFavorite={onToggleFavorite ? () => handleToggleFavorite(block.id) : undefined}
+        app={app}
+        onEdit={onEdit ? () => onEdit(block) : undefined}
+        onRate={onRate ? (r) => onRate(block.id, r) : undefined}
+        tagColors={tagColors}
+        themes={themes}
+        isMobile={mobile}
+        showRelativeTime={showRelativeTime}
+        highlightSearchTerm={searchText}
+        onTagClick={(tag) => setSelectedTag(tag)}
+        onThemeClick={(t) => setSelectedTheme(t)}
+        customBadge={flowMode === 'dynamic' ? (dynamicExploreIds.has(block.id) ? '探索' : `关注 ${Math.round(calculateInterestScore(block, interestHistory, selectedTheme ?? undefined))}`) : undefined}
+      />
+    )
+  }
+
+  const sourceSegControl = memoriaNotes.length > 0 ? (
+    <div className="hb-flomo-source-seg" role="tablist" aria-label="内容来源">
+      {([
+        { key: 'all', label: '全部' },
+        { key: 'memoria', label: '仅闪念' },
+        { key: 'highlight', label: '仅高亮块' },
+      ] as { key: FlomoSourceFilter; label: string }[]).map((option) => (
+        <button
+          key={option.key}
+          type="button"
+          role="tab"
+          aria-selected={sourceFilter === option.key}
+          className="hb-flomo-source-btn"
+          data-active={sourceFilter === option.key ? 'true' : 'false'}
+          onClick={() => setSourceFilter(option.key)}
+        >{option.label}</button>
+      ))}
+    </div>
+  ) : null
+
   // ====== 主内容区（卡片列表 + 搜索 + 排序） ======
   const mainContent = (
     <>
       {/* F1：今日回顾横幅 */}
-      {reviewBlocks.length > 0 && (
+      {reviewBlocks.length > 0 && sourceFilter !== 'memoria' && (
         <div style={{ marginBottom: '16px', padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, var(--background-secondary), var(--background-primary))', border: '1px solid var(--background-modifier-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showReviewBanner ? '10px' : 0 }}>
             <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -503,8 +597,10 @@ export const FlomoView = memo(function FlomoView({
           <span style={{ marginRight: '8px', display: 'inline-flex', color: 'var(--hb-sienna, #8C4F28)' }}><UiIcon name="pencil" size={18} /></span>
           {mobileTitle}
         </h2>
-        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>共 {filteredBlocks.length} 条</div>
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>共 {filteredItems.length} 条</div>
       </div>
+
+      {sourceSegControl}
 
       <div className="hb-flomo-toolbar">
       {/* 搜索框（移动端已上移到顶栏单行，桌面端保留） */}
@@ -518,7 +614,7 @@ export const FlomoView = memo(function FlomoView({
           onClearHistory={clearHistory}
           onToggleFilter={() => setShowFilterPanel(!showFilterPanel)}
           isFilterActive={isFilterActive}
-          placeholder="搜索高亮块..."
+          placeholder="搜索闪念 / 高亮块..."
           showFilter={true}
         />
       </div>
@@ -666,62 +762,62 @@ export const FlomoView = memo(function FlomoView({
   })()}
 
       {/* 卡片列表 */}
-      {filteredBlocks.length === 0 ? (() => {
-        // HZ-18：搜索/筛选命中 0 条时，原来还提示「使用 highlight-block 创建第一个」——
-        // 明明是筛掉了却说库里没内容。分开两种空态，并给一键清除。
-        const filtered = !!(searchText.trim() || selectedTag || selectedTheme)
+      {filteredItems.length === 0 ? (() => {
+        // HZ-18 + 融合：区分「筛选无结果」与「库里真没内容」，文案同时覆盖闪念与高亮块。
+        const filtered = !!(searchText.trim() || selectedTag || selectedTheme || sourceFilter !== 'all')
         return (
           <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
             <div style={{ marginBottom: '16px', display: 'inline-flex', color: filtered ? 'var(--text-muted)' : 'var(--hb-apricot, #C9783C)' }}>{filtered ? <UiIcon name="search" size={46} /> : <UiIcon name="sparkles" size={46} />}</div>
-            <p style={{ fontSize: '18px', marginBottom: '8px' }}>{filtered ? '没有匹配的高亮块' : '这里空空如也'}</p>
+            <p style={{ fontSize: '18px', marginBottom: '8px' }}>{filtered ? '没有匹配的闪念或高亮块' : '这里空空如也'}</p>
             {filtered ? (
               <>
                 <p style={{ fontSize: '14px', marginBottom: '12px' }}>
                   当前条件{searchText.trim() ? `「${searchText.trim()}」` : ''}
                   {selectedTag ? ` · #${selectedTag}` : ''}
-                  {selectedTheme ? ` · 主题 ${selectedTheme}` : ''} 下没有结果
+                  {selectedTheme ? ` · 主题 ${selectedTheme}` : ''}
+                  {sourceFilter === 'memoria' ? ' · 仅闪念' : sourceFilter === 'highlight' ? ' · 仅高亮块' : ''} 下没有结果
                 </p>
                 <button
                   className="hb-btn-ghost"
                   style={{ minHeight: '36px', padding: '0 14px' }}
-                  onClick={() => { setSearchText(''); setSelectedTag(null); setSelectedTheme(null) }}
+                  onClick={() => { setSearchText(''); setSelectedTag(null); setSelectedTheme(null); setSourceFilter('all') }}
                 >清除搜索与筛选</button>
               </>
             ) : (
-              <p style={{ fontSize: '14px' }}>使用 <code>`highlight-block`</code> 创建你的第一个高亮块</p>
+              <p style={{ fontSize: '14px' }}>使用 <code>`highlight-block`</code> 创建第一个高亮块，或点「记一条闪念」写下灵感</p>
             )}
           </div>
         )
-      })() : filteredBlocks.length <= 50 ? (
+      })() : filteredItems.length <= 50 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '80px' }}>
-          {Object.entries(grouped).map(([group, groupBlocks]) => (
+          {Object.entries(grouped).map(([group, groupItems]) => (
             <div key={group}>
               {needsTimeGrouping && group && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid var(--background-modifier-border)' }}>
                   <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>{group}</h3>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{groupBlocks.length} 条</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{groupItems.length} 条</span>
                 </div>
               )}
-              {groupBlocks.map(block => (
-                <HighlightBlockCard key={block.id} block={block} onCopy={() => handleCopy(block.id)} onNavigate={() => handleNavigate(block.filePath, block.lineNumber || 0, block.id)} onToggleFavorite={onToggleFavorite ? () => handleToggleFavorite(block.id) : undefined} app={app} onEdit={onEdit ? () => onEdit(block) : undefined} onRate={onRate ? (r) => onRate(block.id, r) : undefined} tagColors={tagColors} themes={themes} isMobile={isMobile} showRelativeTime={showRelativeTime} highlightSearchTerm={searchText} onTagClick={(tag) => setSelectedTag(tag)} onThemeClick={(t) => setSelectedTheme(t)} customBadge={flowMode === 'dynamic' ? (dynamicExploreIds.has(block.id) ? '探索' : `关注 ${Math.round(calculateInterestScore(block, interestHistory, selectedTheme ?? undefined))}`) : undefined} />
+              {groupItems.map(item => (
+                <div key={item.key} style={{ marginBottom: '12px' }}>{renderTimelineItem(item, isMobile)}</div>
               ))}
             </div>
           ))}
         </div>
       ) : (
         <div ref={contentContainerRef} style={{ flex: 1, minHeight: 0 }}>
-          <GroupedVirtualScroll<HighlightBlock>
-            groups={groupedArray} itemHeight={120} groupHeaderHeight={50} getItemKey={(b) => b.id}
-            resetKey={searchText + '|' + sortBy + '|' + sortOrder + '|' + (selectedTag ?? '') + '|' + flowMode}
+          <GroupedVirtualScroll<FlomoTimelineItem>
+            groups={groupedArray} itemHeight={120} groupHeaderHeight={50} getItemKey={(item) => item.key}
+            resetKey={searchText + '|' + sortBy + '|' + sortOrder + '|' + (selectedTag ?? '') + '|' + flowMode + '|' + sourceFilter}
             renderGroupHeader={(group, itemCount) => (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid var(--background-modifier-border)' }}>
                 <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>{group}</h3>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{itemCount} 条</span>
               </div>
             )}
-            renderItem={(block) => (
+            renderItem={(item) => (
               <div style={{ marginBottom: '12px' }}>
-                <HighlightBlockCard key={block.id} block={block} onCopy={() => handleCopy(block.id)} onNavigate={() => handleNavigate(block.filePath, block.lineNumber || 0, block.id)} onToggleFavorite={onToggleFavorite ? () => handleToggleFavorite(block.id) : undefined} app={app} onEdit={onEdit ? () => onEdit(block) : undefined} onRate={onRate ? (r) => onRate(block.id, r) : undefined} tagColors={tagColors} themes={themes} isMobile={isMobile} showRelativeTime={showRelativeTime} highlightSearchTerm={searchText} onTagClick={(tag) => setSelectedTag(tag)} onThemeClick={(t) => setSelectedTheme(t)} customBadge={flowMode === 'dynamic' ? (dynamicExploreIds.has(block.id) ? '探索' : `关注 ${Math.round(calculateInterestScore(block, interestHistory, selectedTheme ?? undefined))}`) : undefined} />
+                {renderTimelineItem(item, isMobile)}
               </div>
             )}
           />
@@ -746,7 +842,7 @@ export const FlomoView = memo(function FlomoView({
               onClearHistory={clearHistory}
               onToggleFilter={() => setShowFilterPanel(!showFilterPanel)}
               isFilterActive={isFilterActive}
-              placeholder="搜索高亮块..."
+              placeholder="搜索闪念 / 高亮块..."
               showFilter={false}
             />
           }
@@ -830,8 +926,10 @@ export const FlomoView = memo(function FlomoView({
               <span style={{ marginRight: '8px', display: 'inline-flex', color: 'var(--hb-sienna, #8C4F28)' }}><UiIcon name="pencil" size={20} /></span>
               {mobileTitle}
             </h2>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>共 {filteredBlocks.length} 条</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>共 {filteredItems.length} 条</div>
           </div>
+
+          {sourceSegControl}
 
           {/* 搜索框 */}
           <div className="hb-search-bar" style={{ width: '100%', maxWidth: '400px' }}>
@@ -843,7 +941,7 @@ export const FlomoView = memo(function FlomoView({
               onClearHistory={clearHistory}
               onToggleFilter={() => setShowFilterPanel(!showFilterPanel)}
               isFilterActive={isFilterActive}
-              placeholder="搜索高亮块..."
+              placeholder="搜索闪念 / 高亮块..."
               showFilter={true}
             />
           </div>
@@ -908,41 +1006,53 @@ export const FlomoView = memo(function FlomoView({
   
 
         {/* 卡片列表 - 桌面端 */}
-        {filteredBlocks.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
-            <div style={{ marginBottom: '16px', display: 'inline-flex', color: 'var(--hb-apricot, #C9783C)' }}><UiIcon name="sparkles" size={46} /></div>
-            <p style={{ fontSize: '16px', marginBottom: '8px' }}>这里空空如也</p>
-            <p style={{ fontSize: '12px' }}>使用 <code>`highlight-block`</code> 创建你的第一个高亮块</p>
-          </div>
-        ) : filteredBlocks.length <= 50 ? (
+        {filteredItems.length === 0 ? (() => {
+          const filtered = !!(searchText.trim() || selectedTag || selectedTheme || sourceFilter !== 'all')
+          return (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
+              <div style={{ marginBottom: '16px', display: 'inline-flex', color: filtered ? 'var(--text-muted)' : 'var(--hb-apricot, #C9783C)' }}>{filtered ? <UiIcon name="search" size={46} /> : <UiIcon name="sparkles" size={46} />}</div>
+              <p style={{ fontSize: '16px', marginBottom: '8px' }}>{filtered ? '没有匹配的闪念或高亮块' : '这里空空如也'}</p>
+              {filtered ? (
+                <button
+                  className="hb-btn-ghost"
+                  style={{ minHeight: '36px', padding: '0 14px' }}
+                  onClick={() => { setSearchText(''); setSelectedTag(null); setSelectedTheme(null); setSourceFilter('all') }}
+                >清除搜索与筛选</button>
+              ) : (
+                <p style={{ fontSize: '12px' }}>使用 <code>`highlight-block`</code> 创建第一个高亮块，或点「记一条闪念」写下灵感</p>
+              )}
+            </div>
+          )
+        })() : filteredItems.length <= 50 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {Object.entries(grouped).map(([group, groupBlocks]) => (
+            {Object.entries(grouped).map(([group, groupItems]) => (
               <div key={group}>
                 {needsTimeGrouping && group && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid var(--background-modifier-border)' }}>
                     <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>{group}</h3>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{groupBlocks.length} 条</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{groupItems.length} 条</span>
                   </div>
                 )}
-                {groupBlocks.map(block => (
-                  <HighlightBlockCard key={block.id} block={block} onCopy={() => handleCopy(block.id)} onNavigate={() => handleNavigate(block.filePath, block.lineNumber || 0, block.id)} onToggleFavorite={onToggleFavorite ? () => handleToggleFavorite(block.id) : undefined} app={app} onEdit={onEdit ? () => onEdit(block) : undefined} onRate={onRate ? (r) => onRate(block.id, r) : undefined} tagColors={tagColors} themes={themes} isMobile={false} showRelativeTime={showRelativeTime} highlightSearchTerm={searchText} onTagClick={(tag) => setSelectedTag(tag)} onThemeClick={(t) => setSelectedTheme(t)} />
+                {groupItems.map(item => (
+                  <div key={item.key} style={{ marginBottom: '12px' }}>{renderTimelineItem(item, false)}</div>
                 ))}
               </div>
             ))}
           </div>
         ) : (
           <div ref={contentContainerRef} style={{ height: 'calc(100vh - 280px)' }}>
-            <GroupedVirtualScroll<HighlightBlock>
-              groups={groupedArray} itemHeight={120} groupHeaderHeight={50} getItemKey={(b) => b.id}
+            <GroupedVirtualScroll<FlomoTimelineItem>
+              groups={groupedArray} itemHeight={120} groupHeaderHeight={50} getItemKey={(item) => item.key}
+              resetKey={searchText + '|' + sortBy + '|' + sortOrder + '|' + (selectedTag ?? '') + '|' + flowMode + '|' + sourceFilter}
               renderGroupHeader={(group, itemCount) => (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid var(--background-modifier-border)' }}>
                   <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>{group}</h3>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{itemCount} 条</span>
                 </div>
               )}
-              renderItem={(block) => (
+              renderItem={(item) => (
                 <div style={{ marginBottom: '12px' }}>
-                  <HighlightBlockCard key={block.id} block={block} onCopy={() => handleCopy(block.id)} onNavigate={() => handleNavigate(block.filePath, block.lineNumber || 0, block.id)} onToggleFavorite={onToggleFavorite ? () => handleToggleFavorite(block.id) : undefined} app={app} onEdit={onEdit ? () => onEdit(block) : undefined} onRate={onRate ? (r) => onRate(block.id, r) : undefined} tagColors={tagColors} themes={themes} isMobile={false} showRelativeTime={showRelativeTime} highlightSearchTerm={searchText} onTagClick={(tag) => setSelectedTag(tag)} onThemeClick={(t) => setSelectedTheme(t)} />
+                  {renderTimelineItem(item, false)}
                 </div>
               )}
             />

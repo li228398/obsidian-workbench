@@ -1,4 +1,4 @@
-import { App, ItemView, Notice, WorkspaceLeaf, Platform } from 'obsidian'
+import { App, ItemView, Notice, WorkspaceLeaf, Platform, normalizePath } from 'obsidian'
 import React, { useState } from 'react'
 import { withShell } from '../../components/ShellHeader'
 import * as ReactDOM from 'react-dom/client'
@@ -8,12 +8,15 @@ import { BlockService } from '../../services/BlockService'
 import { FlomoView as FlomoViewComponent } from './FlomoView'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { FLOMO_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
+import { listMemoriaNotes, MemoriaNote } from '../../services/memoriaStore'
 
 export class FlomoViewWrapper extends ItemView {
   private root: ReturnType<typeof ReactDOM.createRoot> | null = null
   private container: HTMLElement | null = null
   private blockService: BlockService | null = null
   private focusedBlockId: string | undefined = undefined
+  private memoriaNotes: MemoriaNote[] = []
+  private memoriaReloadTimer: number | null = null
 
   constructor(leaf: WorkspaceLeaf, private plugin: IHighlightBlocksPlugin) {
     super(leaf)
@@ -54,10 +57,50 @@ export class FlomoViewWrapper extends ItemView {
   }
 
   async onOpen() {
+    const folder = this.getMemoriaFolder()
+    const isMemoriaPath = (p: unknown): boolean => {
+      if (typeof p !== 'string' || !p) return false
+      const normalized = normalizePath(p)
+      if (!normalized.startsWith(normalizePath(folder) + '/')) return false
+      return !normalized.endsWith('/待办.md')
+    }
+    const schedule = (p: unknown) => {
+      if (!isMemoriaPath(p)) return
+      if (this.memoriaReloadTimer) window.clearTimeout(this.memoriaReloadTimer)
+      this.memoriaReloadTimer = window.setTimeout(() => { void this.loadMemoriaNotes() }, 400)
+    }
+    this.registerEvent(this.app.vault.on('modify', (f: any) => schedule(f?.path)))
+    this.registerEvent(this.app.vault.on('create', (f: any) => schedule(f?.path)))
+    this.registerEvent(this.app.vault.on('delete', (f: any) => schedule(f?.path)))
+    this.registerEvent(this.app.vault.on('rename', (f: any, oldPath: string) => {
+      if (isMemoriaPath(f?.path) || isMemoriaPath(oldPath)) schedule(f?.path || oldPath)
+    }))
+    void this.loadMemoriaNotes()
     this.render()
   }
 
+  private getMemoriaFolder(): string {
+    return ((this.plugin as any)?.settings?.memoriaFolder || '闪念') as string
+  }
+
+  private async loadMemoriaNotes() {
+    try {
+      this.memoriaNotes = await listMemoriaNotes(this.app, this.getMemoriaFolder())
+    } catch {
+      // 读取失败不阻断 Flomo 主流程；保留已有条目
+    }
+    await this.refresh()
+  }
+
+  private async openMemoriaNote(note: MemoriaNote) {
+    await this.plugin.openFileAtLine(note.path, note.startLine)
+  }
+
   async onClose() {
+    if (this.memoriaReloadTimer) {
+      window.clearTimeout(this.memoriaReloadTimer)
+      this.memoriaReloadTimer = null
+    }
     if (this.root) {
       this.root.unmount()
       this.root = null
@@ -100,6 +143,7 @@ export class FlomoViewWrapper extends ItemView {
           app={this.app}
           plugin={plugin}
           blocks={plugin.blocks}
+          memoriaNotes={this.memoriaNotes}
           tagColors={plugin.settings.tagColors || {}}
           themes={plugin.settings.themes || []}
           themeColors={themeColors}
@@ -116,6 +160,7 @@ export class FlomoViewWrapper extends ItemView {
           onInspiration={() => void (plugin as any).showDailyInspiration?.()}
           onRoam={(blocks) => void (plugin as any).showRandomRoamModal?.(blocks)}
           onQuickNote={() => (plugin as any).openQuickCapture?.('memoria')}
+          onOpenMemoriaNote={(note) => void this.openMemoriaNote(note)}
           onDailyReviewPrompt={() => void (plugin as any).promptDailyReviewIfNeeded?.()}
           dailyReviewCount={plugin.settings.dailyReviewCount ?? 3}
         />

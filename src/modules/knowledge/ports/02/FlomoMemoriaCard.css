@@ -1,0 +1,107 @@
+/* Flomo × 闪念融合 Phase 1：Memoria 原生卡片与来源筛选（豆包工作） */
+.hb-flomo-source-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--wb-c-surface);
+  margin-bottom: 12px;
+}
+
+.hb-flomo-source-btn {
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hb-flomo-source-btn[data-active="true"] {
+  background: var(--wb-c-paper);
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+.hb-memoria-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 8px;
+  background: var(--wb-c-paper);
+  cursor: pointer;
+}
+
+.hb-memoria-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hb-memoria-card-kind {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wb-c-surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.hb-memoria-card-kind[data-kind="essay"] {
+  color: var(--interactive-accent);
+}
+
+.hb-memoria-card-time {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.hb-memoria-card-content {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.hb-memoria-card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.hb-memoria-card-tag {
+  color: var(--text-muted);
+}
+
+.hb-memoria-card-meta {
+  color: var(--text-muted);
+}
+
+.hb-memoria-card-open {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hb-memoria-card-open:hover,
+.hb-memoria-card-open:focus-visible {
+  background: var(--wb-c-surface);
+  color: var(--text-normal);
+}
