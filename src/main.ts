@@ -25,7 +25,6 @@ import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
 import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
 import { OutlineStructureView, OUTLINE_STRUCTURE_VIEW_TYPE } from "./core/views/outline-structure-view.ts";
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
-import { FusionTabsView } from "./core/views/fusion-tabs-view.ts";
 import { resolveFusionTarget } from "./core/views/fusion-redirect.ts";
 import { markSeason } from "./core/tokens/season.ts";
 import { buildNavCommandSpecs } from "./core/views/nav-commands.ts";
@@ -383,81 +382,6 @@ export default class WorkbenchPlugin extends Plugin {
           },
         }),
       "体检中心",
-    );
-
-    // 收敛 38 → 36（2026-12-18）：两处同源视图合成各自一个入口，旧视图仍注册保留兼容
-    //   闪念中心：闪念灵感（写年记）+ Flomo 回顾（只读回顾漫游）
-    //   成长统计：统计报告（数量/主题/标签）+ 星图（主题关系图谱）
-    this.views.register(
-      "workbench-knowledge-flash-center",
-      (leaf) =>
-        new FusionTabsView(
-          leaf as WorkspaceLeaf,
-          {
-            type: "workbench-knowledge-flash-center",
-            title: "闪念中心",
-            icon: "lightbulb",
-            ariaLabel: "闪念视图",
-            tabs: [
-              {
-                key: "memoria",
-                label: "闪念灵感",
-                viewId: "memoria-view",
-                hint: "写闪念年记的创作入口：待写 / 在写 / 成文三列，拖拽跨列推进。",
-              },
-              {
-                key: "flomo",
-                label: "Flomo 回顾",
-                viewId: "flomo-view",
-                hint: "只读回顾与漫游：时间流 / 动态流，一条一条回看旧闪念。",
-              },
-            ],
-          },
-          {
-            createById: (viewId) => {
-              const hit = this.views.entries().find((entry) => entry.id === viewId);
-              if (!hit) return null;
-              return hit.factory(leaf) as never;
-            },
-          },
-        ),
-      "闪念中心",
-    );
-
-    this.views.register(
-      "workbench-knowledge-growth-center",
-      (leaf) =>
-        new FusionTabsView(
-          leaf as WorkspaceLeaf,
-          {
-            type: "workbench-knowledge-growth-center",
-            title: "成长统计",
-            icon: "bar-chart",
-            ariaLabel: "统计视图",
-            tabs: [
-              {
-                key: "stats",
-                label: "统计报告",
-                viewId: "stats-view",
-                hint: "数量 / 主题 / 标签统计：本月概览与全年活跃度。",
-              },
-              {
-                key: "starmap",
-                label: "星图",
-                viewId: "star-map-view",
-                hint: "主题标签关系图谱：高亮块之间的连线与星云。",
-              },
-            ],
-          },
-          {
-            createById: (viewId) => {
-              const hit = this.views.entries().find((entry) => entry.id === viewId);
-              if (!hit) return null;
-              return hit.factory(leaf) as never;
-            },
-          },
-        ),
-      "成长统计",
     );
 
     // 2026-12-18：大纲结构工作台 —— 侧边栏视图，跟随当前文档的大纲树（编号 + 字数 + 拖拽排序 + 批量升降级 + 简单拆分/移动）。
