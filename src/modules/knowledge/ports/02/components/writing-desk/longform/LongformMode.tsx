@@ -28,6 +28,7 @@ import {
   reorderProjectChapters,
   scanProjectDuplicates,
   searchVaultNotes,
+  suggestLegacyFolders,
   updateChapterMeta,
   updateOutlineField,
   updateProjectGoal,
@@ -139,12 +140,21 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
   const [refOpen, setRefOpen] = useState(false)
   const [refQuery, setRefQuery] = useState('')
 
+  // 旧文章库收编建议：只在空态出现，扫一次缓存在 state，不随每次渲染重扫
+  const [legacySuggestions, setLegacySuggestions] = useState<Array<{ folderPath: string; name: string; notes: number }>>([])
+
   const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
   const activeFolderRef = useRef('')
   const selectedIndexRef = useRef(0)
   activeFolderRef.current = activeFolder
   // 换作品时复活卡重新出现：上一部作品的「继续搁置」不该顺延到下一部。
   useEffect(() => { setReviveDismissed(false) }, [activeFolder])
+
+  // 旧文章库收编：只在"没有打开任何作品"时扫一次，用来在空态给建议
+  useEffect(() => {
+    if (!initialized || activeFolder) { setLegacySuggestions([]); return }
+    try { setLegacySuggestions(suggestLegacyFolders(app)) } catch { setLegacySuggestions([]) }
+  }, [initialized, activeFolder, app, projects.length])
   selectedIndexRef.current = selectedIndex
 
   // 容器宽度分档
@@ -601,6 +611,21 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
               <button key={u.folderPath} type="button" className="wb-wd-btn" onClick={() => void initFolder(u.folderPath)} disabled={busy}>
                 <UiIcon name="folder-open" size={14} />
                 <span>初始化「{u.name}」</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {legacySuggestions.length > 0 && (
+          <div className="wb-wd-lf-legacy">
+            <div className="wb-wd-lf-legacy-head">
+              <span>库里这些文件夹也像长文</span>
+              <span className="wb-wd-lf-legacy-hint">只加作品索引，笔记原样当资料</span>
+            </div>
+            {legacySuggestions.map((s) => (
+              <button key={s.folderPath} type="button" className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-legacy-item" onClick={() => void initFolder(s.folderPath)} disabled={busy} title={s.folderPath}>
+                <UiIcon name="folder-open" size={14} />
+                <span className="wb-wd-lf-legacy-name">{s.name}</span>
+                <span className="wb-wd-lf-legacy-count"><span className="wb-num">{s.notes}</span> 篇</span>
               </button>
             ))}
           </div>

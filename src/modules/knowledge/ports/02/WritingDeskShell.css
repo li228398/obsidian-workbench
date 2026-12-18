@@ -3698,3 +3698,49 @@
   color: var(--wb-c-ink-2);
   font-size: var(--wb-fs-11);
 }
+
+/* ── 旧文章库收编建议（2026-12-18） ───────────────────────────
+   只在空态出现，最多 6 条；一行一条，名字在左、篇数在右。 */
+.wb-wd-lf-legacy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: var(--wb-sp-2);
+  padding-top: var(--wb-sp-2);
+  border-top: 1px solid var(--wb-c-line);
+}
+
+.wb-wd-lf-legacy-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wb-sp-2);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}
+
+.wb-wd-lf-legacy-hint {
+  color: var(--wb-c-ink-2);
+}
+
+.wb-wd-lf-legacy-item {
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+}
+
+.wb-wd-lf-legacy-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.wb-wd-lf-legacy-count {
+  flex: 0 0 auto;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+}

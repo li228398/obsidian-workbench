@@ -135,6 +135,45 @@ export async function listProjects(app: App): Promise<ProjectListResult> {
   return { projects, unrecognized, rootExists: true }
 }
 
+/**
+ * 「旧文章库收编」用的候选文件夹（2026-12-18，只读建议，不自动动任何东西）。
+ *
+ * 用户的历史长文散在 A/B/C 各处，写作台只认 `E长文写作/` 下的作品文件夹，
+ * 这些旧文章就永远进不来。这里按「直接子笔记数」找可疑的长文文件夹给一个初始化入口：
+ * 只列 ≥5 篇的，跳过隐藏目录、E 根、已识别作品与含 `_项目.md` 的文件夹。
+ * 只是建议 —— 用户不点，什么都不会发生。
+ */
+export interface LegacyFolderSuggestion {
+  folderPath: string
+  name: string
+  notes: number
+}
+
+export function suggestLegacyFolders(
+  app: App,
+  opts: { minNotes?: number; max?: number } = {}
+): LegacyFolderSuggestion[] {
+  const minNotes = opts.minNotes ?? 5
+  const max = opts.max ?? 6
+  const root = normFolder(LONGFORM_ROOT)
+  const out: LegacyFolderSuggestion[] = []
+  for (const f of app.vault.getAllLoadedFiles()) {
+    if (!(f instanceof TFolder)) continue
+    if (!f.path || f.path === '/') continue
+    if (f.path === root || f.path.startsWith(`${root}/`)) continue
+    if (f.path.split('/').some((seg) => seg.startsWith('.'))) continue
+    if (asFile(app, `${f.path}/${PROJECT_FILE}`)) continue
+    let notes = 0
+    for (const child of f.children) {
+      if (child instanceof TFile && child.extension === 'md' && !child.name.startsWith('_')) notes++
+    }
+    if (notes < minNotes) continue
+    out.push({ folderPath: f.path, name: f.name, notes })
+  }
+  out.sort((a, b) => b.notes - a.notes || a.name.localeCompare(b.name))
+  return out.slice(0, max)
+}
+
 export async function loadProjectWorkspace(app: App, folderPath: string): Promise<LoadedProject | null> {
   const folder = normFolder(folderPath)
   const pf = asFile(app, `${folder}/${PROJECT_FILE}`)
