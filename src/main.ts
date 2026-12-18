@@ -467,6 +467,36 @@ export default class WorkbenchPlugin extends Plugin {
       ) as never,
     );
 
+    // P4-3：编辑器右键补齐大纲常用动作（复用已注册命令，与命令面板同源）
+    this.registerEvent(
+      (this.app.workspace as unknown as { on: (name: string, cb: (menu: any) => void) => unknown }).on(
+        "editor-menu",
+        (menu: { addItem?: (cb: (item: { setTitle(t: string): unknown; setIcon(i: string): unknown; onClick(fn: () => void): unknown }) => unknown) => unknown; addSeparator?: () => unknown }) => {
+          const run = (id: string): void => {
+            (this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }).commands?.executeCommandById?.(
+              `obsidian-workbench:${id}`,
+            );
+          };
+          menu?.addSeparator?.();
+          menu?.addItem?.((item) => {
+            item.setTitle("大纲：收藏 / 取消收藏当前标题");
+            item.setIcon("bookmark");
+            item.onClick(() => run("toggle-heading-bookmark"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("大纲：忽略当前标题（不再标记重复）");
+            item.setIcon("circle-slash");
+            item.onClick(() => run("ignore-heading-at-cursor"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("工作台：功能菜单");
+            item.setIcon("layout-grid");
+            item.onClick(() => this.openFunctionMenu());
+          });
+        },
+      ) as never,
+    );
+
     this.addSettingTab(new WorkbenchSettingTab(this.app, this, this.registry, this.store, this.host));
 
     this.bindVaultEvents();
