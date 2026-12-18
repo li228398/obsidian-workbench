@@ -1334,3 +1334,31 @@ body {
 	margin-inline: 0;
 	flex: 0 0 auto;
 }
+
+/* 触控（2026-12-18，口径见《设计基线》§6.5）：卡片工作台的三处「⋯ / 跳转」都是
+   默认 opacity:0、靠 :hover 才显形的行内钮 —— 触屏上等于不存在。
+   触控下常态可见并放大到 28px；桌面端保持隐形，不抢卡片内容。 */
+@media (hover: none), (pointer: coarse) {
+	.vc-cw-nav-jump,
+	.vc-cw-nav-more,
+	.vc-cw-card-more {
+		opacity: 1;
+	}
+
+	.vc-cw-nav-jump {
+		width: 28px;
+		height: 28px;
+	}
+
+	.vc-cw-card-more {
+		min-width: 36px;
+		min-height: 36px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.vc-cw-nav-more {
+		min-height: 28px;
+	}
+}

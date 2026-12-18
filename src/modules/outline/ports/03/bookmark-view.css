@@ -769,6 +769,16 @@
     border-color: var(--color-red, #e74c3c);
     background: color-mix(in srgb, var(--color-red, #e74c3c) 12%, transparent);
 }
+/* 触屏常驻（2026-12-18）：上面那句注释承诺过「⋯ 已在通用规则里常驻」，实际只给
+   条目行 `.is-item` 写了 0.45；文件夹行的「⋯」还是 opacity:0 —— 手机上文件夹行
+   等于没有可见操作入口。这里补齐，并给到 32px 点按面积（口径见《设计基线》§6.5）。 */
+@media (hover: none), (pointer: coarse) {
+    .hdbm-root .hdbm-more-btn {
+        opacity: 0.7;
+        width: 32px;
+        height: 32px;
+    }
+}
 /* ===== 移动端：面板更窄，压缩内边距并放大可点区域 =====
    触摸端没有 hover，所以"悬停才出现"的东西必须常驻（⋯ 已在通用规则里常驻），
    可点目标一律不低于 32px，否则手指点不准。 */
