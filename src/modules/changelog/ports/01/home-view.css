@@ -1760,17 +1760,18 @@
 .vc-home .vc-home-msection-more:hover {
 	text-decoration: underline;
 }
-/* 行：名称左（整行宽，不再挤）、定量右（等宽弱化），行间细分隔 */
+/* 行：主文 · 定量 单行流（2026-12-19 密度再调：行内 meta 回同行分隔点，降低堆叠感）。
+ * 定量不再右置成第二列（行行左文右数两列对叠、堆叠感强），改为点分隔跟随主文；
+ * 主文可省略号收缩，定量等宽不缩，一行读完。 */
 .vc-home .vc-home-msection-rows {
-	padding-top: var(--p01-vc-space-4);
+	padding-top: var(--p01-vc-space-2);
 }
 .vc-home .vc-home-mrow {
 	display: flex;
 	align-items: baseline;
-	justify-content: space-between;
-	gap: var(--p01-vc-space-8);
+	gap: 0;
 	min-width: 0;
-	padding: var(--p01-vc-space-6) var(--p01-vc-space-2);
+	padding: var(--p01-vc-space-4) var(--p01-vc-space-2);
 	border-radius: var(--p01-vc-radius-xs);
 }
 .vc-home .vc-home-mrow + .vc-home-mrow {
@@ -1787,24 +1788,30 @@
 	outline-offset: -1px;
 }
 .vc-home .vc-home-mrow-main {
-	flex: 1 1 auto;
+	flex: 0 1 auto;
 	min-width: 0;
 	font-size: 13px;
-	line-height: 1.45;
+	line-height: 1.5;
 	color: var(--text-normal);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .vc-home .vc-home-mrow-meta {
-	flex: 0 0 auto;
+	flex: none;
 	font-family: var(--vh-font-num);
 	font-variant-numeric: tabular-nums;
 	/* 定量是要抓的关键信息，比注释亮一档（text-muted 而非 faint），别虚到看不清 */
 	font-size: 12px;
-	line-height: 1.45;
+	line-height: 1.5;
 	color: var(--text-muted);
 	white-space: nowrap;
+}
+/* 同行分隔点：定量以「·」接在主文后（分隔点走半档间距），替代右端孤立数字列 */
+.vc-home .vc-home-mrow-meta::before {
+	content: "·";
+	margin-inline: var(--p01-vc-space-4);
+	color: var(--text-faint);
 }
 .vc-home .vc-home-mrow-empty {
 	padding: var(--p01-vc-space-8) var(--p01-vc-space-2);
@@ -1847,6 +1854,16 @@
 }
 .vc-home .vc-home-mnum:nth-child(2) .vc-home-mnum-val { color: var(--vh-ink2, var(--text-muted)); }
 .vc-home .vc-home-mnum:nth-child(3) .vc-home-mnum-val { color: var(--vh-clay); }
+/* 不可点数字（首页诊断 I6：未装依赖/取不到数据时不能长得像可点）：弱化 + 默认指针 */
+.vc-home .vc-home-mnum.is-off {
+	cursor: default;
+}
+.vc-home .vc-home-mnum.is-off .vc-home-mnum-val {
+	color: var(--text-faint);
+}
+.vc-home .vc-home-mnum.is-off .vc-home-mnum-lbl {
+	color: var(--text-faint);
+}
 
 /* 三条主线分组卡：面层差（外浮起/内格沉）+ 识别色图标底，不靠大面积填色 */
 .vc-home .vc-home-msection {

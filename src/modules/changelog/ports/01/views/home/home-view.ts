@@ -383,8 +383,11 @@ export class HomeView extends ItemView {
 
 			// 三条主线：纵向分组清单（C 方案，替代原三列平铺）。
 			// 三列窄栏每列塞 4 行(main+meta) → 文字挤、杂乱、抓取慢（用户 2026-12-15 拍板 C）。
-			// 改为每条主线一个 section 独占整行：名称左对齐为主角、定量右置为配角，
+			// 每条主线一个 section 独占整行：名称左对齐为主角、定量为配角，
 			// section 间大留白 + 行间轻分隔 → 层级清楚、5 秒扫完三条主线。
+			// 2026-12-19 密度再调（SOP §六.2「行内 meta 回同行分隔点，降低堆叠感」）：
+			// 定量不再右置成第二列（行行左文右数形成两列对叠），改为跟随主文同行、
+			// 以「·」分隔点连接成一条读得完的单行；样式在 home-view.css 同步。
 			const list = body.createDiv({ cls: "vc-home-mlist" });
 			const sectionHead = (
 				host: HTMLElement,
@@ -457,7 +460,8 @@ export class HomeView extends ItemView {
 					sectionRow(r1, basenameOf(f.path), deltaText(f.delta), () => void this.openPath(f.path), f.path);
 				}
 				if (d.changed.length > MORNING_ROWS) {
-					sectionRow(r1, `还有 ${d.changed.length - MORNING_ROWS} 篇`, "", () =>
+					// L2 口径：截断≠可展开，文案「共 N 篇 · 查看全部」不暗示展开（首页诊断 L2）
+					sectionRow(r1, `共 ${d.changed.length} 篇 · 查看全部`, "", () =>
 						this.openView("vault-changelog-calendar"),
 					);
 				}
@@ -491,7 +495,7 @@ export class HomeView extends ItemView {
 					sectionRow(r3, basenameOf(b.name), `被引 ${b.refs} 次`, () => this.openView("meaningless-link-view"), b.name);
 				}
 				if (d.brokenTop.length > MORNING_ROWS) {
-					sectionRow(r3, `还有 ${d.brokenTop.length - MORNING_ROWS} 条`, "", () =>
+					sectionRow(r3, `共 ${d.brokenTotal} 处 · 查看全部`, "", () =>
 						this.openView("meaningless-link-view"),
 					);
 				}
@@ -511,7 +515,9 @@ export class HomeView extends ItemView {
 		tip: string,
 		run?: () => void,
 	): void {
-		const el = host.createDiv({ cls: "vc-home-mnum" + (run ? " is-link" : "") });
+		// I6（首页诊断）：取不到数据/未装依赖时不可点的数字不能再长得像可点——
+		// is-off 弱化 + aria-disabled，title 说明原因；有动作才挂 is-link。
+		const el = host.createDiv({ cls: "vc-home-mnum" + (run ? " is-link" : " is-off") });
 		el.title = tip;
 		if (run) {
 			el.setAttribute("role", "button");
@@ -522,6 +528,8 @@ export class HomeView extends ItemView {
 				ev.preventDefault();
 				run();
 			});
+		} else {
+			el.setAttribute("aria-disabled", "true");
 		}
 		el.createDiv({ cls: "vc-home-mnum-val", text: val });
 		el.createDiv({ cls: "vc-home-mnum-lbl", text: label });
