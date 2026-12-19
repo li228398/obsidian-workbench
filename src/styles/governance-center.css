@@ -77,18 +77,50 @@
 .wg-mode-seg .hd-seg,
 .wg-sub-seg .hd-seg {
     height: auto;
+    min-height: 0;
     max-width: none;
     overflow: visible;
+    align-items: center;
 }
 
 .wg-mode-seg {
     justify-content: flex-end;
 }
 
+/* 2026-12-19：按钮内文字垂直居中 + 禁止内容被裁；旧规则只给 min-height，
+   会被 Obsidian 原生 button padding/line-height 挤到靠下。 */
 .wg-mode-seg .hd-seg-btn,
 .wg-sub-seg .hd-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    min-height: 32px;
+    padding: 0 12px;
+    line-height: 1.15;
+    box-sizing: border-box;
     white-space: nowrap;
-    min-height: 36px;
+    overflow: visible;
+}
+
+/* 2026-12-19 对比修复：暗色冬季 accent-deep 是浅冰蓝，白字压上去几乎看不见（用户截图实证）。
+   选中态改用主题自适应的 wash 底 + deep 字：浅色=淡蓝底深蓝字，暗色=深蓝底浅蓝字。 */
+.wg-mode-seg .hd-seg-btn.is-active,
+.wg-sub-seg .hd-seg-btn.is-active,
+.wg-mode-seg .hd-seg-btn.is-active:hover,
+.wg-sub-seg .hd-seg-btn.is-active:hover {
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-accent-deep);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-c-accent) 30%, transparent);
+    font-weight: 600;
+}
+
+/* 暗色主按钮：Obsidian 用 --interactive-accent(#7BA6C0) 填底配白字同样偏亮；
+   压暗一档并改用浅墨字，保证「开始体检」一类 CTA 可读。 */
+body.theme-dark .wg-center .mod-cta {
+    background: color-mix(in srgb, var(--wb-c-accent) 58%, var(--wb-season-paper));
+    color: var(--wb-season-ink);
+    border-color: transparent;
 }
 
 .wg-sub-row {
