@@ -69,8 +69,16 @@
 .wg-sub-seg {
     display: flex;
     min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
+}
+
+/* 2026-12-19 裁剪修复：p03 旧 .hd-seg 外框写死 height:26px + overflow:hidden，
+   而本页按钮 min-height 36px → 文字上下被硬裁（用户截图实证）。外框改自适应高度并取消裁切。 */
+.wg-mode-seg .hd-seg,
+.wg-sub-seg .hd-seg {
+    height: auto;
+    max-width: none;
+    overflow: visible;
 }
 
 .wg-mode-seg {

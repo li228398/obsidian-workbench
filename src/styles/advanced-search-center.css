@@ -68,8 +68,14 @@
     display: flex;
     justify-content: flex-end;
     min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
+}
+
+/* 2026-12-19 裁剪修复：旧 .hd-seg 外框 height:26px+overflow:hidden 会裁掉 36px 按钮文字 */
+.was-seg .hd-seg {
+    height: auto;
+    max-width: none;
+    overflow: visible;
 }
 
 .was-seg .hd-seg-btn {
