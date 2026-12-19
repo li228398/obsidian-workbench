@@ -1530,6 +1530,36 @@
 		var(--vh-paper);
 }
 
+/* —— 夏季·数据工坊 暗色对应配方（P1-3 Phase3）——
+   上面 `.vc-home` 的暖沙纸底是写死的浅色（color-mix 只混 8% 宿主底，压不动 92% 浅色），
+   深色主题下整块会变成"深色应用里的浅色孤岛"。这里给同族暖色一个暗色档：
+   三档明度关系与浅色一致（画布最沉 > 卡浮起 > 内嵌略沉于卡），只是整体压到暖褐暗底，
+   文字/线/强调随之提亮。特异性 body.theme-dark .vc-home 压过 .vc-home，浅色一个字不动。 */
+body.theme-dark .vc-home {
+	--vh-paper: #201b14;
+	--vh-rise: #2a241b;
+	--vh-tile: #251f17;
+	--vh-paper-edge: #3b3327;
+	--vh-ink: #ece4d6;
+	--vh-ink2: #a49a88;
+	--vh-accent: #93a96e;
+	--vh-accent-soft: #3a4429;
+	--vh-clay: #c68b58;
+	--vh-deep: #1a2418;
+	--vh-lake: #7fa3aa;
+	--vh-line: #3b3327;
+	--vh-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+	--p01-vc-moss: #93a96e;
+	--p01-vc-moss-text: color-mix(in srgb, #93a96e 62%, var(--text-normal));
+	--p01-vc-clay: #c68b58;
+	--p01-vc-amber: color-mix(in srgb, #c68b58 40%, var(--interactive-accent));
+	/* 日照斜影压成极淡暖辉，不再当亮色光斑打在暗底上 */
+	background:
+		radial-gradient(120% 80% at 8% -10%, rgba(214, 180, 120, 0.10) 0%, transparent 55%),
+		radial-gradient(70% 50% at 100% 105%, rgba(124, 143, 107, 0.10) 0%, transparent 70%),
+		var(--vh-paper);
+}
+
 /* ① 卡片层：亮一档 + 暖线 + 双层阴影（近处 1px 硬边 + 远处柔和扩散） */
 .vc-home .vc-home-card,
 .vc-home .vc-home-searchcard,
