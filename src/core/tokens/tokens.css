@@ -90,8 +90,6 @@ body {
   --wb-c-warn: #B96A31;
   --wb-c-amber: #9A6E10;
   --wb-c-paper-warm: #FDFCF7;
-  /* 白值唯一真源：需要"向白提亮"混色时引用本槽，视图 CSS 内不再直写 #fff/#ffffff */
-  --wb-c-white: #ffffff;
 }
 
 /* 暗色：只覆盖品牌色与阴影，主题派生槽继续跟 Obsidian */
@@ -110,32 +108,62 @@ body.theme-dark {
   --wb-elev-2: 0 2px 8px rgba(0, 0, 0, 0.45), 0 24px 48px -24px rgba(0, 0, 0, 0.70);
 }
 
-/* 五季主题：挂在任意视图根的 data-season 上，覆盖强调色与暖纸底 */
-/* 春 · 青绿烟雨 */
+/* 六风格主题 v2（三绿 + 复合色 + 70% 中性）：挂在任意视图根的 data-season 上，覆盖强调色与纸墨令牌 */
+/* 春 · 青碧烟雨 */
 [data-season="spring"] {
-  --wb-c-accent: #4F8A7C;
-  --wb-c-accent-deep: #3D6B60;
-  --wb-c-accent-wash: #A8C7C0;
-  --wb-c-paper-warm: #F4F9F7;
-  --interactive-accent: #4F8A7C;
-  --interactive-accent-hover: #3D6B60;
-  --text-accent: #4F8A7C;
+  --wb-c-accent: #5E8C7C;
+  --wb-c-accent-deep: #47705F;
+  --wb-c-accent-wash: #D7E8E0;
+  --wb-c-paper-warm: #F4F1E7;
+  --wb-season-paper: #F4F1E7;
+  --wb-season-raised: #FCFAF4;
+  --wb-season-ink: #2B362F;
+  --wb-season-ink-2: #6E7A70;
+  --wb-season-accent: #5E8C7C;
+  --wb-season-accent-deep: #47705F;
+  --wb-season-accent-wash: #D7E8E0;
+  --wb-season-accent-2: #E7B7B0;
+  --wb-season-aux: #A9C9D0;
+  --wb-season-line: #DDE3D5;
+  --interactive-accent: #5E8C7C;
+  --interactive-accent-hover: #47705F;
+  --text-accent: #5E8C7C;
 }
 body.theme-dark [data-season="spring"] {
-  --wb-c-accent: #6FA79A;
-  --wb-c-accent-deep: #93C1B6;
-  --wb-c-accent-wash: #33544E;
-  --wb-c-paper-warm: #1A2422;
-  --interactive-accent: #6FA79A;
-  --interactive-accent-hover: #93C1B6;
-  --text-accent: #6FA79A;
+  --wb-c-accent: #7FB3A3;
+  --wb-c-accent-deep: #A6CCBF;
+  --wb-c-accent-wash: #2C4640;
+  --wb-c-paper-warm: #1A2420;
+  --wb-season-paper: #1A2420;
+  --wb-season-raised: #212D28;
+  --wb-season-ink: #E9EFEA;
+  --wb-season-ink-2: #A3B0A7;
+  --wb-season-accent: #7FB3A3;
+  --wb-season-accent-deep: #A6CCBF;
+  --wb-season-accent-wash: #2C4640;
+  --wb-season-accent-2: #C98F88;
+  --wb-season-aux: #6F9298;
+  --wb-season-line: #33423B;
+  --interactive-accent: #7FB3A3;
+  --interactive-accent-hover: #A6CCBF;
+  --text-accent: #7FB3A3;
 }
-/* 夏 · 灰青荷塘 */
+/* 夏 · 鼠尾草黄绿 */
 [data-season="summer"] {
   --wb-c-accent: #6E844F;
   --wb-c-accent-deep: #586B3F;
-  --wb-c-accent-wash: #BFCBA9;
-  --wb-c-paper-warm: #F6F8F1;
+  --wb-c-accent-wash: #DFE5C4;
+  --wb-c-paper-warm: #F3EBDD;
+  --wb-season-paper: #F3EBDD;
+  --wb-season-raised: #FBF5EA;
+  --wb-season-ink: #2E3027;
+  --wb-season-ink-2: #7B7768;
+  --wb-season-accent: #6E844F;
+  --wb-season-accent-deep: #586B3F;
+  --wb-season-accent-wash: #DFE5C4;
+  --wb-season-accent-2: #B56743;
+  --wb-season-aux: #93B7BC;
+  --wb-season-line: #DED2BF;
   --interactive-accent: #6E844F;
   --interactive-accent-hover: #586B3F;
   --text-accent: #6E844F;
@@ -144,74 +172,154 @@ body.theme-dark [data-season="summer"] {
   --wb-c-accent: #93A96E;
   --wb-c-accent-deep: #B3C493;
   --wb-c-accent-wash: #3C4A2E;
-  --wb-c-paper-warm: #1E2418;
+  --wb-c-paper-warm: #1E2219;
+  --wb-season-paper: #1E2219;
+  --wb-season-raised: #262B20;
+  --wb-season-ink: #ECEFE4;
+  --wb-season-ink-2: #A9AB98;
+  --wb-season-accent: #93A96E;
+  --wb-season-accent-deep: #B3C493;
+  --wb-season-accent-wash: #3C4A2E;
+  --wb-season-accent-2: #CF8A66;
+  --wb-season-aux: #6F9599;
+  --wb-season-line: #3A4030;
   --interactive-accent: #93A96E;
   --interactive-accent-hover: #B3C493;
   --text-accent: #93A96E;
 }
-/* 长夏 · 椰影蝉声 */
+/* 长夏 · 苍翠深绿 · 浓荫时序 */
 [data-season="changxia"] {
-  --wb-c-accent: #A58B3E;
-  --wb-c-accent-deep: #846F31;
-  --wb-c-accent-wash: #D6C99C;
-  --wb-c-paper-warm: #FAF6EC;
-  --interactive-accent: #A58B3E;
-  --interactive-accent-hover: #846F31;
-  --text-accent: #A58B3E;
+  --wb-c-accent: #3E6B52;
+  --wb-c-accent-deep: #2C523E;
+  --wb-c-accent-wash: #CFE0D2;
+  --wb-c-paper-warm: #EFF0E6;
+  --wb-season-paper: #EFF0E6;
+  --wb-season-raised: #F7F8F0;
+  --wb-season-ink: #26302A;
+  --wb-season-ink-2: #6B776E;
+  --wb-season-accent: #3E6B52;
+  --wb-season-accent-deep: #2C523E;
+  --wb-season-accent-wash: #CFE0D2;
+  --wb-season-accent-2: #A5B86A;
+  --wb-season-aux: #D8B25A;
+  --wb-season-line: #D6DED2;
+  --interactive-accent: #3E6B52;
+  --interactive-accent-hover: #2C523E;
+  --text-accent: #3E6B52;
 }
 body.theme-dark [data-season="changxia"] {
-  --wb-c-accent: #C4AC63;
-  --wb-c-accent-deep: #D8C58C;
-  --wb-c-accent-wash: #55492A;
-  --wb-c-paper-warm: #252016;
-  --interactive-accent: #C4AC63;
-  --interactive-accent-hover: #D8C58C;
-  --text-accent: #C4AC63;
+  --wb-c-accent: #6FA588;
+  --wb-c-accent-deep: #94C0A8;
+  --wb-c-accent-wash: #23382D;
+  --wb-c-paper-warm: #1A201C;
+  --wb-season-paper: #1A201C;
+  --wb-season-raised: #212924;
+  --wb-season-ink: #E7EFE9;
+  --wb-season-ink-2: #9DAEA2;
+  --wb-season-accent: #6FA588;
+  --wb-season-accent-deep: #94C0A8;
+  --wb-season-accent-wash: #23382D;
+  --wb-season-accent-2: #BCCB84;
+  --wb-season-aux: #C9A85E;
+  --wb-season-line: #31403A;
+  --interactive-accent: #6FA588;
+  --interactive-accent-hover: #94C0A8;
+  --text-accent: #6FA588;
 }
 /* 秋 · 欧洲原野 */
 [data-season="autumn"] {
-  --wb-c-accent: #A86B36;
-  --wb-c-accent-deep: #86562B;
-  --wb-c-accent-wash: #DDB896;
-  --wb-c-paper-warm: #FBF4EB;
-  --interactive-accent: #A86B36;
-  --interactive-accent-hover: #86562B;
-  --text-accent: #A86B36;
+  --wb-c-accent: #A65A3A;
+  --wb-c-accent-deep: #84452B;
+  --wb-c-accent-wash: #EAD5C2;
+  --wb-c-paper-warm: #F6EFE4;
+  --wb-season-paper: #F6EFE4;
+  --wb-season-raised: #FCF7EF;
+  --wb-season-ink: #33261F;
+  --wb-season-ink-2: #7A6A5C;
+  --wb-season-accent: #A65A3A;
+  --wb-season-accent-deep: #84452B;
+  --wb-season-accent-wash: #EAD5C2;
+  --wb-season-accent-2: #6E6B4E;
+  --wb-season-aux: #B98A86;
+  --wb-season-line: #E3D3C3;
+  --interactive-accent: #A65A3A;
+  --interactive-accent-hover: #84452B;
+  --text-accent: #A65A3A;
 }
 body.theme-dark [data-season="autumn"] {
-  --wb-c-accent: #C68B58;
-  --wb-c-accent-deep: #D8AF86;
-  --wb-c-accent-wash: #5C3E26;
-  --wb-c-paper-warm: #241B13;
-  --interactive-accent: #C68B58;
-  --interactive-accent-hover: #D8AF86;
-  --text-accent: #C68B58;
+  --wb-c-accent: #C98A66;
+  --wb-c-accent-deep: #DBAF92;
+  --wb-c-accent-wash: #4E3324;
+  --wb-c-paper-warm: #221913;
+  --wb-season-paper: #221913;
+  --wb-season-raised: #2B211A;
+  --wb-season-ink: #F0E8DF;
+  --wb-season-ink-2: #B0A294;
+  --wb-season-accent: #C98A66;
+  --wb-season-accent-deep: #DBAF92;
+  --wb-season-accent-wash: #4E3324;
+  --wb-season-accent-2: #98956F;
+  --wb-season-aux: #C7A09C;
+  --wb-season-line: #42332A;
+  --interactive-accent: #C98A66;
+  --interactive-accent-hover: #DBAF92;
+  --text-accent: #C98A66;
 }
 /* 冬 · 冰原雪松 */
 [data-season="winter"] {
-  --wb-c-accent: #5F7FA8;
-  --wb-c-accent-deep: #43617F;
-  --wb-c-accent-wash: #AFC4DC;
-  --wb-c-paper-warm: #F2F7FC;
-  --interactive-accent: #5F7FA8;
-  --interactive-accent-hover: #43617F;
-  --text-accent: #5F7FA8;
+  --wb-c-accent: #3E6F8E;
+  --wb-c-accent-deep: #2F566F;
+  --wb-c-accent-wash: #D8E7EF;
+  --wb-c-paper-warm: #F4F7F9;
+  --wb-season-paper: #F4F7F9;
+  --wb-season-raised: #FFFFFF;
+  --wb-season-ink: #1F2A33;
+  --wb-season-ink-2: #677986;
+  --wb-season-accent: #3E6F8E;
+  --wb-season-accent-deep: #2F566F;
+  --wb-season-accent-wash: #D8E7EF;
+  --wb-season-accent-2: #8EA8B6;
+  --wb-season-aux: #B85C43;
+  --wb-season-line: #DCE6EB;
+  --interactive-accent: #3E6F8E;
+  --interactive-accent-hover: #2F566F;
+  --text-accent: #3E6F8E;
 }
 body.theme-dark [data-season="winter"] {
-  --wb-c-accent: #8AA6C6;
-  --wb-c-accent-deep: #AEC4DB;
-  --wb-c-accent-wash: #3D5068;
-  --wb-c-paper-warm: #1A2129;
-  --interactive-accent: #8AA6C6;
-  --interactive-accent-hover: #AEC4DB;
-  --text-accent: #8AA6C6;
+  --wb-c-accent: #7BA6C0;
+  --wb-c-accent-deep: #A3C3D6;
+  --wb-c-accent-wash: #2A3D4C;
+  --wb-c-paper-warm: #161C21;
+  --wb-season-paper: #161C21;
+  --wb-season-raised: #1D2429;
+  --wb-season-ink: #E8EFF3;
+  --wb-season-ink-2: #9DAEB8;
+  --wb-season-accent: #7BA6C0;
+  --wb-season-accent-deep: #A3C3D6;
+  --wb-season-accent-wash: #2A3D4C;
+  --wb-season-accent-2: #7F97A4;
+  --wb-season-aux: #D07E68;
+  --wb-season-line: #32404A;
+  --interactive-accent: #7BA6C0;
+  --interactive-accent-hover: #A3C3D6;
+  --text-accent: #7BA6C0;
 }
-/* 中性灰 · 模态用 */
+/* 日报 · 中性灰 + 唯一点睛（模态工具层） */
 [data-season="daily"] {
   --wb-c-accent: #6E7378;
   --wb-c-accent-deep: #4E5358;
   --wb-c-accent-wash: #B9BDC2;
-  --wb-c-paper-warm: #F8F8F8;
+  --wb-c-paper-warm: #F2F1EE;
+  --wb-season-paper: #F2F1EE;
+  --wb-season-raised: #FAF9F6;
+  --wb-season-ink: #1C1C1A;
+  --wb-season-ink-2: #6B6A66;
+  --wb-season-accent: #6E7378;
+  --wb-season-accent-deep: #4E5358;
+  --wb-season-accent-wash: #B9BDC2;
+  --wb-season-accent-2: #C46A3A;
+  --wb-season-aux: #B9BDC2;
+  --wb-season-line: #D8D5CF;
   --interactive-accent: #6E7378;
   --interactive-accent-hover: #4E5358;
   --text-accent: #6E7378;
@@ -219,8 +327,18 @@ body.theme-dark [data-season="winter"] {
 body.theme-dark [data-season="daily"] {
   --wb-c-accent: #A6ABB0;
   --wb-c-accent-deep: #C4C8CC;
-  --wb-c-accent-wash: #4A4D51;
-  --wb-c-paper-warm: #202225;
+  --wb-c-accent-wash: #3E4144;
+  --wb-c-paper-warm: #1B1B1A;
+  --wb-season-paper: #1B1B1A;
+  --wb-season-raised: #232322;
+  --wb-season-ink: #ECEBE8;
+  --wb-season-ink-2: #A0A09B;
+  --wb-season-accent: #A6ABB0;
+  --wb-season-accent-deep: #C4C8CC;
+  --wb-season-accent-wash: #3E4144;
+  --wb-season-accent-2: #D4834F;
+  --wb-season-aux: #6E7175;
+  --wb-season-line: #3A3A38;
   --interactive-accent: #A6ABB0;
   --interactive-accent-hover: #C4C8CC;
   --text-accent: #A6ABB0;

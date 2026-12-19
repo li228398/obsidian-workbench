@@ -219,43 +219,75 @@ L.push('body.theme-dark {');
 for (const [name, value] of SLOTS_DARK) L.push(`  ${name}: ${value};`);
 L.push('}');
 L.push('');
-// 五季主题令牌（2026-12-17 对齐设计基线 §5）：任何视图根节点挂
-// data-season="spring|summer|changxia|autumn|winter|daily"
-// 即自动覆盖品牌强调色与暖纸底，组件只消费 --wb-c-* / --wb-season-* 不必改类名。
-// 取色偏低饱和、小面积强调，不做整屏染色；每档都给暗色配套。
-// 五季 = 春夏长夏秋冬（古人五时：长夏为季夏伏天），daily 为模态 / 工具层中性灰，不参与季节切换。
+// 六风格令牌 v2（2026-12-19 · 用户拍板 · 真源《季节主题风格-六风格唯一真源-20261219》v2）：
+//   - 三绿铁律：春青碧 #5E8C7C（偏蓝凉）/ 夏鼠尾草黄绿 #6E844F（偏黄暖）/ 长夏苍翠深绿 #3E6B52（正绿浓）——
+//     色相 + 明度双重错开，一眼分得开；长夏由旧「暖金 #A58B3E」转为苍翠深绿。
+//   - 六风格都用复合色：paper（纸）/ raised（浮起）/ ink（墨）/ ink2（次墨）/ accent（主强调）
+//     / deep（强调深）/ wash（强调浅）/ accent2（次强调）/ aux（辅助点睛）/ line（线）。
+//   - 70% 中性：颜色槽 --wb-c-accent* / --wb-c-paper-warm 仍只做点睛（48+25 处既有消费方沿用，不改类名）；
+//     纸墨新槽统一挂 --wb-season-*（语义令牌，供视图层精修逐步消费），暗色同色系提亮 + 纸底压深、不是反相。
+// daily（日报）= 模态工具层：中性灰 + 唯一点睛 #C46A3A（accent2 槽，仅警告关键数字 ≤5%）。
 const SEASON_SLOTS = {
-  spring: { label: '春 · 青绿烟雨', main: ['#4F8A7C', '#3D6B60', '#A8C7C0', '#F4F9F7'], dark: ['#6FA79A', '#93C1B6', '#33544E', '#1A2422'] },
-  summer: { label: '夏 · 灰青荷塘', main: ['#6E844F', '#586B3F', '#BFCBA9', '#F6F8F1'], dark: ['#93A96E', '#B3C493', '#3C4A2E', '#1E2418'] },
-  changxia: { label: '长夏 · 椰影蝉声', main: ['#A58B3E', '#846F31', '#D6C99C', '#FAF6EC'], dark: ['#C4AC63', '#D8C58C', '#55492A', '#252016'] },
-  autumn: { label: '秋 · 欧洲原野', main: ['#A86B36', '#86562B', '#DDB896', '#FBF4EB'], dark: ['#C68B58', '#D8AF86', '#5C3E26', '#241B13'] },
-  winter: { label: '冬 · 冰原雪松', main: ['#5F7FA8', '#43617F', '#AFC4DC', '#F2F7FC'], dark: ['#8AA6C6', '#AEC4DB', '#3D5068', '#1A2129'] },
-  daily: { label: '中性灰 · 模态用', main: ['#6E7378', '#4E5358', '#B9BDC2', '#F8F8F8'], dark: ['#A6ABB0', '#C4C8CC', '#4A4D51', '#202225'] },
+  spring: {
+    label: '春 · 青碧烟雨',
+    main: { accent: '#5E8C7C', deep: '#47705F', wash: '#D7E8E0', paper: '#F4F1E7', raised: '#FCFAF4', ink: '#2B362F', ink2: '#6E7A70', accent2: '#E7B7B0', aux: '#A9C9D0', line: '#DDE3D5' },
+    dark: { accent: '#7FB3A3', deep: '#A6CCBF', wash: '#2C4640', paper: '#1A2420', raised: '#212D28', ink: '#E9EFEA', ink2: '#A3B0A7', accent2: '#C98F88', aux: '#6F9298', line: '#33423B' },
+  },
+  summer: {
+    label: '夏 · 鼠尾草黄绿',
+    main: { accent: '#6E844F', deep: '#586B3F', wash: '#DFE5C4', paper: '#F3EBDD', raised: '#FBF5EA', ink: '#2E3027', ink2: '#7B7768', accent2: '#B56743', aux: '#93B7BC', line: '#DED2BF' },
+    dark: { accent: '#93A96E', deep: '#B3C493', wash: '#3C4A2E', paper: '#1E2219', raised: '#262B20', ink: '#ECEFE4', ink2: '#A9AB98', accent2: '#CF8A66', aux: '#6F9599', line: '#3A4030' },
+  },
+  changxia: {
+    label: '长夏 · 苍翠深绿 · 浓荫时序',
+    main: { accent: '#3E6B52', deep: '#2C523E', wash: '#CFE0D2', paper: '#EFF0E6', raised: '#F7F8F0', ink: '#26302A', ink2: '#6B776E', accent2: '#A5B86A', aux: '#D8B25A', line: '#D6DED2' },
+    dark: { accent: '#6FA588', deep: '#94C0A8', wash: '#23382D', paper: '#1A201C', raised: '#212924', ink: '#E7EFE9', ink2: '#9DAEA2', accent2: '#BCCB84', aux: '#C9A85E', line: '#31403A' },
+  },
+  autumn: {
+    label: '秋 · 欧洲原野',
+    main: { accent: '#A65A3A', deep: '#84452B', wash: '#EAD5C2', paper: '#F6EFE4', raised: '#FCF7EF', ink: '#33261F', ink2: '#7A6A5C', accent2: '#6E6B4E', aux: '#B98A86', line: '#E3D3C3' },
+    dark: { accent: '#C98A66', deep: '#DBAF92', wash: '#4E3324', paper: '#221913', raised: '#2B211A', ink: '#F0E8DF', ink2: '#B0A294', accent2: '#98956F', aux: '#C7A09C', line: '#42332A' },
+  },
+  winter: {
+    label: '冬 · 冰原雪松',
+    main: { accent: '#3E6F8E', deep: '#2F566F', wash: '#D8E7EF', paper: '#F4F7F9', raised: '#FFFFFF', ink: '#1F2A33', ink2: '#677986', accent2: '#8EA8B6', aux: '#B85C43', line: '#DCE6EB' },
+    dark: { accent: '#7BA6C0', deep: '#A3C3D6', wash: '#2A3D4C', paper: '#161C21', raised: '#1D2429', ink: '#E8EFF3', ink2: '#9DAEB8', accent2: '#7F97A4', aux: '#D07E68', line: '#32404A' },
+  },
+  daily: {
+    label: '日报 · 中性灰 + 唯一点睛（模态工具层）',
+    main: { accent: '#6E7378', deep: '#4E5358', wash: '#B9BDC2', paper: '#F2F1EE', raised: '#FAF9F6', ink: '#1C1C1A', ink2: '#6B6A66', accent2: '#C46A3A', aux: '#B9BDC2', line: '#D8D5CF' },
+    dark: { accent: '#A6ABB0', deep: '#C4C8CC', wash: '#3E4144', paper: '#1B1B1A', raised: '#232322', ink: '#ECEBE8', ink2: '#A0A09B', accent2: '#D4834F', aux: '#6E7175', line: '#3A3A38' },
+  },
 };
-L.push('/* 五季主题：挂在任意视图根的 data-season 上，覆盖强调色与暖纸底 */');
-for (const [key, spec] of Object.entries(SEASON_SLOTS)) {
-  const [accent, deep, wash, paper] = spec.main;
-  L.push(`/* ${spec.label} */`);
-  L.push(`[data-season="${key}"] {`);
-  L.push(`  --wb-c-accent: ${accent};`);
-  L.push(`  --wb-c-accent-deep: ${deep};`);
-  L.push(`  --wb-c-accent-wash: ${wash};`);
-  L.push(`  --wb-c-paper-warm: ${paper};`);
+function emitSeasonBlock(key, spec, s) {
+  L.push(`  --wb-c-accent: ${s.accent};`);
+  L.push(`  --wb-c-accent-deep: ${s.deep};`);
+  L.push(`  --wb-c-accent-wash: ${s.wash};`);
+  L.push(`  --wb-c-paper-warm: ${s.paper};`);
+  L.push(`  --wb-season-paper: ${s.paper};`);
+  L.push(`  --wb-season-raised: ${s.raised};`);
+  L.push(`  --wb-season-ink: ${s.ink};`);
+  L.push(`  --wb-season-ink-2: ${s.ink2};`);
+  L.push(`  --wb-season-accent: ${s.accent};`);
+  L.push(`  --wb-season-accent-deep: ${s.deep};`);
+  L.push(`  --wb-season-accent-wash: ${s.wash};`);
+  L.push(`  --wb-season-accent-2: ${s.accent2};`);
+  L.push(`  --wb-season-aux: ${s.aux};`);
+  L.push(`  --wb-season-line: ${s.line};`);
   // P0-1（2026-12-17）：旧视图大量直接吃 Obsidian 的 --interactive-accent / --text-accent，
   // 在视图根挂 data-season 后同作用域覆盖这三槽，旧视图不改 CSS 也能跟随季节强调色。
-  L.push(`  --interactive-accent: ${accent};`);
-  L.push(`  --interactive-accent-hover: ${deep};`);
-  L.push(`  --text-accent: ${accent};`);
+  L.push(`  --interactive-accent: ${s.accent};`);
+  L.push(`  --interactive-accent-hover: ${s.deep};`);
+  L.push(`  --text-accent: ${s.accent};`);
+}
+L.push('/* 六风格主题 v2（三绿 + 复合色 + 70% 中性）：挂在任意视图根的 data-season 上，覆盖强调色与纸墨令牌 */');
+for (const [key, spec] of Object.entries(SEASON_SLOTS)) {
+  L.push(`/* ${spec.label} */`);
+  L.push(`[data-season="${key}"] {`);
+  emitSeasonBlock(key, spec, spec.main);
   L.push('}');
-  const [dAccent, dDeep, dWash, dPaper] = spec.dark;
   L.push(`body.theme-dark [data-season="${key}"] {`);
-  L.push(`  --wb-c-accent: ${dAccent};`);
-  L.push(`  --wb-c-accent-deep: ${dDeep};`);
-  L.push(`  --wb-c-accent-wash: ${dWash};`);
-  L.push(`  --wb-c-paper-warm: ${dPaper};`);
-  L.push(`  --interactive-accent: ${dAccent};`);
-  L.push(`  --interactive-accent-hover: ${dDeep};`);
-  L.push(`  --text-accent: ${dAccent};`);
+  emitSeasonBlock(key, spec, spec.dark);
   L.push('}');
 }
 L.push('');
