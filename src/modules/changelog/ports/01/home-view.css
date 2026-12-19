@@ -2000,14 +2000,55 @@ body.theme-dark .vc-home {
 }
 .vc-home .vc-home-hubcard {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	overflow: hidden;
 	padding: var(--p01-vc-space-16) var(--p01-vc-space-16) var(--p01-vc-space-12);
 	background: var(--vh-rise);
 	border: 1px solid var(--vh-line);
 	border-radius: var(--p01-vc-radius-lg);
 	box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 4px 14px -9px rgba(52, 72, 47, 0.3);
-	cursor: pointer;
+	cursor: default;
 	transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.vc-home .vc-home-hubmain {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	text-align: left;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+.vc-home .vc-home-hubmain:focus-visible,
+.vc-home .vc-home-hubcard button.vc-home-hubsub:focus-visible,
+.vc-home .vc-home-hubcard button.vc-home-hubgo:focus-visible {
+	outline: 2px solid var(--vh-accent);
+	outline-offset: 2px;
+	border-radius: var(--p01-vc-radius-xs);
+}
+.vc-home .vc-home-hubcard button.vc-home-hubsub {
+	align-self: flex-start;
+	height: auto;
+	margin: 0 0 var(--p01-vc-space-10);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	font: inherit;
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.vc-home .vc-home-hubcard button.vc-home-hubsub:hover {
+	color: var(--vh-deep);
+	background: none;
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 .vc-home .vc-home-hubcard::before {
 	content: "";
@@ -2071,6 +2112,7 @@ body.theme-dark .vc-home {
 	align-items: baseline;
 	gap: var(--p01-vc-space-6);
 	margin-top: var(--p01-vc-space-10);
+	margin-bottom: var(--p01-vc-space-10);
 }
 .vc-home .vc-home-hubval {
 	font-family: var(--vh-font-num);
@@ -2092,7 +2134,7 @@ body.theme-dark .vc-home {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin-top: var(--p01-vc-space-10);
+	margin-top: auto;
 	padding-top: var(--p01-vc-space-8);
 	border-top: 1px solid var(--vh-line);
 }
@@ -2112,9 +2154,22 @@ body.theme-dark .vc-home {
 .vc-home .vc-home-hublive.is-off .vc-home-hubdot {
 	background: var(--text-faint);
 }
-.vc-home .vc-home-hubgo {
+.vc-home .vc-home-hubcard button.vc-home-hubgo {
+	height: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	font: inherit;
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--vh-deep);
+	cursor: pointer;
+}
+.vc-home .vc-home-hubcard button.vc-home-hubgo:hover {
+	background: none;
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 
 /* 联动脉络：一条水平链，三节点 + 箭头；窄屏换列 */

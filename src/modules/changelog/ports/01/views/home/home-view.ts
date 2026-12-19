@@ -226,9 +226,12 @@ export class HomeView extends ItemView {
 				this.heroLamp(this.heroStatusEl, "03", "大纲", true);
 			}
 
+			const dueText = d.dueReview === null ? "—" : String(d.dueReview);
 			const cards: Array<{
 				no: string; name: string; season: string; mod: string;
 				val: string; unit: string; live: string; on: boolean; run: () => void; tip: string;
+				/** 次要指标：降级为卡内独立可点入口，不再抢主指标位 */
+				sub?: { text: string; run: () => void; tip: string };
 			}> = [
 				{
 					no: "01", name: "仓库变动", season: "春 · 夏", mod: "m1",
@@ -239,43 +242,78 @@ export class HomeView extends ItemView {
 				},
 				{
 					no: "02", name: "知识花园", season: "秋", mod: "m2",
-					val: d.dueReview === null ? "—" : String(d.dueReview), unit: "条 · 今日到期复习",
+					val: d.hlInstalled && d.hlTodayNew !== null ? String(d.hlTodayNew) : "—",
+					unit: "条 · 今日新增高亮块",
 					live: d.hlInstalled ? "已启用 · 数据同步" : "未检测到高亮块",
 					on: d.hlInstalled,
-					run: d.hlInstalled ? () => openHighlightCross(this.app, "review") : () => {},
-					tip: d.hlInstalled ? "今天到期的摘录数 → 进入复习" : "未检测到高亮块插件，数字留空",
+					run: d.hlInstalled ? () => this.openView("field-manor-view") : () => {},
+					tip: d.hlInstalled ? "今天新增的高亮块条数 → 打开大河田野看全部高亮块" : "未检测到高亮块插件，数字留空",
+					sub: d.hlInstalled
+						? {
+							text: "今日到期复习 " + dueText + " 条",
+							run: () => this.openView("memory-eco-view"),
+							tip: "今天到期的摘录数 → 打开记忆森林复习",
+						}
+						: undefined,
 				},
 				{
 					no: "03", name: "大纲质量", season: "冬", mod: "m3",
-					val: String(d.brokenTotal), unit: "处 · 待修断链",
-					live: "已启用 · 链接体检", on: true,
-					run: () => this.openView("meaningless-link-view"),
-					tip: "全库未解析的 wiki 链接目标数 → 打开链接体检",
+					val: d.newOutlines === null ? "—" : String(d.newOutlines),
+					unit: "条 · 今日新增大纲",
+					live: "已启用 · 标题索引", on: true,
+					run: () => this.openView("outline-board-view"),
+					tip: "今天新建笔记里的大纲标题数 → 打开大纲看板",
+					sub: {
+						text: "待修断链 " + d.brokenTotal + " 处",
+						run: () => this.openView("meaningless-link-view"),
+						tip: "全库未解析的 wiki 链接目标数 → 打开链接体检",
+					},
 				},
 			];
 			for (const c of cards) {
+				// 2026-12-19：卡片改为「主入口按钮 + 次要指标按钮 + 进入按钮」，不再整卡 role=button 套按钮
 				const card = body.createDiv({ cls: `vc-home-hubcard ${c.mod}` + (c.on ? "" : " is-off") });
-				card.setAttribute("role", "button");
-				card.setAttribute("tabindex", "0");
-				card.title = c.tip;
-				card.addEventListener("click", c.run);
-				card.addEventListener("keydown", (ev) => {
+				const main = card.createDiv({
+					cls: "vc-home-hubmain",
+					attr: { role: "button", tabindex: "0", "aria-label": `${c.name}：${c.tip}` },
+				});
+				main.title = c.tip;
+				main.addEventListener("click", c.run);
+				main.addEventListener("keydown", (ev) => {
 					if (ev.key !== "Enter" && ev.key !== " ") return;
 					ev.preventDefault();
 					c.run();
 				});
-				const top = card.createDiv({ cls: "vc-home-hubtop" });
+				const top = main.createDiv({ cls: "vc-home-hubtop" });
 				top.createSpan({ cls: "vc-home-hubno", text: c.no });
 				top.createSpan({ cls: "vc-home-hubname", text: c.name });
 				top.createSpan({ cls: "vc-home-hubseason", text: c.season });
-				const mid = card.createDiv({ cls: "vc-home-hubmid" });
+				const mid = main.createDiv({ cls: "vc-home-hubmid" });
 				mid.createSpan({ cls: "vc-home-hubval", text: c.val });
 				mid.createSpan({ cls: "vc-home-hubunit", text: c.unit });
+				if (c.sub) {
+					const sub = card.createEl("button", {
+						cls: "vc-home-hubsub",
+						text: `${c.sub.text} →`,
+						attr: { type: "button" },
+					});
+					sub.title = c.sub.tip;
+					sub.addEventListener("click", (ev) => {
+						ev.stopPropagation();
+						c.sub!.run();
+					});
+				}
 				const foot = card.createDiv({ cls: "vc-home-hubfoot" });
 				const live = foot.createSpan({ cls: "vc-home-hublive" + (c.on ? "" : " is-off") });
 				live.createSpan({ cls: "vc-home-hubdot" });
 				live.createSpan({ text: c.live });
-				foot.createSpan({ cls: "vc-home-hubgo", text: "进入 →" });
+				const go = foot.createEl("button", {
+					cls: "vc-home-hubgo",
+					text: "进入 →",
+					attr: { type: "button", "aria-label": `进入${c.name}` },
+				});
+				go.title = c.tip;
+				go.addEventListener("click", c.run);
 			}
 		} catch (e) {
 			body.empty();
@@ -569,6 +607,25 @@ export class HomeView extends ItemView {
 
 				// 02 计数：与今日行动/泳道共用同一份扫描缓存，不额外扫库
 				const { hl } = await this.loadDaily();
+				const hlTodayNew = hl.installed && hl.excerpts7d.length === 7 ? (hl.excerpts7d[6] ?? 0) : null;
+
+				// 03 今日新增大纲：本地自然日内新建的 markdown 文件所带的大纲标题数（metadataCache 零 IO）
+				let newOutlines: number | null = null;
+				try {
+					const now = new Date();
+					const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+					const d1 = d0 + 86_400_000;
+					let total = 0;
+					for (const f of this.app.vault.getMarkdownFiles()) {
+						const ct = f.stat?.ctime ?? 0;
+						if (ct < d0 || ct >= d1) continue;
+						const hs = this.app.metadataCache.getFileCache(f)?.headings;
+						total += Array.isArray(hs) ? hs.length : 0;
+					}
+					newOutlines = total;
+				} catch (e) {
+					swallow("views/home:morning-new-outlines", e);
+				}
 
 				// 03 wiki 断链：metadataCache.unresolvedLinks 即时聚合（零 IO），按被引次数排序
 				const agg = new Map<string, number>();
@@ -588,9 +645,11 @@ export class HomeView extends ItemView {
 					changed: changed.slice(0, 5),
 					changedCount: changed.length,
 					dueReview: hl.dueReview,
+					hlTodayNew,
 					hlInstalled: hl.installed,
 					hlInbox: hl.inbox,
 					hlQuestions: hl.openQuestions,
+					newOutlines,
 					brokenTop: broken.slice(0, 5),
 					brokenTotal: broken.length,
 				};
@@ -1351,9 +1410,13 @@ interface MorningData {
 	changedCount: number;
 	/** 02 今日到期摘录数；null = 读不到 */
 	dueReview: number | null;
+	/** 02 今天新增摘录数；null = 未装或读不到 */
+	hlTodayNew: number | null;
 	hlInstalled: boolean;
 	hlInbox: number;
 	hlQuestions: number;
+	/** 03 今天新建笔记里的大纲标题数；null = 读不到 */
+	newOutlines: number | null;
 	/** wiki 断链目标（按被引次数降序，top 5） */
 	brokenTop: Array<{ name: string; refs: number }>;
 	brokenTotal: number;
