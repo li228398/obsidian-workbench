@@ -4364,3 +4364,9 @@ body {
   --p03-ds-c-accent-deep: var(--wb-c-accent-deep);
   --p03-ds-c-danger: var(--wb-c-danger);
 }
+
+/* 暗色下冬季 accent-deep 是浅冰蓝(#A3C3D6)，p03 旧分段/徽章拿它填底配白字几乎不可读；
+   深色主题把 accent-deep 压暗一档（与纸面混合），保证所有 p03 视图的「填底白字」态对比达标。 */
+body.theme-dark {
+  --p03-ds-c-accent-deep: color-mix(in srgb, var(--wb-c-accent) 62%, var(--wb-season-paper));
+}
