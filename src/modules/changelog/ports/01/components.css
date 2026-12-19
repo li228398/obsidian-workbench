@@ -70,24 +70,20 @@
   --p01-vc-font-ui: var(--wb-f-sans);
 }
 /* ===== styles.css ===== */
-/* ===== 春 · 米白基础背景（2026-12-05 用户拍板，取代 2026-11-28 的中性灰）· vault =====
-   作用范围：仅本插件视图/面板，不碰 :root，笔记正文与其它插件不受影响。
-   口径：春·绿植物系 —— 米白基底 + 苔藓绿强调（--vc-moss 一个不动），暖灰描边，禁冷蓝/冷灰。
-   2026-12-05 G4b（季节辨识度）：用户反馈三插件底色都退成米白、季节感淡了。
-   处理：大面积仍低饱和（S ≤ 8%），但**卡片底带绿灰倾向** #EAF0E1、页面底压到 #F8F4E9，
-   让"春天"从底色就能读出来，而不是全靠强调色补。对比：正文 12.9:1、次要 5.8:1。
-   为什么不是纯亮白：var(--p01-ds-color-white) 大面积压在米白上会发亮，最低只到 #FCFAF3 一档。
-   只作用于亮色主题；暗色主题仍走 Obsidian 自带底色。 */
+/* ===== 旧 · 春·米白基础背景（2026-12-05）：已作废（2026-12-19 浅色真机复核）=====
+   原写死 #F8F4E9/#EAF0E1/#E3E9D8 等季节色相把 vc-* 视图整片染绿，违反 70/20/10 中性口径，
+   也是「暴力上色」旧账来源。现改为引用 v2 中性纸墨令牌（--wb-c-*，六风格同源），
+   季节感只留给徽章/强调/头卡素材；不再在此写死任何色值。 */
 body.theme-light :is([class^="vc-"], [class*=" vc-"]):not([class*="vc-expl-"]) {
-  --p01-background-primary: #F8F4E9;
-  --p01-background-secondary: #EAF0E1;
-  --p01-background-primary-alt: #FCFAF3;
-  --p01-background-secondary-alt: #E3E9D8;
-  --p01-background-modifier-hover: #DFE6D1;
-  --p01-background-modifier-border: #CFD8BE;
-  --p01-text-normal: #2F3A2C;
-  --p01-text-muted: #5C6355;
-  --p01-text-faint: #828A7C;
+  --p01-background-primary: var(--wb-c-paper);
+  --p01-background-secondary: var(--wb-c-surface);
+  --p01-background-primary-alt: var(--wb-c-paper);
+  --p01-background-secondary-alt: var(--wb-c-surface);
+  --p01-background-modifier-hover: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
+  --p01-background-modifier-border: var(--wb-c-line);
+  --p01-text-normal: var(--wb-c-ink);
+  --p01-text-muted: var(--wb-c-ink-2);
+  --p01-text-faint: var(--wb-c-ink-3);
 }
 /* ===== 跨文档重复（灰蓝 + 虚线）=====
    与「文档内重复」的区分是**双编码**：形状 = 关系（实线=文档内 / 虚线=跨文档 / 点线=收藏），
