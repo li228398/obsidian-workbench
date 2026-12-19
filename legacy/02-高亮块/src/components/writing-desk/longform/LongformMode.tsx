@@ -88,7 +88,7 @@ function parseGoal(raw: string): number | null {
   return n > 0 ? n : null
 }
 
-export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: LongformModeProps) {
+export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeProps) {
   const [initialized, setInitialized] = useState(false)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [unrecognized, setUnrecognized] = useState<Array<{ folderPath: string; name: string }>>([])
@@ -669,11 +669,15 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
         {!initialized ? (
           <div className="wb-wd-lf-rail-empty"><UiIcon name="refresh-cw" size={16} /><span>正在读取作品…</span></div>
         ) : projects.length === 0 && !activeFolder ? (
-          <div className="wb-wd-lf-rail-empty">
-            <span>还没有长文作品</span>
-            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
-              <UiIcon name="plus" size={14} /><span>新建长文作品</span>
-            </button>
+          <div className="wb-wd-lf-rail-emptystate">
+            <div className="wb-wd-lf-rail-emptycard">
+              <span className="wb-wd-lf-rail-emptyico" aria-hidden="true"><UiIcon name="pen-line" size={22} /></span>
+              <strong className="wb-wd-lf-rail-emptytitle">还没有长文作品</strong>
+              <p className="wb-wd-lf-rail-emptydesc">每部作品是一个文件夹：章节正文、想法与资料都在里面，这里帮你盯章节进度与下一步。</p>
+              <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-rail-emptybtn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
+                <UiIcon name="plus" size={14} /><span>新建长文作品</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="wb-wd-lf-rail">
@@ -688,32 +692,34 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
               </select>
               <span className="wb-wd-lf-statuspill" data-status={project?.parsed.frontmatter.status ?? ''}>{project?.parsed.frontmatter.status ?? '—'}</span>
             </div>
-            <div className="wb-wd-lf-rail-progress">
-              {progress.target ? (
-                <div className="wb-wd-lf-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.pct}>
-                  <div className="wb-wd-lf-bar-fill" style={{ width: `${progress.pct}%` }} />
-                </div>
-              ) : null}
-              <span>{progress.text}</span>
-            </div>
-            <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-continue" onClick={continueWriting} disabled={!project}>
-              <span>继续写</span>
-              <UiIcon name="arrow-up-right" size={14} />
-            </button>
-            {selectedChapter ? (
-              <div className="wb-wd-lf-rail-chapter">
-                <div className="wb-wd-lf-rail-chapter-title">
-                  <span>{selectedChapter.displayTitle}</span>
-                  <span className="wb-wd-lf-statuspill" data-status={selectedChapter.status}>{selectedChapter.status}</span>
-                </div>
-                <div className="wb-wd-lf-rail-next">
-                  <UiIcon name="target" size={14} />
-                  <span>{selectedChapter.nextStep || '下一步还没写'}</span>
-                </div>
+            <div className="wb-wd-lf-rail-card">
+              <div className="wb-wd-lf-rail-progress">
+                {progress.target ? (
+                  <div className="wb-wd-lf-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.pct}>
+                    <div className="wb-wd-lf-bar-fill" style={{ width: `${progress.pct}%` }} />
+                  </div>
+                ) : null}
+                <span>{progress.text}</span>
               </div>
-            ) : (
-              <div className="wb-wd-lf-rail-empty-small">还没有章节</div>
-            )}
+              <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-continue" onClick={continueWriting} disabled={!project}>
+                <span>继续写</span>
+                <UiIcon name="arrow-up-right" size={14} />
+              </button>
+              {selectedChapter ? (
+                <div className="wb-wd-lf-rail-chapter">
+                  <div className="wb-wd-lf-rail-chapter-title">
+                    <span>{selectedChapter.displayTitle}</span>
+                    <span className="wb-wd-lf-statuspill" data-status={selectedChapter.status}>{selectedChapter.status}</span>
+                  </div>
+                  <div className="wb-wd-lf-rail-next">
+                    <UiIcon name="target" size={14} />
+                    <span>{selectedChapter.nextStep || '下一步还没写'}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="wb-wd-lf-rail-empty-small">还没有章节</div>
+              )}
+            </div>
             <div className="wb-wd-lf-rail-idea">
               <UiIcon name="lightbulb" size={14} />
               <input
@@ -726,11 +732,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
               />
             </div>
             <div className="wb-wd-lf-rail-foot">
-              <span>未归位 {ideasUndone.length}</span>
-              <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={onOpenMain}>
-                <UiIcon name="maximize" size={14} />
-                <span>打开主区</span>
-              </button>
+              <span>未归位 {ideasUndone.length} 条想法</span>
             </div>
             {message && <div className="wb-wd-lf-rail-msg">{message}</div>}
             {error && <div className="wb-wd-lf-error"><UiIcon name="alert-triangle" size={14} /><span>{error}</span></div>}

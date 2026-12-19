@@ -12,18 +12,102 @@
   background: var(--wb-c-paper);
 }
 
-.wb-wd-shell-bar {
+/* 2026-12-19：统一顶栏（标题 + 模式分段 + 更多）。原先直接外包 ShellHeader 时，
+   三个全局图标悬空占第一行、模式切换掉到第二行，对齐轴全乱；现在低频项全部收进「⋯」。 */
+.wb-wd-shell-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--wb-sp-2);
+  flex-wrap: wrap;
+  gap: var(--wb-sp-2) var(--wb-sp-3);
   padding: var(--wb-sp-2) var(--wb-sp-3);
   border-bottom: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface);
   flex: 0 0 auto;
 }
 
-.wb-wd-shell[data-surface="rail"] .wb-wd-shell-bar {
-  padding: var(--wb-sp-2);
+.wb-wd-shell-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  min-width: 0;
+  flex: 0 1 auto;
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
+  font-weight: 600;
+}
+
+.wb-wd-shell-title-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: var(--wb-r-2);
+  background: color-mix(in srgb, var(--wb-c-accent) 16%, transparent);
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-wd-shell-title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-wd-shell-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.wb-wd-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+  box-shadow: none;
+  color: var(--wb-c-ink-2);
+  cursor: pointer;
+  transition: background var(--wb-dur-fast), color var(--wb-dur-fast), border-color var(--wb-dur-fast);
+}
+
+.wb-wd-iconbtn:hover {
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, var(--wb-c-paper));
+  color: var(--wb-c-ink);
+}
+
+.wb-wd-shell[data-surface="rail"] .wb-wd-shell-head {
+  padding: var(--wb-sp-2) var(--wb-sp-3) var(--wb-sp-2);
+  gap: var(--wb-sp-2);
+}
+
+.wb-wd-shell[data-surface="rail"] .wb-wd-shell-title {
+  flex: 1 1 auto;
+}
+
+.wb-wd-shell[data-surface="rail"] .wb-wd-shell-actions {
+  order: 2;
+}
+
+.wb-wd-shell[data-surface="rail"] .wb-wd-shell-tabs {
+  order: 3;
+  display: flex;
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+.wb-wd-shell[data-surface="rail"] .wb-wd-shell-tab {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 32px;
 }
 
 .wb-wd-shell-tabs {
@@ -31,8 +115,9 @@
   align-items: center;
   gap: var(--wb-sp-1);
   padding: var(--wb-hair-2);
+  border: 1px solid var(--wb-c-line);
   border-radius: var(--wb-r-2);
-  background: var(--wb-c-surface);
+  background: var(--wb-c-paper);
 }
 
 .wb-wd-shell-tab {
@@ -65,6 +150,7 @@
 }
 
 .wb-wd-shell-tab:focus-visible,
+.wb-wd-iconbtn:focus-visible,
 .wb-wd-btn:focus-visible,
 .wb-wd-org-zone:focus-visible,
 .wb-wd-org-batch:focus-visible,
@@ -4120,4 +4206,178 @@
 
 .wb-wd-oc[data-layout="narrow"] .wb-wd-oc-basket {
   max-height: none;
+}
+
+/* ── 2026-12-19：写作与整理台 · 侧栏精简版卡片化（统一分区 + 12px 内边距 / 12–16px 组距） ── */
+
+.wb-wd-org--rail {
+  padding: var(--wb-sp-3);
+  gap: var(--wb-sp-4);
+}
+
+.wb-wd-org-rail-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-3);
+  padding: var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-3);
+  background: var(--wb-c-surface);
+  min-width: 0;
+}
+
+.wb-wd-org-rail-cardhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-sp-2);
+  min-width: 0;
+}
+
+.wb-wd-org-rail-cardtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-12);
+  font-weight: 600;
+  min-width: 0;
+}
+
+.wb-wd-org-rail-cardtitle svg {
+  flex: 0 0 auto;
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-wd-org-rail-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 var(--wb-sp-2);
+  border-radius: var(--wb-r-pill);
+  background: color-mix(in srgb, var(--wb-c-success) 16%, transparent);
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-11);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.wb-wd-org-rail-desc {
+  margin: 0;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  line-height: 1.55;
+}
+
+.wb-wd-org-rail-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+  color: var(--wb-c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-wd-org-rail-latest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-hair-2);
+  color: var(--wb-c-ink-2);
+  line-height: var(--wb-lh-ui);
+}
+
+.wb-wd-org-rail-submit {
+  width: 100%;
+}
+
+.wb-wd-org-rail-msg {
+  color: var(--wb-c-accent-deep);
+  font-size: var(--wb-fs-11);
+}
+
+/* 长文写作 · rail 空态居中卡 */
+.wb-wd-lf-rail-emptystate {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--wb-sp-4) var(--wb-sp-3);
+  min-height: 0;
+}
+
+.wb-wd-lf-rail-emptycard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wb-sp-3);
+  width: 100%;
+  max-width: 280px;
+  padding: var(--wb-sp-5) var(--wb-sp-4);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-3);
+  background: var(--wb-c-surface);
+  text-align: center;
+}
+
+.wb-wd-lf-rail-emptyico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--wb-r-pill);
+  background: color-mix(in srgb, var(--wb-c-accent) 16%, transparent);
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-wd-lf-rail-emptytitle {
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-15);
+  font-weight: 600;
+  line-height: var(--wb-lh-tight);
+}
+
+.wb-wd-lf-rail-emptydesc {
+  margin: 0;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  line-height: 1.6;
+}
+
+.wb-wd-lf-rail-emptybtn {
+  width: 100%;
+  min-height: 34px;
+}
+
+.wb-wd-lf-rail {
+  padding: var(--wb-sp-3);
+  gap: var(--wb-sp-3);
+}
+
+.wb-wd-lf-rail-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-3);
+  padding: var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-3);
+  background: var(--wb-c-surface);
+}
+
+.wb-wd-lf-rail-chapter {
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+}
+
+.wb-wd-lf-rail-idea {
+  min-height: 36px;
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface);
+}
+
+.wb-wd-lf-rail-foot {
+  padding: 0 var(--wb-sp-1);
 }

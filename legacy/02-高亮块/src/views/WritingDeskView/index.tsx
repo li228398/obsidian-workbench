@@ -1,6 +1,5 @@
 import { ItemView, WorkspaceLeaf } from 'obsidian'
 import React from 'react'
-import { withShell } from '../../components/ShellHeader'
 import * as ReactDOM from 'react-dom/client'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { WritingDeskShell, type WritingDeskMode } from './WritingDeskShell'
@@ -77,7 +76,9 @@ export class WritingDeskViewWrapper extends ItemView {
     }
 
     if (this.root) {
-      this.root.render(withShell(this.plugin,
+      // 2026-12-19：不再外包 ShellHeader（会在视图顶部多出一行三个悬空图标，与模式切换割裂）。
+      // ShellHeader 的工具菜单已并入 WritingDeskShell 统一顶栏的「⋯」（showEmbeddedToolsMenu）。
+      this.root.render(
         <ErrorBoundary fallback="写作与整理台视图加载失败">
           <WritingDeskShell
             app={this.plugin.app}
@@ -90,7 +91,7 @@ export class WritingDeskViewWrapper extends ItemView {
             }}
           />
         </ErrorBoundary>
-      ))
+      )
     }
   }
 }

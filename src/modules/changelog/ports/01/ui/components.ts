@@ -544,6 +544,12 @@ export function aggregateFileChanges(changes: FileChange[]): FileChange[] {
 			ex.status = c.status;
 			ex.timestamp = c.timestamp;
 			ex.ref = c.ref;
+			// 2026-12-19：最新一条的元信息也要跟着走（此前只更新时间/ref，
+			// 导致总字数、版本号、上一版基线还停在区间内最早一条上）。
+			if (c.words !== undefined) ex.words = c.words;
+			if (c.versionNo !== undefined) ex.versionNo = c.versionNo;
+			if (c.prevTimestamp !== undefined) ex.prevTimestamp = c.prevTimestamp;
+			if (c.renamed) ex.renamed = true;
 			if (c.author) ex.author = c.author;
 		}
 	}

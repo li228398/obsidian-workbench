@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import type { IHighlightBlocksPlugin } from '../../views/index'
 import { WRITING_DESK_VIEW_TYPE } from '../../views/index'
 import { UiIcon } from '../../components/Icons'
+import { showEmbeddedToolsMenu } from '../../components/ShellHeader'
+import { ThemeManagementPanel } from '../../components/ThemeManagementPanel'
 import { OrganizeMode } from '../../components/writing-desk/organize/OrganizeMode'
 import { LongformMode } from '../../components/writing-desk/longform/LongformMode'
 
@@ -31,6 +33,7 @@ export function WritingDeskShell({
 }: WritingDeskShellProps) {
   const [mode, setMode] = useState<WritingDeskMode>(initialMode)
   const [surface, setSurface] = useState<'main' | 'rail'>('main')
+  const [showThemeManagement, setShowThemeManagement] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -110,7 +113,13 @@ export function WritingDeskShell({
       data-mode={mode}
       data-surface={surface}
     >
-      <div className="wb-wd-shell-bar">
+      <div className="wb-wd-shell-head">
+        <div className="wb-wd-shell-title">
+          <span className="wb-wd-shell-title-ico" aria-hidden="true">
+            <UiIcon name={mode === 'organize' ? 'layers' : 'pen-line'} size={15} />
+          </span>
+          <span className="wb-wd-shell-title-text">写作与整理台</span>
+        </div>
         <div className="wb-wd-shell-tabs" role="tablist" aria-label="写作与整理台模式">
           <button
             type="button"
@@ -135,29 +144,38 @@ export function WritingDeskShell({
             <span>长文写作</span>
           </button>
         </div>
-        {surface === 'main' && (
+        <div className="wb-wd-shell-actions">
+          {surface === 'main' ? (
+            <button
+              type="button"
+              className="wb-wd-iconbtn"
+              onClick={openInRail}
+              title="在左侧边栏打开精简版（随时可回来）"
+              aria-label="在左侧边栏打开精简版"
+            >
+              <UiIcon name="panel-left" size={15} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="wb-wd-iconbtn"
+              onClick={openInMain}
+              title="在主区打开写作与整理台"
+              aria-label="在主区打开写作与整理台"
+            >
+              <UiIcon name="maximize" size={15} />
+            </button>
+          )}
           <button
             type="button"
-            className="wb-wd-btn wb-wd-shell-open"
-            onClick={openInRail}
-            title="在左侧边栏打开精简版（随时可回来）"
-            aria-label="在左侧边栏打开精简版"
+            className="wb-wd-iconbtn"
+            onClick={(e) => showEmbeddedToolsMenu(plugin, e, () => setShowThemeManagement(true))}
+            title="更多：主题管理 / 溪流与地层 / 工具"
+            aria-label="更多"
           >
-            <UiIcon name="panel-left" size={14} />
-            <span>侧栏精简版</span>
+            <UiIcon name="more-horizontal" size={16} />
           </button>
-        )}
-        {surface === 'rail' && (
-          <button
-            type="button"
-            className="wb-wd-btn wb-wd-btn--icon wb-wd-shell-open"
-            onClick={openInMain}
-            title="在主区打开写作与整理台"
-            aria-label="在主区打开写作与整理台"
-          >
-            <UiIcon name="maximize" size={14} />
-          </button>
-        )}
+        </div>
       </div>
       <div className="wb-wd-shell-guide" data-mode={mode}>
         <UiIcon name={mode === 'organize' ? 'layers' : 'pen-line'} size={14} />
@@ -186,6 +204,22 @@ export function WritingDeskShell({
           />
         )}
       </div>
+      {showThemeManagement && (
+        <ThemeManagementPanel
+          blocks={plugin.blocks || []}
+          tagColors={plugin.settings?.tagColors || {}}
+          themes={plugin.settings?.themes || []}
+          cardStyle={plugin.settings?.cardStyle ?? null}
+          isMobile={isMobile}
+          onUpdateGlobalSkin={(scope: any, skinId: any) => (plugin as any).updateGlobalSkin?.(scope, skinId)}
+          onCreateTheme={(name: string, color: string, templateId?: number) => (plugin as any).createTheme?.(name, color, templateId)}
+          onUpdateThemeColor={(name: string, color: string) => (plugin as any).updateThemeColor?.(name, color)}
+          onUpdateThemeSkin={(name: string, scope: any, skinId: any) => (plugin as any).updateThemeSkin?.(name, scope, skinId)}
+          onRenameTheme={(oldName: string, newName: string) => (plugin as any).renameTheme?.(oldName, newName)}
+          onDeleteTheme={(name: string) => (plugin as any).deleteTheme?.(name)}
+          onClose={() => setShowThemeManagement(false)}
+        />
+      )}
     </div>
   )
 }

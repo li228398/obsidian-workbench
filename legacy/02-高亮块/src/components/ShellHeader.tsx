@@ -152,6 +152,22 @@ export function showToolsMenuAt(plugin: any, x: number, y: number): void {
   menu.showAtPosition({ x, y })
 }
 
+/**
+ * 2026-12-19：给「自带统一顶栏」的视图（写作与整理台）复用同一套工具菜单。
+ * 不再在视图上方叠第二层 ShellHeader（三个图标悬空行），而是把常用三项 + 共享工具
+ * 全部收进页面顶栏的「⋯」，主题管理由调用方用 state 打开面板。
+ */
+export function showEmbeddedToolsMenu(plugin: any, evt: React.MouseEvent, openThemePanel: () => void): void {
+  const p = plugin as any
+  const menu = new Menu()
+  buildToolsMenu(menu, p, {
+    frontline: () => p.showFrontlineModal?.(),
+    theme: openThemePanel,
+    stream: () => p.showStreamStrataModal?.(),
+  })
+  menu.showAtMouseEvent((evt as any).nativeEvent ?? evt)
+}
+
 export function ShellHeader({ plugin, isMobile: isMobileProp }: { plugin: any; isMobile?: boolean }) {
   const [showThemeManagement, setShowThemeManagement] = useState(false)
   // 头部自身宽度过窄时（如写作台所在的左侧栏）收起统计文字，避免与左右按钮挤在一起

@@ -63,6 +63,11 @@ interface TreeNode {
 	totalFiles?: number;
 	// 子树内最近一次变动时间（ISO）；文件夹信息行显示「最近 MM-DD」，无变动为空
 	latest?: string;
+	// 2026-12-19：文件信息行用的稳定变动口径。
+	// firstChangeDate = 当前区间内最早一次变动日期（月视图作为基线日期展示）；
+	// stableChangeDays = 按天去重后的稳定版本数（同日多次只算 1 次，今日多次临时版本不计）。
+	firstChangeDate?: string;
+	stableChangeDays?: number;
 }
 
 export class ChangelogExplorerView extends ItemView {
@@ -98,6 +103,12 @@ export class ChangelogExplorerView extends ItemView {
 	// 进入/返回一层后要还原的键盘焦点：整页重建会吞掉焦点，键盘用户会掉回页首。
 	// 值 = 目标行 data-path；"__first__" 表示聚焦新一层的第一行。
 	private pendingFocusPath: string | null = null;
+	// 2026-12-19：交互（面包屑下钻/返回、展开详情等）会重建 DOM，contentEl 的 scrollTop 被清零。
+	// 下面三件套负责保住视口：作用域内重渲恢复原滚动位置；每层下钻路径各记一份滚动位置；
+	// 月级搜索虚拟滚动容器（.vc-tree-scroll）单独记一个待恢复值。
+	private pendingScrollTop: number | null = null;
+	private pendingVirtualScrollTop = 0;
+	private drillScrollMemory = new Map<string, number>();
 	// 虚拟滚动状态：按路径缓存实测行高，仅挂载可视区行
 	private virtualHeights = new Map<string, number>();
 	private virtualMounted = new Map<string, HTMLElement>();
@@ -225,9 +236,6 @@ export class ChangelogExplorerView extends ItemView {
 			this.cacheData = data;
 		}
 
-		this.contentEl.empty();
-		const root = this.contentEl.createDiv({ cls: "vc-explorer" });
-
 		// 本月有变动的日期（升序去重），供按日导航跳过无变动日
 		const daysWithChanges = Array.from(
 			new Set(data.changes.map((c) => c.timestamp.slice(0, 10))),
@@ -247,10 +255,25 @@ export class ChangelogExplorerView extends ItemView {
 
 		// 作用域切换（换月 / 切颗粒度 / 换日 / 改搜索 / 改状态筛）时重置下钻位置。
 		const scopeKey = `${month}|${this.granularity}|${dayArg ?? ""}|${this.filterRaw}|${state.statusFilter?.join(",") ?? ""}`;
-		if (scopeKey !== this.drillScopeKey) {
+		const scopeChanged = scopeKey !== this.drillScopeKey;
+		if (scopeChanged) {
 			this.drillPath = [];
 			this.drillScopeKey = scopeKey;
+			this.drillScrollMemory.clear();
+			this.pendingScrollTop = null;
 		}
+
+		// 2026-12-19：重建前先记下滚动位置。同作用域内的交互（进入/返回、展开详情、
+		// 折叠切换回退整页渲染等）重建后恢复；只有作用域变化或显式跳层才回顶/去目标层。
+		const prevScrollTop = this.contentEl.scrollTop;
+		const prevInnerEl = this.contentEl.querySelector<HTMLElement>(".vc-tree-scroll");
+		const prevInnerScrollTop = prevInnerEl ? prevInnerEl.scrollTop : 0;
+		const targetScroll = scopeChanged ? 0 : (this.pendingScrollTop ?? prevScrollTop);
+		this.pendingScrollTop = null;
+		this.pendingVirtualScrollTop = scopeChanged ? 0 : prevInnerScrollTop;
+
+		this.contentEl.empty();
+		const root = this.contentEl.createDiv({ cls: "vc-explorer" });
 
 		// BH-21（2026-10-29）：头部三行重排 —— 按用户原始人工批注
 		// 「按月按日收敛为一个 / 第二行 2026年10月移到第一行 / 全部变动新增删除收敛为一个，
@@ -629,7 +652,9 @@ export class ChangelogExplorerView extends ItemView {
 								label: "返回上一级",
 								onClick: () => {
 									this.pendingFocusPath = this.drillPath.join("/");
-									this.drillPath.pop();
+									const parent = this.drillPath.slice(0, -1);
+									this.pendingScrollTop = this.captureAndLookupScroll(parent);
+									this.drillPath = parent;
 									this.render();
 								},
 							}
@@ -672,6 +697,16 @@ export class ChangelogExplorerView extends ItemView {
 			})(),
 		});
 		root.appendChild(treeCard);
+		// 重建后恢复视口：contentEl 是主滚动容器，虚拟列表由 renderTreeVirtual 自行恢复内部滚动。
+		this.contentEl.scrollTop = targetScroll;
+		if (targetScroll > 0) {
+			const want = targetScroll;
+			requestAnimationFrame(() => {
+				if (this.closed) return;
+				// 仅当首帧被浏览器夹回顶部时补一次；用户已主动滚动则不打扰。
+				if (this.contentEl.scrollTop < 1) this.contentEl.scrollTop = want;
+			});
+		}
 	}
 
 	/** 按日模式下的简易月历：展示当前月，标记有变动的日期（圆点），点击即可跳转。 */
@@ -822,6 +857,18 @@ export class ChangelogExplorerView extends ItemView {
 			else if (nw < 0) e.reduced += -nw;
 			wordDelta.set(c.path, e);
 		}
+		// 2026-12-19：稳定变动统计（文件信息行用）。
+		// 按天去重：当日多次保存/临时版本只算一次；月视图日期取「当月首次变动日」作为基线日期，
+		// 次数 = 当月稳定版本天数（相对区间开始/上一版基线）。
+		const changeStats = new Map<string, { days: Set<string>; first: string }>();
+		for (const c of scoped) {
+			const day = (c.timestamp ?? "").slice(0, 10);
+			if (!day) continue;
+			const st = changeStats.get(c.path) ?? { days: new Set<string>(), first: day };
+			st.days.add(day);
+			if (day < st.first) st.first = day;
+			changeStats.set(c.path, st);
+		}
 		// 基线日期 = 本区间内「最早一次变动」所对比的上一版本时间戳。
 		// aggregateFileChanges 会把多次变动并成最新一条，故这里单独按最早变动取 prevTimestamp。
 		const baseline = new Map<string, string>();
@@ -846,6 +893,7 @@ export class ChangelogExplorerView extends ItemView {
 				const isFile = i === parts.length - 1;
 				if (!cur.children.has(part)) {
 					const wd = isFile ? wordDelta.get(acc) : undefined;
+					const cs = isFile ? changeStats.get(acc) : undefined;
 					cur.children.set(part, {
 						name: part,
 						path: acc,
@@ -854,15 +902,20 @@ export class ChangelogExplorerView extends ItemView {
 						added: isFile ? wd?.added ?? 0 : undefined,
 						reduced: isFile ? wd?.reduced ?? 0 : undefined,
 						baseline: isFile ? baseline.get(acc) : undefined,
+						firstChangeDate: isFile ? cs?.first : undefined,
+						stableChangeDays: isFile ? cs?.days.size : undefined,
 					});
 				}
 				cur = cur.children.get(part)!;
 				if (isFile) {
 					cur.file = c;
 					const wd = wordDelta.get(acc);
+					const cs = changeStats.get(acc);
 					cur.added = wd?.added ?? 0;
 					cur.reduced = wd?.reduced ?? 0;
 					cur.baseline = baseline.get(acc);
+					cur.firstChangeDate = cs?.first;
+					cur.stableChangeDays = cs?.days.size;
 				}
 			}
 		}
@@ -976,6 +1029,17 @@ export class ChangelogExplorerView extends ItemView {
 		return cur;
 	}
 
+	/** 下钻层滚动记忆的键：根层用固定键，其余按路径片段拼接。 */
+	private drillKey(path: string[] = this.drillPath): string {
+		return path.length ? path.join("/") : "__root__";
+	}
+
+	/** 记录当前层滚动位置（在跳层/进入/返回前调用），并返回目标层应恢复的位置。 */
+	private captureAndLookupScroll(target: string[]): number {
+		this.drillScrollMemory.set(this.drillKey(), this.contentEl.scrollTop);
+		return this.drillScrollMemory.get(this.drillKey(target)) ?? 0;
+	}
+
 	/** 面包屑导航：全部 › A › B。层级 >4 时首尾常显、中段折叠成 …（已拍板方案 P3）。
 	 *  2026-12-19：补显式「上一级」返回钮 + 面包屑单行横向滚动，解决下钻后不好退回的问题。 */
 	private buildBreadcrumb(body: HTMLElement): void {
@@ -984,6 +1048,7 @@ export class ChangelogExplorerView extends ItemView {
 		const jump = (next: string[]) => {
 			// 返回上层后把焦点还给「刚离开的那一层」那一行，键盘不用重新找位置
 			this.pendingFocusPath = next.length > 0 ? next.join("/") : "__first__";
+			this.pendingScrollTop = this.captureAndLookupScroll(next);
 			this.drillPath = next;
 			this.render();
 		};
@@ -1052,7 +1117,9 @@ export class ChangelogExplorerView extends ItemView {
 	private leaveFolderToParent(): boolean {
 		if (this.drillPath.length === 0) return false;
 		this.pendingFocusPath = this.drillPath.join("/");
-		this.drillPath = this.drillPath.slice(0, -1);
+		const parent = this.drillPath.slice(0, -1);
+		this.pendingScrollTop = this.captureAndLookupScroll(parent);
+		this.drillPath = parent;
 		this.previewPaths.clear();
 		this.peekQueries.clear();
 		this.render();
@@ -1061,7 +1128,10 @@ export class ChangelogExplorerView extends ItemView {
 
 	/** 进入某个文件夹（面包屑前进一层）。 */
 	private enterFolder(path: string): void {
-		this.drillPath = path ? path.split("/") : [];
+		const next = path ? path.split("/") : [];
+		// 记住当前层滚到哪了，进入后恢复目标层上次的位置（新层默认顶部）
+		this.pendingScrollTop = this.captureAndLookupScroll(next);
+		this.drillPath = next;
 		// 进入后清掉预览：同一批节点已经在列表里，留着预览只会重复两遍
 		this.previewPaths.clear();
 		this.peekQueries.clear();
@@ -1327,12 +1397,30 @@ export class ChangelogExplorerView extends ItemView {
 				if (c.ref === "WORKING") {
 					badges.createSpan({ cls: "vc-tree-working-pill", text: "未提交" });
 				}
-				// 统计：总字数 + 增删字数 + 「版本信息」按钮（基线时间收在里面，点开才出）
-				const meta = stats.createSpan({ cls: "vc-tree-meta" });
-				meta.createSpan({ cls: "vc-tree-meta-k", text: "总" });
-				meta.createSpan({ cls: "wb-num", text: fmtCount(c.words ?? 0) });
-				// 2026-12-19：增删字数从名称行下沉到信息行（信息行允许换行）
-				this.appendDeltaInline(stats, child.added ?? 0, child.reduced ?? 0);
+				// 2026-12-19：文件信息行 = 状态胶囊 + 变动日期（次数）+ 净变动字数 + 版本信息钮。
+				// 日期口径：月视图取「当月首次变动日」作为基线日期（每月从哪天开始动）；
+				// 次数 = 当月稳定版本天数（按天去重，当日多次只算 1 次）。总字数 / 上次基线收进 info 详情。
+				const firstDate = child.firstChangeDate ?? (c.timestamp ?? "").slice(0, 10);
+				const stableDays = child.stableChangeDays ?? 1;
+				const chg = stats.createSpan({ cls: "vc-tree-chgdate" });
+				chg.createSpan({ cls: "wb-num", text: firstDate || "—" });
+				if (!dayFilter && stableDays > 0) {
+					chg.createSpan({ cls: "vc-tree-chgcount", text: `(${stableDays}次)` });
+				}
+				chg.title = dayFilter
+					? `变动日期 ${firstDate || "—"}`
+					: `当月首次变动 ${firstDate || "—"} · 稳定变动 ${stableDays} 次（按天去重，当日多次只算 1 次）`;
+				const net = c.netWords ?? 0;
+				const netEl = stats.createSpan({ cls: "vc-tree-net" });
+				netEl.createSpan({ cls: "vc-tree-meta-k", text: "净 " });
+				netEl.createSpan({
+					cls:
+						"wb-num " +
+						(net > 0 ? "vc-wd-plus" : net < 0 ? "vc-wd-minus" : ""),
+					text: (net > 0 ? "+" : net < 0 ? "-" : "") + fmtCount(Math.abs(net)),
+				});
+				netEl.createSpan({ cls: "vc-tree-meta-k", text: "字" });
+				netEl.title = `本区间净变动 ${net > 0 ? "+" : ""}${fmtCount(net)} 字（毛增 ${fmtCount(child.added ?? 0)} / 毛减 ${fmtCount(child.reduced ?? 0)}）`;
 				// 版本号仍留在名称行（用户口径），这里不再重复一枚 V 号。
 				// 渐进披露（2026-12-18 二改）：基线日期原来是第二行常显的「· 基线 12-03」。
 				// 它是追溯信息、历史弹窗里本来就有，常驻只会让第二行更挤。
@@ -1371,10 +1459,16 @@ export class ChangelogExplorerView extends ItemView {
 						}
 					});
 				}
-				// 展开后的详情行：完整基线时间 + ref（这两项才是"要精确追溯"时真正需要的）
+				// 展开后的详情行：总字数 + 当月首次变动 + 完整基线时间 + ref（精确追溯时才需要）
 				if (metaOpen) {
 					const det = row.createDiv({ cls: "vc-tree-meta-detail" });
-					det.createSpan({ cls: "vc-tree-meta-k", text: "基线 " });
+					det.createSpan({ cls: "vc-tree-meta-k", text: "总字数 " });
+					det.createSpan({ cls: "wb-num", text: `${fmtCount(c.words ?? 0)} 字` });
+					if (!dayFilter && firstDate) {
+						det.createSpan({ cls: "vc-tree-meta-k", text: " · 本月首次 " });
+						det.createSpan({ cls: "wb-num", text: firstDate });
+					}
+					det.createSpan({ cls: "vc-tree-meta-k", text: " · 基线 " });
 					det.createSpan({
 						cls: "wb-num",
 						text: child.baseline
@@ -1456,22 +1550,13 @@ export class ChangelogExplorerView extends ItemView {
 				stats.textContent = dayFilter ? "当天无变动" : "本月无变动";
 				stats.addClass("vc-tree-muted-note");
 			} else {
-				// 261202：文件数已上移到标题行右侧的 X/Y 徽标，这里只留字数，避免同一数字出现两次
+				// 2026-12-19：文件夹信息行 = 总字数 + 新增字数 + 减少字数（不再展示「最近」日期；
+				// 文件数已上移到标题行右侧的 X/Y 徽标，避免同一数字出现两次）。
 				stats.createSpan({ cls: "vc-tree-meta-k", text: "总" });
 				stats.createSpan({ cls: "wb-num", text: fmtCount(agg.words) });
-				// 2026-12-18：去掉「净 ±」——它和紧跟的「+A/-B」是同一件事的两种写法
-				//（净 = 增 − 减），一行里重复一遍只是噪音。空出来的位置给「最近」：
-				// 文件卡回答「这条记录发生了什么」，文件夹卡更该回答「这层最近热不热」。
+				stats.createSpan({ cls: "vc-tree-meta-k", text: "字" });
 				this.appendDeltaInline(stats, agg.added, agg.reduced);
-				if (child.latest) {
-					const recent = stats.createSpan({ cls: "vc-tree-recent" });
-					recent.createSpan({ cls: "vc-tree-meta-k", text: " · 最近 " });
-					recent.createSpan({ cls: "wb-num", text: child.latest.slice(5, 10) });
-					recent.title = `最近变动：${child.latest.slice(0, 16).replace("T", " ")}`;
-				}
-				// 2026-12-18：增 / 减从「第三行」并回这一行。
-				// 2026-12-19：修正 1451 行已补过一次导致的「+A/-B」重复显示，只保留上面那一处。
-				// 现在统一两行：文件夹=标题 + 总/±/最近，文件=文件名 + 状态/总/±/基线。
+				// 现在统一两行：文件夹=名称 + 右侧 X/Y / 信息行总字数+增删；文件=名称 + 信息行状态/日期(次数)/净变动。
 			}
 			// 预览带：展开的下一级（封顶 20 条），挂在行内、跟着行高走。
 			if (peeking) this.appendPeekBand(row, child, dayFilter);
@@ -1727,8 +1812,18 @@ export class ChangelogExplorerView extends ItemView {
 			ro?.disconnect();
 			window.removeEventListener("resize", onResize);
 		});
-		// 首帧渲染：等布局稳定后测真实行高，确保初始偏移准确（防顶部行错位/空白）
-		requestAnimationFrame(render);
+		// 首帧渲染：等布局稳定后测真实行高，确保初始偏移准确（防顶部行错位/空白）。
+		// 2026-12-19：整页重建后恢复内部滚动位置（spacer 高度要先由首帧 render 写出来，
+		// 所以恢复放在首帧之后、再触发一次 render 重算可视窗口）。
+		const restoreScroll = this.pendingVirtualScrollTop;
+		this.pendingVirtualScrollTop = 0;
+		requestAnimationFrame(() => {
+			render();
+			if (restoreScroll > 0 && scroll.isConnected) {
+				scroll.scrollTop = restoreScroll;
+				requestAnimationFrame(render);
+			}
+		});
 	}
 
 	/** 收集树中所有文件夹路径（用于「折叠全部」）。 */

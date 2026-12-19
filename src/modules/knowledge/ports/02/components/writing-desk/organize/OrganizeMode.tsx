@@ -171,7 +171,7 @@ function EventRow({ e, expanded, onToggle, onOpenNote }: {
   )
 }
 
-export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: OrganizeModeProps) {
+export function OrganizeMode({ app, plugin, surface, onOpenNote }: OrganizeModeProps) {
   const [ledger, setLedger] = useState<OrganizeLedger | null>(null)
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState<ScanProgress | null>(null)
@@ -314,83 +314,60 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
   if (surface === 'rail') {
     return (
       <div className="wb-wd-org wb-wd-org--rail" data-surface={surface}>
-        {!hasBaseline ? (
-          <div className="wb-wd-org-rail-empty">
-            <span>还没有整理快照</span>
-            <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void runScan()} disabled={scanning}>
-              <UiIcon name="refresh-cw" size={14} />
-              <span>{scanning ? '扫描中…' : '生成快照'}</span>
-            </button>
-            {/* 2026-12-18：侧栏此前只有「生成快照 / 打开主区」，大纲收集被锁在主区。
-                收集工作台自己按容器宽度收窄（narrow 单栏），侧栏也能用，入口补齐。 */}
-            <button
-              type="button"
-              className="wb-wd-btn wb-wd-btn--icon"
-              onClick={() => setSubview('collect')}
-              title="大纲收集（从 C 挑选大纲归集到 D）"
-              aria-label="大纲收集"
-            >
-              <UiIcon name="clipboard-list" size={14} />
-            </button>
-            <button
-              type="button"
-              className="wb-wd-btn"
-              onClick={onOpenMain}
-              title="在主区打开写作与整理台"
-            >
-              <UiIcon name="maximize" size={14} />
-              <span>打开主区</span>
-            </button>
+        <section className="wb-wd-org-rail-card" aria-label="整理快照">
+          <div className="wb-wd-org-rail-cardhead">
+            <span className="wb-wd-org-rail-cardtitle">
+              <UiIcon name="clock" size={14} />
+              <span>整理快照</span>
+            </span>
+            {hasBaseline && latest && <span className="wb-wd-org-rail-badge">已建立</span>}
           </div>
-        ) : (
-          <>
-            <div className="wb-wd-org-rail-counts">
-              {ORGANIZE_ROOTS.map((r) => (
-                <span key={r.zone} className="wb-wd-org-rail-count">
-                  <b>{r.zone}</b> {zoneCounts[r.zone]}
-                </span>
-              ))}
-            </div>
-            <div className="wb-wd-org-rail-latest">
-              {latest ? (
-                <>
-                  <span className="wb-wd-org-rail-time">{fmtTime(latest.at)}</span>
-                  <span>重组 {latest.counts.reorg} · 内容 {latest.counts.content} · 新增 {latest.counts.add} · 删除 {latest.counts.delete}</span>
-                </>
-              ) : (
-                <span>基线已建立，等待第一次整理</span>
-              )}
-            </div>
-            {scanning && <div className="wb-wd-org-rail-progress">{scanningText}</div>}
-            <div className="wb-wd-org-rail-actions">
-              <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={onOpenMain}>
-                <UiIcon name="maximize" size={14} />
-                <span>打开主区</span>
-              </button>
-              <button
-                type="button"
-                className="wb-wd-btn wb-wd-btn--icon"
-                onClick={() => setSubview('collect')}
-                title="大纲收集（从 C 挑选大纲归集到 D）"
-                aria-label="大纲收集"
-              >
-                <UiIcon name="clipboard-list" size={14} />
-              </button>
-              <button
-                type="button"
-                className="wb-wd-btn wb-wd-btn--icon"
-                onClick={() => void runScan()}
-                disabled={scanning}
-                title="立即刷新"
-                aria-label="立即刷新"
-              >
-                <UiIcon name="refresh-cw" size={14} />
-              </button>
-            </div>
-            {message && <div className="wb-wd-org-rail-msg">{message}</div>}
-            {error && <div className="wb-wd-org-error"><UiIcon name="alert-triangle" size={14} /><span>{error}</span></div>}
-          </>
-        )}
+          {hasBaseline ? (
+            <>
+              <div className="wb-wd-org-rail-counts">
+                {ORGANIZE_ROOTS.map((r) => (
+                  <span key={r.zone} className="wb-wd-org-rail-count">
+                    <b>{r.zone}</b> {zoneCounts[r.zone]}
+                  </span>
+                ))}
+              </div>
+              <div className="wb-wd-org-rail-latest">
+                {latest ? (
+                  <>
+                    <span className="wb-wd-org-rail-time">{fmtTime(latest.at)}</span>
+                    <span>重组 {latest.counts.reorg} · 内容 {latest.counts.content} · 新增 {latest.counts.add} · 删除 {latest.counts.delete}</span>
+                  </>
+                ) : (
+                  <span>基线已建立，等待第一次整理</span>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="wb-wd-org-rail-desc">先给 A/B/C/D 四区拍一张快照，之后每次整理都会对比出重组与内容变动。</p>
+          )}
+          {scanning && <div className="wb-wd-org-rail-progress">{scanningText}</div>}
+          <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-org-rail-submit" onClick={() => void runScan()} disabled={scanning}>
+            <UiIcon name="refresh-cw" size={14} className={scanning ? 'wb-wd-org-spin' : undefined} />
+            <span>{scanning ? '扫描中…' : hasBaseline ? '立即刷新' : '生成快照'}</span>
+          </button>
+        </section>
+
+        <section className="wb-wd-org-rail-card" aria-label="大纲收集">
+          <div className="wb-wd-org-rail-cardhead">
+            <span className="wb-wd-org-rail-cardtitle">
+              <UiIcon name="clipboard-list" size={14} />
+              <span>大纲收集</span>
+            </span>
+          </div>
+          <p className="wb-wd-org-rail-desc">从 C 区未完成笔记里按大纲挑段落，批量归集到 D 区收集册。</p>
+          <button type="button" className="wb-wd-btn wb-wd-org-rail-submit" onClick={() => setSubview('collect')}>
+            <UiIcon name="clipboard-list" size={14} />
+            <span>打开大纲收集</span>
+          </button>
+        </section>
+
+        {message && <div className="wb-wd-org-rail-msg">{message}</div>}
+        {error && <div className="wb-wd-org-error"><UiIcon name="alert-triangle" size={14} /><span>{error}</span></div>}
       </div>
     )
   }
