@@ -90,6 +90,8 @@ body {
   --wb-c-warn: #B96A31;
   --wb-c-amber: #9A6E10;
   --wb-c-paper-warm: #FDFCF7;
+  /* 白值唯一真源：需要"向白提亮"混色时引用本槽，视图 CSS 内不再直写 #fff/#ffffff */
+  --wb-c-white: #ffffff;
 }
 
 /* 暗色：只覆盖品牌色与阴影，主题派生槽继续跟 Obsidian */

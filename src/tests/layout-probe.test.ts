@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { pctOf, detectZoneIssues, squeezeShortLabel, nativeRelationLabel } from "../design/layout-probe.ts";
+import { pctOf, detectZoneIssues, squeezeShortLabel, nativeRelationLabel, parseCssRgb, isNearWhiteBg } from "../design/layout-probe.ts";
 
 const base = {
   w: 600,
@@ -90,4 +90,22 @@ test("squeezeShortLabel：短标签映射", () => {
   assert.equal(squeezeShortLabel(["横向被裁（内容 420px / 可视 300px）"], "ok"), "横向裁切");
   assert.equal(squeezeShortLabel(["宽度被压扁（100px，占可用宽 12.5%）"], "ok"), "过窄");
   assert.equal(squeezeShortLabel(["列表区占比偏小（占高 16.7%）"], "ok"), "占比异常");
+});
+
+test("parseCssRgb：rgb/rgba/斜杠透明度解析，其他格式返回 null", () => {
+  assert.deepEqual(parseCssRgb("rgb(255, 255, 255)"), { r: 255, g: 255, b: 255, a: 1 });
+  assert.deepEqual(parseCssRgb("rgba(250, 251, 252, 0.5)"), { r: 250, g: 251, b: 252, a: 0.5 });
+  assert.deepEqual(parseCssRgb("rgb(255 255 255 / 30%)"), { r: 255, g: 255, b: 255, a: 0.3 });
+  assert.equal(parseCssRgb("transparent"), null);
+  assert.equal(parseCssRgb("color-mix(in srgb, #fff 50%, transparent)"), null);
+});
+
+test("isNearWhiteBg：近白判定含阈值与透明度口径", () => {
+  assert.equal(isNearWhiteBg("rgb(255, 255, 255)"), true);
+  assert.equal(isNearWhiteBg("rgb(250, 250, 250)"), true);
+  assert.equal(isNearWhiteBg("rgb(249, 250, 250)"), false);
+  // 半透明白不算纯白点（洒在纸底上呈现的不是 #fff）
+  assert.equal(isNearWhiteBg("rgba(255, 255, 255, 0.14)"), false);
+  assert.equal(isNearWhiteBg("rgb(63, 125, 89)"), false);
+  assert.equal(isNearWhiteBg("transparent"), false);
 });

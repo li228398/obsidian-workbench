@@ -122,6 +122,9 @@
   "src/modules/knowledge/ports/02/BrowseView.css": {
     "count": 0
   },
+  "src/modules/knowledge/ports/02/CardStructuralSkins.css": {
+    "count": 0
+  },
   "src/modules/knowledge/ports/02/FieldManorView.css": {
     "count": 0
   },
@@ -164,6 +167,9 @@
   "src/modules/knowledge/ports/02/StatsView.css": {
     "count": 0
   },
+  "src/modules/knowledge/ports/02/WritingDeskShell.css": {
+    "count": 0
+  },
   "src/modules/knowledge/ports/02/WritingDeskView.css": {
     "count": 0
   },
@@ -174,7 +180,7 @@
     "count": 0
   },
   "src/modules/outline/ports/03/book-entry-view.css": {
-    "count": 2
+    "count": 0
   },
   "src/modules/outline/ports/03/bookmark-view.css": {
     "count": 0
@@ -196,7 +202,7 @@
     "count": 0
   },
   "src/modules/outline/ports/03/link-health-view.css": {
-    "count": 3
+    "count": 0
   },
   "src/modules/outline/ports/03/meaningless-link-view.css": {
     "count": 0
@@ -216,6 +222,12 @@
   "src/styles/advanced-search-center.css": {
     "count": 0
   },
+  "src/styles/batch-done.css": {
+    "count": 0
+  },
+  "src/styles/batch-key-hints.css": {
+    "count": 0
+  },
   "src/styles/doc-banner.css": {
     "count": 0
   },
@@ -229,6 +241,9 @@
     "count": 0
   },
   "src/styles/nav.css": {
+    "count": 0
+  },
+  "src/styles/numeric.css": {
     "count": 0
   },
   "src/styles/outline-structure.css": {

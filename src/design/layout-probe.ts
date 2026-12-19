@@ -367,6 +367,41 @@ interface TruncRecord {
   text: string;
 }
 
+/** 质感探针：近白底诊断记录（computed background-color 近白且不在例外清单） */
+interface NearWhiteRecord {
+  view: number;
+  zone: string;
+  sel: string;
+  w: number;
+  h: number;
+  bg: string;
+}
+
+/**
+ * 解析 computed style 的 rgb()/rgba() 颜色串为通道值；其他格式（transparent、
+ * color-mix 展开失败等）返回 null。纯函数，供单测。
+ */
+export function parseCssRgb(value: string): { r: number; g: number; b: number; a: number } | null {
+  const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i.exec(value ?? "");
+  if (!m) return null;
+  const raw = m[4];
+  let a = 1;
+  if (raw != null) a = raw.endsWith("%") ? parseFloat(raw) / 100 : parseFloat(raw);
+  if (Number.isNaN(a)) a = 1;
+  return { r: parseFloat(m[1]!), g: parseFloat(m[2]!), b: parseFloat(m[3]!), a };
+}
+
+/**
+ * 近白判定：R/G/B 均 ≥ 250 且不透明度 ≥ 0.9（半透明白洒在纸底上不算纯白点）。
+ * 质感探针的判据单一出处，脚本与单测都引用这里。
+ */
+export function isNearWhiteBg(value: string, threshold = 250): boolean {
+  const c = parseCssRgb(value);
+  if (!c) return false;
+  if (c.a < 0.9) return false;
+  return c.r >= threshold && c.g >= threshold && c.b >= threshold;
+}
+
 interface PreviousSnapshot {
   at: string;
   zones: SnapshotZone[];
@@ -969,6 +1004,7 @@ interface Collected {
   hosts: HostRecord[];
   suspectChain: ChainRecord[];
   truncated: TruncRecord[];
+  nearWhite: NearWhiteRecord[];
 }
 
 /** 收集目标视图的分区与容器链。
@@ -996,6 +1032,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
   const chain: ChainRecord[] = [];
   const hosts: HostRecord[] = [];
   const truncated: TruncRecord[] = [];
+  const nearWhite: NearWhiteRecord[] = [];
 
   views.forEach((hostEl, viewIdx) => {
     const root = viewRoot(hostEl);
@@ -1127,6 +1164,30 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
         text: text.length > 40 ? `${text.slice(0, 40)}…` : text,
       });
     });
+
+    // ⑥ 质感探针：近白底诊断——computed background-color 近白（R/G/B ≥ 250、实底）
+    // 且不在例外清单（原生滚动条、文本色用途）的元素收出来（上限 2000 节点 / 40 条）
+    let nwScanned = 0;
+    root.querySelectorAll<HTMLElement>("*").forEach((el) => {
+      if (nwScanned >= 2000 || nearWhite.length >= 40) return;
+      nwScanned++;
+      const cs = win.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      const bg = cs.backgroundColor;
+      if (!isNearWhiteBg(bg)) return;
+      // 例外：原生滚动条槽（亮色主题下 Obsidian 原生滚动条即近白，非插件所画）
+      if (el.closest(".scrollbar, .native-scrollbar")) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;
+      nearWhite.push({
+        view: viewIdx,
+        zone: zoneName(el),
+        sel: shortCls(el),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        bg,
+      });
+    });
   });
 
   return {
@@ -1140,6 +1201,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
     hosts,
     suspectChain: chain.filter((c) => c.reasons.length > 0),
     truncated,
+    nearWhite,
   };
 }
 
@@ -1220,6 +1282,10 @@ function buildCopyText(collected: Collected, win: Window): string {
   lines.push(`文本截断/横向溢出 (${collected.truncated.length}):`);
   for (const t of collected.truncated.slice(0, 12)) {
     lines.push(`  - [${t.sel}] 宽 ${t.w} 可视 ${t.clientW} / 内容 ${t.scrollW}${t.ellipsis ? "（省略号截断）" : "（被裁切）"}：${t.text}`);
+  }
+  lines.push(`近白底告警 (${collected.nearWhite.length}):`);
+  for (const n of collected.nearWhite.slice(0, 12)) {
+    lines.push(`  - [${n.sel}] ${n.zone} ${n.w}×${n.h} 背景 ${n.bg}`);
   }
   return lines.join("\n");
 }
@@ -1302,7 +1368,7 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
   const headRow = document.createElement("div");
   headRow.className = "vc-probe-head";
   const title = document.createElement("b");
-  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length} · 文本截断 ${collected.truncated.length}`;
+  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length} · 文本截断 ${collected.truncated.length} · 近白底 ${collected.nearWhite.length}`;
   const copyBtn = document.createElement("button");
   copyBtn.className = "vc-probe-copy";
   copyBtn.type = "button";
@@ -1504,6 +1570,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     zones,
     chain,
     truncated: collected.truncated,
+    nearWhite: collected.nearWhite,
   };
 
   const diffBlock: string[] = changed.length
@@ -1639,6 +1706,18 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
         ]
       : ["未发现文本被省略号截断或横向裁切的元素。"]),
     "",
+    "## 近白底告警（质感探针）",
+    "",
+    ...(collected.nearWhite.length
+      ? [
+          "| 视图 | 分区 | 类名 | 宽×高 | computed 背景 |",
+          "| --- | --- | --- | --- | --- |",
+          ...collected.nearWhite.map(
+            (n) => `| #${n.view + 1} | ${n.zone} | \`${n.sel}\` | ${n.w}×${n.h} | ${n.bg} |`,
+          ),
+        ]
+      : ["未发现近白底元素（R/G/B 均 ≥ 250 的实底背景）。"]),
+    "",
     "## 与上一份快照差值",
     "",
     ...diffBlock,
@@ -1688,6 +1767,8 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
       })),
       truncCount: collected.truncated.length,
       truncated: collected.truncated.slice(0, 20),
+      nearWhiteCount: collected.nearWhite.length,
+      nearWhite: collected.nearWhite.slice(0, 20),
       suspects: suspectChain.map(({ view, i, cls, w, h, reasons }) => ({ view, i, cls, w, h, reasons })),
       changed,
     });

@@ -54,7 +54,7 @@
   --p03-ds-fs-1: 11px;
   --p03-ds-fs-6: 24px;
   --p03-ds-c-danger: #A26653;
-  --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 88%, #ffffff);
+  --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 88%, var(--wb-c-white));
 }
 /* 重复率主卡：容器内一块白底 hero，左侧保留语义强调条 */
 /* hero 档（批 31）：同一指标带的「单值强调」变体 —— 只换 data-layout，不新增类名族。
@@ -715,7 +715,7 @@ body.is-phone .hdd-group-actions-row .hd-btn {
     border-radius: var(--p03-ds-r-2);
     display: grid;
     place-items: center;
-    color: var(--text-on-accent, #fff);
+    color: var(--text-on-accent, var(--wb-c-white));
     background: var(--p03-ds-c-accent);
     box-shadow: var(--p03-hd-shadow-badge);
 }
@@ -1336,7 +1336,7 @@ body.is-mobile .hd-wc .heading-word-count-tree .hd-row-main {
 /* 必须用 > .hd-row 限定"自己这一行"：只写 .level-1 .hd-lv-badge 会把 H1 整棵
    子树里的 H2/H3 徽标一起染成实心（后代选择器，实测 900 版全变深蓝） */
 .hd-wc .word-count-item.level-1 > .hd-row .hd-lv-badge {
-    color: #ffffff;
+    color: var(--wb-c-white);
     background: var(--p03-hd-blue-deep);
 }
 /* ---------- 标题：一级宋、二级黑、三级以下正文（三档各有其位） ---------- */
@@ -1382,7 +1382,7 @@ body.is-mobile .hd-wc .heading-word-count-subtree > .word-count-item > .hd-row::
     margin-top: -3px;
     border: 1.4px solid color-mix(in srgb, var(--p03-hd-blue) 52%, transparent);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--p03-background-primary) 84%, #ffffff);
+    background: color-mix(in srgb, var(--p03-background-primary) 84%, var(--wb-c-white));
     pointer-events: none;
     border-color: color-mix(in srgb, var(--p03-hd-blue) 60%, transparent);
 }
@@ -1438,7 +1438,7 @@ body.is-mobile .hd-wc .word-count-item.level-1 > .hd-row {
     box-sizing: border-box;
     border: 2px solid color-mix(in srgb, var(--p03-hd-blue) 68%, transparent);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--p03-background-primary) 84%, #ffffff);
+    background: color-mix(in srgb, var(--p03-background-primary) 84%, var(--wb-c-white));
     pointer-events: none;
     z-index: 2;
 }
@@ -1558,10 +1558,10 @@ body.theme-dark {
     --p03-ds-c-page: #232323;
     --p03-ds-c-line: #3c3c3c;
     --p03-ds-c-line-soft: #2e2e2e;
-    --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 94%, #ffffff);
-    --p03-ds-c-sunken: color-mix(in srgb, var(--p03-background-secondary) 88%, #ffffff);
-    --p03-ds-c-line: color-mix(in srgb, #ffffff 10%, transparent);
-    --p03-ds-c-line-soft: color-mix(in srgb, #ffffff 6%, transparent);
+    --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 94%, var(--wb-c-white));
+    --p03-ds-c-sunken: color-mix(in srgb, var(--p03-background-secondary) 88%, var(--wb-c-white));
+    --p03-ds-c-line: color-mix(in srgb, var(--wb-c-white) 10%, transparent);
+    --p03-ds-c-line-soft: color-mix(in srgb, var(--wb-c-white) 6%, transparent);
     --p03-ds-shadow-1: none;
 }
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1601,7 +1601,7 @@ body.theme-dark {
 }
 .hd-hbtn.is-primary {
     background: var(--p03-ds-color-accent-deep);
-    color: #ffffff;
+    color: var(--wb-c-white);
     font-weight: 700;
 }
 .hd-hbtn:disabled, .hd-hbtn.is-disabled {
@@ -1806,7 +1806,7 @@ body.theme-dark {
     margin: 0;
     border: 2px solid color-mix(in srgb, var(--p03-hd-blue) 68%, transparent);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--p03-background-primary) 84%, #ffffff);
+    background: color-mix(in srgb, var(--p03-background-primary) 84%, var(--wb-c-white));
     box-shadow: none;
     pointer-events: none;
     z-index: 2;
@@ -1872,10 +1872,10 @@ body.theme-dark {
 .hd-seg-btn:hover { color: var(--p03-text-normal); }
 .hd-seg-btn.is-active {
     background: color-mix(in srgb, var(--p03-hd-blue, #6B8CA8) 84%, transparent);
-    color: #FFFFFF;
+    color: var(--wb-c-white);
     font-weight: 700;
 }
-.hd-seg-btn.is-active:hover { color: #FFFFFF; }
+.hd-seg-btn.is-active:hover { color: var(--wb-c-white); }
 .hd-seg-btn:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--p03-hd-blue, #6B8CA8) 55%, transparent);
     outline-offset: -2px;
@@ -1945,7 +1945,7 @@ button.hd-hbtn.is-on:not(.clickable-icon) {
 }
 button.hd-hbtn.is-primary:not(.clickable-icon) {
     background-color: var(--p03-ds-color-accent-deep);
-    color: #ffffff;
+    color: var(--wb-c-white);
 }
 /* 头卡的 收起 / 更多：图标按钮，靠 Lucide 线性图标 + 26px 命中区，不写汉字符号 */
 .hd-task-board button.hd-hbtn:not(.clickable-icon),
@@ -2200,11 +2200,11 @@ button.hd-hbtn.is-primary:not(.clickable-icon) {
 }
 .hd-seg--inline .hd-seg-btn.is-active {
     background: var(--p03-ds-c-accent-deep);
-    color: #FFFFFF;
+    color: var(--wb-c-white);
     font-weight: 600;
     border-left-color: transparent;
 }
-.hd-seg--inline .hd-seg-btn.is-active:hover { color: #FFFFFF; }
+.hd-seg--inline .hd-seg-btn.is-active:hover { color: var(--wb-c-white); }
 .hd-hcard-lead .hd-seg--inline { margin-right: 4px; }
 /* 卡头一行只有 340px：分段控件让位时不换行，标题照样省略 */
 .hd-hcard-head .hd-hcard-lead { flex: 0 0 auto; }
