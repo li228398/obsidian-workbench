@@ -128,6 +128,23 @@ export class ModuleHost {
     return [...this.modules.keys()].sort((a, b) => MODULE_ORDER[a] - MODULE_ORDER[b]);
   }
 
+  /**
+   * 一键清缓存后广播（P6-1）：逐个调已加载模块的 `onCacheCleared`，让它丢内存缓存并通知视图。
+   * 单个模块报错不拖垮其余模块，只记日志——"清缓存"这个动作已经完成，不能因某个模块
+   * 收尾出错就整体报失败。
+   */
+  async broadcastCacheCleared(): Promise<void> {
+    for (const id of this.loaded) {
+      const module = this.modules.get(id);
+      if (!module?.onCacheCleared) continue;
+      try {
+        await module.onCacheCleared();
+      } catch (error) {
+        this.log(`[${id}] 清缓存后的内存刷新失败：${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+  }
+
   bus(): EventBus {
     return this.events;
   }

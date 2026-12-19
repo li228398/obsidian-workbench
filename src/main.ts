@@ -76,6 +76,7 @@ export default class WorkbenchPlugin extends Plugin {
   private registry!: SettingsRegistry;
   private store!: SettingsStore;
   private host!: ModuleHost;
+  private wordIndex!: WordIndex;
   private readonly views = new ViewRegistry();
   private loadMs: Array<{ id: string; ms: number }> = [];
   private disposeLegacyBridge: (() => void) | null = null;
@@ -140,6 +141,7 @@ export default class WorkbenchPlugin extends Plugin {
     // core 设置区（P2）：模块开关自己也得有地方按，且必须排在模块区之前（左侧导航第一项）
     this.registry.register(coreSettingsSection());
     const wordIndex = new WordIndex(this.app);
+    this.wordIndex = wordIndex;
 
     this.host = new ModuleHost({
       settings: {
@@ -993,10 +995,23 @@ export default class WorkbenchPlugin extends Plugin {
     if (!ok) return;
 
     const result = await runCacheClear(fsPort, plan);
+
+    // P6-1：清完立刻让内存缓存与已开视图重取，而不是等下次重启。
+    // ① 共享字数索引整表作废（磁盘那份已删，内存是旧账）；
+    // ② 广播各模块 onCacheCleared，各自丢内存缓存（fragment-index / 块缓存）；
+    // ③ 再发一次空路径 file-changed 兜底，已开视图统一重取。
+    try {
+      this.wordIndex.invalidateAll();
+    } catch {
+      /* 字数索引作废失败不影响清缓存结果 */
+    }
+    await this.host.broadcastCacheCleared();
+    this.host.bus().emit({ type: "file-changed", path: "", kind: "modify" });
+
     const tail = result.failed.length
       ? `，失败 ${result.failed.length} 项（首个：${result.failed[0]}）`
       : "";
-    new Notice(`已清 ${result.removed} 个文件（约 ${Math.round(result.bytes / 1024)}KB）${tail}`);
+    new Notice(`已清 ${result.removed} 个文件（约 ${Math.round(result.bytes / 1024)}KB）${tail}，相关视图已刷新`);
   }
 
   /**

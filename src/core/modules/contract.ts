@@ -87,6 +87,12 @@ export interface WorkbenchModule {
    * 回调只在**本模块自己的键**变化时收到，模块无需判 moduleId。
    */
   onSettingsChanged?(key: string, value: unknown): void | Promise<void>;
+  /**
+   * 一键清缓存后的回调（P6-1 增）：磁盘上的可重建索引已删，**内存里那份是旧账**，
+   * 不作废就会拿旧数据糊已开视图。各模块在这里丢自己的内存缓存（如 fragment-index、块缓存），
+   * 并通知自己已开的视图重取。丢缓存失败只记日志，不影响"清完"这件事本身。
+   */
+  onCacheCleared?(): void | Promise<void>;
   onload(ctx: ModuleContext): void | Promise<void>;
   onunload(): void | Promise<void>;
 }

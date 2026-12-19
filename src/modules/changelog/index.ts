@@ -143,6 +143,15 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       if (!EXPLORER_SETTING_KEYS.has(key)) return;
       explorerCtl?.apply();
     },
+    /**
+     * P6-1：一键清缓存后作废内存索引。fragment-index（跨文档角标底料）有 `invalidate()`
+     * 会连内存带落盘索引一起丢；下次 ensureBuilt 从源重建。已开视图由装配根的
+     * 空路径 file-changed 统一重取，这里只负责把旧内存数据丢掉。
+     */
+    onCacheCleared(): void {
+      const fi = legacyHost?.fragIndex as unknown as { invalidate?: () => Promise<void> } | undefined;
+      void fi?.invalidate?.().catch(() => undefined);
+    },
     onload(ctx: ModuleContext): void {
       disposers = [];
 
