@@ -68,6 +68,8 @@ import {
   runCacheClear,
   type CacheFsPort,
 } from "./core/cache/clear.ts";
+import { readLegacySnapshots, type LegacyFsPort } from "./core/migrate/legacy-import.ts";
+import { buildPlan, compose, verify, PLUGIN_LABEL } from "./core/migrate/plan.ts";
 import { confirmModal } from "./core/ui/confirm.ts";
 import { injectBundledFonts } from "./core/ui/font-loader.ts";
 import { injectSeasonArt } from "./core/ui/season-art-loader.ts";
@@ -680,6 +682,13 @@ export default class WorkbenchPlugin extends Plugin {
       callback: () => void this.clearWorkbenchCache(),
     });
 
+    // P6-4：从旧三插件一键导入设置与界面状态。读旧 data.json → 计划 → 并入当前配置（不覆盖已有值）。
+    this.addCommand({
+      id: "workbench-import-legacy",
+      name: "从旧插件（更好的仓库/高亮块/超级大纲）导入设置与数据",
+      callback: () => void this.importLegacySettings(),
+    });
+
     // P8-1（2026-12-17）：新手引导命令（随时可重看），并在真实 Obsidian 环境首次安装时自动弹一次。
     this.addCommand({
       id: "workbench-welcome-guide",
@@ -1012,6 +1021,59 @@ export default class WorkbenchPlugin extends Plugin {
       ? `，失败 ${result.failed.length} 项（首个：${result.failed[0]}）`
       : "";
     new Notice(`已清 ${result.removed} 个文件（约 ${Math.round(result.bytes / 1024)}KB）${tail}，相关视图已刷新`);
+  }
+
+  /**
+   * P6-4：从旧三插件一键导入设置与界面状态。
+   * 读 `.obsidian/plugins/<旧插件>/data.json`（按 manifest id 发现，目录名任意）→ buildPlan/compose
+   * → 预览（各类计数 + 问题 + 没读到的源）→ 确认后并入当前配置。**不覆盖已有值**（幂等、保护当前配置），
+   * 大块用户数据不搬（仍在旧插件里，见 compose 的 _legacy 留档）。
+   */
+  private async importLegacySettings(): Promise<void> {
+    const pluginsDir = `${this.app.vault.configDir}/plugins`;
+    const fsPort = this.app.vault.adapter as unknown as LegacyFsPort;
+
+    let snapshots, missing;
+    try {
+      ({ snapshots, missing } = await readLegacySnapshots(fsPort, pluginsDir));
+    } catch (e) {
+      new Notice(`读取旧插件配置失败（${e instanceof Error ? e.message : String(e)}）`);
+      return;
+    }
+    if (Object.keys(snapshots).length === 0) {
+      new Notice("没找到旧插件的 data.json（更好的仓库 / 高亮块 / 超级大纲），无需导入。");
+      return;
+    }
+
+    const plan = buildPlan(snapshots);
+    const { data, issues } = compose(snapshots, plan);
+    const verifyIssues = verify(data);
+
+    const lines: string[] = [];
+    lines.push(`将从 ${Object.keys(snapshots).length} 个旧插件导入：`);
+    for (const p of ["01", "02", "03"] as const) {
+      if (snapshots[p]) lines.push(`· ${PLUGIN_LABEL[p]}：${plan.byPlugin[p] ?? 0} 个旧键`);
+    }
+    lines.push("");
+    lines.push(`设置项 → ${plan.counts.setting} 个 · 界面状态 → ${plan.counts.state} 个 · 大块数据不搬 ${plan.counts.data} 个`);
+    if (missing.length) lines.push(`\n没读到：${missing.join("；")}`);
+    const allIssues = [...issues, ...verifyIssues];
+    if (allIssues.length) lines.push(`\n问题（前 5）：\n${allIssues.slice(0, 5).map((i) => "· " + i).join("\n")}`);
+    lines.push("\n只补空缺、不覆盖你已在合一里改过的配置；大块用户数据仍留在旧插件。");
+
+    const ok = await confirmModal(this.app, {
+      title: "从旧插件导入设置与数据",
+      message: lines.join("\n"),
+      confirmText: "导入",
+    });
+    if (!ok) return;
+
+    const result = await this.store.importMigration(data);
+    new Notice(
+      `已导入 ${result.imported.length} 项设置/状态` +
+        (result.skipped.length ? `（${result.skipped.length} 项已有值，未覆盖）` : "") +
+        "，部分视图可能需重载生效。",
+    );
   }
 
   /**

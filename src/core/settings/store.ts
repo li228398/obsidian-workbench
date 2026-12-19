@@ -153,6 +153,47 @@ export class SettingsStore {
     return { imported, skipped, missing };
   }
 
+  /**
+   * 并入一份迁移产物（P6-4，来自 `core/migrate/plan.ts` 的 compose）。
+   * 幂等且**不覆盖已有值**：目标键当前有值就跳过，保护用户在合一里已改过的配置；
+   * 界面状态同理。`_legacy` 整份留档。写盘由本方法自己完成（与 set 口径一致）。
+   */
+  async importMigration(imported: SettingsData): Promise<{ imported: string[]; skipped: string[] }> {
+    const importedKeys: string[] = [];
+    const skipped: string[] = [];
+
+    for (const [mod, bag] of Object.entries(imported.modules ?? {})) {
+      const target = (this.data.modules[mod] ??= {});
+      for (const [k, v] of Object.entries(bag ?? {})) {
+        const path = `modules.${mod}.${k}`;
+        if (target[k] !== undefined) {
+          skipped.push(path);
+          continue;
+        }
+        target[k] = v;
+        importedKeys.push(path);
+      }
+    }
+
+    const state = (this.data.state ??= {});
+    for (const [mod, bag] of Object.entries(imported.state ?? {})) {
+      const target = (state[mod] ??= {});
+      for (const [k, v] of Object.entries(bag ?? {})) {
+        const path = `state.${mod}.${k}`;
+        if (target[k] !== undefined) {
+          skipped.push(path);
+          continue;
+        }
+        target[k] = v;
+        importedKeys.push(path);
+      }
+    }
+
+    if (imported._legacy) this.data._legacy = structuredClone(imported._legacy);
+    await this.persist(this.data);
+    return { imported: importedKeys, skipped };
+  }
+
   private path(moduleId: string, key: string, reading: boolean): string {
     const path = `modules.${moduleId}.${key}`;
     if (reading) {
