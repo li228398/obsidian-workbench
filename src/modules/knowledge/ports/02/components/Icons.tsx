@@ -699,6 +699,7 @@ const LINE_PATHS: Record<string, string> = {
   'orbit': '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(45 12 12)"/>',
   'waves': '<path d="M2 6c2 0 2 2 5 2s3-2 5-2 2 2 5 2 3-2 5-2M2 12c2 0 2 2 5 2s3-2 5-2 2 2 5 2 3-2 5-2M2 18c2 0 2 2 5 2s3-2 5-2 2 2 5 2 3-2 5-2"/>',
   'calendar-days': '<rect x="3" y="5" width="18" height="17" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2M14 18h2"/>',
+  'calendar-range': '<rect x="3" y="5" width="18" height="17" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 15h4M13 15h4"/>',
   'clock': '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   'list': '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   'menu': '<path d="M3 6h18M3 12h18M3 18h18"/>',

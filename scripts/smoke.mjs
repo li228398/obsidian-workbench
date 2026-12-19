@@ -2498,6 +2498,21 @@ main()
   if (tagManagementProbe) console.log(`[smoke] 02 标签治理面板：${tagManagementProbe}`);
   if (usageLogProbe) console.log(`[smoke] 02 使用频次：${usageLogProbe}`);
   if (posDiagProbe) console.log(`[smoke] 02 定位诊断统计：${posDiagProbe}`);
+    // 2026-12-19 回归守卫：Flomo 时间筛选不得把图标名当文本渲染；首页筛选要有属性条件与全屏态；大纲收集要有文档选择条与窄屏滚动修复
+    try {
+      const flomoSrc = fs.readFileSync(path.join(ROOT, "src/modules/knowledge/ports/02/views/FlomoView/FlomoView.tsx"), "utf8");
+      if (!/UiIcon name=\{btn\.icon\}/.test(flomoSrc) || />\s*\{btn\.icon\}\s*</.test(flomoSrc)) errors.push("Flomo 时间筛选把图标名当文本渲染（应走 UiIcon）");
+      if (!/hb-flomo-filter-btn/.test(flomoSrc)) errors.push("Flomo 时间筛选缺少分组按钮样式类");
+      const homeSrc = fs.readFileSync(path.join(ROOT, "src/modules/changelog/ports/01/views/home/home-view.ts"), "utf8");
+      if (!/vc-home-filterbar/.test(homeSrc) || !/is-filter-full/.test(homeSrc)) errors.push("首页筛选缺属性条件或全屏态");
+      if (!/vc-home-lanechips/.test(homeSrc)) errors.push("首页今日处理台缺全局数字条");
+      const ocSrc = fs.readFileSync(path.join(ROOT, "src/modules/knowledge/ports/02/components/writing-desk/outline-collect/OutlineCollectWorkbench.tsx"), "utf8");
+      if (!/wb-wd-oc-docbar/.test(ocSrc) || !/followActive/.test(ocSrc)) errors.push("大纲收集缺当前文档选择条或跟随逻辑");
+      const wdCss = fs.readFileSync(path.join(ROOT, "src/modules/knowledge/ports/02/WritingDeskShell.css"), "utf8");
+      if (/\.wb-wd-oc\[data-layout="narrow"\]\s+\.wb-wd-oc\s*\{/.test(wdCss)) errors.push("大纲收集窄屏自滚动选择器写错（子代自选，会裁底）");
+    } catch (e) {
+      errors.push("2026-12-19 回归守卫读取源码失败：" + String(e?.message || e));
+    }
     // M3-74 卸载收尾探针：禁用 / 热重载时必须能完整收尾。
     // 真调 onunload —— 02 原仓的教训正是「cacheManager.shutdown 一抛错，后面样式摘除、监听摘除
     // 全被整段跳过，热重载后旧实例残留」。只断言"方法存在"等于没验，所以这一步真跑并数残留节点。

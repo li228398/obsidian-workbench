@@ -453,22 +453,20 @@ export const FlomoView = memo(function FlomoView({
 
       {/* 时间筛选 */}
       <div style={{ marginBottom: '16px' }}>
-        <h4 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>时间</h4>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <h4 className="hb-flomo-filter-title">时间</h4>
+        <div className="hb-flomo-filter-group">
           {filterButtons.map((btn) => (
             <button
               key={btn.filter}
+              type="button"
+              className="hb-flomo-filter-btn"
+              data-active={selectedTimeFilter === btn.filter}
+              aria-pressed={selectedTimeFilter === btn.filter}
               onClick={() => { setSelectedTimeFilter(btn.filter); setSelectedRetrieval(undefined); closeDrawer() }}
-              style={{
-                width: '100%', padding: '10px 14px', textAlign: 'left', border: 'none',
-                borderRadius: '8px', backgroundColor: selectedTimeFilter === btn.filter ? 'var(--color-accent)' : 'transparent',
-                color: selectedTimeFilter === btn.filter ? 'white' : 'var(--text-normal)',
-                cursor: 'pointer', fontSize: '14px', fontWeight: selectedTimeFilter === btn.filter ? 600 : 400, transition: 'all 0.15s ease'
-              }}
             >
-              <span style={{ marginRight: '8px' }}>{btn.icon}</span>
-              {btn.label}
-              <span style={{ float: 'right', fontSize: '12px', opacity: 0.7 }}>{btn.count}</span>
+              <span className="hb-flomo-filter-ico"><UiIcon name={btn.icon} size={15} /></span>
+              <span className="hb-flomo-filter-label">{btn.label}</span>
+              <span className="hb-flomo-filter-count">{btn.count}</span>
             </button>
           ))}
         </div>
@@ -476,22 +474,20 @@ export const FlomoView = memo(function FlomoView({
 
       {/* 检索式 */}
       <div style={{ marginBottom: '16px' }}>
-        <h4 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>检索式</h4>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <h4 className="hb-flomo-filter-title">检索式</h4>
+        <div className="hb-flomo-filter-group">
           {retrievalOptions.map((option) => (
             <button
               key={option.key}
+              type="button"
+              className="hb-flomo-filter-btn"
+              data-active={selectedRetrieval === option.key}
+              aria-pressed={selectedRetrieval === option.key}
               onClick={() => { setSelectedRetrieval(selectedRetrieval === option.key ? undefined : option.key); setSelectedTimeFilter('all'); closeDrawer() }}
-              style={{
-                width: '100%', padding: '10px 14px', textAlign: 'left', border: 'none',
-                borderRadius: '8px', backgroundColor: selectedRetrieval === option.key ? 'var(--color-accent)' : 'transparent',
-                color: selectedRetrieval === option.key ? 'white' : 'var(--text-normal)',
-                cursor: 'pointer', fontSize: '14px', fontWeight: selectedRetrieval === option.key ? 600 : 400, transition: 'all 0.15s ease'
-              }}
             >
-              <span style={{ marginRight: '8px', display: 'inline-flex' }}><UiIcon name="search" size={15} /></span>
-              {option.label}
-              <span style={{ float: 'right', fontSize: '12px', opacity: 0.7 }}>{option.count}</span>
+              <span className="hb-flomo-filter-ico"><UiIcon name="search" size={15} /></span>
+              <span className="hb-flomo-filter-label">{option.label}</span>
+              <span className="hb-flomo-filter-count">{option.count}</span>
             </button>
           ))}
         </div>

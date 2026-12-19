@@ -78,6 +78,12 @@ export class HomeView extends ItemView {
 	private searchInput: HTMLInputElement | null = null;
 	/** 快搜模式：文件名 / 大纲标题。两者分开搜索，都不搜正文内容（用户 2026-12-15 拍板） */
 	private searchMode: "file" | "heading" = "file";
+	/** 首页筛选：属性条件（如 评分 ≥ 5）与全屏态；跨重绘保持当前输入 */
+	private filterProp = "";
+	private filterOp: ">=" | "<=" | "=" | ">" | "<" | "contains" = ">=";
+	private filterValue = "";
+	private filterFull = false;
+	private filterEscHandler: ((ev: KeyboardEvent) => void) | null = null;
 	/** 一次渲染内只扫一遍库：今日行动与三插件泳道共用同一份结果 */
 	private daily: Promise<{ lane: HubTaskLane; items: TaskItem[]; hl: HighlightData }> | null = null;
 	/** 本周脉络：只读变动记录，与扫库无关，单独缓存 */
@@ -109,6 +115,10 @@ export class HomeView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		if (this.filterEscHandler) {
+			document.removeEventListener("keydown", this.filterEscHandler, true);
+			this.filterEscHandler = null;
+		}
 		this.contentEl.empty();
 	}
 
@@ -116,6 +126,7 @@ export class HomeView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("vc-home");
+		root.toggleClass("is-filter-full", this.filterFull);
 		// 探针识别钩子：布局自检按 [data-wb-view] 锁定宿主。
 		root.dataset.wbView = "home";
 		this.daily = null;
@@ -140,9 +151,10 @@ export class HomeView extends ItemView {
 		const main = grid.createDiv({ cls: "vc-home-col vc-home-col-main" });
 		const side = grid.createDiv({ cls: "vc-home-col vc-home-col-side" });
 
+		// 今日处理台放主列第一位：先处理最要紧的，再按需往下看晨报与趋势，减少每日开多个视图
+		this.renderActions(main);
 		this.renderMorning(main);
 		this.renderFlow(main); // 联动脉络：01 变动 → 02 摘录 → 03 体检，真实数字
-		this.renderActions(main);
 		this.renderLanes(main);
 		this.renderWeek(main);
 
@@ -676,6 +688,81 @@ export class HomeView extends ItemView {
 	}
 
 	// ——— B 启动条 ———
+	private hasPropertyFilter(): boolean {
+		return this.filterProp.trim().length > 0 && this.filterValue.trim().length > 0;
+	}
+
+	private opLabel(op: HomeView["filterOp"]): string {
+		switch (op) {
+			case ">=": return "≥";
+			case "<=": return "≤";
+			case ">": return ">";
+			case "<": return "<";
+			case "contains": return "包含";
+			default: return "=";
+		}
+	}
+
+	/** 读 frontmatter 属性值；「评分 / rating / score」互为别名兜底，用户写哪个都能命中。 */
+	private propValue(file: TFile, key: string): unknown {
+		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined;
+		if (!fm) return undefined;
+		if (Object.prototype.hasOwnProperty.call(fm, key)) return fm[key];
+		const low = key.toLowerCase();
+		const hit = Object.keys(fm).find((k) => k.toLowerCase() === low);
+		if (hit) return fm[hit];
+		if (/^(评分|rating|score)$/i.test(key)) {
+			for (const k of Object.keys(fm)) {
+				if (/^(评分|rating|score)$/i.test(k)) return fm[k];
+			}
+		}
+		return undefined;
+	}
+
+	private matchesPropertyFilter(file: TFile): boolean {
+		if (!this.hasPropertyFilter()) return true;
+		const raw = this.propValue(file, this.filterProp);
+		if (raw === undefined || raw === null) return false;
+		const target = this.filterValue.trim();
+		if (this.filterOp === "contains") {
+			const low = target.toLowerCase();
+			if (Array.isArray(raw)) return raw.some((v) => String(v).toLowerCase().includes(low));
+			return String(raw).toLowerCase().includes(low);
+		}
+		const scalar = Array.isArray(raw) ? raw[0] : raw;
+		const rn = Number(String(scalar).trim());
+		const tn = Number(target);
+		if (Number.isFinite(rn) && Number.isFinite(tn) && String(scalar).trim() !== "" && target !== "") {
+			switch (this.filterOp) {
+				case ">=": return rn >= tn;
+				case "<=": return rn <= tn;
+				case ">": return rn > tn;
+				case "<": return rn < tn;
+				default: return rn === tn;
+			}
+		}
+		return String(scalar).trim().toLowerCase() === target.toLowerCase();
+	}
+
+	/** 首页可选属性：按出现频次排序；若库里没有评分键，仍补一个「评分」入口（匹配时回退 rating/score）。 */
+	private collectFilterProps(files: TFile[]): string[] {
+		const counts = new Map<string, number>();
+		const skip = new Set(["position", "created", "updated", "aliases", "cssclasses"]);
+		for (const f of files) {
+			const fm = this.app.metadataCache.getFileCache(f)?.frontmatter as Record<string, unknown> | undefined;
+			if (!fm) continue;
+			for (const k of Object.keys(fm)) {
+				if (skip.has(k.toLowerCase())) continue;
+				counts.set(k, (counts.get(k) ?? 0) + 1);
+			}
+		}
+		const keys = [...counts.entries()]
+			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+			.map(([k]) => k);
+		if (!keys.some((k) => /^(评分|rating|score)$/i.test(k))) keys.splice(Math.min(1, keys.length), 0, "评分");
+		return keys.slice(0, 40);
+	}
+
 	private renderLaunchBar(root: HTMLElement, files: TFile[]): void {
 		const card = root.createDiv({ cls: "vc-home-searchcard" });
 		const box = card.createDiv({ cls: "vc-home-searchbox" });
@@ -728,20 +815,103 @@ export class HomeView extends ItemView {
 		input.placeholder = this.searchMode === "file" ? "搜索笔记名，回车打开第一条" : "搜索大纲标题，回车跳到第一条";
 		input.dataset.mode = this.searchMode;
 
+		// 全屏筛选：展开后只保留筛选卡并占满首页视图，Esc 退出。
+		const fullBtn = box.createEl("button", {
+			cls: "vc-home-searchfull",
+			attr: { type: "button", "aria-label": "展开或收起全屏筛选" },
+		});
+		const fullIco = fullBtn.createSpan({ cls: "vc-home-searchfull-ico" });
+		setIcon(fullIco, this.filterFull ? "minimize-2" : "maximize-2");
+		const fullTxt = fullBtn.createSpan({ cls: "vc-home-searchfull-txt", text: this.filterFull ? "退出全屏" : "全屏" });
+		const applyFull = (on: boolean): void => {
+			this.filterFull = on;
+			root.toggleClass("is-filter-full", on);
+			fullBtn.dataset.active = on ? "true" : "false";
+			fullBtn.setAttribute("aria-pressed", on ? "true" : "false");
+			fullTxt.setText(on ? "退出全屏" : "全屏");
+			fullIco.empty();
+			setIcon(fullIco, on ? "minimize-2" : "maximize-2");
+			paint();
+			if (!on) input.focus();
+		};
+		fullBtn.dataset.active = this.filterFull ? "true" : "false";
+		fullBtn.setAttribute("aria-pressed", this.filterFull ? "true" : "false");
+		fullBtn.addEventListener("click", () => applyFull(!this.filterFull));
+		if (!this.filterEscHandler) {
+			this.filterEscHandler = (ev: KeyboardEvent) => {
+				if (ev.key !== "Escape" || !this.filterFull) return;
+				ev.preventDefault();
+				this.contentEl.querySelector<HTMLButtonElement>(".vc-home-searchfull")?.click();
+			};
+			document.addEventListener("keydown", this.filterEscHandler, true);
+		}
+
+		// 属性筛选：与关键词 AND 组合；文件/大纲两种范围共用同一条件。
+		const filterBar = card.createDiv({ cls: "vc-home-filterbar" });
+		filterBar.createSpan({ cls: "vc-home-filter-label", text: "属性" });
+		const propSel = filterBar.createEl("select", {
+			cls: "vc-home-filter-select vc-home-filter-select--prop",
+			attr: { "aria-label": "按属性筛选" },
+		});
+		const noneOpt = propSel.createEl("option", { text: "不按属性" });
+		noneOpt.value = "";
+		for (const k of this.collectFilterProps(files)) {
+			const opt = propSel.createEl("option", { text: k });
+			opt.value = k;
+		}
+		propSel.value = this.filterProp;
+
+		const opSel = filterBar.createEl("select", {
+			cls: "vc-home-filter-select vc-home-filter-select--op",
+			attr: { "aria-label": "属性比较方式" },
+		});
+		const opDefs: Array<[HomeView["filterOp"], string]> = [
+			[">=", "≥ 大于等于"],
+			["<=", "≤ 小于等于"],
+			["=", "= 等于"],
+			[">", "> 大于"],
+			["<", "< 小于"],
+			["contains", "包含"],
+		];
+		for (const [value, label] of opDefs) {
+			const opt = opSel.createEl("option", { text: label });
+			opt.value = value;
+		}
+		opSel.value = this.filterOp;
+
+		const valInput = filterBar.createEl("input", {
+			cls: "vc-home-filter-value",
+			attr: { type: "text", placeholder: "属性值，如 5", "aria-label": "属性值" },
+		});
+		valInput.value = this.filterValue;
+		const clearBtn = filterBar.createEl("button", {
+			cls: "vc-home-filter-clear",
+			attr: { type: "button" },
+		});
+		clearBtn.setText("清空筛选");
+		clearBtn.title = "清空关键词与属性条件";
+
 		const results = card.createDiv({ cls: "vc-home-results is-empty" });
 		results.dataset.mode = this.searchMode;
 		this.searchResultsEl = results;
 
+		const syncFilterUi = (): void => {
+			propSel.value = this.filterProp;
+			opSel.value = this.filterOp;
+			valInput.value = this.filterValue;
+			valInput.disabled = !this.filterProp;
+			clearBtn.disabled = !this.hasPropertyFilter() && input.value.trim().length === 0;
+		};
 		const paint = (): void => {
 			this.query = input.value.trim();
 			results.dataset.mode = this.searchMode;
+			syncFilterUi();
 			this.paintResults(results, files);
 		};
 		input.addEventListener("input", paint);
 		input.addEventListener("keydown", (ev) => {
 			if (ev.key !== "Enter") return;
 			ev.preventDefault();
-			// 回车打开当前模式的第一条：文件名模式开文件，大纲模式跳 path#heading 锚点
 			if (this.searchMode === "file") {
 				const first = this.matchFiles(files)[0];
 				if (first) void this.openFile(first);
@@ -750,6 +920,29 @@ export class HomeView extends ItemView {
 			const h = this.matchHeadings(files, input.value.trim().toLowerCase())[0];
 			if (h) void this.app.workspace.openLinkText(`${h.path}#${h.heading}`, "", false);
 		});
+		propSel.addEventListener("change", () => {
+			this.filterProp = propSel.value;
+			if (!this.filterProp) this.filterValue = "";
+			paint();
+			if (this.filterProp) valInput.focus();
+		});
+		opSel.addEventListener("change", () => {
+			this.filterOp = opSel.value as HomeView["filterOp"];
+			paint();
+		});
+		valInput.addEventListener("input", () => {
+			this.filterValue = valInput.value;
+			paint();
+		});
+		clearBtn.addEventListener("click", () => {
+			input.value = "";
+			this.query = "";
+			this.filterProp = "";
+			this.filterValue = "";
+			this.filterOp = ">=";
+			paint();
+			input.focus();
+		});
 
 		const acts = card.createDiv({ cls: "vc-home-launchacts" });
 		this.actionButton(acts, "file-plus", "新建笔记", () => void this.newNote());
@@ -757,22 +950,44 @@ export class HomeView extends ItemView {
 		this.actionButton(acts, "inbox", "收件箱", () => this.openView("vault-changelog-capture-inbox"));
 		this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("workbench-changelog-advanced-search"));
 
-		this.paintResults(results, files);
+		paint();
+	}
+
+	private paintSummary(host: HTMLElement, total: number, unit: string, hasQuery: boolean, hasFilter: boolean): void {
+		const row = host.createDiv({ cls: "vc-home-searchsummary" });
+		row.createSpan({ cls: "vc-home-searchsummary-count", text: `命中 ${total} ${unit}` });
+		const parts: string[] = [];
+		if (hasQuery) parts.push(`关键词「${this.query}」`);
+		if (hasFilter) parts.push(`${this.filterProp} ${this.opLabel(this.filterOp)} ${this.filterValue}`);
+		if (parts.length) row.createSpan({ cls: "vc-home-searchsummary-cond", text: parts.join(" · ") });
+	}
+
+	private formatPropValue(file: TFile): string {
+		if (!this.filterProp) return "";
+		const v = this.propValue(file, this.filterProp);
+		if (v === undefined || v === null) return "";
+		return Array.isArray(v) ? v.map(String).join(" / ") : String(v);
 	}
 
 	private paintResults(host: HTMLElement, files: TFile[]): void {
 		host.empty();
 		const q = this.query.toLowerCase();
-		host.toggleClass("is-empty", q.length === 0);
-		if (!q) return;
+		const hasFilter = this.hasPropertyFilter();
+		host.toggleClass("is-empty", q.length === 0 && !hasFilter);
+		if (!q && !hasFilter) return;
+		const limit = this.filterFull ? 120 : 8;
 		// 两种范围分开：文件名模式只出文件、大纲模式只出标题，绝不混排、都不搜正文。
 		if (this.searchMode === "file") {
-			const list = this.matchFiles(files).slice(0, 8);
-			if (!list.length) {
-				host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的笔记名 · 可切到「大纲」试试" });
+			const all = this.matchFiles(files);
+			this.paintSummary(host, all.length, "篇笔记", q.length > 0, hasFilter);
+			if (!all.length) {
+				host.createDiv({
+					cls: "vc-home-searchnone",
+					text: hasFilter && !q ? "没有找到带这个属性条件的笔记 · 检查属性名或值试试" : "没有匹配的笔记名 · 可切到「大纲」试试",
+				});
 				return;
 			}
-			for (const f of list) {
+			for (const f of all.slice(0, limit)) {
 				const row = host.createDiv({ cls: "vc-home-searchrow" });
 				row.setAttribute("role", "button");
 				row.setAttribute("tabindex", "0");
@@ -780,6 +995,8 @@ export class HomeView extends ItemView {
 				setIcon(fi, "file-text");
 				row.createSpan({ cls: "vc-home-searchrow-name", text: f.basename });
 				row.createSpan({ cls: "vc-home-searchrow-path", text: parentLabel(f.path) });
+				const pv = this.formatPropValue(f);
+				if (pv) row.createSpan({ cls: "vc-home-searchrow-prop", text: pv });
 				row.addEventListener("click", () => void this.openFile(f));
 				row.addEventListener("keydown", (ev) => {
 					if (ev.key !== "Enter" && ev.key !== " ") return;
@@ -787,15 +1004,22 @@ export class HomeView extends ItemView {
 					void this.openFile(f);
 				});
 			}
+			if (all.length > limit) {
+				host.createDiv({ cls: "vc-home-searchmore", text: `还有 ${all.length - limit} 篇 · 点右上「全屏」看全部` });
+			}
 			return;
 		}
 		// 大纲模式：口径同高级搜索「标题」模式，匹配标题文本、显示所属文件、跳 path#heading 锚点
-		const heads = this.matchHeadings(files, q).slice(0, 8);
-		if (!heads.length) {
-			host.createDiv({ cls: "vc-home-searchnone", text: "没有匹配的大纲标题 · 可切到「文件名」试试" });
+		const headsAll = this.matchHeadings(files, q);
+		this.paintSummary(host, headsAll.length, "条大纲", q.length > 0, hasFilter);
+		if (!headsAll.length) {
+			host.createDiv({
+				cls: "vc-home-searchnone",
+				text: hasFilter && !q ? "属性条件内没有可展示的大纲标题" : "没有匹配的大纲标题 · 可切到「文件名」试试",
+			});
 			return;
 		}
-		for (const h of heads) {
+		for (const h of headsAll.slice(0, limit)) {
 			const row = host.createDiv({ cls: "vc-home-searchrow is-heading" });
 			row.setAttribute("role", "button");
 			row.setAttribute("tabindex", "0");
@@ -813,39 +1037,55 @@ export class HomeView extends ItemView {
 				jump();
 			});
 		}
+		if (headsAll.length > limit) {
+			host.createDiv({ cls: "vc-home-searchmore", text: `还有 ${headsAll.length - limit} 条 · 点右上「全屏」看全部` });
+		}
 	}
 
 	private matchFiles(files: TFile[]): TFile[] {
 		const q = this.query.toLowerCase();
-		if (!q) return [];
+		const hasFilter = this.hasPropertyFilter();
+		if (!q && !hasFilter) return [];
 		return files
-			.filter((f) => f.basename.toLowerCase().includes(q))
+			.filter((f) => {
+				if (q && !f.basename.toLowerCase().includes(q)) return false;
+				if (!this.matchesPropertyFilter(f)) return false;
+				return true;
+			})
 			.sort((a, b) => {
 				// 前缀命中的排前面，再按修改时间新→旧
-				const ap = a.basename.toLowerCase().startsWith(q) ? 0 : 1;
-				const bp = b.basename.toLowerCase().startsWith(q) ? 0 : 1;
-				return ap - bp || b.stat.mtime - a.stat.mtime;
+				if (q) {
+					const ap = a.basename.toLowerCase().startsWith(q) ? 0 : 1;
+					const bp = b.basename.toLowerCase().startsWith(q) ? 0 : 1;
+					if (ap !== bp) return ap - bp;
+				}
+				return b.stat.mtime - a.stat.mtime;
 			});
 	}
 
 	/**
 	 * 大纲标题搜索（A0-3c）：metadataCache 即时扫，零 IO。匹配标题文本（包含、大小写不敏感），
 	 * 前缀命中与浅层级优先。跳转走 `path#heading` 锚点，与高级搜索「标题」模式同一口径。
+	 * 属性筛选生效时先按属性收窄文件范围；关键词为空时列出这些文件里的标题。
 	 */
 	private matchHeadings(files: TFile[], q: string): Array<{ path: string; heading: string; level: number }> {
 		const out: Array<{ path: string; heading: string; level: number }> = [];
 		for (const f of files) {
+			if (!this.matchesPropertyFilter(f)) continue;
 			const cache = this.app.metadataCache.getFileCache(f);
 			for (const h of cache?.headings ?? []) {
 				const low = h.heading.toLowerCase();
-				if (!low.includes(q)) continue;
+				if (q && !low.includes(q)) continue;
 				out.push({ path: f.path, heading: h.heading, level: h.level });
 			}
 		}
 		return out.sort((a, b) => {
-			const ap = a.heading.toLowerCase().startsWith(q) ? 0 : 1;
-			const bp = b.heading.toLowerCase().startsWith(q) ? 0 : 1;
-			return ap - bp || a.level - b.level;
+			if (q) {
+				const ap = a.heading.toLowerCase().startsWith(q) ? 0 : 1;
+				const bp = b.heading.toLowerCase().startsWith(q) ? 0 : 1;
+				if (ap !== bp) return ap - bp;
+			}
+			return a.level - b.level || a.path.localeCompare(b.path);
 		});
 	}
 
@@ -955,11 +1195,11 @@ export class HomeView extends ItemView {
 		const card = root.createDiv({ cls: "vc-home-card vc-home-actions" });
 		const head = card.createDiv({ cls: "vc-home-cardhead" });
 		const ico = head.createSpan({ cls: "vc-home-cardico" });
-		setIcon(ico, "target");
-		head.createSpan({ cls: "vc-home-cardtitle", text: "今日行动" });
+		setIcon(ico, "zap");
+		head.createSpan({ cls: "vc-home-cardtitle", text: "今日处理台" });
 		const sum = head.createSpan({ cls: "vc-home-cardsub", text: "读取中…" });
 		const body = card.createDiv({ cls: "vc-home-actbody is-loading" });
-		body.createDiv({ cls: "vc-home-actload", text: "正在聚合待办、阅读与收件箱…" });
+		body.createDiv({ cls: "vc-home-actload", text: "正在聚合待办、阅读、复习与收件箱…" });
 		void this.fillActions(body, sum);
 	}
 
@@ -977,6 +1217,40 @@ export class HomeView extends ItemView {
 
 			body.empty();
 			body.removeClass("is-loading");
+
+			// 先给全局数字：不用逐个开视图，一眼知道今天哪里压着事；每块可点击直达对应处理页
+			const chips = body.createDiv({ cls: "vc-home-lanechips" });
+			const addChip = (label: string, value: number | string, tip: string, run: () => void): void => {
+				const chip = chips.createEl("button", {
+					cls: "vc-home-lanechip",
+					attr: { type: "button", title: tip, "aria-label": `${label} ${value} → ${tip}` },
+				});
+				chip.createSpan({ cls: "vc-home-lanechip-label", text: label });
+				chip.createSpan({ cls: "vc-home-lanechip-val", text: String(value) });
+				chip.addEventListener("click", run);
+			};
+			addChip("待办", lane.vault.todo, "未完成待办 → 打开任务中心", () => this.openView("vault-changelog-task-center"));
+			addChip("逾期阅读", lane.vault.overdueReading, "阅读逾期 → 打开书架", () => this.openView("vault-changelog-bookshelf"));
+			addChip("收件箱", lane.vault.inbox + lane.highlight.inbox, "待分流 → 打开收件箱", () => this.openView("vault-changelog-capture-inbox"));
+			addChip(
+				"到期复习",
+				lane.highlight.installed ? (lane.highlight.dueReview === null ? "—" : lane.highlight.dueReview) : "—",
+				"今天到期的高亮块 → 打开记忆森林复习",
+				() => this.runTarget({ id: "chip-review", kind: "review-due", title: "到期复习", detail: "", target: { command: "obsidian-highlight-blocks:memory-eco-open" } }),
+			);
+			addChip(
+				"未解问题",
+				lane.highlight.installed ? lane.highlight.openQuestions : "—",
+				"问题台未解决 → 打开大河田野",
+				() => this.runTarget({ id: "chip-question", kind: "question-open", title: "未解问题", detail: "", target: { command: "obsidian-highlight-blocks:field-manor-open" } }),
+			);
+			addChip(
+				"重复标题",
+				lane.outline.installed ? lane.outline.pending : "—",
+				"待处理重复标题 → 打开大纲看板",
+				() => this.openView("outline-board-view"),
+			);
+
 			if (!actions.length) {
 				sum.setText("今天没有阻塞项");
 				const ok = body.createDiv({ cls: "vc-home-actempty" });
@@ -986,12 +1260,12 @@ export class HomeView extends ItemView {
 				return;
 			}
 
-			sum.setText(`今天 ${actions.length} 件 · 最要紧的是「${actions[0].title}」`);
+			sum.setText(`还有 ${actions.length} 件要处理 · 最要紧的是「${actions[0].title}」`);
 			actions.forEach((a) => body.appendChild(this.actionRow(a, key)));
 		} catch (e) {
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "今日行动读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "今日处理台读取失败 · 点右上刷新重试" });
 			err.title = e instanceof Error ? e.message : String(e);
 			sum.setText("读取失败");
 		}

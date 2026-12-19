@@ -111,6 +111,9 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
   const [docMetas, setDocMetas] = useState<DocMeta[]>([])
   const [targets, setTargets] = useState<TargetDocMeta[]>([])
   const [activePath, setActivePath] = useState<string | null>(null)
+  // 跟踪当前打开的 C 区文档；手动选文档后暂停跟随，点「跟随当前」恢复
+  const [followActive, setFollowActive] = useState(true)
+  const followActiveRef = useRef(true)
   const [docs, setDocs] = useState<Record<string, OutlineDocData>>({})
   const docsRef = useRef<Record<string, OutlineDocData>>({})
   const loadPromisesRef = useRef<Map<string, Promise<OutlineDocData | null>>>(new Map())
@@ -218,10 +221,42 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
       }
     }).sort((a, b) => a.path.localeCompare(b.path))
     setDocMetas(metas)
+    const activeFile = app.workspace.getActiveFile()
+    const activeC = activeFile && activeFile.extension === 'md' && resolveZone(activeFile.path)?.zone === 'C'
+      ? activeFile.path
+      : null
     setActivePath((prev) => {
+      if (followActiveRef.current && activeC && metas.some((m) => m.path === activeC)) return activeC
       if (prev && metas.some((m) => m.path === prev)) return prev
       return metas.find((m) => m.headingCount > 0)?.path ?? metas[0]?.path ?? null
     })
+  }, [app])
+
+  const selectDoc = useCallback((path: string) => {
+    followActiveRef.current = false
+    setFollowActive(false)
+    setActivePath(path)
+  }, [])
+
+  const toggleFollow = useCallback(() => {
+    const next = !followActiveRef.current
+    followActiveRef.current = next
+    setFollowActive(next)
+    if (!next) return
+    const f = app.workspace.getActiveFile()
+    if (f && f.extension === 'md' && resolveZone(f.path)?.zone === 'C') setActivePath(f.path)
+  }, [app])
+
+  useEffect(() => {
+    const onChange = (): void => {
+      if (!followActiveRef.current) return
+      const f = app.workspace.getActiveFile()
+      if (!f || f.extension !== 'md') return
+      if (resolveZone(f.path)?.zone !== 'C') return
+      setActivePath((prev) => (prev === f.path ? prev : f.path))
+    }
+    const ev = app.workspace.on('active-leaf-change', onChange)
+    return () => { try { app.workspace.offref(ev) } catch { /* 视图销毁时监听已卸载 */ } }
   }, [app])
 
   const loadTargets = useCallback(async () => {
@@ -654,7 +689,7 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
                   type="button"
                   className="wb-wd-oc-doc"
                   data-active={m.path === activePath}
-                  onClick={() => setActivePath(m.path)}
+                  onClick={() => selectDoc(m.path)}
                   title={m.path}
                 >
                   <span className="wb-wd-oc-doc-title"><UiIcon name="file-text" size={14} /><span>{m.title}</span></span>
@@ -669,6 +704,37 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
         </aside>
 
         <main className="wb-wd-oc-main" aria-label="大纲列表">
+          <div className="wb-wd-oc-docbar">
+            <div className="wb-wd-oc-docbar-head">
+              <span className="wb-wd-oc-docbar-label"><UiIcon name="file-text" size={14} /><span>当前文档</span></span>
+              <button
+                type="button"
+                className="wb-wd-oc-follow"
+                data-active={followActive}
+                aria-pressed={followActive}
+                onClick={toggleFollow}
+                title="开启后跟随当前打开的 C 区文档；手动选择文档后自动暂停"
+              >
+                <UiIcon name="target" size={13} />
+                <span>{followActive ? '跟随中' : '跟随当前'}</span>
+              </button>
+            </div>
+            <select
+              className="wb-wd-oc-select wb-wd-oc-docselect"
+              value={activePath ?? ''}
+              onChange={(e) => { if (e.target.value) selectDoc(e.target.value) }}
+              aria-label="选择要收集的 C 文档"
+            >
+              {docMetas.length === 0 && <option value="">没有 C 区未完成笔记</option>}
+              {docMetas.length > 0 && !activePath && <option value="">选择一篇 C 文档…</option>}
+              {docMetas.map((m) => (
+                <option key={m.path} value={m.path}>
+                  {m.title}{m.headingCount > 0 ? ` · ${m.headingCount} 个标题` : ' · 无标题'}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="wb-wd-oc-filters">
             <div className="wb-wd-oc-searchrow">
               <div className="wb-wd-oc-search wb-wd-oc-search--wide">
@@ -682,24 +748,27 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
               </label>
             </div>
             <div className="wb-wd-oc-filterrow">
-              <span className="wb-wd-oc-filter-label">类型</span>
-              <div className="wb-wd-oc-lvchips" role="group" aria-label="标题层级筛选">
-                {LEVELS.map((L) => (
-                  <button
-                    key={L}
-                    type="button"
-                    className="wb-wd-oc-lvchip"
-                    data-active={levels.includes(L)}
-                    onClick={() => toggleLevel(L)}
-                    aria-pressed={levels.includes(L)}
-                  >H{L}</button>
-                ))}
+              <div className="wb-wd-oc-filtergroup">
+                <span className="wb-wd-oc-filter-label">层级</span>
+                <div className="wb-wd-oc-lvchips" role="group" aria-label="标题层级筛选">
+                  {LEVELS.map((L) => (
+                    <button
+                      key={L}
+                      type="button"
+                      className="wb-wd-oc-lvchip"
+                      data-active={levels.includes(L)}
+                      onClick={() => toggleLevel(L)}
+                      aria-pressed={levels.includes(L)}
+                    >H{L}</button>
+                  ))}
+                </div>
               </div>
-              <span className="wb-wd-oc-filter-sep" />
-              <span className="wb-wd-oc-filter-label">范围</span>
-              <div className="wb-wd-oc-seg" role="group" aria-label="收集范围">
-                <button type="button" data-active={rangeMode === 'subtree'} onClick={() => changeRangeMode('subtree')} title="包含该标题下所有子标题与正文">含子章节</button>
-                <button type="button" data-active={rangeMode === 'sectionOnly'} onClick={() => changeRangeMode('sectionOnly')} title="只取这一节正文，不含子标题">仅本节</button>
+              <div className="wb-wd-oc-filtergroup">
+                <span className="wb-wd-oc-filter-label">范围</span>
+                <div className="wb-wd-oc-seg" role="group" aria-label="收集范围">
+                  <button type="button" data-active={rangeMode === 'subtree'} onClick={() => changeRangeMode('subtree')} title="包含该标题下所有子标题与正文">含子章节</button>
+                  <button type="button" data-active={rangeMode === 'sectionOnly'} onClick={() => changeRangeMode('sectionOnly')} title="只取这一节正文，不含子标题">仅本节</button>
+                </div>
               </div>
               <span className="wb-wd-oc-filter-count">命中 {visible.length} 段 · 约 {fmtWordCount(filteredWords)} 字</span>
             </div>
@@ -720,7 +789,7 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
                 />
                 <span>全选当前结果</span>
               </label>
-              <span className="wb-wd-oc-selected-count">本组已选 {effectiveSelected.length} 段 · 约 {fmtWordCount(selectedWords)} 字</span>
+              <span className="wb-wd-oc-selected-count" data-active={effectiveSelected.length > 0}>本组已选 {effectiveSelected.length} 段 · 约 {fmtWordCount(selectedWords)} 字</span>
             </div>
             <div className="wb-wd-oc-listbar-actions">
               <button type="button" className="wb-wd-btn" onClick={openVisibleReader} disabled={!activeDoc || visible.length === 0}>
@@ -739,7 +808,7 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
               <div className="wb-wd-oc-empty"><UiIcon name="refresh-cw" size={18} /><span>正在读取大纲…</span></div>
             )}
             {!activeDoc && !loadingPath && (
-              <div className="wb-wd-oc-empty"><UiIcon name="file-text" size={18} /><span>从左侧选一篇 C 文档，按它的标题开始收集</span></div>
+              <div className="wb-wd-oc-empty"><UiIcon name="file-text" size={18} /><span>从上方「当前文档」或左侧选一篇 C 文档，按它的标题开始收集</span></div>
             )}
             {activeDoc && activeDoc.headings.length === 0 && (
               <div className="wb-wd-oc-empty"><UiIcon name="file-text" size={18} /><span>这篇文档没有标题，无法按大纲收集；可以先去原文补标题</span></div>

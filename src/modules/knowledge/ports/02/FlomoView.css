@@ -422,3 +422,99 @@ mark.hb-search-hit{
     font-size: var(--p02-hb-font-size-xl) !important;
   }
 }
+
+/* 侧栏筛选组（2026-12-19 产品化）：成组容器 + 线性图标 + 右侧计数，避免原生按钮堆叠 */
+.hb-flomo-filter-title {
+  margin: 0 0 var(--wb-sp-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.hb-flomo-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-1);
+  padding: 4px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+}
+
+.hb-flomo-filter-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-sp-2);
+  width: 100%;
+  min-height: 36px;
+  height: auto;
+  padding: 0 var(--wb-sp-3);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--wb-dur-fast), color var(--wb-dur-fast);
+}
+
+.hb-flomo-filter-btn:hover {
+  background: color-mix(in srgb, var(--wb-c-accent) 9%, transparent);
+  color: var(--wb-c-ink);
+}
+
+.hb-flomo-filter-btn[data-active="true"] {
+  background: color-mix(in srgb, var(--wb-c-accent) 16%, transparent);
+  box-shadow: inset 2px 0 0 var(--wb-c-accent);
+  color: var(--wb-c-ink);
+  font-weight: 600;
+}
+
+.hb-flomo-filter-btn:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+.hb-flomo-filter-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  color: var(--text-muted);
+}
+
+.hb-flomo-filter-btn[data-active="true"] .hb-flomo-filter-ico {
+  color: var(--wb-c-accent-deep);
+}
+
+.hb-flomo-filter-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-flomo-filter-count {
+  flex: 0 0 auto;
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: var(--wb-r-pill);
+  background: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.hb-flomo-filter-btn[data-active="true"] .hb-flomo-filter-count {
+  background: color-mix(in srgb, var(--wb-c-accent) 20%, transparent);
+  color: var(--wb-c-ink);
+}
