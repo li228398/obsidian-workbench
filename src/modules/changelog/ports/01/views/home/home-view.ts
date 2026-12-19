@@ -263,7 +263,7 @@ export class HomeView extends ItemView {
 					unit: "条 · 今日新增大纲",
 					live: "已启用 · 标题索引", on: true,
 					run: () => this.openView("outline-board-view"),
-					tip: "今天新建笔记里的大纲标题数 → 打开大纲看板",
+					tip: "今天收录的大纲条目数 → 打开大纲看板",
 					sub: {
 						text: "待修断链 " + d.brokenTotal + " 处",
 						run: () => this.openView("meaningless-link-view"),
