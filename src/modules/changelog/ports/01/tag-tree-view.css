@@ -350,10 +350,15 @@ body {
 	cursor: pointer; /* 点击标签名=聚焦筛选该标签 */
 	border-radius: var(--p01-vc-radius-xs);
 	padding: 0 2px;
-	/* 长标签名省略号截断（配合上面的 min-width:0 / flex:1 1 auto） */
+	/* 2026-12-19：标签名最多两行完整展示，特别长仍两行省略 */
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	text-overflow: clip;
+	white-space: normal;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
 }
 .vc-tag-name:hover {
 	text-decoration: underline;
@@ -436,8 +441,13 @@ body {
 	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	text-overflow: clip;
+	white-space: normal;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
 }
 .vc-tag-file-meta {
 	display: flex;

@@ -34,10 +34,12 @@ import {
     dupBadgeLabel,
     dupTier,
     findRenameSuspects,
+    stripHeadingMarks,
     type DupMarkEntry,
     type DupMarkTier,
     type RenameSuspect,
 } from "./duplicate-heading-mark-core";
+import { scanHeadings } from "./heading-count";
 import { headingTextWithoutBadges } from "./utils";
 import { swallow } from './swallow'
 import { markInline } from "./design/kit";
@@ -175,11 +177,12 @@ export class DuplicateHeadingMark {
      * 完成态就不会再重画 —— 表现为「双实线和 ×N 显示几秒后整片消失」。
      */
     private lastBuildHadHeadings = false;
-    /** 关闭过的横幅路径（会话内记住，避免每次输入重建） */
-    private dismissedBannerPaths = new Set<string>();
+    /** 关闭过的横幅路径 → 关闭时的重复签名（重复集合变了会重新提醒） */
+    private dismissedBannerPaths = new Map<string, string>();
     /** 索引版本轮询：索引在后台重建/就绪时主动派发刷新，不依赖用户碰一下编辑器 */
     private pollTimer: ReturnType<typeof setInterval> | null = null;
-    private lastPollVersion = -1;
+    /** 从 -2 起步：首轮轮询必定 refresh 一次，兜住「编辑器打开时索引还没就绪」的情况 */
+    private lastPollVersion = -2;
     private sawBuilding = false;
 
     constructor(plugin: any) {
@@ -228,6 +231,14 @@ export class DuplicateHeadingMark {
                   /* 编辑器可能正在销毁，忽略 */
                   swallow('duplicate-heading-mark:silent', e)
                 }
+                // 双保险：dispatch 若未触达 ViewPlugin（部分 Obsidian 版本的
+                // editor.cm 不是活动 EditorView 或叶子正被重建），直接同步一次横幅。
+                // 横幅只是 DOM 级刷新，幂等且只在索引版本变化时跑，开销可忽略。
+                try {
+                    this.syncBannerFor(cm);
+                } catch (e) {
+                  swallow('duplicate-heading-mark:silent', e)
+                }
             });
         } catch (e) {
           /* 遍历失败不影响主流程 */
@@ -250,6 +261,10 @@ export class DuplicateHeadingMark {
                     this.lastIndexVersion = self.plugin?.headingIndex?.getIndexVersion?.() ?? -1;
                     this.decorations = self.buildDecorations(view);
                     this.syncBanner(view);
+                }
+
+                syncBanner(view: EditorView): void {
+                    this.bannerEl = self.syncBannerFor(view);
                 }
 
                 update(update: ViewUpdate): void {
@@ -296,88 +311,97 @@ export class DuplicateHeadingMark {
                     this.bannerEl?.remove();
                     this.bannerEl = null;
                 }
-
-                /** 文档级快速提醒：输入 / 复制收录时，先看到当前文档有重复标题，再点进浏览器处理。 */
-                private syncBanner(view: EditorView): void {
-                    try {
-                        const marks = self.collectFor(view);
-                        const host =
-                            (view.dom as HTMLElement).closest(".markdown-source-view") ??
-                            view.dom.parentElement;
-                        if (!host) return;
-
-                        const existing = host.querySelector<HTMLElement>(":scope > .hd-doc-banner");
-                        const path = self.resolvePath(view);
-                        if (path && self.dismissedBannerPaths.has(path)) {
-                            existing?.remove();
-                            this.bannerEl = null;
-                            return;
-                        }
-                        if (marks.length === 0) {
-                            existing?.remove();
-                            this.bannerEl = null;
-                            return;
-                        }
-
-                        const sameFile = new Map<string, number>();
-                        const cross = new Set<string>();
-                        for (const mark of marks) {
-                            if (mark.sameFile >= 2) sameFile.set(mark.coreTitle, (sameFile.get(mark.coreTitle) ?? 0) + 1);
-                            else cross.add(mark.coreTitle);
-                        }
-
-                        const banner = existing ?? host.createEl("div", { cls: "hd-doc-banner" });
-                        if (!existing) host.prepend(banner);
-                        banner.empty();
-                        const row = banner.createDiv({ cls: "hd-doc-banner-row" });
-                        const icon = row.createSpan({ cls: "hd-doc-banner-ico" });
-                        setIcon(icon, "alert-triangle");
-                        const msg = row.createDiv({ cls: "hd-doc-banner-msg" });
-                        const parts: string[] = [];
-                        if (sameFile.size > 0) {
-                            const occurrences = [...sameFile.values()].reduce((sum, n) => sum + n, 0);
-                            parts.push(`本文档有 ${sameFile.size} 个重复标题，共 ${occurrences} 处`);
-                        }
-                        if (cross.size > 0) parts.push(`${cross.size} 个标题与其它笔记重复`);
-                        msg.textContent = parts.join("；");
-
-                        const actions = row.createDiv({ cls: "hd-doc-banner-actions" });
-                        const open = actions.createEl("button", { cls: "hd-doc-banner-btn", text: "查看" });
-                        open.addEventListener("click", () => {
-                            void self.plugin?.activateViewByType?.("heading-dup-browser");
-                        });
-                        const close = actions.createEl("button", {
-                            cls: "hd-doc-banner-btn hd-doc-banner-close",
-                            text: "关闭",
-                        });
-                        close.addEventListener("click", () => {
-                            if (path) self.dismissedBannerPaths.add(path);
-                            banner.remove();
-                            this.bannerEl = null;
-                        });
-
-                        this.bannerEl = banner;
-                    } catch (e) {
-                        swallow('duplicate-heading-mark:silent', e);
-                    }
-                }
             },
             { decorations: (v) => v.decorations }
         );
+    }
+
+    /**
+     * 文档内重复横幅的 DOM 同步（独立于 CM ViewPlugin，索引轮询也能直接调用）。
+     * 返回当前横幅元素；无重复 / 已关闭时返回 null。
+     */
+    syncBannerFor(view: EditorView): HTMLElement | null {
+        try {
+            const marks = this.collectFor(view);
+            const host =
+                (view.dom as HTMLElement).closest(".markdown-source-view") ??
+                view.dom.parentElement;
+            if (!host) return null;
+
+            const existing = host.querySelector<HTMLElement>(":scope > .hd-doc-banner");
+            const path = this.resolvePath(view);
+            if (marks.length === 0) {
+                existing?.remove();
+                return null;
+            }
+
+            const sameFile = new Map<string, number>();
+            const cross = new Set<string>();
+            for (const mark of marks) {
+                if (mark.sameFile >= 2) sameFile.set(mark.coreTitle, (sameFile.get(mark.coreTitle) ?? 0) + 1);
+                else cross.add(mark.coreTitle);
+            }
+            const sig = marks
+                .map((m) => `${m.coreTitle}:${m.total}:${m.sameFile}`)
+                .sort()
+                .join("|");
+            if (path && this.dismissedBannerPaths.get(path) === sig) {
+                existing?.remove();
+                return null;
+            }
+
+            const banner = existing ?? host.createEl("div", { cls: "hd-doc-banner" });
+            if (!existing) host.prepend(banner);
+            banner.empty();
+            const row = banner.createDiv({ cls: "hd-doc-banner-row" });
+            const icon = row.createSpan({ cls: "hd-doc-banner-ico" });
+            setIcon(icon, "alert-triangle");
+            const msg = row.createDiv({ cls: "hd-doc-banner-msg" });
+            const parts: string[] = [];
+            if (sameFile.size > 0) {
+                const occurrences = [...sameFile.values()].reduce((sum, n) => sum + n, 0);
+                parts.push(`本文档有 ${sameFile.size} 个重复标题，共 ${occurrences} 处`);
+            }
+            if (cross.size > 0) parts.push(`${cross.size} 个标题与其它笔记重复`);
+            msg.textContent = parts.join("；");
+
+            const actions = row.createDiv({ cls: "hd-doc-banner-actions" });
+            const open = actions.createEl("button", { cls: "hd-doc-banner-btn", text: "查看" });
+            open.addEventListener("click", () => {
+                void this.plugin?.activateViewByType?.("heading-dup-browser");
+            });
+            const close = actions.createEl("button", {
+                cls: "hd-doc-banner-btn hd-doc-banner-close",
+                text: "关闭",
+            });
+            close.addEventListener("click", () => {
+                if (path) this.dismissedBannerPaths.set(path, sig);
+                banner.remove();
+            });
+            return banner;
+        } catch (e) {
+            swallow('duplicate-heading-mark:silent', e);
+            return null;
+        }
     }
 
     /** 当前文档的重复标题标记（编辑器用：直接读 EditorView 的文档）。 */
     collectFor(view: EditorView): DupMarkEntry[] {
         const doc = view.state.doc;
         if (doc.length > MAX_DOC_CHARS) return [];
-        return this.collectFromLines(doc.toString().split("\n"));
+        return this.collectFromLines(doc.toString().split("\n"), this.resolvePath(view));
     }
 
     /**
      * 从文档行算标记（编辑器与阅读视图共用同一份计算）。
      * 所有索引能力都走 plugin.headingIndex / taskManager，读失败按"没有"处理。
+     *
+     * 2026-12-19：复制文章片段 / 外部导入多篇摘录时，索引往往还没保存刷新；
+     * 只信 index 会让新粘贴进当前文档的重复标题要等一轮索引才亮。
+     * 因此把「当前文档实时标题」与索引合并：索引里去掉本文件旧快照，再补入
+     * 当前文档实时出现次数 → 同一篇内重复、与库里其它笔记重复都能当场发现。
      */
-    collectFromLines(lines: string[]): DupMarkEntry[] {
+    collectFromLines(lines: string[], livePath?: string): DupMarkEntry[] {
         const idx = this.plugin?.headingIndex;
         const settings = this.plugin?.settings;
         if (!idx || !settings?.duplicateShowMarks) return [];
@@ -392,9 +416,29 @@ export class DuplicateHeadingMark {
           /* 任务清单没就绪就当没有已处理 */
           swallow('duplicate-heading-mark:silent', e)
         }
+        const liveCounts = new Map<string, number>();
+        if (livePath) {
+            try {
+                for (const h of scanHeadings(lines)) {
+                    const core = idx.computeCoreTitle(stripHeadingMarks(lines[h.line] ?? ""));
+                    if (core) liveCounts.set(core, (liveCounts.get(core) ?? 0) + 1);
+                }
+            } catch {
+                /* 实时计数失败时退回纯索引口径 */
+            }
+        }
         return collectDupMarks(lines, {
             coreTitleOf: (text: string) => idx.computeCoreTitle(text),
-            totalOf: (core: string) => idx.getExactDuplicates(core).length,
+            totalOf: (core: string) => {
+                try {
+                    const infos: Array<{ filePath?: string }> = idx.getExactDuplicates(core) ?? [];
+                    if (!livePath) return infos.length;
+                    const idxSameFile = infos.filter((x) => x?.filePath === livePath).length;
+                    return infos.length - idxSameFile + (liveCounts.get(core) ?? 0);
+                } catch {
+                    return liveCounts.get(core) ?? 0;
+                }
+            },
             ignoredOf: (core: string) => idx.isIgnored(core),
             handled,
             maxLevel: settings.duplicateMarkMaxLevel,

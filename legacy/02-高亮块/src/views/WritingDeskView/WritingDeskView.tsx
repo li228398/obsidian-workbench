@@ -1179,7 +1179,7 @@ export function injectWritingDeskStyles() {
 .writing-desk-view-container .wd-back:hover{background:var(--interactive-accent);color:var(--text-on-accent)}
 .writing-desk-view-container .wd-nav-arrow:hover:not(:disabled){background:var(--interactive-accent);color:var(--text-on-accent)}
 .writing-desk-view-container .wd-nav-arrow:disabled{opacity:.3;cursor:default}
-.writing-desk-view-container .wd-detail-title{flex:1;min-width:0;font-weight:600;color:var(--text-normal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.writing-desk-view-container .wd-detail-title{flex:1;min-width:0;font-weight:600;color:var(--text-normal);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;overflow-wrap:anywhere}
 .writing-desk-view-container .wd-detail-body{display:flex;flex-direction:column;gap:12px;padding-top:4px;flex:1;min-height:0;overflow-y:auto}
 .writing-desk-view-container .wd-doc-summary{display:flex;gap:18px;font-size:13px;color:var(--text-muted);flex-wrap:wrap}
 .writing-desk-view-container .wd-doc-summary b{color:var(--text-normal);font-weight:700;margin-left:3px}
@@ -1293,7 +1293,7 @@ export function injectWritingDeskStyles() {
 .writing-desk-view-container .wd-ref-item--inserted{box-shadow:inset 3px 0 0 var(--color-green)}
 .writing-desk-view-container .wd-inserted-badge{color:var(--color-green);background:var(--background-modifier-hover)}
 .writing-desk-view-container .wd-outline{display:flex;flex-direction:column;gap:1px;max-height:200px;overflow-y:auto;padding:4px 2px;background:var(--background-secondary);border-radius:8px;border:1px solid var(--background-modifier-border);margin-bottom:6px}
-.writing-desk-view-container .wd-outline-item{padding:3px 8px;border-radius:5px;font-size:11px;color:var(--text-muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.writing-desk-view-container .wd-outline-item{padding:3px 8px;border-radius:5px;font-size:11px;color:var(--text-muted);cursor:pointer;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45;overflow-wrap:anywhere}
 .writing-desk-view-container .wd-outline-item:hover{background:var(--background-modifier-hover);color:var(--text-normal)}
 .writing-desk-view-container .wd-outline-item.lv1{font-weight:700;color:var(--text-normal);padding-left:8px}
 .writing-desk-view-container .wd-outline-item.lv2{padding-left:20px}

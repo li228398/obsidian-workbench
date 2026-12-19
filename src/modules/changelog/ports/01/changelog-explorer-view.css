@@ -1187,7 +1187,19 @@ body {
 .vc-cal-cell.sel::after {
 	
 }
-/* 按月全仓库视图下无变动节点较多，进一步降饱和以突出真正的变动项 */
+/* 按月全仓库视图下无变动节点较多，进一步降饱和以突出真正的变动项：
+   2026-12-19 用户反馈「灰+透明降低存在感」只剩亮灰字，补整行透明度与去饱和，
+   悬停时略微恢复便于查看/展开。 */
+.vc-tree-row.vc-tree-muted {
+	opacity: 0.56;
+	filter: saturate(0.35);
+	transition: opacity 140ms ease, filter 140ms ease;
+}
+.vc-tree-row.vc-tree-muted:hover,
+.vc-tree-row.vc-tree-muted:focus-within {
+	opacity: 0.86;
+	filter: saturate(0.6);
+}
 .vc-tree-row.vc-tree-muted .vc-tree-name,
 .vc-tree-row.vc-tree-muted .vc-tree-folder-name {
 	color: var(--text-muted);

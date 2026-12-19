@@ -636,7 +636,19 @@ export function buildDailyLog(
 		return wrap;
 	}
 
-	const fmtWords = (n: number): string => (n > 0 ? "+" : "") + fmtCount(n);
+	// 2026-12-19 日期条口径：第一行「日期 · 篇数」，第二行「+增加字数 / -减少字数」。
+	// 多个文件有增有减时净字数会互相抵消，不能代表当天工作体量；
+	// 净字数只保留在单文件叶子上，文件夹与日期条都只看毛增/毛减。
+	const dayDeltaOf = (day: string): { plus: number; minus: number } => {
+		let plus = 0;
+		let minus = 0;
+		for (const c of byDay.get(day) ?? []) {
+			const nw = c.netWords ?? 0;
+			if (nw > 0) plus += nw;
+			else if (nw < 0) minus += -nw;
+		}
+		return { plus, minus };
+	};
 
 	// 浮顶条：始终吸顶在列表顶部，展示当前滚到的日期，点击折叠/展开当前日期。
 	// 取代原先每个日期标题各自 sticky 的方案，避免多 sticky 互相覆盖、与文档条视觉/交互重叠。
@@ -645,10 +657,22 @@ export function buildDailyLog(
 	const fChevron = document.createElement("span");
 	fChevron.className = "vc-day-chevron";
 	fChevron.textContent = "▾";
+	const fMain = document.createElement("div");
+	fMain.className = "vc-day-main";
 	const fLabel = document.createElement("span");
 	fLabel.className = "vc-day-label";
+	const fDeltas = document.createElement("span");
+	fDeltas.className = "vc-day-deltas";
+	const fPlus = document.createElement("span");
+	fPlus.className = "vc-wd-plus";
+	const fMinus = document.createElement("span");
+	fMinus.className = "vc-wd-minus";
+	fDeltas.appendChild(fPlus);
+	fDeltas.appendChild(fMinus);
+	fMain.appendChild(fLabel);
+	fMain.appendChild(fDeltas);
 	floatHeader.appendChild(fChevron);
-	floatHeader.appendChild(fLabel);
+	floatHeader.appendChild(fMain);
 	// 仅看大改动：切换后隐藏小改动行（本地 DOM 过滤，无需外部状态）
 	const fFilter = document.createElement("span");
 	fFilter.className = "vc-day-filter";
@@ -692,16 +716,13 @@ export function buildDailyLog(
 		floatHeader.classList.remove("vc-hidden");
 		const day = cur.dataset.day!;
 		const cnt = cur.dataset.count ?? "0";
-		const wRaw = cur.dataset.words;
-		const wNum = wRaw === undefined || wRaw === "" ? undefined : Number(wRaw);
+		const plus = Number(cur.dataset.plus ?? "0");
+		const minus = Number(cur.dataset.minus ?? "0");
 		currentDay = day;
-		fLabel.textContent =
-			`${day.slice(5)}（共${cnt}` +
-			(wNum !== undefined ? ` · 净${fmtWords(wNum)}字` : "") +
-			"）";
+		fLabel.textContent = `${day.slice(5)} · ${cnt} 篇`;
+		fPlus.textContent = `+${fmtCount(Number.isFinite(plus) ? plus : 0)}字`;
+		fMinus.textContent = `-${fmtCount(Number.isFinite(minus) ? minus : 0)}字`;
 		floatHeader.classList.toggle("vc-collapsed", !isExpanded(day));
-		floatHeader.classList.toggle("vc-day-plus", wNum !== undefined && wNum >= 0);
-		floatHeader.classList.toggle("vc-day-minus", wNum !== undefined && wNum < 0);
 	};
 
 	for (const day of days) {
@@ -710,30 +731,37 @@ export function buildDailyLog(
 			// 热点文档置顶展示（稳定排序：保持其余顺序）
 			agg.sort((x, y) => Number(hotPaths.has(y.path)) - Number(hotPaths && hotPaths.has(x.path)));
 		}
+		const delta = dayDeltaOf(day);
 		const group = document.createElement("div");
 		group.className = "vc-day-group";
 		group.dataset.day = day;
 		group.dataset.count = String(agg.length);
-		const words0 = netWordsByDay?.get(day);
-		if (words0 !== undefined) group.dataset.words = String(words0);
+		group.dataset.plus = String(delta.plus);
+		group.dataset.minus = String(delta.minus);
 		const title = document.createElement("div");
 		title.className = "vc-day-title" + (isExpanded(day) ? "" : " vc-collapsed");
 		const chevron = document.createElement("span");
 		chevron.className = "vc-day-chevron";
 		chevron.textContent = "▾"; // ▾
 		title.appendChild(chevron);
+		const dayMain = document.createElement("div");
+		dayMain.className = "vc-day-main";
 		const label = document.createElement("span");
 		label.className = "vc-day-label";
-		const words = netWordsByDay?.get(day);
-		label.textContent =
-			`${day.slice(5)}（共${agg.length}` +
-			(words !== undefined ? ` · 净${fmtWords(words)}字` : "") +
-			"）";
-		title.appendChild(label);
-		if (words !== undefined)
-			title.classList.add(words >= 0 ? "vc-day-plus" : "vc-day-minus");
-		if (words !== undefined)
-			group.classList.add(words >= 0 ? "vc-day-plus" : "vc-day-minus");
+		label.textContent = `${day.slice(5)} · ${agg.length} 篇`;
+		const deltas = document.createElement("span");
+		deltas.className = "vc-day-deltas";
+		const dPlus = document.createElement("span");
+		dPlus.className = "vc-wd-plus";
+		dPlus.textContent = `+${fmtCount(delta.plus)}字`;
+		const dMinus = document.createElement("span");
+		dMinus.className = "vc-wd-minus";
+		dMinus.textContent = `-${fmtCount(delta.minus)}字`;
+		deltas.appendChild(dPlus);
+		deltas.appendChild(dMinus);
+		dayMain.appendChild(label);
+		dayMain.appendChild(deltas);
+		title.appendChild(dayMain);
 		title.addEventListener("click", () => onToggleDay(day));
 		group.appendChild(title);
 		if (isExpanded(day)) {
@@ -744,92 +772,97 @@ export function buildDailyLog(
 				const li = document.createElement("li");
 				// 状态类驱动左侧颜色条：绿=新增 / 黄=变动 / 红=删除
 				li.className =
-					"vc-file-row fl-row fl-row--md is-" +
+					"vc-file-row vc-tree-file-row fl-row fl-row--md is-" +
 					c.status +
 					(major ? " vc-major" : " vc-minor");
-				// 上下排布：标题行（状态图标 + 名称）在上，统计数字在下
+				// 2026-12-19：与变动浏览器文件叶子同构 —— 名称行（状态点 + 版本号 + 名称，最多两行）
+				// + 信息行（状态胶囊 + 变动日期 + 净变动字数），路径与增删行数放次信息行。
 				const head = document.createElement("div");
-				head.className = "vc-file-head";
-			const sym = document.createElement("span");
-			sym.textContent = statusSymbol(c.status);
-			sym.className = "vc-file-status";
-			sym.style.color = statusColor(c.status);
-			// 文件名优先：窄屏（移动端）只显示「文档名」，文件夹路径弱化到统计行；title 仍是完整路径
-			const slash = c.path.lastIndexOf("/");
-			const p = document.createElement("span");
+				head.className = "vc-tree-file-head";
+				const sym = document.createElement("span");
+				sym.textContent = statusSymbol(c.status);
+				sym.className = "vc-tree-dot vc-file-status";
+				sym.style.color = statusColor(c.status);
+				head.appendChild(sym);
+				if (c.versionNo !== undefined) {
+					const vp = document.createElement("span");
+					vp.className = "vc-tree-ver vc-tree-ver-head";
+					vp.textContent = "V" + c.versionNo;
+					vp.title = c.ref ? `版本号 V${c.versionNo}（ref：${c.ref}）` : `版本号 V${c.versionNo}`;
+					head.appendChild(vp);
+				}
+				const slash = c.path.lastIndexOf("/");
+				const p = document.createElement("span");
 				p.textContent = slash >= 0 ? c.path.slice(slash + 1) : c.path;
-				p.className = "vc-file-name";
-				p.title = c.path; // 单行省略后，悬停看完整路径
-			head.appendChild(sym);
-			head.appendChild(p);
-			// 右侧徽标竖排（版本号在上、状态胶囊在下），窄屏不再横向挤占文件名
-			const badges = document.createElement("span");
-			badges.className = "vc-file-badges";
-			head.appendChild(badges);
-			// 版本号 Vn（第几次改动）：仅在后端提供 versionNo 时显示，弱化为辅助徽标
-			if (c.versionNo !== undefined) {
-				const vp = document.createElement("span");
-				vp.className = "vc-ver-pill";
-				vp.textContent = "V" + c.versionNo;
-				vp.title = c.ref ? `版本号 V${c.versionNo}（ref：${c.ref}）` : `版本号 V${c.versionNo}`;
-				badges.appendChild(vp);
-			}
-			// 未提交的工作区改动（ref=WORKING）加「未提交」徽标，区别于已提交历史
-			if (c.ref === "WORKING") {
-				const wb = document.createElement("span");
-				wb.className = "vc-wd-working-pill";
-				wb.textContent = "未提交";
-				badges.appendChild(wb);
-			}
-		// 统一状态胶囊：新增 / 删除 / 重命名（文件级）· 润色 / 大改（内容级）
-		const cap = changeCapsule(c);
-		const tp = document.createElement("span");
-		tp.className = "vc-type-pill " + cap.cls;
-		tp.textContent = cap.label;
-		badges.appendChild(tp);
-		// 当天该文件若还发生过重命名（已并入本行），补一枚极小的「⇄ 改名」标记
-		if (c.renamed && cap.cls !== "is-rename") {
-			const rg = document.createElement("span");
-			rg.className = "vc-rename-glyph";
-			rg.textContent = "⇄";
-			rg.title = "当天该文件还发生过重命名 / 移动";
-			badges.appendChild(rg);
-		}
-		const lines = document.createElement("span");
-			lines.className = "vc-file-lines";
-			// 弱化的文件夹前缀：主名只显示文件名，路径放这里兜底（无路径的单文件不显示）
-			if (slash >= 0) {
-				const fd = document.createElement("span");
-				fd.className = "vc-file-folder";
-				fd.textContent = c.path.slice(0, slash + 1);
-				lines.appendChild(fd);
-			}
-			const nw = c.netWords;
-			if (c.status === "deleted") {
-				lines.textContent = "（已删除）";
-			} else if (c.status === "renamed") {
-				// 重命名是路径迁移，不是字数增减 → 不显示行/字数差
-				lines.textContent = "（重命名）";
-			} else {
-			// + 增加（绿）/ - 减少（红）分别着色；净变化保留原色
-			// 注意：增/减按"行"计，净按"字"计，单位不同，避免与净字数混淆
-			const plus = document.createElement("span");
-			plus.className = "vc-wd-plus";
-			plus.textContent = ` +${c.addedLines}行`;
-			const minus = document.createElement("span");
-			minus.className = "vc-wd-minus";
-			minus.textContent = ` -${c.removedLines}行`;
-			lines.appendChild(plus);
-			lines.appendChild(minus);
-			if (nw !== undefined && nw !== 0) {
-				const netSpan = document.createElement("span");
-				netSpan.className =
-					"vc-wd-" + (nw > 0 ? "plus" : "minus");
-				netSpan.textContent = ` 净${fmtWords(nw)}字`;
-				lines.appendChild(netSpan);
-			}
-			}
+				p.className = "vc-tree-name vc-file-name";
+				p.title = c.path;
+				head.appendChild(p);
+
+				const stats = document.createElement("div");
+				stats.className = "vc-tree-stats";
+				const badges = document.createElement("span");
+				badges.className = "vc-tree-badges vc-tree-badges-inline";
+				// 统一状态胶囊：新增 / 删除 / 重命名（文件级）· 润色 / 大改（内容级）
+				const cap = changeCapsule(c);
+				const tp = document.createElement("span");
+				tp.className = "vc-type-pill " + cap.cls;
+				tp.textContent = cap.label;
+				badges.appendChild(tp);
+				// 当天该文件若还发生过重命名（已并入本行），补一枚极小的「⇄ 改名」标记
+				if (c.renamed && cap.cls !== "is-rename") {
+					const rg = document.createElement("span");
+					rg.className = "vc-rename-glyph";
+					rg.textContent = "⇄";
+					rg.title = "当天该文件还发生过重命名 / 移动";
+					badges.appendChild(rg);
+				}
+				if (c.ref === "WORKING") {
+					const wb = document.createElement("span");
+					wb.className = "vc-tree-working-pill";
+					wb.textContent = "未提交";
+					badges.appendChild(wb);
+				}
+				stats.appendChild(badges);
+				const chg = document.createElement("span");
+				chg.className = "vc-tree-chgdate";
+				chg.textContent = day.slice(5);
+				chg.title = `变动日期 ${day}`;
+				stats.appendChild(chg);
+				const nw = c.netWords ?? 0;
+				const netEl = document.createElement("span");
+				netEl.className = "vc-tree-net";
+				netEl.createSpan({ cls: "vc-tree-meta-k", text: "净 " });
+				netEl.createSpan({
+					cls: "wb-num " + (nw > 0 ? "vc-wd-plus" : nw < 0 ? "vc-wd-minus" : ""),
+					text: (nw > 0 ? "+" : nw < 0 ? "-" : "") + fmtCount(Math.abs(nw)),
+				});
+				netEl.createSpan({ cls: "vc-tree-meta-k", text: "字" });
+				stats.appendChild(netEl);
+
+				const lines = document.createElement("span");
+				lines.className = "vc-file-lines";
+				if (slash >= 0) {
+					const fd = document.createElement("span");
+					fd.className = "vc-file-folder";
+					fd.textContent = c.path.slice(0, slash + 1);
+					lines.appendChild(fd);
+				}
+				if (c.status === "deleted") {
+					lines.appendChild(document.createTextNode("（已删除）"));
+				} else if (c.status === "renamed") {
+					lines.appendChild(document.createTextNode("（重命名）"));
+				} else {
+					const plus = document.createElement("span");
+					plus.className = "vc-wd-plus";
+					plus.textContent = ` +${c.addedLines}行`;
+					const minus = document.createElement("span");
+					minus.className = "vc-wd-minus";
+					minus.textContent = ` -${c.removedLines}行`;
+					lines.appendChild(plus);
+					lines.appendChild(minus);
+				}
 				li.appendChild(head);
+				li.appendChild(stats);
 				li.appendChild(lines);
 				li.addEventListener("click", () => onFileClick(c.path, c.ref));
 				list.appendChild(li);
@@ -843,19 +876,10 @@ export function buildDailyLog(
 	if (groupEls.length) {
 		const g = groupEls[0];
 		currentDay = g.dataset.day!;
-		fLabel.textContent =
-			`${currentDay.slice(5)}（共${g.dataset.count}` +
-			(g.dataset.words !== undefined && g.dataset.words !== ""
-				? ` · 净${fmtWords(Number(g.dataset.words))}字`
-				: "") +
-			"）";
+		fLabel.textContent = `${currentDay.slice(5)} · ${g.dataset.count ?? "0"} 篇`;
+		fPlus.textContent = `+${fmtCount(Number(g.dataset.plus ?? "0"))}字`;
+		fMinus.textContent = `-${fmtCount(Number(g.dataset.minus ?? "0"))}字`;
 		floatHeader.classList.toggle("vc-collapsed", !isExpanded(currentDay));
-		const w0 =
-			g.dataset.words !== undefined && g.dataset.words !== ""
-				? Number(g.dataset.words)
-				: undefined;
-		floatHeader.classList.toggle("vc-day-plus", w0 !== undefined && w0 >= 0);
-		floatHeader.classList.toggle("vc-day-minus", w0 !== undefined && w0 < 0);
 	}
 	wrap.addEventListener("scroll", updateFloat, { passive: true });
 	// 渲染后立即校正一次：列表停在顶部时浮顶条会与首个日期分组标题重复，需隐藏浮顶条

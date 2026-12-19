@@ -616,8 +616,13 @@ body.theme-dark .wb-view__head::before {
 .wb-cs__dir-name {
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   font-size: var(--wb-fs-12);
   font-weight: 600;
   color: var(--wb-c-ink-2);
@@ -662,10 +667,14 @@ body.theme-dark .wb-view__head::before {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--wb-fs-12);
+  text-overflow: clip;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   line-height: var(--wb-lh-ui);
+  overflow-wrap: anywhere;
+  font-size: var(--wb-fs-12);
 }
 
 .wb-cs__file-row-dot {
@@ -754,12 +763,21 @@ body.theme-dark .wb-view__head::before {
   font-weight: 600;
   color: var(--wb-c-ink);
   overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .wb-cs__file-dir {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   font-size: var(--wb-fs-12);
   color: var(--wb-c-ink-3);
 }

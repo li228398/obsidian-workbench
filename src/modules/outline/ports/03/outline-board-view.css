@@ -589,7 +589,8 @@ body.is-mobile .hdd-section-title {
 .hdd-board-list{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
 /* 批：.hdd-board-list-item 多波定义已并入末波 */
 .hdd-board-list-item:hover{background:var(--p03-background-modifier-hover)}
-.hdd-board-list-title{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--p03-text-normal)}
+/* 2026-12-19：列表里的文档 / 大纲名称尽量两行完整展示，特别长才两行省略 */
+.hdd-board-list-title{flex:1 1 auto;min-width:0;overflow:hidden;white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.45;overflow-wrap:anywhere;color:var(--p03-text-normal)}
 .hdd-board-list-file{flex:0 0 auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--p03-text-faint);font-size: var(--p03-ds-fs-meta)}
 .hdd-board-preview{margin:2px 0 4px 26px;padding:6px 8px;border-left:2px solid var(--p03-hd-blue);background:var(--p03-background-primary);border-radius:0 4px 4px 0;font-size:var(--p03-ds-fs-meta);line-height:1.6;color:var(--p03-text-muted);white-space:pre-wrap;max-height:220px;overflow:auto}
 .hdd-board-preview-text{white-space:pre-wrap}
@@ -835,6 +836,18 @@ body.theme-dark .hdd-hc {
 .hdd-hc-empty-line.is-dim,
 .hdd-hc-warn-line.is-dim {
     color: var(--p03-hc-dim);
+}
+/* 2026-12-19：体检中心队列里的文档/大纲标题同样最多两行，长名不早退 */
+.hdd-hc-row-title {
+    min-width: 0;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: clip;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
 /* Obsidian 的 button 写死 height: var(--input-height)，这里只放大点击区，不改主题配色 */
 .hdd-hc-run.mod-cta,
