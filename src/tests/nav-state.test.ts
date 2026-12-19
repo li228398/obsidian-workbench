@@ -9,15 +9,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  NAV_MODAL_FAVS_MAX,
   NAV_PINS_MAX,
   NAV_RECENT_MAX,
   datelineText,
+  functionModalOf,
   navHitOf,
+  normalizeModalFavIds,
   normalizeViewIds,
   pushRecent,
+  searchFunctionModal,
   searchNav,
+  toggleModalFav,
   togglePin,
 } from "../core/views/nav-state.ts";
+import { FUNCTION_CATALOG } from "../core/views/function-menu-catalog.ts";
 import { NAV } from "../core/views/nav.ts";
 
 const firstId = NAV[0]!.groups[0]!.views[0]!.id;
@@ -82,4 +88,27 @@ test("datelineText：日报日期栏格式稳定（YYYY.MM.DD 星期X · 共 N �
   assert.equal(datelineText(52, fixed), "2026.12.14 星期一 · 共 52 条");
   const d2 = new Date(2026, 0, 3, 9, 0, 0); // 星期六
   assert.equal(datelineText(29, d2), "2026.01.03 星期六 · 共 29 条");
+});
+
+test("模态页面：搜索、收藏规范化与满额护栏", () => {
+  const hits = searchFunctionModal("随机漫游");
+  assert.ok(hits.some((e) => e.id === "random-note"));
+  assert.equal(searchFunctionModal("   ").length, 0);
+
+  const first = FUNCTION_CATALOG[0]!.id;
+  assert.deepEqual(normalizeModalFavIds(["bad-id", first, first, 42]), [first]);
+
+  const add = toggleModalFav([], first);
+  assert.deepEqual(add, { list: [first], fav: true });
+  assert.deepEqual(toggleModalFav(add.list, first), { list: [], fav: false });
+
+  const full = FUNCTION_CATALOG.slice(0, NAV_MODAL_FAVS_MAX).map((e) => e.id);
+  const extra = FUNCTION_CATALOG[NAV_MODAL_FAVS_MAX]?.id;
+  if (extra) {
+    const overflow = toggleModalFav(full, extra);
+    assert.equal(overflow.fav, false);
+    assert.deepEqual(overflow.list, full);
+  }
+  assert.equal(functionModalOf(first)?.id, first);
+  assert.equal(functionModalOf("bad-id"), null);
 });

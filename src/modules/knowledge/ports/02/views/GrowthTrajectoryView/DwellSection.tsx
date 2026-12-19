@@ -18,7 +18,7 @@ const VIEW_META: Record<string, { label: string; icon: string; color: string }> 
   'highlight-blocks-sidebar-view': { label: '侧边栏', icon: 'layers', color: '#A05B22' },
   'memory-eco-view': { label: '记忆森林', icon: 'tree-pine', color: '#8F7A5C' },
   'field-manor-view': { label: '大河田野', icon: 'waves', color: '#B96A31' },
-  'writing-desk-view': { label: '写作台', icon: 'file-pen', color: '#C9783C' },
+  'writing-desk-view': { label: '写作与整理台', icon: 'file-pen', color: '#C9783C' },
   'memoria-view': { label: '回忆之境', icon: 'moon', color: '#9B8B72' },
   'flomo-view': { label: '闪念', icon: 'lightbulb', color: '#B8946A' },
   'reference-manager-view': { label: '引用管理', icon: 'paperclip', color: '#7C6A57' },

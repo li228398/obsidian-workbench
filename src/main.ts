@@ -649,8 +649,15 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.addCommand({
       id: "workbench-view-nav",
-      name: "视图导航（三模块 / 分组 / 全部视图）",
+      name: "视图导航（三模块 / 分组 / 模态页面）",
       callback: () => this.openViewNav(),
+    });
+
+    // 更好的仓库：随机漫游（笔记）——旧 01 的 roam-random-note 合并后缺失，补一条统一入口给命令面板与 ribbon。
+    this.addCommand({
+      id: "workbench-random-note",
+      name: "随机漫游（笔记）：打开一篇随机笔记",
+      callback: () => void this.openRandomNote(),
     });
 
     // 日志面板（B2 三合一后的唯一入口）：级别 + 日期范围 + 复制，数据落在 cache/logs/runtime.json
@@ -674,6 +681,18 @@ export default class WorkbenchPlugin extends Plugin {
     // 命令面板/功能菜单/侧栏三处同源，不再依赖用户记住命令名。
     const menuRibbon = this.addRibbonIcon("layout-grid", "工作台：功能菜单（全部视图与入口）", () => this.openFunctionMenu());
     menuRibbon.classList.add("wb-ribbon-menu");
+
+    // 2026-12-19：重要命令上左侧 ribbon，常用入口不必再翻命令面板。
+    const navRibbon = this.addRibbonIcon("compass", "工作台：视图导航（视图 / 模态页面 / 收藏）", () => this.openViewNav());
+    navRibbon.classList.add("wb-ribbon-nav");
+    const streamRibbon = this.addRibbonIcon("waves", "高亮块：溪流与地层（随机漫游 / 时间沉积）", () => {
+      this.runCommandById("highlight-blocks-open-stream-strata");
+    });
+    streamRibbon.classList.add("wb-ribbon-stream");
+    const roamRibbon = this.addRibbonIcon("shuffle", "更好的仓库：随机漫游（笔记）", () => void this.openRandomNote());
+    roamRibbon.classList.add("wb-ribbon-roam");
+    const reverseRibbon = this.addRibbonIcon("sparkles", "反向创作（收纳 / 去重 / 作品与模板）", () => void this.openView(REVERSE_CREATION_VIEW_TYPE));
+    reverseRibbon.classList.add("wb-ribbon-reverse");
 
     // P1 缓存收敛：一键清「可重建索引」。白名单在 core/cache/clear.ts，
     // 用户数据（评分/日记/领域词表/收录台账/阅读进度/回收站…）不在清单里。
@@ -811,7 +830,23 @@ export default class WorkbenchPlugin extends Plugin {
       isOpen: (id) => this.app.workspace.getLeavesOfType(id).length > 0,
       readState: (key, fallback) => this.store.getState("core", key, fallback),
       writeState: (key, value) => void this.store.setState("core", key, value),
+      isCommandRegistered: (commandId) => this.isCommandRegistered(commandId),
+      runCommand: (commandId) => this.runCommandById(commandId),
     }).open();
+  }
+
+  /** 更好的仓库：随机漫游（笔记）——从全库 Markdown 里随机开一篇到新页签，尽量避开当前正在看的。 */
+  private async openRandomNote(): Promise<void> {
+    const files = this.app.vault.getMarkdownFiles();
+    if (!files.length) {
+      new Notice("库里还没有 Markdown 笔记");
+      return;
+    }
+    const activePath = this.app.workspace.getActiveFile()?.path;
+    const pool = files.length > 1 && activePath ? files.filter((f) => f.path !== activePath) : files;
+    const pick = pool[Math.floor(Math.random() * pool.length)] ?? files[0];
+    const leaf = this.app.workspace.getLeaf("tab");
+    await leaf.openFile(pick);
   }
 
   /** 功能菜单（导航页）：视图 + 功能两段目录。命令入口只走命令面板同款通道。 */

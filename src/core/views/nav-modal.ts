@@ -10,14 +10,21 @@ import { Modal, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
 import type { NavView } from "./nav.ts";
+import { FUNCTION_CATALOG, FUNCTION_GROUPS } from "./function-menu-catalog.ts";
+import type { FunctionEntry } from "./function-menu-catalog.ts";
 import { applyModalLanguage } from "../ui/modal-language.ts";
 import {
+  NAV_MODAL_FAVS_MAX,
   NAV_PINS_MAX,
   NAV_RECENT_MAX,
+  functionModalOf,
   navHitOf,
+  normalizeModalFavIds,
   normalizeViewIds,
   pushRecent,
+  searchFunctionModal,
   searchNav,
+  toggleModalFav,
   togglePin,
   datelineText,
 } from "./nav-state.ts";
@@ -43,6 +50,9 @@ export interface NavModalDeps {
   /** P3-2：界面状态读写（state.core.nav-recent / nav-pins / nav-skin）；不给就退化成无最近、无图钉 */
   readonly readState?: (key: string, fallback: unknown) => unknown;
   readonly writeState?: (key: string, value: unknown) => void;
+  /** 模态页面：命令是否注册（未注册标「待接入」）、执行命令（与功能菜单同源） */
+  readonly isCommandRegistered?: (commandId: string) => boolean;
+  readonly runCommand?: (commandId: string) => void | boolean;
 }
 
 const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "右" };
@@ -50,15 +60,17 @@ const SIDE_LABEL: Record<string, string> = { main: "主", left: "左", right: "�
 const SIDE_TITLE: Record<string, string> = { main: "主区视图", left: "左侧栏视图", right: "右侧栏视图" };
 const RECENT_KEY = "nav-recent";
 const PINS_KEY = "nav-pins";
+const MODAL_FAVS_KEY = "nav-modal-favs";
 
 export class ViewNavModal extends Modal {
   private readonly deps: NavModalDeps;
-  /** 分类栏选中项："all" = 全部视图（默认），其余为模块 id。 */
+  /** 分类栏选中项："all" = 全部视图（默认），其余为模块 id / 落点 / 模态页面。 */
   private active: string = "all";
   private query = "";
   private recent: string[] = [];
   private pins: string[] = [];
-  private rows: Array<{ hit: NavHit; el: HTMLElement }> = [];
+  private modalFavs: string[] = [];
+  private rows: Array<{ el: HTMLElement; action: () => void }> = [];
   private cursor = -1;
 
   constructor(app: App, deps: NavModalDeps) {
@@ -72,6 +84,7 @@ export class ViewNavModal extends Modal {
     this.titleEl.setText("工作台 · 视图导航");
     this.recent = normalizeViewIds(this.deps.readState?.(RECENT_KEY, [])).slice(0, NAV_RECENT_MAX);
     this.pins = normalizeViewIds(this.deps.readState?.(PINS_KEY, [])).slice(0, NAV_PINS_MAX);
+    this.modalFavs = normalizeModalFavIds(this.deps.readState?.(MODAL_FAVS_KEY, [])).slice(0, NAV_MODAL_FAVS_MAX);
     this.render();
 
     this.scope.register([], "1", (evt) => this.jump(0, evt));
@@ -127,7 +140,7 @@ export class ViewNavModal extends Modal {
     const row = this.rows[this.cursor] ?? this.rows[0];
     if (!row) return false;
     evt.preventDefault();
-    this.openHit(row.hit);
+    row.action();
     return false;
   }
 
@@ -154,13 +167,26 @@ export class ViewNavModal extends Modal {
     this.render();
   }
 
+  private openModalEntry(entry: FunctionEntry): void {
+    this.close();
+    this.deps.runCommand?.(entry.commandId);
+  }
+
+  private toggleModalFavOf(entry: FunctionEntry, evt: MouseEvent): void {
+    evt.stopPropagation();
+    const r = toggleModalFav(this.modalFavs, entry.id);
+    this.modalFavs = r.list;
+    this.deps.writeState?.(MODAL_FAVS_KEY, r.list);
+    this.render();
+  }
+
   private render(): void {
     const { contentEl } = this;
     // 重渲染（跳分类/图钉）会重建搜索框——正在搜索时保住焦点与光标位置
     const keepSearchFocus = document.activeElement === this.searchEl;
     contentEl.empty();
     const totalViews = NAV.reduce((n, m) => n + m.groups.reduce((g, gr) => g + gr.views.length, 0), 0);
-    this.renderDateline(totalViews);
+    this.renderDateline(totalViews + FUNCTION_CATALOG.length);
     this.rows = [];
     this.cursor = -1;
 
@@ -169,7 +195,7 @@ export class ViewNavModal extends Modal {
     setIcon(iconEl, "search");
     this.searchEl = search.createEl("input", {
       cls: "wb-nav__search-input",
-      attr: { type: "text", placeholder: "搜索视图名 / 说明 / 分组（Ctrl+K）", value: this.query },
+      attr: { type: "text", placeholder: "搜索视图 / 模态页面 / 说明（Ctrl+K）", value: this.query },
     });
     this.searchEl.value = this.query;
     this.searchEl.addEventListener("input", () => {
@@ -240,6 +266,20 @@ export class ViewNavModal extends Modal {
         active: this.active === `side:${side}`,
       });
     }
+    // 模态页面（2026-12-19）：功能目录里的命令型页面也收进同一导航面板。
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "模态" });
+    this.railItem(rail, {
+      key: "modals",
+      label: "模态页面",
+      count: FUNCTION_CATALOG.length,
+      active: this.active === "modals",
+    });
+    this.railItem(rail, {
+      key: "modal-favs",
+      label: "收藏模态页面",
+      count: this.modalFavs.length,
+      active: this.active === "modal-favs",
+    });
     // 皮肤固定为日报风（CSS 层定死），左栏不再放切换入口。
   }
 
@@ -272,12 +312,52 @@ export class ViewNavModal extends Modal {
     body.setAttribute("data-wb-module", this.active);
 
     if (this.query.trim()) {
-      const hits = searchNav(this.query);
-      if (!hits.length) {
-        body.createDiv({ cls: "wb-nav__empty", text: `没有匹配「${this.query.trim()}」的视图。` });
+      const q = this.query.trim();
+      const viewHits = searchNav(q);
+      const modalHits = searchFunctionModal(q);
+      if (!viewHits.length && !modalHits.length) {
+        body.createDiv({ cls: "wb-nav__empty", text: `没有匹配「${q}」的视图或模态页面。` });
       } else {
-        body.createDiv({ cls: "wb-nav__section-label", text: `搜索结果 · ${hits.length}` });
-        for (const hit of hits) this.renderRow(body, hit);
+        if (viewHits.length) {
+          body.createDiv({ cls: "wb-nav__section-label", text: `视图 · ${viewHits.length}` });
+          for (const hit of viewHits) this.renderRow(body, hit);
+        }
+        if (modalHits.length) {
+          body.createDiv({ cls: "wb-nav__section-label", text: `模态页面 · ${modalHits.length}` });
+          for (const entry of modalHits) this.renderModalRow(body, entry, true);
+        }
+      }
+      this.markCursor();
+      return;
+    }
+
+    if (this.active === "modals") {
+      body.createDiv({ cls: "wb-nav__section-label", text: `模态页面 · ${FUNCTION_CATALOG.length}` });
+      for (const groupName of FUNCTION_GROUPS) {
+        const entries = FUNCTION_CATALOG.filter((entry) => entry.group === groupName);
+        if (!entries.length) continue;
+        const groupEl = body.createDiv({ cls: "wb-nav__group", attr: { "data-wb-module": "modal" } });
+        const head = groupEl.createDiv({ cls: "wb-nav__group-head" });
+        head.createSpan({ cls: "wb-nav__group-label", text: groupName });
+        head.createSpan({ cls: "wb-nav__group-count", text: `${entries.length}` });
+        for (const entry of entries) this.renderModalRow(groupEl, entry, false);
+      }
+      this.markCursor();
+      return;
+    }
+
+    if (this.active === "modal-favs") {
+      if (!this.modalFavs.length) {
+        body.createDiv({
+          cls: "wb-nav__empty",
+          text: "还没有收藏的模态页面——到「模态页面」点行尾 ☆ 收藏，它会常驻这里。",
+        });
+      } else {
+        body.createDiv({ cls: "wb-nav__section-label", text: `收藏模态页面 · ${this.modalFavs.length}` });
+        for (const id of this.modalFavs) {
+          const entry = functionModalOf(id);
+          if (entry) this.renderModalRow(body, entry, true);
+        }
       }
       this.markCursor();
       return;
@@ -387,7 +467,7 @@ export class ViewNavModal extends Modal {
 
     if (ready) {
       row.addEventListener("click", () => this.openHit(hit));
-      this.rows.push({ hit, el: row });
+      this.rows.push({ el: row, action: () => this.openHit(hit) });
     }
 
     const pinBtn = row.createEl("button", {
@@ -400,5 +480,45 @@ export class ViewNavModal extends Modal {
     });
     setIcon(pinBtn, "star");
     pinBtn.addEventListener("click", (evt: MouseEvent) => this.togglePinOf(hit.view, evt));
+  }
+
+  /** 模态页面行：与视图行同一套骨架，点行执行命令、行尾 ☆ 收藏到「收藏模态页面」。 */
+  private renderModalRow(parent: HTMLElement, entry: FunctionEntry, forceGroup = false): void {
+    const ready = this.deps.isCommandRegistered ? this.deps.isCommandRegistered(entry.commandId) : true;
+    const row = parent.createDiv({
+      cls: "wb-nav__row",
+      attr: {
+        "data-wb-state": ready ? "ready" : "pending",
+        "data-wb-side": "modal",
+        "data-wb-open": "false",
+      },
+    });
+    const iconEl = row.createSpan({ cls: "wb-nav__icon" });
+    setIcon(iconEl, entry.icon);
+    const main = row.createDiv({ cls: "wb-nav__main" });
+    main.createDiv({ cls: "wb-nav__label", text: entry.name });
+    if (entry.desc) main.createDiv({ cls: "wb-nav__desc", text: entry.desc });
+    if (this.query.trim() || forceGroup) {
+      main.createDiv({ cls: "wb-nav__crumb", text: `功能 · ${entry.group}` });
+    }
+    row.createSpan({ cls: "wb-nav__side", text: "模态" });
+    if (!ready) row.createSpan({ cls: "wb-nav__pending", text: "待接入" });
+
+    if (ready) {
+      row.addEventListener("click", () => this.openModalEntry(entry));
+      this.rows.push({ el: row, action: () => this.openModalEntry(entry) });
+    }
+
+    const pinned = this.modalFavs.includes(entry.id);
+    const pinBtn = row.createEl("button", {
+      cls: "wb-nav__pin",
+      attr: {
+        type: "button",
+        "data-wb-pinned": pinned ? "true" : "false",
+        "aria-label": pinned ? "取消收藏模态页面" : "收藏模态页面",
+      },
+    });
+    setIcon(pinBtn, "star");
+    pinBtn.addEventListener("click", (evt: MouseEvent) => this.toggleModalFavOf(entry, evt));
   }
 }

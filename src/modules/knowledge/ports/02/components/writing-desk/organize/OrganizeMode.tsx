@@ -437,7 +437,7 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
           <div className="wb-wd-org-empty-icon"><UiIcon name="layers" size={22} /></div>
           <div className="wb-wd-org-empty-title">先给 A/B/C/D 四个整理区拍一张快照</div>
           <div className="wb-wd-org-empty-desc">
-            快照只记录文件名、正文指纹和字数，不复制内容。完成后你去整理笔记，再回来点「立即刷新」，就能分清哪些是重组、哪些是真正的内容变动。
+            第 1 步：点「生成首次快照」记录当前 A/B/C/D 四区（只存文件名、正文指纹和字数，不复制内容）。第 2 步：去整理笔记。第 3 步：回来点「立即刷新」，就能分清哪些是重组、哪些是真正的内容变动；想把 C 区大纲收进 D 区，点右上「大纲收集」。
           </div>
           <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void runScan()} disabled={scanning}>
             <UiIcon name="refresh-cw" size={14} />

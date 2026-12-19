@@ -51,7 +51,7 @@ export function TodayWorkbench({ plugin }: Props) {
   const cards: CountCard[] = [
     { key: 'dispatch', label: '待分发', value: counts.dispatch, hint: '既没进工坊队列、也没挂集市引用牌的良田卡', run: (p) => p.activateFieldManorView?.() },
     { key: 'curate', label: '待复筛', value: counts.curate, hint: '已进良田池、还没点过「标为沉淀」的卡', run: (p) => p.activateFieldManorView?.() },
-    { key: 'curated', label: '待成文', value: counts.curated, hint: '已沉淀、可去写作台成文的卡（存量口径）', run: (p) => p.activateWritingDeskView?.() },
+    { key: 'curated', label: '待成文', value: counts.curated, hint: '已沉淀、可去写作与整理台成文的卡（存量口径）', run: (p) => p.activateWritingDeskView?.() },
     { key: 'dangling', label: '失效引用', value: counts.dangling, hint: '正文里指向已不存在高亮块的断链；用 vault 真实锚点判定', run: (p) => p.activateReferenceManagerView?.() },
     { key: 'inbox', label: '收件箱积压', value: counts.inbox, hint: '待分配 + 已归入收件箱主题的高亮块', run: (p) => p.showInboxModal?.() },
   ]

@@ -17,8 +17,9 @@ interface WritingDeskShellProps {
 }
 
 /**
- * 写作台双模式外壳：整理（A/B/C/D 管道重组记录）｜长文写作（旧文章库，下一步升级）。
- * 单视图不新增视图数量；模式按 leaf 记忆，窄容器（<440px）自动进入 rail 精简版。
+ * 写作与整理台双模式外壳：整理（A/B/C/D 管道重组记录）｜长文写作（章节进度与下一步）。
+ * 单视图不新增视图数量；模式按 leaf 记忆，默认落在主区，窄容器（<460px）自动进入 rail 精简版。
+ * 主区提供「侧栏精简版」按钮，随时可把当前模式在左侧边栏打开一份精简视图。
  */
 export function WritingDeskShell({
   app,
@@ -56,7 +57,18 @@ export function WritingDeskShell({
       const leaf = app.workspace.getLeaf('tab')
       void leaf.setViewState({ type: WRITING_DESK_VIEW_TYPE, active: true, state: { mode } })
     } catch (err) {
-      console.warn('[writing-desk] 在主区打开写作台失败', err)
+      console.warn('[writing-desk] 在主区打开写作与整理台失败', err)
+    }
+  }, [app, mode])
+
+  const openInRail = useCallback(() => {
+    try {
+      const leaf = app.workspace.getLeftLeaf(false) ?? app.workspace.getLeftLeaf(true)
+      if (!leaf) return
+      void leaf.setViewState({ type: WRITING_DESK_VIEW_TYPE, active: true, state: { mode } })
+      app.workspace.revealLeaf(leaf)
+    } catch (err) {
+      console.warn('[writing-desk] 在左侧栏打开写作与整理台精简版失败', err)
     }
   }, [app, mode])
 
@@ -72,7 +84,7 @@ export function WritingDeskShell({
       data-surface={surface}
     >
       <div className="wb-wd-shell-bar">
-        <div className="wb-wd-shell-tabs" role="tablist" aria-label="写作台模式">
+        <div className="wb-wd-shell-tabs" role="tablist" aria-label="写作与整理台模式">
           <button
             type="button"
             role="tab"
@@ -96,17 +108,37 @@ export function WritingDeskShell({
             <span>长文写作</span>
           </button>
         </div>
+        {surface === 'main' && (
+          <button
+            type="button"
+            className="wb-wd-btn wb-wd-shell-open"
+            onClick={openInRail}
+            title="在左侧边栏打开精简版（随时可回来）"
+            aria-label="在左侧边栏打开精简版"
+          >
+            <UiIcon name="panel-left" size={14} />
+            <span>侧栏精简版</span>
+          </button>
+        )}
         {surface === 'rail' && (
           <button
             type="button"
             className="wb-wd-btn wb-wd-btn--icon wb-wd-shell-open"
             onClick={openInMain}
-            title="在主区打开写作台"
-            aria-label="在主区打开写作台"
+            title="在主区打开写作与整理台"
+            aria-label="在主区打开写作与整理台"
           >
             <UiIcon name="maximize" size={14} />
           </button>
         )}
+      </div>
+      <div className="wb-wd-shell-guide" data-mode={mode}>
+        <UiIcon name={mode === 'organize' ? 'layers' : 'pen-line'} size={14} />
+        <span>
+          {mode === 'organize'
+            ? '整理记录：① 给 A/B/C/D 拍快照 → ② 去整理笔记 → ③ 点「立即刷新」看重组的变动；「大纲收集」把 C 区大纲归到 D 区。'
+            : '长文写作：每部作品是一个文件夹；选章节写正文、记下「下一步」，右侧看进度与引用。'}
+        </span>
       </div>
       <div className="wb-wd-shell-body">
         {mode === 'organize' ? (

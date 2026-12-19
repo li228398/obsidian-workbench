@@ -84,15 +84,23 @@
 .rc-mode-seg::-webkit-scrollbar { display: none; }
 
 /* 真机 2026-12-17：Obsidian 默认按钮选择器优先级高于单类，分段按钮被压回原生描边方块。
-   这里用 .rc-mode-seg .hd-seg-btn 双类压住，统一为无边框分段 + 选中浮起纸片。 */
-.rc-mode-seg .hd-seg-btn {
+   这里用 .rc-mode-seg .hd-seg--inline .hd-seg-btn 三节压住，统一为无边框分段 + 选中浮起纸片。 */
+.rc-mode-seg .hd-seg--inline {
+    padding: 0;
+    min-height: 0;
+    border-radius: inherit;
+    background: transparent;
+}
+
+.rc-mode-seg .hd-seg--inline .hd-seg-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
+    box-sizing: border-box;
     width: auto;
-    height: auto;
-    min-height: 34px;
+    height: 32px;
+    min-height: 32px;
     margin: 0;
     padding: 0 var(--wb-sp-3);
     border: 0;
@@ -102,27 +110,34 @@
     color: var(--wb-c-ink-2);
     font-size: var(--wb-fs-13);
     font-weight: 500;
-    line-height: 1.2;
+    line-height: 1;
     white-space: nowrap;
+    overflow: hidden;
     cursor: pointer;
 }
 
-.rc-mode-seg .hd-seg-btn + .hd-seg-btn { border-left: 0; }
+.rc-mode-seg .hd-seg--inline .hd-seg-btn .hd-seg-label {
+    display: inline-block;
+    line-height: 1;
+}
 
-.rc-mode-seg .hd-seg-btn:hover {
+.rc-mode-seg .hd-seg--inline .hd-seg-btn + .hd-seg-btn { border-left: 0; }
+
+.rc-mode-seg .hd-seg--inline .hd-seg-btn:hover {
     color: var(--wb-c-ink);
     background: color-mix(in srgb, var(--wb-c-ink) 5%, transparent);
 }
 
-.rc-mode-seg .hd-seg-btn.is-active,
-.rc-mode-seg .hd-seg-btn.is-active:hover {
+.rc-mode-seg .hd-seg--inline .hd-seg-btn.is-active,
+.rc-mode-seg .hd-seg--inline .hd-seg-btn.is-active:hover {
     background: var(--wb-c-paper);
     color: var(--wb-c-ink);
     font-weight: 600;
+    border-left-color: transparent;
     box-shadow: inset 0 0 0 1px var(--wb-c-line);
 }
 
-.rc-mode-seg .hd-seg-btn:focus-visible {
+.rc-mode-seg .hd-seg--inline .hd-seg-btn:focus-visible {
     outline: var(--wb-hair-2) solid var(--wb-c-accent);
     outline-offset: 1px;
 }

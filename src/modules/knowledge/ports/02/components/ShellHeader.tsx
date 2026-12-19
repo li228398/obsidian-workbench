@@ -69,9 +69,7 @@ interface ToolsMenuItem {
 
 const SHARED_TOOLS_ITEMS: ToolsMenuItem[] = [
   { title: '收件箱', icon: '📥', run: (p) => p.showInboxModal?.() },
-  { title: '灯塔 · 高级搜索', icon: '🔦', run: (p) => p.activateLighthouseSidebar?.() },
   { title: '我的用户画像', icon: '🧬', run: (p) => p.showTopographyModal?.() },
-  { title: '矿脉 · 值得摘的段落', icon: '⛏️', run: (p) => p.activateMineView?.() },
   {
     title: '设置', icon: '⚙️', sepBefore: true, run: (p) => {
       const app = p.app
@@ -191,12 +189,6 @@ export function ShellHeader({ plugin, isMobile: isMobileProp }: { plugin: any; i
     if (typeof fn === 'function') fn.call(plugin)
   }, [plugin])
 
-  const openModulesMenu = useCallback((e: React.MouseEvent) => {
-    const menu = new Menu()
-    buildAllEntriesMenu(menu, plugin)
-    menu.showAtMouseEvent((e as any).nativeEvent)
-  }, [plugin])
-
   // 移动端专用：三项常用工具由本组件注入动作（主题管理用 state），其余全部走共享数据源
   const openToolsMenu = useCallback((e: React.MouseEvent) => {
     const menu = new Menu()
@@ -251,12 +243,6 @@ export function ShellHeader({ plugin, isMobile: isMobileProp }: { plugin: any; i
     <>
       <div className={'hb-nav-header' + (isMobile ? ' hb-nav-header--mobile' : '')} ref={headerRef}>
         <div className="hb-nav-left">
-          <button
-            className="hb-toggle-button hb-nav-icon"
-            title="模块菜单（打开视图 / 导出）"
-            aria-label="模块菜单"
-            onClick={openModulesMenu}
-          ><UiIcon name="menu" size={16} /></button>
           {!dense && (
             <button
               className="hb-toggle-button hb-nav-icon"

@@ -80,6 +80,33 @@
   flex: 0 0 auto;
 }
 
+.wb-wd-shell-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wb-sp-2);
+  flex: 0 0 auto;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  background: var(--wb-c-surface);
+  border-bottom: 1px solid var(--wb-c-line);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  line-height: 1.55;
+}
+
+.wb-wd-shell-guide svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--wb-c-accent-deep);
+}
+
+.wb-wd-shell-guide span {
+  min-width: 0;
+}
+
+.wb-wd-shell[data-surface="rail"] .wb-wd-shell-guide {
+  display: none;
+}
+
 .wb-wd-shell-body {
   flex: 1 1 auto;
   min-height: 0;

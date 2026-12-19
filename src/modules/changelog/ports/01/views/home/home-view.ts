@@ -18,6 +18,7 @@ import type VaultChangelog from "../../main";
 import { iconBtn } from "../../ui/icon-button";
 import { collectCaptureItems, ensureCaptureSettings, normCaptureRoot } from "../../capture-inbox";
 import { getReadingStatus } from "../../reading-status";
+import { countTextWords, formatWordCount, stripFrontmatter } from "../../../../../../core/util/word-count";
 import { VIEW_CATALOG } from "../catalog";
 import { buildMatrix, openHighlightCross, readHighlight, readOutline, readVaultLane, type HighlightData } from "../../ui/hub-overview";
 import { collectTaskItems, type TaskItem } from "../../core/task-collect";
@@ -874,14 +875,14 @@ export class HomeView extends ItemView {
 			reading = null;
 		}
 
-		const tile = (icon: string, val: string, lbl: string, tip: string, onClick?: () => void): void => {
+		const tile = (icon: string, val: string, lbl: string, tip: string, onClick?: () => void): HTMLElement => {
 			const el = wrap.createDiv({ cls: "vc-home-tile" + (onClick ? " is-clickable" : "") });
 			el.title = tip;
 			const head = el.createDiv({ cls: "vc-home-tile-head" });
 			const ico = head.createSpan({ cls: "vc-home-tile-ico" });
 			setIcon(ico, icon);
 			head.createSpan({ cls: "vc-home-tile-lbl", text: lbl });
-			el.createDiv({ cls: "vc-home-tile-val", text: val });
+			const valEl = el.createDiv({ cls: "vc-home-tile-val", text: val });
 			if (onClick) {
 				el.setAttribute("role", "button");
 				el.setAttribute("tabindex", "0");
@@ -892,6 +893,7 @@ export class HomeView extends ItemView {
 					onClick();
 				});
 			}
+			return valEl;
 		};
 
 		tile("library", String(files.length), "笔记总数", "全库 Markdown 笔记数");
@@ -902,6 +904,48 @@ export class HomeView extends ItemView {
 		tile("book-open", reading === null ? "—" : String(reading), "在读", "阅读状态为「在读」的笔记", () =>
 			this.openView("vault-changelog-bookshelf"),
 		);
+		const emptyVal = tile("file-x", "…", "空笔记", "去掉 frontmatter 后正文没有文字的 Markdown 笔记");
+		const wordsVal = tile("type", "…", "库总字数", "全库 Markdown 正文字数合计（中文字符 + 英文单词）");
+		void this.fillVaultPulseStats(files, emptyVal, wordsVal);
+	}
+
+	/** 库脉搏补充统计：空笔记数与全库正文字数（异步读缓存正文，避免阻塞首页首屏）。 */
+	private async fillVaultPulseStats(
+		files: TFile[],
+		emptyEl: HTMLElement,
+		wordsEl: HTMLElement,
+	): Promise<void> {
+		let empty = 0;
+		let words = 0;
+		let readCount = 0;
+		const CHUNK = 24;
+		for (let i = 0; i < files.length; i += CHUNK) {
+			if (!emptyEl.isConnected || !wordsEl.isConnected) return;
+			const slice = files.slice(i, i + CHUNK);
+			const results = await Promise.all(slice.map(async (f) => {
+				try {
+					const text = await this.app.vault.cachedRead(f);
+					const count = countTextWords(stripFrontmatter(text));
+					return { ok: true, count };
+				} catch {
+					return { ok: false, count: 0 };
+				}
+			}));
+			for (const r of results) {
+				if (!r.ok) continue;
+				readCount += 1;
+				words += r.count;
+				if (r.count === 0) empty += 1;
+			}
+		}
+		if (!emptyEl.isConnected || !wordsEl.isConnected) return;
+		if (files.length > 0 && readCount === 0) {
+			emptyEl.setText("—");
+			wordsEl.setText("—");
+			return;
+		}
+		emptyEl.setText(String(empty));
+		wordsEl.setText(formatWordCount(words));
 	}
 
 	// ——— C 今日行动（全局中枢的行动清单迁来）———

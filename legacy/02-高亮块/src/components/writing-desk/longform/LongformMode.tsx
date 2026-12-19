@@ -626,7 +626,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
         <div className="wb-wd-lf-empty-icon"><UiIcon name="pen-line" size={22} /></div>
         <div className="wb-wd-lf-empty-title">还没有长文作品</div>
         <div className="wb-wd-lf-empty-desc">
-          一部作品就是「{LONGFORM_ROOT}」里的一个文件夹：章节正文、想法与资料都在里面，写作台只管章节进度与下一步。
+          一部作品就是「{LONGFORM_ROOT}」里的一个文件夹：章节正文、想法与资料都在里面，这里只管章节进度与下一步。
         </div>
         <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
           <UiIcon name="plus" size={14} />

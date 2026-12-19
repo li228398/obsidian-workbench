@@ -7,7 +7,7 @@ import { WritingDeskShell, type WritingDeskMode } from './WritingDeskShell'
 import { WRITING_DESK_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
 
 /**
- * 写作台视图（左侧边栏）：写作辅助与管理
+ * 写作与整理台视图：整理记录 + 长文写作（默认主区，可开左侧栏精简版）
  */
 export class WritingDeskViewWrapper extends ItemView {
   private container: HTMLElement | null = null
@@ -24,7 +24,7 @@ export class WritingDeskViewWrapper extends ItemView {
   }
 
   getDisplayText(): string {
-    return '写作台'
+    return '写作与整理台'
   }
 
   getIcon(): string {
@@ -78,7 +78,7 @@ export class WritingDeskViewWrapper extends ItemView {
 
     if (this.root) {
       this.root.render(withShell(this.plugin,
-        <ErrorBoundary fallback="写作台视图加载失败">
+        <ErrorBoundary fallback="写作与整理台视图加载失败">
           <WritingDeskShell
             app={this.plugin.app}
             plugin={this.plugin}

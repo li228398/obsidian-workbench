@@ -84,7 +84,7 @@ test("导航索引：按 id 能查到所属模块与分组", () => {
   assert.equal(index.size, 38);
 });
 
-test("导航表：侧栏视图落点不回落到主区（含写作台左栏）", () => {
+test("导航表：侧栏视图落点不回落到主区（写作与整理台已改主区）", () => {
   const index = navIndex();
   const expected: Record<string, string> = {
     "vault-changelog-explorer": "left",
@@ -92,7 +92,6 @@ test("导航表：侧栏视图落点不回落到主区（含写作台左栏）",
     "vault-changelog-reading-calendar": "left",
     "vault-changelog-tag-tree": "left",
     "vault-changelog-card-workspace": "left",
-    "writing-desk-view": "left",
     "vault-changelog-panel": "right",
     "vault-changelog-outline-by-date": "right",
     "vault-changelog-incomplete-notes": "right",
@@ -106,6 +105,7 @@ test("导航表：侧栏视图落点不回落到主区（含写作台左栏）",
   for (const [id, side] of Object.entries(expected)) {
     assert.equal(index.get(id)?.view.side, side, `${id} 应落 ${side}`);
   }
+  assert.equal(index.get("writing-desk-view")?.view.side, "main", "写作与整理台应默认落主区");
 });
 
 test("导航表：模块分组数与已知旧目录一致（01 四组 / 03 四组 / 02 六组）", () => {

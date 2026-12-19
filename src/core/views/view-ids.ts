@@ -53,7 +53,7 @@ export const LEGACY_VIEW_IDS: readonly LegacyViewId[] = [
   { id: "reference-manager-view", module: "knowledge", label: "引用视图", constName: "REFERENCE_MANAGER_VIEW_TYPE", source: "src/views/index.tsx" },
   { id: "star-map-view", module: "knowledge", label: "星图", constName: "STAR_MAP_VIEW_TYPE", source: "src/views/index.tsx" },
   { id: "stats-view", module: "knowledge", label: "统计视图", constName: "STATS_VIEW_TYPE", source: "src/views/index.tsx" },
-  { id: "writing-desk-view", module: "knowledge", label: "写作台", constName: "WRITING_DESK_VIEW_TYPE", source: "src/views/index.tsx" },
+  { id: "writing-desk-view", module: "knowledge", label: "写作与整理台", constName: "WRITING_DESK_VIEW_TYPE", source: "src/views/index.tsx" },
   { id: "author-summary-view", module: "outline", label: "作者汇总", constName: "AUTHOR_VIEW_TYPE", source: "src/author-utils.ts" },
   { id: "book-entry-view", module: "outline", label: "短书籍", constName: "BOOK_ENTRY_VIEW_TYPE", source: "src/book-entry-view.ts" },
   { id: "duplicate-task-board", module: "outline", label: "重复标题任务", constName: "TASK_VIEW_TYPE", source: "src/task-view.ts" },

@@ -5,6 +5,8 @@
 import { NAV } from "./nav.ts";
 import type { NavView } from "./nav.ts";
 import type { ModuleId } from "../modules/contract.ts";
+import { FUNCTION_CATALOG } from "./function-menu-catalog.ts";
+import type { FunctionEntry } from "./function-menu-catalog.ts";
 
 export interface NavHit {
   readonly moduleId: ModuleId;
@@ -15,6 +17,7 @@ export interface NavHit {
 
 export const NAV_RECENT_MAX = 6;
 export const NAV_PINS_MAX = 8;
+export const NAV_MODAL_FAVS_MAX = 8;
 
 /** 日报日期栏（真实系统日期，非假数据）：`2026.12.14 星期一 · 共 52 条`；导航/功能菜单共用 */
 export function datelineText(total: number, now = new Date()): string {
@@ -76,4 +79,43 @@ export function navHitOf(id: string): NavHit | null {
     }
   }
   return null;
+}
+
+/** 模态页面搜索：在功能目录的 name / desc / group 里找 */
+export function searchFunctionModal(query: string): FunctionEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return FUNCTION_CATALOG.filter((entry) => {
+    const hay = `${entry.name} ${entry.desc} ${entry.group}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+/** 收藏的模态页面 id：只收功能目录里存在的 id，去重；坏值丢掉 */
+export function normalizeModalFavIds(raw: unknown): string[] {
+  const known = new Set(FUNCTION_CATALOG.map((entry) => entry.id));
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string" || !known.has(item) || out.includes(item)) continue;
+    out.push(item);
+  }
+  return out.slice(0, NAV_MODAL_FAVS_MAX);
+}
+
+/** 收藏/取消收藏模态页面；满额时不挤掉已有的（提示交给调用方） */
+export function toggleModalFav(
+  raw: unknown,
+  id: string,
+  max = NAV_MODAL_FAVS_MAX,
+): { list: string[]; fav: boolean } {
+  const list = normalizeModalFavIds(raw);
+  if (list.includes(id)) return { list: list.filter((x) => x !== id), fav: false };
+  if (list.length >= max || !FUNCTION_CATALOG.some((entry) => entry.id === id)) return { list, fav: false };
+  return { list: [id, ...list], fav: true };
+}
+
+/** 按 id 取模态入口（收藏区还原用；找不到返回 null） */
+export function functionModalOf(id: string): FunctionEntry | null {
+  return FUNCTION_CATALOG.find((entry) => entry.id === id) ?? null;
 }

@@ -180,6 +180,7 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 视图跳转（`activateFieldManorView` / `activateMineView`）：大河田野、矿脉里的"去另一视图"按钮。
    * 两个都是 `plugin.xxx?.()` 软调用，缺了静默跳过。
    */
+  activateWritingDeskView(): void;
   activateFieldManorView(): void;
   activateMineView(): void;
   /** 2026-12-17：时光档案精简并入变动日历「使用概况」，旧入口统一落到变动日历。 */
@@ -470,6 +471,9 @@ export function createLegacyKnowledgeHost(
       modal.open();
     },
     // ---- 跳转与服务获取（M3-57）----
+    activateWritingDeskView: () => {
+      void ctx.navigate.openView("writing-desk-view");
+    },
     activateFieldManorView: () => {
       void ctx.navigate.openView("field-manor-view");
     },
