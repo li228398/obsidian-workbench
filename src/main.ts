@@ -26,7 +26,7 @@ import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governa
 import { OutlineStructureView, OUTLINE_STRUCTURE_VIEW_TYPE } from "./core/views/outline-structure-view.ts";
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
 import { resolveFusionTarget } from "./core/views/fusion-redirect.ts";
-import { markSeason } from "./core/tokens/season.ts";
+import { markSeasonForView } from "./core/tokens/season.ts";
 import { buildNavCommandSpecs } from "./core/views/nav-commands.ts";
 import { ReverseCreationView, REVERSE_CREATION_VIEW_TYPE } from "./core/views/reverse-creation-view.ts";
 import { FullDiagnosticModal, runFullDiagnostic as runFullPass } from "./core/diagnostics/full-pass.ts";
@@ -426,10 +426,11 @@ export default class WorkbenchPlugin extends Plugin {
         entry.id,
         ((leaf: WorkspaceLeaf) => {
           const view = entry.factory(leaf) as unknown as View;
-          // P0-1（2026-12-17）：全部视图统一在注册入口按月份挂 data-season，季节令牌（含旧视图的强调色槽）随根节点继承；
-          // 已自挂的新视图（编年史/检索台）重复调用幂等。
+          // P0-1 / 风格统一（2026-12-19）：全部视图统一在注册入口按「一级模块固定季节」挂 data-season
+          // （changelog→春夏长夏 / knowledge→秋 / outline→冬，见 core/tokens/season.ts），不再随月份漂移；
+          // 季节令牌（含旧视图的强调色槽）随根节点继承。已自挂的新视图（编年史/检索台）重复调用幂等。
           try {
-            if (view.containerEl) markSeason(view.containerEl);
+            if (view.containerEl) markSeasonForView(view.containerEl, entry.id);
           } catch {
             /* 极端替身环境无 containerEl，忽略 */
           }

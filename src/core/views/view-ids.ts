@@ -17,7 +17,7 @@ export interface LegacyViewId {
 export const LEGACY_VIEW_IDS: readonly LegacyViewId[] = [
   { id: "vault-changelog-ai-search", module: "changelog", label: "高级搜索", constName: "AI_SEARCH_VIEW_TYPE", source: "src/views/ai-search-view.ts" },
   { id: "vault-changelog-bookshelf", module: "changelog", label: "仓库书架", constName: "BOOKSHELF_VIEW_TYPE", source: "src/views/bookshelf-view.ts" },
-  { id: "vault-changelog-calendar", module: "changelog", label: "日历视图", constName: "CALENDAR_VIEW_TYPE", source: "src/views/calendar-view.ts" },
+  { id: "vault-changelog-calendar", module: "changelog", label: "变动日历", constName: "CALENDAR_VIEW_TYPE", source: "src/views/calendar-view.ts" },
   { id: "vault-changelog-capture-inbox", module: "changelog", label: "收件箱 · 待分流", constName: "CAPTURE_INBOX_VIEW_TYPE", source: "src/views/capture-inbox-view.ts" },
   { id: "vault-changelog-card-workspace", module: "changelog", label: "卡片工作台", constName: "CARD_WORKSPACE_VIEW_TYPE", source: "src/views/card-workspace-view.ts" },
   { id: "vault-changelog-channel", module: "changelog", label: "频道", constName: "CHANNEL_VIEW_TYPE", source: "src/views/channel-view.ts" },
