@@ -300,7 +300,7 @@ export const CARD_SKINS: CardSkin[] = [
   // ─────────────── 2026-12-18 新增：琉璃（克制玻璃）/ 夜航（克制深色）───────────────
   {
     id: 23, name: '琉璃', family: 'glass', desc: '青白琉璃半透，冷光内敛，克制玻璃质感',
-    bg: 'linear-gradient(150deg, rgba(210,232,238,0.58), rgba(238,244,246,0.46))',
+    bg: 'linear-gradient(150deg, rgba(214,234,239,0.92), rgba(238,244,246,0.86))',
     shadow: '0 4px 16px rgba(58,110,120,0.18), inset 0 1px 0 rgba(255,255,255,0.62)',
     shadowHover: '0 8px 22px rgba(58,110,120,0.28)',
     radius: '12px',
@@ -376,13 +376,13 @@ export const LEGACY_TEMPLATE_MAP: Record<number, number> = {
 export const DEFAULT_SKIN_ID = 0
 
 /**
- * 主题管理收敛口径（2026-12-18 用户插队要求）：
- * 可选项按作用域收敛，风格表本身保留（后期再削减）：
- *  - 文档内：默认（原生） + 25 摘录 = 共 2 个
- *  - 视图内：默认（原生） + 21 手札 + 25 摘录 = 共 3 个
+ * 可选项按作用域收敛（2026-12-18 首次收敛；2026-12-19 用户反馈「要有不同设计风格不然没意义」后放宽视图内）：
+ *  - 文档内：默认（原生） + 25 摘录 = 共 2 个（保持不变）
+ *  - 视图内：默认（原生） + 结构型（21 手札 / 22 档案 / 25 摘录）+ 材质型（4 牛皮 / 8 墨线 / 10 虚线 / 23 琉璃 / 24 夜航）= 共 9 个
+ * 刻意不收：素纸/雪野等白底卡（暗色下刺眼）、霓虹/黄昏/梦幻等强发光高饱和款（违背 70/20/10 克制口径）。
  */
 export const DOC_SKIN_IDS: readonly number[] = [25]
-export const VIEW_SKIN_IDS: readonly number[] = [21, 25]
+export const VIEW_SKIN_IDS: readonly number[] = [4, 8, 10, 21, 22, 23, 24, 25]
 
 /** 某作用域下允许在主题管理里展示的非默认皮肤（默认「原生」由独立入口固定提供）。 */
 export function getScopedSkins(scope: "doc" | "view") {

@@ -38,6 +38,7 @@ export async function createTheme(plugin: any, name: string, color: string, temp
   })
   await saveSettings(plugin, plugin.settings)
   await plugin.updateViews()
+  plugin.applyCardSkins?.()
   plugin.updateCalloutStyles()
   getMemoryService()?.append('theme', undefined, `创新了新主题「${name.trim()}」`)
   return { success: true, message: `主题「${name}」创建成功` }
@@ -49,6 +50,7 @@ export async function updateThemeColor(plugin: any, name: string, color: string)
     theme.color = color
     await saveSettings(plugin, plugin.settings)
     await plugin.updateViews()
+    plugin.applyCardSkins?.()
     plugin.updateCalloutStyles()
     getMemoryService()?.append('theme', undefined, `把主题「${name}」的配色改成了 ${color}`)
     return { success: true, message: '' }
@@ -72,6 +74,7 @@ export async function updateThemeSkin(plugin: any, name: string, scope: 'view' |
     }
     await saveSettings(plugin, plugin.settings)
     await plugin.updateViews()
+    plugin.applyCardSkins?.()
     plugin.updateCalloutStyles()
   }
 }
@@ -86,6 +89,7 @@ export async function updateGlobalSkin(plugin: any, scope: 'view' | 'doc', skinI
   else plugin.settings.cardStyle.docSkinId = skinId
   await saveSettings(plugin, plugin.settings)
   await plugin.updateViews?.()
+  plugin.applyCardSkins?.()
   plugin.updateCalloutStyles?.()
 }
 
@@ -121,6 +125,7 @@ export async function renameTheme(plugin: any, oldName: string, newName: string)
     })
 
     await plugin.updateViews()
+    plugin.applyCardSkins?.()
     plugin.updateCalloutStyles()
     getMemoryService()?.append('theme', undefined, `把主题「${oldName}」重命名为「${newName.trim()}」`)
     return { success: true, message: `主题已重命名为「${newName}」` }
@@ -226,6 +231,7 @@ export async function deleteTheme(plugin: any, name: string): Promise<{ success:
   plugin.settings.themes = otherThemes
   await saveSettings(plugin, plugin.settings)
   await plugin.updateViews()
+  plugin.applyCardSkins?.()
   plugin.updateCalloutStyles()
 
   const message = blocksWithTheme.length > 0
@@ -309,6 +315,7 @@ export async function switchCurrentFileTheme(plugin: any, oldTheme: string, newT
       })
 
       await plugin.updateViews()
+      plugin.applyCardSkins?.()
 
       return {
         success: true,

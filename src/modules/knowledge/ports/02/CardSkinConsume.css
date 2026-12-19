@@ -1,0 +1,88 @@
+/* 高亮块卡片本体 + 卡片皮肤变量消费层（2026-12-19 补回）
+ * 合并搬迁时漏掉了 legacy/02 高亮块 src/styles.css 里 .highlight-block-card 的原生卡片规则，
+ * 导致 React 卡片（浏览 / 闪念 / 随机漫游 / 溪流地层）只剩透明底 + 子元素文字色：
+ * 换皮肤时 body 的变量虽然生效，但卡片本体没有消费 --hb-skin-bg-image / radius / border / shadow，
+ * 背景透明、文字色错乱。这里按 legacy 原生规则 + 语义令牌补回，并统一消费皮肤变量。
+ * ⚠ 具体属性只消费变量；变量未定义时回退到中性令牌，保证未选皮肤 = 原生外观。 */
+
+.highlight-block-card {
+  position: relative;
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+  margin-bottom: var(--wb-sp-3);
+  background-color: var(--wb-c-paper);
+  background-image: var(--hb-skin-bg-image, none);
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-radius: var(--hb-skin-radius, var(--wb-r-2));
+  border: var(--hb-skin-border, var(--hb-card-border, 1px solid var(--wb-c-line)));
+  box-shadow: var(--hb-skin-shadow, var(--wb-elev-1));
+  color: var(--hb-skin-text, var(--wb-c-ink));
+  cursor: default;
+  transition: box-shadow var(--wb-dur-fast, 150ms ease), transform var(--wb-dur-fast, 150ms ease);
+  backdrop-filter: var(--hb-skin-blur, none);
+  -webkit-backdrop-filter: var(--hb-skin-blur, none);
+}
+
+.highlight-block-card:hover {
+  box-shadow: var(--hb-skin-shadow-hover, var(--wb-elev-2));
+}
+
+/* 子元素文字：跟随皮肤主色 / 次要色，避免浅纸底皮肤落在暗色主题时字色仍是暗色主题的亮灰 */
+.highlight-block-card .hb-card-title {
+  color: var(--hb-skin-text, var(--wb-c-ink));
+}
+
+.highlight-block-card .hb-card-content,
+.highlight-block-card .hb-card-content-compact {
+  color: var(--hb-skin-text, var(--wb-c-ink-2));
+}
+
+.highlight-block-card .hb-card-date,
+.highlight-block-card .hb-card-footer {
+  color: var(--hb-skin-muted, var(--wb-c-ink-3));
+}
+
+.highlight-block-card .hb-card-divider,
+.highlight-block-card .hb-card-footer::before {
+  background: var(--hb-skin-divider, var(--wb-c-line));
+}
+
+.highlight-block-card .hb-tag {
+  background: var(--hb-skin-chip, color-mix(in srgb, var(--wb-c-ink) 8%, transparent));
+  color: var(--hb-skin-muted, var(--wb-c-ink-2));
+}
+
+.highlight-block-card .hb-btn-action {
+  color: var(--hb-skin-muted, var(--wb-c-ink-2));
+}
+
+/* 极简嵌入态（随机漫游 / 溪流地层）：原本 TSX 用内联 background:transparent 去掉卡片壳，
+ * 内联样式优先级最高，会把皮肤底色一并压掉 → 浅底皮肤落在暗色主题时变成“透明底 + 深色字”。
+ * 改为 data-hb-minimal 标记，由 CSS 控制：无具体皮肤时维持透明；选了皮肤时由皮肤接管卡片本体。 */
+.highlight-block-card[data-hb-minimal="true"] {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body[class*="hb-skin-view-"] .highlight-block-card[data-hb-minimal="true"] {
+  background-color: var(--wb-c-paper);
+  background-image: var(--hb-skin-bg-image, none);
+  border: var(--hb-skin-border, var(--hb-card-border, 1px solid var(--wb-c-line)));
+  border-radius: var(--hb-skin-radius, var(--wb-r-2));
+  box-shadow: var(--hb-skin-shadow, var(--wb-elev-1));
+}
+
+/* 随机漫游 / 溪流地层：容器内原本有 `.hb-strata-content .highlight-block-card { background: transparent; border: none; box-shadow: none }`
+ * 用来去掉内层卡片的原生外观（外层已有容器壳）。那条规则特异性高于基础规则，会把皮肤的底色也一起清掉。
+ * 仅当确实选了具体皮肤（body 带 hb-skin-view-N）时，让皮肤重新接管卡片本体；默认原生仍保持容器内的透明壳。 */
+body[class*="hb-skin-view-"] .hb-strata-content .highlight-block-card {
+  background-color: var(--wb-c-paper);
+  background-image: var(--hb-skin-bg-image, none);
+  border: var(--hb-skin-border, var(--hb-card-border, 1px solid var(--wb-c-line)));
+  border-radius: var(--hb-skin-radius, var(--wb-r-2));
+  box-shadow: var(--hb-skin-shadow, var(--wb-elev-1));
+}

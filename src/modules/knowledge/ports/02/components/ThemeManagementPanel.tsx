@@ -130,85 +130,87 @@ export function ThemeManagementPanel({
 
   const globalStyle = cardStyle ?? { viewSkinId: null, docSkinId: null }
 
-  return (
-    <div>
-      {/* 全局默认卡片风格：所有未单独指定风格的主题，视图内/文档内均跟随此默认 */}
-      <div style={{
-        marginBottom: '20px', padding: '16px', borderRadius: '12px',
-        backgroundColor: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)'
-      }}>
-        <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-normal)', marginBottom: '2px' }}>
-          全局默认卡片风格
-        </div>
-        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '14px' }}>
-          作用域作用：当某个主题未单独指定风格时，视图内 / 文档内高亮块均应用这里的默认。可一键恢复原生样式。
-        </div>
-        <SkinPickerSection
-          scope="view"
-          label="视图内（默认）"
-          hint="高亮块视图 / 侧栏 / 弹窗中的卡片外观"
-          value={globalStyle.viewSkinId}
-          setValue={(id) => onUpdateGlobalSkin('view', id)}
-          isMobile={isMobile}
-          category={globalSkinCategory}
-          setCategory={setGlobalSkinCategory}
-          showFollowGlobal={false}
-        />
-        <div style={{ height: 14 }} />
-        <SkinPickerSection
-          scope="doc"
-          label="文档内（默认）"
-          hint="笔记正文中 callout 卡片的外观"
-          value={globalStyle.docSkinId}
-          setValue={(id) => onUpdateGlobalSkin('doc', id)}
-          isMobile={isMobile}
-          category={globalSkinCategory}
-          setCategory={setGlobalSkinCategory}
-          showFollowGlobal={false}
-        />
-        <div style={{ marginTop: 12 }}>
-          <button
-            onClick={() => { onUpdateGlobalSkin('view', DEFAULT_SKIN_ID); onUpdateGlobalSkin('doc', DEFAULT_SKIN_ID) }}
-            style={{
-              padding: '6px 12px', borderRadius: '4px', backgroundColor: 'var(--background-modifier-hover)',
-              border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '12px'
-            }}
-          >
-            恢复默认（原生样式）
-          </button>
-        </div>
+  // 全局默认风格块必须放进主题列表弹窗内部：ThemeListPanel 是 fixed 全屏遮罩，
+  // 若把它渲染在兄弟位置会被遮罩压在下面，既看不见也点不到（2026-12-19 修复）。
+  const globalStyleBlock = (
+    <div style={{
+      marginBottom: '20px', padding: '16px', borderRadius: '12px',
+      backgroundColor: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)'
+    }}>
+      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-normal)', marginBottom: '2px' }}>
+        全局默认卡片风格
       </div>
-
-      <ThemeListPanel
-        themes={themes}
-        themeStats={themeStats}
-        blocks={blocks}
+      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '14px' }}>
+        作用域作用：当某个主题未单独指定风格时，视图内 / 文档内高亮块均应用这里的默认。可一键恢复原生样式。
+      </div>
+      <SkinPickerSection
+        scope="view"
+        label="视图内（默认）"
+        hint="高亮块视图 / 侧栏 / 弹窗中的卡片外观"
+        value={globalStyle.viewSkinId}
+        setValue={(id) => onUpdateGlobalSkin('view', id)}
         isMobile={isMobile}
-        createStep={createStep}
-        setCreateStep={setCreateStep}
-        showCreateForm={showCreateForm}
-        setShowCreateForm={setShowCreateForm}
-        newThemeName={newThemeName}
-        setNewThemeName={setNewThemeName}
-        newThemeColor={newThemeColor}
-        setNewThemeColor={setNewThemeColor}
-        newThemeDocSkin={newThemeDocSkin}
-        setNewThemeDocSkin={setNewThemeDocSkin}
-        newThemeViewSkin={newThemeViewSkin}
-        setNewThemeViewSkin={setNewThemeViewSkin}
-        createError={createError}
-        setCreateError={setCreateError}
-        onSelectTheme={(name) => {
-          if (name === '') {
-            onClose()
-          } else {
-            setSelectedTheme(name)
-          }
-        }}
-        onCreate={handleCreate}
-        onDelete={handleDelete}
-        onRefreshStats={() => {}}
+        category={globalSkinCategory}
+        setCategory={setGlobalSkinCategory}
+        showFollowGlobal={false}
       />
+      <div style={{ height: 14 }} />
+      <SkinPickerSection
+        scope="doc"
+        label="文档内（默认）"
+        hint="笔记正文中 callout 卡片的外观"
+        value={globalStyle.docSkinId}
+        setValue={(id) => onUpdateGlobalSkin('doc', id)}
+        isMobile={isMobile}
+        category={globalSkinCategory}
+        setCategory={setGlobalSkinCategory}
+        showFollowGlobal={false}
+      />
+      <div style={{ marginTop: 12 }}>
+        <button
+          onClick={() => { onUpdateGlobalSkin('view', DEFAULT_SKIN_ID); onUpdateGlobalSkin('doc', DEFAULT_SKIN_ID) }}
+          style={{
+            padding: '6px 12px', borderRadius: '4px', backgroundColor: 'var(--background-modifier-hover)',
+            border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '12px'
+          }}
+        >
+          恢复默认（原生样式）
+        </button>
+      </div>
     </div>
+  )
+
+  return (
+    <ThemeListPanel
+      globalStyleSlot={globalStyleBlock}
+      themes={themes}
+      themeStats={themeStats}
+      blocks={blocks}
+      isMobile={isMobile}
+      createStep={createStep}
+      setCreateStep={setCreateStep}
+      showCreateForm={showCreateForm}
+      setShowCreateForm={setShowCreateForm}
+      newThemeName={newThemeName}
+      setNewThemeName={setNewThemeName}
+      newThemeColor={newThemeColor}
+      setNewThemeColor={setNewThemeColor}
+      newThemeDocSkin={newThemeDocSkin}
+      setNewThemeDocSkin={setNewThemeDocSkin}
+      newThemeViewSkin={newThemeViewSkin}
+      setNewThemeViewSkin={setNewThemeViewSkin}
+      createError={createError}
+      setCreateError={setCreateError}
+      onSelectTheme={(name) => {
+        if (name === '') {
+          onClose()
+        } else {
+          setSelectedTheme(name)
+        }
+      }}
+      onCreate={handleCreate}
+      onDelete={handleDelete}
+      onRefreshStats={() => {}}
+    />
   )
 }

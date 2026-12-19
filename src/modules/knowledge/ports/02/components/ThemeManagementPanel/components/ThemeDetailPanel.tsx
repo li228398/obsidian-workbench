@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react'
 import { HighlightBlock, ThemeConfig } from '../../../types'
 import { getScopedSkins, SKIN_FAMILY_ORDER, SKIN_FAMILY_LABELS, getSkinById, isDefaultSkin, DEFAULT_SKIN_ID, type SkinFamily } from '../../../core/cardSkins'
+import { NeutralOptionTile, SkinOptionTile } from './SkinPickerSection'
 import { countCharacters, getThemeNameIssue } from '../../../utils/helpers'
 import { THEME_PRESET_COLORS } from '../../../constants'
 
@@ -117,8 +118,7 @@ export function ThemeDetailPanel({
         </div>
       )}
 
-      {/* 分类筛选只在候选皮肤多的时候有意义；2026-12-18 收敛后文档内 / 视图内各只剩 1–2 个皮肤，
-          再摆一排分类按钮就是纯噪音（用户口径：界面克制，不堆小字与碎按钮）。 */}
+      {/* 分类筛选只在候选皮肤多的时候有意义；文档内只有 1 个皮肤，不摆分类按钮（界面克制）。 */}
       {getScopedSkins(scope).length > 3 && (
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
           <button onClick={() => setTemplateCategory(null)} style={{
@@ -138,41 +138,32 @@ export function ThemeDetailPanel({
 
       <div style={{
         display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)',
-        gap: '8px', maxHeight: '200px', overflowY: 'auto'
+        gap: '8px'
       }}>
         {/* 跟随全局：未指定，随全局变化 */}
-        <button onClick={() => onUpdateThemeSkin(selectedTheme, scope, null)} style={{
-          padding: '10px', borderRadius: '8px',
-          backgroundColor: value == null ? 'var(--background-modifier-hover)' : 'var(--wb-c-paper)',
-          border: `2px solid ${value == null ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
-          cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s ease'
-        }}>
-          <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>跟随全局</div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>未指定，随全局设置变化</div>
-        </button>
+        <NeutralOptionTile
+          kind="follow"
+          title="跟随全局"
+          desc="未指定，随全局设置变化"
+          selected={value == null}
+          onClick={() => onUpdateThemeSkin(selectedTheme, scope, null)}
+        />
         {/* 默认（原生）：显式锁定原生外观 */}
-        <button onClick={() => onUpdateThemeSkin(selectedTheme, scope, DEFAULT_SKIN_ID)} style={{
-          padding: '10px', borderRadius: '8px',
-          backgroundColor: value === DEFAULT_SKIN_ID ? 'var(--background-modifier-hover)' : 'var(--wb-c-paper)',
-          border: `2px solid ${value === DEFAULT_SKIN_ID ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
-          cursor: 'pointer', textAlign: 'left', transition: 'all 0.2s ease'
-        }}>
-          <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-normal)', marginBottom: '2px' }}>默认（原生）</div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>强制原生，不受全局影响</div>
-        </button>
-        {getScopedSkins(scope).filter(s => templateCategory === null || s.family === templateCategory).map(skin => {
-          const isSelected = value === skin.id
-          return (
-            <button key={skin.id} title={skin.desc} onClick={() => onUpdateThemeSkin(selectedTheme, scope, skin.id)} style={{
-              padding: '10px', borderRadius: '8px', background: skin.bg, boxShadow: isSelected ? skin.shadow : 'none',
-              border: `2px solid ${isSelected ? 'var(--color-accent)' : 'var(--wb-c-line)'}`,
-              cursor: 'pointer', textAlign: 'left', overflow: 'hidden', transition: 'all 0.2s ease'
-            }}>
-              <div style={{ fontWeight: 500, fontSize: '13px', color: skin.text, marginBottom: '2px' }}>{skin.name}</div>
-              <div style={{ fontSize: '11px', color: skin.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{skin.desc}</div>
-            </button>
-          )
-        })}
+        <NeutralOptionTile
+          kind="native"
+          title="默认（原生）"
+          desc="强制原生，不受全局影响"
+          selected={value === DEFAULT_SKIN_ID}
+          onClick={() => onUpdateThemeSkin(selectedTheme, scope, DEFAULT_SKIN_ID)}
+        />
+        {getScopedSkins(scope).filter(s => templateCategory === null || s.family === templateCategory).map(skin => (
+          <SkinOptionTile
+            key={skin.id}
+            skin={skin}
+            selected={value === skin.id}
+            onClick={() => onUpdateThemeSkin(selectedTheme, scope, skin.id)}
+          />
+        ))}
       </div>
     </div>
   )

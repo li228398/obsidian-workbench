@@ -286,7 +286,6 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
   //   有 skin → skin 边框；无 skin → 主题色描边（与旧行为一致）；minimal → none。
   const rootStyle = {
     '--hb-card-border': minimal ? 'none' : `1px solid ${themeColor}22`,
-    background: minimal ? 'transparent' : undefined,
     marginTop: minimal ? 0 : 6,
     ...(isInvalid ? { opacity: 0.55, filter: 'grayscale(0.85)' } : {}),
     // 已脱锚：文件还在、块没了 —— 不灰到看不清（内容仍可复制），只降一档
@@ -312,6 +311,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
     <div 
       id={`highlight-block-${block.id}`}
       className={cardClass}
+      data-hb-minimal={minimal ? 'true' : undefined}
       role="button"
       tabIndex={0}
       aria-label={(block.title || block.content || '高亮块') + '，按 Enter 跳转'}
@@ -390,7 +390,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
                 这块内容为空，像在等人写下什么。
               </div>
             )}
-            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: 'var(--text-muted)' }}>
+            <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: 'var(--hb-skin-muted, var(--text-muted))' }}>
               <span>{block.content?.trim() ? block.fileName : '点击卡片右上角「更多」→ 编辑'}</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 {rating ? <StarRating rating={rating} /> : null}
@@ -439,7 +439,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
         </div>
       ) : (
         <div className="hb-card-header" style={{ backgroundColor: 'var(--wb-c-line)' }}>
-          <span className="hb-card-theme-label" style={{ color: 'var(--text-muted)' }}><span className="hb-emoji">📄</span> 未分类</span>
+          <span className="hb-card-theme-label" style={{ color: 'var(--hb-skin-text, var(--text-muted))' }}><span className="hb-emoji">📄</span> 未分类</span>
           {statusBadge}
           <div style={{ display: 'flex', gap: 8 }}>
             <button className={btnClass} onClick={e => { e.stopPropagation(); handleCopy() }}
@@ -454,7 +454,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
         {/* 正文区 - user-select: text 允许选中复制 */}
         <div className="hb-card-body" style={{ userSelect: 'text' }}>
           {/* 时间降为次要信息：旧版 14px + 加粗，比标题还重，抢走了卡片的第一眼 */}
-          <div className="hb-card-date" style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 8, fontWeight: 500 }}>
+          <div className="hb-card-date" style={{ fontSize: 12, color: 'var(--hb-skin-muted, var(--text-faint))', marginBottom: 8, fontWeight: 500 }}>
             {formatDateWithWeekday(block.createdAt)}
           </div>
           {/* 标题：title 优先，其次正文首行（见上方 cardTitle 规则） */}
@@ -499,14 +499,14 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
           {/* 底部 */}
           {/* 第二道分割线：实线，85% 宽，居中（中和 footer 自带上边框，避免重复）。
               与第一道同理提亮：深色主题下 background-modifier-border 几乎不可见。 */}
-          <div className="hb-card-divider hb-card-divider-solid" style={{ width: '85%', margin: '0 auto 10px', borderTop: '1px solid color-mix(in srgb, var(--text-faint) 60%, transparent)' }} />
+          <div className="hb-card-divider hb-card-divider-solid" style={{ width: '85%', margin: '0 auto 10px', borderTop: '1px solid var(--hb-skin-divider, color-mix(in srgb, var(--text-faint) 60%, transparent))' }} />
           <div className="hb-card-footer" style={{ borderTop: 'none' }}>
             <span className="hb-card-footer-item" onClick={e => { e.stopPropagation(); onNavigate() }} style={{ cursor: 'pointer' }}><span className="hb-emoji">📄</span> {block.fileName}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center' }}>
               <span className="hb-emoji">📝</span> {countCharacters(block.content)}字
               <StarRating rating={rating || 0} />
             </span>
-            {block.updatedAt && <span style={{ color: 'var(--text-faint)' }}><span className="hb-emoji">✏️</span> {formatRelativeTimeAgo(block.updatedAt)}</span>}
+            {block.updatedAt && <span style={{ color: 'var(--hb-skin-muted, var(--text-faint))' }}><span className="hb-emoji">✏️</span> {formatRelativeTimeAgo(block.updatedAt)}</span>}
             {(dynamicData?.copiedCount || block.copiedCount || 0) > 0 && <span><span className="hb-emoji">📋</span> {dynamicData?.copiedCount || block.copiedCount}次复制</span>}
             {(dynamicData?.isFavorite || block.isFavorite) && <span style={{ color: '#c79a3a' }}><UiIcon emoji="⭐" size={12} /> 已收藏</span>}
             {(block.isStar) && <span style={{ color: '#5b9bd5' }}>🔵 已星标</span>}

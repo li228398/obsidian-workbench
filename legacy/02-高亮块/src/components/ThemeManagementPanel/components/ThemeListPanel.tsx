@@ -7,6 +7,8 @@ import { getThemeNameIssue } from '../../../utils/helpers'
 import { THEME_PRESET_COLORS } from '../../../constants'
 
 interface ThemeListPanelProps {
+  /** 全局默认卡片风格区块：渲染在弹窗滚动体顶部（必须在遮罩内部才可操作）。 */
+  globalStyleSlot?: React.ReactNode
   themes: ThemeConfig[]
   themeStats: Record<string, { count: number; blocks: string[] }>
   blocks: HighlightBlock[]
@@ -39,6 +41,7 @@ const PRESET_COLORS = THEME_PRESET_COLORS
 const STEPS = ['主题名称', '外观样式', '确认创建']
 
 export function ThemeListPanel({
+  globalStyleSlot,
   themes,
   themeStats,
   blocks,
@@ -522,12 +525,13 @@ export function ThemeListPanel({
 
         {renderCreateForm()}
 
-        {/* 主题列表 */}
+        {/* 主题列表（全局默认风格块在最上方，和列表共用弹窗滚动） */}
         <div style={{
           padding: '12px 20px',
           maxHeight: 'calc(100dvh - 200px)',
           overflowY: 'auto'
         }}>
+          {globalStyleSlot}
           {allThemes.length === 0 ? (
             <div style={{
               textAlign: 'center',
