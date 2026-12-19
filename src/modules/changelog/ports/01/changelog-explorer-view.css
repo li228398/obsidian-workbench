@@ -1063,6 +1063,17 @@ body {
 	border: 1px solid color-mix(in srgb, var(--text-accent) 38%, transparent);
 	color: var(--text-accent);
 }
+/* 内部重组（拆分/合并/重组）：虚线描边 + 灰蓝，表达「这是组织动作，不是内容新增」 */
+.vc-type-pill.is-event {
+	background: color-mix(in srgb, var(--p01-vc-xdup) 14%, transparent);
+	border: 1px dashed color-mix(in srgb, var(--p01-vc-xdup) 48%, transparent);
+	color: var(--p01-vc-xdup);
+	transition: background 140ms ease, transform 140ms ease;
+}
+.vc-type-pill.is-event:hover {
+	background: color-mix(in srgb, var(--p01-vc-xdup) 22%, transparent);
+	transform: translateY(-1px);
+}
 /* ===== 按日模式：月历图表 ===== */
 .vc-day-calendar {
 	display: flex;

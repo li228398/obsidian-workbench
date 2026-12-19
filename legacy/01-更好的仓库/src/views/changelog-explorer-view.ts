@@ -1373,11 +1373,15 @@ export class ChangelogExplorerView extends ItemView {
 			const stats = row.createDiv({ cls: "vc-tree-stats" });
 			if (changedToday) {
 				const badges = stats.createSpan({ cls: "vc-tree-badges vc-tree-badges-inline" });
-				// 状态胶囊：新增 / 删除 / 重命名（文件级）· 润色 / 大改（内容级）
-				const cap = changeCapsule(c);
+				// 状态胶囊：内部重组（拆分/合并/重组）优先用事件胶囊代替新增/删除/润色
+				const pathEv = pathEvents.get(c.path);
+				const cap = changeCapsule(c, pathEv);
 				badges.createSpan({
 					cls: "vc-type-pill " + cap.cls,
 					text: cap.label,
+					attr: pathEv
+						? { title: `由笔记${cap.label}产生（事件标记），不计入真实内容新增` }
+						: undefined,
 				});
 				// 当天该文件若还发生过重命名（已并入本行），补一枚极小的「⇄ 改名」标记
 				if (c.renamed && cap.cls !== "is-rename") {
@@ -1387,9 +1391,9 @@ export class ChangelogExplorerView extends ItemView {
 					});
 					rg.title = "当天该文件还发生过重命名 / 移动";
 				}
-				// 已确认的合并/拆分/重组事件徽章
-				if (pathEvents.has(c.path)) {
-					const badge = eventBadge(pathEvents.get(c.path)!);
+				// 已确认的合并/拆分/重组事件徽章（已升格为主胶囊时不再重复挂一枚）
+				if (pathEv && !cap.cls.includes("is-event")) {
+					const badge = eventBadge(pathEv);
 					badge.addClass("vc-tree-event-badge");
 					badges.appendChild(badge);
 				}

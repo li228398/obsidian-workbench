@@ -617,6 +617,8 @@ export function buildDailyLog(
 	onboarding?: boolean,
 	/** 热点文档路径集合（活跃分高）：这些文档在该日列表中置顶并加 🔥 徽标 */
 	hotPaths?: Set<string>,
+	/** 路径 → 已确认的合并/拆分/重组事件（来自 plugin.events），用于把内部重组升格为主胶囊 */
+	pathEvents?: Map<string, ChangelogEventType>,
 ): HTMLElement {
 	const wrap = document.createElement("div");
 	wrap.className = "vc-daily-log";
@@ -802,11 +804,13 @@ export function buildDailyLog(
 				stats.className = "vc-tree-stats";
 				const badges = document.createElement("span");
 				badges.className = "vc-tree-badges vc-tree-badges-inline";
-				// 统一状态胶囊：新增 / 删除 / 重命名（文件级）· 润色 / 大改（内容级）
-				const cap = changeCapsule(c);
+				// 统一状态胶囊：内部重组（拆分/合并/重组）优先用事件胶囊代替新增/删除/润色
+				const pathEv = pathEvents?.get(c.path);
+				const cap = changeCapsule(c, pathEv);
 				const tp = document.createElement("span");
 				tp.className = "vc-type-pill " + cap.cls;
 				tp.textContent = cap.label;
+				if (pathEv) tp.title = `由笔记${cap.label}产生（事件标记），不计入真实内容新增`;
 				badges.appendChild(tp);
 				// 当天该文件若还发生过重命名（已并入本行），补一枚极小的「⇄ 改名」标记
 				if (c.renamed && cap.cls !== "is-rename") {

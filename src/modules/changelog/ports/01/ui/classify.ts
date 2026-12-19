@@ -122,7 +122,16 @@ export interface ChangeCapsule {
  * 注意「大改」阈值复用 isMajorChange（MAJOR_LINES / MAJOR_WORDS），
  * 与文档条上已有的 vc-major / vc-minor 视觉强调保持同一口径，避免两处阈值打架。
  */
-export function changeCapsule(c: FileChange): ChangeCapsule {
+export function changeCapsule(
+	c: FileChange,
+	eventType?: "merge" | "split" | "reorg" | "custom" | string,
+): ChangeCapsule {
+	// 2026-12-19：内部重组（拆分/合并/移动）产生的文件，用「拆分/合并/重组」胶囊
+	// 代替原始文件事件（新增/删除/润色）—— 它描述的是「怎么来的」，
+	// 避免把拆分出的整篇字数误读为真实新增，也保留可追溯性。
+	if (eventType === "split") return { label: "拆分", cls: "is-event is-split" };
+	if (eventType === "merge") return { label: "合并", cls: "is-event is-merge" };
+	if (eventType === "reorg") return { label: "重组", cls: "is-event is-reorg" };
 	switch (c.status) {
 		case "added":
 			return { label: "新增", cls: "is-new" };

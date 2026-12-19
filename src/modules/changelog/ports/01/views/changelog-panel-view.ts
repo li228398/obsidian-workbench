@@ -20,6 +20,7 @@ import { DailyReportModal } from "../ui/daily-report-modal";
 import { FileHistoryModal } from "../ui/file-history-modal";
 import { loadMonth, monthLabel, shiftMonth } from "../ui/loader";
 import { computeHotDocs } from "../ui/smart";
+import { buildPathEventMap, type ChangelogEventType } from "../events";
 import { dateKey } from "../utils/date";
 import { buildEmptyState } from "../ui/empty-state";
 import { iconBtn, ICON_EXPAND_ALL, ICON_COLLAPSE_ALL } from "../ui/icon-button";
@@ -134,6 +135,13 @@ export class ChangelogPanelView extends ItemView {
 		const store: ChangelogStore = this.plugin.store;
 		const state = store.getState();
 		const data = await loadMonth(this.src, state);
+		// 已确认的拆分/合并/重组事件：面板文件叶子用事件胶囊代替原始「新增/删除」
+		let pathEvents = new Map<string, ChangelogEventType>();
+		try {
+			pathEvents = buildPathEventMap(await this.plugin.events.load());
+		} catch (e) {
+			swallow('views/changelog-panel-view:silent', e);
+		}
 
 		// 自然时间基准：今日 / 本周一 / 本月（驱动字数卡下钻与过滤）
 		const now = new Date();
@@ -493,6 +501,7 @@ export class ChangelogPanelView extends ItemView {
 					netByDay,
 					isEmptyMonth,
 					hotPaths,
+					pathEvents,
 				),
 			}),
 		);
