@@ -376,13 +376,14 @@ export const LEGACY_TEMPLATE_MAP: Record<number, number> = {
 export const DEFAULT_SKIN_ID = 0
 
 /**
- * 可选项按作用域收敛（2026-12-18 首次收敛；2026-12-19 用户反馈「要有不同设计风格不然没意义」后放宽视图内）：
+ * 可选项按作用域收敛（2026-12-19 用户反馈「九个太多，合并为六个不包含原皮」）：
  *  - 文档内：默认（原生） + 25 摘录 = 共 2 个（保持不变）
- *  - 视图内：默认（原生） + 结构型（21 手札 / 22 档案 / 25 摘录）+ 材质型（4 牛皮 / 8 墨线 / 10 虚线 / 23 琉璃 / 24 夜航）= 共 9 个
- * 刻意不收：素纸/雪野等白底卡（暗色下刺眼）、霓虹/黄昏/梦幻等强发光高饱和款（违背 70/20/10 克制口径）。
+ *  - 视图内：仅 6 个设计风格（4 牛皮 / 21 手札 / 22 档案 / 23 琉璃 / 24 夜航 / 25 摘录），不提供原生皮选项卡；
+ *    作用范围仅 `.highlight-block-card`（浏览 / 闪念 / 引用视图右侧栏），侧边栏 `.hb-sidebar-card` 保持自带样式不换肤
+ * 刻意不收：墨线 / 虚线（与手札/牛皮区分度低）、素纸/雪野等白底卡、霓虹等强发光高饱和款。
  */
 export const DOC_SKIN_IDS: readonly number[] = [25]
-export const VIEW_SKIN_IDS: readonly number[] = [4, 8, 10, 21, 22, 23, 24, 25]
+export const VIEW_SKIN_IDS: readonly number[] = [4, 21, 22, 23, 24, 25]
 
 /** 某作用域下允许在主题管理里展示的非默认皮肤（默认「原生」由独立入口固定提供）。 */
 export function getScopedSkins(scope: "doc" | "view") {
@@ -418,8 +419,8 @@ function skinVarBlock(s: CardSkin, indent = '  '): string {
   return lines.map(l => indent + l).join('\n')
 }
 
-/** 视图内 React 卡片 / 侧栏卡片的选择器集合 */
-const VIEW_TARGETS = '.highlight-block-card, .hb-sidebar-card'
+/** 视图内 React 卡片选择器（侧边栏 .hb-sidebar-card 自带样式，不参与换肤） */
+const VIEW_TARGETS = '.highlight-block-card'
 /** 文档内 Obsidian callout 的选择器 */
 const DOC_TARGET = '.callout[data-callout^="highlight-"]'
 
@@ -442,7 +443,7 @@ export function generateSkinsCSS(): string {
 
 /**
  * 主题级 skin 覆盖：个别主题可在主题管理里分别指定「视图内」与「文档内」skin，优先级高于全局设置。
- * - scope='view'：视图内卡片走 `.highlight-block-card.hb-theme-skin-N` / `.hb-sidebar-card.hb-theme-skin-N`
+ * - scope='view'：视图内卡片走 `.highlight-block-card.hb-theme-skin-N`（侧边栏不换肤）
  * - scope='doc' ：文档内 callout 走 `.callout.hb-theme-skin-N[data-callout]` 精确后缀（特异性高于全局 ^= 匹配）
  * 两路 class 选择器不同，确保主题的视图内风格与文档内风格可各自独立。
  */
@@ -458,8 +459,7 @@ export function generateThemeSkinCSS(skin: CardSkin, scope: 'view' | 'doc', call
   }
   return (
     `/* [theme-skin ${skin.id}] ${skin.name} 主题级覆盖（视图内卡片）*/\n` +
-    `body.hb-skin-view .highlight-block-card.hb-theme-skin-${skin.id},\n` +
-    `body.hb-skin-view .hb-sidebar-card.hb-theme-skin-${skin.id} {\n${skinVarBlock(skin)}\n}`
+    `body.hb-skin-view .highlight-block-card.hb-theme-skin-${skin.id} {\n${skinVarBlock(skin)}\n}`
   )
 }
 
@@ -503,7 +503,6 @@ export function generateDefaultSkinCSS(scope: 'view' | 'doc', calloutSuffix?: st
   }
   return (
     `/* [theme-skin 0] 默认（原生样式）覆盖（视图内卡片）*/\n` +
-    `body.hb-skin-view .highlight-block-card.hb-theme-skin-0,\n` +
-    `body.hb-skin-view .hb-sidebar-card.hb-theme-skin-0 {\n${nativeVarBlock()}\n}`
+    `body.hb-skin-view .highlight-block-card.hb-theme-skin-0 {\n${nativeVarBlock()}\n}`
   )
 }

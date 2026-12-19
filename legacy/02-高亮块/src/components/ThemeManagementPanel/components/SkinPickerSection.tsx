@@ -198,7 +198,7 @@ export function NeutralOptionTile({ kind, title, desc, selected, onClick }: {
 
 /** 单个 skin 选择区（文档内 / 视图内 / 全局默认复用），含分类筛选 + 跟随全局选项。 */
 export function SkinPickerSection({ label, hint, value, setValue, isMobile, category, setCategory, showFollowGlobal = true, scope }: {
-  /** 作用域：doc 展示 原生+摘录；view 展示 原生 + 8 个结构/材质风格（见 cardSkins.ts 口径）。 */
+  /** 作用域：doc 展示 原生+摘录；view 展示 6 个设计风格（不含原生皮，另提供恢复原生入口）。 */
   scope?: 'view' | 'doc'
   label: string
   hint: string
@@ -212,8 +212,17 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
 }) {
   return (
     <div>
-      <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)', marginBottom: '4px' }}>
-        {label}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)' }}>
+          {label}
+        </div>
+        {scope === 'view' && value !== DEFAULT_SKIN_ID && (
+          <button onClick={() => setValue(DEFAULT_SKIN_ID)} style={{
+            padding: '2px 6px', borderRadius: '4px', border: 'none', background: 'transparent',
+            color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer'
+          }}
+            title="恢复系统原生卡片外观">恢复原生</button>
+        )}
       </div>
       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '10px' }}>
         {hint}
@@ -249,14 +258,16 @@ export function SkinPickerSection({ label, hint, value, setValue, isMobile, cate
             onClick={() => setValue(null)}
           />
         )}
-        {/* 默认（原生样式）：显式强制原生，不受全局设置影响 */}
-        <NeutralOptionTile
-          kind="native"
-          title="默认（原生）"
-          desc="强制原生外观，不受全局影响"
-          selected={value === DEFAULT_SKIN_ID}
-          onClick={() => setValue(DEFAULT_SKIN_ID)}
-        />
+        {/* 默认（原生样式）：显式强制原生，不受全局设置影响。视图内按用户口径不列原生皮（改用标题行「恢复原生」）。 */}
+        {scope !== 'view' && (
+          <NeutralOptionTile
+            kind="native"
+            title="默认（原生）"
+            desc="强制原生外观，不受全局影响"
+            selected={value === DEFAULT_SKIN_ID}
+            onClick={() => setValue(DEFAULT_SKIN_ID)}
+          />
+        )}
         {(scope ? getScopedSkins(scope) : CARD_SKINS).filter(s => category === null || s.family === category).map(skin => (
           <SkinOptionTile
             key={skin.id}
