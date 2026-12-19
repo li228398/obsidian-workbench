@@ -26,20 +26,21 @@
 const STYLE_ID = "wb-card-workspace-skin";
 
 const CSS = `
-/* ── 独立令牌层 --hb-wb-*（春季复合配色，四季视觉方向 §二）── */
+/* ── 独立令牌层 --hb-wb-*：2026-12-19 起全部桥接到 tokens.css 的 --wb-season-* 唯一真源 ──
+ * 这里只留「春季卡片工作台」的语义别名与阴影，不再写第二套色值；暗色随 [data-season] 自动接管。 */
 .vc-cw[data-season="spring"] {
   position: relative; /* ::before 纹理的定位上下文（legacy .vc-cw 可能没有，这里兜住） */
-  --hb-wb-paper: #F1EEE5;
-  --hb-wb-rise: #FBF9F2;
-  --hb-wb-ink: #29322B;
-  --hb-wb-ink2: #5F6B61;
-  --hb-wb-ink3: #929C93;
-  --hb-wb-accent: #588765;
-  --hb-wb-accent-soft: #D9E5D2;
-  --hb-wb-bud: #A9C084;
-  --hb-wb-sakura: #E2B0AB;
-  --hb-wb-sky: #B7CFD4;
-  --hb-wb-line: #D5DCCB;
+  --hb-wb-paper: var(--wb-season-paper);
+  --hb-wb-rise: var(--wb-season-raised);
+  --hb-wb-ink: var(--wb-season-ink);
+  --hb-wb-ink2: var(--wb-season-ink-2);
+  --hb-wb-ink3: color-mix(in srgb, var(--wb-season-ink-2) 62%, var(--wb-season-raised));
+  --hb-wb-accent: var(--wb-season-accent);
+  --hb-wb-accent-soft: var(--wb-season-accent-wash);
+  --hb-wb-bud: var(--wb-season-accent-deep);
+  --hb-wb-sakura: var(--wb-season-accent-2);
+  --hb-wb-sky: var(--wb-season-aux);
+  --hb-wb-line: var(--wb-season-line);
   --hb-wb-shadow: rgba(41, 50, 43, 0.10);
   --hb-wb-shadow-lg: rgba(41, 50, 43, 0.14);
   --hb-wb-serif: "WB Serif SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", Georgia, serif;
@@ -64,19 +65,8 @@ body.theme-dark .vc-cw[data-season="spring"]::before {
   opacity: 0.04;
 }
 
-/* 暗色：单独取值不反相（底材换深纸、装饰降对比） */
+/* 暗色：色板由 tokens.css 的 body.theme-dark 派生档接管，这里只换柔光与阴影深度 */
 body.theme-dark .vc-cw[data-season="spring"] {
-  --hb-wb-paper: #24211C;
-  --hb-wb-rise: #2C2822;
-  --hb-wb-ink: #E7E4DC;
-  --hb-wb-ink2: #A2A096;
-  --hb-wb-ink3: #78756B;
-  --hb-wb-accent: #8FB096;
-  --hb-wb-accent-soft: #38443A;
-  --hb-wb-bud: #93AB76;
-  --hb-wb-sakura: #B68782;
-  --hb-wb-sky: #8AA2A7;
-  --hb-wb-line: #38382F;
   --hb-wb-shadow: rgba(0, 0, 0, 0.40);
   --hb-wb-shadow-lg: rgba(0, 0, 0, 0.45);
   background:
@@ -400,15 +390,15 @@ export function buildMountainSvg(): HTMLElement {
 	svg.setAttribute("width", "100%");
 	svg.setAttribute("height", "100%");
 	const layers: Array<[string, string]> = [
-		["M0 110 L0 72 Q90 26 170 56 T340 52 T520 64 L600 54 L600 110 Z", "#B8C9B4"],
-		["M0 110 L0 86 Q120 46 230 72 T440 66 L600 82 L600 110 Z", "#8FAE96"],
-		["M0 110 L0 98 Q140 70 300 90 T600 92 L600 110 Z", "#588765"],
+		["M0 110 L0 72 Q90 26 170 56 T340 52 T520 64 L600 54 L600 110 Z", "var(--wb-season-accent)"],
+		["M0 110 L0 86 Q120 46 230 72 T440 66 L600 82 L600 110 Z", "var(--wb-season-accent)"],
+		["M0 110 L0 98 Q140 70 300 90 T600 92 L600 110 Z", "var(--wb-season-accent-deep)"],
 	];
 	layers.forEach(([d, fill], i) => {
 		const p = document.createElementNS(NS, "path");
 		p.setAttribute("d", d);
 		p.setAttribute("fill", fill);
-		p.setAttribute("opacity", String(0.15 + i * 0.05));
+		p.setAttribute("opacity", String(0.12 + i * 0.05));
 		svg.appendChild(p);
 	});
 	// 近坡嫩芽：三两株小点（春季意象），opacity 不超 25%，不进内容层
@@ -423,7 +413,7 @@ export function buildMountainSvg(): HTMLElement {
 		bud.setAttribute("cy", String(y));
 		bud.setAttribute("rx", String(r * 0.7));
 		bud.setAttribute("ry", String(r));
-		bud.setAttribute("fill", "#A9C084");
+		bud.setAttribute("fill", "var(--wb-season-accent-deep)");
 		bud.setAttribute("opacity", "0.22");
 		svg.appendChild(bud);
 	}

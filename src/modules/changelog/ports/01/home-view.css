@@ -880,31 +880,29 @@
 
 /* —— 夏季·数据工坊令牌（定义一处，别处只指路） —— */
 .vc-home {
-	/* 纸底/浮起/墨/次级墨/主强调/主强调浅/次强调(陶土)/深色/湖蓝/线/阴影/数字字体 */
-	--vh-paper: color-mix(in srgb, #f3ebdd 92%, var(--wb-c-paper));
-	--vh-rise: color-mix(in srgb, #fbf5ea 92%, var(--wb-c-paper));
-	/* 内嵌层与纸缘：三层材质法的第三档，基础层就给默认值，
-	   免得组件早于季节层引用令牌时掉回宿主白底（A0-4 血案：卡片曾一直是纯白） */
-	--vh-tile: color-mix(in srgb, #f4ebdb 92%, var(--wb-c-paper));
-	--vh-paper-edge: color-mix(in srgb, #e3d6c1 90%, var(--wb-c-line));
-	--vh-ink: color-mix(in srgb, #2e3027 88%, var(--text-normal));
-	--vh-ink2: color-mix(in srgb, #7b7768 85%, var(--text-muted));
-	/* 中浓度档（用户 2026-12-15 三度反馈）：不上 v2 的深亮、也不回浅夏的太淡。
-	   夏=暖黄绿 #6e844f（偏黄暖、晒过太阳）；春=青绿 #5e8c7c（偏蓝凉、烟雨）——两季色相错开。 */
-	--vh-accent: #6e844f;
-	--vh-accent-soft: #dfe5c4;
-	--vh-clay: #b56743;
-	--vh-deep: #33482f;
-	--vh-lake: #93b7bc;
-	--vh-line: color-mix(in srgb, #dcd4c2 88%, var(--wb-c-line));
+	/* 令牌桥接（2026-12-19 令牌 v2 唯一真源）：全部指向 tokens.css 的 --wb-season-*，
+	   视图层不再留第二套夏季色板；暗色由 body.theme-dark [data-season="summer"] 自动接管。 */
+	--vh-paper: var(--wb-season-paper);
+	--vh-rise: var(--wb-season-raised);
+	/* 内嵌层：画布与浮起纸之间压一档，明度差分层不靠描白边（暗色同样成立） */
+	--vh-tile: color-mix(in srgb, var(--wb-season-paper) 55%, var(--wb-season-raised));
+	--vh-paper-edge: color-mix(in srgb, var(--wb-season-line) 88%, var(--wb-season-paper));
+	--vh-ink: var(--wb-season-ink);
+	--vh-ink2: var(--wb-season-ink-2);
+	--vh-accent: var(--wb-season-accent);
+	--vh-accent-soft: var(--wb-season-accent-wash);
+	--vh-clay: var(--wb-season-accent-2);
+	--vh-deep: var(--wb-season-accent-deep);
+	--vh-lake: var(--wb-season-aux);
+	--vh-line: var(--wb-season-line);
 	--vh-shadow: 0 1px 3px rgba(40, 62, 38, 0.12);
 	--vh-font-num: var(--wb-f-mono);
-	/* 令牌桥接：旧搬迁件规则引 --p01-vc-moss/clay 等，在 .vc-home 作用域内重绑到夏季配方，
+	/* 令牌桥接：旧搬迁件规则引 --p01-vc-moss/clay 等，在 .vc-home 作用域内重绑到夏季真源，
 	   旧 hover/图标色一处改全局跟随（口径一处定义），不逐条翻新旧规则 */
-	--p01-vc-moss: #6e844f;
-	--p01-vc-moss-text: color-mix(in srgb, #6e844f 62%, var(--text-normal));
-	--p01-vc-clay: #b56743;
-	--p01-vc-amber: color-mix(in srgb, #b56743 40%, var(--interactive-accent));
+	--p01-vc-moss: var(--wb-season-accent);
+	--p01-vc-moss-text: color-mix(in srgb, var(--wb-season-accent) 62%, var(--text-normal));
+	--p01-vc-clay: var(--wb-season-accent-2);
+	--p01-vc-amber: color-mix(in srgb, var(--wb-season-accent-2) 40%, var(--interactive-accent));
 }
 
 /* —— 双栏网格：主列 8 栏（叙事与行动）+ 侧栏 4 栏（库存与入口）—— */
@@ -1518,12 +1516,7 @@
  * 一律不用纯白：最亮的一层也是暖沙白（#FBF5EA 系），三档明度差 ≥3。 */
 
 .vc-home {
-	/* 三档同族暖沙：画布 > 卡 （卡比画布亮，才有"浮起"）；内嵌比卡略沉 */
-	--vh-paper: #ede2cf;
-	--vh-rise: #fbf5ea;
-	--vh-tile: #f4ebdb;
-	--vh-paper-edge: #e3d6c1;
-	/* 夏季日照斜影：左上暖光 + 右下叶影，静态不发散 */
+	/* 纸/浮起/内嵌/纸缘三档已由上方令牌桥接统一（2026-12-19 令牌 v2 唯一真源），这里只留日照斜影。 */
 	background:
 		radial-gradient(120% 80% at 8% -10%, rgba(255, 243, 214, 0.85) 0%, transparent 55%),
 		radial-gradient(70% 50% at 100% 105%, rgba(124, 143, 107, 0.12) 0%, transparent 70%),
@@ -1536,23 +1529,8 @@
    三档明度关系与浅色一致（画布最沉 > 卡浮起 > 内嵌略沉于卡），只是整体压到暖褐暗底，
    文字/线/强调随之提亮。特异性 body.theme-dark .vc-home 压过 .vc-home，浅色一个字不动。 */
 body.theme-dark .vc-home {
-	--vh-paper: #201b14;
-	--vh-rise: #2a241b;
-	--vh-tile: #251f17;
-	--vh-paper-edge: #3b3327;
-	--vh-ink: #ece4d6;
-	--vh-ink2: #a49a88;
-	--vh-accent: #93a96e;
-	--vh-accent-soft: #3a4429;
-	--vh-clay: #c68b58;
-	--vh-deep: #1a2418;
-	--vh-lake: #7fa3aa;
-	--vh-line: #3b3327;
+	/* 色板全部由 --wb-season-* 暗色档接管，这里只留暗色阴影与极淡暖辉背景 */
 	--vh-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-	--p01-vc-moss: #93a96e;
-	--p01-vc-moss-text: color-mix(in srgb, #93a96e 62%, var(--text-normal));
-	--p01-vc-clay: #c68b58;
-	--p01-vc-amber: color-mix(in srgb, #c68b58 40%, var(--interactive-accent));
 	/* 日照斜影压成极淡暖辉，不再当亮色光斑打在暗底上 */
 	background:
 		radial-gradient(120% 80% at 8% -10%, rgba(214, 180, 120, 0.10) 0%, transparent 55%),
