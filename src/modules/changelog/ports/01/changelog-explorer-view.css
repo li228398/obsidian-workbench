@@ -284,12 +284,71 @@ body {
    层级 >4 时中段收成一颗 …，点开是跳层菜单。 */
 .vc-crumb {
 	display: flex;
-	align-items: baseline;
-	flex-wrap: wrap;
-	gap: 2px;
+	align-items: center;
+	gap: 4px;
 	margin: 0 0 8px;
+	min-width: 0;
 	font-size: var(--p01-vc-fs-xs, 11px);
 	line-height: 1.5;
+}
+/* 显式返回钮（2026-12-19）：下钻后不用再靠猜「← 方向键」或点很小的祖先面包屑。 */
+.vc-crumb-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex: 0 0 auto;
+	height: 24px;
+	min-height: 24px;
+	padding: 0 8px 0 6px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--p01-vc-radius-sm, 6px);
+	background: var(--wb-c-surface);
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-xs, 11px);
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.vc-crumb-back:hover {
+	background: var(--wb-c-paper);
+	border-color: color-mix(in srgb, var(--interactive-accent) 36%, var(--wb-c-line));
+	color: var(--text-normal);
+}
+.vc-crumb-back:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.vc-crumb-back-ico {
+	display: inline-flex;
+	align-items: center;
+	line-height: 0;
+}
+.vc-crumb-back-ico svg {
+	width: 13px;
+	height: 13px;
+}
+.vc-crumb-trail {
+	display: flex;
+	align-items: center;
+	flex: 1 1 auto;
+	min-width: 0;
+	gap: 2px;
+	overflow-x: auto;
+	overflow-y: hidden;
+	white-space: nowrap;
+	scrollbar-width: none;
+}
+.vc-crumb-trail::-webkit-scrollbar { display: none; }
+.vc-crumb-btn,
+.vc-crumb-cur {
+	white-space: nowrap;
+}
+.vc-crumb-cur {
+	max-width: 180px;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .vc-crumb-btn {
@@ -1536,4 +1595,58 @@ body {
 	}
 /* 2026-11-17 周次列：窄屏星期竖排 + 周次列收窄，不再挤压 7 列日期。 */
 	.vc-cal-month .vc-cal-wd { writing-mode: vertical-rl; text-orientation: mixed; }
+}
+/* ═══ 2026-12-19 变动浏览器两行制收紧 ═══
+   名称行：状态点 + 版本号 + 文件名（最多两行，完整展示）+ 历史钮；不与任何数字共行。
+   信息行：徽标 + 总字数 + 增删字数 + 版本信息钮；空间不够时自然换行到下一行，
+   允许 2~4 行总高（名称两行 + 信息一行/两行），不再为了压成两行把信息塞回名称行。 */
+.vc-tree-row.file .vc-tree-file-head {
+	display: flex;
+	align-items: flex-start;
+	flex-wrap: nowrap;
+	gap: 6px;
+}
+.vc-tree-row.file .vc-tree-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	white-space: normal;
+	overflow: hidden;
+	text-overflow: clip;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+}
+.vc-tree-row.file .vc-tree-dot,
+.vc-tree-row.file .vc-tree-ver-head {
+	flex: 0 0 auto;
+	line-height: 1.45;
+	margin-top: 1px;
+}
+.vc-tree-row.file .vc-tree-hist-btn {
+	flex: 0 0 auto;
+	align-self: flex-start;
+	margin-top: 2px;
+	margin-left: 2px;
+}
+.vc-tree-row.file .vc-tree-stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 6px;
+	margin-top: 4px;
+	line-height: 1.5;
+}
+.vc-tree-row.file .vc-tree-stats .vc-tree-badges {
+	margin-left: 0;
+	flex: 0 0 auto;
+}
+.vc-tree-row.file .vc-tree-stats .vc-tree-meta,
+.vc-tree-row.file .vc-tree-stats .vc-tree-delta-inline,
+.vc-tree-row.file .vc-tree-stats .vc-tree-meta-btn {
+	flex: 0 0 auto;
+}
+.vc-tree-row.file .vc-tree-stats .vc-tree-delta-inline {
+	font-size: inherit;
 }

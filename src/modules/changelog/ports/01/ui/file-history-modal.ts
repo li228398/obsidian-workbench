@@ -239,21 +239,25 @@ export class FileHistoryModal extends ModalShell {
 		const detail = right.createDiv({ cls: "vc-diff-box" });
 		detail.setText("加载中…");
 		const actions = right.createDiv({ cls: "vc-version-actions" });
-		// BH-06：变更详情弹窗原来一次排 10 颗按钮（内联/并排/仅差异/上一处/下一处/对比当前文件/
-		// 查看全文/打开笔记/恢复此版本/忽略此变更），窄屏挤成三四行；用户原话「按钮太多了需要收敛」。
-		// 收敛为 6 个可见控件：视图下拉 + 上一处 + 下一处 + 查看全文 + 打开笔记 + 「⋯」。
-		// 低频与危险动作（对比当前文件 / 恢复此版本 / 忽略此变更）进「⋯」菜单。
+		// 2026-12-19 再次收敛（移动端一屏放不下太多按钮）：
+		// 可见只留 4 组：视图切换（图标+当前态短词）· 上一处/下一处（纯图标对）· ⋯；
+		// 「查看所选版本全文 / 打开当前笔记 / 对比当前文件 / 恢复此版本 / 忽略此变更」全部收进 ⋯，
+		// 并分组与配图标，避免「查看变化」「版本」这类相似文案并排造成误点。
 		const VIEW_LABEL: Record<DiffView, string> = {
 			inline: "内联",
 			split: "并排",
 			onlydiff: "仅差异",
 		};
 		const toggle = actions.createDiv({ cls: "vc-diff-toggle" });
-		const viewBtn = toggle.createEl("button", {
-			text: `视图：${VIEW_LABEL[this.diffView]}`,
-			cls: "vc-toggle-btn vc-view-mode-btn",
+		const viewBtn = toggle.createEl("button", { cls: "vc-toggle-btn vc-view-mode-btn" });
+		const viewIco = viewBtn.createSpan({ cls: "vc-diff-btn-ico" });
+		setIcon(viewIco, "git-compare");
+		const viewLabelEl = viewBtn.createSpan({
+			cls: "vc-view-mode-label",
+			text: VIEW_LABEL[this.diffView],
 		});
-		viewBtn.setAttribute("aria-label", "切换 diff 显示方式");
+		viewBtn.title = "切换 diff 显示方式";
+		viewBtn.setAttribute("aria-label", `Diff 视图：${VIEW_LABEL[this.diffView]}（点击切换）`);
 		viewBtn.setAttribute("aria-haspopup", "menu");
 		viewBtn.addEventListener("click", (evt) => {
 			const menu = new Menu();
@@ -265,7 +269,8 @@ export class FileHistoryModal extends ModalShell {
 						.onClick(() => {
 							if (this.diffView === v) return;
 							this.diffView = v;
-							viewBtn.textContent = `视图：${VIEW_LABEL[v]}`;
+							viewLabelEl.textContent = VIEW_LABEL[v];
+							viewBtn.setAttribute("aria-label", `Diff 视图：${VIEW_LABEL[v]}（点击切换）`);
 							this.renderDiffView();
 						}),
 				);
@@ -274,35 +279,47 @@ export class FileHistoryModal extends ModalShell {
 			const e = evt;
 			window.setTimeout(() => menu.showAtMouseEvent(e), 0);
 		});
-		// V4（2026-10-14）：下一处 / 上一处差异导航（高频重复操作，保留为独立按钮）
+		// V4（2026-10-14）：上一处 / 下一处差异导航（高频重复操作，收成一对纯图标钮）
 		const diffNav = actions.createDiv({ cls: "vc-diff-nav" });
-		const prevB = diffNav.createEl("button", { text: "↑ 上一处", cls: "vc-toggle-btn" });
-		const nextB = diffNav.createEl("button", { text: "↓ 下一处", cls: "vc-toggle-btn" });
+		const prevB = diffNav.createEl("button", { cls: "vc-toggle-btn vc-diff-nav-btn" });
+		setIcon(prevB, "chevron-up");
+		prevB.title = "上一处差异（Shift+F3）";
 		prevB.setAttribute("aria-label", "跳到上一处差异");
+		const nextB = diffNav.createEl("button", { cls: "vc-toggle-btn vc-diff-nav-btn" });
+		setIcon(nextB, "chevron-down");
+		nextB.title = "下一处差异（F3）";
 		nextB.setAttribute("aria-label", "跳到下一处差异");
 		prevB.addEventListener("click", () => this.jumpToDiff(-1));
 		nextB.addEventListener("click", () => this.jumpToDiff(1));
-		const fullBtn = actions.createEl("button", { text: "查看全文" });
-		fullBtn.addEventListener("click", () => void this.viewContent());
-		const openBtn = actions.createEl("button", { text: "打开笔记" });
-		openBtn.addEventListener("click", () => this.openNote());
-		// 「⋯」：低频 + 危险动作收进菜单（沿用 S0-G3 的 openMoreMenu：分组 / 勾选态 / 危险标红）
-		const moreBtn = actions.createEl("button", {
-			text: "⋯",
-			cls: "vc-toggle-btn vc-more-btn",
-		});
+		// 「⋯」：查看全文 / 打开笔记 / 对比当前 / 忽略 / 恢复全部进分组菜单
+		const moreBtn = actions.createEl("button", { cls: "vc-toggle-btn vc-more-btn" });
+		setIcon(moreBtn, "more-horizontal");
+		moreBtn.title = "更多操作";
 		moreBtn.setAttribute("aria-label", "更多操作");
 		moreBtn.setAttribute("aria-haspopup", "menu");
 		moreBtn.addEventListener("click", (evt) => {
 			const items: MoreMenuItem[] = [
 				{
+					label: "查看所选版本全文",
+					icon: "file-text",
+					onClick: () => void this.viewContent(),
+					group: "查看",
+				},
+				{
 					label: "对比当前文件",
+					icon: "file-diff",
 					checked: this.cmpCurrent,
 					onClick: () => {
 						this.cmpCurrent = !this.cmpCurrent;
 						if (this.selected) void this.showDiff(this.selected);
 					},
 					group: "查看",
+				},
+				{
+					label: "打开当前笔记",
+					icon: "external-link",
+					onClick: () => this.openNote(),
+					group: "跳转",
 				},
 			];
 			if (this.src.ignoreVersion) {
@@ -321,7 +338,7 @@ export class FileHistoryModal extends ModalShell {
 				group: "危险操作",
 				danger: true,
 			});
-			openMoreMenu(items, { evt });
+			openMoreMenu(items, { evt, anchorEl: moreBtn });
 		});
 
 		if (this.selected) void this.showDiff(this.selected);

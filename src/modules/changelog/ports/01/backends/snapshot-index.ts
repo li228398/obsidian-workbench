@@ -333,6 +333,43 @@ export function removeMonthChangeByRef(
 }
 
 /**
+ * 自愈历史脏数据（2026-12-19）：Obsidian 启动/重载时可能对已追踪文件补发 create 事件，
+ * 旧版 handleCreate 会把它们再次记为 added，并把「整篇字数」当净新增累计进月索引
+ * （表现为文件夹本月变动几百万/上千万字、同一篇文件出现几十个 added 版本）。
+ * 逐条修正：已有前序版本的 added 版本归类为 modified，净字数改按相邻版本字数差计算；
+ * 字数未变的重复记录把增删行清零。返回是否发生修复（调用方据此重建月/日索引并落盘）。
+ */
+export function repairRepeatedAddedVersions(index: SnapshotIndex): boolean {
+	let repaired = false;
+	for (const entry of Object.values(index.files)) {
+		if (entry.renamedTo) continue;
+		const kept: IndexVersion[] = [];
+		let prev: IndexVersion | undefined;
+		for (const v of entry.versions) {
+			if (prev && v.status === "added" && prev.status !== "deleted") {
+				const sameWords = (v.words ?? 0) === (prev.words ?? 0);
+				if (sameWords && !v.addedLines && !v.removedLines) {
+					// 内容与上一版一致、仅因重复 create 事件生成的「伪新增」：整条剔除
+					repaired = true;
+					continue;
+				}
+				v.status = "modified";
+				const nextNet = (v.words ?? 0) - (prev.words ?? 0);
+				if (v.netWords !== nextNet) v.netWords = nextNet;
+				repaired = true;
+			} else if (prev && v.status !== "added" && typeof v.netWords !== "number") {
+				v.netWords = (v.words ?? 0) - (prev.words ?? 0);
+				repaired = true;
+			}
+			kept.push(v);
+			prev = v;
+		}
+		if (kept.length !== entry.versions.length) entry.versions = kept;
+	}
+	return repaired;
+}
+
+/**
  * 从 files 全量重建按月索引（首次升级 / 索引损坏时的自愈）。
  * 与 getFileChanges 的 renamedTo 语义一致：已迁移到新路径的旧记录跳过。
  */
@@ -344,7 +381,9 @@ export function rebuildMonthIndex(index: SnapshotIndex): void {
 		for (const v of entry.versions) {
 			const netWords =
 				v.netWords ??
-				(v.status === "added" ? v.words : v.words - prevWords);
+				(v.status === "added" && !prevWords
+					? v.words
+					: v.words - prevWords);
 			(mi[monthOf(v.timestamp)] ??= []).push({
 				path: entry.path,
 				ref: v.ref,

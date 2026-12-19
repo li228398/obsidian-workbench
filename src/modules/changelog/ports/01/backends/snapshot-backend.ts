@@ -34,6 +34,7 @@ import {
 	pushMonthChange,
 	rebuildMonthIndex,
 	rebuildDailyStats,
+	repairRepeatedAddedVersions,
 	removeMonthChangeByRef,
 	toDateKey,
 } from "./snapshot-index";
@@ -120,6 +121,14 @@ export class SnapshotBackend implements ChangeSource {
 		await this.waitVaultReady();
 		await this.store.ensureDirs();
 		this.setIndex(await this.store.loadIndex());
+		// 自愈历史脏数据：重复 added（整篇字数被反复计入净新增）会让月度/文件夹字数虚高到千万级。
+		// 先修版本链，再重建按月/按日索引并立即落盘，避免旧 monthIndex 继续把虚高数字喂给界面。
+		if (repairRepeatedAddedVersions(this.index)) {
+			rebuildMonthIndex(this.index);
+			rebuildDailyStats(this.index);
+			this.index.version = INDEX_VERSION;
+			await this.store.saveIndex(this.index);
+		}
 		// 升级 / 自愈：v1 无 monthIndex，或索引损坏导致缺失 → 从 files 全量重建按月索引。
 		if ((this.index.version ?? 0) < INDEX_VERSION || !this.index.monthIndex) {
 			rebuildMonthIndex(this.index);
@@ -216,6 +225,14 @@ export class SnapshotBackend implements ChangeSource {
 	async handleCreate(file: TAbstractFile): Promise<void> {
 		if (this.disposed) return;
 		if (!(file instanceof TFile) || !this.shouldTrack(file.path, file)) return;
+		// 已追踪且未删除的文件再次收到 create 事件（Obsidian 启动/重载可能对库内文件补发）：
+		// 绝不重写时间戳、绝不再次记为 added（旧版会整篇字数重复计新增，累计成千万字变动）；
+		// 交给 modify 路径按内容比对，内容没变会被直接忽略。
+		const existing = this.index.files[file.path];
+		if (existing && !existing.deleted && existing.versions.length > 0) {
+			this.handleModify(file);
+			return;
+		}
 		// 新增文件：在正文顶部写入可见时间戳（受「新建文件时写入可见日期标记」开关控制）。
 		// 先抑制自身写盘触发的 modify 事件，再写标记；随后记录的版本内容已含标记。
 		if (this.settings.stampNewFileMarker) {
@@ -466,6 +483,10 @@ export class SnapshotBackend implements ChangeSource {
 
 		// diff 相对上一版本内容需异步读取 blob，交由 finishRecord 完成
 		if (!entry) return;
+		// 兜底：已有前序版本的再次 added 一律按 modified 处理，避免把整篇字数当成净新增。
+		if (status === "added" && entry.versions.length > 0 && !entry.deleted) {
+			status = "modified";
+		}
 		await this.finishRecord(entry, status, content, iso, dateKey, opts?.skipBlob === true);
 	}
 
@@ -552,8 +573,9 @@ export class SnapshotBackend implements ChangeSource {
 		// 在录制时刻就把净字数持久化：以「上一版本字数」为基准。
 		// 这样即使 enforceRetention 删掉最旧版本，净字数也不会因基准归零而失真（增字虚高/减字不准）。
 		const prevWords = last ? last.words : 0;
+		// 只有「首个版本就是新增」才按整篇字数计净增；已有前序版本的记录一律按字数差算。
 		version.netWords =
-			status === "added" ? version.words : version.words - prevWords;
+			status === "added" && !last ? version.words : version.words - prevWords;
 		// 单调递增版本号（第几次改动）：用 maxVersionNo 累加，即使旧版本被保留策略删除也不回退，
 		// 让「最新版本号」始终反映该文件累计改动次数，与 git 后端语义一致。
 		const nextNo = (entry.maxVersionNo ?? entry.versions.length) + 1;

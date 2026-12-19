@@ -954,7 +954,9 @@ export class TagTreeView extends ItemView {
 					// 动作式文案（2026-11-17 修）：原来写「当前状态」（显示"全库"=点它进聚焦），
 					// 反直觉，用户因此在默认状态下找不到「聚焦」入口。改成「点下去会变成什么」。
 					icon: "crosshair",
-					label: this.focusMode ? "退出聚焦" : "聚焦当前笔记",
+					// 2026-12-19：窄侧栏头部一行要塞下标题 + 4 颗操作 + 摘要，长文案会把摘要挤成竖排，
+					// 改用两字短标签，完整说明放 title / aria-label。
+					label: this.focusMode ? "退出聚焦" : "聚焦",
 					title: this.focusMode
 						? "聚焦当前文件：已开启（点击返回全库标签树）"
 						: "聚焦当前文件：只看这篇笔记的标签与同标签笔记",

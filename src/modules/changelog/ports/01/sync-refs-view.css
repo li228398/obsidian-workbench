@@ -133,6 +133,28 @@
 .vc-hcard.vc-tag-headcard {
 	margin: var(--p01-vc-space-8) var(--p01-vc-space-8) var(--p01-vc-space-6);
 }
+/* 标签树头卡（2026-12-19）：侧栏窄，操作钮多。
+   · 头部恒单行不换行，操作区不参与压缩；
+   · 摘要只做单行省略，绝不在剩余窄槽里换行成竖排；
+   · 收起态（放下）直接隐藏摘要，只留一行标题 + 操作，真正省高度（口径摘要下面「仓库概览」卡仍有）。 */
+.vc-hcard.vc-tag-headcard .vc-hcard-head {
+	flex-wrap: nowrap;
+	align-items: center;
+}
+.vc-hcard.vc-tag-headcard .vc-hcard-sum {
+	flex: 1 1 0;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-hcard.vc-tag-headcard.is-collapsed .vc-hcard-sum {
+	display: none;
+}
+.vc-hcard.vc-tag-headcard .vc-hcard-acts {
+	flex: 0 0 auto;
+	flex-wrap: nowrap;
+}
 /* 塞进视图头部操作区时跟「展开 / ⋯」同高，不额外占一行。 */
 .vc-hcard-acts .vc-side-switcher, .vc-card-actions .vc-side-switcher,
 .vc-card-acts .vc-side-switcher, .vc-vh-acts .vc-side-switcher,

@@ -2391,3 +2391,110 @@
 		border-left-color: rgba(var(--p01-vc-mark-del-rgb), 0.72) !important;
 	}
 }
+/* ═══ 2026-12-19 Diff 操作条收敛：视图 + 上一处/下一处图标 + ⋯，移动端一行放得下 ═══ */
+.vc-version-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 8px;
+	overflow: visible;
+}
+.vc-version-actions > button,
+.vc-version-actions .vc-toggle-btn,
+.vc-version-actions .vc-diff-toggle,
+.vc-version-actions .vc-diff-nav {
+	flex: 0 0 auto;
+}
+.vc-version-actions .vc-diff-toggle {
+	display: inline-flex;
+	gap: 4px;
+	margin-right: 0;
+	min-width: 0;
+}
+.vc-version-actions .vc-diff-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-wrap: nowrap;
+	margin: 0;
+}
+.vc-version-actions .vc-toggle-btn {
+	height: 30px;
+	min-height: 30px;
+	padding: 0 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	border-radius: 8px;
+	font-size: var(--p01-vc-fs-sm, 12px);
+	line-height: 1;
+	box-shadow: none;
+}
+.vc-version-actions .vc-view-mode-btn {
+	min-width: 0;
+	justify-content: flex-start;
+	gap: 6px;
+	padding: 0 10px;
+}
+.vc-diff-btn-ico {
+	display: inline-flex;
+	align-items: center;
+	line-height: 0;
+}
+.vc-diff-btn-ico svg {
+	width: 14px;
+	height: 14px;
+}
+.vc-view-mode-label {
+	white-space: nowrap;
+}
+.vc-version-actions .vc-diff-nav-btn {
+	width: 30px;
+	min-width: 30px;
+	padding: 0;
+}
+.vc-diff-nav-btn svg {
+	width: 15px;
+	height: 15px;
+}
+.vc-version-actions .vc-more-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	min-width: 30px;
+	padding: 0;
+	margin-left: auto;
+}
+.vc-more-btn svg {
+	width: 16px;
+	height: 16px;
+}
+.vc-version-actions .vc-toggle-btn:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-version-actions .vc-toggle-btn:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+@media (max-width: 480px) {
+	.vc-version-actions {
+		gap: 4px;
+	}
+	.vc-version-actions .vc-diff-nav {
+		gap: 2px;
+	}
+	.vc-version-actions .vc-toggle-btn {
+		height: 32px;
+		min-height: 32px;
+		padding: 0 8px;
+	}
+	.vc-version-actions .vc-diff-nav-btn,
+	.vc-version-actions .vc-more-btn {
+		width: 32px;
+		min-width: 32px;
+		padding: 0;
+	}
+}

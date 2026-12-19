@@ -976,23 +976,34 @@ export class ChangelogExplorerView extends ItemView {
 		return cur;
 	}
 
-	/** 面包屑导航：全部 › A › B。层级 >4 时首尾常显、中段折叠成 …（已拍板方案 P3）。 */
+	/** 面包屑导航：全部 › A › B。层级 >4 时首尾常显、中段折叠成 …（已拍板方案 P3）。
+	 *  2026-12-19：补显式「上一级」返回钮 + 面包屑单行横向滚动，解决下钻后不好退回的问题。 */
 	private buildBreadcrumb(body: HTMLElement): void {
 		const bar = body.createDiv({ cls: "vc-crumb" });
-		const jump = (segs: string[]) => {
+		const segs = this.drillPath;
+		const jump = (next: string[]) => {
 			// 返回上层后把焦点还给「刚离开的那一层」那一行，键盘不用重新找位置
-			this.pendingFocusPath = segs.length > 0 ? segs.join("/") : "__first__";
-			this.drillPath = segs;
+			this.pendingFocusPath = next.length > 0 ? next.join("/") : "__first__";
+			this.drillPath = next;
 			this.render();
 		};
-		const mkBtn = (parent: HTMLElement, label: string, segs: string[], title?: string) => {
+		if (segs.length > 0) {
+			const back = bar.createEl("button", {
+				cls: "vc-crumb-back",
+				attr: { "aria-label": "返回上一级", title: "返回上一级（← / Backspace）" },
+			});
+			setIcon(back.createSpan({ cls: "vc-crumb-back-ico" }), "arrow-left");
+			back.createSpan({ text: "上一级" });
+			back.addEventListener("click", () => jump(segs.slice(0, -1)));
+		}
+		const trail = bar.createDiv({ cls: "vc-crumb-trail" });
+		const mkBtn = (parent: HTMLElement, label: string, target: string[], title?: string) => {
 			const b = parent.createEl("button", { cls: "vc-crumb-btn", text: label });
 			if (title) b.title = title;
-			b.addEventListener("click", () => jump(segs));
+			b.addEventListener("click", () => jump(target));
 			return b;
 		};
-		mkBtn(bar, "全部", [], "回到仓库根目录");
-		const segs = this.drillPath;
+		mkBtn(trail, "全部", [], "回到仓库根目录");
 		// 超过 4 层：展示首层 + 末两层，中间收成一颗 …。… 点开是跳层菜单，不是死符。
 		const collapsed = segs.length > 4;
 		const shown: Array<{ label: string; segs: string[] }> = collapsed
@@ -1007,9 +1018,9 @@ export class ChangelogExplorerView extends ItemView {
 			: segs.map((s, i) => ({ label: s, segs: segs.slice(0, i + 1) }));
 		const middle = segs.slice(1, segs.length - 2);
 		for (const item of shown) {
-			bar.createSpan({ cls: "vc-crumb-sep", text: "›" });
+			trail.createSpan({ cls: "vc-crumb-sep", text: "›" });
 			if (item.label === "" && collapsed) {
-				const more = bar.createEl("button", { cls: "vc-crumb-btn vc-crumb-more", text: "…" });
+				const more = trail.createEl("button", { cls: "vc-crumb-btn vc-crumb-more", text: "…" });
 				more.title = `展开中间 ${middle.length} 层`;
 				more.setAttribute("aria-label", `中间还有 ${middle.length} 层`);
 				more.addEventListener("click", (evt) => {
@@ -1026,11 +1037,26 @@ export class ChangelogExplorerView extends ItemView {
 			}
 			const isLast = item.segs.length === segs.length;
 			if (isLast) {
-				bar.createSpan({ cls: "vc-crumb-cur", text: item.label, attr: { "aria-current": "page" } });
+				trail.createSpan({
+					cls: "vc-crumb-cur",
+					text: item.label,
+					attr: { "aria-current": "page", title: item.label },
+				});
 			} else {
-				mkBtn(bar, item.label, item.segs, `回到 ${item.label}`);
+				mkBtn(trail, item.label, item.segs, `回到 ${item.label}`);
 			}
 		}
+	}
+
+	/** 返回上一级（面包屑后退）。返回是否有过变动。 */
+	private leaveFolderToParent(): boolean {
+		if (this.drillPath.length === 0) return false;
+		this.pendingFocusPath = this.drillPath.join("/");
+		this.drillPath = this.drillPath.slice(0, -1);
+		this.previewPaths.clear();
+		this.peekQueries.clear();
+		this.render();
+		return true;
 	}
 
 	/** 进入某个文件夹（面包屑前进一层）。 */
@@ -1256,27 +1282,12 @@ export class ChangelogExplorerView extends ItemView {
 				const vp = head.createSpan({ cls: "vc-tree-ver vc-tree-ver-head", text: "V" + c.versionNo });
 				vp.title = c.ref ? `版本号 V${c.versionNo}（ref：${c.ref}）` : `版本号 V${c.versionNo}`;
 			}
+			// 2026-12-19 两行制收紧：名称行只放「状态点 + 版本号 + 文件名 + 历史钮」，
+			// 名称最多两行换行展示；增删字数下沉到信息行，绝不与名称抢同一行。
 			const nameSpan = head.createSpan({ text: child.name, cls: "vc-tree-name" });
 			// 搜索命中：高亮文件名（仅当搜索关键字非空且命中该路径）
 			if (this.filterText && child.path.toLowerCase().includes(this.filterText)) {
 				nameSpan.addClass("vc-tree-hit");
-			}
-			// 主行行尾：增 +A字 · 减 -B字（零项自动省略）
-			if (changedToday) {
-				const addedN = child.added ?? 0;
-				const reducedN = child.reduced ?? 0;
-				if (addedN > 0 || reducedN > 0) {
-					const delta = head.createSpan({ cls: "vc-tree-delta-inline" });
-					if (addedN > 0) {
-						delta.createSpan({ cls: "vc-wd-plus", text: `+${fmtCount(addedN)}字` });
-					}
-					if (addedN > 0 && reducedN > 0) {
-						delta.createSpan({ cls: "vc-tree-delta-sep", text: " · " });
-					}
-					if (reducedN > 0) {
-						delta.createSpan({ cls: "vc-wd-minus", text: `-${fmtCount(reducedN)}字` });
-					}
-				}
 			}
 			// 单文件「历史」入口：始终可见，移动端无 hover/右键也能打开版本历史
 			const histBtn = head.createSpan({ cls: "vc-tree-hist-btn" });
@@ -1316,10 +1327,12 @@ export class ChangelogExplorerView extends ItemView {
 				if (c.ref === "WORKING") {
 					badges.createSpan({ cls: "vc-tree-working-pill", text: "未提交" });
 				}
-				// 统计：总字数 + 「版本信息」按钮（基线时间收在里面，点开才出）
+				// 统计：总字数 + 增删字数 + 「版本信息」按钮（基线时间收在里面，点开才出）
 				const meta = stats.createSpan({ cls: "vc-tree-meta" });
 				meta.createSpan({ cls: "vc-tree-meta-k", text: "总" });
 				meta.createSpan({ cls: "wb-num", text: fmtCount(c.words ?? 0) });
+				// 2026-12-19：增删字数从名称行下沉到信息行（信息行允许换行）
+				this.appendDeltaInline(stats, child.added ?? 0, child.reduced ?? 0);
 				// 版本号仍留在名称行（用户口径），这里不再重复一枚 V 号。
 				// 渐进披露（2026-12-18 二改）：基线日期原来是第二行常显的「· 基线 12-03」。
 				// 它是追溯信息、历史弹窗里本来就有，常驻只会让第二行更挤。
@@ -1328,7 +1341,8 @@ export class ChangelogExplorerView extends ItemView {
 				const metaOpen = this.expandedMeta.has(c.path);
 				if (child.baseline || c.versionNo !== undefined) {
 					const metaBtn = stats.createSpan({ cls: "vc-tree-meta-btn" });
-					setIcon(metaBtn, "clock");
+					// 与名称行的「历史」纽区分开图标（info vs history），避免两颗钟表看起来重复
+					setIcon(metaBtn, "info");
 					metaBtn.setAttribute("role", "button");
 					metaBtn.setAttribute("tabindex", "0");
 					metaBtn.setAttribute("aria-expanded", String(metaOpen));
@@ -1456,10 +1470,8 @@ export class ChangelogExplorerView extends ItemView {
 					recent.title = `最近变动：${child.latest.slice(0, 16).replace("T", " ")}`;
 				}
 				// 2026-12-18：增 / 减从「第三行」并回这一行。
-				// 原来文件夹卡是「标题 / 总字数 / 增删」三行、文件卡两行，同列表里行高节奏不齐
-				//（EST_FOLDER=50 也是按三行估的，实测经常偏差、虚拟滚动要反复重排）。
-				// 现在统一两行：文件夹=标题 + 总/净/±，文件=文件名 + 状态/总/基线。
-				this.appendDeltaInline(stats, agg.added, agg.reduced);
+				// 2026-12-19：修正 1451 行已补过一次导致的「+A/-B」重复显示，只保留上面那一处。
+				// 现在统一两行：文件夹=标题 + 总/±/最近，文件=文件名 + 状态/总/±/基线。
 			}
 			// 预览带：展开的下一级（封顶 20 条），挂在行内、跟着行高走。
 			if (peeking) this.appendPeekBand(row, child, dayFilter);
@@ -1822,7 +1834,24 @@ export class ChangelogExplorerView extends ItemView {
 			}
 		};
 		body.addEventListener("keydown", (ev: KeyboardEvent) => {
-			const row = (ev.target as HTMLElement | null)?.closest<HTMLElement>(".vc-tree-row");
+			const el = ev.target as HTMLElement | null;
+			const row = el?.closest<HTMLElement>(".vc-tree-row");
+			// 2026-12-19：下钻后返回上一级补键盘入口（行聚焦时 ← / Backspace / Alt+← 都能退回）。
+			const typing =
+				!!el &&
+				(el.tagName === "INPUT" ||
+					el.tagName === "TEXTAREA" ||
+					el.isContentEditable === true);
+			if (
+				this.enterModel &&
+				this.drillPath.length > 0 &&
+				!typing &&
+				(ev.key === "Backspace" || (ev.altKey && ev.key === "ArrowLeft"))
+			) {
+				ev.preventDefault();
+				this.leaveFolderToParent();
+				return;
+			}
 			if (!row) return;
 			const rows = rowsOf();
 			const at = rows.indexOf(row);
@@ -1867,9 +1896,7 @@ export class ChangelogExplorerView extends ItemView {
 						if (this.drillPath.length > 0) {
 							ev.preventDefault();
 							// 焦点留给「刚离开的这一层」：回到上层后光标落在刚才那个文件夹行上
-							this.pendingFocusPath = this.drillPath.join("/");
-							this.drillPath = this.drillPath.slice(0, -1);
-							this.render();
+							this.leaveFolderToParent();
 						}
 					} else if (isFolder && !collapsedNow) {
 						ev.preventDefault();
