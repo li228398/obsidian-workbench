@@ -4341,3 +4341,26 @@ body.theme-dark .wb-hcard::before {
     flex-wrap: wrap;
   }
 }
+
+/* ===== 03 超级大纲搬迁件旧色阶桥接（2026-12-19 真机深色复核）=====
+ * 9 件 p03 搬迁 CSS 在 :root 钉死了旧浅色灰阶（#F0F0F0/#EAEAEA/正文 #2A2A2A 等），
+ * 暗色下卡片/输入区仍是浅灰、白字压白底（体检中心空态卡实测不可读）。
+ * 搬迁件「不要手改」，故在 body 级统一桥接到 v2 中性纸墨令牌（主题自适应 70% 中性），
+ * body 级声明覆盖 :root 继承值，一处覆盖全部 p03 视图；强调/装饰语义（accent/danger/domain-*）保留。 */
+body {
+  --p03-background-primary: var(--wb-c-paper);
+  --p03-background-secondary: var(--wb-c-surface);
+  --p03-background-primary-alt: var(--wb-c-paper);
+  --p03-background-secondary-alt: var(--wb-c-surface);
+  --p03-background-modifier-hover: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+  --p03-background-modifier-active: color-mix(in srgb, var(--wb-c-ink) 11%, transparent);
+  --p03-background-modifier-border: var(--wb-c-line);
+  --p03-text-normal: var(--wb-c-ink);
+  --p03-text-muted: var(--wb-c-ink-2);
+  --p03-text-faint: var(--wb-c-ink-3);
+  --p03-ds-c-line: var(--wb-c-line);
+  --p03-ds-c-line-soft: color-mix(in srgb, var(--wb-c-line) 70%, transparent);
+  --p03-ds-c-accent: var(--wb-c-accent);
+  --p03-ds-c-accent-deep: var(--wb-c-accent-deep);
+  --p03-ds-c-danger: var(--wb-c-danger);
+}
