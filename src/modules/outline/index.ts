@@ -20,6 +20,12 @@ import { TaskBoardView } from "./ports/03/task-view.ts";
 import type { TaskBoardPluginLike as TaskBoardPlugin } from "./ports/03/task-view.ts";
 import { createLegacyBridge, LEGACY_SETTING_KEYS, outlineSettingsItems } from "./legacy-bridge.ts";
 import { insertOrUpdateToc, removeToc } from "./ports/03/outline-toc.ts";
+import {
+  buildSectionMarkdown,
+  computeSectionRange,
+  sanitizeFileName,
+  type SectionHeading,
+} from "./ports/03/section-export.ts";
 import { DiffMergeHost, workbenchManifest } from "./diff-merge-host.ts";
 import { BookmarkEditorMark } from "./ports/03/bookmark-editor-mark.ts";
 import { flashExtension } from "./ports/03/flash-highlight.ts";
@@ -72,6 +78,69 @@ function noticeWithUndo(msg: string, entryId: number): void {
   });
   wrap.append(span, btn);
   new Notice(wrap as unknown as DocumentFragment);
+}
+
+/**
+ * 局部大纲导出（P4-4 补接旧 03 `runExportSection`）：把光标所在（或其上方最近）
+ * 标题的整节抽成一篇新笔记。只读源笔记、只新建目标笔记——不改动原笔记。
+ * 范围/提级/来源标注全部复用纯函数 `section-export.ts`（与字数面板同一口径）。
+ */
+export async function exportSectionAtCursor(
+  app: App,
+  editor: Editor,
+  view: MarkdownView,
+): Promise<void> {
+  const file = view.file;
+  if (!file) {
+    new Notice("请先打开一个文件");
+    return;
+  }
+  const raw = app.metadataCache.getFileCache(file)?.headings ?? [];
+  if (raw.length === 0) {
+    new Notice("当前笔记没有标题，没有可导出的章节。");
+    return;
+  }
+  const headings: SectionHeading[] = raw.map((h) => ({
+    heading: h.heading,
+    level: h.level,
+    startLine: h.position.start.line,
+  }));
+  const line = editor.getCursor().line;
+  // 光标在第一个标题之前时，旧口径同款：默认导出第一节
+  let index = headings.length - 1;
+  while (index > 0 && headings[index].startLine > line) index--;
+  if (headings[index].startLine > line) index = 0;
+
+  try {
+    const content = await app.vault.cachedRead(file);
+    const lines = content.split("\n");
+    const range = computeSectionRange(headings, index, lines.length);
+    const md = buildSectionMarkdown({
+      lines,
+      range,
+      headingLevel: headings[index].level,
+      promote: true,
+      sourceLink: `[[${file.basename}#${headings[index].heading}]]`,
+      includeSource: true,
+      sourceStyle: "hidden",
+    });
+    if (!md.trim()) {
+      new Notice("这一节是空的，没有可导出的内容。");
+      return;
+    }
+    const base = sanitizeFileName(headings[index].heading) || "未命名章节";
+    const dir = file.parent?.path ?? "";
+    let target = dir ? `${dir}/${base}.md` : `${base}.md`;
+    for (let n = 2; app.vault.getAbstractFileByPath(target); n++) {
+      target = dir ? `${dir}/${base} ${n}.md` : `${base} ${n}.md`;
+    }
+    const created = await app.vault.create(target, md);
+    void app.workspace.getLeaf(true).openFile(created);
+    new Notice(`已导出「${headings[index].heading}」到 ${created.basename}`);
+  } catch (e) {
+    console.error("[section-export] 导出章节失败:", e);
+    new Notice("导出章节失败，详情见控制台。");
+  }
 }
 
 export function createOutlineModule(services: OutlineServices): WorkbenchModule {
@@ -569,6 +638,17 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             }),
         });
 
+        // P4-4 补接：局部大纲导出（旧 03 runExportSection）。只读源笔记、只新建目标笔记，
+        // 命令面板与悬浮大纲浮层共用同一个入口（浮层经 ftocHost.runExportSection 走到这里）。
+        registerAction({
+          id: "export-section",
+          name: "导出当前章节为新笔记",
+          editorCallback: (editor, view) =>
+            runEditor("export-section", editor, view, async (ed, mdView) => {
+              await exportSectionAtCursor(services.appPort as unknown as App, ed, mdView);
+            }),
+        });
+
         registerAction({
           id: "ignore-heading-at-cursor",
           name: "忽略当前标题（不再标记为重复）",
@@ -848,6 +928,9 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           },
           headingIndex: services.headingIndex,
           bookmarkStore: services.bookmarkStore,
+          // P4-4 补接：章节导出。纯函数在 ports/03/section-export.ts，这里注入执行面。
+          runExportSection: (editor, view) =>
+            exportSectionAtCursor(services.appPort as unknown as App, editor as Editor, view as MarkdownView),
         };
         const ftocHandle = services.startFloatingToc(ftocHost);
         disposers.push(() => ftocHandle.destroy());

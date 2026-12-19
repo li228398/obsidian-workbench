@@ -1162,7 +1162,8 @@ export class HomeView extends ItemView {
 		const ico = head.createSpan({ cls: "vc-home-cardico" });
 		setIcon(ico, "layers");
 		head.createSpan({ cls: "vc-home-cardtitle", text: "整理概况" });
-		head.createSpan({ cls: "vc-home-cardsub", text: "已读 / 总数 · 高亮块覆盖（只读）" });
+		// 口径小字精简（2026-12-19）：「（只读）」是冗余注释且撑破窄列换行，删去保一行
+		head.createSpan({ cls: "vc-home-cardsub", text: "已读 / 总数 · 高亮块覆盖" });
 
 		const body = card.createDiv({ cls: "vc-home-curbody is-loading" });
 		body.createDiv({ cls: "vc-home-curload", text: "读取阅读情况与高亮块…" });

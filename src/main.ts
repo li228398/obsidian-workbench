@@ -514,6 +514,11 @@ export default class WorkbenchPlugin extends Plugin {
             item.onClick(() => run("remove-outline-toc"));
           });
           menu?.addItem?.((item) => {
+            item.setTitle("大纲：导出当前章节为新笔记");
+            item.setIcon("file-output");
+            item.onClick(() => run("export-section"));
+          });
+          menu?.addItem?.((item) => {
             item.setTitle("大纲：插入阅读路标");
             item.setIcon("flag");
             item.onClick(() => run("insert-reading-waypoint"));

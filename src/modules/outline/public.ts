@@ -155,6 +155,11 @@ export interface FloatingTocSettingsHost {
   saveSettings(): Promise<void>;
   readonly headingIndex: HeadingIndex;
   readonly bookmarkStore: BookmarkStore;
+  /**
+   * 导出当前章节为新笔记（P4-4 补接）：基于光标行，由模块侧用纯函数
+   * `section-export.ts` 实现；不提供时浮层自行隐藏该入口，不留死按钮。
+   */
+  runExportSection?(editor: unknown, view: unknown): Promise<void>;
 }
 
 /** 装配根返回的悬浮大纲句柄 */

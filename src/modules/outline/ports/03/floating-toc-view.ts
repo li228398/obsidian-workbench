@@ -1967,11 +1967,15 @@ export class FloatingToc extends Component {
                 .setIcon("wand-sparkles")
                 .onClick(() => void this.normalizeHeading(n))
         );
-        menu.addItem((i) =>
-            i.setTitle("导出这一节为 Markdown")
-                .setIcon("file-down")
-                .onClick(() => void this.exportSection(n))
-        );
+        // P4-4：宿主注入了导出执行面才给入口，不留点了降级提示的死按钮
+        const exportRun = (this.host as unknown as { runExportSection?: unknown }).runExportSection;
+        if (typeof exportRun === "function") {
+            menu.addItem((i) =>
+                i.setTitle("导出这一节为 Markdown")
+                    .setIcon("file-down")
+                    .onClick(() => void this.exportSection(n))
+            );
+        }
 
         // 用按钮的屏幕位置而不是鼠标事件定位：键盘触发（Enter/空格）时没有
         // clientX，用 showAtMouseEvent 会把菜单开到 (0,0)。

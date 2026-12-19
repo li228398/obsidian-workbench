@@ -1143,13 +1143,15 @@
 .vc-home-col-side .vc-home-curstats {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* 库脉搏 tile：label 允许换行完整显示（"近 7 天有改动"不再截成"近 7 天有…"） */
+/* 库脉搏 tile：label 整词换行（2026-12-19 修：原 overflow-wrap:anywhere 会把
+ * 「近 7 天有改动」劈成「近 7 天有改 / 动」；改 nowrap+flex-wrap，装不下时整条挪行，不劈词） */
 .vc-home-tile-head {
 	flex-wrap: wrap;
 }
 .vc-home-tile-lbl {
-	white-space: normal;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	line-height: 1.3;
 }
 
