@@ -54,10 +54,37 @@ export function WritingDeskShell({
 
   const openInMain = useCallback(() => {
     try {
-      const leaf = app.workspace.getLeaf('tab')
-      void leaf.setViewState({ type: WRITING_DESK_VIEW_TYPE, active: true, state: { mode } })
+      const ws = app.workspace as any
+      const mainRecent = typeof ws.getMostRecentLeaf === "function" ? ws.getMostRecentLeaf(ws.rootSplit) : null
+      let leaf: any = null
+      const isDesk = (l: any): boolean => {
+        try { return l?.view?.getViewType?.() === WRITING_DESK_VIEW_TYPE } catch { return false }
+      }
+      if (mainRecent && isDesk(mainRecent)) {
+        leaf = mainRecent
+      } else {
+        // 修复：侧栏处于活动状态时 getLeaf('tab') 会把新页签开回侧栏。
+        // 先把主区最近页签设为活动（不抢焦点），再新建页签，确保落在主区根分栏。
+        if (mainRecent && typeof ws.setActiveLeaf === "function") {
+          try { ws.setActiveLeaf(mainRecent, { focus: false }) } catch { /* 旧版本签名差异时忽略 */ }
+        }
+        leaf = ws.getLeaf("tab")
+      }
+      if (!leaf) return
+      if (!isDesk(leaf)) {
+        void Promise.resolve(leaf.setViewState({ type: WRITING_DESK_VIEW_TYPE, active: true, state: { mode } })).then(() => {
+          try { ws.revealLeaf(leaf) } catch { /* 已销毁 */ }
+        }).catch((err: unknown) => {
+          console.warn("[writing-desk] 在主区打开写作与整理台失败", err)
+        })
+      } else {
+        try {
+          ws.setActiveLeaf(leaf, { focus: true })
+          ws.revealLeaf(leaf)
+        } catch { /* 已销毁 */ }
+      }
     } catch (err) {
-      console.warn('[writing-desk] 在主区打开写作与整理台失败', err)
+      console.warn("[writing-desk] 在主区打开写作与整理台失败", err)
     }
   }, [app, mode])
 

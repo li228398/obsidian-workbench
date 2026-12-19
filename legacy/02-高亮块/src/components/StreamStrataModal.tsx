@@ -142,53 +142,56 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
   // 默认展示「今日高亮块」；7/15/30 天切换不同范围的层。
   // 按天折叠：默认仅展开最新一天（今日），其余天折叠成层带，点击展开当天时间线——避免全展开高度爆炸。
   const [range, setRange] = useState<StrataRange>('today')
-  const [expandedDay, setExpandedDay] = useState<string | null>(null)
+  // undefined = 尚未初始化（自动展开最新一天）；null = 用户主动全部收起；string = 当前展开的日期。
+  // 修复：此前 null 被 effect 当成「未初始化」立刻回填最新一天，点击收起只闪一下不折叠。
+  const [expandedDay, setExpandedDay] = useState<string | null | undefined>(undefined)
 
   const strataGroups = useMemo(() => {
     const filtered = filterByRange(liveBlocks, range)
     return groupByDay(filtered)
   }, [liveBlocks, range])
 
-  // 默认选中最新一天（今日/范围第一天）
   useEffect(() => {
-    if (strataGroups.length > 0 && !expandedDay) {
-      setExpandedDay(strataGroups[0].dateKey)
-    }
-  }, [strataGroups, expandedDay])
+    if (strataGroups.length === 0) return
+    setExpandedDay(prev => {
+      if (prev === undefined) return strataGroups[0].dateKey
+      if (prev !== null && strataGroups.some(g => g.dateKey === prev)) return prev
+      return prev
+    })
+  }, [strataGroups])
 
   // 地层头部文案：与 strataGroups 联动，必须在所有 early return 之前调用
   const header = useMemo(() => buildStrataHeader(strataGroups, range), [strataGroups, range])
 
   if (mode === 'select') {
     return (
-      <div className="hb-stream-strata-modal" style={{ padding: isMobile ? '14px' : '22px 28px', maxWidth: 560, margin: '0 auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-normal)', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span><UiIcon emoji="🌊" size={15} /></span>
+      <div className="hb-stream-strata-modal hb-ss-select" data-mobile={isMobile}>
+        <div className="hb-ss-select-head">
+          <div className="hb-ss-title">
+            <span className="hb-ss-title-ico"><UiIcon name="waves" size={16} /></span>
             <span>溪流与地层</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="hb-ss-head-actions">
             <button
+              type="button"
+              className="hb-ss-head-btn"
               onClick={() => plugin?.showTimeArchiveModal()}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid var(--background-modifier-border)', background: 'var(--wb-c-surface)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: '4px 10px', borderRadius: 6 }}
             >
-              <UiIcon emoji="📖" size={14} />时光档案
+              <UiIcon name="book-open" size={14} /><span>时光档案</span>
             </button>
-            <button
-              onClick={onClose}
-              style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: '4px 8px' }}
-            >
+            <button type="button" className="hb-ss-head-btn hb-ss-head-btn--quiet" onClick={onClose}>
               退出 (Esc)
             </button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="hb-stream-strata-select-grid">
           <button
+            type="button"
             onClick={() => { setStreamKind('stream'); setMode('stream') }}
             className="hb-stream-strata-select-card stream"
           >
-            <div className="hb-stream-strata-card-title"><UiIcon emoji="🌊" size={12} /> 溪流 · 智能随机漫游</div>
+            <div className="hb-stream-strata-card-title"><span className="hb-ss-card-ico"><UiIcon name="waves" size={14} /></span>溪流 · 智能随机漫游</div>
             <div className="hb-stream-strata-card-desc">
               从「星标 / 收藏 / 精华」的高质量卡片里优先抽取约 60%，再从全库随机补足至 {streamCount} 粒。适合温习最有价值的记录。
             </div>
@@ -200,10 +203,11 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
           </button>
 
           <button
+            type="button"
             onClick={() => { setStreamKind('rain'); setMode('stream') }}
             className="hb-stream-strata-select-card rain"
           >
-            <div className="hb-stream-strata-card-title">🌧️ 降水 · 全库随机漫游</div>
+            <div className="hb-stream-strata-card-title"><span className="hb-ss-card-ico"><UiIcon name="cloud-rain" size={14} /></span>降水 · 全库随机漫游</div>
             <div className="hb-stream-strata-card-desc">
               从全库完全随机抽 {streamCount} 粒，不设任何筛选。像雨天偶遇，适合发现意料之外的知识碎片。
             </div>
@@ -215,12 +219,13 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
           </button>
 
           <button
-            onClick={() => setMode('strata')}
+            type="button"
+            onClick={() => { setMode('strata'); setExpandedDay(undefined) }}
             className="hb-stream-strata-select-card strata"
           >
-            <div className="hb-stream-strata-card-title">🪨 地层 · 今日时间轴</div>
+            <div className="hb-stream-strata-card-title"><span className="hb-ss-card-ico"><UiIcon name="mountain" size={14} /></span>地层 · 时间沉积剖面</div>
             <div className="hb-stream-strata-card-desc">
-              按天铺成地质层理，厚度随块数阶梯增长。默认展示今日高亮块，可切 7 / 15 / 30 天，像剖开岩层阅读当天采集痕迹。
+              按天铺成地质层理，厚度随块数阶梯增长。默认展开今日，可切 7 / 15 / 30 天，点击日期层带展开或收起当天时间线。
             </div>
             <div className="hb-stream-strata-card-tags">
               <span className="hb-stream-strata-tag">今日默认</span>
@@ -239,18 +244,16 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
       return (
         <div className="hb-sea-page hb-stream-strata-modal" data-mobile={isMobile}>
           <div className="hb-sea-header">
-            <div className="hb-sea-title"><UiIcon emoji="🌊" size={12} /> 大海 · 汇入的漫游</div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="hb-sea-title"><UiIcon name="waves" size={15} /><span>大海 · 汇入的漫游</span></div>
+            <div className="hb-ss-head-actions">
               <button
+                type="button"
+                className="hb-ss-head-btn"
                 onClick={() => { setShowSea(false); setReplayBlocks(undefined) }}
-                style={{ border: 'none', background: 'transparent', color: 'var(--interactive-accent)', cursor: 'pointer', fontSize: 13, padding: '4px 8px' }}
               >
                 返回
               </button>
-              <button
-                onClick={onClose}
-                style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: '4px 8px' }}
-              >
+              <button type="button" className="hb-ss-head-btn hb-ss-head-btn--quiet" onClick={onClose}>
                 退出
               </button>
             </div>
@@ -262,9 +265,10 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {sea.map((s, i) => (
                 <div key={i} className={`hb-sea-item ${s.kind === 'rain' ? 'is-rain' : 'is-stream'}`}>
-                  <button className="hb-sea-item-body" onClick={() => reopenSession(s)}>
+                  <div className="hb-sea-item-body-wrap">
+                  <button type="button" className="hb-sea-item-body" onClick={() => reopenSession(s)}>
                     <div className="hb-sea-item-meta">
-                      <span className="hb-sea-item-kind">{s.kind === 'rain' ? <span><UiIcon emoji="🌧️" size={12} /> 降水</span> : <span><UiIcon emoji="🌊" size={12} /> 溪流</span>}</span>
+                      <span className="hb-sea-item-kind">{s.kind === 'rain' ? <span><UiIcon name="cloud-rain" size={12} /> 降水</span> : <span><UiIcon name="waves" size={12} /> 溪流</span>}</span>
                       <span className="hb-sea-item-dot" />
                       <span>{s.date}</span>
                       <span className="hb-sea-item-dot" />
@@ -273,12 +277,15 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
                     <div className="hb-sea-item-hint">点击回看这批漫游</div>
                   </button>
                   <button
+                    type="button"
                     className="hb-sea-item-remove"
                     title="从大海移除这条记录"
+                    aria-label="从大海移除这条记录"
                     onClick={(e) => { e.stopPropagation(); onRemoveSession(s.date) }}
                   >
-                    🗑
+                    <UiIcon name="trash-2" size={14} />
                   </button>
+                </div>
                 </div>
               ))}
             </div>
@@ -325,36 +332,31 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
 
   return (
     <div className="hb-strata-page hb-stream-strata-modal" data-mobile={isMobile}>
-    <style>{`
-    @keyframes hb-strata-in {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .hb-strata-anim { animation: hb-strata-in 0.28s cubic-bezier(0.22, 0.61, 0.36, 1); }
-    .hb-strata-row { transition: background-color 0.15s ease; }
-    .hb-strata-row:hover { background-color: var(--background-modifier-hover); }
-    `}</style>
-
       {/* 顶部：大日期 + 周次 + 退出 */}
       <div className="hb-strata-header">
-        <div>
-          <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, color: 'var(--text-normal)', letterSpacing: '-0.01em' }}>
+        <div className="hb-strata-heading">
+          <div className="hb-strata-title">
+            <span className="hb-strata-title-ico"><UiIcon name="mountain" size={16} /></span>
             {header.title}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-            {header.subtitle} · 今日时间轴
+          <div className="hb-strata-subtitle">
+            {header.subtitle}
           </div>
         </div>
-        <button onClick={onClose} style={{ border: 'none', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: '4px 8px' }}>退出 (Esc)</button>
+        <button type="button" onClick={onClose} className="hb-strata-exit">退出 (Esc)</button>
       </div>
 
       {/* 范围切换 */}
-      <div className="hb-strata-filters">
+      <div className="hb-strata-filters" role="tablist" aria-label="地层时间范围">
         {(['today', 'week', 'fifteen', 'month'] as StrataRange[]).map(r => (
           <button
+            type="button"
             key={r}
-            onClick={() => setRange(r)}
-            className={`hb-strata-filter-btn ${range === r ? 'active' : ''}`}>
+            role="tab"
+            aria-selected={range === r}
+            onClick={() => { setRange(r); setExpandedDay(undefined) }}
+            className="hb-strata-filter-btn"
+            data-active={range === r}>
             {rangeLabel[r]}
           </button>
         ))}
@@ -362,8 +364,9 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
 
       {/* 情绪小标 */}
       {strataGroups.length > 0 && (
-        <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18, padding: '10px 14px', borderRadius: 10, background: 'var(--wb-c-surface)' }}>
-          {header.mood}
+        <div className="hb-strata-mood">
+          <span className="hb-strata-mood-dot" aria-hidden="true" />
+          <span>{header.mood}</span>
         </div>
       )}
 
@@ -371,12 +374,15 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
           每层内是垂直的连续时间线：左侧 HH:mm 徽章 + 右侧高亮块卡片。
           默认仅展开最新一天（今日），其余天折叠成层带，点击展开——避免全展开高度爆炸。 */}
       {loading ? (
-        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 40, fontSize: 14 }}>
+        <div className="hb-strata-state">
+          <span className="hb-strata-state-ico hb-strata-state-ico--spin"><UiIcon name="refresh-cw" size={18} /></span>
           正在加载高亮块缓存…
         </div>
       ) : strataGroups.length === 0 ? (
-        <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 40, fontSize: 14 }}>
-          今日还没有高亮块沉积。<br />去「溪流」或「降水」漫游几粒，再回来看今日时间轴吧。
+        <div className="hb-strata-state">
+          <span className="hb-strata-state-ico"><UiIcon name="mountain" size={18} /></span>
+          <span>今日还没有高亮块沉积。</span>
+          <span className="hb-strata-state-hint">去「溪流」或「降水」漫游几粒，再回来看今日时间轴吧。</span>
         </div>
       ) : (
         <div key={range} className="hb-strata-anim hb-strata-stack">
@@ -385,26 +391,34 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
             const isExpanded = g.dateKey === expandedDay
             const dayBlocks = g.blocks.slice().sort((a, b) => pickStrataTimestamp(a) - pickStrataTimestamp(b))
             const isLastDay = gi === strataGroups.length - 1
+            const contentId = `hb-strata-content-${g.dateKey}`
             return (
               <div
                 key={g.dateKey}
                 className="hb-strata-layer"
+                data-expanded={isExpanded}
                 style={{ '--hb-strata-thickness': `${thicknessPx}px` } as React.CSSProperties}
               >
                 {/* 层带头部：日期 + 厚度条（地层感），可点击展开/收起 */}
                 <button
+                  type="button"
                   onClick={() => setExpandedDay(isExpanded ? null : g.dateKey)}
                   className="hb-strata-layer-header"
+                  aria-expanded={isExpanded}
+                  aria-controls={contentId}
                 >
-                  <span>{formatDateLabel(g.dateKey)}</span>
+                  <span className="hb-strata-layer-date">{formatDateLabel(g.dateKey)}</span>
                   <span className="hb-strata-layer-count">{g.count} 粒</span>
-                  <span className="hb-strata-layer-toggle">{isExpanded ? '收起 ▲' : '展开 ▼'}</span>
-                  <div className="hb-strata-thickness-bar" style={{ height: `${thicknessPx}px` }} />
+                  <span className="hb-strata-layer-toggle">
+                    <span>{isExpanded ? '收起' : '展开'}</span>
+                    <UiIcon name={isExpanded ? 'chevron-up' : 'chevron-down'} size={14} />
+                  </span>
+                  <span className="hb-strata-thickness-bar" style={{ height: `${thicknessPx}px` }} aria-hidden="true" />
                 </button>
 
                 {/* 展开：当天连续垂直时间线，左 HH:mm 徽章，右卡片 */}
                 {isExpanded && (
-                  <div className="hb-strata-content">
+                  <div className="hb-strata-content" id={contentId}>
                     {dayBlocks.map((b, i, arr) => (
                       <div key={b.id} className={`hb-strata-timeline-item ${i === arr.length - 1 ? 'is-last' : ''} ${isLastDay && i === arr.length - 1 ? 'is-last-day' : ''}`}>
                         <div className="hb-strata-track">

@@ -332,6 +332,15 @@ export function OrganizeMode({ app, plugin, surface, onOpenMain, onOpenNote }: O
             >
               <UiIcon name="clipboard-list" size={14} />
             </button>
+            <button
+              type="button"
+              className="wb-wd-btn"
+              onClick={onOpenMain}
+              title="在主区打开写作与整理台"
+            >
+              <UiIcon name="maximize" size={14} />
+              <span>打开主区</span>
+            </button>
           </div>
         ) : (
           <>
