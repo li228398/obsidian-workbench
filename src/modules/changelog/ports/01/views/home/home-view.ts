@@ -22,6 +22,7 @@ import { VIEW_CATALOG } from "../catalog";
 import { buildMatrix, openHighlightCross, readHighlight, readOutline, readVaultLane, type HighlightData } from "../../ui/hub-overview";
 import { collectTaskItems, type TaskItem } from "../../core/task-collect";
 import { swallow } from "../../core/swallow";
+import { changelogCachePath } from "../../../../../../core/paths/changelog-cache";
 import { dateKey, monthKey } from "../../utils/date";
 import { gatherWeekTrendData, type WeekTrendData } from "../../ui/change-trend";
 import type { FileChange } from "../../models";
@@ -609,20 +610,26 @@ export class HomeView extends ItemView {
 				const { hl } = await this.loadDaily();
 				const hlTodayNew = hl.installed && hl.excerpts7d.length === 7 ? (hl.excerpts7d[6] ?? 0) : null;
 
-				// 03 今日新增大纲：本地自然日内新建的 markdown 文件所带的大纲标题数（metadataCache 零 IO）
+				// 03 今日新增大纲：读 events.json 的「大纲收录」事件，口径同大纲看板「最近大纲条目增量」
+				// （date 前 10 位 = 本地日期、note 非空、非 ignored）；文件不存在时保持 null 显示「—」。
 				let newOutlines: number | null = null;
 				try {
-					const now = new Date();
-					const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-					const d1 = d0 + 86_400_000;
-					let total = 0;
-					for (const f of this.app.vault.getMarkdownFiles()) {
-						const ct = f.stat?.ctime ?? 0;
-						if (ct < d0 || ct >= d1) continue;
-						const hs = this.app.metadataCache.getFileCache(f)?.headings;
-						total += Array.isArray(hs) ? hs.length : 0;
+					const adapter = this.app.vault.adapter;
+					const p = changelogCachePath("events.json");
+					if (adapter && (await adapter.exists(p))) {
+						const parsed = JSON.parse(await adapter.read(p));
+						const rows = Array.isArray(parsed) ? parsed : (parsed?.events ?? []);
+						const todayKey = dateKey(new Date());
+						newOutlines = (Array.isArray(rows) ? rows : []).filter(
+							(e: any) =>
+								e &&
+								typeof e.date === "string" &&
+								String(e.date).slice(0, 10) === todayKey &&
+								typeof e.note === "string" &&
+								e.note.trim() &&
+								e.status !== "ignored",
+						).length;
 					}
-					newOutlines = total;
 				} catch (e) {
 					swallow("views/home:morning-new-outlines", e);
 				}
