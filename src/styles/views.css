@@ -44,14 +44,14 @@
   background-image:
     radial-gradient(
       130px 46px at 86% 16%,
-      var(--wb-c-surface) 0%,
-      color-mix(in srgb, var(--wb-c-surface) 72%, transparent) 55%,
+      var(--wb-season-raised, var(--wb-c-surface)) 0%,
+      color-mix(in srgb, var(--wb-season-raised, var(--wb-c-surface)) 72%, transparent) 55%,
       transparent 100%
     ),
     linear-gradient(
       to right,
-      var(--wb-c-surface) 0%,
-      color-mix(in srgb, var(--wb-c-surface) 82%, transparent) 40%,
+      var(--wb-season-raised, var(--wb-c-surface)) 0%,
+      color-mix(in srgb, var(--wb-season-raised, var(--wb-c-surface)) 82%, transparent) 40%,
       transparent 80%
     ),
     var(--wb-season-art-live, none);
@@ -70,8 +70,8 @@ body.theme-dark .wb-view__head::before {
     background-image:
       linear-gradient(
         to right,
-        var(--wb-c-surface) 0%,
-        color-mix(in srgb, var(--wb-c-surface) 84%, transparent) 42%,
+        var(--wb-season-raised, var(--wb-c-surface)) 0%,
+        color-mix(in srgb, var(--wb-season-raised, var(--wb-c-surface)) 84%, transparent) 42%,
         transparent 84%
       ),
       var(--wb-season-art-live-p, none);
@@ -4007,6 +4007,14 @@ body.theme-dark .wb-view__head::before {
   isolation: isolate;
 }
 /* 季节线稿只进主工作区；左右工具侧栏保持干净，避免窄栏被装饰占满。 */
+/* 一屏一处母题（真源 §四）：头卡已承接季节素材图（::before），线稿装饰只留给没有头卡的视图外缘，
+   避免同一右上角「素材母题 + 线稿」叠两层。 */
+.workspace-split.mod-root .workspace-leaf-content[data-season] > .view-content:has(.hd-hcard, .wb-hcard)::after {
+  content: none;
+}
+.workspace-split.mod-root .hd-hcard::after {
+  content: none;
+}
 .workspace-split.mod-root .workspace-leaf-content[data-season] > .view-content::after {
   content: "";
   position: absolute;
@@ -4139,14 +4147,14 @@ body.theme-dark .workspace-split.mod-root .hd-hcard::after {
   background-image:
     radial-gradient(
       130px 46px at 86% 16%,
-      var(--wb-c-surface) 0%,
-      color-mix(in srgb, var(--wb-c-surface) 72%, transparent) 55%,
+      var(--wb-season-raised, var(--wb-c-surface)) 0%,
+      color-mix(in srgb, var(--wb-season-raised, var(--wb-c-surface)) 72%, transparent) 55%,
       transparent 100%
     ),
     linear-gradient(
       to right,
-      var(--wb-c-surface) 0%,
-      color-mix(in srgb, var(--wb-c-surface) 82%, transparent) 40%,
+      var(--wb-season-raised, var(--wb-c-surface)) 0%,
+      color-mix(in srgb, var(--wb-season-raised, var(--wb-c-surface)) 82%, transparent) 40%,
       transparent 80%
     ),
     var(--wb-season-art-live, none);
@@ -4165,8 +4173,8 @@ body.theme-dark .wb-hcard::before {
     background-image:
       linear-gradient(
         to right,
-        var(--wb-c-surface) 0%,
-        color-mix(in srgb, var(--wb-c-surface) 84%, transparent) 42%,
+        var(--wb-season-raised, var(--wb-c-surface)) 0%,
+        color-mix(in srgb, var(--wb-season-raised, var(--wb-c-surface)) 84%, transparent) 42%,
         transparent 84%
       ),
       var(--wb-season-art-live-p, none);
