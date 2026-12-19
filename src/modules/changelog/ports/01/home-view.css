@@ -924,10 +924,10 @@
 	}
 }
 
-/* —— 底材层：整页暖沙纸底 + 日照斜向柔光 + 极淡噪点（不是纯白，也不是只填色） —— */
+/* —— 底材层：整页中性纸底 + 极淡中性柔光 + 极淡噪点（背景不染季节色，70% 中性铁律） —— */
 .vc-home {
 	background:
-		linear-gradient(105deg, rgba(255, 244, 214, 0.5) 0%, transparent 38%),
+		linear-gradient(105deg, rgba(255, 255, 255, 0.28) 0%, transparent 38%),
 		var(--vh-paper);
 	color: var(--vh-ink);
 }
@@ -959,8 +959,9 @@
 	padding: var(--p01-vc-space-16) var(--p01-vc-space-20);
 	border-radius: var(--p01-vc-radius-lg);
 	border: 1px solid var(--vh-line);
+	/* 中性纸面 + 极淡白柔光；季节色不铺背景（后文 .vc-home .vc-home-hero 统一为中性墨黑标题带） */
 	background:
-		linear-gradient(120deg, rgba(255, 248, 226, 0.8) 0%, transparent 55%),
+		linear-gradient(120deg, rgba(255, 255, 255, 0.35) 0%, transparent 55%),
 		var(--vh-rise);
 	box-shadow: var(--vh-shadow);
 }
@@ -1916,13 +1917,9 @@ body.theme-dark .vc-home {
  * 叶影 base64 = 已实测可渲染的两枝三出复叶线稿，opacity 0.22（≤25% 纪律）。 */
 .vc-home .vc-home-morning {
 	overflow: hidden;
+	/* 晨报卡：中性纸面上只保留一处叶影线稿母题（右上，≤25%），不铺暖黄/湖蓝底色（2026-12-19 去暴力上色） */
 	background:
-		/* 左上斜切日照光斑 */
-		linear-gradient(118deg, rgba(255, 246, 214, 0.9) 0%, rgba(255, 242, 205, 0.45) 24%, transparent 48%),
-		/* 右上叶影投射（base64，实测可渲染） */
-		url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PGcgc3Ryb2tlPSIjMzU1MDQ1IiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9IjAuMjIiPjxwYXRoIGQ9Ik0xOCAxMDggQzQwIDc4IDQ0IDUyIDQwIDI2Ii8+PHBhdGggZD0iTTQwIDUyIEMyOCA0NiAyMiAzNiAyNCAyNiBDMzQgMzAgNDAgNDAgNDAgNTIiLz48cGF0aCBkPSJNNDAgNzYgQzU0IDcwIDYyIDU4IDYyIDQ2IEM1MCA1MCA0MiA2MiA0MCA3NiIvPjxwYXRoIGQ9Ik0xNDIgMTQgQzEyNiAzNCAxMjIgNTQgMTI2IDc2Ii8+PHBhdGggZD0iTTEyNiA0NCBDMTM4IDQwIDE0NiAzMCAxNDYgMjAgQzEzNiAyNCAxMjggMzIgMTI2IDQ0Ii8+PHBhdGggZD0iTTEyNiA2NCBDMTEyIDYwIDEwNiA1MCAxMDggMzggQzExOCA0MiAxMjQgNTIgMTI2IDY0Ii8+PC9nPjwvc3ZnPg==") no-repeat right 4px top 6px,
-		/* 右下湖蓝冷影呼应陶瓷，平衡暖光 */
-		radial-gradient(50% 40% at 100% 108%, rgba(168, 196, 201, 0.18), transparent 70%),
+		url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MCIgaGVpZ2h0PSI2MCIgdmlld0JveD0iMCAwIDgwIDYwIj48ZyBzdHJva2U9IiMzNTUwNDUiIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS4yIiBvcGFjaXR5PSIwLjIyIj48cGF0aCBkPSJNMTAgNTQgQzIwIDM5IDIyIDI2IDIwIDEzIi8+PHBhdGggZD0iTTIwIDI2IEMxNCAyMyAxMSAxOCAxMiAxMyBDMTcgMTUgMjAgMjAgMjAgMjYiLz48cGF0aCBkPSJNMjAgMzggQzI3IDM1IDMxIDI5IDMxIDIzIEMyNSAyNSAyMSAzMSAyMCAzOCIvPjxwYXRoIGQ9Ik03MSA3IEM2MyAxNyA2MSAyNyA2MyAzOCBDNzAgMzUgNzMgMjkgNzEgNyIvPjwvZz48L3N2Zz4=") no-repeat right 12px top 10px / 80px 60px,
 		var(--vh-rise);
 }
 /* 卡头图标：深绿做夏日焦点 */
