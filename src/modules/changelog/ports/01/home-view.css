@@ -1518,8 +1518,9 @@
 .vc-home {
 	/* 纸/浮起/内嵌/纸缘三档已由上方令牌桥接统一（2026-12-19 令牌 v2 唯一真源），这里只留日照斜影。 */
 	background:
-		radial-gradient(120% 80% at 8% -10%, rgba(255, 243, 214, 0.85) 0%, transparent 55%),
-		radial-gradient(70% 50% at 100% 105%, rgba(124, 143, 107, 0.12) 0%, transparent 70%),
+		/* 背景只做中性纸面明暗，不染季节色（70% 中性铁律）：季节色只落在徽章/图标/点数上 */
+		radial-gradient(120% 80% at 8% -10%, rgba(255, 255, 255, 0.5) 0%, transparent 55%),
+		radial-gradient(70% 50% at 100% 105%, rgba(0, 0, 0, 0.035) 0%, transparent 70%),
 		var(--vh-paper);
 }
 
@@ -1533,8 +1534,8 @@ body.theme-dark .vc-home {
 	--vh-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 	/* 日照斜影压成极淡暖辉，不再当亮色光斑打在暗底上 */
 	background:
-		radial-gradient(120% 80% at 8% -10%, rgba(214, 180, 120, 0.10) 0%, transparent 55%),
-		radial-gradient(70% 50% at 100% 105%, rgba(124, 143, 107, 0.10) 0%, transparent 70%),
+		radial-gradient(120% 80% at 8% -10%, rgba(255, 255, 255, 0.045) 0%, transparent 55%),
+		radial-gradient(70% 50% at 100% 105%, rgba(0, 0, 0, 0.22) 0%, transparent 70%),
 		var(--vh-paper);
 }
 
@@ -1554,11 +1555,9 @@ body.theme-dark .vc-home {
 /* ② 深色标题带（仪表盘骨架 §「[深色标题带 48px]」）：一屏之内唯一的大面积深色，
    立刻和"一片沙色+白卡"区分开，这也是夏季工坊最认得出的那块。 */
 .vc-home .vc-home-hero {
-	/* 中浓度夏（用户 2026-12-15）：从 v2 的冷暗墨绿改暖黄绿鼠尾草——保留"一屏唯一深色标题带"
-	   这个夏季识别锚，但提亮一档、去冷味，不到浅夏的太淡。白字仍然够对比。 */
-	background:
-		linear-gradient(135deg, #3c5638 0%, var(--vh-deep) 52%, #547049 100%);
-	border-color: color-mix(in srgb, var(--vh-deep) 68%, #000);
+	/* 标题带只做中性墨黑（背景不染季节色，2026-12-19 用户纠正）：季节色留给小徽章与点数点睛 */
+	background: linear-gradient(135deg, #262624 0%, #333330 55%, #3f3f3a 100%);
+	border-color: #1f1f1d;
 	box-shadow:
 		0 1px 0 rgba(255, 255, 255, 0.12) inset,
 		0 8px 20px -10px rgba(52, 72, 47, 0.5);
@@ -1573,7 +1572,7 @@ body.theme-dark .vc-home {
 	width: 42%;
 	height: 60%;
 	pointer-events: none;
-	background: radial-gradient(60% 100% at 100% 100%, rgba(124, 143, 107, 0.35), transparent 70%);
+	background: radial-gradient(60% 100% at 100% 100%, rgba(255, 255, 255, 0.07), transparent 70%);
 	border-radius: inherit;
 }
 .vc-home .vc-home-hero .vc-home-greet {

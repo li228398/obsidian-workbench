@@ -230,28 +230,28 @@ L.push('');
 const SEASON_SLOTS = {
   spring: {
     label: '春 · 青碧烟雨',
-    main: { accent: '#5E8C7C', deep: '#47705F', wash: '#D7E8E0', paper: '#F4F1E7', raised: '#FCFAF4', ink: '#2B362F', ink2: '#6E7A70', accent2: '#E7B7B0', aux: '#A9C9D0', line: '#DDE3D5' },
-    dark: { accent: '#7FB3A3', deep: '#A6CCBF', wash: '#2C4640', paper: '#1A2420', raised: '#212D28', ink: '#E9EFEA', ink2: '#A3B0A7', accent2: '#C98F88', aux: '#6F9298', line: '#33423B' },
+    main: { accent: '#5E8C7C', deep: '#47705F', wash: '#D7E8E0', paper: '#F4F3EF', raised: '#FBFAF7', ink: '#272A28', ink2: '#6D716E', accent2: '#E7B7B0', aux: '#A9C9D0', line: '#E1E0DA' },
+    dark: { accent: '#7FB3A3', deep: '#A6CCBF', wash: '#2C4640', paper: '#1B1C1B', raised: '#222423', ink: '#ECEDEB', ink2: '#A2A4A2', accent2: '#C98F88', aux: '#6F9298', line: '#343635' },
   },
   summer: {
     label: '夏 · 鼠尾草黄绿',
-    main: { accent: '#6E844F', deep: '#586B3F', wash: '#DFE5C4', paper: '#F3EBDD', raised: '#FBF5EA', ink: '#2E3027', ink2: '#7B7768', accent2: '#B56743', aux: '#93B7BC', line: '#DED2BF' },
-    dark: { accent: '#93A96E', deep: '#B3C493', wash: '#3C4A2E', paper: '#1E2219', raised: '#262B20', ink: '#ECEFE4', ink2: '#A9AB98', accent2: '#CF8A66', aux: '#6F9599', line: '#3A4030' },
+    main: { accent: '#6E844F', deep: '#586B3F', wash: '#DFE5C4', paper: '#F5F3EE', raised: '#FCFAF6', ink: '#2B2B27', ink2: '#74726C', accent2: '#B56743', aux: '#93B7BC', line: '#E2DED6' },
+    dark: { accent: '#93A96E', deep: '#B3C493', wash: '#3C4A2E', paper: '#1C1C1A', raised: '#242421', ink: '#ECEBE6', ink2: '#A3A29D', accent2: '#CF8A66', aux: '#6F9599', line: '#383734' },
   },
   changxia: {
     label: '长夏 · 苍翠深绿 · 浓荫时序',
-    main: { accent: '#3E6B52', deep: '#2C523E', wash: '#CFE0D2', paper: '#EFF0E6', raised: '#F7F8F0', ink: '#26302A', ink2: '#6B776E', accent2: '#A5B86A', aux: '#D8B25A', line: '#D6DED2' },
-    dark: { accent: '#6FA588', deep: '#94C0A8', wash: '#23382D', paper: '#1A201C', raised: '#212924', ink: '#E7EFE9', ink2: '#9DAEA2', accent2: '#BCCB84', aux: '#C9A85E', line: '#31403A' },
+    main: { accent: '#3E6B52', deep: '#2C523E', wash: '#CFE0D2', paper: '#F3F4F1', raised: '#FAFBF8', ink: '#252825', ink2: '#6B706C', accent2: '#A5B86A', aux: '#D8B25A', line: '#DEDFD9' },
+    dark: { accent: '#6FA588', deep: '#94C0A8', wash: '#23382D', paper: '#1B1D1B', raised: '#232623', ink: '#E9ECE9', ink2: '#A0A4A1', accent2: '#BCCB84', aux: '#C9A85E', line: '#333634' },
   },
   autumn: {
     label: '秋 · 欧洲原野',
-    main: { accent: '#A65A3A', deep: '#84452B', wash: '#EAD5C2', paper: '#F6EFE4', raised: '#FCF7EF', ink: '#33261F', ink2: '#7A6A5C', accent2: '#6E6B4E', aux: '#B98A86', line: '#E3D3C3' },
-    dark: { accent: '#C98A66', deep: '#DBAF92', wash: '#4E3324', paper: '#221913', raised: '#2B211A', ink: '#F0E8DF', ink2: '#B0A294', accent2: '#98956F', aux: '#C7A09C', line: '#42332A' },
+    main: { accent: '#A65A3A', deep: '#84452B', wash: '#EAD5C2', paper: '#F5F2EC', raised: '#FCF9F4', ink: '#2F2924', ink2: '#786F66', accent2: '#6E6B4E', aux: '#B98A86', line: '#E3DCD2' },
+    dark: { accent: '#C98A66', deep: '#DBAF92', wash: '#4E3324', paper: '#1E1C1A', raised: '#262320', ink: '#EDE9E4', ink2: '#A6A09A', accent2: '#98956F', aux: '#C7A09C', line: '#393531' },
   },
   winter: {
     label: '冬 · 冰原雪松',
-    main: { accent: '#3E6F8E', deep: '#2F566F', wash: '#D8E7EF', paper: '#F4F7F9', raised: '#FFFFFF', ink: '#1F2A33', ink2: '#677986', accent2: '#8EA8B6', aux: '#B85C43', line: '#DCE6EB' },
-    dark: { accent: '#7BA6C0', deep: '#A3C3D6', wash: '#2A3D4C', paper: '#161C21', raised: '#1D2429', ink: '#E8EFF3', ink2: '#9DAEB8', accent2: '#7F97A4', aux: '#D07E68', line: '#32404A' },
+    main: { accent: '#3E6F8E', deep: '#2F566F', wash: '#D8E7EF', paper: '#F4F6F7', raised: '#FCFDFD', ink: '#22282D', ink2: '#6C757C', accent2: '#8EA8B6', aux: '#B85C43', line: '#DFE4E7' },
+    dark: { accent: '#7BA6C0', deep: '#A3C3D6', wash: '#2A3D4C', paper: '#191C1E', raised: '#212527', ink: '#E9EDEF', ink2: '#9CA4A9', accent2: '#7F97A4', aux: '#D07E68', line: '#30363A' },
   },
   daily: {
     label: '日报 · 中性灰 + 唯一点睛（模态工具层）',
