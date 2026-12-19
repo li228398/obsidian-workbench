@@ -107,6 +107,9 @@ body {
 	justify-content: flex-start;
 	text-align: left;
 	overflow: hidden;
+	/* 侧栏中性底（2026-12-19 浅色复核）：浅色下宿主/外层把整栏染成黄绿，违反 70% 中性；
+	   此处用中性纸+4% 墨自算浅灰面层（不依赖可能被染色的宿主 secondary），季节色只在行内点缀。 */
+	background: color-mix(in srgb, var(--wb-c-ink) 4%, var(--wb-c-paper));
 }
 /* 2026-11-27 导航卡遮挡修复：公共导航卡（左☰/右⋯）由注入器插在叶子顶部、
    z-index:100；标签树根是 absolute inset:0 的兄弟节点，从 y=0 开始画，
