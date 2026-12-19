@@ -4197,6 +4197,12 @@ body.theme-dark .wb-hcard::before {
 }
 /* 视图壳不染背景色（70% 中性铁律，用户 2026-12-19 纠正）：底色交给中性纸墨令牌，
    季节色只落在徽章/强调文字/头卡素材点睛上；原外缘 accent 径向洗色已移除。 */
+/* 侧栏叶子（标签树等）底一律回到宿主中性面层：浅色下曾整栏泛黄绿（70% 中性越界），
+   季节色只在行内徽章/计数/图标点睛；只针对带 data-season 的插件视图根，不动宿主其他面板。 */
+.workspace-split.mod-left-split .workspace-leaf-content[data-season] > .view-content,
+.workspace-split.mod-right-split .workspace-leaf-content[data-season] > .view-content {
+  background: var(--wb-c-surface);
+}
 
 /* 模态层不使用全局 .modal 背景素材：Obsidian 核心与其他插件弹窗也会命中该选择器。
    未来若要做工作台品牌模态装饰，必须使用插件专属类（例如 .wb-modal-surface）单独接入。 */
