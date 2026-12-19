@@ -246,7 +246,7 @@ export function FrontlineModal({ plugin, blocks, isMobile = false, onClose }: Fr
           placeholder="自定义一个今日目标，比如「精读 1 篇旧笔记」"
           value={customTitle}
           onChange={(e) => setCustomTitle(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') handleAddCustom() }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) handleAddCustom() }}
         />
         <input
           className="hb-frontline-input hb-frontline-input--num"

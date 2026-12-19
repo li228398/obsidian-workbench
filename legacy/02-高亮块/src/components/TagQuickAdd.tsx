@@ -171,7 +171,7 @@ export function TagQuickAdd({ tags, onChange, allTags, tagColors = {}, isMobile 
         onChange={e => { setQuery(e.target.value); openDropdown() }}
         onFocus={() => openDropdown()}
         onKeyDown={e => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) {
             e.preventDefault()
             if (filtered.length > 0) addTag(filtered[0])
             else if (q && !exactMatch) addTag(q)

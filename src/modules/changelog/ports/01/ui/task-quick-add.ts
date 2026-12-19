@@ -54,7 +54,7 @@ export class TaskQuickAddModal extends ModalShell {
 		input.placeholder = "要做什么？（回车即插入，留空则插入一个空任务）";
 		input.addEventListener("input", () => (this.text = input.value));
 		input.addEventListener("keydown", (e: KeyboardEvent) => {
-			if (e.key === "Enter") {
+			if (e.key === "Enter" && !e.isComposing) {
 				e.preventDefault();
 				this.submit();
 			}

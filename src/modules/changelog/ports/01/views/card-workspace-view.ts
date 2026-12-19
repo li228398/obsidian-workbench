@@ -3090,7 +3090,7 @@ export class CardWorkspaceView extends ItemView {
 			this.onSearchInput(input.value, input.selectionStart ?? input.value.length),
 		);
 		input.addEventListener("keydown", (ev) => {
-			if (ev.key === "Enter") this.commitSearchHistory(input.value);
+			if (ev.key === "Enter" && !ev.isComposing) this.commitSearchHistory(input.value);
 		});
 		if (this.searchQuery) {
 			const clr = searchWrap.createEl("button", { cls: "vc-cw-search-clear" });

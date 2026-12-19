@@ -719,7 +719,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
               <input
                 value={draftIdea}
                 onChange={(e) => setDraftIdea(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitIdea() } }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitIdea() } }}
                 placeholder="记一条想法，Enter 保存"
                 aria-label="记一条想法"
                 ref={ideaInputRef}
@@ -759,7 +759,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                 onChange={(e) => setNpName(e.target.value)}
                 placeholder="如：联邦制比较研究"
                 autoFocus
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitNewProject() } }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitNewProject() } }}
               />
             </label>
             <label className="wb-wd-lf-field">
@@ -798,7 +798,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                 onChange={(e) => setNcTitle(e.target.value)}
                 placeholder="如：联邦制历史概况"
                 autoFocus
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitNewChapter() } }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitNewChapter() } }}
               />
             </label>
             <label className="wb-wd-lf-field">
@@ -1076,7 +1076,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                         onFocus={() => setOutlineDraft({ key, value })}
                         onChange={(e) => setOutlineDraft({ key, value: e.target.value })}
                         onBlur={() => { void saveOutlineField(key, outlineDraft?.value ?? '') }}
-                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) (e.target as HTMLInputElement).blur() }}
                         placeholder={key === '核心问题' ? '这部作品要回答的核心问题' : ''}
                       />
                     </label>
@@ -1272,7 +1272,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                         disabled={!editable}
                         onChange={(e) => setDrafts((d) => ({ ...d, purpose: e.target.value }))}
                         onBlur={commitDraftOnBlur}
-                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) (e.target as HTMLInputElement).blur() }}
                         placeholder="这一章在整部作品里承担什么？"
                       />
                     </label>
@@ -1295,7 +1295,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                           disabled={!editable}
                           onChange={(e) => setDrafts((d) => ({ ...d, targetText: e.target.value }))}
                           onBlur={commitDraftOnBlur}
-                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) (e.target as HTMLInputElement).blur() }}
                           placeholder="如 3000"
                           inputMode="numeric"
                         />
@@ -1307,7 +1307,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                           disabled={!editable}
                           onChange={(e) => setDrafts((d) => ({ ...d, blocker: e.target.value }))}
                           onBlur={commitDraftOnBlur}
-                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) (e.target as HTMLInputElement).blur() }}
                           placeholder="现在卡在哪里？"
                         />
                       </label>
@@ -1319,7 +1319,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                         disabled={!editable}
                         onChange={(e) => setDrafts((d) => ({ ...d, nextStep: e.target.value }))}
                         onBlur={commitDraftOnBlur}
-                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) (e.target as HTMLInputElement).blur() }}
                         placeholder="下一步写什么？越具体越好"
                       />
                     </label>
@@ -1349,7 +1349,7 @@ export function LongformMode({ app, plugin, surface, onOpenMain, onOpenFile }: L
                     ref={ideaInputRef}
                     value={draftIdea}
                     onChange={(e) => setDraftIdea(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitIdea() } }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void submitIdea() } }}
                     placeholder="记一条想法，Enter 保存"
                     aria-label="记一条想法"
                   />

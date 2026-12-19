@@ -47,7 +47,7 @@ export class NumberedNoteModal extends ModalShell {
 		}) as HTMLInputElement;
 		this.titleInput.addEventListener("input", () => this.refresh());
 		this.titleInput.addEventListener("keydown", (ev) => {
-			if (ev.key === "Enter") {
+			if (ev.key === "Enter" && !ev.isComposing) {
 				ev.preventDefault();
 				void this.submit();
 			}

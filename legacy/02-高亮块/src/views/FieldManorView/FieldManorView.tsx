@@ -3095,7 +3095,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           className="fm-input"
           value={qaDraft}
           onChange={(e) => setQaDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') void qaCreateQuestion() }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) void qaCreateQuestion() }}
           placeholder="直接写一个问题…"
           style={{ flex: 1, minWidth: 0 }}
         />

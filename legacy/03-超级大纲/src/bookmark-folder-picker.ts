@@ -38,7 +38,7 @@ class FolderNameModal extends Modal {
             input = t.inputEl;
             t.setValue(this.value).onChange((v) => (this.value = v));
             t.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.isComposing) {
                     e.preventDefault();
                     this.close();
                 }
@@ -139,7 +139,7 @@ export class BookmarkAddModal extends Modal {
                 this.titleInput = t.inputEl;
                 t.setValue(this.titleValue).onChange((v) => (this.titleValue = v));
                 t.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !e.isComposing) {
                         e.preventDefault();
                         this.confirm();
                     }

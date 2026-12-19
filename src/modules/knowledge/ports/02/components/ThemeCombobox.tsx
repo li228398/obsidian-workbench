@@ -132,7 +132,7 @@ export function ThemeCombobox({
           onChange={e => { setQuery(e.target.value); setOpen(true) }}
           onFocus={() => { setQuery(value); setOpen(true) }}
           onKeyDown={e => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) {
               e.preventDefault()
               if (filtered.length > 0) handleSelectExisting(filtered[0].name)
               else if (canCreate && allowCreate) handleCreate()

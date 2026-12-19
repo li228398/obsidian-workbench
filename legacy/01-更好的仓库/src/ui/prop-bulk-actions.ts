@@ -209,7 +209,7 @@ class PromptModal extends ModalShell {
 		};
 		this.input.addEventListener("input", check);
 		this.input.addEventListener("keydown", (e) => {
-			if (e.key === "Enter") {
+			if (e.key === "Enter" && !e.isComposing) {
 				e.preventDefault();
 				const v = this.currentValue();
 				if (v && !(this.opts.validate?.(v) ?? null)) this.finish(v);

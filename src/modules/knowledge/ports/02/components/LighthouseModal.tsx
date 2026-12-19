@@ -1465,7 +1465,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
               value={newQuest}
               onChange={e => setNewQuest(e.target.value)}
               onKeyDown={e => {
-                if (e.key === 'Enter') doAddQuest()
+                if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) doAddQuest()
               }}
             />
             <button className="hb-lighthouse-searchBtn" onClick={doAddQuest}>

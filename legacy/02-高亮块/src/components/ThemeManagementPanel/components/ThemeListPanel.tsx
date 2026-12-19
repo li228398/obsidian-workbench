@@ -195,7 +195,7 @@ export function ThemeListPanel({
                     }}
                     autoFocus
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && newThemeName.trim()) setCreateStep(2)
+                      if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing && newThemeName.trim()) setCreateStep(2)
                     }}
                   />
                 </div>

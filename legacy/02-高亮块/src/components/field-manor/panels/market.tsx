@@ -517,7 +517,7 @@ export function MarketPanel(props: {
                 }} title="删除该预设方向"><UiIcon emoji="✕" size={15} /></span>
               </span>
             ))}
-            <input className="fm-input" value={newPresetDir} onChange={(e) => setNewPresetDir(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void addPresetDir() }} placeholder="预创新方向…" style={{ minHeight: 'unset', height: '28px', width: '120px' }} />
+            <input className="fm-input" value={newPresetDir} onChange={(e) => setNewPresetDir(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) void addPresetDir() }} placeholder="预创新方向…" style={{ minHeight: 'unset', height: '28px', width: '120px' }} />
             <button className="fm-btn" onClick={() => void addPresetDir()} disabled={busy || !newPresetDir.trim()}>＋ 预创</button>
           </div>
         </>)}
@@ -608,7 +608,7 @@ export function MarketPanel(props: {
                   {boundMixed && <div className="fm-sub" style={{ marginTop: 4, opacity: .7 }}>部分卡片单独绑了别的文章（见卡片左下角）</div>}
                   {renamingDir === g.direction && (
                     <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }} onClick={(e) => e.stopPropagation()}>
-                      <input className="fm-input" style={{ flex: 1 }} value={renameInput} onChange={(e) => setRenameInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void renameDirection(g.direction); if (e.key === 'Escape') setRenamingDir(null) }} autoFocus placeholder="新方向名…" />
+                      <input className="fm-input" style={{ flex: 1 }} value={renameInput} onChange={(e) => setRenameInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) void renameDirection(g.direction); if (e.key === 'Escape') setRenamingDir(null) }} autoFocus placeholder="新方向名…" />
                       <button className="fm-btn primary" onClick={() => void renameDirection(g.direction)} disabled={busy}>确认</button>
                       <button className="fm-btn ghost" onClick={() => setRenamingDir(null)}>取消</button>
                     </div>

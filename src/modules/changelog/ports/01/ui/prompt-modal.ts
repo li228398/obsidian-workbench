@@ -29,7 +29,7 @@ export class PromptModal extends ModalShell {
 		input.placeholder = this.placeholderText;
 		input.value = this.value;
 		input.addEventListener("keydown", (e: KeyboardEvent) => {
-			if (e.key === "Enter") {
+			if (e.key === "Enter" && !e.isComposing) {
 				e.preventDefault();
 				this.resolveFn(input.value.trim());
 				this.close();

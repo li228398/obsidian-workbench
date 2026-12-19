@@ -468,7 +468,7 @@ export default function FieldManorBatchBrowse({
               placeholder='新建方向后回车标记当前块'
               onChange={(e) => setDirInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && dirInput.trim() && cur) {
+                if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing && dirInput.trim() && cur) {
                   assignDir(cur.id, dirInput.trim())
                   setDirInput('')
                 }

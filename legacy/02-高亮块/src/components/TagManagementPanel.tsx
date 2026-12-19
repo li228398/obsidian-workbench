@@ -186,7 +186,7 @@ export function TagManagementPanel({ app, plugin, blocks, tagColors = {}, isMobi
                         value={renameTo}
                         placeholder="新标签名（可用 a/b 表示层级）"
                         onChange={e => setRenameTo(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') void doRename(tag, renameTo, false) }}
+                        onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) void doRename(tag, renameTo, false) }}
                       />
                       <button style={btn} disabled={busy} onClick={() => void doRename(tag, renameTo, false)}>确定</button>
                       <button style={btn} onClick={() => { setEditing(null); setRenameTo('') }}>取消</button>
@@ -225,7 +225,7 @@ export function TagManagementPanel({ app, plugin, blocks, tagColors = {}, isMobi
                     value={aliasText}
                     placeholder={`#${tag} 的同义词（不含 #）`}
                     onChange={e => setAliasText(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') void addAlias(tag, aliasText) }}
+                    onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) void addAlias(tag, aliasText) }}
                   />
                   <button style={btn} disabled={busy} onClick={() => void addAlias(tag, aliasText)}>添加</button>
                 </div>

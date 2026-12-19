@@ -190,7 +190,7 @@ export function InboxBlockCard({ fm }: { fm: InboxCardProps }) {
             value={tagDraft}
             placeholder="输入标签后回车，如：待读"
             onChange={(e) => setTagDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitTag() } }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); submitTag() } }}
           />
           <button className="hb-inbox-btn" onClick={submitTag} disabled={!tagDraft.trim()}>
             添加

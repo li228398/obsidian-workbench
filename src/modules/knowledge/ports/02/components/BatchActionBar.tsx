@@ -84,7 +84,7 @@ export function BatchActionBar({
           value={tagText}
           disabled={busy}
           onChange={e => setTagText(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') applyTags() }}
+          onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) applyTags() }}
         />
         <button style={btn} disabled={disabled} onClick={applyTags}>加标签</button>
       </div>

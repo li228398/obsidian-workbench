@@ -637,7 +637,7 @@ export function DirectionPicker(props: {
         <div className={'fm-dp-pop' + (align === 'right' ? ' fm-dp-pop--right' : '')}>
           <input className="fm-dp-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="搜索方向…"
-            onKeyDown={(e) => { if (e.key === 'Enter' && created && allowCreate && onCreate) { onCreate(created); setOpen(false) } }} />
+            onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing && created && allowCreate && onCreate) { onCreate(created); setOpen(false) } }} />
           <div className="fm-dp-list">
             {groups.map((g) => {
               const its = filtered(g.items)

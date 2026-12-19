@@ -858,7 +858,7 @@ export function OutlineCollectWorkbench({ app, plugin, onBack, onLedgerChanged }
                   onChange={(e) => setNewTargetTitle(e.target.value)}
                   placeholder="收集册标题，如：联邦制比较研究"
                   aria-label="新收集册标题"
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createTarget() } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) { e.preventDefault(); void createTarget() } }}
                 />
                 <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void createTarget()} disabled={!newTargetTitle.trim() || busy}>
                   <span>创建</span>

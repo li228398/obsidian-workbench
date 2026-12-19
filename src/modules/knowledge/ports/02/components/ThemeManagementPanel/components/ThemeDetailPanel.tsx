@@ -514,7 +514,7 @@ export function ThemeDetailPanel({
                   value={editValue}
                   onChange={(e) => setEditValue(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleRename()
+                    if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) handleRename()
                     if (e.key === 'Escape') setEditingTheme(null)
                   }}
                   title={renameIssue || '更改主题名称'}

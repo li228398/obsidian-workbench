@@ -946,8 +946,6 @@ export async function migrateToNewCache(plugin: Plugin, allBlocks: HighlightBloc
 
   // 清理孤儿数据
   await manager.cleanupOrphanData()
-
-  console.log('[HighlightBlocks] 已迁移到新缓存系统')
 }
 
 /**

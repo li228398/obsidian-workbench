@@ -47,7 +47,7 @@ export function promptNewNumbered(
 				this.input.style.setProperty("background", "var(--wb-c-surface)", "important");
 				this.input.style.setProperty("color", "var(--text-normal)", "important");
 				this.input.addEventListener("keydown", (e: KeyboardEvent) => {
-					if (e.key === "Enter") {
+					if (e.key === "Enter" && !e.isComposing) {
 						e.preventDefault();
 						this.submit();
 					}

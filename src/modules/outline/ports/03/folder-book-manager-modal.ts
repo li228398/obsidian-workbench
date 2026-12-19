@@ -39,7 +39,7 @@ export class FolderBookNameModal extends Modal {
                     this.value = v;
                 });
                 t.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !e.isComposing) {
                         e.preventDefault();
                         this.submit(this.value);
                     }

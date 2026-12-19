@@ -44,7 +44,7 @@ export class HeadingRenameModal extends Modal {
                 this.syncSubmit();
             });
             t.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.isComposing) {
                     e.preventDefault();
                     if (this.value.trim()) {
                         this.submitted = true;

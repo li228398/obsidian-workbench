@@ -545,7 +545,7 @@ export default class SearchConsoleView extends ItemView {
       if (this.query.trim()) this.recordHistoryNow();
     });
     input.addEventListener("keydown", (evt) => {
-      if (evt.key === "Enter") {
+      if (evt.key === "Enter" && !evt.isComposing) {
         evt.preventDefault();
         if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
         this.searchTimer = null;
@@ -1132,7 +1132,7 @@ export default class SearchConsoleView extends ItemView {
       this.saveDraft = input.value;
     });
     input.addEventListener("keydown", (evt) => {
-      if (evt.key === "Enter") {
+      if (evt.key === "Enter" && !evt.isComposing) {
         evt.preventDefault();
         this.saveCurrentRecipe();
       } else if (evt.key === "Escape") {

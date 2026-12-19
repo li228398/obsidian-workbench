@@ -672,7 +672,7 @@ export function FriendView({ app, plugin, onClose }: FriendViewProps) {
                   aria-label="说点别的"
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={e => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent as any).isComposing) {
                       e.preventDefault()
                       submitInput()
                     }

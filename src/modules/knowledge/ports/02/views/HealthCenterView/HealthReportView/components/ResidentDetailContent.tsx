@@ -671,7 +671,7 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
                     type="text"
                     placeholder="输入标签，按回车添加"
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && e.currentTarget.value.trim()) {
+                      if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing && e.currentTarget.value.trim()) {
                         setTempTags([...tagList, e.currentTarget.value.trim()])
                         e.currentTarget.value = ''
                       }

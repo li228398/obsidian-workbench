@@ -71,8 +71,6 @@ export async function loadPasture(plugin: IHighlightBlocksPlugin): Promise<Pastu
     workshopHistory = union
     const sameAsBackup = backup.length === union.length && union.every((r, i) => r?.id === backup[i]?.id)
     if (!sameAsBackup) {
-      console.log('[FieldManor] loadPasture 合并 workshopHistory：主存', (pd.workshopHistory ?? []).length,
-        '+ 备份', backup.length, '→ 并集', union.length, '条')
       await writeWorkshopHistoryFile(plugin, union)
     }
   } catch (e) {
@@ -124,7 +122,6 @@ export async function savePasture(plugin: IHighlightBlocksPlugin, pd: PastureDat
   try {
     await forceSave(plugin.app)
     await writeWorkshopHistoryFile(plugin, pd.workshopHistory ?? [])
-    console.log('[FieldManor] savePasture 已立即落盘，workshopHistory 长度=', (pd.workshopHistory ?? []).length)
   } catch (e) {
     console.error('[FieldManor] savePasture forceSave 失败:', e)
     new Notice('工坊记录保存失败：' + ((e as any)?.message ?? String(e)))
