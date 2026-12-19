@@ -519,6 +519,93 @@ async function renameOne(app: App, from: string, to: string): Promise<void> {
 	}
 }
 
+export interface RenameAllResult {
+	applied: { from: string; to: string }[];
+	failed: { from: string; to: string; error: string }[];
+}
+
+/** 破环用的临时名：隐藏前缀 + 原名，绝不与库内既有路径撞车。 */
+function tempRenamePath(app: App, path: string): string {
+	const i = path.lastIndexOf("/");
+	const dir = i < 0 ? "" : path.slice(0, i);
+	const base = i < 0 ? path : path.slice(i + 1);
+	for (let n = 1; ; n++) {
+		const seg = `.wb-rename-${Date.now().toString(36)}-${n}-${base}`;
+		const p = dir ? `${dir}/${seg}` : seg;
+		if (!app.vault.getAbstractFileByPath(p)) return p;
+	}
+}
+
+/**
+ * 批量安全改名：目标被占位时自动解环 —— 交换/环形冲突（a→b、b→a）用临时名过渡。
+ * 记录一律是「原名 → 最终名」（不含临时名），撤销（to→from）语义与 applyOrganize 一致。
+ * 目标被**无关文件**占位则该步失败（拒绝覆盖），不中断其余步骤。
+ */
+export async function renameAllSafe(
+	app: App,
+	moves: { from: string; to: string }[],
+): Promise<RenameAllResult> {
+	const applied: { from: string; to: string }[] = [];
+	const failed: { from: string; to: string; error: string }[] = [];
+	const seen = new Set<string>();
+	const pending: { from: string; to: string; cur: string }[] = [];
+	for (const m of moves) {
+		const from = normPath(m.from);
+		const to = normPath(m.to);
+		if (!from || !to || from === to || seen.has(from)) continue;
+		seen.add(from);
+		pending.push({ from, to, cur: from });
+	}
+
+	const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+	let guard = pending.length * 2 + 8;
+	while (pending.length > 0 && guard-- > 0) {
+		let progressed = false;
+		for (let i = 0; i < pending.length; i++) {
+			const it = pending[i];
+			if (!app.vault.getAbstractFileByPath(it.cur)) {
+				failed.push({ from: it.from, to: it.to, error: "源路径不存在" });
+				pending.splice(i--, 1);
+				progressed = true;
+				continue;
+			}
+			const occupant = app.vault.getAbstractFileByPath(it.to);
+			if (!occupant) {
+				try {
+					await renameOne(app, it.cur, it.to);
+					applied.push({ from: it.from, to: it.to });
+				} catch (e) {
+					failed.push({ from: it.from, to: it.to, error: msgOf(e) });
+				}
+				pending.splice(i--, 1);
+				progressed = true;
+				continue;
+			}
+			// 目标被占：占位者自己也在待移清单里 → 它会腾位，等下一轮；否则真实占位 → 失败
+			const willVacate = pending.some((p) => p !== it && p.cur === it.to);
+			if (!willVacate) {
+				failed.push({ from: it.from, to: it.to, error: "目标路径已存在（已跳过，未覆盖）" });
+				pending.splice(i--, 1);
+				progressed = true;
+			}
+		}
+		if (!progressed && pending.length > 0) {
+			// 整轮无进展 = 交换/环形冲突：把队首挪到临时名破环
+			const it = pending[0];
+			const tmp = tempRenamePath(app, it.cur);
+			try {
+				await renameOne(app, it.cur, tmp);
+				it.cur = tmp;
+			} catch (e) {
+				failed.push({ from: it.from, to: it.to, error: msgOf(e) });
+				pending.shift();
+			}
+		}
+	}
+	for (const it of pending) failed.push({ from: it.from, to: it.to, error: "改名未能完成（中止）" });
+	return { applied, failed };
+}
+
 /** 执行计划。返回可撤销记录；失败项不进撤销栈。 */
 export async function applyOrganize(
 	app: App,

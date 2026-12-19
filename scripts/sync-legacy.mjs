@@ -23,6 +23,7 @@ function parseExcluded() {
   const names = [
     "SHIMS",
     "HANDWRITTEN",
+    "NEW_WRITTEN",
     "PORT_SHIMS",
     "CONVERGED",
     "RELOCATED",

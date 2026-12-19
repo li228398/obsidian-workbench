@@ -10,8 +10,23 @@ import {
 	setReadingStatus,
 	READING_START_FIELD,
 	READING_PLAN_FIELD,
+	READING_PRIORITY_FIELD,
+	READING_STATUSES,
+	READING_PRIORITIES,
+	type ReadingStatus,
 	isOverdue,
 } from "../reading-status";
+import {
+	runBatchReadingStatus,
+	runBatchPriority,
+	runBatchDateField,
+	runBatchBacklink,
+	planBatchRenumber,
+	runBatchRenumber,
+	runBatchMoveTo,
+	runBatchExportList,
+} from "../ui/batch-ops";
+import { buildExportList } from "../ui/batch-actions";
 import { NumberedNoteModal } from "../ui/numbered-note-modal";
 import { applyOrganize, type OrganizePlan } from "../commands/auto-organize";
 import { FileSuggestModal } from "../commands/note-refactor";
@@ -1787,6 +1802,23 @@ export class CardWorkspaceView extends ItemView {
 				.setIcon(on ? "folder" : "file-stack")
 				.onClick(() => this.toggleFolderFiles(folder)),
 		);
+		// 批量七项（2026-12-19）：对文件夹下的文件直接批量，无需先逐个勾选
+		menu.addSeparator();
+		menu.addItem((i) =>
+			i
+				.setTitle("批量操作此文件夹的文件…")
+				.setIcon("list-checks")
+				.setDisabled(this.folderFilesDeep(folder).length === 0)
+				.onClick(() => {
+					const files = this.folderFilesDeep(folder);
+					if (!files.length) return;
+					const sub = new Menu();
+					for (const it of this.batchSevenItems(() => files)) {
+						sub.addItem((mi) => mi.setTitle(it.t).setIcon(it.i).onClick(() => it.run()));
+					}
+					sub.showAtPosition(this.lastMenuAt);
+				}),
+		);
 		menu.addSeparator();
 		menu.addItem((i) =>
 			i
@@ -1799,6 +1831,18 @@ export class CardWorkspaceView extends ItemView {
 				}),
 		);
 		menu.showAtPosition(this.lastMenuAt);
+	}
+
+	/** 文件夹及其子文件夹下的笔记（按 items 显示顺序），供文件夹行批量入口用。 */
+	private folderFilesDeep(folder: string): TFile[] {
+		const prefix = folder ? folder + "/" : "";
+		const out: TFile[] = [];
+		for (const it of this.items) {
+			if (folder && it.folder !== folder && !it.folder.startsWith(prefix)) continue;
+			const f = this.app.vault.getAbstractFileByPath(it.path);
+			if (f instanceof TFile) out.push(f);
+		}
+		return out;
 	}
 
 	private toggleFolderFiles(folder: string): void {
@@ -4489,6 +4533,169 @@ export class CardWorkspaceView extends ItemView {
 		this.render();
 	}
 
+	/**
+	 * 批量七项（2026-12-19 拍板）的菜单条目。
+	 * 纯计算在 ui/batch-actions、执行器在 ui/batch-ops，这里只做菜单/取参/汇总提示。
+	 * getFiles 点击时才取，保证用的是「当下的选中集」或「目标文件夹的文件」。
+	 */
+	private batchSevenItems(
+		getFiles: () => TFile[],
+	): Array<{ t: string; i: string; run: () => void }> {
+		return [
+			{ t: "设阅读状态…", i: "book-open", run: () => this.pickReadingStatus(getFiles()) },
+			{ t: "设优先级…", i: "flag", run: () => this.pickPriority(getFiles()) },
+			{ t: "补日期…", i: "calendar", run: () => void this.batchFillDate(getFiles()) },
+			{ t: "编号重排…", i: "list-ordered", run: () => void this.batchRenumber(getFiles()) },
+			{ t: "加双链…", i: "link", run: () => this.pickBacklinkTarget(getFiles(), "add") },
+			{ t: "拆双链…", i: "unlink", run: () => this.pickBacklinkTarget(getFiles(), "remove") },
+			{ t: "导出清单", i: "file-text", run: () => void this.batchExportList(getFiles()) },
+		];
+	}
+
+	/** 没选中文件时给统一提示；返回 true = 中断。 */
+	private requireFiles(files: TFile[]): boolean {
+		if (files.length > 0) return false;
+		new Notice("未选中任何笔记");
+		return true;
+	}
+
+	/** 批量设阅读状态：二级菜单三选一，逐篇走 setReadingStatus（派生日期 + 编年史）。 */
+	private pickReadingStatus(files: TFile[]): void {
+		if (this.requireFiles(files)) return;
+		const menu = new Menu();
+		for (const st of READING_STATUSES) {
+			menu.addItem((mi) =>
+				mi.setTitle(st).setIcon("book-open").onClick(() => void this.applyBatchReadingStatus(files, st)),
+			);
+		}
+		menu.showAtPosition(this.lastMenuAt);
+	}
+
+	private async applyBatchReadingStatus(files: TFile[], st: ReadingStatus): Promise<void> {
+		const r = await runBatchReadingStatus(this.app, files, st);
+		new Notice(`已把 ${r.ok} 篇设为「${st}」${r.failed ? `，失败 ${r.failed} 篇` : ""}`);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量设优先级：二级菜单二选一。 */
+	private pickPriority(files: TFile[]): void {
+		if (this.requireFiles(files)) return;
+		const menu = new Menu();
+		for (const pv of READING_PRIORITIES) {
+			menu.addItem((mi) =>
+				mi.setTitle(pv).setIcon("flag").onClick(() => void this.applyBatchPriority(files, pv)),
+			);
+		}
+		menu.showAtPosition(this.lastMenuAt);
+	}
+
+	private async applyBatchPriority(files: TFile[], value: "优先" | "普通"): Promise<void> {
+		const r = await runBatchPriority(this.app, files, value);
+		new Notice(`已把 ${r.ok} 篇优先级设为「${value}」${r.failed ? `，失败 ${r.failed} 篇` : ""}`);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量补/改日期：字段名 + 统一值两步输入，默认今天。 */
+	private async batchFillDate(files: TFile[]): Promise<void> {
+		if (this.requireFiles(files)) return;
+		const field = await promptText(this.plugin, {
+			title: "批量补日期",
+			label: "写入哪个日期字段",
+			initial: READING_PLAN_FIELD,
+			okText: "下一步",
+			validate: (v) => (v.trim() ? null : "字段名不能为空"),
+		});
+		if (field === null) return;
+		const value = await promptText(this.plugin, {
+			title: `批量补日期：${field.trim()}`,
+			label: "统一写入的值",
+			initial: dateKey(new Date()),
+			okText: "写入",
+		});
+		if (value === null) return;
+		const r = await runBatchDateField(this.app, files, field, value.trim() || dateKey(new Date()));
+		new Notice(`已补「${field.trim()}」：成功 ${r.ok} 篇${r.failed ? `，失败 ${r.failed} 篇` : ""}`);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 编号重排：按卡片当前显示顺序拉直末段编号，先预览再执行（可撤销）。 */
+	private async batchRenumber(files: TFile[]): Promise<void> {
+		if (this.requireFiles(files)) return;
+		// 目标顺序 = 卡片当前显示顺序（items 序），不是选中点击顺序
+		const rank = new Map<string, number>();
+		this.items.forEach((it, i) => rank.set(it.path, i));
+		const ordered = [...files]
+			.sort((a, b) => (rank.get(a.path) ?? 1e9) - (rank.get(b.path) ?? 1e9))
+			.map((f) => f.path);
+		const moves = planBatchRenumber(ordered, this.plugin.settings.autoOrganize?.numbering ?? {});
+		if (!moves.length) {
+			new Notice("所选笔记的编号已对齐，无需重排");
+			return;
+		}
+		const lines = moves.slice(0, 8).map((m) => `· ${m.from} → ${m.to}`);
+		if (moves.length > 8) lines.push(`…等 ${moves.length} 项`);
+		const ok = await confirmAction(this.app, ["将重排编号（未编号笔记不动）：", ...lines].join("\n"), {
+			title: "确认编号重排",
+			confirmText: "重排",
+			cancelText: "取消",
+		});
+		if (!ok) return;
+		const rec = await runBatchRenumber(this.app, moves, `卡片工作台批量重排 ${moves.length} 项`);
+		this.plugin.lastOrganizeRecord = rec;
+		new Notice(
+			`已重排 ${rec.applied.length} 项${rec.failed.length ? `，失败 ${rec.failed.length} 项` : ""}（可用「撤销整理」还原）`,
+		);
+		// 改名会作废旧 path：整份清空比逐条修靠谱（同 batchMove）
+		this.selected.clear();
+		this.selectedFrom.clear();
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量加/拆双链：选目标笔记后对每篇做幂等追加 / 拆链。 */
+	private pickBacklinkTarget(files: TFile[], mode: "add" | "remove"): void {
+		if (this.requireFiles(files)) return;
+		new FileSuggestModal(this.app, files[0].path, (target) =>
+			void this.applyBatchBacklink(files, target, mode),
+		).open();
+	}
+
+	private async applyBatchBacklink(files: TFile[], target: TFile, mode: "add" | "remove"): Promise<void> {
+		const r = await runBatchBacklink(this.app, files, target.basename, mode);
+		new Notice(
+			mode === "add"
+				? `已给 ${r.ok} 篇加上指向「${target.basename}」的双链${r.skipped ? `（${r.skipped} 篇已有）` : ""}`
+				: `已从 ${r.ok} 篇拆掉指向「${target.basename}」的双链（共 ${r.removed} 处）${
+						r.skipped ? `，${r.skipped} 篇未涉及` : ""
+					}`,
+		);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量导出清单：markdown 表格清单落库一篇笔记并打开。 */
+	private async batchExportList(files: TFile[]): Promise<void> {
+		if (this.requireFiles(files)) return;
+		const byPath = new Map(this.items.map((it) => [it.path, it]));
+		const rows = files.map((f) => {
+			const it = byPath.get(f.path);
+			return {
+				title: f.basename,
+				path: f.path,
+				words: it?.words ?? 0,
+				status: it?.readingStatus ?? getReadingStatus(this.app, f),
+				priority: it?.props[READING_PRIORITY_FIELD]?.[0] ?? "",
+			};
+		});
+		const date = dateKey(new Date());
+		const file = await runBatchExportList(this.app, buildExportList(rows, date), `批量清单 ${date}`);
+		new Notice(`已导出清单：${file.path}`);
+		void this.openCard(file.path);
+	}
+
 	/** 批量操作条（工具栏第二行）。 */
 	private renderBatchStrip(main: HTMLElement): void {
 		const strip = main.createDiv({ cls: "vc-cw-batch-strip" });
@@ -4503,7 +4710,7 @@ export class CardWorkspaceView extends ItemView {
 		const mkMenu = (
 			label: string,
 			icon: string,
-			items: Array<{ t: string; i: string; run: () => void }>,
+			items: Array<{ t: string; i: string; run: () => void } | { sep: true }>,
 		): void => {
 			const b = strip.createEl("button", { cls: "vc-cw-bi" });
 			setIcon(b.createSpan({ cls: "vc-cw-bi-ico" }), icon);
@@ -4513,6 +4720,10 @@ export class CardWorkspaceView extends ItemView {
 			b.addEventListener("click", (ev) => {
 				const menu = new Menu();
 				for (const it of items) {
+					if ("sep" in it) {
+						menu.addSeparator();
+						continue;
+					}
 					menu.addItem((mi) => mi.setTitle(it.t).setIcon(it.i).onClick(() => it.run()));
 				}
 				menu.showAtMouseEvent(ev);
@@ -4542,6 +4753,9 @@ export class CardWorkspaceView extends ItemView {
 			{ t: "合并到一篇…", i: "combine", run: () => void this.batchMerge() },
 			// 打开锚点/第一篇（默认点卡片就是打开，这是勾选后的快捷入口）
 			{ t: "打开第一篇", i: "external-link", run: () => this.openSelectedFirst() },
+			// 批量七项（2026-12-19）：阅读状态/优先级/补日期/编号重排/加拆双链/导出清单
+			{ sep: true },
+			...this.batchSevenItems(() => this.selectedFiles()),
 		]);
 		mk("删除", "trash-2", () => void this.batchDelete(), true);
 		const right = strip.createDiv({ cls: "vc-cw-batch-right" });

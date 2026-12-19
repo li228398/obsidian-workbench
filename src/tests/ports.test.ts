@@ -72,6 +72,19 @@ const HANDWRITTEN = new Set([
 ]);
 const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 
+/**
+ * 新写件白名单（2026-12-19 批量七项）：**全新业务模块**，无 legacy 对应源，
+ * 不是搬迁件、也不是 shim —— 与 HANDWRITTEN 的区别：允许真值 import（复用 core/ports 内核口径，
+ * 如 auto-number 的 parseName/applySeq，不自起第二套实现）。
+ * 约束：不许把旧设置系统拖回来（main / settings / settings-migrations），体积 ≤ 40KB。
+ */
+const NEW_WRITTEN = new Set([
+  // 批量七项纯逻辑层：编号重排计划 / 双链加拆幂等 / 导出清单（可单测，零 Obsidian 依赖）
+  "01/ui/batch-actions.ts",
+  // 批量七项执行器层：vault IO（阅读状态/优先级/日期/双链/重排/归档/导出），破坏性操作走可撤销通道
+  "01/ui/batch-ops.ts",
+]);
+
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。
 // `ui/file-explorer-enhance.ts`（31,516B，字节一致）写的是 `import VaultChangelogPlugin from "../main";`，
 // 全文只用它标注构造器参数 `constructor(private plugin: VaultChangelogPlugin)` —— TypeScript 会把
@@ -285,6 +298,7 @@ test("搬迁件与 legacy 源逐字节一致（只换壳子，不改业务逻辑
       const relPath = relative(root.dir, file).split(sep).join("/");
       if (SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       if (HANDWRITTEN.has(`${root.legacy}/${relPath}`)) continue;
+      if (NEW_WRITTEN.has(`${root.legacy}/${relPath}`)) continue;
       if (PORT_SHIMS.has(`${root.legacy}/${relPath}`)) continue;
       if (CONVERGED.has(`${root.legacy}/${relPath}`)) continue;
       if (RELOCATED.has(`${root.legacy}/${relPath}`)) continue;
@@ -479,6 +493,28 @@ test("手写真模块只许抄默认值：不许 import 运行期模块，且不
       assert.ok(
         buf.length <= HANDWRITTEN_MAX_BYTES,
         `手写件 ${relPath} 已 ${Math.round(buf.length / 1024)}KB，超过 ${HANDWRITTEN_MAX_BYTES / 1024}KB —— 它正在长成第二套设置系统，回去搬内核的桶`,
+      );
+    }
+  }
+});
+
+test("新写件只许复用内核口径：不许拖旧设置系统，且不许长大", () => {
+  for (const root of portRoots()) {
+    for (const file of walk(root.dir)) {
+      const relPath = relative(root.dir, file).split(sep).join("/");
+      if (!NEW_WRITTEN.has(`${root.legacy}/${relPath}`)) continue;
+      const buf = readFileSync(file);
+      const src = buf.toString("utf8");
+      // 与 HANDWRITTEN 不同：允许真值 import（复用 parseName / setReadingStatus 等内核口径），
+      // 但不许把旧设置系统拖回来。
+      assert.equal(
+        /from\s+["'][^"']*(settings-migrations|\/main)["']/.test(src),
+        false,
+        `新写件 ${relPath} 拖了旧设置系统/主类 —— 共享口径走 core/ports 内核，别接旧桶`,
+      );
+      assert.ok(
+        buf.length <= HANDWRITTEN_MAX_BYTES,
+        `新写件 ${relPath} 已 ${Math.round(buf.length / 1024)}KB，超过 ${HANDWRITTEN_MAX_BYTES / 1024}KB —— 该拆内核了`,
       );
     }
   }
