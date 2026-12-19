@@ -101,6 +101,11 @@
   border: 1px solid var(--wb-c-line); background: var(--wb-c-surface); color: var(--text-normal); outline: none;
 }
 .hb-frontline-input--num { flex: 0 0 64px; width: 64px; }
+/* 基础规则 outline:none，键盘聚焦补可见环（R2 IL-06） */
+.hb-frontline-input:focus-visible {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 25%, transparent);
+}
 .hb-frontline__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 0 0 auto; }
 .hb-frontline__hint { font-size: var(--hb-font-size-xs); color: var(--text-faint); flex: 1 1 auto; }
 

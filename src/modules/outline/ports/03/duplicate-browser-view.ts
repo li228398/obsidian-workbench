@@ -99,6 +99,10 @@ export class DuplicateBrowserView extends ItemView {
 
     private async renderAsync(): Promise<void> {
         const myToken = ++this.renderToken;
+        // R2 IL-08：整页重渲会重建搜索框——输入防抖触发刷新时先记住焦点与光标，渲染完再还回去
+        const activeNow = document.activeElement as HTMLInputElement | null;
+        const hadSearchFocus = !!activeNow && activeNow.classList?.contains("hdd-search-input");
+        const caretPos = hadSearchFocus ? activeNow!.selectionStart : null;
         // 通用骨架（design/shell.ts）：头卡固定不滚，其余（选择行 / 批量行 / 列表 / 底栏）
         // 全部进 body；列表自己的 .hdd-browser-scroll 仍是唯一滚动层。
         const shell = mountShell(this.contentEl, { mode: "inner" });
@@ -526,6 +530,17 @@ export class DuplicateBrowserView extends ItemView {
         }
 
         this.renderFooter(container);
+
+        // R2 IL-08：还焦点 + 光标（搜索框还在 DOM 里才还，头部收起时不强行聚焦）
+        if (hadSearchFocus && myToken === this.renderToken && searchInput.isConnected) {
+            searchInput.focus();
+            const pos = caretPos ?? searchInput.value.length;
+            try {
+                searchInput.setSelectionRange(pos, pos);
+            } catch {
+                /* 非文本输入类型忽略 */
+            }
+        }
     }
 
     private renderExactGroup(parent: HTMLElement, title: string, infos: HeadingInfo[]): void {

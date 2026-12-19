@@ -394,8 +394,21 @@ export class TagTreeView extends ItemView {
 			}
 			await this.render(host, fileTags);
 			if (this.closed || !this.rootEl) return;
+			// R2 IL-09：整树替换会重建头部搜索框——输入防抖触发重渲时把焦点与光标还回去
+			const activeNow = document.activeElement as HTMLInputElement | null;
+			const hadSearchFocus = !!activeNow && activeNow.classList?.contains("vc-tag-search");
+			const caretPos = hadSearchFocus ? activeNow!.selectionStart : null;
 			root.replaceChildren(...Array.from(host.children));
 			root.scrollTop = scrollTop;
+			if (hadSearchFocus && this.searchEl && this.searchEl.isConnected) {
+				this.searchEl.focus();
+				const pos = caretPos ?? this.searchEl.value.length;
+				try {
+					this.searchEl.setSelectionRange(pos, pos);
+				} catch {
+					/* noop */
+				}
+			}
 		} finally {
 			this.rendering = false;
 			if (this.pendingRefresh) {

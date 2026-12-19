@@ -121,6 +121,8 @@ export class ViewNavModal extends Modal {
   }
 
   private enter(evt: KeyboardEvent): false {
+    // 中文输入法组字中按 Enter 是「上屏候选词」，不是提交（R2 IL-07：与输入框 isComposing 同口径）
+    if (evt.isComposing || evt.keyCode === 229) return false;
     // 快速切换器惯例：没按过 ↓ 时 Enter 直接开第一条（模拟用户实测：输入后回车无响应违反肌肉记忆）
     const row = this.rows[this.cursor] ?? this.rows[0];
     if (!row) return false;

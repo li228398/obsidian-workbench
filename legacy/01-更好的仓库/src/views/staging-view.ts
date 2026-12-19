@@ -197,6 +197,7 @@ export class StagingView extends ItemView {
 	/** 当前打开的「⋯ / 导出▾」浮层菜单（同时只存在一个）。 */
 	private menuEl: HTMLElement | null = null;
 	private menuCleanup: (() => void) | null = null;
+	private menuTimer: number | null = null;
 	private readyPoll: number | null = null;
 
 	// ── 「按日期」档（时间树）状态 ──
@@ -262,6 +263,7 @@ export class StagingView extends ItemView {
 	async onClose(): Promise<void> {
 		this.closed = true;
 		this.stopReadyPoll();
+		this.closeMenu(); // R2 IL-03：视图关闭时一并收掉浮层菜单与 document 监听
 		this.contentEl.empty();
 	}
 
@@ -875,12 +877,18 @@ export class StagingView extends ItemView {
 		const onEsc = (ev: KeyboardEvent) => {
 			if (ev.key === "Escape") this.closeMenu();
 		};
-		// 延后一帧再挂监听，避免本次点击立刻把菜单关掉
-		window.setTimeout(() => {
+		// 延后一帧再挂监听，避免本次点击立刻把菜单关掉；R2 IL-03：存 timer 并在 cleanup 里清掉 + 回调校验菜单仍是当前菜单
+		this.menuTimer = window.setTimeout(() => {
+			this.menuTimer = null;
+			if (this.menuEl !== menu) return;
 			document.addEventListener("click", onDoc);
 			document.addEventListener("keydown", onEsc);
 		}, 0);
 		this.menuCleanup = () => {
+			if (this.menuTimer !== null) {
+				window.clearTimeout(this.menuTimer);
+				this.menuTimer = null;
+			}
 			document.removeEventListener("click", onDoc);
 			document.removeEventListener("keydown", onEsc);
 		};

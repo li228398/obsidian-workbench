@@ -423,6 +423,10 @@
 	border-radius: var(--radius-s, 8px);
 	background: var(--wb-c-paper);
 }
+/* 输入框自身 outline:none，焦点反馈由外框 :focus-within 承担（R2 IL-05） */
+.vc-set-search:focus-within {
+	border-color: var(--p01-vc-focus);
+}
 .vc-set-search-icon {
 	display: inline-flex;
 	color: var(--text-muted);
