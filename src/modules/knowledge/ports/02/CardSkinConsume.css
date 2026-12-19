@@ -58,6 +58,19 @@
   color: var(--hb-skin-muted, var(--wb-c-ink-2));
 }
 
+/* 高亮块卡片图标位统一为线性 SVG：对齐到文字基线视觉居中 */
+.highlight-block-card .hb-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+
+.highlight-block-card .hb-emoji svg {
+  display: block;
+}
+
 /* 极简嵌入态（随机漫游 / 溪流地层）：原本 TSX 用内联 background:transparent 去掉卡片壳，
  * 内联样式优先级最高，会把皮肤底色一并压掉 → 浅底皮肤落在暗色主题时变成“透明底 + 深色字”。
  * 改为 data-hb-minimal 标记，由 CSS 控制：无具体皮肤时维持透明；选了皮肤时由皮肤接管卡片本体。 */

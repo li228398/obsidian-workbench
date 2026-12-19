@@ -180,6 +180,25 @@ export function collectCollapseKeys(roots: TagNode[]): Set<string> {
 	return out;
 }
 
+/** 字数统计 span：线性 pen-line 图标 + 数值（替代旧 ✍ emoji，双端字形一致）。 */
+function createWordCountSpan(parent: HTMLElement, value: string, title?: string): HTMLElement {
+	const span = parent.createSpan({ cls: "vc-tag-words", attr: title ? { title } : undefined });
+	setIcon(span.createSpan({ cls: "vc-tag-ico" }), "pen-line");
+	span.appendText(` ${value}`);
+	return span;
+}
+
+/** 净变动 span：线性 arrow-up / arrow-down 图标 + 数值（替代旧 ▲▼ 文本符号）。 */
+function createNetSpan(parent: HTMLElement, net: number, title?: string): HTMLElement {
+	const span = parent.createSpan({
+		cls: "vc-tag-net" + (net >= 0 ? " vc-pos" : " vc-neg"),
+		attr: title ? { title } : undefined,
+	});
+	setIcon(span.createSpan({ cls: "vc-tag-ico" }), net >= 0 ? "arrow-up" : "arrow-down");
+	span.appendText(` ${fmtCount(Math.abs(net))}`);
+	return span;
+}
+
 export class TagTreeView extends ItemView {
 	plugin: VaultChangelog;
 	private unsub: (() => void) | null = null;
@@ -1020,12 +1039,22 @@ export class TagTreeView extends ItemView {
 		const items: Array<[string, string]> = [
 			["独占", "该分支内所有标签都局限在本标签内的文件数（封闭，不跨其他分支共享）"],
 			["全部", "本标签及全部后代标签的文件去重并集总数（含子）"],
-			["✍", "本标签及全部后代文件总字数合计"],
-			["▲▼", "本标签及全部后代文件净增/净减字数（红减绿增）"],
+			["pen", "本标签及全部后代文件总字数合计"],
+			["net", "本标签及全部后代文件净增/净减字数（红减绿增）"],
 		];
 		for (const [short, tip] of items) {
 			const it = bar.createSpan({ cls: "vc-tag-legend-item", attr: { title: tip } });
-			it.createSpan({ cls: "vc-tag-legend-s", text: short });
+			const s = it.createSpan({ cls: "vc-tag-legend-s" });
+			if (short === "pen") {
+				setIcon(s.createSpan({ cls: "vc-tag-ico" }), "pen-line");
+				s.appendText(" 字数");
+			} else if (short === "net") {
+				setIcon(s.createSpan({ cls: "vc-tag-ico vc-pos" }), "arrow-up");
+				setIcon(s.createSpan({ cls: "vc-tag-ico vc-neg" }), "arrow-down");
+				s.appendText(" 净变动");
+			} else {
+				s.setText(short);
+			}
 		}
 	}
 
@@ -1470,7 +1499,7 @@ export class TagTreeView extends ItemView {
 		// 不显示净变动：它来自 git 历史，仅「有标签文件」才缓存，无标签的链接笔记无此数据。
 		if (fileObj instanceof TFile) {
 			const meta = head.createSpan({ cls: "vc-rel-meta" });
-			meta.createSpan({ cls: "vc-tag-words", text: `✍ ${fmtCount(getNoteWordCount(this.app, fileObj))}` });
+			createWordCountSpan(meta, fmtCount(getNoteWordCount(this.app, fileObj)));
 			const fm = this.app.metadataCache.getFileCache(fileObj)?.frontmatter ?? {};
 			const overdue = isOverdue(getReadingDates(fm as Record<string, unknown>).plan);
 			const st = getReadingStatus(this.app, fileObj);
@@ -1815,17 +1844,10 @@ export class TagTreeView extends ItemView {
 
 			// 第二行：弱化明细（字数 + 净变动），不抢视线
 			const meta = row.createDiv({ cls: "vc-tag-meta" });
-			meta.createSpan({
-				cls: "vc-tag-words",
-				text: `✍ ${fmtCount(node.words)}`,
-				attr: { title: "本标签及全部后代文件总字数合计" },
-			});
-			const net = meta.createSpan({
-				cls: "vc-tag-net" + (node.net >= 0 ? " vc-pos" : " vc-neg"),
-				text: `${node.net >= 0 ? "▲" : "▼"} ${fmtCount(Math.abs(node.net))}`,
-			});
-			net.setAttribute(
-				"title",
+			createWordCountSpan(meta, fmtCount(node.words), "本标签及全部后代文件总字数合计");
+			createNetSpan(
+				meta,
+				node.net,
 				"净变动：本标签及全部后代文件的最新版本净增/净减字数合计（红减绿增）",
 			);
 			// 净变动微型进度条（绿涨左 / 红缩左），长度按全局净变动极值占比。net=0 不显示。
@@ -2085,12 +2107,8 @@ export class TagTreeView extends ItemView {
 				"title",
 				f.ref ? `版本 ref：${f.ref}` : "暂无版本记录",
 			);
-			metaRow.createSpan({ cls: "vc-tag-words", text: `✍ ${fmtCount(f.words)}` });
-			metaRow.createSpan({
-				cls: "vc-tag-net" + (f.net >= 0 ? " vc-pos" : " vc-neg"),
-				text: `${f.net >= 0 ? "▲" : "▼"} ${fmtCount(Math.abs(f.net))}`,
-				attr: { title: "净变动：本文件最新版本的净增/净减字数（红减绿增）" },
-			});
+			createWordCountSpan(metaRow, fmtCount(f.words));
+			createNetSpan(metaRow, f.net, "净变动：本文件最新版本的净增/净减字数（红减绿增）");
 
 			// 第三行：该文件同时携带的其它标签（小字 chip，帮助识别跨标签共享）
 			const allTags = this.fileTagsCache.get(f.path) ?? [];

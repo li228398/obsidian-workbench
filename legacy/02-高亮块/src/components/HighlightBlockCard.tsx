@@ -49,9 +49,9 @@ interface Props {
 /** 评分显示：1→⭐, 2→⭐⭐, 3→👑⭐⭐⭐ */
 function StarRating({ rating }: { rating: number }) {
   const cls = 'hb-card-rating';
-  if (rating === 3) return <span className={cls} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, marginLeft: 4 }} title="评分3/3"><UiIcon emoji="👑" size={12} color="#c79a3a" /><UiIcon emoji="⭐" size={12} color="#c79a3a" filled /><UiIcon emoji="⭐" size={12} color="#c79a3a" filled /><UiIcon emoji="⭐" size={12} color="#c79a3a" filled /></span>
-  if (rating === 2) return <span className={cls} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, marginLeft: 4 }} title="评分3/3"><UiIcon emoji="⭐" size={12} color="#c79a3a" filled /><UiIcon emoji="⭐" size={12} color="#c79a3a" filled /></span>
-  if (rating === 1) return <span className={cls} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, marginLeft: 4 }} title="评分3/3"><UiIcon emoji="⭐" size={12} color="#c79a3a" filled /></span>
+  if (rating === 3) return <span className={cls} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, marginLeft: 4 }} title="评分3/3"><UiIcon name="crown" size={12} color="#c79a3a" /><UiIcon name="star" size={12} color="#c79a3a" filled /><UiIcon name="star" size={12} color="#c79a3a" filled /><UiIcon name="star" size={12} color="#c79a3a" filled /></span>
+  if (rating === 2) return <span className={cls} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, marginLeft: 4 }} title="评分3/3"><UiIcon name="star" size={12} color="#c79a3a" filled /><UiIcon name="star" size={12} color="#c79a3a" filled /></span>
+  if (rating === 1) return <span className={cls} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, marginLeft: 4 }} title="评分3/3"><UiIcon name="star" size={12} color="#c79a3a" filled /></span>
   return null
 }
 
@@ -148,10 +148,10 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
     const menu = new Menu()
     if (onEdit) menu.addItem((item) => item.setIcon('pencil').setTitle('编辑').onClick(() => onEdit(block)))
     if (onToggleFavorite) menu.addItem((item) => item.setIcon((dynamicData?.isFavorite || block.isFavorite) ? 'star' : 'star-empty').setTitle((dynamicData?.isFavorite || block.isFavorite) ? '取消收藏' : '收藏').onClick(() => onToggleFavorite()))
-    if (onTogglePlanToCite) menu.addItem((item) => item.setIcon(isPlanToCite ? 'pin' : 'pin-off').setTitle(isPlanToCite ? '取消计划引用' : '🔖 计划引用').onClick(() => onTogglePlanToCite()))
+    if (onTogglePlanToCite) menu.addItem((item) => item.setIcon(isPlanToCite ? 'pin' : 'pin-off').setTitle(isPlanToCite ? '取消计划引用' : '计划引用').onClick(() => onTogglePlanToCite()))
     if (getActivePlugin()) menu.addItem((item) => item.setIcon(block.isStar ? 'star' : 'star-empty').setTitle(block.isStar ? '取消星标' : '星标（收藏的上位，互斥）').onClick(() => { const p = getActivePlugin(); if (p && typeof p.toggleStar === 'function') p.toggleStar(block.id) }))
     // 待回收：人工排定「未来可能删掉」。不直接删，只打标，回收站里统一审
-    if (getActivePlugin()) menu.addItem((item) => item.setIcon(block.pendingRecycle ? 'archive-restore' : 'archive').setTitle(block.pendingRecycle ? '取消待回收标记' : '🗑️ 标记为待回收').onClick(() => { const p = getActivePlugin(); if (p && typeof p.togglePendingRecycle === 'function') p.togglePendingRecycle(block.id) }))
+    if (getActivePlugin()) menu.addItem((item) => item.setIcon(block.pendingRecycle ? 'archive-restore' : 'archive').setTitle(block.pendingRecycle ? '取消待回收标记' : '标记为待回收').onClick(() => { const p = getActivePlugin(); if (p && typeof p.togglePendingRecycle === 'function') p.togglePendingRecycle(block.id) }))
     menu.addItem((item) => item.setIcon('file-text').setTitle('跳转到文件').onClick(() => onNavigate()))
     // C-4：脱锚块可能在正文里已经没了，但摘录文本还只留在这里 —— 移除走二次确认，不放在横幅上误点
     if (detachedRef.current && getActivePlugin() && typeof getActivePlugin()?.removeDetachedBlock === 'function') {
@@ -184,7 +184,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
       .setTitle('查看包含标签的相关高亮块')
       .onClick(() => showRelatedBlocksModal(app, block)))
     menu.addItem((item) => item
-      .setTitle('🌾 加入初筛（收件箱）')
+      .setTitle('加入初筛（收件箱）')
       .setIcon('seedling')
       .onClick(guardAsync('卡片菜单·加入初筛', async () => {
         const plugin = getActivePlugin()
@@ -394,9 +394,9 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
               <span>{block.content?.trim() ? block.fileName : '点击卡片右上角「更多」→ 编辑'}</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 {rating ? <StarRating rating={rating} /> : null}
-                {(dynamicData?.isFavorite || block.isFavorite) && <span style={{ color: '#c79a3a' }}><UiIcon emoji="⭐" size={12} filled /></span>}
-                {block.isStar && <span style={{ color: '#5b9bd5' }}>🔵</span>}
-                {isPlanToCite && <span style={{ color: 'var(--interactive-accent)' }} title="计划引用"><UiIcon emoji="🔖" size={15} /></span>}
+                {(dynamicData?.isFavorite || block.isFavorite) && <span style={{ color: '#c79a3a' }}><UiIcon name="star" size={12} filled /></span>}
+                {block.isStar && <span style={{ color: '#5b9bd5', display: 'inline-flex', alignItems: 'center' }}><UiIcon name="circle" size={10} filled /></span>}
+                {isPlanToCite && <span style={{ color: 'var(--interactive-accent)' }} title="计划引用"><UiIcon name="bookmark" size={15} /></span>}
                 {onTogglePlanToCite && (
                   <button
                     className={btnClass}
@@ -420,7 +420,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
             style={{ color: themeColor, ...(onThemeClick ? { cursor: 'pointer' } : {}) }}
             onClick={onThemeClick ? (e: React.MouseEvent) => { e.stopPropagation(); onThemeClick(String((block.theme as any)?.name ?? block.theme ?? '')) } : undefined}
             title={onThemeClick ? `点击聚焦主题「${String((block.theme as any)?.name ?? block.theme ?? '')}」（动态流中加权）` : undefined}
-          ><span className="hb-emoji">📝</span> {String((block.theme as any)?.name ?? block.theme ?? '未分类')}</span>
+          ><span className="hb-emoji"><UiIcon name="file-pen" size={13} /></span> {String((block.theme as any)?.name ?? block.theme ?? '未分类')}</span>
           {statusBadge}
           <div style={{ display: 'flex', gap: 8 }}>
             {customBadge && (
@@ -439,7 +439,7 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
         </div>
       ) : (
         <div className="hb-card-header" style={{ backgroundColor: 'var(--wb-c-line)' }}>
-          <span className="hb-card-theme-label" style={{ color: 'var(--hb-skin-text, var(--text-muted))' }}><span className="hb-emoji">📄</span> 未分类</span>
+          <span className="hb-card-theme-label" style={{ color: 'var(--hb-skin-text, var(--text-muted))' }}><span className="hb-emoji"><UiIcon name="file-text" size={13} /></span> 未分类</span>
           {statusBadge}
           <div style={{ display: 'flex', gap: 8 }}>
             <button className={btnClass} onClick={e => { e.stopPropagation(); handleCopy() }}
@@ -501,16 +501,16 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
               与第一道同理提亮：深色主题下 background-modifier-border 几乎不可见。 */}
           <div className="hb-card-divider hb-card-divider-solid" style={{ width: '85%', margin: '0 auto 10px', borderTop: '1px solid var(--hb-skin-divider, color-mix(in srgb, var(--text-faint) 60%, transparent))' }} />
           <div className="hb-card-footer" style={{ borderTop: 'none' }}>
-            <span className="hb-card-footer-item" onClick={e => { e.stopPropagation(); onNavigate() }} style={{ cursor: 'pointer' }}><span className="hb-emoji">📄</span> {block.fileName}</span>
+            <span className="hb-card-footer-item" onClick={e => { e.stopPropagation(); onNavigate() }} style={{ cursor: 'pointer' }}><span className="hb-emoji"><UiIcon name="file-text" size={12} /></span> {block.fileName}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-              <span className="hb-emoji">📝</span> {countCharacters(block.content)}字
+              <span className="hb-emoji"><UiIcon name="pencil" size={12} /></span> {countCharacters(block.content)}字
               <StarRating rating={rating || 0} />
             </span>
-            {block.updatedAt && <span style={{ color: 'var(--hb-skin-muted, var(--text-faint))' }}><span className="hb-emoji">✏️</span> {formatRelativeTimeAgo(block.updatedAt)}</span>}
-            {(dynamicData?.copiedCount || block.copiedCount || 0) > 0 && <span><span className="hb-emoji">📋</span> {dynamicData?.copiedCount || block.copiedCount}次复制</span>}
-            {(dynamicData?.isFavorite || block.isFavorite) && <span style={{ color: '#c79a3a' }}><UiIcon emoji="⭐" size={12} /> 已收藏</span>}
-            {(block.isStar) && <span style={{ color: '#5b9bd5' }}>🔵 已星标</span>}
-            {isPlanToCite && <span style={{ color: 'var(--interactive-accent)' }} title="计划引用">🔖 计划引用</span>}
+            {block.updatedAt && <span style={{ color: 'var(--hb-skin-muted, var(--text-faint))' }}><span className="hb-emoji"><UiIcon name="pencil" size={12} /></span> {formatRelativeTimeAgo(block.updatedAt)}</span>}
+            {(dynamicData?.copiedCount || block.copiedCount || 0) > 0 && <span><span className="hb-emoji"><UiIcon name="copy" size={12} /></span> {dynamicData?.copiedCount || block.copiedCount}次复制</span>}
+            {(dynamicData?.isFavorite || block.isFavorite) && <span style={{ color: '#c79a3a', display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="star" size={12} /> 已收藏</span>}
+            {(block.isStar) && <span style={{ color: '#5b9bd5', display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="circle" size={10} filled /> 已星标</span>}
+            {isPlanToCite && <span style={{ color: 'var(--interactive-accent)', display: 'inline-flex', alignItems: 'center', gap: 3 }} title="计划引用"><UiIcon name="bookmark" size={12} /> 计划引用</span>}
             {onTogglePlanToCite && (
               <button
                 className={btnClass}
