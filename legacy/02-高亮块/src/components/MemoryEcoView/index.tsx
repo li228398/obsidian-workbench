@@ -468,6 +468,10 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
     message: string
     emoji: string
   } | null>(null)
+  const feedbackTimerRef = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current)
+  }, [])
 
   const [dayKey, setDayKey] = useState(() => new Date().toDateString())
   useEffect(() => {
@@ -479,11 +483,14 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
   }, [])
 
   useEffect(() => {
+    let alive = true
     const loadAnalytics = async () => {
       try {
         await initAnalyticsStorage(app)
+        if (!alive) return
         setFsrsConfig({ requestRetention: pluginSettings?.fsrsRequestRetention, weights: pluginSettings?.fsrsWeights })
         const data = getAnalyticsData()
+        if (!alive) return
         setMemoryMeta(data.memoryMeta || {})
         setForestData(data.forestData || DEFAULT_FOREST_DATA)
         setGlacierData(data.glacierData || DEFAULT_GLACIER_DATA)
@@ -500,13 +507,16 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
         }
         setAnalyticsLoaded(true)
       } catch (error) {
-        console.error('Failed to load analytics:', error)
+        if (alive) console.error('Failed to load analytics:', error)
       } finally {
-        setIsLoading(false)
+        if (alive) setIsLoading(false)
       }
     }
     const timer = setTimeout(loadAnalytics, 100)
-    return () => clearTimeout(timer)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
   }, [app])
 
   const { forestData: computedForestData } = useForestData(blocks, memoryMeta, dayKey)
@@ -1198,8 +1208,12 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
   }, [memoryMeta, handleUpdateMeta])
 
   const showEmotionFeedback = useCallback((type: 'success' | 'achievement' | 'encouragement' | 'warning', message: string, emoji: string) => {
+    if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current)
     setEmotionFeedback({ show: true, type, message, emoji })
-    setTimeout(() => setEmotionFeedback(null), 2500)
+    feedbackTimerRef.current = window.setTimeout(() => {
+      feedbackTimerRef.current = null
+      setEmotionFeedback(null)
+    }, 2500)
   }, [])
 
   /**

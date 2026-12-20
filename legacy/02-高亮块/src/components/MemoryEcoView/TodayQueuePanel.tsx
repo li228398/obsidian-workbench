@@ -133,7 +133,12 @@ export const TodayQueuePanel: React.FC<Props> = ({ entries, blocks, onStart }) =
       </div>
 
       {entries.length > PAGE && (
-        <button className="hb-today-queue-more" onClick={() => setShowAll(v => !v)}>
+        <button
+          type="button"
+          className="hb-today-queue-more"
+          aria-expanded={showAll}
+          onClick={() => setShowAll(v => !v)}
+        >
           {showAll ? `收起（只看前 ${PAGE} 张）` : `展开全部 ${entries.length} 张`}
           <UiIcon name={showAll ? 'chevron-up' : 'chevron-down'} size={13} />
         </button>
