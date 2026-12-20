@@ -2557,3 +2557,59 @@ body.theme-dark .vc-home {
 	}
 }
 
+/* ===== 旗舰打磨 · 首页（2026-12-20）=====
+   只补质感与反馈：卡片层次、悬停/按压/焦点过渡、数字等宽；
+   不改信息结构，不新增类名，不引入 !important。 */
+.vc-home-searchcard,
+.vc-home-card {
+	box-shadow:
+		0 1px 2px color-mix(in srgb, var(--text-normal) 5%, transparent),
+		0 10px 24px -20px color-mix(in srgb, var(--text-normal) 28%, transparent);
+	transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.vc-home-searchcard:hover,
+.vc-home-card:hover {
+	border-color: color-mix(in srgb, var(--interactive-accent) 28%, var(--vh-line));
+}
+.vc-home-action,
+.vc-home-searchrow,
+.vc-home-flownode,
+.vc-home-num,
+.vc-home-hubchip {
+	transition:
+		background 140ms ease,
+		border-color 140ms ease,
+		color 140ms ease,
+		transform 140ms ease,
+		box-shadow 140ms ease;
+}
+.vc-home-action:hover {
+	border-color: color-mix(in srgb, var(--interactive-accent) 36%, var(--vh-line));
+	background: color-mix(in srgb, var(--interactive-accent) 7%, var(--vh-tile));
+}
+.vc-home-action:active {
+	transform: translateY(1px) scale(0.985);
+}
+.vc-home-searchrow:active {
+	transform: scale(0.995);
+}
+.vc-home :is(button, [role="button"]):focus-visible {
+	outline: 2px solid var(--p01-vc-focus, var(--interactive-accent));
+	outline-offset: 2px;
+}
+.vc-home :is(.vc-home-mnum, .vc-home-num, .vc-home-flowval, .vc-home-pulsenum) {
+	font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+	.vc-home-searchcard,
+	.vc-home-card,
+	.vc-home-action,
+	.vc-home-searchrow {
+		transition: none;
+	}
+	.vc-home-action:active,
+	.vc-home-searchrow:active {
+		transform: none;
+	}
+}
+
