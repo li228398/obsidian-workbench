@@ -32,6 +32,7 @@ import { collectCaptureItems, ensureCaptureSettings, normCaptureRoot } from "../
 import { computePlanStats } from "../reading-plan";
 import type { ReadingPlan } from "../settings";
 import { buildEmptyState } from "../ui/empty-state";
+import { openMoreMenu } from "../ui/more-menu";
 import { readingLineFromMarks } from "../commands/mark-progress";
 import { quickAddTask } from "../ui/task-quick-add";
 import {
@@ -371,7 +372,8 @@ export class TaskCenterView extends ItemView {
 	/** 全局「折叠日期 / 展开日期」按钮，批量切换后只改它的文案，不重绘。 */
 	private groupToggleBtn: HTMLButtonElement | null = null;
 	private loading = false;
-	private refreshDebounced = debounce(() => void this.reload(), 800);
+	private loadError = "";
+	private refreshDebounced = debounce(() => void this.reload(true), 800);
 	/** 筛选防抖（展开状态下列表重绘较贵）。 */
 	private searchDebounced = debounce(() => this.render(), 150);
 
@@ -419,15 +421,22 @@ export class TaskCenterView extends ItemView {
 
 	// ── 聚合 ────────────────────────────────────────────────
 
-	private async reload(): Promise<void> {
+	private async reload(background = false): Promise<void> {
 		if (this.closed) return;
-		this.loading = true;
-		this.render();
+		const keepDom = background && this.items.length > 0;
+		if (!keepDom) {
+			this.loading = true;
+			this.loadError = "";
+			this.render();
+		}
 		try {
 			this.items = await this.collect();
+			this.loadError = "";
 		} catch (e) {
-			this.items = [];
-			new Notice(`任务中心加载失败：${String(e)}`);
+			const message = e instanceof Error ? e.message : String(e);
+			this.loadError = message;
+			if (!keepDom) this.items = [];
+			new Notice(`任务中心加载失败：${message}`);
 		}
 		this.loading = false;
 		this.render();
@@ -559,7 +568,17 @@ export class TaskCenterView extends ItemView {
 
 	// ── 渲染 ────────────────────────────────────────────────
 
+	/** 重绘前记住滚动位置，重绘后还原；后台刷新/勾选待办不再把长列表弹回顶部。 */
 	private render(): void {
+		if (this.closed) return;
+		const top = this.contentEl.scrollTop;
+		this.renderBody();
+		window.requestAnimationFrame(() => {
+			if (!this.closed && this.contentEl.isConnected) this.contentEl.scrollTop = top;
+		});
+	}
+
+	private renderBody(): void {
 		if (this.closed) return;
 		const { contentEl } = this;
 		contentEl.empty();
@@ -635,13 +654,7 @@ export class TaskCenterView extends ItemView {
 		const allCollapsed =
 			this.lastGroups.length > 0 &&
 			this.lastGroups.every((g) => this.isGroupCollapsed(g, today));
-		const groupBtn = tools.createEl("button", {
-			cls: "vc-task-btn",
-			text: allCollapsed ? "展开日期" : "折叠日期",
-		});
-		this.groupToggleBtn = groupBtn;
-		groupBtn.title = allCollapsed ? "展开全部日期分组" : "折叠全部日期分组（只看日期概览）";
-		groupBtn.addEventListener("click", () => {
+		const toggleAllGroups = (): void => {
 			// BH-30：原来这里 `this.render()` 整视图重建（几百条 ≈ 几百毫秒，点一下卡一下）。
 			// 现在只改状态集合 + 直接切每组的 DOM，视图不重建。
 			// ⚠️ 必须**实时**算当前是否全折叠：按钮不再随 render 重建，
@@ -660,38 +673,101 @@ export class TaskCenterView extends ItemView {
 			}
 			this.syncGroupToggleLabel(next);
 			void this.persistGroupState();
-		});
+		};
 
 		// 2026-11-01 用户：「任务中心能汇总任务，但创建任务不方便」——
 		// 就地给一个入口：输入内容 + 选到期日 → 插到当前笔记的光标处，
 		// 不用切视图、不用自己记 `- [ ]` 与日期写法（写错格式任务中心就认不出来）。
-		const addTask = tools.createEl("button", { cls: "vc-task-btn", text: "＋ 新任务" });
-		addTask.title = "输入内容并选到期日 → 插入当前笔记（行内写成 📅 YYYY-MM-DD）";
-		addTask.addEventListener("click", () => {
+		const addNewTask = (): void => {
 			void (async () => {
 				const ok = await quickAddTask(this.plugin);
 				if (ok) await this.reload();
 			})();
-		});
-
-		// 全局展开 / 收起段落
-		const expandBtn = tools.createEl("button", {
-			cls: "vc-task-btn",
-			text: this.expandAll ? "收起段落" : "展开段落",
-		});
-		expandBtn.title = "一次性展开 / 收起所有任务的段落内容";
-		expandBtn.addEventListener("click", () => {
+		};
+		const toggleExpandAll = (): void => {
 			this.expandAll = !this.expandAll;
 			this.render();
-		});
+		};
+		const doRefresh = (): void => void this.reload();
+		const compactTools =
+			typeof window.matchMedia === "function" && window.matchMedia("(max-width: 640px)").matches;
 
-		// 刷新放工具行（放第一行时窄屏会把标题那行挤成两行、只剩它孤零零一个）
-		const refresh = tools.createEl("button", { cls: "vc-task-btn", text: "刷新" });
-		refresh.title = "重新扫描全库待办";
-		refresh.addEventListener("click", () => void this.reload());
+		if (!compactTools) {
+			const groupBtn = tools.createEl("button", {
+				cls: "vc-task-btn",
+				text: allCollapsed ? "展开日期" : "折叠日期",
+			});
+			this.groupToggleBtn = groupBtn;
+			groupBtn.title = allCollapsed ? "展开全部日期分组" : "折叠全部日期分组（只看日期概览）";
+			groupBtn.addEventListener("click", toggleAllGroups);
+
+			const addTask = tools.createEl("button", { cls: "vc-task-btn", text: "＋ 新任务" });
+			addTask.title = "输入内容并选到期日 → 插入当前笔记（行内写成 📅 YYYY-MM-DD）";
+			addTask.addEventListener("click", addNewTask);
+
+			// 全局展开 / 收起段落
+			const expandBtn = tools.createEl("button", {
+				cls: "vc-task-btn",
+				text: this.expandAll ? "收起段落" : "展开段落",
+			});
+			expandBtn.title = "一次性展开 / 收起所有任务的段落内容";
+			expandBtn.addEventListener("click", toggleExpandAll);
+
+			// 刷新放工具行（放第一行时窄屏会把标题那行挤成两行、只剩它孤零零一个）
+			const refresh = tools.createEl("button", { cls: "vc-task-btn", text: "刷新" });
+			refresh.title = "重新扫描全库待办";
+			refresh.addEventListener("click", doRefresh);
+		} else {
+			// 窄屏：只留最高频的「新任务」，其余收进「更多」菜单，筛选条不再挤成两三行。
+			this.groupToggleBtn = null;
+			const addTask = tools.createEl("button", { cls: "vc-task-btn", text: "＋ 新任务" });
+			addTask.title = "输入内容并选到期日 → 插入当前笔记";
+			addTask.addEventListener("click", addNewTask);
+			const moreBtn = tools.createEl("button", { cls: "vc-task-btn", text: "更多" });
+			moreBtn.title = "折叠日期、展开段落、刷新";
+			moreBtn.setAttribute("aria-haspopup", "menu");
+			moreBtn.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				const collapsedNow = this.allGroupsCollapsed(today);
+				openMoreMenu(
+					[
+						{
+							label: collapsedNow ? "展开日期分组" : "折叠日期分组",
+							icon: collapsedNow ? "chevrons-down-up" : "chevrons-up-down",
+							group: "view",
+							onClick: toggleAllGroups,
+						},
+						{
+							label: this.expandAll ? "收起所有段落" : "展开所有段落",
+							icon: this.expandAll ? "chevrons-up" : "chevrons-down",
+							group: "view",
+							onClick: toggleExpandAll,
+						},
+						{
+							label: "重新扫描全库",
+							icon: "refresh-cw",
+							group: "data",
+							onClick: doRefresh,
+						},
+					],
+					{ anchorEl: moreBtn },
+				);
+			});
+		}
 
 		if (this.loading) {
 			contentEl.createDiv({ cls: "vc-task-loading", text: "正在扫描全库待办…" });
+			return;
+		}
+		if (this.loadError && this.items.length === 0) {
+			contentEl.appendChild(
+				buildEmptyState({
+					icon: "triangle-alert",
+					text: "任务加载失败",
+					sub: this.loadError,
+					action: { label: "重试", onClick: () => void this.reload() },
+				}),
+			);
 			return;
 		}
 
