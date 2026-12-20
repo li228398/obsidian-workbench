@@ -4545,9 +4545,14 @@ body.theme-dark {
   opacity: 1;
 }
 
-[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-only:hover {
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-only:hover,
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-only[data-active="true"] {
   background: var(--wb-c-accent-wash);
   color: var(--wb-c-accent-deep);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-only[data-active="true"] {
+  opacity: 1;
 }
 
 [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-only svg {

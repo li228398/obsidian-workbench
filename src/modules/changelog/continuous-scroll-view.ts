@@ -141,6 +141,8 @@ export class ContinuousScrollView extends WorkbenchView {
   private readonly deps: ContinuousScrollDeps;
   private state: PersistedState;
   private query = "";
+  /** 左目录「只看此目录」的严格目录筛选；与关键词搜索可叠加（根目录用 "" 表示）。 */
+  private dirFilter: string | null = null;
   private changes: FileChange[] = [];
   private filteredList: FileChange[] = [];
   private visible = PAGE_SIZE;
@@ -153,6 +155,8 @@ export class ContinuousScrollView extends WorkbenchView {
   private token = 0;
   private scrollRaf = 0;
   private readonly contents = new Map<string, ContentState>();
+  /** 同一 path@ref 的在途取数去重；跨 DOM 重建也复用，避免旧代次中断后 loading 永久卡住。 */
+  private readonly contentInflight = new Map<string, Promise<ContentState>>();
   /** 摘要模式下已手动展开正文的文件。 */
   private readonly detailOpen = new Set<string>();
   /** 已经点过「展开全部改动」的文件（不受行数上限约束）。 */
@@ -222,7 +226,7 @@ export class ContinuousScrollView extends WorkbenchView {
     if (this.app.workspace.getActiveViewOfType(ContinuousScrollView) !== this) return;
     if (this.contentEl.getAttribute("data-wb-tree-open") === "true" && evt.key === "Escape") {
       evt.preventDefault();
-      this.setTreeOpen(false);
+      this.setTreeOpen(false, true);
       return;
     }
     const target = evt.target as HTMLElement | null;
@@ -271,11 +275,12 @@ export class ContinuousScrollView extends WorkbenchView {
     if (change && change.path !== this.activePath) this.locate(change, true);
   }
 
-  private setTreeOpen(open: boolean): void {
+  private setTreeOpen(open: boolean, restoreFocus = false): void {
     const value = open ? "true" : "false";
     this.contentEl.setAttr("data-wb-tree-open", value);
     const toggle = this.contentEl.querySelector<HTMLElement>(".wb-cs__tree-toggle");
     if (toggle) toggle.setAttr("aria-expanded", value);
+    if (!open && restoreFocus) toggle?.focus({ preventScroll: true });
   }
 
   async onClose(): Promise<void> {
@@ -284,6 +289,7 @@ export class ContinuousScrollView extends WorkbenchView {
     if (this.timer !== null) window.clearTimeout(this.timer);
     if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
     if (this.scrollRaf) window.cancelAnimationFrame(this.scrollRaf);
+    this.contentInflight.clear();
     this.timer = null;
     this.searchTimer = null;
     this.scrollRaf = 0;
@@ -440,6 +446,17 @@ export class ContinuousScrollView extends WorkbenchView {
           },
         });
       }
+      if (this.dirFilter !== null) {
+        actions.push({
+          label: "取消目录筛选",
+          icon: "folder-open",
+          onClick: () => {
+            this.dirFilter = null;
+            this.visible = PAGE_SIZE;
+            this.renderFromCache({ anchor: 0, focus: "filter" });
+          },
+        });
+      }
       if (this.state.groups.length < 3) {
         actions.push({
           label: "显示全部类型",
@@ -452,11 +469,14 @@ export class ContinuousScrollView extends WorkbenchView {
           },
         });
       }
+      const scopeBits: string[] = [];
+      if (this.dirFilter !== null) scopeBits.push(`目录「${this.dirFilter || "根目录"}」`);
+      if (this.query.trim()) scopeBits.push(`路径包含「${this.query.trim()}」`);
       return {
         icon: "search-x",
         title: "当前筛选下没有文件",
-        desc: this.query.trim()
-          ? `没有路径包含「${this.query.trim()}」的文件。换个关键词，或者放宽类型筛选。`
+        desc: scopeBits.length
+          ? `没有符合${scopeBits.join("、")}的文件。放宽范围或换个关键词试试。`
           : "把变更类型放宽一些就能看到文件。",
         actions,
       };
@@ -602,7 +622,8 @@ export class ContinuousScrollView extends WorkbenchView {
       this.state.groups.length !== DEFAULT_STATE.groups.length ||
       this.state.order !== DEFAULT_STATE.order ||
       this.state.panelMode !== DEFAULT_STATE.panelMode ||
-      this.query.trim().length > 0
+      this.query.trim().length > 0 ||
+      this.dirFilter !== null
     );
   }
 
@@ -663,6 +684,7 @@ export class ContinuousScrollView extends WorkbenchView {
 
   private resetAllFilters(): void {
     this.query = "";
+    this.dirFilter = null;
     this.state = {
       ...this.state,
       groups: [...DEFAULT_STATE.groups],
@@ -679,6 +701,16 @@ export class ContinuousScrollView extends WorkbenchView {
     if (!this.filtersActive()) return;
     const chips: Array<{ label: string; clear: () => void }> = [];
     const keyword = this.query.trim();
+    if (this.dirFilter !== null) {
+      chips.push({
+        label: `目录：${this.dirFilter || "根目录"}`,
+        clear: () => {
+          this.dirFilter = null;
+          this.visible = PAGE_SIZE;
+          this.renderFromCache({ anchor: 0, focus: "filter" });
+        },
+      });
+    }
     if (keyword) {
       chips.push({
         label: `关键词「${keyword}」`,
@@ -777,6 +809,7 @@ export class ContinuousScrollView extends WorkbenchView {
     return this.changes.filter((change) => {
       const group = groupOf(change.status);
       if (group === null || !this.state.groups.includes(group)) return false;
+      if (this.dirFilter !== null && (dirnameOf(change.path) || "根目录") !== this.dirFilter) return false;
       if (!q) return true;
       return change.path.toLowerCase().includes(q);
     });
@@ -791,7 +824,7 @@ export class ContinuousScrollView extends WorkbenchView {
     treeHeadMain.createSpan({ cls: "wb-cs__meta", text: `${changes.length} 个文件` });
     const closeTree = this.iconButton(treeHead, "x", "关闭目录");
     closeTree.addClass("wb-cs__tree-close");
-    closeTree.addEventListener("click", () => this.setTreeOpen(false));
+    closeTree.addEventListener("click", () => this.setTreeOpen(false, true));
 
     const list = root.createDiv({ cls: "wb-cs__tree-list" });
     this.treeListEl = list;
@@ -805,10 +838,11 @@ export class ContinuousScrollView extends WorkbenchView {
     }
 
     const dirs = [...groups.keys()].sort((a, b) => a.localeCompare(b, "zh"));
-    const searching = this.query.trim().length > 0;
+    const searching = this.query.trim().length > 0 || this.dirFilter !== null;
     for (const dir of dirs) {
       const files = groups.get(dir) ?? [];
       const collapsed = !searching && this.collapsedDirs.has(dir);
+      const onlyActive = this.dirFilter === dir;
       const folderWrap = list.createDiv({ cls: "wb-cs__dir-wrap" });
       const folderRow = folderWrap.createDiv({ cls: "wb-cs__dir-row" });
       const folder = folderRow.createEl("button", {
@@ -825,13 +859,21 @@ export class ContinuousScrollView extends WorkbenchView {
       folder.createSpan({ cls: "wb-cs__meta", text: String(files.length) });
       const only = folderRow.createEl("button", {
         cls: "wb-cs__dir-only",
-        attr: { type: "button", "aria-label": `只看目录 ${dir}`, title: "只看此目录" },
+        attr: {
+          type: "button",
+          "aria-label": onlyActive ? `取消只看目录 ${dir}` : `只看目录 ${dir}`,
+          "aria-pressed": onlyActive ? "true" : "false",
+          title: onlyActive ? "取消只看此目录" : "只看此目录",
+        },
       });
+      if (onlyActive) only.setAttr("data-active", "true");
       setIcon(only, "filter");
       only.addEventListener("click", () => {
-        this.query = dir === "根目录" ? "" : dir;
+        const next = this.dirFilter === dir ? null : dir;
+        this.dirFilter = next;
+        if (next !== null) this.query = "";
         this.visible = PAGE_SIZE;
-        this.renderFromCache({ anchor: 0, focus: dir === "根目录" ? undefined : "search" });
+        this.renderFromCache({ anchor: 0, focus: "filter" });
       });
       const filesBox = folderWrap.createDiv({ cls: "wb-cs__dir-files" });
       if (collapsed) filesBox.setAttr("data-collapsed", "true");
@@ -1003,9 +1045,10 @@ export class ContinuousScrollView extends WorkbenchView {
         icon: "folder-open",
         group: "scope",
         onClick: () => {
-          this.query = dir;
+          this.query = "";
+          this.dirFilter = dir;
           this.visible = PAGE_SIZE;
-          this.renderFromCache({ anchor: 0, focus: "search" });
+          this.renderFromCache({ anchor: 0, focus: "filter" });
         },
       });
     }
@@ -1147,28 +1190,30 @@ export class ContinuousScrollView extends WorkbenchView {
       this.paintContent(change, cached);
       return;
     }
-    if (cached?.status === "loading") {
-      this.paintContent(change, cached);
-      return;
+    // 同一版本已有在途取数：复用 Promise，不重复请求；旧 DOM 销毁不缓存 loading。
+    let pending = this.contentInflight.get(key);
+    if (!pending) {
+      pending = this.computeContent(change).catch((error): ContentState => ({
+        status: "error",
+        error: error instanceof Error ? error.message : String(error),
+      }));
+      this.contentInflight.set(key, pending);
+      const settled = pending.finally(() => {
+        if (this.contentInflight.get(key) === pending) this.contentInflight.delete(key);
+      });
+      void settled.then((state) => {
+        this.contents.delete(key);
+        this.contents.set(key, state);
+        while (this.contents.size > MAX_CACHE) {
+          const oldest = this.contents.keys().next().value;
+          if (oldest === undefined) break;
+          this.contents.delete(oldest);
+        }
+      });
     }
-    const loading: ContentState = { status: "loading" };
-    this.contents.set(key, loading);
-    this.paintContent(change, loading);
-
-    let state: ContentState;
-    try {
-      state = await this.computeContent(change);
-    } catch (error) {
-      state = { status: "error", error: error instanceof Error ? error.message : String(error) };
-    }
+    this.paintContent(change, { status: "loading" });
+    const state = await pending;
     if (token !== this.token) return;
-    this.contents.delete(key);
-    this.contents.set(key, state);
-    while (this.contents.size > MAX_CACHE) {
-      const oldest = this.contents.keys().next().value;
-      if (oldest === undefined) break;
-      this.contents.delete(oldest);
-    }
     this.paintContent(change, state);
   }
 
