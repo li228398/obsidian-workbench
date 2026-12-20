@@ -84,6 +84,8 @@ export class HomeView extends ItemView {
 	private filterValue = "";
 	private filterFull = false;
 	private filterEscHandler: ((ev: KeyboardEvent) => void) | null = null;
+	/** 首页内 `/` 聚焦快搜框（输入态不拦截）。 */
+	private quickFocusHandler: ((ev: KeyboardEvent) => void) | null = null;
 	/** 一次渲染内只扫一遍库：今日行动与三插件泳道共用同一份结果 */
 	private daily: Promise<{ lane: HubTaskLane; items: TaskItem[]; hl: HighlightData }> | null = null;
 	/** 本周脉络：只读变动记录，与扫库无关，单独缓存 */
@@ -111,6 +113,19 @@ export class HomeView extends ItemView {
 	}
 
 	async onOpen(): Promise<void> {
+		if (!this.quickFocusHandler) {
+			this.quickFocusHandler = (ev: KeyboardEvent) => {
+				if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+				const t = ev.target as HTMLElement | null;
+				if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+				const input = this.searchInput;
+				if (!input || !input.isConnected) return;
+				ev.preventDefault();
+				input.focus();
+				input.select();
+			};
+			this.contentEl.addEventListener("keydown", this.quickFocusHandler);
+		}
 		this.render();
 	}
 
@@ -118,6 +133,10 @@ export class HomeView extends ItemView {
 		if (this.filterEscHandler) {
 			document.removeEventListener("keydown", this.filterEscHandler, true);
 			this.filterEscHandler = null;
+		}
+		if (this.quickFocusHandler) {
+			this.contentEl.removeEventListener("keydown", this.quickFocusHandler);
+			this.quickFocusHandler = null;
 		}
 		this.contentEl.empty();
 	}
@@ -910,14 +929,37 @@ export class HomeView extends ItemView {
 		};
 		input.addEventListener("input", paint);
 		input.addEventListener("keydown", (ev) => {
+			if (ev.key === "Escape") {
+				if (input.value) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					input.value = "";
+					paint();
+					input.focus();
+				} else if (this.hasPropertyFilter()) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					this.filterProp = "";
+					this.filterValue = "";
+					this.filterOp = ">=";
+					paint();
+					input.focus();
+				} else {
+					input.blur();
+				}
+				return;
+			}
 			if (ev.key !== "Enter") return;
 			ev.preventDefault();
+			// 空输入不触发“回车打开第一条”，避免误开文件。
+			const q = input.value.trim();
+			if (!q) return;
 			if (this.searchMode === "file") {
 				const first = this.matchFiles(files)[0];
 				if (first) void this.openFile(first);
 				return;
 			}
-			const h = this.matchHeadings(files, input.value.trim().toLowerCase())[0];
+			const h = this.matchHeadings(files, q.toLowerCase())[0];
 			if (h) void this.app.workspace.openLinkText(`${h.path}#${h.heading}`, "", false);
 		});
 		propSel.addEventListener("change", () => {
@@ -933,6 +975,15 @@ export class HomeView extends ItemView {
 		valInput.addEventListener("input", () => {
 			this.filterValue = valInput.value;
 			paint();
+		});
+		valInput.addEventListener("keydown", (ev) => {
+			if (ev.key !== "Escape" || !valInput.value) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			valInput.value = "";
+			this.filterValue = "";
+			paint();
+			valInput.focus();
 		});
 		clearBtn.addEventListener("click", () => {
 			input.value = "";
