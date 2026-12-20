@@ -205,3 +205,18 @@ test("normalize：完全非对象时返回空设置", () => {
   assert.deepEqual(normalize(null), emptySettings());
   assert.deepEqual(normalize("nope"), emptySettings());
 });
+
+test("store.resetModule：不改界面状态与 _legacy 留档", async () => {
+  const reg = new SettingsRegistry();
+  reg.register(section("changelog", [toggle("home", true)]));
+  const legacy = { "01": { old: true } };
+  const store = new SettingsStore(
+    { schemaVersion: 1, modules: { changelog: { home: false } }, state: { changelog: { recent: "x" } }, _legacy: legacy },
+    reg.list(),
+    async () => undefined,
+  );
+  await store.resetModule("changelog");
+  assert.equal(store.get<boolean>("changelog", "home"), true);
+  assert.equal(store.getState("changelog", "recent", ""), "x");
+  assert.deepEqual(store.snapshot()._legacy, legacy);
+});
