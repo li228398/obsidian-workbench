@@ -3283,7 +3283,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         const keptN = c.kept ?? 0
         let step: { zone: string; text: string; action: string; tab: string }
         if (riverN > 0) {
-          step = { zone: '河', text: `还有 ${riverN} 块在河里没过闸，先决定留下还是放走。`, action: '去筛选', tab: 'farm' }
+          step = { zone: '河', text: `河里有 ${riverN} 块待分拣（新进 ${c.new ?? 0} · 积压 ${c.backlog ?? 0}），先从新进来的开始，决定留下还是放走。`, action: '去筛选', tab: 'farm' }
         } else if (gate2N > 0) {
           step = { zone: '田', text: `闸门已清，有 ${gate2N} 块过了初筛等你复筛定方向。`, action: '去良田', tab: 'farm' }
         } else if (keptN > 0) {
