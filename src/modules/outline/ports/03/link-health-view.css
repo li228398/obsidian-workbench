@@ -5,8 +5,8 @@
   --p03-ds-sp-2: 8px;
   --p03-ds-fs-5: 20px;
   --p03-ds-fs-small: var(--p03-ds-fs-2);
-  --p03-text-muted: #636363;
-  --p03-text-faint: #8A8A8A;
+  --p03-text-muted: var(--wb-c-ink-2);
+  --p03-text-faint: var(--wb-c-ink-3);
   --p03-ds-hair-14: 14px;
   --p03-ds-fs-title: var(--p03-ds-fs-4);
   --p03-ds-hair-10: 10px;
@@ -15,21 +15,21 @@
   --p03-ds-hair-6: 6px;
   --p03-ds-hair-2: 2px;
   --p03-ds-sp-1: 4px;
-  --p03-background-modifier-hover: #DFDFDF;
-  --p03-background-modifier-border: #D2D2D2;
-  --p03-background-secondary: #EAEAEA;
-  --p03-text-normal: #2A2A2A;
+  --p03-background-modifier-hover: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+  --p03-background-modifier-border: var(--wb-c-line);
+  --p03-background-secondary: var(--wb-c-surface);
+  --p03-text-normal: var(--wb-c-ink);
   --p03-ds-ico-2: 16px;
   --p03-ds-fs-body: var(--p03-ds-fs-3);
-  --p03-background-primary: #F0F0F0;
-  --p03-ds-c-line: #d2d2d2;
+  --p03-background-primary: var(--wb-c-paper);
+  --p03-ds-c-line: var(--wb-c-line);
   --p03-ds-r-3: 12px;
   --p03-ds-sp-3: 12px;
   --p03-ds-sp-4: 16px;
   --p03-ds-r-2: 8px;
   --p03-ds-c-accent: #6B8CA8;
   --p03-hd-shadow-badge: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 14px -8px rgba(38, 62, 80, .55);
-  --p03-ds-c-line-soft: #dcdcdc;
+  --p03-ds-c-line-soft: color-mix(in srgb, var(--wb-c-line) 70%, transparent);
   --p03-ds-hit: 26px;
   --p03-ds-fs-2: 12px;
   --p03-hd-shadow-1: 0 1px 2px rgba(38, 62, 80, .05), 0 8px 20px -14px rgba(38, 62, 80, .35);
@@ -1556,8 +1556,8 @@ body.is-mobile .hd-wc .word-count-item.level-1 > .hd-row {
 body.theme-dark {
     /* 批 26：中性黑板（纸-线明度差 25） */
     --p03-ds-c-page: #232323;
-    --p03-ds-c-line: #3c3c3c;
-    --p03-ds-c-line-soft: #2e2e2e;
+    --p03-ds-c-line: var(--wb-c-line);
+    --p03-ds-c-line-soft: color-mix(in srgb, var(--wb-c-line) 70%, transparent);
     --p03-ds-c-surface: color-mix(in srgb, var(--p03-background-primary) 94%, var(--wb-c-white));
     --p03-ds-c-sunken: color-mix(in srgb, var(--p03-background-secondary) 88%, var(--wb-c-white));
     --p03-ds-c-line: color-mix(in srgb, var(--wb-c-white) 10%, transparent);

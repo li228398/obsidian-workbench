@@ -11,16 +11,16 @@
    彩色令牌（--interactive-accent / --vc-moss / --hb-color-* / --fov-c1..6）一个不动。
    只作用于亮色主题。 */
 body.theme-light :is([class^="hd-"], [class*=" hd-"], [class^="hdbm-"], [class*=" hdbm-"]) {
-	--background-primary: #F0F0F0;
-	--background-secondary: #EAEAEA;
-	--background-primary-alt: #F5F5F5;
-	--background-secondary-alt: #E4E4E4;
-	--background-modifier-hover: #DFDFDF;
-	--background-modifier-active: #D7D7D7;
-	--background-modifier-border: #D2D2D2;
-	--text-normal: #2A2A2A;
-	--text-muted: #636363;
-	--text-faint: #8A8A8A;
+	--background-primary: var(--wb-c-paper);
+	--background-secondary: var(--wb-c-surface);
+	--background-primary-alt: var(--wb-c-paper);
+	--background-secondary-alt: var(--wb-c-surface);
+	--background-modifier-hover: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+	--background-modifier-active: color-mix(in srgb, var(--wb-c-ink) 11%, transparent);
+	--background-modifier-border: var(--wb-c-line);
+	--text-normal: var(--wb-c-ink);
+	--text-muted: var(--wb-c-ink-2);
+	--text-faint: var(--wb-c-ink-3);
 }
 /* 2026-11-29 修回归：原写法 `body.theme-light :is([class*="-root"])` 是全库通配，
    命中 .ftoc-root（悬浮大纲浮层）刷出整条灰底、压住正文（用户截图）。
