@@ -739,13 +739,31 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
   }, [])
 
   return (
-    <div className="writing-desk-view-container">
+    <div
+      className="writing-desk-view-container"
+      onKeyDown={(e) => {
+        if (!selected) return;
+        const t = e.target as HTMLElement | null
+        if (t && t.closest('input, textarea, select, [contenteditable="true"]')) return
+        if (e.ctrlKey || e.metaKey || e.altKey) return
+        if (e.key === '[' && detailIndex > 0) {
+          e.preventDefault()
+          setSelectedDoc(shownDocs[detailIndex - 1].path)
+        } else if (e.key === ']' && detailIndex < shownDocs.length - 1) {
+          e.preventDefault()
+          setSelectedDoc(shownDocs[detailIndex + 1].path)
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          setSelectedDoc(null)
+        }
+      }}
+    >
       {selected ? (
         <div className="wd-detail-view">
           <div className="wd-detail-bar">
-            <button className="wd-back" onClick={() => setSelectedDoc(null)} title="返回文档列表"><UiIcon name="chevron-left" size={13} /> 返回</button>
-            <button className="wd-nav-arrow" disabled={detailIndex <= 0} onClick={(e) => { if (detailIndex > 0) setSelectedDoc(shownDocs[detailIndex - 1].path) }} title="上一个文档" style={{border:'none', background:'var(--wb-c-surface)', color:'var(--text-normal)', borderRadius:7, padding:'5px 9px', cursor:'pointer', fontSize:12, fontWeight:700, display:"inline-flex", alignItems:"center", justifyContent:"center"}}><UiIcon name="chevron-left" size={13} /></button>
-            <button className="wd-nav-arrow" disabled={detailIndex >= shownDocs.length - 1} onClick={(e) => { if (detailIndex < shownDocs.length - 1) setSelectedDoc(shownDocs[detailIndex + 1].path) }} title="下一个文档" style={{border:'none', background:'var(--wb-c-surface)', color:'var(--text-normal)', borderRadius:7, padding:'5px 9px', cursor:'pointer', fontSize:12, fontWeight:700, display:"inline-flex", alignItems:"center", justifyContent:"center"}}><UiIcon name="chevron-right" size={13} /></button>
+            <button className="wd-back" onClick={() => setSelectedDoc(null)} title="返回文档列表（Esc）"><UiIcon name="chevron-left" size={13} /> 返回</button>
+            <button className="wd-nav-arrow" disabled={detailIndex <= 0} onClick={(e) => { if (detailIndex > 0) setSelectedDoc(shownDocs[detailIndex - 1].path) }} title="上一个文档（[）" style={{border:'none', background:'var(--wb-c-surface)', color:'var(--text-normal)', borderRadius:7, padding:'5px 9px', cursor:'pointer', fontSize:12, fontWeight:700, display:"inline-flex", alignItems:"center", justifyContent:"center"}}><UiIcon name="chevron-left" size={13} /></button>
+            <button className="wd-nav-arrow" disabled={detailIndex >= shownDocs.length - 1} onClick={(e) => { if (detailIndex < shownDocs.length - 1) setSelectedDoc(shownDocs[detailIndex + 1].path) }} title="下一个文档（]）" style={{border:'none', background:'var(--wb-c-surface)', color:'var(--text-normal)', borderRadius:7, padding:'5px 9px', cursor:'pointer', fontSize:12, fontWeight:700, display:"inline-flex", alignItems:"center", justifyContent:"center"}}><UiIcon name="chevron-right" size={13} /></button>
             <div className="wd-detail-title" title={selected.path}><UiIcon name="file-text" size={13} /> {selected.name}</div>
             <button className="wd-mini-btn" onClick={() => openDoc(selected.path)} title="在库中打开该文档"><UiIcon name="arrow-up-right" size={13} /> 打开</button>
           </div>
@@ -921,6 +939,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
             <div className="wd-toolbar">
               <input type="text" placeholder="筛选文档名…" value={docFilter}
                 onChange={e => setDocFilter(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape' && docFilter) { e.stopPropagation(); setDocFilter('') } }}
                 className="wd-filter-input"
                 aria-label="筛选文档名" />
               <button className="wd-mini-btn wd-sort-btn" onClick={openSortMenu} title="切换排序方式"
@@ -947,7 +966,10 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                   )}
                   {expandedGroups.has(g.name) && g.items.map(d => (
                     <div key={d.path} className={'wd-doc-row' + (selectedDoc === d.path ? ' wd-doc-row--active' : '')}
-                         onClick={() => setSelectedDoc(d.path)} title={d.path}>
+                         role="button" tabIndex={0}
+                         onClick={() => setSelectedDoc(d.path)}
+                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedDoc(d.path) } }}
+                         title={d.path}>
                       <div className="wd-doc-main">
                         <div className="wd-doc-name">{d.name}</div>
                         <div className="wd-doc-data">
@@ -977,6 +999,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                 placeholder="搜索素材：标题 / 内容 / 方向 / 文档…"
                 value={pantryQuery}
                 onChange={(e) => setPantryQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape' && pantryQuery) { e.stopPropagation(); setPantryQuery('') } }}
               />
               {pantryQuery.trim() !== '' && (
                 <button className="wd-search-clear" onClick={() => setPantryQuery('')} title="清除搜索" aria-label="清除搜索"><UiIcon name="x" size={15} /></button>
