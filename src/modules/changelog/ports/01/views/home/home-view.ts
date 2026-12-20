@@ -185,6 +185,19 @@ export class HomeView extends ItemView {
 		this.renderEntries(side);
 	}
 
+	/** 卡片内联重试：重绘当前首页并把焦点还给刷新入口，避免用户找不到「右上刷新」。 */
+	private createInlineRetry(parent: HTMLElement): void {
+		const btn = parent.createEl("button", {
+			cls: "vc-home-retry-btn",
+			text: "重试",
+			attr: { type: "button", title: "重新读取首页数据" },
+		});
+		btn.addEventListener("click", () => {
+			this.render();
+			requestAnimationFrame(() => this.contentEl.querySelector<HTMLElement>(".vc-home-refresh")?.focus());
+		});
+	}
+
 	// ——— A 顶栏（A0-3 升级 hero 横幅：问候 + 日期 + 库存短语 + 操作）———
 	private renderHero(root: HTMLElement): void {
 		const bar = root.createDiv({ cls: "vc-home-top vc-home-hero" });
@@ -353,8 +366,9 @@ export class HomeView extends ItemView {
 		} catch (e) {
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "模块状态读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "模块状态读取失败" });
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 		}
 	}
 
@@ -408,8 +422,9 @@ export class HomeView extends ItemView {
 		} catch (e) {
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "联动数据读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "联动数据读取失败" });
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 		}
 	}
 
@@ -576,8 +591,9 @@ export class HomeView extends ItemView {
 		} catch (e) {
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "晨报读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "晨报读取失败" });
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 		}
 	}
 
@@ -1363,8 +1379,9 @@ export class HomeView extends ItemView {
 			if (token !== this.actionFillToken) return;
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "今日处理台读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "今日处理台读取失败" });
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 			sum.setText("读取失败");
 		}
 	}
@@ -1521,8 +1538,9 @@ export class HomeView extends ItemView {
 		} catch (e) {
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "泳道读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "泳道读取失败" });
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 		}
 	}
 
@@ -1615,8 +1633,9 @@ export class HomeView extends ItemView {
 		} catch (e) {
 			body.empty();
 			body.removeClass("is-loading");
-			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "本周脉络读取失败 · 点右上刷新重试" });
+			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "本周脉络读取失败" });
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 			sub.setText("读取失败");
 		}
 	}
@@ -1742,8 +1761,9 @@ export class HomeView extends ItemView {
 			body.empty();
 			body.removeClass("is-loading");
 			const err = body.createDiv({ cls: "vc-home-curnote is-error" });
-			err.setText("读取失败 · 点右上刷新重试");
+			err.setText("读取失败");
 			err.title = e instanceof Error ? e.message : String(e);
+			this.createInlineRetry(body);
 		}
 	}
 	// ——— F 最近文件 ———
