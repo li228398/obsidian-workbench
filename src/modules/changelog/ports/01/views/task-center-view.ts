@@ -1175,21 +1175,27 @@ export class TaskCenterView extends ItemView {
 		if (!it.file || it.line === undefined || it.raw === undefined) return;
 		const line = it.line;
 		const raw = it.raw;
+		let wrote = false;
 		try {
 			// vault.process 是原子改写，避免并发修改互相覆盖；再叠一层按路径写锁，
 			// 因为「连点两个待办」时两次 process 会交错（同文件只改不同行也会互相覆盖）
 			await withFileWriteLock(it.file.path, () =>
 				this.app.vault.process(it.file!, (data) => {
+					wrote = false;
 					const lines = data.split("\n");
 					if (lines[line] !== raw) return data; // 行已变化（被别处改动）→ 放弃，不误改
-					lines[line] = raw.replace(/\[\s\]/, "[x]");
+					const next = raw.replace(/\[\s\]/, "[x]");
+					if (next === raw) return data;
+					lines[line] = next;
+					wrote = true;
 					return lines.join("\n");
 				})
 			);
+			if (!wrote) throw new Error("待办行已变化，请刷新后重试");
 			new Notice("已勾选（笔记已更新）");
 		} catch (e) {
 			chk.checked = false; // 回滚勾选框，避免"看起来完成了其实没写进去"
-			new Notice(`勾选失败：${String(e)}`);
+			new Notice(`勾选失败：${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
 		await this.reload();
@@ -1200,19 +1206,25 @@ export class TaskCenterView extends ItemView {
 		if (!it.file || it.line === undefined || it.raw === undefined) return;
 		const line = it.line;
 		const raw = it.raw;
+		let wrote = false;
 		try {
 			await withFileWriteLock(it.file.path, () =>
 				this.app.vault.process(it.file!, (data) => {
+					wrote = false;
 					const lines = data.split("\n");
 					if (lines[line] !== raw) return data; // 行已变化（被别处改动）→ 放弃，不误改
-					lines[line] = raw.replace(/\[[xX]\]/, "[ ]");
+					const next = raw.replace(/\[[xX]\]/, "[ ]");
+					if (next === raw) return data;
+					lines[line] = next;
+					wrote = true;
 					return lines.join("\n");
 				})
 			);
+			if (!wrote) throw new Error("待办行已变化，请刷新后重试");
 			new Notice("已取消勾选（笔记已更新）");
 		} catch (e) {
 			chk.checked = true; // 回滚，避免"看起来没取消其实没写进去"
-			new Notice(`取消勾选失败：${String(e)}`);
+			new Notice(`取消勾选失败：${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
 		await this.reload();
