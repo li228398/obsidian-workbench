@@ -102,3 +102,59 @@
     transform: none;
   }
 }
+
+/* ===== 旗舰质感层二 · 大河田野（2026-12-20）
+   摊位/仪表盘纸质层次、主按钮强调渐层；零 !important、零新类名。 */
+.field-manor-view-container .fm-stall,
+.field-manor-view-container .fm-mdash-cell {
+	position: relative;
+	background-image:
+		radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 6%, transparent), transparent 58%),
+		linear-gradient(180deg, color-mix(in srgb, white 5%, transparent), transparent 45%);
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 42%, transparent),
+		0 8px 20px -18px color-mix(in srgb, var(--text-normal) 32%, transparent);
+	transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+.theme-dark .field-manor-view-container .fm-stall,
+.theme-dark .field-manor-view-container .fm-mdash-cell {
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 6%, transparent),
+		0 8px 20px -16px color-mix(in srgb, black 55%, transparent);
+}
+.field-manor-view-container .fm-stall:hover,
+.field-manor-view-container .fm-mdash-cell:hover {
+	transform: translateY(-1px);
+	border-color: color-mix(in srgb, var(--interactive-accent) 34%, var(--wb-c-line));
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 42%, transparent),
+		0 12px 24px -18px color-mix(in srgb, var(--text-normal) 40%, transparent);
+}
+.field-manor-view-container .fm-btn.primary {
+	background-image: linear-gradient(180deg, color-mix(in srgb, white 18%, var(--interactive-accent)), var(--interactive-accent));
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 30%, transparent),
+		0 6px 14px -10px color-mix(in srgb, var(--interactive-accent) 70%, transparent);
+}
+.field-manor-view-container .fm-btn.primary:hover {
+	filter: brightness(1.04);
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
+		0 8px 18px -10px color-mix(in srgb, var(--interactive-accent) 78%, transparent);
+}
+.field-manor-view-container .fm-chip {
+	transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+.field-manor-view-container .fm-chip:active { transform: scale(0.97); }
+.field-manor-view-container .fm-hero {
+	background-image: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 10%, transparent), transparent 60%);
+	border-radius: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.field-manor-view-container .fm-stall,
+	.field-manor-view-container .fm-mdash-cell,
+	.field-manor-view-container .fm-chip { transition: none; }
+	.field-manor-view-container .fm-stall:hover,
+	.field-manor-view-container .fm-mdash-cell:hover { transform: none; }
+	.field-manor-view-container .fm-chip:active { transform: none; }
+}

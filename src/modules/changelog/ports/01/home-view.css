@@ -2613,3 +2613,75 @@ body.theme-dark .vc-home {
 	}
 }
 
+
+/* ===== 旗舰质感层二 · 首页（2026-12-20）
+   卡片内高光与标题图标徽章，强化纸面层次；零 !important、零新类名。 */
+.vc-home-card {
+	position: relative;
+	background-image:
+		radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 5%, transparent), transparent 56%),
+		linear-gradient(180deg, color-mix(in srgb, white 5%, transparent), transparent 42%);
+}
+.theme-dark .vc-home-card {
+	background-image:
+		radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 8%, transparent), transparent 56%),
+		linear-gradient(180deg, color-mix(in srgb, white 3%, transparent), transparent 42%);
+}
+.vc-home-card::after {
+	content: "";
+	position: absolute;
+	inset: 0 14px auto;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, color-mix(in srgb, white 55%, transparent), transparent); /* white-ok: 卡片顶部 1px 高光线 */
+	pointer-events: none;
+}
+.theme-dark .vc-home-card::after {
+	background: linear-gradient(90deg, transparent, color-mix(in srgb, white 12%, transparent), transparent); /* white-ok: 暗色卡片顶部 1px 高光线 */
+}
+.vc-home-cardhead { padding-bottom: 8px; }
+.vc-home-cardico {
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 11%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+}
+.vc-home-hubcard {
+	position: relative;
+	background-image: radial-gradient(100% 80% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 6%, transparent), transparent 62%);
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 40%, transparent),
+		0 8px 20px -18px color-mix(in srgb, var(--text-normal) 34%, transparent);
+}
+.theme-dark .vc-home-hubcard {
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 6%, transparent),
+		0 8px 20px -16px color-mix(in srgb, black 55%, transparent);
+}
+.vc-home-entry {
+	border-radius: 9px;
+	transition: background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.vc-home-entry:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 7%, transparent);
+	transform: translateY(-1px);
+	box-shadow: 0 4px 10px -8px color-mix(in srgb, var(--text-normal) 30%, transparent);
+}
+.vc-home-entry:active { transform: translateY(0) scale(0.985); }
+.vc-home-entry-ico {
+	color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+	border-radius: 7px;
+}
+.vc-home-curbar-fill {
+	background-image: linear-gradient(90deg, color-mix(in srgb, var(--interactive-accent) 82%, transparent), var(--interactive-accent));
+	box-shadow: 0 0 8px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+	.vc-home-entry { transition: none; }
+	.vc-home-entry:hover, .vc-home-entry:active { transform: none; }
+}
