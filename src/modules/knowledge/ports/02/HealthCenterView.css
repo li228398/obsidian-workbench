@@ -527,3 +527,87 @@ color: var(--hb-sienna, var(--hb-sienna));
   }
 }
 }
+
+/* ═══════════ 旗舰视图批四（豆包工作，2026-12-20）：小镇居民 · 顶栏/卡片质感收口 ═══════════
+   只在高层级根选择器下补层次、五态与键盘焦点，不改 RococoCard 注入的骨架与暖纸口径。 */
+.hb-health-center.hb-rococo-page .hb-topbar {
+  background: color-mix(in srgb, var(--p02-background-primary) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
+}
+
+.hb-health-center.hb-rococo-page .hb-topbar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.hb-health-center.hb-rococo-page .hb-topbar-chip:hover {
+  border-color: color-mix(in srgb, var(--hb-rococo-matte-gold) 45%, var(--background-modifier-border));
+}
+
+.hb-health-center.hb-rococo-page .hb-topbar-chip.is-active {
+  box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--hb-rococo-matte-gold) 60%, transparent);
+}
+
+.hb-health-center.hb-rococo-page .hb-topbar-chip:active {
+  transform: scale(.97);
+}
+
+.hb-health-center.hb-rococo-page .hb-topbar-chip:focus-visible,
+.hb-health-center.hb-rococo-page .hb-menu-btn:focus-visible,
+.hb-health-center.hb-rococo-page .hb-town-search:focus-visible,
+.hb-health-center.hb-rococo-page .hb-rococo-stat-card:focus-visible {
+  outline: 2px solid var(--hb-rococo-matte-gold);
+  outline-offset: 2px;
+}
+
+.hb-health-center.hb-rococo-page .hb-rococo-panel {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--wb-c-ink) 5%, transparent),
+    0 8px 22px -16px color-mix(in srgb, var(--wb-c-ink) 28%, transparent);
+}
+
+.hb-health-center.hb-rococo-page .hb-rococo-stat-card {
+  border-radius: var(--wb-r-2);
+  transition:
+    transform 170ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 170ms ease,
+    border-color 170ms ease;
+}
+
+.hb-health-center.hb-rococo-page .hb-rococo-stat-card:active {
+  transform: scale(.985);
+}
+
+.hb-health-center.hb-rococo-page .hb-town-search {
+  transition:
+    transform 170ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 170ms ease,
+    border-color 170ms ease;
+}
+
+.hb-health-center.hb-rococo-page .hb-town-search:active {
+  transform: translateY(0) scale(.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-health-center.hb-rococo-page .hb-topbar-chip,
+  .hb-health-center.hb-rococo-page .hb-rococo-stat-card,
+  .hb-health-center.hb-rococo-page .hb-town-search {
+    transition: none;
+  }
+
+  .hb-health-center.hb-rococo-page .hb-topbar-chip:active,
+  .hb-health-center.hb-rococo-page .hb-rococo-stat-card:active,
+  .hb-health-center.hb-rococo-page .hb-town-search:active {
+    transform: none;
+  }
+}

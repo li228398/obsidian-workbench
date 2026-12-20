@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { UiIcon } from '../../../../components/Icons'
 import type { TownPage } from '../types'
 
@@ -53,6 +54,33 @@ const groupLabelStyle: React.CSSProperties = {
 export const TownTopBar: React.FC<TownTopBarProps> = ({
   menuOpen, setMenuOpen, onOpenMayorSearch, page, onChangePage, helpCount, onJumpSection,
 }) => {
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (evt: KeyboardEvent) => {
+      if (evt.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen, setMenuOpen])
+
+  const onTabsKeyDown = (evt: React.KeyboardEvent<HTMLDivElement>) => {
+    const idx = TOWN_PAGES.findIndex(p => p.id === page)
+    if (idx < 0) return
+    let next = idx
+    if (evt.key === 'ArrowRight') next = (idx + 1) % TOWN_PAGES.length
+    else if (evt.key === 'ArrowLeft') next = (idx - 1 + TOWN_PAGES.length) % TOWN_PAGES.length
+    else if (evt.key === 'Home') next = 0
+    else if (evt.key === 'End') next = TOWN_PAGES.length - 1
+    else return
+    evt.preventDefault()
+    const target = TOWN_PAGES[next]
+    onChangePage(target.id)
+    window.requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLButtonElement>(`.hb-topbar-chips [data-town-page="${target.id}"]`)
+      el?.focus()
+    })
+  }
+
   const jump = (id: string) => {
     if (id === '__top') {
       const c = document.querySelector('.hb-health-center') as HTMLElement | null
@@ -66,11 +94,13 @@ export const TownTopBar: React.FC<TownTopBarProps> = ({
   return (
     <>
       <div className="hb-topbar">
-        <div className="hb-topbar-chips" role="tablist" aria-label="小镇页面">
+        <div className="hb-topbar-chips" role="tablist" aria-label="小镇页面" onKeyDown={onTabsKeyDown}>
           {TOWN_PAGES.map(p => (
             <button
               key={p.id}
               role="tab"
+              data-town-page={p.id}
+              tabIndex={page === p.id ? 0 : -1}
               aria-selected={page === p.id}
               className={`hb-topbar-chip${page === p.id ? ' is-active' : ''}`}
               onClick={() => { onChangePage(p.id); setMenuOpen(false) }}
