@@ -181,6 +181,8 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
   const [isComplete, setIsComplete] = useState(false)
   const [showAnswer, setShowAnswer] = useState(false)
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set())
+  /** 稍后池：本轮先跳过、等主队列走完再回看的卡（不记评分、不污染统计） */
+  const [deferredBlocks, setDeferredBlocks] = useState<HighlightBlock[]>([])
   /**
    * 上一次评分（撤销用）：撤销时要把本次会话的统计一起退掉 ——
    * 否则完成页写着"这次 3 张完美"，其中一张其实已被撤销。
@@ -365,6 +367,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
     let nextIndex = 0
     let nextStats: typeof reviewStats = { mastered: 0, review: 0, hard: 0, forget: 0 }
     let nextReviewed = new Set<string>()
+    let nextDeferred: HighlightBlock[] = []
     let restored = false
     try {
       const raw = window.localStorage.getItem(REVIEW_SESSION_KEY)
@@ -377,6 +380,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
         currentIndex?: number
         stats?: typeof reviewStats
         reviewedIds?: string[]
+        deferredIds?: string[]
       }) : null
       const sameDay = saved?.date === toLocalDateStr(Date.now())
       const sameContext = saved?.mode === mode && (saved?.order ?? 'default') === todayOrder && saved?.context === sessionContext
@@ -396,6 +400,10 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
             }
           }
           nextReviewed = new Set(Array.isArray(saved.reviewedIds) ? saved.reviewedIds : [])
+          if (Array.isArray(saved.deferredIds)) {
+            const allById = new Map(blocks.map(b => [b.id, b]))
+            nextDeferred = saved.deferredIds.map(id => allById.get(id)).filter((b): b is HighlightBlock => !!b)
+          }
           restored = true
         }
       }
@@ -407,6 +415,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
     setCurrentIndex(nextIndex)
     setReviewStats(nextStats)
     setReviewedIds(nextReviewed)
+    setDeferredBlocks(nextDeferred)
     setCapInfo(capResult)
     setIsComplete(nextQueue.length === 0)
     setRestoredNotice(restored)
@@ -431,11 +440,12 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
         currentIndex,
         stats: reviewStats,
         reviewedIds: [...reviewedIds],
+        deferredIds: deferredBlocks.map(b => b.id),
       }))
     } catch {
       /* 配额/隐私模式失败不影响复习 */
     }
-  }, [started, isComplete, reviewQueue, currentIndex, reviewStats, reviewedIds, mode, todayOrder, sessionContext])
+  }, [started, isComplete, reviewQueue, currentIndex, reviewStats, reviewedIds, deferredBlocks, mode, todayOrder, sessionContext])
 
   // 自定义复习时显示专属标题
   const isCustom = !!(filter && (filter.tags?.length || filter.folder || (filter.includeUpcomingDays ?? 0) > 0))
@@ -508,14 +518,38 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
     })
     lastReviewRef.current = { blockId: currentBlock.id, quality }
 
-    // 下一个卡片
+    // 下一个卡片；主队列走完时先把稍后池接上，池空才算本轮完成
     if (currentIndex < reviewQueue.length - 1) {
       setCurrentIndex(prev => prev + 1)
+      setShowAnswer(false)
+    } else if (deferredBlocks.length > 0) {
+      setReviewQueue(deferredBlocks)
+      setDeferredBlocks([])
+      setCurrentIndex(0)
       setShowAnswer(false)
     } else {
       setIsComplete(true)
     }
-  }, [currentBlock, currentIndex, reviewQueue.length, onReview, nutrientCombo, calcNutrientGain, computeState, onNutrientGain])
+  }, [currentBlock, currentIndex, reviewQueue.length, deferredBlocks, onReview, nutrientCombo, calcNutrientGain, computeState, onNutrientGain])
+
+  /** 稍后：不评分，把当前卡放进稍后池；主队列末尾自动接回稍后池，池空才结束 */
+  const handleSkip = useCallback(() => {
+    if (!currentBlock) return
+    const pool = deferredBlocks.some(b => b.id === currentBlock.id) ? deferredBlocks : [...deferredBlocks, currentBlock]
+    if (currentIndex < reviewQueue.length - 1) {
+      setDeferredBlocks(pool)
+      setCurrentIndex(prev => prev + 1)
+      setShowAnswer(false)
+    } else if (pool.length > 1) {
+      setReviewQueue(pool)
+      setDeferredBlocks([])
+      setCurrentIndex(0)
+      setShowAnswer(false)
+    } else {
+      setDeferredBlocks([])
+      setIsComplete(true)
+    }
+  }, [currentBlock, deferredBlocks, currentIndex, reviewQueue.length])
 
   /**
    * 撤销上一次评分：先让上层回滚卡片曲线，再把**本次会话**的统计退回去。
@@ -568,6 +602,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
       // 空格：和点击卡面一样，显示 / 收起答案（不评分，避免误触把没看的卡评了）
       if (e.key === ' ') { e.preventDefault(); setShowAnswer((v) => !v); return }
+      if (e.key === 's' || e.key === 'S') { e.preventDefault(); handleSkip(); return }
       const hit = map.find(m => m[0] === e.key)
       if (!hit) return
       e.preventDefault()
@@ -575,7 +610,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [started, handleReview])
+  }, [started, handleReview, handleSkip])
 
   // 完成界面
   if (isComplete) {
@@ -913,6 +948,11 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               >{undoText || '↩ 撤销上一次评分'}</button>
             )}
             <button
+              onClick={handleSkip}
+              title="先跳过这张，主队列走完后再回看（快捷键 S）"
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '11px', padding: '2px 4px', minHeight: '24px' }}
+            >⏭ 稍后{deferredBlocks.length > 0 ? `（池 ${deferredBlocks.length}）` : '（S）'}</button>
+            <button
               onClick={() => setStarted(false)}
               style={{ background: 'transparent', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', fontSize: '11px', padding: '2px 4px', minHeight: '24px' }}
             >⚙ 改数量</button>
@@ -943,6 +983,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
             { keys: ['2'], label: '困难' },
             { keys: ['3'], label: '良好' },
             { keys: ['4'], label: '完美' },
+            { keys: ['S'], label: '稍后' },
             { keys: ['Esc'], label: '退出' },
           ]}
         />
