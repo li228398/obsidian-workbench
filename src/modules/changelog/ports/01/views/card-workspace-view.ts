@@ -101,6 +101,7 @@ import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourc
 import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
 import { renderBatchStrip } from "./card-workspace-batch-strip";
 import { paintNavSummaryBar, renderNavChrome } from "./card-workspace-nav";
+import { appendFlowBatch, renderFlowEmpty, shouldLoadMore } from "./card-workspace-flow";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -3027,22 +3028,16 @@ export class CardWorkspaceView extends ItemView {
 		this.rendered = 0;
 		flow.addEventListener("scroll", () => this.maybeLoadMore());
 		if (shown.length === 0) {
-			const empty = flow.createDiv({ cls: "vc-cw-empty" });
-			if (this.searchQuery) {
-				// 区分「范围里本来就没笔记」和「范围内没匹配到」——后者要能一键放宽到全库
-				empty.createSpan({ text: `在「${scope}」内没有匹配「${this.searchQuery}」的笔记` });
-				if (!scopeIsAll) {
-					const widen = empty.createEl("button", { cls: "vc-cw-empty-btn" });
-					widen.setText("改为全库搜索");
-					widen.addEventListener("click", () => {
-						// 走 pick()：连同双链/只看选中/卡片盒一起退出，导航高亮也跟着回到全库
-						this.pick({ kind: "all", value: "", includeSubs: true });
-						this.refocusInput(".vc-cw-search-input", this.searchQuery.length);
-					});
-				}
-			} else {
-				empty.createSpan({ text: "该范围暂无笔记" });
-			}
+			renderFlowEmpty(flow, {
+				searchQuery: this.searchQuery,
+				scope,
+				scopeIsAll,
+				onWiden: () => {
+					// 走 pick()：连同双链/只看选中/卡片盒一起退出，导航高亮也跟着回到全库
+					this.pick({ kind: "all", value: "", includeSubs: true });
+					this.refocusInput(".vc-cw-search-input", this.searchQuery.length);
+				},
+			});
 			return;
 		}
 		this.appendNextBatch();
@@ -3052,26 +3047,20 @@ export class CardWorkspaceView extends ItemView {
 	private appendNextBatch(): void {
 		const flow = this.flowEl;
 		if (!flow) return;
-		const end = Math.min(this.rendered + BATCH, this.renderList.length);
-		for (let i = this.rendered; i < end; i++) {
-			const entry = this.renderList[i];
-			if (entry.group !== undefined) {
-				const gh = flow.createDiv({ cls: "vc-cw-group-head" });
-				// 「按来源」分组时组头加「来自」前缀，免得和普通分组维度混了
-				const label = this.renderDim === "source" ? `来自 ${entry.group}` : entry.group;
-				gh.createSpan({ cls: "vc-cw-group-label", text: label });
-				gh.createSpan({ cls: "vc-cw-group-count", text: String(entry.groupCount ?? 0) });
-			} else if (entry.item) {
-				flow.appendChild(this.buildCard(entry.item));
-			}
-		}
-		this.rendered = end;
+		this.rendered = appendFlowBatch(
+			flow,
+			this.renderList,
+			this.renderDim,
+			this.rendered,
+			BATCH,
+			(it) => this.buildCard(it),
+		);
 	}
 
 	private maybeLoadMore(): void {
 		const flow = this.flowEl;
-		if (!flow || this.rendered >= this.renderList.length) return;
-		if (flow.scrollTop + flow.clientHeight >= flow.scrollHeight - 240) this.appendNextBatch();
+		if (!flow) return;
+		if (shouldLoadMore(flow, this.rendered, this.renderList.length)) this.appendNextBatch();
 	}
 
 	/** 惰性加载卡片摘要（只读正文前几行，缓存复用；读失败静默）。 */
