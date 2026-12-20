@@ -1379,16 +1379,16 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     const pdef = PASTURE_PATHS.find((p) => p.key === dom)
     const hmScore = healthScoreMap.get(b.id) ?? 0
     return (
-      <div className="fm-card-top" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center', marginBottom: '2px' }}>
-        {pdef && <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '6px', background: pdef.color + '22', color: pdef.color, border: '1px solid ' + pdef.color + '55' }}><UiIcon name={pdef.icon} size={11} /> {pdef.label}</span>}
-        {b.userRating ? <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '6px', background: 'rgba(245,158,11,0.14)', color: '#c69036' }}><UiIcon name="star" size={12} /> {b.userRating}</span> : null}
-        {b.isFavorite ? <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '6px', background: 'rgba(244,63,94,0.14)', color: '#c07080' }}><UiIcon name="heart" size={12} /></span> : null}
+      <div className="fm-card-top" data-fm-card="pasture">
+        {pdef && <span data-fm-tag="path" style={{ '--fm-tag-color': pdef.color } as React.CSSProperties}><UiIcon name={pdef.icon} size={11} /> {pdef.label}</span>}
+        {b.userRating ? <span data-fm-tag="rating"><UiIcon name="star" size={12} /> {b.userRating}</span> : null}
+        {b.isFavorite ? <span data-fm-tag="fav"><UiIcon name="heart" size={12} /></span> : null}
         {/* 渐进披露：健康分/引用数是次要看板指标，默认收进 ⓘ，点开再看，卡顶只留主题/评分/收藏 */}
         <details data-fm-more onClick={(e) => e.stopPropagation()}>
           <summary title="更多指标：健康分与引用数" aria-label="展开查看更多指标"><UiIcon name="info" size={12} /></summary>
           <span data-fm-more-pop>
-            <span title="健康分：0~100，综合引用数 / 收藏 / 结构完整度算出来的" style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '6px', background: 'rgba(111,143,102,0.14)', color: '#6f8f66', whiteSpace: 'nowrap' }}><UiIcon name="badge-check" size={12} /> {Math.round(hmScore)} 分</span>
-            <span title="被引用次数：全库有多少条高亮块引用了这一块" style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '6px', background: 'rgba(93,127,134,0.14)', color: '#5d7f86', whiteSpace: 'nowrap' }}><UiIcon name="link" size={12} /> {b.referenceCount ?? 0} 引</span>
+            <span title="健康分：0~100，综合引用数 / 收藏 / 结构完整度算出来的" data-fm-tag="health"><UiIcon name="badge-check" size={12} /> {Math.round(hmScore)} 分</span>
+            <span title="被引用次数：全库有多少条高亮块引用了这一块" data-fm-tag="ref"><UiIcon name="link" size={12} /> {b.referenceCount ?? 0} 引</span>
           </span>
         </details>
       </div>
@@ -1416,7 +1416,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     const m = pastureMeta.get(b.id)
     if (!m) return null
     return PASTURE_PATHS.filter((p) => m.paths.includes(p.key)).map((p) => (
-      <span key={p.key} className="fm-card-pill" title={REASON_TEXT[p.key] ?? (p.icon + ' ' + p.label)} style={{ background: p.color + '22', borderColor: p.color + '66', color: p.color }}>
+      <span key={p.key} className="fm-card-pill" data-fm-tag="pill" title={REASON_TEXT[p.key] ?? (p.icon + ' ' + p.label)} style={{ '--fm-tag-color': p.color } as React.CSSProperties}>
         <UiIcon emoji={p.icon} size={11} /> {p.label}
       </span>
     ))
@@ -1428,7 +1428,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     if (!m || m.paths.length < 2) return null
     const first = m.paths[0]
     return PASTURE_PATHS.filter((p) => p.key !== first && m.paths.includes(p.key)).map((p) => (
-      <span key={p.key} className="fm-card-pill" title={REASON_TEXT[p.key] ?? (p.icon + ' ' + p.label)} style={{ background: p.color + '22', borderColor: p.color + '66', color: p.color }}>
+      <span key={p.key} className="fm-card-pill" data-fm-tag="pill" title={REASON_TEXT[p.key] ?? (p.icon + ' ' + p.label)} style={{ '--fm-tag-color': p.color } as React.CSSProperties}>
         <UiIcon emoji={p.icon} size={11} /> {p.label}
       </span>
     ))

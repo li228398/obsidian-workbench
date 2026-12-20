@@ -183,6 +183,14 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-card-actions .fm-btn{flex:0 0 auto;white-space:nowrap}
 .field-manor-view-container .fm-card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .field-manor-view-container .fm-card-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--background-modifier-border);flex-wrap:wrap}
+.field-manor-view-container .fm-card-top[data-fm-card="pasture"]{gap:4px;margin-bottom:2px}
+.field-manor-view-container [data-fm-tag]{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:1.35;padding:1px 6px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+.field-manor-view-container [data-fm-tag="path"]{background:color-mix(in srgb,var(--fm-tag-color) 14%,transparent);border-color:color-mix(in srgb,var(--fm-tag-color) 34%,transparent);color:var(--fm-tag-color)}
+.field-manor-view-container [data-fm-tag="rating"]{background:color-mix(in srgb,var(--text-warning) 15%,transparent);color:var(--text-warning)}
+.field-manor-view-container [data-fm-tag="fav"]{background:color-mix(in srgb,var(--text-error) 15%,transparent);color:color-mix(in srgb,var(--text-error) 78%,var(--text-normal))}
+.field-manor-view-container [data-fm-tag="health"]{background:color-mix(in srgb,var(--text-success) 15%,transparent);color:var(--text-success)}
+.field-manor-view-container [data-fm-tag="ref"]{background:color-mix(in srgb,var(--text-accent) 15%,transparent);color:var(--text-accent)}
+.field-manor-view-container .fm-card-pill[data-fm-tag="pill"]{background:color-mix(in srgb,var(--fm-tag-color) 14%,transparent);border-color:color-mix(in srgb,var(--fm-tag-color) 38%,transparent);color:var(--fm-tag-color)}
 .field-manor-view-container .fm-card-top-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end;min-width:0}
 /* 卡内按钮不许被压窄：此前 .fm-card-top 不换行，卡片仅 ~200px 宽时按钮被挤到 57px，
    「↩ 取消成熟」在按钮内部折行，视觉上就是「被裁剪」。 */
