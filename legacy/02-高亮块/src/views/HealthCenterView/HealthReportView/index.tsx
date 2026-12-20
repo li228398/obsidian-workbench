@@ -875,23 +875,6 @@ const [menuOpen, setMenuOpen] = useState(false)
           helpCount={cache?.distressedResidents?.length || 0}
           onJumpSection={scrollToTownSection}
         />
-        {page === 'plaza' && <TownHeader 
-  signature={signature} 
-  weatherEmoji={weatherEmoji} 
-  weatherDesc={weatherDesc} 
-  textMuted={colors.textMuted}
-  greeting={greeting}
-  weatherDescription={weatherDescription}
-  todayHighlight={todayHighlight}
-  summaryItems={summaryItems}
-  townMessages={townMessages}
-  onViewAllMessages={() => openInbox('all')}
-  seasonEmoji={seasonData.seasonEmoji}
-  seasonName={seasonData.seasonName}
-  seasonDescription={seasonData.seasonDescription}
-  recommendedTasks={recommendedTasks}
-        />}
-
         {/* 广场分区导览：把本页四块内容与两座跨页常去站点串成一条可见的路 */}
         {page === 'plaza' && (
           <nav className="hb-town-zonelinks" aria-label="小镇广场分区导览">
@@ -912,6 +895,23 @@ const [menuOpen, setMenuOpen] = useState(false)
             </button>
           </nav>
         )}
+
+        {page === 'plaza' && <TownHeader 
+  signature={signature} 
+  weatherEmoji={weatherEmoji} 
+  weatherDesc={weatherDesc} 
+  textMuted={colors.textMuted}
+  greeting={greeting}
+  weatherDescription={weatherDescription}
+  todayHighlight={todayHighlight}
+  summaryItems={summaryItems}
+  townMessages={townMessages}
+  onViewAllMessages={() => openInbox('all')}
+  seasonEmoji={seasonData.seasonEmoji}
+  seasonName={seasonData.seasonName}
+  seasonDescription={seasonData.seasonDescription}
+  recommendedTasks={recommendedTasks}
+        />}
 
         {/* 2026-11-09 修复：非广场页给页头。以前每页顶部都是同一张问候大卡，
             切完一眼看过去还是首页，会被误判成「切换没生效」。 */}
