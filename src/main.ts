@@ -472,6 +472,29 @@ export default class WorkbenchPlugin extends Plugin {
             item.onClick(() => this.openFunctionMenu());
           });
           if (!(file instanceof TFile) || file.extension !== "md") return;
+          const openThenRun = (commandId: string): void => {
+            void (async () => {
+              try {
+                const leaf = this.app.workspace.getLeaf(false);
+                await leaf.openFile(file);
+              } catch {
+                /* 无活动叶子时命令会自行提示，继续尝试执行 */
+              }
+              (this.app as unknown as { commands?: { executeCommandById?: (id: string) => boolean } }).commands?.executeCommandById?.(
+                `obsidian-workbench:${commandId}`,
+              );
+            })();
+          };
+          menu?.addItem?.((item) => {
+            item.setTitle("工作台：拆分 / 合并 / 移动笔记");
+            item.setIcon("git-branch");
+            item.onClick(() => openThenRun("split-merge-note"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("工作台：检查本篇重复标题");
+            item.setIcon("copy-check");
+            item.onClick(() => openThenRun("check-current-file-duplicates"));
+          });
           menu?.addItem?.((item) => {
             item.setTitle("编辑笔记属性（阅读状态 / 评分 / 进度）");
             item.setIcon("pencil");
@@ -537,6 +560,16 @@ export default class WorkbenchPlugin extends Plugin {
             item.setTitle("大纲：忽略当前标题（不再标记重复）");
             item.setIcon("circle-slash");
             item.onClick(() => run("ignore-heading-at-cursor"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("大纲：检查当前文件重复标题");
+            item.setIcon("copy-check");
+            item.onClick(() => run("check-current-file-duplicates"));
+          });
+          menu?.addItem?.((item) => {
+            item.setTitle("工作台：拆分 / 合并 / 移动笔记");
+            item.setIcon("git-branch");
+            item.onClick(() => run("split-merge-note"));
           });
           menu?.addItem?.((item) => {
             item.setTitle("工作台：功能菜单");
