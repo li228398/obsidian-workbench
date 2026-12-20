@@ -86,7 +86,7 @@ function getObsidianVersion(): string {
     const v = (window as any).electron?.remote?.app?.getVersion?.()
     if (v) return v
   } catch (e) {
-    console.debug('[Workbench] 取 Obsidian 版本失败，回落 unknown:', e)
+    recordDiagnostic('info', '取 Obsidian 版本失败，回落 unknown：' + (e instanceof Error ? e.message : String(e)))
   }
   return 'unknown'
 }

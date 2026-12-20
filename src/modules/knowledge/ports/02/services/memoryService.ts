@@ -220,10 +220,11 @@ export function initMemoryService(app: App, baseDir: string): void {
   // 救不了：可选链只挡 null/undefined，挡不住**未声明标识符** → ReferenceError，整个
   // initMemoryService 抛错 → 时光档案所有读写不可用（2026-11-12 用户手机报错 X-01）。
   // 一律经 globalThis 取，取不到就是 undefined，天然安全。
+  // 调试期可经 HB_DEBUG_MEMORY 显式开启；默认不把用户路径打到控制台。
   const proc = (globalThis as any).process
-  if (proc?.env?.NODE_ENV === 'development' || proc?.env?.HB_DEBUG_MEMORY) {
+  if (proc?.env?.HB_DEBUG_MEMORY) {
     // eslint-disable-next-line no-console
-    console.log('[memoryService] baseDir=%s relDir=%s', baseDir, relDir)
+    console.debug('[memoryService] baseDir=%s relDir=%s', baseDir, relDir)
   }
   _instance = new MemoryService(app, relDir)
 }

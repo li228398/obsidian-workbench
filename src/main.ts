@@ -49,7 +49,7 @@ import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
 import { probeLayout, isProbeActive, hostFrom } from "./design/layout-probe.ts";
-import { initRuntimeLog, flushRuntimeLog, getRuntimeLog } from "./core/log/runtime-log.ts";
+import { initRuntimeLog, flushRuntimeLog, getRuntimeLog, logInfo } from "./core/log/runtime-log.ts";
 import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
 import { openLogPanel } from "./core/log/log-panel.ts";
 import { WelcomeGuideModal, WELCOME_SEEN_KEY } from "./core/ui/welcome-guide-modal.ts";
@@ -1165,7 +1165,7 @@ export default class WorkbenchPlugin extends Plugin {
       if (r.status === "migrated") {
         const kb = Math.round(r.bytes / 1024);
         const tail = r.errors.length ? `，失败 ${r.errors.length} 项（首个：${r.errors[0]}）` : "";
-        console.log(`[workbench] 01 缓存已搬入插件目录：${r.files} 个文件 / ${kb}KB${tail}`);
+        logInfo(`01 缓存已搬入插件目录：${r.files} 个文件 / ${kb}KB${tail}`);
       } else if (r.status === "failed") {
         console.error(`[workbench] 01 缓存搬迁失败（旧目录仍可用）：${r.errors[0] ?? "未知原因"}`);
       }
@@ -1338,7 +1338,7 @@ export default class WorkbenchPlugin extends Plugin {
       if (module && !this.switches[module]) {
         new Notice(`${MODULE_LABEL[module]} 模块已关闭：设置 → 工作台 → 模块启用 里打开并重载插件`);
       } else {
-        console.log(`[workbench] 视图 ${viewType} 还没接入，跳过打开`);
+        logInfo(`视图 ${viewType} 还没接入，跳过打开`);
       }
       return;
     }
@@ -1436,6 +1436,6 @@ export default class WorkbenchPlugin extends Plugin {
       `旧数据留档：${data._legacy ? "有" : "无"}`,
     ];
     new Notice(lines.join("\n"), 10000);
-    console.log("[workbench] 自检\n" + lines.join("\n"));
+    logInfo("自检\n" + lines.join("\n"));
   }
 }

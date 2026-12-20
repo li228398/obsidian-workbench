@@ -2,6 +2,7 @@ import { App, TFile } from 'obsidian';
 import { HighlightBlock, SortBy, BlockReference } from '../types'
 import { safeTags } from '../core/schemaGuards'
 import { countTextWords } from './wordCountCore'
+import { swallow } from './swallow'
 
 // 预编译的正则表达式（向后兼容）
 const RE_HIGHLIGHT_THEME = /\[!highlight(?:-([^\]]+))?\]/;
@@ -620,7 +621,7 @@ export function enrichBlockTagsFromCache(block: HighlightBlock, app: App): void 
       }
     }
   } catch (e) {
-    console.debug('[enrichBlockTagsFromCache] 无法使用 metadataCache:', e);
+    swallow('helpers:enrichBlockTagsFromCache', e)
   }
 }
 
