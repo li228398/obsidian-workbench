@@ -1044,3 +1044,125 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 .hb-memory-tree-summary { gap: 4px; font-size: var(--p02-hb-font-size-xs); }
 }
 }
+
+/* ═══════════ 旗舰视图批二（豆包工作，2026-12-20）：复习 · 记忆森林质感收口 ═══════════
+   只补层次、五态反馈与数字秩序，不改既有配色与结构；全部走语义令牌。 */
+.hb-memory-primary-card,
+.hb-obs-metric-card,
+.hb-memory-eco-item,
+.hb-memory-bush-stat,
+.hb-fruit-card,
+.hb-fruit-tool-item {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent),
+    0 4px 14px -10px color-mix(in srgb, var(--wb-c-ink) 28%, transparent);
+  transition:
+    transform 180ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.hb-memory-review-btn,
+.hb-memory-section-btn,
+.hb-fruit-action-btn,
+.hb-memory-bush-detail-btn {
+  transition:
+    transform 160ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.hb-memory-tree-health,
+.hb-memory-tree-stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hb-memory-primary-card:hover,
+  .hb-obs-metric-card:hover,
+  .hb-memory-eco-item:hover,
+  .hb-memory-bush-stat:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent),
+      0 10px 24px -14px color-mix(in srgb, var(--wb-c-ink) 36%, transparent);
+  }
+
+  .hb-fruit-card:hover,
+  .hb-fruit-tool-item:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent),
+      0 10px 22px -14px color-mix(in srgb, var(--wb-c-ink) 34%, transparent);
+  }
+
+  .hb-memory-review-btn:hover,
+  .hb-memory-section-btn:hover,
+  .hb-memory-bush-detail-btn:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.hb-memory-primary-card:active,
+.hb-obs-metric-card:active,
+.hb-memory-eco-item:active,
+.hb-fruit-card:active,
+.hb-fruit-tool-item:active {
+  transform: scale(.992);
+}
+
+.hb-memory-review-btn:active,
+.hb-memory-section-btn:active,
+.hb-fruit-action-btn:active,
+.hb-memory-bush-detail-btn:active {
+  transform: scale(.96);
+}
+
+.hb-memory-review-btn:focus-visible,
+.hb-fruit-card:focus-visible,
+.hb-fruit-tool-item:focus-visible,
+.hb-fruit-action-btn:focus-visible,
+.hb-memory-bush-detail-btn:focus-visible,
+.hb-memory-section-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-memory-primary-card,
+  .hb-obs-metric-card,
+  .hb-memory-eco-item,
+  .hb-memory-bush-stat,
+  .hb-fruit-card,
+  .hb-fruit-tool-item,
+  .hb-memory-review-btn,
+  .hb-memory-section-btn,
+  .hb-fruit-action-btn,
+  .hb-memory-bush-detail-btn {
+    transition: none;
+  }
+
+  .hb-memory-primary-card:hover,
+  .hb-obs-metric-card:hover,
+  .hb-memory-eco-item:hover,
+  .hb-memory-bush-stat:hover,
+  .hb-fruit-card:hover,
+  .hb-fruit-tool-item:hover,
+  .hb-memory-review-btn:hover,
+  .hb-memory-section-btn:hover,
+  .hb-memory-bush-detail-btn:hover,
+  .hb-memory-primary-card:active,
+  .hb-obs-metric-card:active,
+  .hb-memory-eco-item:active,
+  .hb-fruit-card:active,
+  .hb-fruit-tool-item:active,
+  .hb-memory-review-btn:active,
+  .hb-memory-section-btn:active,
+  .hb-fruit-action-btn:active,
+  .hb-memory-bush-detail-btn:active {
+    transform: none;
+  }
+}
