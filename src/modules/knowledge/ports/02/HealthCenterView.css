@@ -685,3 +685,253 @@ color: var(--hb-sienna, var(--hb-sienna));
 @media (prefers-reduced-motion: reduce) {
   .hb-health-center.hb-rococo-page .hb-rococo-stat-card:hover { transform: none; }
 }
+
+/* ═══════════ 世界感视觉层 · 知识小镇（2026-12-20 豆包工作）═══════════
+   氛围：晨雾里的暖纸小镇 · 山墙屋顶 · 木牌路标 · 告示纸与铜质徽章。
+   中性暖纸仍占 70%，橘赭/哑金只用于屋檐线、徽章、选中态与悬停反馈。 */
+.hb-health-center.hb-rococo-page{
+  position:relative;
+  background-color:var(--p02-background-primary);
+  background-image:
+    radial-gradient(110% 42% at 78% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 15%, transparent), transparent 64%),
+    radial-gradient(86% 34% at 8% 4%, color-mix(in srgb, var(--hb-apricot, #C9783C) 9%, transparent), transparent 62%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--hb-sienna, #8C4F28) 2.4%, transparent) 0 1px, transparent 1px 4px);
+}
+body.theme-dark .hb-health-center.hb-rococo-page{
+  background-image:
+    radial-gradient(110% 42% at 78% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 10%, transparent), transparent 64%),
+    radial-gradient(86% 34% at 8% 4%, color-mix(in srgb, var(--hb-apricot, #C9783C) 7%, transparent), transparent 62%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, #000 10%, transparent) 0 1px, transparent 1px 4px);
+}
+
+/* 顶栏：镇公所木牌 + 街巷路牌 */
+.hb-health-center.hb-rococo-page .hb-topbar{
+  margin:0 -4px 14px;
+  padding:9px 10px;
+  border-radius:0 0 15px 15px;
+  border:1px solid color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 30%, var(--p02-background-modifier-border));
+  border-top:0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hb-rococo-cream, #FBF4E7) 86%, transparent), color-mix(in srgb, var(--p02-background-secondary) 92%, transparent)),
+    linear-gradient(90deg, color-mix(in srgb, var(--hb-apricot, #C9783C) 10%, transparent), transparent 45%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 10%, transparent));
+  box-shadow:0 10px 24px -19px color-mix(in srgb, var(--hb-sienna, #8C4F28) 70%, transparent), inset 0 1px 0 rgba(255,250,240,.34);
+}
+body.theme-dark .hb-health-center.hb-rococo-page .hb-topbar{
+  box-shadow:0 12px 26px -18px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,240,210,.06);
+}
+.hb-health-center.hb-rococo-page .hb-topbar-chip{
+  position:relative;
+  border-radius:9px 9px 12px 12px;
+  border:1px solid color-mix(in srgb, var(--hb-sienna, #8C4F28) 18%, var(--p02-background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--p02-background-primary) 86%, transparent), color-mix(in srgb, var(--p02-background-secondary) 70%, transparent));
+  box-shadow:0 3px 0 -1px color-mix(in srgb, var(--hb-sienna, #8C4F28) 16%, transparent), inset 0 1px 0 rgba(255,250,240,.3);
+  font-weight:600;
+}
+.hb-health-center.hb-rococo-page .hb-topbar-chip:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 0 -2px color-mix(in srgb, var(--hb-sienna, #8C4F28) 20%, transparent), 0 10px 16px -12px color-mix(in srgb, var(--hb-sienna, #8C4F28) 48%, transparent);
+}
+.hb-health-center.hb-rococo-page .hb-topbar-chip.is-active{
+  color:var(--hb-rococo-plum-ink, var(--text-normal));
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 64%, var(--hb-sienna, #8C4F28));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 28%, var(--p02-background-primary)), color-mix(in srgb, var(--hb-apricot, #C9783C) 16%, var(--p02-background-secondary)));
+  box-shadow:0 4px 0 -1px color-mix(in srgb, var(--hb-sienna, #8C4F28) 34%, transparent), 0 10px 18px -12px color-mix(in srgb, var(--hb-apricot, #C9783C) 60%, transparent);
+}
+
+/* 主英雄：小镇天际线 + 晨雾日光 + 铜框告示 */
+.hb-health-center.hb-rococo-page .hb-town-hero{
+  position:relative; overflow:hidden;
+  margin-bottom:20px; padding:22px 22px 20px;
+  border-radius:20px;
+  border:1px solid color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 38%, var(--p02-background-modifier-border));
+  background:
+    radial-gradient(56% 90% at 86% -8%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 34%, transparent), transparent 66%),
+    radial-gradient(70% 90% at 4% 112%, color-mix(in srgb, var(--hb-apricot, #C9783C) 16%, transparent), transparent 68%),
+    linear-gradient(155deg, color-mix(in srgb, var(--hb-rococo-cream, #FBF4E7) 70%, var(--p02-background-primary)) 0%, var(--p02-background-secondary) 58%, color-mix(in srgb, var(--hb-apricot, #C9783C) 7%, var(--p02-background-secondary)) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,250,240,.46),
+    inset 0 0 0 4px color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 5%, transparent),
+    0 22px 40px -32px color-mix(in srgb, var(--hb-sienna, #8C4F28) 70%, transparent);
+}
+body.theme-dark .hb-health-center.hb-rococo-page .hb-town-hero{
+  background:
+    radial-gradient(56% 90% at 86% -8%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 15%, transparent), transparent 66%),
+    radial-gradient(70% 90% at 4% 112%, color-mix(in srgb, var(--hb-apricot, #C9783C) 10%, transparent), transparent 68%),
+    linear-gradient(155deg, color-mix(in srgb, #3A2F25 72%, var(--p02-background-secondary)) 0%, var(--p02-background-secondary) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.06), 0 22px 42px -30px rgba(0,0,0,.8);
+}
+.hb-health-center.hb-rococo-page .hb-town-hero::before{
+  content:""; pointer-events:none; position:absolute; right:24px; top:20px; width:118px; height:118px; border-radius:50%;
+  background:radial-gradient(circle at 42% 40%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 30%, transparent), transparent 68%);
+  border:1px dashed color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 34%, transparent);
+  opacity:.7;
+}
+.hb-health-center.hb-rococo-page .hb-town-hero::after{
+  content:""; pointer-events:none; position:absolute; left:0; right:0; bottom:0; height:86px; opacity:.24;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--hb-sienna, #8C4F28) 38%, transparent), color-mix(in srgb, var(--hb-apricot, #C9783C) 26%, transparent));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80'%3E%3Cpath d='M0 80V62l22-8 12 5 14-18 16 9 18-26 18 22 14-8 22 14 16-22 20 18 14-30 16 24 18-14 18 20 22-18 16 22 20-12 18 14 20-24 18 28 16-10 22 14v42z'/%3E%3C/svg%3E") center bottom/cover no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80'%3E%3Cpath d='M0 80V62l22-8 12 5 14-18 16 9 18-26 18 22 14-8 22 14 16-22 20 18 14-30 16 24 18-14 18 20 22-18 16 22 20-12 18 14 20-24 18 28 16-10 22 14v42z'/%3E%3C/svg%3E") center bottom/cover no-repeat;
+}
+.hb-health-center.hb-rococo-page .hb-town-hero > *{ position:relative; z-index:1; }
+.hb-health-center.hb-rococo-page .hb-town-title{
+  display:inline-flex; align-items:center; gap:8px;
+  font-family:var(--wb-f-serif, Georgia, serif); letter-spacing:.06em;
+  color:color-mix(in srgb, var(--hb-rococo-plum-ink, var(--text-normal)) 88%, var(--hb-sienna, #8C4F28));
+}
+.hb-health-center.hb-rococo-page .hb-rococo-dashboard.hb-town-report{
+  position:relative;
+  border-radius:14px;
+  border:1px solid color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 36%, var(--p02-background-modifier-border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hb-rococo-cream, #FBF4E7) 74%, transparent), color-mix(in srgb, var(--p02-background-primary) 90%, transparent));
+  box-shadow:inset 0 0 0 1px rgba(255,250,240,.28), 0 12px 26px -24px color-mix(in srgb, var(--hb-sienna, #8C4F28) 60%, transparent);
+}
+body.theme-dark .hb-health-center.hb-rococo-page .hb-rococo-dashboard.hb-town-report{
+  background:linear-gradient(180deg, color-mix(in srgb, #3B3229 62%, var(--p02-background-secondary)), color-mix(in srgb, var(--p02-background-secondary) 92%, transparent));
+  box-shadow:inset 0 0 0 1px rgba(255,240,210,.05), 0 12px 26px -22px rgba(0,0,0,.7);
+}
+
+/* 分区面板：层叠纸页 + 细铜线 + 角徽 */
+.hb-health-center.hb-rococo-page .hb-rococo-panel{
+  position:relative;
+  border-radius:16px;
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 26%, var(--p02-background-modifier-border));
+  background-image:
+    radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 8%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--p02-background-primary) 72%, transparent), transparent 48%),
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--hb-sienna, #8C4F28) 1.8%, transparent) 0 6px, transparent 6px 12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255,250,240,.3),
+    inset 0 0 0 1px color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 6%, transparent),
+    0 14px 28px -26px color-mix(in srgb, var(--hb-sienna, #8C4F28) 62%, transparent);
+}
+body.theme-dark .hb-health-center.hb-rococo-page .hb-rococo-panel{
+  background-image:
+    radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 6%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, #352D25 36%, transparent), transparent 48%);
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.05), 0 14px 28px -24px rgba(0,0,0,.75);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-panel > .hb-rococo-section-title:first-child,
+.hb-health-center.hb-rococo-page .hb-rococo-section-title{
+  font-family:var(--wb-f-serif, Georgia, serif);
+  letter-spacing:.04em;
+  color:color-mix(in srgb, var(--hb-rococo-plum-ink, var(--text-normal)) 86%, var(--hb-sienna, #8C4F28));
+  box-shadow:inset 3px 0 0 var(--hb-rococo-matte-gold, #C9A86A);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-section-title .ico,
+.hb-health-center.hb-rococo-page .hb-rococo-section-title > svg{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:26px; height:26px; border-radius:8px;
+  color:var(--hb-sienna, #8C4F28);
+  background:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 18%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 32%, transparent);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-mini-badge{
+  border-radius:999px; padding:2px 9px;
+  border:1px solid color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 30%, transparent);
+  background:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 12%, transparent);
+}
+
+/* 天气卡：天空窗 + 云层与雨线 */
+.hb-health-center.hb-rococo-page .hb-town-weather-section{
+  position:relative; overflow:hidden; border-radius:18px;
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 30%, var(--p02-background-modifier-border));
+  background:
+    radial-gradient(70% 100% at 82% 0%, color-mix(in srgb, #e9c98a 26%, transparent), transparent 62%),
+    linear-gradient(165deg, color-mix(in srgb, #bcd3d9 26%, var(--p02-background-primary)) 0%, var(--p02-background-secondary) 68%);
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.4), 0 16px 30px -26px color-mix(in srgb, #6b8f9a 70%, transparent);
+}
+body.theme-dark .hb-health-center.hb-rococo-page .hb-town-weather-section{
+  background:radial-gradient(70% 100% at 82% 0%, color-mix(in srgb, #e9c98a 12%, transparent), transparent 62%), linear-gradient(165deg, color-mix(in srgb, #31464d 45%, var(--p02-background-secondary)), var(--p02-background-secondary) 68%);
+}
+.hb-health-center.hb-rococo-page .hb-town-weather-sky{
+  border-radius:12px; overflow:hidden;
+  background:linear-gradient(180deg, color-mix(in srgb, #9fc4d4 34%, transparent), color-mix(in srgb, var(--p02-background-primary) 30%, transparent));
+}
+.hb-health-center.hb-rococo-page .hb-town-weather-fc-card{
+  border-radius:11px;
+  border:1px solid color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 22%, var(--p02-background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--p02-background-primary) 72%, transparent), color-mix(in srgb, var(--p02-background-secondary) 78%, transparent));
+  transition:transform .15s ease, border-color .15s ease;
+}
+.hb-health-center.hb-rococo-page .hb-town-weather-fc-card:hover{ transform:translateY(-2px); border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 48%, var(--p02-background-modifier-border)); }
+
+/* 社区卡：一栋栋屋舍 */
+.hb-health-center.hb-rococo-page .hb-community-card{
+  position:relative; overflow:hidden;
+  border-radius:6px 16px 14px 14px;
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 28%, var(--p02-background-modifier-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--hb-apricot, #C9783C) 12%, transparent) 0 16px, transparent 16px),
+    linear-gradient(180deg, color-mix(in srgb, var(--p02-background-primary) 82%, transparent), color-mix(in srgb, var(--p02-background-secondary) 74%, transparent));
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.34), 0 10px 20px -20px color-mix(in srgb, var(--hb-sienna, #8C4F28) 62%, transparent);
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.hb-health-center.hb-rococo-page .hb-community-card:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb, var(--hb-apricot, #C9783C) 46%, var(--p02-background-modifier-border));
+  box-shadow:0 16px 26px -22px color-mix(in srgb, var(--hb-sienna, #8C4F28) 68%, transparent);
+}
+.hb-health-center.hb-rococo-page .hb-community-card::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:3px;
+  background:linear-gradient(90deg, var(--hb-apricot, #C9783C), var(--hb-rococo-matte-gold, #C9A86A) 48%, transparent);
+  opacity:.8;
+}
+
+/* 居民行/队列行：名册卡行 */
+.hb-health-center.hb-rococo-page .hb-rococo-row{
+  border-radius:10px;
+  border:1px solid transparent;
+  transition:background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.hb-health-center.hb-rococo-page .hb-rococo-row:hover{
+  background:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 8%, transparent);
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 26%, transparent);
+  transform:translateX(2px);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-row-icon{
+  border-radius:9px;
+  background:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 14%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 24%, transparent);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-stat-card{
+  border-radius:13px;
+  background:
+    radial-gradient(100% 90% at 100% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 9%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--p02-background-primary) 80%, transparent), color-mix(in srgb, var(--p02-background-secondary) 70%, transparent));
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 22%, var(--p02-background-modifier-border));
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.3), 0 8px 16px -18px color-mix(in srgb, var(--hb-sienna, #8C4F28) 58%, transparent);
+}
+
+/* 按钮与焦点：温暖铜扣 */
+.hb-health-center.hb-rococo-page .hb-rococo-btn{
+  border-radius:999px;
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 34%, var(--p02-background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 16%, var(--p02-background-primary)), color-mix(in srgb, var(--hb-apricot, #C9783C) 10%, var(--p02-background-secondary)));
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.32), 0 4px 10px -8px color-mix(in srgb, var(--hb-sienna, #8C4F28) 62%, transparent);
+  transition:transform .15s ease, filter .15s ease, box-shadow .15s ease;
+}
+.hb-health-center.hb-rococo-page .hb-rococo-btn:hover{ transform:translateY(-1px); filter:brightness(1.03); }
+.hb-health-center.hb-rococo-page .hb-rococo-btn:active{ transform:scale(.97); }
+.hb-health-center.hb-rococo-page .hb-rococo-btn:focus-visible,
+.hb-health-center.hb-rococo-page .hb-community-card:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold, #C9A86A); outline-offset:2px; }
+
+@media (max-width:640px){
+  .hb-health-center.hb-rococo-page .hb-town-hero{ padding:16px 14px 15px; border-radius:16px; }
+  .hb-health-center.hb-rococo-page .hb-town-hero::before{ width:74px; height:74px; right:12px; top:12px; opacity:.5; }
+  .hb-health-center.hb-rococo-page .hb-town-hero::after{ height:58px; opacity:.18; }
+  .hb-health-center.hb-rococo-page .hb-rococo-panel{ border-radius:13px; }
+  .hb-health-center.hb-rococo-page .hb-topbar{ margin:0 -2px 12px; padding:7px 8px; border-radius:0 0 12px 12px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .hb-health-center.hb-rococo-page .hb-topbar-chip,
+  .hb-health-center.hb-rococo-page .hb-community-card,
+  .hb-health-center.hb-rococo-page .hb-town-weather-fc-card,
+  .hb-health-center.hb-rococo-page .hb-rococo-row,
+  .hb-health-center.hb-rococo-page .hb-rococo-btn{ transition:none; }
+  .hb-health-center.hb-rococo-page .hb-topbar-chip:hover,
+  .hb-health-center.hb-rococo-page .hb-community-card:hover,
+  .hb-health-center.hb-rococo-page .hb-town-weather-fc-card:hover,
+  .hb-health-center.hb-rococo-page .hb-rococo-row:hover,
+  .hb-health-center.hb-rococo-page .hb-rococo-btn:hover{ transform:none; }
+}

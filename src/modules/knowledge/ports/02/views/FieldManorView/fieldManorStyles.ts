@@ -1080,6 +1080,270 @@ export const FIELD_MANOR_CSS = `
 .fm-merge-ok{background:var(--interactive-accent);color:var(--text-on-accent)}
 .fm-fulltext-body{font-size:13px;line-height:1.7;color:var(--text-normal);white-space:pre-wrap;word-break:break-word;max-height:70vh;overflow:auto}
 
+/* ═══════════ 世界感视觉层 · 大河田野（2026-12-20 豆包工作）═══════════
+   氛围：河谷晨光 · 等高线田垄 · 木栈码头 · 集市布棚 · 粮仓仪表。
+   底色仍以暖纸/河道灰绿为主，赭石与麦金只做分区识别与强调。 */
+.field-manor-view-container{
+  position:relative;
+  background-color:var(--hb-color-paper, var(--background-primary));
+  background-image:
+    radial-gradient(100% 38% at 82% 0%, color-mix(in srgb, #d9b36c 15%, transparent), transparent 64%),
+    radial-gradient(72% 30% at 6% 2%, color-mix(in srgb, #6fa3a0 11%, transparent), transparent 62%),
+    repeating-linear-gradient(118deg, color-mix(in srgb, #6f8f66 2.4%, transparent) 0 2px, transparent 2px 18px),
+    linear-gradient(180deg, color-mix(in srgb, #6f9f96 5%, transparent) 0%, transparent 34%, color-mix(in srgb, #c99a52 4%, transparent) 100%);
+}
+.field-manor-view-container.fm-dark{
+  background-image:
+    radial-gradient(100% 38% at 82% 0%, color-mix(in srgb, #d9b36c 9%, transparent), transparent 64%),
+    radial-gradient(72% 30% at 6% 2%, color-mix(in srgb, #6fa3a0 9%, transparent), transparent 62%),
+    repeating-linear-gradient(118deg, color-mix(in srgb, #8fb08a 2.2%, transparent) 0 2px, transparent 2px 18px);
+}
+
+/* 顶部六处页签：码头木牌 */
+.field-manor-view-container .fm-topbar{
+  position:relative;
+  padding:7px 8px;
+  border-radius:14px;
+  border:1px solid color-mix(in srgb, #bf9a63 28%, var(--background-modifier-border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #fff4dd 34%, var(--background-secondary)), color-mix(in srgb, var(--background-secondary) 88%, #bf9a63 12%));
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.34), 0 10px 22px -20px color-mix(in srgb, #6b4a2a 65%, transparent);
+}
+.field-manor-view-container.fm-dark .fm-topbar{
+  background:linear-gradient(180deg, color-mix(in srgb, #3c3327 46%, var(--background-secondary)), var(--background-secondary));
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.06), 0 12px 24px -18px rgba(0,0,0,.75);
+}
+.field-manor-view-container .fm-chip{
+  border-radius:999px;
+  border:1px solid color-mix(in srgb, #bf9a63 22%, var(--background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--background-primary) 82%, transparent), color-mix(in srgb, var(--background-secondary) 78%, transparent));
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.26), 0 3px 0 -1px color-mix(in srgb, #8a5a35 14%, transparent);
+  font-weight:600;
+}
+.field-manor-view-container .fm-chip:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb, #c9783c 48%, var(--background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, #e7c27a 12%, var(--background-primary)), color-mix(in srgb, var(--background-secondary) 88%, #c9783c 8%));
+}
+.field-manor-view-container .fm-chip.active{
+  color:color-mix(in srgb, var(--text-normal) 88%, #8a4b23);
+  border-color:color-mix(in srgb, #c9783c 58%, #bf9a63);
+  background:linear-gradient(180deg, color-mix(in srgb, #e8c27a 34%, var(--background-primary)), color-mix(in srgb, #c9783c 20%, var(--background-secondary)));
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.34), 0 4px 0 -1px color-mix(in srgb, #8a5a35 34%, transparent), 0 10px 18px -12px color-mix(in srgb, #c9783c 62%, transparent);
+}
+
+/* 主英雄：河口日出 + 远山、河湾、田垄 */
+.field-manor-view-container .fm-hero{
+  position:relative;
+  overflow:hidden;
+  border-radius:18px;
+  padding:20px 22px;
+  border:1px solid color-mix(in srgb, #bf9a63 34%, var(--background-modifier-border));
+  background:
+    radial-gradient(52% 110% at 88% -12%, color-mix(in srgb, #e7bd6d 38%, transparent), transparent 64%),
+    radial-gradient(60% 90% at 4% 112%, color-mix(in srgb, #6f9f96 26%, transparent), transparent 66%),
+    linear-gradient(150deg, color-mix(in srgb, #f8eed8 44%, var(--background-secondary)) 0%, var(--background-secondary) 58%, color-mix(in srgb, #a9bf9a 12%, var(--background-secondary)) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,248,230,.46),
+    inset 0 0 0 4px color-mix(in srgb, #d9b36c 5%, transparent),
+    0 22px 38px -32px color-mix(in srgb, #6b4a2a 70%, transparent);
+}
+.field-manor-view-container.fm-dark .fm-hero{
+  background:
+    radial-gradient(52% 110% at 88% -12%, color-mix(in srgb, #e7bd6d 17%, transparent), transparent 64%),
+    radial-gradient(60% 90% at 4% 112%, color-mix(in srgb, #4d8a86 24%, transparent), transparent 66%),
+    linear-gradient(150deg, color-mix(in srgb, #3b3429 60%, var(--background-secondary)) 0%, var(--background-secondary) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.06), 0 22px 40px -30px rgba(0,0,0,.82);
+}
+.field-manor-view-container .fm-hero::before{
+  content:""; pointer-events:none; position:absolute; right:28px; top:18px; width:108px; height:108px; border-radius:50%;
+  background:radial-gradient(circle at 42% 40%, color-mix(in srgb, #f2cd82 34%, transparent), transparent 66%);
+  border:1px dashed color-mix(in srgb, #d9a84e 42%, transparent); opacity:.75;
+}
+.field-manor-view-container .fm-hero::after{
+  content:""; pointer-events:none; position:absolute; left:0; right:0; bottom:0; height:88px; opacity:.28;
+  background:linear-gradient(180deg, color-mix(in srgb, #5d8f7f 48%, transparent), color-mix(in srgb, #b98a45 34%, transparent));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 84'%3E%3Cpath d='M0 84V58c28-16 44-4 68-12s34-22 62-14 38 18 64 8 34-26 64-16 40 22 68 12 32-18 58-14 36 10 58 2v60z'/%3E%3Cpath d='M0 84V70c40-8 66 6 102-2s58-10 96-2 64 8 104 0 80-4 118 2v16z' fill='%23fff' opacity='.28'/%3E%3C/svg%3E") center bottom/cover no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 84'%3E%3Cpath d='M0 84V58c28-16 44-4 68-12s34-22 62-14 38 18 64 8 34-26 64-16 40 22 68 12 32-18 58-14 36 10 58 2v60z'/%3E%3C/svg%3E") center bottom/cover no-repeat;
+}
+.field-manor-view-container .fm-hero > *{ position:relative; z-index:1; }
+.field-manor-view-container .fm-hero > div:first-child{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:50px; height:50px; flex:none; border-radius:15px;
+  color:color-mix(in srgb, #8a4b23 88%, var(--text-normal));
+  background:linear-gradient(160deg, color-mix(in srgb, #f0cf8a 46%, var(--background-primary)), color-mix(in srgb, #c9783c 18%, var(--background-secondary)));
+  border:1px solid color-mix(in srgb, #c9783c 36%, #bf9a63);
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.55), 0 10px 18px -12px color-mix(in srgb, #8a4b23 62%, transparent);
+}
+.field-manor-view-container .fm-hero-title{
+  font-family:var(--wb-f-serif, Georgia, serif);
+  font-size:23px; letter-spacing:.05em; line-height:1.25;
+  color:color-mix(in srgb, var(--text-normal) 88%, #8a4b23);
+}
+.field-manor-view-container .fm-hero-sub{ margin-top:4px; font-size:12px; color:var(--text-muted); letter-spacing:.02em; }
+.field-manor-view-container .fm-hero-meta{ margin-top:8px; display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; font-size:11.5px; }
+.field-manor-view-container .fm-water-pill{
+  display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px;
+  border:1px solid color-mix(in srgb, #5d9aa0 42%, var(--background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, #9fc9c8 26%, transparent), color-mix(in srgb, #5d8f96 10%, transparent));
+  color:color-mix(in srgb, #3e6f78 72%, var(--text-normal));
+  font-weight:650; font-variant-numeric:tabular-nums;
+}
+
+/* 总览统计卡：种子袋 */
+.field-manor-view-container .fm-stats{ gap:10px; }
+.field-manor-view-container .fm-stat{
+  position:relative; overflow:hidden; border-radius:13px;
+  border:1px solid color-mix(in srgb, #bf9a63 24%, var(--background-modifier-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, #c9783c 10%, transparent) 0 14px, transparent 14px),
+    linear-gradient(170deg, color-mix(in srgb, var(--background-primary) 80%, transparent), color-mix(in srgb, var(--background-secondary) 72%, transparent));
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.32), 0 8px 16px -18px color-mix(in srgb, #6b4a2a 58%, transparent);
+  transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.field-manor-view-container .fm-stat:hover{ transform:translateY(-2px); border-color:color-mix(in srgb, #c9783c 46%, var(--background-modifier-border)); box-shadow:0 12px 22px -18px color-mix(in srgb, #8a4b23 62%, transparent); }
+.field-manor-view-container .fm-stat-num{ font-family:var(--wb-f-serif, Georgia, serif); font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+.field-manor-view-container .fm-stat::before{
+  content:""; position:absolute; inset:0 auto 0 0; width:3px;
+  background:linear-gradient(180deg, #d9a84e, color-mix(in srgb, #6f9f96 66%, transparent)); opacity:.78;
+}
+
+/* 分区：田垄纸畦 */
+.field-manor-view-container .fm-section{
+  position:relative; overflow:hidden;
+  border-radius:16px;
+  border:1px solid color-mix(in srgb, #bf9a63 22%, var(--background-modifier-border));
+  background:
+    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, #e7bd6d 7%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--background-secondary) 92%, var(--background-primary)), var(--background-secondary));
+  box-shadow:
+    inset 0 1px 0 rgba(255,248,230,.28),
+    inset 0 0 0 1px color-mix(in srgb, #d9b36c 5%, transparent),
+    0 14px 28px -26px color-mix(in srgb, #5a4026 62%, transparent);
+}
+.field-manor-view-container.fm-dark .fm-section{
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.05), 0 14px 28px -24px rgba(0,0,0,.75);
+}
+.field-manor-view-container .fm-section::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:3px; opacity:.85;
+  background:linear-gradient(90deg, #6f9f96, #d9a84e 46%, #c9783c 72%, transparent);
+}
+.field-manor-view-container .fm-subhead{
+  font-family:var(--wb-f-serif, Georgia, serif); letter-spacing:.03em;
+  color:color-mix(in srgb, var(--text-normal) 88%, #8a4b23);
+}
+.field-manor-view-container .fm-subhead::before{
+  content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:2px; transform:rotate(45deg);
+  background:linear-gradient(135deg, #d9a84e, #c9783c);
+  box-shadow:0 0 0 3px color-mix(in srgb, #d9a84c 16%, transparent);
+}
+
+/* 摊位/卡片：布棚屋檐 + 手写摊位卡 */
+.field-manor-view-container .fm-stall,
+.field-manor-view-container .fm-card{
+  position:relative; overflow:hidden;
+  border-radius:8px 14px 14px 14px;
+  border-color:color-mix(in srgb, #bf9a63 24%, var(--background-modifier-border));
+  background:
+    linear-gradient(90deg, color-mix(in srgb, #c9783c 22%, transparent) 0 8px, transparent 8px 16px, color-mix(in srgb, #d9a84e 18%, transparent) 16px 24px, transparent 24px) top/100% 4px no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--background-primary) 76%, transparent), color-mix(in srgb, var(--background-secondary) 72%, transparent));
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.3), 0 10px 20px -20px color-mix(in srgb, #5a4026 62%, transparent);
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.field-manor-view-container .fm-stall:hover,
+.field-manor-view-container .fm-card:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb, #c9783c 46%, var(--background-modifier-border));
+  box-shadow:0 16px 26px -22px color-mix(in srgb, #8a4b23 66%, transparent);
+}
+.field-manor-view-container .fm-stall-title{ font-family:var(--wb-f-serif, Georgia, serif); letter-spacing:.02em; }
+.field-manor-view-container .fm-stall-count{ font-variant-numeric:tabular-nums; }
+.field-manor-view-container .fm-card-title{ font-family:var(--wb-f-serif, Georgia, serif); letter-spacing:.02em; }
+.field-manor-view-container .fm-card-pill{ border-radius:999px; }
+
+/* 仪表盘格：粮仓量斗 */
+.field-manor-view-container .fm-mdash-cell{
+  position:relative; overflow:hidden; border-radius:13px;
+  border-color:color-mix(in srgb, #bf9a63 22%, var(--background-modifier-border));
+  background-image:
+    radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, #d9a84e 8%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--background-primary) 74%, transparent), color-mix(in srgb, var(--background-secondary) 74%, transparent));
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.28), inset 0 0 0 1px color-mix(in srgb, #d9b36c 4%, transparent), 0 10px 18px -20px color-mix(in srgb, #5a4026 58%, transparent);
+}
+.field-manor-view-container .fm-mdash-num,
+.field-manor-view-container .fm-mdash-val{ font-family:var(--wb-f-serif, Georgia, serif); font-variant-numeric:tabular-nums; }
+.field-manor-view-container .fm-mdash-track{
+  border-radius:999px; overflow:hidden;
+  background:repeating-linear-gradient(90deg, color-mix(in srgb, #8a6a44 12%, transparent) 0 1px, transparent 1px 7px), color-mix(in srgb, var(--background-modifier-border) 46%, transparent);
+}
+.field-manor-view-container .fm-mdash-fill{
+  border-radius:999px;
+  background:linear-gradient(90deg, #6f9f96, #d9a84e 72%, #c9783c);
+  box-shadow:0 0 10px -2px color-mix(in srgb, #d9a84e 55%, transparent);
+}
+.field-manor-view-container .fm-mdash-fill--dir{ background:linear-gradient(90deg, #b98a45, #c9783c); }
+
+/* 按钮：田间木牌 + 麦金主按钮 */
+.field-manor-view-container .fm-btn{
+  border-radius:999px;
+  border-color:color-mix(in srgb, #bf9a63 26%, var(--background-modifier-border));
+  transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+}
+.field-manor-view-container .fm-btn.primary{
+  background-image:linear-gradient(180deg, color-mix(in srgb, #f4d79a 32%, var(--interactive-accent)), color-mix(in srgb, #8a4b23 44%, var(--interactive-accent)));
+}
+.field-manor-view-container .fm-btn:focus-visible,
+.field-manor-view-container .fm-chip:focus-visible,
+.field-manor-view-container .fm-stall:focus-visible,
+.field-manor-view-container .fm-card:focus-visible{ outline:2px solid var(--interactive-accent); outline-offset:2px; }
+
+/* 流转链路：河道航标 */
+.field-manor-view-container .hb-flow-chain{
+  border-radius:15px;
+  border:1px solid color-mix(in srgb, #6f9f96 30%, var(--background-modifier-border));
+  background:linear-gradient(135deg, color-mix(in srgb, #6f9f96 9%, var(--background-secondary)), color-mix(in srgb, var(--background-secondary) 97%, #6f9f96 3%) 62%);
+  box-shadow:inset 0 1px 0 rgba(255,248,230,.26), 0 10px 20px -22px color-mix(in srgb, #3e6f78 62%, transparent);
+}
+.field-manor-view-container .hb-flow-stage{
+  border-radius:999px;
+  border-color:color-mix(in srgb, #6f9f96 34%, var(--background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, #9fc9c8 18%, var(--background-primary)), color-mix(in srgb, var(--background-secondary) 96%, #9fc9c8 4%));
+  transition:transform .15s ease, border-color .15s ease;
+}
+.field-manor-view-container .hb-flow-stage:hover{ transform:translateY(-2px); border-color:#5d9aa0; }
+.field-manor-view-container .hb-flow-stage-count{ font-family:var(--wb-f-serif, Georgia, serif); font-variant-numeric:tabular-nums; }
+
+/* 洞察条：渡口告示 */
+.field-manor-view-container .fm-insight{
+  border-radius:13px;
+  border:1px dashed color-mix(in srgb, #bf9a63 42%, var(--background-modifier-border));
+  background:repeating-linear-gradient(135deg, color-mix(in srgb, #e7bd6d 5%, transparent) 0 10px, transparent 10px 20px), color-mix(in srgb, var(--background-secondary) 82%, transparent);
+}
+
+@media (max-width:640px){
+  .field-manor-view-container{ padding:0 10px 14px; gap:12px; }
+  .field-manor-view-container .fm-hero{ padding:15px 14px; border-radius:15px; }
+  .field-manor-view-container .fm-hero::before{ width:72px; height:72px; right:12px; top:12px; opacity:.5; }
+  .field-manor-view-container .fm-hero::after{ height:58px; opacity:.2; }
+  .field-manor-view-container .fm-hero > div:first-child{ width:42px; height:42px; border-radius:12px; }
+  .field-manor-view-container .fm-hero-title{ font-size:20px; }
+  .field-manor-view-container .fm-section{ padding:14px 12px 14px 14px; border-radius:14px; }
+  .field-manor-view-container .fm-topbar{ padding:6px; border-radius:12px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .field-manor-view-container .fm-chip,
+  .field-manor-view-container .fm-stat,
+  .field-manor-view-container .fm-stall,
+  .field-manor-view-container .fm-card,
+  .field-manor-view-container .fm-btn,
+  .field-manor-view-container .hb-flow-stage{ transition:none; }
+  .field-manor-view-container .fm-chip:hover,
+  .field-manor-view-container .fm-stat:hover,
+  .field-manor-view-container .fm-stall:hover,
+  .field-manor-view-container .fm-card:hover,
+  .field-manor-view-container .hb-flow-stage:hover{ transform:none; }
+}
+
 /* ==== 分区水印：线性图标 mask（替代原 emoji 字形） ==== */
 /* 水印改用线性图标（CSS mask），不再用 emoji 字形：
    emoji 在不同系统上字形/基线都不一样，34px 时观感差别很大；mask 只取形状，
