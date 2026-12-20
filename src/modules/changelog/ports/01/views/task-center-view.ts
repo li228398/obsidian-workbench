@@ -1165,8 +1165,7 @@ export class TaskCenterView extends ItemView {
 				eState: { line: it.line ?? 0, ch: 0, scroll: true },
 			} as never);
 		} catch (e) {
-		  /* 打开失败不抛 */
-		  swallow('views/task-center-view:silent', e)
+			new Notice(`打开失败：${e instanceof Error ? e.message : String(e)}`);
 		}
 	}
 

@@ -13,7 +13,7 @@
 //     属于重活，按方案应「先骨架后填充」，留到二期，不在首页里塞同步扫描。
 //   · 「今日行动」清单：依赖任务中心的四类聚合（todo / 阅读 / 收件箱 / 计划），
 //     直接搬会复制一套扫描逻辑，等把任务中心 collect() 抽成公共函数后再接。
-import { ItemView, TFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import type VaultChangelog from "../../main";
 import { iconBtn } from "../../ui/icon-button";
 import { collectCaptureItems, ensureCaptureSettings, normCaptureRoot } from "../../capture-inbox";
@@ -1762,13 +1762,21 @@ export class HomeView extends ItemView {
 	}
 
 	private async openFile(f: TFile): Promise<void> {
-		await this.app.workspace.getLeaf(false).openFile(f);
+		try {
+			await this.app.workspace.getLeaf(false).openFile(f);
+		} catch (e) {
+			new Notice(`打开失败：${e instanceof Error ? e.message : String(e)}`);
+		}
 	}
 
 	private async newNote(): Promise<void> {
-		const path = await uniquePath(this.app, "未命名");
-		const f = await this.app.vault.create(path, "");
-		await this.openFile(f);
+		try {
+			const path = await uniquePath(this.app, "未命名");
+			const f = await this.app.vault.create(path, "");
+			await this.openFile(f);
+		} catch (e) {
+			new Notice(`新建笔记失败：${e instanceof Error ? e.message : String(e)}`);
+		}
 	}
 
 	private async openDailyNote(): Promise<void> {
