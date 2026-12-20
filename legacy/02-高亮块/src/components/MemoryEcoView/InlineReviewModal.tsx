@@ -111,8 +111,9 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
   // 输入框内不拦截，避免影响 Obsidian 自己的输入。
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return
       const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       // 遮住答案时**只认揭晓键**：1–4 不生效，否则等于"没看答案就评分"，把主动回忆做成了摆设
       if (maskByDefault && !revealed) {
         if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setRevealed(true) }

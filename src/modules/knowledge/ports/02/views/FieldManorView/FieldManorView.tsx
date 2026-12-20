@@ -314,7 +314,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     if (!root) return
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement)?.isContentEditable) return
       if (isModalOpen()) return
       // T2.2：暂放区收起 / 枯水折叠时会留下 display:none 的卡，j/k 不许跳进隐形卡
       // （跳进去的表现是"按了 j 但焦点消失了"，因为 scrollIntoView 对隐形元素无效）
@@ -325,14 +325,14 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       let idx = cur ? cards.indexOf(cur) : -1
       if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(cards.length - 1, idx + 1) }
       else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(0, idx - 1) }
-      else if (e.key === 'Enter') { if (cur) { const id = cur.dataset.id; const b = blocks.find((x) => x.id === id); if (b) onNavigate(b.filePath, b.lineNumber, b.id) } return }
+      else if (e.key === 'Enter') { if (cur) { e.preventDefault(); const id = cur.dataset.id; const b = blocks.find((x) => x.id === id); if (b) onNavigate(b.filePath, b.lineNumber, b.id) } return }
       else return
       cards.forEach((c) => c.classList.remove('is-focus'))
       const el = cards[idx]; el.classList.add('is-focus'); el.scrollIntoView({ block: 'nearest' })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [blocks, onNavigate])
 
   // 读取记忆森林果仓：已采摘果实 blockId 集合（牧场自动入池条件之一）；initAnalyticsStorage 幂等
   useEffect(() => {
