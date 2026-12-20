@@ -63,13 +63,13 @@ export async function readDraft(app: App, file: TFile): Promise<string[]> {
   return block.split('\n').map(l => l.trim()).filter(Boolean)
 }
 
-/** 向文档写作草稿区追加一条（无则创建于标题后首个 --- 前；再无则文末） */
-export async function appendDraft(app: App, file: TFile, text: string): Promise<void> {
+/** 向文档写作草稿区追加一条（无则创建于标题后首个 --- 前；再无则文末）。返回写入的整行文本，供撤销精确定位。 */
+export async function appendDraft(app: App, file: TFile, text: string): Promise<string> {
   // 在 process 回调内基于最新内容重做插入，避免 read→modify 之间的并发覆盖
   // 写锁（阶段 0.3）：写作台追加草稿与用户手动编辑同一篇时，读-改-写会互相覆盖
+  const line = '**' + nowStamp() + '**：' + text
   await withFileWriteLock(file.path, () => app.vault.process(file, (data: string) => {
     const content = data
-    const line = '**' + nowStamp() + '**：' + text
     const idx = content.indexOf(DRAFT_HEADING)
     if (idx < 0) {
       const hIdx = content.search(/\n#{1,6}\s/)
@@ -95,6 +95,32 @@ export async function appendDraft(app: App, file: TFile, text: string): Promise<
     const sep = before.endsWith('\n') ? '' : '\n'
     return before + sep + line + '\n' + after
   }))
+  return line
+}
+
+/** 撤销一条刚追加的草稿行：只删与写入行逐字一致的最近一条，避免误伤手动编辑过的内容。 */
+export async function removeDraftLine(app: App, file: TFile, line: string): Promise<boolean> {
+  let removed = false
+  await withFileWriteLock(file.path, () => app.vault.process(file, (data: string) => {
+    const idx = data.indexOf(DRAFT_HEADING)
+    if (idx < 0) return data
+    const start = idx + DRAFT_HEADING.length
+    const rest = data.slice(start)
+    const next = rest.search(/\n##\s/)
+    const blockEnd = next < 0 ? rest.length : next
+    const block = data.slice(start, start + blockEnd)
+    const lines = block.split('\n')
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].trim() === line.trim()) {
+        lines.splice(i, 1)
+        removed = true
+        break
+      }
+    }
+    if (!removed) return data
+    return data.slice(0, start) + lines.join('\n') + data.slice(start + blockEnd)
+  }))
+  return removed
 }
 
 interface WritingDeskViewProps {
@@ -239,6 +265,8 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
   const [selectMode, setSelectMode] = useState(false)
   const [selIds, setSelIds] = useState<Set<string>>(new Set())
   const [insertedIds, setInsertedIds] = useState<Set<string>>(new Set())
+  /** 批量插入快照：仅当文档内容仍等于插入后快照才允许一键还原，避免覆盖后续编辑 */
+  const [lastBatchUndo, setLastBatchUndo] = useState<{ path: string; before: string; after: string; count: number } | null>(null)
   const [preview, setPreview] = useState<{ b: any; x: number; y: number } | null>(null)
   const previewRef = useRef<HTMLDivElement | null>(null)
   const movePreview = useCallback((x: number, y: number) => {
@@ -460,8 +488,11 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
   const [draftInput, setDraftInput] = useState('')
   const [draftSaving, setDraftSaving] = useState(false)
   const draftSavingRef = useRef(false)
+  /** 最近一次追加的草稿行（仅对当前文档显示撤销；切文档自然隐藏） */
+  const [lastDraftUndo, setLastDraftUndo] = useState<{ path: string; line: string } | null>(null)
   const selectedDocRef = useRef<string | null>(selectedDoc)
   useEffect(() => { selectedDocRef.current = selectedDoc }, [selectedDoc])
+  useEffect(() => { setLastDraftUndo(prev => (prev && prev.path === selectedDoc ? prev : null)) }, [selectedDoc])
   useEffect(() => {
     let alive = true
     if (selected) {
@@ -484,11 +515,12 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
     draftSavingRef.current = true
     setDraftSaving(true)
     try {
-      await appendDraft(app, f, submitted)
+      const writtenLine = await appendDraft(app, f, submitted)
       // 保存期间可能切了文档：只更新仍停留在原文档的草稿列表，避免把 A 的草稿贴到 B。
       if (selectedDocRef.current === targetPath) {
         const lines = await readDraft(app, f)
         if (selectedDocRef.current === targetPath) setDraftLines(lines)
+        setLastDraftUndo({ path: targetPath, line: writtenLine })
       }
       setDraftInput(prev => prev.trim() === submitted ? '' : prev)
       plugin.updateViews()
@@ -500,6 +532,34 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
       setDraftSaving(false)
     }
   }, [selected, app, plugin])
+  /** 撤销刚追加的那条草稿：只删除同文档、同整行文本，找不到则明确提示不误删。 */
+  const undoLastDraft = useCallback(async () => {
+    const snap = lastDraftUndo
+    if (!snap || selectedDocRef.current !== snap.path) return
+    const f = app.vault.getAbstractFileByPath(snap.path)
+    if (!(f instanceof TFile)) {
+      new Notice('原文档已不存在，无法撤销草稿')
+      setLastDraftUndo(null)
+      return
+    }
+    try {
+      const ok = await removeDraftLine(app, f, snap.line)
+      if (!ok) {
+        new Notice('草稿内容已变化，未找到刚追加的那条，未做删除')
+        setLastDraftUndo(null)
+        return
+      }
+      if (selectedDocRef.current === snap.path) {
+        const lines = await readDraft(app, f)
+        if (selectedDocRef.current === snap.path) setDraftLines(lines)
+      }
+      setLastDraftUndo(null)
+      new Notice('已撤销刚追加的草稿')
+      plugin.updateViews()
+    } catch (e) {
+      new Notice('撤销草稿失败：' + (e instanceof Error ? e.message : String(e)))
+    }
+  }, [lastDraftUndo, app, plugin])
   // 本文档目标进度
   const docGoal = selected ? (stats.docGoals?.[selected.path] ?? null) : null
   const docPct = docGoal && selected ? Math.min(100, Math.round((selected.words / docGoal) * 100)) : 0
@@ -685,12 +745,17 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
       new Notice('当前没有打开的文档，无法批量插入，请先打开一个文档')
       return
     }
+    const editor = (view as any).editor
+    const filePath = String((view as any).file?.path || '')
+    const before = typeof editor.getValue === 'function' ? String(editor.getValue() ?? '') : ''
     let done = 0
     try {
       for (const b of blocks) {
         insertBlockToActiveEditor(b, { silent: true })
         done += 1
       }
+      const after = typeof editor.getValue === 'function' ? String(editor.getValue() ?? '') : before
+      if (filePath && after !== before) setLastBatchUndo({ path: filePath, before, after, count: done })
       new Notice('已批量插入 ' + blocks.length + ' 条引用到「' + String((view as any).file?.path || '当前文档').split('/').pop() + '」')
       setSelIds(new Set()); setSelectMode(false)
     } catch (e) {
@@ -699,6 +764,35 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
       syncInserted()
     }
   }, [app, plugin, selIds, insertBlockToActiveEditor, syncInserted])
+
+  /** 撤销最近一次批量插入：仅在同一文档且内容未被后续改动时还原快照，否则明示拒绝。 */
+  const undoBatchInsert = useCallback(() => {
+    const snap = lastBatchUndo
+    if (!snap) return
+    const view = app.workspace.getActiveViewOfType(MarkdownView)
+    if (!view || String((view as any).file?.path || '') !== snap.path) {
+      new Notice('请先回到刚才批量插入的文档，再点撤销')
+      return
+    }
+    const ed = (view as any).editor
+    if (!ed || typeof ed.getValue !== 'function' || typeof ed.setValue !== 'function') {
+      new Notice('当前编辑器不支持撤销批量插入')
+      return
+    }
+    if (String(ed.getValue() ?? '') !== snap.after) {
+      new Notice('文档在插入后又有改动，为避免覆盖你的编辑，未自动撤销')
+      setLastBatchUndo(null)
+      return
+    }
+    try {
+      ed.setValue(snap.before)
+      setLastBatchUndo(null)
+      syncInserted()
+      new Notice(`已撤销批量插入（${snap.count} 条）`)
+    } catch (e) {
+      new Notice('撤销批量插入失败：' + (e instanceof Error ? e.message : String(e)))
+    }
+  }, [app, lastBatchUndo, syncInserted])
 
   // ---------- 派生指标 ----------
   const m = useMemo(() => {
@@ -806,7 +900,11 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
               <div className="wd-card"><div className="wd-card-num">{selected.refs}</div><div className="wd-card-label">引用数</div></div>
             </div>
             <div className="wd-draft-panel">
-              <div className="wd-draft-title"><UiIcon name="file-pen" size={13} /> 写作草稿（持续记录）</div>
+              <div className="wd-draft-title"><UiIcon name="file-pen" size={13} /> 写作草稿（持续记录）
+                {lastDraftUndo && lastDraftUndo.path === selectedDoc && (
+                  <button className="wd-mini-btn" style={{ marginLeft: 6 }} onClick={() => void undoLastDraft()} title="只撤销刚追加的那一条草稿">撤销刚追加</button>
+                )}
+              </div>
               <div className="wd-draft-list">
                 {draftLines.length === 0
                   ? <div className="wd-draft-empty">暂无草稿，写一条初始构思吧</div>
@@ -1037,6 +1135,12 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                 <button className="wd-search-clear" onClick={() => setPantryQuery('')} title="清除搜索" aria-label="清除搜索"><UiIcon name="x" size={15} /></button>
               )}
             </div>
+            {lastBatchUndo && (
+              <div className="wd-multisel-bar" role="status" aria-live="polite">
+                <span className="wd-multisel-count">已批量插入 {lastBatchUndo.count} 条</span>
+                <button className="wd-mini-btn" onClick={undoBatchInsert} title="仅当文档内容未再改动时还原到插入前">撤销插入</button>
+              </div>
+            )}
             {selIds.size > 0 && (
               <div className="wd-multisel-bar">
                 <span className="wd-multisel-count">已选 {selIds.size}</span>
