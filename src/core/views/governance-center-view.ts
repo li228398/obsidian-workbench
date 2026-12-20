@@ -76,6 +76,8 @@ export class GovernanceCenterView extends ItemView {
 		recycle: "bin",
 	};
 	private readonly mounted = new Map<string, ChildState>();
+	/** 每个内嵌页签的滚动位置（宿主与子视图 contentEl 各记一份），切换/重开可恢复。 */
+	private readonly scrollByTab = new Map<string, { host: number; content: number }>();
 	private modeSegEl: HTMLElement | null = null;
 	private subSegEl: HTMLElement | null = null;
 	private subRowEl: HTMLElement | null = null;
@@ -114,9 +116,11 @@ export class GovernanceCenterView extends ItemView {
 		setIcon(iconEl, "shield-check");
 		brand.createSpan({ cls: "wg-brand-label", text: "体检中心" });
 		this.modeSegEl = top.createDiv({ cls: "wg-mode-seg" });
+		this.bindSegKeyboard(this.modeSegEl, "治理模式");
 
 		this.subRowEl = head.createDiv({ cls: "wg-sub-row" });
 		this.subSegEl = this.subRowEl.createDiv({ cls: "wg-sub-seg" });
+		this.bindSegKeyboard(this.subSegEl, "治理子类型");
 		this.hintEl = this.subRowEl.createDiv({ cls: "wg-hint" });
 
 		this.panelEl = root.createDiv({ cls: "wg-panel" });
@@ -124,8 +128,11 @@ export class GovernanceCenterView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.captureScrollAll();
+		this.persistScrollState();
 		const entries = [...this.mounted.values()];
 		this.mounted.clear();
+		this.scrollByTab.clear();
 		for (const { view, host } of entries) {
 			try {
 				await (view as unknown as { onClose(): Promise<void> | void }).onClose();
@@ -200,6 +207,7 @@ export class GovernanceCenterView extends ItemView {
 
 	/** 记住上次停留的模式 / 子页签，下次打开体检中心直接回到原位。 */
 	private restoreLast(): void {
+		this.restoreScrollState();
 		try {
 			const raw = window.localStorage.getItem(this.lastStateKey());
 			if (!raw) return;
@@ -224,6 +232,83 @@ export class GovernanceCenterView extends ItemView {
 		} catch {
 			/* 忽略配额或隐私模式错误 */
 		}
+	}
+
+	private scrollStateKey(): string {
+		return "wb:governance-scroll";
+	}
+
+	private restoreScrollState(): void {
+		try {
+			const raw = window.localStorage.getItem(this.scrollStateKey());
+			if (!raw) return;
+			const parsed = JSON.parse(raw) as Record<string, { host?: number; content?: number }>;
+			for (const [key, value] of Object.entries(parsed)) {
+				if (!value || typeof value !== "object") continue;
+				const host = typeof value.host === "number" && Number.isFinite(value.host) ? Math.max(0, value.host) : 0;
+				const content =
+					typeof value.content === "number" && Number.isFinite(value.content) ? Math.max(0, value.content) : 0;
+				this.scrollByTab.set(key, { host, content });
+			}
+		} catch {
+			/* 本地存储不可用或损坏时忽略，滚动从顶部开始 */
+		}
+	}
+
+	private persistScrollState(): void {
+		try {
+			const entries = [...this.scrollByTab.entries()].slice(-12);
+			window.localStorage.setItem(this.scrollStateKey(), JSON.stringify(Object.fromEntries(entries)));
+		} catch {
+			/* 忽略配额或隐私模式错误 */
+		}
+	}
+
+	private contentElOf(view: ItemView): HTMLElement | null {
+		const el = (view as unknown as { contentEl?: HTMLElement }).contentEl;
+		return el && typeof el.scrollTop === "number" ? el : null;
+	}
+
+	private captureScrollAll(): void {
+		for (const [key, child] of this.mounted) {
+			this.scrollByTab.set(key, {
+				host: child.host.scrollTop || 0,
+				content: this.contentElOf(child.view)?.scrollTop ?? 0,
+			});
+		}
+	}
+
+	private restoreScroll(key: string, child: ChildState): void {
+		const saved = this.scrollByTab.get(key);
+		if (!saved) return;
+		child.host.scrollTop = saved.host;
+		const content = this.contentElOf(child.view);
+		if (content) content.scrollTop = saved.content;
+	}
+
+	/** tablist 左右方向键 / Home / End 移动并立即切换，避免只能 Tab 逐个走。 */
+	private bindSegKeyboard(host: HTMLElement, label: string): void {
+		host.addEventListener("keydown", (evt) => {
+			if (!(evt.target instanceof HTMLElement)) return;
+			const button = evt.target.closest<HTMLButtonElement>("button[role='tab']");
+			if (!button || !host.contains(button)) return;
+			const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>("button[role='tab']"));
+			if (buttons.length === 0) return;
+			const index = buttons.indexOf(button);
+			let next = index;
+			if (evt.key === "ArrowRight" || evt.key === "ArrowDown") next = (index + 1) % buttons.length;
+			else if (evt.key === "ArrowLeft" || evt.key === "ArrowUp") next = (index - 1 + buttons.length) % buttons.length;
+			else if (evt.key === "Home") next = 0;
+			else if (evt.key === "End") next = buttons.length - 1;
+			else return;
+			evt.preventDefault();
+			const target = buttons[next];
+			if (!target) return;
+			if (target === button) return;
+			target.focus({ preventScroll: true });
+			target.click();
+			void label;
+		});
 	}
 
 	private modeSpec(): ModeSpec {
@@ -265,13 +350,17 @@ export class GovernanceCenterView extends ItemView {
 		const subKey = this.subByMode[spec.key] ?? spec.tabs[0].key;
 		const tab = spec.tabs.find((t) => t.key === subKey) ?? spec.tabs[0];
 
+		this.captureScrollAll();
+		this.persistScrollState();
 		for (const [key, child] of this.mounted) {
 			if (key !== tab.key) child.host.remove();
 		}
 
 		const existing = this.mounted.get(tab.key);
 		if (existing) {
+			panel.empty();
 			panel.appendChild(existing.host);
+			this.restoreScroll(tab.key, existing);
 			return;
 		}
 
@@ -287,6 +376,8 @@ export class GovernanceCenterView extends ItemView {
 			return;
 		}
 		panel.empty();
+		const loading = panel.createDiv({ cls: "wg-error", attr: { "data-loading": "true", role: "status" } });
+		loading.createDiv({ cls: "wg-error-text", text: "正在加载…" });
 		const host = view.containerEl as HTMLElement;
 		host.addClass("wg-embed");
 		panel.appendChild(host);
@@ -294,6 +385,8 @@ export class GovernanceCenterView extends ItemView {
 			this.addChild(view);
 			this.mounted.set(tab.key, { view, host });
 			await (view as unknown as { onOpen(): Promise<void> | void }).onOpen();
+			loading.remove();
+			this.restoreScroll(tab.key, { view, host });
 		} catch (error) {
 			console.error("[governance] 内嵌视图加载失败:", tab.viewId, error);
 			this.mounted.delete(tab.key);
@@ -308,6 +401,9 @@ export class GovernanceCenterView extends ItemView {
 	}
 
 	private syncHead(): void {
+		const active = document.activeElement;
+		const hadModeFocus = !!active && !!this.modeSegEl && this.modeSegEl.contains(active);
+		const hadSubFocus = !!active && !!this.subSegEl && this.subSegEl.contains(active);
 		const spec = this.modeSpec();
 		if (this.modeSegEl) {
 			this.modeSegEl.empty();
@@ -333,11 +429,21 @@ export class GovernanceCenterView extends ItemView {
 			}
 		}
 		this.hintEl?.setText(spec.hint);
+		// 分段控件每次重建会销毁原按钮；把焦点还给新激活项，避免键盘用户掉回 body。
+		if (hadModeFocus) {
+			this.modeSegEl
+				?.querySelector<HTMLButtonElement>("button[aria-selected='true']")
+				?.focus({ preventScroll: true });
+		} else if (hadSubFocus) {
+			this.subSegEl
+				?.querySelector<HTMLButtonElement>("button[aria-selected='true']")
+				?.focus({ preventScroll: true });
+		}
 	}
 
 	private renderMissing(panel: HTMLElement, tab: SubTab, text?: string): void {
 		panel.empty();
-		const box = panel.createDiv({ cls: "wg-error" });
+		const box = panel.createDiv({ cls: "wg-error", attr: { role: "alert" } });
 		box.createDiv({
 			cls: "wg-error-text",
 			text: text ?? "这个页签暂时不可用（对应模块可能已关闭，可在 设置 → 工作台 → 模块启用 里打开）。",
@@ -348,6 +454,7 @@ export class GovernanceCenterView extends ItemView {
 			panel.empty();
 			void this.mountActive();
 		});
+		window.requestAnimationFrame(() => retry.focus({ preventScroll: true }));
 		void tab;
 	}
 }

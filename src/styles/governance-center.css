@@ -193,6 +193,10 @@ body.theme-dark .wg-center .mod-cta {
     line-height: 1.6;
 }
 
+.wg-error[data-loading="true"] .wg-error-text {
+    color: var(--wb-c-ink-3);
+}
+
 .wg-retry {
     display: inline-flex;
     align-items: center;
