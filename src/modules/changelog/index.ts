@@ -77,6 +77,10 @@ import {
 let disposers: Array<() => void> = [];
 /** M3-90：宿主引用（设置页改「大纲收录」四项时要把新值写回，运行时读的是同一份字段） */
 let legacyHost: LegacyChangelogHost | null = null;
+/** 供装配根的原生文件菜单复用编号创建（新建编号笔记 / 文件夹） */
+export function getLegacyChangelogHost(): LegacyChangelogHost | null {
+  return legacyHost;
+}
 /** 设置区里属于「大纲收录」的键：它们不是 getter 投影（旧件会临时改写 enabled），改完直接写回字段 */
 const OUTLINE_CAPTURE_SETTING_KEYS = new Set([
   "outline-capture-enabled",

@@ -1406,6 +1406,12 @@ export class CardWorkspaceView extends ItemView {
 						.onClick(() => void this.createNumberedNoteInFolder(folder)),
 				);
 				menu.addItem((i) =>
+					i
+						.setTitle("在此新建编号文件夹…")
+						.setIcon("folder-plus")
+						.onClick(() => void this.createNumberedFolderInFolder(folder)),
+				);
+				menu.addItem((i) =>
 					i.setTitle("新建子文件夹").setIcon("folder-plus").onClick(() => void this.createSubFolder(folder)),
 				);
 				if (folder) {
@@ -1458,6 +1464,12 @@ export class CardWorkspaceView extends ItemView {
 		);
 		menu.addItem((i) =>
 			i
+				.setTitle("新建编号文件夹…")
+				.setIcon("folder-plus")
+				.onClick(() => void this.createNumberedFolderInFolder(folder)),
+		);
+		menu.addItem((i) =>
+			i
 				.setTitle("新建子文件夹")
 				.setIcon("folder-plus")
 				.onClick(() => void this.createSubFolder(folder)),
@@ -1505,6 +1517,28 @@ export class CardWorkspaceView extends ItemView {
 			this.invalidateItems();
 			this.render();
 		}).open();
+	}
+
+	/** 「新建编号文件夹」：同样交给编号引擎，不自行拼号。 */
+	private async createNumberedFolderInFolder(folder: string): Promise<void> {
+		const { createNumberedChild, confirmCascadeSteps } = await import("../commands/auto-organize");
+		const { promptNewNumbered } = await import("../ui/new-numbered-modal");
+		const title = await promptNewNumbered(this.app, {
+			title: "新建编号文件夹",
+			placeholder: "输入标题（不要填编号）",
+		});
+		if (title === null) return;
+		const cfg = this.plugin.settings.autoOrganize.numbering;
+		const res = await createNumberedChild(this.plugin, folder, cfg, false, title, (s) =>
+			confirmCascadeSteps(this.plugin, s),
+		);
+		if (!res.ok) {
+			new Notice(res.reason ?? "已取消。");
+			return;
+		}
+		new Notice(`已新建编号文件夹：${res.path}`);
+		this.invalidateItems();
+		this.render();
 	}
 
 	private async createSubFolder(folder: string): Promise<void> {

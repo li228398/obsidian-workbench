@@ -2,7 +2,7 @@
 // 接线层：读盘 → 建注册表/仓库/视图表/数据源 → 装三个模块 → 挂设置页与命令 → 把库事件转成工作台事件。
 // 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
 
-import { MarkdownView, Notice, Plugin, TFile, normalizePath } from "obsidian";
+import { MarkdownView, Notice, Plugin, TFile, TFolder, normalizePath } from "obsidian";
 import type { TAbstractFile, View, ViewCreator, WorkspaceLeaf } from "obsidian";
 
 import { SettingsRegistry } from "./core/settings/registry.ts";
@@ -34,7 +34,7 @@ import { DiagnosticReportModal, buildAuditText, collectStyleFacts } from "./core
 import { WordIndex } from "./core/data/word-index.ts";
 import { installLegacyCommandBridge, installLegacyPluginAliases } from "./core/legacy-identity.ts";
 import type { KnowledgeRuntimeFacade } from "./modules/knowledge/public.ts";
-import { createChangelogModule } from "./modules/changelog/index.ts";
+import { createChangelogModule, getLegacyChangelogHost } from "./modules/changelog/index.ts";
 import type { ChangelogEditorPort } from "./modules/changelog/public.ts";
 import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
 import { createChangelogAppPort } from "./modules/changelog/public.ts";
@@ -471,6 +471,68 @@ export default class WorkbenchPlugin extends Plugin {
             item.setIcon("layout-grid");
             item.onClick(() => this.openFunctionMenu());
           });
+          // 恢复原生文件/文件夹右键、移动端长按菜单里的「新建编号笔记 / 文件夹」入口。
+          // 落点取被点击的文件夹；点文件则取它的父文件夹，不再要求先打开某篇笔记。
+          const targetFolder =
+            file instanceof TFolder ? file.path : file instanceof TFile ? file.parent?.path ?? "" : null;
+          if (targetFolder !== null) {
+            const addNumberedCreate = (
+              isFile: boolean,
+              title: string,
+              icon: string,
+              modalTitle: string,
+            ): void => {
+              menu?.addItem?.((item) => {
+                item.setTitle(title);
+                item.setIcon(icon);
+                item.onClick(() => {
+                  void (async () => {
+                    const host = getLegacyChangelogHost();
+                    if (!host) {
+                      new Notice("工作台尚未就绪，请稍后重试。");
+                      return;
+                    }
+                    try {
+                      const { createNumberedChild, confirmCascadeSteps } = await import(
+                        "./modules/changelog/ports/01/commands/auto-organize.ts"
+                      );
+                      const { promptNewNumbered } = await import(
+                        "./modules/changelog/ports/01/ui/new-numbered-modal.ts"
+                      );
+                      const plugin = host as unknown as Parameters<typeof createNumberedChild>[0];
+                      const numberingConfig = host.settings.autoOrganize?.numbering;
+                      if (!numberingConfig) {
+                        new Notice("编号设置尚未加载，请稍后重试。");
+                        return;
+                      }
+                      const titleInput = await promptNewNumbered(this.app, {
+                        title: modalTitle,
+                        placeholder: "输入标题（不要填编号）",
+                      });
+                      if (titleInput === null) return;
+                      const res = await createNumberedChild(
+                        plugin,
+                        targetFolder,
+                        host.settings.autoOrganize?.numbering ?? numberingConfig,
+                        isFile,
+                        titleInput,
+                        (steps) => confirmCascadeSteps(plugin, steps),
+                      );
+                      if (!res.ok) {
+                        new Notice(res.reason ?? "已取消。");
+                        return;
+                      }
+                      new Notice(isFile ? `已新建编号笔记：${res.path}` : `已新建编号文件夹：${res.path}`);
+                    } catch (e) {
+                      new Notice(`新建编号项失败：${e instanceof Error ? e.message : String(e)}`);
+                    }
+                  })();
+                });
+              });
+            };
+            addNumberedCreate(true, "在此新建编号笔记…", "list-ordered", "新建编号笔记");
+            addNumberedCreate(false, "在此新建编号文件夹…", "folder-plus", "新建编号文件夹");
+          }
           if (!(file instanceof TFile) || file.extension !== "md") return;
           const openThenRun = (commandId: string): void => {
             void (async () => {
