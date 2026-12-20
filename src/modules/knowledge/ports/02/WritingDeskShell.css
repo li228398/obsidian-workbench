@@ -4381,3 +4381,71 @@
 .wb-wd-lf-rail-foot {
   padding: 0 var(--wb-sp-1);
 }
+
+/* ═══════════ 旗舰视图批三（豆包工作，2026-12-20）：写作与整理台质感收口 ═══════════ */
+.wb-wd-shell-head {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent),
+    0 6px 18px -14px color-mix(in srgb, var(--wb-c-ink) 28%, transparent);
+}
+
+.wb-wd-lf-rail-card {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--wb-c-ink) 5%, transparent),
+    0 4px 14px -12px color-mix(in srgb, var(--wb-c-ink) 26%, transparent);
+  transition:
+    transform 180ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.wb-wd-shell-tab,
+.wb-wd-iconbtn,
+.wb-wd-btn,
+.wb-wd-lf-rail-emptybtn,
+.wb-wd-org-zone,
+.wb-wd-org-tab {
+  transition:
+    transform 150ms cubic-bezier(.22, 1, .36, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wb-wd-lf-rail-card:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--wb-c-accent) 32%, var(--wb-c-line));
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--wb-c-ink) 5%, transparent),
+      0 10px 22px -14px color-mix(in srgb, var(--wb-c-ink) 34%, transparent);
+  }
+}
+
+.wb-wd-shell-tab:active,
+.wb-wd-iconbtn:active,
+.wb-wd-btn:active,
+.wb-wd-lf-rail-emptybtn:active {
+  transform: scale(.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-wd-lf-rail-card,
+  .wb-wd-shell-tab,
+  .wb-wd-iconbtn,
+  .wb-wd-btn,
+  .wb-wd-lf-rail-emptybtn,
+  .wb-wd-org-zone,
+  .wb-wd-org-tab {
+    transition: none;
+  }
+
+  .wb-wd-lf-rail-card:hover,
+  .wb-wd-shell-tab:active,
+  .wb-wd-iconbtn:active,
+  .wb-wd-btn:active,
+  .wb-wd-lf-rail-emptybtn:active {
+    transform: none;
+  }
+}

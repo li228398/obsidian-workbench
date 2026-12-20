@@ -233,3 +233,46 @@ body.theme-dark .wg-center .mod-cta {
         white-space: normal;
     }
 }
+
+/* ═══════════ 旗舰视图批三（豆包工作，2026-12-20）：体检中心外壳质感收口 ═══════════ */
+.wg-head {
+    box-shadow:
+        0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent),
+        0 6px 18px -14px color-mix(in srgb, var(--wb-c-ink) 30%, transparent);
+}
+
+.wg-center .hd-seg-btn,
+.wg-retry {
+    transition:
+        transform 160ms cubic-bezier(.22, 1, .36, 1),
+        background-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.wg-center .hd-seg-btn:not(.is-active):hover {
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-ink);
+}
+
+.wg-center .hd-seg-btn:active,
+.wg-retry:active {
+    transform: scale(.97);
+}
+
+.wg-center .hd-seg-btn:focus-visible {
+    outline: 2px solid var(--wb-c-accent);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wg-center .hd-seg-btn,
+    .wg-retry {
+        transition: none;
+    }
+
+    .wg-center .hd-seg-btn:active,
+    .wg-retry:active {
+        transform: none;
+    }
+}

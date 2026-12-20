@@ -4388,3 +4388,74 @@ body {
 body.theme-dark {
   --p03-ds-c-accent-deep: color-mix(in srgb, var(--wb-c-accent) 62%, var(--wb-season-paper));
 }
+
+/* ═══════════ 旗舰视图批三（豆包工作，2026-12-20）：检索台质感收口 ═══════════ */
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__hit {
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--wb-c-ink) 5%, transparent),
+    0 4px 14px -12px color-mix(in srgb, var(--wb-c-ink) 24%, transparent);
+  transition:
+    transform 180ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__icon-btn,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__save-btn,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__secondary-btn,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__open-btn,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__recipe-main {
+  transition:
+    transform 150ms cubic-bezier(.22, 1, .36, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__side-empty {
+  border-radius: var(--wb-r-2);
+  background: color-mix(in srgb, var(--wb-c-paper) 72%, var(--wb-c-surface));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent),
+      0 10px 24px -14px color-mix(in srgb, var(--wb-c-ink) 34%, transparent);
+  }
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__icon-btn:active,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__save-btn:active,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__secondary-btn:active,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn:active,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__open-btn:active,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:active {
+  transform: scale(.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__hit,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__icon-btn,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__save-btn,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__secondary-btn,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__open-btn,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__recipe-main {
+    transition: none;
+  }
+
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:hover,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__icon-btn:active,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__save-btn:active,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__secondary-btn:active,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn:active,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__open-btn:active,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:active {
+    transform: none;
+  }
+}
