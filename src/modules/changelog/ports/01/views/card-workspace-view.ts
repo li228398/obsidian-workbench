@@ -98,6 +98,7 @@ import { syncTrueWords } from "../../../../../core/util/word-count.ts";
 import { BATCH, GROUP_ITEMS, SORT_ITEMS, USAGE_ITEMS, USAGE_LABEL, buildRenderList, cacheToRecord, extractExcerpt, firstHitPos, scoreOf, timeLabel, toLinkCardItem, type FolderAgg, type RenderEntry, type SelSource } from "./card-workspace-helpers";
 import { attachFolderDrag } from "./card-workspace-drag";
 import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
+import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -1434,38 +1435,22 @@ export class CardWorkspaceView extends ItemView {
 	 */
 	private openCreateMenu(ev: MouseEvent): void {
 		const folder = this.source.kind === "folder" ? this.source.value ?? "" : "";
-		const menu = new Menu();
-		menu.addItem((i) =>
-			i
-				.setTitle(`新建笔记${folder ? `（${folder}）` : "（库根）"}`)
-				.setIcon("file-plus")
-				.onClick(() => void this.createNoteInFolder(folder)),
-		);
-		menu.addItem((i) =>
-			i
-				.setTitle("新建编号笔记…")
-				.setIcon("list-ordered")
-				.onClick(() => void this.createNumberedNoteInFolder(folder)),
-		);
-		menu.addItem((i) =>
-			i
-				.setTitle("新建编号文件夹…")
-				.setIcon("folder-plus")
-				.onClick(() => void this.createNumberedFolderInFolder(folder)),
-		);
-		menu.addItem((i) =>
-			i
-				.setTitle("新建子文件夹")
-				.setIcon("folder-plus")
-				.onClick(() => void this.createSubFolder(folder)),
-		);
-		// 同一 tick 同步弹会被 click 收尾立刻关掉（菜单"闪一下就没"），下一轮再弹
-		window.setTimeout(() => menu.showAtMouseEvent(ev), 0);
+		openCreateMenu(this.folderOpsHost(), folder, ev);
+	}
+
+	/** 文件夹操作宿主的薄适配（plugin 字段为 private，用回调注入而非直接传 this）。 */
+	private folderOpsHost() {
+		return {
+			app: this.app,
+			getPlugin: () => this.plugin,
+			schedule: () => this.schedule(),
+			invalidateItems: () => this.invalidateItems(),
+			render: () => this.render(),
+		};
 	}
 
 	/** 给定目录下不重名的路径（文件带扩展名，文件夹 ext 传 ""）。 */
 	private uniquePath(folder: string, base: string, ext: string): string {
-		// 纯逻辑在 core/card-nav（重名加序号的口径带单测，批量改名也会复用）
 		return uniqueVaultPath(
 			(p) => !!this.app.vault.getAbstractFileByPath(p),
 			folder,
@@ -1475,115 +1460,31 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async createNoteInFolder(folder: string): Promise<void> {
-		const name = await promptText(this.plugin, { title: "新建笔记", label: "笔记名称（不含扩展名）", initial: "未命名" });
-		if (name === null) return;
-		const base = name.trim() || "未命名";
-		const path = this.uniquePath(folder, base, ".md");
-		try {
-			const file = await this.app.vault.create(path, "");
-			await this.app.workspace.getLeaf(false).openFile(file);
-		} catch (e) {
-			new Notice("新建笔记失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return createNoteInFolder(this.folderOpsHost(), folder);
 	}
 
-	/**
-	 * 「新建编号笔记」：编号完全交给引擎（`core/auto-number` + `auto-organize`）。
-	 *
-	 * 视图只做四步：标题 → 预览落点 → 确认 → 创建。两个必须兜住的边界：
-	 *  - 文件夹不在任何编号根内时引擎返回 null / `ok:false`，**不会凭空造号**，
-	 *    这里要把原因原样告诉用户，否则就是"点了没反应"；
-	 *  - 创建成功后引擎自己会开标签页（`getLeaf(true)`），视图不再 openFile 抢一次焦点。
-	 */
 	private async createNumberedNoteInFolder(folder: string): Promise<void> {
-		// 交互优化（2026-10-23）：一个模态搞定「标题 + 实时落点 + 同级条目 + 编号根状态」，
-		// 不再 prompt → confirm 两连弹（旧流程输完标题才知道不在编号根内）。
-		new NumberedNoteModal(this.plugin, folder, () => {
-			this.invalidateItems();
-			this.render();
-		}).open();
+		return createNumberedNoteInFolder(this.folderOpsHost(), folder);
 	}
 
-	/** 「新建编号文件夹」：同样交给编号引擎，不自行拼号。 */
 	private async createNumberedFolderInFolder(folder: string): Promise<void> {
-		const { createNumberedChild, confirmCascadeSteps } = await import("../commands/auto-organize");
-		const { promptNewNumbered } = await import("../ui/new-numbered-modal");
-		const title = await promptNewNumbered(this.app, {
-			title: "新建编号文件夹",
-			placeholder: "输入标题（不要填编号）",
-		});
-		if (title === null) return;
-		const cfg = this.plugin.settings.autoOrganize.numbering;
-		const res = await createNumberedChild(this.plugin, folder, cfg, false, title, (s) =>
-			confirmCascadeSteps(this.plugin, s),
-		);
-		if (!res.ok) {
-			new Notice(res.reason ?? "已取消。");
-			return;
-		}
-		new Notice(`已新建编号文件夹：${res.path}`);
-		this.invalidateItems();
-		this.render();
+		return createNumberedFolderInFolder(this.folderOpsHost(), folder);
 	}
 
 	private async createSubFolder(folder: string): Promise<void> {
-		const name = await promptText(this.plugin, { title: "新建子文件夹", label: "文件夹名称", initial: "新建文件夹" });
-		if (name === null) return;
-		const base = name.trim() || "新建文件夹";
-		const path = this.uniquePath(folder, base, "");
-		try {
-			await this.app.vault.createFolder(path);
-			this.schedule();
-		} catch (e) {
-			new Notice("新建文件夹失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return createSubFolder(this.folderOpsHost(), folder);
 	}
 
 	private async renameFolder(folder: string): Promise<void> {
-		const old = folder.split("/").pop() ?? folder;
-		const name = await promptText(this.plugin, { title: "重命名文件夹", label: "文件夹名称", initial: old });
-		if (name === null) return;
-		const base = name.trim();
-		if (!base || base === old) return;
-		const parent = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
-		const target = parent ? parent + "/" + base : base;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(folder);
-			if (af) await this.app.vault.rename(af, target);
-			this.schedule();
-		} catch (e) {
-			new Notice("重命名失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return renameFolder(this.folderOpsHost(), folder);
 	}
 
 	private async moveFolder(folder: string): Promise<void> {
-		const target = await promptText(this.plugin, { title: "移动文件夹", label: "目标父文件夹路径（留空 = 库根）", initial: "" });
-		if (target === null) return;
-		const parent = (target.trim() || "").replace(/\/+$/, "");
-		if (parent === folder || parent.startsWith(folder + "/")) {
-			new Notice("不能移动到自身或其子文件夹");
-			return;
-		}
-		const base = folder.split("/").pop() ?? folder;
-		const dest = parent ? parent + "/" + base : base;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(folder);
-			if (af) await this.app.vault.rename(af, dest);
-			this.schedule();
-		} catch (e) {
-			new Notice("移动失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return moveFolder(this.folderOpsHost(), folder);
 	}
 
 	private async deleteFolder(folder: string): Promise<void> {
-		if (!window.confirm(`确定删除文件夹「${folder}」及其全部内容？`)) return;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(folder);
-			if (af) await this.app.vault.delete(af, true);
-			this.schedule();
-		} catch (e) {
-			new Notice("删除失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return deleteFolder(this.folderOpsHost(), folder);
 	}
 
 	/** 第 4 期：文件夹行拖拽移动（HTML5 drag；自身/子孙落点非法时不高亮、不接收）。 */
@@ -1597,15 +1498,7 @@ export class CardWorkspaceView extends ItemView {
 
 	/** 把 src 文件夹移入 target 下（库根 target="" 时移到根）。 */
 	private async moveFolderTo(src: string, target: string): Promise<void> {
-		const base = src.split("/").pop() ?? src;
-		const dest = target ? target + "/" + base : base;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(src);
-			if (af) await this.app.vault.rename(af, dest);
-			this.schedule();
-		} catch (e) {
-			new Notice("移动失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return moveFolderTo(this.folderOpsHost(), src, target);
 	}
 
 	/**
