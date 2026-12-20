@@ -354,6 +354,8 @@ export class TaskCenterView extends ItemView {
 	private query = "";
 	/** 重绘后需还原筛选框焦点（否则每输入一个字就失焦）。 */
 	private refocusSearch = false;
+	/** 重绘前的光标位置（修复在筛选词中间编辑时焦点跳回末尾）。 */
+	private searchCaret: number | null = null;
 	private searchInput: HTMLInputElement | null = null;
 	/** 上次渲染出的分组：「折叠/展开日期」按钮据此批量折叠，不必重算。 */
 	private lastGroups: TaskGroup[] = [];
@@ -610,8 +612,23 @@ export class TaskCenterView extends ItemView {
 		this.searchInput = search;
 		search.addEventListener("input", () => {
 			this.query = search.value;
+			this.searchCaret = search.selectionStart ?? search.value.length;
 			this.refocusSearch = true; // 重绘后把焦点与光标放回来，否则打一个字就失焦
 			this.searchDebounced();
+		});
+		search.addEventListener("keydown", (e) => {
+			if (e.key !== "Escape") return;
+			if (this.query || search.value) {
+				e.preventDefault();
+				e.stopPropagation();
+				this.query = "";
+				search.value = "";
+				this.searchCaret = 0;
+				this.refocusSearch = true;
+				this.searchDebounced();
+			} else {
+				search.blur();
+			}
 		});
 
 		// 全局折叠 / 展开**日期分组**（用户 2026-10-05：以前只能全局展开段落，组多了没法一眼看概览）
@@ -914,8 +931,10 @@ export class TaskCenterView extends ItemView {
 		const el = this.searchInput;
 		if (!el.isConnected) return;
 		el.focus();
+		const caret = Math.min(this.searchCaret ?? el.value.length, el.value.length);
+		this.searchCaret = null;
 		try {
-			el.setSelectionRange(el.value.length, el.value.length);
+			el.setSelectionRange(caret, caret);
 		} catch (e) {
 		  /* type=search 在部分环境下不支持 setSelectionRange */
 		  swallow('views/task-center-view:silent', e)
