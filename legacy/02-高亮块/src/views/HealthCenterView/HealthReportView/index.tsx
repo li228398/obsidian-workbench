@@ -267,7 +267,7 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
   const {
     saveSettings, todaySeed, seedRandom, loadCache, saveCache, backupBlocks, undoLastOperation, showConfirm,
     loadSnapshots, saveSnapshots, getRefCount, metricsCache, getMetrics, generateCacheWithRef, generateCache,
-    weatherForecast, mayorEvents
+    weatherForecast, mayorEvents, healthLoadError, retryHealthLoad
   } = healthData
 
   // 照料回执（新功能 #2）：一条就够，后一条直接覆盖前一条 —— 不排队、不累积、不拦点击
@@ -906,6 +906,30 @@ const [menuOpen, setMenuOpen] = useState(false)
             </div>
           )
         })()}
+
+        {/* 加载 / 失败 / 空库统一状态：五页共用，失败可原地重试，空库给明确下一步 */}
+        {isLoading && (
+          <div className="hb-rococo-panel" role="status" aria-live="polite" style={{ padding: '12px 14px', marginBottom: '12px', fontSize: '12px', color: 'var(--text-muted)' }}>
+            正在整理小镇档案与引用数据…
+          </div>
+        )}
+        {healthLoadError && (
+          <div className="hb-rococo-panel" role="alert" style={{ padding: '12px 14px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ flex: 1, minWidth: '180px', fontSize: '12px', color: 'var(--text-normal)' }}>
+              部分引用数据读取失败：{healthLoadError}
+            </span>
+            <button type="button" className="hb-rococo-btn" onClick={retryHealthLoad}>重试</button>
+          </div>
+        )}
+        {blocks.length === 0 && !isLoading && (
+          <div className="hb-rococo-panel" role="status" style={{ padding: '18px 16px', marginBottom: '16px', textAlign: 'center' }}>
+            <div style={{ fontSize: '15px', fontWeight: 700, marginBottom: '6px' }}>小镇还没有居民入住</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              {TOWN_PAGES.find(p => p.id === page)?.desc || '新建第一条高亮后，小镇才会开始生成社区、健康与档案。'}
+            </div>
+            <button type="button" className="hb-rococo-btn" onClick={createFirstBlock}>新建第一条高亮</button>
+          </div>
+        )}
 
         {page === 'plaza' && (<>
         <div id="tr-section-activity" className="hb-jump-anchor" />

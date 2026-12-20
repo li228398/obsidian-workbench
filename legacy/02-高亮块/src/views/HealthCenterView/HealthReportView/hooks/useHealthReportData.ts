@@ -300,6 +300,14 @@ export function useHealthReportData({
 
   // 强制重算缓存的令牌（用于撤销等操作后触发缓存刷新，避免在定义顺序之前的回调里直接调用 compute 函数）
   const [recomputeToken, setRecomputeToken] = useState(0)
+  /** 引用计数扫描失败时给页面一个可重试的错误提示，不再只进控制台 */
+  const [healthLoadError, setHealthLoadError] = useState<string | null>(null)
+  const [healthReloadTick, setHealthReloadTick] = useState(0)
+  const retryHealthLoad = useCallback(() => {
+    setHealthLoadError(null)
+    setIsLoadingReferences(true)
+    setHealthReloadTick(t => t + 1)
+  }, [setIsLoadingReferences])
 
   // 生成缓存数据（接受引用计数）
   const generateCacheWithRef = useCallback((_refCounts: Map<string, number>): CacheData => {
@@ -606,6 +614,7 @@ export function useHealthReportData({
     
     const loadReferences = async () => {
       setIsLoadingReferences(true)
+      setHealthLoadError(null)
       try {
         // 统一引用计数到 references.ts 单一真相源（metadataCache 索引，含嵌入引用，天然去重），
         // 弃用 fileRefs.countReferences 的正则全量扫描，消除与引用管理器计数不一致。
@@ -662,6 +671,7 @@ export function useHealthReportData({
         }
       } catch (e) {
         console.error('加载引用计数失败:', e)
+        if (!cancelled) setHealthLoadError(e instanceof Error ? e.message : String(e))
       } finally {
         if (!cancelled) setIsLoadingReferences(false)
       }
@@ -670,7 +680,7 @@ export function useHealthReportData({
     loadReferences()
     prevBlocksRef.current = blocks
     return () => { cancelled = true }
-  }, [app, blocks])
+  }, [app, blocks, healthReloadTick])
 
   // 引用计数加载完成后，重新扫描居民状态生成邮局信件
   useEffect(() => {
@@ -719,6 +729,6 @@ export function useHealthReportData({
   return {
     saveSettings, todaySeed, seedRandom, loadCache, saveCache, backupBlocks, undoLastOperation, showConfirm,
     loadSnapshots, saveSnapshots, getRefCount, metricsCache, getMetrics, generateCacheWithRef, generateCache,
-    weatherForecast, mayorEvents
+    weatherForecast, mayorEvents, healthLoadError, retryHealthLoad
   }
 }
