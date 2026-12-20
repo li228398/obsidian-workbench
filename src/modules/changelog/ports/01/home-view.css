@@ -2639,6 +2639,13 @@ body.theme-dark .vc-home {
 	background: linear-gradient(90deg, transparent, color-mix(in srgb, white 12%, transparent), transparent); /* white-ok: 暗色卡片顶部 1px 高光线 */
 }
 .vc-home-cardhead { padding-bottom: 8px; }
+.vc-home-actions .vc-home-cardhead .vc-home-actlater {
+	flex: 0 0 auto;
+	margin-left: auto;
+	padding: 2px 8px;
+	border-radius: var(--p01-vc-radius-md);
+	color: var(--text-muted);
+}
 .vc-home-cardico {
 	width: 24px;
 	height: 24px;

@@ -92,6 +92,8 @@ export class HomeView extends ItemView {
 	private week: Promise<WeekTrendData | null> | null = null;
 	/** 晨报（批二 A0-1）：三数 + 三列一次取数，刷新时作废 */
 	private morning: Promise<MorningData> | null = null;
+	/** 今日处理台重绘代次：连续稍后/恢复时丢弃旧异步结果，避免列表重复叠加。 */
+	private actionFillToken = 0;
 	/** hero 顶部三模块状态灯容器（中枢带填充时一并更新，重绘前置空） */
 	private heroStatusEl: HTMLElement | null = null;
 
@@ -1251,23 +1253,26 @@ export class HomeView extends ItemView {
 		const sum = head.createSpan({ cls: "vc-home-cardsub", text: "读取中…" });
 		const body = card.createDiv({ cls: "vc-home-actbody is-loading" });
 		body.createDiv({ cls: "vc-home-actload", text: "正在聚合待办、阅读、复习与收件箱…" });
-		void this.fillActions(body, sum);
+		void this.fillActions(body, sum, false, head);
 	}
 
-	private async fillActions(body: HTMLElement, sum: HTMLElement): Promise<void> {
+	private async fillActions(body: HTMLElement, sum: HTMLElement, focusFirst = false, head?: HTMLElement): Promise<void> {
+		const token = ++this.actionFillToken;
 		try {
 			const { lane } = await this.loadDaily();
-			if (!body.isConnected) return;
+			if (token !== this.actionFillToken || !body.isConnected) return;
 
 			const today = new Date();
 			const p2 = (n: number): string => String(n).padStart(2, "0");
 			const todayISO = `${today.getFullYear()}-${p2(today.getMonth() + 1)}-${p2(today.getDate())}`;
 			const key = snoozeStorageKey(todayISO);
 			const snoozed = parseSnoozed(readSnooze(key));
-			const actions = filterSnoozedItems(buildActionItems(lane), snoozed);
+			const allActions = buildActionItems(lane);
+			const actions = filterSnoozedItems(allActions, snoozed);
 
 			body.empty();
 			body.removeClass("is-loading");
+			head?.querySelector(".vc-home-actlater[data-action='snooze-all']")?.remove();
 
 			// 先给全局数字：不用逐个开视图，一眼知道今天哪里压着事；每块可点击直达对应处理页
 			const chips = body.createDiv({ cls: "vc-home-lanechips" });
@@ -1302,18 +1307,60 @@ export class HomeView extends ItemView {
 				() => this.openView("outline-board-view"),
 			);
 
+			const snoozedCount = allActions.length - actions.length;
+			if (snoozedCount > 0) {
+				addChip("已稍后", snoozedCount, "恢复今天所有稍后事项，让它们重新回到处理台", () => {
+					writeSnooze(key, new Set());
+					new Notice(`已恢复 ${snoozedCount} 项稍后事项`);
+					void this.fillActions(body, sum, true, head);
+				});
+			}
+
+			if (actions.length > 1 && head) {
+				const snoozeAll = head.createEl("button", {
+					cls: "vc-home-actlater",
+					text: `全部稍后（${actions.length}）`,
+					attr: {
+						type: "button",
+						"data-action": "snooze-all",
+						title: "把今天剩余事项全部移到明天，可随时恢复",
+						"aria-label": `把今天剩余 ${actions.length} 项事项全部稍后`,
+					},
+				});
+				snoozeAll.addEventListener("click", () => {
+					const set = parseSnoozed(readSnooze(key));
+					for (const item of actions) set.add(item.id);
+					writeSnooze(key, set);
+					new Notice(`已稍后 ${actions.length} 项，可在处理台恢复`);
+					void this.fillActions(body, sum, false, head);
+				});
+			}
+
 			if (!actions.length) {
-				sum.setText("今天没有阻塞项");
+				sum.setText(snoozedCount > 0 ? `已全部稍后（${snoozedCount} 项）` : "今天没有阻塞项");
 				const ok = body.createDiv({ cls: "vc-home-actempty" });
 				const oi = ok.createSpan({ cls: "vc-home-actempty-ico" });
 				setIcon(oi, "check-circle-2");
-				ok.createSpan({ text: "今天没有需要优先处理的事项，保持节奏就好" });
+				ok.createSpan({
+					text:
+						snoozedCount > 0
+							? `今天的事项已全部稍后；点上方「已稍后」可随时恢复 ${snoozedCount} 项`
+							: "今天没有需要优先处理的事项，保持节奏就好",
+				});
+				if (focusFirst) {
+					body.tabIndex = -1;
+					body.focus({ preventScroll: true });
+				}
 				return;
 			}
 
 			sum.setText(`还有 ${actions.length} 件要处理 · 最要紧的是「${actions[0].title}」`);
-			actions.forEach((a) => body.appendChild(this.actionRow(a, key)));
+			actions.forEach((a) => body.appendChild(this.actionRow(a, key, body, sum, head)));
+			if (focusFirst) {
+				body.querySelector<HTMLButtonElement>(".vc-home-actgo")?.focus({ preventScroll: true });
+			}
 		} catch (e) {
+			if (token !== this.actionFillToken) return;
 			body.empty();
 			body.removeClass("is-loading");
 			const err = body.createDiv({ cls: "vc-home-curnote is-error", text: "今日处理台读取失败 · 点右上刷新重试" });
@@ -1322,7 +1369,13 @@ export class HomeView extends ItemView {
 		}
 	}
 
-	private actionRow(a: HubPriorityItem, storageKey: string): HTMLElement {
+	private actionRow(
+		a: HubPriorityItem,
+		storageKey: string,
+		body: HTMLElement,
+		sum: HTMLElement,
+		head?: HTMLElement,
+	): HTMLElement {
 		const r = document.createElement("div");
 		r.className = "vc-home-actrow";
 		const main = r.createDiv({ cls: "vc-home-actmain" });
@@ -1330,20 +1383,23 @@ export class HomeView extends ItemView {
 		main.createDiv({ cls: "vc-home-actdetail", text: a.detail });
 
 		const acts = r.createDiv({ cls: "vc-home-actbtns" });
-		const go = acts.createEl("button", { cls: "vc-home-actgo", text: "去做" });
+		const go = acts.createEl("button", {
+			cls: "vc-home-actgo",
+			text: "去做",
+			attr: { type: "button", "aria-label": `去处理：${a.title}` },
+		});
 		go.addEventListener("click", () => this.runTarget(a));
-		const later = acts.createEl("button", { cls: "vc-home-actlater", text: "稍后" });
-		later.title = "今天先不显示，明天会重新出现";
+		const later = acts.createEl("button", {
+			cls: "vc-home-actlater",
+			text: "稍后",
+			attr: { type: "button", "aria-label": `今天稍后处理：${a.title}`, title: "今天先不显示，明天会重新出现" },
+		});
 		later.addEventListener("click", () => {
 			const set = parseSnoozed(readSnooze(storageKey));
 			set.add(a.id);
 			writeSnooze(storageKey, set);
-			r.remove();
-			const left = r.parentElement?.querySelectorAll(".vc-home-actrow").length ?? 0;
-			if (left === 0) {
-				const host = r.parentElement;
-				host?.createDiv({ cls: "vc-home-actempty", text: "今天没有需要优先处理的事项，保持节奏就好" });
-			}
+			// 整台重算：数量、空态、「已稍后」恢复入口保持同步；把焦点交给下一件，避免掉回 body。
+			void this.fillActions(body, sum, true, head);
 		});
 		return r;
 	}
