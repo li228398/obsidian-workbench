@@ -135,6 +135,16 @@ export class LinkCheckupView extends ItemView {
         await this.selectTab(this.active, { rescan: true });
     }
 
+    /** 治理中心切回本页签时刷新：扫描中只重绘头部，否则重扫激活页签拿最新结果。 */
+    refreshOnActivate(): void {
+        const view = this.inner.get(this.active);
+        if (view?.isScanning()) {
+            this.renderHeader();
+            return;
+        }
+        void this.selectTab(this.active, { rescan: true });
+    }
+
     /**
      * 唯一那张头卡：模式钮显示当前页签（带各自计数），摘要 / 统计 / 筛选 / 搜索
      * 全部取自当前页签的内嵌视图。换页签只重建这一张卡，列表与滚动位置不动。

@@ -360,6 +360,7 @@ export class GovernanceCenterView extends ItemView {
 		if (existing) {
 			panel.empty();
 			panel.appendChild(existing.host);
+			await this.refreshChild(existing.view);
 			this.restoreScroll(tab.key, existing);
 			return;
 		}
@@ -397,6 +398,25 @@ export class GovernanceCenterView extends ItemView {
 			}
 			host.remove();
 			this.renderMissing(panel, tab, "这个页签加载失败，可以先切到其它页签或稍后重试。");
+		}
+	}
+
+	/**
+	 * 切回已挂载的子视图时按各自公开的口径刷新数据：
+	 * 优先 refreshOnActivate（切回激活专用），其次 refresh / reload；异常只记日志不打断外壳。
+	 */
+	private async refreshChild(view: ItemView): Promise<void> {
+		const target = view as ItemView & {
+			refreshOnActivate?: () => void | Promise<void>;
+			refresh?: () => void | Promise<void>;
+			reload?: () => void | Promise<void>;
+		};
+		try {
+			if (typeof target.refreshOnActivate === "function") await target.refreshOnActivate();
+			else if (typeof target.refresh === "function") await target.refresh();
+			else if (typeof target.reload === "function") await target.reload();
+		} catch (error) {
+			console.error("[governance] 切回页签刷新失败:", view.getViewType(), error);
 		}
 	}
 

@@ -149,6 +149,8 @@ export class DocDupView extends ItemView {
 	refresh(): void {
 		if (this.mode === "baseline") this.render();
 	}
+	/** 治理中心切回本页签时刷新：库内概况标脏，其余模式按当前数据重绘 */
+	refreshOnActivate(): void { if (this.mode === "vault") this.vaultDirty = true; this.render(); }
 
 	/** 引用化一组跨文档重复（基准 = 组内第 baselineIndex 处）。 */
 	private async linkFrag(g: FragGroup, baselineIndex: number): Promise<void> {
