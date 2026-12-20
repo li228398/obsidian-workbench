@@ -53,25 +53,35 @@ export class WordIndex {
     const rows: HeadingRow[] = [];
     let reads = 0;
     const alive = new Set<string>();
+    // 分片构建：每片并发读盘后让出事件循环，大库首次构建/批量刷新时不再长时间阻塞界面；
+    // 每片内部仍逐文件查 mtime 缓存，只有真正变更的文件才会读盘（增量口径不变）。
+    const CHUNK = 24;
+    const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-    for (const file of files) {
-      alive.add(file.path);
-      const mtime = file.stat?.mtime ?? 0;
-      const hit = this.cache.get(file.path);
-      if (hit && hit.mtime === mtime) {
-        rows.push(...hit.rows);
-        continue;
+    for (let start = 0; start < files.length; start += CHUNK) {
+      const batch = files.slice(start, start + CHUNK);
+      for (const file of batch) alive.add(file.path);
+      const results = await Promise.all(batch.map(async (file) => {
+        const mtime = file.stat?.mtime ?? 0;
+        const hit = this.cache.get(file.path);
+        if (hit && hit.mtime === mtime) return { path: file.path, rows: hit.rows, read: false };
+        try {
+          const text = await this.app.vault.cachedRead(file);
+          const parsed = attachHeadingWords(text, file.path);
+          this.cache.set(file.path, { mtime, rows: parsed.rows });
+          return { path: file.path, rows: parsed.rows, read: true };
+        } catch {
+          // 单个文件读失败不能拖垮整张表，跳过并留痕在 reads 差异里
+          this.cache.delete(file.path);
+          return null;
+        }
+      }));
+      for (const item of results) {
+        if (!item) continue;
+        rows.push(...item.rows);
+        if (item.read) reads += 1;
       }
-      try {
-        const text = await this.app.vault.cachedRead(file);
-        const parsed = attachHeadingWords(text, file.path);
-        this.cache.set(file.path, { mtime, rows: parsed.rows });
-        rows.push(...parsed.rows);
-        reads += 1;
-      } catch {
-        // 单个文件读失败不能拖垮整张表，跳过并留痕在 reads 差异里
-        this.cache.delete(file.path);
-      }
+      if (start + CHUNK < files.length) await yieldToUi();
     }
 
     for (const path of [...this.cache.keys()]) if (!alive.has(path)) this.cache.delete(path);
