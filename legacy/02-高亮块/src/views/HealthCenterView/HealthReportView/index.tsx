@@ -152,10 +152,19 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
   const closeModal = useCallback(() => setActiveModal(null), [])
   // 2026-11-09 S2：视图拆五页。JSX 的物理顺序保持原样，只靠条件渲染决定哪一段可见，
   // 所以后续把某段抽成组件时不会影响页内顺序。
-  const [page, setPage] = useState<TownPage>('plaza')
+  const TOWN_PAGE_STORAGE_KEY = 'wb:town-page'
+  function readSavedTownPage(): TownPage {
+    try {
+      const saved = window.localStorage.getItem(TOWN_PAGE_STORAGE_KEY)
+      if (saved && TOWN_PAGES.some(p => p.id === saved)) return saved as TownPage
+    } catch { /* 隐私模式或本地存储不可用时回到广场 */ }
+    return 'plaza'
+  }
+  const [page, setPage] = useState<TownPage>(() => readSavedTownPage())
   const pageScrollRef = useRef<HTMLDivElement | null>(null)
   const changePage = useCallback((next: TownPage) => {
     setPage(next)
+    try { window.localStorage.setItem(TOWN_PAGE_STORAGE_KEY, next) } catch { /* 忽略存储失败 */ }
   }, [])
   // 切页后回到顶部：放在 effect 里而不是回调里，任何来源的切换（chip / ☰ / 统计条）都生效。
   // 用 scrollTop = 0 而不是 el.scrollTo() —— jsdom 里 Element 没有 scrollTo，会在挂载时直接抛错。
