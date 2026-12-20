@@ -99,6 +99,7 @@ import { BATCH, GROUP_ITEMS, SORT_ITEMS, USAGE_ITEMS, USAGE_LABEL, buildRenderLi
 import { attachFolderDrag } from "./card-workspace-drag";
 import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
 import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
+import { renderBatchStrip } from "./card-workspace-batch-strip";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -4612,77 +4613,22 @@ export class CardWorkspaceView extends ItemView {
 		void this.openCard(file.path);
 	}
 
-	/** 批量操作条（工具栏第二行）。 */
+	/** 批量操作条（工具栏第二行）；DOM 装配在 card-workspace-batch-strip.ts，动作回调宿主。 */
 	private renderBatchStrip(main: HTMLElement): void {
-		const strip = main.createDiv({ cls: "vc-cw-batch-strip" });
-		const mk = (label: string, icon: string, onClick: () => void, warn = false): void => {
-			const b = strip.createEl("button", { cls: "vc-cw-bi" + (warn ? " is-warn" : "") });
-			setIcon(b.createSpan({ cls: "vc-cw-bi-ico" }), icon);
-			b.createSpan({ text: label });
-			b.addEventListener("click", onClick);
-		};
-		// 下拉入口：一个按钮占位，点开把该分类下的操作全部摊开，
-		// 解决「标签…／属性… 看不出能干什么」。
-		const mkMenu = (
-			label: string,
-			icon: string,
-			items: Array<{ t: string; i: string; run: () => void } | { sep: true }>,
-		): void => {
-			const b = strip.createEl("button", { cls: "vc-cw-bi" });
-			setIcon(b.createSpan({ cls: "vc-cw-bi-ico" }), icon);
-			b.createSpan({ text: label });
-			b.createSpan({ cls: "vc-cw-bi-caret" });
-			b.setAttribute("aria-label", `${label}：批量操作`);
-			b.addEventListener("click", (ev) => {
-				const menu = new Menu();
-				for (const it of items) {
-					if ("sep" in it) {
-						menu.addSeparator();
-						continue;
-					}
-					menu.addItem((mi) => mi.setTitle(it.t).setIcon(it.i).onClick(() => it.run()));
-				}
-				menu.showAtMouseEvent(ev);
-			});
-		};
-		mk("全选", "check-square", () => this.selectAll());
-		mk("清除", "x", () => this.clearSelection());
-		// 标签 / 属性：摊开成下拉，四个操作一眼可见（原来两个按钮都只做「添加」）
-		mkMenu("标签", "tag", [
-			{ t: "添加标签", i: "plus", run: () => this.batchProps("tag", "add") },
-			{ t: "删除标签", i: "minus", run: () => this.batchProps("tag", "delete") },
-			{ t: "重命名标签", i: "pencil", run: () => this.batchProps("tag", "rename") },
-		]);
-		mkMenu("属性", "list", [
-			{ t: "添加属性", i: "plus", run: () => this.batchProps("property", "add") },
-			{ t: "删除属性（可按值匹配）", i: "minus", run: () => this.batchProps("property", "delete") },
-			{ t: "修改属性值", i: "pencil", run: () => this.batchProps("property", "set") },
-			{ t: "重命名属性", i: "pencil", run: () => this.batchProps("property", "rename") },
-		]);
-		mk("移动…", "folder-input", () => void this.batchMove());
-		// 收纳（2026-10-23 工程债）：批量条直给项收敛到 7 个以内，
-		// 新增/低频操作一律进「更多…」，防误触也防一行排不下。
-		mkMenu("更多", "more-horizontal", [
-			// 只改标题文字，走 applyOrganize → 双链更新 + 可撤销
-			{ t: "重命名文件名…", i: "pencil-line", run: () => this.openBatchRename() },
-			// 多篇整篇并入一篇，先汇总预览再执行
-			{ t: "合并到一篇…", i: "combine", run: () => void this.batchMerge() },
-			// 打开锚点/第一篇（默认点卡片就是打开，这是勾选后的快捷入口）
-			{ t: "打开第一篇", i: "external-link", run: () => this.openSelectedFirst() },
-			// 批量七项（2026-12-19）：阅读状态/优先级/补日期/编号重排/加拆双链/导出清单
-			{ sep: true },
-			...this.batchSevenItems(() => this.selectedFiles()),
-		]);
-		mk("删除", "trash-2", () => void this.batchDelete(), true);
-		const right = strip.createDiv({ cls: "vc-cw-batch-right" });
-		const count = right.createSpan({ cls: "vc-cw-batch-count" });
-		count.appendText("已选 ");
-		count.createSpan({ cls: "vc-cw-selcount", text: String(this.selected.size) });
-		count.appendText(" 篇");
-		const back = right.createEl("button", { cls: "vc-cw-bi" });
-		setIcon(back.createSpan({ cls: "vc-cw-bi-ico" }), "list-checks");
-		back.createSpan({ text: "返回已选" });
-		back.addEventListener("click", () => this.enterOnlySelected());
+		renderBatchStrip({
+			selectedCount: () => this.selected.size,
+			selectAll: () => this.selectAll(),
+			clearSelection: () => this.clearSelection(),
+			batchProps: (kind, mode) => this.batchProps(kind, mode),
+			batchMove: () => this.batchMove(),
+			openBatchRename: () => this.openBatchRename(),
+			batchMerge: () => this.batchMerge(),
+			openSelectedFirst: () => this.openSelectedFirst(),
+			batchSevenItems: (files) => this.batchSevenItems(files),
+			selectedFiles: () => this.selectedFiles(),
+			batchDelete: () => this.batchDelete(),
+			enterOnlySelected: () => this.enterOnlySelected(),
+		}, main);
 	}
 
 	/** 打开所选的第一篇（Shift 连选的锚点优先）；一篇都不选就提示。 */
