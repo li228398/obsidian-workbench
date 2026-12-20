@@ -552,6 +552,10 @@ color: var(--hb-sienna, var(--hb-sienna));
 /* ═══════════ 旗舰视图批四（豆包工作，2026-12-20）：小镇居民 · 顶栏/卡片质感收口 ═══════════
    只在高层级根选择器下补层次、五态与键盘焦点，不改 RococoCard 注入的骨架与暖纸口径。 */
 .hb-health-center.hb-rococo-page .hb-topbar {
+  /* 2026-12-20 实机修复：壳切换条与视图同处滚动容器，sticky top:0 会顶到切换条下方被裁切；改为随内容滚动 */
+  position: relative;
+  top: auto;
+  z-index: 2;
   background: color-mix(in srgb, var(--p02-background-primary) 88%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);

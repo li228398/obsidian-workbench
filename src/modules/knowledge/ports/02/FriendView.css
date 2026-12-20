@@ -39,10 +39,12 @@ body.is-mobile {
     box-sizing: border-box;
     position: relative;
   }
+/* 2026-12-20 实机修复：壳切换条与视图同处滚动容器，sticky top:0 会顶到切换条下方被裁切；
+   与 wb-switcher-bar「不吸顶」口径统一，改为随内容滚动，关闭滚动隐藏变换避免留白跳动。 */
 .hb-nav-header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
+    position: relative;
+    top: auto;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -55,9 +57,10 @@ body.is-mobile {
     transition: transform 150ms ease, opacity 150ms ease;
   }
 .hb-nav-header--hidden {
-    transform: translateY(-130%);
-    opacity: 0;
-    pointer-events: none;
+    /* 头部已随内容滚动，不再做滚动隐藏变换（避免脱离吸顶后留白跳动） */
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
   }
 .hb-nav-left { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
 /* 单行简略信息：块数 / 主题数 / 待复习，窄屏溢出省略不换行 */

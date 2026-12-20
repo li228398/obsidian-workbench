@@ -928,7 +928,7 @@ body.theme-dark .hb-tundra-review .hb-memory-review-card {
 .hb-view-left-status-body { padding-top: 4px; }
 .hb-view-left-status .hb-eco-status-strip { margin: 0 !important; box-shadow: none !important; }
 
-.hb-memory-eco-container .hb-topbar{position:sticky;top:0;z-index:6;background:var(--background-primary);display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border-bottom:1px solid var(--background-modifier-border)}
+.hb-memory-eco-container .hb-topbar{position:relative;top:auto;z-index:2;background:var(--background-primary);display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border-bottom:1px solid var(--background-modifier-border)}
 .hb-memory-eco-container .hb-topbar-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;overflow-x:auto}
 .hb-memory-eco-container .hb-topbar-chip{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--background-modifier-border);background:var(--background-secondary);color:var(--text-normal);cursor:pointer;white-space:nowrap}
 .hb-memory-eco-container .hb-topbar-chip:hover{background:var(--background-modifier-hover)}
