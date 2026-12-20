@@ -916,6 +916,11 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-weather-section{
 .hb-health-center.hb-rococo-page .hb-rococo-btn:focus-visible,
 .hb-health-center.hb-rococo-page .hb-community-card:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold, #C9A86A); outline-offset:2px; }
 
+/* 镇长报告内推荐任务按钮：Obsidian 全局按钮定高，内联两行文案会被压扁裁切 */
+.hb-health-center.hb-rococo-page .hb-town-report button{
+  height:auto; min-height:0; line-height:1.4; white-space:normal; overflow:visible;
+  align-items:center;
+}
 @media (max-width:640px){
   .hb-health-center.hb-rococo-page .hb-town-hero{ padding:16px 14px 15px; border-radius:16px; }
   .hb-health-center.hb-rococo-page .hb-town-hero::before{ width:74px; height:74px; right:12px; top:12px; opacity:.5; }
