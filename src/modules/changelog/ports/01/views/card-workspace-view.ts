@@ -1094,11 +1094,23 @@ export class CardWorkspaceView extends ItemView {
 			cls: "vc-cw-nav-filter-input",
 			type: "text",
 			placeholder: "搜索文件 / 筛选文件夹·标签…",
+			attr: { "aria-label": "搜索文件或筛选文件夹、标签" },
 		});
 		finput.value = this.navFilterDraft ?? this.navFilter;
 		finput.addEventListener("input", () =>
 			this.onNavFilter(finput.value, finput.selectionStart ?? finput.value.length),
 		);
+		finput.addEventListener("keydown", (ev) => {
+			if (ev.key !== "Escape") return;
+			if (finput.value) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				finput.value = "";
+				this.onNavFilter("", 0);
+			} else {
+				finput.blur();
+			}
+		});
 		// 导航区 = 搜文件（按名称找笔记）；正文搜索归卡片区，两者分工不重叠
 		this.renderNavFileHits(nav);
 
@@ -3080,9 +3092,10 @@ export class CardWorkspaceView extends ItemView {
 			cls: "vc-cw-search-input",
 			type: "text",
 			placeholder: scopeIsAll ? "全库搜索正文…" : `在「${scope}」内搜索正文…`,
+			attr: { "aria-label": scopeIsAll ? "全库搜索正文" : `在「${scope}」内搜索正文` },
 		});
 		input.value = this.searchDraft ?? this.searchQuery;
-		input.title = (scopeIsAll ? "全库搜索" : `在「${scope}」内搜索`) + "；回车记入搜索历史";
+		input.title = (scopeIsAll ? "全库搜索" : `在「${scope}」内搜索`) + "；回车记入搜索历史，Esc 清空";
 		const dl = searchWrap.createEl("datalist", { attr: { id: this.histId } });
 		for (const h of this.searchHistory) dl.createEl("option", { value: h });
 		input.setAttribute("list", this.histId);
@@ -3091,6 +3104,12 @@ export class CardWorkspaceView extends ItemView {
 		);
 		input.addEventListener("keydown", (ev) => {
 			if (ev.key === "Enter" && !ev.isComposing) this.commitSearchHistory(input.value);
+			if (ev.key === "Escape" && input.value) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				input.value = "";
+				this.onSearchInput("", 0);
+			}
 		});
 		if (this.searchQuery) {
 			const clr = searchWrap.createEl("button", { cls: "vc-cw-search-clear" });
