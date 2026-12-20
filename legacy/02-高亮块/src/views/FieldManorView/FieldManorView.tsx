@@ -2122,9 +2122,9 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     setBusy(true)
     try {
       const memFolder = ((plugin as any)?.settings?.memoriaFolder || '闪念') as string
-      await deleteMemoriaNote(app, memFolder, note, false)
+      await deleteMemoriaNote(app, memFolder, note, true)
       setFlashNonce((x) => x + 1)
-      new Notice('闪念已删除')
+      new Notice('闪念已移入回收站（_trash.md），误删可从那里找回')
     } catch (e: any) { new Notice('删除失败：' + (e?.message ?? String(e))) }
     finally { setBusy(false) }
   }
