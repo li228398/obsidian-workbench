@@ -341,10 +341,25 @@ export function scanDoneTodos(
 	return out.length > limit ? out.slice(-limit) : out;
 }
 
+/** 批量完成撤销快照：逐条记录文件、行号与改写前后整行，只回滚仍保持批量写入结果的行。 */
+interface BulkTaskEntry {
+	file: TFile;
+	line: number;
+	before: string;
+	after: string;
+}
+
+interface BulkTaskUndo {
+	entries: BulkTaskEntry[];
+	count: number;
+}
+
 export class TaskCenterView extends ItemView {
 	plugin: VaultChangelog;
 	private closed = false;
 	private items: TaskItem[] = [];
+	/** 最近一次分组批量完成的撤销快照（下一次批量完成覆盖，撤销完清空） */
+	private lastBulkComplete: BulkTaskUndo | null = null;
 	/** 折叠的分组 key。 */
 	private collapsed = new Set<string>();
 	/** 已展开段落块的单条 key（todo / reading）。 */
@@ -714,6 +729,14 @@ export class TaskCenterView extends ItemView {
 			expandBtn.addEventListener("click", toggleExpandAll);
 
 			// 刷新放工具行（放第一行时窄屏会把标题那行挤成两行、只剩它孤零零一个）
+			if (this.lastBulkComplete) {
+				const undoBulk = tools.createEl("button", {
+					cls: "vc-task-btn",
+					text: `撤销批量完成（${this.lastBulkComplete.count}）`,
+				});
+				undoBulk.title = "撤销最近一次分组批量完成（仅还原仍保持本次写入结果的行）";
+				undoBulk.addEventListener("click", () => void this.undoBulkComplete());
+			}
 			const refresh = tools.createEl("button", { cls: "vc-task-btn", text: "刷新" });
 			refresh.title = "重新扫描全库待办";
 			refresh.addEventListener("click", doRefresh);
@@ -729,29 +752,36 @@ export class TaskCenterView extends ItemView {
 			moreBtn.addEventListener("click", (evt) => {
 				evt.stopPropagation();
 				const collapsedNow = this.allGroupsCollapsed(today);
-				openMoreMenu(
-					[
-						{
-							label: collapsedNow ? "展开日期分组" : "折叠日期分组",
-							icon: collapsedNow ? "chevrons-down-up" : "chevrons-up-down",
-							group: "view",
-							onClick: toggleAllGroups,
-						},
-						{
-							label: this.expandAll ? "收起所有段落" : "展开所有段落",
-							icon: this.expandAll ? "chevrons-up" : "chevrons-down",
-							group: "view",
-							onClick: toggleExpandAll,
-						},
-						{
-							label: "重新扫描全库",
-							icon: "refresh-cw",
-							group: "data",
-							onClick: doRefresh,
-						},
-					],
-					{ anchorEl: moreBtn },
+				const moreItems: Parameters<typeof openMoreMenu>[0] = [];
+				if (this.lastBulkComplete) {
+					moreItems.push({
+						label: `撤销批量完成（${this.lastBulkComplete.count}）`,
+						icon: "undo-2",
+						group: "data",
+						onClick: () => void this.undoBulkComplete(),
+					});
+				}
+				moreItems.push(
+					{
+						label: collapsedNow ? "展开日期分组" : "折叠日期分组",
+						icon: collapsedNow ? "chevrons-down-up" : "chevrons-up-down",
+						group: "view",
+						onClick: toggleAllGroups,
+					},
+					{
+						label: this.expandAll ? "收起所有段落" : "展开所有段落",
+						icon: this.expandAll ? "chevrons-up" : "chevrons-down",
+						group: "view",
+						onClick: toggleExpandAll,
+					},
+					{
+						label: "重新扫描全库",
+						icon: "refresh-cw",
+						group: "data",
+						onClick: doRefresh,
+					},
 				);
+				openMoreMenu(moreItems, { anchorEl: moreBtn });
 			});
 		}
 
@@ -1032,6 +1062,23 @@ export class TaskCenterView extends ItemView {
 		if (g.note) head.createSpan({ cls: "vc-task-groupnote", text: g.note });
 		// 数量做成右对齐的小胶囊：组多的时候靠它一眼扫出"哪一组还压着东西"
 		head.createSpan({ cls: "vc-task-groupcount", text: String(g.items.length) });
+		// 分组批量完成：只对未完成待办开放，写失败整组回滚，成功后可在工具行撤销
+		const completable = g.key === "done"
+			? []
+			: g.items.filter((it) => it.kind === "todo" && !it.done && !!it.file && it.line !== undefined && it.raw !== undefined);
+		if (completable.length > 0) {
+			const bulk = head.createEl("button", {
+				cls: "vc-task-group-link",
+				text: `本组完成 ${completable.length}`,
+				attr: { type: "button", title: `把本组 ${completable.length} 条待办全部勾选（支持撤销）` },
+			});
+			bulk.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				void this.completeGroup(completable);
+			});
+			bulk.addEventListener("keydown", (e) => e.stopPropagation());
+		}
 		// 收件箱融合：待分流组内直接透传「批量分流」入口，独立收件箱不再占导航与命令位
 		if (g.key === "capture") {
 			const link = head.createEl("button", {
@@ -1274,6 +1321,110 @@ export class TaskCenterView extends ItemView {
 			return;
 		}
 		await this.reload();
+	}
+
+	/** 分组批量完成：按文件原子改写；任一行失效/写失败即回滚已写文件并提示，成功后记录撤销快照。 */
+	private async completeGroup(items: TaskItem[]): Promise<void> {
+		const entries: BulkTaskEntry[] = [];
+		for (const it of items) {
+			if (!it.file || it.line === undefined || it.raw === undefined || it.done) continue;
+			const next = it.raw.replace(/\[\s\]/, "[x]");
+			if (next === it.raw) continue;
+			entries.push({ file: it.file, line: it.line, before: it.raw, after: next });
+		}
+		if (entries.length === 0) return;
+		const byPath = new Map<string, BulkTaskEntry[]>();
+		for (const e of entries) {
+			const list = byPath.get(e.file.path) ?? [];
+			list.push(e);
+			byPath.set(e.file.path, list);
+		}
+		const written: BulkTaskEntry[] = [];
+		try {
+			for (const [path, list] of byPath) {
+				const file = list[0]!.file;
+				const touchedLines = new Set<number>();
+				await withFileWriteLock(path, () =>
+					this.app.vault.process(file, (data) => {
+						touchedLines.clear();
+						const lines = data.split("\n");
+						let changed = false;
+						for (const e of list) {
+							if (lines[e.line] !== e.before) continue;
+							lines[e.line] = e.after;
+							touchedLines.add(e.line);
+							changed = true;
+						}
+						return changed ? lines.join("\n") : data;
+					})
+				);
+				if (touchedLines.size === 0) throw new Error(`${path} 中的待办行已变化`);
+				for (const e of list) {
+					if (touchedLines.has(e.line)) written.push(e);
+					else throw new Error(`${path} 有 ${list.length - touchedLines.size} 行在写入时已变化`);
+				}
+			}
+		} catch (e) {
+			await this.rollbackBulkEntries(written);
+			new Notice(`批量完成失败，已回滚 ${written.length} 条：${e instanceof Error ? e.message : String(e)}`);
+			await this.reload(true);
+			return;
+		}
+		this.lastBulkComplete = { entries: written, count: written.length };
+		new Notice(`已批量完成 ${written.length} 条待办（可点「撤销批量完成」还原）`);
+		await this.reload(true);
+	}
+
+	/** 仅回滚仍是本次批量写入结果的行；已被其他编辑改动的行不覆盖。返回未能回滚的条目数。 */
+	private async rollbackBulkEntries(entries: BulkTaskEntry[]): Promise<{ reverted: number; skipped: number; remaining: BulkTaskEntry[] }> {
+		const byPath = new Map<string, BulkTaskEntry[]>();
+		for (const e of entries) {
+			const list = byPath.get(e.file.path) ?? [];
+			list.push(e);
+			byPath.set(e.file.path, list);
+		}
+		let reverted = 0;
+		const remaining: BulkTaskEntry[] = [];
+		for (const [path, list] of byPath) {
+			const file = list[0]!.file;
+			const undone = new Set<BulkTaskEntry>();
+			try {
+				await withFileWriteLock(path, () =>
+					this.app.vault.process(file, (data) => {
+						undone.clear();
+						const lines = data.split("\n");
+						let changed = false;
+						for (const e of list) {
+							if (lines[e.line] !== e.after) continue;
+							lines[e.line] = e.before;
+							undone.add(e);
+							changed = true;
+						}
+						return changed ? lines.join("\n") : data;
+					})
+				);
+			} catch {
+				/* 整文件回滚失败：该文件条目全部保留为未回滚 */
+			}
+			for (const e of list) {
+				if (undone.has(e)) reverted += 1;
+				else remaining.push(e);
+			}
+		}
+		return { reverted, skipped: remaining.length, remaining };
+	}
+
+	private async undoBulkComplete(): Promise<void> {
+		const snapshot = this.lastBulkComplete;
+		if (!snapshot || snapshot.entries.length === 0) return;
+		const { reverted, skipped, remaining } = await this.rollbackBulkEntries(snapshot.entries);
+		this.lastBulkComplete = remaining.length > 0 ? { entries: remaining, count: remaining.length } : null;
+		if (skipped > 0) {
+			new Notice(`已还原 ${reverted} 条；另有 ${skipped} 条已被后续编辑改动，未覆盖，可手动处理`);
+		} else {
+			new Notice(`已撤销批量完成（${reverted} 条）`);
+		}
+		await this.reload(true);
 	}
 
 	/** 取消勾选（「已完成」组里的撤销入口）：把该行的 `[x]` 改回 `[ ]`，条目回到未完成组。 */
