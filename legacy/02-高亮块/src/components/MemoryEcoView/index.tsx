@@ -475,11 +475,18 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
 
   const [dayKey, setDayKey] = useState(() => new Date().toDateString())
   useEffect(() => {
-    const id = setInterval(() => {
+    const syncDay = () => {
       const d = new Date().toDateString()
       setDayKey(prev => (prev === d ? prev : d))
-    }, 60 * 1000)
-    return () => clearInterval(id)
+    }
+    // 面板在后台/隐藏时不做无意义的整树跨日检查；切回前台立即补一次
+    const id = setInterval(() => { if (!document.hidden) syncDay() }, 60 * 1000)
+    const onVisible = () => { if (!document.hidden) syncDay() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [])
 
   useEffect(() => {
