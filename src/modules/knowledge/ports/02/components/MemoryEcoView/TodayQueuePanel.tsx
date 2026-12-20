@@ -62,6 +62,9 @@ export const TodayQueuePanel: React.FC<Props> = ({ entries, blocks, onStart }) =
 
   const visible = showAll ? entries : entries.slice(0, PAGE)
   const allIds = useMemo(() => entries.map(e => e.blockId), [entries])
+  // 勾选顺序 ≠ 队列顺序：始终按队列原序送出；同时剔除已不在当前队列里的陈旧选择。
+  const selectedIds = useMemo(() => allIds.filter(id => selected.has(id)), [allIds, selected])
+  const selectedCount = selectedIds.length
 
   const toggle = (id: string) => {
     setSelected(prev => {
@@ -89,13 +92,14 @@ export const TodayQueuePanel: React.FC<Props> = ({ entries, blocks, onStart }) =
   return (
     <div className="hb-today-queue">
       <div className="hb-today-queue-head">
-        <span className="hb-today-queue-count">共 <b>{entries.length}</b> 张 · 已选 <b>{selected.size}</b></span>
+        <span className="hb-today-queue-count">共 <b>{entries.length}</b> 张 · 已选 <b>{selectedCount}</b></span>
         <div className="hb-today-queue-head-actions">
           <button
+            type="button"
             className="hb-today-queue-btn"
-            onClick={selected.size === allIds.length ? clearAll : selectAll}
+            onClick={selectedCount === allIds.length ? clearAll : selectAll}
           >
-            {selected.size === allIds.length ? '取消全选' : '全选'}
+            {selectedCount === allIds.length ? '取消全选' : '全选'}
           </button>
         </div>
       </div>
@@ -109,6 +113,7 @@ export const TodayQueuePanel: React.FC<Props> = ({ entries, blocks, onStart }) =
                 className="hb-tq-input"
                 type="checkbox"
                 checked={on}
+                aria-label={`选择待复习卡片：${titleOf.get(e.blockId) || e.blockId}`}
                 onChange={() => toggle(e.blockId)}
               />
               <span className="hb-tq-check" aria-hidden="true">
@@ -136,13 +141,15 @@ export const TodayQueuePanel: React.FC<Props> = ({ entries, blocks, onStart }) =
 
       <div className="hb-today-queue-foot">
         <button
+          type="button"
           className="hb-today-queue-start"
-          disabled={selected.size === 0}
-          onClick={() => onStart([...selected])}
+          disabled={selectedCount === 0}
+          onClick={() => onStart(selectedIds)}
         >
-          复习所选（{selected.size}）
+          复习所选（{selectedCount}）
         </button>
         <button
+          type="button"
           className="hb-today-queue-btn"
           onClick={() => onStart(allIds)}
           title="按队列顺序从第一张开始，直到做完"
