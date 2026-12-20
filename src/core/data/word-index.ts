@@ -20,6 +20,7 @@ interface CacheEntry {
 
 export class WordIndex {
   private readonly cache = new Map<string, CacheEntry>();
+  private readonly seen = new Map<string, number>();
   private readonly app: App;
   private snapshot: WordIndexSnapshot | null = null;
   private building: Promise<WordIndexSnapshot> | null = null;
@@ -35,12 +36,26 @@ export class WordIndex {
 
   invalidateAll(): void {
     this.cache.clear();
+    this.seen.clear();
     this.snapshot = null;
   }
 
-  /** 取快照：已构建且没失效就直接给；并发调用合并成一次构建 */
+  /** 快照是否仍与库文件元数据一致：视图关闭期间的编辑没有走事件失效，靠这里兜底发现。 */
+  private isSnapshotFresh(): boolean {
+    const files = this.app.vault.getMarkdownFiles();
+    if (files.length !== this.seen.size) return false;
+    for (const file of files) {
+      if (this.seen.get(file.path) !== (file.stat?.mtime ?? 0)) return false;
+    }
+    return true;
+  }
+
+  /** 取快照：已构建且文件元数据未变就直接给；并发调用合并成一次构建 */
   async get(): Promise<WordIndexSnapshot> {
-    if (this.snapshot) return this.snapshot;
+    if (this.snapshot) {
+      if (this.isSnapshotFresh()) return this.snapshot;
+      this.snapshot = null;
+    }
     if (this.building) return this.building;
     this.building = this.build().finally(() => {
       this.building = null;
@@ -85,6 +100,8 @@ export class WordIndex {
     }
 
     for (const path of [...this.cache.keys()]) if (!alive.has(path)) this.cache.delete(path);
+    this.seen.clear();
+    for (const file of files) this.seen.set(file.path, file.stat?.mtime ?? 0);
 
     this.snapshot = { summary: summarize(rows, files.length), rows, builtAt: Date.now(), reads };
     return this.snapshot;

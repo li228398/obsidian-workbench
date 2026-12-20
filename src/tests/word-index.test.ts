@@ -52,6 +52,22 @@ test("WordIndex：首轮读盘、快照复用不重读、单文件失效只重�
   assert.ok(third.rows.some((r) => r.text === "新标题"));
 });
 
+test("WordIndex：视图关闭期间文件被改，无失效事件也能发现快照过期并增量重读", async () => {
+  const files: FakeFile[] = [
+    { path: "a.md", stat: { mtime: 1 }, text: "# A\n原文" },
+    { path: "b.md", stat: { mtime: 1 }, text: "# B\n原文" },
+  ];
+  const { app, getReads } = makeApp(files);
+  const index = new WordIndex(app);
+  await index.get();
+  files[0].stat.mtime = 2;
+  files[0].text = "# A2\n新正文";
+  const next = await index.get();
+  assert.equal(next.reads, 1, "只重读变化的文件");
+  assert.equal(getReads(), 3);
+  assert.ok(next.rows.some((r) => r.text === "A2"));
+});
+
 test("WordIndex：并发 get 合并成一次构建", async () => {
   const files: FakeFile[] = [{ path: "a.md", stat: { mtime: 1 }, text: "# A\n正文" }];
   const { app, getReads } = makeApp(files);
