@@ -873,6 +873,9 @@ export class DiffModal extends Modal {
         const rows = this.diffResult.rows;
         const MIN_FOLD_RUN = 2; // 不足 2 行的未变更块直接显示，避免占位噪音
 
+        // O5 同款长列表分段渲染：先跑完折叠状态机生成渲染计划，再按批建 DOM，
+        // 避免超长并排 diff 一次性建数千行卡住主线程。
+        const plan: (() => void)[] = [];
         let i = 0;
         while (i < rows.length) {
             const row = rows[i];
@@ -884,10 +887,13 @@ export class DiffModal extends Modal {
                 const isPara = !!(rows[i].left.paragraphFoldable && rows[i].right.paragraphFoldable);
                 if (count >= MIN_FOLD_RUN) {
                     const expanded = this.foldedBlocks.has(i);
-                    this.renderFoldPlaceholder(i, count, isPara);
+                    const startIdx = i;
+                    plan.push(() => this.renderFoldPlaceholder(startIdx, count, isPara));
                     if (expanded) {
-                        for (let k = i; k < j; k++) {
-                            this.renderLinePair(this.leftContainer, this.rightContainer, rows[k], k);
+                        for (let k = startIdx; k < j; k++) {
+                            const rk = rows[k];
+                            const kidx = k;
+                            plan.push(() => this.renderLinePair(this.leftContainer, this.rightContainer, rk, kidx));
                         }
                     }
                     i = j;
@@ -895,12 +901,39 @@ export class DiffModal extends Modal {
                 }
                 // 不足 MIN_FOLD_RUN：直接渲染，不做折叠
             }
-            this.renderLinePair(this.leftContainer, this.rightContainer, row, i);
+            const rowNow = row;
+            const idxNow = i;
+            plan.push(() => this.renderLinePair(this.leftContainer, this.rightContainer, rowNow, idxNow));
             i++;
         }
 
-        // 绑定行点击跳转事件（延迟到渲染完成后，避免重复绑定）
-        requestAnimationFrame(() => this.bindLineClickHandlers());
+        const SPLIT_RENDER_BATCH = 250;
+        if (plan.length <= SPLIT_RENDER_BATCH) {
+            for (const step of plan) step();
+            // 绑定行点击跳转事件（延迟到渲染完成后，避免重复绑定）
+            requestAnimationFrame(() => this.bindLineClickHandlers());
+            return;
+        }
+        let executed = 0;
+        const moreBar = this.leftContainer.createDiv({ cls: "diff-more-bar" });
+        // 进度条放在左右两栏之外，避免只在左栏多出一行导致左右行错位
+        this.diffContainerEl?.insertAdjacentElement("afterend", moreBar);
+        const runSplitBatch = (): void => {
+            const end = Math.min(executed + SPLIT_RENDER_BATCH, plan.length);
+            for (; executed < end; executed++) plan[executed]();
+            this.bindLineClickHandlers();
+            moreBar.empty();
+            if (executed < plan.length) {
+                const btn = moreBar.createEl("button", {
+                    cls: "diff-toolbar-btn",
+                    text: `继续显示剩余 ${plan.length - executed} 行（共 ${plan.length} 行）`,
+                });
+                btn.addEventListener("click", () => runSplitBatch());
+            } else {
+                moreBar.remove();
+            }
+        };
+        runSplitBatch();
     }
 
     /**
