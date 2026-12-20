@@ -10,6 +10,7 @@
  *   · 弹窗开着时正文可能被别处改过，选中后**重读正文再核一次**，坐标漂了就放弃并提示。
  */
 import { App, Notice, SuggestModal } from "obsidian";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language.ts";
 import type { Editor } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import {
@@ -39,6 +40,11 @@ class MoveSectionModal extends SuggestModal<HeadingPick> {
 	) {
 		super(app);
 		this.setPlaceholder("移动到哪个标题的末尾？输入标题片段筛选");
+	}
+
+	onOpen(): void {
+		super.onOpen();
+		applyModalLanguage(this, { size: "sm" });
 	}
 
 	getSuggestions(query: string): HeadingPick[] {

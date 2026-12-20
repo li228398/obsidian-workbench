@@ -19,6 +19,7 @@ import type VaultChangelog from "../main";
 import { injectVcFeatureStyles } from "../ui/components";
 import { NoteRefactorOutlineModal } from "./note-refactor-outline-modal";
 import { ModalShell } from "../ui/modal-shell";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language.ts";
 import { ChangelogEvent, ChangelogEventType } from "../events";
 import { auditLog } from "../core/audit-log";
 import { captureYearFolder, ensureCaptureSettings } from "../capture-inbox";
@@ -212,6 +213,10 @@ export class FileSuggestModal extends SuggestModal<TFile> {
 	) {
 		super(app);
 		this.setPlaceholder("选择目标笔记（输入可过滤）…");
+	}
+	onOpen(): void {
+		super.onOpen();
+		applyModalLanguage(this, { size: "sm" });
 	}
 	getSuggestions(query: string): TFile[] {
 		const q = query.toLowerCase();

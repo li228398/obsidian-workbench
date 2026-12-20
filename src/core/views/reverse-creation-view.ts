@@ -1,4 +1,5 @@
 import { App, ItemView, Modal, WorkspaceLeaf, Notice, setIcon } from "obsidian";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 import { segmented } from "../../modules/outline/ports/03/design/kit";
 import {
 	composeWorkMarkdown,
@@ -70,6 +71,7 @@ export class CompositionPickerModal extends Modal {
 	}
 
 	onOpen(): void {
+		applyModalLanguage(this, { size: "lg" });
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("rc-pick");

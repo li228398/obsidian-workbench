@@ -5,6 +5,7 @@
 // 纯逻辑在 outline-structure-ops.ts（可单测）；本文件只做 Obsidian 壳与 DOM。
 
 import { App, FuzzySuggestModal, ItemView, MarkdownView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { applyModalLanguage } from "../ui/modal-language.ts";
 import {
   defaultCollapsedLines,
   descendantCount,
@@ -33,6 +34,10 @@ class NotePickModal extends FuzzySuggestModal<TFile> {
     this.items = items;
     this.onPick = onPick;
     this.setPlaceholder("搜索要移动到的笔记…");
+  }
+  onOpen(): void {
+    super.onOpen();
+    applyModalLanguage(this, { size: "sm" });
   }
   getItems(): TFile[] {
     return this.items;
