@@ -349,8 +349,8 @@ export function MarketPanel(props: {
           const boundCount = decidedCount
           const citedAll = citeMap ? citedCount : 0
           let current = 0
-          if (totalPlanned === 0) current = 0
-          else if (pendingList.length > 0) current = 1
+          if (pendingList.length > 0) current = 1
+          else if (totalPlanned === 0) current = 0
           else if (boundCount < totalPlanned) current = 2
           else if (citedAll < boundCount) current = 3
           else current = 4
@@ -361,9 +361,9 @@ export function MarketPanel(props: {
             { t: '写进正文', d: '块插入正文=' },
           ]
           const guideText = current === 0
-            ? <>你还没有任何「计划引用」的卡。集市的作用是把高亮块<b>引用进你的文章</b>。→ 去「<UiIcon name="search" size={12} />筛选」挑块，在卡片上点 <b><UiIcon name="zap" size={12} />计划引用</b>，它们会自动出现在这里。</>
+            ? <>去「良田」挑块，点卡片上的「换」或批量「送集市」挂上计划引用牌，它们会自动出现在这里。</>
             : current === 1
-            ? <>现在做 <b>第一步</b>：下方「待定方向」勾选卡片 → 点出现的「<UiIcon name="compass" size={12} />选方向」把它们归入一个方向（可直接新建）。</>
+            ? <>现在做 <b>第一步</b>：下方「待定方向」勾选卡片 → 点出现的「<UiIcon name="compass" size={12} />定方向」把它们归入一个方向（可直接新建）。</>
             : current === 2
             ? <>现在做 <b>第二步</b>：在「绑文章」阶段，给每个方向选一篇写作台文章（卡片上的下拉「绑定写作台文档…」）。</>
             : current === 3
@@ -412,7 +412,7 @@ export function MarketPanel(props: {
 
         {/* 阶段切换条 */}
         <div className="fm-stagebar">
-          <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-stage' + (marketStage === 'pick' ? ' active' : '')} onClick={() => setMarketStage('pick')}>① 选料定方向 <span className="fm-count">{(pendingList.length + (refSource === 'plan' ? quickPlanBlocks.length : refCandidates.length))}</span></span>
+          <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-stage' + (marketStage === 'pick' ? ' active' : '')} onClick={() => setMarketStage('pick')}>① 选料定方向 <span className="fm-count">{pendingList.length}</span></span>
           <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-stage' + (marketStage === 'bind' ? ' active' : '')} onClick={() => setMarketStage('bind')}>② 绑文章 <span className="fm-count">{plannedDirs.length}</span></span>
           <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-stage' + (marketStage === 'write' ? ' active' : '')} onClick={() => setMarketStage('write')}>③ 写进正文 <span className="fm-count">{docGroups.length || (citeMap ? citedCount : '—')}</span></span>
         </div>
