@@ -153,11 +153,9 @@ export const TownTopBar: React.FC<TownTopBarProps> = ({
             background: 'linear-gradient(135deg, var(--hb-rococo-warn-bg), var(--hb-rococo-info-bg))',
             border: '1px solid var(--hb-rococo-matte-gold)',
             color: 'var(--hb-rococo-plum-ink)', borderRadius: '10px', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s',
+            display: 'flex', alignItems: 'center', gap: '6px', transition: 'transform 0.2s, box-shadow 0.2s',
             boxShadow: '0 2px 6px rgba(139,115,85,0.10)',
           }}
-          onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
-          onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}
         ><UiIcon name="megaphone" size={15} /> 镇长寻人启事
       </button>
       </div>

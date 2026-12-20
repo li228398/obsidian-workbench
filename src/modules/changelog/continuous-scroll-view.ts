@@ -810,7 +810,8 @@ export class ContinuousScrollView extends WorkbenchView {
       const files = groups.get(dir) ?? [];
       const collapsed = !searching && this.collapsedDirs.has(dir);
       const folderWrap = list.createDiv({ cls: "wb-cs__dir-wrap" });
-      const folder = folderWrap.createEl("button", {
+      const folderRow = folderWrap.createDiv({ cls: "wb-cs__dir-row" });
+      const folder = folderRow.createEl("button", {
         cls: "wb-cs__dir",
         attr: {
           type: "button",
@@ -822,6 +823,16 @@ export class ContinuousScrollView extends WorkbenchView {
       setIcon(chev, collapsed ? "chevron-right" : "chevron-down");
       folder.createSpan({ cls: "wb-cs__dir-name", text: dir, attr: { title: dir } });
       folder.createSpan({ cls: "wb-cs__meta", text: String(files.length) });
+      const only = folderRow.createEl("button", {
+        cls: "wb-cs__dir-only",
+        attr: { type: "button", "aria-label": `只看目录 ${dir}`, title: "只看此目录" },
+      });
+      setIcon(only, "filter");
+      only.addEventListener("click", () => {
+        this.query = dir === "根目录" ? "" : dir;
+        this.visible = PAGE_SIZE;
+        this.renderFromCache({ anchor: 0, focus: dir === "根目录" ? undefined : "search" });
+      });
       const filesBox = folderWrap.createDiv({ cls: "wb-cs__dir-files" });
       if (collapsed) filesBox.setAttr("data-collapsed", "true");
       folder.addEventListener("click", () => {
