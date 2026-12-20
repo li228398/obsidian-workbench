@@ -184,6 +184,9 @@ export default class SearchConsoleView extends ItemView {
   private recipes: Recipe[] = [];
   private history: SearchHistoryItem[] = [];
   private activeRecipeId: string | null = null;
+  /** 正在原地重命名的检索式。 */
+  private editingRecipeId: string | null = null;
+  private editingRecipeName = "";
   /** 当前生效的公式（标签/属性筛查 + 分组）；null = 普通检索。 */
   private activeFormula: SearchFormula | null = null;
   /** 侧栏公式编辑器状态。 */
@@ -604,6 +607,12 @@ export default class SearchConsoleView extends ItemView {
       if (evt.key === "ArrowDown") {
         if (index < 0) return;
         evt.preventDefault();
+        if (index >= titles.length - 1 && this.results.length > this.visible) {
+          const previousCount = titles.length;
+          this.visible += PAGE_SIZE;
+          this.renderResults({ focusIndex: previousCount });
+          return;
+        }
         titles[Math.min(titles.length - 1, index + 1)]?.focus();
       } else {
         evt.preventDefault();
@@ -725,6 +734,56 @@ export default class SearchConsoleView extends ItemView {
         const isActive = recipe.id === activeId;
         row.setAttr("data-active", isActive ? "true" : "false");
 
+        if (this.editingRecipeId === recipe.id) {
+          row.setAttr("data-editing", "true");
+          const input = row.createEl("input", {
+            cls: "wb-sc__save-input",
+            attr: {
+              type: "text",
+              "aria-label": `重命名检索式 ${recipe.name}`,
+              placeholder: "检索式名称",
+              maxlength: "40",
+            },
+          });
+          input.value = this.editingRecipeName;
+          input.addEventListener("input", () => {
+            this.editingRecipeName = input.value;
+          });
+          input.addEventListener("keydown", (evt) => {
+            if (evt.key === "Enter" && !evt.isComposing) {
+              evt.preventDefault();
+              this.commitRenameRecipe(recipe);
+            } else if (evt.key === "Escape") {
+              evt.preventDefault();
+              evt.stopPropagation();
+              this.cancelRenameRecipe();
+            }
+          });
+          const ok = row.createEl("button", {
+            cls: "wb-sc__recipe-del",
+            attr: { type: "button", "aria-label": "确认重命名", title: "确认重命名", "data-action": "confirm" },
+          });
+          setIcon(ok, "check");
+          ok.addEventListener("click", (evt) => {
+            evt.stopPropagation();
+            this.commitRenameRecipe(recipe);
+          });
+          const cancel = row.createEl("button", {
+            cls: "wb-sc__recipe-del",
+            attr: { type: "button", "aria-label": "取消重命名", title: "取消", "data-action": "cancel" },
+          });
+          setIcon(cancel, "x");
+          cancel.addEventListener("click", (evt) => {
+            evt.stopPropagation();
+            this.cancelRenameRecipe();
+          });
+          queueMicrotask(() => {
+            input.focus();
+            input.select();
+          });
+          continue;
+        }
+
         const mainBtn = row.createEl("button", {
           cls: "wb-sc__recipe-main",
           attr: {
@@ -744,9 +803,19 @@ export default class SearchConsoleView extends ItemView {
         text.createSpan({ cls: "wb-sc__recipe-query", text: `${summary}  ·  ${meta}` });
         mainBtn.addEventListener("click", () => this.applyRecipe(recipe));
 
+        const rename = row.createEl("button", {
+          cls: "wb-sc__recipe-del",
+          attr: { type: "button", "aria-label": `重命名检索式 ${recipe.name}`, title: "重命名", "data-action": "rename" },
+        });
+        setIcon(rename, "pencil");
+        rename.addEventListener("click", (evt) => {
+          evt.stopPropagation();
+          this.startRenameRecipe(recipe);
+        });
+
         const del = row.createEl("button", {
           cls: "wb-sc__recipe-del",
-          attr: { type: "button", "aria-label": `删除检索式 ${recipe.name}`, title: "删除检索式" },
+          attr: { type: "button", "aria-label": `删除检索式 ${recipe.name}`, title: "删除检索式", "data-action": "delete" },
         });
         setIcon(del, "x");
         del.addEventListener("click", (evt) => {
@@ -806,6 +875,21 @@ export default class SearchConsoleView extends ItemView {
         saveBtn.addEventListener("click", (evt) => {
           evt.stopPropagation();
           this.saveHistoryAsRecipe(item);
+        });
+
+        const removeBtn = row.createEl("button", {
+          cls: "wb-sc__history-save",
+          attr: {
+            type: "button",
+            "aria-label": `删除最近检索「${item.query}」`,
+            title: "删除这条记录",
+            "data-action": "remove",
+          },
+        });
+        setIcon(removeBtn, "x");
+        removeBtn.addEventListener("click", (evt) => {
+          evt.stopPropagation();
+          this.removeHistoryItem(item);
         });
       }
     }
@@ -1102,7 +1186,51 @@ export default class SearchConsoleView extends ItemView {
     this.renderSide();
   }
 
+  private removeHistoryItem(item: SearchHistoryItem): void {
+    const key = this.historyKey(item);
+    this.history = this.history.filter((h) => this.historyKey(h) !== key);
+    void this.persist();
+    this.renderSide();
+  }
+
+  private startRenameRecipe(recipe: Recipe): void {
+    this.editingRecipeId = recipe.id;
+    this.editingRecipeName = recipe.name;
+    this.renderSide();
+  }
+
+  private cancelRenameRecipe(): void {
+    this.editingRecipeId = null;
+    this.editingRecipeName = "";
+    this.renderSide();
+  }
+
+  private commitRenameRecipe(recipe: Recipe): void {
+    const name = (this.editingRecipeName || "").trim().slice(0, 40);
+    if (!name) {
+      new Notice("检索式名称不能为空");
+      return;
+    }
+    const duplicate = this.recipes.find((r) => r.id !== recipe.id && r.name === name);
+    if (duplicate) {
+      new Notice(`已存在同名检索式「${name}」，请换个名字`);
+      return;
+    }
+    const oldName = recipe.name;
+    recipe.name = name;
+    this.editingRecipeId = null;
+    this.editingRecipeName = "";
+    void this.persist();
+    this.updateHeadStats();
+    this.renderSide();
+    if (oldName !== name) new Notice(`已重命名为「${name}」`);
+  }
+
   private removeRecipe(recipe: Recipe): void {
+    if (this.editingRecipeId === recipe.id) {
+      this.editingRecipeId = null;
+      this.editingRecipeName = "";
+    }
     this.recipes = this.recipes.filter((r) => r.id !== recipe.id);
     if (this.activeRecipeId === recipe.id) this.activeRecipeId = null;
     void this.persist();
@@ -1601,9 +1729,10 @@ export default class SearchConsoleView extends ItemView {
     if (this.query.trim()) void this.runSearch();
   }
 
-  private renderResults(): void {
+  private renderResults(opts: { focusIndex?: number } = {}): void {
     const el = this.resultsEl;
     if (!el) return;
+    const previousScrollTop = this.contentEl.scrollTop;
     el.empty();
     const raw = this.query.trim();
     const formula = this.activeFormula;
@@ -1701,8 +1830,20 @@ export default class SearchConsoleView extends ItemView {
       setIcon(ico, "list-plus");
       more.createSpan({ text: `显示更多（还有 ${this.results.length - this.visible} 篇）` });
       more.addEventListener("click", () => {
+        const previousCount = shown.length;
         this.visible += PAGE_SIZE;
-        this.renderResults();
+        this.renderResults({ focusIndex: previousCount });
+      });
+    }
+    if (opts.focusIndex !== undefined) {
+      const focusIndex = opts.focusIndex;
+      window.requestAnimationFrame(() => {
+        this.contentEl.scrollTop = previousScrollTop;
+        const titles = this.resultsEl?.querySelectorAll<HTMLButtonElement>(".wb-sc__hit-title") ?? [];
+        const target = titles[focusIndex];
+        if (!target) return;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest" });
       });
     }
   }
