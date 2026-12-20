@@ -21,6 +21,7 @@ export const TOWN_PAGES: Array<{ id: TownPage; label: string; icon: string; desc
 const townJumpItems: TownJumpItem[] = [
   { id: '__top', label: '回到顶部' },
   { id: 'tr-section-activity', label: '动态' },
+  { id: 'tr-section-weather', label: '天气' },
   { id: 'tr-section-help', label: '需要帮助' },
   { id: 'tr-section-community', label: '社区概览' },
   { id: 'tr-section-overview', label: '总览' },

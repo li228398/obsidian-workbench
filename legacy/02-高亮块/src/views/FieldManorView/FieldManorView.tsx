@@ -3275,6 +3275,35 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         </div>
       </div>
 
+      {/* 下一步建议：把七态数字翻成一句「现在最该去哪」，避免只看数字不知道从哪下手 */}
+      {stats.total > 0 && (() => {
+        const c = waterLevel.counts
+        const riverN = (c.new ?? 0) + (c.backlog ?? 0)
+        const gate2N = c.gate2 ?? 0
+        const keptN = c.kept ?? 0
+        let step: { zone: string; text: string; action: string; tab: string }
+        if (riverN > 0) {
+          step = { zone: '河', text: `还有 ${riverN} 块在河里没过闸，先决定留下还是放走。`, action: '去筛选', tab: 'farm' }
+        } else if (gate2N > 0) {
+          step = { zone: '田', text: `闸门已清，有 ${gate2N} 块过了初筛等你复筛定方向。`, action: '去良田', tab: 'farm' }
+        } else if (keptN > 0) {
+          step = { zone: '分发', text: `良田里有 ${keptN} 块可用料，可以送去工坊拼文章，或去集市换引用。`, action: '去工坊', tab: 'workshop' }
+        } else {
+          step = { zone: '集市', text: '河里和良田暂时都空了，去集市看看引用闭环，或用「偶遇」翻翻旧料。', action: '去集市', tab: 'market' }
+        }
+        return (
+          <div className="fm-nextstep">
+            <div className="fm-nextstep-main">
+              <span className="fm-nextstep-kicker">下一步 · {step.zone}</span>
+              <span className="fm-nextstep-txt">{step.text}</span>
+            </div>
+            <button type="button" className="fm-btn primary fm-nextstep-btn" onClick={() => goTab(step.tab)}>
+              {step.action} <UiIcon name="chevron-right" size={13} />
+            </button>
+          </div>
+        )
+      })()}
+
       {/* 零数据引导：还没有任何高亮块时，直接告诉用户第一步做什么 */}
       {stats.total === 0 && (
         <div className="fm-insight fm-mt-10">

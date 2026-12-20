@@ -303,6 +303,7 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
   const SECTION_PAGE: Record<string, TownPage> = {
     'tr-section-activity': 'plaza',
     'tr-section-workbench': 'plaza',
+    'tr-section-weather': 'plaza',
     'tr-section-help': 'help',
     'tr-section-community': 'community',
     'tr-section-map': 'community',
@@ -891,6 +892,27 @@ const [menuOpen, setMenuOpen] = useState(false)
   recommendedTasks={recommendedTasks}
         />}
 
+        {/* 广场分区导览：把本页四块内容与两座跨页常去站点串成一条可见的路 */}
+        {page === 'plaza' && (
+          <nav className="hb-town-zonelinks" aria-label="小镇广场分区导览">
+            <button type="button" className="hb-town-zonelink" onClick={() => { if (pageScrollRef.current) pageScrollRef.current.scrollTop = 0 }}>
+              <UiIcon name="home" size={12} /> 镇长报告
+            </button>
+            <button type="button" className="hb-town-zonelink" onClick={() => scrollToTownSection('tr-section-activity')}>
+              <UiIcon name="activity" size={12} /> 小镇动态
+            </button>
+            <button type="button" className="hb-town-zonelink" onClick={() => scrollToTownSection('tr-section-weather')}>
+              <UiIcon name="cloud-sun" size={12} /> 小镇天气
+            </button>
+            <button type="button" className="hb-town-zonelink" onClick={() => changePage('community')}>
+              <UiIcon name="buildings" size={12} /> 社区{typeof cache?.communityCount === 'number' ? ` ${cache.communityCount}` : ''}
+            </button>
+            <button type="button" className="hb-town-zonelink" onClick={() => changePage('help')}>
+              <UiIcon name="heart" size={12} /> 需要帮助{(cache?.distressedResidents?.length || 0) > 0 ? ` ${cache.distressedResidents.length}` : ''}
+            </button>
+          </nav>
+        )}
+
         {/* 2026-11-09 修复：非广场页给页头。以前每页顶部都是同一张问候大卡，
             切完一眼看过去还是首页，会被误判成「切换没生效」。 */}
         {page !== 'plaza' && (() => {
@@ -944,7 +966,8 @@ const [menuOpen, setMenuOpen] = useState(false)
   textMuted={colors.textMuted}
 />
 
-        {healthSettings.showWeatherCard && (
+        {healthSettings.showWeatherCard && (<>
+        <div id="tr-section-weather" className="hb-jump-anchor" />
         <TownWeatherSection
   weather={weatherType}
   weatherEmoji={weatherEmoji}
@@ -958,7 +981,7 @@ const [menuOpen, setMenuOpen] = useState(false)
   onOpen={() => openModal('weatherDetail')}
   onViewExcellent={() => { setExcellentInitialSort('overall'); openRoster('excellent') }}
   onViewHelp={() => { setResidentFilter('无家可归'); openRoster('help') }}
-        />)}
+        /></>)}
         </>)}
 
         {page === 'community' && (<>

@@ -383,6 +383,23 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
   const scrollReviewCardToTop = () => reviewCardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   /** 外部打开「我的森林」组的信号：今天页的「去采摘 ›」靠它跨区块跳转 */
   const [forestOpenSignal, setForestOpenSignal] = React.useState(0)
+  /** 分区导览打开「复习台」折叠组的信号 */
+  const [moreOpenSignal, setMoreOpenSignal] = React.useState(0)
+  /** 记忆森林分区导览：把藏在折叠组里的核心功能变成一键直达 */
+  const goMemoryZone = React.useCallback((zone: 'today' | 'modes' | 'queue' | 'forest') => {
+    if (zone === 'today') {
+      document.querySelector('.hb-today-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    if (zone === 'forest') {
+      setForestOpenSignal(n => n + 1)
+      setTimeout(() => document.getElementById('hb-group-forest')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+      return
+    }
+    setMoreOpenSignal(n => n + 1)
+    const selector = zone === 'queue' ? '.hb-ranger-log-section' : '#hb-group-more'
+    setTimeout(() => document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }, [])
 
   /**
    * 复习**前**拍快照（撤销用）。必须在 `performReview` 之前调用 —— 之后再取就是新曲线了。
@@ -1628,6 +1645,21 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
           <span>近冻 <b>{nearFreezeCount}</b></span>
         </div>
       </div>
+      {/* 分区导览：今日 / 复习台 / 今日待复习 / 我的森林 一键直达，不再让核心功能藏在折叠组里 */}
+      <nav className="hb-eco-zonemap" aria-label="记忆森林分区">
+        <button type="button" className="hb-eco-zone-btn" onClick={() => goMemoryZone('today')}>
+          <UiIcon name="sun" size={13} /><span>今日复习</span><b>{todayQueue.length}</b>
+        </button>
+        <button type="button" className="hb-eco-zone-btn" onClick={() => goMemoryZone('modes')}>
+          <UiIcon name="settings" size={13} /><span>复习台</span><em>模式·养分·日志</em>
+        </button>
+        <button type="button" className="hb-eco-zone-btn" onClick={() => goMemoryZone('queue')}>
+          <UiIcon name="sprout" size={13} /><span>今日待复习</span>
+        </button>
+        <button type="button" className="hb-eco-zone-btn" onClick={() => goMemoryZone('forest')}>
+          <UiIcon name="tree-pine" size={13} /><span>我的森林</span><em>树·落叶·冻土·果仓</em>
+        </button>
+      </nav>
       {/* ===== 顶部工具条：搜索 / 筛选收成右上角两个小按钮，点开才占一行。
           必须放在「今天」卡之前 —— 放在它后面会被三张统计小卡压在中间（截图里的错位）。 ===== */}
       <div className="hb-eco-topbar">
@@ -1723,7 +1755,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
           />
         </div>
       )}
-      <CollapsibleGroup id="more" title="更多 · 复习模式 / 自定义复习">
+      <CollapsibleGroup id="more" title="复习台 · 模式 / 队列 / 养分 / 护林员日志" openSignal={moreOpenSignal}>
       <div className="hb-memory-primary-card" ref={reviewCardRef}>
         {/* 2026-10-20 精简第 3 步：这里原先挤着 7 个复习入口（今天的复习 / 抢救逾期 / 随机几张 /
             更多 / 每日上限 / 概念说明）＋养分 chip＋果实/冻结计数＋成就按钮 —— 全部与「今天」卡

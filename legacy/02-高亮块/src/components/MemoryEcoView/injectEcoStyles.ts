@@ -1409,8 +1409,40 @@ body.theme-dark .hb-tundra-review .hb-memory-review-card {
 .hb-memory-forest-card .hb-memory-tree-grid > *{ transition:transform .15s ease, border-color .15s ease; }
 .hb-memory-forest-card .hb-memory-tree-grid > *:hover{ transform:translateY(-2px); border-color:color-mix(in srgb, var(--hb-forest-leaf) 55%, var(--background-modifier-border)); }
 
+/* 分区导览：今日 / 复习台 / 今日待复习 / 我的森林 一键直达 */
+.hb-eco-zonemap{
+  display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;
+  margin:0 0 10px;
+}
+.hb-eco-zone-btn{
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:5px;
+  min-height:44px; padding:8px 8px; border-radius:12px; cursor:pointer;
+  border:1px solid color-mix(in srgb, var(--hb-forest-leaf, #4f8a72) 24%, var(--background-modifier-border));
+  background:linear-gradient(180deg, color-mix(in srgb, var(--hb-forest-leaf, #4f8a72) 7%, var(--background-secondary)), var(--background-secondary));
+  color:var(--text-normal); font-size:12px; font-weight:600; line-height:1.25;
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.22), 0 3px 8px -6px color-mix(in srgb, var(--hb-forest-ink, #2e3b31) 55%, transparent);
+  transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.hb-eco-zone-btn svg{ color:var(--hb-forest-ink, #2e3b31); flex-shrink:0; }
+.hb-eco-zone-btn b{
+  padding:0 6px; border-radius:999px; font-size:10px; line-height:16px;
+  background:color-mix(in srgb, var(--hb-apricot, #C9783C) 18%, transparent);
+  color:var(--hb-sienna, #8C4F28); font-variant-numeric:tabular-nums;
+}
+.hb-eco-zone-btn em{ font-style:normal; font-size:10px; font-weight:500; color:var(--text-muted); flex-basis:100%; text-align:center; margin-top:-2px; }
+.hb-eco-zone-btn:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb, var(--hb-apricot, #C9783C) 55%, var(--background-modifier-border));
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.26), 0 10px 18px -14px color-mix(in srgb, var(--hb-sienna, #8C4F28) 70%, transparent);
+}
+.hb-eco-zone-btn:focus-visible{ outline:2px solid var(--hb-apricot, #C9783C); outline-offset:2px; }
+body.theme-dark .hb-eco-zone-btn{ box-shadow:inset 0 1px 0 rgba(255,250,240,.06), 0 4px 10px -8px rgba(0,0,0,.7); }
+body.theme-dark .hb-eco-zone-btn svg{ color:var(--hb-forest-gold, #d3a15f); }
+
 @media (max-width:640px){
   .hb-memory-eco-container{ padding:10px 10px 24px; border-radius:12px; }
+  .hb-eco-zonemap{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .hb-eco-zone-btn em{ display:none; }
   .hb-review-hero{ padding:16px 14px 14px; border-radius:15px; }
   .hb-review-hero-title{ font-size:23px; }
   .hb-review-hero::before{ width:160px; height:86px; opacity:.3; }

@@ -916,6 +916,28 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-weather-section{
 .hb-health-center.hb-rococo-page .hb-rococo-btn:focus-visible,
 .hb-health-center.hb-rococo-page .hb-community-card:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold, #C9A86A); outline-offset:2px; }
 
+/* 广场分区导览：镇长报告 / 动态 / 天气 / 社区 / 需要帮助 一条可见的路 */
+.hb-health-center.hb-rococo-page .hb-town-zonelinks{
+  display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px;
+}
+.hb-health-center.hb-rococo-page .hb-town-zonelink{
+  display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:5px 12px;
+  border-radius:999px; cursor:pointer; font-size:12px; font-weight:600; line-height:1.25;
+  color:color-mix(in srgb, var(--hb-rococo-plum-ink, var(--text-normal)) 88%, var(--hb-sienna, #8C4F28));
+  border:1px solid color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 30%, var(--p02-background-modifier-border));
+  background:color-mix(in srgb, var(--p02-background-primary) 62%, transparent);
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.22);
+  transition:transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.hb-health-center.hb-rococo-page .hb-town-zonelink svg{ color:var(--hb-rococo-matte-gold, #C9A86A); flex-shrink:0; }
+.hb-health-center.hb-rococo-page .hb-town-zonelink:hover{
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 58%, var(--p02-background-modifier-border));
+  background:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 12%, var(--p02-background-primary));
+}
+.hb-health-center.hb-rococo-page .hb-town-zonelink:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold, #C9A86A); outline-offset:2px; }
+body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:inset 0 1px 0 rgba(255,240,210,.05); }
+
 /* 镇长报告内推荐任务按钮：Obsidian 全局按钮定高，内联两行文案会被压扁裁切 */
 .hb-health-center.hb-rococo-page .hb-town-report button{
   height:auto; min-height:0; line-height:1.4; white-space:normal; overflow:visible;

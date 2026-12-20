@@ -1344,6 +1344,33 @@ export const FIELD_MANOR_CSS = `
   .field-manor-view-container .hb-flow-stage:hover{ transform:none; }
 }
 
+/* 下一步建议：把水位数字翻成一条明确的行动 */
+.fm-nextstep{
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  margin:10px 0 2px; padding:11px 14px; border-radius:14px;
+  border:1px solid color-mix(in srgb, var(--fm-gold, #c9a14a) 36%, var(--fm-border, var(--background-modifier-border)));
+  background:linear-gradient(120deg, color-mix(in srgb, var(--fm-gold, #c9a14a) 14%, var(--background-primary)), color-mix(in srgb, #6f9f96 10%, var(--background-primary)));
+  box-shadow:inset 0 1px 0 rgba(255,250,240,.3), 0 8px 18px -16px color-mix(in srgb, #5a3a1e 60%, transparent);
+}
+.fm-nextstep-main{ display:flex; flex-direction:column; gap:3px; min-width:0; flex:1 1 220px; }
+.fm-nextstep-kicker{
+  display:inline-flex; align-self:flex-start; align-items:center; gap:4px;
+  padding:1px 8px; border-radius:999px; font-size:10px; font-weight:700; letter-spacing:.08em;
+  color:color-mix(in srgb, #7a4a1c 82%, var(--text-normal));
+  background:color-mix(in srgb, var(--fm-gold, #c9a14a) 30%, transparent);
+}
+.fm-nextstep-txt{ font-size:13px; line-height:1.55; color:var(--text-normal); }
+.fm-nextstep-btn{ flex-shrink:0; white-space:nowrap; }
+.fm-dark .fm-nextstep{
+  background:linear-gradient(120deg, color-mix(in srgb, #c9a14a 16%, var(--background-primary)), color-mix(in srgb, #4f8a80 16%, var(--background-primary)));
+  box-shadow:inset 0 1px 0 rgba(255,240,210,.06);
+}
+.fm-dark .fm-nextstep-kicker{ color:#f0c987; background:color-mix(in srgb, #c9a14a 24%, transparent); }
+@media (max-width:640px){
+  .fm-nextstep{ padding:10px 12px; }
+  .fm-nextstep-btn{ width:100%; justify-content:center; }
+}
+
 /* ==== 分区水印：线性图标 mask（替代原 emoji 字形） ==== */
 /* 水印改用线性图标（CSS mask），不再用 emoji 字形：
    emoji 在不同系统上字形/基线都不一样，34px 时观感差别很大；mask 只取形状，
