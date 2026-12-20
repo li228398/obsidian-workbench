@@ -1209,25 +1209,23 @@ body.theme-dark .hb-tundra-review .hb-memory-review-card {
   content:""; pointer-events:none; position:absolute; left:0; right:0; bottom:0; height:46%;
   background:linear-gradient(180deg, transparent, color-mix(in srgb, var(--hb-forest-leaf) 9%, transparent));
 }
-.hb-review-hero > *{ position:relative; z-index:1; }
+.hb-review-hero > :not(.hb-review-hero-art){ position:relative; z-index:1; }
 .hb-review-hero-eyebrow{
   display:inline-flex; align-items:center; gap:6px; letter-spacing:.14em; text-transform:uppercase;
   font-size:10.5px; font-weight:700; color:var(--hb-forest-ink);
-  padding:3px 10px; border-radius:999px;
+  padding:3px 10px; border-radius:999px; margin-bottom:6px;
   border:1px solid color-mix(in srgb, var(--hb-apricot, #C9783C) 32%, transparent);
   background:color-mix(in srgb, var(--hb-forest-gold) 12%, transparent);
 }
 .hb-review-hero-title{
   font-family:var(--wb-f-serif, Georgia, serif); letter-spacing:.03em;
-  font-size:28px; line-height:1.15; margin-top:8px;
+  font-size:28px; line-height:1.2; margin:0;
   color:color-mix(in srgb, var(--text-normal) 92%, var(--hb-sienna, #8C4F28));
 }
-.hb-review-hero-sub{ margin-top:6px; color:var(--text-muted); font-size:12.5px; line-height:1.6; max-width:62ch; }
-.hb-review-hero-meta{ margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; }
+.hb-review-hero-sub{ margin:6px 0 0; color:var(--text-muted); font-size:12.5px; line-height:1.6; max-width:62ch; }
+.hb-review-hero-meta{ margin-top:0; display:flex; flex-wrap:nowrap; gap:16px; padding-left:16px; }
 .hb-review-hero-meta > *{
-  padding:3px 10px; border-radius:999px; font-size:11px;
-  border:1px solid color-mix(in srgb, var(--background-modifier-border) 82%, transparent);
-  background:color-mix(in srgb, var(--background-primary) 55%, transparent);
+  padding:0; border-radius:0; border:none; background:none; font-size:11px;
   font-variant-numeric:tabular-nums;
 }
 .hb-review-hero-art{ filter:drop-shadow(0 6px 14px color-mix(in srgb, var(--hb-sienna, #8C4F28) 28%, transparent)); }
