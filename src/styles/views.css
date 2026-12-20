@@ -4459,3 +4459,87 @@ body.theme-dark {
     transform: none;
   }
 }
+
+/* ═══════════ 旗舰视图批三·补（豆包工作，2026-12-20）：变动长卷功能交互增强 ═══════════ */
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-hair-1);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  border: 0;
+  border-radius: var(--wb-r-1);
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  align-items: center;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir:hover {
+  background: var(--wb-c-paper);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-chev {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wb-ico-13);
+  color: var(--wb-c-ink-3);
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1), color 140ms ease;
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir:hover .wb-cs__dir-chev {
+  color: var(--wb-c-accent-deep);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-chev svg {
+  width: var(--wb-ico-13);
+  height: var(--wb-ico-13);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-hair-1);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-files[data-collapsed="true"] {
+  display: none;
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__diff-skip-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  border: 0;
+  border-radius: var(--wb-r-1);
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__diff-skip-btn:hover {
+  background: var(--wb-c-accent-wash);
+}
+
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__diff-skip-btn:hover .wb-cs__diff-skip {
+  color: var(--wb-c-accent-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir,
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir-chev,
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__diff-skip-btn {
+    transition: none;
+  }
+}

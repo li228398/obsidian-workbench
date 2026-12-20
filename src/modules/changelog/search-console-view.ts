@@ -515,7 +515,8 @@ export default class SearchConsoleView extends ItemView {
       attr: {
         type: "text",
         placeholder: "检索关键词；或在左侧套用公式筛查标签/属性",
-        "aria-label": "检索全库",
+        "aria-label": "检索全库（Enter 检索，Ctrl/Cmd+Enter 打开首条结果）",
+        title: "Enter 立即检索 · Ctrl/Cmd+Enter 打开首条结果",
         spellcheck: "false",
         autocomplete: "off",
       },
@@ -549,8 +550,15 @@ export default class SearchConsoleView extends ItemView {
         evt.preventDefault();
         if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
         this.searchTimer = null;
+        const openFirst = evt.ctrlKey || evt.metaKey;
         void this.persist();
-        void this.runSearch().then(() => this.recordHistoryNow());
+        void this.runSearch().then(() => {
+          this.recordHistoryNow();
+          if (openFirst) {
+            const first = this.results[0];
+            if (first) this.openHit(first, this.hitFirstLine(first));
+          }
+        });
       } else if (evt.key === "Escape" && input.value) {
         evt.preventDefault();
         evt.stopPropagation();
@@ -1749,6 +1757,12 @@ export default class SearchConsoleView extends ItemView {
     example.createSpan({ cls: "wb-sc__hint-desc", text: "公式条件示例（左侧「＋ 新建公式」可组合多条）" });
   }
 
+  private hitFirstLine(hit: RankedSearchHit): number | null {
+    if (hit.snippets.length) return hit.snippets[0].line - 1;
+    if (hit.headingHits.length) return hit.headingHits[0].line;
+    return null;
+  }
+
   private buildHitCard(hit: RankedSearchHit, parent: HTMLElement): HTMLElement {
     const doc = hit.doc;
     const card = parent.createDiv({ cls: "wb-sc__hit", attr: { role: "listitem" } });
@@ -1770,11 +1784,7 @@ export default class SearchConsoleView extends ItemView {
     } else {
       titleBtn.textContent = doc.basename;
     }
-    const firstLine = hit.snippets.length
-      ? hit.snippets[0].line - 1
-      : hit.headingHits.length
-        ? hit.headingHits[0].line
-        : null;
+    const firstLine = this.hitFirstLine(hit);
     titleBtn.addEventListener("click", () => this.openHit(hit, firstLine));
     titleWrap.createDiv({ cls: "wb-sc__hit-path", text: doc.path });
 

@@ -119,11 +119,6 @@ function fileTitle(path: string): string {
   return path.split("/").pop() ?? path;
 }
 
-function dirOf(path: string): string {
-  const parts = path.split("/");
-  return parts.length > 1 ? parts[0] : "根目录";
-}
-
 function dirnameOf(path: string): string {
   const idx = path.lastIndexOf("/");
   return idx > 0 ? path.slice(0, idx) : "";
@@ -162,6 +157,10 @@ export class ContinuousScrollView extends WorkbenchView {
   private readonly detailOpen = new Set<string>();
   /** 已经点过「展开全部改动」的文件（不受行数上限约束）。 */
   private readonly fullDiff = new Set<string>();
+  /** 已点开折叠上下文（隐藏的未改动行）的文件，仅放开上下文不放开行数上限。 */
+  private readonly contextOpen = new Set<string>();
+  /** 左目录里手动折叠的顶级目录（搜索时自动忽略折叠，保证命中可见）。 */
+  private readonly collapsedDirs = new Set<string>();
   private rowByPath = new Map<string, HTMLElement>();
   private cardByPath = new Map<string, HTMLElement>();
   private flowEl: HTMLElement | null = null;
@@ -220,6 +219,7 @@ export class ContinuousScrollView extends WorkbenchView {
   }
 
   private onWindowKeydown(evt: KeyboardEvent): void {
+    if (this.app.workspace.getActiveViewOfType(ContinuousScrollView) !== this) return;
     if (this.contentEl.getAttribute("data-wb-tree-open") === "true" && evt.key === "Escape") {
       evt.preventDefault();
       this.setTreeOpen(false);
@@ -227,12 +227,48 @@ export class ContinuousScrollView extends WorkbenchView {
     }
     const target = evt.target as HTMLElement | null;
     const editing = !!target && target.closest("input, textarea, select, [contenteditable='true']") !== null;
-    if (evt.key === "/" && !editing && this.app.workspace.getActiveViewOfType(ContinuousScrollView) === this) {
+    // 搜索框里按 Esc：有内容先清空并重绘，没有内容再交回默认失焦
+    if (evt.key === "Escape" && editing && target?.closest(".wb-cs__input") && this.query.trim()) {
+      evt.preventDefault();
+      this.query = "";
+      this.visible = PAGE_SIZE;
+      this.renderFromCache({ anchor: 0, focus: "search" });
+      return;
+    }
+    if (editing) return;
+    if (target?.closest(".menu")) return;
+    if (evt.metaKey || evt.ctrlKey || evt.altKey) return;
+    if (evt.key === "/") {
       evt.preventDefault();
       const input = this.contentEl.querySelector<HTMLInputElement>(".wb-cs__input");
       input?.focus();
       input?.select();
+      return;
     }
+    if (evt.key === "[") {
+      evt.preventDefault();
+      void this.shiftMonth(-1);
+      return;
+    }
+    if (evt.key === "]") {
+      evt.preventDefault();
+      if (this.state.month < currentMonth()) void this.shiftMonth(1);
+      return;
+    }
+    if (evt.key === "j" || evt.key === "k") {
+      evt.preventDefault();
+      this.moveActive(evt.key === "j" ? 1 : -1);
+    }
+  }
+
+  /** 键盘 j / k：沿当前筛选后的流移到下一张 / 上一张卡片（必要时续加载）。 */
+  private moveActive(delta: number): void {
+    const list = this.filteredList;
+    if (!list.length) return;
+    const index = this.activePath ? list.findIndex((item) => item.path === this.activePath) : -1;
+    const nextIndex = Math.max(0, Math.min(list.length - 1, index < 0 ? (delta > 0 ? 0 : list.length - 1) : index + delta));
+    const change = list[nextIndex];
+    if (change && change.path !== this.activePath) this.locate(change, true);
   }
 
   private setTreeOpen(open: boolean): void {
@@ -520,10 +556,10 @@ export class ContinuousScrollView extends WorkbenchView {
 
     // 月份步进：与头部箭头的操作等价，放在内容上方方便连续翻月
     const monthBox = bar.createDiv({ cls: "wb-cs__month" });
-    const prev = this.iconButton(monthBox, "chevron-left", "上个月");
+    const prev = this.iconButton(monthBox, "chevron-left", "上个月（[）");
     prev.addEventListener("click", () => void this.shiftMonth(-1));
     monthBox.createSpan({ cls: "wb-cs__month-value", text: this.state.month });
-    const next = this.iconButton(monthBox, "chevron-right", "下个月");
+    const next = this.iconButton(monthBox, "chevron-right", "下个月（]）");
     if (this.state.month >= currentMonth()) {
       next.disabled = true;
       next.setAttr("aria-disabled", "true");
@@ -538,7 +574,7 @@ export class ContinuousScrollView extends WorkbenchView {
     setIcon(icon, "search");
     const input = search.createEl("input", {
       cls: "wb-cs__input",
-      attr: { type: "text", placeholder: "搜文件名或路径…", "aria-label": "搜索变动文件" },
+      attr: { type: "text", placeholder: "搜文件名或路径…", "aria-label": "搜索变动文件（快捷键 /）", title: "搜索（快捷键 /）" },
     });
     input.value = this.query;
     input.addEventListener("input", () => {
@@ -762,20 +798,43 @@ export class ContinuousScrollView extends WorkbenchView {
 
     const groups = new Map<string, FileChange[]>();
     for (const change of changes) {
-      const dir = dirOf(change.path);
+      const dir = dirnameOf(change.path) || "根目录";
       const items = groups.get(dir) ?? [];
       items.push(change);
       groups.set(dir, items);
     }
 
     const dirs = [...groups.keys()].sort((a, b) => a.localeCompare(b, "zh"));
+    const searching = this.query.trim().length > 0;
     for (const dir of dirs) {
       const files = groups.get(dir) ?? [];
-      const folder = list.createDiv({ cls: "wb-cs__dir" });
+      const collapsed = !searching && this.collapsedDirs.has(dir);
+      const folderWrap = list.createDiv({ cls: "wb-cs__dir-wrap" });
+      const folder = folderWrap.createEl("button", {
+        cls: "wb-cs__dir",
+        attr: {
+          type: "button",
+          "aria-expanded": collapsed ? "false" : "true",
+          title: collapsed ? "展开此目录" : "折叠此目录",
+        },
+      });
+      const chev = folder.createSpan({ cls: "wb-cs__dir-chev" });
+      setIcon(chev, collapsed ? "chevron-right" : "chevron-down");
       folder.createSpan({ cls: "wb-cs__dir-name", text: dir, attr: { title: dir } });
       folder.createSpan({ cls: "wb-cs__meta", text: String(files.length) });
+      const filesBox = folderWrap.createDiv({ cls: "wb-cs__dir-files" });
+      if (collapsed) filesBox.setAttr("data-collapsed", "true");
+      folder.addEventListener("click", () => {
+        const nextCollapsed = !this.collapsedDirs.has(dir);
+        if (nextCollapsed) this.collapsedDirs.add(dir);
+        else this.collapsedDirs.delete(dir);
+        folder.setAttr("aria-expanded", nextCollapsed ? "false" : "true");
+        folder.setAttr("title", nextCollapsed ? "展开此目录" : "折叠此目录");
+        filesBox.setAttr("data-collapsed", nextCollapsed ? "true" : "false");
+        setIcon(chev, nextCollapsed ? "chevron-right" : "chevron-down");
+      });
       for (const file of files) {
-        const row = list.createEl("button", {
+        const row = filesBox.createEl("button", {
           cls: "wb-cs__file-row",
           attr: { type: "button", "data-path": file.path, title: file.path },
         });
@@ -790,7 +849,7 @@ export class ContinuousScrollView extends WorkbenchView {
     }
   }
 
-  private locate(change: FileChange): void {
+  private locate(change: FileChange, instant = false): void {
     let card = this.cardByPath.get(change.path);
     const row = this.rowByPath.get(change.path);
     if (!card) {
@@ -807,7 +866,7 @@ export class ContinuousScrollView extends WorkbenchView {
     }
     this.setActiveRow(change.path, true);
     if (this.isMobile()) this.setTreeOpen(false);
-    card?.scrollIntoView({ behavior: "smooth", block: "start" });
+    card?.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
   }
 
   // ── 右文件流 ─────────────────────────────────────────────────
@@ -894,6 +953,19 @@ export class ContinuousScrollView extends WorkbenchView {
   private buildCardMenu(change: FileChange): MoreMenuItem[] {
     const items: MoreMenuItem[] = [
       {
+        label: "打开历史版本",
+        icon: "history",
+        onClick: () => this.openHistory(change),
+      },
+      {
+        label: "复制双链",
+        icon: "link",
+        onClick: () => {
+          const target = change.path.replace(/\.md$/i, "");
+          this.copyText(`[[${target}]]`, "已复制双链");
+        },
+      },
+      {
         label: "复制文件路径",
         icon: "copy",
         onClick: () => this.copyText(change.path, "已复制文件路径"),
@@ -927,6 +999,22 @@ export class ContinuousScrollView extends WorkbenchView {
       });
     }
     return items;
+  }
+
+  private openHistory(change: FileChange): void {
+    const src = this.deps.host.changeSource;
+    const store = (this.deps.host as unknown as { store?: unknown }).store;
+    if (!src || !store) {
+      new Notice("历史版本暂不可用：快照存储还没就绪。");
+      return;
+    }
+    void import("./ports/01/ui/file-history-modal.ts")
+      .then(({ FileHistoryModal }) => {
+        new FileHistoryModal(this.app as never, src, change.path, store as never, change.ref).open();
+      })
+      .catch((error: unknown) => {
+        new Notice(`打开历史版本失败：${error instanceof Error ? error.message : String(error)}`);
+      });
   }
 
   private copyText(text: string, okMessage: string): void {
@@ -1169,9 +1257,13 @@ export class ContinuousScrollView extends WorkbenchView {
     }
 
     const full = this.fullDiff.has(key);
+    const showAllContext = full || this.contextOpen.has(key);
     const limit = full ? Number.POSITIVE_INFINITY : DIFF_LIMIT[this.state.panelMode];
     const diff = body.createDiv({ cls: "wb-cs__diff" });
-    const truncated = this.renderHunks(diff, state.hunks, full, limit);
+    const truncated = this.renderHunks(diff, state.hunks, showAllContext, limit, () => {
+      this.contextOpen.add(key);
+      this.paintContent(change, state);
+    });
 
     if (truncated) {
       const more = body.createEl("button", { cls: "wb-cs__diff-more", attr: { type: "button" } });
@@ -1181,19 +1273,26 @@ export class ContinuousScrollView extends WorkbenchView {
         this.fullDiff.add(key);
         this.paintContent(change, state);
       });
-    } else if (full) {
+    } else if (full || this.contextOpen.has(key)) {
       const less = body.createEl("button", { cls: "wb-cs__diff-more", attr: { type: "button" } });
       setIcon(less, "chevrons-up");
-      less.createSpan({ text: "收起改动" });
+      less.createSpan({ text: full ? "收起改动" : "收起未改动上下文" });
       less.addEventListener("click", () => {
         this.fullDiff.delete(key);
+        this.contextOpen.delete(key);
         this.paintContent(change, state);
       });
     }
   }
 
   /** 画 diff 行；返回 true 表示被 maxLines 截断。 */
-  private renderHunks(root: HTMLElement, hunks: DiffHunk[], expanded: boolean, maxLines: number): boolean {
+  private renderHunks(
+    root: HTMLElement,
+    hunks: DiffHunk[],
+    expanded: boolean,
+    maxLines: number,
+    onExpandContext?: () => void,
+  ): boolean {
     type Piece = { type: "equal"; lines: string[] } | { type: "change"; oldLines: string[]; newLines: string[] };
     const pieces: Piece[] = [];
     for (const hunk of hunks) {
@@ -1224,9 +1323,19 @@ export class ContinuousScrollView extends WorkbenchView {
             if (full()) return true;
           }
           const skipped = lines.length - 4;
-          const collapsed = root.createDiv({ cls: "wb-cs__diff-row" });
-          collapsed.setAttr("data-diff", "skip");
-          collapsed.createSpan({ cls: "wb-cs__diff-skip", text: `⋯ 隐藏 ${skipped} 行未改动 ⋯` });
+          if (onExpandContext) {
+            const expand = root.createEl("button", {
+              cls: "wb-cs__diff-row wb-cs__diff-skip-btn",
+              attr: { type: "button", title: "展开这段未改动的上下文" },
+            });
+            expand.setAttr("data-diff", "skip");
+            expand.createSpan({ cls: "wb-cs__diff-skip", text: `⋯ 隐藏 ${skipped} 行未改动 · 点击展开 ⋯` });
+            expand.addEventListener("click", onExpandContext);
+          } else {
+            const collapsed = root.createDiv({ cls: "wb-cs__diff-row" });
+            collapsed.setAttr("data-diff", "skip");
+            collapsed.createSpan({ cls: "wb-cs__diff-skip", text: `⋯ 隐藏 ${skipped} 行未改动 ⋯` });
+          }
           newNo += skipped;
           oldNo += skipped;
           drawn++;
