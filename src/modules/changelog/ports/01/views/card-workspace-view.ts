@@ -100,6 +100,7 @@ import { attachFolderDrag } from "./card-workspace-drag";
 import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
 import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
 import { renderBatchStrip } from "./card-workspace-batch-strip";
+import { paintNavSummaryBar, renderNavChrome } from "./card-workspace-nav";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -1003,24 +1004,8 @@ export class CardWorkspaceView extends ItemView {
 	private paintNavSummary(): void {
 		const bar = this.navSumEl;
 		if (!bar) return;
-		bar.empty();
 		const root = this.folderAgg().get("");
-		const seg = (label: string, value: string, tip: string, cls?: string) => {
-			const s = bar.createSpan({ cls: "vc-cw-nav-sum-seg" });
-			s.createSpan({ cls: "vc-cw-nav-sum-k", text: label });
-			s.createSpan({ cls: "vc-cw-nav-sum-v" + (cls ? " " + cls : ""), text: value });
-			s.setAttribute("aria-label", tip);
-		};
-		const sep = () => bar.createSpan({ cls: "vc-cw-nav-sum-sep", text: "·" });
-		seg("总字数", fmtCount(root?.words ?? 0), "全库 Markdown 总字数");
-		sep();
-		seg("文件", String(root?.files ?? 0), "全库 Markdown 文件数");
-		const n = this.monthNet;
-		if (n !== null) {
-			sep();
-			const text = n === 0 ? "0" : `${n > 0 ? "+" : "-"}${fmtCount(Math.abs(n))}`;
-			seg("本月", text, "本月至今净增字数（新增 − 删除）", n > 0 ? "is-up" : n < 0 ? "is-down" : undefined);
-		}
+		paintNavSummaryBar(bar, root?.words ?? 0, root?.files ?? 0, this.monthNet);
 	}
 
 	/** 取本月至今净增字数（新增−删除）。走 changeSource；60s 内不重复取，取到后只重画统计栏。 */
@@ -1054,63 +1039,17 @@ export class CardWorkspaceView extends ItemView {
 		const nav = root.createDiv({ cls: "vc-cw-nav" });
 		// 移动端导航是覆盖层：is-detail（看卡片流）时整层隐藏，由 CSS 控制，不在这里 addClass
 
-		const head = nav.createDiv({ cls: "vc-cw-nav-head" });
-		head.createSpan({ cls: "vc-cw-nav-title", text: "卡片工作台" });
-		// 全局展开 / 折叠（参考插件有整套；我们只保留这两个最常用的，放标题行右侧）
-		const headAct = head.createSpan({ cls: "vc-cw-nav-headact" });
-		const mkHeadBtn = (icon: string, tip: string, run: (ev: MouseEvent) => void): void => {
-			const b = headAct.createSpan({ cls: "vc-cw-nav-headbtn" });
-			setIcon(b, icon);
-			b.setAttribute("aria-label", tip);
-			b.title = tip;
-			b.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				run(ev);
-			});
-		};
-		// 新建入口（2026-11-05）：原来只藏在"文件夹行右键"，用户找不到 → 提到标题行
-		mkHeadBtn("file-plus", "新建笔记 / 编号笔记（落在当前文件夹范围）", (ev) =>
-			this.openCreateMenu(ev),
-		);
-		mkHeadBtn("chevrons-up-down", "展开全部分区与文件夹", () => this.expandAll());
-		mkHeadBtn("chevrons-down-up", "折叠全部分区与文件夹", () => this.collapseAll());
-		// 选中后想确认"选的东西在哪"：一键展开所在区域并滚过去
-		mkHeadBtn("target", "定位到已选区域", () => this.revealSelection(true));
-		// 移动端：关闭覆盖层回到卡片流（等价于工具栏「← 导航」的往返）；
-		// 桌面：单面板模式开关（只显示卡片区）。
-		mkHeadBtn(
-			"panel-left-close",
-			mobile || this.isNarrow() ? "返回卡片流" : "只显示卡片区",
-			mobile ? () => this.closeMobileNav() : () => this.toggleNavPane(),
-		);
-
-		// 第 4 期：导航筛选框（按名称过滤文件夹/标签树）
-		const filterWrap = nav.createDiv({ cls: "vc-cw-nav-filter" });
-		const finput = filterWrap.createEl("input", {
-			cls: "vc-cw-nav-filter-input",
-			type: "text",
-			placeholder: "搜索文件 / 筛选文件夹·标签…",
-			attr: { "aria-label": "搜索文件或筛选文件夹、标签" },
-		});
-		finput.value = this.navFilterDraft ?? this.navFilter;
-		finput.addEventListener("input", () =>
-			this.onNavFilter(finput.value, finput.selectionStart ?? finput.value.length),
-		);
-		finput.addEventListener("keydown", (ev) => {
-			if (ev.key !== "Escape") return;
-			if (finput.value) {
-				ev.preventDefault();
-				ev.stopPropagation();
-				finput.value = "";
-				this.onNavFilter("", 0);
-			} else if (mobile) {
-				ev.preventDefault();
-				ev.stopPropagation();
-				this.closeMobileNav();
-			} else {
-				finput.blur();
-			}
-		});
+		renderNavChrome({
+			isNarrow: () => this.isNarrow(),
+			openCreateMenu: (ev) => this.openCreateMenu(ev),
+			expandAll: () => this.expandAll(),
+			collapseAll: () => this.collapseAll(),
+			revealSelection: (force) => this.revealSelection(force),
+			closeMobileNav: () => this.closeMobileNav(),
+			toggleNavPane: () => this.toggleNavPane(),
+			navFilterValue: () => this.navFilterDraft ?? this.navFilter,
+			onNavFilter: (value, caret) => this.onNavFilter(value, caret),
+		}, nav, mobile);
 		// 导航区 = 搜文件（按名称找笔记）；正文搜索归卡片区，两者分工不重叠
 		this.renderNavFileHits(nav);
 
