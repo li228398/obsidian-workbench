@@ -97,6 +97,7 @@ import { injectCardWorkspaceSkin, buildMountainSvg } from "./card-skin";
 import { syncTrueWords } from "../../../../../core/util/word-count.ts";
 import { BATCH, GROUP_ITEMS, SORT_ITEMS, USAGE_ITEMS, USAGE_LABEL, buildRenderList, cacheToRecord, extractExcerpt, firstHitPos, scoreOf, timeLabel, toLinkCardItem, type FolderAgg, type RenderEntry, type SelSource } from "./card-workspace-helpers";
 import { attachFolderDrag } from "./card-workspace-drag";
+import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -259,22 +260,12 @@ export class CardWorkspaceView extends ItemView {
 
 	/** 取当前范围作为「已选来源」的记录（文件夹/标签只上溯一级）。 */
 	private currentSelSource(): SelSource {
-		const kind = this.source.kind;
-		const value = this.source.value ?? "";
-		if (kind === "folder") {
-			return { kind, value, top: value ? value.split("/")[0] : "库根" };
-		}
-		if (kind === "tag") {
-			return { kind, value, top: value ? value.split("/")[0] : "无标签" };
-		}
-		return { kind, value, top: this.scopeLabel() };
+		return selSourceOf(this.source, this.scopeLabel());
 	}
 
 	/** 已选条目的来源展示名（只上溯一级；无记录退回父文件夹一级）。 */
 	private selSourceTop(it: CardItem): string {
-		const rec = this.selectedFrom.get(it.path);
-		if (rec) return rec.top;
-		return it.folder ? it.folder.split("/")[0] : "库根";
+		return selSourceTopOf(this.selectedFrom, it);
 	}
 
 	/**
@@ -282,15 +273,7 @@ export class CardWorkspaceView extends ItemView {
 	 * 已选不只是能看清单——还要能在来源树上看出"这些是哪几棵树上摘的"（用户 2026-10-14）。
 	 */
 	private selTreeCounts(kind: "folder" | "tag"): Map<string, number> {
-		const m = new Map<string, number>();
-		if (this.selected.size === 0) return m;
-		for (const [path, s] of this.selectedFrom) {
-			if (s.kind !== kind || !s.value) continue;
-			// 兜底：selectedFrom 可能与 selected 漂移（历史数据 / 漏删），以 selected 为准
-			if (!this.selected.has(path)) continue;
-			m.set(s.value, (m.get(s.value) ?? 0) + 1);
-		}
-		return m;
+		return selTreeCountsOf(this.selected, this.selectedFrom, kind);
 	}
 	private onlySelected = false;
 	private selectAnchor: string | null = null;
@@ -4196,25 +4179,17 @@ export class CardWorkspaceView extends ItemView {
 	 * 来源徽标 / 分组 / 来源树 ✓N 全部失真）。**今后只准走这两个方法**。
 	 */
 	private addSelected(path: string): void {
-		if (this.selected.has(path)) return;
-		this.selected.add(path);
-		// 记下「在哪选的」：已选清单按来源分组、来源树挂 ✓N、卡片徽标都用它
-		this.selectedFrom.set(path, this.currentSelSource());
+		addSelection(this.selected, this.selectedFrom, path, this.currentSelSource());
 	}
 
 	/** 取消选中原语：两个 Map 一起删，避免幽灵计数。 */
 	private removeSelected(paths: Iterable<string>): void {
-		for (const p of paths) {
-			this.selected.delete(p);
-			this.selectedFrom.delete(p);
-		}
+		removeSelection(this.selected, this.selectedFrom, paths);
 	}
 
 	/** 剪掉已不存在的路径（批量移动/删除/重构后调用，防止计数虚高）。 */
 	private pruneSelected(): void {
-		for (const p of [...this.selected]) {
-			if (!this.app.vault.getAbstractFileByPath(p)) this.removeSelected([p]);
-		}
+		pruneSelection(this.selected, this.selectedFrom, (p) => !!this.app.vault.getAbstractFileByPath(p));
 	}
 
 	private toggleSelect(path: string): void {
@@ -4245,14 +4220,11 @@ export class CardWorkspaceView extends ItemView {
 
 	/** Shift 连选：把锚点到目标之间（按当前可见顺序）全部选中。 */
 	private selectRange(from: string, to: string): void {
-		const a = this.visibleOrder.indexOf(from);
-		const b = this.visibleOrder.indexOf(to);
-		if (a < 0 || b < 0) {
+		if (this.visibleOrder.indexOf(from) < 0 || this.visibleOrder.indexOf(to) < 0) {
 			this.toggleSelect(to);
 			return;
 		}
-		const [lo, hi] = a <= b ? [a, b] : [b, a];
-		for (let i = lo; i <= hi; i++) this.addSelected(this.visibleOrder[i]);
+		for (const p of rangeSelection(this.visibleOrder, from, to)) this.addSelected(p);
 		this.render();
 		this.scheduleRevealSelection();
 	}
