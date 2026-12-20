@@ -1712,6 +1712,17 @@ export default class SearchConsoleView extends ItemView {
       }
       if (this.readFailures > 0) parts.push(`${this.readFailures} 篇读取失败`);
       meta.textContent = parts.join(" · ");
+      if (this.results.length > 0) {
+        const exportBtn = el.createEl("button", {
+          cls: "wb-sc__link-btn",
+          attr: { type: "button", "aria-label": "复制全部命中结果清单", title: "复制 Markdown 结果清单（当前全部命中）" },
+        });
+        exportBtn.textContent = `复制结果清单（${this.results.length}）`;
+        exportBtn.addEventListener("click", () => {
+          const lines = this.results.map((hit) => `- [${hit.doc.basename}](${hit.doc.path})`);
+          void this.copyResultText(lines.join("\n"), `已复制 ${lines.length} 条命中结果`);
+        });
+      }
     }
     if (raw && !parsed.empty && parsed.terms.length > 1) {
       const chips = el.createDiv({ cls: "wb-sc__summary-chips" });
@@ -1926,6 +1937,35 @@ export default class SearchConsoleView extends ItemView {
     return null;
   }
 
+  /** 统一复制行为：优先异步剪贴板，失败回退 textarea；成功/失败都明确提示，不假装已复制。 */
+  private async copyResultText(text: string, okMsg: string): Promise<void> {
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "true");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand("copy");
+        ta.remove();
+      } catch {
+        copied = false;
+      }
+    }
+    new Notice(copied ? okMsg : "复制失败：请检查剪贴板权限后重试");
+  }
+
   private buildHitCard(hit: RankedSearchHit, parent: HTMLElement): HTMLElement {
     const doc = hit.doc;
     const card = parent.createDiv({ cls: "wb-sc__hit", attr: { role: "listitem" } });
@@ -1950,6 +1990,18 @@ export default class SearchConsoleView extends ItemView {
     const firstLine = this.hitFirstLine(hit);
     titleBtn.addEventListener("click", () => this.openHit(hit, firstLine));
     titleWrap.createDiv({ cls: "wb-sc__hit-path", text: doc.path });
+
+    const copyBtn = head.createEl("button", {
+      cls: "wb-sc__open-btn",
+      attr: { type: "button", "aria-label": `复制引用 ${doc.basename}`, title: "复制为双链引用" },
+    });
+    const copyIco = copyBtn.createSpan({ cls: "wb-sc__btn-ico" });
+    setIcon(copyIco, "copy");
+    copyBtn.createSpan({ text: "复制" });
+    copyBtn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      void this.copyResultText(`[[${doc.path.replace(/\.md$/i, "")}]]`, `已复制引用：${doc.basename}`);
+    });
 
     const openBtn = head.createEl("button", {
       cls: "wb-sc__open-btn",
