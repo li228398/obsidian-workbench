@@ -96,6 +96,7 @@ import type { FileChange } from "../models";
 import { injectCardWorkspaceSkin, buildMountainSvg } from "./card-skin";
 import { syncTrueWords } from "../../../../../core/util/word-count.ts";
 import { BATCH, GROUP_ITEMS, SORT_ITEMS, USAGE_ITEMS, USAGE_LABEL, buildRenderList, cacheToRecord, extractExcerpt, firstHitPos, scoreOf, timeLabel, toLinkCardItem, type FolderAgg, type RenderEntry, type SelSource } from "./card-workspace-helpers";
+import { attachFolderDrag } from "./card-workspace-drag";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -1604,33 +1605,11 @@ export class CardWorkspaceView extends ItemView {
 
 	/** 第 4 期：文件夹行拖拽移动（HTML5 drag；自身/子孙落点非法时不高亮、不接收）。 */
 	private attachFolderDrag(row: HTMLElement, folder: string): void {
-		row.setAttr("draggable", "true");
-		row.addEventListener("dragstart", (ev) => {
-			ev.stopPropagation();
-			this.dragFolder = folder;
-			row.addClass("is-dragging");
-			ev.dataTransfer?.setData("text/plain", folder);
-			if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
-		});
-		row.addEventListener("dragend", () => {
-			this.dragFolder = null;
-			row.removeClass("is-dragging");
-		});
-		row.addEventListener("dragover", (ev) => {
-			if (!this.dragFolder || this.dragFolder === folder || folder.startsWith(this.dragFolder + "/")) return;
-			ev.preventDefault();
-			row.addClass("is-drop-target");
-		});
-		row.addEventListener("dragleave", () => row.removeClass("is-drop-target"));
-		row.addEventListener("drop", (ev) => {
-			ev.preventDefault();
-			ev.stopPropagation();
-			row.removeClass("is-drop-target");
-			const src = this.dragFolder;
-			this.dragFolder = null;
-			if (!src || src === folder || folder.startsWith(src + "/")) return;
-			void this.moveFolderTo(src, folder);
-		});
+		attachFolderDrag({
+			getDragFolder: () => this.dragFolder,
+			setDragFolder: (v) => { this.dragFolder = v; },
+			moveFolderTo: (src, target) => this.moveFolderTo(src, target),
+		}, row, folder);
 	}
 
 	/** 把 src 文件夹移入 target 下（库根 target="" 时移到根）。 */
