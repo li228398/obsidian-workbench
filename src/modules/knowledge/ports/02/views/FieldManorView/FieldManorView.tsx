@@ -1631,35 +1631,26 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           applyModalLanguage(this);
           const { contentEl } = this
           contentEl.empty()
-          contentEl.style.padding = '18px 22px'
-          const h = contentEl.createEl('div', { text: '拼接前提示' })
-          h.style.cssText = 'font-size:15px;font-weight:700;margin-bottom:10px;color:var(--text-normal)'
-          const sub = contentEl.createEl('div', { text: '检测到以下可能重复的情况，是否继续？' })
-          sub.style.cssText = 'font-size:12px;color:var(--text-muted);margin-bottom:8px'
+          contentEl.classList.add('fm-merge-modal-content')
+          const h = contentEl.createEl('div', { text: '拼接前提示', cls: 'fm-merge-title' })
+          const sub = contentEl.createEl('div', { text: '检测到以下可能重复的情况，是否继续？', cls: 'fm-merge-sub' })
           if (alreadyUsed.length > 0) {
-            const t = contentEl.createEl('div', { text: '· 已拼过的块（' + alreadyUsed.length + '）：' })
-            t.style.cssText = 'margin:8px 0 4px;font-weight:600;color:var(--text-normal)'
-            const list = contentEl.createEl('div')
-            list.style.cssText = 'font-size:12px;color:var(--text-muted);max-height:110px;overflow:auto;white-space:pre-wrap'
+            const t = contentEl.createEl('div', { text: '· 已拼过的块（' + alreadyUsed.length + '）：', cls: 'fm-merge-group-title' })
+            const list = contentEl.createEl('div', { cls: 'fm-merge-list fm-merge-list--scroll' })
             list.textContent = alreadyUsed.map((b) => '  ' + (b.title || b.id)).join('\n')
           }
           if (groups.length > 0) {
-            const t = contentEl.createEl('div', { text: '· 内容近似重复的块（' + groups.length + ' 组）：' })
-            t.style.cssText = 'margin:8px 0 4px;font-weight:600;color:var(--text-normal)'
-            const list = contentEl.createEl('div')
-            list.style.cssText = 'font-size:12px;color:var(--text-muted);white-space:pre-wrap'
+            const t = contentEl.createEl('div', { text: '· 内容近似重复的块（' + groups.length + ' 组）：', cls: 'fm-merge-group-title' })
+            const list = contentEl.createEl('div', { cls: 'fm-merge-list' })
             list.textContent = groups.map((g) => '  ' + g.members.map((m) => m.title || m.id).join('  ↔  ')).join('\n')
           }
           if (dupProduct) {
-            const t = contentEl.createEl('div', { text: '· 与已有产物高度重合（约 ' + Math.round(dupProduct.jaccard * 100) + '%）：《' + dupProduct.title + '》—— 可能产生重复产物' })
-            t.style.cssText = 'margin:8px 0 4px;font-weight:600;color:var(--text-error)'
+            const t = contentEl.createEl('div', { text: '· 与已有产物高度重合（约 ' + Math.round(dupProduct.jaccard * 100) + '%）：《' + dupProduct.title + '》—— 可能产生重复产物', cls: 'fm-merge-group-title fm-merge-group-title--warn' })
           }
-          const bar = contentEl.createDiv()
-          bar.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:16px'
+          const bar = contentEl.createDiv({ cls: 'fm-merge-bar' })
           const cancel = bar.createEl('button', { text: '取消' })
           cancel.addEventListener('click', () => { this.close(); resolve(false) })
-          const ok = bar.createEl('button', { text: '仍然拼接' })
-          ok.style.cssText = 'background:var(--interactive-accent);color:var(--text-on-accent)'
+          const ok = bar.createEl('button', { text: '仍然拼接', cls: 'fm-merge-ok' })
           ok.addEventListener('click', () => { this.close(); resolve(true) })
         }
         onClose() { this.contentEl.empty() }
@@ -1675,11 +1666,9 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         applyModalLanguage(this);
         const { contentEl } = this
         contentEl.empty()
-        contentEl.style.padding = '18px 22px'
-        const h = contentEl.createEl('div', { text: title || '（无标题）' })
-        h.style.cssText = 'font-size:15px;font-weight:700;margin-bottom:10px;color:var(--text-normal);white-space:pre-wrap;word-break:break-word'
-        const p = contentEl.createEl('div', { text: body })
-        p.style.cssText = 'font-size:13px;line-height:1.7;color:var(--text-normal);white-space:pre-wrap;word-break:break-word;max-height:70vh;overflow:auto'
+        contentEl.classList.add('fm-merge-modal-content')
+        const h = contentEl.createEl('div', { text: title || '（无标题）', cls: 'fm-fulltext-title' })
+        const p = contentEl.createEl('div', { text: body, cls: 'fm-fulltext-body' })
       }
       onClose() { this.contentEl.empty() }
     })(app)

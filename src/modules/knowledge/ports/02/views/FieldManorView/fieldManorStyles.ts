@@ -1068,6 +1068,17 @@ export const FIELD_MANOR_CSS = `
 /* 根容器与 hero 从内联迁回 CSS（F-17 批二） */
 .field-manor-view-container{height:100%;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:16px}
 .field-manor-view-container .fm-hero{border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:12px}
+/* 大河模态：拼接前提示 / 全文查看（挂在 body 的 Modal，因此不裹视图前缀） */
+.fm-merge-modal-content{padding:18px 22px}
+.fm-merge-title,.fm-fulltext-title{font-size:15px;font-weight:700;margin-bottom:10px;color:var(--text-normal);white-space:pre-wrap;word-break:break-word}
+.fm-merge-sub{font-size:12px;color:var(--text-muted);margin-bottom:8px}
+.fm-merge-group-title{margin:8px 0 4px;font-weight:600;color:var(--text-normal)}
+.fm-merge-group-title--warn{color:var(--text-error)}
+.fm-merge-list{font-size:12px;color:var(--text-muted);white-space:pre-wrap}
+.fm-merge-list--scroll{max-height:110px;overflow:auto}
+.fm-merge-bar{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.fm-merge-ok{background:var(--interactive-accent);color:var(--text-on-accent)}
+.fm-fulltext-body{font-size:13px;line-height:1.7;color:var(--text-normal);white-space:pre-wrap;word-break:break-word;max-height:70vh;overflow:auto}
 
 /* ==== 分区水印：线性图标 mask（替代原 emoji 字形） ==== */
 /* 水印改用线性图标（CSS mask），不再用 emoji 字形：
