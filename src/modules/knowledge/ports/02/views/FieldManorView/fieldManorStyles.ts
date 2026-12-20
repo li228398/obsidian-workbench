@@ -838,7 +838,7 @@ export const FIELD_MANOR_CSS = `
   .field-manor-view-container .fm-map-title svg,
   .field-manor-view-container .fm-stat-label svg{flex:none;opacity:.9}
   /* 当前河段：淡底 + 焦赭字，和 02 其它页签一致；原来只有下划线 */
-  .field-manor-view-container .fm-flowbar-stop.is-current{background:rgba(201,120,60,.14);color:var(--hb-sienna,#8C4F28);font-weight:700}
+  .field-manor-view-container .fm-flowbar-stop.is-current{background:color-mix(in srgb,var(--interactive-accent) 16%,transparent);color:var(--text-normal);font-weight:700}
   /* ===== P2-t 素材池卡片 · 窄屏不折行（2026-12-06） =====
      卡顶真实结构是「状态徽片 + 留下/取消留下 (+ 已留下筛选下多一个去复筛)」，最多两个按钮。
      320px 下宽度约 66+80+78，本来能挤进一行；危险来自徽片文案变长（「已留下 128 天」）
@@ -912,7 +912,9 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-group-head:focus-visible,
 .field-manor-view-container .fm-pmenu-item:focus-visible,
 .field-manor-view-container .fm-stage:focus-visible,
-.field-manor-view-container .fm-stall:focus-visible{
+.field-manor-view-container .fm-stall:focus-visible,
+.field-manor-view-container .fm-flowbar-stop:focus-visible,
+.field-manor-view-container .fm-map-node:focus-visible{
   outline:2px solid color-mix(in srgb,var(--interactive-accent) 65%,transparent);
   outline-offset:2px;
 }

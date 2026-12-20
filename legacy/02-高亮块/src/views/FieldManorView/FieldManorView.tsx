@@ -3129,6 +3129,20 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     </>
   )
 
+  const onFlowbarKeyDown = (ev: React.KeyboardEvent<HTMLElement>) => {
+    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft' && ev.key !== 'Home' && ev.key !== 'End') return
+    const stops = Array.from(ev.currentTarget.querySelectorAll<HTMLButtonElement>('.fm-flowbar-stop'))
+    if (stops.length === 0) return
+    const cur = Math.max(0, stops.indexOf(document.activeElement as HTMLButtonElement))
+    const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? stops.length - 1
+      : ev.key === 'ArrowRight' ? (cur + 1) % stops.length : (cur - 1 + stops.length) % stops.length
+    ev.preventDefault()
+    stops[next].click()
+    window.requestAnimationFrame(() => {
+      document.querySelectorAll<HTMLButtonElement>('.field-manor-view-container .fm-flowbar-stop')[next]?.focus()
+    })
+  }
+
   return (
     <CardLifecycleCtx.Provider value={lifecycleSets}>
     <BlockPreviewCtx.Provider value={previewCtxValue}>
@@ -3139,7 +3153,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           数字仍取 waterLevel.counts（与首页六格、自检同源）。 */}
       <div className="fm-gauge-body">
       {/* P2-2 全局河段位置条：五站定位 + 当前站高亮；farm 一页含「闸/田」两段，故两段同时高亮 */}
-      <nav className="fm-flowbar" aria-label="流程位置">
+      <nav className="fm-flowbar" aria-label="流程位置" onKeyDown={onFlowbarKeyDown}>
         {([
           { key: 'river', icon: 'waves', label: '河', tab: 'home', hint: '全库高亮块的入口' },
           { key: 'gate', icon: 'door-open', label: '闸', tab: 'farm', hint: '初筛：留下还是放走' },
