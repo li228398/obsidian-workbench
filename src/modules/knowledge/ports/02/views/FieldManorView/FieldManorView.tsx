@@ -55,7 +55,7 @@ import { FieldPanel } from '../../components/field-manor/panels/field'
 import { FisheryPanel } from '../../components/field-manor/panels/fishery'
 import { BarnPanel } from '../../components/field-manor/panels/barn'
 import { PasturePanel } from '../../components/field-manor/panels/pasture'
-import { SynthesisPreviewModalContent, ORACLE_PROMPTS, SOCRATIC_TEMPLATES, useNowTick, captureBlock, undoCapture, score, computeRecommendations, scanBacklinks, parseOutlinks, buildSynthesisContent, resolveBlockHeading, writeSynthesisFile, computeMoodStreak, appendFlashNote, appendEssayToMemoria, appendEssayToMemoriaCustom, ManorStats, AchievementDef, ACHIEVEMENTS, wrap, card, hero, h2, btn, disabledBtn, ManorCard, MoodLineChart, SectionBody, todayStr, pathBasename, CardLifecycleCtx, CardLifecycleSets, BlockPreviewCtx } from '../../components/field-manor/panelsShared'
+import { SynthesisPreviewModalContent, ORACLE_PROMPTS, SOCRATIC_TEMPLATES, useNowTick, captureBlock, undoCapture, score, computeRecommendations, scanBacklinks, parseOutlinks, buildSynthesisContent, resolveBlockHeading, writeSynthesisFile, computeMoodStreak, appendFlashNote, appendEssayToMemoria, appendEssayToMemoriaCustom, ManorStats, AchievementDef, ACHIEVEMENTS, card, h2, disabledBtn, ManorCard, MoodLineChart, SectionBody, todayStr, pathBasename, CardLifecycleCtx, CardLifecycleSets, BlockPreviewCtx } from '../../components/field-manor/panelsShared'
 import { deriveWaterLevel, flagsOf, formatWaterLevelIssue } from '../../components/field-manor/stateModel'
 import { deriveWaterState, waterAdvice, waterLabel } from '../../components/field-manor/flow'
 import { answersOf, checkBind, effectiveSolveState } from '../../components/field-manor/questions'
@@ -781,13 +781,13 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     const accent = ripe ? 'rgba(245,158,11,.55)' : (why === 'picked' ? 'rgba(201,120,60,.55)' : 'rgba(16,185,129,.5)')
     const statusLabel = ripe ? '已留下 ' + elapsedDays(ripeAtMap.get(b.id) ?? 0, nowTick) + ' 天' : (why === 'picked' ? '手挑' : '新来的')
     return (
-      <div key={b.id} ref={(el) => { cardRefs.current[idx] = el }} style={{ outline: kbMode && kbIndex === idx ? '2px solid var(--interactive-accent)' : 'none', borderRadius: '10px', transition: 'outline .1s' }}>
+      <div key={b.id} ref={(el) => { cardRefs.current[idx] = el }} className="fm-kb-item" data-kb-active={kbMode && kbIndex === idx ? 'true' : 'false'}>
         <ManorCard b={b} collapsible={longCollapse} accent={accent} onNavigate={onNavigate}
           sources={ripe ? ['fieldKeep'] : (why === 'picked' ? ['picked'] : [])}
-          top={<div className="fm-card-top"><span className={'fm-card-pill' + (ripe ? ' ripe' : (why === 'picked' ? ' picked' : ' fresh'))}><span className="fm-card-pill-t">{statusLabel}</span></span><div className="fm-card-top-actions"><button className="fm-btn" style={btn} onClick={() => toggleRipe(b.id)} disabled={busy}>{ripe ? <><UiIcon name="undo-2" size={12} /> 取消留下</> : <><UiIcon name="clipboard-list" size={12} /> 留下</>}</button>{(fieldFilter === 'ripe') && <button className="fm-btn primary" style={btn} onClick={() => enterPasture(b.id)} disabled={busy}><UiIcon name="inbox" size={12} /> 去复筛</button>}</div></div>}
+          top={<div className="fm-card-top"><span className={'fm-card-pill' + (ripe ? ' ripe' : (why === 'picked' ? ' picked' : ' fresh'))}><span className="fm-card-pill-t">{statusLabel}</span></span><div className="fm-card-top-actions"><button className="fm-btn"  onClick={() => toggleRipe(b.id)} disabled={busy}>{ripe ? <><UiIcon name="undo-2" size={12} /> 取消留下</> : <><UiIcon name="clipboard-list" size={12} /> 留下</>}</button>{(fieldFilter === 'ripe') && <button className="fm-btn primary"  onClick={() => enterPasture(b.id)} disabled={busy}><UiIcon name="inbox" size={12} /> 去复筛</button>}</div></div>}
           actions={<>{onEdit
-            ? <button className="fm-btn ghost" style={btn} onClick={() => onEdit(b)} title="就地改正文 / 标签 / 评分（不换 id、不跳位）"><UiIcon name="pencil" size={12} /> 编辑</button>
-            : <button className="fm-btn ghost" style={btn} onClick={() => onNavigate(b.filePath, b.lineNumber, b.id)} title="此入口没提供编辑对话框：去原文改">去原文改</button>}<button className="fm-btn ghost" style={btn} onClick={() => archiveBlock(b.id)} disabled={busy}>收进旧料</button><button className="fm-btn danger" style={btn} onClick={() => discardBlock(b.id)} disabled={busy}>放走</button></>} />
+            ? <button className="fm-btn ghost"  onClick={() => onEdit(b)} title="就地改正文 / 标签 / 评分（不换 id、不跳位）"><UiIcon name="pencil" size={12} /> 编辑</button>
+            : <button className="fm-btn ghost"  onClick={() => onNavigate(b.filePath, b.lineNumber, b.id)} title="此入口没提供编辑对话框：去原文改">去原文改</button>}<button className="fm-btn ghost"  onClick={() => archiveBlock(b.id)} disabled={busy}>收进旧料</button><button className="fm-btn danger"  onClick={() => discardBlock(b.id)} disabled={busy}>放走</button></>} />
       </div>
     )
   }
@@ -1270,7 +1270,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     const close = () => setPastureMenu(null)
     return (
       <>
-        <button className="fm-btn ghost" style={{ ...btn, padding: '2px 8px' }} onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPastureMenuRect(r); setPastureMenu(open ? null : b.id) }}><UiIcon name="menu" size={14} /></button>
+        <button className="fm-btn ghost fm-pmenu-trigger" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPastureMenuRect(r); setPastureMenu(open ? null : b.id) }}><UiIcon name="menu" size={14} /></button>
         {open && pastureMenuRect && createPortal(
           <div style={{ position: 'fixed', zIndex: 9999 }}>
             <div style={{ position: 'fixed', inset: 0, zIndex: 9998 }} onClick={close} />
@@ -3090,27 +3090,26 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
    */
   const renderQaCandidates = (limit: number) => (
     <>
-      <div style={{ display: 'flex', gap: '6px', marginTop: '10px', marginBottom: '8px' }}>
+      <div className="fm-qa-create-row">
         <input
           className="fm-input"
           value={qaDraft}
           onChange={(e) => setQaDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) void qaCreateQuestion() }}
           placeholder="直接写一个问题…"
-          style={{ flex: 1, minWidth: 0 }}
         />
         <button className="fm-btn primary" disabled={busy || !qaDraft.trim()} onClick={() => void qaCreateQuestion()}>＋ 写成问题</button>
       </div>
-      <div style={{ fontSize: '11px', opacity: 0.6, marginBottom: '4px' }}>
+      <div className="fm-qa-hint">
         或从良田挑一块标成问题（点一下就行）
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+      <div className="fm-qa-cand-list">
         {pastureBlocks.slice(0, limit).map((x) => (
           <button
             key={x.id}
             onClick={() => { void qaMarkQuestion(x.id); setQaPickOpen(false) }}
             title={x.content?.slice(0, 120) || ''}
-            style={{ textAlign: 'left', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', border: '1px dashed var(--background-modifier-border)', background: 'transparent', color: 'var(--text-normal)', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            className="fm-qa-cand-btn"
           >
             <UiIcon name="help-circle" size={12} /> {(x.title || x.content || '未命名').slice(0, 50)}
           </button>
@@ -3118,13 +3117,12 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       </div>
       {pastureBlocks.length > limit && (
         <button
-          className="fm-chip"
-          style={{ marginTop: '6px' }}
+          className="fm-chip fm-qa-more"
           onClick={() => goTab('farm')}
         >良田里还有 {pastureBlocks.length - limit} 块 · 去良田挑 <UiIcon name="chevron-right" size={12} /></button>
       )}
       {pastureBlocks.length === 0 && (
-        <div style={{ fontSize: '11px', opacity: 0.6 }}>良田是空的 —— 先把想弄明白的内容摘成高亮块，再回来标成问题。</div>
+        <div className="fm-qa-empty">良田是空的 —— 先把想弄明白的内容摘成高亮块，再回来标成问题。</div>
       )}
     </>
   )
@@ -3146,8 +3144,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   return (
     <CardLifecycleCtx.Provider value={lifecycleSets}>
     <BlockPreviewCtx.Provider value={previewCtxValue}>
-    <div style={wrap} className="field-manor-view-container" data-tab={activeTab} data-density={cardDensity}>
-      {pastureMenu && <div style={{ position: 'fixed', inset: 0, zIndex: 25 }} onClick={() => setPastureMenu(null)} />}
+    <div  className="field-manor-view-container" data-tab={activeTab} data-density={cardDensity}>
+      {pastureMenu && <div className="fm-backdrop" onClick={() => setPastureMenu(null)} />}
       {/* 2026-11-21：原来的左侧 72px「七态水位」竖尺已下线（用户：那列竖着的胶囊去掉）。
           七态数字没有丢，改成首页一张「块都在哪一步」的流程卡片（见下方 fm-map），
           数字仍取 waterLevel.counts（与首页六格、自检同源）。 */}
@@ -3267,21 +3265,21 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         })}
       </div>
       {activeTab === 'home' && (<>
-      <div style={hero} className="fm-hero">
+      <div  className="fm-hero">
         <div><UiIcon name="wheat" size={26} /></div>
         <div>
-          <div style={{ fontSize: '16px', fontWeight: 700 }}>大河田野 · 河口</div>
-          <div style={{ fontSize: '12px', opacity: 0.7 }}>{hideAdvanced ? '六处：筛选 · 工坊 · 集市 · 问题台 · 冷区' : '六处：筛选 · 工坊 · 集市 · 问题台 · 冷区（偶遇 / 旧料）'}</div>
-          <div style={{ fontSize: '11px', opacity: 0.55, marginTop: '2px' }}><UiIcon name="package" size={11} /> {stats.total} 块 · <UiIcon name="leaf" size={11} /> {stats.themes} 主题 · <UiIcon name="flask" size={11} /> {stats.assets} 资产{!hideAdvanced && <> · <UiIcon name="dices" size={11} /> 偶遇已启用</>} · {hideAdvanced
+          <div className="fm-hero-title">大河田野 · 河口</div>
+          <div className="fm-hero-sub">{hideAdvanced ? '六处：筛选 · 工坊 · 集市 · 问题台 · 冷区' : '六处：筛选 · 工坊 · 集市 · 问题台 · 冷区（偶遇 / 旧料）'}</div>
+          <div className="fm-hero-meta"><UiIcon name="package" size={11} /> {stats.total} 块 · <UiIcon name="leaf" size={11} /> {stats.themes} 主题 · <UiIcon name="flask" size={11} /> {stats.assets} 资产{!hideAdvanced && <> · <UiIcon name="dices" size={11} /> 偶遇已启用</>} · {hideAdvanced
             ? <>待处理 {dueCount}</>
-            : <span style={{cursor:'pointer',color:'var(--interactive-accent)',textDecoration:'underline'}} onClick={() => goTab('barn')} title="查看旧料（长期不动 / 已归档 / 已放走）">待处理 {dueCount}</span>}
+            : <span className="fm-text-link" onClick={() => goTab('barn')} title="查看旧料（长期不动 / 已归档 / 已放走）">待处理 {dueCount}</span>}
             {' · '}
             {/* T6.1 水情 pill：悬停给判定理由与建议，不点也不影响使用 */}
-            <span title={`${waterInfo.reason}｜${waterAdvice(waterInfo.state)}${waterInfo.cooled ? '（冷却中，暂不切换）' : ''}`} style={{ cursor: 'help', color: 'var(--interactive-accent)' }}>
+            <span title={`${waterInfo.reason}｜${waterAdvice(waterInfo.state)}${waterInfo.cooled ? '（冷却中，暂不切换）' : ''}`} className="fm-water-pill">
               <UiIcon name="waves" size={12} /> {waterLabel(waterInfo.state)}{waterInfo.cooled ? '（冷却）' : ''}
             </span></div>
           {!waterLevel.ok && (
-            <div style={{ fontSize: '11px', color: 'var(--text-error)', marginTop: '2px' }} title={waterLevel.issues.join('；')}>
+            <div className="fm-hero-warn" title={waterLevel.issues.join('；')}>
               <UiIcon name="alert-triangle" size={11} /> 数据待校准：七态求和 {waterLevel.counted} ≠ 活跃 {waterLevel.uniqueTotal}
             </div>
           )}
@@ -3290,7 +3288,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
 
       {/* 零数据引导：还没有任何高亮块时，直接告诉用户第一步做什么 */}
       {stats.total === 0 && (
-        <div className="fm-insight" style={{ marginTop: '10px' }}>
+        <div className="fm-insight fm-mt-10">
           <span className="fm-insight-ico"><UiIcon name="rocket" size={15} /></span>
           <span className="fm-insight-txt">还没有高亮块。在任意文档里选中一段文字创建高亮块，它就会进入「筛选」的收件箱 —— 先归类、送工坊拼成文章，再回集市把引用写进正文。</span>
         </div>
@@ -3299,7 +3297,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       {/* 统计概览（一期叠加）：只留六格与 hero 里没有的三项，避免和"水位"重复报数 */}
       <div className="fm-stats">
         <div className="fm-stat"><div className="fm-stat-num">{stats.themes}</div><div className="fm-stat-label"><UiIcon name="leaf" size={11} /> 主题数</div></div>
-        <div className="fm-stat"><div className="fm-stat-num">{stats.moodStreak}<span style={{ fontSize: '11px', fontWeight: 600 }}> 天</span></div><div className="fm-stat-label"><UiIcon name="sun" size={11} /> 心情连续</div></div>
+        <div className="fm-stat"><div className="fm-stat-num">{stats.moodStreak}<span className="fm-stat-unit"> 天</span></div><div className="fm-stat-label"><UiIcon name="sun" size={11} /> 心情连续</div></div>
         <div className="fm-stat"><div className="fm-stat-num">{stats.assets}</div><div className="fm-stat-label"><UiIcon name="flask" size={11} /> 知识资产</div></div>
         <div className="fm-stat"><div className="fm-stat-num">{stats.archived}</div><div className="fm-stat-label"><UiIcon name="package" size={11} /> 已归档</div></div>
       </div>
@@ -3348,15 +3346,15 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       {/* T2.2：原地是「全景七格」，已删；六格 + 三率两张卡见 T2.4 */}
       {/* 中转站（只读）：散在各处的滞留项一览 —— 哪里卡住了点哪里过去处理 */}
       {transitItems.length > 0 && (
-        <div className="fm-insight" style={{ marginTop: '10px', alignItems: 'flex-start' }}
+        <div className="fm-insight fm-mt-10 fm-insight-top"
           title="各处的滞留项汇总。它只做监控，不改变任何一处的流转规则；点对应项跳到那一页去处理。">
           <span className="fm-insight-ico"><UiIcon name="construction" size={15} /></span>
-          <span className="fm-insight-txt" style={{ flex: '1 1 auto', minWidth: 0 }}>
-            <div style={{ fontWeight: 700, marginBottom: '4px' }}>
+          <span className="fm-insight-txt fm-flex-min">
+            <div className="fm-transit-title">
               卡住的地方 · {transitItems.length} 类滞留（共 {transitItems.reduce((s, t) => s + t.count, 0)} 项）
-              <span style={{ fontWeight: 400, opacity: 0.7, marginLeft: '6px' }}>按等待最久的排前面，点对应项去处理</span>
+              <span className="fm-transit-sub">按等待最久的排前面，点对应项去处理</span>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            <div className="fm-transit-list">
               {transitItems.map((t) => (
                 <span
                   key={t.key}
@@ -3401,8 +3399,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       )}
       {/* 右下角浮动操作：快速批量翻阅 / 回顶 */}
       {activeTab === 'home' && (<>
-      <div className="fm-subhead" style={{ marginTop: '10px', cursor: 'pointer' }} onClick={() => setSolarFullOpen((v) => !v)} title="展开 / 收起完整节气面板（每日记录 / 成果墙 / 成就殿堂）">
-        <span style={{ display: 'inline-flex', width: '1em' }}>{solarFullOpen ? <UiIcon name="chevron-down" size={12} /> : <UiIcon name="chevron-right" size={12} />}</span><UiIcon name="calendar-days" size={13} /> 节律 · 完整面板（每日记录 / 成果墙 / 成就殿堂）
+      <div className="fm-subhead fm-solar-toggle" onClick={() => setSolarFullOpen((v) => !v)} title="展开 / 收起完整节气面板（每日记录 / 成果墙 / 成就殿堂）">
+        <span className="fm-solar-chev">{solarFullOpen ? <UiIcon name="chevron-down" size={12} /> : <UiIcon name="chevron-right" size={12} />}</span><UiIcon name="calendar-days" size={13} /> 节律 · 完整面板（每日记录 / 成果墙 / 成就殿堂）
       </div>
       {solarFullOpen && (<>
       <SolarPanel fm={{
@@ -3659,22 +3657,22 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
 />
 
       {/* 集市 · 主题摊位 */}
-      <div className="fm-subhead" style={{ marginTop: 0 }}><UiIcon name="trending-up" size={14} /> 主题演化时间线</div>
-      {themeTimeline.length === 0 ? (<div className="fm-empty" style={{ fontSize: '12px', opacity: 0.6 }}>暂无主题卡片可绘制演化</div>) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div className="fm-subhead fm-mt-0"><UiIcon name="trending-up" size={14} /> 主题演化时间线</div>
+      {themeTimeline.length === 0 ? (<div className="fm-empty fm-tiny-muted">暂无主题卡片可绘制演化</div>) : (
+        <div className="fm-tl-list">
           {themeTimeline.map((t) => (
-            <div key={t.theme} style={{ fontSize: '12px' }}>
-              <div style={{ opacity: 0.85, marginBottom: '2px' }}># {t.theme}（{t.total} 张）</div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: '28px' }}>
-                {t.months.map(([m, c]) => (<div key={m} title={m + ': ' + c + ' 张'} style={{ flex: '1 1 0', minWidth: '3px', height: Math.max(2, (c / t.max) * 28) + 'px', background: 'rgba(201,120,60,.55)', borderRadius: '2px 2px 0 0' }} />))}
+            <div key={t.theme} className="fm-tl-row">
+              <div className="fm-tl-name"># {t.theme}（{t.total} 张）</div>
+              <div className="fm-tl-bars">
+                {t.months.map(([m, c]) => (<div key={m} title={m + ': ' + c + ' 张'} className="fm-tl-bar" style={{ height: Math.max(2, (c / t.max) * 28) + 'px' }} />))}
               </div>
-              <div style={{ opacity: 0.5, fontSize: '10px', marginTop: '1px' }}>{t.months[0][0]} → {t.months[t.months.length - 1][0]}</div>
+              <div className="fm-tl-range">{t.months[0][0]} → {t.months[t.months.length - 1][0]}</div>
             </div>
           ))}
         </div>
       )}
-      <div className="fm-subhead" id="fm-market-stalls" style={{ marginTop: '12px' }}><UiIcon name="buildings" size={14} /> 主题摊位 <span className="fm-count">{themeGroups.length} 个主题 · {themeGroups.reduce((s, g) => s + g.count, 0)} 张卡</span></div>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+      <div className="fm-subhead fm-mt-12" id="fm-market-stalls"><UiIcon name="buildings" size={14} /> 主题摊位 <span className="fm-count">{themeGroups.length} 个主题 · {themeGroups.reduce((s, g) => s + g.count, 0)} 张卡</span></div>
+      <div className="fm-stall-filters">
         <button className={'fm-chip' + (stallTheme === 'all' ? ' active' : '')} onClick={() => setStallTheme('all')}>全部摊位</button>
         {themeGroups.slice(0, 30).map((g) => (
           <button key={g.theme} className={'fm-chip' + (stallTheme === g.theme ? ' active' : '')} onClick={() => setStallTheme(g.theme)} title={g.theme}>#{(g.theme || '').slice(0, 12)} <b>{g.count}</b></button>
@@ -3696,7 +3694,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         </div>
       ) : (
         <div>
-          <div className="fm-subhead" style={{ fontSize: '13px', marginTop: 0 }}># {stallTheme} 摊位（{stallBlocks.length} 张）<button className="fm-btn ghost" style={{ marginLeft: '8px', padding: '1px 8px' }} onClick={() => setStallTheme('all')}><UiIcon name="chevron-left" size={12} /> 返回</button></div>
+          <div className="fm-subhead fm-subhead-tight"># {stallTheme} 摊位（{stallBlocks.length} 张）<button className="fm-btn ghost fm-btn-inline" onClick={() => setStallTheme('all')}><UiIcon name="chevron-left" size={12} /> 返回</button></div>
           <div className="fm-masonry">
             {stallBlocks.slice(0, 60).map((b: any) => (
               <ManorCard
@@ -3706,8 +3704,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                 onNavigate={onNavigate}
                 actions={
                   <>
-                    <button className="fm-btn ghost" style={btn} onClick={() => onNavigate(b.filePath, b.lineNumber, b.id)}>定位</button>
-                    <button className="fm-btn ghost" style={btn} onClick={() => onEdit?.(b)}>编辑</button>
+                    <button className="fm-btn ghost"  onClick={() => onNavigate(b.filePath, b.lineNumber, b.id)}>定位</button>
+                    <button className="fm-btn ghost"  onClick={() => onEdit?.(b)}>编辑</button>
                   </>
                 }
               />
@@ -3717,7 +3715,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       )}
 
       {/* 集市 · 市场仪表盘：交易数据 + 概况（取代原「知识估值排行 / 雪球指数」，纯 O(n) 轻量派生，不再做全库传递闭包） */}
-      <div className="fm-subhead" id="fm-market-dash" style={{ marginTop: '14px' }}><UiIcon name="bar-chart-3" size={14} /> 集市仪表盘 · 市场交易概况</div>
+      <div className="fm-subhead fm-mt-14" id="fm-market-dash"><UiIcon name="bar-chart-3" size={14} /> 集市仪表盘 · 市场交易概况</div>
       <div className="fm-mdash">
         <div className="fm-mdash-grid">
           <div className="fm-mdash-cell"><span className="fm-mdash-num">{marketDash.pending}</span><span className="fm-mdash-lab"><UiIcon name="inbox" size={12} /> 待定方向</span></div>
@@ -3748,11 +3746,11 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         </div>
         {marketDash.topDirs.length > 0 && (
           <div className="fm-mdash-top">
-            <div style={{ fontSize: '11px', opacity: 0.7, marginBottom: '2px' }}><UiIcon name="trophy" size={12} /> 方向成交榜（按挂牌量）</div>
+            <div className="fm-mdash-top-title"><UiIcon name="trophy" size={12} /> 方向成交榜（按挂牌量）</div>
             {marketDash.topDirs.map((d) => (
               <div key={d.direction} className="fm-mdash-dir" title={'方向「' + d.direction + '」：已成交 ' + d.cited + ' / 挂牌 ' + d.total}>
                 <span className="fm-mdash-name"><UiIcon name="compass" size={12} /> {d.direction}</span>
-                <span className="fm-mdash-track"><span className="fm-mdash-fill" style={{ width: Math.max(3, d.total ? Math.round((d.cited / d.total) * 100) : 0) + '%', background: 'var(--hb-apricot,#C9783C)' }} /></span>
+                <span className="fm-mdash-track"><span className="fm-mdash-fill fm-mdash-fill--dir" style={{ width: Math.max(3, d.total ? Math.round((d.cited / d.total) * 100) : 0) + '%' }} /></span>
                 <span className="fm-mdash-val">{d.cited}/{d.total}</span>
               </div>
             ))}
@@ -3773,15 +3771,14 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
               </div>
               {/* HB-18：自定义问题 = 把一块高亮块标成问题；入口常驻，不再只在空状态出现 */}
               <button
-                className={'fm-chip' + (qaPickOpen ? ' active' : '')}
-                style={{ marginLeft: 'auto' }}
+                className={'fm-chip fm-chip-auto' + (qaPickOpen ? ' active' : '')}
                 onClick={() => setQaPickOpen(v => !v)}
                 title="把一块现有的高亮块标成「问题」，之后就能往上挂答案"
               >{qaPickOpen ? '收起候选' : <><UiIcon name="plus" size={12} /> 新建问题</>}</button>
             </div>
             {qaPickOpen && (
-              <div style={{ marginTop: '10px', padding: '10px 12px', borderRadius: '10px', border: '1px solid var(--background-modifier-border)', background: 'var(--background-primary-alt)' }}>
-                <div style={{ fontSize: '11px', opacity: 0.7, lineHeight: 1.6 }}>
+              <div className="fm-qa-panel">
+                <div className="fm-qa-panel-note">
                   问题不是凭空写的：它就是一块被标成「问题」的高亮块 —— 这样答案、引用、回看次数才有地方挂。
                 </div>
                 {renderQaCandidates(12)}
@@ -3789,11 +3786,11 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
             )}
             {questionList.length === 0 ? (
               <>
-                <div className="fm-empty" style={{ marginTop: '10px' }}>
+                <div className="fm-empty fm-mt-10">
                   <span className="fm-empty-ico"><UiIcon name="help-circle" size={20} /></span>
                   {EMPTY_STATES.question}
                 </div>
-                <div className="fm-insight" style={{ marginTop: '10px' }}>
+                <div className="fm-insight fm-mt-10">
                   <span className="fm-insight-ico"><UiIcon name="compass" size={15} /></span>
                   <span className="fm-insight-txt">问题台要的是「一个真问题」——不是标题，而是你确实想弄明白的那句疑问。把卡标成问题后，答案一块一块挂上去；同一个问题只认一个首选答案。</span>
                 </div>
@@ -3801,12 +3798,12 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                 {pastureBlocks.length > 0 && renderQaCandidates(6)}
               </>
             ) : (<>
-              <div style={{ display: 'flex', gap: '4px', marginTop: '10px' }}>
+              <div className="fm-qa-view-tabs">
                 <span className={'fm-chip' + (qaView === 'tree' ? ' active' : '')} onClick={() => setQaView('tree')} title="一棵树一条思路：入口 → 岔路 → 死胡同 / 出口"><UiIcon name="tree-pine" size={12} /> 树</span>
                 <span className={'fm-chip' + (qaView === 'map' ? ' active' : '')} onClick={() => setQaView('map')} title="每棵树一行：深度 / 岔路 / 死胡同 / 有没有出口"><UiIcon name="map" size={12} /> 地图</span>
               </div>
               {qaView === 'map' ? (
-                <div style={{ marginTop: '8px' }}>
+                <div className="fm-mt-8">
                   {((): React.ReactNode => {
                     const kidsOf = (id: string) => answersOf(id, activeBlocks as any) as any[]
                     const stateOf = (b: any) => effectiveSolveState(b, kidsOf(b.id).length)
@@ -3834,51 +3831,48 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                       // 没出口的排前面：那是要动手的；同档里深的排前
                       .sort((a, b) => Number(a.exit) - Number(b.exit) || b.depth - a.depth)
                     if (rows.length === 0) {
-                      return <div className="fm-empty" style={{ marginTop: '6px' }}><span className="fm-empty-ico"><UiIcon name="map" size={20} /></span>还没有问题，地图是空的</div>
+                      return <div className="fm-empty fm-mt-6"><span className="fm-empty-ico"><UiIcon name="map" size={20} /></span>还没有问题，地图是空的</div>
                     }
                     return (<>
-                      <div style={{ display: 'flex', gap: '8px', fontSize: '10px', opacity: 0.55, padding: '0 6px 4px' }}>
-                        <span style={{ flex: '1 1 auto' }}>入口</span>
-                        <span style={{ flex: '0 0 34px', textAlign: 'right' }}>深度</span>
-                        <span style={{ flex: '0 0 34px', textAlign: 'right' }}>岔路</span>
-                        <span style={{ flex: '0 0 46px', textAlign: 'right' }}>死胡同</span>
-                        <span style={{ flex: '0 0 40px', textAlign: 'right' }}>出口</span>
+                      <div className="fm-qa-map-head">
+                        <span className="fm-map-entry">入口</span>
+                        <span className="fm-map-col fm-map-depth">深度</span>
+                        <span className="fm-map-col fm-map-branch">岔路</span>
+                        <span className="fm-map-col fm-map-dead">死胡同</span>
+                        <span className="fm-map-col fm-map-exit">出口</span>
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <div className="fm-qa-map-list">
                         {rows.map((r) => (
                           <div
                             key={r.q.id} role="button" tabIndex={0}
                             onClick={() => { setQaFocus(r.q.id); setQaView('tree') }}
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setQaFocus(r.q.id); setQaView('tree') } }}
                             title="点一行 → 回到树视图并选中这棵树"
-                            style={{
-                              display: 'flex', gap: '8px', alignItems: 'center', padding: '5px 6px', borderRadius: '6px', cursor: 'pointer',
-                              border: '1px solid var(--background-modifier-border)',
-                              background: r.exit ? 'rgba(90,168,140,.10)' : 'transparent',
-                            }}
+                            className="fm-qa-map-row"
+                            data-exit={r.exit ? 'true' : 'false'}
                           >
-                            <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <span className="fm-qa-map-name">
                               {r.st === 'dead' ? <UiIcon name="x-circle" size={12} /> : r.exit ? <UiIcon name="check-circle-2" size={12} /> : r.st === 'answered' ? <UiIcon name="check" size={12} /> : <UiIcon name="clock" size={12} />} {(r.q.title || r.q.content || '未命名').slice(0, 70)}
                             </span>
-                            <span style={{ flex: '0 0 34px', textAlign: 'right', fontSize: '11px', opacity: 0.7 }}>{r.depth + 1}</span>
-                            <span style={{ flex: '0 0 34px', textAlign: 'right', fontSize: '11px', opacity: 0.7 }}>{r.branches}</span>
-                            <span style={{ flex: '0 0 46px', textAlign: 'right', fontSize: '11px', opacity: r.dead > 0 ? 0.9 : 0.4 }}>{r.dead}</span>
-                            <span style={{ flex: '0 0 40px', textAlign: 'right', fontSize: '11px', fontWeight: 700, color: r.exit ? '#5aa88c' : 'var(--text-muted)' }}>{r.exit ? <UiIcon name="check-circle-2" size={12} /> : '—'}</span>
+                            <span className="fm-map-col fm-map-depth fm-qa-map-num">{r.depth + 1}</span>
+                            <span className="fm-map-col fm-map-branch fm-qa-map-num">{r.branches}</span>
+                            <span className="fm-map-col fm-map-dead fm-qa-map-num" data-dead={r.dead > 0 ? 'true' : 'false'}>{r.dead}</span>
+                            <span className="fm-map-col fm-map-exit fm-qa-map-exit" data-exit={r.exit ? 'true' : 'false'}>{r.exit ? <UiIcon name="check-circle-2" size={12} /> : '—'}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="fm-mdash-note" style={{ marginTop: '6px' }}>
+                      <div className="fm-mdash-note fm-mt-6">
                         「出口」= 这棵树有首选答案，且那条答案已经被用过（送进工坊或写进正文）。没有出口的排在最前。
                       </div>
                     </>)
                   })()}
                 </div>
               ) : (
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px', flexWrap: 'wrap' }}>
+              <div className="fm-qa-tree-wrap">
                 {/* 左：迷宫树（入口 → 岔路 → 死胡同 / 出口）
                     入口 = 是问题且没被挂在别人下面；岔路 = 一个问题挂多个答案；出口 = 有首选答案。
                     整行点击只负责"选中"，跳原文走行尾 ↗（2026-11-01 修：之前点一下就跳走，右栏白搭）。 */}
-                <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <div className="fm-qa-col">
                   {((): React.ReactNode => {
                     const QA_TONE: Record<string, string> = { dead: '#c69036', answered: '#5aa88c', open: '#8a8072' }
                     const kidsOf = (id: string) => answersOf(id, activeBlocks as any) as any[]
@@ -3909,7 +3903,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                       const open = isOpen(node.id, depth)
                       const canExpand = kids.length > 0
                       const mark = isAnswer
-                        ? (node.best ? <UiIcon name="star" size={11} /> : node.branchState === 'branch' ? <UiIcon name="corner-up-left" size={11} /> : <span style={{ opacity: 0.5 }}>·</span>)
+                        ? (node.best ? <UiIcon name="star" size={11} /> : node.branchState === 'branch' ? <UiIcon name="corner-up-left" size={11} /> : <span className="fm-qa-dot">·</span>)
                         : <UiIcon name="help-circle" size={11} />
                       return (
                         <div key={node.id}>
@@ -3919,23 +3913,21 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                             title={node.isQuestion
                               ? `${kids.length} 个答案 · ${st === 'dead' ? '死胡同' : st === 'answered' ? '有答案' : '待答'}　点击选中，右栏看答案`
                               : '点开这段原文'}
-                            style={{
-                              display: 'flex', alignItems: 'center', gap: '5px', padding: '3px 6px', borderRadius: '6px',
-                              cursor: 'pointer', marginLeft: depth * 12,
-                              border: '1px solid ' + (qaFocus === node.id ? tone + '99' : 'transparent'),
-                              background: qaFocus === node.id ? tone + '18' : 'transparent',
-                            }}
+                            className="fm-qatree-row"
+                            data-focus={qaFocus === node.id ? 'true' : 'false'}
+                            style={{ '--fm-depth': depth, '--fm-tone': tone } as React.CSSProperties}
                           >
                             <span
                               onClick={(e) => { e.stopPropagation(); if (canExpand) toggleNode(node.id) }}
-                              style={{ width: '10px', flex: '0 0 auto', opacity: canExpand ? 0.7 : 0.18, fontSize: '10px', cursor: canExpand ? 'pointer' : 'default' }}
+                              className="fm-qatree-toggle"
+                              data-can-expand={canExpand ? 'true' : 'false'}
                             >{canExpand ? (open ? <UiIcon name="chevron-down" size={11} /> : <UiIcon name="chevron-right" size={11} />) : '·'}</span>
-                            <span className="fm-qatree-mark" style={{ flex: '0 0 auto', fontSize: '11px', opacity: 0.85 }}>{mark}</span>
-                            <span style={{ flex: '1 1 auto', minWidth: 0, fontSize: '12px', fontWeight: node.isQuestion ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <span className="fm-qatree-mark">{mark}</span>
+                            <span className="fm-qatree-label" data-question={node.isQuestion ? 'true' : 'false'}>
                               {(node.title || node.content || '未命名').slice(0, 80)}
                             </span>
                             {node.isQuestion && (
-                              <span style={{ flex: '0 0 auto', fontSize: '10px', color: tone }}>
+                              <span className="fm-qatree-state">
                                 {st === 'dead' ? <UiIcon name="x-circle" size={11} /> : st === 'answered' ? <UiIcon name="check" size={11} /> : <UiIcon name="clock" size={11} />}{kids.length > 0 ? ' ' + kids.length : ''}
                               </span>
                             )}
@@ -3944,14 +3936,14 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                                 role="button"
                                 onClick={(e) => { e.stopPropagation(); setQaFocus(node.signpostTo); setQaCollapsed(new Set()) }}
                                 title="路标：这块和另一个问题是一回事，点一下跳过去"
-                                style={{ flex: '0 0 auto', fontSize: '10px', opacity: 0.7 }}
+                                className="fm-qatree-signpost"
                               ><UiIcon name="link" size={11} /></span>
                             )}
                             <span
                               role="button"
                               onClick={(e) => { e.stopPropagation(); onNavigate(node.filePath, node.lineNumber, node.id) }}
                               title="去原文"
-                              style={{ flex: '0 0 auto', fontSize: '10px', opacity: 0.5 }}
+                              className="fm-qatree-goto"
                             ><UiIcon name="arrow-up-right" size={11} /></span>
                           </div>
                           {canExpand && open && <div>{kids.map((k) => renderNode(k, depth + 1, true))}</div>}
@@ -3959,7 +3951,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                       )
                     }
                     return (<>
-                      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                      <div className="fm-qa-filters">
                         {([['active', '进行中'], ['open', '待答'], ['answered', '有答案'], ['dead', '死胡同']] as const).map(([k, t]) => (
                           <span key={k} className={'fm-chip' + (qaStateFilter === k ? ' active' : '')} onClick={() => setQaStateFilter(k)}
                             title={k === 'active' ? '不含死胡同 —— 死胡同留着，但不再占注意力' : undefined}>
@@ -3968,20 +3960,20 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                         ))}
                       </div>
                       {shown.length === 0
-                        ? <div style={{ fontSize: '12px', opacity: 0.7, padding: '6px 2px' }}>
+                        ? <div className="fm-qa-filter-empty">
                           {qaStateFilter === 'active' ? '还没有进行中的问题。把一张卡标成问题就能开一棵树。' : '这一档没有问题'}
                         </div>
                         : shown.map((q) => renderNode(q, 0, false))}
                       {qaStateFilter === 'dead' && shown.length > 0 && (
-                        <div style={{ fontSize: '10px', opacity: 0.55, marginTop: '4px' }}>死胡同不是删除：点卡片右下的「重开」随时能回到待答</div>
+                        <div className="fm-qa-dead-hint">死胡同不是删除：点卡片右下的「重开」随时能回到待答</div>
                       )}
                     </>)
                   })()}
                 </div>
                 {/* 右：选中问题的答案（best 优先） */}
-                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '11px', opacity: 0.65 }}>
+                <div className="fm-qa-col-right">
+                  <div className="fm-qa-ans-head">
+                    <span className="fm-qa-ans-hint">
                       {qaFocus ? '这个问题的答案（首选在前）' : '左边点一个问题，这里显示它的答案'}
                     </span>
                     {/* 死胡同开关搬到右栏：树行要紧凑，放不下第二次要操作；这里选中问题后就有 */}
@@ -3994,7 +3986,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                           role="button"
                           onClick={() => void qaDead(qaFocus, !dead)}
                           title={dead ? '重新打开：回到待答' : '标成死胡同：先埋了，不再占注意力（卡不会删）'}
-                          style={{ fontSize: '10px', cursor: 'pointer', textDecoration: 'underline', opacity: 0.75 }}
+                          className="fm-qa-dead-btn"
                         >
                           {dead ? <><UiIcon name="undo-2" size={11} /> 重开</> : <><UiIcon name="x-circle" size={11} /> 标成死胡同</>}
                         </span>
@@ -4009,29 +4001,29 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                     const target = q.signpostTo ? activeBlocks.find((x) => x.id === q.signpostTo) : null
                     const others = questionList.filter((x) => x.id !== qaFocus)
                     return (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '8px', fontSize: '11px' }}>
-                        <span style={{ opacity: 0.6 }}><UiIcon name="link" size={11} /> 路标</span>
+                      <div className="fm-qa-signpost-row">
+                        <span className="fm-qa-dim"><UiIcon name="link" size={11} /> 路标</span>
                         {target ? (<>
                           <span
                             role="button"
                             onClick={() => { setQaFocus(target.id); setQaCollapsed(new Set()) }}
                             title="跳到这条路标指向的问题"
-                            style={{ cursor: 'pointer', textDecoration: 'underline', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                            className="fm-qa-signpost-link"
                           ><UiIcon name="chevron-right" size={11} /> {(target.title || target.content || '未命名').slice(0, 40)}</span>
-                          <span role="button" onClick={() => void qaLink(qaFocus, undefined)} title="撤掉这条路标" style={{ cursor: 'pointer', opacity: 0.55 }}><UiIcon name="x" size={13} /></span>
+                          <span role="button" onClick={() => void qaLink(qaFocus, undefined)} title="撤掉这条路标" className="fm-qa-x"><UiIcon name="x" size={13} /></span>
                         </>) : others.length === 0 ? (
-                          <span style={{ opacity: 0.5 }}>只有这一个问题，没得挂</span>
+                          <span className="fm-qa-only">只有这一个问题，没得挂</span>
                         ) : (
-                          <details style={{ display: 'inline-block' }}>
-                            <summary style={{ cursor: 'pointer', opacity: 0.7 }}>＋ 挂一个（这个问题和哪个是一回事）</summary>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '4px', maxHeight: '160px', overflowY: 'auto' }}>
+                          <details className="fm-qa-details">
+                            <summary>＋ 挂一个（这个问题和哪个是一回事）</summary>
+                            <div className="fm-qa-others">
                               {others.slice(0, 20).map((o: any) => (
                                 <span
                                   key={o.id}
                                   role="button"
                                   onClick={() => void qaLink(qaFocus, o.id)}
                                   title={(o.title || o.content || '').slice(0, 80)}
-                                  style={{ cursor: 'pointer', padding: '2px 6px', borderRadius: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                  className="fm-qa-other"
                                 ><UiIcon name="chevron-right" size={11} /> {(o.title || o.content || '未命名').slice(0, 40)}</span>
                               ))}
                             </div>
@@ -4045,44 +4037,44 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
                     const cands = pastureBlocks.filter((x) => !x.parentBlock && x.id !== qaFocus).slice(0, 8)
                     return (
                       <>
-                        {ans.length === 0 && <div style={{ fontSize: '12px', opacity: 0.7, marginBottom: '6px' }}>还没有答案。下面挑一块挂上去就行。</div>}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {ans.length === 0 && <div className="fm-qa-no-ans">还没有答案。下面挑一块挂上去就行。</div>}
+                        <div className="fm-qa-ans-list">
                           {ans.map((a: any) => (
-                            <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: '4px', border: '1px solid var(--background-modifier-border)', borderRadius: '7px', padding: '4px 6px' }}>
+                            <div key={a.id} className="fm-qa-ans-row">
                               <button
                                 onClick={() => onNavigate(a.filePath, a.lineNumber, a.id)}
                                 title={a.best ? '首选答案' : a.branchState === 'branch' ? '分支答案' : '主线答案'}
-                                style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-normal)', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                className="fm-qa-ans-main"
                               >
-                                {a.best ? <><UiIcon name="star" size={11} /> </> : a.branchState === 'branch' ? <><UiIcon name="corner-up-left" size={11} /> </> : <span style={{ opacity: 0.5 }}>· </span>}
+                                {a.best ? <><UiIcon name="star" size={11} /> </> : a.branchState === 'branch' ? <><UiIcon name="corner-up-left" size={11} /> </> : <span className="fm-qa-dot">· </span>}
                                 {(a.title || a.content || '未命名').slice(0, 60)}
                               </button>
                               {!a.best && (
-                                <span role="button" onClick={() => void qaBest(qaFocus, a.id)} title="设为首选答案（同一问题只会有一个）" style={{ fontSize: '10px', cursor: 'pointer', opacity: 0.75, textDecoration: 'underline' }}>首选</span>
+                                <span role="button" onClick={() => void qaBest(qaFocus, a.id)} title="设为首选答案（同一问题只会有一个）" className="fm-qa-mini-btn fm-qa-signpost-link">首选</span>
                               )}
                               <span
                                 role="button"
                                 onClick={() => void qaSignpost(a.id, a.signpost)}
                                 title={a.signpost ? `路标：${a.signpost}（点一次 +1 回看）· 看过 ${a.signpostViews ?? 0} 次` : '加一句路标：这个问题和哪件事是一回事'}
-                                style={{ fontSize: '10px', cursor: 'pointer', opacity: 0.75 }}
+                                className="fm-qa-mini-btn"
                               >
                                 <UiIcon name="compass" size={11} />{a.signpost ? ` ${a.signpostViews ?? 0}` : ''}
                               </span>
-                              <span role="button" onClick={() => void qaUnbind(a.id)} title="解绑：这块还回自由身" style={{ fontSize: '10px', cursor: 'pointer', opacity: 0.6 }}><UiIcon name="x" size={13} /></span>
+                              <span role="button" onClick={() => void qaUnbind(a.id)} title="解绑：这块还回自由身" className="fm-qa-mini-btn fm-qa-mini-btn--dim"><UiIcon name="x" size={13} /></span>
                             </div>
                           ))}
                         </div>
 
                         {cands.length > 0 && (
                           <>
-                            <div style={{ fontSize: '11px', opacity: 0.6, margin: '10px 0 4px' }}>从良田挑一块当答案（点一下就绑上）</div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            <div className="fm-qa-cand-label">从良田挑一块当答案（点一下就绑上）</div>
+                            <div className="fm-qa-cand-list">
                               {cands.map((x) => (
                                 <button
                                   key={x.id}
                                   onClick={() => void qaBind(qaFocus, x.id)}
                                   title={x.content?.slice(0, 120) || ''}
-                                  style={{ textAlign: 'left', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', border: '1px dashed var(--background-modifier-border)', background: 'transparent', color: 'var(--text-normal)', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                  className="fm-qa-cand-btn"
                                 >
                                   + {(x.title || x.content || '未命名').slice(0, 50)}
                                 </button>

@@ -955,6 +955,120 @@ export const FIELD_MANOR_CSS = `
   border-radius:8px;
 }
 
+/* ==== 问题台候选 / 空态（F-17 批二：内联样式迁入语义类） ==== */
+.field-manor-view-container .fm-qa-create-row{display:flex;gap:6px;margin:10px 0 8px}
+.field-manor-view-container .fm-qa-create-row .fm-input{flex:1;min-width:0}
+.field-manor-view-container .fm-qa-hint{font-size:11px;opacity:.6;margin-bottom:4px}
+.field-manor-view-container .fm-qa-cand-list{display:flex;flex-direction:column;gap:3px}
+.field-manor-view-container .fm-qa-cand-btn{text-align:left;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px dashed var(--background-modifier-border);background:transparent;color:var(--text-normal);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-manor-view-container .fm-qa-cand-btn:hover{background:color-mix(in srgb,var(--interactive-accent) 10%,transparent);border-color:color-mix(in srgb,var(--interactive-accent) 35%,var(--background-modifier-border))}
+.field-manor-view-container .fm-qa-cand-btn:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 65%,transparent);outline-offset:2px}
+.field-manor-view-container .fm-qa-more{margin-top:6px}
+.field-manor-view-container .fm-qa-empty{font-size:11px;opacity:.6}
+.field-manor-view-container .fm-backdrop{position:fixed;inset:0;z-index:25}
+/* ==== 首页 hero / 洞察 / 节律开关（F-17 批二） ==== */
+.field-manor-view-container .fm-hero-title{font-size:16px;font-weight:700}
+.field-manor-view-container .fm-hero-sub{font-size:12px;opacity:.7}
+.field-manor-view-container .fm-hero-meta{font-size:11px;opacity:.55;margin-top:2px}
+.field-manor-view-container .fm-text-link{cursor:pointer;color:var(--interactive-accent);text-decoration:underline}
+.field-manor-view-container .fm-water-pill{cursor:help;color:var(--interactive-accent)}
+.field-manor-view-container .fm-hero-warn{font-size:11px;color:var(--text-error);margin-top:2px}
+.field-manor-view-container .fm-mt-10{margin-top:10px}
+.field-manor-view-container .fm-insight-top{align-items:flex-start}
+.field-manor-view-container .fm-flex-min{flex:1 1 auto;min-width:0}
+.field-manor-view-container .fm-stat-unit{font-size:11px;font-weight:600}
+.field-manor-view-container .fm-transit-title{font-weight:700;margin-bottom:4px}
+.field-manor-view-container .fm-transit-sub{font-weight:400;opacity:.7;margin-left:6px}
+.field-manor-view-container .fm-transit-list{display:flex;flex-wrap:wrap;gap:6px}
+.field-manor-view-container .fm-solar-toggle{margin-top:10px;cursor:pointer}
+.field-manor-view-container .fm-solar-chev{display:inline-flex;width:1em}
+/* ==== 集市时间线 / 摊位筛选（F-17 批二） ==== */
+.field-manor-view-container .fm-mt-0{margin-top:0}
+.field-manor-view-container .fm-mt-12{margin-top:12px}
+.field-manor-view-container .fm-mt-14{margin-top:14px}
+.field-manor-view-container .fm-tiny-muted{font-size:12px;opacity:.6}
+.field-manor-view-container .fm-tl-list{display:flex;flex-direction:column;gap:6px}
+.field-manor-view-container .fm-tl-row{font-size:12px}
+.field-manor-view-container .fm-tl-name{opacity:.85;margin-bottom:2px}
+.field-manor-view-container .fm-tl-bars{display:flex;align-items:flex-end;gap:2px;height:28px}
+.field-manor-view-container .fm-tl-bar{flex:1 1 0;min-width:3px;background:color-mix(in srgb,var(--hb-apricot,#c9783c) 55%,transparent);border-radius:2px 2px 0 0}
+.field-manor-view-container .fm-tl-range{opacity:.5;font-size:10px;margin-top:1px}
+.field-manor-view-container .fm-stall-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.field-manor-view-container .fm-subhead-tight{font-size:13px;margin-top:0}
+.field-manor-view-container .fm-btn-inline{margin-left:8px;padding:1px 8px}
+/* ==== 问题台候选面板 / 地图视图（F-17 批二） ==== */
+.field-manor-view-container .fm-chip-auto{margin-left:auto}
+.field-manor-view-container .fm-mt-6{margin-top:6px}
+.field-manor-view-container .fm-mt-8{margin-top:8px}
+.field-manor-view-container .fm-qa-panel{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--background-modifier-border);background:var(--background-primary-alt)}
+.field-manor-view-container .fm-qa-panel-note{font-size:11px;opacity:.7;line-height:1.6}
+.field-manor-view-container .fm-qa-view-tabs{display:flex;gap:4px;margin-top:10px}
+.field-manor-view-container .fm-qa-map-head{display:flex;gap:8px;font-size:10px;opacity:.55;padding:0 6px 4px}
+.field-manor-view-container .fm-map-entry{flex:1 1 auto}
+.field-manor-view-container .fm-map-col{text-align:right}
+.field-manor-view-container .fm-map-depth{flex:0 0 34px}
+.field-manor-view-container .fm-map-branch{flex:0 0 34px}
+.field-manor-view-container .fm-map-dead{flex:0 0 46px}
+.field-manor-view-container .fm-map-exit{flex:0 0 40px}
+.field-manor-view-container .fm-qa-map-list{display:flex;flex-direction:column;gap:3px}
+.field-manor-view-container .fm-qa-map-row{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;border:1px solid var(--background-modifier-border);background:transparent}
+.field-manor-view-container .fm-qa-map-row[data-exit="true"]{background:color-mix(in srgb,#5aa88c 10%,transparent)}
+.field-manor-view-container .fm-qa-map-row:hover{background:color-mix(in srgb,var(--interactive-accent) 10%,transparent)}
+.field-manor-view-container .fm-qa-map-row:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 65%,transparent);outline-offset:2px}
+.field-manor-view-container .fm-qa-map-name{flex:1 1 auto;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-manor-view-container .fm-qa-map-num{font-size:11px;opacity:.7}
+.field-manor-view-container .fm-qa-map-num[data-dead="true"]{opacity:.9}
+.field-manor-view-container .fm-qa-map-num[data-dead="false"]{opacity:.4}
+.field-manor-view-container .fm-qa-map-exit{font-size:11px;font-weight:700;color:var(--text-muted)}
+.field-manor-view-container .fm-qa-map-exit[data-exit="true"]{color:#5aa88c}
+.field-manor-view-container .fm-qa-tree-wrap{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+/* ==== 问题台树与答案栏（F-17 批二） ==== */
+.field-manor-view-container .fm-qa-col{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.field-manor-view-container .fm-qa-col-right{flex:1 1 240px;min-width:0}
+.field-manor-view-container .fm-qa-filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.field-manor-view-container .fm-qa-filter-empty{font-size:12px;opacity:.7;padding:6px 2px}
+.field-manor-view-container .fm-qa-dead-hint{font-size:10px;opacity:.55;margin-top:4px}
+.field-manor-view-container .fm-qatree-row{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:6px;cursor:pointer;margin-left:calc(var(--fm-depth,0) * 12px);border:1px solid transparent;background:transparent}
+.field-manor-view-container .fm-qatree-row[data-focus="true"]{border-color:color-mix(in srgb,var(--fm-tone,#8a8072) 60%,transparent);background:color-mix(in srgb,var(--fm-tone,#8a8072) 9%,transparent)}
+.field-manor-view-container .fm-qatree-row:hover{background:color-mix(in srgb,var(--interactive-accent) 9%,transparent)}
+.field-manor-view-container .fm-qatree-row:focus-visible{outline:2px solid color-mix(in srgb,var(--interactive-accent) 65%,transparent);outline-offset:2px}
+.field-manor-view-container .fm-qatree-toggle{width:10px;flex:0 0 auto;opacity:.18;font-size:10px;cursor:default}
+.field-manor-view-container .fm-qatree-toggle[data-can-expand="true"]{opacity:.7;cursor:pointer}
+.field-manor-view-container .fm-qatree-label{flex:1 1 auto;min-width:0;font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-manor-view-container .fm-qatree-label[data-question="true"]{font-weight:600}
+.field-manor-view-container .fm-qatree-state{flex:0 0 auto;font-size:10px;color:var(--fm-tone,#8a8072)}
+.field-manor-view-container .fm-qatree-signpost{flex:0 0 auto;font-size:10px;opacity:.7}
+.field-manor-view-container .fm-qatree-goto{flex:0 0 auto;font-size:10px;opacity:.5}
+.field-manor-view-container .fm-qa-ans-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.field-manor-view-container .fm-qa-ans-hint{font-size:11px;opacity:.65}
+.field-manor-view-container .fm-qa-dead-btn{font-size:10px;cursor:pointer;text-decoration:underline;opacity:.75}
+.field-manor-view-container .fm-qa-signpost-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:11px}
+.field-manor-view-container .fm-qa-dim{opacity:.6}
+.field-manor-view-container .fm-qa-signpost-link{cursor:pointer;text-decoration:underline;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-manor-view-container .fm-qa-x{cursor:pointer;opacity:.55}
+.field-manor-view-container .fm-qa-only{opacity:.5}
+.field-manor-view-container .fm-qa-details{display:inline-block}
+.field-manor-view-container .fm-qa-details > summary{cursor:pointer;opacity:.7}
+.field-manor-view-container .fm-qa-others{display:flex;flex-direction:column;gap:2px;margin-top:4px;max-height:160px;overflow-y:auto}
+.field-manor-view-container .fm-qa-other{cursor:pointer;padding:2px 6px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-manor-view-container .fm-qa-other:hover{background:color-mix(in srgb,var(--interactive-accent) 10%,transparent)}
+.field-manor-view-container .fm-qa-no-ans{font-size:12px;opacity:.7;margin-bottom:6px}
+.field-manor-view-container .fm-qa-ans-list{display:flex;flex-direction:column;gap:4px}
+.field-manor-view-container .fm-qa-ans-row{display:flex;align-items:center;gap:4px;border:1px solid var(--background-modifier-border);border-radius:7px;padding:4px 6px}
+.field-manor-view-container .fm-qa-ans-main{flex:1;min-width:0;text-align:left;background:transparent;border:none;padding:0;cursor:pointer;color:var(--text-normal);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-manor-view-container .fm-qa-dot{opacity:.5}
+.field-manor-view-container .fm-qa-mini-btn{font-size:10px;cursor:pointer;opacity:.75}
+.field-manor-view-container .fm-qa-mini-btn--dim{opacity:.6}
+.field-manor-view-container .fm-qa-cand-label{font-size:11px;opacity:.6;margin:10px 0 4px}
+.field-manor-view-container .fm-kb-item{border-radius:10px;transition:outline .1s}
+.field-manor-view-container .fm-kb-item[data-kb-active="true"]{outline:2px solid var(--interactive-accent)}
+.field-manor-view-container .fm-pmenu-trigger{padding:2px 8px}
+.field-manor-view-container .fm-mdash-top-title{font-size:11px;opacity:.7;margin-bottom:2px}
+.field-manor-view-container .fm-mdash-fill--dir{background:var(--hb-apricot,#C9783C)}
+/* 根容器与 hero 从内联迁回 CSS（F-17 批二） */
+.field-manor-view-container{height:100%;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:16px}
+.field-manor-view-container .fm-hero{border-radius:14px;padding:16px 20px;display:flex;align-items:center;gap:12px}
+
 /* ==== 分区水印：线性图标 mask（替代原 emoji 字形） ==== */
 /* 水印改用线性图标（CSS mask），不再用 emoji 字形：
    emoji 在不同系统上字形/基线都不一样，34px 时观感差别很大；mask 只取形状，
