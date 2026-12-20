@@ -786,3 +786,133 @@
 		transform: none;
 	}
 }
+
+/* ===== 旗舰质感层 · 任务中枢（2026-12-20 第二批）
+   分组升级为纸感面板、组内行回归裸行、今天组带强调洗色；零 !important、零新类名。 */
+.vc-task-group {
+	position: relative;
+	padding: 0 0 2px;
+	border: 1px solid color-mix(in srgb, var(--wb-c-line) 86%, transparent);
+	border-radius: var(--p01-vc-radius-md, 8px);
+	background:
+		radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 5%, transparent), transparent 58%),
+		var(--wb-c-surface);
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+		0 1px 2px color-mix(in srgb, var(--text-normal) 4%, transparent),
+		0 10px 22px -20px color-mix(in srgb, var(--text-normal) 34%, transparent);
+}
+.theme-dark .vc-task-group {
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, white 6%, transparent),
+		0 10px 22px -18px color-mix(in srgb, black 55%, transparent);
+}
+.vc-task-grouphead {
+	padding: 8px 10px;
+	border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 72%, transparent);
+	border-radius: var(--p01-vc-radius-md, 8px) var(--p01-vc-radius-md, 8px) 0 0;
+	background: color-mix(in srgb, var(--wb-c-paper) 88%, transparent);
+	-webkit-backdrop-filter: blur(10px) saturate(1.08);
+	backdrop-filter: blur(10px) saturate(1.08);
+}
+.vc-task-grouphead:hover {
+	background: color-mix(in srgb, var(--background-modifier-hover) 78%, var(--wb-c-paper));
+}
+.vc-task-grouphead.is-today {
+	background:
+		linear-gradient(90deg, color-mix(in srgb, var(--interactive-accent) 12%, transparent), transparent 62%),
+		color-mix(in srgb, var(--wb-c-paper) 90%, transparent);
+	box-shadow: inset 3px 0 0 var(--interactive-accent);
+	border-bottom-color: color-mix(in srgb, var(--interactive-accent) 24%, var(--wb-c-line));
+}
+.vc-task-grouphead.is-today:hover {
+	background:
+		linear-gradient(90deg, color-mix(in srgb, var(--interactive-accent) 17%, transparent), transparent 70%),
+		color-mix(in srgb, var(--wb-c-paper) 90%, transparent);
+}
+.vc-task-list {
+	gap: 0;
+	margin: 0;
+	padding: 4px 6px 6px;
+}
+.vc-task-item + .vc-task-item .vc-task-row {
+	border-top: 1px solid color-mix(in srgb, var(--wb-c-line) 48%, transparent);
+}
+.vc-task-row {
+	padding: 8px;
+	border-color: transparent;
+	border-radius: 6px;
+	background: transparent;
+}
+.vc-task-row.is-clickable:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 7%, transparent);
+	border-color: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+	box-shadow: none;
+}
+.vc-task-row.is-overdue {
+	border-left: 3px solid var(--p01-vc-clay);
+	border-top-color: transparent;
+	background: color-mix(in srgb, var(--p01-vc-clay) 4%, transparent);
+}
+.vc-task-row:focus-within {
+	border-color: color-mix(in srgb, var(--interactive-accent) 36%, transparent);
+	background: color-mix(in srgb, var(--interactive-accent) 5%, transparent);
+}
+.vc-task-check {
+	margin-top: 2px;
+	width: 15px;
+	height: 15px;
+	accent-color: var(--interactive-accent);
+	cursor: pointer;
+	transition: transform 120ms ease;
+}
+.vc-task-check:hover { transform: scale(1.08); }
+.vc-task-check:active { transform: scale(0.94); }
+.vc-task-jump {
+	padding: 2px 8px;
+	border-color: transparent;
+	background: transparent;
+	color: var(--text-muted);
+}
+.vc-task-jump:hover {
+	background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+	border-color: transparent;
+}
+.vc-task-row.is-done .vc-task-text {
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in srgb, var(--text-faint) 65%, transparent);
+	text-decoration-thickness: 1px;
+}
+.vc-task-row.is-done .vc-task-check { opacity: 0.78; }
+.vc-task-filter {
+	padding: 5px 12px;
+	background: color-mix(in srgb, var(--wb-c-paper) 92%, transparent);
+	transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+.vc-task-filter:hover {
+	border-color: color-mix(in srgb, var(--interactive-accent) 26%, var(--wb-c-line));
+}
+.vc-task-filter:focus {
+	background: var(--wb-c-paper);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+}
+.vc-task-root::-webkit-scrollbar { width: 8px; }
+.vc-task-root::-webkit-scrollbar-thumb {
+	background: color-mix(in srgb, var(--text-faint) 28%, transparent);
+	border-radius: 999px;
+	border: 2px solid transparent;
+	background-clip: content-box;
+}
+.vc-task-root::-webkit-scrollbar-thumb:hover {
+	background: color-mix(in srgb, var(--text-faint) 48%, transparent);
+	background-clip: content-box;
+}
+@media (max-width: 640px) {
+	.vc-task-grouphead { padding: 9px 10px; }
+	.vc-task-row { padding: 9px 8px; }
+	.vc-task-check { width: 17px; height: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.vc-task-check, .vc-task-filter { transition: none; }
+	.vc-task-check:hover, .vc-task-check:active { transform: none; }
+}
