@@ -102,8 +102,16 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
   useEscapeClose(true, onClose)
   const [revealed, setRevealed] = React.useState(!maskByDefault)
   React.useEffect(() => { setRevealed(!(exploreMode || recallFirst)) }, [reviewingBlock.id, exploreMode, recallFirst])
-  // 关闭时清理 portal
-  React.useEffect(() => { return () => { cleanupPortal() } }, [])
+  // 关闭时清理 portal，并把焦点还给打开弹窗前的触发按钮（键盘用户不丢位置）
+  React.useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    return () => {
+      cleanupPortal()
+      if (prev && prev.isConnected && typeof prev.focus === 'function' && prev !== document.body) {
+        try { prev.focus({ preventScroll: true }) } catch { /* 触发元素已不可聚焦时忽略 */ }
+      }
+    }
+  }, [])
   /** §v3：卡片细节默认收起 —— 7 行仪表数据常驻是"仪表盘型"而不是"闪卡型"，
    *  一流闪卡的复习界面是零干扰的。收起而非卸载：里面没有副作用，但保持挂载最安全。 */
   const [infoOpen, setInfoOpen] = React.useState(false)
