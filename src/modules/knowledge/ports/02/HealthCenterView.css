@@ -619,3 +619,44 @@ color: var(--hb-sienna, var(--hb-sienna));
     transform: none;
   }
 }
+
+/* ===== 旗舰质感层二 · 小镇居民（2026-12-20）
+   面板纸感高光、分区标题强调、信件纸卡层次；零 !important、零新类名。 */
+.hb-health-center.hb-rococo-page {
+  background-image:
+    radial-gradient(90% 46% at 50% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold) 9%, transparent), transparent 72%);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-panel {
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--hb-rococo-matte-gold) 6%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--text-normal) 2.5%, transparent), transparent 42%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 10px 26px -24px color-mix(in srgb, var(--text-normal) 38%, transparent);
+  border-radius: 14px;
+}
+.hb-health-center.hb-rococo-page .hb-rococo-section-title {
+  padding-left: 10px;
+  box-shadow: inset 3px 0 0 var(--hb-rococo-matte-gold);
+  letter-spacing: 0.02em;
+}
+.hb-health-center.hb-rococo-page .hb-rococo-stat-icon {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hb-rococo-matte-gold) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hb-rococo-matte-gold) 24%, transparent);
+}
+.hb-health-center.hb-rococo-page .hb-rococo-stat-card:hover {
+  border-color: color-mix(in srgb, var(--hb-rococo-matte-gold) 44%, var(--wb-c-line));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 10px 22px -16px color-mix(in srgb, var(--hb-rococo-matte-gold) 46%, transparent);
+}
+.hb-health-center.hb-rococo-page .hb-town-letter-paper {
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 16px 40px -26px color-mix(in srgb, var(--text-normal) 48%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-health-center.hb-rococo-page .hb-rococo-stat-card:hover { transform: none; }
+}

@@ -4593,3 +4593,159 @@ body.theme-dark {
     transition: none;
   }
 }
+
+/* ===== 旗舰质感层二 · 变动长卷 + 检索台（2026-12-20）
+   工具条玻璃、长卷文件卡纸感、检索命中卡层次；零 !important、零新类名。 */
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__toolbar {
+  background: color-mix(in srgb, var(--wb-c-paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.08);
+  backdrop-filter: blur(10px) saturate(1.08);
+  border-bottom-color: color-mix(in srgb, var(--wb-c-line) 76%, transparent);
+  box-shadow: 0 8px 20px -22px color-mix(in srgb, var(--text-normal) 42%, transparent);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__month,
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__search {
+  border-radius: var(--wb-r-pill, 999px);
+  border-color: color-mix(in srgb, var(--wb-c-line) 84%, transparent);
+  background: color-mix(in srgb, var(--wb-c-surface) 92%, transparent);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__search:focus-within {
+  border-color: color-mix(in srgb, var(--interactive-accent) 48%, var(--wb-c-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+  background: var(--wb-c-surface);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__tree {
+  border-radius: var(--wb-r-2, 10px);
+  background:
+    radial-gradient(110% 70% at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 5%, transparent), transparent 60%),
+    var(--wb-c-surface);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 10px 24px -22px color-mix(in srgb, var(--text-normal) 36%, transparent);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file {
+  position: relative;
+  border-radius: var(--wb-r-2, 10px);
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--wb-c-accent) 5%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--text-normal) 2.5%, transparent), transparent 44%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 8px 22px -20px color-mix(in srgb, var(--text-normal) 36%, transparent);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file:hover {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 30%, var(--wb-c-line));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 12px 26px -20px color-mix(in srgb, var(--text-normal) 42%, transparent);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file-head {
+  border-bottom-color: color-mix(in srgb, var(--wb-c-line) 64%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--wb-c-accent) 6%, transparent), transparent 64%);
+  border-radius: var(--wb-r-2, 10px) var(--wb-r-2, 10px) 0 0;
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__diff {
+  border-radius: var(--wb-r-1, 6px);
+  background: color-mix(in srgb, var(--wb-c-paper) 62%, transparent);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file-row {
+  border-radius: var(--wb-r-1, 6px);
+  transition: background 140ms ease, transform 140ms ease;
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file-row:hover {
+  background: var(--wb-c-accent-wash);
+  transform: translateX(1px);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir {
+  border-radius: var(--wb-r-1, 6px);
+  transition: background 140ms ease;
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__dir:hover {
+  background: color-mix(in srgb, var(--wb-c-accent) 7%, transparent);
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__tree::-webkit-scrollbar,
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__body::-webkit-scrollbar { width: 8px; }
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__tree::-webkit-scrollbar-thumb,
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-faint) 28%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+[data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__skeleton-line,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__loading-line {
+  border-radius: 6px;
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--text-faint) 9%, transparent) 30%,
+    color-mix(in srgb, var(--text-faint) 18%, transparent) 48%,
+    color-mix(in srgb, var(--text-faint) 9%, transparent) 66%
+  );
+  background-size: 220% 100%;
+  animation: wb-flagship-sheen 1.6s ease-in-out infinite;
+}
+@keyframes wb-flagship-sheen {
+  0% { background-position: -160% 0; }
+  100% { background-position: 260% 0; }
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__intro {
+  background-image: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 9%, transparent), transparent 62%);
+  border-radius: var(--wb-r-2, 10px);
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__hit {
+  position: relative;
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--text-normal) 2.5%, transparent), transparent 46%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 8px 20px -20px color-mix(in srgb, var(--text-normal) 34%, transparent);
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--interactive-accent) 32%, var(--wb-c-line));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-normal) 4%, transparent),
+    0 12px 24px -18px color-mix(in srgb, var(--text-normal) 40%, transparent);
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__hit-title { color: var(--text-normal); font-weight: 600; }
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:hover .wb-sc__hit-title { color: var(--interactive-accent); }
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__chip,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-row {
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__chip:hover,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__history-row:hover {
+  background: var(--wb-c-accent-wash);
+  border-color: color-mix(in srgb, var(--interactive-accent) 30%, var(--wb-c-line));
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn:active,
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__chip:active { transform: scale(0.98); }
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+  color: var(--text-normal);
+}
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__results::-webkit-scrollbar { width: 8px; }
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__results::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-faint) 28%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file,
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file-row,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__hit,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__chip,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn { transition: none; }
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__file-row:hover,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__hit:hover,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__chip:active,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__more-btn:active { transform: none; }
+  [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__skeleton-line,
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__loading-line { animation: none; }
+}
