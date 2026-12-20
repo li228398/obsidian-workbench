@@ -238,6 +238,8 @@ export class CardWorkspaceView extends ItemView {
 	private cardEls = new Map<string, HTMLElement>();
 	/** 批量模式 + 已选（跨范围保留）+ 只显示已选（「返回已选」）。 */
 	private batchMode = false;
+	/** 换范围/改检索后，下一次重渲染把卡片流滚回顶部（同范围内重绘仍保留原滚动位）。 */
+	private resetFlowScrollOnce = false;
 	private selected = new Set<string>();
 	/**
 	 * 每篇是在**哪个范围**选的（path → 来源名，如「文件夹:收件箱」「#标签」）。
@@ -782,6 +784,10 @@ export class CardWorkspaceView extends ItemView {
 		// 文件夹/标签，画面就整段跳回顶部，「刚才看到哪了」直接丢了。
 		// 所以：先把各滚动容器的 scrollTop 记下来，重画完原样放回。
 		const scroll = this.captureScroll(root);
+		if (this.resetFlowScrollOnce) {
+			delete scroll[".vc-cw-flow"];
+			this.resetFlowScrollOnce = false;
+		}
 		root.empty();
 		const mobile = Platform.isMobile;
 		const narrow = this.isNarrow();
@@ -934,10 +940,13 @@ export class CardWorkspaceView extends ItemView {
 		this.render();
 	}
 
-	/** 移动端：关闭导航覆盖层，回到卡片流。 */
+	/** 移动端：关闭导航覆盖层，回到卡片流；把焦点还给工具栏「导航」按钮，避免键盘/读屏焦点落在已隐藏的层里。 */
 	private closeMobileNav(): void {
 		this.mobileDetail = true;
 		this.render();
+		requestAnimationFrame(() => {
+			this.rootEl?.querySelector<HTMLElement>(".vc-cw-back")?.focus();
+		});
 	}
 
 	/** 第 4 期：导航宽度拖拽条（rAF 节流，松手落盘；窄栏 160–480px）。 */
@@ -1107,6 +1116,10 @@ export class CardWorkspaceView extends ItemView {
 				ev.stopPropagation();
 				finput.value = "";
 				this.onNavFilter("", 0);
+			} else if (mobile) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				this.closeMobileNav();
 			} else {
 				finput.blur();
 			}
@@ -3080,6 +3093,9 @@ export class CardWorkspaceView extends ItemView {
 			back.addEventListener("click", () => {
 				this.mobileDetail = false;
 				this.render();
+				requestAnimationFrame(() => {
+					this.rootEl?.querySelector<HTMLElement>(".vc-cw-nav-filter-input")?.focus();
+				});
 			});
 		}
 		// 第 6 期：搜索框（含历史 datalist；N6 降级：索引未就绪时按标题/文件名即时匹配）
@@ -4026,6 +4042,7 @@ export class CardWorkspaceView extends ItemView {
 		this.searchDraft = v; // 立即记下，防止中途重绘把输入回滚
 		this.searchTimer = window.setTimeout(() => {
 			this.searchTimer = null;
+			if (this.searchQuery !== v) this.resetFlowScrollOnce = true;
 			this.searchQuery = v;
 			this.searchDraft = null; // 已提交，draft 作废
 			// 换词/清空都要作废上一轮：命中集置空让下一次渲染重跑搜索，
@@ -4060,6 +4077,7 @@ export class CardWorkspaceView extends ItemView {
 		// 换了范围，上一轮的搜索命中集作废（下次渲染按新范围重跑）
 		this.searchMatched = null;
 		this.searchScanToken++;
+		this.resetFlowScrollOnce = true;
 		if (Platform.isMobile) this.mobileDetail = true;
 		this.render();
 	}
