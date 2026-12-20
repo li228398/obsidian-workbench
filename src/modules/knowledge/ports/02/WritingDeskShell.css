@@ -2752,6 +2752,13 @@
 .wb-wd-lf-banner[data-tone="error"] { background: color-mix(in srgb, var(--wb-c-danger) 12%, transparent); color: var(--wb-c-danger); }
 .wb-wd-lf-banner[data-tone="error"] > svg { color: var(--wb-c-danger); }
 
+/* 写作草稿保存中 / 空输入：按钮明确不可点，避免连点重复追加。 */
+.writing-desk-view-container .wd-draft-panel .hb-btn-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .wb-wd-lf-outline {
   flex: 0 0 auto;
   margin: var(--wb-sp-2) var(--wb-sp-4) 0;

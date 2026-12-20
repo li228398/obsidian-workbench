@@ -458,6 +458,10 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
   const selected = useMemo(() => docs.find(d => d.path === selectedDoc) || null, [docs, selectedDoc])
   const [draftLines, setDraftLines] = useState<string[]>([])
   const [draftInput, setDraftInput] = useState('')
+  const [draftSaving, setDraftSaving] = useState(false)
+  const draftSavingRef = useRef(false)
+  const selectedDocRef = useRef<string | null>(selectedDoc)
+  useEffect(() => { selectedDocRef.current = selectedDoc }, [selectedDoc])
   useEffect(() => {
     let alive = true
     if (selected) {
@@ -469,14 +473,32 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
     return () => { alive = false }
   }, [selected, app])
   const appendDraftIdea = useCallback(async (text: string) => {
-    if (!selected || !text.trim()) return
+    const submitted = text.trim()
+    if (!selected || !submitted || draftSavingRef.current) return
     const f = app.vault.getAbstractFileByPath(selected.path)
-    if (!(f instanceof TFile)) return
-    await appendDraft(app, f, text.trim())
-    setDraftInput('')
-    const lines = await readDraft(app, f)
-    setDraftLines(lines)
-    plugin.updateViews()
+    if (!(f instanceof TFile)) {
+      new Notice('当前选中的文档已不存在，草稿未保存')
+      return
+    }
+    const targetPath = selected.path
+    draftSavingRef.current = true
+    setDraftSaving(true)
+    try {
+      await appendDraft(app, f, submitted)
+      // 保存期间可能切了文档：只更新仍停留在原文档的草稿列表，避免把 A 的草稿贴到 B。
+      if (selectedDocRef.current === targetPath) {
+        const lines = await readDraft(app, f)
+        if (selectedDocRef.current === targetPath) setDraftLines(lines)
+      }
+      setDraftInput(prev => prev.trim() === submitted ? '' : prev)
+      plugin.updateViews()
+    } catch (e) {
+      // 失败保留输入，用户可直接重试，不丢想法
+      new Notice('草稿保存失败：' + (e instanceof Error ? e.message : String(e)))
+    } finally {
+      draftSavingRef.current = false
+      setDraftSaving(false)
+    }
   }, [selected, app, plugin])
   // 本文档目标进度
   const docGoal = selected ? (stats.docGoals?.[selected.path] ?? null) : null
@@ -617,7 +639,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
 
   // X4：把高亮块一键插入到当前活跃文档光标处，并自动维护文末「## 引用来源」脚注
   // 光标处插 [n] 角标；同一源块在本文复用同一 [n]；文末追加含大纲路径 + 块链接的来源清单
-  const insertBlockToActiveEditor = useCallback((b: any) => {
+  const insertBlockToActiveEditor = useCallback((b: any, opts?: { silent?: boolean }) => {
     const view = app.workspace.getActiveViewOfType(MarkdownView)
     if (!view || !(view as any).editor) {
       void copyText('[1] ', {
@@ -650,23 +672,33 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
       }
     }
     const fileName = String(file?.path || '当前文档').split('/').pop()
-    new Notice('已插入引用 [' + n + '] 到「' + fileName + '」并维护引用来源')
+    if (!opts?.silent) new Notice('已插入引用 [' + n + '] 到「' + fileName + '」并维护引用来源')
   }, [app])
 
   // 批量插入：把多个高亮块一次性插入活跃文档光标处（复用单条插入逻辑）
+  // 顺序按全库/素材顺序稳定排列，不再按点击先后；失败保留选区并汇报已成功条数。
   const batchInsert = useCallback(() => {
-    const blocks = [...selIds].map(id => blocksById.get(id)).filter(Boolean)
+    const blocks = ((plugin as any).blocks || []).filter((b: any) => selIds.has(b.id))
     if (blocks.length === 0) return
     const view = app.workspace.getActiveViewOfType(MarkdownView)
     if (!view || !(view as any).editor) {
       new Notice('当前没有打开的文档，无法批量插入，请先打开一个文档')
       return
     }
-    blocks.forEach((b: any) => insertBlockToActiveEditor(b))
-    new Notice('已批量插入 ' + blocks.length + ' 条引用到「' + String((view as any).file?.path || '当前文档').split('/').pop() + '」')
-    setSelIds(new Set()); setSelectMode(false)
-    syncInserted()
-  }, [app, blocksById, selIds, insertBlockToActiveEditor, syncInserted])
+    let done = 0
+    try {
+      for (const b of blocks) {
+        insertBlockToActiveEditor(b, { silent: true })
+        done += 1
+      }
+      new Notice('已批量插入 ' + blocks.length + ' 条引用到「' + String((view as any).file?.path || '当前文档').split('/').pop() + '」')
+      setSelIds(new Set()); setSelectMode(false)
+    } catch (e) {
+      new Notice(`批量插入中断：已插入 ${done}/${blocks.length} 条，${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      syncInserted()
+    }
+  }, [app, plugin, selIds, insertBlockToActiveEditor, syncInserted])
 
   // ---------- 派生指标 ----------
   const m = useMemo(() => {
@@ -780,9 +812,9 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                   ? <div className="wd-draft-empty">暂无草稿，写一条初始构思吧</div>
                   : draftLines.map((l, i) => <div className="wd-draft-item" key={i}>{l}</div>)}
               </div>
-              <textarea className="wd-draft-input" placeholder="写一条想法，自动带时间戳追加到文档草稿区…" value={draftInput} onChange={(e) => setDraftInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { appendDraftIdea(draftInput); } }} />
+              <textarea className="wd-draft-input" placeholder="写一条想法，自动带时间戳追加到文档草稿区…" value={draftInput} onChange={(e) => setDraftInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); if (!draftSaving) void appendDraftIdea(draftInput); } }} />
               <div className="wd-draft-hint">提示：Ctrl / ⌘ + Enter 快速追加到文档草稿区</div>
-              <button className="hb-btn-action" onClick={() => appendDraftIdea(draftInput)}><UiIcon name="plus" size={13} /> 追加想法</button>
+              <button className="hb-btn-action" disabled={draftSaving || !draftInput.trim()} onClick={() => void appendDraftIdea(draftInput)}><UiIcon name="plus" size={13} /> {draftSaving ? '保存中…' : '追加想法'}</button>
             </div>
             <div className="wd-progress-box">
               <div className="wd-cards3">
