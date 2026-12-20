@@ -16,6 +16,9 @@ import { getTodayString, toLocalDateStr } from '../../utils/date'
 import { getMemoryService } from '../../services/memoryService'
 import { safeTags } from '../../core/schemaGuards'
 
+/** 会话级断点（同一天、同模式/顺序/筛选上下文才恢复），关闭视图或换模式不误续。 */
+const REVIEW_SESSION_KEY = 'wb:memory-review-session-v1'
+
 // 自定义复习（Custom Study）筛选条件
 export interface CustomReviewFilter {
   tags?: string[]        // 按标签集中复习（命中任一即纳入）
@@ -195,6 +198,8 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
   // 而一流闪卡是点一下就进第一张卡。数量默认取推荐值（见下方 take 兜底），
   // 想改就点复习屏顶部那个「⚙ 改数量」回到配置屏（setStarted(false)）。
   const [started, setStarted] = useState(true)
+  /** 是否从上次断点恢复（只做一次轻提示，不打断复习） */
+  const [restoredNotice, setRestoredNotice] = useState(false)
 
   // ——— 养分追踪 & 连击系统 ———
   const [totalNutrients, setTotalNutrients] = useState(0)
@@ -343,6 +348,12 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
   const SUGGEST_CAP = 20
   const suggestedSize = Math.min(candidateTotal, SUGGEST_CAP)
 
+  // 断点上下文：只有同一天 + 同模式/排序/筛选/限张才允许恢复，避免把别的复习队列接上
+  const sessionContext = useMemo(
+    () => JSON.stringify({ filter: filter ?? null, priorityIds: priorityIds ?? null, sessionLimit: sessionLimit ?? null, tree: treeReviewName ?? null }),
+    [filter, priorityIds, sessionLimit, treeReviewName],
+  )
+
   // 初始化复习队列（仅确认开始后构建一次：started/sessionSize 确认后恒定，不随每日数据变化重建，避免打乱进度）
   useEffect(() => {
     if (!started) return
@@ -350,14 +361,81 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
     // 每日上限仍由 buildQueue → applyDailyLimit 负责，不会一次把整库拉进来。
     const take = sessionSize > 0 ? sessionSize : candidateTotal
     const { queue, capResult } = buildQueue(take)
-    setReviewQueue(queue)
-    setCurrentIndex(0)
-    setReviewedIds(new Set())
+    let nextQueue = queue
+    let nextIndex = 0
+    let nextStats: typeof reviewStats = { mastered: 0, review: 0, hard: 0, forget: 0 }
+    let nextReviewed = new Set<string>()
+    let restored = false
+    try {
+      const raw = window.localStorage.getItem(REVIEW_SESSION_KEY)
+      const saved = raw ? (JSON.parse(raw) as {
+        date?: string
+        mode?: string
+        order?: string
+        context?: string
+        queueIds?: string[]
+        currentIndex?: number
+        stats?: typeof reviewStats
+        reviewedIds?: string[]
+      }) : null
+      const sameDay = saved?.date === toLocalDateStr(Date.now())
+      const sameContext = saved?.mode === mode && (saved?.order ?? 'default') === todayOrder && saved?.context === sessionContext
+      if (saved && sameDay && sameContext && Array.isArray(saved.queueIds)) {
+        const byId = new Map(queue.map(b => [b.id, b]))
+        const rebuilt = saved.queueIds.map(id => byId.get(id)).filter((b): b is HighlightBlock => !!b)
+        const savedIndex = Math.max(0, Math.floor(Number(saved.currentIndex) || 0))
+        if (rebuilt.length > 0 && savedIndex < rebuilt.length) {
+          nextQueue = rebuilt
+          nextIndex = savedIndex
+          if (saved.stats && typeof saved.stats === 'object') {
+            nextStats = {
+              mastered: Math.max(0, Number(saved.stats.mastered) || 0),
+              review: Math.max(0, Number(saved.stats.review) || 0),
+              hard: Math.max(0, Number(saved.stats.hard) || 0),
+              forget: Math.max(0, Number(saved.stats.forget) || 0),
+            }
+          }
+          nextReviewed = new Set(Array.isArray(saved.reviewedIds) ? saved.reviewedIds : [])
+          restored = true
+        }
+      }
+    } catch {
+      /* 本地断点损坏或不可用时按新会话开始 */
+    }
+    lastReviewRef.current = null
+    setReviewQueue(nextQueue)
+    setCurrentIndex(nextIndex)
+    setReviewStats(nextStats)
+    setReviewedIds(nextReviewed)
     setCapInfo(capResult)
-    setIsComplete(queue.length === 0)
+    setIsComplete(nextQueue.length === 0)
+    setRestoredNotice(restored)
     // 仅依赖 started、sessionSize（确认后均锁定）；buildQueue 故意不入依赖，防止复习中 dailyCounts 等变化重建队列
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, sessionSize])
+
+  // 每次推进/评分落一份断点；完成或清空队列即清掉。关闭弹窗/视图后下次同上下文继续。
+  useEffect(() => {
+    if (!started) return
+    try {
+      if (isComplete || reviewQueue.length === 0) {
+        window.localStorage.removeItem(REVIEW_SESSION_KEY)
+        return
+      }
+      window.localStorage.setItem(REVIEW_SESSION_KEY, JSON.stringify({
+        date: toLocalDateStr(Date.now()),
+        mode,
+        order: todayOrder,
+        context: sessionContext,
+        queueIds: reviewQueue.map(b => b.id),
+        currentIndex,
+        stats: reviewStats,
+        reviewedIds: [...reviewedIds],
+      }))
+    } catch {
+      /* 配额/隐私模式失败不影响复习 */
+    }
+  }, [started, isComplete, reviewQueue, currentIndex, reviewStats, reviewedIds, mode, todayOrder, sessionContext])
 
   // 自定义复习时显示专属标题
   const isCustom = !!(filter && (filter.tags?.length || filter.folder || (filter.includeUpcomingDays ?? 0) > 0))
@@ -423,6 +501,11 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
       ...prev,
       [quality]: prev[quality] + 1
     }))
+    setReviewedIds(prev => {
+      const next = new Set(prev)
+      next.add(currentBlock.id)
+      return next
+    })
     lastReviewRef.current = { blockId: currentBlock.id, quality }
 
     // 下一个卡片
@@ -708,7 +791,11 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
             style={{ padding: '10px 20px', borderRadius: '8px', border: '1px solid var(--background-modifier-border)', background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}
           >取消</button>
           <button
-            onClick={() => setStarted(true)}
+            onClick={() => {
+              // 主动回配置改数量 = 重新开一局，清掉旧断点
+              try { window.localStorage.removeItem(REVIEW_SESSION_KEY) } catch { /* ignore */ }
+              setStarted(true)
+            }}
             disabled={candidateTotal === 0}
             style={{
               padding: '10px 28px', borderRadius: '8px', border: 'none',
@@ -777,6 +864,11 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                 {meta?.learningKind && (
                   <span className="hb-memory-review-learning">
                     学习中 · {meta.learningKind === 'relearning' ? '再学习' : '新卡学习'}
+                  </span>
+                )}
+                {restoredNotice && (
+                  <span className="hb-memory-review-daily" title="同一天、同一复习入口的进度已从上次中断处继续">
+                    已恢复上次进度
                   </span>
                 )}
                 {meta && isLeech(meta, getLeechThreshold()) && (
