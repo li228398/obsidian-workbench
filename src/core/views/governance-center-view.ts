@@ -105,6 +105,7 @@ export class GovernanceCenterView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("wg-center");
+		this.restoreLast();
 
 		const head = root.createDiv({ cls: "wg-head" });
 		const top = head.createDiv({ cls: "wg-head-top" });
@@ -193,12 +194,45 @@ export class GovernanceCenterView extends ItemView {
 		if (next && next.mode !== this.activeMode) await this.selectTab(next.mode, next.tab ? { tab: next.tab } : undefined);
 	}
 
+	private lastStateKey(): string {
+		return "wb:governance-last-mode";
+	}
+
+	/** 记住上次停留的模式 / 子页签，下次打开体检中心直接回到原位。 */
+	private restoreLast(): void {
+		try {
+			const raw = window.localStorage.getItem(this.lastStateKey());
+			if (!raw) return;
+			const parsed = JSON.parse(raw) as { mode?: string; sub?: string };
+			const spec = MODES.find((m) => m.key === parsed.mode);
+			if (!spec) return;
+			this.activeMode = spec.key;
+			if (parsed.sub && spec.tabs.some((t) => t.key === parsed.sub)) {
+				this.subByMode[spec.key] = parsed.sub;
+			}
+		} catch {
+			/* 本地存储不可用或数据损坏时退回默认质量体检 */
+		}
+	}
+
+	private persistLast(): void {
+		try {
+			window.localStorage.setItem(
+				this.lastStateKey(),
+				JSON.stringify({ mode: this.activeMode, sub: this.subByMode[this.activeMode] }),
+			);
+		} catch {
+			/* 忽略配额或隐私模式错误 */
+		}
+	}
+
 	private modeSpec(): ModeSpec {
 		return MODES.find((m) => m.key === this.activeMode) ?? MODES[0];
 	}
 
 	private async showMode(mode: GovernanceMode): Promise<void> {
 		this.activeMode = mode;
+		this.persistLast();
 		this.syncHead();
 		await this.mountActive();
 	}
@@ -213,6 +247,7 @@ export class GovernanceCenterView extends ItemView {
 		this.switching = true;
 		try {
 			this.subByMode[spec.key] = tabKey;
+			this.persistLast();
 			this.syncHead();
 			await this.mountActive();
 		} finally {

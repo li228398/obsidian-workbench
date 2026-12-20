@@ -563,6 +563,12 @@ export default class SearchConsoleView extends ItemView {
         evt.preventDefault();
         evt.stopPropagation();
         this.clearQuery();
+      } else if (evt.key === "ArrowDown") {
+        const firstTitle = this.resultsEl?.querySelector<HTMLButtonElement>(".wb-sc__hit-title");
+        if (firstTitle) {
+          evt.preventDefault();
+          firstTitle.focus();
+        }
       }
     });
 
@@ -589,6 +595,22 @@ export default class SearchConsoleView extends ItemView {
     const main = body.createDiv({ cls: "wb-sc__main" });
     this.summaryEl = main.createDiv({ cls: "wb-sc__summary" });
     this.resultsEl = main.createDiv({ cls: "wb-sc__results", attr: { role: "list" } });
+    this.resultsEl.addEventListener("keydown", (evt) => {
+      if (evt.key !== "ArrowDown" && evt.key !== "ArrowUp") return;
+      const titles = Array.from(this.resultsEl?.querySelectorAll<HTMLButtonElement>(".wb-sc__hit-title") ?? []);
+      if (titles.length === 0) return;
+      const current = document.activeElement as HTMLElement | null;
+      const index = current ? titles.indexOf(current as HTMLButtonElement) : -1;
+      if (evt.key === "ArrowDown") {
+        if (index < 0) return;
+        evt.preventDefault();
+        titles[Math.min(titles.length - 1, index + 1)]?.focus();
+      } else {
+        evt.preventDefault();
+        if (index <= 0) this.focusInput();
+        else titles[index - 1]?.focus();
+      }
+    });
   }
 
   private updateAll(): void {
