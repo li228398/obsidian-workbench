@@ -195,7 +195,28 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-town-hero > div:first-child > div:last-child { text-align: left !important; }
 .hb-town-hero .hb-town-title { font-size: 20px; }
 .hb-town-hero .hb-town-report { padding: 16px !important; }
-.hb-town-search { padding: 6px 12px !important; font-size: var(--p02-hb-font-size-sm) !important; }
+.hb-health-center.hb-rococo-page .hb-topbar .hb-town-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: var(--p02-hb-font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--hb-rococo-plum-ink);
+  background: linear-gradient(135deg, var(--hb-rococo-warn-bg), var(--hb-rococo-info-bg));
+  border: 1px solid var(--hb-rococo-matte-gold);
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--hb-rococo-matte-gold) 22%, transparent);
+  transition: transform 170ms cubic-bezier(.22, 1, .36, 1), box-shadow 170ms ease, border-color 170ms ease;
+}
+@media (max-width: 520px) {
+  .hb-health-center.hb-rococo-page .hb-topbar .hb-town-search { padding: 5px 9px; font-size: var(--p02-hb-font-size-xs); }
+}
 
 
 

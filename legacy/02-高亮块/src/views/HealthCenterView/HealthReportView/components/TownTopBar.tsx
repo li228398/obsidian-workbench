@@ -116,6 +116,13 @@ export const TownTopBar: React.FC<TownTopBarProps> = ({
             </button>
           ))}
         </div>
+        {/* 镇长寻人启事：收进顶栏右侧，与页签同排，不再单独占一整行 */}
+        <button
+          className="hb-town-search"
+          onClick={onOpenMayorSearch}
+          aria-label="镇长寻人启事：跨居民与全文搜索"
+          title="镇长寻人启事：跨居民 / 全文搜索"
+        ><UiIcon name="megaphone" size={15} /><span>镇长寻人启事</span></button>
         {/* 区块级跳转：桌面也保留入口，把原来 11 个 chip 收进下拉 */}
         <button
           className="hb-menu-btn"
@@ -141,23 +148,6 @@ export const TownTopBar: React.FC<TownTopBarProps> = ({
             ))}
           </div>
         )}
-      </div>
-
-      {/* 镇长寻人启事：跨居民 / 全文搜索入口 */}
-      <div style={{ marginBottom: 20, display: 'flex', justifyContent: 'flex-end' }}>
-        <button
-          className="hb-town-search"
-          onClick={onOpenMayorSearch}
-          style={{
-            padding: '9px 18px', fontSize: '13px', fontWeight: 'bold',
-            background: 'linear-gradient(135deg, var(--hb-rococo-warn-bg), var(--hb-rococo-info-bg))',
-            border: '1px solid var(--hb-rococo-matte-gold)',
-            color: 'var(--hb-rococo-plum-ink)', borderRadius: '10px', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: '6px', transition: 'transform 0.2s, box-shadow 0.2s',
-            boxShadow: '0 2px 6px rgba(139,115,85,0.10)',
-          }}
-        ><UiIcon name="megaphone" size={15} /> 镇长寻人启事
-      </button>
       </div>
     </>
   )
