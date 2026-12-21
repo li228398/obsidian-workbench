@@ -65,7 +65,7 @@ try {
     const t0 = performance.now();
     m.forceLayout(g);
     const ms = performance.now() - t0;
-    check("星图布局 344 块（热）", ms, 130);
+    check("星图布局 344 块（热）", ms, 65);
     // 重开 = 克隆一份已布局图（布局缓存命中后的代价）
     const t1 = performance.now();
     const clone = {
@@ -92,7 +92,7 @@ try {
     const t0 = performance.now();
     m.forceLayout(g);
     const ms = performance.now() - t0;
-    check("星图布局 1385 块（热）", ms, 350);
+    check("星图布局 1385 块（热）", ms, 150);
   }
 
   // 可选：测试库缓存文件数门槛（重载清理后应 <1000；未传 --vault 时跳过）

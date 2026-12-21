@@ -16,7 +16,7 @@ import { swallow } from './/swallow'
 export const DOMAIN_STORE_VERSION = 1;
 export const DOMAIN_FILE = "domains.json";
 export const DOMAIN_BAK_FILE = "domains.json.bak";
-export const DEFAULT_DOMAIN_DIR = ".repo-dashboard";
+export const DEFAULT_DOMAIN_DIR = ".obsidian/plugins/obsidian-workbench/cache/changelog";
 
 export interface Domain {
 	/** 稳定锚点：正文 `%%hd-domain:<id>%%` 引用它，改名/停用/合并都不变 */

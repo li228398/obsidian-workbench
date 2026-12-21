@@ -21,8 +21,8 @@ export interface DomainInsertUndoRecord {
 export class DomainInsertUndoStore {
 	private readonly file: string;
 
-	constructor(private adapter: DataAdapter, storageDir = ".repo-dashboard") {
-		const dir = (storageDir || ".repo-dashboard").replace(/\/+$/, "");
+	constructor(private adapter: DataAdapter, storageDir = ".obsidian/plugins/obsidian-workbench/cache/changelog") {
+		const dir = (storageDir || ".obsidian/plugins/obsidian-workbench/cache/changelog").replace(/\/+$/, "");
 		this.file = normalizePath(`${dir}/${DOMAIN_INSERT_UNDO_FILE}`);
 	}
 

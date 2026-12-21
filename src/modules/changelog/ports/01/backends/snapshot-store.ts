@@ -79,7 +79,7 @@ export class SnapshotStore {
 			(storageDir || "")
 				.replace(/^[a-zA-Z]:[\\/]+/, "")
 				.replace(/^[\\/]+/, "")
-				.replace(/[\\/]+$/, "") || ".repo-dashboard",
+				.replace(/[\\/]+$/, "") || ".obsidian/plugins/obsidian-workbench/cache/changelog",
 		);
 		this.rootDir = base;
 		this.snapshotsDir = normalizePath(`${base}/snapshots`);

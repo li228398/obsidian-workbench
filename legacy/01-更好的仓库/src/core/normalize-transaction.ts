@@ -35,8 +35,8 @@ export interface NormalizeBatchRecord {
 export class NormalizeTransactionStore {
 	private readonly file: string;
 
-	constructor(private adapter: DataAdapter, storageDir = ".repo-dashboard") {
-		const dir = (storageDir || ".repo-dashboard").replace(/\/+$/, "");
+	constructor(private adapter: DataAdapter, storageDir = ".obsidian/plugins/obsidian-workbench/cache/changelog") {
+		const dir = (storageDir || ".obsidian/plugins/obsidian-workbench/cache/changelog").replace(/\/+$/, "");
 		this.file = normalizePath(`${dir}/${NORMALIZE_UNDO_FILE}`);
 	}
 

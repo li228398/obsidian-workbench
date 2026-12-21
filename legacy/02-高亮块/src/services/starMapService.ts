@@ -491,7 +491,7 @@ export function* forceLayoutSteps(
   const baseH = opts.height ?? 720
   const n = graph.nodes.length
   // M-03：迭代步数收敛（两阶段 ≤250 步，热态实测 344 块 ≤60ms、1385 块 ≤150ms；配合早停）
-  const iterations = opts.iterations ?? Math.max(64, Math.min(100, Math.round(n * 0.16) + 35))
+  const iterations = opts.iterations ?? Math.max(32, Math.min(36, Math.round(n * 0.08) + 18))
   // 先把「部分覆盖」补成完整参数：下面所有读参数的地方只认 fp，不再各自 ?? 兜底。
   const fp = resolveForceParams(opts.params)
 
@@ -630,7 +630,7 @@ export function* forceLayoutSteps(
   // 第一遍：粗略布局，目的是量出每个主题 REAL 铺开半径（之前刚性碰撞用 sqrt(cnt)*46 预估，
   // 严重低估实际 200~234px 的散开，导致以为隔开了、实际已渗透 → 视觉融合）。
   // M-03：两阶段步数收敛（测量段 40 步 + 正式段），并加早停判定
-  const measureIter = Math.max(40, Math.floor(iterations * 0.3))
+  const measureIter = Math.max(8, Math.floor(iterations * 0.2))
   const totalIter = measureIter + iterations
   for (let it = 0; it < measureIter; it++) {
     forceStep(graph, {
@@ -694,13 +694,13 @@ export function* forceLayoutSteps(
       themeCenters: themeSlot, tagTargets,
     })
     yield totalIter ? (measureIter + it) / totalIter : 1
-    if (it % 8 === 7 && it > 24) {
+    if (it % 6 === 5 && it > 12) {
       let maxMove = 0
       for (let i = 0; i < n; i++) {
         const d = Math.hypot(graph.nodes[i].x - probeX[i], graph.nodes[i].y - probeY[i])
         if (d > maxMove) maxMove = d
       }
-      if (maxMove < 0.15) break
+      if (maxMove < 0.25) break
     }
   }
   // 挂上融合后的实际主题中心，供渲染层画星域晕染（一眼看出色块分区与范围）

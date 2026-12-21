@@ -71,6 +71,13 @@ import {
   runCacheClear,
   type CacheFsPort,
 } from "./core/cache/clear.ts";
+import {
+  archiveLegacyRoot,
+  deleteLegacyRoot,
+  legacyArchiveStamp,
+  scanLegacyRoot,
+  type LegacyRootFs,
+} from "./core/cache/legacy-root.ts";
 import { readLegacySnapshots, type LegacyFsPort } from "./core/migrate/legacy-import.ts";
 import { buildPlan, compose, verify, PLUGIN_LABEL } from "./core/migrate/plan.ts";
 import { confirmModal } from "./core/ui/confirm.ts";
@@ -813,6 +820,17 @@ export default class WorkbenchPlugin extends Plugin {
       name: "清缓存（只清可重建索引，保留用户数据）",
       callback: () => void this.clearWorkbenchCache(),
     });
+    // C-04：旧 `.repo-dashboard/` 退场——归档（安全）与删除（危险，二次确认）两个入口。
+    this.addCommand({
+      id: "workbench-archive-legacy-root",
+      name: "归档旧版缓存目录（.repo-dashboard → 插件 legacy-archive/）",
+      callback: () => void this.archiveLegacyRepoDashboard(),
+    });
+    this.addCommand({
+      id: "workbench-delete-legacy-root",
+      name: "删除旧版缓存目录（.repo-dashboard，不可恢复）",
+      callback: () => void this.deleteLegacyRepoDashboard(),
+    });
 
     // P6-4：从旧三插件一键导入设置与界面状态。读旧 data.json → 计划 → 并入当前配置（不覆盖已有值）。
     this.addCommand({
@@ -1169,6 +1187,62 @@ export default class WorkbenchPlugin extends Plugin {
       ? `，失败 ${result.failed.length} 项（首个：${result.failed[0]}）`
       : "";
     new Notice(`已清 ${result.removed} 个文件（约 ${Math.round(result.bytes / 1024)}KB）${tail}，相关视图已刷新`);
+  }
+
+  /**
+   * C-04：归档旧 `.repo-dashboard/`。整目录移到插件 `legacy-archive/repo-dashboard-<时间>`，
+   * 不丢导出文件也不丢回滚可能；新缓存已在 `cache/changelog/`，旧根只是历史残留。
+   */
+  private async archiveLegacyRepoDashboard(): Promise<void> {
+    const fsPort = this.app.vault.adapter as unknown as LegacyRootFs;
+    const scan = await scanLegacyRoot(fsPort, LEGACY_STORAGE_DIR);
+    if (!scan.exists) {
+      new Notice("旧版缓存目录（.repo-dashboard）不存在，无需归档");
+      return;
+    }
+    const baseDir = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+    const archiveBase = `${baseDir}/legacy-archive`;
+    const ok = await confirmModal(this.app, {
+      title: "归档旧版缓存目录",
+      message: `旧版缓存根 .repo-dashboard（${scan.files} 个文件 / ${scan.folders} 个目录）将整体移到：\n${archiveBase}/repo-dashboard-<时间>\n\n新缓存不受影响；归档保留 exports 与历史快照，确认新版稳定后可手工删除。`,
+      confirmText: "归档",
+      danger: false,
+    });
+    if (!ok) return;
+    try {
+      if (!(await fsPort.exists(archiveBase))) await this.app.vault.adapter.mkdir(archiveBase);
+    } catch {
+      /* mkdir 失败由后续 rename 报错兜底 */
+    }
+    const result = await archiveLegacyRoot(fsPort, LEGACY_STORAGE_DIR, archiveBase, legacyArchiveStamp());
+    if (result.ok) {
+      new Notice(`已归档旧版缓存目录 → ${result.to}`);
+    } else {
+      new Notice(`归档失败：${result.reason ?? "未知原因"}`);
+    }
+  }
+
+  /** C-04：删除旧 `.repo-dashboard/`（危险，二次确认；导出文件也会一并删除）。 */
+  private async deleteLegacyRepoDashboard(): Promise<void> {
+    const fsPort = this.app.vault.adapter as unknown as LegacyRootFs;
+    const scan = await scanLegacyRoot(fsPort, LEGACY_STORAGE_DIR);
+    if (!scan.exists) {
+      new Notice("旧版缓存目录（.repo-dashboard）不存在，无需删除");
+      return;
+    }
+    const ok = await confirmModal(this.app, {
+      title: "删除旧版缓存目录（不可恢复）",
+      message: `将永久删除旧版缓存根 .repo-dashboard（${scan.files} 个文件 / ${scan.folders} 个目录）。\n\n其中 exports/ 下的导出文件也会一并删除；不确定时请改用「归档旧版缓存目录」。`,
+      confirmText: `永久删除 ${scan.files} 个文件`,
+      danger: true,
+    });
+    if (!ok) return;
+    const result = await deleteLegacyRoot(fsPort, LEGACY_STORAGE_DIR);
+    if (result.ok) {
+      new Notice("已删除旧版缓存目录 .repo-dashboard");
+    } else {
+      new Notice(`删除失败：${result.reason ?? "未知原因"}`);
+    }
   }
 
   /**

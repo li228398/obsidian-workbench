@@ -77,4 +77,6 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   { id: "switcher-diagnostic", name: "切换条体检", icon: "wrench", group: "诊断与维护", desc: "样式实测 + 缺条逐叶明细，报告可一键复制。", commandId: "diagnose-view-switcher" },
   { id: "probe-layout", name: "布局自检（线框标注）", icon: "ruler", group: "诊断与维护", desc: "线框标注当前视图并记录实测几何值。", commandId: "workbench-probe-layout" },
   { id: "clear-cache", name: "清缓存", icon: "trash", group: "诊断与维护", desc: "只清可重建索引，保留用户数据。", commandId: "workbench-clear-cache" },
+  { id: "archive-legacy-root", name: "归档旧版缓存目录", icon: "archive", group: "诊断与维护", desc: "把库根 .repo-dashboard 整体移到插件 legacy-archive/，可手工删除。", commandId: "workbench-archive-legacy-root" },
+  { id: "delete-legacy-root", name: "删除旧版缓存目录", icon: "trash-2", group: "诊断与维护", desc: "永久删除库根 .repo-dashboard（含 exports，需二次确认）。", commandId: "workbench-delete-legacy-root" },
 ];
