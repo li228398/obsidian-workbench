@@ -704,6 +704,15 @@ export class TaskCenterView extends ItemView {
 			this.render();
 		};
 		const doRefresh = (): void => void this.reload();
+		const pickRandomTask = (): void => {
+			const pool = this.items.filter((i) => !i.done && i.file);
+			if (pool.length === 0) {
+				new Notice("当前没有可跳转的未完成任务");
+				return;
+			}
+			const pick = pool[Math.floor(Math.random() * pool.length)];
+			void this.openItem(pick);
+		};
 		const compactTools =
 			typeof window.matchMedia === "function" && window.matchMedia("(max-width: 640px)").matches;
 
@@ -737,6 +746,10 @@ export class TaskCenterView extends ItemView {
 				undoBulk.title = "撤销最近一次分组批量完成（仅还原仍保持本次写入结果的行）";
 				undoBulk.addEventListener("click", () => void this.undoBulkComplete());
 			}
+			const surpriseTask = tools.createEl("button", { cls: "vc-task-btn", text: "✦ 手气不错" });
+			surpriseTask.title = "随机抽一件未完成任务并跳转到原笔记";
+			surpriseTask.setAttribute("aria-label", "手气不错，随机打开一件未完成任务");
+			surpriseTask.addEventListener("click", pickRandomTask);
 			const refresh = tools.createEl("button", { cls: "vc-task-btn", text: "刷新" });
 			refresh.title = "重新扫描全库待办";
 			refresh.addEventListener("click", doRefresh);
@@ -762,6 +775,12 @@ export class TaskCenterView extends ItemView {
 					});
 				}
 				moreItems.push(
+					{
+						label: "手气不错：随机开一件",
+						icon: "sparkles",
+						group: "data",
+						onClick: pickRandomTask,
+					},
 					{
 						label: collapsedNow ? "展开日期分组" : "折叠日期分组",
 						icon: collapsedNow ? "chevrons-down-up" : "chevrons-up-down",
