@@ -706,6 +706,7 @@ export const FlomoView = memo(function FlomoView({
             <UiIcon name="shuffle" size={14} />随机漫步
           </button>
         )}
+        {blocks.some(b => (b.createdAt || 0) >= new Date().setHours(0, 0, 0, 0) && (b.content || '').trim()) && (
         <button
           type="button"
           className="hb-flomo-control-btn"
@@ -734,6 +735,7 @@ export const FlomoView = memo(function FlomoView({
         >
           <UiIcon name="notebook" size={14} />今日成篇
         </button>
+        )}
       </div>
 
       {flowMode === 'dynamic' && (() => {

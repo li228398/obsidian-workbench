@@ -1058,8 +1058,7 @@ export class HomeView extends ItemView {
 		this.actionButton(acts, "file-plus", "新建笔记", () => void this.newNote());
 		this.actionButton(acts, "calendar-days", "今日日记", () => void this.openDailyNote());
 		this.actionButton(acts, "inbox", "收件箱", () => this.openView("vault-changelog-capture-inbox"));
-		this.actionButton(acts, "history", "重温旧文", () => void this.openOldestNote());
-		this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("workbench-changelog-advanced-search"));
+				this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("workbench-changelog-advanced-search"));
 
 		paint();
 	}
@@ -1903,21 +1902,7 @@ export class HomeView extends ItemView {
 		if (!ok) cmd.executeCommandById("periodic-notes:open-daily-note");
 	}
 
-	private async openOldestNote(): Promise<void> {
-		// 重温旧文：按文件修改时间取最久没动过的一篇，结果确定、有指向
-		const pool = this.app.vault.getMarkdownFiles();
-		if (pool.length === 0) {
-			new Notice("库中暂无可翻开的笔记");
-			return;
-		}
-		const pick = [...pool].sort((a, b) => (a.stat?.mtime ?? 0) - (b.stat?.mtime ?? 0))[0];
-		try {
-			await this.openFile(pick);
-		} catch (e) {
-			new Notice(`打开失败：${e instanceof Error ? e.message : String(e)}`);
-		}
 	}
-}
 
 // ——— 纯函数 ———
 /** 晨报数据（批二 A0-1）：全部来自只读门面，任何取不到都是 —/空态，不伪造 0。 */
