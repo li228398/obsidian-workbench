@@ -2879,13 +2879,17 @@ export class CardWorkspaceView extends ItemView {
 				this.render();
 			},
 			onToggleBatch: () => this.toggleBatchMode(),
-			onSurprise: () => {
+			onCopyList: () => {
 				if (shown.length === 0) {
 					new Notice("当前筛选结果为空，先放宽范围或搜索词");
 					return;
 				}
-				const pick = shown[Math.floor(Math.random() * shown.length)];
-				void this.openCard(pick.path);
+				const lines = shown.map((c) => `- [ ] ${(c.title || c.path.replace(/\.md$/, "")).replace(/\s+/g, " ").trim()}`);
+				const md = `## 卡片清单 · ${shown.length} 条\n\n${lines.join("\n")}\n`;
+				void navigator.clipboard.writeText(md).then(
+					() => new Notice(`已复制 ${shown.length} 条卡片清单`),
+					() => new Notice("复制失败：剪贴板不可用"),
+				);
 			},
 		});
 

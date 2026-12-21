@@ -10,8 +10,23 @@ import {
 	setReadingStatus,
 	READING_START_FIELD,
 	READING_PLAN_FIELD,
+	READING_PRIORITY_FIELD,
+	READING_STATUSES,
+	READING_PRIORITIES,
+	type ReadingStatus,
 	isOverdue,
 } from "../reading-status";
+import {
+	runBatchReadingStatus,
+	runBatchPriority,
+	runBatchDateField,
+	runBatchBacklink,
+	planBatchRenumber,
+	runBatchRenumber,
+	runBatchMoveTo,
+	runBatchExportList,
+} from "../ui/batch-ops";
+import { buildExportList } from "../ui/batch-actions";
 import { NumberedNoteModal } from "../ui/numbered-note-modal";
 import { applyOrganize, type OrganizePlan } from "../commands/auto-organize";
 import { FileSuggestModal } from "../commands/note-refactor";
@@ -23,7 +38,6 @@ import { runBulkAction, promptText } from "../ui/prop-bulk-actions";
 import { NoteRefactorOutlineModal } from "../commands/note-refactor-outline-modal";
 import { RefactorOutlinePanel } from "../ui/refactor-outline-panel";
 import { markIncomplete } from "../core/incomplete-mark";
-import { formatWords } from "../core/explorer-stats";
 import { sumNet } from "../utils/agg";
 import { monthKey, dateKey } from "../utils/date";
 import type { CardBoxSettings } from "../settings";
@@ -75,8 +89,31 @@ import {
 	type WaypointCache,
 } from "../core/plugin-links";
 import { swallow } from '../core/swallow'
+// 批二 A0-2（docs/131）：跨模块体检数据只读门面（02 摘录计数），01 变动走本插件 getApi
+import { readHighlight, type HighlightData } from "../ui/hub-overview";
+import type { FileChange } from "../models";
+// 批二 A0-2b（docs/132）：旗舰壳——独立令牌层 + 烟雨远山（手写新件，照 02 injectEcoStyles 模式）
+import { injectCardWorkspaceSkin, buildMountainSvg } from "./card-skin";
+import { syncTrueWords } from "../../../../../core/util/word-count.ts";
+import { BATCH, GROUP_ITEMS, SORT_ITEMS, USAGE_ITEMS, USAGE_LABEL, buildRenderList, cacheToRecord, extractExcerpt, firstHitPos, scoreOf, timeLabel, toLinkCardItem, type FolderAgg, type RenderEntry, type SelSource } from "./card-workspace-helpers";
+import { attachFolderDrag } from "./card-workspace-drag";
+import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
+import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
+import { renderBatchStrip } from "./card-workspace-batch-strip";
+import { renderWorkspaceToolbar } from "./card-workspace-toolbar";
+import { paintNavSummaryBar, renderNavChrome } from "./card-workspace-nav";
+import { appendFlowBatch, renderFlowEmpty, shouldLoadMore } from "./card-workspace-flow";
+import { buildCard as buildCardEl } from "./card-workspace-card";
+import { renderPropertyNavSection } from "./card-workspace-property";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
+
+/**
+ * 批二 A0-2：三叙事排序新维度。`core/card-source.ts` 是逐字节比对的搬迁件、union 不动，
+ * 叙事字段由视图层自持并在 `sortNarrative()` 接管排序，不进 `sortCards()`。
+ * 「变动」叙事由现成 mtime「最近编辑」承担，不重复造。
+ */
+type NarrativeSort = "excerpt" | "links";
 
 /** 执行本插件命令的前缀（与 ui/modal-catalog.ts 同一口径）。 */
 const CMD_PREFIX = "vault-changelog:";
@@ -139,8 +176,25 @@ export class CardWorkspaceView extends ItemView {
 	private monthNetBusy = false;
 	/** 当前来源（默认全库）。 */
 	private source: CardSource = { kind: "all" };
-	private sortField: SortField = "mtime";
+	private sortField: SortField | NarrativeSort = "mtime";
 	private sortDir: SortDir = "desc";
+	/**
+	 * 批二 A0-2：跨模块体检数据（02 摘录 per 文件 / 03 wiki 断链 per 源文件 / 01 本月变动 per 文件）。
+	 * 60s TTL + 加载互斥，与卡片索引缓存同模式；全部只读跨模块门面/缓存，失败降级为空（chip 不渲染、
+	 * 叙事排序按 0 兜底走 path 稳定序），不伪造数据。联动条目（linkKind）没有本库路径口径，不挂体检行。
+	 */
+	private crossData: {
+		hl: HighlightData | null;
+		links: Map<string, number>;
+		/** 03 断链总数（per 源文件求和；先算再加双键，避免双键重复计数） */
+		linksTotal: number;
+		changes: Map<string, { ts: number; net: number; added: number; removed: number }>;
+		/** 02 最近一条摘录 per 文件（文本截断展示用；02 未装/无块为空） */
+		latest: Map<string, { text: string; at: number }>;
+	} | null = null;
+	private crossDataAt = 0;
+	private crossDataLoading = false;
+	private static readonly CROSS_TTL = 60_000;
 	private groupDim: GroupDim = "none";
 	/** 折叠的导航节点 key（双链默认折叠：它要现算反链，展开才付代价）。 */
 	private collapsed = new Set<string>(["links"]);
@@ -194,6 +248,8 @@ export class CardWorkspaceView extends ItemView {
 	private cardEls = new Map<string, HTMLElement>();
 	/** 批量模式 + 已选（跨范围保留）+ 只显示已选（「返回已选」）。 */
 	private batchMode = false;
+	/** 换范围/改检索后，下一次重渲染把卡片流滚回顶部（同范围内重绘仍保留原滚动位）。 */
+	private resetFlowScrollOnce = false;
 	private selected = new Set<string>();
 	/**
 	 * 每篇是在**哪个范围**选的（path → 来源名，如「文件夹:收件箱」「#标签」）。
@@ -211,22 +267,12 @@ export class CardWorkspaceView extends ItemView {
 
 	/** 取当前范围作为「已选来源」的记录（文件夹/标签只上溯一级）。 */
 	private currentSelSource(): SelSource {
-		const kind = this.source.kind;
-		const value = this.source.value ?? "";
-		if (kind === "folder") {
-			return { kind, value, top: value ? value.split("/")[0] : "库根" };
-		}
-		if (kind === "tag") {
-			return { kind, value, top: value ? value.split("/")[0] : "无标签" };
-		}
-		return { kind, value, top: this.scopeLabel() };
+		return selSourceOf(this.source, this.scopeLabel());
 	}
 
 	/** 已选条目的来源展示名（只上溯一级；无记录退回父文件夹一级）。 */
 	private selSourceTop(it: CardItem): string {
-		const rec = this.selectedFrom.get(it.path);
-		if (rec) return rec.top;
-		return it.folder ? it.folder.split("/")[0] : "库根";
+		return selSourceTopOf(this.selectedFrom, it);
 	}
 
 	/**
@@ -234,15 +280,7 @@ export class CardWorkspaceView extends ItemView {
 	 * 已选不只是能看清单——还要能在来源树上看出"这些是哪几棵树上摘的"（用户 2026-10-14）。
 	 */
 	private selTreeCounts(kind: "folder" | "tag"): Map<string, number> {
-		const m = new Map<string, number>();
-		if (this.selected.size === 0) return m;
-		for (const [path, s] of this.selectedFrom) {
-			if (s.kind !== kind || !s.value) continue;
-			// 兜底：selectedFrom 可能与 selected 漂移（历史数据 / 漏删），以 selected 为准
-			if (!this.selected.has(path)) continue;
-			m.set(s.value, (m.get(s.value) ?? 0) + 1);
-		}
-		return m;
+		return selTreeCountsOf(this.selected, this.selectedFrom, kind);
 	}
 	private onlySelected = false;
 	private selectAnchor: string | null = null;
@@ -348,7 +386,14 @@ export class CardWorkspaceView extends ItemView {
 		void this.loadSearchDiskCache();
 		const container = this.containerEl.children[1] as HTMLElement;
 		container.empty();
+		// 批二 A0-2b（docs/132）：旗舰壳——独立令牌层 --hb-wb-* 运行时注入一次 + 春季挂档。
+		// 与记忆森林 injectEcoStyles 同规格；CSS 全部锁 .vc-cw[data-season="spring"] 不外溢。
+		injectCardWorkspaceSkin();
 		this.rootEl = container.createDiv({ cls: "vc-cw" });
+		this.rootEl.dataset.module = "changelog";
+		this.rootEl.dataset.season = "spring";
+		// 探针识别钩子（docs/132 返工）：布局自检按 [data-wb-view] 锁定宿主，缺了它探针报「没找到本插件视图」。
+		this.rootEl.dataset.wbView = "card-workspace";
 		// 数据变更要**同时**标脏索引（否则会一直显示缓存的旧数据）+ 排一次重渲染
 		const onDataChange = () => {
 			this.invalidateItems();
@@ -403,6 +448,8 @@ export class CardWorkspaceView extends ItemView {
 		});
 		// 三插件联动后台预热（星标/收藏读小 JSON、路标 mtime 增量）——点开行即秒出
 		this.preheatPluginLinks();
+		// 字数扫描器预热（缓存为空时全库扫一遍，扫完自动重画）
+		this.warmWordScanner();
 	}
 
 	async onClose(): Promise<void> {
@@ -546,7 +593,11 @@ export class CardWorkspaceView extends ItemView {
 
 	private visibleItems(): CardItem[] {
 		const items = this.rangeItems();
-		if (!this.searchQuery) return sortCards(items, this.sortField, this.sortDir);
+		if (!this.searchQuery) {
+			// 批二 A0-2：叙事排序（摘录/断链）在视图层接管，不进搬迁件 sortCards
+			if (this.sortField === "excerpt" || this.sortField === "links") return this.sortNarrative(items);
+			return sortCards(items, this.sortField, this.sortDir);
+		}
 		// 搜索：命中集与排序由两阶段搜索维护（①同步标题命中 → ②异步正文补全并入）。
 		// 重渲染时直接按那份状态取，**不重新过滤** —— 否则②扫完的结果会在下一次 render 时被丢掉。
 		// searchMatched 为 null = 需要（重）跑一轮搜索（换了搜索词、或换了范围）。
@@ -670,6 +721,22 @@ export class CardWorkspaceView extends ItemView {
 		this.itemsDirty = true;
 	}
 
+	/** 字数扫描器预热：冷启动缓存为空时全库扫一遍，扫完标脏重画，导航/卡片字数不再恒显 0。 */
+	private warmWordScanner(): void {
+		const scanner = this.plugin.wordScanner;
+		if (!scanner || this.closed || scanner.getMap().size > 0) return;
+		void scanner
+			.scanAll()
+			.then(() => {
+				// 同步进真字数 registry（2026-12-15 口径统一），其它视图的同步调用面同源
+				syncTrueWords(scanner.getMap());
+				if (this.closed) return;
+				this.invalidateItems();
+				this.schedule();
+			})
+			.catch(() => undefined);
+	}
+
 	private render(): void {
 		if (this.closed || !this.rootEl) return;
 		try {
@@ -709,6 +776,10 @@ export class CardWorkspaceView extends ItemView {
 		// 文件夹/标签，画面就整段跳回顶部，「刚才看到哪了」直接丢了。
 		// 所以：先把各滚动容器的 scrollTop 记下来，重画完原样放回。
 		const scroll = this.captureScroll(root);
+		if (this.resetFlowScrollOnce) {
+			delete scroll[".vc-cw-flow"];
+			this.resetFlowScrollOnce = false;
+		}
 		root.empty();
 		const mobile = Platform.isMobile;
 		const narrow = this.isNarrow();
@@ -861,10 +932,13 @@ export class CardWorkspaceView extends ItemView {
 		this.render();
 	}
 
-	/** 移动端：关闭导航覆盖层，回到卡片流。 */
+	/** 移动端：关闭导航覆盖层，回到卡片流；把焦点还给工具栏「导航」按钮，避免键盘/读屏焦点落在已隐藏的层里。 */
 	private closeMobileNav(): void {
 		this.mobileDetail = true;
 		this.render();
+		requestAnimationFrame(() => {
+			this.rootEl?.querySelector<HTMLElement>(".vc-cw-back")?.focus();
+		});
 	}
 
 	/** 第 4 期：导航宽度拖拽条（rAF 节流，松手落盘；窄栏 160–480px）。 */
@@ -934,24 +1008,8 @@ export class CardWorkspaceView extends ItemView {
 	private paintNavSummary(): void {
 		const bar = this.navSumEl;
 		if (!bar) return;
-		bar.empty();
 		const root = this.folderAgg().get("");
-		const seg = (label: string, value: string, tip: string, cls?: string) => {
-			const s = bar.createSpan({ cls: "vc-cw-nav-sum-seg" });
-			s.createSpan({ cls: "vc-cw-nav-sum-k", text: label });
-			s.createSpan({ cls: "vc-cw-nav-sum-v" + (cls ? " " + cls : ""), text: value });
-			s.setAttribute("aria-label", tip);
-		};
-		const sep = () => bar.createSpan({ cls: "vc-cw-nav-sum-sep", text: "·" });
-		seg("总字数", formatWords(root?.words ?? 0, "short"), "全库 Markdown 总字数");
-		sep();
-		seg("文件", String(root?.files ?? 0), "全库 Markdown 文件数");
-		const n = this.monthNet;
-		if (n !== null) {
-			sep();
-			const text = n === 0 ? "0" : `${n > 0 ? "+" : "-"}${formatWords(Math.abs(n), "short")}`;
-			seg("本月", text, "本月至今净增字数（新增 − 删除）", n > 0 ? "is-up" : n < 0 ? "is-down" : undefined);
-		}
+		paintNavSummaryBar(bar, root?.words ?? 0, root?.files ?? 0, this.monthNet);
 	}
 
 	/** 取本月至今净增字数（新增−删除）。走 changeSource；60s 内不重复取，取到后只重画统计栏。 */
@@ -985,47 +1043,17 @@ export class CardWorkspaceView extends ItemView {
 		const nav = root.createDiv({ cls: "vc-cw-nav" });
 		// 移动端导航是覆盖层：is-detail（看卡片流）时整层隐藏，由 CSS 控制，不在这里 addClass
 
-		const head = nav.createDiv({ cls: "vc-cw-nav-head" });
-		head.createSpan({ cls: "vc-cw-nav-title", text: "卡片工作台" });
-		// 全局展开 / 折叠（参考插件有整套；我们只保留这两个最常用的，放标题行右侧）
-		const headAct = head.createSpan({ cls: "vc-cw-nav-headact" });
-		const mkHeadBtn = (icon: string, tip: string, run: (ev: MouseEvent) => void): void => {
-			const b = headAct.createSpan({ cls: "vc-cw-nav-headbtn" });
-			setIcon(b, icon);
-			b.setAttribute("aria-label", tip);
-			b.title = tip;
-			b.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				run(ev);
-			});
-		};
-		// 新建入口（2026-11-05）：原来只藏在"文件夹行右键"，用户找不到 → 提到标题行
-		mkHeadBtn("file-plus", "新建笔记 / 编号笔记（落在当前文件夹范围）", (ev) =>
-			this.openCreateMenu(ev),
-		);
-		mkHeadBtn("chevrons-up-down", "展开全部分区与文件夹", () => this.expandAll());
-		mkHeadBtn("chevrons-down-up", "折叠全部分区与文件夹", () => this.collapseAll());
-		// 选中后想确认"选的东西在哪"：一键展开所在区域并滚过去
-		mkHeadBtn("target", "定位到已选区域", () => this.revealSelection(true));
-		// 移动端：关闭覆盖层回到卡片流（等价于工具栏「← 导航」的往返）；
-		// 桌面：单面板模式开关（只显示卡片区）。
-		mkHeadBtn(
-			"panel-left-close",
-			mobile || this.isNarrow() ? "返回卡片流" : "只显示卡片区",
-			mobile ? () => this.closeMobileNav() : () => this.toggleNavPane(),
-		);
-
-		// 第 4 期：导航筛选框（按名称过滤文件夹/标签树）
-		const filterWrap = nav.createDiv({ cls: "vc-cw-nav-filter" });
-		const finput = filterWrap.createEl("input", {
-			cls: "vc-cw-nav-filter-input",
-			type: "text",
-			placeholder: "搜索文件 / 筛选文件夹·标签…",
-		});
-		finput.value = this.navFilterDraft ?? this.navFilter;
-		finput.addEventListener("input", () =>
-			this.onNavFilter(finput.value, finput.selectionStart ?? finput.value.length),
-		);
+		renderNavChrome({
+			isNarrow: () => this.isNarrow(),
+			openCreateMenu: (ev) => this.openCreateMenu(ev),
+			expandAll: () => this.expandAll(),
+			collapseAll: () => this.collapseAll(),
+			revealSelection: (force) => this.revealSelection(force),
+			closeMobileNav: () => this.closeMobileNav(),
+			toggleNavPane: () => this.toggleNavPane(),
+			navFilterValue: () => this.navFilterDraft ?? this.navFilter,
+			onNavFilter: (value, caret) => this.onNavFilter(value, caret),
+		}, nav, mobile);
 		// 导航区 = 搜文件（按名称找笔记）；正文搜索归卡片区，两者分工不重叠
 		this.renderNavFileHits(nav);
 
@@ -1308,6 +1336,12 @@ export class CardWorkspaceView extends ItemView {
 						.onClick(() => void this.createNumberedNoteInFolder(folder)),
 				);
 				menu.addItem((i) =>
+					i
+						.setTitle("在此新建编号文件夹…")
+						.setIcon("folder-plus")
+						.onClick(() => void this.createNumberedFolderInFolder(folder)),
+				);
+				menu.addItem((i) =>
 					i.setTitle("新建子文件夹").setIcon("folder-plus").onClick(() => void this.createSubFolder(folder)),
 				);
 				if (folder) {
@@ -1345,32 +1379,22 @@ export class CardWorkspaceView extends ItemView {
 	 */
 	private openCreateMenu(ev: MouseEvent): void {
 		const folder = this.source.kind === "folder" ? this.source.value ?? "" : "";
-		const menu = new Menu();
-		menu.addItem((i) =>
-			i
-				.setTitle(`新建笔记${folder ? `（${folder}）` : "（库根）"}`)
-				.setIcon("file-plus")
-				.onClick(() => void this.createNoteInFolder(folder)),
-		);
-		menu.addItem((i) =>
-			i
-				.setTitle("新建编号笔记…")
-				.setIcon("list-ordered")
-				.onClick(() => void this.createNumberedNoteInFolder(folder)),
-		);
-		menu.addItem((i) =>
-			i
-				.setTitle("新建子文件夹")
-				.setIcon("folder-plus")
-				.onClick(() => void this.createSubFolder(folder)),
-		);
-		// 同一 tick 同步弹会被 click 收尾立刻关掉（菜单"闪一下就没"），下一轮再弹
-		window.setTimeout(() => menu.showAtMouseEvent(ev), 0);
+		openCreateMenu(this.folderOpsHost(), folder, ev);
+	}
+
+	/** 文件夹操作宿主的薄适配（plugin 字段为 private，用回调注入而非直接传 this）。 */
+	private folderOpsHost() {
+		return {
+			app: this.app,
+			getPlugin: () => this.plugin,
+			schedule: () => this.schedule(),
+			invalidateItems: () => this.invalidateItems(),
+			render: () => this.render(),
+		};
 	}
 
 	/** 给定目录下不重名的路径（文件带扩展名，文件夹 ext 传 ""）。 */
 	private uniquePath(folder: string, base: string, ext: string): string {
-		// 纯逻辑在 core/card-nav（重名加序号的口径带单测，批量改名也会复用）
 		return uniqueVaultPath(
 			(p) => !!this.app.vault.getAbstractFileByPath(p),
 			folder,
@@ -1380,137 +1404,45 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async createNoteInFolder(folder: string): Promise<void> {
-		const name = window.prompt("新建笔记名称（不含扩展名）", "未命名");
-		if (name === null) return;
-		const base = name.trim() || "未命名";
-		const path = this.uniquePath(folder, base, ".md");
-		try {
-			const file = await this.app.vault.create(path, "");
-			await this.app.workspace.getLeaf(false).openFile(file);
-		} catch (e) {
-			new Notice("新建笔记失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return createNoteInFolder(this.folderOpsHost(), folder);
 	}
 
-	/**
-	 * 「新建编号笔记」：编号完全交给引擎（`core/auto-number` + `auto-organize`）。
-	 *
-	 * 视图只做四步：标题 → 预览落点 → 确认 → 创建。两个必须兜住的边界：
-	 *  - 文件夹不在任何编号根内时引擎返回 null / `ok:false`，**不会凭空造号**，
-	 *    这里要把原因原样告诉用户，否则就是"点了没反应"；
-	 *  - 创建成功后引擎自己会开标签页（`getLeaf(true)`），视图不再 openFile 抢一次焦点。
-	 */
 	private async createNumberedNoteInFolder(folder: string): Promise<void> {
-		// 交互优化（2026-10-23）：一个模态搞定「标题 + 实时落点 + 同级条目 + 编号根状态」，
-		// 不再 prompt → confirm 两连弹（旧流程输完标题才知道不在编号根内）。
-		new NumberedNoteModal(this.plugin, folder, () => {
-			this.invalidateItems();
-			this.render();
-		}).open();
+		return createNumberedNoteInFolder(this.folderOpsHost(), folder);
+	}
+
+	private async createNumberedFolderInFolder(folder: string): Promise<void> {
+		return createNumberedFolderInFolder(this.folderOpsHost(), folder);
 	}
 
 	private async createSubFolder(folder: string): Promise<void> {
-		const name = window.prompt("子文件夹名称", "新建文件夹");
-		if (name === null) return;
-		const base = name.trim() || "新建文件夹";
-		const path = this.uniquePath(folder, base, "");
-		try {
-			await this.app.vault.createFolder(path);
-			this.schedule();
-		} catch (e) {
-			new Notice("新建文件夹失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return createSubFolder(this.folderOpsHost(), folder);
 	}
 
 	private async renameFolder(folder: string): Promise<void> {
-		const old = folder.split("/").pop() ?? folder;
-		const name = window.prompt("重命名文件夹", old);
-		if (name === null) return;
-		const base = name.trim();
-		if (!base || base === old) return;
-		const parent = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
-		const target = parent ? parent + "/" + base : base;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(folder);
-			if (af) await this.app.vault.rename(af, target);
-			this.schedule();
-		} catch (e) {
-			new Notice("重命名失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return renameFolder(this.folderOpsHost(), folder);
 	}
 
 	private async moveFolder(folder: string): Promise<void> {
-		const target = window.prompt("移动到（目标父文件夹路径，留空=库根）", "");
-		if (target === null) return;
-		const parent = (target.trim() || "").replace(/\/+$/, "");
-		if (parent === folder || parent.startsWith(folder + "/")) {
-			new Notice("不能移动到自身或其子文件夹");
-			return;
-		}
-		const base = folder.split("/").pop() ?? folder;
-		const dest = parent ? parent + "/" + base : base;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(folder);
-			if (af) await this.app.vault.rename(af, dest);
-			this.schedule();
-		} catch (e) {
-			new Notice("移动失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return moveFolder(this.folderOpsHost(), folder);
 	}
 
 	private async deleteFolder(folder: string): Promise<void> {
-		if (!window.confirm(`确定删除文件夹「${folder}」及其全部内容？`)) return;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(folder);
-			if (af) await this.app.vault.delete(af, true);
-			this.schedule();
-		} catch (e) {
-			new Notice("删除失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return deleteFolder(this.folderOpsHost(), folder);
 	}
 
 	/** 第 4 期：文件夹行拖拽移动（HTML5 drag；自身/子孙落点非法时不高亮、不接收）。 */
 	private attachFolderDrag(row: HTMLElement, folder: string): void {
-		row.setAttr("draggable", "true");
-		row.addEventListener("dragstart", (ev) => {
-			ev.stopPropagation();
-			this.dragFolder = folder;
-			row.addClass("is-dragging");
-			ev.dataTransfer?.setData("text/plain", folder);
-			if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
-		});
-		row.addEventListener("dragend", () => {
-			this.dragFolder = null;
-			row.removeClass("is-dragging");
-		});
-		row.addEventListener("dragover", (ev) => {
-			if (!this.dragFolder || this.dragFolder === folder || folder.startsWith(this.dragFolder + "/")) return;
-			ev.preventDefault();
-			row.addClass("is-drop-target");
-		});
-		row.addEventListener("dragleave", () => row.removeClass("is-drop-target"));
-		row.addEventListener("drop", (ev) => {
-			ev.preventDefault();
-			ev.stopPropagation();
-			row.removeClass("is-drop-target");
-			const src = this.dragFolder;
-			this.dragFolder = null;
-			if (!src || src === folder || folder.startsWith(src + "/")) return;
-			void this.moveFolderTo(src, folder);
-		});
+		attachFolderDrag({
+			getDragFolder: () => this.dragFolder,
+			setDragFolder: (v) => { this.dragFolder = v; },
+			moveFolderTo: (src, target) => this.moveFolderTo(src, target),
+		}, row, folder);
 	}
 
 	/** 把 src 文件夹移入 target 下（库根 target="" 时移到根）。 */
 	private async moveFolderTo(src: string, target: string): Promise<void> {
-		const base = src.split("/").pop() ?? src;
-		const dest = target ? target + "/" + base : base;
-		try {
-			const af = this.app.vault.getAbstractFileByPath(src);
-			if (af) await this.app.vault.rename(af, dest);
-			this.schedule();
-		} catch (e) {
-			new Notice("移动失败：" + (e instanceof Error ? e.message : String(e)));
-		}
+		return moveFolderTo(this.folderOpsHost(), src, target);
 	}
 
 	/**
@@ -1599,12 +1531,13 @@ export class CardWorkspaceView extends ItemView {
 		const renderFile = (it: CardItem, container: HTMLElement): void => {
 			const on = this.selected.has(it.path);
 			const row = container.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file" });
-			row.style.paddingInlineStart = "22px";
 			row.dataset.path = it.path;
 			row.setAttribute("role", "checkbox");
 			row.setAttribute("aria-checked", String(on));
 			setIcon(row.createSpan({ cls: "vc-cw-nav-ico" }), "file-text");
 			row.createSpan({ cls: "vc-cw-nav-label", text: it.title });
+			// A0-2d：文件行也显示真实字数（此前只有文件夹行有），与文件夹行同口径 fmtCount
+			row.createSpan({ cls: "vc-cw-nav-count", text: fmtCount(it.words) });
 			const apply = (): void => {
 				row.toggleClass("is-selected", this.selected.has(it.path));
 				row.setAttribute("aria-checked", String(this.selected.has(it.path)));
@@ -1671,7 +1604,7 @@ export class CardWorkspaceView extends ItemView {
 			main.setAttribute("aria-expanded", String(!isCol));
 			main.setAttribute("aria-label", `${b.label}，${b.items.length} 篇，点击折叠或展开`);
 			const totalWords = b.items.reduce((n, it) => n + (it.words || 0), 0);
-			row.createDiv({ cls: "vc-cw-nav-sub", text: `共 ${formatWords(totalWords, "short")} 字` });
+			row.createDiv({ cls: "vc-cw-nav-sub", text: `共 ${fmtCount(totalWords)} 字` });
 			const toggle = (ev: MouseEvent): void => {
 				ev.stopPropagation();
 				this.toggleCollapse(foldKey);
@@ -1728,6 +1661,23 @@ export class CardWorkspaceView extends ItemView {
 				.setIcon(on ? "folder" : "file-stack")
 				.onClick(() => this.toggleFolderFiles(folder)),
 		);
+		// 批量七项（2026-12-19）：对文件夹下的文件直接批量，无需先逐个勾选
+		menu.addSeparator();
+		menu.addItem((i) =>
+			i
+				.setTitle("批量操作此文件夹的文件…")
+				.setIcon("list-checks")
+				.setDisabled(this.folderFilesDeep(folder).length === 0)
+				.onClick(() => {
+					const files = this.folderFilesDeep(folder);
+					if (!files.length) return;
+					const sub = new Menu();
+					for (const it of this.batchSevenItems(() => files)) {
+						sub.addItem((mi) => mi.setTitle(it.t).setIcon(it.i).onClick(() => it.run()));
+					}
+					sub.showAtPosition(this.lastMenuAt);
+				}),
+		);
 		menu.addSeparator();
 		menu.addItem((i) =>
 			i
@@ -1740,6 +1690,18 @@ export class CardWorkspaceView extends ItemView {
 				}),
 		);
 		menu.showAtPosition(this.lastMenuAt);
+	}
+
+	/** 文件夹及其子文件夹下的笔记（按 items 显示顺序），供文件夹行批量入口用。 */
+	private folderFilesDeep(folder: string): TFile[] {
+		const prefix = folder ? folder + "/" : "";
+		const out: TFile[] = [];
+		for (const it of this.items) {
+			if (folder && it.folder !== folder && !it.folder.startsWith(prefix)) continue;
+			const f = this.app.vault.getAbstractFileByPath(it.path);
+			if (f instanceof TFile) out.push(f);
+		}
+		return out;
 	}
 
 	private toggleFolderFiles(folder: string): void {
@@ -1759,13 +1721,14 @@ export class CardWorkspaceView extends ItemView {
 	/** 文件夹下的文件行（「展开到文件」与「已选文件」共用）：点=选中/取消，不跳转。 */
 	private renderNavFileRow(host: HTMLElement, it: CardItem): void {
 		const on = this.selected.has(it.path);
-		const row = host.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file" });
-		row.style.paddingInlineStart = "34px";
+		const row = host.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file is-in-files" });
 		row.dataset.navFile = it.path;
 		row.setAttribute("role", "checkbox");
 		row.setAttribute("aria-checked", String(on));
 		setIcon(row.createSpan({ cls: "vc-cw-nav-ico" }), "file-text");
 		row.createSpan({ cls: "vc-cw-nav-label", text: it.title });
+		// A0-2d：文件行显示真实字数（与文件夹行同口径）
+		row.createSpan({ cls: "vc-cw-nav-count", text: fmtCount(it.words) });
 		row.toggleClass("is-selected", on);
 		const apply = (): void => {
 			row.toggleClass("is-selected", this.selected.has(it.path));
@@ -1805,12 +1768,12 @@ export class CardWorkspaceView extends ItemView {
 		for (const path of paths.slice(0, 200)) {
 			const it = byPath.get(path);
 			const row = list.createDiv({ cls: "vc-cw-nav-row vc-cw-nav-file is-selected" });
-			row.style.paddingInlineStart = "22px";
 			row.dataset.navFile = path;
 			row.setAttribute("role", "checkbox");
 			row.setAttribute("aria-checked", "true");
 			setIcon(row.createSpan({ cls: "vc-cw-nav-ico" }), "file-text");
 			const label = row.createSpan({ cls: "vc-cw-nav-label", text: it?.title ?? path });
+			if (it) row.createSpan({ cls: "vc-cw-nav-count", text: fmtCount(it.words) }); // A0-2d：文件行字数
 			if (it?.folder) label.setAttribute("title", path);
 			row.addEventListener("click", (ev) => {
 				ev.stopPropagation();
@@ -1864,114 +1827,23 @@ export class CardWorkspaceView extends ItemView {
 	 * 值按篇数降序、最多列 40 个，避免某些属性（如 id）把导航撑爆。
 	 */
 	private renderPropertySection(parent: HTMLElement): void {
-		const allNames = (this.plugin.settings.cwPropertyTree ?? []).filter((n) => n && n.trim());
-		const sec = parent.createDiv({ cls: "vc-cw-nav-section" });
-		const head = sec.createDiv({ cls: "vc-cw-nav-row is-section" });
-		const chev = head.createSpan({ cls: "vc-cw-nav-chev" });
-		setIcon(chev, this.collapsed.has("property") ? "chevron-right" : "chevron-down");
-		const ico = this.navIco(head, "table-properties");
-		head.createSpan({ cls: "vc-cw-nav-label", text: "属性" });
-		head.addEventListener("click", () => this.toggleCollapse("property"));
-		if (this.collapsed.has("property")) return;
-
-		// 第 2 批：属性区自己的筛选框。顶部那个筛选框搜的是「文件 / 文件夹 / 标签」，
-		// 属性一多就只能靠肉眼扫，用户明确要一个只筛属性名的框。
-		const fwrap = sec.createDiv({ cls: "vc-cw-nav-filter" });
-		const finput = fwrap.createEl("input", {
-			cls: "vc-cw-nav-filter-input vc-cw-prop-filter-input",
-			type: "text",
-			placeholder: "筛选属性名…",
+		renderPropertyNavSection(parent, {
+			allNames: (this.plugin.settings.cwPropertyTree ?? []).filter((n) => n && n.trim()),
+			isCollapsed: (key) => this.collapsed.has(key),
+			toggleCollapse: (key) => this.toggleCollapse(key),
+			navIco: (el, icon) => this.navIco(el, icon),
+			propFilter: this.propFilter,
+			onPropFilter: (value) => this.onPropFilter(value),
+			propAgg: () => this.propAgg(),
+			source: this.source,
+			pick: (src) => this.pick(src),
+			attachScopeSelect: (row, src, extra) => this.attachScopeSelect(row, src, extra),
+			appendPropertyMenu: (menu, name) => this.appendPropertyMenu(menu, name),
+			attachRowMore: (main, src, extra) => this.attachRowMore(main, src, extra),
+			appendPropValueMenu: (menu, name, v) => this.appendPropValueMenu(menu, name, v),
+			addPropertyRow: (list, names) => this.addPropertyRow(list, names),
+			applyPropFilterInPlace: (list) => this.applyPropFilterInPlace(list),
 		});
-		finput.value = this.propFilter;
-		// ⚠️ 只做**就地显隐**，绝不重渲染：以前每次输入都 setState + renderNavOnly，
-		// 导航被整体替换 → 输入框重建 → 光标丢失、打字被打断（用户 2026-10-23 反馈）。
-		finput.addEventListener("input", () => this.onPropFilter(finput.value));
-
-		const list = sec.createDiv({ cls: "vc-cw-nav-tree" });
-		if (allNames.length === 0) {
-			list.createDiv({
-				cls: "vc-cw-nav-empty",
-				text: "还没有选择属性 —— 点下面的「添加属性」，或去 设置 › 卡片工作台 勾选",
-			});
-			this.addPropertyRow(list, allNames);
-			return;
-		}
-		// 一次遍历算全部属性的分布（原来每个属性都把 items 扫一遍，属性越多越慢）
-		const agg = this.propAgg();
-		for (const name of allNames) {
-			const a = agg.get(name);
-			const valCount = a?.vals ?? new Map<string, number>();
-			const filesN = a?.files ?? 0;
-			const hasKids = valCount.size > 0;
-			const key = `property:${name}`;
-			const nodeCollapsed = this.collapsed.has(key);
-			const row = list.createDiv({ cls: "vc-cw-nav-row is-nest" });
-			// 就地筛选靠它（不重渲染 → 输入框不会被打断）
-			row.dataset.propName = name;
-			const main = row.createDiv({ cls: "vc-cw-nav-main" });
-			const nchev = main.createSpan({ cls: "vc-cw-nav-chev" + (hasKids ? "" : " is-empty") });
-			if (hasKids) setIcon(nchev, nodeCollapsed ? "chevron-right" : "chevron-down");
-			const nico = main.createSpan({ cls: "vc-cw-nav-ico" });
-			setIcon(nico, "table-properties");
-			const nlabel = main.createSpan({ cls: "vc-cw-nav-label", text: name });
-			nlabel.setAttribute("aria-label", name);
-			main.createSpan({ cls: "vc-cw-nav-count", text: String(filesN) });
-			const isActiveName = this.source.kind === "property" && (this.source.value ?? "") === name;
-			if (isActiveName) row.addClass("is-active");
-			row.addEventListener("click", (ev) => {
-				// 同文件夹树：值行嵌在本行里，不拦冒泡会把"属性=值"覆盖成"属性"。
-				ev.stopPropagation();
-				const chevEl = (ev.target as HTMLElement).closest?.(".vc-cw-nav-chev") as HTMLElement | null;
-				if (hasKids && chevEl && main.contains(chevEl)) {
-					this.toggleCollapse(key);
-					return;
-				}
-				this.pick({ kind: "property", value: name });
-			});
-			this.attachScopeSelect(row, { kind: "property", value: name }, (menu) =>
-				this.appendPropertyMenu(menu, name),
-			);
-			// 可见入口：值级动作全靠菜单，触摸端右键不可达（2026-10-23）
-			this.attachRowMore(main, { kind: "property", value: name }, (menu) =>
-				this.appendPropertyMenu(menu, name),
-			);
-			if (hasKids && !nodeCollapsed) {
-				const kids = row.createDiv({ cls: "vc-cw-nav-children" });
-				// 值顺序：全数字（评分/等级）按数值升序，其余按篇数降序（见 sortPropValues）
-				const ordered = sortPropValues([...valCount.entries()]);
-				const sorted = ordered.slice(0, 40);
-				for (const [v, n] of sorted) {
-					const vr = kids.createDiv({ cls: "vc-cw-nav-row" });
-					vr.createSpan({ cls: "vc-cw-nav-chev is-empty" });
-					const vico = vr.createSpan({ cls: "vc-cw-nav-ico" });
-					setIcon(vico, "dot");
-					vr.createSpan({ cls: "vc-cw-nav-label", text: v || "（空值）" });
-					vr.createSpan({ cls: "vc-cw-nav-count", text: String(n) });
-					const src: CardSource = { kind: "property", value: `${name}=${v}` };
-					if (this.source.kind === "property" && (this.source.value ?? "") === src.value) {
-						vr.addClass("is-active");
-					}
-					vr.addEventListener("click", (ev) => {
-						ev.stopPropagation(); // 别让父行"属性名"再 pick 一次把值级筛选覆盖掉
-						this.pick(src);
-					});
-					this.attachScopeSelect(vr, src, (menu) => this.appendPropValueMenu(menu, name, v));
-					this.attachRowMore(vr, src, (menu) => this.appendPropValueMenu(menu, name, v));
-				}
-				// 截断要说出来：静默只显示 40 个会被当成"数据丢了"
-				if (ordered.length > sorted.length) {
-					kids.createDiv({
-						cls: "vc-cw-nav-empty",
-						text: `还有 ${ordered.length - sorted.length} 个值未显示`,
-					});
-				}
-			}
-		}
-		// 挂在最后：添加属性的入口就在列表里，不必去设置页
-		this.addPropertyRow(list, allNames);
-		list.createDiv({ cls: "vc-cw-nav-empty vc-cw-prop-nomatch is-hidden" });
-		// 重绘后沿用当前筛选（就地显隐，不重建输入框）
-		this.applyPropFilterInPlace(list);
 	}
 
 	// ── 第 2 批：属性 / 标签的就地编辑（不跳设置页、不切视图）──
@@ -2497,22 +2369,34 @@ export class CardWorkspaceView extends ItemView {
 				const a = agg?.get(n.value);
 				// 右侧与原生文件浏览器同口径：已读 / 总文件数
 				main.createSpan({ cls: "vc-cw-nav-count", text: a ? `${a.read}/${a.files}` : "0/0" });
-				// 第二行：未完成 N · 子夹 N · 字数（为 0 的不显示；简略文案与文件浏览器增强同口径）。
-				// 不再显示「更新于」——文件夹的更新时间对导航没有决策价值（用户 2026-10-13）。
-				// 行本身允许换行（见 styles.css .vc-cw-nav-sub），窄栏也不截断。
+				// 第二行：未完成 N · 子夹 N · 字数。字数 = 本夹真实总字数（常驻，不是本月变动字数）；
+				// 未完成 / 子夹为 0 不显示。行允许换行（见 styles.css .vc-cw-nav-sub），窄栏不截断。
 				const pieces: string[] = [];
 				if (a) {
 					if (a.incomplete > 0) pieces.push(`未完成${a.incomplete}`);
 					if (a.subfolders > 0) pieces.push(`子夹${a.subfolders}`);
-					if (a.words > 0) pieces.push(`字数 ${formatWords(a.words, "short")}`);
 				}
-				if (pieces.length > 0) {
-					row.createDiv({ cls: "vc-cw-nav-sub", text: pieces.join(" · ") });
-				}
+				pieces.push(`字数 ${fmtCount(a?.words ?? 0)}`);
+				row.createDiv({ cls: "vc-cw-nav-sub", text: pieces.join(" · ") });
 			} else {
 				// 标签：子树口径（父标签 = 自身 + 子孙）。原来显示直接命中，父节点常是 0，
 				// 用户会读成"这里没有笔记"（2026-10-23 收尾）。
 				main.createSpan({ cls: "vc-cw-nav-count", text: String(this.tagCounts().get(n.value) ?? 0) });
+			}
+			// 文件夹直属文件预览（一级）：行内小开关，替代原先藏在右键「更多…」里的入口。
+			// 直属子夹仍走上面的子节点树；这里只列本文件夹直属 .md，封顶 20 条。
+			if (isFolder) {
+				const fileToggle = main.createSpan({ cls: "vc-cw-nav-filetoggle" });
+				const filesOn = this.folderShowFiles.has(n.value);
+				setIcon(fileToggle, filesOn ? "folder-open" : "file-stack");
+				fileToggle.setAttribute("role", "button");
+				fileToggle.setAttribute("aria-label", filesOn ? "收起此文件夹下的直属文件" : "展开此文件夹下的直属文件");
+				fileToggle.title = filesOn ? "收起直属文件" : "展开直属文件（一级）";
+				fileToggle.classList.toggle("is-on", filesOn);
+				fileToggle.addEventListener("click", (ev) => {
+					ev.stopPropagation();
+					this.toggleFolderFiles(n.value);
+				});
 			}
 			const isActive =
 				this.source.kind === kind && (this.source.value ?? "") === n.value;
@@ -2558,6 +2442,9 @@ export class CardWorkspaceView extends ItemView {
 				this.attachRowMore(main, { kind, value: n.value, includeSubs: true }, (menu) =>
 					this.appendTagMenu(menu, n.value),
 				);
+			} else if (kind === "folder") {
+				// 文件夹行同样挂 ⋯：移动端无右键，新建/重命名/移动/删除/批量选中都走这个可见入口
+				this.attachRowMore(main, { kind, value: n.value, includeSubs: true });
 			}
 			if (hasKids && !collapsed) {
 				const kids = row.createDiv({ cls: "vc-cw-nav-children" });
@@ -2573,11 +2460,11 @@ export class CardWorkspaceView extends ItemView {
 					: this.navFolderSelected.get(n.value) ?? [];
 				if (list.length > 0) {
 					const wrap = row.createDiv({ cls: "vc-cw-nav-children vc-cw-nav-files" });
-					for (const it of list.slice(0, 200)) this.renderNavFileRow(wrap, it);
-					if (list.length > 200) {
+					for (const it of list.slice(0, 20)) this.renderNavFileRow(wrap, it);
+					if (list.length > 20) {
 						wrap.createDiv({
 							cls: "vc-cw-nav-empty",
-							text: `还有 ${list.length - 200} 篇未显示`,
+							text: `还有 ${list.length - 20} 篇未显示`,
 						});
 					}
 				}
@@ -2816,6 +2703,94 @@ export class CardWorkspaceView extends ItemView {
 		for (const g of topFolderGroups(items)) mkLeaf(g.label, g.count, g.value);
 	}
 
+	/**
+	 * 旗舰头部卡（A0-2b，docs/132）：题字衬线 + 当前范围水彩晕 + 三模块快捷入口 + 数据带 4 格。
+	 * 布局骨架（四季方向 §五版面骨架）：[页首远山 120px 压卡] / [题字 20px + 快捷入口] / [数据带 ≤4 格]。
+	 * 跨模块数据没到时格值显「—」，由 ensureCrossData 补渲染；本方法纯装配，不做数据计算以外的事。
+	 */
+	private renderHero(main: HTMLElement): void {
+		const hero = main.createDiv({ cls: "vc-cw-hero" });
+		hero.appendChild(buildMountainSvg());
+		const body = hero.createDiv({ cls: "vc-cw-hero-body" });
+		const left = body.createDiv();
+		left.createDiv({ cls: "vc-cw-hero-title", text: "卡片工作台" });
+		// 湿边水彩晕：全视图只此一处，标「当前范围」
+		left.createSpan({ cls: "vc-cw-hero-scope", text: `当前范围：${this.scopeLabel()}` });
+		const quick = body.createDiv({ cls: "vc-cw-hero-quick" });
+		const qbtn = (icon: string, label: string, onClick: () => void): void => {
+			const b = quick.createEl("button", { cls: "vc-cw-icon-btn", attr: { type: "button", "aria-label": label } });
+			setIcon(b, icon);
+			b.title = label;
+			b.addEventListener("click", onClick);
+		};
+		qbtn("history", "01 · 变动记录", () => {
+			(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
+		});
+		qbtn("brain", "02 · 记忆生态", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+		});
+		qbtn("stethoscope", "03 · 链接体检", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+		});
+		// 头部卡收起/放下（A1，用户："收起后可以变为 1 行……想看时放下来就行"）：
+		// 收起态隐藏数据带+快捷入口，只留题字一行，给列表区腾空间；语义「收起/放下」，
+		// 与列表全局折叠/展开（纯图标）区分。状态存 localStorage，重进视图保持。
+		const tog = body.createEl("button", { cls: "wb-head-toggle", attr: { type: "button" } });
+		const setTog = (collapsed: boolean): void => {
+			hero.toggleClass("is-collapsed", collapsed);
+			tog.empty();
+			setIcon(tog, collapsed ? "chevrons-down" : "chevrons-up");
+			tog.createSpan({ text: collapsed ? "放下" : "收起" });
+			tog.setAttribute("aria-expanded", String(!collapsed));
+			tog.title = collapsed ? "放下头部卡（恢复完整统计）" : "收起头部卡（给列表腾空间）";
+		};
+		let headCollapsed = false;
+		try {
+			headCollapsed = localStorage.getItem("wb-head-collapsed:card-workspace") === "1";
+		} catch {
+			/* 隐私模式等读不到就默认展开 */
+		}
+		setTog(headCollapsed);
+		tog.addEventListener("click", () => {
+			headCollapsed = !hero.hasClass("is-collapsed");
+			setTog(headCollapsed);
+			try {
+				localStorage.setItem("wb-head-collapsed:card-workspace", headCollapsed ? "1" : "0");
+			} catch {
+				/* 忽略 */
+			}
+		});
+		// 数据带 4 格：范围内卡数 / 今日到期（02）/ 本月变动（01）/ 断链总数（03）
+		const d = this.crossData;
+		const stats = hero.createDiv({ cls: "vc-cw-hero-stats" });
+		const stat = (k: string, v: string, warn = false, tip = ""): void => {
+			const cell = stats.createDiv({ cls: "vc-cw-hero-stat" + (warn ? " is-warn" : "") });
+			cell.createSpan({ cls: "v", text: v });
+			cell.createSpan({ cls: "k", text: k });
+			if (tip) cell.title = tip;
+		};
+		stat("范围内卡片", fmtCount(this.rangeCount()));
+		stat(
+			"今日到期",
+			// 02 口径：null=读不到（显 —），0 与 null 必须区分（与晨报同款诚实降级）
+			d?.hl?.installed ? (d.hl.dueReview === null ? "—" : fmtCount(d.hl.dueReview)) : "—",
+			false,
+			"02 高亮块 · 今日到期复习数（02 未启用或读不到时显示 —）",
+		);
+		stat(
+			"本月变动",
+			d ? fmtCount(d.changes.size) : "—",
+			false,
+			"01 仓库变动 · 本月有变动的文件数",
+		);
+		stat(
+			"断链总数",
+			d ? fmtCount(d.linksTotal) : "—",
+			!!d && d.linksTotal > 0,
+			"03 链接体检 · 全库 wiki 断链总数",
+		);
+	}
+
 	private renderMain(root: HTMLElement, mobile: boolean): void {
 		const main = root.createDiv({ cls: "vc-cw-main" });
 		// 移动端 main 常驻（导航是覆盖层，见 renderNav 注释），不再按 mobileDetail 隐藏
@@ -2838,103 +2813,85 @@ export class CardWorkspaceView extends ItemView {
 			return;
 		}
 
-		// 工具栏
-		const bar = main.createDiv({ cls: "vc-cw-toolbar" });
-		// 桌面单面板模式：导航收起时，工具栏最左侧给「回到导航栏」按钮作为恢复入口。
-		// 窄栏下点它 = 切到导航独占整块（卡片区隐藏），见 toggleNavPane / isNarrow。
-		if (this.effectiveNavCollapsed() && !mobile) {
-			const reopen = bar.createEl("button", { cls: "vc-cw-icon-btn vc-cw-nav-restore" });
-			setIcon(reopen, "panel-left-open");
-			reopen.title = "回到导航栏";
-			reopen.setAttribute("aria-label", "回到导航栏");
-			reopen.addEventListener("click", () => this.toggleNavPane());
-		}
-		if (mobile) {
-			const back = bar.createEl("button", { cls: "vc-cw-back" });
-			setIcon(back.createSpan({ cls: "vc-cw-back-ico" }), "chevron-left");
-			back.createSpan({ text: "导航" });
-			back.addEventListener("click", () => {
-				this.mobileDetail = false;
-				this.render();
-			});
-		}
-		// 第 6 期：搜索框（含历史 datalist；N6 降级：索引未就绪时按标题/文件名即时匹配）
-		// 搜索是**在当前范围内过滤**（不是全库），所以 placeholder 必须带上范围名，否则用户无从判断。
+		// 批二 A0-2b（docs/132）：旗舰头部卡——衬线题字 + 当前范围（水彩晕一处）+ 三模块快捷入口
+		// + 数据带 ≤4 格（等宽 tabular-nums）；页首 120px 烟雨远山压卡。数据缺项显「—」不伪造，
+		// 跨模块数据晚到由 ensureCrossData 的 schedule 补渲染落位。
+		this.renderHero(main);
+
+		// 工具栏（F-32：已拆到 card-workspace-toolbar.ts，视图只注入状态与回调）
 		const scope = this.scopeLabel();
 		const scopeIsAll =
 			this.source.kind === "all" && !this.onlySelected && !this.linkMode && !this.pluginLinkKind;
-		const searchWrap = bar.createDiv({ cls: "vc-cw-search" });
-		const input = searchWrap.createEl("input", {
-			cls: "vc-cw-search-input",
-			type: "text",
-			placeholder: scopeIsAll ? "全库搜索正文…" : `在「${scope}」内搜索正文…`,
-		});
-		input.value = this.searchDraft ?? this.searchQuery;
-		input.title = (scopeIsAll ? "全库搜索" : `在「${scope}」内搜索`) + "；回车记入搜索历史";
-		const dl = searchWrap.createEl("datalist", { attr: { id: this.histId } });
-		for (const h of this.searchHistory) dl.createEl("option", { value: h });
-		input.setAttribute("list", this.histId);
-		input.addEventListener("input", () =>
-			this.onSearchInput(input.value, input.selectionStart ?? input.value.length),
-		);
-		input.addEventListener("keydown", (ev) => {
-			if (ev.key === "Enter") this.commitSearchHistory(input.value);
-		});
-		if (this.searchQuery) {
-			const clr = searchWrap.createEl("button", { cls: "vc-cw-search-clear" });
-			setIcon(clr, "x");
-			clr.title = "清除搜索";
-			clr.addEventListener("click", () => {
-				input.value = "";
-				this.onSearchInput("", 0);
-			});
-		}
-
-		bar.createSpan({ cls: "vc-cw-scope", text: scope });
 		const shown = this.visibleItems();
 		this.visibleOrder = shown.map((i) => i.path);
-		const countEl = bar.createSpan({ cls: "vc-cw-count" });
-		// 搜索时把「命中 N 张」写成「N / 范围内共 M 张」，让范围与搜索结果的关系一眼可见
-		if (this.searchQuery) {
-			const total = this.rangeCount();
-			countEl.setText(`命中 ${fmtCount(shown.length)} 张 / 范围内 ${fmtCount(total)} 张`);
-			countEl.title = `在「${scope}」内搜索「${this.searchQuery}」`;
-		} else {
-			countEl.setText(`${fmtCount(shown.length)} 张`);
-		}
-
-		const ctl = bar.createDiv({ cls: "vc-cw-controls" });
-		// 搜索时排序被「相关性」接管（applySearch 先返回，sortCards 不执行），
-		// 所以这里必须显式说明并禁用，否则用户点了排序/升降序却毫无反应（静默失效）。
 		const searching = !!this.searchQuery;
-		this.dropdown(ctl, searching ? "相关性" : "排序", SORT_ITEMS, this.sortField, (v) => {
-			if (searching) {
-				new Notice("搜索中按相关性排序；清除搜索框后可手动排序");
-				return;
-			}
-			this.sortField = v as SortField;
-			this.render();
+		let countText = `${fmtCount(shown.length)} 张`;
+		let countTitle = "";
+		if (searching) {
+			const total = this.rangeCount();
+			countText = `命中 ${fmtCount(shown.length)} 张 / 范围内 ${fmtCount(total)} 张`;
+			countTitle = `在「${scope}」内搜索「${this.searchQuery}」`;
+		}
+		renderWorkspaceToolbar(main, {
+			mobile,
+			navCollapsed: this.effectiveNavCollapsed(),
+			searchDraft: this.searchDraft,
+			searchQuery: this.searchQuery,
+			histId: this.histId,
+			searchHistory: this.searchHistory,
+			scope,
+			scopeIsAll,
+			countText,
+			countTitle,
+			searching,
+			sortOptions: this.sortItemsNow(),
+			sortField: this.sortField,
+			sortDir: this.sortDir,
+			groupItems: GROUP_ITEMS,
+			groupDim: this.groupDim,
+			batchMode: this.batchMode,
+			dropdown: (parent, label, options, current, onChange) =>
+				this.dropdown(parent, label, options, current, onChange),
+			onNavRestore: () => this.toggleNavPane(),
+			onMobileBack: () => {
+				this.mobileDetail = false;
+				this.render();
+				requestAnimationFrame(() => {
+					this.rootEl?.querySelector<HTMLElement>(".vc-cw-nav-filter-input")?.focus();
+				});
+			},
+			onSearchInput: (value, caret) => this.onSearchInput(value, caret),
+			onCommitSearchHistory: (value) => this.commitSearchHistory(value),
+			onSortChange: (v) => {
+				if (searching) {
+					new Notice("搜索中按相关性排序；清除搜索框后可手动排序");
+					return;
+				}
+				this.sortField = v as SortField | NarrativeSort;
+				this.render();
+			},
+			onToggleDir: () => {
+				this.sortDir = this.sortDir === "desc" ? "asc" : "desc";
+				this.render();
+			},
+			onGroupChange: (v) => {
+				this.groupDim = v as GroupDim;
+				this.render();
+			},
+			onToggleBatch: () => this.toggleBatchMode(),
+			onCopyList: () => {
+				if (shown.length === 0) {
+					new Notice("当前筛选结果为空，先放宽范围或搜索词");
+					return;
+				}
+				const lines = shown.map((c) => `- [ ] ${(c.title || c.path.replace(/\.md$/, "")).replace(/\s+/g, " ").trim()}`);
+				const md = `## 卡片清单 · ${shown.length} 条\n\n${lines.join("\n")}\n`;
+				void navigator.clipboard.writeText(md).then(
+					() => new Notice(`已复制 ${shown.length} 条卡片清单`),
+					() => new Notice("复制失败：剪贴板不可用"),
+				);
+			},
 		});
-		const dirBtn = ctl.createEl("button", { cls: "vc-cw-icon-btn" });
-		setIcon(dirBtn, this.sortDir === "desc" ? "arrow-down" : "arrow-up");
-		dirBtn.title = searching ? "搜索中按相关性排序" : this.sortDir === "desc" ? "降序" : "升序";
-		if (searching) dirBtn.disabled = true;
-		dirBtn.addEventListener("click", () => {
-			if (searching) return;
-			this.sortDir = this.sortDir === "desc" ? "asc" : "desc";
-			this.render();
-		});
-		this.dropdown(ctl, "分组", GROUP_ITEMS, this.groupDim, (v) => {
-			this.groupDim = v as GroupDim;
-			this.render();
-		});
-		// 批量开关
-		const batchBtn = ctl.createEl("button", {
-			cls: "vc-cw-icon-btn vc-cw-batch-btn" + (this.batchMode ? " is-on" : ""),
-		});
-		setIcon(batchBtn, "check-square");
-		batchBtn.title = this.batchMode ? "退出批量" : "批量选择";
-		batchBtn.addEventListener("click", () => this.toggleBatchMode());
 
 		if (this.batchMode) this.renderBatchStrip(main);
 
@@ -2950,22 +2907,16 @@ export class CardWorkspaceView extends ItemView {
 		this.rendered = 0;
 		flow.addEventListener("scroll", () => this.maybeLoadMore());
 		if (shown.length === 0) {
-			const empty = flow.createDiv({ cls: "vc-cw-empty" });
-			if (this.searchQuery) {
-				// 区分「范围里本来就没笔记」和「范围内没匹配到」——后者要能一键放宽到全库
-				empty.createSpan({ text: `在「${scope}」内没有匹配「${this.searchQuery}」的笔记` });
-				if (!scopeIsAll) {
-					const widen = empty.createEl("button", { cls: "vc-cw-empty-btn" });
-					widen.setText("改为全库搜索");
-					widen.addEventListener("click", () => {
-						// 走 pick()：连同双链/只看选中/卡片盒一起退出，导航高亮也跟着回到全库
-						this.pick({ kind: "all", value: "", includeSubs: true });
-						this.refocusInput(".vc-cw-search-input", this.searchQuery.length);
-					});
-				}
-			} else {
-				empty.createSpan({ text: "该范围暂无笔记" });
-			}
+			renderFlowEmpty(flow, {
+				searchQuery: this.searchQuery,
+				scope,
+				scopeIsAll,
+				onWiden: () => {
+					// 走 pick()：连同双链/只看选中/卡片盒一起退出，导航高亮也跟着回到全库
+					this.pick({ kind: "all", value: "", includeSubs: true });
+					this.refocusInput(".vc-cw-search-input", this.searchQuery.length);
+				},
+			});
 			return;
 		}
 		this.appendNextBatch();
@@ -2975,26 +2926,20 @@ export class CardWorkspaceView extends ItemView {
 	private appendNextBatch(): void {
 		const flow = this.flowEl;
 		if (!flow) return;
-		const end = Math.min(this.rendered + BATCH, this.renderList.length);
-		for (let i = this.rendered; i < end; i++) {
-			const entry = this.renderList[i];
-			if (entry.group !== undefined) {
-				const gh = flow.createDiv({ cls: "vc-cw-group-head" });
-				// 「按来源」分组时组头加「来自」前缀，免得和普通分组维度混了
-				const label = this.renderDim === "source" ? `来自 ${entry.group}` : entry.group;
-				gh.createSpan({ cls: "vc-cw-group-label", text: label });
-				gh.createSpan({ cls: "vc-cw-group-count", text: String(entry.groupCount ?? 0) });
-			} else if (entry.item) {
-				flow.appendChild(this.buildCard(entry.item));
-			}
-		}
-		this.rendered = end;
+		this.rendered = appendFlowBatch(
+			flow,
+			this.renderList,
+			this.renderDim,
+			this.rendered,
+			BATCH,
+			(it) => this.buildCard(it),
+		);
 	}
 
 	private maybeLoadMore(): void {
 		const flow = this.flowEl;
-		if (!flow || this.rendered >= this.renderList.length) return;
-		if (flow.scrollTop + flow.clientHeight >= flow.scrollHeight - 240) this.appendNextBatch();
+		if (!flow) return;
+		if (shouldLoadMore(flow, this.rendered, this.renderList.length)) this.appendNextBatch();
 	}
 
 	/** 惰性加载卡片摘要（只读正文前几行，缓存复用；读失败静默）。 */
@@ -3050,140 +2995,290 @@ export class CardWorkspaceView extends ItemView {
 		}
 	}
 
+	/** 单卡渲染；DOM 装配在 card-workspace-card.ts，状态与动作经宿主回调注入。 */
 	private buildCard(it: CardItem): HTMLElement {
-		const card = createDiv({ cls: "vc-cw-card" });
-		card.tabIndex = 0;
-		// 批量模式下卡片是「可勾选项」：role=checkbox + aria-checked 才是有效 ARIA
-		// （原来 role=button 上挂 aria-checked，读屏软件会直接忽略——P3 修复）
-		card.setAttribute("role", this.batchMode ? "checkbox" : "button");
-		if (this.batchMode) {
-			const on0 = this.selected.has(it.path);
-			card.setAttribute("aria-checked", String(on0));
-			card.setAttribute("aria-label", it.title);
-		}
-		// 从导航区「搜文件」定位过来的那张卡，高亮标出（范围仍是整个文件夹，不塌缩）
-		if (this.focusPath === it.path) card.addClass("is-focus");
-		// 第 6 期：搜索命中信息（决定徽标 + 片段）
-		const hit = this.searchResults.get(it.path);
-		if (this.batchMode) {
-			const on = this.selected.has(it.path);
-			card.addClass("is-batch");
-			card.toggleClass("is-selected", on);
-		}
-		this.cardEls.set(it.path, card);
-		card.addEventListener("click", (ev) => {
-			if (!this.batchMode) {
-				void this.openCard(it.path);
-				return;
-			}
-			// 批量模式（2026-10-14 重做，用户原话「都没法跳转了，只能点更多里的新标签页打开」）：
-			//  ① 点左上角**勾选框** = 只勾选，绝不打开（框的点击区比整卡小，不会误触）；
-			//  ② Shift+点 = 从锚点连选（保持）；
-			//  ③ Ctrl/Cmd+点 = 临时勾选/取消（默认「点开」模式下的勾选手势）；
-			//  ④ 其余点击 = **打开笔记**（默认，见设置 cwBatchClickOpen）；
-			//     设置关掉时退回旧行为（点卡片即勾选）——两种习惯都伺候。
-			if ((ev.target as HTMLElement).closest(".vc-cw-check")) {
-				this.toggleSelect(it.path);
-				return;
-			}
-			if (ev.shiftKey && this.selectAnchor) {
-				this.selectRange(this.selectAnchor, it.path);
-				return;
-			}
-			if (this.plugin.settings.cwBatchClickOpen === false || ev.ctrlKey || ev.metaKey) {
-				this.toggleSelect(it.path);
-				return;
-			}
-			void this.openCard(it.path);
-		});
-		card.addEventListener("keydown", (ev) => {
-			// Enter 和 Space 都能激活（Space 还要 preventDefault，否则会滚动卡片流容器）
-			if (ev.key !== "Enter" && ev.key !== " ") return;
-			ev.preventDefault();
-			if (!this.batchMode) {
-				void this.openCard(it.path);
-				return;
-			}
-			if (this.plugin.settings.cwBatchClickOpen === false) this.toggleSelect(it.path);
-			else void this.openCard(it.path);
-		});
+		return buildCardEl({
+			app: this.app,
+			batchMode: this.batchMode,
+			onlySelected: this.onlySelected,
+			focusPath: this.focusPath,
+			selectAnchor: this.selectAnchor,
+			selected: this.selected,
+			searchResults: this.searchResults,
+			batchClickOpen: () => this.plugin.settings.cwBatchClickOpen !== false,
+			wordCount: (path) => this.plugin.wordScanner?.get(path) ?? 0,
+			selSourceTop: (item) => this.selSourceTop(item),
+			registerCard: (path, el) => this.cardEls.set(path, el),
+			openCard: (path) => this.openCard(path),
+			toggleSelect: (path) => this.toggleSelect(path),
+			selectRange: (from, to) => this.selectRange(from, to),
+			cardMenu: (ev, item) => this.cardMenu(ev, item),
+			loadSearchSnippet: (path, el, hit) => this.loadSearchSnippet(path, el, hit),
+			loadExcerpt: (path, el) => this.loadExcerpt(path, el),
+			fillCrossRow: (row, path) => this.fillCrossRow(row, path),
+			buildActionRow: (card, path) => this.buildActionRow(card, path),
+		}, it);
+	}
 
-		const top = card.createDiv({ cls: "vc-cw-card-top" });
-		if (this.batchMode) {
-			setIcon(
-				top.createSpan({ cls: "vc-cw-check" }),
-				this.selected.has(it.path) ? "check-square" : "square",
+	// ── 批二 A0-2 · 四行卡：跨模块体检行 + 三叙事排序（docs/131） ──
+
+	/**
+	 * 体检行装配（异步填充，A0-2d 收敛为「ⓘ 信息」折叠结构）：buildCard 里先同步占一个
+	 * `is-empty` 的行位（保证落在标签行与 meta 行之间），数据到了再填。结构两层——
+	 *   · 头（`.vc-cw-cross-info`）：ⓘ + 三段概览短句，**点击展开/收起**详情（参考链接体检 ⓘ 交互）；
+	 *   · 体（`.vc-cw-cross-body`）：三段 k/v seg，展开后可见，每段仍可点跳 01/02/03 视图。
+	 * 一段都没有就整行移除——干净优先，不给卡片挂空行。A0-2d 走查：原先三段 seg 长得像
+	 * 纯信息提示但整段可点跳视图（hover 有背景、点击没反馈预期），用户分不清"选没选中"——
+	 * 现在头是明确的展开按钮，体内的 seg 保留跳转语义（title/aria-label 写明去向）。
+	 */
+	private async fillCrossRow(row: HTMLElement, path: string): Promise<void> {
+		await this.ensureCrossData();
+		if (!row.isConnected) return;
+		const data = this.crossData;
+		if (!data) {
+			row.remove();
+			return;
+		}
+		const { hl, links, changes, latest } = data;
+		const briefs: string[] = [];
+		const body = row.createDiv({ cls: "vc-cw-cross-body" });
+		/** 段按钮：整段可点 + 键盘激活不冒泡成「打开卡片」。value 为空不建段。 */
+		const seg = (
+			value: string,
+			segKey: "changes" | "excerpt" | "struct",
+			k: string,
+			title: string,
+			onJump: () => void,
+		): HTMLElement | null => {
+			if (!value) return null;
+			const s = body.createEl("button", { cls: "vc-cw-cross-seg", attr: { type: "button" } });
+			s.dataset.seg = segKey;
+			s.createSpan({ cls: "k", text: k });
+			s.createSpan({ cls: "v", text: value });
+			s.title = title;
+			s.setAttribute("aria-label", title);
+			s.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				onJump();
+			});
+			s.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+			briefs.push(`${k} ${value.split(" · ")[0] ?? value}`); // 头部概览：每段取第一个短语
+			return s;
+		};
+		// 01 变动段：本月最新一次变动的净字数与时间；无记录不显示
+		const ch = changes.get(path);
+		if (ch) {
+			const netTxt =
+				ch.net > 0 ? `+${fmtCount(ch.net)} 字` : ch.net < 0 ? `−${fmtCount(-ch.net)} 字` : "改动";
+			const s = seg(
+				`${netTxt} · ${timeLabel(ch.ts)}`,
+				"changes",
+				"变动",
+				`01 仓库变动：${timeLabel(ch.ts)} · 新增 ${ch.added} 行 / 删去 ${ch.removed} 行 · 点击打开变动记录`,
+				() => {
+					(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
+				},
+			);
+			if (s && ch.net < 0) s.querySelector<HTMLElement>(".v")?.addClass("is-del");
+		}
+		// 02 摘录段：条数 + 最近一条（截断一行，剥 HTML 脏标签）；02 未装不显示
+		const nExcerpt = hl?.installed ? hl.blockCountByFile.get(path) ?? 0 : 0;
+		if (nExcerpt > 0) {
+			const rawText =
+				latest.get(path)?.text?.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() ?? "";
+			const last = rawText.slice(0, 24);
+			seg(
+				`${fmtCount(nExcerpt)} 条${last ? ` · 最近「${last}${rawText.length > 24 ? "…" : ""}」` : ""}`,
+				"excerpt",
+				"摘录",
+				`02 高亮块：本文件摘录 ${nExcerpt} 条 · 点击打开记忆生态`,
+				() => {
+					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+				},
 			);
 		}
-		const ico = top.createSpan({ cls: "vc-cw-card-ico" });
-		setIcon(ico, "file-text");
-		top.createSpan({ cls: "vc-cw-card-title", text: it.title });
-		const more = top.createEl("button", { cls: "vc-cw-card-more" });
-		setIcon(more, "more-horizontal");
-		more.title = "更多操作";
-		more.addEventListener("click", (ev) => {
-			ev.stopPropagation();
-			this.cardMenu(ev, it);
-		});
-		// 第 6 期：命中数徽标（N1）；≥3 处用强调色
-		if (hit) {
-			const total = hit.titleHits + hit.bodyHits;
-			const badge = top.createSpan({ cls: "vc-cw-card-hits" + (total >= 3 ? " is-hot" : "") });
-			badge.setText(`${total} 处`);
-			badge.title = `标题 ${hit.titleHits} 处 · 正文 ${hit.bodyHits} 处`;
+		// 03 结构段：标题数 · 重复标题数 · 断链数（metadataCache 即时算，零 IO）；全 0 不显示
+		const file = this.app.vault.getAbstractFileByPath(path);
+		const cache = file instanceof TFile ? this.app.metadataCache.getFileCache(file) : null;
+		const heads = cache?.headings ?? [];
+		const seen = new Map<string, number>();
+		for (const h of heads) seen.set(h.heading, (seen.get(h.heading) ?? 0) + 1);
+		let dup = 0;
+		for (const n of seen.values()) if (n >= 2) dup++;
+		const nLinks = links.get(path) ?? 0;
+		if (heads.length > 0 || nLinks > 0) {
+			const s = seg(
+				`标题 ${heads.length}${dup > 0 ? ` · 重复 ${dup}` : ""}${nLinks > 0 ? ` · 断链 ${nLinks}` : ""}`,
+				"struct",
+				"结构",
+				`03 链接体检：标题 ${heads.length} 个${dup > 0 ? `、重复标题 ${dup} 处` : ""}${nLinks > 0 ? `、wiki 断链 ${nLinks} 处` : ""} · 点击打开链接体检`,
+				() => {
+					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+				},
+			);
+			if (s && (dup > 0 || nLinks > 0)) s.querySelector<HTMLElement>(".v")?.addClass("is-warn");
 		}
+		if (body.children.length === 0) {
+			row.remove();
+			return;
+		}
+		// 头：ⓘ + 概览，点击展开/收起详情（唯一进卡片的信息入口，别再整行像可点却无处下手）
+		const head = row.createEl("button", {
+			cls: "vc-cw-cross-info",
+			attr: { type: "button", "aria-expanded": "false" },
+		});
+		setIcon(head.createSpan({ cls: "vc-cw-cross-ico" }), "info");
+		head.createSpan({ cls: "vc-cw-cross-brief", text: briefs.join(" · ") });
+		head.title = "点击展开/收起体检详情（变动 / 摘录 / 结构）";
+		head.addEventListener("click", (ev) => {
+			ev.stopPropagation();
+			const open = row.hasClass("is-open");
+			row.toggleClass("is-open", !open);
+			head.setAttribute("aria-expanded", String(!open));
+		});
+		head.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
+		row.prepend(head);
+		row.removeClass("is-empty");
+	}
 
-		// 摘要：惰性读正文前几行（缓存复用）；搜索时改为命中片段（N3 段内折叠）；
-		// 三插件联动条目直接用对方数据里的摘要，不读盘。
-		const excerpt = card.createDiv({ cls: "vc-cw-card-excerpt" });
-		if (it.linkKind && it.excerpt) excerpt.setText(it.excerpt);
-		else if (hit) void this.loadSearchSnippet(it.path, excerpt, hit);
-		else void this.loadExcerpt(it.path, excerpt);
+	/**
+	 * 动作行（A0-2b 单元一）：打开 / 复习 / 体检——走原模块命令/视图。
+	 * 次按钮口径：透明底 + 图标 + 短文案（勿白底描边）；键盘激活不冒泡成「打开卡片」。
+	 */
+	private buildActionRow(card: HTMLElement, path: string): void {
+		const row = card.createDiv({ cls: "vc-cw-card-actions" });
+		const act = (label: string, icon: string, title: string, onClick: () => void): void => {
+			const b = row.createEl("button", { cls: "vc-cw-act", attr: { type: "button" } });
+			setIcon(b.createSpan({ cls: "vc-cw-act-ico" }), icon);
+			b.createSpan({ text: label });
+			b.title = title;
+			b.setAttribute("aria-label", `${title}：${this.titleOf(path)}`);
+			b.addEventListener("click", (ev) => {
+				ev.stopPropagation();
+				onClick();
+			});
+			b.addEventListener("keydown", (ev) => ev.stopPropagation());
+		};
+		act("打开", "file-text", "打开笔记", () => void this.openCard(path));
+		act("复习", "brain", "打开记忆生态（02 复习）", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+		});
+		act("体检", "stethoscope", "打开链接体检（03）", () => {
+			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+		});
+	}
 
-		// 2026-12-05（#19 定稿档 09）：标签 chip —— 每卡最多 3 个，多的折成「+N」。
-		// 只读 metadataCache，不读正文、不阻塞滚动；命中数（`N 处`）按同一段时不重复放两排。
-		const tagFile = this.app.vault.getAbstractFileByPath(it.path);
-		if (tagFile instanceof TFile) {
-			const tags = getNoteTags(this.app, tagFile);
-			if (tags.length) {
-				const tagRow = card.createDiv({ cls: "vc-cw-card-tags" });
-				tags.slice(0, 3).forEach((tg) => {
-					tagRow.createSpan({ cls: "vc-cw-tag-chip", text: `#${tg}` });
-				});
-				if (tags.length > 3) {
-					const moreTag = tagRow.createSpan({ cls: "vc-cw-tag-chip is-more", text: `+${tags.length - 3}` });
-					moreTag.title = tags.slice(3).map((x) => `#${x}`).join("  ");
+	/** 卡片标题（动作行 aria 用）；联动条目没有本库 path 也安全。 */
+	private titleOf(path: string): string {
+		return this.items.find((i) => i.path === path)?.title ?? path;
+	}
+
+	/**
+	 * 跨模块体检数据加载：60s TTL + 加载互斥。三路全只读、全降级：
+	 *   - 02：`readHighlight(app)`（内部对坏插件/未装已做降级，返回 installed=false）；
+	 *   - 03：`metadataCache.unresolvedLinks` 即时聚合，零 IO（键与 vault path 可能差一个 .md，双键都放）；
+	 *   - 01：本插件只读 API `getApi().getFileChanges({month})`，取每文件最新一条的净字数。
+	 * 数据晚到一拍（首次约几百 ms）后 schedule 补渲染，让体检行与叙事排序落位；缓存命中不补渲染。
+	 */
+	private async ensureCrossData(): Promise<void> {
+		if (this.crossData && Date.now() - this.crossDataAt < CardWorkspaceView.CROSS_TTL) return;
+		if (this.crossDataLoading) return;
+		this.crossDataLoading = true;
+		try {
+			const hl = await readHighlight(this.app).catch(() => null);
+			const links = new Map<string, number>();
+			const raw = (this.app.metadataCache as { unresolvedLinks?: Record<string, Record<string, number>> }).unresolvedLinks ?? {};
+			let linksTotal = 0;
+			for (const [src, ls] of Object.entries(raw)) {
+				let n = 0;
+				for (const c of Object.values(ls ?? {})) n += c ?? 0;
+				if (n > 0) {
+					linksTotal += n;
+					links.set(src, n);
+					if (src.endsWith(".md")) links.set(src.slice(0, -3), n);
+					else links.set(`${src}.md`, n);
 				}
 			}
+			// 02 最近一条摘录：合一后 02 数据经 M3-61 别名门面（KnowledgeRuntimeFacade.blocks）可读；
+			// 跨模块只读，字段防御性取值（text / createdAt），坏数据跳过不冒错
+			const latest = new Map<string, { text: string; at: number }>();
+			try {
+				const hlPlugin = (
+					this.app as unknown as {
+						plugins?: { plugins?: Record<string, { blocks?: readonly unknown[] } | undefined> };
+					}
+				).plugins?.plugins?.[HIGHLIGHT_PLUGIN_ID];
+				const blocks = Array.isArray(hlPlugin?.blocks) ? hlPlugin!.blocks! : [];
+				for (const b of blocks) {
+					const bb = b as { filePath?: unknown; text?: unknown; createdAt?: unknown };
+					const fp = typeof bb.filePath === "string" ? bb.filePath : null;
+					if (!fp) continue;
+					const at = Number(bb.createdAt) || 0;
+					const prev = latest.get(fp);
+					if (!prev || at >= prev.at) {
+						latest.set(fp, { text: typeof bb.text === "string" ? bb.text : "", at });
+					}
+				}
+			} catch (e) {
+				swallow("card-workspace:cross-latest", e);
+			}
+			const changes = new Map<string, { ts: number; net: number; added: number; removed: number }>();
+			try {
+				const api = (
+					this.plugin as {
+						getApi?: () => { getFileChanges?: (q: { month: string }) => FileChange[] | undefined };
+					}
+				).getApi?.();
+				const list = api?.getFileChanges?.({ month: monthKey(new Date()) });
+				if (Array.isArray(list)) {
+					for (const fc of list) {
+						if (!fc?.path) continue;
+						const ts = Date.parse(fc.timestamp);
+						if (!Number.isFinite(ts)) continue;
+						const prev = changes.get(fc.path);
+						if (!prev || ts >= prev.ts) {
+							changes.set(fc.path, {
+								ts,
+								net: fc.netWords ?? 0,
+								added: fc.addedLines ?? 0,
+								removed: fc.removedLines ?? 0,
+							});
+						}
+					}
+				}
+			} catch (e) {
+				swallow("card-workspace:cross-changes", e);
+			}
+			const hadData = !!this.crossData;
+			this.crossData = { hl, links, linksTotal, changes, latest };
+			this.crossDataAt = Date.now();
+			if (!hadData) this.schedule(); // 首次拿到数据：补一次渲染落体检行
+		} finally {
+			this.crossDataLoading = false;
 		}
+	}
 
-		const meta = card.createDiv({ cls: "vc-cw-card-meta" });
-		// 已选模式：卡片首位显示「来源」（在哪个范围选的；只上溯一级，如 `收件箱` / `#标签`）。
-		// 没记录（旧会话/老数据）就退回父文件夹一级 —— 用户 2026-10-14：跨范围选完看不出哪些区域已有选择。
-		if (this.onlySelected) {
-			// 来源徽标：只上溯一级（收件箱 / #标签）；跨范围勾选时每张卡显示各自的来源
-			meta.createSpan({ cls: "vc-cw-badge-link", text: this.selSourceTop(it) });
-		}
-		// 三插件联动条目：来源徽标置顶（它没有 mtime/字数等本库口径数据）
-		if (it.linkKind) {
-			meta.createSpan({ cls: "vc-cw-badge-link", text: PLUGIN_LINK_LABEL[it.linkKind] });
-		}
-		meta.createSpan({ text: timeLabel(it.mtime) });
-		meta.createSpan({ cls: "vc-cw-dot", text: "·" });
-		meta.createSpan({ text: `${fmtCount(this.plugin.wordScanner?.get(it.path) ?? 0)} 字` });
-		if (it.incompletePct >= 0) {
-			meta.createSpan({ cls: "vc-cw-dot", text: "·" });
-			meta.createSpan({ cls: "vc-cw-badge-inc", text: `未完成 ${it.incompletePct}%` });
-		}
-		if (it.read) {
-			meta.createSpan({ cls: "vc-cw-dot", text: "·" });
-			meta.createSpan({ cls: "vc-cw-badge-read", text: "已读" });
-		}
-		if (it.usageToday > 0) {
-			meta.createSpan({ cls: "vc-cw-dot", text: "·" });
-			meta.createSpan({ cls: "vc-cw-badge-today", text: "今日读过" });
-		}
-		return card;
+	/** 叙事排序：复习=摘录条数、体检=断链数。数据没到按 0 兜底（path 稳定序），到了由 ensureCrossData 补渲染。 */
+	private sortNarrative(items: CardItem[]): CardItem[] {
+		void this.ensureCrossData();
+		const field = this.sortField;
+		const keyOf = (it: CardItem): number => {
+			if (!this.crossData) return 0;
+			if (field === "excerpt") return this.crossData.hl?.blockCountByFile.get(it.path) ?? 0;
+			return this.crossData.links.get(it.path) ?? 0;
+		};
+		const mul = this.sortDir === "asc" ? 1 : -1;
+		return [...items].sort((a, b) => {
+			const d = keyOf(a) - keyOf(b);
+			return d !== 0 ? d * mul : a.path.localeCompare(b.path, "zh");
+		});
+	}
+
+	/** 排序下拉项：02 已探明未装时收起「摘录最多」——不给一个点了没反应的选项（引导纪律）。 */
+	private sortItemsNow(): Array<{ value: string; label: string }> {
+		const hl = this.crossData?.hl;
+		if (hl && !hl.installed) return SORT_ITEMS.filter((x) => x.value !== "excerpt");
+		return SORT_ITEMS;
 	}
 
 	private cardMenu(ev: MouseEvent, it: CardItem): void {
@@ -3327,7 +3422,7 @@ export class CardWorkspaceView extends ItemView {
 
 	private async moveFile(file: TFile): Promise<void> {
 		const cur = file.parent?.path ?? "";
-		const dir = window.prompt("移动到文件夹（库内相对路径，留空 = 库根）", cur);
+		const dir = await promptText(this.plugin, { title: "移动到文件夹", label: "库内相对路径（留空 = 库根）", initial: cur });
 		if (dir === null) return;
 		const target = dir ? `${dir}/${file.name}` : file.name;
 		if (target === file.path) return;
@@ -3339,7 +3434,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async renameFile(file: TFile): Promise<void> {
-		const next = window.prompt("新文件名", file.basename);
+		const next = await promptText(this.plugin, { title: "重命名文件", label: "文件名（不含扩展名）", initial: file.basename });
 		if (!next || next === file.basename) return;
 		const dir = file.parent?.path ?? "";
 		const target = dir ? `${dir}/${next}.md` : `${next}.md`;
@@ -3520,6 +3615,7 @@ export class CardWorkspaceView extends ItemView {
 		this.searchDraft = v; // 立即记下，防止中途重绘把输入回滚
 		this.searchTimer = window.setTimeout(() => {
 			this.searchTimer = null;
+			if (this.searchQuery !== v) this.resetFlowScrollOnce = true;
 			this.searchQuery = v;
 			this.searchDraft = null; // 已提交，draft 作废
 			// 换词/清空都要作废上一轮：命中集置空让下一次渲染重跑搜索，
@@ -3554,6 +3650,7 @@ export class CardWorkspaceView extends ItemView {
 		// 换了范围，上一轮的搜索命中集作废（下次渲染按新范围重跑）
 		this.searchMatched = null;
 		this.searchScanToken++;
+		this.resetFlowScrollOnce = true;
 		if (Platform.isMobile) this.mobileDetail = true;
 		this.render();
 	}
@@ -3658,25 +3755,17 @@ export class CardWorkspaceView extends ItemView {
 	 * 来源徽标 / 分组 / 来源树 ✓N 全部失真）。**今后只准走这两个方法**。
 	 */
 	private addSelected(path: string): void {
-		if (this.selected.has(path)) return;
-		this.selected.add(path);
-		// 记下「在哪选的」：已选清单按来源分组、来源树挂 ✓N、卡片徽标都用它
-		this.selectedFrom.set(path, this.currentSelSource());
+		addSelection(this.selected, this.selectedFrom, path, this.currentSelSource());
 	}
 
 	/** 取消选中原语：两个 Map 一起删，避免幽灵计数。 */
 	private removeSelected(paths: Iterable<string>): void {
-		for (const p of paths) {
-			this.selected.delete(p);
-			this.selectedFrom.delete(p);
-		}
+		removeSelection(this.selected, this.selectedFrom, paths);
 	}
 
 	/** 剪掉已不存在的路径（批量移动/删除/重构后调用，防止计数虚高）。 */
 	private pruneSelected(): void {
-		for (const p of [...this.selected]) {
-			if (!this.app.vault.getAbstractFileByPath(p)) this.removeSelected([p]);
-		}
+		pruneSelection(this.selected, this.selectedFrom, (p) => !!this.app.vault.getAbstractFileByPath(p));
 	}
 
 	private toggleSelect(path: string): void {
@@ -3707,14 +3796,11 @@ export class CardWorkspaceView extends ItemView {
 
 	/** Shift 连选：把锚点到目标之间（按当前可见顺序）全部选中。 */
 	private selectRange(from: string, to: string): void {
-		const a = this.visibleOrder.indexOf(from);
-		const b = this.visibleOrder.indexOf(to);
-		if (a < 0 || b < 0) {
+		if (this.visibleOrder.indexOf(from) < 0 || this.visibleOrder.indexOf(to) < 0) {
 			this.toggleSelect(to);
 			return;
 		}
-		const [lo, hi] = a <= b ? [a, b] : [b, a];
-		for (let i = lo; i <= hi; i++) this.addSelected(this.visibleOrder[i]);
+		for (const p of rangeSelection(this.visibleOrder, from, to)) this.addSelected(p);
 		this.render();
 		this.scheduleRevealSelection();
 	}
@@ -3960,7 +4046,7 @@ export class CardWorkspaceView extends ItemView {
 			new Notice("未选中任何笔记");
 			return;
 		}
-		const dir = window.prompt(`把选中的 ${files.length} 篇移动到（库内相对路径，留空 = 库根）`, "");
+		const dir = await promptText(this.plugin, { title: "批量移动", label: `把选中的 ${files.length} 篇移动到（库内相对路径，留空 = 库根）`, initial: "" });
 		if (dir === null) return;
 		const target = (dir ?? "").trim().replace(/^\/+|\/+$/g, "");
 		// 目标避让：同名文件自动加序号（renameFile 到已存在路径会失败甚至覆盖）
@@ -4046,70 +4132,185 @@ export class CardWorkspaceView extends ItemView {
 		this.render();
 	}
 
-	/** 批量操作条（工具栏第二行）。 */
+	/**
+	 * 批量七项（2026-12-19 拍板）的菜单条目。
+	 * 纯计算在 ui/batch-actions、执行器在 ui/batch-ops，这里只做菜单/取参/汇总提示。
+	 * getFiles 点击时才取，保证用的是「当下的选中集」或「目标文件夹的文件」。
+	 */
+	private batchSevenItems(
+		getFiles: () => TFile[],
+	): Array<{ t: string; i: string; run: () => void }> {
+		return [
+			{ t: "设阅读状态…", i: "book-open", run: () => this.pickReadingStatus(getFiles()) },
+			{ t: "设优先级…", i: "flag", run: () => this.pickPriority(getFiles()) },
+			{ t: "补日期…", i: "calendar", run: () => void this.batchFillDate(getFiles()) },
+			{ t: "编号重排…", i: "list-ordered", run: () => void this.batchRenumber(getFiles()) },
+			{ t: "加双链…", i: "link", run: () => this.pickBacklinkTarget(getFiles(), "add") },
+			{ t: "拆双链…", i: "unlink", run: () => this.pickBacklinkTarget(getFiles(), "remove") },
+			{ t: "导出清单", i: "file-text", run: () => void this.batchExportList(getFiles()) },
+		];
+	}
+
+	/** 没选中文件时给统一提示；返回 true = 中断。 */
+	private requireFiles(files: TFile[]): boolean {
+		if (files.length > 0) return false;
+		new Notice("未选中任何笔记");
+		return true;
+	}
+
+	/** 批量设阅读状态：二级菜单三选一，逐篇走 setReadingStatus（派生日期 + 编年史）。 */
+	private pickReadingStatus(files: TFile[]): void {
+		if (this.requireFiles(files)) return;
+		const menu = new Menu();
+		for (const st of READING_STATUSES) {
+			menu.addItem((mi) =>
+				mi.setTitle(st).setIcon("book-open").onClick(() => void this.applyBatchReadingStatus(files, st)),
+			);
+		}
+		menu.showAtPosition(this.lastMenuAt);
+	}
+
+	private async applyBatchReadingStatus(files: TFile[], st: ReadingStatus): Promise<void> {
+		const r = await runBatchReadingStatus(this.app, files, st);
+		new Notice(`已把 ${r.ok} 篇设为「${st}」${r.failed ? `，失败 ${r.failed} 篇` : ""}`);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量设优先级：二级菜单二选一。 */
+	private pickPriority(files: TFile[]): void {
+		if (this.requireFiles(files)) return;
+		const menu = new Menu();
+		for (const pv of READING_PRIORITIES) {
+			menu.addItem((mi) =>
+				mi.setTitle(pv).setIcon("flag").onClick(() => void this.applyBatchPriority(files, pv)),
+			);
+		}
+		menu.showAtPosition(this.lastMenuAt);
+	}
+
+	private async applyBatchPriority(files: TFile[], value: "优先" | "普通"): Promise<void> {
+		const r = await runBatchPriority(this.app, files, value);
+		new Notice(`已把 ${r.ok} 篇优先级设为「${value}」${r.failed ? `，失败 ${r.failed} 篇` : ""}`);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量补/改日期：字段名 + 统一值两步输入，默认今天。 */
+	private async batchFillDate(files: TFile[]): Promise<void> {
+		if (this.requireFiles(files)) return;
+		const field = await promptText(this.plugin, {
+			title: "批量补日期",
+			label: "写入哪个日期字段",
+			initial: READING_PLAN_FIELD,
+			okText: "下一步",
+			validate: (v) => (v.trim() ? null : "字段名不能为空"),
+		});
+		if (field === null) return;
+		const value = await promptText(this.plugin, {
+			title: `批量补日期：${field.trim()}`,
+			label: "统一写入的值",
+			initial: dateKey(new Date()),
+			okText: "写入",
+		});
+		if (value === null) return;
+		const r = await runBatchDateField(this.app, files, field, value.trim() || dateKey(new Date()));
+		new Notice(`已补「${field.trim()}」：成功 ${r.ok} 篇${r.failed ? `，失败 ${r.failed} 篇` : ""}`);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 编号重排：按卡片当前显示顺序拉直末段编号，先预览再执行（可撤销）。 */
+	private async batchRenumber(files: TFile[]): Promise<void> {
+		if (this.requireFiles(files)) return;
+		// 目标顺序 = 卡片当前显示顺序（items 序），不是选中点击顺序
+		const rank = new Map<string, number>();
+		this.items.forEach((it, i) => rank.set(it.path, i));
+		const ordered = [...files]
+			.sort((a, b) => (rank.get(a.path) ?? 1e9) - (rank.get(b.path) ?? 1e9))
+			.map((f) => f.path);
+		const moves = planBatchRenumber(ordered, this.plugin.settings.autoOrganize?.numbering ?? {});
+		if (!moves.length) {
+			new Notice("所选笔记的编号已对齐，无需重排");
+			return;
+		}
+		const lines = moves.slice(0, 8).map((m) => `· ${m.from} → ${m.to}`);
+		if (moves.length > 8) lines.push(`…等 ${moves.length} 项`);
+		const ok = await confirmAction(this.app, ["将重排编号（未编号笔记不动）：", ...lines].join("\n"), {
+			title: "确认编号重排",
+			confirmText: "重排",
+			cancelText: "取消",
+		});
+		if (!ok) return;
+		const rec = await runBatchRenumber(this.app, moves, `卡片工作台批量重排 ${moves.length} 项`);
+		this.plugin.lastOrganizeRecord = rec;
+		new Notice(
+			`已重排 ${rec.applied.length} 项${rec.failed.length ? `，失败 ${rec.failed.length} 项` : ""}（可用「撤销整理」还原）`,
+		);
+		// 改名会作废旧 path：整份清空比逐条修靠谱（同 batchMove）
+		this.selected.clear();
+		this.selectedFrom.clear();
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量加/拆双链：选目标笔记后对每篇做幂等追加 / 拆链。 */
+	private pickBacklinkTarget(files: TFile[], mode: "add" | "remove"): void {
+		if (this.requireFiles(files)) return;
+		new FileSuggestModal(this.app, files[0].path, (target) =>
+			void this.applyBatchBacklink(files, target, mode),
+		).open();
+	}
+
+	private async applyBatchBacklink(files: TFile[], target: TFile, mode: "add" | "remove"): Promise<void> {
+		const r = await runBatchBacklink(this.app, files, target.basename, mode);
+		new Notice(
+			mode === "add"
+				? `已给 ${r.ok} 篇加上指向「${target.basename}」的双链${r.skipped ? `（${r.skipped} 篇已有）` : ""}`
+				: `已从 ${r.ok} 篇拆掉指向「${target.basename}」的双链（共 ${r.removed} 处）${
+						r.skipped ? `，${r.skipped} 篇未涉及` : ""
+					}`,
+		);
+		this.invalidateItems();
+		this.render();
+	}
+
+	/** 批量导出清单：markdown 表格清单落库一篇笔记并打开。 */
+	private async batchExportList(files: TFile[]): Promise<void> {
+		if (this.requireFiles(files)) return;
+		const byPath = new Map(this.items.map((it) => [it.path, it]));
+		const rows = files.map((f) => {
+			const it = byPath.get(f.path);
+			return {
+				title: f.basename,
+				path: f.path,
+				words: it?.words ?? 0,
+				status: it?.readingStatus ?? getReadingStatus(this.app, f),
+				priority: it?.props[READING_PRIORITY_FIELD]?.[0] ?? "",
+			};
+		});
+		const date = dateKey(new Date());
+		const file = await runBatchExportList(this.app, buildExportList(rows, date), `批量清单 ${date}`);
+		new Notice(`已导出清单：${file.path}`);
+		void this.openCard(file.path);
+	}
+
+	/** 批量操作条（工具栏第二行）；DOM 装配在 card-workspace-batch-strip.ts，动作回调宿主。 */
 	private renderBatchStrip(main: HTMLElement): void {
-		const strip = main.createDiv({ cls: "vc-cw-batch-strip" });
-		const mk = (label: string, icon: string, onClick: () => void, warn = false): void => {
-			const b = strip.createEl("button", { cls: "vc-cw-bi" + (warn ? " is-warn" : "") });
-			setIcon(b.createSpan({ cls: "vc-cw-bi-ico" }), icon);
-			b.createSpan({ text: label });
-			b.addEventListener("click", onClick);
-		};
-		// 下拉入口：一个按钮占位，点开把该分类下的操作全部摊开，
-		// 解决「标签…／属性… 看不出能干什么」。
-		const mkMenu = (
-			label: string,
-			icon: string,
-			items: Array<{ t: string; i: string; run: () => void }>,
-		): void => {
-			const b = strip.createEl("button", { cls: "vc-cw-bi" });
-			setIcon(b.createSpan({ cls: "vc-cw-bi-ico" }), icon);
-			b.createSpan({ text: label });
-			b.createSpan({ cls: "vc-cw-bi-caret" });
-			b.setAttribute("aria-label", `${label}：批量操作`);
-			b.addEventListener("click", (ev) => {
-				const menu = new Menu();
-				for (const it of items) {
-					menu.addItem((mi) => mi.setTitle(it.t).setIcon(it.i).onClick(() => it.run()));
-				}
-				menu.showAtMouseEvent(ev);
-			});
-		};
-		mk("全选", "check-square", () => this.selectAll());
-		mk("清除", "x", () => this.clearSelection());
-		// 标签 / 属性：摊开成下拉，四个操作一眼可见（原来两个按钮都只做「添加」）
-		mkMenu("标签", "tag", [
-			{ t: "添加标签", i: "plus", run: () => this.batchProps("tag", "add") },
-			{ t: "删除标签", i: "minus", run: () => this.batchProps("tag", "delete") },
-			{ t: "重命名标签", i: "pencil", run: () => this.batchProps("tag", "rename") },
-		]);
-		mkMenu("属性", "list", [
-			{ t: "添加属性", i: "plus", run: () => this.batchProps("property", "add") },
-			{ t: "删除属性（可按值匹配）", i: "minus", run: () => this.batchProps("property", "delete") },
-			{ t: "修改属性值", i: "pencil", run: () => this.batchProps("property", "set") },
-			{ t: "重命名属性", i: "pencil", run: () => this.batchProps("property", "rename") },
-		]);
-		mk("移动…", "folder-input", () => void this.batchMove());
-		// 收纳（2026-10-23 工程债）：批量条直给项收敛到 7 个以内，
-		// 新增/低频操作一律进「更多…」，防误触也防一行排不下。
-		mkMenu("更多", "more-horizontal", [
-			// 只改标题文字，走 applyOrganize → 双链更新 + 可撤销
-			{ t: "重命名文件名…", i: "pencil-line", run: () => this.openBatchRename() },
-			// 多篇整篇并入一篇，先汇总预览再执行
-			{ t: "合并到一篇…", i: "combine", run: () => void this.batchMerge() },
-			// 打开锚点/第一篇（默认点卡片就是打开，这是勾选后的快捷入口）
-			{ t: "打开第一篇", i: "external-link", run: () => this.openSelectedFirst() },
-		]);
-		mk("删除", "trash-2", () => void this.batchDelete(), true);
-		const right = strip.createDiv({ cls: "vc-cw-batch-right" });
-		const count = right.createSpan({ cls: "vc-cw-batch-count" });
-		count.appendText("已选 ");
-		count.createSpan({ cls: "vc-cw-selcount", text: String(this.selected.size) });
-		count.appendText(" 篇");
-		const back = right.createEl("button", { cls: "vc-cw-bi" });
-		setIcon(back.createSpan({ cls: "vc-cw-bi-ico" }), "list-checks");
-		back.createSpan({ text: "返回已选" });
-		back.addEventListener("click", () => this.enterOnlySelected());
+		renderBatchStrip({
+			selectedCount: () => this.selected.size,
+			selectAll: () => this.selectAll(),
+			clearSelection: () => this.clearSelection(),
+			batchProps: (kind, mode) => this.batchProps(kind, mode),
+			batchMove: () => this.batchMove(),
+			openBatchRename: () => this.openBatchRename(),
+			batchMerge: () => this.batchMerge(),
+			openSelectedFirst: () => this.openSelectedFirst(),
+			batchSevenItems: (files) => this.batchSevenItems(files),
+			selectedFiles: () => this.selectedFiles(),
+			batchDelete: () => this.batchDelete(),
+			enterOnlySelected: () => this.enterOnlySelected(),
+		}, main);
 	}
 
 	/** 打开所选的第一篇（Shift 连选的锚点优先）；一篇都不选就提示。 */
@@ -4233,7 +4434,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async saveCurrentAsBox(): Promise<void> {
-		const name = window.prompt("卡片盒名称", this.sourceLabel(this.source));
+		const name = await promptText(this.plugin, { title: "卡片盒名称", label: "卡片盒名称", initial: this.sourceLabel(this.source) });
 		if (!name) return;
 		const boxes = (this.plugin.settings.cwBoxes ??= []);
 		boxes.push({
@@ -4262,7 +4463,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private async renameBox(b: CardBoxSettings): Promise<void> {
-		const name = window.prompt("卡片盒名称", b.name);
+		const name = await promptText(this.plugin, { title: "重命名卡片盒", label: "卡片盒名称", initial: b.name });
 		if (!name || name === b.name) return;
 		b.name = name;
 		await this.plugin.saveSettings();
@@ -4720,185 +4921,3 @@ export class CardWorkspaceView extends ItemView {
 	}
 }
 
-/**
- * 已选条目的来源记录（"在哪选的"）。
- * `top` 只上溯一级（文件夹取第一段 / 标签取第一段 / 其它取范围名），
- * 用于卡片徽标与已选分组；`kind`+`value` 是完整来源，用于在来源树上精确定位节点。
- */
-interface SelSource {
-	kind: SourceKind;
-	value: string;
-	top: string;
-}
-
-/** 文件夹聚合结果（递归含子树）。由 folderAgg() 一次遍历产出。 */
-interface FolderAgg {
-	/** 总文件数（含子树） */
-	files: number;
-	/** 已读文件数（read===true） */
-	read: number;
-	/** 子树总字数 */
-	words: number;
-	/** 子树内「未完成笔记」数（incompletePct>=0） */
-	incomplete: number;
-	/** 子树内最近修改时间（ms），0 = 无 */
-	date: number;
-	/** 直接子文件夹数（不含子孙；与文件浏览器增强同口径） */
-	subfolders: number;
-}
-
-interface RenderEntry {
-	group?: string;
-	groupCount?: number;
-	item?: CardItem;
-}
-
-/** 每次追加的卡片条数（含组头）。大库只先画前几屏，滚动到底再续。 */
-const BATCH = 60;
-
-/** 搜索命中评分：标题 ×3 + 正文（N5 相关性排序用）。 */
-function scoreOf(hit: { titleHits: number; bodyHits: number } | undefined): number {
-	if (!hit) return 0;
-	return hit.titleHits * 3 + hit.bodyHits;
-}
-
-/** 首个命中词在正文中的位置（用于 N4 片段直达定位光标行）。 */
-function firstHitPos(body: string, terms: string[]): number {
-	let best = -1;
-	for (const t of terms) {
-		if (!t) continue;
-		const i = body.indexOf(t);
-		if (i >= 0 && (best < 0 || i < best)) best = i;
-	}
-	return best;
-}
-
-/** ContentCache → 落盘缓存结构（[mtime, content]）。 */
-function cacheToRecord(cache: ContentCache): Record<string, [number, string]> {
-	const out: Record<string, [number, string]> = {};
-	for (const e of cache.entries()) out[e.path] = [e.mtime, e.content];
-	return out;
-}
-
-/** 把"分组后的卡片"摊平成渲染序列（组头 + 卡片），便于分片追加。 */
-function buildRenderList(
-	items: CardItem[],
-	dim: GroupDim,
-	sourceOf?: (it: CardItem) => string,
-): RenderEntry[] {
-	const out: RenderEntry[] = [];
-	for (const g of groupCards(items, dim, sourceOf)) {
-		if (dim !== "none") out.push({ group: g.key, groupCount: g.items.length });
-		for (const it of g.items) out.push({ item: it });
-	}
-	return out;
-}
-
-/** 取正文的规范化摘要：去 frontmatter、跳空行/标题/装饰行、压平为单行，最多 maxLines 段。 */
-function extractExcerpt(content: string, maxLines: number): string {
-	let body = content;
-	if (body.startsWith("---")) {
-		const end = body.indexOf("\n---", 3);
-		if (end >= 0) {
-			const nl = body.indexOf("\n", end + 1);
-			body = nl >= 0 ? body.slice(nl + 1) : "";
-		}
-	}
-	const lines: string[] = [];
-	for (const raw of body.split(/\r?\n/)) {
-		const t = raw.trim();
-		if (!t) continue;
-		if (/^#{1,6}\s/.test(t)) continue; // 跳过标题
-		if (/^[-*_]{3,}$/.test(t)) continue; // 跳过分隔线
-		lines.push(
-			t
-				.replace(/[*_`~]/g, "")
-				.replace(/^[>#\-\s]+/, "")
-				.trim(),
-		);
-		if (lines.length >= maxLines) break;
-	}
-	return lines.join(" ").slice(0, 300);
-}
-
-/**
- * 三插件联动条目 → 卡片条目。
- * 普通字段填中性值（0 / 空 / 未读）——它们不参与本插件的统计口径，
- * 排序时 mtime 全 0，由 sortCards 的 path 兜底保持稳定。
- */
-function toLinkCardItem(it: PluginLinkItem): CardItem {
-	const slash = it.path.lastIndexOf("/");
-	return {
-		path: it.path,
-		title: it.title,
-		folder: normFolderPath(slash > 0 ? it.path.slice(0, slash) : ""),
-		mtime: 0,
-		ctime: 0,
-		words: 0,
-		readingStatus: "未读",
-		read: false,
-		startDate: "",
-		planDate: "",
-		overdue: false,
-		incompletePct: -1,
-		taskTotal: 0,
-		taskOpen: 0,
-		tags: [],
-		refs: 0,
-		props: {},
-		usageCount: 0,
-		usageLast: 0,
-		usageToday: 0,
-		line: it.line,
-		excerpt: it.excerpt,
-		linkKind: it.kind,
-	};
-}
-
-const USAGE_ITEMS: Array<{ value: string; label: string }> = [
-	{ value: "today", label: "今日读过" },
-	{ value: "recent", label: "近 7 天读过" },
-	{ value: "created-week", label: "近 7 天新建" },
-	{ value: "frequent", label: "常返" },
-	{ value: "idle", label: "久未打开" },
-];
-const USAGE_LABEL: Record<string, string> = {
-	today: "今日读过",
-	recent: "近 7 天读过",
-	"created-week": "近 7 天新建",
-	frequent: "常返",
-	idle: "久未打开",
-	any: "有打开记录",
-};
-const SORT_ITEMS: Array<{ value: string; label: string }> = [
-	{ value: "mtime", label: "最近编辑" },
-	{ value: "ctime", label: "创建时间" },
-	{ value: "name", label: "文件名" },
-	{ value: "refs", label: "引用次数" },
-	{ value: "usage", label: "打开次数" },
-];
-const GROUP_ITEMS: Array<{ value: string; label: string }> = [
-	{ value: "none", label: "不分组" },
-	{ value: "folder", label: "文件夹" },
-	{ value: "tag", label: "标签" },
-	{ value: "read", label: "已读" },
-	{ value: "incomplete", label: "未完成" },
-	{ value: "task", label: "任务状态" },
-	// 2026-11-05 用户要求：按体量（3千/1万/2万/5万/10万）与按创建日期（近一月）
-	{ value: "words", label: "字数档" },
-	{ value: "ctime", label: "创建日期" },
-];
-
-/** 时间戳显示：当日给 HH:mm，其余给日期（用户 2026-10-12 确认）。 */
-function timeLabel(ts: number): string {	if (!ts) return "";
-	const d = new Date(ts);
-	const now = new Date();
-	const sameDay =
-		d.getFullYear() === now.getFullYear() &&
-		d.getMonth() === now.getMonth() &&
-		d.getDate() === now.getDate();
-	const p = (n: number) => String(n).padStart(2, "0");
-	if (sameDay) return `${p(d.getHours())}:${p(d.getMinutes())}`;
-	if (d.getFullYear() === now.getFullYear()) return `${d.getMonth() + 1}月${d.getDate()}日`;
-	return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-}

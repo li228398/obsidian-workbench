@@ -35,7 +35,7 @@ export interface WorkspaceToolbarOptions {
   onToggleDir: () => void;
   onGroupChange: (v: string) => void;
   onToggleBatch: () => void;
-  onSurprise: () => void;
+  onCopyList: () => void;
 }
 
 export function renderWorkspaceToolbar(main: HTMLElement, o: WorkspaceToolbarOptions): HTMLElement {
@@ -105,10 +105,10 @@ export function renderWorkspaceToolbar(main: HTMLElement, o: WorkspaceToolbarOpt
   });
   o.dropdown(ctl, "分组", o.groupItems, o.groupDim, (v) => o.onGroupChange(v));
   const surpriseBtn = ctl.createEl("button", { cls: "vc-cw-icon-btn vc-cw-surprise-btn" });
-  setIcon(surpriseBtn, "sparkles");
-  surpriseBtn.title = "手气不错：从当前筛选结果随机打开一张";
-  surpriseBtn.setAttribute("aria-label", "手气不错，随机打开一张卡片");
-  surpriseBtn.addEventListener("click", () => o.onSurprise());
+  setIcon(surpriseBtn, "list-checks");
+  surpriseBtn.title = "一页带走：把当前筛选结果复制为 Markdown 清单";
+  surpriseBtn.setAttribute("aria-label", "复制当前卡片清单");
+  surpriseBtn.addEventListener("click", () => o.onCopyList());
   const batchBtn = ctl.createEl("button", {
     cls: "vc-cw-icon-btn vc-cw-batch-btn" + (o.batchMode ? " is-on" : ""),
   });

@@ -861,11 +861,18 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
               <button className="wd-mini-btn wd-sort-btn" onClick={openSortMenu} title="切换排序方式"
                       aria-label={'排序方式：' + docSortLabel} aria-haspopup="menu">排序：{docSortLabel} <UiIcon name="chevron-down" size={12} /></button>
               <button className="wd-mini-btn wd-newgroup-btn" onClick={createFolderGroup} title="在加工区下新建一个文章分组文件夹"><UiIcon name="plus" size={13} /> 分组</button>
-              <button className="wd-mini-btn wd-lucky-btn" onClick={() => {
-                if (shownDocs.length === 0) return;
-                const pick = shownDocs[Math.floor(Math.random() * shownDocs.length)];
-                setSelectedDoc(pick.path);
-              }} title="手气不错：随机打开当前列表中的一篇文档" aria-label="手气不错，随机打开一篇文档"><UiIcon name="shuffle" size={13} /> 随机</button>
+              <button className="wd-mini-btn wd-today-btn" onClick={async () => {
+                const path = `${workshopFolder}/今日写作-${todayStr()}.md`;
+                if (!app.vault.getAbstractFileByPath(path)) {
+                  try {
+                    await app.vault.create(path, `# 今日写作 ${todayStr()}\n\n`);
+                  } catch (e) {
+                    new Notice(`创建今日草稿失败：${e instanceof Error ? e.message : String(e)}`);
+                    return;
+                  }
+                }
+                setSelectedDoc(path);
+              }} title="新建或打开今天的写作草稿" aria-label="新建或打开今日写作草稿"><UiIcon name="pen-line" size={13} /> 今日草稿</button>
               <span className="wd-group-count">共 {docGroups.length} 组 · {shownDocs.length} 篇</span>
             </div>
             <div className="wd-doc-list">
