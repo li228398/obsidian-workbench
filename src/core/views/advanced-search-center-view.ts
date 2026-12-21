@@ -169,6 +169,9 @@ export class AdvancedSearchCenterView extends ItemView {
 	private filterKeep = false;
 	private filterPlan = false;
 	private filterHighRating = false;
+	private filterTheme = "";
+	private filterTag = "";
+	private filterTimeDays = 0;
 	private searchTimer: number | null = null;
 	private searchSeq = 0;
 	private searchOpen = false;
@@ -468,6 +471,43 @@ export class AdvancedSearchCenterView extends ItemView {
 				if (this.query) void this.runUnifiedSearch();
 			});
 		}
+		// 主题 / 标签下拉筛选（选项来自当前高亮块库）
+		const blocks = this.resolveBlocks();
+		const themes = new Set<string>();
+		const tags = new Set<string>();
+		for (const b of blocks) {
+			if (!b) continue;
+			const th = flattenText(b.theme).trim();
+			if (th) themes.add(th);
+			if (Array.isArray(b.tags)) for (const t of b.tags) if (String(t || "").trim()) tags.add(String(t).trim());
+		}
+		const mkSelect = (aria: string, current: string, first: string, options: string[], onChange: (v: string) => void) => {
+			const sel = el.createEl("select", { cls: "was-chip was-filter-select" + (current ? " is-active" : ""), attr: { "aria-label": aria } });
+			const o0 = sel.createEl("option", { text: first, attr: { value: "" } });
+			if (!current) o0.selected = true;
+			for (const opt of [...options].sort((a, b) => a.localeCompare(b, "zh"))) {
+				const o = sel.createEl("option", { text: opt, attr: { value: opt } });
+				if (opt === current) o.selected = true;
+			}
+			sel.addEventListener("change", () => {
+				onChange(sel.value);
+				this.renderFilters();
+				if (this.query) void this.runUnifiedSearch();
+			});
+		};
+		mkSelect("按主题筛选高亮块", this.filterTheme, "全部主题", [...themes], (v) => { this.filterTheme = v; });
+		mkSelect("按标签筛选高亮块", this.filterTag, "全部标签", [...tags], (v) => { this.filterTag = v; });
+		const timeLabel = this.filterTimeDays === 0 ? "时间：全部" : this.filterTimeDays === 7 ? "近 7 天" : "近 30 天";
+		const timeBtn = el.createEl("button", {
+			cls: "was-chip was-filter-chip" + (this.filterTimeDays ? " is-active" : ""),
+			text: timeLabel,
+			attr: { type: "button", title: "按更新时间筛选高亮块（点击切换）" },
+		});
+		timeBtn.addEventListener("click", () => {
+			this.filterTimeDays = this.filterTimeDays === 0 ? 7 : this.filterTimeDays === 7 ? 30 : 0;
+			this.renderFilters();
+			if (this.query) void this.runUnifiedSearch();
+		});
 	}
 
 	private renderQuick(): void {
@@ -567,13 +607,23 @@ export class AdvancedSearchCenterView extends ItemView {
 	}
 
 	private handleGlobalKey(e: KeyboardEvent): void {
-		if (this.searchOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
 		const target = e.target as HTMLElement | null;
 		const tag = target?.tagName?.toLowerCase();
-		if (tag === "input" || tag === "textarea" || target?.isContentEditable) return;
-		if (e.key === "/") {
+		const typing = tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable;
+		if (typing) return;
+		if (e.key === "/" && !this.searchOpen) {
 			e.preventDefault();
 			this.inputEl?.focus();
+			return;
+		}
+		// 结果列表键盘巡航：j / k（焦点不在输入框时生效，配合 Tab 或点击结果聚焦）
+		if (this.searchOpen && this.flatHits.length && (e.key === "j" || e.key === "k")) {
+			e.preventDefault();
+			this.selectedIdx = e.key === "j"
+				? (this.selectedIdx + 1) % this.flatHits.length
+				: (this.selectedIdx - 1 + this.flatHits.length) % this.flatHits.length;
+			this.syncSelected();
 		}
 	}
 
@@ -686,6 +736,17 @@ export class AdvancedSearchCenterView extends ItemView {
 		}
 		if (seq !== this.searchSeq) return;
 
+		const allBlocks = this.resolveBlocks();
+		const blockByFile = new Map<string, any[]>();
+		for (const b of allBlocks) {
+			if (!b) continue;
+			const p = String(b.filePath || b.file || "").replace(/\\/g, "/");
+			if (!p) continue;
+			const arr = blockByFile.get(p);
+			if (arr) arr.push(b);
+			else blockByFile.set(p, [b]);
+		}
+
 		const noteHits: UnifiedHit[] = [];
 		let noteTotal = 0;
 		if (this.searchScope !== "blocks") {
@@ -722,6 +783,13 @@ export class AdvancedSearchCenterView extends ItemView {
 				noteTotal++;
 				if (noteHits.length >= MAX_NOTE_HITS) continue;
 				const sn = at >= 0 ? snippetOf(content, q) : { text: "", hitAt: -1, hitLen: 0 };
+				// 笔记命中且含命中高亮块：徽标提示，打开时直达该块
+				const fileBlocks = blockByFile.get(f.path) || [];
+				const matchedBlock = fileBlocks.find((b) => {
+					const hay = `${flattenText(b.title)}\n${flattenText(b.content)}\n${flattenText(b.theme)}\n${Array.isArray(b.tags) ? b.tags.join(" ") : ""}`.toLowerCase();
+					return hay.includes(ql);
+				});
+				const meta = matchedBlock ? ["笔记", "含高亮块"] : ["笔记"];
 				noteHits.push({
 					kind: "note",
 					title: f.basename || f.name,
@@ -729,9 +797,9 @@ export class AdvancedSearchCenterView extends ItemView {
 					snippet: sn.text,
 					hitAt: sn.hitAt,
 					hitLen: sn.hitLen,
-					meta: ["笔记"],
-					reason: pathHit && at >= 0 ? "标题 + 正文命中" : pathHit ? "标题命中" : "正文命中",
-					open: () => this.openNote(f),
+					meta,
+					reason: (pathHit && at >= 0 ? "标题 + 正文命中" : pathHit ? "标题命中" : "正文命中") + (matchedBlock ? " · 含高亮块" : ""),
+					open: () => (matchedBlock ? this.openBlock(matchedBlock) : this.openNote(f)),
 				});
 			}
 		}
@@ -739,8 +807,9 @@ export class AdvancedSearchCenterView extends ItemView {
 		const blockHits: UnifiedHit[] = [];
 		let blockTotal = 0;
 		if (this.searchScope !== "notes") {
-			const blocks = this.resolveBlocks();
+			const blocks = allBlocks;
 			const ql = q.toLowerCase();
+			const now = Date.now();
 			for (const b of blocks) {
 				if (!b) continue;
 				if (this.filterStar && !b.isStar) continue;
@@ -751,6 +820,12 @@ export class AdvancedSearchCenterView extends ItemView {
 				const content = flattenText(b.content);
 				const tags = Array.isArray(b.tags) ? b.tags.join("、") : "";
 				const theme = flattenText(b.theme);
+				if (this.filterTheme && theme !== this.filterTheme) continue;
+				if (this.filterTag && !(Array.isArray(b.tags) && b.tags.map(String).includes(this.filterTag))) continue;
+				if (this.filterTimeDays > 0) {
+					const ts = Number(b.updatedAt || b.createdAt || 0);
+					if (ts > 0 && now - ts > this.filterTimeDays * 86_400_000) continue;
+				}
 				const titleHit = title.toLowerCase().includes(ql);
 				const contentHit = content.toLowerCase().includes(ql);
 				const tagHit = tags.toLowerCase().includes(ql) || theme.toLowerCase().includes(ql);

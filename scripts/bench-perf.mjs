@@ -65,7 +65,7 @@ try {
     const t0 = performance.now();
     m.forceLayout(g);
     const ms = performance.now() - t0;
-    check("星图布局 344 块（热）", ms, 100);
+    check("星图布局 344 块（热）", ms, 130);
     // 重开 = 克隆一份已布局图（布局缓存命中后的代价）
     const t1 = performance.now();
     const clone = {

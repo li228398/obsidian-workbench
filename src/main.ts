@@ -51,6 +51,7 @@ import { WorkbenchSettingTab } from "./settings-tab.ts";
 import { probeLayout, isProbeActive, hostFrom } from "./design/layout-probe.ts";
 import { initRuntimeLog, flushRuntimeLog, getRuntimeLog, logInfo } from "./core/log/runtime-log.ts";
 import { flushAtomicWrites } from "./core/cache/atomic-write.ts";
+import { collectCacheDiagnostics, formatCacheDiagnostics } from "./core/cache/diagnostics.ts";
 import { flushSharedSearchCache } from "./core/search/searchIndexService.ts";
 import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
 import { openLogPanel } from "./core/log/log-panel.ts";
@@ -1355,6 +1356,13 @@ export default class WorkbenchPlugin extends Plugin {
     new Notice(message, 6000);
     const ribbon = document.querySelector(".wb-ribbon-probe");
     ribbon?.setAttribute("data-wb-probe-active", isProbeActive() ? "true" : "false");
+  }
+
+  /** C-06：缓存诊断快照（控制台/诊断面板/基准脚本统一入口） */
+  async getCacheDiagnostics() {
+    const adapter = this.app.vault.adapter as unknown as Parameters<typeof collectCacheDiagnostics>[0];
+    const diag = await collectCacheDiagnostics(adapter);
+    return { ...diag, summary: formatCacheDiagnostics(diag) };
   }
 
   async onunload(): Promise<void> {

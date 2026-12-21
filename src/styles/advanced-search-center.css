@@ -553,3 +553,20 @@
         justify-content: flex-start;
     }
 }
+/* S-03：主题/标签下拉筛选与筛选条换行 */
+.was-filter-select {
+  appearance: auto;
+  padding-block: 2px;
+  padding-inline: 8px;
+  max-width: 130px;
+  height: auto;
+  background: transparent;
+  border: 1px solid var(--wb-border, var(--background-modifier-border));
+  border-radius: var(--wb-radius-pill, 999px);
+  color: var(--wb-text, var(--text-normal));
+  font-size: var(--font-ui-smaller, 12px);
+}
+.was-filter-select.is-active {
+  border-color: var(--wb-accent, var(--interactive-accent));
+  color: var(--wb-accent, var(--interactive-accent));
+}

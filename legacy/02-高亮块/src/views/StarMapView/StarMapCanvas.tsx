@@ -507,10 +507,30 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     coolingRef.current = 1 // 重新布局/参数变化时复位冷却
     let raf = 0
     let stopped = false
+    const paintDirect = () => {
+      // M-04：物理帧直接写 SVG transform / line 坐标，不再每帧 setState 触发 React 全树 diff。
+      const svg = svgRef.current
+      if (!svg) return
+      const g = graphRef.current
+      const byId = new Map<string, StarNode>()
+      for (const n of g.nodes) byId.set(n.id, n)
+      svg.querySelectorAll<SVGGElement>('[data-node-id]').forEach((el) => {
+        const n = byId.get(el.dataset.nodeId || '')
+        if (n) el.setAttribute('transform', `translate(${n.x},${n.y})`)
+      })
+      svg.querySelectorAll<SVGLineElement>('[data-edge-src]').forEach((el) => {
+        const s = byId.get(el.dataset.edgeSrc || '')
+        const t = byId.get(el.dataset.edgeTgt || '')
+        if (!s || !t) return
+        el.setAttribute('x1', String(s.x)); el.setAttribute('y1', String(s.y))
+        el.setAttribute('x2', String(t.x)); el.setAttribute('y2', String(t.y))
+      })
+    }
     const tick = () => {
       if (stopped) return
       const g = graphRef.current
       if (!physicsRef.current || g.nodes.length === 0 || coolingRef.current <= 0.02) {
+        setTick(t => t + 1)
         return
       }
       // 只记录【未被固定】节点的坐标：frozen 节点本来就不会动，拿它算动能恒为 0。
@@ -532,14 +552,15 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
         cnt++
       }
       const avgMove = cnt ? moved / cnt : 0
-      // 动能趋零 → 先渲染最后一帧再停（否则最后一段位移永远看不到）
+      // 动能趋零 → 直接落最后一帧，再用一次 setState 与 React 状态对齐
       if (avgMove < 1.0) {
+        paintDirect()
         setTick(t => t + 1)
         return
       }
       // 拖拽中不把冷却降太低，保证邻居持续跟手重排；松手后恢复快速收敛
       coolingRef.current = draggingRef.current ? Math.max(0.28, coolingRef.current) : coolingRef.current * 0.96
-      setTick(t => t + 1)
+      paintDirect()
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -1688,6 +1709,8 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
               return (
                 <line
                   key={i}
+                  data-edge-src={e.source}
+                  data-edge-tgt={e.target}
                   x1={s.x} y1={s.y} x2={t.x} y2={t.y}
                   stroke={bandColor}
                   strokeWidth={bandWidth}
@@ -1763,6 +1786,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
               return (
                 <g
                   key={node.id}
+                  data-node-id={node.id}
                   transform={`translate(${node.x},${node.y})`}
                   opacity={dim ? 0.12 : 1}
                   style={{ cursor: 'pointer' }}
