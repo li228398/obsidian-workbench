@@ -173,6 +173,7 @@ export class HomeView extends ItemView {
 		const side = grid.createDiv({ cls: "vc-home-col vc-home-col-side" });
 
 		// 今日处理台放主列第一位：先处理最要紧的，再按需往下看晨报与趋势，减少每日开多个视图
+		this.renderEcho(main, files); // 去年今日：同一月日里留下过的文字，给今天一个回声
 		this.renderActions(main);
 		this.renderMorning(main);
 		this.renderFlow(main); // 联动脉络：01 变动 → 02 摘录 → 03 体检，真实数字
@@ -196,6 +197,46 @@ export class HomeView extends ItemView {
 			this.render();
 			requestAnimationFrame(() => this.contentEl.querySelector<HTMLElement>(".vc-home-refresh")?.focus());
 		});
+	}
+
+	// ——— 去年今日 · 回声（点睛：让首页不只是“今天”，还能看见过去的自己）———
+	private renderEcho(parent: HTMLElement, files: TFile[]): void {
+		const now = new Date();
+		const pad = (n: number): string => String(n).padStart(2, "0");
+		const md = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+		const echo = files
+			.filter((f) => {
+				const d = new Date(f.stat?.mtime ?? 0);
+				return d.getFullYear() < now.getFullYear() && `${pad(d.getMonth() + 1)}-${pad(d.getDate())}` === md;
+			})
+			.sort((a, b) => (b.stat?.mtime ?? 0) - (a.stat?.mtime ?? 0))
+			.slice(0, 3);
+		if (echo.length === 0) return;
+
+		const card = parent.createDiv({ cls: "vc-home-echo" });
+		const head = card.createDiv({ cls: "vc-home-echo-head" });
+		head.createSpan({ cls: "vc-home-echo-kicker", text: "去年今日 · 回声" });
+		head.createSpan({ cls: "vc-home-echo-count", text: `${echo.length} 篇旧字` });
+		for (const f of echo) {
+			const item = card.createEl("button", {
+				cls: "vc-home-echo-item",
+				attr: { type: "button", title: `打开 ${f.path}` },
+			});
+			const d = new Date(f.stat?.mtime ?? 0);
+			item.createSpan({ cls: "vc-home-echo-year", text: `${d.getFullYear()} 年今日` });
+			item.createSpan({ cls: "vc-home-echo-title", text: f.basename });
+			const snip = item.createSpan({ cls: "vc-home-echo-snip", text: "……" });
+			item.addEventListener("click", () => void this.openFile(f));
+			void this.app.vault.cachedRead(f).then((raw) => {
+				const text = raw
+					.replace(/^---[\s\S]*?---\s*/, "")
+					.replace(/^#{1,6}\s+.*$/gm, "")
+					.replace(/[>*_`#\[\]()!-]/g, " ")
+					.replace(/\s+/g, " ")
+					.trim();
+				if (text) snip.textContent = text.slice(0, 52) + (text.length > 52 ? "…" : "");
+			}).catch(() => {});
+		}
 	}
 
 	// ——— A 顶栏（A0-3 升级 hero 横幅：问候 + 日期 + 库存短语 + 操作）———

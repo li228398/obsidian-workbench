@@ -476,18 +476,24 @@ export class AiSearchView extends ItemView {
 		});
 		// 片段模式：整串短语精确检索（找重复片段用）
 		this.phraseBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn", text: "片段" });
-		const luckyBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn vc-search-lucky", text: "✦ 随机" });
-		luckyBtn.title = "手气不错：从全库随机翻开一篇笔记";
-		luckyBtn.setAttribute("aria-label", "手气不错，随机翻开一篇笔记");
-		luckyBtn.addEventListener("click", () => {
-			const pool = this.app.vault.getMarkdownFiles();
-			if (pool.length === 0) {
-				new Notice("库里暂无可翻开的笔记");
-				return;
-			}
-			const pick = pool[Math.floor(Math.random() * pool.length)];
-			new Notice(`随机翻开：${pick.basename}`);
-			void this.app.workspace.getLeaf(false).openFile(pick);
+		const lastBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn vc-search-last", text: "上次检索" });
+		lastBtn.title = "回到上一次的检索词与模式，继续追这条线索";
+		lastBtn.setAttribute("aria-label", "回到上次检索");
+		lastBtn.addEventListener("click", () => {
+			let saved: { q?: string; titleOnly?: boolean; phraseOnly?: boolean } | null = null;
+			try { saved = JSON.parse(localStorage.getItem("wb-search-last") || "null"); } catch { saved = null; }
+			if (!saved?.q) { new Notice("还没有可恢复的检索记录"); return; }
+			this.query = saved.q;
+			input.value = saved.q;
+			this.titleOnly = !!saved.titleOnly;
+			this.phraseOnly = !!saved.phraseOnly;
+			input.placeholder = this.titleOnly ? "搜索标题/大纲…" : this.phraseOnly
+				? "粘贴一段文本，找出它在库里出现的所有位置…"
+				: "搜索正文…（回车搜索，↓ 进入结果；Shift+回车换行）";
+			autoGrow();
+			this.updateBadges();
+			this.updateExplain();
+			void this.run();
 		});
 		this.phraseBtn.title =
 			"把整段输入当作一句话精确匹配（不切词），列出它在库里出现的每一个位置，点击可跳转";
@@ -2284,6 +2290,11 @@ export class AiSearchView extends ItemView {
 
 	private async run(): Promise<void> {
 		const myId = ++this.runId;
+		if (this.query.trim()) {
+			try {
+				localStorage.setItem("wb-search-last", JSON.stringify({ q: this.query, titleOnly: this.titleOnly, phraseOnly: this.phraseOnly }));
+			} catch { /* 存储不可用时静默跳过 */ }
+		}
 		const expr = this.buildExpr();
 		const allTerms = this.kwTexts();
 		// 片段模式：整串输入即一个短语，不切词

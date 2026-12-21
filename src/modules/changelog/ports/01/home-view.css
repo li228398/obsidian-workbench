@@ -2716,6 +2716,64 @@ body.theme-dark .vc-home {
 	background-image: linear-gradient(90deg, color-mix(in srgb, var(--interactive-accent) 82%, transparent), var(--interactive-accent));
 	box-shadow: 0 0 8px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
 }
+/* 去年今日 · 回声：一张带旧纸暖光的横向小卡，让首页看见时间纵深 */
+.vc-home-echo {
+	position: relative;
+	display: grid;
+	gap: 4px;
+	padding: 10px 12px;
+	margin-bottom: 10px;
+	border-radius: 10px;
+	background:
+		linear-gradient(120deg, color-mix(in srgb, var(--interactive-accent) 9%, transparent), transparent 58%),
+		var(--background-secondary);
+	border: 1px solid color-mix(in srgb, var(--interactive-accent) 18%, var(--background-modifier-border));
+	overflow: hidden;
+}
+.vc-home-echo::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 3px;
+	background: linear-gradient(180deg, var(--interactive-accent), transparent 88%);
+	opacity: 0.72;
+}
+.vc-home-echo-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	padding-left: 4px;
+}
+.vc-home-echo-kicker {
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	color: var(--interactive-accent);
+}
+.vc-home-echo-count { font-size: 10px; color: var(--text-faint); }
+.vc-home-echo-item {
+	display: grid;
+	grid-template-columns: auto minmax(0, 0.8fr) minmax(0, 1.4fr);
+	align-items: baseline;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 6px 5px 4px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	text-align: left;
+	cursor: pointer;
+	color: var(--text-normal);
+}
+.vc-home-echo-item:hover { background: color-mix(in srgb, var(--interactive-accent) 9%, transparent); }
+.vc-home-echo-year { font-size: 10px; color: var(--text-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vc-home-echo-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-home-echo-snip { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 40em) {
+	.vc-home-echo-item { grid-template-columns: auto minmax(0, 1fr); }
+	.vc-home-echo-snip { grid-column: 2; }
+}
 @media (prefers-reduced-motion: reduce) {
 	.vc-home-entry { transition: none; }
 	.vc-home-entry:hover, .vc-home-entry:active { transform: none; }
