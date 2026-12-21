@@ -584,3 +584,637 @@ color: var(--p02-hb-color-honey-light);
   }
 .hb-starmap-zoomctl button { width: 32px; height: 32px; font-size: var(--p02-hb-font-size-lg); }
 }
+
+/* ===== 观星台统一皮肤 + 交互升级（2026-12-21） =====
+   星图画布恒为深空，旧版顶栏/面板/详情却跟随 Obsidian 主题，亮色主题下像「一条白顶栏 + 一块黑画布」硬拼。
+   这里把整套星图壳统一为深空观测台：中性深蓝占 ≈70%、靛蓝光晕/星云等装饰 ≈20%、
+   琥珀金只给当前态/选中/时间播放等强调 ≈10%。局部覆写宿主变量，使搜索/面板/详情/菜单自然继承。 */
+.hb-starmap {
+  --sm-bg: #070b16;
+  --sm-panel: rgba(11, 18, 36, 0.88);
+  --sm-panel-solid: #0e1730;
+  --sm-line: rgba(148, 174, 255, 0.18);
+  --sm-line-strong: rgba(148, 174, 255, 0.34);
+  --sm-text: #e8edff;
+  --sm-muted: #a0adcf;
+  --sm-faint: #7382a8;
+  --sm-indigo: #7c8cff;
+  --sm-gold: #f6c453;
+  /* 作用域内重绑宿主主题变量：深空壳里的原生控件与既有 var() 规则一起变暗色 */
+  --wb-c-paper: #0d1529;
+  --wb-c-surface: #111b34;
+  --wb-c-line: rgba(148, 174, 255, 0.18);
+  --text-normal: #e8edff;
+  --text-muted: #a0adcf;
+  --text-faint: #7382a8;
+  --text-on-accent: #0b1120;
+  --background-modifier-hover: rgba(124, 140, 255, 0.15);
+  --background-modifier-border: rgba(148, 174, 255, 0.18);
+  --background-primary: #0d1529;
+  --background-secondary: #111b34;
+  --interactive-accent: #7c8cff;
+  color-scheme: dark;
+  background: var(--sm-bg);
+  color: var(--sm-text);
+}
+
+.hb-starmap .hb-starmap-topbar {
+  gap: 10px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--sm-line);
+  background:
+    radial-gradient(circle at 10% -40%, rgba(124, 140, 255, 0.28), transparent 58%),
+    radial-gradient(circle at 92% -20%, rgba(246, 196, 83, 0.1), transparent 46%),
+    linear-gradient(180deg, #0d1428, #0a1020);
+  box-shadow: 0 6px 24px rgba(2, 5, 12, 0.35);
+  color: var(--sm-text);
+  position: relative;
+  z-index: 5;
+}
+.hb-starmap-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.hb-starmap-brand-mark {
+  width: 28px; height: 28px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 9px;
+  color: var(--sm-gold);
+  background: linear-gradient(145deg, rgba(124, 140, 255, 0.28), rgba(246, 196, 83, 0.1));
+  border: 1px solid rgba(246, 196, 83, 0.26);
+  box-shadow: inset 0 1px 0 rgba(220, 230, 255, 0.12), 0 0 16px rgba(124, 140, 255, 0.18);
+}
+.hb-starmap .hb-starmap-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f1f4ff;
+  white-space: nowrap;
+}
+.hb-starmap .hb-starmap-meta {
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--sm-line);
+  font-size: 11px;
+  color: var(--sm-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.hb-starmap-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+
+.hb-starmap .hb-starmap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: auto;
+  min-height: 28px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(124, 140, 255, 0.32);
+  background: rgba(124, 140, 255, 0.16);
+  color: #e8edff;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+.hb-starmap .hb-starmap-btn:hover {
+  filter: none;
+  background: rgba(124, 140, 255, 0.26);
+  border-color: rgba(124, 140, 255, 0.5);
+  color: #f5f7ff;
+}
+.hb-starmap .hb-starmap-btn:active { transform: translateY(0.5px); }
+.hb-starmap .hb-starmap-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(124, 140, 255, 0.5); }
+.hb-starmap .hb-starmap-btn.ghost {
+  background: transparent;
+  border-color: var(--sm-line);
+  color: var(--sm-muted);
+}
+.hb-starmap .hb-starmap-btn.ghost:hover { background: rgba(124, 140, 255, 0.12); border-color: var(--sm-line-strong); color: var(--sm-text); }
+.hb-starmap .hb-starmap-btn.ghost.is-on {
+  background: rgba(246, 196, 83, 0.12);
+  border-color: rgba(246, 196, 83, 0.4);
+  color: var(--sm-gold);
+}
+.hb-starmap .hb-starmap-btn.secondary {
+  background: rgba(246, 196, 83, 0.15);
+  border-color: rgba(246, 196, 83, 0.4);
+  color: #f8d27a;
+}
+.hb-starmap .hb-starmap-btn.secondary:hover { background: rgba(246, 196, 83, 0.24); color: #ffe4a3; }
+
+.hb-starmap .hb-starmap-search-wrap { position: relative; flex: 0 1 200px; min-width: 130px; max-width: 200px; }
+.hb-starmap .hb-starmap-search {
+  width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px 10px 5px 28px;
+  border-radius: 8px;
+  border: 1px solid var(--sm-line);
+  background: rgba(8, 13, 27, 0.72);
+  color: var(--sm-text);
+  font-size: 12px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+.hb-starmap .hb-starmap-search::placeholder { color: var(--sm-faint); }
+.hb-starmap .hb-starmap-search:focus,
+.hb-starmap .hb-starmap-search:focus-visible {
+  outline: none;
+  border-color: rgba(124, 140, 255, 0.66);
+  background: rgba(10, 16, 33, 0.92);
+  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.18);
+}
+.hb-starmap .hb-starmap-search-icon { left: 9px; color: var(--sm-muted); }
+.hb-starmap .hb-starmap-search-results {
+  top: calc(100% + 6px);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--sm-line);
+  background: rgba(12, 19, 38, 0.97);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+.hb-starmap .hb-starmap-search-item { padding: 7px 9px; border-radius: 7px; color: var(--sm-text); gap: 8px; }
+.hb-starmap .hb-starmap-search-item:hover,
+.hb-starmap .hb-starmap-search-item.is-active { background: rgba(124, 140, 255, 0.16); }
+.hb-starmap .hb-starmap-search-kind {
+  padding: 0 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  color: var(--sm-faint);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.hb-starmap .hb-starmap-search-empty { color: var(--sm-muted); }
+
+/* 时间回放带：独占第二行（三列：标题与播放 / 滑轨 / 摘要） */
+.hb-starmap .hb-starmap-timeline {
+  order: 10;
+  flex: 1 0 100%;
+  min-width: 0;
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(190px, auto) minmax(160px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(17, 27, 52, 0.72), rgba(10, 17, 34, 0.72));
+  box-shadow: inset 0 1px 0 rgba(200, 215, 255, 0.05);
+}
+.hb-starmap .hb-starmap-timeline-head { gap: 6px; min-width: 0; }
+.hb-starmap .hb-starmap-month-icon { color: var(--sm-gold); opacity: 0.85; display: inline-flex; }
+.hb-starmap .hb-starmap-timeline-label {
+  color: #dfe6ff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  min-width: 92px;
+}
+.hb-starmap .hb-starmap-tl-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 24px;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--sm-line);
+  background: rgba(124, 140, 255, 0.08);
+  color: var(--sm-muted);
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.hb-starmap .hb-starmap-tl-btn:hover { background: rgba(124, 140, 255, 0.18); border-color: var(--sm-line-strong); color: var(--sm-text); }
+.hb-starmap .hb-starmap-tl-btn.is-on {
+  background: rgba(246, 196, 83, 0.16);
+  border-color: rgba(246, 196, 83, 0.42);
+  color: var(--sm-gold);
+}
+.hb-starmap .hb-starmap-timeline-track { padding: 0; min-width: 0; }
+.hb-starmap .hb-starmap-timeline-range { display: block; width: 100%; margin: 0; accent-color: var(--sm-gold); cursor: pointer; }
+.hb-starmap .hb-starmap-timeline-scale { height: 12px; margin-top: 2px; }
+.hb-starmap .hb-starmap-tick { color: var(--sm-faint); font-size: 10px; }
+.hb-starmap .hb-starmap-tick.active { color: var(--sm-gold); }
+.hb-starmap .hb-starmap-timeline-stats {
+  margin: 0;
+  gap: 10px;
+  color: var(--sm-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hb-starmap .hb-starmap-timeline-stats b { color: var(--sm-text); }
+
+/* 深空画布：叠加一层边缘暗角，让星云更聚焦、控制浮层更清晰 */
+.hb-starmap .hb-starmap-body {
+  background:
+    radial-gradient(circle at 24% 14%, rgba(108, 126, 255, 0.14), transparent 56%),
+    radial-gradient(circle at 78% 84%, rgba(56, 189, 248, 0.09), transparent 60%),
+    radial-gradient(circle at 50% 50%, rgba(9, 14, 28, 0.1), #070b16 88%);
+  color: var(--sm-text);
+}
+.hb-starmap .hb-starmap-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 0 0 110px rgba(2, 5, 12, 0.5);
+}
+.hb-starmap .hb-starmap-svg { position: relative; z-index: 0; }
+.hb-starmap .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* 控制面板：深空玻璃 + 三页签（导航 / 调参 / 图例） */
+.hb-starmap .hb-starmap-panel {
+  top: 12px;
+  left: 12px;
+  bottom: 12px;
+  width: 252px;
+  max-width: calc(100% - 24px);
+  padding: 12px 12px 14px;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--sm-line);
+  background: var(--sm-panel);
+  backdrop-filter: blur(16px) saturate(120%);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(200, 215, 255, 0.06);
+  color: var(--sm-text);
+  scrollbar-color: rgba(124, 140, 255, 0.3) transparent;
+}
+.hb-starmap .hb-starmap-panel-close {
+  top: 16px;
+  right: 11px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--sm-muted);
+  z-index: 2;
+}
+.hb-starmap .hb-starmap-panel-close:hover { background: rgba(124, 140, 255, 0.16); color: var(--sm-text); }
+.hb-starmap-panel-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  margin-right: 28px;
+  padding: 3px;
+  border: 1px solid var(--sm-line);
+  border-radius: 10px;
+  background: rgba(5, 9, 20, 0.55);
+  flex: none;
+}
+.hb-starmap-panel-tab {
+  height: auto;
+  min-height: 24px;
+  padding: 4px 2px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sm-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.hb-starmap-panel-tab:hover { color: var(--sm-text); background: rgba(124, 140, 255, 0.1); }
+.hb-starmap-panel-tab.is-active {
+  background: rgba(124, 140, 255, 0.22);
+  color: #f0f3ff;
+  box-shadow: inset 0 0 0 1px rgba(124, 140, 255, 0.36);
+}
+.hb-starmap .hb-starmap-panel-sec { gap: 8px; }
+.hb-starmap .hb-starmap-panel-h {
+  position: relative;
+  padding-left: 10px;
+  padding-right: 0;
+  color: var(--sm-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hb-starmap .hb-starmap-panel-h::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--sm-gold), var(--sm-indigo));
+}
+.hb-starmap .hb-starmap-panel-hint {
+  padding: 8px 9px;
+  border: 1px dashed rgba(148, 174, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(124, 140, 255, 0.06);
+  color: var(--sm-faint);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* 星系/跃迁点导航（移植时丢过的基础样式，此前是裸文本） */
+.hb-starmap-theme-nav-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+.hb-starmap .hb-starmap-theme-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--sm-line);
+  border-radius: 9px;
+  background: rgba(13, 22, 44, 0.58);
+  color: var(--sm-text);
+  cursor: pointer;
+  outline: none;
+  transition: background 150ms ease, border-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+}
+.hb-starmap .hb-starmap-theme-nav:hover {
+  background: rgba(124, 140, 255, 0.12);
+  border-color: rgba(124, 140, 255, 0.42);
+  transform: translateX(2px);
+}
+.hb-starmap .hb-starmap-theme-nav:focus-visible { box-shadow: 0 0 0 2px rgba(124, 140, 255, 0.45); }
+.hb-starmap .hb-starmap-theme-nav.active {
+  background: rgba(246, 196, 83, 0.1);
+  border-color: rgba(246, 196, 83, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(246, 196, 83, 0.16);
+}
+.hb-starmap .hb-starmap-theme-nav-dot { width: 9px; height: 9px; box-shadow: 0 0 8px rgba(190, 210, 255, 0.35); }
+.hb-starmap .hb-starmap-theme-nav-name { font-size: 12px; color: inherit; }
+.hb-starmap .hb-starmap-theme-nav-count {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(124, 140, 255, 0.1);
+  color: var(--sm-faint);
+  font-size: 10px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.hb-starmap .hb-starmap-theme-nav.active .hb-starmap-theme-nav-count { color: #e8cf95; background: rgba(246, 196, 83, 0.14); }
+.hb-starmap .hb-starmap-tag-nav-list { max-height: 260px; gap: 4px; }
+.hb-starmap .hb-starmap-tag-nav { padding: 5px 9px; }
+.hb-starmap .hb-starmap-tag-nav .hb-starmap-theme-nav-name { font-size: 11px; }
+
+/* 调参行：标签左值右、滑杆贴满，避免数字与单位挤在一起 */
+.hb-starmap .hb-starmap-row { gap: 8px; color: var(--sm-muted); font-size: 11px; cursor: default; }
+.hb-starmap .hb-starmap-row.col { gap: 6px; }
+.hb-starmap .hb-starmap-row.col > span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hb-starmap .hb-starmap-row b { color: var(--sm-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hb-starmap .hb-starmap-row input[type="range"] { width: 100%; height: 16px; margin: 0; accent-color: var(--sm-indigo); cursor: pointer; }
+.hb-starmap .hb-starmap-switch { cursor: pointer; gap: 8px; padding: 3px 0; color: var(--sm-text); }
+.hb-starmap .hb-starmap-switch input[type="checkbox"] { accent-color: var(--sm-gold); cursor: pointer; }
+.hb-starmap-switch-state {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  color: var(--sm-faint);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.hb-starmap .hb-starmap-panel-btns { gap: 8px; }
+.hb-starmap .hb-starmap-panel-btns .hb-starmap-btn.ghost { background: transparent; border: 1px solid var(--sm-line); }
+
+/* 图例：可见条目瘦身，长规则折叠进「读图规则」 */
+.hb-starmap .hb-starmap-legend { margin-top: 0; gap: 7px; color: var(--sm-muted); font-size: 11px; }
+.hb-starmap .hb-starmap-legend span { gap: 8px; line-height: 1.45; align-items: flex-start; }
+.hb-starmap .hb-starmap-legend .dot { margin-top: 3px; }
+.hb-starmap .hb-starmap-legend-more {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--sm-line);
+  color: var(--sm-muted);
+  font-size: 11px;
+}
+.hb-starmap .hb-starmap-legend-more summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--sm-muted);
+  font-weight: 600;
+}
+.hb-starmap .hb-starmap-legend-more summary::-webkit-details-marker { display: none; }
+.hb-starmap .hb-starmap-legend-more summary::before { content: "▸"; color: var(--sm-gold); transition: transform 150ms ease; }
+.hb-starmap .hb-starmap-legend-more[open] summary::before { transform: rotate(90deg); }
+.hb-starmap .hb-starmap-legend-notes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; color: var(--sm-faint); line-height: 1.55; }
+.hb-starmap .hb-starmap-legend-note { color: var(--sm-faint); font-size: 11px; }
+
+/* 详情侧栏：深空玻璃卡片化 */
+.hb-starmap .hb-starmap-detail {
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(312px, 82vw);
+  border: 1px solid var(--sm-line);
+  border-radius: 14px;
+  background: var(--sm-panel);
+  backdrop-filter: blur(16px) saturate(120%);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(200, 215, 255, 0.06);
+  color: var(--sm-text);
+}
+.hb-starmap .hb-starmap-side-head { padding: 12px 14px; gap: 8px; border-bottom: 1px solid var(--sm-line); }
+.hb-starmap .hb-starmap-side-title { color: #f1f4ff; font-size: 13px; }
+.hb-starmap .hb-starmap-side-sub { color: var(--sm-muted); font-size: 11px; line-height: 1.5; }
+.hb-starmap .hb-starmap-side-close,
+.hb-starmap .hb-starmap-side-focus {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--sm-line);
+  background: rgba(124, 140, 255, 0.08);
+  color: var(--sm-muted);
+  box-shadow: none;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.hb-starmap .hb-starmap-side-close:hover,
+.hb-starmap .hb-starmap-side-focus:hover { background: rgba(124, 140, 255, 0.2); border-color: var(--sm-line-strong); color: var(--sm-text); }
+.hb-starmap .hb-starmap-side-list { padding: 10px; scrollbar-color: rgba(124, 140, 255, 0.3) transparent; }
+.hb-starmap .hb-starmap-side-group { margin-bottom: 14px; }
+.hb-starmap .hb-starmap-side-group-title {
+  padding: 0 2px;
+  margin-bottom: 7px;
+  color: var(--sm-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.hb-starmap .hb-starmap-side-item,
+.hb-starmap .hb-starmap-side-tag {
+  border: 1px solid var(--sm-line);
+  background: rgba(13, 22, 44, 0.6);
+  color: var(--sm-text);
+}
+.hb-starmap .hb-starmap-side-item { padding: 9px 10px; border-radius: 10px; margin-bottom: 7px; transition: background 150ms ease, border-color 150ms ease; }
+.hb-starmap .hb-starmap-side-item:hover { background: rgba(124, 140, 255, 0.1); border-color: rgba(124, 140, 255, 0.46); }
+.hb-starmap .hb-starmap-side-tag { padding: 7px 9px; border-radius: 8px; }
+.hb-starmap .hb-starmap-side-tag:hover { background: rgba(124, 140, 255, 0.1); border-color: rgba(124, 140, 255, 0.46); }
+.hb-starmap .hb-starmap-side-item-meta,
+.hb-starmap .hb-starmap-side-tag-meta { color: var(--sm-faint); }
+.hb-starmap .hb-starmap-side-empty { color: var(--sm-faint); }
+
+/* 右键菜单 / 悬浮提示 / 缩放 / 雷达 / 键位提示 */
+.hb-starmap .hb-starmap-ctxmenu {
+  padding: 5px;
+  border: 1px solid var(--sm-line);
+  border-radius: 11px;
+  background: rgba(11, 18, 36, 0.97);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  gap: 2px;
+}
+.hb-starmap .hb-starmap-ctx-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  color: var(--sm-text);
+  font-size: 12px;
+  transition: background 120ms ease;
+}
+.hb-starmap .hb-starmap-ctx-item:hover { background: rgba(124, 140, 255, 0.16); }
+.hb-starmap .hb-starmap-tip {
+  max-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: 10px;
+  background: rgba(11, 18, 36, 0.96);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.52);
+  color: var(--sm-text);
+}
+.hb-starmap .hb-starmap-tip-title { color: #f1f4ff; font-size: 12px; gap: 6px; margin-bottom: 5px; }
+.hb-starmap .hb-starmap-tip-row { color: var(--sm-muted); font-size: 11px; line-height: 1.55; }
+.hb-starmap .hb-starmap-tip-hint { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--sm-line); color: var(--sm-faint); font-size: 10px; }
+
+.hb-starmap .hb-starmap-zoomctl { right: 14px; bottom: 16px; gap: 6px; align-items: center; opacity: 0.78; }
+.hb-starmap .hb-starmap-zoomctl:hover,
+.hb-starmap .hb-starmap-zoomctl:focus-within { opacity: 1; }
+.hb-starmap .hb-starmap-zoomctl button {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--sm-line);
+  background: rgba(11, 18, 36, 0.8);
+  backdrop-filter: blur(10px);
+  color: #dfe6ff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+.hb-starmap .hb-starmap-zoomctl button:hover { background: rgba(124, 140, 255, 0.22); border-color: rgba(124, 140, 255, 0.46); color: #f4f6ff; }
+.hb-starmap-zoompct {
+  padding: 1px 6px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: rgba(11, 18, 36, 0.78);
+  color: var(--sm-muted);
+  font-size: 10px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hb-starmap-minimap {
+  position: absolute;
+  right: 62px;
+  bottom: 16px;
+  z-index: 20;
+  width: 168px;
+  border: 1px solid var(--sm-line);
+  border-radius: 12px;
+  background: rgba(8, 13, 27, 0.82);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  opacity: 0.88;
+  transition: opacity 150ms ease, border-color 150ms ease;
+}
+.hb-starmap-minimap:hover { opacity: 1; border-color: rgba(124, 140, 255, 0.44); }
+.hb-starmap-minimap svg { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+.hb-starmap-minimap-label {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(6, 10, 22, 0.58);
+  color: var(--sm-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+.hb-starmap-mini-bg { fill: rgba(4, 8, 18, 0.62); }
+.hb-starmap-mini-view {
+  fill: rgba(124, 140, 255, 0.13);
+  stroke: var(--sm-gold);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.hb-starmap-keyhint {
+  position: absolute;
+  left: 14px;
+  bottom: 16px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 280px);
+  padding: 7px 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: 999px;
+  background: rgba(9, 15, 30, 0.72);
+  backdrop-filter: blur(10px);
+  color: var(--sm-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hb-starmap-keyhint span + span::before {
+  content: "·";
+  margin-right: 10px;
+  color: rgba(148, 174, 255, 0.36);
+}
+.hb-starmap-keyhint kbd {
+  margin-right: 3px;
+  padding: 0 4px;
+  border: 1px solid rgba(124, 140, 255, 0.32);
+  border-radius: 4px;
+  background: rgba(124, 140, 255, 0.16);
+  color: #dfe6ff;
+  font-family: var(--wb-f-mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+
+@media (max-width: 640px) {
+  .hb-starmap .hb-starmap-topbar { gap: 8px; padding: 8px 10px; }
+  .hb-starmap .hb-starmap-brand { flex-wrap: wrap; gap: 6px 8px; }
+  .hb-starmap .hb-starmap-title { font-size: 14px; }
+  .hb-starmap .hb-starmap-meta {
+    order: 20;
+    flex: 1 0 100%;
+    padding-left: 0;
+    border-left: none;
+    font-size: 10px;
+    line-height: 1.45;
+    white-space: normal;
+  }
+  .hb-starmap .hb-starmap-actions { gap: 6px; }
+  .hb-starmap .hb-starmap-btn { min-height: 26px; padding: 4px 8px; font-size: 11px; }
+  .hb-starmap .hb-starmap-search-wrap { order: 5; flex: 1 0 100%; min-width: 0; max-width: none; }
+  .hb-starmap .hb-starmap-timeline { order: 10; grid-template-columns: 1fr; gap: 6px; padding: 8px 10px; }
+  .hb-starmap .hb-starmap-timeline-stats { justify-content: flex-start; }
+  .hb-starmap .hb-starmap-panel { top: 8px; left: 8px; bottom: 8px; width: min(264px, 86vw); padding: 12px; }
+  .hb-starmap .hb-starmap-detail { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48vh; border-radius: 14px; }
+  .hb-starmap .hb-starmap-minimap,
+  .hb-starmap .hb-starmap-keyhint,
+  .hb-starmap .hb-starmap-zoompct { display: none; }
+}

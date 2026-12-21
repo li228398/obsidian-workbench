@@ -101,10 +101,18 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const [topToolsOpen, setTopToolsOpen] = useState(!isMobile)
   const [showDetail, setShowDetail] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ node: StarNode; x: number; y: number } | null>(null)
+  // 控制面板分页：导航 / 调参 / 图例。旧版把十余个滑杆与十几行说明一次性铺满左栏，
+  // 既像设置页又压住星图；分页后首屏只留「去哪看」，调参与读图规则按需展开。
+  const [panelTab, setPanelTab] = useState<'nav' | 'tune' | 'legend'>('nav')
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const miniRef = useRef<SVGSVGElement | null>(null)
+  const miniDragRef = useRef(false)
+  const keyActionsRef = useRef<any>(null)
 
   const openContextMenu = (e: React.MouseEvent, node: StarNode) => {
-    // 先记原始坐标，渲染后再按实际菜单尺寸夹取（菜单项数不固定，写死高度会算歪）
-    const rect = svgRef.current?.getBoundingClientRect()
+    // 先记相对画布容器的坐标，渲染后再按实际菜单尺寸夹取（菜单项数不固定，写死高度会算歪）
+    const rect = bodyRef.current?.getBoundingClientRect()
     const mx = rect ? e.clientX - rect.left : e.clientX
     const my = rect ? e.clientY - rect.top : e.clientY
     setCtxMenu({ node, x: mx, y: my })
@@ -114,7 +122,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const ctxRef = useRef<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
     if (!ctxMenu || !ctxRef.current) return
-    const host = svgRef.current?.getBoundingClientRect()
+    const host = bodyRef.current?.getBoundingClientRect()
     if (!host) return
     const r = ctxRef.current.getBoundingClientRect()
     let { x, y } = ctxMenu
@@ -137,10 +145,25 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
 
   // 视图变换（pan/zoom）：viewBox = [vx, vy, vw, vh]
   const [view, setView] = useState<[number, number, number, number]>([0, 0, VW, VH])
+  const viewRef = useRef(view)
+  viewRef.current = view
   const svgRef = useRef<SVGSVGElement | null>(null)
   const frozen = useRef<Set<string>>(new Set()) // 被拖拽固定的节点
-  /** 长按弹出菜单后，抬手补发的那次 click 要吞掉（否则菜单刚出就被 onClick 关掉）。 */
+  /** 长按弹出菜单或拖拽后，抬手补发的那次 click 要吞掉（否则拖完节点会误选中/误弹详情）。 */
   const suppressClickRef = useRef(false)
+  const suppressTimerRef = useRef<number | null>(null)
+  const suppressNextClick = () => {
+    suppressClickRef.current = true
+    if (suppressTimerRef.current != null) window.clearTimeout(suppressTimerRef.current)
+    // 拖拽松手后浏览器不一定补发 click；兜底 90ms 后自动解除，避免吞掉下一次正常点击
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false
+      suppressTimerRef.current = null
+    }, 90)
+  }
+  useEffect(() => () => {
+    if (suppressTimerRef.current != null) window.clearTimeout(suppressTimerRef.current)
+  }, [])
   // 移动端长按 → 上下文菜单（桌面右键已有，触摸端没有右键键位）
   const longPressRef = useRef<number | null>(null)
   const clearLongPress = () => {
@@ -264,7 +287,54 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   // 视图自适应 fit：把整个布局（含星域光晕外沿）收进视口并居中。
   // graph 引用变化 = 布局真正重算（内容指纹/融合参数变化），此时才重置视野；
   // 平移缩放、拖拽、物理动画都不换 graph 引用，不会打断用户当前视角。
-  const fitView = () => {
+  const fitWidthRef = useRef(VW)
+  const flyRef = useRef<number | null>(null)
+  const cancelFlight = () => {
+    if (flyRef.current != null) { cancelAnimationFrame(flyRef.current); flyRef.current = null }
+  }
+  useEffect(() => () => cancelFlight(), [])
+
+  /** 视口纵横比：容器未布局时回退到默认 VW/VH，避免算出 Infinity。 */
+  const aspectOf = () => {
+    const svg = svgRef.current
+    return svg && svg.clientWidth > 0 && svg.clientHeight > 0
+      ? svg.clientWidth / svg.clientHeight
+      : VW / VH
+  }
+  /** 以画布坐标 (cx, cy) 为中心、目标宽度 w 构造视口（保持纵横比并可选最小高度）。 */
+  const viewAt = (cx: number, cy: number, w: number, minH = 0): [number, number, number, number] => {
+    const ar = aspectOf()
+    let vw = Math.max(120, w)
+    let vh = vw / ar
+    if (minH > 0 && vh < minH) { vh = minH; vw = minH * ar }
+    return [cx - vw / 2, cy - vh / 2, vw, vh]
+  }
+  /** 相机平滑飞行：搜索跳转 / 点击星系 / 按钮缩放都用它，避免视野瞬移导致「不知道飞到哪」。 */
+  const flyToView = (target: [number, number, number, number], duration = 280) => {
+    cancelFlight()
+    const from = viewRef.current
+    if (Math.abs(from[0] - target[0]) + Math.abs(from[1] - target[1]) +
+        Math.abs(from[2] - target[2]) + Math.abs(from[3] - target[3]) < 1) {
+      setView(target)
+      return
+    }
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / duration)
+      const e = 1 - Math.pow(1 - k, 3)
+      setView([
+        from[0] + (target[0] - from[0]) * e,
+        from[1] + (target[1] - from[1]) * e,
+        from[2] + (target[2] - from[2]) * e,
+        from[3] + (target[3] - from[3]) * e,
+      ])
+      if (k < 1) flyRef.current = requestAnimationFrame(step)
+      else flyRef.current = null
+    }
+    flyRef.current = requestAnimationFrame(step)
+  }
+
+  const fitView = (animate = false) => {
     // 分帧布局期间 graph 为空：直接回到初始视口，避免用 Infinity 算出 NaN
     if (!graph.nodes.length) { setView([0, 0, VW, VH]); return }
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity
@@ -282,14 +352,13 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     const h = Math.max(200, (y2 - y1) + padY * 2)
     const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2
     // 保持视口纵横比与渲染容器一致：宽高按同一比例放大到覆盖容器
-    const svg = svgRef.current
-    // 容器尚未布局时 clientWidth/Height 为 0：直接相除会得到 Infinity，把整个 viewBox 算成无效值
-    const ar = svg && svg.clientWidth > 0 && svg.clientHeight > 0
-      ? svg.clientWidth / svg.clientHeight
-      : VW / VH
+    const ar = aspectOf()
     let vw = w, vh = w / ar
     if (vh < h) { vh = h; vw = h * ar }
-    setView([cx - vw / 2, cy - vh / 2, vw, vh])
+    fitWidthRef.current = vw
+    const target: [number, number, number, number] = [cx - vw / 2, cy - vh / 2, vw, vh]
+    if (animate) flyToView(target)
+    else { cancelFlight(); setView(target) }
   }
   useLayoutEffect(() => {
     fitView()
@@ -659,10 +728,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
       .slice(0, MAX_RENDER_EDGES)
   }, [localGraph, tagTierMap])
 
-  // 坐标换算：客户端 → 视图坐标
-  // 用 viewRef 读最新值：旧实现读渲染闭包 view，缩放中途会落后一帧，误差逐次累积。
-  const viewRef = useRef(view)
-  viewRef.current = view
+  // 坐标换算：客户端 → 视图坐标（viewRef 在状态区统一维护，缩放中途不落后一帧）
   const toView = (clientX: number, clientY: number): [number, number] => {
     const svg = svgRef.current
     if (!svg) return [0, 0]
@@ -716,6 +782,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   }
 
   const beginPointer = (e: React.PointerEvent) => {
+    cancelFlight()
     gesture.current.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     try { (e.currentTarget as Element).setPointerCapture?.(e.pointerId) } catch (e) {
       /* 某些 WebView 不支持 */
@@ -745,8 +812,8 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
         draggingRef.current = false
         // 长按后浏览器仍会补发一次 click，这里打个标记让 onClick 吞掉它，
         // 否则菜单刚弹出就被 onClick 的 setCtxMenu(null) 关掉（移动端长按等于没用）。
-        suppressClickRef.current = true
-        const rect = svgRef.current?.getBoundingClientRect()
+        suppressNextClick()
+        const rect = bodyRef.current?.getBoundingClientRect()
         setCtxMenu({
           node,
           x: rect ? e.clientX - rect.left : e.clientX,
@@ -830,13 +897,18 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
       if (g.pointers.size < 2) { g.mode = 'idle'; draggingRef.current = false }
       return
     }
+    // 拖拽过（平移画布 / 拖动节点）后抬手浏览器可能补发 click：
+    // 以前节点拖完会误选中并弹出详情，拖过星系核会误聚焦，这里统一吞掉这一下。
+    if (g.moved && (g.mode === 'pan' || g.mode === 'node')) suppressNextClick()
     if (g.mode === 'pan' && !g.moved) {
-      // 轻点空白：清空选择（与原行为一致）
+      // 轻点空白：清空选择（与原行为一致）；若原本在局部图里，顺手飞回全图，避免停在放大的局部视野
+      const wasLocal = !!(selected || themeFocus)
       setSelected(null)
       setThemeFocus(null)
       setShowDetail(false)
       setCtxMenu(null)
       setHover(null)
+      if (wasLocal) fitView(true)
     }
     if (g.mode === 'node' && g.moved) {
       draggingRef.current = false
@@ -863,6 +935,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   // 缩放上限跟随布局真实尺寸：大坐标系下必须能缩小到看全整图（旧 VW*3 上限会把大图卡在半放大态）
   const maxViewW = Math.max(VW * 3, LW * 1.4, LH * 1.4)
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
+    cancelFlight()
     setView(v => {
       const rect = svgRef.current?.getBoundingClientRect()
       // 全部用回调里的 v 计算，避免读到旧闭包（与 pinch 同一条原则）
@@ -881,7 +954,17 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   }
   const onWheel = (e: React.WheelEvent) => {
     e.preventDefault()
+    cancelFlight()
     zoomAt(e.deltaY > 0 ? 1.1 : 0.9, e.clientX, e.clientY)
+  }
+  /** 按钮/快捷键缩放：围绕视口中心平滑缩放，避免一格格硬跳。 */
+  const zoomBy = (factor: number) => {
+    const v = viewRef.current
+    const nw = Math.max(160, Math.min(maxViewW, v[2] * factor))
+    const nh = nw * (v[3] / v[2])
+    const cx = v[0] + v[2] / 2
+    const cy = v[1] + v[3] / 2
+    flyToView([cx - nw / 2, cy - nh / 2, nw, nh], 180)
   }
 
   const isDimmed = (id: string) => {
@@ -941,18 +1024,41 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const focusTheme = (theme: string) => {
     setThemeFocus(theme)
     setSelected(null)
+    setShowDetail(true)
+    setCtxMenu(null)
+    const halo = themeHalos.find(h => h.theme === theme)
+    if (halo) {
+      // 相机飞到该星域：宽度按星域半径给足，保证整片星云 + 名称都在视野内
+      flyToView(viewAt(halo.cx, halo.cy, Math.max(360, halo.r * 3.4)))
+    }
   }
-  // 聚焦某个节点（搜索结果：跳到该节点并把它移到视口中心）
+  // 聚焦某个节点（搜索结果 / 点击跃迁点）：跳到该节点并把它移到视口中心
   const focusNode = (nodeId: string) => {
     setSelected(nodeId)
     setThemeFocus(null)
+    setShowDetail(true)
+    setCtxMenu(null)
     const n = graph.nodes.find(x => x.id === nodeId)
     if (n) {
       const nw = Math.min(LW, Math.max(420, LW * 0.35))
-      const nh = nw * (view[3] / view[2])
-      setView([n.x - nw / 2, n.y - nh / 2, nw, nh])
+      flyToView(viewAt(n.x, n.y, nw))
     }
   }
+
+  // 时间切片/数据刷新后，选中的节点或聚焦的星域可能已不在图里：
+  // 清理悬挂状态，避免「面板还描述旧块、图上却没有任何高亮」。
+  useEffect(() => {
+    if (selected && !graph.nodes.some(n => n.id === selected)) {
+      setSelected(null)
+      setShowDetail(false)
+    }
+  }, [graph, selected])
+  useEffect(() => {
+    if (themeFocus && !themeHalos.some(h => h.theme === themeFocus)) {
+      setThemeFocus(null)
+      setShowDetail(false)
+    }
+  }, [themeHalos, themeFocus])
 
   // 搜索：匹配恒星标题 / 跃迁点名称 / 主题星域
   const [searchIdx, setSearchIdx] = useState(0)
@@ -960,6 +1066,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const runSearchItem = (r?: { kind: 'block' | 'tag' | 'theme'; id: string; theme?: string }) => {
     if (!r) return
     setQuery('')
+    searchInputRef.current?.blur()
     if (r.kind === 'theme' && r.theme) focusTheme(r.theme)
     else focusNode(r.id)
   }
@@ -979,6 +1086,76 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     return out.slice(0, 12)
   }, [query, graph, themeHalos])
 
+  // —— 星图雷达（缩略图）：大图平移后最容易「迷航」，右下角给一张缩略星图，
+  // 标出星域分布与当前视野矩形；点击/拖动雷达即可把视野直接带过去。 ——
+  const MINI_W = 168
+  const MINI_H = 112
+  const miniPad = 8
+  const miniScale = Math.min(
+    (MINI_W - miniPad * 2) / Math.max(1, LW),
+    (MINI_H - miniPad * 2) / Math.max(1, LH),
+  )
+  const miniOx = (MINI_W - LW * miniScale) / 2
+  const miniOy = (MINI_H - LH * miniScale) / 2
+  const recenterFromMini = (clientX: number, clientY: number) => {
+    const el = miniRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) return
+    const px = ((clientX - r.left) / r.width) * MINI_W
+    const py = ((clientY - r.top) / r.height) * MINI_H
+    const x = (px - miniOx) / Math.max(1e-6, miniScale)
+    const y = (py - miniOy) / Math.max(1e-6, miniScale)
+    cancelFlight()
+    setView(v => [x - v[2] / 2, y - v[3] / 2, v[2], v[3]])
+  }
+  const closeCtx = () => setCtxMenu(null)
+  const clearLocal = () => {
+    const wasLocal = !!(selected || themeFocus)
+    setSelected(null)
+    setThemeFocus(null)
+    setShowDetail(false)
+    setCtxMenu(null)
+    cancelFlight()
+    if (wasLocal) fitView(true)
+  }
+  const openSearch = () => {
+    setTopToolsOpen(true)
+    requestAnimationFrame(() => { searchInputRef.current?.focus(); searchInputRef.current?.select() })
+  }
+  keyActionsRef.current = {
+    hasCtx: !!ctxMenu, hasLocal: !!(selected || themeFocus), hasDetail: showDetail,
+    closeCtx, clearLocal, closeDetail: () => setShowDetail(false),
+    clearQuery: () => setQuery(''), openSearch,
+    fit: () => fitView(true), zoomIn: () => zoomBy(0.8), zoomOut: () => zoomBy(1.25),
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const a = keyActionsRef.current
+      if (!a) return
+      const target = e.target as HTMLElement | null
+      const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' || target.isContentEditable)
+      if (e.key === 'Escape') {
+        if (a.hasCtx) { a.closeCtx(); return }
+        if (typing) {
+          if (target === searchInputRef.current) { a.clearQuery(); target.blur() }
+          return
+        }
+        if (a.hasLocal) { a.clearLocal(); return }
+        if (a.hasDetail) { a.closeDetail(); return }
+        return
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === '/') { e.preventDefault(); a.openSearch(); return }
+      if (e.key === 'f' || e.key === 'F' || e.key === '0') { e.preventDefault(); a.fit(); return }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); a.zoomIn(); return }
+      if (e.key === '-' || e.key === '_') { e.preventDefault(); a.zoomOut(); return }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // 深空背景星点：固定随机（确定性生成，不参与力导），铺满布局真实坐标域（大坐标系下 VW×VH 只会盖住角落）
   const bgStars = useMemo(() => {
     const stars: { x: number; y: number; r: number; o: number }[] = []
@@ -994,12 +1171,97 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
 
   return (
     <div className="hb-starmap">
-      {/* 顶部栏 */}
+      {/* 顶部观测台：品牌与总览 → 搜索 → 动作；时间回放单独占第二行，避免旧版全挤在一行反复换行 */}
       <div className="hb-starmap-topbar">
-        <span className="hb-starmap-title"><UiIcon name="sparkles" size={15} /> 星图</span>
-        {/* 时间切片（历史地图）：拖动滑块 = 查看「该月末及以前」累积的全部高亮块 */}
-        {monthOptions.length > 0 && (
-          <div className="hb-starmap-timeline" style={topToolsOpen ? undefined : { display: 'none' }} title="历史地图：拖动滑块 = 查看「该月末及以前」累积的全部高亮块（越右越新、越丰满）">
+        <div className="hb-starmap-brand">
+          <span className="hb-starmap-brand-mark"><UiIcon name="sparkles" size={15} /></span>
+          <span className="hb-starmap-title">星图</span>
+          <span className="hb-starmap-meta">
+            {localGraph.nodes.filter(n => n.kind === 'block').length} 恒星 ·{' '}
+            {localGraph.nodes.filter(n => n.kind === 'tag').length} 跃迁点 · {localGraph.edges.length} 星轨
+            {renderEdges.length < localGraph.edges.length ? `（绘 ${renderEdges.length}）` : ''}
+            {selected ? ` · 局部图(${neighborSet?.size ?? 0} 邻居)` : themeFocus ? ` · 星系「${themeFocus}」` : ''}
+          </span>
+        </div>
+
+        {topToolsOpen && (
+          <div className="hb-starmap-search-wrap">
+            <span className="hb-starmap-search-icon"><UiIcon name="search" size={13} /></span>
+            <input
+              ref={searchInputRef}
+              className="hb-starmap-search"
+              aria-label="搜索星图"
+              placeholder="搜索恒星 / 跃迁点 / 星域…"
+              title="↑↓ 选择，Enter 跳转，/ 快速唤起，Esc 清空"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  setSearchIdx(i => Math.min(i + 1, Math.max(0, searchResults.length - 1)))
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  setSearchIdx(i => Math.max(i - 1, 0))
+                } else if (e.key === 'Enter') {
+                  e.preventDefault()
+                  runSearchItem(searchResults[searchIdx])
+                } else if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setQuery('')
+                  e.currentTarget.blur()
+                }
+              }}
+            />
+            {query.trim() && (
+              <div className="hb-starmap-search-results">
+                {searchResults.length === 0 && <div className="hb-starmap-search-empty">无匹配结果</div>}
+                {searchResults.map((r, i) => (
+                  <div key={`${r.kind}-${r.id}`}
+                    className={'hb-starmap-search-item' + (i === searchIdx ? ' is-active' : '')}
+                    onMouseEnter={() => setSearchIdx(i)}
+                    onClick={() => runSearchItem(r)}>
+                    <span className="hb-starmap-search-dot" style={{ background: r.color }} />
+                    <span className="hb-starmap-search-name">{r.label}</span>
+                    <span className="hb-starmap-search-kind">{r.kind === 'theme' ? '星域' : r.kind === 'tag' ? '跃迁点' : '恒星'}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="hb-starmap-actions">
+          <button
+            type="button"
+            className={'hb-starmap-btn ghost' + (topToolsOpen ? ' is-on' : '')}
+            onClick={() => setTopToolsOpen(o => !o)}
+            title={topToolsOpen ? '收起时间切片与搜索，放大绘图区' : '展开时间切片与搜索（快捷键 /）'}
+          >
+            <UiIcon name="history" size={13} /> {topToolsOpen ? '收起' : '时间/搜索'}
+          </button>
+          <button
+            type="button"
+            className={'hb-starmap-btn ghost' + (panelOpen ? ' is-on' : '')}
+            onClick={() => setPanelOpen(o => !o)}
+            title={panelOpen ? '收起控制面板' : '展开控制面板（导航 / 调参 / 图例）'}
+          >
+            <UiIcon name="settings" size={13} /> 面板
+          </button>
+          {(selected || themeFocus) && (
+            <button
+              type="button"
+              className="hb-starmap-btn secondary"
+              onClick={clearLocal}
+              title="退出局部查看，回到全图（Esc）"
+            >
+              <UiIcon name="x" size={12} /> 退出局部图
+            </button>
+          )}
+        </div>
+
+        {/* 时间切片（历史地图）：第二行时光回放带，拖动滑块 = 查看「该月末及以前」累积的全部高亮块 */}
+        {topToolsOpen && monthOptions.length > 0 && (
+          <div className="hb-starmap-timeline" title="历史地图：拖动滑块 = 查看「该月末及以前」累积的全部高亮块（越右越新、越丰满）">
             <div className="hb-starmap-timeline-head">
               <span className="hb-starmap-month-icon"><UiIcon name="history" size={13} /></span>
               <span className="hb-starmap-timeline-label">
@@ -1027,6 +1289,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
               <input
                 type="range"
                 className="hb-starmap-timeline-range"
+                aria-label="时间切片月份"
                 min={-1}
                 max={monthOptions.length - 1}
                 step={1}
@@ -1052,204 +1315,193 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                 <span className="hb-starmap-tick" style={{ left: '0%' }}>∞</span>
               </div>
             </div>
-            {/* 当前切片信息摘要 */}
             <TimelineStats blocks={timedBlocks} />
           </div>
         )}
-        <div className="hb-starmap-search-wrap" style={topToolsOpen ? undefined : { display: 'none' }}>
-          <span className="hb-starmap-search-icon"><UiIcon name="search" size={13} /></span>
-          <input
-            className="hb-starmap-search"
-            placeholder="搜索恒星 / 跃迁点 / 星域…（↑↓ 选择，Enter 跳转）"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault()
-                setSearchIdx(i => Math.min(i + 1, Math.max(0, searchResults.length - 1)))
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault()
-                setSearchIdx(i => Math.max(i - 1, 0))
-              } else if (e.key === 'Enter') {
-                e.preventDefault()
-                runSearchItem(searchResults[searchIdx])
-              } else if (e.key === 'Escape') {
-                setQuery('')
-              }
-            }}
-          />
-          {query.trim() && (
-            <div className="hb-starmap-search-results">
-              {searchResults.length === 0 && <div className="hb-starmap-search-empty">无匹配结果</div>}
-              {searchResults.map((r, i) => (
-                <div key={`${r.kind}-${r.id}`}
-                  className={'hb-starmap-search-item' + (i === searchIdx ? ' is-active' : '')}
-                  onMouseEnter={() => setSearchIdx(i)}
-                  onClick={() => runSearchItem(r)}>
-                  <span className="hb-starmap-search-dot" style={{ background: r.color }} />
-                  <span className="hb-starmap-search-name">{r.label}</span>
-                  <span className="hb-starmap-search-kind">{r.kind === 'theme' ? '星域' : r.kind === 'tag' ? '跃迁点' : '恒星'}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <span className="hb-starmap-meta" style={topToolsOpen ? undefined : { display: 'none' }}>
-          {localGraph.nodes.filter(n => n.kind === 'block').length} 块 ·{' '}
-          {localGraph.nodes.filter(n => n.kind === 'tag').length} 标签 · {localGraph.edges.length} 连接
-          {renderEdges.length < localGraph.edges.length ? `（仅绘前 ${renderEdges.length} 条）` : ''}
-          {selected ? ` · 局部图(${neighborSet?.size ?? 0} 邻居)` : themeFocus ? ` · 星系「${themeFocus}」` : ''}
-        </span>
-        <button className="hb-starmap-btn" onClick={() => setTopToolsOpen(o => !o)}
-          title={topToolsOpen ? '收起时间切片与搜索，放大绘图区' : '展开时间切片与搜索'}>
-          {topToolsOpen ? <><UiIcon name="history" size={13} /> 收起</> : <><UiIcon name="history" size={13} /> 时间/搜索</>}
-        </button>
-        <button className="hb-starmap-btn" onClick={() => setPanelOpen(o => !o)}><UiIcon name="settings" size={13} /> 面板</button>
-        {(selected || themeFocus) && (
-          <button className="hb-starmap-btn secondary" onClick={() => { setSelected(null); setThemeFocus(null) }}>
-            退出局部图
-          </button>
-        )}
       </div>
 
-      <div className="hb-starmap-body">
+      <div className="hb-starmap-body" ref={bodyRef}>
         {/* 控制面板（右侧，可折叠） */}
         {panelOpen && (
           <aside className="hb-starmap-panel">
             <div className="hb-starmap-panel-close" onClick={() => setPanelOpen(false)} title="收起面板"><UiIcon name="x" size={14} /></div>
-            <div className="hb-starmap-panel-sec">
-              <div className="hb-starmap-panel-h">星系导航</div>
-              {themeHalos.length === 0 && <div className="hb-starmap-panel-hint">暂无主题星域</div>}
-              {themeHalos.map(h => (
-                <div
-                  key={`nav-${h.theme}`}
-                  className={`hb-starmap-theme-nav${themeFocus === h.theme ? ' active' : ''}`}
-                  onClick={() => themeFocus === h.theme ? setThemeFocus(null) : focusTheme(h.theme)}
-                >
-                  <span className="hb-starmap-theme-nav-dot" style={{ background: h.color }} />
-                  <span className="hb-starmap-theme-nav-name">{h.theme}</span>
-                  <span className="hb-starmap-theme-nav-count">{h.count} 颗恒星</span>
-                </div>
+            <div className="hb-starmap-panel-tabs" role="tablist" aria-label="星图控制面板">
+              {([
+                ['nav', '导航'],
+                ['tune', '调参'],
+                ['legend', '图例'],
+              ] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={panelTab === id}
+                  className={'hb-starmap-panel-tab' + (panelTab === id ? ' is-active' : '')}
+                  onClick={() => setPanelTab(id)}
+                >{label}</button>
               ))}
             </div>
 
-            {/* 跃迁点导航：与星域并列，点击聚焦该跃迁点及其牵起的恒星 */}
-            <div className="hb-starmap-panel-sec">
-              <div className="hb-starmap-panel-h">跃迁点导航</div>
-              {tagList.length === 0 && <div className="hb-starmap-panel-hint">暂无标签跃迁点</div>}
-              <div className="hb-starmap-tag-nav-list">
-                {tagList.map(t => (
-                  <div
-                    key={`tagnav-${t.id}`}
-                    className={`hb-starmap-theme-nav hb-starmap-tag-nav${selected === t.id ? ' active' : ''}`}
-                    title={t.isBridge ? `跨星域虫洞：缝合 ${t.themesCovered} 个星域` : '单星域跃迁点'}
-                    onClick={() => { focusNode(t.id); setShowDetail(true) }}
-                  >
-                    <span className="hb-starmap-theme-nav-dot"
-                      style={{ background: t.isBridge ? '#8b7fd6' : '#8b93a7', borderRadius: 1, transform: 'rotate(45deg)' }} />
-                    <span className="hb-starmap-theme-nav-name">{t.label}</span>
-                    <span className="hb-starmap-theme-nav-count">{t.themesCovered}/{t.degree}</span>
+            {panelTab === 'nav' && (
+              <>
+                <div className="hb-starmap-panel-sec">
+                  <div className="hb-starmap-panel-h">星系导航 · {themeHalos.length}</div>
+                  {themeHalos.length === 0 && <div className="hb-starmap-panel-hint">暂无主题星域</div>}
+                  <div className="hb-starmap-theme-nav-list">
+                    {themeHalos.map(h => (
+                      <div
+                        key={`nav-${h.theme}`}
+                        role="button"
+                        tabIndex={0}
+                        className={`hb-starmap-theme-nav${themeFocus === h.theme ? ' active' : ''}`}
+                        onClick={() => themeFocus === h.theme ? setThemeFocus(null) : focusTheme(h.theme)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); themeFocus === h.theme ? setThemeFocus(null) : focusTheme(h.theme) } }}
+                      >
+                        <span className="hb-starmap-theme-nav-dot" style={{ background: h.color }} />
+                        <span className="hb-starmap-theme-nav-name">{h.theme}</span>
+                        <span className="hb-starmap-theme-nav-count">{h.count} 颗</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            <div className="hb-starmap-panel-sec">
-              <div className="hb-starmap-panel-h">力导向（Forces）</div>
-              <label className="hb-starmap-row col">
-                <span>斥力/间距：{params.charge?.toFixed(2)}</span>
-                <input type="range" min={0.3} max={3} step={0.1} value={params.charge ?? DEFAULT_FORCE.charge}
-                  onChange={e => setParams(p => ({ ...p, charge: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row col">
-                <span>块间距：{params.blockGap ?? DEFAULT_FORCE.blockGap}</span>
-                <input type="range" min={24} max={120} step={4} value={params.blockGap ?? DEFAULT_FORCE.blockGap}
-                  onChange={e => setParams(p => ({ ...p, blockGap: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row col">
-                <span>连线长度：{params.linkDistance?.toFixed(1)}</span>
-                <input type="range" min={0.3} max={2.5} step={0.1} value={params.linkDistance ?? DEFAULT_FORCE.linkDistance}
-                  onChange={e => setParams(p => ({ ...p, linkDistance: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row col">
-                <span>星域聚拢：{params.clusterForce?.toFixed(3)}</span>
-                <input type="range" min={0} max={1.2} step={0.01} value={params.clusterForce ?? DEFAULT_FORCE.clusterForce}
-                  onChange={e => setParams(p => ({ ...p, clusterForce: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row col">
-                <span>星域间距：{params.domainPad?.toFixed(2)}</span>
-                <input type="range" min={0} max={1.5} step={0.05} value={params.domainPad ?? DEFAULT_FORCE.domainPad}
-                  onChange={e => setParams(p => ({ ...p, domainPad: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row col">
-                <span>跃迁点牵引：{params.tagForce?.toFixed(2)}</span>
-                <input type="range" min={0} max={0.5} step={0.02} value={params.tagForce ?? DEFAULT_FORCE.tagForce}
-                  onChange={e => setParams(p => ({ ...p, tagForce: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row col">
-                <span>星域融合：{params.fuseForce?.toFixed(2)}</span>
-                <input type="range" min={0} max={1} step={0.02} value={params.fuseForce ?? DEFAULT_FORCE.fuseForce}
-                  onChange={e => setParams(p => ({ ...p, fuseForce: Number(e.target.value) }))} />
-              </label>
-              <label className="hb-starmap-row">
-                <input type="checkbox" checked={physics} onChange={e => setPhysics(e.target.checked)} />
-                物理动画
-              </label>
-              <div className="hb-starmap-panel-btns">
-                <button className="hb-starmap-btn" onClick={() => {
-                  frozen.current.clear()
-                  forceLayout(graphRef.current, { width: graphRef.current.layoutWidth ?? VW, height: graphRef.current.layoutHeight ?? VH, params })
-                  setTick(t => t + 1)
-                  setAnimKey(k => k + 1)
-                }}>重新布局</button>
-                <button className="hb-starmap-btn ghost" onClick={resetParams}>恢复默认</button>
-              </div>
-            </div>
+                {/* 跃迁点导航：与星域并列，点击聚焦该跃迁点及其牵起的恒星 */}
+                <div className="hb-starmap-panel-sec">
+                  <div className="hb-starmap-panel-h">跃迁点导航 · {tagList.length}</div>
+                  {tagList.length === 0 && <div className="hb-starmap-panel-hint">暂无标签跃迁点</div>}
+                  <div className="hb-starmap-tag-nav-list">
+                    {tagList.map(t => (
+                      <div
+                        key={`tagnav-${t.id}`}
+                        role="button"
+                        tabIndex={0}
+                        className={`hb-starmap-theme-nav hb-starmap-tag-nav${selected === t.id ? ' active' : ''}`}
+                        title={t.isBridge ? `跨星域虫洞：缝合 ${t.themesCovered} 个星域` : '单星域跃迁点'}
+                        onClick={() => focusNode(t.id)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusNode(t.id) } }}
+                      >
+                        <span className="hb-starmap-theme-nav-dot"
+                          style={{ background: t.isBridge ? '#a78bfa' : '#7dd3fc', borderRadius: 1, transform: 'rotate(45deg)' }} />
+                        <span className="hb-starmap-theme-nav-name">{t.label}</span>
+                        <span className="hb-starmap-theme-nav-count">{t.themesCovered}/{t.degree}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-            <div className="hb-starmap-panel-sec">
-              <div className="hb-starmap-panel-h">显示</div>
-              <label className="hb-starmap-row">
-                <input type="checkbox" checked={showLabels} onChange={e => setShowLabels(e.target.checked)} />
-                显示标签
-              </label>
-              <label className="hb-starmap-row">
-                <input type="checkbox" checked={showArrows} onChange={e => setShowArrows(e.target.checked)} />
-                边箭头
-              </label>
-              <label className="hb-starmap-row">
-                跃迁点大小
-                <input
-                  type="range" min={0.7} max={1.5} step={0.1}
-                  value={tagScale}
-                  onChange={e => setTagScale(Number(e.target.value))}
-                />
-                <span className="hb-starmap-legend-note">{tagScale.toFixed(1)}×</span>
-              </label>
-              <div className="hb-starmap-legend">
-                <span><i className="dot" style={{ background: 'hsl(0,62%,54%)' }} /> 恒星（有标签高亮块 · 按主题着色 · 白核=已连入标签网）</span>
-                <span><i className="dot" style={{ background: 'hsl(0,62%,54%)', opacity: 0.32, border: '1px dashed rgba(180,186,200,0.7)' }} /> 暗星（无标签高亮块 · 块本身没标签所以没有连线，不是漏画 · 浮在星域外缘）</span>
-                <span><i className="dot" style={{ background: '#7dd3fc' }} /> 小型跃迁点（连接数排在图内 45% 之后 · 青蓝菱、无环）</span>
-                <span><i className="dot" style={{ background: '#a78bfa', boxShadow: '0 0 0 1px rgba(167,139,250,.7)' }} /> 中型跃迁点（连接数排 15%–45% · 紫菱 + 单环）</span>
-                <span><i className="dot" style={{ background: '#fb923c', boxShadow: '0 0 0 2px rgba(251,146,60,.5)' }} /> 大型跃迁点（连接数排前 15% · 橙金菱 + 实线环 + 虚线外环）</span>
-                <span><i className="dot" style={{ background: 'rgba(126,150,210,0.6)' }} /> 连线按所连跃迁点分级上色（小型冷蓝 · 中型紫 · 枢纽暖金 · 选中琥珀）</span>
-                <span>
-                  <i className="dot" style={{ background: 'radial-gradient(circle, rgba(224,90,79,0.4), rgba(224,90,79,0) 70%)' }} /> 星域光晕（单圆径向渐变：中心 20% → 边缘 0）
-                </span>
-                <span><i className="dot" style={{ background: 'rgba(255,255,255,0.35)', border: '1px dashed rgba(180,180,210,0.5)' }} /> 星域外缘边界（虚线 · 主题恒星分布范围）</span>
-                <span><i className="dot" style={{ background: 'transparent', border: '1px solid rgba(200,205,225,0.75)' }} /> 星域内轨道（细圈 · 跃迁点所在轨道带）</span>
-                <span className="hb-starmap-legend-note">名称按缩放分级：全览只显示枢纽，放大逐级放开；淡显 = 非选中态，悬停即清晰</span>
-                <span className="hb-starmap-legend-note">跃迁点等级按「连接块数在图内排名」划分（前 15% / 15–45% / 其余），与是否跨星域无关——跨域只体现在连线走向</span>
-                <span className="hb-starmap-legend-note">连线亮度随缩放：全览更淡（避免几百条线叠成光带盖住星域底色），放大后逐级变亮</span>
-                <span className="hb-starmap-legend-note">恒星名称后跟内容字数；星系核名称显示该星域恒星数</span>
-                <span className="hb-starmap-legend-note">点击跃迁点 = 进入局部查看（聚焦该标签牵起的全部恒星），无关星域自动压暗</span>
-                <span className="hb-starmap-legend-note">星等：健康分越高，恒星越不透明（40分以下同为最低 30%，避免隐形丢失）；悬停看具体分数</span>
-                <span className="hb-starmap-legend-note">时间切片：选择月份 = 查看「该月末及以前」累积的全部高亮块（历史地图式演变，非仅该月）</span>
-              </div>
-            </div>
+                <div className="hb-starmap-panel-hint">
+                  点击星域或跃迁点，视野会平滑飞过去并进入局部查看；双击恒星打开原文。
+                </div>
+              </>
+            )}
 
-            <div className="hb-starmap-panel-hint">
-              滚轮缩放 · 拖空白平移 · 拖恒星固定 · 点击星系核或跃迁点进入局部查看 · 点击恒星看邻居
-            </div>
+            {panelTab === 'tune' && (
+              <>
+                <div className="hb-starmap-panel-sec">
+                  <div className="hb-starmap-panel-h">力导向参数</div>
+                  <label className="hb-starmap-row col">
+                    <span>斥力 / 间距 <b>{params.charge?.toFixed(2)}</b></span>
+                    <input type="range" min={0.3} max={3} step={0.1} value={params.charge ?? DEFAULT_FORCE.charge}
+                      onChange={e => setParams(p => ({ ...p, charge: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>恒星间距 <b>{params.blockGap ?? DEFAULT_FORCE.blockGap}</b></span>
+                    <input type="range" min={24} max={120} step={4} value={params.blockGap ?? DEFAULT_FORCE.blockGap}
+                      onChange={e => setParams(p => ({ ...p, blockGap: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>星轨长度 <b>{params.linkDistance?.toFixed(1)}</b></span>
+                    <input type="range" min={0.3} max={2.5} step={0.1} value={params.linkDistance ?? DEFAULT_FORCE.linkDistance}
+                      onChange={e => setParams(p => ({ ...p, linkDistance: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>星域聚拢 <b>{params.clusterForce?.toFixed(2)}</b></span>
+                    <input type="range" min={0} max={1.2} step={0.01} value={params.clusterForce ?? DEFAULT_FORCE.clusterForce}
+                      onChange={e => setParams(p => ({ ...p, clusterForce: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>星域间距 <b>{params.domainPad?.toFixed(2)}</b></span>
+                    <input type="range" min={0} max={1.5} step={0.05} value={params.domainPad ?? DEFAULT_FORCE.domainPad}
+                      onChange={e => setParams(p => ({ ...p, domainPad: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>跃迁点牵引 <b>{params.tagForce?.toFixed(2)}</b></span>
+                    <input type="range" min={0} max={0.5} step={0.02} value={params.tagForce ?? DEFAULT_FORCE.tagForce}
+                      onChange={e => setParams(p => ({ ...p, tagForce: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>星域融合 <b>{params.fuseForce?.toFixed(2)}</b></span>
+                    <input type="range" min={0} max={1} step={0.02} value={params.fuseForce ?? DEFAULT_FORCE.fuseForce}
+                      onChange={e => setParams(p => ({ ...p, fuseForce: Number(e.target.value) }))} />
+                  </label>
+                  <label className="hb-starmap-row hb-starmap-switch">
+                    <input type="checkbox" checked={physics} onChange={e => setPhysics(e.target.checked)} />
+                    <span>物理动画</span>
+                    <span className="hb-starmap-switch-state">{physics ? '运行中' : '已暂停'}</span>
+                  </label>
+                  <div className="hb-starmap-panel-btns">
+                    <button type="button" className="hb-starmap-btn" onClick={() => {
+                      frozen.current.clear()
+                      forceLayout(graphRef.current, { width: graphRef.current.layoutWidth ?? VW, height: graphRef.current.layoutHeight ?? VH, params })
+                      setTick(t => t + 1)
+                      setAnimKey(k => k + 1)
+                    }}>重新布局</button>
+                    <button type="button" className="hb-starmap-btn ghost" onClick={resetParams}>恢复默认</button>
+                  </div>
+                  <div className="hb-starmap-panel-hint">
+                    滑杆实时作用于物理动画；星域融合会改变布局结构，调整后自动重算并重新适配视野。
+                  </div>
+                </div>
+              </>
+            )}
+
+            {panelTab === 'legend' && (
+              <>
+                <div className="hb-starmap-panel-sec">
+                  <div className="hb-starmap-panel-h">显示</div>
+                  <label className="hb-starmap-row hb-starmap-switch">
+                    <input type="checkbox" checked={showLabels} onChange={e => setShowLabels(e.target.checked)} />
+                    <span>显示名称</span>
+                  </label>
+                  <label className="hb-starmap-row hb-starmap-switch">
+                    <input type="checkbox" checked={showArrows} onChange={e => setShowArrows(e.target.checked)} />
+                    <span>星轨箭头</span>
+                  </label>
+                  <label className="hb-starmap-row col">
+                    <span>跃迁点大小 <b>{tagScale.toFixed(1)}×</b></span>
+                    <input
+                      type="range" min={0.7} max={1.5} step={0.1}
+                      value={tagScale}
+                      onChange={e => setTagScale(Number(e.target.value))}
+                    />
+                  </label>
+                </div>
+                <div className="hb-starmap-panel-sec">
+                  <div className="hb-starmap-panel-h">图例</div>
+                  <div className="hb-starmap-legend">
+                    <span><i className="dot" style={{ background: 'hsl(0,62%,54%)' }} /> 恒星：有标签的高亮块，按星域着色</span>
+                    <span><i className="dot" style={{ background: 'hsl(0,62%,54%)', opacity: 0.32, border: '1px dashed rgba(180,186,200,0.7)' }} /> 暗星：无标签的高亮块，无连线</span>
+                    <span><i className="dot" style={{ background: '#7dd3fc' }} /> 小型跃迁点 · 青蓝菱</span>
+                    <span><i className="dot" style={{ background: '#a78bfa', boxShadow: '0 0 0 1px rgba(167,139,250,.7)' }} /> 中型跃迁点 · 紫菱单环</span>
+                    <span><i className="dot" style={{ background: '#fb923c', boxShadow: '0 0 0 2px rgba(251,146,60,.5)' }} /> 大型跃迁点 · 橙金菱双环</span>
+                    <span><i className="dot" style={{ background: 'rgba(232,155,95,0.75)' }} /> 星轨：按所连跃迁点等级上色</span>
+                    <span><i className="dot" style={{ background: 'radial-gradient(circle, rgba(224,90,79,0.5), rgba(224,90,79,0) 70%)' }} /> 星域光晕与轨道</span>
+                    <span><i className="dot" style={{ background: 'transparent', border: '1px dashed rgba(180,180,210,0.6)' }} /> 星域边界</span>
+                  </div>
+                  <details className="hb-starmap-legend-more">
+                    <summary>读图规则</summary>
+                    <div className="hb-starmap-legend-notes">
+                      <span>名称按缩放分级：全览只显示枢纽，放大逐级放开；淡显 = 非选中态，悬停即清晰。</span>
+                      <span>跃迁点等级按连接块数在图内排名（前 15% / 15–45% / 其余），与是否跨星域无关。</span>
+                      <span>星轨亮度随缩放变化：全览更淡，放大后逐级变亮。恒星名称后跟内容字数。</span>
+                      <span>星等：健康分越高，恒星越不透明（40 分以下同为最低 30%）；悬停可看具体分数。</span>
+                      <span>点击跃迁点或星系核进入局部查看，无关星域自动压暗；点击空白或按 Esc 退出。</span>
+                      <span>时间切片：选择月份 = 查看该月末及以前累积的全部高亮块（历史地图式演变）。</span>
+                    </div>
+                  </details>
+                </div>
+              </>
+            )}
           </aside>
         )}
 
@@ -1417,7 +1669,11 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                   key={`core-${h.theme}`}
                   transform={`translate(${h.cx},${h.cy})`}
                   style={{ cursor: 'pointer', opacity: hidden ? 0.14 : 1 }}
-                  onClick={(e) => { e.stopPropagation(); focusTheme(h.theme) }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (suppressClickRef.current) { suppressClickRef.current = false; return }
+                    focusTheme(h.theme)
+                  }}
                 >
                   {/* 星域光晕（柔和大范围） */}
                   <circle r={coreR * 2.8} fill={h.color} opacity={active ? 0.28 : 0.12} style={{ filter: 'blur(9px)' }} />
@@ -1583,28 +1839,102 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
           </g>
         </svg>
 
+        {/* 星图雷达：局部查看或详情打开时自动让位，只在一眼全览、最需要导航时出现 */}
+        {!isMobile && layoutProgress >= 1 && graph.nodes.length > 0 && !(showDetail && (selectedNode || themeFocus)) && (
+          <div className="hb-starmap-minimap" title="星图雷达：点击或拖动定位视野">
+            <svg
+              ref={miniRef}
+              viewBox={`0 0 ${MINI_W} ${MINI_H}`}
+              role="img"
+              aria-label="星图缩略导航"
+              onPointerDown={(e) => {
+                e.stopPropagation()
+                miniDragRef.current = true
+                try { (e.currentTarget as SVGSVGElement).setPointerCapture?.(e.pointerId) } catch (err) { swallow('views/StarMapView/StarMapCanvas:silent', err) }
+                recenterFromMini(e.clientX, e.clientY)
+              }}
+              onPointerMove={(e) => { if (miniDragRef.current) { e.stopPropagation(); recenterFromMini(e.clientX, e.clientY) } }}
+              onPointerUp={() => { miniDragRef.current = false }}
+              onPointerCancel={() => { miniDragRef.current = false }}
+            >
+              <defs>
+                <clipPath id="hb-mini-clip">
+                  <rect x={miniPad / 2} y={miniPad / 2} width={MINI_W - miniPad} height={MINI_H - miniPad} rx={7} />
+                </clipPath>
+              </defs>
+              <g clipPath="url(#hb-mini-clip)">
+                <rect x={0} y={0} width={MINI_W} height={MINI_H} className="hb-starmap-mini-bg" />
+                {themeHalos.map(h => (
+                  <circle
+                    key={`mini-${h.theme}`}
+                    cx={miniOx + h.cx * miniScale}
+                    cy={miniOy + h.cy * miniScale}
+                    r={Math.max(3, h.r * miniScale)}
+                    fill={h.color}
+                    opacity={hlTheme && h.theme !== hlTheme ? 0.08 : 0.24}
+                  />
+                ))}
+                {selectedNode && (
+                  <circle
+                    cx={miniOx + selectedNode.x * miniScale}
+                    cy={miniOy + selectedNode.y * miniScale}
+                    r={3.2}
+                    fill="#f6c453"
+                    stroke="rgba(10,14,25,0.9)"
+                    strokeWidth={1}
+                  />
+                )}
+                <rect
+                  className="hb-starmap-mini-view"
+                  x={miniOx + view[0] * miniScale}
+                  y={miniOy + view[1] * miniScale}
+                  width={Math.max(6, view[2] * miniScale)}
+                  height={Math.max(6, view[3] * miniScale)}
+                  rx={2}
+                />
+              </g>
+            </svg>
+            <span className="hb-starmap-minimap-label">星图雷达</span>
+          </div>
+        )}
+
         {/* 缩放控制（右下角悬浮）：移动端没有滚轮，桌面也免去双手离开图区；⛶ 一键适配整图 */}
         <div className="hb-starmap-zoomctl">
-          <button onClick={() => zoomAt(0.8)} title="放大" aria-label="放大"><UiIcon name="plus" size={13} /></button>
-          <button onClick={() => zoomAt(1.25)} title="缩小" aria-label="缩小"><UiIcon name="minus" size={13} /></button>
-          <button onClick={fitView} title="适配整图" aria-label="适配整图"><UiIcon name="maximize" size={13} /></button>
+          <span
+            className="hb-starmap-zoompct"
+            title={`当前缩放（相对整图适配视野 ${Math.round((fitWidthRef.current / Math.max(1, view[2])) * 100)}%）`}
+          >{Math.round((fitWidthRef.current / Math.max(1, view[2])) * 100)}%</span>
+          <button type="button" onClick={() => zoomBy(0.8)} title="放大（+）" aria-label="放大"><UiIcon name="plus" size={13} /></button>
+          <button type="button" onClick={() => zoomBy(1.25)} title="缩小（-）" aria-label="缩小"><UiIcon name="minus" size={13} /></button>
+          <button type="button" onClick={() => fitView(true)} title="适配整图（F）" aria-label="适配整图"><UiIcon name="maximize" size={13} /></button>
           <button
+            type="button"
             onClick={() => {
-              // 一键回到初始：解除手动固定 + 取消选中/聚焦 + 收起面板 + 适配整图
+              // 一键回到初始：解除手动固定 + 取消选中/聚焦 + 适配整图
               frozen.current.clear()
-              setSelected(null)
-              setThemeFocus(null)
-              setShowDetail(false)
-              setCtxMenu(null)
-              fitView()
+              clearLocal()
+              fitView(true)
             }}
             title="重置视图（取消固定 / 选中 / 聚焦）"
             aria-label="重置视图"
           ><UiIcon name="refresh-cw" size={13} /></button>
         </div>
 
+        {!panelOpen && !isMobile && layoutProgress >= 1 && localGraph.nodes.length > 0 && (
+          <div className="hb-starmap-keyhint" aria-hidden="true">
+            <span>拖拽平移</span>
+            <span>滚轮缩放</span>
+            <span>双击恒星开原文</span>
+            <span><kbd>/</kbd> 搜索</span>
+            <span><kbd>F</kbd> 适配</span>
+          </div>
+        )}
+
         {hover && (
-          <div className="hb-starmap-tip" style={{ left: Math.min(hover.x + 12, window.innerWidth - 190), top: hover.y + 12 }}>
+          <div className="hb-starmap-tip" style={{
+            left: Math.max(8, Math.min(hover.x + 14, window.innerWidth - 228)),
+            top: Math.max(8, hover.y + 18 > window.innerHeight - 176 ? hover.y - 182 : hover.y + 18),
+          }}>
             <div className="hb-starmap-tip-title">
               <span className="dot theme" style={{ background: hover.node.color }} /> {hover.node.label}
             </div>
@@ -1659,8 +1989,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                   className="hb-starmap-side-focus"
                   onClick={() => {
                     // 聚焦星系时清掉选中：两者同时为真会导致「图按主题过滤、面板还描述旧块」
-                    setThemeFocus(relatedData.node.theme || null)
-                    setSelected(null)
+                    focusTheme(relatedData.node.theme || '')
                   }}
                   aria-label="聚焦所属星系"
                   title={`聚焦星系：${relatedData.node.theme}`}
@@ -1697,7 +2026,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                 <div className="hb-starmap-side-group">
                   <div className="hb-starmap-side-group-title">该恒星的跃迁点（虫洞）</div>
                   {relatedData.connectedTags.map(tag => (
-                    <div key={tag.id} className="hb-starmap-side-tag" onClick={() => { setSelected(tag.id); setThemeFocus(null) }}>
+                    <div key={tag.id} className="hb-starmap-side-tag" onClick={() => focusNode(tag.id)}>
                       <span className="dot" style={{ background: tag.themesCovered && tag.themesCovered >= 2 ? '#8b7fd6' : (tag.isCommon ? '#5b6172' : tag.color) }} />
                       <span className="hb-starmap-side-tag-name">{tag.label}</span>
                       <span className="hb-starmap-side-tag-meta">
@@ -1762,7 +2091,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
             {ctxMenu.node.kind === 'block' && ctxMenu.node.theme && (
               <button
                 className="hb-starmap-ctx-item"
-                onClick={() => { setThemeFocus(ctxMenu.node.theme || null); setSelected(null); setCtxMenu(null) }}
+                onClick={() => { focusTheme(ctxMenu.node.theme || ''); setCtxMenu(null) }}
               ><UiIcon name="orbit" size={12} /> 聚焦所属星系（{ctxMenu.node.theme}）</button>
             )}
             <button
