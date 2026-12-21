@@ -476,6 +476,19 @@ export class AiSearchView extends ItemView {
 		});
 		// 片段模式：整串短语精确检索（找重复片段用）
 		this.phraseBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn", text: "片段" });
+		const luckyBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn vc-search-lucky", text: "✦ 随机" });
+		luckyBtn.title = "手气不错：从全库随机翻开一篇笔记";
+		luckyBtn.setAttribute("aria-label", "手气不错，随机翻开一篇笔记");
+		luckyBtn.addEventListener("click", () => {
+			const pool = this.app.vault.getMarkdownFiles();
+			if (pool.length === 0) {
+				new Notice("库里暂无可翻开的笔记");
+				return;
+			}
+			const pick = pool[Math.floor(Math.random() * pool.length)];
+			new Notice(`随机翻开：${pick.basename}`);
+			void this.app.workspace.getLeaf(false).openFile(pick);
+		});
 		this.phraseBtn.title =
 			"把整段输入当作一句话精确匹配（不切词），列出它在库里出现的每一个位置，点击可跳转";
 		this.phraseBtn.addEventListener("click", () => {
