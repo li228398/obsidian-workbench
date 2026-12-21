@@ -1580,9 +1580,9 @@ async function main() {
       if (!navEl) errors.push("P3-2 导航弹窗没画出来（.wb-nav-modal 不存在）");
       else {
         if (!navEl.querySelector(".wb-nav__search-input")) errors.push("导航弹窗缺搜索框");
-        // 批一反馈七：分类栏 = 全部视图 + 3 模块 + 逐个审查（2026-12-21）+ 3 落点（主区/左/右）+ 模态页面 + 收藏模态页面
+        // 批一反馈七：分类栏 = 全部视图 + 常用视图（2026-12-21）+ 3 模块 + 逐个审查（2026-12-21）+ 3 落点（主区/左/右）+ 模态页面 + 收藏模态页面
         const railItems = navEl.querySelectorAll(".wb-nav__rail-item").length;
-        if (railItems !== 10) errors.push(`导航弹窗分类栏应 10 项（含逐个审查/模态页面/收藏模态页面），实收 ${railItems}`);
+        if (railItems !== 11) errors.push(`导航弹窗分类栏应 11 项（含常用视图/逐个审查/模态页面/收藏模态页面），实收 ${railItems}`);
         const before = navEl.querySelectorAll(".wb-nav__row").length;
         if (before < 5) errors.push(`导航弹窗首屏行太少：${before}`);
         const input = navEl.querySelector(".wb-nav__search-input");

@@ -248,6 +248,13 @@ export class ViewNavModal extends Modal {
       count: total,
       active: this.active === "all",
     });
+    // 常用视图（2026-12-21 用户要的快速定位）：来源＝行尾 ☆ 收藏，从「全部视图」内部顶上独立成栏
+    this.railItem(rail, {
+      key: "pins",
+      label: "常用视图",
+      count: this.pins.length,
+      active: this.active === "pins",
+    });
     for (const m of NAV) {
       const on = this.deps.isModuleEnabled ? this.deps.isModuleEnabled(m.id) : true;
       this.railItem(rail, {
@@ -384,26 +391,30 @@ export class ViewNavModal extends Modal {
       return;
     }
 
-    // 图钉 / 最近只在「全部视图」档出现：选了具体模块就以模块为主，不掺杂。
-    if (this.active === "all") {
-      body.createDiv({ cls: "wb-nav__section-label", text: "常用视图" });
-      if (this.pins.length) {
+    // 常用视图（2026-12-21 用户要的快速定位）：独立成档，来源＝行尾 ☆ 收藏
+    if (this.active === "pins") {
+      if (!this.pins.length) {
+        body.createDiv({
+          cls: "wb-nav__empty",
+          text: "还没有收藏的视图——到任意视图行尾点 ☆ 收藏，它会常驻这里。",
+        });
+      } else {
+        body.createDiv({ cls: "wb-nav__section-label", text: `常用视图 · ${this.pins.length}` });
         for (const id of this.pins) {
           const hit = navHitOf(id);
           if (hit) this.renderRow(body, hit);
         }
-      } else {
-        body.createDiv({
-          cls: "wb-nav__empty",
-          text: "还没有收藏的视图——点行尾 ☆ 收藏，它会常驻这里。",
-        });
       }
-      if (this.recent.length) {
-        body.createDiv({ cls: "wb-nav__section-label", text: "最近打开" });
-        for (const id of this.recent) {
-          const hit = navHitOf(id);
-          if (hit) this.renderRow(body, hit);
-        }
+      this.markCursor();
+      return;
+    }
+
+    // 「最近打开」仍留在「全部视图」档：选了具体模块就以模块为主，不掺杂。
+    if (this.active === "all" && this.recent.length) {
+      body.createDiv({ cls: "wb-nav__section-label", text: "最近打开" });
+      for (const id of this.recent) {
+        const hit = navHitOf(id);
+        if (hit) this.renderRow(body, hit);
       }
     }
 
