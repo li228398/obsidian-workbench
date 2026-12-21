@@ -25,6 +25,30 @@ interface Props {
 const VW = 1000
 const VH = 720
 
+/** M-03：布局结果 LRU 缓存（内容指纹 + 力参数），重开星图直接命中，免去重复迭代 */
+const LAYOUT_CACHE_LIMIT = 6
+const layoutCache = new Map<string, StarGraph>()
+function cloneLayoutGraph(g: StarGraph): StarGraph {
+  return {
+    ...g,
+    nodes: g.nodes.map(n => ({ ...n })),
+    edges: g.edges.map(e => ({ ...e })),
+    themeCenters: new Map(g.themeCenters),
+    themeRadii: new Map(g.themeRadii),
+    tagTargets: g.tagTargets ? new Map(g.tagTargets) : undefined,
+    themeSizes: g.themeSizes ? { ...g.themeSizes } : undefined,
+    metaTags: g.metaTags?.map(x => ({ ...x })),
+    foldedTags: g.foldedTags?.map(x => ({ ...x })),
+  }
+}
+function rememberLayout(key: string, g: StarGraph): void {
+  layoutCache.set(key, cloneLayoutGraph(g))
+  if (layoutCache.size > LAYOUT_CACHE_LIMIT) {
+    const oldest = layoutCache.keys().next().value
+    if (oldest) layoutCache.delete(oldest)
+  }
+}
+
 /**
  * 连线配色：按所连「跃迁点等级」分色，而不是按同域 / 跨域。
  * 理由：本类库里跨星域标签占九成（333 块只有 10 个一级标签，9 个横跨 ≥3 星域），
@@ -88,6 +112,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   // 视图状态（控制面板）
   const [showLabels, setShowLabels] = useState(true)
   const [showArrows, setShowArrows] = useState(false)
+  const [showMetaTags, setShowMetaTags] = useState(false)
   const [physics, setPhysics] = useState(false)
   const [params, setParams] = useState<ForceParams>(DEFAULT_FORCE)
   const resetParams = () => setParams(DEFAULT_FORCE)
@@ -250,7 +275,16 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   } as unknown as StarGraph))
   const [layoutProgress, setLayoutProgress] = useState(0)
   useEffect(() => {
-    const g = buildStarGraph(timedBlocksRef.current, DEFAULT_STAR_FILTER, (plugin as any)?.settings?.themes)
+    const themes = (plugin as any)?.settings?.themes
+    const cacheKey = `${blocksKey}#meta=${showMetaTags ? 1 : 0}#${JSON.stringify(params)}`
+    const cached = layoutCache.get(cacheKey)
+    if (cached) {
+      setLayoutProgress(1)
+      setGraph(cloneLayoutGraph(cached))
+      return
+    }
+    const filter = { ...DEFAULT_STAR_FILTER, maxCoverage: showMetaTags ? 1.01 : DEFAULT_STAR_FILTER.maxCoverage }
+    const g = buildStarGraph(timedBlocksRef.current, filter, themes)
     const it = forceLayoutSteps(g, { width: VW, height: VH, params })
     setLayoutProgress(0)
     let raf = 0
@@ -260,12 +294,12 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
       while (performance.now() - t0 < 12) {
         const r = it.next()
         if (r.done) {
+          rememberLayout(cacheKey, g)
           setGraph(g)
           setLayoutProgress(1)
           return
         }
         const pct = Math.round((r.value ?? 0) * 100)
-        // 每 2% 更新一次，避免 setState 本身成为负担
         if (pct !== lastPct && pct % 2 === 0) {
           lastPct = pct
           setLayoutProgress(r.value ?? 0)
@@ -276,7 +310,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
     // fuseForce 影响主题中心位置（结构性），必须重布局；其余力参数靠物理动画实时调参，不重算 graph。
-  }, [blocksKey, params.fuseForce]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [blocksKey, params.fuseForce, showMetaTags]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 布局真实尺寸（大坐标系）：随数据规模自适应，视图变换/物理动画/拖拽边界统一用它。
   const LW = graph.layoutWidth ?? VW
@@ -402,7 +436,8 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
       const covered = n.themesCovered ?? 1
       out.push({
         id: n.id, label: n.label, themesCovered: covered, degree: n.degree,
-        isBridge: covered >= 2, isCommon: !!n.isCommon,
+        isBridge: n.tagClass === 'bridge' || (covered >= 2 && (n.dominantShare ?? 0) < 0.8),
+        isCommon: !!n.isCommon,
       })
     }
     out.sort((a, b) =>
@@ -715,18 +750,27 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
    * 二分图里绝大多数是「弱标签」的细线，砍掉后视觉几乎无损，但能避免一开就掉帧。
    */
   const MAX_RENDER_EDGES = 1200
+  // M-01：跨域桥接长弦默认折叠，只在选中/悬停桥接跃迁点时淡入，避免满屏长线淹没本地星座
+  const focusBridgeId = (() => {
+    const id = selected && selected.startsWith('TAG:') ? selected : (hover?.node.id && hover.node.id.startsWith('TAG:') ? hover.node.id : null)
+    if (!id) return null
+    const nd = graph.nodes.find(n => n.id === id)
+    return nd && nd.kind === 'tag' && (nd.tagClass === 'bridge' || ((nd.themesCovered ?? 1) >= 2 && (nd.dominantShare ?? 0) < 0.8)) ? id : null
+  })()
+  const visibleEdges = useMemo(() => {
+    if (!focusBridgeId) return localGraph.edges.filter(e => e.kind !== 'bridge')
+    return localGraph.edges
+  }, [localGraph, focusBridgeId])
   const renderEdges = useMemo(() => {
-    if (localGraph.edges.length <= MAX_RENDER_EDGES) return localGraph.edges
-    // 【旧坑】所有边 weight 恒为 1，按 weight 排序等于没排 → slice 会随机砍掉整片弱星的连线，
-    // 看起来就像「有些块压根不连线」。改为先保高等级跃迁点的边，被砍的只会是小型标签的细线。
-    return [...localGraph.edges]
+    if (visibleEdges.length <= MAX_RENDER_EDGES) return visibleEdges
+    return [...visibleEdges]
       .sort((a, b) => {
         const ta = tagTierMap.get(a.target) ?? 0
         const tb = tagTierMap.get(b.target) ?? 0
         return tb - ta || b.weight - a.weight
       })
       .slice(0, MAX_RENDER_EDGES)
-  }, [localGraph, tagTierMap])
+  }, [visibleEdges, tagTierMap])
 
   // 坐标换算：客户端 → 视图坐标（viewRef 在状态区统一维护，缩放中途不落后一帧）
   const toView = (clientX: number, clientY: number): [number, number] => {
@@ -1178,8 +1222,8 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
           <span className="hb-starmap-title">星图</span>
           <span className="hb-starmap-meta">
             {localGraph.nodes.filter(n => n.kind === 'block').length} 恒星 ·{' '}
-            {localGraph.nodes.filter(n => n.kind === 'tag').length} 跃迁点 · {localGraph.edges.length} 星轨
-            {renderEdges.length < localGraph.edges.length ? `（绘 ${renderEdges.length}）` : ''}
+            {localGraph.nodes.filter(n => n.kind === 'tag').length} 跃迁点 · {renderEdges.length} 星轨
+            {renderEdges.length < localGraph.edges.length ? `（折叠 ${localGraph.edges.length - renderEdges.length} 条跨域长弦）` : ''}
             {selected ? ` · 局部图(${neighborSet?.size ?? 0} 邻居)` : themeFocus ? ` · 星系「${themeFocus}」` : ''}
           </span>
         </div>
@@ -1467,6 +1511,13 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     <input type="checkbox" checked={showArrows} onChange={e => setShowArrows(e.target.checked)} />
                     <span>星轨箭头</span>
                   </label>
+                  {(graph.metaTags?.length ?? 0) > 0 && (
+                    <label className="hb-starmap-row hb-starmap-switch">
+                      <input type="checkbox" checked={showMetaTags} onChange={e => setShowMetaTags(e.target.checked)} />
+                      <span>展开通用元标签</span>
+                      <span className="hb-starmap-switch-state">{graph.metaTags?.length ?? 0} 个默认折叠</span>
+                    </label>
+                  )}
                   <label className="hb-starmap-row col">
                     <span>跃迁点大小 <b>{tagScale.toFixed(1)}×</b></span>
                     <input
@@ -1485,6 +1536,8 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     <span><i className="dot" style={{ background: '#a78bfa', boxShadow: '0 0 0 1px rgba(167,139,250,.7)' }} /> 中型跃迁点 · 紫菱单环</span>
                     <span><i className="dot" style={{ background: '#fb923c', boxShadow: '0 0 0 2px rgba(251,146,60,.5)' }} /> 大型跃迁点 · 橙金菱双环</span>
                     <span><i className="dot" style={{ background: 'rgba(232,155,95,0.75)' }} /> 星轨：按所连跃迁点等级上色</span>
+                    <span><i className="dot hb-starmap-dot-bridge" /> 跨域桥接长弦默认折叠，悬停/点击跃迁桥时淡入</span>
+                    <span><i className="dot hb-starmap-dot-gate" /> 跨域跃迁桥：连接多个星域，是星域之间的星门</span>
                     <span><i className="dot" style={{ background: 'radial-gradient(circle, rgba(224,90,79,0.5), rgba(224,90,79,0) 70%)' }} /> 星域光晕与轨道</span>
                     <span><i className="dot" style={{ background: 'transparent', border: '1px dashed rgba(180,180,210,0.6)' }} /> 星域边界</span>
                   </div>
@@ -1492,6 +1545,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     <summary>读图规则</summary>
                     <div className="hb-starmap-legend-notes">
                       <span>名称按缩放分级：全览只显示枢纽，放大逐级放开；淡显 = 非选中态，悬停即清晰。</span>
+                      <span>标签三层：本地星座（80% 以上用量集中单主题）常显；跨域桥接默认只留星门节点不画长弦；通用元标签默认折叠，可在「显示」里展开。</span>
                       <span>跃迁点等级按连接块数在图内排名（前 15% / 15–45% / 其余），与是否跨星域无关。</span>
                       <span>星轨亮度随缩放变化：全览更淡，放大后逐级变亮。恒星名称后跟内容字数。</span>
                       <span>星等：健康分越高，恒星越不透明（40 分以下同为最低 30%）；悬停可看具体分数。</span>

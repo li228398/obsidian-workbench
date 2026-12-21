@@ -58,11 +58,8 @@ import {
 	type SearchFeedback,
 	type SearchFeedbackVerdict,
 } from "../core/search-feedback";
-import {
-	clearSearchCache,
-	loadSearchCache,
-	saveSearchCache,
-} from "../core/search-cache-store";
+import { clearSearchCacheV2 } from "../../../../../core/search/searchCacheStoreV2";
+import { sharedSearchIndex } from "../../../../../core/search/searchIndexService";
 import {
 	buildDocMeta,
 	collectPropKeys,
@@ -133,7 +130,7 @@ function presetList(): Preset[] {
 	];
 }
 
-const MAX_DOCS = 2000;
+// 不再设 MAX_DOCS 截断：全量文档进入检索与缓存（大库靠并发读盘 + 共享缓存保证速度）
 const MAX_MATCHES = 5000;
 const PAGE_SIZE = 100;
 /** 读取并发（读盘是主要瓶颈，适度提高并发）。 */
@@ -788,8 +785,8 @@ export class AiSearchView extends ItemView {
 		// 搜索视图关掉 → 「回到搜索」胶囊必须一起消失（否则点了没反应）
 		hideSearchReturn();
 		this.containerEl.removeEventListener("keydown", this.keyHandler);
-		// 关闭时顺手落盘（下次打开直接命中缓存）
-		void this.persist();
+		// 关闭时只 flush 脏数据（由共享写入器 800ms 防抖；不无条件整库重写）
+		void this.persist(true);
 		this.contentEl.empty();
 	}
 
@@ -1825,7 +1822,8 @@ export class AiSearchView extends ItemView {
 		mk("重建搜索缓存", "清空并重新生成本地搜索缓存（首次会慢，之后搜索很快）", () => {
 			void (async () => {
 				new Notice("正在重建搜索缓存…");
-				await clearSearchCache(this.app.vault.adapter);
+				await clearSearchCacheV2(this.app.vault.adapter);
+				sharedSearchIndex.reset();
 				sharedCache.clear();
 				this.cacheLoaded = false;
 				await this.warmUp();
@@ -2320,7 +2318,7 @@ export class AiSearchView extends ItemView {
 			const favPaths = new Set(this.plugin.settings.favoriteNotes.map((f) => f.path));
 			pool = pool.filter((f) => favPaths.has(f.path));
 		}
-		const files = pool.slice(0, MAX_DOCS);
+		const files = pool;
 		const scopeNote =
 			(this.chips.length || this.favOnly) && allFiles.length !== files.length
 				? `${files.length}（筛选自 ${allFiles.length}）`
@@ -2356,6 +2354,7 @@ export class AiSearchView extends ItemView {
 						try {
 							const text = await this.app.vault.cachedRead(f);
 							sharedCache.set(f.path, f.stat.mtime, text);
+							sharedSearchIndex.put(this.app.vault.adapter, f.path, f.stat.mtime, text);
 							return text;
 						} catch {
 							return null;
@@ -4313,7 +4312,8 @@ export class AiSearchView extends ItemView {
 		if (this.cacheLoaded) return;
 		this.cacheLoaded = true;
 		const t0 = Date.now();
-		const saved = await loadSearchCache(this.app.vault.adapter);
+		const snap = await sharedSearchIndex.load(this.app.vault.adapter);
+		const saved = snap.records;
 		const live = new Map(this.app.vault.getMarkdownFiles().map((f) => [f.path, f]));
 
 		let hit = 0;
@@ -4349,7 +4349,7 @@ export class AiSearchView extends ItemView {
 			this.app.vault.getMarkdownFiles(),
 			undefined,
 			this.plugin.settings.ignoreFolders,
-		).slice(0, MAX_DOCS);
+		);
 		let filled = 0;
 		for (let i = 0; i < files.length; i += READ_CONCURRENCY) {
 			const slice = files
@@ -4369,20 +4369,22 @@ export class AiSearchView extends ItemView {
 				const t = texts[k];
 				if (t === null || t.length > MAX_FILE_CHARS) continue;
 				sharedCache.set(slice[k].path, slice[k].stat.mtime, t);
+				sharedSearchIndex.put(this.app.vault.adapter, slice[k].path, slice[k].stat.mtime, t);
 				filled++;
 			}
 		}
 		return filled;
 	}
 
-	/** 落盘（顺序读一个大文件，远快于逐个读上千个小文件）。 */
-	private async persist(): Promise<void> {
-		const rec: Record<string, [number, string]> = {};
-		for (const e of sharedCache.entries()) rec[e.path] = [e.mtime, e.content];
-		const ok = await saveSearchCache(this.app.vault.adapter, rec);
-		if (!ok && !this.query) {
-			this.statusEl.textContent = "缓存写入失败（不影响搜索，只是下次会重新读取）";
+	/** 落盘：共享写入器 800ms 防抖；flush=true 时等待写完（onClose / unload 用）。 */
+	private async persist(flush = false): Promise<void> {
+		if (sharedCache.size) {
+			const entries: { path: string; mtime: number; content: string }[] = [];
+			for (const e of sharedCache.entries()) entries.push({ path: e.path, mtime: e.mtime, content: e.content });
+			sharedSearchIndex.seed(this.app.vault.adapter, entries);
 		}
+		if (flush) await sharedSearchIndex.flush();
+		// 写失败状态由共享写入器记录；不阻塞搜索
 	}
 }
 

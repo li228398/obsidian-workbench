@@ -1218,3 +1218,21 @@ color: var(--p02-hb-color-honey-light);
   .hb-starmap .hb-starmap-keyhint,
   .hb-starmap .hb-starmap-zoompct { display: none; }
 }
+
+/* M-01：图例里的桥接长弦 / 跃迁星门圆点（语义令牌，无内联色值） */
+.hb-starmap-dot-bridge {
+  background: transparent;
+  border: 1px dashed var(--wb-accent, #8b7fd6);
+}
+.hb-starmap-dot-gate {
+  background: var(--wb-accent, #8b7fd6);
+  transform: rotate(45deg);
+}
+.hb-starmap-switch {
+  cursor: pointer;
+}
+.hb-starmap-switch-state {
+  margin-left: auto;
+  color: var(--wb-text-muted, var(--text-muted));
+  font-size: var(--font-ui-smaller, 11px);
+}

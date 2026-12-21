@@ -764,18 +764,22 @@ export function countTokenHits(text: string, tokens: string[]): number {
 
 /* ---- 采纳计数（隐式反馈）：独立 localStorage，避免污染 dynamic-data 模式 ---- */
 const ADOPT_KEY = 'highlight-blocks-lighthouse-adoption'
+// S-02：内存镜像（首次读一次 localStorage；不再每次查询 parse）
+let adoptionMirror: Record<string, number> | null = null
 
 function loadAdoption(): Record<string, number> {
+  if (adoptionMirror) return adoptionMirror
   try {
     const raw = localStorage.getItem(ADOPT_KEY)
     const v = raw ? JSON.parse(raw) : {}
-    return v && typeof v === 'object' ? v : {}
+    adoptionMirror = v && typeof v === 'object' ? (v as Record<string, number>) : {}
   } catch {
-    return {}
+    adoptionMirror = {}
   }
+  return adoptionMirror
 }
 
-/** 一次采纳（待解问题关联成功时调用）：该块计数 +1。 */
+/** 一次采纳（待解问题关联成功时调用）：该块计数 +1（写镜像 + 变更落盘）。 */
 export function bumpAdoption(blockId: string): void {
   if (!blockId) return
   const map = loadAdoption()
@@ -789,7 +793,7 @@ export function bumpAdoption(blockId: string): void {
 }
 
 export function getAdoptionMap(): Record<string, number> {
-  return loadAdoption()
+  return { ...loadAdoption() }
 }
 
 export interface SearchOpts {

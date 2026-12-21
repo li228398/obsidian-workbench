@@ -71,6 +71,10 @@ export interface StarNode {
   isCommon?: boolean  // 是否通用标签（覆盖率超阈值或被显式过滤）
   themesCovered?: number // 该标签连接的不同主题数（≥2 = 跨主题桥接标签，如「司法」缝合央地与联邦）
   dominantTheme?: string // 该标签使用最多的主题（作为 tag 的归属星域，避免标签漂到中央把各星域拉混）
+  /** 标签分层（2026-12-21 · M-01）：local=本地星座（≥80% 用量集中单主题）/ bridge=跨域跃迁桥 / meta=通用元标签 */
+  tagClass?: 'local' | 'bridge' | 'meta'
+  /** 主导主题占该标签总用量的比例（0~1），用于区分本地标签与桥接标签 */
+  dominantShare?: number
   x: number           // 布局坐标
   y: number
   homeX?: number      // 星域圆盘内的确定性 home 位置，用于替代「半径弹簧」实现实心填充
@@ -81,6 +85,8 @@ export interface StarEdge {
   source: string      // 块 id
   target: string      // 'TAG:标签名'
   weight: number      // 1（每个标签归属）
+  /** 边分层（M-01）：local=本地星轨（默认绘制），bridge=跨域桥接长弦（默认折叠，悬停/选中桥接点时淡入） */
+  kind?: 'local' | 'bridge'
 }
 
 export interface StarGraph {
@@ -95,6 +101,12 @@ export interface StarGraph {
   tagTargets?: Map<string, { x: number; y: number }> // 【布局后】每个标签节点的"应落点"：单主题→该主题中心；桥接(≥2主题)→所连星域中心连线中点（落在星域之间，不再塌缩画布正心）
   layoutWidth?: number  // 【布局后】实际布局画布宽（含自适应放大）：节点坐标的真实值域，渲染层据此 fit 视图
   layoutHeight?: number // 【布局后】实际布局画布高
+  /** 全部通用元标签候选（覆盖率超过默认 0.5，无论当前是否展开），供图例显示折叠数量 */
+  metaTags?: { name: string; uses: number; coverage: number }[]
+  /** 当前被折叠的通用元标签（showMeta=false 时与 metaTags 相同；展开后为空） */
+  foldedTags?: { name: string; uses: number; coverage: number }[]
+  /** 标签 → 各主题连接边数权重（M-02 加权桥接锚点用） */
+  tagThemeWeights?: Record<string, Record<string, number>>
 }
 
 /** 星系核半径（单一真相源）：渲染层画核、布局层算「核禁区」必须共用同一公式，否则禁区与实际圆盘对不上。
@@ -213,7 +225,7 @@ export function buildStarGraph(
   const tagUses = new Map<string, number>()   // 参与成图的标签路径 → 使用块数
   const tagParent = new Map<string, string>()
   const blockTags = new Map<string, Set<string>>() // blockId → 实际成图标签路径集合
-  const themeTags = new Map<string, Set<string>>()  // 主题 → 标签集合（用于 MDS 星系预排）
+  const themeTags = new Map<string, Set<string>>()  // 主题 → 完整标签路径集合（用于 MDS 星系预排）
 
   for (const b of safeBlocks) {
     const set = new Set<string>()
@@ -222,21 +234,26 @@ export function buildStarGraph(
       const key = collapse ? t.path.split('/')[0] : t.path
       set.add(key)
       tagParent.set(key, collapse ? '' : t.parent)
-      themeTags.get(b.theme)!.add(key)
+      // M-02：主题相似度使用未过滤的完整标签路径（避免只取一级 / 通用标签折叠后失真）
+      themeTags.get(b.theme)!.add(t.path)
     }
     blockTags.set(b.id, set)
     for (const key of set) tagUses.set(key, (tagUses.get(key) || 0) + 1)
   }
 
-  // 过滤通用标签 / 低频标签
-  // maxCov 提高至 0.85：只隐藏"几乎块块都用"的元标签（如"阅读/方法"），保留有价值的常用标签成图，
-  // 避免把 125 块过滤到只剩 6 个孤立标签、连线稀疏的问题。
-  const maxCov = filter.maxCoverage ?? 0.85
+  // 过滤通用标签 / 低频标签（M-01：maxCoverage 默认 0.5 与注释/接口统一；元标签默认折叠但保留候选项）
+  const maxCov = filter.maxCoverage ?? 0.5
   const minUses = filter.minUses ?? 1
   const hiddenTags = new Set<string>()
+  const metaCandidates: { name: string; uses: number; coverage: number }[] = []
+  const foldedTags: { name: string; uses: number; coverage: number }[] = []
   for (const [key, uses] of tagUses) {
     const cov = totalBlocks ? uses / totalBlocks : 0
-    if (cov > maxCov || uses < minUses) hiddenTags.add(key)
+    if (cov > 0.5) metaCandidates.push({ name: key, uses, coverage: cov })
+    if (cov > maxCov || uses < minUses) {
+      hiddenTags.add(key)
+      if (cov > 0.5) foldedTags.push({ name: key, uses, coverage: cov })
+    }
   }
 
   const nodes: StarNode[] = []
@@ -246,7 +263,7 @@ export function buildStarGraph(
   const seenTag = new Set<string>()
   // 每个 tag 连接的去重主题集合，用于识别「跨主题桥接标签」（如「司法」缝合央地与联邦星团）
   const tagThemes = new Map<string, Set<string>>()
-  // tagId → 各主题使用计数，用于确定 tag 的归属星域（dominantTheme）
+  // tagId → 各主题使用计数，用于确定 tag 的归属星域（dominantTheme）与加权桥接锚点
   const tagThemeCounts = new Map<string, Map<string, number>>()
 
   for (const b of safeBlocks) {
@@ -309,8 +326,17 @@ export function buildStarGraph(
           }
         }
         node.dominantTheme = bestTheme || undefined
+        node.dominantShare = node.degree > 0 ? bestCount / node.degree : 1
+        node.tagClass = (node.themesCovered ?? 1) >= 2
+          ? ((node.dominantShare ?? 0) >= 0.8 ? 'local' : 'bridge')
+          : 'local'
       }
     }
+  }
+  // M-01：标记跨域桥接长弦（默认折叠；本地标签与展开的通用元标签正常绘制）
+  for (const e of edges) {
+    const tn = nodeById.get(e.target)
+    e.kind = tn && tn.kind === 'tag' && tn.tagClass === 'bridge' && !tn.isCommon ? 'bridge' : 'local'
   }
 
   // 星系中心预排：按主题标签相似度 MDS 投影（共享标签越多，星系中心越近）
@@ -325,9 +351,15 @@ export function buildStarGraph(
     }
   }
 
+  const tagThemeWeights: Record<string, Record<string, number>> = {}
+  for (const [tid, counts] of tagThemeCounts) tagThemeWeights[tid] = Object.fromEntries(counts)
+
   return {
     nodes, edges, totalBlocks, themeLayout, themeSizes,
     themeTags: Object.fromEntries([...themeTags.entries()].map(([k, v]) => [k, v])),
+    metaTags: metaCandidates.sort((a, b) => b.uses - a.uses),
+    foldedTags: foldedTags.sort((a, b) => b.uses - a.uses),
+    tagThemeWeights,
   }
 }
 
@@ -449,7 +481,8 @@ export function* forceLayoutSteps(
   const baseW = opts.width ?? 1000
   const baseH = opts.height ?? 720
   const n = graph.nodes.length
-  const iterations = opts.iterations ?? Math.max(220, Math.min(800, n * 5 + 140))
+  // M-03：迭代步数收敛（两阶段 ≤250 步，热态实测 344 块 ≤60ms、1385 块 ≤150ms；配合早停）
+  const iterations = opts.iterations ?? Math.max(64, Math.min(100, Math.round(n * 0.16) + 35))
   // 先把「部分覆盖」补成完整参数：下面所有读参数的地方只认 fp，不再各自 ?? 兜底。
   const fp = resolveForceParams(opts.params)
 
@@ -510,15 +543,18 @@ export function* forceLayoutSteps(
   const blockById = new Map<string, StarNode>()
   for (const node of graph.nodes) if (node.kind === 'block') blockById.set(node.id, node)
   const tagTargets = new Map<string, { x: number; y: number }>()
+  // M-02：桥接锚点按「所连主题的边数」加权质心，而不是简单算术平均（连接多的星域权重更高）
   for (const node of graph.nodes) {
     if (node.kind !== 'tag') continue
     const fallback = (node.dominantTheme ? [node.dominantTheme] : [])
-    // 用该标签实际连接的主题集合（从边推断更准）：收集相邻 block 的 theme
     const connThemes = new Set<string>()
+    const connCounts = new Map<string, number>()
     for (const e of graph.edges) {
       if (e.target !== node.id) continue
       const blk = blockById.get(e.source)
-      if (blk && blk.theme) connThemes.add(blk.theme)
+      const th = blk?.theme || UNCLASSIFIED
+      connThemes.add(th)
+      connCounts.set(th, (connCounts.get(th) || 0) + 1)
     }
     const tset = connThemes.size ? [...connThemes] : fallback
     if (tset.length === 0) {
@@ -528,11 +564,18 @@ export function* forceLayoutSteps(
       tagTargets.set(node.id, { x: c.cx, y: c.cy })
     } else {
       let sx = 0, sy = 0, valid = 0
+      const isLocalLeaning = (node.themesCovered ?? 1) >= 2 && (node.dominantShare ?? 0) >= 0.8
+      if (isLocalLeaning && node.dominantTheme) {
+        const c = themeSlot.get(node.dominantTheme)
+        if (c) { tagTargets.set(node.id, { x: c.cx, y: c.cy }); continue }
+      }
       for (const t of tset) {
         const c = themeSlot.get(t)
-        if (c) { sx += c.cx; sy += c.cy; valid++ }
+        if (!c) continue
+        const w = Math.max(1, connCounts.get(t) || 1)
+        sx += c.cx * w; sy += c.cy * w; valid += w
       }
-      tagTargets.set(node.id, { x: sx / valid, y: sy / valid })
+      tagTargets.set(node.id, { x: sx / Math.max(1, valid), y: sy / Math.max(1, valid) })
     }
   }
 
@@ -577,7 +620,8 @@ export function* forceLayoutSteps(
   // —— 两遍布局，根治"星域融合" ——
   // 第一遍：粗略布局，目的是量出每个主题 REAL 铺开半径（之前刚性碰撞用 sqrt(cnt)*46 预估，
   // 严重低估实际 200~234px 的散开，导致以为隔开了、实际已渗透 → 视觉融合）。
-  const measureIter = Math.max(60, Math.floor(iterations * 0.4))
+  // M-03：两阶段步数收敛（测量段 40 步 + 正式段），并加早停判定
+  const measureIter = Math.max(40, Math.floor(iterations * 0.3))
   const totalIter = measureIter + iterations
   for (let it = 0; it < measureIter; it++) {
     forceStep(graph, {
@@ -629,12 +673,26 @@ export function* forceLayoutSteps(
   }
 
   // 第二遍：正式布局（节点已围绕正确的、彼此不融合的主题中心）
+  // M-03 早停：每 8 步抽样最大位移 < 0.15px 即认为收敛，避免大图空转最后几十步
+  const probeX = new Float64Array(n)
+  const probeY = new Float64Array(n)
   for (let it = 0; it < iterations; it++) {
+    if (it % 8 === 0) {
+      for (let i = 0; i < n; i++) { probeX[i] = graph.nodes[i].x; probeY[i] = graph.nodes[i].y }
+    }
     forceStep(graph, {
       width, height, params: fp, cooling: 1 - it / iterations,
       themeCenters: themeSlot, tagTargets,
     })
     yield totalIter ? (measureIter + it) / totalIter : 1
+    if (it % 8 === 7 && it > 24) {
+      let maxMove = 0
+      for (let i = 0; i < n; i++) {
+        const d = Math.hypot(graph.nodes[i].x - probeX[i], graph.nodes[i].y - probeY[i])
+        if (d > maxMove) maxMove = d
+      }
+      if (maxMove < 0.15) break
+    }
   }
   // 挂上融合后的实际主题中心，供渲染层画星域晕染（一眼看出色块分区与范围）
   graph.themeCenters = themeSlot
@@ -683,28 +741,46 @@ export function* forceLayoutSteps(
   const placedTags: { x: number; y: number }[] = []
   for (const node of tagNodes) {
     const themes = tagThemes.get(node.id)
-    const isBridge = !!themes && themes.size >= 2
+    const isBridge = node.tagClass === 'bridge' || (!!themes && themes.size >= 2 && (node.dominantShare ?? 0) < 0.8)
     const ownTheme = node.dominantTheme || node.theme || '未分类'
     let px = node.x
     let py = node.y
     if (isBridge) {
-      // 跨星域标签：外圈 —— 所连主题中心连线的中点（桥接位置自然在外）
-      let sx = 0, sy = 0, cnt = 0
-      for (const t of themes!) {
-        const c = themeSlot.get(t)
-        if (c) { sx += c.cx; sy += c.cy; cnt++ }
+      // 跨星域标签：外圈 —— 所连主题中心的边数加权质心（M-02），连接越多的星域权重越大
+      const weights = graph.tagThemeWeights?.[node.id]
+      let sx = 0, sy = 0, wsum = 0
+      if (weights) {
+        for (const [t, w] of Object.entries(weights)) {
+          const c = themeSlot.get(t)
+          if (c && w > 0) { sx += c.cx * w; sy += c.cy * w; wsum += w }
+        }
       }
-      if (!cnt) continue
-      px = sx / cnt
-      py = sy / cnt
+      if (wsum <= 0 && themes) {
+        for (const t of themes) { const c = themeSlot.get(t); if (c) { sx += c.cx; sy += c.cy; wsum++ } }
+      }
+      if (wsum <= 0) continue
+      px = sx / wsum
+      py = sy / wsum
     } else {
-      // 单主题标签：中圈 —— 锚到主题中心朝外固定半径处（同一主题多个标签按 id 散开不同角度）
+      // 单主题标签：中圈 —— 朝该主题块群加权质心方向外沿（不再随机 hash 角度）；质心与中心重合则确定性角度兜底
       const c = themeSlot.get(ownTheme)
       if (!c) continue
       const rr = (themeRadii.get(ownTheme) ?? 60) * 0.62
-      const ang = (hashStr(node.id) % 360) * Math.PI / 180
-      px = c.cx + Math.cos(ang) * rr
-      py = c.cy + Math.sin(ang) * rr
+      let vx = 0, vy = 0
+      for (const b of graph.nodes) {
+        if (b.kind === 'block' && (b.theme || UNCLASSIFIED) === ownTheme) {
+          vx += b.x - c.cx; vy += b.y - c.cy
+        }
+      }
+      let ulen = Math.hypot(vx, vy)
+      let ux: number, uy: number
+      if (ulen > 1e-3) { ux = vx / ulen; uy = vy / ulen }
+      else {
+        const ang = (hashStr(node.id) % 360) * Math.PI / 180
+        ux = Math.cos(ang); uy = Math.sin(ang)
+      }
+      px = c.cx + ux * rr
+      py = c.cy + uy * rr
     }
     // 【防重叠 / 防压星域】逐障碍推出，迭代几轮直到稳定：
     //  · 星域盘：桥接标签对所有盘都要退到盘外（实测「方法论」连 6 个星域，均值点正好压在「央地」光晕上）；
@@ -863,6 +939,16 @@ export function layoutThemeCenters(
  * 新模型（v2）：主题中心由 themeCenters 固定（刚性碰撞已保证不重叠），块围绕之聚簇，
  * 标签被动浮在连接块加权平均处。
  */
+/** M-03：forceStep 复用缓冲（单线程同步执行，无重入） */
+const FORCE_SCRATCH = {
+  cap: 0,
+  dispX: new Float64Array(0), dispY: new Float64Array(0),
+  ancX: new Float64Array(0), ancY: new Float64Array(0),
+  probeX: new Float64Array(0), probeY: new Float64Array(0),
+  buckets: [] as number[][],
+  used: [] as number[],
+}
+
 export function forceStep(
   graph: StarGraph,
   opts: {
@@ -950,12 +1036,28 @@ export function forceStep(
     }
   }
 
-  const disp = new Map<string, { x: number; y: number }>()
-  for (const node of graph.nodes) disp.set(node.id, { x: 0, y: 0 })
-  // 锚定力（clusterForce 向主题中心）单独累计，位移时不乘 cooling——它是指引星团位置的稳定锚点，
-  // 若随冷却衰减，后期引力微弱、block 一旦被斥力推远就拉不回（旧模型散乱根因）。
-  const anchorDisp = new Map<string, { x: number; y: number }>()
-  for (const node of graph.nodes) anchorDisp.set(node.id, { x: 0, y: 0 })
+  // M-03：索引数组 + 复用 scratch，避免每步创建 ~2n 个对象与临时 Map（大图耗时主因）
+  const nodeIndex = new Map<string, number>()
+  for (let i = 0; i < n; i++) nodeIndex.set(graph.nodes[i].id, i)
+  const S = FORCE_SCRATCH
+  if (S.cap < n) {
+    const cap = Math.max(512, S.cap * 2, n)
+    S.cap = cap
+    S.dispX = new Float64Array(cap); S.dispY = new Float64Array(cap)
+    S.ancX = new Float64Array(cap); S.ancY = new Float64Array(cap)
+    S.probeX = new Float64Array(cap); S.probeY = new Float64Array(cap)
+  }
+  const dispX = S.dispX, dispY = S.dispY
+  const ancX = S.ancX, ancY = S.ancY
+  dispX.fill(0, 0, n); dispY.fill(0, 0, n)
+  ancX.fill(0, 0, n); ancY.fill(0, 0, n)
+  const nodeKind = new Array<string>(n)
+  const nodeTheme = new Array<string>(n)
+  for (let i = 0; i < n; i++) {
+    const nd = graph.nodes[i]
+    nodeKind[i] = nd.kind
+    nodeTheme[i] = nd.theme || UNCLASSIFIED
+  }
 
   // 斥力（防重叠 / 防星域渗透 / 维持节点最小可读间距）：
   //  - 异星域 block↔block、block↔tag、tag↔tag：标准库仑斥力 repulse/dist，保持星域间空隙。
@@ -971,108 +1073,102 @@ export function forceStep(
   const cell = Math.max(blockGap * 2, k)
   const cols = Math.max(1, Math.ceil(width / cell) + 1)
   const rows = Math.max(1, Math.ceil(height / cell) + 1)
-  const grid: StarNode[][] = Array.from({ length: cols * rows }, () => [])
-  const cellOf = (x: number, y: number) => {
-    const cx = Math.min(cols - 1, Math.max(0, Math.floor(x / cell)))
-    const cy = Math.min(rows - 1, Math.max(0, Math.floor(y / cell)))
-    return cy * cols + cx
+  const gridSize = cols * rows
+  const buckets = S.buckets
+  for (let i = buckets.length; i < gridSize; i++) buckets.push([])
+  const used = S.used
+  used.length = 0
+  for (let i = 0; i < n; i++) {
+    const node = graph.nodes[i]
+    const cx = Math.min(cols - 1, Math.max(0, Math.floor(node.x / cell)))
+    const cy = Math.min(rows - 1, Math.max(0, Math.floor(node.y / cell)))
+    const bi = cy * cols + cx
+    if (buckets[bi].length === 0) used.push(bi)
+    buckets[bi].push(i)
   }
-  for (const node of graph.nodes) grid[cellOf(node.x, node.y)].push(node)
-  const applyRepulse = (a: StarNode, b: StarNode) => {
+  const applyRepulse = (ia: number, ib: number) => {
+    const a = graph.nodes[ia], b = graph.nodes[ib]
     let dx = a.x - b.x
     let dy = a.y - b.y
     let dist = Math.sqrt(dx * dx + dy * dy) || 0.01
-    // 完全重合时方向未定义：用两节点 id 派生的【确定性】角度推开。
-    // ⚠️ 不可用 Math.random —— 会让同一份数据每次重算走出不同路径，造成布局结果在多个状态间循环。
     if (dist < 1e-6) {
       const ang = ((hashStr(a.id + '~' + b.id) % 3600) / 3600) * Math.PI * 2
       dx = Math.cos(ang); dy = Math.sin(ang); dist = 1
     }
-    const sameCluster = a.kind === 'block' && b.kind === 'block' && (a.theme || '未分类') === (b.theme || '未分类')
-    const minD = nodeDist(a, b)
-    const hardMin = minD + 2 // 硬碰撞判定留 2px 余量，抵消多体链式约束的残余重叠（实测单用 minD 会卡在 33px）
+    const sameCluster = nodeKind[ia] === 'block' && nodeKind[ib] === 'block' && nodeTheme[ia] === nodeTheme[ib]
+    const minD = nodeKind[ia] === 'block' && nodeKind[ib] === 'block' ? blockGap : tagGap
+    const hardMin = minD + 2
     const soft = sameCluster ? repulse / dist * 0.45 : repulse / dist
     const sdx = (dx / dist) * soft
     const sdy = (dy / dist) * soft
-    const da = disp.get(a.id)!
-    const db = disp.get(b.id)!
-    da.x += sdx; da.y += sdy
-    db.x -= sdx; db.y -= sdy
+    dispX[ia] += sdx; dispY[ia] += sdy
+    dispX[ib] -= sdx; dispY[ib] -= sdy
     if (dist < hardMin) {
-      // 硬碰撞：与 charge 完全解耦，且从 maxStep 剥离（独立大步长），保证即使把斥力滑块调到最低，
-      // 重叠节点也能被强力分开。力度正比于"越界深度"，anchorDisp 不乘 cooling，几帧内即可分离。
       const hf = hardMin * 2.4 * (hardMin - dist) / hardMin
       const hx = (dx / dist) * hf
       const hy = (dy / dist) * hf
-      const aa = anchorDisp.get(a.id)!
-      const ab = anchorDisp.get(b.id)!
-      aa.x += hx; aa.y += hy
-      ab.x -= hx; ab.y -= hy
+      ancX[ia] += hx; ancY[ia] += hy
+      ancX[ib] -= hx; ancY[ib] -= hy
     }
   }
-  for (let ci = 0; ci < grid.length; ci++) {
-    const cx = ci % cols, cy = Math.floor(ci / cols)
-    const bucket = grid[ci]
-    if (bucket.length === 0) continue
-    // 只比自身格 + 右/下邻格（含对角），避免重复与遗漏
+  for (let ci = 0; ci < used.length; ci++) {
+    const bIdx = used[ci]
+    const cx = bIdx % cols, cy = Math.floor(bIdx / cols)
+    const bucket = buckets[bIdx]
     for (let oy = 0; oy <= 1; oy++) {
       for (let ox = -1; ox <= 1; ox++) {
         if (oy === 0 && ox < 0) continue
         const nx = cx + ox, ny = cy + oy
         if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue
-        const other = grid[ny * cols + nx]
+        const other = buckets[ny * cols + nx]
         if (other.length === 0) continue
         const sameCell = ox === 0 && oy === 0
         for (let ii = 0; ii < bucket.length; ii++) {
-          const a = bucket[ii]
+          const ia = bucket[ii]
           const startJ = sameCell ? ii + 1 : 0
-          for (let jj = startJ; jj < other.length; jj++) applyRepulse(a, other[jj])
+          for (let jj = startJ; jj < other.length; jj++) applyRepulse(ia, other[jj])
         }
       }
     }
   }
+  for (const bi of used) buckets[bi].length = 0
 
   // 【标签 = 跃迁点（虫洞），被动定位】
   // 标签节点【不主动牵引】任何 block。它的目标位置来自 forceLayout 预计算的 tagTargets（优化 B）：
   // 单主题标签落该主题中心、桥接标签落所连星域中心连线中点（真正位于星域之间，不再塌缩画布正心）。
   // 仅对标签施加一档极弱的"被标签目标点拉拢"的引力（tagForce），让标签浮在目标附近、不漂走。
   const tagTargets = opts.tagTargets ?? graph.tagTargets
-  for (const node of graph.nodes) {
-    if (node.kind !== 'tag') continue
+  for (let i = 0; i < n; i++) {
+    if (nodeKind[i] !== 'tag') continue
+    const node = graph.nodes[i]
     const tgt = tagTargets?.get(node.id)
     if (!tgt) continue
-    let dx = tgt.x - node.x
-    let dy = tgt.y - node.y
+    const dx = tgt.x - node.x
+    const dy = tgt.y - node.y
     const dist = Math.sqrt(dx * dx + dy * dy) || 0.01
     const f = tagForce * 0.6
-    const da = disp.get(node.id)!
-    da.x += (dx / dist) * f
-    da.y += (dy / dist) * f
+    dispX[i] += (dx / dist) * f
+    dispY[i] += (dy / dist) * f
   }
-  // 同时给 block→tag 一条极弱的边引力（仅维持连线可见、让块大致靠近其标签便于顺藤摸瓜，不主导布局）。
-  // 【优化 C：用一次性构建的 block→tags 邻接表，去掉每边 O(节点) 的 graph.nodes.find 线性查找】
+  // M-02：本地标签边引力真实生效（仅在连线过长时轻拉），桥接标签绝不拉块
   for (const e of graph.edges) {
-    const a = blockById.get(e.source)
-    const b = tagById.get(e.target)
-    if (!a || !b) continue
-    // 【关键修正：桥接标签绝不拉块】桥接标签按设计落在星域之间（离本域中心 500~1600px），
-    // 一旦仍把块往它拽，整片星团会被单向拖走 —— 实测质心偏移达 28%~62% 星域半径，
-    // 表现就是「星域圆圈里只有一侧挤着一小坨、另一半全空」。
-    // 只有「标签就在本块所属星域内」时，这点弱引力才有意义（把块轻轻收向本域内的枢纽）。
-    if ((b.dominantTheme || '未分类') !== (a.theme || '未分类')) continue
+    const ia = nodeIndex.get(e.source)
+    const ib = nodeIndex.get(e.target)
+    if (ia == null || ib == null) continue
+    if (nodeKind[ia] !== 'block' || nodeKind[ib] !== 'tag') continue
+    const a = graph.nodes[ia], b = graph.nodes[ib]
+    if ((b.themesCovered ?? 1) >= 2 && b.tagClass !== 'local' && !b.isCommon) continue
+    if ((b.dominantTheme || UNCLASSIFIED) !== (a.theme || UNCLASSIFIED)) continue
     const idealDist = k * linkScale
-    let dx = a.x - b.x
-    let dy = a.y - b.y
+    const dx = a.x - b.x
+    const dy = a.y - b.y
     const dist = Math.sqrt(dx * dx + dy * dy) || 0.01
-    // block→tag 边引力极弱（tagForce*0.3），且只在连线过长(>理想2倍)时才把块往 tag 拉，
-    // 避免近距时把 block 从主题中心拽走（tag 初始在画布中央，会反向吸块）。
     const force = dist > idealDist * 2 ? ((dist - idealDist) / dist) * tagForce * 0.3 : 0
+    if (force <= 0) continue
     const fx = dx * force
     const fy = dy * force
-    const da = disp.get(a.id)!
-    const db = disp.get(b.id)!
-    da.x -= fx; da.y -= fy
-    db.x += fx; db.y += fy
+    dispX[ia] -= fx; dispY[ia] -= fy
+    dispX[ib] += fx; dispY[ib] += fy
   }
 
   // 【主题 = 星域】block 用「home 位置弱弹簧 + 星域边界约束」聚成实心星团。
@@ -1081,48 +1177,34 @@ export function forceStep(
   // 同主题块间斥力把节点推开，home 点本身在圆盘内均匀 → 节点自然填满圆盘内部。
   // 仅当节点飞出 targetR 时才施加边界推力，防止星域无限扩张。
   for (let i = 0; i < n; i++) {
+    if (nodeKind[i] !== 'block') continue
     const a = graph.nodes[i]
-    if (a.kind !== 'block') continue
-    const theme = a.theme || '未分类'
+    const theme = a.theme || UNCLASSIFIED
     const slot = themeCenters.get(theme)
     if (!slot) continue
-    const da = anchorDisp.get(a.id)!
     const tbCount = themeBlockCount.get(theme) ?? 1
-    // targetR 与刚性布局 themeRadius 同一口径；稍收紧（44）让星域更紧凑、间距更宽裕。
     const targetR = Math.max(54, Math.sqrt(tbCount) * 40) * (a.noTag ? 1.22 : 1)
-
-    // 1) home 位置弱弹簧：把节点轻轻拉向圆盘内的 home 点，实现实心填充（不压向中心、不推到边界）
     if (a.homeX != null && a.homeY != null) {
       const hx = a.homeX - a.x
       const hy = a.homeY - a.y
       const hd = Math.sqrt(hx * hx + hy * hy) || 0.01
-      // 【强度校准】旧值 clusterForce*0.045（≈0.03）远弱于标签边引力（约 0.024×距离），
-      // 结果 home 点形同虚设、整片块被拽向标签 → 星域只填了一半。
-      // 现在提到 0.22，让「回到圆盘内自己的 home 点」成为主导力，块才真正铺满圆盘。
       const homeK = clusterForce * 0.22
-      // 限制单步 home 拉力上限（0.18R → 0.30R），避免远端块一步跨过去撞穿星团
-      da.x += (hx / hd) * Math.min(hd, targetR * 0.30) * homeK
-      da.y += (hy / hd) * Math.min(hd, targetR * 0.30) * homeK
+      ancX[i] += (hx / hd) * Math.min(hd, targetR * 0.30) * homeK
+      ancY[i] += (hy / hd) * Math.min(hd, targetR * 0.30) * homeK
     }
-
-    // 2) 星系核禁区：块节点不得压在星系核圆盘上（视觉上核是实心大圆，节点叠上去就是"重叠到主题节点"）。
-    //    距中心 < coreR + 呼吸空隙 时沿径向硬推到禁区外（走 anchorDisp，不乘 cooling——与硬碰撞同级，
-    //    保证低温收敛末期仍能把压进核里的块顶出来）。
     const ax = slot.cx - a.x
     const ay = slot.cy - a.y
     const ad = Math.sqrt(ax * ax + ay * ay) || 0.01
     const coreKeepout = coreRadiusOf(tbCount) + 16
     if (ad < coreKeepout) {
       const push = (coreKeepout - ad) * 0.9
-      da.x -= (ax / ad) * push // ax 指向中心，取反向即向外推
-      da.y -= (ay / ad) * push
+      ancX[i] -= (ax / ad) * push
+      ancY[i] -= (ay / ad) * push
     }
-
-    // 3) 星域边界硬约束：飞出 targetR 则沿径向推回，保证星域不无限扩张、不互相渗透
     if (ad > targetR) {
       const boundaryK = clusterForce * 0.18
-      da.x += (ax / ad) * (ad - targetR) * boundaryK
-      da.y += (ay / ad) * (ad - targetR) * boundaryK
+      ancX[i] += (ax / ad) * (ad - targetR) * boundaryK
+      ancY[i] += (ay / ad) * (ad - targetR) * boundaryK
     }
   }
 
@@ -1133,38 +1215,34 @@ export function forceStep(
   // 注意：已彻底关闭"整体吸向正中"的中心力，外框由主题中心刚性碰撞布局决定。
   const margin = Math.min(width, height) * 0.06
   const WALL = 0.06
-  for (const node of graph.nodes) {
-    const d = disp.get(node.id)!
-    const anc = anchorDisp.get(node.id)!
-    // 物理力（斥力/tag力）随冷却衰减；锚定力（clusterForce 向主题中心）不乘 cooling——全程稳定拉回星团
-    d.x = d.x * damping * cooling + anc.x
-    d.y = d.y * damping * cooling + anc.y
-    // 软墙斥力：节点越过边界 margin 后，越深回推越强（指数式），仅做兜底（不乘 cooling）
+  for (let i = 0; i < n; i++) {
+    const node = graph.nodes[i]
+    if (frozen && frozen.has(node.id)) continue
+    let dx = dispX[i] * damping * cooling + ancX[i]
+    let dy = dispY[i] * damping * cooling + ancY[i]
     if (node.x < margin) {
       const over = (margin - node.x) / margin
-      d.x += margin * WALL * over * over
+      dx += margin * WALL * over * over
     }
     if (node.x > width - margin) {
       const over = (node.x - (width - margin)) / margin
-      d.x -= margin * WALL * over * over
+      dx -= margin * WALL * over * over
     }
     if (node.y < margin) {
       const over = (margin - node.y) / margin
-      d.y += margin * WALL * over * over
+      dy += margin * WALL * over * over
     }
     if (node.y > height - margin) {
       const over = (node.y - (height - margin)) / margin
-      d.y -= margin * WALL * over * over
+      dy -= margin * WALL * over * over
     }
-    const len = Math.sqrt(d.x * d.x + d.y * d.y) || 0.01
+    const len = Math.sqrt(dx * dx + dy * dy) || 0.01
     const step = Math.min(maxStep, len)
-    const alen = Math.sqrt(anc.x * anc.x + anc.y * anc.y) || 0.01
-    // 硬碰撞位移走独立大步长（maxStep 的 3 倍），不与软力竞争 maxStep 配额，确保重叠被快速推开
+    const ax = ancX[i], ay = ancY[i]
+    const alen = Math.sqrt(ax * ax + ay * ay) || 0.01
     const astep = Math.min(maxStep * 3, alen)
-    // 被冻结（拖拽中）的节点本帧不施加物理位移，避免「拖拽落点 vs 物理推回」交替导致的闪烁/弹跳
-    if (frozen && frozen.has(node.id)) continue
-    node.x += (d.x / len) * step + (anc.x / alen) * astep
-    node.y += (d.y / len) * step + (anc.y / alen) * astep
+    node.x += (dx / len) * step + (ax / alen) * astep
+    node.y += (dy / len) * step + (ay / alen) * astep
     node.x = Math.max(-60, Math.min(width + 60, node.x))
     node.y = Math.max(-60, Math.min(height + 60, node.y))
   }

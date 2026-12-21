@@ -264,11 +264,18 @@ function ResultCard({
 }
 
 /** 三个桶可添加的条件类型（主题/标签走下拉选择，不需要手输）。 */
-/**
- * 灯塔索引缓存（HB-23，2026-11-12）：原来每次打开弹窗都 `new SearchIndex().buildIndex(全库)`。
- * 按 blocks 数组引用命中：插件刷新会换新数组，那时才重建。
- */
-let lighthouseIndexCache: { blocks: HighlightBlock[]; idx: SearchIndex } | null = null
+// S-02：跨开关/会话 LRU（按块内容指纹命中；最多缓存 4 份，避免关掉灯塔再开就重建全库倒排）
+const lighthouseIndexLru = new Map<string, SearchIndex>()
+const LIGHTHOUSE_INDEX_LRU_MAX = 4
+
+function lighthouseBlocksKey(arr: HighlightBlock[]): string {
+  // 只取轻量字段构造指纹：数量 + 关键内容长度/更新时间 + 首尾 id，避免对整库做 JSON.stringify
+  let s = String(arr.length)
+  for (const b of arr) {
+    s += '|' + (b.id || '') + ':' + ((b as any).updatedAt ?? '') + ':' + ((b as any).content ?? '').length + ':' + ((b as any).theme ?? '')
+  }
+  return s
+}
 
 /**
  * 条件类型（HB-24）：service 的 matchFilterRow 早已支持文件/文件夹/计划引用/灯塔标记，
@@ -952,15 +959,25 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
    */
   const index = useMemo(() => {
     const arr = blocks || []
-    if (lighthouseIndexCache && lighthouseIndexCache.blocks === arr) return lighthouseIndexCache.idx
+    const key = lighthouseBlocksKey(arr)
+    const hit = lighthouseIndexLru.get(key)
+    if (hit) {
+      // LRU 提升
+      lighthouseIndexLru.delete(key)
+      lighthouseIndexLru.set(key, hit)
+      return hit
+    }
     const idx = new SearchIndex()
     try {
       idx.buildIndex(arr)
     } catch (e) {
-      /* ignore */
       swallow('components/LighthouseModal:silent', e)
     }
-    lighthouseIndexCache = { blocks: arr, idx }
+    lighthouseIndexLru.set(key, idx)
+    if (lighthouseIndexLru.size > LIGHTHOUSE_INDEX_LRU_MAX) {
+      const oldest = lighthouseIndexLru.keys().next().value
+      if (oldest !== undefined) lighthouseIndexLru.delete(oldest)
+    }
     return idx
   }, [blocks])
 

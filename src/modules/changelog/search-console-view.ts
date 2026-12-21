@@ -12,6 +12,7 @@
 //   - 正文读取走 vault.cachedRead + 按 mtime 的内存缓存，只读一次；元数据检索不读正文。
 
 import { ItemView, Notice, setIcon, type TFile, type WorkspaceLeaf } from "obsidian";
+import { sharedSearchIndex } from "../../core/search/searchIndexService";
 import { mountHeadCard, type HeadCardHandle } from "../../core/ui/head-card.ts";
 import { markSeason } from "../../core/tokens/season";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu.ts";
@@ -259,10 +260,18 @@ export default class SearchConsoleView extends ItemView {
     markSeason(this.contentEl);
     this.setSideOpen(false);
     this.loadPersisted();
+    // S-02：先复用共享检索缓存（ai-search / 检索台共用），避免切视图重复读盘
+    try {
+      const snap = await sharedSearchIndex.load(this.app.vault.adapter);
+      for (const [path, entry] of Object.entries(snap.records)) {
+        if (!this.contentCache.has(path)) this.contentCache.set(path, { mtime: entry[0], content: entry[1] });
+      }
+    } catch { /* 非关键：失败退回按需读盘 */ }
 
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
         this.contentCache.delete(file.path);
+        sharedSearchIndex.remove(this.app.vault.adapter, file.path);
         this.scheduleRefresh();
       }),
     );
@@ -270,6 +279,7 @@ export default class SearchConsoleView extends ItemView {
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         this.contentCache.delete(file.path);
+        sharedSearchIndex.remove(this.app.vault.adapter, file.path);
         this.scheduleRefresh();
       }),
     );
@@ -277,6 +287,8 @@ export default class SearchConsoleView extends ItemView {
       this.app.vault.on("rename", (file, oldPath) => {
         this.contentCache.delete(oldPath);
         this.contentCache.delete(file.path);
+        sharedSearchIndex.remove(this.app.vault.adapter, oldPath);
+        sharedSearchIndex.remove(this.app.vault.adapter, file.path);
         this.scheduleRefresh();
       }),
     );
@@ -305,6 +317,7 @@ export default class SearchConsoleView extends ItemView {
     this.refreshTimer = null;
     this.historyTimer = null;
     void this.persist();
+    void sharedSearchIndex.flush();
     this.contentCache.clear();
     await super.onClose();
   }
@@ -1565,6 +1578,7 @@ export default class SearchConsoleView extends ItemView {
               try {
                 const content = await this.app.vault.cachedRead(file);
                 this.contentCache.set(file.path, { mtime, content });
+                sharedSearchIndex.put(this.app.vault.adapter, file.path, mtime, content);
               } catch {
                 this.readFailures++;
                 this.contentCache.set(file.path, { mtime, content: "" });

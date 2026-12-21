@@ -1,17 +1,27 @@
 import { ItemView, WorkspaceLeaf, setIcon } from "obsidian";
 import { segmented } from "../../modules/outline/ports/03/design/kit";
+import { sharedSearchIndex } from "../search/searchIndexService";
+import { searchCacheV2SizeBytes } from "../search/searchCacheStoreV2";
 
 /**
- * 高级搜索中心（融合 6 · 2026-12-17）
+ * 高级搜索中心（融合 6 · 2026-12-17；2026-12-21 S-03/S-04 升级统一检索）
  *
  * 仓库搜索（ai-search，全文/同段/同行）与高亮灯塔（lighthouse，原左栏检索入口）本就同属
  * 「全局检索」：这里统一成一个主区入口、两个页签，旧两个视图仍注册保留（旧命令/旧布局兼容）。
  * 与治理中心同一套内嵌模式：装配根注入 createById(viewId)，首次切到才创建并 onOpen，
  * 切走只摘 DOM 保状态，关闭时统一收尾。
+ *
+ * 2026-12-21 追加：
+ *   · 顶栏统一搜索框：一次输入同时搜「笔记正文/标题」与「高亮块」，按 全部 / 笔记 / 高亮块 分段；
+ *   · 结果分组计数；块结果带主题色条、标签、星标/收藏/评分/计划引用与命中片段高亮；
+ *   · 块快捷筛选：星标 / 留存 / 计划引用 / 评分≥4；
+ *   · 共享最近搜索与收藏（localStorage）；状态行显示缓存篇数/索引词数/命中/耗时；
+ *   · 快捷键：/ 聚焦、↑↓ 选择、Enter 打开、Esc 清空/退出；390×844 移动端适配。
  */
 export const ADVANCED_SEARCH_VIEW_TYPE = "workbench-changelog-advanced-search";
 
 export type AdvancedSearchTab = "vault" | "lighthouse";
+type SearchScope = "all" | "notes" | "blocks";
 
 const TABS: ReadonlyArray<{ key: AdvancedSearchTab; label: string; viewId: string; hint: string }> = [
 	{
@@ -28,6 +38,11 @@ const TABS: ReadonlyArray<{ key: AdvancedSearchTab; label: string; viewId: strin
 	},
 ];
 
+const RECENT_KEY = "wb-advanced-search-recent";
+const FAV_KEY = "wb-advanced-search-favorites";
+const MAX_NOTE_HITS = 16;
+const MAX_BLOCK_HITS = 20;
+
 export interface AdvancedSearchCenterDeps {
 	createById: (viewId: string) => ItemView | null;
 }
@@ -35,6 +50,99 @@ export interface AdvancedSearchCenterDeps {
 interface ChildState {
 	view: ItemView;
 	host: HTMLElement;
+}
+
+interface UnifiedHit {
+	kind: "note" | "block";
+	title: string;
+	subtitle: string;
+	snippet: string;
+	hitAt: number;
+	hitLen: number;
+	meta: string[];
+	reason: string;
+	themeColor?: string;
+	open: () => void;
+}
+
+interface RecentHit {
+	kind: "note" | "block";
+	title: string;
+	subtitle: string;
+	snippet: string;
+	hitAt: number;
+	hitLen: number;
+	meta: string[];
+	reason: string;
+	themeColor?: string;
+	open: () => void;
+}
+
+function readList(key: string): string[] {
+	try {
+		const raw = localStorage.getItem(key);
+		const v = raw ? JSON.parse(raw) : [];
+		return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 20) : [];
+	} catch {
+		return [];
+	}
+}
+function writeList(key: string, list: string[]) {
+	try {
+		localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+	} catch {
+		/* ignore */
+	}
+}
+
+function escapeRegExp(s: string): string {
+	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** 用 <mark> 安全高亮（只用 textContent，不拼 innerHTML）。 */
+function appendHighlighted(parent: HTMLElement, text: string, query: string): void {
+	if (!query) {
+		parent.textContent = text;
+		return;
+	}
+	const re = new RegExp(escapeRegExp(query), "ig");
+	let last = 0;
+	let m: RegExpExecArray | null;
+	while ((m = re.exec(text)) !== null) {
+		if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+		const mark = document.createElement("mark");
+		mark.className = "was-mark";
+		mark.textContent = m[0];
+		parent.appendChild(mark);
+		last = m.index + m[0].length;
+		if (m[0].length === 0) break;
+	}
+	if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function snippetOf(text: string, query: string, radius = 70): { text: string; hitAt: number; hitLen: number } {
+	const lower = text.toLowerCase();
+	const at = lower.indexOf(query.toLowerCase());
+	if (at < 0) return { text: text.slice(0, radius * 2), hitAt: -1, hitLen: 0 };
+	const start = Math.max(0, at - radius);
+	const end = Math.min(text.length, at + query.length + radius);
+	return {
+		text: (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : ""),
+		hitAt: at - start + (start > 0 ? 1 : 0),
+		hitLen: query.length,
+	};
+}
+
+function flattenText(v: unknown): string {
+	if (typeof v === "string") return v;
+	if (typeof v === "number" || typeof v === "boolean") return String(v);
+	return "";
+}
+
+function hashHue(s: string): number {
+	let h = 0;
+	for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+	return h;
 }
 
 export class AdvancedSearchCenterView extends ItemView {
@@ -46,6 +154,30 @@ export class AdvancedSearchCenterView extends ItemView {
 	private panelEl: HTMLElement | null = null;
 	private switching = false;
 	private queued: AdvancedSearchTab | null = null;
+
+	// —— 统一检索状态 ——
+	private inputEl: HTMLInputElement | null = null;
+	private resultsEl: HTMLElement | null = null;
+	private quickEl: HTMLElement | null = null;
+	private statusEl: HTMLElement | null = null;
+	private scopeEl: HTMLElement | null = null;
+	private filtersEl: HTMLElement | null = null;
+	private favBtn: HTMLElement | null = null;
+	private query = "";
+	private searchScope: SearchScope = "all";
+	private filterStar = false;
+	private filterKeep = false;
+	private filterPlan = false;
+	private filterHighRating = false;
+	private searchTimer: number | null = null;
+	private searchSeq = 0;
+	private searchOpen = false;
+	private selectedIdx = -1;
+	private flatHits: UnifiedHit[] = [];
+	private recent: string[] = [];
+	private favorites: string[] = [];
+	private loadingIndex = false;
+	private onDocKeyDown = (e: KeyboardEvent) => this.handleGlobalKey(e);
 
 	constructor(leaf: WorkspaceLeaf, deps: AdvancedSearchCenterDeps) {
 		super(leaf);
@@ -68,6 +200,9 @@ export class AdvancedSearchCenterView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("was-center");
+		this.recent = readList(RECENT_KEY);
+		this.favorites = readList(FAV_KEY);
+
 		const bar = root.createDiv({ cls: "was-bar" });
 		const top = bar.createDiv({ cls: "was-bar-top" });
 		const brand = top.createDiv({ cls: "was-brand" });
@@ -75,12 +210,30 @@ export class AdvancedSearchCenterView extends ItemView {
 		setIcon(iconEl, "search");
 		brand.createSpan({ cls: "was-brand-label", text: "高级搜索" });
 		this.segEl = top.createDiv({ cls: "was-seg" });
+		this.buildSearchRow(bar);
 		this.hintEl = bar.createDiv({ cls: "was-hint" });
+		this.statusEl = bar.createDiv({ cls: "was-status", attr: { "aria-live": "polite" } });
+		this.quickEl = bar.createDiv({ cls: "was-quick" });
+		this.renderQuick();
+
+		this.resultsEl = root.createDiv({ cls: "was-results", attr: { hidden: "true" } });
 		this.panelEl = root.createDiv({ cls: "was-panel" });
+
+		document.addEventListener("keydown", this.onDocKeyDown);
+		// 预热共享缓存（不阻塞首屏）：让首次搜索直接命中内存/索引
+		this.loadingIndex = true;
+		this.updateStatus("正在准备检索缓存…");
+		void this.warmSharedCache();
+
 		await this.selectTab(this.active);
+		this.renderQuick();
 	}
 
 	async onClose(): Promise<void> {
+		if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+		this.searchTimer = null;
+		this.searchSeq++;
+		document.removeEventListener("keydown", this.onDocKeyDown);
 		const entries = [...this.mounted.values()];
 		this.mounted.clear();
 		for (const { view, host } of entries) {
@@ -99,8 +252,17 @@ export class AdvancedSearchCenterView extends ItemView {
 		this.segEl = null;
 		this.hintEl = null;
 		this.panelEl = null;
+		this.resultsEl = null;
+		this.quickEl = null;
+		this.statusEl = null;
+		this.scopeEl = null;
+		this.filtersEl = null;
+		this.inputEl = null;
+		this.favBtn = null;
+		this.flatHits = [];
 		this.switching = false;
 		this.queued = null;
+		this.searchOpen = false;
 		this.contentEl.empty();
 	}
 
@@ -191,7 +353,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		const box = panel.createDiv({ cls: "was-error" });
 		box.createDiv({
 			cls: "was-error-text",
-			text: text ?? "这个页签暂时不可用（对应模块可能已关闭，可在 设置 → 工作台 → 模块启用 里打开）。",
+			text: text ?? "这个页签暂时不可用（对应模块可能被关闭，可在 设置 → 工作台 → 模块启用 里打开）。",
 		});
 		const retry = box.createEl("button", { cls: "was-retry", text: "重试" });
 		retry.type = "button";
@@ -199,5 +361,506 @@ export class AdvancedSearchCenterView extends ItemView {
 			panel.empty();
 			void this.showTab(this.active);
 		});
+	}
+
+	// ───────────────────────── 统一搜索栏（S-03/S-04） ─────────────────────────
+
+	private buildSearchRow(bar: HTMLElement): void {
+		const row = bar.createDiv({ cls: "was-search" });
+		const box = row.createDiv({ cls: "was-search-box" });
+		const ico = box.createSpan({ cls: "was-search-ico" });
+		setIcon(ico, "search");
+		const input = box.createEl("input", {
+			cls: "was-search-input",
+			attr: {
+				type: "search",
+				placeholder: "搜索笔记与高亮块…（/ 聚焦，↑↓ 选择，Enter 打开）",
+				"aria-label": "统一搜索笔记与高亮块",
+				autocomplete: "off",
+				spellcheck: "false",
+			},
+		});
+		this.inputEl = input;
+		input.addEventListener("input", () => {
+			this.query = input.value.trim();
+			this.selectedIdx = -1;
+			if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+			if (!this.query) {
+				this.searchSeq++;
+				this.setSearchOpen(false);
+				return;
+			}
+			this.searchTimer = window.setTimeout(() => void this.runUnifiedSearch(), 140);
+		});
+		input.addEventListener("keydown", (e) => this.onSearchKeyDown(e));
+		const clearBtn = box.createEl("button", {
+			cls: "was-icon-btn was-search-clear",
+			attr: { type: "button", "aria-label": "清空搜索", title: "清空 (Esc)" },
+		});
+		setIcon(clearBtn, "x");
+		clearBtn.addEventListener("click", () => {
+			input.value = "";
+			this.query = "";
+			this.setSearchOpen(false);
+			input.focus();
+		});
+
+		this.favBtn = row.createEl("button", {
+			cls: "was-icon-btn",
+			attr: { type: "button", "aria-label": "收藏当前搜索", title: "收藏当前搜索" },
+		});
+		setIcon(this.favBtn, "star");
+		this.favBtn.addEventListener("click", () => this.toggleFavorite());
+
+		this.scopeEl = row.createDiv({ cls: "was-scope", attr: { role: "group", "aria-label": "搜索范围" } });
+		this.renderScope();
+		this.filtersEl = bar.createDiv({ cls: "was-filters", attr: { role: "group", "aria-label": "高亮块快捷筛选" } });
+		this.renderFilters();
+	}
+
+	private renderScope(): void {
+		const el = this.scopeEl;
+		if (!el) return;
+		el.empty();
+		const items: Array<[SearchScope, string]> = [
+			["all", "全部"],
+			["notes", "笔记"],
+			["blocks", "高亮块"],
+		];
+		for (const [key, label] of items) {
+			const b = el.createEl("button", {
+				cls: "was-scope-btn" + (this.searchScope === key ? " is-active" : ""),
+				text: label,
+				attr: { type: "button", "aria-pressed": this.searchScope === key ? "true" : "false" },
+			});
+			b.addEventListener("click", () => {
+				this.searchScope = key;
+				this.renderScope();
+				if (this.query) void this.runUnifiedSearch();
+			});
+		}
+	}
+
+	private renderFilters(): void {
+		const el = this.filtersEl;
+		if (!el) return;
+		el.empty();
+		if (this.searchScope === "notes") {
+			el.setAttr("hidden", "true");
+			return;
+		}
+		el.removeAttribute("hidden");
+		const defs: Array<[string, boolean, () => void]> = [
+			["星标", this.filterStar, () => { this.filterStar = !this.filterStar; }],
+			["留存", this.filterKeep, () => { this.filterKeep = !this.filterKeep; }],
+			["计划引用", this.filterPlan, () => { this.filterPlan = !this.filterPlan; }],
+			["评分≥4", this.filterHighRating, () => { this.filterHighRating = !this.filterHighRating; }],
+		];
+		for (const [label, active, toggle] of defs) {
+			const b = el.createEl("button", {
+				cls: "was-chip was-filter-chip" + (active ? " is-active" : ""),
+				text: label,
+				attr: { type: "button", "aria-pressed": active ? "true" : "false" },
+			});
+			b.addEventListener("click", () => {
+				toggle();
+				this.renderFilters();
+				if (this.query) void this.runUnifiedSearch();
+			});
+		}
+	}
+
+	private renderQuick(): void {
+		const el = this.quickEl;
+		if (!el) return;
+		el.empty();
+		const put = (label: string, list: string[], cls: string) => {
+			if (!list.length) return;
+			const group = el.createDiv({ cls: "was-quick-group" });
+			group.createSpan({ cls: "was-quick-label", text: label });
+			for (const q of list.slice(0, 6)) {
+				const b = group.createEl("button", { cls: "was-chip was-quick-chip " + cls, text: q, attr: { type: "button", title: q } });
+				b.addEventListener("click", () => this.applyQuickQuery(q));
+			}
+		};
+		put("收藏", this.favorites, "was-chip-fav");
+		put("最近", this.recent.filter((q) => !this.favorites.includes(q)), "");
+		el.toggleAttribute("hidden", !el.childElementCount);
+	}
+
+	private applyQuickQuery(q: string): void {
+		if (!this.inputEl) return;
+		this.inputEl.value = q;
+		this.query = q;
+		this.inputEl.focus();
+		this.renderQuick();
+		void this.runUnifiedSearch();
+	}
+
+	private toggleFavorite(): void {
+		const q = this.query;
+		if (!q) return;
+		const i = this.favorites.indexOf(q);
+		if (i >= 0) this.favorites.splice(i, 1);
+		else this.favorites.unshift(q);
+		writeList(FAV_KEY, this.favorites);
+		this.renderQuick();
+		this.syncFavBtn();
+		this.flashStatus(i >= 0 ? "已取消收藏" : "已收藏当前搜索");
+	}
+
+	private syncFavBtn(): void {
+		const on = !!this.query && this.favorites.includes(this.query);
+		this.favBtn?.toggleClass("is-active", on);
+		this.favBtn?.setAttr("aria-pressed", on ? "true" : "false");
+	}
+
+	private addRecent(q: string): void {
+		if (!q) return;
+		this.recent = [q, ...this.recent.filter((x) => x !== q)].slice(0, 12);
+		writeList(RECENT_KEY, this.recent);
+		this.renderQuick();
+	}
+
+	private async warmSharedCache(): Promise<void> {
+		try {
+			const adapter = this.app.vault.adapter;
+			const snap = await sharedSearchIndex.load(adapter);
+			this.loadingIndex = false;
+			const stats = sharedSearchIndex.stats();
+			const size = await searchCacheV2SizeBytes(adapter).catch(() => 0);
+			this.loadingIndex = false;
+			if (!this.query) {
+				this.setStatus(
+					`已载入缓存 ${stats.docs} 篇（${stats.fromV2 ? "v2 分片" : "旧格式"}）` +
+					` · 索引 ${stats.terms} 词 · ${(size / 1024 / 1024).toFixed(1)} MB` +
+					(snap.corruptedShards ? ` · ${snap.corruptedShards} 片损坏将自动补读` : ""),
+				);
+			}
+		} catch {
+			this.loadingIndex = false;
+		}
+	}
+
+	private setSearchOpen(open: boolean): void {
+		this.searchOpen = open;
+		if (open) {
+			this.resultsEl?.removeAttribute("hidden");
+			this.panelEl?.setAttr("hidden", "true");
+		} else {
+			this.resultsEl?.setAttr("hidden", "true");
+			this.panelEl?.removeAttribute("hidden");
+			this.flatHits = [];
+			this.selectedIdx = -1;
+			this.syncFavBtn();
+		}
+	}
+
+	private setStatus(text: string): void {
+		if (this.statusEl) this.statusEl.textContent = text;
+	}
+	private updateStatus(text: string): void {
+		if (this.statusEl && !this.query) this.statusEl.textContent = text;
+	}
+	private flashStatus(text: string): void {
+		if (this.statusEl) this.statusEl.textContent = text;
+	}
+
+	private handleGlobalKey(e: KeyboardEvent): void {
+		if (this.searchOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+		const target = e.target as HTMLElement | null;
+		const tag = target?.tagName?.toLowerCase();
+		if (tag === "input" || tag === "textarea" || target?.isContentEditable) return;
+		if (e.key === "/") {
+			e.preventDefault();
+			this.inputEl?.focus();
+		}
+	}
+
+	private onSearchKeyDown(e: KeyboardEvent): void {
+		if (e.key === "ArrowDown") {
+			e.preventDefault();
+			if (!this.flatHits.length) return;
+			this.selectedIdx = (this.selectedIdx + 1) % this.flatHits.length;
+			this.syncSelected();
+		} else if (e.key === "ArrowUp") {
+			e.preventDefault();
+			if (!this.flatHits.length) return;
+			this.selectedIdx = (this.selectedIdx - 1 + this.flatHits.length) % this.flatHits.length;
+			this.syncSelected();
+		} else if (e.key === "Enter") {
+			e.preventDefault();
+			const hit = this.flatHits[this.selectedIdx >= 0 ? this.selectedIdx : 0];
+			if (hit) this.openHit(hit);
+		} else if (e.key === "Escape") {
+			e.preventDefault();
+			if (this.query || this.searchOpen) {
+				if (this.inputEl) this.inputEl.value = "";
+				this.query = "";
+				this.searchSeq++;
+				this.setSearchOpen(false);
+				this.setStatus("已清空搜索");
+			} else {
+				this.inputEl?.blur();
+			}
+		}
+	}
+
+	private syncSelected(): void {
+		const items = this.resultsEl?.querySelectorAll<HTMLElement>(".was-result");
+		if (!items) return;
+		items.forEach((el, i) => {
+			const on = i === this.selectedIdx;
+			el.toggleClass("is-selected", on);
+			el.setAttr("aria-selected", on ? "true" : "false");
+			if (on) el.scrollIntoView({ block: "nearest" });
+		});
+	}
+
+	private openHit(hit: UnifiedHit): void {
+		this.addRecent(this.query);
+		hit.open();
+	}
+
+	private resolveBlocks(): any[] {
+		const appAny = this.app as unknown as {
+			plugins?: { plugins?: Record<string, any> };
+		};
+		const wb = appAny.plugins?.plugins?.["obsidian-workbench"];
+		const legacy = appAny.plugins?.plugins?.["obsidian-highlight-blocks"];
+		const candidates = [
+			wb?.blocks,
+			wb?.host?.blocks,
+			wb?.knowledge?.blocks,
+			wb?.modules?.knowledge?.blocks,
+			legacy?.blocks,
+		];
+		for (const c of candidates) if (Array.isArray(c)) return c;
+		return [];
+	}
+
+	private resolvePlugin(): any {
+		const appAny = this.app as unknown as {
+			plugins?: { plugins?: Record<string, any> };
+		};
+		return appAny.plugins?.plugins?.["obsidian-workbench"] ?? appAny.plugins?.plugins?.["obsidian-highlight-blocks"] ?? null;
+	}
+
+	private openNote(file: any): void {
+		try {
+			const leaf = this.app.workspace.getLeaf(false);
+			void leaf.openFile(file, { active: true });
+		} catch (e) {
+			console.error("[advanced-search] 打开笔记失败:", e);
+		}
+	}
+
+	private openBlock(b: any): void {
+		const plugin = this.resolvePlugin();
+		const path = b.filePath || b.file;
+		try {
+			if (plugin?.openFileAtLine && typeof plugin.openFileAtLine === "function") {
+				void plugin.openFileAtLine(path, b.lineNumber, b.id);
+				return;
+			}
+			const file = this.app.vault.getAbstractFileByPath(path);
+			if (file) this.openNote(file);
+		} catch (e) {
+			console.error("[advanced-search] 打开高亮块失败:", e);
+		}
+	}
+
+	private async runUnifiedSearch(): Promise<void> {
+		const q = this.query.trim();
+		if (!q) return;
+		const seq = ++this.searchSeq;
+		const started = typeof performance !== "undefined" ? performance.now() : Date.now();
+		this.setSearchOpen(true);
+		this.syncFavBtn();
+		this.renderLoading(q);
+
+		const adapter = this.app.vault.adapter;
+		// 缓存未就绪时等它（只等一次；已有内存快照立即返回）
+		if (!sharedSearchIndex.hasSnapshot()) {
+			try { await sharedSearchIndex.load(adapter); } catch { /* ignore */ }
+		}
+		if (seq !== this.searchSeq) return;
+
+		const noteHits: UnifiedHit[] = [];
+		let noteTotal = 0;
+		if (this.searchScope !== "blocks") {
+			const files = this.app.vault.getMarkdownFiles();
+			const ql = q.toLowerCase();
+			const missing: any[] = [];
+			for (const f of files) {
+				const mtime = f.stat?.mtime ?? 0;
+				if (sharedSearchIndex.get(f.path, mtime) === null) missing.push(f);
+			}
+			// 未缓存的正文按并发补齐（只补一次；之后同会话直接命中）
+			const LIMIT = 24;
+			for (let i = 0; i < missing.length; i += LIMIT) {
+				const batch = missing.slice(i, i + LIMIT);
+				await Promise.all(
+					batch.map(async (f) => {
+						try {
+							const text = await this.app.vault.cachedRead(f);
+							if (text.length <= 3_000_000) {
+								sharedSearchIndex.put(adapter, f.path, f.stat?.mtime ?? 0, text);
+							}
+						} catch { /* ignore */ }
+					}),
+				);
+				if (seq !== this.searchSeq) return;
+			}
+			for (const f of files) {
+				const mtime = f.stat?.mtime ?? 0;
+				const content = sharedSearchIndex.get(f.path, mtime) ?? "";
+				const base = (f.basename || f.name || "").toLowerCase();
+				const pathHit = base.includes(ql) || f.path.toLowerCase().includes(ql);
+				const at = content.toLowerCase().indexOf(ql);
+				if (!pathHit && at < 0) continue;
+				noteTotal++;
+				if (noteHits.length >= MAX_NOTE_HITS) continue;
+				const sn = at >= 0 ? snippetOf(content, q) : { text: "", hitAt: -1, hitLen: 0 };
+				noteHits.push({
+					kind: "note",
+					title: f.basename || f.name,
+					subtitle: f.path,
+					snippet: sn.text,
+					hitAt: sn.hitAt,
+					hitLen: sn.hitLen,
+					meta: ["笔记"],
+					reason: pathHit && at >= 0 ? "标题 + 正文命中" : pathHit ? "标题命中" : "正文命中",
+					open: () => this.openNote(f),
+				});
+			}
+		}
+
+		const blockHits: UnifiedHit[] = [];
+		let blockTotal = 0;
+		if (this.searchScope !== "notes") {
+			const blocks = this.resolveBlocks();
+			const ql = q.toLowerCase();
+			for (const b of blocks) {
+				if (!b) continue;
+				if (this.filterStar && !b.isStar) continue;
+				if (this.filterKeep && !b.isFavorite) continue;
+				if (this.filterPlan && !b.planToCite) continue;
+				if (this.filterHighRating && (Number(b.userRating) || 0) < 4) continue;
+				const title = flattenText(b.title);
+				const content = flattenText(b.content);
+				const tags = Array.isArray(b.tags) ? b.tags.join("、") : "";
+				const theme = flattenText(b.theme);
+				const titleHit = title.toLowerCase().includes(ql);
+				const contentHit = content.toLowerCase().includes(ql);
+				const tagHit = tags.toLowerCase().includes(ql) || theme.toLowerCase().includes(ql);
+				if (!titleHit && !contentHit && !tagHit) continue;
+				blockTotal++;
+				if (blockHits.length >= MAX_BLOCK_HITS) continue;
+				const source = contentHit ? content : (titleHit ? title : `${theme} ${tags}`);
+				const sn = snippetOf(source, q);
+				const meta: string[] = [];
+				if (theme) meta.push(theme);
+				if (b.isStar) meta.push("★ 星标");
+				if (b.isFavorite) meta.push("留存");
+				if (b.planToCite) meta.push("计划引用");
+				if (b.userRating) meta.push(`评分 ${b.userRating}`);
+				if (Array.isArray(b.tags)) for (const t of b.tags.slice(0, 3)) meta.push("#" + String(t));
+				const reason = [titleHit && "标题", contentHit && "正文", tagHit && "主题/标签"].filter(Boolean).join(" / ") + "命中";
+				blockHits.push({
+					kind: "block",
+					title: title || content.slice(0, 36) || "(未命名高亮块)",
+					subtitle: `${b.fileName || b.filePath || ""}${b.lineNumber ? ` · 第 ${b.lineNumber} 行` : ""}`,
+					snippet: sn.text,
+					hitAt: sn.hitAt,
+					hitLen: sn.hitLen,
+					meta,
+					reason,
+					themeColor: theme ? `hsl(${hashHue(theme)} 46% 56%)` : undefined,
+					open: () => this.openBlock(b),
+				});
+			}
+		}
+
+		if (seq !== this.searchSeq) return;
+		const elapsed = Math.max(1, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started));
+		this.flatHits = [...noteHits, ...blockHits];
+		this.selectedIdx = -1;
+		this.renderResults(q, noteHits, noteTotal, blockHits, blockTotal, elapsed);
+	}
+
+	private renderLoading(_q: string): void {
+		const el = this.resultsEl;
+		if (!el) return;
+		el.empty();
+		const box = el.createDiv({ cls: "was-results-state" });
+		box.createDiv({ cls: "was-spinner", attr: { "aria-hidden": "true" } });
+		box.createDiv({ cls: "was-results-state-text", text: "正在检索笔记与高亮块…" });
+	}
+
+	private renderResults(
+		q: string,
+		noteHits: UnifiedHit[],
+		noteTotal: number,
+		blockHits: UnifiedHit[],
+		blockTotal: number,
+		elapsed: number,
+	): void {
+		const el = this.resultsEl;
+		if (!el) return;
+		el.empty();
+		const stats = sharedSearchIndex.stats();
+		this.setStatus(
+			`缓存 ${stats.docs} 篇 · 索引 ${stats.terms} 词 · 命中 ${noteTotal + blockTotal}（${noteTotal} 笔记 / ${blockTotal} 块）· ${elapsed} ms`,
+		);
+		if (this.searchScope !== "blocks" && noteTotal > 0) {
+			this.renderGroup(el, "笔记", noteTotal, noteHits, q);
+		}
+		if (this.searchScope !== "notes" && blockTotal > 0) {
+			this.renderGroup(el, "高亮块", blockTotal, blockHits, q);
+		}
+		if (!noteTotal && !blockTotal) {
+			const empty = el.createDiv({ cls: "was-results-empty" });
+			empty.createDiv({ cls: "was-results-empty-title", text: `没有找到「${q}」` });
+			empty.createDiv({
+				cls: "was-results-empty-sub",
+				text: "试试更短的关键词、切换范围，或先把筛选条件全部关掉。",
+			});
+		}
+	}
+
+	private renderGroup(el: HTMLElement, title: string, total: number, hits: UnifiedHit[], q: string): void {
+		const group = el.createDiv({ cls: "was-group" });
+		const head = group.createDiv({ cls: "was-group-head" });
+		head.createSpan({ cls: "was-group-title", text: title });
+		head.createSpan({ cls: "was-group-count", text: `${total} 条` });
+		if (total > hits.length) {
+			head.createSpan({ cls: "was-group-more", text: `显示前 ${hits.length} 条` });
+		}
+		for (const hit of hits) {
+			const card = group.createEl("button", {
+				cls: "was-result" + (hit.kind === "block" ? " is-block" : " is-note"),
+				attr: { type: "button", role: "option", "aria-selected": "false" },
+			});
+			if (hit.themeColor) card.style.setProperty("--was-theme", hit.themeColor);
+			const top = card.createDiv({ cls: "was-result-top" });
+			top.createSpan({ cls: "was-result-title", text: hit.title });
+			top.createSpan({ cls: "was-result-reason", text: hit.reason });
+			const sub = card.createDiv({ cls: "was-result-sub", text: hit.subtitle });
+			sub.title = hit.subtitle;
+			if (hit.snippet) {
+				const sn = card.createDiv({ cls: "was-result-snippet" });
+				appendHighlighted(sn, hit.snippet, q);
+			}
+			if (hit.meta.length) {
+				const meta = card.createDiv({ cls: "was-result-meta" });
+				for (const m of hit.meta) meta.createSpan({ cls: "was-result-tag", text: m });
+			}
+			card.addEventListener("click", () => this.openHit(hit));
+			card.addEventListener("pointerenter", () => {
+				const idx = this.flatHits.indexOf(hit);
+				if (idx >= 0) { this.selectedIdx = idx; this.syncSelected(); }
+			});
+		}
 	}
 }

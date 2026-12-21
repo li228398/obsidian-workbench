@@ -87,6 +87,24 @@ import { getRuntimeLog } from "../../core/log/runtime-log.ts";
  */
 export const CALLOUT_STYLE_ID = "hb-callout-theme-style";
 
+// C-07：块快照版本化（视图/服务用 version 做 memo 键，避免每次刷新都全量重算）
+let latestBlocksHost: LegacyKnowledgeHost | null = null
+let blocksSnapshotVersion = 0
+
+/** 取当前块快照：{ version, blocks }。version 在 blocks 数组被替换/刷新时递增。 */
+export function getBlocksSnapshot(): { version: number; blocks: HighlightBlock[] } {
+  return {
+    version: blocksSnapshotVersion,
+    blocks: latestBlocksHost?.blocks ?? [],
+  }
+}
+
+/** 手动递增版本（写面改块后调用；host 的 dataVersion 同步递增）。 */
+export function bumpBlocksSnapshotVersion(): number {
+  blocksSnapshotVersion += 1
+  return blocksSnapshotVersion
+}
+
 /** 02 搬迁视图真实调用的宿主面（M3-23 灯塔检索 36 文件实测，先量后加） */
 export interface LegacyKnowledgeHost extends RenderHostMembers {
   readonly app: KnowledgeAppPort;
@@ -1637,6 +1655,23 @@ export function createLegacyKnowledgeHost(
   // ---- 文档内渲染域（M3-52 / A2-1）----
   // 18 个成员全是 `components/MarkdownProcessors.ts` 里 `plugin.xxx` 的落点：
   // 位置解析（源文件=真相）、元数据小条、引用角标、DOM 反查、拆 callout 保留正文、
+  // C-07：包装 blocks 访问器——任何 host.blocks = ... 赋值都会递增版本号，供快照 memo 失效
+  let hostBlocksRef = host.blocks
+  try {
+    Object.defineProperty(host, "blocks", {
+      enumerable: true,
+      configurable: true,
+      get: () => hostBlocksRef,
+      set: (v: HighlightBlock[]) => {
+        hostBlocksRef = v
+        blocksSnapshotVersion += 1
+      },
+    })
+  } catch {
+    /* 冻结对象等极端情况忽略：版本仍可由 bumpBlocksSnapshotVersion 手动推进 */
+  }
+  latestBlocksHost = host as unknown as LegacyKnowledgeHost
+
   // 以及菜单里的「定位到侧栏 / 在引用视图查看 / 编辑 / 主题模板」。
   Object.assign(
     host,

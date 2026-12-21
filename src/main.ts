@@ -50,6 +50,8 @@ import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
 import { probeLayout, isProbeActive, hostFrom } from "./design/layout-probe.ts";
 import { initRuntimeLog, flushRuntimeLog, getRuntimeLog, logInfo } from "./core/log/runtime-log.ts";
+import { flushAtomicWrites } from "./core/cache/atomic-write.ts";
+import { flushSharedSearchCache } from "./core/search/searchIndexService.ts";
 import { installLogCapture, uninstallLogCapture } from "./core/log/capture.ts";
 import { openLogPanel } from "./core/log/log-panel.ts";
 import { WelcomeGuideModal, WELCOME_SEEN_KEY } from "./core/ui/welcome-guide-modal.ts";
@@ -1366,6 +1368,10 @@ export default class WorkbenchPlugin extends Plugin {
     this.disposeLegacyBridge?.();
     this.disposeLegacyBridge = null;
     uninstallLogCapture();
+    // C-05：卸载收尾顺序——搜索缓存脏数据 → 通用原子写队列 → 运行日志 → 模块卸载
+    // （设置/快照等模块自身的 flush 在 host.unload 里按生命周期收口）
+    try { await flushSharedSearchCache(); } catch { /* 不阻塞卸载 */ }
+    try { await flushAtomicWrites(); } catch { /* 不阻塞卸载 */ }
     await flushRuntimeLog();
     await this.host?.unload();
     // M3-74：摘掉本插件注册过的全部视图标签页。

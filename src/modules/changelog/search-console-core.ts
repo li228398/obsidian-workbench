@@ -21,7 +21,10 @@ export type SearchField =
   | "h3"
   | "h4"
   | "h5"
-  | "h6";
+  | "h6"
+  | "line"
+  | "para"
+  | "section";
 
 export type SearchOrder = "relevance" | "updated" | "title";
 export type SearchMode = "full" | "outline";
@@ -78,6 +81,8 @@ export interface HighlightSegment {
 }
 
 const FIELD_ALIASES: Readonly<Record<string, SearchField>> = {
+  any: "any",
+  all: "any",
   tag: "tag",
   path: "path",
   title: "title",
@@ -92,6 +97,9 @@ const FIELD_ALIASES: Readonly<Record<string, SearchField>> = {
   body: "body",
   text: "body",
   content: "body",
+  line: "line",
+  para: "para",
+  section: "section",
 };
 
 const HEADING_LEVEL_FIELDS: ReadonlySet<SearchField> = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
@@ -279,7 +287,7 @@ export function describeSearchQuery(parsed: ParsedSearch): string {
 export function needsSearchContent(parsed: ParsedSearch, mode: SearchMode): boolean {
   if (mode !== "full" || parsed.empty) return false;
   return parsed.groups.some((group) =>
-    group.some((term) => term.field === "any" || term.field === "body"),
+    group.some((term) => term.field === "any" || term.field === "body" || term.field === "line" || term.field === "para" || term.field === "section"),
   );
 }
 
@@ -345,6 +353,26 @@ function termValue(term: SearchTerm, fold: boolean): string {
   return fold ? term.value.toLowerCase() : term.value;
 }
 
+function matchScopedBody(view: DocView, term: SearchTerm, needle: string, mode: SearchMode): boolean {
+  if (mode !== "full" || !view.content) return false;
+  const parts = needle.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return false;
+  const containsAll = (seg: string) => parts.every((p) => seg.includes(p));
+  if (term.field === "line") return view.content.split(/\r?\n/).some(containsAll);
+  if (term.field === "para") return view.content.split(/\r?\n\s*\r?\n/).some(containsAll);
+  // section：按 markdown 标题切段，标题本身归入其后段落
+  const lines = view.content.split(/\r?\n/);
+  let buf: string[] = [];
+  for (const ln of lines) {
+    if (/^#{1,6}\s/.test(ln) && buf.length > 0) {
+      if (containsAll(buf.join("\n"))) return true;
+      buf = [];
+    }
+    buf.push(ln);
+  }
+  return buf.length > 0 && containsAll(buf.join("\n"));
+}
+
 function matchTerm(view: DocView, doc: SearchDoc, term: SearchTerm, mode: SearchMode): boolean {
   const needle = termValue(term, view.fold);
   const useBody = mode === "full" && view.content.length > 0;
@@ -365,6 +393,10 @@ function matchTerm(view: DocView, doc: SearchDoc, term: SearchTerm, mode: Search
       return view.title.includes(needle);
     case "heading":
       return view.headings.some((h) => h.text.includes(needle));
+    case "line":
+    case "para":
+    case "section":
+      return matchScopedBody(view, term, needle, mode);
     default:
       return view.headings.some((h) => headingMatches(h, term, needle, view.fold));
   }
@@ -406,6 +438,10 @@ function scoreTerm(view: DocView, doc: SearchDoc, term: SearchTerm, mode: Search
       return view.title === needle ? 18 : 10;
     case "heading":
       return 5;
+    case "line":
+    case "para":
+    case "section":
+      return 6;
     default:
       return 6;
   }
@@ -533,11 +569,15 @@ export function highlightTerms(parsed: ParsedSearch): string[] {
   const seen = new Set<string>();
   const terms: string[] = [];
   for (const term of parsed.terms) {
-    if (term.negated || (term.field !== "any" && term.field !== "body")) continue;
-    const key = term.value.toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    terms.push(term.value);
+    const scoped = term.field === "line" || term.field === "para" || term.field === "section";
+    if (term.negated || (term.field !== "any" && term.field !== "body" && !scoped)) continue;
+    const parts = scoped ? term.value.split(/\s+/).filter(Boolean) : [term.value];
+    for (const part of parts) {
+      const key = part.toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      terms.push(part);
+    }
   }
   return terms.sort((a, b) => b.length - a.length);
 }

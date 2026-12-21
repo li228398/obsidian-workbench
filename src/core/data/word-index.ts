@@ -4,6 +4,11 @@
 
 import type { App } from "obsidian";
 import { attachHeadingWords, summarize, type HeadingRow, type WordSummary } from "./headings.ts";
+import { changelogCachePath } from "../paths/changelog-cache.ts";
+import { writeTextAtomic } from "../cache/atomic-write.ts";
+
+const WORD_INDEX_CACHE_VERSION = 2;
+const wordIndexCacheFile = () => changelogCachePath("word-index.v2.json");
 
 export interface WordIndexSnapshot {
   readonly summary: WordSummary;
@@ -24,20 +29,82 @@ export class WordIndex {
   private readonly app: App;
   private snapshot: WordIndexSnapshot | null = null;
   private building: Promise<WordIndexSnapshot> | null = null;
+  /** C-07：落盘缓存（按 path + mtime 增量；冷启动只读变动文件） */
+  private cacheLoaded = false;
+  private cacheLoadPromise: Promise<void> | null = null;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private saveDirty = false;
 
   constructor(app: App) {
     this.app = app;
   }
 
+  private adapter(): any {
+    return (this.app?.vault as any)?.adapter ?? null;
+  }
+
+  /** 读取落盘缓存（一次；损坏/缺失忽略；只接受 mtime 仍一致的文件之外的旧条目，由 build 校验 mtime）。 */
+  private async ensureCacheLoaded(): Promise<void> {
+    if (this.cacheLoaded) return;
+    if (this.cacheLoadPromise) { await this.cacheLoadPromise; return; }
+    this.cacheLoadPromise = (async () => {
+      try {
+        const a = this.adapter();
+        const path = wordIndexCacheFile();
+        if (a && typeof a.exists === "function" && (await a.exists(path))) {
+          const raw: string = typeof a.read === "function" ? await a.read(path) : "";
+          if (raw) {
+            const data = JSON.parse(raw) as { v?: number; files?: Record<string, { mtime: number; rows: HeadingRow[] }> };
+            if (data && data.v === WORD_INDEX_CACHE_VERSION && data.files && typeof data.files === "object") {
+              for (const [p, entry] of Object.entries(data.files)) {
+                if (!entry || typeof entry.mtime !== "number" || !Array.isArray(entry.rows)) continue;
+                this.cache.set(p, { mtime: entry.mtime, rows: entry.rows });
+              }
+            }
+          }
+        }
+      } catch {
+        /* 损坏/读失败：当作无缓存，下次构建结束后覆盖写 */
+      }
+      this.cacheLoaded = true;
+      this.cacheLoadPromise = null;
+    })();
+    await this.cacheLoadPromise;
+  }
+
+  /** 防抖原子落盘（只写有变动的结果；onunload 可调 flushSave）。 */
+  private scheduleSave(): void {
+    this.saveDirty = true;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => { void this.flushSave(); }, 600);
+  }
+
+  async flushSave(): Promise<void> {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    if (!this.saveDirty) return;
+    this.saveDirty = false;
+    try {
+      const a = this.adapter();
+      if (!a || typeof a.write !== "function") return;
+      const files: Record<string, { mtime: number; rows: HeadingRow[] }> = {};
+      for (const [p, e] of this.cache) files[p] = { mtime: e.mtime, rows: e.rows };
+      const payload = JSON.stringify({ v: WORD_INDEX_CACHE_VERSION, savedAt: Date.now(), files });
+      await writeTextAtomic(a, wordIndexCacheFile(), payload);
+    } catch {
+      this.saveDirty = true;
+    }
+  }
+
   /** 失效：只删该文件，不动别人 */
   invalidate(path: string): void {
-    if (this.cache.delete(path)) this.snapshot = null;
+    if (this.cache.delete(path)) { this.snapshot = null; this.scheduleSave(); }
   }
 
   invalidateAll(): void {
     this.cache.clear();
     this.seen.clear();
     this.snapshot = null;
+    this.scheduleSave();
   }
 
   /** 快照是否仍与库文件元数据一致：视图关闭期间的编辑没有走事件失效，靠这里兜底发现。 */
@@ -64,6 +131,7 @@ export class WordIndex {
   }
 
   private async build(): Promise<WordIndexSnapshot> {
+    await this.ensureCacheLoaded();
     const files = this.app.vault.getMarkdownFiles();
     const rows: HeadingRow[] = [];
     let reads = 0;
@@ -103,6 +171,8 @@ export class WordIndex {
     this.seen.clear();
     for (const file of files) this.seen.set(file.path, file.stat?.mtime ?? 0);
 
+    // C-07：只有真正读盘（新增/变更/首次无缓存）或有失效删除时才落盘；热启动 0 读盘也不再重写
+    if (reads > 0 || this.saveDirty) this.scheduleSave();
     this.snapshot = { summary: summarize(rows, files.length), rows, builtAt: Date.now(), reads };
     return this.snapshot;
   }
