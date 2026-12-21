@@ -893,6 +893,31 @@ const [menuOpen, setMenuOpen] = useState(false)
             <button type="button" className="hb-town-zonelink" onClick={() => changePage('help')}>
               <UiIcon name="heart" size={12} /> 需要帮助{(cache?.distressedResidents?.length || 0) > 0 ? ` ${cache.distressedResidents.length}` : ''}
             </button>
+            <button
+              type="button"
+              className="hb-town-zonelink"
+              title="把今日体检摘要抄进闪念，留作健康记录"
+              onClick={async () => {
+                try {
+                  const d = new Date();
+                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                  const folder = '闪念';
+                  const path = `${folder}/体检-${key}.md`;
+                  const facts = summaryItems.map(item => item.text).join(' · ') || '暂无体检摘要';
+                  const extra = `${cache?.communityCount ?? 0} 个社区 · 待助 ${cache?.distressedResidents?.length || 0} 位`;
+                  const line = `- 今日体检：${facts}（${extra}）`;
+                  if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder).catch(() => {});
+                  const exist = app.vault.getAbstractFileByPath(path);
+                  if (exist && 'extension' in exist) await (app.vault as any).append(exist, `\n${line}`);
+                  else await app.vault.create(path, `# 今日体检 · ${key}\n\n${line}\n`);
+                  new Notice('已把今日体检签抄进闪念');
+                } catch (e) {
+                  new Notice(`记录体检失败：${e instanceof Error ? e.message : String(e)}`);
+                }
+              }}
+            >
+              <UiIcon name="notebook" size={12} /> 存体检签
+            </button>
           </nav>
         )}
 

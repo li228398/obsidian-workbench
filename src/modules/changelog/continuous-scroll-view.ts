@@ -615,6 +615,39 @@ export class ContinuousScrollView extends WorkbenchView {
       e.stopPropagation();
       openMoreMenu(this.buildFilterMenu(), { evt: e, anchorEl: filter });
     });
+
+    const digest = this.iconButton(bar, "notebook", "生成本月变动月报");
+    digest.addClass("wb-cs__digest");
+    digest.addEventListener("click", () => void this.writeMonthlyDigest());
+  }
+
+  /** 把当前筛选下的本月变动收成一篇可留存的月报（不夸大成新数据：只用已加载的 FileChange 汇总） */
+  private async writeMonthlyDigest(): Promise<void> {
+    const list = this.filteredList;
+    if (list.length === 0) {
+      new Notice("当前筛选下没有变动可汇总");
+      return;
+    }
+    const month = this.state.month;
+    const folder = "变动月报";
+    const path = `${folder}/${month}.md`;
+    const added = list.reduce((sum, item) => sum + item.addedLines, 0);
+    const removed = list.reduce((sum, item) => sum + item.removedLines, 0);
+    const tag = (s: ChangeStatus): string => (s === "added" ? "新增" : s === "deleted" ? "删除" : "修改");
+    const md = `# 变动月报 · ${month}\n\n共 ${list.length} 个文件 · +${added} / -${removed} 行\n\n`
+      + list.map((item) => `- [${tag(item.status)}] ${item.path}（+${item.addedLines} / -${item.removedLines}）`).join("\n")
+      + "\n";
+    try {
+      if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder).catch(() => {});
+      const exist = this.app.vault.getAbstractFileByPath(path);
+      let file = exist;
+      if (exist && "extension" in exist) await this.app.vault.modify(exist as any, md);
+      else file = await this.app.vault.create(path, md);
+      await this.app.workspace.getLeaf(false).openFile(file as any);
+      new Notice(`已生成 ${month} 变动月报（${list.length} 个文件）`);
+    } catch (e) {
+      new Notice(`生成月报失败：${e instanceof Error ? e.message : String(e)}`);
+    }
   }
 
   private filtersActive(): boolean {
