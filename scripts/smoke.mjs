@@ -18,6 +18,7 @@ import { JSDOM } from "jsdom";
 
 const ROOT = process.cwd();
 const BUNDLE = path.join(ROOT, "main.js");
+const viewTimings = [];
 if (!fs.existsSync(BUNDLE)) {
   console.error("没有 main.js，先跑 node esbuild.config.mjs production");
   process.exit(1);
@@ -2033,8 +2034,14 @@ async function main() {
     const before = errors.length;
     const logBefore = globalThis.window?.__vcErrorLogCount ?? 0;
     try {
+      const tOpen = performance.now();
       await leaf.setViewState({ type: id, active: true });
       await settle(); // 搬迁件大量 void 起异步渲染，等它把行画完再量
+      viewTimings.push({
+        id,
+        openMs: +(performance.now() - tOpen).toFixed(1),
+        nodes: leaf.view?.containerEl?.querySelectorAll?.("*")?.length ?? 0,
+      });
       // P0-1：全部视图注册入口统一挂五季主题属性，视图根缺 data-season 说明季节令牌不生效
       if (!leaf.view?.containerEl?.dataset?.season) errors.push(`${id} 视图根缺 data-season（P0-1 季节令牌）`);
       // 体检中心是唯一一个"空态本身就是正确状态"的视图：它要用户点一下才扫。
@@ -2425,6 +2432,13 @@ main()
     }
     if (process.env.SMOKE_TRACE) {
       console.log(`[smoke] getFileCache 调用 ${trace.cacheCalls} 次 · 命中文件 ${trace.cachePaths.size} 个 · getActiveFile ${trace.activeCalls} 次（最后 ${trace.lastActive || "-"}）`);
+    }
+    try {
+      fs.mkdirSync(path.join(process.cwd(), "reports"), { recursive: true });
+      fs.writeFileSync(path.join(process.cwd(), "reports", "view-timings.json"), JSON.stringify(viewTimings, null, 2));
+    } catch { /* 性能辅助输出失败不影响围栏 */ }
+    if (process.env.SMOKE_TRACE) {
+      for (const t of viewTimings) console.log(`[view-timing] ${t.id}\t${t.openMs}ms\t${t.nodes}节点`);
     }
     if (searchProbe) {
       console.log(
