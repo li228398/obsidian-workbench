@@ -1,6 +1,7 @@
 import type { App } from "obsidian";
 import { dateKey } from "../utils/date";
 import { swallow } from './/swallow'
+import { changelogDataPath, legacyChangelogPath } from "../../../../../core/paths/changelog-cache.ts";
 
 /**
  * 使用轨迹采集器（P0）—— 记录"文件被打开"的次数与时间，供"痕迹显示 / 工作轨迹"使用。
@@ -13,7 +14,11 @@ import { swallow } from './/swallow'
  *  - 只读不改用户笔记；随删除/改名同步（`remove` / `rename`）。
  */
 
-const USAGE_PATH = ".repo-dashboard/usage.json";
+// 2026-12-21 · C-04：usage.json 是用户状态，落 `<插件目录>/data/changelog/usage.json`；
+// 旧 `.repo-dashboard/usage.json` 只做兼容读取，成功写入新路径后删除旧文件。
+const USAGE_FILE = "usage.json";
+const USAGE_PATH = changelogDataPath(USAGE_FILE);
+const LEGACY_USAGE_PATH = legacyChangelogPath(USAGE_FILE);
 /** 按日明细保留天数。 */
 export const RETAIN_DAYS = 90;
 /** 落盘去抖窗口（ms）。 */
@@ -58,23 +63,36 @@ export class UsageTracker {
 		return this.enabled;
 	}
 
-	/** 从磁盘载入并按保留策略裁剪。 */
+	/** 从磁盘载入并按保留策略裁剪；新路径优先，旧 `.repo-dashboard` 兼容迁移。 */
 	async load(): Promise<void> {
-		try {
-			const raw = await this.app.vault.adapter.read(USAGE_PATH);
-			const obj = JSON.parse(raw) as Record<string, UsageEntry>;
-			for (const [p, e] of Object.entries(obj)) {
-				if (!e || typeof e.count !== "number") continue;
-				this.entries.set(p, {
-					count: e.count,
-					lastOpen: typeof e.lastOpen === "number" ? e.lastOpen : 0,
-					days: e.days && typeof e.days === "object" ? e.days : {},
-				});
+		const adapter = this.app.vault.adapter;
+		const candidates: Array<{ path: string; legacy: boolean }> = [
+			{ path: USAGE_PATH, legacy: false },
+			{ path: LEGACY_USAGE_PATH, legacy: true },
+		];
+		for (const c of candidates) {
+			try {
+				const raw = await adapter.read(c.path);
+				const obj = JSON.parse(raw) as Record<string, UsageEntry>;
+				for (const [p, e] of Object.entries(obj)) {
+					if (!e || typeof e.count !== "number") continue;
+					this.entries.set(p, {
+						count: e.count,
+						lastOpen: typeof e.lastOpen === "number" ? e.lastOpen : 0,
+						days: e.days && typeof e.days === "object" ? e.days : {},
+					});
+				}
+				this.prune();
+				if (c.legacy && this.entries.size > 0) {
+					// 迁移到 data/：先写新路径，成功后删除旧根文件
+					this.dirty = true;
+					await this.flush();
+				}
+				return;
+			} catch (e) {
+				/* 无此路径：继续尝试兼容路径 / 从空开始 */
+				swallow('core/usage-tracker:silent', e)
 			}
-			this.prune();
-		} catch (e) {
-		  /* 无缓存：从空开始 */
-		  swallow('core/usage-tracker:silent', e)
 		}
 	}
 
@@ -180,14 +198,46 @@ export class UsageTracker {
 		}, SAVE_DEBOUNCE_MS);
 	}
 
-	/** 立即落盘（去抖窗口内也可强制，退出时调用）。 */
+	/** 立即落盘（去抖窗口内也可强制，退出时调用）；tmp→rename 原子写，成功后清理旧根副本。 */
 	async flush(): Promise<void> {
 		if (!this.dirty) return;
 		this.dirty = false;
 		const obj: Record<string, UsageEntry> = {};
 		for (const [p, e] of this.entries) obj[p] = e;
+		const data = JSON.stringify(obj);
+		const adapter = this.app.vault.adapter;
 		try {
-			await this.app.vault.adapter.write(USAGE_PATH, JSON.stringify(obj));
+			const dataDir = USAGE_PATH.slice(0, USAGE_PATH.lastIndexOf("/"));
+			if (dataDir && !(await adapter.exists(dataDir))) await adapter.mkdir(dataDir).catch(() => undefined);
+			const tmp = `${USAGE_PATH}.tmp`;
+			let ok = false;
+			try {
+				await adapter.write(tmp, data);
+				try {
+					if (await adapter.exists(USAGE_PATH)) await adapter.remove(USAGE_PATH);
+				} catch {
+					/* ignore */
+				}
+				await adapter.rename(tmp, USAGE_PATH);
+				ok = true;
+			} catch {
+				try {
+					await adapter.write(USAGE_PATH, data);
+					ok = true;
+				} catch (e) {
+					swallow('core/usage-tracker:silent', e)
+				}
+				try { await adapter.remove(tmp); } catch { /* ignore */ }
+			}
+			if (ok) {
+				try {
+					if (await adapter.exists(LEGACY_USAGE_PATH)) await adapter.remove(LEGACY_USAGE_PATH);
+				} catch {
+					/* 旧文件删除失败不影响新路径 */
+				}
+			} else {
+				this.dirty = true;
+			}
 		} catch {
 			/* 写失败不致命：下次 record 会再次标脏 */
 			this.dirty = true;

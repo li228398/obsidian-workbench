@@ -30,7 +30,8 @@ export const LEGACY_STORAGE_DIR = ".repo-dashboard";
  * 其余（events / fragment-index / search-cache / chronicle / reading-sessions / 各 *-cache.json）
  * 都是当前代码真在读写的，必须跟迁，否则首启表现为「历史全空」。
  */
-export const CHANGELOG_CACHE_LEGACY_EXCLUDE = ["snapshots", "files", "exports"];
+// · `usage.json` 是「笔记被打开」的用户状态（C-04），迁到 `data/changelog/`，不混进 cache。
+export const CHANGELOG_CACHE_LEGACY_EXCLUDE = ["snapshots", "files", "exports", "usage.json"];
 
 /**
  * 旧根里**要搬的子目录**（显式列举，不靠 `adapter.list().folders` 探测）。
@@ -43,6 +44,7 @@ export const CHANGELOG_CACHE_LEGACY_DIRS = ["chronicle", "reading-sessions", "se
 const DEFAULT_CONFIG_DIR = ".obsidian";
 
 let cacheDir: string | null = null;
+let dataDir: string | null = null;
 
 /** 当前缓存根（vault 相对，无尾斜杠）。装配根没写值时用默认 `.obsidian` 兜底。 */
 export function changelogCacheDir(): string {
@@ -59,16 +61,35 @@ export function legacyChangelogPath(name: string): string {
   return `${LEGACY_STORAGE_DIR}/${name.replace(/^[\\/]+/, "")}`;
 }
 
+/** 01 用户状态根（2026-12-21 · C-04）：`<插件目录>/data/changelog`，与可重建 cache 分离。 */
+export function changelogDataDir(): string {
+  if (dataDir) return dataDir;
+  const cache = changelogCacheDir();
+  if (cache.endsWith("/cache/changelog")) return cache.slice(0, -"/cache/changelog".length) + "/data/changelog";
+  return `${DEFAULT_CONFIG_DIR}/plugins/${PLUGIN_ID}/data/changelog`;
+}
+
+/** 拼一个用户状态文件路径（如 usage.json / saved-search.json）。 */
+export function changelogDataPath(name: string): string {
+  return `${changelogDataDir()}/${name.replace(/^[\\/]+/, "")}`;
+}
+
 /**
  * 由装配根（`main.ts` onload）写入真实 `configDir`。
  * 只该被调用一次；再调会覆盖，但不会清空旧数据（搬迁是另一件事，见 `migrate/changelog-cache.ts`）。
  */
 export function setChangelogCacheDir(dir: string): void {
   const normalized = dir.trim().replace(/[\\/]+$/, "");
-  if (normalized) cacheDir = normalized;
+  if (normalized) {
+    cacheDir = normalized;
+    dataDir = normalized.endsWith("/cache/changelog")
+      ? normalized.slice(0, -"/cache/changelog".length) + "/data/changelog"
+      : null;
+  }
 }
 
 /** 复位到默认根。给单测与热重载用，业务代码不该调。 */
 export function resetChangelogCacheDir(): void {
   cacheDir = null;
+  dataDir = null;
 }

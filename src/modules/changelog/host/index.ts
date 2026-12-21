@@ -258,6 +258,28 @@ export function createLegacyChangelogHost(
   host.snapshot = backendApi.snapshot;
 
   /**
+   * 2026-12-21 · C-02：把缓存统计/清理接到真实 SnapshotBackend（之前 createSnapshotApi 恒返回 0，
+   * 设置页与仪表盘看不到搜索缓存、有效快照与 1.65GB 孤儿隔离区）。事件台账仍并入 totalBytes。
+   */
+  host.getCacheStats = async () => {
+    const base = await backendApi.snapshot.getCacheStats();
+    let eventsBytes = 0;
+    if (host.events?.sizeBytes) {
+      try { eventsBytes = await host.events.sizeBytes(); } catch { /* 事件统计失败不影响缓存统计 */ }
+    }
+    return {
+      ...base,
+      eventsBytes,
+      totalBytes: base.totalBytes + eventsBytes,
+    };
+  };
+  host.pruneCache = async () => {
+    const removed = await backendApi.snapshot.cleanupOrphanCache();
+    return removed;
+  };
+  host.cleanupOrphanCache = async () => backendApi.snapshot.cleanupOrphanCache();
+
+  /**
    * M3-90：大纲自动收录运行时（旧 `main.ts:214/392`）。
    *
    * 位置理由：它要 `host.events`（事件台账）与 `host.settings`（两个收录开关），

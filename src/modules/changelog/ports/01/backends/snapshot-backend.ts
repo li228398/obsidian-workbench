@@ -135,31 +135,44 @@ export class SnapshotBackend implements ChangeSource {
 			this.index.version = INDEX_VERSION;
 			await this.store.saveIndex(this.index);
 		}
-		// 每日整理：跨日后把昨天及更早的「当日临时版本」按天合并为末版，并执行保留上限。
+		// 每日整理（2026-12-21 · C-01）：按 lastMaintenanceDate + maintenanceVersion 门控；
+		// 同一天已维护过且版本未升级 → 只做内存轻量校验，不再遍历全表 rename/rewrite/清孤儿。
+		const todayKey = toDateKey(new Date());
+		const maintenanceDoneToday =
+			this.index.lastMaintenanceDate === todayKey &&
+			(this.index.maintenanceVersion ?? 0) >= INDEX_VERSION;
 		let touched = false;
-		for (const entry of Object.values(this.index.files)) {
-			if (entry.renamedTo) continue; // 已迁移到新路径（versions 与新记录共享引用），跳过避免重复处理
-			if (this.consolidatePastDays(entry)) touched = true;
-			if (this.enforceRetention(entry)) touched = true;
-			if (this.enforceDailySoftCap(entry)) touched = true;
+		if (!maintenanceDoneToday) {
+			// 跨日后把昨天及更早的「当日临时版本」按天合并为末版，并执行保留上限。
+			for (const entry of Object.values(this.index.files)) {
+				if (entry.renamedTo) continue; // 已迁移到新路径（versions 与新记录共享引用），跳过避免重复处理
+				if (this.consolidatePastDays(entry)) touched = true;
+				if (this.enforceRetention(entry)) touched = true;
+				if (this.enforceDailySoftCap(entry)) touched = true;
+			}
+			this.index.lastMaintenanceDate = todayKey;
+			this.index.maintenanceVersion = INDEX_VERSION;
+			touched = true;
 		}
-		if (touched) await this.store.saveIndex(this.index);
 		// 自愈：从 files[].versions 重算 dailyStats，修复历史数据中计数与版本不一致
 		// （旧版 pruneRedundantBaselines 误回退 modified 单版本文件计数导致漏显）。
 		// try/catch 防护：即便个别版本异常也只告警，不让自愈中断（否则 dailyStats 无法恢复）。
 		try {
-			if (rebuildDailyStats(this.index)) {
-				await this.store.saveIndex(this.index);
-			}
+			if (rebuildDailyStats(this.index)) touched = true;
 		} catch (e) {
 			logWarn("[VaultChangelog] rebuildDailyStats 自愈异常（已跳过）：", e instanceof Error ? e.message : String(e));
 		}
+		if (touched) await this.store.saveIndex(this.index);
 		// 自愈可能改写了 dailyStats：失效月缓存，避免视图打开时命中旧（空）结果
 		this.monthCache.clear();
-		// 每日整理顺手清理：删除/重命名遗留的孤儿 blob + 回收「仅含基线」的单版本文件缓存，
-		// 避免缓存只增不减（痛点11 / 痛点10）。已回收(recovered)的单版本会被自动跳过，重复执行安全。
-		await this.pruneOrphanBlobs();
-		await this.pruneRedundantBaselines();
+		// 每日整理顺手清理（仅维护日执行）：删除/重命名遗留的孤儿 blob + 回收「仅含基线」的单版本文件缓存，
+		// 并清理孤儿隔离区（7 天 / 200 文件 / 32MB）与容量硬上限。
+		if (!maintenanceDoneToday) {
+			await this.pruneOrphanBlobs();
+			await this.pruneRedundantBaselines();
+			await this.cleanupOrphanIsolation();
+			await this.enforceStorageCap();
+		}
 		// 后台异步自愈损坏分片桶：不阻塞启用/启动热路径（原同步自愈 61 桶会卡死 Obsidian）。
 		// 用 setTimeout 让出事件循环，等 UI 先就绪再跑；自愈失败仅告警、绝不抛异常。
 		if (this.store.pendingCorruptBuckets.length) {
@@ -1245,12 +1258,33 @@ export class SnapshotBackend implements ChangeSource {
 
 	// ==================== 缓存管理 ====================
 
-	/** 委托 store 计算本地缓存占用（字节数 / 快照数）。 */
+	/** 委托 store 计算本地缓存占用（字节数 / 快照数 / 孤儿隔离区）。 */
 	async getCacheStats() {
 		return this.store.getCacheStats();
 	}
 
-	/** 列举全部缓存文件（索引 + 各快照 blob）及大小/引用状态，供设置页展示。 */
+	/** 列举全部缓存文件（索引 + 各快照 blob + 孤儿隔离区），供缓存管理展示。 */
+	async getCacheFileList() {
+		return this.store.getCacheFileList();
+	}
+
+	/** 清理孤儿隔离区（默认保留最近 7 天、≤200 文件 / ≤32MB），返回删除数与回收字节。 */
+	async cleanupOrphanIsolation(): Promise<{ removedFiles: number; removedBytes: number; keptFiles: number; keptBytes: number }> {
+		const r = await this.store.cleanupOrphans();
+		if (r.removedFiles > 0) {
+			logWarn(
+				`[VaultChangelog] 孤儿隔离区已清理：删除 ${r.removedFiles} 个 / ${Math.round(r.removedBytes / 1024 / 1024 * 10) / 10}MB，保留 ${r.keptFiles} 个`,
+			);
+		}
+		return r;
+	}
+
+	/** 设置页显式清理孤儿隔离区（返回删除文件数，供 pruneCache 汇报）。 */
+	async cleanupOrphanCache(): Promise<number> {
+		const r = await this.cleanupOrphanIsolation();
+		return r.removedFiles;
+	}
+
 	/**
 	 * 清理互不引用的孤立快照 blob（按当前索引中仍被引用的集合反查）。
 	 *

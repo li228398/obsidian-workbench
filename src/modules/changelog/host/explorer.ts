@@ -10,11 +10,14 @@
 //
 // 与旧实现的一处**有意差异**：旧代码把"增强开不开"在启动时判一次就定死；这里 `apply()` 可以随时被设置页调用，
 // 用户不必重载插件。
+//
+// 启动性能（2026-12-21 · C-03）：字数缓存先 await 读完再决定是否扫描；扫描延迟到 1.2s 后空闲执行，
+// 不等 vault ready（0 篇）时绝不扫描/写回；同一时刻只允许一轮扫描/重试，取消逐篇 refresh 与重复 5s 预热。
 
 import type { ModuleContext } from "../../../core/modules/contract.ts";
 import type { LegacyChangelogHost } from "./types.ts";
 import type { ChangelogAppPort } from "../public.ts";
-import { ExplorerWordScanner } from "../ports/01/core/explorer-wordcount.ts";
+import { ExplorerWordScanner } from "./explorer-wordcount-scanner.ts";
 import { UsageTracker } from "../ports/01/core/usage-tracker.ts";
 import { ExplorerEnhance } from "../ports/01/ui/file-explorer-enhance.ts";
 import {
@@ -43,7 +46,13 @@ export function installExplorer(
   const scanner = new ExplorerWordScanner(app as never);
   host.wordScanner = scanner;
   // 字数缓存就绪后同步进真字数 registry（core/util/word-count），全插件同步调用面同源
-  void scanner.loadCache().then(() => syncTrueWords(scanner.getMap()));
+  const cacheReady = scanner
+    .loadCache()
+    .then(() => {
+      syncTrueWords(scanner.getMap());
+      host.explorerEnhance?.refresh();
+    })
+    .catch(() => undefined);
 
   const usage = new UsageTracker(app as never);
   host.usage = usage;
@@ -95,6 +104,7 @@ export function installExplorer(
   /** 单文件增量重算并同步 registry。 */
   const updateOneOf = async (file: { path: string; stat?: { mtime?: number } }): Promise<void> => {
     try {
+      await cacheReady;
       const tfile = app.vault.getAbstractFileByPath(file.path) as { stat?: { mtime?: number } } | null;
       const content = await (app.vault as { cachedRead?: (f: unknown) => Promise<string> }).cachedRead?.(
         app.vault.getAbstractFileByPath(file.path),
@@ -109,8 +119,56 @@ export function installExplorer(
 
   /** 全库扫描是否已发起（apply 首扫与开机预热二选一，别重复扫） */
   let scanStarted = false;
+  let scanScheduled = false;
+  let disposed = false;
+  let scanTimer: number | null = null;
+  let retryTimer: number | null = null;
+  let retries = 0;
 
-  /** 增强开 → ensure + 首扫；关 → disable 并清实例。与旧 `applyExplorerEnhance()` 等价，但可随时调。 */
+  const countMd = (): number => {
+    try {
+      const files = (app.vault as { getFiles?: () => Array<{ extension?: string }> }).getFiles?.() ?? [];
+      return files.filter((f) => f.extension === "md").length;
+    } catch {
+      return 0;
+    }
+  };
+
+  /** 启动/首建扫描：等缓存读完 + 延迟空闲；vault 未就绪（0 篇）时短退避重试，不写空缓存。 */
+  const scheduleScan = (delay: number): void => {
+    if (disposed || scanStarted || scanScheduled) return;
+    scanScheduled = true;
+    scanTimer = window.setTimeout(() => {
+      scanTimer = null;
+      scanScheduled = false;
+      void cacheReady
+        .then(async () => {
+          if (disposed || scanStarted) return;
+          if (countMd() === 0 && retries < 12) {
+            retries++;
+            retryTimer = window.setTimeout(() => {
+              retryTimer = null;
+              scheduleScan(0);
+            }, 1200);
+            return;
+          }
+          if (countMd() === 0) return;
+          scanStarted = true;
+          try {
+            const n = await scanner.scanAll();
+            if (n > 0 && !disposed) {
+              syncTrueWords(scanner.getMap());
+              host.explorerEnhance?.refresh();
+            }
+          } catch (e) {
+            ctx.log(`文件浏览器字数扫描失败（装饰保留缓存值）：${e instanceof Error ? e.message : String(e)}`);
+          }
+        })
+        .catch(() => undefined);
+    }, delay);
+  };
+
+  /** 增强开 → ensure + 延迟空闲首扫；关 → disable 并清实例。与旧 `applyExplorerEnhance()` 等价，但可随时调。 */
   const apply = (): void => {
     const on = host.settings.explorerEnhance !== false;
     usage.setEnabled(host.settings.usageTrack !== false);
@@ -126,35 +184,23 @@ export function installExplorer(
     const enh = new ExplorerEnhance(host as never);
     host.explorerEnhance = enh;
     enh.enable();
-    scanStarted = true;
-    // 逐文件回调必须去抖：scanAll 对每篇笔记回调一次，直接接 refresh 会把主线程冻住（旧注释原话）
-    void scanner
-      .scanAll(() => host.explorerEnhance?.scheduleRefresh())
-      .then(() => {
-        syncTrueWords(scanner.getMap());
-        host.explorerEnhance?.refresh();
-      })
-      .catch((e: unknown) => {
-        ctx.log(`文件浏览器字数扫描失败（装饰保留缓存值）：${e instanceof Error ? e.message : String(e)}`);
-      });
+    scheduleScan(1200);
   };
 
   apply();
 
-  // 开机全量预热（2026-12-15 口径统一）：不等增强开关，启动 5s 后后台扫一遍，
-  // 让书架/标签树/知识地图等同步调用面在没有打开文件浏览器增强时也能命中真字数。
-  window.setTimeout(() => {
-    if (scanStarted) return;
-    scanStarted = true;
-    void scanner
-      .scanAll()
-      .then(() => syncTrueWords(scanner.getMap()))
-      .catch(() => undefined);
-  }, 5000);
+  // 开机预热：增强关闭时也让书架/标签树/知识地图等同步调用面命中真字数；
+  // 与 apply 共用 scanStarted/scanScheduled，不会重复扫。
+  window.setTimeout(() => scheduleScan(0), 5000);
 
   return {
     apply,
     dispose(): void {
+      disposed = true;
+      if (scanTimer !== null) window.clearTimeout(scanTimer);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      scanTimer = null;
+      retryTimer = null;
       host.explorerEnhance?.disable();
       host.explorerEnhance = undefined;
       for (const t of modTimers.values()) window.clearTimeout(t);
@@ -166,6 +212,7 @@ export function installExplorer(
           /* 退出阶段忽略 */
         }
       }
+      void scanner.flush?.().catch(() => undefined);
       void usage.flush?.();
     },
   };

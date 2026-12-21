@@ -83,6 +83,8 @@ const NEW_WRITTEN = new Set([
   "01/ui/batch-actions.ts",
   // 批量七项执行器层：vault IO（阅读状态/优先级/日期/双链/重排/归档/导出），破坏性操作走可撤销通道
   "01/ui/batch-ops.ts",
+  // 2026-12-21 · C-02 孤儿隔离区治理纯逻辑：TTL/数量/体积清理 + 摘要，零 obsidian 依赖，便于单测
+  "01/backends/orphan-cleanup.ts",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

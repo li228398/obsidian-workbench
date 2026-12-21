@@ -24,8 +24,22 @@ export interface CacheFileEntry {
 	size: number;
 	/** 是否为索引中仍被引用的有效快照（false = 孤儿，可安全删除）。 */
 	referenced: boolean;
-	kind: "index" | "blob";
+	kind: "index" | "blob" | "orphan";
 }
+
+/** 孤儿隔离区治理参数（2026-12-21 · C-02）：默认保留 7 天、最多 200 个文件 / 32MB。 */
+import {
+	cleanupOrphansInDir,
+	ORPHAN_TTL_MS,
+	ORPHAN_MAX_FILES,
+	ORPHAN_MAX_BYTES,
+	ORPHAN_DIR_NAME,
+	ORPHAN_MANIFEST,
+	type OrphanCleanupOptions,
+	type OrphanCleanupResult,
+} from "./orphan-cleanup";
+export { ORPHAN_TTL_MS, ORPHAN_MAX_FILES, ORPHAN_MAX_BYTES };
+export type { OrphanCleanupOptions, OrphanCleanupResult };
 
 /** 索引体检结果（手动触发诊断用，只读不写）。 */
 export interface IndexDiagnoseResult {
@@ -296,6 +310,8 @@ export class SnapshotStore {
 			abandonedBuckets: Array.isArray(parsed.abandonedBuckets)
 				? parsed.abandonedBuckets
 				: [],
+			lastMaintenanceDate: parsed.lastMaintenanceDate,
+			maintenanceVersion: parsed.maintenanceVersion,
 		};
 		await this.writeJsonAtomic(this.indexPath, main);
 	}
@@ -321,6 +337,8 @@ export class SnapshotStore {
 			abandonedBuckets: Array.isArray(index.abandonedBuckets)
 				? index.abandonedBuckets
 				: [],
+			lastMaintenanceDate: index.lastMaintenanceDate,
+			maintenanceVersion: index.maintenanceVersion,
 		};
 		await this.writeJsonAtomic(this.indexPath, main);
 
@@ -611,23 +629,47 @@ private async rebuildBucketsFromJournal(names: string[]): Promise<Record<string,
 
 	// ---- 快照 blob 读写 ----
 
-	/** 写入一个快照内容，返回物理文件名（供索引记录）。 */
+	/** 写入一个快照内容，返回物理文件名（供索引记录）。写盘走 tmp→rename 原子写。 */
 	async writeBlob(ref: string, content: string): Promise<string> {
 		await this.ensureDirs();
+		const suffix = `.tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 		if (this.compress) {
 			const gz = pako.gzip(content);
 			const blob = `${ref}.gz`;
-			await this.adapter.writeBinary(
-				normalizePath(`${this.snapshotsDir}/${blob}`),
-				toArrayBuffer(gz),
-			);
+			const path = normalizePath(`${this.snapshotsDir}/${blob}`);
+			const tmp = `${path}${suffix}`;
+			try {
+				await this.adapter.writeBinary(tmp, toArrayBuffer(gz));
+				try {
+					if (await this.adapter.exists(path)) await this.adapter.remove(path);
+				} catch (e) {
+					swallow('backends/snapshot-store:silent', e)
+				}
+				await this.adapter.rename(tmp, path);
+			} catch (e) {
+				// 同步盘 rename 失败或写 tmp 失败 → 清理 tmp 后回退直接覆盖写（保持可用性）
+				try { await this.adapter.remove(tmp); } catch (e2) { swallow('backends/snapshot-store:silent', e2) }
+				swallow('backends/snapshot-store:silent', e)
+				await this.adapter.writeBinary(path, toArrayBuffer(gz));
+			}
 			return blob;
 		}
 		const blob = `${ref}.txt`;
-		await this.adapter.write(
-			normalizePath(`${this.snapshotsDir}/${blob}`),
-			content,
-		);
+		const path = normalizePath(`${this.snapshotsDir}/${blob}`);
+		const tmp = `${path}${suffix}`;
+		try {
+			await this.adapter.write(tmp, content);
+			try {
+				if (await this.adapter.exists(path)) await this.adapter.remove(path);
+			} catch (e) {
+				swallow('backends/snapshot-store:silent', e)
+			}
+			await this.adapter.rename(tmp, path);
+		} catch (e) {
+			try { await this.adapter.remove(tmp); } catch (e2) { swallow('backends/snapshot-store:silent', e2) }
+			swallow('backends/snapshot-store:silent', e)
+			await this.adapter.write(path, content);
+		}
 		return blob;
 	}
 
@@ -668,14 +710,16 @@ private async rebuildBucketsFromJournal(names: string[]): Promise<Record<string,
 	}
 
 	/**
-	 * 计算本地缓存占用：索引文件 + 全部快照 blob 的字节数。
-	 * 用于设置页「缓存管理」展示（MB/KB）。
+	 * 计算本地缓存占用：索引文件 + 全部有效快照 blob + 孤儿隔离区（2026-12-21 · C-02）。
+	 * 用于设置页「缓存管理」展示（MB/KB）；逐文件 stat 并发限制 16，避免 624 个 blob 串行 await。
 	 */
 	async getCacheStats(): Promise<{
 		totalBytes: number;
 		indexBytes: number;
 		blobBytes: number;
 		blobCount: number;
+		orphanBytes: number;
+		orphanCount: number;
 		/** 事件存储（EventsStore）字节数，由 main 层并入 totalBytes；此处恒为 0。 */
 		eventsBytes: number;
 		/** 搜索内容缓存（search-cache）字节数，同样由 main 层并入；此处恒为 0。 */
@@ -685,10 +729,42 @@ private async rebuildBucketsFromJournal(names: string[]): Promise<Record<string,
 		let indexBytes = 0;
 		let blobBytes = 0;
 		let blobCount = 0;
+		let orphanBytes = 0;
+		let orphanCount = 0;
+
+		const statOne = async (p: string): Promise<{ size: number; mtime: number }> => {
+			try {
+				const s = await this.adapter.stat(p);
+				return {
+					size: s && typeof s.size === "number" ? s.size : 0,
+					mtime: s && typeof (s as { mtime?: number }).mtime === "number" ? (s as { mtime: number }).mtime : 0,
+				};
+			} catch {
+				return { size: 0, mtime: 0 };
+			}
+		};
+		/** 并发限制的批量 stat 求和（列表可能含 46k 孤儿，不能串行） */
+		const sumPaths = async (paths: string[], concurrency = 16): Promise<{ bytes: number; count: number }> => {
+			let bytes = 0;
+			let count = 0;
+			let cursor = 0;
+			const worker = async (): Promise<void> => {
+				for (;;) {
+					const idx = cursor++;
+					if (idx >= paths.length) return;
+					const s = await statOne(paths[idx]);
+					bytes += s.size;
+					count++;
+				}
+			};
+			await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, paths.length)) }, () => worker()));
+			return { bytes, count };
+		};
+
 		if (await this.adapter.exists(this.indexPath)) {
 			const s = await this.adapter.stat(this.indexPath);
 			if (s && typeof s.size === "number") {
-				indexBytes = s.size;
+				indexBytes += s.size;
 				totalBytes += s.size;
 			}
 		}
@@ -702,26 +778,135 @@ private async rebuildBucketsFromJournal(names: string[]): Promise<Record<string,
 		}
 		if (await this.adapter.exists(this.snapshotsDir)) {
 			const listed = await this.adapter.list(this.snapshotsDir);
-			for (const f of listed.files) {
-				const s = await this.adapter.stat(f);
-				const sz = s && typeof s.size === "number" ? s.size : 0;
-				blobBytes += sz;
-				totalBytes += sz;
-				blobCount++;
+			const blobPaths = listed.files.filter((f) => !f.split("/").pop()?.startsWith("."));
+			const sums = await sumPaths(blobPaths);
+			blobBytes = sums.bytes;
+			blobCount = sums.count;
+			totalBytes += sums.bytes;
+		}
+		// 孤儿隔离区：计入统计与总占用（之前漏算导致真实 1.7GB 被显示成 23MB）
+		const orphanDir = `${this.snapshotsDir}/${ORPHAN_DIR_NAME}`;
+		if (await this.adapter.exists(orphanDir)) {
+			try {
+				const listed = await this.adapter.list(orphanDir);
+				const orphanPaths = listed.files.filter((f) => f.split("/").pop() !== ORPHAN_MANIFEST);
+				const sums = await sumPaths(orphanPaths);
+				orphanBytes = sums.bytes;
+				orphanCount = sums.count;
+				totalBytes += sums.bytes;
+			} catch (e) {
+				swallow('backends/snapshot-store:silent', e)
 			}
 		}
 		// 分片索引 files/ 也计入 indexBytes（仍是索引，非 blob）
 		if (await this.adapter.exists(this.filesDir)) {
 			const listed = await this.adapter.list(this.filesDir);
-			for (const f of listed.files) {
-				if (!f.endsWith(".json")) continue;
-				const s = await this.adapter.stat(f);
-				const sz = s && typeof s.size === "number" ? s.size : 0;
-				indexBytes += sz;
-				totalBytes += sz;
+			const filePaths = listed.files.filter((f) => f.endsWith(".json"));
+			const sums = await sumPaths(filePaths);
+			indexBytes += sums.bytes;
+			totalBytes += sums.bytes;
+		}
+		return { totalBytes, indexBytes, blobBytes, blobCount, orphanBytes, orphanCount, eventsBytes: 0 };
+	}
+
+	/**
+	 * 清理孤儿隔离区（2026-12-21 · C-02）：默认只保留最近 7 天、且最新的 ≤200 个文件 / ≤32MB。
+	 * 超期或超配额的旧孤儿物理删除；删除前写入 `_orphans/_manifest.json` 摘要（不保留 blob 本体）。
+	 * 分批让出事件循环，避免 4.6 万文件一次性卡死主线程。
+	 */
+	async cleanupOrphans(opts: OrphanCleanupOptions = {}): Promise<OrphanCleanupResult> {
+		const ttlMs = opts.ttlMs ?? ORPHAN_TTL_MS;
+		const maxFiles = opts.maxFiles ?? ORPHAN_MAX_FILES;
+		const maxBytes = opts.maxBytes ?? ORPHAN_MAX_BYTES;
+		const now = opts.now ?? Date.now();
+		const batchSize = Math.max(1, opts.batchSize ?? 1000);
+		const result: OrphanCleanupResult = { removedFiles: 0, removedBytes: 0, keptFiles: 0, keptBytes: 0, scannedFiles: 0 };
+		const orphanDir = `${this.snapshotsDir}/${ORPHAN_DIR_NAME}`;
+		if (!(await this.adapter.exists(orphanDir))) return result;
+
+		type Item = { path: string; name: string; size: number; mtime: number };
+		const items: Item[] = [];
+		try {
+			const listed = await this.adapter.list(orphanDir);
+			const files = listed.files.filter((f) => f.split("/").pop() !== ORPHAN_MANIFEST);
+			// 批量 stat（16 并发），避免 46k 次串行 IPC
+			let cursor = 0;
+			const worker = async (): Promise<void> => {
+				for (;;) {
+					const idx = cursor++;
+					if (idx >= files.length) return;
+					const full = files[idx];
+					const name = full.split("/").pop() ?? full;
+					let size = 0;
+					let mtime = 0;
+					try {
+						const st = await this.adapter.stat(full);
+						size = st && typeof st.size === "number" ? st.size : 0;
+						mtime = st && typeof (st as { mtime?: number }).mtime === "number" ? (st as { mtime: number }).mtime : 0;
+					} catch {
+						/* stat 失败按 0 处理，仍可进入清理判断 */
+					}
+					items.push({ path: full, name, size, mtime });
+				}
+			};
+			await Promise.all(Array.from({ length: Math.min(16, Math.max(1, files.length)) }, () => worker()));
+		} catch (e) {
+			swallow('backends/snapshot-store:silent', e)
+			return result;
+		}
+		result.scannedFiles = items.length;
+		// 新→旧排序：最新、总大小在配额内的保留；超期（mtime 早于 cutoff）或超出数量/体积上限的删除
+		items.sort((a, b) => b.mtime - a.mtime || b.name.localeCompare(a.name));
+		const cutoff = now - ttlMs;
+		const toRemove: Item[] = [];
+		for (const it of items) {
+			const expired = it.mtime > 0 && it.mtime < cutoff;
+			const fits = result.keptFiles < maxFiles && result.keptBytes + it.size <= maxBytes;
+			if (!expired && fits) {
+				result.keptFiles++;
+				result.keptBytes += it.size;
+			} else {
+				toRemove.push(it);
 			}
 		}
-		return { totalBytes, indexBytes, blobBytes, blobCount, eventsBytes: 0 };
+		let batch = 0;
+		for (const it of toRemove) {
+			try {
+				if (await this.adapter.exists(it.path)) await this.adapter.remove(it.path);
+				result.removedFiles++;
+				result.removedBytes += it.size;
+			} catch (e) {
+				swallow('backends/snapshot-store:silent', e)
+			}
+			batch++;
+			if (batch >= batchSize) {
+				batch = 0;
+				await new Promise<void>((resolve) => setTimeout(resolve, 0));
+			}
+		}
+		try {
+			await this.adapter.write(
+				`${orphanDir}/${ORPHAN_MANIFEST}`,
+				JSON.stringify(
+					{
+						cleanedAt: new Date(now).toISOString(),
+						ttlDays: Math.round(ttlMs / 86400000),
+						maxFiles,
+						maxBytes,
+						scannedFiles: result.scannedFiles,
+						removedFiles: result.removedFiles,
+						removedBytes: result.removedBytes,
+						keptFiles: result.keptFiles,
+						keptBytes: result.keptBytes,
+					},
+					null,
+					2,
+				),
+			);
+		} catch (e) {
+			swallow('backends/snapshot-store:silent', e)
+		}
+		return result;
 	}
 
 	/**
@@ -807,6 +992,7 @@ private async rebuildBucketsFromJournal(names: string[]): Promise<Record<string,
 			const listed = await this.adapter.list(this.snapshotsDir);
 			for (const f of listed.files) {
 				const name = f.split("/").pop() ?? f;
+				if (name.startsWith(".")) continue;
 				const s = await this.adapter.stat(f);
 				entries.push({
 					name,
@@ -815,6 +1001,27 @@ private async rebuildBucketsFromJournal(names: string[]): Promise<Record<string,
 					referenced: referenced.has(name),
 					kind: "blob",
 				});
+			}
+		}
+		// 孤儿隔离区（可安全清理）：单列 kind=orphan，便于缓存管理面板展示与清理
+		const orphanDir = `${this.snapshotsDir}/${ORPHAN_DIR_NAME}`;
+		if (await this.adapter.exists(orphanDir)) {
+			try {
+				const listed = await this.adapter.list(orphanDir);
+				for (const f of listed.files) {
+					const name = f.split("/").pop() ?? f;
+					if (name === ORPHAN_MANIFEST) continue;
+					const s = await this.adapter.stat(f);
+					entries.push({
+						name: `_orphans/${name}`,
+						path: f,
+						size: s && typeof s.size === "number" ? s.size : 0,
+						referenced: false,
+						kind: "orphan",
+					});
+				}
+			} catch (e) {
+				swallow('backends/snapshot-store:silent', e)
 			}
 		}
 		entries.sort((a, b) => a.name.localeCompare(b.name));

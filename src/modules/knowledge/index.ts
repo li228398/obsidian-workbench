@@ -54,6 +54,8 @@ let activeHost: ReturnType<typeof createLegacyKnowledgeHost> | null = null;
 
 /** M3-88：启动后 30s 的那次「先合并再导快照」，卸载时必须能取消（否则关掉插件还会写一次盘） */
 let startupExportTimer: ReturnType<typeof setTimeout> | null = null;
+/** 引用计数全库扫描延后到启动后空闲执行（2026-12-21 · C-01） */
+let recountTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * M3-88 · 把内核设置桶的两个「对外通道」开关投影进 02 的 settings。
@@ -145,6 +147,14 @@ async function teardownLegacyServices(host: ReturnType<typeof createLegacyKnowle
       /* 退出阶段忽略 */
     }
     startupExportTimer = null;
+  }
+  if (recountTimer !== null) {
+    try {
+      clearTimeout(recountTimer);
+    } catch {
+      /* 退出阶段忽略 */
+    }
+    recountTimer = null;
   }
   // 7. 卡片皮肤（M3-56 就接了，位置照 legacy 放在最后）
   try {
@@ -318,7 +328,13 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         ctx.log(`blocks 载入失败（视图以空态打开）：${e instanceof Error ? e.message : String(e)}`);
       }
 
-      recount();
+      // 引用计数扫描会遍历全库 metadataCache + 链接/块，放启动后空闲执行，不阻塞 onload；
+      // 先按 0 展示，扫描完成事件触发各视图重取。
+      if (recountTimer) clearTimeout(recountTimer);
+      recountTimer = setTimeout(() => {
+        recountTimer = null;
+        recount();
+      }, 1500);
 
       /**
        * M3-88：离线包（.hb-mirror）自动导出，legacy `main.tsx:935-954` 的合一版。

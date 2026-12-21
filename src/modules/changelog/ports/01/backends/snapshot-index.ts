@@ -67,6 +67,10 @@ export interface SnapshotIndex {
 	monthIndex: Record<string, MonthChange[]>; // key = YYYY-MM，getFileChanges 直达游标
 	baselineDone?: boolean; // 是否已建立初始基线，避免重复全量扫描
 	abandonedBuckets?: string[]; // 经自愈确认损坏且无法恢复/删除的桶名，loadIndex 跳过，避免反复 heal 死循环
+	/** 最近一次每日维护日期（YYYY-MM-DD）；同一天启动只做轻量加载，跳过全表保留清理 */
+	lastMaintenanceDate?: string;
+	/** 最近一次维护完成后的索引版本（升级时强制重跑一次维护） */
+	maintenanceVersion?: number;
 }
 
 export function emptyIndex(): SnapshotIndex {
@@ -114,6 +118,12 @@ export function normalizeIndex(raw: unknown): SnapshotIndex {
 		out.abandonedBuckets = r.abandonedBuckets.filter(
 			(x): x is string => typeof x === "string",
 		);
+	}
+	if (typeof r.lastMaintenanceDate === "string") {
+		out.lastMaintenanceDate = r.lastMaintenanceDate;
+	}
+	if (typeof r.maintenanceVersion === "number" && Number.isFinite(r.maintenanceVersion)) {
+		out.maintenanceVersion = r.maintenanceVersion;
 	}
 
 	if (r.files && typeof r.files === "object") {

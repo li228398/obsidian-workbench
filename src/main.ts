@@ -61,7 +61,7 @@ import {
   changelogCacheDir,
   setChangelogCacheDir,
 } from "./core/paths/changelog-cache.ts";
-import { migrateChangelogCache } from "./core/migrate/changelog-cache.ts";
+import { migrateChangelogCache, MIGRATION_LAYOUT_VERSION } from "./core/migrate/changelog-cache.ts";
 import {
   CACHE_CLEAR_PROTECTED_NOTE,
   planCacheClear,
@@ -81,6 +81,8 @@ export default class WorkbenchPlugin extends Plugin {
   private wordIndex!: WordIndex;
   private readonly views = new ViewRegistry();
   private loadMs: Array<{ id: string; ms: number }> = [];
+  /** 启动阶段时间戳（2026-12-21 · C-01）：写进 runtime log 便于真机回归对比 */
+  private bootMarks: Record<string, number> = {};
   private disposeLegacyBridge: (() => void) | null = null;
   private disposeLegacyAliases: (() => void) | null = null;
   private disposeLegacyAliasesOutline: (() => void) | null = null;
@@ -91,6 +93,7 @@ export default class WorkbenchPlugin extends Plugin {
   private switches: ModuleSwitches = allModulesEnabled();
 
   async onload(): Promise<void> {
+    this.bootMarks = { t0: Date.now() };
     // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
     const coverage = navCoverage();
     if (coverage.missing.length || coverage.duplicated.length || coverage.unknown.length) {
@@ -103,10 +106,11 @@ export default class WorkbenchPlugin extends Plugin {
     await initRuntimeLog(this.logEnv());
     installLogCapture(this.manifest.id);
 
-    // 样式兜底：Obsidian 的插件 CSS 只在应用启动/插件启用时读取一次，
-    // 开发期换 styles.css 后常出现「main.js 已新、CSS 还是旧」的半截界面。
-    // 这里主动读一次成品 CSS 注入 <style>，热重载也立刻一致；读失败不拦启动。
-    await this.installRuntimeStyles();
+    // 样式兜底仅开发构建启用：生产包已由 Obsidian 加载插件根 styles.css，
+    // 再读 1.4MB 并注入一份会重复解析/占内存（2026-12-21 · C-01）。
+    if (process.env.WB_DEV_STYLES === "1") {
+      await this.installRuntimeStyles();
+    }
 
     // 字体层 P0（批一打磨）：自带子集宋体/等宽（~1.08MB）经 getResourcePath 注入
     // @font-face；失败不拦启动，字体栈尾部有系统回退（nav.css --wb-f-*）。
@@ -139,6 +143,7 @@ export default class WorkbenchPlugin extends Plugin {
     // 模块关掉就不搬：不留没人读的目录，重开时自动补搬。
     if (this.switches.changelog) await this.initChangelogCache();
 
+    this.bootMarks.migrated = Date.now();
     this.registry = new SettingsRegistry();
     // core 设置区（P2）：模块开关自己也得有地方按，且必须排在模块区之前（左侧导航第一项）
     this.registry.register(coreSettingsSection());
@@ -371,6 +376,11 @@ export default class WorkbenchPlugin extends Plugin {
     });
 
     this.loadMs = (await this.host.load()).map((r) => ({ id: r.id, ms: r.ms }));
+    this.bootMarks.modulesLoaded = Date.now();
+    logInfo(
+      `启动阶段：runtime+css ${this.bootMarks.migrated - this.bootMarks.t0}ms（含迁移门控），模块加载 ${this.bootMarks.modulesLoaded - this.bootMarks.migrated}ms` +
+        (this.loadMs.length ? `（${this.loadMs.map((m) => `${m.id} ${m.ms}ms`).join(" / ")}）` : ""),
+    );
 
     // 融合 5（2026-12-17）：治理中心 —— 跨模块汇聚 质量体检 / 重复治理 / 回收站 三档模式。
     // 7 个旧视图的注册仍在各自模块（保留兼容与旧命令直达）；这里只按旧 viewId 取 factory 内嵌，
@@ -443,6 +453,10 @@ export default class WorkbenchPlugin extends Plugin {
     // 兜底：部分视图（尤其 01/03 自绘壳）会在 onOpen 返回后异步清空 contentEl，
     // 把 onOpen 里插的切换条一起抹掉。布局一就绪就按真实叶子再挂一遍，并在布局变化时补位。
     this.app.workspace.onLayoutReady(() => {
+      this.bootMarks.layoutReady = Date.now();
+      logInfo(
+        `启动阶段：onload→layoutReady ${this.bootMarks.layoutReady - this.bootMarks.t0}ms（迁移 ${this.bootMarks.migrated - this.bootMarks.t0}ms / 模块 ${this.bootMarks.modulesLoaded - this.bootMarks.migrated}ms / 注册→布局 ${this.bootMarks.layoutReady - this.bootMarks.modulesLoaded}ms）`,
+      );
       this.mountAllSwitcherBars();
       void this.maybeRunDiagnosticFromSentinel();
       // A0-3c：空白页兜底首页（Homepage 式，一次性）——启动落点没有任何笔记打开时自动
@@ -1216,6 +1230,25 @@ export default class WorkbenchPlugin extends Plugin {
     setChangelogCacheDir(`${this.app.vault.configDir}/plugins/${this.manifest.id}/cache/${CHANGELOG_CACHE_MODULE}`);
     const adapter = this.app.vault.adapter;
     const reportPath = `${changelogCacheDir()}/_migration.json`;
+    // 2026-12-21 · C-01：布局版本门控。已完成过 v2 迁移且非失败态，直接跳过探测/遍历，
+    // 避免每次启动 list 整个 cache/changelog（含 4.6 万孤儿）并重写报告。
+    try {
+      if (await adapter.exists(reportPath)) {
+        const prev = JSON.parse(await adapter.read(reportPath)) as {
+          layoutVersion?: number;
+          status?: string;
+        };
+        if (
+          typeof prev?.layoutVersion === "number" &&
+          prev.layoutVersion >= MIGRATION_LAYOUT_VERSION &&
+          prev.status !== "failed"
+        ) {
+          return;
+        }
+      }
+    } catch {
+      /* 报告损坏/不可读：按未迁移处理 */
+    }
     try {
       const r = await migrateChangelogCache(
         adapter,
@@ -1231,25 +1264,28 @@ export default class WorkbenchPlugin extends Plugin {
       } else if (r.status === "failed") {
         console.error(`[workbench] 01 缓存搬迁失败（旧目录仍可用）：${r.errors[0] ?? "未知原因"}`);
       }
-      // 留痕：搬没搬、搬了多少、哪几项失败 —— 出问题时不靠猜（也可以留作「已迁」的凭据）
-      await adapter
-        .write(
-          reportPath,
-          JSON.stringify(
-            {
-              at: new Date().toISOString(),
-              from: LEGACY_STORAGE_DIR,
-              to: changelogCacheDir(),
-              status: r.status,
-              files: r.files,
-              bytes: r.bytes,
-              errors: r.errors,
-            },
-            null,
-            2,
-          ),
-        )
-        .catch(() => undefined);
+      // 只在真正执行过迁移（migrated / failed）或首次确认无旧根时写报告；命中门控后不再重复写。
+      if (r.status !== "skipped" || !(await adapter.exists(reportPath))) {
+        await adapter
+          .write(
+            reportPath,
+            JSON.stringify(
+              {
+                layoutVersion: MIGRATION_LAYOUT_VERSION,
+                at: new Date().toISOString(),
+                from: LEGACY_STORAGE_DIR,
+                to: changelogCacheDir(),
+                status: r.status,
+                files: r.files,
+                bytes: r.bytes,
+                errors: r.errors,
+              },
+              null,
+              2,
+            ),
+          )
+          .catch(() => undefined);
+      }
     } catch (e) {
       // 搬不动不能让插件起不来：旧目录还在，这些路径的回退读取仍能用
       console.error("[workbench] 01 缓存搬迁失败，仍按旧目录工作", e);

@@ -30,6 +30,12 @@ export interface CacheMoveResult {
 
 const ERROR_CAP = 20;
 
+/** 迁移布局版本：写入 `_migration.json`，命中该版本后启动直接跳过探测（2026-12-21 · C-01）。 */
+export const MIGRATION_LAYOUT_VERSION = 2;
+
+/** 目标树指纹探测时排除的目录：快照/孤儿/日志不属于旧根搬迁范围，且可能有数万文件。 */
+export const MIGRATION_TARGET_EXCLUDE = ["snapshots", "logs"] as const;
+
 /** 取路径最后一段。`adapter.list()` 各端返回的可能是相对或绝对路径，只有末段稳定可用。 */
 function baseName(p: string): string {
   return p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
@@ -120,6 +126,7 @@ export async function migrateChangelogCache(
   to: string,
   exclude: readonly string[] = [],
   dirs: readonly string[] = [],
+  targetExclude: readonly string[] = MIGRATION_TARGET_EXCLUDE,
 ): Promise<CacheMoveResult> {
   const result: CacheMoveResult = { status: "empty", files: 0, bytes: 0, errors: [] };
   const acc = { bytes: 0 };
@@ -153,7 +160,8 @@ export async function migrateChangelogCache(
   // 目标文件数 ≥ 源文件数 → 认定已迁过（老版本只搬了根文件，这里不会误判成「已迁完」）
   try {
     if (await adapter.exists(to)) {
-      const existing = await listFilesDeep(adapter, to);
+      // 只比对真正会搬迁的目标（排除 snapshots/_orphans/logs，避免启动遍历 4.7 万文件）
+      const existing = await listFilesDeep(adapter, to, targetExclude);
       if (existing.length >= files.length) {
         result.status = "skipped";
         return result;

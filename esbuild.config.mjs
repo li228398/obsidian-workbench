@@ -110,6 +110,7 @@ const ctx = await esbuild.context({
   platform: "browser",
   target: "es2018",
   logLevel: "info",
+  define: { "process.env.WB_DEV_STYLES": JSON.stringify(production ? "0" : "1") },
   sourcemap: production ? false : "inline",
   treeShaking: true,
   minify: production,

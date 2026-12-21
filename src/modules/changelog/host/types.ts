@@ -76,7 +76,7 @@ export interface LegacyChangelogHost {
    * `this.plugin.usage.isEnabled()/record()`，一处都不能改；所以这三件必须是宿主字段。
    * 生命周期由模块 onload 造、onunload 收（见 `changelog/index.ts` 的 explorer 段）。
    */
-  wordScanner?: import("../ports/01/core/explorer-wordcount.ts").ExplorerWordScanner;
+  wordScanner?: import("./explorer-wordcount-scanner.ts").ExplorerWordScanner;
   usage?: import("../ports/01/core/usage-tracker.ts").UsageTracker;
   explorerEnhance?: import("../ports/01/ui/file-explorer-enhance.ts").ExplorerEnhance;
   /**

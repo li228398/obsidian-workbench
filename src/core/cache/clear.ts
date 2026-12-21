@@ -40,6 +40,7 @@ export const CACHE_CLEAR_TARGETS: readonly CacheClearTarget[] = [
       "fragment-index.json",
       "doc-dup-cache.json",
       "explorer-wordcount.json",
+      "explorer-wordcount.v2.json",
       "waypoint-cache.json",
     ],
     folders: ["search-cache"],
