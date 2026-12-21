@@ -1159,7 +1159,10 @@ export const FIELD_MANOR_CSS = `
   content:""; pointer-events:none; position:absolute; right:28px; top:18px; width:108px; height:108px; border-radius:50%;
   background:radial-gradient(circle at 42% 40%, color-mix(in srgb, #f2cd82 34%, transparent), transparent 66%);
   border:1px dashed color-mix(in srgb, #d9a84e 42%, transparent); opacity:.75;
+  animation:fm-sun-breathe 6.5s ease-in-out infinite;
 }
+@keyframes fm-sun-breathe{0%,100%{opacity:.72}50%{opacity:.9}}
+@media (prefers-reduced-motion: reduce){.field-manor-view-container .fm-hero::before{animation:none}}
 .field-manor-view-container .fm-hero::after{
   content:""; pointer-events:none; position:absolute; left:0; right:0; bottom:0; height:88px; opacity:.28;
   background:linear-gradient(180deg, color-mix(in srgb, #5d8f7f 48%, transparent), color-mix(in srgb, #b98a45 34%, transparent));

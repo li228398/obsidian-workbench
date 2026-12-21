@@ -41,7 +41,7 @@ const FR_CSS = `
 .hb-friend-inner{display:flex;flex-direction:column;height:100%;max-width:680px;margin:0 auto;width:100%;box-sizing:border-box}
 
 /* 头部：桌面一行，手机自动折成两行（姿态开关独占一行，别把名字挤没） */
-.hb-friend-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--background-primary);border-bottom:1px solid var(--background-modifier-border)}
+.hb-friend-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(115deg,color-mix(in srgb,var(--interactive-accent) 7%,var(--background-primary)),var(--background-primary) 46%);border-bottom:1px solid var(--background-modifier-border);box-shadow:inset 0 -12px 24px -22px color-mix(in srgb,var(--interactive-accent) 45%,transparent)}
 .hb-friend-avatar{width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;background:color-mix(in srgb,var(--interactive-accent) 16%,var(--background-secondary));color:color-mix(in srgb,var(--interactive-accent) 70%,var(--text-normal));border:1px solid color-mix(in srgb,var(--interactive-accent) 26%,transparent)}
 .hb-friend-who{display:flex;align-items:baseline;gap:7px;min-width:0}
 .hb-friend-name{font-weight:700;font-size:14px}
