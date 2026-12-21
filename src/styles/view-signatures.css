@@ -8,7 +8,9 @@
 .vc-cw,
 .vc-search-view,
 .vc-task-root,
-.wb-wd-shell {
+.wb-wd-shell,
+.hb-browse-panel,
+.hb-recycle-root {
     position: relative;
     isolation: isolate;
 }
@@ -122,7 +124,57 @@
         );
 }
 
+/* 文档浏览 · 页边索引：左侧一条细书页装订光 + 顶部淡墨晕，像摊开的档案册 */
+.hb-browse-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 46px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--wb-c-accent) 9%, transparent), transparent);
+}
+
+.hb-browse-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 88px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--wb-c-accent) 6%, transparent), transparent 86%);
+}
+
+/* 回收站 · 再生环纹：右上角淡循环弧，呼应“清理与回收” */
+.hb-recycle-root::before {
+    content: "";
+    position: absolute;
+    top: -74px;
+    right: -58px;
+    width: 200px;
+    height: 200px;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(
+            circle,
+            transparent 0 24px,
+            color-mix(in srgb, var(--wb-c-accent) 9%, transparent) 24px 25px
+        ),
+        conic-gradient(
+            from 40deg,
+            color-mix(in srgb, var(--wb-c-accent) 14%, transparent),
+            transparent 46%
+        );
+    opacity: 0.78;
+    mask-image: radial-gradient(circle, #000 24%, transparent 72%);
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .hb-browse-panel::before,
+    .hb-browse-panel::after,
+    .hb-recycle-root::before,
     .vc-home::before,
     .vc-home::after,
     .vc-cw::before,

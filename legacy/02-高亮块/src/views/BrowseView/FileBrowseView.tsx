@@ -637,6 +637,18 @@ export const FileBrowseView = memo(function FileBrowseView({
             <span className="hb-list-head-text">{label} · {list.length} 个文档 · {list.reduce((sum, f) => sum + (f.wordCount || 0), 0) >= 10000 ? `${(list.reduce((sum, f) => sum + (f.wordCount || 0), 0) / 10000).toFixed(1)}万` : list.reduce((sum, f) => sum + (f.wordCount || 0), 0)} 字</span>
             {/* HZ-21：原来「块数 / 创建 / 修改」三颗 10px 微按钮其实都是排序 → 收成一颗下拉。
                 移动端 10px 的命中区根本点不准，且三颗并排看着像三个不同功能。 */}
+            {list.length > 0 && (
+              <button
+                className="hb-sort-btn"
+                title="手气不错：随机抽一篇当前列表里的文档"
+                aria-label="手气不错，随机抽一篇文档"
+                onClick={() => {
+                  const pick = list[Math.floor(Math.random() * list.length)]
+                  setSelectedFile(pick.filePath)
+                  if (isMobile) setViewStack(['list', 'detail'])
+                }}
+              ><UiIcon name="shuffle" size={13} /> 随机</button>
+            )}
             {mode === 'allDocs' && (
               <button
                 onClick={(e) => {
