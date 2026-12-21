@@ -32,6 +32,7 @@ import { collectCaptureItems, ensureCaptureSettings, normCaptureRoot } from "../
 import { computePlanStats } from "../reading-plan";
 import type { ReadingPlan } from "../settings";
 import { buildEmptyState } from "../ui/empty-state";
+import { openMoreMenu } from "../ui/more-menu";
 import { readingLineFromMarks } from "../commands/mark-progress";
 import { quickAddTask } from "../ui/task-quick-add";
 import {
@@ -49,7 +50,7 @@ export const TASK_CENTER_VIEW_TYPE = "vault-changelog-task-center";
 /** 正文缓存（读盘是唯一瓶颈；按 mtime 失效，避免每次渲染全库重读）。 */
 const cache = new ContentCache(60_000_000);
 
-export type TaskKind = "todo" | "reading" | "capture" | "plan";
+export type TaskKind = "todo" | "reading" | "capture" | "plan" | "duplicate";
 
 export interface TaskItem {
 	kind: TaskKind;
@@ -79,6 +80,8 @@ export interface TaskItem {
 	 * 它们在统计与快捷筛选里一律不算"待办"。
 	 */
 	done?: boolean;
+	/** 重复标题任务 id（来自 03 任务管理器，供完成/忽略回写） */
+	dupId?: string;
 	/** Tasks 插件的完成日 `✅ YYYY-MM-DD`（原生勾选不写时间，没有就没有） */
 	doneDate?: string;
 }
@@ -179,9 +182,14 @@ export function groupTasksByDate(items: TaskItem[], today = todayKey()): TaskGro
 	const dated = new Map<string, TaskItem[]>();
 	const undated: TaskItem[] = [];
 	const capture: TaskItem[] = [];
+	const duplicate: TaskItem[] = [];
 	for (const it of items) {
 		if (it.kind === "capture") {
 			capture.push(it);
+			continue;
+		}
+		if (it.kind === "duplicate") {
+			duplicate.push(it);
 			continue;
 		}
 		if (!it.due) {
@@ -203,6 +211,7 @@ export function groupTasksByDate(items: TaskItem[], today = todayKey()): TaskGro
 	for (const k of keys) out.push(mk(k));
 	if (undated.length) out.push({ key: "nodate", title: "无日期", items: undated });
 	if (capture.length) out.push({ key: "capture", title: "收件箱待分流", items: capture });
+	if (duplicate.length) out.push({ key: "duplicate", title: "重复标题待处理", items: duplicate });
 	return out;
 }
 
@@ -332,10 +341,25 @@ export function scanDoneTodos(
 	return out.length > limit ? out.slice(-limit) : out;
 }
 
+/** 批量完成撤销快照：逐条记录文件、行号与改写前后整行，只回滚仍保持批量写入结果的行。 */
+interface BulkTaskEntry {
+	file: TFile;
+	line: number;
+	before: string;
+	after: string;
+}
+
+interface BulkTaskUndo {
+	entries: BulkTaskEntry[];
+	count: number;
+}
+
 export class TaskCenterView extends ItemView {
 	plugin: VaultChangelog;
 	private closed = false;
 	private items: TaskItem[] = [];
+	/** 最近一次分组批量完成的撤销快照（下一次批量完成覆盖，撤销完清空） */
+	private lastBulkComplete: BulkTaskUndo | null = null;
 	/** 折叠的分组 key。 */
 	private collapsed = new Set<string>();
 	/** 已展开段落块的单条 key（todo / reading）。 */
@@ -346,6 +370,8 @@ export class TaskCenterView extends ItemView {
 	private query = "";
 	/** 重绘后需还原筛选框焦点（否则每输入一个字就失焦）。 */
 	private refocusSearch = false;
+	/** 重绘前的光标位置（修复在筛选词中间编辑时焦点跳回末尾）。 */
+	private searchCaret: number | null = null;
 	private searchInput: HTMLInputElement | null = null;
 	/** 上次渲染出的分组：「折叠/展开日期」按钮据此批量折叠，不必重算。 */
 	private lastGroups: TaskGroup[] = [];
@@ -361,7 +387,8 @@ export class TaskCenterView extends ItemView {
 	/** 全局「折叠日期 / 展开日期」按钮，批量切换后只改它的文案，不重绘。 */
 	private groupToggleBtn: HTMLButtonElement | null = null;
 	private loading = false;
-	private refreshDebounced = debounce(() => void this.reload(), 800);
+	private loadError = "";
+	private refreshDebounced = debounce(() => void this.reload(true), 800);
 	/** 筛选防抖（展开状态下列表重绘较贵）。 */
 	private searchDebounced = debounce(() => this.render(), 150);
 
@@ -374,8 +401,8 @@ export class TaskCenterView extends ItemView {
 		return TASK_CENTER_VIEW_TYPE;
 	}
 	getDisplayText(): string {
-		// VC-R9：升级为「全局中枢」主标签页（view type / id 不变，只改显示名）
-		return "全局中枢";
+		// VC-R9：升级为「任务中枢」主标签页（view type / id 不变，只改显示名）
+		return "任务中枢";
 	}
 	getIcon(): string {
 		return "check-square";
@@ -409,15 +436,22 @@ export class TaskCenterView extends ItemView {
 
 	// ── 聚合 ────────────────────────────────────────────────
 
-	private async reload(): Promise<void> {
+	private async reload(background = false): Promise<void> {
 		if (this.closed) return;
-		this.loading = true;
-		this.render();
+		const keepDom = background && this.items.length > 0;
+		if (!keepDom) {
+			this.loading = true;
+			this.loadError = "";
+			this.render();
+		}
 		try {
 			this.items = await this.collect();
+			this.loadError = "";
 		} catch (e) {
-			this.items = [];
-			new Notice(`任务中心加载失败：${String(e)}`);
+			const message = e instanceof Error ? e.message : String(e);
+			this.loadError = message;
+			if (!keepDom) this.items = [];
+			new Notice(`任务中心加载失败：${message}`);
 		}
 		this.loading = false;
 		this.render();
@@ -520,12 +554,46 @@ export class TaskCenterView extends ItemView {
 		  swallow('views/task-center-view:silent', e)
 		}
 
+		// ⑤ 重复标题待处理（03 大纲模块的标题查重任务，降级为全局中枢子模块）
+		try {
+			const outlinePlugin = (this.app as unknown as { plugins?: { plugins?: Record<string, unknown> } })?.plugins
+				?.plugins?.["heading-duplicate-detector"] as
+				| { taskManager?: { getTasks?: () => Array<{ id: string; coreTitle: string; original?: string; filePath: string; otherFilePath?: string; status: string; hitCount?: number; updatedAt?: number }> } }
+				| undefined;
+			const tasks = outlinePlugin?.taskManager?.getTasks?.() ?? [];
+			for (const t of tasks) {
+				if (t.status !== "pending") continue;
+				const file = this.app.vault.getAbstractFileByPath(t.filePath);
+				out.push({
+					kind: "duplicate",
+					key: `dup#${t.id}`,
+					title: t.coreTitle || t.original || t.filePath,
+					sub: `重复标题 · ${t.filePath}${t.otherFilePath ? " ↔ " + t.otherFilePath : ""}${t.hitCount && t.hitCount > 1 ? ` · 命中 ${t.hitCount} 次` : ""}`,
+					file: file instanceof TFile ? file : undefined,
+					dupId: t.id,
+				});
+			}
+		} catch (e) {
+			/* 重复标题任务不可用则跳过 */
+			swallow("views/task-center-view:duplicate", e);
+		}
+
 		return out;
 	}
 
 	// ── 渲染 ────────────────────────────────────────────────
 
+	/** 重绘前记住滚动位置，重绘后还原；后台刷新/勾选待办不再把长列表弹回顶部。 */
 	private render(): void {
+		if (this.closed) return;
+		const top = this.contentEl.scrollTop;
+		this.renderBody();
+		window.requestAnimationFrame(() => {
+			if (!this.closed && this.contentEl.isConnected) this.contentEl.scrollTop = top;
+		});
+	}
+
+	private renderBody(): void {
 		if (this.closed) return;
 		const { contentEl } = this;
 		contentEl.empty();
@@ -547,7 +615,7 @@ export class TaskCenterView extends ItemView {
 
 		const bar = contentEl.createDiv({ cls: "vc-task-bar" });
 		// 标题只留视图名：数字挪到下面一行胶囊，标题不会被拉长，也让首屏一眼看到"今天几件 / 逾期几件"
-		bar.createDiv({ cls: "vc-task-title", text: "任务中心" });
+		bar.createDiv({ cls: "vc-task-title", text: "任务中枢" });
 
 		// 分组模式分段控件（按日期 / 按文件），切换记忆到设置
 		const mode = (this.plugin.settings.taskCenterGroupMode ?? "date") as "date" | "file";
@@ -578,21 +646,30 @@ export class TaskCenterView extends ItemView {
 		this.searchInput = search;
 		search.addEventListener("input", () => {
 			this.query = search.value;
+			this.searchCaret = search.selectionStart ?? search.value.length;
 			this.refocusSearch = true; // 重绘后把焦点与光标放回来，否则打一个字就失焦
 			this.searchDebounced();
+		});
+		search.addEventListener("keydown", (e) => {
+			if (e.key !== "Escape") return;
+			if (this.query || search.value) {
+				e.preventDefault();
+				e.stopPropagation();
+				this.query = "";
+				search.value = "";
+				this.searchCaret = 0;
+				this.refocusSearch = true;
+				this.searchDebounced();
+			} else {
+				search.blur();
+			}
 		});
 
 		// 全局折叠 / 展开**日期分组**（用户 2026-10-05：以前只能全局展开段落，组多了没法一眼看概览）
 		const allCollapsed =
 			this.lastGroups.length > 0 &&
 			this.lastGroups.every((g) => this.isGroupCollapsed(g, today));
-		const groupBtn = tools.createEl("button", {
-			cls: "vc-task-btn",
-			text: allCollapsed ? "展开日期" : "折叠日期",
-		});
-		this.groupToggleBtn = groupBtn;
-		groupBtn.title = allCollapsed ? "展开全部日期分组" : "折叠全部日期分组（只看日期概览）";
-		groupBtn.addEventListener("click", () => {
+		const toggleAllGroups = (): void => {
 			// BH-30：原来这里 `this.render()` 整视图重建（几百条 ≈ 几百毫秒，点一下卡一下）。
 			// 现在只改状态集合 + 直接切每组的 DOM，视图不重建。
 			// ⚠️ 必须**实时**算当前是否全折叠：按钮不再随 render 重建，
@@ -611,38 +688,138 @@ export class TaskCenterView extends ItemView {
 			}
 			this.syncGroupToggleLabel(next);
 			void this.persistGroupState();
-		});
+		};
 
 		// 2026-11-01 用户：「任务中心能汇总任务，但创建任务不方便」——
 		// 就地给一个入口：输入内容 + 选到期日 → 插到当前笔记的光标处，
 		// 不用切视图、不用自己记 `- [ ]` 与日期写法（写错格式任务中心就认不出来）。
-		const addTask = tools.createEl("button", { cls: "vc-task-btn", text: "＋ 新任务" });
-		addTask.title = "输入内容并选到期日 → 插入当前笔记（行内写成 📅 YYYY-MM-DD）";
-		addTask.addEventListener("click", () => {
+		const addNewTask = (): void => {
 			void (async () => {
 				const ok = await quickAddTask(this.plugin);
 				if (ok) await this.reload();
 			})();
-		});
-
-		// 全局展开 / 收起段落
-		const expandBtn = tools.createEl("button", {
-			cls: "vc-task-btn",
-			text: this.expandAll ? "收起段落" : "展开段落",
-		});
-		expandBtn.title = "一次性展开 / 收起所有任务的段落内容";
-		expandBtn.addEventListener("click", () => {
+		};
+		const toggleExpandAll = (): void => {
 			this.expandAll = !this.expandAll;
 			this.render();
-		});
+		};
+		const doRefresh = (): void => void this.reload();
+		const pickMostUrgentTask = (): void => {
+			const pool = this.items.filter((i) => !i.done && i.file);
+			if (pool.length === 0) {
+				new Notice("当前没有可跳转的未完成任务");
+				return;
+			}
+			// 先啃硬骨头：逾期最久/日期最早的一件；都没日期时取列表第一件，结果确定可预期
+			const dated = pool
+				.filter((i) => i.due)
+				.sort((a, b) => String(a.due).localeCompare(String(b.due)));
+			void this.openItem(dated[0] ?? pool[0]);
+		};
+		const compactTools =
+			typeof window.matchMedia === "function" && window.matchMedia("(max-width: 640px)").matches;
 
-		// 刷新放工具行（放第一行时窄屏会把标题那行挤成两行、只剩它孤零零一个）
-		const refresh = tools.createEl("button", { cls: "vc-task-btn", text: "刷新" });
-		refresh.title = "重新扫描全库待办";
-		refresh.addEventListener("click", () => void this.reload());
+		if (!compactTools) {
+			const groupBtn = tools.createEl("button", {
+				cls: "vc-task-btn",
+				text: allCollapsed ? "展开日期" : "折叠日期",
+			});
+			this.groupToggleBtn = groupBtn;
+			groupBtn.title = allCollapsed ? "展开全部日期分组" : "折叠全部日期分组（只看日期概览）";
+			groupBtn.addEventListener("click", toggleAllGroups);
+
+			const addTask = tools.createEl("button", { cls: "vc-task-btn", text: "＋ 新任务" });
+			addTask.title = "输入内容并选到期日 → 插入当前笔记（行内写成 📅 YYYY-MM-DD）";
+			addTask.addEventListener("click", addNewTask);
+
+			// 全局展开 / 收起段落
+			const expandBtn = tools.createEl("button", {
+				cls: "vc-task-btn",
+				text: this.expandAll ? "收起段落" : "展开段落",
+			});
+			expandBtn.title = "一次性展开 / 收起所有任务的段落内容";
+			expandBtn.addEventListener("click", toggleExpandAll);
+
+			// 刷新放工具行（放第一行时窄屏会把标题那行挤成两行、只剩它孤零零一个）
+			if (this.lastBulkComplete) {
+				const undoBulk = tools.createEl("button", {
+					cls: "vc-task-btn",
+					text: `撤销批量完成（${this.lastBulkComplete.count}）`,
+				});
+				undoBulk.title = "撤销最近一次分组批量完成（仅还原仍保持本次写入结果的行）";
+				undoBulk.addEventListener("click", () => void this.undoBulkComplete());
+			}
+			const urgentTask = tools.createEl("button", { cls: "vc-task-btn", text: "✦ 先啃硬骨头" });
+			urgentTask.title = "打开日期最早/逾期最久的一件未完成任务";
+			urgentTask.setAttribute("aria-label", "先啃硬骨头，打开最紧迫的未完成任务");
+			urgentTask.addEventListener("click", pickMostUrgentTask);
+			const refresh = tools.createEl("button", { cls: "vc-task-btn", text: "刷新" });
+			refresh.title = "重新扫描全库待办";
+			refresh.addEventListener("click", doRefresh);
+		} else {
+			// 窄屏：只留最高频的「新任务」，其余收进「更多」菜单，筛选条不再挤成两三行。
+			this.groupToggleBtn = null;
+			const addTask = tools.createEl("button", { cls: "vc-task-btn", text: "＋ 新任务" });
+			addTask.title = "输入内容并选到期日 → 插入当前笔记";
+			addTask.addEventListener("click", addNewTask);
+			const moreBtn = tools.createEl("button", { cls: "vc-task-btn", text: "更多" });
+			moreBtn.title = "折叠日期、展开段落、刷新";
+			moreBtn.setAttribute("aria-haspopup", "menu");
+			moreBtn.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				const collapsedNow = this.allGroupsCollapsed(today);
+				const moreItems: Parameters<typeof openMoreMenu>[0] = [];
+				if (this.lastBulkComplete) {
+					moreItems.push({
+						label: `撤销批量完成（${this.lastBulkComplete.count}）`,
+						icon: "undo-2",
+						group: "data",
+						onClick: () => void this.undoBulkComplete(),
+					});
+				}
+				moreItems.push(
+					{
+						label: "先啃硬骨头：开最紧迫的一件",
+						icon: "flame",
+						group: "data",
+						onClick: pickMostUrgentTask,
+					},
+					{
+						label: collapsedNow ? "展开日期分组" : "折叠日期分组",
+						icon: collapsedNow ? "chevrons-down-up" : "chevrons-up-down",
+						group: "view",
+						onClick: toggleAllGroups,
+					},
+					{
+						label: this.expandAll ? "收起所有段落" : "展开所有段落",
+						icon: this.expandAll ? "chevrons-up" : "chevrons-down",
+						group: "view",
+						onClick: toggleExpandAll,
+					},
+					{
+						label: "重新扫描全库",
+						icon: "refresh-cw",
+						group: "data",
+						onClick: doRefresh,
+					},
+				);
+				openMoreMenu(moreItems, { anchorEl: moreBtn });
+			});
+		}
 
 		if (this.loading) {
 			contentEl.createDiv({ cls: "vc-task-loading", text: "正在扫描全库待办…" });
+			return;
+		}
+		if (this.loadError && this.items.length === 0) {
+			contentEl.appendChild(
+				buildEmptyState({
+					icon: "triangle-alert",
+					text: "任务加载失败",
+					sub: this.loadError,
+					action: { label: "重试", onClick: () => void this.reload() },
+				}),
+			);
 			return;
 		}
 
@@ -882,8 +1059,10 @@ export class TaskCenterView extends ItemView {
 		const el = this.searchInput;
 		if (!el.isConnected) return;
 		el.focus();
+		const caret = Math.min(this.searchCaret ?? el.value.length, el.value.length);
+		this.searchCaret = null;
 		try {
-			el.setSelectionRange(el.value.length, el.value.length);
+			el.setSelectionRange(caret, caret);
 		} catch (e) {
 		  /* type=search 在部分环境下不支持 setSelectionRange */
 		  swallow('views/task-center-view:silent', e)
@@ -905,6 +1084,38 @@ export class TaskCenterView extends ItemView {
 		if (g.note) head.createSpan({ cls: "vc-task-groupnote", text: g.note });
 		// 数量做成右对齐的小胶囊：组多的时候靠它一眼扫出"哪一组还压着东西"
 		head.createSpan({ cls: "vc-task-groupcount", text: String(g.items.length) });
+		// 分组批量完成：只对未完成待办开放，写失败整组回滚，成功后可在工具行撤销
+		const completable = g.key === "done"
+			? []
+			: g.items.filter((it) => it.kind === "todo" && !it.done && !!it.file && it.line !== undefined && it.raw !== undefined);
+		if (completable.length > 0) {
+			const bulk = head.createEl("button", {
+				cls: "vc-task-group-link",
+				text: `本组完成 ${completable.length}`,
+				attr: { type: "button", title: `把本组 ${completable.length} 条待办全部勾选（支持撤销）` },
+			});
+			bulk.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				void this.completeGroup(completable);
+			});
+			bulk.addEventListener("keydown", (e) => e.stopPropagation());
+		}
+		// 收件箱融合：待分流组内直接透传「批量分流」入口，独立收件箱不再占导航与命令位
+		if (g.key === "capture") {
+			const link = head.createEl("button", {
+				cls: "vc-task-group-link",
+				text: "批量分流",
+				attr: { type: "button", title: "打开收件箱批量分流" },
+			});
+			link.addEventListener("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				const ws = this.app.workspace as unknown as { getRightLeaf?: (split: boolean) => import("obsidian").WorkspaceLeaf | null };
+				const leaf = ws.getRightLeaf?.(false) ?? this.app.workspace.getLeaf(false);
+				void leaf.setViewState({ type: "vault-changelog-capture-inbox", active: true });
+			});
+		}
 		const toggle = () => this.toggleGroup(g, today);
 		head.addEventListener("click", toggle);
 		head.addEventListener("keydown", (e) => {
@@ -987,15 +1198,42 @@ export class TaskCenterView extends ItemView {
 		}
 
 		// 右侧动作区：「跳转」是**明确的按钮**（用户 2026-10-05：点行不该直接跳走 —— 想读内容却总被带走）
-		if (it.file) {
+		const dup = it.kind === "duplicate" && it.dupId;
+		if (it.file || dup) {
 			const acts = row.createDiv({ cls: "vc-task-acts" });
-			const jump = acts.createEl("button", { cls: "vc-task-jump", text: "跳转" });
-			jump.title = `在笔记里打开这一行：${it.sub ?? it.title}`;
-			jump.setAttribute("aria-label", `跳转到笔记：${it.title}`);
-			jump.addEventListener("click", (e) => {
-				e.stopPropagation();
-				void this.openItem(it);
-			});
+			if (dup) {
+				const finish = async (method: "markDone" | "markIgnored") => {
+					try {
+						const mgr = (this.app as unknown as { plugins?: { plugins?: Record<string, unknown> } })?.plugins
+							?.plugins?.["heading-duplicate-detector"] as
+							| { taskManager?: Record<string, (id: string) => void> }
+							| undefined;
+						mgr?.taskManager?.[method]?.(it.dupId as string);
+						await this.reload();
+					} catch (e) {
+						swallow("views/task-center-view:dup-action", e);
+					}
+				};
+				const done = acts.createEl("button", { cls: "vc-task-jump", text: "完成" });
+				done.addEventListener("click", (e) => {
+					e.stopPropagation();
+					void finish("markDone");
+				});
+				const ignore = acts.createEl("button", { cls: "vc-task-jump", text: "忽略" });
+				ignore.addEventListener("click", (e) => {
+					e.stopPropagation();
+					void finish("markIgnored");
+				});
+			}
+			if (it.file) {
+				const jump = acts.createEl("button", { cls: "vc-task-jump", text: "跳转" });
+				jump.title = `在笔记里打开这一行：${it.sub ?? it.title}`;
+				jump.setAttribute("aria-label", `跳转到笔记：${it.title}`);
+				jump.addEventListener("click", (e) => {
+					e.stopPropagation();
+					void this.openItem(it);
+				});
+			}
 		}
 
 		// 点行 = 展开 / 收起段落（**不再是跳转**）。
@@ -1072,8 +1310,7 @@ export class TaskCenterView extends ItemView {
 				eState: { line: it.line ?? 0, ch: 0, scroll: true },
 			} as never);
 		} catch (e) {
-		  /* 打开失败不抛 */
-		  swallow('views/task-center-view:silent', e)
+			new Notice(`打开失败：${e instanceof Error ? e.message : String(e)}`);
 		}
 	}
 
@@ -1082,24 +1319,134 @@ export class TaskCenterView extends ItemView {
 		if (!it.file || it.line === undefined || it.raw === undefined) return;
 		const line = it.line;
 		const raw = it.raw;
+		let wrote = false;
 		try {
 			// vault.process 是原子改写，避免并发修改互相覆盖；再叠一层按路径写锁，
 			// 因为「连点两个待办」时两次 process 会交错（同文件只改不同行也会互相覆盖）
 			await withFileWriteLock(it.file.path, () =>
 				this.app.vault.process(it.file!, (data) => {
+					wrote = false;
 					const lines = data.split("\n");
 					if (lines[line] !== raw) return data; // 行已变化（被别处改动）→ 放弃，不误改
-					lines[line] = raw.replace(/\[\s\]/, "[x]");
+					const next = raw.replace(/\[\s\]/, "[x]");
+					if (next === raw) return data;
+					lines[line] = next;
+					wrote = true;
 					return lines.join("\n");
 				})
 			);
+			if (!wrote) throw new Error("待办行已变化，请刷新后重试");
 			new Notice("已勾选（笔记已更新）");
 		} catch (e) {
 			chk.checked = false; // 回滚勾选框，避免"看起来完成了其实没写进去"
-			new Notice(`勾选失败：${String(e)}`);
+			new Notice(`勾选失败：${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
 		await this.reload();
+	}
+
+	/** 分组批量完成：按文件原子改写；任一行失效/写失败即回滚已写文件并提示，成功后记录撤销快照。 */
+	private async completeGroup(items: TaskItem[]): Promise<void> {
+		const entries: BulkTaskEntry[] = [];
+		for (const it of items) {
+			if (!it.file || it.line === undefined || it.raw === undefined || it.done) continue;
+			const next = it.raw.replace(/\[\s\]/, "[x]");
+			if (next === it.raw) continue;
+			entries.push({ file: it.file, line: it.line, before: it.raw, after: next });
+		}
+		if (entries.length === 0) return;
+		const byPath = new Map<string, BulkTaskEntry[]>();
+		for (const e of entries) {
+			const list = byPath.get(e.file.path) ?? [];
+			list.push(e);
+			byPath.set(e.file.path, list);
+		}
+		const written: BulkTaskEntry[] = [];
+		try {
+			for (const [path, list] of byPath) {
+				const file = list[0]!.file;
+				const touchedLines = new Set<number>();
+				await withFileWriteLock(path, () =>
+					this.app.vault.process(file, (data) => {
+						touchedLines.clear();
+						const lines = data.split("\n");
+						let changed = false;
+						for (const e of list) {
+							if (lines[e.line] !== e.before) continue;
+							lines[e.line] = e.after;
+							touchedLines.add(e.line);
+							changed = true;
+						}
+						return changed ? lines.join("\n") : data;
+					})
+				);
+				if (touchedLines.size === 0) throw new Error(`${path} 中的待办行已变化`);
+				for (const e of list) {
+					if (touchedLines.has(e.line)) written.push(e);
+					else throw new Error(`${path} 有 ${list.length - touchedLines.size} 行在写入时已变化`);
+				}
+			}
+		} catch (e) {
+			await this.rollbackBulkEntries(written);
+			new Notice(`批量完成失败，已回滚 ${written.length} 条：${e instanceof Error ? e.message : String(e)}`);
+			await this.reload(true);
+			return;
+		}
+		this.lastBulkComplete = { entries: written, count: written.length };
+		new Notice(`已批量完成 ${written.length} 条待办（可点「撤销批量完成」还原）`);
+		await this.reload(true);
+	}
+
+	/** 仅回滚仍是本次批量写入结果的行；已被其他编辑改动的行不覆盖。返回未能回滚的条目数。 */
+	private async rollbackBulkEntries(entries: BulkTaskEntry[]): Promise<{ reverted: number; skipped: number; remaining: BulkTaskEntry[] }> {
+		const byPath = new Map<string, BulkTaskEntry[]>();
+		for (const e of entries) {
+			const list = byPath.get(e.file.path) ?? [];
+			list.push(e);
+			byPath.set(e.file.path, list);
+		}
+		let reverted = 0;
+		const remaining: BulkTaskEntry[] = [];
+		for (const [path, list] of byPath) {
+			const file = list[0]!.file;
+			const undone = new Set<BulkTaskEntry>();
+			try {
+				await withFileWriteLock(path, () =>
+					this.app.vault.process(file, (data) => {
+						undone.clear();
+						const lines = data.split("\n");
+						let changed = false;
+						for (const e of list) {
+							if (lines[e.line] !== e.after) continue;
+							lines[e.line] = e.before;
+							undone.add(e);
+							changed = true;
+						}
+						return changed ? lines.join("\n") : data;
+					})
+				);
+			} catch {
+				/* 整文件回滚失败：该文件条目全部保留为未回滚 */
+			}
+			for (const e of list) {
+				if (undone.has(e)) reverted += 1;
+				else remaining.push(e);
+			}
+		}
+		return { reverted, skipped: remaining.length, remaining };
+	}
+
+	private async undoBulkComplete(): Promise<void> {
+		const snapshot = this.lastBulkComplete;
+		if (!snapshot || snapshot.entries.length === 0) return;
+		const { reverted, skipped, remaining } = await this.rollbackBulkEntries(snapshot.entries);
+		this.lastBulkComplete = remaining.length > 0 ? { entries: remaining, count: remaining.length } : null;
+		if (skipped > 0) {
+			new Notice(`已还原 ${reverted} 条；另有 ${skipped} 条已被后续编辑改动，未覆盖，可手动处理`);
+		} else {
+			new Notice(`已撤销批量完成（${reverted} 条）`);
+		}
+		await this.reload(true);
 	}
 
 	/** 取消勾选（「已完成」组里的撤销入口）：把该行的 `[x]` 改回 `[ ]`，条目回到未完成组。 */
@@ -1107,19 +1454,25 @@ export class TaskCenterView extends ItemView {
 		if (!it.file || it.line === undefined || it.raw === undefined) return;
 		const line = it.line;
 		const raw = it.raw;
+		let wrote = false;
 		try {
 			await withFileWriteLock(it.file.path, () =>
 				this.app.vault.process(it.file!, (data) => {
+					wrote = false;
 					const lines = data.split("\n");
 					if (lines[line] !== raw) return data; // 行已变化（被别处改动）→ 放弃，不误改
-					lines[line] = raw.replace(/\[[xX]\]/, "[ ]");
+					const next = raw.replace(/\[[xX]\]/, "[ ]");
+					if (next === raw) return data;
+					lines[line] = next;
+					wrote = true;
 					return lines.join("\n");
 				})
 			);
+			if (!wrote) throw new Error("待办行已变化，请刷新后重试");
 			new Notice("已取消勾选（笔记已更新）");
 		} catch (e) {
 			chk.checked = true; // 回滚，避免"看起来没取消其实没写进去"
-			new Notice(`取消勾选失败：${String(e)}`);
+			new Notice(`取消勾选失败：${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
 		await this.reload();

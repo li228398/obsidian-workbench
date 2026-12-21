@@ -640,14 +640,14 @@ export const FileBrowseView = memo(function FileBrowseView({
             {list.length > 0 && (
               <button
                 className="hb-sort-btn"
-                title="手气不错：随机抽一篇当前列表里的文档"
-                aria-label="手气不错，随机抽一篇文档"
+                title="旧文重温：按修改时间打开当前列表里最久没动过的一篇"
+                aria-label="旧文重温，打开最久未修改的文档"
                 onClick={() => {
-                  const pick = list[Math.floor(Math.random() * list.length)]
+                  const pick = [...list].sort((a, b) => ((a as { mtime?: number }).mtime || 0) - ((b as { mtime?: number }).mtime || 0))[0]
                   setSelectedFile(pick.filePath)
                   if (isMobile) setViewStack(['list', 'detail'])
                 }}
-              ><UiIcon name="shuffle" size={13} /> 随机</button>
+              ><UiIcon name="history" size={13} /> 旧文重温</button>
             )}
             {mode === 'allDocs' && (
               <button
