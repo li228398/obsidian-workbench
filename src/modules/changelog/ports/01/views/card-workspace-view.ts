@@ -104,6 +104,7 @@ import { renderWorkspaceToolbar } from "./card-workspace-toolbar";
 import { paintNavSummaryBar, renderNavChrome } from "./card-workspace-nav";
 import { appendFlowBatch, renderFlowEmpty, shouldLoadMore } from "./card-workspace-flow";
 import { buildCard as buildCardEl } from "./card-workspace-card";
+import { renderPropertyNavSection } from "./card-workspace-property";
 
 export const CARD_WORKSPACE_VIEW_TYPE = "vault-changelog-card-workspace";
 
@@ -1826,114 +1827,23 @@ export class CardWorkspaceView extends ItemView {
 	 * 值按篇数降序、最多列 40 个，避免某些属性（如 id）把导航撑爆。
 	 */
 	private renderPropertySection(parent: HTMLElement): void {
-		const allNames = (this.plugin.settings.cwPropertyTree ?? []).filter((n) => n && n.trim());
-		const sec = parent.createDiv({ cls: "vc-cw-nav-section" });
-		const head = sec.createDiv({ cls: "vc-cw-nav-row is-section" });
-		const chev = head.createSpan({ cls: "vc-cw-nav-chev" });
-		setIcon(chev, this.collapsed.has("property") ? "chevron-right" : "chevron-down");
-		const ico = this.navIco(head, "table-properties");
-		head.createSpan({ cls: "vc-cw-nav-label", text: "属性" });
-		head.addEventListener("click", () => this.toggleCollapse("property"));
-		if (this.collapsed.has("property")) return;
-
-		// 第 2 批：属性区自己的筛选框。顶部那个筛选框搜的是「文件 / 文件夹 / 标签」，
-		// 属性一多就只能靠肉眼扫，用户明确要一个只筛属性名的框。
-		const fwrap = sec.createDiv({ cls: "vc-cw-nav-filter" });
-		const finput = fwrap.createEl("input", {
-			cls: "vc-cw-nav-filter-input vc-cw-prop-filter-input",
-			type: "text",
-			placeholder: "筛选属性名…",
+		renderPropertyNavSection(parent, {
+			allNames: (this.plugin.settings.cwPropertyTree ?? []).filter((n) => n && n.trim()),
+			isCollapsed: (key) => this.collapsed.has(key),
+			toggleCollapse: (key) => this.toggleCollapse(key),
+			navIco: (el, icon) => this.navIco(el, icon),
+			propFilter: this.propFilter,
+			onPropFilter: (value) => this.onPropFilter(value),
+			propAgg: () => this.propAgg(),
+			source: this.source,
+			pick: (src) => this.pick(src),
+			attachScopeSelect: (row, src, extra) => this.attachScopeSelect(row, src, extra),
+			appendPropertyMenu: (menu, name) => this.appendPropertyMenu(menu, name),
+			attachRowMore: (main, src, extra) => this.attachRowMore(main, src, extra),
+			appendPropValueMenu: (menu, name, v) => this.appendPropValueMenu(menu, name, v),
+			addPropertyRow: (list, names) => this.addPropertyRow(list, names),
+			applyPropFilterInPlace: (list) => this.applyPropFilterInPlace(list),
 		});
-		finput.value = this.propFilter;
-		// ⚠️ 只做**就地显隐**，绝不重渲染：以前每次输入都 setState + renderNavOnly，
-		// 导航被整体替换 → 输入框重建 → 光标丢失、打字被打断（用户 2026-10-23 反馈）。
-		finput.addEventListener("input", () => this.onPropFilter(finput.value));
-
-		const list = sec.createDiv({ cls: "vc-cw-nav-tree" });
-		if (allNames.length === 0) {
-			list.createDiv({
-				cls: "vc-cw-nav-empty",
-				text: "还没有选择属性 —— 点下面的「添加属性」，或去 设置 › 卡片工作台 勾选",
-			});
-			this.addPropertyRow(list, allNames);
-			return;
-		}
-		// 一次遍历算全部属性的分布（原来每个属性都把 items 扫一遍，属性越多越慢）
-		const agg = this.propAgg();
-		for (const name of allNames) {
-			const a = agg.get(name);
-			const valCount = a?.vals ?? new Map<string, number>();
-			const filesN = a?.files ?? 0;
-			const hasKids = valCount.size > 0;
-			const key = `property:${name}`;
-			const nodeCollapsed = this.collapsed.has(key);
-			const row = list.createDiv({ cls: "vc-cw-nav-row is-nest" });
-			// 就地筛选靠它（不重渲染 → 输入框不会被打断）
-			row.dataset.propName = name;
-			const main = row.createDiv({ cls: "vc-cw-nav-main" });
-			const nchev = main.createSpan({ cls: "vc-cw-nav-chev" + (hasKids ? "" : " is-empty") });
-			if (hasKids) setIcon(nchev, nodeCollapsed ? "chevron-right" : "chevron-down");
-			const nico = main.createSpan({ cls: "vc-cw-nav-ico" });
-			setIcon(nico, "table-properties");
-			const nlabel = main.createSpan({ cls: "vc-cw-nav-label", text: name });
-			nlabel.setAttribute("aria-label", name);
-			main.createSpan({ cls: "vc-cw-nav-count", text: String(filesN) });
-			const isActiveName = this.source.kind === "property" && (this.source.value ?? "") === name;
-			if (isActiveName) row.addClass("is-active");
-			row.addEventListener("click", (ev) => {
-				// 同文件夹树：值行嵌在本行里，不拦冒泡会把"属性=值"覆盖成"属性"。
-				ev.stopPropagation();
-				const chevEl = (ev.target as HTMLElement).closest?.(".vc-cw-nav-chev") as HTMLElement | null;
-				if (hasKids && chevEl && main.contains(chevEl)) {
-					this.toggleCollapse(key);
-					return;
-				}
-				this.pick({ kind: "property", value: name });
-			});
-			this.attachScopeSelect(row, { kind: "property", value: name }, (menu) =>
-				this.appendPropertyMenu(menu, name),
-			);
-			// 可见入口：值级动作全靠菜单，触摸端右键不可达（2026-10-23）
-			this.attachRowMore(main, { kind: "property", value: name }, (menu) =>
-				this.appendPropertyMenu(menu, name),
-			);
-			if (hasKids && !nodeCollapsed) {
-				const kids = row.createDiv({ cls: "vc-cw-nav-children" });
-				// 值顺序：全数字（评分/等级）按数值升序，其余按篇数降序（见 sortPropValues）
-				const ordered = sortPropValues([...valCount.entries()]);
-				const sorted = ordered.slice(0, 40);
-				for (const [v, n] of sorted) {
-					const vr = kids.createDiv({ cls: "vc-cw-nav-row" });
-					vr.createSpan({ cls: "vc-cw-nav-chev is-empty" });
-					const vico = vr.createSpan({ cls: "vc-cw-nav-ico" });
-					setIcon(vico, "dot");
-					vr.createSpan({ cls: "vc-cw-nav-label", text: v || "（空值）" });
-					vr.createSpan({ cls: "vc-cw-nav-count", text: String(n) });
-					const src: CardSource = { kind: "property", value: `${name}=${v}` };
-					if (this.source.kind === "property" && (this.source.value ?? "") === src.value) {
-						vr.addClass("is-active");
-					}
-					vr.addEventListener("click", (ev) => {
-						ev.stopPropagation(); // 别让父行"属性名"再 pick 一次把值级筛选覆盖掉
-						this.pick(src);
-					});
-					this.attachScopeSelect(vr, src, (menu) => this.appendPropValueMenu(menu, name, v));
-					this.attachRowMore(vr, src, (menu) => this.appendPropValueMenu(menu, name, v));
-				}
-				// 截断要说出来：静默只显示 40 个会被当成"数据丢了"
-				if (ordered.length > sorted.length) {
-					kids.createDiv({
-						cls: "vc-cw-nav-empty",
-						text: `还有 ${ordered.length - sorted.length} 个值未显示`,
-					});
-				}
-			}
-		}
-		// 挂在最后：添加属性的入口就在列表里，不必去设置页
-		this.addPropertyRow(list, allNames);
-		list.createDiv({ cls: "vc-cw-nav-empty vc-cw-prop-nomatch is-hidden" });
-		// 重绘后沿用当前筛选（就地显隐，不重建输入框）
-		this.applyPropFilterInPlace(list);
 	}
 
 	// ── 第 2 批：属性 / 标签的就地编辑（不跳设置页、不切视图）──
