@@ -1606,8 +1606,8 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
   })
   const litterAdvice = adviseLitter({ overdue: overdueCount, maxDaysOverdue, freezeRiskSoon, sinkShallow: glacierSink.shallow })
 
-  // 今日拾叶：按日期做确定性抽取，同一天始终是同一片叶子（不是每次刷新乱跳的随机）
-  const dailyLeaf = React.useMemo(() => {
+  // 今日拾叶：按日期做确定性抽取，同一天始终是同一片叶子（不用 Hook：此处位于可能提前 return 之后）
+  const dailyLeaf = (() => {
     const pool = blocks.filter((b) => (b.content || '').trim().length >= 8);
     if (pool.length === 0) return null;
     const day = new Date();
@@ -1615,7 +1615,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
     let h = 0;
     for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     return pool[h % pool.length];
-  }, [blocks]);
+  })();
 
   return (
     <div className="hb-memory-eco-container">
