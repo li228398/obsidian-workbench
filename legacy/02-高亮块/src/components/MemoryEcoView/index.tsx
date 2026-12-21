@@ -1606,6 +1606,17 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
   })
   const litterAdvice = adviseLitter({ overdue: overdueCount, maxDaysOverdue, freezeRiskSoon, sinkShallow: glacierSink.shallow })
 
+  // 今日拾叶：按日期做确定性抽取，同一天始终是同一片叶子（不是每次刷新乱跳的随机）
+  const dailyLeaf = React.useMemo(() => {
+    const pool = blocks.filter((b) => (b.content || '').trim().length >= 8);
+    if (pool.length === 0) return null;
+    const day = new Date();
+    const key = `${day.getFullYear()}${day.getMonth() + 1}${day.getDate()}`;
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    return pool[h % pool.length];
+  }, [blocks]);
+
   return (
     <div className="hb-memory-eco-container">
       {/* L2 取鉴：只搬「暖纸头图 + 环形进度 + 分区计数」的语言，不复制插画与底部导航。 */}
@@ -1623,6 +1634,20 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
           <div className="hb-review-hero-eyebrow">记忆森林 · 今日</div>
           <h1 className="hb-review-hero-title">复习</h1>
           <p className="hb-review-hero-sub">温故而知新，可以为师矣。</p>
+          {dailyLeaf && (
+            <button
+              type="button"
+              className="hb-eco-daily-leaf"
+              title="今日拾叶：每天从你的高亮里捡回一片旧叶，点击打开出处"
+              onClick={() => {
+                const f = app.vault.getAbstractFileByPath(dailyLeaf.filePath);
+                if (f && 'extension' in f) void app.workspace.getLeaf(false).openFile(f as any);
+              }}
+            >
+              <span className="hb-eco-leaf-kicker">今日拾叶</span>
+              <span className="hb-eco-leaf-text">“{String(dailyLeaf.content || '').replace(/\s+/g, ' ').trim().slice(0, 64)}{String(dailyLeaf.content || '').length > 64 ? '…' : ''}”</span>
+            </button>
+          )}
         </div>
         <div className="hb-review-ring" title={`今日已完成 ${reviewDayDone} 张，队列还剩 ${todayQueue.length} 张`}>
           <svg viewBox="0 0 64 64" aria-hidden="true">

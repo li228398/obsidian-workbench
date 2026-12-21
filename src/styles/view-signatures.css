@@ -171,6 +171,34 @@
     mask-image: radial-gradient(circle, #000 24%, transparent 72%);
 }
 
+/* 星图 · 偶尔划过的流星：极克制的世界感动态，只在允许动效时出现 */
+.hb-starmap {
+    position: relative;
+    isolation: isolate;
+}
+
+.hb-starmap::after {
+    content: "";
+    position: absolute;
+    top: 16%;
+    left: -12%;
+    width: 110px;
+    height: 1px;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--wb-c-accent) 65%, #fff 35%), transparent);
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wb-c-accent) 55%, transparent));
+    opacity: 0;
+    transform: rotate(20deg);
+    animation: wb-starmap-meteor 13s ease-in-out infinite;
+}
+
+@keyframes wb-starmap-meteor {
+    0%, 86%, 100% { opacity: 0; transform: translate(0, 0) rotate(20deg); }
+    87% { opacity: 0.9; transform: translate(0, 0) rotate(20deg); }
+    94% { opacity: 0; transform: translate(74vw, 28vw) rotate(20deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .hb-browse-panel::before,
     .hb-browse-panel::after,
@@ -180,8 +208,10 @@
     .vc-cw::before,
     .vc-search-view::after,
     .vc-task-root::after,
-    .wb-wd-shell::before {
+    .wb-wd-shell::before,
+    .hb-starmap::after {
         animation: none;
         transition: none;
     }
+    .hb-starmap::after { opacity: 0; }
 }
