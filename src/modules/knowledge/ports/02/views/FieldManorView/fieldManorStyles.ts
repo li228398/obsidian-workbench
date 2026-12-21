@@ -1364,6 +1364,7 @@ export const FIELD_MANOR_CSS = `
 }
 .fm-nextstep-txt{ font-size:13px; line-height:1.55; color:var(--text-normal); }
 .fm-nextstep-btn{ flex-shrink:0; white-space:nowrap; }
+.fm-nextstep-actions{ display:flex; align-items:center; gap:6px; flex-shrink:0; }
 .fm-dark .fm-nextstep{
   background:linear-gradient(120deg, color-mix(in srgb, #c9a14a 16%, var(--background-primary)), color-mix(in srgb, #4f8a80 16%, var(--background-primary)));
   box-shadow:inset 0 1px 0 rgba(255,240,210,.06);
@@ -1371,6 +1372,7 @@ export const FIELD_MANOR_CSS = `
 .fm-dark .fm-nextstep-kicker{ color:#f0c987; background:color-mix(in srgb, #c9a14a 24%, transparent); }
 @media (max-width:640px){
   .fm-nextstep{ padding:10px 12px; }
+  .fm-nextstep-actions{ width:100%; flex-direction:column; align-items:stretch; }
   .fm-nextstep-btn{ width:100%; justify-content:center; }
 }
 
