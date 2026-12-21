@@ -100,6 +100,7 @@ import { attachFolderDrag } from "./card-workspace-drag";
 import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
 import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
 import { renderBatchStrip } from "./card-workspace-batch-strip";
+import { renderWorkspaceToolbar } from "./card-workspace-toolbar";
 import { paintNavSummaryBar, renderNavChrome } from "./card-workspace-nav";
 import { appendFlowBatch, renderFlowEmpty, shouldLoadMore } from "./card-workspace-flow";
 import { buildCard as buildCardEl } from "./card-workspace-card";
@@ -2907,113 +2908,68 @@ export class CardWorkspaceView extends ItemView {
 		// 跨模块数据晚到由 ensureCrossData 的 schedule 补渲染落位。
 		this.renderHero(main);
 
-		// 工具栏
-		const bar = main.createDiv({ cls: "vc-cw-toolbar" });
-		// 桌面单面板模式：导航收起时，工具栏最左侧给「回到导航栏」按钮作为恢复入口。
-		// 窄栏下点它 = 切到导航独占整块（卡片区隐藏），见 toggleNavPane / isNarrow。
-		if (this.effectiveNavCollapsed() && !mobile) {
-			const reopen = bar.createEl("button", { cls: "vc-cw-icon-btn vc-cw-nav-restore" });
-			setIcon(reopen, "panel-left-open");
-			reopen.title = "回到导航栏";
-			reopen.setAttribute("aria-label", "回到导航栏");
-			reopen.addEventListener("click", () => this.toggleNavPane());
+		// 工具栏（F-32：已拆到 card-workspace-toolbar.ts，视图只注入状态与回调）
+		const scope = this.scopeLabel();
+		const scopeIsAll =
+			this.source.kind === "all" && !this.onlySelected && !this.linkMode && !this.pluginLinkKind;
+		const shown = this.visibleItems();
+		this.visibleOrder = shown.map((i) => i.path);
+		const searching = !!this.searchQuery;
+		let countText = `${fmtCount(shown.length)} 张`;
+		let countTitle = "";
+		if (searching) {
+			const total = this.rangeCount();
+			countText = `命中 ${fmtCount(shown.length)} 张 / 范围内 ${fmtCount(total)} 张`;
+			countTitle = `在「${scope}」内搜索「${this.searchQuery}」`;
 		}
-		if (mobile) {
-			const back = bar.createEl("button", { cls: "vc-cw-back" });
-			setIcon(back.createSpan({ cls: "vc-cw-back-ico" }), "chevron-left");
-			back.createSpan({ text: "导航" });
-			back.addEventListener("click", () => {
+		renderWorkspaceToolbar(main, {
+			mobile,
+			navCollapsed: this.effectiveNavCollapsed(),
+			searchDraft: this.searchDraft,
+			searchQuery: this.searchQuery,
+			histId: this.histId,
+			searchHistory: this.searchHistory,
+			scope,
+			scopeIsAll,
+			countText,
+			countTitle,
+			searching,
+			sortOptions: this.sortItemsNow(),
+			sortField: this.sortField,
+			sortDir: this.sortDir,
+			groupItems: GROUP_ITEMS,
+			groupDim: this.groupDim,
+			batchMode: this.batchMode,
+			dropdown: (parent, label, options, current, onChange) =>
+				this.dropdown(parent, label, options, current, onChange),
+			onNavRestore: () => this.toggleNavPane(),
+			onMobileBack: () => {
 				this.mobileDetail = false;
 				this.render();
 				requestAnimationFrame(() => {
 					this.rootEl?.querySelector<HTMLElement>(".vc-cw-nav-filter-input")?.focus();
 				});
-			});
-		}
-		// 第 6 期：搜索框（含历史 datalist；N6 降级：索引未就绪时按标题/文件名即时匹配）
-		// 搜索是**在当前范围内过滤**（不是全库），所以 placeholder 必须带上范围名，否则用户无从判断。
-		const scope = this.scopeLabel();
-		const scopeIsAll =
-			this.source.kind === "all" && !this.onlySelected && !this.linkMode && !this.pluginLinkKind;
-		const searchWrap = bar.createDiv({ cls: "vc-cw-search" });
-		const input = searchWrap.createEl("input", {
-			cls: "vc-cw-search-input",
-			type: "text",
-			placeholder: scopeIsAll ? "全库搜索正文…" : `在「${scope}」内搜索正文…`,
-			attr: { "aria-label": scopeIsAll ? "全库搜索正文" : `在「${scope}」内搜索正文` },
+			},
+			onSearchInput: (value, caret) => this.onSearchInput(value, caret),
+			onCommitSearchHistory: (value) => this.commitSearchHistory(value),
+			onSortChange: (v) => {
+				if (searching) {
+					new Notice("搜索中按相关性排序；清除搜索框后可手动排序");
+					return;
+				}
+				this.sortField = v as SortField | NarrativeSort;
+				this.render();
+			},
+			onToggleDir: () => {
+				this.sortDir = this.sortDir === "desc" ? "asc" : "desc";
+				this.render();
+			},
+			onGroupChange: (v) => {
+				this.groupDim = v as GroupDim;
+				this.render();
+			},
+			onToggleBatch: () => this.toggleBatchMode(),
 		});
-		input.value = this.searchDraft ?? this.searchQuery;
-		input.title = (scopeIsAll ? "全库搜索" : `在「${scope}」内搜索`) + "；回车记入搜索历史，Esc 清空";
-		const dl = searchWrap.createEl("datalist", { attr: { id: this.histId } });
-		for (const h of this.searchHistory) dl.createEl("option", { value: h });
-		input.setAttribute("list", this.histId);
-		input.addEventListener("input", () =>
-			this.onSearchInput(input.value, input.selectionStart ?? input.value.length),
-		);
-		input.addEventListener("keydown", (ev) => {
-			if (ev.key === "Enter" && !ev.isComposing) this.commitSearchHistory(input.value);
-			if (ev.key === "Escape" && input.value) {
-				ev.preventDefault();
-				ev.stopPropagation();
-				input.value = "";
-				this.onSearchInput("", 0);
-			}
-		});
-		if (this.searchQuery) {
-			const clr = searchWrap.createEl("button", { cls: "vc-cw-search-clear" });
-			setIcon(clr, "x");
-			clr.title = "清除搜索";
-			clr.addEventListener("click", () => {
-				input.value = "";
-				this.onSearchInput("", 0);
-			});
-		}
-
-		bar.createSpan({ cls: "vc-cw-scope", text: scope });
-		const shown = this.visibleItems();
-		this.visibleOrder = shown.map((i) => i.path);
-		const countEl = bar.createSpan({ cls: "vc-cw-count" });
-		// 搜索时把「命中 N 张」写成「N / 范围内共 M 张」，让范围与搜索结果的关系一眼可见
-		if (this.searchQuery) {
-			const total = this.rangeCount();
-			countEl.setText(`命中 ${fmtCount(shown.length)} 张 / 范围内 ${fmtCount(total)} 张`);
-			countEl.title = `在「${scope}」内搜索「${this.searchQuery}」`;
-		} else {
-			countEl.setText(`${fmtCount(shown.length)} 张`);
-		}
-
-		const ctl = bar.createDiv({ cls: "vc-cw-controls" });
-		// 搜索时排序被「相关性」接管（applySearch 先返回，sortCards 不执行），
-		// 所以这里必须显式说明并禁用，否则用户点了排序/升降序却毫无反应（静默失效）。
-		const searching = !!this.searchQuery;
-		this.dropdown(ctl, searching ? "相关性" : "排序", this.sortItemsNow(), this.sortField, (v) => {
-			if (searching) {
-				new Notice("搜索中按相关性排序；清除搜索框后可手动排序");
-				return;
-			}
-			this.sortField = v as SortField | NarrativeSort;
-			this.render();
-		});
-		const dirBtn = ctl.createEl("button", { cls: "vc-cw-icon-btn" });
-		setIcon(dirBtn, this.sortDir === "desc" ? "arrow-down" : "arrow-up");
-		dirBtn.title = searching ? "搜索中按相关性排序" : this.sortDir === "desc" ? "降序" : "升序";
-		if (searching) dirBtn.disabled = true;
-		dirBtn.addEventListener("click", () => {
-			if (searching) return;
-			this.sortDir = this.sortDir === "desc" ? "asc" : "desc";
-			this.render();
-		});
-		this.dropdown(ctl, "分组", GROUP_ITEMS, this.groupDim, (v) => {
-			this.groupDim = v as GroupDim;
-			this.render();
-		});
-		// 批量开关
-		const batchBtn = ctl.createEl("button", {
-			cls: "vc-cw-icon-btn vc-cw-batch-btn" + (this.batchMode ? " is-on" : ""),
-		});
-		setIcon(batchBtn, "check-square");
-		batchBtn.title = this.batchMode ? "退出批量" : "批量选择";
-		batchBtn.addEventListener("click", () => this.toggleBatchMode());
 
 		if (this.batchMode) this.renderBatchStrip(main);
 
