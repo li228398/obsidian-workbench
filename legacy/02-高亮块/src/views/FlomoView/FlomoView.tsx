@@ -1,6 +1,6 @@
 import { UiIcon } from '../../components/Icons'
 import React, { useState, useMemo, memo, useCallback, useRef, useEffect } from 'react'
-import { App } from 'obsidian'
+import { App, Notice } from 'obsidian'
 import { HighlightBlock, SortBy } from '../../types'
 import { formatDate, formatRelativeTime, sortBlocks, countCharacters, getMondayOfWeek } from '../../utils/helpers'
 import { formatDateString } from '../../utils/date'
@@ -706,6 +706,34 @@ export const FlomoView = memo(function FlomoView({
             <UiIcon name="shuffle" size={14} />随机漫步
           </button>
         )}
+        <button
+          type="button"
+          className="hb-flomo-control-btn"
+          title="把今天记下的闪念收拢成一篇 Markdown 短文"
+          onClick={async () => {
+            const dayStart = new Date().setHours(0, 0, 0, 0);
+            const days = blocks.filter(b => (b.createdAt || 0) >= dayStart && (b.content || '').trim());
+            const d = new Date();
+            const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (days.length === 0) { new Notice('今天还没有闪念可成篇'); return; }
+            const folder = '闪念';
+            if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder).catch(() => {});
+            const path = `${folder}/今日闪念-${dateKey}.md`;
+            const md = `# 今日闪念 · ${dateKey}\n\n${days.map(b => `- ${(b.content || '').replace(/\r?\n+/g, ' ').trim()}`).join('\n')}\n`;
+            const exist = app.vault.getAbstractFileByPath(path);
+            try {
+              let file: any = exist;
+              if (exist && 'extension' in exist) await app.vault.modify(exist as any, md);
+              else file = await app.vault.create(path, md);
+              await app.workspace.getLeaf(false).openFile(file as any);
+              new Notice(`已把今天的 ${days.length} 条闪念收成一篇`);
+            } catch (e) {
+              new Notice(`成篇失败：${e instanceof Error ? e.message : String(e)}`);
+            }
+          }}
+        >
+          <UiIcon name="notebook" size={14} />今日成篇
+        </button>
       </div>
 
       {flowMode === 'dynamic' && (() => {

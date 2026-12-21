@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { App, TFile } from 'obsidian'
+import { App, Notice, TFile } from 'obsidian'
 import type { HighlightBlock } from '../../types'
 import { getBlocksFromCache } from '../../core/storage'
 import { assembleContext } from '../../services/friend/context'
@@ -61,6 +61,8 @@ const FR_CSS = `
 .hb-friend-bubble{max-width:min(82%,520px);padding:9px 12px;border-radius:12px;line-height:1.65;background:var(--background-secondary);border:1px solid var(--background-modifier-border);white-space:pre-wrap;word-break:break-word}
 .hb-friend-line.is-you .hb-friend-bubble{background:color-mix(in srgb,var(--interactive-accent) 13%,var(--background-secondary));border-color:transparent}
 /* Obsidian 的 button 默认 flex 居中，引用卡必须显式靠左 + 收成内容宽 */
+.hb-friend-save{align-self:flex-start;border:none;background:transparent;color:var(--text-faint);font-size:11px;padding:2px 4px;border-radius:5px;cursor:pointer;opacity:.72;transition:color .15s ease,background .15s ease,opacity .15s ease}
+.hb-friend-save:hover{color:var(--interactive-accent);background:color-mix(in srgb,var(--interactive-accent) 9%,transparent);opacity:1}
 .hb-friend-ref{display:inline-flex;align-items:center;justify-content:flex-start;align-self:flex-start;width:auto;max-width:min(82%,520px);border:1px solid color-mix(in srgb,var(--interactive-accent) 30%,var(--background-modifier-border));background:color-mix(in srgb,var(--interactive-accent) 7%,transparent);border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.4;color:var(--text-normal);cursor:pointer;text-align:left;white-space:normal}
 .hb-friend-ref:hover{border-color:var(--interactive-accent)}
 
@@ -464,6 +466,24 @@ export function FriendView({ app, plugin, onClose }: FriendViewProps) {
     ? logAll.filter(s => s.turns.some(t => t.text.toLowerCase().includes(logQ) || (t.ref?.title ?? '').toLowerCase().includes(logQ)))
     : logAll
 
+  const saveTurnToNote = async (text: string) => {
+    const d = new Date()
+    const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const stamp = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+    const folder = '闪念'
+    const path = `${folder}/居民手记-${dateKey}.md`
+    const line = `- ${stamp} ${text.replace(/\r?\n+/g, ' ').trim()}`
+    try {
+      if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder).catch(() => {})
+      const exist = app.vault.getAbstractFileByPath(path)
+      if (exist && exist instanceof TFile) await app.vault.append(exist, `\n${line}`)
+      else await app.vault.create(path, `# 居民手记 · ${dateKey}\n\n${line}\n`)
+      new Notice('已收进今日居民手记')
+    } catch (e) {
+      new Notice(`收进笔记失败：${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
   return (
     <div className="hb-friend">
       <style>{FR_CSS}</style>
@@ -620,6 +640,13 @@ export function FriendView({ app, plugin, onClose }: FriendViewProps) {
                 session?.turns.map((turn, i) => (
                   <div className={`hb-friend-line is-${turn.role}`} key={`${turn.at}-${i}`}>
                     {turn.text ? <div className="hb-friend-bubble">{turn.text}</div> : null}
+                    {turn.role === 'friend' && turn.text ? (
+                      <button
+                        className="hb-friend-save"
+                        title="把这句话收进今天的居民手记"
+                        onClick={() => void saveTurnToNote(turn.text)}
+                      >收进笔记</button>
+                    ) : null}
                     {turn.ref && (
                       <button
                         className="hb-friend-ref"
