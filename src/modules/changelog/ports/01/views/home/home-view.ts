@@ -1017,6 +1017,7 @@ export class HomeView extends ItemView {
 		this.actionButton(acts, "file-plus", "新建笔记", () => void this.newNote());
 		this.actionButton(acts, "calendar-days", "今日日记", () => void this.openDailyNote());
 		this.actionButton(acts, "inbox", "收件箱", () => this.openView("vault-changelog-capture-inbox"));
+		this.actionButton(acts, "shuffle", "随机一篇", () => void this.openRandomNote());
 		this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("workbench-changelog-advanced-search"));
 
 		paint();
@@ -1859,6 +1860,20 @@ export class HomeView extends ItemView {
 		const cmd = (this.app as unknown as { commands: { executeCommandById: (id: string) => boolean } }).commands;
 		const ok = cmd.executeCommandById("daily-notes");
 		if (!ok) cmd.executeCommandById("periodic-notes:open-daily-note");
+	}
+
+	private async openRandomNote(): Promise<void> {
+		const pool = this.app.vault.getMarkdownFiles();
+		if (pool.length === 0) {
+			new Notice("库中暂无可翻开的笔记");
+			return;
+		}
+		const pick = pool[Math.floor(Math.random() * pool.length)];
+		try {
+			await this.openFile(pick);
+		} catch (e) {
+			new Notice(`打开失败：${e instanceof Error ? e.message : String(e)}`);
+		}
 	}
 }
 
