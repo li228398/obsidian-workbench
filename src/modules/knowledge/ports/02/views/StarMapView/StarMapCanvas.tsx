@@ -1322,6 +1322,22 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
               <UiIcon name="x" size={12} /> 退出局部图
             </button>
           )}
+          {(() => {
+            const hub = graph.nodes
+              .filter(n => n.kind === 'block')
+              .reduce<typeof graph.nodes[number] | null>((best, n) => ((n.degree ?? 0) > (best?.degree ?? -1) ? n : best), null)
+            if (!hub) return null
+            return (
+              <button
+                type="button"
+                className="hb-starmap-btn ghost"
+                onClick={() => focusNode(hub.id)}
+                title={`最亮的星：连接最多的一颗恒星（${hub.degree ?? 0} 条星轨），点击聚焦`}
+              >
+                <UiIcon name="sparkles" size={13} /> 最亮的星
+              </button>
+            )
+          })()}
         </div>
 
         {/* 时间切片（历史地图）：第二行时光回放带，拖动滑块 = 查看「该月末及以前」累积的全部高亮块 */}

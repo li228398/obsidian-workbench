@@ -3300,6 +3300,29 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
             <button type="button" className="fm-btn primary fm-nextstep-btn" onClick={() => goTab(step.tab)}>
               {step.action} <UiIcon name="chevron-right" size={13} />
             </button>
+            <button
+              type="button"
+              className="fm-btn fm-nextstep-btn"
+              title="把今日河情、统计与下一步抄进闪念，留作当天农事备忘"
+              onClick={async () => {
+                try {
+                  const d = new Date();
+                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                  const folder = '闪念';
+                  const path = `${folder}/田情-${key}.md`;
+                  const line = `- 大河田野 · 下一步（${step.zone}）：${step.text}（${stats.total} 块 · ${stats.themes} 主题 · 待处理 ${dueCount} · ${waterLabel(waterInfo.state)}）`;
+                  if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder).catch(() => {});
+                  const exist = app.vault.getAbstractFileByPath(path);
+                  if (exist instanceof TFile) await app.vault.append(exist, `\n${line}`);
+                  else await app.vault.create(path, `# 今日田情 · ${key}\n\n${line}\n`);
+                  new Notice('已把今日田情抄进闪念');
+                } catch (e) {
+                  new Notice(`抄田情失败：${e instanceof Error ? e.message : String(e)}`);
+                }
+              }}
+            >
+              <UiIcon name="notebook" size={13} /> 抄成闪念
+            </button>
           </div>
         )
       })()}
