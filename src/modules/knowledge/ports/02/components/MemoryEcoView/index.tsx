@@ -1635,18 +1635,44 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
           <h1 className="hb-review-hero-title">复习</h1>
           <p className="hb-review-hero-sub">温故而知新，可以为师矣。</p>
           {dailyLeaf && (
-            <button
-              type="button"
-              className="hb-eco-daily-leaf"
-              title="今日拾叶：每天从你的高亮里捡回一片旧叶，点击打开出处"
-              onClick={() => {
-                const f = app.vault.getAbstractFileByPath(dailyLeaf.filePath);
-                if (f && 'extension' in f) void app.workspace.getLeaf(false).openFile(f as any);
-              }}
-            >
-              <span className="hb-eco-leaf-kicker">今日拾叶</span>
-              <span className="hb-eco-leaf-text">“{String(dailyLeaf.content || '').replace(/\s+/g, ' ').trim().slice(0, 64)}{String(dailyLeaf.content || '').length > 64 ? '…' : ''}”</span>
-            </button>
+            <div className="hb-eco-leaf-row">
+              <button
+                type="button"
+                className="hb-eco-daily-leaf"
+                title="今日拾叶：每天从你的高亮里捡回一片旧叶，点击打开出处"
+                onClick={() => {
+                  const f = app.vault.getAbstractFileByPath(dailyLeaf.filePath);
+                  if (f && 'extension' in f) void app.workspace.getLeaf(false).openFile(f as any);
+                }}
+              >
+                <span className="hb-eco-leaf-kicker">今日拾叶</span>
+                <span className="hb-eco-leaf-text">“{String(dailyLeaf.content || '').replace(/\s+/g, ' ').trim().slice(0, 64)}{String(dailyLeaf.content || '').length > 64 ? '…' : ''}”</span>
+              </button>
+              <button
+                type="button"
+                className="hb-eco-leaf-save"
+                title="把今天这片叶子夹进闪念笔记，留作日后回看"
+                onClick={async () => {
+                  try {
+                    const d = new Date();
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const folder = '闪念';
+                    const path = `${folder}/叶笺-${key}.md`;
+                    const raw = String(dailyLeaf.content || '').replace(/\s+/g, ' ').trim();
+                    const line = `- “${raw}”\n  - 出处：${dailyLeaf.filePath}`;
+                    if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder).catch(() => {});
+                    const exist = app.vault.getAbstractFileByPath(path);
+                    if (exist && 'extension' in exist) await (app.vault as any).append(exist, `\n${line}`);
+                    else await app.vault.create(path, `# 今日拾叶 · ${key}\n\n${line}\n`);
+                    new Notice('已把今日拾叶夹进闪念');
+                  } catch (e) {
+                    new Notice(`夹进闪念失败：${e instanceof Error ? e.message : String(e)}`);
+                  }
+                }}
+              >
+                夹进闪念
+              </button>
+            </div>
           )}
         </div>
         <div className="hb-review-ring" title={`今日已完成 ${reviewDayDone} 张，队列还剩 ${todayQueue.length} 张`}>
