@@ -119,3 +119,41 @@ export function toggleModalFav(
 export function functionModalOf(id: string): FunctionEntry | null {
   return FUNCTION_CATALOG.find((entry) => entry.id === id) ?? null;
 }
+
+// ── 逐个审查（2026-12-21 用户要的验收走查档）────────────────────────
+// 全部视图排成一轮队列，打开（或手动标记）一个销一个，全销完＝一轮结束；
+// 进度存 `state.core.nav-review-done`，重启/换会话不丢。纯规则在这里，Modal 只画。
+
+export const NAV_REVIEW_KEY = "nav-review-done";
+
+/** 全部视图命中表（导航顺序）＝审查队列的完整牌堆 */
+export function allNavHits(): NavHit[] {
+  const out: NavHit[] = [];
+  for (const module of NAV) {
+    for (const group of module.groups) {
+      for (const view of group.views) {
+        out.push({ moduleId: module.id, moduleLabel: module.label, groupLabel: group.label, view });
+      }
+    }
+  }
+  return out;
+}
+
+/** 待审队列 = 全部视图 - 已审（坏值被 normalizeViewIds 丢掉），保持导航顺序 */
+export function reviewQueue(raw: unknown): NavHit[] {
+  const done = new Set(normalizeViewIds(raw));
+  return allNavHits().filter((h) => !done.has(h.view.id));
+}
+
+/** 标记已审：追加去重（只收已知 id，坏 id 直接忽略），返回新列表 */
+export function markReviewed(raw: unknown, id: string): string[] {
+  const list = normalizeViewIds(raw);
+  if (!normalizeViewIds([id]).length) return list;
+  if (list.includes(id)) return list;
+  return [...list, id];
+}
+
+/** 一轮是否走完（队列清空） */
+export function reviewRoundDone(raw: unknown): boolean {
+  return reviewQueue(raw).length === 0;
+}

@@ -454,6 +454,67 @@
   font-size: var(--wb-fs-13, 13px);
 }
 
+/* ── 逐个审查档（2026-12-21）：一轮销一个，销完给完成卡与「开始新一轮」 ── */
+.wb-nav__review-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wb-sp-2, 8px);
+  padding: var(--wb-sp-6, 24px) var(--wb-sp-4, 16px);
+  text-align: center;
+}
+
+.wb-nav__review-done-title {
+  font-size: var(--wb-fs-14, 14px);
+  font-weight: 600;
+  color: var(--wb-c-ink-1, var(--text-normal));
+}
+
+.wb-nav__review-done-desc {
+  font-size: var(--wb-fs-12, 12px);
+  color: var(--wb-c-ink-3, var(--text-faint));
+}
+
+/* 次按钮口径：透明底 + 图标 + 短动作文案，发丝描边 */
+.wb-nav__review-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-2, 8px);
+  margin-top: var(--wb-sp-2, 8px);
+  padding: var(--wb-sp-1, 4px) var(--wb-sp-3, 12px);
+  min-height: 32px;
+  border: var(--wb-hair-1, 1px) solid var(--wb-c-line, var(--wb-c-line));
+  border-radius: var(--wb-r-1, 8px);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--wb-fs-12, 12px);
+  color: var(--wb-c-ink-1, var(--text-normal));
+  cursor: pointer;
+}
+
+.wb-nav__review-reset:hover {
+  background: var(--wb-c-surface, var(--wb-c-surface));
+}
+
+.wb-nav__review-reset-icon {
+  display: inline-flex;
+}
+
+.wb-nav__review-reset-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 审查档行尾 ✓ 是「销一个」动作，比收藏星略重一档，别和图钉混语义 */
+.wb-nav__pin[data-wb-mark="true"] {
+  color: var(--wb-c-ink-2, var(--text-muted));
+  opacity: 1;
+}
+
+.wb-nav__pin[data-wb-mark="true"]:hover {
+  color: var(--wb-c-accent, var(--interactive-accent));
+}
+
 /* 底部 kbd 提示（骨架口径）：只列真实注册的快捷键；kbd 用等宽令牌 + 1px 线框小键帽 */
 .wb-nav__footer {
   display: flex;

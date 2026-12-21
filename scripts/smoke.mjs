@@ -1580,9 +1580,9 @@ async function main() {
       if (!navEl) errors.push("P3-2 导航弹窗没画出来（.wb-nav-modal 不存在）");
       else {
         if (!navEl.querySelector(".wb-nav__search-input")) errors.push("导航弹窗缺搜索框");
-        // 批一反馈七：分类栏 = 全部视图 + 3 模块 + 3 落点（主区/左/右）+ 模态页面 + 收藏模态页面
+        // 批一反馈七：分类栏 = 全部视图 + 3 模块 + 逐个审查（2026-12-21）+ 3 落点（主区/左/右）+ 模态页面 + 收藏模态页面
         const railItems = navEl.querySelectorAll(".wb-nav__rail-item").length;
-        if (railItems !== 9) errors.push(`导航弹窗分类栏应 9 项（含模态页面/收藏模态页面），实收 ${railItems}`);
+        if (railItems !== 10) errors.push(`导航弹窗分类栏应 10 项（含逐个审查/模态页面/收藏模态页面），实收 ${railItems}`);
         const before = navEl.querySelectorAll(".wb-nav__row").length;
         if (before < 5) errors.push(`导航弹窗首屏行太少：${before}`);
         const input = navEl.querySelector(".wb-nav__search-input");
@@ -1591,6 +1591,19 @@ async function main() {
         await settle(120);
         const after = navEl.querySelectorAll(".wb-nav__row").length;
         if (after === 0 || after >= before) errors.push(`导航弹窗搜索没筛：${before} → ${after}`);
+        // 逐个审查档（2026-12-21）：切过去应平铺全部视图、行尾带「✓ 已审」销号钮
+        input.value = "";
+        input.dispatchEvent(new globalThis.window.Event("input"));
+        await settle(60);
+        const reviewItem = [...navEl.querySelectorAll(".wb-nav__rail-item")].find(
+          (b) => b.textContent?.includes("逐个审查"),
+        );
+        reviewItem?.click?.();
+        await settle(120);
+        const reviewRows = navEl.querySelectorAll('[data-wb-nav-body="true"] .wb-nav__row').length;
+        const markBtns = navEl.querySelectorAll('[data-wb-nav-body="true"] [data-wb-mark="true"]').length;
+        if (reviewRows < 30) errors.push(`逐个审查档应平铺全部视图，实收 ${reviewRows} 行`);
+        if (markBtns !== reviewRows) errors.push(`逐个审查行应行行带 ✓ 销号钮：${markBtns}/${reviewRows}`);
       }
       navEl?.remove?.();
 

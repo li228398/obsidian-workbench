@@ -6,7 +6,7 @@
 // 「全部视图」为默认档，视图为主、一眼总览。皮肤（春/夏/秋/冬/日报）挂在 modalEl 上。
 // 搜索即筛、最近 6、图钉 8、↑↓/Enter、Ctrl+K 聚焦搜索、当前已开标记；规则全在 nav-state.ts，这里只画。
 
-import { Modal, setIcon } from "obsidian";
+import { Modal, Notice, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import { NAV } from "./nav.ts";
 import type { NavView } from "./nav.ts";
@@ -17,11 +17,15 @@ import {
   NAV_MODAL_FAVS_MAX,
   NAV_PINS_MAX,
   NAV_RECENT_MAX,
+  NAV_REVIEW_KEY,
+  allNavHits,
   functionModalOf,
+  markReviewed,
   navHitOf,
   normalizeModalFavIds,
   normalizeViewIds,
   pushRecent,
+  reviewQueue,
   searchFunctionModal,
   searchNav,
   toggleModalFav,
@@ -70,6 +74,8 @@ export class ViewNavModal extends Modal {
   private recent: string[] = [];
   private pins: string[] = [];
   private modalFavs: string[] = [];
+  /** 逐个审查（2026-12-21）：本轮已审视图 id，队列＝全部视图 - 已审 */
+  private reviewDone: string[] = [];
   private rows: Array<{ el: HTMLElement; action: () => void }> = [];
   private cursor = -1;
 
@@ -85,6 +91,7 @@ export class ViewNavModal extends Modal {
     this.recent = normalizeViewIds(this.deps.readState?.(RECENT_KEY, [])).slice(0, NAV_RECENT_MAX);
     this.pins = normalizeViewIds(this.deps.readState?.(PINS_KEY, [])).slice(0, NAV_PINS_MAX);
     this.modalFavs = normalizeModalFavIds(this.deps.readState?.(MODAL_FAVS_KEY, [])).slice(0, NAV_MODAL_FAVS_MAX);
+    this.reviewDone = normalizeViewIds(this.deps.readState?.(NAV_REVIEW_KEY, []));
     this.render();
 
     this.scope.register([], "1", (evt) => this.jump(0, evt));
@@ -252,6 +259,14 @@ export class ViewNavModal extends Modal {
         off: !on,
       });
     }
+    // 逐个审查（2026-12-21 用户要的验收走查档）：紧挨知识花园底下，一轮销一个、全销完开新一轮
+    rail.createDiv({ cls: "wb-nav__rail-title", text: "审查" });
+    this.railItem(rail, {
+      key: "review",
+      label: "逐个审查",
+      count: reviewQueue(this.reviewDone).length,
+      active: this.active === "review",
+    });
     // 落点细分（批一反馈七）：主区为主战场，侧栏视图单独成节——找侧栏小视图不再混在 51 条里翻。
     rail.createDiv({ cls: "wb-nav__rail-title", text: "落点" });
     for (const side of ["main", "left", "right"] as const) {
@@ -327,6 +342,12 @@ export class ViewNavModal extends Modal {
           for (const entry of modalHits) this.renderModalRow(body, entry, true);
         }
       }
+      this.markCursor();
+      return;
+    }
+
+    if (this.active === "review") {
+      this.renderReviewBody(body);
       this.markCursor();
       return;
     }
@@ -439,7 +460,50 @@ export class ViewNavModal extends Modal {
     return out;
   }
 
-  private renderRow(parent: HTMLElement, hit: NavHit, moduleOnOverride?: boolean, forceCrumb = false): void {
+  /** 审查档（2026-12-21）：全部视图排一轮队，打开一个（或点 ✓ 手动）销一个；清空即一轮结束。 */
+  private renderReviewBody(body: HTMLElement): void {
+    const total = allNavHits().length;
+    const queue = reviewQueue(this.reviewDone);
+    if (!queue.length) {
+      const done = body.createDiv({ cls: "wb-nav__review-done" });
+      done.createDiv({ cls: "wb-nav__review-done-title", text: `本轮 ${total} 个视图已全部审完` });
+      done.createDiv({ cls: "wb-nav__review-done-desc", text: "开新一轮重新排队；进度存在本机，随时可继续。" });
+      const reset = done.createEl("button", {
+        cls: "wb-nav__review-reset",
+        attr: { type: "button" },
+      });
+      const iconEl = reset.createSpan({ cls: "wb-nav__review-reset-icon" });
+      setIcon(iconEl, "refresh-cw");
+      reset.createSpan({ text: "开始新一轮" });
+      reset.addEventListener("click", () => {
+        this.reviewDone = [];
+        this.deps.writeState?.(NAV_REVIEW_KEY, []);
+        this.render();
+      });
+      return;
+    }
+    body.createDiv({ cls: "wb-nav__section-label", text: `待审视图 · 剩余 ${queue.length} / ${total}` });
+    for (const hit of queue) {
+      this.renderRow(body, hit, undefined, true, {
+        onDone: () => {
+          this.markReviewOf(hit.view.id);
+          this.renderBody();
+        },
+      });
+    }
+  }
+
+  /** 销一个已审（打开或手动 ✓ 都走这里）；销空时提示一轮走完。 */
+  private markReviewOf(id: string): void {
+    const before = reviewQueue(this.reviewDone).length;
+    this.reviewDone = markReviewed(this.reviewDone, id);
+    this.deps.writeState?.(NAV_REVIEW_KEY, this.reviewDone);
+    if (before === 1 && reviewQueue(this.reviewDone).length === 0) {
+      new Notice(`视图审查：本轮 ${allNavHits().length} 个视图已全部走完`);
+    }
+  }
+
+  private renderRow(parent: HTMLElement, hit: NavHit, moduleOnOverride?: boolean, forceCrumb = false, review?: { onDone: () => void }): void {
     const moduleOn =
       moduleOnOverride ??
       (this.deps.isModuleEnabled ? this.deps.isModuleEnabled(hit.moduleId) : true);
@@ -466,8 +530,37 @@ export class ViewNavModal extends Modal {
     if (!ready) row.createSpan({ cls: "wb-nav__pending", text: moduleOn ? "待接入" : "模块已关闭" });
 
     if (ready) {
-      row.addEventListener("click", () => this.openHit(hit));
-      this.rows.push({ el: row, action: () => this.openHit(hit) });
+      row.addEventListener("click", () => {
+        // 审查档：打开即销一个（模态关闭在 openHit 里）；普通档只开不记
+        if (review) this.markReviewOf(hit.view.id);
+        this.openHit(hit);
+      });
+      this.rows.push({
+        el: row,
+        action: () => {
+          if (review) this.markReviewOf(hit.view.id);
+          this.openHit(hit);
+        },
+      });
+    }
+
+    // 审查档行尾是「✓ 已审」（不打开也能销，覆盖待接入/已在别处看过）；其余档维持 ☆ 收藏
+    if (review) {
+      const doneBtn = row.createEl("button", {
+        cls: "wb-nav__pin",
+        attr: {
+          type: "button",
+          "data-wb-mark": "true",
+          "aria-label": "标记已审（不打开）",
+          title: "标记已审（不打开）",
+        },
+      });
+      setIcon(doneBtn, "check");
+      doneBtn.addEventListener("click", (evt: MouseEvent) => {
+        evt.stopPropagation();
+        review.onDone();
+      });
+      return;
     }
 
     const pinBtn = row.createEl("button", {
