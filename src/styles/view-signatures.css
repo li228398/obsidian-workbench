@@ -186,7 +186,7 @@
     height: 1px;
     z-index: 3;
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--wb-c-accent) 65%, #fff 35%), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--wb-c-accent) 62%, var(--text-normal) 38%), transparent);
     filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wb-c-accent) 55%, transparent));
     opacity: 0;
     transform: rotate(20deg);
