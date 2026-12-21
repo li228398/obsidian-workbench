@@ -674,19 +674,26 @@ body {
 	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
 	gap: var(--p01-vc-space-8);
 	align-content: start;
+	align-items: stretch;
 }
 .vc-cw-card {
 	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	padding: var(--p01-vc-space-8);
+	padding: var(--p01-vc-space-10);
 	background: var(--wb-c-surface);
+	box-shadow: 0 1px 0 color-mix(in srgb, var(--p01-vc-ink, var(--wb-c-ink)) 5%, transparent);
 	cursor: pointer;
 	display: flex;
 	flex-direction: column;
-	gap: var(--p01-vc-space-4);
+	gap: var(--p01-vc-space-6);
+	min-width: 0;
+	min-height: 176px;
+	transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 .vc-cw-card:hover {
 	border-color: var(--interactive-accent);
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--p01-vc-ink, var(--wb-c-ink)) 12%, transparent);
+	transform: translateY(-1px);
 }
 .vc-cw-card:focus-visible {
 	outline: 2px solid var(--interactive-accent);
@@ -699,12 +706,21 @@ body {
 }
 .vc-cw-card-ico {
 	display: inline-flex;
-	color: var(--text-muted);
+	width: 22px;
+	height: 22px;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	border-radius: var(--p01-vc-radius-xs);
+	color: var(--interactive-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 }
 .vc-cw-card-title {
 	flex: 1 1 auto;
+	min-width: 0;
 	font-size: var(--p01-vc-fs-xl);
 	font-weight: 600;
+	line-height: 1.35;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -726,12 +742,13 @@ body {
 .vc-cw-card-excerpt {
 	font-size: var(--p01-vc-fs-lg);
 	color: var(--text-muted);
-	line-height: 1.4;
+	line-height: 1.45;
 	display: -webkit-box;
 	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	min-height: 4.2em;
+	height: calc(1.45em * 3);
+	min-height: 0;
 }
 .vc-cw-card-hits {
 	margin-inline-start: auto;
@@ -760,6 +777,9 @@ body {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--p01-vc-space-4);
+	margin-top: auto;
+	padding-top: var(--p01-vc-space-6);
+	border-top: 1px solid color-mix(in srgb, var(--wb-c-line) 72%, transparent);
 	font-size: var(--p01-vc-fs-2xs);
 	color: var(--text-faint);
 }
