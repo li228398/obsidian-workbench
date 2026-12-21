@@ -2879,6 +2879,14 @@ export class CardWorkspaceView extends ItemView {
 				this.render();
 			},
 			onToggleBatch: () => this.toggleBatchMode(),
+			onSurprise: () => {
+				if (shown.length === 0) {
+					new Notice("当前筛选结果为空，先放宽范围或搜索词");
+					return;
+				}
+				const pick = shown[Math.floor(Math.random() * shown.length)];
+				void this.openCard(pick.path);
+			},
 		});
 
 		if (this.batchMode) this.renderBatchStrip(main);
