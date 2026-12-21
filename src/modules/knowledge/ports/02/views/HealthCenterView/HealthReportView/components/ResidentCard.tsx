@@ -83,12 +83,8 @@ export const ResidentCard: React.FC<{
         <div className="hb-resident-avatar"><UiIcon name={moodIcon} size={18} /></div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span className="hb-resident-name" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-normal)' }}>{title}</span>
-            {!hasUserTitle(block) && (
-              <span className="hb-resident-chip" title="名称取自正文首行（自动命名）；想改名就编辑这条高亮块的正文首行，或在编辑弹窗里填写标题"
-                style={{ '--rc-chip-bg': 'rgba(148,163,184,0.18)', '--rc-chip-fg': 'var(--text-muted)', fontSize: '10px' } as React.CSSProperties}>首行命名</span>
-            )}
-            <span className={`hb-resident-status is-${onlineTone}`} aria-label={`${daysIdle} 天未更新`} />
+            <span className="hb-resident-name" title={!hasUserTitle(block) ? '名称取自正文首行；可在编辑弹窗填写标题' : title} style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: '13px', color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+            <span className={`hb-resident-status is-${onlineTone}`} aria-label={`${daysIdle} 天未更新`} style={{ flex: 'none' }} />
             {rating === 3 && !hasDefect && <UiIcon name="crown" size={12} style={{ color: 'var(--hb-rococo-matte-gold)' }} />}
           </div>
           <div style={{ fontSize: '10px', color: rococoColors.info, marginTop: '2px', display: 'flex', gap: '8px' }}>
