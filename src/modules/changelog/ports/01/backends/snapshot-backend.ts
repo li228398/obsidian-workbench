@@ -89,6 +89,7 @@ export class SnapshotBackend implements ChangeSource {
 	private disposed = false;
 	// 自愈定时器句柄：便于卸载时清理
 	private healTimer: ReturnType<typeof setTimeout> | null = null;
+	private cleanupTimer: ReturnType<typeof setTimeout> | null = null;
 	/** 后台自愈（损坏桶）完成后的通知钩子，由 main 设置为触发 UI 刷新。 */
 	public onHealed?: () => void;
 	// 本批次落盘涉及的脏文件路径集合：落盘时仅重写这些路径所属分桶，避免全量重写 256 桶。
@@ -170,8 +171,15 @@ export class SnapshotBackend implements ChangeSource {
 		if (!maintenanceDoneToday) {
 			await this.pruneOrphanBlobs();
 			await this.pruneRedundantBaselines();
-			await this.cleanupOrphanIsolation();
 			await this.enforceStorageCap();
+			// 孤儿隔离区清理放到所有会新增孤儿的操作之后，并延迟到首屏就绪后执行，
+			// 避免 4 万级文件删除拖慢启动；结束时保证 _orphans ≤200 文件 / 32MB。
+			if (this.cleanupTimer !== null) clearTimeout(this.cleanupTimer);
+			this.cleanupTimer = setTimeout(() => {
+				this.cleanupTimer = null;
+				if (this.disposed) return;
+				void this.cleanupOrphanIsolation().catch(() => { /* 清理失败不影响使用 */ });
+			}, 1200);
 		}
 		// 后台异步自愈损坏分片桶：不阻塞启用/启动热路径（原同步自愈 61 桶会卡死 Obsidian）。
 		// 用 setTimeout 让出事件循环，等 UI 先就绪再跑；自愈失败仅告警、绝不抛异常。
@@ -199,6 +207,10 @@ export class SnapshotBackend implements ChangeSource {
 		if (this.healTimer !== null) {
 			clearTimeout(this.healTimer);
 			this.healTimer = null;
+		}
+		if (this.cleanupTimer !== null) {
+			clearTimeout(this.cleanupTimer);
+			this.cleanupTimer = null;
 		}
 		for (const t of this.modifyTimers.values()) clearTimeout(t);
 		this.modifyTimers.clear();

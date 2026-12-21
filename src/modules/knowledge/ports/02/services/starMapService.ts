@@ -334,9 +334,18 @@ export function buildStarGraph(
     }
   }
   // M-01：标记跨域桥接长弦（默认折叠；本地标签与展开的通用元标签正常绘制）
+  // 桥接标签仍保留其「归属主题」内的本地连线（占用量 80% 的主星域），只折叠通向其他星域的长弦。
   for (const e of edges) {
-    const tn = nodeById.get(e.target)
-    e.kind = tn && tn.kind === 'tag' && tn.tagClass === 'bridge' && !tn.isCommon ? 'bridge' : 'local'
+    const a = nodeById.get(e.source)
+    const b = nodeById.get(e.target)
+    const tn = a?.kind === 'tag' ? a : (b?.kind === 'tag' ? b : null)
+    const bn = a?.kind === 'block' ? a : (b?.kind === 'block' ? b : null)
+    if (!tn || tn.kind !== 'tag' || tn.tagClass !== 'bridge' || tn.isCommon) {
+      e.kind = 'local'
+      continue
+    }
+    const localToDominant = !!bn && !!bn.theme && !!tn.dominantTheme && bn.theme === tn.dominantTheme
+    e.kind = localToDominant ? 'local' : 'bridge'
   }
 
   // 星系中心预排：按主题标签相似度 MDS 投影（共享标签越多，星系中心越近）
