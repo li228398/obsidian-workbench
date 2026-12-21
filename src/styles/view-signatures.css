@@ -7,6 +7,7 @@
 .vc-home,
 .vc-cw,
 .vc-search-view,
+.vc-task-root,
 .wb-wd-shell {
     position: relative;
     isolation: isolate;
@@ -77,6 +78,32 @@
     opacity: 0.82;
 }
 
+/* 任务中枢 · 靶环刻度：右上同心弧像节拍器/靶盘，呼应“今日待办与推进” */
+.vc-task-root::after {
+    content: "";
+    position: absolute;
+    top: -70px;
+    right: -46px;
+    width: 190px;
+    height: 190px;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(
+            circle,
+            transparent 0 22px,
+            color-mix(in srgb, var(--wb-c-accent) 12%, transparent) 22px 23px
+        ),
+        conic-gradient(
+            from 210deg,
+            color-mix(in srgb, var(--wb-c-accent) 18%, transparent),
+            transparent 34%
+        );
+    opacity: 0.78;
+    mask-image: radial-gradient(circle, #000 28%, transparent 72%);
+}
+
 /* 写作与整理台 · 墨迹渐层：顶部横向墨洗 + 一点暖色留白，像刚落笔的纸页 */
 .wb-wd-shell::before {
     content: "";
@@ -100,6 +127,7 @@
     .vc-home::after,
     .vc-cw::before,
     .vc-search-view::after,
+    .vc-task-root::after,
     .wb-wd-shell::before {
         animation: none;
         transition: none;
