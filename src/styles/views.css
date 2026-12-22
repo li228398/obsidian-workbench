@@ -4958,3 +4958,37 @@ body.theme-dark {
     height: 36px;
   }
 }
+
+/* P1-5b · 2026-12-22：按日期大纲顶卡可收起（隐藏日历 / 范围切换 / 形态切换，只留头部一行）。 */
+.vc-obd-head-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--wb-radius-sm, 6px);
+  background: transparent;
+  color: var(--wb-c-ink-3, currentColor);
+  cursor: pointer;
+}
+
+.vc-obd-head-toggle:hover {
+  color: var(--wb-c-ink-1, currentColor);
+  background: color-mix(in srgb, var(--wb-c-ink-3, currentColor) 12%, transparent);
+}
+
+.vc-obd-topcard.is-head-collapsed .vc-obd-cal,
+.vc-obd-topcard.is-head-collapsed .vc-obd-scope-row,
+.vc-obd-topcard.is-head-collapsed .vc-obd-mode {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .vc-obd-head-toggle {
+    width: 36px;
+    height: 36px;
+  }
+}

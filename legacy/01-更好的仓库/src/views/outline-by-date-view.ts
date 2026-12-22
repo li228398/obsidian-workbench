@@ -31,6 +31,7 @@ import { isMobile } from "../ui/responsive";
 import { groupByDateDesc } from "../core/domain-summary";
 import { fmtCount } from "../ui/components";
 import { buildViewHeader } from "../ui/view-header";
+import { headCollapseStore } from "../../../../../core/ui/head-card.ts";
 import type { MoreMenuItem } from "../ui/more-menu";
 import { swallow } from '../core/swallow'
 import { iconBtn, ICON_EXPAND_ALL, ICON_COLLAPSE_ALL } from "../ui/icon-button";
@@ -322,7 +323,7 @@ export class OutlineByDateView extends ItemView {
 					? headPrefix.replace(/ · $/, "")
 					: `${headPrefix}… 字`;
 
-		buildViewHeader(root, {
+		const vh = buildViewHeader(root, {
 			// 迁移期叠加旧类名：测试与既有 CSS 都还认 .vc-obd-head / .vc-obd-sum / .vc-obd-btn
 			cls: "vc-obd-head",
 			summaryCls: "vc-obd-sum",
@@ -363,6 +364,27 @@ export class OutlineByDateView extends ItemView {
 			more: this.headerMoreItems(dayEvents),
 			moreTitle: "更多：新建条目、收录、视图形态、补录条目、清理与重排",
 			});
+
+			// P1-5b（2026-12-22）：顶卡可收起 —— 收起后只留这一行头部，隐藏日历、范围切换与形态切换。
+			const headStore = headCollapseStore("outline-by-date");
+			const paintHeadCollapsed = (): void => {
+				const collapsed = headStore.get();
+				root.toggleClass("is-head-collapsed", collapsed);
+				const label = collapsed ? "展开头部卡片" : "收起头部卡片";
+				headToggle.setAttr("aria-expanded", collapsed ? "false" : "true");
+				headToggle.setAttr("aria-label", label);
+				headToggle.setAttr("title", label);
+				setIcon(headToggle, collapsed ? "chevron-down" : "chevron-up");
+			};
+			const headToggle = vh.actions.createEl("button", {
+				cls: "vc-obd-head-toggle",
+				attr: { type: "button" },
+			});
+			headToggle.addEventListener("click", () => {
+				headStore.set(!headStore.get());
+				paintHeadCollapsed();
+			});
+			paintHeadCollapsed();
 
 			// VC-23（2026-11-12）：把「只看当前文档」从 ⋯ 放出来，落到头部第二行的分段控件。
 			// 不塞进 .vc-obd-head —— BX-27 的「一行内 3 颗直给 + 主 CTA + ⋯」被仿真测试精确
