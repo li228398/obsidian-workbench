@@ -872,3 +872,11 @@ body.theme-light .hd-bkeview {
 .hd-bkeview .hd-bke-group { margin: 0 0 10px; }
 .hd-bkeview .hd-bke-row { margin: 0 3px; }
 }
+
+/* P1 · 2026-12-22：短书籍行内「忽略」是右上角绝对定位，小屏/触屏常显时会压住标题；
+   给行右侧留出按钮位，标题换行也在按钮左边收住，不再重叠。 */
+@media (max-width: 560px), (hover: none), (pointer: coarse) {
+.hd-bkeview .hd-bke-rows .hd-bke-row {
+    padding-right: 54px;
+}
+}
