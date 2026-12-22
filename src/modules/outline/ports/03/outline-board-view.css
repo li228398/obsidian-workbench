@@ -2169,3 +2169,32 @@ body.theme-dark .hdd-hc {
         padding: 10px 12px 12px;
     }
 }
+
+/* ===== 大纲看板分区卡片骨架（2026-12-22 · 豆包工作） =====
+   261222 问题六：`.hdd-board-sheet .hdd-board-card` 把卡片底色/边框/圆角全部清零、grid gap 也是 0，
+   于是「最近增量 / 评分分布 / 字数概览 / 结构体检…」全部裸排成一整页、没有分区。
+   恢复与其它视图一致的等宽卡片骨架：纸面底 + 线框 + 14px 圆角 + 12px 栏距，头部保留底线分隔。 */
+.hdd-board-sheet .hdd-board-grid {
+    gap: var(--wb-sp-3, 12px);
+}
+
+.hdd-board-sheet .hdd-board-card {
+    background: var(--wb-c-paper);
+    border: var(--wb-hair-1, 1px) solid var(--wb-c-line);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.hdd-board-sheet .hdd-board-card-head {
+    border-bottom: 1px solid var(--wb-c-line);
+}
+
+.hdd-board-sheet .hdd-board-card.is-collapsed .hdd-board-card-head {
+    border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+    .hdd-board-sheet .hdd-board-card-head {
+        padding: 10px 10px 8px 12px;
+    }
+}
