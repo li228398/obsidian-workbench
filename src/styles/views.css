@@ -4902,3 +4902,25 @@ body.theme-dark {
     height: 36px;
   }
 }
+
+/* P1-6 收尾 · 2026-12-22：01 旧链路 setEmojiIcon 的语义上色（火 / 花 / 冰 / 绿 / 金）。
+   与高亮块 UiIcon 的 ICON_DEFAULT_TONE 同口径；只作用于带 data-wb-tone 的图标位。 */
+[data-wb-tone="flame"] {
+  color: var(--wb-c-flame, var(--wb-c-warn, currentColor));
+}
+
+[data-wb-tone="flower"] {
+  color: var(--wb-c-flower, var(--wb-c-accent, currentColor));
+}
+
+[data-wb-tone="ice"] {
+  color: var(--wb-c-ice, currentColor);
+}
+
+[data-wb-tone="success"] {
+  color: var(--wb-c-success, currentColor);
+}
+
+[data-wb-tone="gold"] {
+  color: var(--wb-c-amber, currentColor);
+}

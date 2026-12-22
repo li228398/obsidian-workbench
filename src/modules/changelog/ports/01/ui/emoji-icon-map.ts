@@ -46,6 +46,27 @@ export const EMOJI_TO_LUCIDE: Record<string, string> = {
   '📂': 'folder-open', '🗄': 'archive', '☐': 'square', '🧩': 'puzzle', '📎': 'paperclip',
 };
 
+/**
+ * 有明确语义的 Lucide 图标默认上色（2026-12-22 · P1-6 收尾）。
+ * 口径与高亮块 `UiIcon` 的 ICON_DEFAULT_TONE 同源：只给小面积图标上色，守 70/20/10。
+ * 颜色由 views.css 的 `[data-wb-tone]` 规则落到语义令牌上，不在 TS 里写颜色值。
+ */
+const ICON_TONE_BY_LUCIDE: Record<string, string> = {
+  flame: 'flame',
+  flower: 'flower',
+  heart: 'flower',
+  snowflake: 'ice',
+  droplets: 'ice',
+  droplet: 'ice',
+  sprout: 'success',
+  leaf: 'success',
+  star: 'gold',
+  trophy: 'gold',
+  crown: 'gold',
+  medal: 'gold',
+  sun: 'gold',
+};
+
 /** emoji → Lucide 名；已是 Lucide 名（含 - / 字母）或非 emoji 原样返回 */
 export function lucideFor(icon: string | undefined | null): string | undefined {
   if (!icon) return undefined;
@@ -63,13 +84,24 @@ export function setEmojiIcon(el: HTMLElement, icon: string | undefined | null): 
   const lucide = EMOJI_TO_LUCIDE[icon];
   if (lucide) {
     setIcon(el, lucide);
+    applyTone(el, lucide);
     return;
   }
   // 261202 V-05：save / snowflake / download 这类已经是 Lucide 名，之前被当文字写进
   // span，窄栏里逐字折行。先试 setIcon；Obsidian 不认的名字再退回文字。
   if (/^[a-z0-9-]+$/.test(icon)) {
     setIcon(el, icon);
-    if (el.querySelector("svg")) return;
+    if (el.querySelector("svg")) {
+      applyTone(el, icon);
+      return;
+    }
   }
+  delete el.dataset.wbTone;
   el.textContent = icon;
+}
+
+function applyTone(el: HTMLElement, lucide: string): void {
+  const tone = ICON_TONE_BY_LUCIDE[lucide];
+  if (tone) el.dataset.wbTone = tone;
+  else delete el.dataset.wbTone;
 }
