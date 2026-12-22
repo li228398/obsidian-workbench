@@ -473,7 +473,7 @@ export default class SearchConsoleView extends ItemView {
       title: "检索台",
       collapsed: this.headCollapse.get(),
       onToggleCollapsed: (c) => this.headCollapse.set(c),
-      subtitle: "公式视图工坊：用标签和属性筛查文件、按文件夹/标签分组，保存成公式一键复用；复杂全文表达式请用「高级搜索」",
+      subtitle: "用关键词搜全文，或用公式按标签/属性筛选并保存复用；复杂全文表达式请用「高级搜索」",
       stats: [
         { label: "笔记总数", value: "…" },
         { label: "命中文件", value: "—" },
@@ -534,7 +534,7 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__input",
       attr: {
         type: "text",
-        placeholder: "检索关键词；或在左侧套用公式筛查标签/属性",
+        placeholder: "搜索关键词…",
         "aria-label": "检索全库（Enter 检索，Ctrl/Cmd+Enter 打开首条结果）",
         title: "Enter 立即检索 · Ctrl/Cmd+Enter 打开首条结果",
         spellcheck: "false",
@@ -1925,7 +1925,7 @@ export default class SearchConsoleView extends ItemView {
     card.createDiv({ cls: "wb-sc__intro-title", text: "用公式把常用筛查变成自己的视图" });
     card.createDiv({
       cls: "wb-sc__intro-sub",
-      text: "选一个模板开始：标签、属性、路径都能当条件，结果可按文件夹/标签分组；满意后保存成公式，下次一键复用。要找正文里的句子，直接在上方输入关键词即可。",
+      text: "点模板可一键套用：标签、属性、路径都能当条件，结果可按文件夹/标签分组，满意后保存成公式复用。要找正文里的句子，直接在上方输入关键词。手机上点搜索框左侧的书本按钮打开模板与公式库。",
     });
     const steps = card.createDiv({ cls: "wb-sc__steps" });
     ["① 选模板或新建公式", "② 改标签 / 属性条件", "③ 保存为公式复用"].forEach((step, i) => {
@@ -1946,7 +1946,7 @@ export default class SearchConsoleView extends ItemView {
     }
     const example = card.createDiv({ cls: "wb-sc__intro-example" });
     example.createSpan({ cls: "wb-sc__hint-token", text: "标签：稍后整理 · 属性：整理次数 = 0" });
-    example.createSpan({ cls: "wb-sc__hint-desc", text: "公式条件示例（左侧「＋ 新建公式」可组合多条）" });
+    example.createSpan({ cls: "wb-sc__hint-desc", text: "示例：打开书本按钮里的「＋ 新建公式」可组合多条条件" });
   }
 
   private hitFirstLine(hit: RankedSearchHit): number | null {

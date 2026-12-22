@@ -3827,10 +3827,23 @@ body.theme-dark .wb-view__head::before {
 }
 
 .wb-sc__intro-example {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: var(--wb-sp-2);
+  gap: var(--wb-sp-1) var(--wb-sp-2);
   margin-top: var(--wb-sp-1);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wb-sc__intro-example .wb-sc__hint-token,
+.wb-sc__intro-example .wb-sc__hint-desc {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .wb-sc__more-wrap {
