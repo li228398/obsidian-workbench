@@ -1,5 +1,6 @@
 import { ItemView, WorkspaceLeaf, setIcon } from "obsidian";
 import { segmented } from "../../modules/outline/ports/03/design/kit";
+import { headCollapseStore } from "../ui/head-card.ts";
 
 /**
  * 治理中心（融合 5 · 2026-12-17）
@@ -116,6 +117,27 @@ export class GovernanceCenterView extends ItemView {
 		brand.createSpan({ cls: "wg-brand-label", text: "体检中心" });
 		this.modeSegEl = top.createDiv({ cls: "wg-mode-seg" });
 		this.bindSegKeyboard(this.modeSegEl, "治理模式");
+
+		// P1-5b（2026-12-22）：头部卡可收起 —— 收起后隐藏子模式下拉行，只留标题与一级分段，给面板让高度。
+		const headStore = headCollapseStore("governance-center");
+		const headToggle = top.createEl("button", {
+			cls: "wg-head-toggle",
+			attr: { type: "button" },
+		});
+		const paintHeadCollapsed = (): void => {
+			const collapsed = headStore.get();
+			head.toggleClass("is-collapsed", collapsed);
+			const label = collapsed ? "展开头部卡片" : "收起头部卡片";
+			headToggle.setAttr("aria-expanded", collapsed ? "false" : "true");
+			headToggle.setAttr("aria-label", label);
+			headToggle.setAttr("title", label);
+			setIcon(headToggle, collapsed ? "chevron-down" : "chevron-up");
+		};
+		headToggle.addEventListener("click", () => {
+			headStore.set(!headStore.get());
+			paintHeadCollapsed();
+		});
+		paintHeadCollapsed();
 
 		// 2026-12-22 P1-3：二级互斥不再叠第二排胶囊 —— 同一屏只保留一级分段，
 		// 子模式降级为标题行内的下拉（重复大纲 ▾ / 重复片段），说明文字收进 tooltip。

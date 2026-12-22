@@ -2,6 +2,7 @@ import { ItemView, WorkspaceLeaf, setIcon } from "obsidian";
 import { segmented } from "../../modules/outline/ports/03/design/kit";
 import { sharedSearchIndex } from "../search/searchIndexService";
 import { searchCacheV2SizeBytes } from "../search/searchCacheStoreV2";
+import { headCollapseStore } from "../ui/head-card.ts";
 
 /**
  * 高级搜索中心（2026-12-17 融合；2026-12-22 P1-9 信息架构重做）
@@ -227,6 +228,26 @@ export class AdvancedSearchCenterView extends ItemView {
 		});
 		this.advBtn.addEventListener("click", () => this.setAdvancedOpen(!this.advancedOpen));
 		this.segEl = right.createDiv({ cls: "was-seg" });
+		// P1-5b（2026-12-22）：外壳头部可收起 —— 收起后隐藏搜索框 / 状态行 / 快捷筛选，只留品牌与模式切换。
+		const headStore = headCollapseStore("advanced-search");
+		const headToggle = right.createEl("button", {
+			cls: "was-head-toggle",
+			attr: { type: "button" },
+		});
+		const paintHeadCollapsed = (): void => {
+			const collapsed = headStore.get();
+			bar.toggleClass("is-head-collapsed", collapsed);
+			const label = collapsed ? "展开头部卡片" : "收起头部卡片";
+			headToggle.setAttr("aria-expanded", collapsed ? "false" : "true");
+			headToggle.setAttr("aria-label", label);
+			headToggle.setAttr("title", label);
+			setIcon(headToggle, collapsed ? "chevron-down" : "chevron-up");
+		};
+		headToggle.addEventListener("click", () => {
+			headStore.set(!headStore.get());
+			paintHeadCollapsed();
+		});
+		paintHeadCollapsed();
 		this.buildSearchRow(bar);
 		this.statusEl = bar.createDiv({ cls: "was-status", attr: { "aria-live": "polite" } });
 		this.quickEl = bar.createDiv({ cls: "was-quick" });

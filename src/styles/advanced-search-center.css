@@ -958,3 +958,37 @@
         padding-top: var(--wb-sp-4);
     }
 }
+
+/* P1-5b · 2026-12-22：高级搜索外壳头部可收起（隐藏搜索框 / 状态行 / 快捷筛选，只留顶栏）。 */
+.was-head-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wb-r-2, 6px);
+    background: transparent;
+    color: var(--wb-c-ink-3, currentColor);
+    cursor: pointer;
+}
+
+.was-head-toggle:hover {
+    color: var(--wb-c-ink, currentColor);
+    background: color-mix(in srgb, var(--wb-c-ink-3, currentColor) 12%, transparent);
+}
+
+.was-bar.is-head-collapsed .was-search,
+.was-bar.is-head-collapsed .was-status,
+.was-bar.is-head-collapsed .was-quick {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .was-head-toggle {
+        width: 36px;
+        height: 36px;
+    }
+}
