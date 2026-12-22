@@ -770,6 +770,8 @@ export class ReadingCalendarView extends ItemView {
 
 		if (list.length === 0) {
 			const empty = body.createDiv({ cls: "vc-rc-empty" });
+			const emptyIco = empty.createDiv({ cls: "vc-rc-empty-ico" });
+			setIcon(emptyIco, this.filter === "overdue" ? "check-circle" : "book-open");
 			empty.createDiv({
 				text: this.filter === "overdue" ? "没有逾期笔记" : "这一天还没有记录",
 			});
@@ -853,32 +855,38 @@ export class ReadingCalendarView extends ItemView {
 	}
 
 	private renderRow(axis: HTMLElement, it: CalItem): void {
-		const row = axis.createDiv({ cls: "vc-rc-row" + (it.overdue ? " is-overdue" : "") });
-		const dot = row.createDiv({ cls: "vc-rc-dot" });
-		dot.setAttribute("aria-hidden", "true");
-
-		const timeTxt = it.viaDone ? "完成" : it.hasTime ? it.timeKey : "—";
-		const time = row.createSpan({ cls: "vc-rc-time", text: timeTxt });
-		if (it.viaDone) time.title = "按「已读日期」定位到这一天";
-		else if (!it.hasTime) time.title = "旧笔记只记录了开始日期，没有精确添加时分";
-
-		const main = row.createDiv({ cls: "vc-rc-rowmain" });
-		main.tabIndex = 0;
-		main.setAttribute("role", "button");
-		main.setAttribute("aria-label", `打开《${it.file.basename}》`);
-		main.addEventListener("click", () => {
+		const row = axis.createDiv({ cls: "vc-rc-row" + (it.overdue ? " is-overdue" : it.status === "已读" ? " is-done" : " is-reading") });
+		row.tabIndex = 0;
+		row.setAttribute("role", "button");
+		row.setAttribute("aria-label", `打开《${it.file.basename}》`);
+		row.addEventListener("click", () => {
 			void this.plugin.app.workspace.getLeaf(false).openFile(it.file);
 		});
+		row.addEventListener("keydown", (ev) => {
+			if (ev.key === "Enter" || ev.key === " ") {
+				ev.preventDefault();
+				void this.plugin.app.workspace.getLeaf(false).openFile(it.file);
+			}
+		});
+
+		const tile = row.createDiv({ cls: "vc-rc-tile" });
+		tile.setAttribute("aria-hidden", "true");
+		setIcon(tile, it.overdue ? "alert-triangle" : it.status === "已读" ? "check" : "book-open");
+
+		const main = row.createDiv({ cls: "vc-rc-rowmain" });
 
 		const l1 = main.createDiv({ cls: "vc-rc-l1" });
-		const ext = it.file.extension.toLowerCase();
-		const ico = l1.createSpan({ cls: "vc-rc-fileico" });
-		setIcon(ico, ext === "pdf" ? "file-text" : ext === "epub" ? "book-open" : "file");
-		l1.createSpan({ cls: "vc-rc-name", text: it.file.basename });
-
-		const l2 = main.createDiv({ cls: "vc-rc-l2" });
+		const name = l1.createSpan({ cls: "vc-rc-name", text: it.file.basename });
+		name.title = it.file.basename;
 		const rawPct = Math.round(it.progress / 10) * 10;
 		const progPct = it.status === "已读" && rawPct <= 0 ? 100 : rawPct;
+
+		const l2 = main.createDiv({ cls: "vc-rc-l2" });
+		const tag = l2.createSpan({
+			cls: "vc-rc-tag" + (it.overdue ? " is-overdue" : it.status === "已读" ? " is-done" : ""),
+			text: it.overdue ? "逾期" : it.status === "已读" ? "已完成" : "在读",
+		});
+		tag.setAttribute("aria-hidden", "true");
 		if (progPct > 0) {
 			const prog = l2.createSpan({ cls: "vc-rc-prog" });
 			const track = prog.createSpan({ cls: "vc-rc-progtrack" });
@@ -886,16 +894,36 @@ export class ReadingCalendarView extends ItemView {
 			fill.style.setProperty("--rc-prog", `${progPct}%`);
 			prog.createSpan({ cls: "vc-rc-progtxt", text: `${progPct}%` });
 		}
-		const tag = l2.createSpan({
-			cls: "vc-rc-tag" + (it.overdue ? " is-overdue" : it.status === "已读" ? " is-done" : ""),
-			text: it.overdue ? "逾期" : it.status === "已读" ? "已完成" : "在读",
-		});
+		l2.createSpan({ cls: "vc-rc-words", text: formatWordCount(it.words) });
 
-		const more = l2.createEl("button", {
+		const l3 = main.createDiv({ cls: "vc-rc-l3" });
+		const timeTxt = it.viaDone ? "完成记录" : it.hasTime ? it.timeKey : "仅日期";
+		const timeEl = l3.createSpan({ cls: "vc-rc-time", text: timeTxt });
+		if (it.viaDone) timeEl.title = "按「已读日期」定位到这一天";
+		else if (!it.hasTime) timeEl.title = "旧笔记只记录了开始日期，没有精确添加时分";
+		let dateTxt = "";
+		let dateCls = "vc-rc-datelabel";
+		if (it.status === "已读") {
+			const done = it.done ? it.done.slice(5) : it.dateKey.slice(5);
+			dateTxt = `完成于 ${done}`;
+		} else if (it.overdue) {
+			const plan = it.plan ?? "";
+			const days = plan ? this.daysFromToday(plan) : 0;
+			dateTxt = plan ? `逾期 ${days} 天 · 计划 ${plan.slice(5)}` : "逾期 · 未设计划";
+			dateCls += " is-overdue";
+		} else {
+			const plan = it.plan ? it.plan.slice(5) : "未设计划";
+			dateTxt = `计划 ${plan}`;
+		}
+		l3.createSpan({ cls: "vc-rc-sep", text: "·", attr: { "aria-hidden": "true" } });
+		l3.createSpan({ cls: dateCls, text: dateTxt });
+
+		const side = row.createDiv({ cls: "vc-rc-rowside" });
+		const more = side.createEl("button", {
 			cls: "vc-rc-more",
-			text: "⋯",
 			attr: { type: "button", "aria-label": "更多操作", title: "更多操作" },
 		});
+		setIcon(more, "more-horizontal");
 		more.addEventListener("click", (e) => {
 			e.stopPropagation();
 			const menu = new Menu();
@@ -915,24 +943,6 @@ export class ReadingCalendarView extends ItemView {
 			);
 			menu.showAtMouseEvent(e);
 		});
-
-		const l3 = main.createDiv({ cls: "vc-rc-l3" });
-		l3.createSpan({ cls: "vc-rc-words", text: formatWordCount(it.words) });
-		let dateTxt = "";
-		let dateCls = "vc-rc-datelabel";
-		if (it.status === "已读") {
-			const done = it.done ? it.done.slice(5) : it.dateKey.slice(5);
-			dateTxt = `完成于 ${done}`;
-		} else if (it.overdue) {
-			const plan = it.plan ?? "";
-			const days = plan ? this.daysFromToday(plan) : 0;
-			dateTxt = plan ? `逾期 ${days} 天 · 计划 ${plan}` : "逾期 · 未设计划";
-			dateCls += " is-overdue";
-		} else {
-			const plan = it.plan ? it.plan.slice(5) : "未设计划";
-			dateTxt = `计划 ${plan}`;
-		}
-		l3.createSpan({ cls: dateCls, text: dateTxt });
 	}
 
 	private groupDateOf(it: CalItem): string {
