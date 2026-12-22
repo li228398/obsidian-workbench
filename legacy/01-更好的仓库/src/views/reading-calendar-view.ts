@@ -120,6 +120,8 @@ export class ReadingCalendarView extends ItemView {
 	private closed = false;
 	private loadError: string | null = null;
 	private headerCollapsed = false;
+	/** 列表聚焦（2026-12-22）：一次收起头部卡 + 日历 + 非列表区；恢复时还原原来的收起/日历状态。 */
+	private listFocus = false;
 	private calendarMode: "month" | "week" | "hidden" = "month";
 	private didInitialFocus = false;
 
@@ -383,10 +385,39 @@ export class ReadingCalendarView extends ItemView {
 			this.renderErrorCard(root, this.loadError);
 			return;
 		}
-		this.renderHeader(root);
-		if (this.items.length === 0) this.renderEmptyGuide(root);
-		if (this.calendarMode !== "hidden") this.renderCalendar(root);
+		root.toggleClass("is-list-focus", this.listFocus);
+		if (!this.listFocus) {
+			this.renderHeader(root);
+			if (this.items.length === 0) this.renderEmptyGuide(root);
+			if (this.calendarMode !== "hidden") this.renderCalendar(root);
+		}
+		if (this.items.length > 0 || this.listFocus) this.renderListFocusBar(root);
 		this.renderList(root);
+	}
+
+	/** 列表区上沿常驻的聚焦开关：进入后只留列表，恢复时原位一键展开。 */
+	private renderListFocusBar(root: HTMLElement): void {
+		const bar = root.createDiv({ cls: "vc-rc-listbar" });
+		const label = bar.createDiv({ cls: "vc-rc-listbar-label" });
+		const ico = label.createSpan({ cls: "vc-rc-listbar-ico" });
+		setIcon(ico, "list");
+		label.createSpan({ text: "阅读记录列表" });
+		if (this.listFocus) label.createSpan({ cls: "vc-rc-listbar-state", text: "已聚焦 · 头部与日历已收起" });
+		const btn = bar.createEl("button", {
+			cls: "vc-rc-focus-btn",
+			attr: {
+				type: "button",
+				"aria-expanded": String(!this.listFocus),
+				title: this.listFocus ? "展开头部卡与日历" : "只看列表：一次收起头部卡与日历",
+			},
+		});
+		const bIco = btn.createSpan({ cls: "vc-rc-focus-ico" });
+		setIcon(bIco, this.listFocus ? "chevron-up" : "chevron-down");
+		btn.createSpan({ text: this.listFocus ? "展开非列表区" : "聚焦列表" });
+		btn.addEventListener("click", () => {
+			this.listFocus = !this.listFocus;
+			void this.doRender();
+		});
 	}
 
 	private renderErrorCard(root: HTMLElement, msg: string): void {

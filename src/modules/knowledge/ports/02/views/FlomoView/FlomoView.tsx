@@ -599,7 +599,7 @@ export const FlomoView = memo(function FlomoView({
     <>
       {/* F1：今日回顾横幅 */}
       {reviewBlocks.length > 0 && sourceFilter !== 'memoria' && (
-        <div style={{ marginBottom: '16px', padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, var(--background-secondary), var(--background-primary))', border: '1px solid var(--background-modifier-border)' }}>
+        <div className="hb-flomo-review-banner" style={{ marginBottom: '16px', padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, var(--background-secondary), var(--background-primary))', border: '1px solid var(--background-modifier-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showReviewBanner ? '10px' : 0 }}>
             <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <UiIcon name="book-open" size={14} /> 今日回顾 · {reviewBlocks.length} 条
@@ -633,7 +633,7 @@ export const FlomoView = memo(function FlomoView({
       )}
 
       {/* 标题行 */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+      <div className="hb-flomo-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
         <h2 style={{ fontSize: '20px', fontWeight: 600, color: 'var(--text-normal)', margin: 0, display: 'flex', alignItems: 'center' }}>
           <span style={{ marginRight: '8px', display: 'inline-flex', color: 'var(--hb-sienna, #8C4F28)' }}><UiIcon name="pencil" size={18} /></span>
           {mobileTitle}
@@ -902,16 +902,16 @@ export const FlomoView = memo(function FlomoView({
 
   // ====== 桌面端布局 ======
   return (
-    <div style={{ display: 'flex', height: '100%', overflow: 'hidden', flexDirection: 'row' }}>
+    <div className="hb-flomo-root" style={{ display: 'flex', height: '100%', overflow: 'hidden', flexDirection: 'row' }}>
       {/* 左侧边栏 */}
-      <div style={{ width: '280px', flexShrink: 0, minHeight: 0, backgroundColor: 'var(--wb-c-surface)', borderRight: '1px solid var(--background-modifier-border)', padding: '20px', overflowY: 'auto' }}>
+      <div className="hb-flomo-sidebar" style={{ width: '280px', flexShrink: 0, minHeight: 0, backgroundColor: 'var(--wb-c-surface)', borderRight: '1px solid var(--background-modifier-border)', padding: '20px', overflowY: 'auto' }}>
         {sidebarContent}
       </div>
 
       {/* 右侧内容区 */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '24px', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
+      <div className="hb-flomo-content" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '24px', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div className="hb-flomo-title-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <h2 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-normal)', margin: 0, display: 'flex', alignItems: 'center' }}>
               <span style={{ marginRight: '8px', display: 'inline-flex', color: 'var(--hb-sienna, #8C4F28)' }}><UiIcon name="pencil" size={20} /></span>
               {mobileTitle}

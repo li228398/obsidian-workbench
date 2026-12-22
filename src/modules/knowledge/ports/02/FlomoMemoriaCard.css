@@ -393,3 +393,130 @@
     max-width: 116px;
   }
 }
+/* ═══════════ 闪念单入口外壳（2026-12-22 豆包工作）：闪念本 / 回顾流 + 列表聚焦 ═══════════ */
+.hb-flash-unified {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+}
+.hb-flash-hero {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 10px 14px 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--wb-c-line, var(--background-modifier-border));
+  background:
+    radial-gradient(80% 140% at 100% -20%, color-mix(in srgb, var(--interactive-accent) 8%, transparent), transparent 62%),
+    var(--wb-c-paper);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-c-ink, #000) 6%, transparent);
+}
+.hb-flash-hero-main { flex: 1 1 240px; min-width: 0; }
+.hb-flash-title { display: flex; align-items: center; gap: 8px; }
+.hb-flash-title h1 {
+  margin: 0;
+  font-family: var(--wb-f-serif, Georgia, serif);
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: .04em;
+  color: var(--text-normal);
+}
+.hb-flash-title-ico { display: inline-flex; align-items: center; }
+.hb-flash-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+.hb-flash-stats { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.hb-flash-stats span {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--wb-c-line, var(--background-modifier-border));
+  background: var(--wb-c-surface);
+  font-size: 11px; color: var(--text-muted); white-space: nowrap;
+}
+.hb-flash-stats b { font-size: 13px; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.hb-flash-mode-seg {
+  display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+  padding: 3px; border-radius: 10px;
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line, var(--background-modifier-border));
+}
+.hb-flash-mode-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 32px; padding: 4px 12px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--text-muted);
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.hb-flash-mode-btn:hover { color: var(--text-normal); background: color-mix(in srgb, var(--interactive-accent) 8%, transparent); }
+.hb-flash-mode-btn[data-active="true"] {
+  background: var(--wb-c-paper);
+  border-color: color-mix(in srgb, var(--interactive-accent) 34%, var(--wb-c-line, var(--background-modifier-border)));
+  color: var(--text-normal);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--wb-c-ink, #000) 10%, transparent);
+}
+.hb-flash-mode-btn:focus-visible, .hb-flash-focus-btn:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+
+/* 列表区上沿常驻条：进入/退出聚焦都在这里，一键完成 */
+.hb-flash-listbar {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 38px; padding: 4px 16px;
+}
+.hb-flash-listbar-label {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: 12px; font-weight: 600; color: var(--text-muted);
+}
+.hb-flash-listbar-label em { font-style: normal; font-weight: 500; font-size: 11px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-flash-focus-btn {
+  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+  min-height: 32px; padding: 4px 10px;
+  border: 1px solid var(--wb-c-line, var(--background-modifier-border)); border-radius: 9px;
+  background: transparent; color: var(--text-muted);
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.hb-flash-focus-btn:hover { color: var(--text-normal); border-color: color-mix(in srgb, var(--interactive-accent) 40%, var(--wb-c-line)); background: color-mix(in srgb, var(--interactive-accent) 8%, transparent); }
+.hb-flash-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.hb-flash-pane { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.hb-flash-pane[hidden] { display: none; }
+.hb-flash-pane-notes .mm-wrap { background: transparent; }
+.hb-flash-pane-notes .mm-hero { display: none; }
+.hb-flash-pane-notes .mm-toolbar { padding-top: 10px; }
+
+/* 聚焦列表：头部卡与一切非列表工具收起，只在列表上沿留一条原位恢复条 */
+.hb-flash-unified.is-list-focus .hb-flash-hero { display: none; }
+.hb-flash-unified.is-list-focus .hb-flash-listbar {
+  margin: 0; padding: 6px 16px;
+  border-bottom: 1px solid var(--wb-c-line, var(--background-modifier-border));
+  background: var(--wb-c-paper);
+}
+.hb-flash-unified.is-list-focus .hb-flomo-sidebar,
+.hb-flash-unified.is-list-focus .hb-flomo-title-row,
+.hb-flash-unified.is-list-focus .hb-flomo-quickadd,
+.hb-flash-unified.is-list-focus .hb-flomo-source-seg,
+.hb-flash-unified.is-list-focus .hb-flomo-toolbar,
+.hb-flash-unified.is-list-focus .hb-flomo-controls,
+.hb-flash-unified.is-list-focus .hb-flomo-review-banner,
+.hb-flash-unified.is-list-focus .hb-mobile-topbar,
+.hb-flash-unified.is-list-focus .hb-flash-pane-notes .mm-toolbar,
+.hb-flash-unified.is-list-focus .hb-flash-pane-notes .mm-panel,
+.hb-flash-unified.is-list-focus .hb-flash-pane-notes .mm-quick { display: none; }
+.hb-flash-unified.is-list-focus .hb-flomo-content { padding-top: 10px; }
+.hb-flash-unified.is-list-focus .hb-flash-pane-notes .mm-body { padding-top: 10px; }
+
+@media (max-width: 640px) {
+  .hb-flash-hero { margin: 8px 10px 0; padding: 10px 12px; border-radius: 12px; gap: 8px; }
+  .hb-flash-title h1 { font-size: 19px; }
+  .hb-flash-sub { font-size: 11px; }
+  .hb-flash-mode-seg { flex: 1 1 100%; }
+  .hb-flash-mode-btn { flex: 1; min-height: 36px; }
+  .hb-flash-listbar { padding: 4px 12px; min-height: 40px; }
+  .hb-flash-focus-btn { min-height: 36px; }
+  .hb-flash-listbar-label em { display: none; }
+  .hb-flash-unified .hb-flomo-content { padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .hb-flash-unified.is-list-focus .hb-flomo-content { padding-top: 8px; }
+}

@@ -1,14 +1,104 @@
 import { App, ItemView, Notice, WorkspaceLeaf, Platform, normalizePath } from 'obsidian'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { withShell } from '../../components/ShellHeader'
 import * as ReactDOM from 'react-dom/client'
 import { HighlightBlock } from '../../types'
 import { saveAllBlocksToCache } from '../../core/storage'
 import { BlockService } from '../../services/BlockService'
 import { FlomoView as FlomoViewComponent } from './FlomoView'
+import { MemoriaView } from '../MemoriaView/MemoriaView'
+import { UiIcon } from '../../components/Icons'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { FLOMO_VIEW_TYPE, IHighlightBlocksPlugin, isMobile } from '../index'
 import { appendMemoriaNote, deleteMemoriaNote, listMemoriaNotes, MemoriaNote, setMemoriaTaskDone, updateMemoriaNote } from '../../services/memoriaStore'
+
+type FlashMode = 'notes' | 'review'
+const FLASH_MODE_KEY = 'wb-flash-unified-mode'
+const FLASH_MODE_LABEL: Record<FlashMode, string> = { notes: '闪念本', review: '回顾流' }
+
+function readFlashMode(): FlashMode {
+  try {
+    return localStorage.getItem(FLASH_MODE_KEY) === 'review' ? 'review' : 'notes'
+  } catch {
+    return 'notes'
+  }
+}
+
+/**
+ * 闪念单入口外壳（2026-12-22 豆包工作）：
+ * 「闪念本」保留原闪念灵感全部写/管/筛/批量能力；「回顾流」保留原 Flomo 高亮回顾与漫游。
+ * 两模式互斥切换且各自保留状态；列表上沿常驻「聚焦列表」按钮，一键收起头部与筛选工具，
+ * 聚焦后原位变成「展开非列表区」，不用回头找收起钮。
+ */
+function FlashUnifiedView({ notesCount, highlightCount, notes, review }: {
+  notesCount: number
+  highlightCount: number
+  notes: React.ReactNode
+  review: React.ReactNode
+}) {
+  const [mode, setMode] = useState<FlashMode>(() => readFlashMode())
+  const [focusList, setFocusList] = useState(false)
+
+  useEffect(() => {
+    try { localStorage.setItem(FLASH_MODE_KEY, mode) } catch { /* 储值不可用不影响使用 */ }
+  }, [mode])
+
+  return (
+    <div className={`hb-flash-unified${focusList ? ' is-list-focus' : ''}`} data-flash-mode={mode}>
+      <header className="hb-flash-hero">
+        <div className="hb-flash-hero-main">
+          <div className="hb-flash-title">
+            <span className="hb-flash-title-ico"><UiIcon name="notebook" size={20} tone="accent" /></span>
+            <h1>闪念</h1>
+          </div>
+          <p className="hb-flash-sub">把一闪而过的念头记下来，或回到高亮块里重新遇见它们。</p>
+        </div>
+        <div className="hb-flash-stats" aria-label="闪念与高亮块统计">
+          <span><b>{notesCount}</b> 闪念</span>
+          <span><b>{highlightCount}</b> 高亮块</span>
+        </div>
+        <div className="hb-flash-mode-seg" role="tablist" aria-label="闪念工作模式">
+          {(['notes', 'review'] as FlashMode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              className="hb-flash-mode-btn"
+              data-active={mode === m ? 'true' : 'false'}
+              onClick={() => setMode(m)}
+            >
+              <UiIcon name={m === 'notes' ? 'pencil' : 'book-open'} size={14} />{FLASH_MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="hb-flash-listbar">
+        <span className="hb-flash-listbar-label">
+          <UiIcon name="list" size={14} />
+          <span>{FLASH_MODE_LABEL[mode]}列表</span>
+          {focusList && <em>已聚焦 · 头部与工具已收起</em>}
+        </span>
+        <button
+          type="button"
+          className="hb-flash-focus-btn"
+          aria-expanded={!focusList}
+          title={focusList ? '展开头部与非列表工具' : '只看列表：收起头部与筛选工具'}
+          onClick={() => setFocusList((v) => !v)}
+        >
+          <UiIcon name={focusList ? 'chevron-up' : 'chevron-down'} size={14} />
+          {focusList ? '展开非列表区' : '聚焦列表'}
+        </button>
+      </div>
+
+      <div className="hb-flash-body">
+        <div className="hb-flash-pane hb-flash-pane-notes" hidden={mode !== 'notes'}>{notes}</div>
+        <div className="hb-flash-pane hb-flash-pane-review" hidden={mode !== 'review'}>{review}</div>
+      </div>
+    </div>
+  )
+}
 
 export class FlomoViewWrapper extends ItemView {
   private root: ReturnType<typeof ReactDOM.createRoot> | null = null
@@ -186,6 +276,11 @@ export class FlomoViewWrapper extends ItemView {
 
     return (
       <ErrorBoundary fallback="闪念视图加载失败">
+        <FlashUnifiedView
+          notesCount={this.memoriaNotes.length}
+          highlightCount={(plugin.blocks || []).length}
+          notes={<MemoriaView app={this.app} plugin={plugin} />}
+          review={
         <FlomoViewComponent
           app={this.app}
           plugin={plugin}
@@ -214,6 +309,8 @@ export class FlomoViewWrapper extends ItemView {
           onDeleteMemoriaNote={(note) => void this.handleDeleteMemoriaNote(note)}
           onDailyReviewPrompt={() => void (plugin as any).promptDailyReviewIfNeeded?.()}
           dailyReviewCount={plugin.settings.dailyReviewCount ?? 3}
+        />
+          }
         />
       </ErrorBoundary>
     )
