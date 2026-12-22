@@ -796,6 +796,10 @@
 .is-mobile .hdbm-item-title {
     font-size: 0.9em;
 }
+/* P1 · 2026-12-22：移动端底部给系统手势条留安全区，最后一条不被遮挡。 */
+.is-mobile .hdbm-list {
+    padding-bottom: calc(var(--p03-ds-sp-6) + env(safe-area-inset-bottom, 0px));
+}
 .is-mobile .hdbm-icon-btn {
     width: 32px;
     height: 32px;
