@@ -341,3 +341,55 @@
     justify-content: center;
   }
 }
+
+/* ===== 闪念移动端工具行收口（2026-12-22 · 豆包工作） =====
+   原问题：来源筛选、时间流/动态流、排序、随机漫游/随机漫步各自换行堆成 4 排胶囊。
+   处理：工具行改成单行横滚不换行，子项不压扁；来源分段自身可横滚、触控 ≥36px。 */
+@media (max-width: 768px) {
+  .hb-flomo-source-seg {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px;
+    margin-bottom: 8px;
+    border: 1px solid var(--wb-c-line);
+    border-radius: 10px;
+  }
+
+  .hb-flomo-source-seg::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hb-flomo-source-btn {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 4px 12px;
+    white-space: nowrap;
+  }
+
+  .hb-flomo-controls {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+    margin-bottom: 12px;
+  }
+
+  .hb-flomo-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hb-flomo-controls > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .hb-flomo-controls .hb-flomo-source-seg {
+    margin-bottom: 0;
+  }
+
+  .hb-flomo-control-select {
+    max-width: 116px;
+  }
+}

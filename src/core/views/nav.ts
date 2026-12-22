@@ -49,7 +49,7 @@ export const NAV: readonly NavModule[] = [
           { id: "vault-changelog-explorer", label: "变动浏览器", icon: "list-tree", side: "left", desc: "按文件/文件夹浏览每日变动。" },
           { id: "workbench-changelog-continuous-scroll", label: "变动长卷", icon: "scroll-text", side: "main", desc: "按目录与文件连续阅读本月变动，正文改动内联。" },
           { id: "workbench-changelog-chronicle", label: "编年史", icon: "history", side: "main", desc: "知识生长史：史记时间轴、改动集中度与新鲜度。" },
-          { id: "workbench-changelog-search-console", label: "检索台", icon: "search", side: "main", desc: "统一检索正文/标题/大纲/标签，可保存检索式视图配方。" },
+          { id: "workbench-changelog-search-console", label: "检索台", icon: "search", side: "main", desc: "按标签/标题/大纲/属性筛文件并保存为复用配方；默认不扫正文，与全库搜索分工。" },
           { id: "vault-changelog-panel", label: "变动面板", icon: "scroll-text", side: "right", desc: "当日变动速览与快捷操作。" },
           { id: "workbench-changelog-advanced-search", label: "高级搜索", icon: "search", side: "main", desc: "全库搜索（笔记 + 高亮块，可按需展开高级语法）与灯塔聚焦（高亮块检索）两模式合一。" },
           { id: "vault-changelog-property-tree", label: "属性浏览器", icon: "table-properties", side: "left", desc: "全库属性 → 值 → 文件三级树，只读。" },

@@ -100,8 +100,8 @@ export interface SearchConsoleDeps {
 }
 
 const MODE_LABEL: Readonly<Record<SearchMode, string>> = {
-  full: "全文与大纲",
-  outline: "仅标题与大纲",
+  full: "全文与大纲（慢）",
+  outline: "仅标题/大纲/标签（快）",
 };
 
 const ORDER_LABEL: Readonly<Record<SearchOrder, string>> = {
@@ -182,7 +182,7 @@ export default class SearchConsoleView extends ItemView {
   private readonly headCollapse = headCollapseStore("search-console");
   private query = "";
   private searchScope: SearchScope = "all";
-  private mode: SearchMode = "full";
+  private mode: SearchMode = "outline";
   private order: SearchOrder = "relevance";
   private recipes: Recipe[] = [];
   private history: SearchHistoryItem[] = [];
@@ -473,7 +473,7 @@ export default class SearchConsoleView extends ItemView {
       title: "检索台",
       collapsed: this.headCollapse.get(),
       onToggleCollapsed: (c) => this.headCollapse.set(c),
-      subtitle: "用关键词搜全文，或用公式按标签/属性筛选并保存复用；复杂全文表达式请用「高级搜索」",
+      subtitle: "按标签、标题、大纲、属性筛文件，并把条件存成可复用配方；临时找正文句子或高亮块请用「高级搜索」",
       stats: [
         { label: "笔记总数", value: "…" },
         { label: "命中文件", value: "—" },
@@ -534,8 +534,8 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__input",
       attr: {
         type: "text",
-        placeholder: "搜索关键词…",
-        "aria-label": "检索全库（Enter 检索，Ctrl/Cmd+Enter 打开首条结果）",
+        placeholder: "标题 / 大纲 / 标签；或 tag:项目、path:文件夹…",
+        "aria-label": "按标题、大纲、标签筛选（Enter 检索，Ctrl/Cmd+Enter 打开首条结果）",
         title: "Enter 立即检索 · Ctrl/Cmd+Enter 打开首条结果",
         spellcheck: "false",
         autocomplete: "off",
@@ -1933,20 +1933,20 @@ export default class SearchConsoleView extends ItemView {
   private renderIntro(el: HTMLElement): void {
     const card = el.createDiv({ cls: "wb-sc__intro" });
     const ico = card.createSpan({ cls: "wb-sc__intro-ico" });
-    setIcon(ico, "search");
-    card.createDiv({ cls: "wb-sc__intro-title", text: "直接输入关键词，回车就能搜全库" });
+    setIcon(ico, "list-tree");
+    card.createDiv({ cls: "wb-sc__intro-title", text: "按标签和大纲筛文件，存成自己的常用配方" });
     card.createDiv({
       cls: "wb-sc__intro-sub",
-      text: "标题、大纲、标签、正文一起搜；想按条件筛选，再点下方模板按标签或属性分组。手机上点搜索框左侧的书本按钮可打开模板与公式库。",
+      text: "这里默认只查标题、大纲和标签，速度快、适合日常按条件找文件；找正文里的句子或高亮块，请用「高级搜索」。筛选菜单里可切到全文，也可把当前条件存成配方一键复用。",
     });
 
     // ① 普通检索：点一下就能看到结果，先让人会用最常用的路径
-    card.createDiv({ cls: "wb-sc__intro-label", text: "点一下试试关键词检索" });
+    card.createDiv({ cls: "wb-sc__intro-label", text: "点一下试试条件检索" });
     const samples = card.createDiv({ cls: "wb-sc__intro-samples" });
     const quickQueries: { query: string; hint: string }[] = [
-      { query: "复盘", hint: "搜全文里的「复盘」" },
       { query: "tag:项目", hint: "只看带 #项目 标签的文件" },
       { query: "title:计划", hint: "只搜标题里含「计划」的文件" },
+      { query: "h2:方法", hint: "只搜二级大纲里含「方法」的文件" },
     ];
     for (const sample of quickQueries) {
       const btn = samples.createEl("button", {
@@ -1960,7 +1960,7 @@ export default class SearchConsoleView extends ItemView {
     }
 
     // ② 公式模板：按标签/属性筛查并分组
-    card.createDiv({ cls: "wb-sc__intro-label", text: "或选一个条件模板（可保存复用）" });
+    card.createDiv({ cls: "wb-sc__intro-label", text: "或选一个现成配方（可保存复用）" });
     const actions = card.createDiv({ cls: "wb-sc__intro-actions" });
     for (const tpl of FORMULA_TEMPLATES) {
       const btn = actions.createEl("button", {
