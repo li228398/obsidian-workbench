@@ -938,6 +938,18 @@ export default class SearchConsoleView extends ItemView {
     });
   }
 
+  /** 一键把示例检索式填进搜索框并立即检索（检索台首屏引导用）。 */
+  private applyQuickQuery(query: string): void {
+    this.activeFormula = null;
+    this.activeRecipeId = null;
+    this.query = query;
+    this.visible = PAGE_SIZE;
+    if (this.inputEl) this.inputEl.value = query;
+    this.updateClearButton();
+    void this.persist();
+    void this.runSearch().then(() => this.recordHistoryNow());
+  }
+
   private applyTemplate(formula: SearchFormula, name: string): void {
     this.activeFormula = cloneFormula(formula);
     this.activeRecipeId = null;
@@ -1921,18 +1933,34 @@ export default class SearchConsoleView extends ItemView {
   private renderIntro(el: HTMLElement): void {
     const card = el.createDiv({ cls: "wb-sc__intro" });
     const ico = card.createSpan({ cls: "wb-sc__intro-ico" });
-    setIcon(ico, "filter");
-    card.createDiv({ cls: "wb-sc__intro-title", text: "用公式把常用筛查变成自己的视图" });
+    setIcon(ico, "search");
+    card.createDiv({ cls: "wb-sc__intro-title", text: "直接输入关键词，回车就能搜全库" });
     card.createDiv({
       cls: "wb-sc__intro-sub",
-      text: "点模板可一键套用：标签、属性、路径都能当条件，结果可按文件夹/标签分组，满意后保存成公式复用。要找正文里的句子，直接在上方输入关键词。手机上点搜索框左侧的书本按钮打开模板与公式库。",
+      text: "标题、大纲、标签、正文一起搜；想按条件筛选，再点下方模板按标签或属性分组。手机上点搜索框左侧的书本按钮可打开模板与公式库。",
     });
-    const steps = card.createDiv({ cls: "wb-sc__steps" });
-    ["① 选模板或新建公式", "② 改标签 / 属性条件", "③ 保存为公式复用"].forEach((step, i) => {
-      const item = steps.createSpan({ cls: "wb-sc__step" });
-      item.createSpan({ cls: "wb-sc__step-no", text: String(i + 1) });
-      item.createSpan({ text: step.replace(/^[①②③]\s*/, "") });
-    });
+
+    // ① 普通检索：点一下就能看到结果，先让人会用最常用的路径
+    card.createDiv({ cls: "wb-sc__intro-label", text: "点一下试试关键词检索" });
+    const samples = card.createDiv({ cls: "wb-sc__intro-samples" });
+    const quickQueries: { query: string; hint: string }[] = [
+      { query: "复盘", hint: "搜全文里的「复盘」" },
+      { query: "tag:项目", hint: "只看带 #项目 标签的文件" },
+      { query: "title:计划", hint: "只搜标题里含「计划」的文件" },
+    ];
+    for (const sample of quickQueries) {
+      const btn = samples.createEl("button", {
+        cls: "wb-sc__chip wb-sc__intro-sample",
+        attr: { type: "button", title: sample.hint, "aria-label": `${sample.hint}：${sample.query}` },
+      });
+      const sIco = btn.createSpan({ cls: "wb-sc__btn-ico" });
+      setIcon(sIco, "search");
+      btn.createSpan({ text: sample.query });
+      btn.addEventListener("click", () => this.applyQuickQuery(sample.query));
+    }
+
+    // ② 公式模板：按标签/属性筛查并分组
+    card.createDiv({ cls: "wb-sc__intro-label", text: "或选一个条件模板（可保存复用）" });
     const actions = card.createDiv({ cls: "wb-sc__intro-actions" });
     for (const tpl of FORMULA_TEMPLATES) {
       const btn = actions.createEl("button", {
@@ -1944,9 +1972,12 @@ export default class SearchConsoleView extends ItemView {
       btn.createSpan({ text: tpl.name });
       btn.addEventListener("click", () => this.applyTemplate(tpl.formula, tpl.name));
     }
-    const example = card.createDiv({ cls: "wb-sc__intro-example" });
-    example.createSpan({ cls: "wb-sc__hint-token", text: "标签：稍后整理 · 属性：整理次数 = 0" });
-    example.createSpan({ cls: "wb-sc__hint-desc", text: "示例：打开书本按钮里的「＋ 新建公式」可组合多条条件" });
+    const steps = card.createDiv({ cls: "wb-sc__steps" });
+    ["选模板或新建公式", "改标签 / 属性条件", "保存为公式复用"].forEach((step, i) => {
+      const item = steps.createSpan({ cls: "wb-sc__step" });
+      item.createSpan({ cls: "wb-sc__step-no", text: String(i + 1) });
+      item.createSpan({ text: step });
+    });
   }
 
   private hitFirstLine(hit: RankedSearchHit): number | null {

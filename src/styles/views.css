@@ -5005,3 +5005,60 @@ body.theme-dark {
     height: 36px;
   }
 }
+
+/* ===== 检索台首屏引导（2026-12-22 · 豆包工作） =====
+   用户反馈"不会用"：首屏先给可直接点的关键词示例，再给条件模板；窄屏下模板两列排布。 */
+.wb-sc__intro-label {
+  margin-top: var(--wb-sp-1);
+  font-size: var(--wb-fs-12);
+  font-weight: 600;
+  color: var(--wb-c-ink-3);
+}
+
+.wb-sc__intro-samples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--wb-sp-2);
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__intro-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+  min-height: 32px;
+  padding: 4px 12px;
+  border: var(--wb-hair-1) solid color-mix(in srgb, var(--wb-c-accent) 28%, var(--wb-c-line));
+  border-radius: var(--wb-r-pill);
+  background: color-mix(in srgb, var(--wb-c-accent) 8%, var(--wb-c-surface));
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__intro-sample:hover {
+  border-color: var(--wb-c-accent);
+  background: color-mix(in srgb, var(--wb-c-accent) 14%, var(--wb-c-surface));
+}
+
+[data-wb-view="workbench-changelog-search-console"] .wb-sc__intro-sample .wb-sc__btn-ico {
+  display: inline-flex;
+  color: var(--wb-c-accent-deep);
+}
+
+@media (max-width: 640px) {
+  .wb-sc__intro {
+    padding: var(--wb-sp-5) var(--wb-sp-3);
+    gap: var(--wb-sp-2);
+  }
+
+  .wb-sc__intro-actions {
+    width: 100%;
+  }
+
+  [data-wb-view="workbench-changelog-search-console"] .wb-sc__intro-actions .wb-sc__secondary-btn {
+    flex: 1 1 calc(50% - var(--wb-sp-2));
+    justify-content: center;
+  }
+}
