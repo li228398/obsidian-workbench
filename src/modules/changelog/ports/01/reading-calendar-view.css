@@ -83,8 +83,38 @@
 	overflow-x: hidden;
 }
 
-.vc-rc-headcard {
+.vc-rc-root > .vc-hcard.vc-rc-headcard {
 	flex: 0 0 auto;
+	margin: 0;
+}
+
+/* 头部恒一行：标题 + 摘要 + 收起，不在窄栏把汉字挤成竖排 */
+.vc-hcard.vc-rc-headcard .vc-hcard-head {
+	flex-wrap: nowrap;
+	align-items: center;
+	min-width: 0;
+}
+
+.vc-hcard.vc-rc-headcard .vc-hcard-title {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.vc-hcard.vc-rc-headcard .vc-hcard-sum,
+.vc-hcard.vc-rc-headcard.is-collapsed .vc-hcard-sum {
+	flex: 1 1 0;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	overflow-wrap: normal;
+	word-break: keep-all;
+	line-height: 1.4;
+}
+
+.vc-hcard.vc-rc-headcard .vc-hcard-acts {
+	flex: 0 0 auto;
+	flex-wrap: nowrap;
 }
 
 .vc-rc-headbody {

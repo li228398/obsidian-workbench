@@ -120,8 +120,7 @@ export class ReadingCalendarView extends ItemView {
 	private closed = false;
 	private loadError: string | null = null;
 	private headerCollapsed = false;
-	private calendarCollapsed = false;
-	private calendarHidden = false;
+	private calendarMode: "month" | "week" | "hidden" = "month";
 	private didInitialFocus = false;
 
 	constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
@@ -148,12 +147,18 @@ export class ReadingCalendarView extends ItemView {
 		this.closed = false;
 		this.loadError = null;
 		const rc = (this.plugin as unknown as {
-			settings?: { readingCalendar?: Record<string, boolean> };
+			settings?: { readingCalendar?: Record<string, unknown> };
 		})?.settings?.readingCalendar;
 		if (rc) {
 			this.headerCollapsed = rc.headerCollapsed === true;
-			this.calendarCollapsed = rc.calendarCollapsed === true;
-			this.calendarHidden = rc.calendarHidden === true;
+			const mode = rc.calendarMode;
+			if (mode === "month" || mode === "week" || mode === "hidden") {
+				this.calendarMode = mode;
+			} else {
+				// 旧字段迁移：旧版 calendarHidden / calendarCollapsed 可能残留隐藏态，
+				// 统一让重做后的视图首次进入先看到完整月历（用户 2026-12-22 反馈“没有日历”）。
+				this.calendarMode = rc.calendarCollapsed === true ? "week" : "month";
+			}
 		}
 		this.registerEvent(
 			this.app.workspace.on("vc:note-props-changed" as unknown as never, () => void this.reload()),
@@ -164,14 +169,13 @@ export class ReadingCalendarView extends ItemView {
 	private persistCollapse(): void {
 		try {
 			const holder = this.plugin as unknown as {
-				settings?: { readingCalendar?: Record<string, boolean> };
+				settings?: { readingCalendar?: Record<string, unknown> };
 				saveSettings?: () => Promise<void> | void;
 			};
 			if (!holder?.settings) return;
 			holder.settings.readingCalendar = {
 				headerCollapsed: this.headerCollapsed,
-				calendarCollapsed: this.calendarCollapsed,
-				calendarHidden: this.calendarHidden,
+				calendarMode: this.calendarMode,
 			};
 			void holder.saveSettings?.();
 		} catch (e) {
@@ -381,7 +385,7 @@ export class ReadingCalendarView extends ItemView {
 		}
 		this.renderHeader(root);
 		if (this.items.length === 0) this.renderEmptyGuide(root);
-		if (!this.calendarHidden) this.renderCalendar(root);
+		if (this.calendarMode !== "hidden") this.renderCalendar(root);
 		this.renderList(root);
 	}
 
@@ -415,24 +419,26 @@ export class ReadingCalendarView extends ItemView {
 		const mDone = this.items.filter((it) => it.status === "已读").length;
 		const mReading = this.items.filter((it) => it.status === "在读").length;
 		const mOverdue = this.items.filter((it) => it.overdue).length;
-		const buttons: ViewHeaderButtonSpec[] = [
-			{
-				icon: this.calendarHidden ? "calendar" : "calendar-off",
-				label: this.calendarHidden ? "展开日历" : "收起日历",
-				title: this.calendarHidden ? "把月历放回来" : "隐藏月历，把高度让给阅读记录",
+		const buttons: ViewHeaderButtonSpec[] = [];
+		if (this.calendarMode === "hidden") {
+			buttons.push({
+				icon: "calendar",
+				label: "展开日历",
+				title: "把紧凑月历放回来",
 				onClick: () => {
-					this.calendarHidden = !this.calendarHidden;
+					this.calendarMode = "month";
 					this.persistCollapse();
 					void this.doRender();
 				},
-			},
-		];
+			});
+		}
 		buildHeaderCard(root, {
 			cls: "vc-rc-headcard",
-			icon: "book-clock",
+			icon: "book-open",
 			title: "读书日历",
 			summary: {
 				text: `${this.year}年${this.month}月 · 完成 ${mDone} · 在读 ${mReading} · 逾期 ${mOverdue}`,
+				short: `完${mDone} · 读${mReading} · 逾${mOverdue}`,
 				title: "完成 / 在读 / 逾期 均为全库总账，不随浏览月份变化",
 			},
 			buttons,
@@ -531,10 +537,10 @@ export class ReadingCalendarView extends ItemView {
 			return b;
 		};
 		const actions = [
-			mkBtn(this.calendarCollapsed ? "maximize-2" : "minimize-2",
-				this.calendarCollapsed ? "展开整月" : "只留选中周",
+			mkBtn(this.calendarMode === "week" ? "maximize-2" : "minimize-2",
+				this.calendarMode === "week" ? "展开整月" : "只留选中周",
 				() => {
-					this.calendarCollapsed = !this.calendarCollapsed;
+					this.calendarMode = this.calendarMode === "week" ? "month" : "week";
 					this.persistCollapse();
 					void this.doRender();
 				}),
@@ -548,17 +554,12 @@ export class ReadingCalendarView extends ItemView {
 				void this.doRender();
 			}),
 			mkBtn("chevron-right", "下个月", () => this.shiftMonth(1)),
+			mkBtn("chevron-up", "收起上方（隐藏月历）", () => {
+				this.calendarMode = "hidden";
+				this.persistCollapse();
+				void this.doRender();
+			}),
 		];
-
-		const card = buildCard({
-			icon: "calendar",
-			title: `${this.year} 年 ${this.month} 月`,
-			sub: activeDays.size > 0 ? `${activeDays.size} 天有记录` : "本月暂无记录",
-			content,
-			actions,
-			cls: "vc-rc-cal-card",
-		});
-		root.appendChild(card);
 
 		const grid = content.createDiv({ cls: "vc-rc-grid" });
 		const byDate = this.buildAnchorIndex();
@@ -622,7 +623,7 @@ export class ReadingCalendarView extends ItemView {
 			}
 		};
 
-		if (this.calendarCollapsed) {
+		if (this.calendarMode === "week") {
 			// 只保留选中日所在的一整周（跨月也补全 7 天，按当月日序相对计算避免跨月错位）
 			const selDn = Number(this.selectedDate.slice(8, 10));
 			const selOffset = (new Date(this.year, this.month - 1, selDn).getDay() + 6) % 7;
@@ -631,6 +632,18 @@ export class ReadingCalendarView extends ItemView {
 			const rows = Math.ceil((offset + daysInMonth) / 7);
 			for (let r = 0; r < rows; r++) renderWeek(1 - offset + r * 7);
 		}
+
+		// 注意：必须先填好 content 再交给 buildCard —— buildCard 用 childElementCount 判断是否空态，
+		// 传空节点会被替换成「暂无数据」且原节点不再挂进 DOM（2026-12-22 真机半成品根因）。
+		const card = buildCard({
+			icon: "calendar",
+			title: `${this.year} 年 ${this.month} 月`,
+			sub: activeDays.size > 0 ? `${activeDays.size} 天有记录` : "本月暂无记录",
+			content,
+			actions,
+			cls: "vc-rc-cal-card",
+		});
+		root.appendChild(card);
 	}
 
 	private renderCell(row: HTMLElement, d: number, dayKey: string, dayItems: CalItem[]): void {
@@ -739,7 +752,7 @@ export class ReadingCalendarView extends ItemView {
 
 		if (showScope) {
 			const toolbar = body.createDiv({ cls: "vc-rc-listbar" });
-			const pill = toolbar.createSpan({ cls: "vc-rc-datepill", text: rangeText });
+			toolbar.createSpan({ cls: "vc-rc-datepill", text: rangeText });
 			const scope = toolbar.createDiv({ cls: "vc-rc-scope" });
 			for (const [val, label, tip] of [
 				[false, "单日", "只看选中的一天"],
@@ -757,16 +770,6 @@ export class ReadingCalendarView extends ItemView {
 				});
 			}
 		}
-
-		const card = buildCard({
-			icon: "list",
-			title: "阅读记录",
-			sub: subText,
-			content: body,
-			cls: "vc-rc-tl-card",
-		});
-		card.addClass("vc-rc-listcard");
-		root.appendChild(card);
 
 		if (list.length === 0) {
 			const empty = body.createDiv({ cls: "vc-rc-empty" });
@@ -790,6 +793,7 @@ export class ReadingCalendarView extends ItemView {
 					});
 				}
 			}
+			this.mountListCard(root, body, subText);
 			return;
 		}
 
@@ -829,6 +833,19 @@ export class ReadingCalendarView extends ItemView {
 			}
 			this.renderRow(axis, it);
 		}
+		this.mountListCard(root, body, subText);
+	}
+
+	private mountListCard(root: HTMLElement, body: HTMLElement, subText: string): void {
+		const card = buildCard({
+			icon: "list",
+			title: "阅读记录",
+			sub: subText,
+			content: body,
+			cls: "vc-rc-tl-card",
+		});
+		card.addClass("vc-rc-listcard");
+		root.appendChild(card);
 	}
 
 	private weekKeysOf(dateKey: string): string[] {
