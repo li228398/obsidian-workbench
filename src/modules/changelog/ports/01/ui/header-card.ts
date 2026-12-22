@@ -118,6 +118,13 @@ export function buildHeaderCard(parent: HTMLElement, spec: HeaderCardSpec): Head
 	// 宽 → 全文；中 → short；窄 → 整段隐藏。绝不靠 ellipsis 把中文压成竖排/几个字。
 	const applySummaryTier = (w: number): void => {
 		if (!summaryEl || !spec.summary) return;
+		// 收起后单行头不再显示任何数字/概要（CSS 同步 display:none；这里连文本也清掉，
+		// 避免窄屏 ResizeObserver 在收起态写回摘要或撑坏布局）
+		if (root.classList.contains("is-collapsed")) {
+			summaryEl.textContent = "";
+			summaryEl.classList.add("vc-sum-hidden");
+			return;
+		}
 		if (w < 280) {
 			summaryEl.textContent = "";
 			summaryEl.classList.add("vc-sum-hidden");
@@ -189,6 +196,8 @@ export function buildHeaderCard(parent: HTMLElement, spec: HeaderCardSpec): Head
 	 */
 	function applyCollapsed(collapsed: boolean): void {
 		root.toggleClass("is-collapsed", collapsed);
+		// 收起/展开后重算摘要档位：收起态清空并隐藏，展开态按当前宽度恢复全文或 short
+		applySummaryTier(head.clientWidth || 999);
 		if (!toggleBtn) return;
 		toggleBtn.setAttribute("aria-expanded", String(!collapsed));
 		toggleBtn.title = collapsed ? "放下头部（恢复指标 + 筛选）" : "收起头部，把高度让给列表";

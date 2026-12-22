@@ -5062,3 +5062,61 @@ body.theme-dark {
     justify-content: center;
   }
 }
+
+/* ===== 头部卡收起态单行防线（2026-12-22 · 豆包工作） =====
+   用户反馈：收起后的单行头很容易被数字/概要挤乱，必要时收起态可以不显示任何数字。
+   统一口径：任何 .hd-hcard / .vc-hcard 收起时只保留「图标 + 标题(单行省略) + 操作钮」，
+   概要/副标题整段隐藏；操作区不换行、不压缩，标题占剩余宽度。 */
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-sum,
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-sub {
+  display: none;
+}
+
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--wb-sp-1, 4px) var(--wb-sp-2, 8px);
+  padding: 6px 10px;
+  min-height: 0;
+}
+
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-id {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-acts {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  margin-inline-start: auto;
+}
+
+.hd-hcard.hd-hcard.is-collapsed .hd-hcard-icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.vc-hcard.vc-hcard.is-collapsed .vc-hcard-sum {
+  display: none;
+}
+
+.vc-hcard.vc-hcard.is-collapsed .vc-hcard-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1241,15 +1241,32 @@
 .vc-hcard.is-collapsed .vc-hcard-body {
 	display: none;
 }
-/* 收起态：摘要变成**唯一信息源**，不能再省略。
-   2026-11-02 出图发现：380 宽时「9月 · 完成 9 · 在读 5 · 逾期 5」被截成「9月 · 完成 9 · 在…」，
-   等于收起后最关键的"在读 / 逾期"看不见了。展开态仍单行省略（不动头部高度），
-   只有收起态允许换行 —— 这时 body 已经省掉一大块，多一行是划算的。 */
+/* 收起态（2026-12-22 · 豆包工作）：单行头卡不再保留任何数字/摘要。
+   旧口径让摘要换行兜底，实测 380 宽时「9月 · 完成 9 · 在读 5 · 逾期 5」会把单行头撑成两三行，
+   标题和操作区被挤乱。现在收起 = 只留 图标 + 标题 + 操作按钮，摘要整段隐藏；数字等信息展开后再看。 */
 .vc-hcard.is-collapsed .vc-hcard-sum {
-	white-space: normal;
-	overflow: visible;
-	text-overflow: clip;
-	line-height: 1.45;
+	display: none;
+}
+.vc-hcard.is-collapsed .vc-hcard-head {
+	flex-wrap: nowrap;
+	gap: var(--p01-vc-space-6, 6px);
+	padding: 6px 10px;
+	min-height: 0;
+}
+.vc-hcard.is-collapsed .vc-hcard-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-hcard.is-collapsed .vc-hcard-acts {
+	flex: 0 0 auto;
+	flex-wrap: nowrap;
+	margin-inline-start: auto;
+}
+.vc-hcard.is-collapsed .vc-hcard-lead {
+	flex: 0 0 auto;
 }
 /* 读书日历：根容器自带 8/10 内边距，卡片再加外边距会缩一圈 → 本地清零，只留底部间距 */
 .vc-hcard.vc-rc-headcard {
