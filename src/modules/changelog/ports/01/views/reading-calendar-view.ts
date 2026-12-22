@@ -432,7 +432,7 @@ export class ReadingCalendarView extends ItemView {
 				},
 			});
 		}
-		buildHeaderCard(root, {
+		const header = buildHeaderCard(root, {
 			cls: "vc-rc-headcard",
 			icon: "book-open",
 			title: "读书日历",
@@ -453,6 +453,15 @@ export class ReadingCalendarView extends ItemView {
 				this.renderHeaderBody(body);
 			},
 		});
+		// 与列表卡「收起上方」区分：这里明确写「收起头部 / 展开头部」
+		const toggleLabel = header.head.querySelector(".vc-hcard-toggle-label");
+		if (toggleLabel) toggleLabel.textContent = this.headerCollapsed ? "展开头部" : "收起头部";
+		const toggleBtn = header.head.querySelector<HTMLButtonElement>(".vc-hcard-toggle");
+		if (toggleBtn) {
+			toggleBtn.title = this.headerCollapsed
+				? "展开头部卡片的筛选与概况（日历不受影响）"
+				: "只收起头部卡片的筛选与概况（日历保持显示）";
+		}
 	}
 
 	private renderHeaderBody(body: HTMLElement): void {
@@ -637,8 +646,8 @@ export class ReadingCalendarView extends ItemView {
 		// 传空节点会被替换成「暂无数据」且原节点不再挂进 DOM（2026-12-22 真机半成品根因）。
 		const card = buildCard({
 			icon: "calendar",
-			title: `${this.year} 年 ${this.month} 月`,
-			sub: activeDays.size > 0 ? `${activeDays.size} 天有记录` : "本月暂无记录",
+			title: `${this.year}年${this.month}月`,
+			sub: activeDays.size > 0 ? `本月 ${activeDays.size} 天有记录` : "本月暂无记录",
 			content,
 			actions,
 			cls: "vc-rc-cal-card",
@@ -668,9 +677,10 @@ export class ReadingCalendarView extends ItemView {
 		const fillLevel = snapReadingLevel(total > 0 ? Math.round((doneItems.length / total) * 100) : 0);
 
 		cell.createSpan({ cls: "vc-rc-num", text: String(d) });
+		// 与旧版一致：按「完成度」从底向上填满整格 —— 全部已读 100% 满格，一半已读约半格
 		if (fillLevel > 0) {
-			const fill = cell.createSpan({ cls: "vc-rc-fill" });
-			fill.style.setProperty("--rc-fill", `${fillLevel}%`);
+			const fill = cell.createSpan({ cls: "vc-rc-fill" + (fillLevel >= 100 ? " is-full" : "") });
+			fill.style.setProperty("--rc-fill-h", `${fillLevel}%`);
 		}
 		if (readingItems.length > 0) {
 			cell.createSpan({ cls: "vc-rc-count", text: String(readingItems.length) });
@@ -678,6 +688,11 @@ export class ReadingCalendarView extends ItemView {
 		if (total > 0 && doneItems.length === total) {
 			const mark = cell.createSpan({ cls: "vc-rc-done-mark" });
 			setIcon(mark, "check");
+		}
+		if (overdueCount > 0) {
+			const omark = cell.createSpan({ cls: "vc-rc-overdue-mark" });
+			setIcon(omark, "alert-triangle");
+			omark.setAttribute("aria-label", `${overdueCount} 本逾期`);
 		}
 
 		const pick = (): void => {
@@ -750,10 +765,23 @@ export class ReadingCalendarView extends ItemView {
 		const body = document.createElement("div");
 		body.addClass("vc-rc-listcontent");
 
-		if (showScope) {
-			const toolbar = body.createDiv({ cls: "vc-rc-listbar" });
-			toolbar.createSpan({ cls: "vc-rc-datepill", text: rangeText });
-			const scope = toolbar.createDiv({ cls: "vc-rc-scope" });
+		let bar: HTMLElement | null = null;
+		if (showScope || this.calendarMode === "hidden" || this.filter === "overdue") {
+			bar = body.createDiv({ cls: "vc-rc-listbar" });
+		}
+		if (showScope && bar) {
+			bar.createSpan({ cls: "vc-rc-datepill", text: rangeText });
+			const streak = this.currentStreak();
+			if (streak >= 2) {
+				const chip = bar.createSpan({
+					cls: "vc-rc-streak",
+					attr: { title: `按「${this.anchor === "done" ? "完成日" : this.anchor === "plan" ? "到期日" : "借阅日"}」口径，最近连续 ${streak} 天有记录` },
+				});
+				const ico = chip.createSpan({ cls: "vc-rc-streak-ico" });
+				setIcon(ico, "flame");
+				chip.createSpan({ text: `连续 ${streak} 天` });
+			}
+			const scope = bar.createDiv({ cls: "vc-rc-scope" });
 			for (const [val, label, tip] of [
 				[false, "单日", "只看选中的一天"],
 				[true, "本周", "看选中日所在整周（周一→周日）"],
@@ -769,6 +797,39 @@ export class ReadingCalendarView extends ItemView {
 					void this.doRender();
 				});
 			}
+		}
+		// 逾期速查：一直在列表工具条可见，不用去头部下拉里找
+		if (bar && this.filter !== "overdue") {
+			const overdueAll = this.items.filter((it) => it.overdue);
+			if (overdueAll.length > 0) {
+				const maxDays = overdueAll.reduce((mx, it) => {
+					const n = it.plan ? Math.max(0, this.daysFromToday(it.plan)) : 0;
+					return Math.max(mx, n);
+				}, 0);
+				const chip = bar.createEl("button", {
+					cls: "vc-rc-overduechip",
+					attr: { type: "button", title: "查看全部逾期笔记（按逾期最久排序）" },
+				});
+				const ico = chip.createSpan({ cls: "vc-rc-overduechip-ico" });
+				setIcon(ico, "alert-triangle");
+				chip.createSpan({
+					text: maxDays > 0 ? `逾期 ${overdueAll.length} · 最久 ${maxDays} 天` : `逾期 ${overdueAll.length}`,
+				});
+				chip.addEventListener("click", () => {
+					this.filter = "overdue";
+					void this.doRender();
+				});
+			}
+		} else if (bar && this.filter === "overdue") {
+			const back = bar.createEl("button", {
+				cls: "vc-rc-backbtn",
+				text: "返回单日 / 本周",
+				attr: { type: "button", title: "回到按日期查看" },
+			});
+			back.addEventListener("click", () => {
+				this.filter = "all";
+				void this.doRender();
+			});
 		}
 
 		if (list.length === 0) {
@@ -837,11 +898,30 @@ export class ReadingCalendarView extends ItemView {
 	}
 
 	private mountListCard(root: HTMLElement, body: HTMLElement, subText: string): void {
+		// 「收起上方」= 头部卡片 + 月历一起收纳，只留阅读记录；与头部自己的「收起头部」明确分两档
+		const allUpCollapsed = this.headerCollapsed && this.calendarMode === "hidden";
+		const upperBtn = document.createElement("button");
+		upperBtn.type = "button";
+		upperBtn.className = "vc-rc-upperbtn" + (allUpCollapsed ? " is-collapsed" : "");
+		upperBtn.title = allUpCollapsed
+			? "展开头部卡片与月历"
+			: "收起头部卡片和月历，把整屏让给阅读记录";
+		const upperIco = upperBtn.createSpan({ cls: "vc-rc-upperbtn-ico" });
+		setIcon(upperIco, allUpCollapsed ? "chevrons-down" : "chevrons-up");
+		upperBtn.createSpan({ text: allUpCollapsed ? "展开上方" : "收起上方" });
+		upperBtn.addEventListener("click", () => {
+			const next = !(this.headerCollapsed && this.calendarMode === "hidden");
+			this.headerCollapsed = next;
+			this.calendarMode = next ? "hidden" : "month";
+			this.persistCollapse();
+			void this.doRender();
+		});
 		const card = buildCard({
 			icon: "list",
 			title: "阅读记录",
 			sub: subText,
 			content: body,
+			actions: [upperBtn],
 			cls: "vc-rc-tl-card",
 		});
 		card.addClass("vc-rc-listcard");
@@ -1007,5 +1087,30 @@ export class ReadingCalendarView extends ItemView {
 		const a = new Date(dateKey + "T00:00:00");
 		const b = new Date(todayDateKey() + "T00:00:00");
 		return Math.round((b.getTime() - a.getTime()) / 86400000);
+	}
+
+	private prevDateKey(dateKey: string): string {
+		const [y, m, d] = dateKey.split("-").map(Number);
+		const dt = new Date(y, m - 1, d);
+		dt.setDate(dt.getDate() - 1);
+		return dateKeyOf(dt);
+	}
+
+	/** 按当前口径计算最近连续有记录的天数（今天没记录则从最近有记录的一天往前数）。 */
+	private currentStreak(): number {
+		const keys = new Set<string>();
+		for (const it of this.items) {
+			const k = this.anchorDateOf(it);
+			if (k) keys.add(k);
+		}
+		if (keys.size === 0) return 0;
+		const today = todayDateKey();
+		let cursor = keys.has(today) ? today : this.latestAnchorDate();
+		let count = 0;
+		while (cursor && keys.has(cursor)) {
+			count++;
+			cursor = this.prevDateKey(cursor);
+		}
+		return count;
 	}
 }
