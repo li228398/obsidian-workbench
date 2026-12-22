@@ -1,5 +1,6 @@
 import { ItemView, WorkspaceLeaf, setIcon } from "obsidian";
 import { segmented } from "./ports/03/design/kit";
+import { headCollapseStore } from "../../core/ui/head-card.ts";
 import type { AuthorSummaryView } from "./ports/03/author-summary-view";
 import type { BookEntryView } from "./ports/03/book-entry-view";
 import type { FolderOutlineView } from "./ports/03/folder-outline-view";
@@ -82,6 +83,27 @@ export class BooksCenterView extends ItemView {
 		setIcon(iconEl, "library-big");
 		brand.createSpan({ cls: "wb-books-brand-label", text: "书籍文章中心" });
 		this.segHostEl = top.createDiv({ cls: "wb-books-seg" });
+
+		// P1-5b（2026-12-22）：头部卡可收起 —— 收起后隐藏说明行，只留页签条，把高度让给面板。
+		const headStore = headCollapseStore("books-center");
+		const headToggle = top.createEl("button", {
+			cls: "wb-books-head-toggle",
+			attr: { type: "button" },
+		});
+		const paintHeadCollapsed = (): void => {
+			const collapsed = headStore.get();
+			bar.toggleClass("is-head-collapsed", collapsed);
+			const label = collapsed ? "展开头部卡片" : "收起头部卡片";
+			headToggle.setAttr("aria-expanded", collapsed ? "false" : "true");
+			headToggle.setAttr("aria-label", label);
+			headToggle.setAttr("title", label);
+			setIcon(headToggle, collapsed ? "chevron-down" : "chevron-up");
+		};
+		headToggle.addEventListener("click", () => {
+			headStore.set(!headStore.get());
+			paintHeadCollapsed();
+		});
+		paintHeadCollapsed();
 		this.hintEl = bar.createDiv({ cls: "wb-books-hint" });
 		this.panelEl = root.createDiv({ cls: "wb-books-panel" });
 

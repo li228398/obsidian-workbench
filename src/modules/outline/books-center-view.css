@@ -170,3 +170,35 @@
         justify-content: flex-start;
     }
 }
+
+/* P1-5b · 2026-12-22：书籍中心头部卡可收起（隐藏说明行，只留标题与页签条）。 */
+.wb-books-head-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wb-r-2, 6px);
+    background: transparent;
+    color: var(--wb-c-ink-3, currentColor);
+    cursor: pointer;
+}
+
+.wb-books-head-toggle:hover {
+    color: var(--wb-c-ink, currentColor);
+    background: color-mix(in srgb, var(--wb-c-ink-3, currentColor) 12%, transparent);
+}
+
+.wb-books-bar.is-head-collapsed .wb-books-hint {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .wb-books-head-toggle {
+        width: 36px;
+        height: 36px;
+    }
+}
