@@ -35,6 +35,7 @@ import { ReadingDetailModal } from "../ui/reading-detail-modal";
 import { BookListModal } from "../ui/book-list-modal";
 import { applyBookshelfScope, inBookshelfScope } from "../core/bookshelf-scope";
 import { buildHeaderCard } from "../ui/header-card";
+import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
 import { isHeadCollapsed, setHeadCollapsed } from "../ui/head-collapse";
 import { swallow } from '../core/swallow'
 
@@ -151,6 +152,8 @@ export class BookshelfView extends ItemView {
 	private shown = new Map<LayerKey, number>();
 	/** 书架区挂载点（局部刷新目标，避免整页重绘）。 */
 	private shelfBodyEl: HTMLElement | null = null;
+	/** 列表聚焦（2026-12-22）：收起头卡/工具栏/顶部仪表盘，只留书架列表与上沿轻量条。 */
+	private listFocus = false;
 	/** 顶部仪表盘区挂载点：其数据（未读/在读/已读、每月已读）依赖阅读状态，
 	 *  标已读后必须跟着更新，故局部刷新时一并重绘（此前只在整页 render 构建 → 数字会滞留）。 */
 	private dashBodyEl: HTMLElement | null = null;
@@ -374,10 +377,24 @@ export class BookshelfView extends ItemView {
 		}
 	}
 
+	/** 展开 / 折叠全部文件夹（列表上方轻量条上的固定语义图标调用）。 */
+	private setAllFoldersCollapsed(collapsed: boolean): void {
+		const bodies = this.containerEl.querySelectorAll(
+			".vc-bs-shelf-body .vc-bs-folder-body",
+		) as NodeListOf<HTMLElement>;
+		bodies.forEach((body) => {
+			body.classList.toggle("is-collapsed", collapsed);
+		});
+		this.containerEl.querySelectorAll(".vc-bs-shelf-body .vc-bs-folder-toggle").forEach((t) => {
+			(t as HTMLElement).textContent = collapsed ? "▶" : "▼";
+		});
+	}
+
 	private async render(): Promise<void> {
 		const root = this.containerEl.children[1] as HTMLElement;
 		root.empty();
 		root.addClass("vc-bookshelf-root");
+		root.toggleClass("is-list-focus", this.listFocus);
 		// 有块 / 无块筛选的数据源：一次性取高亮块文件集合，本轮渲染内所有筛选共用（P1-2）
 		this.blockFileSet = readBlockFileSet(this.app);
 		// 笔记整理：直接读全库 markdown 笔记（不依赖变动索引）。
@@ -435,11 +452,33 @@ export class BookshelfView extends ItemView {
 		const shelf = document.createElement("div");
 		shelf.className = "vc-bs-shelf-body";
 		this.shelfBodyEl = shelf;
+
+		// 列表上方常驻轻量条：聚焦列表一键收起头卡/工具栏/顶部仪表盘 + 全局展开/折叠文件夹
+		buildListBar(root, {
+			label: "书架列表",
+			cls: "vc-bs-listbar",
+			focus: {
+				focused: this.listFocus,
+				onToggle: () => {
+					this.listFocus = !this.listFocus;
+					void this.render();
+				},
+			},
+			actions: expandCollapseActions({
+				canExpand: true,
+				canCollapse: true,
+				expandTitle: "展开全部文件夹",
+				collapseTitle: "折叠全部文件夹",
+				onExpand: () => this.setAllFoldersCollapsed(false),
+				onCollapse: () => this.setAllFoldersCollapsed(true),
+				datasetKey: "bs-fold-all",
+			}),
+		});
 		root.appendChild(shelf);
 
-		// 事件流模式：顶部仪表盘整块留空 —— 否则事件流被挤到仪表盘下方，
+		// 事件流模式 / 聚焦列表：顶部仪表盘不渲染 —— 否则事件流被挤到仪表盘下方，
 		// 用户点完按钮看不到任何变化，会以为「按钮没意义」。
-		if (this.shelfMode !== "stream") this.renderTopRegion(dash, layer, scoped);
+		if (this.shelfMode !== "stream" && !this.listFocus) this.renderTopRegion(dash, layer, scoped);
 		this.renderShelf(shelf, layer, src);
 	}
 
@@ -704,22 +743,7 @@ export class BookshelfView extends ItemView {
 			["words", "字数"],
 		];
 
-		const foldAll = (): void => {
-			const bodies = this.containerEl.querySelectorAll(
-				".vc-bs-shelf-body .vc-bs-folder-body",
-			) as NodeListOf<HTMLElement>;
-			const allCollapsed = Array.from(bodies).every((b) =>
-				b.classList.contains("is-collapsed"),
-			);
-			bodies.forEach((body) => {
-				body.classList.toggle("is-collapsed", !allCollapsed);
-			});
-			this.containerEl
-				.querySelectorAll(".vc-bs-shelf-body .vc-bs-folder-toggle")
-				.forEach((t) => {
-					(t as HTMLElement).textContent = allCollapsed ? "▼" : "▶";
-				});
-		};
+		// 2026-12-22：「展开 / 折叠全部文件夹」固定语义图标已移到列表上方常驻轻量条（vc-bs-listbar）。
 
 		// 排序 / 折叠全部 / 错误日志 → 统一进头部卡的「⋯」（见函数末尾 more 数组）。
 		const logCount = (window as any).__vcErrorLogCount ?? 0;
@@ -1003,12 +1027,6 @@ export class BookshelfView extends ItemView {
 						this.refresh();
 					},
 				})),
-				{
-					label: "展开 / 折叠全部文件夹",
-					icon: "chevrons-up-down",
-					group: "书架",
-					onClick: foldAll,
-				},
 				{
 					label: logCount > 0 ? `错误与运行日志（${logCount}）` : "错误与运行日志",
 					icon: "scroll-text",

@@ -2701,3 +2701,13 @@
 		max-width: none;
 	}
 }
+
+/* ===== 书架 · 列表聚焦（2026-12-22 豆包工作） ===== */
+.vc-bookshelf-root.is-list-focus > .vc-hcard,
+.vc-bookshelf-root.is-list-focus .vc-bs-dash-body { display: none; }
+.vc-bookshelf-root.is-list-focus .vc-bs-listbar {
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
+}
+.vc-bookshelf-root.is-list-focus .vc-bs-shelf-body { margin-top: 0; }

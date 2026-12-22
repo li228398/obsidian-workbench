@@ -5166,3 +5166,28 @@ body.theme-dark {
   .vc-listbar-iconbtn { width: 36px; height: 36px; }
   .vc-listbar-label { font-size: 11px; }
 }
+
+.vc-listbar-textbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.vc-listbar-textbtn:hover {
+  color: var(--text-normal);
+  border-color: color-mix(in srgb, var(--interactive-accent) 40%, var(--wb-c-line));
+  background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+}
+.vc-listbar-textbtn:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.vc-listbar-ico { display: inline-flex; align-items: center; }
+@media (max-width: 640px) { .vc-listbar-textbtn { min-height: 36px; } }

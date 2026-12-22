@@ -87,13 +87,33 @@ export function expandCollapseActions(spec: ExpandCollapseSpec): ListBarAction[]
  */
 export function buildListBar(
 	host: HTMLElement,
-	spec: { label?: string; actions: ListBarAction[]; cls?: string },
+	spec: {
+		label?: string;
+		actions: ListBarAction[];
+		cls?: string;
+		/** 传入后在条上渲染「聚焦列表 / 展开非列表区」文字钮（镜像入口，一键收纳非列表区）。 */
+		focus?: { focused: boolean; onToggle: () => void };
+	},
 ): HTMLElement {
 	const bar = host.createDiv({ cls: `vc-listbar${spec.cls ? ` ${spec.cls}` : ""}` });
 	const label = bar.createDiv({ cls: "vc-listbar-label" });
 	if (spec.label) label.setText(spec.label);
 	bar.createDiv({ cls: "vc-listbar-fill" });
 	const actions = bar.createDiv({ cls: "vc-listbar-actions" });
+	if (spec.focus) {
+		const fbtn = actions.createEl("button", {
+			cls: "vc-listbar-textbtn",
+			attr: {
+				type: "button",
+				"aria-expanded": String(!spec.focus.focused),
+				title: spec.focus.focused ? "展开头部与非列表工具" : "只看列表：收起头部与非列表工具",
+			},
+		});
+		const fico = fbtn.createSpan({ cls: "vc-listbar-ico" });
+		setIcon(fico, spec.focus.focused ? "chevron-up" : "chevron-down");
+		fbtn.createSpan({ text: spec.focus.focused ? "展开非列表区" : "聚焦列表" });
+		fbtn.addEventListener("click", spec.focus.onToggle);
+	}
 	for (const a of spec.actions) {
 		const btn = actions.createEl("button", {
 			cls: "vc-listbar-iconbtn",
