@@ -196,12 +196,12 @@ function ResultCard({
         </div>
         <div className="hb-lighthouse-cardMeta">
           <span title="来源文件"><UiIcon emoji="📄" size={15} /> <Highlight text={block.fileName || block.filePath || '未知'} tokens={tokens} /></span>
-          <span title="创建时间">🕑 {fmtTime(block.createdAt)}</span>
-          <span title="字数">🔢 {content.length} 字</span>
-          {isKept && <span className="hb-lighthouse-mk">🏠 灯塔</span>}
-          {block.isStar && <span className="hb-lighthouse-mk"><UiIcon emoji="⭐" size={12} /> 星标</span>}
-          {block.isFavorite && <span className="hb-lighthouse-mk">🔖 收藏</span>}
-          {block.planToCite && <span className="hb-lighthouse-mk">🔖 计划引用</span>}
+          <span title="创建时间"><UiIcon name="clock" size={14} /> {fmtTime(block.createdAt)}</span>
+          <span title="字数"><UiIcon name="file-text" size={14} /> {content.length} 字</span>
+          {isKept && <span className="hb-lighthouse-mk"><UiIcon name="house" size={13} tone="accent" /> 灯塔</span>}
+          {block.isStar && <span className="hb-lighthouse-mk"><UiIcon emoji="⭐" size={12} tone="accent" /> 星标</span>}
+          {block.isFavorite && <span className="hb-lighthouse-mk"><UiIcon name="bookmark" size={13} tone="accent" /> 收藏</span>}
+          {block.planToCite && <span className="hb-lighthouse-mk"><UiIcon name="bookmark" size={13} tone="accent" /> 计划引用</span>}
           {typeof block.userRating === 'number' && (
             <span className="hb-lighthouse-mk">{'★'.repeat(block.userRating)}</span>
           )}
@@ -236,7 +236,7 @@ function ResultCard({
                 onClick={onAdopt}
                 title="标记这条结果有用，后续搜索会排得更靠前"
               >
-                👍 {adoptedCount > 0 ? `有用 ${adoptedCount}` : '有用'}
+                <UiIcon name="thumbs-up" size={13} /> {adoptedCount > 0 ? `有用 ${adoptedCount}` : '有用'}
               </button>
             )}
             {onLink && linkLabel && (
@@ -251,8 +251,8 @@ function ResultCard({
               onClick={(e) => {
                 const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
                 const menu = new Menu()
-                menu.addItem((i) => i.setTitle('↗ 跳转到原文').setIcon('arrow-up-right').onClick(onJump))
-                menu.addItem((i) => i.setTitle(isKept ? '🏠 取消留存' : '🏠 加入留存').setIcon('home').onClick(onToggleKeep))
+                menu.addItem((i) => i.setTitle('跳转到原文').setIcon('arrow-up-right').onClick(onJump))
+                menu.addItem((i) => i.setTitle(isKept ? '取消留存' : '加入留存').setIcon('home').onClick(onToggleKeep))
                 menu.showAtPosition({ x: r.left, y: r.bottom + 4 })
               }}
             >⋯</button>
@@ -1178,7 +1178,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
           )}
         </div>
         {!hasNeg && !hasFilters && !canTrim && (
-          <div className="hb-lighthouse-emptyHint">可以换个更短的词，或点右上角「⚲ 筛选」按主题 / 标签找。</div>
+          <div className="hb-lighthouse-emptyHint">可以换个更短的词，或点右上角「筛选」按主题 / 标签找。</div>
         )}
       </div>
     )
@@ -1205,7 +1205,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
         onToggleKeep={() => toggleKeep(b.id)}
         onAdopt={() => doAdopt(b.id)}
         onLink={linkMode && activeQuest ? (activeLinked.has(b.id) ? () => doUnlink(b.id) : () => doLink(b.id)) : undefined}
-        linkLabel={linkMode && activeQuest ? (activeLinked.has(b.id) ? '✓ 已关联·取消' : '🔗 关联到当前问题') : undefined}
+        linkLabel={linkMode && activeQuest ? (activeLinked.has(b.id) ? '已关联·取消' : '关联到当前问题') : undefined}
       />
     )
 
@@ -1231,7 +1231,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
               onClick={() => toggleGroup(gid)}
               title="点击折叠 / 展开该组（数字为当前已显示的结果数）"
             >
-              <span className="hb-lighthouse-groupName">{groupBy === 'theme' ? '🏷 ' : '📄 '}{name}</span>
+              <span className="hb-lighthouse-groupName"><UiIcon name={groupBy === 'theme' ? 'tag' : 'file-text'} size={13} /> {name}</span>
               <span className="hb-lighthouse-groupCount">{list.length} 块</span>
               <span>{collapsed ? '▸' : '▾'}</span>
             </button>
@@ -1400,7 +1400,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
                   {s.pinned ? 'pin ' : ''}{s.name}
                 </span>
                 <button onClick={() => togglePin(s)} title={s.pinned ? '取消置顶' : '置顶'}><UiIcon emoji="⭐" size={14} filled /></button>
-                <button onClick={() => renameSaved(s)} title="重命名">✏️</button>
+                <button onClick={() => renameSaved(s)} title="重命名"><UiIcon name="pencil" size={14} /></button>
                 <button onClick={() => removeSaved(s)} title="删除"><UiIcon emoji="🗑" size={15} /></button>
               </span>
             ))}
@@ -1444,7 +1444,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
                     setHistory(clearLighthouseHistory())
                   }}
                 >
-                  🗑️ 清空
+                  <UiIcon name="trash-2" size={13} /> 清空
                 </button>
               )}
             </div>
@@ -1466,7 +1466,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
           <div className="hb-lighthouse-results">
             {keeps.length === 0 ? (
               <div className="hb-lighthouse-empty">
-                还没有留存标记。在搜索结果卡片上「🏠 点亮灯塔」即可留存。
+                还没有留存标记。在搜索结果卡片上点「点亮灯塔」即可留存。
               </div>
             ) : (
               (blocks || [])
@@ -1560,8 +1560,8 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
                                 <span className="hb-lighthouse-linkedText">
                                   {typeof b.content === 'string' ? b.content.slice(0, 60) : ''}
                                 </span>
-                                <button onClick={() => jumpTo(b.id)}>↗ 跳转</button>
-                                <button onClick={() => doUnlink(b.id)}>✕ 取消关联</button>
+                                <button onClick={() => jumpTo(b.id)}>跳转</button>
+                                <button onClick={() => doUnlink(b.id)}>取消关联</button>
                               </div>
                             ))}
                           </div>
@@ -1615,7 +1615,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
                 onClick={() => setFilterOpen(o => !o)}
                 title="高级筛选"
               >
-                ⚲ 筛选{effectiveFilters.length ? ' ' + effectiveFilters.length : ''}
+                <UiIcon name="filter" size={13} /> 筛选{effectiveFilters.length ? ' ' + effectiveFilters.length : ''}
               </button>
             </div>
             {filterOpen && (

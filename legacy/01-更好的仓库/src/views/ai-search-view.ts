@@ -12,7 +12,7 @@
 // 方案依据：基准实测 `src/__tests__/search-scan-bench.test.ts`（扫描 ≈1GB/s，不建索引）。
 //   真正瓶颈是"把正文读进内存" → 落盘内容缓存 + 模块级 LRU（见 warmUp / fillMissing）。
 
-import { EditorPosition, ItemView, MarkdownView, Notice, TFile, WorkspaceLeaf } from "obsidian";
+import { EditorPosition, ItemView, MarkdownView, Notice, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import { iconBtn, ICON_EXPAND_ALL, ICON_COLLAPSE_ALL } from "../ui/icon-button";
 import type VaultChangelog from "../main";
 import {
@@ -433,7 +433,8 @@ export class AiSearchView extends ItemView {
 			input.style.height = Math.min(input.scrollHeight, 140) + "px";
 		};
 
-		this.clearBtn = inputRow.createEl("button", { cls: "vc-search-iconbtn", text: "✕" });
+		this.clearBtn = inputRow.createEl("button", { cls: "vc-search-iconbtn", attr: { type: "button" } });
+		setIcon(this.clearBtn, "x");
 		this.clearBtn.title = "清空关键词";
 		this.clearBtn.setAttribute("aria-label", "清空关键词");
 		this.clearBtn.style.display = "none";
@@ -620,10 +621,14 @@ export class AiSearchView extends ItemView {
 		});
 		this.syncModeButtons();
 		const modeTools = modesRow.createDiv({ cls: "vc-search-modetools" });
-		const saveSearch = modeTools.createEl("button", { cls: "vc-search-ghostbtn", text: "☆ 收藏此搜索" });
+		const saveSearch = modeTools.createEl("button", { cls: "vc-search-ghostbtn", attr: { type: "button" } });
+		setIcon(saveSearch.createSpan({ cls: "vc-search-btn-ico" }), "star");
+		saveSearch.createSpan({ cls: "vc-search-btn-label", text: "收藏此搜索" });
 		saveSearch.title = "把当前关键词、匹配模式与筛选条件存为命名搜索式，下次一键恢复";
 		saveSearch.addEventListener("click", () => void this.saveCurrentSearch());
-		this.favOnlyBtn = modeTools.createEl("button", { cls: "vc-search-ghostbtn", text: "★ 仅看收藏" });
+		this.favOnlyBtn = modeTools.createEl("button", { cls: "vc-search-ghostbtn", attr: { type: "button" } });
+		setIcon(this.favOnlyBtn.createSpan({ cls: "vc-search-btn-ico" }), "star");
+		this.favOnlyBtn.createSpan({ cls: "vc-search-btn-label", text: "仅看收藏" });
 		this.favOnlyBtn.title = "只显示已星标收藏的笔记（再次点击取消）";
 		this.favOnlyBtn.addEventListener("click", () => void this.toggleFavOnly());
 
@@ -955,7 +960,8 @@ export class AiSearchView extends ItemView {
 				e.stopPropagation();
 				this.toggleHistoryPin(h.text);
 			});
-			const del = chip.createEl("button", { cls: "vc-search-hist-del", text: "✕" });
+			const del = chip.createEl("button", { cls: "vc-search-hist-del", attr: { type: "button", "aria-label": "从历史中删除" } });
+			setIcon(del, "x");
 			del.title = "从历史中删除";
 			del.addEventListener("click", (e) => {
 				e.stopPropagation();
@@ -1027,7 +1033,7 @@ export class AiSearchView extends ItemView {
 		const n = this.plugin.settings.savedSearches.length + this.plugin.settings.favoriteNotes.length;
 		const active = this.chips.length + kw + (n ? 1 : 0) + (this.favOnly ? 1 : 0);
 		this.advBtn.textContent = active ? `高级选项 ${active}` : "高级选项";
-		this.titleBtn.textContent = this.titleOnly ? "✓ 仅搜标题" : "标题";
+		this.titleBtn.textContent = this.titleOnly ? "仅搜标题" : "标题";
 		this.titleBtn.classList.toggle("is-active", this.titleOnly);
 		this.titleBtn.setAttribute("aria-pressed", String(this.titleOnly));
 		this.titleBtn.title = this.titleOnly
@@ -1268,7 +1274,9 @@ export class AiSearchView extends ItemView {
 
 		// 卡片头：标题 + 摘要 + 折叠开关
 		const head = p.createDiv({ cls: "vc-search-cardhead" });
-		head.createSpan({ cls: "vc-search-cardhead-title", text: "📁 文件范围（对所有条件生效）" });
+		const folderTitle = head.createSpan({ cls: "vc-search-cardhead-title" });
+		setIcon(folderTitle.createSpan({ cls: "vc-search-btn-ico" }), "folder");
+		folderTitle.createSpan({ text: "文件范围（对所有条件生效）" });
 		const sum = this.rangeSummary();
 		head.createSpan({ cls: "vc-search-cardhead-sum", text: sum || "全部文件" });
 		const tg = head.createEl("button", { cls: "vc-search-ghostbtn", text: this.filterCollapsed ? "展开" : "收起" });
@@ -1451,7 +1459,8 @@ export class AiSearchView extends ItemView {
 				chip.createSpan({ cls: "vc-search-folderchip-warn", text: "⚠", title: "该文件夹已不存在" });
 			}
 			chip.createSpan({ cls: "vc-search-folderchip-text", text: c.value || "/" });
-			const x = chip.createSpan({ cls: "vc-search-kwchip-x", text: "✕" });
+			const x = chip.createSpan({ cls: "vc-search-kwchip-x" });
+			setIcon(x, "x");
 			x.title = "移除该文件夹";
 			x.addEventListener("click", () => {
 				this.chips = this.chips.filter((y) => y.id !== c.id);
@@ -1491,7 +1500,8 @@ export class AiSearchView extends ItemView {
 		for (const c of this.chips.filter((x) => x.kind === kind)) {
 			const chip = rel.createSpan({ cls: "vc-search-folderchip" });
 			chip.createSpan({ cls: "vc-search-folderchip-text", text: c.value });
-			const x = chip.createSpan({ cls: "vc-search-kwchip-x", text: "✕" });
+			const x = chip.createSpan({ cls: "vc-search-kwchip-x" });
+			setIcon(x, "x");
 			x.title = "移除该时间条件";
 			x.addEventListener("click", () => {
 				this.chips = this.chips.filter((y) => y.id !== c.id);
@@ -1631,7 +1641,10 @@ export class AiSearchView extends ItemView {
 			if (this.selectedRowId === t.id) chip.classList.add("is-selected");
 			if (this.tagMulti && this.multiSel.has(t.id)) chip.classList.add("is-checked");
 			chip.title = t.text;
-			if (t.phrase) chip.createSpan({ cls: "vc-search-tag-lock", text: "🔒" });
+			if (t.phrase) {
+				const lock = chip.createSpan({ cls: "vc-search-tag-lock" });
+				setIcon(lock, "lock");
+			}
 			chip.createSpan({ cls: "vc-search-tag-text", text: t.text });
 			const opEl = chip.createSpan({ cls: "vc-search-tag-op", text: op });
 			// 2026-10-25 用户反馈「只有且和或没有否」：非其实藏在「点标签 → 贴底动作条」里，
@@ -1863,9 +1876,9 @@ export class AiSearchView extends ItemView {
 				new Notice("搜索缓存已重建");
 			})();
 		});
-		mk("☆ 收藏此搜索", "把当前条件存为命名搜索式", () => void this.saveCurrentSearch());
+		mk("收藏此搜索", "把当前条件存为命名搜索式", () => void this.saveCurrentSearch());
 		mk(
-			this.favOnly ? "★ 取消仅看收藏" : "★ 仅看收藏",
+			this.favOnly ? "取消仅看收藏" : "仅看收藏",
 			"只显示已星标收藏的笔记",
 			() => {
 				void this.toggleFavOnly();
@@ -2176,7 +2189,8 @@ export class AiSearchView extends ItemView {
 				const dn = row.createEl("button", { cls: "vc-search-row-btn", text: "↓" });
 				dn.title = "下移";
 				dn.addEventListener("click", () => this.moveRow(r.id, 1));
-				const del = row.createEl("button", { cls: "vc-search-row-btn", text: "✕" });
+				const del = row.createEl("button", { cls: "vc-search-row-btn", attr: { type: "button", "aria-label": "删除该条件" } });
+				setIcon(del, "x");
 				del.title = "删除该条件";
 				del.addEventListener("click", () => this.deleteRow(r.id));
 				if (r.kind === "group" && !r.collapsed && r.children.length) renderLevel(r.children, depth + 1);
@@ -2232,7 +2246,8 @@ export class AiSearchView extends ItemView {
 				this.afterFilterChange();
 			});
 
-			const del = el.createEl("button", { cls: "vc-search-chip-btn", text: "✕" });
+			const del = el.createEl("button", { cls: "vc-search-chip-btn", attr: { type: "button", "aria-label": "删除该条件" } });
+			setIcon(del, "x");
 			del.title = "删除该条件";
 			del.addEventListener("click", () => {
 				this.chips = this.chips.filter((x) => x.id !== c.id);
@@ -4172,7 +4187,7 @@ export class AiSearchView extends ItemView {
 			if (!ss.length) {
 				body.createDiv({
 					cls: "vc-search-saved-empty",
-					text: "还没有收藏的搜索。搜索后点「☆ 收藏此搜索」即可保存。",
+					text: "还没有收藏的搜索。搜索后点「收藏此搜索」即可保存。",
 				});
 				return;
 			}
@@ -4199,7 +4214,8 @@ export class AiSearchView extends ItemView {
 					text: `${summary} · ${s.chips.length ? `${s.chips.length} 条件` : "无条件"}`,
 				});
 				label.addEventListener("click", () => this.restoreSaved(s));
-				const del = row.createEl("button", { cls: "vc-search-saved-del", text: "✕" });
+				const del = row.createEl("button", { cls: "vc-search-saved-del", attr: { type: "button", "aria-label": "移除收藏" } });
+				setIcon(del, "x");
 				del.title = "删除该收藏搜索";
 				del.addEventListener("click", () => {
 					this.plugin.settings.savedSearches = this.plugin.settings.savedSearches.filter(
@@ -4217,7 +4233,7 @@ export class AiSearchView extends ItemView {
 		if (!favs.length) {
 			body.createDiv({
 				cls: "vc-search-saved-empty",
-				text: "还没有收藏的笔记。在结果卡片上点 ☆ 即可收藏。",
+				text: "还没有收藏的笔记。在结果卡片上点收藏图标即可收藏。",
 			});
 			return;
 		}
@@ -4247,7 +4263,7 @@ export class AiSearchView extends ItemView {
 			const row = body.createDiv({ cls: "vc-search-saved-row" + (ok ? "" : " is-missing") });
 			const label = row.createEl("button", {
 				cls: "vc-search-saved-name",
-				text: ok ? name : `⚠ ${name}（已失效）`,
+				text: ok ? name : `${name}（已失效）`,
 			});
 			label.title = f.path;
 			row.createSpan({
@@ -4259,7 +4275,8 @@ export class AiSearchView extends ItemView {
 				if (f2 instanceof TFile) void this.app.workspace.getLeaf("tab").openFile(f2);
 				else new Notice("该笔记已不存在，可点「清理失效收藏」移除");
 			});
-			const del = row.createEl("button", { cls: "vc-search-saved-del", text: "✕" });
+			const del = row.createEl("button", { cls: "vc-search-saved-del", attr: { type: "button", "aria-label": "移除收藏" } });
+				setIcon(del, "x");
 			del.title = "取消收藏";
 			del.addEventListener("click", () => {
 				this.plugin.settings.favoriteNotes = this.plugin.settings.favoriteNotes.filter(

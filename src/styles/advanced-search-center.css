@@ -166,6 +166,38 @@
     box-sizing: border-box;
 }
 
+/* P1-6（2026-12-22）：内嵌旧视图的图标位改线性图标（lucide svg）后统一尺寸与对齐 */
+.was-center .vc-search-btn-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: var(--wb-sp-1);
+    vertical-align: -2px;
+}
+
+.was-center .vc-search-btn-ico svg,
+.was-center .vc-search-iconbtn svg,
+.was-center .vc-search-hist-del svg,
+.was-center .vc-search-row-btn svg,
+.was-center .vc-search-chip-btn svg,
+.was-center .vc-search-saved-del svg {
+    width: 14px;
+    height: 14px;
+}
+
+.was-center .vc-search-kwchip-x svg,
+.was-center .vc-search-tag-lock svg,
+.was-center .vc-search-folderchip-warn svg {
+    width: 12px;
+    height: 12px;
+}
+
+.was-center .vc-search-kwchip-x,
+.was-center .vc-search-tag-lock {
+    display: inline-flex;
+    align-items: center;
+}
+
 .was-error {
     display: flex;
     flex-direction: column;

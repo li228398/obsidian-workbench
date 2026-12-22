@@ -622,6 +622,12 @@ export const EMOJI_TO_ICON: Record<string, string> = {
   '🗄️': 'archive',      '🗿': 'landmark',    '🤖': 'brain',        '🪟': 'layers',
   '🫧': 'droplets',     '😟': 'meh',         '😫': 'frown',        '🚨': 'alert-triangle',
   '🛠️': 'wrench',
+  // 2026-12-22 · P1-6 图标位 emoji 收口：补齐缺变体选择符(️)的常见写法，避免回退成彩色系统 emoji
+  '☀': 'sun', '⛈': 'cloud-rain', '🌧': 'cloud-rain', '🌤': 'cloud-sun',
+  '✂': 'scissors', '🏛': 'landmark', '🏘': 'buildings', '🗺': 'map',
+  '⭐️': 'star',
+  '🕑': 'clock', '🔢': 'calculator',
+  '👍': 'thumbs-up', '👎': 'thumbs-down',
 };
 
 /** Lucide path data（viewBox 0 0 24 24）。key = 图标名。 */
@@ -777,20 +783,35 @@ const LINE_PATHS: Record<string, string> = {
   'mountain': '<path d="m3 20 6-11 4 7 3-4 5 8z"/><path d="m7 14 2 2 2-2"/>',
   'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   'flashlight': '<path d="M8 2h8v5l-3 3v10h-2V10L8 7z"/><path d="M11 14h2"/>',
+  'thumbs-up': '<path d="M7 10v12"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 8a2 2 0 0 1-2 1.7H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L10.3 4a1.9 1.9 0 0 1 3.4.4c.4.9.5 1.5.3 1.5z"/>',
+  'thumbs-down': '<path d="M17 14V2"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-8a2 2 0 0 1 2-1.7H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L13.7 20a1.9 1.9 0 0 1-3.4-.4c-.4-.9-.5-1.5-.3-1.5z"/>',
 };
 
 /**
  * 把 UI 里的 emoji 字符串换成线性图标 SVG；非 emoji / 未映射的原样返回文本。
  * 这样老调用点 `icon="📝"` 不必改，渲染出来的却是双端一致的线性图标。
  */
-export function UiIcon({ emoji, name, size = 20, color = 'currentColor', className = '', style, filled = false }: {
-  emoji?: string; name?: string; size?: number; color?: string; className?: string; style?: React.CSSProperties; filled?: boolean;
+/** 语义色档：默认 currentColor（跟文字）；只有状态/强调位才传 tone 上色（70/20/10）。 */
+export type IconTone = 'accent' | 'success' | 'warning' | 'danger' | 'muted';
+
+const ICON_TONE_COLOR: Record<IconTone, string> = {
+  accent: 'var(--wb-c-accent, currentColor)',
+  success: 'var(--wb-c-success, currentColor)',
+  warning: 'var(--wb-c-warn, currentColor)',
+  danger: 'var(--wb-c-danger, currentColor)',
+  muted: 'var(--wb-c-ink-3, currentColor)',
+};
+
+export function UiIcon({ emoji, name, size = 20, color, className = '', style, filled = false, tone }: {
+  emoji?: string; name?: string; size?: number; color?: string; className?: string; style?: React.CSSProperties; filled?: boolean; tone?: IconTone;
 }): ReactNode {
   const icon = name || (emoji ? EMOJI_TO_ICON[emoji] : undefined);
   const d = icon ? LINE_PATHS[icon] : undefined;
-  if (!d) return emoji ? <span className={className} style={{ fontSize: size, color, ...style }}>{emoji}</span> : null;
+  // 2026-12-22 P1-6：线性图标默认继承文字色；有必要时用 tone（语义色令牌）或 color 上色
+  const paint = color ?? (tone ? ICON_TONE_COLOR[tone] : 'currentColor');
+  if (!d) return emoji ? <span className={className} style={{ fontSize: size, color: paint, ...style }}>{emoji}</span> : null;
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? paint : 'none'} stroke={paint}
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
       className={className} style={style} aria-hidden="true">
       <g dangerouslySetInnerHTML={{ __html: d }} />
