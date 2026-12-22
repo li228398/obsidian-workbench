@@ -837,7 +837,7 @@ const ICON_DEFAULT_TONE: Record<string, IconTone> = {
 export function UiIcon({ emoji, name, size = 20, color, className = '', style, filled = false, tone }: {
   emoji?: string; name?: string; size?: number; color?: string; className?: string; style?: React.CSSProperties; filled?: boolean; tone?: IconTone;
 }): ReactNode {
-  const icon = name || (emoji ? EMOJI_TO_ICON[emoji] : undefined);
+  const icon = name || (emoji ? (EMOJI_TO_ICON[emoji] ?? (/^[a-z0-9-]+$/.test(emoji) ? emoji : undefined)) : undefined);
   const d = icon ? LINE_PATHS[icon] : undefined;
   // 2026-12-22 P1-6：线性图标默认继承文字色；有必要时用 tone（语义色令牌）或 color 上色
   const resolvedTone = tone ?? (icon ? ICON_DEFAULT_TONE[icon] : undefined);

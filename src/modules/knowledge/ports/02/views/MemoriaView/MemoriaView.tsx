@@ -548,7 +548,7 @@ export function MemoriaView(props: MemoriaViewProps) {
           <div className="mm-menu" style={{ position: 'fixed', top: menuPosRef.current.top, right: menuPosRef.current.right }}>
             {items.map((it, idx) => (
               <button key={idx} className={'mm-menu-item' + (it.danger ? ' danger' : '')} onClick={(e) => { e.stopPropagation(); it.onClick(); }}>
-                <span className="ico">{it.icon}</span>
+                <span className="ico"><UiIcon emoji={it.icon} size={13} /></span>
                 <span>{it.text}</span>
               </button>
             ))}
@@ -585,7 +585,7 @@ export function MemoriaView(props: MemoriaViewProps) {
           <div className="mm-thumbs">
             {imgs.map((im, i) => {
               const src = imgSrc(im.target, n.path)
-              if (!src) return <span key={i} className="mm-thumb-miss" title={im.target}>🖼 {im.target}</span>
+              if (!src) return <span key={i} className="mm-thumb-miss" title={im.target}><UiIcon emoji="🖼" size={12} /> {im.target}</span>
               return (
                 <img
                   key={i} className="mm-thumb" src={src} alt={im.alt}
@@ -668,10 +668,10 @@ export function MemoriaView(props: MemoriaViewProps) {
           />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '13px' }}>📜</span>
+              <span style={{ display: 'inline-flex' }}><UiIcon emoji="📜" size={13} /></span>
               <span style={{ fontWeight: 700, fontSize: '14px' }}>{essay.title}</span>
               <span style={{ fontSize: '11px', opacity: 0.5, fontVariantNumeric: 'tabular-nums' }}>{n.time}</span>
-              <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'color-mix(in srgb, rgb(168,85,247) 18%, transparent)', color: 'rgb(168,85,247)', fontWeight: 700 }}>🧩 拼接产物</span>
+              <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'color-mix(in srgb, rgb(168,85,247) 18%, transparent)', color: 'rgb(168,85,247)', fontWeight: 700 }}><UiIcon emoji="🧩" size={11} /> 拼接产物</span>
               {essay.refs.length > 0 && (
                 <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'var(--wb-c-line)', color: 'var(--text-muted)' }}>引用 {essay.refs.length} 条</span>
               )}
@@ -686,7 +686,7 @@ export function MemoriaView(props: MemoriaViewProps) {
                     {renderBodyWithSup(fr.text, essay.refs)}
                   </div>
                   {fr.source && (
-                    <div className="mm-source">📎 {fr.source}</div>
+                    <div className="mm-source"><UiIcon emoji="📎" size={12} /> {fr.source}</div>
                   )}
                 </div>
               )) : essay.body.trim() ? (
@@ -727,15 +727,15 @@ export function MemoriaView(props: MemoriaViewProps) {
       <style>{MM_CSS}</style>
       <div className="mm-hero">
         <div className="mm-title">
-          <span style={{ fontSize: '22px' }}>✨</span>
+          <span style={{ display: 'inline-flex' }}><UiIcon emoji="✨" size={22} /></span>
           <h2>闪念 · 灵感与短文</h2>
         </div>
         <div className="mm-sub">把一闪而过的念头先记下来。纯文本存于「{folder}/YYYY.md」；要记待办就点输入框下方的「＋ 任务」（自动补 <code>- [ ]</code>，不用手敲），所有待办还会汇总到「{folder}/待办.md」；粘贴图片即 <code>![[图片]]</code>。工坊拼接的短文（含 [n] 引用脚注）也归档于此。</div>
         <div className="mm-hero-stats">
-          <div className="mm-stat"><span>💡 灵感</span><b>{counts.flash}</b></div>
-          <div className="mm-stat"><span>📜 短文</span><b>{counts.essay}</b></div>
-          <div className="mm-stat"><span>☑️ 待办</span><b>{counts.taskOpen}</b></div>
-          <div className="mm-stat"><span>🖼 图片</span><b>{counts.image}</b></div>
+          <div className="mm-stat"><span><UiIcon emoji="💡" size={12} /> 灵感</span><b>{counts.flash}</b></div>
+          <div className="mm-stat"><span><UiIcon emoji="📜" size={12} /> 短文</span><b>{counts.essay}</b></div>
+          <div className="mm-stat"><span><UiIcon emoji="☑️" size={12} /> 待办</span><b>{counts.taskOpen}</b></div>
+          <div className="mm-stat"><span><UiIcon emoji="🖼" size={12} /> 图片</span><b>{counts.image}</b></div>
         </div>
       </div>
 
@@ -813,7 +813,7 @@ export function MemoriaView(props: MemoriaViewProps) {
           title="Ctrl/Cmd+Enter 发送 · #标签 自动识别 · 可粘贴/拖入图片"
           style={{ fontSize: '13px', fontWeight: 700, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}
         >
-          <span>✍️ 快速记录</span>
+          <span><UiIcon emoji="✍️" size={13} /> 快速记录</span>
           <span className="mm-quick-tip" style={{ fontSize: '11px', fontWeight: 400, opacity: .6 }}>（Ctrl/Cmd+Enter 发送 · #标签 自动识别 · 可粘贴/拖入图片）</span>
         </div>
         <textarea
@@ -845,7 +845,7 @@ export function MemoriaView(props: MemoriaViewProps) {
               ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
               onChange={(e) => { const fs = Array.from(e.target.files || []); void saveImages(fs); e.target.value = '' }}
             />
-            <button className="mm-btn" onClick={() => fileInputRef.current?.click()} disabled={uploading} title="插入图片（也可直接粘贴/拖入）">🖼 图片</button>
+            <button className="mm-btn" onClick={() => fileInputRef.current?.click()} disabled={uploading} title="插入图片（也可直接粘贴/拖入）"><UiIcon emoji="🖼" size={12} /> 图片</button>
             {!input.trimStart().startsWith('- [ ]') && (
               <button
                 className="mm-btn"
@@ -854,7 +854,7 @@ export function MemoriaView(props: MemoriaViewProps) {
               >＋ 任务</button>
             )}
             <button className="mm-btn mm-btn-primary" style={{ padding: '6px 18px', fontSize: '13px' }} onClick={send} disabled={busy || !input.trim()}>
-              {busy ? '记录中…' : '✨ 记下'}
+              {busy ? '记录中…' : <><UiIcon emoji="✨" size={12} /> 记下</>}
             </button>
           </div>
         </div>
@@ -895,7 +895,7 @@ export function MemoriaView(props: MemoriaViewProps) {
       {loading && <div style={{ opacity: 0.55, fontSize: '13px', padding: '16px 4px', textAlign: 'center' }}>加载中…</div>}
       {!loading && groups.length === 0 && (
         <div className="mm-empty">
-          {allNotes.length === 0 ? <><span className="big">✨</span>还没有闪念，记下第一条灵感吧。<br/>在上方输入框敲下想法，Ctrl/Cmd+Enter 即可保存。</> : <><span className="big"><UiIcon emoji="🔍" size={15} /></span>没有符合筛选条件的记录。<br/><span className="tip">试试切换类型 / 标签 / 时间范围，或清空搜索。</span><br/><button className="mm-btn" style={{ marginTop: '10px' }} onClick={() => { setTagFilter(''); setSearch(''); setRange('all'); setTypeFilter('all'); setOnlyOpen(false) }}>清空筛选</button></>}
+          {allNotes.length === 0 ? <><span className="big"><UiIcon emoji="✨" size={30} /></span>还没有闪念，记下第一条灵感吧。<br/>在上方输入框敲下想法，Ctrl/Cmd+Enter 即可保存。</> : <><span className="big"><UiIcon emoji="🔍" size={15} /></span>没有符合筛选条件的记录。<br/><span className="tip">试试切换类型 / 标签 / 时间范围，或清空搜索。</span><br/><button className="mm-btn" style={{ marginTop: '10px' }} onClick={() => { setTagFilter(''); setSearch(''); setRange('all'); setTypeFilter('all'); setOnlyOpen(false) }}>清空筛选</button></>}
         </div>
       )}
       {groups.map(([date, list]) => (
