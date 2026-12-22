@@ -527,3 +527,12 @@
         white-space: nowrap;
     }
 }
+/* P1 · 2026-12-22：主视图底部给系统手势条留安全区，避免最后一屏内容被遮挡（豆包工作）。 */
+@media (max-width: 768px) {
+    .wb-view,
+    .vc-task-root,
+    .os-root,
+    .vc-ul-root {
+        padding-bottom: calc(var(--wb-sp-4, 16px) + env(safe-area-inset-bottom, 0px));
+    }
+}
