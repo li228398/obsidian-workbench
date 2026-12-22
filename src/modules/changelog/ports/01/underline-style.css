@@ -91,10 +91,10 @@ body.vc-ul-style-marker .cm-line u {
 
 /* ── 「文档标记」视图正文的默认展开行数（字号走 --vc-ul-font，由 host 写在 body 上） */
 body.vc-ul-rows-3 .vc-ul-text {
-	max-height: calc(3em * 1.55);
+	max-height: calc(3 * var(--vc-ul-line, 1.55) * 1em);
 }
 body.vc-ul-rows-5 .vc-ul-text {
-	max-height: calc(5em * 1.55);
+	max-height: calc(5 * var(--vc-ul-line, 1.55) * 1em);
 }
 
 /* ── 同一套划线样式在「文档标记」视图正文里的二次声明 */

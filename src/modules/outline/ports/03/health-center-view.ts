@@ -22,7 +22,7 @@ import { logWarn } from "./error-log";
 import { DUP_BROWSER_VIEW_TYPE } from "./duplicate-browser-view";
 import { LINK_CHECKUP_VIEW_TYPE } from "./link-checkup-view";
 import { OUTLINE_BOARD_VIEW_TYPE } from "./outline-board-view";
-import { buildHeaderCard } from "./header-card";
+import { buildHeaderCard, isHeadCollapsed, setHeadCollapsed } from "./header-card";
 import {
     appendHealthSnapshot,
     emptyHistory,
@@ -348,6 +348,9 @@ export class HealthCenterView extends ItemView {
             layout: "hero",
             icon: "activity",
             title: "体检中心",
+            // 2026-12-22 P1：体检中心头卡可收起（把高度让给下方列表，261221 问题四）
+            collapsed: isHeadCollapsed(this.plugin, "healthCenter"),
+            onToggleCollapsed: (c) => setHeadCollapsed(this.plugin, "healthCenter", c),
             summary: { text: summary ? `${stamp} · ${summary}` : stamp },
             buildActions: (actions) => {
                 if (this.running) {

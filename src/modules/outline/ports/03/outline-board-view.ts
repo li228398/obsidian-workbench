@@ -41,7 +41,7 @@ import {
     type StructureIssue,
     type StructureStats,
 } from "./outline-board-data";
-import { buildHeaderCard, setHeadCollapsed } from "./header-card";
+import { buildHeaderCard, isHeadCollapsed, setHeadCollapsed } from "./header-card";
 import { HEALTH_CENTER_VIEW_TYPE } from "./health-center-view";
 import { LINK_CHECKUP_VIEW_TYPE } from "./link-checkup-view";
 import { scanHeadingLinks, type LinkIssue } from "./link-health-scan";
@@ -271,6 +271,9 @@ export class OutlineBoardView extends ItemView {
             icon: "layout-dashboard",
             title: "大纲看板",
             summary: { text: "" },
+            // 2026-12-22 P1：头卡可收起（261222 问题六：看板头部占位大、列表区小）
+            collapsed: isHeadCollapsed(this.plugin, "outlineBoard"),
+            onToggleCollapsed: (c) => setHeadCollapsed(this.plugin, "outlineBoard", c),
             buildActions: (acts) => {
                 const filters = acts.createDiv({ cls: "hdd-board-filters" });
                 for (const opt of LEVEL_OPTIONS) {

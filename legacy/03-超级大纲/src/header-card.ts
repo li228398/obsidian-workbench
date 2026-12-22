@@ -257,7 +257,10 @@ export function buildHeaderCard(parent: HTMLElement, spec: HeaderCardSpec): Head
 	let toggleIco: HTMLElement | null = null;
 	let toggleLabel: HTMLElement | null = null;
 	// 有搜索行也算「有可收的东西」：搜索放进卡片就是为了能被收起来
-	if (spec.buildBody || spec.search) {
+	// 2026-12-22 P1：体检中心、大纲看板只有 afterHead 底栏、没有 buildBody/search，
+	// 以前这里漏了 afterHead → 两张最占高度的 hero 头卡没有「收起」按钮，列表区被挤小
+	// （261221 问题四）。底栏 .hd-hcard-foot 本就随 .is-collapsed 隐藏。
+	if (spec.buildBody || spec.search || spec.afterHead) {
 		toggleBtn = acts.createEl("button", { cls: "hd-hbtn hd-hcard-toggle" });
 		toggleBtn.setAttribute("aria-label", "收起 / 展开头部");
 		// 图标放进**每次先清空**的容器：setIcon 只 append，不 empty 会叠图标

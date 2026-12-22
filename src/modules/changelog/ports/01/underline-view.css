@@ -431,17 +431,20 @@ body {
 .vc-ul-text {
 	flex: 1 1 auto;
 	min-width: 0;
-	/* 字号走设置项（--vc-ul-font），默认行数由 body 上的 vc-ul-rows-2/3/5 决定 */
+	/* 字号走设置项（--vc-ul-font），默认行数由 body 上的 vc-ul-rows-2/3/5 决定。
+	   2026-12-22 P1（261221 问题三 T1a）：收起高度必须乘真实行高（--vc-ul-line），
+	   以前硬写 1.55 而行距在宽行是 1.75 → 2 行被截成 1.5 行，露出半行残字。 */
+	--vc-ul-line: 1.55;
 	font-size: var(--vc-ul-font, var(--p01-vc-fs-lg));
 	color: var(--p01-text-normal);
 	cursor: pointer;
 	word-break: break-word;
-	line-height: 1.55;
+	line-height: var(--vc-ul-line);
 	/* 「点一下闪一下」的根因修复（2026-10-03）：
 	   原先用 display:-webkit-box + -webkit-line-clamp 收起，展开时切成 display:block。
 	   display 属**不可过渡**属性，浏览器只能一次性重排整块文本盒 → 观感就是闪一下。
 	   改为 max-height 过渡即可平滑生长；行数用 em 倍数对齐行高。 */
-	max-height: calc(2em * 1.55);
+	max-height: calc(2 * var(--vc-ul-line) * 1em);
 	overflow: hidden;
 	transition: max-height 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -983,7 +986,9 @@ button.vc-icon-btn:disabled:hover {
 	order: 1;
 	flex: 1 1 100%;
 	font-size: var(--p01-vc-fs-lg);
-	line-height: var(--p01-vc-lh-reading, 1.75);
+	/* 与收起高度乘数保持同一变量，杜绝「行高 1.75 × 截断按 1.55 算」的半行残字 */
+	--vc-ul-line: var(--p01-vc-lh-reading, 1.75);
+	line-height: var(--vc-ul-line);
 	color: var(--p01-text-normal);
 }
 .vc-ul-row .vc-ul-meta-row {
