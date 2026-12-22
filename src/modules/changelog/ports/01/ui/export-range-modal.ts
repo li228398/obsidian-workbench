@@ -206,7 +206,7 @@ export class ExportRangeModal extends ModalShell {
 			text.createSpan({ cls: "vc-xrange-fmt-desc", text: item.desc });
 			b.addEventListener("click", async () => {
 				if (this.statuses.length === 0) {
-					new Notice("更好的仓库：请至少选择一种状态");
+					new Notice("工作台：请至少选择一种状态");
 					return;
 				}
 				const ok = await confirmExport(this.app, buildRangeExportPreview({

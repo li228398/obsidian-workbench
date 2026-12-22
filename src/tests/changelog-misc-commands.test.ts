@@ -2,7 +2,7 @@
 //
 // 要守的是**装配与文案**，不是面板渲染（面板本体 M3-75 起就在 `ports/01/ui/today-panel.ts`，
 // 有独立的 today-aggregate 测试）：
-//   ① 表里 5 条，id 与 legacy 一致，文案带「更好的仓库：」前缀且逐字照抄；
+//   ① 表里 5 条，id 与 legacy 一致，文案带「工作台：」前缀且逐字照抄；
 //   ② 三条都走 app 级 `callback`（没有 editorCallback —— 它们不依赖编辑器）；
 //   ③ `chronicle-stats` 的两条文案（空账本 / 统计摘要）与 `register.ts:877-905` 逐字一致，
 //      避免"账本有数据却提示暂无记录"这类只能实机才发现的错。
@@ -27,15 +27,15 @@ test("M3-87/89/90 · 命令表 5 条，id 与文案照抄 legacy", () => {
     ["open-today-panel", "quick-task-new", "chronicle-stats", "debug-explorer-decor", "undo-last-outline-capture"],
   );
   const names: Record<string, string> = {
-    "open-today-panel": "更好的仓库：今天（此刻该干什么）",
-    "quick-task-new": "更好的仓库：新建任务（可选到期日）",
-    "chronicle-stats": "更好的仓库：查看编年史统计",
-    "debug-explorer-decor": "更好的仓库：诊断：文件浏览器装饰（写 explorer-debug.json）",
-    "undo-last-outline-capture": "更好的仓库：撤销上次大纲收录（自动收录的条目）",
+    "open-today-panel": "工作台：今天（此刻该干什么）",
+    "quick-task-new": "工作台：新建任务（可选到期日）",
+    "chronicle-stats": "工作台：查看编年史统计",
+    "debug-explorer-decor": "工作台：诊断：文件浏览器装饰（写 explorer-debug.json）",
+    "undo-last-outline-capture": "工作台：撤销上次大纲收录（自动收录的条目）",
   };
   for (const spec of CHANGELOG_MISC_COMMANDS as Array<{ id: string; name: string }>) {
     assert.equal(spec.name, names[spec.id], `${spec.id} 的文案与 legacy 不一致`);
-    assert.match(spec.name, /^更好的仓库：/);
+    assert.match(spec.name, /^工作台：/);
   }
 });
 

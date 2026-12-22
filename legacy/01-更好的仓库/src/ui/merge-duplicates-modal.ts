@@ -184,7 +184,7 @@ export class MergeDuplicatesModal extends ModalShell {
 						strategy === "keep-only" ? "仅保留保留份" : "合并到保留份"
 					}」；其余 ${Math.max(0, allPaths.length - 1)} 份已移入回收站`,
 				});
-				new Notice("更好的仓库：已合并去重，冗余份已移入回收站");
+				new Notice("工作台：已合并去重，冗余份已移入回收站");
 				this.close();
 			} catch (e) {
 				const msg = e instanceof Error ? e.message : String(e);

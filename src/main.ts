@@ -773,7 +773,7 @@ export default class WorkbenchPlugin extends Plugin {
       callback: () => this.openViewNav(),
     });
 
-    // 更好的仓库：随机漫游（笔记）——旧 01 的 roam-random-note 合并后缺失，补一条统一入口给命令面板与 ribbon。
+    // 工作台：随机漫游（笔记）——旧 01 的 roam-random-note 合并后缺失，补一条统一入口给命令面板与 ribbon。
     this.addCommand({
       id: "workbench-random-note",
       name: "随机漫游（笔记）：打开一篇随机笔记",
@@ -809,7 +809,7 @@ export default class WorkbenchPlugin extends Plugin {
       this.runCommandById("highlight-blocks-open-stream-strata");
     });
     streamRibbon.classList.add("wb-ribbon-stream");
-    const roamRibbon = this.addRibbonIcon("shuffle", "更好的仓库：随机漫游（笔记）", () => void this.openRandomNote());
+    const roamRibbon = this.addRibbonIcon("shuffle", "工作台：随机漫游（笔记）", () => void this.openRandomNote());
     roamRibbon.classList.add("wb-ribbon-roam");
     const reverseRibbon = this.addRibbonIcon("sparkles", "反向创作（收纳 / 去重 / 作品与模板）", () => void this.openView(REVERSE_CREATION_VIEW_TYPE));
     reverseRibbon.classList.add("wb-ribbon-reverse");
@@ -966,7 +966,7 @@ export default class WorkbenchPlugin extends Plugin {
     }).open();
   }
 
-  /** 更好的仓库：随机漫游（笔记）——从全库 Markdown 里随机开一篇到新页签，尽量避开当前正在看的。 */
+  /** 工作台：随机漫游（笔记）——从全库 Markdown 里随机开一篇到新页签，尽量避开当前正在看的。 */
   private async openRandomNote(): Promise<void> {
     const files = this.app.vault.getMarkdownFiles();
     if (!files.length) {

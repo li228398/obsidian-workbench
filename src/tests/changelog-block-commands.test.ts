@@ -1,7 +1,7 @@
 // M3-86 单测：01「块操作」两条命令 + 手柄扩展 + 首次引导。
 //
 // 这批与 M3-85 同型：命令本体只有两行，真正的呈现全在 CM6 扩展里。所以要守的是**装配**而不是命令体：
-//   ① 表里就是 2 条、id 与旧主类 `main.ts:1043/1051` 一致，文案带「更好的仓库：」前缀；
+//   ① 表里就是 2 条、id 与旧主类 `main.ts:1043/1051` 一致，文案带「工作台：」前缀；
 //   ② 编辑器通道缺失 → **一条都不注册**（两条都是 editorCallback，没有通道就是假入口）；
 //   ③ 通道在时三件事必须同时发生：两条命令 + 手柄扩展 + `active-leaf-change` 引导；
 //   ④ 总开关默认关时命令**不是"什么都不做"**，而要给出可操作的提示（"设置 → 工作台 → 仓库变动（01） → 块操作"）。
@@ -72,9 +72,9 @@ test("块操作：表长 2，id 与文案逐字照抄旧主类", () => {
   );
   assert.deepEqual(
     CHANGELOG_BLOCK_COMMANDS.map((c) => c.name),
-    ["更好的仓库：块操作 · 当前块…", "更好的仓库：块编辑 · 当前块…"],
+    ["工作台：块操作 · 当前块…", "工作台：块编辑 · 当前块…"],
   );
-  for (const c of CHANGELOG_BLOCK_COMMANDS) assert.match(c.name, /^更好的仓库：/);
+  for (const c of CHANGELOG_BLOCK_COMMANDS) assert.match(c.name, /^工作台：/);
 });
 
 test("块操作：编辑器通道缺失时一条都不注册，并记日志（假入口比没有更糟）", () => {
@@ -93,7 +93,7 @@ test("块操作：通道在时三件事同时发生（2 命令 + 手柄扩展 + 
   assert.equal(extensions.length, 1, "手柄扩展没注册 → 正文里一个手柄都不出现");
   assert.equal(leafHooks.length, 1, "首次引导没挂 → 用户第一次不会知道有这个功能");
   for (const c of commands) {
-    assert.match(c.name, /^更好的仓库：/);
+    assert.match(c.name, /^工作台：/);
     assert.equal(typeof c.editorCallback, "function");
   }
 });

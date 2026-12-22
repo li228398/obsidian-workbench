@@ -23,7 +23,7 @@ test("01 命令表：19 条视图打开命令，id 唯一、名字非空", () =>
     seen.add(spec.id);
     assert.ok(spec.name.trim().length > 0, `${spec.id} 缺文案`);
     // 口径：命令名照抄 legacy 原文，01 侧一律带插件前缀
-    assert.ok(spec.name.startsWith("更好的仓库："), `${spec.id} 丢了「更好的仓库：」前缀`);
+    assert.ok(spec.name.startsWith("工作台："), `${spec.id} 丢了「工作台：」前缀`);
   }
 });
 

@@ -80,7 +80,7 @@ export async function exportStagedZip(
 ): Promise<{ count: number; files: { path: string; zipPath: string; words: number }[] }> {
 	const list = exportable(items);
 	if (!list.length) {
-		new Notice("更好的仓库：暂存区没有可导出的文件");
+		new Notice("工作台：暂存区没有可导出的文件");
 		return { count: 0, files: [] };
 	}
 	const { from, to } = rangeOf(list);
@@ -111,7 +111,7 @@ export async function exportStagedMarkdown(
 ): Promise<{ path: string; count: number; files: string[] }> {
 	const list = exportable(items);
 	if (!list.length) {
-		new Notice("更好的仓库：暂存区没有可导出的文件");
+		new Notice("工作台：暂存区没有可导出的文件");
 		return { path: "", count: 0, files: [] };
 	}
 
@@ -123,7 +123,7 @@ export async function exportStagedMarkdown(
 		else stats.renamed++;
 	}
 
-	const notice = new Notice("更好的仓库：正在收集增量内容…", 0);
+	const notice = new Notice("工作台：正在收集增量内容…", 0);
 	const parts: string[] = [];
 	const at = new Date().toISOString();
 
@@ -164,7 +164,7 @@ export async function exportStagedMarkdown(
 
 	if (count === 0) {
 		notice.hide();
-		new Notice("更好的仓库：暂存区文件均无可导出内容");
+		new Notice("工作台：暂存区文件均无可导出内容");
 		return { path: "", count: 0, files: [] };
 	}
 

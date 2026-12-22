@@ -40,13 +40,13 @@ function makeDeps(over?: { view?: unknown }) {
   return { notices, opened, deps };
 }
 
-test("动作表：13 条，id 唯一、文案带「更好的仓库：」前缀", () => {
+test("动作表：13 条，id 唯一、文案带「工作台：」前缀", () => {
   assert.equal(CHANGELOG_ACTION_COMMANDS.length, 13);
   const seen = new Set<string>();
   for (const s of CHANGELOG_ACTION_COMMANDS) {
     assert.equal(seen.has(s.id), false, `重复 id：${s.id}`);
     seen.add(s.id);
-    assert.ok(s.name.startsWith("更好的仓库："), `${s.id} 丢了前缀`);
+    assert.ok(s.name.startsWith("工作台："), `${s.id} 丢了前缀`);
   }
 });
 

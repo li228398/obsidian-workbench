@@ -49,7 +49,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:320` Frontmatter 体检
   {
     id: "repair-frontmatter",
-    name: "更好的仓库：体检并修复 Frontmatter（本地化日期 / 空 {} 根节点）",
+    name: "工作台：体检并修复 Frontmatter（本地化日期 / 空 {} 根节点）",
     run: async (deps) => {
       const { FrontmatterRepairModal } = await import("./ports/01/ui/frontmatter-repair-modal.ts");
       new FrontmatterRepairModal(asApp(deps), asPlugin(deps)).open();
@@ -58,7 +58,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:326` 笔记体检（元数据 + 文本格式，一键/逐条）
   {
     id: "note-health",
-    name: "更好的仓库：笔记体检（格式校正 + 元数据修复，可一键/逐条）",
+    name: "工作台：笔记体检（格式校正 + 元数据修复，可一键/逐条）",
     run: async (deps) => {
       const { NoteHealthModal } = await import("./ports/01/ui/note-health-modal.ts");
       new NoteHealthModal(asApp(deps), asPlugin(deps)).open();
@@ -67,7 +67,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:506` 批量切换阅读状态
   {
     id: "batch-switch-reading-status",
-    name: "更好的仓库：批量切换阅读状态",
+    name: "工作台：批量切换阅读状态",
     run: async (deps) => {
       const { BatchReadingStatusModal } = await import("./ports/01/ui/batch-reading-status-modal.ts");
       new BatchReadingStatusModal(asPlugin(deps)).open();
@@ -76,7 +76,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:1007` 格式归一（先预览再批量改）
   {
     id: "format-normalize",
-    name: "更好的仓库：格式归一（先预览再批量改）",
+    name: "工作台：格式归一（先预览再批量改）",
     run: async (deps) => {
       const { FormatNormalizeModal } = await import("./ports/01/ui/format-normalize-modal.ts");
       new FormatNormalizeModal(asApp(deps), asPlugin(deps)).open();
@@ -85,7 +85,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:1012` 撤销格式归一（整批还原）
   {
     id: "undo-last-format-normalize",
-    name: "更好的仓库：撤销上次格式归一（整批还原）",
+    name: "工作台：撤销上次格式归一（整批还原）",
     run: async (deps) => {
       const host = asHost(deps);
       const { undoLastNormalizeBatch } = await import("./ports/01/core/normalize-transaction.ts");
@@ -100,7 +100,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:928` 手动唤起补全（移动端唯一补全入口）
   {
     id: "completion-manual",
-    name: "更好的仓库：手动唤起补全",
+    name: "工作台：手动唤起补全",
     needsEditor: true,
     run: async (deps, editor) => {
       if (!editor) return deps.notice("请先打开一篇笔记");
@@ -116,7 +116,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:943` 笔记重构 · 大纲选择
   {
     id: "refactor-outline-view",
-    name: "更好的仓库：笔记重构 · 大纲选择",
+    name: "工作台：笔记重构 · 大纲选择",
     needsEditor: true,
     run: async (deps) => {
       const file = activeMarkdown(deps);
@@ -130,7 +130,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:305` 新建收件箱文档（指定标题）
   {
     id: "create-capture-note-titled",
-    name: "更好的仓库：新建收件箱文档（指定标题）",
+    name: "工作台：新建收件箱文档（指定标题）",
     run: async (deps) => {
       const { CaptureTitleModal, createInCaptureBox } = await import("./ports/01/capture-inbox.ts");
       new CaptureTitleModal(
@@ -145,7 +145,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:957` 摘录自动分流（当前文档）
   {
     id: "refactor-route-split",
-    name: "更好的仓库：摘录自动分流（当前文档）",
+    name: "工作台：摘录自动分流（当前文档）",
     needsEditor: true,
     run: async (deps) => {
       const { runRouteFromActiveFile } = await import("./ports/01/commands/note-refactor-route.ts");
@@ -155,7 +155,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:965` 二级细分
   {
     id: "refactor-route-subsplit",
-    name: "更好的仓库：就当前文件做二级分流（子主题）",
+    name: "工作台：就当前文件做二级分流（子主题）",
     needsEditor: true,
     run: async (deps) => {
       const { runSubSplitFromActiveFile } = await import("./ports/01/commands/note-refactor-route.ts");
@@ -165,7 +165,7 @@ export const CHANGELOG_CURATION_COMMANDS: ChangelogCurationCommandSpec[] = [
   // `register.ts:973` 撤销上次摘录分流
   {
     id: "refactor-route-undo",
-    name: "更好的仓库：撤销上次摘录分流",
+    name: "工作台：撤销上次摘录分流",
     run: async (deps) => {
       const { undoLastRoute } = await import("./ports/01/commands/note-refactor-route.ts");
       void undoLastRoute(asPlugin(deps));

@@ -56,7 +56,7 @@ function stubClipboard(written: string[]): void {
     value: { clipboard: { writeText: async (t: string) => void written.push(t) } },
   });
 }
-test("诊断与清理表：4 条，id 与 legacy 一致，全部带「更好的仓库：」前缀", () => {
+test("诊断与清理表：4 条，id 与 legacy 一致，全部带「工作台：」前缀", () => {
   assert.equal(CHANGELOG_DIAGNOSTIC_COMMANDS.length, 4);
   const ids = CHANGELOG_DIAGNOSTIC_COMMANDS.map((c: Spec) => c.id);
   assert.deepEqual(ids, [
@@ -66,7 +66,7 @@ test("诊断与清理表：4 条，id 与 legacy 一致，全部带「更好的�
     "clean-anomalous-props",
   ]);
   for (const c of CHANGELOG_DIAGNOSTIC_COMMANDS) {
-    assert.ok(c.name.startsWith("更好的仓库："), `${c.id} 文案缺前缀：${c.name}`);
+    assert.ok(c.name.startsWith("工作台："), `${c.id} 文案缺前缀：${c.name}`);
     assert.equal(typeof c.run, "function");
   }
 });

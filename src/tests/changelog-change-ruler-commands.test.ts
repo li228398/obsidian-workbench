@@ -1,7 +1,7 @@
 // M3-85 单测：01「变更总览条」九条命令。
 //
 // 守四件事：
-//   ① 表里就是 9 条、id 与 legacy `main.ts:1095-1199` 一字不差，文案全带「更好的仓库：」前缀；
+//   ① 表里就是 9 条、id 与 legacy `main.ts:1095-1199` 一字不差，文案全带「工作台：」前缀；
 //   ② 通道或实例缺失时**一条都不注册**（全是 editorCallback，注册了就是空转的假入口）；
 //   ③ 每条的落点对得上：跳转命令真的按 ±1 调 `jumpByDir`，书签命令真的带上了当前文件路径；
 //   ④ 失败分支的 Notice 必须说清原因（旧代码三种提示各有各的语义，不许都简化成"操作失败"）。
@@ -84,7 +84,7 @@ function drainNotices(): string[] {
   return out;
 }
 
-test("变更总览条表：9 条，id 与 legacy 一致，全部带「更好的仓库：」前缀", () => {
+test("变更总览条表：9 条，id 与 legacy 一致，全部带「工作台：」前缀", () => {
   assert.equal(CHANGELOG_CHANGE_RULER_COMMANDS.length, 9);
   assert.deepEqual(
     CHANGELOG_CHANGE_RULER_COMMANDS.map((c: Spec) => c.id),
@@ -101,7 +101,7 @@ test("变更总览条表：9 条，id 与 legacy 一致，全部带「更好的�
     ],
   );
   for (const c of CHANGELOG_CHANGE_RULER_COMMANDS) {
-    assert.ok(c.name.startsWith("更好的仓库："), `${c.id} 文案缺前缀：${c.name}`);
+    assert.ok(c.name.startsWith("工作台："), `${c.id} 文案缺前缀：${c.name}`);
   }
 });
 

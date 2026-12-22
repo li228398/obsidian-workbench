@@ -50,7 +50,7 @@ export const CHANGELOG_EDITOR_COMMANDS: ChangelogEditorCommandSpec[] = [
   // `main.ts:1057` 给选中内容加 / 去 文档划线
   {
     id: "toggle-doc-underline",
-    name: "更好的仓库：给选中内容加 / 去 文档划线",
+    name: "工作台：给选中内容加 / 去 文档划线",
     run: async (deps, editor) => {
       const sel = (editor as EditorLike | undefined)?.getSelection?.() ?? "";
       if (!sel || !sel.trim()) return;
@@ -61,7 +61,7 @@ export const CHANGELOG_EDITOR_COMMANDS: ChangelogEditorCommandSpec[] = [
   // `main.ts:1064` 给选中内容加 / 去 文档删除线
   {
     id: "toggle-doc-strikethrough",
-    name: "更好的仓库：给选中内容加 / 去 文档删除线",
+    name: "工作台：给选中内容加 / 去 文档删除线",
     run: async (deps, editor) => {
       const sel = (editor as EditorLike | undefined)?.getSelection?.() ?? "";
       if (!sel || !sel.trim()) return;
@@ -72,7 +72,7 @@ export const CHANGELOG_EDITOR_COMMANDS: ChangelogEditorCommandSpec[] = [
   // `main.ts:1070` 删除当前文档内被删除线标记的内容（需二次确认）
   {
     id: "delete-strikethrough-content",
-    name: "更好的仓库：删除当前文档内被删除线标记的内容",
+    name: "工作台：删除当前文档内被删除线标记的内容",
     run: async (deps) => {
       const app = asApp(deps);
       const file = app.workspace.getActiveFile();
@@ -101,7 +101,7 @@ export const CHANGELOG_EDITOR_COMMANDS: ChangelogEditorCommandSpec[] = [
   // `main.ts:1201` 在当前位置新建编号笔记（向上追溯最近已编号祖先 + 创建前预览确认）
   {
     id: "new-numbered-note-current",
-    name: "更好的仓库：在当前位置新建编号笔记（向上追溯）",
+    name: "工作台：在当前位置新建编号笔记（向上追溯）",
     run: async (deps) => {
       const { createNumberedNoteAtCurrent } = await import("./ports/01/commands/auto-organize.ts");
       await createNumberedNoteAtCurrent(asPlugin(deps));
@@ -114,7 +114,7 @@ export const CHANGELOG_EDITOR_COMMANDS: ChangelogEditorCommandSpec[] = [
   // ⚠ 勿再调用 registerNoteRefactorCommands，本条是唯一注册入口（重复注册 id 冲突）。
   {
     id: "split-merge-note",
-    name: "更好的仓库：笔记重构（按当前位置）",
+    name: "工作台：笔记重构（按当前位置）",
     run: async (deps, editor) => {
       const app = asApp(deps);
       const file = app.workspace.getActiveFile();

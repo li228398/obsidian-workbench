@@ -1282,7 +1282,7 @@ async function main() {
   for (const id of CG_VIEW_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 命令 ${id} 没有 callback（是假命令）`);
   }
   // M3-76 B2-2：01 的**动作类首批 13 条**。这批不是"点开视图"而是"真改东西/真写设置"，
@@ -1311,7 +1311,7 @@ async function main() {
   for (const id of CG_ACTION_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 动作命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 动作命令 ${id} 的文案丢了「工作台：」前缀`);
     if (CG_EDITOR_COMMANDS.includes(id)) {
       if (typeof cmd.editorCallback !== "function") errors.push(`01 动作命令 ${id} 没走 editorCallback（无活动编辑器时会变成点了报错的项）`);
     } else if (typeof cmd.callback !== "function") {
@@ -1359,7 +1359,7 @@ async function main() {
   for (const id of CG_BACKEND_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 后端命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 后端命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 后端命令 ${id} 没有 callback（是假命令）`);
   }
   {
@@ -1398,7 +1398,7 @@ async function main() {
   for (const id of CG_MODAL_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 模态命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 模态命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 模态命令 ${id} 没有 callback（是假命令）`);
   }
   {
@@ -1438,7 +1438,7 @@ async function main() {
   for (const id of CG_CURATION_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 体检命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 体检命令 ${id} 的文案丢了「工作台：」前缀`);
     const hasCb = typeof cmd.callback === "function";
     const hasEd = typeof cmd.editorCallback === "function";
     if (hasCb === hasEd) errors.push(`01 体检命令 ${id} 必须恰好有一种触发通道（实收 cb=${hasCb} ed=${hasEd}）`);
@@ -1480,7 +1480,7 @@ async function main() {
   for (const id of CG_ORGANIZE_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 整理命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 整理命令 ${id} 的文案丢了「工作台：」前缀`);
     const hasCb = typeof cmd.callback === "function";
     const hasEd = typeof cmd.editorCallback === "function";
     if (hasCb === hasEd) errors.push(`01 整理命令 ${id} 必须恰好有一种触发通道（实收 cb=${hasCb} ed=${hasEd}）`);
@@ -1515,7 +1515,7 @@ async function main() {
   for (const id of CG_MAIN_EDITOR_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 编辑器命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 编辑器命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.editorCallback !== "function") errors.push(`01 编辑器命令 ${id} 不是编辑器通道`);
   }
   {
@@ -1543,7 +1543,7 @@ async function main() {
   for (const id of CG_DIAGNOSTIC_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 诊断命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 诊断命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 诊断命令 ${id} 没有 callback（点了没反应）`);
   }
   // P3-2：01 剩下的两条已接回（切换条诊断改用本仓 switch 条统计，不再依赖 FunctionMenuModal）。
@@ -1661,7 +1661,7 @@ async function main() {
   for (const id of CG_CHANGE_RULER_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 总览条命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 总览条命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.editorCallback !== "function") errors.push(`01 总览条命令 ${id} 没有 editorCallback（它是编辑器侧命令）`);
   }
   {
@@ -1686,7 +1686,7 @@ async function main() {
   for (const id of CG_BLOCK_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 块操作命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 块操作命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.editorCallback !== "function") errors.push(`01 块操作命令 ${id} 没有 editorCallback（它是编辑器侧命令）`);
   }
   // 01 侧合计 110 条：视图打开 22 + 动作 13 + 后端依赖 17 + 模态 7 + 体检格式重构 11
@@ -1707,7 +1707,7 @@ async function main() {
   for (const id of CG_MISC_COMMANDS) {
     const cmd = (plugin._commands ?? []).find((c) => c?.id === id);
     if (!cmd) continue;
-    if (!/^更好的仓库：/.test(String(cmd.name ?? ""))) errors.push(`01 杂项命令 ${id} 的文案丢了「更好的仓库：」前缀`);
+    if (!/^工作台：/.test(String(cmd.name ?? ""))) errors.push(`01 杂项命令 ${id} 的文案丢了「工作台：」前缀`);
     if (typeof cmd.callback !== "function") errors.push(`01 杂项命令 ${id} 没有 callback（它是 app 级命令）`);
   }
   const CG_ALL = [

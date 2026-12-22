@@ -51,7 +51,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1097`（Alt+↓）跳到下一处改动
   {
     id: "jump-to-next-change",
-    name: "更好的仓库：跳转到下一处改动",
+    name: "工作台：跳转到下一处改动",
     run: (host, editor) => {
       const cm = cmOf(editor);
       if (cm) rulerOf(host)?.getStrip(cm)?.jumpByDir(1);
@@ -60,7 +60,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1106`（Alt+↑）跳到上一处改动
   {
     id: "jump-to-prev-change",
-    name: "更好的仓库：跳转到上一处改动",
+    name: "工作台：跳转到上一处改动",
     run: (host, editor) => {
       const cm = cmOf(editor);
       if (cm) rulerOf(host)?.getStrip(cm)?.jumpByDir(-1);
@@ -69,7 +69,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1117`
   {
     id: "change-ruler-open-list",
-    name: "更好的仓库：变更总览条：打开本文变更清单",
+    name: "工作台：变更总览条：打开本文变更清单",
     run: (host) => {
       void rulerOf(host)?.openList();
     },
@@ -77,7 +77,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1122`
   {
     id: "change-ruler-diagnose",
-    name: "更好的仓库：变更总览条：诊断为什么没有色块",
+    name: "工作台：变更总览条：诊断为什么没有色块",
     run: (host) => {
       void rulerOf(host)?.diagnose();
     },
@@ -85,7 +85,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1131` 钉住 / 取消钉住导航浮条（只作用于当前编辑器，切文件即失效）
   {
     id: "change-ruler-pin-nav",
-    name: "更好的仓库：变更导航：钉住 / 取消钉住浮条（保持显示）",
+    name: "工作台：变更导航：钉住 / 取消钉住浮条（保持显示）",
     run: (host, editor) => {
       const cm = cmOf(editor);
       const strip = cm ? rulerOf(host)?.getStrip(cm) : undefined;
@@ -105,7 +105,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1156` 光标行加 / 移书签
   {
     id: "change-ruler-toggle-bookmark",
-    name: "更好的仓库：总览条 · 书签（在光标行添加 / 移除）",
+    name: "工作台：总览条 · 书签（在光标行添加 / 移除）",
     run: (host, editor) => {
       const cm = cmOf(editor);
       const file = appOf(host).workspace.getActiveFile();
@@ -117,7 +117,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1167`
   {
     id: "change-ruler-clear-bookmarks",
-    name: "更好的仓库：总览条 · 清除本文全部书签",
+    name: "工作台：总览条 · 清除本文全部书签",
     run: (host) => {
       const file = appOf(host).workspace.getActiveFile();
       if (!file) return;
@@ -128,7 +128,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1177` 把选中内容标为搜索命中
   {
     id: "change-ruler-mark-selection",
-    name: "更好的仓库：总览条 · 把选中内容标为搜索命中",
+    name: "工作台：总览条 · 把选中内容标为搜索命中",
     run: (host, editor) => {
       const cm = cmOf(editor);
       if (!cm) return;
@@ -144,7 +144,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
   // `main.ts:1192`
   {
     id: "change-ruler-clear-search",
-    name: "更好的仓库：总览条 · 清除搜索命中标记",
+    name: "工作台：总览条 · 清除搜索命中标记",
     run: (host, editor) => {
       const cm = cmOf(editor);
       if (cm) rulerOf(host)?.clearSearch(cm);

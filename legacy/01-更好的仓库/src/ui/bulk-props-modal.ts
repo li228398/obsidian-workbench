@@ -88,7 +88,7 @@ export class BulkPropsModal extends ModalShell {
   }
 
   onOpen() {
-    const body = this.buildShell("更好的仓库：批量添加属性/标签", "tag");
+    const body = this.buildShell("工作台：批量添加属性/标签", "tag");
 
     // 总览
     const overview = body.createEl("div");
@@ -793,7 +793,7 @@ this.confirmBtn.type = "button";
     new Notice(
       aborted
         ? `已中止：完成 ${applied} 篇（已入撤销栈，可在命令面板「撤销上次批量操作」回滚）。`
-        : `✅ 已为 ${applied} 篇笔记完成操作。可在命令面板执行「更好的仓库：撤销上次批量操作」回滚。`
+        : `✅ 已为 ${applied} 篇笔记完成操作。可在命令面板执行「工作台：撤销上次批量操作」回滚。`
     );
     this.close();
   }

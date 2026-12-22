@@ -2878,7 +2878,7 @@ export class AiSearchView extends ItemView {
 		}
 		const r = await this.plugin.addSavedPhrase(t, { sourcePath });
 		if (!r.ok) {
-			new Notice(`更好的仓库：${r.reason ?? "保存失败"}`);
+			new Notice(`工作台：${r.reason ?? "保存失败"}`);
 			return;
 		}
 		new Notice(r.truncated ? "已加入待查片段（超长部分已截断）" : "已加入待查片段");

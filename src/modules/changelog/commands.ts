@@ -5,7 +5,7 @@
 // 可断言、可对账 —— 02 侧 50 条就是这么守住"不注册假命令"的。
 //
 // 两条纪律：
-//   1. **命令名照抄 legacy 原文**（含「更好的仓库：」前缀）。02 的文案本来就没有插件前缀
+//   1. **命令名照抄 legacy 原文**（含「工作台：」前缀）。02 的文案本来就没有插件前缀
 //      （旧名册是「整理 · 合并 App 使用记录」这种），所以两边各自与原插件一字不差，
 //      不为"跨模块整齐"去改用户已经记住、可能还绑着快捷键的搜索关键词。
 //   2. **落点默认交给导航索引**（`core/views/nav.ts` 的 side）。只有旧插件里"同一个 view type
@@ -42,74 +42,74 @@ export interface ChangelogViewCommandSpec {
  */
 export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   // legacy `register.ts:118`
-  { id: "open-home", name: "更好的仓库：打开首页", view: "vault-changelog-home" },
+  { id: "open-home", name: "工作台：打开首页", view: "vault-changelog-home" },
   // `:123`
-  { id: "open-changelog-panel", name: "更好的仓库：打开变动面板（右侧栏）", view: "vault-changelog-panel" },
+  { id: "open-changelog-panel", name: "工作台：打开变动面板（右侧栏）", view: "vault-changelog-panel" },
   // `:128`
   {
     id: "open-changelog-dashboard",
-    name: "更好的仓库：打开 仓库仪表盘 看板",
+    name: "工作台：打开 仓库仪表盘 看板",
     view: "vault-changelog-dashboard",
   },
   // `:133`
   {
     id: "open-changelog-explorer",
-    name: "更好的仓库：打开变动浏览器（左侧栏）",
+    name: "工作台：打开变动浏览器（左侧栏）",
     view: "vault-changelog-explorer",
   },
   // `:138`
-  { id: "open-bookshelf", name: "更好的仓库：打开仓库书架（整理视图）", view: "vault-changelog-bookshelf" },
+  { id: "open-bookshelf", name: "工作台：打开仓库书架（整理视图）", view: "vault-changelog-bookshelf" },
   // 阅读画像已并入书架（完读度卡内入口），不再占主区导航/命令位
   // `:148`
   {
     id: "open-reading-calendar",
-    name: "更好的仓库：打开读书日历（左侧栏）",
+    name: "工作台：打开读书日历（左侧栏）",
     view: "vault-changelog-reading-calendar",
   },
   // `:153`
   {
     id: "open-tag-tree",
-    name: "更好的仓库：打开标签树浏览器（左侧栏）",
+    name: "工作台：打开标签树浏览器（左侧栏）",
     view: "vault-changelog-tag-tree",
   },
   // `:158`
-  { id: "open-calendar", name: "更好的仓库：打开日历视图（月/年热力视图）", view: "vault-changelog-calendar" },
+  { id: "open-calendar", name: "工作台：打开日历视图（月/年热力视图）", view: "vault-changelog-calendar" },
   // `:163`
   {
     id: "open-incomplete-notes",
-    name: "更好的仓库：打开未完成笔记（右侧栏）",
+    name: "工作台：打开未完成笔记（右侧栏）",
     view: "vault-changelog-incomplete-notes",
   },
   // `:168`
   {
     id: "open-staging-view",
-    name: "更好的仓库：打开 增量导出 · 暂存区 视图",
+    name: "工作台：打开 增量导出 · 暂存区 视图",
     view: "vault-changelog-staging",
   },
   // 收件箱已并进全局中枢入口（自动归档/分流规则），不再占主区导航/命令位
   // `:178`
   {
     id: "open-task-center",
-    name: "更好的仓库：打开任务中枢（全局待办 + 三插件概览）",
+    name: "工作台：打开任务中枢（全局待办 + 三插件概览）",
     view: "vault-changelog-task-center",
   },
   // `:224`
   {
     id: "open-sync-refs",
-    name: "更好的仓库：打开同步块管理（全库块引用 · 断链扫描）",
+    name: "工作台：打开同步块管理（全库块引用 · 断链扫描）",
     view: "vault-changelog-sync-refs",
   },
   // 知识地图已降级为频道「主题总览 / 子主题」分析层，不再占独立导航与命令位。
   // `:234`
   {
     id: "open-channel-view",
-    name: "更好的仓库：打开频道（选一个主题一条条刷）",
+    name: "工作台：打开频道（选一个主题一条条刷）",
     view: "vault-changelog-channel",
   },
   // `:249`：不是纯跳转 —— 开完要切到「手动基准」页签（旧实现 setTimeout 60ms）
   {
     id: "open-cross-doc",
-    name: "更好的仓库：跨文档重复 · 手动基准（在「治理中心 › 重复片段」里管理）",
+    name: "工作台：跨文档重复 · 手动基准（在「治理中心 › 重复片段」里管理）",
     view: "workbench-outline-governance",
     tab: "dup:fragments",
     after: "doc-dup-baselines",
@@ -117,34 +117,34 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   // `:262`
   {
     id: "open-outline-by-date",
-    name: "更好的仓库：打开时间跨文档大纲（右侧栏 · 按日期聚合的跨文件大纲）",
+    name: "工作台：打开时间跨文档大纲（右侧栏 · 按日期聚合的跨文件大纲）",
     view: "vault-changelog-outline-by-date",
   },
   // `:293`：卡片工作台有两种落点，这一条是左侧栏形态
   {
     id: "open-card-workspace",
-    name: "更好的仓库：打开卡片工作台（左侧栏）",
+    name: "工作台：打开卡片工作台（左侧栏）",
     view: "vault-changelog-card-workspace",
     side: "left",
   },
   // `:298`：同一视图的主区形态
   {
     id: "open-card-workspace-main",
-    name: "更好的仓库：打开卡片工作台（主区大面板）",
+    name: "工作台：打开卡片工作台（主区大面板）",
     view: "vault-changelog-card-workspace",
     side: "main",
   },
   // `:364`
   {
     id: "open-advanced-search",
-    name: "更好的仓库：打开高级搜索（正文 / 同段 / 同行 + 复制）",
+    name: "工作台：打开高级搜索（正文 / 同段 / 同行 + 复制）",
     // 融合 6（2026-12-17）：仓库搜索与高亮灯塔合成高级搜索中心（默认落仓库搜索页签）
     view: "workbench-changelog-advanced-search",
   },
   // `:390`：开完若「编辑器内高亮」是关的，要说清为什么正文里没颜色
   {
     id: "open-doc-dup",
-    name: "更好的仓库：重复片段（治理中心 › 重复片段，可去重与引用化）",
+    name: "工作台：重复片段（治理中心 › 重复片段，可去重与引用化）",
     view: "workbench-outline-governance",
     tab: "dup:fragments",
     after: "doc-dup-highlight-hint",

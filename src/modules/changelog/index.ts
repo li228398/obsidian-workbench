@@ -353,7 +353,7 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
 
         editorPort.registerCommand({
           id: "open-linter",
-          name: "更好的仓库：排版整理（空行 / 修改时间属性）",
+          name: "工作台：排版整理（空行 / 修改时间属性）",
           // 模态本体已搬（`ui/linter-modal.ts`），它 `extends ModalShell`，构造要 (app, plugin)。
           // 静态 import 而不是 `import()`：插件是 CJS 单包，动态 import 要么被内联（等于静态）、
           // 要么在真机上留下一个按相对路径找模块的分支 —— 后者在 Obsidian 里必然失败，不必留这个赌。
@@ -363,7 +363,7 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         });
         editorPort.registerCommand({
           id: "lint-current-note",
-          name: "更好的仓库：排版整理当前笔记",
+          name: "工作台：排版整理当前笔记",
           editorCallback: (editor) => {
             const file = host.app.workspace.getActiveFile();
             if (!file) {
@@ -383,7 +383,7 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         });
         editorPort.registerCommand({
           id: "undo-lint",
-          name: "更好的仓库：撤销上一次排版整理",
+          name: "工作台：撤销上一次排版整理",
           callback: () => {
             void undoLint(host as never);
           },

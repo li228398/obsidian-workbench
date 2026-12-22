@@ -76,7 +76,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:457` 变动旬报
   {
     id: "open-period-report",
-    name: "更好的仓库：生成变动旬报（上/中/下旬小结）",
+    name: "工作台：生成变动旬报（上/中/下旬小结）",
     run: async (deps) => {
       if (!asHost(deps).changeSource) return deps.notice("后端未就绪");
       const { PeriodReportModal } = await import("./ports/01/ui/period-report-modal.ts");
@@ -88,7 +88,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:556` 时间旅行（整库）
   {
     id: "open-time-travel",
-    name: "更好的仓库：时间旅行（预览/导出/还原整库到某日）",
+    name: "工作台：时间旅行（预览/导出/还原整库到某日）",
     run: async (deps) => {
       const host = asHost(deps);
       if (!host.changeSource) return deps.notice("后端未就绪");
@@ -106,7 +106,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:569` 时间旅行（本文档）
   {
     id: "time-travel-doc",
-    name: "更好的仓库：时间旅行：本文档（按行回溯新增内容）",
+    name: "工作台：时间旅行：本文档（按行回溯新增内容）",
     run: async (deps) => {
       const file = activeFile(deps);
       if (!file) return deps.notice("请先打开一个 Markdown 文件");
@@ -120,7 +120,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:579` 清除时间戳注释
   {
     id: "clear-time-travel-markers",
-    name: "更好的仓库：清除时间旅行时间戳",
+    name: "工作台：清除时间旅行时间戳",
     run: async (deps) => {
       const file = activeFile(deps);
       if (!file) return deps.notice("请先打开一个 Markdown 文件");
@@ -133,7 +133,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:664` 批量属性：当前文件夹
   {
     id: "bulk-props-current-folder",
-    name: "更好的仓库：批量添加属性/标签（当前文件所在文件夹）",
+    name: "工作台：批量添加属性/标签（当前文件所在文件夹）",
     run: async (deps) => {
       const file = activeFile(deps);
       if (!file) return deps.notice("没有打开的笔记，无法定位文件夹。");
@@ -146,7 +146,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:674` 批量属性：仅当前文件
   {
     id: "bulk-props-current-file",
-    name: "更好的仓库：批量添加属性/标签（仅当前打开的笔记）",
+    name: "工作台：批量添加属性/标签（仅当前打开的笔记）",
     run: async (deps) => {
       const file = activeFile(deps);
       if (!file) return deps.notice("没有打开的笔记。");
@@ -157,7 +157,7 @@ export const CHANGELOG_MODAL_COMMANDS: ChangelogModalCommandSpec[] = [
   // `register.ts:683` 撤销上次批量操作（可连按）
   {
     id: "bulk-props-undo",
-    name: "更好的仓库：撤销上次批量操作（可连按，逐批回退）",
+    name: "工作台：撤销上次批量操作（可连按，逐批回退）",
     run: async (deps) => {
       const host = asHost(deps);
       const top = host.popBulkUndo?.() ?? null;

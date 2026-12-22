@@ -51,7 +51,7 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
   // 点开才该付这个加载成本 —— 与 `backend-commands.ts:114` 的 `ChangelogLogModal` 同一口径。
   {
     id: "open-today-panel",
-    name: "更好的仓库：今天（此刻该干什么）",
+    name: "工作台：今天（此刻该干什么）",
     run: async (host) => {
       const { TodayModal } = await import("./ports/01/ui/today-modal.ts");
       new TodayModal(appOf(host), asTodayPlugin(host)).open();
@@ -60,7 +60,7 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
   // `register.ts:222` `callback: () => void quickAddTask(plugin)`
   {
     id: "quick-task-new",
-    name: "更好的仓库：新建任务（可选到期日）",
+    name: "工作台：新建任务（可选到期日）",
     run: async (host) => {
       const { quickAddTask } = await import("./ports/01/ui/task-quick-add.ts");
       await quickAddTask(asPlugin(host));
@@ -69,7 +69,7 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
   // `register.ts:877-905` 命令体逐字照搬：label 映射 → byKind 取前 5 → 首条日期
   {
     id: "chronicle-stats",
-    name: "更好的仓库：查看编年史统计",
+    name: "工作台：查看编年史统计",
     run: async () => {
       const s = await chronicle.getStats();
       if (!s.total) {
@@ -104,7 +104,7 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
   // 立刻吐总条数与异常条数。这是唯一一条"靠自证诊断定位装饰 bug"的入口（2026-10-12 连猜三轮才加）。
   {
     id: "debug-explorer-decor",
-    name: "更好的仓库：诊断：文件浏览器装饰（写 explorer-debug.json）",
+    name: "工作台：诊断：文件浏览器装饰（写 explorer-debug.json）",
     run: async (host) => {
       const enh = host.explorerEnhance;
       if (!enh) {
@@ -123,7 +123,7 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
   // 逐字照搬回调（不包 Notice）：撤销成功/无记录两种提示都由运行时自己给。
   {
     id: "undo-last-outline-capture",
-    name: "更好的仓库：撤销上次大纲收录（自动收录的条目）",
+    name: "工作台：撤销上次大纲收录（自动收录的条目）",
     run: async (host) => {
       await host.outlineCapture?.undoLast();
     },

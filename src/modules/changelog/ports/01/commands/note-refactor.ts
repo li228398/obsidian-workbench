@@ -13,7 +13,7 @@
 //  - 新文件 / 接收方写「来源」或「合并自」（来路）
 //  - 源笔记（被拆分 / 移动的一方）写「拆分至」/「移动至」（去向），便于反向追踪
 // 源处同时保留一行 wikilink 痕迹。
-// 入口：命令面板「更好的仓库：笔记重构」（仅 Markdown 编辑器激活时可用）。
+// 入口：命令面板「工作台：笔记重构」（仅 Markdown 编辑器激活时可用）。
 import { App, Modal, Notice, MarkdownView, MarkdownFileInfo, SuggestModal, TFile, normalizePath, Editor, parseYaml } from "obsidian";
 import type VaultChangelog from "../main";
 import { injectVcFeatureStyles } from "../ui/components";
@@ -840,7 +840,7 @@ export function registerNoteRefactorCommands(plugin: VaultChangelog): void {
 		id: "split-merge-note",
 		// 命名统一（2026-10-23）：与「笔记重构 · 大纲选择」配对，
 		// 说明这个入口是**按光标当前位置**给动作，避免两个都叫"笔记重构"分不清。
-		name: "更好的仓库：笔记重构（按当前位置）",
+		name: "工作台：笔记重构（按当前位置）",
 		editorCallback: (editor: Editor, view: MarkdownView | MarkdownFileInfo) => {
 			const file = view.file;
 			if (!file) {

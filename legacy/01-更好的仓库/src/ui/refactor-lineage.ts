@@ -4,7 +4,7 @@ import { App, Notice, TFile } from "obsidian";
  * 重构链路：依据笔记 frontmatter 的「来源 / 合并自 / 拆分至 / 移动至」
  * 重建文件之间的归属关系（源 → 派生 / 目标），在看板以可视化列表呈现。
  *
- * 这些属性由「更好的仓库：笔记重构」命令写入（见 note-refactor.ts），相比 events.json
+ * 这些属性由「工作台：笔记重构」命令写入（见 note-refactor.ts），相比 events.json
  * 是**长效、可被索引**的记录，即使事件被清空也能还原链路，因此作为重构链路的权威来源。
  *
  * 语义去重：移动会同时在源写「移动至」、目标写「合并自」；合并会删除源、仅目标留「合并自」。
@@ -152,7 +152,7 @@ export function buildRefactorLineage(app: App, precomputedEdges?: LineageEdge[])
 	if (edges.length === 0) {
 		wrap.createDiv({
 			cls: "vc-lineage-empty",
-			text: "暂无重构记录。使用命令面板「更好的仓库：笔记重构」（拆分 / 移动 / 合并）后，这里会显示文件之间的归属关系。",
+			text: "暂无重构记录。使用命令面板「工作台：笔记重构」（拆分 / 移动 / 合并）后，这里会显示文件之间的归属关系。",
 		});
 		return wrap;
 	}

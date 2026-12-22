@@ -59,7 +59,7 @@ export const CHANGELOG_BLOCK_COMMANDS: ChangelogBlockCommandSpec[] = [
   // `main.ts:1043` 块操作 · 当前块（键盘 / 无障碍兜底：鼠标不是唯一入口）
   {
     id: "block-ops-current",
-    name: "更好的仓库：块操作 · 当前块…",
+    name: "工作台：块操作 · 当前块…",
     run: (host, editor) => {
       if (!editor) return;
       openBlockMenuAtCursor(asPlugin(host), editor as Editor);
@@ -68,7 +68,7 @@ export const CHANGELOG_BLOCK_COMMANDS: ChangelogBlockCommandSpec[] = [
   // `main.ts:1051` 块编辑 · 当前块（手机上一指把光标放进段落中间，不必点行首）
   {
     id: "block-edit-current",
-    name: "更好的仓库：块编辑 · 当前块…",
+    name: "工作台：块编辑 · 当前块…",
     run: (host, editor) => {
       if (!editor) return;
       openBlockEditAtCursor(asPlugin(host), editor as Editor);

@@ -1462,7 +1462,7 @@ export class DocDupView extends ItemView {
 		const path = this.activeMarkdown()?.path;
 		const r = await this.plugin.addSavedPhrase(t, { sourcePath: path });
 		if (!r.ok) {
-			new Notice(`更好的仓库：${r.reason ?? "保存失败"}`);
+			new Notice(`工作台：${r.reason ?? "保存失败"}`);
 			this.markAdded(btn);
 			return;
 		}

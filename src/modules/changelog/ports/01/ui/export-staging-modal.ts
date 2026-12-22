@@ -500,13 +500,13 @@ export class ExportStagingModal extends ModalShell {
 		this.state = await resetExcluded(this.store, this.state);
 		this.selected = new Set(exportableItems(this.items).map((i) => i.path));
 		this.render();
-		new Notice("更好的仓库：已恢复全选（基线未变动）");
+		new Notice("工作台：已恢复全选（基线未变动）");
 	}
 
 	private async doClear(): Promise<void> {
 		const n = this.items.length;
 		if (n === 0) {
-			new Notice("更好的仓库：暂存区本来就是空的");
+			new Notice("工作台：暂存区本来就是空的");
 			return;
 		}
 		const ok = await confirmAction(
@@ -517,7 +517,7 @@ export class ExportStagingModal extends ModalShell {
 		if (!ok) return;
 		this.state = await clearStaging(this.store, this.state, this.items);
 		await this.reload();
-		new Notice(`更好的仓库：已清空暂存区（${n} 项标记为已处理）`);
+		new Notice(`工作台：已清空暂存区（${n} 项标记为已处理）`);
 	}
 
 	private async doExport(kind: "zip" | "md"): Promise<void> {
@@ -525,7 +525,7 @@ export class ExportStagingModal extends ModalShell {
 			(i) => this.selected.has(i.path) && i.status !== "deleted",
 		);
 		if (!picked.length) {
-			new Notice("更好的仓库：请先勾选要导出的文件");
+			new Notice("工作台：请先勾选要导出的文件");
 			return;
 		}
 		const s = this.plugin.settings;
@@ -568,7 +568,7 @@ export class ExportStagingModal extends ModalShell {
 		const done = this.items.filter((i) => donePaths.includes(i.path));
 		this.state = await advanceBaseline(this.store, this.state, done);
 		await this.reload();
-		new Notice("更好的仓库：" + exportReceiptText(donePaths.length, this.items.length - donePaths.length));
+		new Notice("工作台：" + exportReceiptText(donePaths.length, this.items.length - donePaths.length));
 	}
 }
 

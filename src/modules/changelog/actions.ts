@@ -9,7 +9,7 @@
 //      不在模块层重写业务；模块层只做"拿不到的能力转换"（view 实例方法探测、Notice 通道）。
 //   2. **不注册做不到的命令**。旧名册里依赖 `changeSource` / `snapshot` / `outlineCapture` /
 //      `popBulkUndo` 的那些，合一里后端还没搬，注册了就是点了没反应的假命令 —— 留到后端搬迁批。
-//   3. 文案照抄 legacy，含「更好的仓库：」前缀（同视图批的理由）。
+//   3. 文案照抄 legacy，含「工作台：」前缀（同视图批的理由）。
 
 import { emptyTaskLine, selectionToTaskLines } from "./ports/01/core/quick-task.ts";
 import { dateKey } from "./ports/01/utils/date.ts";
@@ -70,7 +70,7 @@ function insertTask(editor: EditorLike, mode: "empty" | "selection", notice: Cha
     return;
   }
   if (mode === "selection") {
-    notice("更好的仓库：请先在编辑器里选中一段文本");
+    notice("工作台：请先在编辑器里选中一段文本");
     return;
   }
   const cur = editor.getCursor();
@@ -115,7 +115,7 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // legacy `register.ts:206`
   {
     id: "quick-task-insert",
-    name: "更好的仓库：插入待办（带今天日期）",
+    name: "工作台：插入待办（带今天日期）",
     needsEditor: true,
     run: (deps, editor) => {
       if (!editor) return deps.notice("请先打开一篇笔记");
@@ -125,7 +125,7 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // `:212`
   {
     id: "quick-task-from-selection",
-    name: "更好的仓库：把选中文本转成待办（带今天日期）",
+    name: "工作台：把选中文本转成待办（带今天日期）",
     needsEditor: true,
     run: (deps, editor) => {
       if (!editor) return deps.notice("请先打开一篇笔记");
@@ -135,24 +135,24 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // `:239` / `:244`
   {
     id: "channel-next",
-    name: "更好的仓库：频道 · 下一个频道",
+    name: "工作台：频道 · 下一个频道",
     run: (deps) => cycleChannel(deps, 1),
   },
   {
     id: "channel-prev",
-    name: "更好的仓库：频道 · 上一个频道",
+    name: "工作台：频道 · 上一个频道",
     run: (deps) => cycleChannel(deps, -1),
   },
   // `:273`
   {
     id: "outline-backfill-entries",
-    name: "更好的仓库：补录大纲条目（按真实写作日，先预览）",
+    name: "工作台：补录大纲条目（按真实写作日，先预览）",
     run: (deps) => backfillOutlineEntries(deps),
   },
   // `:288`：导出的"批次写入撤销"只依赖 app（改的是笔记里的导出字段）
   {
     id: "undo-last-export-batch",
-    name: "更好的仓库：撤销上次导出批次写入（写进笔记的那个字段）",
+    name: "工作台：撤销上次导出批次写入（写进笔记的那个字段）",
     run: async (deps) => {
       const host = deps.host as { app?: unknown };
       await undoLastExportBatch(host.app as never);
@@ -161,7 +161,7 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // `:304`：捕获箱新建（今日）—— 目录按需创建、同日重名顺延，全在搬入件里
   {
     id: "create-capture-note",
-    name: "更好的仓库：新建收件箱文档（今日）",
+    name: "工作台：新建收件箱文档（今日）",
     run: async (deps) => {
       await createInCaptureBox(deps.host as never);
     },
@@ -169,16 +169,16 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // `:370`：选中文本 → 存进高级搜索的「待查片段」
   {
     id: "add-selection-to-saved-phrase",
-    name: "更好的仓库：把选中的文本加入待查片段（找重复片段）",
+    name: "工作台：把选中的文本加入待查片段（找重复片段）",
     needsEditor: true,
     run: async (deps, editor) => {
       const sel = editor?.getSelection?.() ?? "";
-      if (!sel.trim()) return deps.notice("更好的仓库：请先在编辑器里选中一段文本");
+      if (!sel.trim()) return deps.notice("工作台：请先在编辑器里选中一段文本");
       const host = deps.host as { addSavedPhrase?: (t: string, o?: { sourcePath?: string }) => Promise<{ ok: boolean; reason?: string; truncated?: boolean }> };
       const path = activePath(deps.host);
       const r = await host.addSavedPhrase?.(sel, path ? { sourcePath: path } : {});
-      if (!r) return deps.notice("更好的仓库：待查片段不可用（装配未接）");
-      if (!r.ok) return deps.notice(`更好的仓库：${r.reason ?? "保存失败"}`);
+      if (!r) return deps.notice("工作台：待查片段不可用（装配未接）");
+      if (!r.ok) return deps.notice(`工作台：${r.reason ?? "保存失败"}`);
       deps.notice(r.truncated ? "已加入待查片段（超长部分已截断）" : "已加入待查片段");
     },
   },
@@ -186,7 +186,7 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // 所以给一条命令；显式选择后写 `docDupHighlightMigrated`，日后升级不再自动改回来。
   {
     id: "toggle-doc-dup-highlight",
-    name: "更好的仓库：开 / 关 编辑器内重复片段高亮",
+    name: "工作台：开 / 关 编辑器内重复片段高亮",
     run: async (deps) => {
       const host = deps.host as {
         settings: { docDupHighlight?: boolean; docDupHighlightMigrated?: boolean };
@@ -205,23 +205,23 @@ export const CHANGELOG_ACTION_COMMANDS: ChangelogActionCommandSpec[] = [
   // `:426` / `:431` / `:436`：阅读进度三条（标记 / 跳回 / 校准），全走搬入件
   {
     id: "mark-reading-progress",
-    name: "更好的仓库：标记阅读进度（插入阅读到）",
+    name: "工作台：标记阅读进度（插入阅读到）",
     run: (deps) => markReadingProgress(deps.host as never),
   },
   {
     id: "jump-to-last-read",
-    name: "更好的仓库：跳到上次阅读位置",
+    name: "工作台：跳到上次阅读位置",
     run: (deps) => jumpToLastRead(deps.host as never),
   },
   {
     id: "reconcile-reading-progress",
-    name: "更好的仓库：校准阅读进度（按标记实际位置重算）",
+    name: "工作台：校准阅读进度（按标记实际位置重算）",
     run: (deps) => reconcileReadingProgress(deps.host as never),
   },
   // `:472`：刷新变动数据（存储层还在自己算，不依赖未搬的 changeSource）
   {
     id: "refresh-changelog",
-    name: "更好的仓库：刷新变动数据",
+    name: "工作台：刷新变动数据",
     run: (deps) => {
       const host = deps.host as { store?: { refresh?: () => void } };
       host.store?.refresh?.();

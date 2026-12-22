@@ -426,7 +426,7 @@ export class ReadingCalendarView extends ItemView {
 		content.createDiv({ cls: "vc-rc-state-msg", text: "渲染时发生错误，已拦截以免整视图空白。错误信息：" + msg });
 		content.createDiv({
 			cls: "vc-rc-state-hint",
-			text: "可在命令面板执行「更好的仓库：打开错误与运行日志」查看完整堆栈。",
+			text: "可在命令面板执行「工作台：打开错误与运行日志」查看完整堆栈。",
 		});
 		root.appendChild(buildCard({ icon: "alert-triangle", title: "读书日历加载失败", content }));
 	}

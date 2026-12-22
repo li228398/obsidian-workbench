@@ -60,7 +60,7 @@ function platformLabel(): string {
 export const CHANGELOG_DIAGNOSTIC_COMMANDS: readonly ChangelogDiagnosticCommandSpec[] = [
   {
     id: "view-usage-frequency",
-    name: "更好的仓库：查看使用频次",
+    name: "工作台：查看使用频次",
     async run(host) {
       // UI 件一律命令体内动态 import（.tsx / 依赖 DOM 的件静态导入会在 node 测试期炸）
       const { UsageLogModal } = await import("./ports/01/ui/usage-log-modal.ts");
@@ -69,7 +69,7 @@ export const CHANGELOG_DIAGNOSTIC_COMMANDS: readonly ChangelogDiagnosticCommandS
   },
   {
     id: "copy-diagnostics-bundle",
-    name: "更好的仓库：复制诊断包（报障用）",
+    name: "工作台：复制诊断包（报障用）",
     async run(host) {
       try {
         const all = host.app.vault.getAllLoadedFiles();
@@ -108,7 +108,7 @@ export const CHANGELOG_DIAGNOSTIC_COMMANDS: readonly ChangelogDiagnosticCommandS
   },
   {
     id: "clean-anomalous-tags",
-    name: "更好的仓库：清理异常标签（过长 / 含标点 / 只出现一次）",
+    name: "工作台：清理异常标签（过长 / 含标点 / 只出现一次）",
     async run(host) {
       const { TagCleanModal } = await import("./ports/01/ui/tag-clean-modal.ts");
       new TagCleanModal(host.app as never, host as never, "tag").open();
@@ -116,7 +116,7 @@ export const CHANGELOG_DIAGNOSTIC_COMMANDS: readonly ChangelogDiagnosticCommandS
   },
   {
     id: "clean-anomalous-props",
-    name: "更好的仓库：清理异常属性（过长 / 含标点 / 疑似自动生成 / 只出现一次）",
+    name: "工作台：清理异常属性（过长 / 含标点 / 疑似自动生成 / 只出现一次）",
     async run(host) {
       const { TagCleanModal } = await import("./ports/01/ui/tag-clean-modal.ts");
       new TagCleanModal(host.app as never, host as never, "property").open();

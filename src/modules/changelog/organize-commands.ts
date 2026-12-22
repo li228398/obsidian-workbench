@@ -53,7 +53,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   // ── 编号：级联补齐 / 新建编号子项（`register.ts:715-788`） ──────────────────
   {
     id: "assign-numbering-cascade",
-    name: "更好的仓库：分配编号（级联补齐父目录）",
+    name: "工作台：分配编号（级联补齐父目录）",
     run: async (deps) => {
       const file = asApp(deps).workspace.getActiveFile();
       if (!file) return deps.notice("请先打开一个笔记。");
@@ -70,7 +70,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "new-numbered-note-here",
-    name: "更好的仓库：在此新建编号笔记",
+    name: "工作台：在此新建编号笔记",
     run: async (deps) => {
       const file = asApp(deps).workspace.getActiveFile();
       if (!file || !file.parent) return deps.notice("请先打开一个笔记以定位父文件夹。");
@@ -98,7 +98,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "new-numbered-folder-here",
-    name: "更好的仓库：在此新建编号文件夹",
+    name: "工作台：在此新建编号文件夹",
     run: async (deps) => {
       const file = asApp(deps).workspace.getActiveFile();
       if (!file || !file.parent) return deps.notice("请先打开一个笔记以定位父文件夹。");
@@ -128,7 +128,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   // ── 整理台 / 当前笔记编号 / 撤销整理（`register.ts:792-853`） ────────────────
   {
     id: "open-organize",
-    name: "更好的仓库：打开整理台（自动分类 / 顺位编号）",
+    name: "工作台：打开整理台（自动分类 / 顺位编号）",
     run: async (deps) => {
       const { AutoOrganizeModal } = await import("./ports/01/ui/auto-organize-modal.ts");
       new AutoOrganizeModal(asPlugin(deps)).open();
@@ -136,7 +136,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "organize-current-file",
-    name: "更好的仓库：为当前笔记分配编号",
+    name: "工作台：为当前笔记分配编号",
     run: async (deps) => {
       const app = asApp(deps);
       const plugin = asPlugin(deps);
@@ -167,7 +167,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "organize-undo",
-    name: "更好的仓库：撤销上次整理",
+    name: "工作台：撤销上次整理",
     run: async (deps) => {
       const plugin = asPlugin(deps);
       const rec = plugin.lastOrganizeRecord;
@@ -197,7 +197,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   // ── 大纲领域（`register.ts:983-1024`） ──────────────────────────────────────
   {
     id: "insert-outline-domain",
-    name: "更好的仓库：插入大纲领域（先搜已有，再决定新建）",
+    name: "工作台：插入大纲领域（先搜已有，再决定新建）",
     needsEditor: true,
     run: async (deps, editor) => {
       const file = asApp(deps).workspace.getActiveFile();
@@ -209,7 +209,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "undo-last-outline-domain-insert",
-    name: "更好的仓库：撤销上次插入大纲领域",
+    name: "工作台：撤销上次插入大纲领域",
     run: async (deps) => {
       const { undoLastDomainInsert } = await import("./ports/01/core/domain-insert-undo.ts");
       const r = await undoLastDomainInsert(asApp(deps), asPlugin(deps).settings.storageDir ?? "");
@@ -218,7 +218,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "open-domain-summary",
-    name: "更好的仓库：大纲领域汇总（按领域看条目）",
+    name: "工作台：大纲领域汇总（按领域看条目）",
     run: async (deps) => {
       const { DomainSummaryModal } = await import("./ports/01/ui/domain-summary-modal.ts");
       new DomainSummaryModal(asApp(deps), asPlugin(deps)).open();
@@ -226,7 +226,7 @@ export const CHANGELOG_ORGANIZE_COMMANDS: ChangelogOrganizeCommandSpec[] = [
   },
   {
     id: "domain-variants",
-    name: "更好的仓库：领域变体体检（只写词表别名，正文不动）",
+    name: "工作台：领域变体体检（只写词表别名，正文不动）",
     run: async (deps) => {
       const { DomainVariantsModal } = await import("./ports/01/ui/domain-variants-modal.ts");
       new DomainVariantsModal(asApp(deps), asPlugin(deps)).open();
