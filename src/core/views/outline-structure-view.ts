@@ -5,6 +5,7 @@
 // 纯逻辑在 outline-structure-ops.ts（可单测）；本文件只做 Obsidian 壳与 DOM。
 
 import { copyToClipboard } from "../ui/clipboard";
+import { headCollapseStore } from "../ui/head-card.ts";
 import { App, FuzzySuggestModal, ItemView, MarkdownView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { applyModalLanguage } from "../ui/modal-language.ts";
 import {
@@ -139,7 +140,28 @@ export class OutlineStructureView extends ItemView {
       this.render();
     });
 
-    this.metaEl = head.createDiv({ cls: "os-meta", text: "跟随当前笔记" });
+    // P1-5b（2026-12-22）：头部可收起 —— 收起后隐藏工具行与批量动作行，只留状态行，给大纲列表让高度。
+    const statusRow = head.createDiv({ cls: "os-status-row" });
+    this.metaEl = statusRow.createDiv({ cls: "os-meta", text: "跟随当前笔记" });
+    const headStore = headCollapseStore("outline-structure");
+    const headToggle = statusRow.createEl("button", {
+      cls: "os-head-toggle",
+      attr: { type: "button" },
+    });
+    const paintHeadCollapsed = (): void => {
+      const collapsed = headStore.get();
+      root.toggleClass("is-head-collapsed", collapsed);
+      const label = collapsed ? "展开头部卡片" : "收起头部卡片";
+      headToggle.setAttr("aria-expanded", collapsed ? "false" : "true");
+      headToggle.setAttr("aria-label", label);
+      headToggle.setAttr("title", label);
+      setIcon(headToggle, collapsed ? "chevron-down" : "chevron-up");
+    };
+    headToggle.addEventListener("click", () => {
+      headStore.set(!headStore.get());
+      paintHeadCollapsed();
+    });
+    paintHeadCollapsed();
     this.actionsEl = root.createDiv({ cls: "os-actions" });
     this.listEl = root.createDiv({ cls: "os-list" });
 

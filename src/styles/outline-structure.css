@@ -101,6 +101,51 @@
   color: var(--wb-c-ink-3, var(--text-faint));
 }
 
+/* P1-5b · 2026-12-22：状态行右侧折叠钮；收起后隐藏工具行与批量动作行，只留状态行。 */
+.os-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-sp-2, 8px);
+}
+
+.os-status-row .os-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.os-head-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-r-2, 6px);
+  background: transparent;
+  color: var(--wb-c-ink-3, var(--text-faint));
+  cursor: pointer;
+}
+
+.os-head-toggle:hover {
+  color: var(--wb-c-ink, var(--text-normal));
+  background: color-mix(in srgb, var(--wb-c-ink-3, currentColor) 12%, transparent);
+}
+
+.os-root.is-head-collapsed .os-tools,
+.os-root.is-head-collapsed .os-actions {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .os-head-toggle {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 .os-file {
   max-width: 100%;
   overflow-wrap: anywhere;
