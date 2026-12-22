@@ -357,7 +357,11 @@ export function MemoriaStats({ blocks: rawBlocks, isMobile = false, themes = [],
     list.sort((a, b) => b.count - a.count)
     const total = list.reduce((s, t) => s + t.count, 0) || 1
     list.forEach((t, i) => {
-      t.color = themes.find(th => th.name === t.theme)?.color || defaultColors[i % defaultColors.length]
+      // 2026-12-22（豆包工作）：旧主题配置里可能存着空色/纯黑（早期默认值），直接拿去填 SVG
+      // 会让饼图/树图整块变黑、看着像渲染失败；无效色一律回落到低饱和图表色板。
+      const configured = (themes.find(th => th.name === t.theme)?.color || '').trim()
+      const invalid = !configured || /^(#000(000)?|black|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\))$/i.test(configured)
+      t.color = invalid ? defaultColors[i % defaultColors.length] : configured
       t.percent = (t.count / total) * 100
     })
     return list
