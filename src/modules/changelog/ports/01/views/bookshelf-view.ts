@@ -786,16 +786,19 @@ export class BookshelfView extends ItemView {
 						Array.from(node.children.values())
 							.sort((a, b) => a.name.localeCompare(b.name))
 							.forEach((c) => kids.appendChild(renderTagNode(c, depth + 1)));
-						const caret = document.createElement("span");
+						const caret = document.createElement("button");
+						caret.type = "button";
 						caret.className = "vc-bs-tag-caret";
-						caret.textContent = big ? "▸" : "▾";
-						caret.style.cursor = "pointer";
-						caret.style.userSelect = "none";
+						caret.setAttribute("aria-label", big ? `展开 ${node.name} 子标签` : `折叠 ${node.name} 子标签`);
+						caret.setAttribute("aria-expanded", String(!big));
+						setIcon(caret, big ? "chevron-right" : "chevron-down");
 						caret.addEventListener("click", (e) => {
 							e.stopPropagation();
 							const hidden = kids.style.display === "none";
 							kids.style.display = hidden ? "" : "none";
-							caret.textContent = hidden ? "▾" : "▸";
+							caret.empty();
+							setIcon(caret, hidden ? "chevron-down" : "chevron-right");
+							caret.setAttribute("aria-expanded", String(hidden));
 						});
 						wrap.appendChild(caret);
 						wrap.appendChild(kids);
@@ -937,15 +940,21 @@ export class BookshelfView extends ItemView {
 		row2.empty();
 		row2.appendChild(advCard);
 
-		// 折叠 toggle
+		// 折叠 toggle：图标与文字分层，展开/收起只管图标，不再用 ▸/▾ 文本箭头
 		const advToggle = document.createElement("button");
+		advToggle.type = "button";
 		advToggle.className = "vc-bs-adv-toggle";
-		advToggle.textContent = "▸ 筛选与分组";
+		const advIco = advToggle.createSpan({ cls: "vc-bs-adv-ico" });
+		setIcon(advIco, "chevron-right");
+		advToggle.createSpan({ cls: "vc-bs-adv-label", text: "筛选与分组" });
+		advToggle.setAttribute("aria-expanded", "false");
+		advToggle.title = "展开标签、字数、分组、在读展示与重置";
 		advToggle.addEventListener("click", () => {
 			const collapsed = row2.classList.toggle("is-collapsed");
-			advToggle.textContent = collapsed
-				? "▸ 筛选与分组"
-				: "▾ 筛选与分组";
+			advToggle.setAttribute("aria-expanded", String(!collapsed));
+			advToggle.classList.toggle("is-open", !collapsed);
+			advIco.empty();
+			setIcon(advIco, collapsed ? "chevron-right" : "chevron-down");
 		});
 
 		wrap.appendChild(advToggle);
@@ -970,6 +979,7 @@ export class BookshelfView extends ItemView {
 			title: "书架",
 			summary: {
 				text: sumParts.join(" · "),
+				short: `未读${layer.unread.length} · 在读${layer.reading.length} · 已读${layer.read.length}`,
 				title: "未读 / 在读 / 已读 = 当前范围内的篇数；「绝版」来自变动索引里的已删除笔记",
 			},
 			buttons: [

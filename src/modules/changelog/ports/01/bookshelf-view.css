@@ -2537,3 +2537,167 @@
 		min-height: 36px;
 	}
 }
+
+/* ==================== 书架 X-02 打磨（2026-12-22 · 豆包工作） ==================== */
+/* 1) 高级筛选默认真正收起（原 .is-collapsed 没有对应显示规则，折叠按钮形同虚设） */
+.vc-bs-toolbar-advanced.is-collapsed {
+	display: none;
+}
+
+.vc-bs-adv-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wb-sp-1, 4px);
+	min-height: 30px;
+	padding: 3px 10px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-12, 12px);
+	cursor: pointer;
+}
+
+.vc-bs-adv-toggle:hover {
+	color: var(--wb-c-ink);
+	background: var(--wb-c-surface);
+}
+
+.vc-bs-adv-toggle.is-open {
+	color: color-mix(in srgb, var(--p01-vc-moss) 88%, var(--wb-c-ink));
+	border-color: color-mix(in srgb, var(--p01-vc-moss) 40%, transparent);
+	background: color-mix(in srgb, var(--p01-vc-moss) 10%, transparent);
+}
+
+.vc-bs-adv-ico {
+	display: inline-flex;
+	align-items: center;
+}
+
+.vc-bs-adv-ico svg {
+	width: 13px;
+	height: 13px;
+}
+
+/* 2) 筛选面板由长条五连卡改为两列栅格，标签块跨整行；390 宽也能少占一半高度 */
+.vc-bs-adv-card {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--wb-sp-2, 8px);
+	align-items: start;
+	padding: 2px 0 0;
+}
+
+.vc-bs-adv-card > .vc-bs-filter-block:first-child {
+	grid-column: 1 / -1;
+}
+
+.vc-bs-filter-block {
+	min-width: 0;
+	margin: 0;
+	padding: 8px 10px;
+}
+
+.vc-bs-filter-head {
+	margin-bottom: 6px;
+	font-size: var(--wb-fs-11, 11px);
+	font-weight: 700;
+	color: var(--wb-c-ink-2);
+}
+
+/* 3) 标签树：统一单列行式布局，子标签恒内联在同一行，不再左右瀑布错位 */
+.vc-bs-tagtree {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+}
+
+.vc-bs-tagnode {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	min-width: 0;
+}
+
+.vc-bs-tag-kids {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	min-width: 0;
+}
+
+.vc-bs-tag-chip,
+.vc-bs-tag-chip.is-child {
+	padding: 2px 9px;
+	border: 1px solid color-mix(in srgb, var(--p01-vc-sediment) 26%, var(--wb-c-line));
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--p01-vc-sediment) 10%, transparent);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11, 11px);
+	font-weight: 500;
+	line-height: 1.5;
+	white-space: nowrap;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vc-bs-tag-chip {
+	font-weight: 700;
+	color: var(--wb-c-ink);
+}
+
+.vc-bs-tag-chip.is-child {
+	border-style: solid;
+}
+
+.vc-bs-tag-caret {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wb-c-ink-3);
+	cursor: pointer;
+}
+
+.vc-bs-tag-caret:hover {
+	background: var(--wb-c-surface);
+	color: var(--wb-c-ink);
+}
+
+.vc-bs-tag-caret svg {
+	width: 13px;
+	height: 13px;
+}
+
+/* 4) 底部安全区：避免 Obsidian 移动端底栏压住最后一组筛选卡/列表卡片 */
+.vc-bookshelf-root {
+	padding-bottom: calc(var(--wb-sp-4, 16px) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 520px) {
+	.vc-bs-adv-card {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.vc-bs-adv-card > .vc-bs-filter-block:first-child {
+		grid-column: auto;
+	}
+
+	.vc-bs-toolbar-row {
+		gap: var(--wb-sp-1, 4px) var(--wb-sp-2, 8px);
+	}
+
+	.vc-bookshelf-root .vc-bs-toolbar-row .vc-bs-search {
+		flex: 1 1 100%;
+		max-width: none;
+	}
+}
