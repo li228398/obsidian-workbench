@@ -21,10 +21,10 @@ import { UiIcon } from './Icons'
 //   ③ 星标/徽标：`Row` 此前根本没接收 badge / onPin 两个 prop，
 //      于是「已开/已关」徽标与「★ 固定到常用」按钮**从来没渲染出来过**（也就没法固定常用项）。
 //   另新增「首页」分页：常用入口 + 数据卡片 + 最近错误日志，并让介绍文字折行。
-import { App, Modal, Notice, setIcon } from 'obsidian'
+import { App, Modal, Notice } from 'obsidian'
 import * as ReactDOM from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo } from 'react'
 import { VIEW_CATALOG } from '../views/index.tsx'
 import { COMMAND_CATALOG } from '../registerCommands'
 import { TAB_VIEWS } from '../views/viewSwitcher'
@@ -86,18 +86,9 @@ export function openFunctionHub(plugin: any): void {
   modal.open()
 }
 
-/** 图标：纯 ASCII 视为 Lucide 图标名（渲染 SVG）；其余（emoji / 中文）直接当文本。 */
+/** 图标：统一走 UiIcon（emoji → 线性 SVG；未映射的中文/符号原样退回文本）。 */
 function Icon({ name }: { name: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.textContent = ''
-    const n = String(name || '')
-    if (/^[\x20-\x7E]+$/.test(n)) setIcon(el, n)
-    else el.textContent = n
-  }, [name])
-  return <span ref={ref} className="hb-fh-icon" />
+  return <span className="hb-fh-icon"><UiIcon emoji={name} size={15} /></span>
 }
 
 /** 日志级别 → 图标（首页「错误与运行日志」区）。 */
@@ -328,11 +319,11 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
       {/* 常用 · 快捷入口 */}
       <div style={sectionTitle}>
         常用 · 快捷入口
-        <span style={{ fontWeight: 400, opacity: 0.6, marginLeft: 6 }}>点行尾 ★ 固定 / 取消</span>
+        <span style={{ fontWeight: 400, opacity: 0.6, marginLeft: 6 }}>点行尾的固定按钮来固定 / 取消</span>
       </div>
       {pinnedItems.length === 0 ? (
         <div style={{ fontSize: 12, opacity: 0.55, padding: '2px 2px 4px' }}>
-          还没有固定项。在「全部 / 视图 / 命令」页里点任意一行右侧的 ★ 即可固定到首页。
+          还没有固定项。在「全部 / 视图 / 命令」页里点任意一行右侧的固定按钮即可固定到首页。
         </div>
       ) : (
         <div className="hb-fh-card">
@@ -370,7 +361,7 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
         >查看全部</button>
       </div>
       {recentLogs.length === 0 ? (
-        <div style={{ fontSize: 12, opacity: 0.5, padding: '2px 2px 4px' }}>✅ 暂无日志，一切正常</div>
+        <div style={{ fontSize: 12, opacity: 0.6, padding: '2px 2px 4px', display: 'flex', alignItems: 'center', gap: 6 }}><UiIcon emoji="✅" size={14} /> 暂无日志，一切正常</div>
       ) : (
         recentLogs.map((e: any) => (
           <div
@@ -380,7 +371,7 @@ function FunctionHub({ plugin, onClose }: { plugin: any; onClose: () => void }) 
               padding: '5px 8px', borderRadius: 6, background: 'var(--wb-c-surface)',
             }}
           >
-            <span style={{ flexShrink: 0, fontSize: 11, lineHeight: 1.5 }}>{LOG_ICON[e.level] ?? 'ℹ️'}</span>
+            <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center' }}><Icon name={LOG_ICON[e.level] ?? 'ℹ️'} /></span>
             {/* 折行而不是截断：错误信息被省略号吃掉就等于没记 */}
             <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
               {e.category ? `[${e.category}] ` : ''}{e.message}

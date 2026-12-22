@@ -628,6 +628,13 @@ export const EMOJI_TO_ICON: Record<string, string> = {
   '⭐️': 'star',
   '🕑': 'clock', '🔢': 'calculator',
   '👍': 'thumbs-up', '👎': 'thumbs-down',
+  // 2026-12-22 · P1-6 第二批：记忆生态/体检报告里出现但此前未映射的写法
+  '🏔': 'mountain', '📉': 'arrow-down', '✓': 'check',
+  '😓': 'meh', '😵': 'frown', '🏚': 'home', '🖼': 'image', '🖼️': 'image',
+  '🛡': 'shield', '🐌': 'timer', '🕘': 'clock', '📢': 'megaphone', '🚑': 'pill',
+  '🎊': 'sparkles', '🏞': 'mountain', '👋': 'smile', '😴': 'meh',
+  '🏙': 'buildings', '🎈': 'sparkles', '☁': 'cloud-rain', '🍱': 'package', '🌃': 'moon',
+  '👻': 'sparkles', '☐': 'square', 'ℹ️': 'help-circle', 'ℹ': 'help-circle',
 };
 
 /** Lucide path data（viewBox 0 0 24 24）。key = 图标名。 */

@@ -733,7 +733,9 @@ export class BookshelfView extends ItemView {
 		if (this.tagFilter) {
 			const clear = document.createElement("button");
 			clear.className = "vc-bs-tag-clear";
-			clear.textContent = `#${this.tagFilter} ✕`;
+			clear.append(`#${this.tagFilter} `);
+			setIcon(clear.createSpan({ cls: "vc-bs-btn-ico" }), "x");
+			clear.setAttribute("aria-label", `清除标签筛选 #${this.tagFilter}`);
 			clear.addEventListener("click", () => {
 				this.tagFilter = null;
 				this.refresh();
@@ -1080,8 +1082,9 @@ export class BookshelfView extends ItemView {
 		// 已完成日均（已读速度参考）：done ÷ 已用天数
 		const eff = document.createElement("div");
 		eff.className = "vc-bs-plan-pct";
+		setIcon(eff.createSpan({ cls: "vc-bs-btn-ico" }), "zap");
 		eff.append(
-			"⚡ 已完成日均 ",
+			" 已完成日均 ",
 			createEl("b", { text: stats.donePerDay.toFixed(2) }),
 			` 本（已用 ${stats.doneDays} 天）`,
 		);
@@ -1459,14 +1462,20 @@ export class BookshelfView extends ItemView {
 			);
 			if (days >= 0) parts.push(`借读 ${days} 天`);
 		}
-		if (item.rating > 0) parts.push(`⭐ ${item.rating}`);
-
 		const foot = document.createElement("div");
 		foot.className = "vc-bs-scard-foot";
 
 		const meta = document.createElement("div");
 		meta.className = "vc-bs-scard-meta";
 		meta.textContent = parts.join(" · ");
+		if (item.rating > 0) {
+			meta.append(" · ");
+			const rate = document.createElement("span");
+			rate.className = "vc-bs-rating";
+			setIcon(rate.createSpan({ cls: "vc-bs-btn-ico" }), "star");
+			rate.append(` ${item.rating}`);
+			meta.append(rate);
+		}
 		meta.title =
 			"所属知识域：" + (seg.length > 1 ? seg[0] : "仓库根目录") +
 			"\n完整路径：" + path +
@@ -2608,7 +2617,8 @@ export class BookshelfView extends ItemView {
 		txt.createSpan({ cls: "wb-num-unit", text: "篇" });
 		const clear = document.createElement("button");
 		clear.className = "vc-bs-filterbar-clear";
-		clear.textContent = "✕ 清除筛选";
+		setIcon(clear.createSpan({ cls: "vc-bs-btn-ico" }), "x");
+		clear.append(" 清除筛选");
 		clear.addEventListener("click", () => this.clearAllFilters());
 		bar.append(txt, clear);
 		return bar;
@@ -2834,7 +2844,9 @@ export class BookshelfView extends ItemView {
 		if (item.status !== "未读") {
 			const badge = document.createElement("span");
 			badge.className = `vc-read-badge is-${readingClass(item.status)}`;
-			badge.textContent = `${item.status === "在读" ? "●" : "✓"} ${item.status}`;
+			badge.classList.add("vc-read-badge-ico");
+			setIcon(badge.createSpan({ cls: "vc-bs-btn-ico" }), item.status === "在读" ? "book-open" : "check");
+			badge.append(` ${item.status}`);
 			top.appendChild(badge);
 		}
 
@@ -2980,7 +2992,7 @@ export class BookshelfView extends ItemView {
 						new Date(d.plan + "T00:00:00").getTime()) /
 						86400000,
 				);
-				return `⚠ 逾期 ${diff} 天（计划 ${m(d.plan)}）`;
+				return `已逾期 ${diff} 天（计划 ${m(d.plan)}）`;
 			}
 			if (d.plan) return `计划 ${m(d.plan)}`;
 			return "";

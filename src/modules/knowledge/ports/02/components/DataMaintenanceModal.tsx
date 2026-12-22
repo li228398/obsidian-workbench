@@ -15,6 +15,11 @@ import { DuplicateCheckSection } from './DuplicateCheckSection'
 import { swallow } from '../utils/swallow'
 import { withFileWriteLock } from '../core/fileLock'
 
+/** P1-6：图标位统一走 UiIcon（emoji → 线性 SVG），不再把 emoji 当文本写进标题/按钮 */
+function MaintIcon({ e, s = 14 }: { e: string; s?: number }) {
+  return <UiIcon emoji={e} size={s} style={{ marginRight: 6, verticalAlign: '-2px', display: 'inline-block' }} />
+}
+
 interface Props {
   app: App
   cacheManager: CacheManager
@@ -266,14 +271,14 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
         {/* ============ 当前笔记聚焦 ============ */}
         {currentFile && (
           <div style={{ ...card, borderColor: 'var(--interactive-accent)' }}>
-            <div style={sectionTitle}>📄 当前笔记</div>
+            <div style={sectionTitle}><MaintIcon e="📄" s={15} />当前笔记</div>
             <div style={label}>
               正在编辑《{currentFile.name}》。可一键修复本篇（补全 <code>{'^hl-'}</code> 锚点 / 修复脏数据 / 整理结构），
               或从下方「内容重复检测」定位本篇的重复块。
             </div>
             <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
               <button onClick={() => onFixCurrentFile?.()} style={{ ...btn('primary'), flex: 1 }}>
-                🔧 检查并修复当前文档
+                <MaintIcon e="🔧" />检查并修复当前文档
               </button>
               {currentStats && (
                 <div style={{ ...label, flexShrink: 0, textAlign: 'right' }}>
@@ -289,7 +294,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
 
         {/* ============ 缓存校对与修复 ============ */}
         <div style={card}>
-          <div style={sectionTitle}>🔍 缓存一致性校对</div>
+          <div style={sectionTitle}><MaintIcon e="🔍" s={15} />缓存一致性校对</div>
           <div style={label}>
             对比缓存数据与实际高亮块，找出孤儿块、缺失块、内容不一致、缺失文件、孤儿元数据等问题并修复。
           </div>
@@ -297,7 +302,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
           {cacheStatus === 'idle' && (
             <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
               <button onClick={runValidate} style={{ ...btn('primary'), flex: 1 }}>开始校对</button>
-              <button onClick={runReset} style={btn('ghost')}>🔄 重置缓存</button>
+              <button onClick={runReset} style={btn('ghost')}><MaintIcon e="🔄" />重置缓存</button>
             </div>
           )}
 
@@ -324,18 +329,18 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
                 background: report.totalIssues === 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
                 color: report.totalIssues === 0 ? '#10b981' : '#ef4444', fontWeight: 600, fontSize: 13,
               }}>
-                {report.totalIssues === 0 ? '缓存状态良好' : `⚠️ 发现 ${report.totalIssues} 个问题`}
+                {report.totalIssues === 0 ? '缓存状态良好' : <><MaintIcon e="⚠️" s={13} />发现 {report.totalIssues} 个问题</>}
                 <span style={{ ...label, marginLeft: 8 }}>耗时 {report.scanDuration}ms</span>
               </div>
               {report.totalIssues > 0 && (
                 <div style={{ ...label, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {report.orphanBlocks.length > 0 && <span>🗑️ 孤儿块 {report.orphanBlocks.length}</span>}
-                  {report.missingBlocks.length > 0 && <span>🔍 缺失块 {report.missingBlocks.length}</span>}
-                  {report.mismatchBlocks.length > 0 && <span>⚠️ 不一致 {report.mismatchBlocks.length}</span>}
-                  {report.missingFiles.length > 0 && <span>📄 缺失文件 {report.missingFiles.length}</span>}
-                  {report.orphanMeta.length > 0 && <span>📊 孤儿元数据 {report.orphanMeta.length}</span>}
-                  {report.duplicateBlocks.length > 0 && <span>⚠️ 重复ID {report.duplicateBlocks.length}</span>}
-                  {report.metaIssues.length > 0 && <span>📊 元数据异常 {report.metaIssues.length}</span>}
+                  <span><MaintIcon e="🗑️" s={13} />孤儿块 {report.orphanBlocks.length}</span>
+                  {report.missingBlocks.length > 0 && <span><MaintIcon e="🔍" s={13} />缺失块 {report.missingBlocks.length}</span>}
+                  {report.mismatchBlocks.length > 0 && <span><MaintIcon e="⚠️" s={13} />不一致 {report.mismatchBlocks.length}</span>}
+                  {report.missingFiles.length > 0 && <span><MaintIcon e="📄" s={13} />缺失文件 {report.missingFiles.length}</span>}
+                  {report.orphanMeta.length > 0 && <span><MaintIcon e="📊" s={13} />孤儿元数据 {report.orphanMeta.length}</span>}
+                  {report.duplicateBlocks.length > 0 && <span><MaintIcon e="⚠️" s={13} />重复ID {report.duplicateBlocks.length}</span>}
+                  {report.metaIssues.length > 0 && <span><MaintIcon e="📊" s={13} />元数据异常 {report.metaIssues.length}</span>}
                 </div>
               )}
               {problemItems.length > 0 && (
@@ -359,7 +364,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
               )}
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={() => setCacheStatus('idle')} style={{ ...btn('ghost'), flex: 1 }}>返回</button>
-                {report.totalIssues > 0 && <button onClick={runFix} style={{ ...btn('danger'), flex: 1 }}>🔧 修复问题</button>}
+                {report.totalIssues > 0 && <button onClick={runFix} style={{ ...btn('danger'), flex: 1 }}><MaintIcon e="🔧" />修复问题</button>}
               </div>
             </div>
           )}
@@ -367,7 +372,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
           {cacheStatus === 'fixed' && cacheFix && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ fontSize: 13, color: 'var(--text-normal)' }}>
-                {cacheFix.errors.length === 0 ? '✅ ' : '⚠️ '}处理完成，成功 {cacheFix.fixed} 项
+                <MaintIcon e={cacheFix.errors.length === 0 ? '✅' : '⚠️'} s={13} />处理完成，成功 {cacheFix.fixed} 项
                 {cacheFix.errors.length > 0 ? `，失败 ${cacheFix.errors.length} 项` : ''}
               </div>
               <button onClick={() => setCacheStatus('idle')} style={btn('primary')}>完成</button>
@@ -377,7 +382,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
 
         {/* ============ 缺陷高亮块检测 ============ */}
         <div style={card}>
-          <div style={sectionTitle}>⚠️ 缺陷高亮块检测</div>
+          <div style={sectionTitle}><MaintIcon e="⚠️" s={15} />缺陷高亮块检测</div>
           <div style={label}>
             检测文档中写了 <code>{'> [!highlight]'}</code> 但缺少 <code>^hl-</code> 锚点的 callout。
             这类块对所有视图与缓存完全隐形，可一键补锚点使其正常显示。
@@ -400,14 +405,14 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
                 background: defects.length === 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
                 color: defects.length === 0 ? '#10b981' : '#ef4444', fontWeight: 600, fontSize: 13,
               }}>
-                {defects.length === 0 ? '未发现缺陷高亮块' : `⚠️ 发现 ${defects.length} 个缺陷高亮块`}
+                {defects.length === 0 ? '未发现缺陷高亮块' : <><MaintIcon e="⚠️" s={13} />发现 {defects.length} 个缺陷高亮块</>}
               </div>
               {defects.length > 0 && (
                 <div style={{ maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {defects.slice(0, 50).map((d, i) => (
                     <div key={`${d.filePath}-${d.startLine}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--wb-c-paper)' }}>
                       <div style={{ fontSize: 12, color: 'var(--text-normal)', fontWeight: 600 }}>
-                        📄 {d.fileName} · 第 {d.startLine + 1} 行
+                        <MaintIcon e="📄" s={12} />{d.fileName} · 第 {d.startLine + 1} 行
                       </div>
                       <div style={{ ...label, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.preview}</div>
                     </div>
@@ -429,7 +434,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
           {defectStatus === 'fixed' && defectFix && (
             <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ fontSize: 13, color: 'var(--text-normal)' }}>
-                {defectFix.errors.length === 0 ? '✅ ' : '⚠️ '}已补锚点 {defectFix.fixed} 个
+                <MaintIcon e={defectFix.errors.length === 0 ? '✅' : '⚠️'} s={13} />已补锚点 {defectFix.fixed} 个
                 {defectFix.errors.length > 0 ? `，失败 ${defectFix.errors.length} 个` : ''}
               </div>
               {defectFix.errors.length > 0 && (
@@ -444,7 +449,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
 
         {/* ============ 破损内容块检测 ============ */}
         <div style={card}>
-          <div style={sectionTitle}>🩹 破损内容块检测</div>
+          <div style={sectionTitle}><MaintIcon e="🩹" s={15} />破损内容块检测</div>
           <div style={label}>
             检测有 <code>^hl-</code> 锚点、被正常解析为块，但<strong>正文为空或极短</strong>的高亮块
             （编辑截断 / 嵌套错乱 / 外部工具破坏所致）。这类块会出现在各视图却无内容。
@@ -467,7 +472,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
                 background: broken.length === 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
                 color: broken.length === 0 ? '#10b981' : '#ef4444', fontWeight: 600, fontSize: 13,
               }}>
-                {broken.length === 0 ? '未发现破损内容块' : `⚠️ 发现 ${broken.length} 个破损内容块`}
+                {broken.length === 0 ? '未发现破损内容块' : <><MaintIcon e="⚠️" s={13} />发现 {broken.length} 个破损内容块</>}
               </div>
               {broken.length > 0 && (
                 <div style={{ maxHeight: 180, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -475,7 +480,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
                     <div key={`${b.filePath}-${b.startLine}-${i}`} style={{ padding: 8, borderRadius: 6, background: 'var(--wb-c-paper)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <div style={{ fontSize: 12, color: 'var(--text-normal)', fontWeight: 600 }}>
-                          📄 {b.fileName} · 第 {b.startLine + 1} 行
+                          <MaintIcon e="📄" s={12} />{b.fileName} · 第 {b.startLine + 1} 行
                           <span style={{ marginLeft: 6, fontSize: 11, color: b.reason === 'empty' ? '#ef4444' : '#f59e0b' }}>
                             {b.reason === 'empty' ? '空块' : '过短'}
                           </span>
@@ -508,7 +513,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
 
         {/* ============ 最近删除 ============ */}
         <div style={card}>
-          <div style={sectionTitle}>🗑️ 最近删除的高亮块</div>
+          <div style={sectionTitle}><MaintIcon e="🗑️" s={15} />最近删除的高亮块</div>
           <div style={label}>
             缓存保留的最近删除记录（最多 50 条，30 天前自动清理）。可查看、复制到剪贴板，或恢复到原文档末尾。
           </div>
@@ -545,15 +550,15 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
 
         {/* ============ 其他维护操作（阶段 1 聚合入口） ============ */}
         <div style={card}>
-          <div style={sectionTitle}>🔧 其他维护操作</div>
+          <div style={sectionTitle}><MaintIcon e="🔧" s={15} />其他维护操作</div>
           <div style={label}>以下操作也可在命令面板直接运行；此处提供面板内快捷入口（自检 / 诊断 / 脏数据 / 幽灵块 / 清理动态元数据 / 定位诊断）。</div>
           <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button onClick={() => onRunMaintenance?.('selfcheck')} style={{ ...btn('ghost'), width: '100%' }}>🩺 全面自检</button>
-            <button onClick={() => onRunMaintenance?.('diagnostics')} style={{ ...btn('ghost'), width: '100%' }}>🔍 诊断日志</button>
-            <button onClick={() => onRunMaintenance?.('cleanDirty')} style={{ ...btn('ghost'), width: '100%' }}>🧹 修复脏数据</button>
-            <button onClick={() => onRunMaintenance?.('pruneGhosts')} style={{ ...btn('ghost'), width: '100%' }}>👻 清理幽灵块</button>
-            <button onClick={() => onRunMaintenance?.('cleanMeta')} style={{ ...btn('ghost'), width: '100%' }}>🧹 清理旧动态元数据</button>
-            <button onClick={() => onRunMaintenance?.('posDiag')} style={{ ...btn('ghost'), width: '100%' }}>📊 定位诊断统计</button>
+            <button onClick={() => onRunMaintenance?.('selfcheck')} style={{ ...btn('ghost'), width: '100%' }}><MaintIcon e="🩺" />全面自检</button>
+            <button onClick={() => onRunMaintenance?.('diagnostics')} style={{ ...btn('ghost'), width: '100%' }}><MaintIcon e="🔍" />诊断日志</button>
+            <button onClick={() => onRunMaintenance?.('cleanDirty')} style={{ ...btn('ghost'), width: '100%' }}><MaintIcon e="🧹" />修复脏数据</button>
+            <button onClick={() => onRunMaintenance?.('pruneGhosts')} style={{ ...btn('ghost'), width: '100%' }}><MaintIcon e="👻" />清理幽灵块</button>
+            <button onClick={() => onRunMaintenance?.('cleanMeta')} style={{ ...btn('ghost'), width: '100%' }}><MaintIcon e="🧹" />清理旧动态元数据</button>
+            <button onClick={() => onRunMaintenance?.('posDiag')} style={{ ...btn('ghost'), width: '100%' }}><MaintIcon e="📊" />定位诊断统计</button>
           </div>
         </div>
       </div>

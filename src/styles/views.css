@@ -4833,3 +4833,29 @@ body.theme-dark {
   [data-wb-view="workbench-changelog-continuous-scroll"] .wb-cs__skeleton-line,
   [data-wb-view="workbench-changelog-search-console"] .wb-sc__loading-line { animation: none; }
 }
+
+/* P1-6（2026-12-22）：书架视图图标位去 emoji 后，统一 svg 尺寸与基线（不改 ported CSS 本体） */
+.vc-bs-btn-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -2px;
+}
+
+.vc-bs-btn-ico svg {
+  width: 13px;
+  height: 13px;
+}
+
+.vc-bs-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.vc-read-badge-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}

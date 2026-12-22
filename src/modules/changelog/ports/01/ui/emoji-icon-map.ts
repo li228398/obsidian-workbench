@@ -24,6 +24,26 @@ export const EMOJI_TO_LUCIDE: Record<string, string> = {
   '🏷️': 'tag', '🏷': 'tag', '📅': 'calendar-days', '🗓': 'calendar-days',
   '🎨': 'palette', '🛡️': 'shield', '📤': 'upload', '📥': 'inbox',
   '🔒': 'lock', '🔓': 'unlock', '🧠': 'brain', '🩺': 'stethoscope',
+  // 2026-12-22 · P1-6 第二批：补齐记忆生态/体检报告/入口菜单里出现的图标位写法
+  '💧': 'droplet', '🌿': 'leaf', '❄️': 'snowflake', '❄': 'snowflake', '☀': 'sun', '☀️': 'sun',
+  '🌧': 'cloud-rain', '🌧️': 'cloud-rain', '🌳': 'tree-pine', '🌸': 'flower', '✍️': 'pen-line', '✍': 'pen-line',
+  '⚡': 'zap', '😊': 'smile', '🌟': 'sparkles', '🫧': 'droplets', '🌲': 'tree-pine',
+  '⛅': 'cloud-sun', '👶': 'baby', '📉': 'trending-down', '🏘': 'building-2', '🏘️': 'building-2',
+  '🚪': 'door-open', '✓': 'check', '☑': 'check-square', '🪴': 'sprout', '💪': 'heart',
+  '☰': 'menu', '😓': 'frown', '😵': 'frown', '🍏': 'apple', '🏚': 'house', '🏚️': 'house',
+  '👴': 'user', '✏': 'pencil', '📜': 'file-text', '🖼': 'image', '🖼️': 'image',
+  '🛡': 'shield', '🗿': 'landmark', '👑': 'crown', '🐌': 'timer',
+  '🥀': 'flower', '👀': 'eye', '🧺': 'shopping-basket', '🤝': 'handshake', '🍼': 'baby',
+  '💌': 'mail', '🌙': 'moon', '🗺': 'map', '🗺️': 'map', '🏠': 'house', '📏': 'ruler',
+  '🌅': 'sunrise', '🪟': 'panel-top', '🌾': 'wheat', '🕘': 'clock', '🌋': 'mountain',
+  '📢': 'megaphone', '⚖': 'scale', '🚑': 'pill', '🎊': 'party-popper',
+  '🥇': 'medal', '🥈': 'medal', '🥉': 'medal', '🌰': 'circle', '🍃': 'leaf', '🍁': 'leaf',
+  '🏞': 'mountain', '🏞️': 'mountain', '🚨': 'alert-triangle', '👥': 'users', '💛': 'heart',
+  '👤': 'user', '📰': 'newspaper', '🏛': 'landmark', '🏛️': 'landmark', '👋': 'smile',
+  '😴': 'moon', '📭': 'inbox', '🏙': 'building-2', '🎈': 'sparkles', '🌤': 'cloud-sun',
+  '✂': 'scissors', '🎂': 'cake', '☁': 'cloud', '🍱': 'utensils', '🌃': 'moon', '💤': 'moon',
+  '🩹': 'shield', '👻': 'ghost', '🗂': 'archive', '🛠': 'wrench', '🎲': 'dices', '🌌': 'orbit',
+  '📂': 'folder-open', '🗄': 'archive', '☐': 'square', '🧩': 'puzzle', '📎': 'paperclip',
 };
 
 /** emoji → Lucide 名；已是 Lucide 名（含 - / 字母）或非 emoji 原样返回 */
