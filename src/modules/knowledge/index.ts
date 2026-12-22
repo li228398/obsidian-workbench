@@ -41,7 +41,6 @@ import { ReferenceManagerViewWrapper } from "./ports/02/views/ReferenceManagerVi
 import { MemoryEcoViewWrapper } from "./ports/02/views/MemoryEcoView/index.tsx";
 import { GrowthTrajectoryViewWrapper } from "./ports/02/views/GrowthTrajectoryView/index.tsx";
 import { FieldManorViewWrapper } from "./ports/02/views/FieldManorView/index.tsx";
-import { MemoriaViewWrapper } from "./ports/02/views/MemoriaView/index.tsx";
 import { MineViewWrapper } from "./ports/02/views/MineView/index.tsx";
 import { WritingDeskViewWrapper } from "./ports/02/views/WritingDeskView/index.tsx";
 import { BrowseViewWrapper } from "./ports/02/views/BrowseView/index.tsx";
@@ -490,12 +489,12 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "大河田野",
       );
 
-      // M3-34：闪念灵感（memoria-view，02 第十三个 React 视图，闭包 33 文件/新搬 3）。
-      // 写面 vault.create/createBinary/createFolder 走 M3-33 门面写面第二档（已开）。
+      // 2026-12-22：原「闪念灵感」并入 flomo-view 单入口（写闪念 + 回顾合一）。
+      // 注册保留并重定向到合并视图，旧 workspace.json 仍能正常打开且能力不丢。
       ctx.views.register(
         "memoria-view",
-        (leaf) => new MemoriaViewWrapper(leaf as WorkspaceLeaf, host as never),
-        "闪念灵感",
+        (leaf) => new FlomoViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "闪念",
       );
 
       // M3-35：矿脉（mine-view，02 第十四个 React 视图，闭包 67 文件/新搬 19）。

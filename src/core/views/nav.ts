@@ -135,8 +135,7 @@ export const NAV: readonly NavModule[] = [
         views: [
           { id: "writing-desk-view", label: "写作与整理台", icon: "pen-tool", side: "main", desc: "主区：整理记录与长文写作并置；可一键打开左侧栏精简版。" },
           { id: "workbench-knowledge-reverse-creation", label: "反向创作", icon: "sparkles", side: "main", desc: "素材块块级收纳 + Diff 去重 + 产出模板，沉淀可复用块资产。" },
-          { id: "memoria-view", label: "闪念灵感", icon: "lightbulb", side: "main", desc: "写闪念年记的创作入口。" },
-          { id: "flomo-view", label: "Flomo 回顾", icon: "pen-line", side: "main", desc: "只读回顾与漫游。" },
+          { id: "flomo-view", label: "闪念", icon: "pen-line", side: "main", desc: "写闪念、看回顾与高亮块（原「闪念灵感」已并入本入口）。" },
           { id: "reference-manager-view", label: "引用管理", icon: "link", side: "main", desc: "引用关系与失效修复。" },
         ],
       },
@@ -216,6 +215,8 @@ export const REMOVED_NAV_VIEWS: readonly string[] = [
   "lighthouse-sidebar-view",
   // 2026-12-18：知识类「今日工作台」并入任务中枢（全局待办 + 今日该做什么）
   "highlight-blocks-view",
+  // 2026-12-22：原「闪念灵感」并入 flomo-view 单入口（写闪念 + 回顾合一，注册重定向到合并视图）
+  "memoria-view",
 ];
 
 /** 覆盖率自检：三份清单必须严丝合缝，一条对不上就报出来 */

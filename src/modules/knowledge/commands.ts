@@ -104,12 +104,7 @@ export const KNOWLEDGE_COMMANDS: KnowledgeCommandSpec[] = [
     hotkeys: [{ modifiers: ["Mod", "Shift"], key: "f" }],
     target: { kind: "view", view: "field-manor-view" },
   },
-  {
-    id: "highlight-blocks-open-memoria",
-    name: "打开 · 闪念灵感",
-    group: "打开",
-    target: { kind: "view", view: "memoria-view" },
-  },
+  // 2026-12-22：原「打开 · 闪念灵感」已并入「打开 · 闪念」（flomo-view 单入口），不再重复挂命令。
   {
     id: "highlight-blocks-open-recycle-bin",
     name: "打开 · 回收站",

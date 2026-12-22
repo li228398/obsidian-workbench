@@ -13,7 +13,7 @@ import {
 
 test("审查队列：初始即全部视图（导航顺序），销一个少一个", () => {
   const all = allNavHits();
-  assert.ok(all.length >= 38, `审查牌堆应覆盖导航全部视图，实得 ${all.length}`);
+  assert.ok(all.length >= 37, `审查牌堆应覆盖导航全部视图，实得 ${all.length}`);
 
   const q0 = reviewQueue(undefined);
   assert.equal(q0.length, all.length);

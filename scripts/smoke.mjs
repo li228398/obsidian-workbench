@@ -1190,7 +1190,6 @@ async function main() {
     "highlight-blocks-open",
     "highlight-blocks-open-writing-desk",
     "field-manor-open",
-    "highlight-blocks-open-memoria",
     "highlight-blocks-open-recycle-bin",
     "highlight-blocks-open-browse",
     "highlight-blocks-open-reference",
