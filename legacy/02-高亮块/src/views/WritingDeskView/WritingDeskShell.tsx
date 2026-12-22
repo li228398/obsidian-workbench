@@ -34,6 +34,25 @@ export function WritingDeskShell({
   const [mode, setMode] = useState<WritingDeskMode>(initialMode)
   const [surface, setSurface] = useState<'main' | 'rail'>('main')
   const [showThemeManagement, setShowThemeManagement] = useState(false)
+  // P1-5b（2026-12-22）：说明行可收起，给模式内容让出竖向空间；状态记 localStorage。
+  const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('wb:ui:head-collapsed:writing-desk') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleGuideCollapsed = useCallback(() => {
+    setGuideCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem('wb:ui:head-collapsed:writing-desk', next ? '1' : '0')
+      } catch {
+        /* 储值不可用不影响交互 */
+      }
+      return next
+    })
+  }, [])
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -145,6 +164,16 @@ export function WritingDeskShell({
           </button>
         </div>
         <div className="wb-wd-shell-actions">
+          <button
+            type="button"
+            className="wb-wd-iconbtn"
+            onClick={toggleGuideCollapsed}
+            title={guideCollapsed ? '展开头部卡片' : '收起头部卡片'}
+            aria-label={guideCollapsed ? '展开头部卡片' : '收起头部卡片'}
+            aria-expanded={!guideCollapsed}
+          >
+            <UiIcon name={guideCollapsed ? 'chevron-down' : 'chevron-up'} size={15} />
+          </button>
           {surface === 'main' ? (
             <button
               type="button"
@@ -177,14 +206,16 @@ export function WritingDeskShell({
           </button>
         </div>
       </div>
-      <div className="wb-wd-shell-guide" data-mode={mode}>
-        <UiIcon name={mode === 'organize' ? 'layers' : 'pen-line'} size={14} />
-        <span>
-          {mode === 'organize'
-            ? '整理记录：① 给 A/B/C/D 拍快照 → ② 去整理笔记 → ③ 点「立即刷新」看重组的变动；「大纲收集」把 C 区大纲归到 D 区。'
-            : '长文写作：每部作品是一个文件夹；选章节写正文、记下「下一步」，右侧看进度与引用。'}
-        </span>
-      </div>
+      {!guideCollapsed && (
+        <div className="wb-wd-shell-guide" data-mode={mode}>
+          <UiIcon name={mode === 'organize' ? 'layers' : 'pen-line'} size={14} />
+          <span>
+            {mode === 'organize'
+              ? '整理记录：① 给 A/B/C/D 拍快照 → ② 去整理笔记 → ③ 点「立即刷新」看重组的变动；「大纲收集」把 C 区大纲归到 D 区。'
+              : '长文写作：每部作品是一个文件夹；选章节写正文、记下「下一步」，右侧看进度与引用。'}
+          </span>
+        </div>
+      )}
       <div className="wb-wd-shell-body">
         {mode === 'organize' ? (
           <OrganizeMode
