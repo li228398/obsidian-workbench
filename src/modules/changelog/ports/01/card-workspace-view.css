@@ -1523,3 +1523,99 @@ body {
   .vc-cw-card, .vc-cw-nav-hit { transition: none; }
   .vc-cw-card:hover, .vc-cw-nav-hit:hover { transform: none; }
 }
+
+/* ===== 卡片工作台移动端打磨（2026-12-22 · 豆包工作） =====
+   原问题：安全网把 .vc-cw-toolbar 压成单行横滚，搜索框/排序/全库被挤成竖排字；
+   空摘要仍占 3 行、跨模块空行占位、卡片在窄屏里过高并出现元信息溢到下一张卡。 */
+.vc-cw-card-excerpt:empty {
+	display: none;
+	height: auto;
+}
+
+.vc-cw-card-cross.is-empty {
+	display: none;
+}
+
+.vc-cw-card-meta {
+	min-width: 0;
+	flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+	.vc-cw-toolbar {
+		flex-wrap: wrap;
+		overflow-x: visible;
+		white-space: normal;
+		padding: 8px 10px;
+		gap: 6px 8px;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	.vc-cw-toolbar > * {
+		flex-shrink: 0;
+	}
+
+	.vc-cw-scope {
+		display: none;
+	}
+
+	.vc-cw-search {
+		order: 2;
+		flex: 1 1 100%;
+		min-width: 0;
+		width: 100%;
+	}
+
+	.vc-cw-back {
+		order: 1;
+		white-space: nowrap;
+	}
+
+	.vc-cw-count {
+		order: 1;
+		white-space: nowrap;
+	}
+
+	.vc-cw-controls {
+		order: 3;
+		width: 100%;
+		margin-inline-start: 0;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		padding-bottom: 2px;
+	}
+
+	.vc-cw-controls > * {
+		flex: 0 0 auto;
+		white-space: nowrap;
+	}
+
+	.vc-cw-dd-label {
+		display: none;
+	}
+
+	.vc-cw-flow {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 8px;
+		gap: 8px;
+	}
+
+	.vc-cw-card {
+		min-height: 0;
+		padding: 12px;
+		gap: 6px;
+	}
+
+	.vc-cw-card-excerpt {
+		-webkit-line-clamp: 2;
+		height: auto;
+		max-height: calc(1.45em * 2);
+	}
+
+	.vc-cw-card-meta {
+		padding-top: 6px;
+		font-size: 11px;
+		row-gap: 2px;
+	}
+}

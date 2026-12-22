@@ -157,4 +157,61 @@
 	.field-manor-view-container .fm-stall:hover,
 	.field-manor-view-container .fm-mdash-cell:hover { transform: none; }
 	.field-manor-view-container .fm-chip:active { transform: none; }
+
+/* ===== 大河田野移动端打磨（2026-12-22 · 豆包工作） =====
+   河段条 + 总览/筛选/工坊/集市页签两条 sticky 互相顶压并盖住「初筛」头卡；
+   窄屏取消吸顶改为跟随滚动的单行横滚条，页签加高到触控高度，头卡不再被压。 */
+@media (max-width: 640px) {
+	.field-manor-view-container .fm-flowbar.fm-flowbar,
+	.field-manor-view-container .fm-topbar.fm-topbar {
+		position: static;
+		top: auto;
+		z-index: auto;
+		box-shadow: none;
+	}
+
+	.field-manor-view-container .fm-flowbar.fm-flowbar {
+		margin-bottom: 6px;
+		padding: 3px 8px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.field-manor-view-container .fm-flowbar.fm-flowbar::-webkit-scrollbar {
+		display: none;
+	}
+
+	.field-manor-view-container .fm-topbar.fm-topbar {
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: 4px 0 6px;
+		margin-bottom: 6px;
+	}
+
+	.field-manor-view-container .fm-topbar.fm-topbar::-webkit-scrollbar {
+		display: none;
+	}
+
+	.field-manor-view-container .fm-tabs {
+		overflow-x: auto;
+		flex-wrap: nowrap;
+		scrollbar-width: none;
+		padding: 4px 0;
+		margin-bottom: 6px;
+	}
+
+	.field-manor-view-container .fm-tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	.field-manor-view-container .fm-tab {
+		flex: 0 0 auto;
+		min-height: 36px;
+		padding: 6px 12px;
+	}
+
+	.field-manor-view-container .fm-head {
+		margin-top: 2px;
+	}
+}
 }
