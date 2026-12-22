@@ -175,7 +175,7 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
                 className={kind === 'rain' ? 'is-active' : ''}
                 onClick={() => onSwitchKind('rain')}
                 title="降水：全库随机补足，独立轮次"
-              >🌧️ 降水</button>
+              ><UiIcon emoji="🌧️" size={12} /> 降水</button>
             </div>
           )}
           <button className="hb-random-roam-close" onClick={onClose}>退出 (Esc)</button>
@@ -215,7 +215,7 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
           )}
           <div className="hb-random-roam-finished-actions">
             <button className="hb-random-roam-finished-btn primary" onClick={() => { finishedRef.current = false; setFinished(false); setIdx(0); onReshuffle() }}>
-              🔁 重新漫游
+              <UiIcon emoji="🔁" size={12} /> 重新漫游
             </button>
             <button className="hb-random-roam-finished-btn" onClick={onOpenSea}>
               <UiIcon emoji="🌊" size={12} /> 看大海
@@ -315,13 +315,13 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
               {/* 收藏 + 计划引用 + 编辑 + Flomo */}
               <div className="hb-random-roam-tool-row">
                 <button onClick={handleFavorite} className={`hb-roam-action hb-random-roam-tool is-main ${current.isFavorite ? 'active' : ''}`}>
-                  {current.isFavorite ? <span><UiIcon emoji="⭐" size={12} filled /> 已收藏</span> : <span>☆ 收藏</span>}
+                  {current.isFavorite ? <span><UiIcon emoji="⭐" size={12} filled /> 已收藏</span> : <span><UiIcon name="star" size={12} /> 收藏</span>}
                 </button>
                 <button onClick={handlePlanToCite} className={`hb-roam-action hb-random-roam-tool ${current.planToCite ? 'active' : ''}`}>
                   {current.planToCite ? '已计划' : '计划引用'}
                 </button>
                 <button onClick={startEdit} className="hb-roam-action hb-random-roam-tool">
-                  ✎ 编辑
+                  <UiIcon emoji="✎" size={12} /> 编辑
                 </button>
                 <button onClick={() => onOpenInFlomo(current.id)} className="hb-roam-action hb-random-roam-tool">
                   <UiIcon emoji="🌊" size={12} /> Flomo
@@ -334,7 +334,7 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
                   ← 上一个
                 </button>
                 <button onClick={advance} className="hb-roam-action hb-random-roam-nav-btn next is-quiet">
-                  {isLast ? '完成 ✦' : '划走 →'}
+                  {isLast ? '完成' : '划走 →'}
                 </button>
               </div>
             </div>

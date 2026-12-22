@@ -635,7 +635,9 @@ export const EMOJI_TO_ICON: Record<string, string> = {
   '🎊': 'sparkles', '🏞': 'mountain', '👋': 'smile', '😴': 'meh',
   '🏙': 'buildings', '🎈': 'sparkles', '☁': 'cloud-rain', '🍱': 'package', '🌃': 'moon',
   '👻': 'sparkles', '☐': 'square', 'ℹ️': 'help-circle', 'ℹ': 'help-circle',
-  '⏸': 'pause', '⏸️': 'pause', '↩️': 'undo-2',
+  '⏸': 'pause', '⏸️': 'pause', '↩️': 'undo-2', '⏭': 'play', '⏭️': 'play', '🪐': 'orbit', '⚗': 'flask', '⚗️': 'flask',
+  '☑️': 'check-square',
+  '🌬': 'wind', '🌬️': 'wind', '🌡': 'thermometer', '🌡️': 'thermometer', '📆': 'calendar-days',
 };
 
 /** Lucide path data（viewBox 0 0 24 24）。key = 图标名。 */
@@ -800,7 +802,7 @@ const LINE_PATHS: Record<string, string> = {
  * 这样老调用点 `icon="📝"` 不必改，渲染出来的却是双端一致的线性图标。
  */
 /** 语义色档：默认 currentColor（跟文字）；只有状态/强调位才传 tone 上色（70/20/10）。 */
-export type IconTone = 'accent' | 'success' | 'warning' | 'danger' | 'muted';
+export type IconTone = 'accent' | 'success' | 'warning' | 'danger' | 'muted' | 'flame' | 'ice' | 'flower' | 'gold';
 
 const ICON_TONE_COLOR: Record<IconTone, string> = {
   accent: 'var(--wb-c-accent, currentColor)',
@@ -808,6 +810,28 @@ const ICON_TONE_COLOR: Record<IconTone, string> = {
   warning: 'var(--wb-c-warn, currentColor)',
   danger: 'var(--wb-c-danger, currentColor)',
   muted: 'var(--wb-c-ink-3, currentColor)',
+  // 2026-12-22 P1-6：有语义的线性图标按含义上色（火 / 冰 / 花 / 金），只上小面积，守 70/20/10
+  flame: 'var(--wb-c-flame, var(--wb-c-warn, currentColor))',
+  ice: 'var(--wb-c-ice, currentColor)',
+  flower: 'var(--wb-c-flower, var(--wb-c-accent, currentColor))',
+  gold: 'var(--wb-c-amber, currentColor)',
+};
+
+/** 图标名 → 未显式传 tone/color 时的默认语义色（花/火/冰/成长/荣誉）；其余一律继承文字色 */
+const ICON_DEFAULT_TONE: Record<string, IconTone> = {
+  flame: 'flame',
+  flower: 'flower',
+  heart: 'flower',
+  snowflake: 'ice',
+  droplets: 'ice',
+  droplet: 'ice',
+  sprout: 'success',
+  leaf: 'success',
+  star: 'gold',
+  trophy: 'gold',
+  crown: 'gold',
+  medal: 'gold',
+  sun: 'gold',
 };
 
 export function UiIcon({ emoji, name, size = 20, color, className = '', style, filled = false, tone }: {
@@ -816,7 +840,8 @@ export function UiIcon({ emoji, name, size = 20, color, className = '', style, f
   const icon = name || (emoji ? EMOJI_TO_ICON[emoji] : undefined);
   const d = icon ? LINE_PATHS[icon] : undefined;
   // 2026-12-22 P1-6：线性图标默认继承文字色；有必要时用 tone（语义色令牌）或 color 上色
-  const paint = color ?? (tone ? ICON_TONE_COLOR[tone] : 'currentColor');
+  const resolvedTone = tone ?? (icon ? ICON_DEFAULT_TONE[icon] : undefined);
+  const paint = color ?? (resolvedTone ? ICON_TONE_COLOR[resolvedTone] : 'currentColor');
   if (!d) return emoji ? <span className={className} style={{ fontSize: size, color: paint, ...style }}>{emoji}</span> : null;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? paint : 'none'} stroke={paint}
