@@ -1,5 +1,5 @@
 /* 01 更好的仓库搬迁件样式（由 scripts/port-legacy.mjs 从 legacy/01-更好的仓库/src 的样式切出，不要手改） */
-/* 入口：views/reading-calendar-view.ts · 命中类名 311 个 · 本轮新增规则 32 条（族内共 477 条，其余已在别的搬迁件里） · 变量 67 + 18 个 */
+/* 入口：views/reading-calendar-view.ts · 2026-12-22 读书日历重做（豆包工作）：紧凑月历 + 可收起头部/月历 + 列表占满剩余高度；人工计时模块样式已下线 */
 /* 本文件自带变量（已加 --p01 命名空间，防与宿主/别的旧仓撞名）：--p01-vc-focus --p01-vc-radius-xs --p01-vc-space-8 --p01-vc-space-20 --p01-vc-space-12 --p01-vc-space-6 --p01-vc-radius-md --p01-vc-space-10 --p01-vc-space-4 --p01-vc-radius-pill --p01-vc-space-2 --p01-vc-shadow-hover --p01-vc-strata-line --p01-vc-head-font --p01-vc-moss --p01-vc-sediment --p01-vc-clay --p01-vc-moss-text --p01-vc-clay-text --p01-vc-amber --p01-ds-color-black --p01-vc-fs-md --p01-vc-space-sm --p01-vc-fs-2xs --p01-vc-pos --p01-vc-neg --p01-vc-space-xs --p01-vc-fs-xl --p01-vc-radius --p01-vc-shadow-2 --p01-vc-fs-xs --p01-vc-up --p01-vc-down --p01-vc-fs-lg --p01-vc-green-text --p01-vc-red-text --p01-vc-space-lg --p01-ds-color-white --p01-vc-green --p01-vc-red --p01-vc-shadow-1 --p01-vc-space-14 --p01-vc-space-16 --p01-vc-radius-lg --p01-vc-mark-add-rgb --p01-ds-font-meta --p01-ds-font-small --p01-ds-font-body --p01-ds-font-title --p01-ds-font-h1 --p01-ds-space-1 --p01-ds-space-2 --p01-ds-space-3 --p01-ds-space-4 --p01-ds-radius-sm --p01-ds-radius-md --p01-ds-radius-card --p01-ds-radius-pill --p01-ds-color-moss --p01-ds-color-green --p01-ds-color-amber --p01-ds-color-slate --p01-vc-xdup --p01-vc-serif --p01-vc-space-md --p01-vc-fs-entry --p01-vc-font-ui */
 :root {
   --p01-vc-focus: color-mix(in srgb, var(--p01-vc-amber) 65%, var(--interactive-accent));
@@ -70,252 +70,658 @@
   --p01-vc-fs-entry: var(--p01-vc-fs-lg, 13px);
   --p01-vc-font-ui: var(--wb-f-sans);
 }
-/* 胶囊/副标题禁止被压成竖排：容器可换行 + 文本 nowrap（用户 2026-09-30 反馈文字竖着写） */
-.vc-rc-tl-titlerow {
-	flex-wrap: wrap !important;
-	row-gap: var(--p01-vc-space-4) !important;
-}
-.vc-rc-datepill,
-.vc-rc-tl-sub,
-.vc-rc-scope,
-.vc-rc-scope-btn,
-.vc-rc-anchor,
-.vc-rc-tl-stat,
-.vc-rc-tl-statstoggle,
-.vc-rc-chip,
-.vc-rc-tl-tag,
-.vc-rc-tl-act,
-.vc-rc-tl-locate,
-.vc-rc-tl-time,
-.vc-rc-tl-prog-txt {
-	white-space: nowrap !important;
-	flex-shrink: 0 !important;
-}
-/* ==================== 阅读明细 · 显式计时器（2026-11-18） ==================== */
-/* 读书日历内的「阅读计时 · 当前文档」卡。全部走主题变量，字号只用 --vc-fs-* 令牌。 */
-.vc-rt-card[data-rt-state] { position: relative; }
-.vc-rt-collapsed { display: none; }
-.vc-rt-summary {
-	font-size: var(--p01-vc-fs-xs);
-	color: var(--text-muted);
-	padding: 2px 0 4px;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-.vc-rt-summary.is-inline {
-	flex: 1 1 auto;
-	min-width: 0;
-	margin: 0 var(--p01-vc-space-6) 0 var(--p01-vc-space-8);
-	padding: 0;
-	font-size: var(--p01-vc-fs-2xs);
-	/* B4b（261202 V-06）：摘要必须完整可读，窄栏允许换行而不是省略号。 */
-	white-space: normal;
-	overflow: visible;
-	text-overflow: clip;
-}
-.vc-rt-clockrow {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: var(--p01-vc-space-4) var(--p01-vc-space-6);
-	margin-bottom: var(--p01-vc-space-6);
-}
-/* B4b（261202 V-06）：窄栏里时钟不缩、状态徽标换到下一行，避免文字被截断。 */
-.vc-rt-clock { flex: 0 0 auto; white-space: nowrap; }
-.vc-rt-clock {
-	font-size: var(--p01-vc-fs-xl);
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-	letter-spacing: 1px;
-	color: var(--text-normal);
-	line-height: 1.2;
-}
-.vc-rt-state {
-	font-size: var(--p01-vc-fs-2xs);
-	padding: 2px 8px;
-	border-radius: var(--p01-vc-radius-pill);
-	border: 1px solid var(--wb-c-line);
-	color: var(--text-muted);
-	white-space: nowrap;
-}
-.vc-rt-btns { display: flex; gap: var(--p01-vc-space-6); margin-bottom: var(--p01-vc-space-6); }
-.vc-rt-btn {
-	flex: 1 1 0;
-	min-height: 44px;
-	min-width: 0;
-	padding: 6px 4px;
-	font-size: var(--p01-vc-fs-md);
-	font-weight: 600;
-	border-radius: var(--p01-vc-radius-md);
-	border: 1px solid var(--wb-c-line);
-	background: var(--wb-c-paper);
-	color: var(--text-normal);
-	cursor: pointer;
-	transition: background 120ms ease, transform 120ms ease;
-}
-.vc-rt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interactive-accent) 12%, var(--wb-c-paper)); }
-.vc-rt-btn:active:not(:disabled) { transform: translateY(1px); }
-.vc-rt-btn:disabled { opacity: .45; cursor: default; }
-.vc-rt-btn.mod-cta { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
-.vc-rt-btn.mod-cta:hover:not(:disabled) { filter: brightness(1.06); }
-.vc-rt-hint {
-	font-size: var(--p01-vc-fs-2xs);
-	color: var(--text-faint);
-	line-height: 1.5;
-	margin-bottom: var(--p01-vc-space-6);
-}
-.vc-rt-detail { border-top: 1px solid var(--wb-c-line); padding-top: var(--p01-vc-space-6); }
-.vc-rt-detail-head {
-	font-size: var(--p01-vc-fs-xs);
-	font-weight: 600;
-	color: var(--text-muted);
-	margin-bottom: var(--p01-vc-space-4);
-}
-.vc-rt-detail-empty { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); line-height: 1.5; }
-.vc-rt-detail-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
-.vc-rt-detail-row {
-	display: flex;
-	align-items: baseline;
-	gap: var(--p01-vc-space-6);
-	font-size: var(--p01-vc-fs-xs);
-	padding: 4px 6px;
-	border-radius: var(--p01-vc-radius-md);
-	background: var(--wb-c-paper);
-}
-.vc-rt-d-date { flex: 1 1 auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.vc-rt-d-progress { color: var(--interactive-accent); font-weight: 600; }
-.vc-rt-d-dur { color: var(--text-normal); font-variant-numeric: tabular-nums; }
-.vc-rt-detail-more { font-size: var(--p01-vc-fs-2xs); color: var(--text-faint); margin-top: var(--p01-vc-space-4); }
-.vc-rc-chip {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--p01-vc-space-4);
-}
-.vc-rc-chip-ico { display: inline-flex; align-items: center; }
-.vc-rc-chip-ico svg { width: 11px; height: 11px; }
-.vc-rc-done-mark { display: inline-flex; align-items: center; }
-.vc-rc-done-mark svg { width: 10px; height: 10px; }
-/* 读书日历移动端适配（阶段 7.2）：7.1 已去除布局类 JS 内联 !important，
-   此处用 !important 即可压过内联，覆写移动端布局。 */
-@media (max-width: 640px) {
+/* ==================== 读书日历 · 2026-12-22 重做（豆包工作） ==================== */
 .vc-rc-root {
-		padding: 6px 8px 8px !important;
-		gap: var(--p01-vc-space-xs) !important;
-		overflow-x: hidden !important; /* 安全网：裁掉任何残余横向溢出 */
-	}
-.vc-rc-bar {
-		flex-wrap: wrap !important;
-		gap: var(--p01-vc-space-sm) !important;
-	}
-.vc-rc-actions {
-		width: 100% !important;
-		justify-content: flex-start !important; /* 窄屏下控件换行、左对齐 */
-	}
-/* 7 列网格溢出根因：单元格默认 min-width:auto 下限（数字盘+角标≈50px）×7
-	   超出窄屏视口。解除下限让 1fr 轨道可收缩到视口宽度，根治横向溢出（P0-4）。 */
-	.vc-rc-cal-card,
-	.vc-card-body.vc-rc-cal-card,
-	.vc-rc-grid {
-		min-width: 0 !important;
-	}
-.vc-rc-cell {
-		min-width: 0 !important;
-		/* VC-26 复发（2026-11-12 真机三图）：JS 内联本就是 aspect-ratio:1/1 正方形，
-		   窄屏 CSS 却压成 1/0.68，格子变横向长方形、数字盘居中后左右看着空。
-		   恢复与 JS 一致的正方形；overflow 收回 hidden，填充/角标不再溢出到相邻格。 */
-		min-height: 48px !important;
-		aspect-ratio: 1 / 1 !important;
-		overflow: hidden !important;
-	}
-.vc-rc-numwrap {
-		width: 34px !important;
-		height: 34px !important;
-	}
-.vc-rc-num {
-		font-size: 13px !important;
-	}
-/* 最右列（周六）右下角标内缩，避免被卡片圆角裁掉一半 */
-	.vc-rc-cell:nth-child(8n) .vc-rc-count {
-		right: 8px !important;
-	}
-.vc-card-body.vc-rc-cal-card {
-		overflow: hidden !important;
-	}
-.vc-rc-wd {
-		font-size: var(--p01-vc-fs-2xs) !important;
-		padding: 4px 0 !important;
-	}
-/* 文档条第 2/3 行允许换行，避免子项撑破窄屏宽度 */
-	.vc-rc-tl-l2,
-	.vc-rc-tl-l3 {
-		flex-wrap: wrap !important;
-		row-gap: var(--p01-vc-space-2) !important;
-	}
-.vc-rc-tl-time {
-		font-size: var(--p01-vc-fs-2xs) !important;
-	}
-}
-@media (max-width: 500px) {
-/* VC-26 复发（2026-11-12 真机三图）：极窄屏也不许再把格子压成横向长方形，
-	   否则数字盘居中后左右像各占一条空带、填充还会串到相邻格。全断点统一正方形。 */
-	.vc-rc-cell {
-		min-height: 42px !important;
-		aspect-ratio: 1 / 1 !important;
-		overflow: hidden !important;
-	}
-.vc-rc-numwrap {
-		width: 28px !important;
-		height: 28px !important;
-	}
-.vc-rc-num {
-		font-size: var(--p01-vc-fs-xs) !important;
-	}
-}
-@media (max-width: 500px) {
-.vc-rc-chip { max-width: 46vw; }
-.vc-rc-chip-label {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-sp-2, 8px);
+	height: 100%;
+	min-height: 0;
+	padding: var(--wb-sp-3, 10px);
+	box-sizing: border-box;
+	overflow-y: auto;
+	overflow-x: hidden;
 }
 
-/* 2026-12-17 日历统一形态：读书日历左侧 ISO 周号列（与变动日历同语言） */
+.vc-rc-headcard {
+	flex: 0 0 auto;
+}
+
+.vc-rc-headbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-sp-1, 4px);
+	padding-top: 2px;
+}
+
+.vc-rc-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--p01-vc-space-6, 6px);
+	min-width: 0;
+}
+
+.vc-rc-select {
+	height: 30px;
+	max-width: 100%;
+	min-width: 0;
+	padding: 0 var(--wb-sp-2, 8px);
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-2, 8px);
+	background: var(--wb-c-paper);
+	color: var(--wb-c-ink);
+	font-size: var(--wb-fs-12, 12px);
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.vc-rc-select:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: 1px;
+}
+
+.vc-rc-overview {
+	font-size: var(--wb-fs-11, 11px);
+	line-height: 1.5;
+	color: var(--wb-c-ink-3);
+	overflow-wrap: anywhere;
+}
+
+/* ── 紧凑月历 ── */
+.vc-rc-cal-card {
+	flex: 0 0 auto;
+}
+
+.vc-rc-cal-card > .vc-card-body {
+	padding: var(--wb-sp-1, 4px) var(--wb-sp-2, 8px) var(--wb-sp-2, 8px);
+	min-width: 0;
+}
+
+.vc-rc-calcontent {
+	padding: 2px 0 4px;
+	min-width: 0;
+}
+
+.vc-rc-grid {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.vc-rc-weekrow {
+	display: grid;
+	grid-template-columns: 26px repeat(7, minmax(0, 1fr));
+	align-items: stretch;
+	min-width: 0;
+}
+
+.vc-rc-weekrow.is-head {
+	border-bottom: 1px solid var(--wb-c-line);
+}
+
+.vc-rc-weekrow.is-selected-week {
+	background: color-mix(in srgb, var(--vc-moss) 7%, transparent);
+}
+
 .vc-rc-wn {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	box-sizing: border-box;
-	min-height: 100%;
-	padding: 4px 0;
-	border-right: 1px solid color-mix(in srgb, var(--wb-c-line) 60%, transparent);
-	border-bottom: 1px solid var(--wb-c-line);
-	background: color-mix(in srgb, var(--wb-c-surface) 70%, var(--wb-c-paper));
+	min-height: 30px;
+	font-size: var(--p01-vc-fs-2xs, 10px);
 	color: var(--wb-c-ink-3);
-	font-size: var(--p01-vc-fs-2xs, 11px);
 	font-variant-numeric: tabular-nums;
+	border-right: 1px solid color-mix(in srgb, var(--wb-c-line) 60%, transparent);
 	cursor: pointer;
 	user-select: none;
-	transition: background 120ms ease, color 120ms ease;
 }
-.vc-rc-wn:hover {
-	color: var(--wb-c-ink);
-	background: color-mix(in srgb, var(--wb-c-accent) 12%, var(--wb-c-surface));
-}
-.vc-rc-wn.is-active {
-	color: var(--text-on-accent);
-	background: var(--wb-c-accent);
-	font-weight: 700;
-}
+
 .vc-rc-wn-head {
 	cursor: default;
-	color: var(--wb-c-ink-2);
 	font-weight: 600;
-	background: transparent;
-	border-bottom: 1px solid var(--wb-c-line);
+	color: var(--wb-c-ink-2);
 }
-.vc-rc-wn.is-collapsed {
-	min-height: 42px;
+
+.vc-rc-wn:hover:not(.vc-rc-wn-head) {
+	color: var(--vc-moss);
+	background: color-mix(in srgb, var(--vc-moss) 10%, transparent);
+}
+
+.vc-rc-wn:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: -2px;
+}
+
+.vc-rc-wd {
+	text-align: center;
+	padding: 4px 0;
+	font-size: var(--p01-vc-fs-2xs, 10px);
+	font-weight: 600;
+	color: var(--wb-c-ink-3);
+	line-height: 1.4;
+}
+
+.vc-rc-cell {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	min-height: 30px;
+	box-sizing: border-box;
+	border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 50%, transparent);
+	cursor: pointer;
+}
+
+.vc-rc-cell.is-empty {
+	cursor: default;
+}
+
+.vc-rc-cell:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: -2px;
+}
+
+.vc-rc-num {
+	font-size: var(--wb-fs-12, 12px);
+	line-height: 1;
+	color: var(--wb-c-ink-2);
+	font-variant-numeric: tabular-nums;
+}
+
+.vc-rc-cell.has-items .vc-rc-num {
+	color: var(--wb-c-ink);
+	font-weight: 600;
+}
+
+.vc-rc-cell.is-today .vc-rc-num {
+	color: var(--vc-moss);
+	font-weight: 700;
+}
+
+.vc-rc-cell.is-selected {
+	background: color-mix(in srgb, var(--vc-moss) 15%, var(--wb-c-paper));
+	border-radius: 4px;
+}
+
+.vc-rc-cell.is-selected .vc-rc-num {
+	color: color-mix(in srgb, var(--vc-moss) 88%, var(--wb-c-ink));
+	font-weight: 700;
+}
+
+.vc-rc-cell.is-overdue {
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vc-clay) 55%, transparent);
+	border-radius: 4px;
+}
+
+.vc-rc-fill {
+	position: absolute;
+	left: 3px;
+	bottom: 2px;
+	height: 2px;
+	width: var(--rc-fill, 0%);
+	max-width: calc(100% - 6px);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vc-moss) 60%, transparent);
+	pointer-events: none;
+}
+
+.vc-rc-count {
+	position: absolute;
+	top: 2px;
+	right: 3px;
+	min-width: 12px;
+	height: 12px;
+	padding: 0 2px;
+	box-sizing: border-box;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vc-moss) 18%, transparent);
+	color: color-mix(in srgb, var(--vc-moss) 80%, var(--wb-c-ink));
+	font-size: 9px;
+	line-height: 12px;
+	text-align: center;
+	font-weight: 700;
+	pointer-events: none;
+}
+
+.vc-rc-done-mark {
+	position: absolute;
+	left: 2px;
+	top: 2px;
+	display: inline-flex;
+	color: var(--vc-moss);
+	pointer-events: none;
+}
+
+.vc-rc-done-mark svg {
+	width: 8px;
+	height: 8px;
+}
+
+/* ── 阅读记录卡（占满剩余高度） ── */
+.vc-rc-listcard {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	min-height: 140px;
+	overflow: hidden;
+}
+
+.vc-rc-listcard > .vc-card-body {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.vc-rc-listcard > .vc-card-head {
+	flex-direction: row;
+}
+
+.vc-rc-listcontent {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow-y: auto;
+	padding: var(--wb-sp-1, 4px) 2px var(--wb-sp-3, 10px);
+}
+
+.vc-rc-listbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wb-sp-2, 8px);
+	margin-bottom: var(--wb-sp-2, 8px);
+}
+
+.vc-rc-datepill {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vc-moss) 14%, var(--wb-c-paper));
+	border: 1px solid color-mix(in srgb, var(--vc-moss) 40%, transparent);
+	color: color-mix(in srgb, var(--vc-moss) 88%, var(--wb-c-ink));
+	font-size: var(--wb-fs-12, 12px);
+	font-weight: 700;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+.vc-rc-scope {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	margin-left: auto;
+	border-radius: 999px;
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
+}
+
+.vc-rc-scope-btn {
+	min-height: 28px;
+	padding: 2px 10px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11, 11px);
+	line-height: 1.4;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.vc-rc-scope-btn.is-active {
+	background: color-mix(in srgb, var(--vc-moss) 20%, transparent);
+	color: color-mix(in srgb, var(--vc-moss) 88%, var(--wb-c-ink));
+	font-weight: 700;
+}
+
+.vc-rc-scope-btn:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: 1px;
+}
+
+.vc-rc-axis {
+	position: relative;
+	margin-left: 5px;
+	padding-left: 18px;
+	border-left: 1.5px solid color-mix(in srgb, var(--wb-c-line) 80%, transparent);
+}
+
+.vc-rc-row {
+	position: relative;
+	padding: 0 0 var(--wb-sp-3, 10px);
+}
+
+.vc-rc-dot {
+	position: absolute;
+	left: -23px;
+	top: 7px;
+	width: 8px;
+	height: 8px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 2px solid var(--wb-c-paper);
+	background: var(--vc-moss);
+}
+
+.vc-rc-row.is-overdue .vc-rc-dot {
+	background: var(--vc-clay);
+}
+
+.vc-rc-time {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 7px;
+	margin-bottom: 4px;
+	border-radius: 999px;
+	background: var(--wb-c-surface);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11, 11px);
+	font-weight: 600;
+	line-height: 1.5;
+	font-variant-numeric: tabular-nums;
+}
+
+.vc-rc-row.is-overdue .vc-rc-time {
+	color: color-mix(in srgb, var(--vc-clay) 85%, var(--wb-c-ink));
+}
+
+.vc-rc-rowmain {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 6px 8px;
+	border-radius: var(--wb-r-2, 8px);
+	background: var(--wb-c-surface);
+	border: 1px solid var(--wb-c-line);
+	cursor: pointer;
+	transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.vc-rc-rowmain:hover {
+	border-color: color-mix(in srgb, var(--vc-moss) 40%, transparent);
+}
+
+.vc-rc-rowmain:focus-visible {
+	outline: 2px solid var(--vc-moss);
+	outline-offset: 1px;
+}
+
+.vc-rc-l1 {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	min-width: 0;
+}
+
+.vc-rc-fileico {
+	display: inline-flex;
+	flex-shrink: 0;
+	margin-top: 1px;
+	color: var(--wb-c-ink-3);
+}
+
+.vc-rc-fileico svg {
+	width: 14px;
+	height: 14px;
+}
+
+.vc-rc-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: var(--wb-fs-13, 13px);
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--wb-c-ink);
+	overflow-wrap: anywhere;
+}
+
+.vc-rc-l2 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding-left: 20px;
+}
+
+.vc-rc-prog {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	flex-shrink: 0;
+}
+
+.vc-rc-progtrack {
+	display: inline-block;
+	width: 42px;
+	height: 4px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vc-moss) 22%, transparent);
+	overflow: hidden;
+}
+
+.vc-rc-progfill {
+	display: block;
+	height: 100%;
+	width: var(--rc-prog, 0%);
+	border-radius: 999px;
+	background: var(--vc-moss);
+}
+
+.vc-rc-progtxt {
+	font-size: var(--wb-fs-11, 11px);
+	color: color-mix(in srgb, var(--vc-moss) 80%, var(--wb-c-ink));
+	font-variant-numeric: tabular-nums;
+}
+
+.vc-rc-tag {
+	flex-shrink: 0;
+	padding: 2px 7px;
+	border-radius: 999px;
+	font-size: var(--wb-fs-10, 10px);
+	line-height: 1.3;
+	color: color-mix(in srgb, var(--vc-moss) 85%, var(--wb-c-ink));
+	background: color-mix(in srgb, var(--vc-moss) 16%, transparent);
+	white-space: nowrap;
+}
+
+.vc-rc-tag.is-done {
+	color: var(--wb-c-ink-2);
+	background: var(--wb-c-line);
+}
+
+.vc-rc-tag.is-overdue {
+	color: color-mix(in srgb, var(--vc-clay) 88%, var(--wb-c-ink));
+	background: color-mix(in srgb, var(--vc-clay) 16%, transparent);
+}
+
+.vc-rc-more {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin-left: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--wb-c-ink-3);
+	font-size: 15px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.vc-rc-more:hover {
+	background: var(--background-modifier-hover);
+	color: var(--wb-c-ink);
+}
+
+.vc-rc-l3 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-left: 20px;
+	font-size: var(--wb-fs-11, 11px);
+	font-variant-numeric: tabular-nums;
+}
+
+.vc-rc-words {
+	color: var(--wb-c-ink-3);
+	flex-shrink: 0;
+}
+
+.vc-rc-datelabel {
+	color: var(--wb-c-ink-3);
+	overflow-wrap: anywhere;
+}
+
+.vc-rc-datelabel.is-overdue {
+	color: color-mix(in srgb, var(--vc-clay) 85%, var(--wb-c-ink));
+}
+
+.vc-rc-dayhead {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 0 5px;
+}
+
+.vc-rc-daylabel {
+	font-size: var(--wb-fs-11, 11px);
+	font-weight: 700;
+	color: var(--wb-c-ink);
+}
+
+.vc-rc-daycount {
+	font-size: var(--wb-fs-10, 10px);
+	color: var(--wb-c-ink-3);
+}
+
+.vc-rc-yearhead {
+	margin: 10px 0 4px;
+	font-size: var(--wb-fs-13, 13px);
+	font-weight: 800;
+	color: var(--wb-c-ink);
+}
+
+.vc-rc-monthhead {
+	margin: 8px 0 2px;
+	font-size: var(--wb-fs-12, 12px);
+	font-weight: 700;
+	color: color-mix(in srgb, var(--vc-moss) 88%, var(--wb-c-ink));
+}
+
+.vc-rc-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--wb-sp-2, 8px);
+	padding: var(--wb-sp-6, 24px) var(--wb-sp-3, 10px);
+	font-size: var(--wb-fs-12, 12px);
+	color: var(--wb-c-ink-3);
+	text-align: center;
+}
+
+.vc-rc-linkbtn {
+	min-height: 32px;
+	padding: 4px 12px;
+	border: 1px solid color-mix(in srgb, var(--vc-moss) 45%, transparent);
+	border-radius: 999px;
+	background: transparent;
+	color: color-mix(in srgb, var(--vc-moss) 88%, var(--wb-c-ink));
+	font-size: var(--wb-fs-12, 12px);
+	cursor: pointer;
+}
+
+.vc-rc-linkbtn:hover {
+	background: color-mix(in srgb, var(--vc-moss) 12%, transparent);
+}
+
+.vc-rc-statecard {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--wb-sp-2, 8px);
+	padding: var(--wb-sp-1, 4px) 0;
+}
+
+.vc-rc-state-msg {
+	font-size: var(--wb-fs-12, 12px);
+	line-height: 1.6;
+	color: var(--wb-c-ink-2);
+}
+
+.vc-rc-state-hint {
+	font-size: var(--wb-fs-11, 11px);
+	line-height: 1.5;
+	color: var(--wb-c-ink-3);
+}
+
+.vc-rc-ibtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-2, 8px);
+	background: var(--wb-c-paper);
+	color: var(--wb-c-ink-2);
+	cursor: pointer;
+}
+
+.vc-rc-ibtn:hover {
+	color: var(--vc-moss);
+	border-color: color-mix(in srgb, var(--vc-moss) 40%, transparent);
+}
+
+.vc-rc-ibtn svg {
+	width: 14px;
+	height: 14px;
+}
+
+@media (max-width: 640px) {
+	.vc-rc-root {
+		padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+		gap: var(--p01-vc-space-6, 6px);
+	}
+
+	.vc-rc-weekrow {
+		grid-template-columns: 22px repeat(7, minmax(0, 1fr));
+	}
+
+	.vc-rc-wn {
+		min-height: 32px;
+	}
+
+	.vc-rc-cell {
+		min-height: 32px;
+	}
+
+	.vc-rc-wn,
+	.vc-rc-wd {
+		font-size: 10px;
+	}
+
+	.vc-rc-ibtn {
+		width: 32px;
+		height: 32px;
+	}
+
+	.vc-rc-select {
+		height: 34px;
+		font-size: var(--wb-fs-16, 16px);
+		flex: 1 1 140px;
+	}
 }
