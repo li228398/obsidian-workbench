@@ -191,8 +191,9 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-health-center.hb-rococo-page .hb-topbar-chips { flex-wrap: nowrap; gap: 3px; }
 .hb-health-center.hb-rococo-page .hb-topbar-chip { flex: 0 0 auto; min-height: 34px; padding: 5px 8px; font-size: var(--p02-hb-font-size-xs); }
 .hb-health-center.hb-rococo-page .hb-topbar-chip svg { width: 12px; height: 12px; }
-.hb-town-hero > div:first-child { flex-direction: column; align-items: stretch !important; gap: 10px; }
-.hb-town-hero > div:first-child > div:last-child { text-align: left !important; }
+.hb-town-hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--hb-rococo-border); }
+.hb-town-hero-weather { text-align: right; }
+.hb-town-hero .hb-town-report { padding: 24px; }
 .hb-town-hero .hb-town-title { font-size: 20px; }
 .hb-town-hero .hb-town-report { padding: 16px !important; }
 .hb-health-center.hb-rococo-page .hb-topbar .hb-town-search {
@@ -949,6 +950,23 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   .hb-health-center.hb-rococo-page .hb-town-hero::after{ height:58px; opacity:.18; }
   .hb-health-center.hb-rococo-page .hb-rococo-panel{ border-radius:13px; }
   .hb-health-center.hb-rococo-page .hb-topbar{ margin:0 -2px 12px; padding:7px 8px; border-radius:0 0 12px 12px; }
+  .hb-health-center.hb-rococo-page .hb-topbar-chips{ overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px; }
+  .hb-health-center.hb-rococo-page .hb-topbar-chips::-webkit-scrollbar{ display:none; }
+  .hb-health-center.hb-rococo-page .hb-topbar-chip{ min-height:36px; padding:6px 10px; white-space:nowrap; }
+  .hb-health-center.hb-rococo-page .hb-town-zonelinks{ flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin-bottom:12px; padding-bottom:2px; }
+  .hb-health-center.hb-rococo-page .hb-town-zonelinks::-webkit-scrollbar{ display:none; }
+  .hb-health-center.hb-rococo-page .hb-town-zonelink{ flex:0 0 auto; min-height:36px; white-space:nowrap; }
+  .hb-health-center.hb-rococo-page .hb-town-hero-top{ flex-direction:column; align-items:stretch; gap:10px; margin-bottom:12px; padding-bottom:10px; }
+  .hb-health-center.hb-rococo-page .hb-town-hero-weather{ text-align:left; }
+  .hb-health-center.hb-rococo-page .hb-town-hero .hb-town-title{ font-size:18px; line-height:1.35; flex-wrap:wrap; }
+  .hb-health-center.hb-rococo-page .hb-town-hero .hb-town-report{ padding:14px; }
+  .hb-health-center.hb-rococo-page .hb-rococo-panel{ padding:14px; }
+  .hb-health-center.hb-rococo-page .hb-rococo-dashboard{ padding:14px; }
+  .hb-health-center.hb-rococo-page .hb-rococo-row{ flex-wrap:wrap; }
+  .hb-health-center.hb-rococo-page .hb-community-card,
+  .hb-health-center.hb-rococo-page .hb-town-weather-fc-card{ min-width:0; }
+  .hb-health-center.hb-rococo-page .hb-town-report button{ min-height:36px; }
+  .hb-health-center.hb-rococo-page{ padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion:reduce){
   .hb-health-center.hb-rococo-page .hb-topbar-chip,

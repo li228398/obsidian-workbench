@@ -66,8 +66,8 @@ export const TownHeader: React.FC<Props> = ({
   const residentMetaphor = townMetaphors.items.find(item => item.key === 'resident')!;
 
   return (
-    <div className="hb-town-hero" style={{ marginBottom: 24 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingBottom: 12, borderBottom: '2px solid var(--hb-rococo-border)' }}>
+    <div className="hb-town-hero">
+      <div className="hb-town-hero-top">
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 'bold', marginBottom: 4, fontFamily: 'var(--wb-f-serif)', letterSpacing: '1.5px', color: 'var(--hb-rococo-plum-ink)' }}>
             <span className="hb-town-title"><UiIcon name="home" size={22} /> 知识小镇 · 小镇居民</span><ConceptTip item={residentMetaphor} />
@@ -76,7 +76,7 @@ export const TownHeader: React.FC<Props> = ({
             "{signature}"
           </p>
         </div>
-        <div style={{ textAlign: 'right' }}>
+        <div className="hb-town-hero-weather">
           <div style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 2, color: 'var(--hb-rococo-plum-ink)' }}><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><UiIcon emoji={weatherEmoji} size={18} />{weatherDesc}</span><ConceptTip item={weatherMetaphor} /></div>
           <div style={{ fontSize: 12, color: 'var(--hb-rococo-info)' }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><UiIcon name={timeOfDay.icon} size={12} />{timeOfDay.label} · <UiIcon emoji={seasonEmoji || season.seasonEmoji} size={12} />{seasonName || season.seasonName}</span>
@@ -90,7 +90,7 @@ export const TownHeader: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="hb-rococo-dashboard hb-town-report" style={{ padding: '24px' }}>
+      <div className="hb-rococo-dashboard hb-town-report">
         <div style={{ position: 'absolute', top: '-8px', left: '16px', background: 'var(--hb-rococo-cream)', padding: '0 12px', fontSize: '11px', color: 'var(--hb-rococo-info)', fontWeight: '500', borderRadius: '4px' }}>
           <UiIcon name="clipboard-list" size={12} /> 镇长报告
         </div>

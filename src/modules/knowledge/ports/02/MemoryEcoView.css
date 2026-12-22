@@ -1298,3 +1298,41 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 	.hb-memory-skeleton-bar,
 	.hb-memory-skeleton-block { animation: none; }
 }
+/* ===== 复习视图移动端收口（2026-12-22 豆包工作）：头图折行、导览横滚、触控 36、安全区 ===== */
+@media (max-width: 640px) {
+	.hb-memory-eco-container .hb-review-hero {
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 14px 12px 12px;
+		margin: 6px 0 10px;
+	}
+	.hb-memory-eco-container .hb-review-hero-main { flex: 1 1 100%; }
+	.hb-memory-eco-container .hb-review-hero-art { width: 150px; height: 84px; opacity: .5; }
+	.hb-memory-eco-container .hb-review-ring { width: 62px; height: 62px; }
+	.hb-memory-eco-container .hb-review-ring-text b { font-size: 16px; }
+	.hb-memory-eco-container .hb-review-hero-meta {
+		flex: 1 1 auto;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+		gap: 6px 14px;
+		padding-left: 12px;
+		align-self: center;
+	}
+	.hb-memory-eco-container .hb-eco-leaf-row { align-items: stretch; }
+	.hb-memory-eco-container .hb-eco-daily-leaf { max-width: 100%; flex: 1 1 100%; min-height: 36px; }
+	.hb-memory-eco-container .hb-eco-leaf-save { min-height: 36px; padding: 6px 12px; }
+	.hb-memory-eco-container .hb-eco-topbar { gap: 6px; padding: 7px 8px; }
+	.hb-memory-eco-container .hb-eco-topbar-btn { min-height: 36px; flex: 0 0 auto; white-space: nowrap; }
+	.hb-memory-eco-container .hb-eco-zonemap { gap: 6px; margin-bottom: 8px; }
+	.hb-memory-eco-container .hb-eco-zone-btn { min-height: 40px; padding: 8px 6px; font-size: 12px; }
+	.hb-memory-eco-container .hb-memory-section-actions { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+	.hb-memory-eco-container .hb-memory-section-actions::-webkit-scrollbar { display: none; }
+	.hb-memory-eco-container .hb-memory-section-btn { flex: 0 0 auto; min-height: 36px; padding: 8px 12px; white-space: nowrap; }
+	.hb-memory-eco-container .hb-review-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.hb-memory-eco-container .hb-eco-row-more { width: 36px; height: 36px; }
+	.hb-memory-eco-container .hb-memory-eco-row { flex-wrap: wrap; }
+	.hb-memory-eco-container .hb-obs-metric-card,
+	.hb-memory-eco-container .hb-memory-eco-item { min-width: 0; }
+	.hb-memory-eco-container { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
