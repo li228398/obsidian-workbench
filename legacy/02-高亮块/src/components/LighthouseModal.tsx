@@ -1291,25 +1291,52 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
     )
   }
 
+  const openQuestCount = quests.filter(q => !isQuestResolved(q)).length
+
   return (
     <div className={`hb-lighthouse${embedded ? ' hb-lighthouse--sidebar' : ''}`}>
-      <div className="hb-lighthouse-tabs">
-        <button className={tab === 'search' ? 'hb-lighthouse-tab active' : 'hb-lighthouse-tab'} onClick={() => setTab('search')}>
-          🔍 搜索
+      {/* P1-9B（2026-12-22）：三 Tab 收敛为单层分段槽（无 emoji、计数做小徽标），筛选独立右侧小按钮 */}
+      <div className="hb-lighthouse-tabs" role="tablist" aria-label="灯塔视图">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'search'}
+          className={tab === 'search' ? 'hb-lighthouse-tab active' : 'hb-lighthouse-tab'}
+          onClick={() => setTab('search')}
+        >
+          <span>搜索</span>
         </button>
-        <button className={tab === 'keep' ? 'hb-lighthouse-tab active' : 'hb-lighthouse-tab'} onClick={() => setTab('keep')}>
-          📚 我的留存（{keeps.length}）
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'keep'}
+          className={tab === 'keep' ? 'hb-lighthouse-tab active' : 'hb-lighthouse-tab'}
+          onClick={() => setTab('keep')}
+        >
+          <span>留存</span>
+          {keeps.length > 0 && <span className="hb-lighthouse-tab-count">{keeps.length}</span>}
         </button>
-        <button className={tab === 'quest' ? 'hb-lighthouse-tab active' : 'hb-lighthouse-tab'} onClick={() => setTab('quest')}>
-          ❓ 待解问题（{quests.filter(q => !isQuestResolved(q)).length}）
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'quest'}
+          className={tab === 'quest' ? 'hb-lighthouse-tab active' : 'hb-lighthouse-tab'}
+          onClick={() => setTab('quest')}
+        >
+          <span>问题</span>
+          {openQuestCount > 0 && <span className="hb-lighthouse-tab-count">{openQuestCount}</span>}
         </button>
         {tab === 'search' && (
           <button
+            type="button"
             className={'hb-lighthouse-funnel hb-lighthouse-funnel--tab' + (effectiveFilters.length ? ' has' : '')}
             onClick={() => setFilterOpen(o => !o)}
             title="高级筛选"
+            aria-label="高级筛选"
+            aria-expanded={filterOpen}
           >
-            ⚲ 筛选{effectiveFilters.length ? ' ' + effectiveFilters.length : ''}
+            <span>筛选</span>
+            {effectiveFilters.length > 0 && <span className="hb-lighthouse-funnel-count">{effectiveFilters.length}</span>}
           </button>
         )}
       </div>
@@ -1321,7 +1348,8 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
             <textarea
               ref={searchRef}
               className="hb-lighthouse-textarea"
-              placeholder="输入关键词 / 空格或逗号分隔=同时命中 / 短语用英文双引号包住 / -词 = 排除"
+              placeholder="搜索高亮块…"
+              title="空格或逗号分隔=同时命中；英文双引号=短语；-词=排除；Ctrl/⌘+Enter 记入最近搜索"
               value={query}
               onChange={e => {
                 setQuery(e.target.value)
@@ -1350,7 +1378,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
               className={'hb-lighthouse-syntaxBtn' + (syntaxOpen ? ' active' : '')}
               onClick={() => setSyntaxOpen(o => !o)}
               title="展开搜索语法速查"
-            >{syntaxOpen ? '收起语法' : '? 语法'}</button>
+            >{syntaxOpen ? '收起语法' : '语法'}</button>
           </div>
           {syntaxOpen && (
             <div className="hb-lighthouse-filterHint hb-lighthouse-syntax">
@@ -1364,7 +1392,7 @@ export function LighthouseModal({ app, plugin, blocks, onClose, embedded }: Prop
           {/* 阶段 2.3：保存的搜索 —— 一键保存 / 复用 / 置顶 / 重命名 / 删除 */}
           <div className="hb-lighthouse-saved">
             <button className="hb-lighthouse-saveBtn" onClick={saveCurrentSearch} title="把当前关键词 + 筛选条件存为命名搜索">
-              💾 保存当前搜索
+              保存当前搜索
             </button>
             {savedSearches.map(s => (
               <span key={s.id} className={'hb-lighthouse-savedChip' + (s.pinned ? ' pinned' : '')}>
