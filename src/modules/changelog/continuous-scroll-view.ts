@@ -8,7 +8,7 @@
 
 import { Notice, setIcon, type WorkspaceLeaf } from "obsidian";
 import { WorkbenchView } from "../../core/views/base.ts";
-import { mountHeadCard } from "../../core/ui/head-card.ts";
+import { headCollapseStore, mountHeadCard } from "../../core/ui/head-card.ts";
 import { aggregateFileChanges } from "../changelog/ports/01/ui/components.ts";
 import { diffLinesStructured, type DiffHunk } from "../changelog/ports/01/backends/diff.ts";
 import type { ChangeStatus, FileChange, FileVersion } from "../changelog/ports/01/models.ts";
@@ -139,6 +139,7 @@ interface EmptySpec {
 
 export class ContinuousScrollView extends WorkbenchView {
   private readonly deps: ContinuousScrollDeps;
+  private readonly headCollapse = headCollapseStore("continuous-scroll");
   private state: PersistedState;
   private query = "";
   /** 左目录「只看此目录」的严格目录筛选；与关键词搜索可叠加（根目录用 "" 表示）。 */
@@ -513,6 +514,8 @@ export class ContinuousScrollView extends WorkbenchView {
     mountHeadCard(root, {
       title: "仓库变动 · 变动长卷",
       subtitle: `${this.state.month} · 正在读取变动快照…`,
+      collapsed: this.headCollapse.get(),
+      onToggleCollapsed: (c) => this.headCollapse.set(c),
       stats: [
         { label: "文件", value: "…" },
         { label: "新增行", value: "…", tone: "add" },
@@ -541,6 +544,8 @@ export class ContinuousScrollView extends WorkbenchView {
     const head = mountHeadCard(root, {
       title: "仓库变动 · 变动长卷",
       subtitle: `${this.state.month} · 只读快照${hasSource ? ` · 原始 ${fmtCount(this.changes.length)} 条` : ""}`,
+      collapsed: this.headCollapse.get(),
+      onToggleCollapsed: (c) => this.headCollapse.set(c),
       stats: [
         { label: "文件", value: fmtCount(changes.length) },
         { label: "新增行", value: `+${fmtCount(added)}`, tone: "add" },

@@ -374,6 +374,48 @@ body.theme-dark .wb-view__head::before {
   gap: var(--wb-sp-1);
 }
 
+/* P1-5（2026-12-22）：共享头卡可收起 —— 收起态藏副标题与指标，只留标题+动作把高度让给列表 */
+.wb-hcard__collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-hcard__collapse:hover {
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+
+.wb-hcard__collapse:focus-visible {
+  outline: var(--wb-hair-2) solid var(--wb-c-accent);
+  outline-offset: var(--wb-hair-1);
+}
+
+.wb-hcard.is-collapsed .wb-hcard__sub,
+.wb-hcard.is-collapsed .wb-hcard__stats {
+  display: none;
+}
+
+.wb-hcard.is-collapsed {
+  padding-block: var(--wb-sp-2);
+}
+
+@media (max-width: 520px) {
+  .wb-hcard__collapse {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 .wb-hcard__stats {
   display: flex;
   flex-wrap: wrap;

@@ -14,7 +14,7 @@
 import { copyToClipboard } from "../../core/ui/clipboard.ts";
 import { ItemView, Notice, setIcon, type TFile, type WorkspaceLeaf } from "obsidian";
 import { sharedSearchIndex } from "../../core/search/searchIndexService";
-import { mountHeadCard, type HeadCardHandle } from "../../core/ui/head-card.ts";
+import { headCollapseStore, mountHeadCard, type HeadCardHandle } from "../../core/ui/head-card.ts";
 import { markSeason } from "../../core/tokens/season";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu.ts";
 import {
@@ -179,6 +179,7 @@ function formatDate(ms: number): string {
 
 export default class SearchConsoleView extends ItemView {
   private deps: SearchConsoleDeps;
+  private readonly headCollapse = headCollapseStore("search-console");
   private query = "";
   private searchScope: SearchScope = "all";
   private mode: SearchMode = "full";
@@ -470,6 +471,8 @@ export default class SearchConsoleView extends ItemView {
 
     const head = mountHeadCard(root, {
       title: "检索台",
+      collapsed: this.headCollapse.get(),
+      onToggleCollapsed: (c) => this.headCollapse.set(c),
       subtitle: "公式视图工坊：用标签和属性筛查文件、按文件夹/标签分组，保存成公式一键复用；复杂全文表达式请用「高级搜索」",
       stats: [
         { label: "笔记总数", value: "…" },

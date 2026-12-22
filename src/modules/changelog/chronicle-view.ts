@@ -36,7 +36,7 @@ import {
   topFiles,
 } from "./chronicle-view-core";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu";
-import { mountHeadCard } from "../../core/ui/head-card.ts";
+import { headCollapseStore, mountHeadCard } from "../../core/ui/head-card.ts";
 
 export const CHRONICLE_VIEW_TYPE = "workbench-changelog-chronicle";
 
@@ -72,6 +72,7 @@ interface ChronicleState {
 
 export default class ChronicleView extends ItemView {
   private state: ChronicleState = { query: "", beatKinds: new Set(), focusMonth: null };
+  private readonly headCollapse = headCollapseStore("chronicle");
   private refreshTimer: number | null = null;
   /** 当前展开详情的节拍标识，用于再次点击收起。 */
   private expandedKey: string | null = null;
@@ -196,6 +197,8 @@ export default class ChronicleView extends ItemView {
     const head = mountHeadCard(root, {
       title: "知识生长史",
       subtitle: subtitleParts.join(" · "),
+      collapsed: this.headCollapse.get(),
+      onToggleCollapsed: (c) => this.headCollapse.set(c),
       stats: [
         { label: "事实总数", value: String(records.length) },
         { label: "活跃天数", value: String(activeDays) },
