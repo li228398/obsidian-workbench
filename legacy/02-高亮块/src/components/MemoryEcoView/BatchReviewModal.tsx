@@ -457,7 +457,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
   const modeLabel = isCustom
     ? '自定义复习'
     : mode === 'tree'
-      ? `🌳 ${treeReviewName || '主题'} · 按主题复习`
+      ? `${treeReviewName || '主题'} · 按主题复习`
       : (mode === 'today' && todayOrder === 'overdueFirst' ? '抢救逾期（按逾期倒序）' : (modeLabelMap[mode] ?? '复习'))
 
   // §14.3「顺序可解释」：主队列每张卡都能说出"为什么排这里"（档位 + 一句话）。
@@ -625,7 +625,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
             borderLeft: '4px solid #6f9a7a',
           }}>
             <div className="hb-memory-modal-header-left">
-              <span style={{ fontSize: '24px' }}>🎉</span>
+              <span style={{ display: 'inline-flex' }}><UiIcon emoji="🎉" size={24} /></span>
               <div className="hb-memory-modal-header-info">
                 <span className="hb-memory-modal-state-label" style={{ color: '#6f9a7a' }}>
                   复习完成
@@ -640,7 +640,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               onClick={onClose}
               style={{ color: '#6f9a7a' }}
             >
-              ✕
+              <UiIcon emoji="✕" size={15} />
             </button>
           </div>
 
@@ -654,7 +654,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               <div style={{ padding: '20px' }}>
                 <div style={{ textAlign: 'center', marginBottom: '24px' }}>
                   <div style={{ fontSize: '48px', marginBottom: '8px' }}>
-                    {reviewStats.forget === 0 ? '🎊' : '💪'}
+                    <UiIcon emoji={reviewStats.forget === 0 ? '🎊' : '💪'} size={44} />
                   </div>
                   <div style={{ fontSize: '20px', fontWeight: 600 }}>
                     本次复习 {total} 张卡片
@@ -683,23 +683,23 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                     border: '1px solid rgba(111,154,122,0.2)'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '16px' }}>💧</span>
+                      <span style={{ display: 'inline-flex' }}><UiIcon emoji="💧" size={16} /></span>
                       <span style={{ fontSize: '14px', fontWeight: 700, color: '#6f9a7a' }}>
                         养分 +{totalNutrients}
                       </span>
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        → 累计 {currentNutrients + totalNutrients} 💧
+                        → 累计 {currentNutrients + totalNutrients}
                       </span>
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                      {reviewStats.mastered > 0 && <span>🌟掌握{reviewStats.mastered}张 (+{reviewStats.mastered * 7}) </span>}
-                      {reviewStats.review > 0 && <span>😊良好{reviewStats.review}张 (+{reviewStats.review * 6}) </span>}
-                      {reviewStats.hard > 0 && <span>😓困难{reviewStats.hard}张 (+{reviewStats.hard * 5}) </span>}
-                      {reviewStats.forget > 0 && <span>😵忘记{reviewStats.forget}张 (+{reviewStats.forget * 5})</span>}
+                      {reviewStats.mastered > 0 && <span><UiIcon emoji="🌟" size={12} />掌握{reviewStats.mastered}张 (+{reviewStats.mastered * 7}) </span>}
+                      {reviewStats.review > 0 && <span><UiIcon emoji="😊" size={12} />良好{reviewStats.review}张 (+{reviewStats.review * 6}) </span>}
+                      {reviewStats.hard > 0 && <span><UiIcon emoji="😓" size={12} />困难{reviewStats.hard}张 (+{reviewStats.hard * 5}) </span>}
+                      {reviewStats.forget > 0 && <span><UiIcon emoji="😵" size={12} />忘记{reviewStats.forget}张 (+{reviewStats.forget * 5})</span>}
                     </div>
                     {maxCombo >= 3 && (
                       <div style={{ marginTop: '4px', fontSize: '11px', color: '#b5716b', fontWeight: 600 }}>
-                        🔥 最高连击 ×{maxCombo} {maxCombo >= 5 ? '— 势不可挡！' : maxCombo >= 3 ? '— 渐入佳境' : ''}
+                        <UiIcon emoji="🔥" size={12} /> 最高连击 ×{maxCombo} {maxCombo >= 5 ? '— 势不可挡！' : maxCombo >= 3 ? '— 渐入佳境' : ''}
                       </div>
                     )}
                   </div>
@@ -719,7 +719,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                     <div style={{ fontSize: '28px', marginBottom: '4px' }}><UiIcon emoji="🏆" size={15} /></div>
                     <div style={{ fontSize: '14px', fontWeight: 700, color: '#b8946a' }}>
                       {milestones.map(m => {
-                        const labels: Record<number, string> = { 100: '🌱 萌芽', 250: '🌿 生长', 500: '🌳 繁茂', 750: '🍎 丰收', 1000: '👑 巅峰' }
+                        const labels: Record<number, string> = { 100: '萌芽', 250: '生长', 500: '繁茂', 750: '丰收', 1000: '巅峰' }
                         return `突破 ${m} 养分 · ${labels[m] || ''}`
                       }).join(' ')}
                     </div>
@@ -732,7 +732,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                 {/* 成长结算（批 2）：把「本次到底长出了什么」说清楚，而不只是评分统计 */}
                 {sessionGrowth && (sessionGrowth.blooms > 0 || sessionGrowth.fruits > 0) && (
                   <div className="hb-memory-review-tip hb-memory-review-tip-positive" style={{ marginTop: '16px', fontWeight: 600 }}>
-                    🌳 本次成长：{sessionGrowth.blooms > 0 && `新开 ${sessionGrowth.blooms} 朵花`}
+                    <UiIcon emoji="🌳" size={13} /> 本次成长：{sessionGrowth.blooms > 0 && `新开 ${sessionGrowth.blooms} 朵花`}
                     {sessionGrowth.blooms > 0 && sessionGrowth.fruits > 0 && ' · '}
                     {sessionGrowth.fruits > 0 && `新结 ${sessionGrowth.fruits} 个果`} —— 你的森林又长大了一点。
                   </div>
@@ -740,12 +740,12 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                 {/* 双驱动力反馈：正向培育成果 + 负向待守护提示 */}
                 {(reviewStats.mastered + reviewStats.review) > 0 && (
                   <div className="hb-memory-review-tip hb-memory-review-tip-positive" style={{ marginTop: sessionGrowth && (sessionGrowth.blooms > 0 || sessionGrowth.fruits > 0) ? '8px' : '16px' }}>
-                    🌱 培育成果：{reviewStats.mastered + reviewStats.review} 张卡片记忆更稳固，正朝开花结果成长——好奇心与成就感在积累。
+                    <UiIcon emoji="🌱" size={13} /> 培育成果：{reviewStats.mastered + reviewStats.review} 张卡片记忆更稳固，正朝开花结果成长——好奇心与成就感在积累。
                   </div>
                 )}
                 {(reviewStats.hard + reviewStats.forget) > 0 && (
                   <div className="hb-memory-review-tip hb-memory-review-tip-loss" style={{ marginTop: '8px' }}>
-                    🍂 这次有 {reviewStats.hard + reviewStats.forget} 张没记牢：已按 FSRS 缩短间隔，
+                    <UiIcon emoji="🍂" size={13} /> 这次有 {reviewStats.hard + reviewStats.forget} 张没记牢：已按 FSRS 缩短间隔，
                     忘记的卡会进入再学习、很快再次出现 —— 不会直接坠入冻土。
                   </div>
                 )}
@@ -798,9 +798,9 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
         <div className="hb-memory-modal-body" style={{ padding: '20px' }}>
           <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.7, marginBottom: '18px' }}>
             {mode === 'today'
-              ? <>💡 今天待复习共 <b style={{ color: '#9a86a8' }}>{candidateTotal}</b> 张，默认全部做完（只受每日上限约束）；想小剂量就改下方数量。</>
-              : <>💡 推荐今日复习 <b style={{ color: '#9a86a8' }}>{suggestedSize}</b> 张（当前待复习共 <b>{candidateTotal}</b> 张）。</>}
-            确认后将锁定复习数量，复习过程中不可更改，但可随时点击右上角 ✕ 退出（退出后下次可重新设置）。
+              ? <><UiIcon emoji="💡" size={13} /> 今天待复习共 <b style={{ color: '#9a86a8' }}>{candidateTotal}</b> 张，默认全部做完（只受每日上限约束）；想小剂量就改下方数量。</>
+              : <><UiIcon emoji="💡" size={13} /> 推荐今日复习 <b style={{ color: '#9a86a8' }}>{suggestedSize}</b> 张（当前待复习共 <b>{candidateTotal}</b> 张）。</>}
+            确认后将锁定复习数量，复习过程中不可更改，但可随时点击右上角关闭按钮退出（退出后下次可重新设置）。
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '13px' }}>本次复习数量</span>
@@ -838,7 +838,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               color: candidateTotal === 0 ? 'var(--text-muted)' : 'white',
               fontSize: '14px', fontWeight: 600, cursor: candidateTotal === 0 ? 'not-allowed' : 'pointer'
             }}
-          >✅ 确认开始复习</button>
+          ><UiIcon emoji="✅" size={14} /> 确认开始复习</button>
         </div>
       </div>
     </div>
@@ -894,7 +894,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                   </span>
                 )}
                 {meta?.tundraPending && (
-                  <span className="hb-memory-review-tundra-badge">🏔️ 苔原 · 复习一次回归正常</span>
+                  <span className="hb-memory-review-tundra-badge"><UiIcon emoji="🏔️" size={12} /> 苔原 · 复习一次回归正常</span>
                 )}
                 {meta?.learningKind && (
                   <span className="hb-memory-review-learning">
@@ -908,7 +908,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                 )}
                 {meta && isLeech(meta, getLeechThreshold()) && (
                   <span className="hb-memory-review-leech">
-                    🐌 困难卡
+                    <UiIcon emoji="🐌" size={12} /> 困难卡
                   </span>
                 )}
                 {dailyLimits && (
@@ -927,7 +927,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               onClick={onClose}
               style={{ color: sc.color }}
             >
-              ✕
+              <UiIcon emoji="✕" size={15} />
             </button>
           </div>
         </div>
@@ -951,11 +951,11 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               onClick={handleSkip}
               title="先跳过这张，主队列走完后再回看（快捷键 S）"
               style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '11px', padding: '2px 4px', minHeight: '24px' }}
-            >⏭ 稍后{deferredBlocks.length > 0 ? `（池 ${deferredBlocks.length}）` : '（S）'}</button>
+            ><UiIcon emoji="⏭" size={12} /> 稍后{deferredBlocks.length > 0 ? `（池 ${deferredBlocks.length}）` : '（S）'}</button>
             <button
               onClick={() => setStarted(false)}
               style={{ background: 'transparent', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', fontSize: '11px', padding: '2px 4px', minHeight: '24px' }}
-            >⚙ 改数量</button>
+            ><UiIcon emoji="⚙" size={12} /> 改数量</button>
           </div>
         </div>
 
@@ -993,7 +993,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>本次复习数量</span>
             <span style={{ fontWeight: 700, color: 'var(--text-normal)' }}>{sessionSize > 0 ? `${sessionSize} 张` : '全部'}</span>
-            <span>🔒 已锁定 · 当前在列 {reviewQueue.length} 张</span>
+            <span><UiIcon emoji="🔒" size={12} /> 已锁定 · 当前在列 {reviewQueue.length} 张</span>
           </div>
           {/* 养分连击指示器 */}
           {nutrientCombo >= 2 && (
@@ -1004,19 +1004,19 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
               color: nutrientCombo >= 5 ? '#b5716b' : '#6f9a7a',
               fontSize: '12px', fontWeight: 700
             }}>
-              🔥 连击 ×{nutrientCombo}
+              <UiIcon emoji="🔥" size={12} /> 连击 ×{nutrientCombo}
               {nutrientCombo >= 3 && <span style={{ fontSize: '10px' }}>(+{Math.floor(nutrientCombo / 3)}养分)</span>}
             </div>
           )}
           {totalNutrients > 0 && (
-            <span style={{ color: '#6f9a7a', fontWeight: 600 }}>已获 +{totalNutrients}💧</span>
+            <span style={{ color: '#6f9a7a', fontWeight: 600 }}>已获 +{totalNutrients} 养分</span>
           )}
         </div>
 
         {/* 到达今日上限提示 */}
         {capInfo.capped && (
           <div className="hb-memory-review-capnotice">
-            ⚠️ 已达今日上限，部分卡片未被纳入（逾期卡片仍会复习）
+            <UiIcon emoji="⚠️" size={12} /> 已达今日上限，部分卡片未被纳入（逾期卡片仍会复习）
           </div>
         )}
 
@@ -1039,12 +1039,12 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
           {/* 来源 + 字数（高亮块出处信息） */}
           <div className="hb-memory-review-origin">
             <span className="hb-memory-review-origin-item" title={currentBlock.filePath || sourceName}>
-              📄 {sourceName}
+              <UiIcon emoji="📄" size={12} /> {sourceName}
             </span>
-            <span className="hb-memory-review-origin-item">✍️ {wordCount} 字</span>
+            <span className="hb-memory-review-origin-item"><UiIcon emoji="✍️" size={12} /> {wordCount} 字</span>
             {safeTags(currentBlock).length > 0 && (
               <span className="hb-memory-review-origin-item" title={safeTags(currentBlock).join(', ')}>
-                🏷️ {safeTags(currentBlock).slice(0, 2).join(' · ')}{safeTags(currentBlock).length > 2 ? ` +${safeTags(currentBlock).length - 2}` : ''}
+                <UiIcon emoji="🏷️" size={12} /> {safeTags(currentBlock).slice(0, 2).join(' · ')}{safeTags(currentBlock).length > 2 ? ` +${safeTags(currentBlock).length - 2}` : ''}
               </span>
             )}
           </div>
@@ -1078,7 +1078,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
             </div>
             {/* 成长进度（正向激励：培育感 / 成就感） */}
             <div className="hb-memory-review-meta-row hb-memory-review-growth">
-              <span className="hb-memory-review-meta-label">🌱 成长进度</span>
+              <span className="hb-memory-review-meta-label"><UiIcon emoji="🌱" size={12} /> 成长进度</span>
               <span className="hb-memory-review-meta-value">{stageProgress}</span>
             </div>
             {meta?.learningKind && meta?.learningDueAt ? (
@@ -1100,7 +1100,7 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                   className="hb-memory-review-leech-btn"
                   onClick={() => onSetFrozenLevel?.(currentBlock.id, meta.frozenLevel === 'leech-suspended' ? 'none' : 'leech-suspended')}
                 >
-                  {meta.frozenLevel === 'leech-suspended' ? '🔄 恢复复习' : '⏸ 暂缓困难卡'}
+                  {meta.frozenLevel === 'leech-suspended' ? <><UiIcon emoji="🔄" size={13} /> 恢复复习</> : <><UiIcon emoji="⏸" size={13} /> 暂缓困难卡</>}
                 </button>
               </div>
             )}
@@ -1113,10 +1113,10 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
           {nutrientToast && (
             <div className="hb-nutrient-toast" key={`${currentIndex}-${nutrientToast.amount}`}>
               <span className="hb-nutrient-toast-text">
-                +{nutrientToast.amount} 💧
+                +{nutrientToast.amount} 养分
               </span>
               {nutrientToast.combo >= 2 && (
-                <span className="hb-nutrient-toast-combo">🔥{nutrientToast.combo}连击</span>
+                <span className="hb-nutrient-toast-combo"><UiIcon emoji="🔥" size={11} />{nutrientToast.combo}连击</span>
               )}
             </div>
           )}
@@ -1127,28 +1127,28 @@ export const BatchReviewModal: React.FC<BatchReviewModalProps> = ({
                 className="hb-memory-review-btn hb-memory-review-btn-mastered"
                 onClick={() => handleReview('mastered', 'easy')}
               >
-                <span className="hb-memory-review-emoji">🌟</span>
+                <span className="hb-memory-review-emoji"><UiIcon emoji="🌟" size={18} /></span>
                 <span>掌握</span>
               </button>
               <button
                 className="hb-memory-review-btn hb-memory-review-btn-good"
                 onClick={() => handleReview('review', 'medium')}
               >
-                <span className="hb-memory-review-emoji">😊</span>
+                <span className="hb-memory-review-emoji"><UiIcon emoji="😊" size={18} /></span>
                 <span>良好</span>
               </button>
               <button
                 className="hb-memory-review-btn hb-memory-review-btn-hard"
                 onClick={() => handleReview('hard', 'hard')}
               >
-                <span className="hb-memory-review-emoji">😓</span>
+                <span className="hb-memory-review-emoji"><UiIcon emoji="😓" size={18} /></span>
                 <span>困难</span>
               </button>
               <button
                 className="hb-memory-review-btn hb-memory-review-btn-forget"
                 onClick={() => handleReview('forget', 'hard')}
               >
-                <span className="hb-memory-review-emoji">😵</span>
+                <span className="hb-memory-review-emoji"><UiIcon emoji="😵" size={18} /></span>
                 <span>忘记</span>
               </button>
             </div>

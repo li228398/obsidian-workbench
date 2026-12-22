@@ -746,7 +746,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
         const oldStage = getGrowthStage(oldMeta ?? {})
         const newStage = getGrowthStage(meta ?? {})
         if (isStageAdvance(oldStage, newStage)) {
-          const label = newStage === 'fruit' ? '🍎 结出果实' : newStage === 'flower' ? '🌸 绽放花朵' : '🌿 抽枝展叶'
+          const label = newStage === 'fruit' ? '结出果实' : newStage === 'flower' ? '绽放花朵' : '抽枝展叶'
           const emoji = newStage === 'fruit' ? '🍎' : newStage === 'flower' ? '🌸' : '🌿'
           showEmotionFeedback('achievement', `成长里程碑：${label}！`, emoji)
         }
@@ -911,8 +911,8 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
     const netReps = getNetReps(meta || {})
     const hint = nextStageHint(netReps)
     const hintText = hint.next
-      ? `再${hint.needReviews}次可${hint.next === 'flower' ? '开花🌸' : '结果🍎'}`
-      : '已长成果实🍎'
+      ? `再${hint.needReviews}次可${hint.next === 'flower' ? '开花' : '结果'}`
+      : '已长成果实'
     const wasOverdue = wasOverdueCard(blockId)
     recordDailyReview(blockId)
     recentlyReviewedRef.current.add(blockId)
@@ -922,14 +922,14 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
       // 逾期/落叶卡：仅给"落叶分解"单次奖励，不再叠加"复习正常卡片"，避免重复计养分
       addNutrient(DECOMPOSE_REWARD, '分解逾期落叶')
       updateAchievement('decompose_5')
-      extra = `· 🫧落叶分解+${DECOMPOSE_REWARD}养分`
+      extra = `· 落叶分解+${DECOMPOSE_REWARD}养分`
     } else {
       addNutrient(5, '复习正常卡片')
       extra = '· +5养分'
     }
     updateAchievement('first_review')
     updateAchievement('master_10')
-    showEmotionFeedback('success', `复习完成！🔥连续${reviewStreak}天 · ${hintText} ${extra}`, '💧')
+    showEmotionFeedback('success', `复习完成！连续${reviewStreak}天 · ${hintText} ${extra}`, '💧')
   }, [blocks, quickReview, updateAchievement, recordDailyReview, addNutrient, memoryMeta, reviewStreak, litterData, wasOverdueCard, DECOMPOSE_REWARD])
 
   const handleQuickReview = useCallback((blockId: string) => {
@@ -1136,16 +1136,16 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
       // 逾期/落叶卡：仅给"落叶分解"单次奖励，不再叠加"复习正常卡片"，避免重复计养分
       addNutrient(DECOMPOSE_REWARD, '分解逾期落叶')
       updateAchievement('decompose_5')
-      showEmotionFeedback('success', `落叶归根！🔥连续${reviewStreak}天 · 🫧落叶分解+${DECOMPOSE_REWARD}养分`, '💧')
+      showEmotionFeedback('success', `落叶归根！连续${reviewStreak}天 · 落叶分解+${DECOMPOSE_REWARD}养分`, '💧')
     } else {
       if (quality === 'mastered' || quality === 'review') {
         addNutrient(5, '复习正常卡片')
-        showEmotionFeedback('success', `复习得很棒！🔥连续${reviewStreak}天 · +5养分`, '💧')
+        showEmotionFeedback('success', `复习得很棒！连续${reviewStreak}天 · +5养分`, '💧')
       } else if (quality === 'hard') {
         addNutrient(3, '复习吃力卡片')
         showEmotionFeedback('encouragement', `记得有点吃力，下次会更牢！+3养分`, '💪')
       } else if (quality === 'forget') {
-        showEmotionFeedback('warning', `⚠️ 记忆有点模糊 — 这张卡回到了复习队列，记得常来巩固，避免落入落叶堆冻结`, '⚠️')
+        showEmotionFeedback('warning', '记忆有点模糊 — 这张卡回到了复习队列，记得常来巩固，避免落入落叶堆冻结', '⚠️')
       }
     }
     setReviewingBlock(null)
@@ -1338,7 +1338,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
     const rebate = Math.floor(cost / 2)
     if (rebate > 0) addNutrient(rebate, '解冻返还')
     updateAchievement('thaw_3')
-    showEmotionFeedback('success', `💧 解冻成功！花费${cost}养分，返还${rebate}养分，卡片已进苔原🏔️ · 复习一次即回归树上`, '💧')
+    showEmotionFeedback('success', `解冻成功！花费${cost}养分，返还${rebate}养分，卡片已进苔原 · 复习一次即回归树上`, '💧')
   }, [glacierData, memoryMeta, handleUpdateMeta, showEmotionFeedback, updateAchievement, addNutrient])
 
   // 苔原卡集合：从 memoryMeta 派生，供冻土区「苔原」区域展示（含来源冻土层）
@@ -1378,7 +1378,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
       ...nextMeta,
       currentState: computeStatus(nextMeta, blocks.find(b => b.id === blockId)?.createdAt ?? now),
     })
-    showEmotionFeedback('success', `🫧 消耗${RESCUE_COST}养分抢救成功！卡片回到复习队列，冻结倒计时已重置`, '💧')
+    showEmotionFeedback('success', `消耗${RESCUE_COST}养分抢救成功！卡片回到复习队列，冻结倒计时已重置`, '💧')
   }, [nutrients, handleUpdateNutrients, blocks, memoryMeta, handleUpdateMeta, showEmotionFeedback])
 
   const getHealthColor = useCallback((health: number) => {
@@ -1565,7 +1565,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
             <div className="hb-memory-skeleton-item" />
           </div>
         </div>
-        <span className="hb-memory-loading-text">🌲 记忆森林正在生长...</span>
+        <span className="hb-memory-loading-text"><UiIcon emoji="🌲" size={16} /> 记忆森林正在生长...</span>
       </div>
     )
   }
@@ -2138,7 +2138,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
                 style={{ color: vitality.color, borderColor: vitality.color }}
                 title="由开花/绿叶占比派生的生机状态"
               >
-                {vitality.icon} {vitality.label}
+                <UiIcon emoji={vitality.icon} size={13} /> {vitality.label}
               </div>
               <div className="hb-memory-tree-summary" title="规矩 B：一个块只出现在一个区域 —— 树上只挂树上状态的块，其余各回各的区域（松动枝 / 落叶堆 / 冻土 / 苔原），但计数仍留在树头">
                 <span className="hb-tree-chip is-total">本主题 {tree.budCount + tree.leafCount + tree.flowerCount + tree.fruitCount + tree.yellowCount + tree.litterCount + tree.frozenCount + tree.thawCount} 块</span>
@@ -2347,7 +2347,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
                         fullText={item.block.content}
                         strength={growthStrengthText(memoryMeta[item.blockId])}
                         risk={d > 0 && d <= 10
-                          ? { text: `${d} 天后冻结`, color: riskColor, hint: `逾期满 ${glacierSink.shallow} 天会冻上（解冻需 5 养分/张；天数可在「设置 → ❄️ 冻土节奏」里改）` }
+                          ? { text: `${d} 天后冻结`, color: riskColor, hint: `逾期满 ${glacierSink.shallow} 天会冻上（解冻需 5 养分/张；天数可在「设置 → 冻土节奏」里改）` }
                           : undefined}
                         actions={[
                           { label: '浇水复习', onClick: () => handleWater(item.blockId) },
@@ -2505,7 +2505,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
             onReview={handleExploreReview}
             onSetFrozenLevel={handleSetFrozenLevel}
             exploreMode
-            exploreHint={seedMeta ? `${seedMeta.icon} ${seedMeta.title} · ${seedMeta.prompt}` : undefined}
+            exploreHint={seedMeta ? `${seedMeta.title} · ${seedMeta.prompt}` : undefined}
             exploreProgress={exploreQueue.length > 1 ? `${exploreIndex + 1} / ${exploreQueue.length}` : undefined}
           />
         )
@@ -2566,7 +2566,7 @@ export const MemoryEcoView: React.FC<Props> = ({ app, plugin, blocks }) => {
 
       {emotionFeedback && (
         <div className="hb-memory-feedback" style={emotionFeedback.type === 'warning' ? { borderColor: '#b5716b', color: '#b5716b', background: 'rgba(181,113,107,0.12)' } : undefined}>
-          <span className="hb-memory-feedback-emoji">{emotionFeedback.emoji}</span>
+          <span className="hb-memory-feedback-emoji"><UiIcon emoji={emotionFeedback.emoji} size={18} /></span>
           <span className="hb-memory-feedback-message">{emotionFeedback.message}</span>
         </div>
       )}

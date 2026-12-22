@@ -148,8 +148,8 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
   const sc = STATUS_CONFIG[status] || STATUS_CONFIG.bud
 
   const sourceLabel = treeId && treeId !== 'wild'
-    ? `🌳 ${treeId}`
-    : '🌿 野生灌木丛'
+    ? treeId
+    : '野生灌木丛'
 
   const reviewCount = blockMeta?.reviewCount || 0
   const lastReview = blockMeta?.lastReview || 0
@@ -192,26 +192,26 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
         >
           <div className="hb-memory-modal-header-content">
             <div className="hb-memory-modal-header-left">
-              <span className="hb-memory-modal-state-icon">{sc.icon}</span>
+              <span className="hb-memory-modal-state-icon"><UiIcon emoji={sc.icon} size={16} /></span>
               <div className="hb-memory-modal-header-info">
                 {/* 分类标签：以「落叶/新叶/果实…」表达卡片归属，替代原顶部颜色线 */}
                 <span className="hb-memory-review-category" style={{ color: sc.color }}>
                   {sc.icon} {sc.label}
                 </span>
-                <span className="hb-memory-modal-source">{sourceLabel}</span>
+                <span className="hb-memory-modal-source"><UiIcon emoji="🌳" size={13} /> {sourceLabel}</span>
                 {/* §v3：成长阶段改头部小角标 —— 正向激励要看得见，但不该占一整行 */}
                 <span className="hb-memory-review-stage-chip" title={`${stageProgress} · 本阶段进度 ${stagePct}%`}>
-                  {GROWTH_STAGE_CONFIG[getGrowthStage(blockMeta ?? {})].icon} {netReps > 0 ? `培育 ${netReps} 次` : '未培育'}
+                  <UiIcon emoji={GROWTH_STAGE_CONFIG[getGrowthStage(blockMeta ?? {})].icon} size={12} /> {netReps > 0 ? `培育 ${netReps} 次` : '未培育'}
                   <span className="hb-memory-review-stage-bar" aria-hidden>
                     <span style={{ width: stagePct + '%' }} />
                   </span>
                 </span>
                 {blockMeta?.tundraPending && (
-                  <span className="hb-memory-review-tundra-badge">🏔️ 苔原 · 复习一次回归正常</span>
+                  <span className="hb-memory-review-tundra-badge"><UiIcon emoji="🏔️" size={12} /> 苔原 · 复习一次回归正常</span>
                 )}
                 {blockMeta && isLeech(blockMeta, getLeechThreshold()) && (
                   <span className="hb-memory-review-leech">
-                    🐌 困难卡
+                    <UiIcon emoji="🐌" size={12} /> 困难卡
                   </span>
                 )}
               </div>
@@ -221,7 +221,7 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
               onClick={onClose}
               style={{ color: sc.color }}
             >
-              ✕
+              <UiIcon emoji="✕" size={15} />
             </button>
           </div>
         </div>
@@ -230,7 +230,7 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
           {/* 🧭 探索横幅：低压提示（不占每日配额） */}
           {exploreMode && (
             <div className="hb-memory-explore-banner">
-              <span className="hb-memory-explore-badge">🧭 自由探索 · 不占每日配额</span>
+              <span className="hb-memory-explore-badge"><UiIcon emoji="🧭" size={12} /> 自由探索 · 不占每日配额</span>
               {exploreProgress && <span className="hb-memory-explore-progress">{exploreProgress}</span>}
             </div>
           )}
@@ -242,16 +242,16 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
                 <div className="hb-memory-explore-riddle-icon"><UiIcon emoji="🧭" size={15} /></div>
                 {exploreHint && <div className="hb-memory-explore-prompt">{exploreHint}</div>}
                 <div className="hb-memory-explore-riddle-origin">
-                  <span className="hb-memory-review-origin-item">{sourceLabel}</span>
+                  <span className="hb-memory-review-origin-item"><UiIcon emoji={treeId && treeId !== 'wild' ? "🌳" : "🌿"} size={12} /> {sourceLabel}</span>
                   {safeTags(reviewingBlock).length > 0 && (
                     <span className="hb-memory-review-origin-item" title={safeTags(reviewingBlock).join(', ')}>
-                      🏷️ {safeTags(reviewingBlock).slice(0, 2).join(' · ')}{safeTags(reviewingBlock).length > 2 ? ` +${safeTags(reviewingBlock).length - 2}` : ''}
+                      <UiIcon emoji="🏷️" size={12} /> {safeTags(reviewingBlock).slice(0, 2).join(' · ')}{safeTags(reviewingBlock).length > 2 ? ` +${safeTags(reviewingBlock).length - 2}` : ''}
                     </span>
                   )}
-                  <span className="hb-memory-review-origin-item">✍️ {wordCount} 字</span>
+                  <span className="hb-memory-review-origin-item"><UiIcon emoji="✍️" size={12} /> {wordCount} 字</span>
                 </div>
                 <button className="hb-memory-explore-reveal-btn" onClick={() => setRevealed(true)}>
-                  👀 揭晓
+                  <UiIcon emoji="👀" size={14} /> 揭晓
                 </button>
               </div>
             ) : recallFirst && !revealed ? (
@@ -269,16 +269,16 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
                 {reviewingBlock.title && <div className="hb-memory-recall-mask-title">{reviewingBlock.title}</div>}
                 <div className="hb-memory-recall-mask-hint">先在心里回想这块讲了什么，再看答案</div>
                 <div className="hb-memory-review-origin">
-                  <span className="hb-memory-review-origin-item" title={reviewingBlock.filePath || sourceName}>📄 {sourceName}</span>
-                  <span className="hb-memory-review-origin-item">✍️ {wordCount} 字</span>
+                  <span className="hb-memory-review-origin-item" title={reviewingBlock.filePath || sourceName}><UiIcon name="file-text" size={12} /> {sourceName}</span>
+                  <span className="hb-memory-review-origin-item"><UiIcon emoji="✍️" size={12} /> {wordCount} 字</span>
                   {safeTags(reviewingBlock).length > 0 && (
                     <span className="hb-memory-review-origin-item" title={safeTags(reviewingBlock).join(', ')}>
-                      🏷️ {safeTags(reviewingBlock).slice(0, 2).join(' · ')}{safeTags(reviewingBlock).length > 2 ? ` +${safeTags(reviewingBlock).length - 2}` : ''}
+                      <UiIcon emoji="🏷️" size={12} /> {safeTags(reviewingBlock).slice(0, 2).join(' · ')}{safeTags(reviewingBlock).length > 2 ? ` +${safeTags(reviewingBlock).length - 2}` : ''}
                     </span>
                   )}
                 </div>
                 <button className="hb-memory-recall-reveal" onClick={(e) => { e.stopPropagation(); setRevealed(true) }}>
-                  👀 揭晓答案
+                  <UiIcon emoji="👀" size={14} /> 揭晓答案
                 </button>
               </div>
             ) : (
@@ -291,12 +291,12 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
                 {/* 来源 + 字数（高亮块出处信息，与批量复习卡对齐） */}
                 <div className="hb-memory-review-origin">
                   <span className="hb-memory-review-origin-item" title={reviewingBlock.filePath || sourceName}>
-                    📄 {sourceName}
+                    <UiIcon name="file-text" size={12} /> {sourceName}
                   </span>
-                  <span className="hb-memory-review-origin-item">✍️ {wordCount} 字</span>
+                  <span className="hb-memory-review-origin-item"><UiIcon emoji="✍️" size={12} /> {wordCount} 字</span>
                   {safeTags(reviewingBlock).length > 0 && (
                     <span className="hb-memory-review-origin-item" title={safeTags(reviewingBlock).join(', ')}>
-                      🏷️ {safeTags(reviewingBlock).slice(0, 2).join(' · ')}{safeTags(reviewingBlock).length > 2 ? ` +${safeTags(reviewingBlock).length - 2}` : ''}
+                      <UiIcon emoji="🏷️" size={12} /> {safeTags(reviewingBlock).slice(0, 2).join(' · ')}{safeTags(reviewingBlock).length > 2 ? ` +${safeTags(reviewingBlock).length - 2}` : ''}
                     </span>
                   )}
                 </div>
@@ -361,13 +361,13 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
             </div>
             {reviewCount > 0 && forgetDate && (
               <div className="hb-memory-review-meta-row">
-                <span className="hb-memory-review-meta-label">📉 预计遗忘</span>
+                <span className="hb-memory-review-meta-label"><UiIcon emoji="📉" size={12} /> 预计遗忘</span>
                 <span className="hb-memory-review-meta-value">{new Date(forgetDate).toLocaleDateString('zh-CN')}</span>
               </div>
             )}
             {/* 成长进度（正向激励：培育感 / 成就感） */}
             <div className="hb-memory-review-meta-row hb-memory-review-growth">
-              <span className="hb-memory-review-meta-label">🌱 成长进度</span>
+              <span className="hb-memory-review-meta-label"><UiIcon emoji="🌱" size={12} /> 成长进度</span>
               <span className="hb-memory-review-meta-value">{stageProgress}</span>
             </div>
           </div>
@@ -383,7 +383,7 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
                 className="hb-memory-review-leech-btn"
                 onClick={() => onSetFrozenLevel?.(reviewingBlock.id, blockMeta.frozenLevel === 'leech-suspended' ? 'none' : 'leech-suspended')}
               >
-                {blockMeta.frozenLevel === 'leech-suspended' ? '🔄 恢复复习' : '⏸ 暂缓困难卡'}
+                {blockMeta.frozenLevel === 'leech-suspended' ? <><UiIcon emoji="🔄" size={13} /> 恢复复习</> : <><UiIcon emoji="⏸" size={13} /> 暂缓困难卡</>}
               </button>
             </div>
           )}
@@ -402,7 +402,7 @@ export const InlineReviewModal: React.FC<InlineReviewModalProps> = ({
                     }}
                     style={{ borderColor: b.border }}
                   >
-                    <span className="hb-memory-review-emoji">{b.emoji}</span>
+                    <span className="hb-memory-review-emoji"><UiIcon emoji={b.emoji} size={18} /></span>
                     <span>{b.label}</span>
                     <span className="hb-memory-review-interval-preview">{blockMeta?.learningKind ? '学习中' : `${nextDays}天`}</span>
                     <span className="hb-memory-review-key">{b.rating}</span>

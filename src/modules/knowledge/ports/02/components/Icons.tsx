@@ -635,6 +635,7 @@ export const EMOJI_TO_ICON: Record<string, string> = {
   '🎊': 'sparkles', '🏞': 'mountain', '👋': 'smile', '😴': 'meh',
   '🏙': 'buildings', '🎈': 'sparkles', '☁': 'cloud-rain', '🍱': 'package', '🌃': 'moon',
   '👻': 'sparkles', '☐': 'square', 'ℹ️': 'help-circle', 'ℹ': 'help-circle',
+  '⏸': 'pause', '⏸️': 'pause', '↩️': 'undo-2',
 };
 
 /** Lucide path data（viewBox 0 0 24 24）。key = 图标名。 */

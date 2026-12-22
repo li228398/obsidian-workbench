@@ -61,7 +61,7 @@ const ReviewItemRow: React.FC<{
     <span className="hb-ranger-log-state">{stateIcon}</span>
     <span className="hb-ranger-log-info">
       <span className="hb-ranger-log-name">{title}</span>
-      <span className="hb-ranger-log-tree">🌳 {treeName}</span>
+      <span className="hb-ranger-log-tree"><UiIcon emoji="🌳" size={14} /> {treeName}</span>
       <span className="hb-ranger-log-recommend">
         <span className="hb-ranger-log-due" style={urgent ? { color: '#b5716b', fontWeight: 600 } : undefined}>{dueText}</span>
       </span>
@@ -180,7 +180,7 @@ export const RangerLog: React.FC<Props> = ({
     <div className="hb-ranger-log hb-memory-primary-card hb-eco-corner-host hb-eco-card-tint">
       <EcoCardCorner variant="ranger" />
       <div className="hb-ranger-log-header">
-        <span className="hb-ranger-log-title">📋 {mode === 'algorithmic' ? '算法推荐复习' : '今日复习'}<ConceptTip item={forestMetaphors.items.find(item => item.key === 'ranger')!} /></span>
+        <span className="hb-ranger-log-title"><UiIcon emoji="📋" size={14} /> {mode === 'algorithmic' ? '算法推荐复习' : '今日复习'}<ConceptTip item={forestMetaphors.items.find(item => item.key === 'ranger')!} /></span>
         <span className="hb-ranger-log-badge">{totalPending} 待办</span>
         <span className="hb-ranger-log-mode">
           <button
@@ -192,7 +192,7 @@ export const RangerLog: React.FC<Props> = ({
             className={mode === 'algorithmic' ? 'hb-ranger-log-mode-btn active' : 'hb-ranger-log-mode-btn'}
             onClick={() => setMode('algorithmic')}
             title="按 FSRS 记忆留存率排序：越接近遗忘越靠前"
-          >🧠 按算法</button>
+          ><UiIcon emoji="🧠" size={13} /> 按算法</button>
         </span>
         {onBatchReview && totalPending > 0 && (
           <button
@@ -200,7 +200,7 @@ export const RangerLog: React.FC<Props> = ({
             onClick={onBatchReview}
             title="按推荐顺序连续复习整张待复习队列"
           >
-            ⚡ 一键连续复习
+            <UiIcon emoji="⚡" size={13} /> 一键连续复习
           </button>
         )}
         <button className="hb-ranger-log-viewall" onClick={onViewAll}>
@@ -212,7 +212,7 @@ export const RangerLog: React.FC<Props> = ({
         {/* 逾期落叶（最紧急，必须复习 · 损失厌恶：红色紧迫样式，温和不闪烁） */}
         {overdueItems.length > 0 && (
           <div className="hb-ranger-log-section">
-            <div className="hb-ranger-log-section-title" style={{ color: '#b5716b' }}>⚠️ 逾期落叶（记忆正在流失）</div>
+            <div className="hb-ranger-log-section-title" style={{ color: '#b5716b' }}><UiIcon emoji="⚠️" size={13} /> 逾期落叶（记忆正在流失）</div>
             <div className="hb-ranger-log-list">
               {overdueItems.map(item => (
                 <ReviewItemRow
@@ -226,7 +226,7 @@ export const RangerLog: React.FC<Props> = ({
               ))}
             </div>
             <button className="hb-ranger-log-batchwater" onClick={() => onBatchWater(overdueItems.map(i => i.blockId))}>
-              💧 浇水这 {overdueItems.length} 张
+              <UiIcon emoji="💧" size={13} /> 浇水这 {overdueItems.length} 张
             </button>
           </div>
         )}
@@ -234,7 +234,7 @@ export const RangerLog: React.FC<Props> = ({
         {/* 今日浇水（仅「按到期」模式） */}
         {mode === 'due' && (
           <div className="hb-ranger-log-section">
-            <div className="hb-ranger-log-section-title">💧 今日浇水<ConceptTip item={forestMetaphors.items.find(item => item.key === 'water')!} /></div>
+            <div className="hb-ranger-log-section-title"><UiIcon emoji="💧" size={13} /> 今日浇水<ConceptTip item={forestMetaphors.items.find(item => item.key === 'water')!} /></div>
             {todayItems.length > 0 ? (
               <div className="hb-ranger-log-list">
                 {todayItems.map(item => (
@@ -248,15 +248,15 @@ export const RangerLog: React.FC<Props> = ({
                 ))}
                 {todayItems.length > 0 && (
                   <button className="hb-ranger-log-batchwater" onClick={() => onBatchWater(todayItems.map(i => i.blockId))}>
-                    💧 浇水这 {todayItems.length} 张
+                    <UiIcon emoji="💧" size={13} /> 浇水这 {todayItems.length} 张
                   </button>
                 )}
               </div>
             ) : (
-              <div className="hb-ranger-log-empty">🎉 今天没有按日期待复习的卡片</div>
+              <div className="hb-ranger-log-empty"><UiIcon emoji="🎉" size={14} /> 今天没有按日期待复习的卡片</div>
             )}
             {todayItems.some(i => i.isNew) && (
-              <div className="hb-ranger-log-hint">🌱 带「待首次学习」的为新卡，已并入今日复习队列，首次复习后即进入正常排程。</div>
+              <div className="hb-ranger-log-hint"><UiIcon emoji="🌱" size={12} /> 带「待首次学习」的为新卡，已并入今日复习队列，首次复习后即进入正常排程。</div>
             )}
           </div>
         )}
@@ -264,7 +264,7 @@ export const RangerLog: React.FC<Props> = ({
         {/* 🧠 算法推荐（仅「按算法」模式）：按 FSRS 记忆留存率 R 升序 */}
         {mode === 'algorithmic' && algorithmicItems.length > 0 && (
           <div className="hb-ranger-log-section">
-            <div className="hb-ranger-log-section-title">🧠 算法推荐（按记忆留存率，越该复习越靠前）</div>
+            <div className="hb-ranger-log-section-title"><UiIcon emoji="🧠" size={13} /> 算法推荐（按记忆留存率，越该复习越靠前）</div>
             <div className="hb-ranger-log-list">
               {algorithmicItems.map(item => (
                 <ReviewItemRow
@@ -278,7 +278,7 @@ export const RangerLog: React.FC<Props> = ({
               ))}
             </div>
             <button className="hb-ranger-log-batchwater" onClick={() => onBatchWater(algorithmicItems.map(i => i.blockId))}>
-              💧 浇水这 {algorithmicItems.length} 张
+              <UiIcon emoji="💧" size={13} /> 浇水这 {algorithmicItems.length} 张
             </button>
           </div>
         )}
@@ -304,7 +304,7 @@ export const RangerLog: React.FC<Props> = ({
         {/* 可采摘果实 */}
         {harvestableFruits.length > 0 && (
           <div className="hb-ranger-log-section">
-            <div className="hb-ranger-log-section-title">🍎 可采摘果实</div>
+            <div className="hb-ranger-log-section-title"><UiIcon emoji="🍎" size={13} /> 可采摘果实</div>
             <div className="hb-ranger-log-list">
               {harvestableFruits.map(fruit => (
                 <div key={fruit.block.id} className="hb-ranger-log-item">
@@ -314,7 +314,7 @@ export const RangerLog: React.FC<Props> = ({
                     <span className="hb-ranger-log-tree">已成熟</span>
                   </span>
                   <button className="hb-ranger-log-btn hb-ranger-log-btn-harvest" onClick={() => onHarvest(fruit.block.id)}>
-                    🧺 采摘
+                    <UiIcon emoji="🧺" size={13} /> 采摘
                   </button>
                 </div>
               ))}
@@ -324,7 +324,7 @@ export const RangerLog: React.FC<Props> = ({
 
         {totalPending === 0 && harvestableFruits.length === 0 && (
           <div className="hb-ranger-log-empty-full">
-            🌲 今日复习全部完成，森林安好。
+            <UiIcon emoji="🌲" size={13} /> 今日复习全部完成，森林安好。
           </div>
         )}
       </div>
