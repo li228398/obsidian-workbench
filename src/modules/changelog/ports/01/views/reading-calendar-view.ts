@@ -386,11 +386,9 @@ export class ReadingCalendarView extends ItemView {
 			return;
 		}
 		root.toggleClass("is-list-focus", this.listFocus);
-		if (!this.listFocus) {
-			this.renderHeader(root);
-			if (this.items.length === 0) this.renderEmptyGuide(root);
-			if (this.calendarMode !== "hidden") this.renderCalendar(root);
-		}
+		if (!this.listFocus) this.renderHeader(root);
+		if (this.items.length === 0) this.renderEmptyGuide(root);
+		if (!this.listFocus && this.calendarMode !== "hidden") this.renderCalendar(root);
 		if (this.items.length > 0 || this.listFocus) this.renderListFocusBar(root);
 		this.renderList(root);
 	}
