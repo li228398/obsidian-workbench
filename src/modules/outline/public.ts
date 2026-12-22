@@ -169,12 +169,39 @@ export interface FloatingTocHandle {
   destroy(): void;
 }
 
+/** 01 侧点查大纲任务表的最小面（供中枢「超级大纲」与任务中枢的重复标题待办取数） */
+export interface OutlineTaskManagerLike {
+  getStats(): { pending?: number; done?: number; ignored?: number; total?: number };
+  getTasks(): Array<{
+    id: string;
+    coreTitle?: string;
+    original?: string;
+    filePath: string;
+    otherFilePath?: string;
+    status: string;
+    hitCount?: number;
+    updatedAt?: number;
+  }>;
+}
+
 /** 大纲模块需要的、由装配根造好再注入的服务 */
 export interface OutlineServices {
   /** 标题索引：03 全部视图的共同底料（重复检测、短书籍、看板都从它取标题） */
   readonly headingIndex: HeadingIndex;
   /** 全库字数索引（可选）：大纲看板的「全库字数概览」卡片复用装配根那一份 */
   readonly wordIndex?: unknown;
+  /**
+   * 运行期桥（createOutlineModule onload 挂上）：合一后 01 已无法通过旧插件实例
+   * 点查 03 的任务表与收藏写入，只能经装配根别名 facade 读这一份同一实例，
+   * 否则中枢恒显示「未安装」、标题收藏恒报版本过旧、重复待办恒为 0。
+   */
+  taskManager?: OutlineTaskManagerLike;
+  /** 收藏 / 取消收藏某文件某行的标题（与命令 toggle-heading-bookmark 同一实现） */
+  toggleBookmarkAt?(filePath: string, line: number): Promise<void>;
+  /** 该行标题此刻是否已收藏（只读，给 01 块菜单决定显示「收藏」还是「取消收藏」） */
+  isBookmarkedAt?(filePath: string, line: number): boolean;
+  /** 01 块菜单读 bookmarksEnabled；用 getter 实时反映当前设置 */
+  settings?: { bookmarksEnabled?: boolean };
   /** 短书籍的忽略清单（落在插件目录里的旁路文件） */
   readonly bookEntryIgnores: BookEntryIgnoreStore;
   /** 收藏库：收藏面板的 this.store，读写 bookmarks.json */

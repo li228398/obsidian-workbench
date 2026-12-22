@@ -706,11 +706,25 @@ export class AdvancedSearchCenterView extends ItemView {
 	}
 
 	private openBlock(b: any): void {
-		const plugin = this.resolvePlugin();
 		const path = b.filePath || b.file;
+		const line = typeof b.lineNumber === "number" ? b.lineNumber : 0;
 		try {
+			// P0（2026-12-22）：合一后知识模块的运行期宿主挂在真实插件实例的 knowledgeRuntime 上，
+			// 真 WorkbenchPlugin 本身没有 openFileAtLine —— 旧写法优先取它再回退旧插件，
+			// 结果命中高亮块只开文件不跳行。这里先找真正能按行定位的宿主，再回落旧插件 / 仅开文件。
+			const wb = (this.app as unknown as { plugins?: { plugins?: Record<string, any> } })
+				.plugins?.plugins?.["obsidian-workbench"];
+			for (const host of [wb?.knowledgeRuntime, wb?.host]) {
+				if (host && typeof host.openFileAtLine === "function") {
+					void Promise.resolve(host.openFileAtLine(path, line, b.id)).catch((e: unknown) => {
+						console.error("[advanced-search] 跳转到高亮块失败:", e);
+					});
+					return;
+				}
+			}
+			const plugin = this.resolvePlugin();
 			if (plugin?.openFileAtLine && typeof plugin.openFileAtLine === "function") {
-				void plugin.openFileAtLine(path, b.lineNumber, b.id);
+				void plugin.openFileAtLine(path, line, b.id);
 				return;
 			}
 			const file = this.app.vault.getAbstractFileByPath(path);

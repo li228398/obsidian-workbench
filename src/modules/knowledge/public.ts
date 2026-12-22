@@ -224,6 +224,8 @@ export interface KnowledgeRuntimeFacade {
   activateFieldManorView?(): unknown;
   activateMineView?(): unknown;
   getBlockService?(): unknown;
+  /** 按行定位打开笔记并回调跳行：高级搜索中心的块结果 / 回收站 / 统计等跨视图跳转共用 */
+  openFileAtLine?(filePath: string, lineNumber?: number, blockId?: string): void | Promise<void>;
 }
 
 /** 知识花园模块需要的、由装配根造好再注入的服务 */

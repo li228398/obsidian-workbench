@@ -368,6 +368,80 @@ L.push('  --vc-clay-text: color-mix(in srgb, var(--vc-clay) 62%, var(--text-norm
 L.push('  --vc-shadow-3: 0 10px 28px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);');
 L.push('}');
 L.push('');
+
+/* P0（2026-12-22）：合一后消费方仍在引、但 tokens.css 从未定义的一批旧变量 —— 缺了就是
+ * invalid at computed-value time：统计饼图/曲线/树图的 fill/stroke 直接变黑或不渲染
+ * （261222 人工报告问题十四），01 中文档条/字数分布色与 03 树形层级线整块失效。
+ *   · 02：--hb-chart-*（16 个图表色）、--hb-tag-0..9（标签占比内/外环 10 色）。
+ *        旧 02 只定义了 --hb-chart-green / --hb-tag-2，其余取 02 预设低饱和色板同色系补全。
+ *   · 01：--vc-xdup / --vc-sediment / --vc-green / --vc-red / --vc-pos / --vc-neg /
+ *         --vc-wr-1..6 / --vc-tt-green（legacy 01 styles.css 原文）。
+ *   · 03：--hdd-gutter-similar / --hdd-warn-border / --hd-bottom-safe / --ds-hair-14（legacy 03 原文）。
+ *   · 共用：--wb-c-white（纸白常量）、--hb-bottom-safe、--p01-vc-radius-s、--p03-ds-hair-8、
+ *         --hb-color-border、--ds-head-bg / --ds-hair-strong（legacy 00-ds.css）。
+ * 全部写进生成器：直接手改 tokens.css 会被下一次 npm run tokens 抹掉。 */
+L.push('/* P0（2026-12-22）：合并后补回的旧三插件变量（图表/标签色板 + 01/03 语义色与几何）*/');
+L.push('body {');
+const legacyColorVars = [
+  ['--wb-c-white', '#ffffff'],
+  ['--hb-color-border', 'var(--wb-c-line)'],
+  // 02 统计图表调色板（--hb-chart-*）
+  ['--hb-chart-green', '#5aa88c'],
+  ['--hb-chart-red', '#c26a6a'],
+  ['--hb-chart-blue', '#6f93a6'],
+  ['--hb-chart-amber', '#b8a06a'],
+  ['--hb-chart-violet', '#9a86a8'],
+  ['--hb-chart-indigo', '#8094b0'],
+  ['--hb-chart-cyan', '#6f9ba0'],
+  ['--hb-chart-pink', '#c29282'],
+  ['--hb-chart-lime', '#9fa86c'],
+  ['--hb-chart-orange', '#c08a76'],
+  ['--hb-chart-gray', '#909aa3'],
+  ['--hb-chart-gray-light', '#c2c9cd'],
+  ['--hb-chart-purple', '#a889a0'],
+  ['--hb-chart-fuchsia', '#b48aa8'],
+  ['--hb-chart-slate-teal', '#6f8f96'],
+  ['--hb-chart-warm-ochre', '#bf9a62'],
+  // 02 标签占比饼图 10 色（与 memoriaStatsService innerRingColor 的 i%10 一一对应）
+  ['--hb-tag-0', '#8d86b8'],
+  ['--hb-tag-1', '#6f90b8'],
+  ['--hb-tag-2', '#b8946a'],
+  ['--hb-tag-3', '#a8a06a'],
+  ['--hb-tag-4', '#b5716b'],
+  ['--hb-tag-5', '#b07fa6'],
+  ['--hb-tag-6', '#6b9ea8'],
+  ['--hb-tag-7', '#7fa37a'],
+  ['--hb-tag-8', '#c08a62'],
+  ['--hb-tag-9', '#9b86ad'],
+  // 01 地层语义色 / 字数分布 / 时间旅行色
+  ['--vc-xdup', '#66808f'],
+  ['--vc-sediment', '#a89063'],
+  ['--vc-green', '#3f7d59'],
+  ['--vc-red', '#d15656'],
+  ['--vc-pos', 'var(--vc-moss)'],
+  ['--vc-neg', 'var(--vc-clay)'],
+  ['--vc-wr-1', '#60a5fa'],
+  ['--vc-wr-2', '#7c8cf8'],
+  ['--vc-wr-3', '#a78bfa'],
+  ['--vc-wr-4', '#c084fc'],
+  ['--vc-wr-5', '#e879a6'],
+  ['--vc-wr-6', '#f0a868'],
+  ['--vc-tt-green', '#2ea043'],
+  // 03 看板与移动避让
+  ['--hdd-gutter-similar', '#c48e5c'],
+  ['--hdd-warn-border', 'rgba(255, 159, 67, 0.42)'],
+  ['--hd-bottom-safe', 'calc(64px + env(safe-area-inset-bottom, 0px))'],
+  ['--hb-bottom-safe', 'calc(56px + env(safe-area-inset-bottom))'],
+  // 共用尺寸 / 00-ds 头卡底
+  ['--ds-hair-14', '14px'],
+  ['--ds-hair-strong', 'color-mix(in srgb, var(--text-normal) 18%, var(--background-primary))'],
+  ['--ds-head-bg', 'color-mix(in srgb, #587a5f 15%, var(--background-primary))'],
+  ['--p01-vc-radius-s', 'var(--wb-r-1)'],
+  ['--p03-ds-hair-8', 'var(--wb-sp-2)'],
+];
+for (const [name, value] of legacyColorVars) L.push(`  ${name}: ${value};`);
+L.push('}');
+L.push('');
 fs.mkdirSync(path.join(ROOT, 'src', 'core', 'tokens'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'src', 'core', 'tokens', 'tokens.css'), L.join('\n'), 'utf8');
 

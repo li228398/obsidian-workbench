@@ -41,6 +41,16 @@ body.theme-dark .hd-wc .word-count-item.level-1 > .hd-row .hd-lv-badge {
     background: var(--hd-blue-wash);
 }
 
+/* P0（2026-12-22）：楼层树几何变量原定义在 legacy 03 `.hd-wc {}`，搬迁时只带过来
+   本文件里的 is-mobile 覆盖行，基值丢了 → --hd-tree-node-c / --hd-tree-dot 全失效，
+   链接体检/字数视图的圆点与横枝定位成 auto。这里按 legacy 原文补回基值。 */
+.hd-wc {
+    --hd-tree-pad: 18px;
+    --hd-tree-line-c: 1px;
+    --hd-tree-node-c: calc(var(--hd-tree-line-c) - var(--hd-tree-pad));
+    --hd-tree-dot: 8px;
+}
+
 body.is-mobile .hd-wc { --hd-tree-pad: 15px; }
 
 body.theme-dark .hdd-hc-cell b {

@@ -7,6 +7,7 @@
  */
 import { normalizePath } from "obsidian";
 import { swallow } from "./swallow";
+import { pluginDir, WORKBENCH_PLUGIN_ID } from "./plugin-links";
 import type { ProgressPoint } from "./hub-progress-trend";
 
 const STORE_FILE = "hub-progress-history.json";
@@ -19,13 +20,20 @@ interface AdapterLike {
 	mkdir(path: string): Promise<void>;
 }
 
+/**
+ * 快照落在**本插件**目录：`<插件目录>/hub-progress-history.json`。
+ * 2026-12-22 P0：合一后 `plugins.plugins["vault-changelog"]` 点是别名 facade（无 manifest），
+ * `app.manifest` 在 Obsidian App 上也不存在 —— 旧写法必落到不存在的
+ * `plugins/vault-changelog/` 目录，write 抛错被吞，趋势永远只有今天。
+ * 改走 01 既有唯一权威 `pluginDir(app, WORKBENCH_PLUGIN_ID)`（优先 manifests.dir，移动端也准）。
+ */
 function storePath(app: any): string | null {
-	const manifestDir = app?.plugins?.plugins?.["vault-changelog"]?.manifest?.dir
-		?? app?.manifest?.dir;
-	const configDir = app?.vault?.configDir ?? ".obsidian";
-	const base = typeof manifestDir === "string" && manifestDir
-		? manifestDir
-		: normalizePath(`${configDir}/plugins/vault-changelog`);
+	const configDir = app?.vault?.configDir;
+	if (typeof configDir !== "string" || !configDir) return null;
+	const base = pluginDir(
+		{ vault: { configDir }, plugins: { manifests: app?.plugins?.manifests } },
+		WORKBENCH_PLUGIN_ID,
+	);
 	return normalizePath(`${base}/${STORE_FILE}`);
 }
 

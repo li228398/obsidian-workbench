@@ -176,6 +176,21 @@ body.theme-dark .wg-center .mod-cta {
     max-height: none;
 }
 
+/* P0（2026-12-22）：内嵌子视图的 containerEl 自带原生 .view-header（标题 + 动作条），
+   与外壳顶栏叠成「双头部」并吃掉列表区高度。宿主仍挂 containerEl（保留 data-type 等选择器），
+   在这里隐藏原生头，只留内容区；同时把嵌入根撑满面板。 */
+.wg-center .wg-panel > .wg-embed {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.wg-center .wg-panel > .wg-embed > .view-header {
+    display: none;
+}
+
 .wg-error {
     display: flex;
     flex-direction: column;

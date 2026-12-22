@@ -114,6 +114,20 @@
     max-height: none;
 }
 
+/* P0（2026-12-22）：同治理中心 —— 内嵌子视图自带的原生 .view-header 与外壳顶栏叠成双头，
+   且把列表区挤到下半屏。隐藏原生头、把嵌入根撑满面板（宿主仍是 containerEl，保住 data-type 选择器）。 */
+.was-center .was-panel > .was-embed {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.was-center .was-panel > .was-embed > .view-header {
+    display: none;
+}
+
 .was-error {
     display: flex;
     flex-direction: column;

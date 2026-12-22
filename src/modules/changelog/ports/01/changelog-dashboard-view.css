@@ -1358,6 +1358,14 @@
 .vc-rate-card {
 	--p01-vc-c: var(--vc-dist);
 }
+/* P0（2026-12-22）：字数分布六档色原定义在 legacy 01 styles.css L11134-11139，
+   合一时规则没带过来 → .vc-dist-N 挂着类但 --vc-dist 无值，评分卡/字数分布色全失效。 */
+.vc-dist-1 { --vc-dist: #60a5fa; }
+.vc-dist-2 { --vc-dist: #7c8cf8; }
+.vc-dist-3 { --vc-dist: #a78bfa; }
+.vc-dist-4 { --vc-dist: #c084fc; }
+.vc-dist-5 { --vc-dist: #e879a6; }
+.vc-dist-6 { --vc-dist: #f0a868; }
 /* 底部口径说明：与卡片区分隔的细虚线 */
 .vc-rate-hint,
 .vc-prog-hint {

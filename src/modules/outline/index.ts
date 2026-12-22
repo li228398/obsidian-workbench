@@ -143,6 +143,62 @@ export async function exportSectionAtCursor(
   }
 }
 
+/**
+ * 收藏 / 取消收藏某文件某行的标题 —— 命令 toggle-heading-bookmark 与 01 块菜单共用实现。
+ * 逐句对齐旧命令逻辑（软定位、已收藏则移除、新增才压撤销栈）。
+ */
+async function toggleHeadingBookmarkAt(services: OutlineServices, filePath: string, line: number): Promise<void> {
+  const heading = services.headingIndex.getHeadingAtCursorForBookmark(filePath, line);
+  if (!heading) {
+    new Notice(
+      services.headingIndex.isReady()
+        ? "这里不是大纲标题（把光标放到标题行或其正文内再试）"
+        : "索引尚未就绪，请稍候或执行「重建大纲索引」",
+    );
+    return;
+  }
+  const existing = services.bookmarkStore.findByLocation(filePath, heading.coreTitle, line);
+  if (existing) {
+    services.bookmarkStore.removeNode(existing.id);
+    services.bookmarkStore.notifyChange();
+    new Notice(`已取消收藏：${existing.title}`);
+    return;
+  }
+  const result = services.bookmarkStore.addBookmark({
+    filePath,
+    title: heading.original || heading.coreTitle,
+    coreTitle: heading.coreTitle,
+    level: heading.level ?? 1,
+    line,
+    ancestorTitles: [],
+    contentFingerprint: "",
+    occurrence: 1,
+    wordCount: 0,
+  });
+  if (result.ok) {
+    services.bookmarkStore.notifyChange();
+    const label = heading.original || heading.coreTitle;
+    new Notice(`已收藏：${label}`);
+    // 与 legacy 口径一致：只给「新增收藏」压撤销（逆操作=移除该节点）；
+    // 手动取消收藏不压重新添加，避免行号漂移后误重建。
+    const bookmarkId = result.bookmark?.id;
+    if (bookmarkId) {
+      undoStack.push({
+        kind: "bookmark",
+        label: `收藏「${label}」`,
+        run: () => {
+          const removed = services.bookmarkStore.removeNode(bookmarkId);
+          services.bookmarkStore.notifyChange();
+          if (removed) new Notice(`已取消收藏：${label}`);
+          return true;
+        },
+      });
+    }
+  } else {
+    new Notice("收藏未生效：该标题可能已在收藏中，或数据校验未通过。");
+  }
+}
+
 export function createOutlineModule(services: OutlineServices): WorkbenchModule {
   return {
     id: "outline",
@@ -528,6 +584,27 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         manifest: workbenchManifest(services.appPort.vault.configDir),
       });
 
+      // P0（2026-12-22）：合一后 01 通过 `app.plugins.plugins["heading-duplicate-detector"]`
+      // 拿到的是装配根装的别名 facade（就是这个 services 对象）。把 03 内部同一份任务表与
+      // 收藏写入挂到 facade 上：中枢「超级大纲」安装态/待办、任务中枢重复标题待办、
+      // 01 块菜单「收藏标题」三处此前都因 facade 缺这几项而恒失效。
+      services.taskManager = host.taskManager;
+      services.toggleBookmarkAt = (filePath, line) => toggleHeadingBookmarkAt(services, filePath, line);
+      services.isBookmarkedAt = (filePath, line) => {
+        try {
+          const heading = services.headingIndex.getHeadingAtCursorForBookmark(filePath, line);
+          if (!heading) return false;
+          return !!services.bookmarkStore.findByLocation(filePath, heading.coreTitle, line);
+        } catch {
+          return false;
+        }
+      };
+      services.settings = {
+        get bookmarksEnabled() {
+          return Boolean(ctx.settings.get<boolean>("bookmarks-enabled"));
+        },
+      };
+
       ctx.views.register(
         "heading-dup-browser",
         (leaf) => new DuplicateBrowserView(leaf as WorkspaceLeaf, services.headingIndex, host),
@@ -686,56 +763,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             runEditor("toggle-heading-bookmark", editor, view, async (ed, mdView) => {
               const file = mdView.file;
               if (!file) return;
-              const line = ed.getCursor().line;
-              const heading = services.headingIndex.getHeadingAtCursorForBookmark(file.path, line);
-              if (!heading) {
-                new Notice(
-                  services.headingIndex.isReady()
-                    ? "这里不是大纲标题（把光标放到标题行或其正文内再试）"
-                    : "索引尚未就绪，请稍候或执行「重建大纲索引」",
-                );
-                return;
-              }
-              const existing = services.bookmarkStore.findByLocation(file.path, heading.coreTitle, line);
-              if (existing) {
-                services.bookmarkStore.removeNode(existing.id);
-                services.bookmarkStore.notifyChange();
-                new Notice(`已取消收藏：${existing.title}`);
-                return;
-              }
-              const result = services.bookmarkStore.addBookmark({
-                filePath: file.path,
-                title: heading.original || heading.coreTitle,
-                coreTitle: heading.coreTitle,
-                level: heading.level ?? 1,
-                line,
-                ancestorTitles: [],
-                contentFingerprint: "",
-                occurrence: 1,
-                wordCount: 0,
-              });
-              if (result.ok) {
-                services.bookmarkStore.notifyChange();
-                const label = heading.original || heading.coreTitle;
-                new Notice(`已收藏：${label}`);
-                // 与 legacy 口径一致：只给「新增收藏」压撤销（逆操作=移除该节点）；
-                // 手动取消收藏不压重新添加，避免行号漂移后误重建。
-                const bookmarkId = result.bookmark?.id;
-                if (bookmarkId) {
-                  undoStack.push({
-                    kind: "bookmark",
-                    label: `收藏「${label}」`,
-                    run: () => {
-                      const removed = services.bookmarkStore.removeNode(bookmarkId);
-                      services.bookmarkStore.notifyChange();
-                      if (removed) new Notice(`已取消收藏：${label}`);
-                      return true;
-                    },
-                  });
-                }
-              } else {
-                new Notice("收藏未生效：该标题可能已在收藏中，或数据校验未通过。");
-              }
+              await toggleHeadingBookmarkAt(services, file.path, ed.getCursor().line);
             }),
         });
 
