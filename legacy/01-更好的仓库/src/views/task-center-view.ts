@@ -19,7 +19,8 @@
  *   · 在读分组：未逾期的「在读」笔记单列一组，与「逾期」并列，均可展开看阅读位置。
  */
 
-import { ItemView, WorkspaceLeaf, Notice, TFile, debounce, MarkdownRenderer } from "obsidian";
+import { ItemView, WorkspaceLeaf, Notice, TFile, debounce, MarkdownRenderer, setIcon } from "obsidian";
+import { headCollapseStore } from "../../../../../core/ui/head-card.ts";
 import type VaultChangelog from "../main";
 import { ContentCache } from "../core/search-scan";
 import {
@@ -634,6 +635,27 @@ export class TaskCenterView extends ItemView {
 		};
 		mkSeg("date", "按日期");
 		mkSeg("file", "按文件");
+
+		// P1-5b：头部区域（筛选工具行 + 统计行）可收起，给下方任务列表让出高度。
+		const headStore = headCollapseStore("task-center");
+		const paintHeadCollapsed = (): void => {
+			const collapsed = headStore.get();
+			contentEl.toggleClass("is-head-collapsed", collapsed);
+			const label = collapsed ? "展开头部卡片" : "收起头部卡片";
+			headToggle.setAttr("aria-expanded", collapsed ? "false" : "true");
+			headToggle.setAttr("aria-label", label);
+			headToggle.setAttr("title", label);
+			setIcon(headToggle, collapsed ? "chevron-down" : "chevron-up");
+		};
+		const headToggle = bar.createEl("button", {
+			cls: "vc-task-head-toggle",
+			attr: { type: "button" },
+		});
+		headToggle.addEventListener("click", () => {
+			headStore.set(!headStore.get());
+			paintHeadCollapsed();
+		});
+		paintHeadCollapsed();
 
 		contentEl.appendChild(bar);
 

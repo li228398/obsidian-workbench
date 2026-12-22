@@ -4924,3 +4924,37 @@ body.theme-dark {
 [data-wb-tone="gold"] {
   color: var(--wb-c-amber, currentColor);
 }
+
+/* P1-5b · 2026-12-22：任务中枢头部区域可收起（工具行 + 统计行），只留标题行。 */
+.vc-task-head-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--wb-radius-sm, 6px);
+  background: transparent;
+  color: var(--wb-c-ink-3, currentColor);
+  cursor: pointer;
+}
+
+.vc-task-head-toggle:hover {
+  color: var(--wb-c-ink-1, currentColor);
+  background: color-mix(in srgb, var(--wb-c-ink-3, currentColor) 12%, transparent);
+}
+
+.vc-task-root.is-head-collapsed .vc-task-tools,
+.vc-task-root.is-head-collapsed .vc-task-stats {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .vc-task-head-toggle {
+    width: 36px;
+    height: 36px;
+  }
+}
