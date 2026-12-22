@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { ItemView, WorkspaceLeaf, TFile, Menu, setIcon, Platform, Notice } from "obsidian";
 import type { Editor } from "obsidian";
 import type VaultChangelog from "../main";
@@ -2886,7 +2887,7 @@ export class CardWorkspaceView extends ItemView {
 				}
 				const lines = shown.map((c) => `- [ ] ${(c.title || c.path.replace(/\.md$/, "")).replace(/\s+/g, " ").trim()}`);
 				const md = `## 卡片清单 · ${shown.length} 条\n\n${lines.join("\n")}\n`;
-				void navigator.clipboard.writeText(md).then(
+				void copyToClipboard(md).then(
 					() => new Notice(`已复制 ${shown.length} 条卡片清单`),
 					() => new Notice("复制失败：剪贴板不可用"),
 				);
@@ -3403,7 +3404,7 @@ export class CardWorkspaceView extends ItemView {
 
 	private async copyText(text: string): Promise<void> {
 		try {
-			await navigator.clipboard.writeText(text);
+			await copyToClipboard(text);
 			new Notice("已复制");
 		} catch {
 			new Notice("复制失败");

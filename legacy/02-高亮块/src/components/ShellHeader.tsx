@@ -323,13 +323,12 @@ export function ShellHeader({ plugin, isMobile: isMobileProp }: { plugin: any; i
  *  套两层就是「两个头部栏」叠在一起 —— 用户 2026-10-14 反馈；壳头里的
  *  「☰ 切视图 / ⋯ 工具」已由 showModulesMenuAt / showToolsMenuAt 在原顶栏复用）。 */
 export function withShell(plugin: any, node: React.ReactNode, opts?: { mobile?: boolean }) {
-  if (opts?.mobile === false && (Platform.isMobile ?? false)) {
-    return <>{node}</>
-  }
-  return (
-    <>
-      <ShellHeader plugin={plugin} />
-      {node}
-    </>
-  )
+  // 2026-12-22 P1（261222 问题八/九）：合一后所有视图顶部已有全局切换条
+  // （.wb-switcher-bar：☰ 视图导航 / 标题 / ⋯ 动作与功能菜单），再套 02 旧 ShellHeader
+  // 就叠出上下两条导航条（浏览视图截图为证），并多吃掉约 44px 头部高度。
+  // 统一只渲染视图本体；ShellHeader/Menu 辅助（showToolsMenuAt 等）保留导出，
+  // 供 Flomo 移动顶栏 / 写作台内嵌工具条按需调用，不再做整页壳头。
+  void plugin
+  void opts
+  return <>{node}</>
 }

@@ -8,6 +8,7 @@
 // 报告以模态页展示，带「复制全文」按钮（用户点名：这种弹窗加复制）。
 // 只做测量与展示：不碰业务逻辑、缓存、数据层、视图注册与命令入口。
 
+import { copyToClipboard } from "../ui/clipboard";
 import { Modal, Notice } from "obsidian";
 import type { App } from "obsidian";
 import { applyModalLanguage } from "../ui/modal-language.ts";
@@ -249,7 +250,7 @@ export class DiagnosticReportModal extends Modal {
     const copy = bar.createEl("button", { text: "复制全文" });
     copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(this.report);
+        await copyToClipboard(this.report);
         new Notice("诊断已复制到剪贴板");
       } catch {
         ta.select();

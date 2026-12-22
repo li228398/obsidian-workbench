@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { setEmojiIcon } from "./emoji-icon-map";
 // 旬报模态页：以上/中/下旬为单位，用本地变动记录生成一份「变动小结」。
 // 复用 daily-report.ts 的 buildPeriodReport（同构 DailyReport），渲染/复制/存笔记与日报一致。
@@ -216,7 +217,7 @@ export class PeriodReportModal extends ModalShell {
 		if (!this.report) return;
 		const md = reportToMarkdown(this.report);
 		try {
-			await navigator.clipboard.writeText(md);
+			await copyToClipboard(md);
 			new Notice("Vault Changelog：旬报已复制为 Markdown");
 		} catch {
 			new Notice("Vault Changelog：复制失败，请手动选择文本");

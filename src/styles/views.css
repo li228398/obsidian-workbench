@@ -566,6 +566,7 @@ body.theme-dark .wb-view__head::before {
   gap: var(--wb-sp-1);
   min-width: 0;
   max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
   padding: var(--wb-sp-3);
   border-radius: var(--wb-r-2);
   border: var(--wb-hair-1) solid var(--wb-c-line);
@@ -2703,6 +2704,7 @@ body.theme-dark .wb-view__head::before {
   gap: var(--wb-sp-3);
   min-width: 0;
   max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
   overflow-y: auto;
   padding: var(--wb-sp-3);
   border: var(--wb-hair-1) solid var(--wb-c-line);

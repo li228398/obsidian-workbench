@@ -1024,7 +1024,7 @@ export const FlomoView = memo(function FlomoView({
             ))}
           </div>
         ) : (
-          <div ref={contentContainerRef} style={{ height: 'calc(100vh - 280px)' }}>
+          <div ref={contentContainerRef} style={{ height: 'calc(100dvh - 280px)' }}>
             <GroupedVirtualScroll<FlomoTimelineItem>
               groups={groupedArray} itemHeight={120} groupHeaderHeight={50} getItemKey={(item) => item.key}
               resetKey={searchText + '|' + sortBy + '|' + sortOrder + '|' + (selectedTag ?? '') + '|' + flowMode + '|' + sourceFilter}

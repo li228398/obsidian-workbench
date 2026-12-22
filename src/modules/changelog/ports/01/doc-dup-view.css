@@ -312,6 +312,7 @@
 .vc-dpr-text.is-expanded {
 	-webkit-line-clamp: unset;
 	max-height: 100vh;
+	max-height: 100dvh;
 }
 /* 「展开全文 ▾」常显小按钮：光靠整块点击没有可供性，用户会以为「被裁剪了像 bug」（2026-10-13） */
 .vc-dpr-expbtn {

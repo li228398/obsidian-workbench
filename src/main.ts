@@ -2,6 +2,7 @@
 // 接线层：读盘 → 建注册表/仓库/视图表/数据源 → 装三个模块 → 挂设置页与命令 → 把库事件转成工作台事件。
 // 不放业务逻辑；逻辑在 core/* 与 modules/*，这样 core 能单测、main 只负责连起来。
 
+import { copyToClipboard } from "./core/ui/clipboard.ts";
 import { MarkdownView, Notice, Plugin, TFile, TFolder, normalizePath } from "obsidian";
 import type { TAbstractFile, View, ViewCreator, WorkspaceLeaf } from "obsidian";
 
@@ -1124,7 +1125,7 @@ export default class WorkbenchPlugin extends Plugin {
     );
 
     try {
-      await navigator.clipboard.writeText(text);
+      await copyToClipboard(text);
       await this.app.vault.adapter.write(`${this.app.vault.configDir}/switcher-diagnostic-vault.txt`, text);
     } catch {
       // 剪贴板失败不挡报告；文件写失败下面 Notice 里可见

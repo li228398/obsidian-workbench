@@ -7,6 +7,7 @@
 //      故现在改成：点划线**不移动光标**（在 mousedown 阶段 preventDefault），改为弹出本动作条。
 //
 // 动作条本身不碰业务（怎么移除、复制什么由调用方给），只负责：摆出动作、定位、关闭。
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { Notice } from "obsidian";
 import { swallow } from '../core/swallow'
 
@@ -147,27 +148,10 @@ export function showUnderlineMenu(opts: UnderlineMenuOptions): void {
  */
 export async function copyTextToClipboard(text: string): Promise<boolean> {
 	try {
-		if (navigator.clipboard?.writeText) {
-			await navigator.clipboard.writeText(text);
-			return true;
-		}
+		await copyToClipboard(text);
+		return true;
 	} catch (e) {
-	  /* 落到下方兜底 */
-	  swallow('ui/underline-menu:silent', e)
-	}
-	try {
-		const ta = document.createElement("textarea");
-		ta.value = text;
-		ta.setAttribute("readonly", "true");
-		ta.style.position = "fixed";
-		ta.style.top = "-1000px";
-		ta.style.opacity = "0";
-		document.body.appendChild(ta);
-		ta.select();
-		const ok = document.execCommand("copy");
-		ta.remove();
-		return ok;
-	} catch {
+		swallow('ui/underline-menu:silent', e)
 		return false;
 	}
 }

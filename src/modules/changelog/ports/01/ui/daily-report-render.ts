@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { setEmojiIcon } from "./emoji-icon-map";
 // 日报的「渲染 + 复制 + 存为笔记」三件套。
 //
@@ -33,7 +34,7 @@ export function renderReportInto(host: HTMLElement, r: DailyReport): void {
 /** 复制为 Markdown 到剪贴板（失败只提示，不抛）。 */
 export async function copyReportMarkdown(r: DailyReport): Promise<void> {
 	try {
-		await navigator.clipboard.writeText(reportToMarkdown(r));
+		await copyToClipboard(reportToMarkdown(r));
 		new Notice("Vault Changelog：日报已复制为 Markdown");
 	} catch {
 		new Notice("Vault Changelog：复制失败，请手动选择文本");

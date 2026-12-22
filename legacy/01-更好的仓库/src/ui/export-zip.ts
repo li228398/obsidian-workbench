@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { fmtWordCount } from '../../../../../core/util/word-count'
 import JSZip from "jszip";
 import { App, Modal, Notice, TFile, normalizePath, FileSystemAdapter } from "obsidian";
@@ -849,7 +850,7 @@ export class ExportResultModal extends ModalShell {
 		const copyBtn = this.footEl.createEl("button", { text: "复制清单" });
 		copyBtn.addEventListener("click", () => {
 			const lines = this.files.map((f) => `${f.path} (${f.words} 字)`).join("\n");
-			navigator.clipboard.writeText(lines);
+			copyToClipboard(lines);
 			new Notice("已复制导出清单");
 		});
 		const closeBtn = this.footEl.createEl("button", { cls: "mod-cta", text: "完成" });

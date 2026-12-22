@@ -5,6 +5,7 @@
 // ensureCalloutMeta / openSidebar / resolveBlockFromCalloutDom / createFallbackBlockFromCallout /
 // toggleFavorite / showEditModal / sidebarView / blocks 等）经 plugin:any 转发，保留在 main.tsx。
 // 此模块为纯逻辑（无 JSX），故用 .ts 扩展名。
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { Menu, Notice } from 'obsidian'
 import { recordDiagnostic, pushDiagnosticContext } from '../services/diagnosticService'
 import { HighlightBlock } from '../types'
@@ -165,7 +166,7 @@ export function registerMarkdownProcessors(plugin: any) {
             e.stopPropagation()
             try {
               const bodyContent = (callout.querySelector('.callout-content') as HTMLElement)?.textContent || ''
-              await navigator.clipboard.writeText(bodyContent.trim())
+              await copyToClipboard(bodyContent.trim())
               copyBtn.innerHTML = '✓'
               setTimeout(() => { copyBtn.innerHTML = '📋' }, 1500)
             } catch (err) {
@@ -458,7 +459,7 @@ export function showCalloutMenu(plugin: any, calloutEl: HTMLElement, rawBlockId:
         .setIcon('link')
         .onClick(guardAsync('菜单·复制块引用链接', async () => {
           const link = `[[${block.fileName}#^${blockId}]]`
-          await navigator.clipboard.writeText(link)
+          await copyToClipboard(link)
           new Notice(`已复制 ${link}`)
         }, '复制失败：剪贴板不可用（可能非安全上下文或无权限）')))
 

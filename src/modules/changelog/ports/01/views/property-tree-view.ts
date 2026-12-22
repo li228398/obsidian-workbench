@@ -10,6 +10,7 @@
 //
 // 铁律：本视图纯只读，不写任何文件；空态一律走 `ui/empty-state.ts` 的 `buildEmptyState`。
 
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { ItemView, WorkspaceLeaf, TFile, TFolder, Menu, Notice, setIcon } from "obsidian";
 import type VaultChangelog from "../main";
 import { buildEmptyState } from "../ui/empty-state";
@@ -1533,7 +1534,7 @@ export class PropertyTreeView extends ItemView {
 			lines.push(`| ${key} | （孤儿：0 篇） | 0 |`);
 		}
 		try {
-			await navigator.clipboard.writeText(lines.join("\n"));
+			await copyToClipboard(lines.join("\n"));
 			new Notice(`已复制「${key}」的值清单（${usage?.values.length ?? 0} 个值）。`);
 		} catch {
 			new Notice("复制失败：剪贴板不可用。");

@@ -143,7 +143,7 @@ function AddBlockModalContent({
       padding: '16px',
       width: '100%',
       maxWidth: '500px',
-      maxHeight: 'calc(100vh - 80px)',
+      maxHeight: 'calc(100dvh - 80px)',
       overflowY: 'auto',
       boxSizing: 'border-box',
       margin: '0 auto'

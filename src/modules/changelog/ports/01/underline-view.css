@@ -186,6 +186,7 @@ body {
 .vc-dpr-text.vc-expanded {
 	-webkit-line-clamp: unset;
 	max-height: 100vh;
+	max-height: 100dvh;
 }
 .vc-confirm-ok {
 	border-color: var(--interactive-accent) !important;
@@ -447,6 +448,7 @@ body {
 /* 展开态：给一个足够大的上限而不是 none —— none 无法参与过渡 */
 .vc-ul-text.vc-expanded {
 	max-height: 100vh;
+	max-height: 100dvh;
 }
 .vc-ul-text:hover {
 	color: var(--p01-vc-moss-text);

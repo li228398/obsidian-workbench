@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { fmtWordCount } from '../../../../../core/util/word-count'
 import { App, Modal, Notice, TFile } from "obsidian";
 import {
@@ -192,7 +193,7 @@ export class DuplicateFilesModal extends ModalShell {
 			});
 			copy.addEventListener("click", async () => {
 				try {
-					await navigator.clipboard.writeText(it.path);
+					await copyToClipboard(it.path);
 					new Notice("已复制路径：" + it.path);
 				} catch {
 					new Notice("复制失败：" + it.path);

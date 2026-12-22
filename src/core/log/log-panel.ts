@@ -11,6 +11,7 @@
  *   - 数据源换成唯一 store `runtime-log`（含 02 采集来的未捕获异常与 03 的落盘历史）；
  *   - 类名沿用 01 的 `vc-error-log-*` / `vc-elog-*`，样式零新增。
  */
+import { copyToClipboard } from "../ui/clipboard";
 import { App, Modal, Notice, setIcon } from "obsidian";
 import { applyModalLanguage } from "../ui/modal-language.ts";
 
@@ -234,7 +235,7 @@ export class LogPanelModal extends Modal {
 
   private async copyText(text: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyToClipboard(text);
       new Notice("已复制到剪贴板");
     } catch {
       // 非安全上下文（非 https / localhost）的兜底

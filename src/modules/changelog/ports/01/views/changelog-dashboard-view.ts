@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { fmtWordCount } from '../../../../../core/util/word-count'
 import { setEmojiIcon } from "../ui/emoji-icon-map";
 // 看板（Dashboard）主视图：10+ 模块竖向排列 ——
@@ -704,7 +705,7 @@ export class ChangelogDashboardView extends ItemView {
 		const fullText = "看板渲染出错：" + msg + (e instanceof Error && e.stack ? "\n\n" + e.stack : "");
 		copyBtn.addEventListener("click", async () => {
 			try {
-				await navigator.clipboard.writeText(fullText);
+				await copyToClipboard(fullText);
 				copyBtn.textContent = "已复制";
 				setTimeout(() => (copyBtn.textContent = "复制错误信息"), 1500);
 			} catch {
@@ -3570,7 +3571,7 @@ class FileListModal extends ModalShell {
 			copyBtn.textContent = "复制路径列表";
 			copyBtn.addEventListener("click", () => {
 				const paths = (this.items as TFile[]).map((f) => f.path).join("\n");
-				navigator.clipboard.writeText(paths);
+				copyToClipboard(paths);
 				new Notice(`已复制 ${this.items.length} 个路径`);
 			});
 			this.footEl.appendChild(copyBtn);

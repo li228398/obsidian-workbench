@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../core/ui/clipboard.ts";
 import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { App, TFile, Notice, Modal, Platform } from "obsidian";
 import { HeadingInfo, MergeSource } from "./types";
@@ -925,7 +926,7 @@ class MergePreviewModal extends Modal {
         }, (btn) => {
             btn.addEventListener("click", async () => {
                 try {
-                    await navigator.clipboard.writeText(textarea.value);
+                    await copyToClipboard(textarea.value);
                     new Notice("已复制合并内容");
                 } catch {
                     new Notice("复制失败，请手动选择文本复制");

@@ -1,5 +1,6 @@
 // 导出记录时间线（六·三模块）：类似 git 时间线，列出最近导出记录，
 // 点击某条打开详情（区间、统计、归档文件清单）。适配移动端单列。
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { App, Modal, normalizePath, Notice } from "obsidian";
 import JSZip from "jszip";
 import type { ExportRecord } from "./export-zip";
@@ -129,7 +130,7 @@ export class ExportRecordsModal extends ModalShell {
 			copyPath.title = "点击复制路径";
 			copyPath.addEventListener("click", async () => {
 				try {
-					await navigator.clipboard.writeText(rec.archivePath!);
+					await copyToClipboard(rec.archivePath!);
 					new Notice("已复制产物路径");
 				} catch {
 					new Notice(rec.archivePath!);

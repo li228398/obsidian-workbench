@@ -7,6 +7,7 @@
  *   逻辑 → 优先下沉 core/(纯数据)/services(业务)；视图专属胶水 → components/<view>/useXxx.ts；
  *   UI   → components/<view>/XxxCard.tsx 独立面板，主视图只挂载 + 传 props。
  */
+import { copyToClipboard } from "../../../../../../core/ui/clipboard.ts";
 import { useMemo, useCallback } from 'react'
 import { Notice } from 'obsidian'
 import { diffPlannedVsActual } from '../../core/refDiff'
@@ -59,7 +60,7 @@ export function useRefDiff({ reqRefs, actualIds }: RefDiffInput) {
     // 剪贴板在非安全上下文/无权限时必 reject：以前是无 catch 的裸 Promise（即「未处理的 Promise 拒绝」），
     // 且无论成败都提示「已复制」，失败时是假成功。
     try {
-      await navigator.clipboard.writeText(lines.join('\n'))
+      await copyToClipboard(lines.join('\n'))
       new Notice(`已复制 ${lines.length} 条待嵌入引用`)
     } catch (e) {
       reportAsyncError('写作台·复制待嵌入引用', e, '复制失败：剪贴板不可用（可能非安全上下文或无权限）')

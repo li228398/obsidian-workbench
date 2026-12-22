@@ -11,6 +11,7 @@
 //   3. 自检数据源（`SelfCheckPlugin` 那份形状）由 host 装配好后传入：
 //      块列表、主题、错误日志、样式注入 id 在合一里各有出处，弹窗只负责渲染。
 
+import { copyToClipboard } from "../../../core/ui/clipboard.ts";
 import { Modal, Notice } from "obsidian";
 import {
   runSelfCheck,
@@ -107,7 +108,7 @@ export function openSelfCheckModal(host: SelfCheckModalHost): void {
   copyBtn.addEventListener("click", () => {
     void (async () => {
       try {
-        await navigator.clipboard.writeText(report);
+        await copyToClipboard(report);
         new Notice("已复制自检报告到剪贴板");
       } catch {
         new Notice("复制失败，请手动选择文本复制");

@@ -1,6 +1,7 @@
 // 每日变动日志弹窗：文字描述形式展示变动情况（文件数量、哪些文件、变动类型），
 // 支持自定义日期范围，可预览 + 一键复制。
 
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { App, Modal, setIcon } from "obsidian";
 import type { ChangeSource, ChangeStatus, FileChange } from "../models";
 import { ChangelogStore } from "../store";
@@ -246,7 +247,7 @@ export class ChangelogLogModal extends ModalShell {
 			if (!currentText) {
 				currentText = buildLog();
 			}
-			navigator.clipboard.writeText(currentText).then(() => {
+			copyToClipboard(currentText).then(() => {
 				copyStatus.textContent = "已复制！";
 				setTimeout(() => {
 					copyStatus.textContent = "";

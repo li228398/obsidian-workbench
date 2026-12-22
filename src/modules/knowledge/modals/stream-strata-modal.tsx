@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../core/ui/clipboard.ts";
 import { applyModalLanguage } from "../../../core/ui/modal-language";
 // 溪流与地层模态的挂载控制器（M3-71）。
 //
@@ -90,7 +91,7 @@ export function openStreamStrataModal(host: StreamStrataHostDeps): void {
             showRelativeTime={(host.settings?.showRelativeTime as boolean) ?? true}
             streamCount={streamCount}
             onCopy={(b: HighlightBlock) => {
-              void navigator.clipboard.writeText(b.content).then(
+              void copyToClipboard(b.content).then(
                 () => new Notice("已复制高亮块内容"),
                 () => new Notice("复制失败"),
               );

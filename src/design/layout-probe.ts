@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../core/ui/clipboard.ts";
 /**
  * 布局自检（开发工具，不是功能）
  *
@@ -1290,28 +1291,12 @@ function buildCopyText(collected: Collected, win: Window): string {
   return lines.join("\n");
 }
 
-/** 复制文本到剪贴板：优先进现代 API，失败（移动端 WebView 常见）回退 textarea + execCommand */
+/** 复制文本到剪贴板：统一走 copyToClipboard（现代 API 失败自动回退 textarea + execCommand） */
 async function copyTextToClipboard(text: string): Promise<boolean> {
   if (!text) return false;
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // 落到下面的回退方案
-  }
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "1");
-    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    return ok;
+    await copyToClipboard(text);
+    return true;
   } catch {
     return false;
   }

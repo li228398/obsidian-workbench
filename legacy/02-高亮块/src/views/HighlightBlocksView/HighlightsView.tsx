@@ -1,6 +1,5 @@
 import React, { forwardRef, Ref, useImperativeHandle } from 'react'
 import { App, Plugin } from 'obsidian'
-import { ShellHeader } from '../../components/ShellHeader'
 import { TodayWorkbench } from '../../components/TodayWorkbench'
 
 interface Props {
@@ -53,7 +52,7 @@ export const HighlightsView = forwardRef(function HighlightsView(
 
   return (
     <div className="hb-highlights-view hb-nav-shell">
-      <ShellHeader plugin={plugin} />
+      {/* 2026-12-22 P1：不再叠 02 旧 ShellHeader（与全局切换条重复，261222 问题九） */}
       <TodayWorkbench plugin={plugin} />
     </div>
   )

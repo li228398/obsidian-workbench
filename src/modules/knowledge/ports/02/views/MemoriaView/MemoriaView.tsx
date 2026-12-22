@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../../core/ui/clipboard.ts";
 import { UiIcon } from '../../components/Icons'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -446,7 +447,7 @@ export function MemoriaView(props: MemoriaViewProps) {
   }, [app])
 
   const copyNote = useCallback(async (n: MemoriaNote) => {
-    try { await navigator.clipboard.writeText(n.content); new Notice('已复制') } catch { new Notice('复制失败') }
+    try { await copyToClipboard(n.content); new Notice('已复制') } catch { new Notice('复制失败') }
   }, [])
   const toggleSel = useCallback((id: string) => {
     setSelected((prev) => { const nw = new Set(prev); nw.has(id) ? nw.delete(id) : nw.add(id); return nw })
@@ -456,7 +457,7 @@ export function MemoriaView(props: MemoriaViewProps) {
     if (!arr.length) return
     const md = arr.slice().sort((a, b) => noteTs(a) - noteTs(b))
       .map((n) => '- ' + (n.date + ' ' + n.time) + ' ' + (n.kind === 'essay' ? '[短文] ' : '') + n.content).join('\n')
-    try { await navigator.clipboard.writeText(md); new Notice('已复制 ' + arr.length + ' 条') } catch { new Notice('复制失败') }
+    try { await copyToClipboard(md); new Notice('已复制 ' + arr.length + ' 条') } catch { new Notice('复制失败') }
   }, [allNotes, selected])
   const exportMd = useCallback(async () => {
     const arr = allNotes.filter((n) => selected.has(n.id))

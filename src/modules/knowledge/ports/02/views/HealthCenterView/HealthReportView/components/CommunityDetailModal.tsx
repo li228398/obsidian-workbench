@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../../../../core/ui/clipboard.ts";
 import { UiIcon } from '../../../../components/Icons'
 import React, { useMemo, useState } from 'react'
 import { RococoMedallion, RococoRibbon, RococoWreath } from './RococoCard'
@@ -75,9 +76,8 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
       })
     ]
     const text = lines.join('\n')
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => { setRosterCopied(true); setTimeout(() => setRosterCopied(false), 2200) }).catch(() => {})
-    }
+    // 统一走 copyToClipboard：不再用 navigator.clipboard 是否存在来卡死降级兜底
+    copyToClipboard(text).then(() => { setRosterCopied(true); setTimeout(() => setRosterCopied(false), 2200) }).catch(() => {})
   }
 
   // 居民筛选 + 标签筛选 + 搜索：统一走 residentFilters（S0），不再各写一套阈值

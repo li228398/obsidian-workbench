@@ -11,6 +11,7 @@
 //   - 工具行窄屏保持单行：左库入口 + 搜索框 + 一个筛选图标；左卡在 ≤900px 变抽屉；
 //   - 正文读取走 vault.cachedRead + 按 mtime 的内存缓存，只读一次；元数据检索不读正文。
 
+import { copyToClipboard } from "../../core/ui/clipboard.ts";
 import { ItemView, Notice, setIcon, type TFile, type WorkspaceLeaf } from "obsidian";
 import { sharedSearchIndex } from "../../core/search/searchIndexService";
 import { mountHeadCard, type HeadCardHandle } from "../../core/ui/head-card.ts";
@@ -1951,31 +1952,14 @@ export default class SearchConsoleView extends ItemView {
     return null;
   }
 
-  /** 统一复制行为：优先异步剪贴板，失败回退 textarea；成功/失败都明确提示，不假装已复制。 */
+  /** 统一复制行为：走统一助手（异步剪贴板失败自动回退 textarea）；成功/失败都明确提示，不假装已复制。 */
   private async copyResultText(text: string, okMsg: string): Promise<void> {
     let copied = false;
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      }
+      await copyToClipboard(text);
+      copied = true;
     } catch {
       copied = false;
-    }
-    if (!copied) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "true");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        copied = document.execCommand("copy");
-        ta.remove();
-      } catch {
-        copied = false;
-      }
     }
     new Notice(copied ? okMsg : "复制失败：请检查剪贴板权限后重试");
   }

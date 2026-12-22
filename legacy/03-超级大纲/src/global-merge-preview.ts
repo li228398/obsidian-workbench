@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../core/ui/clipboard.ts";
 import { App, Modal, TFile, Notice } from "obsidian";
 import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import { HeadingIndex } from "./heading-index";
@@ -147,7 +148,7 @@ export class GlobalMergePreviewModal extends Modal {
         const copyBtn = footer.createEl("button", { text: "复制全部" });
         copyBtn.addEventListener("click", async () => {
             try {
-                await navigator.clipboard.writeText(this.toMarkdown());
+                await copyToClipboard(this.toMarkdown());
                 new Notice("已复制全局合并预览");
             } catch {
                 new Notice("复制失败，请手动选择文本复制");

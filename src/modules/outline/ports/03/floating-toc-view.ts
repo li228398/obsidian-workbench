@@ -16,6 +16,7 @@
  * - z-index 用 `var(--layer-popover)`，不写 9999。
  * - 移动端另做一套（顶条 + 全屏抽屉）：两家在移动端都是半成品，靠不住。
  */
+import { copyToClipboard } from "../../../../core/ui/clipboard.ts";
 import { App, Component, MarkdownView, Menu, Notice, Platform, TFile, setIcon } from "obsidian";
 import { escapeHeadingAnchorForWikilink } from "./link-escape";
 import { scrollToEdge } from "./floating-toc-scroll";
@@ -1989,7 +1990,7 @@ export class FloatingToc extends Component {
             return;
         }
         try {
-            await navigator.clipboard.writeText(text);
+            await copyToClipboard(text);
             new Notice(`已复制${label}`, NOTICE_MS.normal);
         } catch (e) {
             console.error("[HDD] 复制失败:", e);
@@ -2434,7 +2435,7 @@ export class FloatingToc extends Component {
         const lines = this.nodes.map(
             (n) => `${"    ".repeat(Math.max(0, n.depth))}- [[#${escapeHeadingAnchorForWikilink(n.raw)}]]`
         );
-        await navigator.clipboard.writeText(lines.join("\n"));
+        await copyToClipboard(lines.join("\n"));
         new Notice(`已复制 ${lines.length} 条大纲`, NOTICE_MS.normal);
     }
 

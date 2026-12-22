@@ -15,6 +15,7 @@
 //
 // 样式走 `diagnostic-modal.css` 的 `hb-diag-*` 类，不用内联 cssText（组件纪律：不写碎值）。
 
+import { copyToClipboard } from "../../../core/ui/clipboard.ts";
 import { Modal, Notice } from "obsidian";
 import {
   buildDiagnosticReport,
@@ -104,7 +105,7 @@ export function openDiagnosticModal(host: DiagnosticModalHost): void {
   copyBtn.addEventListener("click", () => {
     void (async () => {
       try {
-        await navigator.clipboard.writeText(report());
+        await copyToClipboard(report());
         new Notice(`已复制（${rangeLabel(range)}）`);
       } catch {
         new Notice("复制失败，请手动选择文本复制");

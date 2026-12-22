@@ -11,6 +11,7 @@
  *  - 跳过记录可见可清空（撤销跳过 = 清空后重扫）
  */
 
+import { copyToClipboard } from "../../../../../../core/ui/clipboard.ts";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App, Menu, Notice, TFile, setIcon } from 'obsidian'
 import { AddBlockModal } from '../../components/AddBlockModal'
@@ -540,7 +541,7 @@ export function MineView({ app, plugin, onClose }: Props) {
 
   const copyText = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text)
+      await copyToClipboard(text)
       new Notice('已复制这段正文')
     } catch {
       new Notice('复制失败，可手动选中预览文字复制')

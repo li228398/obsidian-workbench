@@ -93,16 +93,19 @@ body {
 .vc-tag-files-sep > .vc-tag-file { padding-top: var(--p01-vc-space-12); padding-bottom: var(--p01-vc-space-12); }
 /* —— 标签树浏览器（左侧栏，常见标签树风格，两行制）—— */
 .vc-tag-tree {
-	position: absolute; /* 相对 containerEl（onOpen 已设 position:relative）铺满整个叶子 */
-	inset: 0;
+	/* P1（2026-12-22）：此前是 position:absolute; inset:0 —— 相对 contentEl 从 y=0 画起，
+	   把注入在 contentEl 顶部（prepend）的 .wb-switcher-bar 整个盖住（261222 问题一）。
+	   contentEl 已是 flex 列容器，改成正常文档流 + flex:1 即可排在切换条下面并吃满剩余高度。 */
+	position: relative;
+	inset: auto;
 	display: flex;
 	flex-direction: column;
-	flex: 1 1 auto; /* 撑满 Obsidian ItemView 容器（containerEl 已强制 flex column） */
+	flex: 1 1 auto; /* 撑满切换条下方的剩余高度 */
 	min-height: 0;
 	min-width: 0;
 	box-sizing: border-box;
 	width: 100%;
-	height: 100%;
+	height: auto;
 	align-items: stretch; /* 强制子项拉伸填满宽度，避免内容缩在中间 */
 	justify-content: flex-start;
 	text-align: left;
@@ -111,13 +114,8 @@ body {
 	   此处用中性纸+4% 墨自算浅灰面层（不依赖可能被染色的宿主 secondary），季节色只在行内点缀。 */
 	background: color-mix(in srgb, var(--wb-c-ink) 4%, var(--wb-c-paper));
 }
-/* 2026-11-27 导航卡遮挡修复：公共导航卡（左☰/右⋯）由注入器插在叶子顶部、
-   z-index:100；标签树根是 absolute inset:0 的兄弟节点，从 y=0 开始画，
-   顶部 46px（导航卡高 40 + 下边距 6）被盖住 → 头部卡/统计行看不见。
-   导航卡存在且未收起时把根下移 46px；is-head-away 收起后自动恢复铺满。 */
-.vc-nav-card:not(.is-head-away) ~ .vc-tag-tree {
-	top: 46px;
-}
+/* 2026-12-22 P1：旧导航卡（.vc-nav-card）已下线，切到全局切换条后该让位规则无对象；
+   根的 absolute 已改回文档流，不再需要 top 偏移（保留注释说明，避免后来者以为漏了让位）。 */
 .vc-tag-toolbar {
 	padding: 8px 10px;
 	border-bottom: 1px solid var(--wb-c-line);

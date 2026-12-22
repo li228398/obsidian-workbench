@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { UiIcon } from './Icons'
 /**
@@ -42,18 +43,10 @@ function fmtTime(ts: number): string {
 
 async function copyPlain(text: string): Promise<void> {
   try {
-    if (navigator?.clipboard?.writeText) { await navigator.clipboard.writeText(text); return }
+    await copyToClipboard(text)
   } catch (e) {
-    /* 走降级 */
     swallow('components/ReplyDraftModal:silent', e)
   }
-  const ta = document.createElement('textarea')
-  ta.value = text
-  ta.style.position = 'fixed'
-  ta.style.opacity = '0'
-  document.body.appendChild(ta)
-  ta.select()
-  try { document.execCommand('copy') } finally { document.body.removeChild(ta) }
 }
 
 /** div[role=button] 的键盘兜底：Enter / 空格都要能触发，且空格不能把页面滚走 */

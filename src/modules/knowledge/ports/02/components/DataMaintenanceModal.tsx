@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { UiIcon } from './Icons'
 import React, { useState, useMemo } from 'react'
 import { App, Notice, TFile } from 'obsidian'
@@ -219,7 +220,7 @@ export const DataMaintenanceModal: React.FC<Props> = ({ app, cacheManager, onAft
 
   const copyDeleted = async (rec: DeletedBlockRecord) => {
     try {
-      await navigator.clipboard.writeText(rec.content || '')
+      await copyToClipboard(rec.content || '')
       new Notice('已复制内容到剪贴板')
     } catch { new Notice('复制失败') }
   }

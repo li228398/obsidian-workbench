@@ -4,6 +4,7 @@
 // + 统一等级/统一升降级 + 简易笔记重构（拆分为新笔记 / 移动到其他笔记）。
 // 纯逻辑在 outline-structure-ops.ts（可单测）；本文件只做 Obsidian 壳与 DOM。
 
+import { copyToClipboard } from "../ui/clipboard";
 import { App, FuzzySuggestModal, ItemView, MarkdownView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import { applyModalLanguage } from "../ui/modal-language.ts";
 import {
@@ -640,7 +641,7 @@ export class OutlineStructureView extends ItemView {
     }
     const md = outlineToMarkdown(this.nodes, true);
     try {
-      await navigator.clipboard.writeText(md);
+      await copyToClipboard(md);
       new Notice(`已复制 ${this.nodes.length} 条大纲`);
     } catch {
       new Notice("复制失败：剪贴板不可用");

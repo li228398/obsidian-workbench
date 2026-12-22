@@ -16,6 +16,7 @@
 // 所以这条命令**不注册**，不造假入口；等 P3 一并接（台账已记）。
 
 import { Notice, Platform } from "obsidian";
+import { copyToClipboard } from "../../core/ui/clipboard.ts";
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import type { LegacyChangelogHost } from "./host/types.ts";
 import type { ChangelogEditorPort } from "./public.ts";
@@ -97,7 +98,7 @@ export const CHANGELOG_DIAGNOSTIC_COMMANDS: readonly ChangelogDiagnosticCommandS
           errors: ErrorLogManager.getInstance().getAll(),
           now: new Date().toLocaleString(),
         });
-        await navigator.clipboard.writeText(report);
+        await copyToClipboard(report);
         new Notice(`诊断包已复制（${report.length} 字符，不含笔记正文）。直接粘贴给作者即可。`, 8000);
       } catch (e) {
         console.error("[diagnostics] 生成诊断包失败:", e);

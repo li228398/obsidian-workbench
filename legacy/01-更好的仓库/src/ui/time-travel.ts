@@ -9,6 +9,7 @@
 // 之后重算时直接解析注释得到归属时间，避免反复对全量历史做 diff（减少缓存与计算压力）。
 // 该写入默认关闭，且写入时抑制一次快照记录，避免污染历史。
 
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { EditorView, Decoration, DecorationSet, WidgetType, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
 import {
 	EditorState,
@@ -1134,7 +1135,7 @@ export class DocTimeTravelModal extends ModalShell {
 			out.push(this.result.lines[i]);
 		}
 		try {
-			await navigator.clipboard.writeText(out.join("\n"));
+			await copyToClipboard(out.join("\n"));
 			new Notice(`时间线已复制到剪贴板（${this.result.lines.length} 行）`);
 		} catch {
 			new Notice("复制失败，请检查剪贴板权限");

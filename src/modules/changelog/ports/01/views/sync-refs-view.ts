@@ -3,6 +3,7 @@
 // 只读消费 BlockRefIndex（core/block-ref.ts），不写笔记；数据汇总在 core/sync-refs-data.ts。
 // 2026-10-17 升级：未引用单独分区、点击展开全文、独立跳转按钮、按文件/时间分组、
 // 分组折叠、全部展开/折叠、⋯ 菜单新增「复制嵌入」。
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import {
 	ItemView,
 	MarkdownView,
@@ -935,7 +936,7 @@ export class SyncRefsView extends ItemView {
 
 	private async copyText(text: string, okMsg: string): Promise<void> {
 		try {
-			await navigator.clipboard.writeText(text);
+			await copyToClipboard(text);
 			new Notice(okMsg);
 		} catch {
 			new Notice("复制失败，请检查剪贴板权限");

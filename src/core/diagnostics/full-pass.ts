@@ -10,6 +10,7 @@
  * 报告一律先写盘，再弹可复制文本框；不靠一次性 Notice 传递长文本。
  */
 
+import { copyToClipboard } from "../ui/clipboard";
 import { App, Modal, Notice, WorkspaceLeaf } from "obsidian";
 import { applyModalLanguage } from "../ui/modal-language.ts";
 import { getRuntimeLog } from "../log/runtime-log.ts";
@@ -425,7 +426,7 @@ export class FullDiagnosticModal extends Modal {
     const copy = bar.createEl("button", { text: "复制报告" });
     copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(this.result.report);
+        await copyToClipboard(this.result.report);
         new Notice("报告已复制到剪贴板");
       } catch {
         ta.select();

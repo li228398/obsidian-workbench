@@ -19,6 +19,7 @@
  * 若后端不支持（如 GitBackend），回退到「本月」口径并显式标注。
  */
 
+import { copyToClipboard } from "../../../../../core/ui/clipboard.ts";
 import { Modal, Notice, TFile, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import type { ChangeSource, ChangeStatus, FileChange } from "../models";
@@ -335,7 +336,7 @@ export class HotColdFileModal extends ModalShell {
 		const copy = document.createElement("button");
 		copy.textContent = "复制路径列表";
 		copy.addEventListener("click", () => {
-			navigator.clipboard.writeText(this.files.map((f) => f.path).join("\n")).catch(() => {});
+			copyToClipboard(this.files.map((f) => f.path).join("\n")).catch(() => {});
 			new Notice(`已复制 ${this.files.length} 个路径`);
 		});
 		this.footEl.appendChild(copy);
