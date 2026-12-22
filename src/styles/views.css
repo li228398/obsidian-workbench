@@ -4859,3 +4859,46 @@ body.theme-dark {
   align-items: center;
   gap: 2px;
 }
+
+/* P1-5b（2026-12-22）：文档划线头部可收起（收起第二行展示工具，把高度让给标记列表） */
+.vc-ul-head-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex: none;
+  background: transparent;
+  border: none;
+  border-radius: var(--wb-radius-sm, 6px);
+  color: var(--wb-c-ink-2, var(--text-muted));
+  cursor: pointer;
+}
+
+.vc-ul-head-toggle:hover {
+  background: color-mix(in srgb, var(--wb-c-ink-3, currentColor) 12%, transparent);
+  color: var(--wb-c-ink, var(--text-normal));
+}
+
+.vc-ul-head-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vc-ul-head.is-collapsed {
+  gap: 0;
+  padding-top: var(--wb-sp-2, 8px);
+  padding-bottom: var(--wb-sp-2, 8px);
+}
+
+.vc-ul-head.is-collapsed .vc-ul-tools {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .vc-ul-head-toggle {
+    width: 36px;
+    height: 36px;
+  }
+}

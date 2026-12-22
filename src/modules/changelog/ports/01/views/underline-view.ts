@@ -21,6 +21,7 @@ import {
 import { buildEmptyState } from "../ui/empty-state";
 import { copyTextToClipboard } from "../ui/underline-menu";
 import { confirmAction } from "../ui/confirm";
+import { headCollapseStore } from "../../../../../core/ui/head-card.ts";
 import { swallow } from '../core/swallow'
 
 export const UNDERLINE_VIEW_TYPE = "vault-changelog-underlines";
@@ -38,6 +39,7 @@ export class UnderlineView extends ItemView {
 	private timer: number | null = null;
 	/** 搜索过滤词（切文件时清空） */
 	private filter = "";
+	private readonly headCollapse = headCollapseStore("underline");
 	private listEl: HTMLElement | null = null;
 	private items: UnderlineItem[] = [];
 	/**
@@ -197,6 +199,25 @@ export class UnderlineView extends ItemView {
 		};
 		mkMode("doc", "本文档", "只看当前打开的这一篇里的划线 / 删除线");
 		mkMode("files", "文件列表", "全库哪些文档有划线 / 删除线（点开列表时扫一次）");
+
+		// P1-5b（2026-12-22）：头部工具行可收起，把高度让给标记列表（状态各自独立于正文展开/收起）
+		const headToggle = headTop.createEl("button", {
+			cls: "vc-ul-head-toggle",
+			attr: { type: "button" },
+		});
+		const syncHeadCollapse = (): void => {
+			const c = this.headCollapse.get();
+			head.toggleClass("is-collapsed", c);
+			setIcon(headToggle, c ? "chevrons-down" : "chevrons-up");
+			headToggle.setAttribute("aria-expanded", String(!c));
+			headToggle.setAttribute("aria-label", c ? "展开展示工具" : "收起展示工具");
+			headToggle.setAttribute("title", c ? "展开展示工具" : "收起展示工具，把高度让给标记列表");
+		};
+		headToggle.addEventListener("click", () => {
+			this.headCollapse.set(!this.headCollapse.get());
+			syncHeadCollapse();
+		});
+		syncHeadCollapse();
 
 		if (isFiles) {
 			const fh = root.createDiv();
