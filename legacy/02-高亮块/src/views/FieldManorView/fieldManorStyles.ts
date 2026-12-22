@@ -173,7 +173,7 @@ export const FIELD_MANOR_CSS = `
 /* 卡片文字区 = 标题 + 正文（此前是二选一，有标题的块正文根本没渲染）。
    收起时整体限高约 5 行，展开解除；要不要显示「展开」由 ManorCard 实测 scrollHeight 决定。 */
 .field-manor-view-container .fm-card-text{font-size:13px;line-height:1.45;word-break:break-word;color:var(--text-normal)}
-.field-manor-view-container .fm-card-text.is-clamp{max-height:7.25em;overflow:hidden}
+.field-manor-view-container .fm-card-text.is-clamp{max-height:calc(5 * 1.55 * 1em);overflow:hidden}
 .field-manor-view-container .fm-card-text.is-expanded{max-height:none;overflow:visible}
 .field-manor-view-container .fm-card-head{font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px}
 .field-manor-view-container .fm-card-text.is-expanded .fm-card-head{-webkit-line-clamp:unset;display:block}
