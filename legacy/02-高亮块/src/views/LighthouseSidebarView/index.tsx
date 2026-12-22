@@ -58,12 +58,17 @@ export class LighthouseSidebarViewWrapper extends ItemView {
     if (!this.container) {
       const parent = this.containerEl.children[1] as HTMLElement
       parent.empty()
+      // P1-9：改用可伸缩的 flex 子项（原先硬写 height:100% 在内嵌外壳里会与外壳高度链打架，
+      // 移动端表现为上下半屏/只露半截）；minHeight:0 让内部滚动容器正确吃满剩余高度。
       parent.style.display = 'flex'
       parent.style.flexDirection = 'column'
-      parent.style.height = '100%'
+      parent.style.flex = '1 1 auto'
+      parent.style.minHeight = '0'
+      parent.style.height = 'auto'
       parent.style.overflow = 'hidden'
       this.container = parent.createDiv({ cls: 'hb-lighthouse-sidebar-root' })
-      this.container.style.height = '100%'
+      this.container.style.flex = '1 1 auto'
+      this.container.style.minHeight = '0'
       this.container.style.overflowY = 'auto'
       this.container.style.overflowX = 'hidden'
     }

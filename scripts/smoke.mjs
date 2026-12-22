@@ -2171,7 +2171,7 @@ async function main() {
         if (panelCount !== 1) errors.push(`治理中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
       }
 
-      // 融合 6：高级搜索中心 —— 仓库搜索 / 灯塔检索 两页签切换
+      // P1-9（2026-12-22）：高级搜索中心信息架构重做 —— 全库搜索（整屏首页 + 壳内搜索）/ 灯塔聚焦
       if (id === "workbench-changelog-advanced-search") {
         const root = leaf.view?.contentEl;
         const panelText = () => (root?.querySelector(".was-panel")?.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -2179,20 +2179,33 @@ async function main() {
           [...(root?.querySelectorAll(".was-seg .hd-seg-btn") ?? [])].find((b) =>
             (b.textContent ?? "").includes(txt),
           );
-        const vaultShown = panelText().length > 0;
-        clickTab("灯塔检索")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        const vaultHome = !!root?.querySelector(".was-home");
+        const vaultEmbed0 = root?.querySelectorAll(".was-panel > .was-embed").length ?? -1;
+        const vaultShown = vaultHome && panelText().length > 0 && vaultEmbed0 === 0;
+        clickTab("灯塔")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
         await settle(900);
         const lightText = panelText();
-        const lightOk = lightText.length > 0;
-        clickTab("仓库搜索")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        const lightEmbed = root?.querySelectorAll(".was-panel > .was-embed").length ?? 0;
+        const lightOk = lightText.length > 0 && lightEmbed === 1;
+        clickTab("全库搜索")?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
         await settle(500);
-        const backOk = panelText().length > 0;
-        const panelCount = root?.querySelectorAll(".was-panel > .workspace-leaf-content").length ?? 0;
-        advancedSearchProbe = { vaultShown, lightOk, backOk, panelCount };
-        if (!vaultShown) errors.push("高级搜索中心首屏（仓库搜索）没有渲染出内容");
-        if (!lightOk) errors.push(`高级搜索中心「灯塔检索」页签没有挂载出内容：${lightText.slice(0, 60)}`);
-        if (!backOk) errors.push("高级搜索中心切回「仓库搜索」后没有恢复内容");
-        if (panelCount !== 1) errors.push(`高级搜索中心面板里应只挂一个内嵌视图，实际 ${panelCount} 个`);
+        const backOk = !!root?.querySelector(".was-home");
+        // 高级语法按需挂载旧 ai-search：展开 → 有内容；收起 → 回到首页且不留内嵌宿主
+        const advBtn = root?.querySelector(".was-adv-toggle");
+        advBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(900);
+        const advOk = panelText().length > 0 && (root?.querySelectorAll(".was-panel > .was-embed").length ?? 0) === 1;
+        advBtn?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+        await settle(300);
+        const advBackOk = !!root?.querySelector(".was-home");
+        const panelCount = root?.querySelectorAll(".was-panel > .was-embed").length ?? 0;
+        advancedSearchProbe = { vaultShown, lightOk, backOk, panelCount, advOk, advBackOk };
+        if (!vaultShown) errors.push(`高级搜索中心首屏（全库搜索）没有渲染出整屏首页：home=${vaultHome} embed=${vaultEmbed0}`);
+        if (!lightOk) errors.push(`高级搜索中心「灯塔聚焦」模式没有挂载出内容：embed=${lightEmbed} text=${lightText.slice(0, 60)}`);
+        if (!backOk) errors.push("高级搜索中心切回「全库搜索」后没有回到整屏首页");
+        if (!advOk) errors.push("高级搜索中心点「高级语法」后没有挂载出条件构建器");
+        if (!advBackOk) errors.push("高级搜索中心收起「高级语法」后没有回到整屏首页");
+        if (panelCount !== 0) errors.push(`高级搜索中心回到全库搜索首页后不应保留内嵌视图，实际 ${panelCount} 个`);
       }
 
       // P9-3：反向创作中心 —— 收纳一条素材 → 素材库出现条目 → 点复制复用次数累计
@@ -2493,7 +2506,7 @@ main()
     }
     if (advancedSearchProbe) {
       console.log(
-        `[smoke] 高级搜索中心：仓库搜索 ${advancedSearchProbe.vaultShown ? "✅" : "❌"} · 灯塔检索 ${advancedSearchProbe.lightOk ? "✅" : "❌"} · 切回 ${advancedSearchProbe.backOk ? "✅" : "❌"} · 面板实例 ${advancedSearchProbe.panelCount}`,
+        `[smoke] 高级搜索中心：全库搜索首页 ${advancedSearchProbe.vaultShown ? "✅" : "❌"} · 灯塔聚焦 ${advancedSearchProbe.lightOk ? "✅" : "❌"} · 切回 ${advancedSearchProbe.backOk ? "✅" : "❌"} · 高级语法 ${advancedSearchProbe.advOk ? "✅" : "❌"}/${advancedSearchProbe.advBackOk ? "✅" : "❌"} · 残留内嵌 ${advancedSearchProbe.panelCount}`,
       );
     }
     if (governanceProbe) {

@@ -416,7 +416,7 @@ export default class WorkbenchPlugin extends Plugin {
       "大纲结构工作台",
     );
 
-    // 融合 6（2026-12-17）：高级搜索中心 —— 仓库搜索（ai-search）+ 高亮灯塔（lighthouse）两页签合一
+    // 融合 6（2026-12-17）/ P1-9（2026-12-22）：高级搜索中心 —— 全库搜索（外壳快速搜索 + 按需高级语法）+ 灯塔聚焦
     this.views.register(
       ADVANCED_SEARCH_VIEW_TYPE,
       (leaf) =>
@@ -748,7 +748,7 @@ export default class WorkbenchPlugin extends Plugin {
 
     this.addCommand({
       id: "workbench-open-advanced-search",
-      name: "打开：高级搜索（仓库搜索 / 灯塔检索）",
+      name: "打开：高级搜索（全库搜索 / 灯塔聚焦）",
       callback: () => void this.openView(ADVANCED_SEARCH_VIEW_TYPE),
     });
 

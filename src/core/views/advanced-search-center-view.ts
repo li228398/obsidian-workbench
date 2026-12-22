@@ -4,19 +4,14 @@ import { sharedSearchIndex } from "../search/searchIndexService";
 import { searchCacheV2SizeBytes } from "../search/searchCacheStoreV2";
 
 /**
- * 高级搜索中心（融合 6 · 2026-12-17；2026-12-21 S-03/S-04 升级统一检索）
+ * 高级搜索中心（2026-12-17 融合；2026-12-22 P1-9 信息架构重做）
  *
- * 仓库搜索（ai-search，全文/同段/同行）与高亮灯塔（lighthouse，原左栏检索入口）本就同属
- * 「全局检索」：这里统一成一个主区入口、两个页签，旧两个视图仍注册保留（旧命令/旧布局兼容）。
- * 与治理中心同一套内嵌模式：装配根注入 createById(viewId)，首次切到才创建并 onOpen，
- * 切走只摘 DOM 保状态，关闭时统一收尾。
- *
- * 2026-12-21 追加：
- *   · 顶栏统一搜索框：一次输入同时搜「笔记正文/标题」与「高亮块」，按 全部 / 笔记 / 高亮块 分段；
- *   · 结果分组计数；块结果带主题色条、标签、星标/收藏/评分/计划引用与命中片段高亮；
- *   · 块快捷筛选：星标 / 留存 / 计划引用 / 评分≥4；
- *   · 共享最近搜索与收藏（localStorage）；状态行显示缓存篇数/索引词数/命中/耗时；
- *   · 快捷键：/ 聚焦、↑↓ 选择、Enter 打开、Esc 清空/退出；390×844 移动端适配。
+ * 统一外壳、两个模式：
+ *   · 全库搜索（默认）：外壳自己的搜索框 + 结果区（笔记 + 高亮块一次搜完）；
+ *     需要布尔条件、同段/同行、筛选/收藏检索式时，点「高级语法」按需挂载旧 ai-search，
+ *     同一时间只露出一套搜索框，不再把旧视图整页垫在默认首屏下面（消上下半屏）。
+ *   · 灯塔聚焦：只挂高亮块灯塔视图，外壳收起搜索框/状态/快捷条，把高度全部让给灯塔。
+ * 旧两个视图仍注册保留（旧命令/旧布局兼容），旧 lighthouse 也会重定向到本视图 lighthouse 模式。
  */
 export const ADVANCED_SEARCH_VIEW_TYPE = "workbench-changelog-advanced-search";
 
@@ -26,15 +21,15 @@ type SearchScope = "all" | "notes" | "blocks";
 const TABS: ReadonlyArray<{ key: AdvancedSearchTab; label: string; viewId: string; hint: string }> = [
 	{
 		key: "vault",
-		label: "仓库搜索",
+		label: "全库搜索",
 		viewId: "vault-changelog-ai-search",
-		hint: "全库正文检索（任一 / 全部 / 同段 / 同行），点结果跳到命中处，支持复制。",
+		hint: "一次搜全部笔记正文/标题与高亮块；点「高级语法」可展开布尔条件、同段/同行与高级筛选。",
 	},
 	{
 		key: "lighthouse",
-		label: "灯塔检索",
+		label: "灯塔聚焦",
 		viewId: "lighthouse-sidebar-view",
-		hint: "高亮块灯塔：按块检索与跳转，原来在左侧栏，现收进这里作为快捷检索页签。",
+		hint: "聚焦高亮块：灯塔检索、追问与跳转，外壳搜索区自动收起，把整屏让给灯塔。",
 	},
 ];
 
@@ -148,7 +143,11 @@ function hashHue(s: string): number {
 export class AdvancedSearchCenterView extends ItemView {
 	private readonly deps: AdvancedSearchCenterDeps;
 	private active: AdvancedSearchTab = "vault";
+	/** 全库搜索模式下是否展开「高级语法」（按需挂载旧 ai-search 条件构建器）。 */
+	private advancedOpen = false;
 	private readonly mounted = new Map<AdvancedSearchTab, ChildState>();
+	private rootEl: HTMLElement | null = null;
+	private advBtn: HTMLElement | null = null;
 	private segEl: HTMLElement | null = null;
 	private panelEl: HTMLElement | null = null;
 	private switching = false;
@@ -210,6 +209,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("was-center");
+		this.rootEl = root;
 		this.recent = readList(RECENT_KEY);
 		this.favorites = readList(FAV_KEY);
 
@@ -219,7 +219,14 @@ export class AdvancedSearchCenterView extends ItemView {
 		const iconEl = brand.createSpan({ cls: "was-brand-icon" });
 		setIcon(iconEl, "search");
 		brand.createSpan({ cls: "was-brand-label", text: "高级搜索" });
-		this.segEl = top.createDiv({ cls: "was-seg" });
+		const right = top.createDiv({ cls: "was-bar-right" });
+		this.advBtn = right.createEl("button", {
+			cls: "was-adv-toggle",
+			text: "高级语法",
+			attr: { type: "button", "aria-pressed": "false", title: "展开布尔条件 / 同段同行 / 筛选 / 收藏检索式" },
+		});
+		this.advBtn.addEventListener("click", () => this.setAdvancedOpen(!this.advancedOpen));
+		this.segEl = right.createDiv({ cls: "was-seg" });
 		this.buildSearchRow(bar);
 		this.statusEl = bar.createDiv({ cls: "was-status", attr: { "aria-live": "polite" } });
 		this.quickEl = bar.createDiv({ cls: "was-quick" });
@@ -262,6 +269,8 @@ export class AdvancedSearchCenterView extends ItemView {
 			host.remove();
 		}
 		this.segEl = null;
+		this.rootEl = null;
+		this.advBtn = null;
 		this.panelEl = null;
 		this.resultsEl = null;
 		this.quickEl = null;
@@ -274,6 +283,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		this.switching = false;
 		this.queued = null;
 		this.searchOpen = false;
+		this.advancedOpen = false;
 		this.contentEl.empty();
 	}
 
@@ -302,7 +312,33 @@ export class AdvancedSearchCenterView extends ItemView {
 	private async showTab(key: AdvancedSearchTab): Promise<void> {
 		this.active = key;
 		this.syncBar();
-		const panel = this.panelEl;
+		if (key === "lighthouse") {
+			this.setSearchOpen(false);
+			await this.mountChild(key, this.panelEl);
+			return;
+		}
+		// 全库搜索：默认用外壳自己的搜索（不再整页垫旧 ai-search）；只有点「高级语法」才挂它
+		if (this.advancedOpen) {
+			this.setSearchOpen(false);
+			await this.mountChild("vault", this.panelEl);
+			return;
+		}
+		this.detachHosts();
+		if (this.query && this.resultsEl) {
+			this.setSearchOpen(true);
+			void this.runUnifiedSearch();
+		} else {
+			this.setSearchOpen(false);
+			if (this.panelEl) this.renderHome(this.panelEl);
+		}
+	}
+
+	private detachHosts(): void {
+		for (const child of this.mounted.values()) child.host.remove();
+	}
+
+	/** 挂载（或复挂）内嵌子视图；同一时刻面板里只保留一个宿主。 */
+	private async mountChild(key: AdvancedSearchTab, panel: HTMLElement | null): Promise<void> {
 		if (!panel) return;
 		const spec = TABS.find((t) => t.key === key) ?? TABS[0];
 		for (const [k, child] of this.mounted) {
@@ -310,6 +346,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		}
 		const existing = this.mounted.get(key);
 		if (existing) {
+			panel.empty();
 			panel.appendChild(existing.host);
 			return;
 		}
@@ -345,17 +382,83 @@ export class AdvancedSearchCenterView extends ItemView {
 		}
 	}
 
+	private setAdvancedOpen(open: boolean): void {
+		if (this.advancedOpen === open) return;
+		this.advancedOpen = open;
+		this.syncBar();
+		if (open) {
+			if (this.inputEl) this.inputEl.blur();
+			this.setSearchOpen(false);
+			void this.mountChild("vault", this.panelEl);
+			return;
+		}
+		this.detachHosts();
+		if (this.query && this.resultsEl) {
+			this.setSearchOpen(true);
+			void this.runUnifiedSearch();
+		} else {
+			this.setSearchOpen(false);
+			if (this.panelEl) this.renderHome(this.panelEl);
+		}
+	}
+
+	/** 全库搜索的空态首页：壳内渲染，干净、整屏，不再把旧视图整页垫在下面。 */
+	private renderHome(panel: HTMLElement): void {
+		panel.empty();
+		const home = panel.createDiv({ cls: "was-home" });
+		const ico = home.createDiv({ cls: "was-home-ico" });
+		setIcon(ico, "search");
+		home.createDiv({ cls: "was-home-title", text: "搜索全部笔记与高亮块" });
+		home.createDiv({
+			cls: "was-home-sub",
+			text: "在上方输入关键词，同时查笔记正文 / 标题与高亮块，点结果直达命中处。",
+		});
+		const actions = home.createDiv({ cls: "was-home-actions" });
+		const adv = actions.createEl("button", {
+			cls: "was-home-btn is-primary",
+			text: "高级语法搜索",
+			attr: { type: "button", title: "布尔条件、同段/同行、标题/片段、筛选与收藏检索式" },
+		});
+		adv.addEventListener("click", () => this.setAdvancedOpen(true));
+		const light = actions.createEl("button", {
+			cls: "was-home-btn",
+			text: "去灯塔聚焦高亮块",
+			attr: { type: "button", title: "切到灯塔模式：高亮块检索、追问与跳转" },
+		});
+		light.addEventListener("click", () => void this.selectTab("lighthouse"));
+		const keys = home.createDiv({
+			cls: "was-home-keys",
+			text: "/ 聚焦 · ↑↓ 选择 · Enter 打开 · Esc 清空",
+		});
+		keys.title = "快捷键：/ 聚焦搜索框，↑↓ 选择结果，Enter 打开，Esc 清空";
+	}
+
 	private syncBar(): void {
 		if (this.segEl) {
 			this.segEl.empty();
 			segmented(this.segEl, {
-				ariaLabel: "检索方式",
+				ariaLabel: "检索模式",
 				value: this.active,
 				items: TABS.map((t) => ({ id: t.key, label: t.label, title: t.hint })),
 				onChange: (id) => void this.selectTab(id),
 			});
 		}
+		this.rootEl?.toggleClass("is-lighthouse", this.active === "lighthouse");
+		this.rootEl?.toggleClass("is-advanced", this.active === "vault" && this.advancedOpen);
+		if (this.advBtn) {
+			const show = this.active === "vault";
+			this.advBtn.toggleAttribute("hidden", !show);
+			this.advBtn.setText(this.advancedOpen ? "返回快速搜索" : "高级语法");
+			this.advBtn.setAttr("aria-pressed", this.advancedOpen ? "true" : "false");
+			this.advBtn.toggleClass("is-active", this.advancedOpen);
+			this.advBtn.setAttr(
+				"title",
+				this.advancedOpen
+					? "收起高级语法，回到外壳快速搜索"
+					: "展开布尔条件 / 同段同行 / 筛选 / 收藏检索式",
+			);
 		}
+	}
 
 	private renderMissing(panel: HTMLElement, text?: string): void {
 		panel.empty();

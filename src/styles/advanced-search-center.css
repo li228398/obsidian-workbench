@@ -705,8 +705,11 @@
         flex-basis: 100%;
         order: 1;
     }
-    .was-scope {
+    .was-search > .was-icon-btn {
         order: 2;
+    }
+    .was-scope {
+        order: 3;
     }
     .was-result-reason {
         display: none;
@@ -749,7 +752,8 @@
 
 @media (max-width: 520px) {
     .was-filters {
-        order: 3;
+        order: 4;
+        margin-left: auto;
     }
     .was-filter-trigger,
     .was-filter-chip,
@@ -757,5 +761,168 @@
     .was-filter-clear,
     .was-scope-btn {
         min-height: 36px;
+    }
+}
+
+/* ── P1-9（2026-12-22）：信息架构重做 —— 两模式各占整屏，不再上下半屏 ── */
+.was-bar-right {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    min-width: 0;
+    margin-left: auto;
+}
+
+.was-adv-toggle {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 0 var(--wb-sp-2);
+    border: 0;
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.was-adv-toggle[hidden] {
+    display: none;
+}
+
+.was-adv-toggle:hover {
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+}
+
+.was-adv-toggle.is-active {
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-accent-deep);
+    font-weight: 600;
+}
+
+.was-adv-toggle:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-1);
+}
+
+/* 灯塔聚焦 / 高级语法：外壳自己的搜索区、状态行、快捷条全部收起，把整屏让给内容 */
+.was-center.is-lighthouse .was-search,
+.was-center.is-lighthouse .was-status,
+.was-center.is-lighthouse .was-quick,
+.was-center.is-advanced .was-search,
+.was-center.is-advanced .was-status,
+.was-center.is-advanced .was-quick {
+    display: none;
+}
+
+/* 全库搜索空态首页：整屏卡片，只有一个入口与两条动作，不堆小字 */
+.was-home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wb-sp-2);
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: var(--wb-sp-4) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+    text-align: center;
+    box-sizing: border-box;
+    overflow: auto;
+}
+
+.was-home-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--wb-r-chip);
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-accent-deep);
+}
+
+.was-home-ico svg {
+    width: 18px;
+    height: 18px;
+}
+
+.was-home-title {
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-14);
+    font-weight: 600;
+}
+
+.was-home-sub {
+    max-width: 34em;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-13);
+    line-height: 1.6;
+}
+
+.was-home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--wb-sp-2);
+    margin-top: var(--wb-sp-1);
+}
+
+.was-home-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 var(--wb-sp-3);
+    border: 0;
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-accent);
+    font-size: var(--wb-fs-13);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.was-home-btn:hover {
+    background: var(--wb-c-surface);
+}
+
+.was-home-btn.is-primary {
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-accent-deep);
+    font-weight: 600;
+}
+
+.was-home-btn.is-primary:hover {
+    background: color-mix(in srgb, var(--wb-c-accent) 18%, transparent);
+}
+
+.was-home-btn:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-1);
+}
+
+.was-home-keys {
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+    .was-adv-toggle {
+        min-height: 36px;
+    }
+    .was-home-btn {
+        min-height: 40px;
+    }
+    .was-home {
+        justify-content: flex-start;
+        padding-top: var(--wb-sp-4);
     }
 }
