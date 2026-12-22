@@ -1619,3 +1619,17 @@ body {
 		row-gap: 2px;
 	}
 }
+/* ===== 卡片工作台 · 列表聚焦（2026-12-22 豆包工作） ===== */
+.vc-cw.is-list-focus .vc-cw-nav,
+.vc-cw.is-list-focus .vc-cw-resizer,
+.vc-cw.is-list-focus .vc-cw-hero,
+.vc-cw.is-list-focus .vc-cw-toolbar,
+.vc-cw.is-list-focus .vc-cw-batch-strip,
+.vc-cw.is-list-focus .vc-cw-batchbar { display: none; }
+.vc-cw.is-list-focus .vc-cw-main { width: 100%; max-width: none; }
+.vc-cw.is-list-focus .vc-cw-listbar {
+	background: var(--wb-c-paper);
+	border-bottom: 1px solid var(--wb-c-line);
+	padding: 6px 12px;
+}
+.vc-cw.is-list-focus .vc-cw-flow { padding-top: 8px; }

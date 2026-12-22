@@ -3,6 +3,7 @@ import { ItemView, WorkspaceLeaf, TFile, Menu, setIcon, Platform, Notice } from 
 import type { Editor } from "obsidian";
 import type VaultChangelog from "../main";
 import { fmtCount } from "../ui/components";
+import { buildListBar } from "../ui/expand-collapse";
 import { logError } from "../ui/error-log-panel";
 import { confirmAction } from "../ui/confirm";
 import {
@@ -249,6 +250,8 @@ export class CardWorkspaceView extends ItemView {
 	private cardEls = new Map<string, HTMLElement>();
 	/** 批量模式 + 已选（跨范围保留）+ 只显示已选（「返回已选」）。 */
 	private batchMode = false;
+	/** 列表聚焦（2026-12-22）：隐藏导航/头图/工具条，只留卡片列表与上沿轻量条。 */
+	private listFocus = false;
 	/** 换范围/改检索后，下一次重渲染把卡片流滚回顶部（同范围内重绘仍保留原滚动位）。 */
 	private resetFlowScrollOnce = false;
 	private selected = new Set<string>();
@@ -789,6 +792,7 @@ export class CardWorkspaceView extends ItemView {
 		root.toggleClass("is-narrow", narrow);
 		root.toggleClass("is-detail", mobile && this.mobileDetail);
 		root.toggleClass("is-fullnames", this.plugin.settings.cwFullNames === true);
+		root.toggleClass("is-list-focus", this.listFocus);
 		root.toggleClass("is-nav-collapsed", this.effectiveNavCollapsed());
 		// 第 4 期：导航宽度（可拖拽；单面板/窄栏/移动端不显示拖拽条）
 		root.style.setProperty("--vc-cw-nav-w", `${this.plugin.settings.cwNavWidth || 240}px`);
@@ -2895,6 +2899,20 @@ export class CardWorkspaceView extends ItemView {
 		});
 
 		if (this.batchMode) this.renderBatchStrip(main);
+
+		// 列表上方常驻轻量条：一键聚焦卡片列表（收起导航列/头图/工具条），原位可恢复
+		buildListBar(main, {
+			label: "卡片列表",
+			cls: "vc-cw-listbar",
+			focus: {
+				focused: this.listFocus,
+				onToggle: () => {
+					this.listFocus = !this.listFocus;
+					this.render();
+				},
+			},
+			actions: [],
+		});
 
 		// 卡片流：分片渲染（大库只先画前几屏，滚动到底再续，避免一次性上千张卡顿）
 		const flow = main.createDiv({ cls: "vc-cw-flow" });

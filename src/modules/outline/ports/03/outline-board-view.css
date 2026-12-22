@@ -2198,3 +2198,14 @@ body.theme-dark .hdd-hc {
         padding: 10px 10px 8px 12px;
     }
 }
+
+/* ===== 大纲看板 · 列表聚焦（2026-12-22 豆包工作） ===== */
+.hdd-board.is-list-focus .hd-hcard,
+.hdd-board.is-list-focus .hdd-board-next,
+.hdd-board.is-list-focus .hdd-board-wc { display: none; }
+.hdd-board.is-list-focus .hdd-board-listbar {
+	padding: 6px 12px;
+	border-bottom: 1px solid var(--wb-c-line);
+	background: var(--wb-c-paper);
+}
+.hdd-board.is-list-focus .hdd-board-sheet { margin-top: 0; }

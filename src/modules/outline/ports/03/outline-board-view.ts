@@ -119,6 +119,8 @@ export class OutlineBoardView extends ItemView {
     private plugin: any;
     /** H4+ 用一个哨兵值 4 表示「≥4」 */
     private levels = new Set<number>([1, 2, 3]);
+    /** 列表聚焦（2026-12-22）：收起头部卡/下一步/字数概览等，只留看板卡片与上沿轻量条。 */
+    private listFocus = false;
     private timer: number | null = null;
     private registry: RegistryMap = new Map();
     private registryTried = false;
@@ -263,6 +265,7 @@ export class OutlineBoardView extends ItemView {
         const searchHadFocus = root.querySelector(".hdd-board-search-input") === document.activeElement;
         root.empty();
         root.addClass("hdd-board");
+        root.toggleClass("is-list-focus", this.listFocus);
 
         // 批36：原本这里手拼一套 hdd-board-head/mark/id/title/sub，
         // 和体检中心各写一份同构 DOM。现在统一走 buildHeaderCard 的 hero 档。
@@ -380,6 +383,24 @@ export class OutlineBoardView extends ItemView {
 
         // 批次14：5 个同款模块卡连续竖排时，人分不清哪张更重要（也看不出它们是同一份体检）。
         // 改成一张「体检单」：外层一层卡材质，内部模块只靠 1px 发丝分隔 —— 卡片只给异质条目。
+        // 2026-12-22：列表区上沿常驻聚焦条（收头卡/下一步/字数概览，原位展开）
+        const listbar = root.createDiv({ cls: "vc-listbar hdd-board-listbar" });
+        listbar.createDiv({ cls: "vc-listbar-label", text: "看板卡片" });
+        listbar.createDiv({ cls: "vc-listbar-fill" });
+        const listbarActions = listbar.createDiv({ cls: "vc-listbar-actions" });
+        const focusBtn = listbarActions.createEl("button", {
+            cls: "vc-listbar-textbtn",
+            text: this.listFocus ? "展开非列表区" : "聚焦列表",
+            attr: {
+                type: "button",
+                "aria-expanded": String(!this.listFocus),
+                title: this.listFocus ? "展开头部与非列表区" : "只看列表：收起头部与非列表区",
+            },
+        });
+        focusBtn.addEventListener("click", () => {
+            this.listFocus = !this.listFocus;
+            this.render();
+        });
         const sheet = card(root, { cls: "hdd-board-sheet" });
         const grid = sheet.createDiv({ cls: "hdd-board-grid" });
         const docs = buildDocHighlights(headings, { limit: DOC_LIMIT });
