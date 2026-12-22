@@ -202,3 +202,44 @@
         height: 36px;
     }
 }
+
+/* ===== 书籍文章中心移动端内嵌头卡压缩（2026-12-22 · 豆包工作） =====
+   261222 问题八：内嵌「书籍大纲」自带头卡（标题/编辑/收起 + 书籍总览/当前书 + 下拉 + 连续/含子目录）
+   叠在季节山景上、多层堆叠，正文列表被压得只剩下半屏。
+   窄屏把旧头卡去装饰底图、压紧间距并把控件收成可横滚的单行，头卡不再盖住列表。 */
+@media (max-width: 640px) {
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headcard {
+        background-image: none;
+        min-height: 0;
+        padding: 8px 10px;
+        gap: 6px;
+        margin: 0 0 6px;
+        box-shadow: none;
+    }
+
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headbody {
+        gap: 6px;
+        padding: 0;
+    }
+
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headcard .fov-book-btn,
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headcard .fov-continuous-btn,
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headcard .fov-recursive-btn {
+        min-height: 34px;
+        min-width: 0;
+        max-width: 100%;
+        padding: 4px 10px;
+        font-size: var(--wb-fs-12, 12px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headcard .fov-words {
+        white-space: nowrap;
+    }
+
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-list {
+        padding-bottom: calc(var(--wb-sp-4, 16px) + env(safe-area-inset-bottom, 0px));
+    }
+}
