@@ -847,3 +847,129 @@
     height: 15px;
     stroke-width: 1.8;
 }
+
+/* ===== 阅读路标面板样式补全（2026-12-22 · 豆包工作） =====
+   261222 截图里「大纲收藏 → 路标」列表退化成裸堆文字：TS 已渲染 .hdwp-* 全部结构，
+   但 src 下没有任何 .hdwp-* 样式（只在别的文件里出现过 :active）。
+   这里按 hdbm 既有设计语言补齐：行式裸行、时间戳胶囊 + 正文 + 文件副行 + 线性动作按钮。 */
+.hdbm-root .hdwp-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--p03-ds-hair-6, 4px);
+    min-width: 0;
+    padding: 9px 11px;
+    border-top: 1px solid color-mix(in srgb, var(--p03-background-modifier-border) 55%, transparent);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.hdbm-root .hdwp-row:first-child {
+    border-top: none;
+}
+
+.hdbm-root .hdwp-row:hover {
+    background: var(--p03-background-modifier-hover);
+}
+
+.hdbm-root .hdwp-row:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: -1px;
+}
+
+.hdbm-root .hdwp-top {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+}
+
+.hdbm-root .hdwp-stamp {
+    flex: 0 0 auto;
+    padding: 1px 7px;
+    border: 1px solid var(--p03-background-modifier-border);
+    border-radius: 999px;
+    background: var(--p03-background-secondary);
+    color: var(--p03-text-muted);
+    font-family: var(--wb-f-mono, monospace);
+    font-size: 11px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hdbm-root .hdwp-text {
+    flex: 1 1 120px;
+    min-width: 0;
+    color: var(--p03-text-normal);
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.hdbm-root .hdwp-file-line {
+    min-width: 0;
+    color: var(--p03-text-faint);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hdbm-root .hdwp-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.hdbm-root .hdwp-actions .hdbm-icon-btn {
+    width: 28px;
+    height: 28px;
+}
+
+.hdbm-root .hdwp-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 4px 4px;
+    border-top: 1px solid color-mix(in srgb, var(--p03-background-modifier-border) 45%, transparent);
+    color: var(--p03-text-muted);
+    font-size: 12px;
+}
+
+.hdbm-root .hdwp-file-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--p03-text-faint);
+}
+
+.hdbm-root .hdwp-file-icon svg {
+    width: 13px;
+    height: 13px;
+}
+
+.hdbm-root .hdwp-file-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--p03-text-normal);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hdbm-root .hdwp-file-count {
+    flex: 0 0 auto;
+    color: var(--p03-text-faint);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .hdbm-root .hdwp-actions .hdbm-icon-btn {
+        width: 36px;
+        height: 36px;
+    }
+}
