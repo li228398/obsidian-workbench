@@ -9,7 +9,6 @@
     .vc-pt-toolbar,
     .vc-sref-toolbar,
     .vc-scope-toolbar,
-    .vc-bs-toolbar-row,
     .vc-search-actions,
     .vc-search-modetools,
     .vc-search-btnrow,
@@ -43,7 +42,6 @@
     .vc-pt-toolbar::-webkit-scrollbar,
     .vc-sref-toolbar::-webkit-scrollbar,
     .vc-scope-toolbar::-webkit-scrollbar,
-    .vc-bs-toolbar-row::-webkit-scrollbar,
     .vc-search-actions::-webkit-scrollbar,
     .vc-search-modetools::-webkit-scrollbar,
     .vc-search-btnrow::-webkit-scrollbar,
@@ -74,7 +72,6 @@
             .vc-pt-toolbar,
             .vc-sref-toolbar,
             .vc-scope-toolbar,
-            .vc-bs-toolbar-row,
             .vc-search-actions,
             .vc-search-modetools,
             .vc-search-btnrow,
@@ -103,7 +100,6 @@
             .vc-pt-toolbar,
             .vc-sref-toolbar,
             .vc-scope-toolbar,
-            .vc-bs-toolbar-row,
             .vc-search-actions,
             .vc-search-modetools,
             .vc-search-btnrow,
@@ -277,14 +273,15 @@
         white-space: nowrap;
     }
 
+    /* 2026-12-22 P1-3：体检中心子模式改标题行下拉（.wg-sub-select）、高级搜索筛选改按钮+弹出面板
+       （.was-filters 内含绝对定位弹层）、书架状态筛选改下拉（.vc-bs-toolbar-row 允许换行）——
+       这三个不再走「单行横向滚动」安全网，已从下方名单移除。 */
     /* 2026-12-22 P1：上一轮审计盘点出 172 个漏网工具行/页签/动作行，这里先并入最高频的 46 个
        （高级搜索/体检中心/治理中心/检索台/暂存区/标签树/任务中枢/回收站/星图/记忆生态/大纲结构/写作台）。
        口径同 P7-2：单行横向滚动、隐藏滚动条、子项不被压扁、触控高度 ≥36。 */
     :is(
             .was-seg,
-            .was-filters,
             .wg-mode-seg,
-            .wg-sub-seg,
             .rc-toolbar,
             .rc-mode-seg,
             .os-actions,
@@ -337,9 +334,7 @@
 
     :is(
             .was-seg,
-            .was-filters,
             .wg-mode-seg,
-            .wg-sub-seg,
             .rc-toolbar,
             .rc-mode-seg,
             .os-actions,
@@ -388,9 +383,7 @@
 
     :is(
             .was-seg,
-            .was-filters,
             .wg-mode-seg,
-            .wg-sub-seg,
             .rc-toolbar,
             .rc-mode-seg,
             .os-actions,
@@ -437,9 +430,7 @@
         > button,
     :is(
             .was-seg,
-            .was-filters,
             .wg-mode-seg,
-            .wg-sub-seg,
             .rc-toolbar,
             .rc-mode-seg,
             .os-actions,
@@ -486,9 +477,7 @@
         > select,
     :is(
             .was-seg,
-            .was-filters,
             .wg-mode-seg,
-            .wg-sub-seg,
             .rc-toolbar,
             .rc-mode-seg,
             .os-actions,

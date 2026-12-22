@@ -150,7 +150,6 @@ export class AdvancedSearchCenterView extends ItemView {
 	private active: AdvancedSearchTab = "vault";
 	private readonly mounted = new Map<AdvancedSearchTab, ChildState>();
 	private segEl: HTMLElement | null = null;
-	private hintEl: HTMLElement | null = null;
 	private panelEl: HTMLElement | null = null;
 	private switching = false;
 	private queued: AdvancedSearchTab | null = null;
@@ -162,6 +161,8 @@ export class AdvancedSearchCenterView extends ItemView {
 	private statusEl: HTMLElement | null = null;
 	private scopeEl: HTMLElement | null = null;
 	private filtersEl: HTMLElement | null = null;
+	/** 筛选弹出面板是否展开（P1-3：四个快捷筛选 + 主题/标签/时间收进「筛选」按钮）。 */
+	private filterOpen = false;
 	private favBtn: HTMLElement | null = null;
 	private query = "";
 	private searchScope: SearchScope = "all";
@@ -181,6 +182,12 @@ export class AdvancedSearchCenterView extends ItemView {
 	private favorites: string[] = [];
 	private loadingIndex = false;
 	private onDocKeyDown = (e: KeyboardEvent) => this.handleGlobalKey(e);
+	private onDocPointerDown = (e: PointerEvent) => {
+		if (!this.filterOpen) return;
+		const target = e.target as Node | null;
+		if (target && this.filtersEl && this.filtersEl.contains(target)) return;
+		this.setFilterOpen(false);
+	};
 
 	constructor(leaf: WorkspaceLeaf, deps: AdvancedSearchCenterDeps) {
 		super(leaf);
@@ -214,7 +221,6 @@ export class AdvancedSearchCenterView extends ItemView {
 		brand.createSpan({ cls: "was-brand-label", text: "高级搜索" });
 		this.segEl = top.createDiv({ cls: "was-seg" });
 		this.buildSearchRow(bar);
-		this.hintEl = bar.createDiv({ cls: "was-hint" });
 		this.statusEl = bar.createDiv({ cls: "was-status", attr: { "aria-live": "polite" } });
 		this.quickEl = bar.createDiv({ cls: "was-quick" });
 		this.renderQuick();
@@ -223,6 +229,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		this.panelEl = root.createDiv({ cls: "was-panel" });
 
 		document.addEventListener("keydown", this.onDocKeyDown);
+		document.addEventListener("pointerdown", this.onDocPointerDown);
 		// 预热共享缓存（不阻塞首屏）：让首次搜索直接命中内存/索引
 		this.loadingIndex = true;
 		this.updateStatus("正在准备检索缓存…");
@@ -237,6 +244,8 @@ export class AdvancedSearchCenterView extends ItemView {
 		this.searchTimer = null;
 		this.searchSeq++;
 		document.removeEventListener("keydown", this.onDocKeyDown);
+		document.removeEventListener("pointerdown", this.onDocPointerDown);
+		this.filterOpen = false;
 		const entries = [...this.mounted.values()];
 		this.mounted.clear();
 		for (const { view, host } of entries) {
@@ -253,7 +262,6 @@ export class AdvancedSearchCenterView extends ItemView {
 			host.remove();
 		}
 		this.segEl = null;
-		this.hintEl = null;
 		this.panelEl = null;
 		this.resultsEl = null;
 		this.quickEl = null;
@@ -347,9 +355,7 @@ export class AdvancedSearchCenterView extends ItemView {
 				onChange: (id) => void this.selectTab(id),
 			});
 		}
-		const current = TABS.find((t) => t.key === this.active) ?? TABS[0];
-		this.hintEl?.setText(current.hint);
-	}
+		}
 
 	private renderMissing(panel: HTMLElement, text?: string): void {
 		panel.empty();
@@ -417,7 +423,8 @@ export class AdvancedSearchCenterView extends ItemView {
 
 		this.scopeEl = row.createDiv({ cls: "was-scope", attr: { role: "group", "aria-label": "搜索范围" } });
 		this.renderScope();
-		this.filtersEl = bar.createDiv({ cls: "was-filters", attr: { role: "group", "aria-label": "高亮块快捷筛选" } });
+		// P1-3：筛选收进搜索框同排的「筛选」按钮（带已启用计数），点开才是条件面板。
+		this.filtersEl = row.createDiv({ cls: "was-filters", attr: { role: "group", "aria-label": "高亮块筛选" } });
 		this.renderFilters();
 	}
 
@@ -439,9 +446,49 @@ export class AdvancedSearchCenterView extends ItemView {
 			b.addEventListener("click", () => {
 				this.searchScope = key;
 				this.renderScope();
+				// 范围切到「笔记」时高亮块筛选无从生效，这里同步收起按钮/面板（旧实现漏了这步）
+				if (this.searchScope === "notes") this.filterOpen = false;
+				this.renderFilters();
 				if (this.query) void this.runUnifiedSearch();
 			});
 		}
+	}
+
+	/** 已启用的高亮块筛选条件数量（主题/标签/时间也算）。 */
+	private activeFilterCount(): number {
+		let n = 0;
+		if (this.filterStar) n++;
+		if (this.filterKeep) n++;
+		if (this.filterPlan) n++;
+		if (this.filterHighRating) n++;
+		if (this.filterTheme) n++;
+		if (this.filterTag) n++;
+		if (this.filterTimeDays > 0) n++;
+		return n;
+	}
+
+	private setFilterOpen(open: boolean): void {
+		if (this.filterOpen === open) return;
+		this.filterOpen = open;
+		this.renderFilters();
+	}
+
+	private clearBlockFilters(): void {
+		this.filterStar = false;
+		this.filterKeep = false;
+		this.filterPlan = false;
+		this.filterHighRating = false;
+		this.filterTheme = "";
+		this.filterTag = "";
+		this.filterTimeDays = 0;
+		this.renderFilters();
+		if (this.query) void this.runUnifiedSearch();
+	}
+
+	/** 筛选条件变化后：重绘面板 + 已有查询立即重跑。 */
+	private afterFilterChange(): void {
+		this.renderFilters();
+		if (this.query) void this.runUnifiedSearch();
 	}
 
 	private renderFilters(): void {
@@ -453,6 +500,36 @@ export class AdvancedSearchCenterView extends ItemView {
 			return;
 		}
 		el.removeAttribute("hidden");
+		const count = this.activeFilterCount();
+
+		// 2026-12-22 P1-3：不再把 7 个筛选条件平铺在顶栏；
+		// 顶栏只留一颗「筛选」按钮（图标 + 文案 + 已启用数量徽标），点开才展开条件面板。
+		const trigger = el.createEl("button", {
+			cls: "was-filter-trigger" + (count > 0 || this.filterOpen ? " is-active" : ""),
+			attr: {
+				type: "button",
+				"aria-haspopup": "dialog",
+				"aria-expanded": this.filterOpen ? "true" : "false",
+				"aria-label": count > 0 ? `筛选，已启用 ${count} 项` : "筛选",
+			},
+		});
+		const ico = trigger.createSpan({ cls: "was-filter-trigger-ico" });
+		setIcon(ico, "sliders-horizontal");
+		trigger.createSpan({ cls: "was-filter-trigger-label", text: "筛选" });
+		if (count > 0) trigger.createSpan({ cls: "was-filter-count", text: String(count) });
+		trigger.addEventListener("click", () => {
+			this.filterOpen = !this.filterOpen;
+			this.renderFilters();
+		});
+
+		if (!this.filterOpen) return;
+
+		const pop = el.createDiv({
+			cls: "was-filter-pop",
+			attr: { role: "dialog", "aria-label": "高亮块筛选条件" },
+		});
+
+		const toggles = pop.createDiv({ cls: "was-filter-toggles", attr: { role: "group", "aria-label": "快捷筛选" } });
 		const defs: Array<[string, boolean, () => void]> = [
 			["星标", this.filterStar, () => { this.filterStar = !this.filterStar; }],
 			["留存", this.filterKeep, () => { this.filterKeep = !this.filterKeep; }],
@@ -460,18 +537,19 @@ export class AdvancedSearchCenterView extends ItemView {
 			["评分≥4", this.filterHighRating, () => { this.filterHighRating = !this.filterHighRating; }],
 		];
 		for (const [label, active, toggle] of defs) {
-			const b = el.createEl("button", {
+			const b = toggles.createEl("button", {
 				cls: "was-chip was-filter-chip" + (active ? " is-active" : ""),
 				text: label,
 				attr: { type: "button", "aria-pressed": active ? "true" : "false" },
 			});
 			b.addEventListener("click", () => {
 				toggle();
-				this.renderFilters();
-				if (this.query) void this.runUnifiedSearch();
+				this.afterFilterChange();
 			});
 		}
-		// 主题 / 标签下拉筛选（选项来自当前高亮块库）
+
+		// 主题 / 标签 / 时间：范围筛选一律用带值下拉（旧实现里时间还是点击循环切换）。
+		const selects = pop.createDiv({ cls: "was-filter-selects" });
 		const blocks = this.resolveBlocks();
 		const themes = new Set<string>();
 		const tags = new Set<string>();
@@ -481,33 +559,53 @@ export class AdvancedSearchCenterView extends ItemView {
 			if (th) themes.add(th);
 			if (Array.isArray(b.tags)) for (const t of b.tags) if (String(t || "").trim()) tags.add(String(t).trim());
 		}
-		const mkSelect = (aria: string, current: string, first: string, options: string[], onChange: (v: string) => void) => {
-			const sel = el.createEl("select", { cls: "was-chip was-filter-select" + (current ? " is-active" : ""), attr: { "aria-label": aria } });
-			const o0 = sel.createEl("option", { text: first, attr: { value: "" } });
-			if (!current) o0.selected = true;
-			for (const opt of [...options].sort((a, b) => a.localeCompare(b, "zh"))) {
-				const o = sel.createEl("option", { text: opt, attr: { value: opt } });
-				if (opt === current) o.selected = true;
+		const mkSelect = (
+			aria: string,
+			currentValue: string,
+			options: Array<[string, string]>,
+			onChange: (v: string) => void,
+		) => {
+			const sel = selects.createEl("select", {
+				cls: "was-filter-select" + (currentValue ? " is-active" : ""),
+				attr: { "aria-label": aria },
+			});
+			for (const [value, label] of options) {
+				sel.createEl("option", { text: label, attr: { value } });
 			}
+			sel.value = currentValue;
 			sel.addEventListener("change", () => {
 				onChange(sel.value);
-				this.renderFilters();
-				if (this.query) void this.runUnifiedSearch();
+				this.afterFilterChange();
 			});
 		};
-		mkSelect("按主题筛选高亮块", this.filterTheme, "全部主题", [...themes], (v) => { this.filterTheme = v; });
-		mkSelect("按标签筛选高亮块", this.filterTag, "全部标签", [...tags], (v) => { this.filterTag = v; });
-		const timeLabel = this.filterTimeDays === 0 ? "时间：全部" : this.filterTimeDays === 7 ? "近 7 天" : "近 30 天";
-		const timeBtn = el.createEl("button", {
-			cls: "was-chip was-filter-chip" + (this.filterTimeDays ? " is-active" : ""),
-			text: timeLabel,
-			attr: { type: "button", title: "按更新时间筛选高亮块（点击切换）" },
-		});
-		timeBtn.addEventListener("click", () => {
-			this.filterTimeDays = this.filterTimeDays === 0 ? 7 : this.filterTimeDays === 7 ? 30 : 0;
-			this.renderFilters();
-			if (this.query) void this.runUnifiedSearch();
-		});
+		mkSelect(
+			"按主题筛选高亮块",
+			this.filterTheme,
+			[["", "全部主题"], ...[...themes].sort((a, b) => a.localeCompare(b, "zh")).map((t): [string, string] => [t, t])],
+			(v) => { this.filterTheme = v; },
+		);
+		mkSelect(
+			"按标签筛选高亮块",
+			this.filterTag,
+			[["", "全部标签"], ...[...tags].sort((a, b) => a.localeCompare(b, "zh")).map((t): [string, string] => [t, t])],
+			(v) => { this.filterTag = v; },
+		);
+		mkSelect(
+			"按更新时间筛选高亮块",
+			String(this.filterTimeDays),
+			[["0", "全部时间"], ["7", "近 7 天"], ["30", "近 30 天"]],
+			(v) => { this.filterTimeDays = Number(v) || 0; },
+		);
+
+		if (count > 0) {
+			const foot = pop.createDiv({ cls: "was-filter-foot" });
+			const clear = foot.createEl("button", {
+				cls: "was-filter-clear",
+				text: "清除筛选",
+				attr: { type: "button" },
+			});
+			clear.addEventListener("click", () => this.clearBlockFilters());
+		}
 	}
 
 	private renderQuick(): void {
@@ -608,6 +706,11 @@ export class AdvancedSearchCenterView extends ItemView {
 
 	private handleGlobalKey(e: KeyboardEvent): void {
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.key === "Escape" && this.filterOpen) {
+			e.preventDefault();
+			this.setFilterOpen(false);
+			return;
+		}
 		const target = e.target as HTMLElement | null;
 		const tag = target?.tagName?.toLowerCase();
 		const typing = tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable;

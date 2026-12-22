@@ -79,9 +79,8 @@ export class GovernanceCenterView extends ItemView {
 	/** 每个内嵌页签的滚动位置（宿主与子视图 contentEl 各记一份），切换/重开可恢复。 */
 	private readonly scrollByTab = new Map<string, { host: number; content: number }>();
 	private modeSegEl: HTMLElement | null = null;
-	private subSegEl: HTMLElement | null = null;
+	private subSelectEl: HTMLSelectElement | null = null;
 	private subRowEl: HTMLElement | null = null;
-	private hintEl: HTMLElement | null = null;
 	private panelEl: HTMLElement | null = null;
 	private switching = false;
 	private queued: { mode: GovernanceMode; tab?: string } | null = null;
@@ -118,10 +117,17 @@ export class GovernanceCenterView extends ItemView {
 		this.modeSegEl = top.createDiv({ cls: "wg-mode-seg" });
 		this.bindSegKeyboard(this.modeSegEl, "治理模式");
 
+		// 2026-12-22 P1-3：二级互斥不再叠第二排胶囊 —— 同一屏只保留一级分段，
+		// 子模式降级为标题行内的下拉（重复大纲 ▾ / 重复片段），说明文字收进 tooltip。
 		this.subRowEl = head.createDiv({ cls: "wg-sub-row" });
-		this.subSegEl = this.subRowEl.createDiv({ cls: "wg-sub-seg" });
-		this.bindSegKeyboard(this.subSegEl, "治理子类型");
-		this.hintEl = this.subRowEl.createDiv({ cls: "wg-hint" });
+		this.subSelectEl = this.subRowEl.createEl("select", {
+			cls: "wg-sub-select",
+			attr: { "aria-label": "治理子类型" },
+		});
+		this.subSelectEl.addEventListener("change", () => {
+			const value = this.subSelectEl?.value;
+			if (value) void this.showSubTab(value);
+		});
 
 		this.panelEl = root.createDiv({ cls: "wg-panel" });
 		await this.selectTab(this.activeMode);
@@ -147,9 +153,8 @@ export class GovernanceCenterView extends ItemView {
 			host.remove();
 		}
 		this.modeSegEl = null;
-		this.subSegEl = null;
+		this.subSelectEl = null;
 		this.subRowEl = null;
-		this.hintEl = null;
 		this.panelEl = null;
 		this.switching = false;
 		this.queued = null;
@@ -423,7 +428,7 @@ export class GovernanceCenterView extends ItemView {
 	private syncHead(): void {
 		const active = document.activeElement;
 		const hadModeFocus = !!active && !!this.modeSegEl && this.modeSegEl.contains(active);
-		const hadSubFocus = !!active && !!this.subSegEl && this.subSegEl.contains(active);
+		const hadSubFocus = !!active && !!this.subSelectEl && this.subSelectEl.contains(active);
 		const spec = this.modeSpec();
 		if (this.modeSegEl) {
 			this.modeSegEl.empty();
@@ -437,27 +442,23 @@ export class GovernanceCenterView extends ItemView {
 		const subKey = this.subByMode[spec.key] ?? spec.tabs[0].key;
 		const showSub = spec.tabs.length > 1;
 		this.subRowEl?.toggleClass("is-single", !showSub);
-		if (this.subSegEl) {
-			this.subSegEl.empty();
-			if (showSub) {
-				segmented(this.subSegEl, {
-					ariaLabel: `${spec.label}子类型`,
-					value: subKey,
-					items: spec.tabs.map((t) => ({ id: t.key, label: t.label, title: t.label })),
-					onChange: (id) => void this.showSubTab(id),
-				});
+		if (this.subRowEl) this.subRowEl.title = spec.hint;
+		if (this.subSelectEl) {
+			this.subSelectEl.empty();
+			for (const t of spec.tabs) {
+				this.subSelectEl.createEl("option", { text: t.label, attr: { value: t.key } });
 			}
+			this.subSelectEl.value = subKey;
+			this.subSelectEl.setAttr("aria-label", `${spec.label}子类型`);
+			this.subSelectEl.title = spec.hint;
 		}
-		this.hintEl?.setText(spec.hint);
 		// 分段控件每次重建会销毁原按钮；把焦点还给新激活项，避免键盘用户掉回 body。
 		if (hadModeFocus) {
 			this.modeSegEl
 				?.querySelector<HTMLButtonElement>("button[aria-selected='true']")
 				?.focus({ preventScroll: true });
 		} else if (hadSubFocus) {
-			this.subSegEl
-				?.querySelector<HTMLButtonElement>("button[aria-selected='true']")
-				?.focus({ preventScroll: true });
+			this.subSelectEl?.focus({ preventScroll: true });
 		}
 	}
 

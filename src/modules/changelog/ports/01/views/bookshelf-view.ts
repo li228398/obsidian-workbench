@@ -636,53 +636,62 @@ export class BookshelfView extends ItemView {
 		});
 		row1.appendChild(search);
 
-		const chips = document.createElement("div");
-		chips.className = "vc-bs-chips";
 		const priorityCount = [...layer.unread, ...layer.reading, ...layer.read].filter(
 			(b) => b.dates.priority === "优先",
 		).length;
-		const filters: ReadFilter[] = ["all", "未读", "在读", "已读", "优先"];
-		const labels: Record<ReadFilter, string> = {
-			all: "全部",
-			未读: `未读 ${layer.unread.length}`,
-			在读: `在读 ${layer.reading.length}`,
-			已读: `已读 ${layer.read.length}`,
-			优先: `优先 ${priorityCount}`,
-		};
-		for (const f of filters) {
-			const chip = document.createElement("button");
-			chip.className =
-				"vc-bs-chip" + (this.readFilter === f ? " is-active" : "");
-			if (f === "优先") chip.classList.add("vc-bs-chip-priority");
-			chip.textContent = labels[f];
-			chip.addEventListener("click", () => {
-				this.readFilter = f;
-				this.refresh();
-			});
-			chips.appendChild(chip);
+		// 2026-12-22 P1-3：状态筛选由 7 颗平铺胶囊收敛为下拉（范围/作用域不平铺）。
+		// 阅读状态一项，有块/无块一项，各自带当前值，和搜索框同排左对齐。
+		const totalCount = layer.unread.length + layer.reading.length + layer.read.length;
+		const filterSelect = document.createElement("select");
+		filterSelect.className = "vc-bs-filter-select";
+		filterSelect.setAttribute("aria-label", "按阅读状态筛选");
+		filterSelect.title = "按阅读状态筛选";
+		const statusOptions: Array<[ReadFilter, string]> = [
+			["all", `全部 ${totalCount}`],
+			["未读", `未读 ${layer.unread.length}`],
+			["在读", `在读 ${layer.reading.length}`],
+			["已读", `已读 ${layer.read.length}`],
+			["优先", `优先 ${priorityCount}`],
+		];
+		for (const [value, label] of statusOptions) {
+			const opt = document.createElement("option");
+			opt.value = value;
+			opt.textContent = label;
+			filterSelect.appendChild(opt);
 		}
-		// 有块 / 无块（P1-2）：只在装了高亮块插件时出现；再点一次回到「全部」
+		filterSelect.value = this.readFilter;
+		filterSelect.addEventListener("change", () => {
+			this.readFilter = filterSelect.value as ReadFilter;
+			this.refresh();
+		});
+		row1.appendChild(filterSelect);
+		// 有块 / 无块（P1-2）：只在装了高亮块插件时出现；下拉含「全部笔记」可回退。
 		if (this.blockFileSet) {
 			const withBlock = [...layer.unread, ...layer.reading, ...layer.read].filter((b) =>
 				this.blockFileSet!.has(b.file.path),
 			).length;
-			const blockChips: Array<["has" | "none", string]> = [
-				["has", `有块 ${withBlock}`],
-				["none", `无块 ${layer.unread.length + layer.reading.length + layer.read.length - withBlock}`],
+			const blockSelect = document.createElement("select");
+			blockSelect.className = "vc-bs-filter-select";
+			blockSelect.setAttribute("aria-label", "按是否有高亮块筛选");
+			blockSelect.title = "只看划过高亮块 / 还没有高亮块的笔记";
+			const blockOptions: Array<["all" | "has" | "none", string]> = [
+				["all", "全部笔记"],
+				["has", `有高亮块 ${withBlock}`],
+				["none", `无高亮块 ${totalCount - withBlock}`],
 			];
-			for (const [key, label] of blockChips) {
-				const chip = document.createElement("button");
-				chip.className = "vc-bs-chip" + (this.blockFilter === key ? " is-active" : "");
-				chip.textContent = label;
-				chip.title = key === "has" ? "只看划过高亮块的笔记" : "只看还没有高亮块的笔记";
-				chip.addEventListener("click", () => {
-					this.blockFilter = this.blockFilter === key ? "all" : key;
-					this.refresh();
-				});
-				chips.appendChild(chip);
+			for (const [value, label] of blockOptions) {
+				const opt = document.createElement("option");
+				opt.value = value;
+				opt.textContent = label;
+				blockSelect.appendChild(opt);
 			}
+			blockSelect.value = this.blockFilter;
+			blockSelect.addEventListener("change", () => {
+				this.blockFilter = blockSelect.value as "all" | "has" | "none";
+				this.refresh();
+			});
+			row1.appendChild(blockSelect);
 		}
-		row1.appendChild(chips);
 
 		// 动作收敛（BH-08 + 2026-11-02 头部卡片化）：
 		// 原来这里一排「排序 ▾ + 更多 ▾」两颗带框按钮；头部卡自己已经带了「刷新 / 收起 / ⋯」，
@@ -2621,6 +2630,12 @@ export class BookshelfView extends ItemView {
 		this.blockFilter = "all";
 		const sb = this.containerEl.querySelector(".vc-bs-search") as HTMLInputElement | null;
 		if (sb) sb.value = "";
+		// 工具栏不随局部刷新重建，下拉要同步归位，否则界面还停在旧筛选上
+		this.containerEl
+			.querySelectorAll<HTMLSelectElement>(".vc-bs-filter-select")
+			.forEach((sel) => {
+				sel.value = "all";
+			});
 		this.refresh();
 	}
 

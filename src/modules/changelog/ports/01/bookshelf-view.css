@@ -2498,3 +2498,42 @@
 		padding: 0;
 	}
 }
+/* ===== 2026-12-22 P1-3：书架状态筛选改带值下拉 =====
+   原来 7 颗状态胶囊（全部/未读/在读/已读/优先/有块/无块）平铺在搜索框旁；
+   收敛为两个 select：阅读状态、是否有高亮块，跟搜索框同排左对齐。 */
+.vc-bs-filter-select {
+	flex: 0 0 auto;
+	height: 30px;
+	max-width: 150px;
+	padding: 0 var(--p01-vc-space-8);
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-chip);
+	background: var(--wb-c-paper);
+	color: var(--text-normal);
+	font-size: var(--p01-vc-fs-md);
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.vc-bs-filter-select:hover {
+	border-color: color-mix(in srgb, var(--p01-vc-amber) 34%, var(--wb-c-line));
+}
+
+.vc-bs-filter-select:focus-visible {
+	outline: 2px solid var(--wb-c-accent);
+	outline-offset: 1px;
+}
+
+@media (max-width: 500px) {
+	.vc-bs-filter-select {
+		flex: 1 1 calc(50% - var(--p01-vc-space-4));
+		max-width: none;
+		min-height: 36px;
+	}
+}
+
+@media (pointer: coarse) {
+	.vc-bs-filter-select {
+		min-height: 36px;
+	}
+}

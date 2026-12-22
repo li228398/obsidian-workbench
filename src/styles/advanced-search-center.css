@@ -83,12 +83,6 @@
     min-height: 36px;
 }
 
-.was-hint {
-    font-size: var(--wb-fs-12);
-    color: var(--wb-c-ink-2);
-    line-height: 1.5;
-}
-
 .was-panel {
     display: flex;
     flex-direction: column;
@@ -287,11 +281,133 @@
     box-shadow: inset 0 0 0 var(--wb-hair-1) var(--wb-c-line);
 }
 
+/* 2026-12-22 P1-3：筛选收进一颗按钮 + 弹出面板（旧实现 7 个条件平铺两行胶囊） */
 .was-filters {
-    display: flex;
+    position: relative;
+    display: inline-flex;
     align-items: center;
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.was-filters[hidden] {
+    display: none;
+}
+
+.was-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: var(--wb-sp-1);
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 0 var(--wb-sp-2);
+    border: 0;
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.was-filter-trigger:hover {
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+}
+
+.was-filter-trigger.is-active {
+    color: var(--wb-c-accent);
+    background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent);
+}
+
+.was-filter-trigger-ico {
+    display: inline-flex;
+    align-items: center;
+}
+
+.was-filter-trigger-ico svg {
+    width: 14px;
+    height: 14px;
+}
+
+.was-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--wb-r-pill);
+    background: var(--wb-c-accent);
+    color: var(--wb-c-paper);
+    font-size: var(--wb-fs-11);
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.was-filter-pop {
+    position: absolute;
+    top: calc(100% + var(--wb-sp-1));
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2);
+    width: min(320px, calc(100vw - 32px));
+    max-height: min(420px, 70vh);
+    overflow: auto;
+    padding: var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+    box-shadow:
+        0 2px 6px color-mix(in srgb, var(--wb-c-ink) 8%, transparent),
+        0 12px 28px -16px color-mix(in srgb, var(--wb-c-ink) 38%, transparent);
+}
+
+.was-filter-toggles {
+    display: flex;
     flex-wrap: wrap;
+    gap: var(--wb-sp-1);
+}
+
+.was-filter-selects {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+}
+
+.was-filter-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: var(--wb-sp-1);
+    border-top: var(--wb-hair-1) solid var(--wb-c-line);
+}
+
+.was-filter-clear {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--wb-sp-2);
+    border: 0;
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    color: var(--wb-c-accent);
+    font-size: var(--wb-fs-12);
+    cursor: pointer;
+}
+
+.was-filter-clear:hover {
+    background: var(--wb-c-surface);
+}
+
+.was-filter-trigger:focus-visible,
+.was-filter-clear:focus-visible,
+.was-filter-select:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-1);
 }
 
 .was-chip {
@@ -567,20 +683,33 @@
         justify-content: flex-start;
     }
 }
-/* S-03：主题/标签下拉筛选与筛选条换行 */
+/* S-03：主题/标签/时间下拉筛选（P1-3 收进筛选弹出面板，统一用语义令牌） */
 .was-filter-select {
-  appearance: auto;
-  padding-block: 2px;
-  padding-inline: 8px;
-  max-width: 130px;
-  height: auto;
-  background: transparent;
-  border: 1px solid var(--wb-border, var(--background-modifier-border));
-  border-radius: var(--wb-radius-pill, 999px);
-  color: var(--wb-text, var(--text-normal));
-  font-size: var(--font-ui-smaller, 12px);
+    width: 100%;
+    min-height: 32px;
+    height: auto;
+    padding: 0 var(--wb-sp-2);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background: var(--wb-c-surface);
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-12);
+    cursor: pointer;
 }
+
 .was-filter-select.is-active {
-  border-color: var(--wb-accent, var(--interactive-accent));
-  color: var(--wb-accent, var(--interactive-accent));
+    border-color: color-mix(in srgb, var(--wb-c-accent) 55%, var(--wb-c-line));
+    color: var(--wb-c-accent);
+}
+
+@media (max-width: 520px) {
+    .was-filters {
+        order: 3;
+    }
+    .was-filter-trigger,
+    .was-filter-chip,
+    .was-filter-select,
+    .was-filter-clear {
+        min-height: 36px;
+    }
 }
