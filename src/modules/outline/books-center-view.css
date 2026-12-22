@@ -242,4 +242,12 @@
     .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-list {
         padding-bottom: calc(var(--wb-sp-4, 16px) + env(safe-area-inset-bottom, 0px));
     }
+
+    /* 短书籍头部「125 条 · 已读 …」不再被单行省略截成半句（展开态允许换行；收起态仍由全局规则隐藏） */
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .hd-hcard-sum {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.45;
+    }
 }
