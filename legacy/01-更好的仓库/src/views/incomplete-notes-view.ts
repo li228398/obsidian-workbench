@@ -21,7 +21,7 @@ import {
 import { setPinnedGroup } from "../core/note-group";
 import { isEmptyNote, isDeprecatedFrontmatter } from "../core/note-cleanup";
 import { buildHeaderCard } from "../ui/header-card";
-import { expandCollapseButtons } from "../ui/expand-collapse";
+import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
 import { longPress } from "../ui/long-press";
 import type VaultChangelog from "../main";
 import { getNoteTags, getNoteWordCount } from "../reading-status";
@@ -450,20 +450,8 @@ export class IncompleteNotesView extends ItemView {
 					primary: true,
 					onClick: () => this.openMostNeeded(),
 				},
-				// 2026-12-03：两颗固定语义（向外=展开 / 向内=折叠），收起头部卡后仍可见；
-				// 平铺视图没有分组，故不渲染。
-				...(isGroup
-					? expandCollapseButtons({
-							canExpand: this.collapsedGroups.size > 0,
-							canCollapse:
-								this.collapsedGroups.size < (this.plugin.settings.incompleteGroups ?? []).length + 1,
-							expandTitle: "展开全部分组",
-							collapseTitle: "折叠全部分组",
-							onExpand: () => this.expandAllGroups(),
-							onCollapse: () => this.collapseAllGroups(),
-							datasetKey: "inc-expand-collapse",
-						})
-					: []),
+				// 2026-12-22：分组视图的「展开全部分组 / 折叠全部分组」移到列表上方常驻轻量工具条。
+			// 平铺视图没有分组，故不渲染。
 			],
 			more: [
 				{
@@ -643,6 +631,24 @@ export class IncompleteNotesView extends ItemView {
 		});
 		// 卡片体建完后把头卡与列表的间距留给列表 padding（卡片自身只有下边距）
 		void card;
+
+		// ── 列表上方常驻轻量条（分组视图）：全局展开/折叠分组 ──
+		if (isGroup) {
+			buildListBar(root, {
+				label: "未完成列表",
+				cls: "vc-inc-listbar",
+				actions: expandCollapseActions({
+					canExpand: this.collapsedGroups.size > 0,
+					canCollapse:
+						this.collapsedGroups.size < (this.plugin.settings.incompleteGroups ?? []).length + 1,
+					expandTitle: "展开全部分组",
+					collapseTitle: "折叠全部分组",
+					onExpand: () => this.expandAllGroups(),
+					onCollapse: () => this.collapseAllGroups(),
+					datasetKey: "inc-expand-collapse",
+				}),
+			});
+		}
 
 		// ── 列表 ──
 		const list = root.createDiv();

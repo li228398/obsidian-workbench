@@ -23,7 +23,7 @@ import {
 	type NeighborItem,
 } from "../core/doc-neighborhood-build";
 import { buildHeaderCard } from "../ui/header-card";
-import { expandCollapseButtons } from "../ui/expand-collapse";
+import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
 import { isHeadCollapsed, setHeadCollapsed } from "../ui/head-collapse";
 import { swallow } from '../core/swallow'
 
@@ -783,6 +783,20 @@ export class TagTreeView extends ItemView {
 		}
 		this.renderLegend(headBody);
 		this.renderSummary(root, tree, fileHits);
+		// 列表上方常驻轻量条：全局展开/折叠标签树（固定语义图标，不随头部卡收起消失）
+		buildListBar(root, {
+			label: "标签树列表",
+			cls: "vc-tag-listbar",
+			actions: expandCollapseActions({
+				canExpand: this.collapsed.size > 0,
+				canCollapse: collectCollapseKeys(this.allRoots).size > this.collapsed.size,
+				expandTitle: "展开全部标签",
+				collapseTitle: "折叠全部标签",
+				onExpand: () => this.tagExpandAll(),
+				onCollapse: () => this.tagCollapseAll(),
+				datasetKey: "tag-expand-collapse",
+			}),
+		});
 		// 主体标签树整体包进卡片（统一 .vc-card 边界 + 标题栏），保留 .vc-tag-body 布局语义
 		// R3-b（2026-11-25）：☰ 统一走 .view-content 之前的公共导航卡，卡头不再自渲染按钮。
 		const treeCard = buildCard({
@@ -897,30 +911,35 @@ export class TagTreeView extends ItemView {
 	 *   · ⋯ 里：折叠全部 / 展开全部 / 排序 / 锁定当前笔记（聚焦时）；
 	 *   · 卡体：只剩搜索框。
 	 */
+	/** 折叠全部标签（列表上沿工具条与卡头共用同一状态维护）。 */
+	private tagCollapseAll(): void {
+		for (const key of collectCollapseKeys(this.allRoots)) this.collapsed.add(key);
+		this.persistCollapsed();
+		void this.doRender(this.rootEl!);
+	}
+
+	/** 展开全部标签（同时放开超大分支的自动折叠标记）。 */
+	private tagExpandAll(): void {
+		this.collapsed.clear();
+		this.persistCollapsed();
+		const markBig = (nodes: TagNode[]): void => {
+			for (const n of nodes) {
+				if (n.children.size > this.branchCap) this.expandedBig.add(n.full);
+				markBig(Array.from(n.children.values()));
+			}
+		};
+		markBig(this.allRoots);
+		void this.doRender(this.rootEl!);
+	}
+
 	private renderToolbar(root: HTMLElement): HTMLElement {
 		// 工具条内控件先拼在临时容器里，末尾整体搬进卡体（搜索框引用照旧）
 		const bar = document.createElement("div");
 		bar.className = "vc-tag-toolbar";
 
 		// 折叠/展开：只维护 this.collapsed 集合，由 render() 统一重渲染，保证状态一致持久
-		const collapseAll = (): void => {
-			for (const key of collectCollapseKeys(this.allRoots)) this.collapsed.add(key);
-			this.persistCollapsed();
-			void this.doRender(this.rootEl!);
-		};
-		const expandAll = (): void => {
-			this.collapsed.clear();
-			this.persistCollapsed();
-			// 同时把超大分支标记为已展开，否则它们会因自动折叠逻辑仍处于折叠态
-			const markBig = (nodes: TagNode[]): void => {
-				for (const n of nodes) {
-					if (n.children.size > this.branchCap) this.expandedBig.add(n.full);
-					markBig(Array.from(n.children.values()));
-				}
-			};
-			markBig(this.allRoots);
-			void this.doRender(this.rootEl!);
-		};
+		const collapseAll = (): void => this.tagCollapseAll();
+		const expandAll = (): void => this.tagExpandAll();
 
 		// 标签总数（含各级子标签）：摘要里给一个"这棵树有多大"的量级
 		let tagCount = 0;
@@ -967,20 +986,8 @@ export class TagTreeView extends ItemView {
 						void this.doRender(this.rootEl!);
 					},
 				},
-				// 2026-12-03：两颗固定语义（向外=展开 / 向内=折叠），不再一颗变脸；
-				// 聚焦模式不渲染整棵树，故不给这两颗。
-				...(this.focusMode
-					? []
-					: expandCollapseButtons({
-							canExpand: this.collapsed.size > 0,
-							canCollapse: collectCollapseKeys(this.allRoots).size > this.collapsed.size,
-							expandTitle: "展开全部标签",
-							collapseTitle: "折叠全部标签",
-							onExpand: expandAll,
-							onCollapse: collapseAll,
-							datasetKey: "tag-expand-collapse",
-						})),
-			],
+				],
+			// 2026-12-22：全局「展开全部 / 折叠全部标签」图标移到列表上方常驻轻量工具条（render 中 buildListBar），不再占卡头。
 			more: [
 				{
 					label: this.sortMode === "count" ? "排序：按数量（点一下切时间）" : "排序：按时间（点一下切数量）",

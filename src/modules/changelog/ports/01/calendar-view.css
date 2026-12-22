@@ -1067,3 +1067,59 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 @media (max-width: 380px) {
 	.vc-usage-mod { display: none; }
 }
+
+/* ===== 移动端溢出修复：史记节点 / 爆发周列表（2026-12-22 豆包工作） ===== */
+.vc-story-list { min-width: 0; }
+.vc-story-item {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr);
+	align-items: center;
+	gap: 6px 8px;
+	width: 100%;
+	height: auto;
+	min-height: 36px;
+	margin: 0;
+	padding: 8px 10px;
+	box-sizing: border-box;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 10px;
+	background: var(--wb-c-surface);
+	color: var(--text-normal);
+	font-family: inherit;
+	font-size: var(--p01-vc-fs-xs);
+	font-weight: 400;
+	line-height: 1.5;
+	text-align: left;
+	white-space: normal;
+	box-shadow: none;
+	cursor: pointer;
+	overflow: hidden;
+}
+.vc-story-item:hover {
+	border-color: color-mix(in srgb, var(--interactive-accent) 40%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--interactive-accent) 5%, var(--wb-c-surface));
+}
+.vc-story-item:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.vc-story-date { white-space: nowrap; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.vc-story-kind {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1px 8px;
+	border-radius: 999px;
+	border: 1px solid var(--wb-c-line);
+	background: transparent;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+	color: var(--text-muted);
+}
+.vc-story-kind.is-burst { color: color-mix(in srgb, var(--interactive-accent) 78%, var(--text-normal)); border-color: color-mix(in srgb, var(--interactive-accent) 34%, var(--wb-c-line)); background: color-mix(in srgb, var(--interactive-accent) 9%, transparent); }
+.vc-story-kind.is-quiet { color: var(--text-muted); }
+.vc-story-kind.is-big { color: var(--wb-c-accent, var(--interactive-accent)); border-color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 30%, var(--wb-c-line)); }
+.vc-story-item .vc-story-say { grid-column: auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+@media (max-width: 640px) {
+	.vc-story-item { grid-template-columns: auto minmax(0, 1fr); padding: 8px; gap: 4px 8px; }
+	.vc-story-item .vc-story-say { grid-column: 1 / -1; }
+}

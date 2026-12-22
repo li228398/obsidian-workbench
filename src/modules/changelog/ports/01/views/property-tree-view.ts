@@ -36,7 +36,7 @@ import { promptText, runBulkAction } from "../ui/prop-bulk-actions";
 import { PropertyIgnoreModal } from "../ui/property-ignore-modal";
 import { TAG_TREE_VIEW_TYPE } from "./tag-tree-view";
 import { buildHeaderCard } from "../ui/header-card";
-import { expandCollapseButtons } from "../ui/expand-collapse";
+import { buildListBar, expandCollapseActions } from "../ui/expand-collapse";
 import { isHeadCollapsed, setHeadCollapsed } from "../ui/head-collapse";
 import type { MoreMenuItem } from "../ui/more-menu";
 
@@ -286,6 +286,22 @@ export class PropertyTreeView extends ItemView {
 		//          统计卡本身是筛选入口，不能因为收起就丢掉能力）+ 收起 + ⋯；
 		//   卡体 = 模式分段 + 搜索 + 展开全部 + 范围 + 图例。
 		this.renderHeadCard(root);
+		// 列表上方常驻轻量条：全局展开/折叠（按属性/文件夹两种模式语义随当前模式）
+		buildListBar(root, {
+			label: this.mode === "byFolder" ? "文件夹列表" : "属性列表",
+			cls: "vc-pt-listbar",
+			actions: expandCollapseActions({
+				canExpand: this.isAllFolded(),
+				canCollapse: true,
+				expandTitle:
+					this.mode === "byFolder"
+						? "展开全部文件夹"
+						: "展开全部属性（只展到值级，不展开文件，避免高基数撑爆侧栏）",
+				collapseTitle: this.mode === "byFolder" ? "折叠全部文件夹" : "折叠全部属性",
+				onExpand: () => this.expandCollapseAll(true),
+				onCollapse: () => this.expandCollapseAll(false),
+			}),
+		});
 		this.bodyEl = root.createDiv({ cls: "vc-pt-body" });
 		this.renderBody();
 	}
@@ -317,19 +333,7 @@ export class PropertyTreeView extends ItemView {
 					on: this.cardFilter === "orphan",
 					onClick: () => toggleCardFilter("orphan"),
 				},
-				// 2026-12-03：卡头放两颗**固定语义**的图标（展开 / 折叠），不再一颗变脸 ——
-				// 一颗按钮两种语义就是"点展开也能折叠"的来源。没意义的那颗置灰。
-				...expandCollapseButtons({
-					canExpand: this.isAllFolded(),
-					canCollapse: true,
-					expandTitle:
-						this.mode === "byFolder"
-							? "展开全部文件夹"
-							: "展开全部属性（只展到值级，不展开文件，避免高基数撑爆侧栏）",
-					collapseTitle: this.mode === "byFolder" ? "折叠全部文件夹" : "折叠全部属性",
-					onExpand: () => this.expandCollapseAll(true),
-					onCollapse: () => this.expandCollapseAll(false),
-				}),
+				// 2026-12-22：固定语义的「展开全部 / 折叠全部」图标移到列表上方常驻轻量工具条（render 中 buildListBar）。
 			],
 			more: this.headMoreItems(),
 			collapsed: isHeadCollapsed(this.plugin, "propertyTree"),

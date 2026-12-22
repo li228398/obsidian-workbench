@@ -11,6 +11,7 @@
 //
 // 视图只需提供「现在能不能展开 / 能不能折叠」两个布尔，不要自己写图标与条件。
 
+import { setIcon } from "obsidian";
 import { ICON_COLLAPSE_ALL, ICON_EXPAND_ALL } from "./icon-button";
 import type { ViewHeaderButtonSpec } from "./view-header";
 
@@ -47,4 +48,63 @@ export function expandCollapseButtons(spec: ExpandCollapseSpec): ViewHeaderButto
 			onClick: spec.onCollapse,
 		},
 	];
+}
+
+/** 2026-12-22：列表区上沿轻量工具条上的动作（复用固定语义展开/折叠图标）。 */
+export interface ListBarAction {
+	icon: string;
+	title: string;
+	disabled?: boolean;
+	dataset?: Record<string, string>;
+	onClick: () => void;
+}
+
+/** 固定语义展开/折叠 → 列表条动作（和卡头版共用同一份语义与 data 键）。 */
+export function expandCollapseActions(spec: ExpandCollapseSpec): ListBarAction[] {
+	const key = spec.datasetKey ?? "expand-collapse";
+	return [
+		{
+			icon: ICON_EXPAND_ALL,
+			title: spec.expandTitle ?? "展开全部",
+			disabled: !spec.canExpand,
+			dataset: { vcHead: `${key}-expand` },
+			onClick: spec.onExpand,
+		},
+		{
+			icon: ICON_COLLAPSE_ALL,
+			title: spec.collapseTitle ?? "折叠全部",
+			disabled: !spec.canCollapse,
+			dataset: { vcHead: `${key}-collapse` },
+			onClick: spec.onCollapse,
+		},
+	];
+}
+
+/**
+ * 列表上方常驻轻量工具条（2026-12-22 豆包工作）：
+ * 全局展开/折叠等纯图标动作固定在列表每一屏都看得见的位置，不随头部卡收起而消失，
+ * 也不藏进 ⋯ 菜单；按钮触控 32/36（移动端），带 aria-label/title。
+ */
+export function buildListBar(
+	host: HTMLElement,
+	spec: { label?: string; actions: ListBarAction[]; cls?: string },
+): HTMLElement {
+	const bar = host.createDiv({ cls: `vc-listbar${spec.cls ? ` ${spec.cls}` : ""}` });
+	const label = bar.createDiv({ cls: "vc-listbar-label" });
+	if (spec.label) label.setText(spec.label);
+	bar.createDiv({ cls: "vc-listbar-fill" });
+	const actions = bar.createDiv({ cls: "vc-listbar-actions" });
+	for (const a of spec.actions) {
+		const btn = actions.createEl("button", {
+			cls: "vc-listbar-iconbtn",
+			attr: { type: "button", "aria-label": a.title, title: a.title },
+		});
+		if (a.disabled) btn.disabled = true;
+		setIcon(btn, a.icon);
+		if (a.dataset) {
+			for (const [k, v] of Object.entries(a.dataset)) btn.dataset[k] = v;
+		}
+		btn.addEventListener("click", a.onClick);
+	}
+	return bar;
 }

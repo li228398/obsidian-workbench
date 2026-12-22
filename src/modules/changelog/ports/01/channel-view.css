@@ -847,3 +847,30 @@ body {
 .vc-ch-kw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--wb-sp-2, 8px); height: 26px; border-radius: var(--wb-r-pill, 999px); font-size: 12px; }
 .vc-ch-kw-chip-x { display: inline-flex; align-items: center; }
 @media (max-width: 640px) { .vc-ch-nav-kw { min-height: 36px; padding-top: 0; padding-bottom: 0; } .vc-ch-kw-chip { min-height: 36px; } }
+
+/* ===== 频道视图移动端溢出收口（2026-12-22 豆包工作） ===== */
+.vc-ch-ov { min-width: 0; }
+.vc-ch-ov-card {
+	height: auto;
+	white-space: normal;
+	box-sizing: border-box;
+	overflow: hidden;
+	box-shadow: none;
+}
+.vc-ch-ov-head { min-width: 0; }
+.vc-ch-ov-kws { min-width: 0; max-width: 100%; flex-wrap: wrap; overflow: hidden; }
+.vc-ch-ov-kw, .vc-ch-ov-more { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+	.vc-ch-top { flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; }
+	.vc-ch-top-name { flex: 0 1 auto; min-width: 0; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.vc-ch-top-count { order: 9; flex: 1 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+	.vc-ch-top-fill { display: none; }
+	.vc-ch-top-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+	.vc-ch-kw-chip { flex: 0 1 auto; max-width: 100%; min-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.vc-ch-overview-toggle { margin-left: auto; min-height: 36px; padding: 0 8px; white-space: nowrap; }
+	.vc-ch-sort-toggle { height: 36px; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.vc-ch-ov-card { min-height: 0; padding: 10px 12px; gap: 6px; }
+	.vc-ch-ov-kw { height: 22px; }
+	.vc-ch-card { min-width: 0; overflow-wrap: anywhere; }
+	.vc-ch-flow { min-width: 0; overflow-x: hidden; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
