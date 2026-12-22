@@ -146,6 +146,7 @@ export function WritingDeskShell({
             className="wb-wd-shell-tab"
             aria-selected={mode === 'organize'}
             data-active={mode === 'organize'}
+            title="整理记录：给笔记拍快照、逐条整理并查看重组变动"
             onClick={() => switchMode('organize')}
           >
             <UiIcon name="layers" size={14} />
@@ -157,6 +158,7 @@ export function WritingDeskShell({
             className="wb-wd-shell-tab"
             aria-selected={mode === 'longform'}
             data-active={mode === 'longform'}
+            title="长文写作：按作品/章节写正文，记录下一步与进度"
             onClick={() => switchMode('longform')}
           >
             <UiIcon name="pen-line" size={14} />
@@ -211,8 +213,8 @@ export function WritingDeskShell({
           <UiIcon name={mode === 'organize' ? 'layers' : 'pen-line'} size={14} />
           <span>
             {mode === 'organize'
-              ? '整理记录：① 给 A/B/C/D 拍快照 → ② 去整理笔记 → ③ 点「立即刷新」看重组的变动；「大纲收集」把 C 区大纲归到 D 区。'
-              : '长文写作：每部作品是一个文件夹；选章节写正文、记下「下一步」，右侧看进度与引用。'}
+              ? '整理记录：① 选一批笔记拍 A/B/C/D 快照 → ② 在「整理笔记」里逐条处理 → ③ 点「立即刷新」看变动结果；「大纲收集」会把 C 区大纲归到 D 区。'
+              : '长文写作：先选或新建作品文件夹 → 选章节写正文、记下「下一步」→ 右侧看字数进度与引用。'}
           </span>
         </div>
       )}
