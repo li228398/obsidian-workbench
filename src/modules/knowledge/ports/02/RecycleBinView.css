@@ -30,3 +30,573 @@
 .hb-dup-diff { flex-direction: column; }
 .hb-dup-text { max-height: 180px; }
 }
+
+/* P1 · 2026-12-22：回收站样式补全（豆包工作）——由 legacy/02 styles.css 回收站段迁入，宿主背景/文字变量已换成 wb 令牌 */
+/* 回收站（容量控制台）：卡片式布局
+   层级按《卡片式UI设计规范》：页面 primary → 布局卡 secondary → 条目 primary。
+   卡内只用一种强调色（--interactive-accent），其余靠字号 / 字重 / 颜色深浅分层。
+   =================================================================== */
+.hb-recycle-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* 布局卡 */
+.hb-recycle-panel {
+  background: var(--wb-c-surface);
+  border-radius: var(--radius-m, 8px);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.hb-recycle-panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hb-recycle-panel-title {
+  font-size: var(--hb-font-size-md);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.hb-recycle-sub {
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+  flex: 1 1 auto;
+}
+
+/* 关键数字：18–20px / 700，与次级信息拉开层级 */
+.hb-recycle-metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.hb-recycle-metric-num {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--wb-c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-recycle-metric-label,
+.hb-recycle-metric-dot {
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+}
+
+.hb-recycle-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--wb-c-line);
+  overflow: hidden;
+}
+
+.hb-recycle-bar-fill {
+  height: 100%;
+  background: var(--interactive-accent);
+}
+
+.hb-recycle-tips {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-2);
+  line-height: 1.5;
+}
+
+.hb-recycle-badge {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--wb-c-ink-2);
+}
+
+.hb-recycle-badge.is-tense { color: var(--text-warning); }
+.hb-recycle-badge.is-overload { color: var(--text-error); }
+
+.hb-recycle-tip { flex: 1 1 auto; min-width: 0; }
+
+/* 分段：互斥二选一连成一条（不要两个孤立胶囊） */
+.hb-recycle-seg {
+  display: flex;
+  gap: 2px;
+  background: var(--wb-c-paper);
+  border-radius: var(--radius-m, 8px);
+  padding: 2px;
+}
+
+.hb-recycle-seg-btn {
+  flex: 1 1 0;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--p02-hb-font-size-sm);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.hb-recycle-seg-btn.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-weight: 600;
+}
+
+.hb-recycle-search {
+  width: 100%;
+  min-height: 30px;
+  font-size: var(--p02-hb-font-size-sm);
+}
+
+/* 列表卡：唯一允许内部滚动的卡 */
+.hb-recycle-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* B7 变体 B：组间 12 > 组内 2，靠间距分层，不靠卡片边框 */
+  gap: var(--hb-spacing-md);
+  /* 滚到最底时给最后一张卡留白：没有它，最后一行会贴着容器边缘、看起来像被切掉 */
+  padding-bottom: 16px;
+}
+
+/* 有选中（批量条出现）时再留一段，避免最后一张卡被操作条压住 */
+.hb-recycle-root.is-selecting .hb-recycle-list {
+  padding-bottom: 72px;
+}
+
+/*
+ * 分组 ≠ 卡片，视觉上必须一眼分开（B7 变体 B）：
+ * 组头 = 无底色、无边框，只靠缩进 + 字重 + muted 色；
+ * 组体 = 只缩进，不画竖线（组间 12 > 组内 2 已经说明归属）；
+ * 子行 = 平铺行，不描边不投影，悬停只变底色。
+ */
+.hb-recycle-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.hb-recycle-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--hb-spacing-xs) 6px;
+  /* 组头不铺底色：一条浅横条会把每个分组做成「第二层卡片墙」 */
+  background: transparent;
+  border-bottom: 1px solid var(--wb-c-line);
+  cursor: pointer;
+  user-select: none;
+}
+
+.hb-recycle-group-head:hover {
+  background: var(--background-modifier-hover);
+}
+
+.hb-recycle-group-caret {
+  flex: 0 0 auto;
+  width: 12px;
+  text-align: center;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+}
+
+.hb-recycle-group-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* 组头不抢主文本：同字号、降一档颜色，靠字重和缩进区分层级 */
+  font-size: var(--hb-font-size-base);
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+}
+
+.hb-recycle-group-stat {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 400;
+  color: var(--wb-c-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-recycle-group-body {
+  display: flex;
+  flex-direction: column;
+  /* 组内 2px：子行是同一组的事实，用间距而非竖线表达归属 */
+  gap: 2px;
+  padding: var(--hb-spacing-xs) 0 var(--hb-spacing-xs) var(--hb-spacing-lg);
+}
+
+.hb-recycle-list-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--wb-c-line);
+}
+
+/* 一行 = 一块内容（B7 变体 A/B 共用的行形态）：不描边不投影，只给行内边距 */
+.hb-recycle-row {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 6px var(--hb-spacing-sm);
+  transition: background 120ms ease;
+}
+
+/* 悬停只变底色，不位移、不加边框色（长列表扫视时边框会闪） */
+.hb-recycle-row.is-candidate:hover {
+  background: var(--background-modifier-hover);
+}
+
+.hb-recycle-row-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.hb-recycle-row-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--hb-font-size-md);
+  line-height: 1.4;
+  /* 标题行加粗：卡片的第一眼应该是「这是什么」，不是一片同字重的灰字 */
+  font-weight: 600;
+  color: var(--wb-c-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-recycle-row-meta {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+}
+
+/* 没有块标题的卡（近重复常见）：首行退回「一行预览」，不加粗，保持主次 */
+.hb-recycle-row-title.is-plain {
+  font-weight: 400;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink);
+}
+
+.hb-recycle-row-num {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-recycle-kind {
+  flex: 0 0 auto;
+  /* 等宽：三字标签（零引用）与四字标签（内容过短）不应把标题起点推得忽左忽右 */
+  min-width: 58px;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: var(--p02-hb-font-size-xs);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--wb-c-ink-2);
+  white-space: nowrap;
+}
+
+/* 人工标记的待回收：唯一一颗带强调色的徽章，扫列表时一眼能找到 */
+.hb-recycle-kind.is-pending {
+  color: var(--interactive-accent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
+.hb-recycle-detail {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--wb-c-line);
+}
+
+.hb-recycle-detail-text {
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink);
+  line-height: 1.5;
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.hb-recycle-detail-path {
+  margin-top: 4px;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+  word-break: break-all;
+}
+
+.hb-recycle-detail-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.hb-recycle-list-foot .hb-recycle-btn {
+  margin-left: auto;
+}
+
+/* 勾选框：只占自己那一格，不参与标题的 flex 争夺 */
+.hb-recycle-check {
+  flex: 0 0 auto;
+  margin: 0 2px 0 0;
+  width: 14px;
+  height: 14px;
+}
+
+/*
+ * 批量操作条：有选中才出现（由 React 控制挂载）。
+ * **不要 sticky**：整个视图只有列表在内部滚动，这条本来就在滚动容器之外、始终可见；
+ * 加 sticky 只会在某些高度下浮到列表上、把最后一张卡盖住（用户实测「滚到底也看不全」）。
+ */
+.hb-recycle-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  background: var(--wb-c-surface);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--radius-m, 8px);
+}
+
+.hb-recycle-actions-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 摘要：正文用正常字色（不是元信息那种灰），两行封顶——一行装不下判断依据，三行会把列表撑长 */
+.hb-recycle-row-sub {
+  margin-top: 4px;
+  padding-left: 22px;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 候选整行可点：跳到块所在笔记 */
+.hb-recycle-row.is-candidate {
+  cursor: pointer;
+}
+
+/* 本月节律：一行小字，不抢预算条的注意力 */
+.hb-recycle-monthly {
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 展开/收起提示：只在真有下文时出现，弱到不抢标题但点得到 */
+.hb-recycle-row-expand {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-2);
+  cursor: pointer;
+}
+
+.hb-recycle-row-expand:hover {
+  color: var(--interactive-accent);
+}
+
+.hb-recycle-row.is-open {
+  background: var(--wb-c-surface);
+}
+
+/* 展开后的每一条待删块：给足内容，但别把整页撑爆 */
+.hb-recycle-cand-item {
+  padding: 4px 0;
+}
+
+.hb-recycle-cand-item + .hb-recycle-cand-item {
+  border-top: 1px dashed var(--wb-c-line);
+}
+
+.hb-recycle-cand-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 单块展开时这一行没有路径，按钮自己靠右，不要孤零零贴左 */
+.hb-recycle-cand-head .hb-recycle-btn {
+  margin-left: auto;
+}
+
+/* 没有块标题时撑开首行，让「展开」仍然靠右 */
+.hb-recycle-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 相似度：判断「留哪一份」的第一依据，常显在标题右侧 */
+.hb-recycle-sim {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 「基准」小徽章：告诉用户 diff 是拿谁当参照，不是随便排的 */
+.hb-recycle-cand-base {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-xs);
+  padding: 0 5px;
+  border-radius: 999px;
+  color: var(--interactive-accent);
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
+/* 单块删除按钮：危险动作用文字色提示，但不做成大红按钮抢视线 */
+.hb-recycle-btn.is-danger {
+  color: var(--text-error);
+}
+
+.hb-recycle-hint {
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+  margin-left: auto;
+}
+
+.hb-recycle-cand-index {
+  flex: 0 0 auto;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-recycle-cand-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--p02-hb-font-size-xs);
+  color: var(--wb-c-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 统一卡片信息行（卡片的最后一行）：来源 · 字数 · 建于 · 改于 · 体积 */
+.hb-recycle-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 6px;
+  padding-left: 22px;
+  font-size: var(--p02-hb-font-size-xs);
+  /* 用 muted 而非 faint：11px 小字配 faint 在亮色主题下对比度不足（实测 2.3:1） */
+  color: var(--wb-c-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 每个字段整块不拆行：窄侧栏下若按 min-content 压缩，会出现「12 / 字」「2026-10- / 01」
+ * 逐字断行的碎片（520px 实测）。这里改成字段之间换行（flex-wrap），来源仍可省略号收缩。
+ */
+.hb-recycle-meta > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.hb-recycle-meta > .hb-recycle-meta-src {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hb-recycle-meta-dot {
+  color: var(--wb-c-ink-3);
+}
+
+.hb-recycle-meta-num {
+  margin-left: auto;
+}
+
+/* 展开后的成员行：少一层缩进、不重复来源（上一行已给路径） */
+.hb-recycle-meta.is-compact {
+  margin-top: 1px;
+  padding-left: 16px;
+}
+
+.hb-recycle-cand-body {
+  margin-top: 2px;
+  padding-left: 16px;
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+/* 按钮：直给项一律降级为幽灵，只有主 CTA 是实心 */
+.hb-recycle-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--p02-hb-font-size-sm);
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.hb-recycle-btn:hover { background: var(--background-modifier-hover); }
+
+.hb-recycle-btn.is-primary {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-weight: 600;
+  border-color: transparent;
+}
+
+/* 空态必须装进列表卡内部，不漂浮在白底上 */
+.hb-recycle-empty {
+  font-size: var(--p02-hb-font-size-sm);
+  color: var(--wb-c-ink-2);
+  line-height: 1.6;
+  padding: 8px 2px;
+}
+
+/* 移动端：卡间距收到 6px、卡内 padding 收到 8px、控件 30px */
+body.is-mobile .hb-recycle-root { gap: 6px; padding: 6px; }
+body.is-mobile .hb-recycle-panel { padding: 8px; gap: 6px; }
+body.is-mobile .hb-recycle-seg-btn,
+body.is-mobile .hb-recycle-btn { min-height: 30px; }
