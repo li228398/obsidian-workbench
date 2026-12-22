@@ -602,6 +602,7 @@ export default class SearchConsoleView extends ItemView {
       this.openFilterMenu(filter);
     });
     this.filterBtn = filter;
+    this.updateFilterButton();
 
     this.saveBarHost = root.createDiv({ cls: "wb-sc__savebar-host" });
     this.saveBarHost.setAttr("hidden", "true");
@@ -666,6 +667,11 @@ export default class SearchConsoleView extends ItemView {
   private updateFilterButton(): void {
     const active = this.searchScope !== "all" || this.mode !== "full" || this.order !== "relevance";
     this.filterBtn?.setAttr("data-active", active ? "true" : "false");
+    // 默认已切到「仅标题/大纲/标签」：把当前模式写进悬浮/无障碍文案，否则 ⚙ 只有一个图标看不出在哪种检索下
+    const scopeLabel = this.searchScope === "folder" ? "当前目录" : "全库";
+    const tip = `筛选与排序：${MODE_LABEL[this.mode]} · ${scopeLabel} · ${ORDER_LABEL[this.order]}`;
+    this.filterBtn?.setAttr("title", tip);
+    this.filterBtn?.setAttr("aria-label", tip);
   }
 
   // ── 左卡：检索式库 + 语法速查 ────────────────────────────────
