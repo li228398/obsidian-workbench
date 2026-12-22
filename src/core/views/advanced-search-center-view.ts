@@ -383,7 +383,8 @@ export class AdvancedSearchCenterView extends ItemView {
 			cls: "was-search-input",
 			attr: {
 				type: "search",
-				placeholder: "搜索笔记与高亮块…（/ 聚焦，↑↓ 选择，Enter 打开）",
+				placeholder: "搜索笔记与高亮块…",
+				title: "快捷键：/ 聚焦搜索框，↑↓ 选择结果，Enter 打开，Esc 清空",
 				"aria-label": "统一搜索笔记与高亮块",
 				autocomplete: "off",
 				spellcheck: "false",
@@ -669,9 +670,11 @@ export class AdvancedSearchCenterView extends ItemView {
 			const size = await searchCacheV2SizeBytes(adapter).catch(() => 0);
 			this.loadingIndex = false;
 			if (!this.query) {
+				// P1-4：不再把「旧格式」写进状态行；旧缓存载入时会内存补索引并自动升级 v2
+				const legacyTag = !stats.fromV2 && stats.docs > 0 ? " · 正在升级新缓存" : "";
 				this.setStatus(
-					`已载入缓存 ${stats.docs} 篇（${stats.fromV2 ? "v2 分片" : "旧格式"}）` +
-					` · 索引 ${stats.terms} 词 · ${(size / 1024 / 1024).toFixed(1)} MB` +
+					`已载入缓存 ${stats.docs} 篇 · 索引 ${stats.terms} 词 · ${(size / 1024 / 1024).toFixed(1)} MB` +
+					legacyTag +
 					(snap.corruptedShards ? ` · ${snap.corruptedShards} 片损坏将自动补读` : ""),
 				);
 			}

@@ -83,6 +83,16 @@
     min-height: 36px;
 }
 
+/* P1-4（2026-12-22）：选中态统一为「强调洗底 + 强调深字」，和体检中心/书架同语言；
+   不再沿用 hd-seg--inline 的深藏青实心块（暗色下同一屏两套选中语言）。 */
+.was-seg .hd-seg-btn.is-active,
+.was-seg .hd-seg-btn.is-active:hover {
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-accent-deep);
+    box-shadow: inset 0 0 0 var(--wb-hair-1) color-mix(in srgb, var(--wb-c-accent) 30%, transparent);
+    font-weight: 600;
+}
+
 .was-panel {
     display: flex;
     flex-direction: column;
@@ -120,6 +130,40 @@
 
 .was-center .was-panel > .was-embed > .view-header {
     display: none;
+}
+
+/* P1-4：内嵌旧视图撑满但不撑破容器（旧实现子行 min-width 缺省导致整页横向溢出） */
+.was-center .was-panel > .was-embed > .view-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+.was-center .was-embed .vc-search-body,
+.was-center .was-embed .vc-search-toolbar,
+.was-center .was-embed .vc-search-meta,
+.was-center .was-embed .vc-search-resultsbar,
+.was-center .was-embed .vc-search-results,
+.was-center .was-embed .vc-search-foot,
+.was-center .was-embed .vc-search-actionbar {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.was-center .was-embed .vc-search-foot {
+    justify-content: flex-start;
+}
+
+.was-center .was-embed .vc-search-overflow,
+.was-center .was-embed .vc-search-panel {
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .was-error {
@@ -276,9 +320,10 @@
 }
 
 .was-scope-btn.is-active {
-    background: var(--wb-c-paper);
-    color: var(--wb-c-accent);
-    box-shadow: inset 0 0 0 var(--wb-hair-1) var(--wb-c-line);
+    background: var(--wb-c-accent-wash);
+    color: var(--wb-c-accent-deep);
+    box-shadow: inset 0 0 0 var(--wb-hair-1) color-mix(in srgb, var(--wb-c-accent) 30%, transparent);
+    font-weight: 600;
 }
 
 /* 2026-12-22 P1-3：筛选收进一颗按钮 + 弹出面板（旧实现 7 个条件平铺两行胶囊） */
@@ -709,7 +754,8 @@
     .was-filter-trigger,
     .was-filter-chip,
     .was-filter-select,
-    .was-filter-clear {
+    .was-filter-clear,
+    .was-scope-btn {
         min-height: 36px;
     }
 }

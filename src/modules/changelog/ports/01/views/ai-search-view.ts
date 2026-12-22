@@ -424,7 +424,8 @@ export class AiSearchView extends ItemView {
 		const inputRow = toolbar.createDiv({ cls: "vc-search-inputrow" });
 		const input = inputRow.createEl("textarea", { cls: "vc-search-input" });
 		input.rows = 1;
-		input.placeholder = "搜索正文…（回车搜索，↓ 进入结果；Shift+回车换行）";
+		input.placeholder = "搜索正文…";
+		input.title = "回车搜索，↓ 进入结果，Shift+回车换行";
 		input.setAttribute("aria-label", "搜索关键词");
 		this.inputEl = input;
 		const autoGrow = () => {
@@ -458,7 +459,7 @@ export class AiSearchView extends ItemView {
 
 		// ── 收敛为两个按钮：高级搜索（全部高级选项） / 标题（标题大纲搜索） ──
 		const btnRow = toolbar.createDiv({ cls: "vc-search-btnrow" });
-		this.advBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn", text: "高级搜索" });
+		this.advBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn", text: "高级选项" });
 		this.advBtn.title = "匹配范围 / 筛选 / 关键词分组 / 收藏夹";
 		this.advBtn.addEventListener("click", () => this.togglePanel(this.advPanelEl, this.advBtn));
 		this.titleBtn = btnRow.createEl("button", { cls: "vc-search-toolbtn", text: "标题" });
@@ -469,7 +470,7 @@ export class AiSearchView extends ItemView {
 			if (this.titleOnly) this.phraseOnly = false; // 两种模式互斥
 			input.placeholder = this.titleOnly
 				? "搜索标题/大纲…"
-				: "搜索正文…（回车搜索，↓ 进入结果；Shift+回车换行）";
+				: "搜索正文…";
 			this.updateBadges();
 			this.updateExplain();
 			void this.run();
@@ -488,8 +489,8 @@ export class AiSearchView extends ItemView {
 			this.titleOnly = !!saved.titleOnly;
 			this.phraseOnly = !!saved.phraseOnly;
 			input.placeholder = this.titleOnly ? "搜索标题/大纲…" : this.phraseOnly
-				? "粘贴一段文本，找出它在库里出现的所有位置…"
-				: "搜索正文…（回车搜索，↓ 进入结果；Shift+回车换行）";
+				? "粘贴一段文本，查找它在库中出现的位置…"
+				: "搜索正文…";
 			autoGrow();
 			this.updateBadges();
 			this.updateExplain();
@@ -501,8 +502,8 @@ export class AiSearchView extends ItemView {
 			this.phraseOnly = !this.phraseOnly;
 			if (this.phraseOnly) this.titleOnly = false; // 两种模式互斥
 			input.placeholder = this.phraseOnly
-				? "粘贴一段文本，找出它在库里出现的所有位置…"
-				: "搜索正文…（回车搜索，↓ 进入结果；Shift+回车换行）";
+				? "粘贴一段文本，查找它在库中出现的位置…"
+				: "搜索正文…";
 			this.updateBadges();
 			this.updateExplain();
 			void this.run();
@@ -1025,7 +1026,7 @@ export class AiSearchView extends ItemView {
 		const kw = flattenLeaves(this.rows).filter((t) => t.not || t.connector !== "and" || t.phrase).length;
 		const n = this.plugin.settings.savedSearches.length + this.plugin.settings.favoriteNotes.length;
 		const active = this.chips.length + kw + (n ? 1 : 0) + (this.favOnly ? 1 : 0);
-		this.advBtn.textContent = active ? `高级搜索 ${active}` : "高级搜索";
+		this.advBtn.textContent = active ? `高级选项 ${active}` : "高级选项";
 		this.titleBtn.textContent = this.titleOnly ? "✓ 仅搜标题" : "标题";
 		this.titleBtn.classList.toggle("is-active", this.titleOnly);
 		this.titleBtn.setAttribute("aria-pressed", String(this.titleOnly));
@@ -1126,17 +1127,30 @@ export class AiSearchView extends ItemView {
 			this.hasNotRow() ? "「非」按整篇排除" : "",
 		].filter(Boolean);
 		const scopeTag = segs.length ? `（${segs.join("；")}）` : "";
-		const scope = this.plugin.settings.ignoreFolders.length ? "（已按忽略文件夹裁剪）" : "";
+		const scope = this.plugin.settings.ignoreFolders.length ? "已按忽略文件夹裁剪" : "";
 		const ft = this.chips.length ? ` · 另有 ${this.chips.length} 个筛选条件` : "";
 		const pre = this.phraseOnly
 			? "片段搜索 · "
 			: this.titleOnly
 				? "标题搜索 · "
 				: "";
-		const head = `${pre}正在搜索：`;
-		const tail = `${scopeTag}${scope}${ft}`;
-		this.explainEl.textContent = `${head}${body || "（无关键词）"}${tail}`;
+		const tail = `${scopeTag}${ft}`;
+		const idle = !body && !this.chips.length;
+		// P1-4：空态不再显示「正在搜索：（无关键词）（已按忽略文件夹裁剪）」，换成可执行的引导文案
+		if (idle) {
+			this.explainEl.textContent = "输入关键词开始搜索，或在「高级选项」里按条件浏览全库。";
+			this.explainEl.title = scope;
+			if (this.translateEl) {
+				this.translateEl.empty();
+				this.translateEl.style.display = "none";
+			}
+			return;
+		}
+		const head = body ? `${pre}正在搜索：` : "按条件浏览：";
+		this.explainEl.textContent = `${head}${body}${tail}`;
+		this.explainEl.title = scope;
 		if (!this.translateEl) return;
+		this.translateEl.style.display = "";
 		this.translateEl.empty();
 		this.translateEl.createSpan({ cls: "vc-search-translate-head", text: head });
 		if (body) {
@@ -1154,7 +1168,7 @@ export class AiSearchView extends ItemView {
 				}
 			}
 		} else {
-			this.translateEl.createSpan({ cls: "vc-search-translate-lit", text: "（无关键词）" });
+			this.translateEl.createSpan({ cls: "vc-search-translate-tail", text: "按已选筛选条件列出笔记" });
 		}
 		this.translateEl.createSpan({ cls: "vc-search-translate-tail", text: tail });
 	}

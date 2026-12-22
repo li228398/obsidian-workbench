@@ -10,6 +10,7 @@ import {
   CacheRecords,
   SearchCacheWriterV2,
   SearchIndexFile,
+  buildSearchIndex,
   loadSearchCacheV2,
   loadSearchIndexV2,
   tokenizeForIndex,
@@ -31,10 +32,26 @@ class SharedSearchIndexService {
   private loading: Promise<SharedSearchIndexSnapshot> | null = null;
   private writer: SearchCacheWriterV2 | null = null;
   private indexDirty = false;
+  /** 内存倒排与 records 不一致（put/seed/remove 之后）：prefilter 前需重建。 */
+  private indexStale = false;
+
+  /** 重建内存倒排并标记需要落盘；无文档或无变化返回 false。 */
+  private ensureIndex(snap: SharedSearchIndexSnapshot | null): boolean {
+    if (!snap || !snap.paths.length) return false;
+    if (snap.index && !this.indexStale) return false;
+    snap.index = buildSearchIndex(snap.records);
+    this.indexDirty = true;
+    this.indexStale = false;
+    return true;
+  }
 
   /** 载入共享索引（去重并发；adapter 变化时重载）。 */
   async load(adapter: DataAdapter): Promise<SharedSearchIndexSnapshot> {
-    if (this.snapshot && this.adapter === adapter) return this.snapshot;
+    if (this.snapshot && this.adapter === adapter) {
+      // 快照可能来自 seed/put（index 为 null）：补齐倒排，状态行不再显示「索引 0 词」
+      if (this.ensureIndex(this.snapshot)) this.schedulePersist();
+      return this.snapshot;
+    }
     if (this.loading && this.adapter === adapter) return this.loading;
     this.adapter = adapter;
     this.writer = new SearchCacheWriterV2(adapter);
@@ -49,7 +66,12 @@ class SharedSearchIndexService {
         fromV2: res.fromV2,
         corruptedShards: res.corruptedShards,
       };
+      // 旧格式缓存 / 缺索引：先在内存补建倒排（状态行不再恒为「索引 0 词」），
+      // 并安排一次 v2 落盘迁移（写成功后自动清理旧 content.json.gz）。
+      this.indexStale = !snap.index;
+      const rebuilt = this.ensureIndex(snap);
       this.snapshot = snap;
+      if (rebuilt) this.schedulePersist();
       this.loading = null;
       return snap;
     })();
@@ -91,6 +113,7 @@ class SharedSearchIndexService {
     snap.records[path] = [mtime, content];
     if (!prev) snap.paths.push(path);
     this.indexDirty = true;
+    this.indexStale = true;
     this.schedulePersist();
   }
 
@@ -101,6 +124,7 @@ class SharedSearchIndexService {
     const i = this.snapshot.paths.indexOf(path);
     if (i >= 0) this.snapshot.paths.splice(i, 1);
     this.indexDirty = true;
+    this.indexStale = true;
     this.schedulePersist();
   }
 
@@ -121,6 +145,7 @@ class SharedSearchIndexService {
     }
     if (!changed) return;
     this.indexDirty = true;
+    this.indexStale = true;
     this.schedulePersist();
   }
 
@@ -147,7 +172,9 @@ class SharedSearchIndexService {
    */
   prefilter(query: string): Set<string> | null {
     const snap = this.snapshot;
-    if (!snap || !snap.index || !snap.paths.length) return null;
+    if (!snap || !snap.paths.length) return null;
+    this.ensureIndex(snap);
+    if (!snap.index) return null;
     const tokens = tokenizeForIndex(query);
     if (!tokens.length) return null;
     // 只取长度 ≥2 的中文 2-gram 或英文词；取第一个 token 预筛（AND 语义全部 token 都需出现）
@@ -175,6 +202,7 @@ class SharedSearchIndexService {
   stats(): { docs: number; terms: number; fromV2: boolean; indexDirty: boolean } {
     const snap = this.snapshot;
     if (!snap) return { docs: 0, terms: 0, fromV2: false, indexDirty: false };
+    this.ensureIndex(snap);
     return {
       docs: Object.keys(snap.records).length,
       terms: snap.index ? Object.keys(snap.index.terms).length : 0,
@@ -191,6 +219,7 @@ class SharedSearchIndexService {
     this.loading = null;
     this.adapter = null;
     this.indexDirty = false;
+    this.indexStale = false;
   }
 }
 
