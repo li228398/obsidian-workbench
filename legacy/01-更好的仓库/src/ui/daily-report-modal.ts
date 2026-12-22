@@ -65,11 +65,13 @@ export class DailyReportModal extends ModalShell {
 
 		// —— 底部动作 ——
 		const copyBtn = document.createElement("button");
+		copyBtn.type = "button";
 		copyBtn.className = "ds-btn vc-tool-btn";
 		copyBtn.textContent = "复制 Markdown";
 		copyBtn.addEventListener("click", () => void this.copyMarkdown());
 		this.footEl.appendChild(copyBtn);
 		const saveBtn = document.createElement("button");
+		saveBtn.type = "button";
 		saveBtn.className = "ds-btn vc-tool-btn";
 		saveBtn.textContent = "保存为笔记";
 		saveBtn.title = "文本由本地变动记录按规则生成，不经过任何 AI";

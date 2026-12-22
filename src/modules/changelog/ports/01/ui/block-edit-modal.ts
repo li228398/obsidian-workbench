@@ -106,6 +106,7 @@ class BlockEditModal extends ModalShell {
 		}, 0);
 
 		const cancel = document.createElement("button");
+		cancel.type = "button";
 		cancel.className = "vc-boe-cancel";
 		cancel.setAttribute("type", "button");
 		cancel.textContent = "取消";
@@ -113,6 +114,7 @@ class BlockEditModal extends ModalShell {
 		this.footEl.appendChild(cancel);
 
 		const ok = document.createElement("button");
+		ok.type = "button";
 		// mod-cta = Obsidian 的"主按钮"档（主题自己决定强调色）
 		ok.className = "vc-boe-ok mod-cta";
 		ok.setAttribute("type", "button");

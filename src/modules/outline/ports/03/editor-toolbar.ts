@@ -513,6 +513,7 @@ export class EditorToolbarManager {
         const info = isGroup ? { id: item.id, name: item.name ?? "合集" } : this.commandOf(item.id);
         const label = item.name ?? info?.name ?? item.id;
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "hdd-editor-toolbar-btn";
         btn.title = isGroup ? `${label}（合集）` : info ? label : `命令不存在：${item.id}`;
         btn.setAttribute("aria-label", label);
@@ -577,6 +578,7 @@ export class EditorToolbarManager {
 
     private makeOverflowButton(view: MarkdownView | null): HTMLElement {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "hdd-editor-toolbar-btn hdd-editor-toolbar-more";
         setIcon(btn, "more-horizontal");
         btn.title = "更多命令";

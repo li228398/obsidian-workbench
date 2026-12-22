@@ -113,6 +113,7 @@ export class OutlineCaptureModal extends ModalShell {
 		}
 
 		const go = document.createElement("button");
+		go.type = "button";
 		go.className = "mod-cta";
 		go.textContent = "收录勾选项";
 		go.addEventListener("click", () => {
@@ -139,6 +140,7 @@ export class OutlineCaptureModal extends ModalShell {
 		// 2026-10-15 修复：旧实现只是关掉框（等于没处理），导致同一批候选反复出现。
 		// 想要「暂时不决定、稍后再说」请用右上角原生的 ✕ 关闭按钮（那次不会留痕）。
 		const cancel = document.createElement("button");
+		cancel.type = "button";
 		cancel.textContent = "取消";
 		cancel.addEventListener("click", () => {
 			const rejected: CaptureCandidate[] = this.cands.map((c) => ({

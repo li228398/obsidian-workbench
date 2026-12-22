@@ -2620,6 +2620,7 @@ export class AiSearchView extends ItemView {
 		const head = card.querySelector(".vc-search-hit-head") ?? card;
 		const more = head.querySelector(".vc-search-hit-more");
 		const mark = document.createElement("button");
+		mark.type = "button";
 		mark.className = "vc-search-hit-mark";
 		mark.textContent = fbMark.text;
 		mark.title = fbMark.title;

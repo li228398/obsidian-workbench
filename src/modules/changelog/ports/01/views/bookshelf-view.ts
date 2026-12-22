@@ -578,6 +578,7 @@ export class BookshelfView extends ItemView {
 		modeRow.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;";
 		const mkModeBtn = (mode: "shelf" | "stream", icon: string, label: string) => {
 			const b = document.createElement("button");
+			b.type = "button";
 			b.className = "vc-bs-mode-btn" + (this.shelfMode === mode ? " is-active" : "");
 			// 2026-12-05 V6a：原有实现把 emoji 拼进 textContent（📚/🌊），改成线性图标 + 文字标签。
 			// 图标单独一层 span，切换态只加 is-active，不动 DOM 结构，避免 setIcon 吞文字（V4 血案）。
@@ -732,6 +733,7 @@ export class BookshelfView extends ItemView {
 		// 按当前 tagFilter 决定：已选 → 显示「清除」；未选 → 显示嵌套标签树（顶级可展开子集）
 		if (this.tagFilter) {
 			const clear = document.createElement("button");
+			clear.type = "button";
 			clear.className = "vc-bs-tag-clear";
 			clear.append(`#${this.tagFilter} `);
 			setIcon(clear.createSpan({ cls: "vc-bs-btn-ico" }), "x");
@@ -770,6 +772,7 @@ export class BookshelfView extends ItemView {
 					const wrap = document.createElement("div");
 					wrap.className = "vc-bs-tagnode" + (depth > 0 ? " is-child" : "");
 					const chip = document.createElement("button");
+					chip.type = "button";
 					chip.className = "vc-bs-tag-chip" + (depth > 0 ? " is-child" : "");
 					chip.textContent = (depth === 0 ? "#" : "") + node.name;
 					chip.title = "#" + node.full;
@@ -838,6 +841,7 @@ export class BookshelfView extends ItemView {
 		wordChips.className = "vc-bs-word-chips";
 		for (const b of WORD_BUCKETS) {
 			const wc = document.createElement("button");
+			wc.type = "button";
 			wc.className = "vc-bs-word-chip" + (this.filters.wordRange === b.key ? " is-active" : "");
 			wc.textContent = b.label;
 			wc.addEventListener("click", () => {
@@ -870,6 +874,7 @@ export class BookshelfView extends ItemView {
 		];
 		for (const [g, label] of groupDefs) {
 			const btn = document.createElement("button");
+			btn.type = "button";
 			btn.className =
 				"vc-bs-group-btn" + (this.groupBy === g ? " is-active" : "");
 			btn.textContent = label;
@@ -896,6 +901,7 @@ export class BookshelfView extends ItemView {
 		];
 		for (const [val, label] of splitDefs) {
 			const btn = document.createElement("button");
+			btn.type = "button";
 			btn.className =
 				"vc-bs-group-btn" + (this.readingSplit === val ? " is-active" : "");
 			btn.textContent = label;
@@ -915,6 +921,7 @@ export class BookshelfView extends ItemView {
 		resetHead.textContent = "重置";
 		resetBlock.appendChild(resetHead);
 		const clearAll = document.createElement("button");
+		clearAll.type = "button";
 		clearAll.className = "vc-bs-clear-all";
 		clearAll.textContent = "清除全部筛选";
 		clearAll.addEventListener("click", () => {
@@ -1031,6 +1038,7 @@ export class BookshelfView extends ItemView {
 			emptyBody.textContent =
 				"还没有整理计划。设定一个截止日期和目标已读数量，系统会在你整理时自动打卡。";
 			const newBtn = document.createElement("button");
+			newBtn.type = "button";
 			newBtn.className = "vc-card-action-btn";
 			newBtn.textContent = "+ 新建计划";
 			newBtn.addEventListener("click", () =>
@@ -1177,6 +1185,7 @@ export class BookshelfView extends ItemView {
 		}
 
 		const newBtn = document.createElement("button");
+		newBtn.type = "button";
 		newBtn.className = "vc-card-action-btn";
 		newBtn.textContent = "+ 新建";
 		newBtn.addEventListener("click", () =>
@@ -1198,6 +1207,7 @@ export class BookshelfView extends ItemView {
 			new PlanModal(this.app, this.plugin, readLen, active).open(),
 		);
 		const delBtn = document.createElement("button");
+		delBtn.type = "button";
 		delBtn.className = "vc-card-action-btn danger";
 		mkActionIcon(delBtn, "trash-2", "删除");
 		delBtn.addEventListener("click", () => {
@@ -1221,6 +1231,7 @@ export class BookshelfView extends ItemView {
 		const wrap = document.createElement("div");
 		wrap.className = "vc-bs-libnote";
 		const toggle = document.createElement("button");
+		toggle.type = "button";
 		toggle.className = "vc-bs-libnote-toggle";
 		const body = document.createElement("div");
 		body.className = "vc-bs-libnote-body";
@@ -1516,6 +1527,7 @@ export class BookshelfView extends ItemView {
 		// 跳转笔记：走工作区视图（getLeaf(false)，不是模态）—— 模态一关笔记就没了。
 		// stopPropagation 是关键：不加的话点按钮会同时触发卡片的「阅读详情」，两个视图一起弹。
 		const jump = document.createElement("button");
+		jump.type = "button";
 		jump.className = "vc-bs-scard-jump";
 		jump.textContent = "跳转";
 		jump.title = "在工作区打开《" + basename(path).replace(/\.md$/i, "") + "》";
@@ -2626,6 +2638,7 @@ export class BookshelfView extends ItemView {
 		txt.createSpan({ cls: "wb-num", text: String(matched) });
 		txt.createSpan({ cls: "wb-num-unit", text: "篇" });
 		const clear = document.createElement("button");
+		clear.type = "button";
 		clear.className = "vc-bs-filterbar-clear";
 		setIcon(clear.createSpan({ cls: "vc-bs-btn-ico" }), "x");
 		clear.append(" 清除筛选");
@@ -2799,6 +2812,7 @@ export class BookshelfView extends ItemView {
 					sub.appendChild(list);
 					if (g.items.length > shown) {
 						const more = document.createElement("button");
+						more.type = "button";
 						more.className = "vc-bs-loadmore";
 						more.textContent = `加载更多（剩余 ${g.items.length - shown} 本）`;
 						more.addEventListener("click", () => {

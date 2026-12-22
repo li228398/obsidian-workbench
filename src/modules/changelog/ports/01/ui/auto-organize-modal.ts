@@ -446,6 +446,7 @@ export class AutoOrganizeModal extends ModalShell {
 
 	private button(text: string, opts: { cta?: boolean; warn?: boolean; disabled?: boolean; onClick: () => void }): HTMLElement {
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.textContent = text;
 		if (opts.cta) btn.className = "mod-cta";
 		if (opts.warn) btn.className = "mod-warning";

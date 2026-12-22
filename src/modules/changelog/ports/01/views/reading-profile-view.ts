@@ -133,6 +133,7 @@ export class ReadingProfileView extends ItemView {
 			" 篇带阅读状态但缺少借阅日期的笔记（这些笔记会让下方「借阅台账 / 效率分 / 阅读节奏 / 标签×效率分」等模块显空白）。点击补全即可修复。",
 		);
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.className = "vc-rp-fixbanner-btn";
 		btn.textContent = "一键补全借阅日期";
 		btn.addEventListener("click", async () => {
@@ -896,6 +897,7 @@ export class ReadingProfileView extends ItemView {
 
 	private linkButton(text: string, onClick: () => void): HTMLElement {
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.className = "vc-rp-link-btn";
 		btn.textContent = text;
 		btn.addEventListener("click", onClick);

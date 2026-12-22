@@ -137,6 +137,7 @@ export function buildHeaderButton(spec: HeaderButtonSpec): HTMLButtonElement {
 		(spec.primary ? " is-primary" : "") +
 		(spec.on ? " is-on" : "");
 	const btn = document.createElement("button");
+	btn.type = "button";
 	btn.className = cls;
 	if (spec.disabled) btn.disabled = true;
 	if (spec.title) {

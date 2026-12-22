@@ -90,6 +90,7 @@ export function buildEmptyState(opts: EmptyStateOptions): HTMLElement {
 	if (opts.action) {
 		const primary = opts.action.primary ?? true;
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.className = "vc-empty-state-action";
 		btn.textContent = opts.action.label;
 		btn.style.setProperty("margin-top", "var(--vc-space-4)");

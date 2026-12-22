@@ -271,6 +271,7 @@ export class CalendarView extends ItemView {
 			if (!actions) return;
 			const shortcut = (label: string, tip: string, day?: string, title?: string) => {
 				const b = document.createElement("button");
+				b.type = "button";
 				b.className = "vc-wcc-link";
 				b.textContent = label;
 				b.setAttribute("title", tip);
@@ -822,6 +823,7 @@ export class CalendarView extends ItemView {
 					"开启后，新建 / 编辑 / 删除笔记、改变阅读状态、批量整理与重组都会写进只追加的账本。",
 				);
 				const btn = document.createElement("button");
+				btn.type = "button";
 				btn.className = "ds-btn vc-tool-btn";
 				btn.textContent = "开启编年史记录";
 				btn.style.setProperty("margin-top", "10px");

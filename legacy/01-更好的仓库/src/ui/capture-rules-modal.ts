@@ -267,6 +267,7 @@ export class CaptureRulesModal extends ModalShell {
 
 	private footButton(text: string, onClick: () => void, cta = false): HTMLElement {
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.textContent = text;
 		if (cta) btn.className = "mod-cta";
 		btn.style.setProperty("cursor", "pointer", "important");

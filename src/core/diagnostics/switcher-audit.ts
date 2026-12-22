@@ -139,6 +139,7 @@ export function collectStyleFacts(app: App): StyleFacts {
     const modalCanaryEl = mk("modal wb-nav-modal");
     const barCanaryEl = mk("wb-switcher-bar");
     const btnCanaryEl = document.createElement("button");
+    btnCanaryEl.type = "button";
     btnCanaryEl.className = "wb-switcher-bar__btn";
     barCanaryEl.appendChild(btnCanaryEl);
 

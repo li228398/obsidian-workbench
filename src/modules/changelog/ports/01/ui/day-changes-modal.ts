@@ -69,6 +69,7 @@ export class DayChangesModal extends ModalShell {
 
 		// 底部：日报的出口（复制 / 存为笔记）。日报本体已经内联在上面，这里不再需要「查看日报」。
 		const copy = document.createElement("button");
+		copy.type = "button";
 		copy.className = "ds-btn vc-tool-btn";
 		copy.textContent = "复制日报 Markdown";
 		copy.addEventListener("click", () => {
@@ -77,6 +78,7 @@ export class DayChangesModal extends ModalShell {
 		this.footEl.appendChild(copy);
 
 		const save = document.createElement("button");
+		save.type = "button";
 		save.className = "ds-btn vc-tool-btn";
 		save.textContent = "保存日报为笔记";
 		save.title = "文本由本地变动记录按规则生成，不经过任何 AI";
@@ -296,6 +298,7 @@ export class DayChangesModal extends ModalShell {
 
 		if (stable) {
 			const open = document.createElement("button");
+			open.type = "button";
 			open.className = "vc-daychg-open";
 			open.textContent = "↗";
 			open.title = "打开该文件「当日这次变动」的版本（并定位到该版本）";

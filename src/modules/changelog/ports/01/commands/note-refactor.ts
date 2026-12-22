@@ -516,6 +516,7 @@ export class NoteRefactorModal extends ModalShell {
 
 	private backButton(): HTMLButtonElement {
 		const b = document.createElement("button");
+		b.type = "button";
 		b.textContent = "← 返回";
 		b.className = "vc-sm-back";
 		b.addEventListener("click", () => this.onOpen());

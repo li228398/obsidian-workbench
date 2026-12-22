@@ -181,6 +181,7 @@ export class BulkPropsModal extends ModalShell {
 
     // 底栏
     this.confirmBtn = document.createElement("button");
+this.confirmBtn.type = "button";
     inline(this.confirmBtn, {
       padding: "8px 18px",
       borderRadius: "8px",

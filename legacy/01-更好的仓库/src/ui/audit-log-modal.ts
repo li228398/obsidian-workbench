@@ -152,6 +152,7 @@ export class AuditLogModal extends ModalShell {
 	/** 底栏：刷新 + 清空。 */
 	private buildFooter(): void {
 		const refresh = document.createElement("button");
+		refresh.type = "button";
 		refresh.className = "ds-btn vc-tool-btn";
 		refresh.textContent = "刷新";
 		refresh.addEventListener("click", () => {
@@ -160,6 +161,7 @@ export class AuditLogModal extends ModalShell {
 		});
 
 		const clear = document.createElement("button");
+		clear.type = "button";
 		clear.className = "vc-tool-btn mod-warning";
 		clear.textContent = "清空审计记录";
 		clear.addEventListener("click", () => void this.clearAll());

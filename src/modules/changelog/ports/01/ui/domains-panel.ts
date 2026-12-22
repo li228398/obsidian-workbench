@@ -31,6 +31,7 @@ function mk(tag: "div" | "span" | "p" | "h2" | "small", cls?: string, text?: str
 
 function btn(label: string, cls: string, onClick: () => void): HTMLButtonElement {
 	const b = document.createElement("button");
+	b.type = "button";
 	b.className = cls;
 	b.textContent = label;
 	b.addEventListener("click", onClick);

@@ -54,12 +54,14 @@ export class FormatNormalizeModal extends ModalShell {
 		this.body = mk("div", "vc-nrm-body");
 		c.appendChild(this.body);
 		this.applyBtn = document.createElement("button");
+this.applyBtn.type = "button";
 		this.applyBtn.className = "mod-cta";
 		this.applyBtn.textContent = "应用修复";
 		this.applyBtn.addEventListener("click", () => void this.apply());
 		this.footEl.appendChild(this.applyBtn);
 		this.footEl.appendChild(mk("span", "", ""));
 		const cancel = document.createElement("button");
+		cancel.type = "button";
 		cancel.className = "vc-nrm-btn";
 		cancel.textContent = "取消";
 		cancel.addEventListener("click", () => this.close());

@@ -571,6 +571,7 @@ export function buildStatusFilterBar(
 	];
 	for (const o of opts) {
 		const btn = document.createElement("button");
+		btn.type = "button";
 		btn.className = "vc-seg-btn";
 		btn.textContent = o.label;
 		const isActive =
@@ -948,6 +949,7 @@ export function buildPublishSection(opts: {
 	const actions = document.createElement("div");
 	actions.className = "vc-publish-actions";
 	const commitBtn = document.createElement("button");
+	commitBtn.type = "button";
 	commitBtn.textContent = "仅提交";
 	commitBtn.addEventListener("click", async () => {
 		commitBtn.disabled = true;
@@ -961,6 +963,7 @@ export function buildPublishSection(opts: {
 		}
 	});
 	const pushBtn = document.createElement("button");
+	pushBtn.type = "button";
 	pushBtn.textContent = "提交并推送";
 	pushBtn.addEventListener("click", async () => {
 		pushBtn.disabled = true;

@@ -422,6 +422,7 @@ function focusIdOf(el: HTMLElement, id: string): void {
 
 function mkButton(text: string, cls?: string): HTMLButtonElement {
 	const b = document.createElement("button");
+	b.type = "button";
 	b.textContent = text;
 	if (cls) b.className = cls;
 	b.style.setProperty("font-size", "12px");

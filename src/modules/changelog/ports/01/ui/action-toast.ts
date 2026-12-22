@@ -165,6 +165,7 @@ export function showActionToast(opts: ActionToastOptions): void {
 		// 操作按钮（如「撤销」）
 		if (opts.action) {
 			const btn = document.createElement("button");
+			btn.type = "button";
 			btn.className = "vc-toast-action";
 			btn.textContent = opts.action.label;
 			btn.style.setProperty("flex-shrink", "0", "important");
@@ -193,6 +194,7 @@ export function showActionToast(opts: ActionToastOptions): void {
 
 		// 关闭叉
 		const x = document.createElement("button");
+		x.type = "button";
 		x.className = "vc-toast-close";
 		x.setAttribute("aria-label", "关闭");
 		x.textContent = "✕";

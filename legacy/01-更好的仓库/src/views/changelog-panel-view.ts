@@ -426,6 +426,7 @@ export class ChangelogPanelView extends ItemView {
 
 		// 热力图卡片：标题栏内置月份切换（与顶栏/全局 store 联动）
 		const heatPrev = document.createElement("button");
+		heatPrev.type = "button";
 		heatPrev.className = "vc-nav";
 		setIcon(heatPrev, "chevron-left");
 		heatPrev.addEventListener("click", () =>
@@ -435,6 +436,7 @@ export class ChangelogPanelView extends ItemView {
 		heatLabel.className = "vc-heat-month";
 		heatLabel.textContent = monthLabel(state.selectedMonth);
 		const heatNext = document.createElement("button");
+		heatNext.type = "button";
 		heatNext.className = "vc-nav";
 		setIcon(heatNext, "chevron-right");
 		heatNext.addEventListener("click", () =>

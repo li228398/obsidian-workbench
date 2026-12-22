@@ -29,6 +29,7 @@ export function confirmAction(
 				contentEl.createEl("p", { cls: "vc-confirm-msg", text: message });
 
 				const cancel = document.createElement("button");
+				cancel.type = "button";
 				cancel.className = "vc-confirm-cancel";
 				cancel.textContent = options?.cancelText ?? "取消";
 				cancel.addEventListener("click", () => {
@@ -38,6 +39,7 @@ export function confirmAction(
 				});
 				this.footEl.appendChild(cancel);
 				const ok = document.createElement("button");
+				ok.type = "button";
 				ok.className = "vc-confirm-ok";
 				ok.textContent = options?.confirmText ?? "确认";
 				ok.addEventListener("click", () => {

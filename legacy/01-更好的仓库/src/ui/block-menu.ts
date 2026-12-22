@@ -129,6 +129,7 @@ export function updateBlockMenu(patch: {
 /** 建一个动作按钮（含置灰与说明）。 */
 function mkButton(a: BlockMenuAction): HTMLElement {
 	const b = document.createElement("button");
+	b.type = "button";
 	b.className = "vc-bmenu-btn";
 	if (a.danger) b.classList.add("is-danger");
 	if (a.on) b.classList.add("is-on");

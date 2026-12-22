@@ -570,6 +570,7 @@ export class FolderOutlineView extends ItemView {
         scopeBox.className = "fov-scope-row";
 
         const bookBtn = document.createElement("button");
+        bookBtn.type = "button";
         bookBtn.className = "fov-book-btn";
         bookBtn.setAttribute(
             "aria-label",
@@ -582,6 +583,7 @@ export class FolderOutlineView extends ItemView {
         scopeBox.appendChild(bookBtn);
 
         const star = document.createElement("button");
+        star.type = "button";
         star.className = `fov-star-btn${scope.book ? " is-on" : ""}`;
         star.setAttribute("aria-pressed", String(!!scope.book));
         setIcon(star, "star");
@@ -706,6 +708,7 @@ export class FolderOutlineView extends ItemView {
         // 放在星标之后；书籍总览模式不支持编辑（总览是跨文件归拢，不做结构编辑），故隐藏。
         if (!this.overview) {
             const editBtn = document.createElement("button");
+            editBtn.type = "button";
             editBtn.className = `hd-btn hd-btn--ghost fov-edit-toggle${this.editMode ? " is-on" : ""}`;
             setIcon(editBtn, "pencil"); editBtn.createSpan({ text: this.editMode ? "编辑中" : "编辑" });
             editBtn.setAttribute("aria-pressed", String(this.editMode));

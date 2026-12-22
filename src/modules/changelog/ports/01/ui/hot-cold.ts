@@ -334,6 +334,7 @@ export class HotColdFileModal extends ModalShell {
 		this.renderPage();
 
 		const copy = document.createElement("button");
+		copy.type = "button";
 		copy.textContent = "复制路径列表";
 		copy.addEventListener("click", () => {
 			copyToClipboard(this.files.map((f) => f.path).join("\n")).catch(() => {});
@@ -390,6 +391,7 @@ export class HotColdFileModal extends ModalShell {
 				});
 				if (this.onArchive) {
 					const btn = document.createElement("button");
+					btn.type = "button";
 					btn.className = "vc-hc-archive";
 					btn.textContent = "归档";
 					btn.title = "移进归档目录（可用「撤销整理」还原）";
@@ -411,6 +413,7 @@ export class HotColdFileModal extends ModalShell {
 		this.pagerEl.empty();
 		if (pages <= 1) return;
 		const prev = document.createElement("button");
+		prev.type = "button";
 		prev.textContent = "上一页";
 		prev.disabled = this.page <= 0;
 		prev.addEventListener("click", () => {
@@ -425,6 +428,7 @@ export class HotColdFileModal extends ModalShell {
 		label.style.setProperty("opacity", "0.75", "important");
 		label.style.setProperty("padding", "0 8px");
 		const next = document.createElement("button");
+		next.type = "button";
 		next.textContent = "下一页";
 		next.disabled = this.page >= pages - 1;
 		next.addEventListener("click", () => {

@@ -94,22 +94,26 @@ export class TimeTravelModal extends ModalShell {
 		// P5b：加一个「关闭」放在最左 —— 右侧三个都是"动作"，尤其还原是高危，
 		// 用户想撤出时视线不必扫过高危按钮。
 		const closeBtn = document.createElement("button");
+		closeBtn.type = "button";
 		closeBtn.className = "ds-btn vc-tool-btn";
 		closeBtn.textContent = "关闭";
 		closeBtn.addEventListener("click", () => this.close());
 		this.footEl.appendChild(closeBtn);
 		const exportBtn = document.createElement("button");
+		exportBtn.type = "button";
 		exportBtn.className = "ds-btn vc-tool-btn";
 		exportBtn.textContent = "导出时间胶囊";
 		exportBtn.addEventListener("click", () => void this.exportCapsule());
 		this.footEl.appendChild(exportBtn);
 		// C4：还原是高危操作，先看清楚影响范围再决定（只读预览，不执行写操作）
 		const impactBtn = document.createElement("button");
+		impactBtn.type = "button";
 		impactBtn.className = "ds-btn vc-tool-btn";
 		impactBtn.textContent = "预览还原影响";
 		impactBtn.addEventListener("click", () => this.previewImpact());
 		this.footEl.appendChild(impactBtn);
 		const restoreBtn = document.createElement("button");
+		restoreBtn.type = "button";
 		restoreBtn.className = "vc-tool-btn vc-danger";
 		restoreBtn.textContent = "还原整库到此日";
 		restoreBtn.addEventListener("click", () => void this.restoreVault());
@@ -512,6 +516,7 @@ class RestoreImpactModal extends ModalShell {
 		}
 
 		const close = document.createElement("button");
+		close.type = "button";
 		close.className = "ds-btn vc-tool-btn";
 		close.textContent = "关闭";
 		close.addEventListener("click", () => this.close());

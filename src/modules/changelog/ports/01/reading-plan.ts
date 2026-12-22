@@ -299,11 +299,13 @@ export class PlanModal extends ModalShell {
 			});
 
 		const cancel = document.createElement("button");
+		cancel.type = "button";
 		cancel.className = "mod-ghost";
 		cancel.textContent = "取消";
 		cancel.addEventListener("click", () => this.close());
 		this.footEl.appendChild(cancel);
 		const ok = document.createElement("button");
+		ok.type = "button";
 		ok.className = "mod-cta";
 		ok.textContent = this.plan ? "保存" : "创建";
 		ok.addEventListener("click", async () => {

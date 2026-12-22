@@ -68,6 +68,7 @@ function noticeWithUndo(msg: string, entryId: number): void {
   const span = document.createElement("span");
   span.textContent = msg;
   const btn = document.createElement("button");
+  btn.type = "button";
   btn.textContent = "撤销";
   btn.className = "hdd-undo-btn";
   btn.setAttribute("aria-label", "撤销上一步");

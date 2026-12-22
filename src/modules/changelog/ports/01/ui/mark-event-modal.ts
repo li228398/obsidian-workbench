@@ -55,6 +55,7 @@ export class MarkEventModal extends ModalShell {
 		});
 
 		const save = document.createElement("button");
+		save.type = "button";
 		save.className = "mod-cta";
 		save.textContent = "保存标记";
 		save.addEventListener("click", () => {
