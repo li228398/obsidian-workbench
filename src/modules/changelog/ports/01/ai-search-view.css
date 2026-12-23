@@ -442,10 +442,7 @@
 	border-left-color: color-mix(in srgb, var(--p01-vc-moss) 28%, var(--wb-c-line));
 	background: var(--wb-c-paper);
 	transition: border-color 120ms ease, background 120ms ease;
-	/* CSS 原生虚拟化：视口外卡片跳过布局/绘制，DOM 仍在（键盘与折叠照常工作）。
-	   auto 记住真实高度，展开整段后不会把滚动条跳乱。 */
-	content-visibility: auto;
-	contain-intrinsic-size: auto 82px;
+	/* 2026-12-23：移除 content-visibility:auto / contain-intrinsic-size —— 在 Obsidian 里会导致命中卡高度塌缩、相邻卡片正文与标签叠在一起。 */
 }
 .vc-search-hit-card:hover { border-color: var(--p01-vc-moss); }
 .vc-search-hit-card.is-selected {

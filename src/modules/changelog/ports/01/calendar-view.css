@@ -646,6 +646,16 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: var(--p01-vc-space-sm);
 }
+.vc-wcc-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	min-width: 0;
+	padding: 6px 8px;
+	border-radius: var(--p01-vc-radius);
+	background: color-mix(in srgb, var(--wb-c-surface) 72%, transparent);
+}
 .vc-wcc-stat-value {
 	font-size: var(--p01-vc-fs-xl);
 	font-weight: 700;
