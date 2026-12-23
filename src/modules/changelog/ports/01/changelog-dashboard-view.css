@@ -393,14 +393,14 @@
 }
 .vc-yeargrowth-line {
 	fill: none;
-	stroke: var(--text-normal);
+	stroke: var(--interactive-accent);
 	stroke-width: 2.4;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 	vector-effect: non-scaling-stroke;
 }
 .vc-yeargrowth-dot {
-	fill: var(--text-normal);
+	fill: var(--interactive-accent);
 	stroke: var(--wb-c-paper);
 	stroke-width: 1;
 }
