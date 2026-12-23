@@ -2911,7 +2911,15 @@ export class CardWorkspaceView extends ItemView {
 					this.render();
 				},
 			},
-			actions: [],
+			actions: [
+				{
+					icon: "compass",
+					title: shown.length ? `卡片巡游：逐张翻看当前 ${shown.length} 张卡片` : "卡片巡游（当前结果为空）",
+					disabled: shown.length === 0,
+					dataset: { vcCwTour: "open" },
+					onClick: () => this.startCardTour(shown),
+				},
+			],
 		});
 
 		// 卡片流：分片渲染（大库只先画前几屏，滚动到底再续，避免一次性上千张卡顿）
@@ -2939,6 +2947,76 @@ export class CardWorkspaceView extends ItemView {
 			return;
 		}
 		this.appendNextBatch();
+	}
+
+	/** 卡片巡游（P0 点睛）：把当前结果变成一叠可翻的卡片，逐张读、直接打开，不离开工作台。 */
+	private startCardTour(items: CardItem[]): void {
+		if (!items.length) return;
+		const host = this.contentEl;
+		host.querySelector(".vc-cw-tour")?.remove();
+		const mask = host.createDiv({ cls: "vc-cw-tour", attr: { role: "dialog", "aria-modal": "true", "aria-label": "卡片巡游" } });
+		let idx = 0;
+		let closed = false;
+		const close = (): void => {
+			if (closed) return;
+			closed = true;
+			window.removeEventListener("keydown", onKey, true);
+			mask.remove();
+		};
+		const onKey = (e: KeyboardEvent): void => {
+			if (e.key === "Escape") { e.preventDefault(); close(); }
+			else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+			else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+		};
+		const step = (d: number): void => {
+			idx = (idx + d + items.length) % items.length;
+			draw();
+		};
+		const card = mask.createDiv({ cls: "vc-cw-tour-card" });
+		const draw = (): void => {
+			card.empty();
+			const it = items[idx];
+			const head = card.createDiv({ cls: "vc-cw-tour-head" });
+			const k = head.createSpan({ cls: "vc-cw-tour-kicker" });
+			const kico = k.createSpan({ cls: "vc-cw-tour-ico" });
+			setIcon(kico, "compass");
+			k.createSpan({ text: "卡片巡游" });
+			head.createSpan({ cls: "vc-cw-tour-idx", text: `${idx + 1} / ${items.length}` });
+			const x = head.createEl("button", { cls: "vc-cw-tour-btn", attr: { type: "button", "aria-label": "关闭巡游", title: "关闭（Esc）" } });
+			setIcon(x, "x");
+			x.addEventListener("click", close);
+			card.createDiv({ cls: "vc-cw-tour-folder", text: it.folder || "根目录" });
+			card.createDiv({ cls: "vc-cw-tour-title", text: it.title });
+			const meta = card.createDiv({ cls: "vc-cw-tour-meta" });
+			const readTxt = it.overdue ? "超期" : it.readingStatus;
+			const chips = [it.overdue ? "超期" : "", readTxt && readTxt !== "未读" ? readTxt : "", `${Math.max(0, it.words || 0)} 字`, new Date(it.mtime).toLocaleDateString("zh-CN")].filter(Boolean);
+			for (const c of chips) {
+				const chip = meta.createSpan({ cls: "vc-cw-tour-chip" + (c === "超期" ? " is-overdue" : ""), text: c });
+				if (c === "超期") chip.title = `计划日期 ${it.planDate || "未设"}`;
+			}
+			card.createDiv({ cls: "vc-cw-tour-path", text: it.path });
+			const foot = card.createDiv({ cls: "vc-cw-tour-foot" });
+			const prev = foot.createEl("button", { cls: "vc-cw-tour-nav", attr: { type: "button", title: "上一张（←）" } });
+			setIcon(prev, "chevron-left");
+			prev.createSpan({ text: "上一张" });
+			prev.addEventListener("click", () => step(-1));
+			const open = foot.createEl("button", { cls: "vc-cw-tour-open", attr: { type: "button" } });
+			open.createSpan({ text: "打开这篇" });
+			const oico = open.createSpan({ cls: "vc-cw-tour-ico" });
+			setIcon(oico, "arrow-up-right");
+			open.addEventListener("click", () => {
+				close();
+				void this.openCard(it.path);
+			});
+			const next = foot.createEl("button", { cls: "vc-cw-tour-nav", attr: { type: "button", title: "下一张（→）" } });
+			next.createSpan({ text: "下一张" });
+			const nico = next.createSpan({ cls: "vc-cw-tour-ico" });
+			setIcon(nico, "chevron-right");
+			next.addEventListener("click", () => step(1));
+		};
+		mask.addEventListener("click", (e) => { if (e.target === mask) close(); });
+		window.addEventListener("keydown", onKey, true);
+		draw();
 	}
 
 	/** 分片追加下一批（组头算一条）。 */

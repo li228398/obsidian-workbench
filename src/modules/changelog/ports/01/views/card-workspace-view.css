@@ -1,0 +1,87 @@
+
+/* ═══ 卡片工作台 · 卡片巡游（2026-12-23 豆包工作 P0 点睛）═══ */
+.vc-cw-tour {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	background: color-mix(in srgb, var(--wb-c-ink, #1c1a17) 42%, transparent);
+	backdrop-filter: blur(3px);
+}
+.vc-cw-tour-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: min(520px, 100%);
+	max-height: calc(100vh - 48px);
+	overflow-y: auto;
+	padding: 18px 20px 16px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 16px;
+	background:
+		radial-gradient(110% 130% at 100% -10%, color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 10%, transparent), transparent 62%),
+		var(--wb-c-paper);
+	box-shadow: 0 18px 48px color-mix(in srgb, var(--wb-c-ink, #000) 26%, transparent);
+	color: var(--text-normal);
+}
+.vc-cw-tour-head { display: flex; align-items: center; gap: 8px; }
+.vc-cw-tour-kicker {
+	display: inline-flex; align-items: center; gap: 5px;
+	font-size: 11px; font-weight: 700; letter-spacing: .04em;
+	color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 74%, var(--text-normal));
+}
+.vc-cw-tour-ico { display: inline-flex; align-items: center; }
+.vc-cw-tour-ico svg { width: 13px; height: 13px; }
+.vc-cw-tour-idx { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-cw-tour-btn {
+	display: grid; place-items: center; width: 28px; height: 28px;
+	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.vc-cw-tour-btn:hover { color: var(--text-normal); background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 8%, transparent); }
+.vc-cw-tour-btn svg { width: 14px; height: 14px; }
+.vc-cw-tour-folder { font-size: 11px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-cw-tour-title {
+	font-family: var(--wb-f-serif, Georgia, serif);
+	font-size: 22px; font-weight: 700; line-height: 1.4; letter-spacing: .02em;
+	overflow-wrap: anywhere;
+}
+.vc-cw-tour-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vc-cw-tour-chip {
+	padding: 2px 8px; border-radius: 999px;
+	border: 1px solid var(--wb-c-line);
+	font-size: 11px; color: var(--text-muted); white-space: nowrap;
+}
+.vc-cw-tour-chip.is-overdue {
+	color: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 75%, var(--text-normal));
+	border-color: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 45%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 10%, transparent);
+}
+.vc-cw-tour-path { font-size: 11px; color: var(--text-faint); overflow-wrap: anywhere; }
+.vc-cw-tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.vc-cw-tour-nav, .vc-cw-tour-open {
+	display: inline-flex; align-items: center; gap: 4px;
+	min-height: 34px; padding: 5px 12px;
+	border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.vc-cw-tour-nav { border: 1px solid var(--wb-c-line); background: transparent; color: var(--text-muted); }
+.vc-cw-tour-nav:hover { color: var(--text-normal); border-color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 40%, var(--wb-c-line)); }
+.vc-cw-tour-open {
+	border: 1px solid color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 42%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 12%, transparent);
+	color: var(--text-normal); font-weight: 700;
+}
+.vc-cw-tour-open:hover { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 19%, transparent); }
+.vc-cw-tour-nav:focus-visible, .vc-cw-tour-open:focus-visible, .vc-cw-tour-btn:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+	.vc-cw-tour { padding: 12px; align-items: flex-end; }
+	.vc-cw-tour-card { padding: 15px 14px 13px; border-radius: 14px; }
+	.vc-cw-tour-title { font-size: 19px; }
+	.vc-cw-tour-btn, .vc-cw-tour-nav, .vc-cw-tour-open { min-height: 38px; }
+	.vc-cw-tour-btn { width: 36px; height: 36px; }
+	.vc-cw-tour-foot { gap: 6px; }
+	.vc-cw-tour-nav, .vc-cw-tour-open { flex: 1 1 auto; justify-content: center; }
+}
