@@ -101,14 +101,19 @@ export function mountViewSwitcherBar(
     menu.showAtMouseEvent(evt);
   });
 
-  // 2026-12-23：通用「专注列表」——所有工作台视图共用，收起头部卡/说明/图例等非列表区，
-  // 按钮常驻切换条（不依赖各视图自己实现 listFocus）。
-  const focusBtn = bar.createEl("button", {
-    cls: "wb-switcher-bar__btn wb-switcher-bar__focus",
-    attr: { type: "button", "aria-label": "专注列表（收起非列表区）", "aria-pressed": "false", "data-wb-action": "focus-list" },
-  });
-  setIcon(focusBtn, "maximize-2");
+  // 2026-12-23：通用「专注列表」——所有工作台视图共用。
+  // 按钮不再占切换条，而是注入到列表区上沿工具条（.vc-listbar-actions）的展开/折叠图标旁边，
+  // 随列表每一屏常驻；点击收起列表条之前的头部卡/说明/图例/看板下一步卡等非列表区。
   let focusOn = false;
+  const syncFocusBtn = (btn: HTMLButtonElement): void => {
+    btn.dataset.wbFocusState = String(focusOn);
+    btn.setAttribute("aria-pressed", String(focusOn));
+    btn.empty();
+    setIcon(btn, focusOn ? "minimize-2" : "maximize-2");
+    const label = focusOn ? "展开非列表区" : "收起非列表区（专注列表）";
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+  };
   const applyFocus = (on: boolean): void => {
     const root = Array.from(host.children).find(
       (el): el is HTMLElement => el instanceof HTMLElement && !el.classList.contains("wb-switcher-bar"),
@@ -133,19 +138,31 @@ export function mountViewSwitcherBar(
       kids.slice(0, -1).forEach((k) => hidden.add(k));
     }
     hidden.forEach((el) => {
-      if (!el.contains(anchor) || !anchor) el.setAttribute("data-wb-focus-hidden", "true");
+      if (!anchor || !el.contains(anchor)) el.setAttribute("data-wb-focus-hidden", "true");
     });
   };
-  focusBtn.addEventListener("click", () => {
-    focusOn = !focusOn;
-    applyFocus(focusOn);
-    focusBtn.setAttribute("aria-pressed", String(focusOn));
-    focusBtn.empty();
-    setIcon(focusBtn, focusOn ? "minimize-2" : "maximize-2");
-    focusBtn.setAttribute("aria-label", focusOn ? "退出专注列表（恢复非列表区）" : "专注列表（收起非列表区）");
-    focusBtn.title = focusOn ? "退出专注列表（恢复非列表区）" : "专注列表：收起头部与说明，把空间让给列表";
-  });
-  focusBtn.title = "专注列表：收起头部与说明，把空间让给列表";
+  const ensureFocusBtn = (): void => {
+    const holder = host.querySelector<HTMLElement>(".vc-listbar-actions");
+    if (!holder) return;
+    let btn = holder.querySelector<HTMLButtonElement>('button[data-wb-list-focus="true"]');
+    if (!btn) {
+      btn = holder.createEl("button", {
+        cls: "vc-listbar-iconbtn",
+        attr: { type: "button", "data-wb-list-focus": "true" },
+      });
+      btn.addEventListener("click", () => {
+        focusOn = !focusOn;
+        applyFocus(focusOn);
+        const cur = host.querySelector<HTMLButtonElement>('button[data-wb-list-focus="true"]');
+        if (cur) syncFocusBtn(cur);
+      });
+      syncFocusBtn(btn);
+    } else {
+      if (btn.dataset.wbFocusState === String(focusOn)) return;
+      syncFocusBtn(btn);
+    }
+  };
+  ensureFocusBtn();
 
   // 放到最前：视图自己的头部卡留在下面，切换条永远在窗口最上沿
   host.prepend(bar);
@@ -153,9 +170,10 @@ export function mountViewSwitcherBar(
   if (options.resilient) {
     const observer = new MutationObserver(() => {
       if (!host.contains(bar)) host.prepend(bar);
-      else if (focusOn) applyFocus(true);
+      ensureFocusBtn();
+      if (focusOn) applyFocus(true);
     });
-    observer.observe(host, { childList: true });
+    observer.observe(host, { childList: true, subtree: true });
     const target = view as unknown as { onClose?: (...args: unknown[]) => unknown };
     const originalClose = target.onClose;
     target.onClose = async function patchedClose(this: unknown, ...args: unknown[]) {
