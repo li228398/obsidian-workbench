@@ -1336,3 +1336,14 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 	.hb-memory-eco-container .hb-memory-eco-item { min-width: 0; }
 	.hb-memory-eco-container { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ═══ 记忆生态 · 每日上限轻量预设（2026-12-23 豆包工作）═══ */
+.hb-daily-limit-title { display: inline-flex; align-items: center; gap: 6px; }
+.hb-daily-preset-row { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.hb-daily-preset-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--wb-c-line); border-radius: 10px; background: transparent; color: var(--text-normal); font-size: 13px; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.hb-daily-preset-btn:hover { border-color: var(--wb-c-accent, var(--interactive-accent)); color: var(--wb-c-accent, var(--interactive-accent)); }
+.hb-daily-preset-btn.is-on { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 12%, transparent); border-color: var(--wb-c-accent, var(--interactive-accent)); color: var(--wb-c-accent, var(--interactive-accent)); }
+.hb-daily-preset-hint { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+@media (max-width: 640px) {
+  .hb-daily-preset-btn { min-height: 36px; }
+}

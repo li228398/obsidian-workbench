@@ -38,12 +38,28 @@ export const DailyLimitPanel: React.FC<DailyLimitPanelProps> = ({
   return (
     <div className="hb-daily-limit-panel">
       <div className="hb-daily-limit-header">
-        <span>⚙️ 每日上限</span>
-        <button className="hb-memory-modal-close-btn" onClick={onClose} style={{ color: 'var(--text-muted)' }}><UiIcon emoji="✕" size={15} /></button>
+        <span className="hb-daily-limit-title"><UiIcon name="settings" size={15} /> 每日上限</span>
+        <button className="hb-memory-modal-close-btn" onClick={onClose} aria-label="关闭每日上限"><UiIcon name="x" size={15} /></button>
       </div>
 
       <div className="hb-daily-limit-usage">
         今日已用 · 新卡 {counts.newCount} / 复习 {counts.reviewCount}
+      </div>
+
+      {/* 一键轻量：今日只复习 5 张（复习上限与批量抽量同步收紧，不改新卡上限） */}
+      <div className="hb-daily-preset-row">
+        <button
+          type="button"
+          className={`hb-daily-preset-btn${reviewVal === 5 && batchVal === 5 ? ' is-on' : ''}`}
+          aria-pressed={reviewVal === 5 && batchVal === 5}
+          onClick={() => {
+            setReviewVal(5); setBatchVal(5)
+            onReviewChange(5); onBatchChange(5)
+          }}
+        >
+          <UiIcon name="zap" size={14} /> 今日只复习 5 张
+        </button>
+        <span className="hb-daily-preset-hint">逾期卡片仍始终复习</span>
       </div>
 
       <div className="hb-daily-limit-section">
@@ -61,7 +77,7 @@ export const DailyLimitPanel: React.FC<DailyLimitPanelProps> = ({
         <div className="hb-daily-limit-label">每日复习上限</div>
         <div className="hb-daily-limit-slider">
           <input
-            type="range" min={0} max={300} step={10} value={reviewVal}
+            type="range" min={0} max={300} step={1} value={reviewVal}
             onChange={e => { const v = Number(e.target.value); setReviewVal(v); onReviewChange(v) }}
           />
           <span className="hb-daily-limit-value">{reviewVal === 0 ? '不限' : `${reviewVal} 张`}</span>
