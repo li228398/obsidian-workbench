@@ -77,6 +77,8 @@ export class UnderlineView extends ItemView {
 	private ulFileSort: "marks" | "chars" = "marks";
 	/** 文件列表扫描的中断标志（切换模式 / 关闭视图时置位）。 */
 	private ulScanAbort = false;
+	/** 文件列表会话缓存：库未变化时切回复用上次扫描结果，避免每次重扫全库。 */
+	private ulFileCache: { sig: string; hits: Array<{ file: TFile; u: number; s: number; chars: number }> } | null = null;
 
 	// —— 批量选择（2026-11-01 用户：「支持批量复选框删除划线或复制」）——
 	/**
@@ -291,6 +293,7 @@ export class UnderlineView extends ItemView {
 		stop.disabled = true;
 		rescan.addEventListener("click", () => {
 			this.ulScanAbort = true;
+			this.ulFileCache = null;
 			this.render();
 		});
 		stop.addEventListener("click", () => {
@@ -299,40 +302,61 @@ export class UnderlineView extends ItemView {
 
 		const files = this.app.vault.getMarkdownFiles();
 		const hits: { file: TFile; u: number; s: number; chars: number }[] = [];
-		this.ulScanAbort = false;
-		stop.disabled = false;
-		const CONC = 8;
-		for (let i = 0; i < files.length; i += CONC) {
-			if (this.ulScanAbort || this.listMode !== "files") return;
-			const slice = files.slice(i, i + CONC);
-			const contents = await Promise.all(
-				slice.map((f) => this.app.vault.cachedRead(f).catch(() => null)),
-			);
-			for (let j = 0; j < slice.length; j++) {
-				const c = contents[j];
-				if (c == null) continue;
-				const all = extractMarkup(c);
-				const u = all.filter((it) => it.kind === "u");
-				const s = all.filter((it) => it.kind === "strike");
-				if (u.length || s.length) {
-					hits.push({
-						file: slice[j],
-						u: u.length,
-						s: s.length,
-						chars: u.reduce((n, it) => n + underlineCharCount(it.text), 0),
-					});
-				}
+		// 会话缓存：库未变化（篇数 + mtime 总和一致）且没点「重新扫描」→ 直接复用，秒开
+		const sig = `${files.length}|${files.reduce((a, f) => a + f.stat.mtime, 0)}`;
+		let fromCache = false;
+		if (this.ulFileCache && this.ulFileCache.sig === sig) {
+			fromCache = true;
+			hits.push(...this.ulFileCache.hits);
+			this.ulScanAbort = false;
+			holder.empty();
+			holder.appendChild(bar);
+			status.setText(`全库 ${files.length} 篇，其中 ${hits.length} 篇有标记（库没变，用上次扫描结果）`);
+			if (!hits.length) {
+				holder.appendChild(
+					buildEmptyState({ icon: "underline", text: "全库没有发现带划线 / 删除线的文档。" }),
+				);
+				return;
 			}
-			status.setText(`扫描中… ${Math.min(i + CONC, files.length)}/${files.length}（已命中 ${hits.length} 篇）`);
-			await new Promise((r) => window.setTimeout(r, 0));
+		} else {
+			this.ulScanAbort = false;
+			stop.disabled = false;
+			const CONC = 8;
+			for (let i = 0; i < files.length; i += CONC) {
+				if (this.ulScanAbort || this.listMode !== "files") return;
+				const slice = files.slice(i, i + CONC);
+				const contents = await Promise.all(
+					slice.map((f) => this.app.vault.cachedRead(f).catch(() => null)),
+				);
+				for (let j = 0; j < slice.length; j++) {
+					const c = contents[j];
+					if (c == null) continue;
+					const all = extractMarkup(c);
+					const u = all.filter((it) => it.kind === "u");
+					const s = all.filter((it) => it.kind === "strike");
+					if (u.length || s.length) {
+						hits.push({
+							file: slice[j],
+							u: u.length,
+							s: s.length,
+							chars: u.reduce((n, it) => n + underlineCharCount(it.text), 0),
+						});
+					}
+				}
+				status.setText(`扫描中… ${Math.min(i + CONC, files.length)}/${files.length}（已命中 ${hits.length} 篇）`);
+				await new Promise((r) => window.setTimeout(r, 0));
+			}
+			stop.disabled = true;
+			if (this.ulScanAbort || this.listMode !== "files") return;
+			this.ulFileCache = { sig, hits: hits.map((h) => ({ ...h })) };
 		}
-		stop.disabled = true;
-		if (this.ulScanAbort || this.listMode !== "files") return;
 
 		holder.empty();
 		holder.appendChild(bar);
 		status.setText(
-			hits.length ? `全库 ${files.length} 篇，其中 ${hits.length} 篇有标记` : "全库没有发现带标记的文档",
+			hits.length
+				? `全库 ${files.length} 篇，其中 ${hits.length} 篇有标记${fromCache ? "（库没变，用上次扫描结果）" : ""}`
+				: "全库没有发现带标记的文档",
 		);
 		if (!hits.length) {
 			holder.appendChild(
