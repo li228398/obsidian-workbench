@@ -168,6 +168,8 @@ export class HomeView extends ItemView {
 		this.renderHero(root);
 		this.renderHubBand(root); // 三模块中枢带：01 仓库 / 02 花园 / 03 大纲，真实状态与主数
 		this.renderLaunchBar(root, files); // 快搜条：hero 与网格之间的全宽启动条
+		// 2026-12-23：整理进度改由全宽卡片承载，五段构成条形图不再挤在右侧窄列里。
+		this.renderCuration(root);
 		const grid = root.createDiv({ cls: "vc-home-grid" });
 		const main = grid.createDiv({ cls: "vc-home-col vc-home-col-main" });
 		const side = grid.createDiv({ cls: "vc-home-col vc-home-col-side" });
@@ -183,7 +185,6 @@ export class HomeView extends ItemView {
 		this.renderWeek(main);
 
 		this.renderPulse(side, files);
-		this.renderCuration(side);
 		this.renderRecent(side, files);
 		this.renderEntries(side);
 	}

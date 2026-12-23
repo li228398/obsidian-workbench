@@ -257,10 +257,11 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-health-center .hb-resident-card .hb-rococo-row-icon svg { display: block; }
 .hb-health-center .hb-rococo-row-icon { display: inline-flex; align-items: center; justify-content: center; }
 
-/* 社区卡：去掉灰底，回到暖纸；左条保留社区语义色（已收进秋系） */
-.hb-health-center .hb-community-card.hb-rococo-tint {background: color-mix(in srgb, var(--hb-apricot-soft, var(--hb-apricot-soft)) 16%, var(--p02-background-primary)) !important;
-	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--p02-background-modifier-border)) !important;
-	box-shadow: 0 3px 12px rgba(140, 79, 40, .06);
+/* 2026-12-23：社区卡与待助居民卡统一回同一种卡片表面，只保留左侧语义色条与轻描边，减少杂色。 */
+.hb-health-center .hb-community-card.hb-rococo-tint {
+	background: var(--p02-background-primary) !important;
+	border-color: var(--p02-background-modifier-border) !important;
+	box-shadow: 0 2px 8px rgba(140, 79, 40, .05);
 }
 .hb-health-center .hb-community-card .hb-rococo-mini-badge {
 	display: inline-flex;
@@ -272,11 +273,11 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-health-center .hb-rococo-section-title .ico svg { display: block; }
 .hb-health-center .hb-rococo-section-title .ico { display: inline-flex; align-items: center; justify-content: center; }
 
-/* 待助居民卡：去掉灰底，回到暖纸；左条仍表示“需要搭把手” */
+/* 待助居民卡：统一卡片表面，靠左侧语义条与状态徽标表达“需要搭把手”。 */
 .hb-health-center .hb-resident-card.is-distressed {
-	background: var(--hb-distressed-bg, #FBF4EA) !important;
+	background: var(--p02-background-primary) !important;
 	background-image: none;
-	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--p02-background-modifier-border));
+	border-color: var(--p02-background-modifier-border);
 }
 
 
