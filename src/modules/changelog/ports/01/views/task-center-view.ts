@@ -881,6 +881,36 @@ export class TaskCenterView extends ItemView {
 		// 统计胶囊既显示数字、**也是快捷筛选**（用户 2026-10-05）。它必须渲染在"无结果早退"**之前**：
 		// 否则筛出 0 条时胶囊一起消失，用户再没法点一次取消筛选 —— 只能去清空筛选框，像卡死了。
 		const stats = contentEl.createDiv({ cls: "vc-task-stats" });
+		// 完成率环（点睛）：已完成 / (已完成 + 未完成)，纯 SVG 圆环，一眼看整体推进度。
+		const doneCount = doneAllRaw.length;
+		const denom = doneCount + total;
+		if (denom > 0) {
+			const rate = Math.round((doneCount / denom) * 100);
+			const ringWrap = stats.createDiv({ cls: "vc-task-ring" });
+			ringWrap.title = `完成率 ${rate}%（已完成 ${doneCount} / 共 ${denom}）`;
+			const NS = "http://www.w3.org/2000/svg";
+			const svg = document.createElementNS(NS, "svg");
+			svg.setAttribute("viewBox", "0 0 36 36");
+			svg.setAttribute("class", "vc-task-ring-svg");
+			svg.setAttribute("aria-hidden", "true");
+			const bg = document.createElementNS(NS, "circle");
+			bg.setAttribute("cx", "18"); bg.setAttribute("cy", "18"); bg.setAttribute("r", "15");
+			bg.setAttribute("class", "vc-task-ring-bg");
+			const fg = document.createElementNS(NS, "circle");
+			fg.setAttribute("cx", "18"); fg.setAttribute("cy", "18"); fg.setAttribute("r", "15");
+			fg.setAttribute("class", "vc-task-ring-fg");
+			fg.setAttribute("transform", "rotate(-90 18 18)");
+			const C = 2 * Math.PI * 15;
+			fg.setAttribute("stroke-dasharray", `${Math.max(0, Math.round((rate / 100) * C * 10) / 10)} ${C}`);
+			svg.appendChild(bg);
+			svg.appendChild(fg);
+			ringWrap.appendChild(svg);
+			const val = ringWrap.createSpan({ cls: "vc-task-ring-val", text: `${rate}%` });
+			if (rate === 100) val.addClass("is-full");
+			ringWrap.createSpan({ cls: "vc-task-ring-label", text: "完成率" });
+			ringWrap.setAttribute("role", "img");
+			ringWrap.setAttribute("aria-label", `任务完成率 ${rate}%，已完成 ${doneCount} 条，未完成 ${total} 条`);
+		}
 		stats.createDiv({
 			cls: "vc-task-chip",
 			text: this.quickFilter === "done"

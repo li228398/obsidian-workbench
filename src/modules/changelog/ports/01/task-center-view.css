@@ -928,3 +928,26 @@
 @media (max-width: 640px) {
 	.vc-task-jump.vc-task-postpone { min-height: 36px; }
 }
+
+/* ═══ 任务中枢 · 完成率环（2026-12-23 豆包工作）═══ */
+.vc-task-ring {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 34px;
+	padding: 0 10px 0 4px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 999px;
+	background: var(--wb-c-paper);
+}
+.vc-task-ring-svg { width: 28px; height: 28px; flex: none; }
+.vc-task-ring-bg { fill: none; stroke: var(--wb-c-line); stroke-width: 3; }
+.vc-task-ring-fg { fill: none; stroke: var(--wb-c-accent, var(--interactive-accent)); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .3s ease; }
+.vc-task-ring-val { font-size: 12px; font-weight: 700; color: var(--text-normal); font-variant-numeric: tabular-nums; line-height: 1; }
+.vc-task-ring-val.is-full { color: color-mix(in srgb, var(--wb-c-success, #5f9270) 78%, var(--text-normal)); }
+.vc-task-ring-label { font-size: 11px; color: var(--text-muted); line-height: 1; }
+@media (max-width: 640px) {
+	.vc-task-ring { height: 36px; padding: 0 10px 0 4px; }
+	.vc-task-ring-label { display: none; }
+}
