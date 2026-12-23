@@ -145,7 +145,7 @@ background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper));
 border: 1px solid var(--p02-hb-paper-border, var(--p02-hb-color-border));
   border-radius: 8px;
   padding: var(--p02-hb-spacing-2xl) 36px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08), inset 0 1px 0 color-mix(in srgb, var(--wb-c-surface) 80%, transparent);
   animation: hb-slide-up 0.3s ease-out;
   position: relative;
 }
@@ -457,8 +457,8 @@ color: var(--hb-apricot-deep, var(--hb-apricot-deep));
 }
 
 /* 收件箱主按钮 / 当前主题药丸：主题紫换成 A 蜜橘 */
-.hb-inbox-btn--primary {background: var(--hb-apricot, var(--hb-apricot)); color: #fff; }
-.hb-inbox-themechip.is-current {background: var(--hb-apricot, var(--hb-apricot)); color: #fff; }
+.hb-inbox-btn--primary {background: var(--hb-apricot, var(--hb-apricot)); color: var(--text-on-accent); }
+.hb-inbox-themechip.is-current {background: var(--hb-apricot, var(--hb-apricot)); color: var(--text-on-accent); }
 /* 「稍后」药丸原为紫色，收进暖灰褐，不再和暖纸抢 */
 .hb-inbox-pill--skip { background: rgba(138, 122, 92, .16); color: #8a7a5c; }.hb-inbox-pill { display: inline-flex; align-items: center; gap: 3px; }
 .hb-inbox-pill svg { flex: none; }
