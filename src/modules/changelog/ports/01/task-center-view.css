@@ -916,3 +916,15 @@
 	.vc-task-check, .vc-task-filter { transition: none; }
 	.vc-task-check:hover, .vc-task-check:active { transform: none; }
 }
+/* ═══ 任务中枢 · 逾期顺延（2026-12-23 豆包工作）═══ */
+.vc-task-jump.vc-task-postpone {
+	color: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 78%, var(--text-normal));
+	border-color: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 42%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 9%, transparent);
+}
+.vc-task-jump.vc-task-postpone:hover {
+	background: color-mix(in srgb, var(--wb-c-warn, #b08a4a) 16%, transparent);
+}
+@media (max-width: 640px) {
+	.vc-task-jump.vc-task-postpone { min-height: 36px; }
+}

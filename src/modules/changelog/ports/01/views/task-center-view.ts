@@ -99,6 +99,11 @@ function todayKey(): string {
 	const d = new Date();
 	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
+function tomorrowKey(): string {
+	const d = new Date();
+	d.setDate(d.getDate() + 1);
+	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
 // ─────────────────────────── 日期分组（逐日） ───────────────────────────
 // 为什么按"日"分组而不是"桶"（逾期/今天/未来 7 天…）：用户 2026-10-05 拍板要「像 2026年10月5日 这种」，
 // 逐日能直接回答"这天有几件事要干"，而桶会把 10 月 9 日和 10 月 20 日混在"未来 7 天"里。
@@ -1249,6 +1254,16 @@ export class TaskCenterView extends ItemView {
 			}
 			if (it.file) {
 				const jump = acts.createEl("button", { cls: "vc-task-jump", text: "跳转" });
+				// 逾期一键顺延（P0 点睛）：只对行内带 📅 的逾期待办开放，直接改写到明天。
+				if (it.kind === "todo" && it.overdue && it.file && it.line !== undefined && it.raw !== undefined && /📅\s*\d{4}-\d{2}-\d{2}/.test(it.raw)) {
+					const later = acts.createEl("button", { cls: "vc-task-jump vc-task-postpone", text: "顺延" });
+					later.title = `把到期日顺延到明天（${tomorrowKey()}）`;
+					later.setAttribute("aria-label", `顺延到明天：${it.title}`);
+					later.addEventListener("click", (e) => {
+						e.stopPropagation();
+						void this.postponeTodo(it);
+					});
+				}
 				jump.title = `在笔记里打开这一行：${it.sub ?? it.title}`;
 				jump.setAttribute("aria-label", `跳转到笔记：${it.title}`);
 				jump.addEventListener("click", (e) => {
@@ -1362,6 +1377,36 @@ export class TaskCenterView extends ItemView {
 		} catch (e) {
 			chk.checked = false; // 回滚勾选框，避免"看起来完成了其实没写进去"
 			new Notice(`勾选失败：${e instanceof Error ? e.message : String(e)}`);
+			return;
+		}
+		await this.reload();
+	}
+
+	/** 逾期一键顺延：把该行 `📅 YYYY-MM-DD` 改写成明天（行已变化则放弃，不误改）。 */
+	private async postponeTodo(it: TaskItem): Promise<void> {
+		if (!it.file || it.line === undefined || it.raw === undefined) return;
+		const nextDate = tomorrowKey();
+		const line = it.line;
+		const raw = it.raw;
+		if (!/📅\s*\d{4}-\d{2}-\d{2}/.test(raw)) return;
+		let wrote = false;
+		try {
+			await withFileWriteLock(it.file.path, () =>
+				this.app.vault.process(it.file!, (data) => {
+					wrote = false;
+					const lines = data.split("\n");
+					if (lines[line] !== raw) return data;
+					const next = raw.replace(/📅\s*\d{4}-\d{2}-\d{2}/, `📅 ${nextDate}`);
+					if (next === raw) return data;
+					lines[line] = next;
+					wrote = true;
+					return lines.join("\n");
+				})
+			);
+			if (!wrote) throw new Error("待办行已变化，请刷新后重试");
+			new Notice(`已顺延到 ${nextDate}`);
+		} catch (e) {
+			new Notice(`顺延失败：${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
 		await this.reload();
