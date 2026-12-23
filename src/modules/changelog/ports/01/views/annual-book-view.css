@@ -1,0 +1,266 @@
+/* 年度之书（workbench-changelog-annual-book）· P0 三合一亮点视图 · 豆包工作 2026-12-23 */
+.vc-ab-root {
+	--vc-ab-accent: var(--wb-c-accent, var(--interactive-accent));
+	--vc-ab-fire: #c2703d;
+	--vc-ab-water: #5b83a6;
+	--vc-ab-leaf: #5f9270;
+	--vc-ab-gold: #b08a4a;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 16px 18px 24px;
+	overflow-y: auto;
+	color: var(--text-normal);
+	background: var(--wb-c-paper);
+}
+
+/* 封皮 */
+.vc-ab-hero {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 14px;
+	background:
+		radial-gradient(120% 160% at 0% -20%, color-mix(in srgb, var(--vc-ab-gold) 16%, transparent), transparent 65%),
+		var(--wb-c-paper);
+}
+.vc-ab-hero-badge {
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	border: 1px solid color-mix(in srgb, var(--vc-ab-gold) 45%, var(--wb-c-line));
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vc-ab-gold) 12%, transparent);
+	color: color-mix(in srgb, var(--vc-ab-gold) 80%, var(--text-normal));
+}
+.vc-ab-hero-badge svg { width: 22px; height: 22px; }
+.vc-ab-hero-main { min-width: 0; }
+.vc-ab-hero-title {
+	font-family: var(--wb-f-serif, Georgia, serif);
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: .04em;
+}
+.vc-ab-hero-sub { margin-top: 3px; font-size: 12px; line-height: 1.55; color: var(--text-muted); }
+.vc-ab-hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.vc-ab-season-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 9px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+.vc-ab-season-chip[data-season="spring"] { color: var(--vc-ab-leaf); border-color: color-mix(in srgb, var(--vc-ab-leaf) 45%, var(--wb-c-line)); background: color-mix(in srgb, var(--vc-ab-leaf) 9%, transparent); }
+.vc-ab-season-chip[data-season="summer"] { color: var(--vc-ab-fire); border-color: color-mix(in srgb, var(--vc-ab-fire) 45%, var(--wb-c-line)); background: color-mix(in srgb, var(--vc-ab-fire) 9%, transparent); }
+.vc-ab-season-chip[data-season="autumn"] { color: var(--vc-ab-gold); border-color: color-mix(in srgb, var(--vc-ab-gold) 50%, var(--wb-c-line)); background: color-mix(in srgb, var(--vc-ab-gold) 10%, transparent); }
+.vc-ab-season-chip[data-season="winter"] { color: var(--vc-ab-water); border-color: color-mix(in srgb, var(--vc-ab-water) 45%, var(--wb-c-line)); background: color-mix(in srgb, var(--vc-ab-water) 9%, transparent); }
+.vc-ab-ico { display: inline-flex; align-items: center; }
+.vc-ab-ico svg { width: 13px; height: 13px; }
+.vc-ab-year-nav { display: inline-flex; align-items: center; gap: 4px; }
+.vc-ab-year-btn {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.vc-ab-year-btn:hover:not(:disabled) { color: var(--text-normal); border-color: color-mix(in srgb, var(--vc-ab-accent) 40%, var(--wb-c-line)); }
+.vc-ab-year-btn:disabled { opacity: .35; cursor: default; }
+.vc-ab-year-btn svg { width: 15px; height: 15px; }
+.vc-ab-year { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; }
+.vc-ab-hero-foot { grid-column: 1 / -1; font-size: 11px; color: var(--text-faint); }
+
+/* 章节 */
+.vc-ab-chapters { display: flex; flex-direction: column; gap: 14px; }
+.vc-ab-section {
+	padding: 12px 14px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 14px;
+	background: var(--wb-c-surface, var(--wb-c-paper));
+}
+.vc-ab-sec-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.vc-ab-sec-title-wrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.vc-ab-sec-title {
+	font-family: var(--wb-f-serif, Georgia, serif);
+	font-size: 15px;
+	font-weight: 700;
+	letter-spacing: .03em;
+}
+.vc-ab-sec-title-wrap::before {
+	content: "";
+	align-self: center;
+	width: 3px;
+	height: 14px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vc-ab-accent) 78%, var(--vc-ab-gold));
+}
+.vc-ab-sec-sub { font-size: 11px; color: var(--text-muted); }
+.vc-ab-hint { margin-top: 8px; font-size: 11px; color: var(--text-faint); }
+.vc-ab-empty {
+	padding: 18px 12px;
+	border: 1px dashed var(--wb-c-line);
+	border-radius: 10px;
+	text-align: center;
+	font-size: 12px;
+	color: var(--text-muted);
+}
+
+/* 数据带 */
+.vc-ab-stats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+}
+.vc-ab-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 12px;
+	background: var(--wb-c-paper);
+}
+.vc-ab-stat-ico { color: color-mix(in srgb, var(--vc-ab-accent) 72%, var(--text-muted)); display: inline-flex; }
+.vc-ab-stat-ico svg { width: 15px; height: 15px; }
+.vc-ab-stat-val { font-size: 20px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vc-ab-stat-label { font-size: 11px; color: var(--text-muted); }
+
+/* 主题季 */
+.vc-ab-seasons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.vc-ab-season {
+	--vc-ab-season-c: var(--vc-ab-leaf);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 12px;
+	background: var(--wb-c-paper);
+}
+.vc-ab-season[data-season="spring"] { --vc-ab-season-c: var(--vc-ab-leaf); }
+.vc-ab-season[data-season="summer"] { --vc-ab-season-c: var(--vc-ab-fire); }
+.vc-ab-season[data-season="autumn"] { --vc-ab-season-c: var(--vc-ab-gold); }
+.vc-ab-season[data-season="winter"] { --vc-ab-season-c: var(--vc-ab-water); }
+.vc-ab-season.is-now {
+	border-color: color-mix(in srgb, var(--vc-ab-season-c) 50%, var(--wb-c-line));
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--vc-ab-season-c) 22%, transparent);
+}
+.vc-ab-season-top { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--vc-ab-season-c); }
+.vc-ab-season-name { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.vc-ab-season-month { margin-left: auto; font-size: 10px; color: var(--text-faint); white-space: nowrap; }
+.vc-ab-season-note { font-size: 11px; line-height: 1.55; color: var(--text-muted); min-height: 2.9em; }
+.vc-ab-season-bar { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--vc-ab-season-c) 12%, var(--wb-c-line)); overflow: hidden; }
+.vc-ab-season-fill { height: 100%; width: 0; border-radius: inherit; background: var(--vc-ab-season-c); transition: width .25s ease; }
+.vc-ab-season-fill[data-pct="10"] { width: 10%; }
+.vc-ab-season-fill[data-pct="20"] { width: 20%; }
+.vc-ab-season-fill[data-pct="30"] { width: 30%; }
+.vc-ab-season-fill[data-pct="40"] { width: 40%; }
+.vc-ab-season-fill[data-pct="50"] { width: 50%; }
+.vc-ab-season-fill[data-pct="60"] { width: 60%; }
+.vc-ab-season-fill[data-pct="70"] { width: 70%; }
+.vc-ab-season-fill[data-pct="80"] { width: 80%; }
+.vc-ab-season-fill[data-pct="90"] { width: 90%; }
+.vc-ab-season-fill[data-pct="100"] { width: 100%; }
+.vc-ab-season-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-ab-season-nowtag { padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; color: var(--vc-ab-season-c); background: color-mix(in srgb, var(--vc-ab-season-c) 12%, transparent); }
+
+/* 今年主册 */
+.vc-ab-list { display: flex; flex-direction: column; }
+.vc-ab-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-height: 40px;
+	padding: 7px 6px;
+	border: 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--wb-c-line) 55%, transparent);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-normal);
+	text-align: left;
+	cursor: pointer;
+}
+.vc-ab-row:last-child { border-bottom: 0; }
+.vc-ab-row:hover { background: color-mix(in srgb, var(--vc-ab-accent) 7%, transparent); }
+.vc-ab-row-no { flex: none; width: 22px; font-size: 11px; font-weight: 700; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.vc-ab-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vc-ab-row-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-ab-row-meta { font-size: 11px; color: var(--text-faint); }
+.vc-ab-row-arrow { flex: none; display: inline-flex; color: var(--text-faint); }
+.vc-ab-row-arrow svg { width: 14px; height: 14px; }
+
+/* 回声墙 */
+.vc-ab-echo-label { margin-bottom: 8px; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--vc-ab-water) 70%, var(--text-muted)); letter-spacing: .03em; }
+.vc-ab-echo-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vc-ab-echo-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+	padding: 12px 12px 11px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 12px;
+	background:
+		linear-gradient(160deg, color-mix(in srgb, var(--vc-ab-water) 7%, transparent), transparent 55%),
+		var(--wb-c-paper);
+	color: var(--text-normal);
+	text-align: left;
+	cursor: pointer;
+}
+.vc-ab-echo-card:hover { border-color: color-mix(in srgb, var(--vc-ab-water) 48%, var(--wb-c-line)); transform: translateY(-1px); }
+.vc-ab-echo-year {
+	align-self: flex-start;
+	padding: 1px 7px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: color-mix(in srgb, var(--vc-ab-water) 82%, var(--text-normal));
+	background: color-mix(in srgb, var(--vc-ab-water) 12%, transparent);
+}
+.vc-ab-echo-title {
+	font-family: var(--wb-f-serif, Georgia, serif);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.vc-ab-echo-body { font-size: 11px; line-height: 1.65; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* 移动端 */
+@media (max-width: 640px) {
+	.vc-ab-root { padding: 12px 12px 28px; gap: 12px; }
+	.vc-ab-hero { grid-template-columns: auto 1fr; padding: 12px; gap: 10px; }
+	.vc-ab-hero-title { font-size: 19px; }
+	.vc-ab-hero-right { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+	.vc-ab-year-btn { width: 36px; height: 36px; }
+	.vc-ab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.vc-ab-seasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.vc-ab-season-note { min-height: 0; }
+	.vc-ab-echo-wall { grid-template-columns: 1fr; }
+	.vc-ab-row { min-height: 44px; padding: 8px 4px; }
+	.vc-ab-row-title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}

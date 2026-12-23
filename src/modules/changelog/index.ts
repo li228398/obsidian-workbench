@@ -13,6 +13,7 @@ import { TaskCenterView } from "./ports/01/views/task-center-view.ts";
 import { ReadingCalendarView } from "./ports/01/views/reading-calendar-view.ts";
 import { ReadingProfileView } from "./ports/01/views/reading-profile-view.ts";
 import { HomeView } from "./ports/01/views/home/home-view.ts";
+import { AnnualBookView, ANNUAL_BOOK_VIEW_TYPE } from "./ports/01/views/annual-book-view.ts";
 import { BookshelfView } from "./ports/01/views/bookshelf-view.ts";
 import { TagTreeView } from "./ports/01/views/tag-tree-view.ts";
 import { PropertyTreeView } from "./ports/01/views/property-tree-view.ts";
@@ -702,6 +703,13 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         "vault-changelog-home",
         (leaf) => new HomeView(leaf as WorkspaceLeaf, host as never),
         "首页",
+      );
+
+      // P0 亮点 · 年度之书（三合一）：年度主册 + 主题季 + 回声墙。
+      ctx.views.register(
+        ANNUAL_BOOK_VIEW_TYPE,
+        (leaf) => new AnnualBookView(leaf as WorkspaceLeaf, host as never),
+        "年度之书",
       );
 
       // M3-7：书架（仓库书架）。01 里最大的一件（143.5KB / 闭包 48 文件）。

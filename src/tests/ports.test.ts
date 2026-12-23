@@ -79,6 +79,9 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
  * 约束：不许把旧设置系统拖回来（main / settings / settings-migrations），体积 ≤ 40KB。
  */
 const NEW_WRITTEN = new Set([
+		// 2026-12-23 豆包工作 · P0 亮点「年度之书」新视图（手写件，不源自 legacy 搬迁）
+		"01/views/annual-book-view.ts",
+		"01/views/annual-book-view.css",
   // 批量七项纯逻辑层：编号重排计划 / 双链加拆幂等 / 导出清单（可单测，零 Obsidian 依赖）
   "01/ui/batch-actions.ts",
   // 批量七项执行器层：vault IO（阅读状态/优先级/日期/双链/重排/归档/导出），破坏性操作走可撤销通道
