@@ -417,6 +417,7 @@ export class OutlineBoardView extends ItemView {
         // 顶部数据卡：数字独占一行、档位标签独立成一小枚角标，
         // 杜绝「★5–6 0」被扫成「6 0」那种误读（2026-11-11 用户反馈）。
         this.renderStatTiles(root, stats, structure);
+        this.renderStructureRisks(root, structure);
 
         // 批次14：5 个同款模块卡连续竖排时，人分不清哪张更重要（也看不出它们是同一份体检）。
         // 改成一张「体检单」：外层一层卡材质，内部模块只靠 1px 发丝分隔 —— 卡片只给异质条目。
@@ -505,6 +506,32 @@ export class OutlineBoardView extends ItemView {
                 input.focus();
                 input.setSelectionRange(input.value.length, input.value.length);
             }
+        }
+    }
+
+    /** 2026-12-23：结构风险概览条——把四类大纲结构问题拆开摆在顶部，别只给一个总数。 */
+    private renderStructureRisks(parent: HTMLElement, st: StructureStats): void {
+        const box = parent.createDiv({ cls: "hdd-board-risks" });
+        const head = box.createDiv({ cls: "hdd-board-risks-head" });
+        head.createSpan({ cls: "hdd-board-risks-title", text: "结构风险概览" });
+        head.createSpan({
+            cls: "hdd-board-risks-sub",
+            text: st.total > 0 ? `共 ${st.total} 处，建议到体检报告逐项处理` : "结构整洁，没有发现风险",
+        });
+        const row = box.createDiv({ cls: "hdd-board-risks-row" });
+        const items: Array<[string, number, string]> = [
+            ["层级跳级", st.levelSkip, "H2 直接跳到 H4 一类"],
+            ["紧邻空节", st.adjacentEmpty, "标题后紧接更深标题"],
+            ["同名子标题", st.duplicateSibling, "同一个父标题下重名"],
+            ["嵌套过深", st.tooDeep, "超过建议层级"],
+        ];
+        for (const [label, value, tip] of items) {
+            const it = row.createDiv({
+                cls: "hdd-board-risk" + (value > 0 ? " has-risk" : ""),
+                attr: { title: `${label}：${tip}` },
+            });
+            it.createDiv({ cls: "hdd-board-risk-val", text: String(value) });
+            it.createDiv({ cls: "hdd-board-risk-lbl", text: label });
         }
     }
 

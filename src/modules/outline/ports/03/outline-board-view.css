@@ -1555,6 +1555,40 @@ body.theme-dark .hdd-hc {
     background: linear-gradient(90deg, rgba(111, 168, 160, .1), rgba(107, 140, 168, .07) 60%, rgba(255, 255, 255, 0));
 }
 /* ---------- 大纲看板：头部 ---------- */
+/* 2026-12-23：结构风险概览条 */
+.hdd-board-risks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--p03-ds-hair-8);
+    padding: var(--p03-ds-sp-3) var(--p03-ds-sp-4);
+    border: 1px solid var(--p03-background-modifier-border);
+    border-radius: 10px;
+    background: var(--p03-background-secondary);
+}
+.hdd-board-risks-head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+.hdd-board-risks-title { font-weight: 600; font-size: var(--p03-ds-fs-small); }
+.hdd-board-risks-sub { font-size: var(--p03-ds-fs-meta); color: var(--p03-text-muted); }
+.hdd-board-risks-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--p03-ds-hair-8);
+}
+.hdd-board-risk {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--p03-background-primary);
+    border: 1px solid var(--p03-background-modifier-border);
+    min-width: 0;
+}
+.hdd-board-risk.has-risk { border-color: color-mix(in srgb, var(--p03-vc-amber, var(--interactive-accent)) 45%, transparent); }
+.hdd-board-risk-val { font-size: var(--p03-ds-fs-title, 18px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hdd-board-risk.has-risk .hdd-board-risk-val { color: var(--p03-vc-amber, var(--interactive-accent)); }
+.hdd-board-risk-lbl { font-size: var(--p03-ds-fs-meta); color: var(--p03-text-muted); margin-top: 2px; }
 .hdd-board {
     padding: 12px 14px 28px;
     display: flex;
