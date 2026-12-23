@@ -41,6 +41,7 @@ export class AnnualBookView extends ItemView {
 	private years: number[] = [];
 	private renderSeq = 0;
 	private monthFilter: number | null = null;
+	private tagFilter: string | null = null;
 	private query = "";
 	private echoOffset = 0;
 
@@ -91,6 +92,7 @@ export class AnnualBookView extends ItemView {
 		const nowSeason = seasonOfMonth(now.getMonth() + 1);
 
 		this.renderCover(root, inYear, nowSeason);
+		this.renderKeywords(root, inYear);
 		const chapters = root.createDiv({ cls: "vc-ab-chapters" });
 		this.renderStats(chapters, inYear);
 		this.renderMonthStrip(chapters, inYear, now);
@@ -102,6 +104,7 @@ export class AnnualBookView extends ItemView {
 	private setYear(next: number): void {
 		this.year = next;
 		this.monthFilter = null;
+		this.tagFilter = null;
 		this.query = "";
 		this.echoOffset = 0;
 		void this.render();
@@ -160,6 +163,52 @@ export class AnnualBookView extends ItemView {
 			this.open(pick);
 		});
 		hero.createDiv({ cls: "vc-ab-hero-foot", text: `编年依据：笔记当前修改时间 · 本年 ${inYear.length} 篇留痕` });
+	}
+
+	private fileTags(f: TFile): string[] {
+		const cache = this.app.metadataCache.getFileCache(f);
+		const out: string[] = [];
+		for (const t of cache?.tags ?? []) {
+			const name = t.tag.replace(/^#/, "").trim();
+			if (name) out.push(name);
+		}
+		const fm = cache?.frontmatter?.tags;
+		const fmList: unknown[] = Array.isArray(fm) ? fm : fm ? [fm] : [];
+		for (const t of fmList) {
+			if (typeof t === "string" && t.trim()) out.push(t.replace(/^#/, "").trim());
+		}
+		return [...new Set(out)];
+	}
+
+	/** 年度关键词：今年笔记里最常出现的标签，点一下筛主册。 */
+	private renderKeywords(parent: HTMLElement, inYear: TFile[]): void {
+		if (!inYear.length) return;
+		const counts = new Map<string, number>();
+		for (const f of inYear) {
+			for (const t of this.fileTags(f)) counts.set(t, (counts.get(t) ?? 0) + 1);
+		}
+		const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8);
+		if (!top.length) return;
+		const sec = parent.createDiv({ cls: "vc-ab-keywords" });
+		const head = sec.createDiv({ cls: "vc-ab-kw-head" });
+		const ico = head.createSpan({ cls: "vc-ab-ico" });
+		setIcon(ico, "hash");
+		head.createSpan({ cls: "vc-ab-kw-title", text: `${this.year} 年度关键词` });
+		const wrap = sec.createDiv({ cls: "vc-ab-kw-wrap" });
+		for (const [tag, n] of top) {
+			const active = this.tagFilter === tag;
+			const chip = wrap.createEl("button", {
+				cls: "vc-ab-kw-chip",
+				attr: { type: "button", "aria-pressed": active ? "true" : "false", title: `只看标签 #${tag} 的篇章` },
+			});
+			if (active) chip.addClass("is-active");
+			chip.createSpan({ cls: "vc-ab-kw-name", text: `#${tag}` });
+			chip.createSpan({ cls: "vc-ab-kw-count", text: String(n) });
+			chip.addEventListener("click", () => {
+				this.tagFilter = active ? null : tag;
+				void this.render();
+			});
+		}
 	}
 
 	private renderStats(parent: HTMLElement, inYear: TFile[]): void {
@@ -284,7 +333,7 @@ export class AnnualBookView extends ItemView {
 			const tools = head.createDiv({ cls: "vc-ab-sec-tools" });
 			const search = tools.createEl("input", {
 				cls: "vc-ab-search",
-				attr: { type: "search", placeholder: "搜本年标题…", "aria-label": "搜索本年主册标题" },
+				attr: { type: "search", placeholder: "搜标题或标签…", "aria-label": "搜索本年主册标题或标签" },
 			});
 			search.value = this.query;
 			if (this.monthFilter != null) {
@@ -300,13 +349,30 @@ export class AnnualBookView extends ItemView {
 					void this.render();
 				});
 			}
+			if (this.tagFilter != null) {
+				const chip = tools.createEl("button", {
+					cls: "vc-ab-filter-chip vc-ab-tag-filter",
+					attr: { type: "button", title: "清除标签筛选" },
+				});
+				chip.createSpan({ text: `#${this.tagFilter}` });
+				const x = chip.createSpan({ cls: "vc-ab-ico" });
+				setIcon(x, "x");
+				chip.addEventListener("click", () => {
+					this.tagFilter = null;
+					void this.render();
+				});
+			}
 			const count = tools.createSpan({ cls: "vc-ab-result-count" });
 			const list = sec.createDiv({ cls: "vc-ab-list" });
 			const draw = (): void => {
 				const q = this.query.trim().toLowerCase();
 				let rows = inYear;
 				if (this.monthFilter != null) rows = rows.filter((f) => new Date(f.stat.mtime).getMonth() + 1 === this.monthFilter);
-				if (q) rows = rows.filter((f) => f.basename.toLowerCase().includes(q) || f.path.toLowerCase().includes(q));
+				if (this.tagFilter != null) rows = rows.filter((f) => this.fileTags(f).includes(this.tagFilter as string));
+				if (q) {
+					const qq = q.replace(/^#/, "");
+					rows = rows.filter((f) => f.basename.toLowerCase().includes(q) || f.path.toLowerCase().includes(q) || this.fileTags(f).some((t) => t.toLowerCase().includes(qq)));
+				}
 				rows = [...rows].sort((a, b) => (b.stat.mtime - a.stat.mtime) || (b.stat.size - a.stat.size));
 				count.setText(`${rows.length} 篇`);
 				list.empty();

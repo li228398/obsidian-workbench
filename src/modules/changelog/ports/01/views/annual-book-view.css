@@ -397,3 +397,20 @@
 	.vc-ab-season-rep { margin-top: 2px; white-space: normal; }
 	.vc-ab-echo-label { margin-bottom: 6px; }
 }
+
+/* ═══ 年度之书 · 年度关键词（2026-12-23 豆包工作）═══ */
+.vc-ab-keywords { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border: 1px solid var(--wb-c-line); border-radius: 12px; background: var(--wb-c-paper); }
+.vc-ab-kw-head { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; }
+.vc-ab-kw-head .vc-ab-ico { display: inline-flex; color: var(--wb-c-accent, var(--interactive-accent)); }
+.vc-ab-kw-title { font-weight: 600; letter-spacing: .02em; }
+.vc-ab-kw-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.vc-ab-kw-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--wb-c-line); border-radius: 999px; background: transparent; color: var(--text-normal); cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.vc-ab-kw-chip:hover { border-color: var(--wb-c-accent, var(--interactive-accent)); color: var(--wb-c-accent, var(--interactive-accent)); }
+.vc-ab-kw-chip.is-active { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 12%, transparent); border-color: var(--wb-c-accent, var(--interactive-accent)); color: var(--wb-c-accent, var(--interactive-accent)); }
+.vc-ab-kw-name { font-size: 13px; line-height: 1.2; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-ab-kw-count { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vc-ab-kw-chip.is-active .vc-ab-kw-count { color: inherit; opacity: .8; }
+@media (max-width: 640px) {
+	.vc-ab-keywords { padding: 10px 12px; }
+	.vc-ab-kw-chip { min-height: 36px; padding: 6px 12px; }
+}
