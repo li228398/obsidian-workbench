@@ -187,13 +187,14 @@
 .vc-hub-blockers-v { margin-left: auto; font-weight: 600; color: var(--text-error); font-variant-numeric: tabular-nums; }
 .vc-hub-actions { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
 .vc-hub-actions-label { font-size: var(--p01-vc-fs-xs); font-weight: 600; color: var(--text-normal); }
-.vc-hub-action-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-4); }
+.vc-hub-action-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); }
+/* 2026-12-23：窄容器下标题与动作按钮不再互相挤压，文本保底 160px，按钮折到下一行右对齐。 */
 .vc-hub-action-row {
-  display: flex; align-items: center; gap: var(--p01-vc-space-6);
-  padding: var(--p01-vc-space-6) var(--p01-vc-space-8); border-radius: var(--p01-vc-radius-md);
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--p01-vc-space-6) var(--p01-vc-space-8);
+  padding: var(--p01-vc-space-8) var(--p01-vc-space-10); border-radius: var(--p01-vc-radius-md);
   background: var(--wb-c-paper); border: 1px solid var(--wb-c-line);
 }
-.vc-hub-action-text { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); min-width: 0; flex: 1 1 auto; }
+.vc-hub-action-text { display: flex; flex-direction: column; gap: var(--p01-vc-space-2); min-width: 0; flex: 1 1 160px; }
 .vc-hub-action-title { font-size: var(--p01-vc-fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-hub-action-detail { font-size: var(--p01-vc-fs-2xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-hub-action-go,
