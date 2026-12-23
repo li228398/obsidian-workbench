@@ -1586,6 +1586,8 @@ body.theme-dark .hdd-hc {
     min-width: 0;
 }
 .hdd-board-risk.has-risk { border-color: color-mix(in srgb, var(--p03-vc-amber, var(--interactive-accent)) 45%, transparent); }
+.hdd-board-risk.is-link { cursor: pointer; transition: background 120ms ease, border-color 120ms ease; }
+.hdd-board-risk.is-link:hover { background: var(--p03-background-modifier-hover); }
 .hdd-board-risk-val { font-size: var(--p03-ds-fs-title, 18px); font-weight: 600; font-variant-numeric: tabular-nums; }
 .hdd-board-risk.has-risk .hdd-board-risk-val { color: var(--p03-vc-amber, var(--interactive-accent)); }
 .hdd-board-risk-lbl { font-size: var(--p03-ds-fs-meta); color: var(--p03-text-muted); margin-top: 2px; }

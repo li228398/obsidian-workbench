@@ -561,10 +561,18 @@ export class OutlineBoardView extends ItemView {
         for (const [label, value, tip] of items) {
             const it = row.createDiv({
                 cls: "hdd-board-risk" + (value > 0 ? " has-risk" : ""),
-                attr: { title: `${label}：${tip}` },
+                attr: {
+                    title: `${label}：${tip}${value > 0 ? "；点一下去体检中心处理" : ""}`,
+                    role: value > 0 ? "button" : undefined,
+                    tabindex: value > 0 ? "0" : undefined,
+                } as any,
             });
             it.createDiv({ cls: "hdd-board-risk-val", text: String(value) });
             it.createDiv({ cls: "hdd-board-risk-lbl", text: label });
+            if (value > 0) {
+                it.addClass("is-link");
+                it.addEventListener("click", () => void this.plugin?.activateViewByType?.(HEALTH_CENTER_VIEW_TYPE));
+            }
         }
     }
 
