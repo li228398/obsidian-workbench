@@ -1305,20 +1305,17 @@ body {
 }
 /* ===== 变动日历视图 · 美化打磨（2026-10-03，纯 CSS、主题跟随；不动连续细线网格本体） ===== */
 
-/* 1) 「今天」更醒目：右上角「今」徽标（::after 不受 TS 内联覆盖）+ 更亮琥珀描边，保留热力底色 */
+/* 2026-12-23：「今」文字徽标在窄格里会压到日期/热力数字，改为右上角小圆点 + 琥珀描边表达今天。 */
 .vc-cal-cell.is-today { border-color: var(--p01-vc-amber); }
 .vc-cal-cell.is-today::after {
-	content: "今";
+	content: "";
 	position: absolute;
-	top: 3px;
+	top: 4px;
 	right: 4px;
-	font-size: var(--p01-vc-fs-2xs);
-	line-height: 1;
-	font-weight: 700;
-	color: var(--p01-vc-amber);
-	background: color-mix(in srgb, var(--p01-vc-amber) 16%, var(--wb-c-paper));
-	border-radius: var(--p01-vc-radius-xs);
-	padding: 1px 4px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--p01-vc-amber);
 	pointer-events: none;
 }
 /* 2) 悬停更顺滑：整格 hover handler 由 TS 内联接管 background/box-shadow（!important），
