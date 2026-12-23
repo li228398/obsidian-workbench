@@ -344,7 +344,12 @@ export class OutlineBoardView extends ItemView {
         }
 
         if (stats.total === 0) {
-            emptyState(root, { layout: "inline", title: "当前等级筛选下没有大纲。试试勾选 H4+ 或放宽等级。" });
+            emptyState(root, {
+                icon: "layout-dashboard",
+                title: "当前等级筛选下没有大纲",
+                desc: "当前勾选的标题等级里没有内容，放宽等级或回到默认 H1–H3。",
+                action: { label: "重置等级", onClick: () => { this.levels = new Set([1, 2, 3]); this.render(); } },
+            });
             return;
         }
 
