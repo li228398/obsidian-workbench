@@ -125,6 +125,9 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   // 默认折叠成一颗按钮，点开才展开（桌面端默认展开，行为不变）。
   const [topToolsOpen, setTopToolsOpen] = useState(!isMobile)
   const [showDetail, setShowDetail] = useState(false)
+  // 最短路径（P0 点睛）：选一颗目标恒星，经跃迁点算出与当前节点的最短连线。
+  const [pathTarget, setPathTarget] = useState('')
+  const [pathIds, setPathIds] = useState<string[] | null>(null)
   const [ctxMenu, setCtxMenu] = useState<{ node: StarNode; x: number; y: number } | null>(null)
   // 控制面板分页：导航 / 调参 / 图例。旧版把十余个滑杆与十几行说明一次性铺满左栏，
   // 既像设置页又压住星图；分页后首屏只留「去哪看」，调参与读图规则按需展开。
@@ -1098,6 +1101,33 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     }
   }
   // 聚焦某个节点（搜索结果 / 点击跃迁点）：跳到该节点并把它移到视口中心
+  const findShortestPath = (fromId: string, toId: string): string[] => {
+    if (fromId === toId) return [fromId]
+    const adj = new Map<string, string[]>()
+    for (const e of graph.edges) {
+      if (!adj.has(e.source)) adj.set(e.source, [])
+      if (!adj.has(e.target)) adj.set(e.target, [])
+      adj.get(e.source)!.push(e.target)
+      adj.get(e.target)!.push(e.source)
+    }
+    const prev = new Map<string, string | null>([[fromId, null]])
+    const queue: string[] = [fromId]
+    while (queue.length) {
+      const cur = queue.shift()!
+      if (cur === toId) break
+      for (const nb of adj.get(cur) || []) {
+        if (prev.has(nb)) continue
+        prev.set(nb, cur)
+        queue.push(nb)
+      }
+    }
+    if (!prev.has(toId)) return []
+    const out: string[] = []
+    let p: string | null = toId
+    while (p) { out.push(p); p = prev.get(p) ?? null }
+    return out.reverse()
+  }
+
   const focusNode = (nodeId: string) => {
     setSelected(nodeId)
     setThemeFocus(null)
@@ -2116,6 +2146,54 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
               </span>
             </div>
             <div className="hb-starmap-side-list">
+              {relatedData.kind === 'block' && (
+                <div className="hb-starmap-side-group hb-starmap-path">
+                  <div className="hb-starmap-side-group-title">最短路径 · 经跃迁点去另一颗恒星</div>
+                  <div className="hb-starmap-path-row">
+                    <select
+                      className="hb-starmap-path-select"
+                      value={pathTarget}
+                      onChange={(e) => { setPathTarget(e.target.value); setPathIds(null) }}
+                      aria-label="选择路径目的地"
+                    >
+                      <option value="">选一颗目标恒星…</option>
+                      {graph.nodes
+                        .filter((n) => n.kind === 'block' && n.id !== relatedData.node.id)
+                        .slice(0, 300)
+                        .map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
+                    </select>
+                    <button
+                      className="hb-starmap-path-btn"
+                      type="button"
+                      disabled={!pathTarget}
+                      onClick={() => setPathIds(findShortestPath(relatedData.node.id, pathTarget))}
+                    >寻路</button>
+                  </div>
+                  {pathIds && pathIds.length > 0 && (
+                    <div className="hb-starmap-path-list">
+                      <span className="hb-starmap-path-meta">共经过 {pathIds.length} 站（{pathIds.filter((id) => id.startsWith('TAG:')).length} 个跃迁点）</span>
+                      {pathIds.map((id, i) => {
+                        const n = graph.nodes.find((x) => x.id === id)
+                        const label = n?.label || id.replace(/^TAG:/, '')
+                        return (
+                          <React.Fragment key={id + i}>
+                            {i > 0 && <span className="hb-starmap-path-arrow">→</span>}
+                            <button
+                              type="button"
+                              className={'hb-starmap-path-node' + (n?.kind === 'tag' ? ' is-tag' : '')}
+                              onClick={() => focusNode(id)}
+                              title={n?.kind === 'tag' ? '跃迁点（标签）' : '恒星（高亮块）'}
+                            >{label}</button>
+                          </React.Fragment>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {pathIds && pathIds.length === 0 && (
+                    <div className="hb-starmap-side-empty">这两颗星尚未连通（当前筛选的标签没有把它们接起来）。</div>
+                  )}
+                </div>
+              )}
               {relatedData.kind === 'block' && relatedData.connectedTags && relatedData.connectedTags.length > 0 && (
                 <div className="hb-starmap-side-group">
                   <div className="hb-starmap-side-group-title">该恒星的跃迁点（虫洞）</div>

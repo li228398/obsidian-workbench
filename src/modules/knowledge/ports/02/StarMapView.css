@@ -1236,3 +1236,40 @@ color: var(--p02-hb-color-honey-light);
   color: var(--wb-text-muted, var(--text-muted));
   font-size: var(--font-ui-smaller, 11px);
 }
+
+/* ═══ 星图 · 最短路径（2026-12-23 豆包工作 P0 点睛）═══ */
+.hb-starmap-path-row { display: flex; align-items: center; gap: 6px; }
+.hb-starmap-path-select {
+	flex: 1 1 auto; min-width: 0; height: 30px; padding: 2px 8px;
+	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	background: var(--wb-c-paper); color: var(--text-normal);
+	font-size: 12px; outline: none;
+}
+.hb-starmap-path-select:focus { border-color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 55%, var(--wb-c-line)); }
+.hb-starmap-path-btn {
+	flex: none; height: 30px; padding: 0 11px;
+	border: 1px solid color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 42%, var(--wb-c-line));
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 11%, transparent);
+	color: var(--text-normal); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.hb-starmap-path-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 18%, transparent); }
+.hb-starmap-path-btn:disabled { opacity: .4; cursor: default; }
+.hb-starmap-path-list { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.hb-starmap-path-meta { flex: 1 0 100%; font-size: 11px; color: var(--text-faint); margin-bottom: 2px; }
+.hb-starmap-path-node {
+	max-width: 140px; padding: 3px 8px;
+	border: 1px solid var(--wb-c-line); border-radius: 999px;
+	background: var(--wb-c-paper); color: var(--text-normal);
+	font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+.hb-starmap-path-node.is-tag {
+	border-color: color-mix(in srgb, #8b7fd6 50%, var(--wb-c-line));
+	background: color-mix(in srgb, #8b7fd6 10%, transparent);
+}
+.hb-starmap-path-node:hover { border-color: var(--wb-c-accent, var(--interactive-accent)); }
+.hb-starmap-path-arrow { font-size: 11px; color: var(--text-faint); }
+@media (max-width: 640px) {
+	.hb-starmap-path-select, .hb-starmap-path-btn { height: 36px; }
+	.hb-starmap-path-node { padding: 6px 10px; }
+}
