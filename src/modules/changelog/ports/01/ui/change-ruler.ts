@@ -13,7 +13,7 @@
 // 避免阻断移动端 @media 覆写）。
 
 import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
-import { App, MarkdownView, Modal, Platform, TFile, Notice } from "obsidian";
+import { App, MarkdownView, Modal, Platform, TFile, Notice, setIcon } from "obsidian";
 import type VaultChangelog from "../main";
 import { computeAddedRanges, type MarkRange } from "../core/change-marks";
 import {
@@ -525,7 +525,13 @@ export class RulerStrip {
 			b.setAttribute("tabindex", "0");
 			b.setAttribute("aria-label", dir === 1 ? "下一处改动" : "上一处改动");
 			b.setAttribute("title", dir === 1 ? "下一处改动（Alt+↓）" : "上一处改动（Alt+↑）");
-			b.setText(dir === 1 ? "↓" : "↑");
+			const bIco = document.createElement("span");
+			bIco.className = "vc-crnav-ico";
+			setIcon(bIco, dir === 1 ? "chevron-down" : "chevron-up");
+			const bLab = document.createElement("span");
+			bLab.className = "vc-crnav-label";
+			bLab.textContent = dir === 1 ? "下一处" : "上一处";
+			b.append(bIco, bLab);
 			const go = (ev: Event) => {
 				ev.preventDefault();
 				ev.stopPropagation();
@@ -550,9 +556,15 @@ export class RulerStrip {
 		this.navPeekEl.className = "vc-crnav-btn vc-crnav-peek";
 		this.navPeekEl.setAttribute("role", "button");
 		this.navPeekEl.setAttribute("tabindex", "0");
-		this.navPeekEl.setAttribute("aria-label", "查看变更内容");
-		this.navPeekEl.title = "查看这段改了什么（与稳定基线的改前 / 改后对比，只读，不依赖「点击变更行」开关）";
-		this.navPeekEl.setText("▤");
+		this.navPeekEl.setAttribute("aria-label", "对比这段改动");
+		this.navPeekEl.title = "对比这段改了什么（改前 / 改后，只读）";
+		const pIco = document.createElement("span");
+		pIco.className = "vc-crnav-ico";
+		setIcon(pIco, "git-compare");
+		const pLab = document.createElement("span");
+		pLab.className = "vc-crnav-label";
+		pLab.textContent = "对比";
+		this.navPeekEl.append(pIco, pLab);
 		const peekNav = (ev: Event): void => {
 			ev.preventDefault();
 			ev.stopPropagation();
@@ -575,7 +587,7 @@ export class RulerStrip {
 		this.navCloseEl.setAttribute("tabindex", "0");
 		this.navCloseEl.setAttribute("aria-label", "关闭本次变更导航浮条");
 		this.navCloseEl.title = "只关闭本次浮条，不改设置；切文件、重新算出改动或下次主动触发会再出现";
-		this.navCloseEl.setText("✕");
+		setIcon(this.navCloseEl, "x");
 		const closeNav = (ev: Event): void => {
 			ev.preventDefault();
 			ev.stopPropagation();
@@ -746,8 +758,8 @@ export class RulerStrip {
 		const sig = `${idx}/${total}/${seg ? `${seg.start}-${seg.end}-${seg.removed ?? 0}` : "-"}`;
 		if (sig !== this.navSig) {
 			this.navSig = sig;
-			this.navCountEl.setText(idx >= 0 ? `${idx + 1} / ${total}` : `— / ${total}`);
-			this.navWhereEl.setText(seg ? `第 ${seg.start}–${seg.end} 行` : "点 ↑ ↓ 跳到改动");
+			this.navCountEl.setText(idx >= 0 ? `第 ${idx + 1} / ${total} 处` : `— / ${total} 处`);
+			this.navWhereEl.setText(seg ? `第 ${seg.start}–${seg.end} 行` : "用「上一处 / 下一处」跳转");
 			const removed = seg?.removed ?? 0;
 			this.navDelEl.setText(removed > 0 ? `−${removed}` : "");
 			this.navDelEl.classList.toggle("is-empty", removed === 0);

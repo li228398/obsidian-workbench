@@ -276,3 +276,18 @@
 	.vc-completion-item { gap: 6px; padding: 6px; }
 	.vc-completion-badge { display: none; }
 }
+
+/* ═══ 变更总览条 · 文字化导航（2026-12-23 豆包工作）═══ */
+.vc-crnav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; border-radius: var(--vc-radius-pill); cursor: pointer; }
+.vc-crnav-ico { display: inline-flex; align-items: center; }
+.vc-crnav-ico svg { width: 14px; height: 14px; }
+.vc-crnav-label { font-size: 12px; line-height: 1; white-space: nowrap; }
+.vc-crnav-count { font-weight: 600; color: var(--text-normal); }
+.vc-crnav-peek { border: 1px solid var(--wb-c-line); }
+.vc-crnav-peek:hover { border-color: var(--interactive-accent); }
+.vc-crnav-close { padding: 4px 6px; }
+@media (max-width: 640px) {
+	.vc-crnav-label { display: none; }
+	.vc-crnav-peek .vc-crnav-label { display: inline; }
+	.vc-crnav-btn { padding: 5px 7px; }
+}

@@ -2450,3 +2450,15 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 	.vc-time-travel .vc-tt-list, .vc-time-travel .vc-tt-preview { max-height: 34vh; }
 	.vc-tt-step, .vc-tt-date { min-height: 38px; }
 }
+
+/* ═══ 时间旅行 · 指引/预览头/今天按钮（2026-12-23 豆包工作）═══ */
+.vc-time-travel .vc-tt-hint { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.vc-tt-today { flex: none; min-height: 34px; padding: 0 10px; font-size: 12px; }
+.vc-time-travel .vc-tt-preview-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--wb-c-line); }
+.vc-tt-preview-path { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-tt-preview-status { flex: none; padding: 1px 7px; border: 1px solid var(--wb-c-line); border-radius: 999px; font-size: 11px; color: var(--text-muted); }
+.vc-time-travel .vc-tt-row { cursor: pointer; }
+.vc-time-travel .vc-tt-row.selected { background: color-mix(in srgb, var(--interactive-accent) 12%, transparent); border-radius: 6px; }
+@media (max-width: 640px) {
+	.vc-tt-today { min-height: 38px; padding: 0 12px; }
+}

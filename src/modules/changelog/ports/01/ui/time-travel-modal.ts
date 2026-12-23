@@ -81,6 +81,17 @@ export class TimeTravelModal extends ModalShell {
 			dateInput.value = this.dateKey;
 			void this.load();
 		});
+		const today = head.createEl("button", { cls: "ds-btn vc-tool-btn vc-tt-today", attr: { type: "button", title: "回到今天", "aria-label": "回到今天" } });
+		today.textContent = "今天";
+		today.addEventListener("click", () => {
+			this.dateKey = dateToKey(new Date());
+			dateInput.value = this.dateKey;
+			void this.load();
+		});
+		contentEl.createDiv({
+			cls: "vc-tt-hint",
+			text: "选一个日期，左侧点文件看当天内容；可导出时间胶囊，或先预览影响再决定是否还原整库。",
+		});
 
 		const body = contentEl.createDiv({ cls: "vc-tt-body" });
 		this.listEl = body.createDiv({ cls: "vc-tt-list" });
@@ -179,7 +190,7 @@ export class TimeTravelModal extends ModalShell {
 		const rendering = Math.min(shown.length, LIST_LIMIT);
 		this.listEl.createDiv({
 			cls: "vc-tt-stat",
-			text: `该日存在 ${existed} 个文件 · 已删/未建 ${gone} 个 · 显示 ${rendering}/${shown.length}`,
+			text: `该日存在 ${existed} 个文件 · 当日不存在 ${gone} 个 · 显示 ${rendering}/${shown.length}`,
 		});
 
 		// 搜索框 + 状态筛选
@@ -311,6 +322,10 @@ export class TimeTravelModal extends ModalShell {
 			.forEach((el) => el.removeClass("selected"));
 		row.addClass("selected");
 		this.previewEl.empty();
+		const phead = this.previewEl.createDiv({ cls: "vc-tt-preview-head" });
+		phead.createSpan({ cls: "vc-tt-preview-path", text: s.path });
+		const statusText = ({ added: "新增", modified: "修改", deleted: "删除", renamed: "重命名" } as Record<string, string>)[s.status] ?? s.status;
+		phead.createSpan({ cls: "vc-tt-preview-status", text: statusText });
 		if (!s.existedAtDate) {
 			this.previewEl.createSpan({
 				text:
@@ -330,9 +345,10 @@ export class TimeTravelModal extends ModalShell {
 		}
 		try {
 			const content = await this.src.getFileContent(s.ref!, s.path);
+			const body = this.previewEl.createDiv({ cls: "vc-tt-preview-body" });
 			await MarkdownRenderer.renderMarkdown(
 				content,
-				this.previewEl,
+				body,
 				s.path,
 				this.renderComp,
 			);

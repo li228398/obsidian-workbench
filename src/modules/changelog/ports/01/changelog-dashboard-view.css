@@ -2521,3 +2521,40 @@
 .vc-dup-item { min-height: 44px; padding: var(--p01-vc-space-8) var(--p01-vc-space-10); }
 .vc-dup-item-head { min-height: 32px; }
 }
+
+/* ═══ 本地提醒卡 · 紧凑操作区，避免按钮过大/视觉失衡（2026-12-23 豆包工作）═══ */
+.vc-inbox .vc-inbox-item {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-areas: "ico mid" ". acts";
+	align-items: start;
+	row-gap: 8px;
+	min-height: 0;
+}
+.vc-inbox .vc-inbox-ico { grid-area: ico; }
+.vc-inbox .vc-inbox-mid { grid-area: mid; }
+.vc-inbox .vc-inbox-acts {
+	grid-area: acts;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	gap: 6px;
+}
+.vc-inbox .vc-inbox-act,
+.vc-inbox .vc-inbox-ignore {
+	min-height: 28px;
+	height: 28px;
+	padding: 0 10px;
+	font-size: 12px;
+	line-height: 1;
+	border-radius: 7px;
+}
+@media (max-width: 640px) {
+	.vc-inbox .vc-inbox-act,
+	.vc-inbox .vc-inbox-ignore {
+		min-height: 32px;
+		height: 32px;
+		padding: 0 12px;
+		font-size: 12px;
+	}
+}
