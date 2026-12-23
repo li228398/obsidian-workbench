@@ -607,3 +607,4 @@ test("字数口径手术件：mask 掉声明差异后与 legacy 逐字节一致"
     `WORDCOUNT_SURGERY 有 ${WORDCOUNT_SURGERY.size} 条，实际只查到 ${checked} 个文件`,
   );
 });
+

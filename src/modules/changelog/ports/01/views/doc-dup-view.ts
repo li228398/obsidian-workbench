@@ -718,45 +718,6 @@ export class DocDupView extends ItemView {
 			holder.appendChild(buildEmptyState({ icon: "layers", text: "全库没有发现「文档内部重复」的篇目。" }));
 			return;
 		}
-		// 治理台（点睛）：总量一屏看清 + 一键复制 Markdown 治理清单
-		const totalGroups = hits.reduce((a, h) => a + h.groups, 0);
-		const totalOcc = hits.reduce((a, h) => a + h.occ, 0);
-		const topHit = [...hits].sort((a, b) => b.groups - a.groups || b.occ - a.occ)[0];
-		const summary = holder.createDiv({ cls: "vc-dpr-vault-summary" });
-		const metrics: Array<[string, string, string]> = [
-			["命中篇目", String(hits.length), "篇文档有内部重复"],
-			["重复组", String(totalGroups), "组同文片段"],
-			["重复处", String(totalOcc), "处出现位置"],
-			["最高重复", topHit ? String(topHit.groups) : "0", topHit ? topHit.file.basename : "—"],
-		];
-		for (const [label, val, hint] of metrics) {
-			const cell = summary.createDiv({ cls: "vc-dpr-vm" });
-			cell.createDiv({ cls: "vc-dpr-vm-val", text: val });
-			cell.createDiv({ cls: "vc-dpr-vm-label", text: label });
-			cell.setAttribute("title", hint);
-		}
-		const copyBtn = summary.createEl("button", {
-			cls: "vc-dpr-act vc-dpr-vault-copy",
-			attr: { type: "button", title: "复制 Markdown 治理清单（按重复组降序）" },
-		});
-		copyBtn.createSpan({ text: "复制治理清单" });
-		copyBtn.addEventListener("click", () => {
-			const lines = [
-				`# 文档内重复治理清单（${new Date().toLocaleDateString("zh-CN")}）`,
-				"",
-				...[...hits]
-					.sort((a, b) => b.groups - a.groups || b.occ - a.occ)
-					.map((h, i) => `${i + 1}. ${h.file.path} — ${h.groups} 组 / ${h.occ} 处`),
-			];
-			void (async () => {
-				try {
-					await navigator.clipboard.writeText(lines.join("\n"));
-					new Notice(`已复制治理清单（${hits.length} 篇）`);
-				} catch {
-					new Notice("复制失败，请检查剪贴板权限");
-				}
-			})();
-		});
 		const sorted = [...hits].sort(
 			(a, b) => b.groups - a.groups || b.occ - a.occ || a.file.basename.localeCompare(b.file.basename),
 		);
