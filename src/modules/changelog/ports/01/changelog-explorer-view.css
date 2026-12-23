@@ -106,8 +106,8 @@ body {
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
-	gap: var(--p01-vc-space-xs);
-	padding: var(--p01-vc-space-8) var(--p01-vc-space-10);
+	gap: var(--p01-vc-space-6);
+	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
 	margin: 0;
 	/* 左缘状态色条：默认用岩层线，hover/状态由下方规则接管 */
 	border: 0;
