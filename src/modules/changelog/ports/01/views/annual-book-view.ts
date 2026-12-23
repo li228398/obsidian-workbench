@@ -64,7 +64,27 @@ export class AnnualBookView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass("vc-ab-root");
-		await this.render();
+		// 2026-12-23：切回本页时按最新库内容重绘；首屏渲染失败时给出错误现场与重试，而不是整页打不开。
+		this.registerEvent(
+			this.app.workspace.on("active-leaf-change", (leaf) => {
+				if (leaf === this.leaf) void this.safeRender();
+			}),
+		);
+		await this.safeRender();
+	}
+
+	private async safeRender(): Promise<void> {
+		try {
+			await this.render();
+		} catch (e) {
+			console.error("[年度之书] 渲染失败", e);
+			const msg = e instanceof Error ? e.message : String(e);
+			this.contentEl.empty();
+			const box = this.contentEl.createDiv({ cls: "vc-ab-empty" });
+			box.createDiv({ text: `年度之书渲染失败：${msg}` });
+			const retry = box.createEl("button", { cls: "vc-ab-year-btn", text: "重试" });
+			retry.addEventListener("click", () => void this.safeRender());
+		}
 	}
 
 	async onClose(): Promise<void> {
