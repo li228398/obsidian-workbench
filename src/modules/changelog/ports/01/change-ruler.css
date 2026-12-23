@@ -291,3 +291,13 @@
 	.vc-crnav-peek .vc-crnav-label { display: inline; }
 	.vc-crnav-btn { padding: 5px 7px; }
 }
+
+/* ═══ 变更总览条 · 紧凑图标 + 可点改动列表（2026-12-23 修订）═══ */
+.vc-crnav-count { cursor: pointer; padding: 3px 5px; border-radius: 999px; min-width: 34px; text-align: center; }
+.vc-crnav-count:hover, .vc-crnav-count:focus-visible { background: color-mix(in srgb, var(--interactive-accent) 14%, transparent); color: var(--interactive-accent); outline: none; }
+.vc-crnav-btn { min-width: 26px; min-height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+.vc-crnav-btn .svg-icon { width: 15px; height: 15px; }
+@media (max-width: 640px) {
+	.vc-crnav-btn { min-width: 32px; min-height: 32px; padding: 0; }
+	.vc-crnav-count { min-width: 38px; padding: 5px 4px; font-size: 12px; }
+}

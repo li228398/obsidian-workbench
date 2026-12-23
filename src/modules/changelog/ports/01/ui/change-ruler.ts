@@ -13,7 +13,7 @@
 // 避免阻断移动端 @media 覆写）。
 
 import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@codemirror/view";
-import { App, MarkdownView, Modal, Platform, TFile, Notice, setIcon } from "obsidian";
+import { App, MarkdownView, Menu, Modal, Platform, TFile, Notice, setIcon } from "obsidian";
 import type VaultChangelog from "../main";
 import { computeAddedRanges, type MarkRange } from "../core/change-marks";
 import {
@@ -525,13 +525,7 @@ export class RulerStrip {
 			b.setAttribute("tabindex", "0");
 			b.setAttribute("aria-label", dir === 1 ? "下一处改动" : "上一处改动");
 			b.setAttribute("title", dir === 1 ? "下一处改动（Alt+↓）" : "上一处改动（Alt+↑）");
-			const bIco = document.createElement("span");
-			bIco.className = "vc-crnav-ico";
-			setIcon(bIco, dir === 1 ? "chevron-down" : "chevron-up");
-			const bLab = document.createElement("span");
-			bLab.className = "vc-crnav-label";
-			bLab.textContent = dir === 1 ? "下一处" : "上一处";
-			b.append(bIco, bLab);
+			b.setText(dir === 1 ? "↓" : "↑");
 			const go = (ev: Event) => {
 				ev.preventDefault();
 				ev.stopPropagation();
@@ -547,6 +541,18 @@ export class RulerStrip {
 		this.navNextEl = navBtn(1);
 		this.navCountEl = document.createElement("span");
 		this.navCountEl.className = "vc-crnav-count";
+		this.navCountEl.setAttribute("role", "button");
+		this.navCountEl.setAttribute("tabindex", "0");
+		this.navCountEl.title = "查看全部改动（点开选择要跳转的一处）";
+		const openList = (ev: Event): void => {
+			ev.preventDefault();
+			ev.stopPropagation();
+			this.openChangeMenu();
+		};
+		this.navCountEl.addEventListener("click", openList);
+		this.navCountEl.addEventListener("keydown", (ev: KeyboardEvent) => {
+			if (ev.key === "Enter" || ev.key === " ") openList(ev);
+		});
 		this.navWhereEl = document.createElement("span");
 		this.navWhereEl.className = "vc-crnav-where";
 		this.navDelEl = document.createElement("span");
@@ -558,13 +564,7 @@ export class RulerStrip {
 		this.navPeekEl.setAttribute("tabindex", "0");
 		this.navPeekEl.setAttribute("aria-label", "对比这段改动");
 		this.navPeekEl.title = "对比这段改了什么（改前 / 改后，只读）";
-		const pIco = document.createElement("span");
-		pIco.className = "vc-crnav-ico";
-		setIcon(pIco, "git-compare");
-		const pLab = document.createElement("span");
-		pLab.className = "vc-crnav-label";
-		pLab.textContent = "对比";
-		this.navPeekEl.append(pIco, pLab);
+		setIcon(this.navPeekEl, "git-compare");
 		const peekNav = (ev: Event): void => {
 			ev.preventDefault();
 			ev.stopPropagation();
@@ -758,8 +758,8 @@ export class RulerStrip {
 		const sig = `${idx}/${total}/${seg ? `${seg.start}-${seg.end}-${seg.removed ?? 0}` : "-"}`;
 		if (sig !== this.navSig) {
 			this.navSig = sig;
-			this.navCountEl.setText(idx >= 0 ? `第 ${idx + 1} / ${total} 处` : `— / ${total} 处`);
-			this.navWhereEl.setText(seg ? `第 ${seg.start}–${seg.end} 行` : "用「上一处 / 下一处」跳转");
+			this.navCountEl.setText(idx >= 0 ? `${idx + 1}/${total}` : `—/${total}`);
+			this.navWhereEl.setText(seg ? `第 ${seg.start}–${seg.end} 行` : "↑↓ 跳转");
 			const removed = seg?.removed ?? 0;
 			this.navDelEl.setText(removed > 0 ? `−${removed}` : "");
 			this.navDelEl.classList.toggle("is-empty", removed === 0);
@@ -1019,6 +1019,43 @@ export class RulerStrip {
 	/** 跳到当前光标的上 / 下一个变更块并高亮（Change Rail 核心：在变更之间快速导航）。
 	 *  dir = 1 向下、dir = -1 向上；复用已有的 segments 与 flashLines。
 	 *  找不到（已到首/尾）给一条 Notice 而非静默无反应。 */
+	/** 点计数弹出改动列表：不改浮条宽度，窄屏也能直接选任意一处。 */
+	private openChangeMenu(): void {
+		if (this.segments.length === 0) {
+			new Notice("变更总览条：当前文档没有检测到的改动");
+			return;
+		}
+		const menu = new Menu();
+		this.segments.forEach((seg, i) => {
+			const lines = seg.end > seg.start ? `第 ${seg.start}–${seg.end} 行` : `第 ${seg.start} 行`;
+			menu.addItem((it) =>
+				it
+					.setTitle(`${i + 1}. ${lines}`)
+					.setChecked(i === this.navIdx)
+					.onClick(() => this.gotoSegment(seg)),
+			);
+		});
+		const rect = this.navCountEl.getBoundingClientRect();
+		menu.showAtPosition({ x: rect.left, y: rect.bottom + 6 });
+	}
+
+	/** 跳到指定改动段（点击列表 / 上下箭头共用滚动与驻留高亮逻辑）。 */
+	private gotoSegment(seg: RulerSegment): void {
+		const doc = this.view.state.doc;
+		const lineNo = Math.min(Math.max(seg.start, 1), doc.lines);
+		const pos = doc.line(lineNo).from;
+		this.view.dispatch({
+			selection: { anchor: pos },
+			effects: EditorView.scrollIntoView(pos, { y: "center" }),
+		});
+		this.view.focus();
+		this.clearStickyFlash();
+		this.stickyUntil = Date.now() + JUMP_SETTLE_MS;
+		this.flashLines(seg.start, seg.end, undefined, true);
+		this.updateNav();
+		this.showNav(true);
+	}
+
 	jumpByDir(dir: 1 | -1): void {
 		if (this.segments.length === 0) {
 			new Notice("变更总览条：当前文档没有检测到的改动");
