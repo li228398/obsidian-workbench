@@ -50,6 +50,11 @@ const MAX_DOC_CHARS = 400_000;
 /** 换开关 / 换口径 / 索引重建后，用它通知所有已打开的编辑器立刻重建 */
 export const refreshDuplicateMarks = StateEffect.define<null>();
 
+function docSafeLine(view: EditorView, lineIdx: number) {
+    const doc = view.state.doc;
+    return doc.line(Math.min(Math.max(lineIdx + 1, 1), doc.lines));
+}
+
 /** 标题文字前缀长度（`## 标题` → 3），双实线从标题文字开始、不盖 `#`。 */
 function headingPrefixLength(text: string): number {
     let p = 0;
@@ -179,6 +184,8 @@ export class DuplicateHeadingMark {
     private lastBuildHadHeadings = false;
     /** 关闭过的横幅路径 → 关闭时的重复签名（重复集合变了会重新提醒） */
     private dismissedBannerPaths = new Map<string, string>();
+    /** 横幅内联展开状态（按文件；不落盘，仅本次会话） */
+    private bannerExpanded = new Set<string>();
     /** 索引版本轮询：索引在后台重建/就绪时主动派发刷新，不依赖用户碰一下编辑器 */
     private pollTimer: ReturnType<typeof setInterval> | null = null;
     /** 从 -2 起步：首轮轮询必定 refresh 一次，兜住「编辑器打开时索引还没就绪」的情况 */
@@ -366,9 +373,41 @@ export class DuplicateHeadingMark {
             msg.textContent = parts.join("；");
 
             const actions = row.createDiv({ cls: "hd-doc-banner-actions" });
-            const open = actions.createEl("button", { cls: "hd-doc-banner-btn", text: "查看" });
-            open.addEventListener("click", () => {
-                void this.plugin?.activateViewByType?.("heading-dup-browser");
+            const sameGroups = new Map<string, DupMarkEntry[]>();
+            for (const m of marks) {
+                if (m.sameFile < 2) continue;
+                const arr = sameGroups.get(m.coreTitle) ?? [];
+                arr.push(m);
+                sameGroups.set(m.coreTitle, arr);
+            }
+            const key = path || "__active__";
+            const expanded = sameGroups.size > 0 && this.bannerExpanded.has(key);
+            if (sameGroups.size > 0) {
+                const toggle = actions.createEl("button", {
+                    cls: "hd-doc-banner-btn",
+                    text: expanded ? "收起" : "展开处理",
+                    attr: { "aria-expanded": String(expanded), title: "就在本文档内展开重复标题并逐条跳转/处理" },
+                });
+                toggle.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (this.bannerExpanded.has(key)) this.bannerExpanded.delete(key);
+                    else this.bannerExpanded.add(key);
+                    this.syncBannerFor(view);
+                });
+            }
+            const jumpFirst = actions.createEl("button", {
+                cls: "hd-doc-banner-btn",
+                text: "跳到首处",
+                attr: { title: "光标跳到本文档第一处重复标题" },
+            });
+            jumpFirst.addEventListener("click", () => {
+                const first = marks.find((m) => m.sameFile >= 2) ?? marks[0];
+                if (!first) return;
+                try {
+                    const ln = docSafeLine(view, first.line);
+                    view.dispatch({ selection: { anchor: ln.from }, effects: EditorView.scrollIntoView(ln.from, { y: "center" }) });
+                    view.focus();
+                } catch { /* 跳转失败不打扰 */ }
             });
             const close = actions.createEl("button", {
                 cls: "hd-doc-banner-btn hd-doc-banner-close",
@@ -378,6 +417,50 @@ export class DuplicateHeadingMark {
                 if (path) this.dismissedBannerPaths.set(path, sig);
                 banner.remove();
             });
+
+            // 内联展开：逐组列出本文档重复标题 + 行号，点行直接跳转，点 ⋯ 就地打开动作面板
+            if (expanded) {
+                const list = banner.createDiv({ cls: "hd-doc-banner-list" });
+                for (const [title, group] of sameGroups) {
+                    const g = list.createDiv({ cls: "hd-doc-banner-group" });
+                    const gh = g.createDiv({ cls: "hd-doc-banner-ghead" });
+                    gh.createSpan({ cls: "hd-doc-banner-gtitle", text: `「${title}」× ${group.length}` });
+                    for (const m of group) {
+                        const rowEl = g.createDiv({ cls: "hd-doc-banner-item" });
+                        rowEl.setAttribute("role", "button");
+                        rowEl.setAttribute("tabindex", "0");
+                        rowEl.createSpan({ cls: "hd-doc-banner-line", text: `第 ${m.line + 1} 行` });
+                        rowEl.createSpan({
+                            cls: "hd-doc-banner-snippet",
+                            text: (m.original || m.coreTitle).slice(0, 40),
+                        });
+                        if (m.ignored || m.handled) rowEl.createSpan({ cls: "hd-doc-banner-tag", text: m.ignored ? "已忽略" : "已处理" });
+                        const jump = (): void => {
+                            try {
+                                const ln = docSafeLine(view, m.line);
+                                view.dispatch({ selection: { anchor: ln.from }, effects: EditorView.scrollIntoView(ln.from, { y: "center" }) });
+                                view.focus();
+                            } catch { /* ignore */ }
+                        };
+                        rowEl.addEventListener("click", jump);
+                        rowEl.addEventListener("keydown", (ev) => {
+                            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); jump(); }
+                        });
+                        const more = rowEl.createEl("button", {
+                            cls: "hd-doc-banner-more",
+                            text: "处理",
+                            attr: { title: "打开动作面板：忽略 / 收藏 / 跨文件跳转" },
+                        });
+                        more.addEventListener("click", (ev) => {
+                            ev.stopPropagation();
+                            if (!path) return;
+                            const r = more.getBoundingClientRect();
+                            this.plugin?.openDuplicateLineMenu?.(path, m.line, r.left, r.bottom);
+                            this.syncBannerFor(view);
+                        });
+                    }
+                }
+            }
             return banner;
         } catch (e) {
             swallow('duplicate-heading-mark:silent', e);

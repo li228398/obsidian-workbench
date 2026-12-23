@@ -101,12 +101,59 @@ export function mountViewSwitcherBar(
     menu.showAtMouseEvent(evt);
   });
 
+  // 2026-12-23：通用「专注列表」——所有工作台视图共用，收起头部卡/说明/图例等非列表区，
+  // 按钮常驻切换条（不依赖各视图自己实现 listFocus）。
+  const focusBtn = bar.createEl("button", {
+    cls: "wb-switcher-bar__btn wb-switcher-bar__focus",
+    attr: { type: "button", "aria-label": "专注列表（收起非列表区）", "aria-pressed": "false", "data-wb-action": "focus-list" },
+  });
+  setIcon(focusBtn, "maximize-2");
+  let focusOn = false;
+  const applyFocus = (on: boolean): void => {
+    const root = Array.from(host.children).find(
+      (el): el is HTMLElement => el instanceof HTMLElement && !el.classList.contains("wb-switcher-bar"),
+    );
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>('[data-wb-focus-hidden="true"]').forEach((el) => el.removeAttribute("data-wb-focus-hidden"));
+    if (!on) return;
+    const hidden = new Set<HTMLElement>();
+    const anchor = root.querySelector<HTMLElement>(
+      ".vc-listbar, .vc-rc-listbar, .vc-bs-listbar, .vc-cw-listbar, .hdd-board-listbar",
+    );
+    if (anchor) {
+      let sib = anchor.previousElementSibling as HTMLElement | null;
+      while (sib) {
+        hidden.add(sib);
+        sib = sib.previousElementSibling as HTMLElement | null;
+      }
+    }
+    root.querySelectorAll<HTMLElement>(".vc-hcard, .hd-hcard").forEach((el) => hidden.add(el));
+    if (!anchor) {
+      const kids = Array.from(root.children) as HTMLElement[];
+      kids.slice(0, -1).forEach((k) => hidden.add(k));
+    }
+    hidden.forEach((el) => {
+      if (!el.contains(anchor) || !anchor) el.setAttribute("data-wb-focus-hidden", "true");
+    });
+  };
+  focusBtn.addEventListener("click", () => {
+    focusOn = !focusOn;
+    applyFocus(focusOn);
+    focusBtn.setAttribute("aria-pressed", String(focusOn));
+    focusBtn.empty();
+    setIcon(focusBtn, focusOn ? "minimize-2" : "maximize-2");
+    focusBtn.setAttribute("aria-label", focusOn ? "退出专注列表（恢复非列表区）" : "专注列表（收起非列表区）");
+    focusBtn.title = focusOn ? "退出专注列表（恢复非列表区）" : "专注列表：收起头部与说明，把空间让给列表";
+  });
+  focusBtn.title = "专注列表：收起头部与说明，把空间让给列表";
+
   // 放到最前：视图自己的头部卡留在下面，切换条永远在窗口最上沿
   host.prepend(bar);
 
   if (options.resilient) {
     const observer = new MutationObserver(() => {
       if (!host.contains(bar)) host.prepend(bar);
+      else if (focusOn) applyFocus(true);
     });
     observer.observe(host, { childList: true });
     const target = view as unknown as { onClose?: (...args: unknown[]) => unknown };

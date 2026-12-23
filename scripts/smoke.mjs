@@ -723,7 +723,7 @@ const app = {
       if (bar) {
         switcherBars += 1;
         const btns = bar.querySelectorAll("button").length;
-        if (btns !== 2) errors.push(`切换条按钮 ${btns} 个（应 2：汉堡 + ⋯）`);
+        if (btns !== 3) errors.push(`切换条按钮 ${btns} 个（应 3：汉堡 + 专注列表 + ⋯）`);
         if (!(bar.querySelector(".wb-switcher-bar__title")?.textContent ?? "").trim()) {
           errors.push(`切换条没有视图名（${state.type}）`);
         }

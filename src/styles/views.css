@@ -5224,3 +5224,7 @@ body.theme-dark {
   .wb-settings-nav-item { flex: none; min-height: 36px; white-space: nowrap; }
   .wb-settings-body { width: 100%; }
 }
+
+/* 2026-12-23：通用「专注列表」——切换条按钮收起非列表区 */
+[data-wb-focus-hidden="true"] { display: none; }
+.wb-switcher-bar__focus { flex: none; }

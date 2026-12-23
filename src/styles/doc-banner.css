@@ -81,3 +81,15 @@
 .hd-doc-banner-close {
   color: var(--wb-c-ink-3);
 }
+/* 2026-12-23：文档内重复大纲横幅——内联展开清单，不再跳体检中心 */
+.hd-doc-banner-list { display: flex; flex-direction: column; gap: 2px; padding: 2px var(--wb-sp-3) var(--wb-sp-2); border-top: var(--wb-hair-1) solid var(--wb-c-line); max-height: 220px; overflow: auto; }
+.hd-doc-banner-group { display: flex; flex-direction: column; }
+.hd-doc-banner-ghead { font-size: var(--wb-fs-11); font-weight: 600; color: var(--wb-c-ink-2, inherit); padding: 2px 0; }
+.hd-doc-banner-item { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 1px 4px; border-radius: 6px; cursor: pointer; }
+.hd-doc-banner-item:hover, .hd-doc-banner-item:focus-visible { background: color-mix(in srgb, var(--interactive-accent) 10%, transparent); outline: none; }
+.hd-doc-banner-line { flex: none; font-variant-numeric: tabular-nums; opacity: .72; }
+.hd-doc-banner-snippet { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-doc-banner-tag { flex: none; font-size: var(--wb-fs-11); opacity: .65; }
+.hd-doc-banner-more { flex: none; height: 24px; padding: 0 8px; font-size: var(--wb-fs-11); border-radius: 6px; background: transparent; border: var(--wb-hair-1) solid var(--wb-c-line); color: inherit; cursor: pointer; }
+.hd-doc-banner-more:hover { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+@media (max-width: 640px) { .hd-doc-banner-more { height: 30px; } .hd-doc-banner-item { min-height: 32px; } }
