@@ -307,8 +307,7 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
     'tr-section-help': 'help',
     'tr-section-community': 'community',
     'tr-section-map': 'community',
-    'tr-section-aid': 'community',
-    'tr-section-neighbor': 'community',
+        'tr-section-neighbor': 'community',
     'tr-section-overview': 'archive',
     'tr-section-footprint': 'archive',
     'tr-section-excellent': 'archive',
@@ -433,7 +432,7 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
     const yKey = y.toISOString().split('T')[0]
     const yScore = (cache?.dailySnapshots || []).find((s: any) => s.date === yKey)?.healthScore
     const cards: Array<{ key: string; icon: string; num: string | number; label: string; story: string; who: string; onClick: () => void; numColor?: string }> = [
-      { key: 'mood', icon: '💖', num: cache.overallHealth, label: '心情值', story: yScore !== undefined ? (cache.overallHealth >= yScore ? '比昨天好 ' + (cache.overallHealth - yScore) + ' 分' : '比昨天低 ' + (yScore - cache.overallHealth) + ' 分') : '镇上今天很平稳', who: latest ? '刚更新：' + nameOf(latest) : '', onClick: () => openModal('happinessDetail'), numColor: cache.overallHealth >= 80 ? rococoColors.ok : cache.overallHealth >= 60 ? rococoColors.warn : rococoColors.danger },
+      { key: 'mood', icon: '💖', num: cache.overallHealth, label: '心情值', story: yScore !== undefined ? (cache.overallHealth >= yScore ? '比昨天好 ' + (cache.overallHealth - yScore) + ' 分' : '比昨天低 ' + (yScore - cache.overallHealth) + ' 分') : '受完整度、活跃度与评分影响', who: latest ? '刚更新：' + nameOf(latest) : '', onClick: () => openModal('happinessDetail'), numColor: cache.overallHealth >= 80 ? rococoColors.ok : cache.overallHealth >= 60 ? rococoColors.warn : rococoColors.danger },
       { key: 'population', icon: '👥', num: cache.population, label: '人口', story: todayNew > 0 ? '今天新搬来 ' + todayNew + ' 位' : '小镇住了 ' + cache.population + ' 位居民', who: newest ? '新邻居：' + nameOf(newest) : '', onClick: () => scrollToTownSection('tr-section-community') },
       { key: 'community', icon: '🏘️', num: cache.communityCount, label: '社区', story: biggest ? '最热闹的是「' + biggest.name + '」' : '还没有社区', who: biggest ? biggest.population + ' 位邻居' : '', onClick: () => scrollToTownSection('tr-section-community') },
       { key: 'age', icon: '📅', num: cache.townAge + '天', label: '镇龄', story: '小镇开张 ' + cache.townAge + ' 天', who: oldest ? '最年长：' + nameOf(oldest) : '', onClick: () => scrollToTownSection('tr-section-chronicle') },
@@ -442,6 +441,65 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
     if (departed > 0) cards.splice(3, 0, { key: 'departed', icon: '🚪', num: departed, label: '今日搬离', story: '有 ' + departed + ' 位搬去了别处', who: '', onClick: () => scrollToTownSection('tr-section-chronicle'), numColor: rococoColors.danger })
     return cards
   }, [cache, blocks])
+
+  // 镇务分布一次性聚合：日期、字数、更新、评分、引用都在这里算一遍，
+  // 展/收「小镇总览」明细时不再重跑几十次 filter + countCharacters。
+  const overviewStats = useMemo(() => {
+    const list = blocks || []
+    const now = Date.now()
+    const total = list.length || 1
+    let ageNewborn = 0, ageYoung = 0, ageYouth = 0, ageMiddle = 0, ageOld = 0
+    let obThin = 0, obLean = 0, obFitLean = 0, obFit = 0, obFitFat = 0, obChubby = 0, obFat = 0
+    let upActive = 0, upNormal = 0, upLess = 0, upNever = 0
+    let r3 = 0, r2 = 0, r1 = 0, r0 = 0
+    let ref3 = 0, ref10 = 0
+    let sumAge = 0, sumWords = 0, sumUpdates = 0, sumRating = 0, ratedCount = 0, sumRef = 0
+    for (const b of list) {
+      const age = Math.floor((now - (b.createdAt || now)) / TIME.MS_PER_DAY)
+      sumAge += age
+      if (age < 7) ageNewborn++
+      else if (age < 30) ageYoung++
+      else if (age < 90) ageYouth++
+      else if (age < 365) ageMiddle++
+      else ageOld++
+      const w = countCharacters(b.content || '')
+      sumWords += w
+      if (w < 20) obThin++
+      else if (w < 50) obLean++
+      else if (w < 100) obFitLean++
+      else if (w < 200) obFit++
+      else if (w < 300) obFitFat++
+      else if (w < 500) obChubby++
+      else obFat++
+      const u = b.updateCount || 0
+      sumUpdates += u
+      if (u >= 10) upActive++
+      else if (u >= 5) upNormal++
+      else if (u >= 1) upLess++
+      else upNever++
+      const rating = (b as any).userRating
+      if (rating === 3) r3++
+      else if (rating === 2) r2++
+      else if (rating === 1) r1++
+      else r0++
+      if (rating != null) { ratedCount++; sumRating += rating }
+      const ref = b.referenceCount || 0
+      sumRef += ref
+      if (ref >= 3 && ref < 10) ref3++
+      else if (ref >= 10) ref10++
+    }
+    return {
+      ageNewborn, ageYoung, ageYouth, ageMiddle, ageOld,
+      obThin, obLean, obFitLean, obFit, obFitFat, obChubby, obFat,
+      upActive, upNormal, upLess, upNever,
+      r3, r2, r1, r0, ref3, ref10,
+      avgAge: sumAge / total,
+      avgWords: sumWords / total,
+      avgUpdates: sumUpdates / total,
+      avgRating: ratedCount > 0 ? sumRating / ratedCount : 0,
+      avgRef: sumRef / total,
+    }
+  }, [blocks])
 
   const todayHighlight = useMemo(() => {
     if (!cache) return ''
@@ -891,7 +949,7 @@ const [menuOpen, setMenuOpen] = useState(false)
               <UiIcon name="buildings" size={12} /> 社区{typeof cache?.communityCount === 'number' ? ` ${cache.communityCount}` : ''}
             </button>
             <button type="button" className="hb-town-zonelink" onClick={() => changePage('help')}>
-              <UiIcon name="heart" size={12} /> 需要帮助{(cache?.distressedResidents?.length || 0) > 0 ? ` ${cache.distressedResidents.length}` : ''}
+              <UiIcon name="heart" size={12} /> 居民{(cache?.distressedResidents?.length || 0) > 0 ? ` ${cache.distressedResidents.length}` : ''}
             </button>
             <button
               type="button"
@@ -1054,6 +1112,51 @@ const [menuOpen, setMenuOpen] = useState(false)
         {page === 'help' && (<>
         {/* 锚点：工作台「去看看需要帮助的 N 位」与首屏快捷入口的跨页落点 */}
         <div id="tr-section-help" className="hb-jump-anchor" />
+        <div style={{ marginBottom: '20px' }}>
+          <h3 className="hb-rococo-section-title">
+            <span className="ico"><UiIcon name="users" size={15} /></span>
+            居民概览
+            <span className="hint">既照料需要帮助的居民，也看看状态优秀的居民</span>
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))', gap: '12px' }}>
+            <div
+              className="hb-rococo-stat-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => { setResidentFilter('全部'); openRoster('help') }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setResidentFilter('全部'); openRoster('help') } }}
+            >
+              <span className="hb-rococo-stat-icon" style={{ display: 'inline-flex', color: 'var(--hb-rococo-danger)' }}><UiIcon name="heart" size={20} /></span>
+              <div className="hb-rococo-stat-num" style={{ color: (cache.distressedResidents?.length || 0) > 0 ? 'var(--hb-rococo-danger)' : 'var(--hb-rococo-ok)' }}>{cache.distressedResidents?.length || 0}</div>
+              <div className="hb-rococo-stat-label">需要帮助</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>点开名册逐个照料</div>
+            </div>
+            <div
+              className="hb-rococo-stat-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => { setExcellentInitialSort('overall'); openRoster('excellent') }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExcellentInitialSort('overall'); openRoster('excellent') } }}
+            >
+              <span className="hb-rococo-stat-icon" style={{ display: 'inline-flex', color: 'var(--hb-rococo-ok)' }}><UiIcon name="crown" size={20} /></span>
+              <div className="hb-rococo-stat-num" style={{ color: 'var(--hb-rococo-ok)' }}>{cache.excellentCount || 0}</div>
+              <div className="hb-rococo-stat-label">状态优秀</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>心情昂扬或三星优质</div>
+            </div>
+            <div
+              className="hb-rococo-stat-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => openModal('mayorSearch')}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal('mayorSearch') } }}
+            >
+              <span className="hb-rococo-stat-icon" style={{ display: 'inline-flex', color: 'var(--hb-rococo-matte-gold)' }}><UiIcon name="users" size={20} /></span>
+              <div className="hb-rococo-stat-num">{blocks.length}</div>
+              <div className="hb-rococo-stat-label">全体居民</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>打开镇长寻人启事搜索</div>
+            </div>
+          </div>
+        </div>
         <HelpQueuePanel
           residents={cache.distressedResidents}
           maxDisplay={healthSettings.maxDistressedDisplay}
@@ -1115,47 +1218,17 @@ const [menuOpen, setMenuOpen] = useState(false)
             {showTownDetail && (
               <div style={{ fontSize: '13px', color: rococoColors.info, marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--hb-rococo-border)' }}>
                 {(() => {
-                  const ageNewborn = blocks.filter(b => Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY) < 7).length
-                  const ageYoung = blocks.filter(b => { const a = Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY); return a >= 7 && a < 30 }).length
-                  const ageYouth = blocks.filter(b => { const a = Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY); return a >= 30 && a < 90 }).length
-                  const ageMiddle = blocks.filter(b => { const a = Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY); return a >= 90 && a < 365 }).length
-                  const ageOld = blocks.filter(b => Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY) >= 365).length
-                  const obThin = blocks.filter(b => countCharacters(b.content || '') < 20).length
-                  const obLean = blocks.filter(b => { const w = countCharacters(b.content || ''); return w >= 20 && w < 50 }).length
-                  const obFitLean = blocks.filter(b => { const w = countCharacters(b.content || ''); return w >= 50 && w < 100 }).length
-                  const obFit = blocks.filter(b => { const w = countCharacters(b.content || ''); return w >= 100 && w < 200 }).length
-                  const obFitFat = blocks.filter(b => { const w = countCharacters(b.content || ''); return w >= 200 && w < 300 }).length
-                  const obChubby = blocks.filter(b => { const w = countCharacters(b.content || ''); return w >= 300 && w < 500 }).length
-                  const obFat = blocks.filter(b => countCharacters(b.content || '') >= 500).length
-                  const upActive = blocks.filter(b => (b.updateCount || 0) >= 10).length
-                  const upNormal = blocks.filter(b => { const u = b.updateCount || 0; return u >= 5 && u < 10 }).length
-                  const upLess = blocks.filter(b => { const u = b.updateCount || 0; return u >= 1 && u < 5 }).length
-                  const upNever = blocks.filter(b => (b.updateCount || 0) === 0).length
-                  const r3 = blocks.filter(b => b.userRating === 3).length
-                  const r2 = blocks.filter(b => b.userRating === 2).length
-                  const r1 = blocks.filter(b => b.userRating === 1).length
-                  const r0 = blocks.filter(b => b.userRating === null || b.userRating === undefined).length
-                  const ref3 = blocks.filter(b => (b.referenceCount || 0) >= 3 && (b.referenceCount || 0) < 10).length
-                  const ref10 = blocks.filter(b => (b.referenceCount || 0) >= 10).length
-                  
-                  const total = blocks.length || 1
-                  const avgAge = blocks.reduce((sum, b) => sum + Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY), 0) / total
-                  const avgWords = blocks.reduce((sum, b) => sum + countCharacters(b.content || ''), 0) / total
-                  const avgUpdates = blocks.reduce((sum, b) => sum + (b.updateCount || 0), 0) / total
-                  const ratedBlocks = blocks.filter(b => (b as any).userRating != null)
-                  const avgRating = ratedBlocks.length > 0 ? ratedBlocks.reduce((sum, b) => sum + ((b as any).userRating || 0), 0) / ratedBlocks.length : 0
-                  const avgRef = blocks.reduce((sum, b) => sum + (b.referenceCount || 0), 0) / total
-                  
+                  const s = overviewStats
                   return <>
                     <div style={{ marginBottom: '12px', padding: '8px 12px', background: 'var(--hb-rococo-info-bg)', borderRadius: '8px', fontSize: '12px', color: rococoColors.info, lineHeight: '1.8' }}>
                       <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="trending-up" size={13} /> 小镇平均数：</strong>
-                      平均年龄 {avgAge.toFixed(0)}天 · 平均字数 {avgWords.toFixed(0)}字 · 平均更新 {avgUpdates.toFixed(1)}次 · 平均评分 {avgRating.toFixed(1)}分 · 平均引用 {avgRef.toFixed(1)}次
+                      平均年龄 {s.avgAge.toFixed(0)}天 · 平均字数 {s.avgWords.toFixed(0)}字 · 平均更新 {s.avgUpdates.toFixed(1)}次 · 平均评分 {s.avgRating.toFixed(1)}分 · 平均引用 {s.avgRef.toFixed(1)}次
                     </div>
-                    <div style={{ marginBottom: '8px' }}>年龄：新生儿{ageNewborn} · 幼年{ageYoung} · 青年{ageYouth} · 中年{ageMiddle} · 老年{ageOld}</div>
-                    <div style={{ marginBottom: '8px' }}>字数：过短{obThin} · 偏短{obLean} · 匀称偏短{obFitLean} · 匀称{obFit} · 匀称偏长{obFitFat} · 微长{obChubby} · 偏长{obFat}</div>
-                    <div style={{ marginBottom: '8px' }}>更新：活跃{upActive} · 一般{upNormal} · 较少{upLess} · 从未{upNever}</div>
-                    <div style={{ marginBottom: '8px' }}>评分：3分{r3}人 · 2分{r2}人 · 1分{r1}人 · 未评分{r0}人</div>
-                    <div style={{ marginBottom: '4px' }}>引用：被引用≥3次: {ref3}人 · ≥10次: {ref10}人</div>
+                    <div style={{ marginBottom: '8px' }}>年龄：新生儿{s.ageNewborn} · 幼年{s.ageYoung} · 青年{s.ageYouth} · 中年{s.ageMiddle} · 老年{s.ageOld}</div>
+                    <div style={{ marginBottom: '8px' }}>字数：过短{s.obThin} · 偏短{s.obLean} · 匀称偏短{s.obFitLean} · 匀称{s.obFit} · 匀称偏长{s.obFitFat} · 微长{s.obChubby} · 偏长{s.obFat}</div>
+                    <div style={{ marginBottom: '8px' }}>更新：活跃{s.upActive} · 一般{s.upNormal} · 较少{s.upLess} · 从未{s.upNever}</div>
+                    <div style={{ marginBottom: '8px' }}>评分：3分{s.r3}人 · 2分{s.r2}人 · 1分{s.r1}人 · 未评分{s.r0}人</div>
+                    <div style={{ marginBottom: '4px' }}>引用：被引用≥3次: {s.ref3}人 · ≥10次: {s.ref10}人</div>
                   </>
                 })()}
               </div>

@@ -12,7 +12,7 @@ export interface TownJumpItem {
  *  desc 给「非广场页」的页头用 —— 切换后要立刻看出自己在哪一页。 */
 export const TOWN_PAGES: Array<{ id: TownPage; label: string; icon: string; desc: string }> = [
   { id: 'plaza', icon: 'home', label: '小镇广场', desc: '今天的天气、动态和工作台' },
-  { id: 'help', icon: 'heart', label: '需要帮助', desc: '谁需要照顾，以及小镇的健康告警' },
+  { id: 'help', icon: 'heart', label: '居民', desc: '需要帮助、状态优秀与全部居民' },
   { id: 'community', icon: 'buildings', label: '社区', desc: '每个社区的样子与邻里关系' },
   { id: 'academy', icon: 'graduation-cap', label: '学院', desc: '居民的兴趣方向与学习路径' },
   { id: 'archive', icon: 'archive', label: '档案', desc: '总览、足迹、优秀榜、镇志与各项数据' },
@@ -28,8 +28,7 @@ const townJumpItems: TownJumpItem[] = [
   { id: 'tr-section-footprint', label: '足迹' },
   { id: 'tr-section-excellent', label: '优秀居民' },
   { id: 'tr-section-map', label: '地图' },
-  { id: 'tr-section-aid', label: '互助' },
-  { id: 'tr-section-neighbor', label: '邻里' },
+    { id: 'tr-section-neighbor', label: '邻里' },
   { id: 'tr-section-chronicle', label: '镇志' },
   { id: 'tr-section-festival', label: '节日' },
   { id: 'tr-section-workbench', label: '工作台' },

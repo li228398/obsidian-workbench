@@ -87,22 +87,14 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
       </h3>
       <div style={{
         position: 'relative',
-        borderRadius: 18,
+        borderRadius: 14,
         padding: isNarrow ? 12 : 16,
-        background: 'var(--hb-rococo-paper-grad)',
-        border: '1px solid var(--hb-rococo-border)',
-        boxShadow: '0 4px 14px rgba(139,115,85,0.12)',
+        background: 'var(--wb-c-surface)',
+        border: '1px solid var(--hb-rococo-border-fine)',
         overflow: 'hidden',
         marginBottom: 18,
       }}>
-        {/* 经纬暗纹 + 罗盘：与小镇版图同一套底图语汇 */}
-        <div style={{
-          position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.5,
-          backgroundImage:
-            'linear-gradient(rgba(201,168,108,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(201,168,108,0.10) 1px, transparent 1px)',
-          backgroundSize: '34px 34px',
-        }} />
-        <div style={{ position: 'absolute', top: 10, right: 14, fontSize: 22, opacity: 0.55, pointerEvents: 'none' }}><UiIcon name="compass" size={15} /></div>
+        <div style={{ position: 'absolute', top: 10, right: 14, opacity: 0.55, pointerEvents: 'none' }}><UiIcon name="compass" size={15} /></div>
 
         <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' }}>
           {districts.map(d => {
@@ -120,9 +112,9 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
                   flex: `${grow} 1 150px`,
                   minWidth: isNarrow ? 130 : 150,
                   padding: '12px 14px',
-                  backgroundImage: 'var(--hb-rococo-glow), var(--hb-rococo-paper-grad)',
+                  background: 'var(--wb-c-paper)',
                   border: '1px solid var(--hb-rococo-border-fine)',
-                  borderRadius: 14,
+                  borderRadius: 12,
                   cursor: 'pointer',
                   color: 'var(--hb-rococo-plum-ink)',
                 }}

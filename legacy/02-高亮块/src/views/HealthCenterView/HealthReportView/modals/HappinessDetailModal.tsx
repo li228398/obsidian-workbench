@@ -36,7 +36,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
   ];
 
   return (
-    <BaseModal onClose={onClose} title="小镇情绪" icon="heart" maxWidth={420}>
+    <BaseModal onClose={onClose} title="小镇心情与幸福指数" icon="heart" maxWidth={420}>
       <div style={{
         background: 'var(--wb-c-paper)',
         backgroundImage: paperNoise,
@@ -59,7 +59,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
         </div>
         {/* 批次 2：一句话说清它和心情值的差别 */}
         <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 12, padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: 10 }}>
-          心情值看的是<b>居民此刻的状态</b>，幸福指数看的是<b>档案质量与你照料得怎么样</b>。两者会一起变好，但不该混成一个数。
+          心情值看的是<b>居民此刻的状态</b>，受档案完整度、更新活跃度、评分与优质居民比例共同影响；幸福指数看的是<b>档案质量与你照料得怎么样</b>。两者会一起变好，但不该混成一个数。
         </div>
 
         <div style={{

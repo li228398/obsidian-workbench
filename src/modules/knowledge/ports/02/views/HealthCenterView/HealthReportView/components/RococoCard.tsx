@@ -21,7 +21,7 @@ export function injectRococoStyles(): void {
   --hb-rococo-cream:#faf6f0;
   --hb-rococo-paper-light:#fff8ed;
   --hb-rococo-paper-dark:#e8d5b5;
-  --hb-rococo-paper-grad:linear-gradient(135deg,#fff8ed 0%,#f3e6cf 55%,#e8d5b5 100%);
+  --hb-rococo-paper-grad:linear-gradient(180deg,#fffaf2 0%,#f8f0e4 100%);
   --hb-rococo-matte-gold:#c9a86c;
   --hb-rococo-champagne-pink:#f5d6c6;
   --hb-rococo-plum-ink:#3e2c25;
@@ -53,7 +53,7 @@ export function injectRococoStyles(): void {
   --hb-rococo-cream:#211d18;
   --hb-rococo-paper-light:#332b22;
   --hb-rococo-paper-dark:#1c1813;
-  --hb-rococo-paper-grad:linear-gradient(135deg,#332b22 0%,#272019 55%,#1c1813 100%);
+  --hb-rococo-paper-grad:linear-gradient(180deg,#302a23 0%,#26211c 100%);
   --hb-rococo-matte-gold:#d8b87a;
   --hb-rococo-champagne-pink:#7d5d52;
   --hb-rococo-plum-ink:#ece1d4;
@@ -81,26 +81,27 @@ export function injectRococoStyles(): void {
 
 /* ═══ 洛可可工具类（统一各模块视觉，减少内联硬编码） ═══ */
 .hb-rococo-page{
-  background:var(--hb-rococo-paper-grad);
-  background-color:var(--hb-rococo-cream);
+  background:var(--p02-background-primary, var(--background-primary));
 }
 /* 统计数卡（心情值 / 人口 / 社区数 等大数字展示） */
 .hb-rococo-stat-card{
+  background-color:var(--wb-c-surface, var(--background-primary));
   background-image:var(--hb-rococo-paper-grad);
-  border:1px solid var(--hb-rococo-border);
-  border-radius:14px;
+  border:1px solid var(--hb-rococo-border-fine);
+  border-radius:12px;
   padding:14px 16px;
   text-align:center;
   min-width:100px;
   flex:1;
   cursor:pointer;
-  transition:transform .2s ease, box-shadow .2s ease;
-  box-shadow:0 1px 4px rgba(139,115,85,0.08);
+  transition:border-color .15s ease, box-shadow .15s ease;
+  box-shadow:0 1px 2px rgba(90,58,34,0.05);
 }
 .hb-rococo-stat-card:hover{
-  transform:translateY(-2px);
-  box-shadow:0 3px 12px rgba(139,115,85,0.14);
+  border-color:var(--hb-rococo-border);
+  box-shadow:0 2px 8px rgba(90,58,34,0.08);
 }
+.hb-rococo-stat-card:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold); outline-offset:2px; }
 .hb-rococo-stat-num{ font-size:24px; font-weight:700; line-height:1.2; color:var(--hb-rococo-plum-ink); }
 .hb-rococo-stat-label{ font-size:11px; color:var(--hb-rococo-info); }
 .hb-rococo-stat-sub{ font-size:10px; color:var(--hb-rococo-info); margin-top:2px; }
@@ -119,7 +120,7 @@ export function injectRococoStyles(): void {
   border:none; border-radius:8px; cursor:pointer;
   letter-spacing:.5px;
 }
-.hb-rococo-btn:hover{ filter:brightness(1.08); }
+.hb-rococo-btn:hover{ background:color-mix(in srgb, var(--hb-rococo-matte-gold) 86%, #000); }
 /* 通用金边浮雕小徽章（社区卡统计 / 门楣副信息） */
 .hb-rococo-mini-badge{
   display:inline-flex; align-items:center; gap:3px;
@@ -137,14 +138,14 @@ export function injectRococoStyles(): void {
   display:flex; align-items:center; gap:10px;
   width:100%; min-height:52px; box-sizing:border-box;
   margin:0; padding:10px 12px; text-align:left; font:inherit;
-  background-image:var(--hb-rococo-glow), var(--hb-rococo-paper-grad);
+  background:var(--wb-c-surface, var(--background-primary));
   border:1px solid var(--hb-rococo-border-fine);
   border-radius:12px;
   color:var(--hb-rococo-plum-ink);
   cursor:pointer;
-  transition:border-color .15s ease, box-shadow .15s ease;
+  transition:border-color .15s ease, background-color .15s ease;
 }
-.hb-rococo-row:hover{ border-color:var(--hb-rococo-border); box-shadow:0 3px 12px rgba(139,115,85,.14); }
+.hb-rococo-row:hover{ border-color:var(--hb-rococo-border); background:var(--background-modifier-hover); }
 .hb-rococo-row:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold); outline-offset:2px; }
 .hb-rococo-row.is-open{ border-color:var(--hb-rococo-matte-gold); }
 .hb-rococo-row.is-static{ cursor:default; }
@@ -285,19 +286,12 @@ export function injectRococoStyles(): void {
 /* 主视图旧区块外层画框：与 RococoCard 同源纸卡 + 金边 + 环境光晕，但不含内层双框/卷草，避免与旧卡自带装饰冲突 */
 .hb-rococo-panel{
   position:relative;
-  background-image:var(--hb-rococo-glow), var(--hb-rococo-paper-grad);
-  border:1px solid var(--hb-rococo-border);
-  border-radius:16px;
-  box-shadow:0 4px 16px rgba(139,115,85,0.14), 0 1px 3px rgba(0,0,0,0.04);
+  background-color:var(--wb-c-surface, var(--background-primary));
+  background-image:var(--hb-rococo-paper-grad);
+  border:1px solid var(--hb-rococo-border-fine);
+  border-radius:14px;
+  box-shadow:0 1px 3px rgba(90,58,34,0.06);
   padding:16px;
-}
-.hb-rococo-panel::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  pointer-events:none;
-  box-shadow:inset 1px 1px 0 0 var(--hb-rococo-hl), inset -1px -1px 0 0 rgba(201,168,108,0.14);
 }
 
 /* ═══ 小镇气象站告警卡：纸渐变 + 金边 + 语义左边条 + 大字强调 ═══
