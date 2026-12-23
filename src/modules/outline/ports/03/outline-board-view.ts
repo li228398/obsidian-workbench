@@ -1580,6 +1580,22 @@ export class OutlineBoardView extends ItemView {
             this.query = input.value;
             this.refreshSearchResults(headings);
         });
+        // 2026-12-23 便捷操作：Esc 清空关键词并保持焦点；Enter 直接打开第一条结果。
+        input.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape" && input.value) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                this.query = "";
+                input.value = "";
+                this.refreshSearchResults(headings);
+            } else if (ev.key === "Enter") {
+                const first = this.searchListEl?.querySelector<HTMLElement>(".hdd-board-list-item");
+                if (first) {
+                    ev.preventDefault();
+                    first.click();
+                }
+            }
+        });
         const clear = bar.createEl("button", { cls: "hdd-board-more", text: "清空" });
         clear.addEventListener("click", () => {
             this.query = "";
