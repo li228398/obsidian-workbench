@@ -356,7 +356,9 @@ export class OutlineBoardView extends ItemView {
         const structure = buildStructureStats(headings);
         const linkSum = this.ensureLinkSum();
         headCard.setSummary(
-            `全库 ${structure.docCount} 篇 · ${stats.total.toLocaleString()} 条大纲 · 评分覆盖 ${stats.scored} 条（${scoreCoveragePct(stats)}%）`
+            `全库 ${structure.docCount} 篇 · ${stats.total.toLocaleString()} 条大纲 · 评分覆盖 ${stats.scored} 条（${scoreCoveragePct(stats)}%）` +
+            ` · 结构问题 ${structure.total} 处` +
+            (linkSum ? ` · 链接问题 ${linkSum.issueCount} 处` : "")
         );
 
         // B1（2026-11-21）：首屏先回答「现在该做什么」——与高亮块田野同一套规则：

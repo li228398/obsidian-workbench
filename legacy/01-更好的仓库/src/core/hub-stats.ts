@@ -15,16 +15,19 @@ export interface HubFileRow {
 	path: string
 	/** 阅读状态 === '已读' */
 	read: boolean
+	/** 阅读状态 === '在读'（过渡态，不按高亮块拆分） */
+	reading?: boolean
 	/** 该文件里的高亮块数量（按块锚点聚合） */
 	blockCount: number
 }
 
-/** 阅读 × 高亮块 2×2 矩阵 */
+/** 阅读 × 高亮块 2×2 矩阵 + 在读过渡态 */
 export interface HubCrossMatrix {
 	readWithBlock: number
 	readNoBlock: number
 	unreadWithBlock: number
 	unreadNoBlock: number
+	reading: number
 	total: number
 }
 
@@ -100,9 +103,12 @@ export function buildCrossMatrix(rows: HubFileRow[]): HubCrossMatrix {
 	let readNoBlock = 0
 	let unreadWithBlock = 0
 	let unreadNoBlock = 0
+	let reading = 0
 	for (const r of rows) {
 		const hasBlock = r.blockCount > 0
-		if (r.read) {
+		if (r.reading) {
+			reading++
+		} else if (r.read) {
 			if (hasBlock) readWithBlock++
 			else readNoBlock++
 		} else if (hasBlock) {
@@ -116,7 +122,8 @@ export function buildCrossMatrix(rows: HubFileRow[]): HubCrossMatrix {
 		readNoBlock,
 		unreadWithBlock,
 		unreadNoBlock,
-		total: readWithBlock + readNoBlock + unreadWithBlock + unreadNoBlock,
+		reading,
+		total: readWithBlock + readNoBlock + unreadWithBlock + unreadNoBlock + reading,
 	}
 }
 

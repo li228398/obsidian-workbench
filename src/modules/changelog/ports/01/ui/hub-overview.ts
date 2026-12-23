@@ -282,9 +282,11 @@ export async function readHighlight(app: App): Promise<HighlightData> {
 export async function buildMatrix(app: App, blockCountByFile: Map<string, number>): Promise<HubCrossMatrix> {
 	const rows: HubFileRow[] = [];
 	for (const f of app.vault.getMarkdownFiles()) {
+		const status = getReadingStatus(app, f);
 		rows.push({
 			path: f.path,
-			read: getReadingStatus(app, f) === "已读",
+			read: status === "已读",
+			reading: status === "在读",
 			blockCount: blockCountByFile.get(f.path) ?? 0,
 		});
 	}

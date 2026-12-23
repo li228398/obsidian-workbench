@@ -447,6 +447,7 @@
 }
 .vc-home-curbar-seg.is-read-hl { background: var(--p01-vc-moss); }
 .vc-home-curbar-seg.is-read-plain { background: color-mix(in srgb, var(--p01-vc-moss) 50%, transparent); }
+.vc-home-curbar-seg.is-reading { background: var(--interactive-accent); }
 .vc-home-curbar-seg.is-unread-hl { background: var(--p01-vc-amber); }
 .vc-home-curbar-seg.is-unread-plain { background: color-mix(in srgb, var(--text-muted) 30%, transparent); }
 .vc-home-curlegend {
@@ -460,6 +461,7 @@
 .vc-home-curlegend-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
 .vc-home-curlegend-dot.is-read-hl { background: var(--p01-vc-moss); }
 .vc-home-curlegend-dot.is-read-plain { background: color-mix(in srgb, var(--p01-vc-moss) 50%, transparent); }
+.vc-home-curlegend-dot.is-reading { background: var(--interactive-accent); }
 .vc-home-curlegend-dot.is-unread-hl { background: var(--p01-vc-amber); }
 .vc-home-curlegend-dot.is-unread-plain { background: color-mix(in srgb, var(--text-muted) 30%, transparent); }
 .vc-home-curbar-fill {

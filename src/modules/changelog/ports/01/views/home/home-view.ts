@@ -1849,6 +1849,7 @@ export class HomeView extends ItemView {
 			const segs: Array<[number, string, string]> = [
 				[m.readWithBlock, "is-read-hl", `已读·有高亮块 ${m.readWithBlock} 篇`],
 				[m.readNoBlock, "is-read-plain", `已读·无高亮块 ${m.readNoBlock} 篇`],
+				[m.reading, "is-reading", `在读 ${m.reading} 篇（过渡态，不按高亮块拆分）`],
 				[hl.installed ? m.unreadWithBlock : 0, "is-unread-hl", `未读·有高亮块 ${m.unreadWithBlock} 篇`],
 				[hl.installed ? m.unreadNoBlock : m.unreadWithBlock + m.unreadNoBlock, "is-unread-plain", `未读 ${m.unreadNoBlock + (hl.installed ? 0 : m.unreadWithBlock)} 篇`],
 			];
@@ -1865,6 +1866,7 @@ export class HomeView extends ItemView {
 			};
 			leg("is-read-hl", "已读有块");
 			leg("is-read-plain", "已读无块");
+			leg("is-reading", "在读");
 			leg("is-unread-hl", "未读有块");
 			leg("is-unread-plain", "未读无块");
 
