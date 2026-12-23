@@ -17,7 +17,7 @@
   --p02-hb-bottom-safe: 0px;
 }
 .hb-memory-eco-container{--p02-forest-primary: #22c55e;--p02-forest-secondary: #84cc16;--p02-forest-light: #dcfce7;--p02-swamp-primary: #84cc16;--p02-swamp-secondary: #65a30d;--p02-swamp-light: #fefce8;--p02-glacier-primary: #60a5fa;--p02-glacier-secondary: #3b82f6;--p02-glacier-light: #eff6ff;--p02-litter-primary: #f59e0b;--p02-litter-secondary: #d97706;--p02-litter-light: #fffbeb;--p02-dead-primary: #6b7280;--p02-dead-secondary: #4b5563;--p02-transition-fast: .15s ease;--p02-transition-normal: .3s ease;--p02-transition-slow: .5s ease}
-.hb-memory-eco-container{display:flex;flex-direction:column;height:100%;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;overscroll-behavior:contain;background:linear-gradient(180deg,#22c55e0d,#84cc1608,#60a5fa0d)}
+.hb-memory-eco-container{display:flex;flex-direction:column;height:100%;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;overscroll-behavior:contain;background:transparent}
 .hb-permafrost-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
 .hb-permafrost-title-container{display:flex;align-items:center;gap:10px}
 .hb-permafrost-icon{font-size:24px}

@@ -1138,23 +1138,16 @@ body.theme-dark .hb-tundra-review .hb-memory-review-card {
   position:relative;
   padding:14px 16px 28px;
   border-radius:16px;
-  background:
-    radial-gradient(120% 55% at 8% 0%, color-mix(in srgb, var(--hb-forest-gold) 13%, transparent), transparent 62%),
-    radial-gradient(90% 46% at 100% 4%, color-mix(in srgb, var(--hb-forest-leaf) 12%, transparent), transparent 66%),
-    linear-gradient(180deg, color-mix(in srgb, var(--hb-forest-leaf) 4%, var(--background-primary)) 0%, var(--background-primary) 34%, color-mix(in srgb, var(--hb-sienna, #8C4F28) 3%, var(--background-primary)) 100%);
+  /* 2026-12-23：去掉整屏绿/金渐变洗底，统一回 Obsidian 深色背景，避免复习台整片发绿。 */
+  background: var(--background-primary);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
 }
 .theme-dark .hb-memory-eco-container{
   --hb-forest-leaf:#7fa28a;
-  background:
-    radial-gradient(110% 48% at 10% 0%, color-mix(in srgb, var(--hb-forest-gold) 9%, transparent), transparent 64%),
-    radial-gradient(80% 40% at 96% 2%, color-mix(in srgb, #4f8a72 15%, transparent), transparent 68%),
-    linear-gradient(180deg, color-mix(in srgb, #22372f 26%, var(--background-primary)) 0%, var(--background-primary) 40%);
+  background: var(--background-primary);
 }
 .hb-memory-eco-container::before{
-  content:""; pointer-events:none; position:absolute; inset:0 0 auto 0; height:190px;
-  background:radial-gradient(60% 100% at 78% 0%, color-mix(in srgb, var(--hb-forest-gold) 11%, transparent), transparent 70%);
-  opacity:.8; z-index:0;
+  content:none;
 }
 .hb-memory-eco-container > *{ position:relative; z-index:1; }
 

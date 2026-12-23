@@ -140,7 +140,8 @@
 .vc-pt-badge.is-suspect { border-color: color-mix(in srgb, var(--p01-vc-amber, var(--text-warning)) 55%, transparent); color: var(--p01-vc-amber, var(--text-warning)); }
 .vc-pt-empty-val { color: var(--text-faint); font-style: italic; }
 /* 文件夹式树：缩进引导线 + 类型图标 */
-.vc-pt-children { padding-left: 14px; margin-left: 9px; border-left: 1px solid var(--wb-c-line); }
+/* 2026-12-23：去掉逐层叠加的左侧引导竖线，改用缩进 + 行间距表达层级，避免属性浏览器左侧多条竖线拥挤。 */
+.vc-pt-children { padding-left: 12px; margin-left: 4px; border-left: 0; }
 .vc-pt-icon { flex: 0 0 auto; display: inline-flex; width: 16px; height: 16px; color: var(--text-faint); }
 .vc-pt-icon-folder { color: var(--p01-vc-moss, var(--text-accent)); }
 /* 「值」用花括号图标 + 主题色；配合值行淡底色，与下一层的文件行拉开视觉层级 */
@@ -314,8 +315,8 @@
 	display: flex;
 	align-items: center;
 	gap: var(--p01-vc-space-4);
-	padding-left: calc(var(--p01-vc-space-6) * 2);
-	border-left: var(--p01-vc-space-2) solid var(--wb-c-line);
+	padding-left: calc(var(--p01-vc-space-4) * 2);
+	border-left: 0;
 	border-radius: 0;
 	background: transparent;
 }
