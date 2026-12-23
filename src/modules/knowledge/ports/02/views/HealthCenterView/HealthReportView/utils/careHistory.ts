@@ -13,6 +13,7 @@
  */
 import type { IHighlightBlocksPlugin } from '../../../index.tsx'
 import { hcLoad, hcSave } from '../fileRefs'
+import { awardTownCoins } from './townBank'
 
 const HC_KEY = 'careHistory'
 const MAX_POINTS = 90
@@ -69,5 +70,11 @@ export async function recordCareEvent(
     await hcSave(plugin, HC_KEY, all)
   } catch (e) {
     console.warn('[HC] 照料记录保存失败:', e)
+  }
+  // 真实照料入账：分数确实提升才走到这里，且每日封顶，不会因重复点按无限刷币
+  try {
+    await awardTownCoins(plugin, action)
+  } catch (e) {
+    console.warn('[HC] 小镇银行入账失败:', e)
   }
 }

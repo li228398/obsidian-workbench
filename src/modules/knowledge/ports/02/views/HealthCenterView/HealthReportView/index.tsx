@@ -48,6 +48,7 @@ import type { RosterTab } from './modals/ResidentRosterModal'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CommunityDetailModal } from './components/CommunityDetailModal'
 import { TownTopBar, TOWN_PAGES } from './components/TownTopBar'
+import { TownBankPanel } from './components/TownBankPanel'
 import { CommunityOverviewPanel } from './components/CommunityOverviewPanel'
 import { CommunityArchivePanel } from './components/CommunityArchivePanel'
 import { TownArchivePanel } from './components/TownArchivePanel'
@@ -1448,6 +1449,7 @@ const [menuOpen, setMenuOpen] = useState(false)
         )}
 
 {page === 'plaza' && (<>
+        <TownBankPanel plugin={plugin} />
         {/* 🔧 小镇工作台 */}
           <div id="tr-section-workbench" className="hb-jump-anchor" />
           <div className="hb-rococo-panel" style={{ marginBottom: '20px', position: 'relative', padding: (isMobile || Platform.isMobile) ? '12px' : '16px', overflow: 'visible' }}>

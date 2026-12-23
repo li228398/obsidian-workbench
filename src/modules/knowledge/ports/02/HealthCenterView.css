@@ -1137,3 +1137,47 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   border-color: color-mix(in srgb, var(--hb-rococo-matte-gold) 50%, var(--background-modifier-border));
   box-shadow: 0 4px 12px color-mix(in srgb, var(--text-normal) 8%, transparent);
 }
+
+/* 2026-12-23 晚：小镇银行（豆包工作） */
+.hb-health-center.hb-rococo-page .hb-town-bank { margin-bottom: 20px; padding: 16px; }
+.hb-town-bank-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.hb-town-bank-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hb-town-bank-icon {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--hb-rococo-matte-gold) 18%, transparent); color: var(--hb-rococo-plum-ink);
+}
+.hb-town-bank-title b { display: block; font-size: 15px; color: var(--text-normal); line-height: 1.3; }
+.hb-town-bank-title span { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.hb-town-bank-level {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+  background: color-mix(in srgb, var(--hb-rococo-matte-gold) 16%, transparent); color: var(--hb-rococo-plum-ink);
+}
+.hb-town-bank-main { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; }
+.hb-town-bank-balance {
+  flex: 0 0 auto; min-width: 132px; padding: 12px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--text-muted) 6%, transparent);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.hb-town-bank-balance > span { font-size: 11px; color: var(--text-muted); }
+.hb-town-bank-balance div { display: flex; align-items: baseline; gap: 6px; }
+.hb-town-bank-balance b { font-size: 28px; line-height: 1; font-weight: 700; color: var(--text-normal); }
+.hb-town-bank-balance em { font-style: normal; font-size: 11px; color: var(--text-muted); }
+.hb-town-bank-today { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.hb-town-bank-todayline { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-muted); }
+.hb-town-bank-todayline b { font-size: 13px; color: var(--text-normal); }
+.hb-town-bank-bar { height: 6px; border-radius: 8px; background: var(--wb-c-line); overflow: hidden; }
+.hb-town-bank-bar > div { height: 100%; border-radius: 8px; background: var(--hb-rococo-matte-gold); }
+.hb-town-bank-next { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+.hb-town-bank-ledger { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.hb-town-bank-entry { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-normal); }
+.hb-town-bank-entry-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hb-rococo-ok); flex: 0 0 6px; }
+.hb-town-bank-entry-reason { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-town-bank-entry-time { flex: 0 0 auto; font-size: 10px; color: var(--text-muted); }
+.hb-town-bank-entry b { flex: 0 0 auto; font-size: 12px; color: var(--hb-rococo-ok); }
+.hb-town-bank-empty { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--text-muted) 6%, transparent); font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+@media (max-width: 640px) {
+  .hb-town-bank-head { align-items: center; }
+  .hb-town-bank-balance { flex: 1 1 100%; }
+}
