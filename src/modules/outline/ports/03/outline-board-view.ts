@@ -418,6 +418,7 @@ export class OutlineBoardView extends ItemView {
         // 杜绝「★5–6 0」被扫成「6 0」那种误读（2026-11-11 用户反馈）。
         this.renderStatTiles(root, stats, structure);
         this.renderStructureRisks(root, structure);
+        this.renderRiskDocs(root, structure);
 
         // 批次14：5 个同款模块卡连续竖排时，人分不清哪张更重要（也看不出它们是同一份体检）。
         // 改成一张「体检单」：外层一层卡材质，内部模块只靠 1px 发丝分隔 —— 卡片只给异质条目。
@@ -506,6 +507,38 @@ export class OutlineBoardView extends ItemView {
                 input.focus();
                 input.setSelectionRange(input.value.length, input.value.length);
             }
+        }
+    }
+
+    /** 2026-12-23：重点文档排行——按结构问题数量排出最该整理的 5 篇，点行直接打开。 */
+    private renderRiskDocs(parent: HTMLElement, st: StructureStats): void {
+        if (st.issues.length === 0) return;
+        const byFile = new Map<string, number>();
+        for (const issue of st.issues) {
+            byFile.set(issue.filePath, (byFile.get(issue.filePath) ?? 0) + 1);
+        }
+        const top = Array.from(byFile.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        if (top.length === 0) return;
+        const max = top[0][1];
+        const card = parent.createDiv({ cls: "hdd-board-toprisks" });
+        const head = card.createDiv({ cls: "hdd-board-toprisks-head" });
+        head.createSpan({ cls: "hdd-board-toprisks-title", text: "重点整理文档" });
+        head.createSpan({ cls: "hdd-board-toprisks-sub", text: "按结构问题数量排序 · 前 5 篇" });
+        for (const [filePath, count] of top) {
+            const row = card.createDiv({ cls: "hdd-board-toprisk-row" });
+            const name = filePath.split("/").pop()?.replace(/\.md$/i, "") ?? filePath;
+            const label = row.createDiv({ cls: "hdd-board-toprisk-name", text: name });
+            label.title = filePath;
+            const track = row.createDiv({ cls: "hdd-board-toprisk-track" });
+            const fill = track.createDiv({ cls: "hdd-board-toprisk-fill" });
+            fill.style.width = `${Math.max(8, Math.round((count / max) * 100))}%`;
+            row.createDiv({ cls: "hdd-board-toprisk-count", text: `${count} 处` });
+            row.addEventListener("click", () => {
+                const file = this.app.vault.getAbstractFileByPath(filePath);
+                if (file instanceof TFile) {
+                    void this.app.workspace.getLeaf(false).openFile(file);
+                }
+            });
         }
     }
 
