@@ -313,9 +313,14 @@ export class OutlineBoardView extends ItemView {
                     attr: { "aria-label": "展开全部大纲卡片" },
                 });
                 expandAll.addEventListener("click", () => {
-                    root.querySelectorAll<HTMLElement>(".hdd-board-card-toggle").forEach((btn) => {
-                        if (btn.getAttribute("aria-expanded") !== "true") btn.click();
+                    const toggles = Array.from(root.querySelectorAll<HTMLElement>(".hdd-board-card-toggle"));
+                    const anyCollapsed = toggles.some((btn) => btn.getAttribute("aria-expanded") !== "true");
+                    toggles.forEach((btn) => {
+                        const open = btn.getAttribute("aria-expanded") === "true";
+                        if (anyCollapsed ? !open : open) btn.click();
                     });
+                    expandAll.textContent = anyCollapsed ? "收起全部" : "展开全部";
+                    expandAll.setAttribute("aria-label", anyCollapsed ? "收起全部大纲卡片" : "展开全部大纲卡片");
                 });
             },
         });
