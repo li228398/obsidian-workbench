@@ -625,7 +625,7 @@ export class ReverseCreationView extends ItemView {
 			text: `复用 ${b.useCount} 次${b.isTemplate ? ` · 派生 ${b.templateUseCount ?? 0} 次` : ""}`,
 		});
 		const acts = card.createDiv({ cls: "rc-item-actions" });
-		const copyBtn = acts.createEl("button", { cls: "rc-btn", text: "复制并记一次复用" });
+		const copyBtn = acts.createEl("button", { cls: "rc-btn", text: "复制嵌入引用" });
 		copyBtn.type = "button";
 		copyBtn.addEventListener("click", () => void this.copyBlock(b));
 		const delBtn = acts.createEl("button", { cls: "rc-btn rc-btn-danger", text: "删除" });
@@ -634,10 +634,40 @@ export class ReverseCreationView extends ItemView {
 		return card;
 	}
 
+	/** 为块准备可嵌入的镜像片段笔记（带查重豁免 frontmatter）；已有 renderPath 时原地刷新。 */
+	private async ensureSnippetPath(b: ReverseBlock): Promise<string | null> {
+		const adapter = this.adapter();
+		if (!adapter) return null;
+		let path = b.renderPath;
+		if (!path) {
+			const base = safeWorkFileName(b.title || b.text.slice(0, 16) || "未命名片段");
+			path = `${REVERSE_RENDER_DIR}/片段/${base}-${b.id.slice(-4)}.md`;
+		}
+		try {
+			if (adapter.mkdir) await adapter.mkdir(path.slice(0, path.lastIndexOf("/")));
+			const markdown = composeWorkMarkdown(
+				b.title || path.split("/").pop()?.replace(/\.md$/i, "") || "片段",
+				[],
+				[{ label: b.title || "片段", text: b.text }],
+			);
+			await adapter.write(path, markdown);
+			return path;
+		} catch (error) {
+			console.error("[reverse-creation] 写入嵌入片段失败:", error);
+			return null;
+		}
+	}
+
 	private async copyBlock(b: ReverseBlock): Promise<void> {
+		const snippetPath = await this.ensureSnippetPath(b);
+		const link = snippetPath ? snippetPath.replace(/\.md$/i, "") : "";
+		const title = b.title || b.text.slice(0, 20).replace(/\s+/g, " ").trim() || "片段";
+		// 2026-12-23：改为复制 Obsidian 嵌入片段 `![[路径|别名]]`，粘贴到笔记后以嵌入显示，
+		// 不再把原文直接复制进正文，避免触发重复大纲 / 重复片段检测。
+		const payload = link ? `![[${link}|${title}]]` : b.text;
 		try {
 			const nav = (globalThis as unknown as { navigator?: { clipboard?: { writeText(t: string): Promise<void> } } }).navigator;
-			await nav?.clipboard?.writeText(b.text);
+			await nav?.clipboard?.writeText(payload);
 		} catch {
 			/* 剪贴板不可用时仍记复用 */
 		}
@@ -646,14 +676,17 @@ export class ReverseCreationView extends ItemView {
 			version: 1,
 			blocks: this.data.blocks.map((x) => {
 				if (x.id !== b.id) return x;
+				const next = { ...x, renderPath: snippetPath ?? x.renderPath };
 				if (x.isTemplate) {
-					return { ...x, useCount: x.useCount + 1, templateUseCount: (x.templateUseCount ?? 0) + 1, lastUsedAt: now };
+					return { ...next, useCount: x.useCount + 1, templateUseCount: (x.templateUseCount ?? 0) + 1, lastUsedAt: now };
 				}
-				return { ...x, useCount: x.useCount + 1, lastUsedAt: now };
+				return { ...next, useCount: x.useCount + 1, lastUsedAt: now };
 			}),
 		};
 		await this.saveData();
-		this.noticeText = b.isTemplate ? "已复制并记一次模板复用。" : "已复制并记一次复用。";
+		this.noticeText = snippetPath
+			? `已复制嵌入引用（${snippetPath}），粘贴后以嵌入显示，不参与重复检测。`
+			: "剪贴板不可用，已记一次复用。";
 		this.render();
 	}
 
@@ -812,6 +845,15 @@ export class ReverseCreationView extends ItemView {
 					const openBtn = acts.createEl("button", { cls: "rc-btn rc-btn-primary", text: "打开渲染作品" });
 					openBtn.type = "button";
 					openBtn.addEventListener("click", () => void this.openReferenceWork(b));
+					const embedBtn = acts.createEl("button", { cls: "rc-btn", text: "复制嵌入引用" });
+					embedBtn.type = "button";
+					embedBtn.addEventListener("click", () => {
+						const link = b.renderPath!.replace(/\.md$/i, "");
+						const alias = b.title || "引用作品";
+						const nav = (globalThis as unknown as { navigator?: { clipboard?: { writeText(t: string): Promise<void> } } }).navigator;
+						void nav?.clipboard?.writeText(`![[${link}|${alias}]]`).catch(() => undefined);
+						new Notice("已复制嵌入引用，粘贴后以嵌入显示，不会复制原文触发重复检测。");
+					});
 				}
 				const isStale = this.staleWorkIds.has(b.id);
 				const regenBtn = acts.createEl("button", {
@@ -821,7 +863,7 @@ export class ReverseCreationView extends ItemView {
 				regenBtn.type = "button";
 				regenBtn.addEventListener("click", () => void this.regenerateReferenceWork(b));
 			} else {
-				const copyBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "复制复用" : "复制" });
+				const copyBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "嵌入复用" : "复制嵌入引用" });
 				copyBtn.type = "button";
 				copyBtn.addEventListener("click", () => void this.copyBlock(b));
 				const tplBtn = acts.createEl("button", { cls: "rc-btn", text: b.isTemplate ? "取消模板" : "标为模板" });

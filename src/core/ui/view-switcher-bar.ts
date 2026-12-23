@@ -142,8 +142,29 @@ export function mountViewSwitcherBar(
     });
   };
   const ensureFocusBtn = (): void => {
-    const holder = host.querySelector<HTMLElement>(".vc-listbar-actions");
-    if (!holder) return;
+    const root = Array.from(host.children).find(
+      (el): el is HTMLElement => el instanceof HTMLElement && !el.classList.contains("wb-switcher-bar"),
+    );
+    if (!root) return;
+    // 优先注入已有工具条：列表工具条 → 增量导出/暂存区列表卡头 → 其他视图自建轻量条
+    let holder = host.querySelector<HTMLElement>(
+      ".vc-listbar-actions, .vc-staging-listhead",
+    );
+    if (!holder) {
+      let autoBar = host.querySelector<HTMLElement>('[data-wb-list-focus-bar="true"]');
+      if (!autoBar) {
+        const last = root.lastElementChild as HTMLElement | null;
+        if (!last) return;
+        autoBar = document.createElement("div");
+        autoBar.className = "vc-listbar";
+        autoBar.setAttribute("data-wb-list-focus-bar", "true");
+        autoBar.createDiv({ cls: "vc-listbar-label", text: "列表" });
+        autoBar.createDiv({ cls: "vc-listbar-fill" });
+        last.parentElement?.insertBefore(autoBar, last);
+      }
+      holder = autoBar.createDiv({ cls: "vc-listbar-actions" });
+      holder.setAttribute("data-wb-list-focus-holder", "true");
+    }
     let btn = holder.querySelector<HTMLButtonElement>('button[data-wb-list-focus="true"]');
     if (!btn) {
       btn = holder.createEl("button", {

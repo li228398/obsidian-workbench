@@ -540,6 +540,8 @@ body {
   --hdd-warn-border: rgba(255, 159, 67, 0.42);
   --hd-bottom-safe: calc(64px + env(safe-area-inset-bottom, 0px));
   --hb-bottom-safe: calc(56px + env(safe-area-inset-bottom));
+  /* 2026-12-23：Obsidian 移动端底部工具栏统一避让值（56px 工具栏 + 系统手势条）；全插件视图一处复用 */
+  --wb-mobile-toolbar-safe: calc(56px + env(safe-area-inset-bottom, 0px));
   --ds-hair-14: 14px;
   --ds-hair-strong: color-mix(in srgb, var(--text-normal) 18%, var(--background-primary));
   --ds-head-bg: color-mix(in srgb, #587a5f 15%, var(--background-primary));

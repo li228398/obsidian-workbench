@@ -536,3 +536,14 @@
         padding-bottom: calc(var(--wb-sp-4, 16px) + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* 2026-12-23：移动端底部避让统一入口——主区工作台视图整体抬离 Obsidian 底部工具栏。
+   Obsidian 移动端工具栏悬在内容之上，仅给内部列表加小 padding 会被盖住最后一行；
+   这里统一给挂有切换条的 view-content 留出 --wb-mobile-toolbar-safe，所有视图一处生效。 */
+body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) {
+    padding-bottom: var(--wb-mobile-toolbar-safe);
+    box-sizing: border-box;
+}
+body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) > * {
+    scroll-padding-bottom: var(--wb-mobile-toolbar-safe);
+}
