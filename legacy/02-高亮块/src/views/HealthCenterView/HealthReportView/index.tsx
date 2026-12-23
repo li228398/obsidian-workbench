@@ -161,6 +161,7 @@ export const HealthReportView = memo(function HealthReportView({ app, plugin, bl
     return 'plaza'
   }
   const [page, setPage] = useState<TownPage>(() => readSavedTownPage())
+  const [communityTab, setCommunityTab] = useState<'overview' | 'map' | 'archive'>('overview')
   const pageScrollRef = useRef<HTMLDivElement | null>(null)
   const changePage = useCallback((next: TownPage) => {
     setPage(next)
@@ -1068,6 +1069,24 @@ const [menuOpen, setMenuOpen] = useState(false)
         </>)}
 
         {page === 'community' && (<>
+        <div className="hb-subtabs" role="tablist" aria-label="社区子页面">
+          {([
+            { id: 'overview', label: '社区一览', icon: 'buildings' },
+            { id: 'map', label: '版图与关系', icon: 'map' },
+            { id: 'archive', label: '社区档案', icon: 'archive' },
+          ] as const).map(t => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={communityTab === t.id}
+              className="hb-subtab"
+              data-active={communityTab === t.id ? 'true' : 'false'}
+              onClick={() => setCommunityTab(t.id)}
+            ><UiIcon name={t.icon} size={13} /> {t.label}</button>
+          ))}
+        </div>
+        {communityTab === 'overview' && (<>
         <div id="tr-section-community" className="hb-jump-anchor" />
         <CommunityOverviewPanel
           communities={cache.communities}
@@ -1087,13 +1106,6 @@ const [menuOpen, setMenuOpen] = useState(false)
           getMetrics={getMetrics}
         />
 
-        {/* 📁 社区档案（2026-11-10）：常驻在社区页，可切换回看任一社区，不导出、不落盘 */}
-        <CommunityArchivePanel
-          key={'arc-' + nsVersion}
-          communities={cache.communities}
-          onOpenResident={handleViewResidentProfile}
-        />
-
         {/* HZ-26：需要帮助的居民仍在原位置（内容较长，上提会挤掉总览），
             但首屏给一条带数量的快捷入口，点一下直接跳过去。 */}
         {isMobile && cache.distressedResidents.length > 0 && (
@@ -1106,6 +1118,14 @@ const [menuOpen, setMenuOpen] = useState(false)
             <span style={{ flex: 1 }}>需要帮助的居民 <strong>{cache.distressedResidents.length}</strong> 位</span>
             <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 2 }}>去看看 <UiIcon name="chevron-right" size={12} /></span>
           </button>
+        )}
+        </>)}
+        {communityTab === 'archive' && (
+          <CommunityArchivePanel
+            key={'arc-' + nsVersion}
+            communities={cache.communities}
+            onOpenResident={handleViewResidentProfile}
+          />
         )}
         </>)}
 
@@ -1390,8 +1410,7 @@ const [menuOpen, setMenuOpen] = useState(false)
         </div>
         </>)}
 
-        {page === 'community' && (<>
-        {/* 🗺️ 小镇居民视图（洛可可焕新）：版图 / 群像 / 互助 / 关系网 */}
+        {page === 'community' && communityTab === 'map' && (<>
         {/* ===== 地图区（wrapper） ===== */}
         <PlazaMapPanel
           communities={cache.communities}

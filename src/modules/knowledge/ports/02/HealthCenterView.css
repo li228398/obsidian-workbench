@@ -974,3 +974,37 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   .hb-health-center.hb-rococo-page .hb-rococo-row:hover,
   .hb-health-center.hb-rococo-page .hb-rococo-btn:hover{ transform:none; }
 }
+/* 2026-12-23 小镇居民 · 社区子页面切换（豆包工作） */
+.hb-health-center .hb-subtabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.hb-health-center .hb-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--wb-c-surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hb-health-center .hb-subtab:hover {
+  color: var(--text-normal);
+  border-color: var(--hb-rococo-border);
+}
+.hb-health-center .hb-subtab[data-active="true"] {
+  color: var(--hb-rococo-plum-ink);
+  border-color: var(--hb-rococo-matte-gold);
+  background: color-mix(in srgb, var(--hb-rococo-matte-gold) 16%, transparent);
+  font-weight: 600;
+}
+.hb-health-center .hb-subtab:focus-visible {
+  outline: 2px solid var(--hb-rococo-matte-gold);
+  outline-offset: 2px;
+}

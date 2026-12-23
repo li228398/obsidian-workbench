@@ -125,6 +125,7 @@ const TagTreeBranch: React.FC<{ node: AcademyTagNode }> = ({ node }) => {
 export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenResident }) => {
   const [openTopic, setOpenTopic] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const [academyTab, setAcademyTab] = useState<'majors' | 'paths' | 'growth' | 'insights'>('majors')
 
   // 口径只算一次：院系列表 / 荣誉墙 / 概况带全部复用这份结果
   const topicStats = useMemo(() => computeTopicStats(blocks), [blocks])
@@ -190,6 +191,7 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
           <span><b style={{ fontSize: 14 }}>{overview.tagCount}</b> 个兴趣方向</span>
           <span>平均 <b style={{ fontSize: 14 }}>{overview.avgTags}</b> 个方向/人</span>
           <span>兴趣覆盖 <b style={{ fontSize: 14 }}>{overview.coverage}%</b></span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="award" size={12} /> 学院徽章 <b style={{ fontSize: 14 }}>{honors.length}</b> 枚</span>
         </div>
         <div style={{ marginTop: 6, fontSize: 11, color: 'var(--hb-rococo-info)', fontStyle: 'italic' }}>
           {dominant
@@ -198,7 +200,27 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
         </div>
       </div>
 
+      <div className="hb-subtabs" role="tablist" aria-label="学院子页面">
+        {([
+          { id: 'majors', label: '院系', icon: 'landmark' },
+          { id: 'paths', label: '学习路径', icon: 'compass' },
+          { id: 'growth', label: '成长', icon: 'trending-up' },
+          { id: 'insights', label: '分布与荣誉', icon: 'award' },
+        ] as const).map(t => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={academyTab === t.id}
+            className="hb-subtab"
+            data-active={academyTab === t.id ? 'true' : 'false'}
+            onClick={() => setAcademyTab(t.id)}
+          ><UiIcon name={t.icon} size={13} /> {t.label}</button>
+        ))}
+      </div>
+
       {/* ── 院系列表 ── */}
+      {academyTab === 'majors' && (<>
       <h3 className="hb-rococo-section-title">
         <span className="ico"><UiIcon name="landmark" size={15} /></span>
         <span className="txt">院系</span>
@@ -240,9 +262,10 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
           onClick={() => setShowAll(!showAll)}
         >{showAll ? `只看前 ${FIRST_BATCH} 个专业` : `展开全部 ${topicStats.length} 个专业`}</button>
       )}
+      </>)}
 
       {/* ── 学习路径：保留，改成列表行 ── */}
-      {paths.length > 0 && (
+      {academyTab === 'paths' && paths.length > 0 && (
         <div style={{ marginTop: 18 }}>
           <h3 className="hb-rococo-section-title">
             <span className="ico"><UiIcon emoji="🧭" size={15} /></span>
@@ -263,9 +286,12 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
           </div>
         </div>
       )}
+      {academyTab === 'paths' && paths.length === 0 && (
+        <div style={{ padding: '12px 2px', fontSize: 12, color: 'var(--hb-rococo-info)' }}>还没有足够的方向标签生成学习路径，先给居民补「领域/方向」两级标签。</div>
+      )}
 
       {/* ── 时间变化：近 6 个月各领域新增（替换原「领域趋势」chip 行） ── */}
-      <div style={{ marginTop: 18 }}>
+      {academyTab === 'growth' && (<div style={{ marginTop: 18 }}>
         <h3 className="hb-rococo-section-title">
           <span className="ico"><UiIcon emoji="📈" size={15} /></span>
           <span className="txt">时间变化</span>
@@ -309,10 +335,10 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
             </div>
           </>
         )}
-      </div>
+      </div>)}
 
       {/* ── 标签分布 + 荣誉：把「多标签 / 有层级」本身可视化 ── */}
-      <div style={{ marginTop: 18 }}>
+      {academyTab === 'insights' && (<div style={{ marginTop: 18 }}>
         <h3 className="hb-rococo-section-title">
           <span className="ico"><UiIcon emoji="🏷️" size={15} /></span>
           <span className="txt">标签分布</span>
@@ -363,7 +389,7 @@ export const AcademyPanel: React.FC<AcademyPanelProps> = ({ blocks, onOpenReside
             </div>
           </div>
         )}
-      </div>
+      </div>)}
     </div>
   )
 }

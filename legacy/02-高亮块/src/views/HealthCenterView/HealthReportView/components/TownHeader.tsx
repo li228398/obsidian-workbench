@@ -85,7 +85,7 @@ export const TownHeader: React.FC<Props> = ({
             {currentTime.toLocaleDateString('zh-CN')}
           </div>
           <div style={{ fontSize: 18, fontWeight: 'bold', marginTop: 4, fontFamily: 'var(--wb-f-serif)', color: 'var(--hb-rococo-matte-gold)' }}>
-            {currentTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            {currentTime.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
       </div>

@@ -68,6 +68,9 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
   isMobile,
   getMetrics
 }) => {
+  const namedCommunities = communities.filter(c => c.name !== '无家可归的居民')
+  const bestMoodName = [...namedCommunities].sort((a, b) => (b.avgHealth || 0) - (a.avgHealth || 0))[0]?.name
+  const busiestName = [...namedCommunities].sort((a, b) => (b.population || 0) - (a.population || 0))[0]?.name
   return (
     <div className="hb-rococo-panel" style={{ marginBottom: '20px' }}>
       <div
@@ -98,11 +101,9 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
                 <div key="homeless-square" className="hb-rococo-tint" style={{
                   width: '100%',
                   padding: '20px',
-                  backgroundImage: 'var(--hb-rococo-glow), var(--hb-rococo-paper-grad)',
-                  backgroundSize: 'cover',
+                  background: 'var(--wb-c-surface)',
                   borderRadius: '12px',
-                  border: '2px dashed var(--hb-rococo-matte-gold)',
-                  boxShadow: '0 4px 20px rgba(201,168,108,0.15)'
+                  border: '2px dashed var(--hb-rococo-matte-gold)'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                     <div style={{
@@ -201,7 +202,10 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
             return (
               <div
                 key={index}
+                role="button"
+                tabIndex={0}
                 onClick={() => onOpenCommunity(community)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenCommunity(community) } }}
                 className="hb-community-card hb-rococo-tint"
                 style={{
                   background: 'var(--wb-c-surface)',
@@ -214,6 +218,10 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
                     <RococoMedallion size={40} color={themeColor.border}>{community.name.slice(0, 1)}</RococoMedallion>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <RococoRibbon>{community.name}</RococoRibbon>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                        {community.name === bestMoodName && <span className="hb-rococo-mini-badge"><UiIcon name="heart" size={11} /> 心情最佳</span>}
+                        {community.name === busiestName && <span className="hb-rococo-mini-badge"><UiIcon name="flame" size={11} /> 最热闹</span>}
+                      </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
