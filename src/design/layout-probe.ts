@@ -544,8 +544,8 @@ export function detectZoneIssues(m: {
   const hiddenX = /hidden|clip/.test(m.overflowX);
   const isModuleTier = m.tier === "root" || m.tier === "head" || m.tier === "strip" || m.tier === "list" || m.tier === "footer";
 
-  // 过矮判定按层级给阈值：模块 > 条目 > 组件（避免热力图小格 / 小图标被误判）
-  const minHeight = isModuleTier ? 24 : m.tier === "item" ? 18 : 12;
+  // 过矮判定按层级给阈值：头卡 44（容纳标题+操作）、模块 24、条目 18、组件 12（避免热力图小格误判）
+  const minHeight = m.tier === "head" ? 44 : isModuleTier ? 24 : m.tier === "item" ? 18 : 12;
   if (m.hasContent && m.h < minHeight) out.push(`被压扁（高 ${m.h}px）`);
   if (m.hasContent && m.clientH > 0 && m.scrollH > m.clientH + 4) {
     if (hiddenY) {

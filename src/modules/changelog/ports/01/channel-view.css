@@ -91,8 +91,10 @@ body {
 	height: 100%;
 }
 .vc-ch {
-	display: grid;
-	grid-template-columns: 220px minmax(0, 1fr);
+	/* 2026-12-23：改 flex 横排（原 grid 在 Obsidian 窄容器/缩放场景下被压成上下两行，主区掉到频道列表下方）。 */
+	display: flex;
+	flex-direction: row;
+	align-items: stretch;
 	height: 100%;
 	min-height: 0;
 	min-width: 0;
@@ -100,8 +102,13 @@ body {
 	position: relative;
 }
 /* 宽屏第三栏：选中一条时右侧直接读正文（信息类频道的标准布局） */
-.vc-ch.is-peek {
-	grid-template-columns: 220px minmax(320px, 1fr) 384px;
+.vc-ch.is-peek .vc-ch-peek {
+	flex: 0 0 384px;
+	width: 384px;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
 }
 /* 单栏时改回 flex：否则 nav 变成绝对定位后，main 会被放进第一列 220px */
 .vc-ch.is-mobile,
@@ -109,8 +116,9 @@ body {
 	display: flex;
 }
 .vc-ch-nav {
-	flex: 0 0 auto;
+	flex: 0 0 220px;
 	width: 220px;
+	align-self: stretch;
 	min-height: 0;
 	overflow-y: auto;
 	border-inline-end: 1px solid var(--wb-c-line);

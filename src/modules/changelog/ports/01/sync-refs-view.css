@@ -962,13 +962,14 @@
 .vc-sref-broken {
 	display: flex;
 	flex-direction: column;
-	gap: var(--p01-vc-space-2);
-	margin-bottom: var(--p01-vc-space-6);
-	padding: var(--p01-vc-space-10) var(--p01-vc-space-12);
-	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 40%, var(--wb-c-line));
+	gap: var(--p01-vc-space-4);
+	margin-bottom: var(--p01-vc-space-10);
+	padding: var(--p01-vc-space-12) var(--p01-vc-space-14);
+	border: 1px solid color-mix(in srgb, var(--p01-vc-clay) 34%, var(--wb-c-line));
 	border-radius: var(--p01-vc-radius-md);
-	background: color-mix(in srgb, var(--p01-vc-clay) 6%, transparent);
+	background: color-mix(in srgb, var(--wb-c-surface) 82%, transparent);
 	cursor: pointer;
+	transition: background 120ms ease, border-color 120ms ease;
 }
 .vc-sref-broken:hover {
 	background: color-mix(in srgb, var(--p01-vc-clay) 10%, transparent);
@@ -995,6 +996,7 @@
 }
 .vc-sref-broken-hint {
 	font-size: var(--p01-vc-fs-xs);
+	line-height: 1.55;
 	color: var(--text-muted);
 }
 /* 加载 / 错误 */
