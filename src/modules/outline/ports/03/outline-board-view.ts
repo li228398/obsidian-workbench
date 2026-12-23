@@ -555,7 +555,12 @@ export class OutlineBoardView extends ItemView {
             row.addEventListener("click", () => {
                 const file = this.app.vault.getAbstractFileByPath(filePath);
                 if (file instanceof TFile) {
-                    void this.app.workspace.getLeaf(false).openFile(file);
+                    // 2026-12-23：直接落在该文档第一个结构问题的行上，少一次自己找位置。
+                    const first = st.issues.find((it) => it.filePath === filePath);
+                    void this.app.workspace.getLeaf(false).openFile(file, {
+                        active: true,
+                        eState: { line: Math.max(0, (first?.line ?? 1) - 1) },
+                    });
                 }
             });
         }
