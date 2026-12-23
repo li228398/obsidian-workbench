@@ -672,14 +672,14 @@ body {
 	/* 2026-10-23：`minmax(220px, 1fr)` 在容器 <220px 时会**溢出**（卡片画到视野外）。
 	   用 min(220px, 100%) 兜底：容器再窄也只占满自己，不会跑出去。 */
 	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-	gap: var(--p01-vc-space-8);
+	gap: var(--p01-vc-space-12);
 	align-content: start;
 	align-items: stretch;
 }
 .vc-cw-card {
 	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-vc-radius-md);
-	padding: var(--p01-vc-space-10);
+	padding: var(--p01-vc-space-12);
 	background: var(--wb-c-surface);
 	box-shadow: 0 1px 0 color-mix(in srgb, var(--p01-vc-ink, var(--wb-c-ink)) 5%, transparent);
 	cursor: pointer;
