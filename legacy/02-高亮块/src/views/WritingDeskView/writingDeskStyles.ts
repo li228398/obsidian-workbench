@@ -84,12 +84,12 @@ export function injectWritingDeskStyles() {
 .writing-desk-view-container .wd-detail-body{display:flex;flex-direction:column;gap:12px;padding-top:4px;flex:1;min-height:0;overflow-y:auto}
 .writing-desk-view-container .wd-doc-summary{display:flex;gap:18px;font-size:13px;color:var(--text-muted);flex-wrap:wrap}
 .writing-desk-view-container .wd-doc-summary b{color:var(--text-normal);font-weight:700;margin-left:3px}
-.writing-desk-view-container .wd-ref-list{display:flex;flex-direction:column;gap:8px}
-.writing-desk-view-container .wd-ref-item{padding:9px 11px;border-radius:9px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);cursor:pointer;transition:border-color .12s,transform .08s}
+.writing-desk-view-container .wd-ref-list{display:flex;flex-direction:column;gap:10px}
+.writing-desk-view-container .wd-ref-item{padding:10px 12px;border-radius:9px;background:var(--background-secondary);border:1px solid var(--background-modifier-border);cursor:pointer;transition:border-color .12s,transform .08s;display:flex;flex-direction:column;gap:5px}
 .writing-desk-view-container .wd-ref-item:hover{border-color:var(--interactive-accent)}
 .writing-desk-view-container .wd-ref-item:active{transform:scale(.99)}
-.writing-desk-view-container .wd-ref-title{font-size:12px;font-weight:600;color:var(--text-normal);margin-bottom:3px;white-space:normal;word-break:break-word}
-.writing-desk-view-container .wd-ref-content{font-size:11px;color:var(--text-muted);white-space:normal;word-break:break-word;line-height:1.4}
+.writing-desk-view-container .wd-ref-title{font-size:13px;font-weight:600;color:var(--text-normal);margin-bottom:0;white-space:normal;word-break:break-word;line-height:1.4}
+.writing-desk-view-container .wd-ref-content{font-size:11px;color:var(--text-muted);white-space:normal;word-break:break-word;line-height:1.55}
 .writing-desk-view-container .wd-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:0}
 .writing-desk-view-container .wd-chip{border:1px solid var(--background-modifier-border);background:var(--background-secondary);color:var(--text-muted);border-radius:11px;padding:3px 9px;cursor:pointer;font-size:11px;transition:border-color .12s,color .12s}
 .writing-desk-view-container .wd-chip:hover{border-color:var(--interactive-accent);color:var(--text-normal)}
