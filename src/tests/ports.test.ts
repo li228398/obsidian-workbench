@@ -165,7 +165,6 @@ const RELOCATED_M3_44 = new Set([
   // M3-54：智能自动补全的全库词表落盘口（旧 `.repo-dashboard/vault-words.json`）。
   // 只改两行常量 + 一行 import，业务（分词/增量/序列化）一字未动。
   "01/ui/completion-suggest.ts",
-  "01/views/doc-dup-view.ts",
   "01/views/capture-inbox-view.ts",
   "01/views/changelog-dashboard-view.ts",
   "03/domain-registry.ts",
@@ -225,6 +224,9 @@ const PATCHED = new Set([
   "01/core/channel-model.ts",
   "01/views/bookshelf-view.ts",
   "01/views/task-center-view.ts",
+  // 2026-12-23：重复片段视图从「缓存搬家锁」解耦（保留缓存根口径不变），开始按治理台演进：
+  // 库内重复台账四指标 + 一键复制 Markdown 治理清单。
+  "01/views/doc-dup-view.ts",
   // 全局中枢新增 duplicate 任务种类，首页 today-data 做类型收窄（运行期扫描不会产出 duplicate）。
   "01/ui/today-data.ts",
   // 重复大纲浏览器：文档级聚合（同文档多次只出一张文档卡 ×N，展开后看文档内位置）。
