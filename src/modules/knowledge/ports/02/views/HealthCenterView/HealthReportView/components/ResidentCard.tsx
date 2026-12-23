@@ -105,132 +105,79 @@ export const ResidentCard: React.FC<{
     if (charLen < 20) actions.push('缺内容')
     const shortActions = actions.slice(0, 3).join(' · ') + (actions.length > 3 ? ' 等 ' + actions.length + ' 项' : '')
     const suggestion = shortActions || (metrics.healthScore < 60 ? '补完档案后复习一次' : '状态还行，去看看也行')
+    const moodTone = metrics.healthScore >= 80 ? 'ok' : metrics.healthScore >= 60 ? 'warn' : 'danger'
     return (
       <div
         className={`hb-resident-card is-distressed${resident.isCritical ? ' is-critical' : ''}`}
-        style={{
-          ...cssVars,
-          display: 'flex',
-          gap: '10px',
-          padding: '10px 12px',
-          ...(resident.isCritical ? { borderLeft: '3px solid ' + danger } : {}),
-        }}
+        style={cssVars}
       >
-        <RococoCorner corner='tl' size={18} opacity={0.45} />
-        <RococoCorner corner='tr' size={16} opacity={0.38} />
-
-        <div
-          className='hb-resident-avatar'
-          style={{ width: 32, height: 32, minWidth: 32, fontSize: 14, alignSelf: 'flex-start', boxShadow: 'none' }}
-        ><UiIcon name={S.emoji} size={16} /></div>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {/* 1 行：名字 + 身份 + 社区 + 展开 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-            <span className='hb-resident-name' title={title} style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{title}</span>
-            {!hasUserTitle(block) && (
-              <span className='hb-resident-chip' style={{ '--rc-chip-bg': 'var(--wb-c-surface)', '--rc-chip-fg': 'var(--text-normal)', fontSize: '10px', flex: '0 0 auto' } as React.CSSProperties}>首行命名</span>
-            )}
-            {resident.isCritical && (
-              <span className='hb-resident-chip' style={{ '--rc-chip-bg': dangerBg, '--rc-chip-fg': danger, fontSize: '10px', flex: '0 0 auto' } as React.CSSProperties}>重点关注</span>
-            )}
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="map-pin" size={12} />{theme}</span>
-            <button
-              aria-label='查看心声与更多状态'
-              title='查看心声与更多状态'
-              onClick={(e) => { e.stopPropagation(); setShowMore(!showMore) }}
-              style={{ marginLeft: 'auto', flex: '0 0 40px', width: 40, height: 40, minHeight: 40, background: 'transparent', border: 'none', borderRadius: '9px', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-            ><UiIcon name={showMore ? 'chevron-up' : 'more-horizontal'} size={16} /></button>
+        <div className="hb-resident-card-head">
+          <div className="hb-resident-card-avatar"><UiIcon name={S.emoji} size={17} /></div>
+          <div className="hb-resident-card-id">
+            <div className="hb-resident-card-titleline">
+              <span className="hb-resident-card-title" title={title}>{title}</span>
+              {!hasUserTitle(block) && <span className="hb-card-chip" data-tone="neutral">首行命名</span>}
+              {resident.isCritical && <span className="hb-card-chip" data-tone="danger">重点关注</span>}
+            </div>
+            <div className="hb-resident-card-metarow">
+              <UiIcon name="map-pin" size={12} /> {theme}
+              {titleInfo && <><span className="hb-resident-card-dot" /><UiIcon name={titleInfo.icon} size={12} /> {titleInfo.label}</>}
+            </div>
           </div>
+          <button
+            type="button"
+            aria-label="查看心声与更多状态"
+            aria-expanded={showMore}
+            title="查看心声与更多状态"
+            className="hb-resident-card-more"
+            onClick={(e) => { e.stopPropagation(); setShowMore(!showMore) }}
+          ><UiIcon name={showMore ? 'chevron-up' : 'more-horizontal'} size={16} /></button>
+        </div>
 
-          {/* 2 行：三个最有用的数，不再藏进折叠；数字用正字色，标签用灰（10px 太小看不清，提到 11px） */}
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '11px', color: 'var(--text-muted)', marginTop: '-1px' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="heart" size={11} /><b style={{ color: 'var(--text-normal)', fontWeight: 600 }}>{metrics.healthScore}</b></span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="clipboard-list" size={11} />完整 <b style={{ color: 'var(--text-normal)', fontWeight: 600 }}>{metrics.completenessScore}%</b></span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="file-pen" size={11} /><b style={{ color: 'var(--text-normal)', fontWeight: 600 }}>{charLen}</b> 字</span>
-            {titleInfo && (
-              <span title={titleInfo.hint} style={{ color: 'var(--hb-rococo-matte-gold)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <UiIcon name={titleInfo.icon} size={12} />{titleInfo.label}
-              </span>
-            )}
-          </div>
+        <div className="hb-resident-card-stats" data-tone={moodTone}>
+          <div><span>心情</span><b>{metrics.healthScore}</b></div>
+          <div><span>完整度</span><b>{metrics.completenessScore}%</b></div>
+          <div><span>字数</span><b>{charLen}</b></div>
+        </div>
 
-          {/* 心情条：一眼看出状态强弱，颜色随分数变化 */}
-          <div aria-hidden="true" style={{ height: 4, marginTop: 6, background: 'var(--wb-c-line)', borderRadius: 8, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, metrics.healthScore))}%`, background: metrics.healthScore >= 80 ? 'var(--hb-rococo-ok)' : metrics.healthScore >= 60 ? 'var(--hb-rococo-warn)' : 'var(--hb-rococo-danger)', borderRadius: 8 }} />
-          </div>
+        <div className="hb-resident-card-bar" data-tone={moodTone} aria-hidden="true">
+          <div style={{ width: `${Math.max(0, Math.min(100, metrics.healthScore))}%` }} />
+        </div>
 
-          {/* 2.5 行：心声常显（2026-11-09 用户拍板，超长单行截断，卡高 +约 18px）
-              2026-11-09 同日晚：inkSoft 太淡（用户反馈看不清），提到正字色 + 12px */}
-          {message && (
-            <div
-              title={message}
-              style={{
-                fontSize: '12px', color: 'var(--text-normal)', opacity: 0.82, fontStyle: 'italic',
-                marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}
-            >“{message}”</div>
-          )}
+        {message && <div className="hb-resident-card-quote" title={message}>“{message}”</div>}
 
-          {/* 3 行：缺什么 + 去照料，同一行，不留空行 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
-            <span
-              title={suggestion}
-              style={{ fontSize: '12px', color: 'var(--text-normal)', flex: '1 1 110px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-            >{actions.length > 0 ? <><span style={{ color: 'var(--text-muted)' }}>建议：</span>{suggestion}</> : suggestion}</span>
-            {/* 2026-11-09 用户拍板：语义拆开 —— 「去照料」= 直接进编辑，「看档案」= 信纸详情。
-                之前一颗「去照料」实际打开的是档案，名不副实。 */}
+        <div className="hb-resident-card-foot">
+          <span className="hb-resident-card-suggest" title={suggestion}>
+            {actions.length > 0 ? <><em>建议</em>{suggestion}</> : suggestion}
+          </span>
+          <div className="hb-resident-card-actions">
             {onEdit ? (
               <>
-                <button
-                  className='hb-rococo-primary'
-                  style={{ height: 'auto', minHeight: 40, padding: '4px 14px', fontSize: '11px', borderRadius: '9px', cursor: 'pointer', flex: '0 0 auto' }}
-                  onClick={(e) => { e.stopPropagation(); onEdit() }}
-                >去照料 <UiIcon name="chevron-right" size={12} /></button>
-                {onVisit && (
-                  <button
-                    style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', cursor: 'pointer', flex: '0 0 auto', background: 'transparent', border: '1px solid var(--background-modifier-border)', color: 'var(--text-muted)' }}
-                    onClick={(e) => { e.stopPropagation(); onVisit() }}
-                  >看档案</button>
-                )}
+                <button type="button" className="hb-card-btn is-primary" onClick={(e) => { e.stopPropagation(); onEdit() }}>去照料 <UiIcon name="chevron-right" size={12} /></button>
+                {onVisit && <button type="button" className="hb-card-btn is-ghost" onClick={(e) => { e.stopPropagation(); onVisit() }}>看档案</button>}
               </>
             ) : onVisit && (
-              <button
-                className='hb-rococo-primary'
-                style={{ height: 'auto', minHeight: 40, padding: '4px 14px', fontSize: '11px', borderRadius: '9px', cursor: 'pointer', flex: '0 0 auto' }}
-                onClick={(e) => { e.stopPropagation(); onVisit() }}
-              >看档案 <UiIcon name="chevron-right" size={12} /></button>
+              <button type="button" className="hb-card-btn is-primary" onClick={(e) => { e.stopPropagation(); onVisit() }}>看档案 <UiIcon name="chevron-right" size={12} /></button>
             )}
           </div>
-
-          {/* 展开：心声 + 次要状态 + 编辑，默认不占高度 */}
-          {showMore && (
-            <div style={{ marginTop: '8px', padding: '8px 10px', background: 'var(--wb-c-surface)', borderRadius: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                <span>{age} 天</span>
-                {resident.reason === 'thin' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="feather" size={12} />体重偏轻</span>}
-                {resident.reason === 'empty' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="eye-off" size={12} />正文空白</span>}
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="tag" size={12} />{(block.tags?.length || 0)} 个标签</span>
-              </div>
-              {(onEdit || onOpenProfile) && (
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  {onOpenProfile && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onOpenProfile() }}
-                      style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
-                    ><UiIcon name="contact" size={12} /> 居民档案</button>
-                  )}
-                  {onEdit && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onEdit() }}
-                      style={{ height: 'auto', minHeight: 40, padding: '4px 12px', fontSize: '11px', borderRadius: '9px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', color: 'var(--text-normal)', cursor: 'pointer' }}
-                    ><UiIcon name="pencil" size={12} /> 编辑高亮块</button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </div>
+
+        {showMore && (
+          <div className="hb-resident-card-morebody">
+            <div className="hb-resident-card-moremeta">
+              <span>{age} 天</span>
+              {resident.reason === 'thin' && <span><UiIcon name="feather" size={12} /> 体重偏轻</span>}
+              {resident.reason === 'empty' && <span><UiIcon name="eye-off" size={12} /> 正文空白</span>}
+              <span><UiIcon name="tag" size={12} /> {(block.tags?.length || 0)} 个标签</span>
+            </div>
+            {(onEdit || onOpenProfile) && (
+              <div className="hb-resident-card-actions">
+                {onOpenProfile && <button type="button" className="hb-card-btn is-ghost" onClick={(e) => { e.stopPropagation(); onOpenProfile() }}><UiIcon name="contact" size={12} /> 居民档案</button>}
+                {onEdit && <button type="button" className="hb-card-btn is-ghost" onClick={(e) => { e.stopPropagation(); onEdit() }}><UiIcon name="pencil" size={12} /> 编辑高亮块</button>}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     )
   }

@@ -2,36 +2,9 @@ import React from 'react'
 import { UiIcon } from '../../../../components/Icons'
 import { rococoColors } from '../components/RococoCard'
 import { ResidentCard } from '../components/ResidentCard'
-import { RococoMedallion, RococoRibbon } from '../components/RococoCard'
-import { getHealthLabelGlobal as getHealthLabel } from '../utils/calculations'
 import { hasCompletenessDefect } from '../generators'
 import { isDistressedResident, isExcellentResident } from '../utils/residentClassify'
 import type { HighlightBlock } from '../../../../types.ts'
-
-// 暗色模式颜色映射（与父视图保持一致，独立内联以避免跨模块共享耦合）
-const DARK_COLOR_MAP: Record<string, string> = {
-  '#10b981': '#34d399', '#ef4444': '#f87171', '#eab308': '#facc15',
-  '#3b82f6': '#60a5fa', '#f59e0b': '#fbbf24', '#ec4899': '#f472b6',
-  '#22c55e': '#4ade80', '#6366f1': '#818cf8', '#f97316': '#fb923c',
-  '#a855f7': '#c084fc', '#ea580c': '#f97316', '#dc2626': '#f87171',
-  '#16a34a': '#22c3ce', '#92400e': '#f59e0b',
-  '#b45309': '#d97706', '#ca8a04': '#eab308',
-  '#fef2f2': '#3b1a1a', '#fecaca': '#7f1d1d44', '#fef3c7': '#2d1f00',
-  '#fde68a': '#92400e44', '#dcfce7': '#052e16', '#bbf7d0': '#14532d44',
-  '#FFF3E0': '#451a03', '#E65100': '#fdba74', '#E57373': '#fca5a5',
-  '#E8E8E8': '#374151', '#A0A0A0': '#6b7280',
-  '#fbbf24': '#fbbf24', '#9ca3af': '#9ca3af', '#d97706': '#d97706',
-  'white': '#e5e7eb'
-}
-
-const isDarkMode = (): boolean => {
-  if (typeof document === 'undefined') return false
-  return document.body.classList.contains('theme-dark')
-}
-
-const darkColor = (lightHex: string): string => {
-  return isDarkMode() ? (DARK_COLOR_MAP[lightHex] || lightHex) : lightHex
-}
 
 interface CommunityOverviewPanelProps {
   communities: any[]
@@ -186,18 +159,15 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
               '思考': { bg: '#F2DFC9', border: '#A85A26', badge: '#A85A26' }
             }
             const themeColor = themeColors[community.name] || { bg: '#F8EFE2', border: '#BE854A', badge: '#BE854A' }
-            const healthColor = getHealthLabel(community.avgHealth).color
-
-            const getCommunityMoodIcon = (avgHealth: number): string => {
-              if (avgHealth >= 90) return 'smile'
-              if (avgHealth >= 80) return 'smile'
-              if (avgHealth >= 70) return 'smile'
-              if (avgHealth >= 60) return 'meh'
-              if (avgHealth >= 50) return 'meh'
-              if (avgHealth >= 40) return 'frown'
-              if (avgHealth >= 30) return 'frown'
-              return 'frown'
-            }
+            const avg = Math.max(0, Math.min(100, community.avgHealth || 0))
+            const tagFreq: Record<string, number> = {}
+            ;(community.blocks || []).forEach((b: any) => (b.tags ?? []).forEach((t: any) => { tagFreq[t] = (tagFreq[t] || 0) + 1 }))
+            const hotTags = Object.entries(tagFreq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag, cnt]) => `#${tag}`).join('  ')
+            const now = Date.now()
+            const todayActive = ((community.blocks || []) as any[]).filter(b => {
+              const ts = b.lastModifiedAt || b.updatedAt || b.createdAt || 0
+              return ts && now - ts < 86400000
+            }).length
 
             return (
               <div
@@ -206,147 +176,45 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
                 tabIndex={0}
                 onClick={() => onOpenCommunity(community)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenCommunity(community) } }}
-                className="hb-community-card hb-rococo-tint"
-                style={{
-                  background: 'var(--wb-c-surface)',
-                  border: '1px solid var(--background-modifier-border)',
-                  borderLeft: `4px solid ${themeColor.border}`
-                }}
+                className="hb-community-card"
               >
-                  {/* 社区门楣：左侧圆形徽标（社区名首字花环） + 缎带社区名 */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                    <RococoMedallion size={40} color={themeColor.border}>{community.name.slice(0, 1)}</RococoMedallion>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <RococoRibbon>{community.name}</RococoRibbon>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-                        {community.name === bestMoodName && <span className="hb-rococo-mini-badge"><UiIcon name="heart" size={11} /> 心情最佳</span>}
-                        {community.name === busiestName && <span className="hb-rococo-mini-badge"><UiIcon name="flame" size={11} /> 最热闹</span>}
-                      </div>
-                    </div>
+                <div className="hb-community-head">
+                  <div className="hb-community-avatar" style={{ color: themeColor.border, background: `color-mix(in srgb, ${themeColor.border} 14%, transparent)` }}>{community.name.slice(0, 1)}</div>
+                  <div className="hb-community-title">
+                    <div className="hb-community-name">{community.name}</div>
+                    <div className="hb-community-meta">{community.population} 位居民{community.excellentCount > 0 ? ` · ${community.excellentCount} 位优秀` : ''}</div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    {/* 环形心情仪表（弧线进度 + 中心 emoji） */}
-                    <RococoMedallion size={62} progress={community.avgHealth} color={healthColor}>
-                      <UiIcon name={getCommunityMoodIcon(community.avgHealth)} size={22} />
-                    </RococoMedallion>
-                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                      <span className="hb-rococo-mini-badge"><UiIcon name="heart" size={12} /> {community.avgHealth}分</span>
-                      <span className="hb-rococo-mini-badge"><UiIcon name="home" size={12} /> {community.population}人</span>
-                    </div>
-                    <button onClick={(e) => { e.stopPropagation(); onOpenCommunity(community) }} className="hb-rococo-btn" style={{ flexShrink: 0 }}>
-                      <UiIcon name="eye" size={13} /> 走访
-                    </button>
+                  <div className="hb-community-score" data-tone={avg >= 80 ? 'ok' : avg >= 60 ? 'warn' : 'danger'}>
+                    <b>{avg}</b><span>心情</span>
                   </div>
+                </div>
 
-                  <div style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                    marginBottom: '8px'
-                  }}>
-                    {community.agingCount > 0 && (
-                      <span style={{
-                        padding: '2px 6px',
-                        background: darkColor('#fef2f2'),
-                        border: `1px solid ${darkColor('#fecaca')}`,
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        color: darkColor('#dc2626')
-                      }}><UiIcon name="user" size={12} />{community.agingCount}老化</span>
-                    )}
-                    {community.fatCount > 0 && (
-                      <span style={{
-                        padding: '2px 6px',
-                        background: darkColor('#fef3c7'),
-                        border: `1px solid ${darkColor('#fde68a')}`,
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        color: darkColor('#d97706')
-                      }}><UiIcon name="ruler" size={12} />{community.fatCount}字数偏多</span>
-                    )}
-                    {community.excellentCount > 0 && (
-                      <span style={{
-                        padding: '2px 6px',
-                        background: darkColor('#fef3c7'),
-                        border: `1px solid ${darkColor('#fbbf24')}`,
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        color: darkColor('#b45309')
-                      }}><UiIcon name="crown" size={12} />{community.excellentCount}优质</span>
-                    )}
-                    {community.newbornCount > 0 && (
-                      <span style={{
-                        padding: '2px 6px',
-                        background: darkColor('#dcfce7'),
-                        border: `1px solid ${darkColor('#bbf7d0')}`,
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        color: darkColor('#16a34a')
-                      }}><UiIcon name="sprout" size={12} />+{community.newbornCount}</span>
-                    )}
-                    {community.departedCount > 0 && (
-                      <span style={{
-                        padding: '2px 6px',
-                        background: darkColor('#fef2f2'),
-                        border: `1px solid ${darkColor('#fecaca')}`,
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        color: darkColor('#dc2626')
-                      }}><UiIcon name="door-open" size={12} />-{community.departedCount}</span>
-                    )}
-                  </div>
+                <div className="hb-community-bar" aria-hidden="true"><div style={{ width: `${avg}%` }} /></div>
 
-                  {community.blocks && (
-                    <div style={{ fontSize: '12px', color: 'var(--text-normal)' }}>
-                      <UiIcon name="flame" size={12} /> 热门：{(() => {
-                        const tagFreq: Record<string, number> = {}
-                        community.blocks.forEach((b: any) => (b.tags ?? []).forEach((t: any) => tagFreq[t] = (tagFreq[t] || 0) + 1))
-                        return Object.entries(tagFreq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag, cnt]) => `#${tag}(${cnt})`).join(' ')
-                      })()}
-                    </div>
-                  )}
+                <div className="hb-community-tags">
+                  {community.name === bestMoodName && <span className="hb-community-chip" data-tone="ok"><UiIcon name="heart" size={11} /> 心情最佳</span>}
+                  {community.name === busiestName && <span className="hb-community-chip" data-tone="accent"><UiIcon name="flame" size={11} /> 最热闹</span>}
+                  {community.excellentCount > 0 && <span className="hb-community-chip" data-tone="ok"><UiIcon name="crown" size={11} /> {community.excellentCount} 优质</span>}
+                  {community.newbornCount > 0 && <span className="hb-community-chip" data-tone="ok"><UiIcon name="sprout" size={11} /> +{community.newbornCount}</span>}
+                  {community.agingCount > 0 && <span className="hb-community-chip" data-tone="warn"><UiIcon name="user" size={11} /> {community.agingCount} 老化</span>}
+                  {community.fatCount > 0 && <span className="hb-community-chip" data-tone="warn"><UiIcon name="ruler" size={11} /> {community.fatCount} 偏长</span>}
+                  {community.departedCount > 0 && <span className="hb-community-chip" data-tone="danger"><UiIcon name="door-open" size={11} /> -{community.departedCount}</span>}
+                </div>
 
-                  {/* 社区动态摘要：数据驱动一句话（新增/搬离/整体心情） */}
-                  {/* 2026-11-09：先给「今天有没有人动过」—— 让社区列表也看得出哪块地在呼吸 */}
-                  {(() => {
-                    const list = (community.blocks || []) as any[]
-                    if (list.length === 0) return null
-                    const now = Date.now()
-                    const DAY = 86400000
-                    const todayActive = list.filter(b => {
-                      const ts = b.lastModifiedAt || b.updatedAt || b.createdAt || 0
-                      return ts && now - ts < DAY
-                    }).length
-                    return (
-                      <div style={{ fontSize: '12px', marginBottom: '4px', color: todayActive > 0 ? 'var(--hb-rococo-ok)' : 'var(--text-muted)' }}>
-                        {todayActive > 0 ? <span className="hb-resident-status is-fresh" /> : <UiIcon name="moon" size={12} />} {todayActive > 0 ? `今天 ${todayActive} 位动过` : '今天还没人动过'}
-                        {community.avgHealth < 60 && <span style={{ color: 'var(--text-muted)' }}> · 心情偏低</span>}
-                      </div>
-                    )
-                  })()}
-                  {(community.newbornCount > 0 || community.departedCount > 0 || community.avgHealth < 60) && (
-                    <div style={{ fontSize: '12px', color: 'var(--text-normal)', marginBottom: '4px' }}>
-                      <UiIcon name="bar-chart-3" size={12} /> 本周
-                      {community.newbornCount > 0 && ` +${community.newbornCount} 位新居民`}
-                      {community.departedCount > 0 && ` · ${community.departedCount} 位搬离`}
-                      {community.avgHealth < 60 && ' · 整体心情偏低，需关注'}
-                    </div>
-                  )}
+                {hotTags && <div className="hb-community-hot"><UiIcon name="flame" size={12} /> 热门：{hotTags}</div>}
 
-                  <div className="hb-community-card-message" style={{ color: 'var(--text-normal)' }}>
-                    "{community.message}"
-                  </div>
+                <div className="hb-community-message">“{community.message}”</div>
 
-                  <div style={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '-4px',
-                    transform: 'translateY(-50%)',
-                    width: '8px',
-                    height: '30px',
-                    background: 'var(--text-muted)',
-                    borderRadius: '0 4px 4px 0'
-                  }}></div>
+                <div className="hb-community-foot">
+                  <span className="hb-community-pulse" data-active={todayActive > 0 ? 'true' : 'false'}>
+                    {todayActive > 0 ? <span className="hb-resident-status is-fresh" /> : <UiIcon name="moon" size={12} />}
+                    {todayActive > 0 ? `今天 ${todayActive} 位动过` : '今天还没人动过'}
+                    {community.avgHealth < 60 ? ' · 心情偏低' : ''}
+                  </span>
+                  <button onClick={(e) => { e.stopPropagation(); onOpenCommunity(community) }} className="hb-community-visit">
+                    走访 <UiIcon name="chevron-right" size={12} />
+                  </button>
+                </div>
               </div>
             )
           })}
