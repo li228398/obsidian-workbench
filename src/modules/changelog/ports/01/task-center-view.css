@@ -542,10 +542,10 @@
 	background: var(--wb-c-surface);
 }
 .vc-task-caret { font-size: var(--p01-vc-fs-xs); }
-.vc-task-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-xs); margin: 4px 0 8px; }
+.vc-task-list { display: flex; flex-direction: column; gap: var(--p01-vc-space-6); margin: 4px 0 8px; }
 .vc-task-row {
-	display: flex; align-items: flex-start; gap: var(--p01-vc-space-8);
-	padding: 6px 8px; border-radius: var(--p01-vc-radius-md);
+	display: flex; align-items: flex-start; gap: var(--p01-vc-space-10);
+	padding: 8px 10px; border-radius: var(--p01-vc-radius-md);
 	border: 1px solid var(--wb-c-line);
 	background: var(--wb-c-paper);
 }
