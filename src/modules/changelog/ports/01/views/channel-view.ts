@@ -149,6 +149,8 @@ export class ChannelView extends ItemView {
 	private overviewOpen = false;
 	/** 当前频道选中的子主题（来自领域标签第二层），用于在流内二次筛选。 */
 	private activeKeyword: { domainId: string; kw: string } | null = null;
+	/** 本周滑块（P0 点睛）：0 全部 / 1 本周(7天) / 2 本月(30天) / 3 本季(90天)。 */
+	private windowIdx = 0;
 	/** 本次会话内「稍后」的：channelId → path 集合（落盘只写计划日期）。 */
 	private sessionHidden = new Map<string, Set<string>>();
 
@@ -659,7 +661,10 @@ export class ChannelView extends ItemView {
 
 	private renderMain(main: HTMLElement): void {
 		const def = this.activeChannel();
-		const feed = this.activeFeed();
+		const allFeed = this.activeFeed();
+		const days = [0, 7, 30, 90][this.windowIdx] ?? 0;
+		const cut = days > 0 ? Date.now() - days * 86400000 : 0;
+		const feed = cut > 0 ? allFeed.filter((m) => m.mtime >= cut) : allFeed;
 
 		const top = main.createDiv({ cls: "vc-ch-top" });
 		if (this.isSinglePane()) {
@@ -692,6 +697,21 @@ export class ChannelView extends ItemView {
 				});
 			}
 			top.createDiv({ cls: "vc-ch-top-fill" });
+			// 本周滑块：一个紧凑滑块在 全部→本周→本月→本季 之间切换时间窗，直接筛当前频道流。
+			const winLabels = ["全部", "本周", "本月", "本季"];
+			const win = top.createDiv({ cls: "vc-ch-window", attr: { title: "时间窗：拖动切换 全部 / 本周 / 本月 / 本季" } });
+			const winIco = win.createSpan({ cls: "vc-ch-window-ico" });
+			setIcon(winIco, "calendar-days");
+			win.createSpan({ cls: "vc-ch-window-label", text: winLabels[this.windowIdx] ?? "全部" });
+			const slider = win.createEl("input", {
+				cls: "vc-ch-window-slider",
+				attr: { type: "range", min: "0", max: "3", step: "1", value: String(this.windowIdx), "aria-label": "时间窗：全部到本季" },
+			});
+			slider.addEventListener("input", () => {
+				this.windowIdx = Number(slider.value) || 0;
+				this.shown = PAGE;
+				this.render();
+			});
 			const ovBtn = top.createEl("button", {
 				cls: "vc-ch-top-btn vc-ch-overview-toggle" + (this.overviewOpen ? " is-active" : ""),
 				attr: { type: "button", "aria-pressed": String(this.overviewOpen), title: "主题总览：领域与关键词分布" },
@@ -775,9 +795,11 @@ export class ChannelView extends ItemView {
 			flow.appendChild(
 				buildEmptyState({
 					icon: "inbox",
-					text: "这个频道暂时没有内容",
-					sub: "条件收紧过头，或还没写这类笔记。可以改改条件，或等新笔记进来。",
-					action: { label: "编辑条件", onClick: () => this.openEditor(def) },
+					text: allFeed.length ? "这个时间窗里没有内容" : "这个频道暂时没有内容",
+					sub: allFeed.length ? "把滑块拨回「全部」，或等新笔记进来。" : "条件收紧过头，或还没写这类笔记。可以改改条件，或等新笔记进来。",
+					action: allFeed.length
+						? { label: "查看全部时间", onClick: () => { this.windowIdx = 0; this.shown = PAGE; this.render(); } }
+						: { label: "编辑条件", onClick: () => this.openEditor(def) },
 				}),
 			);
 			return;

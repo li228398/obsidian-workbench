@@ -1,0 +1,45 @@
+
+/* ═══ 频道 · 本周滑块（2026-12-23 豆包工作 P0 点睛）═══ */
+.vc-ch-window {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 28px;
+	padding: 0 8px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 999px;
+	background: var(--wb-c-paper);
+	color: var(--text-muted);
+	flex: 0 1 auto;
+	min-width: 0;
+}
+.vc-ch-window-ico { display: inline-flex; flex: none; color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 68%, var(--text-muted)); }
+.vc-ch-window-ico svg { width: 13px; height: 13px; }
+.vc-ch-window-label { font-size: 11px; font-weight: 700; color: var(--text-normal); white-space: nowrap; min-width: 2.2em; }
+.vc-ch-window-slider {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 64px;
+	height: 20px;
+	margin: 0;
+	background: transparent;
+	cursor: pointer;
+	accent-color: var(--interactive-accent);
+}
+.vc-ch-window-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 24%, var(--wb-c-line)); }
+.vc-ch-window-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	width: 14px; height: 14px; margin-top: -5px;
+	border-radius: 50%;
+	background: var(--wb-c-paper);
+	border: 2px solid var(--wb-c-accent, var(--interactive-accent));
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-c-ink, #000) 18%, transparent);
+}
+.vc-ch-window-slider::-moz-range-track { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 24%, var(--wb-c-line)); }
+.vc-ch-window-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--wb-c-paper); border: 2px solid var(--wb-c-accent, var(--interactive-accent)); }
+.vc-ch-window-slider:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 640px) {
+	.vc-ch-window { height: 36px; padding: 0 10px; }
+	.vc-ch-window-slider { width: 72px; height: 28px; }
+	.vc-ch-window-slider::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; }
+}
