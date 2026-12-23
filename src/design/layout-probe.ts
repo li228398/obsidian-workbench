@@ -320,6 +320,20 @@ interface ZoneRecord {
   squeeze: string[];
   /** 附加说明（被裁剪、空容器等），可空 */
   note?: string;
+  /** 完整定位选择器（诊断问题转验收标记用） */
+  fullSel?: string;
+}
+
+interface OverlapRecord {
+  view: number;
+  zone: string;
+  selA: string;
+  selB: string;
+  fullA: string;
+  fullB: string;
+  w: number;
+  h: number;
+  ratio: number;
 }
 
 interface ChainRecord {
@@ -366,6 +380,7 @@ interface TruncRecord {
   overflowX: string;
   ellipsis: boolean;
   text: string;
+  fullSel?: string;
 }
 
 /** 质感探针：近白底诊断记录（computed background-color 近白且不在例外清单） */
@@ -439,6 +454,36 @@ function zoneName(el: HTMLElement): string {
 
 function shortCls(el: HTMLElement): string {
   return Array.from(el.classList).slice(0, 3).join(".") || el.tagName.toLowerCase();
+}
+
+function cssEscProbe(v: string): string {
+  const c = (globalThis as unknown as { CSS?: { escape?: (s: string) => string } }).CSS;
+  return c?.escape ? c.escape(v) : v.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
+}
+
+/** 生成尽量稳定、能被 review-marker 重新 querySelector 拿到的完整选择器。 */
+function fullSelector(el: HTMLElement): string {
+  const parts: string[] = [];
+  let cur: HTMLElement | null = el;
+  let depth = 0;
+  while (cur && cur !== document.body && depth < 12) {
+    if (cur.dataset?.wbView) {
+      parts.unshift(`[data-wb-view="${cssEscProbe(cur.dataset.wbView)}"]`);
+      break;
+    }
+    let part = cur.tagName.toLowerCase();
+    const cls = Array.from(cur.classList).slice(0, 2);
+    if (cls.length) part += "." + cls.map(cssEscProbe).join(".");
+    const parent: HTMLElement | null = cur.parentElement;
+    if (parent) {
+      const same = Array.from(parent.children).filter((c) => c.tagName === cur!.tagName);
+      if (same.length > 1) part += `:nth-of-type(${same.indexOf(cur) + 1})`;
+    }
+    parts.unshift(part);
+    cur = parent;
+    depth++;
+  }
+  return parts.join(" > ");
 }
 
 /** 判定一块内容是否真的可见：display/visibility/opacity 隐藏，或矩形塌成 0。 */
@@ -1006,6 +1051,7 @@ interface Collected {
   suspectChain: ChainRecord[];
   truncated: TruncRecord[];
   nearWhite: NearWhiteRecord[];
+  overlaps: OverlapRecord[];
 }
 
 /** 收集目标视图的分区与容器链。
@@ -1034,6 +1080,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
   const hosts: HostRecord[] = [];
   const truncated: TruncRecord[] = [];
   const nearWhite: NearWhiteRecord[] = [];
+  const overlaps: OverlapRecord[] = [];
 
   views.forEach((hostEl, viewIdx) => {
     const root = viewRoot(hostEl);
@@ -1121,6 +1168,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
         state,
         squeeze,
         note,
+        fullSel: fullSelector(target),
       });
     };
 
@@ -1163,8 +1211,53 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
         overflowX: cs.overflowX,
         ellipsis: cs.textOverflow === "ellipsis",
         text: text.length > 40 ? `${text.slice(0, 40)}…` : text,
+        fullSel: fullSelector(el),
       });
     });
+
+    // ⑤b 重叠诊断：同容器直接子元素 / 工具条按钮两两比较，明显互压记入 overlaps
+    const overlapHosts = new Set<HTMLElement>();
+    if (root.parentElement) overlapHosts.add(root);
+    root.querySelectorAll<HTMLElement>(".vc-listbar-actions, .vc-hcard-acts, .vc-staging-listhead, .vc-listbar").forEach((h) => overlapHosts.add(h));
+    let overlapCount = 0;
+    for (const host of overlapHosts) {
+      if (overlapCount >= 24) break;
+      const kids = Array.from(host.children).filter((c): c is HTMLElement => c instanceof HTMLElement);
+      if (kids.length < 2 || kids.length > 40) continue;
+      const rects = kids.map((k) => {
+        const r = k.getBoundingClientRect();
+        const cs = win.getComputedStyle(k);
+        const vis = visState(k, cs, r) === "ok" && cs.position !== "fixed" && cs.position !== "absolute";
+        return { el: k, r, vis };
+      });
+      for (let i = 0; i < rects.length && overlapCount < 24; i++) {
+        if (!rects[i]!.vis) continue;
+        for (let j = i + 1; j < rects.length && overlapCount < 24; j++) {
+          if (!rects[j]!.vis) continue;
+          const a = rects[i]!.r;
+          const b = rects[j]!.r;
+          const iw = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const ih = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (iw < 6 || ih < 6) continue;
+          const minArea = Math.min(a.width * a.height, b.width * b.height);
+          if (minArea < 1) continue;
+          const ratio = (iw * ih) / minArea;
+          if (ratio < 0.35) continue;
+          overlaps.push({
+            view: viewIdx,
+            zone: zoneName(host),
+            selA: shortCls(rects[i]!.el),
+            selB: shortCls(rects[j]!.el),
+            fullA: fullSelector(rects[i]!.el),
+            fullB: fullSelector(rects[j]!.el),
+            w: Math.round(iw),
+            h: Math.round(ih),
+            ratio: Math.round(ratio * 100),
+          });
+          overlapCount++;
+        }
+      }
+    }
 
     // ⑥ 质感探针：近白底诊断——computed background-color 近白（R/G/B ≥ 250、实底）
     // 且不在例外清单（原生滚动条、文本色用途）的元素收出来（上限 2000 节点 / 40 条）
@@ -1203,6 +1296,7 @@ function collect(doc: Document, win: Window, scope: HTMLElement | null): Collect
     suspectChain: chain.filter((c) => c.reasons.length > 0),
     truncated,
     nearWhite,
+    overlaps,
   };
 }
 
@@ -1288,6 +1382,10 @@ function buildCopyText(collected: Collected, win: Window): string {
   for (const n of collected.nearWhite.slice(0, 12)) {
     lines.push(`  - [${n.sel}] ${n.zone} ${n.w}×${n.h} 背景 ${n.bg}`);
   }
+  lines.push(`元素重叠 (${collected.overlaps.length}):`);
+  for (const ov of collected.overlaps.slice(0, 12)) {
+    lines.push(`  - ${ov.zone}: [${ov.selA}] 与 [${ov.selB}] 重叠 ${ov.w}×${ov.h}px（占较小元素 ${ov.ratio}%）`);
+  }
   return lines.join("\n");
 }
 
@@ -1353,7 +1451,7 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
   const headRow = document.createElement("div");
   headRow.className = "vc-probe-head";
   const title = document.createElement("b");
-  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 可疑层 ${collected.suspectChain.length} · 文本截断 ${collected.truncated.length} · 近白底 ${collected.nearWhite.length}`;
+  title.textContent = `布局自检 · 落点 ${targetLabel} · 可用 ${collected.baseW}×${collected.baseH} · 净 ${nativeEff.w}×${nativeEff.h} · 压扁/异常 ${squeezeCount} · 隐藏/零尺寸 ${hiddenCount} · 重叠 ${collected.overlaps.length} · 可疑层 ${collected.suspectChain.length} · 文本截断 ${collected.truncated.length} · 近白底 ${collected.nearWhite.length}`;
   const copyBtn = document.createElement("button");
   copyBtn.className = "vc-probe-copy";
   copyBtn.type = "button";
@@ -1372,7 +1470,68 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
       }, 1600);
     });
   });
+  const markBtn = document.createElement("button");
+  markBtn.className = "vc-probe-copy";
+  markBtn.type = "button";
+  const issueCount =
+    collected.zones.filter((z) => z.state !== "ok" || z.squeeze.length > 0).length +
+    collected.truncated.length +
+    collected.overlaps.length;
+  markBtn.textContent = issueCount ? `问题转标记 (${issueCount})` : "问题转标记";
+  markBtn.title = "把检测到的压扁 / 裁切 / 重叠 / 截断问题转成验收标记，并退出线框进入验收标记模式";
+  markBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  markBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const items: Array<{ selector: string; label: string; view: string; note: string }> = [];
+    for (const z of collected.zones) {
+      if (z.state === "ok" && z.squeeze.length === 0) continue;
+      const sel = z.fullSel || `.${z.sel.split(".")[0]}`;
+      items.push({
+        selector: sel,
+        label: `${z.zone}（${z.sel}）`,
+        view: targetLabel,
+        note: `${z.squeeze.join("；") || stateLabel(z.state)} · ${z.w}×${z.h}`,
+      });
+    }
+    for (const tr of collected.truncated) {
+      if (!tr.fullSel) continue;
+      items.push({
+        selector: tr.fullSel,
+        label: `${tr.zone}（${tr.sel}）`,
+        view: targetLabel,
+        note: `文本截断：${tr.text}（宽 ${tr.w}，内容宽 ${tr.scrollW}）`,
+      });
+    }
+    for (const ov of collected.overlaps) {
+      items.push({
+        selector: ov.fullA,
+        label: `${ov.zone}（${ov.selA}）`,
+        view: targetLabel,
+        note: `与 ${ov.selB} 重叠 ${ov.w}×${ov.h}px（占较小元素 ${ov.ratio}%）`,
+      });
+    }
+    markBtn.textContent = items.length ? `已转 ${items.length} 条` : "未发现可转问题";
+    if (items.length) {
+      window.dispatchEvent(new CustomEvent("wb-review-add-marks", { detail: items }));
+      clearProbe();
+    }
+  });
+  const cleanMarkBtn = document.createElement("button");
+  cleanMarkBtn.className = "vc-probe-copy";
+  cleanMarkBtn.type = "button";
+  cleanMarkBtn.textContent = "验收标记";
+  cleanMarkBtn.title = "退出布局线框，在干净页面上开启验收标记";
+  cleanMarkBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  cleanMarkBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    clearProbe();
+    window.dispatchEvent(new CustomEvent("wb-review-toggle"));
+  });
   headRow.appendChild(title);
+  headRow.appendChild(markBtn);
+  headRow.appendChild(cleanMarkBtn);
   headRow.appendChild(copyBtn);
   legendEl.appendChild(headRow);
 
@@ -1556,6 +1715,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     chain,
     truncated: collected.truncated,
     nearWhite: collected.nearWhite,
+    overlaps: collected.overlaps,
   };
 
   const diffBlock: string[] = changed.length
@@ -1596,7 +1756,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     `# 布局自检 ${payload.at.replace("T", " ").slice(0, 19)}`,
     "",
     `发起视图落点：${targetLabel}${targetSlot?.note ? `（${targetSlot.note}）` : ""}；实际可用区 ${baseW}×${baseH}；扣安全区/原生栏后净可用区 ${native.effective.w}×${native.effective.h}。`,
-    `视口 ${envRecord.viewportW}×${envRecord.viewportH}（${envRecord.breakpoint} · ${envRecord.orientation} · DPR ${envRecord.dpr} · ${envRecord.coarse ? "粗指针/触屏" : "细指针"}），可见本插件视图 ${views.length} 个，分区 ${zones.length} 个，压扁/占比异常 ${squeezeZones.length} 个，可疑容器层 ${suspectChain.length} 个。`,
+    `视口 ${envRecord.viewportW}×${envRecord.viewportH}（${envRecord.breakpoint} · ${envRecord.orientation} · DPR ${envRecord.dpr} · ${envRecord.coarse ? "粗指针/触屏" : "细指针"}），可见本插件视图 ${views.length} 个，分区 ${zones.length} 个，压扁/占比异常 ${squeezeZones.length} 个，元素重叠 ${collected.overlaps.length} 对，可疑容器层 ${suspectChain.length} 个。`,
     prevAt ? `上一份快照：${prevAt.replace("T", " ").slice(0, 19)}。` : "首次快照，无上一份可比。",
     "",
     "## 发起视图落点与实际可用空间",
@@ -1668,6 +1828,19 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
             ),
         ]
       : ["当前未采集到压扁 / 隐藏 / 零尺寸 / 占比异常的分区或条目。"]),
+    "",
+    "## 元素重叠诊断",
+    "",
+    ...(collected.overlaps.length
+      ? [
+          "| 视图 | 容器 | 元素 A | 元素 B | 重叠宽×高 | 占较小元素 |",
+          "| --- | --- | --- | --- | --- | --- |",
+          ...collected.overlaps.map(
+            (ov) =>
+              `| #${ov.view + 1} | ${ov.zone} | \`${ov.selA}\` | \`${ov.selB}\` | ${ov.w}×${ov.h} | ${ov.ratio}% |`,
+          ),
+        ]
+      : ["未检测到同容器内明显互压的元素。"]),
     "",
     "## 容器链（从视图根往上 N 层）",
     "",
@@ -1763,5 +1936,5 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     console.warn("[layout-probe] 历史日志写入失败", e);
   }
 
-  return `布局自检（${scopeType || "本插件视图"} · ${targetLabel}）：可用 ${baseW}×${baseH} · 净可用 ${native.effective.w}×${native.effective.h}，${zones.length} 个分区 / 压扁或占比异常 ${squeezeZones.length} 个 / 可疑层 ${suspectChain.length} 个 / 文本截断 ${collected.truncated.length} 个；图例右上「复制数据」可一键复制，已写入 ${dir}/vc-layout.json（最新快照）与 ${dir}/vc-layout.md（可读报告，另含 vc-layout-history.json 历史），再次调用自检即关闭线框`;
+  return `布局自检（${scopeType || "本插件视图"} · ${targetLabel}）：可用 ${baseW}×${baseH} · 净可用 ${native.effective.w}×${native.effective.h}，${zones.length} 个分区 / 压扁或占比异常 ${squeezeZones.length} 个 / 元素重叠 ${collected.overlaps.length} 对 / 可疑层 ${suspectChain.length} 个 / 文本截断 ${collected.truncated.length} 个；图例右上「问题转标记」可把问题转成验收标记，图例右上「复制数据」可一键复制，已写入 ${dir}/vc-layout.json（最新快照）与 ${dir}/vc-layout.md（可读报告，另含 vc-layout-history.json 历史），再次调用自检即关闭线框`;
 }

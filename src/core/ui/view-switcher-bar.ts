@@ -8,6 +8,7 @@
 import { Menu, setIcon } from "obsidian";
 import type { View } from "obsidian";
 import type { ModuleId } from "../modules/contract.ts";
+import { toggleReviewMarker } from "../review/review-marker.ts";
 
 export type SwitcherSide = "main" | "left" | "right";
 
@@ -91,6 +92,7 @@ export function mountViewSwitcherBar(
     menu.addItem((item) => item.setTitle("清缓存（只清可重建索引）").setIcon("trash").onClick(deps.clearCache));
     menu.addItem((item) => item.setTitle("错误与运行日志").setIcon("scroll-text").onClick(deps.openLog));
     menu.addItem((item) => item.setTitle("布局自检").setIcon("ruler").onClick(deps.runProbe));
+    menu.addItem((item) => item.setTitle("验收标记（点击元素记录问题）").setIcon("flag").onClick(() => toggleReviewMarker()));
     menu.addSeparator();
     menu.addItem((item) =>
       item

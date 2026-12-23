@@ -381,3 +381,52 @@ export function setActive(on: boolean): void {
 export function toggleReviewMarker(): void {
 	setActive(!active);
 }
+
+/** 把诊断发现的问题批量转成验收标记（供布局自检/视图诊断直接调用）。 */
+export function addReviewMarks(
+	items: Array<{ selector: string; label?: string; view?: string; note: string }>,
+): number {
+	if (!Array.isArray(items) || !items.length) return 0;
+	const existing = new Set(marks.map((m) => `${m.selector}|${m.note}`));
+	const now = Date.now();
+	let added = 0;
+	items.forEach((it, idx) => {
+		const key = `${it.selector}|${it.note}`;
+		if (existing.has(key)) return;
+		let label = it.label || "";
+		if (!label) {
+			const el = resolveMark(it.selector);
+			label = el ? labelOf(el) : it.selector;
+		}
+		marks.push({
+			id: `${now}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+			selector: it.selector,
+			label,
+			view: it.view || "",
+			note: it.note,
+			ts: now,
+		});
+		existing.add(key);
+		added++;
+	});
+	if (added) {
+		save();
+		if (active) {
+			renderLayer();
+			renderPanel();
+		}
+	}
+	return added;
+}
+
+// 模块加载时注册跨模块事件：布局自检等诊断工具通过事件把问题列表送来，不互相 import。
+if (typeof window !== "undefined") {
+	window.addEventListener("wb-review-toggle", () => toggleReviewMarker());
+	window.addEventListener("wb-review-add-marks", (ev: Event) => {
+		const detail = (ev as CustomEvent).detail as
+			| Array<{ selector: string; label?: string; view?: string; note: string }>
+			| undefined;
+		const added = addReviewMarks(detail ?? []);
+		if (added && !active) setActive(true);
+	});
+}
