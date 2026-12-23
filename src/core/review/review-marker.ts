@@ -5,6 +5,7 @@
 // 不改业务数据、不依赖截图；标记存在 localStorage，刷新后仍可继续。
 
 import { Notice } from "obsidian";
+import { getRuntimeLog, type LogEntry } from "../log/runtime-log.ts";
 
 interface ReviewMark {
 	id: string;
@@ -16,6 +17,73 @@ interface ReviewMark {
 }
 
 const STORE_KEY = "wb-review-marks-v1";
+
+interface InteractionRecord {
+	ts: number;
+	kind: "点击" | "按键";
+	desc: string;
+}
+
+const interactions: InteractionRecord[] = [];
+const MAX_INTERACTIONS = 40;
+
+function clock(ts: number): string {
+	try {
+		return new Date(ts).toLocaleTimeString("zh-CN", { hour12: false });
+	} catch {
+		return String(ts);
+	}
+}
+
+function describeActionEl(el: HTMLElement): string {
+	if (el.closest(".wb-review-ui")) return "验收标记面板";
+	const label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 36);
+	const cls = Array.from(el.classList).slice(0, 2).join(".");
+	const base = `${el.tagName.toLowerCase()}${cls ? "." + cls : ""}`;
+	return label ? `${base}「${label}」` : base;
+}
+
+function pushInteraction(kind: InteractionRecord["kind"], desc: string): void {
+	interactions.push({ ts: Date.now(), kind, desc });
+	if (interactions.length > MAX_INTERACTIONS) interactions.shift();
+}
+
+function traceClick(ev: MouseEvent): void {
+	const el = ev.target as HTMLElement | null;
+	if (!el) return;
+	pushInteraction("点击", describeActionEl(el));
+}
+
+function traceKey(ev: KeyboardEvent): void {
+	const mod = ev.ctrlKey || ev.metaKey || ev.altKey;
+	if (!mod && !["Enter", "Escape", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(ev.key)) return;
+	const key = ev.key === " " ? "Space" : ev.key;
+	const combo = `${ev.ctrlKey ? "Ctrl+" : ""}${ev.metaKey ? "Meta+" : ""}${ev.altKey ? "Alt+" : ""}${ev.shiftKey ? "Shift+" : ""}${key}`;
+	const target = ev.target as HTMLElement | null;
+	pushInteraction("按键", `${combo} @ ${target ? describeActionEl(target) : "未知"}`);
+}
+
+// 仅记录轻量交互轨迹（不拦截、不改行为），面板复制报告时带出复现路径
+if (typeof document !== "undefined") {
+	document.addEventListener("click", traceClick, true);
+	document.addEventListener("keydown", traceKey, true);
+}
+
+function runtimeIssues(limit = 12): LogEntry[] {
+	try {
+		const all = getRuntimeLog()?.getAll() ?? [];
+		return all.filter((e) => e.level !== "info").slice(0, limit);
+	} catch {
+		return [];
+	}
+}
+
+function interactionsBefore(ts: number, limit = 6): InteractionRecord[] {
+	return interactions.filter((x) => x.ts <= ts + 50).slice(-limit);
+}
 
 let active = false;
 let marks: ReviewMark[] = [];
@@ -152,11 +220,19 @@ function renderPanel(): void {
 	if (!panel) return;
 	panel.empty();
 	const head = panel.createDiv({ cls: "wb-review-head" });
-	head.createSpan({ cls: "wb-review-title", text: `验收标记 · ${marks.length} 条` });
+	const errCount = runtimeIssues(50).filter((e) => e.level === "error").length;
+	head.createSpan({
+		cls: "wb-review-title",
+		text: `验收标记 · ${marks.length} 条${errCount ? ` · 错误 ${errCount}` : ""}`,
+	});
 	const acts = head.createDiv({ cls: "wb-review-head-acts" });
 	const exportBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制报告" });
 	exportBtn.type = "button";
 	exportBtn.addEventListener("click", () => void copyReport());
+	const contextBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制现场" });
+	contextBtn.type = "button";
+	contextBtn.setAttribute("aria-label", "复制当前现场：最近交互轨迹与运行时错误");
+	contextBtn.addEventListener("click", () => void copySceneContext());
 	const clearBtn = acts.createEl("button", { cls: "wb-review-btn", text: "清空" });
 	clearBtn.type = "button";
 	clearBtn.addEventListener("click", () => {
@@ -205,34 +281,81 @@ function renderPanel(): void {
 	});
 }
 
-async function copyReport(): Promise<void> {
-	if (!marks.length) {
-		new Notice("还没有验收标记");
-		return;
+function sceneLines(limitInteractions = 40, limitIssues = 30): string[] {
+	const lines: string[] = [];
+	const view =
+		document.querySelector<HTMLElement>("[data-wb-view]")?.dataset.wbView ||
+		document.querySelector<HTMLElement>(".workspace-leaf.mod-active .wb-view-root")?.dataset.wbView ||
+		"未知";
+	lines.push(`- 视图：${view}`);
+	lines.push(`- 视口：${window.innerWidth}×${window.innerHeight}${window.innerWidth <= 640 ? "（窄屏/移动端）" : ""}`);
+	const issues = runtimeIssues(limitIssues);
+	if (issues.length) {
+		lines.push("", "## 运行时错误 / 警告（新→旧）");
+		issues.forEach((e) => {
+			const detail = e.detail ? `（${e.detail.split("\n")[0].slice(0, 140)}）` : "";
+			lines.push(`- [${e.level}] ${e.time} · ${e.message.slice(0, 220)}${detail}${e.context ? ` · ${e.context}` : ""}`);
+		});
 	}
+	if (interactions.length) {
+		lines.push("", "## 最近交互（复现路径，新→旧）");
+		interactions.slice(-limitInteractions).reverse().forEach((x) => {
+			lines.push(`- ${clock(x.ts)} ${x.kind} ${x.desc}`);
+		});
+	}
+	return lines;
+}
+
+function fallbackCopy(text: string): void {
+	const ta = document.body.createEl("textarea", { cls: "wb-review-fallback" });
+	ta.value = text;
+	ta.select();
+	try {
+		document.execCommand("copy");
+	} catch {
+		new Notice("复制失败，请检查剪贴板权限");
+	}
+	ta.remove();
+}
+
+async function copySceneContext(): Promise<void> {
+	const lines = ["# 验收现场（交互诊断）", "", `生成时间：${new Date().toLocaleString()}`, ""];
+	lines.push(...sceneLines());
+	const text = lines.join("\n");
+	try {
+		await navigator.clipboard.writeText(text);
+		new Notice("已复制当前现场（交互轨迹 + 运行时错误）");
+	} catch {
+		fallbackCopy(text);
+		new Notice("已复制当前现场");
+	}
+}
+
+async function copyReport(): Promise<void> {
 	const lines: string[] = ["# 验收标记报告", "", `生成时间：${new Date().toLocaleString()}`, ""];
+	lines.push(...sceneLines());
+	lines.push("", "## 标记清单");
+	if (!marks.length) {
+		lines.push("（未添加验收标记，仅导出当前现场）");
+	}
 	marks.forEach((m, i) => {
 		lines.push(`${i + 1}. **${m.note || "（未填写备注）"}**`);
 		lines.push(`   - 视图：${m.view || "未知"}`);
 		lines.push(`   - 元素：${m.label}`);
 		lines.push(`   - 选择器：\`${m.selector}\``);
+		const before = interactionsBefore(m.ts ?? 0, 4);
+		if (before.length) {
+			lines.push(`   - 标记前操作：${before.map((x) => `${x.kind} ${x.desc}`).join(" → ")}`);
+		}
 		lines.push("");
 	});
 	const text = lines.join("\n");
 	try {
 		await navigator.clipboard.writeText(text);
-		new Notice(`已复制验收报告（${marks.length} 条），可直接粘贴给助手`);
+		new Notice(`已复制验收报告（${marks.length} 条 + 现场诊断），可直接粘贴给助手`);
 	} catch {
-		const ta = document.body.createEl("textarea", { cls: "wb-review-fallback" });
-		ta.value = text;
-		ta.select();
-		try {
-			document.execCommand("copy");
-			new Notice("已复制验收报告");
-		} catch {
-			new Notice("复制失败，请检查剪贴板权限");
-		}
-		ta.remove();
+		fallbackCopy(text);
+		new Notice("已复制验收报告");
 	}
 }
 
