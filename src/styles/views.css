@@ -5228,3 +5228,31 @@ body.theme-dark {
 /* 2026-12-23：通用「专注列表」——切换条按钮收起非列表区 */
 [data-wb-focus-hidden="true"] { display: none; }
 .wb-switcher-bar__focus { flex: none; }
+
+/* 2026-12-23：验收标记工具（点击元素记录问题，不依赖截图） */
+body.wb-review-on .wb-review-hover { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: 4px; }
+.wb-review-layer { position: fixed; inset: 0; z-index: 9900; pointer-events: none; }
+.wb-review-pin { position: fixed; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; line-height: 1; color: var(--wb-c-on-accent, #fff); background: var(--interactive-accent); box-shadow: 0 2px 6px rgba(0,0,0,.28); pointer-events: auto; cursor: pointer; }
+.wb-review-panel { position: fixed; right: 14px; bottom: 14px; z-index: 9910; width: min(340px, calc(100vw - 28px)); max-height: min(52vh, 460px); display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--wb-c-line); border-radius: 12px; background: var(--wb-c-paper); color: var(--wb-c-ink); box-shadow: 0 10px 28px rgba(0,0,0,.22); font-size: 12px; }
+.wb-review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wb-review-title { font-size: 13px; font-weight: 600; }
+.wb-review-head-acts { display: inline-flex; gap: 6px; }
+.wb-review-btn { height: 26px; padding: 0 9px; border: 1px solid var(--wb-c-line); border-radius: 7px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+.wb-review-btn:hover { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+.wb-review-btn-primary { border-color: var(--interactive-accent); color: var(--interactive-accent); }
+.wb-review-tip { opacity: .68; line-height: 1.5; }
+.wb-review-list { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.wb-review-empty { opacity: .65; padding: 8px 0; }
+.wb-review-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 1px solid var(--wb-c-line); border-radius: 9px; }
+.wb-review-no { flex: none; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--interactive-accent) 16%, transparent); color: var(--interactive-accent); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+.wb-review-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wb-review-note { font-weight: 500; word-break: break-word; }
+.wb-review-meta { opacity: .62; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-review-pop { position: fixed; z-index: 9920; width: 296px; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--wb-c-line); border-radius: 12px; background: var(--wb-c-paper); color: var(--wb-c-ink); box-shadow: 0 10px 28px rgba(0,0,0,.26); font-size: 12px; }
+.wb-review-pop-head { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-review-input { width: 100%; min-height: 64px; resize: vertical; padding: 6px 8px; border: 1px solid var(--wb-c-line); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 12px; box-sizing: border-box; }
+.wb-review-input:focus { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.wb-review-pop-foot { display: flex; justify-content: flex-end; gap: 6px; }
+.wb-review-flash { outline: 2px solid var(--interactive-accent); outline-offset: 3px; }
+.wb-review-fallback { position: fixed; left: 12px; top: 12px; width: 320px; height: 160px; z-index: 9999; }
+@media (max-width: 640px) { .wb-review-btn { height: 32px; } .wb-review-panel { right: 8px; bottom: 76px; } }

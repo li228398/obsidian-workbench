@@ -1,0 +1,383 @@
+// 验收标记工具（2026-12-23，豆包工作）
+//
+// 人工验收时，直接在界面上点选有问题的元素 → 写一句备注 → 生成编号标记；
+// 面板可列出全部标记、定位、删除，并一键复制 Markdown 报告。
+// 不改业务数据、不依赖截图；标记存在 localStorage，刷新后仍可继续。
+
+import { Notice } from "obsidian";
+
+interface ReviewMark {
+	id: string;
+	selector: string;
+	label: string;
+	view: string;
+	note: string;
+	ts: number;
+}
+
+const STORE_KEY = "wb-review-marks-v1";
+
+let active = false;
+let marks: ReviewMark[] = [];
+let layer: HTMLElement | null = null;
+let panel: HTMLElement | null = null;
+let hoverEl: HTMLElement | null = null;
+let pop: HTMLElement | null = null;
+let raf = 0;
+
+function load(): ReviewMark[] {
+	try {
+		const raw = localStorage.getItem(STORE_KEY);
+		const arr = raw ? JSON.parse(raw) : [];
+		return Array.isArray(arr) ? arr : [];
+	} catch {
+		return [];
+	}
+}
+
+function save(): void {
+	try {
+		localStorage.setItem(STORE_KEY, JSON.stringify(marks));
+	} catch {
+		/* 存储不可用就只保留本次会话 */
+	}
+}
+
+function cssEscape(s: string): string {
+	const w = window as unknown as { CSS?: { escape?: (v: string) => string } };
+	return w.CSS?.escape ? w.CSS.escape(s) : s.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
+}
+
+/** 为元素生成一个尽量稳定、可定位的选择器（优先带 data-wb-view 的视图根）。 */
+function selectorOf(el: HTMLElement): string {
+	const parts: string[] = [];
+	let cur: HTMLElement | null = el;
+	let depth = 0;
+	while (cur && cur !== document.body && depth < 6) {
+		if (cur.dataset?.wbView) {
+			parts.unshift(`[data-wb-view="${cssEscape(cur.dataset.wbView)}"]`);
+			break;
+		}
+		let part = cur.tagName.toLowerCase();
+		const cls = Array.from(cur.classList).filter((c) => !c.startsWith("wb-review")).slice(0, 2);
+		if (cls.length) part += "." + cls.map(cssEscape).join(".");
+		const parent: HTMLElement | null = cur.parentElement;
+		if (parent) {
+			const same = Array.from(parent.children).filter((c) => c.tagName === cur!.tagName);
+			if (same.length > 1) part += `:nth-of-type(${same.indexOf(cur) + 1})`;
+		}
+		parts.unshift(part);
+		cur = parent;
+		depth++;
+	}
+	return parts.join(" > ");
+}
+
+function resolveMark(sel: string): HTMLElement | null {
+	try {
+		return document.querySelector<HTMLElement>(sel);
+	} catch {
+		return null;
+	}
+}
+
+function labelOf(el: HTMLElement): string {
+	const txt = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "")
+		.replace(/\s+/g, " ")
+		.trim();
+	return txt.length > 56 ? txt.slice(0, 56) + "…" : txt || el.tagName.toLowerCase();
+}
+
+function ensureUi(): void {
+	if (!layer) {
+		layer = document.body.createDiv({ cls: "wb-review-layer wb-review-ui" });
+	}
+	if (!panel) {
+		panel = document.body.createDiv({ cls: "wb-review-panel wb-review-ui" });
+	}
+}
+
+function clearHover(): void {
+	hoverEl?.classList.remove("wb-review-hover");
+	hoverEl = null;
+}
+
+function placePins(): void {
+	if (!layer) return;
+	const pins = Array.from(layer.querySelectorAll<HTMLElement>(".wb-review-pin"));
+	for (const pin of pins) {
+		const sel = pin.dataset.sel ?? "";
+		const el = resolveMark(sel);
+		if (!el) {
+			pin.hidden = true;
+			continue;
+		}
+		const r = el.getBoundingClientRect();
+		const visible = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+		pin.hidden = !visible;
+		if (visible) {
+			pin.style.left = `${Math.max(4, Math.min(window.innerWidth - 26, r.left - 8))}px`;
+			pin.style.top = `${Math.max(4, r.top - 8)}px`;
+		}
+	}
+}
+
+function renderLayer(): void {
+	if (!layer) return;
+	layer.empty();
+	marks.forEach((m, i) => {
+		const pin = layer!.createDiv({ cls: "wb-review-pin", text: String(i + 1) });
+		pin.dataset.sel = m.selector;
+		pin.title = m.note ? `${m.note}\n（点击定位）` : "点击定位";
+		pin.addEventListener("click", (ev) => {
+			ev.stopPropagation();
+			focusMark(m);
+		});
+	});
+	placePins();
+}
+
+function focusMark(m: ReviewMark): void {
+	const el = resolveMark(m.selector);
+	if (!el) {
+		new Notice("原元素已不在当前页面（可能切换了视图或重渲染）");
+		return;
+	}
+	el.scrollIntoView({ behavior: "smooth", block: "center" });
+	el.classList.add("wb-review-flash");
+	setTimeout(() => el.classList.remove("wb-review-flash"), 1200);
+}
+
+function renderPanel(): void {
+	if (!panel) return;
+	panel.empty();
+	const head = panel.createDiv({ cls: "wb-review-head" });
+	head.createSpan({ cls: "wb-review-title", text: `验收标记 · ${marks.length} 条` });
+	const acts = head.createDiv({ cls: "wb-review-head-acts" });
+	const exportBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制报告" });
+	exportBtn.type = "button";
+	exportBtn.addEventListener("click", () => void copyReport());
+	const clearBtn = acts.createEl("button", { cls: "wb-review-btn", text: "清空" });
+	clearBtn.type = "button";
+	clearBtn.addEventListener("click", () => {
+		if (!marks.length) return;
+		marks = [];
+		save();
+		renderLayer();
+		renderPanel();
+	});
+	const exitBtn = acts.createEl("button", { cls: "wb-review-btn wb-review-btn-primary", text: "退出标记" });
+	exitBtn.type = "button";
+	exitBtn.addEventListener("click", () => setActive(false));
+
+	const tip = panel.createDiv({
+		cls: "wb-review-tip",
+		text: "开启时点击任意元素即可记录；按 Esc 退出。标记只在本地保存，不修改笔记。",
+	});
+	tip.setAttribute("role", "note");
+
+	const list = panel.createDiv({ cls: "wb-review-list" });
+	if (!marks.length) {
+		list.createDiv({ cls: "wb-review-empty", text: "还没有标记。点击界面上有问题的地方开始。" });
+	}
+	marks.forEach((m, i) => {
+		const row = list.createDiv({ cls: "wb-review-item" });
+		row.createSpan({ cls: "wb-review-no", text: String(i + 1) });
+		const mid = row.createDiv({ cls: "wb-review-mid" });
+		mid.createDiv({ cls: "wb-review-note", text: m.note || "（未填写备注）" });
+		mid.createDiv({
+			cls: "wb-review-meta",
+			text: `${m.view || "当前视图"} · ${m.label}`,
+			attr: { title: m.selector },
+		});
+		const loc = row.createEl("button", { cls: "wb-review-btn", text: "定位" });
+		loc.type = "button";
+		loc.addEventListener("click", () => focusMark(m));
+		const del = row.createEl("button", { cls: "wb-review-btn", text: "删" });
+		del.type = "button";
+		del.setAttribute("aria-label", "删除这条标记");
+		del.addEventListener("click", () => {
+			marks = marks.filter((x) => x.id !== m.id);
+			save();
+			renderLayer();
+			renderPanel();
+		});
+	});
+}
+
+async function copyReport(): Promise<void> {
+	if (!marks.length) {
+		new Notice("还没有验收标记");
+		return;
+	}
+	const lines: string[] = ["# 验收标记报告", "", `生成时间：${new Date().toLocaleString()}`, ""];
+	marks.forEach((m, i) => {
+		lines.push(`${i + 1}. **${m.note || "（未填写备注）"}**`);
+		lines.push(`   - 视图：${m.view || "未知"}`);
+		lines.push(`   - 元素：${m.label}`);
+		lines.push(`   - 选择器：\`${m.selector}\``);
+		lines.push("");
+	});
+	const text = lines.join("\n");
+	try {
+		await navigator.clipboard.writeText(text);
+		new Notice(`已复制验收报告（${marks.length} 条），可直接粘贴给助手`);
+	} catch {
+		const ta = document.body.createEl("textarea", { cls: "wb-review-fallback" });
+		ta.value = text;
+		ta.select();
+		try {
+			document.execCommand("copy");
+			new Notice("已复制验收报告");
+		} catch {
+			new Notice("复制失败，请检查剪贴板权限");
+		}
+		ta.remove();
+	}
+}
+
+function closePop(): void {
+	pop?.remove();
+	pop = null;
+}
+
+function openNotePop(x: number, y: number, el: HTMLElement): void {
+	closePop();
+	const sel = selectorOf(el);
+	const view =
+		el.closest<HTMLElement>("[data-wb-view]")?.dataset.wbView ||
+		document.querySelector<HTMLElement>("[data-wb-view]")?.dataset.wbView ||
+		"";
+	const box = document.body.createDiv({ cls: "wb-review-pop wb-review-ui" });
+	box.style.left = `${Math.max(8, Math.min(window.innerWidth - 304, x))}px`;
+	box.style.top = `${Math.max(8, Math.min(window.innerHeight - 156, y + 10))}px`;
+	box.createDiv({ cls: "wb-review-pop-head", text: `标记：${labelOf(el)}` });
+	const ta = box.createEl("textarea", {
+		cls: "wb-review-input",
+		attr: { placeholder: "这里有什么问题？（Enter 保存，Shift+Enter 换行）" },
+	});
+	const foot = box.createDiv({ cls: "wb-review-pop-foot" });
+	const ok = foot.createEl("button", { cls: "wb-review-btn wb-review-btn-primary", text: "保存标记" });
+	ok.type = "button";
+	const cancel = foot.createEl("button", { cls: "wb-review-btn", text: "取消" });
+	cancel.type = "button";
+	const submit = (): void => {
+		const note = ta.value.trim();
+		if (!note) {
+			new Notice("请先写一句问题描述");
+			ta.focus();
+			return;
+		}
+		marks.push({
+			id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+			selector: sel,
+			label: labelOf(el),
+			view,
+			note,
+			ts: Date.now(),
+		});
+		save();
+		closePop();
+		renderLayer();
+		renderPanel();
+		new Notice(`已添加验收标记 #${marks.length}`);
+	};
+	ok.addEventListener("click", submit);
+	cancel.addEventListener("click", () => closePop());
+	ta.addEventListener("keydown", (ev) => {
+		ev.stopPropagation();
+		if (ev.key === "Enter" && !ev.shiftKey) {
+			ev.preventDefault();
+			submit();
+		} else if (ev.key === "Escape") {
+			ev.preventDefault();
+			closePop();
+		}
+	});
+	pop = box;
+	setTimeout(() => ta.focus(), 0);
+}
+
+function onOver(ev: MouseEvent): void {
+	const el = ev.target as HTMLElement | null;
+	if (!el || el.closest(".wb-review-ui")) {
+		clearHover();
+		return;
+	}
+	if (hoverEl === el) return;
+	clearHover();
+	hoverEl = el;
+	el.classList.add("wb-review-hover");
+}
+
+function onClick(ev: MouseEvent): void {
+	const el = ev.target as HTMLElement | null;
+	if (!el || el.closest(".wb-review-ui")) return;
+	ev.preventDefault();
+	ev.stopPropagation();
+	openNotePop(ev.clientX, ev.clientY, el);
+}
+
+function onKey(ev: KeyboardEvent): void {
+	if (ev.key !== "Escape") return;
+	if (pop) {
+		closePop();
+		return;
+	}
+	setActive(false);
+}
+
+function bind(): void {
+	document.addEventListener("mouseover", onOver, true);
+	document.addEventListener("click", onClick, true);
+	document.addEventListener("keydown", onKey, true);
+	window.addEventListener("scroll", schedulePins, true);
+	window.addEventListener("resize", schedulePins);
+}
+
+function unbind(): void {
+	document.removeEventListener("mouseover", onOver, true);
+	document.removeEventListener("click", onClick, true);
+	document.removeEventListener("keydown", onKey, true);
+	window.removeEventListener("scroll", schedulePins, true);
+	window.removeEventListener("resize", schedulePins);
+}
+
+function schedulePins(): void {
+	if (raf) return;
+	raf = requestAnimationFrame(() => {
+		raf = 0;
+		placePins();
+	});
+}
+
+export function isReviewMarkerActive(): boolean {
+	return active;
+}
+
+export function setActive(on: boolean): void {
+	if (active === on) return;
+	active = on;
+	if (on) {
+		marks = load();
+		document.body.classList.add("wb-review-on");
+		ensureUi();
+		renderLayer();
+		renderPanel();
+		bind();
+		new Notice("验收标记已开启：点击任意元素记录问题，Esc 退出");
+	} else {
+		clearHover();
+		closePop();
+		unbind();
+		document.body.classList.remove("wb-review-on");
+		layer?.remove();
+		panel?.remove();
+		layer = null;
+		panel = null;
+	}
+}
+
+export function toggleReviewMarker(): void {
+	setActive(!active);
+}

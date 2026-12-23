@@ -23,6 +23,7 @@ import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
+import { toggleReviewMarker } from "./core/review/review-marker.ts";
 import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
 import { OutlineStructureView, OUTLINE_STRUCTURE_VIEW_TYPE } from "./core/views/outline-structure-view.ts";
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
@@ -689,6 +690,12 @@ export default class WorkbenchPlugin extends Plugin {
       id: "open-toolbox",
       name: "打开功能导航（大纲工具箱 · 同功能菜单）",
       callback: () => this.openFunctionMenu(),
+    });
+
+    this.addCommand({
+      id: "workbench-review-marker",
+      name: "验收标记（点击界面元素记录问题并导出报告）",
+      callback: () => toggleReviewMarker(),
     });
 
     this.addCommand({
