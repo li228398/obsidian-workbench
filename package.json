@@ -1,6 +1,6 @@
 {
   "name": "obsidian-workbench",
-  "version": "0.2.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "Obsidian 工作台（01 更好的仓库 / 02 高亮块 / 03 超级大纲 三插件合一）",
