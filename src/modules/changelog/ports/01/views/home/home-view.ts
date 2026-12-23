@@ -1844,9 +1844,29 @@ export class HomeView extends ItemView {
 			big.createSpan({ cls: "vc-home-curnum-sub", text: String(m.total) });
 			top.createDiv({ cls: "vc-home-curlabel", text: `已读 / 总计 · 读完率 ${pct(readTotal, m.total)}` });
 
-			const bar = body.createDiv({ cls: "vc-home-curbar" });
-			const fill = bar.createDiv({ cls: "vc-home-curbar-fill" });
-			fill.style.width = m.total > 0 ? `${Math.round((readTotal / m.total) * 100)}%` : "0%";
+			const bar = body.createDiv({ cls: "vc-home-curbar", attr: { role: "img", "aria-label": "已读与未读构成条形图" } });
+			// 2026-12-23：单一进度条升级为四段构成条：已读有块 / 已读无块 / 未读有块 / 未读无块。
+			const segs: Array<[number, string, string]> = [
+				[m.readWithBlock, "is-read-hl", `已读·有高亮块 ${m.readWithBlock} 篇`],
+				[m.readNoBlock, "is-read-plain", `已读·无高亮块 ${m.readNoBlock} 篇`],
+				[hl.installed ? m.unreadWithBlock : 0, "is-unread-hl", `未读·有高亮块 ${m.unreadWithBlock} 篇`],
+				[hl.installed ? m.unreadNoBlock : m.unreadWithBlock + m.unreadNoBlock, "is-unread-plain", `未读 ${m.unreadNoBlock + (hl.installed ? 0 : m.unreadWithBlock)} 篇`],
+			];
+			for (const [val, cls, tip] of segs) {
+				if (val <= 0 || m.total <= 0) continue;
+				const seg = bar.createDiv({ cls: `vc-home-curbar-seg ${cls}`, attr: { title: tip } });
+				seg.style.width = `${(val / m.total) * 100}%`;
+			}
+			const legend = body.createDiv({ cls: "vc-home-curlegend" });
+			const leg = (cls: string, label: string): void => {
+				const it = legend.createSpan({ cls: "vc-home-curlegend-item" });
+				it.createSpan({ cls: `vc-home-curlegend-dot ${cls}` });
+				it.createSpan({ text: label });
+			};
+			leg("is-read-hl", "已读有块");
+			leg("is-read-plain", "已读无块");
+			leg("is-unread-hl", "未读有块");
+			leg("is-unread-plain", "未读无块");
 
 			const grid = body.createDiv({ cls: "vc-home-curstats" });
 			const cell = (icon: string, val: string, lbl: string, tip: string, sub?: string, run?: () => void): void => {
