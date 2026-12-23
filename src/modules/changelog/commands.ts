@@ -117,7 +117,7 @@ export const CHANGELOG_VIEW_COMMANDS: ChangelogViewCommandSpec[] = [
   // `:262`
   {
     id: "open-outline-by-date",
-    name: "工作台：打开超级大纲（右侧栏 · 按日期聚合的跨文件大纲）",
+    name: "工作台：打开时间跨文档大纲（右侧栏 · 按日期聚合的跨文件大纲）",
     view: "vault-changelog-outline-by-date",
   },
   // `:293`：卡片工作台有两种落点，这一条是左侧栏形态

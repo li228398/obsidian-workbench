@@ -27,7 +27,7 @@ export const LEGACY_VIEW_IDS: readonly LegacyViewId[] = [
   { id: "vault-changelog-home", module: "changelog", label: "首页", constName: "HOME_VIEW_TYPE", source: "src/views/home/home-view.ts" },
   { id: "vault-changelog-incomplete-notes", module: "changelog", label: "未完成笔记", constName: "INCOMPLETE_VIEW_TYPE", source: "src/views/incomplete-notes-view.ts" },
   { id: "vault-changelog-knowledge-map", module: "changelog", label: "知识地图", constName: "KNOWLEDGE_MAP_VIEW_TYPE", source: "src/views/knowledge-map-view.ts" },
-  { id: "vault-changelog-outline-by-date", module: "changelog", label: "超级大纲", constName: "OUTLINE_BY_DATE_VIEW_TYPE", source: "src/views/outline-by-date-view.ts" },
+  { id: "vault-changelog-outline-by-date", module: "changelog", label: "时间跨文档大纲", constName: "OUTLINE_BY_DATE_VIEW_TYPE", source: "src/views/outline-by-date-view.ts" },
   { id: "vault-changelog-panel", module: "changelog", label: "变动面板", constName: "PANEL_VIEW_TYPE", source: "src/views/changelog-panel-view.ts" },
   { id: "vault-changelog-property-tree", module: "changelog", label: "属性浏览器", constName: "PROPERTY_TREE_VIEW_TYPE", source: "src/views/property-tree-view.ts" },
   { id: "vault-changelog-reading-calendar", module: "changelog", label: "读书日历", constName: "READING_CALENDAR_VIEW_TYPE", source: "src/views/reading-calendar-view.ts" },

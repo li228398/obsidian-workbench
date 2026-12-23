@@ -927,30 +927,12 @@ export class ReadingCalendarView extends ItemView {
 	}
 
 	private mountListCard(root: HTMLElement, body: HTMLElement, subText: string): void {
-		// 「收起上方」= 头部卡片 + 月历一起收纳，只留阅读记录；与头部自己的「收起头部」明确分两档
-		const allUpCollapsed = this.headerCollapsed && this.calendarMode === "hidden";
-		const upperBtn = document.createElement("button");
-		upperBtn.type = "button";
-		upperBtn.className = "vc-rc-upperbtn" + (allUpCollapsed ? " is-collapsed" : "");
-		upperBtn.title = allUpCollapsed
-			? "展开头部卡片与月历"
-			: "收起头部卡片和月历，把整屏让给阅读记录";
-		const upperIco = upperBtn.createSpan({ cls: "vc-rc-upperbtn-ico" });
-		setIcon(upperIco, allUpCollapsed ? "chevrons-down" : "chevrons-up");
-		upperBtn.createSpan({ text: allUpCollapsed ? "展开上方" : "收起上方" });
-		upperBtn.addEventListener("click", () => {
-			const next = !(this.headerCollapsed && this.calendarMode === "hidden");
-			this.headerCollapsed = next;
-			this.calendarMode = next ? "hidden" : "month";
-			this.persistCollapse();
-			void this.doRender();
-		});
+		// 2026-12-23：只保留头部卡片收起、列表聚焦与日历收起，移除重复的「收起上方」。
 		const card = buildCard({
 			icon: "list",
 			title: "阅读记录",
 			sub: subText,
 			content: body,
-			actions: [upperBtn],
 			cls: "vc-rc-tl-card",
 		});
 		card.addClass("vc-rc-listcard");

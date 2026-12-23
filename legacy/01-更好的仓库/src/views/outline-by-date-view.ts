@@ -173,7 +173,7 @@ export class OutlineByDateView extends ItemView {
 		return OUTLINE_BY_DATE_VIEW_TYPE;
 	}
 	getDisplayText(): string {
-		return "超级大纲";
+		return "时间跨文档大纲";
 	}
 	getIcon(): string {
 		return "list-tree";

@@ -228,7 +228,12 @@ function renderPanel(): void {
 	const acts = head.createDiv({ cls: "wb-review-head-acts" });
 	const exportBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制报告" });
 	exportBtn.type = "button";
+	exportBtn.setAttribute("aria-label", "复制完整验收报告（含现场诊断、错误与交互）");
 	exportBtn.addEventListener("click", () => void copyReport());
+	const marksOnlyBtn = acts.createEl("button", { cls: "wb-review-btn", text: "仅标记" });
+	marksOnlyBtn.type = "button";
+	marksOnlyBtn.setAttribute("aria-label", "仅复制标记清单，不带日志与交互现场");
+	marksOnlyBtn.addEventListener("click", () => void copyReport(true));
 	const contextBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制现场" });
 	contextBtn.type = "button";
 	contextBtn.setAttribute("aria-label", "复制当前现场：最近交互轨迹与运行时错误");
@@ -331,9 +336,13 @@ async function copySceneContext(): Promise<void> {
 	}
 }
 
-async function copyReport(): Promise<void> {
+async function copyReport(marksOnly = false): Promise<void> {
+	if (marksOnly && !marks.length) {
+		new Notice("还没有验收标记");
+		return;
+	}
 	const lines: string[] = ["# 验收标记报告", "", `生成时间：${new Date().toLocaleString()}`, ""];
-	lines.push(...sceneLines());
+	if (!marksOnly) lines.push(...sceneLines());
 	lines.push("", "## 标记清单");
 	if (!marks.length) {
 		lines.push("（未添加验收标记，仅导出当前现场）");
@@ -343,19 +352,21 @@ async function copyReport(): Promise<void> {
 		lines.push(`   - 视图：${m.view || "未知"}`);
 		lines.push(`   - 元素：${m.label}`);
 		lines.push(`   - 选择器：\`${m.selector}\``);
-		const before = interactionsBefore(m.ts ?? 0, 4);
-		if (before.length) {
-			lines.push(`   - 标记前操作：${before.map((x) => `${x.kind} ${x.desc}`).join(" → ")}`);
+		if (!marksOnly) {
+			const before = interactionsBefore(m.ts ?? 0, 4);
+			if (before.length) {
+				lines.push(`   - 标记前操作：${before.map((x) => `${x.kind} ${x.desc}`).join(" → ")}`);
+			}
 		}
 		lines.push("");
 	});
 	const text = lines.join("\n");
 	try {
 		await navigator.clipboard.writeText(text);
-		new Notice(`已复制验收报告（${marks.length} 条 + 现场诊断），可直接粘贴给助手`);
+		new Notice(marksOnly ? `已复制标记问题（${marks.length} 条）` : `已复制验收报告（${marks.length} 条 + 现场诊断），可直接粘贴给助手`);
 	} catch {
 		fallbackCopy(text);
-		new Notice("已复制验收报告");
+		new Notice(marksOnly ? "已复制标记问题" : "已复制验收报告");
 	}
 }
 
