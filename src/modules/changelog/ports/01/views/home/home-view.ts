@@ -173,6 +173,8 @@ export class HomeView extends ItemView {
 		const side = grid.createDiv({ cls: "vc-home-col vc-home-col-side" });
 
 		// 今日处理台放主列第一位：先处理最要紧的，再按需往下看晨报与趋势，减少每日开多个视图
+		// 今日一案放主列第一位（P0 点睛）：先给一个「今天只推这一条」的切入点，再往下展开。
+		this.renderTodayCase(main, files);
 		this.renderEcho(main, files); // 去年今日：同一月日里留下过的文字，给今天一个回声
 		this.renderActions(main);
 		this.renderMorning(main);
@@ -237,6 +239,109 @@ export class HomeView extends ItemView {
 				if (text) snip.textContent = text.slice(0, 52) + (text.length > 52 ? "…" : "");
 			}).catch(() => {});
 		}
+	}
+
+	// ——— 今日一案（P0 点睛：首页只回答「今天最值得推进哪条线」，可换一案）———
+	private renderTodayCase(parent: HTMLElement, files: TFile[]): void {
+		const now = Date.now();
+		const day = 86400000;
+		const pad = (n: number): string => String(n).padStart(2, "0");
+		const dateKey = `${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}-${pad(new Date().getDate())}`;
+		const reading = files.filter((f) => getReadingStatus(this.app, f) === "在读");
+		const asleep = files
+			.filter((f) => {
+				const age = now - (f.stat?.mtime ?? 0);
+				return age > 30 * day && age < 240 * day && (f.stat?.size ?? 0) > 3000;
+			})
+			.sort((a, b) => (b.stat?.size ?? 0) - (a.stat?.size ?? 0));
+		const fresh = files
+			.filter((f) => now - (f.stat?.mtime ?? 0) < 3 * day)
+			.sort((a, b) => (b.stat?.mtime ?? 0) - (a.stat?.mtime ?? 0));
+		const shorty = files
+			.filter((f) => {
+				const age = now - (f.stat?.mtime ?? 0);
+				return age < 45 * day && (f.stat?.size ?? 0) < 700;
+			})
+			.sort((a, b) => (b.stat?.mtime ?? 0) - (a.stat?.mtime ?? 0));
+
+		type Case = { tone: string; icon: string; kicker: string; title: string; desc: string; cta: string; file: TFile };
+		const candidates: Case[] = [];
+		if (reading.length) {
+			const f = reading.sort((a, b) => (a.stat?.mtime ?? 0) - (b.stat?.mtime ?? 0))[0];
+			candidates.push({
+				tone: "fire", icon: "book-open", kicker: "续读 · 在读", title: f.basename,
+				desc: `这本还在读，已经放了 ${Math.max(1, Math.round((now - (f.stat?.mtime ?? now)) / day))} 天。今天读几页，把它往前推一章。`,
+				cta: "继续读", file: f,
+			});
+		}
+		if (asleep.length) {
+			const f = asleep[0];
+			candidates.push({
+				tone: "ice", icon: "snowflake", kicker: "叫醒 · 沉睡好文", title: f.basename,
+				desc: `一篇 ${formatWordCount((f.stat?.size ?? 0))} 左右的旧笔记，已经沉睡 ${Math.round((now - (f.stat?.mtime ?? now)) / day)} 天。翻出来改一段，比新开一篇更值。`,
+				cta: "叫醒它", file: f,
+			});
+		}
+		if (fresh.length) {
+			const f = fresh[0];
+			candidates.push({
+				tone: "leaf", icon: "sprout", kicker: "趁热 · 新苗头", title: f.basename,
+				desc: "最近三天刚动过，趁思路还热，把刚才停下的那一句接完。",
+				cta: "接着写", file: f,
+			});
+		}
+		if (shorty.length) {
+			const f = shorty[0];
+			candidates.push({
+				tone: "pen", icon: "pen-line", kicker: "补完 · 短笔记", title: f.basename,
+				desc: "还只是一颗种子，今天给它补两段，就能从收件箱毕业。",
+				cta: "补两段", file: f,
+			});
+		}
+		if (!candidates.length) return;
+
+		let idx = 0;
+		try {
+			const saved = parseInt(localStorage.getItem(`wb-today-case-${dateKey}`) || "0", 10);
+			if (Number.isFinite(saved) && saved >= 0) idx = saved % candidates.length;
+		} catch { /* 储值不可用不影响使用 */ }
+
+		const card = parent.createDiv({ cls: "vc-home-case" });
+		const draw = (): void => {
+			const cur = candidates[idx % candidates.length];
+			card.empty();
+			card.dataset.tone = cur.tone;
+			const head = card.createDiv({ cls: "vc-home-case-head" });
+			const kick = head.createSpan({ cls: "vc-home-case-kicker" });
+			const kico = kick.createSpan({ cls: "vc-home-case-kico" });
+			setIcon(kico, cur.icon);
+			kick.createSpan({ text: "今日一案 · " + cur.kicker });
+			const swap = head.createEl("button", {
+				cls: "vc-home-case-swap",
+				attr: { type: "button", title: "从候选里换一案，今天内记住你的选择" },
+			});
+			const sico = swap.createSpan({ cls: "vc-home-case-kico" });
+			setIcon(sico, "refresh-cw");
+			swap.createSpan({ text: "换一案" });
+			swap.addEventListener("click", () => {
+				idx = (idx + 1) % candidates.length;
+				try { localStorage.setItem(`wb-today-case-${dateKey}`, String(idx)); } catch { /* ignore */ }
+				draw();
+			});
+			card.createDiv({ cls: "vc-home-case-title", text: cur.title });
+			card.createDiv({ cls: "vc-home-case-desc", text: cur.desc });
+			const foot = card.createDiv({ cls: "vc-home-case-foot" });
+			const cta = foot.createEl("button", {
+				cls: "vc-home-case-cta",
+				attr: { type: "button", title: `打开 ${cur.file.path}` },
+			});
+			cta.createSpan({ text: cur.cta });
+			const aico = cta.createSpan({ cls: "vc-home-case-kico" });
+			setIcon(aico, "arrow-right");
+			cta.addEventListener("click", () => void this.openFile(cur.file));
+			foot.createSpan({ cls: "vc-home-case-idx", text: `${(idx % candidates.length) + 1} / ${candidates.length}` });
+		};
+		draw();
 	}
 
 	// ——— A 顶栏（A0-3 升级 hero 横幅：问候 + 日期 + 库存短语 + 操作）———

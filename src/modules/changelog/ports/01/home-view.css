@@ -2775,3 +2775,71 @@ body.theme-dark .vc-home {
 	.vc-home-entry { transition: none; }
 	.vc-home-entry:hover, .vc-home-entry:active { transform: none; }
 }
+/* ═══ 首页 · 今日一案（2026-12-23 豆包工作 P0 点睛）═══ */
+.vc-home-case {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 14px 16px 12px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 14px;
+	background:
+		radial-gradient(90% 140% at 100% -10%, color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 10%, transparent), transparent 64%),
+		var(--wb-c-paper);
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-c-ink, #000) 6%, transparent);
+}
+.vc-home-case::before {
+	content: "";
+	position: absolute;
+	inset-block: 12px;
+	inset-inline-start: 0;
+	width: 3px;
+	border-radius: 999px;
+	background: var(--wb-c-accent, var(--interactive-accent));
+}
+.vc-home-case[data-tone="fire"]::before { background: color-mix(in srgb, #c2703d 80%, var(--wb-c-accent, var(--interactive-accent))); }
+.vc-home-case[data-tone="ice"]::before { background: color-mix(in srgb, #5b83a6 75%, var(--wb-c-line)); }
+.vc-home-case[data-tone="leaf"]::before { background: color-mix(in srgb, #5f9270 75%, var(--wb-c-line)); }
+.vc-home-case-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vc-home-case-kicker {
+	display: inline-flex; align-items: center; gap: 6px;
+	font-size: 11px; font-weight: 700; letter-spacing: .04em;
+	color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 72%, var(--text-normal));
+}
+.vc-home-case-kico { display: inline-flex; align-items: center; }
+.vc-home-case-kico svg { width: 14px; height: 14px; }
+.vc-home-case-swap {
+	display: inline-flex; align-items: center; gap: 4px;
+	min-height: 28px; padding: 3px 9px;
+	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	background: transparent; color: var(--text-muted);
+	font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.vc-home-case-swap:hover { color: var(--text-normal); border-color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 40%, var(--wb-c-line)); background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 8%, transparent); }
+.vc-home-case-title {
+	font-family: var(--wb-f-serif, Georgia, serif);
+	font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: .02em;
+	color: var(--text-normal);
+	overflow-wrap: anywhere;
+}
+.vc-home-case-desc { font-size: 12px; line-height: 1.65; color: var(--text-muted); }
+.vc-home-case-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.vc-home-case-cta {
+	display: inline-flex; align-items: center; gap: 5px;
+	min-height: 32px; padding: 4px 12px;
+	border: 1px solid color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 40%, var(--wb-c-line));
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 11%, transparent);
+	color: var(--text-normal);
+	font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.vc-home-case-cta:hover { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 18%, transparent); }
+.vc-home-case-cta:focus-visible, .vc-home-case-swap:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.vc-home-case-idx { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+	.vc-home-case { padding: 12px 12px 10px; border-radius: 12px; }
+	.vc-home-case-title { font-size: 17px; }
+	.vc-home-case-swap { min-height: 36px; }
+	.vc-home-case-cta { min-height: 36px; }
+}
