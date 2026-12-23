@@ -73,6 +73,8 @@ export class UnderlineView extends ItemView {
 	private copyAllBtn: HTMLButtonElement | null = null;
 	/** 展示范围：doc=本文档（默认，只读当前打开的这一篇）；files=全库「有标记的文档」清单。 */
 	private listMode: "doc" | "files" = "doc";
+	/** 全库文件列表排序：按标记总数 / 按划线字数。 */
+	private ulFileSort: "marks" | "chars" = "marks";
 	/** 文件列表扫描的中断标志（切换模式 / 关闭视图时置位）。 */
 	private ulScanAbort = false;
 
@@ -339,28 +341,64 @@ export class UnderlineView extends ItemView {
 			return;
 		}
 		hits.sort((a, b) => b.u + b.s - (a.u + a.s) || a.file.basename.localeCompare(b.file.basename));
-		const list = holder.createDiv({ cls: "vc-ul-filelist" });
-		for (const h of hits) {
-			const row = list.createDiv({ cls: "vc-ul-filerow" });
-			row.setAttribute("role", "button");
-			row.setAttribute("tabindex", "0");
-			row.setAttribute("title", "打开这篇笔记");
-			row.createSpan({ cls: "vc-ul-filename", text: h.file.basename });
-			const parts: string[] = [];
-			if (h.u) parts.push(`${h.u} 处划线`);
-			if (h.s) parts.push(`${h.s} 处删除线`);
-			row.createSpan({ cls: "vc-ul-filemeta", text: parts.join(" · ") });
-			const open = (): void => {
-				void this.app.workspace.getLeaf(false).openFile(h.file);
-			};
-			row.addEventListener("click", open);
-			row.addEventListener("keydown", (e: KeyboardEvent) => {
-				if (e.key === "Enter" || e.key === " ") {
-					e.preventDefault();
-					open();
-				}
-			});
+		// 划线管理台（点睛）：全局台账 + 排序切换，一屏看清标记分布在哪些文档
+		const totalU = hits.reduce((n, h) => n + h.u, 0);
+		const totalS = hits.reduce((n, h) => n + h.s, 0);
+		const totalChars = hits.reduce((n, h) => n + h.chars, 0);
+		const strip = holder.createDiv({ cls: "vc-ul-summary" });
+		const metrics: Array<[string, string, string]> = [
+			["带标记文档", String(hits.length), "篇"],
+			["划线", String(totalU), "处"],
+			["删除线", String(totalS), "处"],
+			["划线字数", totalChars >= 1000 ? `${(totalChars / 1000).toFixed(1)}k` : String(totalChars), "字（仅下划线）"],
+		];
+		for (const [label, val, hint] of metrics) {
+			const cell = strip.createDiv({ cls: "vc-ul-summary-cell" });
+			cell.createDiv({ cls: "vc-ul-summary-val", text: val });
+			cell.createDiv({ cls: "vc-ul-summary-label", text: label });
+			cell.setAttribute("title", hint);
 		}
+		const sortBtn = strip.createEl("button", {
+			cls: "vc-ul-quiet vc-ul-sortbtn",
+			attr: { type: "button", title: "切换排序：按标记总数 / 按划线字数" },
+		});
+		const list = holder.createDiv({ cls: "vc-ul-filelist" });
+		const draw = (): void => {
+			const sorted = [...hits].sort((a, b) =>
+				this.ulFileSort === "chars"
+					? b.chars - a.chars || b.u + b.s - (a.u + a.s) || a.file.basename.localeCompare(b.file.basename)
+					: b.u + b.s - (a.u + a.s) || b.chars - a.chars || a.file.basename.localeCompare(b.file.basename),
+			);
+			sortBtn.setText(this.ulFileSort === "chars" ? "按划线字数" : "按标记总数");
+			list.empty();
+			for (const h of sorted) {
+				const row = list.createDiv({ cls: "vc-ul-filerow" });
+				row.setAttribute("role", "button");
+				row.setAttribute("tabindex", "0");
+				row.setAttribute("title", "打开这篇笔记");
+				row.createSpan({ cls: "vc-ul-filename", text: h.file.basename });
+				const parts: string[] = [];
+				if (h.u) parts.push(`${h.u} 处划线`);
+				if (h.s) parts.push(`${h.s} 处删除线`);
+				if (h.chars) parts.push(`${h.chars} 字`);
+				row.createSpan({ cls: "vc-ul-filemeta", text: parts.join(" · ") });
+				const open = (): void => {
+					void this.app.workspace.getLeaf(false).openFile(h.file);
+				};
+				row.addEventListener("click", open);
+				row.addEventListener("keydown", (e: KeyboardEvent) => {
+					if (e.key === "Enter" || e.key === " ") {
+						e.preventDefault();
+						open();
+					}
+				});
+			}
+		};
+		sortBtn.addEventListener("click", () => {
+			this.ulFileSort = this.ulFileSort === "chars" ? "marks" : "chars";
+			draw();
+		});
+		draw();
 	}
 
 	private async renderBody(root: HTMLElement, file: TFile): Promise<void> {
