@@ -6,6 +6,7 @@ import {
 	Notice,
 	MarkdownRenderer,
 	normalizePath,
+	setIcon,
 } from "obsidian";
 import type { ChangeSource, ChangeStatus, VaultFileState } from "../models";
 import type { SnapshotBackend } from "../backends/snapshot-backend";
@@ -65,13 +66,16 @@ export class TimeTravelModal extends ModalShell {
 				void this.load();
 			}
 		});
-		const prev = head.createEl("button", { text: "◀", cls: "ds-btn vc-tool-btn" });
+		const prev = head.createEl("button", { cls: "ds-btn vc-tool-btn vc-tt-step", attr: { type: "button", title: "前一天", "aria-label": "前一天" } });
+		setIcon(prev, "chevron-left");
 		prev.addEventListener("click", () => {
 			this.dateKey = shiftDay(this.dateKey, -1);
 			dateInput.value = this.dateKey;
 			void this.load();
 		});
-		const next = head.createEl("button", { text: "▶", cls: "ds-btn vc-tool-btn" });
+		head.insertBefore(prev, dateInput);
+		const next = head.createEl("button", { cls: "ds-btn vc-tool-btn vc-tt-step", attr: { type: "button", title: "后一天", "aria-label": "后一天" } });
+		setIcon(next, "chevron-right");
 		next.addEventListener("click", () => {
 			this.dateKey = shiftDay(this.dateKey, 1);
 			dateInput.value = this.dateKey;

@@ -57,7 +57,13 @@ export class LinterModal extends ModalShell {
 			inp.name = "vc-lint-scope";
 			inp.checked = this.scanScope === v;
 			inp.addEventListener("change", () => {
-				if (inp.checked) this.scanScope = v;
+				if (inp.checked) {
+					this.scanScope = v;
+					this.fixed.clear();
+					this.armed = false;
+					this.batchBtn.textContent = "修复全部";
+					void this.scan();
+				}
 			});
 			lab.createSpan({ text: label });
 		};

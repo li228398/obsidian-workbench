@@ -264,3 +264,15 @@
 		background-color: transparent;
 	}
 }
+
+/* ═══ 变更总览条 · 窄屏视觉平衡（2026-12-23 豆包工作）═══ */
+.vc-crnav-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-crnav-count { font-variant-numeric: tabular-nums; }
+.vc-completion-badge { max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+	.vc-crnav { max-width: calc(100% - 12px); gap: 2px; padding: 3px 4px; }
+	.vc-crnav-where { display: none; }
+	.vc-crnav-btn { min-height: 32px; }
+	.vc-completion-item { gap: 6px; padding: 6px; }
+	.vc-completion-badge { display: none; }
+}

@@ -226,9 +226,10 @@ export class AutoOrganizeModal extends ModalShell {
 		}
 
 		const wrap = body.createDiv();
-		wrap.style.setProperty("display", "flex");
-		wrap.style.setProperty("flex-wrap", "wrap");
+		wrap.style.setProperty("display", "grid");
+		wrap.style.setProperty("grid-template-columns", "repeat(auto-fit, minmax(180px, 1fr))");
 		wrap.style.setProperty("gap", "10px");
+		wrap.style.setProperty("align-items", "stretch");
 
 		for (const def of ACTIONS) {
 			const disabled = def.doClassify ? !hasRules : !hasRoots;
@@ -244,8 +245,6 @@ export class AutoOrganizeModal extends ModalShell {
 							this.recompute();
 						},
 			});
-			card.style.setProperty("flex", "1 1 200px");
-			card.style.setProperty("min-width", "180px");
 			if (disabled) {
 				card.style.setProperty("opacity", "0.55", "important");
 				card.style.setProperty("cursor", "not-allowed", "important");
@@ -263,7 +262,7 @@ export class AutoOrganizeModal extends ModalShell {
 
 		if (this.planError) {
 			const hint = area.createDiv();
-			hint.textContent = "⚠ " + this.planError;
+			hint.textContent = "无法预览：" + this.planError;
 			hint.style.setProperty("font-size", "13px", "important");
 			hint.style.setProperty("padding", "10px 12px");
 			hint.style.setProperty("border-radius", "8px", "important");
