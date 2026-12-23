@@ -176,50 +176,10 @@ export function TagFilter({
       const displayCount = hasChildren ? (node.totalCount ?? 0) : (node.directCount ?? 0)
       const isSelected = selected === node.fullPath
 
-      // 层级视觉降噪（用户要求）：越深的标签字号越小、颜色越淡，避免子标签与父标签抢视觉焦点。
-      // 同时**去掉标签前的紫色 "#" 图标** —— 每个标签一个彩色方块，在密集的树里是纯噪音，
-      // 选中态仍由 chipStyle 的背景色区分，不影响可用性。
-      // 注意：仅在未选中时套用层级颜色；选中时保留 chipStyle 的前景色，
-      // 否则高亮底上会变成灰字（对比度不足）。
-      const levelFontSize = depth === 0 ? 13 : depth === 1 ? 12 : 11
-      const levelColor = depth === 0
-        ? 'var(--text-normal)'
-        : depth === 1 ? 'var(--text-muted)' : 'var(--text-faint)'
-
-      // 层级前缀：用「灰色小短横随层级递增」替代已移除的紫色 # 方块，表达标签深度。
-      // 不选 H1/H2 编号——那是「文档标题」语义，标签不是标题，编号会误导；
-      // 也不靠把字变淡来体现层级（之前一度压到 text-faint 太淡，反而让层级「看不见」）。
-      // 改用：缩进树线 + 字号递减 + 前缀短横数 三重信号。前缀字号小于标签、颜色比标签名更淡，不抢视觉。
-      // depth0 无前缀；depth1/2/3+ 分别 1/2/3 个 em-dash（封顶 3 个，避免窄屏过长）。
-      const levelMarker = depth === 0 ? null : (
-        <span
-          aria-hidden
-          style={{
-            color: 'var(--text-muted)',
-            fontSize: '10px',
-            lineHeight: 1,
-            marginRight: '4px',
-            flexShrink: 0,
-            userSelect: 'none',
-            letterSpacing: '-1px',
-          }}
-        >{'\u2014'.repeat(Math.min(depth, 3))}</span>
-      )
-      // （直接）节点挂在父标签的 children 里，逻辑上算子级，前缀按 depth+1
-      const directMarker = (
-        <span
-          aria-hidden
-          style={{
-            color: 'var(--text-muted)',
-            fontSize: '10px',
-            lineHeight: 1,
-            marginRight: '4px',
-            flexShrink: 0,
-            userSelect: 'none',
-            letterSpacing: '-1px',
-          }}
-        >{'\u2014'.repeat(Math.min(depth + 1, 3))}</span>
-      )
+      // 标签树用「缩进 + 展开箭头 + 同级字号」表达层级：不再用短横前缀和逐级变淡，
+// 密集小字与重复符号只会增加噪音，真正要读的是标签名和数量。
+      const levelFontSize = 13
+      const levelColor = depth === 0 ? 'var(--text-normal)' : 'var(--text-muted)'
 
       const toggleExpand = (e: React.MouseEvent) => {
         e.stopPropagation()
@@ -236,7 +196,7 @@ export function TagFilter({
         <div key={node.fullPath}>
           <div style={{
             ...chipStyle(isSelected, false),
-            width: '100%', padding: isMobile ? '5px 8px' : (depth === 0 ? '8px 10px' : '6px 10px'),
+            width: '100%', padding: isMobile ? '5px 8px' : '6px 10px',
             fontSize: levelFontSize, fontWeight: isSelected ? 600 : 400,
             color: isSelected ? undefined : levelColor,
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 'none'
@@ -250,24 +210,23 @@ export function TagFilter({
                 }}>{isExpanded ? '▼' : '▶'}</span>
               )}
               {!hasChildren && <span style={{ width: '14px', flexShrink: 0 }} />}
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={node.fullPath}>{levelMarker}{node.name}</span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={node.fullPath}>{node.name}</span>
             </span>
             <span style={{ fontSize: depth === 0 ? '14px' : '13px', fontWeight: 600, opacity: 0.7, marginLeft: '12px', flexShrink: 0 }}>{displayCount}</span>
           </div>
 
           {hasChildren && isExpanded && (
             <div style={{
-              marginLeft: '12px',
+              marginLeft: '8px',
               paddingLeft: '8px',
-              borderLeft: '1px solid var(--background-modifier-border)',
-              marginTop: '1px'
+              marginTop: '2px'
             }}>
               {/* 直接使用父标签的块（:direct 节点）—— 视作子级，同样降噪 */}
               {node.directCount ? (
                 <div key={`${node.fullPath}:direct`} style={{
                   ...chipStyle(selected === `${node.fullPath}:direct`, false),
                   width: '100%', padding: isMobile ? '5px 8px' : '6px 10px',
-                  fontSize: depth === 0 ? 12 : 11,
+                  fontSize: 13,
                   fontWeight: selected === `${node.fullPath}:direct` ? 600 : 400,
                   color: selected === `${node.fullPath}:direct` ? undefined : 'var(--text-muted)',
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 'none'
@@ -275,7 +234,7 @@ export function TagFilter({
                 onClick={() => onSelect(selected === `${node.fullPath}:direct` ? null : `${node.fullPath}:direct`)}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1, overflow: 'hidden' }}>
                     <span style={{ width: '14px', flexShrink: 0 }} />
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{directMarker}{node.name}（直接）</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{node.name}（直接）</span>
                   </span>
                   <span style={{ fontSize: '12px', fontWeight: 600, opacity: 0.7, marginLeft: '12px', flexShrink: 0 }}>{node.directCount}</span>
                 </div>

@@ -90,6 +90,7 @@ export function injectWritingDeskStyles() {
 .writing-desk-view-container .wd-ref-item:active{transform:scale(.99)}
 .writing-desk-view-container .wd-ref-title{font-size:13px;font-weight:600;color:var(--text-normal);margin-bottom:0;white-space:normal;word-break:break-word;line-height:1.4}
 .writing-desk-view-container .wd-ref-content{font-size:11px;color:var(--text-muted);white-space:normal;word-break:break-word;line-height:1.55}
+.writing-desk-view-container .wd-ref-source{font-size:10px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;margin-top:2px}
 .writing-desk-view-container .wd-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:0}
 .writing-desk-view-container .wd-chip{border:1px solid var(--background-modifier-border);background:var(--background-secondary);color:var(--text-muted);border-radius:11px;padding:3px 9px;cursor:pointer;font-size:11px;transition:border-color .12s,color .12s}
 .writing-desk-view-container .wd-chip:hover{border-color:var(--interactive-accent);color:var(--text-normal)}

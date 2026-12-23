@@ -727,7 +727,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
             </div>
             <div className="wd-head" style={{ marginTop: '14px' }}>
               <span className="wd-head-title"><UiIcon name="link" size={13} /> 已引清单（{selected.refIds.length}）</span>
-              <span className="wd-head-hint">本文档已引用的高亮块，点击跳转</span>
+              <span className="wd-head-hint">插入时自动补文末来源脚注；卡片底部标明来源文件</span>
             </div>
             <div className="wd-ref-list">
               {refBlocks.length === 0 && (
@@ -755,6 +755,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                     </div>
                   </div>
                   <div className="wd-ref-content">{snippet(b.content)}</div>
+                  <div className="wd-ref-source" title={b.filePath}>来源：{b.filePath}{b.lineNumber ? ` · L${b.lineNumber}` : ''}</div>
                 </div>
               ))}
             </div>
@@ -793,6 +794,7 @@ export function WritingDeskView({ app, plugin, onNavigate, isMobile }: WritingDe
                     ? <div className="wd-dir-badge wd-inserted-badge"><UiIcon name="check" size={12} /> 已写进正文</div>
                     : <div className="wd-dir-badge wd-wait-badge"><UiIcon name="hourglass" size={12} /> 待嵌入</div>}
                   <div className="wd-ref-content">{snippet(b.content)}</div>
+                  <div className="wd-ref-source" title={b.filePath}>来源：{b.filePath}{b.lineNumber ? ` · L${b.lineNumber}` : ''}</div>
                 </div>
               ))}
             </div>

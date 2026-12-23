@@ -3244,8 +3244,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         </div>
       )}
       <div className="fm-topbar">
-        {CHIPS.map((c) => {
-          // 冷区 = 偶遇 + 旧料，关掉高级模块时整块不存在（不是藏起来，是没内容）
+        {CHIPS.filter(c => c.key === 'question' || c.key === 'cold').map((c) => {
+          // 主线河/闸/田/工坊/集市已在 flowbar，二级目的地只留问题台与冷区，避免两排重复导航
           if (c.key === 'cold' && hideAdvanced) return null
           const tab = CHIP_TAB[c.key]
           return (
@@ -3258,7 +3258,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         <div><UiIcon name="wheat" size={26} /></div>
         <div>
           <div className="fm-hero-title">大河田野 · 河口</div>
-          <div className="fm-hero-sub">{hideAdvanced ? '六处：筛选 · 工坊 · 集市 · 问题台 · 冷区' : '六处：筛选 · 工坊 · 集市 · 问题台 · 冷区（偶遇 / 旧料）'}</div>
+          <div className="fm-hero-sub">主线：河 → 田 → 工坊 / 集市 / 问题台，放走的进旧料</div>
           <div className="fm-hero-meta"><UiIcon name="package" size={11} /> {stats.total} 块 · <UiIcon name="leaf" size={11} /> {stats.themes} 主题 · <UiIcon name="flask" size={11} /> {stats.assets} 资产{!hideAdvanced && <> · <UiIcon name="dices" size={11} /> 偶遇已启用</>} · {hideAdvanced
             ? <>待处理 {dueCount}</>
             : <span className="fm-text-link" onClick={() => goTab('barn')} title="查看旧料（长期不动 / 已归档 / 已放走）">待处理 {dueCount}</span>}
