@@ -278,7 +278,7 @@ export class HomeView extends ItemView {
 			const f = asleep[0];
 			candidates.push({
 				tone: "ice", icon: "snowflake", kicker: "叫醒 · 沉睡好文", title: f.basename,
-				desc: `一篇 ${formatWordCount((f.stat?.size ?? 0))} 左右的旧笔记，已经沉睡 ${Math.round((now - (f.stat?.mtime ?? now)) / day)} 天。翻出来改一段，比新开一篇更值。`,
+				desc: `一篇约 ${Math.max(1, Math.round((f.stat?.size ?? 0) / 1024))} KB 的旧笔记，已经沉睡 ${Math.round((now - (f.stat?.mtime ?? now)) / day)} 天。翻出来改一段，比新开一篇更值。`,
 				cta: "叫醒它", file: f,
 			});
 		}
