@@ -322,6 +322,25 @@ export class OutlineBoardView extends ItemView {
                     expandAll.textContent = anyCollapsed ? "收起全部" : "展开全部";
                     expandAll.setAttribute("aria-label", anyCollapsed ? "收起全部大纲卡片" : "展开全部大纲卡片");
                 });
+                // 2026-12-23 便捷：一键复制当前筛选下的大纲清单（Markdown），方便贴到周报/复盘。
+                const copyList = filters.createEl("button", {
+                    text: "复制清单",
+                    cls: "hdd-board-chip",
+                    attr: { "aria-label": "复制当前筛选下的大纲清单" },
+                });
+                copyList.addEventListener("click", () => {
+                    const lines: string[] = [];
+                    for (const h of this.currentHeadings) {
+                        lines.push(`${"  ".repeat(Math.max(0, h.level - 1))}- ${h.title}（${h.filePath}:${h.line}）`);
+                    }
+                    void navigator.clipboard.writeText(lines.join("\n")).then(() => {
+                        copyList.textContent = "已复制";
+                        window.setTimeout(() => { if (copyList.isConnected) copyList.textContent = "复制清单"; }, 1500);
+                    }).catch(() => {
+                        copyList.textContent = "复制失败";
+                        window.setTimeout(() => { if (copyList.isConnected) copyList.textContent = "复制清单"; }, 1500);
+                    });
+                });
             },
         });
 
