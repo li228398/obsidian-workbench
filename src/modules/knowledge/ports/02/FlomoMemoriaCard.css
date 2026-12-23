@@ -520,3 +520,50 @@
   .hb-flash-unified .hb-flomo-content { padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
   .hb-flash-unified.is-list-focus .hb-flomo-content { padding-top: 8px; }
 }
+
+/* ═══ 闪念 · 今日回声（2026-12-23 豆包工作 P0 点睛）═══ */
+.mm-echo-wall {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 10px;
+	padding: 12px 14px 11px 16px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 12px;
+	background:
+		radial-gradient(100% 150% at 100% -20%, color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 10%, transparent), transparent 64%),
+		var(--wb-c-paper);
+	overflow: hidden;
+}
+.mm-echo-wall::before {
+	content: "";
+	position: absolute;
+	inset-block: 10px;
+	inset-inline-start: 0;
+	width: 3px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 72%, var(--wb-c-line));
+}
+.mm-echo-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mm-echo-kicker {
+	display: inline-flex; align-items: center; gap: 5px;
+	font-size: 11px; font-weight: 700; letter-spacing: .03em;
+	color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 72%, var(--text-normal));
+}
+.mm-echo-swap { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 3px 8px; font-size: 11px; white-space: nowrap; }
+.mm-echo-quote {
+	font-family: var(--wb-f-serif, Georgia, serif);
+	font-size: 14px; line-height: 1.7; color: var(--text-normal);
+	overflow-wrap: anywhere;
+	display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mm-echo-meta {
+	display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+	font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+	.mm-echo-wall { padding: 11px 12px 10px 14px; }
+	.mm-echo-swap { min-height: 36px; }
+	.mm-echo-quote { font-size: 13px; }
+}

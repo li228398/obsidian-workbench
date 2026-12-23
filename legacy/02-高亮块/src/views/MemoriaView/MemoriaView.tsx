@@ -188,6 +188,7 @@ export function MemoriaView(props: MemoriaViewProps) {
   const [editTime, setEditTime] = useState('')
   const [editDate, setEditDate] = useState('')
   const [openRefs, setOpenRefs] = useState<Record<string, boolean>>({})
+  const [echoIdx, setEchoIdx] = useState(0)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const menuPosRef = useRef<{ top: number; right: number }>({ top: 0, right: 0 })
   const debounceRef = useRef<number | null>(null)
@@ -277,6 +278,34 @@ export function MemoriaView(props: MemoriaViewProps) {
     taskOpen: allNotes.reduce((s, n) => s + n.taskOpen, 0),
     image: allNotes.filter((n) => n.hasImage).length,
   }), [allNotes])
+
+  // 今日回声（P0 点睛）：往年今日 / 往年同月 / 往年同季的旧闪念，让今天与过去对上一句话。
+  const todayEcho = useMemo(() => {
+    const now = new Date()
+    const y = now.getFullYear()
+    const m = now.getMonth() + 1
+    const d = now.getDate()
+    const parsed = allNotes
+      .map((n) => {
+        const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n.date)
+        if (!parts) return null
+        return { n, yy: Number(parts[1]), mm: Number(parts[2]), dd: Number(parts[3]) }
+      })
+      .filter((x): x is { n: MemoriaNote; yy: number; mm: number; dd: number } => !!x && x.yy < y)
+      .sort((a, b) => noteTs(b.n) - noteTs(a.n))
+    let list = parsed.filter((x) => x.mm === m && x.dd === d)
+    let label = '往年今日'
+    if (!list.length) {
+      list = parsed.filter((x) => x.mm === m)
+      label = '往年同月'
+    }
+    if (!list.length) {
+      const season = (month: number) => (month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter')
+      list = parsed.filter((x) => season(x.mm) === season(m))
+      label = '往年同季'
+    }
+    return { label, items: list.slice(0, 12).map((x) => x.n) }
+  }, [allNotes])
 
   // 折叠面板里已生效的筛选项数（用于「筛选(n)」角标）
   const activeFilterCount = (range !== 'all' ? 1 : 0) + (tagFilter ? 1 : 0) + (onlyOpen ? 1 : 0)
@@ -859,6 +888,31 @@ export function MemoriaView(props: MemoriaViewProps) {
           </div>
         </div>
       </div>
+
+      {/* 今日回声（P0 点睛）：从旧闪念里翻出一封与今天对望 */}
+      {todayEcho.items.length > 0 && (() => {
+        const it = todayEcho.items[echoIdx % todayEcho.items.length]
+        const ny = new Date().getFullYear() - Number(it.date.slice(0, 4))
+        const text = it.content.replace(/\s+/g, ' ').trim()
+        return (
+          <div className="mm-echo-wall">
+            <div className="mm-echo-hd">
+              <span className="mm-echo-kicker"><UiIcon name="book-open" size={13} tone="accent" /> 今日回声 · {todayEcho.label}</span>
+              {todayEcho.items.length > 1 && (
+                <button className="mm-btn mm-echo-swap" onClick={() => setEchoIdx((v) => v + 1)} title="换一封旧闪念">
+                  <UiIcon name="refresh-cw" size={12} /> 换一封
+                </button>
+              )}
+            </div>
+            <div className="mm-echo-quote">「{text.length > 120 ? text.slice(0, 120) + '…' : text}」</div>
+            <div className="mm-echo-meta">
+              <UiIcon name="clock" size={11} /> {it.date} {it.time} · 距今 {ny} 年
+              {it.tags.length > 0 ? ` · ${it.tags.slice(0, 3).map((t) => '#' + t).join(' ')}` : ''}
+              {todayEcho.items.length > 1 ? ` · ${(echoIdx % todayEcho.items.length) + 1}/${todayEcho.items.length}` : ''}
+            </div>
+          </div>
+        )
+      })()}
 
       {/* 编辑面板 */}
       {editing && (
