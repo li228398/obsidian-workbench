@@ -264,3 +264,136 @@
 	.vc-ab-row { min-height: 44px; padding: 8px 4px; }
 	.vc-ab-row-title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
+/* ═══ 2026-12-23 打磨增补：十二个月条 / 可搜主册 / 代表篇 / 封面翻页 ═══ */
+.vc-ab-hero { position: relative; overflow: hidden; }
+.vc-ab-hero::after {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 50%;
+	width: 1px;
+	background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--vc-ab-gold) 22%, transparent), transparent);
+	pointer-events: none;
+	opacity: .5;
+}
+.vc-ab-hero-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.vc-ab-shuffle {
+	display: inline-flex; align-items: center; gap: 4px;
+	height: 28px; padding: 0 9px;
+	border: 1px solid color-mix(in srgb, var(--vc-ab-gold) 45%, var(--wb-c-line));
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vc-ab-gold) 9%, transparent);
+	color: color-mix(in srgb, var(--vc-ab-gold) 78%, var(--text-normal));
+	font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer;
+}
+.vc-ab-shuffle:hover:not(:disabled) { background: color-mix(in srgb, var(--vc-ab-gold) 16%, transparent); }
+.vc-ab-shuffle:disabled { opacity: .4; cursor: default; }
+.vc-ab-shuffle svg { width: 13px; height: 13px; }
+.vc-ab-shuffle:focus-visible, .vc-ab-month:focus-visible, .vc-ab-mini-btn:focus-visible,
+.vc-ab-filter-chip:focus-visible, .vc-ab-season-replink:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+
+/* 十二个月 */
+.vc-ab-months {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 4px;
+	align-items: end;
+	padding: 6px 2px 2px;
+}
+.vc-ab-month {
+	display: flex; flex-direction: column; align-items: center; gap: 3px;
+	min-width: 0; padding: 3px 0 2px;
+	border: 1px solid transparent; border-radius: 9px;
+	background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.vc-ab-month:hover { background: color-mix(in srgb, var(--vc-ab-accent) 8%, transparent); color: var(--text-normal); }
+.vc-ab-month.is-active {
+	border-color: color-mix(in srgb, var(--vc-ab-accent) 45%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--vc-ab-accent) 10%, transparent);
+	color: var(--text-normal);
+}
+.vc-ab-month.is-now .vc-ab-month-num { color: color-mix(in srgb, var(--vc-ab-accent) 80%, var(--text-normal)); font-weight: 800; }
+.vc-ab-month-track {
+	display: flex; align-items: flex-end; justify-content: center;
+	width: 100%; height: 46px;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--vc-ab-accent) 6%, var(--wb-c-line));
+	overflow: hidden;
+}
+.vc-ab-month-bar {
+	display: block; width: 100%;
+	border-radius: 4px 4px 0 0;
+	background: linear-gradient(to top, color-mix(in srgb, var(--vc-ab-accent) 72%, var(--vc-ab-gold)), color-mix(in srgb, var(--vc-ab-accent) 40%, transparent));
+	transition: height .25s ease;
+	height: 0;
+}
+.vc-ab-month-bar[data-level="1"] { height: 10%; }
+.vc-ab-month-bar[data-level="2"] { height: 20%; }
+.vc-ab-month-bar[data-level="3"] { height: 30%; }
+.vc-ab-month-bar[data-level="4"] { height: 40%; }
+.vc-ab-month-bar[data-level="5"] { height: 50%; }
+.vc-ab-month-bar[data-level="6"] { height: 60%; }
+.vc-ab-month-bar[data-level="7"] { height: 70%; }
+.vc-ab-month-bar[data-level="8"] { height: 80%; }
+.vc-ab-month-bar[data-level="9"] { height: 90%; }
+.vc-ab-month-bar[data-level="10"] { height: 100%; }
+.vc-ab-month.is-empty .vc-ab-month-track { background: color-mix(in srgb, var(--wb-c-line) 45%, transparent); }
+.vc-ab-month-num { font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.vc-ab-month-count { font-size: 10px; color: var(--text-faint); font-variant-numeric: tabular-nums; min-height: 1.2em; line-height: 1.2; }
+
+/* 章节头工具区 */
+.vc-ab-sec-head { flex-wrap: wrap; justify-content: space-between; row-gap: 6px; }
+.vc-ab-sec-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.vc-ab-search {
+	width: 150px; min-width: 0; height: 28px; padding: 2px 9px;
+	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	background: var(--wb-c-paper); color: var(--text-normal);
+	font-size: 12px; outline: none;
+}
+.vc-ab-search:focus { border-color: color-mix(in srgb, var(--vc-ab-accent) 55%, var(--wb-c-line)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc-ab-accent) 16%, transparent); }
+.vc-ab-filter-chip {
+	display: inline-flex; align-items: center; gap: 3px;
+	height: 28px; padding: 0 8px;
+	border: 1px solid color-mix(in srgb, var(--vc-ab-accent) 42%, var(--wb-c-line));
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--vc-ab-accent) 10%, transparent);
+	color: var(--text-normal); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.vc-ab-filter-chip svg { width: 12px; height: 12px; }
+.vc-ab-result-count { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vc-ab-list-more { padding: 8px 4px 2px; font-size: 11px; color: var(--text-faint); text-align: center; }
+
+/* 主题季代表篇 */
+.vc-ab-season-rep { margin-top: auto; font-size: 11px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-ab-season-replink {
+	max-width: 100%; padding: 0; border: 0; background: transparent;
+	color: color-mix(in srgb, var(--vc-ab-season-c) 68%, var(--text-muted));
+	font-size: 11px; text-align: left; cursor: pointer;
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vc-ab-season-replink:hover { text-decoration: underline; text-underline-offset: 2px; }
+.vc-ab-season-repname { font-weight: 600; }
+
+/* 回声墙工具 */
+.vc-ab-mini-btn {
+	display: inline-flex; align-items: center; gap: 4px;
+	height: 28px; padding: 0 8px;
+	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	background: transparent; color: var(--text-muted);
+	font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.vc-ab-mini-btn:hover { color: var(--text-normal); border-color: color-mix(in srgb, var(--vc-ab-water) 45%, var(--wb-c-line)); }
+.vc-ab-mini-btn svg { width: 12px; height: 12px; }
+.vc-ab-echo-label { margin-bottom: 0; }
+
+@media (max-width: 640px) {
+	.vc-ab-hero-actions { width: 100%; justify-content: flex-start; }
+	.vc-ab-year-btn, .vc-ab-shuffle, .vc-ab-mini-btn { min-height: 36px; }
+	.vc-ab-search { height: 36px; width: 100%; }
+	.vc-ab-sec-tools { width: 100%; margin-left: 0; justify-content: flex-start; }
+	.vc-ab-months { gap: 2px; }
+	.vc-ab-month-track { height: 36px; }
+	.vc-ab-month-count { display: none; }
+	.vc-ab-season-rep { margin-top: 2px; white-space: normal; }
+	.vc-ab-echo-label { margin-bottom: 6px; }
+}

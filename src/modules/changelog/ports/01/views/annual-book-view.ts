@@ -1,7 +1,7 @@
 // 年度之书（P0 亮点 · 三合一）：把「年度之书 / 主题季 / 回声墙」收进同一本册子。
-// 一屏三章：封皮（年份 + 当前季）→ 主题季（四季分布）→ 今年主册（年度笔迹）→ 回声墙（往年同月同日）。
+// 一屏四章：封皮（年份 + 当前季 + 随机翻页）→ 十二个月条 → 主题季（四季分布）→ 今年主册（可搜可按月筛）→ 回声墙（往年同月同日，可换一批）。
 // 数据只读真实库：按笔记当前修改时间编年，不造历史。
-import { ItemView, TFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { ItemView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 
 export const ANNUAL_BOOK_VIEW_TYPE = "workbench-changelog-annual-book";
 
@@ -31,10 +31,18 @@ function pad2(n: number): string {
 	return String(n).padStart(2, "0");
 }
 
+function bucket10(value: number, max: number): string {
+	if (max <= 0 || value <= 0) return "0";
+	return String(Math.max(1, Math.min(10, Math.round((value / max) * 10))));
+}
+
 export class AnnualBookView extends ItemView {
 	private year: number;
 	private years: number[] = [];
 	private renderSeq = 0;
+	private monthFilter: number | null = null;
+	private query = "";
+	private echoOffset = 0;
 
 	constructor(leaf: WorkspaceLeaf, _host?: unknown) {
 		super(leaf);
@@ -85,9 +93,22 @@ export class AnnualBookView extends ItemView {
 		this.renderCover(root, inYear, nowSeason);
 		const chapters = root.createDiv({ cls: "vc-ab-chapters" });
 		this.renderStats(chapters, inYear);
-		this.renderSeasons(chapters, inYear, nowSeason, files);
+		this.renderMonthStrip(chapters, inYear, now);
+		this.renderSeasons(chapters, inYear, nowSeason, files, now);
 		this.renderVolume(chapters, inYear);
 		this.renderEcho(chapters, files, seq, root);
+	}
+
+	private setYear(next: number): void {
+		this.year = next;
+		this.monthFilter = null;
+		this.query = "";
+		this.echoOffset = 0;
+		void this.render();
+	}
+
+	private open(f: TFile): void {
+		void this.app.workspace.getLeaf(false).openFile(f);
 	}
 
 	private renderCover(root: HTMLElement, inYear: TFile[], nowSeason: Season): void {
@@ -104,28 +125,39 @@ export class AnnualBookView extends ItemView {
 		setIcon(sico, nowSeason.icon);
 		seasonChip.createSpan({ text: `此刻 · ${nowSeason.label}` });
 
-		const nav = right.createDiv({ cls: "vc-ab-year-nav" });
-		const prev = nav.createEl("button", { cls: "vc-ab-year-btn", attr: { type: "button", "aria-label": "上一年" } });
+		const actions = right.createDiv({ cls: "vc-ab-hero-actions" });
+		const nav = actions.createDiv({ cls: "vc-ab-year-nav" });
+		const prev = nav.createEl("button", { cls: "vc-ab-year-btn", attr: { type: "button", "aria-label": "上一年", title: "上一年" } });
 		setIcon(prev, "chevron-left");
 		const hit = this.years.indexOf(this.year);
 		prev.disabled = hit < 0 || hit >= this.years.length - 1;
 		prev.addEventListener("click", () => {
 			const i = this.years.indexOf(this.year);
-			if (i >= 0 && i < this.years.length - 1) {
-				this.year = this.years[i + 1];
-				void this.render();
-			}
+			if (i >= 0 && i < this.years.length - 1) this.setYear(this.years[i + 1]);
 		});
 		nav.createSpan({ cls: "vc-ab-year", text: `${this.year} 年` });
-		const next = nav.createEl("button", { cls: "vc-ab-year-btn", attr: { type: "button", "aria-label": "下一年" } });
+		const next = nav.createEl("button", { cls: "vc-ab-year-btn", attr: { type: "button", "aria-label": "下一年", title: "下一年" } });
 		setIcon(next, "chevron-right");
 		next.disabled = hit <= 0;
 		next.addEventListener("click", () => {
 			const i = this.years.indexOf(this.year);
-			if (i > 0) {
-				this.year = this.years[i - 1];
-				void this.render();
+			if (i > 0) this.setYear(this.years[i - 1]);
+		});
+		const shuffle = actions.createEl("button", {
+			cls: "vc-ab-shuffle",
+			attr: { type: "button", title: "随机翻开本年的一篇笔记" },
+		});
+		const shico = shuffle.createSpan({ cls: "vc-ab-ico" });
+		setIcon(shico, "shuffle");
+		shuffle.createSpan({ text: "翻一页" });
+		shuffle.disabled = !inYear.length;
+		shuffle.addEventListener("click", () => {
+			if (!inYear.length) {
+				new Notice("这一年还没有笔记可翻");
+				return;
 			}
+			const pick = inYear[Math.floor(Math.random() * inYear.length)];
+			this.open(pick);
 		});
 		hero.createDiv({ cls: "vc-ab-hero-foot", text: `编年依据：笔记当前修改时间 · 本年 ${inYear.length} 篇留痕` });
 	}
@@ -155,7 +187,7 @@ export class AnnualBookView extends ItemView {
 			["book-marked", `${inYear.length}`, "本年留痕笔记"],
 			["calendar-check", `${months.size} / 12`, "动过笔的月份"],
 			["flame", hotMonth ? `${hotMonth} 月` : "—", hotMonth ? `最热月份 · ${hotCount} 篇` : "尚无记录"],
-			["leaf", inYear.length ? hotSeason.label : "—", inYear.length ? "最丰的一季" : "等待第一篇"],
+			["leaf", inYear.length ? hotSeason.label.split(" ")[0] : "—", inYear.length ? "最丰的一季" : "等待第一篇"],
 		];
 		for (const [icon, value, label] of items) {
 			const cell = strip.createDiv({ cls: "vc-ab-stat" });
@@ -166,17 +198,48 @@ export class AnnualBookView extends ItemView {
 		}
 	}
 
-	private renderSeasons(parent: HTMLElement, inYear: TFile[], nowSeason: Season, all: TFile[]): void {
+	private renderMonthStrip(parent: HTMLElement, inYear: TFile[], now: Date): void {
+		const counts = new Array<number>(12).fill(0);
+		for (const f of inYear) counts[new Date(f.stat.mtime).getMonth()] += 1;
+		const max = Math.max(...counts, 0);
+		const sec = this.section(parent, "十二个月", "months", "哪几个月写得最勤，一眼看出；点月份可只看当月。");
+		const chart = sec.createDiv({ cls: "vc-ab-months" });
+		const thisYear = this.year === now.getFullYear();
+		for (let i = 0; i < 12; i++) {
+			const c = counts[i];
+			const col = chart.createEl("button", {
+				cls: "vc-ab-month",
+				attr: { type: "button", title: `${i + 1} 月 · ${c} 篇`, "aria-pressed": this.monthFilter === i + 1 ? "true" : "false" },
+			});
+			if (this.monthFilter === i + 1) col.addClass("is-active");
+			if (thisYear && i === now.getMonth()) col.addClass("is-now");
+			if (!c) col.addClass("is-empty");
+			const track = col.createSpan({ cls: "vc-ab-month-track" });
+			const bar = track.createSpan({ cls: "vc-ab-month-bar" });
+			bar.dataset.level = bucket10(c, max);
+			col.createSpan({ cls: "vc-ab-month-num", text: String(i + 1) });
+			col.createSpan({ cls: "vc-ab-month-count", text: c ? String(c) : "" });
+			col.addEventListener("click", () => {
+				this.monthFilter = this.monthFilter === i + 1 ? null : i + 1;
+				void this.render();
+			});
+		}
+	}
+
+	private renderSeasons(parent: HTMLElement, inYear: TFile[], nowSeason: Season, all: TFile[], now: Date): void {
 		const sec = this.section(parent, "主题季", "seasons", "四季各有各的写法，当前正在哪一季。");
 		const counts = new Map<string, number>();
+		const rep = new Map<string, TFile>();
 		for (const s of SEASONS) counts.set(s.key, 0);
 		for (const f of inYear) {
 			const s = seasonOfMonth(new Date(f.stat.mtime).getMonth() + 1);
 			counts.set(s.key, (counts.get(s.key) ?? 0) + 1);
+			const prev = rep.get(s.key);
+			if (!prev || f.stat.mtime > prev.stat.mtime) rep.set(s.key, f);
 		}
 		const total = inYear.length || 1;
 		const grid = sec.createDiv({ cls: "vc-ab-seasons" });
-		const currentYear = new Date().getFullYear();
+		const currentYear = now.getFullYear();
 		for (const s of SEASONS) {
 			const count = counts.get(s.key) ?? 0;
 			const pct = Math.round((count / total) * 100);
@@ -197,6 +260,16 @@ export class AnnualBookView extends ItemView {
 			if (this.year === currentYear && s.key === nowSeason.key) {
 				foot.createSpan({ cls: "vc-ab-season-nowtag", text: "当前季" });
 			}
+			const repFile = rep.get(s.key);
+			if (repFile) {
+				const line = card.createDiv({ cls: "vc-ab-season-rep" });
+				const rbtn = line.createEl("button", { cls: "vc-ab-season-replink", attr: { type: "button", title: `打开 ${repFile.path}` } });
+				rbtn.createSpan({ text: "代表 · " });
+				rbtn.createSpan({ cls: "vc-ab-season-repname", text: `《${repFile.basename}》` });
+				rbtn.addEventListener("click", () => this.open(repFile));
+			} else {
+				card.createDiv({ cls: "vc-ab-season-rep vc-ab-season-rep-empty", text: "这一季还没有落笔" });
+			}
 		}
 		const past = all.filter((f) => new Date(f.stat.mtime).getFullYear() < this.year).length;
 		if (past > 0) {
@@ -206,27 +279,69 @@ export class AnnualBookView extends ItemView {
 
 	private renderVolume(parent: HTMLElement, inYear: TFile[]): void {
 		const sec = this.section(parent, "今年主册", "volume", "这一年在手边反复摩挲的篇章。");
-		if (!inYear.length) {
-			sec.createDiv({ cls: "vc-ab-empty", text: `${this.year} 年的书页还空着，去写下一段吧。` });
+		const head = sec.querySelector(".vc-ab-sec-head") as HTMLElement | null;
+		if (head) {
+			const tools = head.createDiv({ cls: "vc-ab-sec-tools" });
+			const search = tools.createEl("input", {
+				cls: "vc-ab-search",
+				attr: { type: "search", placeholder: "搜本年标题…", "aria-label": "搜索本年主册标题" },
+			});
+			search.value = this.query;
+			if (this.monthFilter != null) {
+				const chip = tools.createEl("button", {
+					cls: "vc-ab-filter-chip",
+					attr: { type: "button", title: "清除月份筛选" },
+				});
+				chip.createSpan({ text: `${this.monthFilter} 月` });
+				const x = chip.createSpan({ cls: "vc-ab-ico" });
+				setIcon(x, "x");
+				chip.addEventListener("click", () => {
+					this.monthFilter = null;
+					void this.render();
+				});
+			}
+			const count = tools.createSpan({ cls: "vc-ab-result-count" });
+			const list = sec.createDiv({ cls: "vc-ab-list" });
+			const draw = (): void => {
+				const q = this.query.trim().toLowerCase();
+				let rows = inYear;
+				if (this.monthFilter != null) rows = rows.filter((f) => new Date(f.stat.mtime).getMonth() + 1 === this.monthFilter);
+				if (q) rows = rows.filter((f) => f.basename.toLowerCase().includes(q) || f.path.toLowerCase().includes(q));
+				rows = [...rows].sort((a, b) => (b.stat.mtime - a.stat.mtime) || (b.stat.size - a.stat.size));
+				count.setText(`${rows.length} 篇`);
+				list.empty();
+				if (!rows.length) {
+					const msg = inYear.length ? "没有符合条件的篇章，换个关键词或月份试试。" : `${this.year} 年的书页还空着，去写下一段吧。`;
+					list.createDiv({ cls: "vc-ab-empty", text: msg });
+					return;
+				}
+				const shown = rows.slice(0, 12);
+				shown.forEach((f, i) => {
+					const row = list.createEl("button", { cls: "vc-ab-row", attr: { type: "button", title: `打开 ${f.path}` } });
+					row.createSpan({ cls: "vc-ab-row-no", text: pad2(i + 1) });
+					const body = row.createSpan({ cls: "vc-ab-row-body" });
+					body.createSpan({ cls: "vc-ab-row-title", text: f.basename });
+					const d = new Date(f.stat.mtime);
+					const folder = f.path.includes("/") ? f.path.split("/")[0] : "根目录";
+					body.createSpan({ cls: "vc-ab-row-meta", text: `${d.getMonth() + 1} 月 ${d.getDate()} 日 · ${seasonOfMonth(d.getMonth() + 1).label.split(" ")[0]} · ${folder} · ${Math.max(1, Math.round(f.stat.size / 1024))} KB` });
+					const arrow = row.createSpan({ cls: "vc-ab-row-arrow" });
+					setIcon(arrow, "arrow-up-right");
+					row.addEventListener("click", () => this.open(f));
+				});
+				if (rows.length > shown.length) {
+					list.createDiv({ cls: "vc-ab-list-more", text: `还有 ${rows.length - shown.length} 篇，输入关键词继续缩小范围。` });
+				}
+			};
+			search.addEventListener("input", () => {
+				this.query = search.value;
+				draw();
+			});
+			draw();
 			return;
 		}
-		const top = [...inYear]
-			.sort((a, b) => (b.stat.mtime - a.stat.mtime) || (b.stat.size - a.stat.size))
-			.slice(0, 6);
-		const list = sec.createDiv({ cls: "vc-ab-list" });
-		top.forEach((f, i) => {
-			const row = list.createEl("button", { cls: "vc-ab-row", attr: { type: "button", title: `打开 ${f.path}` } });
-			row.createSpan({ cls: "vc-ab-row-no", text: pad2(i + 1) });
-			const body = row.createSpan({ cls: "vc-ab-row-body" });
-			body.createSpan({ cls: "vc-ab-row-title", text: f.basename });
-			const d = new Date(f.stat.mtime);
-			body.createSpan({ cls: "vc-ab-row-meta", text: `${d.getMonth() + 1} 月 ${d.getDate()} 日 · ${seasonOfMonth(d.getMonth() + 1).label.split(" ")[0]} · ${Math.max(1, Math.round(f.stat.size / 1024))} KB` });
-			const arrow = row.createSpan({ cls: "vc-ab-row-arrow" });
-			setIcon(arrow, "arrow-up-right");
-			row.addEventListener("click", () => {
-				void this.app.workspace.getLeaf(false).openFile(f);
-			});
-		});
+		if (!inYear.length) {
+			sec.createDiv({ cls: "vc-ab-empty", text: `${this.year} 年的书页还空着，去写下一段吧。` });
+		}
 	}
 
 	private renderEcho(parent: HTMLElement, all: TFile[], seq: number, root: HTMLElement): void {
@@ -258,8 +373,27 @@ export class AnnualBookView extends ItemView {
 			sec.createDiv({ cls: "vc-ab-empty", text: "还没有往年的回声。等明年今天，今年的字会回来找你。" });
 			return;
 		}
-		const picked = picks.sort((a, b) => b.stat.mtime - a.stat.mtime).slice(0, 6);
-		sec.createDiv({ cls: "vc-ab-echo-label", text: `${label} · ${picked.length} 封` });
+		const sorted = [...picks].sort((a, b) => b.stat.mtime - a.stat.mtime);
+		const top = sec.querySelector(".vc-ab-sec-head") as HTMLElement | null;
+		if (top) {
+			const tools = top.createDiv({ cls: "vc-ab-sec-tools" });
+			tools.createSpan({ cls: "vc-ab-echo-label", text: `${label} · ${sorted.length} 封` });
+			if (sorted.length > 6) {
+				const swap = tools.createEl("button", { cls: "vc-ab-mini-btn", attr: { type: "button", title: "换一批回声" } });
+				const ic = swap.createSpan({ cls: "vc-ab-ico" });
+				setIcon(ic, "refresh-cw");
+				swap.createSpan({ text: "换一批" });
+				swap.addEventListener("click", () => {
+					this.echoOffset = (this.echoOffset + 6) % sorted.length;
+					void this.render();
+				});
+			}
+		}
+		const start = sorted.length > 6 ? this.echoOffset % sorted.length : 0;
+		const picked: TFile[] = [];
+		for (let i = 0; i < Math.min(6, sorted.length); i++) {
+			picked.push(sorted[(start + i) % sorted.length]);
+		}
 		const wall = sec.createDiv({ cls: "vc-ab-echo-wall" });
 		for (const f of picked) {
 			const d = new Date(f.stat.mtime);
@@ -267,9 +401,7 @@ export class AnnualBookView extends ItemView {
 			card.createDiv({ cls: "vc-ab-echo-year", text: String(d.getFullYear()) });
 			card.createDiv({ cls: "vc-ab-echo-title", text: f.basename });
 			const body = card.createDiv({ cls: "vc-ab-echo-body", text: `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日，你曾写下这篇。` });
-			card.addEventListener("click", () => {
-				void this.app.workspace.getLeaf(false).openFile(f);
-			});
+			card.addEventListener("click", () => this.open(f));
 			void this.fillEchoSnippet(body, f, seq, root);
 		}
 	}
@@ -285,9 +417,7 @@ export class AnnualBookView extends ItemView {
 				.replace(/\s+/g, " ")
 				.trim();
 			if (text) {
-				const d = new Date(f.stat.mtime);
-				el.setText(`「${text.slice(0, 64)}${text.length > 64 ? "…" : ""}」`);
-				el.dataset.year = String(d.getFullYear());
+				el.setText(`「${text.slice(0, 88)}${text.length > 88 ? "…" : ""}」`);
 			}
 		} catch { /* 读不到正文就保留日期描述 */ }
 	}
