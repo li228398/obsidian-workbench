@@ -1,4 +1,5 @@
 import { copyToClipboard } from "../core/ui/clipboard.ts";
+import { isMobileSimActive, toggleMobileSim } from "./mobile-sim.ts";
 /**
  * 布局自检（开发工具，不是功能）
  *
@@ -1529,9 +1530,22 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
     clearProbe();
     window.dispatchEvent(new CustomEvent("wb-review-toggle"));
   });
+  const simBtn = document.createElement("button");
+  simBtn.className = "vc-probe-copy";
+  simBtn.type = "button";
+  simBtn.textContent = isMobileSimActive() ? "退出模拟" : "模拟移动端";
+  simBtn.title = "主区收窄到 390px 并启用移动端状态 + 底部工具栏占位；再点退出。真实媒体查询仍需窄窗口或真机。";
+  simBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  simBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    toggleMobileSim();
+    rerunProbeAfterSim();
+  });
   headRow.appendChild(title);
   headRow.appendChild(markBtn);
   headRow.appendChild(cleanMarkBtn);
+  headRow.appendChild(simBtn);
   headRow.appendChild(copyBtn);
   legendEl.appendChild(headRow);
 
@@ -1561,6 +1575,17 @@ function drawLayer(layer: HTMLElement, collected: Collected, win: Window): void 
     legendEl.appendChild(tail);
   }
   layer.appendChild(legendEl);
+}
+
+let lastProbeArgs: { env: ProbeEnv; opts?: { preferredHost?: HTMLElement | null } } | null = null;
+
+function rerunProbeAfterSim(): void {
+  const args = lastProbeArgs;
+  if (!args) return;
+  clearProbe();
+  window.setTimeout(() => {
+    if (!isProbeActive()) void probeLayout(args.env, args.opts);
+  }, 90);
 }
 
 function ensureStyle(doc: Document): void {
@@ -1640,6 +1665,7 @@ export async function probeLayout(env: ProbeEnv, opts?: { preferredHost?: HTMLEl
     clearProbe();
     return "布局自检：已关闭，线框已清除";
   }
+  lastProbeArgs = { env, opts };
 
   ensureStyle(doc);
 

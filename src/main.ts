@@ -51,6 +51,7 @@ import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
 import { probeLayout, isProbeActive, hostFrom } from "./design/layout-probe.ts";
+import { toggleMobileSim, disposeMobileSim } from "./design/mobile-sim.ts";
 import { initRuntimeLog, flushRuntimeLog, getRuntimeLog, logInfo } from "./core/log/runtime-log.ts";
 import { flushAtomicWrites } from "./core/cache/atomic-write.ts";
 import { collectCacheDiagnostics, formatCacheDiagnostics } from "./core/cache/diagnostics.ts";
@@ -804,6 +805,15 @@ export default class WorkbenchPlugin extends Plugin {
     const probeRibbon = this.addRibbonIcon("ruler", "布局自检（线框标注 · 再点关闭）", () => void this.runProbe());
     probeRibbon.classList.add("wb-ribbon-probe");
 
+    this.addCommand({
+      id: "workbench-sim-mobile",
+      name: "模拟移动端窄屏（390px + 移动端状态 + 底部工具栏占位）",
+      callback: () => {
+        const on = toggleMobileSim();
+        new Notice(on ? "已开启移动端模拟（可在布局自检图例里退出）" : "已退出移动端模拟", 4000);
+      },
+    });
+
     // P4-3（2026-12-17）：主入口侧栏图标——旧 01 的功能菜单图标收编为合一插件唯一主入口，
     // 命令面板/功能菜单/侧栏三处同源，不再依赖用户记住命令名。
     const menuRibbon = this.addRibbonIcon("layout-grid", "工作台：功能菜单（全部视图与入口）", () => this.openFunctionMenu());
@@ -1448,6 +1458,7 @@ export default class WorkbenchPlugin extends Plugin {
   }
 
   async onunload(): Promise<void> {
+    disposeMobileSim();
     // 别名代理按安装逆序摘除：先拆后装的 03 代理，再拆 02，避免回退到中间层代理。
     this.disposeLegacyAliasesOutline?.();
     this.disposeLegacyAliasesOutline = null;

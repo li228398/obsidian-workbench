@@ -547,3 +547,29 @@ body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) {
 body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) > * {
     scroll-padding-bottom: var(--wb-mobile-toolbar-safe);
 }
+
+/* 2026-12-23：桌面端「模拟移动端」——主工作区收窄到 390px 并加底部工具栏占位，配合 body.is-mobile 规则预览真机形态。 */
+body.wb-sim-mobile .horizontal-main-container {
+    max-width: 390px;
+    margin-inline: auto;
+    border-inline: 1px solid var(--wb-c-line);
+    overflow: hidden;
+}
+body.wb-sim-mobile .wb-sim-mobile-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: min(390px, 100vw);
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 9998;
+    border-top: 1px solid var(--wb-c-line);
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink-2);
+    font-size: 11px;
+    letter-spacing: .02em;
+}
