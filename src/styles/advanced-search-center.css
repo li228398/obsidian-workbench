@@ -27,10 +27,12 @@
     flex-direction: column;
     gap: var(--wb-sp-1);
     flex: 0 0 auto;
-    padding: var(--wb-sp-2) var(--wb-sp-3);
-    border: var(--wb-hair-1) solid var(--wb-c-line);
-    border-radius: var(--wb-r-2);
-    background: var(--wb-c-paper);
+    /* 2026-12-23 清爽化：去掉整块卡片描边与底色，改成通栏工具条 + 底部分隔线，少一层盒子 */
+    padding: 4px 2px var(--wb-sp-2);
+    border: 0;
+    border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: 0;
+    background: transparent;
 }
 
 .was-bar-top {
