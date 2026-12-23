@@ -155,6 +155,11 @@ export const ResidentCard: React.FC<{
             )}
           </div>
 
+          {/* 心情条：一眼看出状态强弱，颜色随分数变化 */}
+          <div aria-hidden="true" style={{ height: 4, marginTop: 6, background: 'var(--wb-c-line)', borderRadius: 8, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, metrics.healthScore))}%`, background: metrics.healthScore >= 80 ? 'var(--hb-rococo-ok)' : metrics.healthScore >= 60 ? 'var(--hb-rococo-warn)' : 'var(--hb-rococo-danger)', borderRadius: 8 }} />
+          </div>
+
           {/* 2.5 行：心声常显（2026-11-09 用户拍板，超长单行截断，卡高 +约 18px）
               2026-11-09 同日晚：inkSoft 太淡（用户反馈看不清），提到正字色 + 12px */}
           {message && (

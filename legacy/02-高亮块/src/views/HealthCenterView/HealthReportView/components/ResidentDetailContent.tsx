@@ -436,6 +436,38 @@ export const ResidentDetailContent: React.FC<ResidentDetailContentProps> = ({
             </div>
           </div>
 
+        {/* 心情值构成：把「哪些指标在影响这位居民」摊开，避免只看到一个总分 */}
+        <div style={{ marginBottom: '20px', padding: isMobile ? '12px' : '14px', background: 'var(--wb-c-surface)', borderRadius: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-normal)', display: 'inline-flex', alignItems: 'center', gap: 6 }}><UiIcon name="heart" size={13} /> 心情值构成</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>基础四项取平均，再叠加评分与引用奖励</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))', gap: '8px' }}>
+            {[
+              { label: '年龄', value: metrics.ageScore, detail: metrics.ageStage },
+              { label: '字数', value: metrics.obesityScore, detail: metrics.obesityLabel },
+              { label: '完整度', value: metrics.completenessScore, detail: metrics.completenessLabel },
+              { label: '更新', value: metrics.updateScore, detail: metrics.updateLevel },
+            ].map(item => (
+              <div key={item.label} style={{ padding: '8px 10px', background: 'var(--wb-c-paper)', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{item.label}</span>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-normal)' }}>{item.value}</span>
+                </div>
+                <div style={{ height: 4, marginTop: 4, background: 'var(--wb-c-line)', borderRadius: 8, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, item.value))}%`, background: 'var(--hb-rococo-matte-gold)', borderRadius: 8 }} />
+                </div>
+                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: 4 }}>{item.detail}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
+            <span>评分奖励：{metrics.ratingScore === 100 ? '+15' : metrics.ratingScore === 50 ? '+5' : '0'}</span>
+            <span>引用奖励：+{metrics.referenceBonus}</span>
+            <span>当前心情值：<b style={{ color: 'var(--hb-rococo-plum-ink)' }}>{metrics.healthScore} 分</b></span>
+          </div>
+        </div>
+
         <div id='rd-g2' className='hb-jump-anchor' />
           <div style={{ marginBottom: '28px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px', paddingBottom: '6px', borderBottom: '1px solid var(--background-modifier-border)' }}>
