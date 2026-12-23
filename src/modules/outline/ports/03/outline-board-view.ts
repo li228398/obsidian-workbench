@@ -292,6 +292,31 @@ export class OutlineBoardView extends ItemView {
                         this.render();
                     });
                 }
+                // 2026-12-23 增强：等级被改窄后一键回到默认 H1–H3，避免逐个勾回。
+                const isDefaultLevels =
+                    this.levels.size === 3 && [1, 2, 3].every((lv) => this.levels.has(lv));
+                if (!isDefaultLevels) {
+                    const reset = filters.createEl("button", {
+                        text: "重置等级",
+                        cls: "hdd-board-chip hdd-board-chip-reset",
+                        attr: { "aria-label": "恢复默认等级筛选 H1 至 H3" },
+                    });
+                    reset.addEventListener("click", () => {
+                        this.levels = new Set([1, 2, 3]);
+                        this.render();
+                    });
+                }
+                // 2026-12-23 增强：一次展开全部卡片，长列表不用逐个点。
+                const expandAll = filters.createEl("button", {
+                    text: "展开全部",
+                    cls: "hdd-board-chip",
+                    attr: { "aria-label": "展开全部大纲卡片" },
+                });
+                expandAll.addEventListener("click", () => {
+                    root.querySelectorAll<HTMLElement>(".hdd-board-card-toggle").forEach((btn) => {
+                        if (btn.getAttribute("aria-expanded") !== "true") btn.click();
+                    });
+                });
             },
         });
 
