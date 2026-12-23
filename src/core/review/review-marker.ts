@@ -294,6 +294,10 @@ function sceneLines(limitInteractions = 40, limitIssues = 30): string[] {
 		"未知";
 	lines.push(`- 视图：${view}`);
 	lines.push(`- 视口：${window.innerWidth}×${window.innerHeight}${window.innerWidth <= 640 ? "（窄屏/移动端）" : ""}`);
+	// 2026-12-23：补主题与模拟移动端状态，复现布局问题时不用再口头说明环境。
+	const dark = document.body.classList.contains("theme-dark");
+	const simMobile = document.body.classList.contains("wb-sim-mobile");
+	lines.push(`- 环境：${dark ? "暗色主题" : "浅色主题"}${simMobile ? " · 模拟移动端" : ""}`);
 	const issues = runtimeIssues(limitIssues);
 	if (issues.length) {
 		lines.push("", "## 运行时错误 / 警告（新→旧）");
