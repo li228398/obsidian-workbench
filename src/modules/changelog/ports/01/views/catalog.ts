@@ -46,7 +46,7 @@ export const VIEW_CATALOG: ViewMeta[] = [
 	// 知识地图：全库知识分类可视化 + 数据分析（领域生命周期/趋势），主轴为 `关键词/` 标签层级
 	{ type: "vault-changelog-knowledge-map", name: "知识地图", icon: "map", side: "main", group: "追踪", desc: "主视图：以 `关键词/` 标签层级聚合全库知识 —— 领域集合卡、生命周期堆叠条与趋势线，点击下钻到关键词/文件。" },
 	// （原独立视图「跨文档基准」2026-10-13 并入「重复片段 › 跨文档 › 手动基准」，不再单独占目录）
-	{ type: "vault-changelog-outline-by-date", name: "时间跨文档大纲", icon: "calendar-days", side: "left", group: "追踪", desc: "左侧栏：日历只切日期，选中某天展示「那一天」的跨文件大纲树（顶层=文件、二层=当天条目），可当天的文件下新建带隐藏日期标记的条目。" },
+	{ type: "vault-changelog-outline-by-date", name: "超级大纲", icon: "calendar-days", side: "left", group: "追踪", desc: "左侧栏：日历只切日期，选中某天展示「那一天」的跨文件大纲树（顶层=文件、二层=当天条目），可当天的文件下新建带隐藏日期标记的条目。" },
 	// 卡片工作台（P1 骨架）：左导航树 + 右卡片流，参考 Obsidian Card Workspace
 	{ type: "vault-changelog-card-workspace", name: "卡片工作台", icon: "layout-panel-left", side: "main", switcherSide: "left", group: "整理", desc: "主视图：左导航树（全库/文件夹/标签/工作轨迹）+ 右卡片流，可按最近编辑/创建/引用次数/打开次数排序与分组。" },
 	// 同步块管理：全库同步块（块引用）全景 + 失效引用扫描（2026-10-17 P2 骨架）

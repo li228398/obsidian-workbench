@@ -29,22 +29,76 @@ export function renderSettings(containerEl: HTMLElement, deps: RenderDeps): void
   const nav = root.createDiv({ cls: "wb-settings-nav" });
   const body = root.createDiv({ cls: "wb-settings-body" });
 
+  const MODULE_ICONS: Record<string, string> = { "01": "book-open", "02": "sparkles", "03": "list-tree" };
+  const search = nav.createEl("input", {
+    cls: "wb-settings-search",
+    attr: { type: "search", placeholder: "搜索设置…", "aria-label": "搜索全部设置项" },
+  });
+  const navList = nav.createDiv({ cls: "wb-settings-nav-list" });
+
   const buttons = new Map<string, HTMLElement>();
+  let activeId = sections[0]!.id;
   const show = (moduleId: string): void => {
+    activeId = moduleId;
     body.empty();
-    for (const [id, btn] of buttons) btn.toggleClass("is-active", id === moduleId);
+    for (const [id, btn] of buttons) {
+      btn.toggleClass("is-active", id === moduleId);
+      btn.setAttribute("aria-current", id === moduleId ? "page" : "false");
+    }
     const section = sections.find((s) => s.id === moduleId);
     if (!section) return;
     renderSection(body, section, deps);
   };
+  const runSearch = (): void => {
+    const q = search.value.trim().toLowerCase();
+    if (!q) {
+      show(activeId);
+      return;
+    }
+    body.empty();
+    for (const btn of buttons.values()) btn.removeClass("is-active");
+    const hits: Array<{ section: SettingsSectionLike; item: SettingItem }> = [];
+    for (const section of sections) {
+      for (const item of section.items) {
+        const hay = `${section.title} ${item.group ?? ""} ${item.label} ${item.desc ?? ""} ${item.key}`.toLowerCase();
+        if (hay.includes(q)) hits.push({ section, item });
+      }
+    }
+    const head = body.createDiv({ cls: "wb-settings-head" });
+    const titles = head.createDiv({ cls: "wb-settings-head-text" });
+    titles.createEl("h3", { text: "搜索结果" });
+    titles.createEl("p", { cls: "wb-settings-desc", text: q ? `匹配「${search.value.trim()}」的 ${hits.length} 项设置` : "" });
+    if (!hits.length) {
+      body.createDiv({ cls: "wb-settings-empty", text: "没有找到匹配的设置项，换个关键词试试。" });
+      return;
+    }
+    let lastSection = "";
+    for (const { section, item } of hits) {
+      if (section.id !== lastSection) {
+        lastSection = section.id;
+        const cap = body.createDiv({ cls: "wb-settings-group" });
+        cap.setText(section.title);
+        const ico = cap.createSpan({ cls: "wb-settings-group-ico" });
+        setIcon(ico, MODULE_ICONS[section.id] ?? "settings");
+      }
+      renderItem(body, section.id, item, deps);
+    }
+  };
+  search.addEventListener("input", runSearch);
 
   for (const section of sections) {
-    const btn = nav.createEl("button", {
+    const btn = navList.createEl("button", {
       cls: "wb-settings-nav-item",
-      text: section.title,
       attr: { type: "button", "data-wb-module": section.id },
     });
-    btn.addEventListener("click", () => show(section.id));
+    const ico = btn.createSpan({ cls: "wb-settings-nav-ico" });
+    setIcon(ico, MODULE_ICONS[section.id] ?? "settings");
+    btn.createSpan({ cls: "wb-settings-nav-label", text: section.title });
+    btn.createSpan({ cls: "wb-settings-nav-count", text: String(section.items.length) });
+    btn.addEventListener("click", () => {
+      search.value = "";
+      show(section.id);
+    });
     buttons.set(section.id, btn);
   }
 

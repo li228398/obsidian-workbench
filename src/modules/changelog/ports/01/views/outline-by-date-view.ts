@@ -1,4 +1,4 @@
-// 时间跨文档大纲（侧栏视图）：日历仅作日期导航，选中某天后展示「那一天」的跨文件大纲树。
+// 超级大纲（侧栏视图）：日历仅作日期导航，选中某天后展示「那一天」的跨文件大纲树。
 //
 // 设计铁律（来自 2026-10-09 方案 + 用户补充约束）：
 //   - 叶子粒度 = 大纲条目（一条 ChangelogEvent），不是「整个文件的 FileChange」；
@@ -173,10 +173,10 @@ export class OutlineByDateView extends ItemView {
 		return OUTLINE_BY_DATE_VIEW_TYPE;
 	}
 	getDisplayText(): string {
-		return "时间跨文档大纲";
+		return "超级大纲";
 	}
 	getIcon(): string {
-		return "calendar-days";
+		return "list-tree";
 	}
 
 	async onOpen(): Promise<void> {
