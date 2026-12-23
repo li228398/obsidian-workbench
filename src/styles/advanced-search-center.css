@@ -992,3 +992,50 @@
         height: 36px;
     }
 }
+
+/* ═══ 高级搜索 · 命中热力条（2026-12-23 豆包工作 P0 点睛）═══ */
+.was-heat {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0 0 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--wb-c-line);
+	border-radius: 10px;
+	background: var(--wb-c-paper);
+}
+.was-heat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.was-heat-title { font-size: 12px; font-weight: 700; color: var(--text-normal); letter-spacing: .02em; }
+.was-heat-sub { font-size: 11px; color: var(--text-faint); }
+.was-heat-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--wb-c-line) 50%, transparent); }
+.was-heat-seg { display: block; height: 100%; min-width: 4px; border-radius: 999px 0 0 999px; background: var(--wb-c-accent, var(--interactive-accent)); }
+.was-heat-seg:last-child { border-radius: 0 999px 999px 0; }
+.was-heat-seg[data-i="1"], .was-heat-dot[data-i="1"] { background: var(--wb-c-warn, #b08a4a); }
+.was-heat-seg[data-i="2"], .was-heat-dot[data-i="2"] { background: var(--wb-c-success, #5f9270); }
+.was-heat-seg[data-i="3"], .was-heat-dot[data-i="3"] { background: #5b83a6; }
+.was-heat-seg[data-i="4"], .was-heat-dot[data-i="4"] { background: var(--text-faint); }
+.was-heat-legend { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.was-heat-chip { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; color: var(--text-muted); }
+.was-heat-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--wb-c-accent, var(--interactive-accent)); }
+.was-heat-folder { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.was-heat-count { font-weight: 700; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.was-heat-seg[data-pct="5"] { width: 5%; flex: 0 0 5%; }
+.was-heat-seg[data-pct="10"] { width: 10%; flex: 0 0 10%; }
+.was-heat-seg[data-pct="15"] { width: 15%; flex: 0 0 15%; }
+.was-heat-seg[data-pct="20"] { width: 20%; flex: 0 0 20%; }
+.was-heat-seg[data-pct="25"] { width: 25%; flex: 0 0 25%; }
+.was-heat-seg[data-pct="30"] { width: 30%; flex: 0 0 30%; }
+.was-heat-seg[data-pct="35"] { width: 35%; flex: 0 0 35%; }
+.was-heat-seg[data-pct="40"] { width: 40%; flex: 0 0 40%; }
+.was-heat-seg[data-pct="45"] { width: 45%; flex: 0 0 45%; }
+.was-heat-seg[data-pct="50"] { width: 50%; flex: 0 0 50%; }
+.was-heat-seg[data-pct="55"] { width: 55%; flex: 0 0 55%; }
+.was-heat-seg[data-pct="60"] { width: 60%; flex: 0 0 60%; }
+.was-heat-seg[data-pct="65"] { width: 65%; flex: 0 0 65%; }
+.was-heat-seg[data-pct="70"] { width: 70%; flex: 0 0 70%; }
+.was-heat-seg[data-pct="75"] { width: 75%; flex: 0 0 75%; }
+.was-heat-seg[data-pct="80"] { width: 80%; flex: 0 0 80%; }
+.was-heat-seg[data-pct="85"] { width: 85%; flex: 0 0 85%; }
+.was-heat-seg[data-pct="90"] { width: 90%; flex: 0 0 90%; }
+.was-heat-seg[data-pct="95"] { width: 95%; flex: 0 0 95%; }
+.was-heat-seg[data-pct="100"] { width: 100%; flex: 0 0 100%; }

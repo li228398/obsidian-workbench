@@ -1132,6 +1132,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		this.setStatus(
 			`缓存 ${stats.docs} 篇 · 索引 ${stats.terms} 词 · 命中 ${noteTotal + blockTotal}（${noteTotal} 笔记 / ${blockTotal} 块）· ${elapsed} ms`,
 		);
+		this.renderHeat(el, [...noteHits, ...blockHits]);
 		if (this.searchScope !== "blocks" && noteTotal > 0) {
 			this.renderGroup(el, "笔记", noteTotal, noteHits, q);
 		}
@@ -1146,6 +1147,40 @@ export class AdvancedSearchCenterView extends ItemView {
 				text: "试试更短的关键词、切换范围，或先把筛选条件全部关掉。",
 			});
 		}
+	}
+
+	/** 命中热力条（P0 点睛）：按来源目录把已展示的命中分成一条堆叠热度条，一眼看出命中落在哪几个书架。 */
+	private renderHeat(el: HTMLElement, hits: UnifiedHit[]): void {
+		if (hits.length < 2) return;
+		const cnt = new Map<string, number>();
+		for (const h of hits) {
+			const raw = (h.subtitle || "").split(" · ")[0].replace(/\\/g, "/");
+			const folder = raw.includes("/") ? raw.split("/")[0] : "根目录";
+			cnt.set(folder, (cnt.get(folder) ?? 0) + 1);
+		}
+		const sorted = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+		const top = sorted.slice(0, 4);
+		const rest = sorted.slice(4).reduce((s, [, c]) => s + c, 0);
+		if (rest > 0) top.push(["其他目录", rest]);
+		const total = hits.length;
+		const box = el.createDiv({ cls: "was-heat" });
+		const head = box.createDiv({ cls: "was-heat-head" });
+		head.createSpan({ cls: "was-heat-title", text: "命中分布" });
+		head.createSpan({ cls: "was-heat-sub", text: `已展示 ${total} 条 · 来自 ${cnt.size} 个目录` });
+		const bar = box.createDiv({ cls: "was-heat-bar", attr: { role: "img", "aria-label": top.map(([f, c]) => `${f} ${c} 条`).join("，") } });
+		top.forEach(([folder, c], i) => {
+			const seg = bar.createSpan({ cls: "was-heat-seg", attr: { title: `${folder} · ${c} 条` } });
+			seg.dataset.i = String(Math.min(i, 4));
+			seg.dataset.pct = String(Math.max(5, Math.min(100, Math.round((c / total) * 100 / 5) * 5)));
+		});
+		const legend = box.createDiv({ cls: "was-heat-legend" });
+		top.forEach(([folder, c], i) => {
+			const chip = legend.createSpan({ cls: "was-heat-chip" });
+			const dot = chip.createSpan({ cls: "was-heat-dot" });
+			dot.dataset.i = String(Math.min(i, 4));
+			chip.createSpan({ cls: "was-heat-folder", text: folder });
+			chip.createSpan({ cls: "was-heat-count", text: `${c}` });
+		});
 	}
 
 	private renderGroup(el: HTMLElement, title: string, total: number, hits: UnifiedHit[], q: string): void {
