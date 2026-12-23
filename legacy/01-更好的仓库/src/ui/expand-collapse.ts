@@ -101,17 +101,17 @@ export function buildListBar(
 	bar.createDiv({ cls: "vc-listbar-fill" });
 	const actions = bar.createDiv({ cls: "vc-listbar-actions" });
 	if (spec.focus) {
+		const label = spec.focus.focused ? "展开非列表区" : "聚焦列表";
 		const fbtn = actions.createEl("button", {
-			cls: "vc-listbar-textbtn",
+			cls: "vc-listbar-iconbtn vc-listbar-focusbtn",
 			attr: {
 				type: "button",
+				"aria-label": label,
 				"aria-expanded": String(!spec.focus.focused),
 				title: spec.focus.focused ? "展开头部与非列表工具" : "只看列表：收起头部与非列表工具",
 			},
 		});
-		const fico = fbtn.createSpan({ cls: "vc-listbar-ico" });
-		setIcon(fico, spec.focus.focused ? "chevron-up" : "chevron-down");
-		fbtn.createSpan({ text: spec.focus.focused ? "展开非列表区" : "聚焦列表" });
+		setIcon(fbtn, spec.focus.focused ? "chevron-up" : "chevron-down");
 		fbtn.addEventListener("click", spec.focus.onToggle);
 	}
 	for (const a of spec.actions) {

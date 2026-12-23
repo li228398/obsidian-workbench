@@ -1132,3 +1132,8 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   .hb-resident-card-foot { flex-wrap: wrap; }
   .hb-resident-card-actions { width: 100%; justify-content: flex-end; }
 }
+
+.hb-health-center.hb-rococo-page .hb-resident-card.is-distressed:hover {
+  border-color: color-mix(in srgb, var(--hb-rococo-matte-gold) 50%, var(--background-modifier-border));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--text-normal) 8%, transparent);
+}

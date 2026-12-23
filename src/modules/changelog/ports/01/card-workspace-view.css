@@ -1659,3 +1659,40 @@ body {
 	.vc-cw-hero-stats::-webkit-scrollbar { display: none; }
 	.vc-cw-listbar { padding: 4px 10px; }
 }
+
+/* 2026-12-23：卡片工作台桌面窄容器工具栏改两行网格，避免搜索/范围/排序互相挤（豆包工作） */
+.vc-cw-toolbar {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-areas:
+		"lead search count"
+		"controls controls controls";
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+}
+.vc-cw-nav-restore,
+.vc-cw-back { grid-area: lead; }
+.vc-cw-search { grid-area: search; width: 100%; min-width: 0; }
+.vc-cw-scope { display: none; }
+.vc-cw-count {
+	grid-area: count;
+	font-size: 11px;
+	line-height: 1.2;
+	color: var(--text-faint);
+	white-space: nowrap;
+	max-width: 140px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-cw-controls {
+	grid-area: controls;
+	margin-inline-start: 0;
+	justify-content: flex-start;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.vc-cw-controls .vc-cw-dd-label { font-size: 11px; }
+@media (max-width: 640px) {
+	.vc-cw-toolbar { display: flex; }
+}

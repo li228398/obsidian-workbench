@@ -120,7 +120,7 @@ export const ResidentCard: React.FC<{
               {resident.isCritical && <span className="hb-card-chip" data-tone="danger">重点关注</span>}
             </div>
             <div className="hb-resident-card-metarow">
-              <UiIcon name="map-pin" size={12} /> {theme}
+              <UiIcon name="map-pin" size={12} /> {theme} · {S.label}
               {titleInfo && <><span className="hb-resident-card-dot" /><UiIcon name={titleInfo.icon} size={12} /> {titleInfo.label}</>}
             </div>
           </div>
