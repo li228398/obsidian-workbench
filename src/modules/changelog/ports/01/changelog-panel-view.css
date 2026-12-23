@@ -158,8 +158,18 @@ body {
 	flex-direction: column;
 }
 /* ---------- 自打开以来：一键着陆胶囊 ---------- */
+/* 2026-12-23：与「日报」等工具条按钮统一内联 flex 居中与 26px 基线，修按钮高低不齐。 */
 .vc-since-btn {
 	font-size: var(--p01-vc-fs-xs);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 26px;
+	height: 26px;
+	padding: 0 9px;
+	line-height: 1;
+	vertical-align: middle;
 }
 .vc-since-btn.vc-active {
 	background: var(--interactive-accent);
