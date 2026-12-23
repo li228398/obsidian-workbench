@@ -985,7 +985,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--background-modifier-border);
   border-radius: 10px;
