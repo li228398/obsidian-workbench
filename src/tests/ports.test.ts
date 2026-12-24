@@ -99,6 +99,10 @@ const NEW_WRITTEN = new Set([
   "02/components/writing-desk/branch/branchStore.ts",
   "02/components/writing-desk/branch/useBranches.ts",
   "02/components/writing-desk/branch/BranchPanel.tsx",
+  // 2026-12-24 豆包工作 · 历史方案 v3 P0：编辑器左侧悬浮历史版本面板（手写件）
+  "01/ui/history-panel-model.ts",
+  "01/ui/history-panel.ts",
+  "01/ui/history-panel.css",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

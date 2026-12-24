@@ -3,6 +3,7 @@
 // "假插件"本身抽在 host.ts —— 它会长（每搬一个视图就可能多两三个字段），别把模块壳撑成杂物间。
 
 import { LinterModal } from "./ports/01/ui/linter-modal.ts";
+import { HistoryPanelManager } from "./ports/01/ui/history-panel.ts";
 import { undoLint } from "./ports/01/commands/linter.ts";
 import { Notice, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
@@ -170,6 +171,15 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
         outlineCapture.dispose();
         legacyHost = null;
       });
+      // 历史方案 v3 P0：编辑器左侧悬浮「历史版本」面板（Markdown 视图把手 → 版本时间轴 / 对比当前稿 / 导出 / 恢复）。
+      // 纯 UI 浮层，读 host.changeSource（快照后端就绪后才有值）；卸载时销毁，避免残留 DOM 与 workspace 事件。
+      try {
+        const historyPanel = new HistoryPanelManager({ app: host.app as never, plugin: host as never });
+        historyPanel.start();
+        disposers.push(() => historyPanel.destroy());
+      } catch (e) {
+        console.warn("[workbench] 历史版本悬浮面板初始化失败（不影响其它 01 能力）", e);
+      }
 
       // M3-83：设置区的值在"读的那一刻"投影到宿主（编号根等），见 bindSettingsProjection 的注释
       bindSettingsProjection(host, ctx);

@@ -1,0 +1,752 @@
+/**
+ * 历史版本悬浮面板（历史方案 v3 · P0）
+ * 豆包工作 · 2026-12-24
+ *
+ * 编辑器左侧悬浮把手 → 展开「历史版本」面板（桌面 / 移动同构，浮层不挤压正文）：
+ *  - 本文档版本时间轴（最新版高亮卡 + 按时间倒序的旧版）
+ *  - 选中版本：对比当前稿（onlydiff / inline / split，复用单文件 Diff 与护栏）、导出该版 Markdown、恢复到此版本
+ *  - 恢复安全链与单文件历史弹窗同口径：备份当前内容到 _恢复备份/ → snapshotCurrent → restoreVersion → 审计 / chronicle → Notice
+ *  - 与左侧悬浮大纲（.ftoc-root.is-left）同侧互斥：展开面板时暂时隐藏大纲，收起时恢复；反之点大纲即收起面板
+ *  - 保留既有右侧变更总览条、↑/↓ 导航浮条与 Alt+↑/↓，本面板只新增左侧入口
+ *  - P0 只用本插件快照；File Recovery 补充来源与生长回放留给 P1 / P2
+ */
+import { MarkdownView, Notice, TFile, normalizePath, setIcon } from "obsidian";
+import type { App, EventRef } from "obsidian";
+import type { ChangeSource, FileVersion } from "../models";
+import type { ChangelogStore } from "../store";
+import type { DiffHunk } from "../backends/diff";
+import { diffLines, diffLinesStructured } from "../backends/diff";
+import { HISTORY_DIFF_MAX_CHARS, HISTORY_DIFF_MAX_LINES } from "../backends/diff-guards";
+import { confirmAction } from "./confirm";
+import { auditLog } from "../core/audit-log";
+import { chronicle } from "../core/chronicle";
+import {
+	buildTimelineRows,
+	exceedsDiffGuard,
+	formatAbsTime,
+	indexOfRef,
+	pickSelectedRef,
+	spanLabel,
+	totalsFromHunks,
+	versionNoOf,
+} from "./history-panel-model";
+
+const PIN_KEY = "wb:ui:historyPanelPinned";
+const EXPORT_DIR = "_历史导出";
+const BACKUP_DIR = "_恢复备份";
+
+export interface HistoryPanelPluginLike {
+	settings?: Record<string, unknown>;
+	store?: ChangelogStore;
+	changeSource?: ChangeSource | null;
+	[key: string]: unknown;
+}
+
+export interface HistoryPanelDeps {
+	app: App;
+	plugin: HistoryPanelPluginLike;
+}
+
+type DiffMode = "onlydiff" | "inline" | "split";
+
+function readPinned(): boolean {
+	try {
+		return localStorage.getItem(PIN_KEY) === "1";
+	} catch {
+		return false;
+	}
+}
+
+function writePinned(on: boolean): void {
+	try {
+		if (on) localStorage.setItem(PIN_KEY, "1");
+		else localStorage.removeItem(PIN_KEY);
+	} catch {
+		/* 隐私模式等忽略 */
+	}
+}
+
+function baseNameOf(path: string): string {
+	return (path.split("/").pop() ?? path).replace(/\.md$/i, "");
+}
+
+export class HistoryPanelManager {
+	private app: App;
+	private plugin: HistoryPanelPluginLike;
+	private refs: EventRef[] = [];
+
+	private view: MarkdownView | null = null;
+	private viewEl: HTMLElement | null = null;
+	private rootEl: HTMLElement | null = null;
+	private handleEl: HTMLElement | null = null;
+	private countEl: HTMLElement | null = null;
+	private panelEl: HTMLElement | null = null;
+	private bodyEl: HTMLElement | null = null;
+
+	private filePath = "";
+	private open = false;
+	private pinned = false;
+	private loading = false;
+	private error = "";
+	private versions: FileVersion[] = [];
+	private selectedRef: string | null = null;
+
+	private showDiff = false;
+	private diffMode: DiffMode = "onlydiff";
+	private diffLoading = false;
+	private diffError = "";
+	private diffOld = "";
+	private diffNew = "";
+
+	private tocHidden: HTMLElement | null = null;
+	private tocPrevDisplay = "";
+	private pointerBound = false;
+	private destroyed = false;
+
+	constructor(deps: HistoryPanelDeps) {
+		this.app = deps.app;
+		this.plugin = deps.plugin;
+		this.pinned = readPinned();
+	}
+
+	// ── 生命周期 ──────────────────────────────────────────────
+
+	start(): void {
+		const ws = this.app.workspace as unknown as {
+			on?: (name: string, cb: (...args: unknown[]) => unknown) => EventRef;
+		};
+		if (typeof ws?.on === "function") {
+			const sync = (): void => this.syncToActive();
+			this.refs.push(ws.on("active-leaf-change", sync));
+			this.refs.push(ws.on("file-open", sync));
+			this.refs.push(ws.on("layout-change", sync));
+		}
+		if (!this.pointerBound) {
+			this.pointerBound = true;
+			window.addEventListener("keydown", this.onKeyDown, true);
+			document.addEventListener("pointerdown", this.onPointerDown, true);
+		}
+		this.syncToActive();
+	}
+
+	destroy(): void {
+		if (this.destroyed) return;
+		this.destroyed = true;
+		for (const r of this.refs) {
+			try {
+				this.app.workspace.offref(r);
+			} catch {
+				/* ignore */
+			}
+		}
+		this.refs = [];
+		if (this.pointerBound) {
+			this.pointerBound = false;
+			window.removeEventListener("keydown", this.onKeyDown, true);
+			document.removeEventListener("pointerdown", this.onPointerDown, true);
+		}
+		this.detach();
+	}
+
+	private onKeyDown = (e: KeyboardEvent): void => {
+		if (e.key !== "Escape") return;
+		if (!this.open || !this.rootEl || !this.rootEl.isConnected) return;
+		e.preventDefault();
+		e.stopPropagation();
+		this.closePanel();
+	};
+
+	private onPointerDown = (e: PointerEvent): void => {
+		if (!this.open || !this.rootEl || !this.rootEl.isConnected) return;
+		const target = e.target as HTMLElement | null;
+		if (!target || typeof target.closest !== "function") return;
+		// 点左侧悬浮大纲：让位给大纲（面板自动收起并恢复大纲显示）
+		if (target.closest(".ftoc-root.is-left")) {
+			this.closePanel();
+			return;
+		}
+		if (target.closest(".vc-hp-root")) return;
+		if (target.closest(".modal-container")) return;
+		if (this.pinned) return;
+		this.closePanel();
+	};
+
+	// ── 挂载 / 卸载 ───────────────────────────────────────────
+
+	private activeMarkdownView(): MarkdownView | null {
+		try {
+			const ws = this.app.workspace as unknown as {
+				getActiveViewOfType?: (t: unknown) => unknown;
+			};
+			const v = ws.getActiveViewOfType?.(MarkdownView) as MarkdownView | null;
+			if (v && typeof v.getViewType === "function" && v.getViewType() === "markdown") return v;
+		} catch {
+			/* ignore */
+		}
+		return null;
+	}
+
+	syncToActive(): void {
+		if (this.destroyed) return;
+		const view = this.activeMarkdownView();
+		if (!view) {
+			this.detach();
+			return;
+		}
+		const contentEl = (view as unknown as { contentEl?: HTMLElement }).contentEl;
+		if (!contentEl) {
+			this.detach();
+			return;
+		}
+		const nextPath = view.file?.path ?? "";
+		if (this.view === view && this.rootEl?.isConnected && this.viewEl === contentEl) {
+			if (nextPath !== this.filePath) {
+				this.filePath = nextPath;
+				this.versions = [];
+				this.selectedRef = null;
+				this.showDiff = false;
+				this.error = "";
+				this.updateCount();
+				if (this.open) void this.loadVersions(false);
+				else this.renderBody();
+			}
+			return;
+		}
+		this.detach();
+		this.view = view;
+		this.viewEl = contentEl;
+		this.filePath = nextPath;
+		this.mount();
+		if (this.pinned) this.openPanel();
+	}
+
+	private detach(): void {
+		this.restoreToc();
+		if (this.rootEl) {
+			try {
+				this.rootEl.remove();
+			} catch {
+				/* ignore */
+			}
+		}
+		this.rootEl = null;
+		this.handleEl = null;
+		this.countEl = null;
+		this.panelEl = null;
+		this.bodyEl = null;
+		this.view = null;
+		this.viewEl = null;
+		this.open = false;
+		this.versions = [];
+		this.selectedRef = null;
+		this.filePath = "";
+		this.showDiff = false;
+		this.loading = false;
+		this.error = "";
+	}
+
+	private mount(): void {
+		if (!this.viewEl) return;
+		const root = document.createElement("div");
+		root.className = "vc-hp-root";
+		root.dataset.open = "false";
+		root.dataset.pinned = this.pinned ? "true" : "false";
+
+		const handle = document.createElement("button");
+		handle.type = "button";
+		handle.className = "vc-hp-handle";
+		handle.setAttribute("aria-label", "历史版本");
+		handle.title = "历史版本";
+		const iconWrap = document.createElement("span");
+		iconWrap.className = "vc-hp-handle-icon";
+		setIcon(iconWrap, "history");
+		handle.appendChild(iconWrap);
+		const count = document.createElement("span");
+		count.className = "vc-hp-handle-count";
+		count.hidden = true;
+		handle.appendChild(count);
+		handle.addEventListener("click", (e) => {
+			e.stopPropagation();
+			if (this.open) this.closePanel();
+			else this.openPanel();
+		});
+
+		const panel = document.createElement("aside");
+		panel.className = "vc-hp-panel";
+		panel.setAttribute("role", "complementary");
+		panel.setAttribute("aria-label", "历史版本");
+		panel.hidden = true;
+		const body = document.createElement("div");
+		body.className = "vc-hp-body";
+		panel.appendChild(body);
+
+		root.appendChild(handle);
+		root.appendChild(panel);
+		this.viewEl.appendChild(root);
+		this.rootEl = root;
+		this.handleEl = handle;
+		this.countEl = count;
+		this.panelEl = panel;
+		this.bodyEl = body;
+	}
+
+	// ── 展开 / 收起 ───────────────────────────────────────────
+
+	private openPanel(): void {
+		if (!this.rootEl || !this.panelEl || !this.bodyEl) return;
+		this.open = true;
+		this.rootEl.dataset.open = "true";
+		this.panelEl.hidden = false;
+		this.suppressTocIfLeft();
+		void this.loadVersions(true);
+	}
+
+	private closePanel(): void {
+		if (!this.rootEl) return;
+		this.open = false;
+		this.rootEl.dataset.open = "false";
+		if (this.panelEl) this.panelEl.hidden = true;
+		this.restoreToc();
+	}
+
+	private togglePin(): void {
+		this.pinned = !this.pinned;
+		writePinned(this.pinned);
+		if (this.rootEl) this.rootEl.dataset.pinned = this.pinned ? "true" : "false";
+		this.renderBody();
+	}
+
+	/** 左侧悬浮大纲同侧互斥：展开面板时暂隐大纲，关闭时恢复（不改大纲代码） */
+	private suppressTocIfLeft(): void {
+		if (this.tocHidden || !this.viewEl) return;
+		const toc = this.viewEl.querySelector(".ftoc-root.is-left") as HTMLElement | null;
+		if (!toc) return;
+		if (toc.style.display === "none") return;
+		this.tocHidden = toc;
+		this.tocPrevDisplay = toc.style.display;
+		toc.style.display = "none";
+	}
+
+	private restoreToc(): void {
+		if (!this.tocHidden) return;
+		try {
+			this.tocHidden.style.display = this.tocPrevDisplay;
+		} catch {
+			/* 大纲根节点可能已被移除 */
+		}
+		this.tocHidden = null;
+		this.tocPrevDisplay = "";
+	}
+
+	private source(): ChangeSource | null {
+		const src = this.plugin.changeSource ?? null;
+		if (!src || typeof src.getFileHistory !== "function") return null;
+		return src;
+	}
+
+	// ── 数据 ──────────────────────────────────────────────────
+
+	private async loadVersions(resetSelection: boolean): Promise<void> {
+		const path = this.filePath;
+		const src = this.source();
+		if (!path) {
+			this.versions = [];
+			this.error = "";
+			this.renderBody();
+			return;
+		}
+		if (!src) {
+			this.versions = [];
+			this.error = "历史服务还没就绪（快照后端正在初始化），稍后再试。";
+			this.renderBody();
+			return;
+		}
+		this.loading = true;
+		this.error = "";
+		this.renderBody();
+		const prevRef = resetSelection ? null : this.selectedRef;
+		const sameFile = !resetSelection && prevRef !== null;
+		try {
+			const history = await src.getFileHistory(path);
+			if (this.filePath !== path || this.destroyed) return;
+			this.versions = Array.isArray(history?.versions) ? history.versions : [];
+			this.selectedRef = pickSelectedRef(this.versions, prevRef, sameFile);
+			if (resetSelection) {
+				this.showDiff = false;
+				this.diffError = "";
+				this.diffOld = "";
+				this.diffNew = "";
+			}
+			this.loading = false;
+			this.updateCount();
+			this.renderBody();
+		} catch (e) {
+			if (this.filePath !== path || this.destroyed) return;
+			this.loading = false;
+			this.versions = [];
+			this.error = "读取版本链失败：" + (e instanceof Error ? e.message : String(e));
+			this.renderBody();
+		}
+	}
+
+	private updateCount(): void {
+		if (!this.countEl) return;
+		const n = this.versions.length;
+		this.countEl.hidden = n <= 0;
+		this.countEl.textContent = n > 0 ? String(n) : "";
+	}
+
+	private selectedVersion(): FileVersion | null {
+		if (this.versions.length === 0) return null;
+		const idx = indexOfRef(this.versions, this.selectedRef);
+		return this.versions[idx] ?? null;
+	}
+
+	private selectedVersionNo(): number {
+		const idx = indexOfRef(this.versions, this.selectedRef);
+		const v = this.versions[idx];
+		return v ? versionNoOf(v, idx, this.versions.length) : 0;
+	}
+
+	private async loadCurrentText(path: string): Promise<string> {
+		try {
+			const abs = normalizePath(path);
+			const f = this.app.vault.getAbstractFileByPath(abs);
+			if (f instanceof TFile) return await this.app.vault.cachedRead(f);
+			return (await this.app.vault.adapter.read(abs)) ?? "";
+		} catch {
+			return "";
+		}
+	}
+
+	private async toggleDiff(): Promise<void> {
+		if (this.showDiff) {
+			this.showDiff = false;
+			this.renderBody();
+			return;
+		}
+		const v = this.selectedVersion();
+		const src = this.source();
+		const path = this.filePath;
+		if (!v || !src) return;
+		this.showDiff = true;
+		this.diffError = "";
+		this.diffLoading = true;
+		this.renderBody();
+		try {
+			if (v.hasContent === false) {
+				this.diffError = "该版本正文已被快照清理，仅保留元数据，无法对比。";
+				this.diffOld = "";
+				this.diffNew = "";
+			} else {
+				const [cur, old] = await Promise.all([this.loadCurrentText(path), src.getFileContent(v.ref, path)]);
+				if (this.filePath !== path || this.destroyed) return;
+				this.diffOld = cur ?? "";
+				this.diffNew = old ?? "";
+			}
+		} catch (e) {
+			this.diffError = "读取版本内容失败：" + (e instanceof Error ? e.message : String(e));
+		} finally {
+			if (this.filePath === path) {
+				this.diffLoading = false;
+				this.renderBody();
+			}
+		}
+	}
+
+	private async exportVersion(): Promise<void> {
+		const v = this.selectedVersion();
+		const src = this.source();
+		const path = this.filePath;
+		if (!v || !src || !path) return;
+		try {
+			if (v.hasContent === false) {
+				new Notice("该版本正文已被快照清理，无法导出。");
+				return;
+			}
+			const content = await src.getFileContent(v.ref, path);
+			if (content == null) {
+				new Notice("读取该版本内容失败，未导出。");
+				return;
+			}
+			const adapter = this.app.vault.adapter;
+			if (!(await adapter.exists(EXPORT_DIR))) {
+				try {
+					await adapter.mkdir(EXPORT_DIR);
+				} catch {
+					/* 并发已创建 */
+				}
+			}
+			const no = this.selectedVersionNo();
+			const stamp = formatAbsTime(v.timestamp).replace(/[: ]/g, "-");
+			const fileName = `${baseNameOf(path)}-第${no}版-${stamp || "版本"}.md`;
+			const outPath = normalizePath(`${EXPORT_DIR}/${fileName}`);
+			await adapter.write(outPath, content);
+			new Notice(`已导出到 ${outPath}（只读导出，不改当前稿）`);
+		} catch (e) {
+			new Notice("导出失败：" + (e instanceof Error ? e.message : String(e)));
+		}
+	}
+
+	private async restoreSelected(): Promise<void> {
+		const v = this.selectedVersion();
+		const src = this.source();
+		const path = this.filePath;
+		if (!v || !src || !path) return;
+		if (v.hasContent === false) {
+			new Notice("该版本正文已被快照清理，无法恢复。");
+			return;
+		}
+		const name = path.split("/").pop() ?? path;
+		const ok = await confirmAction(
+			this.app,
+			`确定把《${name}》恢复到第 ${this.selectedVersionNo()} 版（${formatAbsTime(v.timestamp)}）吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。`,
+			{ title: "恢复历史版本", confirmText: "恢复此版本", cancelText: "取消" },
+		);
+		if (!ok) return;
+		try {
+			const backed = await this.backupBeforeRestore(path);
+			await src.snapshotCurrent?.(path);
+			await src.restoreVersion(v.ref, path);
+			this.plugin.store?.refresh?.();
+			new Notice(backed ? "已恢复；恢复前内容已备份到 _恢复备份/ 且记入版本链" : "已恢复（未找到可备份的当前内容）");
+			auditLog.record({
+				op: "recover",
+				files: [path],
+				ok: true,
+				backupDir: backed ? BACKUP_DIR : undefined,
+			});
+			chronicle.opRecover(path);
+			void this.loadVersions(false);
+		} catch (e) {
+			new Notice("恢复失败：" + (e instanceof Error ? e.message : String(e)));
+			auditLog.record({
+				op: "recover",
+				files: [path],
+				ok: false,
+				detail: e instanceof Error ? e.message : String(e),
+			});
+		}
+	}
+
+	private async backupBeforeRestore(path: string): Promise<boolean> {
+		try {
+			const abs = normalizePath(path);
+			const file = this.app.vault.getAbstractFileByPath(abs);
+			if (!(file instanceof TFile)) return false;
+			const content = await this.app.vault.adapter.read(abs);
+			const safeName = path.replace(/[\\/]/g, "·");
+			const ts = new Date().toISOString().replace(/[:.]/g, "-");
+			const backupPath = normalizePath(`${BACKUP_DIR}/${safeName}-${ts}.md`);
+			if (!(await this.app.vault.adapter.exists(BACKUP_DIR))) {
+				try {
+					await this.app.vault.adapter.mkdir(BACKUP_DIR);
+				} catch {
+					/* 并发已创建 */
+				}
+			}
+			await this.app.vault.adapter.write(
+				backupPath,
+				`> 自动备份（恢复前生成） · 原文件：\`${path}\` · 时间：${new Date().toLocaleString()}\n\n---\n\n${content}`,
+			);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	// ── 渲染 ──────────────────────────────────────────────────
+
+	private renderBody(): void {
+		const body = this.bodyEl;
+		if (!body) return;
+		body.empty();
+		this.renderHeader(body);
+
+		if (this.loading) {
+			body.createDiv({ cls: "vc-hp-state", text: "正在读取版本…" });
+			return;
+		}
+		if (this.error) {
+			const box = body.createDiv({ cls: "vc-hp-state vc-hp-error" });
+			box.createDiv({ text: this.error });
+			const retry = box.createEl("button", { cls: "vc-hp-btn", text: "重试" });
+			retry.addEventListener("click", () => void this.loadVersions(true));
+			return;
+		}
+		if (this.versions.length === 0) {
+			const box = body.createDiv({ cls: "vc-hp-state vc-hp-empty" });
+			setIcon(box.createSpan({ cls: "vc-hp-empty-icon" }), "clock");
+			box.createDiv({ cls: "vc-hp-empty-title", text: "这篇还没有记录到版本变化" });
+			box.createDiv({ cls: "vc-hp-empty-sub", text: "编辑并保存后再回来看。" });
+			return;
+		}
+
+		const rows = buildTimelineRows(this.versions);
+		const meta = body.createDiv({ cls: "vc-hp-meta" });
+		meta.setText(`共 ${this.versions.length} 版${spanLabel(this.versions) ? ` · ${spanLabel(this.versions)}` : ""}`);
+
+		const list = body.createDiv({ cls: "vc-hp-list" });
+		for (const row of rows) {
+			const item = list.createEl("button", {
+				cls: "vc-hp-item" + (row.ref === this.selectedRef ? " is-selected" : "") + (row.isLatest ? " is-latest" : ""),
+				attr: { type: "button", "aria-pressed": String(row.ref === this.selectedRef) },
+			});
+			item.createDiv({ cls: "vc-hp-item-title", text: row.title });
+			const sub = item.createDiv({ cls: "vc-hp-item-sub" });
+			sub.createSpan({ text: row.subtitle });
+			if (!row.hasContent) sub.createSpan({ cls: "vc-hp-item-warn", text: "正文已清理" });
+			item.addEventListener("click", () => {
+				if (this.selectedRef === row.ref) return;
+				this.selectedRef = row.ref;
+				this.showDiff = false;
+				this.diffError = "";
+				this.renderBody();
+			});
+		}
+
+		const v = this.selectedVersion();
+		if (!v) return;
+		const detail = body.createDiv({ cls: "vc-hp-detail" });
+		detail.createDiv({
+			cls: "vc-hp-detail-title",
+			text: `已选：第 ${this.selectedVersionNo()} 版 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`,
+		});
+		const actions = detail.createDiv({ cls: "vc-hp-actions" });
+		const cmpBtn = actions.createEl("button", {
+			cls: "vc-hp-btn vc-hp-btn--primary" + (this.showDiff ? " is-on" : ""),
+			text: this.showDiff ? "收起对比" : "对比当前稿",
+			attr: { type: "button", "aria-expanded": String(this.showDiff) },
+		});
+		cmpBtn.disabled = v.hasContent === false;
+		cmpBtn.addEventListener("click", () => void this.toggleDiff());
+		const exportBtn = actions.createEl("button", { cls: "vc-hp-btn", text: "导出该版 Markdown", attr: { type: "button" } });
+		exportBtn.disabled = v.hasContent === false;
+		exportBtn.addEventListener("click", () => void this.exportVersion());
+		const restoreBtn = actions.createEl("button", { cls: "vc-hp-btn vc-hp-btn--danger", text: "恢复到此版本", attr: { type: "button" } });
+		restoreBtn.disabled = v.hasContent === false;
+		restoreBtn.addEventListener("click", () => void this.restoreSelected());
+
+		if (this.showDiff) this.renderDiff(detail);
+
+		detail.createDiv({
+			cls: "vc-hp-foot",
+			text: "版本来自本插件变动追踪快照；恢复前自动备份到 _恢复备份/。",
+		});
+	}
+
+	private renderHeader(body: HTMLElement): void {
+		const head = body.createDiv({ cls: "vc-hp-head" });
+		const titleWrap = head.createDiv({ cls: "vc-hp-head-title" });
+		setIcon(titleWrap.createSpan({ cls: "vc-hp-head-icon" }), "history");
+		titleWrap.createSpan({ cls: "vc-hp-head-label", text: "历史版本" });
+		titleWrap.createSpan({ cls: "vc-hp-head-doc", text: baseNameOf(this.filePath) || "未打开笔记" });
+		const tools = head.createDiv({ cls: "vc-hp-head-tools" });
+		const pin = tools.createEl("button", {
+			cls: "vc-hp-icon-btn" + (this.pinned ? " is-on" : ""),
+			attr: { type: "button", "aria-label": this.pinned ? "取消固定" : "固定面板", title: this.pinned ? "取消固定（当前：固定展开）" : "固定面板（点击外部不收起）", "aria-pressed": String(this.pinned) },
+		});
+		setIcon(pin, "pin");
+		pin.addEventListener("click", () => this.togglePin());
+		const close = tools.createEl("button", {
+			cls: "vc-hp-icon-btn",
+			attr: { type: "button", "aria-label": "收起历史版本面板", title: "收起" },
+		});
+		setIcon(close, "x");
+		close.addEventListener("click", () => this.closePanel());
+	}
+
+	private renderDiff(detail: HTMLElement): void {
+		const box = detail.createDiv({ cls: "vc-hp-diffwrap" });
+		if (this.diffLoading) {
+			box.createDiv({ cls: "vc-hp-state", text: "正在对比当前稿…" });
+			return;
+		}
+		if (this.diffError) {
+			box.createDiv({ cls: "vc-hp-state vc-hp-error", text: this.diffError });
+			return;
+		}
+		const tooBig = exceedsDiffGuard(this.diffOld, this.diffNew, HISTORY_DIFF_MAX_CHARS, HISTORY_DIFF_MAX_LINES);
+		const hunks = tooBig ? [] : diffLinesStructured(this.diffOld, this.diffNew);
+		const totals = tooBig ? this.rawTotals() : totalsFromHunks(hunks as Array<{ type: string; old?: string; new?: string }>);
+
+		const bar = box.createDiv({ cls: "vc-hp-diffbar" });
+		const modes: Array<{ id: DiffMode; label: string }> = [
+			{ id: "onlydiff", label: "仅差异" },
+			{ id: "inline", label: "内联" },
+			{ id: "split", label: "并排" },
+		];
+		for (const m of modes) {
+			const b = bar.createEl("button", {
+				cls: "vc-hp-mode" + (this.diffMode === m.id ? " is-on" : ""),
+				text: m.label,
+				attr: { type: "button", "aria-pressed": String(this.diffMode === m.id) },
+			});
+			b.disabled = tooBig && m.id === "split";
+			b.addEventListener("click", () => {
+				this.diffMode = m.id;
+				this.renderBody();
+			});
+		}
+		const stat = bar.createSpan({ cls: "vc-hp-diffstat" });
+		stat.createSpan({ cls: "vc-hp-add", text: `+${totals.added}` });
+		stat.createSpan({ cls: "vc-hp-del", text: `−${totals.removed}` });
+		if (tooBig) bar.createSpan({ cls: "vc-hp-diffnote", text: "文本较大，按逐行对照" });
+
+		const pane = box.createDiv({ cls: "vc-hp-diffpane" });
+		if (tooBig) {
+			this.renderRawDiff(pane);
+			return;
+		}
+		if (hunks.every((h) => h.type === "equal")) {
+			pane.createDiv({ cls: "vc-hp-diffsame", text: "当前稿与这个版本内容一致" });
+			return;
+		}
+		if (this.diffMode === "split" && typeof document !== "undefined") {
+			pane.addClass("is-split");
+			const grid = pane.createDiv({ cls: "vc-hp-split" });
+			const left = grid.createDiv({ cls: "vc-hp-split-col" });
+			const right = grid.createDiv({ cls: "vc-hp-split-col" });
+			for (const h of hunks) {
+				if (h.type === "equal") continue;
+				for (const l of (h.old ?? "").split("\n")) if (l.length) left.createDiv({ cls: "vc-hp-line vc-hp-del", text: l });
+				for (const l of (h.new ?? "").split("\n")) if (l.length) right.createDiv({ cls: "vc-hp-line vc-hp-add", text: l });
+			}
+			return;
+		}
+		for (const h of hunks) {
+			if (h.type === "equal") {
+				if (this.diffMode === "inline") {
+					for (const l of (h.old ?? "").split("\n")) if (l.length) pane.createDiv({ cls: "vc-hp-line vc-hp-ctx", text: l });
+				}
+				continue;
+			}
+			for (const l of (h.old ?? "").split("\n")) if (l.length) pane.createDiv({ cls: "vc-hp-line vc-hp-del", text: l });
+			for (const l of (h.new ?? "").split("\n")) if (l.length) pane.createDiv({ cls: "vc-hp-line vc-hp-add", text: l });
+		}
+	}
+
+	private rawTotals(): { added: number; removed: number } {
+		const diff = diffLines(this.diffOld, this.diffNew);
+		let added = 0;
+		let removed = 0;
+		for (const raw of diff.text.split("\n")) {
+			if (raw.startsWith("+ ")) added++;
+			else if (raw.startsWith("- ")) removed++;
+		}
+		return { added, removed };
+	}
+
+	private renderRawDiff(pane: HTMLElement): void {
+		const diff = diffLines(this.diffOld, this.diffNew);
+		for (const raw of diff.text.split("\n")) {
+			if (raw.startsWith("+ ")) pane.createDiv({ cls: "vc-hp-line vc-hp-add", text: raw.slice(2) });
+			else if (raw.startsWith("- ")) pane.createDiv({ cls: "vc-hp-line vc-hp-del", text: raw.slice(2) });
+			else if (raw.startsWith("  ")) {
+				if (this.diffMode === "inline") pane.createDiv({ cls: "vc-hp-line vc-hp-ctx", text: raw.slice(2) });
+			} else if (raw.length && this.diffMode === "inline") {
+				pane.createDiv({ cls: "vc-hp-line vc-hp-ctx", text: raw });
+			}
+		}
+	}
+}
