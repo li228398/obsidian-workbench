@@ -91,6 +91,8 @@ const NEW_WRITTEN = new Set([
   // 2026-12-24 豆包工作 · V6.B 整理台独立视图（手写件，不源自 legacy 搬迁；复用 02 OrganizeMode）
   "02/views/OrganizeDeskView/index.tsx",
   "02/views/OrganizeDeskView/OrganizeDeskShell.tsx",
+  "02/views/OrganizeDeskView/InboxPanel.tsx",
+  "02/views/OrganizeDeskView/RecentBlocksPanel.tsx",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

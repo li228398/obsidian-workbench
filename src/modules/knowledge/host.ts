@@ -14,6 +14,7 @@ import { Notice, Modal, Platform, TFile, normalizePath, type App, type Plugin } 
 import type { ModuleContext } from "../../core/modules/contract.ts";
 import { CacheStore } from "../../core/cache/store.ts";
 import { KnowledgeLegacyDataStore } from "./host-data.ts";
+import { createCaptureBridge, type CaptureBridge } from "./host-capture.ts";
 import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
 import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
 import {
@@ -341,6 +342,8 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   mergeAppUsage(): Promise<IngestSummary | null>;
   /** 命令入口（`main.tsx:854`）：合并 + 提示文案 + 开了 `snapshotAutoExport` 时立刻重发快照 */
   mergeAppUsageFromCommand(): Promise<void>;
+  /** V6.B 整理台「收件箱 · 待分流」桥（复用 01 capture-triage 规则引擎与 changelog.* 状态键） */
+  captureBridge: CaptureBridge;
 }
 
 export function createLegacyKnowledgeHost(
@@ -374,7 +377,9 @@ export function createLegacyKnowledgeHost(
   // 先建主体、再 `Object.assign` 补「文档内渲染」域（M3-52）：
   // 渲染域的方法要在运行时反查 blocks / settings / editBlock，这些都在同一个 host 上，
   // 写进字面量会变成自引用初始化（TDZ）。与 01 把编辑器通道延后注入同一思路。
+  const captureBridge = createCaptureBridge(ctx, services.appPort as never)
   const host: Omit<LegacyKnowledgeHost, keyof RenderHostMembers> = {
+    captureBridge,
     app: services.appPort,
     settings: {
       ...DEFAULT_SETTINGS,

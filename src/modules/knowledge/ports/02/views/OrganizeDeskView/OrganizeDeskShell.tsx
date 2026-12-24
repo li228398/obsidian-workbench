@@ -5,6 +5,8 @@ import { UiIcon } from '../../components/Icons'
 import { showEmbeddedToolsMenu } from '../../components/ShellHeader'
 import { ThemeManagementPanel } from '../../components/ThemeManagementPanel'
 import { OrganizeMode } from '../../components/writing-desk/organize/OrganizeMode'
+import { InboxPanel } from './InboxPanel'
+import { RecentBlocksPanel } from './RecentBlocksPanel'
 
 interface OrganizeDeskShellProps {
   app: IHighlightBlocksPlugin['app']
@@ -174,6 +176,10 @@ export function OrganizeDeskShell({
         </div>
       )}
       <div className="wb-wd-shell-body">
+        <div className="wb-od-top">
+          <InboxPanel app={app} plugin={plugin} />
+          <RecentBlocksPanel plugin={plugin} />
+        </div>
         <OrganizeMode
           app={app}
           plugin={plugin}
