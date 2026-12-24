@@ -19,7 +19,7 @@ import {
   type BlockLite,
 } from '../modules/knowledge/ports/02/components/writing-desk/longform/stages-model.ts'
 import type { PlannedRefMeta as ModelPlannedRef } from '../modules/knowledge/ports/02/components/writing-desk/longform/types.ts'
-import { parseProjectDoc, updateChapterInDoc } from '../modules/knowledge/ports/02/components/writing-desk/longform/model.ts'
+import { MAX_CHAPTER_DEPTH, moveChapterNode, parseProjectDoc, removeChapterFromDoc, reorderChapters, setChapterDepth, updateChapterInDoc } from '../modules/knowledge/ports/02/components/writing-desk/longform/model.ts'
 
 function pref(raw: string): ModelPlannedRef {
   const p = parseRefLink(raw)!
@@ -299,4 +299,190 @@ test('model 往返：_项目.md 支持 - 问题 与多行 - 计划引用，未�
   assert.ok(pw.chapters[0].extraDetailLines.some((l) => l.includes('不是链接的文字')))
   const kept = updateChapterInDoc(weird, 1, { question: '比较什么' })
   assert.ok(kept.includes('不是链接的文字'))
+})
+// ───────────────────────── V5.0-B 手稿树：缩进嵌套 / 拖拽 / 升降级 / 旧项目兼容 ─────────────────────────
+
+const TREE = [
+  '---',
+  '类型: 长文作品',
+  '状态: 起草',
+  '目标字数: 12000',
+  '创建: 2026-12-24',
+  '更新: 2026-12-24',
+  '---',
+  '',
+  '## 写作纲领',
+  '- 核心问题：联邦制为何稳定？',
+  '',
+  '## 章节',
+  '',
+  '- [[总论]]｜草稿｜12000｜作用：提出问题',
+  '  - 要点：总',
+  '  - [[第一节]]｜待写｜3000｜作用：分述',
+  '    - 要点：分',
+  '    - [[小节 A]]｜待写｜800｜作用：细写',
+  '  - [[第二节]]｜待写｜3000｜作用：分述',
+  '',
+  '- [[附录]]｜待写｜1000｜作用：收束',
+  '',
+  '## 支撑文档',
+  '- [[研究提纲]]',
+  '',
+].join('\n')
+
+function shape(raw: string): Array<[string, number, number | null]> {
+  return parseProjectDoc(raw).chapters.map((c) => [c.linkTarget, c.depth, c.parentIndex])
+}
+
+test('手稿树解析：缩进映射 depth / parentIndex / detailEnd / blockEnd，旧扁平项目保持 depth 0', () => {
+  assert.equal(MAX_CHAPTER_DEPTH, 2)
+  const doc = parseProjectDoc(TREE)
+  assert.deepEqual(doc.chapters.map((c) => [c.linkTarget, c.depth, c.parentIndex]), [
+    ['总论', 0, null],
+    ['第一节', 1, 0],
+    ['小节 A', 2, 1],
+    ['第二节', 1, 0],
+    ['附录', 0, null],
+  ])
+  assert.equal(doc.chapters[0].blockEnd, doc.chapters[3].detailEnd)
+  assert.equal(doc.chapters[1].blockEnd, doc.chapters[2].detailEnd)
+  assert.equal(doc.chapters[4].blockEnd, doc.chapters[4].detailEnd)
+  // 父章细节只含自己那两行，不吞子章头
+  assert.deepEqual(doc.chapters[0].points, ['总'])
+  assert.deepEqual(doc.chapters[1].points, ['分'])
+  assert.equal(doc.chapters[2].extraDetailLines.length, 0)
+  // 旧扁平项目
+  const flat = parseProjectDoc(DOC)
+  assert.deepEqual(flat.chapters.map((c) => [c.depth, c.parentIndex]), [[0, null], [0, null]])
+})
+
+test('手稿树读取：无上级的首章缩进自动归顶层，超深缩进钳到第 3 层', () => {
+  const raw = TREE
+    .replace('- [[总论]]', '  - [[总论]]')
+    .replace('    - [[小节 A]]', '        - [[小节 A]]')
+  const doc = parseProjectDoc(raw)
+  assert.deepEqual(shape(raw), [
+    ['总论', 0, null],
+    ['第一节', 1, 0],
+    ['小节 A', 2, 1],
+    ['第二节', 1, 0],
+    ['附录', 0, null],
+  ])
+  // 合法缩进原样解析
+  assert.equal(doc.chapters[2].depth, 2)
+})
+
+test('更新父章：只改本层头行与细节，子章与缩进原样保留', () => {
+  const next = updateChapterInDoc(TREE, 0, { status: '修订', nextStep: '补子章', plannedRefs: ['[[资料#^b1|要点]]'] })
+  assert.ok(next.includes('- [[总论]]｜修订｜12000｜作用：提出问题'))
+  assert.ok(next.includes('  - 下一步：补子章'))
+  assert.ok(next.includes('  - 计划引用：[[资料#^b1|要点]]'))
+  assert.ok(next.includes('  - [[第一节]]｜待写｜3000｜作用：分述'))
+  assert.ok(next.includes('    - [[小节 A]]｜待写｜800｜作用：细写'))
+  const doc = parseProjectDoc(next)
+  assert.deepEqual(doc.chapters.map((c) => [c.linkTarget, c.depth]), [
+    ['总论', 0], ['第一节', 1], ['小节 A', 2], ['第二节', 1], ['附录', 0],
+  ])
+  assert.equal(doc.chapters[0].nextStep, '补子章')
+  assert.equal(doc.chapters[1].points[0], '分')
+  // 更新子章时保留父章缩进格式
+  const next2 = updateChapterInDoc(TREE, 1, { status: '草稿', question: '第一节要问什么' })
+  assert.ok(next2.includes('  - [[第一节]]｜草稿｜3000｜作用：分述'))
+  assert.equal(parseProjectDoc(next2).chapters[1].question, '第一节要问什么')
+})
+
+test('moveChapterNode：两行之间重排（保持目标层级）、拖到节点上成为子级、拖到末尾回顶层', () => {
+  // 把「第二节」拖到「第一节」前面（before，depth 1）
+  const before = moveChapterNode(TREE, 3, 1, 1)
+  assert.deepEqual(shape(before), [
+    ['总论', 0, null],
+    ['第二节', 1, 0],
+    ['第一节', 1, 0],
+    ['小节 A', 2, 2],
+    ['附录', 0, null],
+  ])
+  // 把「附录」拖到「第一节」上 = 成为它的子章（depth 2，排在已有子章之后）
+  const child = moveChapterNode(TREE, 4, 3, 2)
+  assert.deepEqual(shape(child), [
+    ['总论', 0, null],
+    ['第一节', 1, 0],
+    ['小节 A', 2, 1],
+    ['附录', 2, 1],
+    ['第二节', 1, 0],
+  ])
+  // 把「总论」整棵子树拖到末尾放到顶层
+  const toEnd = moveChapterNode(TREE, 0, 1, 0)
+  assert.deepEqual(shape(toEnd), [
+    ['附录', 0, null],
+    ['总论', 0, null],
+    ['第一节', 1, 1],
+    ['小节 A', 2, 2],
+    ['第二节', 1, 1],
+  ])
+  // 试图拖深到第 4 层：自动钳到第 3 层
+  const clamp = moveChapterNode(TREE, 4, 3, 5)
+  assert.equal(parseProjectDoc(clamp).chapters[3].depth, 2)
+  // 章节行非法时不写回
+  const broken = TREE.replace('- [[附录]]｜待写｜1000｜作用：收束', '- [[附录]]｜奇怪状态｜1000｜作用：收束')
+  assert.equal(moveChapterNode(broken, 4, 1, 1), broken)
+  // 结构行保持不变：正文头行与细节不丢
+  assert.ok(child.includes('  - 要点：总'))
+  assert.ok(child.includes('    - 要点：分'))
+})
+
+test('setChapterDepth：升级把子树挪到原父章之后（后续兄弟仍归原父章），降级成为前一兄弟的子章，超 3 层拒绝', () => {
+  // 第一节（depth1）升级到顶层：应排在总论整棵子树之后，第二节仍归总论
+  const up = setChapterDepth(TREE, 1, 0)
+  assert.deepEqual(shape(up), [
+    ['总论', 0, null],
+    ['第二节', 1, 0],
+    ['第一节', 0, null],
+    ['小节 A', 1, 2],
+    ['附录', 0, null],
+  ])
+  // 小节 A（depth2）升级到 depth1：排在父章第一节整棵子树之后，仍是总论的子章
+  const up2 = setChapterDepth(TREE, 2, 1)
+  assert.deepEqual(shape(up2), [
+    ['总论', 0, null],
+    ['第一节', 1, 0],
+    ['小节 A', 1, 0],
+    ['第二节', 1, 0],
+    ['附录', 0, null],
+  ])
+  // 附录（顶层）降级：成为前一兄弟（总论）的最后一个子章（排在第二节之后）
+  const down = setChapterDepth(TREE, 4, 1)
+  assert.deepEqual(shape(down), [
+    ['总论', 0, null],
+    ['第一节', 1, 0],
+    ['小节 A', 2, 1],
+    ['第二节', 1, 0],
+    ['附录', 1, 0],
+  ])
+  // 第一节（depth1）降级到 depth2 会与子章小节 A 超 3 层 → 拒绝
+  assert.equal(setChapterDepth(TREE, 1, 2), TREE)
+  // 首章无法降级（没有上一兄弟）；顶层无法再升级
+  assert.equal(setChapterDepth(TREE, 0, 1), TREE)
+  assert.equal(setChapterDepth(TREE, 0, -1), TREE)
+  assert.equal(setChapterDepth(TREE, 4, 3), TREE)
+  // 非法项目不写
+  const broken = TREE.replace('- [[附录]]｜待写｜1000｜作用：收束', '- [[附录]]｜奇怪状态｜1000｜作用：收束')
+  assert.equal(setChapterDepth(broken, 4, 1), broken)
+})
+
+test('章节间未知行保留；reorderChapters 扁平兼容；删父章连同子章', () => {
+  const withComment = TREE.replace('\n- [[附录]]', '\n<!-- 分卷注释 -->\n- [[附录]]')
+  const moved = moveChapterNode(withComment, 4, 0, 0)
+  assert.ok(moved.includes('<!-- 分卷注释 -->'))
+  assert.deepEqual(parseProjectDoc(moved).chapters.map((c) => c.linkTarget), ['附录', '总论', '第一节', '小节 A', '第二节'])
+
+  // 扁平项目沿用旧 reorder 语义
+  const flat1 = reorderChapters(DOC, 0, 1)
+  assert.deepEqual(parseProjectDoc(flat1).chapters.map((c) => c.linkTarget), ['比较研究', '联邦制历史概况'])
+  const flat2 = reorderChapters(DOC, 1, 0)
+  assert.deepEqual(parseProjectDoc(flat2).chapters.map((c) => c.linkTarget), ['比较研究', '联邦制历史概况'])
+
+  // 删除父章连带子树
+  const removed = removeChapterFromDoc(TREE, 0)
+  assert.deepEqual(parseProjectDoc(removed).chapters.map((c) => c.linkTarget), ['附录'])
+  assert.ok(removed.includes('## 支撑文档'))
 })

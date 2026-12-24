@@ -32,7 +32,13 @@ export interface ChapterMeta {
   index: number
   /** 头行 0-based */
   lineIndex: number
-  /** 块结束行（不含），仅含紧随的缩进细节行 */
+  /** V5.0 手稿树：缩进层级 0=顶层 1=子章 2=孙章（由头行缩进派生，不单独存字段） */
+  depth: number
+  /** 最近的前置上级章 index（depth > 0 时有值），由解析派生 */
+  parentIndex: number | null
+  /** 本层头行 + 细节行结束下标（不含子章） */
+  detailEnd: number
+  /** 子树结束行（不含），含自身细节与所有子孙章；扁平项目等同 detailEnd */
   blockEnd: number
   linkRaw: string
   linkTarget: string

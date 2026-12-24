@@ -12,6 +12,8 @@ import {
 } from './types.ts'
 
 const HEAD_RE = /^\s*-\s*(\[\[[^\]]+\]\])(.*)$/
+/** 手稿树最多 3 层：depth 0 / 1 / 2 */
+export const MAX_CHAPTER_DEPTH = 2
 const DETAIL_PREFIX_RE = /^\s*[-*]\s*([^：:]+?)[：:]\s*(.*)$/
 const SECTION_HEAD_RE = /^##\s+(.+?)\s*$/
 
@@ -113,7 +115,14 @@ function findSections(lines: string[], from: number): Map<string, SectionRange> 
   return map
 }
 
-function parseChapterBlock(lines: string[], lineIndex: number, blockEnd: number, index: number): { meta?: ChapterMeta; paraIndex?: number } {
+function parseChapterBlock(
+  lines: string[],
+  lineIndex: number,
+  blockEnd: number,
+  index: number,
+  depth = 0,
+  parentIndex: number | null = null,
+): { meta?: ChapterMeta; paraIndex?: number } {
   const head = lines[lineIndex]
   const m = head.match(HEAD_RE)
   if (!m) return {}
@@ -165,6 +174,9 @@ function parseChapterBlock(lines: string[], lineIndex: number, blockEnd: number,
     meta: {
       index,
       lineIndex,
+      depth,
+      parentIndex,
+      detailEnd: blockEnd,
       blockEnd,
       linkRaw,
       linkTarget: linkInfo.target,
@@ -205,16 +217,40 @@ export function parseProjectDoc(raw: string): ParsedProject {
   const chapters: ChapterMeta[] = []
   const chaptersSec = sections.get('章节')
   if (chaptersSec) {
+    const lastAtDepth: Array<number | undefined> = [undefined, undefined, undefined]
     let i = chaptersSec.start
     while (i < chaptersSec.end) {
       const line = lines[i]
       if (HEAD_RE.test(line)) {
+        // 手稿树：紧跟在头行后的同/更深缩进wikilink头算下一章；本层细节遇到空行、下一章头或顶格行即止。
         let j = i + 1
-        while (j < chaptersSec.end && lines[j].trim() !== '' && /^\s/.test(lines[j])) j++
-        const parsed = parseChapterBlock(lines, i, j, chapters.length)
-        if (parsed.meta) chapters.push(parsed.meta)
+        while (j < chaptersSec.end) {
+          const l = lines[j]
+          if (l.trim() === '') break
+          if (HEAD_RE.test(l)) break
+          if (!/^\s/.test(l)) break
+          j++
+        }
+        const indentStr = (line.match(/^\s*/) ?? [''])[0].replace(/\t/g, '  ')
+        const rawDepth = Math.floor(indentStr.length / 2)
+        let depth = Math.min(rawDepth, MAX_CHAPTER_DEPTH)
+        while (depth > 0 && lastAtDepth[depth - 1] === undefined) depth--
+        const parentIndex = depth > 0 ? (lastAtDepth[depth - 1] ?? null) : null
+        const parsed = parseChapterBlock(lines, i, j, chapters.length, depth, parentIndex)
+        if (parsed.meta) {
+          const idx = chapters.length
+          chapters.push(parsed.meta)
+          lastAtDepth[depth] = idx
+          for (let d = depth + 1; d <= MAX_CHAPTER_DEPTH; d++) lastAtDepth[d] = undefined
+        }
         i = Math.max(j, i + 1)
       } else i++
+    }
+    // 子树结束位置：后续所有更深的章都归入上一章子树（含同父的后续兄弟）
+    for (let k = chapters.length - 1; k >= 0; k--) {
+      let last = k
+      while (last + 1 < chapters.length && chapters[last + 1].depth > chapters[k].depth) last++
+      chapters[k].blockEnd = chapters[last].detailEnd
     }
   }
 
@@ -326,47 +362,182 @@ export function updateChapterInDoc(raw: string, chapterIndex: number, patch: Cha
   const status = patch.status ?? ch.status
   const targetWords = patch.targetWords !== undefined ? patch.targetWords : ch.targetWords
   const purpose = patch.purpose !== undefined ? patch.purpose : ch.purpose
-  const newHead = `- ${ch.linkRaw}｜${status}｜${targetWords ?? ''}｜作用：${purpose}`
-  const details = lines.slice(ch.lineIndex + 1, ch.blockEnd)
+  const newHead = `${'  '.repeat(ch.depth)}- ${ch.linkRaw}｜${status}｜${targetWords ?? ''}｜作用：${purpose}`
+  const details = lines.slice(ch.lineIndex + 1, ch.detailEnd)
   if (patch.points !== undefined) setDetailLine(details, '要点', patch.points.map((p) => p.trim()).filter(Boolean).join('；'))
   if (patch.blocker !== undefined) setDetailLine(details, '卡点', patch.blocker)
   if (patch.nextStep !== undefined) setDetailLine(details, '下一步', patch.nextStep)
   if (patch.question !== undefined) setDetailLine(details, '问题', patch.question)
   if (patch.plannedRefs !== undefined) setMultiDetailLines(details, '计划引用', patch.plannedRefs)
-  lines.splice(ch.lineIndex, ch.blockEnd - ch.lineIndex, newHead, ...details)
+  // 只替换本层头行与细节，子章原样留在后面
+  lines.splice(ch.lineIndex, ch.detailEnd - ch.lineIndex, newHead, ...details)
   return lines.join('\n')
 }
 
-/** 拖动/上移下移：只重排 ## 章节 内的章节块，章节正文文件与文件名不动。 */
-export function reorderChapters(raw: string, fromIndex: number, toIndex: number): string {
-  const doc = parseProjectDoc(raw)
+// ───────────────────────── V5.0 手稿树：缩进嵌套（最多 3 层）与升降级 / 移动 ─────────────────────────
+
+interface FlatChapterNode {
+  head: string
+  details: string[]
+  depth: number
+}
+
+function extractFlatNodes(doc: ParsedProject): FlatChapterNode[] {
+  return doc.chapters.map((ch) => ({
+    head: (doc.lines[ch.lineIndex] ?? '').replace(/^\s+/, ''),
+    details: doc.lines.slice(ch.lineIndex + 1, ch.detailEnd),
+    depth: ch.depth,
+  }))
+}
+
+/** 规范层级：首章只能顶层；每章至多比前一章深一层；最深 MAX_CHAPTER_DEPTH。 */
+function normalizeFlatDepths(nodes: FlatChapterNode[]): FlatChapterNode[] {
+  let prev = -1
+  return nodes.map((n) => {
+    const depth = Math.max(0, Math.min(n.depth, MAX_CHAPTER_DEPTH, prev + 1))
+    prev = depth
+    return { ...n, depth }
+  })
+}
+
+function renderFlatNodes(nodes: FlatChapterNode[]): string[] {
+  const out: string[] = []
+  for (const n of nodes) {
+    // 顶层章之间空一行；子章紧跟在父章细节之后（不再插空行）
+    if (n.depth === 0 && out.length > 0) out.push('')
+    out.push(`${'  '.repeat(n.depth)}${n.head}`)
+    out.push(...n.details)
+  }
+  return out
+}
+
+/** 用新的扁平节点序列重建 ## 章节：保留前缀、后缀与散落在章节之间的非空未知行。 */
+function rebuildChaptersSection(raw: string, doc: ParsedProject, nodes: FlatChapterNode[]): string {
   const sec = doc.chaptersSection
-  if (!sec) return raw
-  const chapters = doc.chapters
-  if (chapters.length < 2) return raw
-  if (chapters.some((c) => !c.valid)) return raw
-  if (fromIndex < 0 || fromIndex >= chapters.length || toIndex < 0 || toIndex >= chapters.length || fromIndex === toIndex) return raw
+  if (!sec || doc.chapters.length === 0) return raw
   const lines = [...doc.lines]
   const content = lines.slice(sec.start, sec.end)
-  const first = chapters[0].lineIndex - sec.start
-  const prefix = content.slice(0, first)
-  const blocks = chapters.map((c) => content.slice(c.lineIndex - sec.start, c.blockEnd - sec.start))
-  const gaps: string[][] = []
-  for (let i = 0; i < chapters.length - 1; i++) {
-    gaps.push(content.slice(chapters[i].blockEnd - sec.start, chapters[i + 1].lineIndex - sec.start))
+  const firstRel = doc.chapters[0].lineIndex - sec.start
+  const lastRel = doc.chapters[doc.chapters.length - 1].blockEnd - sec.start
+  const prefix = content.slice(0, firstRel)
+  const suffix = content.slice(lastRel)
+  const ownLine = new Set<number>()
+  for (const ch of doc.chapters) for (let k = ch.lineIndex; k < ch.detailEnd; k++) ownLine.add(k)
+  const orphans: string[] = []
+  const tailAbs = doc.chapters[doc.chapters.length - 1].blockEnd
+  for (let abs = doc.chapters[0].lineIndex; abs < tailAbs; abs++) {
+    if (ownLine.has(abs)) continue
+    const l = lines[abs]
+    if (l.trim() !== '') orphans.push(l)
   }
-  const suffix = content.slice(chapters[chapters.length - 1].blockEnd - sec.start)
-  const order = chapters.map((_, i) => i)
-  const [moved] = order.splice(fromIndex, 1)
-  order.splice(toIndex, 0, moved)
-  const rebuilt: string[] = [...prefix]
-  for (let i = 0; i < order.length; i++) {
-    rebuilt.push(...blocks[order[i]])
-    if (i < order.length - 1) rebuilt.push(...(gaps[i] ?? ['']))
-  }
+  const rebuilt = [...prefix, ...renderFlatNodes(normalizeFlatDepths(nodes))]
+  if (orphans.length > 0) rebuilt.push('', ...orphans)
   rebuilt.push(...suffix)
   lines.splice(sec.start, sec.end - sec.start, ...rebuilt)
   return lines.join('\n')
+}
+
+function subtreeRange(nodes: FlatChapterNode[], index: number): { start: number; end: number } {
+  const d = nodes[index].depth
+  let end = index + 1
+  while (end < nodes.length && nodes[end].depth > d) end++
+  return { start: index, end }
+}
+
+/**
+ * 拖动重排（手稿树）：把 fromIndex 连同子树摘下，插入到「移除后」扁平列表的 insertIndexAfterRemoval 位置，
+ * 目标层级 newDepth 会按上下文自动钳制到合法范围（顶层 0 / 子章 1 / 孙章 2）；
+ * 任何章节行结构非法时整体原样返回（禁止写回）。
+ */
+export function moveChapterNode(raw: string, fromIndex: number, insertIndexAfterRemoval: number, newDepth: number | null = null): string {
+  const doc = parseProjectDoc(raw)
+  if (!doc.chaptersSection) return raw
+  const chapters = doc.chapters
+  if (chapters.length < 2 || chapters.some((c) => !c.valid)) return raw
+  if (!Number.isInteger(fromIndex) || fromIndex < 0 || fromIndex >= chapters.length) return raw
+  if (!Number.isInteger(insertIndexAfterRemoval)) return raw
+  const nodes = extractFlatNodes(doc)
+  const { start, end } = subtreeRange(nodes, fromIndex)
+  const moved = nodes.slice(start, end)
+  const rest = [...nodes.slice(0, start), ...nodes.slice(end)]
+  const idx = Math.max(0, Math.min(insertIndexAfterRemoval, rest.length))
+  const oldDepth = moved[0].depth
+  const height = Math.max(...moved.map((n) => n.depth)) - oldDepth
+  const prevDepth = idx > 0 ? rest[idx - 1].depth : -1
+  const allowedMax = Math.max(0, Math.min(MAX_CHAPTER_DEPTH - height, prevDepth + 1))
+  let target = newDepth == null ? oldDepth : newDepth
+  if (!Number.isFinite(target)) target = oldDepth
+  target = Math.max(0, Math.min(Math.round(target), allowedMax))
+  const delta = target - oldDepth
+  const shifted = moved.map((n) => ({ ...n, depth: n.depth + delta }))
+  const nextNodes = [...rest.slice(0, idx), ...shifted, ...rest.slice(idx)]
+  const out = rebuildChaptersSection(raw, doc, nextNodes)
+  return out === raw ? raw : out
+}
+
+/** 上移/下移：只在同级兄弟间交换子树；没有前/后兄弟时原样返回。 */
+export function reorderChapters(raw: string, fromIndex: number, toIndex: number): string {
+  const doc = parseProjectDoc(raw)
+  if (!doc.chaptersSection) return raw
+  const chapters = doc.chapters
+  if (chapters.length < 2 || chapters.some((c) => !c.valid)) return raw
+  if (fromIndex < 0 || fromIndex >= chapters.length || toIndex < 0 || toIndex >= chapters.length || fromIndex === toIndex) return raw
+  // 扁平项目沿用旧语义（目标 index 即移除后的插入下标，层级不变）；
+  // 嵌套项目按「携带子树移到目标扁平位置、层级保持（不合法时自动钳制）」兼容旧调用。
+  const nodes = extractFlatNodes(doc)
+  return moveChapterNode(raw, fromIndex, toIndex, nodes[fromIndex].depth)
+}
+
+/** 升级 / 降级（改变层级，携带子树一起缩进）：非法层级或超 3 层时原样返回。 */
+export function setChapterDepth(raw: string, chapterIndex: number, targetDepth: number): string {
+  const doc = parseProjectDoc(raw)
+  if (!doc.chaptersSection) return raw
+  const chapters = doc.chapters
+  if (chapters.length === 0 || chapters.some((c) => !c.valid)) return raw
+  if (!Number.isInteger(targetDepth) || targetDepth < 0 || targetDepth > MAX_CHAPTER_DEPTH) return raw
+  if (chapterIndex < 0 || chapterIndex >= chapters.length) return raw
+  const ch = chapters[chapterIndex]
+  const current = ch.depth
+  if (current === targetDepth) return raw
+  const nodes = extractFlatNodes(doc)
+  const { start, end } = subtreeRange(nodes, chapterIndex)
+  const moved = nodes.slice(start, end)
+  const height = Math.max(...moved.map((n) => n.depth)) - current
+  if (height + targetDepth > MAX_CHAPTER_DEPTH) return raw
+  const rest = [...nodes.slice(0, start), ...nodes.slice(end)]
+  if (targetDepth < current) {
+    // 升级：只能升一级；整棵子树挪到原父章子树之后，保留后续兄弟仍归原父章
+    if (targetDepth !== current - 1) return raw
+    const ancestorIdx = ch.parentIndex
+    if (targetDepth > 0 && ancestorIdx === null) return raw
+    let insertAt = 0
+    if (targetDepth === 0) {
+      // 放到原顶层父章整棵子树之后
+      let topIdx = chapterIndex
+      let curParent = ch.parentIndex
+      while (curParent !== null) { topIdx = curParent; curParent = chapters[topIdx].parentIndex }
+      const topEnd = subtreeRange(nodes, topIdx).end
+      insertAt = topEnd - (end - start)
+    } else {
+      const ancestorEnd = subtreeRange(nodes, ancestorIdx!).end
+      insertAt = ancestorEnd - (end - start)
+    }
+    const shifted = moved.map((n) => ({ ...n, depth: n.depth - 1 }))
+    const next = [...rest.slice(0, insertAt), ...shifted, ...rest.slice(insertAt)]
+    const out = rebuildChaptersSection(raw, doc, next)
+    return out === raw ? raw : out
+  }
+  // 降级：只能降一级；必须紧跟在前一个同级兄弟（或其后代）之后，成为它最后一个子章
+  if (targetDepth !== current + 1) return raw
+  if (start === 0) return raw
+  const prevDepth = nodes[start - 1].depth
+  const prevSibling = chapters[chapterIndex - 1]?.depth === current || prevDepth >= current
+  if (!prevSibling) return raw
+  if (targetDepth > prevDepth + 1) return raw
+  const shifted = moved.map((n) => ({ ...n, depth: n.depth + 1 }))
+  const next = [...nodes.slice(0, start), ...shifted, ...nodes.slice(end)]
+  const out = rebuildChaptersSection(raw, doc, next)
+  return out === raw ? raw : out
 }
 
 /** 向 ## 章节 末尾追加一章（不重排、不改其他区块）。 */
@@ -393,11 +564,24 @@ export function appendChapterToDoc(raw: string, headLine: string, detailLines: s
 
 export function removeChapterFromDoc(raw: string, chapterIndex: number): string {
   const doc = parseProjectDoc(raw)
-  const ch = doc.chapters[chapterIndex]
-  if (!ch || !ch.valid) return raw
-  const lines = [...doc.lines]
-  lines.splice(ch.lineIndex, ch.blockEnd - ch.lineIndex)
-  return lines.join('\n')
+  const chapters = doc.chapters
+  const ch = chapters[chapterIndex]
+  if (!ch || !doc.chaptersSection) return raw
+  if (chapters.some((c) => !c.valid)) return raw
+  const nodes = extractFlatNodes(doc)
+  const { start, end } = subtreeRange(nodes, chapterIndex)
+  // 删除父章连同其子章一起移除，避免留下无主子章
+  const next = [...nodes.slice(0, start), ...nodes.slice(end)]
+  if (next.length === 0) {
+    const lines = [...doc.lines]
+    const sec = doc.chaptersSection
+    const content = lines.slice(sec.start, sec.end)
+    const firstRel = chapters[0].lineIndex - sec.start
+    const lastRel = chapters[chapters.length - 1].blockEnd - sec.start
+    lines.splice(sec.start, sec.end - sec.start, ...content.slice(0, firstRel), ...content.slice(lastRel))
+    return lines.join('\n')
+  }
+  return rebuildChaptersSection(raw, doc, next)
 }
 
 export function addSupportLinkToDoc(raw: string, target: string, display?: string): string {

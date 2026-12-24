@@ -10,11 +10,13 @@ import {
   defaultProjectContent,
   insertIntoChapterPending,
   makeChapterHeadLine,
+  moveChapterNode,
   newChapterContent,
   parseIdeas,
   parseProjectDoc,
   removeIdeaLine,
   reorderChapters,
+  setChapterDepth,
   setProjectStatus,
   setProjectTargetWords,
   touchProjectUpdated,
@@ -346,6 +348,22 @@ export async function updateProjectGoal(app: App, folderPath: string, targetWord
 
 export async function reorderProjectChapters(app: App, folderPath: string, from: number, to: number): Promise<void> {
   await updateProjectDoc(app, folderPath, (raw) => reorderChapters(raw, from, to))
+}
+
+/** V5.0 手稿树：拖动重排（携带子树；insertIndexAfterRemoval 为移除后的扁平下标，newDepth 自动钳制）。 */
+export async function moveProjectChapterNode(
+  app: App,
+  folderPath: string,
+  fromIndex: number,
+  insertIndexAfterRemoval: number,
+  newDepth: number | null = null,
+): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => moveChapterNode(raw, fromIndex, insertIndexAfterRemoval, newDepth))
+}
+
+/** V5.0 手稿树：升级 / 降级（改变层级并携带子树缩进；非法时原样不写）。 */
+export async function changeProjectChapterDepth(app: App, folderPath: string, chapterIndex: number, targetDepth: number): Promise<void> {
+  await updateProjectDoc(app, folderPath, (raw) => setChapterDepth(raw, chapterIndex, targetDepth))
 }
 
 async function uniquePath(app: App, folder: string, base: string, ext: string): Promise<{ path: string; basename: string }> {

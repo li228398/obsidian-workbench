@@ -25,7 +25,8 @@ import {
   loadIdeasSnapshot,
   loadProjectWorkspace,
   removeIdea,
-  reorderProjectChapters,
+  moveProjectChapterNode,
+  changeProjectChapterDepth,
   scanProjectDuplicates,
   searchVaultNotes,
   suggestLegacyFolders,
@@ -48,6 +49,7 @@ import {
   makeBlockRef,
   matchQuestionsForChapter,
   parseRefLink,
+  resolveRef,
   type BlockLite,
   type DeliverIssue,
   type QuestionFilter,
@@ -194,6 +196,9 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const [versions, setVersions] = useState<HistoryVersionLite[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [milestoneLabel, setMilestoneLabel] = useState('')
+  // V5.0-B 手稿树：章节菜单 + 拖拽落点（before/after/child）
+  const [chapterMenuIndex, setChapterMenuIndex] = useState<number | null>(null)
+  const [dragOver, setDragOver] = useState<{ idx: number; pos: 'before' | 'after' | 'child' } | null>(null)
 
   const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
   const activeFolderRef = useRef('')
@@ -465,18 +470,86 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     void saveChapterPatch({ status }, `状态已改为「${status}」`)
   }, [selectedChapter, saveChapterPatch])
 
-  const moveChapter = useCallback(async (from: number, to: number) => {
-    if (!project || from === to || to < 0 || to >= project.chapters.length) return
+  const moveChapter = useCallback(async (
+    from: number,
+    insertIndexAfterRemoval: number,
+    newDepth: number | null = null,
+    okMsg = '章节顺序已更新',
+  ) => {
+    if (!project || !activeFolder) return
+    const fromIdx = from
+    if (fromIdx < 0 || fromIdx >= project.chapters.length) return
+    const selectedLinkRaw = project.chapters[selectedIndex]?.linkRaw ?? ''
     await run(async () => {
-      await reorderProjectChapters(app, activeFolder, from, to)
-      let nextSelected = selectedIndex
-      if (selectedIndex === from) nextSelected = to
-      else if (from < to && selectedIndex > from && selectedIndex <= to) nextSelected = selectedIndex - 1
-      else if (from > to && selectedIndex >= to && selectedIndex < from) nextSelected = selectedIndex + 1
-      await reloadProject(activeFolder, nextSelected)
-      setMessage('章节顺序已更新')
+      await moveProjectChapterNode(app, activeFolder, fromIdx, insertIndexAfterRemoval, newDepth)
+      const p = await loadProjectWorkspace(app, activeFolder)
+      const found = selectedLinkRaw ? (p?.chapters.findIndex((c) => c.linkRaw === selectedLinkRaw) ?? -1) : -1
+      await reloadProject(activeFolder, found >= 0 ? found : Math.min(selectedIndex, Math.max(0, (p?.chapters.length ?? 1) - 1)))
+      setMessage(okMsg)
     })
   }, [project, selectedIndex, activeFolder, app, run, reloadProject])
+
+  /** 章节子树结束下标（不含）：后续连续更深的章都算这一章的后代。 */
+  const chapterSubtreeEnd = useCallback((idx: number): number => {
+    const arr = project?.chapters ?? []
+    const d = arr[idx]?.depth ?? 0
+    let e = idx + 1
+    while (e < arr.length && arr[e].depth > d) e++
+    return e
+  }, [project])
+
+  /** 同级兄弟定位：前一个 / 后一个同层章（中间只隔更深的后代）。 */
+  const chapterSiblings = useCallback((idx: number): { prev: number | null; next: number | null } => {
+    const arr = project?.chapters ?? []
+    const d = arr[idx]?.depth ?? 0
+    let prev: number | null = null
+    for (let i = idx - 1; i >= 0; i--) {
+      if (arr[i].depth < d) break
+      if (arr[i].depth === d) { prev = i; break }
+    }
+    const end = chapterSubtreeEnd(idx)
+    const next = end < arr.length && arr[end].depth === d ? end : null
+    return { prev, next }
+  }, [project, chapterSubtreeEnd])
+
+  const changeChapterDepth = useCallback(async (idx: number, targetDepth: number) => {
+    if (!project || !activeFolder) return
+    const ch = project.chapters[idx]
+    if (!ch || targetDepth < 0 || targetDepth > 2) return
+    const selectedLinkRaw = project.chapters[selectedIndex]?.linkRaw ?? ''
+    await run(async () => {
+      await changeProjectChapterDepth(app, activeFolder, idx, targetDepth)
+      const p = await loadProjectWorkspace(app, activeFolder)
+      const found = selectedLinkRaw ? (p?.chapters.findIndex((c) => c.linkRaw === selectedLinkRaw) ?? -1) : -1
+      await reloadProject(activeFolder, found >= 0 ? found : selectedIndex)
+      if ((p?.chapters[idx]?.depth ?? ch.depth) === targetDepth) {
+        setMessage(targetDepth < ch.depth ? '已升级一级' : '已降级为子章')
+      } else {
+        setError('这个位置无法调整层级（子章需要上级章，最多 3 层）')
+      }
+    })
+  }, [project, selectedIndex, activeFolder, app, run, reloadProject])
+
+  /** 拖拽落点 → 新下标与新层级（移除源子树后换算）。 */
+  const handleChapterDrop = useCallback((from: number, idx: number, pos: 'before' | 'after' | 'child') => {
+    const arr = project?.chapters ?? []
+    if (!arr[from] || !arr[idx] || from === idx) return
+    const sourceEnd = chapterSubtreeEnd(from)
+    if (idx >= from && idx < sourceEnd) return // 不能拖进自己的子树
+    const sourceSize = sourceEnd - from
+    const targetEnd = chapterSubtreeEnd(idx)
+    const toAfterRemoval = (orig: number) => (orig > from ? orig - sourceSize : orig)
+    if (pos === 'before') {
+      void moveChapter(from, toAfterRemoval(idx), arr[idx].depth)
+      return
+    }
+    if (pos === 'after') {
+      void moveChapter(from, toAfterRemoval(targetEnd), arr[idx].depth)
+      return
+    }
+    // 拖到节点上 = 成为其子级（它已是孙章则落到其后当同级）
+    void moveChapter(from, toAfterRemoval(targetEnd), Math.min(2, arr[idx].depth + 1), '已改为子章')
+  }, [project, chapterSubtreeEnd, moveChapter])
 
   const changeProjectStatus = useCallback(async (status: string) => {
     if (!activeFolder) return
@@ -766,6 +839,33 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     () => matchQuestionsForChapter(selectedChapter?.question ?? '', questionRows),
     [selectedChapter, questionRows],
   )
+
+  // V5.0-B 手稿树：每章引用缺口（计划 N · 待落 M）与关联问题标记
+  const chapterRefGaps = useMemo(() => {
+    const map = new Map<number, { planned: number; unlanded: number }>()
+    for (const ch of project?.chapters ?? []) {
+      const refs = ch.plannedRefs ?? []
+      if (refs.length === 0) continue
+      const body = chapterBodies[ch.index] ?? ''
+      let unlanded = 0
+      for (const r of refs) {
+        if (resolveRef(r, body, { blockExists: fileLookup.blockExists, fileExists: fileLookup.fileExists }).state === 'planned') unlanded++
+      }
+      map.set(ch.index, { planned: refs.length, unlanded })
+    }
+    return map
+  }, [project, chapterBodies, fileLookup])
+
+  const chapterQuestionMarks = useMemo(() => {
+    const map = new Map<number, string>()
+    for (const ch of project?.chapters ?? []) {
+      const q = (ch.question ?? '').trim()
+      if (!q) continue
+      const hit = matchQuestionsForChapter(q, questionRows)
+      map.set(ch.index, hit[0]?.title ?? q)
+    }
+    return map
+  }, [project, questionRows])
 
   const deliverLookup = useMemo(() => ({
     blockExists: fileLookup.blockExists,
@@ -1525,31 +1625,60 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                     </button>
                   </div>
                 )}
-                {project.chapters.map((ch, idx) => (
+                {project.chapters.map((ch, idx) => {
+                  const sib = chapterSiblings(idx)
+                  const gap = chapterRefGaps.get(idx)
+                  const qMark = chapterQuestionMarks.get(idx)
+                  const dropPos = dragOver?.idx === idx ? dragOver.pos : undefined
+                  const subEnd = chapterSubtreeEnd(idx)
+                  const height = Math.max(0, ...project.chapters.slice(idx, subEnd).map((c) => c.depth)) - ch.depth
+                  const canDowngrade = ch.depth < 2 && sib.prev !== null && ch.depth + 1 + height <= 2
+                  const openHistoryFor = (): void => {
+                    const path = ch.filePath || ''
+                    if (ch.fileExists && path && writingHistory && historyAvailable) {
+                      writingHistory.openHistoryModal(path)
+                    } else {
+                      setError('这一章还没有正文文件，或版本历史后端尚未就绪')
+                    }
+                  }
+                  return (
                   <div
                     key={`${ch.linkRaw}-${idx}`}
                     className="wb-wd-lf-chapter"
                     data-active={idx === selectedIndex}
+                    data-depth={ch.depth}
                     data-dragging={draggingIdx === idx}
+                    data-drop={dropPos}
                     draggable={ch.valid}
                     role="button"
                     tabIndex={0}
-                    onClick={() => selectChapter(idx)}
+                    onClick={() => { setChapterMenuIndex(null); selectChapter(idx) }}
                     onDoubleClick={() => openChapterFile(ch)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectChapter(idx) } }}
                     onDragStart={(e) => {
                       dragIndexRef.current = idx
                       setDraggingIdx(idx)
+                      setChapterMenuIndex(null)
                       try { e.dataTransfer.setData('text/plain', String(idx)); e.dataTransfer.effectAllowed = 'move' } catch { /* 忽略 */ }
                     }}
-                    onDragEnd={() => { dragIndexRef.current = null; setDraggingIdx(null) }}
-                    onDragOver={(e) => { e.preventDefault() }}
+                    onDragEnd={() => { dragIndexRef.current = null; setDraggingIdx(null); setDragOver(null) }}
+                    onDragOver={(e) => {
+                      if (dragIndexRef.current === null) return
+                      e.preventDefault()
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      const y = e.clientY - rect.top
+                      const pos: 'before' | 'after' | 'child' = y < rect.height * 0.28 ? 'before' : y > rect.height * 0.72 ? 'after' : 'child'
+                      if (dragOver?.idx !== idx || dragOver?.pos !== pos) setDragOver({ idx, pos })
+                    }}
+                    onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver((prev) => (prev?.idx === idx ? null : prev)) }}
                     onDrop={(e) => {
                       e.preventDefault()
                       const from = dragIndexRef.current ?? Number(e.dataTransfer.getData('text/plain'))
+                      const pos: 'before' | 'after' | 'child' = dragOver?.idx === idx ? dragOver.pos : 'after'
                       dragIndexRef.current = null
                       setDraggingIdx(null)
-                      if (Number.isInteger(from) && from !== idx) void moveChapter(from, idx)
+                      setDragOver(null)
+                      if (Number.isInteger(from) && from !== idx) handleChapterDrop(from, idx, pos)
                     }}
                   >
                     <div className="wb-wd-lf-chapter-head">
@@ -1563,6 +1692,16 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                           {ch.targetWords ? <span className="wb-wd-lf-meta-sep"> / {fmtWordCount(ch.targetWords)}</span> : null}
                         </>
                       )}
+                      {gap ? (
+                        <span className="wb-wd-lf-chapter-gap" title={`计划 ${gap.planned} 条引用，其中 ${gap.unlanded} 条还没落进正文`}>
+                          计划 {gap.planned} · 待落 {gap.unlanded}
+                        </span>
+                      ) : null}
+                      {qMark ? (
+                        <span className="wb-wd-lf-chapter-q" title={`本章问题：${qMark}`} aria-label={`本章问题：${qMark}`}>
+                          <UiIcon name="help-circle" size={12} />
+                        </span>
+                      ) : null}
                     </div>
                     {ch.purpose && purposeOpen[idx] && <div className="wb-wd-lf-chapter-purpose">{ch.purpose}</div>}
                     <div className="wb-wd-lf-chapter-actions">
@@ -1579,19 +1718,84 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                           <UiIcon name="eye" size={14} />
                         </button>
                       )}
-                      <button type="button" className="wb-wd-btn wb-wd-btn--icon" title="上移" aria-label="上移章节" disabled={idx === 0} onClick={(e) => { e.stopPropagation(); void moveChapter(idx, idx - 1) }}>
-                        <UiIcon name="chevron-up" size={14} />
-                      </button>
-                      <button type="button" className="wb-wd-btn wb-wd-btn--icon" title="下移" aria-label="下移章节" disabled={idx === project.chapters.length - 1} onClick={(e) => { e.stopPropagation(); void moveChapter(idx, idx + 1) }}>
-                        <UiIcon name="chevron-down" size={14} />
+                      <button
+                        type="button"
+                        className="wb-wd-btn wb-wd-btn--icon"
+                        title="更多操作：上移 / 下移 / 升级 / 降级 / 看历史 / 另写一版"
+                        aria-label="章节更多操作"
+                        aria-haspopup="menu"
+                        aria-expanded={chapterMenuIndex === idx}
+                        onClick={(e) => { e.stopPropagation(); setChapterMenuIndex((cur) => (cur === idx ? null : idx)) }}
+                      >
+                        <UiIcon name="more-horizontal" size={14} />
                       </button>
                       <button type="button" className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-chapter-open" onClick={(e) => { e.stopPropagation(); openChapterFile(ch) }} disabled={!ch.fileExists}>
                         <UiIcon name="arrow-up-right" size={14} />
                         <span>正文</span>
                       </button>
                     </div>
+                    {chapterMenuIndex === idx && (
+                      <>
+                        <div className="wb-wd-lf-menu-mask" onClick={(e) => { e.stopPropagation(); setChapterMenuIndex(null) }} />
+                        <div className="wb-wd-lf-chapter-menu" role="menu" aria-label="章节移动与版本" onClick={(e) => e.stopPropagation()}>
+                          <button type="button" role="menuitem" className="wb-wd-lf-menuitem" disabled={sib.prev === null || busy} onClick={() => { setChapterMenuIndex(null); if (sib.prev !== null) void moveChapter(idx, sib.prev, ch.depth, '已上移') }}>
+                            <UiIcon name="chevron-up" size={13} /><span>上移</span>
+                          </button>
+                          <button type="button" role="menuitem" className="wb-wd-lf-menuitem" disabled={sib.next === null || busy} onClick={() => {
+                            setChapterMenuIndex(null)
+                            if (sib.next === null) return
+                            const sourceSize = chapterSubtreeEnd(idx) - idx
+                            const insert = chapterSubtreeEnd(sib.next) - sourceSize
+                            void moveChapter(idx, insert, ch.depth, '已下移')
+                          }}>
+                            <UiIcon name="chevron-down" size={13} /><span>下移</span>
+                          </button>
+                          <div className="wb-wd-lf-menusep" />
+                          <button type="button" role="menuitem" className="wb-wd-lf-menuitem" disabled={ch.depth === 0 || busy} onClick={() => { setChapterMenuIndex(null); void changeChapterDepth(idx, ch.depth - 1) }}>
+                            <UiIcon name="arrow-up" size={13} /><span>升级</span>
+                          </button>
+                          <button type="button" role="menuitem" className="wb-wd-lf-menuitem" disabled={!canDowngrade || busy} onClick={() => { setChapterMenuIndex(null); void changeChapterDepth(idx, ch.depth + 1) }}>
+                            <UiIcon name="arrow-down" size={13} /><span>降级为子章</span>
+                          </button>
+                          <div className="wb-wd-lf-menusep" />
+                          <button type="button" role="menuitem" className="wb-wd-lf-menuitem" onClick={() => { setChapterMenuIndex(null); openHistoryFor() }}>
+                            <UiIcon name="history" size={13} /><span>看历史</span>
+                          </button>
+                          <button type="button" role="menuitem" className="wb-wd-lf-menuitem" disabled={!ch.valid} onClick={() => { setChapterMenuIndex(null); selectChapter(idx); setBranchPanelOpen(true) }}>
+                            <UiIcon name="file-pen" size={13} /><span>另写一版</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
-                ))}
+                  )
+                })}
+                {project.chapters.length > 0 && (
+                  <div
+                    className="wb-wd-lf-chapters-end"
+                    data-active={dragOver?.idx === -1}
+                    onDragOver={(e) => {
+                      if (dragIndexRef.current === null) return
+                      e.preventDefault()
+                      if (dragOver?.idx !== -1) setDragOver({ idx: -1, pos: 'after' })
+                    }}
+                    onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver((prev) => (prev?.idx === -1 ? null : prev)) }}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      const from = dragIndexRef.current ?? Number(e.dataTransfer.getData('text/plain'))
+                      dragIndexRef.current = null
+                      setDraggingIdx(null)
+                      setDragOver(null)
+                      if (!Number.isInteger(from)) return
+                      const arr = project.chapters
+                      const srcEnd = chapterSubtreeEnd(from)
+                      const rest = arr.length - (srcEnd - from)
+                      void moveChapter(from, rest, 0, '已移到顶层末尾')
+                    }}
+                  >
+                    {draggingIdx !== null ? '拖到这里：移到顶层末尾' : ''}
+                  </div>
+                )}
               </div>
             </aside>
 
