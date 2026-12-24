@@ -127,6 +127,9 @@ const NEW_WRITTEN = new Set([
   // 2026-12-24 豆包工作 · 大纲属性 P0：统一不相关/评分模型与写回器（手写件）
   "03/outline-attr-model.ts",
   "03/outline-attr-writer.ts",
+  // 2026-12-24 豆包工作 · 大纲属性 P1：sidecar 类型/主题/状态属性（手写件）
+  "03/outline-attrs.ts",
+  "03/outline-attrs-store.ts",
   // 2026-12-24 豆包工作 · 复盘模态（手写件：纯逻辑 + Modal，不新增视图）
   "01/core/retro-model.ts",
   "01/ui/retro-modal.ts",
