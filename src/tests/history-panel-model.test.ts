@@ -12,6 +12,8 @@ import {
 	totalsFromHunks,
 	exceedsDiffGuard,
 	splitBlocks,
+	normalizeRecoverySnapshots,
+	mergeTimelineVersions,
 	diffBlocks,
 	computeVisibleBlocks,
 	stepDelayMs,
@@ -158,4 +160,56 @@ test("回放：节奏 15–30 秒自适应与倍速", () => {
 	assert.equal(stepDelayMs(30, 3), 200);
 	assert.equal(stepDelayMs(30, 5), 120);
 	assert.ok(estimateReplayDuration(30, 1) === 18000);
+});
+
+test("P2：File Recovery 快照规范化（字段别名 / 秒级时间戳 / 路径过滤 / 去重 / 倒序）", () => {
+	const ts = new Date(2026, 11, 24, 9, 0).toISOString();
+	const list = [
+		{ id: "a", timestamp: ts, content: "甲" },
+		{ id: "b", ts: Math.floor(new Date(2026, 11, 24, 10, 0).getTime() / 1000), data: "乙" },
+		{ id: "c", time: "2026-12-24T11:00:00+08:00", text: "丙", path: "笔记/甲.md" },
+		{ id: "d", time: "2026-12-24T12:00:00+08:00", text: "别的文件", path: "笔记/乙.md" },
+		{ id: "dup", timestamp: ts, content: "甲" },
+		{ id: "bad", timestamp: "not-a-date", content: "忽略" },
+		{ id: "empty", timestamp: ts, content: "" },
+	];
+	const out = normalizeRecoverySnapshots(list, "笔记/甲.md");
+	assert.equal(out.length, 3);
+	// 倒序：11:00 → 10:00 → 09:00
+	assert.equal(out[0].content, "丙");
+	assert.equal(out[1].content, "乙");
+	assert.equal(out[2].content, "甲");
+	// 支持 { snapshots: [...] } 包装
+	assert.equal(normalizeRecoverySnapshots({ snapshots: [{ ts: Date.now(), content: "包" }] }).length, 1);
+	assert.deepEqual(normalizeRecoverySnapshots(null), []);
+});
+
+test("P2：时间轴合并（来源标记 / 同刻去重 / 倒序 / 补充源不出现在最新版槽位）", () => {
+	const base = [
+		{ ref: "r3", timestamp: new Date(2026, 11, 24, 18, 0).toISOString(), addedLines: 1, removedLines: 0, words: 1200, versionNo: 3 },
+		{ ref: "r1", timestamp: new Date(2026, 11, 24, 8, 0).toISOString(), addedLines: 1, removedLines: 0, words: 600, versionNo: 1 },
+	];
+	const extras = [
+		{ id: "same", timestamp: new Date(2026, 11, 24, 18, 0, 0, 500).toISOString(), content: "同刻" },
+		{ id: "x1", timestamp: new Date(2026, 11, 24, 12, 0).toISOString(), content: "午间 快照" },
+		{ id: "x2", timestamp: new Date(2026, 11, 24, 19, 0).toISOString(), content: "晚间 补充" },
+	];
+	const { timeline, contents } = mergeTimelineVersions(base as any, extras);
+	assert.equal(timeline.length, 4);
+	assert.equal(timeline[0].ref, "fr:x2");
+	assert.equal(timeline[0].source, "file-recovery");
+	assert.equal(timeline[1].ref, "r3");
+	assert.equal(timeline[1].source, "snapshot");
+	assert.equal(timeline[2].ref, "fr:x1");
+	assert.equal(timeline[3].ref, "r1");
+	assert.equal(contents["fr:x1"], "午间 快照");
+	assert.equal(contents["fr:x2"]?.replace(/\s+/g, "").length, 4);
+
+	const rows = buildTimelineRows(timeline, new Date(2026, 11, 24, 20, 0));
+	// 最新版槽位只属于本插件最新快照
+	assert.equal(rows[0].isLatest, false);
+	assert.match(rows[0].title, /文件恢复快照/);
+	assert.equal(rows[1].isLatest, true);
+	assert.match(rows[1].title, /^最新版本 · 第 3 版/);
+	assert.equal(rows[1].source, "snapshot");
 });

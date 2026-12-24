@@ -25,14 +25,19 @@ import {
 	exceedsDiffGuard,
 	formatAbsTime,
 	indexOfRef,
+	mergeTimelineVersions,
 	pickSelectedRef,
 	spanLabel,
 	totalsFromHunks,
 	versionNoOf,
+	type HistoryVersion,
 } from "./history-panel-model";
+import { probeFileRecovery } from "./file-recovery-source";
+import { HistoryVaultTab } from "./history-vault-tab";
 import { HistoryReplay, type ReplaySource } from "./history-replay";
 
 const PIN_KEY = "wb:ui:historyPanelPinned";
+const TAB_KEY = "wb:ui:historyPanelTab";
 const EXPORT_DIR = "_历史导出";
 const BACKUP_DIR = "_恢复备份";
 
@@ -67,6 +72,25 @@ function writePinned(on: boolean): void {
 	}
 }
 
+type PanelTab = "doc" | "vault";
+
+function readTab(): PanelTab {
+	try {
+		return localStorage.getItem(TAB_KEY) === "vault" ? "vault" : "doc";
+	} catch {
+		return "doc";
+	}
+}
+
+function writeTab(tab: PanelTab): void {
+	try {
+		if (tab === "vault") localStorage.setItem(TAB_KEY, "vault");
+		else localStorage.removeItem(TAB_KEY);
+	} catch {
+		/* 忽略 */
+	}
+}
+
 function baseNameOf(path: string): string {
 	return (path.split("/").pop() ?? path).replace(/\.md$/i, "");
 }
@@ -89,8 +113,13 @@ export class HistoryPanelManager {
 	private pinned = false;
 	private loading = false;
 	private error = "";
-	private versions: FileVersion[] = [];
+	private versions: HistoryVersion[] = [];
 	private selectedRef: string | null = null;
+	private frContents: Record<string, string> = {};
+	private frNote = "";
+	private tab: PanelTab = readTab();
+	private vaultHostEl: HTMLElement | null = null;
+	private vaultTab: HistoryVaultTab | null = null;
 
 	private showDiff = false;
 	private diffMode: DiffMode = "onlydiff";
@@ -205,11 +234,13 @@ export class HistoryPanelManager {
 			if (nextPath !== this.filePath) {
 				this.filePath = nextPath;
 				this.versions = [];
+				this.frContents = {};
+				this.frNote = "";
 				this.selectedRef = null;
 				this.showDiff = false;
 				this.error = "";
 				this.updateCount();
-				if (this.open) void this.loadVersions(false);
+				if (this.open && this.tab === "doc") void this.loadVersions(false);
 				else this.renderBody();
 			}
 			return;
@@ -224,6 +255,7 @@ export class HistoryPanelManager {
 
 	private detach(): void {
 		this.exitReplay();
+		this.disposeVaultTab();
 		this.restoreToc();
 		if (this.rootEl) {
 			try {
@@ -242,6 +274,8 @@ export class HistoryPanelManager {
 		this.open = false;
 		this.versions = [];
 		this.selectedRef = null;
+		this.frContents = {};
+		this.frNote = "";
 		this.filePath = "";
 		this.showDiff = false;
 		this.loading = false;
@@ -301,7 +335,8 @@ export class HistoryPanelManager {
 		this.rootEl.dataset.open = "true";
 		this.panelEl.hidden = false;
 		this.suppressTocIfLeft();
-		void this.loadVersions(true);
+		if (this.tab === "vault") this.renderBody();
+		else void this.loadVersions(true);
 	}
 
 	private closePanel(): void {
@@ -354,12 +389,16 @@ export class HistoryPanelManager {
 		const src = this.source();
 		if (!path) {
 			this.versions = [];
+			this.frContents = {};
+			this.frNote = "";
 			this.error = "";
 			this.renderBody();
 			return;
 		}
 		if (!src) {
 			this.versions = [];
+			this.frContents = {};
+			this.frNote = "";
 			this.error = "历史服务还没就绪（快照后端正在初始化），稍后再试。";
 			this.renderBody();
 			return;
@@ -372,7 +411,19 @@ export class HistoryPanelManager {
 		try {
 			const history = await src.getFileHistory(path);
 			if (this.filePath !== path || this.destroyed) return;
-			this.versions = Array.isArray(history?.versions) ? history.versions : [];
+			const raw: FileVersion[] = Array.isArray(history?.versions) ? history.versions : [];
+			// P2：File Recovery 可选补充源（探测失败 / 未启用 / 无接口时静默降级，只影响时间轴合并与脚注说明）
+			const probe = await probeFileRecovery(this.app, path);
+			if (this.filePath !== path || this.destroyed) return;
+			const merged = mergeTimelineVersions(raw, probe.status === "available" ? probe.snapshots : []);
+			this.versions = merged.timeline;
+			this.frContents = merged.contents;
+			this.frNote =
+				probe.status === "available"
+					? `已合并 File Recovery 本机快照 ${probe.snapshots.length} 条（仅本机保留，默认约 7 天，以 Obsidian 设置为准）`
+					: probe.status === "empty"
+						? "File Recovery 补充源可用：本篇暂无本机快照"
+						: `File Recovery 补充源未接入：${probe.reason}`;
 			this.selectedRef = pickSelectedRef(this.versions, prevRef, sameFile);
 			if (resetSelection) {
 				this.showDiff = false;
@@ -387,6 +438,8 @@ export class HistoryPanelManager {
 			if (this.filePath !== path || this.destroyed) return;
 			this.loading = false;
 			this.versions = [];
+			this.frContents = {};
+			this.frNote = "";
 			this.error = "读取版本链失败：" + (e instanceof Error ? e.message : String(e));
 			this.renderBody();
 		}
@@ -399,7 +452,7 @@ export class HistoryPanelManager {
 		this.countEl.textContent = n > 0 ? String(n) : "";
 	}
 
-	private selectedVersion(): FileVersion | null {
+	private selectedVersion(): HistoryVersion | null {
 		if (this.versions.length === 0) return null;
 		const idx = indexOfRef(this.versions, this.selectedRef);
 		return this.versions[idx] ?? null;
@@ -408,7 +461,21 @@ export class HistoryPanelManager {
 	private selectedVersionNo(): number {
 		const idx = indexOfRef(this.versions, this.selectedRef);
 		const v = this.versions[idx];
-		return v ? versionNoOf(v, idx, this.versions.length) : 0;
+		if (!v) return 0;
+		if (v.source === "file-recovery") return 0;
+		return versionNoOf(v, idx, this.versions.length);
+	}
+
+	/** 取某版本正文：File Recovery 补充快照读内存映射，本插件快照走后端 */
+	private async contentOf(v: HistoryVersion, path: string): Promise<string | null> {
+		if (v.source === "file-recovery") return this.frContents[v.ref] ?? null;
+		const src = this.source();
+		if (!src) return null;
+		try {
+			return (await src.getFileContent(v.ref, path)) ?? null;
+		} catch {
+			return null;
+		}
 	}
 
 	private async loadCurrentText(path: string): Promise<string> {
@@ -442,7 +509,7 @@ export class HistoryPanelManager {
 				this.diffOld = "";
 				this.diffNew = "";
 			} else {
-				const [cur, old] = await Promise.all([this.loadCurrentText(path), src.getFileContent(v.ref, path)]);
+				const [cur, old] = await Promise.all([this.loadCurrentText(path), this.contentOf(v, path)]);
 				if (this.filePath !== path || this.destroyed) return;
 				this.diffOld = cur ?? "";
 				this.diffNew = old ?? "";
@@ -463,16 +530,15 @@ export class HistoryPanelManager {
 		await this.exportVersionBy(v, this.selectedVersionNo());
 	}
 
-	private async exportVersionBy(v: FileVersion, no: number): Promise<void> {
-		const src = this.source();
+	private async exportVersionBy(v: HistoryVersion, no: number): Promise<void> {
 		const path = this.filePath;
-		if (!src || !path) return;
+		if (!path) return;
 		try {
 			if (v.hasContent === false) {
 				new Notice("该版本正文已被快照清理，无法导出。");
 				return;
 			}
-			const content = await src.getFileContent(v.ref, path);
+			const content = await this.contentOf(v, path);
 			if (content == null) {
 				new Notice("读取该版本内容失败，未导出。");
 				return;
@@ -486,7 +552,8 @@ export class HistoryPanelManager {
 				}
 			}
 			const stamp = formatAbsTime(v.timestamp).replace(/[: ]/g, "-");
-			const fileName = `${baseNameOf(path)}-第${no}版-${stamp || "版本"}.md`;
+			const label = v.source === "file-recovery" ? "文件恢复" : `第${no}版`;
+			const fileName = `${baseNameOf(path)}-${label}-${stamp || "版本"}.md`;
 			const outPath = normalizePath(`${EXPORT_DIR}/${fileName}`);
 			await adapter.write(outPath, content);
 			new Notice(`已导出到 ${outPath}（只读导出，不改当前稿）`);
@@ -502,7 +569,7 @@ export class HistoryPanelManager {
 		if (ok) void this.loadVersions(false);
 	}
 
-	private async restoreBy(v: FileVersion, no: number): Promise<boolean> {
+	private async restoreBy(v: HistoryVersion, no: number): Promise<boolean> {
 		const src = this.source();
 		const path = this.filePath;
 		if (!src || !path) return false;
@@ -510,17 +577,27 @@ export class HistoryPanelManager {
 			new Notice("该版本正文已被快照清理，无法恢复。");
 			return false;
 		}
+		const isFR = v.source === "file-recovery";
 		const name = path.split("/").pop() ?? path;
+		const targetLabel = isFR ? `文件恢复快照（${formatAbsTime(v.timestamp)}）` : `第 ${no} 版（${formatAbsTime(v.timestamp)}）`;
 		const ok = await confirmAction(
 			this.app,
-			`确定把《${name}》恢复到第 ${no} 版（${formatAbsTime(v.timestamp)}）吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。`,
+			`确定把《${name}》恢复到${targetLabel}吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。`,
 			{ title: "恢复历史版本", confirmText: "恢复此版本", cancelText: "取消" },
 		);
 		if (!ok) return false;
 		try {
 			const backed = await this.backupBeforeRestore(path);
 			await src.snapshotCurrent?.(path);
-			await src.restoreVersion(v.ref, path);
+			if (isFR) {
+				const content = this.frContents[v.ref] ?? "";
+				const abs = normalizePath(path);
+				const f = this.app.vault.getAbstractFileByPath(abs);
+				if (f instanceof TFile) await this.app.vault.modify(f, content);
+				else await this.app.vault.adapter.write(abs, content);
+			} else {
+				await src.restoreVersion(v.ref, path);
+			}
 			this.plugin.store?.refresh?.();
 			new Notice(backed ? "已恢复；恢复前内容已备份到 _恢复备份/ 且记入版本链" : "已恢复（未找到可备份的当前内容）");
 			auditLog.record({
@@ -557,11 +634,12 @@ export class HistoryPanelManager {
 			return;
 		}
 		try {
-			const texts = await Promise.all(ordered.map((v) => src.getFileContent(v.ref, path)));
+			const texts = await Promise.all(ordered.map((v) => this.contentOf(v, path)));
 			if (this.filePath !== path || this.destroyed) return;
 			const items: ReplaySource[] = ordered.map((v, i) => ({
 				version: v,
-				versionNo: versionNoOf(v, this.versions.indexOf(v), this.versions.length),
+				versionNo: v.source === "file-recovery" ? 0 : versionNoOf(v, this.versions.indexOf(v), this.versions.length),
+				source: v.source,
 				text: texts[i] ?? "",
 			}));
 			this.pauseReplayIfAny();
@@ -637,6 +715,11 @@ export class HistoryPanelManager {
 		if (!body) return;
 		body.empty();
 		this.renderHeader(body);
+		if (this.tab === "vault") {
+			this.renderVaultTab(body);
+			return;
+		}
+		this.disposeVaultTab();
 
 		if (this.loading) {
 			body.createDiv({ cls: "vc-hp-state", text: "正在读取版本…" });
@@ -664,10 +747,16 @@ export class HistoryPanelManager {
 		const list = body.createDiv({ cls: "vc-hp-list" });
 		for (const row of rows) {
 			const item = list.createEl("button", {
-				cls: "vc-hp-item" + (row.ref === this.selectedRef ? " is-selected" : "") + (row.isLatest ? " is-latest" : ""),
+				cls: "vc-hp-item" + (row.ref === this.selectedRef ? " is-selected" : "") + (row.isLatest ? " is-latest" : "") + (row.source === "file-recovery" ? " is-fr" : ""),
 				attr: { type: "button", "aria-pressed": String(row.ref === this.selectedRef) },
 			});
-			item.createDiv({ cls: "vc-hp-item-title", text: row.title });
+			const titleRow = item.createDiv({ cls: "vc-hp-item-title" });
+			titleRow.createSpan({ text: row.title });
+			titleRow.createSpan({
+				cls: "vc-hp-src",
+				attr: { "data-source": row.source, title: row.source === "file-recovery" ? "来源：Obsidian 文件恢复本机快照（可选补充源）" : "来源：本插件变动追踪快照" },
+				text: row.source === "file-recovery" ? "文件恢复" : "本插件",
+			});
 			const sub = item.createDiv({ cls: "vc-hp-item-sub" });
 			sub.createSpan({ text: row.subtitle });
 			if (!row.hasContent) sub.createSpan({ cls: "vc-hp-item-warn", text: "正文已清理" });
@@ -683,9 +772,12 @@ export class HistoryPanelManager {
 		const v = this.selectedVersion();
 		if (!v) return;
 		const detail = body.createDiv({ cls: "vc-hp-detail" });
+		const isFR = v.source === "file-recovery";
 		detail.createDiv({
 			cls: "vc-hp-detail-title",
-			text: `已选：第 ${this.selectedVersionNo()} 版 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`,
+			text: isFR
+				? `已选：文件恢复快照 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`
+				: `已选：第 ${this.selectedVersionNo()} 版 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`,
 		});
 		const actions = detail.createDiv({ cls: "vc-hp-actions" });
 		const cmpBtn = actions.createEl("button", {
@@ -717,6 +809,9 @@ export class HistoryPanelManager {
 			cls: "vc-hp-foot",
 			text: "版本来自本插件变动追踪快照；恢复前自动备份到 _恢复备份/。",
 		});
+		if (this.frNote) {
+			detail.createDiv({ cls: "vc-hp-foot vc-hp-src-note", text: this.frNote });
+		}
 	}
 
 	private renderHeader(body: HTMLElement): void {
@@ -738,6 +833,74 @@ export class HistoryPanelManager {
 		});
 		setIcon(close, "x");
 		close.addEventListener("click", () => this.closePanel());
+
+		const tabs = body.createDiv({ cls: "vc-hp-tabs", attr: { role: "tablist", "aria-label": "历史范围" } });
+		const tabDefs: Array<{ id: PanelTab; label: string; icon: string }> = [
+			{ id: "doc", label: "本文档", icon: "file-clock" },
+			{ id: "vault", label: "整库", icon: "archive" },
+		];
+		for (const t of tabDefs) {
+			const on = this.tab === t.id;
+			const b = tabs.createEl("button", {
+				cls: "vc-hp-tab" + (on ? " is-on" : ""),
+				text: t.label,
+				attr: { type: "button", role: "tab", "aria-selected": String(on) },
+			});
+			setIcon(b.createSpan({ cls: "vc-hp-tab-ic" }), t.icon);
+			b.addEventListener("click", () => this.switchTab(t.id));
+		}
+	}
+
+	private switchTab(tab: PanelTab): void {
+		if (this.tab === tab) return;
+		this.tab = tab;
+		writeTab(tab);
+		if (tab === "doc") {
+			this.disposeVaultTab();
+			if (this.open) void this.loadVersions(false);
+			else this.renderBody();
+		} else {
+			this.renderBody();
+		}
+	}
+
+	private disposeVaultTab(): void {
+		if (this.vaultTab) {
+			try {
+				this.vaultTab.destroy();
+			} catch {
+				/* ignore */
+			}
+			this.vaultTab = null;
+		}
+		this.vaultHostEl = null;
+	}
+
+	/** 整库页签：复用既有整库时间旅行能力（日期 + 文件树 + 只读预览 + 导出 / 还原入口） */
+	private renderVaultTab(body: HTMLElement): void {
+		if (this.vaultHostEl && this.vaultHostEl.isConnected && this.vaultTab) return;
+		this.disposeVaultTab();
+		const src = this.source();
+		if (!src) {
+			const box = body.createDiv({ cls: "vc-hp-state vc-hp-error" });
+			box.createDiv({ text: "历史服务还没就绪（快照后端正在初始化），稍后再试。" });
+			const retry = box.createEl("button", { cls: "vc-hp-btn", text: "重试" });
+			retry.addEventListener("click", () => this.renderBody());
+			return;
+		}
+		const host = body.createDiv({ cls: "vc-hp-vault-wrap" });
+		this.vaultHostEl = host;
+		const settings = this.plugin.settings as { storageDir?: string } | undefined;
+		const storageDir = typeof settings?.storageDir === "string" ? settings.storageDir : "";
+		const snapshot = (this.plugin as { snapshot?: unknown }).snapshot;
+		this.vaultTab = new HistoryVaultTab({
+			app: this.app,
+			src,
+			storageDir,
+			snapshot,
+			host,
+		});
+		this.vaultTab.mount();
 	}
 
 	private renderDiff(detail: HTMLElement): void {

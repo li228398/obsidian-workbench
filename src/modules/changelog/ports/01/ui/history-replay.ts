@@ -23,6 +23,8 @@ import {
 export interface ReplaySource {
 	version: FileVersion;
 	versionNo: number;
+	/** 来源：本插件快照 / File Recovery 补充快照（P2） */
+	source?: "snapshot" | "file-recovery";
 	text: string;
 }
 
@@ -311,7 +313,7 @@ export class HistoryReplay {
 				: this.stepIndex >= this.steps.length - 1
 					? " · 回放结束"
 					: " · 已暂停";
-		this.infoEl.textContent = `${this.deps.path.split("/").pop()?.replace(/\.md$/i, "") ?? ""} · 第 ${item.versionNo} 版 · ${time} · ${v.words} 字${growthNote}`;
+		this.infoEl.textContent = `${this.deps.path.split("/").pop()?.replace(/\.md$/i, "") ?? ""} · ${item.source === "file-recovery" ? "文件恢复快照" : `第 ${item.versionNo} 版`} · ${time} · ${v.words} 字${growthNote}`;
 		try {
 			this.playBtn.empty();
 			setIcon(this.playBtn, this.playing ? "pause" : "play");

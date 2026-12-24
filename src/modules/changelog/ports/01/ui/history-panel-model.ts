@@ -45,25 +45,44 @@ export interface TimelineRow {
 	subtitle: string;
 	words: number;
 	hasContent: boolean;
+	/** 来源徽标：本插件快照 / File Recovery 补充源（P2） */
+	source: "snapshot" | "file-recovery";
+}
+
+export type VersionSource = "snapshot" | "file-recovery";
+
+/** 时间轴版本条目：在 FileVersion 上补来源标记（不动后端模型） */
+export interface HistoryVersion extends FileVersion {
+	source?: VersionSource;
 }
 
 /** 从版本链（按时间倒序，与 src.getFileHistory 返回一致）生成时间轴行 */
-export function buildTimelineRows(versions: FileVersion[], now: Date = new Date()): TimelineRow[] {
+export function buildTimelineRows(versions: HistoryVersion[], now: Date = new Date()): TimelineRow[] {
 	const total = versions.length;
 	const nowMs = now.getTime();
+	const snapshotLatestIdx = versions.findIndex((v) => (v.source ?? "snapshot") !== "file-recovery");
 	return versions.map((v, idx) => {
-		const no = versionNoOf(v, idx, total);
-		const isLatest = idx === 0;
+		const source: VersionSource = v.source ?? "snapshot";
+		const isFR = source === "file-recovery";
+		const no = isFR ? 0 : versionNoOf(v, idx, total);
+		const isLatest = idx === snapshotLatestIdx;
 		const time = formatAbsTime(v.timestamp, now);
 		const rel = relTime(v.timestamp, nowMs);
+		const title = isFR
+			? `${time} · 文件恢复快照 · ${v.words} 字`
+			: isLatest
+				? `最新版本 · 第 ${no} 版 · ${v.words} 字`
+				: `${time} · 第 ${no} 版 · ${v.words} 字`;
+		const subtitle = isFR ? rel : isLatest ? `${time} · ${rel}` : rel;
 		return {
 			ref: v.ref,
 			versionNo: no,
 			isLatest,
-			title: isLatest ? `最新版本 · 第 ${no} 版 · ${v.words} 字` : `${time} · 第 ${no} 版 · ${v.words} 字`,
-			subtitle: isLatest ? `${time} · ${rel}` : rel,
+			title,
+			subtitle,
 			words: v.words,
 			hasContent: v.hasContent !== false,
+			source,
 		};
 	});
 }
@@ -277,4 +296,101 @@ export function stepDelayMs(totalSteps: number, speed: number): number {
 /** 回放总时长估算（毫秒），用于「约 N 秒」提示 */
 export function estimateReplayDuration(totalSteps: number, speed: number): number {
 	return Math.max(0, totalSteps) * stepDelayMs(totalSteps, speed);
+}
+
+// ── File Recovery 可选来源（历史方案 v3 · P2）纯逻辑 ───────────────
+
+export interface RecoverySnapshot {
+	id: string;
+	/** ISO 字符串 */
+	timestamp: string;
+	content: string;
+}
+
+function recOf(e: unknown): Record<string, unknown> | null {
+	return e && typeof e === "object" ? (e as Record<string, unknown>) : null;
+}
+
+/**
+ * 把 File Recovery 探测到的原始条目规范化为 {id, timestamp, content}：
+ *  - 兼容常见字段名（timestamp / ts / time / mtime / createdAt；content / data / text）；
+ *  - 时间戳支持毫秒数 / 秒数 / 可解析日期字符串；
+ *  - 同一时间 + 内容指纹去重；按时间倒序返回。
+ * 私有存储格式不在这里硬解析（拿不到可直接归一化的数组就返回空）。
+ */
+export function normalizeRecoverySnapshots(raw: unknown, path?: string): RecoverySnapshot[] {
+	let list: unknown[] = [];
+	if (Array.isArray(raw)) list = raw;
+	else {
+		const rec = recOf(raw);
+		if (rec && Array.isArray(rec.snapshots)) list = rec.snapshots;
+		else if (rec && Array.isArray(rec.items)) list = rec.items;
+	}
+	const out: RecoverySnapshot[] = [];
+	const seen = new Set<string>();
+	for (let i = 0; i < list.length; i++) {
+		const rec = recOf(list[i]);
+		if (!rec) continue;
+		if (path && typeof rec.path === "string" && rec.path !== path) continue;
+		const rawTs = rec.timestamp ?? rec.ts ?? rec.time ?? rec.mtime ?? rec.createdAt ?? rec.date;
+		let ms = NaN;
+		if (typeof rawTs === "number" && Number.isFinite(rawTs)) ms = rawTs < 1e12 ? rawTs * 1000 : rawTs;
+		else if (typeof rawTs === "string") ms = new Date(rawTs).getTime();
+		else if (rawTs instanceof Date) ms = rawTs.getTime();
+		if (!Number.isFinite(ms)) continue;
+		const content = rec.content ?? rec.data ?? rec.text;
+		if (typeof content !== "string" || content.length === 0) continue;
+		const fp = `${ms}|${content.length}|${content.slice(0, 48)}`;
+		if (seen.has(fp)) continue;
+		seen.add(fp);
+		const id = typeof rec.id === "string" || typeof rec.id === "number" ? String(rec.id) : `fr-${ms}-${i}`;
+		out.push({ id, timestamp: new Date(ms).toISOString(), content });
+	}
+	return out.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+}
+
+/**
+ * 合并主时间轴（本插件快照，按时间倒序）与 File Recovery 补充快照：
+ *  - 插件快照统一补 source='snapshot' 与稳定 versionNo（按原始顺序倒推）；
+ *  - 补充快照与某条插件快照时间相差 < 1 秒视为同一版本，跳过避免重复；
+ *  - 补充快照之间同时间/同内容去重；ref 形如 `fr:<id>`，正文保存在 contents 映射中；
+ *  - 合并后整体按时间倒序（同一时刻插件快照在前）。
+ */
+export function mergeTimelineVersions(
+	snapshots: FileVersion[],
+	extras: RecoverySnapshot[],
+): { timeline: HistoryVersion[]; contents: Record<string, string> } {
+	const snap: HistoryVersion[] = snapshots.map((v, idx) => ({
+		...v,
+		source: "snapshot" as const,
+		versionNo: versionNoOf(v, idx, snapshots.length),
+	}));
+	const snapTimes = snap.map((v) => new Date(v.timestamp).getTime()).filter((t) => Number.isFinite(t));
+	const contents: Record<string, string> = {};
+	const fr: HistoryVersion[] = [];
+	for (const s of extras) {
+		const ms = new Date(s.timestamp).getTime();
+		if (!Number.isFinite(ms)) continue;
+		if (snapTimes.some((t) => Math.abs(t - ms) < 1000)) continue;
+		if (fr.some((f) => f.timestamp === s.timestamp)) continue;
+		const ref = `fr:${s.id}`;
+		contents[ref] = s.content;
+		fr.push({
+			ref,
+			timestamp: new Date(ms).toISOString(),
+			addedLines: 0,
+			removedLines: 0,
+			words: s.content.replace(/\s+/g, "").length,
+			hasContent: true,
+			source: "file-recovery",
+		});
+	}
+	const timeline = [...snap, ...fr].sort((a, b) => {
+		const diff = new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+		if (diff !== 0) return diff;
+		const sa = a.source === "file-recovery" ? 1 : 0;
+		const sb = b.source === "file-recovery" ? 1 : 0;
+		return sa - sb;
+	});
+	return { timeline, contents };
 }

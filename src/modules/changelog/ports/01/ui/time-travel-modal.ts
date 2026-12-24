@@ -41,10 +41,12 @@ export class TimeTravelModal extends ModalShell {
 		private src: ChangeSource,
 		private storageDir: string,
 		private snapshot?: SnapshotBackend,
+		initialDateKey?: string,
+		private onChanged?: () => void,
 	) {
 		super(app);
 		const d = new Date();
-		this.dateKey = dateToKey(d);
+		this.dateKey = initialDateKey ?? dateToKey(d);
 	}
 
 	async onOpen(): Promise<void> {
@@ -471,6 +473,11 @@ export class TimeTravelModal extends ModalShell {
 			ok: true,
 			backupDir,
 		});
+		try {
+			this.onChanged?.();
+		} catch {
+			/* 回调失败不影响还原结果 */
+		}
 		this.close();
 	}
 
@@ -497,7 +504,7 @@ const FILTER_OPTS: { key: "all" | ChangeStatus; label: string }[] = [
 
 /** C4：还原影响预览（只读，不执行任何写操作）。
  *  还原整库是高危操作，执行前让用户看清「哪些文件会被覆盖」。 */
-class RestoreImpactModal extends ModalShell {
+export class RestoreImpactModal extends ModalShell {
 	constructor(
 		app: App,
 		private dateKey: string,
@@ -548,14 +555,14 @@ class RestoreImpactModal extends ModalShell {
 	}
 }
 
-function dateToKey(d: Date): string {
+export function dateToKey(d: Date): string {
 	const y = d.getFullYear();
 	const m = String(d.getMonth() + 1).padStart(2, "0");
 	const day = String(d.getDate()).padStart(2, "0");
 	return `${y}-${m}-${day}`;
 }
 
-function shiftDay(key: string, delta: number): string {
+export function shiftDay(key: string, delta: number): string {
 	const d = new Date(key + "T00:00:00");
 	d.setDate(d.getDate() + delta);
 	return dateToKey(d);
