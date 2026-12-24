@@ -15,6 +15,8 @@ import type { ModuleContext } from "../../core/modules/contract.ts";
 import { CacheStore } from "../../core/cache/store.ts";
 import { KnowledgeLegacyDataStore } from "./host-data.ts";
 import { createCaptureBridge, type CaptureBridge } from "./host-capture.ts";
+import { createWritingHistoryBridge } from "./host-writing-history.ts";
+import type { WritingHistoryBridgeLike } from "./ports/02/types.ts";
 import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
 import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
 import {
@@ -344,6 +346,8 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
   mergeAppUsageFromCommand(): Promise<void>;
   /** V6.B 整理台「收件箱 · 待分流」桥（复用 01 capture-triage 规则引擎与 changelog.* 状态键） */
   captureBridge: CaptureBridge;
+  /** V5.0 写作台「修订与交付」历史桥（读 01 快照后端；记里程碑 / 看版本历史） */
+  writingHistory: WritingHistoryBridgeLike;
 }
 
 export function createLegacyKnowledgeHost(
@@ -378,8 +382,11 @@ export function createLegacyKnowledgeHost(
   // 渲染域的方法要在运行时反查 blocks / settings / editBlock，这些都在同一个 host 上，
   // 写进字面量会变成自引用初始化（TDZ）。与 01 把编辑器通道延后注入同一思路。
   const captureBridge = createCaptureBridge(ctx, services.appPort as never)
+  // V5.0：写作台历史桥（延迟解析 01 宿主，changelog 模块先于 knowledge 加载）
+  const writingHistory = createWritingHistoryBridge(ctx, services.appPort as never)
   const host: Omit<LegacyKnowledgeHost, keyof RenderHostMembers> = {
     captureBridge,
+    writingHistory,
     app: services.appPort,
     settings: {
       ...DEFAULT_SETTINGS,

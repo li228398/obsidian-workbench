@@ -449,7 +449,7 @@ export class SnapshotBackend implements ChangeSource {
 		content: string,
 		resetOnRecreate: boolean,
 		timestampMs?: number,
-		opts?: { skipBlob?: boolean },
+		opts?: { skipBlob?: boolean; force?: boolean; message?: string },
 	): Promise<void> {
 		// 串行化：将本次记录追加到写入链尾，确保内存索引修改与落盘顺序执行，
 		// 避免并发 recordVersion（如 flush 期间又触发 handleModify）交错造成版本丢失。
@@ -467,7 +467,7 @@ export class SnapshotBackend implements ChangeSource {
 		content: string,
 		resetOnRecreate: boolean,
 		timestampMs?: number,
-		opts?: { skipBlob?: boolean },
+		opts?: { skipBlob?: boolean; force?: boolean; message?: string },
 	): Promise<void> {
 		const d =
 			timestampMs && timestampMs > 0 ? new Date(timestampMs) : new Date();
@@ -512,7 +512,7 @@ export class SnapshotBackend implements ChangeSource {
 		if (status === "added" && entry.versions.length > 0 && !entry.deleted) {
 			status = "modified";
 		}
-		await this.finishRecord(entry, status, content, iso, dateKey, opts?.skipBlob === true);
+		await this.finishRecord(entry, status, content, iso, dateKey, opts);
 	}
 
 	/**
@@ -540,8 +540,11 @@ export class SnapshotBackend implements ChangeSource {
 		content: string,
 		iso: string,
 		dateKey: string,
-		skipBlob = false,
+		opts?: { skipBlob?: boolean; force?: boolean; message?: string },
 	): Promise<void> {
+		const skipBlob = opts?.skipBlob === true;
+		const force = opts?.force === true;
+		const label = typeof opts?.message === "string" ? opts.message.trim().slice(0, 120) : "";
 		// 读取上一版本内容用于行级 diff。
 		// prevReadable=false 表示上一版 blob 已被冗余基线回收（仅存元数据），
 		// 此时不能拿空串当基准做 diff，否则整篇会被误计为新增行（统计虚高）。
@@ -566,7 +569,8 @@ export class SnapshotBackend implements ChangeSource {
 		const normPrev = prevReadable ? this.normalizeForDiff(prevContent) : prevContent;
 		// 内容无变化则不记录（避免打开/保存但内容相同的冗余版本，顺带规避同文件并发重复记录）。
 		// 归一口径：仅上一版内容可读时才判定（否则空基准会让任何内容都"有变化"或误判）。
-		if (status !== "added" && prevReadable && normContent === normPrev) return;
+		// V5.0：手动「记里程碑」走 force，即使字数未变也保留一版并打上标签。
+		if (!force && status !== "added" && prevReadable && normContent === normPrev) return;
 		// 超大文件：精确行级 LCS 为 O(行²) 会冻结 UI，退化为 O(行) 的近似计数（仅用于版本元数据，
 		// 按需打开的对比视图仍用精确 diff）。阈值见 diff.ts LARGE_FILE_LINES。
 		const bigFile =
@@ -595,6 +599,7 @@ export class SnapshotBackend implements ChangeSource {
 			status,
 			blob,
 		};
+		if (label) version.message = label;
 		// 在录制时刻就把净字数持久化：以「上一版本字数」为基准。
 		// 这样即使 enforceRetention 删掉最旧版本，净字数也不会因基准归零而失真（增字虚高/减字不准）。
 		const prevWords = last ? last.words : 0;
@@ -1235,6 +1240,20 @@ export class SnapshotBackend implements ChangeSource {
 		if (!(file instanceof TFile)) return;
 		const content = await this.safeRead(path);
 		await this.recordVersion(path, "modified", content, false);
+	}
+
+	/**
+	 * 写作台 V5.0「记里程碑」：把当前内容强制固化一版并挂上用户标签（message），
+	 * 即使与上一版内容相同也保留（这一刻的意义在标签，不在 diff）。返回是否写成功。
+	 */
+	async snapshotMilestone(path: string, label: string): Promise<boolean> {
+		const abs = normalizePath(path);
+		const file = this.app.vault.getAbstractFileByPath(abs);
+		if (!(file instanceof TFile)) return false;
+		const content = await this.safeRead(path);
+		const message = String(label ?? "").trim().slice(0, 120) || "里程碑";
+		await this.recordVersion(path, "modified", content, false, undefined, { force: true, message });
+		return true;
 	}
 
 	async getWorkingCount(): Promise<number> {

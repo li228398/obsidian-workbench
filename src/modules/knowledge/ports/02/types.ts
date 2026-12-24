@@ -691,4 +691,14 @@ export interface IHighlightBlocksPlugin {
   getAvailableThemesForEditor(): { name: string; color: string; templateId?: number }[]
   /** 编辑块时的可用标签（库标签 + 当前块标签，去重） */
   getAvailableTagsForEditModal(): string[]
+  /** V5.0 写作台「修订与交付」历史桥（由装配根注入，指向 01 快照后端；缺省时按钮降级隐藏） */
+  writingHistory?: WritingHistoryBridgeLike
+}
+
+/** V5.0 写作台历史桥最小面（不把 01 的 ChangeSource 类型带进 02 手写件） */
+export interface WritingHistoryBridgeLike {
+  isAvailable(): boolean
+  captureSnapshot(path: string, label?: string): Promise<{ ok: boolean; detail?: string }>
+  listFileHistory(path: string): Promise<Array<{ ref: string; timestamp: string; message?: string; words: number; hasContent: boolean; versionNo?: number }>>
+  openHistoryModal(path: string): void
 }

@@ -8,6 +8,17 @@ export const LONGFORM_ROOT = 'E长文写作'
 export const PROJECT_FILE = '_项目.md'
 export const IDEAS_FILE = '_想法.md'
 
+/** 计划引用：存 _项目.md 章节细节行 `- 计划引用：[[...]]`，一行一条 */
+export interface PlannedRefMeta {
+  linkRaw: string
+  target: string
+  display: string
+  /** 目标含 `#^id` 时的高亮块 id */
+  blockId?: string
+  /** 去掉 `#...` 后的文件链接目标 */
+  fileTarget: string
+}
+
 export interface ProjectFrontmatter {
   type: string
   status: string
@@ -32,6 +43,10 @@ export interface ChapterMeta {
   points: string[]
   blocker: string
   nextStep: string
+  /** V5.0 问题层：可选 `- 问题：…`（链接/块 id 或一句话） */
+  question: string
+  /** V5.0 素材层：可选 `- 计划引用：[[…]]`，一个一行（按出现顺序） */
+  plannedRefs: PlannedRefMeta[]
   extraDetailLines: string[]
   /** 是否可写回（头行结构合法） */
   valid: boolean
@@ -70,6 +85,9 @@ export interface ChapterPatch {
   points?: string[]
   blocker?: string
   nextStep?: string
+  /** V5.0：问题层一行文字 / 计划引用原始 wikilink 列表 */
+  question?: string
+  plannedRefs?: string[]
 }
 
 export interface NewProjectInput {

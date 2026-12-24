@@ -99,6 +99,9 @@ const NEW_WRITTEN = new Set([
   "02/components/writing-desk/branch/branchStore.ts",
   "02/components/writing-desk/branch/useBranches.ts",
   "02/components/writing-desk/branch/BranchPanel.tsx",
+  // 2026-12-24 豆包工作 · V5.0 写作台五层骨架（手写件：阶段纯逻辑 + 素材/问题/交付视图）
+  "02/components/writing-desk/longform/stages-model.ts",
+  "02/components/writing-desk/longform/StageViews.tsx",
   // 2026-12-24 豆包工作 · 历史方案 v3 P0：编辑器左侧悬浮历史版本面板（手写件）
   "01/ui/history-panel-model.ts",
   "01/ui/history-panel.ts",

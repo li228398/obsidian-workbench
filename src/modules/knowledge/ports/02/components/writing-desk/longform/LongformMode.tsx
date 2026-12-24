@@ -39,6 +39,28 @@ import type { DupReport } from './dup-check'
 import { daysSinceStamp } from './model'
 import { useBranches } from '../branch/useBranches'
 import { BranchPanel } from '../branch/BranchPanel'
+import { insertRefBlocksIntoEditor } from '../insertRef'
+import {
+  buildDeliverReport,
+  buildMaterialView,
+  buildQuestionRows,
+  filterQuestionRows,
+  makeBlockRef,
+  matchQuestionsForChapter,
+  parseRefLink,
+  type BlockLite,
+  type DeliverIssue,
+  type QuestionFilter,
+  type QuestionRow,
+  type WritingStageId,
+} from './stages-model'
+import {
+  DeliverStage,
+  MaterialStage,
+  QuestionStage,
+  WritingStageBar,
+  type HistoryVersionLite,
+} from './StageViews'
 
 const PROJECT_STATUSES = ['起草', '修订', '搁置', '完成']
 const CHAPTER_STATUS_LIST: ChapterStatus[] = ['待写', '草稿', '修订', '定稿']
@@ -58,6 +80,7 @@ interface ChapterDraft {
   blocker: string
   nextStep: string
   targetText: string
+  question: string
 }
 
 interface OutlineDraft {
@@ -65,7 +88,7 @@ interface OutlineDraft {
   value: string
 }
 
-const EMPTY_DRAFT: ChapterDraft = { purpose: '', pointsText: '', blocker: '', nextStep: '', targetText: '' }
+const EMPTY_DRAFT: ChapterDraft = { purpose: '', pointsText: '', blocker: '', nextStep: '', targetText: '', question: '' }
 
 function draftKeyOf(folder: string, index: number, ch?: ChapterMeta): string {
   return `${folder}#${index}#${ch?.linkRaw ?? ''}`
@@ -79,7 +102,21 @@ function draftFromChapter(ch?: ChapterMeta): ChapterDraft {
     blocker: ch.blocker,
     nextStep: ch.nextStep,
     targetText: ch.targetWords != null ? String(ch.targetWords) : '',
+    question: ch.question ?? '',
   }
+}
+
+/** 取当前激活的 Markdown 编辑器（不引用 MarkdownView 值，避免冒烟桩缺类）。 */
+function getActiveMarkdownEditor(app: App): any | null {
+  try {
+    const ws: any = app.workspace
+    const active = ws?.activeEditor?.editor
+    if (active && typeof active.replaceSelection === 'function') return active
+    const leaf = ws?.activeLeaf
+    const ed = leaf?.view?.editor
+    if (ed && typeof ed.replaceSelection === 'function') return ed
+  } catch { /* 忽略 */ }
+  return null
 }
 
 function parseGoal(raw: string): number | null {
@@ -146,6 +183,17 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const [legacySuggestions, setLegacySuggestions] = useState<Array<{ folderPath: string; name: string; notes: number }>>([])
   const [branchPanelOpen, setBranchPanelOpen] = useState(false)
   const [branchShowWaste, setBranchShowWaste] = useState(false)
+
+  // V5.0 五层骨架：素材 / 问题 / 结构 / 写作 / 修订与交付
+  const [activeStage, setActiveStage] = useState<WritingStageId>('structure')
+  const [materialQuery, setMaterialQuery] = useState('')
+  const [questionFilter, setQuestionFilter] = useState<QuestionFilter>('all')
+  const [questionQuery, setQuestionQuery] = useState('')
+  const [chapterBodies, setChapterBodies] = useState<Record<number, string>>({})
+  const [qaTick, setQaTick] = useState(0)
+  const [versions, setVersions] = useState<HistoryVersionLite[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [milestoneLabel, setMilestoneLabel] = useState('')
 
   const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
   const activeFolderRef = useRef('')
@@ -397,6 +445,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     if (blocker !== ch.blocker) patch.blocker = blocker
     const nextStep = drafts.nextStep.trim()
     if (nextStep !== ch.nextStep) patch.nextStep = nextStep
+    const question = drafts.question.trim()
+    if (question !== (ch.question ?? '')) patch.question = question
     const targetRaw = drafts.targetText.trim()
     let targetWords = ch.targetWords
     if (targetRaw === '') targetWords = null
@@ -644,6 +694,237 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     if (!refOpen || refQuery.trim().length === 0) return []
     return searchVaultNotes(app, refQuery, { limit: 20, excludeUnder: project?.folderPath })
   }, [refOpen, refQuery, app, project])
+
+  // ── V5.0 五层：章节正文缓存（供素材三态、问题关联、交付体检共用） ──
+  useEffect(() => {
+    let alive = true
+    if (!project) { setChapterBodies({}); return }
+    const chapters = project.chapters
+    void (async () => {
+      const entries = await Promise.all(chapters.map(async (ch) => {
+        if (!ch.fileExists || !ch.filePath) return [ch.index, ''] as const
+        try {
+          const f = app.vault.getAbstractFileByPath(ch.filePath)
+          if (!f) return [ch.index, ''] as const
+          return [ch.index, await app.vault.cachedRead(f as TFile)] as const
+        } catch { return [ch.index, ''] as const }
+      }))
+      if (alive) setChapterBodies(Object.fromEntries(entries))
+    })()
+    return () => { alive = false }
+  }, [project, app])
+
+  const blockList = useMemo(
+    () => (Array.isArray(plugin.blocks) ? plugin.blocks : []) as unknown as BlockLite[],
+    [plugin.blocks, plugin.dataVersion, qaTick],
+  )
+  const blockById = useMemo(() => {
+    const m = new Map<string, BlockLite>()
+    for (const b of blockList) if (b?.id) m.set(b.id, b)
+    return m
+  }, [blockList])
+
+  const fileLookup = useMemo(() => {
+    const mc: any = app.metadataCache
+    const canResolve = typeof mc?.getFirstLinkpathDest === 'function'
+    return {
+      blockExists: (id: string) => blockById.has(id),
+      fileExists: (target: string) => {
+        if (!canResolve) return true
+        try { return !!mc.getFirstLinkpathDest(target, '') } catch { return true }
+      },
+      blockInFile: (target: string, id: string) => {
+        if (!canResolve || typeof mc?.getFileCache !== 'function') return false
+        try {
+          const f = mc.getFirstLinkpathDest(target, '')
+          if (!f) return false
+          const cache: any = mc.getFileCache(f)
+          return !!cache?.blocks && Object.prototype.hasOwnProperty.call(cache.blocks, id)
+        } catch { return false }
+      },
+    }
+  }, [blockById, app])
+
+  const selectedChapterBody = selectedChapter ? (chapterBodies[selectedIndex] ?? '') : ''
+  const materialView = useMemo(() => buildMaterialView({
+    chapterTitle: selectedChapter?.displayTitle ?? '',
+    purpose: selectedChapter?.purpose ?? '',
+    points: selectedChapter?.points ?? [],
+    plannedRefs: selectedChapter?.plannedRefs ?? [],
+    chapterBody: selectedChapterBody,
+    blocks: blockList,
+    lookup: { blockExists: fileLookup.blockExists, fileExists: fileLookup.fileExists },
+    query: materialQuery,
+  }), [selectedChapter, selectedChapterBody, blockList, fileLookup, materialQuery])
+
+  const questionRows = useMemo(() => buildQuestionRows(blockList), [blockList])
+  const filteredQuestions = useMemo(
+    () => filterQuestionRows(questionRows, questionFilter, questionQuery),
+    [questionRows, questionFilter, questionQuery],
+  )
+  const chapterQuestions = useMemo(
+    () => matchQuestionsForChapter(selectedChapter?.question ?? '', questionRows),
+    [selectedChapter, questionRows],
+  )
+
+  const deliverLookup = useMemo(() => ({
+    blockExists: fileLookup.blockExists,
+    fileExists: fileLookup.fileExists,
+    blockInFile: fileLookup.blockInFile,
+    blockCheck: blockList.length > 0,
+  }), [fileLookup, blockList.length])
+
+  const deliverReport = useMemo(() => buildDeliverReport({
+    chapters: (project?.chapters ?? []).map((ch) => ({
+      index: ch.index,
+      title: ch.displayTitle || ch.linkTarget,
+      status: ch.status,
+      valid: ch.valid,
+      fileExists: ch.fileExists,
+      words: ch.words,
+      question: ch.question ?? '',
+      plannedRefs: ch.plannedRefs ?? [],
+    })),
+    bodies: chapterBodies,
+    lookup: deliverLookup,
+  }), [project, chapterBodies, deliverLookup])
+
+  const stageCounts = useMemo(() => ({
+    material: materialView.counts.planned,
+    question: questionRows.filter((r) => r.state === 'open').length,
+    deliver: deliverReport.issues.length,
+  }), [materialView.counts.planned, questionRows, deliverReport.issues.length])
+
+  const writingHistory = plugin.writingHistory
+  const historyAvailable = !!writingHistory && (() => { try { return writingHistory.isAvailable() } catch { return false } })()
+  const historyPath = selectedChapter?.fileExists ? (selectedChapter.filePath ?? '') : ''
+
+  const loadVersions = useCallback(async () => {
+    if (!writingHistory || !historyPath) { setVersions([]); return }
+    setHistoryLoading(true)
+    try {
+      const list = await writingHistory.listFileHistory(historyPath)
+      setVersions(list)
+    } catch {
+      setVersions([])
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [writingHistory, historyPath])
+
+  useEffect(() => {
+    void loadVersions()
+  }, [loadVersions, activeStage])
+
+  const addPlanned = useCallback(async (raw: string) => {
+    if (!activeFolder || !selectedChapter) { setError('先选一章再配素材'); return }
+    const clean = raw.trim()
+    if (!clean) return
+    const prev = selectedChapter.plannedRefs ?? []
+    if (prev.some((r) => r.linkRaw === clean)) { setMessage('已经在这章的计划引用里了'); return }
+    if (!selectedChapter.valid) { setError('这一章索引行不合法，已禁止写回'); return }
+    await run(async () => {
+      await updateChapterMeta(app, activeFolder, selectedIndex, { plannedRefs: [...prev.map((r) => r.linkRaw), clean] })
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage('已加入本章计划引用')
+    })
+  }, [activeFolder, selectedChapter, selectedIndex, app, run, reloadProject])
+
+  const removePlanned = useCallback(async (raw: string) => {
+    if (!activeFolder || !selectedChapter) return
+    const prev = selectedChapter.plannedRefs ?? []
+    const next = prev.map((r) => r.linkRaw).filter((r) => r !== raw)
+    if (next.length === prev.length) return
+    await run(async () => {
+      await updateChapterMeta(app, activeFolder, selectedIndex, { plannedRefs: next })
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage('已从计划引用移除')
+    })
+  }, [activeFolder, selectedChapter, selectedIndex, app, run, reloadProject])
+
+  const insertRefRaw = useCallback(async (raw: string, mode: 'footnote' | 'embed') => {
+    if (!selectedChapter) { setError('先选一章再插引用'); return }
+    const parsed = parseRefLink(raw)
+    if (!parsed) { setError('引用格式无法解析'); return }
+    const ed = getActiveMarkdownEditor(app)
+    if (!ed) {
+      await addPlanned(raw)
+      setMessage('没有打开的编辑器：已先加入本章计划引用，打开正文后可在光标处插入')
+      return
+    }
+    if (mode === 'footnote') {
+      if (!parsed.blockId) { setError('脚注只支持高亮块引用；文档请用嵌入或纯链接'); return }
+      const block = blockById.get(parsed.blockId)
+      if (!block) { setError('原高亮块已不存在，无法插入脚注'); return }
+      await run(async () => {
+        const res = insertRefBlocksIntoEditor(app, ed, [block])
+        if (!res.marks.length) { setError('插入脚注失败：编辑器不可写'); return }
+        setMessage(res.added > 0 ? `已插入脚注 ${res.marks[0]} 并补到文末「引用来源」` : `已插入脚注 ${res.marks[0]}`)
+      })
+      return
+    }
+    await run(async () => {
+      ed.replaceSelection(`!${parsed.raw}`)
+      setMessage(`已插入嵌入引用 ${parsed.raw}`)
+    })
+  }, [selectedChapter, app, blockById, run, addPlanned])
+
+  const sendBestAnswer = useCallback(async (row: QuestionRow) => {
+    if (!row.best) return
+    const block = blockById.get(row.best.id)
+    if (!block) { setError('最佳答案块已不存在'); return }
+    await insertRefRaw(makeBlockRef(block), 'footnote')
+  }, [blockById, insertRefRaw])
+
+  const markBlockAsQuestion = useCallback(async (blockId: string) => {
+    await run(async () => {
+      const api: any = plugin as any
+      if (typeof api.setBlockQA !== 'function') throw new Error('当前环境不支持问答字段写入')
+      await api.setBlockQA(blockId, { isQuestion: true, solveState: 'open' })
+      setQaTick((t) => t + 1)
+      setMessage('已记为问题，可在问题清单里查看')
+    })
+  }, [plugin, run])
+
+  const sendIdeaToEditor = useCallback(async (idea: IdeaItem) => {
+    if (!activeFolder || !selectedChapter) { setError('先选一章再送想法'); return }
+    const ed = getActiveMarkdownEditor(app)
+    if (ed) {
+      await run(async () => {
+        ed.replaceSelection(idea.text)
+        setMessage('已把想法送进正文光标处')
+      })
+      return
+    }
+    await run(async () => {
+      await commitIdeaToChapter(app, activeFolder, idea.lineIndex, idea.text, selectedIndex)
+      await reloadProject(activeFolder, selectedIndex)
+      setMessage(`没有打开的编辑器：已把想法归位到《${selectedChapter.displayTitle}》的「灵感与待写」`)
+    })
+  }, [activeFolder, selectedChapter, selectedIndex, app, run, reloadProject])
+
+  const recordMilestone = useCallback(async () => {
+    if (!writingHistory || !historyPath) { setError('先选中一章，且版本历史后端已就绪'); return }
+    const label = milestoneLabel.trim() || '里程碑'
+    await run(async () => {
+      const res = await writingHistory.captureSnapshot(historyPath, label)
+      if (!res.ok) throw new Error(res.detail || '记里程碑失败')
+      await loadVersions()
+      setMilestoneLabel('')
+      setMessage(`已记里程碑「${label}」`)
+    })
+  }, [writingHistory, historyPath, milestoneLabel, run, loadVersions])
+
+  const locateIssue = useCallback((issue: DeliverIssue) => {
+    const ch = project?.chapters[issue.chapterIndex]
+    if (!ch) return
+    setSelectedIndex(issue.chapterIndex)
+    if (issue.kind === 'missing-file' || issue.kind === 'invalid-index') { openProjectIndex(); return }
+    if ((issue.kind === 'broken-link' || issue.kind === 'invalid-ref') && ch.fileExists && ch.filePath) { onOpenFile(ch.filePath, 1); return }
+    setActiveStage(issue.kind === 'unlanded-ref' ? 'material' : 'write')
+    if (layout === 'mid') setMidTab('sheet')
+  }, [project, openProjectIndex, onOpenFile, layout])
+
   const editable = !!selectedChapter && selectedChapter.valid && selectedChapter.fileExists
   const selectedTarget = selectedChapter?.targetWords ?? null
   const progressGoalValue = project?.parsed.frontmatter.targetWords != null ? String(project.parsed.frontmatter.targetWords) : ''
@@ -1158,6 +1439,67 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             </section>
           )}
 
+          <WritingStageBar
+            stage={activeStage}
+            onChange={(next) => { setActiveStage(next); setError(''); setMessage('') }}
+            counts={stageCounts}
+          />
+
+          {activeStage === 'material' ? (
+            <MaterialStage
+              chapter={selectedChapter}
+              view={materialView}
+              supportDocs={project.supportDocs}
+              ideas={project.ideas}
+              query={materialQuery}
+              onQueryChange={setMaterialQuery}
+              busy={busy}
+              onInsertRef={(raw, mode) => void insertRefRaw(raw, mode)}
+              onAddPlanned={(raw) => void addPlanned(raw)}
+              onRemovePlanned={(raw) => void removePlanned(raw)}
+              onInsertSupport={(title) => void insertSupport(title)}
+              onSendIdea={(idea) => void sendIdeaToEditor(idea)}
+              onGoStructure={() => setActiveStage('structure')}
+            />
+          ) : activeStage === 'question' ? (
+            <QuestionStage
+              chapter={selectedChapter}
+              chapterTitle={selectedChapter?.displayTitle ?? ''}
+              chapterQuestion={selectedChapter?.question ?? ''}
+              rows={questionRows}
+              filtered={filteredQuestions}
+              chapterQuestions={chapterQuestions}
+              filter={questionFilter}
+              onFilterChange={setQuestionFilter}
+              query={questionQuery}
+              onQueryChange={setQuestionQuery}
+              candidateBlocks={blockList}
+              busy={busy}
+              onMarkQuestion={(id) => void markBlockAsQuestion(id)}
+              onSendBest={(row) => void sendBestAnswer(row)}
+              onGoWrite={() => { setActiveStage('write'); if (layout === 'mid') setMidTab('sheet') }}
+              onEditInSheet={() => { setActiveStage('structure'); if (layout === 'mid') setMidTab('sheet') }}
+            />
+          ) : activeStage === 'deliver' ? (
+            <DeliverStage
+              report={deliverReport}
+              chapter={selectedChapter}
+              chapterTitle={selectedChapter?.displayTitle ?? ''}
+              branchLabel={branches.activeId ? (branches.records.find((r) => r.id === branches.activeId)?.name || '分支') : '正稿'}
+              historyAvailable={historyAvailable}
+              versions={versions}
+              historyLoading={historyLoading}
+              milestoneLabel={milestoneLabel}
+              onMilestoneLabel={setMilestoneLabel}
+              onMilestone={() => void recordMilestone()}
+              onOpenHistory={() => { if (writingHistory && historyPath) writingHistory.openHistoryModal(historyPath) }}
+              onRefreshHistory={() => void loadVersions()}
+              onLocateIssue={locateIssue}
+              onManageBranches={() => setBranchPanelOpen(true)}
+              busy={busy}
+            />
+          ) : (
+          <>
           {layout === 'mid' && (
             <div className="wb-wd-lf-subtabs" role="tablist" aria-label="右区视图">
               <button type="button" role="tab" aria-selected={midTab === 'sheet'} data-active={midTab === 'sheet'} onClick={() => setMidTab('sheet')}>当前章节</button>
@@ -1293,7 +1635,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                         disabled={!selectedChapter.fileExists}
                       >
                         <UiIcon name="file-text" size={14} />
-                        <span>打开正文</span>
+                        <span>{selectedChapter.words > 0 ? '继续写' : '开始写'}</span>
                       </button>
                     </div>
                   </div>
@@ -1349,6 +1691,17 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                       />
                     </label>
                     <label className="wb-wd-lf-field wb-wd-lf-field--wide">
+                      <span>本章问题</span>
+                      <input
+                        value={drafts.question}
+                        disabled={!editable}
+                        onChange={(e) => setDrafts((d) => ({ ...d, question: e.target.value }))}
+                        onBlur={commitDraftOnBlur}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent as any).isComposing) (e.target as HTMLInputElement).blur() }}
+                        placeholder="这一章要回答的问题，或问题块链接 [[笔记#^id]]"
+                      />
+                    </label>
+                    <label className="wb-wd-lf-field wb-wd-lf-field--wide">
                       <span>要点（每行一条，最多 3 条）</span>
                       <textarea
                         value={drafts.pointsText}
@@ -1396,6 +1749,38 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                       />
                     </label>
                   </div>
+
+                  {chapterQuestions.length > 0 && (
+                    <div className="wb-wd-lf-q-sheet">
+                      <UiIcon name="help-circle" size={13} />
+                      <div className="wb-wd-lf-q-sheet-list">
+                        {chapterQuestions.slice(0, 2).map((r) => (
+                          <div key={r.id} className="wb-wd-lf-q-sheet-row">
+                            <span className="wb-wd-lf-q-sheet-title">{r.title}</span>
+                            {r.best ? <span className="wb-wd-lf-q-sheet-best">最佳：{r.best.text}</span> : null}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <section className="wb-wd-lf-sheet-refs">
+                    <div className="wb-wd-lf-sheet-refs-head">
+                      <span><UiIcon name="archive" size={13} /> 本章素材</span>
+                      <span className="wb-wd-lf-pane-meta">
+                        计划 {materialView.counts.planned} · 已落地 {materialView.counts.landed} · 已失效 {materialView.counts.invalid}
+                      </span>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => setActiveStage('material')}>
+                        <UiIcon name="arrow-up-right" size={12} /><span>配素材</span>
+                      </button>
+                    </div>
+                    {materialView.counts.planned > 0 && (
+                      <div className="wb-wd-lf-sheet-refs-gap">
+                        {materialView.planned.filter((r) => r.state === 'planned').slice(0, 4).map((r) => r.display).join('、')}
+                        {materialView.counts.planned > 4 ? ` 等 ${materialView.counts.planned} 条` : ''} 还没落进正文
+                      </div>
+                    )}
+                  </section>
 
                   <section className="wb-wd-lf-excerpt">
                     <div className="wb-wd-lf-excerpt-head">
@@ -1537,6 +1922,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               </section>
             </aside>
           </div>
+          </>
+          )}
 
           {newProjectOpen && renderNewProjectModal()}
           {newChapterOpen && renderNewChapterModal()}

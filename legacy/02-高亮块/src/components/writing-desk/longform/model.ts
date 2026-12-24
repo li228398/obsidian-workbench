@@ -6,6 +6,7 @@ import {
   type IdeaItem,
   type NewProjectInput,
   type ParsedProject,
+  type PlannedRefMeta,
   type ProjectFrontmatter,
   type SupportDocRef,
 } from './types.ts'
@@ -30,6 +31,30 @@ function parseWikilink(raw: string): { target: string; display: string } | null 
   if (!targetPart) return null
   const base = targetPart.split('/').pop()?.replace(/\.md$/i, '') ?? targetPart
   return { target: targetPart, display: alias || base }
+}
+
+function splitRefLink(raw: string): PlannedRefMeta | null {
+  const linkRaw = raw.trim()
+  if (!linkRaw.startsWith('[[') || !linkRaw.endsWith(']]')) return null
+  const info = parseWikilink(linkRaw)
+  if (!info) return null
+  const inner = linkRaw.slice(2, -2)
+  const pipe = inner.indexOf('|')
+  const targetPart = (pipe >= 0 ? inner.slice(0, pipe) : inner).trim()
+  const hash = targetPart.indexOf('#')
+  const fileTarget = (hash >= 0 ? targetPart.slice(0, hash) : targetPart).trim()
+  let blockId: string | undefined
+  if (hash >= 0) {
+    const anchor = targetPart.slice(hash + 1).trim()
+    if (anchor.startsWith('^')) blockId = anchor.slice(1).trim()
+  }
+  return {
+    linkRaw,
+    target: info.target,
+    display: info.display,
+    blockId: blockId || undefined,
+    fileTarget: fileTarget || info.target,
+  }
 }
 
 function splitLines(raw: string): { lines: string[]; frontmatterEnd: number } {
@@ -116,6 +141,8 @@ function parseChapterBlock(lines: string[], lineIndex: number, blockEnd: number,
   const points: string[] = []
   let blocker = ''
   let nextStep = ''
+  let question = ''
+  const plannedRefs: PlannedRefMeta[] = []
   const extraDetailLines: string[] = []
   for (const dl of detailLines) {
     const dm = dl.match(DETAIL_PREFIX_RE)
@@ -126,6 +153,12 @@ function parseChapterBlock(lines: string[], lineIndex: number, blockEnd: number,
       for (const p of val.split(/[;；]/)) { const t = p.trim(); if (t && !points.includes(t)) points.push(t) }
     } else if (key === '卡点') blocker = val
     else if (key === '下一步') nextStep = val
+    else if (key === '问题') question = val
+    else if (key === '计划引用') {
+      const ref = splitRefLink(val)
+      if (ref && !plannedRefs.some((r) => r.linkRaw === ref.linkRaw)) plannedRefs.push(ref)
+      else if (!ref) extraDetailLines.push(dl)
+    }
     else if (key !== '作用') extraDetailLines.push(dl)
   }
   return {
@@ -142,6 +175,8 @@ function parseChapterBlock(lines: string[], lineIndex: number, blockEnd: number,
       points,
       blocker,
       nextStep,
+      question,
+      plannedRefs,
       extraDetailLines,
       valid,
     },
@@ -260,7 +295,7 @@ export function updateOutlineField(raw: string, key: string, value: string): str
   return lines.join('\n')
 }
 
-function setDetailLine(detailLines: string[], field: '要点' | '卡点' | '下一步', content: string): void {
+function setDetailLine(detailLines: string[], field: '要点' | '卡点' | '下一步' | '问题', content: string): void {
   const re = new RegExp(`^\\s*[-*]\\s*${field}[：:]`)
   const idx = detailLines.findIndex((l) => re.test(l))
   if (content.trim() === '') {
@@ -270,6 +305,16 @@ function setDetailLine(detailLines: string[], field: '要点' | '卡点' | '下�
   const line = `  - ${field}：${content.trim()}`
   if (idx >= 0) detailLines[idx] = line
   else detailLines.push(line)
+}
+
+/** 多行细节（计划引用）：删掉旧的所有同名字段行，再在末尾按顺序追加。 */
+function setMultiDetailLines(detailLines: string[], field: '计划引用', values: string[]): void {
+  const re = new RegExp(`^\\s*[-*]\\s*${field}[：:]`)
+  for (let i = detailLines.length - 1; i >= 0; i--) {
+    if (re.test(detailLines[i])) detailLines.splice(i, 1)
+  }
+  const clean = values.map((v) => v.trim()).filter((v) => v && !/[\r\n]/.test(v))
+  for (const v of clean) detailLines.push(`  - ${field}：${v}`)
 }
 
 /** 更新某一章（只替换该章头行与指定细节行，未知行保留）。解析失败/不存在时原样返回。 */
@@ -286,6 +331,8 @@ export function updateChapterInDoc(raw: string, chapterIndex: number, patch: Cha
   if (patch.points !== undefined) setDetailLine(details, '要点', patch.points.map((p) => p.trim()).filter(Boolean).join('；'))
   if (patch.blocker !== undefined) setDetailLine(details, '卡点', patch.blocker)
   if (patch.nextStep !== undefined) setDetailLine(details, '下一步', patch.nextStep)
+  if (patch.question !== undefined) setDetailLine(details, '问题', patch.question)
+  if (patch.plannedRefs !== undefined) setMultiDetailLines(details, '计划引用', patch.plannedRefs)
   lines.splice(ch.lineIndex, ch.blockEnd - ch.lineIndex, newHead, ...details)
   return lines.join('\n')
 }
@@ -469,12 +516,22 @@ export function makeChapterHeadLine(linkTarget: string, status: ChapterStatus, t
   return `- [[${linkTarget}]]｜${status}｜${targetWords ?? ''}｜作用：${purpose.trim()}`
 }
 
-export function makeChapterDetailLines(points: string[], blocker: string, nextStep: string): string[] {
+export function makeChapterDetailLines(
+  points: string[],
+  blocker: string,
+  nextStep: string,
+  extra?: { question?: string; plannedRefs?: string[] },
+): string[] {
   const out: string[] = []
   const cleanPoints = points.map((p) => p.trim()).filter(Boolean)
   if (cleanPoints.length > 0) out.push(`  - 要点：${cleanPoints.join('；')}`)
   if (blocker.trim()) out.push(`  - 卡点：${blocker.trim()}`)
   if (nextStep.trim()) out.push(`  - 下一步：${nextStep.trim()}`)
+  if (extra?.question?.trim()) out.push(`  - 问题：${extra.question.trim()}`)
+  for (const ref of extra?.plannedRefs ?? []) {
+    const clean = ref.trim()
+    if (clean && !/[\r\n]/.test(clean)) out.push(`  - 计划引用：${clean}`)
+  }
   return out
 }
 
