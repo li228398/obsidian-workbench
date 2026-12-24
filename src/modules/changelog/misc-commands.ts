@@ -49,6 +49,15 @@ export const CHANGELOG_MISC_COMMANDS: ChangelogMiscCommandSpec[] = [
   // 走动态 import：today 链路（today-panel → block-ref-inline → 任务中心）在模块加载期会拉进
   // 一大票具名导入（`MarkdownRenderer` / `debounce` / `ChangelogEventType`），命令面板只是"登记"，
   // 点开才该付这个加载成本 —— 与 `backend-commands.ts:114` 的 `ChangelogLogModal` 同一口径。
+  // 2026-12-24 复盘模态：首页顶栏与命令面板共用同一入口（不新增视图）
+  {
+    id: "open-retro-modal",
+    name: "工作台：复盘（本周改动脉络）",
+    run: async (host) => {
+      const { RetroModal } = await import("./ports/01/ui/retro-modal.ts");
+      new RetroModal(appOf(host)).open();
+    },
+  },
   {
     id: "open-today-panel",
     name: "工作台：今天（此刻该干什么）",

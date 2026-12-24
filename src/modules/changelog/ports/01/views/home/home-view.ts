@@ -361,6 +361,16 @@ export class HomeView extends ItemView {
 		this.heroStatusEl = lamps;
 
 		const acts = bar.createDiv({ cls: "vc-home-topacts" });
+		// 复盘模态（2026-12-24）：不新增视图，首页直达；命令面板也能单独打开
+		const retroBtn = acts.createEl("button", {
+			cls: "vc-home-topbtn",
+			attr: { type: "button", title: "打开本周复盘", "aria-label": "打开本周复盘" },
+		});
+		setIcon(retroBtn.createSpan({ cls: "vc-home-topbtn-ico" }), "clipboard-list");
+		retroBtn.createSpan({ text: "复盘" });
+		retroBtn.addEventListener("click", () => {
+			void import("../../ui/retro-modal").then(({ RetroModal }) => new RetroModal(this.app).open());
+		});
 		iconBtn(acts, "refresh-cw", "重新读取首页数据", "vc-home-refresh", () => {
 			this.render();
 			// 走查项：全量重绘会把焦点打丢——重绘后把焦点还给刷新按钮

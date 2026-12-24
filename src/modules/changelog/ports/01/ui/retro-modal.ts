@@ -1,0 +1,161 @@
+/**
+ * 复盘模态（2026-12-24 · 豆包工作）
+ *
+ * 首页顶栏「复盘」按钮与命令面板（workbench-open-retro-modal）共用同一入口。
+ * 只读全库 Markdown 的 mtime / metadataCache（标题、标签），不写库、不新增视图。
+ */
+import { Modal, Notice, TFile, setIcon, type App } from "obsidian";
+import {
+  buildRetroSummary,
+  formatRetroMarkdown,
+  normalizeRetroTag,
+  type RetroFileInput,
+  type RetroSummary,
+} from "../core/retro-model";
+
+function fmtDay(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+export class RetroModal extends Modal {
+  private appRef: App;
+
+  constructor(app: App) {
+    super(app);
+    this.appRef = app;
+  }
+
+  onOpen(): void {
+    this.modalEl.addClass("wb-retro-modal");
+    const { contentEl } = this;
+    contentEl.empty();
+    const head = contentEl.createDiv({ cls: "wb-retro-head" });
+    head.createSpan({ cls: "wb-retro-title", text: "本周复盘" });
+    const acts = head.createDiv({ cls: "wb-retro-acts" });
+    const refresh = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button" } });
+    setIcon(refresh.createSpan({ cls: "wb-retro-ico" }), "refresh-cw");
+    refresh.createSpan({ text: "刷新" });
+    const copy = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button" } });
+    setIcon(copy.createSpan({ cls: "wb-retro-ico" }), "clipboard-copy" );
+    copy.createSpan({ text: "复制摘要" });
+    const body = contentEl.createDiv({ cls: "wb-retro-body" });
+    body.createDiv({ cls: "wb-retro-loading", text: "正在读取本周改动…" });
+
+    let current: RetroSummary | null = null;
+    const draw = (s: RetroSummary): void => {
+      current = s;
+      body.empty();
+      const cards = body.createDiv({ cls: "wb-retro-stats" });
+      const stat = (label: string, value: string, sub: string): void => {
+        const c = cards.createDiv({ cls: "wb-retro-stat" });
+        c.createSpan({ cls: "wb-retro-stat-v", text: value });
+        c.createSpan({ cls: "wb-retro-stat-l", text: label });
+        c.createSpan({ cls: "wb-retro-stat-s", text: sub });
+      };
+      stat("本周改动", String(s.changedCount), `篇 / 全库 ${s.totalFiles} 篇`);
+      stat("涉及标题", String(s.headings), "个标题");
+      stat("高频标签", String(s.topTags.length), "个进入榜单");
+      body.createDiv({
+        cls: "wb-retro-period",
+        text: `统计区间：${new Date(s.start).toLocaleDateString()}（周一）~ ${new Date(s.end).toLocaleDateString()}（今天）`,
+      });
+      if (s.topTags.length > 0) {
+        const tagBox = body.createDiv({ cls: "wb-retro-section" });
+        tagBox.createDiv({ cls: "wb-retro-h", text: "高频标签" });
+        const row = tagBox.createDiv({ cls: "wb-retro-tags" });
+        for (const t of s.topTags) {
+          const pill = row.createSpan({ cls: "wb-retro-tag" });
+          pill.createSpan({ text: `#${t.name}` });
+          pill.createSpan({ cls: "wb-retro-tag-n", text: String(t.count) });
+        }
+      }
+      const listBox = body.createDiv({ cls: "wb-retro-section" });
+      listBox.createDiv({ cls: "wb-retro-h", text: `最近改动（${s.recent.length}）` });
+      if (s.recent.length === 0) {
+        listBox.createDiv({ cls: "wb-retro-empty", text: "本周还没有改动记录，去写一条摘录或灵感吧。" });
+      } else {
+        for (const f of s.recent) {
+          const row = listBox.createDiv({ cls: "wb-retro-row" });
+          row.setAttribute("role", "button");
+          row.setAttribute("tabindex", "0");
+          const ico = row.createSpan({ cls: "wb-retro-row-ico" });
+          setIcon(ico, "file-text");
+          row.createSpan({ cls: "wb-retro-row-path", text: f.path.replace(/\.md$/i, "") });
+          row.createSpan({ cls: "wb-retro-row-meta", text: `${fmtDay(f.mtime)} · ${f.headings} 个标题` });
+          const open = (): void => {
+            const file = this.appRef.vault.getAbstractFileByPath(f.path);
+            if (file instanceof TFile) {
+              this.close();
+              void this.appRef.workspace.getLeaf(false).openFile(file);
+            }
+          };
+          row.addEventListener("click", open);
+          row.addEventListener("keydown", (ev: KeyboardEvent) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              open();
+            }
+          });
+        }
+      }
+    };
+
+    const load = async (): Promise<void> => {
+      body.empty();
+      body.createDiv({ cls: "wb-retro-loading", text: "正在读取本周改动…" });
+      try {
+        const files = this.appRef.vault.getMarkdownFiles().filter((f) => !f.path.startsWith(".obsidian/"));
+        const stats = await Promise.all(
+          files.map(async (f) => {
+            let mtime = 0;
+            try {
+              mtime = (await this.appRef.vault.adapter.stat(f.path))?.mtime ?? f.stat.mtime;
+            } catch {
+              mtime = f.stat.mtime;
+            }
+            const cache = this.appRef.metadataCache.getFileCache(f);
+            const tags: string[] = [];
+            for (const t of cache?.tags ?? []) {
+              const n = normalizeRetroTag(t.tag);
+              if (n) tags.push(n);
+            }
+            const fmTags = (cache?.frontmatter as any)?.tags;
+            if (Array.isArray(fmTags)) for (const t of fmTags) tags.push(normalizeRetroTag(String(t)));
+            else if (typeof fmTags === "string") for (const t of fmTags.split(/[,\s]+/)) tags.push(normalizeRetroTag(t));
+            return { path: f.path, mtime, tags, headings: cache?.headings?.length ?? 0 } as RetroFileInput;
+          })
+        );
+        draw(buildRetroSummary(stats, Date.now()));
+      } catch (e) {
+        console.error("[workbench] 复盘读取失败", e);
+        body.empty();
+        body.createDiv({ cls: "wb-retro-empty", text: "读取失败，请稍后重试。" });
+      }
+    };
+
+    refresh.addEventListener("click", () => void load());
+    copy.addEventListener("click", () => {
+      const text = current ? formatRetroMarkdown(current) : "";
+      if (!text) {
+        new Notice("还没有可复制的复盘摘要");
+        return;
+      }
+      const done = (): void => {
+        new Notice("复盘摘要已复制，可直接粘贴到日记");
+      };
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(text).then(done).catch(() => {
+          new Notice("复制失败，请手动选择文本");
+        });
+      } else {
+        new Notice("当前环境不支持剪贴板复制");
+      }
+    });
+    void load();
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}

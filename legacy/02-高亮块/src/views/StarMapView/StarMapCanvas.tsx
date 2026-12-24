@@ -113,6 +113,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const [showLabels, setShowLabels] = useState(true)
   const [showArrows, setShowArrows] = useState(false)
   const [showMetaTags, setShowMetaTags] = useState(false)
+  const [showDocs, setShowDocs] = useState(true)
   const [physics, setPhysics] = useState(false)
   const [params, setParams] = useState<ForceParams>(DEFAULT_FORCE)
   const resetParams = () => setParams(DEFAULT_FORCE)
@@ -279,14 +280,14 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const [layoutProgress, setLayoutProgress] = useState(0)
   useEffect(() => {
     const themes = (plugin as any)?.settings?.themes
-    const cacheKey = `${blocksKey}#meta=${showMetaTags ? 1 : 0}#${JSON.stringify(params)}`
+    const cacheKey = `${blocksKey}#meta=${showMetaTags ? 1 : 0}#docs=${showDocs ? 1 : 0}#${JSON.stringify(params)}`
     const cached = layoutCache.get(cacheKey)
     if (cached) {
       setLayoutProgress(1)
       setGraph(cloneLayoutGraph(cached))
       return
     }
-    const filter = { ...DEFAULT_STAR_FILTER, maxCoverage: showMetaTags ? 1.01 : DEFAULT_STAR_FILTER.maxCoverage }
+    const filter = { ...DEFAULT_STAR_FILTER, maxCoverage: showMetaTags ? 1.01 : DEFAULT_STAR_FILTER.maxCoverage, showDocs }
     const g = buildStarGraph(timedBlocksRef.current, filter, themes)
     const it = forceLayoutSteps(g, { width: VW, height: VH, params })
     setLayoutProgress(0)
@@ -313,7 +314,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
     // fuseForce 影响主题中心位置（结构性），必须重布局；其余力参数靠物理动画实时调参，不重算 graph。
-  }, [blocksKey, params.fuseForce, showMetaTags]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [blocksKey, params.fuseForce, showMetaTags, showDocs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 布局真实尺寸（大坐标系）：随数据规模自适应，视图变换/物理动画/拖拽边界统一用它。
   const LW = graph.layoutWidth ?? VW
@@ -1591,6 +1592,11 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                   <label className="hb-starmap-row hb-starmap-switch">
                     <input type="checkbox" checked={showArrows} onChange={e => setShowArrows(e.target.checked)} />
                     <span>星轨箭头</span>
+                  </label>
+                  <label className="hb-starmap-row hb-starmap-switch">
+                    <input type="checkbox" checked={showDocs} onChange={e => setShowDocs(e.target.checked)} />
+                    <span>含高亮块文档</span>
+                    <span className="hb-starmap-switch-state">{graph.nodes.filter(n => n.kind === 'doc').length} 篇</span>
                   </label>
                   {(graph.metaTags?.length ?? 0) > 0 && (
                     <label className="hb-starmap-row hb-starmap-switch">

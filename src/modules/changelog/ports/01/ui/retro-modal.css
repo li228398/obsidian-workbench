@@ -1,0 +1,155 @@
+/* 首页顶栏复盘入口（与其它顶栏图标同排，次按钮语义：透明底 + 图标 + 短文案） */
+.vc-home-topbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.vc-home-topbtn:hover {
+    color: var(--text-normal);
+    background: var(--background-modifier-hover);
+}
+.vc-home-topbtn-ico {
+    display: inline-flex;
+}
+
+/* 复盘模态（2026-12-24 · 豆包工作）：仅插件专属类，不碰全局 .modal */
+.wb-retro-modal .modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-3, 12px);
+    min-width: min(560px, 86vw);
+}
+.wb-retro-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-3, 12px);
+}
+.wb-retro-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-normal);
+}
+.wb-retro-acts {
+    display: flex;
+    gap: var(--wb-sp-2, 8px);
+}
+.wb-retro-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.wb-retro-btn:hover {
+    color: var(--text-normal);
+    background: var(--background-modifier-hover);
+}
+.wb-retro-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-3, 12px);
+}
+.wb-retro-loading,
+.wb-retro-empty,
+.wb-retro-period {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+.wb-retro-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--wb-sp-2, 8px);
+}
+.wb-retro-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--wb-sp-3, 12px);
+    border-radius: 8px;
+    background: var(--wb-c-surface);
+}
+.wb-retro-stat-v {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-normal);
+}
+.wb-retro-stat-l {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.wb-retro-stat-s {
+    font-size: 11px;
+    color: var(--text-faint);
+}
+.wb-retro-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-2, 8px);
+}
+.wb-retro-h {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.wb-retro-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.wb-retro-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+    font-size: 12px;
+}
+.wb-retro-tag-n {
+    color: var(--text-faint);
+}
+.wb-retro-row {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-2, 8px);
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.wb-retro-row:hover {
+    background: var(--background-modifier-hover);
+}
+.wb-retro-row-ico {
+    display: inline-flex;
+    color: var(--text-muted);
+}
+.wb-retro-row-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-normal);
+}
+.wb-retro-row-meta {
+    flex: none;
+    color: var(--text-faint);
+    font-size: 11px;
+}
+@media (max-width: 560px) {
+    .wb-retro-stats {
+        grid-template-columns: 1fr;
+    }
+}

@@ -24,9 +24,10 @@ const NoticeRecorder = Notice as unknown as { all: string[] };
 test("M3-87/89/90 · 命令表 5 条，id 与文案照抄 legacy", () => {
   assert.deepEqual(
     CHANGELOG_MISC_COMMANDS.map((c: { id: string }) => c.id),
-    ["open-today-panel", "quick-task-new", "chronicle-stats", "debug-explorer-decor", "undo-last-outline-capture"],
+    ["open-retro-modal", "open-today-panel", "quick-task-new", "chronicle-stats", "debug-explorer-decor", "undo-last-outline-capture"],
   );
   const names: Record<string, string> = {
+    "open-retro-modal": "工作台：复盘（本周改动脉络）",
     "open-today-panel": "工作台：今天（此刻该干什么）",
     "quick-task-new": "工作台：新建任务（可选到期日）",
     "chronicle-stats": "工作台：查看编年史统计",
@@ -47,8 +48,9 @@ test("M3-87/89/90 · 注册 5 条，全部是 app 级 callback", () => {
     },
     {} as never,
   );
-  assert.equal(count, 5);
-  assert.equal(registered.length, 5);
+  // 2026-12-24 豆包工作：追加复盘模态命令，原 5 条 legacy 命令仍逐条保留
+  assert.equal(count, 6);
+  assert.equal(registered.length, 6);
   for (const cmd of registered) {
     assert.equal(typeof cmd.callback, "function", `${cmd.id} 缺 callback`);
     assert.equal(cmd.editorCallback, undefined, `${cmd.id} 不该是编辑器侧命令`);

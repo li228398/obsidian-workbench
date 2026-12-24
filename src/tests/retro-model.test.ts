@@ -1,0 +1,50 @@
+// 豆包工作 · 复盘模态纯逻辑单测
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  buildRetroSummary,
+  formatRetroMarkdown,
+  normalizeRetroTag,
+  weekStartOf,
+} from '../modules/changelog/ports/01/core/retro-model.ts'
+
+test('weekStartOf returns Monday 00:00 local time', () => {
+  const thu = new Date(2026, 11, 24, 15, 30).getTime() // 2026-12-24 周四
+  const start = new Date(weekStartOf(thu))
+  assert.equal(start.getDay(), 1)
+  assert.equal(start.getHours(), 0)
+  assert.equal(start.getDate(), 21)
+})
+
+test('normalizeRetroTag strips hashes and whitespace', () => {
+  assert.equal(normalizeRetroTag(' #阅读 '), '阅读')
+  assert.equal(normalizeRetroTag('##'), '')
+})
+
+test('buildRetroSummary aggregates in-range files, tags and recent order', () => {
+  const now = new Date(2026, 11, 24, 12, 0).getTime()
+  const inWeek = new Date(2026, 11, 23, 9, 0).getTime()
+  const lastWeek = new Date(2026, 11, 10, 9, 0).getTime()
+  const s = buildRetroSummary(
+    [
+      { path: 'A.md', mtime: inWeek, tags: ['阅读', '#方法'], headings: 3 },
+      { path: 'B.md', mtime: now, tags: ['阅读'], headings: 2 },
+      { path: 'Old.md', mtime: lastWeek, tags: ['阅读'], headings: 9 },
+    ],
+    now
+  )
+  assert.equal(s.changedCount, 2)
+  assert.equal(s.headings, 5)
+  assert.deepEqual(s.topTags[0], { name: '阅读', count: 2 })
+  assert.equal(s.recent[0].path, 'B.md')
+  assert.equal(s.totalFiles, 3)
+})
+
+test('formatRetroMarkdown contains period, tags and recent file', () => {
+  const now = new Date(2026, 11, 24, 12, 0).getTime()
+  const s = buildRetroSummary([{ path: '笔记/A.md', mtime: now, tags: ['方法'], headings: 1 }], now)
+  const md = formatRetroMarkdown(s)
+  assert.match(md, /本周复盘/)
+  assert.match(md, /#方法\(1\)/)
+  assert.match(md, /\[\[笔记\/A\]\]/)
+})
