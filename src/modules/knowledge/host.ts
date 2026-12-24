@@ -693,7 +693,7 @@ export function createLegacyKnowledgeHost(
       // （静态 import 会把整棵写作台视图拖进命令表加载路径，M3-56 同款坑）。
       const [{ promptTextModal }, { appendDraft }] = await Promise.all([
         import("./ports/02/utils/promptModal.ts"),
-        import("./ports/02/views/WritingDeskView/WritingDeskView.tsx"),
+        import("./ports/02/views/WritingDeskView/writingDeskUtils.ts"),
       ]);
       const text = await promptTextModal(app, {
         title: "追加写作草稿想法",

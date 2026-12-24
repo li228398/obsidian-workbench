@@ -485,7 +485,7 @@ export function GrowthTrajectoryRoot({
       const app = plugin?.app
       const active = app?.workspace?.getActiveFile?.()
       if (active && app?.vault) {
-        const { appendDraft } = await import('../WritingDeskView/WritingDeskView')
+        const { appendDraft } = await import('../WritingDeskView/writingDeskUtils')
         await appendDraft(app, active, md)
         new Notice(`已把 ${y} 年度回顾追加到当前文档的写作草稿区`)
         return
