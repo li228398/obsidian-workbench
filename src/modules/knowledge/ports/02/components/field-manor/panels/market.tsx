@@ -11,6 +11,8 @@ export function MarketPanel(props: {
   openDoc: any
   /** 真正激活写作台侧栏（此前按钮只 openFile 打开 md，文案与行为不符） */
   openWritingDesk: any
+  /** V6.1：直达反向创作（短篇与组合片段） */
+  openReverseCreation?: any
   /** 各文档写作进度（字数/目标百分比），与写作台同源 */
   docProgress: any
   batchAssignDirection: any
@@ -75,7 +77,7 @@ export function MarketPanel(props: {
   onOpenBatchBrowse: any
 }) {
   const {
-    plannedRefs, citeMap, landedMap, openDoc, openWritingDesk, docProgress, batchAssignDirection, scanning, plannedDirs, activeDir, dirEditMode, pendingPlanned,
+    plannedRefs, citeMap, landedMap, openDoc, openWritingDesk, openReverseCreation, docProgress, batchAssignDirection, scanning, plannedDirs, activeDir, dirEditMode, pendingPlanned,
     refSel, busy, presetDirs, newPresetDir, refDir, refSelOpen, refCardOpen, softUsedIds,
     blocks, plugin, refCandidates, refSource, candidateLimit, recommendByDir, workshopCandidates,
     renamingDir, renameInput, workshopDocs, expandedDir, scanCitations,
@@ -306,7 +308,11 @@ export function MarketPanel(props: {
         <PanelHeader
           badge="🛒"
           title="知识集市 · 引用闭环"
-            actions={<button className="fm-btn" onClick={scanCitations} disabled={scanning || plannedRefs.length === 0} title="重新扫描当前计划引用的回链 / 出链">{scanning ? '扫描中…' : '重新扫描引用'}</button>}
+            actions={<>
+            <button className="fm-btn ghost" onClick={() => openWritingDesk?.()} title="去写作台：长篇创作"><UiIcon name="file-pen" size={13} /> 去写作台</button>
+            <button className="fm-btn ghost" onClick={() => openReverseCreation?.()} title="去反向创作：短篇与组合片段"><UiIcon name="sparkles" size={13} /> 去反向创作</button>
+            <button className="fm-btn" onClick={scanCitations} disabled={scanning || plannedRefs.length === 0} title="重新扫描当前计划引用的回链 / 出链">{scanning ? '扫描中…' : '重新扫描引用'}</button>
+          </>}
         />
 
         {/* 搜索框 */}

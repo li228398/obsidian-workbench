@@ -1412,4 +1412,6 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-legacy-pond>summary{cursor:pointer;font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;list-style:none}
 .field-manor-view-container .fm-legacy-pond>summary::-webkit-details-marker{display:none}
 .field-manor-view-container .fm-legacy-pond[open]{padding-bottom:10px}
+.field-manor-view-container .fm-hero-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.field-manor-view-container .fm-hero-links .fm-btn{font-size:12px}
 `

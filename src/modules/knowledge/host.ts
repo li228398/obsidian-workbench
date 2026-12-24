@@ -200,6 +200,8 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 两个都是 `plugin.xxx?.()` 软调用，缺了静默跳过。
    */
   activateWritingDeskView(): void;
+  /** V6.1：打开「反向创作」视图（集市 / 资源页直达） */
+  activateReverseCreationView(): void;
   activateFieldManorView(): void;
   activateMineView(): void;
   /** 2026-12-17：时光档案精简并入变动日历「使用概况」，旧入口统一落到变动日历。 */
@@ -493,6 +495,10 @@ export function createLegacyKnowledgeHost(
     // ---- 跳转与服务获取（M3-57）----
     activateWritingDeskView: () => {
       void ctx.navigate.openView("writing-desk-view");
+    },
+    /** V6.1：集市 / 资源页「去反向创作」直达（短篇与组合片段创作，01 原生视图） */
+    activateReverseCreationView: () => {
+      void ctx.navigate.openView("workbench-knowledge-reverse-creation");
     },
     activateFieldManorView: () => {
       void ctx.navigate.openView("field-manor-view");

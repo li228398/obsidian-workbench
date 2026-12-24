@@ -2256,6 +2256,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   }, [workshopDocs, docWords, pd.writingStats])
   /** 真正激活写作台侧栏（此前集市「<UiIcon name="file-pen" size={12} />打开写作台」只 openFile，打开的是 md 文件） */
   const openWritingDesk = () => { void (plugin as any)?.activateWritingDeskView?.() }
+  /** V6.1：集市 / 资源页「去反向创作」直达 */
+  const openReverseCreation = () => { void (plugin as any)?.activateReverseCreationView?.() }
   const openDoc = async function (pt: any) {
     const f = app.vault.getAbstractFileByPath(pt)
     if (f instanceof TFile) { await app.workspace.getLeaf().openFile(f); return }
@@ -3621,6 +3623,10 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           <div className="fm-hero-title">资源池 · 知识资源</div>
           <div className="fm-hero-sub">过初筛且过复筛、你认可的知识资源；不因「已用 / 已分流」自动离开池</div>
           <div className="fm-hero-meta"><UiIcon name="wheat" size={11} /> 池内 {pastureBlocks.length} 块 · <UiIcon name="check-circle-2" size={11} /> 已入池 {curatedCount} 块 · <UiIcon name="shopping-cart" size={11} /> 待引用 {pastureTradeSet.size} 块</div>
+          <div className="fm-hero-links">
+            <button className="fm-btn ghost" onClick={openWritingDesk} title="去写作台：长篇创作"><UiIcon name="file-pen" size={13} /> 去写作台</button>
+            <button className="fm-btn ghost" onClick={openReverseCreation} title="去反向创作：短篇与组合片段"><UiIcon name="sparkles" size={13} /> 去反向创作</button>
+          </div>
         </div>
       </div>
       <PasturePanel fm={{
@@ -3701,6 +3707,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   landedMap={landedMap}
   openDoc={openDoc}
   openWritingDesk={openWritingDesk}
+        openReverseCreation={openReverseCreation}
   docProgress={docProgress}
   batchAssignDirection={batchAssignDirection}
   scanning={scanning}

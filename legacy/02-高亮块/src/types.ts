@@ -661,6 +661,8 @@ export interface IHighlightBlocksPlugin {
   loadData(): Promise<any>
   saveData(data: any): Promise<void>
   activateWritingDeskView(): Promise<void>
+  /** V6.1：打开「反向创作」视图（短篇与组合片段创作） */
+  activateReverseCreationView?(): Promise<void>
   activateMemoriaView(): Promise<void>
   toggleStar(blockId: string): Promise<void>
   togglePlanToCite(blockId: string): Promise<void>
