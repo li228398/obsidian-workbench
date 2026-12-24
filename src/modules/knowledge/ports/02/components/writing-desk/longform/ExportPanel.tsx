@@ -1,5 +1,5 @@
 // 豆包工作 · V5.2 导出成稿面板：一次性编译导出到 `<作品>/_成稿/`，不覆盖源稿、不进 _项目.md 章节列表
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import type { App } from 'obsidian'
 import { UiIcon } from '../../Icons'
 import type { DeliverIssue } from './stages-model'
@@ -32,6 +32,35 @@ export function ExportPanel({ app, projectFolder, projectName, chapters, current
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [result, setResult] = useState<{ path: string; words: number; chapters: number } | null>(null)
+  const [presetLoaded, setPresetLoaded] = useState(false)
+  const presetPath = `${projectFolder.replace(/\/+$/, '')}/_导出预设.json`
+
+  // V5.2 导出预设持久化：每个作品一份 `_导出预设.json`，下次打开自动回填范围与清理选项。
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        if (!(await app.vault.adapter.exists(presetPath))) return
+        const raw = await app.vault.adapter.read(presetPath)
+        const saved = JSON.parse(raw) as { scope?: string; opts?: Partial<ExportOptions> }
+        if (!alive || !saved || typeof saved !== 'object') return
+        if (saved.scope === 'all' || saved.scope === 'current' || saved.scope === 'custom') setScope(saved.scope)
+        if (saved.opts && typeof saved.opts === 'object') {
+          setOpts((prev) => ({
+            ...prev,
+            stripFrontmatter: typeof saved.opts!.stripFrontmatter === 'boolean' ? saved.opts!.stripFrontmatter : prev.stripFrontmatter,
+            stripCallouts: typeof saved.opts!.stripCallouts === 'boolean' ? saved.opts!.stripCallouts : prev.stripCallouts,
+            linksToText: typeof saved.opts!.linksToText === 'boolean' ? saved.opts!.linksToText : prev.linksToText,
+            embedsToText: typeof saved.opts!.embedsToText === 'boolean' ? saved.opts!.embedsToText : prev.embedsToText,
+            chapterHeading: [0, 1, 2, 3].includes(Number(saved.opts!.chapterHeading)) ? (Number(saved.opts!.chapterHeading) as ExportOptions['chapterHeading']) : prev.chapterHeading,
+            separator: typeof saved.opts!.separator === 'string' ? saved.opts!.separator : prev.separator,
+          }))
+        }
+        if (alive) setPresetLoaded(true)
+      } catch { /* 预设损坏时忽略，用默认值 */ }
+    })()
+    return () => { alive = false }
+  }, [app, presetPath])
 
   const targetChapters = useMemo(() => {
     if (scope === 'current') return exportable.filter((c) => c.index === currentIndex)
@@ -59,6 +88,9 @@ export function ExportPanel({ app, projectFolder, projectName, chapters, current
       if (!exists) await app.vault.createFolder(dir)
       const path = buildExportPath(projectFolder, projectName, exportDateKey(), (p) => !!app.vault.getAbstractFileByPath(p))
       await app.vault.create(path, content)
+      try {
+        await app.vault.adapter.write(presetPath, JSON.stringify({ scope, opts, updatedAt: new Date().toISOString() }, null, 2))
+      } catch { /* 预设保存失败不影响本次导出 */ }
       const words = content.replace(/\s+/g, '').length
       setResult({ path, words, chapters: loaded.length })
     } catch (e) {
@@ -71,7 +103,7 @@ export function ExportPanel({ app, projectFolder, projectName, chapters, current
       <div className="wb-wd-lf-modal wb-wd-export-modal">
         <div className="wb-wd-lf-modal-head">
           <strong>导出成稿</strong>
-          <span className="wb-wd-lf-pane-meta">{projectName} · 源稿不会被覆盖</span>
+          <span className="wb-wd-lf-pane-meta">{projectName} · 源稿不会被覆盖{presetLoaded ? ' · 已载入上次导出预设' : ''}</span>
           <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={onClose} disabled={busy} aria-label="关闭"><UiIcon name="x" size={14} /></button>
         </div>
         <div className="wb-wd-lf-modal-body wb-wd-export-body">

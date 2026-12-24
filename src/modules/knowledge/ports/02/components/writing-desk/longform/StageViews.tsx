@@ -525,6 +525,8 @@ export interface DeliverStageProps {
   onManageBranches: () => void
   onOpenTimeline: () => void
   onOpenExport: () => void
+  onSealProject: () => void
+  sealing?: boolean
   busy: boolean
 }
 
@@ -545,6 +547,8 @@ export function DeliverStage({
   onManageBranches,
   onOpenTimeline,
   onOpenExport,
+  onSealProject,
+  sealing,
   busy,
 }: DeliverStageProps) {
   const s = report.summary
@@ -566,6 +570,9 @@ export function DeliverStage({
               </button>
               <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={onOpenExport} title="把所选章节编译导出到 _成稿/，不覆盖源稿">
                 <UiIcon name="download" size={13} /><span>导出成稿</span>
+              </button>
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={onSealProject} disabled={busy || sealing} title="给全部有正文的章节记「定稿封存」里程碑，并把作品状态标为「完成」">
+                <UiIcon name="check-circle-2" size={13} /><span>{sealing ? '封存中…' : '定稿封存'}</span>
               </button>
             </div>
           </div>

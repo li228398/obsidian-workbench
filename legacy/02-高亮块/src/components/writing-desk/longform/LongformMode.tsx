@@ -194,6 +194,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const [branchShowWaste, setBranchShowWaste] = useState(false)
   const [timelineOpen, setTimelineOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [sealing, setSealing] = useState(false)
 
   // V5.0 五层骨架：素材 / 问题 / 结构 / 写作 / 修订与交付
   const [activeStage, setActiveStage] = useState<WritingStageId>('structure')
@@ -1093,6 +1094,29 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     })
   }, [writingHistory, historyPath, milestoneLabel, run, loadVersions])
 
+  const sealProject = useCallback(async () => {
+    if (!project || !activeFolder) return
+    if (!writingHistory || !historyAvailable) { setError('版本历史后端尚未就绪，无法定稿封存'); return }
+    const label = milestoneLabel.trim() || '定稿封存'
+    if (project.parsed.frontmatter.status === '完成' && !window.confirm('这部作品已标为「完成」，还要再封存一次里程碑吗？')) return
+    setSealing(true); setError(''); setMessage('')
+    try {
+      await run(async () => {
+        let saved = 0
+        for (const ch of project.chapters) {
+          if (!ch.fileExists || !ch.filePath) continue
+          const res = await writingHistory.captureSnapshot(ch.filePath, `${label} · ${ch.displayTitle || ch.linkTarget}`)
+          if (res.ok) saved += 1
+        }
+        await updateProjectStatusField(app, activeFolder, '完成')
+        await reloadProject(activeFolder, selectedIndex)
+        setMilestoneLabel('')
+        await loadVersions()
+        setMessage(`已定稿封存：作品状态标为「完成」，${saved} 章各记一条「${label}」里程碑`)
+      })
+    } finally { setSealing(false) }
+  }, [project, activeFolder, writingHistory, historyAvailable, milestoneLabel, app, selectedIndex, run, reloadProject, loadVersions])
+
   const locateIssue = useCallback((issue: DeliverIssue) => {
     const ch = project?.chapters[issue.chapterIndex]
     if (!ch) return
@@ -1713,6 +1737,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               onManageBranches={() => setBranchPanelOpen(true)}
               onOpenTimeline={() => setTimelineOpen(true)}
               onOpenExport={() => setExportOpen(true)}
+              onSealProject={() => void sealProject()}
+              sealing={sealing}
               busy={busy}
             />
             {timelineOpen && (
