@@ -1,7 +1,7 @@
 // 大纲与质量模块 · 模块壳（M1-2）
 // M1-2 先接一个真视图（heading-word-count，老 id 不变），其余 11 个随模块搬迁再接。
 
-import { Notice, type App, type Editor, type MarkdownView, type WorkspaceLeaf } from "obsidian";
+import { Notice, TFile, type App, type Editor, type MarkdownView, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import { HeadingWordCountView } from "./heading-word-count-view.ts";
@@ -41,6 +41,8 @@ import { buildWaypointLine, insertLineAfter } from "./ports/03/reading-waypoint.
 import type { HeadingInfo } from "./ports/03/types.ts";
 import type { HeadingBookmark } from "./ports/03/bookmark-store.ts";
 import { FLOATING_TOC_DEFAULTS } from "./public.ts";
+import { toggleHeadingIrrelevant, setHeadingScore } from "./ports/03/outline-attr-writer.ts";
+import { isExcludedMark, stripScoreMark } from "./ports/03/section-score-markup.ts";
 import type {
   EditorToolbarHandle,
   EditorToolbarSettingsHost,
@@ -957,6 +959,48 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
           },
           headingIndex: services.headingIndex,
           bookmarkStore: services.bookmarkStore,
+          // 2026-12-24 豆包工作：接入章节评分/不相关（与看板、体检共用同一写回器，标题行尾 ★ 单真源）
+          sectionReview: {
+            async setScore(filePath: string, line: number, title: string, score: number | "exclude" | null) {
+              const app = services.appPort as unknown as App;
+              const res =
+                score === "exclude"
+                  ? await toggleHeadingIrrelevant(app, filePath, line, title)
+                  : await setHeadingScore(app, filePath, line, score, title);
+              return res.ok;
+            },
+            isIrrelevant(filePath: string, title: string, nth: number) {
+              const app = services.appPort as unknown as App;
+              const file = app.vault.getAbstractFileByPath(filePath) as TFile | null;
+              if (!file) return false;
+              const cache = app.metadataCache.getFileCache(file);
+              const want = stripScoreMark(title || "").trim();
+              let seen = 0;
+              for (const h of cache?.headings ?? []) {
+                if (stripScoreMark(h.heading || "").trim() !== want) continue;
+                seen++;
+                if (seen === Math.max(1, nth || 1)) return isExcludedMark(h.heading || "");
+              }
+              return false;
+            },
+            toggleIrrelevant(filePath: string, title: string, nth: number) {
+              const app = services.appPort as unknown as App;
+              const file = app.vault.getAbstractFileByPath(filePath) as TFile | null;
+              if (!file) return;
+              const cache = app.metadataCache.getFileCache(file);
+              const want = stripScoreMark(title || "").trim();
+              let seen = 0;
+              for (const h of cache?.headings ?? []) {
+                if (stripScoreMark(h.heading || "").trim() !== want) continue;
+                seen++;
+                if (seen === Math.max(1, nth || 1)) {
+                  const line = h.position?.start?.line ?? -1;
+                  if (line >= 0) void toggleHeadingIrrelevant(app, filePath, line, title);
+                  return;
+                }
+              }
+            },
+          },
           // P4-4 补接：章节导出。纯函数在 ports/03/section-export.ts，这里注入执行面。
           runExportSection: (editor, view) =>
             exportSectionAtCursor(services.appPort as unknown as App, editor as Editor, view as MarkdownView),

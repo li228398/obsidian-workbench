@@ -160,6 +160,12 @@ export interface FloatingTocSettingsHost {
    * `section-export.ts` 实现；不提供时浮层自行隐藏该入口，不留死按钮。
    */
   runExportSection?(editor: unknown, view: unknown): Promise<void>;
+  /** 章节评分 / 不相关（2026-12-24 接入，与看板/体检共用写回器，标题行尾 ★ 单真源） */
+  sectionReview?: {
+    setScore(filePath: string, line: number, title: string, score: number | "exclude" | null): Promise<boolean>;
+    isIrrelevant(filePath: string, title: string, nth: number): boolean;
+    toggleIrrelevant(filePath: string, title: string, nth: number): void;
+  };
 }
 
 /** 装配根返回的悬浮大纲句柄 */
