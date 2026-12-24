@@ -30,6 +30,7 @@ import {
 	totalsFromHunks,
 	versionNoOf,
 } from "./history-panel-model";
+import { HistoryReplay, type ReplaySource } from "./history-replay";
 
 const PIN_KEY = "wb:ui:historyPanelPinned";
 const EXPORT_DIR = "_历史导出";
@@ -102,6 +103,7 @@ export class HistoryPanelManager {
 	private tocPrevDisplay = "";
 	private pointerBound = false;
 	private destroyed = false;
+	private replay: HistoryReplay | null = null;
 
 	constructor(deps: HistoryPanelDeps) {
 		this.app = deps.app;
@@ -221,6 +223,7 @@ export class HistoryPanelManager {
 	}
 
 	private detach(): void {
+		this.exitReplay();
 		this.restoreToc();
 		if (this.rootEl) {
 			try {
@@ -456,9 +459,14 @@ export class HistoryPanelManager {
 
 	private async exportVersion(): Promise<void> {
 		const v = this.selectedVersion();
+		if (!v) return;
+		await this.exportVersionBy(v, this.selectedVersionNo());
+	}
+
+	private async exportVersionBy(v: FileVersion, no: number): Promise<void> {
 		const src = this.source();
 		const path = this.filePath;
-		if (!v || !src || !path) return;
+		if (!src || !path) return;
 		try {
 			if (v.hasContent === false) {
 				new Notice("该版本正文已被快照清理，无法导出。");
@@ -477,7 +485,6 @@ export class HistoryPanelManager {
 					/* 并发已创建 */
 				}
 			}
-			const no = this.selectedVersionNo();
 			const stamp = formatAbsTime(v.timestamp).replace(/[: ]/g, "-");
 			const fileName = `${baseNameOf(path)}-第${no}版-${stamp || "版本"}.md`;
 			const outPath = normalizePath(`${EXPORT_DIR}/${fileName}`);
@@ -490,20 +497,26 @@ export class HistoryPanelManager {
 
 	private async restoreSelected(): Promise<void> {
 		const v = this.selectedVersion();
+		if (!v) return;
+		const ok = await this.restoreBy(v, this.selectedVersionNo());
+		if (ok) void this.loadVersions(false);
+	}
+
+	private async restoreBy(v: FileVersion, no: number): Promise<boolean> {
 		const src = this.source();
 		const path = this.filePath;
-		if (!v || !src || !path) return;
+		if (!src || !path) return false;
 		if (v.hasContent === false) {
 			new Notice("该版本正文已被快照清理，无法恢复。");
-			return;
+			return false;
 		}
 		const name = path.split("/").pop() ?? path;
 		const ok = await confirmAction(
 			this.app,
-			`确定把《${name}》恢复到第 ${this.selectedVersionNo()} 版（${formatAbsTime(v.timestamp)}）吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。`,
+			`确定把《${name}》恢复到第 ${no} 版（${formatAbsTime(v.timestamp)}）吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。`,
 			{ title: "恢复历史版本", confirmText: "恢复此版本", cancelText: "取消" },
 		);
-		if (!ok) return;
+		if (!ok) return false;
 		try {
 			const backed = await this.backupBeforeRestore(path);
 			await src.snapshotCurrent?.(path);
@@ -517,7 +530,7 @@ export class HistoryPanelManager {
 				backupDir: backed ? BACKUP_DIR : undefined,
 			});
 			chronicle.opRecover(path);
-			void this.loadVersions(false);
+			return true;
 		} catch (e) {
 			new Notice("恢复失败：" + (e instanceof Error ? e.message : String(e)));
 			auditLog.record({
@@ -526,7 +539,69 @@ export class HistoryPanelManager {
 				ok: false,
 				detail: e instanceof Error ? e.message : String(e),
 			});
+			return false;
 		}
+	}
+
+	// ── 生长回放（P1）──────────────────────────────────────────
+
+	private async startReplay(): Promise<void> {
+		const src = this.source();
+		const path = this.filePath;
+		const hostEl = this.viewEl;
+		if (!src || !path || !hostEl) return;
+		const selIdx = indexOfRef(this.versions, this.selectedRef);
+		const ordered = this.versions.slice(selIdx).reverse().filter((v) => v.hasContent !== false);
+		if (ordered.length < 2) {
+			new Notice("至少需要两个可读版本才能回放。");
+			return;
+		}
+		try {
+			const texts = await Promise.all(ordered.map((v) => src.getFileContent(v.ref, path)));
+			if (this.filePath !== path || this.destroyed) return;
+			const items: ReplaySource[] = ordered.map((v, i) => ({
+				version: v,
+				versionNo: versionNoOf(v, this.versions.indexOf(v), this.versions.length),
+				text: texts[i] ?? "",
+			}));
+			this.pauseReplayIfAny();
+			this.closePanel();
+			if (this.rootEl) this.rootEl.style.display = "none";
+			this.replay = new HistoryReplay({
+				app: this.app,
+				path,
+				hostEl,
+				items,
+				onExport: (item) => this.exportVersionBy(item.version, item.versionNo),
+				onRestore: async (item) => {
+					const ok = await this.restoreBy(item.version, item.versionNo);
+					if (ok) {
+						this.exitReplay();
+						this.openPanel();
+					}
+				},
+				onExit: () => this.exitReplay(),
+			});
+			this.replay.start();
+		} catch (e) {
+			new Notice("准备回放失败：" + (e instanceof Error ? e.message : String(e)));
+		}
+	}
+
+	private pauseReplayIfAny(): void {
+		if (this.replay) {
+			try {
+				this.replay.dispose();
+			} catch {
+				/* ignore */
+			}
+			this.replay = null;
+		}
+	}
+
+	private exitReplay(): void {
+		this.pauseReplayIfAny();
+		if (this.rootEl) this.rootEl.style.display = "";
 	}
 
 	private async backupBeforeRestore(path: string): Promise<boolean> {
@@ -620,6 +695,15 @@ export class HistoryPanelManager {
 		});
 		cmpBtn.disabled = v.hasContent === false;
 		cmpBtn.addEventListener("click", () => void this.toggleDiff());
+		const selIdx = indexOfRef(this.versions, this.selectedRef);
+		const readableCount = this.versions.slice(selIdx).filter((x) => x.hasContent !== false).length;
+		const replayBtn = actions.createEl("button", {
+			cls: "vc-hp-btn",
+			text: "生长回放到这里",
+			attr: { type: "button", title: readableCount >= 2 ? "从最早版本开始逐块生长回放到所选版本（只读舞台，不改稿）" : "至少需要两个可读版本才能回放" },
+		});
+		replayBtn.disabled = readableCount < 2;
+		replayBtn.addEventListener("click", () => void this.startReplay());
 		const exportBtn = actions.createEl("button", { cls: "vc-hp-btn", text: "导出该版 Markdown", attr: { type: "button" } });
 		exportBtn.disabled = v.hasContent === false;
 		exportBtn.addEventListener("click", () => void this.exportVersion());

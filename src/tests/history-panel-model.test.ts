@@ -11,6 +11,11 @@ import {
 	spanLabel,
 	totalsFromHunks,
 	exceedsDiffGuard,
+	splitBlocks,
+	diffBlocks,
+	computeVisibleBlocks,
+	stepDelayMs,
+	estimateReplayDuration,
 } from "../modules/changelog/ports/01/ui/history-panel-model.ts";
 
 const NOW = new Date(2026, 11, 24, 18, 30);
@@ -78,4 +83,79 @@ test("hunk 统计与护栏判断", () => {
 	assert.deepEqual(totalsFromHunks([{ type: "insert", new: "" }]), { added: 0, removed: 0 });
 	assert.equal(exceedsDiffGuard("a\nb", "a\nb", 100, 10), false);
 	assert.equal(exceedsDiffGuard("x".repeat(200), "a", 100, 10), true);
+});
+
+test("回放：按空行切块", () => {
+	assert.deepEqual(splitBlocks("第一段\n\n第二段\n\n\n第三段\n"), ["第一段", "第二段", "第三段"]);
+	assert.deepEqual(splitBlocks("  \n\n"), []);
+	assert.deepEqual(splitBlocks("只有一段"), ["只有一段"]);
+});
+
+test("回放：段落级 diff（新增 / 删除 / 替换 / 末尾追加）", () => {
+	// 追加
+	let ops = diffBlocks(["A", "B"], ["A", "B", "C"]);
+	assert.deepEqual(ops.map((o) => o.type), ["insert"]);
+	// 删除
+	ops = diffBlocks(["A", "B", "C"], ["A", "C"]);
+	assert.deepEqual(ops.map((o) => o.type), ["delete"]);
+	// 替换成对
+	ops = diffBlocks(["A", "旧"], ["A", "新"]);
+	assert.equal(ops.length, 1);
+	assert.equal(ops[0].type, "replace");
+	if (ops[0].type === "replace") {
+		assert.equal(ops[0].oldBlock, "旧");
+		assert.equal(ops[0].newBlock, "新");
+	}
+	// 一删一加 + 一段插入
+	ops = diffBlocks(["A", "旧1", "旧2", "尾"], ["A", "新1", "尾", "尾后"]);
+	const types = ops.map((o) => o.type);
+	assert.equal(types.includes("replace"), true);
+	assert.equal(types.includes("delete"), true);
+	assert.equal(types.includes("insert"), true);
+	// 相同 → 空
+	assert.deepEqual(diffBlocks(["A", "B"], ["A", "B"]), []);
+});
+
+test("回放：可见块随应用进度变化（未应用显示旧态、应用后出现新态、删除前淡出）", () => {
+	const prev = ["A", "旧", "删"];
+	const next = ["A", "新", "B"];
+	const ops = diffBlocks(prev, next);
+	// 未应用任何操作：显示 prev 原样（旧块以 :old 占位，新块尚未出现）
+	const zero = computeVisibleBlocks(prev, next, ops, 0);
+	assert.deepEqual(zero.map((b) => b.text), ["A", "旧", "删"]);
+	assert.equal(zero[1].key, "n1:old");
+	// 完整应用后 = next
+	const done = computeVisibleBlocks(prev, next, ops, ops.length);
+	assert.deepEqual(done.map((b) => b.text), next);
+	assert.equal(done[1].key, "n1");
+	// 替换应用后：新块 replaced，旧块消失
+	const first = ops[0];
+	assert.equal(first.type, "replace");
+	const afterOne = computeVisibleBlocks(prev, next, ops, 1);
+	const replaced = afterOne.find((b) => b.key === "n1");
+	assert.ok(replaced);
+	assert.equal(replaced!.kind, "replaced");
+	assert.equal(afterOne.some((b) => b.key === "n1:old"), false);
+
+	// 纯删除：未删前该块带 removing（淡出），删后消失
+	const delOps = diffBlocks(["甲", "乙", "丙"], ["甲", "丙"]);
+	assert.deepEqual(delOps.map((o) => o.type), ["delete"]);
+	const beforeDel = computeVisibleBlocks(["甲", "乙", "丙"], ["甲", "丙"], delOps, 0);
+	const victim = beforeDel.find((b) => b.kind === "removing");
+	assert.ok(victim);
+	assert.equal(victim!.text, "乙");
+	const afterDel = computeVisibleBlocks(["甲", "乙", "丙"], ["甲", "丙"], delOps, 1);
+	assert.deepEqual(afterDel.map((b) => b.text), ["甲", "丙"]);
+});
+
+test("回放：节奏 15–30 秒自适应与倍速", () => {
+	const slow = stepDelayMs(30, 1);
+	assert.equal(slow, 600);
+	const many = stepDelayMs(200, 1);
+	assert.equal(many, 220);
+	const few = stepDelayMs(3, 1);
+	assert.equal(few, 700);
+	assert.equal(stepDelayMs(30, 3), 200);
+	assert.equal(stepDelayMs(30, 5), 120);
+	assert.ok(estimateReplayDuration(30, 1) === 18000);
 });

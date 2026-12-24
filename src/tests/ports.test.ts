@@ -103,6 +103,7 @@ const NEW_WRITTEN = new Set([
   "01/ui/history-panel-model.ts",
   "01/ui/history-panel.ts",
   "01/ui/history-panel.css",
+  "01/ui/history-replay.ts",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。
