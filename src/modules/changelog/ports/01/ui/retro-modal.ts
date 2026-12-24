@@ -47,6 +47,7 @@ export class RetroModal extends Modal {
     body.createDiv({ cls: "wb-retro-loading", text: "正在读取本周改动…" });
 
     let current: RetroSummary | null = null;
+    let excerpt7d: number | null = null;
     const draw = (s: RetroSummary): void => {
       current = s;
       body.empty();
@@ -60,6 +61,7 @@ export class RetroModal extends Modal {
       stat("本周改动", String(s.changedCount), `篇 / 全库 ${s.totalFiles} 篇`);
       stat("涉及标题", String(s.headings), "个标题");
       stat("本周任务", `${s.doneTasks}/${s.doneTasks + s.openTasks}`, "已完成 / 全部");
+      stat("近 7 天摘录", excerpt7d === null ? "—" : String(excerpt7d), excerpt7d === null ? "高亮模块未就绪" : "高亮块新增");
       body.createDiv({
         cls: "wb-retro-period",
         text: `统计区间：${new Date(s.start).toLocaleDateString()}（周一）~ ${new Date(s.end).toLocaleDateString()}（今天）`,
@@ -146,6 +148,14 @@ export class RetroModal extends Modal {
           })
         );
         draw(buildRetroSummary(stats, now));
+        try {
+          const { readHighlight } = await import("../ui/hub-overview");
+          const hl = await readHighlight(this.appRef);
+          excerpt7d = hl.installed ? (hl.excerpts7d || []).reduce((a, b) => a + (b || 0), 0) : null;
+          draw(buildRetroSummary(stats, now));
+        } catch {
+          excerpt7d = null;
+        }
       } catch (e) {
         console.error("[workbench] 复盘读取失败", e);
         body.empty();
