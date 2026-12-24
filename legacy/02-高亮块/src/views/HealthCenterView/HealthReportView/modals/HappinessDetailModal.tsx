@@ -12,8 +12,6 @@ interface Props {
   onViewHelp?: () => void;
 }
 
-const paperNoise = "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E\")";
-
 export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, onViewHelp }) => {
   const happinessIndex = calculateHappinessIndex(cache);
 
@@ -36,17 +34,8 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
   ];
 
   return (
-    <BaseModal onClose={onClose} title="小镇心情与幸福指数" icon="heart" maxWidth={420}>
-      <div style={{
-        background: 'var(--wb-c-paper)',
-        backgroundImage: paperNoise,
-        backgroundRepeat: 'repeat',
-        borderRadius: 20,
-        padding: 24,
-        width: '100%',
-        position: 'relative',
-      }}>
-        <div style={{ position: 'absolute', top: -15, right: -15, color: colors.softOrange.text }}><UiIcon name="home" size={18} /></div>
+    <BaseModal onClose={onClose} title="小镇心情与幸福指数" icon="heart" maxWidth={460}>
+      <div style={{ position: 'relative', minWidth: 0 }}>
 
         {/* 批次3：合并成一张卡 —— 上半讲居民此刻状态，下半讲档案质量 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: 12, padding: '12px', background: 'var(--wb-c-surface)', borderRadius: 12 }}>
@@ -64,7 +53,6 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
 
         <div style={{
           background: 'var(--wb-c-surface)',
-          backgroundImage: paperNoise,
           backgroundRepeat: 'repeat',
           borderRadius: 16,
           padding: 20,
@@ -84,7 +72,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
             {indicators.map((item, index) => (
               <div key={index} style={{
-                background: 'var(--wb-c-surface)', backgroundImage: paperNoise, backgroundRepeat: 'repeat',
+                background: 'var(--wb-c-surface)',
                 borderRadius: 12, padding: 12,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
@@ -106,7 +94,7 @@ export const HappinessDetailModal: React.FC<Props> = ({ cache, colors, onClose, 
         </details>
 
         <div style={{
-          background: 'var(--wb-c-surface)', backgroundImage: paperNoise, backgroundRepeat: 'repeat',
+          background: 'var(--wb-c-surface)',
           borderRadius: 12, padding: 12, borderLeft: `4px solid ${colors.softPurple.text}`,
         }}>
           <div style={{ fontSize: 13, fontWeight: 'bold', color: colors.softPurple.text, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}><UiIcon name="lightbulb" size={13} /> 提升幸福指数建议</div>

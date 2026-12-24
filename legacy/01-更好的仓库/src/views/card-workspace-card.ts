@@ -28,7 +28,8 @@ export interface CardRenderHost {
 	loadSearchSnippet(path: string, el: HTMLElement, hit: { titleHits: number; bodyHits: number; firstPos: number }): Promise<void>;
 	loadExcerpt(path: string, el: HTMLElement): Promise<void>;
 	fillCrossRow(row: HTMLElement, path: string): Promise<void>;
-	buildActionRow(card: HTMLElement, path: string): void;
+	/** 建动作行（ⓘ 体检摘要 + ⋯ 复习/体检 菜单），返回留给 fillCrossRow 的摘要槽 */
+	buildActionRow(card: HTMLElement, path: string): HTMLElement;
 }
 
 export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
@@ -92,7 +93,7 @@ export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
 	}
 	const ico = top.createSpan({ cls: "vc-cw-card-ico" });
 	setIcon(ico, "file-text");
-	top.createSpan({ cls: "vc-cw-card-title", text: it.title });
+	top.createSpan({ cls: "vc-cw-card-title", text: it.title }).title = "点击卡片或标题打开笔记";
 	const more = top.createEl("button", { cls: "vc-cw-card-more" });
 	setIcon(more, "more-horizontal");
 	more.title = "更多操作";
@@ -136,10 +137,8 @@ export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
 		}
 	}
 
-	// 批二 A0-2：四行卡 · 跨模块体检行（01 变动 / 02 摘录 / 03 结构）。
-	// 先同步占 is-empty 行位（落在标签行与 meta 之间），数据到了异步填三段；
-	// 联动条目没有本库路径口径，不挂；三路全无数据时整行移除，卡片保持干净。
-	if (!it.linkKind) host.buildActionRow(card, it.path);
+	// 2026-12-24：动作行改回「ⓘ 摘要 + ⋯ 更多」：复习/体检收进 ⋯；打开笔记靠点卡片/点标题。
+	const crossRow = !it.linkKind ? host.buildActionRow(card, it.path) : null;
 
 	const meta = card.createDiv({ cls: "vc-cw-card-meta" });
 	// 已选模式：卡片首位显示「来源」（在哪个范围选的；只上溯一级，如 `收件箱` / `#标签`）。
@@ -167,10 +166,7 @@ export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
 		meta.createSpan({ cls: "vc-cw-dot", text: "·" });
 		meta.createSpan({ cls: "vc-cw-badge-today", text: "今日读过" });
 	}
-	// 2026-12-24：跨模块体检摘要放到卡片最底部信息区（支持换行），点击后在底部临时展开详情。
-	if (!it.linkKind) {
-		const crossRow = card.createDiv({ cls: "vc-cw-card-cross is-empty" });
-		void host.fillCrossRow(crossRow, it.path);
-	}
+	// 2026-12-24：ⓘ 摘要占原动作行位置；数据异步填，三路全无时只移除摘要槽，不连同 ⋯ 菜单一起删。
+	if (crossRow) void host.fillCrossRow(crossRow, it.path);
 	return card;
 }

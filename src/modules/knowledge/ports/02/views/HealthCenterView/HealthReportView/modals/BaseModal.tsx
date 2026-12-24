@@ -17,8 +17,8 @@ export const BaseModal: React.FC<BaseModalProps> = ({
   onClose,
   title,
   icon,
-  maxWidth = 500,
-  maxHeight = '85vh',
+  maxWidth = 520,
+  maxHeight = 'min(86vh, calc(100dvh - 32px))',
   className = '',
   showCloseButton = true
 }) => {
@@ -132,7 +132,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
               )}
             </div>
           )}
-          <div className="hb-modal-body" style={{ padding: '18px 20px', overflowY: 'auto' }}>
+          <div className="hb-modal-body" style={{ padding: '16px 20px', overflowY: 'auto', flex: '1 1 auto', minHeight: 0, overscrollBehavior: 'contain' }}>
             {children}
           </div>
         </div>

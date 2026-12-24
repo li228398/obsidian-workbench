@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import React, { useState, useCallback } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import React, { useState, useCallback } from 'react';
 import { UiIcon } from '../../../../components/Icons';
 import { BaseModal } from './BaseModal';
 import type { ColorPalette } from '../utils/macaron.ts';
@@ -45,7 +45,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:12,flexShrink:0}}>
           <div style={{
             padding:10,
-            background: 'linear-gradient(145deg, var(--background-primary) 0%, var(--background-secondary) 100%)',
+            background: 'var(--wb-c-paper)',
             backgroundImage: paperNoise,
             backgroundRepeat: 'repeat',
             borderRadius:8,
@@ -56,7 +56,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
           </div>
           <div style={{
             padding:10,
-            background: 'linear-gradient(145deg, var(--background-primary) 0%, var(--background-secondary) 100%)',
+            background: 'var(--wb-c-paper)',
             backgroundImage: paperNoise,
             backgroundRepeat: 'repeat',
             borderRadius:8,
@@ -67,7 +67,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
           </div>
           <div style={{
             padding:10,
-            background: 'linear-gradient(145deg, var(--background-primary) 0%, var(--background-secondary) 100%)',
+            background: 'var(--wb-c-paper)',
             backgroundImage: paperNoise,
             backgroundRepeat: 'repeat',
             borderRadius:8,
@@ -78,7 +78,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
           </div>
           <div style={{
             padding:10,
-            background: 'linear-gradient(145deg, var(--background-primary) 0%, var(--background-secondary) 100%)',
+            background: 'var(--wb-c-paper)',
             backgroundImage: paperNoise,
             backgroundRepeat: 'repeat',
             borderRadius:8,
@@ -95,7 +95,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
               ) : (
                 <button 
                   onClick={() => setShowAllUnrated(false)}
-                  style={{padding:'4px 10px',fontSize:11,background:'#e5e5e5',border:'none',borderRadius:6,color:'#666',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4}}>
+                  style={{padding:'4px 10px',fontSize:11,background:'transparent',border:'1px solid var(--background-modifier-border)',borderRadius:8,color:'var(--text-normal)',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4}}>
                   <UiIcon name="chevron-up" size={11} /> 收起
                 </button>
               )}
@@ -113,7 +113,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
                 <div key={b.id||i} style={{
                   display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,
                   padding:'6px 10px',
-                  background: 'linear-gradient(145deg, var(--background-primary) 0%, var(--background-secondary) 100%)',
+                  background: 'var(--wb-c-paper)',
                   backgroundImage: paperNoise,
                   backgroundRepeat: 'repeat',
                   borderRadius:6,
@@ -140,7 +140,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
           </div>
         )}
 
-        <div style={{display:'flex',gap:8,flexShrink:0,paddingTop:12,borderTop:'1px solid #e5e5e5'}}>
+        <div style={{display:'flex',gap:8,flexShrink:0,paddingTop:12,borderTop:'1px solid var(--background-modifier-border)'}}>
           {!showAllUnrated && cache.unratedCount > 0 && (
             <button 
               onClick={() => setShowAllUnrated(true)}
@@ -150,7 +150,7 @@ export const RatingStatsModal: React.FC<Props> = ({ cache, colors, onClose, onRa
           )}
           <div style={{flex:1}}/>
           <button onClick={onClose}
-            style={{padding:'6px 12px',fontSize:12,background:'#e5e5e5',border:'none',borderRadius:6,color:'#666',cursor:'pointer'}}>
+            style={{padding:'6px 12px',fontSize:12,background:'transparent',border:'1px solid var(--background-modifier-border)',borderRadius:8,color:'var(--text-normal)',cursor:'pointer'}}>
             关闭
           </button>
         </div>

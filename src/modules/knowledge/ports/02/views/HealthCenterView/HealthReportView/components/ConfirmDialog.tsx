@@ -1,110 +1,65 @@
 import { UiIcon } from '../../../../components/Icons'
 import React, { useState } from 'react'
+import { BaseModal } from '../modals/BaseModal'
 import { hcSave } from '../fileRefs'
 import { ConfirmDialogProps } from '../types'
 import { MACARON_COLORS } from '../utils/macaron'
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps & { colors: typeof MACARON_COLORS; dc: (lightHex: string) => string }> = ({
-  title, message, affectedCount, examples, onConfirm, onCancel, plugin, showDontAskAgain = false, colors, dc
+  title, message, affectedCount, examples, onConfirm, onCancel, plugin, showDontAskAgain = false
 }) => {
   const [dontAskAgain, setDontAskAgain] = useState(false)
 
   return (
-    <div className="hb-modal-backdrop" onClick={onCancel}>
-      <div
-        style={{
-          background: colors.cardBackground,
-          borderRadius: '20px',
-          padding: '24px',
-          width: '90%',
-          maxWidth: '480px',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-          animation: 'scaleIn 0.2s ease',
-          border: '1px solid var(--background-modifier-border)'
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-          <div style={{ fontSize: '28px', color: dc('#E57373') }}><UiIcon emoji="⚠️" size={15} /></div>
-          <h3 style={{ fontSize: '16px', fontWeight: 'bold', margin: 0 }}>{title}</h3>
+    <BaseModal onClose={onCancel} title={title || '确认操作'} icon="alert-triangle" maxWidth={460}>
+      <p style={{ fontSize: 14, color: 'var(--text-normal)', lineHeight: 1.6, margin: '0 0 14px' }}>
+        {message}
+      </p>
+
+      <div style={{
+        background: 'color-mix(in srgb, var(--hb-rococo-warn) 10%, var(--wb-c-paper))',
+        border: '1px solid color-mix(in srgb, var(--hb-rococo-warn) 34%, transparent)',
+        borderRadius: 12, padding: '12px 14px', marginBottom: 14,
+      }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--hb-rococo-plum-ink)', marginBottom: 6 }}>
+          此操作将影响 {affectedCount} 位居民
         </div>
-
-        <p style={{ fontSize: '14px', color: colors.textMuted, marginBottom: '16px' }}>
-          {message}
-        </p>
-
-        <div style={{
-          background: dc('#FFF3E0'),
-          borderRadius: '12px',
-          padding: '12px',
-          marginBottom: '16px'
-        }}>
-          <div style={{ fontSize: '13px', fontWeight: 'bold', color: dc('#E65100'), marginBottom: '8px' }}>
-            此操作将影响 {affectedCount} 位居民
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+          涉及居民示例：
+          <div style={{ marginTop: 4 }}>
+            {examples.slice(0, 3).map((name, index) => (
+              <div key={index}>· {name}</div>
+            ))}
+            {examples.length > 3 && <div>· …还有 {examples.length - 3} 位</div>}
           </div>
-          <div style={{ fontSize: '12px', color: colors.textMuted }}>
-            涉及居民示例：
-            <div style={{ marginTop: '4px' }}>
-              {examples.slice(0, 3).map((name, index) => (
-                <div key={index} style={{ marginLeft: '8px' }}>• {name}</div>
-              ))}
-              {examples.length > 3 && <div style={{ marginLeft: '8px' }}>• ...（还有 {examples.length - 3} 位）</div>}
-            </div>
-          </div>
-        </div>
-
-        {showDontAskAgain && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <input
-              type="checkbox"
-              checked={dontAskAgain}
-              onChange={(e) => setDontAskAgain(e.target.checked)}
-              style={{ cursor: 'pointer' }}
-            />
-            <label style={{ fontSize: '12px', color: colors.textMuted, cursor: 'pointer' }}>
-              以后不再询问
-            </label>
-          </div>
-        )}
-
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-          <button
-            onClick={onCancel}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              background: 'var(--hb-paper-bg, #f5efe8)',
-              border: '1px solid var(--background-modifier-border)',
-              borderRadius: '8px',
-              color: 'var(--text-normal)',
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            取消
-          </button>
-          <button
-            onClick={() => {
-              if (showDontAskAgain && dontAskAgain) {
-                hcSave(plugin, 'skipConfirm', true)
-              }
-              onConfirm()
-            }}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              background: '#E57373',
-              border: 'none',
-              borderRadius: '8px',
-              color: 'white',
-              cursor: 'pointer',
-              transition: 'all 0.2s'
-            }}
-          >
-            确认操作
-          </button>
         </div>
       </div>
-    </div>
+
+      {showDontAskAgain && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 12, color: 'var(--text-muted)', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={dontAskAgain}
+            onChange={e => setDontAskAgain(e.target.checked)}
+            style={{ cursor: 'pointer' }}
+          />
+          以后不再询问
+        </label>
+      )}
+
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+        <button type="button" className="hb-modal-btn" onClick={onCancel}>取消</button>
+        <button
+          type="button"
+          className="hb-modal-btn hb-modal-btn--danger"
+          onClick={() => {
+            if (showDontAskAgain && dontAskAgain) {
+              hcSave(plugin, 'skipConfirm', true)
+            }
+            onConfirm()
+          }}
+        ><UiIcon name="check" size={14} /> 确认操作</button>
+      </div>
+    </BaseModal>
   )
 }

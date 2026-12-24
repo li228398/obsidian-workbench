@@ -119,7 +119,7 @@ export const TownInboxModal: React.FC<Props> = ({
                   if (canJump) onOpenTarget(item)
                 }}
                 style={{
-                  background: item.unread ? colors.warning.bg : 'var(--hb-paper-bg, #f5efe8)',
+                  background: item.unread ? 'color-mix(in srgb, var(--hb-rococo-warn) 10%, var(--wb-c-paper))' : 'var(--wb-c-paper)',
                   borderLeft: item.unread ? `3px solid ${colors.warning.text}` : '3px solid transparent',
                   borderRadius: 10,
                   padding: '11px 13px',

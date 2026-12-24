@@ -3350,30 +3350,41 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	/**
-	 * 动作行（A0-2b 单元一）：打开 / 复习 / 体检——走原模块命令/视图。
-	 * 次按钮口径：透明底 + 图标 + 短文案（勿白底描边）；键盘激活不冒泡成「打开卡片」。
+	 * 动作行（2026-12-24 改版）：左侧留给 ⓘ 体检摘要，右侧一个 ⋯ 更多按钮。
+	 * 复习 / 体检 收进 ⋯ 菜单；不再单独放「打开」——点卡片（或标题）即打开笔记，减少误触。
+	 * 返回摘要槽给 buildCard 调 fillCrossRow；三路无数据时只移除摘要槽，保留 ⋯。
 	 */
-	private buildActionRow(card: HTMLElement, path: string): void {
+	private buildActionRow(card: HTMLElement, path: string): HTMLElement {
 		const row = card.createDiv({ cls: "vc-cw-card-actions" });
-		const act = (label: string, icon: string, title: string, onClick: () => void): void => {
-			const b = row.createEl("button", { cls: "vc-cw-act", attr: { type: "button" } });
-			setIcon(b.createSpan({ cls: "vc-cw-act-ico" }), icon);
-			b.createSpan({ text: label });
-			b.title = title;
-			b.setAttribute("aria-label", `${title}：${this.titleOf(path)}`);
-			b.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				onClick();
-			});
-			b.addEventListener("keydown", (ev) => ev.stopPropagation());
-		};
-		act("打开", "file-text", "打开笔记", () => void this.openCard(path));
-		act("复习", "brain", "打开记忆生态（02 复习）", () => {
-			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+		const crossRow = row.createDiv({ cls: "vc-cw-card-cross is-empty" });
+		const more = row.createEl("button", {
+			cls: "vc-cw-card-tools",
+			attr: { type: "button", "aria-label": "更多操作：复习与体检" },
 		});
-		act("体检", "stethoscope", "打开链接体检（03）", () => {
-			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+		setIcon(more, "more-horizontal");
+		more.title = "更多操作（复习 / 体检）";
+		more.addEventListener("click", (ev) => {
+			ev.stopPropagation();
+			this.cardToolsMenu(ev, path);
 		});
+		more.addEventListener("keydown", (ev) => ev.stopPropagation());
+		return crossRow;
+	}
+
+	/** 卡片 ⋯ 菜单：复习与体检都在这里，不再占用卡面按钮行。 */
+	private cardToolsMenu(ev: MouseEvent, path: string): void {
+		const menu = new Menu();
+		menu.addItem((i) =>
+			i.setTitle("复习这篇").setIcon("brain").onClick(() => {
+				void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+			}),
+		);
+		menu.addItem((i) =>
+			i.setTitle("打开链接体检").setIcon("stethoscope").onClick(() => {
+				void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+			}),
+		);
+		menu.showAtMouseEvent(ev);
 	}
 
 	/** 卡片标题（动作行 aria 用）；联动条目没有本库 path 也安全。 */

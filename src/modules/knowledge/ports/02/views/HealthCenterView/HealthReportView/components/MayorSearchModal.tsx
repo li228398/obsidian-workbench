@@ -1,12 +1,7 @@
-import { UiIcon } from '../../../../components/Icons'
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import { ModalBackdrop } from '../../../../components/ModalBackdrop.tsx'
+import { BaseModal } from '../modals/BaseModal'
 import { SearchIndex } from '../../../../services/searchService.ts'
 import { HighlightBlock } from '../../../../types.ts'
-import { MACARON_COLORS, DARK_MACARON_COLORS } from '../utils/macaron.ts'
-
-const isDark = () => typeof document !== 'undefined' && document.body.classList.contains('theme-dark')
-const colors = () => (isDark() ? DARK_MACARON_COLORS : MACARON_COLORS)
 
 interface Props {
   blocks: HighlightBlock[]
@@ -15,7 +10,7 @@ interface Props {
 }
 
 const nameOf = (b: HighlightBlock) => b.title || (b.content || '').slice(0, 16) || '无名居民'
-const previewOf = (b: HighlightBlock) => (b.content || '').replace(/\s+/g, ' ').trim().slice(0, 64)
+const previewOf = (b: HighlightBlock) => (b.content || '').replace(/\s+/g, ' ').trim().slice(0, 72)
 const homeOf = (b: HighlightBlock) => (b.filePath || '').split('/').filter(Boolean).pop()?.replace(/\.md$/i, '') || '未知出处'
 
 /**
@@ -24,7 +19,6 @@ const homeOf = (b: HighlightBlock) => (b.filePath || '').split('/').filter(Boole
  * 实时检索小镇全体居民，命中即张榜，点击进居民档案。
  */
 export const MayorSearchModal: React.FC<Props> = ({ blocks, onViewResident, onClose }) => {
-  const c = colors()
   const searchIndex = useMemo(() => new SearchIndex(), [])
   useEffect(() => {
     if (blocks && blocks.length > 0) searchIndex.buildIndex(blocks)
@@ -35,122 +29,87 @@ export const MayorSearchModal: React.FC<Props> = ({ blocks, onViewResident, onCl
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => { inputRef.current?.focus() }, [])
 
+  const multiWord = query.trim().split(/\s+/).filter(Boolean).length > 1
   const results = useMemo(
     () => query.trim() ? searchIndex.search(query, matchMode) : [],
     [query, searchIndex, matchMode]
   )
 
   return (
-    <ModalBackdrop onClose={onClose}>
-      <div
-        className="hb-modal-content hb-rococo-modal"
-        onClick={e => e.stopPropagation()}
-        style={{ position: 'relative', maxWidth: '600px', width: '95%', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}
-      >
-        <div style={{ position: 'absolute', top: '4px', left: '4px', right: '4px', bottom: '4px', border: '1px solid var(--hb-rococo-border-fine)', pointerEvents: 'none' }}></div>
+    <BaseModal onClose={onClose} title="镇长寻人启事" icon="search" maxWidth={600}>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12, lineHeight: 1.5 }}>
+        全文检索小镇全体居民 · 共 {blocks.length} 人
+      </div>
+      <input
+        ref={inputRef}
+        type="text"
+        className="hb-modal-input"
+        placeholder="输入关键词寻人（正文 / 标题 / 标签 / 出处…）"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        style={{
+          width: '100%', padding: '10px 14px', borderRadius: 10,
+          border: '1px solid var(--background-modifier-border)',
+          background: 'var(--background-primary)', color: 'var(--text-normal)',
+          fontSize: 14, boxSizing: 'border-box', outline: 'none',
+        }}
+      />
 
-        <div style={{ padding: '22px 24px 12px', position: 'relative' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', fontFamily: 'var(--wb-f-serif)', letterSpacing: '1px' }}>📯 镇长寻人启事</div>
-              <div style={{ fontSize: '11px', color: 'var(--hb-rococo-info)', marginTop: '2px' }}>全文检索小镇全体居民 · 共 {blocks.length} 人</div>
-            </div>
-            <button
-              onClick={onClose}
-              style={{ fontSize: '18px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--hb-rococo-info)', padding: '4px', transition: 'color 0.2s' }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--hb-rococo-matte-gold)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--hb-rococo-info)')}
-            ><UiIcon emoji="✖" size={15} /></button>
-          </div>
-        </div>
-        <div style={{ height: '3px', background: 'linear-gradient(90deg, var(--hb-rococo-border-fine) 0%, var(--hb-rococo-matte-gold) 50%, var(--hb-rococo-border-fine) 100%)' }}></div>
-
-        <div style={{ padding: '16px 24px', overflowY: 'auto' }}>
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="🔍 输入关键词寻人（正文 / 标题 / 标签 / 出处…）"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Escape') onClose() }}
-            style={{
-              width: '100%', padding: '10px 14px', borderRadius: '8px',
-              border: '1px solid var(--hb-rococo-border-fine)',
-              background: 'var(--hb-rococo-info-bg)', color: 'var(--hb-rococo-plum-ink)',
-              fontSize: '14px', boxSizing: 'border-box',             outline: 'none',
-            }}
-          />
-
-          {query.trim().split(/\s+/).filter(Boolean).length > 1 && (
-            <div style={{ display: 'flex', gap: '2px', margin: '8px 2px 0' }}>
-              {([
-                { m: 'union', label: '并集 OR' },
-                { m: 'intersection', label: '交集 AND' },
-              ] as const).map(opt => (
-                <button
-                  key={opt.m}
-                  onClick={() => setMatchMode(opt.m)}
-                  style={{
-                    fontSize: '11px', fontWeight: 600, cursor: 'pointer', padding: '3px 10px', borderRadius: '7px',
-                    border: '1px solid var(--hb-rococo-border-fine)',
-                    backgroundColor: matchMode === opt.m ? 'var(--hb-rococo-matte-gold)' : 'transparent',
-                    color: matchMode === opt.m ? '#fff' : 'var(--hb-rococo-info)',
-                  }}
-                >{opt.label}</button>
-              ))}
-            </div>
-          )}
-
-          {query.trim().split(/\s+/).filter(Boolean).length > 1 && (
-            <div style={{ display: 'flex', gap: '6px', margin: '10px 2px 0' }}>
-              <span style={{ fontSize: '11px', color: 'var(--hb-rococo-info)', alignSelf: 'center' }}>多词匹配</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 2px 0', minHeight: 28 }}>
+        {multiWord && (
+          <div style={{ display: 'inline-flex', gap: 4 }}>
+            {(['union', 'intersection'] as const).map(m => (
               <button
-                onClick={() => setMatchMode('union')}
-                style={{ fontSize: '11px', padding: '3px 10px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--hb-rococo-border-fine)', background: matchMode === 'union' ? 'var(--hb-rococo-matte-gold)' : 'transparent', color: matchMode === 'union' ? '#fff' : 'var(--hb-rococo-info)' }}
-              >并集 OR</button>
-              <button
-                onClick={() => setMatchMode('intersection')}
-                style={{ fontSize: '11px', padding: '3px 10px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--hb-rococo-border-fine)', background: matchMode === 'intersection' ? 'var(--hb-rococo-matte-gold)' : 'transparent', color: matchMode === 'intersection' ? '#fff' : 'var(--hb-rococo-info)' }}
-              >交集 AND</button>
-            </div>
-          )}
-
-          <div style={{ fontSize: '11px', color: 'var(--hb-rococo-info)', margin: '10px 2px' }}>
-            {query.trim() ? `寻得 ${results.length} 位居民应榜` : '输入关键词，镇长即刻为你张榜寻人'}
-          </div>
-
-          {query.trim() && results.length === 0 && (
-            <div style={{ color: c.textMuted, padding: '30px', textAlign: 'center', fontSize: '13px' }}>无人应榜，换个词试试？</div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {results.map(b => (
-              <div
-                key={b.id}
-                onClick={() => { onViewResident(b); onClose() }}
+                key={m}
+                type="button"
+                onClick={() => setMatchMode(m)}
                 style={{
-                  padding: '12px 14px', borderRadius: '12px', cursor: 'pointer',
-                  background: 'var(--hb-rococo-info-bg)', border: '1px solid var(--hb-rococo-border-fine)',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                  fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: '4px 10px', borderRadius: 8,
+                  border: '1px solid var(--background-modifier-border)',
+                  background: matchMode === m ? 'var(--interactive-accent)' : 'transparent',
+                  color: matchMode === m ? 'var(--text-on-accent)' : 'var(--text-muted)',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 3px 10px rgba(139,115,85,0.18)' }}
-                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none' }}
-              >
-                <div style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--hb-rococo-plum-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {nameOf(b)}
-                </div>
-                <div style={{ fontSize: '10px', color: c.textMuted, marginTop: '3px' }}>出自《{homeOf(b)}》</div>
-                <div style={{
-                  fontSize: '12px', color: 'var(--hb-rococo-plum-ink)', marginTop: '6px', lineHeight: 1.5,
-                  display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                }}>
-                  {previewOf(b) || '（无正文）'}
-                </div>
-              </div>
+              >{m === 'union' ? '并集 OR' : '交集 AND'}</button>
             ))}
           </div>
-        </div>
+        )}
+        <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto' }}>
+          {query.trim() ? `寻得 ${results.length} 位居民应榜` : '输入关键词即可张榜'}
+        </span>
       </div>
-    </ModalBackdrop>
+
+      {query.trim() && results.length === 0 && (
+        <div style={{ color: 'var(--text-muted)', padding: '28px 16px', textAlign: 'center', fontSize: 13 }}>
+          无人应榜，换个词试试？
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+        {results.map(b => (
+          <button
+            key={b.id}
+            type="button"
+            className="hb-modal-list-item"
+            onClick={() => { onViewResident(b); onClose() }}
+            style={{
+              textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
+              background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)',
+              color: 'var(--text-normal)',
+            }}
+          >
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-normal)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {nameOf(b)}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>出自《{homeOf(b)}》</div>
+            <div style={{
+              fontSize: 12, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5,
+              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+            }}>
+              {previewOf(b) || '（无正文）'}
+            </div>
+          </button>
+        ))}
+      </div>
+    </BaseModal>
   )
 }

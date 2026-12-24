@@ -744,10 +744,11 @@ body {
 	color: var(--text-muted);
 	line-height: 1.45;
 	display: -webkit-box;
-	-webkit-line-clamp: 3;
+	-webkit-line-clamp: 5;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	height: calc(1.45em * 3);
+	/* 2026-12-24：不再写死 3 行高度，避免不同行高/缩放时预览被硬裁。 */
+	height: auto;
 	min-height: 0;
 }
 .vc-cw-card-hits {
@@ -1254,6 +1255,7 @@ body {
 .vc-cw-inspect-close,
 .vc-cw-inspect-seg,
 .vc-cw-act,
+.vc-cw-card-tools,
 .vc-cw-card-more,
 .vc-cw-cross-info {
 	appearance: none;
@@ -1267,12 +1269,43 @@ body {
 	letter-spacing: normal;
 	text-transform: none;
 }
+.vc-cw-card-actions {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--p01-vc-space-4);
+	min-width: 0;
+	margin-top: var(--p01-vc-space-2);
+}
 .vc-cw-card-cross {
 	display: flex;
 	flex-direction: column;
+	flex: 1 1 auto;
 	gap: var(--p01-vc-space-2);
 	min-width: 0;
-	margin-top: var(--p01-vc-space-2);
+	margin-top: 0;
+}
+.vc-cw-card-cross.is-empty {
+	display: none;
+}
+.vc-cw-card-tools {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 26px;
+	height: 26px;
+	padding: 2px;
+	border-radius: var(--p01-vc-radius-xs, 6px);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+.vc-cw-card-tools:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+.vc-cw-card-tools:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
 }
 .vc-cw-cross-info {
 	display: flex;
@@ -1762,7 +1795,6 @@ body {
 	.vc-cw-card-excerpt {
 		-webkit-line-clamp: 2;
 		height: auto;
-		max-height: calc(1.45em * 2);
 	}
 
 	.vc-cw-card-meta {

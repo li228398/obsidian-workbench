@@ -151,7 +151,7 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
   return (
     <div className="hb-modal-backdrop" onClick={onClose}>
       <div className="hb-modal-content hb-community-detail-modal" onClick={e => e.stopPropagation()}
-        style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', maxHeight: '90vh' }}>
+        style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', maxHeight: 'min(86vh, calc(100dvh - 32px))', boxSizing: 'border-box' }}>
         {/* 头部 */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
           <button onClick={onClose} style={{ fontSize: '14px', color: colors.textMuted, cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}>← 返回小镇</button>

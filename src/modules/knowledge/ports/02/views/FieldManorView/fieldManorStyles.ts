@@ -156,7 +156,7 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-flowbar-stop.is-current{color:var(--text-on-accent);background:var(--interactive-accent);border-color:var(--interactive-accent);font-weight:700}
 .field-manor-view-container .fm-flowbar-arrow{color:var(--text-muted);font-size:10px;flex:0 0 auto}
 @media (max-width:600px){.field-manor-view-container .fm-flowbar{overflow-x:auto;scrollbar-width:none}.field-manor-view-container .fm-flowbar::-webkit-scrollbar{display:none}.field-manor-view-container .fm-flowbar-stop{flex:0 0 auto}}
-.field-manor-view-container .fm-topbar{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:34px;z-index:7;background:var(--background-primary);padding:6px 0;border-bottom:1px solid var(--background-modifier-border);margin-bottom:0}
+.field-manor-view-container .fm-topbar{display:flex;gap:8px;flex-wrap:wrap;position:relative;top:auto;z-index:2;background:var(--background-primary);padding:6px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--background-modifier-border)}
 .field-manor-view-container .fm-topbar .fm-chip{appearance:none;border:1px solid var(--background-modifier-border);background:var(--interactive-normal);color:var(--text-normal);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap}
 .field-manor-view-container .fm-topbar .fm-chip:hover{background:var(--interactive-hover)}
 .field-manor-view-container .fm-topbar .fm-chip.active{background:var(--interactive-accent);color:var(--text-on-accent);border-color:var(--interactive-accent)}
@@ -173,7 +173,7 @@ export const FIELD_MANOR_CSS = `
 /* 卡片文字区 = 标题 + 正文（此前是二选一，有标题的块正文根本没渲染）。
    收起时整体限高约 5 行，展开解除；要不要显示「展开」由 ManorCard 实测 scrollHeight 决定。 */
 .field-manor-view-container .fm-card-text{font-size:13px;line-height:1.45;word-break:break-word;color:var(--text-normal)}
-.field-manor-view-container .fm-card-text.is-clamp{max-height:calc(5 * 1.55 * 1em);overflow:hidden}
+.field-manor-view-container .fm-card-text.is-clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;max-height:none}
 .field-manor-view-container .fm-card-text.is-expanded{max-height:none;overflow:visible}
 .field-manor-view-container .fm-card-head{font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px}
 .field-manor-view-container .fm-card-text.is-expanded .fm-card-head{-webkit-line-clamp:unset;display:block}
@@ -345,7 +345,7 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-chip.active::after{content:"";position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--interactive-accent)}
 @media (max-width:768px){.field-manor-view-container .fm-selgrid{grid-template-columns:repeat(2,1fr)}.field-manor-view-container .fm-stats{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}.field-manor-view-container .fm-head{flex-wrap:wrap;gap:8px 12px}.field-manor-view-container .fm-head .fm-title{font-size:15px}.field-manor-view-container .fm-flashgrid{grid-template-columns:repeat(2,1fr)}.field-manor-view-container .fm-solar-head{flex-wrap:wrap}.field-manor-view-container .fm-statbar,.field-manor-view-container .fm-flow{flex-wrap:wrap}.field-manor-view-container .fm-topbar{scrollbar-width:none}.field-manor-view-container .fm-topbar::-webkit-scrollbar{display:none}}
 @media (max-width:600px){.field-manor-view-container .fm-btn,.field-manor-view-container .fm-chip,.field-manor-view-container .fm-tab{padding-top:9px;padding-bottom:9px}.field-manor-view-container .fm-card-actions .fm-btn,.field-manor-view-container .fm-card-top-actions .fm-btn,.field-manor-view-container .fm-selcard-actions .fm-btn{min-height:40px}.field-manor-view-container input.fm-input,.field-manor-view-container textarea.fm-input{font-size:16px}}
-@media (max-width:600px){.field-manor-view-container .fm-head{gap:8px 10px;align-items:flex-start}.field-manor-view-container .fm-head>div{flex:1 1 100%}.field-manor-view-container .fm-head .fm-count{margin-left:0!important}.field-manor-view-container .fm-head button{margin-left:0!important;flex:0 1 auto}.field-manor-view-container .fm-head .fm-title{font-size:14px}.field-manor-view-container .fm-selgrid{grid-template-columns:1fr}.field-manor-view-container .fm-selcard-body{max-height:9em}.field-manor-view-container .fm-selcard-title{-webkit-line-clamp:3;max-height:4.2em}.field-manor-view-container .fm-statbar,.field-manor-view-container .fm-flow{flex-wrap:wrap}.field-manor-view-container .fm-stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.field-manor-view-container .fm-topbar{scrollbar-width:none}.field-manor-view-container .fm-topbar::-webkit-scrollbar{display:none}.field-manor-view-container .fm-solar-head{flex-wrap:wrap}.field-manor-view-container .fm-dir-head{gap:6px 4px;padding:4px 0}.field-manor-view-container .fm-dir-head>span:first-child{width:100%;margin-bottom:2px}.field-manor-view-container .fm-dir-head .fm-btn{padding:5px 8px;font-size:11px;min-height:40px}.field-manor-view-container .fm-refchip{padding:6px 14px;font-size:13px}}
+@media (max-width:600px){.field-manor-view-container .fm-head{gap:8px 10px;align-items:flex-start}.field-manor-view-container .fm-head>div{flex:1 1 100%}.field-manor-view-container .fm-head .fm-count{margin-left:0!important}.field-manor-view-container .fm-head button{margin-left:0!important;flex:0 1 auto}.field-manor-view-container .fm-head .fm-title{font-size:14px}.field-manor-view-container .fm-selgrid{grid-template-columns:1fr}.field-manor-view-container .fm-selcard-body{max-height:none}.field-manor-view-container .fm-selcard-title{-webkit-line-clamp:3;max-height:none}.field-manor-view-container .fm-statbar,.field-manor-view-container .fm-flow{flex-wrap:wrap}.field-manor-view-container .fm-stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.field-manor-view-container .fm-topbar{scrollbar-width:none}.field-manor-view-container .fm-topbar::-webkit-scrollbar{display:none}.field-manor-view-container .fm-solar-head{flex-wrap:wrap}.field-manor-view-container .fm-dir-head{gap:6px 4px;padding:4px 0}.field-manor-view-container .fm-dir-head>span:first-child{width:100%;margin-bottom:2px}.field-manor-view-container .fm-dir-head .fm-btn{padding:5px 8px;font-size:11px;min-height:40px}.field-manor-view-container .fm-refchip{padding:6px 14px;font-size:13px}}
 .field-manor-view-container .fm-hero{position:relative;overflow:hidden;border:1px solid var(--background-modifier-border);box-shadow:0 2px 14px rgba(0,0,0,.10)}
 .field-manor-view-container .fm-hero::after{content:"";position:absolute;inset:0;background:radial-gradient(160px 80px at 90% 0%,rgba(201,120,60,.18),transparent 70%);pointer-events:none}
 .field-manor-view-container .fm-stat-num{transition:color .2s ease}
@@ -439,14 +439,14 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-selcard{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:10px;background:var(--background-primary-alt);border:1px solid var(--background-modifier-border);cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;min-width:0;overflow:hidden}
 .field-manor-view-container .fm-selcard:hover{border-color:var(--interactive-accent);background:var(--background-secondary-alt)}
 .field-manor-view-container .fm-selcard.on{border-color:var(--interactive-accent);background:color-mix(in srgb, var(--interactive-accent) 10%, transparent);box-shadow:0 0 0 2px color-mix(in srgb, var(--interactive-accent) 22%, transparent)}
-.field-manor-view-container .fm-selcard-title{font-size:13px;font-weight:600;line-height:1.4;word-break:break-word;color:var(--text-normal);max-height:2.8em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.field-manor-view-container .fm-selcard-title{font-size:13px;font-weight:600;line-height:1.4;word-break:break-word;color:var(--text-normal);max-height:none;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .field-manor-view-container .fm-selcard.on .fm-selcard-title{max-height:none;overflow:visible;-webkit-line-clamp:unset}
 .field-manor-view-container .fm-selcard-title:empty{display:none}
 .field-manor-view-container .fm-selcard.on .fm-selcard-body{max-height:none}
 .field-manor-view-container .fm-selgrid--clamp .fm-selcard[draggable]{cursor:grab}
 .field-manor-view-container .fm-selgrid--clamp .fm-selcard[draggable]:active{cursor:grabbing}
 .field-manor-view-container .fm-selgrid--clamp .fm-selcard.dragging{opacity:.4}
-.field-manor-view-container .fm-selcard-body{font-size:12px;line-height:1.5;color:var(--text-muted);white-space:pre-wrap;word-break:break-word;max-height:7.5em;overflow:hidden;transition:max-height .25s ease}
+.field-manor-view-container .fm-selcard-body{font-size:12px;line-height:1.5;color:var(--text-muted);white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;max-height:none;overflow:hidden}
 .field-manor-view-container .fm-selcard-body--collapsed{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;max-height:none;overflow:hidden}
 .field-manor-view-container .fm-selcard--expanded .fm-selcard-body{max-height:none;-webkit-line-clamp:unset;overflow:visible}
 .field-manor-view-container .fm-selcard-dirbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--background-modifier-border)}
@@ -459,8 +459,8 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-selgrid--clamp .fm-selcard[draggable]:active{cursor:grabbing}
 .field-manor-view-container .fm-selgrid--clamp .fm-selcard.dragging{opacity:.4}
 .field-manor-view-container .fm-selcard--more{justify-content:center;align-items:center;text-align:center;color:var(--interactive-accent);font-weight:700;border-style:dashed;background:transparent}
-.field-manor-view-container .fm-selgrid--clamp .fm-selcard.on .fm-selcard-title{max-height:2.8em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.field-manor-view-container .fm-selgrid--clamp .fm-selcard.on .fm-selcard-body{max-height:4.5em;overflow:hidden}
+.field-manor-view-container .fm-selgrid--clamp .fm-selcard.on .fm-selcard-title{max-height:none;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.field-manor-view-container .fm-selgrid--clamp .fm-selcard.on .fm-selcard-body{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;max-height:none;overflow:hidden}
 .field-manor-view-container [id^="fm-sec-"]{scroll-margin-top:54px}
 
 .field-manor-view-container .fm-stallgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
@@ -605,7 +605,7 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-section{background:var(--fm-surface);border-radius:var(--fm-radius);box-shadow:var(--fm-neu);transition:box-shadow .2s ease,transform .2s ease,border-color .2s ease}
 .field-manor-view-container .fm-section:hover{box-shadow:0 5px 14px var(--fm-neu-dark)}
 .field-manor-view-container .fm-section::before{width:4px;border-radius:var(--fm-radius) 0 0 var(--fm-radius)}
-.field-manor-view-container .fm-topbar{top:34px;padding:8px 0;gap:8px;background:var(--background-primary);box-shadow:0 1px 0 var(--background-modifier-border)}
+.field-manor-view-container .fm-topbar{position:relative;top:auto;padding:8px 0;gap:8px;background:var(--background-primary);box-shadow:0 1px 0 var(--background-modifier-border)}
 .field-manor-view-container .fm-topbar .fm-chip{padding:7px 14px;font-weight:600;transition:background .15s ease,transform .15s ease,box-shadow .15s ease}
 .field-manor-view-container .fm-topbar .fm-chip.active{box-shadow:0 2px 6px var(--fm-neu-dark)}
 .field-manor-view-container .fm-card{margin:0 0 var(--fm-gap);padding:13px 15px;border-radius:13px;background:var(--fm-card-bg);border:1px solid var(--fm-card-border);box-shadow:var(--fm-neu);position:relative;overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
