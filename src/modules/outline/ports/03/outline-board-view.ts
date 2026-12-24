@@ -411,7 +411,11 @@ export class OutlineBoardView extends ItemView {
                     for (const k of OUTLINE_ATTR_KINDS) {
                         menu.addItem((i) =>
                             i.setTitle(`类型：${k}${f.kind === k ? "  ✓" : ""}`).onClick(() => {
-                                this.attrFilter = f.kind === k ? {} : { kind: k };
+                                const next: OutlineAttrFilter = { ...f };
+                                if (f.kind === k) delete next.kind;
+                                else next.kind = k;
+                                delete next.any;
+                                this.attrFilter = next;
                                 this.render();
                             })
                         );
@@ -420,7 +424,11 @@ export class OutlineBoardView extends ItemView {
                     for (const s of OUTLINE_ATTR_STATUSES) {
                         menu.addItem((i) =>
                             i.setTitle(`状态：${s}${f.status === s ? "  ✓" : ""}`).onClick(() => {
-                                this.attrFilter = f.status === s ? {} : { status: s };
+                                const next: OutlineAttrFilter = { ...f };
+                                if (f.status === s) delete next.status;
+                                else next.status = s;
+                                delete next.any;
+                                this.attrFilter = next;
                                 this.render();
                             })
                         );
@@ -433,13 +441,17 @@ export class OutlineBoardView extends ItemView {
                                 void promptText(this.app, "按主题筛选", "输入主题关键词（留空清除）", f.topic || "").then((v) => {
                                     if (v === null) return;
                                     const t = v.trim();
-                                    this.attrFilter = t ? { topic: t } : {};
+                                    const next: OutlineAttrFilter = { ...f };
+                                    if (t) next.topic = t;
+                                    else delete next.topic;
+                                    delete next.any;
+                                    this.attrFilter = next;
                                     this.render();
                                 });
                             })
                     );
                     menu.addItem((i) =>
-                        i.setTitle("只看已标属性").setIcon("tag").onClick(() => {
+                        i.setTitle(`只看已标属性${f.any ? "  ✓" : ""}`).setIcon("tag").onClick(() => {
                             this.attrFilter = f.any ? {} : { any: true };
                             this.render();
                         })
