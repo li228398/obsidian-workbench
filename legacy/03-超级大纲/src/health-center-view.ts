@@ -740,7 +740,44 @@ export class HealthCenterView extends ItemView {
         if (it.line !== undefined && it.line >= 0) {
             meta.createSpan({ cls: "hdd-hc-task-line", text: `第 ${it.line + 1} 行` });
         }
+        // 低分章节：就地「标为不相关」（写标题行尾 ★×，下次体检自动不计入分母）
+        if (it.metric === "low-score" && it.path && it.line !== undefined && it.line >= 0) {
+            const btn = meta.createSpan({ cls: "hdd-hc-task-action", text: "标为不相关" });
+            btn.setAttribute("role", "button");
+            btn.setAttribute("tabindex", "0");
+            btn.setAttribute("title", "在标题行尾写（★×），不再计入低分章节");
+            makeKeyboardActivatable(btn, "标为不相关");
+            btn.addEventListener("click", (ev: MouseEvent) => {
+                ev.stopPropagation();
+                void this.markIssueIrrelevant(it, btn);
+            });
+        }
         setIcon(row.createSpan({ cls: "hdd-hc-task-go" }), "arrow-up-right");
+    }
+
+    /** 低分项就地标不相关：写回后重新体检，让该条从列表消失 */
+    private async markIssueIrrelevant(it: SnapshotIssue, btn: HTMLElement): Promise<void> {
+        if (!it.path || it.line === undefined) return;
+        btn.addClass("is-busy");
+        try {
+            const { toggleHeadingIrrelevant } = await import("./outline-attr-writer");
+            const titleGuess = (it.title.match(/^「(.+?)」/) || [])[1] || "";
+            const res = await toggleHeadingIrrelevant(this.app, it.path, it.line, titleGuess);
+            if (!res.ok) {
+                new Notice(
+                    res.reason === "file-missing"
+                        ? `未找到笔记：${it.path}`
+                        : "标为不相关失败：未改动原文"
+                );
+                btn.removeClass("is-busy");
+                return;
+            }
+            new Notice("已标为不相关，正在刷新体检…");
+            await this.runCheck();
+        } catch (e) {
+            btn.removeClass("is-busy");
+            new Notice("标为不相关失败，详见错误日志");
+        }
     }
 
     private renderFixed(root: HTMLElement): void {

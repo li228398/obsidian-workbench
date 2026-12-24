@@ -124,6 +124,9 @@ const NEW_WRITTEN = new Set([
   "01/ui/history-replay.ts",
   "01/ui/file-recovery-source.ts",
   "01/ui/history-vault-tab.ts",
+  // 2026-12-24 豆包工作 · 大纲属性 P0：统一不相关/评分模型与写回器（手写件）
+  "03/outline-attr-model.ts",
+  "03/outline-attr-writer.ts",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

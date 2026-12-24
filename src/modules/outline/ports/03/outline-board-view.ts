@@ -18,7 +18,7 @@ import { fmtWordCount } from '../../../../core/util/word-count'
  * 已知取舍：领域名依赖 `.repo-dashboard/domains.json`，读不到时按 id 显示，
  * 绝不把「未归领域」误标成已停用（与 author-summary-view 一致）。
  */
-import { ItemView, Menu, WorkspaceLeaf, TFile, setIcon } from "obsidian";
+import { ItemView, Menu, Notice, WorkspaceLeaf, TFile, setIcon } from "obsidian";
 import { domainNameOf, loadDomainRegistry, type RegistryMap } from "./domain-registry";
 import { changelogCachePath } from "../../../../core/paths/changelog-cache.ts";
 import type { WordIndexSnapshot } from "../../../../core/data/word-index.ts";
@@ -46,6 +46,8 @@ import { HEALTH_CENTER_VIEW_TYPE } from "./health-center-view";
 import { LINK_CHECKUP_VIEW_TYPE } from "./link-checkup-view";
 import { scanHeadingLinks, type LinkIssue } from "./link-health-scan";
 import { isExcludedMark, parseScoreMark, stripScoreMark } from "./section-score-markup";
+import { readOutlineAttr } from "./outline-attr-model";
+import { setHeadingScore, toggleHeadingIrrelevant } from "./outline-attr-writer";
 import { badge, card, emptyState, statStrip } from "./design/kit";
 import { swallow } from './swallow'
 
@@ -1285,6 +1287,7 @@ export class OutlineBoardView extends ItemView {
         for (const h of items.slice(0, LIST_LIMIT)) {
             const row = list.createDiv({ cls: "hdd-board-list-item" });
             this.clickable(row, () => void this.togglePreview(row, h));
+            row.addEventListener("contextmenu", (ev) => this.openHeadingAttrMenu(ev, h));
             badge(row, { text: `★${h.score}`, tone: "neutral" });
             const titleText = stripScoreMark(h.title);
             const fileText = fileLabel(h.filePath);
@@ -1305,6 +1308,46 @@ export class OutlineBoardView extends ItemView {
         if (items.length > LIST_LIMIT) {
             emptyState(body, { layout: "inline", title: `还有 ${items.length - LIST_LIMIT} 条未显示（按分数排序）。` });
         }
+    }
+
+    /** 单条大纲右键菜单：统一入口设置评分 / 不相关（只改标题行尾标记） */
+    private openHeadingAttrMenu(ev: MouseEvent, h: BoardHeading): void {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const attr = readOutlineAttr(h.title);
+        const menu = new Menu();
+        menu.addItem((i) =>
+            i.setTitle(attr.irrelevant ? "取消「不相关」" : "标为不相关（不计入文档分）")
+                .setIcon(attr.irrelevant ? "eye" : "eye-off")
+                .onClick(() => void this.mutateHeadingAttr(h, "toggle-irrelevant"))
+        );
+        menu.addSeparator();
+        for (let s = 1; s <= 6; s++) {
+            menu.addItem((i) =>
+                i.setTitle(`${s} 分${attr.score === s ? "  ✓" : ""}`)
+                    .setIcon(attr.score === s ? "check" : "dot")
+                    .onClick(() => void this.mutateHeadingAttr(h, s))
+            );
+        }
+        if (attr.score !== null) {
+            menu.addItem((i) =>
+                i.setTitle("清除人工评分").setIcon("eraser").onClick(() => void this.mutateHeadingAttr(h, null))
+            );
+        }
+        menu.showAtMouseEvent(ev);
+    }
+
+    private async mutateHeadingAttr(h: BoardHeading, action: "toggle-irrelevant" | number | null): Promise<void> {
+        const title = stripScoreMark(h.title);
+        const res =
+            action === "toggle-irrelevant"
+                ? await toggleHeadingIrrelevant(this.app, h.filePath, h.line, title)
+                : await setHeadingScore(this.app, h.filePath, h.line, action, title);
+        if (!res.ok) {
+            new Notice(res.reason === "file-missing" ? `未找到笔记：${h.filePath}` : "未改动标题（行内容已变化或写回失败）");
+            return;
+        }
+        this.render();
     }
 
     private openSection(h: BoardHeading): void {
@@ -1743,6 +1786,7 @@ export class OutlineBoardView extends ItemView {
         for (const h of items.slice(0, LIST_LIMIT)) {
             const row = list.createDiv({ cls: "hdd-board-list-item" });
             this.clickable(row, () => void this.togglePreview(row, h));
+            row.addEventListener("contextmenu", (ev) => this.openHeadingAttrMenu(ev, h));
             const s = parseScoreMark(h.title);
             badge(row, {
                 text: s === null ? (isExcludedMark(h.title) ? "×" : "—") : `★${s}`,
@@ -1786,6 +1830,7 @@ export class OutlineBoardView extends ItemView {
         for (const h of stats.unscoredList.slice(0, LIST_LIMIT)) {
             const row = list.createDiv({ cls: "hdd-board-list-item" });
             this.clickable(row, () => this.openSection(h));
+            row.addEventListener("contextmenu", (ev) => this.openHeadingAttrMenu(ev, h));
             badge(row, { text: `H${h.level}`, tone: "faint" });
             const titleText = stripScoreMark(h.title);
             const fileText = fileLabel(h.filePath);

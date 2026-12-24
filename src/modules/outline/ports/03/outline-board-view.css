@@ -1025,6 +1025,23 @@ body.theme-dark .hdd-hc {
     color: var(--p03-hc-dim);
     font-size: var(--p03-ds-fs-meta);
 }
+/* 2026-12-24 大纲属性 P0：体检低分项就地「标为不相关」 */
+.hdd-hc-task-action {
+    margin-left: auto;
+    padding: 0 var(--p03-ds-hair-6);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--p03-hc-sub);
+    cursor: pointer;
+}
+.hdd-hc-task-action:hover {
+    color: var(--p03-hc-ink);
+    background: var(--p03-background-modifier-hover);
+}
+.hdd-hc-task-action.is-busy {
+    opacity: 0.5;
+    pointer-events: none;
+}
 .hdd-hc-task-kind {
     padding: 0 var(--p03-ds-hair-6);
     border-radius: 999px;
