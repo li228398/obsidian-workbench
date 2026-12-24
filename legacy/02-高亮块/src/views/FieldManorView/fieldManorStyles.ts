@@ -1393,4 +1393,23 @@ export const FIELD_MANOR_CSS = `
 .field-manor-view-container .fm-section--flash{--fm-wm:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2018h6M10%2022h4%22%2F%3E%3Cpath%20d%3D%22M12%202a7%207%200%200%200-4%2012.7V18h8v-3.3A7%207%200%200%200%2012%202z%22%2F%3E%3C%2Fsvg%3E")}
 .field-manor-view-container .fm-section--planned{--fm-wm:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2217%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%2010h18M8%203v4M16%203v4M8%2014h2M14%2014h2M8%2018h2M14%2018h2%22%2F%3E%3C%2Fsvg%3E")}
 .field-manor-view-container .fm-section--mood{--fm-wm:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20.8%205.6a5.5%205.5%200%200%200-7.8%200L12%206.6l-1-1a5.5%205.5%200%200%200-7.8%207.8L12%2022l8.8-8.6a5.5%205.5%200%200%200%200-7.8z%22%2F%3E%3C%2Fsvg%3E")}
+/* V6.1 五页签（首页 / 筛选 / 资源 / 集市 / 冷区）：页签按钮略放大、首页水位条、近 7 天进料、冷区旧渔场折叠 */
+.field-manor-view-container .fm-flowbar.fm-tabs .fm-flowbar-stop{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 12px}
+.field-manor-view-container .fm-waterbar{display:flex;align-items:stretch;gap:6px;overflow-x:auto;scrollbar-width:thin;margin:8px 0 12px;padding:0 2px 2px}
+.field-manor-view-container .fm-waterbar-stop{appearance:none;flex:1 1 0;min-width:108px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-normal);cursor:pointer;text-align:left;transition:border-color .12s ease,background .12s ease}
+.field-manor-view-container .fm-waterbar-stop:hover{border-color:var(--interactive-accent);background:var(--background-primary-alt)}
+.field-manor-view-container .fm-waterbar-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--interactive-accent) 12%,transparent);color:var(--interactive-accent);flex:0 0 auto}
+.field-manor-view-container .fm-waterbar-num{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;min-width:1.4em}
+.field-manor-view-container .fm-waterbar-txt{display:flex;flex-direction:column;font-size:12px;font-weight:700;line-height:1.3;min-width:0}
+.field-manor-view-container .fm-waterbar-sub{font-size:10.5px;font-weight:400;color:var(--text-muted);white-space:nowrap}
+.field-manor-view-container .fm-waterbar-arrow{display:inline-flex;align-items:center;color:var(--text-faint);flex:0 0 auto}
+.field-manor-view-container .fm-intake{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--background-primary-alt);border:1px solid var(--background-modifier-border)}
+.field-manor-view-container .fm-intake-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-normal);margin-bottom:6px}
+.field-manor-view-container .fm-intake-items{display:flex;flex-wrap:wrap;gap:6px}
+.field-manor-view-container .fm-intake-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-muted)}
+.field-manor-view-container .fm-intake-chip[data-warn="true"]{border-color:color-mix(in srgb,var(--text-warning) 55%,transparent);background:color-mix(in srgb,var(--text-warning) 10%,transparent);color:var(--text-normal)}
+.field-manor-view-container .fm-legacy-pond{margin:4px 0 10px;padding:6px 10px;border-radius:10px;border:1px dashed var(--background-modifier-border);background:transparent}
+.field-manor-view-container .fm-legacy-pond>summary{cursor:pointer;font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px;list-style:none}
+.field-manor-view-container .fm-legacy-pond>summary::-webkit-details-marker{display:none}
+.field-manor-view-container .fm-legacy-pond[open]{padding-bottom:10px}
 `

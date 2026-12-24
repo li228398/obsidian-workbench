@@ -17,6 +17,8 @@ const btn: React.CSSProperties = {
 }
 
 export interface PasturePanelProps {
+  /** V6.1 五页签：review = 只渲染复筛区（筛选页）；pool = 只渲染资源池（资源页）；all = 旧合并形态（兼容） */
+  mode?: 'all' | 'review' | 'pool'
   pd: PastureData
   blocks: HighlightBlock[]
   nowTick: number
@@ -119,6 +121,7 @@ export interface PasturePanelProps {
 
 export function PasturePanel(props: { fm: PasturePanelProps }) {
   const {
+    mode = 'all',
     pastureBlocks, pastureSelMode, setPastureSelMode, pastureSelected, setPastureSelected, setBatch,
     todoCount, pasturePlanned, plannedRefs, renderPastureMenu, workshopQueueSet, landedMap,
     pastureReserveFiltered, pastureAutoCount, pastureFieldCount, plannedDirs, decayedSet,
@@ -264,7 +267,7 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
   const clearAllFilters = () => { setPathFilter('all'); setSrcFilter('all'); setPathTags([]) }
 
   const jumpToFieldZone = () => {
-    const el = document.getElementById('fm-sec-pasture-field')
+    const el = document.getElementById('fm-sec-pasture-field') ?? document.getElementById('fm-sec-field')
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   /**
@@ -318,14 +321,31 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
     </div>
   )
 
+  /** V6.1：筛选页只渲染复筛区（初筛留在 field.tsx 同页上方），资源池列表归「资源」页 */
+  if (mode === 'review') {
+    return (
+      <div className="fm-section fm-section--pasture" id="fm-sec-pasture">
+        <div className="fm-tabpane" data-tab="filter">
+          {gateZoneJsx}
+        </div>
+      </div>
+    )
+  }
+  /** 资源页不提供「畦」视图（畦下线为技术储备）；旧持久值 byBed 在 pool 模式下退化为平铺 */
+  const pathViewEff: typeof pathView = mode === 'pool' && pathView === 'byBed' ? 'flat' : pathView
+
   return (
     <div className="fm-section fm-section--pasture" id="fm-sec-pasture">
-      <div className="fm-tabpane" data-tab="pasture">
+      <div className="fm-tabpane" data-tab={mode === 'pool' ? 'resource' : 'pasture'}>
         <PanelHeader
-          badge="⚖"
-          title="复筛 · 良田"
-          subtitle={<>上半「复筛」只判值不值得用；下半「良田」只做分发：造 / 换 / 答</>}
-          count={<><UiIcon name="inbox" size={12} /> 复筛 {pendingCards.length} · <UiIcon name="wheat" size={12} /> 良田 {keptCards.length}</>}
+          badge={mode === 'pool' ? '🌾' : '⚖'}
+          title={mode === 'pool' ? '资源池 · 知识资源' : '复筛 · 良田'}
+          subtitle={mode === 'pool'
+            ? <>过初筛且过复筛、你认可的知识资源 —— 长期沉淀，可送去写作 / 反向创作 / 集市引用</>
+            : <>上半「复筛」只判值不值得进资源池；下半「资源池」只做分流去向</>}
+          count={mode === 'pool'
+            ? <><UiIcon name="wheat" size={12} /> 池内 {pastureBlocks.length} · <UiIcon name="check-circle-2" size={12} /> 已入池 {curatedCount}</>
+            : <><UiIcon name="inbox" size={12} /> 复筛 {pendingCards.length} · <UiIcon name="wheat" size={12} /> 良田 {keptCards.length}</>}
           actions={pastureBlocks.length > 0 ? <button className="fm-btn" onClick={() => { setPastureSelMode(!pastureSelMode); if (pastureSelMode) setPastureSelected(new Set()) }}>{pastureSelMode ? '完成多选' : '多选'}</button> : undefined}
           more={[{ title: '批量翻阅', onClick: () => setBatch({ open: true, mode: 'pasture' }) }]}
         />
@@ -380,7 +400,7 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
         {pastureSelMode && pastureSelected.size > 0 && (
           <div className="fm-selbar" style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap', alignItems: 'center', position: 'sticky', bottom: '8px', zIndex: 5, padding: '8px 10px', borderRadius: '10px', background: 'var(--wb-c-surface)', border: '1px solid var(--background-modifier-border)', boxShadow: '0 -2px 10px rgba(0,0,0,.14)' }}>
             <span className="fm-count">已选 {pastureSelected.size}</span>
-            <button className="fm-btn primary" title="把选中的块批量送进工坊原料" onClick={() => { addToWorkshop(Array.from(pastureSelected)); setPastureSelected(new Set()) }}><UiIcon name="wrench" size={13} /> 送工坊</button>
+            <button className="fm-btn primary" title={mode === 'pool' ? '把选中的块送去创作（写作台 / 反向创作）' : '把选中的块批量送进工坊原料'} onClick={() => { addToWorkshop(Array.from(pastureSelected)); setPastureSelected(new Set()) }}><UiIcon name="wrench" size={13} /> {mode === 'pool' ? '送去创作' : '送工坊'}</button>
             <button className="fm-btn primary" title="批量挂上「计划引用」牌送集市，等待被引用" onClick={() => { sendToMarket(Array.from(pastureSelected)); setPastureSelected(new Set()) }}><UiIcon name="shopping-cart" size={13} /> 送集市</button>
             <button className="fm-btn ghost" title="批量退回初筛" onClick={async () => { const ids = Array.from(pastureSelected); for (const id of ids) await moveOutPasture(id); new Notice('已批量退回初筛 ' + ids.length + ' 块'); setPastureSelected(new Set()) }}>退回初筛</button>
             {/* 「计划引用」整条链路归集市（用户 2026-11-01 定）：这里不再出现，免得同一件事两个入口 */}
@@ -399,7 +419,7 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
         <div className="fm-fgroup">
           <span className="fm-fgroup-t">状态</span>
           <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathFilter === 'all' ? ' active' : '')} onClick={() => setPathFilter('all')}>全部 {pastureReserveActive.filter((b) => !workshopQueueSet.has(b.id)).length}</span>
-          <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathFilter === 'curate' ? ' active' : '')} style={{ borderColor: pathFilter === 'curate' ? 'rgba(234,179,8,.6)' : undefined }} onClick={() => setPathFilter(pathFilter === 'curate' ? 'all' : 'curate')} title="过了初筛、还没过二筛的块"><UiIcon name="inbox" size={12} /> 待复筛 {pendingCurateCount}</span>
+          {mode !== 'pool' && <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathFilter === 'curate' ? ' active' : '')} style={{ borderColor: pathFilter === 'curate' ? 'rgba(234,179,8,.6)' : undefined }} onClick={() => setPathFilter(pathFilter === 'curate' ? 'all' : 'curate')} title="过了初筛、还没过二筛的块"><UiIcon name="inbox" size={12} /> 待复筛 {pendingCurateCount}</span>}
           <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathFilter === 'curated' ? ' active' : '')} style={{ borderColor: pathFilter === 'curated' ? 'rgba(234,179,8,.6)' : undefined }} onClick={() => setPathFilter(pathFilter === 'curated' ? 'all' : 'curated')} title="过了二筛、已经沉淀为优质资源的块（原「已沉淀」，与「已留下」是同一件事）"><UiIcon emoji="⭐" size={12} /> 已留下 {curatedCount}</span>
         </div>
         {/* HZ-09 + P2-3：低频筛选收进抽屉。首屏状态组只留「全部 / 待复筛 / 已留下」3 颗常用，
@@ -446,15 +466,15 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
           </div>
           <div className="fm-fgroup">
             <span className="fm-fgroup-t">分组</span>
-            <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathView === 'byBed' ? ' active' : '')} onClick={() => setPathView('byBed')} title="按主题分畦：一眼看哪一畦最厚、哪一畦最久没动"><UiIcon name="sprout" size={12} /> 畦</span>
+            {mode !== 'pool' && <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathView === 'byBed' ? ' active' : '')} onClick={() => setPathView('byBed')} title="按主题分畦：一眼看哪一畦最厚、哪一畦最久没动"><UiIcon name="sprout" size={12} /> 畦</span>}
             <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathView === 'flat' ? ' active' : '')} onClick={() => setPathView('flat')}>平铺</span>
             <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathView === 'byPath' ? ' active' : '')} onClick={() => setPathView('byPath')}>按进入途径</span>
             <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} className={'fm-chip' + (pathView === 'byFile' ? ' active' : '')} onClick={() => setPathView('byFile')}>按来源文档</span>
           </div>
         </details>
         {/* 平铺/畦视图各自给空态，这里只兜底两种分组视图 */}
-        {pastureReserveFiltered.length === 0 && (pathView === 'byPath' || pathView === 'byFile') && <FieldEmptyState icon="🏡" text="该筛选条件下没有良田卡" actionLabel="清除筛选" onAction={clearAllFilters} />}
-        {pathView === 'byBed' ? (<>
+        {pastureReserveFiltered.length === 0 && (pathViewEff === 'byPath' || pathViewEff === 'byFile') && <FieldEmptyState icon="🏡" text="该筛选条件下没有资源卡" actionLabel="清除筛选" onAction={clearAllFilters} />}
+        {pathViewEff === 'byBed' ? (<>
           {gateZoneJsx}
           {gateBandJsx}
           <div style={{ marginTop: '8px' }}>
@@ -504,17 +524,17 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
               })}
             </div>
           </div>
-        </>) : pathView === 'flat' ? (
+        </>) : pathViewEff === 'flat' ? (
           <SectionBody mode={pastureLayout} itemsLen={pastureReserveFiltered.length} win={pastureWin} setWin={setPastureWin} collapsed={pastureCollapsed} setCollapsed={setPastureCollapsed}>
-            {gateZoneJsx}
-            {gateBandJsx}
+            {mode !== 'pool' && gateZoneJsx}
+            {mode !== 'pool' && gateBandJsx}
 
               {/* ── 良田区：过了两次筛，只做分发 ── */}
               <div className="fm-zone fm-zone--field" id="fm-sec-pasture-field">
                 <div className="fm-zone-head">
-                  <span className="fm-zone-title"><UiIcon name="wheat" size={13} /> 良田 · 待分发</span>
+                  <span className="fm-zone-title"><UiIcon name="wheat" size={13} /> {mode === 'pool' ? '池内资源 · 已入池' : '良田 · 待分发'}</span>
                   <span className="fm-count">{keptCards.length}</span>
-                  <span className="fm-zone-hint">造（工坊）/ 换（集市）/ 答（问题台）</span>
+                  <span className="fm-zone-hint">{mode === 'pool' ? '送去创作 / 挂引用 / 回冷区' : '造（工坊）/ 换（集市）/ 答（问题台）'}</span>
                 </div>
                 {pasturePlanned.length > 0 && (
                   <div style={{ marginBottom: '10px' }}>
@@ -565,7 +585,7 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
                 )}
               </div>
           </SectionBody>
-        ) : pathView === 'byPath' ? (
+        ) : pathViewEff === 'byPath' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
             {PASTURE_PATHS.filter((p) => (pathGroups[p.key]?.length ?? 0) > 0).map((p) => {
               const gpActive = pathTags.length === 1 && pathTags[0] === p.key
@@ -657,10 +677,11 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
                   {r.a.title || r.a.content || '(无内容)'} + {r.b.title || r.b.content || '(无内容)'}
                   <span style={{ opacity: 0.6 }}> · {r.reason}</span>
                 </span>
-                <button className="fm-btn primary fm-rec-btn" style={btn} title="把这两块同主题的块送进工坊原料" onClick={() => addToWorkshop([r.a.id, r.b.id])} disabled={busy}><UiIcon name="wrench" size={13} /> 送工坊</button>
+                <button className="fm-btn primary fm-rec-btn" style={btn} title={mode === 'pool' ? '把这两块同主题的块送去创作' : '把这两块同主题的块送进工坊原料'} onClick={() => addToWorkshop([r.a.id, r.b.id])} disabled={busy}><UiIcon name="wrench" size={13} /> {mode === 'pool' ? '送去创作' : '送工坊'}</button>
               </div>
             ))}
           </div>)}
+        {mode !== 'pool' && (<>
         <div className="fm-subhead" style={{ marginTop: '14px' }}><UiIcon name="wrench" size={13} /> 工坊原料 <span className="fm-count">{selected.length}</span>
           <button className="fm-link-btn" style={{ marginLeft: 'auto' }} onClick={() => goTab('workshop')} title="切到「工坊」视图继续写作">去工坊写作 →</button>
         </div>
@@ -669,6 +690,7 @@ export function PasturePanel(props: { fm: PasturePanelProps }) {
           : <div className="fm-queue">{selectedBlocks.slice(0, 12).map((b) => (
               <span role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }} key={b.id} className="fm-queue-chip" onClick={() => toggleSelect(b.id)} title="点此移出队列">{b.theme || b.id} · 已等待 {elapsedDays(wsAtMap.get(b.id) ?? 0, nowTick)}<span style={{ opacity: .6 }}> <UiIcon name="x" size={10} /></span></span>
             ))}{selected.length > 12 && <span className="fm-queue-chip" style={{ opacity: .6 }}>…等 {selected.length} 张</span>}</div>}
+        </>)}
         <div className="fm-subhead" style={{ marginTop: '14px' }}><UiIcon name="shopping-cart" size={13} /> 待引用队列 <span className="fm-count">{pastureTradeList.length}</span>
           <button className="fm-link-btn" style={{ marginLeft: 'auto' }} onClick={() => goTab('market')} title="切到「集市」给这些卡定方向">去集市定方向 →</button>
         </div>

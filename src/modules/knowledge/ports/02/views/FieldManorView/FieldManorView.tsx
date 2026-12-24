@@ -156,11 +156,24 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   const hideAdvanced = (props.plugin.settings.fieldManorHideAdvancedModules ?? false)
   /** 批2-③ 卡片密度：紧凑 / 标准 / 宽松，落到根容器 data-density，由 CSS 三档接管 */
   const cardDensity = (props.plugin.settings.fieldManorCardDensity ?? 'cozy')
-  // 5 个视图：home(首页=全景+统计+节气) / farm(田作=农场+牧场) / workshop(工坊) / market(集市) / lake(湖仓=渔场+谷仓)
-  // 庄园全景格子与各处 goTab 传的是模块 key，这里映射到所属视图（点农场格 → 田作页）
-  const VIEW_OF: Record<string, string> = { home: 'home', solar: 'home', field: 'farm', pasture: 'farm', workshop: 'workshop', market: 'market', question: 'question', fishery: 'lake', barn: 'lake', lake: 'lake', farm: 'farm' }
-  /** T2.2 六个 chip（定义在 taxonomy.CHIPS）→ 落到哪个视图；冷区 = 偶遇 + 旧料 */
-  const CHIP_TAB: Record<ChipKey, string> = { overview: 'home', filter: 'farm', workshop: 'workshop', market: 'market', question: 'question', cold: 'lake' }
+  // V6.1 大河田野 V3：五页签 = 首页（仪表盘）/ 筛选 / 资源 / 集市 / 冷区
+  // 旧 tab 值（farm / pasture / workshop / question / lake / barn / fishery / solar）统一走 VIEW_OF 映射，旧调用不炸
+  const VIEW_OF: Record<string, string> = {
+    home: 'home', solar: 'home', overview: 'home', question: 'home',
+    filter: 'filter', farm: 'filter', field: 'filter', pasture: 'filter',
+    resource: 'resource', pool: 'resource', workshop: 'resource',
+    market: 'market',
+    cold: 'cold', lake: 'cold', barn: 'cold', fishery: 'cold',
+  }
+  /** T2.2 六个 chip（定义在 taxonomy.CHIPS）→ 落到哪个页签；仅作兼容保留 */
+  const CHIP_TAB: Record<ChipKey, string> = { overview: 'home', filter: 'filter', workshop: 'resource', market: 'market', question: 'home', cold: 'cold' }
+  const FM_TABS = [
+    { key: 'home', icon: 'house', label: '首页', hint: '仪表盘：五站水位、通过率、近 7 天进料、今日建议' },
+    { key: 'filter', icon: 'door-open', label: '筛选', hint: '初筛决定去留，复筛决定是否进资源池' },
+    { key: 'resource', icon: 'wheat', label: '资源', hint: '资源池：过初筛且过复筛的长期知识资源' },
+    { key: 'market', icon: 'shopping-cart', label: '集市', hint: '分流与引用闭环' },
+    { key: 'cold', icon: 'archive', label: '冷区', hint: '暂放、长期未动、已放走、已归档' },
+  ] as const
   // 高级模块（谷仓 / 渔场）被关闭时，指向它们的跳转要有明确反馈 —— 否则会 setActiveTab('lake')
   // 再被下面的兜底 effect 弹回首页，用户看到「点了没反应」。
   const ADV_ONLY_TABS = ['barn', 'fishery']
@@ -171,9 +184,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     }
     setActiveTab(VIEW_OF[t] ?? t)
   }
-  // 关闭高级模块时「湖仓」chip 会隐藏；若此刻正停在湖仓视图，会既无内容（渔场/堆肥 display:none）
-  // 又没有 chip 可切走 → 自动回首页，避免卡在空白页
-  useEffect(() => { if (hideAdvanced && activeTab === 'lake') setActiveTab('home') }, [hideAdvanced, activeTab])
+  // 关闭高级模块时「冷区」页签会隐藏；若此刻正停在冷区，会既无内容又没有页签可切走 → 自动回首页
+  useEffect(() => { if (hideAdvanced && activeTab === 'cold') setActiveTab('home') }, [hideAdvanced, activeTab])
   const [solarFullOpen, setSolarFullOpen] = useState(false)
   /** HB-20 筛选仪表盘：默认收起，收起态头部仍给出完整摘要 */
   const [farmDashOpen, setFarmDashOpen] = useState(false)
@@ -3139,23 +3151,17 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           七态数字没有丢，改成首页一张「块都在哪一步」的流程卡片（见下方 fm-map），
           数字仍取 waterLevel.counts（与首页六格、自检同源）。 */}
       <div className="fm-gauge-body">
-      {/* P2-2 全局河段位置条：五站定位 + 当前站高亮；farm 一页含「闸/田」两段，故两段同时高亮 */}
-      <nav className="fm-flowbar" aria-label="流程位置" onKeyDown={onFlowbarKeyDown}>
-        {([
-          { key: 'river', icon: 'waves', label: '河', tab: 'home', hint: '全库高亮块的入口' },
-          { key: 'gate', icon: 'door-open', label: '闸', tab: 'farm', hint: '初筛：留下还是放走' },
-          { key: 'field', icon: 'wheat', label: '田', tab: 'farm', hint: '复筛与良田分发' },
-          { key: 'workshop', icon: 'wrench', label: '工坊', tab: 'workshop', hint: '拼料成文' },
-          { key: 'market', icon: 'shopping-cart', label: '集市', tab: 'market', hint: '引用闭环' },
-        ] as const).map((s, i) => (
+      {/* V6.1 五页签：首页（仪表盘）/ 筛选 / 资源 / 集市 / 冷区（替代旧河/闸/田/工坊/集市位置条） */}
+      <nav className="fm-flowbar fm-tabs" aria-label="大河田野页签" onKeyDown={onFlowbarKeyDown}>
+        {FM_TABS.map((s, i) => (
           <React.Fragment key={s.key}>
             {i > 0 && <span className="fm-flowbar-arrow" aria-hidden><UiIcon name="chevron-right" size={12} /></span>}
             <button
               type="button"
-              className={'fm-flowbar-stop' + (activeTab === s.tab ? ' is-current' : '')}
-              aria-current={activeTab === s.tab ? 'step' : undefined}
+              className={'fm-flowbar-stop' + (activeTab === s.key ? ' is-current' : '')}
+              aria-current={activeTab === s.key ? 'page' : undefined}
               title={s.hint}
-              onClick={() => goTab(s.tab)}
+              onClick={() => goTab(s.key)}
             ><UiIcon name={s.icon} size={13} /> {s.label}</button>
           </React.Fragment>
         ))}
@@ -3163,7 +3169,32 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       {/* 2026-11-29：首页流向卡从横向滚动改为竖向树（用户反馈横向溢出、窄屏难读）。
           主线 河 → 田 → 分发，良田分三条流向（工坊/集市/问题台），底部归档。
           数字口径完全不变：waterLevel.counts + 三个分发集合，只是排布换了。 */}
-      {activeTab === 'home' && (
+      {/* V6.1 首页水位条：河 → 筛选 → 资源池 → 集市 → 冷区，点哪一站去哪一页（旧 fm-map 流向树下线，代码留作参考） */}
+      {activeTab === 'home' && (() => {
+        const c = waterLevel.counts
+        const stops = [
+          { key: 'river', icon: 'waves', label: '河', n: (c.new ?? 0) + (c.backlog ?? 0) + (c.parked ?? 0), sub: '待初筛', tab: 'filter' },
+          { key: 'filter', icon: 'door-open', label: '筛选', n: c.gate2 ?? 0, sub: '待复筛', tab: 'filter' },
+          { key: 'resource', icon: 'wheat', label: '资源池', n: curatedCount, sub: '已入池', tab: 'resource' },
+          { key: 'market', icon: 'shopping-cart', label: '集市', n: pastureTradeSet.size, sub: '待引用', tab: 'market' },
+          { key: 'cold', icon: 'archive', label: '冷区', n: c.released ?? 0, sub: '可回温', tab: 'cold' },
+        ]
+        return (
+          <div className="fm-waterbar" role="group" aria-label="五站水位">
+            {stops.map((s, i) => (
+              <React.Fragment key={s.key}>
+                {i > 0 && <span className="fm-waterbar-arrow" aria-hidden><UiIcon name="chevron-right" size={12} /></span>}
+                <button type="button" className="fm-waterbar-stop" title={`${s.label} · ${s.sub} ${s.n}`} onClick={() => goTab(s.tab)}>
+                  <span className="fm-waterbar-ico"><UiIcon name={s.icon} size={14} /></span>
+                  <span className="fm-waterbar-num">{s.n}</span>
+                  <span className="fm-waterbar-txt">{s.label}<span className="fm-waterbar-sub">{s.sub}</span></span>
+                </button>
+              </React.Fragment>
+            ))}
+          </div>
+        )
+      })()}
+      {false && activeTab === 'home' && (
         <div className="fm-map">
           <div className="fm-map-head">
             <span className="fm-map-title"><UiIcon name="factory" size={13} /> 块都在哪一步</span>
@@ -3244,7 +3275,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         </div>
       )}
       <div className="fm-topbar">
-        {CHIPS.filter(c => c.key === 'question' || c.key === 'cold').map((c) => {
+        {CHIPS.filter(() => false).map((c) => {
           // 主线河/闸/田/工坊/集市已在 flowbar，二级目的地只留问题台与冷区，避免两排重复导航
           if (c.key === 'cold' && hideAdvanced) return null
           const tab = CHIP_TAB[c.key]
@@ -3257,8 +3288,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       <div  className="fm-hero">
         <div><UiIcon name="wheat" size={26} /></div>
         <div>
-          <div className="fm-hero-title">大河田野 · 河口</div>
-          <div className="fm-hero-sub">主线：河 → 田 → 工坊 / 集市 / 问题台，放走的进旧料</div>
+          <div className="fm-hero-title">大河田野 · 首页</div>
+          <div className="fm-hero-sub">只做筛选与分流：河 → 筛选（初筛 / 复筛）→ 资源池 → 集市 · 冷区</div>
           <div className="fm-hero-meta"><UiIcon name="package" size={11} /> {stats.total} 块 · <UiIcon name="leaf" size={11} /> {stats.themes} 主题 · <UiIcon name="flask" size={11} /> {stats.assets} 资产{!hideAdvanced && <> · <UiIcon name="dices" size={11} /> 偶遇已启用</>} · {hideAdvanced
             ? <>待处理 {dueCount}</>
             : <span className="fm-text-link" onClick={() => goTab('barn')} title="查看旧料（长期不动 / 已归档 / 已放走）">待处理 {dueCount}</span>}
@@ -3283,13 +3314,13 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         const keptN = c.kept ?? 0
         let step: { zone: string; text: string; action: string; tab: string }
         if (riverN > 0) {
-          step = { zone: '河', text: `河里有 ${riverN} 块待分拣（新进 ${c.new ?? 0} · 积压 ${c.backlog ?? 0}），先从新进来的开始，决定留下还是放走。`, action: '去筛选', tab: 'farm' }
+          step = { zone: '河', text: `河里有 ${riverN} 块待分拣（新进 ${c.new ?? 0} · 积压 ${c.backlog ?? 0}），先从新进来的开始，决定留下还是放走。`, action: '去初筛', tab: 'farm' }
         } else if (gate2N > 0) {
-          step = { zone: '田', text: `闸门已清，有 ${gate2N} 块过了初筛等你复筛定方向。`, action: '去良田', tab: 'farm' }
+          step = { zone: '筛选', text: `初筛清空了，有 ${gate2N} 块等你复筛，决定是否进资源池。`, action: '去复筛', tab: 'farm' }
         } else if (keptN > 0) {
-          step = { zone: '分发', text: `良田里有 ${keptN} 块可用料，可以送去工坊拼文章，或去集市换引用。`, action: '去工坊', tab: 'workshop' }
+          step = { zone: '资源池', text: `资源池里有 ${keptN} 块可用料，可以送去写作 / 反向创作，或去集市挂引用。`, action: '去资源池', tab: 'resource' }
         } else {
-          step = { zone: '集市', text: '河里和良田暂时都空了，去集市看看引用闭环，或用「偶遇」翻翻旧料。', action: '去集市', tab: 'market' }
+          step = { zone: '集市', text: '河、筛选和资源池暂时都空了，去集市看看引用闭环，或到冷区翻翻旧料。', action: '去集市', tab: 'market' }
         }
         return (
           <div className="fm-nextstep">
@@ -3333,7 +3364,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       {stats.total === 0 && (
         <div className="fm-insight fm-mt-10">
           <span className="fm-insight-ico"><UiIcon name="rocket" size={15} /></span>
-          <span className="fm-insight-txt">还没有高亮块。在任意文档里选中一段文字创建高亮块，它就会进入「筛选」的收件箱 —— 先归类、送工坊拼成文章，再回集市把引用写进正文。</span>
+          <span className="fm-insight-txt">还没有高亮块。在任意文档里选中一段文字创建高亮块，它就会进入「筛选」的收件箱 —— 初筛决定去留，复筛决定是否进资源池，再在集市分流出引用。</span>
         </div>
       )}
 
@@ -3413,6 +3444,24 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           </span>
         </div>
       )}
+      {/* V6.1 近 7 天进料（首页仪表盘）：新增块 + 缺标签 / 缺主题 / 无归属 */}
+      {(() => {
+        const since = nowTick - 7 * 86400000
+        const recent = blocks.filter((b) => (b.createdAt ?? 0) >= since)
+        const noTag = recent.filter((b) => !(b.tags ?? []).length).length
+        const noTheme = recent.filter((b) => !(b.theme ?? '').trim()).length
+        const noOwner = recent.filter((b) => !b.filePath).length
+        return (
+          <div className="fm-intake" title="按高亮块创建时间统计最近 7 天">
+            <div className="fm-intake-head"><UiIcon name="inbox" size={13} /> 近 7 天进料 <b>{recent.length}</b> 块</div>
+            <div className="fm-intake-items">
+              <span className="fm-intake-chip" data-warn={noTag > 0 ? 'true' : 'false'}>缺标签 <b>{noTag}</b></span>
+              <span className="fm-intake-chip" data-warn={noTheme > 0 ? 'true' : 'false'}>缺主题 <b>{noTheme}</b></span>
+              <span className="fm-intake-chip" data-warn={noOwner > 0 ? 'true' : 'false'}>无归属 <b>{noOwner}</b></span>
+            </div>
+          </div>
+        )
+      })()}
       <MoodPanel fm={{ pd, stats, todayMood, MOODS, chooseMood, busy, moodClimate, moodQuality }} />
       </>)}
 
@@ -3441,8 +3490,9 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         />
       )}
       {/* 右下角浮动操作：快速批量翻阅 / 回顶 */}
-      {activeTab === 'home' && (<>
-      <div className="fm-subhead fm-solar-toggle" onClick={() => setSolarFullOpen((v) => !v)} title="展开 / 收起完整节气面板（每日记录 / 成果墙 / 成就殿堂）">
+      {/* V6.1 起：知识节气 / 占卜 / 每日耕作 / 成就（SolarPanel）下线进技术储备，不渲染；组件文件保留 */}
+      {false && activeTab === 'home' && (<>
+      <div className="fm-subhead fm-solar-toggle">
         <span className="fm-solar-chev">{solarFullOpen ? <UiIcon name="chevron-down" size={12} /> : <UiIcon name="chevron-right" size={12} />}</span><UiIcon name="calendar-days" size={13} /> 节律 · 完整面板（每日记录 / 成果墙 / 成就殿堂）
       </div>
       {solarFullOpen && (<>
@@ -3451,7 +3501,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       }} />
       </>)}
       </>)}
-      {activeTab === 'farm' && (<>
+      {activeTab === 'filter' && (<>
 <FieldPanel
   showFieldPick={showFieldPick}
   setShowFieldPick={setShowFieldPick}
@@ -3556,14 +3606,31 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         }}
       />
 
-      {/* 板块三 牧场区·知识资源池（已抽离为 PasturePanel，见 components/field-manor/panels/pasture.tsx） */}
+      {/* V6.1 筛选页第二段：只留「复筛」（待你过手）；资源池列表搬到「资源」页 */}
       <PasturePanel fm={{
+        mode: 'review',
         pd, blocks, nowTick, onNavigate, pastureBlocks, pastureReserve, pastureReserveFiltered, pastureReserveActive, pasturePlanned, pastureAutoCount, pastureFieldCount, plannedDirs, decayedSet, pathGroups, fileGroups, pastureClusters, pastureByTheme, pathCounts, healthScoreMap, workshopQueueSet, PASTURE_PATHS, pastureSelMode, setPastureSelMode, pastureSelected, setPastureSelected, togglePastureSel, selected, selectedBlocks, toggleSelect, pastureSearch, setPastureSearch, pastureSort, setPastureSort, pathFilter, setPathFilter, pathTags, setPathTags, srcFilter, setSrcFilter, pathView, setPathView, collapsedGroups, toggleGroup, activeTheme, setActiveTheme, collapsedRecs, setCollapsedRecs, pastureLayout, pastureWin, setPastureWin, pastureCollapsed, setPastureCollapsed, longCollapse, recs, todoCount, curatedSet, toggleCurated, discardBlock, passCurateBlock, onEdit, curatedCount, pendingCurateCount, pendingDispatchCount, plannedRefs, landedMap, pastureAccent, pastureCardTop, pathPills, pathPillsRest, renderPastureMenu, sortCmp, elapsedDays, wsAtMap, setBatch, addToWorkshop, moveOutPasture, ensurePlanTag, goTab, busy, pastureTradeList, pastureTradeSet, sendToMarket,
       }} />
       </>)}
 
-      {/* 加工坊 · 知识合成 */}
-      {activeTab === 'workshop' && (<>
+      {/* V6.1 资源页：资源池（过初筛且过复筛的知识资源，长期）—— 独立成页，复用牧场面板的池区（mode=pool） */}
+      {activeTab === 'resource' && (<>
+      <div className="fm-hero fm-hero--resource">
+        <div><UiIcon name="wheat" size={24} /></div>
+        <div>
+          <div className="fm-hero-title">资源池 · 知识资源</div>
+          <div className="fm-hero-sub">过初筛且过复筛、你认可的知识资源；不因「已用 / 已分流」自动离开池</div>
+          <div className="fm-hero-meta"><UiIcon name="wheat" size={11} /> 池内 {pastureBlocks.length} 块 · <UiIcon name="check-circle-2" size={11} /> 已入池 {curatedCount} 块 · <UiIcon name="shopping-cart" size={11} /> 待引用 {pastureTradeSet.size} 块</div>
+        </div>
+      </div>
+      <PasturePanel fm={{
+        mode: 'pool',
+        pd, blocks, nowTick, onNavigate, pastureBlocks, pastureReserve, pastureReserveFiltered, pastureReserveActive, pasturePlanned, pastureAutoCount, pastureFieldCount, plannedDirs, decayedSet, pathGroups, fileGroups, pastureClusters, pastureByTheme, pathCounts, healthScoreMap, workshopQueueSet, PASTURE_PATHS, pastureSelMode, setPastureSelMode, pastureSelected, setPastureSelected, togglePastureSel, selected, selectedBlocks, toggleSelect, pastureSearch, setPastureSearch, pastureSort, setPastureSort, pathFilter, setPathFilter, pathTags, setPathTags, srcFilter, setSrcFilter, pathView, setPathView, collapsedGroups, toggleGroup, activeTheme, setActiveTheme, collapsedRecs, setCollapsedRecs, pastureLayout, pastureWin, setPastureWin, pastureCollapsed, setPastureCollapsed, longCollapse, recs, todoCount, curatedSet, toggleCurated, discardBlock, passCurateBlock, onEdit, curatedCount, pendingCurateCount, pendingDispatchCount, plannedRefs, landedMap, pastureAccent, pastureCardTop, pathPills, pathPillsRest, renderPastureMenu, sortCmp, elapsedDays, wsAtMap, setBatch, addToWorkshop, moveOutPasture, ensurePlanTag, goTab, busy, pastureTradeList, pastureTradeSet, sendToMarket,
+      }} />
+      </>)}
+
+      {/* 加工坊 · 知识合成（V6.1 起废弃，工坊不再占页签；组件文件保留作技术储备，待迁移去向后由 V6.B/反向创作承接） */}
+      {false && activeTab === 'workshop' && (<>
 <WorkshopPanel
   plugin={plugin}
   app={app}
@@ -3802,8 +3869,9 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
         <div className="fm-mdash-note">「成交」= 该卡的引用锚点真正写进了产出文章正文。行情数据来自计划引用与回链扫描，点右上「重新扫描引用」可刷新。</div>
       </div>
       </>)}
-      {/* 问题台 · 问题 ↔ 答案配对（T2.2 先立空壳占位，实做在 T7.1/T7.2） */}
-      {activeTab === 'question' && (
+      {/* 问题台 · 问题 ↔ 答案配对（V6.1 起页签取消，数据保留；入口并入写作台「问题层」，组件代码留作技术储备）
+          注：门控写成 (false as boolean)，避免 TS 把整块判成不可达后放弃类型收窄（导致内部 null 检查失效） */}
+      {(false as boolean) && activeTab === 'question' && (
         <div className="fm-section fm-section--question" id="fm-sec-question">
           <div className="fm-tabpane" data-tab="question">
             <div className="fm-head">
@@ -4135,8 +4203,10 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           </div>
         </div>
       )}
-      {/* 渔场 · 知识关联发现器（桥梁/镜像/回声/钓鱼/鱼缸）—— 第七模块 */}
-      {activeTab === 'lake' && (<>
+      {/* V6.1 冷区页：旧料（谷仓：暂放 / 长期未动 / 已放走 / 已归档）；偶遇（旧渔场）降为轻入口，收在折叠里 */}
+      {activeTab === 'cold' && (<>
+<details className="fm-legacy-pond">
+  <summary><UiIcon name="waves" size={13} /> 偶遇 · 翻旧料（旧渔场，已收为轻入口）</summary>
 <FisheryPanel
   hideAdvanced={hideAdvanced}
   blocks={blocks}
@@ -4168,6 +4238,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   preview={preview}
   setFishTheme={setFishTheme}
 />
+</details>
 
       {/* 谷仓 · 归档 + 最近丢弃 */}
 <BarnPanel
