@@ -40,6 +40,20 @@ test('buildRetroSummary aggregates in-range files, tags and recent order', () =>
   assert.equal(s.totalFiles, 3)
 })
 
+test('buildRetroSummary sums task counts in range and markdown reports them', () => {
+  const now = new Date(2026, 11, 24, 12, 0).getTime()
+  const s = buildRetroSummary(
+    [
+      { path: 'A.md', mtime: now, tags: [], headings: 0, doneTasks: 3, openTasks: 2 },
+      { path: 'B.md', mtime: now, tags: [], headings: 0, doneTasks: 1, openTasks: 4 },
+    ],
+    now
+  )
+  assert.equal(s.doneTasks, 4)
+  assert.equal(s.openTasks, 6)
+  assert.match(formatRetroMarkdown(s), /已完成 4 条 \/ 未完成 6 条/)
+})
+
 test('formatRetroMarkdown contains period, tags and recent file', () => {
   const now = new Date(2026, 11, 24, 12, 0).getTime()
   const s = buildRetroSummary([{ path: '笔记/A.md', mtime: now, tags: ['方法'], headings: 1 }], now)

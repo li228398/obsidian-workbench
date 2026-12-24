@@ -14,6 +14,10 @@ export interface RetroFileInput {
   tags: string[];
   /** 该文件当前标题数 */
   headings: number;
+  /** 已完成任务数（`- [x]`，可选） */
+  doneTasks?: number;
+  /** 未完成任务数（`- [ ]`，可选） */
+  openTasks?: number;
 }
 
 export interface RetroSummary {
@@ -25,6 +29,10 @@ export interface RetroSummary {
   changedCount: number;
   /** 区间内改动笔记的标题总数 */
   headings: number;
+  /** 区间内已完成任务总数 */
+  doneTasks: number;
+  /** 区间内未完成任务总数 */
+  openTasks: number;
   /** 高频标签（最多 8 个，含次数） */
   topTags: Array<{ name: string; count: number }>;
   /** 最近改动文件（最多 12 个，按 mtime 降序） */
@@ -53,8 +61,12 @@ export function buildRetroSummary(files: RetroFileInput[], now: number = Date.no
   const inRange = (files || []).filter((f) => f && f.mtime >= start && f.mtime <= now);
   const tagCounts = new Map<string, number>();
   let headings = 0;
+  let doneTasks = 0;
+  let openTasks = 0;
   for (const f of inRange) {
     headings += Math.max(0, f.headings || 0);
+    doneTasks += Math.max(0, f.doneTasks || 0);
+    openTasks += Math.max(0, f.openTasks || 0);
     for (const raw of f.tags || []) {
       const t = normalizeRetroTag(raw);
       if (!t) continue;
@@ -74,6 +86,8 @@ export function buildRetroSummary(files: RetroFileInput[], now: number = Date.no
     end: now,
     changedCount: inRange.length,
     headings,
+    doneTasks,
+    openTasks,
     topTags,
     recent,
     totalFiles: (files || []).length,
@@ -94,6 +108,7 @@ export function formatRetroMarkdown(s: RetroSummary): string {
   lines.push("");
   lines.push(`- 改动笔记：${s.changedCount} 篇（全库 ${s.totalFiles} 篇）`);
   lines.push(`- 涉及标题：${s.headings} 个`);
+  lines.push(`- 任务：已完成 ${s.doneTasks} 条 / 未完成 ${s.openTasks} 条`);
   if (s.topTags.length > 0) {
     lines.push(`- 高频标签：${s.topTags.map((t) => `#${t.name}(${t.count})`).join(" ")}`);
   }

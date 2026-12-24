@@ -9,6 +9,7 @@ import {
   buildRetroSummary,
   formatRetroMarkdown,
   normalizeRetroTag,
+  weekStartOf,
   type RetroFileInput,
   type RetroSummary,
 } from "../core/retro-model";
@@ -58,14 +59,14 @@ export class RetroModal extends Modal {
       };
       stat("本周改动", String(s.changedCount), `篇 / 全库 ${s.totalFiles} 篇`);
       stat("涉及标题", String(s.headings), "个标题");
-      stat("高频标签", String(s.topTags.length), "个进入榜单");
+      stat("本周任务", `${s.doneTasks}/${s.doneTasks + s.openTasks}`, "已完成 / 全部");
       body.createDiv({
         cls: "wb-retro-period",
         text: `统计区间：${new Date(s.start).toLocaleDateString()}（周一）~ ${new Date(s.end).toLocaleDateString()}（今天）`,
       });
       if (s.topTags.length > 0) {
         const tagBox = body.createDiv({ cls: "wb-retro-section" });
-        tagBox.createDiv({ cls: "wb-retro-h", text: "高频标签" });
+        tagBox.createDiv({ cls: "wb-retro-h", text: `高频标签（${s.topTags.length}）` });
         const row = tagBox.createDiv({ cls: "wb-retro-tags" });
         for (const t of s.topTags) {
           const pill = row.createSpan({ cls: "wb-retro-tag" });
@@ -108,6 +109,8 @@ export class RetroModal extends Modal {
       body.empty();
       body.createDiv({ cls: "wb-retro-loading", text: "正在读取本周改动…" });
       try {
+        const now = Date.now();
+        const weekStart = weekStartOf(now);
         const files = this.appRef.vault.getMarkdownFiles().filter((f) => !f.path.startsWith(".obsidian/"));
         const stats = await Promise.all(
           files.map(async (f) => {
@@ -116,6 +119,19 @@ export class RetroModal extends Modal {
               mtime = (await this.appRef.vault.adapter.stat(f.path))?.mtime ?? f.stat.mtime;
             } catch {
               mtime = f.stat.mtime;
+            }
+            let doneTasks = 0;
+            let openTasks = 0;
+            if (mtime >= weekStart) {
+              try {
+                const text = await this.appRef.vault.cachedRead(f);
+                for (const line of text.split("\n")) {
+                  if (/^\s*[-*+]\s+\[[xX]\]\s+/.test(line)) doneTasks++;
+                  else if (/^\s*[-*+]\s+\[\s\]\s+/.test(line)) openTasks++;
+                }
+              } catch {
+                /* 单文件读取失败不影响整体 */
+              }
             }
             const cache = this.appRef.metadataCache.getFileCache(f);
             const tags: string[] = [];
@@ -126,10 +142,10 @@ export class RetroModal extends Modal {
             const fmTags = (cache?.frontmatter as any)?.tags;
             if (Array.isArray(fmTags)) for (const t of fmTags) tags.push(normalizeRetroTag(String(t)));
             else if (typeof fmTags === "string") for (const t of fmTags.split(/[,\s]+/)) tags.push(normalizeRetroTag(t));
-            return { path: f.path, mtime, tags, headings: cache?.headings?.length ?? 0 } as RetroFileInput;
+            return { path: f.path, mtime, tags, headings: cache?.headings?.length ?? 0, doneTasks, openTasks } as RetroFileInput;
           })
         );
-        draw(buildRetroSummary(stats, Date.now()));
+        draw(buildRetroSummary(stats, now));
       } catch (e) {
         console.error("[workbench] 复盘读取失败", e);
         body.empty();
