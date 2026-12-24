@@ -111,6 +111,12 @@ const NEW_WRITTEN = new Set([
   // 2026-12-24 豆包工作 · V5.1 引用管理反查（手写件：纯匹配 + 写作章节反查面板）
   "02/components/writing-desk/longform/ref-backlinks-model.ts",
   "02/components/writing-desk/longform/WritingBacklinks.tsx",
+  // 2026-12-24 豆包工作 · V5.2 修订时间线 / 导出成稿 / 交付体检增强
+  "02/components/writing-desk/longform/timeline-model.ts",
+  "02/components/writing-desk/longform/export-model.ts",
+  "02/components/writing-desk/longform/deliver-plus.ts",
+  "02/components/writing-desk/longform/TimelinePanel.tsx",
+  "02/components/writing-desk/longform/ExportPanel.tsx",
   // 2026-12-24 豆包工作 · 历史方案 v3 P0：编辑器左侧悬浮历史版本面板（手写件）
   "01/ui/history-panel-model.ts",
   "01/ui/history-panel.ts",

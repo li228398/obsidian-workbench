@@ -523,6 +523,8 @@ export interface DeliverStageProps {
   onRefreshHistory: () => void
   onLocateIssue: (issue: DeliverIssue) => void
   onManageBranches: () => void
+  onOpenTimeline: () => void
+  onOpenExport: () => void
   busy: boolean
 }
 
@@ -541,6 +543,8 @@ export function DeliverStage({
   onRefreshHistory,
   onLocateIssue,
   onManageBranches,
+  onOpenTimeline,
+  onOpenExport,
   busy,
 }: DeliverStageProps) {
   const s = report.summary
@@ -556,6 +560,14 @@ export function DeliverStage({
             <span className="wb-wd-lf-pane-meta">
               {s.chapters} 章 · 定稿 {s.finished} · {s.words} 字 · 问题 {report.issues.length}
             </span>
+            <div className="wb-wd-lf-stage-actions">
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={onOpenTimeline} title="按作品聚合各章版本与里程碑，支持两点对比与恢复">
+                <UiIcon name="history" size={13} /><span>修订时间线</span>
+              </button>
+              <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={onOpenExport} title="把所选章节编译导出到 _成稿/，不覆盖源稿">
+                <UiIcon name="download" size={13} /><span>导出成稿</span>
+              </button>
+            </div>
           </div>
           <div className="wb-wd-lf-deliver-metrics">
             <div className="wb-wd-lf-deliver-metric" data-tone={s.planned === 0 ? 'ok' : 'warn'}>

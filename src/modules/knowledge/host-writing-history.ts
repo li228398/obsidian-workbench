@@ -11,6 +11,8 @@ interface SnapshotSourceLike {
   }>
   snapshotCurrent?: (path: string) => Promise<void>
   snapshotMilestone?: (path: string, label: string) => Promise<boolean>
+  getFileContent?: (ref: string, path: string) => Promise<string>
+  restoreVersion?: (ref: string, path: string) => Promise<void>
 }
 
 interface ChangelogHostLike {
@@ -86,6 +88,34 @@ export function createWritingHistoryBridge(ctx: ModuleContext, app: any): Writin
         .catch((err) => {
           ctx.log(`[writing-history] 打开版本历史失败：${String(err)}`)
         })
+    },
+
+    async getVersionContent(path: string, ref: string): Promise<string | null> {
+      const { src } = resolveSource()
+      if (!src || typeof src.getFileContent !== "function") return null
+      try {
+        const text = await src.getFileContent(ref, path)
+        return typeof text === "string" ? text : null
+      } catch (err) {
+        ctx.log(`[writing-history] 读取版本内容失败：${String(err)}`)
+        return null
+      }
+    },
+
+    async restoreVersion(path: string, ref: string): Promise<{ ok: boolean; detail?: string }> {
+      const { src } = resolveSource()
+      if (!src || typeof src.restoreVersion !== "function") {
+        return { ok: false, detail: "版本历史后端尚未就绪" }
+      }
+      try {
+        // 恢复链：先固化当前内容成一条新快照（自动备份），再写入旧版；不满意可再从历史恢复回来。
+        if (typeof src.snapshotCurrent === "function") await src.snapshotCurrent(path)
+        await src.restoreVersion(ref, path)
+        return { ok: true }
+      } catch (err) {
+        ctx.log(`[writing-history] 恢复版本失败：${String(err)}`)
+        return { ok: false, detail: `恢复版本失败：${String(err)}` }
+      }
     },
   }
 }

@@ -389,7 +389,17 @@ export function findBrokenLinks(body: string, lookup: DeliverLookup): BrokenLink
   return out
 }
 
-export type DeliverIssueKind = 'invalid-index' | 'missing-file' | 'empty-chapter' | 'unlanded-ref' | 'invalid-ref' | 'broken-link'
+export type DeliverIssueKind =
+  | 'invalid-index'
+  | 'missing-file'
+  | 'empty-chapter'
+  | 'unlanded-ref'
+  | 'invalid-ref'
+  | 'broken-link'
+  | 'placeholder'
+  | 'dup-heading'
+  | 'footnote-seq'
+  | 'word-deviation'
 
 export interface DeliverIssue {
   kind: DeliverIssueKind
@@ -438,6 +448,10 @@ const KIND_ORDER: Record<DeliverIssueKind, number> = {
   'invalid-ref': 3,
   'unlanded-ref': 4,
   'empty-chapter': 5,
+  'placeholder': 6,
+  'dup-heading': 7,
+  'footnote-seq': 8,
+  'word-deviation': 9,
 }
 
 export function buildDeliverReport(input: DeliverReportInput): DeliverReport {
@@ -498,4 +512,8 @@ export const DELIVER_KIND_LABEL: Record<DeliverIssueKind, string> = {
   'invalid-ref': '失效引用',
   'unlanded-ref': '待落地',
   'empty-chapter': '空章',
+  'placeholder': '占位未填',
+  'dup-heading': '标题重复',
+  'footnote-seq': '脚注编号',
+  'word-deviation': '字数偏离',
 }

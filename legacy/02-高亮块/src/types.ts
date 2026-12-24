@@ -701,4 +701,8 @@ export interface WritingHistoryBridgeLike {
   captureSnapshot(path: string, label?: string): Promise<{ ok: boolean; detail?: string }>
   listFileHistory(path: string): Promise<Array<{ ref: string; timestamp: string; message?: string; words: number; hasContent: boolean; versionNo?: number }>>
   openHistoryModal(path: string): void
+  /** V5.2 修订时间线：读取某一版正文用于对比（缺省则只列节点不可对比） */
+  getVersionContent?(path: string, ref: string): Promise<string | null>
+  /** V5.2 修订时间线：恢复某一版（内部先固化当前版再写入） */
+  restoreVersion?(path: string, ref: string): Promise<{ ok: boolean; detail?: string }>
 }

@@ -15,6 +15,9 @@ import {
   type ResolvedChapter,
 } from './types'
 import { GalleyView, type GalleyHandle } from './GalleyView'
+import { TimelinePanel } from './TimelinePanel'
+import { ExportPanel } from './ExportPanel'
+import { buildDeliverExtras } from './deliver-plus'
 import {
   appendIdea,
   commitIdeaToChapter,
@@ -189,6 +192,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   const [legacySuggestions, setLegacySuggestions] = useState<Array<{ folderPath: string; name: string; notes: number }>>([])
   const [branchPanelOpen, setBranchPanelOpen] = useState(false)
   const [branchShowWaste, setBranchShowWaste] = useState(false)
+  const [timelineOpen, setTimelineOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
 
   // V5.0 五层骨架：素材 / 问题 / 结构 / 写作 / 修订与交付
   const [activeStage, setActiveStage] = useState<WritingStageId>('structure')
@@ -901,20 +906,33 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     blockCheck: blockList.length > 0,
   }), [fileLookup, blockList.length])
 
-  const deliverReport = useMemo(() => buildDeliverReport({
-    chapters: (project?.chapters ?? []).map((ch) => ({
+  const deliverReport = useMemo(() => {
+    const base = buildDeliverReport({
+      chapters: (project?.chapters ?? []).map((ch) => ({
+        index: ch.index,
+        title: ch.displayTitle || ch.linkTarget,
+        status: ch.status,
+        valid: ch.valid,
+        fileExists: ch.fileExists,
+        words: ch.words,
+        question: ch.question ?? '',
+        plannedRefs: ch.plannedRefs ?? [],
+      })),
+      bodies: chapterBodies,
+      lookup: deliverLookup,
+    })
+    // V5.2 交付体检增强：占位符 / 重复标题 / 脚注编号连续性 / 字数偏离目标
+    const extras = buildDeliverExtras((project?.chapters ?? []).map((ch) => ({
       index: ch.index,
       title: ch.displayTitle || ch.linkTarget,
       status: ch.status,
-      valid: ch.valid,
-      fileExists: ch.fileExists,
+      body: chapterBodies[ch.index] ?? '',
+      targetWords: ch.targetWords ?? null,
       words: ch.words,
-      question: ch.question ?? '',
-      plannedRefs: ch.plannedRefs ?? [],
-    })),
-    bodies: chapterBodies,
-    lookup: deliverLookup,
-  }), [project, chapterBodies, deliverLookup])
+    })))
+    if (extras.length === 0) return base
+    return { ...base, issues: [...base.issues, ...extras] }
+  }, [project, chapterBodies, deliverLookup])
 
   const stageCounts = useMemo(() => ({
     material: materialView.counts.planned,
@@ -1677,6 +1695,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               onEditInSheet={() => { setActiveStage('structure'); if (layout === 'mid') setMidTab('sheet') }}
             />
           ) : activeStage === 'deliver' ? (
+            <>
             <DeliverStage
               report={deliverReport}
               chapter={selectedChapter}
@@ -1692,8 +1711,42 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               onRefreshHistory={() => void loadVersions()}
               onLocateIssue={locateIssue}
               onManageBranches={() => setBranchPanelOpen(true)}
+              onOpenTimeline={() => setTimelineOpen(true)}
+              onOpenExport={() => setExportOpen(true)}
               busy={busy}
             />
+            {timelineOpen && (
+              <TimelinePanel
+                app={app}
+                writingHistory={writingHistory}
+                chapters={(project?.chapters ?? []).map((ch) => ({
+                  index: ch.index,
+                  title: ch.displayTitle || ch.linkTarget,
+                  path: ch.filePath ?? '',
+                  exists: ch.fileExists,
+                }))}
+                onClose={() => setTimelineOpen(false)}
+                onRestored={(idx) => { void reloadProject(activeFolder, idx); void loadVersions() }}
+              />
+            )}
+            {exportOpen && (
+              <ExportPanel
+                app={app}
+                projectFolder={activeFolder}
+                projectName={project?.name || (activeFolder.split('/').pop() ?? '未命名作品')}
+                chapters={(project?.chapters ?? []).map((ch) => ({
+                  index: ch.index,
+                  title: ch.displayTitle || ch.linkTarget,
+                  path: ch.filePath ?? '',
+                  exists: ch.fileExists,
+                }))}
+                currentIndex={selectedIndex}
+                warnings={deliverReport.issues}
+                onClose={() => setExportOpen(false)}
+                onOpenFile={(path) => onOpenFile(path, 1)}
+              />
+            )}
+            </>
           ) : (
           <>
           {layout === 'mid' && (
