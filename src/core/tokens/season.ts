@@ -84,6 +84,7 @@ function moduleOfView(viewId: string): "changelog" | "knowledge" | "outline" {
     viewId.includes("recycle") ||
     viewId.includes("star-map") ||
     viewId.includes("writing-desk") ||
+viewId.includes("organize-desk") ||
     viewId.includes("field-manor") ||
     viewId.includes("lighthouse") ||
     viewId.includes("browse-view") ||

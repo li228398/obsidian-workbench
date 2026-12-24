@@ -62,9 +62,10 @@ export const ENTRY_GROUPS: EntryGroup[] = [
     key: 'workshop',
     label: '工坊',
     icon: '✍️',
-    desc: '把块写成东西：写作与整理台 / 成书 / 导出',
+    desc: '把块写成东西：写作台 / 整理台 / 成书 / 导出',
     items: [
-      { label: '写作与整理台', icon: '✍️', desc: '主区：整理记录与长文写作（可切到精简左侧栏）', run: p => p.activateWritingDeskView?.() },
+      { label: '写作台', icon: '✍️', desc: '主区：长篇创作（作品 / 章节进度与下一步，可切到精简左侧栏）', run: p => p.activateWritingDeskView?.() },
+      { label: '整理台', icon: '🗂️', desc: '主区：收件箱与分流 + 近 7 天新块监管 + A/B/C/D 整理记录', run: p => p.activateOrganizeDeskView?.() },
       { label: '浏览（可多选成书）', icon: '📂', desc: '选中多块 → 一键成文 / 成书', run: p => p.activateBrowseView?.() },
       { label: '大河田野', icon: '🌾', desc: '游戏化创造：良田池 / 集市', run: p => p.activateFieldManorView?.() },
       { label: '导出高亮块', icon: '📤', desc: 'Markdown / JSON / 文本 / Anki CSV', run: p => p.showExportModal?.() },

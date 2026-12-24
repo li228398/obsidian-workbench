@@ -88,6 +88,9 @@ const NEW_WRITTEN = new Set([
   "01/ui/batch-ops.ts",
   // 2026-12-21 · C-02 孤儿隔离区治理纯逻辑：TTL/数量/体积清理 + 摘要，零 obsidian 依赖，便于单测
   "01/backends/orphan-cleanup.ts",
+  // 2026-12-24 豆包工作 · V6.B 整理台独立视图（手写件，不源自 legacy 搬迁；复用 02 OrganizeMode）
+  "02/views/OrganizeDeskView/index.tsx",
+  "02/views/OrganizeDeskView/OrganizeDeskShell.tsx",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

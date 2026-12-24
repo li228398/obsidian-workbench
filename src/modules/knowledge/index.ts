@@ -43,6 +43,7 @@ import { GrowthTrajectoryViewWrapper } from "./ports/02/views/GrowthTrajectoryVi
 import { FieldManorViewWrapper } from "./ports/02/views/FieldManorView/index.tsx";
 import { MineViewWrapper } from "./ports/02/views/MineView/index.tsx";
 import { WritingDeskViewWrapper } from "./ports/02/views/WritingDeskView/index.tsx";
+import { OrganizeDeskViewWrapper } from "./ports/02/views/OrganizeDeskView/index.tsx";
 import { BrowseViewWrapper } from "./ports/02/views/BrowseView/index.tsx";
 import { HealthCenterViewWrapper } from "./ports/02/views/HealthCenterView/index.tsx";
 
@@ -514,6 +515,13 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         "writing-desk-view",
         (leaf) => new WritingDeskViewWrapper(leaf as WorkspaceLeaf, host as never),
         "写作台",
+      );
+
+      // V6.B：整理台（organize-desk-view，独立视图）—— 原写作与整理台的整理模式迁入 + 收件箱 / 近 7 天新块监管
+      ctx.views.register(
+        "organize-desk-view",
+        (leaf) => new OrganizeDeskViewWrapper(leaf as WorkspaceLeaf, host as never),
+        "整理台",
       );
 
       // M3-37：浏览（browse-view，02 第十六个 React 视图）。

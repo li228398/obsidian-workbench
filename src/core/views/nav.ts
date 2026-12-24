@@ -134,7 +134,8 @@ export const NAV: readonly NavModule[] = [
         id: "write",
         label: "写作与灵感",
         views: [
-          { id: "writing-desk-view", label: "写作与整理台", icon: "pen-tool", side: "main", desc: "主区：整理记录与长文写作并置；可一键打开左侧栏精简版。" },
+          { id: "writing-desk-view", label: "写作台", icon: "pen-tool", side: "main", desc: "长篇创作：作品 / 章节进度与下一步；可一键打开左侧栏精简版。" },
+          { id: "organize-desk-view", label: "整理台", icon: "layers", side: "main", desc: "收件箱规则分流 + 近 7 天新块监管 + A/B/C/D 整理记录与大纲收集。" },
           { id: "workbench-knowledge-reverse-creation", label: "反向创作", icon: "sparkles", side: "main", desc: "素材块块级收纳 + Diff 去重 + 产出模板，沉淀可复用块资产。" },
           { id: "flomo-view", label: "闪念", icon: "pen-line", side: "main", desc: "写闪念、看回顾与高亮块（原「闪念灵感」已并入本入口）。" },
           { id: "reference-manager-view", label: "引用管理", icon: "link", side: "main", desc: "引用关系与失效修复。" },

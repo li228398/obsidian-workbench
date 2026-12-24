@@ -10,6 +10,7 @@ export const HIGHLIGHT_BLOCKS_SIDEBAR_VIEW_TYPE = "highlight-blocks-sidebar-view
 export const MEMORY_ECO_VIEW_TYPE = "memory-eco-view";
 export const FIELD_MANOR_VIEW_TYPE = "field-manor-view";
 export const WRITING_DESK_VIEW_TYPE = "writing-desk-view";
+export const ORGANIZE_DESK_VIEW_TYPE = "organize-desk-view";
 export const MEMORIA_VIEW_TYPE = "memoria-view";
 export const FLOMO_VIEW_TYPE = "flomo-view";
 export const REFERENCE_MANAGER_VIEW_TYPE = "reference-manager-view";
