@@ -2753,10 +2753,10 @@ export class CardWorkspaceView extends ItemView {
 			(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
 		});
 		qbtn("brain", "02 · 记忆生态", () => {
-			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+			this.openWorkbenchView("memory-eco-view");
 		});
 		qbtn("stethoscope", "03 · 链接体检", () => {
-			void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+			this.openWorkbenchView("link-health-view");
 		});
 		// 头部卡收起/放下（A1，用户："收起后可以变为 1 行……想看时放下来就行"）：
 		// 收起态隐藏数据带+快捷入口，只留题字一行，给列表区腾空间；语义「收起/放下」，
@@ -3079,7 +3079,7 @@ export class CardWorkspaceView extends ItemView {
 		if (!(file instanceof TFile)) return;
 		try {
 			const content = await this.app.vault.cachedRead(file);
-			const text = extractExcerpt(content, 3);
+			const text = extractExcerpt(content, 4);
 			this.excerptCache.set(path, text);
 			if (el.isConnected) el.setText(text);
 		} catch (e) {
@@ -3208,7 +3208,7 @@ export class CardWorkspaceView extends ItemView {
 				"摘录",
 				`02 高亮块：本文件摘录 ${nExcerpt} 条 · 点击打开记忆生态`,
 				() => {
-					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
+					this.openWorkbenchView("memory-eco-view");
 				},
 			);
 		}
@@ -3228,7 +3228,7 @@ export class CardWorkspaceView extends ItemView {
 				"结构",
 				`03 链接体检：标题 ${heads.length} 个${dup > 0 ? `、重复标题 ${dup} 处` : ""}${nLinks > 0 ? `、wiki 断链 ${nLinks} 处` : ""} · 点击打开链接体检`,
 				() => {
-					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
+					this.openWorkbenchView("link-health-view");
 				},
 				dup > 0 || nLinks > 0 ? "warn" : undefined,
 			);
@@ -3247,7 +3247,7 @@ export class CardWorkspaceView extends ItemView {
 		});
 		setIcon(head.createSpan({ cls: "vc-cw-cross-ico" }), "info");
 		head.createSpan({ cls: "vc-cw-cross-brief", text: briefs.join(" · ") });
-		setIcon(head.createSpan({ cls: "vc-cw-cross-chev" }), "chevron-up");
+		setIcon(head.createSpan({ cls: "vc-cw-cross-chev" }), "chevron-down");
 		head.title = active ? "收起卡片体检详情" : "在底部展开卡片体检详情（变动 / 摘录 / 结构）";
 		head.addEventListener("click", (ev) => {
 			ev.stopPropagation();
@@ -3350,41 +3350,29 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	/**
-	 * 动作行（2026-12-24 改版）：左侧留给 ⓘ 体检摘要，右侧一个 ⋯ 更多按钮。
-	 * 复习 / 体检 收进 ⋯ 菜单；不再单独放「打开」——点卡片（或标题）即打开笔记，减少误触。
-	 * 返回摘要槽给 buildCard 调 fillCrossRow；三路无数据时只移除摘要槽，保留 ⋯。
+	 * 动作行（2026-12-24 二次改版）：卡面只保留整行 ⓘ 体检摘要（点开底部抽屉）；
+	 * 复习 / 链接体检 收进右上角既有的 ⋯ 卡片菜单，不再额外造第二个 ⋯。
+	 * 返回摘要槽给 buildCard 调 fillCrossRow；三路全无时只移除该槽。
 	 */
-	private buildActionRow(card: HTMLElement, path: string): HTMLElement {
+	private buildActionRow(card: HTMLElement, _path: string): HTMLElement {
 		const row = card.createDiv({ cls: "vc-cw-card-actions" });
-		const crossRow = row.createDiv({ cls: "vc-cw-card-cross is-empty" });
-		const more = row.createEl("button", {
-			cls: "vc-cw-card-tools",
-			attr: { type: "button", "aria-label": "更多操作：复习与体检" },
-		});
-		setIcon(more, "more-horizontal");
-		more.title = "更多操作（复习 / 体检）";
-		more.addEventListener("click", (ev) => {
-			ev.stopPropagation();
-			this.cardToolsMenu(ev, path);
-		});
-		more.addEventListener("keydown", (ev) => ev.stopPropagation());
-		return crossRow;
+		return row.createDiv({ cls: "vc-cw-card-cross is-empty" });
 	}
 
-	/** 卡片 ⋯ 菜单：复习与体检都在这里，不再占用卡面按钮行。 */
-	private cardToolsMenu(ev: MouseEvent, path: string): void {
-		const menu = new Menu();
-		menu.addItem((i) =>
-			i.setTitle("复习这篇").setIcon("brain").onClick(() => {
-				void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("memory-eco-view");
-			}),
-		);
-		menu.addItem((i) =>
-			i.setTitle("打开链接体检").setIcon("stethoscope").onClick(() => {
-				void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
-			}),
-		);
-		menu.showAtMouseEvent(ev);
+	/** 从卡片内跳工作台视图：走宿主 activateView（旧 openView 在 01 门面上不存在，是死按钮根因）。 */
+	private openWorkbenchView(viewId: string): void {
+		const p = this.plugin as unknown as {
+			activateView?: (id: string) => Promise<void>;
+			openView?: (id: string) => Promise<void>;
+		};
+		const fn = p.activateView ?? p.openView;
+		if (!fn) {
+			new Notice("当前宿主未注册视图跳转能力");
+			return;
+		}
+		void Promise.resolve(fn.call(p, viewId)).catch(() => {
+			new Notice("打开视图失败，请稍后重试");
+		});
 	}
 
 	/** 卡片标题（动作行 aria 用）；联动条目没有本库 path 也安全。 */
@@ -3528,6 +3516,14 @@ export class CardWorkspaceView extends ItemView {
 				}),
 			);
 		}
+		menu.addSeparator();
+		// 复习 / 体检（原底部动作行与独立 ⋯ 都收进这里，卡面只留 ⓘ 摘要）
+		menu.addItem((i) =>
+			i.setTitle("去记忆森林复习").setIcon("brain").onClick(() => this.openWorkbenchView("memory-eco-view")),
+		);
+		menu.addItem((i) =>
+			i.setTitle("打开链接体检").setIcon("stethoscope").onClick(() => this.openWorkbenchView("link-health-view")),
+		);
 		menu.addSeparator();
 		// 文件
 		menu.addItem((i) =>

@@ -1,20 +1,15 @@
 import { copyToClipboard } from "../../../../../../../../core/ui/clipboard.ts";
 import { UiIcon } from '../../../../components/Icons'
 import React, { useMemo, useState } from 'react'
-import { RococoMedallion, RococoRibbon, RococoWreath } from './RococoCard'
-import { ConceptTip } from '../../../../components/ConceptTip.tsx'
-import { townMetaphors } from '../../../../components/MetaphorDict.ts'
-import { ActivityStream } from './ActivityStream'
-import { ResidentCard } from './ResidentCard'
 import { hasCompletenessDefect } from '../generators'
 import { TIME } from '../../../../constants.ts'
 import { getResidentMessage } from '../messageUtils'
-import { getDominantDomain } from '../utils/tags.ts'
 import { applyResidentFilters } from '../utils/residentFilters'
 import { isExcellentResident, isDistressedResident } from '../utils/residentClassify'
 import type { ColorPalette } from '../utils/macaron.ts'
-import type { CommunityData, HealthMetrics, ResidentVariant } from '../types'
+import type { CommunityData, DistressedResident, HealthMetrics } from '../types'
 import type { HighlightBlock } from '../../../../types.ts'
+import { ResidentTile } from './HelpQueuePanel'
 
 type CommunityFilter = '全部' | '老龄化' | '字数偏多' | '字数偏少' | '完整度低' | '更新少' | '未评分' | '有标签' | '无标签' | '正文字数为0'
 
@@ -38,21 +33,21 @@ interface Props {
   setCommunityPage: (v: number) => void
 }
 
-const PER_PAGE = 20
+const PER_PAGE = 8
+const FILTERS: CommunityFilter[] = ['全部', '老龄化', '字数偏多', '字数偏少', '完整度低', '更新少', '未评分', '有标签', '无标签', '正文字数为0']
 
-const moodOf = (score: number) => score >= 80 ? 'smile' : score >= 60 ? 'smile' : score >= 40 ? 'meh' : 'frown'
+const statusOf = (block: HighlightBlock, metrics: HealthMetrics): 'help' | 'excellent' | 'steady' =>
+  isDistressedResident(block, metrics) ? 'help' : isExcellentResident(block, metrics) ? 'excellent' : 'steady'
 
 /**
- * 「社区详情」弹窗。抽自 index.tsx（阶段 C3，约 540 行）。
- * 纯物理归位，行为/视觉 100% 不变。
- * - 专属 state `rosterCopied` / `residentGroupBy` 内聚进组件（仅本弹窗使用）。
- * - 四组筛选 state（communityFilter/Search/TagFilter/Page）仍由 index.tsx 持有并经 props 传入，
- *   因为 useResidentActions.handleOpenCommunity 打开弹窗时需要重置它们。
+ * 「社区走访」弹窗（豆包工作 2026-12-24 重做）。
+ * 结构：社区头卡（消息 + 脉搏 + 三位代表）→ 轻量统计 → 工具条（搜索 + 折叠筛选）→ 居民牌栅格 → 分页。
+ * 居民牌直接复用小镇居民页的 ResidentTile，保持两处视觉与交互一致，不再用旧的纵向大卡。
  */
 export const CommunityDetailModal: React.FC<Props> = (props) => {
   const {
-    community, colors, isMobile, referenceCounts, getMetrics,
-    onClose, onViewResident, onViewResidentActivity, onEditBlock,
+    community, referenceCounts, getMetrics,
+    onClose, onViewResident, onEditBlock,
     communityFilter, setCommunityFilter, communitySearch, setCommunitySearch,
     communityTagFilter, setCommunityTagFilter, communityPage, setCommunityPage,
   } = props
@@ -75,12 +70,12 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
         return String(i + 1).padStart(2, '0') + '. ' + (b.title || '(无标题)') + ' ｜ ' + cat + ' ｜ 心情' + m.healthScore + ' ｜ 标签：' + tags
       })
     ]
-    const text = lines.join('\n')
-    // 统一走 copyToClipboard：不再用 navigator.clipboard 是否存在来卡死降级兜底
-    copyToClipboard(text).then(() => { setRosterCopied(true); setTimeout(() => setRosterCopied(false), 2200) }).catch(() => {})
+    copyToClipboard(lines.join('\n')).then(() => {
+      setRosterCopied(true)
+      setTimeout(() => setRosterCopied(false), 2200)
+    }).catch(() => {})
   }
 
-  // 居民筛选 + 标签筛选 + 搜索：统一走 residentFilters（S0），不再各写一套阈值
   const filteredBlocks = applyResidentFilters({
     items: blocks,
     getBlock: (b: HighlightBlock) => b,
@@ -91,20 +86,15 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
   })
 
   const totalPages = Math.max(1, Math.ceil(filteredBlocks.length / PER_PAGE))
-  const pagedBlocks = filteredBlocks.slice((communityPage - 1) * PER_PAGE, communityPage * PER_PAGE)
-
-  // 收集所有标签
+  const safePage = Math.min(Math.max(1, communityPage), totalPages)
+  const pagedBlocks = filteredBlocks.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE)
   const allTags = [...new Set(blocks.flatMap(b => b.tags || []))]
 
-  // 计算统计
-  // 2026-11-09 S3：原来用 filteredBlocks 算「近 7 天新增」，一换筛选数字就变（筛「未评分」后只剩未评分里的新增），
-  // 应该是这个社区的整体新增，与当前筛选无关。同时原变量名 todayCount + 文案「本月新增」和实际口径（7 天）都不符。
-  const recentWeekCount = blocks.filter(b => {
-    const age = Math.floor((Date.now() - (b.createdAt || Date.now())) / TIME.MS_PER_DAY)
-    return age < 7
-  }).length
+  const needyCount = useMemo(
+    () => blocks.filter(b => isDistressedResident(b, getMetrics(b))).length,
+    [blocks, getMetrics],
+  )
 
-  // 社区门口的三位「代表」：优先待助（需要被看见），其次优质（值得认识），不足再按心情值补
   const representatives = useMemo(() => {
     const scored = blocks.map(b => ({ block: b, metrics: getMetrics(b) }))
     const distressed = scored.filter(x => isDistressedResident(x.block, x.metrics))
@@ -113,581 +103,225 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
       .filter(x => !isDistressedResident(x.block, x.metrics) && !isExcellentResident(x.block, x.metrics))
       .sort((a, b) => b.metrics.healthScore - a.metrics.healthScore)
     return [
-      ...distressed.slice(0, 2).map(x => ({ ...x, badge: 'heart' })),
-      ...excellent.slice(0, 2).map(x => ({ ...x, badge: 'crown' })),
+      ...distressed.slice(0, 1).map(x => ({ ...x, badge: 'heart' })),
+      ...excellent.slice(0, 1).map(x => ({ ...x, badge: 'crown' })),
       ...rest.map(x => ({ ...x, badge: '' })),
     ].slice(0, 3)
   }, [blocks, getMetrics])
 
-
-  // 社区脉搏（2026-11-09）：让这一页看起来「有人住」，而不是一串列表项。
-  // 只用已有字段（lastModifiedAt / updatedAt / createdAt），不新增数据结构。
   const pulse = useMemo(() => {
     const now = Date.now(); const DAY = TIME.MS_PER_DAY
     const items = blocks
       .map(b => ({ block: b, ts: b.lastModifiedAt || b.updatedAt || b.createdAt || 0 }))
       .sort((a, b) => b.ts - a.ts)
-    const agoText = (ts: number) => {
-      if (!ts) return '很久以前'
-      const diff = now - ts
-      if (diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + ' 分钟前'
-      if (diff < DAY) return Math.floor(diff / 3600000) + ' 小时前'
-      const d = Math.floor(diff / DAY)
-      if (d < 30) return d + ' 天前'
-      return Math.floor(d / 30) + ' 个月前'
-    }
     const todayCount = items.filter(x => now - x.ts < DAY).length
     const weekCount = items.filter(x => now - x.ts < 7 * DAY).length
-    const recent = items.slice(0, 3).map(x => ({ block: x.block, ago: agoText(x.ts) }))
-    const latestAgo = items.length ? agoText(items[0].ts) : '还没有人住进来'
-    const latestName = items.length ? (items[0].block.title || '一位居民') : ''
-    const line = items.length === 0
-      ? '这里还没有居民。'
-      : todayCount === 0
-        ? '今天这栋楼还没亮灯，上一次有人来是 ' + latestAgo + '，' + latestName + ' 家还留着灯。'
-        : todayCount + ' 位邻居今天动过手上的活，「' + community.name + '」还在呼吸。'
-    return { todayCount, weekCount, latestAgo, recent, line }
-  }, [blocks, community.name])
+    return { todayCount, weekCount }
+  }, [blocks])
+
+  const activeFilterCount = (communityFilter !== '全部' ? 1 : 0) + (communityTagFilter ? 1 : 0)
+  const activeFilterLabel = [communityFilter !== '全部' ? communityFilter : '', communityTagFilter ? `#${communityTagFilter}` : ''].filter(Boolean).join(' · ')
+
+  const toResident = (block: HighlightBlock): { resident: DistressedResident; status: 'help' | 'excellent' | 'steady' } => {
+    const metrics = getMetrics(block)
+    return {
+      status: statusOf(block, metrics),
+      resident: {
+        block, metrics,
+        message: getResidentMessage(block, metrics),
+        hasDefect: hasCompletenessDefect(block),
+        isCritical: metrics.healthScore < 30,
+      },
+    }
+  }
+
+  const renderTile = (block: HighlightBlock, i: number) => {
+    const { resident, status } = toResident(block)
+    return (
+      <ResidentTile
+        key={block.id || i}
+        resident={resident}
+        status={status}
+        featured={status === 'help' && (communityFilter === '全部' || communityFilter === '完整度低')}
+        onOpenProfile={() => onViewResident(block)}
+        onCare={status === 'help' && block.id ? () => onEditBlock(block.id!) : undefined}
+      />
+    )
+  }
+
+  const groups = residentGroupBy === 'role'
+    ? (['excellent', 'help', 'steady'] as const).map(g => ({
+      key: g,
+      label: g === 'excellent' ? '状态优秀' : g === 'help' ? '需要帮助' : '安稳居民',
+      icon: g === 'excellent' ? 'crown' : g === 'help' ? 'heart' : 'leaf',
+      blocks: pagedBlocks.filter(b => toResident(b).status === g),
+    })).filter(g => g.blocks.length > 0)
+    : []
+
   return (
     <div className="hb-modal-backdrop" onClick={onClose}>
-      <div className="hb-modal-content hb-community-detail-modal" onClick={e => e.stopPropagation()}
-        style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', maxHeight: 'min(86vh, calc(100dvh - 32px))', boxSizing: 'border-box' }}>
-        {/* 头部 */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
-          <button onClick={onClose} style={{ fontSize: '14px', color: colors.textMuted, cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}>← 返回小镇</button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-            <RococoMedallion size={44} color="var(--hb-rococo-matte-gold)">{community.name.slice(0, 1)}</RococoMedallion>
-            <RococoRibbon>{community.name}</RococoRibbon>
+      <div
+        className="hb-modal-content hb-community-detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`社区走访 · ${community.name}`}
+        onClick={e => e.stopPropagation()}
+      >
+        <header className="hb-cm-head">
+          <div className="hb-cm-head-main">
+            <span className="hb-cm-crest" style={{ ['--cm-tone' as string]: 'var(--hb-rococo-matte-gold)' }}>{community.name.slice(0, 1)}</span>
+            <div className="hb-cm-head-text">
+              <h2 className="hb-cm-title">{community.name}</h2>
+              <p className="hb-cm-sub">共 {blocks.length || community.population} 位居民 · 平均心情 {community.avgHealth}</p>
+            </div>
           </div>
-          <button onClick={handleExportRoster} className="hb-rococo-btn" style={{ flexShrink: 0 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{rosterCopied ? <><UiIcon name="check" size={12} /> 已复制</> : <><UiIcon name="clipboard-list" size={12} /> 导出名册</>}</span>
-          </button>
-        </div>
-
-        {/* 批次3：社区门口 —— 先看人，再看数字 */}
-        <div style={{ marginBottom: '16px', padding: '14px', background: 'var(--wb-c-surface)', borderRadius: '16px', borderLeft: '3px solid var(--hb-rococo-matte-gold)' }}>
-          <div style={{ fontSize: '13px', lineHeight: 1.6, marginBottom: '10px' }}>{community.message ? '"' + community.message + '"' : '今天这个社区很安静，邻居们都在忙自己的事。'}</div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px', alignItems: 'center' }}>
-            {representatives.map(({ block: b, badge }, i) => (
-              <span key={b.id || i} style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '999px', background: 'var(--wb-c-paper)', border: '1px solid var(--background-modifier-border)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {badge ? <UiIcon name={badge} size={11} /> : null} {b.title || (b.content || '').slice(0, 10) || '一位居民'}
-              </span>
-            ))}
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>共 {blocks.length || community.population} 位邻居</span>
+          <div className="hb-cm-head-actions">
+            <button type="button" className="hb-modal-btn hb-cm-export" onClick={handleExportRoster}>
+              <UiIcon name={rosterCopied ? 'check' : 'clipboard-list'} size={14} />
+              <span>{rosterCopied ? '已复制' : '导出名册'}</span>
+            </button>
+            <button type="button" className="hb-modal-btn hb-cm-close" aria-label="关闭社区走访" onClick={onClose}>
+              <UiIcon name="x" size={16} />
+            </button>
           </div>
-          <button className='hb-rococo-primary' onClick={() => document.getElementById('cd-roster')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ height: 'auto', minHeight: 40, padding: '6px 14px', fontSize: '12px', borderRadius: '12px', cursor: 'pointer' }}>挨家看看 →</button>
-        </div>
+        </header>
 
-        {/* 社区脉搏：一行「活着的证据」+ 最近 3 条动静，点一行就进那位居民的档案 */}
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, marginBottom: 8 }}>
-            <span style={{ color: pulse.todayCount > 0 ? 'var(--hb-rococo-ok)' : 'var(--hb-rococo-info)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <section className="hb-cm-hero">
+          <p className="hb-cm-quote">{community.message ? `“${community.message}”` : '今天这个社区很安静，邻居们都在忙自己的事。'}</p>
+          <div className="hb-cm-pulse">
+            <span className="hb-cm-pulse-item" data-tone={pulse.todayCount > 0 ? 'ok' : 'muted'}>
               <UiIcon name={pulse.todayCount > 0 ? 'circle' : 'moon'} size={10} /> 今天 {pulse.todayCount} 位邻居动过
             </span>
-            <span style={{ color: 'var(--text-muted)' }}>· 近 7 天 {pulse.weekCount} 位 · 最近一次 {pulse.latestAgo}</span>
+            <span className="hb-cm-pulse-item" data-tone="muted"><UiIcon name="calendar" size={11} /> 近 7 天 {pulse.weekCount} 位</span>
+            <span className="hb-cm-pulse-item" data-tone="danger"><UiIcon name="heart" size={11} /> 需要帮助 {needyCount}</span>
           </div>
-          <div className="hb-rococo-list">
-            {pulse.recent.map(({ block: b, ago }) => (
-              <div
-                key={b.id || b.title}
-                className="hb-rococo-row"
-                role="button"
-                tabIndex={0}
-                title={b.title}
-                onClick={() => onViewResident(b)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onViewResident(b) } }}
-              >
-                <span className="hb-rococo-row-icon"><UiIcon name={moodOf(getMetrics(b).healthScore)} size={15} /></span>
-                <span className="hb-rococo-row-main">
-                  <span className="hb-rococo-row-title">{b.title || '一位居民'}</span>
-                  <span className="hb-rococo-row-sub">{ago} · {b.theme || '无社区'} · 心情 {getMetrics(b).healthScore}</span>
-                </span>
-                <span className="hb-rococo-row-chev">›</span>
-              </div>
-            ))}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 6 }}>{pulse.line}</div>
-        </div>
-
-        <details style={{ marginBottom: '16px' }}>
-          <summary style={{ minHeight: 40, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: '12px', color: 'var(--text-muted)' }}>⋯ 社区台账（概况 / 动态 / 里程碑）</summary>
-        {/* 社区概况 */}
-        <div style={{
-          padding: '0',
-          backgroundImage: 'var(--hb-rococo-glow), var(--hb-rococo-paper-grad)',
-          backgroundSize: 'cover',
-          backgroundRepeat: 'no-repeat',
-          borderRadius: '12px',
-          marginBottom: '12px',
-          flexShrink: 0,
-          boxShadow: '0 4px 16px rgba(139,115,85,0.14), 0 1px 3px rgba(0,0,0,0.04)',
-          overflow: 'hidden',
-          border: '1px solid var(--hb-rococo-border)'
-        }}>
-          <div style={{ height: '4px', background: 'linear-gradient(90deg, var(--hb-rococo-border-fine) 0%, var(--hb-rococo-matte-gold) 50%, var(--hb-rococo-border-fine) 100%)' }}></div>
-          <div style={{ padding: '14px 16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ fontSize: '20px' }}><UiIcon emoji="📊" size={15} /></div>
-                <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600 }}>社区概况</div>
-                  <div style={{ fontSize: '10px', color: colors.textMuted }}>Community Overview</div>
-                </div>
-              </div>
-              <ConceptTip item={townMetaphors.items.find(item => item.key === 'community')!} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginBottom: '12px' }}>
-              <div style={{
-                padding: '10px 12px',
-                background: 'var(--hb-rococo-info-bg)',
-                borderRadius: '8px',
-                border: '1px solid var(--hb-rococo-border-fine)'
-              }}>
-                <div style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--hb-rococo-info)' }}>{community.population}</div>
-                <div style={{ fontSize: '11px', color: colors.textMuted, display: 'flex', alignItems: 'center', gap: 4 }}><UiIcon name="home" size={11} /> 居民人数</div>
-              </div>
-              <div style={{
-                padding: '10px 12px',
-                background: 'var(--hb-rococo-ok-bg)',
-                borderRadius: '8px',
-                border: '1px solid var(--hb-rococo-border-fine)'
-              }}>
-                <div style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--hb-rococo-ok)' }}>{community.avgHealth}</div>
-                <div style={{ fontSize: '11px', color: colors.textMuted, display: 'flex', alignItems: 'center', gap: 4 }}><UiIcon name="heart" size={11} /> 平均心情值</div>
-              </div>
-              {recentWeekCount > 0 && (
-                <div style={{
-                  padding: '10px 12px',
-                  background: 'var(--hb-rococo-ok-bg)',
-                  borderRadius: '8px',
-                  border: '1px solid var(--hb-rococo-border-fine)'
-                }}>
-                  <div style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--hb-rococo-ok)' }}>+{recentWeekCount}</div>
-                  <div style={{ fontSize: '11px', color: colors.textMuted, display: 'flex', alignItems: 'center', gap: 4 }}><UiIcon name="baby" size={11} /> 近 7 天新增</div>
-                </div>
-              )}
-              {community.excellentCount > 0 && (
-                <div style={{
-                  padding: '10px 12px',
-                  background: 'var(--hb-rococo-ok-bg)',
-                  borderRadius: '8px',
-                  border: '1px solid var(--hb-rococo-border-fine)'
-                }}>
-                  <div style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--hb-rococo-ok)' }}>{community.excellentCount}</div>
-                  <div style={{ fontSize: '11px', color: colors.textMuted, display: 'flex', alignItems: 'center', gap: 4 }}><UiIcon name="crown" size={11} /> 优质居民</div>
-                </div>
-              )}
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
-              {community.agingCount > 0 && (
-                <span style={{
-                  padding: '3px 8px',
-                  fontSize: '10px',
-                  background: 'var(--hb-rococo-danger-bg)',
-                  borderRadius: '10px',
-                  color: 'var(--hb-rococo-danger)',
-                  display: 'inline-flex', alignItems: 'center', gap: 3
-                }}><UiIcon name="user" size={10} /> 老龄化 {community.agingCount}人</span>
-              )}
-              {community.fatCount > 0 && (
-                <span style={{
-                  padding: '3px 8px',
-                  fontSize: '10px',
-                  background: 'var(--hb-rococo-warn-bg)',
-                  borderRadius: '10px',
-                  color: 'var(--hb-rococo-warn)',
-                  display: 'inline-flex', alignItems: 'center', gap: 3
-                }}><UiIcon name="ruler" size={10} /> 字数偏多 {community.fatCount}人</span>
-              )}
-              <span style={{
-                padding: '3px 8px',
-                fontSize: '10px',
-                background: 'var(--hb-rococo-ok-bg)',
-                borderRadius: '10px',
-                color: 'var(--hb-rococo-ok)',
-                display: 'inline-flex', alignItems: 'center', gap: 3
-              }}><UiIcon name="file-pen" size={10} /> 活跃 {community.population - community.neverUpdatedCount}人</span>
-            </div>
-            <div style={{
-              padding: '10px 12px',
-              background: 'var(--hb-rococo-info-bg)',
-              borderRadius: '8px',
-              borderLeft: '3px solid var(--hb-rococo-matte-gold)'
-            }}>
-              <div style={{ fontSize: '11px', color: colors.textMuted, fontStyle: 'italic', lineHeight: '1.5' }}>
-                "{community.message}"
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 社区动态墙 */}
-        <ActivityStream
-          blocks={blocks}
-          onViewResident={(block: HighlightBlock) => onViewResidentActivity(block)}
-          textMuted={colors.textMuted}
-          communityName={community.name}
-        />
-
-        {/* 社区目标与里程碑 */}
-        {(() => {
-          const milestones = [
-            {
-              id: 'pop5', icon: 'home', name: '初具规模', desc: '居民达5人',
-              current: community.population, target: 5, color: 'var(--text-muted)'
-            },
-            {
-              id: 'pop10', icon: 'buildings', name: '繁荣社区', desc: '居民达10人',
-              current: community.population, target: 10, color: 'var(--hb-rococo-matte-gold)'
-            },
-            {
-              id: 'health70', icon: 'heart', name: '心情舒畅', desc: '平均心情值达70',
-              current: community.avgHealth, target: 70, color: 'var(--hb-rococo-matte-gold)'
-            },
-            {
-              id: 'health80', icon: 'sparkles', name: '幸福社区', desc: '平均心情值达80',
-              current: community.avgHealth, target: 80, color: 'var(--hb-rococo-matte-gold)'
-            },
-            {
-              id: 'excel3', icon: 'crown', name: '精英荟萃', desc: '优质居民达3人',
-              current: community.excellentCount, target: 3, color: 'var(--hb-rococo-matte-gold)'
-            },
-            {
-              id: 'active', icon: 'flame', name: '活力四射', desc: '活跃居民占比80%',
-              current: community.population > 0 ? Math.round(((community.population - community.neverUpdatedCount) / community.population) * 100) : 0, target: 80, color: 'var(--hb-rococo-warn)'
-            },
-          ]
-          const unlockedCount = milestones.filter(m => m.current >= m.target).length
-          const nextMilestone = milestones.find(m => m.current < m.target)
-          const communityDominant = getDominantDomain(blocks)
-
-          return (
-            <div style={{ marginBottom: '12px', flexShrink: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', paddingBottom: '6px', borderBottom: '1px solid var(--hb-rococo-border)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontSize: '14px' }}><UiIcon emoji="🎯" size={15} /></span>
-                  <RococoRibbon>目标与里程碑</RococoRibbon>
-                </div>
-                <span style={{ fontSize: '11px', color: colors.textMuted }}>{unlockedCount}/{milestones.length} 已达成</span>
-              </div>
-
-              {nextMilestone && (
-                <div style={{
-                  padding: '10px 12px',
-                  background: `linear-gradient(145deg, ${nextMilestone.color}15 0%, ${nextMilestone.color}08 100%)`,
-                  borderRadius: '8px',
-                  border: `1px solid ${nextMilestone.color}30`,
-                  marginBottom: '10px'
-                }}>
-                  <div style={{ fontSize: '12px', color: nextMilestone.color, fontWeight: 600, marginBottom: '4px', display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <UiIcon name={nextMilestone.icon} size={12} /> 当前目标：{nextMilestone.name}
-                  </div>
-                  <div style={{ fontSize: '11px', color: colors.textMuted, marginBottom: '6px' }}>
-                    {nextMilestone.desc}（当前 {nextMilestone.current}/{nextMilestone.target}）
-                  </div>
-                  <div style={{ height: '6px', background: `${nextMilestone.color}20`, borderRadius: '3px', overflow: 'hidden' }}>
-                    <div style={{
-                      height: '100%',
-                      width: `${Math.min(100, (nextMilestone.current / nextMilestone.target) * 100)}%`,
-                      background: nextMilestone.color,
-                      borderRadius: '3px',
-                      transition: 'width 0.3s ease'
-                    }}></div>
-                  </div>
-                </div>
-              )}
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                {milestones.map(m => {
-                  const unlocked = m.current >= m.target
-                  return (
-                    <div key={m.id} style={{
-                      padding: '8px 10px',
-                      background: unlocked
-                        ? `linear-gradient(145deg, ${m.color}12 0%, ${m.color}05 100%)`
-                        : 'var(--hb-rococo-cream)',
-                      borderRadius: '6px',
-                      border: `1px solid ${unlocked ? m.color + '30' : 'var(--hb-rococo-border-fine)'}`,
-                      textAlign: 'center',
-                      opacity: unlocked ? 1 : 0.6,
-                      transition: 'all 0.2s'
-                    }}>
-                      <div style={{ fontSize: '16px', marginBottom: '2px', display: 'flex', justifyContent: 'center', color: unlocked ? m.color : colors.textMuted }}>{unlocked ? <UiIcon name={m.icon} size={17} /> : <UiIcon name="lock" size={15} />}</div>
-                      <div style={{ fontSize: '10px', fontWeight: 600, color: unlocked ? m.color : colors.textMuted }}>{m.name}</div>
-                      <div style={{ fontSize: '9px', color: colors.textMuted, marginTop: '1px' }}>
-                        {m.current}/{m.target}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-              {/* 达成寄语：花环高亮，已全达成则庆祝，否则给予期许 */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '10px', padding: '8px 10px', background: 'rgba(201,168,108,0.1)', borderRadius: '8px', border: '1px dashed var(--hb-rococo-border, #c9a86c)' }}>
-                <RococoWreath size={32}>{unlockedCount >= milestones.length ? <UiIcon name="sparkles" size={11} /> : <UiIcon name="sprout" size={11} />}</RococoWreath>
-                <span style={{ fontSize: '11px', color: 'var(--hb-rococo-plum-ink)', fontStyle: 'italic' }}>
-                  {unlockedCount >= milestones.length
-                    ? `「${community.name}」已点亮全部 ${milestones.length} 座里程碑，愿这份圆满长留心间。`
-                    : `已达成 ${unlockedCount}/${milestones.length} 座里程碑，小镇居民最爱「${communityDominant ? communityDominant.name : '知识'}」，这块心田我们陪你一起耕耘。`}
-                </span>
-              </div>
-            </div>
-          )
-        })()}
-        </details>
-
-        {/* 居民筛选 + 标签筛选 + 搜索 */}
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', flexShrink: 0 }}>
-          {(['全部', '老龄化', '字数偏多', '字数偏少', '完整度低', '更新少', '未评分', '有标签', '无标签', '正文字数为0'] as const).map(f => (
-            <button key={f} onClick={() => { setCommunityFilter(f); setCommunityPage(1) }}
-              style={{
-                padding: isMobile ? '9px 14px' : '5px 12px',
-                fontSize: isMobile ? '13px' : '11px',
-                background: communityFilter === f
-                  ? 'var(--hb-rococo-ok-bg)'
-                  : 'var(--hb-rococo-cream)',
-                color: communityFilter === f ? 'var(--hb-rococo-ok)' : 'var(--hb-rococo-plum-ink)',
-                border: `1px solid ${communityFilter === f ? 'var(--hb-rococo-ok)' : 'var(--hb-rococo-border)'}`,
-                borderRadius: '20px',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                boxShadow: communityFilter === f
-                  ? '0 2px 8px rgba(184,150,90,0.2)'
-                  : '0 1px 3px rgba(0,0,0,0.04)'
-              }}>
-              {f}
-            </button>
-          ))}
-        </div>
-        <details style={{ marginBottom: '12px' }}>
-          <summary style={{ minHeight: 40, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: '11px', color: 'var(--text-muted)' }}>⋯ 按标签筛选</summary>
-        <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap', flexShrink: 0, alignItems: 'center' }}>
-          <span style={{ fontSize: '12px', color: colors.textMuted }}><UiIcon emoji="🏷️" size={15} /></span>
-          {allTags.slice(0, 8).map(tag => (
-            <button key={tag} onClick={() => { setCommunityTagFilter(communityTagFilter === tag ? null : tag); setCommunityPage(1) }}
-              style={{
-                padding: isMobile ? '8px 12px' : '3px 10px',
-                fontSize: isMobile ? '13px' : '11px',
-                background: communityTagFilter === tag
-                  ? 'var(--hb-rococo-info-bg)'
-                  : 'var(--hb-rococo-cream)',
-                color: communityTagFilter === tag ? 'var(--hb-rococo-info)' : 'var(--hb-rococo-plum-ink)',
-                border: `1px solid ${communityTagFilter === tag ? 'var(--hb-rococo-info)' : 'var(--hb-rococo-border)'}`,
-                borderRadius: '12px',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                boxShadow: communityTagFilter === tag
-                  ? '0 2px 8px rgba(37, 99, 235, 0.2)'
-                  : '0 1px 3px rgba(0,0,0,0.04)'
-              }}>
-              #{tag}
-            </button>
-          ))}
-        </div>
-        </details>
-        <input value={communitySearch} onChange={e => { setCommunitySearch(e.target.value); setCommunityPage(1) }}
-          placeholder="搜索居民..."
-          style={{
-            padding: '8px 14px',
-            fontSize: '12px',
-            background: 'var(--hb-rococo-cream)',
-            border: '1px solid var(--hb-rococo-border)',
-            borderRadius: '10px',
-            color: 'var(--hb-rococo-plum-ink)',
-            outline: 'none',
-            marginBottom: '10px',
-            flexShrink: 0,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-            transition: 'all 0.2s ease'
-          }}
-          onFocus={(e) => {
-            (e.target as HTMLInputElement).style.borderColor = 'var(--hb-rococo-matte-gold)';
-            (e.target as HTMLInputElement).style.boxShadow = '0 0 0 2px rgba(201,168,108,0.18), 0 2px 8px rgba(0,0,0,0.08)';
-          }}
-          onBlur={(e) => {
-            (e.target as HTMLInputElement).style.borderColor = 'var(--hb-rococo-border)';
-            (e.target as HTMLInputElement).style.boxShadow = '0 1px 3px rgba(0,0,0,0.04)';
-          }}
-        />
-
-        {/* 居民列表 */}
-        <div id='cd-roster' className='hb-jump-anchor' />
-        <div style={{ flexShrink: 0, maxHeight: '50vh', overflowY: 'auto', marginBottom: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-            <div style={{ fontSize: '11px', color: colors.textMuted, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <UiIcon name="users" size={11} /> 共{filteredBlocks.length}位居民，第{communityPage}页/共{totalPages}页
-            </div>
-            <button
-              onClick={() => setResidentGroupBy(g => g === 'role' ? 'none' : 'role')}
-              className="hb-rococo-mini-badge"
-              style={{ cursor: 'pointer', border: residentGroupBy === 'role' ? '1.5px solid var(--hb-rococo-matte-gold)' : undefined, fontWeight: residentGroupBy === 'role' ? 700 : 400 }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><UiIcon name="folder-open" size={11} /> {residentGroupBy === 'role' ? '已分组' : '按角色分组'}</span>
-            </button>
-          </div>
-          {/* HB-14（2026-11-12）：居民卡间距从 6px 提到令牌值 12px，否则深色底上三张卡糊成一块 */}
-          <div className="hb-resident-stack">
-            {residentGroupBy === 'role'
-              ? (['excellent', 'distressed', 'citizen'] as const).map(g => {
-                const groupBlocks = pagedBlocks.filter(b => {
-                  const m = getMetrics(b)
-                  const d = hasCompletenessDefect(b)
-                  const r = b.userRating || 0
-                  const v: ResidentVariant = (m.healthScore > 80 || r === 3) ? 'excellent' : (m.healthScore < 60 || d) ? 'distressed' : 'citizen'
-                  return v === g
-                })
-                if (!groupBlocks.length) return null
-                const groupMeta = g === 'excellent' ? { label: '优秀居民', color: 'var(--hb-rococo-ok)' } : g === 'distressed' ? { label: '待助居民', color: 'var(--hb-rococo-danger)' } : { label: '普通居民', color: 'var(--hb-rococo-info)' }
-                return (
-                  <div key={g} style={{ marginTop: g === 'excellent' ? 0 : '8px' }}>
-                    <RococoRibbon style={{ fontSize: '11px' }}>{groupMeta.label}（{groupBlocks.length}）</RococoRibbon>
-                    <div className="hb-resident-stack" style={{ marginTop: '6px' }}>
-                      {groupBlocks.map((block, i) => {
-                        const metrics = getMetrics(block)
-                        const hasDefect = hasCompletenessDefect(block)
-                        const rating = block.userRating || 0
-                        const variant: ResidentVariant = (metrics.healthScore > 80 || rating === 3) ? 'excellent' : (metrics.healthScore < 60 || hasDefect) ? 'distressed' : 'citizen'
-                        return (
-                          <ResidentCard
-                            key={block.id || i}
-                            resident={{ block, metrics, message: getResidentMessage(block, metrics), hasDefect }}
-                            variant={variant}
-                            refCount={block.id ? (referenceCounts.get(block.id) || 0) : 0}
-
-                            onOpenProfile={() => onViewResident(block)}
-                            onVisit={() => onViewResident(block)}
-                            onEdit={variant === 'distressed' ? () => onEditBlock(block.id) : undefined}
-                          />
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })
-              : pagedBlocks.map((block, i) => {
-                const metrics = getMetrics(block)
-                const hasDefect = hasCompletenessDefect(block)
-                const rating = block.userRating || 0
-                const variant: ResidentVariant = (metrics.healthScore > 80 || rating === 3) ? 'excellent'
-                  : (metrics.healthScore < 60 || hasDefect) ? 'distressed' : 'citizen'
-                return (
-                  <ResidentCard
-                    key={block.id || i}
-                    resident={{ block, metrics, message: getResidentMessage(block, metrics), hasDefect }}
-                    variant={variant}
-                    refCount={block.id ? (referenceCounts.get(block.id) || 0) : 0}
-
-                    onOpenProfile={() => onViewResident(block)}
-                    onVisit={() => onViewResident(block)}
-                    onEdit={variant === 'distressed' ? () => onEditBlock(block.id) : undefined}
-                  />
-                )
-              })
-            }
-          </div>
-        </div>
-
-        {/* 分页 */}
-        {totalPages > 1 && (
-          <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', paddingTop: '12px', flexShrink: 0, borderTop: '1px solid var(--hb-rococo-border)' }}>
-            <button onClick={() => setCommunityPage(Math.max(1, communityPage - 1))} disabled={communityPage === 1}
-              style={{
-                padding: '5px 10px',
-                fontSize: '11px',
-                background: 'linear-gradient(145deg, var(--hb-paper-bg, #f5efe8) 0%, var(--hb-paper-border, #ebe5dc) 100%)',
-                border: '1px solid var(--background-modifier-border)',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                opacity: communityPage === 1 ? 0.5 : 1,
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                transition: 'all 0.2s ease'
-              }}>◀</button>
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              let p: number
-              if (totalPages <= 5) p = i + 1
-              else if (communityPage <= 3) p = i + 1
-              else if (communityPage >= totalPages - 2) p = totalPages - 4 + i
-              else p = communityPage - 2 + i
-              return (
-                <button key={p} onClick={() => setCommunityPage(p)}
-                  style={{
-                    padding: '5px 12px',
-                    fontSize: '11px',
-                    background: communityPage === p
-                      ? 'var(--hb-rococo-ok-bg)'
-                      : 'linear-gradient(145deg, var(--hb-paper-bg, #f5efe8) 0%, var(--hb-paper-border, #ebe5dc) 100%)',
-                    color: communityPage === p ? 'var(--hb-rococo-ok)' : 'var(--text-normal)',
-                    border: `1px solid ${communityPage === p ? 'var(--hb-rococo-ok)' : 'var(--wb-c-line)'}`,
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    boxShadow: communityPage === p
-                      ? '0 2px 8px rgba(34, 197, 94, 0.2)'
-                      : '0 1px 3px rgba(0,0,0,0.04)',
-                    transition: 'all 0.2s ease'
-                  }}>
-                  {p}
+          {representatives.length > 0 && (
+            <div className="hb-cm-reps">
+              <span className="hb-cm-reps-label">门口常客</span>
+              {representatives.map(({ block: b, badge }, i) => (
+                <button key={b.id || i} type="button" className="hb-cm-rep" onClick={() => onViewResident(b)}>
+                  {badge && <UiIcon name={badge} size={11} />}
+                  <span>{b.title || (b.content || '').slice(0, 10) || '一位居民'}</span>
                 </button>
-              )
-            })}
-            <button onClick={() => setCommunityPage(Math.min(totalPages, communityPage + 1))} disabled={communityPage === totalPages}
-              style={{
-                padding: '5px 10px',
-                fontSize: '11px',
-                background: 'linear-gradient(145deg, var(--hb-paper-bg, #f5efe8) 0%, var(--hb-paper-border, #ebe5dc) 100%)',
-                border: '1px solid var(--background-modifier-border)',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                opacity: communityPage === totalPages ? 0.5 : 1,
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                transition: 'all 0.2s ease'
-              }}>▶</button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div className="hb-cm-toolbar">
+          <div className="hb-cm-search">
+            <UiIcon name="search" size={14} />
+            <input
+              value={communitySearch}
+              onChange={e => { setCommunitySearch(e.target.value); setCommunityPage(1) }}
+              placeholder="搜索居民姓名或正文…"
+              aria-label="搜索社区里的居民"
+            />
+          </div>
+          <details className="hb-cm-filterbox">
+            <summary className="hb-cm-filter-toggle" data-active={activeFilterCount > 0}>
+              <UiIcon name="sliders-horizontal" size={14} /> 筛选
+              {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
+            </summary>
+            <div className="hb-cm-filterpanel">
+              <div className="hb-cm-filter-row">
+                {FILTERS.map(f => (
+                  <button
+                    key={f}
+                    type="button"
+                    className="hb-cm-chip"
+                    data-active={communityFilter === f}
+                    onClick={() => { setCommunityFilter(f); setCommunityPage(1) }}
+                  >{f}</button>
+                ))}
+              </div>
+              {allTags.length > 0 && (
+                <div className="hb-cm-filter-row">
+                  {allTags.slice(0, 12).map(tag => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className="hb-cm-chip is-tag"
+                      data-active={communityTagFilter === tag}
+                      onClick={() => { setCommunityTagFilter(communityTagFilter === tag ? null : tag); setCommunityPage(1) }}
+                    >#{tag}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </details>
+        </div>
+
+        {activeFilterCount > 0 && (
+          <div className="hb-cm-activebar">
+            <span>当前筛选：{activeFilterLabel}</span>
+            <button type="button" onClick={() => { setCommunityFilter('全部'); setCommunityTagFilter(null); setCommunityPage(1) }}>
+              <UiIcon name="x" size={11} /> 清除
+            </button>
           </div>
         )}
 
-        {/* 社区专属建议 */}
-        <div style={{
-          padding: '10px 12px',
-          background: 'linear-gradient(145deg, var(--hb-paper-bg, #f5efe8) 0%, var(--hb-paper-border, #ebe5dc) 100%)',
-          backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E\")",
-          backgroundRepeat: 'repeat',
-          borderRadius: '8px',
-          flexShrink: 0,
-          marginTop: '8px',
-          borderLeft: '4px solid var(--hb-rococo-warn)',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.02)'
-        }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--hb-rococo-warn)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: 4 }}><UiIcon name="pill" size={12} /> 社区专属建议</div>
-          <div style={{ fontSize: '11px', color: colors.textMuted, marginBottom: '6px' }}>
-            {community.excellentCount > 0 && community.avgHealth < 80
-              ? `有${community.excellentCount}位优质居民完整度偏低，建议补全元数据。`
-              : community.homelessCount > 0
-                ? '有居民无家可归，建议分配主题。'
-                : '社区运行正常，继续保持。'}
+        <div className="hb-cm-roster-head">
+          <div className="hb-cm-roster-count">
+            <UiIcon name="users" size={13} /> {filteredBlocks.length} 位居民
+            {totalPages > 1 && <span className="hb-cm-pageinfo">第 {safePage} / {totalPages} 页</span>}
           </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {community.excellentCount > 0 && <div style={{
-              padding: '5px 12px',
-              fontSize: '11px',
-              background: 'var(--hb-rococo-warn-bg)',
-              border: '1px solid rgba(234, 88, 12, 0.3)',
-              borderRadius: '8px',
-              color: 'var(--hb-rococo-warn)',
-              cursor: 'default',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              display: 'flex', alignItems: 'center', gap: 4
-            }}><UiIcon name="target" size={11} /> 补全优质居民元数据</div>}
-            {community.fatCount > 3 && <div style={{
-              padding: '5px 12px',
-              fontSize: '11px',
-              background: 'var(--hb-rococo-warn-bg)',
-              border: '1px solid rgba(234, 88, 12, 0.3)',
-              borderRadius: '8px',
-              color: 'var(--hb-rococo-warn)',
-              cursor: 'default',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              display: 'flex', alignItems: 'center', gap: 4
-            }}><UiIcon name="target" size={11} /> 批量精简偏长居民</div>}
-          </div>
+          <button
+            type="button"
+            className="hb-cm-groupbtn"
+            data-active={residentGroupBy === 'role'}
+            onClick={() => setResidentGroupBy(g => g === 'role' ? 'none' : 'role')}
+          >
+            <UiIcon name="folder-open" size={13} /> {residentGroupBy === 'role' ? '按角色分组' : '按状态分组'}
+          </button>
         </div>
+
+        {filteredBlocks.length === 0 ? (
+          <div className="hb-cm-empty">
+            <UiIcon name="search" size={20} />
+            <b>没有符合条件的居民</b>
+            <span>换个关键词，或清除筛选再看看。</span>
+          </div>
+        ) : residentGroupBy === 'role' ? (
+          <div className="hb-cm-groups">
+            {groups.map(g => (
+              <section key={g.key} className="hb-cm-group">
+                <h3 className="hb-cm-group-title" data-tone={g.key}>
+                  <UiIcon name={g.icon} size={13} /> {g.label}
+                  <b>{g.blocks.length}</b>
+                </h3>
+                <div className="hb-resident-board-grid">
+                  {g.blocks.map(renderTile)}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="hb-resident-board-grid hb-cm-grid">
+            {pagedBlocks.map(renderTile)}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <nav className="hb-cm-pager" aria-label="居民名册分页">
+            <button type="button" disabled={safePage === 1} onClick={() => setCommunityPage(Math.max(1, safePage - 1))} aria-label="上一页">
+              <UiIcon name="chevron-left" size={14} />
+            </button>
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let p: number
+              if (totalPages <= 5) p = i + 1
+              else if (safePage <= 3) p = i + 1
+              else if (safePage >= totalPages - 2) p = totalPages - 4 + i
+              else p = safePage - 2 + i
+              return (
+                <button key={p} type="button" data-active={safePage === p} onClick={() => setCommunityPage(p)}>{p}</button>
+              )
+            })}
+            <button type="button" disabled={safePage === totalPages} onClick={() => setCommunityPage(Math.min(totalPages, safePage + 1))} aria-label="下一页">
+              <UiIcon name="chevron-right" size={14} />
+            </button>
+          </nav>
+        )}
       </div>
     </div>
   )

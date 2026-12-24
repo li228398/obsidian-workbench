@@ -674,7 +674,8 @@ body {
 	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
 	gap: var(--p01-vc-space-12);
 	align-content: start;
-	align-items: stretch;
+	/* 2026-12-24：卡片高度随内容动态增长；标签换行不再挤压摘要，也不强行拉齐同行高度。 */
+	align-items: start;
 }
 .vc-cw-card {
 	border: 1px solid var(--wb-c-line);
@@ -687,7 +688,8 @@ body {
 	flex-direction: column;
 	gap: var(--p01-vc-space-6);
 	min-width: 0;
-	min-height: 176px;
+	height: auto;
+	min-height: 0;
 	transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 .vc-cw-card:hover {
@@ -744,10 +746,11 @@ body {
 	color: var(--text-muted);
 	line-height: 1.45;
 	display: -webkit-box;
-	-webkit-line-clamp: 5;
+	-webkit-line-clamp: 6;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
-	/* 2026-12-24：不再写死 3 行高度，避免不同行高/缩放时预览被硬裁。 */
+	/* 2026-12-24：不写死高度；flex: none 保证标签/底部信息变多时不会把正文挤扁。 */
+	flex: 0 0 auto;
 	height: auto;
 	min-height: 0;
 }
@@ -1017,6 +1020,7 @@ body {
 .vc-cw-card-tags {
 	display: flex;
 	flex-wrap: wrap;
+	flex: 0 0 auto;
 	gap: var(--p01-vc-space-4);
 	margin: 0 0 var(--p01-vc-space-6);
 	justify-content: flex-start;
@@ -1309,12 +1313,12 @@ body {
 }
 .vc-cw-cross-info {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: flex-start;
 	flex-wrap: wrap;
 	gap: var(--p01-vc-space-4) var(--p01-vc-space-6);
 	cursor: pointer;
-	padding: 2px 2px;
+	padding: 4px 6px;
 	border-radius: var(--radius-s, 6px);
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-2xs);
@@ -1323,6 +1327,7 @@ body {
 	width: 100%;
 	max-width: 100%;
 	min-width: 0;
+	transition: background 140ms ease, color 140ms ease;
 }
 .vc-cw-cross-info:hover {
 	background: var(--background-modifier-hover);

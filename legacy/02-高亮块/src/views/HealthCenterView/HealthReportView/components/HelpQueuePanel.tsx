@@ -56,7 +56,7 @@ function moodIcon(score: number): string {
 }
 
 /** 一张居民牌：头像环 + 状态徽章 + 心情刻度 + 完整度 + 心声 + 动作 */
-const ResidentTile: React.FC<{
+export const ResidentTile: React.FC<{
   resident: DistressedResident
   /** help | excellent | steady */
   status: 'help' | 'excellent' | 'steady'

@@ -28,7 +28,7 @@ export interface CardRenderHost {
 	loadSearchSnippet(path: string, el: HTMLElement, hit: { titleHits: number; bodyHits: number; firstPos: number }): Promise<void>;
 	loadExcerpt(path: string, el: HTMLElement): Promise<void>;
 	fillCrossRow(row: HTMLElement, path: string): Promise<void>;
-	/** 建动作行（ⓘ 体检摘要 + ⋯ 复习/体检 菜单），返回留给 fillCrossRow 的摘要槽 */
+	/** 建动作行（仅 ⓘ 体检摘要槽）；复习/体检已并入右上角卡片菜单 */
 	buildActionRow(card: HTMLElement, path: string): HTMLElement;
 }
 
@@ -166,7 +166,8 @@ export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
 		meta.createSpan({ cls: "vc-cw-dot", text: "·" });
 		meta.createSpan({ cls: "vc-cw-badge-today", text: "今日读过" });
 	}
-	// 2026-12-24：ⓘ 摘要占原动作行位置；数据异步填，三路全无时只移除摘要槽，不连同 ⋯ 菜单一起删。
+	// 2026-12-24：卡面只留「ⓘ 摘要」一行；复习/体检收进右上角 ⋯ 卡片菜单。
+	// 数据异步填，三路全无时只移除摘要槽，不影响其它卡面内容。
 	if (crossRow) void host.fillCrossRow(crossRow, it.path);
 	return card;
 }
