@@ -39,6 +39,9 @@ export class RetroModal extends Modal {
     const copy = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button" } });
     setIcon(copy.createSpan({ cls: "wb-retro-ico" }), "clipboard-copy" );
     copy.createSpan({ text: "复制摘要" });
+    const save = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button" } });
+    setIcon(save.createSpan({ cls: "wb-retro-ico" }), "save");
+    save.createSpan({ text: "存为笔记" });
     const body = contentEl.createDiv({ cls: "wb-retro-body" });
     body.createDiv({ cls: "wb-retro-loading", text: "正在读取本周改动…" });
 
@@ -151,6 +154,33 @@ export class RetroModal extends Modal {
       } else {
         new Notice("当前环境不支持剪贴板复制");
       }
+    });
+    save.addEventListener("click", () => {
+      const s = current;
+      if (!s) {
+        new Notice("还没有可保存的复盘摘要");
+        return;
+      }
+      void (async () => {
+        try {
+          const dir = "复盘";
+          const adapter = this.appRef.vault.adapter;
+          if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
+          const day = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+          const base = `${dir}/复盘-${day}`;
+          let path = `${base}.md`;
+          let i = 2;
+          while (await adapter.exists(path)) path = `${base}-${i++}.md`;
+          const body = `<!-- 豆包工作 · 复盘模态自动生成 -->\n\n${formatRetroMarkdown(s)}\n`;
+          const file = await this.appRef.vault.create(path, body);
+          new Notice(`已存为笔记：${path}`);
+          this.close();
+          void this.appRef.workspace.getLeaf(false).openFile(file);
+        } catch (e) {
+          console.error("[workbench] 复盘保存失败", e);
+          new Notice("保存复盘失败，可先用「复制摘要」手动粘贴");
+        }
+      })();
     });
     void load();
   }
