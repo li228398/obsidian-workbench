@@ -3,6 +3,7 @@ import { HighlightBlockCard } from '../../../components/HighlightBlockCard'
 import { FileIcon, UiIcon } from '../../../components/Icons'
 import { HighlightBlock, BlockReference } from '../../../core/types'
 import { DanglingRef } from '../../../services/referenceService'
+import { WritingBacklinks } from '../../../components/writing-desk/longform/WritingBacklinks'
 
 interface RefDocDetailPanelProps {
   app: any
@@ -60,6 +61,11 @@ export function RefDocDetailPanel({
       </div>
       {/* 内容 */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: isMobile ? '16px' : '14px', paddingBottom: isMobile ? '80px' : '14px' }}>
+        <WritingBacklinks
+          app={app}
+          target={{ docTitle: (selectedDoc.split('/').pop() || '').replace(/\.md$/i, '') }}
+          onNavigate={(path, line) => onNavigate(path, line ?? 1)}
+        />
         {docDangling.map((d, i) => (
           <div key={`dangling-${d.blockId}-${i}`}
             onClick={() => onNavigate(selectedDoc, d.lineNumber, undefined, d.blockId)}

@@ -4,6 +4,7 @@ import { LinkIcon, CopyIcon, CheckIcon, StarIcon, ArrowRightIcon, UiIcon } from 
 import { getHeatColor } from '../utils/referenceHeat'
 import { EgoRow } from './EgoRow'
 import { safeTags } from '../../../core/schemaGuards'
+import { WritingBacklinks } from '../../../components/writing-desk/longform/WritingBacklinks'
 
 interface RefDetailPanelProps {
   app: any
@@ -128,6 +129,12 @@ export function RefDetailPanel(props: RefDetailPanelProps) {
           isMobile={isMobile}
           showRelativeTime={showRelativeTime}
           highlightSearchTerm={searchText}
+        />
+
+        <WritingBacklinks
+          app={app}
+          target={{ blockId: selectedBlock.id }}
+          onNavigate={(path, line) => onNavigate(path, line ?? 1)}
         />
 
         {/* 引用列表 */}

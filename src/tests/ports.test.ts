@@ -102,6 +102,15 @@ const NEW_WRITTEN = new Set([
   // 2026-12-24 豆包工作 · V5.0 写作台五层骨架（手写件：阶段纯逻辑 + 素材/问题/交付视图）
   "02/components/writing-desk/longform/stages-model.ts",
   "02/components/writing-desk/longform/StageViews.tsx",
+  // 2026-12-24 豆包工作 · V5.1 Galley 连续编辑区（手写件：纯逻辑范围 / 统计 + 连续写视图）
+  "02/components/writing-desk/longform/galley-model.ts",
+  "02/components/writing-desk/longform/GalleyView.tsx",
+  "02/components/writing-desk/longform/GalleyParts.tsx",
+  "02/components/writing-desk/longform/GalleyEditor.tsx",
+  "02/components/writing-desk/longform/galley-focus.ts",
+  // 2026-12-24 豆包工作 · V5.1 引用管理反查（手写件：纯匹配 + 写作章节反查面板）
+  "02/components/writing-desk/longform/ref-backlinks-model.ts",
+  "02/components/writing-desk/longform/WritingBacklinks.tsx",
   // 2026-12-24 豆包工作 · 历史方案 v3 P0：编辑器左侧悬浮历史版本面板（手写件）
   "01/ui/history-panel-model.ts",
   "01/ui/history-panel.ts",

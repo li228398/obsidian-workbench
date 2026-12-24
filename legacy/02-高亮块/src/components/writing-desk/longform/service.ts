@@ -34,6 +34,7 @@ import {
   type ResolvedChapter,
   type ResolvedSupport,
 } from './types.ts'
+import { hashText } from './galley-model.ts'
 import { findDupParagraphs, type DupChapterInput, type DupReport } from './dup-check.ts'
 
 type App = IHighlightBlocksPlugin['app']
@@ -532,4 +533,80 @@ export async function insertSupportIntoChapter(
   const cleanTitle = supportTitle.replace(/\.md$/i, '')
   await processText(app, chapterFile, (raw) => insertIntoChapterPending(raw, `资料：[[${cleanTitle}]]`))
   return chapterFile.path
+}
+
+// ───────────────────────── V5.1 Galley 写回 ─────────────────────────
+
+export type GalleySaveResult =
+  | { status: 'saved'; hash: string; mtime: number; text: string }
+  | { status: 'conflict'; disk: string; diskHash: string }
+  | { status: 'missing' }
+  | { status: 'error'; message: string }
+
+/**
+ * 整篇章节文件写回（Galley 就地编辑用）。
+ * - 与其它写面共用 withFileWriteLock，同一文件串行；
+ * - 保存前在 vault.process 回调里比对磁盘内容哈希与基线：不一致不写，返回 conflict 让用户选；
+ * - force=true 用于用户明确选择「保留我的并覆盖」。
+ */
+export async function saveChapterText(
+  app: App,
+  filePath: string,
+  text: string,
+  baseHash: string,
+  opts: { force?: boolean } = {}
+): Promise<GalleySaveResult> {
+  return withFileWriteLock(filePath, async () => {
+    try {
+      const file = asFile(app, filePath)
+      if (!file) return { status: 'missing' }
+      const holder: { conflict: { disk: string; hash: string } | null } = { conflict: null }
+      let nextHash = ''
+      await app.vault.process(file, (disk) => {
+        const diskHash = hashText(disk)
+        if (!opts.force && diskHash !== baseHash) {
+          holder.conflict = { disk, hash: diskHash }
+          return disk
+        }
+        nextHash = hashText(text)
+        return text
+      })
+      if (holder.conflict) return { status: 'conflict', disk: holder.conflict.disk, diskHash: holder.conflict.hash }
+      if (!nextHash) nextHash = hashText(text)
+      let mtime = 0
+      try { mtime = file.stat.mtime } catch { mtime = Date.now() }
+      return { status: 'saved', hash: nextHash, mtime, text }
+    } catch (e) {
+      return { status: 'error', message: e instanceof Error ? e.message : String(e) }
+    }
+  })
+}
+
+/** 文件被外部删除后，经用户确认重新创建章节正文（不覆盖任何已存在文件）。 */
+export async function recreateChapterFile(app: App, filePath: string, text: string): Promise<GalleySaveResult> {
+  return withFileWriteLock(filePath, async () => {
+    try {
+      const existing = asFile(app, filePath)
+      if (existing) {
+        await app.vault.modify(existing, text)
+        return { status: 'saved', hash: hashText(text), mtime: existing.stat.mtime, text }
+      }
+      const created = await app.vault.create(filePath, text)
+      return { status: 'saved', hash: hashText(text), mtime: created.stat.mtime, text }
+    } catch (e) {
+      return { status: 'error', message: e instanceof Error ? e.message : String(e) }
+    }
+  })
+}
+
+/** 读章节文件当前磁盘内容（专注返回 / 重新载入用）。 */
+export async function readDiskChapter(app: App, filePath: string): Promise<{ status: 'ok'; text: string; hash: string; mtime: number } | { status: 'missing' } | { status: 'error'; message: string }> {
+  const file = asFile(app, filePath)
+  if (!file) return { status: 'missing' }
+  try {
+    const text = await app.vault.read(file)
+    return { status: 'ok', text, hash: hashText(text), mtime: file.stat.mtime }
+  } catch (e) {
+    return { status: 'error', message: e instanceof Error ? e.message : String(e) }
+  }
 }

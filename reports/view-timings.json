@@ -1,47 +1,47 @@
 [
   {
     "id": "author-summary-view",
-    "openMs": 447.2,
+    "openMs": 437.1,
     "nodes": 44
   },
   {
     "id": "book-entry-view",
-    "openMs": 433.2,
+    "openMs": 449,
     "nodes": 51
   },
   {
     "id": "browse-view",
-    "openMs": 437,
+    "openMs": 438.9,
     "nodes": 128
   },
   {
     "id": "duplicate-task-board",
-    "openMs": 435.5,
+    "openMs": 436.5,
     "nodes": 85
   },
   {
     "id": "field-manor-view",
-    "openMs": 437.9,
+    "openMs": 433.1,
     "nodes": 495
   },
   {
     "id": "flomo-view",
-    "openMs": 430.3,
+    "openMs": 434.2,
     "nodes": 454
   },
   {
     "id": "folder-outline-view",
-    "openMs": 434.7,
+    "openMs": 449.1,
     "nodes": 58
   },
   {
     "id": "friend-view",
-    "openMs": 434.8,
+    "openMs": 434.9,
     "nodes": 34
   },
   {
     "id": "growth-trajectory-view",
-    "openMs": 435,
+    "openMs": 436.4,
     "nodes": 293
   },
   {
@@ -51,257 +51,257 @@
   },
   {
     "id": "heading-dup-browser",
-    "openMs": 432.8,
+    "openMs": 434.4,
     "nodes": 128
   },
   {
     "id": "heading-word-count",
-    "openMs": 450.1,
+    "openMs": 452.9,
     "nodes": 79
   },
   {
     "id": "health-center-view",
-    "openMs": 434.6,
+    "openMs": 435.1,
     "nodes": 547
   },
   {
     "id": "highlight-blocks-sidebar-view",
-    "openMs": 430.7,
+    "openMs": 434.2,
     "nodes": 28
   },
   {
     "id": "highlight-blocks-view",
-    "openMs": 435.3,
+    "openMs": 450.9,
     "nodes": 52
   },
   {
     "id": "lighthouse-sidebar-view",
-    "openMs": 436.7,
+    "openMs": 434.3,
     "nodes": 29
   },
   {
     "id": "link-checkup-view",
-    "openMs": 436.3,
+    "openMs": 436.8,
     "nodes": 71
   },
   {
     "id": "link-health-view",
-    "openMs": 438.6,
+    "openMs": 436.1,
     "nodes": 62
   },
   {
     "id": "meaningless-link-view",
-    "openMs": 432.5,
+    "openMs": 437.3,
     "nodes": 55
   },
   {
     "id": "memoria-view",
-    "openMs": 435.1,
+    "openMs": 437.1,
     "nodes": 443
   },
   {
     "id": "memory-eco-view",
-    "openMs": 435.6,
+    "openMs": 434.9,
     "nodes": 707
   },
   {
     "id": "mine-view",
-    "openMs": 434.3,
+    "openMs": 433.3,
     "nodes": 134
   },
   {
     "id": "organize-desk-view",
-    "openMs": 434.3,
+    "openMs": 434.5,
     "nodes": 182
   },
   {
     "id": "outline-board-view",
-    "openMs": 483.6,
+    "openMs": 469.2,
     "nodes": 381
   },
   {
     "id": "outline-health-center-view",
-    "openMs": 429.4,
+    "openMs": 438.1,
     "nodes": 19
   },
   {
     "id": "recycle-bin-view",
-    "openMs": 439.2,
+    "openMs": 434.2,
     "nodes": 35
   },
   {
     "id": "reference-manager-view",
-    "openMs": 434.6,
+    "openMs": 432.9,
     "nodes": 135
   },
   {
     "id": "star-map-view",
-    "openMs": 429.9,
+    "openMs": 435.9,
     "nodes": 299
   },
   {
     "id": "stats-view",
-    "openMs": 439.1,
+    "openMs": 435.7,
     "nodes": 1344
   },
   {
     "id": "vault-changelog-ai-search",
-    "openMs": 446.5,
+    "openMs": 444.3,
     "nodes": 82
   },
   {
     "id": "vault-changelog-bookshelf",
-    "openMs": 484.5,
+    "openMs": 464.5,
     "nodes": 482
   },
   {
     "id": "vault-changelog-calendar",
-    "openMs": 449.7,
+    "openMs": 458.9,
     "nodes": 226
   },
   {
     "id": "vault-changelog-capture-inbox",
-    "openMs": 436.1,
+    "openMs": 433.2,
     "nodes": 54
   },
   {
     "id": "vault-changelog-card-workspace",
-    "openMs": 494.7,
+    "openMs": 483.4,
     "nodes": 492
   },
   {
     "id": "vault-changelog-channel",
-    "openMs": 432.7,
+    "openMs": 431.3,
     "nodes": 34
   },
   {
     "id": "vault-changelog-dashboard",
-    "openMs": 433.6,
+    "openMs": 439,
     "nodes": 814
   },
   {
     "id": "vault-changelog-doc-dup",
-    "openMs": 446.1,
+    "openMs": 435.9,
     "nodes": 77
   },
   {
     "id": "vault-changelog-explorer",
-    "openMs": 439.2,
+    "openMs": 438.1,
     "nodes": 259
   },
   {
     "id": "vault-changelog-home",
-    "openMs": 449.8,
+    "openMs": 446.7,
     "nodes": 229
   },
   {
     "id": "vault-changelog-incomplete-notes",
-    "openMs": 434.9,
+    "openMs": 430.5,
     "nodes": 206
   },
   {
     "id": "vault-changelog-knowledge-map",
-    "openMs": 434.9,
+    "openMs": 433.6,
     "nodes": 277
   },
   {
     "id": "vault-changelog-outline-by-date",
-    "openMs": 436.3,
+    "openMs": 436.2,
     "nodes": 163
   },
   {
     "id": "vault-changelog-panel",
-    "openMs": 433,
+    "openMs": 434.8,
     "nodes": 474
   },
   {
     "id": "vault-changelog-property-tree",
-    "openMs": 448.5,
+    "openMs": 450.3,
     "nodes": 152
   },
   {
     "id": "vault-changelog-reading-calendar",
-    "openMs": 435.6,
+    "openMs": 438.6,
     "nodes": 159
   },
   {
     "id": "vault-changelog-reading-profile",
-    "openMs": 434.8,
+    "openMs": 432.7,
     "nodes": 14
   },
   {
     "id": "vault-changelog-staging",
-    "openMs": 468.2,
+    "openMs": 466.9,
     "nodes": 226
   },
   {
     "id": "vault-changelog-sync-refs",
-    "openMs": 450,
+    "openMs": 448.3,
     "nodes": 159
   },
   {
     "id": "vault-changelog-tag-tree",
-    "openMs": 428.5,
+    "openMs": 422.7,
     "nodes": 186
   },
   {
     "id": "vault-changelog-task-center",
-    "openMs": 449,
+    "openMs": 449.6,
     "nodes": 108
   },
   {
     "id": "vault-changelog-underlines",
-    "openMs": 433.3,
+    "openMs": 443.5,
     "nodes": 40
   },
   {
     "id": "workbench-changelog-advanced-search",
-    "openMs": 437.7,
+    "openMs": 449.9,
     "nodes": 53
   },
   {
     "id": "workbench-changelog-annual-book",
-    "openMs": 449.7,
+    "openMs": 455.1,
     "nodes": 257
   },
   {
     "id": "workbench-changelog-chronicle",
-    "openMs": 436,
+    "openMs": 435.7,
     "nodes": 17
   },
   {
     "id": "workbench-changelog-continuous-scroll",
-    "openMs": 452.3,
+    "openMs": 451.2,
     "nodes": 824
   },
   {
     "id": "workbench-changelog-search-console",
-    "openMs": 433.3,
+    "openMs": 441,
     "nodes": 145
   },
   {
     "id": "workbench-knowledge-reverse-creation",
-    "openMs": 435.1,
+    "openMs": 431,
     "nodes": 58
   },
   {
     "id": "workbench-outline-books-center",
-    "openMs": 436.7,
+    "openMs": 434,
     "nodes": 88
   },
   {
     "id": "workbench-outline-governance",
-    "openMs": 433.8,
+    "openMs": 439.7,
     "nodes": 151
   },
   {
     "id": "workbench-outline-structure",
-    "openMs": 447.1,
+    "openMs": 431.5,
     "nodes": 48
   },
   {
     "id": "writing-desk-view",
-    "openMs": 438.9,
+    "openMs": 433.1,
     "nodes": 66
   }
 ]

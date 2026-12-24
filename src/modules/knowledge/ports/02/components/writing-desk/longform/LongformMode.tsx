@@ -14,6 +14,7 @@ import {
   type ProjectSummary,
   type ResolvedChapter,
 } from './types'
+import { GalleyView, type GalleyHandle } from './GalleyView'
 import {
   appendIdea,
   commitIdeaToChapter,
@@ -24,6 +25,9 @@ import {
   listProjects,
   loadIdeasSnapshot,
   loadProjectWorkspace,
+  readDiskChapter,
+  resolveChapterFile,
+  saveChapterText,
   removeIdea,
   moveProjectChapterNode,
   changeProjectChapterDepth,
@@ -188,6 +192,24 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   // V5.0 五层骨架：素材 / 问题 / 结构 / 写作 / 修订与交付
   const [activeStage, setActiveStage] = useState<WritingStageId>('structure')
+  const galleyRef = useRef<GalleyHandle | null>(null)
+  const switchStage = useCallback(async (next: WritingStageId) => {
+    if (next === activeStage) return
+    if (activeStage === 'write' && galleyRef.current) {
+      const ok = await galleyRef.current.flush()
+      if (!ok) return
+    }
+    setActiveStage(next)
+    setError('')
+    setMessage('')
+  }, [activeStage])
+  const handleGalleySaved = useCallback((info: { index: number; path: string; words: number; delta: number }) => {
+    setProject((prev) => {
+      if (!prev) return prev
+      const chapters = prev.chapters.map((c, i) => (i === info.index ? { ...c, words: info.words } : c))
+      return { ...prev, chapters, totalWords: chapters.reduce((s, c) => s + (c.fileExists ? c.words : 0), 0) }
+    })
+  }, [])
   const [materialQuery, setMaterialQuery] = useState('')
   const [questionFilter, setQuestionFilter] = useState<QuestionFilter>('all')
   const [questionQuery, setQuestionQuery] = useState('')
@@ -415,13 +437,18 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   const continueWriting = useCallback(() => {
     if (!project) return
-    const current = project.chapters[selectedIndex]
-    if (current?.filePath && current.fileExists) { onOpenFile(current.filePath, 1); return }
-    const first = project.chapters.find((c) => c.filePath && c.fileExists)
-    if (first?.filePath) { onOpenFile(first.filePath, 1); return }
+    if (surface === 'rail') {
+      const current = project.chapters[selectedIndex]
+      if (current?.filePath && current.fileExists) { onOpenFile(current.filePath, 1); return }
+    }
+    if (project.chapters.some((c) => c.fileExists)) {
+      setActiveStage('write')
+      setError(''); setMessage('')
+      return
+    }
     setNcTitle(''); setNcPurpose(''); setNcGoal('')
     setNewChapterOpen(true)
-  }, [project, selectedIndex, onOpenFile])
+  }, [project, selectedIndex, onOpenFile, surface])
 
   const openProjectIndex = useCallback(() => {
     if (!activeFolder) return
@@ -969,6 +996,39 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     })
   }, [selectedChapter, app, blockById, run, addPlanned])
 
+  const landPlannedRefs = useCallback(async () => {
+    if (!activeFolder || !selectedChapter) { setError('先选一章再落位引用'); return }
+    if (!selectedChapter.valid) { setError('这一章索引行不合法，已禁止写回'); return }
+    const refs = selectedChapter.plannedRefs ?? []
+    if (refs.length === 0) { setMessage('这一章还没有计划引用'); return }
+    const file = resolveChapterFile(app, activeFolder, selectedChapter.linkTarget)
+    if (!file) { setError('找不到本章文件，无法落位'); return }
+    await run(async () => {
+      const disk = await readDiskChapter(app, file.path)
+      if (disk.status !== 'ok') { setError(disk.status === 'missing' ? '本章文件不存在' : `读取失败：${disk.message}`); return }
+      const lookup = { blockExists: fileLookup.blockExists, fileExists: fileLookup.fileExists }
+      const unlanded = refs.filter((r) => resolveRef(r, disk.text, lookup).state === 'planned')
+      if (unlanded.length === 0) { setMessage('计划引用都已在正文里落位'); return }
+      const lines = unlanded.map((r) => {
+        const raw = r.linkRaw.trim()
+        if (r.blockId) return raw.startsWith('!') ? raw : `!${raw}`
+        return raw
+      })
+      const next = `${disk.text.replace(/\s*$/, '')}\n\n## 计划引用落位\n${lines.join('\n')}\n`
+      const res = await saveChapterText(app, file.path, next, disk.hash)
+      if (res.status === 'saved') {
+        await reloadProject(activeFolder, selectedIndex)
+        setMessage(`已把 ${lines.length} 条计划引用落位到本章正文`)
+      } else if (res.status === 'conflict') {
+        setError('本章磁盘版本已变化，未写入；请重试落位')
+      } else if (res.status === 'missing') {
+        setError('本章文件已不存在')
+      } else {
+        setError(`落位失败：${res.message}`)
+      }
+    })
+  }, [activeFolder, selectedChapter, selectedIndex, app, fileLookup, run, reloadProject])
+
   const sendBestAnswer = useCallback(async (row: QuestionRow) => {
     if (!row.best) return
     const block = blockById.get(row.best.id)
@@ -1125,6 +1185,18 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                     <UiIcon name="target" size={14} />
                     <span>{selectedChapter.nextStep || '下一步还没写'}</span>
                   </div>
+                  {(selectedChapter.plannedRefs?.length ?? 0) > 0 ? (
+                    <button
+                      type="button"
+                      className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-rail-insert"
+                      onClick={() => void landPlannedRefs()}
+                      disabled={busy || (chapterRefGaps.get(selectedChapter.index)?.unlanded ?? 0) === 0}
+                      title="把本章计划引用中还没落进正文的条目写进本章文末「计划引用落位」"
+                    >
+                      <UiIcon name="layers" size={13} />
+                      <span>落位计划引用{chapterRefGaps.get(selectedChapter.index)?.unlanded ? `（${chapterRefGaps.get(selectedChapter.index)?.unlanded}）` : ''}</span>
+                    </button>
+                  ) : null}
                 </div>
               ) : (
                 <div className="wb-wd-lf-rail-empty-small">还没有章节</div>
@@ -1427,7 +1499,16 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                   className="wb-wd-lf-branch-select"
                   value={branches.activeId ?? ''}
                   disabled={branches.busy}
-                  onChange={(e) => { const v = e.target.value; void branches.switchTo(v || null) }}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    void (async () => {
+                      if (galleyRef.current) {
+                        const ok = await galleyRef.current.flush()
+                        if (!ok) return
+                      }
+                      await branches.switchTo(v || null)
+                    })()
+                  }}
                   aria-label="切换工作分支"
                   title="切换工作分支：正稿始终安全，切走前自动保存当前工作态"
                 >
@@ -1541,11 +1622,26 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
           <WritingStageBar
             stage={activeStage}
-            onChange={(next) => { setActiveStage(next); setError(''); setMessage('') }}
+            onChange={(next) => { void switchStage(next) }}
             counts={stageCounts}
           />
 
-          {activeStage === 'material' ? (
+          {activeStage === 'write' ? (
+            <GalleyView
+              key={project.folderPath}
+              ref={galleyRef}
+              app={app}
+              plugin={plugin}
+              project={project}
+              selectedIndex={selectedIndex}
+              layout={layout}
+              history={writingHistory}
+              onSelectChapter={(idx) => selectChapter(idx)}
+              onOpenFile={onOpenFile}
+              onExit={() => { setActiveStage('structure') }}
+              onSaved={handleGalleySaved}
+            />
+          ) : activeStage === 'material' ? (
             <MaterialStage
               chapter={selectedChapter}
               view={materialView}
@@ -1693,9 +1789,14 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                         </>
                       )}
                       {gap ? (
-                        <span className="wb-wd-lf-chapter-gap" title={`计划 ${gap.planned} 条引用，其中 ${gap.unlanded} 条还没落进正文`}>
+                        <button
+                          type="button"
+                          className="wb-wd-lf-chapter-gap"
+                          title={`计划 ${gap.planned} 条引用，其中 ${gap.unlanded} 条还没落进正文；点击去素材层看缺口`}
+                          onClick={(e) => { e.stopPropagation(); setChapterMenuIndex(null); selectChapter(idx); setActiveStage('material'); setError(''); setMessage('') }}
+                        >
                           计划 {gap.planned} · 待落 {gap.unlanded}
-                        </span>
+                        </button>
                       ) : null}
                       {qMark ? (
                         <span className="wb-wd-lf-chapter-q" title={`本章问题：${qMark}`} aria-label={`本章问题：${qMark}`}>
@@ -1835,10 +1936,11 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                       <button
                         type="button"
                         className="wb-wd-btn wb-wd-btn--primary"
-                        onClick={() => openChapterFile(selectedChapter)}
-                        disabled={!selectedChapter.fileExists}
+                        onClick={() => { setActiveStage('write'); setError(''); setMessage('') }}
+                        disabled={!project.chapters.some((c) => c.fileExists)}
+                        title="进入连续写（Galley）：当前章及其子节排成一条文档流"
                       >
-                        <UiIcon name="file-text" size={14} />
+                        <UiIcon name="pen-line" size={14} />
                         <span>{selectedChapter.words > 0 ? '继续写' : '开始写'}</span>
                       </button>
                     </div>
