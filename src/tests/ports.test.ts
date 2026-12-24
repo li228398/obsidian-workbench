@@ -93,6 +93,12 @@ const NEW_WRITTEN = new Set([
   "02/views/OrganizeDeskView/OrganizeDeskShell.tsx",
   "02/views/OrganizeDeskView/InboxPanel.tsx",
   "02/views/OrganizeDeskView/RecentBlocksPanel.tsx",
+  // 2026-12-24 豆包工作 · V6.C 写作稿件分支（手写件，不源自 legacy 搬迁）
+  "02/components/writing-desk/branch/types.ts",
+  "02/components/writing-desk/branch/branchModel.ts",
+  "02/components/writing-desk/branch/branchStore.ts",
+  "02/components/writing-desk/branch/useBranches.ts",
+  "02/components/writing-desk/branch/BranchPanel.tsx",
 ]);
 
 // 唯一一处「值 import ../main 但实际只当类型用」的搬迁件（M3-89）。

@@ -37,6 +37,8 @@ import {
 import { loadLongformState, saveLongformState } from './store'
 import type { DupReport } from './dup-check'
 import { daysSinceStamp } from './model'
+import { useBranches } from '../branch/useBranches'
+import { BranchPanel } from '../branch/BranchPanel'
 
 const PROJECT_STATUSES = ['起草', '修订', '搁置', '完成']
 const CHAPTER_STATUS_LIST: ChapterStatus[] = ['待写', '草稿', '修订', '定稿']
@@ -142,6 +144,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   // 旧文章库收编建议：只在空态出现，扫一次缓存在 state，不随每次渲染重扫
   const [legacySuggestions, setLegacySuggestions] = useState<Array<{ folderPath: string; name: string; notes: number }>>([])
+  const [branchPanelOpen, setBranchPanelOpen] = useState(false)
+  const [branchShowWaste, setBranchShowWaste] = useState(false)
 
   const savedRef = useRef({ lastProjectPath: '', lastChapterPath: '' })
   const activeFolderRef = useRef('')
@@ -153,7 +157,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   // 2026-12-18 走查补：四个弹层（新建作品 / 新建章节 / 归位想法 / 跨章重复体检）此前只能用按钮关，
   // Esc 与点遮罩都关不掉。捕获阶段拦 Esc，避免同时被 Obsidian 全局快捷键吃掉；提交中（busy）不关。
   useEffect(() => {
-    const anyOpen = newProjectOpen || newChapterOpen || !!pendingIdea || dupOpen
+    const anyOpen = newProjectOpen || newChapterOpen || !!pendingIdea || dupOpen || branchPanelOpen
     if (!anyOpen) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return
@@ -161,13 +165,14 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       e.stopPropagation()
       if (dupOpen) { setDupOpen(false); return }
       if (busy) return
-      if (newProjectOpen) setNewProjectOpen(false)
+      if (branchPanelOpen) setBranchPanelOpen(false)
+      else if (newProjectOpen) setNewProjectOpen(false)
       else if (newChapterOpen) setNewChapterOpen(false)
       else if (pendingIdea) setPendingIdea(null)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [newProjectOpen, newChapterOpen, pendingIdea, dupOpen, busy])
+  }, [newProjectOpen, newChapterOpen, pendingIdea, dupOpen, branchPanelOpen, busy])
 
   // 旧文章库收编：只在"没有打开任何作品"时扫一次，用来在空态给建议
   useEffect(() => {
@@ -268,6 +273,30 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   // 选中项/章节键变化时，把工作单草稿同步到当前章节
   const selectedChapter: ResolvedChapter | undefined = project?.chapters[selectedIndex]
+
+  // V6.C 稿件分支：当前选中章节相对作品目录的路径（单章分支「另写一版」用）
+  const selectedFileRel = useMemo(() => {
+    const fp = selectedChapter?.filePath ?? ''
+    if (!fp || !project) return ''
+    const prefix = project.folderPath.replace(/\/+$/, '') + '/'
+    return fp.startsWith(prefix) ? fp.slice(prefix.length) : fp.split('/').pop() ?? ''
+  }, [selectedChapter, project])
+
+  const branches = useBranches({
+    app,
+    folder: project?.folderPath ?? activeFolder,
+    selectedFileRel: selectedChapter?.fileExists ? selectedFileRel : '',
+    onReload: async () => {
+      const folder = activeFolderRef.current
+      if (folder) await loadProjectWorkspace(app, folder).then((p) => applyProject(p, selectedIndexRef.current)).catch(() => { /* 失败不打断 */ })
+    },
+    onNotify: (msg, tone) => {
+      if (tone === 'error') { setError(msg); setMessage('') }
+      else { setMessage(msg); setError('') }
+    },
+  })
+
+  useEffect(() => { setBranchPanelOpen(false) }, [activeFolder])
   useEffect(() => {
     if (!project) { draftKeyRef.current = ''; return }
     const key = draftKeyOf(project.folderPath, selectedIndex, selectedChapter)
@@ -1011,6 +1040,47 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                 <span className="wb-wd-lf-nextstep-label">下一步</span>
                 <span className="wb-wd-lf-nextstep-text">{nextStepSummary || '还没有，先在章节工作单里写一条'}</span>
               </div>
+              <div className="wb-wd-lf-branch" data-active={branches.activeId ? 'true' : 'false'}>
+                <UiIcon name="layers" size={14} />
+                <select
+                  className="wb-wd-lf-branch-select"
+                  value={branches.activeId ?? ''}
+                  disabled={branches.busy}
+                  onChange={(e) => { const v = e.target.value; void branches.switchTo(v || null) }}
+                  aria-label="切换工作分支"
+                  title="切换工作分支：正稿始终安全，切走前自动保存当前工作态"
+                >
+                  <option value="">正稿</option>
+                  {branches.grouped.active.length > 0 && (
+                    <optgroup label="进行中">
+                      {branches.grouped.active.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </optgroup>
+                  )}
+                  {branches.grouped.adopted.length > 0 && (
+                    <optgroup label="已采用">
+                      {branches.grouped.adopted.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </optgroup>
+                  )}
+                  {branches.grouped.archived.length > 0 && (
+                    <optgroup label="已归档">
+                      {branches.grouped.archived.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </optgroup>
+                  )}
+                  {branchShowWaste && branches.grouped.waste.length > 0 && (
+                    <optgroup label="废案">
+                      {branches.grouped.waste.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </optgroup>
+                  )}
+                </select>
+                {branches.grouped.waste.length > 0 && (
+                  <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => setBranchShowWaste((v) => !v)} aria-expanded={branchShowWaste} title="选择器里是否显示废案">
+                    {branchShowWaste ? '收起废案' : `废案 ${branches.grouped.waste.length}`}
+                  </button>
+                )}
+                <button type="button" className="wb-wd-btn wb-wd-btn--ghost" onClick={() => setBranchPanelOpen(true)}>
+                  <span>分支管理</span>{branches.records.length > 0 ? <span className="wb-num">{branches.records.length}</span> : null}
+                </button>
+              </div>
               <button
                 type="button"
                 className="wb-wd-btn wb-wd-btn--ghost"
@@ -1472,6 +1542,16 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
           {newChapterOpen && renderNewChapterModal()}
           {pendingIdea && renderCommitIdeaModal()}
           {dupOpen && renderDupModal()}
+          {branchPanelOpen && (
+            <BranchPanel
+              api={branches}
+              surface={surface}
+              projectName={project.name}
+              selectedChapterTitle={selectedChapter?.displayTitle || selectedChapter?.linkTarget || ''}
+              canChapterBranch={!!selectedChapter?.fileExists && !!selectedFileRel}
+              onClose={() => setBranchPanelOpen(false)}
+            />
+          )}
         </>
       )}
       {!hasProject && newProjectOpen && renderNewProjectModal()}
