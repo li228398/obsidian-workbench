@@ -48,6 +48,15 @@ import { scanHeadingLinks, type LinkIssue } from "./link-health-scan";
 import { isExcludedMark, parseScoreMark, stripScoreMark } from "./section-score-markup";
 import { readOutlineAttr } from "./outline-attr-model";
 import { setHeadingScore, toggleHeadingIrrelevant } from "./outline-attr-writer";
+import { getOutlineAttrsStore, type OutlineAttrsStore } from "./outline-attrs-store";
+import {
+    getOutlineAttr,
+    matchesOutlineAttr,
+    OUTLINE_ATTR_KINDS,
+    OUTLINE_ATTR_STATUSES,
+    type OutlineAttrFilter,
+} from "./outline-attrs";
+import { promptText } from "./bookmark-view";
 import { badge, card, emptyState, statStrip } from "./design/kit";
 import { swallow } from './swallow'
 
@@ -140,6 +149,9 @@ export class OutlineBoardView extends ItemView {
     private searchListEl: HTMLElement | null = null;
     /** 本次重绘用的大纲快照（检索结果的局部刷新要用） */
     private currentHeadings: BoardHeading[] = [];
+    /** 大纲属性 P1（2026-12-24）：sidecar 属性存储（类型/主题/状态）与筛选条件 */
+    private attrStore: OutlineAttrsStore | null = null;
+    private attrFilter: OutlineAttrFilter = {};
     /** 条形下钻（OD-14 ②）：点评分/等级条形 → 就地列出那批章节；null = 未下钻 */
     private drill: BoardDrill | null = null;
     /** 近 15 天大纲增量（来自 .repo-dashboard/events.json，读不到就空） */
@@ -169,6 +181,8 @@ export class OutlineBoardView extends ItemView {
     async onOpen(): Promise<void> {
         void this.loadRegistry();
         void this.loadCadence();
+        // P1：懒加载 sidecar 属性表，加载完成再重绘一次（首屏不等 IO）
+        void this.ensureAttrStore().then(() => { if (this.attrStore) this.render(); });
         this.render();
         // N3：旧头部卡已废（它在 render() 之后 append，会掉到页面最底部），标题改由新头卡承担。
         // 任一文件元数据变化 → 防抖重算（评分写了标题也会走到这里）
@@ -261,6 +275,45 @@ export class OutlineBoardView extends ItemView {
         );
     }
 
+    private async ensureAttrStore(): Promise<OutlineAttrsStore | null> {
+        const manifest = this.plugin?.manifest;
+        if (!manifest) return null;
+        if (!this.attrStore) {
+            this.attrStore = getOutlineAttrsStore(this.app, manifest);
+            await this.attrStore.load();
+        }
+        return this.attrStore;
+    }
+
+    /** 标题在当前快照里的出现序号（1 基，与 P1 键同源） */
+    private nthOfHeading(h: BoardHeading, all: BoardHeading[]): number {
+        let n = 0;
+        for (const x of all) {
+            if (x.filePath === h.filePath && stripScoreMark(x.title) === stripScoreMark(h.title)) {
+                n++;
+                if (x === h) return n;
+            }
+        }
+        return 1;
+    }
+
+    /** 属性筛选是否生效 */
+    private attrFilterActive(): boolean {
+        return !!(this.attrFilter.kind || this.attrFilter.topic || this.attrFilter.status || this.attrFilter.any);
+    }
+
+    /** 应用 P1 属性筛选（保持等级筛选后的顺序） */
+    private applyAttrFilter(headings: BoardHeading[], all: BoardHeading[]): BoardHeading[] {
+        if (!this.attrFilterActive()) return headings;
+        const store = this.attrStore;
+        if (!store) return headings;
+        const data = store.getData();
+        return headings.filter((h) => {
+            const rec = getOutlineAttr(data, h.filePath, h.title, this.nthOfHeading(h, all));
+            return matchesOutlineAttr(rec, this.attrFilter);
+        });
+    }
+
     private render(): void {
         const root = this.contentEl;
         // 元数据刷新会整页重绘；若用户正在检索框里打字，重建后把焦点还回去
@@ -343,6 +396,62 @@ export class OutlineBoardView extends ItemView {
                         window.setTimeout(() => { if (copyList.isConnected) copyList.textContent = "复制清单"; }, 1500);
                     });
                 });
+                // P1：按类型 / 主题 / 状态筛选（右键大纲行设置属性）
+                const attrActive = this.attrFilterActive();
+                const attrChip = filters.createEl("button", {
+                    text: attrActive
+                        ? `属性：${[this.attrFilter.kind, this.attrFilter.topic, this.attrFilter.status].filter(Boolean).join("/") || "已标"}`
+                        : "属性筛选",
+                    cls: "hdd-board-chip" + (attrActive ? " is-on" : ""),
+                    attr: { "aria-label": "按大纲属性筛选" },
+                });
+                attrChip.addEventListener("click", (ev: MouseEvent) => {
+                    const menu = new Menu();
+                    const f = this.attrFilter;
+                    for (const k of OUTLINE_ATTR_KINDS) {
+                        menu.addItem((i) =>
+                            i.setTitle(`类型：${k}${f.kind === k ? "  ✓" : ""}`).onClick(() => {
+                                this.attrFilter = f.kind === k ? {} : { kind: k };
+                                this.render();
+                            })
+                        );
+                    }
+                    menu.addSeparator();
+                    for (const s of OUTLINE_ATTR_STATUSES) {
+                        menu.addItem((i) =>
+                            i.setTitle(`状态：${s}${f.status === s ? "  ✓" : ""}`).onClick(() => {
+                                this.attrFilter = f.status === s ? {} : { status: s };
+                                this.render();
+                            })
+                        );
+                    }
+                    menu.addSeparator();
+                    menu.addItem((i) =>
+                        i.setTitle(`主题：${f.topic ? `${f.topic}（点击输入新主题）` : "输入关键词筛选"}`)
+                            .setIcon("search")
+                            .onClick(() => {
+                                void promptText(this.app, "按主题筛选", "输入主题关键词（留空清除）", f.topic || "").then((v) => {
+                                    if (v === null) return;
+                                    const t = v.trim();
+                                    this.attrFilter = t ? { topic: t } : {};
+                                    this.render();
+                                });
+                            })
+                    );
+                    menu.addItem((i) =>
+                        i.setTitle("只看已标属性").setIcon("tag").onClick(() => {
+                            this.attrFilter = f.any ? {} : { any: true };
+                            this.render();
+                        })
+                    );
+                    menu.addItem((i) =>
+                        i.setTitle("清除属性筛选").setIcon("eraser").onClick(() => {
+                            this.attrFilter = {};
+                            this.render();
+                        })
+                    );
+                    menu.showAtMouseEvent(ev);
+                });
             },
         });
 
@@ -352,6 +461,24 @@ export class OutlineBoardView extends ItemView {
         try {
             const all = this.collect();
             headings = this.filterLevels(all);
+            if (this.attrFilterActive()) {
+                const f = this.attrFilter;
+                const tag = [f.kind, f.topic, f.status].filter(Boolean).join(" · ") || "已标属性";
+                if (this.attrStore) {
+                    headings = this.applyAttrFilter(headings, all);
+                }
+                // 属性筛选无命中时提示一条明确空态，避免误以为大纲丢失
+                if (headings.length === 0) {
+                    this.currentHeadings = [];
+                    emptyState(root, {
+                        icon: "filter",
+                        title: `没有符合属性筛选的大纲（${tag}）`,
+                        desc: "在大纲行右键设置类型 / 主题 / 状态，或清除属性筛选查看全部。",
+                        action: { label: "清除属性筛选", onClick: () => { this.attrFilter = {}; this.render(); } },
+                    });
+                    return;
+                }
+            }
             this.currentHeadings = headings;
             stats = buildBoardStats(headings, {
                 // 已经按 H4+ 合成过一遍，这里直接放开等级集合
@@ -1334,7 +1461,60 @@ export class OutlineBoardView extends ItemView {
                 i.setTitle("清除人工评分").setIcon("eraser").onClick(() => void this.mutateHeadingAttr(h, null))
             );
         }
+        // P1：类型 / 主题 / 状态（sidecar 属性，不写标题）
+        menu.addSeparator();
+        const store = this.attrStore;
+        const nth = this.nthOfHeading(h, this.collect());
+        const rec = store ? getOutlineAttr(store.getData(), h.filePath, h.title, nth) : undefined;
+        for (const k of OUTLINE_ATTR_KINDS) {
+            menu.addItem((i) =>
+                i.setTitle(`类型：${k}${rec?.kind === k ? "  ✓" : ""}`).onClick(() =>
+                    void this.setHeadingAttr(h, { kind: rec?.kind === k ? "" : k })
+                )
+            );
+        }
+        menu.addItem((i) =>
+            i.setTitle(`主题：${rec?.topic ?? "未设置"}（点击编辑）`).setIcon("pencil").onClick(() => {
+                void promptText(this.app, "设置大纲主题", "输入主题（留空清除）", rec?.topic || "").then((v) => {
+                    if (v === null) return;
+                    void this.setHeadingAttr(h, { topic: v.trim() });
+                });
+            })
+        );
+        for (const s of OUTLINE_ATTR_STATUSES) {
+            menu.addItem((i) =>
+                i.setTitle(`状态：${s}${rec?.status === s ? "  ✓" : ""}`).onClick(() =>
+                    void this.setHeadingAttr(h, { status: rec?.status === s ? "" : s })
+                )
+            );
+        }
+        if (rec && (rec.kind || rec.topic || rec.status)) {
+            menu.addItem((i) =>
+                i.setTitle("清除全部属性").setIcon("eraser").onClick(() =>
+                    void this.setHeadingAttr(h, { kind: "", topic: "", status: "" })
+                )
+            );
+        }
         menu.showAtMouseEvent(ev);
+    }
+
+    /** 写一条 sidecar 属性并落盘，随后重绘（属性筛选即时生效） */
+    private async setHeadingAttr(h: BoardHeading, patch: { kind?: string; topic?: string; status?: string }): Promise<void> {
+        const store = await this.ensureAttrStore();
+        if (!store) {
+            new Notice("当前视图缺少插件清单，无法保存大纲属性");
+            return;
+        }
+        // 用真实出现序号写键，避免同名标题互相覆盖
+        const all = this.collect();
+        const nth = this.nthOfHeading(h, all);
+        store.set({ filePath: h.filePath, title: h.title, nth, ...patch });
+        try {
+            await store.flush();
+        } catch {
+            new Notice("大纲属性已暂存，但写入缓存文件失败（稍后重试）");
+        }
+        this.render();
     }
 
     private async mutateHeadingAttr(h: BoardHeading, action: "toggle-irrelevant" | number | null): Promise<void> {
