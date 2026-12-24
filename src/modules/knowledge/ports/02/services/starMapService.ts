@@ -13,7 +13,7 @@ import { HighlightBlock } from '../types'
 import { getThemeColor as sharedThemeColor } from '../utils/helpers'
 import { calculateHealthMetrics } from '../core/healthCalculations'
 
-export type StarNodeKind = 'block' | 'tag'
+export type StarNodeKind = 'block' | 'tag' | 'doc'
 
 // 确定性伪随机：基于字符串种子，保证同一节点每次布局初值一致（消除「重算即跳动」）。
 function hashStr(s: string): number {
@@ -75,6 +75,11 @@ export interface StarNode {
   tagClass?: 'local' | 'bridge' | 'meta'
   /** 主导主题占该标签总用量的比例（0~1），用于区分本地标签与桥接标签 */
   dominantShare?: number
+  // 仅 doc 节点（含高亮块文档，2026-12-24）：
+  docPath?: string       // 文档路径（filePath），id 为 `DOC:${docPath}`
+  docBlockCount?: number // 该文档当前可见的高亮块数
+  docThemes?: string[]   // 该文档高亮块覆盖的主题（按出现次数降序）
+  docDominantTheme?: string // 出现最多的主题
   x: number           // 布局坐标
   y: number
   homeX?: number      // 星域圆盘内的确定性 home 位置，用于替代「半径弹簧」实现实心填充
@@ -85,8 +90,8 @@ export interface StarEdge {
   source: string      // 块 id
   target: string      // 'TAG:标签名'
   weight: number      // 1（每个标签归属）
-  /** 边分层（M-01）：local=本地星轨（默认绘制），bridge=跨域桥接长弦（默认折叠，悬停/选中桥接点时淡入） */
-  kind?: 'local' | 'bridge'
+  /** 边分层（M-01）：local=本地星轨（默认绘制），bridge=跨域桥接长弦（默认折叠，悬停/选中桥接点时淡入）；contains=文档包含高亮块（doc→block） */
+  kind?: 'local' | 'bridge' | 'contains'
 }
 
 export interface StarGraph {
@@ -123,12 +128,15 @@ export interface StarFilter {
   minUses?: number
   /** 是否按一级标签聚合（true：'a/b/c'→'a'；false：保留每一级为独立节点）。默认 true */
   collapseLevels?: boolean
+  /** 是否显示「含高亮块文档」节点（doc + contains 边）。默认 true */
+  showDocs?: boolean
 }
 
 export const DEFAULT_STAR_FILTER: StarFilter = {
   maxCoverage: 0.5,
   minUses: 1,
   collapseLevels: true,
+  showDocs: true,
 }
 
 // 主题颜色：统一委托共享 getThemeColor（utils/helpers），保证全插件同一主题同色。
@@ -137,6 +145,7 @@ function themeColor(name: string, themes?: { name: string; color: string }[], ta
   return sharedThemeColor(name || undefined, themes, tagColors)
 }
 const TAG_COLOR = '#8b93a7' // 标签节点中性灰青
+const DOC_COLOR = '#94a3b8' // 文档节点中性灰（空心环节点，区别于实心块/菱形标签）
 
 // 稳健性：脏数据块字段归一（遵循脏数据块字段归一铁律）
 function asStrArray(v: any): string[] {
@@ -183,6 +192,8 @@ export function buildStarGraph(
       id: asStr(b.id) || '',
       label: blockLabel(b),
       theme: asStr(b.theme) || UNCLASSIFIED,
+      filePath: asStr((b as any).filePath) || asStr((b as any).file) || '',
+      fileName: asStr((b as any).fileName) || '',
       // 星等（健康分）计算所需原始字段：完整度/更新/肥胖/年龄 + 用户评分 + 引用数
       content: asStr(b.content),
       createdAt: typeof b.createdAt === 'number' ? b.createdAt : Date.now(),
@@ -362,6 +373,50 @@ export function buildStarGraph(
 
   const tagThemeWeights: Record<string, Record<string, number>> = {}
   for (const [tid, counts] of tagThemeCounts) tagThemeWeights[tid] = Object.fromEntries(counts)
+
+  // —— 含高亮块文档节点（2026-12-24）：只聚合「当前可见高亮块 ≥1」的文档；不参与主题计数/覆盖率分母 ——
+  if (filter.showDocs !== false) {
+    const byDoc = new Map<string, { blocks: StarNode[]; themeCounts: Map<string, number> }>()
+    for (const b of safeBlocks) {
+      if (!b.filePath) continue
+      const bn = nodeById.get(b.id)
+      if (!bn || bn.kind !== 'block') continue
+      let entry = byDoc.get(b.filePath)
+      if (!entry) {
+        entry = { blocks: [], themeCounts: new Map() }
+        byDoc.set(b.filePath, entry)
+      }
+      entry.blocks.push(bn)
+      entry.themeCounts.set(bn.theme || UNCLASSIFIED, (entry.themeCounts.get(bn.theme || UNCLASSIFIED) || 0) + 1)
+    }
+    const docIds = [...byDoc.keys()].sort()
+    for (const filePath of docIds) {
+      const entry = byDoc.get(filePath)!
+      const base = filePath.split(/[\\/]/).pop() || filePath
+      const name = base.replace(/\.md$/i, '') || '未命名文档'
+      const themesOrdered = [...entry.themeCounts.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([t]) => t)
+      const docNode: StarNode = {
+        id: `DOC:${filePath}`,
+        label: name.length > 12 ? `${name.slice(0, 12)}…` : name,
+        kind: 'doc',
+        color: DOC_COLOR,
+        degree: 0,
+        x: 0, y: 0,
+        docPath: filePath,
+        docBlockCount: entry.blocks.length,
+        docThemes: themesOrdered,
+        docDominantTheme: themesOrdered[0],
+      }
+      nodes.push(docNode)
+      for (const bn of entry.blocks) {
+        edges.push({ source: docNode.id, target: bn.id, weight: 1, kind: 'contains' })
+        docNode.degree++
+        bn.degree++
+      }
+    }
+  }
 
   return {
     nodes, edges, totalBlocks, themeLayout, themeSizes,
@@ -593,6 +648,11 @@ export function* forceLayoutSteps(
   // 导致同一份数据每次重算得到不同布局（表现为"位置在几个结果间循环跳动"）。
   const perThemeCount = new Map<string, number>()
   for (const node of graph.nodes) {
+    if (node.kind === 'doc') {
+      // 文档节点在布局末尾按所含块位置外沿环绕锚定，不参与块撒点
+      node.x = 0; node.y = 0
+      continue
+    }
     if (node.kind === 'tag') {
       // 以 dominantTheme 的星域中心为起点（无归属则画布中心），小幅确定性抖动
       const home = (node.dominantTheme && themeSlot.get(node.dominantTheme)) || { cx: width / 2, cy: height / 2 }
@@ -839,6 +899,36 @@ export function* forceLayoutSteps(
   // 而节点视觉半径（5~12.5）不变 → 大图必然挤成一团、互相叠压。
   // 新行为：保留大坐标系原样输出，把真实布局尺寸挂到 graph 上，由渲染层用 viewBox 自适应 fit 整图
   // （SVG viewBox 平移缩放零成本，用户可自由缩放，间距与节点大小的比例在任何缩放级别都保持不变）。
+  // —— 文档节点落位（2026-12-24）：环绕所含块质心外沿，确定性角度；跳过力迭代避免干扰星域布局 ——
+  const memberBlocks = new Map<string, StarNode[]>()
+  for (const e of graph.edges) {
+    if (e.kind !== 'contains') continue
+    const bn = gNodeById.get(e.target)
+    if (!bn || bn.kind !== 'block') continue
+    if (!memberBlocks.has(e.source)) memberBlocks.set(e.source, [])
+    memberBlocks.get(e.source)!.push(bn)
+  }
+  const docNodes = graph.nodes
+    .filter(n => n.kind === 'doc')
+    .sort((a, b) => (b.degree - a.degree) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  for (const node of docNodes) {
+    const members = memberBlocks.get(node.id)
+    if (!members || members.length === 0) {
+      node.x = width * 0.5; node.y = height * 0.5
+      continue
+    }
+    let cx = 0, cy = 0
+    for (const m of members) { cx += m.x; cy += m.y }
+    cx /= members.length; cy /= members.length
+    let spread = 0
+    for (const m of members) spread = Math.max(spread, Math.hypot(m.x - cx, m.y - cy))
+    const seed = hashStr(node.id)
+    const ang = ((seed % 3600) / 3600) * Math.PI * 2
+    const ring = spread + 24 + (seed % 17)
+    node.x = Math.max(24, Math.min(width - 24, cx + Math.cos(ang) * ring))
+    node.y = Math.max(24, Math.min(height - 24, cy + Math.sin(ang) * ring))
+  }
+
   graph.layoutWidth = width
   graph.layoutHeight = height
   graph.tagTargets = tagTargets
@@ -1089,6 +1179,7 @@ export function forceStep(
   used.length = 0
   for (let i = 0; i < n; i++) {
     const node = graph.nodes[i]
+    if (node.kind === 'doc') continue // 文档节点固定锚定，不参与斥力网格
     const cx = Math.min(cols - 1, Math.max(0, Math.floor(node.x / cell)))
     const cy = Math.min(rows - 1, Math.max(0, Math.floor(node.y / cell)))
     const bi = cy * cols + cx
@@ -1226,6 +1317,7 @@ export function forceStep(
   const WALL = 0.06
   for (let i = 0; i < n; i++) {
     const node = graph.nodes[i]
+    if (node.kind === 'doc') continue // 文档节点坐标由布局末尾统一锚定
     if (frozen && frozen.has(node.id)) continue
     let dx = dispX[i] * damping * cooling + ancX[i]
     let dy = dispY[i] * damping * cooling + ancY[i]

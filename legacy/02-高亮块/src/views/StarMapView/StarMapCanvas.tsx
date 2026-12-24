@@ -621,6 +621,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     else base = 12.5
     // 标签节点（跃迁点）：三档尺寸只差 1px（7/6/5），层级主要靠颜色与外圈表达，
     // 避免「大档大得离谱、小档看不清」；整体再乘用户可调的 tagScale。
+    if (n.kind === 'doc') return 8.5
     if (n.kind === 'tag') {
       const tier = tagTierOf(n)
       return (tier === 2 ? 7 : tier === 1 ? 6 : 5) * tagScale
@@ -659,10 +660,12 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const coreFs = 14 * labelScale * Math.min(1.35, screenBump)
   // 名称文本：恒星带字数（信息更丰富），跃迁点保留 X/Y 后缀
   const labelTextOf = (n: StarNode): string =>
-    n.kind === 'tag'
-      ? `${n.label} ${n.themesCovered ?? 1}/${n.degree}`
-      : `${n.label} (${n.charCount ?? 0}字)`
-  const labelFsOf = (n: StarNode): number => (n.kind === 'tag' ? tagFs : blockFs)
+    n.kind === 'doc'
+      ? `${n.label} (${n.docBlockCount ?? 0}块)`
+      : n.kind === 'tag'
+        ? `${n.label} ${n.themesCovered ?? 1}/${n.degree}`
+        : `${n.label} (${n.charCount ?? 0}字)`
+  const labelFsOf = (n: StarNode): number => (n.kind === 'block' ? blockFs : tagFs)
   // 名称基线 y：紧贴节点下缘（字号缩小时同步收窄，避免名称离节点太远）
   const labelYOf = (n: StarNode): number => radiusOf(n) + 3 + labelFsOf(n) * 1.15
   // 名称包围盒：供碰撞避让使用（宽度按中英混排经验系数 0.7 估算）
@@ -684,6 +687,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     const active = selected === n.id || hover?.node.id === n.id
     if (active) return true
     // 标签节点少、且是导航锚点：中等缩放下就全部显示
+    if (n.kind === 'doc') return zoom < 820 || n.degree >= 3
     if (n.kind === 'tag') return zoom < 900 || n.degree >= 3
     if (isMobile) {
       if (zoom < 380) return true
@@ -737,8 +741,9 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     if (!showLabels) return new Set<string>()
     const visible = localGraph.nodes.filter(n => shouldShowLabel(n))
     visible.sort((a, b) => {
-      const pa = a.id === selected || a.id === hover?.node.id ? 3 : a.kind === 'tag' ? 2 : a.degree >= 4 ? 1 : 0
-      const pb = b.id === selected || b.id === hover?.node.id ? 3 : b.kind === 'tag' ? 2 : b.degree >= 4 ? 1 : 0
+      const rank = (n: StarNode) => n.id === selected || n.id === hover?.node.id ? 3 : (n.kind === 'tag' || n.kind === 'doc') ? 2 : n.degree >= 4 ? 1 : 0
+      const pa = rank(a)
+      const pb = rank(b)
       return pb - pa || b.degree - a.degree || a.label.localeCompare(b.label)
     })
     const placed: { x1: number; y1: number; x2: number; y2: number }[] = []
@@ -1060,6 +1065,15 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
     if (!selected) return null
     const sel = graph.nodes.find(n => n.id === selected)
     if (!sel) return null
+    if (sel.kind === 'doc') {
+      const docBlockIds = new Set<string>()
+      for (const e of graph.edges) if (e.kind === 'contains' && e.source === selected) docBlockIds.add(e.target)
+      return {
+        kind: 'doc' as const,
+        node: sel,
+        connectedBlocks: (blocks || []).filter(b => docBlockIds.has(b.id)).slice(0, 80),
+      }
+    }
     if (sel.kind === 'tag') {
       const blockIds = new Set<string>()
       for (const e of graph.edges) if (e.target === selected) blockIds.add(e.source)
@@ -1158,7 +1172,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   // 搜索：匹配恒星标题 / 跃迁点名称 / 主题星域
   const [searchIdx, setSearchIdx] = useState(0)
   useEffect(() => { setSearchIdx(0) }, [query])
-  const runSearchItem = (r?: { kind: 'block' | 'tag' | 'theme'; id: string; theme?: string }) => {
+  const runSearchItem = (r?: { kind: 'block' | 'tag' | 'doc' | 'theme'; id: string; theme?: string }) => {
     if (!r) return
     setQuery('')
     searchInputRef.current?.blur()
@@ -1168,7 +1182,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return []
-    const out: { id: string; label: string; kind: 'block' | 'tag' | 'theme'; theme?: string; color: string }[] = []
+    const out: { id: string; label: string; kind: 'block' | 'tag' | 'doc' | 'theme'; theme?: string; color: string }[] = []
     for (const n of graph.nodes) {
       if (!n.label.toLowerCase().includes(q)) continue
       out.push({ id: n.id, label: n.label, kind: n.kind, theme: n.theme, color: n.color || '#8b93a7' })
@@ -1317,7 +1331,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     onClick={() => runSearchItem(r)}>
                     <span className="hb-starmap-search-dot" style={{ background: r.color }} />
                     <span className="hb-starmap-search-name">{r.label}</span>
-                    <span className="hb-starmap-search-kind">{r.kind === 'theme' ? '星域' : r.kind === 'tag' ? '跃迁点' : '恒星'}</span>
+                    <span className="hb-starmap-search-kind">{r.kind === 'theme' ? '星域' : r.kind === 'tag' ? '跃迁点' : r.kind === 'doc' ? '文档' : '恒星'}</span>
                   </div>
                 ))}
               </div>
@@ -1752,6 +1766,23 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
               const bandWidth = active ? band.width + 1 : band.width
               // 全览时整体再乘 edgeFade（约 0.45），放大后回到 1；选中态不受影响，永远最亮
               const bandOpacity = dim ? 0.04 : (active ? 0.95 : band.opacity * edgeFade)
+              if (e.kind === 'contains') {
+                return (
+                  <line
+                    key={i}
+                    data-edge-src={e.source}
+                    data-edge-tgt={e.target}
+                    x1={s.x} y1={s.y} x2={t.x} y2={t.y}
+                    stroke={active ? '#cbd5e1' : '#94a3b8'}
+                    strokeWidth={active ? 1.2 : 0.8}
+                    strokeOpacity={dim ? 0.04 : (active ? 0.85 : 0.32)}
+                    strokeDasharray="2 4"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="hb-starmap-band hb-starmap-contains-edge"
+                  />
+                )
+              }
               return (
                 <line
                   key={i}
@@ -1826,6 +1857,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
           <g className="hb-starmap-nodes">
             {localGraph.nodes.map(node => {
               const dim = isDimmed(node.id)
+              const isDoc = node.kind === 'doc'
               const isTag = node.kind === 'tag'
               const tier = isTag ? tagTierOf(node) : 0
               const tagStyle = TAG_TIER_STYLE[tier]
@@ -1844,6 +1876,7 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     if (suppressClickRef.current) { suppressClickRef.current = false; return }
                     // 跃迁点（标签）：像星系核一样进入局部查看——选中 + 视图聚焦到该标签牵起的恒星群
                     if (node.kind === 'tag') focusNode(node.id)
+                    else if (node.kind === 'doc') focusNode(node.id)
                     else { setSelected(node.id); setThemeFocus(null) }
                     setShowDetail(true)
                     setCtxMenu(null)
@@ -1854,6 +1887,8 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     if (node.kind === 'block') {
                       const b = blocks.find((x) => x.id === node.id)
                       if (b) plugin.openFileAtLine(b.filePath || b.file, b.lineNumber, node.id)
+                    } else if (node.kind === 'doc' && node.docPath) {
+                      plugin.openFileAtLine(node.docPath, 1)
                     }
                   }}
                   onContextMenu={(e) => {
@@ -1867,7 +1902,28 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                   }}
                   onPointerLeave={() => setHover(null)}
                 >
-                  {isTag ? (
+                  {isDoc ? (
+                    <>
+                      {/* 含高亮块文档：空心环 + 中心点，与实心恒星 / 菱形跃迁点区分 */}
+                      <circle
+                        r={radiusOf(node)}
+                        fill="none"
+                        stroke={selected === node.id || hover?.node.id === node.id ? '#e2e8f0' : node.color}
+                        strokeWidth={selected === node.id || hover?.node.id === node.id ? 1.8 : 1.2}
+                        opacity={0.9}
+                      />
+                      <circle r={2} fill={node.color} opacity={0.9} />
+                      {shouldShowLabel(node) && !hiddenLabelIds.has(node.id) && (
+                        <NodeLabel
+                          y={labelYOf(node)}
+                          text={labelTextOf(node)}
+                          cls="hb-starmap-tag-label"
+                          fontSize={tagFs}
+                          opacity={hover?.node.id === node.id || selected === node.id ? 1 : 0.85}
+                        />
+                      )}
+                    </>
+                  ) : isTag ? (
                     <>
                       {/* 分级外圈：中=单环；大=双环（内实线 + 外虚线圈）—— 层级一眼可辨 */}
                       {tier > 0 && (
@@ -2142,7 +2198,9 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                   ? `星系（主题星域）· ${relatedData.connectedBlocks.length} 颗恒星`
                   : relatedData.kind === 'block'
                     ? `所属星域：${selectedNode?.theme} · ${relatedData.connectedTags?.length ?? 0} 个跃迁点 · 经虫洞连接 ${relatedData.connectedBlocks.length} 颗恒星`
-                    : `跃迁点（虫洞）· 连接 ${relatedData.connectedBlocks.length} 颗恒星`}
+                    : relatedData.kind === 'doc'
+                      ? `含高亮块文档 · ${relatedData.connectedBlocks.length} 个高亮块`
+                      : `跃迁点（虫洞）· 连接 ${relatedData.connectedBlocks.length} 颗恒星`}
               </span>
             </div>
             <div className="hb-starmap-side-list">
@@ -2216,7 +2274,9 @@ export function StarMapCanvas({ app, plugin, blocks, isMobile, onClose }: Props)
                     ? `该星系的恒星（${relatedData.connectedBlocks.length}）`
                     : relatedData.kind === 'block'
                       ? '经虫洞连接的其它恒星'
-                      : '经此虫洞连接的恒星'}
+                      : relatedData.kind === 'doc'
+                        ? `本文档的高亮块（${relatedData.connectedBlocks.length}）`
+                        : '经此虫洞连接的恒星'}
                 </div>
                 {relatedData.connectedBlocks.length === 0 && <div className="hb-starmap-side-empty">无关联高亮块</div>}
                 {relatedData.connectedBlocks.map(b => (
