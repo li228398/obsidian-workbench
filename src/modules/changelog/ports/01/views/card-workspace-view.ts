@@ -139,6 +139,15 @@ const SECTION_JUMP: Record<string, string> = {
  * 本版（②）目标：跑通"选来源 → 出卡片"的主干，并把 A/B 的使用轨迹接进来。
  * 暂未做（后续 ③④⑤）：卡片摘要、虚拟化、更多菜单全套、批量模式、收藏/卡片盒/双链分区。
  */
+interface InspectSection {
+	key: "changes" | "excerpt" | "struct";
+	label: string;
+	value: string;
+	detail: string;
+	tone?: "del" | "warn";
+	onJump: () => void;
+}
+
 export class CardWorkspaceView extends ItemView {
 	private plugin: VaultChangelog;
 	private rootEl: HTMLElement | null = null;
@@ -197,6 +206,11 @@ export class CardWorkspaceView extends ItemView {
 	private crossDataAt = 0;
 	private crossDataLoading = false;
 	private static readonly CROSS_TTL = 60_000;
+	/** 卡片体检：摘要行留在卡内，详情在卡片区底部临时展开（不再撑高卡片、避免样式打架）。 */
+	private inspectPath: string | null = null;
+	private inspectEl: HTMLElement | null = null;
+	private inspectTrigger: HTMLElement | null = null;
+	private inspectData = new Map<string, InspectSection[]>();
 	private groupDim: GroupDim = "none";
 	/** 折叠的导航节点 key（双链默认折叠：它要现算反链，展开才付代价）。 */
 	private collapsed = new Set<string>(["links"]);
@@ -398,6 +412,13 @@ export class CardWorkspaceView extends ItemView {
 		this.rootEl.dataset.season = "spring";
 		// 探针识别钩子（docs/132 返工）：布局自检按 [data-wb-view] 锁定宿主，缺了它探针报「没找到本插件视图」。
 		this.rootEl.dataset.wbView = "card-workspace";
+		// 底部体检抽屉：Esc 只收起抽屉，不抢焦点在其它面板（如弹窗）里的 Esc。
+		this.registerDomEvent(document, "keydown", (ev: KeyboardEvent) => {
+			if (ev.key !== "Escape" || !this.inspectPath) return;
+			if (!this.rootEl?.contains(document.activeElement)) return;
+			ev.preventDefault();
+			this.closeInspect(true);
+		});
 		// 数据变更要**同时**标脏索引（否则会一直显示缓存的旧数据）+ 排一次重渲染
 		const onDataChange = () => {
 			this.invalidateItems();
@@ -2815,6 +2836,8 @@ export class CardWorkspaceView extends ItemView {
 			this.cardEls.clear();
 			this.renderList = [];
 			this.rendered = 0;
+			this.inspectEl = null;
+			this.inspectPath = null;
 			return;
 		}
 
@@ -2829,6 +2852,8 @@ export class CardWorkspaceView extends ItemView {
 			this.source.kind === "all" && !this.onlySelected && !this.linkMode && !this.pluginLinkKind;
 		const shown = this.visibleItems();
 		this.visibleOrder = shown.map((i) => i.path);
+		// 重渲染（搜索/排序/切范围）后，体检抽屉只保留仍在当前结果里的那张卡。
+		if (this.inspectPath && !this.visibleOrder.includes(this.inspectPath)) this.inspectPath = null;
 		const searching = !!this.searchQuery;
 		let countText = `${fmtCount(shown.length)} 张`;
 		let countTitle = "";
@@ -2933,7 +2958,11 @@ export class CardWorkspaceView extends ItemView {
 		this.renderList = buildRenderList(shown, dim, (it) => this.selSourceTop(it));
 		this.rendered = 0;
 		flow.addEventListener("scroll", () => this.maybeLoadMore());
+		// 体检详情临时区：固定在卡片区底部，展开时挤压卡片流而不是撑高某一张卡。
+		this.mountInspectDock(main);
 		if (shown.length === 0) {
+			this.inspectPath = null;
+			this.renderInspectDock();
 			renderFlowEmpty(flow, {
 				searchQuery: this.searchQuery,
 				scope,
@@ -3094,7 +3123,7 @@ export class CardWorkspaceView extends ItemView {
 
 	/** 单卡渲染；DOM 装配在 card-workspace-card.ts，状态与动作经宿主回调注入。 */
 	private buildCard(it: CardItem): HTMLElement {
-		return buildCardEl({
+		const card = buildCardEl({
 			app: this.app,
 			batchMode: this.batchMode,
 			onlySelected: this.onlySelected,
@@ -3115,18 +3144,17 @@ export class CardWorkspaceView extends ItemView {
 			fillCrossRow: (row, path) => this.fillCrossRow(row, path),
 			buildActionRow: (card, path) => this.buildActionRow(card, path),
 		}, it);
+		if (this.inspectPath === it.path) card.addClass("is-inspecting");
+		return card;
 	}
 
 	// ── 批二 A0-2 · 四行卡：跨模块体检行 + 三叙事排序（docs/131） ──
 
 	/**
-	 * 体检行装配（异步填充，A0-2d 收敛为「ⓘ 信息」折叠结构）：buildCard 里先同步占一个
-	 * `is-empty` 的行位（保证落在标签行与 meta 行之间），数据到了再填。结构两层——
-	 *   · 头（`.vc-cw-cross-info`）：ⓘ + 三段概览短句，**点击展开/收起**详情（参考链接体检 ⓘ 交互）；
-	 *   · 体（`.vc-cw-cross-body`）：三段 k/v seg，展开后可见，每段仍可点跳 01/02/03 视图。
-	 * 一段都没有就整行移除——干净优先，不给卡片挂空行。A0-2d 走查：原先三段 seg 长得像
-	 * 纯信息提示但整段可点跳视图（hover 有背景、点击没反馈预期），用户分不清"选没选中"——
-	 * 现在头是明确的展开按钮，体内的 seg 保留跳转语义（title/aria-label 写明去向）。
+	 * 体检行装配（2026-12-24 重构）：卡内只保留一行摘要「ⓘ 变动 … · 摘录 … · 结构 …」。
+	 * 点击摘要后，详细三段在**卡片区底部**临时展开（toggleInspect → renderInspectDock），
+	 * 不再在窄卡里内联展开——否则会撑高同一行卡片、破坏等高栅格，并受宿主 button 样式干扰。
+	 * 一段都没有就整行移除；不伪造数据。
 	 */
 	private async fillCrossRow(row: HTMLElement, path: string): Promise<void> {
 		await this.ensureCrossData();
@@ -3138,36 +3166,26 @@ export class CardWorkspaceView extends ItemView {
 		}
 		const { hl, links, changes, latest } = data;
 		const briefs: string[] = [];
-		const body = row.createDiv({ cls: "vc-cw-cross-body" });
-		/** 段按钮：整段可点 + 键盘激活不冒泡成「打开卡片」。value 为空不建段。 */
-		const seg = (
+		const sections: InspectSection[] = [];
+		/** 记录一段详情：value 为空不建段；头部概览取每段第一个短语。 */
+		const addSection = (
 			value: string,
-			segKey: "changes" | "excerpt" | "struct",
-			k: string,
-			title: string,
+			key: InspectSection["key"],
+			label: string,
+			detail: string,
 			onJump: () => void,
-		): HTMLElement | null => {
-			if (!value) return null;
-			const s = body.createEl("button", { cls: "vc-cw-cross-seg", attr: { type: "button" } });
-			s.dataset.seg = segKey;
-			s.createSpan({ cls: "k", text: k });
-			s.createSpan({ cls: "v", text: value });
-			s.title = title;
-			s.setAttribute("aria-label", title);
-			s.addEventListener("click", (ev) => {
-				ev.stopPropagation();
-				onJump();
-			});
-			s.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
-			briefs.push(`${k} ${value.split(" · ")[0] ?? value}`); // 头部概览：每段取第一个短语
-			return s;
+			tone?: InspectSection["tone"],
+		): void => {
+			if (!value) return;
+			sections.push({ key, label, value, detail, tone, onJump });
+			briefs.push(`${label} ${value.split(" · ")[0] ?? value}`);
 		};
 		// 01 变动段：本月最新一次变动的净字数与时间；无记录不显示
 		const ch = changes.get(path);
 		if (ch) {
 			const netTxt =
 				ch.net > 0 ? `+${fmtCount(ch.net)} 字` : ch.net < 0 ? `−${fmtCount(-ch.net)} 字` : "改动";
-			const s = seg(
+			addSection(
 				`${netTxt} · ${timeLabel(ch.ts)}`,
 				"changes",
 				"变动",
@@ -3175,8 +3193,8 @@ export class CardWorkspaceView extends ItemView {
 				() => {
 					(this.app as unknown as { commands?: { executeCommandById?: (id: string) => void } }).commands?.executeCommandById?.(`${CMD_PREFIX}open-changelog-log`);
 				},
+				ch.net < 0 ? "del" : undefined,
 			);
-			if (s && ch.net < 0) s.querySelector<HTMLElement>(".v")?.addClass("is-del");
 		}
 		// 02 摘录段：条数 + 最近一条（截断一行，剥 HTML 脏标签）；02 未装不显示
 		const nExcerpt = hl?.installed ? hl.blockCountByFile.get(path) ?? 0 : 0;
@@ -3184,7 +3202,7 @@ export class CardWorkspaceView extends ItemView {
 			const rawText =
 				latest.get(path)?.text?.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() ?? "";
 			const last = rawText.slice(0, 24);
-			seg(
+			addSection(
 				`${fmtCount(nExcerpt)} 条${last ? ` · 最近「${last}${rawText.length > 24 ? "…" : ""}」` : ""}`,
 				"excerpt",
 				"摘录",
@@ -3204,7 +3222,7 @@ export class CardWorkspaceView extends ItemView {
 		for (const n of seen.values()) if (n >= 2) dup++;
 		const nLinks = links.get(path) ?? 0;
 		if (heads.length > 0 || nLinks > 0) {
-			const s = seg(
+			addSection(
 				`标题 ${heads.length}${dup > 0 ? ` · 重复 ${dup}` : ""}${nLinks > 0 ? ` · 断链 ${nLinks}` : ""}`,
 				"struct",
 				"结构",
@@ -3212,30 +3230,123 @@ export class CardWorkspaceView extends ItemView {
 				() => {
 					void (this.plugin as unknown as { openView?: (id: string) => Promise<void> }).openView?.("link-health-view");
 				},
+				dup > 0 || nLinks > 0 ? "warn" : undefined,
 			);
-			if (s && (dup > 0 || nLinks > 0)) s.querySelector<HTMLElement>(".v")?.addClass("is-warn");
 		}
-		if (body.children.length === 0) {
+		if (sections.length === 0) {
+			this.inspectData.delete(path);
 			row.remove();
 			return;
 		}
-		// 头：ⓘ + 概览，点击展开/收起详情（唯一进卡片的信息入口，别再整行像可点却无处下手）
+		this.inspectData.set(path, sections);
+		if (this.inspectPath === path) this.renderInspectDock();
+		const active = this.inspectPath === path;
 		const head = row.createEl("button", {
 			cls: "vc-cw-cross-info",
-			attr: { type: "button", "aria-expanded": "false" },
+			attr: { type: "button", "aria-expanded": String(active) },
 		});
 		setIcon(head.createSpan({ cls: "vc-cw-cross-ico" }), "info");
 		head.createSpan({ cls: "vc-cw-cross-brief", text: briefs.join(" · ") });
-		head.title = "点击展开/收起体检详情（变动 / 摘录 / 结构）";
+		setIcon(head.createSpan({ cls: "vc-cw-cross-chev" }), "chevron-up");
+		head.title = active ? "收起卡片体检详情" : "在底部展开卡片体检详情（变动 / 摘录 / 结构）";
 		head.addEventListener("click", (ev) => {
 			ev.stopPropagation();
-			const open = row.hasClass("is-open");
-			row.toggleClass("is-open", !open);
-			head.setAttribute("aria-expanded", String(!open));
+			this.toggleInspect(path, head);
 		});
 		head.addEventListener("keydown", (ev) => ev.stopPropagation()); // 别冒泡成「打开卡片」
-		row.prepend(head);
 		row.removeClass("is-empty");
+	}
+
+	/** 切换底部体检抽屉：点同一张卡的摘要收起，点另一张直接换内容，不重绘卡片流。 */
+	private toggleInspect(path: string, trigger?: HTMLElement): void {
+		if (this.inspectPath === path) {
+			this.closeInspect(true);
+			return;
+		}
+		const prev = this.inspectPath;
+		this.inspectPath = path;
+		this.inspectTrigger = trigger ?? null;
+		if (prev) this.applyInspectCard(prev);
+		this.applyInspectCard(path);
+		this.renderInspectDock();
+	}
+
+	/** 收起底部抽屉；refocus=true（关闭按钮/Esc）时焦点回到触发摘要。 */
+	private closeInspect(refocus = false): void {
+		const prev = this.inspectPath;
+		if (!prev) return;
+		this.inspectPath = null;
+		this.applyInspectCard(prev);
+		this.renderInspectDock();
+		if (refocus) this.inspectTrigger?.focus();
+		this.inspectTrigger = null;
+	}
+
+	/** 同步卡片高亮态与摘要按钮 aria/title（不重绘整卡）。 */
+	private applyInspectCard(path: string): void {
+		const el = this.cardEls.get(path);
+		if (!el) return;
+		const on = this.inspectPath === path;
+		el.toggleClass("is-inspecting", on);
+		const head = el.querySelector<HTMLElement>(".vc-cw-cross-info");
+		if (head) {
+			head.setAttribute("aria-expanded", String(on));
+			head.title = on ? "收起卡片体检详情" : "在底部展开卡片体检详情（变动 / 摘录 / 结构）";
+		}
+	}
+
+	/** 在主区底部挂载体检抽屉容器（空时 display:none，不占高度）。 */
+	private mountInspectDock(main: HTMLElement): void {
+		const dock = main.createDiv({
+			cls: "vc-cw-inspect",
+			attr: { role: "region", "aria-label": "卡片体检详情" },
+		});
+		this.inspectEl = dock;
+		this.renderInspectDock();
+	}
+
+	/** 渲染底部体检抽屉：标题 + 三段可跳转详情；无数据时收起。 */
+	private renderInspectDock(): void {
+		const dock = this.inspectEl;
+		if (!dock) return;
+		const path = this.inspectPath;
+		const sections = path ? this.inspectData.get(path) : null;
+		dock.empty();
+		if (!path || !sections || sections.length === 0) {
+			dock.removeClass("is-open");
+			return;
+		}
+		dock.addClass("is-open");
+		const head = dock.createDiv({ cls: "vc-cw-inspect-head" });
+		setIcon(head.createSpan({ cls: "vc-cw-inspect-ico" }), "stethoscope");
+		const heading = head.createDiv({ cls: "vc-cw-inspect-heading" });
+		heading.createSpan({ cls: "vc-cw-inspect-kicker", text: "卡片体检" });
+		heading.createSpan({ cls: "vc-cw-inspect-title", text: this.titleOf(path) });
+		const close = head.createEl("button", {
+			cls: "vc-cw-inspect-close",
+			attr: { type: "button", "aria-label": "收起体检详情" },
+		});
+		close.title = "收起（Esc）";
+		setIcon(close, "x");
+		close.addEventListener("click", () => this.closeInspect(true));
+		const body = dock.createDiv({ cls: "vc-cw-inspect-body" });
+		for (const sec of sections) {
+			const b = body.createEl("button", {
+				cls: "vc-cw-inspect-seg",
+				attr: { type: "button", "aria-label": sec.detail },
+			});
+			b.dataset.seg = sec.key;
+			b.createSpan({ cls: "vc-cw-inspect-k", text: sec.label });
+			const vcls =
+				sec.tone === "del" ? " is-del" : sec.tone === "warn" ? " is-warn" : "";
+			b.createSpan({ cls: "vc-cw-inspect-v" + vcls, text: sec.value });
+			setIcon(b.createSpan({ cls: "vc-cw-inspect-go" }), "arrow-up-right");
+			b.title = sec.detail;
+			b.addEventListener("click", () => {
+				this.closeInspect(false);
+				sec.onJump();
+			});
+		}
 	}
 
 	/**
@@ -3347,7 +3458,8 @@ export class CardWorkspaceView extends ItemView {
 				swallow("card-workspace:cross-changes", e);
 			}
 			const hadData = !!this.crossData;
-			this.crossData = { hl, links, linksTotal, changes, latest };
+			this.inspectData.clear();
+		this.crossData = { hl, links, linksTotal, changes, latest };
 			this.crossDataAt = Date.now();
 			if (!hadData) this.schedule(); // 首次拿到数据：补一次渲染落体检行
 		} finally {

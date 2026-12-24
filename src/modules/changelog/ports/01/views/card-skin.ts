@@ -14,7 +14,7 @@
  *
  * 注入方式：style 节点 + 内容同一性短路（照 02 injectEcoStyles.ts:1136 模式），热更新安全。
  * 作用域：全部规则锁 `.vc-cw[data-season="spring"]`，不外溢；0 !important；类名只新增
- * `vc-cw-hero*` / `vc-cw-cross-seg` / `vc-cw-card-actions` 三个族，不碰搬迁件类名语义。
+ * `vc-cw-hero*` / `vc-cw-inspect*` / `vc-cw-card-actions` 三个族，不碰搬迁件类名语义。
  *
  * A0-2c 返工二（2026-12-15）：
  *   - 裁剪根治：hero 作为列 flex 子项必须 `flex:0 0 auto`（防被 flow 压缩），
@@ -206,53 +206,65 @@ body.theme-dark .vc-cw[data-season="spring"] .vc-cw-hero::after {
   }
 }
 
-/* ── 体检行三段（单元一）：k/v 结构，数字等宽 ── */
-.vc-cw[data-season="spring"] .vc-cw-card-cross {
-  gap: var(--wb-sp-2, 8px);
-  flex-wrap: wrap;
-}
-.vc-cw[data-season="spring"] .vc-cw-cross-seg {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--wb-sp-1, 4px);
-  padding: 1px 8px;
-  border: none;
-  border-radius: var(--wb-r-chip, 6px);
-  background: transparent;
-  font-size: var(--wb-fs-10, 10px);
-  line-height: var(--wb-lh-tight, 1.35);
-  cursor: pointer;
-  box-shadow: none;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.vc-cw[data-season="spring"] .vc-cw-cross-seg .k {
-  color: var(--hb-wb-ink3);
-  flex: none;
-}
-.vc-cw[data-season="spring"] .vc-cw-cross-seg .v {
-  font-family: var(--hb-wb-mono);
-  font-variant-numeric: tabular-nums;
+/* ── 体检摘要行 + 底部临时展开区（2026-12-24）：卡内只留摘要，详情在底部纸面抽屉 ── */
+.vc-cw[data-season="spring"] .vc-cw-cross-info {
   color: var(--hb-wb-ink2);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.vc-cw[data-season="spring"] .vc-cw-cross-seg[data-seg="changes"] .v { color: var(--hb-wb-accent); }
-.vc-cw[data-season="spring"] .vc-cw-cross-seg[data-seg="changes"] .v.is-del { color: var(--hb-wb-sakura); }
-.vc-cw[data-season="spring"] .vc-cw-cross-seg[data-seg="excerpt"] .v { color: var(--hb-wb-ink2); }
-.vc-cw[data-season="spring"] .vc-cw-cross-seg[data-seg="struct"] .v.is-warn { color: var(--hb-wb-sakura); }
-.vc-cw[data-season="spring"] .vc-cw-cross-seg:hover {
-  background: color-mix(in srgb, var(--hb-wb-accent) 10%, transparent);
-}
-.vc-cw[data-season="spring"] .vc-cw-cross-seg:hover .v,
-.vc-cw[data-season="spring"] .vc-cw-cross-seg:hover .k {
+.vc-cw[data-season="spring"] .vc-cw-cross-info:hover {
+  background: var(--hb-wb-accent-soft);
   color: var(--hb-wb-ink);
 }
-.vc-cw[data-season="spring"] .vc-cw-cross-seg:focus-visible {
-  outline: 2px solid var(--hb-wb-accent);
-  outline-offset: 1px;
+.vc-cw[data-season="spring"] .vc-cw-cross-chev {
+  color: var(--hb-wb-ink3);
+}
+.vc-cw[data-season="spring"] .vc-cw-card.is-inspecting {
+  border-color: var(--hb-wb-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hb-wb-accent) 35%, transparent),
+    0 4px 12px var(--hb-wb-shadow-lg);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect {
+  background: var(--hb-wb-rise);
+  border-top-color: var(--hb-wb-line);
+  box-shadow: 0 -8px 24px var(--hb-wb-shadow-lg);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-kicker {
+  color: var(--hb-wb-ink3);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-title {
+  color: var(--hb-wb-ink);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-close {
+  color: var(--hb-wb-ink2);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-close:hover {
+  background: var(--hb-wb-accent-soft);
+  color: var(--hb-wb-ink);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-seg {
+  background: color-mix(in srgb, var(--hb-wb-ink) 4%, transparent);
+  color: var(--hb-wb-ink);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-seg:hover {
+  background: var(--hb-wb-accent-soft);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-k {
+  color: var(--hb-wb-ink3);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-v {
+  color: var(--hb-wb-ink);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-seg[data-seg="changes"] .vc-cw-inspect-v {
+  color: var(--hb-wb-accent);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-v.is-del,
+.vc-cw[data-season="spring"] .vc-cw-inspect-v.is-warn {
+  color: var(--hb-wb-sakura);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-go {
+  color: var(--hb-wb-ink3);
+}
+.vc-cw[data-season="spring"] .vc-cw-inspect-seg:hover .vc-cw-inspect-go {
+  color: var(--hb-wb-accent);
 }
 
 /* ── 动作行（单元一）：次按钮口径——透明底 + 图标 + 短文案，不白底描边 ── */
