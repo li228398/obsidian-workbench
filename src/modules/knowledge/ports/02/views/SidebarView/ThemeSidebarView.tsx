@@ -483,13 +483,13 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
     }, [onNavigate])
 
     const handleSearchFocus = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
-      e.currentTarget.style.borderColor = 'var(--color-accent)'
-      e.currentTarget.style.boxShadow = '0 0 0 2px rgba(var(--color-accent-rgb), 0.2)'
+      e.currentTarget.style.borderColor = 'var(--interactive-accent)'
+      e.currentTarget.style.boxShadow = '0 0 0 2px color-mix(in srgb, var(--interactive-accent) 22%, transparent)'
     }, [])
 
     const handleSearchBlur = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
-      e.currentTarget.style.borderColor = 'var(--wb-c-line)'
-      e.currentTarget.style.boxShadow = 'inset 0 1px 2px rgba(0, 0, 0, 0.05)'
+      e.currentTarget.style.borderColor = 'var(--background-modifier-border)'
+      e.currentTarget.style.boxShadow = 'none'
     }, [])
 
     const generateMessengerMessages = useCallback(() => {
@@ -660,10 +660,10 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
         <div className="hb-sidebar-header" style={{
           padding: '12px 16px',
           borderBottom: '1px solid var(--background-modifier-border)',
-          background: 'linear-gradient(180deg, var(--hb-paper-bg, #FFFBF3) 0%, var(--hb-paper-bg-light, #FAF5EC) 100%)'
+          background: 'var(--wb-c-surface, var(--background-secondary))'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-            <span style={{ display: 'inline-flex', color: starFilter === 'star' ? 'var(--hb-apricot, #C9783C)' : 'var(--text-muted)' }}><UiIcon name={starFilter === 'star' ? 'star' : 'pin'} size={18} /></span>
+            <span style={{ display: 'inline-flex', color: starFilter === 'star' ? 'var(--interactive-accent)' : 'var(--text-muted)' }}><UiIcon name={starFilter === 'star' ? 'star' : 'pin'} size={18} /></span>
             <input
               ref={searchInputRef}
               type="text"
@@ -677,12 +677,12 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
                 padding: '8px 14px',
                 borderRadius: '8px',
                 border: '1px solid var(--background-modifier-border)',
-                backgroundColor: 'var(--hb-paper-bg-light, #FAF5EC)',
+                backgroundColor: 'var(--wb-c-surface, var(--background-primary))',
                 color: 'var(--text-normal)',
                 fontSize: '13px',
                 outline: 'none',
                 transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-                boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.05)'
+                boxShadow: 'none'
               }}
             />
           </div>
@@ -748,8 +748,8 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
                   alignItems: 'center',
                   gap: '2px',
                   cursor: stat.key === 'messenger' ? 'pointer' : 'default',
-                  border: (stat.key === 'messenger' && showMessenger) ? '1px solid var(--hb-apricot, #C9783C)' : '1px solid transparent',
-                  backgroundColor: (stat.key === 'messenger' && showMessenger) ? 'rgba(201, 120, 60, 0.10)' : 'var(--hb-paper-bg-light, #FAF8F5)',
+                  border: (stat.key === 'messenger' && showMessenger) ? '1px solid var(--interactive-accent)' : '1px solid transparent',
+                  backgroundColor: (stat.key === 'messenger' && showMessenger) ? 'color-mix(in srgb, var(--interactive-accent) 12%, transparent)' : 'var(--wb-c-surface, var(--background-secondary))',
                   transition: 'all 0.2s ease'
                 }}
               >
@@ -764,13 +764,13 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
             <div style={{
               marginTop: '12px',
               padding: '12px',
-              background: 'linear-gradient(135deg, rgba(201, 120, 60, 0.10) 0%, rgba(140, 79, 40, 0.06) 100%)',
+              background: 'color-mix(in srgb, var(--interactive-accent) 10%, transparent)',
               borderRadius: '10px',
-              border: '1px solid rgba(201, 120, 60, 0.22)'
+              border: '1px solid color-mix(in srgb, var(--interactive-accent) 26%, transparent)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ display: 'inline-flex', color: 'var(--hb-sienna, #8C4F28)' }}><UiIcon name="message-circle" size={18} /></span>
+                  <span style={{ display: 'inline-flex', color: 'var(--interactive-accent)' }}><UiIcon name="message-circle" size={18} /></span>
                   <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-normal)' }}>知识信使</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -796,13 +796,13 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
                       style={{
                         position: 'relative',
                         padding: '8px 22px 8px 10px',
-                        background: 'var(--hb-paper-bg-light, #FAF8F5)',
+                        background: 'var(--wb-c-surface, var(--background-secondary))',
                         borderRadius: '6px',
                         fontSize: '12px',
                         color: 'var(--text-muted)',
-                        borderLeft: msg.type === 'reminder' ? '3px solid #C9783C' :
-                                  msg.type === 'suggestion' ? '3px solid #8A8A5C' :
-                                  msg.type === 'review' ? '3px solid #8C4F28' : '3px solid #B8946A',
+                        borderLeft: msg.type === 'reminder' ? '3px solid var(--interactive-accent)' :
+                                  msg.type === 'suggestion' ? '3px solid var(--text-accent)' :
+                                  msg.type === 'review' ? '3px solid var(--interactive-accent-hover)' : '3px solid var(--text-faint)',
                         cursor: msg.action ? 'pointer' : 'default'
                       }}
                     >
@@ -1256,7 +1256,7 @@ function BlockListItem({ item, collapsedFiles, onToggleFileCollapse, tagColors, 
         {(clip.truncated || overflowing) && (
           <div
             onClick={(e) => { e.stopPropagation(); onToggleExpand(block.id) }}
-            style={{ marginTop: 6, fontSize: 12, color: 'var(--hb-sienna, #8C4F28)', cursor: 'pointer', textAlign: 'right', userSelect: 'none', flexShrink: 0 }}
+            style={{ marginTop: 6, fontSize: 12, color: 'var(--interactive-accent)', cursor: 'pointer', textAlign: 'right', userSelect: 'none', flexShrink: 0 }}
           >
             {/* 与底部统计共用语义字数；`clip.total` 是含空白/标点的原始码点数，不能当字数 */}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>

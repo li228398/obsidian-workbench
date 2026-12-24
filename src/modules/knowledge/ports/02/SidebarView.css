@@ -255,3 +255,45 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
 @media (pointer: coarse) {
 .hb-sidebar-card .hb-sb-iconbtn { width: 32px; height: 32px; opacity: 1; }
 }
+
+/* 2026-12-24 高亮块侧栏去硬编码 / 暗色适配（豆包工作）
+ * 1) 侧栏顶部、搜索框、统计卡、知识信使原先写死暖纸色（#FFFBF3 / #FAF5EC 等），暗色下仍是米白。
+ * 2) 这里只给 02 侧栏自身补暗色 p02 变量与按钮表面，不碰正文和其它视图。 */
+body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
+  --p02-background-primary: var(--background-primary);
+  --p02-background-secondary: var(--background-secondary);
+  --p02-background-primary-alt: var(--background-secondary-alt, var(--background-secondary));
+  --p02-background-modifier-hover: var(--background-modifier-hover);
+  --p02-background-modifier-border: var(--background-modifier-border);
+  --p02-text-normal: var(--text-normal);
+  --p02-text-muted: var(--text-muted);
+  --p02-text-faint: var(--text-faint);
+  --p02-hb-star: var(--interactive-accent);
+  --p02-hb-star-wash: color-mix(in srgb, var(--interactive-accent) 16%, transparent);
+}
+.hb-sidebar-container .hb-side-mode-btn {
+  background: var(--wb-c-surface);
+  border-color: var(--background-modifier-border);
+  color: var(--text-muted);
+  min-height: 32px;
+}
+.hb-sidebar-container .hb-side-mode-btn:hover {
+  color: var(--text-normal);
+  border-color: var(--interactive-accent);
+}
+.hb-sidebar-container .hb-side-mode-btn.is-active {
+  background: var(--interactive-accent);
+  border-color: transparent;
+  color: var(--text-on-accent);
+}
+.hb-sidebar-container .hb-side-mode-btn.is-star.is-active {
+  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--interactive-accent) 45%, transparent);
+  color: var(--interactive-accent);
+}
+.hb-sidebar-container .hb-sidebar-header {
+  background: var(--wb-c-surface);
+}
+@media (pointer: coarse) {
+  .hb-sidebar-container .hb-side-mode-btn { min-height: 36px; }
+}

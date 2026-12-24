@@ -89,7 +89,7 @@ export function EditBlockModal({ app, block, onClose, onSave, isMobile = false, 
   // ═══ 共用输入样式 ═══
   const inputBase: React.CSSProperties = {
     width: '100%', padding: `${pad}px`, borderRadius: 8,
-    border: '1px solid var(--background-modifier-border)',
+    border: '2px solid var(--background-modifier-border)',
     background: 'var(--background-secondary)', color: 'var(--text-normal)',
     fontSize: fs, outline: 'none', boxSizing: 'border-box',
   }
@@ -100,7 +100,7 @@ export function EditBlockModal({ app, block, onClose, onSave, isMobile = false, 
       <div style={{ background: 'var(--background-primary)', borderRadius: isMobile ? 12 : 8, padding: isMobile ? 20 : 24, width: '100%', maxWidth: isMobile ? '100%' : 560, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
 
         {/* 标题栏 */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isMobile ? 16 : 20, borderBottom: '1px solid var(--background-modifier-border)', paddingBottom: isMobile ? 12 : 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: isMobile ? 16 : 20, borderBottom: '2px solid var(--background-modifier-border)', paddingBottom: isMobile ? 12 : 16 }}>
           <h2 style={{ fontSize: isMobile ? 18 : 16, fontWeight: 600, margin: 0, color: 'var(--text-normal)' }}>编辑高亮块</h2>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: isMobile ? 10 : 8, borderRadius: 6, color: 'var(--text-muted)', minWidth: isMobile ? 44 : 'auto', minHeight: isMobile ? 44 : 'auto' }}>
             <svg width={isMobile ? 24 : 20} height={isMobile ? 24 : 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -183,7 +183,7 @@ export function EditBlockModal({ app, block, onClose, onSave, isMobile = false, 
         {/* 按钮 */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap }}>
           <button onClick={onClose}
-            style={{ padding: `${pad}px 20px`, borderRadius: 8, border: '1px solid var(--background-modifier-border)', background: 'var(--background-secondary)', color: 'var(--text-normal)', fontSize: fs, fontWeight: 600, cursor: 'pointer', minWidth: isMobile ? 44 : 'auto', minHeight: isMobile ? 44 : 'auto' }}>
+            style={{ padding: `${pad}px 20px`, borderRadius: 8, border: '2px solid var(--background-modifier-border)', background: 'var(--background-secondary)', color: 'var(--text-normal)', fontSize: fs, fontWeight: 600, cursor: 'pointer', minWidth: isMobile ? 44 : 'auto', minHeight: isMobile ? 44 : 'auto' }}>
             取消
           </button>
           <button onClick={handleSave}

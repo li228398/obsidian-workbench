@@ -42,6 +42,8 @@ const LEVELS: Array<{ at: number; title: string }> = [
   { at: 1000, title: '传说镇长' },
 ]
 
+export const TOWN_BANK_LEVELS: ReadonlyArray<{ at: number; title: string }> = LEVELS
+
 function todayKey(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

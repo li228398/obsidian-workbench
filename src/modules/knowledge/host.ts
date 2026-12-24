@@ -49,6 +49,7 @@ import {
 } from "./ports/02/types.ts";
 import { BlockService, type BlockServiceContext } from "./ports/02/services/BlockService.ts";
 import { setRelatedBlocksPlugin } from "./ports/02/components/showRelatedBlocksModal.tsx";
+import { showEditBlockModal } from "./ports/02/components/showEditModal.tsx";
 import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
 import {
   removeBlockData,
@@ -441,8 +442,9 @@ export function createLegacyKnowledgeHost(
     editBlock: async (blockId) => {
       const block = host.blocks.find((b) => b.id === blockId);
       if (!block?.filePath) return;
-      new Notice("02 编辑模态未接，已定位到块所在笔记（可直接编辑 callout）");
-      await ctx.navigate.openAt(block.filePath, 0);
+      // 2026-12-24：以前这里只提示并跳回笔记；现在调起真正的 02 编辑弹窗，
+      // 小镇居民/卡片工作台等所有「编辑高亮块」入口统一走这一处，保存回写 vault。
+      showEditBlockModal(host as unknown as Parameters<typeof showEditBlockModal>[0], block);
     },
     getAllTags: () => {
       const tags = new Set<string>();

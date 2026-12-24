@@ -44,7 +44,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
         style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(30, 27, 23, 0.35)',
+          background: 'color-mix(in srgb, var(--text-normal) 26%, transparent)',
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
           display: 'flex',
@@ -67,9 +67,9 @@ export const BaseModal: React.FC<BaseModalProps> = ({
             maxWidth,
             maxHeight,
             width: '100%',
-            background: 'linear-gradient(180deg, var(--background-primary) 0%, var(--background-secondary) 100%)',
+            background: 'var(--wb-c-surface, var(--background-primary))',
             borderRadius: '18px',
-            boxShadow: '0 12px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08)',
+            boxShadow: '0 18px 48px color-mix(in srgb, var(--text-normal) 22%, transparent), 0 2px 8px color-mix(in srgb, var(--text-normal) 10%, transparent)',
             border: '1px solid var(--background-modifier-border)',
             overflow: 'hidden',
             display: 'flex',
@@ -86,17 +86,26 @@ export const BaseModal: React.FC<BaseModalProps> = ({
               className="hb-modal-header"
               style={{
                 flexShrink: 0,
-                padding: '16px 20px',
+                padding: '14px 18px',
                 borderBottom: '1px solid var(--background-modifier-border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                background: 'var(--wb-c-surface)'
+                gap: 10,
+                background: 'linear-gradient(180deg, color-mix(in srgb, var(--hb-rococo-matte-gold) 12%, var(--wb-c-surface)) 0%, var(--wb-c-surface) 100%)'
               }}
             >
-              <div className="hb-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {icon && <span className="hb-modal-icon">{/^[a-z][a-z0-9-]*$/.test(icon) ? <UiIcon name={icon} size={18} /> : <UiIcon emoji={icon} size={18} />}</span>}
-                <span className="hb-modal-title-text" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-normal)' }}>{title}</span>
+              <div className="hb-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                {icon && (
+                  <span className="hb-modal-icon" style={{
+                    width: 34, height: 34, flex: '0 0 34px', borderRadius: 11,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'color-mix(in srgb, var(--hb-rococo-matte-gold) 20%, transparent)',
+                    border: '2px solid color-mix(in srgb, var(--hb-rococo-matte-gold) 38%, transparent)',
+                    color: 'var(--hb-rococo-plum-ink)',
+                  }}>{/^[a-z][a-z0-9-]*$/.test(icon) ? <UiIcon name={icon} size={18} /> : <UiIcon emoji={icon} size={18} />}</span>
+                )}
+                <span className="hb-modal-title-text" style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-normal)', letterSpacing: '.01em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
               </div>
               {showCloseButton && (
                 <button
@@ -105,23 +114,25 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                   onClick={onClose}
                   style={{
                     border: '1px solid var(--background-modifier-border)',
-                    background: 'var(--wb-c-paper)',
-                    borderRadius: '10px',
-                    width: 40,
-                    height: 40,
+                    background: 'transparent',
+                    borderRadius: '999px',
+                    width: 34,
+                    height: 34,
                     flexShrink: 0,
                     cursor: 'pointer',
-                    fontSize: 14,
                     color: 'var(--text-muted)',
-                    transition: 'background 0.15s'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'background 0.15s, color 0.15s, border-color 0.15s'
                   }}
-                  onMouseOver={e => (e.currentTarget.style.background = 'var(--background-modifier-hover)')}
-                  onMouseOut={e => (e.currentTarget.style.background = 'var(--wb-c-paper)')}
+                  onMouseOver={e => { e.currentTarget.style.background = 'var(--background-modifier-hover)'; e.currentTarget.style.color = 'var(--text-normal)' }}
+                  onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)' }}
                 ><UiIcon name="x" size={15} /></button>
               )}
             </div>
           )}
-          <div className="hb-modal-body" style={{ padding: '20px', overflowY: 'auto' }}>
+          <div className="hb-modal-body" style={{ padding: '18px 20px', overflowY: 'auto' }}>
             {children}
           </div>
         </div>

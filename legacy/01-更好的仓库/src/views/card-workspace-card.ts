@@ -139,12 +139,7 @@ export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
 	// 批二 A0-2：四行卡 · 跨模块体检行（01 变动 / 02 摘录 / 03 结构）。
 	// 先同步占 is-empty 行位（落在标签行与 meta 之间），数据到了异步填三段；
 	// 联动条目没有本库路径口径，不挂；三路全无数据时整行移除，卡片保持干净。
-	if (!it.linkKind) {
-		const crossRow = card.createDiv({ cls: "vc-cw-card-cross is-empty" });
-		void host.fillCrossRow(crossRow, it.path);
-		// 批二 A0-2b：动作行（打开 / 复习 / 体检，走原模块命令）——蓝图四行卡第四行
-		host.buildActionRow(card, it.path);
-	}
+	if (!it.linkKind) host.buildActionRow(card, it.path);
 
 	const meta = card.createDiv({ cls: "vc-cw-card-meta" });
 	// 已选模式：卡片首位显示「来源」（在哪个范围选的；只上溯一级，如 `收件箱` / `#标签`）。
@@ -171,6 +166,11 @@ export function buildCard(host: CardRenderHost, it: CardItem): HTMLElement {
 	if (it.usageToday > 0) {
 		meta.createSpan({ cls: "vc-cw-dot", text: "·" });
 		meta.createSpan({ cls: "vc-cw-badge-today", text: "今日读过" });
+	}
+	// 2026-12-24：跨模块体检摘要放到卡片最底部信息区（支持换行），点击后在底部临时展开详情。
+	if (!it.linkKind) {
+		const crossRow = card.createDiv({ cls: "vc-cw-card-cross is-empty" });
+		void host.fillCrossRow(crossRow, it.path);
 	}
 	return card;
 }

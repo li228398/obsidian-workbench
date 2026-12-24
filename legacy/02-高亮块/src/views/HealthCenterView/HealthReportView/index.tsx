@@ -1179,6 +1179,10 @@ const [menuOpen, setMenuOpen] = useState(false)
           </div>
         </div>
         <HelpQueuePanel
+          allResidents={blocks.map(b => {
+            const metrics = getMetrics(b)
+            return { block: b, metrics, message: getResidentMessage(b, metrics), hasDefect: hasCompletenessDefect(b) }
+          })}
           residents={cache.distressedResidents}
           maxDisplay={healthSettings.maxDistressedDisplay}
           isNarrow={isMobile || Platform.isMobile}

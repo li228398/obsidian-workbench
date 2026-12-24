@@ -1,34 +1,39 @@
 import { UiIcon } from '../../../../components/Icons'
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import type { DistressedResident } from '../types'
 import { RESIDENT_FILTER_BY_KEY } from '../utils/residentFilters'
 import type { ResidentFilterKey } from '../utils/residentFilters'
+import { isExcellentResident, isDistressedResident } from '../utils/residentClassify'
+import { hasUserTitle } from '../../../../core/blockTitle'
 
 /**
- * 🤝 需要帮助（2026-11-09 S4）
+ * 🤝 居民页（2026-11-09 S4 初版 → 2026-12-24 改造成「全部居民」总览 · 豆包工作）
  *
- * 旧实现是「一张大卡里塞 3 张 ResidentCard + 一组彩色告警瓦片」，一页只装得下两个模块，
- * 而告警瓦片（高龄 / 字数偏多 / 无家可归）和居民名册里的筛选 chip 是同一批口径 —— 同一个入口摆了两遍。
- *
- * 现在按「小镇版图」的读法重排这一页：
- *  1) 待助版图：按问题类型分区，每区一块，面积按人数占比 —— 一眼看出「这批人卡在哪」
- *  2) 今天最该看的 3 位：把「N 位待助」收成「今天 3 位」，点一下就处理
- *  3) 全部待助居民：紧凑行列表（一屏 8–10 位），不再是每屏 3 张大卡
+ * 旧版只列待助居民，状态优秀/安稳的居民在这一页完全看不到，等于把小镇切成两半。
+ * 新版三档切换：
+ *  - 全部居民：待助在前、优秀在后，一屏看全小镇；
+ *  - 需要帮助：今天先看 3 位 + 其余待助（问题类型收成一排可点小签，不再占一大块版图）；
+ *  - 状态优秀：心情昂扬或三星优质，点开看档案 / 编辑。
+ * 卡片统一成一张有头像环、心情刻度、状态徽章与底部动作的居民牌，全部走 CSS 语义令牌。
  */
 
 interface HelpQueuePanelProps {
+  /** 全部居民（含待助/普通/优秀） */
+  allResidents: DistressedResident[]
+  /** 待助居民（沿用缓存口径） */
   residents: DistressedResident[]
   maxDisplay: number
   /** 打开居民详情（信纸弹窗） */
   onOpenResident: (resident: DistressedResident) => void
-  /** 去照料：直接打开笔记 */
+  /** 去照料：调起编辑高亮块 */
   onCare: (resident: DistressedResident) => void
   /** 带筛选打开居民名册 */
   onOpenRoster: (filterLabel: string) => void
   isNarrow: boolean
 }
 
-/** 版图分区：只放「待助居民能被归到哪一类」，顺序按处理优先级排 */
+type Scope = 'all' | 'help' | 'excellent'
+
 const DISTRICTS: Array<{ key: ResidentFilterKey; icon: string }> = [
   { key: 'aging', icon: 'user' },
   { key: 'fat', icon: 'ruler' },
@@ -38,189 +43,299 @@ const DISTRICTS: Array<{ key: ResidentFilterKey; icon: string }> = [
   { key: 'rarelyUpdated', icon: 'hourglass' },
 ]
 
+function moodTone(score: number): 'ok' | 'warn' | 'danger' {
+  if (score >= 80) return 'ok'
+  if (score >= 60) return 'warn'
+  return 'danger'
+}
+
 function moodIcon(score: number): string {
-  if (score >= 85) return 'smile'
-  if (score >= 70) return 'smile'
-  if (score >= 50) return 'meh'
-  if (score >= 30) return 'frown'
+  if (score >= 80) return 'smile'
+  if (score >= 60) return 'meh'
   return 'frown'
 }
 
+/** 一张居民牌：头像环 + 状态徽章 + 心情刻度 + 完整度 + 心声 + 动作 */
+const ResidentTile: React.FC<{
+  resident: DistressedResident
+  /** help | excellent | steady */
+  status: 'help' | 'excellent' | 'steady'
+  featured?: boolean
+  onOpenProfile: () => void
+  onCare?: () => void
+}> = ({ resident, status, featured, onOpenProfile, onCare }) => {
+  const { block, metrics } = resident
+  const title = block.title || '未命名居民'
+  const score = Math.max(0, Math.min(100, metrics.healthScore))
+  const tone = status === 'help' ? moodTone(score) : status === 'excellent' ? 'ok' : moodTone(score)
+  const statusLabel = status === 'help' ? '需要帮助' : status === 'excellent' ? '状态优秀' : '安稳居民'
+  const statusIcon = status === 'help' ? 'heart' : status === 'excellent' ? 'crown' : 'leaf'
+  const theme = block.theme || '无家可归'
+  const tags = (block.tags || []).slice(0, 2)
+  const unnamed = !hasUserTitle(block)
+
+  return (
+    <article
+      className={`hb-resident-tile is-${status}`}
+      data-tone={tone}
+      data-featured={featured ? 'true' : 'false'}
+      role="button"
+      tabIndex={0}
+      title={resident.message || title}
+      onClick={onOpenProfile}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenProfile() } }}
+    >
+      <span className="hb-resident-tile-crest" aria-hidden="true"><UiIcon name={statusIcon} size={12} /></span>
+      <header className="hb-resident-tile-head">
+        <div className="hb-resident-tile-ring" style={{ ['--pct' as string]: score }} data-tone={tone}>
+          <span className="hb-resident-tile-avatar"><UiIcon name={moodIcon(score)} size={18} /></span>
+        </div>
+        <div className="hb-resident-tile-id">
+          <div className="hb-resident-tile-titleline">
+            <span className="hb-resident-tile-name" title={title}>{title}</span>
+            {unnamed && <span className="hb-card-chip" data-tone="neutral">首行命名</span>}
+          </div>
+          <div className="hb-resident-tile-meta">
+            <span><UiIcon name="map-pin" size={11} /> {theme}</span>
+            {status !== 'steady' && (
+              <span className="hb-resident-tile-badge" data-tone={status === 'help' ? 'danger' : 'ok'}>
+                <UiIcon name={statusIcon} size={10} /> {statusLabel}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="hb-resident-tile-mood" data-tone={tone} title="心情值">
+          <b>{score}</b>
+          <span>心情</span>
+        </div>
+      </header>
+
+      <div className="hb-resident-tile-meters">
+        <div className="hb-resident-tile-meter">
+          <span>心情</span>
+          <div className="hb-resident-tile-track" data-tone={tone} aria-hidden="true">
+            <i style={{ width: `${score}%` }} />
+          </div>
+          <em>{score}</em>
+        </div>
+        <div className="hb-resident-tile-meter">
+          <span>完整度</span>
+          <div className="hb-resident-tile-track" data-tone="neutral" aria-hidden="true">
+            <i style={{ width: `${Math.max(0, Math.min(100, metrics.completenessScore))}%` }} />
+          </div>
+          <em>{metrics.completenessScore}%</em>
+        </div>
+      </div>
+
+      {resident.message
+        ? <p className="hb-resident-tile-quote">“{resident.message}”</p>
+        : <p className="hb-resident-tile-quote is-empty">住在「{theme}」，一切如常。</p>}
+
+      <footer className="hb-resident-tile-foot">
+        <div className="hb-resident-tile-tags">
+          {tags.length > 0
+            ? tags.map(t => <span key={t} className="hb-resident-tile-tag">#{t}</span>)
+            : <span className="hb-resident-tile-tag is-muted">无标签</span>}
+        </div>
+        <div className="hb-resident-tile-actions">
+          {onCare && (
+            <button
+              type="button"
+              className="hb-card-btn is-primary"
+              onClick={(e) => { e.stopPropagation(); onCare() }}
+            >去照料 <UiIcon name="chevron-right" size={12} /></button>
+          )}
+          <button
+            type="button"
+            className="hb-card-btn is-ghost"
+            onClick={(e) => { e.stopPropagation(); onOpenProfile() }}
+          ><UiIcon name="contact" size={12} /> 档案</button>
+        </div>
+      </footer>
+    </article>
+  )
+}
+
 export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
-  residents, maxDisplay, onOpenResident, onCare, onOpenRoster, isNarrow,
+  allResidents, residents, maxDisplay, onOpenResident, onCare, onOpenRoster, isNarrow,
 }) => {
+  const [scope, setScope] = useState<Scope>('all')
+  const [showAll, setShowAll] = useState(false)
+
   const total = residents.length
+  const allCount = allResidents.length
 
-  const districts = useMemo(() => {
-    return DISTRICTS
-      .map(({ key, icon }) => {
-        const def = RESIDENT_FILTER_BY_KEY[key]
-        const count = residents.filter(r => def.test(r.block, r.metrics)).length
-        return { key, icon, label: def.label, hint: def.hint, count }
-      })
-      .filter(d => d.count > 0)
-      .sort((a, b) => b.count - a.count)
-  }, [residents])
+  const excellentList = useMemo(
+    () => allResidents.filter(r => isExcellentResident(r.block, r.metrics) && !isDistressedResident(r.block, r.metrics)),
+    [allResidents]
+  )
 
-  // 今天最该看的 3 位：心情最低的（同一口径，不另起一套判定）
+  // 全部居民：待助（心情低的在前）→ 优秀（心情高的在前）→ 普通居民
+  const sortedAll = useMemo(() => {
+    const helpIds = new Set(residents.map(r => r.block.id || r.block.title))
+    const rank = (r: DistressedResident): number => {
+      if (helpIds.has(r.block.id || r.block.title)) return 0
+      if (isExcellentResident(r.block, r.metrics)) return 1
+      return 2
+    }
+    return [...allResidents].sort((a, b) => {
+      const ra = rank(a); const rb = rank(b)
+      if (ra !== rb) return ra - rb
+      return ra === 2 ? b.metrics.healthScore - a.metrics.healthScore : a.metrics.healthScore - b.metrics.healthScore
+    })
+  }, [allResidents, residents])
+
   const todayThree = useMemo(
     () => [...residents].sort((a, b) => a.metrics.healthScore - b.metrics.healthScore).slice(0, 3),
     [residents]
   )
 
-  if (total === 0) {
-    return (
-      <div className="hb-rococo-panel" style={{ marginBottom: 20, padding: '18px 16px' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--hb-rococo-plum-ink)', marginBottom: 4 }}><UiIcon name="leaf" size={14} /> 今天没有需要帮助的居民</div>
-        <div style={{ fontSize: 12, color: 'var(--hb-rococo-info)' }}>小镇状态不错，去广场看看动态吧。</div>
-      </div>
-    )
+  const districts = useMemo(() => DISTRICTS
+    .map(({ key, icon }) => {
+      const def = RESIDENT_FILTER_BY_KEY[key]
+      const count = residents.filter(r => def.test(r.block, r.metrics)).length
+      return { key, icon, label: def.label, count }
+    })
+    .filter(d => d.count > 0)
+    .sort((a, b) => b.count - a.count), [residents])
+
+  const statusOf = (r: DistressedResident): 'help' | 'excellent' | 'steady' => {
+    if (residents.some(x => (x.block.id || x.block.title) === (r.block.id || r.block.title))) return 'help'
+    if (isExcellentResident(r.block, r.metrics)) return 'excellent'
+    return 'steady'
   }
 
+  const pageSize = Math.max(6, maxDisplay || 9)
+  const listForScope = scope === 'all' ? sortedAll : scope === 'help' ? residents : excellentList
+  const shown = showAll ? listForScope : listForScope.slice(0, pageSize)
+  const rest = listForScope.length - shown.length
+
+  const tabs: Array<{ key: Scope; label: string; icon: string; count: number; tone: string }> = [
+    { key: 'all', label: '全部居民', icon: 'users', count: allCount, tone: 'neutral' },
+    { key: 'help', label: '需要帮助', icon: 'heart', count: total, tone: 'danger' },
+    { key: 'excellent', label: '状态优秀', icon: 'crown', count: excellentList.length, tone: 'ok' },
+  ]
+
   return (
-    <div style={{ marginBottom: 20 }}>
-      {/* ── 1. 待助版图：按问题类型分区，面积按人数 ── */}
-      <h3 className="hb-rococo-section-title">
-        <span className="ico"><UiIcon name="map" size={15} /></span>
-        <span className="txt">待助版图</span>
-        <span className="hint">{total} 位 · 按问题类型分片</span>
-      </h3>
-      <div style={{
-        position: 'relative',
-        borderRadius: 14,
-        padding: isNarrow ? 12 : 16,
-        background: 'var(--wb-c-surface)',
-        border: '1px solid var(--hb-rococo-border-fine)',
-        overflow: 'hidden',
-        marginBottom: 18,
-      }}>
-        <div style={{ position: 'absolute', top: 10, right: 14, opacity: 0.55, pointerEvents: 'none' }}><UiIcon name="compass" size={15} /></div>
-
-        <div style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' }}>
-          {districts.map(d => {
-            const pct = Math.round((d.count / total) * 100)
-            const grow = Math.max(0.8, Math.min(3, 0.8 + (d.count / total) * 3))
-            return (
-              <div
-                key={d.key}
-                role="button"
-                tabIndex={0}
-                title={`${d.label}（${d.hint}）· ${d.count} 位`}
-                onClick={() => onOpenRoster(d.label)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenRoster(d.label) } }}
-                style={{
-                  flex: `${grow} 1 150px`,
-                  minWidth: isNarrow ? 130 : 150,
-                  padding: '12px 14px',
-                  background: 'var(--wb-c-paper)',
-                  border: '1px solid var(--hb-rococo-border-fine)',
-                  borderRadius: 12,
-                  cursor: 'pointer',
-                  color: 'var(--hb-rococo-plum-ink)',
-                }}
-              >
-                <div style={{ fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--hb-rococo-matte-gold)' }}>待助 · 一类</div>
-                <div style={{ fontSize: 16, fontWeight: 700, fontFamily: 'var(--wb-f-serif)', marginTop: 4, overflowWrap: 'anywhere' }}>
-                  <UiIcon name={d.icon} size={16} /> {d.label}
-                </div>
-                <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-end', gap: 6 }}>
-                  <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1 }}>{d.count}</span>
-                  <span style={{ fontSize: 11, color: 'var(--hb-rococo-info)', marginBottom: 2 }}>位 · 占 {pct}%</span>
-                </div>
-                <div style={{ marginTop: 6, fontSize: 11, color: 'var(--hb-rococo-matte-gold)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>去处理 <UiIcon name="chevron-right" size={12} /></div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* ── 2. 今天最该看的 3 位 ── */}
-      <h3 className="hb-rococo-section-title">
-        <span className="ico"><UiIcon name="sun" size={15} /></span>
-        <span className="txt">今天最该看的 3 位</span>
-        <span className="hint">心情最低的，先照顾他们</span>
-      </h3>
-      <div className="hb-rococo-list" style={{ marginBottom: 18 }}>
-        {todayThree.map(r => {
-          const score = r.metrics.healthScore
-          return (
-            <div key={r.block.id || r.block.title} style={{ display: 'flex', gap: 6, alignItems: 'stretch' }}>
-              <div
-                className="hb-rococo-row"
-                role="button"
-                tabIndex={0}
-                style={{ flex: '1 1 auto', minWidth: 0 }}
-                title={r.message}
-                onClick={() => onOpenResident(r)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenResident(r) } }}
-              >
-                <span className="hb-rococo-row-icon">{r.isCritical ? <span className="hb-resident-status is-cold" /> : <UiIcon name={moodIcon(score)} size={15} />}</span>
-                <span className="hb-rococo-row-main">
-                  <span className="hb-rococo-row-title">{r.block.title || '未命名居民'}</span>
-                  <span className="hb-rococo-row-sub">{r.message}</span>
-                </span>
-                <span className="hb-rococo-row-num">{score}</span>
-                <span className="hb-rococo-row-unit">分</span>
-              </div>
-              <button
-                className="hb-rococo-btn"
-                style={{ flex: '0 0 auto', height: 'auto', minHeight: 36, alignSelf: 'center', whiteSpace: 'nowrap' }}
-                onClick={() => onCare(r)}
-              >去照料</button>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* ── 3. 全部待助居民：紧凑行，一屏更多 ── */}
-      <h3 className="hb-rococo-section-title">
-        <span className="ico"><UiIcon name="clipboard-list" size={15} /></span>
-        <span className="txt">全部待助居民</span>
-        <span className="hint">共 {total} 位</span>
-      </h3>
-      <div className="hb-rococo-list">
-        {residents.slice(0, maxDisplay).map(r => {
-          const score = r.metrics.healthScore
-          const ageDays = Math.floor((Date.now() - (r.block.createdAt || Date.now())) / 86400000)
-          return (
-            <div
-              key={r.block.id || r.block.title}
-              className="hb-rococo-row"
-              role="button"
-              tabIndex={0}
-              title={r.message}
-              onClick={() => onOpenResident(r)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenResident(r) } }}
+    <div className="hb-resident-board">
+      <div className="hb-resident-board-bar">
+        <div className="hb-resident-board-tabs" role="tablist" aria-label="居民筛选">
+          {tabs.map(t => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={scope === t.key}
+              className="hb-resident-board-tab"
+              data-active={scope === t.key ? 'true' : 'false'}
+              data-tone={t.tone}
+              onClick={() => { setScope(t.key); setShowAll(false) }}
             >
-              <span className="hb-rococo-row-icon">{r.isCritical ? <span className="hb-resident-status is-cold" /> : <UiIcon name={moodIcon(score)} size={15} />}</span>
-              <span className="hb-rococo-row-main">
-                <span className="hb-rococo-row-title">{r.block.title || '未命名居民'}</span>
-                <span className="hb-rococo-row-sub">
-                  心情 {score} · {ageDays} 天
-                  {r.hasDefect ? ' · 元数据不齐' : ''}
-                  {r.block.tags && r.block.tags.length > 0 ? ` · ${r.block.tags.slice(0, 2).join(' / ')}` : ' · 无标签'}
-                </span>
+              <UiIcon name={t.icon} size={14} />
+              <span>{t.label}</span>
+              <b>{t.count}</b>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="hb-community-visit"
+          onClick={() => onOpenRoster(scope === 'excellent' ? '优秀' : scope === 'help' ? '全部' : '全部')}
+        ><UiIcon name="clipboard-list" size={12} /> 打开名册</button>
+      </div>
+
+      {/* 待助问题类型：收成一排可点小签，不再占一整块版图 */}
+      {scope === 'help' && districts.length > 0 && (
+        <div className="hb-resident-board-districts" aria-label="待助类型">
+          <span className="hb-resident-board-districts-label">问题类型</span>
+          {districts.map(d => (
+            <button
+              key={d.key}
+              type="button"
+              className="hb-resident-board-chip"
+              title={`${d.label} · ${d.count} 位`}
+              onClick={() => onOpenRoster(d.label)}
+            ><UiIcon name={d.icon} size={12} /> {d.label}<b>{d.count}</b></button>
+          ))}
+        </div>
+      )}
+
+      {scope === 'help' && todayThree.length > 0 && (
+        <>
+          <h3 className="hb-rococo-section-title">
+            <span className="ico"><UiIcon name="sun" size={15} /></span>
+            <span className="txt">今天先看这 3 位</span>
+            <span className="hint">心情最低的，先照顾他们</span>
+          </h3>
+          <div className="hb-resident-board-grid is-featured">
+            {todayThree.map(r => (
+              <ResidentTile
+                key={r.block.id || r.block.title}
+                resident={r}
+                status="help"
+                featured
+                onOpenProfile={() => onOpenResident(r)}
+                onCare={() => onCare(r)}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      <h3 className="hb-rococo-section-title">
+        <span className="ico"><UiIcon name={scope === 'excellent' ? 'crown' : scope === 'help' ? 'heart' : 'users'} size={15} /></span>
+        <span className="txt">
+          {scope === 'all' ? '小镇全部居民' : scope === 'help' ? `其余需要帮助的居民` : '状态优秀的居民'}
+        </span>
+        <span className="hint">
+          {scope === 'all'
+            ? `${allCount} 位 · 待助 ${total} · 优秀 ${excellentList.length}`
+            : scope === 'help'
+              ? `共 ${total} 位`
+              : `共 ${excellentList.length} 位 · 心情昂扬或三星优质`}
+        </span>
+      </h3>
+
+      {listForScope.length === 0 ? (
+        <div className="hb-resident-board-empty">
+          <UiIcon name={scope === 'help' ? 'sparkles' : 'leaf'} size={18} />
+          <b>{scope === 'help' ? '今天没有需要帮助的居民' : scope === 'excellent' ? '还没有状态优秀的居民' : '还没有居民'}</b>
+          <span>{scope === 'help' ? '小镇状态不错，切到「全部居民」看看大家吧。' : scope === 'excellent' ? '补完档案、写上标题与标签，居民心情会慢慢涨起来。' : '去笔记里创建第一条高亮块，小镇就会迎来第一位居民。'}</span>
+        </div>
+      ) : (
+        <>
+          <div className="hb-resident-board-grid">
+            {shown.map(r => {
+              const st = statusOf(r)
+              return (
+                <ResidentTile
+                  key={r.block.id || r.block.title}
+                  resident={r}
+                  status={st}
+                  onOpenProfile={() => onOpenResident(r)}
+                  onCare={st === 'help' ? () => onCare(r) : undefined}
+                />
+              )
+            })}
+          </div>
+          {(rest > 0 || showAll) && (
+            <div className="hb-resident-board-more">
+              <button
+                type="button"
+                className="hb-rococo-btn"
+                style={{ height: 'auto', minHeight: 36, background: 'var(--wb-c-surface)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
+                onClick={() => setShowAll(!showAll)}
+              >
+                <UiIcon name={showAll ? 'chevron-up' : 'chevron-down'} size={13} />
+                {showAll ? '收起，只看前面几位' : `展开其余 ${rest} 位居民`}
+              </button>
+              <span className="hb-resident-board-more-note">
+                当前显示 {shown.length} / {listForScope.length} 位{isNarrow ? '' : ' · 点卡片看档案'}
               </span>
-              <span className="hb-rococo-row-num">{score}</span>
-              <span className="hb-rococo-row-unit">分</span>
             </div>
-          )
-        })}
-      </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        <button
-          className="hb-rococo-btn"
-          style={{ height: 'auto', minHeight: 36 }}
-          onClick={() => onOpenRoster('全部')}
-        ><UiIcon name="clipboard-list" size={13} /> 查看全部 {total} 位</button>
-        <button
-          className="hb-rococo-btn"
-          style={{ height: 'auto', minHeight: 36, background: 'var(--wb-c-surface)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
-          onClick={() => onOpenRoster('无家可归')}
-        ><UiIcon name="tag" size={13} /> 先补标签</button>
-      </div>
+          )}
+        </>
+      )}
     </div>
   )
 }
-
-
