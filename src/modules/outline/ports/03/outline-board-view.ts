@@ -1427,6 +1427,7 @@ export class OutlineBoardView extends ItemView {
             const row = list.createDiv({ cls: "hdd-board-list-item" });
             this.clickable(row, () => void this.togglePreview(row, h));
             row.addEventListener("contextmenu", (ev) => this.openHeadingAttrMenu(ev, h));
+            this.appendAttrBadges(row, h);
             badge(row, { text: `★${h.score}`, tone: "neutral" });
             const titleText = stripScoreMark(h.title);
             const fileText = fileLabel(h.filePath);
@@ -1508,6 +1509,20 @@ export class OutlineBoardView extends ItemView {
             );
         }
         menu.showAtMouseEvent(ev);
+    }
+
+    /** P1 属性徽标：把 sidecar 的类型 / 主题 / 状态直接标在看板行内（有才显示，不制造空徽标） */
+    private appendAttrBadges(row: HTMLElement, h: BoardHeading): void {
+        const store = this.attrStore;
+        if (!store) return;
+        const rec = getOutlineAttr(store.getData(), h.filePath, h.title, this.nthOfHeading(h, this.collect()));
+        if (!rec) return;
+        if (rec.kind) badge(row, { text: rec.kind, tone: "neutral", title: "大纲类型" });
+        if (rec.topic) badge(row, { text: `#${rec.topic}`, tone: "neutral", title: "大纲主题" });
+        if (rec.status) {
+            const tone = rec.status === "已完成" ? "ok" : rec.status === "待办" || rec.status === "进行中" ? "pending" : "neutral";
+            badge(row, { text: rec.status, tone, title: "大纲状态" });
+        }
     }
 
     /** 写一条 sidecar 属性并落盘，随后重绘（属性筛选即时生效） */
@@ -1979,6 +1994,7 @@ export class OutlineBoardView extends ItemView {
             const row = list.createDiv({ cls: "hdd-board-list-item" });
             this.clickable(row, () => void this.togglePreview(row, h));
             row.addEventListener("contextmenu", (ev) => this.openHeadingAttrMenu(ev, h));
+            this.appendAttrBadges(row, h);
             const s = parseScoreMark(h.title);
             badge(row, {
                 text: s === null ? (isExcludedMark(h.title) ? "×" : "—") : `★${s}`,
@@ -2023,6 +2039,7 @@ export class OutlineBoardView extends ItemView {
             const row = list.createDiv({ cls: "hdd-board-list-item" });
             this.clickable(row, () => this.openSection(h));
             row.addEventListener("contextmenu", (ev) => this.openHeadingAttrMenu(ev, h));
+            this.appendAttrBadges(row, h);
             badge(row, { text: `H${h.level}`, tone: "faint" });
             const titleText = stripScoreMark(h.title);
             const fileText = fileLabel(h.filePath);
