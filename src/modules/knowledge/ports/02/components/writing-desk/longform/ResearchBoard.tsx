@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { UiIcon } from '../../Icons'
 import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import type { LoadedProject } from './types'
+import { bodyLinksToTarget, buildChapterDeps, collectEvidence, countChapterStatuses } from './research-board-model'
 
 type BoardTab = 'chapters' | 'clues' | 'evidence' | 'timeline' | 'goals' | 'history'
 
@@ -49,43 +50,9 @@ export function ResearchBoard({
     () => chapters.filter((ch) => ch.nextStep.trim()),
     [chapters],
   )
-  const statusCounts = useMemo(() => {
-    const m: Record<string, number> = { 待写: 0, 草稿: 0, 修订: 0, 定稿: 0 }
-    for (const ch of chapters) m[ch.status] = (m[ch.status] ?? 0) + 1
-    return m
-  }, [chapters])
-
-  const evidence = useMemo(() => {
-    const map = new Map<string, { linkRaw: string; display: string; planning: string[]; landed: string[] }>()
-    for (const ch of chapters) {
-      const body = chapterBodies[ch.index] ?? ''
-      const title = ch.displayTitle || ch.linkTarget || `第 ${ch.index + 1} 篇`
-      for (const ref of ch.plannedRefs) {
-        const key = ref.linkRaw
-        let item = map.get(key)
-        if (!item) {
-          item = { linkRaw: key, display: ref.display || ref.fileTarget || ref.target, planning: [], landed: [] }
-          map.set(key, item)
-        }
-        if (!item.planning.includes(title)) item.planning.push(title)
-        const hit = body.includes(ref.fileTarget || ref.target) || body.includes(ref.target)
-        if (hit && !item.landed.includes(title)) item.landed.push(title)
-      }
-    }
-    return [...map.values()].sort((a, b) => b.planning.length - a.planning.length)
-  }, [chapters, chapterBodies])
-
-  const chapterDeps = useMemo(() => {
-    const rows = chapters.map((ch) => {
-      const body = chapterBodies[ch.index] ?? ''
-      const related = chapters
-        .filter((other) => other.index !== ch.index && other.displayTitle && body.includes(`[[${other.displayTitle}`))
-        .map((other) => other.displayTitle)
-      return { ch, related, bodyLen: body.trim().length }
-    })
-    return rows
-  }, [chapters, chapterBodies])
-
+  const statusCounts = useMemo(() => countChapterStatuses(chapters), [chapters])
+  const evidence = useMemo(() => collectEvidence(chapters, chapterBodies), [chapters, chapterBodies])
+  const chapterDeps = useMemo(() => buildChapterDeps(chapters, chapterBodies), [chapters, chapterBodies])
   const clueCount = openQuestions.length + blockers.length + openIdeas.length
   const bodyLen = (idx: number): number => (chapterBodies[idx] ?? '').trim().length
 
@@ -129,7 +96,7 @@ export function ResearchBoard({
             {chapters.map((ch) => {
               const body = bodyLen(ch.index)
               const refTotal = ch.plannedRefs.length
-              const refLanded = ch.plannedRefs.filter((r) => body > 0 && (chapterBodies[ch.index] ?? '').includes(r.fileTarget || r.target)).length
+              const refLanded = ch.plannedRefs.filter((r) => bodyLinksToTarget(chapterBodies[ch.index] ?? '', r.fileTarget || r.target)).length
               return (
                 <article
                   key={ch.index}
@@ -269,7 +236,7 @@ export function ResearchBoard({
               <ol className="wb-wd-rb-tllist">
                 {chapterDeps.map(({ ch, related, bodyLen }) => (
                   <li key={ch.index}>
-                    <button type="button" className="wb-wd-rb-tlrow" data-depth={Math.min(ch.depth, 2)} onClick={() => onOpenChapter(ch.index, 'sheet')}>
+                    <button type="button" className="wb-wd-rb-tlrow" data-depth={Math.min(ch.depth ?? 0, 2)} onClick={() => onOpenChapter(ch.index, 'sheet')}>
                       <span className="wb-wd-rb-tlnum wb-num">{ch.index + 1}</span>
                       <span className="wb-wd-rb-tlmain">
                         <span className="wb-wd-rb-tltitle">{ch.displayTitle || `第 ${ch.index + 1} 篇`}</span>
