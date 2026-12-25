@@ -133,11 +133,13 @@ export class HistoryPanelManager {
 	private tocHidden: HTMLElement | null = null;
 	private tocPrevDisplay = "";
 	private pointerBound = false;
-	private onHistoryOpen = (): void => {
-		// 2026-12-25（P0-3）：变更总览条浮条上的「历史」入口发来请求，只让当前挂载文档的实例打开面板。
+	private onHistoryOpen = (ev?: Event): void => {
+		// 2026-12-25（P0-3）：变更总览条浮条上的「历史 / 时间旅行」入口发来请求，只让当前挂载文档的实例打开面板。
 		if (this.viewEl && this.rootEl && this.viewEl.isConnected) {
-			// 从总览条 / 命令面板进入默认看当前文档版本；时间旅行由面板内页签切换。
-			if (this.tab !== "doc") this.switchTab("doc");
+			// 浮条入口可指定页签：历史默认当前文档版本，时间旅行直达整库日期回看。
+			const want = (ev as CustomEvent<{ tab?: PanelTab }> | undefined)?.detail?.tab;
+			const target: PanelTab = want === "vault" ? "vault" : "doc";
+			if (this.tab !== target) this.switchTab(target);
 			this.openPanel();
 		}
 	};

@@ -613,6 +613,23 @@ export class RulerStrip {
 		navHistEl.addEventListener("keydown", (ev: KeyboardEvent) => {
 			if (ev.key === "Enter" || ev.key === " ") openHist(ev);
 		});
+		// 2026-12-25：浮条直接进入「时间旅行」（整库按日期回看），无需先开历史面板再切页签。
+		const navTimeEl = document.createElement("div");
+		navTimeEl.className = "vc-crnav-btn vc-crnav-time";
+		navTimeEl.setAttribute("role", "button");
+		navTimeEl.setAttribute("tabindex", "0");
+		navTimeEl.setAttribute("aria-label", "打开时间旅行");
+		navTimeEl.title = "时间旅行（按日期回看整库，只读预览）";
+		setIcon(navTimeEl, "clock");
+		const openTime = (ev: Event): void => {
+			ev.preventDefault();
+			ev.stopPropagation();
+			window.dispatchEvent(new CustomEvent("wb-history-open", { detail: { tab: "vault" } }));
+		};
+		navTimeEl.addEventListener("click", openTime);
+		navTimeEl.addEventListener("keydown", (ev: KeyboardEvent) => {
+			if (ev.key === "Enter" || ev.key === " ") openTime(ev);
+		});
 		this.navEl.append(
 			this.navPrevEl,
 			this.navCountEl,
@@ -620,6 +637,7 @@ export class RulerStrip {
 			this.navWhereEl,
 			this.navDelEl,
 			navHistEl,
+			navTimeEl,
 			this.navPeekEl,
 			this.navCloseEl,
 		);
