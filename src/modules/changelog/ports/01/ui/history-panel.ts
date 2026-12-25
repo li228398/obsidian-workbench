@@ -875,9 +875,10 @@ export class HistoryPanelManager {
 		close.addEventListener("click", () => this.closePanel());
 
 		const tabs = body.createDiv({ cls: "vc-hp-tabs", attr: { role: "tablist", "aria-label": "历史范围" } });
+		// 2026-12-25：用用户任务命名——「版本」看本文档历史，「时间旅行」按日期回看整库。
 		const tabDefs: Array<{ id: PanelTab; label: string; icon: string }> = [
-			{ id: "doc", label: "本文档", icon: "file-clock" },
-			{ id: "vault", label: "整库", icon: "archive" },
+			{ id: "doc", label: "版本", icon: "file-clock" },
+			{ id: "vault", label: "时间旅行", icon: "archive" },
 		];
 		for (const t of tabDefs) {
 			const on = this.tab === t.id;
