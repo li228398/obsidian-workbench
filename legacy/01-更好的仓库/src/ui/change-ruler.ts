@@ -16,6 +16,7 @@ import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@code
 import { App, MarkdownView, Menu, Modal, Platform, TFile, Notice, setIcon } from "obsidian";
 import type VaultChangelog from "../main";
 import { computeAddedRanges, type MarkRange } from "../core/change-marks";
+import { sharedDiffSession } from "../core/diff-session";
 import {
 	CHANGE_DEBOUNCE_MS as DEBOUNCE_MS,
 	CHANGE_MAX_FILE_BYTES as MAX_FILE_BYTES,
@@ -1723,8 +1724,7 @@ export class ChangeRulerManager {
 		{ baseline: string; current: string; ranges: ReturnType<typeof computeAddedRanges> }
 	>();
 
-	/** 2026-12-25（P0-3）：历史面板临时切换的对比基准；为空时仍用“上一个已保存版本”。 */
-	private tempBaseline: { path: string; content: string; label: string } | null = null;
+	/** 2026-12-25：历史面板临时的对比基准已收口到共享 DiffSession，本类只负责读与重算。 */
 
 	constructor(private plugin: VaultChangelog) {
 		window.addEventListener("wb-change-ruler-compare", this.onTempCompare as EventListener);
@@ -1732,15 +1732,16 @@ export class ChangeRulerManager {
 
 	private onTempCompare = (ev: CustomEvent<{ path?: string; content?: string; label?: string; clear?: boolean }>): void => {
 		const d = ev.detail ?? {};
-		if (d.clear || !d.path) this.tempBaseline = null;
-		else this.tempBaseline = { path: d.path, content: d.content ?? "", label: d.label || "历史版本" };
+		if (d.clear || !d.path) sharedDiffSession.reset();
+		else sharedDiffSession.compareVersion(d.path, d.content ?? "", d.label || "历史版本");
 		// 立即重算所有已挂载编辑器；recompute 内部会按文件路径取临时基准。
 		for (const view of this.strips.keys()) void this.recompute(view);
 	};
 
 	tempBaselineFor(path: string): { content: string; label: string } | null {
-		if (!this.tempBaseline || this.tempBaseline.path !== path) return null;
-		return { content: this.tempBaseline.content, label: this.tempBaseline.label };
+		const b = sharedDiffSession.baselineFor(path);
+		if (!b) return null;
+		return { content: b.content, label: b.label };
 	}
 
 	private isEnabled(): boolean {
