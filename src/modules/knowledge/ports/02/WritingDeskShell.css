@@ -6273,3 +6273,33 @@
   .wb-wd-timeline-crossdiff { grid-template-columns: 1fr; }
   .wb-wd-timeline-row { flex-wrap: wrap; }
 }
+/* 2026-12-25：长篇合集工作台·三步起步卡（空态）。 */
+.wb-wd-lf-startsteps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.wb-wd-lf-startsteps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wb-sp-2);
+  color: var(--wb-c-ink-2);
+  line-height: var(--wb-lh-reading);
+}
+.wb-wd-lf-stepno {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wb-c-accent) 14%, transparent);
+  color: var(--wb-c-accent);
+  font-size: 12px;
+  font-weight: 600;
+}

@@ -1136,13 +1136,18 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     <div className="wb-wd-lf-empty">
       <div className="wb-wd-lf-empty-card">
         <div className="wb-wd-lf-empty-icon"><UiIcon name="pen-line" size={22} /></div>
-        <div className="wb-wd-lf-empty-title">还没有长文作品</div>
+        <div className="wb-wd-lf-empty-title">还没有长文专题</div>
         <div className="wb-wd-lf-empty-desc">
-          一部作品就是「{LONGFORM_ROOT}」里的一个文件夹：章节正文、想法与资料都在里面，这里只管章节进度与下一步。
+          一个专题就是「{LONGFORM_ROOT}」里的一个文件夹：篇目正文、资料与引用都在里面，像《联邦制研究》这样的长篇合集从这里开始。
         </div>
+        <ol className="wb-wd-lf-startsteps">
+          <li><span className="wb-wd-lf-stepno">1</span><span>新建专题，或初始化下方已有的同主题文件夹</span></li>
+          <li><span className="wb-wd-lf-stepno">2</span><span>在专题里建第一个篇目，先把要回答的问题写清楚</span></li>
+          <li><span className="wb-wd-lf-stepno">3</span><span>给篇目写一条「下一步」，之后回到这里就能接着推进</span></li>
+        </ol>
         <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
           <UiIcon name="plus" size={14} />
-          <span>新建长文作品</span>
+          <span>新建专题</span>
         </button>
         {unrecognized.length > 0 && (
           <div className="wb-wd-lf-unrecognized">
@@ -1184,10 +1189,10 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
           <div className="wb-wd-lf-rail-emptystate">
             <div className="wb-wd-lf-rail-emptycard">
               <span className="wb-wd-lf-rail-emptyico" aria-hidden="true"><UiIcon name="pen-line" size={22} /></span>
-              <strong className="wb-wd-lf-rail-emptytitle">还没有长文作品</strong>
-              <p className="wb-wd-lf-rail-emptydesc">每部作品是一个文件夹：章节正文、想法与资料都在里面，这里帮你盯章节进度与下一步。</p>
+              <strong className="wb-wd-lf-rail-emptytitle">还没有长文专题</strong>
+              <p className="wb-wd-lf-rail-emptydesc">一个专题就是一个文件夹：篇目、资料与引用都在里面，这里帮你盯篇目进度与下一步。</p>
               <button type="button" className="wb-wd-btn wb-wd-btn--primary wb-wd-lf-rail-emptybtn" onClick={() => { setNpName(''); setNpQuestion(''); setNpGoal(''); setNewProjectOpen(true) }}>
-                <UiIcon name="plus" size={14} /><span>新建长文作品</span>
+                <UiIcon name="plus" size={14} /><span>新建专题</span>
               </button>
             </div>
           </div>
