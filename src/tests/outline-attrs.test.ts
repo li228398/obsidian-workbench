@@ -55,3 +55,14 @@ test('parseOutlineAttrs drops broken items; matchesOutlineAttr filters fields', 
   assert.equal(matchesOutlineAttr(undefined, { any: true }), false)
   assert.equal(matchesOutlineAttr(undefined, {}), true)
 })
+
+test('parseOutlineAttrs canonicalizes arbitrary keys from disk', () => {
+  const raw = JSON.stringify({
+    version: 1,
+    items: { 'wrong::key::9': { filePath: 'Dir/A.md', title: '## 标题（★4）', nth: 2, kind: '案例' } },
+  })
+  const f = parseOutlineAttrs(raw)
+  const expected = outlineAttrKey('Dir/A.md', '标题', 2)
+  assert.deepEqual(Object.keys(f.items), [expected])
+  assert.equal(getOutlineAttr(f, 'Dir/A.md', '标题', 2)?.kind, '案例')
+})

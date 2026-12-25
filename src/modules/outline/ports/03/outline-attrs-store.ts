@@ -78,7 +78,8 @@ export class OutlineAttrsStore {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
-      this.flush();
+      // 后台防抖落盘失败不抛未处理拒绝；调用方需要感知时可显式 await flush()
+      this.flush().catch(() => {});
     }, 600);
   }
 

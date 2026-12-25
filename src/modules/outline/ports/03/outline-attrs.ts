@@ -73,7 +73,7 @@ export function parseOutlineAttrs(raw: string): OutlineAttrsFile {
   const obj = probe as Partial<OutlineAttrsFile>;
   const src = obj.items && typeof obj.items === "object" ? obj.items : {};
   const items: Record<string, OutlineAttrRecord> = {};
-  for (const [k, v] of Object.entries(src as Record<string, unknown>)) {
+  for (const v of Object.values(src as Record<string, unknown>)) {
     if (!v || typeof v !== "object") continue;
     const r = v as Partial<OutlineAttrRecord>;
     if (typeof r.filePath !== "string" || typeof r.title !== "string") continue;
@@ -89,7 +89,8 @@ export function parseOutlineAttrs(raw: string): OutlineAttrsFile {
       status: validField(r.status),
     };
     if (!record.kind && !record.topic && !record.status) continue;
-    items[k || outlineAttrKey(record.filePath, record.title, nth)] = record;
+    // 键一律按记录内容重新规范化，不信任外部文件里的键（防止错键/注入键导致串条）
+    items[outlineAttrKey(record.filePath, record.title, nth)] = record;
   }
   return { version: 1, items };
 }

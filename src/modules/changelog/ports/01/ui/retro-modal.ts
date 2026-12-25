@@ -48,6 +48,8 @@ export class RetroModal extends Modal {
 
     let current: RetroSummary | null = null;
     let excerpt7d: number | null = null;
+    let loadSeq = 0;
+    let saving = false;
     const draw = (s: RetroSummary): void => {
       current = s;
       body.empty();
@@ -108,6 +110,7 @@ export class RetroModal extends Modal {
     };
 
     const load = async (): Promise<void> => {
+      const seq = ++loadSeq;
       body.empty();
       body.createDiv({ cls: "wb-retro-loading", text: "正在读取本周改动…" });
       try {
@@ -147,10 +150,12 @@ export class RetroModal extends Modal {
             return { path: f.path, mtime, tags, headings: cache?.headings?.length ?? 0, doneTasks, openTasks } as RetroFileInput;
           })
         );
+        if (seq !== loadSeq || !this.modalEl.isConnected) return;
         draw(buildRetroSummary(stats, now));
         try {
           const { readHighlight } = await import("../ui/hub-overview");
           const hl = await readHighlight(this.appRef);
+          if (seq !== loadSeq || !this.modalEl.isConnected) return;
           excerpt7d = hl.installed ? (hl.excerpts7d || []).reduce((a, b) => a + (b || 0), 0) : null;
           draw(buildRetroSummary(stats, now));
         } catch {
@@ -187,6 +192,9 @@ export class RetroModal extends Modal {
         new Notice("还没有可保存的复盘摘要");
         return;
       }
+      if (saving) return; // 防连点生成多份重复复盘
+      saving = true;
+      save.disabled = true;
       void (async () => {
         try {
           const dir = "复盘";
@@ -205,6 +213,9 @@ export class RetroModal extends Modal {
         } catch (e) {
           console.error("[workbench] 复盘保存失败", e);
           new Notice("保存复盘失败，可先用「复制摘要」手动粘贴");
+        } finally {
+          saving = false;
+          if (save.isConnected) save.disabled = false;
         }
       })();
     });
