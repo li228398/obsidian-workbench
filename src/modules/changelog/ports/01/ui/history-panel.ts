@@ -131,6 +131,10 @@ export class HistoryPanelManager {
 	private tocHidden: HTMLElement | null = null;
 	private tocPrevDisplay = "";
 	private pointerBound = false;
+	private onHistoryOpen = (): void => {
+		// 2026-12-25（P0-3）：变更总览条浮条上的「历史」入口发来请求，只让当前挂载文档的实例打开面板。
+		if (this.viewEl && this.rootEl && this.viewEl.isConnected) this.openPanel();
+	};
 	private destroyed = false;
 	private replay: HistoryReplay | null = null;
 
@@ -156,6 +160,7 @@ export class HistoryPanelManager {
 			this.pointerBound = true;
 			window.addEventListener("keydown", this.onKeyDown, true);
 			document.addEventListener("pointerdown", this.onPointerDown, true);
+			window.addEventListener("wb-history-open", this.onHistoryOpen);
 		}
 		this.syncToActive();
 	}
@@ -175,6 +180,7 @@ export class HistoryPanelManager {
 			this.pointerBound = false;
 			window.removeEventListener("keydown", this.onKeyDown, true);
 			document.removeEventListener("pointerdown", this.onPointerDown, true);
+			window.removeEventListener("wb-history-open", this.onHistoryOpen);
 		}
 		this.detach();
 	}

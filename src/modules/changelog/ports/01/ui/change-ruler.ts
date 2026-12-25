@@ -597,12 +597,29 @@ export class RulerStrip {
 		this.navCloseEl.addEventListener("keydown", (ev: KeyboardEvent) => {
 			if (ev.key === "Enter" || ev.key === " ") closeNav(ev);
 		});
+		const navHistEl = document.createElement("div");
+		navHistEl.className = "vc-crnav-btn vc-crnav-hist";
+		navHistEl.setAttribute("role", "button");
+		navHistEl.setAttribute("tabindex", "0");
+		navHistEl.setAttribute("aria-label", "打开历史版本面板");
+		navHistEl.title = "历史版本（每次保存的节点，可对比 / 恢复）";
+		setIcon(navHistEl, "history");
+		const openHist = (ev: Event): void => {
+			ev.preventDefault();
+			ev.stopPropagation();
+			window.dispatchEvent(new CustomEvent("wb-history-open"));
+		};
+		navHistEl.addEventListener("click", openHist);
+		navHistEl.addEventListener("keydown", (ev: KeyboardEvent) => {
+			if (ev.key === "Enter" || ev.key === " ") openHist(ev);
+		});
 		this.navEl.append(
 			this.navPrevEl,
 			this.navCountEl,
 			this.navNextEl,
 			this.navWhereEl,
 			this.navDelEl,
+			navHistEl,
 			this.navPeekEl,
 			this.navCloseEl,
 		);
