@@ -1259,6 +1259,8 @@ export class StagingView extends ItemView {
 		if (!deletable) {
 			const cb = row.createEl("input", { type: "checkbox" });
 			cb.checked = this.selected.has(it.path);
+			cb.title = cb.checked ? "本次导出（点击改为暂不导出）" : "暂不导出：导出后仍保留在暂存区";
+			cb.setAttribute("aria-label", cb.title);
 			lay(cb, { marginTop: "2px", flexShrink: "0" });
 			cb.addEventListener("click", (e) => e.stopPropagation());
 			cb.addEventListener("change", () => {
@@ -1278,6 +1280,12 @@ export class StagingView extends ItemView {
 		const meta = main.createDiv();
 		vis(meta, { fontSize: "11px", color: "var(--text-faint)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" });
 		meta.textContent = `${it.path} · +${it.addedLines}/-${it.removedLines} 行 · ${netText(it)}`;
+
+		// 2026-12-25（P0-2）：未勾选明确标为「暂不导出」，说明导出后仍留在暂存区（不进本次基线）。
+		if (!deletable && !this.selected.has(it.path)) {
+			const skip = main.createSpan({ cls: "vc-stg-skiptag", text: "暂不导出" });
+			skip.title = "本次不进导出包，导出后仍保留在暂存区";
+		}
 
 		const openBtn = row.createEl("button", { text: "↗" });
 		vis(openBtn, {

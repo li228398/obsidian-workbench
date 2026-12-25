@@ -800,3 +800,14 @@
 	.vc-staging-toolbar .vc-stg-sortrow { grid-column: 1; grid-row: auto; }
 .vc-stg-sortrow { justify-content: flex-start; }
 }
+
+/* 2026-12-25（P0-2）：暂不导出行内标记。 */
+.vc-stg-skiptag {
+  display: inline-block;
+  margin-top: var(--p01-vc-space-1, 2px);
+  padding: 1px 6px;
+  border-radius: var(--p01-vc-radius-xs, 4px);
+  font-size: var(--p01-vc-font-xs, 11px);
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+}
