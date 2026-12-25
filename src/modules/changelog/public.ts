@@ -100,6 +100,20 @@ export interface ChangelogAppPort {
     create(path: string, data: string): Promise<TFile>;
     createFolder(path: string): Promise<TFolder>;
     modify(file: TFile, data: string): Promise<void>;
+    /**
+     * M3-90 补漏：批量属性 / 笔记属性 / 合并去重 / 双向链接内联渲染等 15+ 处写笔记正文与 frontmatter
+     * 都走 `vault.process(file, data => next)`；门面漏开时点「确认执行」直接抛
+     * `processFrontMatter is not a function`（真机批量属性实测）。写的是用户显式点击的目标文件。
+     */
+    process(file: TFile, fn: (data: string) => string): Promise<string>;
+    /** M3-90 补漏：卡片工作台「创建副本」用 `vault.copy(file, target)`。 */
+    copy(file: TFile, newPath: string): Promise<TFile>;
+    /** M3-90 补漏：捕获收件箱 / 阅读画像多处用 `vault.getFileByPath(path)` 二次定位刚建的文件。 */
+    getFileByPath(path: string): TFile | null;
+    /** M3-90 补漏：阅读画像「重建示例笔记」用 `vault.trash(f, false)` 移入库回收站。 */
+    trash(file: TAbstractFile, system: boolean): Promise<void>;
+    /** `.obsidian` 配置目录名（只读）；若干链接/诊断拼路径用。 */
+    readonly configDir: string;
     rename(file: TAbstractFile, newPath: string): Promise<void>;
     delete(file: TAbstractFile, force?: boolean): Promise<void>;
     getAllLoadedFiles(): TAbstractFile[];
@@ -128,6 +142,10 @@ export interface ChangelogAppPort {
      * **必须是 getter / 实时读**：元数据一变 Obsidian 就换一张表，固化成字段会一直算旧反链数。
      */
     readonly resolvedLinks: Record<string, Record<string, number>>;
+    /** M3-90 补漏：卡片工作台 / 首页统计"未解析链接"，主页卡片显示用。 */
+    readonly unresolvedLinks: Record<string, Record<string, number>>;
+    /** M3-90 补漏：重复文件 / 合并去重弹窗用 `getFirstLinkpathDest` 解析同名文件的真实落点。 */
+    getFirstLinkpathDest(linkpath: string, sourcePath: string): TFile | null;
   };
   /**
    * 文件管理面（M3-16 加）：`fileManager.renameFile` 是 Obsidian 推荐的改名通道
@@ -136,6 +154,16 @@ export interface ChangelogAppPort {
    */
   readonly fileManager: {
     renameFile(file: TAbstractFile, newPath: string): Promise<void>;
+    /**
+     * M3-90 补漏（真机批量属性点「确认执行」报 `i.fileManager.processFrontMatter is not a function`）：
+     * 批量属性、批量阅读状态、合并去重、导出批写等 35 处 frontmatter 写入全靠它；
+     * 只开 renameFile 会让这些功能"弹窗能打开、一执行就炸"。
+     */
+    processFrontMatter(file: TFile, fn: (frontmatter: Record<string, unknown>) => void): Promise<void>;
+    /** 卡片工作台 / 合并去重 / 首页等「删除条目」把文件移入回收站。 */
+    trashFile(file: TAbstractFile): Promise<boolean>;
+    /** 卡片工作台右键删除弹 Obsidian 原生确认框。 */
+    promptForDeletion(file: TAbstractFile): Promise<boolean>;
   };
     readonly workspace: {
     getActiveFile(): TFile | null;
@@ -180,6 +208,12 @@ export interface ChangelogAppPort {
    * 走 `setActiveLeaf(existing, { focus: true })` 切过去 —— 这行**没有判空**，缺了就抛。
    */
   setActiveLeaf(leaf: unknown, opts?: { focus?: boolean }): void;
+    /** M3-90 补漏：属性树视图开左侧面板用 `getLeftLeaf(false)`。 */
+    getLeftLeaf(split: boolean): unknown;
+    /** M3-90 补漏：高级搜索「回到搜索」胶囊用 `revealLeaf(leaf)` 把已有侧栏 leaf 亮出来。 */
+    revealLeaf(leaf: unknown): Promise<void>;
+    /** M3-90 补漏：批量属性/笔记属性/书架写完后用 `workspace.trigger("...changed")` 通知刷新。 */
+    trigger(name: string, ...data: unknown[]): void;
     /**
      * 当前活动 leaf（M3-16 加）。卡片工作台 `const leaf = this.app.workspace.activeLeaf` 用它判断
      * "当前是不是 markdown 视图、要不要把焦点还给编辑器"。**必须是 getter**：写成普通属性会在门面造好那一刻
@@ -231,6 +265,13 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       create: (path, data) => app.vault.create(path, data),
       createFolder: (path) => app.vault.createFolder(path),
       modify: (file, data) => app.vault.modify(file, data),
+      process: (file, fn) => app.vault.process(file, fn),
+      copy: (file, newPath) => app.vault.copy(file, newPath),
+      getFileByPath: (path) => app.vault.getFileByPath(path),
+      trash: (file, system) => app.vault.trash(file, system),
+      get configDir() {
+        return app.vault.configDir;
+      },
       rename: (file, newPath) => app.vault.rename(file, newPath),
       // force=true 时 Obsidian 会把文件挪进库回收站（.trash）而不是直接删，视图里传的正是 true
       delete: (file, force) => app.vault.delete(file, force),
@@ -266,9 +307,21 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
           }
         ).resolvedLinks ?? {};
       },
+      get unresolvedLinks() {
+        return (
+          app.metadataCache as unknown as {
+            unresolvedLinks?: Record<string, Record<string, number>>;
+          }
+        ).unresolvedLinks ?? {};
+      },
+      getFirstLinkpathDest: (linkpath, sourcePath) =>
+        app.metadataCache.getFirstLinkpathDest(linkpath, sourcePath),
     },
     fileManager: {
       renameFile: (file, newPath) => app.fileManager.renameFile(file, newPath),
+      processFrontMatter: (file, fn) => app.fileManager.processFrontMatter(file, fn),
+      trashFile: (file) => app.fileManager.trashFile(file),
+      promptForDeletion: (file) => app.fileManager.promptForDeletion(file),
     },
     workspace: {
       getActiveFile: () => app.workspace.getActiveFile(),
@@ -299,6 +352,9 @@ export function createChangelogAppPort(app: App): ChangelogAppPort {
       offref: (ref) => app.workspace.offref(ref as never),
       setActiveLeaf: (leaf, opts) =>
         app.workspace.setActiveLeaf(leaf as Parameters<typeof app.workspace.setActiveLeaf>[0], opts),
+      getLeftLeaf: (split) => app.workspace.getLeftLeaf(split) as unknown,
+      revealLeaf: (leaf) => app.workspace.revealLeaf(leaf as Parameters<typeof app.workspace.revealLeaf>[0]),
+      trigger: (name, ...data) => app.workspace.trigger(name, ...data),
       // getter：每次读都是当下的 activeLeaf，不是门面造好那一刻的快照
       get activeLeaf() {
         return app.workspace.activeLeaf;

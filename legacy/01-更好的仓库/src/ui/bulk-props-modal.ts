@@ -1,13 +1,17 @@
-// ⚠️ 本文件统一用原生 addEventListener("input" | "change")，**不要用** onInputEvent / onChangeEvent：
-//    那两个原型快捷方法在本仓 Obsidian 版本上不存在（2026-10-27 用户报 `s.onInputEvent is not a function`，
-//    全仓仅此文件用过它们，导致「批量添加属性/标签」点开即崩）。
-import { Modal, TFile, TFolder, Notice } from "obsidian";
+// 批量属性 / 标签模态（豆包工作 · 2026-12-25 产品化改版）
+//
+// 设计要点：
+//  - 全程 class + CSS 变量（bulk-props-modal.css），不再写内联样式/!important；
+//  - 三种主操作：添加 / 修改 / 删除，两种对象：属性 / 标签；
+//  - 候选浏览区分「所选笔记已有」与「全库已有」：添加/修改可参考全库，
+//    删除只允许从所选笔记里真实存在的属性/标签里挑（绝不出现幽灵候选）；
+//  - 添加支持一次多项：多个标签（chips）、多行属性（属性名 + 值 + 单独移除）；
+//  - 预览逐篇列出动作，多项合并成一行详情；确认框汇总全部待执行项；
+//  - 写笔记一律走 App 门面（vault.process / fileManager.processFrontMatter）。
+import { Modal, TFile, TFolder, Notice, setIcon } from "obsidian";
 import type VaultChangelogPlugin from "../main";
-import {
-  ModalShell,
-  buildShellCard,
-} from "./modal-shell";
-import { inline } from "./dom";
+import { ModalShell } from "./modal-shell";
+import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 import { auditLog } from "../core/audit-log";
 import { chronicle } from "../core/chronicle";
 import {
@@ -18,24 +22,42 @@ import {
   ExistingPolicy,
   previewBulkApply,
   applyBulk,
-  undoBulk,
   collectFilesInFolder,
   normalizeTag,
   isPrivateField,
   PRIVATE_FIELDS,
 } from "../commands/bulk-props";
 
-/** datalist id 自增，避免同一会话多次打开时 id 冲突。 */
-let datalistSeq = 0;
+type UiMode = "add" | "set" | "delete";
+type BrowseScope = "selected" | "vault";
 
-interface BulkModalResult {
-  record: BulkUndoRecord;
-  req: BulkApplyRequest;
+interface PropDraftRow {
+  name: string;
+  value: string;
+}
+
+const INTERNAL_KEYS = new Set(["position", "tags", "aliases", "cssclasses"]);
+const MAX_BROWSER_ITEMS = 80;
+
+function normalizeMode(mode: BulkMode | string): UiMode {
+  return mode === "set" || mode === "delete" ? mode : "add";
+}
+
+/** 输入框里一次可以贴多个标签：逗号 / 空格 / 中文逗号 / 分号分隔。 */
+function splitTagInput(raw: string): string[] {
+  return raw
+    .split(/[,，;；\s]+/)
+    .map((t) => normalizeTag(t))
+    .filter(Boolean);
+}
+
+function actionBadge(action: "add" | "update" | "delete" | "skip"): string {
+  return action === "delete" ? "删" : action === "update" ? "改" : action === "skip" ? "跳过" : "新";
 }
 
 /**
- * 批量属性/标签操作模态框。
- * 结构：标题栏 + 三个反色子卡（操作类型 / 目标范围 / 预览） + 底栏（预览→执行）。
+ * 批量属性 / 标签操作模态框。
+ * 结构：范围摘要 + 操作/对象分段 + 编辑区（选择器 + 候选浏览 + 选项）+ 预览 + 底栏。
  */
 export class BulkPropsModal extends ModalShell {
   private plugin: VaultChangelogPlugin;
@@ -43,32 +65,44 @@ export class BulkPropsModal extends ModalShell {
   private scopeLabel: string;
 
   private kind: BulkOpKind = "property";
-  private mode: BulkMode = "add";
+  private mode: UiMode = "add";
+  private browseScope: BrowseScope = "selected";
+
+  /** 添加-标签：待添加清单（可多个）。 */
+  private tagAdds: string[] = [];
+  /** 添加-属性：多行草稿。 */
+  private propRows: PropDraftRow[] = [{ name: "", value: "" }];
+  private activePropRow = 0;
+
+  /** 修改/删除共用：目标属性名 / 目标标签名。 */
   private propName = "";
+  /** 修改属性：新值；删除属性：可选值匹配。 */
   private propValue = "";
-  private tag = "";
-  private skipExisting = true;
-  /** 删除标签时是否连子孙一起删（#a/b → #a/b/c）。 */
-  private includeDescendants = false;
-  /** 删除属性时的可选值匹配：填了只删值等于它的，不填=整属性删除。 */
   private propMatchValue = "";
-  /** 已存在属性的处理策略（仅 kind=property 生效）。 */
+  /** 修改标签：新标签名；删除标签：目标标签名。 */
+  private tag = "";
+  private tagNewName = "";
+
   private policy: ExistingPolicy = "skip";
-  /** true=按文本写入：260925 保持字符串，不转成数字/日期类型。 */
   private forceText = false;
-  /** 目标笔记里已存在的属性名（供输入联想「已有属性」）。 */
-  private existingNames: string[] = [];
+  private includeDescendants = false;
+  private inlineOnly = false;
+  private removeElementOnly = false;
 
-  /** 执行期进度文本 + 中止按钮（E5）。 */
-  private progressEl: HTMLElement | null = null;
-  private stopBtn: HTMLButtonElement | null = null;
-  private abortCtrl: AbortController | null = null;
+  // 候选缓存（打开时扫一遍，只读 metadataCache）
+  private selectedProps = new Map<string, number>();
+  private vaultProps = new Map<string, number>();
+  private selectedTags = new Map<string, number>();
+  private vaultTags = new Map<string, number>();
 
-  private modeCards: { card: HTMLElement; value: BulkMode }[] = [];
-  private kindCards: { card: HTMLElement; value: BulkOpKind }[] = [];
-  private policyCards: { card: HTMLElement; value: ExistingPolicy }[] = [];
-  private previewBox!: HTMLElement;
+  private editorHost!: HTMLElement;
+  private previewHost!: HTMLElement;
   private confirmBtn!: HTMLButtonElement;
+  private progressEl!: HTMLElement;
+  private stopBtn!: HTMLButtonElement;
+  private statEl!: HTMLElement;
+  private abortCtrl: AbortController | null = null;
+  private previewSeq = 0;
 
   constructor(
     plugin: VaultChangelogPlugin,
@@ -76,223 +110,141 @@ export class BulkPropsModal extends ModalShell {
     scopeLabel: string,
     initialMode: BulkMode = "add",
     initialProp?: string,
-    initialKind?: BulkOpKind
+    initialKind?: BulkOpKind,
   ) {
     super(plugin.app);
     this.plugin = plugin;
     this.files = files;
     this.scopeLabel = scopeLabel;
-    this.mode = initialMode;
+    this.mode = normalizeMode(initialMode);
     if (initialKind) this.kind = initialKind;
-    if (initialProp) this.propName = initialProp;
+    if (initialProp) {
+      this.propName = initialProp;
+      this.propRows = [{ name: initialProp, value: "" }];
+      this.tag = initialProp;
+    }
   }
 
   onOpen() {
-    const body = this.buildShell("工作台：批量添加属性/标签", "tag");
+    const body = this.buildShell("工作台：批量属性/标签", "tags", { size: "lg" });
+    this.collectCandidates();
 
-    // 总览
-    const overview = body.createEl("div");
-    inline(overview, {
-      padding: "10px 12px",
-      margin: "0 0 12px",
-      background: "color-mix(in srgb, var(--background-secondary) 70%, transparent)",
-      border: "1px solid var(--background-modifier-border)",
-      borderRadius: "10px",
-      color: "var(--text-muted)",
-      fontSize: "13px",
+    const root = body.createDiv({ cls: "bp" });
+
+    // ── 范围摘要 ──
+    const summary = root.createDiv({ cls: "bp-summary" });
+    const summaryText = summary.createDiv({ cls: "bp-summary-text" });
+    summaryText.createSpan({ cls: "bp-summary-kicker", text: "目标范围" });
+    summaryText.createSpan({ cls: "bp-summary-scope", text: this.scopeLabel });
+    summary.createSpan({ cls: "bp-summary-count", text: `共 ${this.files.length} 篇笔记` });
+
+    // ── 操作 / 对象分段 ──
+    const controls = root.createDiv({ cls: "bp-controls" });
+    this.renderSegmented(controls, "怎么改", [
+      { value: "add", label: "添加" },
+      { value: "set", label: "修改" },
+      { value: "delete", label: "删除" },
+    ], () => this.mode, (v) => {
+      this.mode = v as UiMode;
+      this.onModeChange();
     });
-    overview.setText(
-      `目标范围：${this.scopeLabel}　|　共 ${this.files.length} 篇笔记`
-    );
-
-    // 模式：添加 / 删除（删除走引擎已有的 delete 预览与一键撤销）
-    const modeCard = buildShellCard({ title: "模式（添加或删除）", icon: "switch" });
-    this.bodyEl.appendChild(modeCard);
-    const modeSeg = modeCard.querySelector(".vc-shell-card-body") as HTMLElement;
-    const modeWrap = modeSeg.createEl("div");
-    inline(modeWrap, { display: "flex", gap: "8px", flexWrap: "wrap" });
-    const mkMode = (value: BulkMode, label: string) => {
-      const c = modeWrap.createEl("div");
-      inline(c, {
-        flex: "1 1 120px",
-        padding: "10px 12px",
-        border: "1px solid var(--background-modifier-border)",
-        borderRadius: "8px",
-        cursor: "pointer",
-        textAlign: "center",
-        color: "var(--text-normal)",
-        background: "var(--wb-c-paper)",
-      });
-      c.setText(label);
-      c.onClickEvent(() => this.selectMode(value, c));
-      this.modeCards.push({ card: c, value });
-    };
-    mkMode("add", "添加");
-    mkMode("delete", "删除");
-    this.selectMode(this.mode, this.modeCards[0].card);
-
-    // 子卡1：操作类型
-    const kindCard = buildShellCard({ title: "操作类型", icon: "settings" });
-    this.bodyEl.appendChild(kindCard);
-    const seg = kindCard.querySelector(".vc-shell-card-body") as HTMLElement;
-    const segWrap = seg.createEl("div");
-    inline(segWrap, {
-      display: "flex",
-      gap: "8px",
-      flexWrap: "wrap",
-    });
-    const mkKind = (value: BulkOpKind, label: string) => {
-      const c = segWrap.createEl("div");
-      inline(c, {
-        flex: "1 1 120px",
-        padding: "10px 12px",
-        border: "1px solid var(--background-modifier-border)",
-        borderRadius: "8px",
-        cursor: "pointer",
-        textAlign: "center",
-        color: "var(--text-normal)",
-        background: "var(--wb-c-paper)",
-      });
-      c.setText(label);
-      c.onClickEvent(() => this.selectKind(value, c));
-      this.kindCards.push({ card: c, value });
-    };
-    mkKind("property", "添加属性");
-    mkKind("tag", "添加标签");
-    // 默认选中
-    this.selectKind("property", this.kindCards[0].card);
-
-    // 子卡2：字段设置
-    const fieldCard = buildShellCard({ title: "字段设置", icon: "text" });
-    this.bodyEl.appendChild(fieldCard);
-    this.fieldBody = fieldCard.querySelector(".vc-shell-card-body") as HTMLElement;
-    // 预先汇总目标笔记里已存在的属性名（供「已有属性」联想，只读 metadataCache，无副作用）
-    this.existingNames = this.collectExistingPropNames();
-    this.renderFieldBody();
-
-    // 子卡3：预览
-    const previewCard = buildShellCard({ title: "预览（操作前核对）", icon: "eye" });
-    this.bodyEl.appendChild(previewCard);
-    this.previewBox = previewCard.querySelector(".vc-shell-card-body") as HTMLElement;
-    inline(this.previewBox, {
-      maxHeight: "300px",
-      overflowY: "auto",
+    this.renderSegmented(controls, "改什么", [
+      { value: "property", label: "属性" },
+      { value: "tag", label: "标签" },
+    ], () => this.kind, (v) => {
+      this.kind = v as BulkOpKind;
+      this.browseScope = "selected";
+      this.renderEditor();
+      void this.runPreview();
     });
 
-    // 底栏
-    this.confirmBtn = document.createElement("button");
-this.confirmBtn.type = "button";
-    inline(this.confirmBtn, {
-      padding: "8px 18px",
-      borderRadius: "8px",
-      border: "1px solid var(--interactive-accent)",
-      background: "var(--interactive-accent)",
-      color: "var(--text-on-accent)",
-      cursor: "pointer",
-      fontSize: "14px",
-    });
-    this.confirmBtn.setText("预览影响");
-    this.confirmBtn.onClickEvent(() => this.onConfirm());
-    this.footEl.appendChild(this.confirmBtn);
+    this.editorHost = root.createDiv({ cls: "bp-editor-host" });
+    this.previewHost = root.createDiv({ cls: "bp-preview-host" });
 
-    // 执行进度 + 中止（E5）：默认隐藏，仅在执行期间出现
-    this.progressEl = this.footEl.createEl("span");
-    inline(this.progressEl, {
-      fontSize: "12px",
-      color: "var(--text-muted)",
-      alignSelf: "center",
-      display: "none",
+    // ── 底栏 ──
+    this.statEl = this.footEl.createSpan({ cls: "bp-foot-stat" });
+    this.progressEl = this.footEl.createSpan({ cls: "bp-foot-progress", text: "" });
+    this.progressEl.hidden = true;
+    this.stopBtn = this.footEl.createEl("button", { cls: "bp-btn", text: "中止", attr: { type: "button" } });
+    this.stopBtn.hidden = true;
+    this.stopBtn.addEventListener("click", () => this.abortCtrl?.abort());
+    this.confirmBtn = this.footEl.createEl("button", {
+      cls: "bp-btn bp-btn-primary",
+      text: "确认执行…",
+      attr: { type: "button" },
     });
-    this.stopBtn = this.footEl.createEl("button");
-    inline(this.stopBtn, {
-      padding: "6px 12px",
-      borderRadius: "8px",
-      border: "1px solid var(--background-modifier-border)",
-      background: "var(--wb-c-paper)",
-      color: "var(--text-normal)",
-      cursor: "pointer",
-      display: "none",
-    });
-    this.stopBtn.setText("中止");
-    this.stopBtn.onClickEvent(() => this.abortCtrl?.abort());
+    this.confirmBtn.addEventListener("click", () => void this.onConfirm());
 
-    // 私有字段提示
-    const warn = this.footEl.createEl("div");
-    inline(warn, {
-      flex: "1 1 100%",
-      marginTop: "6px",
-      fontSize: "11px",
-      color: "var(--text-muted)",
-    });
-    warn.setText(
-      `提示：请勿操作私有字段（${PRIVATE_FIELDS.join("、")}），它们由你其它用途维护。`
-    );
-
-    this.runPreview();
+    this.renderEditor();
+    void this.runPreview();
   }
 
-  private fieldBody!: HTMLElement;
-
-  private selectKind(value: BulkOpKind, card: HTMLElement) {
-    this.kind = value;
-    for (const k of this.kindCards) {
-      const sel = k.value === value;
-      inline(k.card, {
-        border: sel
-          ? "1.5px solid var(--interactive-accent)"
-          : "1px solid var(--background-modifier-border)",
-        background: sel
-          ? "color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary))"
-          : "var(--wb-c-paper)",
-      });
-    }
-    this.renderFieldBody();
+  onClose() {
+    this.abortCtrl?.abort();
+    this.abortCtrl = null;
   }
 
-  /** 切换「添加 / 删除」模式并刷新选中态、字段区与预览。 */
-  private selectMode(value: BulkMode, card: HTMLElement) {
-    this.mode = value;
-    for (const m of this.modeCards) {
-      const sel = m.value === value;
-      inline(m.card, {
-        border: sel
-          ? "1.5px solid var(--interactive-accent)"
-          : "1px solid var(--background-modifier-border)",
-        background: sel
-          ? "color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary))"
-          : "var(--wb-c-paper)",
-      });
-    }
-    this.renderFieldBody();
-    this.runPreview();
+  // ───────────────────────── 候选项采集 ─────────────────────────
+
+  private collectCandidates(): void {
+    const mdFiles = this.plugin.app.vault.getMarkdownFiles();
+    this.selectedProps = this.collectPropCounts(this.files);
+    this.vaultProps = this.collectPropCounts(mdFiles);
+    this.selectedTags = this.collectTagCounts(this.files);
+    this.vaultTags = this.collectTagCounts(mdFiles);
   }
 
-  /** 汇总目标笔记里已存在的属性名（排除 Obsidian 内部键与标签/别名），供输入联想。 */
-  private collectExistingPropNames(): string[] {
-    const set = new Set<string>();
-    // 2026-12-25：用户需要从全库已有属性里挑，而不是只看当前选中的 1 篇（那篇没 frontmatter 时就是 0 个）
-    for (const f of this.plugin.app.vault.getMarkdownFiles()) {
+  private collectPropCounts(files: TFile[]): Map<string, number> {
+    const map = new Map<string, number>();
+    for (const f of files) {
       const fm = this.plugin.app.metadataCache.getFileCache(f)?.frontmatter as
         | Record<string, unknown>
         | undefined;
       if (!fm) continue;
+      const keys = new Set<string>();
       for (const k of Object.keys(fm)) {
-        if (k === "position" || k === "tags" || k === "aliases" || k === "cssclasses") continue;
-        set.add(k);
+        if (INTERNAL_KEYS.has(k) || isPrivateField(k)) continue;
+        keys.add(k);
       }
+      for (const k of keys) map.set(k, (map.get(k) ?? 0) + 1);
     }
-    return [...set].sort((a, b) => a.localeCompare(b, "zh"));
+    return map;
   }
 
-  /** 汇总某属性在目标笔记里已出现过的值（去重，供「追加/覆盖」时参考）。 */
-  private collectExistingValues(name: string): string[] {
+  private collectTagCounts(files: TFile[]): Map<string, number> {
+    const map = new Map<string, number>();
+    for (const f of files) {
+      const cache = this.plugin.app.metadataCache.getFileCache(f);
+      if (!cache) continue;
+      const seen = new Set<string>();
+      for (const t of cache.tags ?? []) {
+        const n = normalizeTag(t.tag);
+        if (n) seen.add(n);
+      }
+      const fmTags = (cache.frontmatter as { tags?: unknown } | undefined)?.tags;
+      if (Array.isArray(fmTags)) {
+        for (const t of fmTags) {
+          const n = normalizeTag(String(t));
+          if (n) seen.add(n);
+        }
+      } else if (typeof fmTags === "string") {
+        for (const t of splitTagInput(fmTags)) seen.add(t);
+      }
+      for (const n of seen) map.set(n, (map.get(n) ?? 0) + 1);
+    }
+    return map;
+  }
+
+  /** 某属性在给定文件里出现过的值（去重，按出现次数降序，最多 40 个）。 */
+  private collectValues(name: string, files: TFile[]): string[] {
     if (!name) return [];
-    const set = new Set<string>();
+    const counts = new Map<string, number>();
     const push = (x: unknown) => {
-      if (x === undefined || x === null) return;
-      set.add(x instanceof Date ? x.toISOString().slice(0, 10) : String(x));
+      if (x === undefined || x === null || x === "") return;
+      const s = x instanceof Date ? x.toISOString().slice(0, 10) : String(x);
+      counts.set(s, (counts.get(s) ?? 0) + 1);
     };
-    for (const f of this.files) {
+    for (const f of files) {
       const fm = this.plugin.app.metadataCache.getFileCache(f)?.frontmatter as
         | Record<string, unknown>
         | undefined;
@@ -301,472 +253,768 @@ this.confirmBtn.type = "button";
       if (Array.isArray(v)) v.forEach(push);
       else push(v);
     }
-    return [...set].slice(0, 50);
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh"))
+      .slice(0, 40)
+      .map(([v]) => v);
   }
 
-  /** 切换「遇到已存在的属性」策略并刷新选中态（不触发预览，避免构造期引用未就绪的按钮）。 */
-  private selectPolicy(v: ExistingPolicy) {
-    this.policy = v;
-    for (const p of this.policyCards) {
-      const sel = p.value === v;
-      inline(p.card, {
-        border: sel
-          ? "1.5px solid var(--interactive-accent)"
-          : "1px solid var(--background-modifier-border)",
-        background: sel
-          ? "color-mix(in srgb, var(--interactive-accent) 14%, var(--background-primary))"
-          : "var(--wb-c-paper)",
-      });
-    }
-  }
+  // ───────────────────────── 分段 & 编辑器 ─────────────────────────
 
-  private renderFieldBody() {
-    if (!this.fieldBody) return; // 构造期 selectKind/selectMode 可能先于字段容器就绪被调用
-    this.fieldBody.empty();
-    if (this.kind === "property") {
-      const nameListId = `vc-bulk-propname-${++datalistSeq}`;
-      const valListId = `vc-bulk-propval-${datalistSeq}`;
-
-      const row1 = this.fieldBody.createEl("div");
-      inline(row1, { display: "flex", flexDirection: "column", gap: "4px", marginBottom: "8px" });
-      row1.createEl("label", {
-        text: `属性名（可挑已有的 ${this.existingNames.length} 个属性，也可输入新属性）`,
-      });
-      const nameInput = row1.createEl("input");
-      inline(nameInput, {
-        padding: "7px 9px",
-        borderRadius: "7px",
-        border: "1px solid var(--background-modifier-border)",
-        background: "var(--wb-c-paper)",
-        color: "var(--text-normal)",
-      });
-      nameInput.value = this.propName;
-      nameInput.placeholder = "例如：导入日期 / 阅读优先级 / 专题";
-      nameInput.setAttribute("list", nameListId);
-      const nameList = row1.createEl("datalist");
-      nameList.id = nameListId;
-      for (const n of this.existingNames) {
-        const o = nameList.createEl("option");
-        o.value = n;
-      }
-
-      if (this.mode === "add") {
-        const row2 = this.fieldBody.createEl("div");
-        inline(row2, { display: "flex", flexDirection: "column", gap: "4px" });
-        row2.createEl("label", { text: "属性值（true/false 视为布尔，数字视为数值）" });
-        const valInput = row2.createEl("input");
-        inline(valInput, {
-          padding: "7px 9px",
-          borderRadius: "7px",
-          border: "1px solid var(--background-modifier-border)",
-          background: "var(--wb-c-paper)",
-          color: "var(--text-normal)",
-        });
-        valInput.value = this.propValue;
-        valInput.placeholder = "例如：260925 / 优先 / 3 / true";
-        valInput.setAttribute("list", valListId);
-        const valList = row2.createEl("datalist");
-        valList.id = valListId;
-        // 值联想随属性名联动：列出该属性在目标笔记里已出现过的值
-        const refreshValueOptions = () => {
-          valList.empty();
-          for (const v of this.collectExistingValues(this.propName.trim())) {
-            const o = valList.createEl("option");
-            o.value = v;
-          }
-        };
-        refreshValueOptions();
-
-
-        nameInput.addEventListener("input", () => {
-          this.propName = nameInput.value;
-          if (isPrivateField(this.propName)) {
-            inline(nameInput, { border: "1.5px solid var(--text-error)" });
-          } else {
-            inline(nameInput, { border: "1px solid var(--background-modifier-border)" });
-          }
-          refreshValueOptions();
-          this.runPreview();
-        });
-
-
-        valInput.addEventListener("input", () => {
-          this.propValue = valInput.value;
-          this.runPreview();
-        });
-
-        // 「遇到已存在的属性」三选一：跳过 / 追加值 / 覆盖
-        const polBlock = this.fieldBody.createEl("div");
-        inline(polBlock, { marginTop: "10px" });
-        polBlock.createEl("label", { text: "遇到已存在的属性时：" });
-        const polWrap = polBlock.createEl("div");
-        inline(polWrap, { display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" });
-        const opts: [ExistingPolicy, string, string][] = [
-          ["skip", "跳过", "保留原值，只给缺失的笔记补上"],
-          ["append", "追加值", "并入已有值（变列表，自动去重）"],
-          ["overwrite", "覆盖", "用新值替换原有值"],
-        ];
-        this.policyCards = [];
-        for (const [value, label, desc] of opts) {
-          const c = polWrap.createEl("div");
-          inline(c, {
-            flex: "1 1 130px",
-            padding: "8px 10px",
-            border: "1px solid var(--background-modifier-border)",
-            borderRadius: "8px",
-            cursor: "pointer",
-            background: "var(--wb-c-paper)",
-          });
-          const t = c.createEl("div", { text: label });
-          inline(t, { fontWeight: "600", color: "var(--text-normal)", fontSize: "13px" });
-          const d = c.createEl("div", { text: desc });
-          inline(d, {
-            fontSize: "11px",
-            color: "var(--text-muted)",
-            lineHeight: "1.35",
-            marginTop: "2px",
-          });
-          c.onClickEvent(() => {
-            this.selectPolicy(value);
-            this.runPreview();
-          });
-          this.policyCards.push({ card: c, value });
-        }
-        this.selectPolicy(this.policy);
-
-        // 按文本写入：避免 260925 被识别成数字、2026-09-25 被识别成日期类型
-        const textWrap = this.fieldBody.createEl("div");
-        inline(textWrap, {
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginTop: "10px",
-          cursor: "pointer",
-        });
-        const textChk = textWrap.createEl("input");
-        textChk.type = "checkbox";
-        textChk.checked = this.forceText;
-
-        textChk.addEventListener("change", () => {
-          this.forceText = textChk.checked;
-          this.runPreview();
-        });
-        const textLabel = textWrap.createSpan({ text: "按文本写入（保留原样，不被识别为数字/日期）" });
-        textLabel.title =
-          "勾选后：260925 保持为字符串「260925」；\n不勾选：260925 会写成数字，2026-09-25 会被 Obsidian 识别为日期类型。";
-      } else {
-        // 删除模式：可选「值匹配」，填了只删值等于它的，不填=整属性删除
-        const matchWrap = this.fieldBody.createEl("div");
-        inline(matchWrap, { display: "flex", flexDirection: "column", gap: "4px", marginTop: "10px" });
-        matchWrap.createEl("label", {
-          text: "值匹配（可选）：只删值等于此的属性；留空则删除整个属性",
-        });
-        const matchInput = matchWrap.createEl("input");
-        inline(matchInput, {
-          padding: "7px 9px",
-          borderRadius: "7px",
-          border: "1px solid var(--background-modifier-border)",
-          background: "var(--wb-c-paper)",
-          color: "var(--text-normal)",
-        });
-        matchInput.value = this.propMatchValue;
-        matchInput.placeholder = "例如：旧值 / 3 / true（留空=删整个属性）";
-        matchInput.setAttribute("list", valListId);
-        const matchList = matchWrap.createEl("datalist");
-        matchList.id = valListId;
-        for (const v of this.collectExistingValues(this.propName.trim())) {
-          const o = matchList.createEl("option");
-          o.value = v;
-        }
-
-        nameInput.addEventListener("input", () => {
-          this.propName = nameInput.value;
-          if (isPrivateField(this.propName)) {
-            inline(nameInput, { border: "1.5px solid var(--text-error)" });
-          } else {
-            inline(nameInput, { border: "1px solid var(--background-modifier-border)" });
-          }
-          // 属性名变了，刷新值匹配联想
-          matchList.empty();
-          for (const v of this.collectExistingValues(this.propName.trim())) {
-            const o = matchList.createEl("option");
-            o.value = v;
-          }
-          this.runPreview();
-        });
-
-        matchInput.addEventListener("input", () => {
-          this.propMatchValue = matchInput.value;
-          this.runPreview();
-        });
-      }
-      // 从已有属性点选（替代手打）：删除模式尤其需要，避免打错属性名
-      this.renderPickRow(this.fieldBody, `从已有属性选择（${this.existingNames.length} 个）`, this.existingNames, this.propName.trim(), (v) => {
-        this.propName = v;
-        this.renderFieldBody();
-        this.runPreview();
-      });
-    } else {
-      const row1 = this.fieldBody.createEl("div");
-      inline(row1, { display: "flex", flexDirection: "column", gap: "4px" });
-      row1.createEl("label", { text: "标签名（无需输入 #；也可在下方从已有标签点选，避免打错）" });
-      const tagInput = row1.createEl("input");
-      inline(tagInput, {
-        padding: "7px 9px",
-        borderRadius: "7px",
-        border: "1px solid var(--background-modifier-border)",
-        background: "var(--wb-c-paper)",
-        color: "var(--text-normal)",
-      });
-      tagInput.value = this.tag;
-      tagInput.placeholder = "例如：专题/待整理";
-      // 用原生 addEventListener：onInputEvent / onChangeEvent 这套原型快捷方法在本仓 Obsidian 版本上不存在
-        // （2026-10-27 用户报 `s.onInputEvent is not a function`；全仓仅此文件用过这两个方法）
-      tagInput.addEventListener("input", () => {
-        this.tag = normalizeTag(tagInput.value);
-        tagInput.value = this.tag;
-        this.runPreview();
-      });
-
-      if (this.mode === "add") {
-        // 标签：保留「已存在则跳过」勾选（追加语义对标签无意义，追加只用于属性补值）
-        const optWrap = this.fieldBody.createEl("div");
-        inline(optWrap, {
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginTop: "10px",
-          cursor: "pointer",
-        });
-        const chk = optWrap.createEl("input");
-        chk.type = "checkbox";
-        chk.checked = this.skipExisting;
-
-        chk.addEventListener("change", () => {
-          this.skipExisting = chk.checked;
-          this.runPreview();
-        });
-        optWrap.createSpan({ text: "已存在则跳过（避免覆盖原有值）" });
-      } else {
-        // 删除模式：是否连子孙标签一起删（#a/b → #a/b/c）
-        const descWrap = this.fieldBody.createEl("div");
-        inline(descWrap, {
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginTop: "10px",
-          cursor: "pointer",
-        });
-        const dchk = descWrap.createEl("input");
-        dchk.type = "checkbox";
-        dchk.checked = this.includeDescendants;
-
-        dchk.addEventListener("change", () => {
-          this.includeDescendants = dchk.checked;
-          this.runPreview();
-        });
-        descWrap.createSpan({ text: "连子孙标签一起删（如 #a/b → #a/b/c）" });
-      }
-      // 从已有标签点选（替代手打）：列出库内标签，删除时不会打错
-      this.renderPickRow(this.fieldBody, "从已有标签选择（点选，不用手打）", this.existingTags(), this.tag, (v) => {
-        this.tag = normalizeTag(v);
-        this.renderFieldBody();
-        this.runPreview();
-      });
-    }
-  }
-
-  /** 库内已有标签（含 # 前缀，供点选）——避免手打打错 */
-  private existingTags(): string[] {
-    try {
-      const set = new Set<string>();
-      const mc = this.app.metadataCache as unknown as { getTags?: () => Record<string, number> };
-      for (const k of Object.keys(mc.getTags ? mc.getTags() : {})) {
-        const t = normalizeTag(k);
-        if (t) set.add(t);
-      }
-      // 兜底：metadataCache 标签索引未就绪时，直接从全库 frontmatter / 正文缓存扫一遍
-      for (const f of this.app.vault.getMarkdownFiles()) {
-        const cache = this.app.metadataCache.getFileCache(f);
-        for (const t of cache?.tags ?? []) {
-          const n = normalizeTag(t.tag);
-          if (n) set.add(n);
-        }
-        const fmTags = (cache?.frontmatter as { tags?: unknown } | undefined)?.tags;
-        if (Array.isArray(fmTags)) for (const t of fmTags) { const n = normalizeTag(String(t)); if (n) set.add(n); }
-        else if (typeof fmTags === "string") for (const t of fmTags.split(/[,\s]+/)) { const n = normalizeTag(t); if (n) set.add(n); }
-      }
-      return [...set].sort((a, b) => a.localeCompare(b));
-    } catch {
-      return [];
-    }
-  }
-
-  /** 从「已有项」点选（替代手打）；删除模式尤其需要——打错名字会产生意外操作 */
-  private renderPickRow(
+  private renderSegmented(
     parent: HTMLElement,
     label: string,
-    items: string[],
-    current: string,
-    onPick: (v: string) => void,
+    options: { value: string; label: string }[],
+    getValue: () => string,
+    onChange: (v: string) => void,
   ): void {
-    if (!items.length) return;
-    const wrap = parent.createEl("div");
-    inline(wrap, { marginTop: "8px" });
-    const cap = wrap.createEl("div", { text: label });
-    inline(cap, { fontSize: "11px", color: "var(--text-muted)", marginBottom: "4px" });
-    const row = wrap.createEl("div");
-    inline(row, { display: "flex", flexWrap: "wrap", gap: "6px", maxHeight: "108px", overflowY: "auto" });
-    for (const it of items) {
-      const active = it === current;
-      const chip = row.createEl("button", { text: it });
-      inline(chip, {
-        fontSize: "11px",
-        padding: "3px 9px",
-        borderRadius: "999px",
-        border: `1px solid ${active ? "var(--interactive-accent)" : "var(--wb-c-line)"}`,
-        background: active
-          ? "color-mix(in srgb, var(--interactive-accent) 18%, transparent)"
-          : "var(--wb-c-paper)",
-        color: active ? "var(--interactive-accent)" : "var(--text-normal)",
-        cursor: "pointer",
-        maxWidth: "100%",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
+    const wrap = parent.createDiv({ cls: "bp-seg-group" });
+    wrap.createSpan({ cls: "bp-seg-label", text: label });
+    const seg = wrap.createDiv({ cls: "bp-seg", attr: { role: "tablist" } });
+    const buttons: HTMLButtonElement[] = [];
+    const sync = () => {
+      const cur = getValue();
+      for (const b of buttons) b.dataset.active = b.dataset.value === cur ? "true" : "false";
+    };
+    for (const opt of options) {
+      const b = seg.createEl("button", {
+        cls: "bp-seg-btn",
+        text: opt.label,
+        attr: { type: "button", role: "tab", "data-value": opt.value },
       });
-      chip.onClickEvent(() => onPick(it));
+      b.addEventListener("click", () => {
+        onChange(opt.value);
+        sync();
+      });
+      buttons.push(b);
     }
+    sync();
   }
 
-  private currentReq(): BulkApplyRequest {
-    const isProp = this.kind === "property";
+  private onModeChange(): void {
+    // 删除只看所选笔记里真实存在的候选，避免幽灵项
+    if (this.mode === "delete") this.browseScope = "selected";
+    this.renderEditor();
+    void this.runPreview();
+  }
+
+  private editorTitle(): { title: string; icon: string; badge?: string } {
+    if (this.mode === "add" && this.kind === "tag") {
+      return { title: "添加哪些标签", icon: "hash", badge: this.tagAdds.length ? `已选 ${this.tagAdds.length} 个` : undefined };
+    }
+    if (this.mode === "add") {
+      const valid = this.propRows.filter((r) => r.name.trim()).length;
+      return { title: "添加哪些属性", icon: "list-plus", badge: valid ? `已填 ${valid} 项` : undefined };
+    }
+    if (this.mode === "set" && this.kind === "property") {
+      return { title: "把哪个属性改成什么值", icon: "pencil" };
+    }
+    if (this.mode === "set") {
+      return { title: "把哪个标签改名为", icon: "pencil" };
+    }
     return {
-      files: this.files,
-      kind: this.kind,
-      mode: this.mode,
-      propName: isProp ? this.propName.trim() : undefined,
-      propValue: this.mode === "add" && isProp ? this.propValue : undefined,
-      tag: this.kind === "tag" ? this.tag : undefined,
-      includeDescendants:
-        this.mode === "delete" && !isProp ? this.includeDescendants : undefined,
-      propMatchValue:
-        this.mode === "delete" && isProp ? this.propMatchValue.trim() || undefined : undefined,
-      // 属性用三选一策略；标签沿用「已存在则跳过」勾选（仅添加模式生效）
-      existing:
-        this.mode === "add"
-          ? isProp
-            ? this.policy
-            : this.skipExisting
-              ? "skip"
-              : "overwrite"
-          : undefined,
-      forceText: this.mode === "add" && isProp ? this.forceText : undefined,
+      title: this.kind === "property" ? "删除哪个属性" : "删除哪个标签",
+      icon: "trash-2",
+      badge: "仅限所选笔记已有",
     };
   }
 
-  private async runPreview() {
-    // ⚠️ 必须早退：构造期 onOpen 会先调 selectMode()（模式卡先建、预览卡后建），此时 previewBox
-    // 还没赋值。本方法是 async，同步抛错不会冒泡到 onOpen，只会变成一个 unhandledrejection
-    // ——2026-10-27 用户报的 `Cannot read properties of undefined (reading 'empty')` 就是这条。
-    if (!this.previewBox) return;
+  private renderEditor(): void {
+    if (!this.editorHost) return;
+    this.editorHost.empty();
+    const head = this.editorTitle();
+    const box = this.editorHost.createDiv({ cls: "bp-section" });
+    const boxHead = box.createDiv({ cls: "bp-section-head" });
+    const ico = boxHead.createSpan({ cls: "bp-section-icon" });
+    setIcon(ico, head.icon);
+    boxHead.createSpan({ cls: "bp-section-title", text: head.title });
+    if (head.badge) boxHead.createSpan({ cls: "bp-section-badge", text: head.badge });
+    const body = box.createDiv({ cls: "bp-section-body" });
+
+    if (this.mode === "add" && this.kind === "tag") this.renderAddTag(body);
+    else if (this.mode === "add") this.renderAddProps(body);
+    else if (this.mode === "set" && this.kind === "property") this.renderSetProp(body);
+    else if (this.mode === "set") this.renderRenameTag(body);
+    else if (this.kind === "property") this.renderDeleteProp(body);
+    else this.renderDeleteTag(body);
+  }
+
+  /** 权限/校验错误提示槽（私有字段、未填充等）。 */
+  private renderError(parent: HTMLElement, text: string): void {
+    parent.createDiv({ cls: "bp-error", text });
+  }
+
+  // ── 添加标签 ──
+  private renderAddTag(body: HTMLElement): void {
+    const selectedBox = body.createDiv({ cls: "bp-picked" });
+    selectedBox.createSpan({ cls: "bp-picked-label", text: "本次添加" });
+    if (!this.tagAdds.length) {
+      selectedBox.createSpan({ cls: "bp-picked-empty", text: "还没有选标签，可在下方点选或直接输入" });
+    } else {
+      for (const t of this.tagAdds) {
+        const chip = selectedBox.createEl("button", {
+          cls: "bp-chip",
+          attr: { type: "button", "data-selected": "true", "data-tone": "accent", title: `移除 #${t}` },
+        });
+        chip.createSpan({ cls: "bp-chip-label", text: `#${t}` });
+        const x = chip.createSpan({ cls: "bp-chip-x" });
+        setIcon(x, "x");
+        chip.addEventListener("click", () => {
+          this.tagAdds = this.tagAdds.filter((v) => v !== t);
+          this.renderEditor();
+          void this.runPreview();
+        });
+      }
+    }
+
+    const inputRow = body.createDiv({ cls: "bp-input-row" });
+    const input = inputRow.createEl("input", {
+      cls: "bp-input",
+      attr: { type: "text", placeholder: "输入标签名，回车添加；可用逗号一次输入多个" },
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const parts = splitTagInput(input.value);
+      if (!parts.length) return;
+      for (const t of parts) if (!this.tagAdds.includes(t)) this.tagAdds.push(t);
+      this.renderEditor();
+      void this.runPreview();
+    });
+    const addBtn = inputRow.createEl("button", { cls: "bp-btn", attr: { type: "button", "aria-label": "加入本次添加" } });
+    const addIco = addBtn.createSpan({ cls: "bp-btn-icon" });
+    setIcon(addIco, "plus");
+    addBtn.createSpan({ text: "加入" });
+    addBtn.addEventListener("click", () => {
+      const parts = splitTagInput(input.value);
+      if (!parts.length) return;
+      for (const t of parts) if (!this.tagAdds.includes(t)) this.tagAdds.push(t);
+      this.renderEditor();
+      void this.runPreview();
+    });
+
+    this.renderBrowser(body, "tag", {
+      scope: this.browseScope,
+      locked: false,
+      selected: (v) => this.tagAdds.includes(v),
+      onPick: (v) => {
+        if (this.tagAdds.includes(v)) this.tagAdds = this.tagAdds.filter((x) => x !== v);
+        else this.tagAdds.push(v);
+        this.renderEditor();
+        void this.runPreview();
+      },
+    });
+  }
+
+  // ── 添加属性（多行） ──
+  private renderAddProps(body: HTMLElement): void {
+    const rows = body.createDiv({ cls: "bp-rows" });
+    this.propRows.forEach((row, idx) => {
+      const rowEl = rows.createDiv({ cls: "bp-prop-row" });
+      const nameWrap = rowEl.createDiv({ cls: "bp-field bp-field-grow" });
+      const nameInput = nameWrap.createEl("input", {
+        cls: "bp-input",
+        attr: { type: "text", placeholder: "属性名（下方可点选已有）", "aria-label": `第 ${idx + 1} 项属性名` },
+      });
+      nameInput.value = row.name;
+      nameInput.addEventListener("focus", () => {
+        this.activePropRow = idx;
+      });
+      nameInput.addEventListener("input", () => {
+        this.activePropRow = idx;
+        row.name = nameInput.value;
+        if (isPrivateField(row.name.trim())) nameInput.dataset.invalid = "true";
+        else delete nameInput.dataset.invalid;
+        this.refreshEditorBadge();
+        void this.runPreview();
+      });
+
+      const valWrap = rowEl.createDiv({ cls: "bp-field bp-field-grow" });
+      const valInput = valWrap.createEl("input", {
+        cls: "bp-input",
+        attr: { type: "text", placeholder: "值（true/false、数字、文本）", "aria-label": `第 ${idx + 1} 项属性值` },
+      });
+      valInput.value = row.value;
+      valInput.addEventListener("focus", () => {
+        this.activePropRow = idx;
+      });
+      valInput.addEventListener("input", () => {
+        this.activePropRow = idx;
+        row.value = valInput.value;
+        void this.runPreview();
+      });
+
+      const rm = rowEl.createEl("button", {
+        cls: "bp-icon-btn",
+        attr: { type: "button", "aria-label": `移除第 ${idx + 1} 项属性`, title: "移除这一项" },
+      });
+      setIcon(rm, "x");
+      rm.disabled = this.propRows.length <= 1;
+      rm.addEventListener("click", () => {
+        this.propRows.splice(idx, 1);
+        if (!this.propRows.length) this.propRows.push({ name: "", value: "" });
+        this.activePropRow = Math.min(this.activePropRow, this.propRows.length - 1);
+        this.renderEditor();
+        void this.runPreview();
+      });
+
+      // 已有值快选（仅当属性名命中已有属性）
+      const vals = this.collectValues(row.name.trim(), this.browseScope === "vault" ? this.plugin.app.vault.getMarkdownFiles() : this.files);
+      if (row.name.trim() && vals.length) {
+        const suggest = rowEl.createDiv({ cls: "bp-suggest" });
+        suggest.createSpan({ cls: "bp-suggest-label", text: "已有值" });
+        for (const v of vals.slice(0, 8)) {
+          const c = suggest.createEl("button", { cls: "bp-chip bp-chip-sm", attr: { type: "button", title: `填入 ${v}` } });
+          c.createSpan({ cls: "bp-chip-label", text: v });
+          c.addEventListener("click", () => {
+            row.value = v;
+            valInput.value = v;
+            void this.runPreview();
+          });
+        }
+      }
+    });
+
+    const addRowBtn = body.createEl("button", { cls: "bp-btn bp-btn-ghost", attr: { type: "button" } });
+    const plus = addRowBtn.createSpan({ cls: "bp-btn-icon" });
+    setIcon(plus, "plus");
+    addRowBtn.createSpan({ text: "再加一项属性" });
+    addRowBtn.addEventListener("click", () => {
+      this.propRows.push({ name: "", value: "" });
+      this.activePropRow = this.propRows.length - 1;
+      this.renderEditor();
+      void this.runPreview();
+    });
+
+    // 私有字段错误
+    const bad = this.propRows.map((r) => r.name.trim()).filter((n) => n && isPrivateField(n));
+    if (bad.length) {
+      this.renderError(body, `「${bad.join("」「")}」是你的私有字段，不能批量修改，请换一个名字。`);
+    }
+
+    // 已存在策略
+    const policyBlock = body.createDiv({ cls: "bp-options" });
+    policyBlock.createDiv({ cls: "bp-options-title", text: "遇到已存在的属性时" });
+    const policyRow = policyBlock.createDiv({ cls: "bp-seg bp-seg-policy" });
+    const policies: [ExistingPolicy, string, string][] = [
+      ["skip", "跳过", "保留原值，只给没有它的笔记补上"],
+      ["append", "追加值", "并入已有值，自动去重"],
+      ["overwrite", "覆盖", "用新值替换原值"],
+    ];
+    for (const [value, label, title] of policies) {
+      const b = policyRow.createEl("button", {
+        cls: "bp-seg-btn",
+        text: label,
+        attr: { type: "button", title, "data-value": value, "data-active": this.policy === value ? "true" : "false" },
+      });
+      b.addEventListener("click", () => {
+        this.policy = value;
+        this.renderEditor();
+        void this.runPreview();
+      });
+    }
+    policyBlock.createDiv({
+      cls: "bp-options-hint",
+      text: policies.find(([v]) => v === this.policy)?.[2] ?? "",
+    });
+
+    this.renderCheckbox(body, "按文本写入（260925 不被识别为数字，2026-09-25 不被识别为日期）", this.forceText, (on) => {
+      this.forceText = on;
+      void this.runPreview();
+    });
+
+    this.renderBrowser(body, "property", {
+      scope: this.browseScope,
+      locked: false,
+      selected: () => false,
+      pickedLabel: "点选后填入当前光标所在的属性行",
+      onPick: (name) => {
+        const row = this.propRows[this.activePropRow] ?? this.propRows[0];
+        if (!row) return;
+        row.name = name;
+        this.renderEditor();
+        void this.runPreview();
+      },
+    });
+  }
+
+  // ── 修改属性值（set） ──
+  private renderSetProp(body: HTMLElement): void {
+    const picked = body.createDiv({ cls: "bp-picked" });
+    picked.createSpan({ cls: "bp-picked-label", text: "目标属性" });
+    if (!this.propName.trim()) picked.createSpan({ cls: "bp-picked-empty", text: "从下方选择一个属性，或直接输入" });
+    else picked.createSpan({ cls: "bp-picked-value", text: this.propName.trim() });
+
+    const nameRow = body.createDiv({ cls: "bp-input-row" });
+    const nameInput = nameRow.createEl("input", {
+      cls: "bp-input",
+      attr: { type: "text", placeholder: "属性名（可输入，也可点下方候选）" },
+    });
+    nameInput.value = this.propName;
+    nameInput.addEventListener("input", () => {
+      this.propName = nameInput.value;
+      if (isPrivateField(this.propName.trim())) nameInput.dataset.invalid = "true";
+      else delete nameInput.dataset.invalid;
+      void this.runPreview();
+    });
+
+    const valRow = body.createDiv({ cls: "bp-input-row" });
+    const valInput = valRow.createEl("input", {
+      cls: "bp-input",
+      attr: { type: "text", placeholder: "新值（覆盖原值；没有该属性的笔记会写入它）" },
+    });
+    valInput.value = this.propValue;
+    valInput.addEventListener("input", () => {
+      this.propValue = valInput.value;
+      void this.runPreview();
+    });
+    const vals = this.collectValues(this.propName.trim(), this.files);
+    const vaultVals = vals.length ? vals : this.collectValues(this.propName.trim(), this.plugin.app.vault.getMarkdownFiles());
+    if (this.propName.trim() && vaultVals.length) {
+      const suggest = valRow.createDiv({ cls: "bp-suggest" });
+      suggest.createSpan({ cls: "bp-suggest-label", text: "已有值" });
+      for (const v of vaultVals.slice(0, 10)) {
+        const c = suggest.createEl("button", { cls: "bp-chip bp-chip-sm", attr: { type: "button", title: `使用 ${v}` } });
+        c.createSpan({ cls: "bp-chip-label", text: v });
+        c.addEventListener("click", () => {
+          this.propValue = v;
+          this.renderEditor();
+          void this.runPreview();
+        });
+      }
+    }
+
+    if (isPrivateField(this.propName.trim())) {
+      this.renderError(body, `「${this.propName.trim()}」是你的私有字段，不能批量修改。`);
+    }
+    body.createDiv({ cls: "bp-options-hint", text: "修改会把所选笔记里该属性的值统一替换为新值；原本没有该属性的笔记也会写入。" });
+    this.renderCheckbox(body, "按文本写入（保留原样，不被识别为数字/日期）", this.forceText, (on) => {
+      this.forceText = on;
+      void this.runPreview();
+    });
+
+    this.renderBrowser(body, "property", {
+      scope: this.browseScope,
+      locked: false,
+      selected: (v) => v === this.propName.trim(),
+      onPick: (v) => {
+        this.propName = v;
+        this.renderEditor();
+        void this.runPreview();
+      },
+    });
+  }
+
+  // ── 修改标签（重命名） ──
+  private renderRenameTag(body: HTMLElement): void {
+    const oldRow = body.createDiv({ cls: "bp-input-row" });
+    const oldInput = oldRow.createEl("input", {
+      cls: "bp-input",
+      attr: { type: "text", placeholder: "原标签名（可点下方候选）" },
+    });
+    oldInput.value = this.tag;
+    oldInput.addEventListener("input", () => {
+      this.tag = normalizeTag(oldInput.value);
+      void this.runPreview();
+    });
+
+    const newRow = body.createDiv({ cls: "bp-input-row" });
+    const newInput = newRow.createEl("input", {
+      cls: "bp-input",
+      attr: { type: "text", placeholder: "新标签名（无需输入 #）" },
+    });
+    newInput.value = this.tagNewName;
+    newInput.addEventListener("input", () => {
+      this.tagNewName = normalizeTag(newInput.value);
+      void this.runPreview();
+    });
+
+    this.renderCheckbox(body, "连子孙标签一起改（#a/b → #a/b/c）", this.includeDescendants, (on) => {
+      this.includeDescendants = on;
+      void this.runPreview();
+    });
+
+    this.renderBrowser(body, "tag", {
+      scope: this.browseScope,
+      locked: false,
+      selected: (v) => v === normalizeTag(this.tag),
+      onPick: (v) => {
+        this.tag = v;
+        this.renderEditor();
+        void this.runPreview();
+      },
+    });
+  }
+
+  // ── 删除属性（候选仅来自所选笔记） ──
+  private renderDeleteProp(body: HTMLElement): void {
+    const picked = body.createDiv({ cls: "bp-picked" });
+    picked.createSpan({ cls: "bp-picked-label", text: "要删除的属性" });
+    if (!this.propName.trim()) picked.createSpan({ cls: "bp-picked-empty", text: "从下方所选笔记已有的属性里选一个" });
+    else picked.createSpan({ cls: "bp-picked-value", text: this.propName.trim() });
+
+    if (this.propName.trim()) {
+      const vals = this.collectValues(this.propName.trim(), this.files);
+      const valBlock = body.createDiv({ cls: "bp-options" });
+      valBlock.createDiv({ cls: "bp-options-title", text: "值匹配（可选）" });
+      const vRow = valBlock.createDiv({ cls: "bp-chips" });
+      const whole = vRow.createEl("button", {
+        cls: "bp-chip",
+        attr: { type: "button", "data-selected": !this.propMatchValue ? "true" : "false", "data-tone": "accent" },
+      });
+      whole.createSpan({ cls: "bp-chip-label", text: "整个属性删除" });
+      whole.addEventListener("click", () => {
+        this.propMatchValue = "";
+        this.renderEditor();
+        void this.runPreview();
+      });
+      for (const v of vals.slice(0, 20)) {
+        const c = vRow.createEl("button", {
+          cls: "bp-chip",
+          attr: { type: "button", "data-selected": this.propMatchValue === v ? "true" : "false", title: `只删值为「${v}」的` },
+        });
+        c.createSpan({ cls: "bp-chip-label", text: v });
+        c.addEventListener("click", () => {
+          this.propMatchValue = this.propMatchValue === v ? "" : v;
+          this.renderEditor();
+          void this.runPreview();
+        });
+      }
+      if (this.propMatchValue) {
+        body.createDiv({ cls: "bp-options-hint", text: `只删除值为「${this.propMatchValue}」的属性；其它值保持不动。` });
+        this.renderCheckbox(body, "列表型属性只删除匹配的元素，保留其它值", this.removeElementOnly, (on) => {
+          this.removeElementOnly = on;
+          void this.runPreview();
+        });
+      }
+    }
+
+    this.renderBrowser(body, "property", {
+      scope: "selected",
+      locked: true,
+      selected: (v) => v === this.propName.trim(),
+      onPick: (v) => {
+        this.propName = v;
+        this.propMatchValue = "";
+        this.renderEditor();
+        void this.runPreview();
+      },
+    });
+  }
+
+  // ── 删除标签（候选仅来自所选笔记） ──
+  private renderDeleteTag(body: HTMLElement): void {
+    const picked = body.createDiv({ cls: "bp-picked" });
+    picked.createSpan({ cls: "bp-picked-label", text: "要删除的标签" });
+    if (!this.tag.trim()) picked.createSpan({ cls: "bp-picked-empty", text: "从下方所选笔记已有的标签里选一个" });
+    else picked.createSpan({ cls: "bp-picked-value", text: `#${this.tag}` });
+
+    if (this.tag.trim()) {
+      this.renderCheckbox(body, "连子孙标签一起删（#a/b → #a/b/c）", this.includeDescendants, (on) => {
+        this.includeDescendants = on;
+        void this.runPreview();
+      });
+      this.renderCheckbox(body, "只清正文里的 #标签，保留属性区 tags", this.inlineOnly, (on) => {
+        this.inlineOnly = on;
+        void this.runPreview();
+      });
+    }
+
+    this.renderBrowser(body, "tag", {
+      scope: "selected",
+      locked: true,
+      selected: (v) => v === this.tag,
+      onPick: (v) => {
+        this.tag = v;
+        this.renderEditor();
+        void this.runPreview();
+      },
+    });
+  }
+
+  // ───────────────────────── 公共控件 ─────────────────────────
+
+  private renderCheckbox(parent: HTMLElement, label: string, checked: boolean, onChange: (on: boolean) => void): void {
+    const row = parent.createEl("label", { cls: "bp-check" });
+    const input = row.createEl("input", { attr: { type: "checkbox" } });
+    input.checked = checked;
+    input.addEventListener("change", () => onChange(input.checked));
+    row.createSpan({ text: label });
+  }
+
+  /** 已有候选浏览器：来源切换（当前/全库）、搜索过滤、点击选择。 */
+  private renderBrowser(
+    body: HTMLElement,
+    type: BulkOpKind,
+    opts: {
+      scope: BrowseScope;
+      locked: boolean;
+      selected: (name: string) => boolean;
+      onPick: (name: string) => void;
+      pickedLabel?: string;
+    },
+  ): void {
+    const box = body.createDiv({ cls: "bp-browser" });
+    const head = box.createDiv({ cls: "bp-browser-head" });
+    const map = type === "property"
+      ? (opts.scope === "selected" ? this.selectedProps : this.vaultProps)
+      : (opts.scope === "selected" ? this.selectedTags : this.vaultTags);
+    const count = map.size;
+    head.createSpan({
+      cls: "bp-browser-title",
+      text: type === "property"
+        ? `${opts.scope === "selected" ? "所选笔记已有" : "全库已有"}属性（${count}）`
+        : `${opts.scope === "selected" ? "所选笔记已有" : "全库已有"}标签（${count}）`,
+    });
+    if (opts.locked) {
+      head.createSpan({ cls: "bp-browser-lock", text: "只用所选笔记里的候选" });
+    } else {
+      const seg = head.createDiv({ cls: "bp-seg bp-seg-sm" });
+      const mk = (value: BrowseScope, label: string) => {
+        const b = seg.createEl("button", {
+          cls: "bp-seg-btn bp-seg-btn-sm",
+          text: label,
+          attr: { type: "button", "data-active": opts.scope === value ? "true" : "false" },
+        });
+        b.addEventListener("click", () => {
+          this.browseScope = value;
+          this.renderEditor();
+        });
+      };
+      mk("selected", "所选笔记");
+      mk("vault", "全库");
+    }
+
+    const search = box.createEl("input", {
+      cls: "bp-input bp-browser-search",
+      attr: { type: "search", placeholder: `搜索${type === "property" ? "属性名" : "标签"}…` },
+    });
+    const list = box.createDiv({ cls: "bp-browser-list" });
+
+    const entries = [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh"));
+    const paint = () => {
+      list.empty();
+      const q = search.value.trim().toLowerCase();
+      const hit = entries.filter(([name]) => !q || name.toLowerCase().includes(q));
+      if (!hit.length) {
+        list.createDiv({
+          cls: "bp-browser-empty",
+          text: count === 0
+            ? `所选笔记里还没有任何${type === "property" ? "属性" : "标签"}`
+            : "没有匹配的候选，换个关键词试试",
+        });
+        return;
+      }
+      for (const [name, n] of hit.slice(0, MAX_BROWSER_ITEMS)) {
+        const c = list.createEl("button", {
+          cls: "bp-chip bp-chip-candidate",
+          attr: {
+            type: "button",
+            "data-selected": opts.selected(name) ? "true" : "false",
+            title: `${name} · 出现在 ${n} 篇所选笔记中`,
+          },
+        });
+        c.createSpan({ cls: "bp-chip-label", text: type === "tag" ? `#${name}` : name });
+        c.createSpan({ cls: "bp-chip-count", text: String(n) });
+        c.addEventListener("click", () => opts.onPick(name));
+      }
+      if (hit.length > MAX_BROWSER_ITEMS) {
+        list.createDiv({ cls: "bp-browser-more", text: `只显示前 ${MAX_BROWSER_ITEMS} 个，可用搜索缩小范围` });
+      }
+    };
+    search.value = "";
+    search.addEventListener("input", paint);
+    paint();
+
+    if (opts.pickedLabel) {
+      box.createDiv({ cls: "bp-browser-note", text: opts.pickedLabel });
+    }
+  }
+
+  /** 仅刷新编辑区标题角标，避免输入时重绘整块导致光标丢失。 */
+  private refreshEditorBadge(): void {
+    const head = this.editorHost.querySelector(".bp-section-badge");
+    if (!head) return;
+    const valid = this.propRows.filter((r) => r.name.trim()).length;
+    head.textContent = valid ? `已填 ${valid} 项` : "";
+    (head as HTMLElement).hidden = !valid;
+  }
+
+  // ───────────────────────── 请求 & 预览 ─────────────────────────
+
+  private cleanedPropRows(): PropDraftRow[] {
+    const seen = new Set<string>();
+    const out: PropDraftRow[] = [];
+    for (const r of this.propRows) {
+      const name = r.name.trim();
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      out.push({ name, value: r.value });
+    }
+    return out;
+  }
+
+  private currentReq(): BulkApplyRequest | null {
+    const base = { files: this.files };
+    if (this.mode === "add") {
+      if (this.kind === "tag") {
+        if (!this.tagAdds.length) return null;
+        return { ...base, kind: "tag", mode: "add", tags: [...this.tagAdds] };
+      }
+      const rows = this.cleanedPropRows();
+      if (!rows.length) return null;
+      return {
+        ...base,
+        kind: "property",
+        mode: "add",
+        props: rows,
+        existing: this.policy,
+        forceText: this.forceText,
+      };
+    }
+    if (this.mode === "set") {
+      if (this.kind === "property") {
+        const name = this.propName.trim();
+        if (!name) return null;
+        return { ...base, kind: "property", mode: "set", propName: name, propValue: this.propValue, forceText: this.forceText };
+      }
+      const old = normalizeTag(this.tag);
+      const next = normalizeTag(this.tagNewName);
+      if (!old || !next || old === next) return null;
+      return { ...base, kind: "tag", mode: "rename", tag: old, tagNewName: next, includeDescendants: this.includeDescendants };
+    }
+    if (this.kind === "property") {
+      const name = this.propName.trim();
+      if (!name) return null;
+      return {
+        ...base,
+        kind: "property",
+        mode: "delete",
+        propName: name,
+        propMatchValue: this.propMatchValue || undefined,
+        listOp: this.propMatchValue && this.removeElementOnly ? "remove-element" : "remove-key",
+      };
+    }
+    const t = normalizeTag(this.tag);
+    if (!t) return null;
+    return {
+      ...base,
+      kind: "tag",
+      mode: "delete",
+      tag: t,
+      includeDescendants: this.includeDescendants,
+      inlineOnly: this.inlineOnly,
+    };
+  }
+
+  private emptyHint(): string {
+    if (this.mode === "add") {
+      return this.kind === "tag" ? "先选或输入至少一个要添加的标签。" : "先填写至少一项属性名与值。";
+    }
+    if (this.mode === "set") {
+      return this.kind === "property" ? "先选择属性并填写新值。" : "先选择原标签并填写新标签名（不能与原标签同名）。";
+    }
+    return this.kind === "property" ? "先选择一个要删除的属性。" : "先选择一个要删除的标签。";
+  }
+
+  private requestInvalidReason(req: BulkApplyRequest): string {
+    if (req.kind === "property" && req.mode !== "delete") {
+      const names = req.props?.map((p) => p.name) ?? (req.propName ? [req.propName] : []);
+      const bad = names.filter((n) => isPrivateField(n));
+      if (bad.length) return `「${bad.join("」「")}」是你的私有字段，已禁止批量写入，请换个名字。`;
+    }
+    if (req.kind === "property" && req.mode === "set" && !String(req.propValue ?? "").trim()) {
+      return "新值不能为空。";
+    }
+    return "";
+  }
+
+  private async runPreview(): Promise<void> {
+    if (!this.previewHost) return;
+    const seq = ++this.previewSeq;
     const req = this.currentReq();
-    if (this.kind === "property" && !req.propName) {
-      this.previewBox.empty();
-      const tip = this.previewBox.createEl("div");
-      inline(tip, { color: "var(--text-muted)", fontSize: "12px", padding: "8px" });
-      tip.setText("请输入属性名后预览。");
-      this.setConfirmEnabled(false);
+    if (!req) {
+      this.previewHost.empty();
+      this.statEl.textContent = "";
+      this.setConfirmEnabled(false, "");
+      const empty = this.previewHost.createDiv({ cls: "bp-preview-empty", text: this.emptyHint() });
+      void empty;
       return;
     }
-    if (this.kind === "tag" && !req.tag) {
-      this.previewBox.empty();
-      const tip = this.previewBox.createEl("div");
-      inline(tip, { color: "var(--text-muted)", fontSize: "12px", padding: "8px" });
-      tip.setText("请输入标签名后预览。");
-      this.setConfirmEnabled(false);
+    const invalid = this.requestInvalidReason(req);
+    if (invalid) {
+      this.previewHost.empty();
+      this.statEl.textContent = "";
+      this.setConfirmEnabled(false, "");
+      this.renderError(this.previewHost, invalid);
       return;
     }
-    this.setConfirmEnabled(true);
 
     const pv = await previewBulkApply(this.app, req);
-    this.previewBox.empty();
-
-    const summary = this.previewBox.createEl("div");
-    inline(summary, {
-      fontSize: "13px",
-      fontWeight: "600",
-      marginBottom: "8px",
-      color: "var(--text-normal)",
-    });
-    summary.setText(
-      `将影响 ${pv.willAffect} 篇，跳过 ${pv.skipped} 篇（共 ${this.files.length} 篇）`
-    );
+    if (seq !== this.previewSeq) return;
+    this.previewHost.empty();
+    const box = this.previewHost.createDiv({ cls: "bp-section bp-preview" });
+    const head = box.createDiv({ cls: "bp-section-head" });
+    const ico = head.createSpan({ cls: "bp-section-icon" });
+    setIcon(ico, "eye");
+    head.createSpan({ cls: "bp-section-title", text: "预览（执行前核对）" });
+    head.createSpan({ cls: "bp-section-badge", text: `影响 ${pv.willAffect} · 跳过 ${pv.skipped}` });
+    const body = box.createDiv({ cls: "bp-section-body" });
 
     if (pv.willAffect === 0) {
-      const none = this.previewBox.createEl("div");
-      inline(none, { color: "var(--text-muted)", fontSize: "12px", padding: "6px" });
-      none.setText("没有需要改动的笔记（可能都已存在该属性/标签）。");
+      body.createDiv({ cls: "bp-preview-empty", text: "没有需要改动的笔记（可能所选笔记里都已经有该属性/标签，或都不存在要删的目标）。" });
+      this.statEl.textContent = `将影响 0 篇${pv.skipped > 0 ? ` · 跳过 ${pv.skipped} 篇` : ""}`;
+      this.setConfirmEnabled(false, "");
       return;
     }
 
-    const list = this.previewBox.createEl("div");
-    inline(list, { display: "flex", flexDirection: "column", gap: "4px" });
+    const list = body.createDiv({ cls: "bp-preview-list" });
     for (const row of pv.rows.slice(0, 200)) {
       if (row.action === "skip") continue;
-      const item = list.createEl("div");
-      inline(item, {
-        display: "flex",
-        gap: "8px",
-        alignItems: "baseline",
-        padding: "5px 8px",
-        borderRadius: "6px",
-        background: "color-mix(in srgb, var(--background-secondary) 60%, transparent)",
-        fontSize: "12px",
-      });
-      const badge = item.createEl("span");
-      const isDel = row.action === "delete";
-      const isUpd = row.action === "update";
-      inline(badge, {
-        flex: "0 0 auto",
-        padding: "1px 7px",
-        borderRadius: "10px",
-        fontSize: "10px",
-        color: isDel ? "var(--text-error)" : isUpd ? "var(--text-warning)" : "var(--text-success)",
-        background: isDel
-          ? "color-mix(in srgb, var(--text-error) 18%, transparent)"
-          : isUpd
-            ? "color-mix(in srgb, var(--text-warning) 18%, transparent)"
-            : "color-mix(in srgb, var(--text-success) 18%, transparent)",
-      });
-      badge.setText(isDel ? "删" : isUpd ? "改" : "新");
-      const path = item.createEl("span");
-      inline(path, { color: "var(--text-normal)", wordBreak: "break-all" });
-      path.setText(row.file.path);
-      const dt = item.createEl("span");
-      inline(dt, { color: "var(--text-muted)", flex: "0 0 auto", marginLeft: "auto" });
-      dt.setText(row.detail);
+      const item = list.createDiv({ cls: "bp-preview-row" });
+      const badge = item.createSpan({ cls: "bp-badge", text: actionBadge(row.action) });
+      badge.dataset.action = row.action;
+      const path = item.createSpan({ cls: "bp-preview-path", text: row.file.path });
+      const detail = item.createSpan({ cls: "bp-preview-detail", text: row.detail });
+      void path;
+      void detail;
     }
     if (pv.rows.length > 200) {
-      const more = this.previewBox.createEl("div");
-      inline(more, { color: "var(--text-muted)", fontSize: "11px", padding: "4px" });
-      more.setText(`…仅显示前 200 篇，实际将影响 ${pv.willAffect} 篇。`);
+      body.createDiv({ cls: "bp-browser-more", text: `…仅显示前 200 篇，实际将影响 ${pv.willAffect} 篇。` });
     }
+    this.statEl.textContent = `将影响 ${pv.willAffect} 篇${pv.skipped > 0 ? ` · 跳过 ${pv.skipped} 篇` : ""}`;
+    this.setConfirmEnabled(true, "");
   }
 
-  private setConfirmEnabled(on: boolean) {
-    if (!this.confirmBtn) return; // 构造期 selectMode 早于底栏创建
+  private setConfirmEnabled(on: boolean, _hint: string): void {
+    if (!this.confirmBtn) return;
     this.confirmBtn.disabled = !on;
-    inline(this.confirmBtn, {
-      opacity: on ? "1" : "0.5",
-      cursor: on ? "pointer" : "not-allowed",
-    });
   }
 
-  private async onConfirm() {
+  /** 把当前请求描述成一句话（确认框、Notice 共用）。 */
+  private describeAction(req: BulkApplyRequest): string {
+    if (req.mode === "add") {
+      if (req.kind === "tag") return `为笔记添加标签 ${(req.tags ?? []).map((t) => `#${t}`).join(" ")}`;
+      const ps = (req.props ?? []).map((p) => `${p.name}=${p.value}`);
+      const verb = req.existing === "append" ? "追加" : req.existing === "overwrite" ? "设置" : "补充";
+      return `为笔记${verb}属性 ${ps.join("、")}`;
+    }
+    if (req.mode === "set") return `把属性「${req.propName}」的值改为 ${req.propValue}`;
+    if (req.mode === "rename") return `把标签 #${req.tag} 改名为 #${req.tagNewName}${req.includeDescendants ? "（含子孙）" : ""}`;
+    if (req.kind === "tag") {
+      return `删除标签 #${req.tag}${req.includeDescendants ? "（含子孙）" : ""}${req.inlineOnly ? "（仅正文）" : ""}`;
+    }
+    return `删除属性「${req.propName}」${req.propMatchValue ? `（值=${req.propMatchValue}）` : "（整个属性）"}`;
+  }
+
+  // ───────────────────────── 执行 ─────────────────────────
+
+  private async onConfirm(): Promise<void> {
     const req = this.currentReq();
-    if (this.kind === "property" && isPrivateField(req.propName ?? "")) {
-      new Notice("⚠ 该属性属于你的私有字段，已禁止批量写入。如需操作请改个名字。");
+    if (!req) return;
+    const invalid = this.requestInvalidReason(req);
+    if (invalid) {
+      new Notice(`⚠ ${invalid}`);
       return;
     }
     const pv = await previewBulkApply(this.app, req);
@@ -774,17 +1022,16 @@ this.confirmBtn.type = "button";
       new Notice("没有需要改动的笔记。");
       return;
     }
-    const confirmed = await this.confirmDialog(pv.willAffect, pv.skipped);
+    const confirmed = await this.confirmDialog(this.describeAction(req), pv.willAffect, pv.skipped);
     if (!confirmed) return;
 
-    // E5：进度 + 可中止。已处理的文件仍入撤销栈，可整体回滚。
     this.abortCtrl = new AbortController();
     this.setRunning(true);
     const { record, applied } = await applyBulk(this.app, {
       ...req,
       signal: this.abortCtrl.signal,
       onProgress: (done, total) => {
-        if (this.progressEl) this.progressEl.setText(`执行中 ${done}/${total}…`);
+        if (this.progressEl) this.progressEl.textContent = `执行中 ${done}/${total}…`;
       },
     });
     const aborted = this.abortCtrl.signal.aborted;
@@ -792,87 +1039,61 @@ this.confirmBtn.type = "button";
     this.setRunning(false);
 
     if (applied > 0) {
-      // 存回 plugin 的撤销栈（可连按多次撤销），供命令面板「撤销上次批量操作」回滚
       this.plugin.pushBulkUndo(record, req);
       auditLog.record({
         op: "properties-apply",
-        // 只记**真正改动**的文件（中止时未处理的文件不入账本）
+        // 只记真正改动的文件（中止时未处理的文件不入账本）
         files: record.snapshots.map((s) => s.path),
         ok: true,
       });
       // 只记实际改动数，不记字段名/值内容（避免私有字段信息进账本）
       chronicle.opBulk(applied);
       // 通知各视图（书架 / 读书日历 / 阅读画像）刷新，及时反映属性变更
-      this.plugin.app.workspace.trigger("vc:note-props-changed" as any);
+      this.plugin.app.workspace.trigger("vc:note-props-changed" as never);
     }
 
     new Notice(
       aborted
         ? `已中止：完成 ${applied} 篇（已入撤销栈，可在命令面板「撤销上次批量操作」回滚）。`
-        : `✅ 已为 ${applied} 篇笔记完成操作。可在命令面板执行「工作台：撤销上次批量操作」回滚。`
+        : `✅ 已为 ${applied} 篇笔记完成操作。可在命令面板执行「工作台：撤销上次批量操作」回滚。`,
     );
     this.close();
   }
 
-  /** 执行期切换：禁用确认按钮，显示 / 隐藏进度与中止按钮（E5）。 */
-  private setRunning(on: boolean) {
+  private setRunning(on: boolean): void {
     this.confirmBtn.disabled = on;
     if (this.progressEl) {
-      this.progressEl.style.display = on ? "" : "none";
-      if (on) this.progressEl.setText("执行中 0/…");
+      this.progressEl.hidden = !on;
+      if (on) this.progressEl.textContent = "执行中 0/…";
     }
-    if (this.stopBtn) this.stopBtn.style.display = on ? "" : "none";
+    if (this.stopBtn) this.stopBtn.hidden = !on;
+    this.editorHost.toggleClass("is-running", on);
   }
 
-  /** 二次确认小窗 */
-  private confirmDialog(willAffect: number, skipped: number): Promise<boolean> {
+  /** 二次确认小窗：统一模态语言（sm 档），无内联样式。 */
+  private confirmDialog(action: string, willAffect: number, skipped: number): Promise<boolean> {
     return new Promise((resolve) => {
       const m = new Modal(this.app);
-      m.titleEl.setText("确认批量操作");
+      applyModalLanguage(m, { size: "sm" });
+      m.modalEl.addClass("bp-confirm-modal");
       const c = m.contentEl;
-      inline(c, { padding: "14px 16px" });
-      const txt = c.createEl("div");
-      inline(txt, { marginBottom: "14px", color: "var(--text-normal)", fontSize: "13px" });
-      txt.setText(
-        `即将对 ${willAffect} 篇笔记执行${
-          this.mode === "delete"
-            ? this.kind === "tag"
-              ? `删除标签 #${this.tag}${this.includeDescendants ? "（含子孙）" : ""}`
-              : `删除属性「${this.propName}」${this.propMatchValue.trim() ? `（值=${this.propMatchValue}）` : "（整属性）"}`
-            : this.kind === "tag"
-              ? `添加标签 #${this.tag}`
-              : this.policy === "append"
-                ? `为已有属性「${this.propName}」追加值 ${this.propValue}`
-                : `设置 ${this.propName}=${this.propValue}`
-        }，跳过 ${skipped} 篇。\n操作后可一键撤销。`
-      );
-      const bar = c.createEl("div");
-      inline(bar, { display: "flex", gap: "10px", justifyContent: "flex-end" });
-      const cancel = bar.createEl("button");
-      inline(cancel, {
-        padding: "7px 16px",
-        borderRadius: "8px",
-        border: "1px solid var(--background-modifier-border)",
-        background: "var(--wb-c-paper)",
-        color: "var(--text-normal)",
-        cursor: "pointer",
+      const panel = c.createDiv({ cls: "bp-confirm" });
+      const ico = panel.createDiv({ cls: "bp-confirm-icon" });
+      setIcon(ico, "alert-triangle");
+      const title = panel.createEl("div", { cls: "bp-confirm-title", text: "确认批量操作" });
+      void title;
+      panel.createDiv({
+        cls: "bp-confirm-text",
+        text: `即将对 ${willAffect} 篇笔记执行：${action}，跳过 ${skipped} 篇。操作后可一键撤销。`,
       });
-      cancel.setText("取消");
-      cancel.onClickEvent(() => {
+      const bar = panel.createDiv({ cls: "bp-confirm-actions" });
+      const cancel = bar.createEl("button", { cls: "bp-btn", text: "取消", attr: { type: "button" } });
+      cancel.addEventListener("click", () => {
         m.close();
         resolve(false);
       });
-      const ok = bar.createEl("button");
-      inline(ok, {
-        padding: "7px 16px",
-        borderRadius: "8px",
-        border: "1px solid var(--interactive-accent)",
-        background: "var(--interactive-accent)",
-        color: "var(--text-on-accent)",
-        cursor: "pointer",
-      });
-      ok.setText("确认执行");
-      ok.onClickEvent(() => {
+      const ok = bar.createEl("button", { cls: "bp-btn bp-btn-primary", text: "确认执行", attr: { type: "button" } });
+      ok.addEventListener("click", () => {
         m.close();
         resolve(true);
       });
@@ -889,7 +1110,7 @@ export function openBulkPropsFor(
   targets: (TFolder | TFile)[],
   initialMode: BulkMode = "add",
   initialProp?: string,
-  initialKind?: BulkOpKind
+  initialKind?: BulkOpKind,
 ): void {
   const files: TFile[] = [];
   let scopeLabel = "";

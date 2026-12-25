@@ -22,6 +22,49 @@ export const PRIVATE_FIELDS = ["笔记状态", "整理次数", "#归档", "归�
 
 export type BulkOpKind = "property" | "tag";
 
+/** 一次添加多项属性时的一项草稿（豆包工作 2026-12-25）。 */
+export interface BulkPropDraft {
+  name: string;
+  value: string;
+}
+
+/**
+ * 规范化「本次要添加的标签集合」：tags 数组（多选）优先，兼容单值 tag。
+ * 去 #、去空、去重、保序。
+ */
+export function resolveBulkTags(req: Pick<BulkApplyRequest, "tag" | "tags">): string[] {
+  const raw = req.tags?.length ? req.tags : req.tag ? [req.tag] : [];
+  const out: string[] = [];
+  for (const r of raw) {
+    const t = normalizeTag(r);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/**
+ * 规范化「本次要添加的属性草稿」：props 数组（多行）优先，兼容单值 propName/propValue。
+ * 过滤空名与重复名（保留第一条）。
+ */
+export function resolveBulkProps(
+  req: Pick<BulkApplyRequest, "propName" | "propValue" | "props">,
+): BulkPropDraft[] {
+  const raw = req.props?.length
+    ? req.props
+    : req.propName
+      ? [{ name: req.propName, value: req.propValue ?? "" }]
+      : [];
+  const out: BulkPropDraft[] = [];
+  const seen = new Set<string>();
+  for (const d of raw) {
+    const name = String(d.name ?? "").trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ name, value: String(d.value ?? "") });
+  }
+  return out;
+}
+
 /**
  * 目标已存在该属性时的处理策略（2026-09-24 新增 append）：
  *  - skip：跳过，保留原值（默认，最安全）
@@ -62,6 +105,10 @@ export interface BulkApplyRequest {
   propValue?: string;
   /** kind=tag 时的标签名（不含 # 与空格） */
   tag?: string;
+  /** 添加模式：一次添加多个标签（与 tag 二选一，优先本字段；豆包工作 2026-12-25）。 */
+  tags?: string[];
+  /** 添加模式：一次添加多个属性（与 propName/propValue 二选一，优先本字段；豆包工作 2026-12-25）。 */
+  props?: BulkPropDraft[];
   /** 已存在时的策略（优先于旧的 skipExisting） */
   existing?: ExistingPolicy;
   /** 兼容旧调用：true=跳过已存在；等价于 existing="skip" / "overwrite" */
@@ -560,64 +607,58 @@ export async function previewBulkApply(
     }
 
     if (req.kind === "tag") {
-      const tag = req.tag!;
-      const tags: string[] = Array.isArray(fm.tags)
-        ? fm.tags
-        : typeof fm.tags === "string"
-        ? [fm.tags]
-        : [];
-      const has = tags.some((t) => t === tag);
-      if (has) {
-        rows.push({ file, action: "skip", detail: `已含标签 #${tag}` });
+      const tags = resolveBulkTags(req);
+      const cur = tagsAsArray(fm.tags);
+      const missing = tags.filter((t) => !cur.includes(t));
+      if (!missing.length) {
+        rows.push({ file, action: "skip", detail: `已含标签 ${tags.map((t) => `#${t}`).join(" ")}` });
         skipped++;
       } else {
         rows.push({
           file,
           action: "add",
-          detail: req.skipExisting
-            ? `将写入标签 #${tag}`
-            : `将写入标签 #${tag}`,
+          detail: `将写入标签 ${missing.map((t) => `#${t}`).join(" ")}`,
         });
         willAffect++;
       }
     } else {
-      const name = req.propName!;
-      const val = parseValue(req.propValue ?? "", req.forceText);
-      const exists = Object.prototype.hasOwnProperty.call(fm, name);
-      // set 模式一律覆盖；「阅读状态」是受管字段（追加无意义），统一按 跳过/覆盖 处理。
-      const policy: ExistingPolicy =
-        mode === "set"
-          ? "overwrite"
-          : name === READING_STATUS_FIELD
-            ? resolvePolicy(req) === "skip"
-              ? "skip"
-              : "overwrite"
-            : resolvePolicy(req);
-      if (exists && policy === "skip") {
-        rows.push({ file, action: "skip", detail: `已存在 ${name}，跳过` });
-        skipped++;
-      } else if (exists && policy === "append") {
-        const merged = appendValue(fm[name], val);
-        if (merged === fm[name]) {
-          rows.push({ file, action: "skip", detail: `${name} 已含该值，跳过` });
-          skipped++;
+      // 多属性逐项计算，合并成该文件的一条预览（豆包工作 2026-12-25）
+      const drafts = resolveBulkProps(req);
+      const parts: string[] = [];
+      let anyNew = false;
+      for (const draft of drafts) {
+        const name = draft.name;
+        const val = parseValue(draft.value, req.forceText);
+        const exists = Object.prototype.hasOwnProperty.call(fm, name);
+        const policy: ExistingPolicy =
+          mode === "set"
+            ? "overwrite"
+            : name === READING_STATUS_FIELD
+              ? resolvePolicy(req) === "skip"
+                ? "skip"
+                : "overwrite"
+              : resolvePolicy(req);
+        if (exists && policy === "skip") continue;
+        if (exists && policy === "append") {
+          const merged = appendValue(fm[name], val);
+          if (merged === fm[name]) continue;
+          parts.push(`${name}: ${fmtVal(fm[name])} → ${fmtVal(merged)}`);
+        } else if (exists) {
+          parts.push(`${name}: ${fmtVal(fm[name])} → ${fmtVal(val)}`);
         } else {
-          rows.push({
-            file,
-            action: "update",
-            detail: `${name}: ${fmtVal(fm[name])} → ${fmtVal(merged)}`,
-          });
-          willAffect++;
+          anyNew = true;
+          parts.push(`新增 ${name}: ${fmtVal(val)}`);
         }
-      } else if (exists) {
+      }
+      if (!parts.length) {
         rows.push({
           file,
-          action: "update",
-          detail: `${name}: ${fmtVal(fm[name])} → ${fmtVal(val)}`,
+          action: "skip",
+          detail: drafts.length > 1 ? `已存在 ${drafts.map((d) => d.name).join("、")}，跳过` : `已存在 ${drafts[0]?.name ?? ""}，跳过`,
         });
-        willAffect++;
+        skipped++;
       } else {
-        rows.push({ file, action: "add", detail: `新增 ${name}: ${fmtVal(val)}` });
+        rows.push({ file, action: anyNew ? "add" : "update", detail: parts.join("；") });
         willAffect++;
       }
     }
@@ -819,35 +860,36 @@ export async function applyBulk(
       continue;
     }
 
-    // 收集将被实际改写的文件（用于快照），仅记录会变化的
+    // 收集将被实际改写的文件（用于快照），仅记录会变化的；支持一次添加多项（豆包工作 2026-12-25）
+    const draftTags = req.kind === "tag" ? resolveBulkTags(req) : [];
+    const draftProps = req.kind === "property" ? resolveBulkProps(req) : [];
+    const policyOf = (name: string): ExistingPolicy =>
+      mode === "set"
+        ? "overwrite"
+        : name === READING_STATUS_FIELD
+          ? resolvePolicy(req) === "skip"
+            ? "skip"
+            : "overwrite"
+          : resolvePolicy(req);
+
     let willChange = false;
     if (req.kind === "tag") {
-      const tag = req.tag!;
-      const tags: string[] = Array.isArray(before?.tags)
-        ? (before!.tags as string[])
-        : typeof before?.tags === "string"
-        ? [before!.tags as string]
-        : [];
-      willChange = !tags.some((t) => t === tag);
+      const cur = tagsAsArray(before?.tags);
+      willChange = draftTags.some((t) => !cur.includes(t));
     } else {
-      const name = req.propName!;
-      const val = parseValue(req.propValue ?? "", req.forceText);
-      const has = Object.prototype.hasOwnProperty.call(before ?? {}, name);
-      const policy: ExistingPolicy =
-        mode === "set"
-          ? "overwrite"
-          : name === READING_STATUS_FIELD
-            ? resolvePolicy(req) === "skip"
-              ? "skip"
-              : "overwrite"
-            : resolvePolicy(req);
-      if (policy === "skip") {
-        willChange = !has;
-      } else if (policy === "append" && has) {
-        // 追加：仅当合并结果确实变化时才写入（已含该值 → 跳过，避免无谓改写留脏快照）
-        willChange = appendValue((before ?? {})[name], val) !== (before ?? {})[name];
-      } else {
-        willChange = true;
+      for (const draft of draftProps) {
+        const name = draft.name;
+        const val = parseValue(draft.value, req.forceText);
+        const has = Object.prototype.hasOwnProperty.call(before ?? {}, name);
+        const policy = policyOf(name);
+        if (policy === "skip") {
+          if (!has) willChange = true;
+        } else if (policy === "append" && has) {
+          if (appendValue((before ?? {})[name], val) !== (before ?? {})[name]) willChange = true;
+        } else {
+          willChange = true;
+        }
+        if (willChange) break;
       }
     }
     if (!willChange) {
@@ -859,46 +901,38 @@ export async function applyBulk(
 
     await app.fileManager.processFrontMatter(file, (fm) => {
       if (req.kind === "tag") {
-        const tag = req.tag!;
-        const tags: string[] = Array.isArray(fm.tags)
+        const tags = Array.isArray(fm.tags)
           ? [...(fm.tags as string[])]
           : typeof fm.tags === "string"
           ? [fm.tags]
           : [];
-        if (!tags.some((t) => t === tag)) {
-          tags.push(tag);
-          fm.tags = tags;
-        }
+        for (const t of draftTags) if (!tags.some((x) => x === t)) tags.push(t);
+        if (draftTags.length) fm.tags = tags;
       } else {
-        const name = req.propName!;
-        const has = Object.prototype.hasOwnProperty.call(fm, name);
-        const policy: ExistingPolicy =
-          mode === "set"
-            ? "overwrite"
-            : name === READING_STATUS_FIELD
-              ? resolvePolicy(req) === "skip"
-                ? "skip"
-                : "overwrite"
-              : resolvePolicy(req);
-        if (has && policy === "skip") {
-          // 跳过
-        } else if (has && policy === "append") {
-          // 追加：并入已有值（标量→数组，数组→去重 push）；已含则不写
-          const merged = appendValue((fm as Record<string, unknown>)[name], parseValue(req.propValue ?? "", req.forceText));
-          if (merged !== (fm as Record<string, unknown>)[name]) {
-            (fm as Record<string, unknown>)[name] = merged;
-          }
-        } else if (name === READING_STATUS_FIELD) {
-          // 「阅读状态」走统一入口：自动维护 开始日期/添加时间/已读日期/默认计划/进度，
-          // 否则只写状态字段会让读书日历因缺日期而看不到这些笔记。
-          const v = String(parseValue(req.propValue ?? "", req.forceText));
-          if (v === "在读" || v === "已读" || v === "未读") {
-            applyReadingStatusFields(fm as Record<string, unknown>, v as ReadingStatus);
+        for (const draft of draftProps) {
+          const name = draft.name;
+          const f = fm as Record<string, unknown>;
+          const has = Object.prototype.hasOwnProperty.call(f, name);
+          const policy = policyOf(name);
+          const val = parseValue(draft.value, req.forceText);
+          if (has && policy === "skip") {
+            // 跳过
+          } else if (has && policy === "append") {
+            // 追加：并入已有值（标量→数组，数组→去重 push）；已含则不写
+            const merged = appendValue(f[name], val);
+            if (merged !== f[name]) f[name] = merged;
+          } else if (name === READING_STATUS_FIELD) {
+            // 「阅读状态」走统一入口：自动维护 开始日期/添加时间/已读日期/默认计划/进度，
+            // 否则只写状态字段会让读书日历因缺日期而看不到这些笔记。
+            const v = String(val);
+            if (v === "在读" || v === "已读" || v === "未读") {
+              applyReadingStatusFields(f, v as ReadingStatus);
+            } else {
+              f[name] = val;
+            }
           } else {
-            (fm as Record<string, unknown>)[name] = parseValue(req.propValue ?? "", req.forceText);
+            f[name] = val;
           }
-        } else {
-          (fm as Record<string, unknown>)[name] = parseValue(req.propValue ?? "", req.forceText);
         }
       }
     });
@@ -922,10 +956,19 @@ export async function applyBulk(
           : mode === "set"
           ? `批量改值 ${req.propName} = ${req.propValue}（${applied} 篇）`
           : req.kind === "tag"
-            ? `批量添加标签 #${req.tag}（${applied} 篇）`
-            : resolvePolicy(req) === "append"
-              ? `批量追加 ${req.propName} += ${req.propValue}（${applied} 篇）`
-              : `批量设置 ${req.propName}=${req.propValue}（${applied} 篇）`;
+            ? (() => {
+                const ts = resolveBulkTags(req);
+                return ts.length > 1
+                  ? `批量添加标签 ${ts.map((t) => `#${t}`).join("、")}（${applied} 篇）`
+                  : `批量添加标签 #${ts[0] ?? ""}（${applied} 篇）`;
+              })()
+            : (() => {
+                const ps = resolveBulkProps(req);
+                const text = ps.map((p) => `${p.name}=${p.value}`).join("、");
+                return resolvePolicy(req) === "append"
+                  ? `批量追加 ${text}（${applied} 篇）`
+                  : `批量设置 ${text}（${applied} 篇）`;
+              })();
 
   const record: BulkUndoRecord = {
     id: ++undoSeq,
