@@ -75,6 +75,10 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
     const created = app.vault.on("create", (file) => {
       const p = (file as { path?: unknown }).path;
       if (typeof p === "string" && startupBaseline.delete(p)) return;
+      // 2026-12-25：再用文件创建时间兜底——同步/索引重放触发的旧文件 create 不弹收录框；
+      // 只有近 10 分钟内新建/导入（ctime 为本次落盘时间）的文档才进入预览。
+      const ctime = (file as { stat?: { ctime?: unknown } }).stat?.ctime;
+      if (typeof ctime === "number" && Date.now() - ctime > 10 * 60 * 1000) return;
       runtime.onFileCreate(file);
     });
     offs.push(() => app.vault.offref(created));
