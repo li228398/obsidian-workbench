@@ -57,14 +57,33 @@ const MIN_DUP_LINE_LEN = 20;
  * 判断 block（连续若干行）是否作为连续子序列出现在 baselineLines 中。
  * 用于识别「新增块其实是同篇已有的内容」（搬 / 复制），以便用不同颜色区分。
  */
-function isDuplicateBlock(block: string[], baselineLines: string[]): boolean {
+function buildLineIndex(lines: string[]): Map<string, number[]> {
+	const idx = new Map<string, number[]>();
+	for (let i = 0; i < lines.length; i++) {
+		const key = lines[i];
+		const arr = idx.get(key);
+		if (arr) arr.push(i);
+		else idx.set(key, [i]);
+	}
+	return idx;
+}
+
+function isDuplicateBlock(
+	block: string[],
+	baselineLines: string[],
+	index: Map<string, number[]> = buildLineIndex(baselineLines),
+): boolean {
 	if (block.length === 0) return false;
 	// 单行且很短 → 太常见，宁可漏判也别误染
 	if (block.length === 1 && block[0].trim().length < MIN_DUP_LINE_LEN) return false;
 	const n = block.length;
-	for (let i = 0; i + n <= baselineLines.length; i++) {
+	// 2026-12-25 性能：只从「首行相同」的候选位置起步，避免每个改动块都扫完整篇基线。
+	const starts = index.get(block[0]);
+	if (!starts || starts.length === 0) return false;
+	for (const i of starts) {
+		if (i + n > baselineLines.length) break;
 		let ok = true;
-		for (let k = 0; k < n; k++) {
+		for (let k = 1; k < n; k++) {
 			if (baselineLines[i + k] !== block[k]) {
 				ok = false;
 				break;
@@ -97,6 +116,8 @@ export function computeAddedRanges(
 	if (Math.max(lines, countLines(baseline), countLines(current)) > CHANGE_MARKS_MAX_LINES) return [];
 	const hunks = diffLinesStructured(baseline, current);
 	const baselineLines = baseline.replace(/\r\n/g, "\n").split("\n");
+	// 2026-12-25 性能：一次建行索引，所有改动块共用；编辑时不再对每个块做全篇线性扫。
+	const baselineIndex = buildLineIndex(baselineLines);
 	// 每行 → 是否重复块（移动 / 复制自同篇）
 	const dupOf = new Map<number, boolean>();
 	// 每行 → 是否行内小改动（旧行还在，只加了少量字符）
@@ -118,7 +139,7 @@ export function computeAddedRanges(
 			continue;
 		}
 		const block = (h.new as string).split("\n");
-		const dup = isDuplicateBlock(block, baselineLines);
+		const dup = isDuplicateBlock(block, baselineLines, baselineIndex);
 		const mod = !dup && isLineReplaced(h);
 		if (cur >= 0 && cur < lines) {
 			removedAt.set(cur, (removedAt.get(cur) ?? 0) + oldCount + pendingRemoved);
