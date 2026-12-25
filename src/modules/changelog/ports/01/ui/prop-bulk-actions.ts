@@ -120,9 +120,17 @@ class BulkActionModal extends ModalShell {
 
 /** 打开「批量动作」确认弹窗（含预览 + 撤销）。私有字段直接拒绝。 */
 export function runBulkAction(plugin: VaultChangelogPlugin, opts: BulkActionOptions): void {
-	const prop = opts.req.kind === "property" ? opts.req.propName ?? "" : "";
-	if (prop && isPrivateField(prop)) {
-		new Notice("⚠ 该属性属于你的私有字段，已禁止批量写入。");
+	const checked: string[] = [];
+	if (opts.req.kind === "property") {
+		if (opts.req.propName) checked.push(opts.req.propName);
+		for (const n of opts.req.propNames ?? []) checked.push(n);
+		for (const p of opts.req.propRenames ?? []) {
+			checked.push(p.from);
+			checked.push(p.to);
+		}
+	}
+	if (checked.some((n) => isPrivateField(n))) {
+		new Notice("⚠ 操作涉及你的私有字段，已禁止批量写入。");
 		return;
 	}
 	new BulkActionModal(plugin, opts).open();

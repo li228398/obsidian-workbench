@@ -26,6 +26,36 @@ export type BulkOpKind = "property" | "tag";
 export interface BulkPropDraft {
   name: string;
   value: string;
+  /** 同一属性的多个值（与 value 合并去重；豆包工作 2026-12-25）。 */
+  values?: string[];
+}
+
+/** 按属性名归并后的属性组（多值用 values 表示；豆包工作 2026-12-25）。 */
+export interface BulkPropGroup {
+  name: string;
+  values: string[];
+}
+
+/**
+ * 标签输入框一次可以贴多个标签：英文/中文逗号、分号、空白均可分隔。
+ * 导出供 UI 与单测共用（豆包工作 2026-12-25）。
+ */
+export function splitTagInput(raw: string): string[] {
+  return raw
+    .split(/[,，;；\s]+/)
+    .map((t) => normalizeTag(t))
+    .filter(Boolean);
+}
+
+/**
+ * 属性值一次可以贴多个：中英文逗号与换行分隔。不清洗值内容，只去首尾空白。
+ * 仅在用户手动输入/粘贴时启用；点选候选项不会触发拆分（豆包工作 2026-12-25）。
+ */
+export function splitValueInput(raw: string): string[] {
+  return raw
+    .split(/[,，\r\n]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -42,27 +72,123 @@ export function resolveBulkTags(req: Pick<BulkApplyRequest, "tag" | "tags">): st
   return out;
 }
 
+function draftValuesOf(d: BulkPropDraft): string[] {
+  const out: string[] = [];
+  const push = (raw: unknown) => {
+    const s = String(raw ?? "");
+    if (!out.includes(s)) out.push(s);
+  };
+  for (const v of d.values ?? []) {
+    if (String(v ?? "") === "") continue;
+    push(v);
+  }
+  if (!out.length || String(d.value ?? "") !== "") push(d.value ?? "");
+  return out.length ? out : [""];
+}
+
 /**
- * 规范化「本次要添加的属性草稿」：props 数组（多行）优先，兼容单值 propName/propValue。
- * 过滤空名与重复名（保留第一条）。
+ * 规范化「本次要添加/设置的属性组」：
+ *  - 支持 props 多行（同名多行自动合并为多值）与 propValues 多值；
+ *  - 组内值去重保序；兼容旧单值 propName/propValue。
  */
-export function resolveBulkProps(
-  req: Pick<BulkApplyRequest, "propName" | "propValue" | "props">,
-): BulkPropDraft[] {
-  const raw = req.props?.length
+export function resolveBulkPropGroups(
+  req: Pick<BulkApplyRequest, "propName" | "propValue" | "props" | "propValues">,
+): BulkPropGroup[] {
+  const raw: BulkPropDraft[] = req.props?.length
     ? req.props
     : req.propName
-      ? [{ name: req.propName, value: req.propValue ?? "" }]
+      ? [{
+          name: req.propName,
+          value: req.propValue ?? "",
+          values: req.propValues?.length ? req.propValues : undefined,
+        }]
       : [];
-  const out: BulkPropDraft[] = [];
-  const seen = new Set<string>();
+  const byName = new Map<string, BulkPropGroup>();
   for (const d of raw) {
     const name = String(d.name ?? "").trim();
-    if (!name || seen.has(name)) continue;
-    seen.add(name);
-    out.push({ name, value: String(d.value ?? "") });
+    if (!name) continue;
+    const vals = draftValuesOf(d);
+    const g = byName.get(name);
+    if (!g) {
+      byName.set(name, { name, values: vals });
+      continue;
+    }
+    for (const v of vals) {
+      if (v === "") {
+        if (!g.values.length) g.values.push("");
+        continue;
+      }
+      if (g.values.length === 1 && g.values[0] === "") g.values.length = 0;
+      if (!g.values.includes(v)) g.values.push(v);
+    }
+  }
+  return [...byName.values()];
+}
+
+/** 兼容旧导出：把属性组摊平为单值草稿列表。 */
+export function resolveBulkProps(
+  req: Pick<BulkApplyRequest, "propName" | "propValue" | "props" | "propValues">,
+): BulkPropDraft[] {
+  const out: BulkPropDraft[] = [];
+  for (const g of resolveBulkPropGroups(req)) {
+    for (const v of g.values) out.push({ name: g.name, value: v });
   }
   return out;
+}
+
+/** 规范化「本次要删除的属性名集合」：propNames 数组（多选）优先，兼容单值 propName。 */
+export function resolveDeletePropNames(req: Pick<BulkApplyRequest, "propName" | "propNames">): string[] {
+  const raw = req.propNames?.length ? req.propNames : req.propName ? [req.propName] : [];
+  const out: string[] = [];
+  for (const r of raw) {
+    const name = String(r ?? "").trim();
+    if (name && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+/** 规范化多属性重命名对：propRenames 数组优先，兼容单值 propName/propNewName。 */
+export function resolvePropRenames(req: Pick<BulkApplyRequest, "propName" | "propNewName" | "propRenames">): Array<{ from: string; to: string }> {
+  const raw = req.propRenames?.length
+    ? req.propRenames
+    : req.propName
+      ? [{ from: req.propName, to: req.propNewName ?? "" }]
+      : [];
+  const out: Array<{ from: string; to: string }> = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    const from = String(r?.from ?? "").trim();
+    const to = String(r?.to ?? "").trim();
+    if (!from || seen.has(from)) continue;
+    seen.add(from);
+    out.push({ from, to });
+  }
+  return out;
+}
+
+/** 规范化多标签重命名对：tagRenames 数组优先，兼容单值 tag/tagNewName。 */
+export function resolveTagRenames(req: Pick<BulkApplyRequest, "tag" | "tagNewName" | "tagRenames">): Array<{ from: string; to: string }> {
+  const raw = req.tagRenames?.length
+    ? req.tagRenames
+    : req.tag
+      ? [{ from: req.tag, to: req.tagNewName ?? "" }]
+      : [];
+  const out: Array<{ from: string; to: string }> = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    const from = normalizeTag(r?.from ?? "");
+    const to = normalizeTag(r?.to ?? "");
+    if (!from || seen.has(from)) continue;
+    seen.add(from);
+    out.push({ from, to });
+  }
+  return out;
+}
+
+/** 把一组已解析的值收敛成实际写入值：阅读状态等受控字段只取首值，其余多值写数组。 */
+function groupAppliedValue(name: string, parsed: unknown[]): unknown {
+  if (name === READING_STATUS_FIELD) return parsed[0];
+  return parsed.length > 1 ? parsed : parsed[0];
 }
 
 /**
@@ -101,14 +227,23 @@ export interface BulkApplyRequest {
   propMatchValue?: string;
   /** kind=property 时的属性名；kind=tag 时忽略（用 tag 字段） */
   propName?: string;
-  /** 写入的属性值（字符串/数字/布尔统一按原样写入） */
+  /** 写入的属性值（字符串/数字/布尔统一按原样写入）；modeset 支持多值 */
   propValue?: string;
+  /** mode="set" 时把属性改为多个值（非空则优先于 propValue；豆包工作 2026-12-25）。 */
+  propValues?: string[];
   /** kind=tag 时的标签名（不含 # 与空格） */
   tag?: string;
   /** 添加模式：一次添加多个标签（与 tag 二选一，优先本字段；豆包工作 2026-12-25）。 */
   tags?: string[];
+  /** 删除模式：一次删除多个标签（与 tag 二选一，优先本字段；豆包工作 2026-12-25）。 */
   /** 添加模式：一次添加多个属性（与 propName/propValue 二选一，优先本字段；豆包工作 2026-12-25）。 */
   props?: BulkPropDraft[];
+  /** 删除模式：一次删除多个属性（仅整属性 / 同值匹配；与 propName 二选一，优先本字段；豆包工作 2026-12-25）。 */
+  propNames?: string[];
+  /** 重命名模式：一次把多个属性键改成各自的新名（与 propName/propNewName 二选一，优先本字段；豆包工作 2026-12-25）。 */
+  propRenames?: Array<{ from: string; to: string }>;
+  /** 重命名模式：一次把多个标签改成各自的新名（与 tag/tagNewName 二选一，优先本字段；豆包工作 2026-12-25）。 */
+  tagRenames?: Array<{ from: string; to: string }>;
   /** 已存在时的策略（优先于旧的 skipExisting） */
   existing?: ExistingPolicy;
   /** 兼容旧调用：true=跳过已存在；等价于 existing="skip" / "overwrite" */
@@ -150,6 +285,14 @@ function fmtVal(v: unknown): string {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   if (Array.isArray(v)) return `[${v.map(fmtVal).join(", ")}]`;
   if (v === undefined || v === null) return "（空）";
+  if (typeof v === "object") {
+    try {
+      const s = JSON.stringify(v);
+      return s.length > 80 ? `${s.slice(0, 77)}…` : s;
+    } catch {
+      return "[对象]";
+    }
+  }
   return String(v);
 }
 
@@ -473,58 +616,102 @@ export async function previewBulkApply(
     if (mode === "delete") {
       const parts: string[] = [];
       if (req.kind === "tag") {
-        const tag = req.tag!;
+        const tags = resolveBulkTags(req);
         const desc = !!req.includeDescendants;
-        const fmHit = req.inlineOnly ? 0 : tagsAsArray(fm.tags).filter((t) => inlineTagMatches(tag, t, desc)).length;
-        let bodyHit = 0;
-        try {
-          const text = await app.vault.cachedRead(file);
-          bodyHit = stripInlineTag(text, tag, desc).removed;
-        } catch {
-          bodyHit = 0; // 读不到就当没有，绝不因此中断整批预览
+        const multi = tags.length > 1;
+        let text = "";
+        if (tags.length) {
+          try {
+            text = await app.vault.cachedRead(file);
+          } catch {
+            text = "";
+          }
         }
-        if (fmHit > 0) parts.push(`frontmatter ${fmHit} 处`);
-        if (bodyHit > 0) parts.push(`正文 ${bodyHit} 处`);
+        const parts: string[] = [];
+        for (const tag of tags) {
+          const fmHit = req.inlineOnly
+            ? 0
+            : tagsAsArray(fm.tags).filter((t) => inlineTagMatches(tag, t, desc)).length;
+          const bodyHit = text ? stripInlineTag(text, tag, desc).removed : 0;
+          const one: string[] = [];
+          if (fmHit > 0) one.push(`frontmatter ${fmHit} 处`);
+          if (bodyHit > 0) one.push(`正文 ${bodyHit} 处`);
+          if (one.length) parts.push(multi ? `#${tag} ${one.join(" ")}` : `删除 ${one.join(" · ")}`);
+        }
         if (!parts.length) {
-          rows.push({ file, action: "skip", detail: `没有 #${tag}` });
+          rows.push({
+            file,
+            action: "skip",
+            detail: multi || !tags.length
+              ? `没有 ${tags.map((t) => `#${t}`).join(" ")}`.trim()
+              : `没有 #${tags[0]}`,
+          });
           skipped++;
         } else {
-          rows.push({ file, action: "delete", detail: `删除 ${parts.join(" · ")}` });
+          rows.push({
+            file,
+            action: "delete",
+            detail: multi ? `删除 ${parts.join("；")}` : parts[0],
+          });
           willAffect++;
         }
       } else {
-        const name = req.propName!;
-        const has = Object.prototype.hasOwnProperty.call(fm, name);
+        const names = resolveDeletePropNames(req);
         const mv = req.propMatchValue?.trim();
-        if (!has) {
-          rows.push({ file, action: "skip", detail: `没有属性 ${name}` });
-          skipped++;
-        } else if (!mv) {
-          rows.push({ file, action: "delete", detail: `整键删除 ${name}: ${fmtVal(fm[name])}` });
-          willAffect++;
-          keyRemovals++;
-        } else if (listOp === "remove-element" && Array.isArray(fm[name])) {
-          const cur = fm[name] as unknown[];
-          const kept = cur.filter((el) => !scalarMatches(el, mv, matchMode));
-          if (kept.length === cur.length) {
-            rows.push({ file, action: "skip", detail: `${name} 不含值「${mv}」` });
-            skipped++;
-          } else {
-            rows.push({
-              file,
-              action: "delete",
-              detail: `移除元素「${mv}」（${cur.length} → ${kept.length}）`,
-            });
-            willAffect++;
-            elementRemovals++;
+        const multi = names.length > 1;
+        const parts: string[] = [];
+        const skips: string[] = [];
+        let kRemoved = 0;
+        let eRemoved = 0;
+        for (const name of names) {
+          const has = Object.prototype.hasOwnProperty.call(fm, name);
+          const cur = fm[name];
+          if (!has) {
+            skips.push(multi ? `${name}:没有` : `没有属性 ${name}`);
+            continue;
           }
-        } else if (valueMatches(fm[name], mv, matchMode)) {
-          rows.push({ file, action: "delete", detail: `整键删除 ${name}: ${fmtVal(fm[name])}（值=${mv}）` });
-          willAffect++;
-          keyRemovals++;
-        } else {
-          rows.push({ file, action: "skip", detail: `${name} 的值不匹配「${mv}」` });
+          if (!mv) {
+            parts.push(multi ? `${name}: ${fmtVal(cur)}` : `整键删除 ${name}: ${fmtVal(cur)}`);
+            kRemoved++;
+            continue;
+          }
+          if (listOp === "remove-element" && Array.isArray(cur)) {
+            const kept = cur.filter((el) => !scalarMatches(el, mv, matchMode));
+            if (kept.length === cur.length) {
+              skips.push(multi ? `${name} 不含「${mv}」` : `${name} 不含值「${mv}」`);
+            } else {
+              parts.push(
+                multi
+                  ? `${name}: 移除元素「${mv}」（${cur.length} → ${kept.length}）`
+                  : `移除元素「${mv}」（${cur.length} → ${kept.length}）`,
+              );
+              eRemoved++;
+            }
+            continue;
+          }
+          if (valueMatches(cur, mv, matchMode)) {
+            parts.push(
+              multi
+                ? `${name}: 整键删除（值=${mv}）`
+                : `整键删除 ${name}: ${fmtVal(cur)}（值=${mv}）`,
+            );
+            kRemoved++;
+          } else {
+            skips.push(multi ? `${name} 不匹配「${mv}」` : `${name} 的值不匹配「${mv}」`);
+          }
+        }
+        if (!parts.length) {
+          rows.push({ file, action: "skip", detail: skips.join("；") || `没有属性 ${names.join("、")}` });
           skipped++;
+        } else {
+          rows.push({
+            file,
+            action: "delete",
+            detail: multi ? `删除 ${parts.join("；")}` : parts[0],
+          });
+          willAffect++;
+          keyRemovals += kRemoved;
+          elementRemovals += eRemoved;
         }
       }
       continue;
@@ -533,6 +720,33 @@ export async function previewBulkApply(
     // ── 重命名模式（P0 E4）：把属性键整体改名，单事务 ──
     if (mode === "rename") {
       if (req.kind === "tag") {
+        // 多标签同时重命名（豆包工作 2026-12-25）：每个文件只读一次正文，按对依次改名
+        if (req.tagRenames?.length) {
+          const pairs = resolveTagRenames(req);
+          const desc = !!req.includeDescendants;
+          let working = "";
+          try {
+            working = await app.vault.cachedRead(file);
+          } catch {
+            working = "";
+          }
+          const changes: string[] = [];
+          for (const p of pairs) {
+            if (!p.to || p.to === p.from) continue;
+            const fmHit = tagsAsArray(fm.tags).some((t) => inlineTagMatches(p.from, t, desc));
+            const res = working ? renameInlineTag(working, p.from, p.to, desc) : { text: working, changed: 0 };
+            if (res.changed > 0) working = res.text;
+            if (fmHit || res.changed > 0) changes.push(`#${p.from} → #${p.to}`);
+          }
+          if (!changes.length) {
+            rows.push({ file, action: "skip", detail: "没有可重命名的标签" });
+            skipped++;
+          } else {
+            rows.push({ file, action: "update", detail: `重命名 ${changes.join("、")}` });
+            willAffect++;
+          }
+          continue;
+        }
         const tag = req.tag!;
         const nname = req.tagNewName?.trim();
         const desc = !!req.includeDescendants;
@@ -553,6 +767,22 @@ export async function previewBulkApply(
           skipped++;
         } else {
           rows.push({ file, action: "update", detail: `重命名 #${tag} → #${nname}` });
+          willAffect++;
+        }
+        continue;
+      }
+      if (req.propRenames?.length) {
+        const pairs = resolvePropRenames(req);
+        const changes: string[] = [];
+        for (const p of pairs) {
+          if (!p.to || p.to === p.from) continue;
+          if (Object.prototype.hasOwnProperty.call(fm, p.from)) changes.push(`${p.from} → ${p.to}`);
+        }
+        if (!changes.length) {
+          rows.push({ file, action: "skip", detail: "没有可重命名的属性" });
+          skipped++;
+        } else {
+          rows.push({ file, action: "update", detail: `重命名 ${changes.join("、")}` });
           willAffect++;
         }
         continue;
@@ -622,13 +852,13 @@ export async function previewBulkApply(
         willAffect++;
       }
     } else {
-      // 多属性逐项计算，合并成该文件的一条预览（豆包工作 2026-12-25）
-      const drafts = resolveBulkProps(req);
+      // 多属性 / 多值逐项计算，合并成该文件的一条预览（豆包工作 2026-12-25）
+      const groups = resolveBulkPropGroups(req);
       const parts: string[] = [];
       let anyNew = false;
-      for (const draft of drafts) {
-        const name = draft.name;
-        const val = parseValue(draft.value, req.forceText);
+      for (const group of groups) {
+        const name = group.name;
+        const parsed = group.values.map((v) => parseValue(v, req.forceText));
         const exists = Object.prototype.hasOwnProperty.call(fm, name);
         const policy: ExistingPolicy =
           mode === "set"
@@ -640,21 +870,29 @@ export async function previewBulkApply(
               : resolvePolicy(req);
         if (exists && policy === "skip") continue;
         if (exists && policy === "append") {
-          const merged = appendValue(fm[name], val);
+          let merged = fm[name];
+          for (const val of parsed) {
+            const next = appendValue(merged, val);
+            if (next !== merged) merged = next;
+          }
           if (merged === fm[name]) continue;
           parts.push(`${name}: ${fmtVal(fm[name])} → ${fmtVal(merged)}`);
-        } else if (exists) {
-          parts.push(`${name}: ${fmtVal(fm[name])} → ${fmtVal(val)}`);
         } else {
-          anyNew = true;
-          parts.push(`新增 ${name}: ${fmtVal(val)}`);
+          const nextVal = groupAppliedValue(name, parsed);
+          if (exists) {
+            parts.push(`${name}: ${fmtVal(fm[name])} → ${fmtVal(nextVal)}`);
+          } else {
+            anyNew = true;
+            parts.push(`新增 ${name}: ${fmtVal(nextVal)}`);
+          }
         }
       }
       if (!parts.length) {
+        const names = groups.map((g) => g.name);
         rows.push({
           file,
           action: "skip",
-          detail: drafts.length > 1 ? `已存在 ${drafts.map((d) => d.name).join("、")}，跳过` : `已存在 ${drafts[0]?.name ?? ""}，跳过`,
+          detail: names.length > 1 ? `已存在 ${names.join("、")}，跳过` : `已存在 ${names[0] ?? ""}，跳过`,
         });
         skipped++;
       } else {
@@ -708,58 +946,85 @@ export async function applyBulk(
       const snap: BulkUndoSnapshot = { path: file.path, frontmatter: before ? { ...before } : null };
       let changed = false;
       if (req.kind === "tag") {
-        const tag = req.tag!;
+        const tags = resolveBulkTags(req);
         const desc = !!req.includeDescendants;
-        // ① 正文：整篇原文留档后才能撤销（frontmatter 快照救不回正文）
+        // ① 正文：整篇原文留档后才能撤销（frontmatter 快照救不回正文）；多标签顺序剥离后只写一次
         let text = "";
         try {
           text = await app.vault.cachedRead(file);
         } catch {
           text = "";
         }
-        if (text) {
-          const stripped = stripInlineTag(text, tag, desc);
-          if (stripped.removed > 0) {
+        let working = text;
+        let bodyRemoved = 0;
+        if (text && tags.length) {
+          for (const tag of tags) {
+            const stripped = stripInlineTag(working, tag, desc);
+            if (stripped.removed > 0) {
+              bodyRemoved += stripped.removed;
+              working = stripped.text;
+            }
+          }
+          if (bodyRemoved > 0) {
             snap.content = text;
-            await app.vault.modify(file, stripped.text);
+            await app.vault.modify(file, working);
             changed = true;
           }
         }
         // ② frontmatter 的 tags 数组（inlineOnly = 只清正文，保留 frontmatter）
-        if (!req.inlineOnly && tagsAsArray(before?.tags).some((t) => inlineTagMatches(tag, t, desc))) {
+        if (
+          !req.inlineOnly &&
+          tags.length &&
+          tagsAsArray(before?.tags).some((t) => tags.some((tag) => inlineTagMatches(tag, t, desc)))
+        ) {
           await app.fileManager.processFrontMatter(file, (fm) => {
-            const kept = tagsAsArray(fm.tags).filter((t) => !inlineTagMatches(tag, t, desc));
+            const kept = tagsAsArray(fm.tags).filter((t) => !tags.some((tag) => inlineTagMatches(tag, t, desc)));
             if (kept.length) fm.tags = kept;
             else delete fm.tags;
           });
           changed = true;
         }
       } else {
-        const name = req.propName!;
+        const names = resolveDeletePropNames(req);
         const mv = req.propMatchValue?.trim();
-        const has = Object.prototype.hasOwnProperty.call(before ?? {}, name);
-        const cur = (before ?? {})[name];
-        if (has && !mv) {
-          // 不填值匹配 = 整键删除（旧行为，默认）
-          await app.fileManager.processFrontMatter(file, (fm) => {
-            delete (fm as Record<string, unknown>)[name];
-          });
-          changed = true;
-        } else if (has && listOp === "remove-element" && Array.isArray(cur)) {
-          // 只移除匹配的元素（P0 E2）；删空后默认保留空数组，绝不静默删键
-          const kept = cur.filter((el) => !scalarMatches(el, mv, matchMode));
-          if (kept.length !== cur.length) {
-            await app.fileManager.processFrontMatter(file, (fm) => {
-              const f = fm as Record<string, unknown>;
-              if (kept.length || !req.deleteIfEmpty) f[name] = kept;
-              else delete f[name];
-            });
-            changed = true;
+        let willApply = false;
+        for (const name of names) {
+          if (!Object.prototype.hasOwnProperty.call(before ?? {}, name)) continue;
+          const cur = (before ?? {})[name];
+          if (!mv) {
+            willApply = true;
+            break;
           }
-        } else if (has && valueMatches(cur, mv, matchMode)) {
-          // 归一化/逐元素匹配（P0 E1，修 C2 的 `String(list)` 误判）
+          if (listOp === "remove-element" && Array.isArray(cur)) {
+            if (cur.some((el) => scalarMatches(el, mv, matchMode))) {
+              willApply = true;
+              break;
+            }
+          } else if (valueMatches(cur, mv, matchMode)) {
+            willApply = true;
+            break;
+          }
+        }
+        if (willApply) {
           await app.fileManager.processFrontMatter(file, (fm) => {
-            delete (fm as Record<string, unknown>)[name];
+            const f = fm as Record<string, unknown>;
+            for (const name of names) {
+              if (!Object.prototype.hasOwnProperty.call(f, name)) continue;
+              const cur = f[name];
+              if (!mv) {
+                delete f[name];
+              } else if (listOp === "remove-element" && Array.isArray(cur)) {
+                // 只移除匹配的元素（P0 E2）；删空后默认保留空数组，绝不静默删键
+                const kept = cur.filter((el) => !scalarMatches(el, mv, matchMode));
+                if (kept.length !== cur.length) {
+                  if (kept.length || !req.deleteIfEmpty) f[name] = kept;
+                  else delete f[name];
+                }
+              } else if (valueMatches(cur, mv, matchMode)) {
+                // 归一化/逐元素匹配（P0 E1，修 C2 的 `String(list)` 误判）
+                delete f[name];
+              }
+            }
           });
           changed = true;
         }
@@ -775,6 +1040,52 @@ export async function applyBulk(
     // ── 重命名模式（P0 E4）：单事务 `fm[新]=fm[旧]; delete fm[旧]`，天然原子 ──
     if (mode === "rename") {
       if (req.kind === "tag") {
+        // 多标签同时重命名（豆包工作 2026-12-25）：正文只读写一次、属性区只写一次
+        if (req.tagRenames?.length) {
+          const pairs = resolveTagRenames(req).filter((p) => p.to && p.to !== p.from);
+          const desc = !!req.includeDescendants;
+          if (pairs.length) {
+            const snap: BulkUndoSnapshot = { path: file.path, frontmatter: before ? { ...before } : null };
+            let changed = false;
+            let text = "";
+            try {
+              text = await app.vault.cachedRead(file);
+            } catch {
+              text = "";
+            }
+            if (text) {
+              let working = text;
+              let any = false;
+              for (const p of pairs) {
+                const res = renameInlineTag(working, p.from, p.to, desc);
+                if (res.changed > 0) {
+                  working = res.text;
+                  any = true;
+                }
+              }
+              if (any) {
+                snap.content = text;
+                await app.vault.modify(file, working);
+                changed = true;
+              }
+            }
+            const origTags = tagsAsArray(before?.tags);
+            if (origTags.some((t) => pairs.some((p) => inlineTagMatches(p.from, t, desc)))) {
+              await app.fileManager.processFrontMatter(file, (fm) => {
+                let arr = tagsAsArray(fm.tags);
+                for (const p of pairs) arr = arr.map((t) => renameTagValue(t, p.from, p.to, desc));
+                fm.tags = arr;
+              });
+              changed = true;
+            }
+            if (changed) {
+              snapshots.push(snap);
+              applied++;
+            }
+          }
+          tick();
+          continue;
+        }
         const tag = req.tag!;
         const nname = req.tagNewName?.trim();
         const desc = !!req.includeDescendants;
@@ -813,6 +1124,27 @@ export async function applyBulk(
       }
       const name = req.propName!;
       const nname = req.propNewName?.trim();
+      // 多属性同时重命名（豆包工作 2026-12-25）：先按原值取出，再统一删旧键、写新键
+      if (req.propRenames?.length) {
+        const pairs = resolvePropRenames(req).filter((p) => p.to && p.to !== p.from);
+        const hits = pairs.filter((p) => Object.prototype.hasOwnProperty.call(before ?? {}, p.from));
+        if (hits.length) {
+          snapshots.push({ path: file.path, frontmatter: before ? { ...before } : null });
+          await app.fileManager.processFrontMatter(file, (fm) => {
+            const f = fm as Record<string, unknown>;
+            const updates: Array<{ to: string; value: unknown }> = [];
+            for (const p of pairs) {
+              if (!Object.prototype.hasOwnProperty.call(f, p.from)) continue;
+              updates.push({ to: p.to, value: f[p.from] });
+            }
+            for (const p of pairs) delete f[p.from];
+            for (const u of updates) f[u.to] = u.value;
+          });
+          applied++;
+        }
+        tick();
+        continue;
+      }
       const has = Object.prototype.hasOwnProperty.call(before ?? {}, name);
       if (has && nname && nname !== name) {
         snapshots.push({ path: file.path, frontmatter: before ? { ...before } : null });
@@ -860,9 +1192,9 @@ export async function applyBulk(
       continue;
     }
 
-    // 收集将被实际改写的文件（用于快照），仅记录会变化的；支持一次添加多项（豆包工作 2026-12-25）
+    // 收集将被实际改写的文件（用于快照），仅记录会变化的；支持一次添加多项 / 同属性多值（豆包工作 2026-12-25）
     const draftTags = req.kind === "tag" ? resolveBulkTags(req) : [];
-    const draftProps = req.kind === "property" ? resolveBulkProps(req) : [];
+    const draftGroups = req.kind === "property" ? resolveBulkPropGroups(req) : [];
     const policyOf = (name: string): ExistingPolicy =>
       mode === "set"
         ? "overwrite"
@@ -877,15 +1209,20 @@ export async function applyBulk(
       const cur = tagsAsArray(before?.tags);
       willChange = draftTags.some((t) => !cur.includes(t));
     } else {
-      for (const draft of draftProps) {
-        const name = draft.name;
-        const val = parseValue(draft.value, req.forceText);
+      for (const group of draftGroups) {
+        const name = group.name;
+        const parsed = group.values.map((v) => parseValue(v, req.forceText));
         const has = Object.prototype.hasOwnProperty.call(before ?? {}, name);
         const policy = policyOf(name);
         if (policy === "skip") {
           if (!has) willChange = true;
         } else if (policy === "append" && has) {
-          if (appendValue((before ?? {})[name], val) !== (before ?? {})[name]) willChange = true;
+          let merged = (before ?? {})[name];
+          for (const val of parsed) {
+            const next = appendValue(merged, val);
+            if (next !== merged) merged = next;
+          }
+          if (merged !== (before ?? {})[name]) willChange = true;
         } else {
           willChange = true;
         }
@@ -909,29 +1246,33 @@ export async function applyBulk(
         for (const t of draftTags) if (!tags.some((x) => x === t)) tags.push(t);
         if (draftTags.length) fm.tags = tags;
       } else {
-        for (const draft of draftProps) {
-          const name = draft.name;
+        for (const group of draftGroups) {
+          const name = group.name;
           const f = fm as Record<string, unknown>;
           const has = Object.prototype.hasOwnProperty.call(f, name);
           const policy = policyOf(name);
-          const val = parseValue(draft.value, req.forceText);
+          const parsed = group.values.map((v) => parseValue(v, req.forceText));
           if (has && policy === "skip") {
             // 跳过
           } else if (has && policy === "append") {
-            // 追加：并入已有值（标量→数组，数组→去重 push）；已含则不写
-            const merged = appendValue(f[name], val);
+            // 追加：逐个并入已有值（标量→数组，数组→去重 push）；已含则不写
+            let merged = f[name];
+            for (const val of parsed) {
+              const next = appendValue(merged, val);
+              if (next !== merged) merged = next;
+            }
             if (merged !== f[name]) f[name] = merged;
           } else if (name === READING_STATUS_FIELD) {
             // 「阅读状态」走统一入口：自动维护 开始日期/添加时间/已读日期/默认计划/进度，
             // 否则只写状态字段会让读书日历因缺日期而看不到这些笔记。
-            const v = String(val);
+            const v = String(parsed[0] ?? "");
             if (v === "在读" || v === "已读" || v === "未读") {
               applyReadingStatusFields(f, v as ReadingStatus);
             } else {
-              f[name] = val;
+              f[name] = groupAppliedValue(name, parsed);
             }
           } else {
-            f[name] = val;
+            f[name] = groupAppliedValue(name, parsed);
           }
         }
       }
@@ -943,14 +1284,27 @@ export async function applyBulk(
   const label =
     mode === "delete"
       ? req.kind === "tag"
-        ? `批量删除标签 #${req.tag}（${applied} 篇）`
-        : req.propMatchValue
-          ? `批量删除值 ${req.propName} = ${req.propMatchValue}（${applied} 篇）`
-          : `批量删除属性 ${req.propName}（${applied} 篇）`
+        ? (() => {
+            const ts = resolveBulkTags(req);
+            return `批量删除标签 ${ts.map((t) => `#${t}`).join("、")}（${applied} 篇）`;
+          })()
+        : (() => {
+            const ns = resolveDeletePropNames(req);
+            const nameText = ns.join("、");
+            return req.propMatchValue
+              ? `批量删除值 ${nameText} = ${req.propMatchValue}（${applied} 篇）`
+              : `批量删除属性 ${nameText}（${applied} 篇）`;
+          })()
       : mode === "rename"
         ? req.kind === "tag"
-          ? `批量重命名标签 #${req.tag} → #${req.tagNewName}（${applied} 篇）`
-          : `批量重命名属性 ${req.propName} → ${req.propNewName}（${applied} 篇）`
+          ? (() => {
+              const ps = resolveTagRenames(req).filter((p) => p.to);
+              return `批量重命名标签 ${ps.map((p) => `#${p.from} → #${p.to}`).join("、")}（${applied} 篇）`;
+            })()
+          : (() => {
+              const ps = resolvePropRenames(req).filter((p) => p.to);
+              return `批量重命名属性 ${ps.map((p) => `${p.from} → ${p.to}`).join("、")}（${applied} 篇）`;
+            })()
         : mode === "rename-value"
           ? `批量改值 ${req.propName}: ${req.propMatchValue} → ${req.propValue}（${applied} 篇）`
           : mode === "set"
@@ -963,8 +1317,10 @@ export async function applyBulk(
                   : `批量添加标签 #${ts[0] ?? ""}（${applied} 篇）`;
               })()
             : (() => {
-                const ps = resolveBulkProps(req);
-                const text = ps.map((p) => `${p.name}=${p.value}`).join("、");
+                const groups = resolveBulkPropGroups(req);
+                const text = groups
+                  .map((g) => `${g.name}=${g.values.length > 1 ? `[${g.values.join("，")}]` : (g.values[0] ?? "")}`)
+                  .join("、");
                 return resolvePolicy(req) === "append"
                   ? `批量追加 ${text}（${applied} 篇）`
                   : `批量设置 ${text}（${applied} 篇）`;
@@ -1004,26 +1360,30 @@ export async function undoBulk(
         continue;
       }
       if (req.kind === "tag") {
-        const tag = req.tag!;
+        const tags = resolveBulkTags(req);
         await app.fileManager.processFrontMatter(file, (fm) => {
-          const tags = tagsAsArray(fm.tags);
-          if (!tags.some((t) => t === tag)) {
-            tags.push(tag);
-            fm.tags = tags;
+          const cur = tagsAsArray(fm.tags);
+          let changed = false;
+          for (const tag of tags) {
+            if (!cur.some((t) => t === tag)) {
+              cur.push(tag);
+              changed = true;
+            }
           }
+          if (changed) fm.tags = cur;
         });
         restored++;
         continue;
       }
-      // 属性删除 → 把原值写回去
-      const name = req.propName!;
+      // 属性删除 → 把原值写回去（支持多属性）
+      const names = resolveDeletePropNames(req);
       await app.fileManager.processFrontMatter(file, (fm) => {
-        const hadBefore = snap.frontmatter
-          ? Object.prototype.hasOwnProperty.call(snap.frontmatter, name)
-          : false;
-        if (hadBefore) {
-          (fm as Record<string, unknown>)[name] =
-            (snap.frontmatter as Record<string, unknown>)[name];
+        const f = fm as Record<string, unknown>;
+        for (const name of names) {
+          const hadBefore = snap.frontmatter
+            ? Object.prototype.hasOwnProperty.call(snap.frontmatter, name)
+            : false;
+          if (hadBefore) f[name] = (snap.frontmatter as Record<string, unknown>)[name];
         }
       });
       restored++;
@@ -1046,8 +1406,6 @@ export async function undoBulk(
     // 撤销「重命名」：还原旧键 + 删掉新键（否则会留下改名的残影）
     if ((req.mode ?? "add") === "rename") {
       if (req.kind === "tag") {
-        const tag = req.tag!;
-        const nname = req.tagNewName?.trim();
         const desc = !!req.includeDescendants;
         // 动过正文 → 整篇写回原文（一次还原正文 + frontmatter）
         if (typeof snap.content === "string") {
@@ -1055,24 +1413,28 @@ export async function undoBulk(
           restored++;
           continue;
         }
-        if (nname) {
+        const pairs = resolveTagRenames(req).filter((p) => p.to && p.to !== p.from);
+        if (pairs.length) {
           await app.fileManager.processFrontMatter(file, (fm) => {
-            fm.tags = tagsAsArray(fm.tags).map((t) => renameTagValue(t, nname, tag, desc));
+            let arr = tagsAsArray(fm.tags);
+            for (const p of [...pairs].reverse()) {
+              arr = arr.map((t) => renameTagValue(t, p.to, p.from, desc));
+            }
+            fm.tags = arr;
           });
         }
         restored++;
         continue;
       }
-      const name = req.propName!;
-      const nname = req.propNewName?.trim();
+      const pairs = resolvePropRenames(req).filter((p) => p.to && p.to !== p.from);
       await app.fileManager.processFrontMatter(file, (fm) => {
         const f = fm as Record<string, unknown>;
-        const hadBefore = snap.frontmatter
-          ? Object.prototype.hasOwnProperty.call(snap.frontmatter, name)
-          : false;
-        if (hadBefore) f[name] = (snap.frontmatter as Record<string, unknown>)[name];
-        else delete f[name];
-        if (nname) delete f[nname];
+        const snapFm = (snap.frontmatter ?? {}) as Record<string, unknown>;
+        for (const p of pairs) delete f[p.to];
+        for (const p of pairs) {
+          if (Object.prototype.hasOwnProperty.call(snapFm, p.from)) f[p.from] = snapFm[p.from];
+          else delete f[p.from];
+        }
       });
       restored++;
       continue;
@@ -1080,36 +1442,35 @@ export async function undoBulk(
 
     await app.fileManager.processFrontMatter(file, (fm) => {
       if (req.kind === "tag") {
-        const tag = req.tag!;
-        const tags: string[] = Array.isArray(fm.tags)
-          ? (fm.tags as string[])
-          : typeof fm.tags === "string"
-          ? [fm.tags]
-          : [];
-        const idx = tags.indexOf(tag);
-        if (idx >= 0) {
-          tags.splice(idx, 1);
-          fm.tags = tags.length ? tags : undefined;
+        const remove = resolveBulkTags(req);
+        if (remove.length) {
+          const tags: string[] = Array.isArray(fm.tags)
+            ? (fm.tags as string[])
+            : typeof fm.tags === "string"
+            ? [fm.tags]
+            : [];
+          const next = tags.filter((t) => !remove.includes(normalizeTag(t)));
+          if (next.length !== tags.length) fm.tags = next.length ? next : undefined;
         }
       } else {
-        const name = req.propName!;
-        if (name === READING_STATUS_FIELD) {
-          // 改阅读状态时一并维护了日期字段 → 撤销时一并还原，避免残留孤儿日期
-          const snapFm = (snap.frontmatter ?? {}) as Record<string, unknown>;
-          for (const f of READING_MANAGED_FIELDS) {
-            if (Object.prototype.hasOwnProperty.call(snapFm, f)) {
-              (fm as Record<string, unknown>)[f] = snapFm[f];
-            } else {
-              delete (fm as Record<string, unknown>)[f];
+        const names = Array.from(new Set(resolveBulkPropGroups(req).map((g) => g.name)));
+        if (!names.length && req.propName) names.push(req.propName);
+        const snapFm = (snap.frontmatter ?? {}) as Record<string, unknown>;
+        for (const name of names) {
+          if (name === READING_STATUS_FIELD) {
+            // 改阅读状态时一并维护了日期字段 → 撤销时一并还原，避免残留孤儿日期
+            for (const f of READING_MANAGED_FIELDS) {
+              if (Object.prototype.hasOwnProperty.call(snapFm, f)) {
+                (fm as Record<string, unknown>)[f] = snapFm[f];
+              } else {
+                delete (fm as Record<string, unknown>)[f];
+              }
             }
+            continue;
           }
-        } else {
-          const hadBefore = snap.frontmatter
-            ? Object.prototype.hasOwnProperty.call(snap.frontmatter, name)
-            : false;
+          const hadBefore = Object.prototype.hasOwnProperty.call(snapFm, name);
           if (hadBefore) {
-            (fm as Record<string, unknown>)[name] =
-              (snap.frontmatter as Record<string, unknown>)[name];
+            (fm as Record<string, unknown>)[name] = snapFm[name];
           } else {
             delete (fm as Record<string, unknown>)[name];
           }

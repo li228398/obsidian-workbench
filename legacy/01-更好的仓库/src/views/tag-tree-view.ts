@@ -6,7 +6,7 @@
 // 展开后首个子项为「本标签直接」文件组，其后才是子标签。
 // 顶部可折叠汇总卡显示 实际文件数/标签出现次数(含重复) 及净变动排行。
 
-import { ItemView, WorkspaceLeaf, setIcon, TFile, Menu } from "obsidian";
+import { ItemView, WorkspaceLeaf, setIcon, TFile, Menu, Notice } from "obsidian";
 import type VaultChangelog from "../main";
 import { logError } from "../ui/error-log-panel";
 import type { FileVersion, FileHistory } from "../models";
@@ -15,6 +15,8 @@ import { fmtCount, buildCard } from "../ui/components";
 import { isMobile } from "../ui/responsive";
 import { buildEmptyState } from "../ui/empty-state";
 import { promptText, runBulkAction } from "../ui/prop-bulk-actions";
+import { openKeyBatchRenameModal } from "../ui/key-batch-rename-modal";
+import { openBulkPropsFor } from "../ui/bulk-props-modal";
 import { buildLocalGraph, buildInboundIndex, type RelNode } from "../core/local-graph";
 import {
 	buildKeywordNeighbors,
@@ -260,6 +262,9 @@ export class TagTreeView extends ItemView {
 	// ── 聚焦当前文件模式 ──
 	// 只显示「当前笔记的标签 + 每个标签下同标签的其它笔记」，与全库标签树互斥切换。
 	private focusMode = false; // 跨重渲染保留（类比 collapsed / sortMode）
+	/** 多选批量模式（豆包工作 2026-12-25）：点选多个标签后统一重命名 / 删除 / 新增到笔记。 */
+	private batchMode = false;
+	private selectedTags = new Set<string>();
 	private pinnedPath: string | null = null; // 锁定后的笔记路径；非空则不再跟随活动文件
 	private expandedFocus: Set<string> = new Set(); // 聚焦模式下点了「展开全部 N 篇」的标签
 	// 聚焦模式下收起的标签。key 带 `focus:` 前缀，与树模式的折叠状态隔离，
@@ -455,6 +460,8 @@ export class TagTreeView extends ItemView {
 			this.filterText,
 			this.sortMode,
 			this.focusMode ? "1" : "0",
+			this.batchMode ? "1" : "0",
+			[...this.selectedTags].sort().join(","),
 			this.pinnedPath ?? "",
 			String(this.collapsed.size),
 			String(this.expandedBig.size),
@@ -783,20 +790,38 @@ export class TagTreeView extends ItemView {
 		}
 		this.renderLegend(headBody);
 		this.renderSummary(root, tree, fileHits);
-		// 列表上方常驻轻量条：全局展开/折叠标签树（固定语义图标，不随头部卡收起消失）
-		buildListBar(root, {
-			label: "标签树列表",
-			cls: "vc-tag-listbar",
-			actions: expandCollapseActions({
-				canExpand: this.collapsed.size > 0,
-				canCollapse: collectCollapseKeys(this.allRoots).size > this.collapsed.size,
-				expandTitle: "展开全部标签",
-				collapseTitle: "折叠全部标签",
-				onExpand: () => this.tagExpandAll(),
-				onCollapse: () => this.tagCollapseAll(),
-				datasetKey: "tag-expand-collapse",
-			}),
-		});
+		// 多选模式只保留批处理工具条；普通模式展示展开/折叠
+		if (this.batchMode) {
+			this.pruneSelectedTags();
+			this.renderTagBatchBar(root);
+		} else {
+			// 列表上方常驻轻量条：全局展开/折叠标签树（固定语义图标，不随头部卡收起消失）
+			buildListBar(root, {
+				label: "标签树列表",
+				cls: "vc-tag-listbar",
+				actions: [
+					...expandCollapseActions({
+						canExpand: this.collapsed.size > 0,
+						canCollapse: collectCollapseKeys(this.allRoots).size > this.collapsed.size,
+						expandTitle: "展开全部标签",
+						collapseTitle: "折叠全部标签",
+						onExpand: () => this.tagExpandAll(),
+						onCollapse: () => this.tagCollapseAll(),
+						datasetKey: "tag-expand-collapse",
+					}),
+					{
+						icon: "list-checks",
+						title: "多选标签：批量重命名 / 删除 / 新增到笔记",
+						dataset: { tagBatch: "toggle" },
+						onClick: () => {
+							this.batchMode = true;
+							this.selectedTags.clear();
+							this.refresh();
+						},
+					},
+				],
+			});
+		}
 		// 主体标签树整体包进卡片（统一 .vc-card 边界 + 标题栏），保留 .vc-tag-body 布局语义
 		// R3-b（2026-11-25）：☰ 统一走 .view-content 之前的公共导航卡，卡头不再自渲染按钮。
 		const treeCard = buildCard({
@@ -983,6 +1008,10 @@ export class TagTreeView extends ItemView {
 					onClick: () => {
 						this.focusMode = !this.focusMode;
 						this.pinnedPath = null; // 退出聚焦时解锁，避免下次进入还锁着旧笔记
+						if (this.focusMode) {
+							this.batchMode = false;
+							this.selectedTags.clear();
+						}
 						void this.doRender(this.rootEl!);
 					},
 				},
@@ -1686,6 +1715,152 @@ export class TagTreeView extends ItemView {
 
 	private allRoots: TagNode[] = [];
 
+	/** 收集当前树里所有标签节点（full → node），供多选批量动作取文件。 */
+	private tagNodeMap(): Map<string, TagNode> {
+		const map = new Map<string, TagNode>();
+		const walk = (nodes: TagNode[]) => {
+			for (const n of nodes) {
+				map.set(n.full, n);
+				walk(Array.from(n.children.values()));
+			}
+		};
+		walk(this.allRoots);
+		return map;
+	}
+
+	private pruneSelectedTags(): void {
+		const exist = this.tagNodeMap();
+		for (const t of Array.from(this.selectedTags)) {
+			if (!exist.has(t)) this.selectedTags.delete(t);
+		}
+	}
+
+	/** 多选批量工具条：已选计数 + 退出（首行）/ 新增到笔记 / 重命名 / 删除（次行）。 */
+	private renderTagBatchBar(root: HTMLElement): void {
+		const bar = root.createDiv({ cls: "vc-listbar vc-tag-listbar vc-batch-bar" });
+		const head = bar.createDiv({ cls: "vc-batch-head" });
+		const stat = head.createDiv({ cls: "vc-batch-stat" });
+		stat.setText(this.batchStatText());
+		const exit = head.createEl("button", {
+			cls: "vc-batch-btn is-ghost is-exit",
+			attr: { type: "button", title: "退出多选", "aria-label": "退出多选" },
+		});
+		const exitIco = exit.createSpan({ cls: "vc-batch-btn-ico" });
+		setIcon(exitIco, "x");
+		exit.createSpan({ cls: "vc-batch-btn-label", text: "退出" });
+		exit.addEventListener("click", () => {
+			this.batchMode = false;
+			this.selectedTags.clear();
+			this.refresh();
+		});
+		const actions = bar.createDiv({ cls: "vc-listbar-actions vc-batch-actions" });
+		const mkBtn = (icon: string, label: string, title: string, onClick: () => void) => {
+			const b = actions.createEl("button", {
+				cls: "vc-batch-btn",
+				attr: { type: "button", title, "aria-label": title },
+			});
+			const ico = b.createSpan({ cls: "vc-batch-btn-ico" });
+			setIcon(ico, icon);
+			b.createSpan({ cls: "vc-batch-btn-label", text: label });
+			b.disabled = this.selectedTags.size === 0;
+			b.addEventListener("click", onClick);
+			return b;
+		};
+		mkBtn("tag", "新增到笔记", "给所选标签下的笔记批量添加标签", () => this.batchAddTagsToSelected());
+		mkBtn("pencil", "重命名", "批量重命名所选标签（仅精确匹配所选标签）", () => this.batchRenameSelectedTags());
+		mkBtn("trash-2", "删除", "批量删除所选标签本身（子标签保留）", () => this.batchDeleteSelectedTags());
+	}
+
+	private batchStatText(): string {
+		const n = this.selectedTags.size;
+		return n ? `已选 ${n} 个标签` : "多选：点标签行勾选";
+	}
+
+	private syncTagBatchBar(): void {
+		const stat = this.rootEl?.querySelector<HTMLElement>(".vc-batch-stat");
+		if (stat) stat.setText(this.batchStatText());
+		const empty = this.selectedTags.size === 0;
+		this.rootEl?.querySelectorAll<HTMLButtonElement>(".vc-batch-btn").forEach((b) => {
+			if (!b.classList.contains("is-exit")) b.disabled = empty;
+		});
+	}
+
+	/** 所选标签（含子标签）下的文件并集。 */
+	private filesUnderSelectedTags(includeDescendants: boolean): TFile[] {
+		const map = this.tagNodeMap();
+		const out: TFile[] = [];
+		const seen = new Set<string>();
+		for (const tag of this.selectedTags) {
+			const node = map.get(tag);
+			if (!node) continue;
+			for (const f of this.collectSubtreeFiles(node, includeDescendants)) {
+				if (seen.has(f.path)) continue;
+				seen.add(f.path);
+				out.push(f);
+			}
+		}
+		return out;
+	}
+
+	private batchAddTagsToSelected(): void {
+		const files = this.filesUnderSelectedTags(true);
+		if (!files.length) {
+			new Notice("所选标签下没有笔记可添加。");
+			return;
+		}
+		openBulkPropsFor(this.plugin, files, "add", undefined, "tag");
+	}
+
+	private batchRenameSelectedTags(): void {
+		const names = Array.from(this.selectedTags);
+		if (!names.length) return;
+		const files = this.filesUnderSelectedTags(false);
+		if (!files.length) {
+			new Notice("所选标签下没有笔记可改写。");
+			return;
+		}
+		openKeyBatchRenameModal(this.plugin.app, {
+			kind: "tag",
+			names,
+			onSubmit: (pairs) => {
+				runBulkAction(this.plugin, {
+					title: `批量重命名标签（${pairs.length} 个）`,
+					detail: `将把 ${files.length} 篇笔记里的 ${pairs.length} 个所选标签分别改名（仅精确匹配；子标签保留原样，需要改子标签请一并选中）：${pairs.map((p) => `#${p.from} → #${p.to}`).join("、")}。`,
+					req: {
+						files,
+						kind: "tag",
+						mode: "rename",
+						tagRenames: pairs,
+						includeDescendants: false,
+					},
+					onDone: () => {
+						this.selectedTags.clear();
+						void this.refresh();
+					},
+				});
+			},
+		});
+	}
+
+	private batchDeleteSelectedTags(): void {
+		const tags = Array.from(this.selectedTags);
+		if (!tags.length) return;
+		const files = this.filesUnderSelectedTags(false);
+		if (!files.length) {
+			new Notice("所选标签下没有笔记可删除。");
+			return;
+		}
+		runBulkAction(this.plugin, {
+			title: `批量删除标签（${tags.length} 个）`,
+			detail: `将从 ${files.length} 篇笔记里删除所选标签 ${tags.map((t) => `#${t}`).join(" ")}（仅精确匹配，子标签保留）。`,
+			req: { files, kind: "tag", mode: "delete", tags, includeDescendants: false },
+			onDone: () => {
+				this.selectedTags.clear();
+				void this.refresh();
+			},
+		});
+	}
+
 	private renderTree(
 		parent: HTMLElement,
 		nodes: TagNode[],
@@ -1719,6 +1894,8 @@ export class TagTreeView extends ItemView {
 			// 视觉收敛：去掉彩虹文件夹（不再用彩色背景/左实色书脊/彩色缩进条）。
 			// 仅标签名用哈希低饱和色文字，层级只靠缩进+连接线表达（常见标签树设计）。
 			row.dataset.tag = node.full;
+			if (this.batchMode) row.addClass("is-batch");
+			row.dataset.selected = this.batchMode && this.selectedTags.has(node.full) ? "1" : "0";
 			// 右键菜单（P6）：重命名 / 删除 / 仅清正文内联
 			row.addEventListener("contextmenu", (e) => {
 				e.preventDefault();
@@ -1778,8 +1955,35 @@ export class TagTreeView extends ItemView {
 					});
 			};
 			if (hasSub) {
-				row.addEventListener("click", (e) => toggleSelf(e));
+				row.addEventListener("click", (e) => {
+					if (this.batchMode) {
+						e.stopPropagation();
+						toggleSelected();
+						return;
+					}
+					toggleSelf(e);
+				});
+			} else if (this.batchMode) {
+				row.addEventListener("click", (e) => {
+					e.stopPropagation();
+					toggleSelected();
+				});
 			}
+			let checkEl: HTMLElement | null = null;
+			const paintSelected = () => {
+				const on = this.batchMode && this.selectedTags.has(node.full);
+				row.dataset.selected = on ? "1" : "0";
+				if (checkEl) {
+					setIcon(checkEl, on ? "square-check-big" : "square");
+					checkEl.setAttribute("aria-checked", String(on));
+				}
+			};
+			const toggleSelected = () => {
+				if (this.selectedTags.has(node.full)) this.selectedTags.delete(node.full);
+				else this.selectedTags.add(node.full);
+				paintSelected();
+				this.syncTagBatchBar();
+			};
 
 			const toggle = row.createDiv({
 				cls: "vc-tag-toggle" + (hasSub ? "" : " vc-tag-leaf"),
@@ -1807,9 +2011,24 @@ export class TagTreeView extends ItemView {
 								: "（无更深层）"),
 					);
 				}
+				// 多选模式下点目录图标只负责展开/收起，不改变勾选（行点击才勾选）
+				if (this.batchMode) {
+					toggle.addEventListener("click", (e) => {
+						e.stopPropagation();
+						toggleSelf(e);
+					});
+				}
 			}
 
 			const head = row.createDiv({ cls: "vc-tag-head" });
+			// 多选模式：行首复选框（视觉与 aria 同步选中态）
+			if (this.batchMode) {
+				checkEl = head.createSpan({
+					cls: "vc-batch-check",
+					attr: { role: "checkbox", "aria-checked": String(this.selectedTags.has(node.full)) },
+				});
+				setIcon(checkEl, this.selectedTags.has(node.full) ? "square-check-big" : "square");
+			}
 			// 常见标签树：左侧用标签图标 + 层级数字（不再用 #1/#2 这种标题级别前缀）；
 			// 标签名仍用哈希低饱和色文字，嵌套深度一眼可见。
 			const segs = node.full.split("/");
@@ -1825,6 +2044,10 @@ export class TagTreeView extends ItemView {
 			// 避免与整行折叠/展开冲突。
 			label.addEventListener("click", (e) => {
 				e.stopPropagation();
+				if (this.batchMode) {
+					toggleSelected();
+					return;
+				}
 				this.focusTag(node.full);
 			});
 

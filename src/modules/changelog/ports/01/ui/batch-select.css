@@ -1,0 +1,136 @@
+/* 标签树 / 属性浏览器 · 多选批量工具条与选中反馈（豆包工作 2026-12-25）
+   仅使用 --wb-* 语义令牌；选择器限定在本工具条与两个视图的行上，低特异性、0 !important。 */
+
+/* 两行结构：首行「已选计数 + 退出」，次行批量动作；窄侧栏也不横向溢出。 */
+.vc-listbar.vc-batch-bar {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wb-sp-1) var(--wb-sp-2);
+  padding-top: var(--wb-sp-1);
+  padding-bottom: var(--wb-sp-1);
+}
+.vc-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-sp-2);
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.vc-batch-stat {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--wb-fs-12);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vc-batch-bar .vc-batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1 1 100%;
+  min-width: 0;
+  gap: var(--wb-sp-1);
+}
+.vc-batch-bar .vc-batch-actions .vc-listbar-iconbtn {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.vc-batch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-sp-1);
+  height: var(--wb-btn-h-sm);
+  padding: 0 var(--wb-sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-12);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.vc-batch-btn:hover:not(:disabled) {
+  border-color: var(--wb-c-line);
+  background: var(--wb-c-surface);
+  color: var(--wb-c-ink);
+}
+.vc-batch-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+.vc-batch-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.vc-batch-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--wb-c-ink-2);
+}
+.vc-batch-btn.is-ghost:hover:not(:disabled) {
+  background: var(--wb-c-surface);
+  border-color: transparent;
+}
+.vc-batch-btn-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.vc-batch-btn-ico svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 行首复选框 */
+.vc-batch-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-right: var(--wb-sp-1);
+  color: var(--wb-c-ink-3);
+}
+.vc-batch-check svg {
+  width: 16px;
+  height: 16px;
+}
+.vc-tag-row[data-selected="1"] > .vc-tag-head .vc-batch-check,
+.vc-pt-prop-head[data-selected="1"] .vc-batch-check {
+  color: var(--interactive-accent);
+}
+
+/* 选中行反馈：左侧强调条 + 轻染，不与 hover 混淆 */
+.vc-tag-row.is-batch {
+  cursor: pointer;
+}
+.vc-tag-row[data-selected="1"] {
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--interactive-accent);
+  border-radius: var(--wb-r-2);
+}
+.vc-pt-prop-head.is-batch {
+  cursor: pointer;
+}
+.vc-pt-prop-head[data-selected="1"] {
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--interactive-accent);
+}
+
+/* 窄屏：提高按钮触控高度，动作行自动换行不顶边 */
+@media (max-width: 640px) {
+  .vc-batch-btn {
+    height: var(--wb-btn-h-md, var(--wb-btn-h-sm));
+    padding: 0 var(--wb-sp-2);
+  }
+}

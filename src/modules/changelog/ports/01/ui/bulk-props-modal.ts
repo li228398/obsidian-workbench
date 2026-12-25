@@ -18,6 +18,7 @@ import {
   BulkApplyRequest,
   BulkMode,
   BulkOpKind,
+  BulkPropDraft,
   BulkUndoRecord,
   ExistingPolicy,
   previewBulkApply,
@@ -26,30 +27,49 @@ import {
   normalizeTag,
   isPrivateField,
   PRIVATE_FIELDS,
+  splitTagInput,
+  splitValueInput,
 } from "../commands/bulk-props";
 
 type UiMode = "add" | "set" | "delete";
 type BrowseScope = "selected" | "vault";
 
-interface PropDraftRow {
-  name: string;
-  value: string;
-}
-
-const INTERNAL_KEYS = new Set(["position", "tags", "aliases", "cssclasses"]);
-const MAX_BROWSER_ITEMS = 80;
-
 function normalizeMode(mode: BulkMode | string): UiMode {
   return mode === "set" || mode === "delete" ? mode : "add";
 }
 
-/** 输入框里一次可以贴多个标签：逗号 / 空格 / 中文逗号 / 分号分隔。 */
-function splitTagInput(raw: string): string[] {
-  return raw
-    .split(/[,，;；\s]+/)
-    .map((t) => normalizeTag(t))
-    .filter(Boolean);
+interface PropDraftRow {
+  name: string;
+  /** 输入框中还没提交的值草稿 */
+  value: string;
+  /** 已选中的值（可多个；点已有值或自动补全加入） */
+  values: string[];
 }
+
+interface AcCandidate {
+  value: string;
+  count?: number;
+}
+
+interface AutocompleteOptions {
+  input: HTMLInputElement;
+  candidates: () => AcCandidate[];
+  allowCreate?: boolean;
+  formatLabel?: (v: string) => string;
+  normalizeValue?: (raw: string) => string;
+  normalizeQuery?: (raw: string) => string;
+  exclude?: (v: string) => boolean;
+  clearOnCommit?: boolean;
+  autoOpenOnFocus?: boolean;
+  delimiterTest?: RegExp;
+  delimiterSplit?: (raw: string) => string[];
+  onCommit: (value: string, kind: "pick" | "create") => void;
+  onCommitMany?: (values: string[]) => void;
+  onRawInput?: (value: string) => void;
+}
+
+const INTERNAL_KEYS = new Set(["position", "tags", "aliases", "cssclasses"]);
+const MAX_BROWSER_ITEMS = 80;
 
 function actionBadge(action: "add" | "update" | "delete" | "skip"): string {
   return action === "delete" ? "删" : action === "update" ? "改" : action === "skip" ? "跳过" : "新";
@@ -70,12 +90,18 @@ export class BulkPropsModal extends ModalShell {
 
   /** 添加-标签：待添加清单（可多个）。 */
   private tagAdds: string[] = [];
-  /** 添加-属性：多行草稿。 */
-  private propRows: PropDraftRow[] = [{ name: "", value: "" }];
+  /** 添加-标签：输入框未提交草稿（重绘时保留）。 */
+  private tagDraft = "";
+  /** 添加-属性：多行草稿（每行可多值）。 */
+  private propRows: PropDraftRow[] = [{ name: "", value: "", values: [] }];
+  /** 从「批量添加值」入口预填的属性名：未填任何值前不参与预览/执行，避免写入空属性。 */
+  private initialPropNames = new Set<string>();
   private activePropRow = 0;
 
   /** 修改/删除共用：目标属性名 / 目标标签名。 */
   private propName = "";
+  /** 删除模式多目标：一次删除多个属性名或标签名（豆包工作 2026-12-25）。 */
+  private delTargets: string[] = [];
   /** 修改属性：新值；删除属性：可选值匹配。 */
   private propValue = "";
   private propMatchValue = "";
@@ -111,6 +137,7 @@ export class BulkPropsModal extends ModalShell {
     initialMode: BulkMode = "add",
     initialProp?: string,
     initialKind?: BulkOpKind,
+    initialProps?: string[],
   ) {
     super(plugin.app);
     this.plugin = plugin;
@@ -118,10 +145,18 @@ export class BulkPropsModal extends ModalShell {
     this.scopeLabel = scopeLabel;
     this.mode = normalizeMode(initialMode);
     if (initialKind) this.kind = initialKind;
+    if (initialProps?.length) {
+      const names = Array.from(new Set(initialProps.map((s) => String(s ?? "").trim()).filter(Boolean)));
+      if (names.length) {
+        this.initialPropNames = new Set(names);
+        this.propRows = names.map((n) => ({ name: n, value: "", values: [] }));
+      }
+    }
     if (initialProp) {
       this.propName = initialProp;
-      this.propRows = [{ name: initialProp, value: "" }];
+      this.propRows = [{ name: initialProp, value: "", values: [] }];
       this.tag = initialProp;
+      if (this.mode === "delete") this.delTargets = [normalizeTag(initialProp) || initialProp.trim()];
     }
   }
 
@@ -154,6 +189,8 @@ export class BulkPropsModal extends ModalShell {
     ], () => this.kind, (v) => {
       this.kind = v as BulkOpKind;
       this.browseScope = "selected";
+      this.delTargets = [];
+      this.propMatchValue = "";
       this.renderEditor();
       void this.runPreview();
     });
@@ -313,13 +350,15 @@ export class BulkPropsModal extends ModalShell {
       return { title: "把哪个标签改名为", icon: "pencil" };
     }
     return {
-      title: this.kind === "property" ? "删除哪个属性" : "删除哪个标签",
+      title: this.kind === "property" ? "删除哪些属性" : "删除哪些标签",
       icon: "trash-2",
-      badge: "仅限所选笔记已有",
+      badge: this.delTargets.length
+        ? `已选 ${this.delTargets.length} 个 · 仅限所选笔记已有`
+        : "仅限所选笔记已有",
     };
   }
 
-  private renderEditor(): void {
+  private renderEditor(focusKey?: string): void {
     if (!this.editorHost) return;
     this.editorHost.empty();
     const head = this.editorTitle();
@@ -337,6 +376,7 @@ export class BulkPropsModal extends ModalShell {
     else if (this.mode === "set") this.renderRenameTag(body);
     else if (this.kind === "property") this.renderDeleteProp(body);
     else this.renderDeleteTag(body);
+    if (focusKey) this.focusEditor(focusKey);
   }
 
   /** 权限/校验错误提示槽（私有字段、未填充等）。 */
@@ -344,69 +384,368 @@ export class BulkPropsModal extends ModalShell {
     parent.createDiv({ cls: "bp-error", text });
   }
 
+  private scopeFiles(): TFile[] {
+    return this.browseScope === "vault" ? this.plugin.app.vault.getMarkdownFiles() : this.files;
+  }
+
+  private tagCandidateList(): AcCandidate[] {
+    const map = this.browseScope === "vault" ? this.vaultTags : this.selectedTags;
+    return [...map.entries()].map(([value, count]) => ({ value, count }));
+  }
+
+  private propCandidateList(): AcCandidate[] {
+    const map = this.browseScope === "vault" ? this.vaultProps : this.selectedProps;
+    return [...map.entries()].map(([value, count]) => ({ value, count }));
+  }
+
+  private focusEditor(key: string): void {
+    if (!this.editorHost) return;
+    const el = this.editorHost.querySelector(`[data-bp-focus="${key}"]`) as HTMLElement | null;
+    if (!el) return;
+    el.focus();
+    if (el instanceof HTMLInputElement) {
+      const len = el.value.length;
+      try {
+        el.setSelectionRange(len, len);
+      } catch {
+        /* 非文本输入忽略 */
+      }
+    }
+  }
+
+  /**
+   * 自动补全输入框（豆包工作 2026-12-25）：
+   *  - 输入即筛选已有候选，↑↓ 移动，回车/Tab 选中高亮项；
+   *  - 保留「新建」行与 Ctrl+Enter 直接用输入内容创建；
+   *  - 去掉 .bp-input 的直接 flex 依赖（包进 .bp-ac-wrap）。
+   */
+  private attachAutocomplete(opts: AutocompleteOptions): { close: () => void } {
+    const input = opts.input;
+    const parent = input.parentElement;
+    if (!parent) return { close: () => {} };
+    const wrap = document.createElement("div");
+    wrap.className = "bp-ac-wrap";
+    parent.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const dd = wrap.createDiv({ cls: "bp-ac", attr: { role: "listbox" } });
+    dd.hidden = true;
+
+    let items: { kind: "pick" | "create"; value: string; count?: number }[] = [];
+    let active = 0;
+    let composing = false;
+
+    const normVal = opts.normalizeValue ?? ((s: string) => s.trim());
+    const normQuery = opts.normalizeQuery ?? ((s: string) => s.trim().toLowerCase());
+    const fmt = opts.formatLabel ?? ((s: string) => s);
+    const canCreate = opts.allowCreate ?? true;
+
+    const close = () => {
+      dd.hidden = true;
+      items = [];
+      active = 0;
+    };
+
+    const compute = () => {
+      const raw = input.value;
+      const q = normQuery(raw);
+      const pool: AcCandidate[] = [];
+      const seen = new Set<string>();
+      for (const c of opts.candidates?.() ?? []) {
+        if (!c.value || seen.has(c.value)) continue;
+        if (opts.exclude?.(c.value)) continue;
+        seen.add(c.value);
+        pool.push(c);
+      }
+      let hit = q ? pool.filter((c) => c.value.toLowerCase().includes(q)) : pool.slice();
+      if (q) {
+        hit = [...hit].sort((a, b) => {
+          const al = a.value.toLowerCase();
+          const bl = b.value.toLowerCase();
+          const aExact = al === q ? 0 : 1;
+          const bExact = bl === q ? 0 : 1;
+          const ap = al.startsWith(q) ? 0 : 1;
+          const bp = bl.startsWith(q) ? 0 : 1;
+          return aExact - bExact || ap - bp || (b.count ?? 0) - (a.count ?? 0) || a.value.localeCompare(b.value, "zh");
+        });
+      }
+      const out: { kind: "pick" | "create"; value: string; count?: number }[] = hit
+        .slice(0, 8)
+        .map((c) => ({ kind: "pick" as const, value: c.value, count: c.count }));
+      const rawTrim = raw.trim();
+      const created = normVal(rawTrim);
+      if (canCreate && rawTrim && created) {
+        const exact = pool.some((c) => c.value.toLowerCase() === created.toLowerCase());
+        if (!exact) out.push({ kind: "create", value: created });
+      }
+      items = out;
+      active = Math.max(0, Math.min(active, items.length - 1));
+    };
+
+    const commit = (it: { kind: "pick" | "create"; value: string }) => {
+      if (opts.clearOnCommit !== false) input.value = "";
+      close();
+      opts.onCommit(it.value, it.kind);
+    };
+
+    const paint = () => {
+      dd.empty();
+      if (!items.length) {
+        dd.hidden = true;
+        return;
+      }
+      dd.hidden = false;
+      items.forEach((it, idx) => {
+        const row = dd.createEl("button", {
+          cls: "bp-ac-item",
+          attr: {
+            type: "button",
+            role: "option",
+            tabindex: "-1",
+            "data-role": it.kind,
+            "data-active": idx === active ? "true" : "false",
+            "aria-selected": idx === active ? "true" : "false",
+          },
+        });
+        row.createSpan({
+          cls: "bp-ac-item-label",
+          text: it.kind === "create" ? `＋ 新建「${fmt(it.value)}」` : fmt(it.value),
+        });
+        if (it.kind === "pick" && it.count !== undefined) {
+          row.createSpan({ cls: "bp-ac-item-count", text: `${it.count} 篇` });
+        }
+        row.addEventListener("mousedown", (e) => e.preventDefault());
+        row.addEventListener("click", (e) => {
+          e.preventDefault();
+          commit(it);
+        });
+      });
+    };
+
+    const open = () => {
+      active = 0;
+      compute();
+      paint();
+    };
+
+    const handleInput = () => {
+      opts.onRawInput?.(input.value);
+      if (opts.delimiterTest && opts.delimiterTest.test(input.value)) {
+        const tokens = opts.delimiterSplit ? opts.delimiterSplit(input.value) : [];
+        input.value = "";
+        opts.onRawInput?.("");
+        close();
+        if (tokens.length) {
+          if (opts.onCommitMany) opts.onCommitMany(tokens);
+          else for (const t of tokens) opts.onCommit(t, "create");
+        }
+        return;
+      }
+      compute();
+      active = 0;
+      paint();
+    };
+
+    input.addEventListener("compositionstart", () => {
+      composing = true;
+    });
+    input.addEventListener("compositionend", () => {
+      composing = false;
+      handleInput();
+    });
+    input.addEventListener("input", (e) => {
+      if (composing || (e as InputEvent).isComposing) return;
+      handleInput();
+    });
+    input.addEventListener("focus", () => {
+      if (opts.autoOpenOnFocus === false) return;
+      open();
+    });
+    input.addEventListener("blur", () => close());
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (dd.hidden) open();
+        if (items.length) {
+          e.preventDefault();
+          active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+          paint();
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        if (!dd.hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+        }
+        return;
+      }
+      if (e.key === "Tab") {
+        if (!dd.hidden && items[active] && items[active].kind === "pick") {
+          e.preventDefault();
+          commit(items[active]);
+        }
+        return;
+      }
+      if (e.key === "Enter") {
+        if (e.ctrlKey || e.metaKey) {
+          const created = normVal(input.value.trim());
+          if (canCreate && created) {
+            e.preventDefault();
+            commit({ kind: "create", value: created });
+          }
+          return;
+        }
+        if (!dd.hidden && items[active]) {
+          e.preventDefault();
+          commit(items[active]);
+          return;
+        }
+        const created = normVal(input.value.trim());
+        if (canCreate && created) {
+          e.preventDefault();
+          commit({ kind: "create", value: created });
+        }
+      }
+    });
+
+    return { close };
+  }
+
   // ── 添加标签 ──
   private renderAddTag(body: HTMLElement): void {
     const selectedBox = body.createDiv({ cls: "bp-picked" });
     selectedBox.createSpan({ cls: "bp-picked-label", text: "本次添加" });
-    if (!this.tagAdds.length) {
-      selectedBox.createSpan({ cls: "bp-picked-empty", text: "还没有选标签，可在下方点选或直接输入" });
-    } else {
+    const pickedHost = selectedBox.createDiv({ cls: "bp-chips" });
+
+    let refreshBrowser: () => void = () => {};
+
+    const paintPicked = () => {
+      pickedHost.empty();
+      if (!this.tagAdds.length) {
+        pickedHost.createSpan({
+          cls: "bp-picked-empty",
+          text: "还没有选标签；在下方点选、全选，或在输入框自动补全",
+        });
+        return;
+      }
       for (const t of this.tagAdds) {
-        const chip = selectedBox.createEl("button", {
+        const chip = pickedHost.createEl("button", {
           cls: "bp-chip",
-          attr: { type: "button", "data-selected": "true", "data-tone": "accent", title: `移除 #${t}` },
+          attr: {
+            type: "button",
+            "data-selected": "true",
+            "data-tone": "accent",
+            title: `移除 #${t}`,
+            "aria-label": `移除 #${t}`,
+          },
         });
         chip.createSpan({ cls: "bp-chip-label", text: `#${t}` });
         const x = chip.createSpan({ cls: "bp-chip-x" });
         setIcon(x, "x");
+        chip.addEventListener("mousedown", (e) => e.preventDefault());
         chip.addEventListener("click", () => {
           this.tagAdds = this.tagAdds.filter((v) => v !== t);
-          this.renderEditor();
-          void this.runPreview();
+          sync();
         });
       }
-    }
+    };
+
+    const sync = () => {
+      paintPicked();
+      refreshBrowser();
+      void this.runPreview();
+    };
+
+    const addTags = (vals: string[]) => {
+      let changed = false;
+      for (const raw of vals) {
+        const t = normalizeTag(raw);
+        if (t && !this.tagAdds.includes(t)) {
+          this.tagAdds.push(t);
+          changed = true;
+        }
+      }
+      this.tagDraft = "";
+      if (changed) sync();
+      else paintPicked();
+    };
 
     const inputRow = body.createDiv({ cls: "bp-input-row" });
     const input = inputRow.createEl("input", {
       cls: "bp-input",
-      attr: { type: "text", placeholder: "输入标签名，回车添加；可用逗号一次输入多个" },
+      attr: {
+        type: "text",
+        placeholder: "输入筛选已有标签，或直接输入新标签",
+        "aria-label": "添加标签输入框",
+        autocomplete: "off",
+      },
     });
-    input.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      e.preventDefault();
-      const parts = splitTagInput(input.value);
-      if (!parts.length) return;
-      for (const t of parts) if (!this.tagAdds.includes(t)) this.tagAdds.push(t);
-      this.renderEditor();
-      void this.runPreview();
+    input.value = this.tagDraft;
+    const ac = this.attachAutocomplete({
+      input,
+      candidates: () => this.tagCandidateList(),
+      allowCreate: true,
+      formatLabel: (v) => `#${v}`,
+      normalizeValue: (s) => normalizeTag(s),
+      normalizeQuery: (s) => normalizeTag(s),
+      exclude: (v) => this.tagAdds.includes(v),
+      clearOnCommit: true,
+      autoOpenOnFocus: true,
+      delimiterTest: /[,，;；\s]/,
+      delimiterSplit: splitTagInput,
+      onRawInput: (v) => {
+        this.tagDraft = v;
+      },
+      onCommit: (v) => addTags([v]),
+      onCommitMany: (vals) => addTags(vals),
     });
-    const addBtn = inputRow.createEl("button", { cls: "bp-btn", attr: { type: "button", "aria-label": "加入本次添加" } });
+    const addBtn = inputRow.createEl("button", {
+      cls: "bp-btn",
+      attr: { type: "button", "aria-label": "加入本次添加" },
+    });
     const addIco = addBtn.createSpan({ cls: "bp-btn-icon" });
     setIcon(addIco, "plus");
     addBtn.createSpan({ text: "加入" });
     addBtn.addEventListener("click", () => {
-      const parts = splitTagInput(input.value);
-      if (!parts.length) return;
-      for (const t of parts) if (!this.tagAdds.includes(t)) this.tagAdds.push(t);
-      this.renderEditor();
-      void this.runPreview();
+      const tokens = splitTagInput(input.value);
+      this.tagDraft = "";
+      input.value = "";
+      ac.close();
+      if (tokens.length) addTags(tokens);
+      input.focus();
     });
 
-    this.renderBrowser(body, "tag", {
+    body.createDiv({
+      cls: "bp-options-hint",
+      text: "输入即自动补全：回车选高亮项，Ctrl+Enter 用输入内容新建；中英文逗号、分号都可一次分隔多个。",
+    });
+
+    const br = this.renderBrowser(body, "tag", {
       scope: this.browseScope,
       locked: false,
+      multi: true,
       selected: (v) => this.tagAdds.includes(v),
+      selectedCount: () => this.tagAdds.length,
       onPick: (v) => {
         if (this.tagAdds.includes(v)) this.tagAdds = this.tagAdds.filter((x) => x !== v);
         else this.tagAdds.push(v);
-        this.renderEditor();
-        void this.runPreview();
+        sync();
+      },
+      onPickMany: (names) => {
+        for (const n of names) if (!this.tagAdds.includes(n)) this.tagAdds.push(n);
+        sync();
+      },
+      onClear: () => {
+        this.tagAdds = [];
+        sync();
       },
     });
+    refreshBrowser = br.refresh;
+    paintPicked();
   }
 
-  // ── 添加属性（多行） ──
+  // ── 添加属性（多行，每行可多值） ──
   private renderAddProps(body: HTMLElement): void {
     const rows = body.createDiv({ cls: "bp-rows" });
     this.propRows.forEach((row, idx) => {
@@ -414,34 +753,32 @@ export class BulkPropsModal extends ModalShell {
       const nameWrap = rowEl.createDiv({ cls: "bp-field bp-field-grow" });
       const nameInput = nameWrap.createEl("input", {
         cls: "bp-input",
-        attr: { type: "text", placeholder: "属性名（下方可点选已有）", "aria-label": `第 ${idx + 1} 项属性名` },
+        attr: {
+          type: "text",
+          placeholder: "属性名（输入或选择，回车下一步）",
+          "aria-label": `第 ${idx + 1} 项属性名`,
+          "data-bp-focus": `prop-name-${idx}`,
+          autocomplete: "off",
+        },
       });
       nameInput.value = row.name;
       nameInput.addEventListener("focus", () => {
         this.activePropRow = idx;
       });
-      nameInput.addEventListener("input", () => {
-        this.activePropRow = idx;
-        row.name = nameInput.value;
-        if (isPrivateField(row.name.trim())) nameInput.dataset.invalid = "true";
-        else delete nameInput.dataset.invalid;
-        this.refreshEditorBadge();
-        void this.runPreview();
-      });
-
       const valWrap = rowEl.createDiv({ cls: "bp-field bp-field-grow" });
       const valInput = valWrap.createEl("input", {
         cls: "bp-input",
-        attr: { type: "text", placeholder: "值（true/false、数字、文本）", "aria-label": `第 ${idx + 1} 项属性值` },
+        attr: {
+          type: "text",
+          placeholder: "值（输入或选择，支持多选）",
+          "aria-label": `第 ${idx + 1} 项属性值`,
+          "data-bp-focus": `prop-val-${idx}`,
+          autocomplete: "off",
+        },
       });
       valInput.value = row.value;
       valInput.addEventListener("focus", () => {
         this.activePropRow = idx;
-      });
-      valInput.addEventListener("input", () => {
-        this.activePropRow = idx;
-        row.value = valInput.value;
-        void this.runPreview();
       });
 
       const rm = rowEl.createEl("button", {
@@ -452,27 +789,138 @@ export class BulkPropsModal extends ModalShell {
       rm.disabled = this.propRows.length <= 1;
       rm.addEventListener("click", () => {
         this.propRows.splice(idx, 1);
-        if (!this.propRows.length) this.propRows.push({ name: "", value: "" });
+        if (!this.propRows.length) this.propRows.push({ name: "", value: "", values: [] });
         this.activePropRow = Math.min(this.activePropRow, this.propRows.length - 1);
         this.renderEditor();
         void this.runPreview();
       });
 
-      // 已有值快选（仅当属性名命中已有属性）
-      const vals = this.collectValues(row.name.trim(), this.browseScope === "vault" ? this.plugin.app.vault.getMarkdownFiles() : this.files);
-      if (row.name.trim() && vals.length) {
-        const suggest = rowEl.createDiv({ cls: "bp-suggest" });
-        suggest.createSpan({ cls: "bp-suggest-label", text: "已有值" });
-        for (const v of vals.slice(0, 8)) {
-          const c = suggest.createEl("button", { cls: "bp-chip bp-chip-sm", attr: { type: "button", title: `填入 ${v}` } });
-          c.createSpan({ cls: "bp-chip-label", text: v });
-          c.addEventListener("click", () => {
-            row.value = v;
-            valInput.value = v;
+      const assist = rowEl.createDiv({ cls: "bp-assist" });
+      const pickedBox = assist.createDiv({ cls: "bp-suggest" });
+      const suggestBox = assist.createDiv({ cls: "bp-suggest" });
+
+      const paintPicked = () => {
+        pickedBox.empty();
+        if (!row.values.length) return;
+        pickedBox.createSpan({ cls: "bp-suggest-label", text: "本次值" });
+        for (const v of row.values) {
+          const chip = pickedBox.createEl("button", {
+            cls: "bp-chip bp-chip-sm",
+            attr: {
+              type: "button",
+              "data-selected": "true",
+              "data-tone": "accent",
+              title: `移除「${v}」`,
+              "aria-label": `移除值 ${v}`,
+            },
+          });
+          chip.createSpan({ cls: "bp-chip-label", text: v });
+          const x = chip.createSpan({ cls: "bp-chip-x" });
+          setIcon(x, "x");
+          chip.addEventListener("mousedown", (e) => e.preventDefault());
+          chip.addEventListener("click", () => {
+            row.values = row.values.filter((x2) => x2 !== v);
+            paintPicked();
+            paintSuggest();
             void this.runPreview();
           });
         }
-      }
+      };
+
+      const paintSuggest = () => {
+        suggestBox.empty();
+        const vals = row.name.trim() ? this.collectValues(row.name.trim(), this.scopeFiles()) : [];
+        if (!vals.length) return;
+        suggestBox.createSpan({ cls: "bp-suggest-label", text: "已有值（可多选）" });
+        for (const v of vals.slice(0, 12)) {
+          const on = row.values.includes(v);
+          const c = suggestBox.createEl("button", {
+            cls: "bp-chip bp-chip-sm",
+            attr: {
+              type: "button",
+              title: on ? `取消「${v}」` : `加入「${v}」`,
+              "data-selected": on ? "true" : "false",
+              "aria-pressed": on ? "true" : "false",
+            },
+          });
+          c.createSpan({ cls: "bp-chip-label", text: v });
+          c.addEventListener("mousedown", (e) => e.preventDefault());
+          c.addEventListener("click", () => {
+            if (row.values.includes(v)) row.values = row.values.filter((x) => x !== v);
+            else row.values.push(v);
+            paintPicked();
+            paintSuggest();
+            void this.runPreview();
+          });
+        }
+      };
+
+      const addValue = (raw: string) => {
+        const v = String(raw ?? "");
+        if (v !== "" && !row.values.includes(v)) row.values.push(v);
+        row.value = "";
+        paintPicked();
+        paintSuggest();
+        void this.runPreview();
+      };
+
+      this.attachAutocomplete({
+        input: nameInput,
+        candidates: () => this.propCandidateList(),
+        allowCreate: true,
+        clearOnCommit: false,
+        autoOpenOnFocus: true,
+        onRawInput: (v) => {
+          this.activePropRow = idx;
+          row.name = v;
+          if (isPrivateField(v.trim())) nameInput.dataset.invalid = "true";
+          else delete nameInput.dataset.invalid;
+          paintSuggest();
+          this.refreshEditorBadge();
+          void this.runPreview();
+        },
+        onCommit: (v) => {
+          this.activePropRow = idx;
+          row.name = v;
+          nameInput.value = v;
+          if (isPrivateField(v.trim())) nameInput.dataset.invalid = "true";
+          else delete nameInput.dataset.invalid;
+          paintSuggest();
+          this.refreshEditorBadge();
+          void this.runPreview();
+          valInput.focus();
+        },
+      });
+
+      this.attachAutocomplete({
+        input: valInput,
+        candidates: () =>
+          row.name.trim()
+            ? this.collectValues(row.name.trim(), this.scopeFiles()).map((value) => ({ value }))
+            : [],
+        allowCreate: true,
+        exclude: (v) => row.values.includes(v),
+        clearOnCommit: true,
+        autoOpenOnFocus: true,
+        delimiterTest: /[,，\r\n]/,
+        delimiterSplit: splitValueInput,
+        onRawInput: (v) => {
+          this.activePropRow = idx;
+          row.value = v;
+          void this.runPreview();
+        },
+        onCommit: (v) => {
+          this.activePropRow = idx;
+          addValue(v);
+        },
+        onCommitMany: (vals) => {
+          this.activePropRow = idx;
+          for (const v of vals) addValue(v);
+        },
+      });
+
+      paintPicked();
+      paintSuggest();
     });
 
     const addRowBtn = body.createEl("button", { cls: "bp-btn bp-btn-ghost", attr: { type: "button" } });
@@ -480,10 +928,15 @@ export class BulkPropsModal extends ModalShell {
     setIcon(plus, "plus");
     addRowBtn.createSpan({ text: "再加一项属性" });
     addRowBtn.addEventListener("click", () => {
-      this.propRows.push({ name: "", value: "" });
+      this.propRows.push({ name: "", value: "", values: [] });
       this.activePropRow = this.propRows.length - 1;
-      this.renderEditor();
+      this.renderEditor(`prop-name-${this.activePropRow}`);
       void this.runPreview();
+    });
+
+    body.createDiv({
+      cls: "bp-options-hint",
+      text: "已有值可点选多选；输入时会自动补全，回车选高亮项，Ctrl+Enter 用输入内容新建；多值可用中英文逗号分隔。",
     });
 
     // 私有字段错误
@@ -532,7 +985,7 @@ export class BulkPropsModal extends ModalShell {
         const row = this.propRows[this.activePropRow] ?? this.propRows[0];
         if (!row) return;
         row.name = name;
-        this.renderEditor();
+        this.renderEditor(`prop-val-${this.propRows.indexOf(row)}`);
         void this.runPreview();
       },
     });
@@ -548,46 +1001,110 @@ export class BulkPropsModal extends ModalShell {
     const nameRow = body.createDiv({ cls: "bp-input-row" });
     const nameInput = nameRow.createEl("input", {
       cls: "bp-input",
-      attr: { type: "text", placeholder: "属性名（可输入，也可点下方候选）" },
+      attr: {
+        type: "text",
+        placeholder: "属性名（可输入自动补全，或点下方候选）",
+        "data-bp-focus": "set-prop-name",
+        autocomplete: "off",
+      },
     });
     nameInput.value = this.propName;
-    nameInput.addEventListener("input", () => {
-      this.propName = nameInput.value;
-      if (isPrivateField(this.propName.trim())) nameInput.dataset.invalid = "true";
-      else delete nameInput.dataset.invalid;
-      void this.runPreview();
-    });
 
     const valRow = body.createDiv({ cls: "bp-input-row" });
     const valInput = valRow.createEl("input", {
       cls: "bp-input",
-      attr: { type: "text", placeholder: "新值（覆盖原值；没有该属性的笔记会写入它）" },
+      attr: {
+        type: "text",
+        placeholder: "新值（覆盖原值；输入可自动补全）",
+        "data-bp-focus": "set-prop-value",
+        autocomplete: "off",
+      },
     });
     valInput.value = this.propValue;
-    valInput.addEventListener("input", () => {
-      this.propValue = valInput.value;
-      void this.runPreview();
-    });
-    const vals = this.collectValues(this.propName.trim(), this.files);
-    const vaultVals = vals.length ? vals : this.collectValues(this.propName.trim(), this.plugin.app.vault.getMarkdownFiles());
-    if (this.propName.trim() && vaultVals.length) {
-      const suggest = valRow.createDiv({ cls: "bp-suggest" });
-      suggest.createSpan({ cls: "bp-suggest-label", text: "已有值" });
-      for (const v of vaultVals.slice(0, 10)) {
-        const c = suggest.createEl("button", { cls: "bp-chip bp-chip-sm", attr: { type: "button", title: `使用 ${v}` } });
+
+    const suggestBox = body.createDiv({ cls: "bp-suggest" });
+    const paintValueChips = () => {
+      suggestBox.empty();
+      const vals = this.propName.trim() ? this.collectValues(this.propName.trim(), this.scopeFiles()) : [];
+      if (!vals.length) return;
+      suggestBox.createSpan({ cls: "bp-suggest-label", text: "已有值（点击填入）" });
+      for (const v of vals.slice(0, 12)) {
+        const on = this.propValue === v;
+        const c = suggestBox.createEl("button", {
+          cls: "bp-chip bp-chip-sm",
+          attr: {
+            type: "button",
+            title: on ? `取消「${v}」` : `使用「${v}」`,
+            "data-selected": on ? "true" : "false",
+            "aria-pressed": on ? "true" : "false",
+          },
+        });
         c.createSpan({ cls: "bp-chip-label", text: v });
+        c.addEventListener("mousedown", (e) => e.preventDefault());
         c.addEventListener("click", () => {
-          this.propValue = v;
-          this.renderEditor();
+          this.propValue = this.propValue === v ? "" : v;
+          valInput.value = this.propValue;
+          paintValueChips();
           void this.runPreview();
         });
       }
-    }
+    };
+
+    this.attachAutocomplete({
+      input: nameInput,
+      candidates: () => this.propCandidateList(),
+      allowCreate: true,
+      clearOnCommit: false,
+      autoOpenOnFocus: true,
+      onRawInput: (v) => {
+        this.propName = v;
+        if (isPrivateField(v.trim())) nameInput.dataset.invalid = "true";
+        else delete nameInput.dataset.invalid;
+        paintValueChips();
+        void this.runPreview();
+      },
+      onCommit: (v) => {
+        this.propName = v;
+        nameInput.value = v;
+        if (isPrivateField(v.trim())) nameInput.dataset.invalid = "true";
+        else delete nameInput.dataset.invalid;
+        paintValueChips();
+        void this.runPreview();
+        valInput.focus();
+      },
+    });
+
+    this.attachAutocomplete({
+      input: valInput,
+      candidates: () =>
+        this.propName.trim()
+          ? this.collectValues(this.propName.trim(), this.scopeFiles()).map((value) => ({ value }))
+          : [],
+      allowCreate: true,
+      clearOnCommit: false,
+      autoOpenOnFocus: true,
+      onRawInput: (v) => {
+        this.propValue = v;
+        paintValueChips();
+        void this.runPreview();
+      },
+      onCommit: (v) => {
+        this.propValue = v;
+        valInput.value = v;
+        paintValueChips();
+        void this.runPreview();
+      },
+    });
+
+    paintValueChips();
 
     if (isPrivateField(this.propName.trim())) {
       this.renderError(body, `「${this.propName.trim()}」是你的私有字段，不能批量修改。`);
     }
-    body.createDiv({ cls: "bp-options-hint", text: "修改会把所选笔记里该属性的值统一替换为新值；原本没有该属性的笔记也会写入。" });
+    body.createDiv({
+      cls: "bp-options-hint",
+      text: "修改会把所选笔记里该属性的值统一替换为新值；原本没有该属性的笔记也会写入。输入时会自动补全已有值。",
+    });
     this.renderCheckbox(body, "按文本写入（保留原样，不被识别为数字/日期）", this.forceText, (on) => {
       this.forceText = on;
       void this.runPreview();
@@ -599,7 +1116,7 @@ export class BulkPropsModal extends ModalShell {
       selected: (v) => v === this.propName.trim(),
       onPick: (v) => {
         this.propName = v;
-        this.renderEditor();
+        this.renderEditor("set-prop-value");
         void this.runPreview();
       },
     });
@@ -610,23 +1127,66 @@ export class BulkPropsModal extends ModalShell {
     const oldRow = body.createDiv({ cls: "bp-input-row" });
     const oldInput = oldRow.createEl("input", {
       cls: "bp-input",
-      attr: { type: "text", placeholder: "原标签名（可点下方候选）" },
+      attr: {
+        type: "text",
+        placeholder: "原标签名（输入可自动补全，或点下方候选）",
+        "data-bp-focus": "rename-tag-old",
+        autocomplete: "off",
+      },
     });
     oldInput.value = this.tag;
-    oldInput.addEventListener("input", () => {
-      this.tag = normalizeTag(oldInput.value);
-      void this.runPreview();
-    });
 
     const newRow = body.createDiv({ cls: "bp-input-row" });
     const newInput = newRow.createEl("input", {
       cls: "bp-input",
-      attr: { type: "text", placeholder: "新标签名（无需输入 #）" },
+      attr: {
+        type: "text",
+        placeholder: "新标签名（无需输入 #，可输入新名称）",
+        "data-bp-focus": "rename-tag-new",
+        autocomplete: "off",
+      },
     });
     newInput.value = this.tagNewName;
-    newInput.addEventListener("input", () => {
-      this.tagNewName = normalizeTag(newInput.value);
-      void this.runPreview();
+
+    this.attachAutocomplete({
+      input: oldInput,
+      candidates: () => this.tagCandidateList(),
+      allowCreate: true,
+      formatLabel: (v) => `#${v}`,
+      normalizeValue: (s) => normalizeTag(s),
+      normalizeQuery: (s) => normalizeTag(s),
+      clearOnCommit: false,
+      autoOpenOnFocus: true,
+      onRawInput: (v) => {
+        this.tag = normalizeTag(v);
+        void this.runPreview();
+      },
+      onCommit: (v) => {
+        this.tag = normalizeTag(v);
+        oldInput.value = this.tag;
+        void this.runPreview();
+        newInput.focus();
+      },
+    });
+
+    this.attachAutocomplete({
+      input: newInput,
+      candidates: () => this.tagCandidateList(),
+      allowCreate: true,
+      formatLabel: (v) => `#${v}`,
+      normalizeValue: (s) => normalizeTag(s),
+      normalizeQuery: (s) => normalizeTag(s),
+      clearOnCommit: false,
+      autoOpenOnFocus: true,
+      onRawInput: (v) => {
+        this.tagNewName = normalizeTag(v);
+        void this.runPreview();
+      },
+      onCommit: (v) => {
+        this.tagNewName = normalizeTag(v);
+        newInput.value = this.tagNewName;
+        void this.runPreview();
+      },
     });
 
     this.renderCheckbox(body, "连子孙标签一起改（#a/b → #a/b/c）", this.includeDescendants, (on) => {
@@ -640,22 +1200,70 @@ export class BulkPropsModal extends ModalShell {
       selected: (v) => v === normalizeTag(this.tag),
       onPick: (v) => {
         this.tag = v;
-        this.renderEditor();
+        this.renderEditor("rename-tag-new");
         void this.runPreview();
       },
     });
   }
 
-  // ── 删除属性（候选仅来自所选笔记） ──
+  // ── 删除属性（候选仅来自所选笔记；支持一次删除多个属性） ──
   private renderDeleteProp(body: HTMLElement): void {
+    const targets = this.delTargets;
     const picked = body.createDiv({ cls: "bp-picked" });
-    picked.createSpan({ cls: "bp-picked-label", text: "要删除的属性" });
-    if (!this.propName.trim()) picked.createSpan({ cls: "bp-picked-empty", text: "从下方所选笔记已有的属性里选一个" });
-    else picked.createSpan({ cls: "bp-picked-value", text: this.propName.trim() });
+    picked.createSpan({ cls: "bp-picked-label", text: "本次删除" });
+    const pickedHost = picked.createDiv({ cls: "bp-chips" });
+    const optsHost = body.createDiv({ cls: "bp-options-host" });
+    let refreshBrowser: () => void = () => {};
 
-    if (this.propName.trim()) {
-      const vals = this.collectValues(this.propName.trim(), this.files);
-      const valBlock = body.createDiv({ cls: "bp-options" });
+    const paintPicked = () => {
+      pickedHost.empty();
+      if (!targets.length) {
+        pickedHost.createSpan({
+          cls: "bp-picked-empty",
+          text: "还没有选属性；在下方点选、全选，可一次删除多个",
+        });
+        return;
+      }
+      for (const name of targets) {
+        const chip = pickedHost.createEl("button", {
+          cls: "bp-chip",
+          attr: {
+            type: "button",
+            "data-selected": "true",
+            "data-tone": "accent",
+            title: `移除 ${name}`,
+            "aria-label": `移除 ${name}`,
+          },
+        });
+        chip.createSpan({ cls: "bp-chip-label", text: name });
+        const x = chip.createSpan({ cls: "bp-chip-x" });
+        setIcon(x, "x");
+        chip.addEventListener("mousedown", (e) => e.preventDefault());
+        chip.addEventListener("click", () => {
+          const idx = targets.indexOf(name);
+          if (idx >= 0) targets.splice(idx, 1);
+          if (targets.length !== 1) this.propMatchValue = "";
+          paintPicked();
+          paintOptions();
+          refreshBrowser();
+          void this.runPreview();
+        });
+      }
+    };
+
+    const paintOptions = () => {
+      optsHost.empty();
+      if (targets.length > 1) {
+        optsHost.createDiv({
+          cls: "bp-options-hint",
+          text: `已选 ${targets.length} 个属性：将整属性删除（多选时不按值匹配）。`,
+        });
+        return;
+      }
+      const singleName = targets.length === 1 ? targets[0] : "";
+      if (!singleName) return;
+      const vals = this.collectValues(singleName, this.files);
+      const valBlock = optsHost.createDiv({ cls: "bp-options" });
       valBlock.createDiv({ cls: "bp-options-title", text: "值匹配（可选）" });
       const vRow = valBlock.createDiv({ cls: "bp-chips" });
       const whole = vRow.createEl("button", {
@@ -665,7 +1273,7 @@ export class BulkPropsModal extends ModalShell {
       whole.createSpan({ cls: "bp-chip-label", text: "整个属性删除" });
       whole.addEventListener("click", () => {
         this.propMatchValue = "";
-        this.renderEditor();
+        paintOptions();
         void this.runPreview();
       });
       for (const v of vals.slice(0, 20)) {
@@ -676,60 +1284,164 @@ export class BulkPropsModal extends ModalShell {
         c.createSpan({ cls: "bp-chip-label", text: v });
         c.addEventListener("click", () => {
           this.propMatchValue = this.propMatchValue === v ? "" : v;
-          this.renderEditor();
+          paintOptions();
           void this.runPreview();
         });
       }
       if (this.propMatchValue) {
-        body.createDiv({ cls: "bp-options-hint", text: `只删除值为「${this.propMatchValue}」的属性；其它值保持不动。` });
-        this.renderCheckbox(body, "列表型属性只删除匹配的元素，保留其它值", this.removeElementOnly, (on) => {
+        optsHost.createDiv({ cls: "bp-options-hint", text: `只删除值为「${this.propMatchValue}」的属性；其它值保持不动。` });
+        this.renderCheckbox(optsHost, "列表型属性只删除匹配的元素，保留其它值", this.removeElementOnly, (on) => {
           this.removeElementOnly = on;
           void this.runPreview();
         });
       }
-    }
+    };
 
-    this.renderBrowser(body, "property", {
+    paintPicked();
+    paintOptions();
+
+    const browser = this.renderBrowser(body, "property", {
       scope: "selected",
       locked: true,
-      selected: (v) => v === this.propName.trim(),
+      multi: true,
+      selected: (v) => targets.includes(v),
+      selectedCount: () => targets.length,
       onPick: (v) => {
-        this.propName = v;
-        this.propMatchValue = "";
-        this.renderEditor();
+        const idx = targets.indexOf(v);
+        if (idx >= 0) targets.splice(idx, 1);
+        else targets.push(v);
+        if (targets.length !== 1) this.propMatchValue = "";
+        paintPicked();
+        paintOptions();
+        refreshBrowser();
         void this.runPreview();
       },
+      onPickMany: (names) => {
+        let changed = false;
+        for (const n of names) {
+          if (!targets.includes(n)) {
+            targets.push(n);
+            changed = true;
+          }
+        }
+        if (targets.length !== 1) this.propMatchValue = "";
+        if (changed) {
+          paintPicked();
+          paintOptions();
+          void this.runPreview();
+        }
+        refreshBrowser();
+      },
+      onClear: () => {
+        targets.length = 0;
+        this.propMatchValue = "";
+        paintPicked();
+        paintOptions();
+        void this.runPreview();
+        refreshBrowser();
+      },
     });
+    refreshBrowser = browser.refresh;
   }
 
-  // ── 删除标签（候选仅来自所选笔记） ──
+  // ── 删除标签（候选仅来自所选笔记；支持一次删除多个标签） ──
   private renderDeleteTag(body: HTMLElement): void {
+    const targets = this.delTargets;
     const picked = body.createDiv({ cls: "bp-picked" });
-    picked.createSpan({ cls: "bp-picked-label", text: "要删除的标签" });
-    if (!this.tag.trim()) picked.createSpan({ cls: "bp-picked-empty", text: "从下方所选笔记已有的标签里选一个" });
-    else picked.createSpan({ cls: "bp-picked-value", text: `#${this.tag}` });
+    picked.createSpan({ cls: "bp-picked-label", text: "本次删除" });
+    const pickedHost = picked.createDiv({ cls: "bp-chips" });
+    const optsHost = body.createDiv({ cls: "bp-options-host" });
+    let refreshBrowser: () => void = () => {};
 
-    if (this.tag.trim()) {
-      this.renderCheckbox(body, "连子孙标签一起删（#a/b → #a/b/c）", this.includeDescendants, (on) => {
+    const paintPicked = () => {
+      pickedHost.empty();
+      if (!targets.length) {
+        pickedHost.createSpan({
+          cls: "bp-picked-empty",
+          text: "还没有选标签；在下方点选、全选，可一次删除多个",
+        });
+        return;
+      }
+      for (const t of targets) {
+        const chip = pickedHost.createEl("button", {
+          cls: "bp-chip",
+          attr: {
+            type: "button",
+            "data-selected": "true",
+            "data-tone": "accent",
+            title: `移除 #${t}`,
+            "aria-label": `移除 #${t}`,
+          },
+        });
+        chip.createSpan({ cls: "bp-chip-label", text: `#${t}` });
+        const x = chip.createSpan({ cls: "bp-chip-x" });
+        setIcon(x, "x");
+        chip.addEventListener("mousedown", (e) => e.preventDefault());
+        chip.addEventListener("click", () => {
+          const idx = targets.indexOf(t);
+          if (idx >= 0) targets.splice(idx, 1);
+          paintPicked();
+          refreshBrowser();
+          void this.runPreview();
+        });
+      }
+    };
+
+    const paintOptions = () => {
+      optsHost.empty();
+      if (!targets.length) return;
+      this.renderCheckbox(optsHost, "连子孙标签一起删（#a/b → #a/b/c）", this.includeDescendants, (on) => {
         this.includeDescendants = on;
         void this.runPreview();
       });
-      this.renderCheckbox(body, "只清正文里的 #标签，保留属性区 tags", this.inlineOnly, (on) => {
+      this.renderCheckbox(optsHost, "只清正文里的 #标签，保留属性区 tags", this.inlineOnly, (on) => {
         this.inlineOnly = on;
         void this.runPreview();
       });
-    }
+    };
 
-    this.renderBrowser(body, "tag", {
+    paintPicked();
+    paintOptions();
+
+    const browser = this.renderBrowser(body, "tag", {
       scope: "selected",
       locked: true,
-      selected: (v) => v === this.tag,
+      multi: true,
+      selected: (v) => targets.includes(v),
+      selectedCount: () => targets.length,
       onPick: (v) => {
-        this.tag = v;
-        this.renderEditor();
+        const idx = targets.indexOf(v);
+        if (idx >= 0) targets.splice(idx, 1);
+        else targets.push(v);
+        paintPicked();
+        paintOptions();
+        refreshBrowser();
         void this.runPreview();
       },
+      onPickMany: (names) => {
+        let changed = false;
+        for (const n of names) {
+          if (!targets.includes(n)) {
+            targets.push(n);
+            changed = true;
+          }
+        }
+        if (changed) {
+          paintPicked();
+          paintOptions();
+          void this.runPreview();
+        }
+        refreshBrowser();
+      },
+      onClear: () => {
+        targets.length = 0;
+        paintPicked();
+        paintOptions();
+        void this.runPreview();
+        refreshBrowser();
+      },
     });
+    refreshBrowser = browser.refresh;
   }
 
   // ───────────────────────── 公共控件 ─────────────────────────
@@ -742,7 +1454,7 @@ export class BulkPropsModal extends ModalShell {
     row.createSpan({ text: label });
   }
 
-  /** 已有候选浏览器：来源切换（当前/全库）、搜索过滤、点击选择。 */
+  /** 已有候选浏览器：来源切换（当前/全库）、搜索过滤、点击选择；多选模式带全选/清空与已选计数。 */
   private renderBrowser(
     body: HTMLElement,
     type: BulkOpKind,
@@ -752,8 +1464,12 @@ export class BulkPropsModal extends ModalShell {
       selected: (name: string) => boolean;
       onPick: (name: string) => void;
       pickedLabel?: string;
+      multi?: boolean;
+      selectedCount?: () => number;
+      onPickMany?: (names: string[]) => void;
+      onClear?: () => void;
     },
-  ): void {
+  ): { refresh: () => void } {
     const box = body.createDiv({ cls: "bp-browser" });
     const head = box.createDiv({ cls: "bp-browser-head" });
     const map = type === "property"
@@ -787,15 +1503,58 @@ export class BulkPropsModal extends ModalShell {
 
     const search = box.createEl("input", {
       cls: "bp-input bp-browser-search",
-      attr: { type: "search", placeholder: `搜索${type === "property" ? "属性名" : "标签"}…` },
+      attr: {
+        type: "search",
+        placeholder: opts.multi
+          ? `搜索${type === "property" ? "属性名" : "标签"}…（可先筛选再全选）`
+          : `搜索${type === "property" ? "属性名" : "标签"}…`,
+      },
     });
-    const list = box.createDiv({ cls: "bp-browser-list" });
 
+    let toolsStat: HTMLElement | null = null;
+    let selectAllBtn: HTMLButtonElement | null = null;
+    if (opts.multi) {
+      const tools = box.createDiv({ cls: "bp-browser-tools" });
+      toolsStat = tools.createSpan({ cls: "bp-browser-tools-stat" });
+      if (opts.onPickMany) {
+        selectAllBtn = tools.createEl("button", {
+          cls: "bp-btn",
+          attr: { type: "button", "data-size": "xs" },
+        });
+        selectAllBtn.createSpan({ text: "全选当前结果" });
+        selectAllBtn.addEventListener("click", () => {
+          opts.onPickMany?.(lastHit.slice());
+        });
+      }
+      if (opts.onClear) {
+        const clearBtn = tools.createEl("button", {
+          cls: "bp-btn",
+          attr: { type: "button", "data-size": "xs" },
+        });
+        clearBtn.createSpan({ text: "清空已选" });
+        clearBtn.addEventListener("click", () => opts.onClear?.());
+      }
+    }
+
+    const list = box.createDiv({ cls: "bp-browser-list" });
     const entries = [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh"));
+    let lastHit: string[] = [];
+
     const paint = () => {
       list.empty();
       const q = search.value.trim().toLowerCase();
       const hit = entries.filter(([name]) => !q || name.toLowerCase().includes(q));
+      lastHit = hit.map(([name]) => name);
+      if (toolsStat) {
+        const picked = opts.selectedCount
+          ? opts.selectedCount()
+          : entries.filter(([name]) => opts.selected(name)).length;
+        toolsStat.textContent = `匹配 ${hit.length} 个 · 已选 ${picked} 个`;
+      }
+      if (selectAllBtn) {
+        const allSelected = lastHit.length > 0 && lastHit.every((n) => opts.selected(n));
+        selectAllBtn.disabled = !lastHit.length || allSelected;
+      }
       if (!hit.length) {
         list.createDiv({
           cls: "bp-browser-empty",
@@ -806,12 +1565,16 @@ export class BulkPropsModal extends ModalShell {
         return;
       }
       for (const [name, n] of hit.slice(0, MAX_BROWSER_ITEMS)) {
+        const on = opts.selected(name);
         const c = list.createEl("button", {
           cls: "bp-chip bp-chip-candidate",
           attr: {
             type: "button",
-            "data-selected": opts.selected(name) ? "true" : "false",
-            title: `${name} · 出现在 ${n} 篇所选笔记中`,
+            "data-selected": on ? "true" : "false",
+            "aria-pressed": on ? "true" : "false",
+            title: opts.multi
+              ? `${on ? "取消" : "加入"} ${name} · 出现在 ${n} 篇笔记中`
+              : `${name} · 出现在 ${n} 篇笔记中`,
           },
         });
         c.createSpan({ cls: "bp-chip-label", text: type === "tag" ? `#${name}` : name });
@@ -829,6 +1592,7 @@ export class BulkPropsModal extends ModalShell {
     if (opts.pickedLabel) {
       box.createDiv({ cls: "bp-browser-note", text: opts.pickedLabel });
     }
+    return { refresh: () => paint() };
   }
 
   /** 仅刷新编辑区标题角标，避免输入时重绘整块导致光标丢失。 */
@@ -842,16 +1606,26 @@ export class BulkPropsModal extends ModalShell {
 
   // ───────────────────────── 请求 & 预览 ─────────────────────────
 
-  private cleanedPropRows(): PropDraftRow[] {
-    const seen = new Set<string>();
-    const out: PropDraftRow[] = [];
+  private cleanedPropRows(): BulkPropDraft[] {
+    const byName = new Map<string, string[]>();
     for (const r of this.propRows) {
       const name = r.name.trim();
-      if (!name || seen.has(name)) continue;
-      seen.add(name);
-      out.push({ name, value: r.value });
+      if (!name) continue;
+      const vals = byName.get(name) ?? [];
+      for (const v of r.values) {
+        if (v !== "" && !vals.includes(v)) vals.push(v);
+      }
+      const pending = r.value;
+      if (pending !== "" && !vals.includes(pending)) vals.push(pending);
+      if (!vals.length && this.initialPropNames.has(name)) continue;
+      if (!vals.length) vals.push("");
+      byName.set(name, vals);
     }
-    return out;
+    return [...byName.entries()].map(([name, vals]) => ({
+      name,
+      value: vals[0] ?? "",
+      values: vals,
+    }));
   }
 
   private currentReq(): BulkApplyRequest | null {
@@ -884,24 +1658,27 @@ export class BulkPropsModal extends ModalShell {
       return { ...base, kind: "tag", mode: "rename", tag: old, tagNewName: next, includeDescendants: this.includeDescendants };
     }
     if (this.kind === "property") {
-      const name = this.propName.trim();
-      if (!name) return null;
+      const names = this.delTargets.map((n) => n.trim()).filter(Boolean);
+      if (!names.length) return null;
+      const single = names.length === 1;
       return {
         ...base,
         kind: "property",
         mode: "delete",
-        propName: name,
-        propMatchValue: this.propMatchValue || undefined,
-        listOp: this.propMatchValue && this.removeElementOnly ? "remove-element" : "remove-key",
+        propName: names[0],
+        propNames: names,
+        propMatchValue: single ? this.propMatchValue || undefined : undefined,
+        listOp: single && this.propMatchValue && this.removeElementOnly ? "remove-element" : "remove-key",
       };
     }
-    const t = normalizeTag(this.tag);
-    if (!t) return null;
+    const tags = this.delTargets.map((t) => normalizeTag(t)).filter(Boolean);
+    if (!tags.length) return null;
     return {
       ...base,
       kind: "tag",
       mode: "delete",
-      tag: t,
+      tag: tags[0],
+      tags,
       includeDescendants: this.includeDescendants,
       inlineOnly: this.inlineOnly,
     };
@@ -914,7 +1691,7 @@ export class BulkPropsModal extends ModalShell {
     if (this.mode === "set") {
       return this.kind === "property" ? "先选择属性并填写新值。" : "先选择原标签并填写新标签名（不能与原标签同名）。";
     }
-    return this.kind === "property" ? "先选择一个要删除的属性。" : "先选择一个要删除的标签。";
+    return this.kind === "property" ? "先选择至少一个要删除的属性。" : "先选择至少一个要删除的标签。";
   }
 
   private requestInvalidReason(req: BulkApplyRequest): string {
@@ -1002,9 +1779,12 @@ export class BulkPropsModal extends ModalShell {
     if (req.mode === "set") return `把属性「${req.propName}」的值改为 ${req.propValue}`;
     if (req.mode === "rename") return `把标签 #${req.tag} 改名为 #${req.tagNewName}${req.includeDescendants ? "（含子孙）" : ""}`;
     if (req.kind === "tag") {
-      return `删除标签 #${req.tag}${req.includeDescendants ? "（含子孙）" : ""}${req.inlineOnly ? "（仅正文）" : ""}`;
+      const tags = req.tags?.length ? req.tags : req.tag ? [req.tag] : [];
+      return `删除标签 ${tags.map((t) => `#${t}`).join(" ")}${tags.length > 1 ? "（多选）" : ""}${req.includeDescendants ? "（含子孙）" : ""}${req.inlineOnly ? "（仅正文）" : ""}`;
     }
-    return `删除属性「${req.propName}」${req.propMatchValue ? `（值=${req.propMatchValue}）` : "（整个属性）"}`;
+    const names = req.propNames?.length ? req.propNames : req.propName ? [req.propName] : [];
+    const nameText = names.length > 1 ? names.map((n) => `「${n}」`).join("、") : `「${names[0] ?? ""}」`;
+    return `删除属性${nameText}${names.length > 1 ? "（整属性）" : req.propMatchValue ? `（值=${req.propMatchValue}）` : "（整个属性）"}`;
   }
 
   // ───────────────────────── 执行 ─────────────────────────
@@ -1111,6 +1891,7 @@ export function openBulkPropsFor(
   initialMode: BulkMode = "add",
   initialProp?: string,
   initialKind?: BulkOpKind,
+  initialProps?: string[],
 ): void {
   const files: TFile[] = [];
   let scopeLabel = "";
@@ -1130,5 +1911,5 @@ export function openBulkPropsFor(
     new Notice("所选范围没有 Markdown 笔记。");
     return;
   }
-  new BulkPropsModal(plugin, files, scopeLabel, initialMode, initialProp, initialKind).open();
+  new BulkPropsModal(plugin, files, scopeLabel, initialMode, initialProp, initialKind, initialProps).open();
 }

@@ -33,6 +33,7 @@ import { flagAnomalousProps } from "../core/prop-clean";
 import { openBulkPropsFor } from "../ui/bulk-props-modal";
 import { renderFolderScope } from "../ui/folder-scope";
 import { promptText, runBulkAction } from "../ui/prop-bulk-actions";
+import { openKeyBatchRenameModal } from "../ui/key-batch-rename-modal";
 import { PropertyIgnoreModal } from "../ui/property-ignore-modal";
 import { TAG_TREE_VIEW_TYPE } from "./tag-tree-view";
 import { buildHeaderCard } from "../ui/header-card";
@@ -109,6 +110,9 @@ export class PropertyTreeView extends ItemView {
 	private sortMode: SortMode = "count";
 	private onlySuspect = false;
 	private cardFilter: CardFilter = "all";
+	/** 多选批量模式（豆包工作 2026-12-25）：勾选多个普通属性后批量重命名 / 删除 / 添加值。 */
+	private batchMode = false;
+	private selectedProps = new Set<string>();
 
 	/** 视图模式：按属性（默认）/ 按文件夹（P3）。 */
 	private mode: TreeMode = "byProperty";
@@ -286,22 +290,43 @@ export class PropertyTreeView extends ItemView {
 		//          统计卡本身是筛选入口，不能因为收起就丢掉能力）+ 收起 + ⋯；
 		//   卡体 = 模式分段 + 搜索 + 展开全部 + 范围 + 图例。
 		this.renderHeadCard(root);
-		// 列表上方常驻轻量条：全局展开/折叠（按属性/文件夹两种模式语义随当前模式）
-		buildListBar(root, {
-			label: this.mode === "byFolder" ? "文件夹列表" : "属性列表",
-			cls: "vc-pt-listbar",
-			actions: expandCollapseActions({
-				canExpand: this.isAllFolded(),
-				canCollapse: true,
-				expandTitle:
-					this.mode === "byFolder"
-						? "展开全部文件夹"
-						: "展开全部属性（只展到值级，不展开文件，避免高基数撑爆侧栏）",
-				collapseTitle: this.mode === "byFolder" ? "折叠全部文件夹" : "折叠全部属性",
-				onExpand: () => this.expandCollapseAll(true),
-				onCollapse: () => this.expandCollapseAll(false),
-			}),
-		});
+		// 列表上方常驻轻量条：普通态 = 展开/折叠 + 进入多选；多选态 = 批量动作条
+		if (this.batchMode && this.mode === "byProperty") {
+			this.pruneSelectedProps();
+			this.renderPropBatchBar(root);
+		} else {
+			buildListBar(root, {
+				label: this.mode === "byFolder" ? "文件夹列表" : "属性列表",
+				cls: "vc-pt-listbar",
+				actions: [
+					...expandCollapseActions({
+						canExpand: this.isAllFolded(),
+						canCollapse: true,
+						expandTitle:
+							this.mode === "byFolder"
+								? "展开全部文件夹"
+								: "展开全部属性（只展到值级，不展开文件，避免高基数撑爆侧栏）",
+						collapseTitle: this.mode === "byFolder" ? "折叠全部文件夹" : "折叠全部属性",
+						onExpand: () => this.expandCollapseAll(true),
+						onCollapse: () => this.expandCollapseAll(false),
+					}),
+					...(this.mode === "byProperty"
+						? [
+								{
+									icon: "list-checks",
+									title: "多选属性：批量重命名 / 删除 / 添加值",
+									dataset: { propBatch: "toggle" },
+									onClick: () => {
+										this.batchMode = true;
+										this.selectedProps.clear();
+										this.render();
+									},
+								},
+							]
+						: []),
+				],
+			});
+		}
 		this.bodyEl = root.createDiv({ cls: "vc-pt-body" });
 		this.renderBody();
 	}
@@ -463,6 +488,10 @@ export class PropertyTreeView extends ItemView {
 			b.addEventListener("click", () => {
 				if (this.mode !== m) {
 					this.mode = m;
+					if (m === "byFolder") {
+						this.batchMode = false;
+						this.selectedProps.clear();
+					}
 					this.render();
 				}
 			});
@@ -551,6 +580,152 @@ export class PropertyTreeView extends ItemView {
 		this.currentKey = key;
 		this.rootEl?.querySelectorAll(".is-current").forEach((n) => n.classList.remove("is-current"));
 		el.classList.add("is-current");
+	}
+
+	// ── 多选批量（豆包工作 2026-12-25） ──
+
+	private isSelectableProp(key: string): boolean {
+		const usage = this.universe?.index.get(key);
+		if (!usage || !usage.files.length) return false;
+		if (usage.isManaged || usage.isSystem) return false;
+		if (this.isIgnored(key, usage)) return false;
+		return true;
+	}
+
+	private pruneSelectedProps(): void {
+		for (const k of Array.from(this.selectedProps)) {
+			if (!this.isSelectableProp(k)) this.selectedProps.delete(k);
+		}
+	}
+
+	private renderPropBatchBar(root: HTMLElement): void {
+		const bar = root.createDiv({ cls: "vc-listbar vc-pt-listbar vc-batch-bar" });
+		const head = bar.createDiv({ cls: "vc-batch-head" });
+		const stat = head.createDiv({ cls: "vc-batch-stat" });
+		stat.setText(this.batchStatText());
+		const exit = head.createEl("button", {
+			cls: "vc-batch-btn is-ghost is-exit",
+			attr: { type: "button", title: "退出多选", "aria-label": "退出多选" },
+		});
+		const exitIco = exit.createSpan({ cls: "vc-batch-btn-ico" });
+		setIcon(exitIco, "x");
+		exit.createSpan({ cls: "vc-batch-btn-label", text: "退出" });
+		exit.addEventListener("click", () => {
+			this.batchMode = false;
+			this.selectedProps.clear();
+			this.render();
+		});
+		const actions = bar.createDiv({ cls: "vc-listbar-actions vc-batch-actions" });
+		const mkBtn = (icon: string, label: string, title: string, onClick: () => void, needsSel = true) => {
+			const b = actions.createEl("button", {
+				cls: "vc-batch-btn",
+				attr: { type: "button", title, "aria-label": title },
+			});
+			const ico = b.createSpan({ cls: "vc-batch-btn-ico" });
+			setIcon(ico, icon);
+			b.createSpan({ cls: "vc-batch-btn-label", text: label });
+			if (needsSel) b.disabled = this.selectedProps.size === 0;
+			b.addEventListener("click", onClick);
+			return b;
+		};
+		mkBtn("list-plus", "添加值", "给所选属性批量添加 / 编辑值", () => this.batchAddValuesToSelected());
+		mkBtn("pencil", "重命名", "批量重命名所选属性键", () => this.batchRenameSelectedProps());
+		mkBtn("trash-2", "删除", "批量删除所选属性（整键删除）", () => this.batchDeleteSelectedProps());
+		mkBtn("check-check", "全选", "全选当前所有可批量操作的普通属性", () => {
+			const keys = this.universe?.allKeys ?? [];
+			this.selectedProps.clear();
+			for (const k of keys) if (this.isSelectableProp(k)) this.selectedProps.add(k);
+			this.render();
+		}, false);
+	}
+
+	private batchStatText(): string {
+		const n = this.selectedProps.size;
+		return n ? `已选 ${n} 个属性` : "多选：点属性行勾选";
+	}
+
+	private syncPropBatchBar(): void {
+		const stat = this.rootEl?.querySelector<HTMLElement>(".vc-batch-stat");
+		if (stat) stat.setText(this.batchStatText());
+		const empty = this.selectedProps.size === 0;
+		this.rootEl?.querySelectorAll<HTMLButtonElement>(".vc-batch-bar .vc-batch-btn").forEach((b) => {
+			if (b.classList.contains("is-exit")) return;
+			const isAll = b.title.includes("全选");
+			if (!isAll) b.disabled = empty;
+		});
+	}
+
+	private selectedPropFiles(): TFile[] {
+		const files: TFile[] = [];
+		const seen = new Set<string>();
+		for (const key of this.selectedProps) {
+			const usage = this.universe?.index.get(key);
+			if (!usage) continue;
+			for (const p of usage.files) {
+				if (seen.has(p)) continue;
+				const f = this.app.vault.getAbstractFileByPath(p);
+				if (f instanceof TFile) {
+					seen.add(p);
+					files.push(f);
+				}
+			}
+		}
+		return files;
+	}
+
+	private batchAddValuesToSelected(): void {
+		const names = Array.from(this.selectedProps);
+		if (!names.length) return;
+		const files = this.selectedPropFiles();
+		if (!files.length) {
+			new Notice("所选属性没有关联笔记可编辑。");
+			return;
+		}
+		openBulkPropsFor(this.plugin, files, "add", undefined, "property", names);
+	}
+
+	private batchRenameSelectedProps(): void {
+		const names = Array.from(this.selectedProps);
+		if (!names.length) return;
+		const files = this.selectedPropFiles();
+		if (!files.length) {
+			new Notice("所选属性没有关联笔记可改写。");
+			return;
+		}
+		openKeyBatchRenameModal(this.plugin.app, {
+			kind: "property",
+			names,
+			onSubmit: (pairs) => {
+				runBulkAction(this.plugin, {
+					title: `批量重命名属性（${pairs.length} 个）`,
+					detail: `将把 ${files.length} 篇关联笔记里的 ${pairs.length} 个所选属性键分别改名（保留各属性的原值）：${pairs.map((p) => `「${p.from}」→「${p.to}」`).join("、")}。`,
+					req: { files, kind: "property", mode: "rename", propRenames: pairs },
+					onDone: () => {
+						this.selectedProps.clear();
+						void this.refresh();
+					},
+				});
+			},
+		});
+	}
+
+	private batchDeleteSelectedProps(): void {
+		const names = Array.from(this.selectedProps);
+		if (!names.length) return;
+		const files = this.selectedPropFiles();
+		if (!files.length) {
+			new Notice("所选属性没有关联笔记可删除。");
+			return;
+		}
+		runBulkAction(this.plugin, {
+			title: `批量删除属性（${names.length} 个）`,
+			detail: `将从 ${files.length} 篇关联笔记里整键删除以下属性：${names.map((n) => `「${n}」`).join("、")}。执行后可一键撤销。`,
+			req: { files, kind: "property", mode: "delete", propNames: names },
+			onDone: () => {
+				this.selectedProps.clear();
+				void this.refresh();
+			},
+		});
 	}
 
 	private renderBody(): void {
@@ -703,6 +878,32 @@ export class PropertyTreeView extends ItemView {
 		head.tabIndex = 0;
 		if (this.currentKey === colKey) head.addClass("is-current");
 
+		// 多选模式：普通属性行首出现复选框；受管 / 系统 / 孤儿 / 被忽略属性不可选
+		const selectable = this.batchMode && this.isSelectableProp(key);
+		let checkEl: HTMLElement | null = null;
+		const toggleSel = () => {
+			if (this.selectedProps.has(key)) this.selectedProps.delete(key);
+			else this.selectedProps.add(key);
+			paintSel();
+			this.syncPropBatchBar();
+		};
+		const paintSel = () => {
+			const on = this.batchMode && selectable && this.selectedProps.has(key);
+			head.dataset.selected = on ? "1" : "0";
+			if (checkEl) {
+				setIcon(checkEl, on ? "square-check-big" : "square");
+				checkEl.setAttribute("aria-checked", String(on));
+			}
+		};
+		if (selectable) {
+			head.addClass("is-batch");
+			checkEl = head.createSpan({
+				cls: "vc-batch-check",
+				attr: { role: "checkbox", "aria-checked": "false" },
+			});
+		}
+		paintSel();
+
 		const iconSpan = head.createSpan({ cls: "vc-pt-icon vc-pt-icon-folder" });
 		setIcon(iconSpan, isCol ? "folder" : "folder-open");
 
@@ -796,11 +997,19 @@ export class PropertyTreeView extends ItemView {
 			setIcon(iconSpan, nowCol ? "folder" : "folder-open");
 			head.setAttribute("aria-expanded", String(!nowCol));
 		};
-		head.addEventListener("click", toggle);
+		head.addEventListener("click", (e) => {
+			if (this.batchMode && selectable) {
+				e.stopPropagation();
+				toggleSel();
+				return;
+			}
+			toggle();
+		});
 		head.addEventListener("keydown", (e) => {
 			if (e.key === "Enter" || e.key === " ") {
 				e.preventDefault();
-				toggle();
+				if (this.batchMode && selectable) toggleSel();
+				else toggle();
 			}
 		});
 
