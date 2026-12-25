@@ -17,6 +17,7 @@ import {
 import { GalleyView, type GalleyHandle } from './GalleyView'
 import { TimelinePanel } from './TimelinePanel'
 import { ExportPanel } from './ExportPanel'
+import { ResearchBoard } from './ResearchBoard'
 import { buildDeliverExtras } from './deliver-plus'
 import {
   appendIdea,
@@ -198,6 +199,14 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   // V5.0 五层骨架：素材 / 问题 / 结构 / 写作 / 修订与交付
   const [activeStage, setActiveStage] = useState<WritingStageId>('structure')
+  // 2026-12-25 批次 C：写作流程 / 专题看板两种工作面，看板不改写原有五层流程。
+  const [deskView, setDeskView] = useState<'flow' | 'board'>(() => {
+    try { return window.localStorage.getItem('wb:ui:writing-desk-view') === 'board' ? 'board' : 'flow' } catch { return 'flow' }
+  })
+  const toggleDeskView = useCallback((next: 'flow' | 'board') => {
+    setDeskView(next)
+    try { window.localStorage.setItem('wb:ui:writing-desk-view', next) } catch { /* 储值不可用不影响交互 */ }
+  }, [])
   const galleyRef = useRef<GalleyHandle | null>(null)
   const switchStage = useCallback(async (next: WritingStageId) => {
     if (next === activeStage) return
@@ -1592,6 +1601,16 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               </div>
               <button
                 type="button"
+                className="wb-wd-btn wb-wd-btn--ghost wb-wd-lf-viewtoggle"
+                data-active={deskView === 'board'}
+                onClick={() => toggleDeskView(deskView === 'board' ? 'flow' : 'board')}
+                title={deskView === 'board' ? '回到五层写作流程' : '打开专题看板：篇目 / 线索 / 任务与目标'}
+              >
+                <UiIcon name={deskView === 'board' ? 'pen-line' : 'book-open'} size={14} />
+                <span>{deskView === 'board' ? '写作流程' : '专题看板'}</span>
+              </button>
+              <button
+                type="button"
                 className="wb-wd-btn wb-wd-btn--ghost"
                 onClick={() => setOutlineOpen((v) => !v)}
                 aria-expanded={outlineOpen}
@@ -1667,6 +1686,21 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             </section>
           )}
 
+          {deskView === 'board' ? (
+            <ResearchBoard
+              project={project}
+              selectedIndex={selectedIndex}
+              chapterBodies={chapterBodies}
+              onOpenChapter={(idx, target) => {
+                selectChapter(idx)
+                toggleDeskView('flow')
+                setActiveStage(target === 'write' ? 'write' : 'structure')
+                if (target === 'sheet' && layout === 'mid') setMidTab('sheet')
+              }}
+              onNewChapter={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}
+            />
+          ) : (
+          <>
           <WritingStageBar
             stage={activeStage}
             onChange={(next) => { void switchStage(next) }}
@@ -2312,6 +2346,8 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
               </section>
             </aside>
           </div>
+          </>
+          )}
           </>
           )}
 
