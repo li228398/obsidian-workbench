@@ -65,17 +65,30 @@
 .vc-hp-panel {
   position: absolute;
   left: 38px;
-  top: 56px;
-  bottom: 24px;
-  width: min(360px, calc(100% - 56px));
+  top: 52px;
+  bottom: 22px;
+  width: min(372px, calc(100% - 56px));
   display: flex;
   flex-direction: column;
-  border-radius: var(--wb-r-3, 12px);
-  border: 1px solid var(--wb-c-line);
-  background: color-mix(in srgb, var(--wb-c-paper) 96%, transparent);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 12px 36px color-mix(in srgb, var(--wb-c-ink) 22%, transparent);
+  border-radius: calc(var(--wb-r-3, 12px) + 2px);
+  border: 1px solid color-mix(in srgb, var(--wb-c-line) 78%, transparent);
+  background: color-mix(in srgb, var(--wb-c-paper) 93%, transparent);
+  backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 35%, transparent) inset,
+    0 18px 48px color-mix(in srgb, var(--wb-c-ink) 24%, transparent),
+    0 2px 8px color-mix(in srgb, var(--wb-c-ink) 10%, transparent);
   overflow: hidden;
+}
+
+/* 顶部一条极细强调线：让浮层有明确归属，又不铺彩色底。 */
+.vc-hp-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--wb-c-accent), color-mix(in srgb, var(--wb-c-accent) 20%, transparent));
+  pointer-events: none;
 }
 
 .vc-hp-panel[hidden] { display: none; }
@@ -178,36 +191,89 @@
 .vc-hp-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  /* 时间轴导轨：版本卡片左侧一条细线 + 节点圆点（最新实心、其余空心）。 */
+  position: relative;
+  padding-left: 2px;
 }
 
 .vc-hp-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
-  padding: 7px 9px;
+  padding: 9px 11px 9px 24px;
+  position: relative;
   text-align: left;
-  border-radius: var(--wb-r-2, 8px);
-  border: 1px solid var(--wb-c-line);
-  background: var(--wb-c-surface);
+  border-radius: calc(var(--wb-r-2, 8px) + 2px);
+  border: 1px solid color-mix(in srgb, var(--wb-c-line) 72%, transparent);
+  background: color-mix(in srgb, var(--wb-c-surface) 92%, transparent);
   color: var(--wb-c-ink);
   font-family: inherit;
   font-size: 12.5px;
   cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, transform .14s ease, box-shadow .14s ease;
 }
 
-.vc-hp-item:hover { border-color: color-mix(in srgb, var(--wb-c-accent) 35%, var(--wb-c-line)); }
+/* 节点圆点 */
+.vc-hp-item::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--wb-c-ink) 32%, transparent);
+  background: var(--wb-c-surface);
+  box-sizing: border-box;
+}
+
+/* 卡片间导轨段 */
+.vc-hp-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 23px;
+  bottom: -8px;
+  width: 1px;
+  background: color-mix(in srgb, var(--wb-c-ink) 14%, transparent);
+}
+
+.vc-hp-item:hover {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 38%, var(--wb-c-line));
+  background: color-mix(in srgb, var(--wb-c-accent) 4%, var(--wb-c-surface));
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--wb-c-ink) 8%, transparent);
+}
+
+.vc-hp-item:focus-visible {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
 
 .vc-hp-item.is-latest {
-  border-color: color-mix(in srgb, var(--wb-c-accent) 45%, var(--wb-c-line));
-  background: color-mix(in srgb, var(--wb-c-accent) 6%, var(--wb-c-surface));
+  border-color: color-mix(in srgb, var(--wb-c-accent) 42%, var(--wb-c-line));
+  background: color-mix(in srgb, var(--wb-c-accent) 5%, var(--wb-c-surface));
+}
+
+.vc-hp-item.is-latest::before {
+  border-color: var(--wb-c-accent);
+  background: var(--wb-c-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-c-accent) 18%, transparent);
 }
 
 .vc-hp-item.is-selected {
   border-color: var(--wb-c-accent);
-  background: color-mix(in srgb, var(--wb-c-accent) 12%, var(--wb-c-surface));
+  background: color-mix(in srgb, var(--wb-c-accent) 11%, var(--wb-c-surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wb-c-accent) 28%, transparent),
+    0 4px 14px color-mix(in srgb, var(--wb-c-ink) 10%, transparent);
+}
+
+.vc-hp-item.is-selected::before {
+  border-color: var(--wb-c-accent);
+  background: var(--wb-c-accent);
 }
 
 .vc-hp-item-title { font-weight: 600; }
