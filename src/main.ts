@@ -694,6 +694,12 @@ export default class WorkbenchPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: "open-history-panel",
+      name: "打开当前文档的历史版本面板",
+      callback: () => window.dispatchEvent(new CustomEvent("wb-history-open")),
+    });
+
+    this.addCommand({
       id: "workbench-review-marker",
       name: "验收标记（点击界面元素记录问题并导出报告）",
       callback: () => toggleReviewMarker(),

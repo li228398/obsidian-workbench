@@ -431,22 +431,9 @@
 
 /* 移动端：同左侧浮层，不降级底部抽屉；极窄屏才占满 */
 @media (max-width: 700px) {
-  /* 移动端窄屏：把手收窄并降到低存在感，不常驻抢正文宽度；点开或聚焦后恢复完整反馈。 */
-  .vc-hp-handle {
-    top: 42vh;
-    width: 22px;
-    min-height: 34px;
-    padding: 4px 0;
-    opacity: .5;
-    box-shadow: none;
-    transition: opacity .15s ease, width .15s ease;
-  }
-  .vc-hp-handle:hover,
-  .vc-hp-handle:focus-visible,
-  .vc-hp-root[data-open="true"] .vc-hp-handle {
-    opacity: 1;
-    width: 28px;
-  }
+  /* 2026-12-25（P0-3）：移动端不再常驻左侧把手占正文宽度。
+     入口改为两条：① 总览条导航浮条上的历史图标；② 命令面板「打开当前文档的历史版本面板」。 */
+  .vc-hp-handle { display: none; }
   .vc-hp-panel {
     left: 34px;
     top: 46px;
