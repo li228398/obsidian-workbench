@@ -91,6 +91,8 @@ body {
   --wb-c-accent-deep: #4F7490;
   --wb-c-accent-wash: #7FA0BB;
   --wb-c-ice: #6FA8A0;
+  --wb-c-flame: #C2603A;
+  --wb-c-flower: #C77E93;
   --wb-c-danger: #b4534b;
   --wb-c-success: #3f7d59;
   --wb-c-warn: #B96A31;
@@ -104,6 +106,8 @@ body.theme-dark {
   --wb-c-accent-deep: #B3C9D8;
   --wb-c-accent-wash: #A2BCCE;
   --wb-c-ice: #93C2BB;
+  --wb-c-flame: #E08A5E;
+  --wb-c-flower: #DDA0B4;
   --wb-c-amber: #D9B45A;
   --wb-c-paper-warm: #26221D;
   --wb-mod-changelog: #D8C08C;
@@ -542,6 +546,7 @@ body {
   --hdd-warn-border: rgba(255, 159, 67, 0.42);
   --hd-bottom-safe: calc(64px + env(safe-area-inset-bottom, 0px));
   --hb-bottom-safe: calc(56px + env(safe-area-inset-bottom));
+  --wb-mobile-toolbar-safe: calc(56px + env(safe-area-inset-bottom, 0px));
   --ds-hair-14: 14px;
   --ds-hair-strong: color-mix(in srgb, var(--text-normal) 18%, var(--background-primary));
   --ds-head-bg: color-mix(in srgb, #587a5f 15%, var(--background-primary));

@@ -88,6 +88,8 @@ const SLOTS_LIGHT = [
   ['--wb-c-accent-deep', '#4F7490'],
   ['--wb-c-accent-wash', '#7FA0BB'],
   ['--wb-c-ice', '#6FA8A0'],
+  ['--wb-c-flame', '#C2603A'],
+  ['--wb-c-flower', '#C77E93'],
   ['--wb-c-danger', '#b4534b'],
   ['--wb-c-success', '#3f7d59'],
   ['--wb-c-warn', '#B96A31'],
@@ -109,6 +111,8 @@ const SLOTS_DARK = [
   ['--wb-c-accent-deep', '#B3C9D8'],
   ['--wb-c-accent-wash', '#A2BCCE'],
   ['--wb-c-ice', '#93C2BB'],
+  ['--wb-c-flame', '#E08A5E'],
+  ['--wb-c-flower', '#DDA0B4'],
   ['--wb-c-amber', '#D9B45A'],
   // 三模块色卡暗色：同色系提亮，深底上要看得见（与 --wb-c-accent 的处理一致）；暖纸底转深棕纸
   ['--wb-c-paper-warm', '#26221D'],
@@ -439,6 +443,7 @@ const legacyColorVars = [
   ['--hdd-warn-border', 'rgba(255, 159, 67, 0.42)'],
   ['--hd-bottom-safe', 'calc(64px + env(safe-area-inset-bottom, 0px))'],
   ['--hb-bottom-safe', 'calc(56px + env(safe-area-inset-bottom))'],
+  ['--wb-mobile-toolbar-safe', 'calc(56px + env(safe-area-inset-bottom, 0px))'],
   // 共用尺寸 / 00-ds 头卡底
   ['--ds-hair-14', '14px'],
   ['--ds-hair-strong', 'color-mix(in srgb, var(--text-normal) 18%, var(--background-primary))'],

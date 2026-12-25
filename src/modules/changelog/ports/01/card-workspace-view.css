@@ -689,7 +689,8 @@ body {
 	gap: var(--p01-vc-space-6);
 	min-width: 0;
 	height: auto;
-	min-height: 0;
+	/* 2026-12-25：空摘要/短笔记卡片也保留卡片体量，避免动态高度把所有卡压成单行“列表条” */
+	min-height: 112px;
 	transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 .vc-cw-card:hover {
@@ -1792,7 +1793,7 @@ body {
 	}
 
 	.vc-cw-card {
-		min-height: 0;
+		min-height: 88px;
 		padding: 12px;
 		gap: 6px;
 	}
