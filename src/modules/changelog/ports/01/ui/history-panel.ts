@@ -243,6 +243,7 @@ export class HistoryPanelManager {
 				this.frContents = {};
 				this.frNote = "";
 				this.selectedRef = null;
+				if (this.showDiff) window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
 				this.showDiff = false;
 				this.error = "";
 				this.updateCount();
@@ -260,6 +261,9 @@ export class HistoryPanelManager {
 	}
 
 	private detach(): void {
+		// 切走文档时退出对比：清掉总览条临时基准与面板内的差异状态，避免回来时残留错位。
+		if (this.showDiff) window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
+		this.showDiff = false;
 		this.exitReplay();
 		this.disposeVaultTab();
 		this.restoreToc();
@@ -593,7 +597,12 @@ export class HistoryPanelManager {
 		const v = this.selectedVersion();
 		if (!v) return;
 		const ok = await this.restoreBy(v, this.selectedVersionNo());
-		if (ok) void this.loadVersions(false);
+		if (ok) {
+			// 恢复后当前稿已变回历史版：退出对比并清掉总览条临时基准，避免拿旧基准继续画。
+			if (this.showDiff) window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
+			this.showDiff = false;
+			void this.loadVersions(false);
+		}
 	}
 
 	private async restoreBy(v: HistoryVersion, no: number): Promise<boolean> {
