@@ -342,6 +342,7 @@ export class HistoryPanelManager {
 	private closePanel(): void {
 		if (!this.rootEl) return;
 		this.open = false;
+		window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
 		this.rootEl.dataset.open = "false";
 		if (this.panelEl) this.panelEl.hidden = true;
 		this.restoreToc();
@@ -492,6 +493,7 @@ export class HistoryPanelManager {
 	private async toggleDiff(): Promise<void> {
 		if (this.showDiff) {
 			this.showDiff = false;
+			window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
 			this.renderBody();
 			return;
 		}
@@ -513,6 +515,17 @@ export class HistoryPanelManager {
 				if (this.filePath !== path || this.destroyed) return;
 				this.diffOld = cur ?? "";
 				this.diffNew = old ?? "";
+				// 2026-12-25（P0-3）：把总览条临时切到「当前 vs 所选历史版」，并标明正在对比哪一版。
+				const no = this.selectedVersionNo();
+				window.dispatchEvent(
+					new CustomEvent("wb-change-ruler-compare", {
+						detail: {
+							path,
+							content: old ?? "",
+							label: no > 0 ? `正在对比第 ${no} 版 · 关闭差异恢复基线` : "正在对比历史版 · 关闭差异恢复基线",
+						},
+					}),
+				);
 			}
 		} catch (e) {
 			this.diffError = "读取版本内容失败：" + (e instanceof Error ? e.message : String(e));

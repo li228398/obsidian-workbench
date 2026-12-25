@@ -1683,7 +1683,25 @@ export class ChangeRulerManager {
 	/** 每个编辑器实例的「搜索命中」查询串（命令设置，非持久化）。 */
 	private searchQuery = new Map<EditorView, string>();
 
-	constructor(private plugin: VaultChangelog) {}
+	/** 2026-12-25（P0-3）：历史面板临时切换的对比基准；为空时仍用“上一个已保存版本”。 */
+	private tempBaseline: { path: string; content: string; label: string } | null = null;
+
+	constructor(private plugin: VaultChangelog) {
+		window.addEventListener("wb-change-ruler-compare", this.onTempCompare as EventListener);
+	}
+
+	private onTempCompare = (ev: CustomEvent<{ path?: string; content?: string; label?: string; clear?: boolean }>): void => {
+		const d = ev.detail ?? {};
+		if (d.clear || !d.path) this.tempBaseline = null;
+		else this.tempBaseline = { path: d.path, content: d.content ?? "", label: d.label || "历史版本" };
+		// 立即重算所有已挂载编辑器；recompute 内部会按文件路径取临时基准。
+		for (const view of this.strips.keys()) void this.recompute(view);
+	};
+
+	tempBaselineFor(path: string): { content: string; label: string } | null {
+		if (!this.tempBaseline || this.tempBaseline.path !== path) return null;
+		return { content: this.tempBaseline.content, label: this.tempBaseline.label };
+	}
 
 	private isEnabled(): boolean {
 		return this.plugin.settings.editorChangeRuler;
@@ -1899,7 +1917,7 @@ export class ChangeRulerManager {
 		this.lastActivePath = null;
 	}
 
-	private async recompute(view: EditorView): Promise<void> {
+	async recompute(view: EditorView): Promise<void> {
 		const strip = this.strips.get(view);
 		if (!strip) return;
 		if (!this.isEnabled() || !this.plugin.changeSource) {
@@ -1918,7 +1936,10 @@ export class ChangeRulerManager {
 		}
 		// 共享冻结基线：与文档内行背景（editor-diff）**同一份**，保证两者高亮的是同一批行。
 		// 取到 null（文件尚无可读历史）不冻结，下次重算再尝试，避免无历史文件被永久压制。
-		const baseline = await getStableBaseline(this.plugin, file.path);
+		const temp = this.tempBaselineFor(file.path);
+		const frozen = temp ? null : await getStableBaseline(this.plugin, file.path);
+		const baseline: { content: string } | null = temp ?? frozen;
+		const baselineText = temp ? temp.label : frozen ? baselineLabel(frozen) : "基线";
 		if (!baseline) {
 			// 无历史 → 没有改动色块，但标记层（书签 / 待办 / 搜索）仍要显示
 			strip.render([], "基线", this.buildExtra(view, file));
@@ -1928,7 +1949,7 @@ export class ChangeRulerManager {
 		const current = doc.toString();
 		if (current === baseline.content) {
 			// 无改动 → 同上，只显示标记层（若有）
-			strip.render([], baselineLabel(baseline), this.buildExtra(view, file));
+			strip.render([], baselineText, this.buildExtra(view, file));
 			return;
 		}
 		if (current.length > MAX_FILE_BYTES) {
@@ -1941,7 +1962,7 @@ export class ChangeRulerManager {
 		}
 		strip.render(
 			computeAddedRanges(baseline.content, current, doc.lines),
-			baselineLabel(baseline),
+			baselineText,
 			this.buildExtra(view, file),
 		);
 	}
