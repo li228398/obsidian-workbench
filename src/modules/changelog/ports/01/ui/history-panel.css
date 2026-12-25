@@ -1,11 +1,11 @@
 /* 历史版本悬浮面板（历史方案 v3 P0）· 豆包工作 · 2026-12-24
    令牌走 --wb-c-* / --wb-r-* / --wb-sp-*；不使用 !important 与白色底。 */
+/* 2026-12-25：挂在滚动内容里用 absolute 会随正文滚动跑偏（长文滚动后点把手，面板画在文档顶部看不见）；
+   改 fixed 锁定视口，把手与面板始终在当前可见区域。 */
 .vc-hp-root {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: var(--layer-popover, 30);
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-modal, 50);
   display: flex;
   align-items: flex-start;
   pointer-events: none;

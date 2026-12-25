@@ -270,7 +270,8 @@ this.confirmBtn.type = "button";
   /** 汇总目标笔记里已存在的属性名（排除 Obsidian 内部键与标签/别名），供输入联想。 */
   private collectExistingPropNames(): string[] {
     const set = new Set<string>();
-    for (const f of this.files) {
+    // 2026-12-25：用户需要从全库已有属性里挑，而不是只看当前选中的 1 篇（那篇没 frontmatter 时就是 0 个）
+    for (const f of this.plugin.app.vault.getMarkdownFiles()) {
       const fm = this.plugin.app.metadataCache.getFileCache(f)?.frontmatter as
         | Record<string, unknown>
         | undefined;
@@ -578,9 +579,24 @@ this.confirmBtn.type = "button";
   /** 库内已有标签（含 # 前缀，供点选）——避免手打打错 */
   private existingTags(): string[] {
     try {
+      const set = new Set<string>();
       const mc = this.app.metadataCache as unknown as { getTags?: () => Record<string, number> };
-      const tags = mc.getTags ? mc.getTags() : {};
-      return Object.keys(tags).sort((a, b) => a.localeCompare(b));
+      for (const k of Object.keys(mc.getTags ? mc.getTags() : {})) {
+        const t = normalizeTag(k);
+        if (t) set.add(t);
+      }
+      // 兜底：metadataCache 标签索引未就绪时，直接从全库 frontmatter / 正文缓存扫一遍
+      for (const f of this.app.vault.getMarkdownFiles()) {
+        const cache = this.app.metadataCache.getFileCache(f);
+        for (const t of cache?.tags ?? []) {
+          const n = normalizeTag(t.tag);
+          if (n) set.add(n);
+        }
+        const fmTags = (cache?.frontmatter as { tags?: unknown } | undefined)?.tags;
+        if (Array.isArray(fmTags)) for (const t of fmTags) { const n = normalizeTag(String(t)); if (n) set.add(n); }
+        else if (typeof fmTags === "string") for (const t of fmTags.split(/[,\s]+/)) { const n = normalizeTag(t); if (n) set.add(n); }
+      }
+      return [...set].sort((a, b) => a.localeCompare(b));
     } catch {
       return [];
     }

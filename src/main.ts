@@ -933,6 +933,11 @@ export default class WorkbenchPlugin extends Plugin {
     "vault-changelog-dashboard", // 指挥中心
     "vault-changelog-reading-profile", // 阅读画像
     "stats-view", // 统计视图
+    // 自建聚焦按钮的列表视图：再注入全局同款会出现左右两个聚焦按钮
+    "vault-changelog-card-workspace", // 卡片工作台
+    "outline-board-view", // 大纲看板
+    "flomo-view", // 闪念
+    "vault-changelog-reading-calendar", // 读书日历
   ]);
 
   private mountSwitcherBar(view: View, viewType: string): void {
