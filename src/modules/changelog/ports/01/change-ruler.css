@@ -265,6 +265,183 @@
 	}
 }
 
+/* ===== 编辑器内联 diff 常驻行标记（2026-12-25）=====
+   与总览条共用一次 diff 计算；离开条子后正文仍保留轻量底色 + 左侧 2px 色条。
+   绿 = 新增 / 修改，琥珀 = 行内小改写或复制移动；闪烁动画结束后自动回到这里的常驻样式。 */
+.cm-line.vc-ediff-add {
+	background-color: rgba(var(--vc-mark-add-rgb), 0.09);
+	box-shadow: inset 2px 0 0 rgb(var(--vc-mark-add-rgb));
+}
+.cm-line.vc-ediff-mod,
+.cm-line.vc-ediff-dup {
+	background-color: rgba(var(--vc-mark-dup-rgb), 0.11);
+	box-shadow: inset 2px 0 0 rgb(var(--vc-mark-dup-rgb));
+}
+.cm-line.vc-ediff-add,
+.cm-line.vc-ediff-mod,
+.cm-line.vc-ediff-dup {
+	border-radius: 0 6px 6px 0;
+}
+
+/* ===== 「对比此处」段落卡片（2026-12-25）===== */
+.vc-cpeek {
+	position: absolute;
+	right: 20px;
+	bottom: 64px;
+	z-index: 9;
+	width: min(440px, calc(100% - 40px));
+	max-height: min(58vh, 520px);
+	overflow-y: auto;
+	padding: 14px 16px 12px;
+	border-radius: 14px;
+	border: 1px solid color-mix(in srgb, var(--wb-c-line, var(--background-modifier-border)) 82%, transparent);
+	background: color-mix(in srgb, var(--wb-c-paper) 96%, transparent);
+	backdrop-filter: blur(10px);
+	box-shadow:
+		0 1px 0 color-mix(in srgb, white 30%, transparent) inset,
+		0 14px 36px color-mix(in srgb, var(--wb-c-ink, var(--text-normal)) 18%, transparent),
+		0 2px 8px color-mix(in srgb, var(--wb-c-ink, var(--text-normal)) 8%, transparent);
+	color: var(--wb-c-ink, var(--text-normal));
+	font-family: var(--wb-f-sans, var(--font-interface));
+	font-size: 12.5px;
+	line-height: 1.55;
+}
+.vc-cpeek.is-mobile {
+	left: 8px;
+	right: 8px;
+	bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+	width: auto;
+	max-height: 50vh;
+}
+.vc-cpeek-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.vc-cpeek-title {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 8px;
+	min-width: 0;
+}
+.vc-cpeek-ic {
+	display: inline-flex;
+	align-items: center;
+	color: var(--wb-c-accent-deep, var(--interactive-accent));
+}
+.vc-cpeek-kind { font-size: 13px; font-weight: 600; }
+.vc-cpeek-where {
+	font-size: 11.5px;
+	color: var(--wb-c-ink-2, var(--text-muted));
+	font-variant-numeric: tabular-nums;
+}
+.vc-cpeek-x {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--wb-c-ink-2, var(--text-muted));
+	cursor: pointer;
+}
+.vc-cpeek-x:hover {
+	background: color-mix(in srgb, var(--wb-c-ink, var(--text-normal)) 8%, transparent);
+	color: var(--wb-c-ink, var(--text-normal));
+}
+.vc-cpeek-base {
+	margin-top: 3px;
+	font-size: 11.5px;
+	color: var(--wb-c-ink-2, var(--text-muted));
+}
+.vc-cpeek-body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 12px;
+}
+.vc-cpeek-sec-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 5px;
+	font-size: 11.5px;
+	font-weight: 600;
+	color: var(--wb-c-ink-2, var(--text-muted));
+}
+.vc-cpeek-sec-label::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #2e9e5b;
+}
+.vc-cpeek-sec.is-old .vc-cpeek-sec-label::before { background: #d15454; }
+.vc-cpeek-text {
+	padding: 9px 11px;
+	border-radius: 10px;
+	border: 1px solid color-mix(in srgb, var(--wb-c-line, var(--background-modifier-border)) 82%, transparent);
+	font-family: var(--wb-f-mono, var(--font-monospace));
+	font-size: 12px;
+	line-height: 1.72;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	max-height: 15vh;
+	overflow-y: auto;
+}
+.vc-cpeek-text.is-old {
+	background: color-mix(in srgb, #d15454 6%, var(--wb-c-surface));
+	border-color: color-mix(in srgb, #d15454 24%, var(--wb-c-line, var(--background-modifier-border)));
+}
+.vc-cpeek-text.is-new {
+	background: color-mix(in srgb, #2e9e5b 7%, var(--wb-c-surface));
+	border-color: color-mix(in srgb, #2e9e5b 26%, var(--wb-c-line, var(--background-modifier-border)));
+}
+.vc-cpeek-diff {
+	border-radius: 3px;
+	padding: 0 1px;
+}
+.vc-cpeek-diff.is-old {
+	color: color-mix(in srgb, #b23c3c 75%, var(--wb-c-ink, var(--text-normal)));
+	background: color-mix(in srgb, #d15454 20%, transparent);
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in srgb, #d15454 65%, transparent);
+}
+.vc-cpeek-diff.is-new {
+	color: color-mix(in srgb, #227a44 78%, var(--wb-c-ink, var(--text-normal)));
+	background: color-mix(in srgb, #2e9e5b 22%, transparent);
+	font-weight: 600;
+}
+.vc-cpeek-foot {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 10px;
+}
+.vc-cpeek-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 42%, var(--wb-c-line, var(--background-modifier-border)));
+	background: transparent;
+	color: var(--wb-c-accent-deep, var(--interactive-accent));
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+.vc-cpeek-btn:hover {
+	background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 10%, transparent);
+}
+.vc-cpeek-btn-ic { display: inline-flex; align-items: center; }
+.vc-cpeek-btn-ic svg { width: 14px; height: 14px; }
+
 /* ═══ 变更总览条 · 窄屏视觉平衡（2026-12-23 豆包工作）═══ */
 .vc-crnav-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-crnav-count { font-variant-numeric: tabular-nums; }

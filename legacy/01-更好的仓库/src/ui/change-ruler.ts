@@ -49,6 +49,8 @@ import {
 	type RulerSection,
 } from "./change-ruler-marks";
 import { swallow } from '../core/swallow'
+import { applyChangeDecor, changeDecorExtension, clearChangeDecor } from "../../../change-decor";
+import { ChangePeekPanel, findBefore } from "../../../change-peek";
 
 /**
  * 条子宽度（px）：常态 / 悬停展开。
@@ -1725,6 +1727,8 @@ export class ChangeRulerManager {
 	>();
 
 	/** 2026-12-25：历史面板临时的对比基准已收口到共享 DiffSession，本类只负责读与重算。 */
+	/** 2026-12-25：点浮条「对比此处」弹出的段落改动卡片（词级高亮，只读）。 */
+	private peekPanel: ChangePeekPanel | null = null;
 
 	constructor(private plugin: VaultChangelog) {
 		window.addEventListener("wb-change-ruler-compare", this.onTempCompare as EventListener);
@@ -1953,7 +1957,10 @@ export class ChangeRulerManager {
 	clearAll(): void {
 		for (const t of this.timers.values()) clearTimeout(t);
 		this.timers.clear();
-		for (const s of this.strips.values()) s.render([]);
+		for (const s of this.strips.values()) {
+			s.render([]);
+			clearChangeDecor(s.view);
+		}
 		clearBaselines();
 		this.lastActivePath = null;
 	}
@@ -1961,21 +1968,25 @@ export class ChangeRulerManager {
 	async recompute(view: EditorView): Promise<void> {
 		const strip = this.strips.get(view);
 		if (!strip) return;
-		if (!this.isEnabled() || !this.plugin.changeSource) {
+		const clear = (): void => {
 			strip.render([]);
+			clearChangeDecor(view);
+		};
+		if (!this.isEnabled() || !this.plugin.changeSource) {
+			clear();
 			return;
 		}
 		const file = this.fileForView(view);
 		if (!file) {
-			strip.render([]);
+			clear();
 			return;
 		}
 		const ext = file.extension?.toLowerCase();
 		if (ext && !this.plugin.settings.trackExtensions.includes(ext)) {
-			strip.render([]);
+			clear();
 			return;
 		}
-		// 共享冻结基线：与文档内行背景（editor-diff）**同一份**，保证两者高亮的是同一批行。
+		// 共享冻结基线：与文档内行装饰**同一份**，保证两者高亮的是同一批行。
 		// 取到 null（文件尚无可读历史）不冻结，下次重算再尝试，避免无历史文件被永久压制。
 		const temp = this.tempBaselineFor(file.path);
 		const frozen = temp ? null : await getStableBaseline(this.plugin, file.path);
@@ -1984,6 +1995,7 @@ export class ChangeRulerManager {
 		if (!baseline) {
 			// 无历史 → 没有改动色块，但标记层（书签 / 待办 / 搜索）仍要显示
 			strip.render([], "基线", this.buildExtra(view, file));
+			clearChangeDecor(view);
 			return;
 		}
 		const doc = view.state.doc;
@@ -1991,6 +2003,7 @@ export class ChangeRulerManager {
 		if (current === baseline.content) {
 			// 无改动 → 同上，只显示标记层（若有）
 			strip.render([], baselineText, this.buildExtra(view, file));
+			clearChangeDecor(view);
 			return;
 		}
 		if (current.length > MAX_FILE_BYTES) {
@@ -1998,18 +2011,20 @@ export class ChangeRulerManager {
 				"change-file-too-large",
 				"变更高亮：文档超过 300KB，总览条已暂停（内联高亮同样暂停）",
 			);
-			strip.render([]);
+			clear();
 			return;
 		}
 		const cache = this.diffCache.get(file.path);
 		if (cache && cache.baseline === baseline.content && cache.current === current) {
 			strip.render(cache.ranges, baselineText, this.buildExtra(view, file));
+			applyChangeDecor(view, cache.ranges, baselineText);
 			return;
 		}
 		const ranges = computeAddedRanges(baseline.content, current, doc.lines);
 		if (this.diffCache.size > 24) this.diffCache.clear();
 		this.diffCache.set(file.path, { baseline: baseline.content, current, ranges });
 		strip.render(ranges, baselineText, this.buildExtra(view, file));
+		applyChangeDecor(view, ranges, baselineText);
 	}
 
 	/**
@@ -2077,8 +2092,43 @@ export class ChangeRulerManager {
 	 * 浮条「查看变更内容」按钮的入口：按**本条浮条自己的编辑器**取文件，
 	 * 不用活动文件 —— 分屏时点右边那条，弹的必须是右边那篇。
 	 */
-	openPeekAt(view: EditorView, line: number, dup?: boolean): Promise<void> {
-		return this.plugin.editorDiff?.openPeekAt(view, this.fileForView(view), line, dup) ?? Promise.resolve();
+	async openPeekAt(view: EditorView, line: number, dup?: boolean): Promise<void> {
+		const file = this.fileForView(view);
+		if (!file) return;
+		const doc = view.state.doc;
+		const lineNo = Math.max(1, Math.min(line, doc.lines));
+		const temp = this.tempBaselineFor(file.path);
+		const frozen = temp ? null : await getStableBaseline(this.plugin, file.path);
+		const baseline = temp ?? frozen;
+		if (!baseline) {
+			new Notice("对比这段改动：这篇还没有可比对的基线（插件还没记录过它）。");
+			return;
+		}
+		const current = doc.toString();
+		if (current === baseline.content) {
+			new Notice("对比这段改动：当前稿与基线一致，没有差异。");
+			return;
+		}
+		const ranges = computeAddedRanges(baseline.content, current, doc.lines);
+		const seg = ranges.find((r) => lineNo - 1 >= r.start && lineNo - 1 <= r.end);
+		const startLine = seg ? seg.start + 1 : lineNo;
+		const endLine = seg ? Math.min(seg.end + 1, doc.lines) : lineNo;
+		const nowLines: string[] = [];
+		for (let n = startLine; n <= endLine; n++) nowLines.push(doc.line(n).text);
+		const now = nowLines.join("\n");
+		const before = findBefore(baseline.content, nowLines, startLine);
+		const kind = dup || seg?.dup
+			? "移动 / 复制（与基线重复）"
+			: seg?.mod
+				? "修改（行内小改动）"
+				: "新增 / 修改";
+		const label = temp ? temp.label : baselineLabel(frozen!);
+		this.peekPanel = this.peekPanel ?? new ChangePeekPanel();
+		this.peekPanel.open(
+			view.dom,
+			{ kind, baseline: label, now, before, startLine, endLine },
+			`${file.path}:${startLine}:${endLine}:${temp?.label ?? label}`,
+		);
 	}
 
 	/** 编辑器实例 → 文件的准确映射（支持分屏，避免误取活动文件）。 */
@@ -2218,19 +2268,22 @@ class ChangeListModal extends ModalShell {
 
 /** 注册到 registerEditorExtension 的扩展工厂（闭包持有 manager）。 */
 export function changeRulerExtension(mgr: ChangeRulerManager) {
-	return ViewPlugin.fromClass(
-		class implements PluginValue {
-			private inner: RulerStrip;
-			constructor(view: EditorView) {
-				this.inner = new RulerStrip(view, mgr);
-				mgr.register(this.inner);
-			}
-			update(u: ViewUpdate) {
-				this.inner.update(u);
-			}
-			destroy() {
-				this.inner.destroy();
-			}
-		},
-	);
+	return [
+		changeDecorExtension,
+		ViewPlugin.fromClass(
+			class implements PluginValue {
+				private inner: RulerStrip;
+				constructor(view: EditorView) {
+					this.inner = new RulerStrip(view, mgr);
+					mgr.register(this.inner);
+				}
+				update(u: ViewUpdate) {
+					this.inner.update(u);
+				}
+				destroy() {
+					this.inner.destroy();
+				}
+			},
+		),
+	];
 }

@@ -11,7 +11,6 @@
 import { Component, MarkdownRenderer, Notice, setIcon } from "obsidian";
 import type { App } from "obsidian";
 import type { ChangeSource, ChangeStatus, VaultFileState } from "../models";
-import { statusSymbol } from "./components";
 import { dateToKey, shiftDay, RestoreImpactModal, TimeTravelModal } from "./time-travel-modal";
 
 export interface HistoryVaultTabDeps {
@@ -22,7 +21,30 @@ export interface HistoryVaultTabDeps {
 	host: HTMLElement;
 }
 
-const LIST_LIMIT = 120;
+type VaultFilter = "all" | "existed" | "gone";
+
+const STATUS_LABEL: Record<ChangeStatus, string> = {
+	added: "新增",
+	modified: "修改",
+	deleted: "删除",
+	renamed: "重命名",
+};
+
+/** 顶层文件夹分组；根目录散文件归到「根目录」。 */
+function groupKeyOf(path: string): string {
+	const i = path.indexOf("/");
+	return i > 0 ? path.slice(0, i) : "根目录";
+}
+
+function baseName(path: string): string {
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	return name.replace(/\.md$/i, "") || name;
+}
+
+function folderOf(path: string): string {
+	const i = path.lastIndexOf("/");
+	return i > 0 ? path.slice(0, i) : "根目录";
+}
 
 export class HistoryVaultTab {
 	private app: App;
@@ -35,6 +57,9 @@ export class HistoryVaultTab {
 	private dateKey: string;
 	private states: VaultFileState[] = [];
 	private q = "";
+	private filter: VaultFilter = "all";
+	/** 已展开的顶层文件夹；日期切换时重置为默认展开前两组。 */
+	private expanded = new Set<string>();
 	private loading = false;
 	private error = "";
 	private preview: { path: string; content: string; status: ChangeStatus } | null = null;
@@ -45,6 +70,7 @@ export class HistoryVaultTab {
 
 	private dateInputEl!: HTMLInputElement;
 	private listEl!: HTMLElement;
+	private rowsEl: HTMLElement | null = null;
 	private progressEl!: HTMLElement;
 
 	constructor(deps: HistoryVaultTabDeps) {
@@ -119,6 +145,8 @@ export class HistoryVaultTab {
 		if (this.dateInputEl) this.dateInputEl.value = key;
 		this.preview = null;
 		this.q = "";
+		this.filter = "all";
+		this.expanded.clear();
 		void this.load();
 	}
 
@@ -146,6 +174,10 @@ export class HistoryVaultTab {
 			const res = await this.src.getVaultStateAt?.(key);
 			if (this.disposed || myToken !== this.token) return;
 			this.states = Array.isArray(res?.states) ? res!.states : [];
+			// 默认只展开前两个文件夹，避免 600+ 文件一次铺满；其余按文件夹折叠。
+			this.expanded.clear();
+			const keys = Array.from(new Set(this.states.map((s) => groupKeyOf(s.path)))).sort((a, b) => a.localeCompare(b, "zh"));
+			for (const k of keys.slice(0, 2)) this.expanded.add(k);
 			this.loading = false;
 			this.renderList();
 		} catch (e) {
@@ -233,19 +265,24 @@ export class HistoryVaultTab {
 	private async renderList(): Promise<void> {
 		const body = this.listEl;
 		if (!body) return;
+		this.rowsEl = null;
 		if (this.preview || this.previewLoading) {
 			this.showPreview();
 			return;
 		}
 		body.empty();
 		if (this.loading) {
-			body.createDiv({ cls: "vc-hp-state", text: "正在读取当日整库状态…" });
+			const box = body.createDiv({ cls: "vc-hp-state vc-hp-vault-loading" });
+			box.createDiv({ cls: "vc-hp-skel vc-hp-skel-title" });
+			box.createDiv({ cls: "vc-hp-skel vc-hp-skel-row" });
+			box.createDiv({ cls: "vc-hp-skel vc-hp-skel-row is-short" });
+			box.createDiv({ cls: "vc-hp-skel-line", text: "正在读取当日整库状态…" });
 			return;
 		}
 		if (this.error) {
 			const box = body.createDiv({ cls: "vc-hp-state vc-hp-error" });
 			box.createDiv({ text: this.error });
-			const retry = box.createEl("button", { cls: "vc-hp-btn", text: "重试" });
+			const retry = box.createEl("button", { cls: "vc-hp-btn", text: "重试", attr: { type: "button" } });
 			retry.addEventListener("click", () => void this.load());
 			return;
 		}
@@ -268,58 +305,160 @@ export class HistoryVaultTab {
 			}
 			return;
 		}
+
 		const existed = this.states.filter((s) => s.existedAtDate).length;
 		const gone = this.states.length - existed;
-		body.createDiv({ cls: "vc-hp-meta", text: `该日存在 ${existed} 个文件 · 当日不存在 ${gone} 个` });
+		const usable = this.states.filter((s) => s.existedAtDate && s.hasContent !== false).length;
+		const recycled = existed - usable;
 
-		const search = body.createEl("input", {
+		// ① 概览卡：先给规模与可信度（哪些能预览、哪些不在库）
+		const overview = body.createDiv({ cls: "vc-hp-vault-overview" });
+		const stats = overview.createDiv({ cls: "vc-hp-vault-stats" });
+		const stat = (value: string, label: string, tone = ""): void => {
+			const cell = stats.createDiv({ cls: "vc-hp-vstat" + (tone ? " " + tone : "") });
+			cell.createDiv({ cls: "vc-hp-vstat-num", text: value });
+			cell.createDiv({ cls: "vc-hp-vstat-label", text: label });
+		};
+		stat(String(existed), "当日在库");
+		stat(String(usable), "可预览");
+		stat(String(gone), "当日不在库");
+		if (recycled > 0) stat(String(recycled), "内容已回收", "is-warn");
+		overview.createDiv({
+			cls: "vc-hp-vault-overview-note",
+			text: `按文件夹查看 ${this.dateKey} 这天的整库快照；点任意文件可只读预览当天内容。`,
+		});
+
+		// ② 搜索 + 筛选条
+		const tools = body.createDiv({ cls: "vc-hp-vault-tools" });
+		const searchWrap = tools.createDiv({ cls: "vc-hp-vault-searchwrap" });
+		setIcon(searchWrap.createSpan({ cls: "vc-hp-vault-search-ic" }), "search");
+		const search = searchWrap.createEl("input", {
 			cls: "vc-hp-vault-search",
-			attr: { type: "search", placeholder: "按路径搜索…", "aria-label": "按路径搜索当天文件" },
+			attr: { type: "search", placeholder: "搜索文件名或路径…", "aria-label": "按文件名或路径搜索当天文件" },
 		}) as HTMLInputElement;
 		search.value = this.q;
+		const chips = tools.createDiv({ cls: "vc-hp-vault-chips" });
+		const chipDefs: Array<{ id: VaultFilter; label: string; count: number }> = [
+			{ id: "all", label: "全部", count: this.states.length },
+			{ id: "existed", label: "在库", count: existed },
+			{ id: "gone", label: "不在库", count: gone },
+		];
+		for (const f of chipDefs) {
+			const b = chips.createEl("button", {
+				cls: "vc-hp-vchip" + (this.filter === f.id ? " is-on" : ""),
+				attr: { type: "button", "data-filter": f.id, "aria-pressed": String(this.filter === f.id) },
+			});
+			b.createSpan({ cls: "vc-hp-vchip-label", text: f.label });
+			b.createSpan({ cls: "vc-hp-vchip-count", text: String(f.count) });
+			b.addEventListener("click", () => {
+				this.filter = f.id;
+				chips.querySelectorAll<HTMLButtonElement>(".vc-hp-vchip").forEach((x) => {
+					const on = x.dataset.filter === f.id;
+					x.classList.toggle("is-on", on);
+					x.setAttribute("aria-pressed", String(on));
+				});
+				this.renderRowsOnly();
+			});
+		}
 		search.addEventListener("input", () => {
 			this.q = search.value;
 			this.renderRowsOnly();
-			const next = this.listEl.querySelector(".vc-hp-vault-search") as HTMLInputElement | null;
-			if (next) {
-				next.focus();
-				try {
-					next.setSelectionRange(next.value.length, next.value.length);
-				} catch {
-					/* ignore */
-				}
-			}
 		});
-		body.createDiv({ cls: "vc-hp-vault-rows" });
+
+		this.rowsEl = body.createDiv({ cls: "vc-hp-vault-groups" });
 		this.renderRowsOnly();
 	}
 
-	/** 只重绘列表行（搜索输入时保留焦点） */
+	/** 只重绘分组列表（搜索输入 / 筛选切换 / 折叠展开时调用；不重建输入框，焦点不丢） */
 	private renderRowsOnly(): void {
-		const rowsHost = this.listEl?.querySelector(".vc-hp-vault-rows") as HTMLElement | null;
+		const rowsHost = this.rowsEl;
 		if (!rowsHost) return;
 		rowsHost.empty();
 		const q = this.q.trim().toLowerCase();
-		const shown = q ? this.states.filter((s) => s.path.toLowerCase().includes(q)) : this.states;
+		const shown = this.states
+			.filter((s) => {
+				if (this.filter === "existed" && !s.existedAtDate) return false;
+				if (this.filter === "gone" && s.existedAtDate) return false;
+				return !q || s.path.toLowerCase().includes(q);
+			})
+			.slice()
+			.sort((a, b) => a.path.localeCompare(b.path, "zh"));
+
 		if (shown.length === 0) {
-			rowsHost.createDiv({ cls: "vc-hp-state", text: "没有匹配的文件" });
+			const box = rowsHost.createDiv({ cls: "vc-hp-vault-noresult" });
+			setIcon(box.createSpan({ cls: "vc-hp-vault-noresult-ic" }), "search-x");
+			box.createDiv({ cls: "vc-hp-vault-noresult-title", text: "没有匹配的文件" });
+			box.createDiv({
+				cls: "vc-hp-vault-noresult-sub",
+				text: this.filter === "gone" ? "这天所有文件都在库里，换个筛选看看。" : "换个关键词，或切换上方筛选条件。",
+			});
 			return;
 		}
-		for (const s of shown.slice(0, LIST_LIMIT)) {
-			const row = rowsHost.createEl("button", {
-				cls: "vc-hp-vrow is-" + s.status + (s.existedAtDate ? "" : " is-gone"),
-				attr: { type: "button", title: s.existedAtDate ? `查看 ${s.path} 当日内容` : `${s.path}（该日不存在）` },
-			});
-			row.createSpan({ cls: "vc-hp-vrow-sym", text: statusSymbol(s.status) });
-			row.createSpan({ cls: "vc-hp-vrow-path", text: s.path });
-			if (s.existedAtDate && s.hasContent === false) row.createSpan({ cls: "vc-hp-vrow-warn", text: "已回收" });
-			row.addEventListener("click", () => {
-				if (s.existedAtDate) void this.openFile(s);
-				else new Notice(s.status === "deleted" ? "该日此文件状态为「已删除」" : "该日此文件尚未创建");
-			});
+
+		const groups = new Map<string, VaultFileState[]>();
+		for (const s of shown) {
+			const key = groupKeyOf(s.path);
+			const list = groups.get(key);
+			if (list) list.push(s);
+			else groups.set(key, [s]);
 		}
-		if (shown.length > LIST_LIMIT) {
-			rowsHost.createDiv({ cls: "vc-hp-empty-sub", text: `还有 ${shown.length - LIST_LIMIT} 个文件未显示，请搜索缩小范围` });
+
+		const summary = rowsHost.createDiv({ cls: "vc-hp-vault-summary" });
+		summary.createSpan({ text: `${shown.length} 个文件` });
+		summary.createSpan({ cls: "vc-hp-vault-summary-dot" });
+		summary.createSpan({ text: `${groups.size} 个文件夹` });
+		summary.createSpan({ cls: "vc-hp-vault-summary-hint", text: q ? "搜索时自动展开全部文件夹" : "点文件夹标题可展开 / 收起" });
+
+		for (const [key, list] of groups) {
+			const open = !!q || this.expanded.has(key);
+			const group = rowsHost.createDiv({ cls: "vc-hp-vgroup" + (open ? " is-open" : "") });
+			const head = group.createEl("button", {
+				cls: "vc-hp-vgroup-head",
+				attr: { type: "button", "aria-expanded": String(open), title: open ? `收起 ${key}` : `展开 ${key}` },
+			});
+			const chev = head.createSpan({ cls: "vc-hp-vgroup-chev" });
+			setIcon(chev, "chevron-right");
+			const fico = head.createSpan({ cls: "vc-hp-vgroup-fico" });
+			setIcon(fico, open ? "folder-open" : "folder");
+			head.createSpan({ cls: "vc-hp-vgroup-name", text: key });
+			head.createSpan({ cls: "vc-hp-vgroup-count", text: `${list.length} 个文件` });
+			if (!q) {
+				head.addEventListener("click", () => {
+					if (this.expanded.has(key)) this.expanded.delete(key);
+					else this.expanded.add(key);
+					this.renderRowsOnly();
+				});
+			}
+			if (!open) continue;
+
+			const rows = group.createDiv({ cls: "vc-hp-vgroup-rows" });
+			for (const s of list) {
+				const label = !s.existedAtDate
+					? s.status === "deleted"
+						? "当日已删除"
+						: "当日未创建"
+					: s.hasContent === false
+						? "内容已回收"
+						: STATUS_LABEL[s.status] ?? s.status;
+				const tone = !s.existedAtDate ? "is-gone" : s.hasContent === false ? "is-warn" : "is-" + s.status;
+				const row = rows.createEl("button", {
+					cls: "vc-hp-vrow" + (s.existedAtDate ? "" : " is-gone"),
+					attr: {
+						type: "button",
+						title: s.existedAtDate ? `只读预览 ${s.path}（${this.dateKey}）` : `${s.path}（${label}）`,
+					},
+				});
+				const ico = row.createSpan({ cls: "vc-hp-vrow-ico" });
+				setIcon(ico, /\.md$/i.test(s.path) ? "file-text" : "file");
+				const main = row.createDiv({ cls: "vc-hp-vrow-main" });
+				main.createDiv({ cls: "vc-hp-vrow-name", text: baseName(s.path) });
+				main.createDiv({ cls: "vc-hp-vrow-sub", text: folderOf(s.path) });
+				row.createSpan({ cls: `vc-hp-vrow-badge ${tone}`, text: label });
+				row.addEventListener("click", () => {
+					if (s.existedAtDate) void this.openFile(s);
+					else new Notice(s.status === "deleted" ? "该日此文件状态为「已删除」" : "该日此文件尚未创建");
+				});
+			}
 		}
 	}
 }
