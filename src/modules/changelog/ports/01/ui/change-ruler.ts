@@ -1699,6 +1699,11 @@ export class ChangeRulerManager {
 	private lastActivePath: string | null = null;
 	/** 每个编辑器实例的「搜索命中」查询串（命令设置，非持久化）。 */
 	private searchQuery = new Map<EditorView, string>();
+	/** 2026-12-25 性能：同一文件同一基线+同一正文只算一次 diff；几何/选区触发重算时直接复用。 */
+	private diffCache = new Map<
+		string,
+		{ baseline: string; current: string; ranges: ReturnType<typeof computeAddedRanges> }
+	>();
 
 	/** 2026-12-25（P0-3）：历史面板临时切换的对比基准；为空时仍用“上一个已保存版本”。 */
 	private tempBaseline: { path: string; content: string; label: string } | null = null;
@@ -1977,11 +1982,15 @@ export class ChangeRulerManager {
 			strip.render([]);
 			return;
 		}
-		strip.render(
-			computeAddedRanges(baseline.content, current, doc.lines),
-			baselineText,
-			this.buildExtra(view, file),
-		);
+		const cache = this.diffCache.get(file.path);
+		if (cache && cache.baseline === baseline.content && cache.current === current) {
+			strip.render(cache.ranges, baselineText, this.buildExtra(view, file));
+			return;
+		}
+		const ranges = computeAddedRanges(baseline.content, current, doc.lines);
+		if (this.diffCache.size > 24) this.diffCache.clear();
+		this.diffCache.set(file.path, { baseline: baseline.content, current, ranges });
+		strip.render(ranges, baselineText, this.buildExtra(view, file));
 	}
 
 	/**
