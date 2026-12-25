@@ -166,7 +166,25 @@ function cssSelectors(file) {
       if (buf.length > 4000) buf = buf.slice(-2000);
     }
   }
-  return out;
+  // 2026-12-25：同一规则里的逗号分隔选择器要拆成单条再比对；
+  // 否则「换行+缩进」与「压缩空格」两种写法会把同一条规则误报成缺失。
+  return out.flatMap((sel) => {
+    const list = [];
+    let cur = '';
+    let paren = 0;
+    for (const ch of sel) {
+      if (ch === '(') paren++;
+      else if (ch === ')') paren = Math.max(0, paren - 1);
+      if (ch === ',' && paren === 0) {
+        if (cur.trim()) list.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) list.push(cur.trim());
+    return list;
+  });
 }
 
 const newCss = fs.existsSync(path.join(ROOT, 'styles.css'))
@@ -274,10 +292,11 @@ out.push('');
 // 就是这么整段丢的（M3-55 用同样口径量出来的 4 条）。
 // 判定：legacy 选择器命中 BODY_HINT 且**不含**插件自有前缀；与打包后的 styles.css 做选择器集合比对
 // （空白归一化，不做语义等价判断——宁可报一条假差异，也不漏真缺）。
-const normSel = (s) => s.replace(/\s+/g, ' ').trim();
+// 压缩器会把 [attr="x"] 写成 [attr=x]，属性值仍等价；比对前统一去掉属性值引号。
+const normSel = (s) => s.replace(/\s+/g, ' ').replace(/="([^"\]]+)"/g, '=$1').trim();
 /** 已核实的"静态里没有但不算缺"：运行时注入到 head 的 CSS 字符串，静态扫描必然看不到 */
 const EXEMPT_BUILTIN_BODY = {
-  '.callout[data-callout^="highlight-"] > .callout-content':
+  '.callout[data-callout^=highlight-] > .callout-content':
     '02 · `services/CalloutStyles.ts` 运行时拼 CSS 注入 head（同文件同族十几条都走这条路）',
 };
 const newSelSet = new Set(cssSelectors(path.join(ROOT, 'styles.css')).map(normSel));
