@@ -190,7 +190,7 @@ export class AuditLogModal extends ModalShell {
 		if (rows.length === 0) {
 			const empty = list.createDiv({ cls: "vc-audit-empty" });
 			empty.textContent = all.length === 0
-				? "暂无审计记录（通常不是故障）：这本账只记「显式写操作」——\n重组 · 历史恢复 · 时间旅行 · 批量属性/替换 · 自动整理 · 笔记体检 · 捕获箱分流。\n日常新增 / 编辑 / 删除不在这里，记在「变动面板」与编年史。\n日志文件（各库根目录）：" + auditLog.location
+				? "暂无审计记录（通常不是故障）：这本账只记「显式写操作」——\n重组 · 历史恢复 · 时间旅行 · 批量属性/替换 · 自动整理 · 笔记体检 · 捕获箱分流。\n日常新增 / 编辑 / 删除不在这里，记在「变动面板」与编年史。\n日志文件：" + (auditLog.location || "插件缓存目录下的 cache/changelog/audit.json")
 				: "当前筛选条件下没有匹配的记录。";
 			return;
 		}

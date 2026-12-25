@@ -11,6 +11,8 @@ import type { App, TAbstractFile } from "obsidian";
 import { TFile } from "obsidian";
 import { resolveBackendType } from "../ports/01/backends/detect.ts";
 import { SnapshotBackend } from "../ports/01/backends/snapshot-backend.ts";
+import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
+import { auditLog } from "../ports/01/core/audit-log.ts";
 import { chronicle } from "../ports/01/core/chronicle.ts";
 import type { VaultChangelogSettings } from "../ports/01/settings.ts";
 import type { LegacyChangelogHost } from "./types.ts";
@@ -78,6 +80,21 @@ export function attachChangelogBackend(
     ignoreFolders?: string[];
   };
   chronicle.init(app.vault.adapter, chronicleSettings.storageDir ?? "");
+  // 写操作审计日志：与编年史同根存储（cache/changelog/audit.json）。
+  // 旧 main.ts 在 onload 里 auditLog.init；合一漏接时 record() 只进 pending、永不落盘，
+  // 审计日志弹窗也会因为 location 为空而显示空路径且永远查不到记录。
+  // DataAdapter.write 不自动建父目录：先确保根目录存在再加载历史。
+  const auditStorageDir = chronicleSettings.storageDir || changelogCacheDir();
+  void (async () => {
+    try {
+      if (!(await app.vault.adapter.exists(auditStorageDir))) {
+        await app.vault.adapter.mkdir(auditStorageDir);
+      }
+    } catch {
+      /* 目录已存在或并发创建：不阻塞日志初始化 */
+    }
+    auditLog.init(app.vault.adapter, chronicleSettings.storageDir ?? "");
+  })();
   chronicle.configure({
     enabled: chronicleSettings.chronicleEnabled,
     trackExtensions: chronicleSettings.trackExtensions,
@@ -167,6 +184,8 @@ export function attachChangelogBackend(
       snapshot.dispose();
       // 编年史：与旧 `main.ts:2820` 同口径 —— 卸载时 flush 未落盘的尾批再关账本
       void chronicle.dispose();
+      // 审计日志：与旧 `main.ts:2815` 同口径，卸载时取消防抖并立即落盘
+      void auditLog.dispose();
     },
   };
 }
