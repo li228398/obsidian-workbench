@@ -758,3 +758,77 @@
   font-family: var(--wb-f-mono, monospace);
   font-size: 12px;
 }
+
+/* ── 2026-12-25 复盘修正 ─────────────────────────────────────
+   1) 不再显示左侧常驻把手：统一从「总览条导航浮条的历史图标」或命令面板打开。
+   2) 历史条目/整库行是 <button>，Obsidian 原生按钮规则会强塞高度、边框、内阴影，
+      导致卡片内容重叠像坏掉；这里用 .vc-hp-root 提升特异性一次性清干净。 */
+.vc-hp-root .vc-hp-handle { display: none; }
+
+.vc-hp-root .vc-hp-item,
+.vc-hp-root .vc-hp-vrow,
+.vc-hp-root .vc-hp-btn,
+.vc-hp-root .vc-hp-mode,
+.vc-hp-root .vc-hp-tab,
+.vc-hp-root .vc-hp-icon-btn {
+  height: auto;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+  line-height: 1.45;
+  font-family: inherit;
+}
+
+.vc-hp-root .vc-hp-item { min-height: 46px; }
+
+.vc-hp-root .vc-hp-vrow {
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  justify-content: flex-start;
+}
+.vc-hp-root .vc-hp-vrow:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+  border-color: color-mix(in srgb, var(--wb-c-line) 60%, transparent);
+}
+
+.vc-hp-detail-hint {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--wb-c-ink-2);
+}
+
+/* 差异更清楚：行首 +/- 标记、对比度更高的红绿底、并排两栏列头。 */
+.vc-hp-diffpane {
+  border: 1px solid color-mix(in srgb, var(--wb-c-line) 70%, transparent);
+  border-radius: calc(var(--wb-r-2, 8px) + 2px);
+  background: color-mix(in srgb, var(--wb-c-paper) 60%, var(--wb-c-surface));
+  overflow: auto;
+  max-height: 46vh;
+}
+.vc-hp-line.vc-hp-add {
+  color: color-mix(in srgb, #2e9e5b 55%, var(--wb-c-ink));
+  background: color-mix(in srgb, #2e9e5b 18%, transparent);
+  border-left: 3px solid #2e9e5b;
+}
+.vc-hp-line.vc-hp-del {
+  color: color-mix(in srgb, #d15454 45%, var(--wb-c-ink));
+  background: color-mix(in srgb, #d15454 18%, transparent);
+  border-left: 3px solid #d15454;
+  text-decoration-color: color-mix(in srgb, #d15454 55%, transparent);
+}
+.vc-hp-line.vc-hp-add::before { content: "+"; display: inline-block; width: 14px; font-weight: 700; opacity: .9; }
+.vc-hp-line.vc-hp-del::before { content: "−"; display: inline-block; width: 14px; font-weight: 700; opacity: .9; }
+.vc-hp-split-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--wb-c-surface);
+  border-bottom: 1px solid var(--wb-c-line);
+}
+.vc-hp-split-head.is-del { color: #d15454; }
+.vc-hp-split-head.is-add { color: #2e9e5b; }

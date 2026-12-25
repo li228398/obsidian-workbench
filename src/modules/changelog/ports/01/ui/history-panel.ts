@@ -531,8 +531,9 @@ export class HistoryPanelManager {
 			} else {
 				const [cur, old] = await Promise.all([this.loadCurrentText(path), this.contentOf(v, path)]);
 				if (this.filePath !== path || this.destroyed) return;
-				this.diffOld = cur ?? "";
-				this.diffNew = old ?? "";
+				// diffOld = 历史版本（旧）/ diffNew = 当前稿（新）：与 renderDiff 的 +新增 / -删除 口径一致。
+				this.diffOld = old ?? "";
+				this.diffNew = cur ?? "";
 				// 2026-12-25（P0-3）：把总览条临时切到「当前 vs 所选历史版」，并标明正在对比哪一版。
 				const no = this.selectedVersionNo();
 				window.dispatchEvent(
@@ -812,8 +813,12 @@ export class HistoryPanelManager {
 		detail.createDiv({
 			cls: "vc-hp-detail-title",
 			text: isFR
-				? `已选：文件恢复快照 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`
-				: `已选：第 ${this.selectedVersionNo()} 版 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`,
+				? `文件恢复快照 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`
+				: `第 ${this.selectedVersionNo()} 版 · ${formatAbsTime(v.timestamp)} · ${v.words} 字`,
+		});
+		detail.createDiv({
+			cls: "vc-hp-detail-hint",
+			text: "对比只读不改稿；恢复会覆盖当前内容，恢复前自动备份。",
 		});
 		const actions = detail.createDiv({ cls: "vc-hp-actions" });
 		const cmpBtn = actions.createEl("button", {
@@ -827,15 +832,15 @@ export class HistoryPanelManager {
 		const readableCount = this.versions.slice(selIdx).filter((x) => x.hasContent !== false).length;
 		const replayBtn = actions.createEl("button", {
 			cls: "vc-hp-btn",
-			text: "生长回放到这里",
-			attr: { type: "button", title: readableCount >= 2 ? "从最早版本开始逐块生长回放到所选版本（只读舞台，不改稿）" : "至少需要两个可读版本才能回放" },
+			text: "回放写作过程",
+			attr: { type: "button", title: readableCount >= 2 ? "从最早版本开始逐块回放写作过程（只读舞台，不改稿）" : "至少需要两个可读版本才能回放" },
 		});
 		replayBtn.disabled = readableCount < 2;
 		replayBtn.addEventListener("click", () => void this.startReplay());
-		const exportBtn = actions.createEl("button", { cls: "vc-hp-btn", text: "导出该版 Markdown", attr: { type: "button" } });
+		const exportBtn = actions.createEl("button", { cls: "vc-hp-btn", text: "导出 Markdown", attr: { type: "button", title: "把所选版本另存为 Markdown 文件，不改当前稿" } });
 		exportBtn.disabled = v.hasContent === false;
 		exportBtn.addEventListener("click", () => void this.exportVersion());
-		const restoreBtn = actions.createEl("button", { cls: "vc-hp-btn vc-hp-btn--danger", text: "恢复到此版本", attr: { type: "button" } });
+		const restoreBtn = actions.createEl("button", { cls: "vc-hp-btn vc-hp-btn--danger", text: "恢复此版本", attr: { type: "button", title: "用所选版本覆盖当前内容（先自动备份）" } });
 		restoreBtn.disabled = v.hasContent === false;
 		restoreBtn.addEventListener("click", () => void this.restoreSelected());
 
@@ -843,11 +848,10 @@ export class HistoryPanelManager {
 
 		detail.createDiv({
 			cls: "vc-hp-foot",
-			text: "版本来自本插件变动追踪快照；恢复前自动备份到 _恢复备份/。",
+			text: this.showDiff
+				? "绿色 = 当前稿新增 / 改动；红色 = 旧版有而当前稿已没有。"
+				: "版本来自本插件快照；恢复前自动备份到 _恢复备份/。",
 		});
-		if (this.frNote) {
-			detail.createDiv({ cls: "vc-hp-foot vc-hp-src-note", text: this.frNote });
-		}
 	}
 
 	private renderHeader(body: HTMLElement): void {
@@ -990,6 +994,8 @@ export class HistoryPanelManager {
 			const grid = pane.createDiv({ cls: "vc-hp-split" });
 			const left = grid.createDiv({ cls: "vc-hp-split-col" });
 			const right = grid.createDiv({ cls: "vc-hp-split-col" });
+			left.createDiv({ cls: "vc-hp-split-head is-del", text: `第 ${this.selectedVersionNo()} 版（旧）` });
+			right.createDiv({ cls: "vc-hp-split-head is-add", text: "当前稿（新）" });
 			for (const h of hunks) {
 				if (h.type === "equal") continue;
 				for (const l of (h.old ?? "").split("\n")) if (l.length) left.createDiv({ cls: "vc-hp-line vc-hp-del", text: l });
