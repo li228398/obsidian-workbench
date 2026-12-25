@@ -6,11 +6,13 @@
  */
 import type { App, TFile } from "obsidian";
 import {
+  isHeadingLine,
   locateHeadingLine,
   replaceHeadingLine,
   setScoreLine,
   toggleIrrelevantLine,
 } from "./outline-attr-model.ts";
+import { isExcludedMark } from "./section-score-markup.ts";
 
 export type OutlineAttrMutation = "toggle-irrelevant" | number | null;
 
@@ -34,12 +36,14 @@ async function mutateHeading(
     const content = await app.vault.read(file);
     const lines = content.split("\n");
     const at = locateHeadingLine(lines, line, expectedTitle);
-    if (at < 0 || at >= lines.length) return { ok: false, reason: "line-out-of-range" };
+    if (at < 0 || at >= lines.length || !isHeadingLine(lines[at])) {
+      return { ok: false, reason: "line-out-of-range" };
+    }
     const nextLine = mutate(lines[at]);
     if (nextLine === lines[at]) return { ok: false, reason: "unchanged" };
     const next = replaceHeadingLine(lines, at, nextLine).join("\n");
     await app.vault.modify(file, next);
-    return { ok: true, irrelevant: nextLine.trimEnd().endsWith("（★×）") || nextLine.trimEnd().endsWith("(★×)") };
+    return { ok: true, irrelevant: isExcludedMark(nextLine) };
   } catch {
     return { ok: false, reason: "write-failed" };
   }

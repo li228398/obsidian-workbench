@@ -7,7 +7,6 @@
 import type { App, PluginManifest } from "obsidian";
 import {
   emptyOutlineAttrs,
-  outlineAttrKey,
   parseOutlineAttrs,
   setOutlineAttr,
   type OutlineAttrsFile,
@@ -125,5 +124,3 @@ export function getOutlineAttrsStore(app: App, manifest: PluginManifest): Outlin
   }
   return s;
 }
-
-export { outlineAttrKey };

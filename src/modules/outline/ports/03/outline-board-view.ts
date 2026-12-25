@@ -285,13 +285,34 @@ export class OutlineBoardView extends ItemView {
         return this.attrStore;
     }
 
-    /** 标题在当前快照里的出现序号（1 基，与 P1 键同源） */
-    private nthOfHeading(h: BoardHeading, all: BoardHeading[]): number {
-        let n = 0;
+    /** 本轮渲染预计算的标题出现序号（文件+行号 → nth），避免每行重复 collect 与他对象比较失效 */
+    private nthByHeading = new Map<string, number>();
+
+    private headingKey(h: BoardHeading): string {
+        return `${h.filePath}\u0000${h.line}`;
+    }
+
+    private rebuildNthCache(all: BoardHeading[]): void {
+        const counts = new Map<string, number>();
+        this.nthByHeading.clear();
         for (const x of all) {
+            const k = `${x.filePath}\u0000${stripScoreMark(x.title)}`;
+            const n = (counts.get(k) ?? 0) + 1;
+            counts.set(k, n);
+            this.nthByHeading.set(this.headingKey(x), n);
+        }
+    }
+
+    /** 标题在当前快照里的出现序号（1 基，与 P1 键同源；命中本轮缓存则 O(1)） */
+    private nthOfHeading(h: BoardHeading, all?: BoardHeading[]): number {
+        const cached = this.nthByHeading.get(this.headingKey(h));
+        if (cached) return cached;
+        let n = 0;
+        const list = all ?? this.currentHeadings;
+        for (const x of list) {
             if (x.filePath === h.filePath && stripScoreMark(x.title) === stripScoreMark(h.title)) {
                 n++;
-                if (x === h) return n;
+                if (x.line === h.line) return n;
             }
         }
         return 1;
@@ -303,13 +324,13 @@ export class OutlineBoardView extends ItemView {
     }
 
     /** 应用 P1 属性筛选（保持等级筛选后的顺序） */
-    private applyAttrFilter(headings: BoardHeading[], all: BoardHeading[]): BoardHeading[] {
+    private applyAttrFilter(headings: BoardHeading[]): BoardHeading[] {
         if (!this.attrFilterActive()) return headings;
         const store = this.attrStore;
         if (!store) return headings;
         const data = store.getData();
         return headings.filter((h) => {
-            const rec = getOutlineAttr(data, h.filePath, h.title, this.nthOfHeading(h, all));
+            const rec = getOutlineAttr(data, h.filePath, h.title, this.nthOfHeading(h));
             return matchesOutlineAttr(rec, this.attrFilter);
         });
     }
@@ -472,12 +493,13 @@ export class OutlineBoardView extends ItemView {
         let stats: BoardStats;
         try {
             const all = this.collect();
+            this.rebuildNthCache(all);
             headings = this.filterLevels(all);
             if (this.attrFilterActive()) {
                 const f = this.attrFilter;
                 const tag = [f.kind, f.topic, f.status].filter(Boolean).join(" · ") || "已标属性";
                 if (this.attrStore) {
-                    headings = this.applyAttrFilter(headings, all);
+                    headings = this.applyAttrFilter(headings);
                 }
                 // 属性筛选无命中时提示一条明确空态，避免误以为大纲丢失
                 if (headings.length === 0) {
@@ -1477,7 +1499,7 @@ export class OutlineBoardView extends ItemView {
         // P1：类型 / 主题 / 状态（sidecar 属性，不写标题）
         menu.addSeparator();
         const store = this.attrStore;
-        const nth = this.nthOfHeading(h, this.collect());
+        const nth = this.nthOfHeading(h);
         const rec = store ? getOutlineAttr(store.getData(), h.filePath, h.title, nth) : undefined;
         for (const k of OUTLINE_ATTR_KINDS) {
             menu.addItem((i) =>
@@ -1515,7 +1537,7 @@ export class OutlineBoardView extends ItemView {
     private appendAttrBadges(row: HTMLElement, h: BoardHeading): void {
         const store = this.attrStore;
         if (!store) return;
-        const rec = getOutlineAttr(store.getData(), h.filePath, h.title, this.nthOfHeading(h, this.collect()));
+        const rec = getOutlineAttr(store.getData(), h.filePath, h.title, this.nthOfHeading(h));
         if (!rec) return;
         if (rec.kind) badge(row, { text: rec.kind, tone: "neutral", title: "大纲类型" });
         if (rec.topic) badge(row, { text: `#${rec.topic}`, tone: "neutral", title: "大纲主题" });
@@ -1533,8 +1555,7 @@ export class OutlineBoardView extends ItemView {
             return;
         }
         // 用真实出现序号写键，避免同名标题互相覆盖
-        const all = this.collect();
-        const nth = this.nthOfHeading(h, all);
+        const nth = this.nthOfHeading(h);
         store.set({ filePath: h.filePath, title: h.title, nth, ...patch });
         try {
             await store.flush();
