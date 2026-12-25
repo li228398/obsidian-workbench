@@ -73,7 +73,7 @@
   border-radius: calc(var(--wb-r-3, 12px) + 2px);
   border: 1px solid color-mix(in srgb, var(--wb-c-line) 78%, transparent);
   background: color-mix(in srgb, var(--wb-c-paper) 93%, transparent);
-  backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(10px);
   box-shadow:
     0 1px 0 color-mix(in srgb, white 35%, transparent) inset,
     0 18px 48px color-mix(in srgb, var(--wb-c-ink) 24%, transparent),
