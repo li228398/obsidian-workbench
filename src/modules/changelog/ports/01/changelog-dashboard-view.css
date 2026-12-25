@@ -354,8 +354,14 @@
 .vc-header-row {
 	display: flex;
 	align-items: center;
-	gap: var(--p01-vc-space-sm);
+	gap: var(--p01-vc-space-xs) var(--p01-vc-space-sm);
 	flex-wrap: wrap;
+}
+/* 月份标题在窄容器/右侧栏展开时曾被挤成竖排三行，禁止压缩并保持单行。 */
+.vc-header-row .vc-month-title {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	line-height: 1.2;
 }
 .vc-badge {
 	font-size: var(--p01-vc-fs-xs);

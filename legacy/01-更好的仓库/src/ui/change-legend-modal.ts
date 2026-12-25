@@ -1,8 +1,7 @@
 import { App, Modal } from "obsidian";
 import { applyModalLanguage } from "../../../../../core/ui/modal-language";
 
-const GREEN = "rgb(46, 160, 67)";
-const AMBER = "rgb(224, 168, 0)";
+type LegendTone = "green" | "amber";
 
 /**
  * 「变更高亮 · 图例与帮助」模态：用大白话给（非技术的）用户讲清
@@ -29,15 +28,16 @@ export class ChangeLegendModal extends Modal {
 		});
 
 		const legend = contentEl.createDiv({ cls: "vc-legend-list" });
+		legend.setAttribute("role", "list");
 		this.row(
 			legend,
-			GREEN,
+			"green",
 			"绿色：真·新增 / 修改",
 			"基线里没有、或与基线不同的内容。手打的新句子、从别处（网页 / 其他文档）复制来的全新内容，都是绿色。",
 		);
 		this.row(
 			legend,
-			AMBER,
+			"amber",
 			"琥珀黄：同篇复制 / 搬移",
 			"从同一篇笔记里复制或挪动来的内容——它的文字已完整存在于你上次记录的版本里。整体迁移可以标出；在不变内容之间交错挪位暂标不出（行级算法限制）。",
 		);
@@ -76,10 +76,11 @@ export class ChangeLegendModal extends Modal {
 			.addEventListener("click", () => this.close());
 	}
 
-	private row(parent: HTMLElement, color: string, title: string, desc: string): void {
+	private row(parent: HTMLElement, tone: LegendTone, title: string, desc: string): void {
 		const item = parent.createDiv({ cls: "vc-legend-row" });
-		const sw = item.createDiv({ cls: "vc-legend-swatch" });
-		sw.style.background = color;
+		item.setAttribute("role", "listitem");
+		item.dataset.tone = tone;
+		item.createDiv({ cls: "vc-legend-swatch" });
 		const text = item.createDiv({ cls: "vc-legend-text" });
 		text.createEl("div", { text: title, cls: "vc-legend-title" });
 		text.createEl("div", { text: desc, cls: "vc-muted" });

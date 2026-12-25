@@ -615,6 +615,12 @@ export class ExportZipDialog extends ModalShell {
 		// P1（2026-12-05）：收进统一外壳——标题进栏、按钮进底栏、表单与历史留在主体
 		const contentEl = this.buildShell("导出变动文档（ZIP）", "file-archive", { size: "sm" });
 
+		// 导出口径说明常驻在表单上方：原来只藏在按钮 title 里，鼠标不悬停就看不到。
+		const exportHint =
+			"导出区间内新增/变动的文件本体（取区间内最后一次变动的那一版内容），" +
+			"统一为 .md 以便同步到 ima 等笔记库，不是 diff，也不含该文件的全部历史版本。";
+		contentEl.createEl("p", { cls: "vc-export-hint", text: exportHint });
+
 		const from = todayISO().slice(0, 8) + "01";
 		const to = todayISO();
 
@@ -639,10 +645,6 @@ export class ExportZipDialog extends ModalShell {
 		const cbAdd = mk("新增", true, "added");
 		const cbMod = mk("修改", true, "modified");
 		row2.title = "已删除的文件不会导出";
-
-		const exportHint =
-			"导出区间内新增/变动的文件本体（取区间内最后一次变动的那一版内容），" +
-			"统一为 .md 以便同步到 ima 等笔记库，不是 diff，也不含该文件的全部历史版本。";
 
 		const row3 = contentEl.createDiv({ cls: "vc-export-form-row" });
 		const flatLabel = row3.createEl("label", { cls: "vc-export-check" });
