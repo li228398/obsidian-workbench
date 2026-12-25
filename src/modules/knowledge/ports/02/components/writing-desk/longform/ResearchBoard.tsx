@@ -3,7 +3,7 @@ import { UiIcon } from '../../Icons'
 import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import type { LoadedProject } from './types'
 
-type BoardTab = 'chapters' | 'clues' | 'goals'
+type BoardTab = 'chapters' | 'clues' | 'evidence' | 'timeline' | 'goals' | 'history'
 
 interface ResearchBoardProps {
   project: LoadedProject
@@ -11,6 +11,7 @@ interface ResearchBoardProps {
   chapterBodies: Record<number, string>
   onOpenChapter: (idx: number, target: 'sheet' | 'write') => void
   onNewChapter: () => void
+  onOpenFile: (path: string) => void
 }
 
 /**
@@ -24,8 +25,10 @@ export function ResearchBoard({
   chapterBodies,
   onOpenChapter,
   onNewChapter,
+  onOpenFile,
 }: ResearchBoardProps) {
   const [tab, setTab] = useState<BoardTab>('chapters')
+  const [timelineMode, setTimelineMode] = useState<'deps' | 'time'>('deps')
   const chapters = project.chapters
   const targetWords = project.parsed.frontmatter.targetWords ?? 0
   const pct = targetWords > 0 ? Math.min(100, Math.round((project.totalWords / targetWords) * 100)) : 0
@@ -52,6 +55,37 @@ export function ResearchBoard({
     return m
   }, [chapters])
 
+  const evidence = useMemo(() => {
+    const map = new Map<string, { linkRaw: string; display: string; planning: string[]; landed: string[] }>()
+    for (const ch of chapters) {
+      const body = chapterBodies[ch.index] ?? ''
+      const title = ch.displayTitle || ch.linkTarget || `第 ${ch.index + 1} 篇`
+      for (const ref of ch.plannedRefs) {
+        const key = ref.linkRaw
+        let item = map.get(key)
+        if (!item) {
+          item = { linkRaw: key, display: ref.display || ref.fileTarget || ref.target, planning: [], landed: [] }
+          map.set(key, item)
+        }
+        if (!item.planning.includes(title)) item.planning.push(title)
+        const hit = body.includes(ref.fileTarget || ref.target) || body.includes(ref.target)
+        if (hit && !item.landed.includes(title)) item.landed.push(title)
+      }
+    }
+    return [...map.values()].sort((a, b) => b.planning.length - a.planning.length)
+  }, [chapters, chapterBodies])
+
+  const chapterDeps = useMemo(() => {
+    const rows = chapters.map((ch) => {
+      const body = chapterBodies[ch.index] ?? ''
+      const related = chapters
+        .filter((other) => other.index !== ch.index && other.displayTitle && body.includes(`[[${other.displayTitle}`))
+        .map((other) => other.displayTitle)
+      return { ch, related, bodyLen: body.trim().length }
+    })
+    return rows
+  }, [chapters, chapterBodies])
+
   const clueCount = openQuestions.length + blockers.length + openIdeas.length
   const bodyLen = (idx: number): number => (chapterBodies[idx] ?? '').trim().length
 
@@ -66,8 +100,18 @@ export function ResearchBoard({
           <UiIcon name="help-circle" size={14} /><span>线索看板</span>
           {clueCount > 0 && <span className="wb-num wb-wd-rb-tabcount">{clueCount}</span>}
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'evidence'} data-active={tab === 'evidence'} onClick={() => setTab('evidence')}>
+          <UiIcon name="archive" size={14} /><span>概念与证据</span>
+          {evidence.length > 0 && <span className="wb-num wb-wd-rb-tabcount">{evidence.length}</span>}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'timeline'} data-active={tab === 'timeline'} onClick={() => setTab('timeline')}>
+          <UiIcon name="list" size={14} /><span>时间轴 / 依赖</span>
+        </button>
         <button type="button" role="tab" aria-selected={tab === 'goals'} data-active={tab === 'goals'} onClick={() => setTab('goals')}>
           <UiIcon name="target" size={14} /><span>任务与目标</span>
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'history'} data-active={tab === 'history'} onClick={() => setTab('history')}>
+          <UiIcon name="clock" size={14} /><span>写作历程</span>
         </button>
       </div>
 
@@ -171,6 +215,95 @@ export function ResearchBoard({
             </section>
           </div>
         )
+      )}
+
+      {tab === 'evidence' && (
+        evidence.length === 0 && project.supportDocs.length === 0 ? (
+          <div className="wb-wd-rb-empty">
+            <div className="wb-wd-rb-empty-title">还没有可追踪的证据</div>
+            <p>在篇目工作单里添「计划引用」，或把资料笔记放进专题文件夹，这里会汇总每条证据被哪些篇目使用、是否已落进正文。</p>
+            <button type="button" className="wb-wd-btn" onClick={() => setTab('chapters')}>
+              <UiIcon name="book-open" size={14} /><span>回篇目看板</span>
+            </button>
+          </div>
+        ) : (
+          <div className="wb-wd-rb-evidence">
+            <section className="wb-wd-rb-group">
+              <h3><UiIcon name="archive" size={14} /><span>引用与证据</span><span className="wb-num">{evidence.length}</span></h3>
+              {evidence.length === 0 ? <p className="wb-wd-rb-group-empty">还没在篇目里登记计划引用。</p> : evidence.map((item) => {
+                const allLanded = item.planning.length > 0 && item.landed.length >= item.planning.length
+                return (
+                  <div key={item.linkRaw} className="wb-wd-rb-ev" data-landed={allLanded ? 'true' : 'false'}>
+                    <div className="wb-wd-rb-ev-head">
+                      <span className="wb-wd-rb-ev-title" title={item.linkRaw}>{item.display}</span>
+                      <span className="wb-wd-rb-ev-badge" data-landed={allLanded ? 'true' : 'false'}>
+                        {item.landed.length > 0 ? `已落 ${item.landed.length} 篇` : '待落地'}
+                      </span>
+                    </div>
+                    <div className="wb-wd-rb-ev-meta">计划用于：{item.planning.join('、')}</div>
+                  </div>
+                )
+              })}
+            </section>
+            <section className="wb-wd-rb-group">
+              <h3><UiIcon name="folder-open" size={14} /><span>支撑文档</span><span className="wb-num">{project.supportDocs.length}</span></h3>
+              {project.supportDocs.length === 0 ? <p className="wb-wd-rb-group-empty">专题文件夹里还没有非篇目笔记。</p> : project.supportDocs.map((doc) => (
+                <button key={doc.path} type="button" className="wb-wd-rb-clue" onClick={() => onOpenFile(doc.path)}>
+                  <span className="wb-wd-rb-clue-main">{doc.title}</span>
+                  <span className="wb-wd-rb-clue-src">{doc.path}</span>
+                </button>
+              ))}
+            </section>
+          </div>
+        )
+      )}
+
+      {tab === 'timeline' && (
+        <div className="wb-wd-rb-timeline">
+          <div className="wb-wd-rb-subtabs" role="tablist" aria-label="时间轴视图">
+            <button type="button" role="tab" aria-selected={timelineMode === 'deps'} data-active={timelineMode === 'deps'} onClick={() => setTimelineMode('deps')}>篇目依赖</button>
+            <button type="button" role="tab" aria-selected={timelineMode === 'time'} data-active={timelineMode === 'time'} onClick={() => setTimelineMode('time')}>专题时间</button>
+          </div>
+          {timelineMode === 'deps' ? (
+            chapterDeps.length === 0 ? <p className="wb-wd-rb-group-empty">还没有篇目。</p> : (
+              <ol className="wb-wd-rb-tllist">
+                {chapterDeps.map(({ ch, related, bodyLen }) => (
+                  <li key={ch.index}>
+                    <button type="button" className="wb-wd-rb-tlrow" data-depth={Math.min(ch.depth, 2)} onClick={() => onOpenChapter(ch.index, 'sheet')}>
+                      <span className="wb-wd-rb-tlnum wb-num">{ch.index + 1}</span>
+                      <span className="wb-wd-rb-tlmain">
+                        <span className="wb-wd-rb-tltitle">{ch.displayTitle || `第 ${ch.index + 1} 篇`}</span>
+                        <span className="wb-wd-rb-tlmeta">
+                          {ch.status} · {fmtWordCount(ch.words)} 字{bodyLen === 0 && ch.status !== '待写' ? ' · 还没正文' : ''}
+                          {related.length > 0 ? ` · 提到：${related.join('、')}` : ''}
+                        </span>
+                      </span>
+                      <UiIcon name="arrow-up-right" size={13} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )
+          ) : (
+            <div className="wb-wd-rb-miles">
+              <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>立项</strong><p>{project.parsed.frontmatter.created || '未记录日期'}</p></div></div>
+              <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>最近更新</strong><p>{project.parsed.frontmatter.updated || '未记录日期'}</p></div></div>
+              <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>当前进度</strong><p>{chapters.length} 篇 · {fmtWordCount(project.totalWords)} 字 · 状态 {project.parsed.frontmatter.status || '未设置'}</p></div></div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'history' && (
+        <div className="wb-wd-rb-history">
+          <div className="wb-wd-rb-miles">
+            <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>专题立项</strong><p>{project.parsed.frontmatter.created || '未记录日期'}</p></div></div>
+            <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>最近更新</strong><p>{project.parsed.frontmatter.updated || '未记录日期'}</p></div></div>
+            <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>已定稿篇目</strong><p>{chapters.filter((ch) => ch.status === '定稿').length > 0 ? chapters.filter((ch) => ch.status === '定稿').map((ch) => ch.displayTitle).join('、') : '还没有定稿篇目'}</p></div></div>
+            <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>当前规模</strong><p>{chapters.length} 篇 · {fmtWordCount(project.totalWords)} 字</p></div></div>
+          </div>
+          <p className="wb-wd-rb-note">这里只保留专题级里程碑；每次保存的版本、逐步回放与恢复，在编辑器右侧的变更总览条和历史版本面板里查看。</p>
+        </div>
       )}
 
       {tab === 'goals' && (

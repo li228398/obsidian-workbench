@@ -1698,6 +1698,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
                 if (target === 'sheet' && layout === 'mid') setMidTab('sheet')
               }}
               onNewChapter={() => { setNcTitle(''); setNcPurpose(''); setNcGoal(''); setNewChapterOpen(true) }}
+              onOpenFile={(path) => onOpenFile(path, 1)}
             />
           ) : (
           <>
