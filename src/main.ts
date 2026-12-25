@@ -47,6 +47,7 @@ import { EditorToolbarManager } from "./modules/outline/ports/03/editor-toolbar.
 import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar-settings-ui.ts";
 import { FloatingTocManager } from "./modules/outline/ports/03/floating-toc-view.ts";
 import { HeadingTimeTagService } from "./modules/outline/ports/03/heading-time-tag.ts";
+import { DocReplaceModal } from "./modules/outline/ports/03/doc-replace-modal.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
@@ -239,6 +240,10 @@ export default class WorkbenchPlugin extends Plugin {
         // 迁移 P1b：书库管理是 Obsidian Modal，必须用装配根的真 App 打开
         openFolderBookManager: (folderBookStore) => {
           new FolderBookManagerModal(this.app, folderBookStore).open();
+        },
+        // Obsidian Modal 构造依赖 app.scope，只读 App 门面会报 pushScope 未定义，必须走真 App
+        openDocReplaceModal: (filePath, exclusions) => {
+          new DocReplaceModal(this.app, filePath, exclusions).open();
         },
         // 迁移 P2-1：编辑工具栏依赖真 workspace/commands；设置面由模块经 host 提供。
         // 模块卸载（开关 outline）时 offref + destroyAll，避免切标签后被事件重新挂回。

@@ -227,6 +227,11 @@ export interface OutlineServices {
    */
   openFolderBookManager?(): void;
   /**
+   * 打开文档内批量替换模态（文档内替换）。Obsidian Modal 构造会调用
+   * app.scope.pushScope()，只读 App 门面缺 scope，故必须由装配根用真 App 打开。
+   */
+  openDocReplaceModal?(filePath: string, exclusions: string): void;
+  /**
    * 启动编辑工具栏（迁移 P2-1）。运行时依赖真 App 的 workspace/commands，
    * 由装配根实现：new EditorToolbarManager(app, { app, ...host }) 并挂活动页监听。
    * 缺省（单测/冒烟）时工具栏不注入，toggle 命令不注册。
@@ -251,6 +256,8 @@ export function createOutlineServices(
   ui?: {
     /** 装配根用真 App 开书库模态；store 由本函数内部创建后回传，避免装配根回引服务自身 */
     openFolderBookManager?: (store: FolderBookStore) => void;
+    /** 装配根用真 App 开文档内批量替换模态（Modal 构造需要 app.scope） */
+    openDocReplaceModal?: (filePath: string, exclusions: string) => void;
     /** 装配根用真 App 启动编辑工具栏；设置读写由模块经 host 提供 */
     startEditorToolbar?: (host: EditorToolbarSettingsHost) => EditorToolbarHandle;
     /** 装配根用真 App 启动悬浮大纲；设置与数据服务由模块经 host 提供 */
@@ -316,6 +323,7 @@ export function createOutlineServices(
     ...(openFolderBook
       ? { openFolderBookManager: () => openFolderBook(folderBookStore) }
       : {}),
+    ...(ui?.openDocReplaceModal ? { openDocReplaceModal: ui.openDocReplaceModal } : {}),
     ...(startToolbar
       ? { startEditorToolbar: (host: EditorToolbarSettingsHost) => startToolbar(host) }
       : {}),

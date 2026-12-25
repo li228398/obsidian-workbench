@@ -113,10 +113,18 @@ export function attachChangelogBackend(
    * `OutlineCaptureRuntime` 与 `GitBackend` 仍未搬，这两类钩子继续不写（空函数会让后来的人以为"已经处理了"）。
    */
   const disposes: Array<() => void> = [];
+  // Obsidian 在插件重载 / 库重新同步时会对既有文件重放 create；用文件 ctime 拦住这批旧文件，
+  // 只有「插件挂载之后才出现」的文件才算真正的新建（配合 chronicle 的 livePaths 去重）。
+  const attachedAt = Date.now();
+  const isFreshlyCreated = (f: TFile): boolean => {
+    const ctime = (f as TFile & { stat?: { ctime?: number } }).stat?.ctime;
+    if (typeof ctime !== "number") return true; // 个别移动端拿不到 ctime：交给 chronicle 去重兜底
+    return ctime >= attachedAt - 15000;
+  };
   disposes.push(
     registerVaultEvent("create", (file) => {
       const f = file as TAbstractFile;
-      if (f instanceof TFile) chronicle.fileCreated(f.path);
+      if (f instanceof TFile && isFreshlyCreated(f)) chronicle.fileCreated(f.path);
       void snapshot.handleCreate(f);
     }),
   );

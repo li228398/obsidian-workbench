@@ -242,6 +242,10 @@ export class CalendarView extends ItemView {
 		root.empty();
 		while (staging.firstChild) root.appendChild(staging.firstChild);
 		root.scrollTop = 0;
+		// 浏览器滚动锚定可能在同一帧把刚切模式/跳月份的根容器拉回旧位置（表现为卡片顶部被标题栏盖住）
+		requestAnimationFrame(() => {
+			if (root.isConnected) root.scrollTop = 0;
+		});
 	}
 
 	/**
@@ -398,10 +402,18 @@ export class CalendarView extends ItemView {
 
 	/** 月视图：标准日历网格（周日起始，与读书日历一致），包进 .vc-card。 */
 	private async renderMonth(root: HTMLElement): Promise<void> {
-		// VC-28：从回廊节点跳来时，在月视图顶部给一条来源提示 + 一键回路。
+		const { body, actions } = this.buildCardShell(root, {
+			icon: "calendar-range",
+			// 折叠态在标题里点明「本周」，避免只剩一行时误以为日历坏了
+			title: this.calendarCollapsed
+				? `${this.year} 年 ${this.month} 月 · 本周`
+				: `${this.year} 年 ${this.month} 月 · 日历视图`,
+		});
+		// VC-28：从回廊节点跳来时，来源提示放在卡片内部顶部。
+		// 旧实现挂在 root 首子节点，根容器滚动锚定/偏移时会被视图标题栏盖掉半截（实机只露出绿边）。
 		if (this.corridorOrigin) {
 			const origin = this.corridorOrigin;
-			root.appendChild(
+			body.appendChild(
 				buildCorridorOriginBar(
 					origin,
 					() => {
@@ -416,13 +428,6 @@ export class CalendarView extends ItemView {
 				),
 			);
 		}
-		const { body, actions } = this.buildCardShell(root, {
-			icon: "calendar-range",
-			// 折叠态在标题里点明「本周」，避免只剩一行时误以为日历坏了
-			title: this.calendarCollapsed
-				? `${this.year} 年 ${this.month} 月 · 本周`
-				: `${this.year} 年 ${this.month} 月 · 日历视图`,
-		});
 
 		// 工具条按钮（统一卡片 action 风格）
 		this.actionBtn(actions, "", "chevron-left", () => this.shift(-1), this.shiftAria(-1));
@@ -458,11 +463,43 @@ export class CalendarView extends ItemView {
 		const entries = src ? await src.getMonthEntries(monthKey) : [];
 		const byDate = new Map<string, number>();
 		for (const e of entries) byDate.set(e.date, e.totalChanges);
+		// 快照只保留有限历史：回廊按编年史节点跳到较早月份时，月视图拿不到条目会显示「本月 0 处」，
+		// 与回廊的「该月有 N 条事实」自相矛盾。此时改用编年史账本兜底出勤热力与统计。
+		const dominantByDate = new Map<string, ChangeStatus>();
+		let usedChronicleFallback = false;
+		const chronicleDayFacts = new Map<string, number>();
+		if (byDate.size === 0) {
+			try {
+				const all = await chronicle.getAll();
+				const statusAcc = new Map<string, Map<ChangeStatus, number>>();
+				for (const r of all) {
+					if (r.k !== "file.new" && r.k !== "file.del" && r.k !== "file.ren" && r.k !== "act.edit") continue;
+					const d = dateKey(new Date(r.t));
+					if (!d.startsWith(monthKey + "-")) continue;
+					byDate.set(d, (byDate.get(d) ?? 0) + 1);
+					chronicleDayFacts.set(d, (chronicleDayFacts.get(d) ?? 0) + 1);
+					let sm = statusAcc.get(d);
+					if (!sm) {
+						sm = new Map<ChangeStatus, number>();
+						statusAcc.set(d, sm);
+					}
+					const st: ChangeStatus =
+						r.k === "file.new" ? "added" : r.k === "file.del" ? "deleted" : r.k === "file.ren" ? "renamed" : "modified";
+					sm.set(st, (sm.get(st) ?? 0) + 1);
+				}
+				for (const [d, sm] of statusAcc) {
+					const ds = dominantStatus(sm);
+					if (ds) dominantByDate.set(d, ds);
+				}
+				usedChronicleFallback = byDate.size > 0;
+			} catch (e) {
+				swallow("views/calendar-view:silent", e);
+			}
+		}
 
 		// 当日「最多状态」→ 右下角小点取色：需要各日状态计数，故在热力数据之外再取一次本月文件变动。
 		// 取数失败不影响主热力图（小点退化为中性色），故单独 try 包裹。
-		const dominantByDate = new Map<string, ChangeStatus>();
-		if (src) {
+		if (src && !usedChronicleFallback) {
 			try {
 				const monthChanges = await src.getFileChanges({ month: monthKey });
 				const acc = new Map<string, Map<ChangeStatus, number>>();
@@ -505,6 +542,12 @@ export class CalendarView extends ItemView {
 			peak && peak[1] > 0 ? peak[0].slice(5).replace("-", "/") : "本月暂无变动",
 		);
 		const maxCount = Math.max(1, ...Array.from(byDate.values()));
+		if (usedChronicleFallback) {
+			body.createDiv({
+				cls: "vc-cal-fallback-note",
+				text: "本月快照明细已裁剪，热力与统计改由编年史账本回看；点日期查看当日事实数。",
+			});
+		}
 
 		const grid = body.createDiv({ cls: "vc-cal-month" });
 		// JS 内联兜底：防止 Obsidian/主题把 grid 覆成 flex 导致竖排（memory R10）
@@ -584,6 +627,15 @@ export class CalendarView extends ItemView {
 				total > 0 ? `${dayStr}：${total} 处变动` : `${dayStr}：无变动`,
 			);
 			cell.addEventListener("click", () => {
+				if (usedChronicleFallback) {
+					const n = chronicleDayFacts.get(dayStr) ?? 0;
+					new Notice(
+						n > 0
+							? `${dayStr}：编年史记录 ${n} 条（该月快照版本已裁剪，无法展开旧版本明细）`
+							: `${dayStr}：编年史里没有记录`,
+					);
+					return;
+				}
 				new DayChangesModal(this.app, this.plugin, dayStr).open();
 			});
 

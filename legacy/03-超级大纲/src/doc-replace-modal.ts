@@ -8,6 +8,7 @@ import {
 } from "./utils";
 import { ConfirmModal } from "./confirm-modal";
 import { backupFile } from "./backup-store";
+import { applyModalLanguage } from "../../../../core/ui/modal-language.ts";
 import {
     ReplaceOptions,
     parseExclusions,
@@ -123,6 +124,7 @@ export class DocReplaceModal extends Modal {
         const { contentEl, titleEl } = this;
         titleEl.setText("文档内替换");
         this.modalEl.addClass("doc-replace-modal", "hd-modal-root");
+        applyModalLanguage(this, { size: "lg" });
         // ↑↓ 在命中预览行之间移动焦点
         enableListArrowNav(contentEl);
         contentEl.empty();
@@ -132,7 +134,6 @@ export class DocReplaceModal extends Modal {
         metaEl.createSpan({ cls: "doc-replace-file-path", text: this.filePath });
 
         const formCard = contentEl.createDiv({ cls: "doc-replace-panel" });
-        formCard.createDiv({ cls: "doc-replace-panel-title", text: "查找与替换" });
 
         const mkRow = (label: string): HTMLElement => {
             const row = formCard.createDiv({ cls: "doc-replace-row" });
@@ -154,9 +155,10 @@ export class DocReplaceModal extends Modal {
             "每行一条：命中后紧接这些字符时跳过；以 line: 开头则整行包含即跳过（保护高亮块）。例：\n!  （保护 callout [!...]）\nline:> [!highlight  （保护高亮块）";
         this.excludeInput.value = this.defaultExclusions;
 
-        const optCard = contentEl.createDiv({ cls: "doc-replace-panel" });
-        optCard.createDiv({ cls: "doc-replace-panel-title", text: "保护选项" });
-        const optRow = optCard.createDiv({ cls: "doc-replace-options" });
+        const toolsCard = contentEl.createDiv({ cls: "doc-replace-panel doc-replace-tools" });
+        const optLine = toolsCard.createDiv({ cls: "doc-replace-tools-row" });
+        optLine.createSpan({ cls: "doc-replace-tools-label", text: "保护" });
+        const optRow = optLine.createDiv({ cls: "doc-replace-options" });
         const mkOpt = (
             label: string,
             checked: boolean
@@ -178,9 +180,9 @@ export class DocReplaceModal extends Modal {
         );
 
         // 快捷清理预设：一键填好查找 / 替换 / 正则（仍走预览确认，受三层保护约束）
-        const presetCard = contentEl.createDiv({ cls: "doc-replace-panel" });
-        presetCard.createDiv({ cls: "doc-replace-panel-title", text: "快捷清理" });
-        const presetRow = presetCard.createDiv({ cls: "doc-replace-presets" });
+        const presetLine = toolsCard.createDiv({ cls: "doc-replace-tools-row" });
+        presetLine.createSpan({ cls: "doc-replace-tools-label", text: "快捷清理" });
+        const presetRow = presetLine.createDiv({ cls: "doc-replace-presets" });
         for (const p of CLEANUP_PRESETS) {
             const btn = presetRow.createEl("button", {
                 cls: "doc-replace-preset-btn",
@@ -210,7 +212,7 @@ export class DocReplaceModal extends Modal {
         const cancelBtn = btnRow.createEl("button", { text: "取消" });
 
         this.stepArea = contentEl.createDiv({ cls: "doc-replace-step" });
-        this.stepArea.style.display = "none";
+        this.stepArea.hidden = true;
 
         const update = (): void => this.schedulePreview();
         this.findInput.addEventListener("input", update);
@@ -581,6 +583,23 @@ export class DocReplaceModal extends Modal {
                     text: `已保护 ${otherProt}`,
                 });
             }
+            // 显式「定位」：整行虽可点，但没有可见提示；长文档核对时必须一眼找到入口
+            const jumpBtn = head.createEl("button", {
+                cls: "doc-replace-jump-btn",
+                attr: {
+                    type: "button",
+                    title: `在正文中定位到第 ${g.lineNo} 行`,
+                    "aria-label": `在正文中定位到第 ${g.lineNo} 行`,
+                },
+            });
+            const jumpIco = jumpBtn.createSpan({ cls: "doc-replace-jump-ico" });
+            setIcon(jumpIco, "corner-down-right");
+            jumpBtn.createSpan({ text: "定位" });
+            jumpBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                void this.jumpToLine(g.lineNo - 1);
+            });
+            jumpBtn.addEventListener("keydown", (e) => e.stopPropagation());
 
             // 原文：命中处高亮（受保护项用不同底色 + 删除线）
             const beforeEl = li.createDiv({ cls: "doc-replace-hit-before" });
@@ -597,7 +616,7 @@ export class DocReplaceModal extends Modal {
             }
 
             makeKeyboardActivatable(li, `跳转到第 ${g.lineNo} 行`);
-            li.addEventListener("click", () => this.jumpToLine(g.lineNo - 1));
+            li.addEventListener("click", () => void this.jumpToLine(g.lineNo - 1));
         }
 
         if (!showAll) {
@@ -676,8 +695,8 @@ export class DocReplaceModal extends Modal {
         return out;
     }
 
-    /** 跳转到指定行（必要时打开文件），保持弹窗开启便于继续核对 */
-    private jumpToLine(line: number): void {
+    /** 跳转到指定行（必要时打开文件；阅读模式自动切到源码模式），保持弹窗开启便于继续核对 */
+    private async jumpToLine(line: number): Promise<void> {
         const file = this.app.vault.getAbstractFileByPath(this.filePath);
         if (!(file instanceof TFile)) {
             new Notice("找不到文件");
@@ -687,14 +706,30 @@ export class DocReplaceModal extends Modal {
             .getLeavesOfType("markdown")
             .find((l) => (l.view as MarkdownView).file?.path === this.filePath);
         const leaf = existing ?? this.app.workspace.getLeaf(true);
-        void leaf.openFile(file).then(() => {
-            const ed = (leaf.view as MarkdownView).editor;
-            if (ed) {
-                const pos = { line, ch: 0 };
-                ed.setCursor(pos);
-                ed.scrollIntoView({ from: pos, to: pos }, true);
-            }
-        });
+        try {
+            await leaf.openFile(file);
+        } catch {
+            new Notice("打开目标文件失败，无法定位");
+            return;
+        }
+        const view = leaf.view as MarkdownView & {
+            getMode?: () => string;
+            setMode?: (mode: string) => void;
+        };
+        // 阅读模式没有 editor：先切回源码/实时预览，否则点了「定位」毫无反应
+        if (typeof view.getMode === "function" && view.getMode() === "preview") {
+            view.setMode?.("source");
+            await new Promise((r) => setTimeout(r, 60));
+        }
+        const ed = view.editor;
+        if (!ed) {
+            new Notice("已在正文中打开该文件，但当前视图无法定位到具体行");
+            return;
+        }
+        const pos = { line, ch: 0 };
+        ed.setCursor(pos);
+        ed.scrollIntoView({ from: pos, to: pos }, true);
+        new Notice(`已定位到第 ${line + 1} 行`);
     }
 
     /** 全部替换：所有可替换命中（仍受三层保护约束） */
@@ -853,7 +888,7 @@ export class DocReplaceModal extends Modal {
         this.editor = editor;
         this.re = re;
         this.searchFrom = 0;
-        this.stepArea.style.display = "";
+        this.stepArea.hidden = false;
         this.stepNext();
     }
 

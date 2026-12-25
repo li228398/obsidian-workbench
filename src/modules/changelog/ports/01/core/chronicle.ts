@@ -22,6 +22,7 @@ import { normalizePath } from "obsidian";
 import { logError } from "./log";
 import { swallow } from './/swallow'
 import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts"
+import { dedupeLifecycleRecords, livePathsOf } from "./chronicle-dedupe.ts";
 
 const DIR_NAME = "chronicle";
 const FLUSH_DEBOUNCE = 800; // ms，与审计日志一致
@@ -101,6 +102,8 @@ class ChronicleLog {
 	private rotating = false;
 	private flushTimer: ReturnType<typeof setTimeout> | null = null;
 	private editAt = new Map<string, number>();
+	/** 当前仍存活的路径：用于拦截 Obsidian 重载时对旧文件重放的 create 事件。 */
+	private livePaths = new Set<string>();
 
 	init(adapter: any, storageDir: string): void {
 		this.adapter = adapter;
@@ -111,6 +114,7 @@ class ChronicleLog {
 		this.loaded = false;
 		this.rotating = false;
 		this.editAt.clear();
+		this.livePaths.clear();
 		void this.ensureDir();
 		void this.loadCur();
 	}
@@ -144,16 +148,22 @@ class ChronicleLog {
 
 	fileCreated(p: string): void {
 		if (!this.shouldTrack(p)) return;
+		// 重载/同步会重放 create：已经在账本里存活的路径不再记一遍（否则回廊会被刷成几万条）
+		if (this.livePaths.has(p)) return;
+		this.livePaths.add(p);
 		this.record({ t: Date.now(), k: "file.new", p });
 	}
 
 	fileDeleted(p: string): void {
 		if (!this.shouldTrack(p)) return;
+		this.livePaths.delete(p);
 		this.record({ t: Date.now(), k: "file.del", p });
 	}
 
 	fileRenamed(p: string, oldPath: string): void {
 		if (!this.shouldTrack(p)) return;
+		if (oldPath) this.livePaths.delete(oldPath);
+		this.livePaths.add(p);
 		this.record({ t: Date.now(), k: "file.ren", p, o: oldPath });
 	}
 
@@ -224,8 +234,8 @@ class ChronicleLog {
 		}
 		// 尚未并入当前月的缓冲记录也要算进去（启动窗口内刚记下的事实）
 		out.push(...this.pending);
-		out.sort((a, b) => a.t - b.t);
-		return out;
+		// 兼容已落盘的旧脏档：跨月统一折叠重放的 file.new（重复创建同一路径）
+		return dedupeLifecycleRecords(out);
 	}
 
 	async getStats(): Promise<ChronicleStats> {
@@ -327,8 +337,19 @@ class ChronicleLog {
 			this.cur.push(...this.pending);
 			this.pending = [];
 		}
+		// 自愈：旧版本把重载重放的 create 全写进当前月，载入时直接折叠并回写干净分片
+		this.cur = dedupeLifecycleRecords(this.cur);
+		for (const p of livePathsOf(this.cur)) this.livePaths.add(p);
 		this.loaded = true;
 		this.scheduleFlush();
+		// 其余月分片里的存活路径也并入集合；只增不减，避免覆盖启动窗口里刚记下的新文件
+		void this.getAll()
+			.then((all) => {
+				for (const p of livePathsOf(all)) this.livePaths.add(p);
+			})
+			.catch(() => {
+				/* 读不到历史分片不影响当前写入 */
+			});
 	}
 
 	private scheduleFlush(): void {

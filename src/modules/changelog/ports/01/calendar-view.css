@@ -119,6 +119,9 @@
 	flex-direction: column;
 	gap: var(--p01-vc-space-12);
 	height: 100%;
+	overflow-y: auto;
+	/* 重渲染后由 JS 复位到顶部；禁用滚动锚定，避免从回廊跳月时被浏览器拉回旧偏移盖住内容 */
+	overflow-anchor: none;
 	box-sizing: border-box;
 	flex: 1 1 auto;
 	min-height: 0;
@@ -774,6 +777,16 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: var(--p01-vc-space-sm);
 	margin-bottom: var(--p01-vc-space-md);
+}
+.vc-cal-fallback-note {
+	margin-top: calc(var(--p01-vc-space-sm) * -1);
+	margin-bottom: var(--p01-vc-space-md);
+	padding: var(--p01-vc-space-6) var(--p01-vc-space-10);
+	border-radius: var(--p01-vc-radius-sm);
+	background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+	color: var(--text-muted);
+	font-size: var(--p01-vc-fs-xs);
+	line-height: var(--p01-vc-lh-ui);
 }
 .vc-cal-stat {
 	display: flex;

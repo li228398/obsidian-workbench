@@ -11,7 +11,7 @@
  * 2. `line:` 规则：命中所在行包含该文本 → 该命中跳过；
  * 3. 区间保护：YAML frontmatter 区 + 高亮块（callout）整块，命中与之重叠即跳过。
  */
-import { calloutBlockRanges, isInRanges } from "./utils";
+import { calloutBlockRanges, isInRanges } from "./utils.ts";
 
 /** 一次替换任务的全部输入 */
 export interface ReplaceOptions {

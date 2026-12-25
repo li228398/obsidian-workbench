@@ -658,7 +658,8 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
             .then(fn)
             .catch((error: unknown) => {
               console.error(`[outline] 命令 ${id} 失败:`, error);
-              new Notice(`操作失败：${id}（详情见控制台）`);
+              const msg = error instanceof Error ? error.message : String(error);
+              new Notice(`操作失败：${id}（${msg}）`, 8000);
             });
         };
         const runEditor = (
@@ -715,6 +716,30 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
                 console.error("[outline-toc] 删除目录失败:", e);
                 new Notice("删除大纲目录失败，详情见控制台。");
               }
+            }),
+        });
+
+        // P4-4 补接：文档内批量替换（从旧 03 的 DocReplaceModal 搬回）。
+        // 保护 frontmatter / callout / 高亮块整块含 ^锚点；预览每行可点「定位」跳到正文。
+        registerAction({
+          id: "replace-in-doc",
+          name: "文档内批量替换",
+          editorCallback: (editor, view) =>
+            runEditor("replace-in-doc", editor, view, async (_ed, mdView) => {
+              const file = mdView.file;
+              if (!file) {
+                new Notice("请先打开一个文件");
+                return;
+              }
+              const DEFAULT_EXCLUSIONS = "!\nline:> [!highlight\nline:%%ht:";
+              const exclusions =
+                ctx.settings.state.get<string>("replace-exclusions", DEFAULT_EXCLUSIONS) ||
+                DEFAULT_EXCLUSIONS;
+              if (!services.openDocReplaceModal) {
+                new Notice("文档内批量替换当前不可用（装配根未注入模态入口）");
+                return;
+              }
+              services.openDocReplaceModal(file.path, exclusions);
             }),
         });
 

@@ -81,6 +81,8 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 const NEW_WRITTEN = new Set([
 		// 2026-12-25 豆包工作 · 批量选择防误伤：插件自动生成/维护文件（收藏备份、一键成书）识别，纯函数可单测
 		"01/core/bulk-protect.ts",
+		// 2026-12-25 豆包工作 · 编年史去重：拦截 Obsidian 重载重放的 file.new，纯函数可单测
+		"01/core/chronicle-dedupe.ts",
 		// 2026-12-23 豆包工作 · P0 亮点「年度之书」新视图（手写件，不源自 legacy 搬迁）
 		"01/views/annual-book-view.ts",
 		"01/views/annual-book-view.css",
@@ -203,7 +205,6 @@ const RELOCATED_M3_44 = new Set([
   "01/duplicate-detect.ts",
   "01/core/doc-dup-cache.ts",
   "01/core/audit-log.ts",
-  "01/core/chronicle.ts",
   "01/core/reading-session.ts",
   "01/core/export-history-store.ts",
   "01/core/search-cache-store.ts",
@@ -285,6 +286,9 @@ const PATCHED = new Set([
   "01/views/calendar-view.ts",
   // 深度融合（2026-12-17）：停留统计白名单改为从导航表派生（覆盖三模块全部视图），off 改用 offref 兼容合一门面。
   "02/core/dwell.ts",
+  // 2026-12-25：编年史重载回放自愈——file.new 按存活路径去重、载入时折叠重复并回写，
+  // 防止 Obsidian 重载把历史文件反复记成新建（曾灌到 9.8 万条 / 10.8MB 拖垮回廊）。
+  "01/core/chronicle.ts",
   // 2026-12-17：原独立「大纲字数统计」视图并入大纲看板——新增「全库字数概览」卡（懒取 plugin.wordIndex）。
   "03/outline-board-view.ts",
 ]);
