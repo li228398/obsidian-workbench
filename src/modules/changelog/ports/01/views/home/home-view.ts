@@ -1176,6 +1176,12 @@ export class HomeView extends ItemView {
 		this.actionButton(acts, "inbox", "收件箱", () => this.openView("vault-changelog-capture-inbox"));
 				this.actionButton(acts, "sliders-horizontal", "高级搜索", () => this.openView("workbench-changelog-advanced-search"));
 
+		// 2026-12-25（P0-5）：把快搜边界写在入口旁，避免用户搜正文搜不到以为坏了。
+		card.createDiv({
+			cls: "vc-home-searchhint",
+			text: "快搜只匹配文件名 / 大纲标题，不扫正文；找正文请点「高级搜索」。",
+		});
+
 		paint();
 	}
 

@@ -2867,3 +2867,11 @@ body.theme-dark .vc-home {
 	.vc-home-case-swap { min-height: 36px; }
 	.vc-home-case-cta { min-height: 36px; }
 }
+
+/* 2026-12-25（P0-5）：快搜范围提示，贴着搜索卡底部一行小字。 */
+.vc-home-searchhint {
+  margin-top: var(--p01-vc-space-2);
+  font-size: var(--p01-vc-font-xs, 11px);
+  color: var(--text-muted);
+  line-height: 1.5;
+}

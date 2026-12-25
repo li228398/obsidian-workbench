@@ -228,7 +228,7 @@ export class StagingView extends ItemView {
 	/** path → 字数（frontmatter `words` 优先，否则按体积粗估），供日期档文件夹/文件汇总 */
 	private dateWords = new Map<string, number>();
 	/** 顶部「导出时间轴」区块是否折叠 */
-	private exportTimelineCollapsed = false;
+	private exportTimelineCollapsed = true;
 	/** 时间轴内「按导出日期」分组的折叠态：key = 导出日期(YYYY-MM-DD) */
 	private exportGroupsCollapsed = new Set<string>();
 	/** 时间线顶部「未导出（暂存）」节点是否展开（git 里的 uncommitted 层）。 */
@@ -440,7 +440,12 @@ export class StagingView extends ItemView {
 			allBtn.addEventListener("click", () => new ExportRecordsModal(this.app, history as ExportRecord[]).open());
 		}
 		const toggle = headRight.createEl("button", {
-			text: this.exportTimelineCollapsed ? "展开" : "收起",
+			// 2026-12-25（P0-2）：历史时间轴默认收起，卡头一行概括，按钮直接写清可看几次。
+			text: this.exportTimelineCollapsed
+				? history.length
+					? `查看 ${history.length} 次`
+					: "展开"
+				: "收起",
 			cls: "vc-panel-action",
 		});
 		toggle.addEventListener("click", () => {
@@ -739,6 +744,7 @@ export class StagingView extends ItemView {
 			if (acts) acts.insertBefore(exBtn, acts.firstChild);
 			else card.head.appendChild(exBtn);
 			this.exportBtns = [exBtn];
+			this.syncPicked();
 		} else {
 			this.exportBtns = [];
 		}
@@ -988,9 +994,13 @@ export class StagingView extends ItemView {
 		this.refreshHeadSummary();
 		// 导出按钮：没有可导出项（新增/修改/改名 且已勾选）时置灰，别让用户点完才被 Notice 教育
 		const can = this.items.some((i) => this.selected.has(i.path) && i.status !== "deleted");
+		const pickedN = this.items.filter((i) => this.selected.has(i.path) && i.status !== "deleted").length;
 		for (const b of this.exportBtns) {
 			b.disabled = !can;
 			vis(b, { opacity: can ? "1" : "0.5", cursor: can ? "pointer" : "default" });
+			// 2026-12-25（P0-2）：导出按钮直接带本次篇数，不用回看列表才知道会导出几篇。
+			const lb = b.querySelector(".vc-vh-btn-label");
+			if (lb) lb.textContent = pickedN > 0 ? `导出 ${pickedN} 篇` : "导出";
 		}
 	}
 
