@@ -431,7 +431,22 @@
 
 /* 移动端：同左侧浮层，不降级底部抽屉；极窄屏才占满 */
 @media (max-width: 700px) {
-  .vc-hp-handle { top: 42vh; width: 28px; min-height: 40px; }
+  /* 移动端窄屏：把手收窄并降到低存在感，不常驻抢正文宽度；点开或聚焦后恢复完整反馈。 */
+  .vc-hp-handle {
+    top: 42vh;
+    width: 22px;
+    min-height: 34px;
+    padding: 4px 0;
+    opacity: .5;
+    box-shadow: none;
+    transition: opacity .15s ease, width .15s ease;
+  }
+  .vc-hp-handle:hover,
+  .vc-hp-handle:focus-visible,
+  .vc-hp-root[data-open="true"] .vc-hp-handle {
+    opacity: 1;
+    width: 28px;
+  }
   .vc-hp-panel {
     left: 34px;
     top: 46px;
