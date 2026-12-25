@@ -582,7 +582,7 @@ color: var(--p02-hb-color-honey-light);
     transform: translateY(-50%);
     opacity: 0.7;
   }
-.hb-starmap-zoomctl button { width: 32px; height: 32px; font-size: var(--p02-hb-font-size-lg); }
+.hb-starmap-zoomctl button { width: var(--wb-btn-h-md); height: var(--wb-btn-h-md); font-size: var(--p02-hb-font-size-lg); }
 }
 
 /* ===== 观星台统一皮肤 + 交互升级（2026-12-21） =====

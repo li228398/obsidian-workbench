@@ -31,6 +31,13 @@ const SCALES = {
       ['--wb-r-xl', '16px'], ['--wb-r-pill', '999px'],
     ],
   },
+  'control-height': {
+    label: '控件高度',
+    tokens: [
+      ['--wb-btn-h-sm', '28px'], ['--wb-btn-h-md', '32px'],
+      ['--wb-btn-h-lg', '36px'], ['--wb-btn-h-touch', '40px'],
+    ],
+  },
   'font-size': {
     label: '字号',
     tokens: [

@@ -1843,7 +1843,7 @@ body {
 	.vc-cw-hero { padding: 12px; }
 	.vc-cw-hero-body { flex-wrap: wrap; gap: 8px; }
 	.vc-cw-hero-quick { flex-wrap: wrap; gap: 6px; }
-	.vc-cw-hero-quick button { min-height: 36px; }
+	.vc-cw-hero-quick button { min-height: var(--wb-btn-h-lg); }
 	.vc-cw-hero-stats { overflow-x: auto; scrollbar-width: none; }
 	.vc-cw-hero-stats::-webkit-scrollbar { display: none; }
 	.vc-cw-listbar { padding: 4px 10px; }

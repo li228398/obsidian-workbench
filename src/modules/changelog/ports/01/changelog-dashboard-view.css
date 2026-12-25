@@ -2449,7 +2449,7 @@
 	.vc-shell-head { padding: 10px 12px; }
 .vc-shell-body { padding: var(--p01-vc-space-12); }
 .vc-shell-foot { padding: 8px 12px; }
-.vc-shell-foot button { min-height: 40px; padding: 0 16px; }
+.vc-shell-foot button { min-height: var(--wb-btn-h-touch); padding: 0 16px; }
 }
 @media (max-width: 500px) {
 /* 进一步压缩：标题字号与间距 */

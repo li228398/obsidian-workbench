@@ -959,7 +959,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   .hb-health-center.hb-rococo-page .hb-rococo-row{ flex-wrap:wrap; }
   .hb-health-center.hb-rococo-page .hb-community-card,
   .hb-health-center.hb-rococo-page .hb-town-weather-fc-card{ min-width:0; }
-  .hb-health-center.hb-rococo-page .hb-town-report button{ min-height:36px; }
+  .hb-health-center.hb-rococo-page .hb-town-report button{ min-height:var(--wb-btn-h-lg); }
   .hb-health-center.hb-rococo-page{ padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion:reduce){

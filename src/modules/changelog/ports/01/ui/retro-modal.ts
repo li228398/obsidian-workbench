@@ -119,11 +119,15 @@ export class RetroModal extends Modal {
         const files = this.appRef.vault.getMarkdownFiles().filter((f) => !f.path.startsWith(".obsidian/"));
         const stats = await Promise.all(
           files.map(async (f) => {
-            let mtime = 0;
-            try {
-              mtime = (await this.appRef.vault.adapter.stat(f.path))?.mtime ?? f.stat.mtime;
-            } catch {
-              mtime = f.stat.mtime;
+            let mtime = f.stat?.mtime ?? 0;
+            // 性能：TFile.stat 是 Obsidian 常驻内存索引，万篇库不必逐篇 adapter.stat 走 IO；
+            // 个别文件 stat 缺失时才回退一次磁盘读取。
+            if (!mtime) {
+              try {
+                mtime = (await this.appRef.vault.adapter.stat(f.path))?.mtime ?? 0;
+              } catch {
+                mtime = 0;
+              }
             }
             let doneTasks = 0;
             let openTasks = 0;
