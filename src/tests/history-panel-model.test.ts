@@ -18,6 +18,7 @@ import {
 	computeVisibleBlocks,
 	stepDelayMs,
 	estimateReplayDuration,
+	stepDiffIndex,
 } from "../modules/changelog/ports/01/ui/history-panel-model.ts";
 
 const NOW = new Date(2026, 11, 24, 18, 30);
@@ -212,4 +213,15 @@ test("P2：时间轴合并（来源标记 / 同刻去重 / 倒序 / 补充源不
 	assert.equal(rows[1].isLatest, true);
 	assert.match(rows[1].title, /^最新版本 · 第 3 版/);
 	assert.equal(rows[1].source, "snapshot");
+});
+
+test("差异导航游标：首尾循环、反向回绕、空列表返回 -1", () => {
+	assert.equal(stepDiffIndex(-1, 3, 1), 0);
+	assert.equal(stepDiffIndex(0, 3, 1), 1);
+	assert.equal(stepDiffIndex(2, 3, 1), 0);
+	assert.equal(stepDiffIndex(-1, 3, -1), 2);
+	assert.equal(stepDiffIndex(0, 3, -1), 2);
+	assert.equal(stepDiffIndex(1, 3, -1), 0);
+	assert.equal(stepDiffIndex(0, 0, 1), -1);
+	assert.equal(stepDiffIndex(-1, 0, -1), -1);
 });

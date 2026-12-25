@@ -28,6 +28,7 @@ import {
 	mergeTimelineVersions,
 	pickSelectedRef,
 	spanLabel,
+	stepDiffIndex,
 	totalsFromHunks,
 	versionNoOf,
 	type HistoryVersion,
@@ -996,8 +997,8 @@ export class HistoryPanelManager {
 			const els = Array.from(pane.querySelectorAll<HTMLElement>(".vc-hp-line.vc-hp-add, .vc-hp-line.vc-hp-del"));
 			if (!els.length) return;
 			let next = this.diffNavIdx;
-			if (dir > 0) next = this.diffNavIdx < 0 ? 0 : (this.diffNavIdx + 1) % els.length;
-			else next = this.diffNavIdx <= 0 ? els.length - 1 : this.diffNavIdx - 1;
+			next = stepDiffIndex(next, els.length, dir);
+			if (next < 0) return;
 			this.diffNavIdx = next;
 			const el = els[next];
 			el.scrollIntoView({ block: "center", behavior: "smooth" });

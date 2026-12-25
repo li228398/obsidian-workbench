@@ -121,6 +121,13 @@ export interface DiffTotals {
 }
 
 /** 从结构化 hunk 统增减行数（old→new；空 hunk 不计） */
+/** 面板内差异导航：从当前游标循环前进/后退，无差异返回 -1。 */
+export function stepDiffIndex(current: number, length: number, dir: 1 | -1): number {
+	if (length <= 0) return -1;
+	if (dir > 0) return current < 0 ? 0 : (current + 1) % length;
+	return current <= 0 ? length - 1 : current - 1;
+}
+
 export function totalsFromHunks(hunks: Array<{ type: string; old?: string; new?: string }>): DiffTotals {
 	let added = 0;
 	let removed = 0;
