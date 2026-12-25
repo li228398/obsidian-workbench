@@ -166,6 +166,7 @@ export default class WorkbenchPlugin extends Plugin {
     this.host = new ModuleHost({
       settings: {
         get: (moduleId, key) => this.store.get(moduleId, key),
+        has: (moduleId, key) => this.store.has(moduleId, key),
         module: (moduleId) => this.store.module(moduleId),
         set: (moduleId, key, value) => this.store.set(moduleId, key, value),
         getState: (moduleId, key, fallback) => this.store.getState(moduleId, key, fallback),
