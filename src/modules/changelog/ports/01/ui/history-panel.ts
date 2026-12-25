@@ -294,6 +294,7 @@ export class HistoryPanelManager {
 		handle.className = "vc-hp-handle";
 		handle.setAttribute("aria-label", "历史版本");
 		handle.title = "历史版本";
+		handle.setAttribute("aria-expanded", "false");
 		const iconWrap = document.createElement("span");
 		iconWrap.className = "vc-hp-handle-icon";
 		setIcon(iconWrap, "history");
@@ -332,6 +333,7 @@ export class HistoryPanelManager {
 	private openPanel(): void {
 		if (!this.rootEl || !this.panelEl || !this.bodyEl) return;
 		this.open = true;
+		this.handleEl?.setAttribute("aria-expanded", "true");
 		this.rootEl.dataset.open = "true";
 		this.panelEl.hidden = false;
 		this.suppressTocIfLeft();
@@ -342,6 +344,7 @@ export class HistoryPanelManager {
 	private closePanel(): void {
 		if (!this.rootEl) return;
 		this.open = false;
+		this.handleEl?.setAttribute("aria-expanded", "false");
 		window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
 		this.rootEl.dataset.open = "false";
 		if (this.panelEl) this.panelEl.hidden = true;
@@ -451,6 +454,11 @@ export class HistoryPanelManager {
 		const n = this.versions.length;
 		this.countEl.hidden = n <= 0;
 		this.countEl.textContent = n > 0 ? String(n) : "";
+		if (this.handleEl) {
+			const t = n > 0 ? `历史版本（${n} 个保存节点）` : "历史版本（暂无记录）";
+			this.handleEl.title = t;
+			this.handleEl.setAttribute("aria-label", t);
+		}
 	}
 
 	private selectedVersion(): HistoryVersion | null {
