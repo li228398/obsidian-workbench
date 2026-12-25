@@ -123,6 +123,8 @@ export class HistoryPanelManager {
 
 	private showDiff = false;
 	private diffMode: DiffMode = "onlydiff";
+	/** 面板内差异导航游标（-1 = 尚未开始）。 */
+	private diffNavIdx = -1;
 	private diffLoading = false;
 	private diffError = "";
 	private diffOld = "";
@@ -520,6 +522,7 @@ export class HistoryPanelManager {
 		const path = this.filePath;
 		if (!v || !src) return;
 		this.showDiff = true;
+		this.diffNavIdx = -1;
 		this.diffError = "";
 		this.diffLoading = true;
 		this.renderBody();
@@ -958,6 +961,7 @@ export class HistoryPanelManager {
 		const hunks = tooBig ? [] : diffLinesStructured(this.diffOld, this.diffNew);
 		const totals = tooBig ? this.rawTotals() : totalsFromHunks(hunks as Array<{ type: string; old?: string; new?: string }>);
 
+		let pane: HTMLElement;
 		const bar = box.createDiv({ cls: "vc-hp-diffbar" });
 		const modes: Array<{ id: DiffMode; label: string }> = [
 			{ id: "onlydiff", label: "仅差异" },
@@ -981,7 +985,26 @@ export class HistoryPanelManager {
 		stat.createSpan({ cls: "vc-hp-del", text: `−${totals.removed}` });
 		if (tooBig) bar.createSpan({ cls: "vc-hp-diffnote", text: "文本较大，按逐行对照" });
 
-		const pane = box.createDiv({ cls: "vc-hp-diffpane" });
+		// 2026-12-25：面板内上一处 / 下一处差异，和总览条共用同一份 hunk 列表。
+		const goDiff = (dir: 1 | -1): void => {
+			const els = Array.from(pane.querySelectorAll<HTMLElement>(".vc-hp-line.vc-hp-add, .vc-hp-line.vc-hp-del"));
+			if (!els.length) return;
+			let next = this.diffNavIdx;
+			if (dir > 0) next = this.diffNavIdx < 0 ? 0 : (this.diffNavIdx + 1) % els.length;
+			else next = this.diffNavIdx <= 0 ? els.length - 1 : this.diffNavIdx - 1;
+			this.diffNavIdx = next;
+			const el = els[next];
+			el.scrollIntoView({ block: "center", behavior: "smooth" });
+			for (const x of els) x.classList.remove("is-nav-focus");
+			el.classList.add("is-nav-focus");
+			window.setTimeout(() => el.classList.remove("is-nav-focus"), 1400);
+		};
+		const navPrev = bar.createEl("button", { cls: "vc-hp-navbtn", text: "↑", attr: { type: "button", title: "上一处差异", "aria-label": "上一处差异" } });
+		const navNext = bar.createEl("button", { cls: "vc-hp-navbtn", text: "↓", attr: { type: "button", title: "下一处差异", "aria-label": "下一处差异" } });
+		navPrev.addEventListener("click", () => goDiff(-1));
+		navNext.addEventListener("click", () => goDiff(1));
+
+		pane = box.createDiv({ cls: "vc-hp-diffpane" });
 		if (tooBig) {
 			this.renderRawDiff(pane);
 			return;
