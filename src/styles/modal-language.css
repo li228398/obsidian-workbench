@@ -86,3 +86,152 @@
         flex: 1 1 auto;
     }
 }
+
+/* ── 统一模态内部脚手架（ModalShell 2026-12-25 去内联，原 JS 兜底迁此） ──
+   ModalShell（.vc-shell）与子卡片（.vc-shell-card）此前以 70+ 条内联 !important 兜底；
+   现统一落到语义令牌规则，并保留 :has 关系限定，避免影响非 ModalShell 的自建模态。 */
+.modal.wb-modal:has(> .modal-content > .vc-shell) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--wb-sp-4);
+}
+
+.modal.wb-modal:has(> .modal-content > .vc-shell) .modal-content {
+    width: auto;
+    max-width: 92vw;
+    background: transparent;
+    box-shadow: none;
+}
+
+.modal.wb-modal .modal-content:has(> .vc-shell) {
+    overflow: hidden;
+}
+
+.vc-shell {
+    display: flex;
+    flex-direction: column;
+    max-height: 82vh;
+    min-width: 320px;
+    overflow: hidden;
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-3);
+    background: var(--wb-c-paper);
+}
+
+.vc-shell-head {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-3) var(--wb-sp-4);
+    border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+    background: color-mix(in srgb, var(--vc-moss) 16%, var(--wb-c-paper));
+}
+
+.vc-shell-head.is-danger {
+    border-left: 3px solid var(--wb-c-danger);
+    background: var(--wb-c-paper);
+}
+
+.vc-shell-head-icon {
+    display: inline-flex;
+    color: var(--vc-moss);
+}
+
+.vc-shell-head.is-danger .vc-shell-head-icon {
+    color: var(--wb-c-danger);
+}
+
+.vc-shell-head-title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--wb-fs-15);
+    font-weight: 700;
+    color: var(--wb-c-ink);
+}
+
+.vc-shell-body {
+    flex: 1;
+    min-height: 0;
+    padding: var(--wb-hair-14) var(--wb-sp-4);
+    overflow-y: auto;
+}
+
+.vc-shell-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-hair-10) var(--wb-sp-4);
+    border-top: var(--wb-hair-1) solid var(--wb-c-line);
+    background: var(--wb-c-surface);
+}
+
+.vc-shell-card {
+    display: block;
+    flex: 0 0 auto;
+    margin: var(--wb-hair-10) 0;
+    overflow: hidden;
+    border: var(--wb-hair-1) solid
+        color-mix(in srgb, var(--wb-c-line) 70%, var(--wb-c-ink-3) 30%);
+    border-radius: var(--wb-r-10);
+    background: color-mix(in srgb, var(--wb-c-paper) 88%, var(--wb-c-ink) 12%);
+    box-shadow: var(--wb-elev-1);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.vc-shell-card[data-interactive="true"] {
+    cursor: pointer;
+}
+
+.vc-shell-card[data-selected="true"] {
+    border-color: color-mix(in srgb, var(--vc-moss) 70%, var(--wb-c-ink-3));
+    background: color-mix(in srgb, var(--vc-moss) 10%, var(--wb-c-paper));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc-moss) 35%, transparent);
+}
+
+.vc-shell-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-bottom: var(--wb-hair-1) solid
+        color-mix(in srgb, var(--wb-c-line) 60%, var(--wb-c-ink-3) 40%);
+    background: color-mix(in srgb, var(--vc-moss) 22%, var(--wb-c-paper));
+}
+
+.vc-shell-card-icon {
+    display: inline-flex;
+    color: var(--vc-moss);
+}
+
+.vc-shell-card-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--wb-c-ink);
+}
+
+.vc-shell-card-badge {
+    padding: 1px 7px;
+    border-radius: var(--wb-r-pill);
+    background: color-mix(in srgb, var(--wb-c-line) 60%, transparent);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-11);
+}
+
+.vc-shell-card-sub {
+    padding: 2px var(--wb-sp-3) 0;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+}
+
+.vc-shell-card-body {
+    padding: var(--wb-hair-10) var(--wb-sp-3);
+}
+
+@media (max-width: 640px) {
+    .vc-shell {
+        min-width: 0;
+        max-height: 84vh;
+    }
+}
