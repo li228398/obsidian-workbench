@@ -182,7 +182,10 @@ export class OutlineBoardView extends ItemView {
         void this.loadRegistry();
         void this.loadCadence();
         // P1：懒加载 sidecar 属性表，加载完成再重绘一次（首屏不等 IO）
-        void this.ensureAttrStore().then(() => { if (this.attrStore) this.render(); });
+        void this.ensureAttrStore().then(() => {
+            // 视图可能已被关闭/切换：只在仍挂载时重绘，避免对脱离 DOM 的视图白跑
+            if (this.attrStore && this.contentEl.isConnected) this.render();
+        });
         this.render();
         // N3：旧头部卡已废（它在 render() 之后 append，会掉到页面最底部），标题改由新头卡承担。
         // 任一文件元数据变化 → 防抖重算（评分写了标题也会走到这里）
@@ -1499,6 +1502,10 @@ export class OutlineBoardView extends ItemView {
         // P1：类型 / 主题 / 状态（sidecar 属性，不写标题）
         menu.addSeparator();
         const store = this.attrStore;
+        if (!store) {
+            // 属性表尚未加载完：禁用属性段，避免误以为已写入
+            menu.addItem((i) => i.setTitle("属性表加载中…").setIcon("loader").setDisabled(true));
+        }
         const nth = this.nthOfHeading(h);
         const rec = store ? getOutlineAttr(store.getData(), h.filePath, h.title, nth) : undefined;
         for (const k of OUTLINE_ATTR_KINDS) {

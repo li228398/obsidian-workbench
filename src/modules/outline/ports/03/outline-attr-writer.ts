@@ -12,7 +12,10 @@ import {
   setScoreLine,
   toggleIrrelevantLine,
 } from "./outline-attr-model.ts";
-import { isExcludedMark } from "./section-score-markup.ts";
+import { isExcludedMark, stripScoreMark } from "./section-score-markup.ts";
+
+const cleanTitle = (s: string): string =>
+  stripScoreMark((s || "").replace(/^\s{0,3}#{1,6}\s+/, "")).trim();
 
 export type OutlineAttrMutation = "toggle-irrelevant" | number | null;
 
@@ -37,6 +40,11 @@ async function mutateHeading(
     const lines = content.split("\n");
     const at = locateHeadingLine(lines, line, expectedTitle);
     if (at < 0 || at >= lines.length || !isHeadingLine(lines[at])) {
+      return { ok: false, reason: "line-out-of-range" };
+    }
+    // 行号漂移兜底：目标行标题必须与预期一致，防止把别的标题误改
+    const want = cleanTitle(expectedTitle);
+    if (want && cleanTitle(lines[at]) !== want) {
       return { ok: false, reason: "line-out-of-range" };
     }
     const nextLine = mutate(lines[at]);

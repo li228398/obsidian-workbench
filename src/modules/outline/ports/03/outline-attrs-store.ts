@@ -19,7 +19,7 @@ export class OutlineAttrsStore {
   private readonly app: App;
   private readonly filePath: string;
   private data: OutlineAttrsFile = emptyOutlineAttrs();
-  private loaded = false;
+  private loadPromise: Promise<void> | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private saveChain: Promise<void> | null = null;
 
@@ -33,9 +33,13 @@ export class OutlineAttrsStore {
     return this.data;
   }
 
-  async load(): Promise<void> {
-    if (this.loaded) return;
-    this.loaded = true;
+  /** 并发安全：多次同时调用共用同一个加载 Promise，不会第二路提前返回空表 */
+  load(): Promise<void> {
+    if (!this.loadPromise) this.loadPromise = this.doLoad();
+    return this.loadPromise;
+  }
+
+  private async doLoad(): Promise<void> {
     try {
       const adapter = this.app.vault.adapter;
       if (!(await adapter.exists(this.filePath))) {
