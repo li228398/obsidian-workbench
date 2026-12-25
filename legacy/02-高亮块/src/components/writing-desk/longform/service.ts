@@ -415,7 +415,7 @@ export async function createChapter(
   const folder = normFolder(folderPath)
   const title = input.title.trim() || '未命名章节'
   const { path: filePath, basename } = await uniquePath(app, folder, sanitizeFileName(title), '.md')
-  const file = await app.vault.create(filePath, newChapterContent(title))
+  const file = await app.vault.create(filePath, newChapterContent())
   try {
     const head = makeChapterHeadLine(basename, '待写', input.targetWords ?? null, (input.purpose ?? '').trim())
     await updateProjectDoc(app, folder, (raw) => appendChapterToDoc(raw, head))

@@ -59,6 +59,19 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
   // 基线路径只忽略首轮扫描一次（之后删了重建仍能收），新导入/新建的路径不在基线，照常进预览框。
   const startupBaseline = new Set<string>();
 
+  /**
+   * 2026-12-25：长文专题里的篇目不走「收录大纲条目」弹窗。
+   * 写作台新建篇目本就会写进专题索引，再弹一次跨文档大纲收录只会打断写作；
+   * `_项目.md` 自身也不该成为大纲条目。判定只看同目录有没有 `_项目.md`，不改任何文件。
+   */
+  const isLongformChapter = (path: string): boolean => {
+    const parts = path.split("/");
+    if (parts.length < 2) return false;
+    if (parts[parts.length - 1] === "_项目.md") return true;
+    const parent = parts.slice(0, -1).join("/");
+    return Boolean(app.vault.getAbstractFileByPath(`${parent}/_项目.md`));
+  };
+
   const register = (): void => {
     if (disposed) return;
     for (const f of app.vault.getMarkdownFiles()) startupBaseline.add(f.path);
@@ -75,6 +88,7 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
     const created = app.vault.on("create", (file) => {
       const p = (file as { path?: unknown }).path;
       if (typeof p === "string" && startupBaseline.delete(p)) return;
+      if (typeof p === "string" && isLongformChapter(p)) return;
       // 2026-12-25：再用文件创建时间兜底——同步/索引重放触发的旧文件 create 不弹收录框；
       // 只有近 10 分钟内新建/导入（ctime 为本次落盘时间）的文档才进入预览。
       const ctime = (file as { stat?: { ctime?: unknown } }).stat?.ctime;

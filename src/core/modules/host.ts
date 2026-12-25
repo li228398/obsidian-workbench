@@ -8,6 +8,8 @@ import { isModuleId, MODULE_LABEL, MODULE_ORDER, type ModuleId, type WorkbenchMo
 
 export interface SettingsReader {
   get<T>(moduleId: string, key: string): T;
+  /** 是否显式保存过（旧 state 桶迁移兜底要有这个区分）。 */
+  has?(moduleId: string, key: string): boolean;
   module(moduleId: string): Record<string, unknown>;
   set(moduleId: string, key: string, value: unknown): Promise<void>;
   getState<T>(moduleId: string, key: string, fallback: T): T;
@@ -150,10 +152,12 @@ export class ModuleHost {
   }
 
   private contextOf(id: ModuleId) {
+    const reader = this.options.settings;
     return {
       settings: {
-        get: <T>(key: string): T => this.options.settings.get<T>(id, key),
-        module: () => this.options.settings.module(id),
+        get: <T>(key: string): T => reader.get<T>(id, key),
+        ...(reader.has ? { has: (key: string): boolean => reader.has!(id, key) } : {}),
+        module: () => reader.module(id),
         set: (key: string, value: unknown) => this.options.settings.set(id, key, value),
         state: {
           get: <T>(key: string, fallback: T): T => this.options.settings.getState<T>(id, key, fallback),

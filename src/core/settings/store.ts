@@ -67,6 +67,12 @@ export class SettingsStore {
     return this.defaultsByPath.get(path) as T;
   }
 
+  /** 是否显式落盘过（不是 schema 默认值）：旧 state 桶里的迁移值 fallback 时用。 */
+  has(moduleId: string, key: string): boolean {
+    const path = this.path(moduleId, key, true);
+    return getByPath(this.data as unknown as Record<string, unknown>, path) !== undefined;
+  }
+
   async set(moduleId: string, key: string, value: unknown): Promise<void> {
     const path = this.path(moduleId, key, false);
     setByPath(this.data as unknown as Record<string, unknown>, path, value);

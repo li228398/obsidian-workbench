@@ -29,6 +29,8 @@ export function isModuleId(value: string): value is ModuleId {
 export interface ModuleContext {
   readonly settings: {
     get<T>(key: string): T;
+    /** 是否在设置区显式保存过（用于旧 state 桶迁移兜底；缺省时退回 get）。 */
+    has?(key: string): boolean;
     module(): Record<string, unknown>;
     /** 写设置：只能写自己在 settingsSection 里声明过的键，未声明的当场抛错 */
     set(key: string, value: unknown): Promise<void>;

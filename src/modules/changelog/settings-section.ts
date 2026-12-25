@@ -103,7 +103,7 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
     // 所以设置区必须给出口，否则命令等于不可达（不放假入口是红线，反过来"有命令没开关"同样是断链）。
     {
       key: "editor-change-ruler",
-      label: "编辑器右侧变更总览条",
+      label: "编辑器变更总览条",
       kind: "toggle",
       group: "变更总览条",
       desc: "在编辑区边缘显示一条细长总览条：色块标出相对基线新增 / 修改的行，点击可跳转。仅在实时预览 / 源码模式有效。",
@@ -597,9 +597,24 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
    * `changeRulerBookmarks` 不在这里：它是**数据**（书签表），由总览条自己写 + `saveSettings` 回状态桶，
    * 设置页没有它的入口，投影只会把它变成只读，反而挡住写入。
    */
-  const rulerRead = (key: string, fallback: unknown): unknown => {
+  /**
+   * 设置区优先、旧 state 桶兜底（2026-12-25）：
+   * 老用户从 01 迁过来的偏好只存在 `state.changelog["changelog.*"]`，设置区里没有显式保存；
+   * 若直接读 `ctx.settings.get` 会拿到 schema 默认值，导致「开关明明开着却不生效」。
+   * 显式保存过的模块设置永远优先，之后用旧值兜底，最后才落回 schema 默认。
+   */
+  const readSetting = (key: string, fallback: unknown): unknown => {
+    if (ctx.settings.has) {
+      if (ctx.settings.has(key)) return ctx.settings.get<unknown>(key);
+      const legacy = ctx.settings.state.get<unknown>(`changelog.${key}`, undefined);
+      return legacy === undefined ? fallback : legacy;
+    }
     const v = ctx.settings.get<unknown>(key);
     return v === undefined ? fallback : v;
+  };
+
+  const rulerRead = (key: string, fallback: unknown): unknown => {
+    return readSetting(key, fallback);
   };
   const rulerProps: Array<[keyof ChangeRulerSettingsFields, string, () => unknown]> = [
     ["editorChangeRuler", "editor-change-ruler", () => rulerRead("editor-change-ruler", false) === true],
@@ -656,8 +671,7 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
    * 投影成只读会把那次写入吞掉（下次进编辑器又弹一遍）。
    */
   const blockRead = (key: string, fallback: unknown): unknown => {
-    const v = ctx.settings.get<unknown>(key);
-    return v === undefined ? fallback : v;
+    return readSetting(key, fallback);
   };
   const blockProps: Array<[keyof BlockOpsSettingsFields, string, () => unknown]> = [
     ["blockOpsEnabled", "block-ops-enabled", () => blockRead("block-ops-enabled", false) === true],
@@ -744,8 +758,7 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
    * 这里全部投影成 getter，模块那边只需要在变更回调里调一次 refresh / 启停。
    */
   const explRead = (key: string, fallback: unknown): unknown => {
-    const v = ctx.settings.get<unknown>(key);
-    return v === undefined ? fallback : v;
+    return readSetting(key, fallback);
   };
   const explorerProps: Array<[string, string, () => unknown]> = [
     ["explorerEnhance", "explorer-enhance", () => explRead("explorer-enhance", true) !== false],

@@ -692,8 +692,10 @@ export function defaultIdeasContent(): string {
   return '# 想法\n\n'
 }
 
-export function newChapterContent(title: string): string {
-  return `# ${title.trim()}\n\n`
+export function newChapterContent(): string {
+  // 2026-12-25：正文留空——Obsidian 的内联标题会显示文件名，
+  // 再写一行同名 H1 会在编辑器里出现上下两遍重复标题。
+  return ''
 }
 
 export function makeChapterHeadLine(linkTarget: string, status: ChapterStatus, targetWords: number | null, purpose: string): string {

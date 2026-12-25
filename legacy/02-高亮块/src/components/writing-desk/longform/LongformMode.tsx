@@ -716,7 +716,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   const submitNewProject = useCallback(async () => {
     const name = npName.trim()
-    if (!name) { setError('请填写作品名'); return }
+    if (!name) { setError('请填写专题名'); return }
     let goal: number | null = null
     if (npGoal.trim() !== '') {
       goal = parseGoal(npGoal)
@@ -1285,15 +1285,15 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   // ── 主区 ────────────────────────────────────────────────
   function renderNewProjectModal() {
     return (
-      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建长文作品" onClick={(e) => { if (e.target === e.currentTarget && !busy) setNewProjectOpen(false) }}>
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建专题" onClick={(e) => { if (e.target === e.currentTarget && !busy) setNewProjectOpen(false) }}>
         <div className="wb-wd-lf-modal">
           <div className="wb-wd-lf-modal-head">
-            <strong>新建长文作品</strong>
+            <strong>新建专题</strong>
             <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setNewProjectOpen(false)} aria-label="关闭"><UiIcon name="x" size={14} /></button>
           </div>
           <div className="wb-wd-lf-modal-body">
             <label className="wb-wd-lf-field">
-              <span>作品名</span>
+              <span>专题名</span>
               <input
                 value={npName}
                 onChange={(e) => setNpName(e.target.value)}
@@ -1304,7 +1304,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             </label>
             <label className="wb-wd-lf-field">
               <span>核心问题（可选）</span>
-              <input value={npQuestion} onChange={(e) => setNpQuestion(e.target.value)} placeholder="这部作品要回答什么问题？" />
+              <input value={npQuestion} onChange={(e) => setNpQuestion(e.target.value)} placeholder="这个专题要回答什么问题？" />
             </label>
             <label className="wb-wd-lf-field">
               <span>目标字数（可选）</span>
@@ -1314,7 +1314,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
           <div className="wb-wd-lf-modal-foot">
             <button type="button" className="wb-wd-btn" onClick={() => setNewProjectOpen(false)} disabled={busy}>取消</button>
             <button type="button" className="wb-wd-btn wb-wd-btn--primary" onClick={() => void submitNewProject()} disabled={busy || !npName.trim()}>
-              <span>创建作品</span>
+              <span>创建专题</span>
             </button>
           </div>
         </div>
@@ -1324,15 +1324,15 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
 
   function renderNewChapterModal() {
     return (
-      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建章节" onClick={(e) => { if (e.target === e.currentTarget && !busy) setNewChapterOpen(false) }}>
+      <div className="wb-wd-lf-overlay" role="dialog" aria-modal="true" aria-label="新建一篇" onClick={(e) => { if (e.target === e.currentTarget && !busy) setNewChapterOpen(false) }}>
         <div className="wb-wd-lf-modal">
           <div className="wb-wd-lf-modal-head">
-            <strong>新建章节</strong>
+            <strong>新建一篇</strong>
             <button type="button" className="wb-wd-btn wb-wd-btn--icon" onClick={() => setNewChapterOpen(false)} aria-label="关闭"><UiIcon name="x" size={14} /></button>
           </div>
           <div className="wb-wd-lf-modal-body">
             <label className="wb-wd-lf-field">
-              <span>章节标题</span>
+              <span>标题</span>
               <input
                 value={ncTitle}
                 onChange={(e) => setNcTitle(e.target.value)}
@@ -1343,7 +1343,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
             </label>
             <label className="wb-wd-lf-field">
               <span>作用（可选）</span>
-              <input value={ncPurpose} onChange={(e) => setNcPurpose(e.target.value)} placeholder="这一章在作品里承担什么？" />
+              <input value={ncPurpose} onChange={(e) => setNcPurpose(e.target.value)} placeholder="这一篇在专题里承担什么？" />
             </label>
             <label className="wb-wd-lf-field">
               <span>目标字数（可选）</span>

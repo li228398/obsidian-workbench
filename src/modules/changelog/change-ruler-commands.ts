@@ -90,7 +90,7 @@ export const CHANGELOG_CHANGE_RULER_COMMANDS: ChangelogChangeRulerCommandSpec[] 
       const cm = cmOf(editor);
       const strip = cm ? rulerOf(host)?.getStrip(cm) : undefined;
       if (!strip) {
-        new Notice("变更导航：请先在设置里开启「编辑器右侧变更总览条」");
+        new Notice("变更导航：请先在设置里开启「变更总览条」");
         return;
       }
       if (!strip.hasChanges()) {

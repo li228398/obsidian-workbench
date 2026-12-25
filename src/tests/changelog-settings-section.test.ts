@@ -205,6 +205,35 @@ test("投影（总览条）：改设置后立刻读到新值，不需要保存�
   assert.equal(s.changeRulerMarkSearch, false);
 });
 
+test("投影（总览条）：迁移前的 state 桶开着总览条时，设置区没显式保存过也能读到 true", () => {
+  const store = makeStore();
+  const host = makeHost();
+  const legacy: Record<string, unknown> = { "changelog.editor-change-ruler": true, "changelog.change-ruler-side": "left" };
+  bindSettingsProjection(host, {
+    settings: {
+      get: (key: string) => store.get("changelog", key),
+      has: (key: string) => store.has("changelog", key),
+      state: { get: (key: string, fallback: unknown) => legacy[key] ?? fallback },
+    },
+  } as never);
+  assert.equal(host.settings.editorChangeRuler, true, "旧状态桶里的开启不能被 schema 默认 false 吞掉");
+});
+
+test("投影（总览条）：设置区显式保存的新值优先于旧 state 桶", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  const legacy: Record<string, unknown> = { "changelog.editor-change-ruler": true };
+  bindSettingsProjection(host, {
+    settings: {
+      get: (key: string) => store.get("changelog", key),
+      has: (key: string) => store.has("changelog", key),
+      state: { get: (key: string, fallback: unknown) => legacy[key] ?? fallback },
+    },
+  } as never);
+  await store.set("changelog", "editor-change-ruler", false);
+  assert.equal(host.settings.editorChangeRuler, false, "用户在设置区关掉后要盖过迁移值");
+});
+
 test("投影（总览条）：飘值一律回落默认，不留 undefined（旧件对这些键没有 ?. 兜底）", async () => {
   const store = makeStore();
   const host = makeHost();

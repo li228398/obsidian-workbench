@@ -146,6 +146,10 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           }
         }
       }
+      if (key === "editor-change-ruler" || key.startsWith("change-ruler-")) {
+        const ruler = legacyHost?.changeRuler as { scheduleAll?: () => void } | null | undefined;
+        ruler?.scheduleAll?.();
+      }
       if (!EXPLORER_SETTING_KEYS.has(key)) return;
       explorerCtl?.apply();
     },

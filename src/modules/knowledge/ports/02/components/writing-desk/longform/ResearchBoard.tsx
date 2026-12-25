@@ -232,7 +232,15 @@ export function ResearchBoard({
             <button type="button" role="tab" aria-selected={timelineMode === 'time'} data-active={timelineMode === 'time'} onClick={() => setTimelineMode('time')}>专题时间</button>
           </div>
           {timelineMode === 'deps' ? (
-            chapterDeps.length === 0 ? <p className="wb-wd-rb-group-empty">还没有篇目。</p> : (
+            chapterDeps.length === 0 ? (
+              <div className="wb-wd-rb-empty">
+                <div className="wb-wd-rb-empty-title">还没有可排的篇目</div>
+                <p>先建篇目，并在工作单里写上先后依赖（例如「参考资料」或前置篇目链接），这里会排出依赖顺序和专题时间线。</p>
+                <button type="button" className="wb-wd-btn" onClick={() => setTab('chapters')}>
+                  <UiIcon name="book-open" size={14} /><span>回篇目看板</span>
+                </button>
+              </div>
+            ) : (
               <ol className="wb-wd-rb-tllist">
                 {chapterDeps.map(({ ch, related, bodyLen }) => (
                   <li key={ch.index}>
@@ -269,7 +277,7 @@ export function ResearchBoard({
             <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>已定稿篇目</strong><p>{chapters.filter((ch) => ch.status === '定稿').length > 0 ? chapters.filter((ch) => ch.status === '定稿').map((ch) => ch.displayTitle).join('、') : '还没有定稿篇目'}</p></div></div>
             <div className="wb-wd-rb-mile"><span className="wb-wd-rb-miledot" /><div><strong>当前规模</strong><p>{chapters.length} 篇 · {fmtWordCount(project.totalWords)} 字</p></div></div>
           </div>
-          <p className="wb-wd-rb-note">这里只保留专题级里程碑；每次保存的版本、逐步回放与恢复，在编辑器右侧的变更总览条和历史版本面板里查看。</p>
+          <p className="wb-wd-rb-note">这里只保留专题级里程碑；每次保存的版本、逐步回放与恢复，在编辑器边缘的变更总览条与历史版本面板里查看（也可从命令面板打开「历史版本」）。</p>
         </div>
       )}
 
