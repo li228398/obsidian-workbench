@@ -79,6 +79,8 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
  * 约束：不许把旧设置系统拖回来（main / settings / settings-migrations），体积 ≤ 40KB。
  */
 const NEW_WRITTEN = new Set([
+		// 2026-12-25 豆包工作 · 批量选择防误伤：插件自动生成/维护文件（收藏备份、一键成书）识别，纯函数可单测
+		"01/core/bulk-protect.ts",
 		// 2026-12-23 豆包工作 · P0 亮点「年度之书」新视图（手写件，不源自 legacy 搬迁）
 		"01/views/annual-book-view.ts",
 		"01/views/annual-book-view.css",

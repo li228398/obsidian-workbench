@@ -100,6 +100,7 @@ import { syncTrueWords } from "../../../../../core/util/word-count.ts";
 import { BATCH, GROUP_ITEMS, SORT_ITEMS, USAGE_ITEMS, USAGE_LABEL, buildRenderList, cacheToRecord, extractExcerpt, firstHitPos, scoreOf, timeLabel, toLinkCardItem, type FolderAgg, type RenderEntry, type SelSource } from "./card-workspace-helpers";
 import { attachFolderDrag } from "./card-workspace-drag";
 import { addSelection, pruneSelection, rangeSelection, removeSelection, selSourceOf, selSourceTop as selSourceTopOf, selTreeCounts as selTreeCountsOf } from "./card-workspace-selection";
+import { isBulkProtected } from "../core/bulk-protect";
 import { createNoteInFolder, createNumberedFolderInFolder, createNumberedNoteInFolder, createSubFolder, deleteFolder, moveFolder, moveFolderTo, openCreateMenu, renameFolder } from "./card-workspace-folder-ops";
 import { renderBatchStrip } from "./card-workspace-batch-strip";
 import { renderWorkspaceToolbar } from "./card-workspace-toolbar";
@@ -3974,6 +3975,12 @@ export class CardWorkspaceView extends ItemView {
 		addSelection(this.selected, this.selectedFrom, path, this.currentSelSource());
 	}
 
+	/** 插件自动生成/维护的文件（大纲收藏备份、一键成书产物）不参与批量选择，避免被批量改名/移动/删除误伤。 */
+	private isBulkProtectedPath(path: string): boolean {
+		const f = this.app.vault.getAbstractFileByPath(path);
+		return f instanceof TFile && isBulkProtected(this.app, f);
+	}
+
 	/** 取消选中原语：两个 Map 一起删，避免幽灵计数。 */
 	private removeSelected(paths: Iterable<string>): void {
 		removeSelection(this.selected, this.selectedFrom, paths);
@@ -3988,6 +3995,10 @@ export class CardWorkspaceView extends ItemView {
 		if (this.selected.has(path)) {
 			this.removeSelected([path]);
 		} else {
+			if (this.isBulkProtectedPath(path)) {
+				new Notice("该文件由插件自动维护，不参与批量操作");
+				return;
+			}
 			this.addSelected(path);
 		}
 		this.selectAnchor = path;
@@ -4016,15 +4027,25 @@ export class CardWorkspaceView extends ItemView {
 			this.toggleSelect(to);
 			return;
 		}
-		for (const p of rangeSelection(this.visibleOrder, from, to)) this.addSelected(p);
+		for (const p of rangeSelection(this.visibleOrder, from, to)) {
+			if (!this.isBulkProtectedPath(p)) this.addSelected(p);
+		}
 		this.render();
 		this.scheduleRevealSelection();
 	}
 
 	private selectAll(): void {
-		for (const it of this.visibleItems()) this.addSelected(it.path);
+		let skipped = 0;
+		for (const it of this.visibleItems()) {
+			if (this.isBulkProtectedPath(it.path)) {
+				skipped++;
+				continue;
+			}
+			this.addSelected(it.path);
+		}
 		this.render();
 		this.scheduleRevealSelection();
+		if (skipped > 0) new Notice(`已跳过 ${skipped} 篇插件自动生成/维护的文件`);
 	}
 
 	private clearSelection(): void {
@@ -4047,7 +4068,7 @@ export class CardWorkspaceView extends ItemView {
 	}
 
 	private isScopeAllSelected(src: CardSource): boolean {
-		const paths = this.scopePaths(src);
+		const paths = this.scopePaths(src).filter((p) => !this.isBulkProtectedPath(p));
 		return paths.length > 0 && paths.every((p) => this.selected.has(p));
 	}
 
@@ -4059,12 +4080,19 @@ export class CardWorkspaceView extends ItemView {
 
 	/** 批量选中此范围（勾选框 / 右键菜单）：进入批量模式并跳到卡片页。 */
 	private selectScope(src: CardSource): void {
-		for (const p of this.scopePaths(src)) this.addSelected(p);
+		let skipped = 0;
+		for (const p of this.scopePaths(src)) {
+			if (this.isBulkProtectedPath(p)) {
+				skipped++;
+				continue;
+			}
+			this.addSelected(p);
+		}
 		this.batchMode = true;
 		// 手机上**不**自动关导航层：用户刚勾完范围，正需要看导航里的 ✓N 和展开区域
 		this.render();
 		this.scheduleRevealSelection();
-		new Notice(`已选中 ${this.selected.size} 篇`);
+		new Notice(`已选中 ${this.selected.size} 篇${skipped > 0 ? `（已跳过 ${skipped} 篇自动维护文件）` : ""}`);
 	}
 
 	private deselectScope(src: CardSource): void {
