@@ -2616,3 +2616,404 @@ select.vc-brs-sel {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ─────────────────────────────  笔记属性编辑  ─────────────────────────────
+   原实现用 applyBaseStyles() 给每个子元素写内联 !important，既难覆盖又像白模。
+   这里收口为语义令牌样式：状态只切 [data-active] / [aria-pressed]，TS 不再写内联。 */
+.vc-note-props-modal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-3);
+}
+
+.vc-np-path {
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: var(--wb-lh-tight);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-np-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-3);
+    width: 100%;
+}
+
+.vc-np-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    overflow: hidden;
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-surface);
+}
+
+.vc-np-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-bottom: var(--wb-hair-1) solid var(--wb-c-line);
+    background: var(--wb-c-paper);
+    text-align: left;
+}
+
+.vc-np-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--wb-r-chip);
+    background: color-mix(in srgb, var(--wb-c-accent) 18%, transparent);
+    color: var(--wb-c-accent-deep);
+    font-size: var(--wb-fs-13);
+    line-height: 1;
+}
+
+.vc-np-card-title {
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-13);
+    font-weight: 600;
+    line-height: var(--wb-lh-tight);
+}
+
+.vc-np-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--wb-sp-3);
+    padding: var(--wb-sp-3) var(--wb-hair-14) var(--wb-hair-14);
+    text-align: left;
+}
+
+.vc-np-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--wb-sp-2);
+}
+
+.vc-np-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--wb-sp-2);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background: var(--wb-c-paper);
+}
+
+.vc-np-field-label {
+    flex: 0 0 auto;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    font-weight: 600;
+    line-height: var(--wb-lh-tight);
+    text-align: left;
+}
+
+.vc-np-digits {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--wb-hair-6);
+    align-items: stretch;
+}
+
+.modal-content .vc-np-chip,
+.modal-content .vc-np-digit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    appearance: none;
+    min-height: 32px;
+    margin: 0;
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-13);
+    font-weight: 500;
+    line-height: var(--wb-lh-tight);
+    cursor: pointer;
+    box-shadow: none;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.modal-content .vc-np-chip {
+    padding: var(--wb-hair-6) var(--wb-sp-3);
+}
+
+.modal-content .vc-np-digit {
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    font-size: var(--wb-fs-14);
+    font-weight: 600;
+}
+
+.modal-content .vc-np-chip:hover,
+.modal-content .vc-np-digit:hover {
+    border-color: color-mix(in srgb, var(--wb-c-accent) 50%, var(--wb-c-line));
+    background: color-mix(in srgb, var(--wb-c-accent) 8%, var(--wb-c-paper));
+}
+
+.modal-content .vc-np-chip:focus-visible,
+.modal-content .vc-np-digit:focus-visible,
+.vc-np-input:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--wb-c-accent) 70%, transparent);
+    outline-offset: 2px;
+}
+
+.modal-content .vc-np-chip[data-active="true"],
+.modal-content .vc-np-digit[data-active="true"] {
+    border-color: var(--wb-c-accent);
+    background: color-mix(in srgb, var(--wb-c-accent) 18%, var(--wb-c-paper));
+    color: var(--wb-c-accent-deep);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-c-accent) 35%, transparent);
+}
+
+.vc-np-input {
+    width: 100%;
+    min-height: 32px;
+    padding: var(--wb-hair-6) var(--wb-hair-10);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background-color: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-13);
+    line-height: var(--wb-lh-tight);
+}
+
+.vc-np-auto,
+.vc-np-cycle-sum {
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: var(--wb-lh-ui);
+    text-align: left;
+}
+
+.modal-content .vc-np-cancel,
+.modal-content .vc-np-save {
+    flex: 1 1 0;
+    min-height: 36px;
+    padding: var(--wb-sp-2) var(--wb-hair-14);
+    border-radius: var(--wb-r-chip);
+    font-size: var(--wb-fs-14);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-content .vc-np-cancel {
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    background: transparent;
+    color: var(--wb-c-ink);
+    box-shadow: none;
+}
+
+.modal-content .vc-np-cancel:hover {
+    background: color-mix(in srgb, var(--wb-c-accent) 8%, transparent);
+    border-color: color-mix(in srgb, var(--wb-c-accent) 45%, var(--wb-c-line));
+}
+
+/* ─────────────────────────────  操作审计日志  ─────────────────────────────
+   原实现整段内联 style.setProperty + !important，且没有一条类规则。现在全部回到令牌。 */
+.vc-audit-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wb-sp-2);
+    margin-bottom: var(--wb-sp-2);
+}
+
+select.vc-audit-select {
+    flex: 0 1 auto;
+    min-width: 128px;
+    max-width: 100%;
+    background-color: var(--wb-c-paper);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-13);
+}
+
+.vc-audit-keyword {
+    flex: 1 1 160px;
+    min-width: 140px;
+    min-height: 32px;
+    padding: var(--wb-hair-6) var(--wb-hair-10);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background-color: var(--wb-c-paper);
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-13);
+}
+
+.vc-audit-keyword:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--wb-c-accent) 70%, transparent);
+    outline-offset: 2px;
+}
+
+.vc-audit-stat {
+    margin-bottom: var(--wb-sp-2);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: var(--wb-lh-tight);
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-audit-list {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-2);
+    background: var(--wb-c-paper);
+}
+
+.vc-audit-empty {
+    padding: var(--wb-sp-6) var(--wb-sp-3);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-13);
+    line-height: var(--wb-lh-reading);
+    text-align: center;
+    white-space: pre-line;
+}
+
+.vc-audit-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-bottom: var(--wb-hair-1) solid color-mix(in srgb, var(--wb-c-line) 65%, transparent);
+    transition: background-color .12s ease;
+}
+
+.vc-audit-row:last-child {
+    border-bottom: none;
+}
+
+.vc-audit-row:hover {
+    background: color-mix(in srgb, var(--wb-c-accent) 6%, var(--wb-c-paper));
+}
+
+.vc-audit-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wb-sp-2);
+}
+
+.vc-audit-time {
+    flex-shrink: 0;
+    color: var(--wb-c-ink-3);
+    font-size: var(--wb-fs-12);
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-audit-op {
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-13);
+    font-weight: 600;
+}
+
+.vc-audit-badge {
+    flex-shrink: 0;
+    padding: 1px var(--wb-sp-2);
+    border-radius: var(--wb-r-pill);
+    color: var(--wb-c-ink);
+    font-size: var(--wb-fs-11);
+    font-weight: 600;
+    line-height: var(--wb-lh-tight);
+}
+
+.vc-audit-badge[data-tone="ok"] {
+    background: color-mix(in srgb, var(--wb-c-success) 18%, transparent);
+}
+
+.vc-audit-badge[data-tone="fail"] {
+    background: color-mix(in srgb, var(--wb-c-amber) 20%, transparent);
+}
+
+.vc-audit-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--wb-sp-2);
+}
+
+.vc-audit-count {
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: var(--wb-lh-ui);
+}
+
+.vc-audit-detail {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.vc-audit-detail > summary {
+    display: inline-flex;
+    align-items: center;
+    color: var(--wb-c-accent-deep);
+    font-size: var(--wb-fs-12);
+    cursor: pointer;
+}
+
+.vc-audit-detail-box {
+    margin-top: var(--wb-hair-6);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-radius: var(--wb-r-chip);
+    background: var(--wb-c-surface);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: var(--wb-lh-ui);
+    overflow-wrap: anywhere;
+}
+
+.vc-audit-detail-box ul {
+    margin: var(--wb-hair-6) 0 0;
+    padding-left: var(--wb-sp-4);
+}
+
+.vc-audit-more {
+    padding: var(--wb-hair-10) var(--wb-sp-3);
+    color: var(--wb-c-ink-3);
+    font-size: var(--wb-fs-12);
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .vc-np-card-body {
+        padding: var(--wb-hair-10) var(--wb-sp-3) var(--wb-sp-3);
+    }
+
+    .modal-content .vc-np-chip {
+        flex: 1 1 auto;
+    }
+
+    .vc-audit-controls > select.vc-audit-select {
+        flex: 1 1 calc(50% - var(--wb-sp-1));
+        min-height: var(--wb-btn-h-touch);
+    }
+
+    .vc-audit-keyword {
+        flex: 1 1 100%;
+        min-height: var(--wb-btn-h-touch);
+    }
+
+    .vc-audit-row {
+        padding: var(--wb-sp-2);
+    }
+}

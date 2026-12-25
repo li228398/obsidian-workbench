@@ -89,15 +89,11 @@ export class AuditLogModal extends ModalShell {
 	/** 筛选栏：操作类型 + 时间范围 + 关键词。 */
 	private buildControls(parent: HTMLElement): void {
 		const bar = parent.createDiv({ cls: "vc-audit-controls" });
-		bar.style.setProperty("display", "flex");
-		bar.style.setProperty("flex-wrap", "wrap");
-		bar.style.setProperty("gap", "8px");
-		bar.style.setProperty("align-items", "center");
-		bar.style.setProperty("margin-bottom", "10px");
 
 		// 操作类型
 		const opSel = document.createElement("select");
-		opSel.addClass("vc-audit-select");
+		opSel.addClass("dropdown", "vc-audit-select");
+		opSel.setAttribute("aria-label", "按操作类型筛选");
 		const allOpt = document.createElement("option");
 		allOpt.value = "all";
 		allOpt.textContent = "全部操作";
@@ -115,7 +111,8 @@ export class AuditLogModal extends ModalShell {
 
 		// 时间范围
 		const sinceSel = document.createElement("select");
-		sinceSel.addClass("vc-audit-select");
+		sinceSel.addClass("dropdown", "vc-audit-select");
+		sinceSel.setAttribute("aria-label", "按时间范围筛选");
 		for (const k of Object.keys(SINCE_LABEL) as SinceFilter[]) {
 			const o = document.createElement("option");
 			o.value = k;
@@ -130,10 +127,9 @@ export class AuditLogModal extends ModalShell {
 		// 关键词（按文件路径过滤）
 		const kw = document.createElement("input");
 		kw.type = "search";
-		kw.placeholder = "按文件路径筛选…";
+		kw.placeholder = "按文件路径或说明筛选…";
 		kw.addClass("vc-audit-keyword");
-		kw.style.setProperty("flex", "1");
-		kw.style.setProperty("min-width", "140px");
+		kw.setAttribute("aria-label", "按文件路径或说明筛选");
 		kw.addEventListener("input", () => {
 			this.keyword = kw.value.trim().toLowerCase();
 			this.render();
@@ -144,9 +140,6 @@ export class AuditLogModal extends ModalShell {
 		bar.appendChild(kw);
 
 		this.statEl = parent.createDiv({ cls: "vc-audit-stat" });
-		this.statEl.style.setProperty("font-size", "12px", "important");
-		this.statEl.style.setProperty("opacity", "0.75", "important");
-		this.statEl.style.setProperty("margin-bottom", "8px");
 	}
 
 	/** 底栏：刷新 + 清空。 */
@@ -199,10 +192,6 @@ export class AuditLogModal extends ModalShell {
 			empty.textContent = all.length === 0
 				? "暂无审计记录（通常不是故障）：这本账只记「显式写操作」——\n重组 · 历史恢复 · 时间旅行 · 批量属性/替换 · 自动整理 · 笔记体检 · 捕获箱分流。\n日常新增 / 编辑 / 删除不在这里，记在「变动面板」与编年史。\n日志文件（各库根目录）：" + auditLog.location
 				: "当前筛选条件下没有匹配的记录。";
-			empty.style.setProperty("padding", "24px 12px");
-			empty.style.setProperty("text-align", "center", "important");
-			empty.style.setProperty("white-space", "pre-line", "important");
-			empty.style.setProperty("opacity", "0.7", "important");
 			return;
 		}
 
@@ -212,69 +201,26 @@ export class AuditLogModal extends ModalShell {
 		if (rows.length > shown.length) {
 			const more = list.createDiv({ cls: "vc-audit-more" });
 			more.textContent = `… 另有 ${rows.length - shown.length} 条未显示（请缩小筛选范围）`;
-			more.style.setProperty("padding", "10px 4px");
-			more.style.setProperty("font-size", "12px", "important");
-			more.style.setProperty("opacity", "0.7", "important");
 		}
 	}
 
-	/** 单行记录：时间 + 操作类型 + 成败徽章 + 文件数 + 可展开详情（移动端可换行卡片，不再被推到最右）。 */
+	/** 单行记录：时间 + 操作类型 + 成败徽章 + 文件数 + 可展开详情（样式见 modal-surfaces.css）。 */
 	private renderRow(parent: HTMLElement, e: AuditEntry): void {
 		const row = parent.createDiv({ cls: "vc-audit-row" });
-		row.style.setProperty("display", "flex");
-		row.style.setProperty("flex-direction", "column");
-		row.style.setProperty("gap", "4px");
-		row.style.setProperty("padding", "7px 6px");
-		row.style.setProperty(
-			"border-bottom",
-			"1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent)",
-			"important",
-		);
 
 		// 主行：时间 + 操作类型 + 成败徽章（横向，可换行）
 		const main = row.createDiv({ cls: "vc-audit-main" });
-		main.style.setProperty("display", "flex");
-		main.style.setProperty("align-items", "center");
-		main.style.setProperty("gap", "8px");
-		main.style.setProperty("flex-wrap", "wrap");
-
-		const time = main.createSpan({ cls: "vc-audit-time", text: fmtTime(e.ts) });
-		time.style.setProperty("font-size", "12px", "important");
-		time.style.setProperty("opacity", "0.7", "important");
-		time.style.setProperty("flex-shrink", "0", "important");
-
-		const op = main.createSpan({ cls: "vc-audit-op", text: OP_LABEL[e.op] ?? e.op });
-		op.style.setProperty("font-weight", "600", "important");
-
-		// 成败徽章：柔和高亮（R10：不用 --text-error 当文字色）
+		main.createSpan({ cls: "vc-audit-time", text: fmtTime(e.ts) });
+		main.createSpan({ cls: "vc-audit-op", text: OP_LABEL[e.op] ?? e.op });
 		const badge = main.createSpan({ cls: "vc-audit-badge", text: e.ok ? "成功" : "失败" });
-		badge.style.setProperty("font-size", "11px", "important");
-		badge.style.setProperty("padding", "1px 8px");
-		badge.style.setProperty("border-radius", "999px", "important");
-		badge.style.setProperty("flex-shrink", "0", "important");
-		badge.style.setProperty("color", "var(--text-normal)", "important");
-		badge.style.setProperty(
-			"background",
-			e.ok
-				? "color-mix(in srgb, var(--vc-moss) 18%, transparent)"
-				: "color-mix(in srgb, var(--vc-amber) 22%, transparent)",
-			"important",
-		);
+		badge.dataset.tone = e.ok ? "ok" : "fail";
 
-		// 次行：文件数（若有）+ 详情（左对齐，不再 margin-left:auto 推到最右）
+		// 次行：文件数（若有）+ 详情（左对齐）
 		const sub = row.createDiv({ cls: "vc-audit-sub" });
-		sub.style.setProperty("display", "flex");
-		sub.style.setProperty("align-items", "flex-start");
-		sub.style.setProperty("gap", "8px");
-		sub.style.setProperty("flex-wrap", "wrap");
-		sub.style.setProperty("margin-left", "2px");
-
-		const cnt = sub.createSpan({
+		sub.createSpan({
 			cls: "vc-audit-count",
 			text: e.files.length > 0 ? `${e.files.length} 个文件` : "无文件影响",
 		});
-		cnt.style.setProperty("font-size", "12px", "important");
-		cnt.style.setProperty("opacity", "0.7", "important");
 
 		// 详情（文件列表 / 失败原因 / 备份目录）折叠展示
 		const hasDetail = e.files.length > 0 || !!e.detail || !!e.backupDir;
@@ -282,7 +228,6 @@ export class AuditLogModal extends ModalShell {
 			const det = sub.createEl("details", { cls: "vc-audit-detail" });
 			det.createEl("summary", { text: "详情" });
 			const box = det.createDiv({ cls: "vc-audit-detail-box" });
-			box.style.setProperty("font-size", "12px", "important");
 			if (e.backupDir) {
 				box.createDiv({ text: `备份目录：${e.backupDir}` });
 			}

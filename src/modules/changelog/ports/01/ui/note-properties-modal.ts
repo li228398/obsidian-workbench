@@ -69,17 +69,15 @@ export class NotePropertiesModal extends ModalShell {
 		pathLine.textContent = folder && folder !== "/" ? folder : "库根";
 		pathLine.setAttribute("title", this.file.path);
 
-		// 独立卡片式表单：每个字段一张精致小卡片
+		// 独立卡片式表单：每个字段一张精致小卡片（样式统一在 modal-surfaces.css）
 		const panel = body.createDiv({ cls: "vc-np-panel" });
-		panel.style.cssText +=
-			";display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:16px !important;width:100% !important;";
 
 		// ── 卡片一：阅读状态 ──
 		this.buildCard(panel, "book-open", "阅读状态", (body) => {
 			const group = body.createDiv({ cls: "vc-np-btn-row" });
 			for (const s of READING_STATUSES) {
 				const btn = group.createEl("button", {
-					cls: `vc-np-chip ${s === this.currentStatus ? "is-active" : ""}`,
+					cls: "vc-np-chip",
 					text: s,
 				});
 				if (s === this.currentStatus) this.markActive(btn);
@@ -106,7 +104,7 @@ export class NotePropertiesModal extends ModalShell {
 			};
 			for (let r = RATING_MIN; r <= RATING_MAX; r++) {
 				const btn = digits.createEl("button", {
-					cls: `vc-np-digit ${r === this.currentRating ? "is-active" : ""}`,
+					cls: "vc-np-digit",
 					text: r === 0 ? "无" : String(r),
 				});
 				btn.dataset.val = String(r);
@@ -122,7 +120,7 @@ export class NotePropertiesModal extends ModalShell {
 			for (const p of PROGRESS_OPTIONS) {
 				const active = this.currentProgress === p;
 				const btn = group.createEl("button", {
-					cls: `vc-np-chip ${active ? "is-active" : ""}`,
+					cls: "vc-np-chip",
 					text: p,
 				});
 				btn.dataset.val = p;
@@ -161,7 +159,7 @@ export class NotePropertiesModal extends ModalShell {
 			const priGroup = priField.createDiv({ cls: "vc-np-btn-row" });
 			for (const pr of READING_PRIORITIES) {
 				const btn = priGroup.createEl("button", {
-					cls: `vc-np-chip ${pr === this.currentPriority ? "is-active" : ""}`,
+					cls: "vc-np-chip",
 					text: pr,
 				});
 				if (pr === this.currentPriority) this.markActive(btn);
@@ -192,174 +190,6 @@ export class NotePropertiesModal extends ModalShell {
 
 		const saveBtn = this.footEl.createEl("button", { cls: "mod-cta vc-np-save", text: "保存属性" });
 		saveBtn.onclick = () => void this.save();
-
-		// 兜底：对所有 vc-np 子容器注入基线样式（JS 内联最高优先级，绕开主题压制）
-		this.applyBaseStyles(body);
-	}
-
-	/**
-	 * 递归对所有 .vc-np-* 容器注入基线样式（抗主题 CSS 压制）。
-	 *
-	 * 2026-11-06 修：原实现是 `forceCenter` —— 一律 `align-items:center` +
-	 * `justify-content:center` + `text-align:center`，于是标题折两行、卡片标题条
-	 * 飘到卡片中间、字段标签缩成 64px 居中、"计划日期"孤零零挂在中间（用户截图"很怪"）。
-	 * 现在按容器类型分开：列容器左对齐、按钮行左起、按钮内部才居中、footer 靠右。
-	 */
-	private applyBaseStyles(root: HTMLElement): void {
-		root
-			.querySelectorAll<HTMLElement>(".vc-np-header, .vc-np-panel, .vc-np-card, .vc-np-card-head, .vc-np-card-body, .vc-np-btn-row, .vc-np-field, .vc-np-digits, .vc-np-auto, .vc-np-cycle-sum, .vc-np-footer, .vc-np-chip, .vc-np-digit, .vc-np-input, .vc-np-field-label, .vc-np-card-icon, .vc-np-card-title, .vc-np-cancel, .vc-np-save")
-			.forEach((el) => {
-				const cls = el.classList;
-				const isColumn =
-					cls.contains("vc-np-panel") ||
-					cls.contains("vc-np-card") ||
-					cls.contains("vc-np-card-body") ||
-					cls.contains("vc-np-field");
-				// 只有"按钮/徽标本体"内部需要居中，别的都左对齐
-				const centerInside =
-					cls.contains("vc-np-chip") ||
-					cls.contains("vc-np-digit") ||
-					cls.contains("vc-np-save") ||
-					cls.contains("vc-np-cancel") ||
-					cls.contains("vc-np-card-icon");
-
-				el.style.setProperty("display", "flex");
-				if (isColumn) {
-					el.style.setProperty("flex-direction", "column");
-					el.style.setProperty("align-items", "stretch");
-					el.style.setProperty("justify-content", "flex-start");
-					el.style.setProperty("width", "100%");
-				} else if (centerInside) {
-					el.style.setProperty("align-items", "center");
-					el.style.setProperty("justify-content", "center");
-				} else {
-					el.style.setProperty("flex-wrap", "wrap");
-					el.style.setProperty("align-items", "center");
-					el.style.setProperty("justify-content", "flex-start");
-				}
-				el.style.setProperty("text-align", centerInside ? "center" : "left", "important");
-
-
-				// 独立字段卡片：加粗边框 + 圆角 + 底色 + 微投影（与 CSS 一致，内联兜底抗压制）
-				if (cls.contains("vc-np-card")) {
-					el.style.setProperty("border", "1px solid color-mix(in srgb, var(--background-modifier-border) 80%, var(--text-muted) 20%)", "important");
-					el.style.setProperty("border-radius", "var(--radius-m)", "important");
-					el.style.setProperty("background", "var(--background-primary-alt, var(--background-secondary))", "important");
-					el.style.setProperty("overflow", "hidden");
-					el.style.setProperty("box-shadow", "0 2px 5px rgba(0,0,0,.08), inset 0 1px 0 color-mix(in srgb, var(--background-modifier-border) 50%, transparent)", "important");
-				}
-				// 反色标题条：深一阶背景 + 内侧顶部收边（全站禁用左侧装饰竖线）
-				if (cls.contains("vc-np-card-head")) {
-					el.style.setProperty("gap", "8px");
-					el.style.setProperty("padding", "10px 14px");
-					el.style.setProperty("background", "var(--background-secondary)", "important");
-					el.style.setProperty("border-bottom", "1px solid color-mix(in srgb, var(--background-modifier-border) 70%, var(--text-muted) 30%)", "important");
-					el.style.setProperty("border-left", "none", "important");
-					el.style.setProperty("box-shadow", "inset 0 2px 0 color-mix(in srgb, var(--vc-moss) 55%, transparent)", "important");
-				}
-				// 卡片内容区 padding
-				if (cls.contains("vc-np-card-body")) {
-					el.style.setProperty("gap", "10px");
-					el.style.setProperty("padding", "14px 15px 15px");
-				}
-				// 子字段分区（淡底 + 边框）
-				if (cls.contains("vc-np-field")) {
-					el.style.setProperty("gap", "12px");
-					el.style.setProperty("padding", "9px 11px");
-					el.style.setProperty("border-radius", "var(--radius-s)", "important");
-					el.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-					el.style.setProperty("background", "var(--background-primary)", "important");
-				}
-				// 标题图标圆角徽标
-				if (cls.contains("vc-np-card-icon")) {
-					el.style.setProperty("font-size", "13px", "important");
-					el.style.setProperty("line-height", "1", "important");
-					el.style.setProperty("width", "22px");
-					el.style.setProperty("height", "22px");
-					el.style.setProperty("border-radius", "var(--radius-s)", "important");
-					el.style.setProperty("background", "color-mix(in srgb, var(--vc-moss) 20%, transparent)", "important");
-				}
-				// 标题文字
-				if (cls.contains("vc-np-card-title")) {
-					el.style.setProperty("font-size", "12.5px", "important");
-					el.style.setProperty("font-weight", "700", "important");
-					el.style.setProperty("color", "var(--text-normal)", "important");
-					el.style.setProperty("letter-spacing", ".04em", "important");
-				}
-				// chip 按钮基础态（选中态由 markActive 覆盖）
-				if (cls.contains("vc-np-chip") && !cls.contains("is-active")) {
-					el.style.setProperty("appearance", "none", "important");
-					el.style.setProperty("padding", "7px 16px");
-					el.style.setProperty("border-radius", "var(--radius-s)", "important");
-					el.style.setProperty("border", "1px solid color-mix(in srgb, var(--background-modifier-border) 75%, var(--text-muted) 25%)", "important");
-					el.style.setProperty("background", "var(--background-primary)", "important");
-					el.style.setProperty("color", "var(--text-normal)", "important");
-					el.style.setProperty("font-size", "13px", "important");
-					el.style.setProperty("font-weight", "500", "important");
-				}
-				// 评分数字按钮基础态（digit 容器为 grid 7 列，勿被通用 flex 覆盖）
-				if (cls.contains("vc-np-digit") && !cls.contains("is-active")) {
-					el.style.setProperty("display", "flex"); // 单格内部仍居中
-					el.style.setProperty("appearance", "none", "important");
-					el.style.setProperty("aspect-ratio", "1 / 1");
-					el.style.setProperty("padding", "0");
-					el.style.setProperty("border-radius", "var(--radius-s)", "important");
-					el.style.setProperty("border", "1px solid color-mix(in srgb, var(--background-modifier-border) 75%, var(--text-muted) 25%)", "important");
-					el.style.setProperty("background", "var(--background-primary)", "important");
-					el.style.setProperty("color", "var(--text-normal)", "important");
-					el.style.setProperty("font-size", "14px", "important");
-					el.style.setProperty("font-weight", "600", "important");
-				}
-				// 评分数字矩阵容器：覆盖通用 flex，用 grid 7 列
-				if (cls.contains("vc-np-digits")) {
-					el.style.setProperty("display", "grid");
-					el.style.setProperty("grid-template-columns", "repeat(7, 1fr)");
-					el.style.setProperty("gap", "6px");
-					el.style.setProperty("align-items", "stretch");
-					el.style.setProperty("justify-content", "stretch");
-				}
-				// 日期输入
-				if (cls.contains("vc-np-input")) {
-					el.style.setProperty("font-size", "13px", "important");
-					el.style.setProperty("padding", "6px 9px");
-					el.style.setProperty("border-radius", "var(--radius-s)", "important");
-					el.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-					el.style.setProperty("background", "var(--background-primary)", "important");
-					el.style.setProperty("color", "var(--text-normal)", "important");
-				}
-				// 字段标签：左对齐、宽度自适应（原来 `flex:0 0 64px` + 居中 → 标签缩成一小块）
-				if (cls.contains("vc-np-field-label")) {
-					el.style.setProperty("flex", "0 0 auto");
-					el.style.setProperty("text-align", "left", "important");
-					el.style.setProperty("font-size", "12px", "important");
-					el.style.setProperty("font-weight", "700", "important");
-					el.style.setProperty("color", "var(--text-muted)", "important");
-				}
-				// 底部操作栏
-				if (cls.contains("vc-np-footer")) {
-					el.style.setProperty("display", "flex");
-					el.style.setProperty("flex-direction", "row");
-					el.style.setProperty("gap", "10px");
-					el.style.setProperty("padding", "14px 18px 18px");
-					el.style.setProperty("border-top", "1px solid var(--background-modifier-border)", "important");
-				}
-				// 自动日期行 / 周期文字（左对齐：这两行是"信息"，居中最难读）
-				if (cls.contains("vc-np-auto") || cls.contains("vc-np-cycle-sum")) {
-					el.style.setProperty("font-size", "12px", "important");
-					el.style.setProperty("color", "var(--text-muted)", "important");
-					el.style.setProperty("line-height", "1.5", "important");
-					el.style.setProperty("text-align", "left", "important");
-				}
-				// footer 按钮撑满
-				if (cls.contains("vc-np-cancel") || cls.contains("vc-np-save")) {
-					el.style.setProperty("flex", "1 1 0");
-					el.style.setProperty("padding", "9px 14px");
-					el.style.setProperty("border-radius", "var(--radius-s)", "important");
-					el.style.setProperty("font-size", "13.5px", "important");
-					el.style.setProperty("font-weight", "600", "important");
-					el.style.setProperty("cursor", "pointer", "important");
-				}
-			});
 	}
 
 	/** 计算两个 YYYY-MM-DD 的相差天数（b - a，正为 b 更晚）。 */
@@ -416,7 +246,7 @@ export class NotePropertiesModal extends ModalShell {
 		return "尚未开始阅读";
 	}
 
-	/** 建一张独立字段卡片：反色标题条（图标+标题）+ 内容区。 */
+	/** 建一张独立字段卡片：标题条（图标+标题）+ 内容区（样式见 modal-surfaces.css）。 */
 	private buildCard(
 		parent: HTMLElement,
 		icon: string,
@@ -424,49 +254,26 @@ export class NotePropertiesModal extends ModalShell {
 		buildBody: (body: HTMLDivElement) => void,
 	): HTMLDivElement {
 		const card = parent.createDiv({ cls: "vc-np-card" });
-		card.style.cssText +=
-			";display:flex !important;flex-direction:column !important;align-items:stretch !important;width:100% !important;";
 		const head = card.createDiv({ cls: "vc-np-card-head" });
-		// 卡片标题条：贴在左上角（原来居中 → 截图里"绿条+标签"飘在卡片中间）
-		head.style.cssText +=
-			";display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:8px !important;text-align:left !important;";
 		head.createSpan({ cls: "vc-np-card-icon" });
 		const icoEl = head.querySelector<HTMLElement>(".vc-np-card-icon");
 		if (icoEl) setIcon(icoEl, icon);
 		head.createSpan({ cls: "vc-np-card-title", text: title });
 		const body = card.createDiv({ cls: "vc-np-card-body" });
-		body.style.cssText +=
-			";display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:flex-start !important;gap:10px !important;width:100% !important;text-align:left !important;";
 		buildBody(body);
 		return card;
 	}
 
-	/** 选中态兜底：用内联样式最高优先级，确保即使主题 CSS 压制也可见。 */
+	/** 选中态：只切换 data-active / aria-pressed，视觉由 CSS 令牌统一控制。 */
 	private markActive(el: HTMLElement): void {
-		el.classList.add("is-active");
-		el.style.setProperty("border-color", "var(--vc-moss)", "important");
-		el.style.setProperty(
-			"background",
-			"color-mix(in srgb, var(--vc-moss) 22%, transparent)",
-			"important",
-		);
-		el.style.setProperty("color", "var(--vc-moss)", "important");
-		el.style.setProperty("font-weight", "700", "important");
-		el.style.setProperty(
-			"box-shadow",
-			"inset 0 0 0 1px color-mix(in srgb, var(--vc-moss) 40%, transparent)",
-			"important",
-		);
+		el.dataset.active = "true";
+		el.setAttribute("aria-pressed", "true");
 	}
 
-	/** 取消选中：清内联样式，回退到 .vc-np-chip 默认态。 */
+	/** 取消选中：回退到默认态。 */
 	private markInactive(el: HTMLElement): void {
-		el.classList.remove("is-active");
-		el.style.removeProperty("border-color");
-		el.style.removeProperty("background");
-		el.style.removeProperty("color");
-		el.style.removeProperty("font-weight");
-		el.style.removeProperty("box-shadow");
+		delete el.dataset.active;
+		el.setAttribute("aria-pressed", "false");
 	}
 
 	private async save(): Promise<void> {
