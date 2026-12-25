@@ -340,6 +340,8 @@ export class OutlineBoardView extends ItemView {
 
     private render(): void {
         const root = this.contentEl;
+        // 元数据刷新/筛选切换会整页重绘；保留原滚动位置，避免长列表被拉回顶部
+        const keepScrollTop = root.scrollTop;
         // 元数据刷新会整页重绘；若用户正在检索框里打字，重建后把焦点还回去
         const searchHadFocus = root.querySelector(".hdd-board-search-input") === document.activeElement;
         root.empty();
@@ -686,6 +688,7 @@ export class OutlineBoardView extends ItemView {
             painters[key]?.();
         }
 
+        if (keepScrollTop > 0) root.scrollTop = keepScrollTop;
         if (searchHadFocus) {
             const input = root.querySelector<HTMLInputElement>(".hdd-board-search-input");
             if (input) {
@@ -987,8 +990,14 @@ export class OutlineBoardView extends ItemView {
         toggle.addEventListener("click", (ev) => {
             ev.stopPropagation();
             const next = !card.classList.contains("is-collapsed");
+            // 折叠/展开会改变上方卡片高度：以被点卡片标题为锚点补偿滚动，
+            // 保持它在视口原位，避免列表跳走、丢失当前位置。
+            const anchorBefore = toggle.getBoundingClientRect().top;
+            const scrollBefore = this.contentEl.scrollTop;
             this.setCardCollapsed(key, next);
             apply(next);
+            const delta = toggle.getBoundingClientRect().top - anchorBefore;
+            if (Math.abs(delta) > 1) this.contentEl.scrollTop = scrollBefore + delta;
         });
         return body;
     }
