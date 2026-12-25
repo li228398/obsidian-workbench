@@ -58,15 +58,19 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
   // 修法：等 layoutReady 再订阅，并把「订阅时库里已有的路径」记为基线——这些 create 一律忽略；
   // 基线路径只忽略首轮扫描一次（之后删了重建仍能收），新导入/新建的路径不在基线，照常进预览框。
   const startupBaseline = new Set<string>();
-  let baselineTimer: number | null = null;
 
   const register = (): void => {
     if (disposed) return;
     for (const f of app.vault.getMarkdownFiles()) startupBaseline.add(f.path);
-    baselineTimer = setTimeout(() => {
-      baselineTimer = null;
-      startupBaseline.clear();
-    }, 5000) as unknown as number;
+    // 用户打开已有文档时不再弹收录框：原实现 5 秒后清空基线，大库扫描/同步晚到的 create
+    // 会被误判成新文件；现在基线保持到会话结束，只有「先删后建」或真正新增的文件才触发。
+
+    // 已存在路径在会话内被删 → 从基线移除，之后重建才会按新文件处理。
+    const deleted = app.vault.on("delete", (file) => {
+      const p = (file as { path?: unknown }).path;
+      if (typeof p === "string") startupBaseline.delete(p);
+    });
+    offs.push(() => app.vault.offref(deleted));
 
     const created = app.vault.on("create", (file) => {
       const p = (file as { path?: unknown }).path;
@@ -97,10 +101,6 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
     runtime,
     dispose(): void {
       disposed = true;
-      if (baselineTimer !== null) {
-        clearTimeout(baselineTimer);
-        baselineTimer = null;
-      }
       for (const off of offs.splice(0)) {
         try {
           off();
