@@ -428,9 +428,12 @@ body {
 	background: var(--background-modifier-hover);
 }
 .vc-cw-nav-row.is-nest.is-active > .vc-cw-nav-main {
-	background: var(--background-modifier-hover);
+	/* 2026-12-25：仅靠浅灰底+强调字在深色主题/窄栏里不够明显（2027→07 选中无反馈）；
+	   加左侧强调竖条与轻洗底，当前位置一眼可见。 */
+	background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-modifier-hover));
 	color: var(--interactive-accent);
 	font-weight: 600;
+	box-shadow: inset 3px 0 0 var(--interactive-accent);
 }
 .vc-cw-nav-chev {
 	display: inline-flex;
