@@ -919,6 +919,22 @@ export default class WorkbenchPlugin extends Plugin {
     });
   }
 
+  /** 不注入通用「专注列表」按钮的视图：没有“非列表区 + 列表区”的折叠结构 */
+  private readonly noListFocusViews = new Set<string>([
+    // 游戏化 / 画布 / 仪表盘类
+    "health-center-view", // 小镇居民（体检）
+    "field-manor-view", // 大河田野
+    "memory-eco-view", // 记忆森林
+    "star-map-view", // 星图
+    "mine-view", // 矿脉
+    "friend-view", // 伙伴
+    "growth-trajectory-view", // 时光档案
+    "vault-changelog-home", // 首页
+    "vault-changelog-dashboard", // 指挥中心
+    "vault-changelog-reading-profile", // 阅读画像
+    "stats-view", // 统计视图
+  ]);
+
   private mountSwitcherBar(view: View, viewType: string): void {
     const info = navIndex().get(viewType);
     if (!info) return;
@@ -936,7 +952,8 @@ export default class WorkbenchPlugin extends Plugin {
         runProbe: () => void this.runProbe(view.containerEl),
       },
       // 所有视图都开韧性模式：01/03 的异步 render 同样会 empty contentEl
-      { resilient: true },
+      // 画布、游戏化、仪表盘类视图没有“头部+长列表”结构，注入「专注列表」只会平白多一条空工具条
+      { resilient: true, listFocus: !this.noListFocusViews.has(viewType) },
     );
   }
 

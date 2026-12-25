@@ -33,6 +33,8 @@ export interface SwitcherBarDeps {
 export interface MountOptions {
   /** 02 的 React 视图用：DOM 被视图自己清掉/重渲染后自动补回 */
   readonly resilient?: boolean;
+  /** 是否注入通用「专注列表」按钮；画布/游戏化/仪表盘类视图传 false */
+  readonly listFocus?: boolean;
 }
 
 /** 已挂过就返回 null（视图重开或 onOpen 被调两次时不叠两条） */
@@ -185,7 +187,8 @@ export function mountViewSwitcherBar(
       syncFocusBtn(btn);
     }
   };
-  ensureFocusBtn();
+  const listFocusEnabled = options.listFocus !== false;
+  if (listFocusEnabled) ensureFocusBtn();
 
   // 放到最前：视图自己的头部卡留在下面，切换条永远在窗口最上沿
   host.prepend(bar);
@@ -193,8 +196,10 @@ export function mountViewSwitcherBar(
   if (options.resilient) {
     const observer = new MutationObserver(() => {
       if (!host.contains(bar)) host.prepend(bar);
-      ensureFocusBtn();
-      if (focusOn) applyFocus(true);
+      if (listFocusEnabled) {
+        ensureFocusBtn();
+        if (focusOn) applyFocus(true);
+      }
     });
     observer.observe(host, { childList: true, subtree: true });
     const target = view as unknown as { onClose?: (...args: unknown[]) => unknown };
