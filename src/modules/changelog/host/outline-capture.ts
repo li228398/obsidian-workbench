@@ -105,6 +105,12 @@ export function attachOutlineCapture(host: LegacyChangelogHost, app: ChangelogAp
     runtime,
     dispose(): void {
       disposed = true;
+      // 2026-12-25：清掉运行时未触发的聚合/防抖计时器，卸载后不再回调 UI。
+      try {
+        runtime.dispose();
+      } catch {
+        /* 运行时旧版本无 dispose 时忽略 */
+      }
       for (const off of offs.splice(0)) {
         try {
           off();

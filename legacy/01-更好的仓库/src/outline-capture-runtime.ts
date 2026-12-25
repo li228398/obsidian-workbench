@@ -152,6 +152,18 @@ export class OutlineCaptureRuntime {
 		}
 	}
 
+	/** 2026-12-25：插件卸载时清掉未触发的聚合/防抖计时器，避免卸载后仍弹一次收录框。 */
+	dispose(): void {
+		if (this.timer !== null) {
+			clearTimeout(this.timer);
+			this.timer = null;
+		}
+		for (const t of this.modifyTimers.values()) clearTimeout(t);
+		this.modifyTimers.clear();
+		this.pending.clear();
+		this.popupPaths.clear();
+	}
+
 	// ── 入口 ①：新建文件 ──
 
 	/** 由 main.ts 的 vault.on("create") 调用（md 才收；防抖聚合后弹一次框）。 */
