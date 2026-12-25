@@ -186,6 +186,7 @@ function renderFreshness(host: HTMLElement, f: Freshness): void {
 			["is-revisit", m.revisit],
 			["is-dormant", m.dormant],
 		] as const) {
+			if (n <= 0) continue;
 			const seg = el("i", `vc-fresh-seg ${cls}`);
 			seg.style.width = `${(n / total) * 100}%`;
 			bar.appendChild(seg);

@@ -306,14 +306,14 @@
    配色只用既有令牌：moss=新料·集中、amber=回访·大改、clay=爆发·扎心、灰=休眠·沉默。
    ════════════════════════════════════════════════════════════ */
 .vc-story-block {
-	margin-bottom: var(--p01-vc-space-12);
+	margin-bottom: var(--p01-vc-space-16);
 }
 .vc-story-head {
 	display: flex;
 	align-items: baseline;
 	flex-wrap: wrap;
-	gap: var(--p01-vc-space-6);
-	margin-bottom: var(--p01-vc-space-6);
+	gap: var(--p01-vc-space-6) var(--p01-vc-space-8);
+	margin-bottom: var(--p01-vc-space-8);
 }
 .vc-story-title {
 	font-size: var(--p01-vc-fs-md);
@@ -335,20 +335,43 @@
 /* ── ① 时间轴 ── */
 .vc-story-axis {
 	position: relative;
-	height: 22px;
-	margin: var(--p01-vc-space-2) 0 var(--p01-vc-space-6);
+	height: 24px;
+	margin: 2px 0 var(--p01-vc-space-8);
 }
 .vc-story-axis-line {
 	position: absolute;
 	left: 0;
 	right: 0;
-	top: 10px;
+	top: 50%;
 	height: 2px;
+	transform: translateY(-50%);
 	border-radius: var(--p01-vc-radius-pill);
 	/* 纯 --background-modifier-border 在浅色主题下几乎看不见（实测 #e0e0e0）；
 	   混一点 text-muted 让"轴"成立 —— 否则只剩几个孤立的点 */
 	background: color-mix(in srgb, var(--text-muted) 28%, transparent);
 }
+/* 轴点：绝对定位的实心圆点。此前只有 :focus-visible 没有基础几何，点存在但不可见且点不到。 */
+.vc-story-dot {
+	position: absolute;
+	top: 50%;
+	width: 10px;
+	height: 10px;
+	margin: -5px 0 0 -5px;
+	box-sizing: border-box;
+	border: 2px solid var(--wb-c-surface, var(--background-primary));
+	border-radius: 50%;
+	background: var(--text-muted);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-muted) 35%, transparent);
+	cursor: pointer;
+	transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.vc-story-dot:hover {
+	transform: scale(1.25);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+}
+.vc-story-dot.is-burst { background: var(--p01-vc-clay); }
+.vc-story-dot.is-silent { background: var(--text-faint); }
+.vc-story-dot.is-bigday { background: var(--p01-vc-amber); }
 .vc-story-list {
 	display: flex;
 	flex-direction: column;
@@ -374,10 +397,19 @@
 /* ── ② 集中度 ── */
 .vc-story-bigrow {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	flex-wrap: wrap;
-	gap: var(--p01-vc-space-8);
+	gap: var(--p01-vc-space-8) var(--p01-vc-space-12);
 }
+.vc-story-big {
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.05;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--p01-vc-moss-text);
+}
+.vc-story-big.is-hot { color: var(--p01-vc-clay-text); }
 .vc-story-bigmeta {
 	display: flex;
 	flex-direction: column;
@@ -416,17 +448,32 @@
 .vc-story-legend-item {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--p01-vc-space-2);
+	gap: var(--p01-vc-space-4);
+	white-space: nowrap;
 }
+.vc-story-swatch {
+	display: inline-block;
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 2px;
+}
+.vc-story-swatch.is-fresh,
+.vc-fresh-seg.is-fresh { background: var(--p01-vc-moss); }
+.vc-story-swatch.is-revisit,
+.vc-fresh-seg.is-revisit { background: var(--p01-vc-amber); }
+.vc-story-swatch.is-dormant,
+.vc-fresh-seg.is-dormant { background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
 .vc-story-fresh {
 	display: flex;
 	flex-direction: column;
-	gap: var(--p01-vc-space-2);
+	gap: var(--p01-vc-space-4);
 }
 .vc-fresh-row {
 	display: flex;
 	align-items: center;
-	gap: var(--p01-vc-space-6);
+	gap: var(--p01-vc-space-8);
+	min-height: 20px;
 }
 .vc-fresh-month {
 	flex: 0 0 auto;
@@ -439,17 +486,34 @@
 	display: flex;
 	flex: 1 1 auto;
 	min-width: 0;
-	height: 8px;
+	height: 10px;
 	border-radius: var(--p01-vc-radius-pill);
 	overflow: hidden;
-	background: color-mix(in srgb, var(--wb-c-line) 45%, transparent);
+	background: color-mix(in srgb, var(--wb-c-line) 60%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-c-line) 45%, transparent);
+}
+.vc-fresh-seg {
+	display: block;
+	flex: 0 0 auto;
+	height: 100%;
+	min-width: 2px;
 }
 .vc-fresh-num {
 	flex: 0 0 auto;
 	font-size: var(--p01-vc-fs-2xs);
-	color: var(--text-faint);
+	color: var(--text-muted);
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+	.vc-story-legend {
+		flex-basis: 100%;
+		margin-left: 0;
+	}
+	.vc-story-big { font-size: 24px; }
+	.vc-fresh-row { gap: var(--p01-vc-space-4); }
+	.vc-fresh-month { width: 20px; }
+	.vc-fresh-num { font-size: 10px; color: var(--text-faint); }
 }
 .vc-wcc-title { font-size: var(--p01-vc-fs-md); font-weight: 700; color: var(--text-normal); }
 .vc-wcc-range { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -487,15 +551,33 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
    配色只走既有主题变量与令牌，不引入外部 hex。
    ════════════════════════════════════════════════════════════ */
 .vc-corridor-overview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--p01-vc-space-4) var(--p01-vc-space-12);
+	margin-bottom: var(--p01-vc-space-12);
 	padding: var(--p01-vc-space-6) var(--p01-vc-space-10);
 	border-left: 3px solid var(--interactive-accent);
 	border-radius: var(--p01-vc-radius-xs);
 	background: color-mix(in srgb, var(--interactive-accent) 8%, var(--wb-c-paper));
+	font-size: var(--p01-vc-fs-xs);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
 }
 .vc-corridor-overview-label {
 	margin-right: var(--p01-vc-space-4);
 	font-weight: 600;
 	color: var(--text-normal);
+}
+.vc-corridor-tip {
+	margin-top: var(--p01-vc-space-12);
+	font-size: var(--p01-vc-fs-2xs);
+	line-height: 1.6;
+	color: var(--text-faint);
+}
+.vc-corridor-pathhint {
+	margin-top: var(--p01-vc-space-8);
+	font-size: var(--p01-vc-fs-2xs);
+	color: var(--text-faint);
 }
 .vc-story-step {
 	flex: 0 0 auto;
@@ -1125,9 +1207,17 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 	white-space: nowrap;
 	color: var(--text-muted);
 }
-.vc-story-kind.is-burst { color: color-mix(in srgb, var(--interactive-accent) 78%, var(--text-normal)); border-color: color-mix(in srgb, var(--interactive-accent) 34%, var(--wb-c-line)); background: color-mix(in srgb, var(--interactive-accent) 9%, transparent); }
-.vc-story-kind.is-quiet { color: var(--text-muted); }
-.vc-story-kind.is-big { color: var(--wb-c-accent, var(--interactive-accent)); border-color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 30%, var(--wb-c-line)); }
+.vc-story-kind.is-burst {
+	color: var(--p01-vc-clay-text);
+	border-color: color-mix(in srgb, var(--p01-vc-clay) 34%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--p01-vc-clay) 10%, transparent);
+}
+.vc-story-kind.is-silent { color: var(--text-muted); }
+.vc-story-kind.is-bigday {
+	color: color-mix(in srgb, var(--p01-vc-amber) 70%, var(--text-normal));
+	border-color: color-mix(in srgb, var(--p01-vc-amber) 38%, var(--wb-c-line));
+	background: color-mix(in srgb, var(--p01-vc-amber) 10%, transparent);
+}
 .vc-story-item .vc-story-say { grid-column: auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 @media (max-width: 640px) {
 	.vc-story-item { grid-template-columns: auto minmax(0, 1fr); padding: 8px; gap: 4px 8px; }

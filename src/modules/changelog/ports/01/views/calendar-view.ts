@@ -849,12 +849,10 @@ export class CalendarView extends ItemView {
 			empty.appendText("（快照历史会被自动裁剪，90 天后就回溯不到了，只有这份账本会一直留着。）");
 			empty.createEl("br");
 			empty.appendText("编辑任意笔记后即可看到第一批事实（同一文件 5 分钟内的连续编辑只记一次）。");
-			const pathHint = empty.createDiv({
+			empty.createDiv({
+				cls: "vc-corridor-pathhint",
 				text: "账本目录：.repo-dashboard/chronicle/（按月分片，只追加不裁剪）",
 			});
-			pathHint.style.setProperty("margin-top", "8px");
-			pathHint.style.setProperty("font-size", "11px", "important");
-			pathHint.style.setProperty("color", "var(--text-faint)", "important");
 			return;
 		}
 
@@ -862,12 +860,6 @@ export class CalendarView extends ItemView {
 		const from = stats.firstAt ? new Date(stats.firstAt).toLocaleDateString() : "-";
 		const bar = body.createDiv({ cls: "vc-corridor-bar vc-corridor-overview" });
 		bar.createSpan({ cls: "vc-corridor-overview-label", text: "回廊总览" });
-		bar.style.setProperty("display", "flex");
-		bar.style.setProperty("flex-wrap", "wrap");
-		bar.style.setProperty("gap", "6px 14px");
-		bar.style.setProperty("margin-bottom", "12px");
-		bar.style.setProperty("font-size", "12px", "important");
-		bar.style.setProperty("color", "var(--text-muted)", "important");
 		for (const t of [
 			`账本共 ${stats.total} 条事实`,
 			`覆盖 ${stats.monthKeys.length} 个月`,
@@ -911,12 +903,10 @@ export class CalendarView extends ItemView {
 			void this.doRender();
 		});
 
-		const tip = body.createDiv({
+		body.createDiv({
+			cls: "vc-corridor-tip",
 			text: "回廊会跟着你的使用继续生长。点时间轴节点或已点亮的徽章，可在日历视图里看那个月。",
 		});
-		tip.style.setProperty("margin-top", "12px");
-		tip.style.setProperty("font-size", "11px", "important");
-		tip.style.setProperty("color", "var(--text-faint)", "important");
 	}
 
 	/**
