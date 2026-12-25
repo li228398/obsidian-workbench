@@ -1076,7 +1076,7 @@ body {
 }
 .vc-refactor-outline .vc-ref-bar-label { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .vc-refactor-outline .vc-ref-mode {
-	background: var(--wb-c-surface);
+	background-color: var(--wb-c-surface);
 	color: var(--text-normal);
 	border: 1px solid var(--wb-c-line);
 	border-radius: var(--radius-s, 6px);

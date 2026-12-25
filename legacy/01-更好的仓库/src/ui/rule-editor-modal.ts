@@ -329,15 +329,12 @@ export class RuleEditorModal extends ModalShell {
 		el.style.setProperty("width", "100%");
 		el.style.setProperty("box-sizing", "border-box");
 		el.style.setProperty("padding", "6px 8px");
-		el.style.setProperty("border-radius", "6px", "important");
-		el.style.setProperty(
-			"border",
-			"1px solid var(--background-modifier-border)",
-			"important",
-		);
-		el.style.setProperty("background", "var(--wb-c-paper)", "important");
-		el.style.setProperty("color", "var(--text-normal)", "important");
-		el.style.setProperty("font-size", "13px", "important");
+		el.style.setProperty("border-radius", "6px");
+		el.style.setProperty("border", "1px solid var(--background-modifier-border)");
+		// 只换底色，不覆盖主题给 select 的箭头 background-image。
+		el.style.setProperty("background-color", "var(--wb-c-paper)");
+		el.style.setProperty("color", "var(--text-normal)");
+		el.style.setProperty("font-size", "13px");
 	}
 
 	private footButton(text: string, onClick: () => void, cta = false): HTMLElement {

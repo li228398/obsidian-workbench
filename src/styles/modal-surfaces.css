@@ -867,9 +867,12 @@
     padding: 0 var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);
-    background: var(--wb-c-paper);
     color: var(--wb-c-ink);
     font-size: var(--wb-fs-12);
+}
+
+select.vc-nh-fmt {
+    background-color: var(--wb-c-paper);
 }
 
 .vc-nh-scanrow {
@@ -1619,10 +1622,11 @@
 }
 
 .vc-dup-item {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: var(--wb-sp-2);
-    padding: var(--wb-sp-2);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
     border-radius: var(--wb-r-chip);
     background: var(--wb-c-surface);
 }
@@ -1681,7 +1685,7 @@
 
 .vc-dup-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
     gap: var(--wb-sp-2);
 }
@@ -2606,5 +2610,9 @@ select.vc-brs-sel {
         grid-column: 1;
         grid-row: auto;
         justify-self: flex-end;
+    }
+
+    .vc-dup-item {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
