@@ -1535,6 +1535,10 @@ export class OutlineBoardView extends ItemView {
 
     /** P1 属性徽标：把 sidecar 的类型 / 主题 / 状态直接标在看板行内（有才显示，不制造空徽标） */
     private appendAttrBadges(row: HTMLElement, h: BoardHeading): void {
+        // 上手成本：右键菜单是隐藏入口，行悬停给一句可发现提示
+        if (!row.getAttribute("title")) {
+            row.setAttribute("title", "右键设置评分 / 不相关 / 类型 / 主题 / 状态");
+        }
         const store = this.attrStore;
         if (!store) return;
         const rec = getOutlineAttr(store.getData(), h.filePath, h.title, this.nthOfHeading(h));
