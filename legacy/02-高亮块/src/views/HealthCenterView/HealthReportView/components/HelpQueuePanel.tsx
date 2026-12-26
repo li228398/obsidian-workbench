@@ -5,6 +5,7 @@ import { RESIDENT_FILTER_BY_KEY } from '../utils/residentFilters'
 import type { ResidentFilterKey } from '../utils/residentFilters'
 import { isExcellentResident, isDistressedResident } from '../utils/residentClassify'
 import { hasUserTitle } from '../../../../core/blockTitle'
+import { RESIDENT_BATCH_SIZE, nextResidentExtraCount, residentMoreLabel, residentVisibleCount } from '../utils/residentPaging'
 
 /**
  * 🤝 居民页（2026-11-09 S4 初版 → 2026-12-24 改造成「全部居民」总览 · 豆包工作）
@@ -160,7 +161,8 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
   allResidents, residents, maxDisplay, onOpenResident, onCare, onOpenRoster, isNarrow,
 }) => {
   const [scope, setScope] = useState<Scope>('all')
-  const [showAll, setShowAll] = useState(false)
+  // 长列表保护（2026-12-26 压测）：一次只追加一批，避免 2500+ 居民卡片同步挂载卡死主线程
+  const [extraCount, setExtraCount] = useState(0)
 
   const total = residents.length
   const allCount = allResidents.length
@@ -207,8 +209,10 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
 
   const pageSize = Math.max(6, maxDisplay || 9)
   const listForScope = scope === 'all' ? sortedAll : scope === 'help' ? residents : excellentList
-  const shown = showAll ? listForScope : listForScope.slice(0, pageSize)
+  const shownCount = residentVisibleCount(pageSize, extraCount, listForScope.length)
+  const shown = listForScope.slice(0, shownCount)
   const rest = listForScope.length - shown.length
+  const canCollapse = extraCount > 0
 
   const tabs: Array<{ key: Scope; label: string; icon: string; count: number; tone: string }> = [
     { key: 'all', label: '全部居民', icon: 'users', count: allCount, tone: 'neutral' },
@@ -229,7 +233,7 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
               className="hb-resident-board-tab"
               data-active={scope === t.key ? 'true' : 'false'}
               data-tone={t.tone}
-              onClick={() => { setScope(t.key); setShowAll(false) }}
+              onClick={() => { setScope(t.key); setExtraCount(0) }}
             >
               <UiIcon name={t.icon} size={14} />
               <span>{t.label}</span>
@@ -318,16 +322,18 @@ export const HelpQueuePanel: React.FC<HelpQueuePanelProps> = ({
               )
             })}
           </div>
-          {(rest > 0 || showAll) && (
+          {(rest > 0 || canCollapse) && (
             <div className="hb-resident-board-more">
               <button
                 type="button"
                 className="hb-rococo-btn"
                 style={{ height: 'auto', minHeight: 36, background: 'var(--wb-c-surface)', color: 'var(--hb-rococo-plum-ink)', border: '1px solid var(--hb-rococo-border-fine)' }}
-                onClick={() => setShowAll(!showAll)}
+                onClick={() => setExtraCount(c => nextResidentExtraCount(c, shown.length, listForScope.length))}
               >
-                <UiIcon name={showAll ? 'chevron-up' : 'chevron-down'} size={13} />
-                {showAll ? '收起，只看前面几位' : `展开其余 ${rest} 位居民`}
+                <UiIcon name={rest > 0 ? 'chevron-down' : 'chevron-up'} size={13} />
+                {rest > 0
+                  ? residentMoreLabel(rest, RESIDENT_BATCH_SIZE)
+                  : `收起，只看前面 ${pageSize} 位`}
               </button>
               <span className="hb-resident-board-more-note">
                 当前显示 {shown.length} / {listForScope.length} 位{isNarrow ? '' : ' · 点卡片看档案'}
