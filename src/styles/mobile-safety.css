@@ -543,6 +543,18 @@ body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) > *
     scroll-padding-bottom: var(--wb-mobile-toolbar-safe);
 }
 
+/* P2-6（2026-12-26）：侧栏叶子窄的是容器而不是视口——以容器查询给 .wb-view 兜底：
+   窄侧栏把左右页边距收到 8px 主步长并允许收缩，避免卡片与工具条在 280–360px 侧栏里贴边/溢出。 */
+.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content:has(> .wb-view) {
+    container-type: inline-size;
+}
+@container (max-width: 360px) {
+    .wb-view {
+        min-width: 0;
+        padding-inline: var(--wb-sp-2);
+    }
+}
+
 /* 2026-12-23：桌面端「模拟移动端」——主工作区收窄到 390px 并加底部工具栏占位，配合 body.is-mobile 规则预览真机形态。 */
 body.wb-sim-mobile .horizontal-main-container {
     max-width: 390px;
