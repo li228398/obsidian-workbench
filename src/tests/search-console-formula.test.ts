@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  cloneFormula,
   describeFormula,
   evaluateFormula,
   FORMULA_TEMPLATES,
@@ -82,6 +83,41 @@ test("字数与修改时间条件：数值比较 / 日期比较 / 缺失不匹�
   assert.equal(evaluateFormula(d, f({ field: "mtime", op: "gte", value: "2026-12-01" })), true);
   assert.equal(evaluateFormula(d, f({ field: "mtime", op: "lt", value: "2026-12-01" })), false);
   assert.equal(evaluateFormula(d, f({ field: "mtime", op: "eq", value: "2026-12-10" })), true);
+});
+
+test("多条件任一满足（OR）：match=any 时命中任意一条即可", () => {
+  const formula: SearchFormula = {
+    match: "any",
+    conditions: [
+      { field: "tag", op: "contains", value: "不存在" },
+      { field: "prop", op: "eq", propKey: "status", value: "草稿" },
+    ],
+    groupBy: "none",
+  };
+  assert.equal(evaluateFormula(doc, formula), true);
+  assert.equal(evaluateFormula({ ...doc, props: { status: "成稿" } }, formula), false);
+  assert.match(describeFormula(formula), /或/);
+  assert.equal(normalizeFormula({ ...formula })?.match, "any");
+  assert.equal(normalizeFormula({ conditions: [], groupBy: "none", match: "bad" }), null);
+  assert.equal(cloneFormula(formula).match, "any");
+});
+
+test("相对日期 7d：只匹配最近 7 天修改过的文件", () => {
+  const now = Date.now();
+  const recent: FormulaDoc = { ...doc, mtime: now - 2 * 86_400_000 };
+  const old: FormulaDoc = { ...doc, mtime: now - 30 * 86_400_000 };
+  const f: SearchFormula = { conditions: [{ field: "mtime", op: "gte", value: "7d" }], groupBy: "folder" };
+  assert.equal(evaluateFormula(recent, f), true);
+  assert.equal(evaluateFormula(old, f), false);
+});
+
+test("内置模板包含动态视图：最近 7 天改过 / 长文", () => {
+  const recent = FORMULA_TEMPLATES.find((t) => t.key === "recent-week");
+  const long = FORMULA_TEMPLATES.find((t) => t.key === "long-notes");
+  assert.ok(recent && long);
+  assert.equal(evaluateFormula({ ...doc, mtime: Date.now() - 1000 }, recent.formula), true);
+  assert.equal(evaluateFormula({ ...doc, words: 4000 }, long.formula), true);
+  assert.equal(evaluateFormula({ ...doc, words: 100 }, long.formula), false);
 });
 
 test("normalizeFormula 拦截坏档并补全 propKey/groupProp", () => {

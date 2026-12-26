@@ -7,6 +7,8 @@
 export type FormulaField = "tag" | "prop" | "path" | "title" | "words" | "mtime";
 export type FormulaOp = "contains" | "not-contains" | "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
 export type FormulaGroup = "none" | "folder" | "tag" | "prop";
+/** 多条件组合方式：all=全部满足（且，默认）；any=任一满足（或）。 */
+export type FormulaMatch = "all" | "any";
 
 export interface FormulaCondition {
   field: FormulaField;
@@ -19,6 +21,8 @@ export interface FormulaCondition {
 export interface SearchFormula {
   conditions: FormulaCondition[];
   groupBy: FormulaGroup;
+  /** 多条件组合方式；省略等同 all（全部满足）。 */
+  match?: FormulaMatch;
   /** groupBy=prop 时的分组属性名。 */
   groupProp?: string;
 }
@@ -141,10 +145,15 @@ function compareValue(actual: unknown, cond: FormulaCondition): boolean {
   }
 }
 
-/** 日期值（YYYY-MM-DD 或可解析日期串）转本地零点毫秒；空或非法返回 null。 */
+/**
+ * 日期值转本地零点毫秒；空或非法返回 null。
+ * 支持两种写法：① 绝对日期 `YYYY-MM-DD` / 可解析日期串；② 相对天数 `7d`（最近 N×24 小时，便于做「最近一周」这类动态视图）。
+ */
 function dateValue(v: string): number | null {
   const s = v.trim();
   if (!s) return null;
+  const rel = /^(\d+)d$/i.exec(s);
+  if (rel) return Date.now() - Number(rel[1]) * 86_400_000;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
   const t = Date.parse(s);
@@ -202,8 +211,10 @@ export function evaluateCondition(doc: FormulaDoc, cond: FormulaCondition): bool
   return compareValue(propLookup(doc.props, key), cond);
 }
 
-/** 整条公式：所有条件 AND；空条件 = 匹配全部文件。 */
+/** 整条公式：按 match 组合条件（默认 AND=全部满足；any=任一满足）；空条件 = 匹配全部文件。 */
 export function evaluateFormula(doc: FormulaDoc, formula: SearchFormula): boolean {
+  if (formula.conditions.length === 0) return true;
+  if (formula.match === "any") return formula.conditions.some((cond) => evaluateCondition(doc, cond));
   return formula.conditions.every((cond) => evaluateCondition(doc, cond));
 }
 
@@ -217,10 +228,11 @@ export function describeCondition(cond: FormulaCondition): string {
   return `${field}${OP_LABEL[cond.op]} ${value}`;
 }
 
-/** 一句人话摘要：条件 + 分组。 */
+/** 一句人话摘要：条件 + 组合方式 + 分组。 */
 export function describeFormula(formula: SearchFormula): string {
   const parts = formula.conditions.map((c) => describeCondition(c));
-  const where = parts.length ? parts.join(" 且 ") : "全部文件";
+  const joiner = formula.match === "any" ? " 或 " : " 且 ";
+  const where = parts.length ? parts.join(joiner) : "全部文件";
   const group =
     formula.groupBy === "none"
       ? "不分组"
@@ -255,6 +267,7 @@ export function cloneFormula(formula: SearchFormula): SearchFormula {
   return {
     conditions: formula.conditions.map((c) => ({ ...c })),
     groupBy: formula.groupBy,
+    ...(formula.match === "any" ? { match: "any" as const } : {}),
     ...(formula.groupProp ? { groupProp: formula.groupProp } : {}),
   };
 }
@@ -288,6 +301,26 @@ export const FORMULA_TEMPLATES: readonly { key: string; name: string; icon: stri
       groupBy: "tag",
     },
   },
+  {
+    key: "recent-week",
+    name: "最近 7 天改过",
+    icon: "calendar-clock",
+    desc: "修改时间在最近 7 天内的文件，按文件夹分组（7d 为动态相对时间）",
+    formula: {
+      conditions: [{ field: "mtime", op: "gte", value: "7d" }],
+      groupBy: "folder",
+    },
+  },
+  {
+    key: "long-notes",
+    name: "长文（≥3000 字）",
+    icon: "file-text",
+    desc: "按字数属性筛出 3000 字以上的文件",
+    formula: {
+      conditions: [{ field: "words", op: "gte", value: "3000" }],
+      groupBy: "none",
+    },
+  },
 ];
 
 export function isValidFormula(raw: unknown): raw is SearchFormula {
@@ -295,6 +328,7 @@ export function isValidFormula(raw: unknown): raw is SearchFormula {
   const obj = raw as Partial<SearchFormula>;
   if (!Array.isArray(obj.conditions)) return false;
   if (obj.groupBy !== "none" && obj.groupBy !== "folder" && obj.groupBy !== "tag" && obj.groupBy !== "prop") return false;
+  if (obj.match !== undefined && obj.match !== "all" && obj.match !== "any") return false;
   return obj.conditions.every((c) => {
     if (!c || typeof c !== "object") return false;
     const cond = c as Partial<FormulaCondition>;
@@ -317,6 +351,7 @@ export function normalizeFormula(raw: unknown): SearchFormula | null {
   return {
     conditions,
     groupBy: raw.groupBy,
+    ...(raw.match === "any" ? { match: "any" as const } : {}),
     ...(raw.groupBy === "prop" && typeof raw.groupProp === "string" ? { groupProp: raw.groupProp } : {}),
   };
 }

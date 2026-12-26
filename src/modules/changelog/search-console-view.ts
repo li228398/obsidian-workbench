@@ -47,6 +47,7 @@ import {
   type FormulaDoc,
   type FormulaField,
   type FormulaGroup,
+  type FormulaMatch,
   type FormulaOp,
   type SearchFormula,
 } from "./search-console-formula.ts";
@@ -164,7 +165,7 @@ function formatRelativeTime(ts: number, now = Date.now()): string {
 
 function defaultRecipeName(query: string, mode: SearchMode): string {
   const clean = query.replace(/\s+/g, " ").trim();
-  if (!clean) return "未命名检索式";
+  if (!clean) return "未命名视图";
   const short = clean.length > 18 ? `${clean.slice(0, 18)}…` : clean;
   return mode === "outline" ? `${short} · 仅大纲` : short;
 }
@@ -197,6 +198,7 @@ export default class SearchConsoleView extends ItemView {
   private editorConds: FormulaCondition[] = [{ field: "tag", op: "contains", value: "" }];
   private editorGroup: FormulaGroup = "folder";
   private editorGroupProp = "";
+  private editorMatch: FormulaMatch = "all";
   private editorName = "";
 
   private parsed: ParsedSearch = parseSearchQuery("");
@@ -473,20 +475,20 @@ export default class SearchConsoleView extends ItemView {
       title: "检索台",
       collapsed: this.headCollapse.get(),
       onToggleCollapsed: (c) => this.headCollapse.set(c),
-      subtitle: "按标签、标题、大纲、属性筛文件，并把条件存成可复用配方；临时找正文句子或高亮块请用「高级搜索」",
+      subtitle: "用标签、属性、字数、时间这些规则拼出自己的视图，再按文件夹/标签/属性分组；规则存下来就是一个可复用视图。临时找正文句子或高亮块请用「高级搜索」",
       stats: [
         { label: "笔记总数", value: "…" },
-        { label: "命中文件", value: "—" },
-        { label: "已存检索式", value: "0" },
+        { label: "当前命中", value: "—" },
+        { label: "我的视图", value: "0" },
       ],
       withActions: (actions) => {
         const save = actions.createEl("button", {
           cls: "wb-sc__save-btn",
-          attr: { type: "button", "aria-label": "保存当前检索式为常用检索式" },
+          attr: { type: "button", "aria-label": "把当前规则保存为自定义视图" },
         });
         const saveIco = save.createSpan({ cls: "wb-sc__btn-ico" });
         setIcon(saveIco, "bookmark-plus");
-        save.createSpan({ cls: "wb-sc__btn-label", text: "保存检索式" });
+        save.createSpan({ cls: "wb-sc__btn-label", text: "保存为视图" });
         save.addEventListener("click", () => this.openSaveBar());
 
         const refresh = actions.createEl("button", {
@@ -519,7 +521,7 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__icon-btn wb-sc__side-toggle",
       attr: {
         type: "button",
-        "aria-label": "打开检索式库",
+        "aria-label": "打开自定义视图",
         "aria-expanded": "false",
       },
     });
@@ -692,6 +694,114 @@ export default class SearchConsoleView extends ItemView {
     );
   }
 
+  /** 「我的视图」列表：每条是用规则拼出来的可复用视图，点击应用、可重命名/删除。 */
+  private renderMyViews(side: HTMLElement, activeId: string | null): void {
+    const myHead = side.createDiv({ cls: "wb-sc__subhead wb-sc__recipes-head" });
+    myHead.createDiv({ cls: "wb-sc__subhead-title", text: "我的视图" });
+    const list = side.createDiv({ cls: "wb-sc__recipes" });
+    if (this.recipes.length === 0) {
+      list.createDiv({
+        cls: "wb-sc__side-empty",
+        text: "还没有自定义视图。点「＋ 新建视图」拼规则，或套用下方模板后保存，就能一键打开。",
+      });
+      return;
+    }
+    for (const recipe of this.recipes) {
+      const row = list.createDiv({ cls: "wb-sc__recipe" });
+      const isActive = recipe.id === activeId;
+      row.setAttr("data-active", isActive ? "true" : "false");
+
+      if (this.editingRecipeId === recipe.id) {
+        row.setAttr("data-editing", "true");
+        const input = row.createEl("input", {
+          cls: "wb-sc__save-input",
+          attr: {
+            type: "text",
+            "aria-label": `重命名视图 ${recipe.name}`,
+            placeholder: "视图名称",
+            maxlength: "40",
+          },
+        });
+        input.value = this.editingRecipeName;
+        input.addEventListener("input", () => {
+          this.editingRecipeName = input.value;
+        });
+        input.addEventListener("keydown", (evt) => {
+          if (evt.key === "Enter" && !evt.isComposing) {
+            evt.preventDefault();
+            this.commitRenameRecipe(recipe);
+          } else if (evt.key === "Escape") {
+            evt.preventDefault();
+            evt.stopPropagation();
+            this.cancelRenameRecipe();
+          }
+        });
+        const ok = row.createEl("button", {
+          cls: "wb-sc__recipe-del",
+          attr: { type: "button", "aria-label": "确认重命名", title: "确认重命名", "data-action": "confirm" },
+        });
+        setIcon(ok, "check");
+        ok.addEventListener("click", (evt) => {
+          evt.stopPropagation();
+          this.commitRenameRecipe(recipe);
+        });
+        const cancel = row.createEl("button", {
+          cls: "wb-sc__recipe-del",
+          attr: { type: "button", "aria-label": "取消重命名", title: "取消", "data-action": "cancel" },
+        });
+        setIcon(cancel, "x");
+        cancel.addEventListener("click", (evt) => {
+          evt.stopPropagation();
+          this.cancelRenameRecipe();
+        });
+        queueMicrotask(() => {
+          input.focus();
+          input.select();
+        });
+        continue;
+      }
+
+      const mainBtn = row.createEl("button", {
+        cls: "wb-sc__recipe-main",
+        attr: {
+          type: "button",
+          "aria-label": `打开视图 ${recipe.name}`,
+          title: `${recipe.name}\n${recipe.formula ? describeFormula(recipe.formula) : recipe.query}`,
+        },
+      });
+      const ico = mainBtn.createSpan({ cls: "wb-sc__recipe-ico" });
+      setIcon(ico, isActive ? "bookmark-check" : "layout-grid");
+      const text = mainBtn.createSpan({ cls: "wb-sc__recipe-text" });
+      text.createSpan({ cls: "wb-sc__recipe-name", text: recipe.name });
+      const meta = `${MODE_LABEL[recipe.mode]} · ${ORDER_LABEL[recipe.order]}`;
+      const summary = recipe.formula
+        ? `${recipe.query.trim() ? `${recipe.query.trim()} ｜ ` : ""}${describeFormula(recipe.formula)}`
+        : recipe.query;
+      text.createSpan({ cls: "wb-sc__recipe-query", text: `${summary}  ·  ${meta}` });
+      mainBtn.addEventListener("click", () => this.applyRecipe(recipe));
+
+      const rename = row.createEl("button", {
+        cls: "wb-sc__recipe-del",
+        attr: { type: "button", "aria-label": `重命名视图 ${recipe.name}`, title: "重命名", "data-action": "rename" },
+      });
+      setIcon(rename, "pencil");
+      rename.addEventListener("click", (evt) => {
+        evt.stopPropagation();
+        this.startRenameRecipe(recipe);
+      });
+
+      const del = row.createEl("button", {
+        cls: "wb-sc__recipe-del",
+        attr: { type: "button", "aria-label": `删除视图 ${recipe.name}`, title: "删除视图", "data-action": "delete" },
+      });
+      setIcon(del, "x");
+      del.addEventListener("click", (evt) => {
+        evt.stopPropagation();
+        this.removeRecipe(recipe);
+      });
+    }
+  }
+
   private renderSide(): void {
     const side = this.sideEl;
     if (!side) return;
@@ -700,29 +810,32 @@ export default class SearchConsoleView extends ItemView {
 
     const head = side.createDiv({ cls: "wb-sc__side-head" });
     const titleWrap = head.createDiv({ cls: "wb-sc__side-titlewrap" });
-    titleWrap.createDiv({ cls: "wb-sc__side-title", text: "公式库" });
+    titleWrap.createDiv({ cls: "wb-sc__side-title", text: "自定义视图" });
     titleWrap.createDiv({
       cls: "wb-sc__side-sub",
       text: this.recipes.length
-        ? `${FORMULA_TEMPLATES.length} 个模板 · ${this.recipes.length} 条我的公式`
-        : "套用模板，或把当前筛选保存为公式",
+        ? `${this.recipes.length} 个我的视图 · ${FORMULA_TEMPLATES.length} 个模板`
+        : "用规则拼一个自己的视图，或从模板改起",
     });
     const close = head.createEl("button", {
       cls: "wb-sc__icon-btn wb-sc__side-close",
-      attr: { type: "button", "aria-label": "关闭公式库" },
+      attr: { type: "button", "aria-label": "关闭自定义视图" },
     });
     setIcon(close, "x");
     close.addEventListener("click", () => this.setSideOpen(false));
 
+    // 我的自定义视图放最前：规则拼出的视图才是检索台的主体，模板只是起点
+    this.renderMyViews(side, activeId);
+
     // 内置模板：一键套用，可改后再另存
     const tplSection = side.createDiv({ cls: "wb-sc__tpls" });
     const tplHead = tplSection.createDiv({ cls: "wb-sc__subhead" });
-    tplHead.createDiv({ cls: "wb-sc__subhead-title", text: "内置模板" });
+    tplHead.createDiv({ cls: "wb-sc__subhead-title", text: "视图模板" });
     const newBtn = tplHead.createEl("button", {
       cls: "wb-sc__link-btn",
-      attr: { type: "button", "aria-label": "新建公式", title: "新建公式（标签 / 属性条件）" },
+      attr: { type: "button", "aria-label": "新建视图", title: "新建自定义视图（条件 + 分组）" },
     });
-    newBtn.createSpan({ text: "＋ 新建公式" });
+    newBtn.createSpan({ text: "＋ 新建视图" });
     newBtn.addEventListener("click", () => {
       this.editorOpen = !this.editorOpen;
       this.renderSide();
@@ -741,112 +854,6 @@ export default class SearchConsoleView extends ItemView {
       btn.addEventListener("click", () => this.applyTemplate(tpl.formula, tpl.name));
     }
     if (this.editorOpen) this.renderFormulaEditor(tplSection);
-
-    const myHead = side.createDiv({ cls: "wb-sc__subhead wb-sc__recipes-head" });
-    myHead.createDiv({ cls: "wb-sc__subhead-title", text: "我的公式" });
-
-    const list = side.createDiv({ cls: "wb-sc__recipes" });
-    if (this.recipes.length === 0) {
-      list.createDiv({
-        cls: "wb-sc__side-empty",
-        text: "还没有保存的公式。套用模板或输入关键词后，点右上角「保存检索式」，即可沉淀为可复用公式。",
-      });
-    } else {
-      for (const recipe of this.recipes) {
-        const row = list.createDiv({ cls: "wb-sc__recipe" });
-        const isActive = recipe.id === activeId;
-        row.setAttr("data-active", isActive ? "true" : "false");
-
-        if (this.editingRecipeId === recipe.id) {
-          row.setAttr("data-editing", "true");
-          const input = row.createEl("input", {
-            cls: "wb-sc__save-input",
-            attr: {
-              type: "text",
-              "aria-label": `重命名检索式 ${recipe.name}`,
-              placeholder: "检索式名称",
-              maxlength: "40",
-            },
-          });
-          input.value = this.editingRecipeName;
-          input.addEventListener("input", () => {
-            this.editingRecipeName = input.value;
-          });
-          input.addEventListener("keydown", (evt) => {
-            if (evt.key === "Enter" && !evt.isComposing) {
-              evt.preventDefault();
-              this.commitRenameRecipe(recipe);
-            } else if (evt.key === "Escape") {
-              evt.preventDefault();
-              evt.stopPropagation();
-              this.cancelRenameRecipe();
-            }
-          });
-          const ok = row.createEl("button", {
-            cls: "wb-sc__recipe-del",
-            attr: { type: "button", "aria-label": "确认重命名", title: "确认重命名", "data-action": "confirm" },
-          });
-          setIcon(ok, "check");
-          ok.addEventListener("click", (evt) => {
-            evt.stopPropagation();
-            this.commitRenameRecipe(recipe);
-          });
-          const cancel = row.createEl("button", {
-            cls: "wb-sc__recipe-del",
-            attr: { type: "button", "aria-label": "取消重命名", title: "取消", "data-action": "cancel" },
-          });
-          setIcon(cancel, "x");
-          cancel.addEventListener("click", (evt) => {
-            evt.stopPropagation();
-            this.cancelRenameRecipe();
-          });
-          queueMicrotask(() => {
-            input.focus();
-            input.select();
-          });
-          continue;
-        }
-
-        const mainBtn = row.createEl("button", {
-          cls: "wb-sc__recipe-main",
-          attr: {
-            type: "button",
-            "aria-label": `应用检索式 ${recipe.name}`,
-            title: `${recipe.name}\n${recipe.query}`,
-          },
-        });
-        const ico = mainBtn.createSpan({ cls: "wb-sc__recipe-ico" });
-        setIcon(ico, isActive ? "bookmark-check" : "bookmark");
-        const text = mainBtn.createSpan({ cls: "wb-sc__recipe-text" });
-        text.createSpan({ cls: "wb-sc__recipe-name", text: recipe.name });
-        const meta = `${MODE_LABEL[recipe.mode]} · ${ORDER_LABEL[recipe.order]}`;
-        const summary = recipe.formula
-          ? `${recipe.query.trim() ? `${recipe.query.trim()} ｜ ` : ""}${describeFormula(recipe.formula)}`
-          : recipe.query;
-        text.createSpan({ cls: "wb-sc__recipe-query", text: `${summary}  ·  ${meta}` });
-        mainBtn.addEventListener("click", () => this.applyRecipe(recipe));
-
-        const rename = row.createEl("button", {
-          cls: "wb-sc__recipe-del",
-          attr: { type: "button", "aria-label": `重命名检索式 ${recipe.name}`, title: "重命名", "data-action": "rename" },
-        });
-        setIcon(rename, "pencil");
-        rename.addEventListener("click", (evt) => {
-          evt.stopPropagation();
-          this.startRenameRecipe(recipe);
-        });
-
-        const del = row.createEl("button", {
-          cls: "wb-sc__recipe-del",
-          attr: { type: "button", "aria-label": `删除检索式 ${recipe.name}`, title: "删除检索式", "data-action": "delete" },
-        });
-        setIcon(del, "x");
-        del.addEventListener("click", (evt) => {
-          evt.stopPropagation();
-          this.removeRecipe(recipe);
-        });
-      }
-    }
 
     if (this.history.length > 0) {
       const historyEl = side.createDiv({ cls: "wb-sc__history" });
@@ -890,8 +897,8 @@ export default class SearchConsoleView extends ItemView {
           cls: "wb-sc__history-save",
           attr: {
             type: "button",
-            "aria-label": `将「${item.query}」保存为检索式`,
-            title: "保存为检索式",
+            "aria-label": `将「${item.query}」保存为自定义视图`,
+            title: "保存为自定义视图",
           },
         });
         setIcon(saveBtn, "bookmark-plus");
@@ -958,6 +965,7 @@ export default class SearchConsoleView extends ItemView {
 
   private applyTemplate(formula: SearchFormula, name: string): void {
     this.activeFormula = cloneFormula(formula);
+    this.editorMatch = formula.match === "any" ? "any" : "all";
     this.activeRecipeId = null;
     this.editorName = name;
     this.query = "";
@@ -971,7 +979,19 @@ export default class SearchConsoleView extends ItemView {
 
   private renderFormulaEditor(parent: HTMLElement): void {
     const box = parent.createDiv({ cls: "wb-sc__editor" });
-    box.createDiv({ cls: "wb-sc__editor-title", text: "新建公式 · 标签与属性" });
+    box.createDiv({ cls: "wb-sc__editor-title", text: "新建自定义视图 · 条件与分组" });
+    const matchRow = box.createDiv({ cls: "wb-sc__editor-row" });
+    const matchSel = matchRow.createEl("select", {
+      cls: "wb-sc__editor-select",
+      attr: { "aria-label": "条件组合方式" },
+    });
+    ([["all", "全部满足（且）"], ["any", "任一满足（或）"]] as const).forEach(([val, label]) => {
+      const opt = matchSel.createEl("option", { text: label, value: val });
+      opt.selected = this.editorMatch === val;
+    });
+    matchSel.addEventListener("change", () => {
+      this.editorMatch = matchSel.value as FormulaMatch;
+    });
     for (let i = 0; i < this.editorConds.length; i++) {
       const cond = this.editorConds[i];
       const row = box.createDiv({ cls: "wb-sc__editor-row" });
@@ -1019,7 +1039,7 @@ export default class SearchConsoleView extends ItemView {
       if (cond.op !== "exists") {
         const placeholder =
           cond.field === "words" ? "字数，如 3000"
-            : cond.field === "mtime" ? "日期，如 2026-01-01"
+            : cond.field === "mtime" ? "日期如 2026-01-01，或 7d 表示最近 7 天"
               : cond.field === "tag" ? "标签，如 稍后整理"
                 : "值";
         const value = row.createEl("input", {
@@ -1047,7 +1067,7 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__link-btn wb-sc__editor-add",
       attr: { type: "button" },
     });
-    add.textContent = "＋ 添加条件（同时满足）";
+    add.textContent = "＋ 添加条件";
     add.addEventListener("click", () => {
       this.editorConds.push({ field: "tag", op: "exists", value: "" });
       this.renderSide();
@@ -1078,7 +1098,7 @@ export default class SearchConsoleView extends ItemView {
     }
     const name = box.createEl("input", {
       cls: "wb-sc__editor-input wb-sc__editor-name",
-      attr: { type: "text", placeholder: "公式名称，如 稍后整理", "aria-label": "公式名称" },
+      attr: { type: "text", placeholder: "视图名称，如 稍后整理", "aria-label": "视图名称" },
     });
     name.value = this.editorName;
     name.addEventListener("input", () => {
@@ -1090,17 +1110,17 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__secondary-btn",
       attr: { type: "button" },
     });
-    apply.createSpan({ text: "应用预览" });
+    apply.createSpan({ text: "预览视图" });
     apply.addEventListener("click", () => {
       const formula = this.buildEditorFormula();
       if (!formula) return;
-      this.applyTemplate(formula, this.editorName.trim() || "未命名公式");
+      this.applyTemplate(formula, this.editorName.trim() || "未命名视图");
     });
     const save = actions.createEl("button", {
       cls: "wb-sc__secondary-btn",
       attr: { type: "button" },
     });
-    save.createSpan({ text: "保存公式" });
+    save.createSpan({ text: "保存视图" });
     save.addEventListener("click", () => {
       const formula = this.buildEditorFormula();
       if (!formula) return;
@@ -1129,6 +1149,7 @@ export default class SearchConsoleView extends ItemView {
     return {
       conditions: conds,
       groupBy,
+      ...(this.editorMatch === "any" ? { match: "any" as const } : {}),
       ...(groupBy === "prop" ? { groupProp: this.editorGroupProp.trim() } : {}),
     };
   }
@@ -1170,6 +1191,8 @@ export default class SearchConsoleView extends ItemView {
     this.mode = recipe.mode;
     this.order = recipe.order;
     this.activeRecipeId = recipe.id;
+    this.editorName = recipe.name;
+    this.editorMatch = recipe.formula?.match === "any" ? "any" : "all";
     this.visible = PAGE_SIZE;
     if (this.inputEl) this.inputEl.value = recipe.query;
     this.updateClearButton();
@@ -1243,12 +1266,12 @@ export default class SearchConsoleView extends ItemView {
   private commitRenameRecipe(recipe: Recipe): void {
     const name = (this.editingRecipeName || "").trim().slice(0, 40);
     if (!name) {
-      new Notice("检索式名称不能为空");
+      new Notice("视图名称不能为空");
       return;
     }
     const duplicate = this.recipes.find((r) => r.id !== recipe.id && r.name === name);
     if (duplicate) {
-      new Notice(`已存在同名检索式「${name}」，请换个名字`);
+      new Notice(`已存在同名视图「${name}」，请换个名字`);
       return;
     }
     const oldName = recipe.name;
@@ -1271,14 +1294,14 @@ export default class SearchConsoleView extends ItemView {
     void this.persist();
     this.updateHeadStats();
     this.renderSide();
-    new Notice(`已删除检索式「${recipe.name}」`);
+    new Notice(`已删除视图「${recipe.name}」`);
   }
 
   // ── 保存条（不弹模态，移动端也顺手）─────────────────────────
 
   private openSaveBar(): void {
     if (!this.query.trim() && !this.activeFormula) {
-      new Notice("先输入关键词、套用模板或新建公式，再保存");
+      new Notice("先输入关键词、套用模板或新建视图，再保存");
       this.focusInput();
       return;
     }
@@ -1315,8 +1338,8 @@ export default class SearchConsoleView extends ItemView {
       cls: "wb-sc__save-input",
       attr: {
         type: "text",
-        placeholder: "给这条检索式起个名字",
-        "aria-label": "检索式名称",
+        placeholder: "给这个视图起个名字",
+        "aria-label": "视图名称",
         maxlength: "40",
       },
     });
@@ -1355,7 +1378,7 @@ export default class SearchConsoleView extends ItemView {
     const query = this.query.trim();
     const formula = this.activeFormula ? cloneFormula(this.activeFormula) : undefined;
     if (!query && !formula) {
-      new Notice("先输入检索词、套用模板或新建公式，再保存");
+      new Notice("先输入关键词、套用模板或新建视图，再保存");
       this.closeSaveBar();
       this.focusInput();
       return;
@@ -1370,7 +1393,7 @@ export default class SearchConsoleView extends ItemView {
       existing.mode = this.mode;
       existing.order = this.order;
       this.activeRecipeId = existing.id;
-      new Notice(`已更新公式「${name}」`);
+      new Notice(`已更新视图「${name}」`);
     } else {
       const recipe: Recipe = {
         id: `recipe-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1383,7 +1406,7 @@ export default class SearchConsoleView extends ItemView {
       };
       this.recipes = [...this.recipes, recipe];
       this.activeRecipeId = recipe.id;
-      new Notice(`已保存公式「${name}」`);
+      new Notice(`已保存视图「${name}」`);
     }
     this.closeSaveBar();
     void this.persist();
@@ -1576,7 +1599,7 @@ export default class SearchConsoleView extends ItemView {
     this.results = [];
     const hasQuery = raw.length > 0;
     const needContent = hasQuery ? needsSearchContent(this.parsed, this.mode) : false;
-    this.loadingText = needContent ? "正在读取正文并检索…" : formula ? "正在按公式筛查文件…" : "正在检索大纲与标签…";
+    this.loadingText = needContent ? "正在读取正文并检索…" : formula ? "正在按视图规则整理文件…" : "正在检索大纲与标签…";
     this.renderSummary();
     this.renderResults();
     this.updateHeadStats();
@@ -1696,13 +1719,17 @@ export default class SearchConsoleView extends ItemView {
       const ico = banner.createSpan({ cls: "wb-sc__formula-ico" });
       setIcon(ico, "filter");
       const text = banner.createSpan({ cls: "wb-sc__formula-text" });
-      text.createSpan({ cls: "wb-sc__formula-label", text: "当前公式：" });
+      const activeRecipeName = this.recipes.find((r) => r.id === this.activeRecipeId)?.name;
+      text.createSpan({
+        cls: "wb-sc__formula-label",
+        text: activeRecipeName ? `当前视图「${activeRecipeName}」：` : "当前视图：",
+      });
       text.createSpan({ cls: "wb-sc__formula-desc", text: describeFormula(formula) });
       const clear = banner.createEl("button", {
         cls: "wb-sc__link-btn",
-        attr: { type: "button", "aria-label": "清除当前公式", title: "清除当前公式" },
+        attr: { type: "button", "aria-label": "清除当前视图", title: "清除当前视图" },
       });
-      clear.textContent = "清除公式";
+      clear.textContent = "清除视图";
       clear.addEventListener("click", () => this.clearFormula());
     }
 
@@ -1716,7 +1743,7 @@ export default class SearchConsoleView extends ItemView {
           ? "继续输入字段值…"
           : "检索式不完整"
         : `关键词：${describeSearchQuery(parsed)}`
-      : "按公式筛查文件";
+      : "按视图规则列出文件";
     queryWrap.createSpan({ cls: "wb-sc__summary-text", text: summaryText });
     if (raw && parsed.errors.length > 0) {
       const errEl = el.createDiv({ cls: "wb-sc__summary-errors", text: parsed.errors.join("；") });
@@ -1737,7 +1764,7 @@ export default class SearchConsoleView extends ItemView {
       if (formula) {
         const groups = new Set(this.results.map((hit) => groupKeyOf(this.formulaDocOf(hit.doc), formula)));
         parts.push(formula.groupBy === "none" ? "不分组" : `${groups.size} 组`);
-        if (raw) parts.push("关键词 + 公式");
+        if (raw) parts.push("关键词 + 视图规则");
       }
       parts.push(`${this.durationMs} ms`);
       if (this.mode !== "full" && raw) parts.push(MODE_LABEL[this.mode]);
@@ -1828,14 +1855,14 @@ export default class SearchConsoleView extends ItemView {
       if (raw && this.mode === "outline" && needsBody) {
         actions.push({ label: "改为全文检索", icon: "search", onClick: () => this.setMode("full") });
       }
-      if (formula) actions.push({ label: "清除公式", icon: "x", onClick: () => this.clearFormula() });
+      if (formula) actions.push({ label: "清除视图", icon: "x", onClick: () => this.clearFormula() });
       actions.push({ label: "清空搜索", icon: "x", onClick: () => this.clearQuery() });
       this.renderEmpty(
         el,
         formula ? "filter" : "search",
-        formula && !raw ? "公式没有筛出文件" : "没有找到匹配的文件",
+        formula && !raw ? "这个视图没有筛出文件" : "没有找到匹配的文件",
         formula
-          ? `当前公式：${describeFormula(formula)}${raw ? `；关键词：${describeSearchQuery(this.parsed)}` : ""}；共检查 ${this.totalScanned} 篇。可清除公式、换一个标签值，或放宽属性条件。`
+          ? `当前视图规则：${describeFormula(formula)}${raw ? `；关键词：${describeSearchQuery(this.parsed)}` : ""}；共检查 ${this.totalScanned} 篇。可清除视图、换一个标签值，或放宽属性条件。`
           : `检索：${describeSearchQuery(this.parsed)}；共检查 ${this.totalScanned} 篇。可尝试减少条件、去掉排除词，或切换为全文检索。`,
         actions,
       );
@@ -1940,14 +1967,14 @@ export default class SearchConsoleView extends ItemView {
     const card = el.createDiv({ cls: "wb-sc__intro" });
     const ico = card.createSpan({ cls: "wb-sc__intro-ico" });
     setIcon(ico, "list-tree");
-    card.createDiv({ cls: "wb-sc__intro-title", text: "按标签和大纲筛文件，存成自己的常用配方" });
+    card.createDiv({ cls: "wb-sc__intro-title", text: "用规则拼出自己的视图" });
     card.createDiv({
       cls: "wb-sc__intro-sub",
-      text: "这里默认只查标题、大纲和标签，速度快、适合日常按条件找文件；找正文里的句子或高亮块，请用「高级搜索」。筛选菜单里可切到全文，也可把当前条件存成配方一键复用。",
+      text: "检索台最初的想法：把标签、属性、字数、时间这些条件组合成一个视图，再按文件夹/标签/属性分组，像一页会自己更新的整理台。选模板或新建视图，保存后下次一键打开；找正文里的句子请用「高级搜索」。",
     });
 
-    // ① 普通检索：点一下就能看到结果，先让人会用最常用的路径
-    card.createDiv({ cls: "wb-sc__intro-label", text: "点一下试试条件检索" });
+    // ① 先试一个条件：点一下就能看到结果，降低第一次上手的门槛
+    card.createDiv({ cls: "wb-sc__intro-label", text: "先试一个条件" });
     const samples = card.createDiv({ cls: "wb-sc__intro-samples" });
     const quickQueries: { query: string; hint: string }[] = [
       { query: "tag:项目", hint: "只看带 #项目 标签的文件" },
@@ -1965,8 +1992,8 @@ export default class SearchConsoleView extends ItemView {
       btn.addEventListener("click", () => this.applyQuickQuery(sample.query));
     }
 
-    // ② 公式模板：按标签/属性筛查并分组
-    card.createDiv({ cls: "wb-sc__intro-label", text: "或选一个现成配方（可保存复用）" });
+    // ② 视图模板：按标签/属性筛查并分组，改一改就能另存成自己的视图
+    card.createDiv({ cls: "wb-sc__intro-label", text: "或从视图模板开始（可保存为自己的视图）" });
     const actions = card.createDiv({ cls: "wb-sc__intro-actions" });
     for (const tpl of FORMULA_TEMPLATES) {
       const btn = actions.createEl("button", {
@@ -1979,7 +2006,7 @@ export default class SearchConsoleView extends ItemView {
       btn.addEventListener("click", () => this.applyTemplate(tpl.formula, tpl.name));
     }
     const steps = card.createDiv({ cls: "wb-sc__steps" });
-    ["选模板或新建公式", "改标签 / 属性条件", "保存为公式复用"].forEach((step, i) => {
+    ["选模板或新建视图", "改条件与分组", "保存后一键打开"].forEach((step, i) => {
       const item = steps.createSpan({ cls: "wb-sc__step" });
       item.createSpan({ cls: "wb-sc__step-no", text: String(i + 1) });
       item.createSpan({ text: step });
