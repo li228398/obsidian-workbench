@@ -1772,7 +1772,13 @@ export class BulkPropsModal extends ModalShell {
   private describeAction(req: BulkApplyRequest): string {
     if (req.mode === "add") {
       if (req.kind === "tag") return `为笔记添加标签 ${(req.tags ?? []).map((t) => `#${t}`).join(" ")}`;
-      const ps = (req.props ?? []).map((p) => `${p.name}=${p.value}`);
+      // 多值属性：确认框要列出全部值，不能只显示第一个（豆包工作 2026-12-26 实机发现）
+      const ps = (req.props ?? []).map((p) => {
+        const vals = [...(p.values ?? [])];
+        if (p.value && !vals.includes(p.value)) vals.push(p.value);
+        const text = vals.length > 1 ? `[${vals.join("，")}]` : (vals[0] ?? "");
+        return `${p.name}=${text}`;
+      });
       const verb = req.existing === "append" ? "追加" : req.existing === "overwrite" ? "设置" : "补充";
       return `为笔记${verb}属性 ${ps.join("、")}`;
     }

@@ -1861,6 +1861,17 @@ export class TagTreeView extends ItemView {
 		});
 	}
 
+	/** 搜索过滤：当前节点或任一后代（标签名 / 直属文件名）命中才保留整条分支（豆包工作 2026-12-26 修复父节点永远命中）。 */
+	private tagBranchMatches(node: TagNode, filter: string): boolean {
+		if (!filter) return true;
+		if (node.full.toLowerCase().includes(filter) || node.name.toLowerCase().includes(filter)) return true;
+		if (node.files.some((f) => f.basename.toLowerCase().includes(filter))) return true;
+		for (const child of node.children.values()) {
+			if (this.tagBranchMatches(child, filter)) return true;
+		}
+		return false;
+	}
+
 	private renderTree(
 		parent: HTMLElement,
 		nodes: TagNode[],
@@ -1868,21 +1879,11 @@ export class TagTreeView extends ItemView {
 	): void {
 		for (let i = 0; i < nodes.length; i++) {
 			const node = nodes[i];
-			// 过滤：标签名/文件名命中其一即显示该分支
-			const tagMatch =
-				!filter ||
-				node.full.toLowerCase().includes(filter) ||
-				node.name.toLowerCase().includes(filter);
-			const fileMatch = node.files.some((f) =>
-				f.basename.toLowerCase().includes(filter),
-			);
-			if (filter && !tagMatch && !fileMatch) {
-				// 子节点可能命中，仍递归（文件名过滤在子层处理）
-				if (node.children.size === 0) continue;
-			}
+			// 过滤：标签名/文件名命中其一即显示该分支；无后代命中时整条分支隐藏
+			if (filter && !this.tagBranchMatches(node, filter)) continue;
 
-			// 搜索时若本分支命中（标签名或文件名），强制展开并显示，避免"搜到但看不到"
-			const forceExpand = !!filter && (tagMatch || fileMatch);
+			// 搜索时若本分支命中（自己或后代），强制展开并显示，避免"搜到但看不到"
+			const forceExpand = !!filter;
 			// 区分「有子标签」(hasChildTags) 与「仅直属文件」(hasFiles)：
 			// 前者是目录型节点（文件夹图标 + 文件夹样式），后者只是可展开的叶子。
 			const hasChildTags = node.children.size > 0;
