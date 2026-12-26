@@ -5,6 +5,7 @@
 
 import type { ChronicleRecord } from "./ports/01/core/chronicle.ts";
 import { dayKeyOf, monthKeyOf, type Beat } from "./ports/01/core/chronicle-story.ts";
+import { peakBucket } from "../../core/stats/time-stats.ts";
 
 const DAY_MS = 86400000;
 
@@ -94,20 +95,16 @@ export function beatRecords(beat: Beat, recs: ChronicleRecord[], limit = 8): Chr
     .slice(0, Math.max(1, limit));
 }
 
-/** 写作高峰小时：只统计带 h 的 act.edit。 */
+/** 写作高峰小时：只统计带 h 的 act.edit；峰值取桶口径统一走 core/stats/time-stats.ts（P2-4）。 */
 export function peakHour(recs: ChronicleRecord[]): { hour: number; count: number; share: number } | null {
   const buckets = new Array<number>(24).fill(0);
-  let total = 0;
   for (const r of recs) {
     if (r.k !== "act.edit" || typeof r.h !== "number" || !Number.isFinite(r.h)) continue;
     const h = Math.max(0, Math.min(23, Math.floor(r.h)));
     buckets[h]++;
-    total++;
   }
-  if (!total) return null;
-  let best = 0;
-  for (let i = 1; i < 24; i++) if (buckets[i] > buckets[best]) best = i;
-  return { hour: best, count: buckets[best], share: buckets[best] / total };
+  const peak = peakBucket(buckets);
+  return peak ? { hour: peak.index, count: peak.count, share: peak.share } : null;
 }
 
 /** 最近事实：按时间倒序取前 limit 条。 */

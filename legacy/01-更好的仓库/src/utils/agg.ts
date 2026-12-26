@@ -3,6 +3,7 @@
 
 import type { ChangeStatus, FileChange } from "../models";
 import { isMajorChange } from "../ui/classify";
+import { distinctCount, timeToDayKey } from "../../../../../core/stats/time-stats.ts";
 
 /**
  * 合并同一文件、同一天的多条变更记录为一条。
@@ -21,7 +22,7 @@ import { isMajorChange } from "../ui/classify";
 export function mergeSameDayFileChanges(changes: FileChange[]): FileChange[] {
 	const groups = new Map<string, FileChange[]>();
 	for (const c of changes) {
-		const day = (c.timestamp ?? "").slice(0, 10);
+		const day = dayOf(c);
 		const key = c.path + " " + day;
 		let g = groups.get(key);
 		if (!g) {
@@ -119,9 +120,16 @@ export function countBy<T>(items: T[], keyFn: (item: T) => string): Map<string, 
 	return groupSum(items, keyFn, () => 1);
 }
 
-/** 变更日期（YYYY-MM-DD）。timestamp 缺失时返回空串，避免 .slice 崩溃。 */
+/**
+ * 变更日期（YYYY-MM-DD，**本地时区**）。
+ * P2-4 起统一走 core/stats/time-stats.ts：过去用 `timestamp.slice(0,10)` 切的是 UTC 日，
+ * 东八区 00:00–08:00 的改动会被算到前一天；timestamp 无法解析时退回字面前 10 位兜底。
+ */
 export function dayOf(c: FileChange): string {
-	return (c.timestamp ?? "").slice(0, 10);
+	const ts = c.timestamp ?? "";
+	if (!ts) return "";
+	const ms = Date.parse(ts);
+	return Number.isFinite(ms) ? timeToDayKey(ms) : ts.slice(0, 10);
 }
 
 /** 每日净字数。 */
@@ -129,9 +137,9 @@ export function netByDay(changes: FileChange[]): Map<string, number> {
 	return groupSum(changes, dayOf, (c) => c.netWords ?? 0);
 }
 
-/** 涉及的文档数（去重路径）。 */
+/** 涉及的文档数（去重路径，与统计报告 / 编年史同口径）。 */
 export function uniquePaths(changes: FileChange[]): number {
-	return new Set(changes.map((c) => c.path)).size;
+	return distinctCount(changes.map((c) => c.path));
 }
 
 /**

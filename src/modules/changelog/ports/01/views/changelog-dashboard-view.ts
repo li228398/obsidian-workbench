@@ -20,7 +20,7 @@ import type {
 import { ChangelogStore } from "../store";
 import { formatBytes } from "../settings";
 import { dateKey, monthKey, todayISO as isoToday } from "../utils/date";
-import { countBy, netByDay, sumNet, topEntries } from "../utils/agg";
+import { countBy, netByDay, sumNet, topEntries, uniquePaths } from "../utils/agg";
 import { extractStrikethroughs, extractUnderlines } from "../core/underline";
 import { buildRepoDigest } from "../core/repo-digest";
 import {
@@ -384,13 +384,13 @@ export class ChangelogDashboardView extends ItemView {
 		const chartWrap = document.createElement("div");
 		const detail = document.createElement("div");
 		detail.className = "vc-yeargrowth-detail-slot";
-		const draw = (r: YearGrowthResult) =>
-			buildYearGrowthChart(r, (mo) => void this.toggleGrowthDetail(result, mo, detail));
-		chartWrap.appendChild(draw(result));
-		if (!result.hasAnyData) {
-			chartWrap.appendChild(buildEmptyState({ icon: "calendar-x", text: "本年暂无记录", sub: "今年还没有捕获到笔记变动；编辑笔记后自动出现。" }));
+		// 空数据不画空图表（P2-4）：本年一条记录都没有时只给「数据积累中」，坐标轴/柱条都不渲染
+		if (result.hasAnyData) {
+			chartWrap.appendChild(buildYearGrowthChart(result, (mo) => void this.toggleGrowthDetail(result, mo, detail)));
+			chartWrap.appendChild(detail);
+		} else {
+			chartWrap.appendChild(buildEmptyState({ icon: "calendar-x", text: "数据积累中", sub: "今年还没有捕获到笔记变动；编辑笔记后自动出现。" }));
 		}
-		chartWrap.appendChild(detail);
 
 		const prev = document.createElement("button");
 		prev.className = "vc-card-action-btn";
@@ -1489,7 +1489,8 @@ export class ChangelogDashboardView extends ItemView {
 		const { data, month, monthAll, pathEvents } = d;
 		// ② 概览统计卡
 		const netWordsTotal = sumNet(data.changes);
-		const changedFiles = new Set(data.changes.map((c) => c.path)).size;
+		// 涉及文件数统一走 agg.uniquePaths（与统计报告 / 编年史同口径，P2-4）
+		const changedFiles = uniquePaths(data.changes);
 		let addedWords = 0;
 		let reducedWords = 0;
 		for (const c of data.changes) {

@@ -17,7 +17,6 @@ import {
   computeFreshness,
   dayKeyOf,
   detectBeats,
-  monthKeyOf,
   type Beat,
   type BeatKind,
   type Concentration,
@@ -37,6 +36,7 @@ import {
 } from "./chronicle-view-core";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu";
 import { headCollapseStore, mountHeadCard } from "../../core/ui/head-card.ts";
+import { distinctCount, summarizeTimes } from "../../core/stats/time-stats.ts";
 
 export const CHRONICLE_VIEW_TYPE = "workbench-changelog-chronicle";
 
@@ -180,11 +180,13 @@ export default class ChronicleView extends ItemView {
     concentration: Concentration,
     freshness: Freshness,
   ): void {
-    const monthCount = new Set(records.map((r) => monthKeyOf(r.t))).size;
-    const first = dayKeyOf(records[0].t);
-    const last = dayKeyOf(records[records.length - 1].t);
-    const activeDays = new Set(records.map((r) => dayKeyOf(r.t))).size;
-    const files = new Set(records.filter((r) => r.p).map((r) => r.p)).size;
+    // 概览口径统一走 core/stats/time-stats.ts（与仪表盘 / 统计报告同一套，P2-4）
+    const span = summarizeTimes(records.map((r) => r.t));
+    const monthCount = span.monthCount;
+    const first = span.firstDay ?? "-";
+    const last = span.lastDay ?? "-";
+    const activeDays = span.activeDays;
+    const files = distinctCount(records.map((r) => r.p));
     const peak = peakHour(records);
 
     const subtitleParts = [
@@ -321,9 +323,12 @@ export default class ChronicleView extends ItemView {
     }
 
     if (beats.length === 0) {
+      const filtering = !!this.state.query.trim() || !!focused || this.state.beatKinds.size > 0;
       card.createDiv({
         cls: "wb-chronicle__card-empty",
-        text: "没有符合当前搜索与筛选的节拍，试试清除月份或节拍类型筛选。",
+        text: filtering
+          ? "没有符合当前搜索与筛选的节拍，试试清除月份或节拍类型筛选。"
+          : "数据积累中 —— 记录还不够形成可读的节拍（爆发周、大日子或静默月）。",
       });
       return;
     }
@@ -457,7 +462,7 @@ export default class ChronicleView extends ItemView {
     head.createDiv({ cls: "wb-chronicle__card-meta", text: `${pulses.length} 个月 · ${activeDays} 个活跃日` });
 
     if (pulses.length === 0) {
-      card.createDiv({ cls: "wb-chronicle__card-empty", text: "还没有月份数据。" });
+      card.createDiv({ cls: "wb-chronicle__card-empty", text: "数据积累中 —— 有月份记录后这里会出现月度脉搏。" });
       return;
     }
     const max = Math.max(1, ...pulses.map((m) => m.total));
@@ -494,6 +499,12 @@ export default class ChronicleView extends ItemView {
     const head = card.createDiv({ cls: "wb-chronicle__card-head" });
     head.createDiv({ cls: "wb-chronicle__card-title", text: "改动集中度" });
     head.createDiv({ cls: "wb-chronicle__card-meta", text: `有编辑记录的 ${concentration.totalFiles} 篇` });
+
+    // 空数据不画空图表（0% hero + 空分布条）：给「数据积累中」（P2-4）
+    if (concentration.totalFiles === 0) {
+      card.createDiv({ cls: "wb-chronicle__card-empty", text: "数据积累中 —— 账本里还没有带文件的改动记录。" });
+      return;
+    }
 
     const hero = card.createDiv({ cls: "wb-chronicle__hero" });
     hero.createDiv({
@@ -548,6 +559,12 @@ export default class ChronicleView extends ItemView {
     head.createDiv({ cls: "wb-chronicle__card-title", text: "新鲜度" });
     head.createDiv({ cls: "wb-chronicle__card-meta", text: TREND_META[freshness.trend] });
 
+    // 没有月份数据时不画空趋势图，直接给空态（P2-4）
+    if (freshness.months.length === 0) {
+      card.createDiv({ cls: "wb-chronicle__card-empty", text: "数据积累中 —— 账本里还没有带文件的记录，看不出新鲜度。" });
+      return;
+    }
+
     if (freshness.months.length > 0) {
       const chart = card.createDiv({ cls: "wb-chronicle__months" });
       for (const m of freshness.months) {
@@ -598,7 +615,7 @@ export default class ChronicleView extends ItemView {
     const recent = recentRecords(records, 7);
     head.createDiv({ cls: "wb-chronicle__card-meta", text: `最新 ${recent.length} 条` });
     if (recent.length === 0) {
-      card.createDiv({ cls: "wb-chronicle__card-empty", text: "账本里还没有事实。" });
+      card.createDiv({ cls: "wb-chronicle__card-empty", text: "数据积累中 —— 账本里还没有事实。" });
       return;
     }
     this.renderRecordList(card, recent);
@@ -619,10 +636,10 @@ export default class ChronicleView extends ItemView {
     const empty = root.createDiv({ cls: "wb-chronicle__empty" });
     const icon = empty.createSpan({ cls: "wb-chronicle__empty-icon" });
     setIcon(icon, "hourglass");
-    empty.createDiv({ cls: "wb-chronicle__empty-title", text: "编年史还没有任何事实" });
+    empty.createDiv({ cls: "wb-chronicle__empty-title", text: "数据积累中" });
     empty.createDiv({
       cls: "wb-chronicle__empty-sub",
-      text: "当你新建、编辑或整理笔记时，账本会自动追加事实，稍后回到这里即可看到知识生长史。",
+      text: "编年史还没有任何事实：当你新建、编辑或整理笔记时，账本会自动追加事实，稍后回到这里即可看到知识生长史。",
     });
   }
 }

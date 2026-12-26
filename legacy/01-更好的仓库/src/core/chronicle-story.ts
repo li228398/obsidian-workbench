@@ -16,6 +16,7 @@
 // 文案里一律写「账本里出现过的 N 篇」，不写「库里有 N 篇」—— 宁可保守，不可吹牛。
 
 import type { ChronicleRecord } from "./chronicle";
+import { timeToDayKey, timeToMonthKey } from "../../../../../core/stats/time-stats.ts";
 
 const DAY_MS = 86400000;
 
@@ -45,17 +46,11 @@ function pad2(n: number): string {
 	return n < 10 ? `0${n}` : String(n);
 }
 
-/** 本地时区的日键。 */
-export function dayKeyOf(t: number): string {
-	const d = new Date(t);
-	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
+/** 本地时区的日键（统一走 core/stats/time-stats.ts 唯一实现，P2-4）。 */
+export const dayKeyOf = timeToDayKey;
 
-/** 本地时区的月键。 */
-export function monthKeyOf(t: number): string {
-	const d = new Date(t);
-	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
-}
+/** 本地时区的月键（统一走 core/stats/time-stats.ts 唯一实现，P2-4）。 */
+export const monthKeyOf = timeToMonthKey;
 
 /** YYYY-MM-DD → UTC 零点毫秒（只用来做日差，避开夏令时的 23/25 小时）。 */
 function dayNum(key: string): number {

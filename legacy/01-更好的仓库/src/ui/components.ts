@@ -16,6 +16,7 @@ import { changeCapsule, isMajorChange } from "./classify";
 import { svgEl, drawHGrid } from "./svg";
 import { dateKey } from "../utils/date";
 import { sumNet } from "../utils/agg";
+import { hourHistogram, periodHistogram } from "../../../../../core/stats/time-stats.ts";
 import { buildEmptyState } from "./empty-state";
 
 // 热力图配色模式
@@ -1453,21 +1454,18 @@ export function buildWritingProfile(
 		}
 	}
 
-	// 时段分布（夜 0-5 / 早 6-11 / 中 12-17 / 晚 18-23）
-	const buckets = [0, 0, 0, 0];
-	// 小时级直方图：用于最佳写作时段预测（峰值小时）
-	const hourHist = new Array(24).fill(0);
+	// 时段分布（夜 0-5 / 早 6-11 / 中 12-17 / 晚 18-23）与小时级直方图：
+	// 口径统一走 core/stats/time-stats.ts（与统计报告 / 编年史同一套，P2-4）
+	const changeTimes: number[] = [];
 	for (const c of changes) {
 		const ts = c.timestamp.includes("T")
 			? c.timestamp
 			: c.timestamp.replace(" ", "T");
-		const h = new Date(ts).getHours();
-		if (h < 6) buckets[0]++;
-		else if (h < 12) buckets[1]++;
-		else if (h < 18) buckets[2]++;
-		else buckets[3]++;
-		if (h >= 0 && h < 24) hourHist[h]++;
+		const ms = new Date(ts).getTime();
+		if (Number.isFinite(ms)) changeTimes.push(ms);
 	}
+	const hourHist = hourHistogram(changeTimes);
+	const buckets = periodHistogram(hourHist);
 	const bucketMax = Math.max(1, ...buckets);
 	const bucketLabels = ["夜", "早", "中", "晚"];
 

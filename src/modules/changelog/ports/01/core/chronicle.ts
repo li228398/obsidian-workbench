@@ -23,6 +23,7 @@ import { logError } from "./log";
 import { swallow } from './/swallow'
 import { changelogCacheDir } from "../../../../../core/paths/changelog-cache.ts"
 import { dedupeLifecycleRecords, livePathsOf } from "./chronicle-dedupe.ts";
+import { timeToMonthKey } from "../../../../../core/stats/time-stats.ts";
 
 const DIR_NAME = "chronicle";
 const FLUSH_DEBOUNCE = 800; // ms，与审计日志一致
@@ -75,10 +76,8 @@ export interface ChronicleConfig {
 	ignoreFolders?: string[];
 }
 
-function monthKey(t: number): string {
-	const d = new Date(t);
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
+/** 月分片键：统一走统计口径唯一实现（本地时区 YYYY-MM，P2-4）。 */
+const monthKey = timeToMonthKey;
 
 /** 反序列化守卫：坏档里可能混入任意结构，逐条过滤而不是整体丢弃整月。 */
 function isRecord(x: unknown): x is ChronicleRecord {

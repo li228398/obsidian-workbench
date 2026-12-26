@@ -4,6 +4,8 @@ import { HighlightBlock } from '../../types'
 import { formatDateString } from '../../utils/date'
 import { countCharacters } from '../../utils/helpers'
 import { classifyHeatmap, getMetricLevels } from '../../core/metricThresholds.ts'
+// 统计口径统一走 core/stats/time-stats.ts（与仓库仪表盘 / 编年史同一套，P2-4）
+import { dayHistogram, distinctCount, hourHistogram, monthHistogram, weekdayHistogram, peakBucket } from '../../../../../../core/stats/time-stats.ts'
 import { LifecycleAnalysis } from './LifecycleAnalysis'
 import { GrowthChart } from './GrowthChart'
 import { HeatmapCard } from './stats/HeatmapCard'
@@ -124,32 +126,19 @@ export function MemoriaStats({ blocks: rawBlocks, isMobile = false, themes = [],
   // 这是本视图最贵的一段计算却完全没有缓存。合并成一次遍历、缓存到 filteredBlocks 变化时才重算。
   const { totalBlocks, totalFiles, totalWords } = useMemo(() => {
     let words = 0
-    const files = new Set<string>()
     for (const b of filteredBlocks) {
       words += countCharacters(b.content || '')
-      if (b.filePath) files.add(b.filePath)
     }
-    return { totalBlocks: filteredBlocks.length, totalFiles: files.size, totalWords: words }
-  }, [filteredBlocks])
-  
-  const activeDays = useMemo(() => {
-    const dates = new Set<string>()
-    filteredBlocks.forEach(b => {
-      const dateStr = formatDateString(new Date(b.createdAt))
-      dates.add(dateStr)
-    })
-    return dates.size
+    return { totalBlocks: filteredBlocks.length, totalFiles: distinctCount(filteredBlocks.map((b) => b.filePath)), totalWords: words }
   }, [filteredBlocks])
 
   // P1-B：activityData 基于 filteredBlocks（受 reportYear 过滤），避免「某年报告」标题下热力图含全量年份数据
   const activityData = useMemo(() => {
-    const data: Record<string, number> = {}
-    filteredBlocks.forEach(block => {
-      const dateStr = formatDateString(new Date(block.createdAt))
-      data[dateStr] = (data[dateStr] || 0) + 1
-    })
-    return data
+    return dayHistogram(filteredBlocks.map((b) => b.createdAt))
   }, [filteredBlocks])
+
+  // 活跃天数 = 热力图日键去重数（与 activityData 同口径，不再另算一套）
+  const activeDays = useMemo(() => Object.keys(activityData).length, [activityData])
 
   const getYearData = (year: number) => {
     const weeks: { count: number; dateStr: string }[][] = []
@@ -195,53 +184,33 @@ export function MemoriaStats({ blocks: rawBlocks, isMobile = false, themes = [],
 
 
   const monthlyData = useMemo(() => {
-    const monthly: number[] = new Array(12).fill(0)
-    filteredBlocks.forEach(block => {
-      const month = new Date(block.createdAt).getMonth()
-      monthly[month]++
-    })
-    return monthly
+    return monthHistogram(filteredBlocks.map((b) => b.createdAt))
   }, [filteredBlocks])
 
   const weeklyData = useMemo(() => {
-    const weekly: number[] = new Array(7).fill(0)
-    
     const today = new Date()
     const dayOfWeek = today.getDay()
     const monday = new Date(today)
     monday.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1))
     monday.setHours(0, 0, 0, 0)
-    
+
     const targetMonday = new Date(monday)
     targetMonday.setDate(monday.getDate() + xunOffset * 7)
-    
+
     const targetSunday = new Date(targetMonday)
     targetSunday.setDate(targetMonday.getDate() + 6)
     targetSunday.setHours(23, 59, 59, 999)
-    
-    filteredBlocks.forEach(block => {
-      const blockDate = new Date(block.createdAt)
-      if (blockDate >= targetMonday && blockDate <= targetSunday) {
-        const day = blockDate.getDay()
-        const index = day === 0 ? 6 : day - 1
-        weekly[index]++
-      }
-    })
-    return weekly
+
+    return weekdayHistogram(filteredBlocks.map((b) => b.createdAt), targetMonday.getTime(), targetSunday.getTime())
   }, [filteredBlocks, xunOffset])
 
   const hourlyData = useMemo(() => {
-    const hourly: number[] = new Array(24).fill(0)
-    filteredBlocks.forEach(block => {
-      const hour = new Date(block.createdAt).getHours()
-      hourly[hour]++
-    })
-    return hourly
+    return hourHistogram(filteredBlocks.map((b) => b.createdAt))
   }, [filteredBlocks])
 
-
-  const maxMonthly = Math.max(...monthlyData, 1)
   const maxHourly = Math.max(...hourlyData, 1)
+  // 时段分布结论摘要：与编年史写作高峰同一峰值口径（peakBucket）
+  const hourPeak = useMemo(() => peakBucket(hourlyData), [hourlyData])
 
 
   const dailyData = useMemo(() => {
@@ -1113,11 +1082,17 @@ ${climate.forecast.map(d => {
 
       <div style={{ marginBottom: '28px' }}>
         <SectionHead icon="moon" title="时段分布" />
+        {/* 空数据不画 24 根空柱：给「数据积累中」+ 结论摘要（P2-4） */}
+        {!hourPeak ? (
+          <div style={{ padding: '16px 0', fontSize: '13px', color: 'var(--text-faint)' }}>数据积累中 —— 有高亮块后这里会出现 24 小时分布。</div>
+        ) : (
+        <>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div style={{ display: 'flex', alignItems: 'stretch', gap: '4px', height: '120px', padding: '0 2px', minWidth: isMobile ? '540px' : 'auto' }}>
           {hourlyData.map((count, index) => {
             const height = count > 0 ? Math.max((count / maxHourly) * 100, 2) : 0
             const isMax = count === maxHourly && count > 0
+            const isPeakBucket = hourPeak.index === index
             return (
               <div key={index} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', height: '100%' }}>
                 <div style={{ height: '12px', fontSize: '10px', color: 'var(--text-faint)', fontVariantNumeric: 'tabular-nums' }}>
@@ -1130,7 +1105,7 @@ ${climate.forecast.map(d => {
                       background: count > 0
                         ? 'linear-gradient(180deg, var(--interactive-accent), color-mix(in srgb, var(--interactive-accent) 60%, transparent))'
                         : 'var(--wb-c-line)',
-                      opacity: count > 0 ? (isMax ? 1 : 0.85) : 0.5,
+                      opacity: count > 0 ? (isPeakBucket ? 1 : 0.85) : 0.5,
                       borderRadius: '3px 3px 0 0',
                       minHeight: '2px',
                       height: `${height}%`
@@ -1144,12 +1119,17 @@ ${climate.forecast.map(d => {
           })}
         </div>
         </div>
+        <div style={{ marginTop: '6px', fontSize: '11px', lineHeight: 1.5, color: 'var(--text-faint)' }}>
+          高峰时段 {String(hourPeak.index).padStart(2, '0')}:00–{String((hourPeak.index + 1) % 24).padStart(2, '0')}:00，共 {hourPeak.count} 个高亮块，占全部的 {Math.round(hourPeak.share * 100)}%。
+        </div>
+        </>
+        )}
       </div>
 
       <div style={{ marginBottom: '28px' }}>
         <SectionHead icon="clipboard-list" title="复制次数分布" />
         {totalCopyCount === 0 ? (
-          <div style={{ padding: '16px 0', fontSize: '13px', color: 'var(--text-faint)' }}>还没有复制记录，产生复制后这里会出现分布。</div>
+          <div style={{ padding: '16px 0', fontSize: '13px', color: 'var(--text-faint)' }}>数据积累中 —— 还没有复制记录，产生复制后这里会出现分布。</div>
         ) : (
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div style={{ display: 'flex', alignItems: 'stretch', gap: '4px', height: '120px', padding: '0 2px', minWidth: isMobile ? '360px' : 'auto' }}>
