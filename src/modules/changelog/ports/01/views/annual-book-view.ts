@@ -384,6 +384,7 @@ export class AnnualBookView extends ItemView {
 			}
 			const count = tools.createSpan({ cls: "vc-ab-result-count" });
 			const list = sec.createDiv({ cls: "vc-ab-list" });
+			let limit = 12;
 			const draw = (): void => {
 				const q = this.query.trim().toLowerCase();
 				let rows = inYear;
@@ -401,7 +402,7 @@ export class AnnualBookView extends ItemView {
 					list.createDiv({ cls: "vc-ab-empty", text: msg });
 					return;
 				}
-				const shown = rows.slice(0, 12);
+				const shown = rows.slice(0, limit);
 				shown.forEach((f, i) => {
 					const row = list.createEl("button", { cls: "vc-ab-row", attr: { type: "button", title: `打开 ${f.path}` } });
 					row.createSpan({ cls: "vc-ab-row-no", text: pad2(i + 1) });
@@ -415,11 +416,20 @@ export class AnnualBookView extends ItemView {
 					row.addEventListener("click", () => this.open(f));
 				});
 				if (rows.length > shown.length) {
-					list.createDiv({ cls: "vc-ab-list-more", text: `还有 ${rows.length - shown.length} 篇，输入关键词继续缩小范围。` });
+					const more = list.createEl("button", {
+						cls: "vc-ab-list-more vc-ab-list-more-btn",
+						attr: { type: "button", title: "再展开 12 篇本年主册" },
+					});
+					more.setText(`再看 12 篇（还有 ${rows.length - shown.length} 篇）`);
+					more.addEventListener("click", () => {
+						limit += 12;
+						draw();
+					});
 				}
 			};
 			search.addEventListener("input", () => {
 				this.query = search.value;
+				limit = 12;
 				draw();
 			});
 			draw();

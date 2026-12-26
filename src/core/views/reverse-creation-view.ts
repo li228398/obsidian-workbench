@@ -19,6 +19,12 @@ import {
 	type ReverseDiff,
 	type ReverseSourceRef,
 } from "../reverse-creation/reverse-creation.ts";
+import {
+	REVERSE_LIST_BATCH,
+	reverseMoreLabel,
+	reverseNextLimit,
+	reverseVisibleSlice,
+} from "../reverse-creation/paging.ts";
 
 /**
  * 反向创作中心（P9-3 v1 · 2026-12-17）
@@ -278,6 +284,8 @@ export class ReverseCreationView extends ItemView {
 	private hintEl: HTMLElement | null = null;
 	private bodyEl: HTMLElement | null = null;
 	private draftFilter: "all" | "draft" | "final" = "all";
+	/** 三个列表（素材库 / 去重 / 作品）共用的分批上限；切模式或改搜索/筛选时重置。 */
+	private listLimit = REVERSE_LIST_BATCH;
 	private staleWorkIds = new Set<string>();
 	private checkingSources = false;
 
@@ -342,6 +350,7 @@ export class ReverseCreationView extends ItemView {
 	async selectTab(mode: string): Promise<void> {
 		if (!MODES.some((m) => m.key === mode)) return;
 		this.mode = mode as ReverseMode;
+		this.listLimit = REVERSE_LIST_BATCH;
 		this.render();
 		if (this.mode === "outputs") void this.refreshReferenceStatus();
 	}
@@ -576,11 +585,22 @@ export class ReverseCreationView extends ItemView {
 		search.value = this.query;
 		search.addEventListener("input", () => {
 			this.query = search.value;
+			this.listLimit = REVERSE_LIST_BATCH;
 			this.renderListOnly();
 		});
 		const list = body.createDiv({ cls: "rc-list" });
 		this.fillBlocks(list);
 		void search;
+	}
+
+	private renderMoreButton(list: HTMLElement, remaining: number, unit: "块" | "组" | "篇", onMore: () => void): void {
+		if (remaining <= 0) return;
+		const more = list.createEl("button", {
+			cls: "rc-btn rc-more-btn",
+			text: reverseMoreLabel(remaining, unit, REVERSE_LIST_BATCH),
+		});
+		more.type = "button";
+		more.addEventListener("click", onMore);
 	}
 
 	private renderListOnly(): void {
@@ -606,9 +626,14 @@ export class ReverseCreationView extends ItemView {
 			});
 			return;
 		}
-		for (const b of clips) {
+		const page = reverseVisibleSlice(clips, this.listLimit);
+		for (const b of page.shown) {
 			list.appendChild(this.blockCard(b));
 		}
+		this.renderMoreButton(list, page.remaining, "块", () => {
+			this.listLimit = reverseNextLimit(this.listLimit, REVERSE_LIST_BATCH);
+			this.renderListOnly();
+		});
 	}
 
 	private blockCard(b: ReverseBlock): HTMLElement {
@@ -725,7 +750,8 @@ export class ReverseCreationView extends ItemView {
 			list.createDiv({ cls: "rc-empty", text: "没有发现完全相同或高度近似的块。收纳时若出现改写版，这里会列成待合并簇。" });
 			return;
 		}
-		for (const g of groups) {
+		const page = reverseVisibleSlice(groups, this.listLimit);
+		for (const g of page.shown) {
 			const primary = this.data.blocks.find((b) => b.id === g.primaryId);
 			const members = this.data.blocks.filter((b) => g.memberIds.includes(b.id));
 			if (!primary) continue;
@@ -750,6 +776,10 @@ export class ReverseCreationView extends ItemView {
 				minSimilarity: g.minSimilarity,
 			}));
 		}
+		this.renderMoreButton(list, page.remaining, "组", () => {
+			this.listLimit = reverseNextLimit(this.listLimit, REVERSE_LIST_BATCH);
+			this.render();
+		});
 	}
 
 	private async mergeGroup(group: {
@@ -785,6 +815,7 @@ export class ReverseCreationView extends ItemView {
 			btn.type = "button";
 			btn.addEventListener("click", () => {
 				this.draftFilter = f.key;
+				this.listLimit = REVERSE_LIST_BATCH;
 				this.render();
 			});
 		}
@@ -805,7 +836,8 @@ export class ReverseCreationView extends ItemView {
 			});
 			return;
 		}
-		for (const b of artifacts) {
+		const page = reverseVisibleSlice(artifacts, this.listLimit);
+		for (const b of page.shown) {
 			const card = list.createDiv({ cls: "rc-item" });
 			if (b.title) card.createDiv({ cls: "rc-item-title", text: b.title });
 			const isRefWork = !!b.composition?.length;
@@ -903,6 +935,10 @@ export class ReverseCreationView extends ItemView {
 			}
 			if (this.diffOpen.has(b.id)) this.renderSources(card, b);
 		}
+		this.renderMoreButton(list, page.remaining, "篇", () => {
+			this.listLimit = reverseNextLimit(this.listLimit, REVERSE_LIST_BATCH);
+			this.render();
+		});
 	}
 
 	private openCompositionPicker(): void {

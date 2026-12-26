@@ -320,6 +320,17 @@
     color: var(--wb-c-danger);
 }
 
+.rc-center .rc-more-btn {
+    align-self: center;
+    margin-top: var(--wb-sp-1);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+}
+
+.rc-center .rc-more-btn:hover {
+    color: var(--wb-c-accent);
+}
+
 .rc-warn {
     display: flex;
     flex-direction: column;
