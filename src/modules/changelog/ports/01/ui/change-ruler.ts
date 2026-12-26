@@ -24,6 +24,7 @@ import {
 	CHANGE_NAV_HIDE_MS_TOUCH as NAV_HIDE_MS_TOUCH,
 } from "../core/change-thresholds";
 import { throttledNotice } from "./notice-throttle";
+import { confirmAction } from "./confirm";
 import { buildEmptyState } from "./empty-state";
 import { ModalShell } from "./modal-shell";
 import {
@@ -51,6 +52,11 @@ import {
 import { swallow } from '../core/swallow'
 import { applyChangeDecor, changeDecorExtension, clearChangeDecor } from "../../../change-decor";
 import { ChangePeekPanel, findBefore } from "../../../change-peek";
+import { showInlineCompare, clearInlineCompare, inlineCompareExtension } from "../../../inline-compare";
+import { hunksFromStructured, restoreHunkInText, type InlineCompareHunk } from "../../../inline-compare-model";
+import { writeRestoreBackup } from "../../../restore-backup";
+import { diffLinesStructured } from "../backends/diff";
+import { auditLog } from "../core/audit-log";
 
 /**
  * 条子宽度（px）：常态 / 悬停展开。
@@ -1960,6 +1966,7 @@ export class ChangeRulerManager {
 		for (const s of this.strips.values()) {
 			s.render([]);
 			clearChangeDecor(s.view);
+			clearInlineCompare(s.view);
 		}
 		clearBaselines();
 		this.lastActivePath = null;
@@ -1971,6 +1978,7 @@ export class ChangeRulerManager {
 		const clear = (): void => {
 			strip.render([]);
 			clearChangeDecor(view);
+			clearInlineCompare(view);
 		};
 		if (!this.isEnabled() || !this.plugin.changeSource) {
 			clear();
@@ -1996,6 +2004,7 @@ export class ChangeRulerManager {
 			// 无历史 → 没有改动色块，但标记层（书签 / 待办 / 搜索）仍要显示
 			strip.render([], "基线", this.buildExtra(view, file));
 			clearChangeDecor(view);
+			clearInlineCompare(view);
 			return;
 		}
 		const doc = view.state.doc;
@@ -2004,6 +2013,7 @@ export class ChangeRulerManager {
 			// 无改动 → 同上，只显示标记层（若有）
 			strip.render([], baselineText, this.buildExtra(view, file));
 			clearChangeDecor(view);
+			clearInlineCompare(view);
 			return;
 		}
 		if (current.length > MAX_FILE_BYTES) {
@@ -2017,14 +2027,72 @@ export class ChangeRulerManager {
 		const cache = this.diffCache.get(file.path);
 		if (cache && cache.baseline === baseline.content && cache.current === current) {
 			strip.render(cache.ranges, baselineText, this.buildExtra(view, file));
-			applyChangeDecor(view, cache.ranges, baselineText);
+			if (temp) this.syncInlineCompare(view, file, temp, baselineText, baseline.content, current);
+			else {
+				clearInlineCompare(view);
+				applyChangeDecor(view, cache.ranges, baselineText);
+			}
 			return;
 		}
 		const ranges = computeAddedRanges(baseline.content, current, doc.lines);
 		if (this.diffCache.size > 24) this.diffCache.clear();
 		this.diffCache.set(file.path, { baseline: baseline.content, current, ranges });
 		strip.render(ranges, baselineText, this.buildExtra(view, file));
-		applyChangeDecor(view, ranges, baselineText);
+		if (temp) this.syncInlineCompare(view, file, temp, baselineText, baseline.content, current);
+		else {
+			clearInlineCompare(view);
+			applyChangeDecor(view, ranges, baselineText);
+		}
+	}
+
+	/** P1-1：历史版本对比时把结构化 hunk 交给正文内装饰 + 底部紧凑浮条。 */
+	private syncInlineCompare(
+		view: EditorView,
+		file: TFile,
+		temp: { content: string; label: string },
+		label: string,
+		oldText: string,
+		curText: string,
+	): void {
+		const hunks = hunksFromStructured(diffLinesStructured(oldText, curText));
+		const b = sharedDiffSession.baselineFor(file.path);
+		showInlineCompare(view, hunks, {
+			label,
+			key: `${file.path}|${temp.label}|${b?.ref ?? ""}`,
+			onRestore: (h, text) => this.restoreCompareHunk(view, file, h, text),
+		});
+	}
+
+	/** P1-1：单处选择性恢复——确认 → 写恢复备份 → 快照当前 → 只替换这一处 → 审计。 */
+	private async restoreCompareHunk(view: EditorView, file: TFile, h: InlineCompareHunk, _curText: string): Promise<void> {
+		const cur = view.state.doc.toString();
+		const next = restoreHunkInText(cur, h);
+		if (next === cur) {
+			new Notice("这一处与当前稿已一致，无需恢复。");
+			return;
+		}
+		const kind = h.kind === "del" ? `恢复被删除的 ${h.oldLines.length} 行` : `恢复第 ${h.newStart} 行附近的旧版内容`;
+		const ok = await confirmAction(
+			this.plugin.app,
+			`确定只把这一处（${kind}）改回旧版吗？\n\n只会改动正文这一处，恢复前自动把当前稿备份到 _恢复备份/。`,
+			{ title: "恢复这一处改动", confirmText: "恢复此处", cancelText: "取消" },
+		);
+		if (!ok) return;
+		try {
+			const backed = await writeRestoreBackup(this.plugin.app, file.path);
+			await this.plugin.changeSource?.snapshotCurrent?.(file.path);
+			view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+			auditLog.record({
+				op: "recover",
+				files: [file.path],
+				ok: true,
+				backupDir: backed ? "_恢复备份" : undefined,
+			});
+			new Notice(backed ? "已恢复这一处；恢复前内容已备份到 _恢复备份/" : "已恢复这一处（未写入备份）");
+			window.dispatchEvent(new CustomEvent("wb-history-refresh"));
+		} catch (e) {
+			new Notice("恢复这一处失败：" + (e instanceof Error ? e.message : String(e)));
+		}
 	}
 
 	/**
@@ -2270,6 +2338,7 @@ class ChangeListModal extends ModalShell {
 export function changeRulerExtension(mgr: ChangeRulerManager) {
 	return [
 		changeDecorExtension,
+		inlineCompareExtension,
 		ViewPlugin.fromClass(
 			class implements PluginValue {
 				private inner: RulerStrip;

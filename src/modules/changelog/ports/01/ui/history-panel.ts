@@ -1,14 +1,7 @@
 /**
- * 历史版本悬浮面板（历史方案 v3 · P0）
- * 豆包工作 · 2026-12-24
- *
- * 编辑器左侧悬浮把手 → 展开「历史版本」面板（桌面 / 移动同构，浮层不挤压正文）：
- *  - 本文档版本时间轴（最新版高亮卡 + 按时间倒序的旧版）
- *  - 选中版本：对比当前稿（onlydiff / inline / split，复用单文件 Diff 与护栏）、导出该版 Markdown、恢复到此版本
- *  - 恢复安全链与单文件历史弹窗同口径：备份当前内容到 _恢复备份/ → snapshotCurrent → restoreVersion → 审计 / chronicle → Notice
- *  - 与左侧悬浮大纲（.ftoc-root.is-left）同侧互斥：展开面板时暂时隐藏大纲，收起时恢复；反之点大纲即收起面板
- *  - 保留既有右侧变更总览条、↑/↓ 导航浮条与 Alt+↑/↓，本面板只新增左侧入口
- *  - P0 只用本插件快照；File Recovery 补充来源与生长回放留给 P1 / P2
+ * 历史版本悬浮面板（P0 / P1 · 豆包工作）
+ * 左侧悬浮把手展开面板：版本时间轴、选中版摘要与对比、导出、恢复（备份→快照→恢复→审计）。
+ * 与左侧悬浮大纲互斥；保留右侧总览条与 Alt+↑/↓；P1-1 联动正文内对比与单处恢复。
  */
 import { MarkdownView, Notice, TFile, normalizePath, setIcon } from "obsidian";
 import type { App, EventRef } from "obsidian";
@@ -18,6 +11,7 @@ import type { DiffHunk } from "../backends/diff";
 import { diffLines, diffLinesStructured } from "../backends/diff";
 import { HISTORY_DIFF_MAX_CHARS, HISTORY_DIFF_MAX_LINES } from "../backends/diff-guards";
 import { confirmAction } from "./confirm";
+import { writeRestoreBackup } from "../../../restore-backup";
 import { auditLog } from "../core/audit-log";
 import { chronicle } from "../core/chronicle";
 import {
@@ -151,6 +145,16 @@ export class HistoryPanelManager {
 			this.openPanel();
 		}
 	};
+	private onSummaryRefresh = (): void => {
+		if (!this.open) return;
+		this.summaryToken++; this.summary = null;
+		void this.loadSelectedSummary();
+		if (!this.showDiff) return;
+		const path = this.filePath;
+		void this.loadCurrentText(path).then((cur) => {
+			if (this.showDiff && this.filePath === path) { this.diffNew = cur ?? ""; this.renderBody(); }
+		});
+	};
 	private destroyed = false;
 	private replay: HistoryReplay | null = null;
 
@@ -177,6 +181,8 @@ export class HistoryPanelManager {
 			window.addEventListener("keydown", this.onKeyDown, true);
 			document.addEventListener("pointerdown", this.onPointerDown, true);
 			window.addEventListener("wb-history-open", this.onHistoryOpen);
+			window.addEventListener("wb-history-refresh", this.onSummaryRefresh);
+			window.addEventListener("wb-inline-compare-exit", this.onInlineExit);
 		}
 		this.syncToActive();
 	}
@@ -197,6 +203,8 @@ export class HistoryPanelManager {
 			window.removeEventListener("keydown", this.onKeyDown, true);
 			document.removeEventListener("pointerdown", this.onPointerDown, true);
 			window.removeEventListener("wb-history-open", this.onHistoryOpen);
+			window.removeEventListener("wb-history-refresh", this.onSummaryRefresh);
+			window.removeEventListener("wb-inline-compare-exit", this.onInlineExit);
 		}
 		this.detach();
 	}
@@ -204,9 +212,23 @@ export class HistoryPanelManager {
 	private onKeyDown = (e: KeyboardEvent): void => {
 		if (e.key !== "Escape") return;
 		if (!this.open || !this.rootEl || !this.rootEl.isConnected) return;
+		// 正文对比进行中：Esc 先退出对比（面板保留），再按一次才关面板。
+		if (this.viewEl?.querySelector(".vc-inline-bar:not([hidden])")) {
+			e.preventDefault();
+			e.stopPropagation();
+			window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
+			this.showDiff = false;
+			this.renderBody();
+			return;
+		}
 		e.preventDefault();
 		e.stopPropagation();
 		this.closePanel();
+	};
+	private onInlineExit = (): void => {
+		if (!this.showDiff) return;
+		this.showDiff = false;
+		this.renderBody();
 	};
 
 	private onPointerDown = (e: PointerEvent): void => {
@@ -219,6 +241,8 @@ export class HistoryPanelManager {
 			return;
 		}
 		if (target.closest(".vc-hp-root")) return;
+		// 正文对比浮条 / 删除折叠条属于当前对比会话的一部分，点击不应把面板和对比一起关掉。
+		if (target.closest(".vc-inline-bar, .vc-inline-fold")) return;
 		if (target.closest(".modal-container")) return;
 		if (this.pinned) return;
 		this.closePanel();
@@ -685,7 +709,7 @@ export class HistoryPanelManager {
 		);
 		if (!ok) return false;
 		try {
-			const backed = await this.backupBeforeRestore(path);
+			const backed = await writeRestoreBackup(this.app, path);
 			await src.snapshotCurrent?.(path);
 			if (isFR) {
 				const content = this.frContents[v.ref] ?? "";
@@ -778,32 +802,6 @@ export class HistoryPanelManager {
 	private exitReplay(): void {
 		this.pauseReplayIfAny();
 		if (this.rootEl) this.rootEl.style.display = "";
-	}
-
-	private async backupBeforeRestore(path: string): Promise<boolean> {
-		try {
-			const abs = normalizePath(path);
-			const file = this.app.vault.getAbstractFileByPath(abs);
-			if (!(file instanceof TFile)) return false;
-			const content = await this.app.vault.adapter.read(abs);
-			const safeName = path.replace(/[\\/]/g, "·");
-			const ts = new Date().toISOString().replace(/[:.]/g, "-");
-			const backupPath = normalizePath(`${BACKUP_DIR}/${safeName}-${ts}.md`);
-			if (!(await this.app.vault.adapter.exists(BACKUP_DIR))) {
-				try {
-					await this.app.vault.adapter.mkdir(BACKUP_DIR);
-				} catch {
-					/* 并发已创建 */
-				}
-			}
-			await this.app.vault.adapter.write(
-				backupPath,
-				`> 自动备份（恢复前生成） · 原文件：\`${path}\` · 时间：${new Date().toLocaleString()}\n\n---\n\n${content}`,
-			);
-			return true;
-		} catch {
-			return false;
-		}
 	}
 
 	// ── 渲染 ──────────────────────────────────────────────────
