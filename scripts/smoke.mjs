@@ -990,8 +990,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 50) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 50：编号五项 + 整理台一项 + 变更总览条十项 + 块操作九项 + 排版整理十三项 + 文件浏览器增强八项 + 大纲收录四项）`);
+    else if ((sec.items ?? []).length !== 52) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 52：编号五项 + 整理台一项 + 变更总览条十项 + 块操作九项 + 排版整理十三项 + 文件浏览器增强八项 + 大纲收录四项 + 整理卡一项 + 频道一项）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -1023,9 +1023,12 @@ async function main() {
       if (!groups.includes("块操作")) errors.push(`设置页没有「块操作」分组（实有：${groups.join(" / ")}）`);
       // P3-3：排版整理规则组必须有入口 —— 否则用户无处配置自动整理
       if (!groups.includes("排版整理")) errors.push(`设置页没有「排版整理」分组（实有：${groups.join(" / ")}）`);
+      // 2026-12-26：整理卡关键词上限 / 领域频道最低评分必须有入口
+      if (!groups.includes("文档整理卡")) errors.push(`设置页没有「文档整理卡」分组（实有：${groups.join(" / ")}）`);
+      if (!groups.includes("频道视图")) errors.push(`设置页没有「频道视图」分组（实有：${groups.join(" / ")}）`);
       // 更硬的一条：渲染 changelog 区时真的 new 了全部 Setting（替身会 append，DOM 里也数得到）
       const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-      if (settingsDrawn < 50) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 50）`);
+      if (settingsDrawn < 52) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 52）`);
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }

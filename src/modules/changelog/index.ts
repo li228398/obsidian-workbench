@@ -9,7 +9,7 @@ import { Notice, type WorkspaceLeaf } from "obsidian";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { UnderlineView } from "./ports/01/views/underline-view.ts";
 import { SyncRefsView } from "./ports/01/views/sync-refs-view.ts";
-import { ChannelView } from "./ports/01/views/channel-view.ts";
+import { ChannelView, CHANNEL_VIEW_TYPE } from "./ports/01/views/channel-view.ts";
 import { TaskCenterView } from "./ports/01/views/task-center-view.ts";
 import { ReadingCalendarView } from "./ports/01/views/reading-calendar-view.ts";
 import { ReadingProfileView } from "./ports/01/views/reading-profile-view.ts";
@@ -150,6 +150,15 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
       if (key === "editor-change-ruler" || key.startsWith("change-ruler-")) {
         const ruler = legacyHost?.changeRuler as { scheduleAll?: () => void } | null | undefined;
         ruler?.scheduleAll?.();
+      }
+      if (key === "channel-min-rating") {
+        try {
+          for (const leaf of services.appPort.workspace.getLeavesOfType(CHANNEL_VIEW_TYPE)) {
+            (leaf.view as { refreshFromSettings?: () => void }).refreshFromSettings?.();
+          }
+        } catch {
+          // 视图可能正在卸载/关闭；下次打开会按新设置重建，不阻塞设置保存
+        }
       }
       if (!EXPLORER_SETTING_KEYS.has(key)) return;
       explorerCtl?.apply();

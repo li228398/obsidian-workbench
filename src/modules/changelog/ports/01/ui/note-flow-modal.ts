@@ -52,12 +52,15 @@ export class NoteFlowModal extends ModalShell {
 	private wordCount = 0;
 	private highlightCount = 0;
 	private tagRoots: string[];
+	private keywordLimit: number;
 	private tagCounts: Record<string, number> = {};
 
-	constructor(app: App, file: TFile, tagRoots?: string[]) {
+	constructor(app: App, file: TFile, tagRoots?: string[], keywordLimit?: number) {
 		super(app);
 		this.file = file;
 		this.tagRoots = Array.isArray(tagRoots) && tagRoots.length ? tagRoots.map(String) : ["关键词"];
+		const limit = Number(keywordLimit);
+		this.keywordLimit = Number.isFinite(limit) ? Math.min(30, Math.max(1, Math.floor(limit))) : 8;
 		const cache = app.metadataCache.getFileCache(file);
 		const fm = (cache?.frontmatter ?? {}) as Record<string, unknown>;
 		const rawRating = Number(fm["评分"]);
@@ -143,11 +146,19 @@ export class NoteFlowModal extends ModalShell {
 			const addBtn = inputWrap.createEl("button", { cls: "vc-np-chip", text: "添加" });
 			addBtn.type = "button";
 			const sugRow = cardBody.createDiv({ cls: "vc-nfw-row" });
+			const countEl = cardBody.createDiv({ cls: "vc-nfw-preview-note" });
+			const placeholder = "输入关键词（如 内阁制，自动补 #关键词/…）";
 
 			const addRaw = (raw: string): void => {
 				const k = normalizeKeyword(raw, this.defaultRoot());
 				if (!k) return;
-				if (!this.keywords.includes(k)) this.keywords.push(k);
+				if (!this.keywords.includes(k)) {
+					if (this.keywords.length >= this.keywordLimit) {
+						new Notice(`关键词最多 ${this.keywordLimit} 个，请先移除一个`);
+						return;
+					}
+					this.keywords.push(k);
+				}
 				input.value = "";
 				renderTags();
 			};
@@ -173,6 +184,7 @@ export class NoteFlowModal extends ModalShell {
 			};
 			const renderSuggestions = (): void => {
 				sugRow.empty();
+				if (this.keywords.length >= this.keywordLimit) return;
 				const list = candidates();
 				for (const t of list) {
 					const chip = sugRow.createEl("button", { cls: "vc-np-chip", text: `#${t}` });
@@ -193,6 +205,18 @@ export class NoteFlowModal extends ModalShell {
 						renderTags();
 					});
 				}
+				const over = this.keywords.length > this.keywordLimit;
+				const full = this.keywords.length >= this.keywordLimit;
+				countEl.textContent = over
+					? `关键词 ${this.keywords.length} 个，已超出上限 ${this.keywordLimit} 个：只能移除，不能再添加`
+					: `关键词 ${this.keywords.length} / ${this.keywordLimit} 个`;
+				addBtn.disabled = full;
+				input.disabled = full;
+				input.placeholder = over
+					? `已超出上限（${this.keywordLimit} 个），请先移除`
+					: full
+						? `已达上限（${this.keywordLimit} 个），移除后可再添加`
+						: placeholder;
 				renderSuggestions();
 			};
 			renderTags();

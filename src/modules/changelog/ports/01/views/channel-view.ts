@@ -266,7 +266,21 @@ export class ChannelView extends ItemView {
 		this.contentEl.empty();
 	}
 
+	/** 设置页改了「领域频道最低评分」后由模块壳调用，就地重算并重绘（保留当前频道）。 */
+	refreshFromSettings(): void {
+		if (this.closed) return;
+		this.dirty = false;
+		this.rebuild();
+		this.render();
+	}
+
 	// ── 数据 ────────────────────────────────────────────────────────
+
+	/** 领域频道最低评分：0 = 不限；只作用于 source=domain 的派生频道。 */
+	private domainMinRating(): number {
+		const raw = Number(this.plugin.settings.channelMinRating ?? 0);
+		return Number.isFinite(raw) ? Math.min(6, Math.max(0, Math.floor(raw))) : 0;
+	}
 
 	private isNarrow(): boolean {
 		if (Platform.isMobile) return false;
@@ -346,9 +360,13 @@ export class ChannelView extends ItemView {
 
 			// 4) 每个频道求值一次（切频道即时出首屏）
 			const mutedMap = pruneMutes(this.plugin.settings.channelMuted ?? {}, now);
+			const minRating = this.domainMinRating();
 			this.feeds.clear();
 			for (const c of this.channels) {
-				const feed = buildFeed(this.metas, c, { nowMs: now, muted: mutedMap[c.id] });
+				let feed = buildFeed(this.metas, c, { nowMs: now, muted: mutedMap[c.id] });
+				if (c.source === "domain" && minRating > 0) {
+					feed = feed.filter((m) => m.rating >= minRating);
+				}
 				const hidden = this.sessionHidden.get(c.id);
 				this.feeds.set(c.id, hidden ? feed.filter((m) => !hidden.has(m.path)) : feed);
 			}

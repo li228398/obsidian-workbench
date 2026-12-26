@@ -112,7 +112,10 @@ export default class WorkbenchPlugin extends Plugin {
       const { NoteFlowModal } = await import("./modules/changelog/ports/01/ui/note-flow-modal.ts");
       const raw = this.store?.getState<unknown>("changelog", "changelog.km-tag-roots", ["关键词"]);
       const roots = Array.isArray(raw) && raw.length ? raw.map(String) : ["关键词"];
-      new NoteFlowModal(this.app, file, roots).open();
+      const rawLimit = this.store?.get<number>("changelog", "note-flow-keyword-limit");
+      const limit = Number(rawLimit);
+      const keywordLimit = Number.isFinite(limit) ? Math.min(30, Math.max(1, Math.floor(limit))) : 8;
+      new NoteFlowModal(this.app, file, roots, keywordLimit).open();
     } catch (e) {
       new Notice(`打开文档整理卡失败：${String(e)}`);
     }

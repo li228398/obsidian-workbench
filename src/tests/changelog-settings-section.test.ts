@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，50 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 9 + 排版整理 13 + 文件浏览器增强 8 + 大纲收录 4），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，52 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 9 + 排版整理 13 + 文件浏览器增强 8 + 大纲收录 4 + 整理卡 1 + 频道 1），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 50);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 52);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -77,6 +77,24 @@ test("设置区：默认值与 legacy 一致（重算开 / 手动重算关 / 上
   assert.equal(store.get("changelog", "numbering-separator"), "");
   assert.equal(store.get("changelog", "organize-max-moves"), 200);
   assert.equal(store.get("changelog", "numbering-roots"), "");
+});
+
+test("设置区：整理卡关键词上限默认 8、领域频道最低评分默认 0（不限）", () => {
+  const store = makeStore();
+  assert.equal(store.get("changelog", "note-flow-keyword-limit"), 8);
+  assert.equal(store.get("changelog", "channel-min-rating"), "0");
+});
+
+test("投影：整理卡关键词上限与领域频道最低评分读时现算（改设置立刻生效）", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  assert.equal(host.settings.noteFlowKeywordLimit, 8);
+  assert.equal(host.settings.channelMinRating, 0);
+  await store.set("changelog", "note-flow-keyword-limit", 12);
+  await store.set("changelog", "channel-min-rating", "4");
+  assert.equal(host.settings.noteFlowKeywordLimit, 12);
+  assert.equal(host.settings.channelMinRating, 4);
 });
 
 test("设置区：键都已在 store 声明，写入不抛错并回读一致", async () => {

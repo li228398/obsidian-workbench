@@ -529,6 +529,38 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
         { value: "off", label: "关掉（粘贴不收录）" },
       ],
     },
+
+    // ── 文档整理卡 / 频道视图（2026-12-26）：两项都是视图内直接读取的约束设置 ──
+    // note-flow-keyword-limit → NoteFlowModal 新增关键词时抢上限（打开时读取，超出上限的旧标签只能移除）
+    // channel-min-rating → ChannelView 领域派生频道构建 feed 时按 DocMeta.rating 过滤（0=不限）
+    {
+      key: "note-flow-keyword-limit",
+      label: "整理卡单篇关键词上限",
+      kind: "number",
+      group: "文档整理卡",
+      desc: "一篇笔记最多保留多少个关键词；到达上限后只能先移除再加。打开时只限制新增，已有超出上限的关键词仍可逐个移除。",
+      default: 8,
+      min: 1,
+      max: 30,
+      step: 1,
+    },
+    {
+      key: "channel-min-rating",
+      label: "领域频道最低评分",
+      kind: "dropdown",
+      group: "频道视图",
+      desc: "领域频道只收评分不低于该值的笔记；0 = 不限。只影响按关键词派生的领域频道，书签与自建频道不受影响；改完立刻刷新已打开的频道视图。",
+      default: "0",
+      options: [
+        { value: "0", label: "不限（默认）" },
+        { value: "1", label: "≥ 1 分（D 档起）" },
+        { value: "2", label: "≥ 2 分（C 档起）" },
+        { value: "3", label: "≥ 3 分（B 档起）" },
+        { value: "4", label: "≥ 4 分（A 档起）" },
+        { value: "5", label: "≥ 5 分（S 档起）" },
+        { value: "6", label: "≥ 6 分（S·6）" },
+      ],
+    },
   ],
 };
 
@@ -612,6 +644,27 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
     const v = ctx.settings.get<unknown>(key);
     return v === undefined ? fallback : v;
   };
+
+  /**
+   * 文档整理卡关键词上限 + 领域频道最低评分（2026-12-26）：同样是读时现算 getter。
+   * 两个设置项都会直接影响下一次渲染/打开，不落第二份内存副本，避免设置改了不生效。
+   */
+  Object.defineProperty(host.settings, "noteFlowKeywordLimit", {
+    configurable: true,
+    enumerable: true,
+    get(): number {
+      const n = Number(readSetting("note-flow-keyword-limit", 8));
+      return Number.isFinite(n) ? Math.min(30, Math.max(1, Math.floor(n))) : 8;
+    },
+  });
+  Object.defineProperty(host.settings, "channelMinRating", {
+    configurable: true,
+    enumerable: true,
+    get(): number {
+      const n = Number(readSetting("channel-min-rating", 0));
+      return Number.isFinite(n) ? Math.min(6, Math.max(0, Math.floor(n))) : 0;
+    },
+  });
 
   const rulerRead = (key: string, fallback: unknown): unknown => {
     return readSetting(key, fallback);

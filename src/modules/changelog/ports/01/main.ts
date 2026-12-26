@@ -46,6 +46,10 @@ export default interface VaultChangelog {
   settings: {
     channels?: any[];
     kmTagRoots?: string[];
+    /** 「文档整理卡」单篇关键词上限（设置区投影 getter，默认 8） */
+    noteFlowKeywordLimit?: number;
+    /** 「频道视图」领域频道最低评分（设置区投影 getter，0 = 不限） */
+    channelMinRating?: number;
     headCollapsed?: Record<string, boolean>;
     /**
      * `capture`：旧 `ensureCaptureSettings(plugin)` 的入参形状是「有 capture 字段的宿主」。
