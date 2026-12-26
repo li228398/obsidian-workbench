@@ -189,6 +189,34 @@ color: var(--theme-color, var(--p02-hb-color-primary-dark));
 .hb-health-center.hb-rococo-page .hb-topbar-chip svg { width: 12px; height: 12px; }
 .hb-town-hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--hb-rococo-border); }
 .hb-town-hero-weather { text-align: right; }
+.hb-town-hero .hb-town-cross-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--hb-rococo-info);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.hb-town-hero .hb-town-cross-link:hover {
+  background: var(--hb-rococo-info-bg);
+  color: var(--hb-rococo-plum-ink);
+}
+.hb-town-hero .hb-town-cross-link:focus-visible {
+  outline: 2px solid var(--hb-rococo-matte-gold);
+  outline-offset: 1px;
+}
 .hb-town-hero .hb-town-report { padding: 24px; }
 .hb-town-hero .hb-town-title { font-size: 20px; }
 .hb-town-hero .hb-town-report { padding: 16px !important; }

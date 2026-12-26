@@ -996,6 +996,7 @@ const [menuOpen, setMenuOpen] = useState(false)
   seasonName={seasonData.seasonName}
   seasonDescription={seasonData.seasonDescription}
   recommendedTasks={recommendedTasks}
+  onOpenGovernance={() => { void app.workspace.getLeaf(false).setViewState({ type: 'workbench-outline-governance' }); }}
         />}
 
         {/* 2026-11-09 修复：非广场页给页头。以前每页顶部都是同一张问候大卡，

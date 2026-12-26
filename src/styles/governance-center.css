@@ -65,6 +65,52 @@
     height: 16px;
 }
 
+/* 体检中心 ↔ 小镇居民职责互链：透明底幽灵入口，窄屏收成图标仍可点 */
+.wg-center .wg-cross-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    height: 26px;
+    min-height: 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--wb-r-chip);
+    background: transparent;
+    box-shadow: none;
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
+}
+.wg-center .wg-cross-link:hover {
+    background: var(--background-modifier-hover);
+    color: var(--wb-c-ink);
+}
+.wg-center .wg-cross-link:focus-visible {
+    outline: var(--wb-hair-2) solid var(--wb-c-accent);
+    outline-offset: var(--wb-hair-1);
+}
+.wg-cross-icon {
+    display: inline-flex;
+    align-items: center;
+}
+.wg-cross-icon svg {
+    width: 13px;
+    height: 13px;
+}
+@media (max-width: 640px) {
+    .wg-center .wg-cross-link {
+        padding: 0 4px;
+    }
+    .wg-center .wg-cross-text {
+        display: none;
+    }
+}
+
 .wg-mode-seg {
     display: flex;
     min-width: 0;

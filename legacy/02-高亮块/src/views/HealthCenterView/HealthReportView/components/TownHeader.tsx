@@ -29,6 +29,7 @@ interface Props {
   seasonName?: string;
   seasonDescription?: string;
   recommendedTasks?: RecommendedTask[];
+  onOpenGovernance?: () => void;
 }
 
 const getTimeOfDay = (hour: number): { icon: string; label: string } => {
@@ -54,7 +55,8 @@ export const TownHeader: React.FC<Props> = ({
   seasonEmoji,
   seasonName,
   seasonDescription,
-  recommendedTasks
+  recommendedTasks,
+  onOpenGovernance
 }) => {
   const currentTime = useNow();
   const [showMetaphorModal, setShowMetaphorModal] = useState(false);
@@ -75,6 +77,16 @@ export const TownHeader: React.FC<Props> = ({
           <p style={{ fontSize: 13, color: 'var(--hb-rococo-info)', fontStyle: 'italic' }}>
             "{signature}"
           </p>
+          {onOpenGovernance && (
+            <button
+              type="button"
+              className="hb-town-cross-link"
+              onClick={onOpenGovernance}
+              title="这里看全库健康总览；大纲 / 链接 / 重复等结构质量体检在体检中心"
+            >
+              <UiIcon name="shield" size={12} /> 去体检中心做结构体检 →
+            </button>
+          )}
         </div>
         <div className="hb-town-hero-weather">
           <div style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 2, color: 'var(--hb-rococo-plum-ink)' }}><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><UiIcon emoji={weatherEmoji} size={18} />{weatherDesc}</span><ConceptTip item={weatherMetaphor} /></div>

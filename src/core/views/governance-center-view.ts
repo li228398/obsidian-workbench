@@ -115,6 +115,20 @@ export class GovernanceCenterView extends ItemView {
 		const iconEl = brand.createSpan({ cls: "wg-brand-icon" });
 		setIcon(iconEl, "shield-check");
 		brand.createSpan({ cls: "wg-brand-label", text: "体检中心" });
+		const cross = brand.createEl("button", {
+			cls: "wg-cross-link",
+			attr: {
+				type: "button",
+				"aria-label": "去小镇居民看健康全景",
+				title: "这里查大纲 / 链接 / 重复等结构质量；全库健康总览（游戏化巡检）在小镇居民",
+			},
+		});
+		const crossIco = cross.createSpan({ cls: "wg-cross-icon" });
+		setIcon(crossIco, "home");
+		cross.createSpan({ cls: "wg-cross-text", text: "小镇居民看全景 →" });
+		cross.addEventListener("click", () => {
+			void this.app.workspace.getLeaf(false).setViewState({ type: "health-center-view" });
+		});
 		this.modeSegEl = top.createDiv({ cls: "wg-mode-seg" });
 		this.bindSegKeyboard(this.modeSegEl, "治理模式");
 

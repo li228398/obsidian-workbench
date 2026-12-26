@@ -41,19 +41,31 @@ export const NAV: readonly NavModule[] = [
         ],
       },
       {
-        id: "track",
-        label: "追踪",
+        id: "track-insight",
+        label: "洞察",
         views: [
           { id: "vault-changelog-dashboard", label: "仓库仪表盘", icon: "layout-grid", side: "main", desc: "全库变动总览、幅度分布、导出历史时间轴。" },
           { id: "vault-changelog-calendar", label: "日历视图", icon: "calendar-range", side: "main", desc: "月/年/回廊三档变动日历，外加「使用概况」看全插件热/冷功能。" },
-          { id: "vault-changelog-explorer", label: "变动浏览器", icon: "list-tree", side: "left", desc: "按文件/文件夹浏览每日变动。" },
           { id: "workbench-changelog-continuous-scroll", label: "变动长卷", icon: "scroll-text", side: "main", desc: "按目录与文件连续阅读本月变动，正文改动内联。" },
           { id: "workbench-changelog-chronicle", label: "编年史", icon: "history", side: "main", desc: "知识生长史：史记时间轴、改动集中度与新鲜度。" },
+          { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "list-tree", side: "right", desc: "按时间回看跨文件大纲树，可切全库/本文档与日/周/月。" },
+        ],
+      },
+      {
+        id: "track-search",
+        label: "检索",
+        views: [
           { id: "workbench-changelog-search-console", label: "检索台", icon: "search", side: "main", desc: "按标签/标题/大纲/属性筛文件并保存为复用配方；默认不扫正文，与全库搜索分工。" },
-          { id: "vault-changelog-panel", label: "变动面板", icon: "scroll-text", side: "right", desc: "当日变动速览与快捷操作。" },
           { id: "workbench-changelog-advanced-search", label: "高级搜索", icon: "search", side: "main", desc: "全库搜索（笔记 + 高亮块，可按需展开高级语法）与灯塔聚焦（高亮块检索）两模式合一。" },
           { id: "vault-changelog-property-tree", label: "属性浏览器", icon: "table-properties", side: "left", desc: "全库属性 → 值 → 文件三级树，只读。" },
-          { id: "vault-changelog-outline-by-date", label: "时间跨文档大纲", icon: "list-tree", side: "right", desc: "按时间回看跨文件大纲树，可切全库/本文档与日/周/月。" },
+        ],
+      },
+      {
+        id: "track-maintain",
+        label: "维护",
+        views: [
+          { id: "vault-changelog-explorer", label: "变动浏览器", icon: "list-tree", side: "left", desc: "按文件/文件夹浏览每日变动。" },
+          { id: "vault-changelog-panel", label: "变动面板", icon: "scroll-text", side: "right", desc: "当日变动速览与快捷操作。" },
           { id: "vault-changelog-sync-refs", label: "同步块管理", icon: "link", side: "main", desc: "全库同步块全景与断链扫描。" },
         ],
       },
@@ -113,7 +125,7 @@ export const NAV: readonly NavModule[] = [
         id: "governance",
         label: "体检",
         views: [
-          { id: "workbench-outline-governance", label: "体检中心", icon: "shield-check", side: "main", desc: "质量体检（体检总览 + 链接体检）/ 重复治理（重复大纲 + 重复片段）/ 回收站，三模式合一。" },
+          { id: "workbench-outline-governance", label: "体检中心", icon: "shield-check", side: "main", desc: "结构质量体检：质量体检（体检总览 + 链接体检）/ 重复治理（重复大纲 + 重复片段）/ 回收站；知识库健康总览请看「小镇居民」。" },
         ],
       },
     ],
@@ -161,7 +173,7 @@ export const NAV: readonly NavModule[] = [
         id: "care",
         label: "巡检与回收",
         views: [
-          { id: "health-center-view", label: "小镇居民", icon: "home", side: "main", desc: "健康巡检与体检。" },
+          { id: "health-center-view", label: "小镇居民", icon: "home", side: "main", desc: "知识库健康总览：游戏化巡检与体检；大纲 / 链接 / 重复等结构质量请去「体检中心」。" },
         ],
       },
       {

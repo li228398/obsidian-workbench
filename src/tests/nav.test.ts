@@ -110,7 +110,12 @@ test("导航表：侧栏视图落点不回落到主区（写作与整理台已�
   assert.equal(index.get("organize-desk-view")?.view.side, "main", "整理台（V6.B 独立视图）应默认落主区");
 });
 
-test("导航表：模块分组数与已知旧目录一致（01 四组 / 03 四组 / 02 六组）", () => {
+test("导航表：模块分组数（01 六组：追踪已拆洞察/检索/维护；03 四组 / 02 六组）", () => {
   const counts = Object.fromEntries(NAV.map((m) => [m.id, m.groups.length]));
-  assert.deepEqual(counts, { changelog: 4, outline: 4, knowledge: 6 });
+  assert.deepEqual(counts, { changelog: 6, outline: 4, knowledge: 6 });
+  const changelog = NAV.find((m) => m.id === "changelog")!;
+  assert.deepEqual(changelog.groups.map((g) => g.label), ["首页", "洞察", "检索", "维护", "阅读", "整理"]);
+  const trackViews = changelog.groups.slice(1, 4).flatMap((g) => g.views.map((v) => v.id));
+  assert.equal(trackViews.length, 11, "原追踪 11 项拆分后不增不减");
+  assert.equal(new Set(trackViews).size, 11, "拆分后不重复");
 });

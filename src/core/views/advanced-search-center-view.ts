@@ -432,7 +432,7 @@ export class AdvancedSearchCenterView extends ItemView {
 		home.createDiv({ cls: "was-home-title", text: "搜索全部笔记与高亮块" });
 		home.createDiv({
 			cls: "was-home-sub",
-			text: "在上方输入关键词，同时查笔记正文 / 标题与高亮块，点结果直达命中处。",
+			text: "在上方输入关键词，同时查笔记正文 / 标题与高亮块，点结果直达命中处；要按标签、属性或标题筛文件，请用「检索台」。",
 		});
 		const actions = home.createDiv({ cls: "was-home-actions" });
 		const adv = actions.createEl("button", {
@@ -447,6 +447,14 @@ export class AdvancedSearchCenterView extends ItemView {
 			attr: { type: "button", title: "切到灯塔模式：高亮块检索、追问与跳转" },
 		});
 		light.addEventListener("click", () => void this.selectTab("lighthouse"));
+		const consoleBtn = actions.createEl("button", {
+			cls: "was-home-btn was-home-btn-cross",
+			text: "按标签/属性筛文件 → 检索台",
+			attr: { type: "button", title: "检索台按标签、标题、大纲、属性筛文件并保存配方，可一键跳回" },
+		});
+		consoleBtn.addEventListener("click", () => {
+			void this.app.workspace.getLeaf(false).setViewState({ type: "workbench-changelog-search-console" });
+		});
 		const keys = home.createDiv({
 			cls: "was-home-keys",
 			text: "/ 聚焦 · ↑↓ 选择 · Enter 打开 · Esc 清空",
