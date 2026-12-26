@@ -150,6 +150,67 @@ export function exceedsDiffGuard(oldText: string, newText: string, maxChars: num
 	);
 }
 
+/** P1-2：选中版较当前稿的轻量差异摘要。 */
+export interface VersionDiffSummary {
+	added: number;
+	removed: number;
+	hunks: number;
+	same: boolean;
+	tooBig: boolean;
+	unreadable?: boolean;
+}
+
+export type VersionHunk = { type: string; old?: string; new?: string };
+
+export function summarizeVersionDiff(
+	oldText: string,
+	curText: string,
+	maxChars: number,
+	maxLines: number,
+	diffFn: (oldText: string, newText: string) => VersionHunk[],
+): VersionDiffSummary {
+	if (exceedsDiffGuard(oldText, curText, maxChars, maxLines)) {
+		return { added: 0, removed: 0, hunks: 0, same: false, tooBig: true };
+	}
+	const hunks = diffFn(oldText, curText);
+	const totals = totalsFromHunks(hunks);
+	const changes = hunks.filter((h) => h.type !== "equal").length;
+	return { added: totals.added, removed: totals.removed, hunks: changes, same: changes === 0, tooBig: false };
+}
+
+export async function loadVersionDiffSummary(
+	v: Pick<FileVersion, "hasContent">,
+	loadCur: () => Promise<string | null>,
+	loadOld: () => Promise<string | null>,
+	maxChars: number,
+	maxLines: number,
+	diffFn: (oldText: string, newText: string) => VersionHunk[],
+): Promise<VersionDiffSummary> {
+	if (v.hasContent === false) return { added: 0, removed: 0, hunks: 0, same: false, tooBig: false, unreadable: true };
+	const [cur, old] = await Promise.all([loadCur(), loadOld()]);
+	return summarizeVersionDiff(old ?? "", cur ?? "", maxChars, maxLines, diffFn);
+}
+
+/** 恢复确认框里的差异摘要行（无有效摘要时为空）。 */
+export function versionRestoreNote(s: (VersionDiffSummary & { key: string }) | null, key: string): string {
+	if (!s || s.key !== key || s.same || s.tooBig || s.unreadable) return "";
+	return `\n\n差异摘要：当前稿较此版 +${s.added} 行 / −${s.removed} 行（${s.hunks} 处改动）。`;
+}
+
+/** 摘要行文案：加载中 / 已清理 / 文本过大 / 一致 / 数值。 */
+export function versionDiffSummaryText(
+	s: VersionDiffSummary | null,
+	loading: boolean,
+	canRead: boolean,
+): { text: string; tone: "loading" | "same" | "diff" | "muted" } {
+	if (loading && !s) return { text: "正在算与当前稿的差异…", tone: "loading" };
+	if (!s) return { text: canRead ? "差异摘要暂不可用" : "正文已清理，无法对比", tone: "muted" };
+	if (s.unreadable) return { text: "正文已清理，无法对比", tone: "muted" };
+	if (s.tooBig) return { text: "文本较大，点「对比当前稿」按逐行对照查看", tone: "muted" };
+	if (s.same) return { text: "与当前稿一致", tone: "same" };
+	return { text: `较当前稿：+${s.added} 行 / −${s.removed} 行 · ${s.hunks} 处改动`, tone: "diff" };
+}
+
 // ── 文档生长回放（历史方案 v3 · P1）纯逻辑 ─────────────────────────
 
 /** 按空行切块（段落级），去掉纯空白块；首尾空白按原样忽略 */

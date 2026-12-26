@@ -1165,3 +1165,50 @@
 }
 .vc-hp-root .vc-hp-navbtn:hover { color: var(--wb-c-ink); border-color: var(--wb-c-accent); }
 .vc-hp-line.is-nav-focus { outline: 2px solid var(--wb-c-accent); outline-offset: -2px; }
+
+/* 2026-12-26（P1-2）：选中版差异摘要 + 移动端滑出安全区 */
+.vc-hp-root .vc-hp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--wb-c-ink) 4%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--wb-c-ink-2);
+}
+.vc-hp-root .vc-hp-summary[data-tone="same"] { color: var(--wb-c-accent); font-weight: 600; }
+.vc-hp-root .vc-hp-summary[data-tone="loading"] { color: var(--wb-c-ink-2); }
+.vc-hp-root .vc-hp-body {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.vc-hp-root[data-open="true"] .vc-hp-panel {
+  animation: vc-hp-panel-in 0.18s ease-out;
+}
+@keyframes vc-hp-panel-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (max-width: 700px) {
+  .vc-hp-panel {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    top: max(40px, calc(env(safe-area-inset-top, 0px) + 12px));
+    bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 44px));
+    width: auto;
+    max-width: 360px;
+  }
+}
+@media (max-width: 360px) {
+  .vc-hp-panel {
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-hp-root[data-open="true"] .vc-hp-panel { animation: none; }
+}

@@ -19,6 +19,9 @@ import {
 	stepDelayMs,
 	estimateReplayDuration,
 	stepDiffIndex,
+	summarizeVersionDiff,
+	versionDiffSummaryText,
+	versionRestoreNote,
 } from "../modules/changelog/ports/01/ui/history-panel-model.ts";
 
 const NOW = new Date(2026, 11, 24, 18, 30);
@@ -224,4 +227,32 @@ test("差异导航游标：首尾循环、反向回绕、空列表返回 -1", ()
 	assert.equal(stepDiffIndex(1, 3, -1), 0);
 	assert.equal(stepDiffIndex(0, 0, 1), -1);
 	assert.equal(stepDiffIndex(-1, 0, -1), -1);
+});
+
+test("P1-2 选中版差异摘要：增删统计、一致、护栏、文案与恢复确认注记", () => {
+	const diff = (a: string, b: string) => [
+		{ type: "equal", old: a, new: a },
+		{ type: "change", old: "旧行", new: b || "新行" },
+	];
+	const s = summarizeVersionDiff("旧文", "新文", 1000, 100, diff);
+	assert.equal(s.same, false);
+	assert.equal(s.tooBig, false);
+	assert.equal(s.hunks, 1);
+	assert.equal(s.added, 1);
+	assert.equal(s.removed, 1);
+	assert.deepEqual(versionDiffSummaryText(s, false, true), {
+		text: "较当前稿：+1 行 / −1 行 · 1 处改动",
+		tone: "diff",
+	});
+	const same = summarizeVersionDiff("同文", "同文", 1000, 100, () => [{ type: "equal", old: "同文", new: "同文" }]);
+	assert.equal(same.same, true);
+	assert.equal(versionDiffSummaryText(same, false, true).tone, "same");
+	const big = summarizeVersionDiff("x".repeat(200), "y", 10, 100, diff);
+	assert.equal(big.tooBig, true);
+	assert.equal(versionDiffSummaryText(big, false, true).tone, "muted");
+	assert.equal(versionDiffSummaryText(null, true, true).tone, "loading");
+	assert.equal(versionDiffSummaryText(null, false, false).text, "正文已清理，无法对比");
+	assert.match(versionRestoreNote({ ...s, key: "a.md|r1" }, "a.md|r1"), /差异摘要：.*\+1 行 \/ −1 行（1 处改动）/);
+	assert.equal(versionRestoreNote({ ...s, key: "a.md|r1" }, "b.md|r2"), "");
+	assert.equal(versionRestoreNote({ ...same, key: "a.md|r1" }, "a.md|r1"), "");
 });

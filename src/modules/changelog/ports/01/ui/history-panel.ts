@@ -25,13 +25,17 @@ import {
 	exceedsDiffGuard,
 	formatAbsTime,
 	indexOfRef,
+	loadVersionDiffSummary,
 	mergeTimelineVersions,
 	pickSelectedRef,
 	spanLabel,
 	stepDiffIndex,
 	totalsFromHunks,
+	versionDiffSummaryText,
 	versionNoOf,
+	versionRestoreNote,
 	type HistoryVersion,
+	type VersionDiffSummary,
 } from "./history-panel-model";
 import { probeFileRecovery } from "./file-recovery-source";
 import { HistoryVaultTab } from "./history-vault-tab";
@@ -130,6 +134,9 @@ export class HistoryPanelManager {
 	private diffError = "";
 	private diffOld = "";
 	private diffNew = "";
+	private summary: (VersionDiffSummary & { key: string }) | null = null;
+	private summaryLoading = false;
+	private summaryToken = 0;
 
 	private tocHidden: HTMLElement | null = null;
 	private tocPrevDisplay = "";
@@ -453,10 +460,14 @@ export class HistoryPanelManager {
 				this.diffError = "";
 				this.diffOld = "";
 				this.diffNew = "";
+				this.summary = null;
+				this.summaryLoading = false;
+				this.summaryToken++;
 			}
 			this.loading = false;
 			this.updateCount();
 			this.renderBody();
+			void this.loadSelectedSummary();
 		} catch (e) {
 			if (this.filePath !== path || this.destroyed) return;
 			this.loading = false;
@@ -514,6 +525,42 @@ export class HistoryPanelManager {
 			return (await this.app.vault.adapter.read(abs)) ?? "";
 		} catch {
 			return "";
+		}
+	}
+
+	private async loadSelectedSummary(): Promise<void> {
+		if (!this.open) return;
+		const v = this.selectedVersion();
+		const path = this.filePath;
+		if (!v || !this.source() || !path) {
+			this.summary = null;
+			this.summaryLoading = false;
+			return;
+		}
+		const key = `${path}|${v.ref}`;
+		if (this.summary?.key === key && !this.summaryLoading) return;
+		const token = ++this.summaryToken;
+		this.summaryLoading = true;
+		this.summary = null;
+		this.renderBody();
+		try {
+			const next = await loadVersionDiffSummary(
+				v,
+				() => this.loadCurrentText(path),
+				() => this.contentOf(v, path),
+				HISTORY_DIFF_MAX_CHARS,
+				HISTORY_DIFF_MAX_LINES,
+				diffLinesStructured,
+			);
+			if (token !== this.summaryToken || this.filePath !== path || this.selectedRef !== v.ref) return;
+			this.summary = { ...next, key };
+		} catch {
+			if (token === this.summaryToken) this.summary = null;
+		} finally {
+			if (token === this.summaryToken) {
+				this.summaryLoading = false;
+				if (this.filePath === path && this.open) this.renderBody();
+			}
 		}
 	}
 
@@ -612,6 +659,9 @@ export class HistoryPanelManager {
 			// 恢复后当前稿已变回历史版：退出对比并清掉总览条临时基准，避免拿旧基准继续画。
 			if (this.showDiff) window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
 			this.showDiff = false;
+			this.summary = null;
+			this.summaryLoading = false;
+			this.summaryToken++;
 			void this.loadVersions(false);
 		}
 	}
@@ -627,9 +677,10 @@ export class HistoryPanelManager {
 		const isFR = v.source === "file-recovery";
 		const name = path.split("/").pop() ?? path;
 		const targetLabel = isFR ? `文件恢复快照（${formatAbsTime(v.timestamp)}）` : `第 ${no} 版（${formatAbsTime(v.timestamp)}）`;
+		const diffNote = versionRestoreNote(this.summary, `${path}|${v.ref}`);
 		const ok = await confirmAction(
 			this.app,
-			`确定把《${name}》恢复到${targetLabel}吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。`,
+			`确定把《${name}》恢复到${targetLabel}吗？\n\n恢复前会自动把当前内容备份到 ${BACKUP_DIR}/ 并记入版本链，可再次恢复回来。${diffNote}`,
 			{ title: "恢复历史版本", confirmText: "恢复此版本", cancelText: "取消" },
 		);
 		if (!ok) return false;
@@ -812,7 +863,10 @@ export class HistoryPanelManager {
 				this.selectedRef = row.ref;
 				this.showDiff = false;
 				this.diffError = "";
+				this.summary = null;
+				this.summaryToken++;
 				this.renderBody();
+				void this.loadSelectedSummary();
 			});
 		}
 
@@ -830,6 +884,10 @@ export class HistoryPanelManager {
 			cls: "vc-hp-detail-hint",
 			text: "对比只读不改稿；恢复会覆盖当前内容，恢复前自动备份。",
 		});
+		const sumKey = `${this.filePath}|${v.ref}`;
+		const sum = this.summary && this.summary.key === sumKey ? this.summary : null;
+		const tip = versionDiffSummaryText(sum, this.summaryLoading, this.open);
+		detail.createDiv({ cls: "vc-hp-summary", attr: { "data-tone": tip.tone }, text: tip.text });
 		const actions = detail.createDiv({ cls: "vc-hp-actions" });
 		const cmpBtn = actions.createEl("button", {
 			cls: "vc-hp-btn vc-hp-btn--primary" + (this.showDiff ? " is-on" : ""),
@@ -847,7 +905,7 @@ export class HistoryPanelManager {
 		});
 		replayBtn.disabled = readableCount < 2;
 		replayBtn.addEventListener("click", () => void this.startReplay());
-		const exportBtn = actions.createEl("button", { cls: "vc-hp-btn", text: "导出 Markdown", attr: { type: "button", title: "把所选版本另存为 Markdown 文件，不改当前稿" } });
+		const exportBtn = actions.createEl("button", { cls: "vc-hp-btn", text: "导出此版", attr: { type: "button", title: "把所选版本另存为 Markdown 文件，不改当前稿" } });
 		exportBtn.disabled = v.hasContent === false;
 		exportBtn.addEventListener("click", () => void this.exportVersion());
 		const restoreBtn = actions.createEl("button", { cls: "vc-hp-btn vc-hp-btn--danger", text: "恢复此版本", attr: { type: "button", title: "用所选版本覆盖当前内容（先自动备份）" } });
