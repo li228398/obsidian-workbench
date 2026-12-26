@@ -588,3 +588,113 @@ body.wb-sim-mobile .wb-sim-mobile-bar {
     font-size: 11px;
     letter-spacing: .02em;
 }
+
+/* P2-6 第三批（2026-12-26）：八个侧栏视图逐项窄容器收口（豆包工作）。
+   根因：这些视图的窄屏收紧规则此前只挂在 `@media (max-width)` 上——桌面上侧栏很窄时视口依然很宽，
+   规则不命中，工具条/汇总格/顶部卡在 280–360px 侧栏里仍按桌面宽度排。这里挂容器查询（挂在侧栏
+   view-content 上）按**容器宽度**补齐，不改主区、不改功能、0 !important。
+   覆盖：卡片工作台 .vc-cw（导航折叠由 JS is-narrow 负责，这里兜底收缩）、大纲结构 .os-root、
+   大纲收藏 .hdbm-root、书籍文章中心 .wb-books-center、属性浏览器 .vc-pt-root、时间跨大纲 .vc-obd-root、
+   文档划线 .vc-ul-root、增量导出·暂存区 .vc-staging-root。 */
+.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content:has(:is(.vc-cw, .os-root, .hdbm-root, .wb-books-center, .vc-pt-root, .vc-obd-root, .vc-outline-by-date-view, .vc-ul-root, .vc-staging-root)) {
+    container-type: inline-size;
+}
+.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content > :is(.vc-cw, .os-root, .wb-books-center, .vc-pt-root, .vc-obd-root, .vc-outline-by-date-view, .vc-ul-root, .vc-staging-root) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+/* 大纲收藏：根就是 view-content 本身，用直系选择器（不依赖容器查询）兜底标题行可收缩换行 */
+.workspace-leaf.mod-sidedock .view-content.hdbm-root {
+    overflow-x: hidden;
+    overflow-wrap: anywhere;
+}
+.workspace-leaf.mod-sidedock .hdbm-root .hdbm-header,
+.workspace-leaf.mod-sidedock .hdbm-root .hdbm-title-row {
+    flex-wrap: wrap;
+    row-gap: var(--wb-sp-1);
+    min-width: 0;
+}
+
+@container (max-width: 360px) {
+    /* 1) 大纲结构：左右页边距收到 8px 主步长，列表区继续由内部滚动承担 */
+    .os-root {
+        padding-inline: var(--wb-sp-2);
+        padding-bottom: calc(var(--wb-sp-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 2) 文档划线：侧边距 8px；汇总卡在窄容器由 4 列改 2 列、排序按钮整行（复刻原 900px 视口规则） */
+    .vc-ul-root {
+        padding-inline: var(--wb-sp-2);
+    }
+    .vc-ul-root .vc-ul-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .vc-ul-root .vc-ul-summary .vc-ul-sortbtn {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+    }
+
+    /* 3) 属性浏览器：工具栏左右收边，条目滚动区保持原有 overflow-y:auto */
+    .vc-pt-root .vc-pt-toolbar {
+        padding-inline: var(--wb-sp-2);
+    }
+    .vc-pt-root {
+        box-sizing: border-box;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 4) 时间跨文档大纲：顶部卡左右留 8px，时间轴行内边距收到 8px（复刻原 500px 视口规则） */
+    .vc-obd-root .vc-obd-topcard {
+        margin-inline: var(--wb-sp-2);
+    }
+    .vc-obd-root .vc-obd-tl-row {
+        padding-inline: var(--wb-sp-2);
+    }
+    .vc-obd-root {
+        box-sizing: border-box;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 5) 增量导出·暂存区：工具条改单列（复刻原 640px 视口规则），概览 6 卡改 3 列 */
+    .vc-staging-root .vc-staging-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .vc-staging-root .vc-staging-toolbar .vc-stg-search,
+    .vc-staging-root .vc-staging-toolbar .vc-stg-chips,
+    .vc-staging-root .vc-staging-toolbar .vc-stg-sortrow {
+        grid-column: 1;
+        grid-row: auto;
+    }
+    .vc-staging-root .vc-stg-sortrow {
+        justify-content: flex-start;
+    }
+    .vc-staging-root .vc-staging-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .vc-staging-root {
+        box-sizing: border-box;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 6) 书籍文章中心：顶栏允许换行，品牌文字收起只留图标，顶卡收紧（复刻原 480 / 640px 规则要点） */
+    .wb-books-center .wb-books-bar-top {
+        flex-wrap: wrap;
+        gap: var(--wb-sp-2);
+    }
+    .wb-books-center .wb-books-brand-label {
+        display: none;
+    }
+    .wb-books-center .wb-books-panel > .workspace-leaf-content.wb-books-embed .fov-headcard {
+        padding: var(--wb-sp-2) var(--wb-sp-2);
+        gap: var(--wb-sp-1);
+    }
+
+    /* 7) 卡片工作台：导航折叠由 JS is-narrow 负责；这里只兜底根节点收缩与底部安全区 */
+    .vc-cw {
+        box-sizing: border-box;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+}
