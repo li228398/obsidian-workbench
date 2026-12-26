@@ -3,8 +3,8 @@
 // 刻意不依赖 obsidian / @codemirror/*（只依赖同样纯净的 backends/diff.ts），
 // 这样可以在 node 环境里直接单测，不必 mock 编辑器。
 
-import { diffLinesStructured, type DiffHunk } from "../backends/diff";
-import { CHANGE_MARKS_MAX_LINES, countLines } from "../backends/diff-guards";
+import { diffLinesStructured, type DiffHunk } from "../backends/diff.ts";
+import { CHANGE_MARKS_MAX_LINES, countLines } from "../backends/diff-guards.ts";
 
 /** 一段连续的新增 / 修改行（0-based 行号，含端点）。 */
 export interface MarkRange {
@@ -33,6 +33,8 @@ export interface MarkRange {
 	 * true → 标黄「修改」，不再按整行「新增」统计；与 `dup`（搬/复制）互斥显示。
 	 */
 	mod?: boolean;
+	/** 纯删除锚点：当前稿没有对应新行，start/end 指向删除处紧邻的锚定行。 */
+	delOnly?: boolean;
 }
 
 /**
@@ -109,12 +111,13 @@ export function computeAddedRanges(
 	baseline: string,
 	current: string,
 	lines: number,
+	precomputedHunks?: readonly DiffHunk[],
 ): MarkRange[] {
 	// E-2b（2026-12-06）：这条路径每次编辑器输入都会跑（change-ruler / editor-diff 共用），
 	// 超大文档上做全量行 diff 会直接卡输入。超过护栏就按「没有基线」处理：不画标记、返回空。
 	// 用 countLines 而不是 split 再取 length，避免为了判规模先分配一遍整篇行数组。
 	if (Math.max(lines, countLines(baseline), countLines(current)) > CHANGE_MARKS_MAX_LINES) return [];
-	const hunks = diffLinesStructured(baseline, current);
+	const hunks = precomputedHunks ?? diffLinesStructured(baseline, current);
 	const baselineLines = baseline.replace(/\r\n/g, "\n").split("\n");
 	// 2026-12-25 性能：一次建行索引，所有改动块共用；编辑时不再对每个块做全篇线性扫。
 	const baselineIndex = buildLineIndex(baselineLines);
@@ -165,6 +168,7 @@ export function computeAddedRanges(
 		if (
 			last &&
 			n === last.end + 1 &&
+			!last.delOnly &&
 			(last.dup === true) === (dup === true) &&
 			(last.mod === true) === mod
 		) {
@@ -180,6 +184,23 @@ export function computeAddedRanges(
 				added: 1,
 				...(removed ? { removed } : {}),
 			});
+		}
+	}
+	// 文末纯删除（后面再没有新行可挂）：锚定到当前稿末行，避免删除在总览条上“消失”。
+	if (pendingRemoved > 0 && lines > 0) {
+		const anchor = Math.min(Math.max(0, cur > 0 ? cur - 1 : 0), lines - 1);
+		const hit = ranges.find((r) => !r.delOnly && anchor >= r.start && anchor <= r.end);
+		if (hit) {
+			hit.removed = (hit.removed ?? 0) + pendingRemoved;
+		} else {
+			ranges.push({
+				start: anchor,
+				end: anchor,
+				delOnly: true,
+				added: 0,
+				removed: pendingRemoved,
+			});
+			ranges.sort((a, b) => a.start - b.start);
 		}
 	}
 	return ranges;

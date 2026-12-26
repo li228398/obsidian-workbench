@@ -1,4 +1,4 @@
-﻿// Two-pass diff utility: compute added/removed lines between two text versions and a readable diff.
+// Two-pass diff utility: compute added/removed lines between two text versions and a readable diff.
 //
 // Design (fixes the "re-wrapping lines => whole block mis-detected" problem):
 //   Pass 1 (line/segment-level diff): cheaply find stable equal regions and change blocks,
@@ -14,7 +14,7 @@
 // 只是不再铺满整张表。编辑距离超过 MAX_EDIT_DISTANCE 时降级为「整段替换」，
 // 此时本来就该显示成一个大改动块，比铺表卡死更接近用户预期。
 
-import { countTextWords } from "../utils/word-count-core";
+import { countTextWords } from "../utils/word-count-core.ts";
 
 export interface DiffResult {
 	addedLines: number;

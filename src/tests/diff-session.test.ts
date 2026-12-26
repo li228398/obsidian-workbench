@@ -5,8 +5,9 @@ import { DiffSession } from "../modules/changelog/ports/01/core/diff-session.ts"
 
 test("DiffSession：默认 live 且无临时基线", () => {
 	const s = new DiffSession();
-	assert.deepEqual(s.getState(), { mode: "live", baseline: null });
+	assert.deepEqual(s.getState(), { mode: "live", baseline: null, diff: null });
 	assert.equal(s.baselineFor("a.md"), null);
+	assert.equal(s.diffFor("a.md"), null);
 });
 
 test("DiffSession：进入版本对比后只对匹配路径生效", () => {
@@ -41,9 +42,24 @@ test("DiffSession：reset 回到 live，live 下重复 reset 不重复通知", (
 	assert.equal(count, 1);
 	s.reset();
 	assert.equal(count, 2);
-	assert.deepEqual(s.getState(), { mode: "live", baseline: null });
+	assert.deepEqual(s.getState(), { mode: "live", baseline: null, diff: null });
 	s.reset();
 	assert.equal(count, 2);
+});
+
+test("DiffSession：共享 diff 按路径隔离，reset 会一起清掉", () => {
+	const s = new DiffSession();
+	const diff = {
+		path: "a.md",
+		hunks: [],
+		stops: [],
+		stats: { stops: 0, added: 0, removed: 0, hunks: 0 },
+	};
+	s.setDiff(diff);
+	assert.deepEqual(s.diffFor("a.md"), diff);
+	assert.equal(s.diffFor("b.md"), null);
+	s.reset();
+	assert.equal(s.diffFor("a.md"), null);
 });
 
 test("DiffSession：单个订阅方抛错不影响其他订阅方", () => {

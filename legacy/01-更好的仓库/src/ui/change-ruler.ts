@@ -16,6 +16,8 @@ import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from "@code
 import { App, MarkdownView, Menu, Modal, Platform, TFile, Notice, setIcon } from "obsidian";
 import type VaultChangelog from "../main";
 import { computeAddedRanges, type MarkRange } from "../core/change-marks";
+import { buildDiffStopsFromHunks } from "../core/diff-stops";
+import { countLines } from "../backends/diff-guards";
 import { sharedDiffSession } from "../core/diff-session";
 import {
 	CHANGE_DEBOUNCE_MS as DEBOUNCE_MS,
@@ -55,7 +57,7 @@ import { ChangePeekPanel, findBefore } from "../../../change-peek";
 import { showInlineCompare, clearInlineCompare, inlineCompareExtension } from "../../../inline-compare";
 import { hunksFromStructured, restoreHunkInText, type InlineCompareHunk } from "../../../inline-compare-model";
 import { writeRestoreBackup } from "../../../restore-backup";
-import { diffLinesStructured } from "../backends/diff";
+import { diffLinesStructured, type DiffHunk } from "../backends/diff";
 import { auditLog } from "../core/audit-log";
 
 /**
@@ -181,6 +183,8 @@ export interface RulerSegment {
 	mod?: boolean;
 	/** 基线侧被删掉的行数（当前文档没有这些行，只能在浮条上用红色 −N 表示）。 */
 	removed?: number;
+	/** 纯删除锚点段（总览条上用删除色画出，锚定到紧邻行）。 */
+	del?: boolean;
 }
 
 /**
@@ -410,6 +414,9 @@ export class RulerStrip {
 	private navWhereEl!: HTMLElement;
 	/** 红色 −N：基线里有、当前已删的行数（文档里无对应行，只能在浮条上表示）。 */
 	private navDelEl!: HTMLElement;
+	/** 历史版本入口：图标 + 「历史 N 版」文案。 */
+	private navHistEl!: HTMLElement;
+	private navHistText!: HTMLElement;
 	/** 「查看变更内容」：直接打开当前段的基线对比卡片。 */
 	private navPeekEl!: HTMLElement;
 	private navCloseEl!: HTMLElement;
@@ -613,6 +620,10 @@ export class RulerStrip {
 		navHistEl.setAttribute("aria-label", "打开历史版本面板");
 		navHistEl.title = "历史版本（每次保存的节点，可对比 / 恢复）";
 		setIcon(navHistEl, "history");
+		this.navHistEl = navHistEl;
+		this.navHistText = document.createElement("span");
+		this.navHistText.textContent = "历史";
+		navHistEl.append(this.navHistText);
 		const openHist = (ev: Event): void => {
 			ev.preventDefault();
 			ev.stopPropagation();
@@ -775,6 +786,13 @@ export class RulerStrip {
 			"bottom",
 			`calc(${bottom + 12}px + env(safe-area-inset-bottom, 0px))`,
 		);
+	}
+
+	/** 更新浮条上的历史入口文案（「历史 N 版」）；N<=0 时退回「历史」。 */
+	setHistoryCount(count: number): void {
+		const n = Math.max(0, Math.floor(count || 0));
+		this.navHistText.textContent = n > 0 ? `历史 ${n} 版` : "历史";
+		this.navHistEl.setAttribute("aria-label", n > 0 ? `打开历史版本面板（共 ${n} 版）` : "打开历史版本面板");
 	}
 
 	/**
@@ -1157,10 +1175,13 @@ export class RulerStrip {
 	/** 悬停提示：哪几行 / 几行改动 / 跟什么基线比 / 怎么跳。即时显示（不等系统 title 的约 1 秒）。 */
 	private showTip(seg: RulerSegment, ev: PointerEvent): void {
 		const parts = seg.parts ?? [{ start: seg.start, end: seg.end }];
-		const count = parts.reduce((n, p) => n + (p.end - p.start + 1), 0);
-		const where = parts
-			.map((p) => (p.start === p.end ? `第 ${p.start} 行` : `第 ${p.start}–${p.end} 行`))
-			.join("、");
+		const isDel = seg.del === true;
+		const count = isDel ? (seg.removed ?? 0) : parts.reduce((n, p) => n + (p.end - p.start + 1), 0);
+		const where = isDel
+			? `第 ${seg.start} 行附近`
+			: parts
+				.map((p) => (p.start === p.end ? `第 ${p.start} 行` : `第 ${p.start}–${p.end} 行`))
+				.join("、");
 		this.tipEl.empty();
 		// 序号：悬停是唯一"看得到全貌"的时刻，先说清这是第几处（用户 2026-10-25 反馈：
 		// 知道有几处、自己在第几处，才敢按 Alt+↑/↓ 一路跳）。
@@ -1170,7 +1191,7 @@ export class RulerStrip {
 		this.tipEl.createDiv({ cls: "vc-ruler-tip-main", text: `${ord} · ${where}` });
 		this.tipEl.createDiv({
 			cls: "vc-ruler-tip-sub",
-			text: `${count} 行改动 · ${this.baselineText} · 点击跳到这处（Alt+↑/↓ 逐个跳）`,
+			text: `${isDel ? `删除 ${count} 行（锚定）` : `${count} 行改动`} · ${this.baselineText} · 点击跳到这处（Alt+↑/↓ 逐个跳）`,
 		});
 		// 悬停内容预览（需求 ⑥）：把该段首行的文本摘要贴出来，免去"这是啥改动"的猜
 		const snip = (this.snippetOf?.(seg.start) ?? "").replace(/\s+/g, " ").trim();
@@ -1466,11 +1487,43 @@ export class RulerStrip {
 		// 注意只影响这里的观感 —— 文档内联行高亮仍用未合并的真实区间。
 		const span = this.hSpan();
 		// 每次渲染读一次主题令牌（暗色下与内联 diff 同色），不逐段读
+		const delColor = markRgb("--vc-mark-del-rgb", "rgb(248, 81, 73)");
+		const segTop = (line: number): number => ((line - 1) / Math.max(1, totalLines)) * stripH;
+		// P0-3 删除块锚定：纯删除没有新行位置，锚定到紧邻行画一小段红色色块，不再从总览条消失。
+		for (const r of ranges.filter((x) => x.delOnly)) {
+			const anchor = Math.min(Math.max(r.start, 0), Math.max(0, doc.lines - 1)) + 1;
+			const top = segTop(anchor);
+			const h = Math.max(3, (1 / Math.max(1, totalLines)) * stripH);
+			const seg = document.createElement("div");
+			seg.className = "vc-ruler-seg";
+			seg.dataset.kind = "del";
+			lay(seg, { height: `${h}px` });
+			vis(seg, {
+				position: "absolute",
+				...span,
+				top: `${top}px`,
+				background: delColor,
+				borderRadius: "1px",
+				opacity: "0.9",
+			});
+			seg.title = `第 ${anchor} 行附近：删除 ${r.removed ?? 0} 行（锚定）`;
+			this.strip.appendChild(seg);
+			this.segments.push({
+				top,
+				h,
+				start: anchor,
+				end: anchor,
+				del: true,
+				removed: r.removed,
+				el: seg,
+			});
+		}
+		// 每次渲染读一次主题令牌（暗色下与内联 diff 同色），不逐段读
 		const addColor = markRgb("--vc-mark-add-rgb", "rgb(46, 160, 67)");
 		const dupColor = markRgb("--vc-mark-dup-rgb", "rgb(224, 168, 0)");
 		let lastBottom = Number.NEGATIVE_INFINITY;
 		let cluster = 0;
-		for (const r of mergeNearbyRanges(ranges, this.mgr.mergeGap())) {
+		for (const r of mergeNearbyRanges(ranges.filter((x) => !x.delOnly), this.mgr.mergeGap())) {
 			const s = Math.min(Math.max(r.start, 0), doc.lines - 1) + 1; // 1-based 起始行
 			const e = Math.min(Math.max(r.end, 0), doc.lines - 1) + 1; // 1-based 结束行（含）
 			let top: number, h: number;
@@ -1543,10 +1596,11 @@ export class RulerStrip {
 		// —— 标记层（搜索命中 / 书签 / 待办）——
 		if (marksIn.length) this.drawMarks(marksIn, stripH);
 
+		const removedTotal = ranges.reduce((n, r) => n + (r.removed ?? 0), 0);
 		const detail =
 			dupAdded > 0
-				? `新增 ${added} 行（其中移动 / 复制 ${dupAdded} 行）`
-				: `新增 ${added} 行`;
+				? `新增 ${added} 行（其中移动 / 复制 ${dupAdded} 行）${removedTotal ? ` · 删除 ${removedTotal} 行` : ""}`
+				: `新增 ${added} 行${removedTotal ? ` · 删除 ${removedTotal} 行` : ""}`;
 		this.strip.setAttribute(
 			"title",
 			`${label}：${detail}（点色块跳改动 / 点空白翻页；Alt+↑/↓ 在变更之间跳转）`,
@@ -1729,7 +1783,7 @@ export class ChangeRulerManager {
 	/** 2026-12-25 性能：同一文件同一基线+同一正文只算一次 diff；几何/选区触发重算时直接复用。 */
 	private diffCache = new Map<
 		string,
-		{ baseline: string; current: string; ranges: ReturnType<typeof computeAddedRanges> }
+		{ baseline: string; current: string; ranges: ReturnType<typeof computeAddedRanges>; hunks: DiffHunk[] }
 	>();
 
 	/** 2026-12-25：历史面板临时的对比基准已收口到共享 DiffSession，本类只负责读与重算。 */
@@ -1872,7 +1926,7 @@ export class ChangeRulerManager {
 		const s = this.plugin.settings;
 		const wantSearch = s.changeRulerMarkSearch !== false;
 		const wantTodo = s.changeRulerMarkTodo === true;
-		const wantSections = s.changeRulerSections === true;
+		const wantSections = s.changeRulerSections !== false;
 		const wantPreview = s.changeRulerPreview !== false;
 		const query = this.searchQuery.get(view) ?? "";
 		const bms: RulerBookmark[] = s.changeRulerBookmarks?.[file.path] ?? [];
@@ -2026,22 +2080,53 @@ export class ChangeRulerManager {
 		}
 		const cache = this.diffCache.get(file.path);
 		if (cache && cache.baseline === baseline.content && cache.current === current) {
+			this.publishDiff(file.path, baseline.content, doc.lines, cache.hunks);
 			strip.render(cache.ranges, baselineText, this.buildExtra(view, file));
-			if (temp) this.syncInlineCompare(view, file, temp, baselineText, baseline.content, current);
+			if (temp) this.syncInlineCompare(view, file, temp, baselineText, baseline.content, current, cache.hunks);
 			else {
 				clearInlineCompare(view);
 				applyChangeDecor(view, cache.ranges, baselineText);
 			}
+			void this.refreshHistoryCount(file, strip);
 			return;
 		}
-		const ranges = computeAddedRanges(baseline.content, current, doc.lines);
+		// 一份 diff 三处共用：同一次结构化 diff 同时喂总览条 ranges / 段落级 stops / 正文内对比。
+		const hunks = diffLinesStructured(baseline.content, current);
+		const ranges = computeAddedRanges(baseline.content, current, doc.lines, hunks);
+		this.publishDiff(file.path, baseline.content, doc.lines, hunks);
 		if (this.diffCache.size > 24) this.diffCache.clear();
-		this.diffCache.set(file.path, { baseline: baseline.content, current, ranges });
+		this.diffCache.set(file.path, { baseline: baseline.content, current, ranges, hunks });
 		strip.render(ranges, baselineText, this.buildExtra(view, file));
-		if (temp) this.syncInlineCompare(view, file, temp, baselineText, baseline.content, current);
+		if (temp) this.syncInlineCompare(view, file, temp, baselineText, baseline.content, current, hunks);
 		else {
 			clearInlineCompare(view);
 			applyChangeDecor(view, ranges, baselineText);
+		}
+		void this.refreshHistoryCount(file, strip);
+	}
+
+	/** 把本次 diff 的三件套写入共享 DiffSession（总览条 / 正文对比 / 历史摘要共用一份）。 */
+	private publishDiff(path: string, oldText: string, newLineCount: number, hunks: DiffHunk[]): void {
+		const stops = buildDiffStopsFromHunks(hunks, oldText === "" ? 0 : countLines(oldText), newLineCount);
+		const stats = {
+			stops: stops.length,
+			added: stops.reduce((n, s) => n + s.added, 0),
+			removed: stops.reduce((n, s) => n + s.removed, 0),
+			hunks: hunks.filter((h) => h.type === "change").length,
+		};
+		sharedDiffSession.setDiff({ path, hunks, stops, stats });
+	}
+
+	/** 总览条浮条的历史入口显示「历史 N 版」。 */
+	private async refreshHistoryCount(file: TFile, strip: RulerStrip): Promise<void> {
+		const src = this.plugin.changeSource;
+		if (!src || typeof src.getFileHistory !== "function") return;
+		try {
+			const hist = await src.getFileHistory(file.path);
+			const versions = hist?.versions?.length ?? 0;
+			if (versions > 0) strip.setHistoryCount(versions);
+		} catch {
+			/* 历史读取失败不影响总览条 */
 		}
 	}
 
@@ -2053,10 +2138,11 @@ export class ChangeRulerManager {
 		label: string,
 		oldText: string,
 		curText: string,
+		hunks: readonly DiffHunk[] = diffLinesStructured(oldText, curText),
 	): void {
-		const hunks = hunksFromStructured(diffLinesStructured(oldText, curText));
+		const inlineHunks = hunksFromStructured(hunks as DiffHunk[]);
 		const b = sharedDiffSession.baselineFor(file.path);
-		showInlineCompare(view, hunks, {
+		showInlineCompare(view, inlineHunks, {
 			label,
 			key: `${file.path}|${temp.label}|${b?.ref ?? ""}`,
 			onRestore: (h, text) => this.restoreCompareHunk(view, file, h, text),

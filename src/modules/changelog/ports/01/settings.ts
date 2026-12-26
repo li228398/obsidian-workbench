@@ -706,6 +706,10 @@ export interface ChangeRulerSettingsFields {
   changeRulerBaseline?: "lastStable" | "prevStable" | "monthFirst";
   /** 搜索命中蓝点开关（`change-ruler.ts:1755` 用 `!== false`，所以缺省语义是开） */
   changeRulerMarkSearch?: boolean;
+  /** 章节色带开关（缺省语义开，用户显式关才隐藏） */
+  changeRulerSections?: boolean;
+  /** 待办 / TODO 标记开关（缺省关） */
+  changeRulerMarkTodo?: boolean;
   /** 数据而非配置：`{ "笔记路径": [{line,text}] }`，由总览条自己写并 saveSettings */
   changeRulerBookmarks?: Record<string, { line: number; text: string }[]>;
   /** 旧迁移标记：把「右边」迁到「左边」只做一次，迁过就不再覆盖用户选择 */
@@ -724,6 +728,8 @@ export const DEFAULT_CHANGE_RULER: Required<Omit<ChangeRulerSettingsFields, "cha
   changeRulerNavBar: "auto",
   changeRulerBaseline: "lastStable",
   changeRulerMarkSearch: true,
+  changeRulerSections: true,
+  changeRulerMarkTodo: false,
   changeRulerBookmarks: {},
 };
 
