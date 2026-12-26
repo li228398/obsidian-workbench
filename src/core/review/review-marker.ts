@@ -6,6 +6,7 @@
 
 import { Notice } from "obsidian";
 import { getRuntimeLog, type LogEntry } from "../log/runtime-log.ts";
+import { formatSingleReviewMark } from "./review-mark-format.ts";
 
 interface ReviewMark {
 	id: string;
@@ -271,6 +272,11 @@ function renderPanel(): void {
 			text: `${m.view || "当前视图"} · ${m.label}`,
 			attr: { title: m.selector },
 		});
+		const copyOne = row.createEl("button", { cls: "wb-review-btn", text: "复制" });
+		copyOne.type = "button";
+		copyOne.setAttribute("aria-label", "只复制这一条标记（不用截图）");
+		copyOne.title = "只复制这一条标记";
+		copyOne.addEventListener("click", () => void copySingleMark(m));
 		const loc = row.createEl("button", { cls: "wb-review-btn", text: "定位" });
 		loc.type = "button";
 		loc.addEventListener("click", () => focusMark(m));
@@ -337,6 +343,17 @@ async function copySceneContext(): Promise<void> {
 	} catch {
 		fallbackCopy(text);
 		new Notice("已复制当前现场");
+	}
+}
+
+async function copySingleMark(m: ReviewMark): Promise<void> {
+	const text = formatSingleReviewMark(m);
+	try {
+		await navigator.clipboard.writeText(text);
+		new Notice("已复制这条标记，可直接粘贴给助手");
+	} catch {
+		fallbackCopy(text);
+		new Notice("已复制这条标记");
 	}
 }
 

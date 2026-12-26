@@ -106,6 +106,18 @@ export default class WorkbenchPlugin extends Plugin {
   /** P2：装配根读一次的模块开关；决定建不建模块，不随设置页即时变化（要重载插件） */
   private switches: ModuleSwitches = allModulesEnabled();
 
+  /** 2026-12-26：打开「文档整理卡」模态（内容总结 / 关键词 / 评分 / 整理记录 / 文档名优化）。 */
+  private async openNoteFlow(file: TFile): Promise<void> {
+    try {
+      const { NoteFlowModal } = await import("./modules/changelog/ports/01/ui/note-flow-modal.ts");
+      const raw = this.store?.getState<unknown>("changelog", "changelog.km-tag-roots", ["关键词"]);
+      const roots = Array.isArray(raw) && raw.length ? raw.map(String) : ["关键词"];
+      new NoteFlowModal(this.app, file, roots).open();
+    } catch (e) {
+      new Notice(`打开文档整理卡失败：${String(e)}`);
+    }
+  }
+
   async onload(): Promise<void> {
     this.bootMarks = { t0: Date.now() };
     // 导航表与 51 个旧 id 必须严丝合缝：缺一条就是将来"某个视图在导航里找不到"
@@ -599,6 +611,11 @@ export default class WorkbenchPlugin extends Plugin {
                 .catch((e: unknown) => new Notice(`打开属性面板失败：${String(e)}`));
             });
           });
+          menu?.addItem?.((item) => {
+            item.setTitle("文档整理卡（内容总结 / 关键词 / 评分 / 重命名）");
+            item.setIcon("file-pen");
+            item.onClick(() => void this.openNoteFlow(file));
+          });
           for (const status of ["在读", "已读"] as const) {
             menu?.addItem?.((item) => {
               item.setTitle(`标记为${status}`);
@@ -709,6 +726,19 @@ export default class WorkbenchPlugin extends Plugin {
       id: "workbench-review-marker",
       name: "验收标记（点击界面元素记录问题并导出报告）",
       callback: () => toggleReviewMarker(),
+    });
+
+    this.addCommand({
+      id: "workbench-note-flow",
+      name: "文档整理卡（内容总结 / 关键词 / 评分 / 重命名）",
+      callback: () => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file) {
+          new Notice("请先打开一篇 Markdown 笔记再整理");
+          return;
+        }
+        void this.openNoteFlow(file);
+      },
     });
 
     this.addCommand({

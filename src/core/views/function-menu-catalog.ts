@@ -42,6 +42,7 @@ export const FUNCTION_CATALOG: readonly FunctionEntry[] = [
   { id: "welcome-guide", name: "新手引导（快速上手）", icon: "graduation-cap", group: "帮助与引导", desc: "四个入口速览：功能菜单 / 视图切换条 / 命令面板 / 统一设置。首次安装会自动弹一次。", commandId: "workbench-welcome-guide" },
   // ── 整理 ──────────────────────────────────────────
   { id: "auto-organize", name: "自动分类与编号", icon: "list-tree", group: "整理", desc: "按规则把笔记移动到目标文件夹并重排编号。", commandId: "open-organize" },
+  { id: "note-flow", name: "文档整理卡（总结 / 关键词 / 评分 / 重命名）", icon: "file-pen", group: "整理", desc: "在文档首写入内容总结与行内关键词，维护评分/整理次数/已读/整理时间，并按 2.14盛世(A)3万,2 重命名。", commandId: "workbench-note-flow" },
   { id: "bulk-props-file", name: "批量属性/标签·当前笔记", icon: "tags", group: "整理", desc: "给当前打开的笔记批量加属性或标签。", commandId: "bulk-props-current-file" },
   { id: "bulk-props-folder", name: "批量属性/标签·当前文件夹", icon: "folder", group: "整理", desc: "给当前笔记所在文件夹批量加属性或标签。", commandId: "bulk-props-current-folder" },
   { id: "note-health", name: "笔记体检（格式校正 + 元数据）", icon: "stethoscope", group: "整理", desc: "扫描并修复被写坏的属性与 PDF 复制带来的乱格式，支持预览与自动备份。", commandId: "note-health" },

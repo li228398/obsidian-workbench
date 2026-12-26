@@ -23,6 +23,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  flex: none;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -341,6 +342,9 @@ body.theme-dark .wb-view__head::before {
   border: var(--wb-elev-line);
   border-radius: var(--wb-r-2);
   box-shadow: var(--wb-elev-1);
+  /* 2026-12-26：父容器 .wb-view 是定高 flex 列，头卡又带 overflow:hidden（min-height 退化为 0），
+     内容一长就会被 flex 压扁裁字；锁住不参与收缩，让列表区自己滚动。 */
+  flex: none;
 }
 
 .wb-hcard__head {
@@ -5244,6 +5248,7 @@ body.wb-review-on .wb-review-hover { outline: 2px solid var(--interactive-accent
 .wb-review-list { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
 .wb-review-empty { opacity: .65; padding: 8px 0; }
 .wb-review-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 1px solid var(--wb-c-line); border-radius: 9px; }
+.wb-review-item .wb-review-btn { flex: none; padding: 0 var(--wb-sp-2); }
 .wb-review-no { flex: none; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--interactive-accent) 16%, transparent); color: var(--interactive-accent); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
 .wb-review-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .wb-review-note { font-weight: 500; word-break: break-word; }

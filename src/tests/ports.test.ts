@@ -79,6 +79,8 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
  * 约束：不许把旧设置系统拖回来（main / settings / settings-migrations），体积 ≤ 40KB。
  */
 const NEW_WRITTEN = new Set([
+		// 2026-12-26 豆包工作 · 文档整理卡模态（手写件：内容总结/关键词/评分/整理记录/文档名优化）
+		"01/ui/note-flow-modal.ts",
 		// 2026-12-26 豆包工作 · P2-2 星图节点渲染拆分（仅搬代码，不改行为）
 		"02/views/StarMapView/StarMapNodeGlyph.tsx",
 		// 2026-12-26 豆包工作 · P2-2 大纲看板属性区拆分（仅搬代码，不改行为）

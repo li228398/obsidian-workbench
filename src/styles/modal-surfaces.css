@@ -2826,6 +2826,70 @@ select.vc-brs-sel {
     border-color: color-mix(in srgb, var(--wb-c-accent) 45%, var(--wb-c-line));
 }
 
+/* ─────────────────────────────  文档整理卡（2026-12-26 · 豆包工作）  ─────────────────────────────
+   复用 .vc-np-* 卡片 / chip / 输入框；这里只补关键词行、双列字段与文档名预览的布局。 */
+.vc-nfw-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wb-sp-2);
+}
+
+.vc-nfw-row:empty {
+    display: none;
+}
+
+.vc-nfw-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--wb-sp-2);
+}
+
+.vc-nfw-input-wrap .vc-np-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.vc-nfw-input-wrap .vc-np-chip {
+    flex: none;
+    min-height: var(--wb-btn-h-md);
+}
+
+.vc-nfw-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wb-sp-2);
+}
+
+.vc-nfw-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border: var(--wb-hair-1) solid var(--wb-c-line);
+    border-radius: var(--wb-r-chip);
+    background: var(--wb-c-paper);
+    color: var(--wb-c-ink-2);
+    font-size: var(--wb-fs-12);
+    line-height: var(--wb-lh-ui);
+    overflow-wrap: anywhere;
+}
+
+.vc-nfw-preview-line strong {
+    color: var(--wb-c-accent-deep);
+    font-weight: 600;
+}
+
+.vc-nfw-preview-note {
+    color: var(--wb-c-ink-3);
+}
+
+@media (max-width: 520px) {
+    .vc-nfw-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* ─────────────────────────────  操作审计日志  ─────────────────────────────
    原实现整段内联 style.setProperty + !important，且没有一条类规则。现在全部回到令牌。 */
 .vc-audit-controls {
