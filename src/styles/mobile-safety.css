@@ -545,8 +545,13 @@ body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) > *
 
 /* P2-6（2026-12-26）：侧栏叶子窄的是容器而不是视口——以容器查询给 .wb-view 兜底：
    窄侧栏把左右页边距收到 8px 主步长并允许收缩，避免卡片与工具条在 280–360px 侧栏里贴边/溢出。 */
-.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content:has(> .wb-view) {
+.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content:has(> .wb-view),
+.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content:has(> :is(.vc-cw, .os-root, .vc-ul-root)) {
     container-type: inline-size;
+}
+.workspace-leaf.mod-sidedock .workspace-leaf-content .view-content > :is(.vc-cw, .os-root, .vc-ul-root) {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 @container (max-width: 360px) {
     .wb-view {
