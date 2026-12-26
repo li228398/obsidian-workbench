@@ -77,7 +77,7 @@
     height: 26px;
     min-height: 26px;
     max-width: 104px;
-    padding: 0 22px 0 8px;
+    padding: 0 22px 0 var(--wb-sp-2);
     font-size: 0.8em;
 }
 .hdbm-title-wrap {
@@ -131,12 +131,12 @@
     height: 26px;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--wb-r-chip);
     background: transparent;
     box-shadow: none;
     color: var(--p03-text-muted);
     cursor: pointer;
-    transition: background 150ms, color 150ms, border-color 150ms;
+    transition: background var(--wb-dur-fast), color var(--wb-dur-fast), border-color var(--wb-dur-fast);
     flex-shrink: 0;
 }
 /* 批12：.hdbm-icon-btn svg 多波定义已并入末波 */
@@ -200,10 +200,10 @@
     padding: 5px 26px 5px 25px;
     font-size: 0.85em;
     border: 1px solid var(--p03-background-modifier-border);
-    border-radius: 6px;
+    border-radius: var(--wb-r-chip);
     background: var(--p03-background-primary);
     color: var(--p03-text-normal);
-    transition: border-color 150ms, box-shadow 150ms;
+    transition: border-color var(--wb-dur-fast), box-shadow var(--wb-dur-fast);
 }
 /* 原生 type=search 的清除按钮与自定义 × 会重影，统一关掉原生的 */
 .hdbm-search-input::-webkit-search-cancel-button,
@@ -401,13 +401,13 @@
     height: 20px;
     padding: 0;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--wb-r-chip);
     background: none;
     box-shadow: none;
     cursor: pointer;
     color: var(--p03-text-faint);
     opacity: 0;
-    transition: opacity 150ms, color 150ms, background 150ms;
+    transition: opacity var(--wb-dur-fast), color var(--wb-dur-fast), background var(--wb-dur-fast);
 }
 .hdbm-node:hover .hdbm-more-btn,
 .hdbm-item-main:hover .hdbm-more-btn {
@@ -549,7 +549,7 @@
     width: 100%;
     padding: var(--p03-ds-hair-6) var(--p03-ds-sp-2);
     border: 1px solid var(--p03-background-modifier-border);
-    border-radius: 4px;
+    border-radius: var(--wb-r-1);
     background: var(--background-modifier-form-field);
     color: var(--p03-text-normal);
     font-size: var(--font-ui-medium);
@@ -745,14 +745,14 @@
     margin-top: var(--p03-ds-sp-1);
 }
 .hdbm-mini-btn {
-    padding: 2px 9px;
+    padding: var(--wb-hair-2) 9px;
     font-size: 0.75em;
     border: 1px solid var(--p03-background-modifier-border);
-    border-radius: 4px;
+    border-radius: var(--wb-r-1);
     background: var(--p03-background-primary);
     color: var(--p03-text-muted);
     cursor: pointer;
-    transition: all 150ms;
+    transition: all var(--wb-dur-fast);
 }
 .hdbm-mini-btn:hover {
     border-color: var(--interactive-accent);
@@ -775,8 +775,8 @@
 @media (hover: none), (pointer: coarse) {
     .hdbm-root .hdbm-more-btn {
         opacity: 0.7;
-        width: 32px;
-        height: 32px;
+        width: var(--wb-btn-h-md);
+        height: var(--wb-btn-h-md);
     }
 }
 /* ===== 移动端：面板更窄，压缩内边距并放大可点区域 =====
@@ -801,8 +801,8 @@
     padding-bottom: calc(var(--p03-ds-sp-6) + env(safe-area-inset-bottom, 0px));
 }
 .is-mobile .hdbm-icon-btn {
-    width: 32px;
-    height: 32px;
+    width: var(--wb-btn-h-md);
+    height: var(--wb-btn-h-md);
 }
 .is-mobile .hdbm-search-input {
     padding-top: 7px;
@@ -924,8 +924,8 @@
 }
 
 .hdbm-root .hdwp-actions .hdbm-icon-btn {
-    width: 28px;
-    height: 28px;
+    width: var(--wb-btn-h-sm);
+    height: var(--wb-btn-h-sm);
 }
 
 .hdbm-root .hdwp-file {
@@ -969,7 +969,7 @@
 
 @media (hover: none), (pointer: coarse) {
     .hdbm-root .hdwp-actions .hdbm-icon-btn {
-        width: 36px;
-        height: 36px;
+        width: var(--wb-btn-h-lg);
+        height: var(--wb-btn-h-lg);
     }
 }

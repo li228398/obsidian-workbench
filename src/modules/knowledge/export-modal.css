@@ -48,8 +48,8 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: var(--wb-btn-h-md);
+    height: var(--wb-btn-h-md);
     padding: 0;
     border: none;
     border-radius: var(--wb-r-chip);
@@ -174,7 +174,7 @@
 }
 
 .hb-export-dialog button.hb-export-btn {
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     padding: 0 var(--wb-sp-4);
     border: none;
     border-radius: var(--wb-r-chip);

@@ -538,8 +538,8 @@
 	background: transparent;
 	color: var(--text-normal);
 	border-radius: var(--radius-s, 6px);
-	padding: 2px 10px;
-	font-size: 12px;
+	padding: var(--wb-hair-2) var(--wb-hair-10);
+	font-size: var(--wb-fs-12);
 	cursor: pointer;
 }
 
@@ -548,7 +548,7 @@
 }
 
 .vc-home-retry-btn:focus-visible {
-	outline: 2px solid var(--interactive-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 }
 /* ── V10e 首页·今日行动（从全局中枢迁来） ──
@@ -2075,7 +2075,7 @@ body.theme-dark .vc-home {
 .vc-home .vc-home-hubmain:focus-visible,
 .vc-home .vc-home-hubcard button.vc-home-hubsub:focus-visible,
 .vc-home .vc-home-hubcard button.vc-home-hubgo:focus-visible {
-	outline: 2px solid var(--vh-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 	border-radius: var(--p01-vc-radius-xs);
 }
@@ -2402,8 +2402,8 @@ body.theme-dark .vc-home {
 .vc-home .vc-home-filter-select,
 .vc-home .vc-home-filter-value,
 .vc-home .vc-home-filter-clear {
-	height: 32px;
-	min-height: 32px;
+	height: var(--wb-btn-h-md);
+	min-height: var(--wb-btn-h-md);
 	border: 1px solid var(--vh-line);
 	border-radius: var(--p01-vc-radius-md);
 	background: var(--vh-rise);
@@ -2643,7 +2643,7 @@ body.theme-dark .vc-home {
 	transform: scale(0.995);
 }
 .vc-home :is(button, [role="button"]):focus-visible {
-	outline: 2px solid var(--p01-vc-focus, var(--interactive-accent));
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 }
 .vc-home :is(.vc-home-mnum, .vc-home-num, .vc-home-flowval, .vc-home-pulsenum) {

@@ -29,9 +29,9 @@
 .hb-mine-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--wb-c-line); }
 .hb-mine-title { font-size: var(--p02-hb-font-size-md); font-weight: 700; }
 .hb-mine-spacer { margin-left: auto; }
-.hb-mine-btn { font-size: var(--p02-hb-font-size-xs); padding: 4px 9px; border-radius: 8px; border: 1px solid var(--wb-c-line); background: var(--wb-c-surface); color: var(--text-normal); cursor: pointer; }
+.hb-mine-btn { font-size: var(--p02-hb-font-size-xs); padding: var(--wb-sp-1) 9px; border-radius: var(--wb-r-2); border: 1px solid var(--wb-c-line); background: var(--wb-c-surface); color: var(--text-normal); cursor: pointer; }
 .hb-mine-btn.is-on { background: var(--interactive-accent); color: var(--text-on-accent); border-color: transparent; }
-.hb-mine-btn:disabled { opacity: 0.6; cursor: default; }
+.hb-mine-btn:disabled { opacity: var(--wb-o-disabled); cursor: default; }
 /* 扫描进度：3px 细条贴在头部下沿，不挤占布局；几百个文件逐个读盘时必须让用户看到动 */
 .hb-mine-progress { height: 3px; background: var(--wb-c-line); overflow: hidden; }
 /* 状态行必须是 flex：里面的 .hb-mine-spacer 靠 margin-left:auto 右对齐，
@@ -352,8 +352,8 @@
 	flex-wrap: wrap;
 }
 .hb-today-btn {
-	padding: 5px 12px;
-	border-radius: 8px;
+	padding: 5px var(--wb-sp-3);
+	border-radius: var(--wb-r-2);
 	font-size: var(--p02-hb-font-size-sm);
 	cursor: pointer;
 	border: 1px solid transparent;
@@ -376,7 +376,7 @@
 	border-color: var(--p02-hb-apricot);
 }
 .hb-today-btn:focus-visible {
-	outline: 2px solid var(--p02-hb-sienna);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 @media (max-width: 600px) {
@@ -404,7 +404,7 @@
 .hb-mine-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: var(--wb-sp-1);
 	background: color-mix(in srgb, var(--wb-c-paper) 80%, transparent);
 }
 .hb-mine-btn:hover { border-color: var(--p02-hb-apricot); color: var(--p02-hb-sienna); }
@@ -471,7 +471,7 @@ body.theme-dark .hb-mine-claim { background: color-mix(in srgb, var(--p02-hb-apr
 	transition: background 120ms ease, border-color 120ms ease;
 }
 .hb-today-queue-item.is-on .hb-tq-check { background: var(--p02-hb-sienna); border-color: var(--p02-hb-sienna); }
-.hb-today-queue-item:has(.hb-tq-input:focus-visible) { outline: 2px solid var(--p02-hb-sienna); outline-offset: 1px; }
+.hb-today-queue-item:has(.hb-tq-input:focus-visible) { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px; }
 .hb-tq-icon {
 	flex-shrink: 0;
 	width: 32px;

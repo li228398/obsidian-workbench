@@ -72,7 +72,7 @@
     color: var(--p03-text-muted);
     cursor: pointer;
     white-space: nowrap;
-    transition: color 150ms, background 150ms, border-color 150ms;
+    transition: color var(--wb-dur-fast), background var(--wb-dur-fast), border-color var(--wb-dur-fast);
 }
 /* 批11：.hd-task-btn:hover 多波定义已并入末波 */
 
@@ -117,10 +117,10 @@
     gap: var(--p03-ds-sp-1);
 }
 .hd-doc-banner-btn {
-    min-height: 28px;
+    min-height: var(--wb-btn-h-sm);
     padding: var(--p03-ds-hair-2) var(--p03-ds-sp-2);
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--wb-r-2);
     background: transparent;
     color: var(--p03-text-muted);
     cursor: pointer;
@@ -150,7 +150,7 @@
     background: transparent;
     color: var(--p03-text-muted);
     cursor: pointer;
-    transition: color 150ms, background 150ms;
+    transition: color var(--wb-dur-fast), background var(--wb-dur-fast);
 }
 .hd-task-board-btn:hover {
     background: var(--p03-background-modifier-hover);
@@ -283,7 +283,7 @@
 .is-mobile .hd-task-board-btn {
     flex-shrink: 0;
     min-height: 30px;
-    padding: 5px 14px;
+    padding: 5px var(--wb-hair-14);
     font-size: 0.8em;
 }
 /* 控制行：模式胶囊先占满，状态下拉 + 计数换行后仍同排 */
@@ -337,12 +337,12 @@
 }
 .is-mobile .hd-task-card-actions .hd-task-btn {
     min-height: 34px;
-    padding: 5px 12px;
+    padding: 5px var(--wb-sp-3);
     font-size: 0.8em;
 }
 .is-mobile .hd-task-btn {
     min-height: 30px;
-    padding: 5px 14px;
+    padding: 5px var(--wb-hair-14);
     font-size: 0.8em;
 }
 .is-mobile .hd-task-board-footer {
@@ -352,7 +352,7 @@
 }
 .is-mobile .hd-task-board-footer .hd-task-board-btn {
     width: 100%;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
 }
 /* ===== 近 30 天新增趋势迷你条（v2.0.55） ===== */
 .hd-task-board-trend {
@@ -437,7 +437,7 @@
     box-shadow: none !important;
     background: transparent !important;
     color: var(--p03-text-muted);
-    padding: 2px 7px;
+    padding: var(--wb-hair-2) 7px;
     font-size: var(--p03-ds-fs-small);
     /* Obsidian 全局 button 写死 height: var(--input-height)（30px），
        会把一行小字撑成"零件块"；这里重置成文字自然高。 */
@@ -466,9 +466,9 @@
     stroke-width: 1.9;
 }
 .hd-task-btn-more {
-    min-width: 32px;
-    max-width: 32px;
-    padding: 3px 6px;
+    min-width: var(--wb-btn-h-md);
+    max-width: var(--wb-btn-h-md);
+    padding: 3px var(--wb-hair-6);
     font-size: 1.1em;
     line-height: 1;
     letter-spacing: 0;
@@ -508,7 +508,7 @@ button.hd-task-board-empty-action:not(.clickable-icon) {
     color: var(--p03-text-muted);
     font-size: var(--p03-ds-fs-meta);
     border-radius: var(--p03-ds-r-2);
-    padding: 3px 6px;
+    padding: 3px var(--wb-hair-6);
 }
 .hd-task-board button:not(.clickable-icon):not(.mod-cta):hover {
     background-color: var(--p03-background-modifier-hover);
@@ -518,7 +518,7 @@ button.hd-task-board-empty-action:not(.clickable-icon) {
 .hd-task-board button.hd-task-btn-diff:not(.clickable-icon) {
     color: var(--p03-ds-c-accent-deep);
     background-color: var(--p03-ds-c-accent-tint);
-    padding: 3px 8px;
+    padding: 3px var(--wb-sp-2);
 }
 .hd-task-board button.hd-task-btn-diff:not(.clickable-icon):hover {
     background-color: color-mix(in srgb, var(--p03-ds-c-accent-deep) 20%, transparent);
@@ -529,14 +529,14 @@ button.hd-task-board-empty-action:not(.clickable-icon) {
     .hd-task-btn-done,
     .hd-task-btn-ignore,
     .hd-task-btn-danger {
-        min-height: 32px;
-        min-width: 32px;
+        min-height: var(--wb-btn-h-md);
+        min-width: var(--wb-btn-h-md);
     }
 }
 @media (max-width: 640px) {
 .hd-task-actions .hd-task-btn {
         flex: 1 1 auto;
-        min-height: 32px;
+        min-height: var(--wb-btn-h-md);
         justify-content: center;
     }
 }

@@ -56,8 +56,8 @@
 .hb-frontline__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .hb-frontline-btn {
-  padding: 7px 14px; font-size: var(--hb-font-size-base); border: 1px solid var(--wb-c-line);
-  border-radius: 8px; cursor: pointer; transition: all 150ms ease; white-space: nowrap;
+  padding: 7px var(--wb-hair-14); font-size: var(--hb-font-size-base); border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2); cursor: pointer; transition: all var(--wb-dur-fast); white-space: nowrap;
   background: var(--wb-c-paper); color: var(--text-normal);
 }
 .hb-frontline-btn:hover { background: var(--background-modifier-hover); }
@@ -97,7 +97,7 @@
 
 .hb-frontline__add { display: flex; gap: 8px; flex: 0 0 auto; }
 .hb-frontline-input {
-  flex: 1 1 auto; min-width: 0; padding: 7px 10px; font-size: var(--hb-font-size-sm); border-radius: 8px;
+  flex: 1 1 auto; min-width: 0; padding: 7px var(--wb-hair-10); font-size: var(--hb-font-size-sm); border-radius: var(--wb-r-2);
   border: 1px solid var(--wb-c-line); background: var(--wb-c-surface); color: var(--text-normal); outline: none;
 }
 .hb-frontline-input--num { flex: 0 0 64px; width: 64px; }

@@ -521,7 +521,7 @@
 .vc-wcc-title { font-size: var(--p01-vc-fs-md); font-weight: 700; color: var(--text-normal); }
 .vc-wcc-range { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 button.vc-wcc-link:not(.clickable-icon) {
-	min-height: 28px;
+	min-height: var(--wb-btn-h-sm);
 	height: auto;
 	font-size: var(--p01-vc-fs-xs);
 	color: var(--text-accent);
@@ -701,8 +701,8 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
    单类选择器压不住 —— 真渲染实测按钮仅 13px 高、背景被换成 neutral，故关键属性提权。 */
 .vc-corridor-origin-btn {
 	flex: 0 0 auto;
-	height: 28px !important;
-	min-height: 28px !important;
+	height: var(--wb-btn-h-sm) !important;
+	min-height: var(--wb-btn-h-sm) !important;
 	padding: 0 var(--p01-vc-space-10) !important;
 	font-size: var(--p01-vc-fs-2xs) !important;
 	color: var(--text-on-accent) !important;
@@ -944,7 +944,7 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 }
 /* 触摸目标 ≥40px：只锁 height 会被「行内小按钮」撑成竖条，故宽高都给 */
 @media (max-width: 640px) {
-.vc-corridor-origin-btn { height: 40px !important; min-height: 40px !important; }
+.vc-corridor-origin-btn { height: var(--wb-btn-h-touch) !important; min-height: var(--wb-btn-h-touch) !important; }
 .vc-corridor-origin-close { width: 40px !important; height: 40px !important; min-height: 40px !important; }
 .vc-corridor-grid { grid-template-columns: 1fr; }
 .vc-corridor-grouphint { flex-basis: 100%; }
@@ -956,8 +956,8 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
 	.modal:has(.vc-shell) .modal-close-button,
 	.modal:has(.vc-error-log-panel) .modal-close-button {
-		width: 40px !important;
-		height: 40px !important;
+		width: var(--wb-btn-h-touch) !important;
+		height: var(--wb-btn-h-touch) !important;
 	}
 /* 2026-11-17 周次列：窄屏星期竖排 + 周次列收窄，不再挤压 7 列日期。 */
 	.vc-cal-month .vc-cal-wd { writing-mode: vertical-rl; text-orientation: mixed; }
@@ -1162,7 +1162,7 @@ button.vc-wcc-link:not(.clickable-icon):hover { text-decoration: underline; }
 	.vc-usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	/* 四档分段（月/年/回廊/使用概况）在窄屏保持单行不换行：必要时横向滚动，不挤成两排 */
 	.vc-calendar-card .vc-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-	.vc-calendar-card .vc-seg-btn { white-space: nowrap; min-height: 36px; }
+	.vc-calendar-card .vc-seg-btn { white-space: nowrap; min-height: var(--wb-btn-h-lg); }
 	.vc-usage-row { flex-wrap: wrap; row-gap: 4px; min-height: 40px; }
 	.vc-usage-name { max-width: 46%; }
 	.vc-usage-track { order: 9; flex-basis: 100%; }

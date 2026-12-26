@@ -461,7 +461,7 @@
 
 .vc-dins-ops > button,
 .vc-dins-btn {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-3);
     border-radius: var(--wb-r-chip);
     font-size: var(--wb-fs-12);
@@ -622,7 +622,7 @@
 .vc-dvar-select {
     flex: 1 1 160px;
     min-width: 130px;
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);
@@ -645,14 +645,14 @@
 
 .vc-dvar-btn,
 .vc-nrm-btn {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-3);
     border-radius: var(--wb-r-chip);
     font-size: var(--wb-fs-12);
 }
 
 .vc-dvar-btn:disabled {
-    opacity: 0.5;
+    opacity: var(--wb-o-disabled);
     cursor: not-allowed;
 }
 
@@ -803,7 +803,7 @@
 }
 
 .vc-tc-btn {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-3);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-pill);
@@ -1042,7 +1042,7 @@ select.vc-nh-fmt {
 }
 
 .vc-cap-date input {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);
@@ -1306,7 +1306,7 @@ select.vc-nh-fmt {
 }
 
 .hb-reply-btn {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-3);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);
@@ -1321,7 +1321,7 @@ select.vc-nh-fmt {
 }
 
 .hb-reply-root button.hb-reply-btn:disabled {
-    opacity: 0.55;
+    opacity: var(--wb-o-disabled);
     cursor: default;
 }
 
@@ -1929,7 +1929,7 @@ select.vc-nh-fmt {
 }
 
 .vc-impdates-row input {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);
@@ -2112,7 +2112,7 @@ select.vc-brs-sel {
 
 .vc-sm-actions > button,
 .vc-sm-jump-outline {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-3);
     border-radius: var(--wb-r-chip);
     font-size: var(--wb-fs-12);
@@ -2364,7 +2364,7 @@ select.vc-brs-sel {
 }
 
 .vc-report-seg-btn {
-    min-height: 28px;
+    min-height: var(--wb-btn-h-sm);
     padding: 0 var(--wb-sp-2);
     border: 0;
     border-radius: var(--wb-r-1);
@@ -2458,7 +2458,7 @@ select.vc-brs-sel {
 
 .vc-time-travel .vc-tt-filter input[type="search"] {
     width: 100%;
-    height: 32px;
+    height: var(--wb-btn-h-md);
     padding: 0 var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);
@@ -2770,7 +2770,7 @@ select.vc-brs-sel {
 .modal-content .vc-np-chip:focus-visible,
 .modal-content .vc-np-digit:focus-visible,
 .vc-np-input:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--wb-c-accent) 70%, transparent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: 2px;
 }
 
@@ -2785,7 +2785,7 @@ select.vc-brs-sel {
 
 .vc-np-input {
     width: 100%;
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: var(--wb-hair-6) var(--wb-hair-10);
     border: var(--wb-hair-1) solid var(--wb-c-line);
     border-radius: var(--wb-r-chip);

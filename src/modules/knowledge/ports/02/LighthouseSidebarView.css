@@ -107,8 +107,8 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
   width: 100%;
   box-sizing: border-box;
   min-height: 38px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  padding: 9px var(--wb-sp-3);
+  border-radius: var(--wb-r-10);
   border: 1px solid var(--p02-background-modifier-border);
   background: var(--p02-background-secondary);
   color: var(--p02-text-normal);
@@ -313,7 +313,7 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
 }
 .hb-lighthouse--sidebar .hb-lighthouse-panel { gap: 8px; padding: 8px 8px 24px; }
 .hb-lighthouse--sidebar .hb-lighthouse-textarea {
-  min-height: 36px;
+  min-height: var(--wb-btn-h-lg);
   padding: 7px 9px;
   font-size: var(--p02-hb-font-size-sm);
   resize: vertical;

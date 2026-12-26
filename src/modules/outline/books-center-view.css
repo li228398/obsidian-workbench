@@ -75,7 +75,7 @@
 
 .wb-books-seg .hd-seg-btn {
     white-space: nowrap;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
 }
 
 .wb-books-hint {
@@ -228,7 +228,7 @@
         min-height: 34px;
         min-width: 0;
         max-width: 100%;
-        padding: 4px 10px;
+        padding: var(--wb-sp-1) var(--wb-hair-10);
         font-size: var(--wb-fs-12, 12px);
         white-space: nowrap;
         overflow: hidden;

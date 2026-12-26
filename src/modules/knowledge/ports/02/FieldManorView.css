@@ -82,7 +82,7 @@
 .field-manor-view-container .fm-chip:focus-visible,
 .field-manor-view-container .fm-stall:focus-visible,
 .field-manor-view-container .fm-mdash-cell:focus-visible {
-  outline: 2px solid var(--interactive-accent);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: 2px;
 }
 

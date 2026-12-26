@@ -99,8 +99,8 @@
     flex: 0 0 auto;
     box-sizing: border-box;
     width: auto;
-    height: 32px;
-    min-height: 32px;
+    height: var(--wb-btn-h-md);
+    min-height: var(--wb-btn-h-md);
     margin: 0;
     padding: 0 var(--wb-sp-3);
     border: 0;
@@ -242,7 +242,7 @@
 .rc-center .rc-input,
 .rc-center .rc-select {
     box-sizing: border-box;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     height: auto;
     padding: var(--wb-sp-1) var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
@@ -281,7 +281,7 @@
     justify-content: center;
     gap: var(--wb-sp-1);
     height: auto;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     padding: 0 var(--wb-sp-3);
     border: var(--wb-hair-1) solid transparent;
     border-radius: var(--wb-r-chip);
@@ -577,7 +577,7 @@
 .rc-pick .rc-input {
     box-sizing: border-box;
     width: 100%;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     height: auto;
     padding: var(--wb-sp-1) var(--wb-sp-3);
     border: var(--wb-hair-1) solid var(--wb-c-line);
@@ -640,7 +640,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     height: auto;
     padding: 0 var(--wb-sp-4);
     border: none;

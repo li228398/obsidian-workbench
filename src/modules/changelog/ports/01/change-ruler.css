@@ -88,12 +88,12 @@
 	color: var(--text-normal);
 }
 .vc-crnav-btn:focus-visible {
-	outline: 2px solid var(--interactive-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 /* 已到最前 / 最后一处：变淡而不是隐藏（位置别跳来跳去），点了会给一句提示 */
 .vc-crnav-btn.is-disabled {
-	opacity: 0.35;
+	opacity: var(--wb-o-disabled);
 }
 /* 钉住态（命令「钉住浮条」）：描一圈强调色，提醒"它现在不会自己消失" */
 .vc-crnav.is-pinned {
@@ -142,8 +142,8 @@
 /* 触摸端：按钮给足命中面积（22px / 30px 用手指点容易点错，36px 才稳） */
 @media (pointer: coarse) {
 	.vc-crnav-btn {
-		width: 36px;
-		height: 36px;
+		width: var(--wb-btn-h-lg);
+		height: var(--wb-btn-h-lg);
 	}
 	.vc-crnav {
 		padding: 4px 6px;
@@ -425,15 +425,15 @@
 .vc-cpeek-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: var(--wb-hair-6);
 	height: 30px;
-	padding: 0 12px;
-	border-radius: 999px;
+	padding: 0 var(--wb-sp-3);
+	border-radius: var(--wb-r-pill);
 	border: 1px solid color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 42%, var(--wb-c-line, var(--background-modifier-border)));
 	background: transparent;
 	color: var(--wb-c-accent-deep, var(--interactive-accent));
 	font: inherit;
-	font-size: 12px;
+	font-size: var(--wb-fs-12);
 	cursor: pointer;
 }
 .vc-cpeek-btn:hover {
@@ -449,13 +449,13 @@
 @media (max-width: 640px) {
 	.vc-crnav { max-width: calc(100% - 12px); gap: 2px; padding: 3px 4px; }
 	.vc-crnav-where { display: none; }
-	.vc-crnav-btn { min-height: 32px; }
+	.vc-crnav-btn { min-height: var(--wb-btn-h-md); }
 	.vc-completion-item { gap: 6px; padding: 6px; }
 	.vc-completion-badge { display: none; }
 }
 
 /* ═══ 变更总览条 · 文字化导航（2026-12-23 豆包工作）═══ */
-.vc-crnav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; border-radius: var(--vc-radius-pill); cursor: pointer; }
+.vc-crnav-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--wb-sp-1); padding: var(--wb-sp-1) var(--wb-sp-2); border-radius: var(--vc-radius-pill); cursor: pointer; }
 .vc-crnav-ico { display: inline-flex; align-items: center; }
 .vc-crnav-ico svg { width: 14px; height: 14px; }
 .vc-crnav-label { font-size: 12px; line-height: 1; white-space: nowrap; }
@@ -475,7 +475,7 @@
 .vc-crnav-btn { min-width: 26px; min-height: 26px; display: inline-flex; align-items: center; justify-content: center; }
 .vc-crnav-btn .svg-icon { width: 15px; height: 15px; }
 @media (max-width: 640px) {
-	.vc-crnav-btn { min-width: 32px; min-height: 32px; padding: 0; }
+	.vc-crnav-btn { min-width: var(--wb-btn-h-md); min-height: var(--wb-btn-h-md); padding: 0; }
 	.vc-crnav-count { min-width: 38px; padding: 5px 4px; font-size: 12px; }
 }
 
@@ -499,7 +499,7 @@
 	border: 0;
 	background: transparent;
 	color: var(--wb-c-ink-2);
-	font-size: 12px;
+	font-size: var(--wb-fs-12);
 	line-height: 1.5;
 	text-align: left;
 	cursor: pointer;
@@ -517,7 +517,7 @@
 	transform: rotate(45deg);
 }
 .vc-inline-fold-btn:hover { color: var(--wb-c-ink); }
-.vc-inline-fold-btn:focus-visible { outline: 2px solid var(--wb-c-accent); outline-offset: -2px; }
+.vc-inline-fold-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: -2px; }
 .vc-inline-fold-old {
 	padding: 0 var(--wb-sp-2) var(--wb-sp-1);
 	font-family: var(--font-monospace);
@@ -574,12 +574,12 @@
 	border-radius: var(--wb-r-pill);
 	background: transparent;
 	color: var(--wb-c-ink-2);
-	font-size: 12px;
+	font-size: var(--wb-fs-12);
 	cursor: pointer;
 }
 .vc-inline-bar-btn:hover { background: color-mix(in srgb, var(--wb-c-accent) 14%, transparent); color: var(--wb-c-ink); }
-.vc-inline-bar-btn:focus-visible { outline: 2px solid var(--wb-c-accent); outline-offset: 1px; }
-.vc-inline-bar-btn:disabled { opacity: 0.45; cursor: default; }
+.vc-inline-bar-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px; }
+.vc-inline-bar-btn:disabled { opacity: var(--wb-o-disabled); cursor: default; }
 .vc-inline-bar-restore { padding: 0 var(--wb-sp-1); color: var(--wb-c-accent); }
 .vc-inline-bar-close { padding: 0 var(--wb-sp-1); }
 @media (max-width: 700px) {

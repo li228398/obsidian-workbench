@@ -288,7 +288,7 @@
 .vc-hub-quick-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--p01-vc-space-6);
   height: auto; min-height: 0; line-height: 1.5;
-  font-size: var(--p01-vc-fs-2xs); padding: 6px 10px; border-radius: var(--p01-vc-radius-md);
+  font-size: var(--p01-vc-fs-2xs); padding: var(--wb-hair-6) var(--wb-hair-10); border-radius: var(--p01-vc-radius-md);
   cursor: pointer; font-family: inherit; box-shadow: none;
   border: 1px solid var(--interactive-accent);
   background: var(--interactive-accent); color: var(--text-on-accent);
@@ -298,7 +298,7 @@
   opacity: 0.7; background: var(--wb-c-surface); color: var(--text-muted);
   border-color: var(--wb-c-line);
 }
-.vc-hub-quick-btn:focus-visible { outline: 2px solid var(--p01-vc-focus, var(--interactive-accent)); outline-offset: 1px; }
+.vc-hub-quick-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px; }
 .vc-hub-quick-icon { display: inline-flex; }
 .vc-hub-quick-icon svg { width: 13px; height: 13px; }
 /* 快捷入口：磁贴网格，不用一排小按钮（10 颗并排必然换行成"胶囊汤"） */
@@ -500,7 +500,7 @@
 	border-color: color-mix(in srgb, var(--interactive-accent) 40%, transparent);
 }
 .vc-task-btn {
-	font-size: var(--p01-vc-fs-xs); padding: 2px 9px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
+	font-size: var(--p01-vc-fs-xs); padding: var(--wb-hair-2) 9px; border-radius: var(--p01-vc-radius-pill); cursor: pointer; font-family: inherit;
 	border: 1px solid var(--wb-c-line);
 	background: var(--wb-c-surface); color: var(--text-muted);
 }
@@ -582,7 +582,7 @@
 .vc-task-due.is-overdue { color: var(--p01-vc-clay-text); }
 /* 键盘焦点可见：覆盖视图内所有 role=button 的伪按钮 */
 .vc-task-root [role="button"]:focus-visible {
-	outline: 2px solid var(--interactive-accent); outline-offset: 1px;
+	outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px;
 }
 /* 展开箭头 / 段落块 / 分组分页 */
 .vc-task-expand {
@@ -613,7 +613,7 @@
 .vc-quick-task-input {
 	width: 100%;
 	box-sizing: border-box;
-	height: 32px;
+	height: var(--wb-btn-h-md);
 }
 .vc-quick-task-dates {
 	display: flex;
@@ -671,7 +671,7 @@
 @media (pointer: coarse) {
 .vc-hub-toggle, .vc-hub-refresh { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
 .vc-hub-lane-action, .vc-hub-action-go, .vc-hub-action-later,
-  .vc-hub-health-act, .vc-hub-quick-btn, .vc-hub-tool { min-height: 40px; width: auto; }
+  .vc-hub-health-act, .vc-hub-quick-btn, .vc-hub-tool { min-height: var(--wb-btn-h-touch); width: auto; }
 }
 @media (max-width: 520px) {
 /* 手机宽的一行塞不下 4 格数字卡：2×2 更好读，也不至于把数字压成两行 */
@@ -682,13 +682,13 @@
 .vc-hub-lanes { grid-template-columns: minmax(0, 1fr); }
 .vc-hub-toggle, .vc-hub-refresh { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
 .vc-hub-lane-action, .vc-hub-action-go, .vc-hub-action-later,
-  .vc-hub-health-act, .vc-hub-quick-btn, .vc-hub-tool { min-height: 40px; width: auto; padding-inline: 12px; }
+  .vc-hub-health-act, .vc-hub-quick-btn, .vc-hub-tool { min-height: var(--wb-btn-h-touch); width: auto; padding-inline: 12px; }
 .vc-hub-data-cell { min-height: 64px; }
 }
 @media (max-width: 640px) {
 /* TAB 视图的底部避让已收口到文件末尾的统一区块（`--vc-bottom-safe`） */
 	.vc-task-bar { flex-wrap: wrap; }
-.vc-task-btn { min-height: 32px; padding: 4px 12px; }
+.vc-task-btn { min-height: var(--wb-btn-h-md); padding: var(--wb-sp-1) var(--wb-sp-3); }
 .vc-task-row { padding: var(--p01-vc-space-8); }
 /* 窄屏：两行上限放开（屏小、字大，强行截断反而丢信息） */
 	.vc-task-text { max-height: none; overflow: visible; }
@@ -761,7 +761,7 @@
 	transform: translateY(1px) scale(0.98);
 }
 .vc-task-root :is(button, [role="button"], input[type="checkbox"]):focus-visible {
-	outline: 2px solid var(--p01-vc-focus, var(--interactive-accent));
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 }
 .vc-task-groupcount,

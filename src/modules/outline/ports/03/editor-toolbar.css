@@ -33,8 +33,8 @@
     justify-content: center;
     gap: var(--wb-hair-2);
     flex: 0 0 auto;
-    height: 28px !important;
-    min-width: 28px;
+    height: var(--wb-btn-h-sm) !important;
+    min-width: var(--wb-btn-h-sm);
     padding: 0 var(--wb-sp-2) !important;
     margin: 0 !important;
     border: 1px solid transparent !important;
@@ -61,12 +61,12 @@
 }
 
 .hdd-editor-toolbar button:focus-visible {
-    outline: 2px solid var(--interactive-accent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: -2px;
 }
 
 .hdd-editor-toolbar button.is-disabled {
-    opacity: 0.38;
+    opacity: var(--wb-o-disabled);
     cursor: not-allowed;
 }
 
@@ -97,8 +97,8 @@
     }
 
     .hdd-editor-toolbar button {
-        height: 36px !important;
-        min-width: 36px;
+        height: var(--wb-btn-h-lg) !important;
+        min-width: var(--wb-btn-h-lg);
     }
 }
 
@@ -190,7 +190,7 @@
 }
 
 .hdd-toolbar-row input:focus {
-    outline: 2px solid var(--interactive-accent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: -1px;
 }
 
@@ -203,8 +203,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--wb-hair-2);
-    min-width: 28px;
-    height: 28px;
+    min-width: var(--wb-btn-h-sm);
+    height: var(--wb-btn-h-sm);
     padding: 0 var(--wb-sp-2);
     border: 1px solid transparent;
     border-radius: var(--radius-s);

@@ -248,8 +248,8 @@
   background: var(--wb-c-surface);
   border: 1px solid var(--wb-c-line);
   color: var(--text-normal);
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: var(--wb-r-chip);
+  padding: var(--wb-sp-1) var(--wb-sp-2);
   font-size: var(--hb-font-size-sm);
   flex: 1;
 }

@@ -438,7 +438,7 @@
 	border: 1px solid var(--wb-c-line);
 	background: var(--wb-c-surface);
 	color: var(--text-muted);
-	padding: 2px 10px;
+	padding: var(--wb-hair-2) var(--wb-hair-10);
 	border-radius: var(--p01-vc-radius-xs);
 	cursor: pointer;
 	font-size: var(--p01-vc-fs-md);
@@ -471,7 +471,7 @@
 }
 .vc-card-action-btn {
 	
-	padding: 2px 8px;
+	padding: var(--wb-hair-2) var(--wb-sp-2);
 	
 	
 	
@@ -548,7 +548,7 @@
   color: var(--text-normal);
   border: 1px solid var(--wb-c-line);
   border-radius: var(--p01-vc-radius-md);
-  padding: 4px 10px;
+  padding: var(--wb-sp-1) var(--wb-hair-10);
   font-size: var(--p01-vc-fs-md);
   cursor: pointer;
 }
@@ -637,7 +637,7 @@
 .vc-bs-groups { display: flex; flex-wrap: wrap; gap: var(--p01-vc-space-sm); }
 .vc-bs-group-btn {
 	font-size: var(--p01-vc-fs-xl);
-	padding: 4px 13px;
+	padding: var(--wb-sp-1) 13px;
 	border-radius: var(--radius-s);
 	border: 1px solid color-mix(in srgb, var(--wb-c-line) 60%, transparent);
 	background: color-mix(in srgb, var(--wb-c-surface) 45%, transparent);
@@ -921,7 +921,7 @@
 .vc-book-actions { display: inline-flex; gap: var(--p01-vc-space-2); flex: 0 0 auto; margin-left: auto; }
 .vc-book-act-btn {
 	font-size: var(--p01-vc-fs-md);
-	padding: 1px 6px;
+	padding: var(--wb-hair-1) var(--wb-hair-6);
 	border: none;
 	border-radius: var(--p01-vc-radius-pill);
 	background: color-mix(in srgb, var(--wb-c-line) 28%, transparent);
@@ -1060,7 +1060,7 @@
 .vc-bs-mode-row { display: flex; gap: var(--p01-vc-space-8); flex-wrap: wrap; }
 .vc-bs-mode-btn {
 	font-size: var(--p01-vc-fs-md); line-height: 1.2;
-	padding: 4px 12px; border-radius: var(--p01-vc-radius);
+	padding: var(--wb-sp-1) var(--wb-sp-3); border-radius: var(--p01-vc-radius);
 	border: 1px solid var(--wb-c-line);
 	background: var(--wb-c-paper);
 	color: var(--text-muted);
@@ -1407,7 +1407,7 @@
 .vc-book-actions { display: inline-flex !important; gap: var(--p01-vc-space-2) !important; flex: 0 0 auto !important; margin-left: auto !important; }
 .vc-book-act-btn {
 	font-size: var(--p01-vc-fs-md) !important;
-	padding: 1px 6px !important;
+	padding: var(--wb-hair-1) var(--wb-hair-6) !important;
 	border: none !important;
 	border-radius: var(--p01-vc-radius-pill) !important;
 	background: color-mix(in srgb, var(--wb-c-line) 28%, transparent) !important;
@@ -1940,9 +1940,9 @@
 }
 .vc-version-actions .vc-more-btn {
 	flex: 0 0 auto;
-	width: 32px;
-	min-width: 32px;
-	padding: 2px 0;
+	width: var(--wb-btn-h-md);
+	min-width: var(--wb-btn-h-md);
+	padding: var(--wb-hair-2) 0;
 	font-size: var(--p01-vc-fs-lg);
 	line-height: 1;
 }
@@ -2334,8 +2334,8 @@
 }
 @media (max-width: 640px) {
 .vc-version-actions .vc-more-btn {
-		width: 40px;
-		min-width: 40px;
+		width: var(--wb-btn-h-touch);
+		min-width: var(--wb-btn-h-touch);
 		justify-self: end;
 	}
 }
@@ -2349,10 +2349,10 @@
 		min-height: 40px;
 	}
 .vc-card-action-btn {
-		padding: 8px 12px;
+		padding: var(--wb-sp-2) var(--wb-sp-3);
 	}
 .vc-version-actions button {
-		min-height: 36px;
+		min-height: var(--wb-btn-h-lg);
 	}
 }
 @media (max-width: 500px) {
@@ -2421,12 +2421,12 @@
 .vc-version-actions .vc-toggle-btn {
 	height: 30px;
 	min-height: 30px;
-	padding: 0 10px;
+	padding: 0 var(--wb-hair-10);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 4px;
-	border-radius: 8px;
+	gap: var(--wb-sp-1);
+	border-radius: var(--wb-r-2);
 	font-size: var(--p01-vc-fs-sm, 12px);
 	line-height: 1;
 	box-shadow: none;
@@ -2434,8 +2434,8 @@
 .vc-version-actions .vc-view-mode-btn {
 	min-width: 0;
 	justify-content: flex-start;
-	gap: 6px;
-	padding: 0 10px;
+	gap: var(--wb-hair-6);
+	padding: 0 var(--wb-hair-10);
 }
 .vc-diff-btn-ico {
 	display: inline-flex;
@@ -2476,7 +2476,7 @@
 	color: var(--text-normal);
 }
 .vc-version-actions .vc-toggle-btn:focus-visible {
-	outline: 2px solid var(--interactive-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 @media (max-width: 480px) {
@@ -2487,14 +2487,14 @@
 		gap: 2px;
 	}
 	.vc-version-actions .vc-toggle-btn {
-		height: 32px;
-		min-height: 32px;
-		padding: 0 8px;
+		height: var(--wb-btn-h-md);
+		min-height: var(--wb-btn-h-md);
+		padding: 0 var(--wb-sp-2);
 	}
 	.vc-version-actions .vc-diff-nav-btn,
 	.vc-version-actions .vc-more-btn {
-		width: 32px;
-		min-width: 32px;
+		width: var(--wb-btn-h-md);
+		min-width: var(--wb-btn-h-md);
 		padding: 0;
 	}
 }
@@ -2520,7 +2520,7 @@
 }
 
 .vc-bs-filter-select:focus-visible {
-	outline: 2px solid var(--wb-c-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 
@@ -2528,13 +2528,13 @@
 	.vc-bs-filter-select {
 		flex: 1 1 calc(50% - var(--p01-vc-space-4));
 		max-width: none;
-		min-height: 36px;
+		min-height: var(--wb-btn-h-lg);
 	}
 }
 
 @media (pointer: coarse) {
 	.vc-bs-filter-select {
-		min-height: 36px;
+		min-height: var(--wb-btn-h-lg);
 	}
 }
 

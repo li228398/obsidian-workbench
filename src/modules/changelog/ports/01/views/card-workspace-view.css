@@ -37,8 +37,8 @@
 .vc-cw-tour-ico svg { width: 13px; height: 13px; }
 .vc-cw-tour-idx { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .vc-cw-tour-btn {
-	display: grid; place-items: center; width: 28px; height: 28px;
-	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	display: grid; place-items: center; width: var(--wb-btn-h-sm); height: var(--wb-btn-h-sm);
+	border: 1px solid var(--wb-c-line); border-radius: var(--wb-r-2);
 	background: transparent; color: var(--text-muted); cursor: pointer;
 }
 .vc-cw-tour-btn:hover { color: var(--text-normal); background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 8%, transparent); }
@@ -75,13 +75,13 @@
 	color: var(--text-normal); font-weight: 700;
 }
 .vc-cw-tour-open:hover { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 19%, transparent); }
-.vc-cw-tour-nav:focus-visible, .vc-cw-tour-open:focus-visible, .vc-cw-tour-btn:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.vc-cw-tour-nav:focus-visible, .vc-cw-tour-open:focus-visible, .vc-cw-tour-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
 @media (max-width: 640px) {
 	.vc-cw-tour { padding: 12px; align-items: flex-end; }
 	.vc-cw-tour-card { padding: 15px 14px 13px; border-radius: 14px; }
 	.vc-cw-tour-title { font-size: 19px; }
 	.vc-cw-tour-btn, .vc-cw-tour-nav, .vc-cw-tour-open { min-height: 38px; }
-	.vc-cw-tour-btn { width: 36px; height: 36px; }
+	.vc-cw-tour-btn { width: var(--wb-btn-h-lg); height: var(--wb-btn-h-lg); }
 	.vc-cw-tour-foot { gap: 6px; }
 	.vc-cw-tour-nav, .vc-cw-tour-open { flex: 1 1 auto; justify-content: center; }
 }

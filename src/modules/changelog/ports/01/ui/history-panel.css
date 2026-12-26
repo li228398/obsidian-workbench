@@ -313,9 +313,9 @@
 .vc-hp-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
+  gap: var(--wb-hair-6);
+  height: var(--wb-btn-h-md);
+  padding: 0 var(--wb-sp-3);
   border-radius: calc(var(--wb-r-2, 8px) + 1px);
   border: 1px solid var(--wb-c-line);
   background: transparent;
@@ -332,7 +332,7 @@
   background: color-mix(in srgb, var(--wb-c-accent) 6%, transparent);
 }
 
-.vc-hp-btn:disabled { opacity: .5; cursor: not-allowed; }
+.vc-hp-btn:disabled { opacity: var(--wb-o-disabled); cursor: not-allowed; }
 
 .vc-hp-btn--primary {
   border-color: color-mix(in srgb, var(--wb-c-accent) 55%, var(--wb-c-line));
@@ -1095,7 +1095,7 @@
 }
 
 /* 2026-12-25：整库页签新控件都是 <button>，必须压过 Obsidian 原生 button 规则 */
-.vc-hp-root .vc-hp-btn { height: 32px; min-height: 32px; padding: 0 12px; }
+.vc-hp-root .vc-hp-btn { height: var(--wb-btn-h-md); min-height: var(--wb-btn-h-md); padding: 0 var(--wb-sp-3); }
 .vc-hp-root .vc-hp-vchip,
 .vc-hp-root .vc-hp-vgroup-head {
   height: auto;

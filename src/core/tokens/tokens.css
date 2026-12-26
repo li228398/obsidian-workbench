@@ -72,6 +72,10 @@
   --wb-dur-slow: 0.3s ease;
   --wb-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 
+  /* 状态 */
+  --wb-o-disabled: 0.45;
+  --wb-focus-ring-color: var(--wb-c-accent-deep);
+
   /* 阴影：取 03 的调色系（#263E50），两档；第三档待设计补 */
   --wb-elev-line: 1px solid color-mix(in srgb, var(--background-modifier-border) 62%, transparent);
   --wb-elev-1: 0 1px 2px color-mix(in srgb, #263E50 7%, transparent), 0 6px 16px -12px color-mix(in srgb, #263E50 30%, transparent);

@@ -25,7 +25,7 @@
 .hb-permafrost-subtitle{color:var(--text-muted);font-size:12px}
 .hb-permafrost-alarm{color:var(--p02-hb-color-danger);font-size:12px;margin-left:8px}
 .hb-permafrost-actions{display:flex;gap:8px}
-.hb-permafrost-action-btn{padding:8px 14px;border:1px solid rgb(96 165 250 / .3);border-radius:6px;background:#60a5fa1a;color:var(--p02-glacier-primary);font-size:12px;transition:all var(--p02-transition-fast);cursor:pointer}
+.hb-permafrost-action-btn{padding: var(--wb-sp-2) var(--wb-hair-14);border:1px solid rgb(96 165 250 / .3);border-radius: var(--wb-r-chip);background:#60a5fa1a;color:var(--p02-glacier-primary);font-size: var(--wb-fs-12);transition:all var(--p02-transition-fast);cursor:pointer}
 .hb-permafrost-action-btn:hover{background:#60a5fa33}
 .hb-permafrost-stats-row{display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap}
 .hb-permafrost-stat{font-size:12px;color:var(--text-muted);background:#60a5fa14;padding:3px 8px;border-radius:4px;cursor:help}
@@ -66,7 +66,7 @@
 .hb-permafrost-monument-title{color:var(--text-normal);font-size:12px}
 .hb-permafrost-view-all{display:block;width:100%;padding:8px;border:1px dashed var(--wb-c-line);border-radius:6px;background:none;color:var(--text-muted);font-size:12px;text-align:center;cursor:pointer}
 .hb-permafrost-view-all:hover{background:var(--background-modifier-hover);border-style:solid}
-.hb-permafrost-show-more-btn{display:block;width:100%;padding:8px 12px;margin-top:8px;border:1px dashed var(--wb-c-line);border-radius:8px;background:#06b6d40d;color:var(--text-muted);font-size:12px;text-align:center;cursor:pointer;transition:all var(--p02-transition-fast)}
+.hb-permafrost-show-more-btn{display:block;width:100%;padding: var(--wb-sp-2) var(--wb-sp-3);margin-top:8px;border:1px dashed var(--wb-c-line);border-radius: var(--wb-r-2);background:#06b6d40d;color:var(--text-muted);font-size: var(--wb-fs-12);text-align:center;cursor:pointer;transition:all var(--p02-transition-fast)}
 .hb-permafrost-show-more-btn:hover{background:#06b6d41f;border-color:#06b6d466;color:var(--text-primary)}
 .hb-permafrost-empty{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;color:var(--text-muted)}
 .hb-permafrost-empty-icon{font-size:24px;margin-bottom:8px}
@@ -80,7 +80,7 @@
 .hb-memory-tree-stat-value{color:var(--text-normal);font-size:13px;font-weight:600}
 .hb-tree-drawer-backdrop{position:fixed;inset:0;z-index:1000;display:flex;justify-content:flex-end;background:#00000080}
 .hb-tree-drawer-header{display:flex;justify-content:space-between;align-items:center;padding:16px;background:linear-gradient(145deg,var(--wb-c-surface) 0%,var(--wb-c-paper) 100%);border-bottom:1px solid var(--wb-c-line)}
-.hb-tree-drawer-back-btn{padding:8px 12px;border:none;border-radius:6px;background:var(--background-modifier-hover);color:var(--text-normal);font-size:13px;transition:all var(--p02-transition-fast);cursor:pointer}
+.hb-tree-drawer-back-btn{padding: var(--wb-sp-2) var(--wb-sp-3);border:none;border-radius: var(--wb-r-chip);background:var(--background-modifier-hover);color:var(--text-normal);font-size: var(--wb-fs-13);transition:all var(--p02-transition-fast);cursor:pointer}
 .hb-tree-drawer-back-btn:hover{background:var(--wb-c-line)}
 .hb-tree-drawer-title{display:flex;align-items:center;gap:8px}
 .hb-tree-drawer-icon{font-size:18px}
@@ -125,7 +125,7 @@
 .hb-tree-drawer-detail-meta-label{color:var(--text-muted)}
 .hb-tree-drawer-detail-meta-value{color:var(--text-normal);font-weight:500}
 .hb-tree-drawer-detail-footer{display:flex;gap:10px;padding:16px;border-top:1px solid var(--wb-c-line)}
-.hb-tree-drawer-detail-btn{flex:1;padding:10px;border:1px solid var(--wb-c-line);border-radius:8px;background:var(--wb-c-surface);color:var(--text-normal);font-size:13px;transition:all var(--p02-transition-fast);cursor:pointer}
+.hb-tree-drawer-detail-btn{flex:1;padding: var(--wb-hair-10);border:1px solid var(--wb-c-line);border-radius: var(--wb-r-2);background:var(--wb-c-surface);color:var(--text-normal);font-size: var(--wb-fs-13);transition:all var(--p02-transition-fast);cursor:pointer}
 .hb-tree-drawer-detail-btn:hover{background:var(--background-modifier-hover)}
 .hb-memory-modal-backdrop{position:fixed;inset:0;z-index:1100;display:flex;justify-content:center;align-items:center;padding:20px;background:#0000008c;animation:fadeIn .2s ease-out}
 .hb-memory-modal-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--wb-c-line);flex-shrink:0}
@@ -134,7 +134,7 @@
 .hb-memory-modal-header-info{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;flex:1}
 .hb-memory-modal-state-label{font-size:13px;font-weight:700;line-height:1.2}
 .hb-memory-modal-source{overflow:hidden;color:var(--text-muted);font-size:11px;flex:0 1 auto;min-width:0;max-width:100%;text-overflow:ellipsis;white-space:nowrap}
-.hb-memory-modal-close-btn{display:flex;justify-content:center;align-items:center;width:32px;height:32px;padding:0;border:none;border-radius:8px;background:transparent;font-size:16px;transition:all var(--p02-transition-fast);cursor:pointer;flex-shrink:0}
+.hb-memory-modal-close-btn{display:flex;justify-content:center;align-items:center;width: var(--wb-btn-h-md);height: var(--wb-btn-h-md);padding:0;border:none;border-radius: var(--wb-r-2);background:transparent;font-size: var(--wb-fs-16);transition:all var(--p02-transition-fast);cursor:pointer;flex-shrink:0}
 .hb-memory-modal-close-btn:hover{background:var(--background-modifier-hover)}
 .hb-memory-modal-body{flex:1;overflow-y:auto;padding:16px}
 .hb-memory-review-card{padding:14px;border:1px solid var(--wb-c-line);border-radius:10px;background:var(--wb-c-surface);margin-bottom:14px}
@@ -149,8 +149,8 @@
 .hb-memory-modal-footer{padding:14px 16px;border-top:1px solid var(--wb-c-line);flex-shrink:0}
 .hb-memory-review-section{display:flex;flex-direction:column;gap:10px}
 .hb-memory-review-label{color:var(--text-muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
-.hb-memory-review-buttons{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}
-.hb-memory-review-btn{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;padding:10px 4px;border:2px solid transparent;border-radius:10px;background:var(--wb-c-surface);color:var(--text-normal);font-size:12px;transition:all var(--p02-transition-fast);cursor:pointer}
+.hb-memory-review-buttons{display:grid;gap: var(--wb-sp-2);grid-template-columns:repeat(4,1fr)}
+.hb-memory-review-btn{display:flex;flex-direction:column;justify-content:center;align-items:center;gap: var(--wb-sp-1);min-width:0;padding: var(--wb-hair-10) var(--wb-sp-1);border:2px solid transparent;border-radius: var(--wb-r-10);background:var(--wb-c-surface);color:var(--text-normal);font-size: var(--wb-fs-12);transition:all var(--p02-transition-fast);cursor:pointer}
 .hb-memory-review-btn:hover{background:var(--background-modifier-hover);transform:scale(1.03)}
 .hb-memory-review-btn:active{transform:scale(.97)}
 .hb-memory-review-btn-mastered:hover,.hb-memory-review-btn-mastered:focus-visible{background:#22c55e1f;border-color:#22c55e}
@@ -165,7 +165,7 @@
 .hb-memory-primary-card:hover{border-color:var(--p02-forest-primary);box-shadow:0 4px 14px #22c55e14}
 .hb-memory-section-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .hb-memory-section-title{font-size:14px;font-weight:700;color:var(--text-normal)}
-.hb-memory-section-btn{font-size:11px;font-weight:600;color:var(--text-muted);background:var(--wb-c-paper);border:1px solid var(--wb-c-line);border-radius:8px;padding:5px 12px;cursor:pointer;transition:all 150ms ease;white-space:nowrap}
+.hb-memory-section-btn{font-size: var(--wb-fs-11);font-weight:600;color:var(--text-muted);background:var(--wb-c-paper);border:1px solid var(--wb-c-line);border-radius: var(--wb-r-2);padding: 5px var(--wb-sp-3);cursor:pointer;transition: all var(--wb-dur-fast);white-space:nowrap}
 .hb-memory-section-btn:hover{color:var(--text-normal);border-color:var(--p02-forest-primary);background:#22c55e0f;transform:translateY(-1px)}
 .hb-memory-section-actions{display:flex;gap:6px;flex-wrap:wrap}
 .hb-memory-list-container{display:flex;flex-direction:column}
@@ -188,7 +188,7 @@
 .hb-eco-row-strength{font-size:11px;color:var(--text-muted)}
 .hb-eco-row-risk{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
 .hb-memory-bush-row{display:flex;align-items:center;gap:6px;padding:10px 0;flex-wrap:wrap}
-.hb-memory-bush-detail-btn{font-size:11px;font-weight:600;color:var(--p02-swamp-primary);background:#84cc1614;border:1px solid rgb(132 204 22 / .2);border-radius:8px;padding:5px 12px;cursor:pointer;transition:all 150ms;white-space:nowrap;margin-left:auto}
+.hb-memory-bush-detail-btn{font-size: var(--wb-fs-11);font-weight:600;color:var(--p02-swamp-primary);background:#84cc1614;border:1px solid rgb(132 204 22 / .2);border-radius: var(--wb-r-2);padding: 5px var(--wb-sp-3);cursor:pointer;transition: all var(--wb-dur-fast);white-space:nowrap;margin-left:auto}
 .hb-memory-bush-detail-btn:hover{background:#84cc1626;border-color:var(--p02-swamp-primary);transform:translateY(-1px)}
 .hb-memory-bottom-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .hb-memory-feedback{position:fixed;bottom:24px;left:50%;transform:translate(-50%);z-index:2000;display:flex;align-items:center;gap:8px;padding:10px 20px;border-radius:16px;background:var(--wb-c-paper);border:1px solid var(--wb-c-line);box-shadow:0 8px 32px #00000026;animation:slideUp .3s ease-out;max-width:calc(100vw - 48px)}
@@ -215,7 +215,7 @@
 .hb-fruit-content{font-size:12px;color:var(--text-normal);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4;margin-bottom:6px}
 .hb-fruit-meta{display:flex;gap:4px;font-size:11px;color:var(--text-muted);margin-bottom:8px}
 .hb-fruit-actions{display:flex;gap:4px}
-.hb-fruit-action-btn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;border:1px solid var(--wb-c-line);border-radius:6px;background:var(--wb-c-surface);cursor:pointer;transition:all 150ms;padding:0}
+.hb-fruit-action-btn{width: var(--wb-btn-h-sm);height: var(--wb-btn-h-sm);display:inline-flex;align-items:center;justify-content:center;font-size: var(--wb-fs-13);border:1px solid var(--wb-c-line);border-radius: var(--wb-r-chip);background:var(--wb-c-surface);cursor:pointer;transition: all var(--wb-dur-fast);padding:0}
 .hb-fruit-action-btn:hover{background:#fb923c1a;border-color:#f97316;transform:scale(1.1)}
 .hb-fruit-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:24px 12px;color:var(--text-muted);font-size:12px;text-align:center}
 .hb-fruit-empty-icon{font-size:28px;margin-bottom:4px;opacity:.6}
@@ -277,10 +277,10 @@
 .hb-fruit-section-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .hb-fruit-filter{display:flex;gap:4px}
 .hb-fruit-tool-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb-fruit-tool-use-btn{font-size:var(--p02-hb-font-size-xs);padding:3px 10px;border-radius:8px;border:1px solid var(--wb-c-line);background:var(--wb-c-surface);color:var(--text-normal);cursor:pointer;transition:all 150ms;flex-shrink:0}
+.hb-fruit-tool-use-btn{font-size:var(--p02-hb-font-size-xs);padding: 3px var(--wb-hair-10);border-radius: var(--wb-r-2);border:1px solid var(--wb-c-line);background:var(--wb-c-surface);color:var(--text-normal);cursor:pointer;transition: all var(--wb-dur-fast);flex-shrink:0}
 .hb-fruit-tool-use-btn:hover{background:var(--background-modifier-hover)}
 .hb-fruit-tool-use-btn:active{transform:scale(.96)}
-.hb-fruit-show-more-btn{width:100%;margin-top:8px;padding:6px;font-size:var(--p02-hb-font-size-sm);color:var(--text-muted);background:transparent;border:none;border-top:1px solid var(--wb-c-line);cursor:pointer;border-radius:0 0 8px 8px}
+.hb-fruit-show-more-btn{width:100%;margin-top:8px;padding: var(--wb-hair-6);font-size:var(--p02-hb-font-size-sm);color:var(--text-muted);background:transparent;border:none;border-top:1px solid var(--wb-c-line);cursor:pointer;border-radius: 0 0 var(--wb-r-2) var(--wb-r-2)}
 .hb-fruit-show-more-btn:hover{background:var(--background-modifier-hover)}
 /* ========== 记忆森林 · 树头区域摘要（规矩 B） ==========
    树上只挂"树上状态"的块（嫩芽/普通/优质/精品），松动/掉落/冻结/苔原各回各的区域；
@@ -315,7 +315,7 @@
 }
 .hb-memory-quota-hint { font-size: var(--p02-hb-font-size-xs); color: var(--text-muted); }
 .hb-memory-more-modes .hb-memory-review-btn {
-  padding: 4px 10px; border: none; border-radius: 6px;
+  padding: var(--wb-sp-1) var(--wb-hair-10); border: none; border-radius: var(--wb-r-chip);
   background: var(--wb-c-paper); color: var(--text-normal);
   font-size: var(--p02-hb-font-size-sm); cursor: pointer;
 }
@@ -388,7 +388,7 @@ body.theme-dark .hb-memory-eco-container {
 
 .hb-memory-section-title { display: inline-flex; align-items: center; gap: 5px; }
 .hb-memory-section-title svg { color: var(--hb-apricot-strong); flex-shrink: 0; }
-.hb-memory-section-btn { display: inline-flex; align-items: center; gap: 4px; }
+.hb-memory-section-btn { display: inline-flex; align-items: center; gap: var(--wb-sp-1); }
 .hb-memory-section-btn svg { color: var(--hb-apricot-strong); }
 
 /* ═══════════ L2 取鉴：复习头图（只取语言，不复制插画/底部导航） ═══════════ */
@@ -653,13 +653,13 @@ body.theme-dark .hb-memory-tree-stats .hb-memory-tree-stat-icon { background: co
 	flex-direction: row;
 	align-items: center;
 	justify-content: flex-start;
-	gap: 6px;
+	gap: var(--wb-hair-6);
 	width: 100%;
-	height: 32px !important;
-	min-height: 32px !important;
-	padding: 0 10px !important;
+	height: var(--wb-btn-h-md) !important;
+	min-height: var(--wb-btn-h-md) !important;
+	padding: 0 var(--wb-hair-10) !important;
 	border: 1px solid var(--wb-c-line);
-	border-radius: 8px;
+	border-radius: var(--wb-r-2);
 	background: var(--wb-c-paper);
 	color: var(--text-normal);
 	font-size: var(--p02-hb-font-size-sm);
@@ -679,7 +679,7 @@ body.theme-dark .hb-memory-tree-stats .hb-memory-tree-stat-icon { background: co
 	border-color: color-mix(in srgb, var(--hb-apricot) 55%, var(--wb-c-line));
 	background: color-mix(in srgb, var(--hb-apricot-soft) 34%, var(--wb-c-paper));
 }
-.hb-review-mode-grid .hb-memory-review-btn:disabled { opacity: .45; cursor: not-allowed; }
+.hb-review-mode-grid .hb-memory-review-btn:disabled { opacity: var(--wb-o-disabled); cursor: not-allowed; }
 .hb-review-mode-grid .hb-review-mode-wide {
 	grid-column: 1 / -1;
 	height: 36px !important;
@@ -724,16 +724,16 @@ body.theme-dark .hb-memory-tree-stats .hb-memory-tree-stat-icon { background: co
 
 @media (max-width: 600px) {
 	.hb-review-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hb-review-mode-grid .hb-memory-review-btn { height: 36px !important; min-height: 36px !important; }
+.hb-review-mode-grid .hb-memory-review-btn { height: var(--wb-btn-h-lg) !important; min-height: var(--wb-btn-h-lg) !important; }
 }
 
 /* ═══════════ P2-g 分区卡：标题按钮对齐 + 果仓 tab + 冻结提醒 ═══════════ */
 .hb-memory-section-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .hb-memory-section-btn {
-	height: 28px !important;
-	min-height: 28px !important;
+	height: var(--wb-btn-h-sm) !important;
+	min-height: var(--wb-btn-h-sm) !important;
 	padding: 0 9px !important;
-	border-radius: 6px;
+	border-radius: var(--wb-r-chip);
 	white-space: nowrap;
 }
 .hb-memory-section-btn svg { flex-shrink: 0; }
@@ -741,7 +741,7 @@ body.theme-dark .hb-memory-tree-stats .hb-memory-tree-stat-icon { background: co
 .hb-freeze-risk-banner:focus-visible,
 .hb-fruit-tab-btn:focus-visible,
 .hb-fruit-pick-btn:focus-visible {
-	outline: 2px solid var(--hb-sienna);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 .hb-freeze-risk-banner {
@@ -756,23 +756,23 @@ background: color-mix(in srgb, var(--p02-hb-tag-2) 9%, var(--wb-c-paper));
 .hb-freeze-risk-banner svg { flex-shrink: 0; color: #a16207; }
 .hb-fruit-title { display: inline-flex; align-items: center; gap: 4px; }
 .hb-fruit-title svg { color: var(--hb-sienna); opacity: .8; }
-.hb-fruit-tab-btn { display: inline-flex; align-items: center; gap: 4px; }
+.hb-fruit-tab-btn { display: inline-flex; align-items: center; gap: var(--wb-sp-1); }
 .hb-fruit-tab-btn svg { color: currentColor; opacity: .82; flex-shrink: 0; }
 .hb-fruit-tab-btn.active svg { opacity: 1; }
 .hb-fruit-source-icon { display: inline-flex; align-items: center; color: var(--hb-sienna); }
-.hb-fruit-pick-btn { display: inline-flex; align-items: center; gap: 4px; }
+.hb-fruit-pick-btn { display: inline-flex; align-items: center; gap: var(--wb-sp-1); }
 .hb-fruit-section-title > span:first-child { display: inline-flex; align-items: center; gap: 4px; }
 .hb-fruit-section-title svg { color: var(--hb-apricot-strong); }
 
 @media (max-width: 600px) {
 	.hb-memory-section-actions { gap: 5px; }
-.hb-memory-section-btn { height: 30px !important; min-height: 30px !important; padding: 0 8px !important; }
+.hb-memory-section-btn { height: 30px !important; min-height: 30px !important; padding: 0 var(--wb-sp-2) !important; }
 }
 
 .hb-permafrost-stat,
 .hb-permafrost-alarm,
 .hb-permafrost-action-btn,
-.hb-permafrost-expand-icon { display: inline-flex; align-items: center; gap: 4px; }
+.hb-permafrost-expand-icon { display: inline-flex; align-items: center; gap: var(--wb-sp-1); }
 .hb-permafrost-stat svg,
 .hb-permafrost-alarm svg,
 .hb-permafrost-action-btn svg { flex-shrink: 0; }
@@ -825,7 +825,7 @@ background: linear-gradient(135deg, var(--wb-c-surface) 0%, color-mix(in srgb, v
 .hb-fruit-tool-info svg { flex-shrink: 0; margin-top: 2px;color: var(--p02-hb-tag-2); }
 .hb-fruit-show-more-btn,
 .hb-permafrost-show-more-btn,
-.hb-permafrost-view-all { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.hb-permafrost-view-all { display: inline-flex; align-items: center; justify-content: center; gap: var(--wb-sp-1); }
 .hb-permafrost-show-more-btn svg,
 .hb-permafrost-view-all svg { color: currentColor; opacity: .8; }
 .hb-permafrost-layer-hint { display: flex; align-items: flex-start; gap: 4px; line-height: 1.5; }
@@ -843,7 +843,7 @@ background: linear-gradient(135deg, var(--wb-c-surface) 0%, color-mix(in srgb, v
 .hb-fruit-action-btn:focus-visible,
 .hb-fruit-tool-use-btn:focus-visible,
 .hb-permafrost-show-more-btn:focus-visible,
-.hb-permafrost-view-all:focus-visible { outline: 2px solid var(--hb-sienna); outline-offset: 1px; }
+.hb-permafrost-view-all:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px; }
 .hb-fruit-section-title { justify-content: flex-start; }
 
 /* P2-h 收尾：果实卡动作收到右下角；来源徽片从绿/紫换成暖金与焦赭 */
@@ -897,7 +897,7 @@ background: linear-gradient(135deg, var(--wb-c-surface) 0%, color-mix(in srgb, v
 }
 .hb-gt-record-card .hb-ta-day-label { font-size: var(--hb-font-size-base); color: var(--hb-sienna); }
 .hb-gt-record-card .hb-ta-scope .hb-gt-range-btn {
-	height: 26px; padding: 0 9px; font-size: var(--p02-hb-font-size-xs); border-radius: 6px;
+	height: 26px; padding: 0 9px; font-size: var(--p02-hb-font-size-xs); border-radius: var(--wb-r-chip);
 }
 .hb-gt-record-card .hb-ta-events { gap: 2px; }
 .hb-gt-record-card .hb-ta-event {
@@ -936,7 +936,7 @@ background: color-mix(in srgb, var(--hb-apricot-soft, var(--hb-apricot-soft)) 18
 .hb-gt-record-card .hb-ta-compose-head > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
 .hb-gt-record-card .hb-ta-compose-head svg { color: var(--hb-apricot-strong); }
 .hb-gt-record-card .hb-ta-compose-input {
-	border-radius: 6px;
+	border-radius: var(--wb-r-chip);
 	border-color: color-mix(in srgb, var(--hb-sienna) 12%, var(--wb-c-line));
 	background: var(--wb-c-paper);
 	font-size: var(--p02-hb-font-size-sm);
@@ -946,8 +946,8 @@ background: color-mix(in srgb, var(--hb-apricot-soft, var(--hb-apricot-soft)) 18
 	border-color: color-mix(in srgb, var(--hb-sienna) 18%, var(--wb-c-line));
 }
 .hb-gt-record-card .hb-ta-mini-btn {
-	display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-	height: 30px; padding: 0 12px; border-radius: 6px; font-size: var(--p02-hb-font-size-sm);
+	display: inline-flex; align-items: center; justify-content: center; gap: var(--wb-sp-1);
+	height: 30px; padding: 0 var(--wb-sp-3); border-radius: var(--wb-r-chip); font-size: var(--p02-hb-font-size-sm);
 }
 .hb-gt-record-card .hb-ta-mini-btn.primary {background: var(--hb-apricot-deep, var(--hb-apricot-deep));
 border-color: var(--hb-apricot-deep, var(--hb-apricot-deep));
@@ -1043,7 +1043,7 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 }
 @media (max-width: 480px){
 .hb-memory-review-buttons{grid-template-columns:repeat(2,1fr)}
-.hb-memory-review-btn{padding:12px 8px}
+.hb-memory-review-btn{padding: var(--wb-sp-3) var(--wb-sp-2)}
 }
 @media (max-width: 768px){
 .hb-memory-bottom-cards{grid-template-columns:1fr}
@@ -1065,14 +1065,14 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 .hb-memory-section-header{flex-direction:column;align-items:flex-start;gap:8px}
 .hb-memory-section-title{font-size:13px}
 .hb-memory-section-actions{width:100%}
-.hb-memory-section-btn{flex:1;text-align:center;font-size:12px;padding:8px 12px}
+.hb-memory-section-btn{flex:1;text-align:center;font-size: var(--wb-fs-12);padding: var(--wb-sp-2) var(--wb-sp-3)}
 .hb-memory-bush-row{gap:4px}
 .hb-memory-bush-detail-btn{width:100%;text-align:center;margin-left:0;margin-top:8px}
 .hb-fruit-header{flex-wrap:wrap}
 .hb-fruit-stats{width:100%;justify-content:flex-start;margin-left:0;margin-top:8px}
 .hb-fruit-grid{grid-template-columns:repeat(2,1fr);gap:6px}
 .hb-fruit-card{padding:8px}
-.hb-fruit-action-btn{width:34px;height:34px;font-size:15px}
+.hb-fruit-action-btn{width:34px;height:34px;font-size: var(--wb-fs-15)}
 .hb-achievements-grid{grid-template-columns:repeat(2,1fr);gap:6px}
 .hb-achievements-category-tabs{gap:3px}
 .hb-memory-feedback{bottom:16px;padding:8px 16px;max-width:calc(100vw - 32px)}
@@ -1085,12 +1085,12 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 .hb-fruit-card{padding:10px}
 .hb-achievements-grid{grid-template-columns:1fr}
 .hb-achievements-header{flex-wrap:wrap}
-.hb-memory-review-btn{font-size:13px}
+.hb-memory-review-btn{font-size: var(--wb-fs-13)}
 }
 @media (hover: none) and (pointer: coarse){
-.hb-fruit-action-btn{width:36px;height:36px}
-.hb-memory-section-btn{padding:10px 16px;font-size:13px}
-.hb-memory-bush-detail-btn{padding:10px 16px}
+.hb-fruit-action-btn{width: var(--wb-btn-h-lg);height: var(--wb-btn-h-lg)}
+.hb-memory-section-btn{padding: var(--wb-hair-10) var(--wb-sp-4);font-size: var(--wb-fs-13)}
+.hb-memory-bush-detail-btn{padding: var(--wb-hair-10) var(--wb-sp-4)}
 .hb-memory-primary-card:hover{border-color:var(--wb-c-line);box-shadow:0 1px 3px #0000000f}
 .hb-memory-primary-card:active{border-color:var(--p02-forest-primary);box-shadow:0 4px 14px #22c55e14}
 .hb-memory-section-btn:hover{transform:none}
@@ -1106,8 +1106,8 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 .hb-ranger-log-info{flex-direction:column;align-items:flex-start;gap:2px}
 }
 @media (hover: none) and (pointer: coarse) {
-.hb-memory-review-buttons { row-gap: 10px; }
-.hb-memory-review-btn { padding-bottom: 16px; }
+.hb-memory-review-buttons { row-gap: var(--wb-hair-10); }
+.hb-memory-review-btn { padding-bottom: var(--wb-sp-4); }
 }
 /* === 记忆森林窄屏响应式保护（抗塌缩/细条）：窄窗格下 flex 行换行 + 卡片最小宽度 === */
 @media (max-width:768px){
@@ -1203,7 +1203,7 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 .hb-fruit-action-btn:focus-visible,
 .hb-memory-bush-detail-btn:focus-visible,
 .hb-memory-section-btn:focus-visible {
-  outline: 2px solid var(--interactive-accent);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -1323,12 +1323,12 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 	.hb-memory-eco-container .hb-eco-daily-leaf { max-width: 100%; flex: 1 1 100%; min-height: 36px; }
 	.hb-memory-eco-container .hb-eco-leaf-save { min-height: 36px; padding: 6px 12px; }
 	.hb-memory-eco-container .hb-eco-topbar { gap: 6px; padding: 7px 8px; }
-	.hb-memory-eco-container .hb-eco-topbar-btn { min-height: 36px; flex: 0 0 auto; white-space: nowrap; }
+	.hb-memory-eco-container .hb-eco-topbar-btn { min-height: var(--wb-btn-h-lg); flex: 0 0 auto; white-space: nowrap; }
 	.hb-memory-eco-container .hb-eco-zonemap { gap: 6px; margin-bottom: 8px; }
-	.hb-memory-eco-container .hb-eco-zone-btn { min-height: 40px; padding: 8px 6px; font-size: 12px; }
+	.hb-memory-eco-container .hb-eco-zone-btn { min-height: var(--wb-btn-h-touch); padding: var(--wb-sp-2) var(--wb-hair-6); font-size: var(--wb-fs-12); }
 	.hb-memory-eco-container .hb-memory-section-actions { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
 	.hb-memory-eco-container .hb-memory-section-actions::-webkit-scrollbar { display: none; }
-	.hb-memory-eco-container .hb-memory-section-btn { flex: 0 0 auto; min-height: 36px; padding: 8px 12px; white-space: nowrap; }
+	.hb-memory-eco-container .hb-memory-section-btn { flex: 0 0 auto; min-height: var(--wb-btn-h-lg); padding: var(--wb-sp-2) var(--wb-sp-3); white-space: nowrap; }
 	.hb-memory-eco-container .hb-review-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.hb-memory-eco-container .hb-eco-row-more { width: 36px; height: 36px; }
 	.hb-memory-eco-container .hb-memory-eco-row { flex-wrap: wrap; }
@@ -1340,10 +1340,10 @@ color: var(--hb-sienna-text, var(--hb-sienna-text));
 /* ═══ 记忆生态 · 每日上限轻量预设（2026-12-23 豆包工作）═══ */
 .hb-daily-limit-title { display: inline-flex; align-items: center; gap: 6px; }
 .hb-daily-preset-row { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
-.hb-daily-preset-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--wb-c-line); border-radius: 10px; background: transparent; color: var(--text-normal); font-size: 13px; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.hb-daily-preset-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--wb-hair-6); min-height: 34px; padding: var(--wb-hair-6) var(--wb-sp-3); border: 1px solid var(--wb-c-line); border-radius: var(--wb-r-10); background: transparent; color: var(--text-normal); font-size: var(--wb-fs-13); cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
 .hb-daily-preset-btn:hover { border-color: var(--wb-c-accent, var(--interactive-accent)); color: var(--wb-c-accent, var(--interactive-accent)); }
 .hb-daily-preset-btn.is-on { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 12%, transparent); border-color: var(--wb-c-accent, var(--interactive-accent)); color: var(--wb-c-accent, var(--interactive-accent)); }
 .hb-daily-preset-hint { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
 @media (max-width: 640px) {
-  .hb-daily-preset-btn { min-height: 36px; }
+  .hb-daily-preset-btn { min-height: var(--wb-btn-h-lg); }
 }

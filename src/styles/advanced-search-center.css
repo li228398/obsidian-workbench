@@ -82,7 +82,7 @@
 
 .was-seg .hd-seg-btn {
     white-space: nowrap;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
 }
 
 /* P1-4（2026-12-22）：选中态统一为「强调洗底 + 强调深字」，和体检中心/书架同语言；
@@ -280,7 +280,7 @@
 .was-search-input {
     flex: 1 1 auto;
     min-width: 0;
-    height: 36px;
+    height: var(--wb-btn-h-lg);
     padding: 0;
     border: 0;
     background: transparent;
@@ -298,8 +298,8 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
+    width: var(--wb-btn-h-md);
+    height: var(--wb-btn-h-md);
     padding: 0;
     border: 0;
     border-radius: var(--wb-r-chip);
@@ -778,7 +778,7 @@
 /* S-03：主题/标签/时间下拉筛选（P1-3 收进筛选弹出面板，统一用语义令牌） */
 .was-filter-select {
     width: 100%;
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     height: auto;
     padding: 0 var(--wb-sp-2);
     border: var(--wb-hair-1) solid var(--wb-c-line);
@@ -804,7 +804,7 @@
     .was-filter-select,
     .was-filter-clear,
     .was-scope-btn {
-        min-height: 36px;
+        min-height: var(--wb-btn-h-lg);
     }
 }
 
@@ -963,7 +963,7 @@
         min-height: 36px;
     }
     .was-home-btn {
-        min-height: 40px;
+        min-height: var(--wb-btn-h-touch);
     }
     .was-home {
         justify-content: flex-start;

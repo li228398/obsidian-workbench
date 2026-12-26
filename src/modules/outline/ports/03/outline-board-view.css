@@ -72,7 +72,7 @@
 .hdd-search-input {
     flex: 1;
     padding: var(--p03-ds-sp-1) var(--p03-ds-sp-2);
-    border-radius: 4px;
+    border-radius: var(--wb-r-1);
     border: 1px solid var(--p03-background-modifier-border);
     background: var(--p03-background-primary);
     color: var(--p03-text-normal);
@@ -595,7 +595,7 @@ body.is-mobile .hdd-section-title {
 .hdd-board-preview{margin:2px 0 4px 26px;padding:6px 8px;border-left:2px solid var(--p03-hd-blue);background:var(--p03-background-primary);border-radius:0 4px 4px 0;font-size:var(--p03-ds-fs-meta);line-height:1.6;color:var(--p03-text-muted);white-space:pre-wrap;max-height:220px;overflow:auto}
 .hdd-board-preview-text{white-space:pre-wrap}
 .hdd-board-preview-foot{display:flex;align-items:center;gap:8px;margin-top:6px}
-.hdd-board-preview-btn{height:22px;padding:0 8px;border-radius:4px;border:1px solid var(--p03-background-modifier-border);background:transparent;color:var(--p03-text-normal);font-size:var(--p03-ds-fs-meta);cursor:pointer}
+.hdd-board-preview-btn{height:22px;padding: 0 var(--wb-sp-2);border-radius: var(--wb-r-1);border:1px solid var(--p03-background-modifier-border);background:transparent;color:var(--p03-text-normal);font-size:var(--p03-ds-fs-meta);cursor:pointer}
 .hdd-board-preview-meta{font-size: var(--p03-ds-fs-meta);color:var(--p03-text-faint)}
 /* 批：.hdd-board-list-item 多波定义已并入末波 */
 /* 键盘可达：看板里每一行都能 Tab 到、Enter/空格触发 */
@@ -610,8 +610,8 @@ body.is-mobile .hdd-section-title {
 .hdd-board-more:hover{background:var(--p03-background-modifier-hover);color:var(--p03-text-normal)}
 .hdd-board-issues{display:flex;flex-direction:column;gap:2px}
 .hdd-board-search{display:flex;gap:6px;margin-bottom:4px}
-.hdd-board-search-input{flex:1 1 auto;min-width:0;height:26px;padding:0 8px;border-radius:4px;border:1px solid var(--p03-background-modifier-border);background:var(--p03-background-primary);color:var(--p03-text-normal);font-size:var(--p03-ds-fs-meta)}
-.hdd-board-search-input:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:-1px}
+.hdd-board-search-input{flex:1 1 auto;min-width:0;height:26px;padding: 0 var(--wb-sp-2);border-radius: var(--wb-r-1);border:1px solid var(--p03-background-modifier-border);background:var(--p03-background-primary);color:var(--p03-text-normal);font-size:var(--p03-ds-fs-meta)}
+.hdd-board-search-input:focus-visible{outline: 2px solid var(--wb-focus-ring-color);outline-offset:-1px}
 .hdd-board-search-results{display:flex;flex-direction:column;gap:2px}
 /* 标题链接健康 / 领域评分榜（2026-11-11 加） */
 .hdd-board-seg{display:flex;gap:6px;align-self:flex-start;margin:2px 0 6px;width:100%}
@@ -1091,7 +1091,7 @@ body.theme-dark .hdd-hc {
     width: 26px;
     height: 26px;
     border: 1px solid var(--p03-background-modifier-border);
-    border-radius: 8px;
+    border-radius: var(--wb-r-2);
     color: var(--text-accent);
     cursor: pointer;
     font-size: var(--p03-ds-fs-body);
@@ -1110,7 +1110,7 @@ body.theme-dark .hdd-hc {
     font-variant-numeric: tabular-nums;
 }
 .hdd-hc-page-btn:focus-visible {
-    outline: 2px solid var(--interactive-accent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: 1px;
 }
 /* 体检中心「导出报告」次按钮：与主 CTA「重新体检」并列但不抢强调色（3.0 序 8） */

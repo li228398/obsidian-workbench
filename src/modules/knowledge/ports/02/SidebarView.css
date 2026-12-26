@@ -33,7 +33,7 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
 }
 .hb-side-mode-group { display: flex; gap: 4px; margin-bottom: 8px; }
 .hb-side-mode-btn {
-	flex: 1; padding: 6px 10px; border-radius: 6px; font-size: var(--p02-hb-font-size-sm);
+	flex: 1; padding: var(--wb-hair-6) var(--wb-hair-10); border-radius: var(--wb-r-chip); font-size: var(--p02-hb-font-size-sm);
 	cursor: pointer; border: 1px solid var(--p02-background-modifier-border);
 	background: var(--p02-background-secondary); color: var(--p02-text-muted);
 	transition: background 120ms ease, border-color 120ms ease;
@@ -109,13 +109,13 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
     border: 1px solid var(--p02-background-modifier-border);
     background: var(--interactive-normal);
     color: var(--p02-text-normal);
-    border-radius: 6px;
-    padding: 4px 12px;
+    border-radius: var(--wb-r-chip);
+    padding: var(--wb-sp-1) var(--wb-sp-3);
     font-size: var(--p02-hb-font-size-sm);
     cursor: pointer;
   }
 .hb-fh-btn:hover { background: var(--p02-background-modifier-hover); }
-.hb-fh-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.hb-fh-btn[disabled] { opacity: var(--wb-o-disabled); cursor: not-allowed; }
 /* ========== 知识田野（HZ-04 / 06 / 07 / 10） ==========
    田野的样式内联在 FieldManorView.tsx 的模板字符串里，注入顺序晚于本文件，
    所以这里凡是覆盖它的规则都加 body.is-mobile 前缀提权重，不靠 !important 堆砌。 */
@@ -215,9 +215,9 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
 /* 触屏设备 .hb-btn-action 被 @media(pointer:coarse) 强制 44px，导致色条偏高；此处缩小头部按钮 */
   .hb-card-header .hb-btn-action,
   .hb-card-header .hb-btn-action-touch {
-    min-width: 28px !important;
-    min-height: 28px !important;
-    padding: 2px !important;
+    min-width: var(--wb-btn-h-sm) !important;
+    min-height: var(--wb-btn-h-sm) !important;
+    padding: var(--wb-hair-2) !important;
   }
 /* 问题三：标签胶囊（TagFilter flat，所有视图共用） */
   .hb-tag-pill { padding: 2px 7px !important; font-size: var(--p02-hb-font-size-xs) !important; line-height: 1.2 !important; }
@@ -230,8 +230,8 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
 /* 位置 / 时间 / 展开全部 / 标签 胶囊按钮进一步缩小（修正原 .hb-sidebar-sort-row 死选择器） */
   .hb-sidebar-container .hb-sidebar-actions-row { gap: 3px !important; padding: 3px 8px !important; margin: 0 !important; }
 .hb-sidebar-container .hb-sidebar-actions-row button,
-  .hb-sidebar-container .hb-sidebar-tag-area-toggle { padding: 2px 6px !important; font-size: var(--p02-hb-font-size-xs) !important; }
-.hb-sidebar-container .hb-sidebar-sort-btn { padding: 2px 6px !important; font-size: var(--p02-hb-font-size-xs) !important; border-radius: 10px !important; }
+  .hb-sidebar-container .hb-sidebar-tag-area-toggle { padding: var(--wb-hair-2) var(--wb-hair-6) !important; font-size: var(--p02-hb-font-size-xs) !important; }
+.hb-sidebar-container .hb-sidebar-sort-btn { padding: var(--wb-hair-2) var(--wb-hair-6) !important; font-size: var(--p02-hb-font-size-xs) !important; border-radius: var(--wb-r-10) !important; }
 /* 标签区域及折叠切换按钮压缩 */
   .hb-sidebar-container .hb-sidebar-tagrow { padding: 3px 8px !important; gap: 4px !important; }
 .hb-sidebar-container .hb-sidebar-tag-toggle { padding: 2px 6px !important; font-size: var(--p02-hb-font-size-xs) !important; }
@@ -240,8 +240,8 @@ body.theme-light :is([class^="hb-"], [class*=" hb-"]) {
 .hb-sidebar-container .hb-sidebar-actions button {
     min-width: 30px !important;
     min-height: 30px !important;
-    padding: 4px !important;
-    border-radius: 6px !important;
+    padding: var(--wb-sp-1) !important;
+    border-radius: var(--wb-r-chip) !important;
   }
 }
 /* 可悬停设备：平时弱化到半透明，悬停整卡或聚焦按钮时浮现（触屏无 hover，保持全亮） */
@@ -275,7 +275,7 @@ body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
   background: var(--wb-c-surface);
   border-color: var(--background-modifier-border);
   color: var(--text-muted);
-  min-height: 32px;
+  min-height: var(--wb-btn-h-md);
 }
 .hb-sidebar-container .hb-side-mode-btn:hover {
   color: var(--text-normal);
@@ -295,5 +295,5 @@ body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
   background: var(--wb-c-surface);
 }
 @media (pointer: coarse) {
-  .hb-sidebar-container .hb-side-mode-btn { min-height: 36px; }
+  .hb-sidebar-container .hb-side-mode-btn { min-height: var(--wb-btn-h-lg); }
 }

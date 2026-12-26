@@ -330,10 +330,10 @@
 	min-width: 0;
 }
 .vc-capture-acts .vc-btn.is-icon {
-	width: 28px;
-	height: 28px;
-	min-width: 28px;
-	min-height: 28px;
+	width: var(--wb-btn-h-sm);
+	height: var(--wb-btn-h-sm);
+	min-width: var(--wb-btn-h-sm);
+	min-height: var(--wb-btn-h-sm);
 }
 /* 底部批量操作条（有选中时才出现） */
 .vc-capture-batchbar {
@@ -398,7 +398,7 @@
 }
 /* 键盘焦点可见：通用规则，覆盖视图内所有 role=button 的伪按钮 */
 .vc-capture-view [role="button"]:focus-visible {
-	outline: 2px solid var(--interactive-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 /* 移动端：触摸目标 ≥40px（底部避让已收口到文件末尾的统一区块） */
@@ -414,10 +414,10 @@
 		flex-wrap: wrap;
 	}
 .vc-capture-acts .vc-btn.is-icon {
-		width: 36px;
-		height: 36px;
-		min-width: 36px;
-		min-height: 36px;
+		width: var(--wb-btn-h-lg);
+		height: var(--wb-btn-h-lg);
+		min-width: var(--wb-btn-h-lg);
+		min-height: var(--wb-btn-h-lg);
 	}
 .vc-capture-preview-row {
 		flex-wrap: wrap;

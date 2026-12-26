@@ -164,7 +164,7 @@ body {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 4px;
+	gap: var(--wb-sp-1);
 	min-height: 26px;
 	height: 26px;
 	padding: 0 9px;
@@ -594,9 +594,9 @@ body {
 	.vc-inbox-ignore,
 	.vc-tf-hist,
 	.vc-report-btn {
-		min-height: 40px;
-		padding-top: 8px;
-		padding-bottom: 8px;
+		min-height: var(--wb-btn-h-touch);
+		padding-top: var(--wb-sp-2);
+		padding-bottom: var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-lg);
 	}
 /* 顶部工具栏：图标在主、文字可选，行距放宽不拥挤 */
@@ -680,7 +680,7 @@ body {
 		border-radius: var(--p01-vc-radius-md);
 	}
 .vc-seg-btn {
-		padding: 4px 4px;
+		padding: var(--wb-sp-1) var(--wb-sp-1);
 		font-size: var(--p01-vc-fs-md);
 		border-radius: var(--p01-vc-radius-md);
 	}
@@ -733,7 +733,7 @@ body {
 		padding: var(--p01-vc-space-2);
 	}
 .vc-explorer .vc-seg-btn {
-		padding: 4px 2px;
+		padding: var(--wb-sp-1) var(--wb-hair-2);
 		min-height: 0;
 		line-height: 1.2;
 	}
@@ -747,7 +747,7 @@ body {
 	}
 .vc-explorer .vc-tool-btn {
 		min-height: 30px;
-		padding: 4px 8px;
+		padding: var(--wb-sp-1) var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-xs);
 		border: none;
 		background: transparent;
@@ -766,7 +766,7 @@ body {
 	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
 	.modal:has(.vc-shell) .modal-close-button,
 	.modal:has(.vc-error-log-panel) .modal-close-button {
-		width: 40px !important;
-		height: 40px !important;
+		width: var(--wb-btn-h-touch) !important;
+		height: var(--wb-btn-h-touch) !important;
 	}
 }

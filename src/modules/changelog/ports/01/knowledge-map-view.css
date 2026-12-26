@@ -1058,9 +1058,9 @@
 	background: transparent;
 	color: var(--text-muted);
 	font-size: var(--p01-vc-fs-xs);
-	padding: 4px 8px;
+	padding: var(--wb-sp-1) var(--wb-sp-2);
 	cursor: pointer;
-	transition: background 150ms, color 150ms;
+	transition: background var(--wb-dur-fast), color var(--wb-dur-fast);
 }
 .vc-tm-toggle-btn:hover {
 	color: var(--text-normal);
@@ -1207,7 +1207,7 @@
 .vc-tm-back-btn {
 	display: block;
 	margin: 8px auto;
-	padding: 6px 16px;
+	padding: var(--wb-hair-6) var(--wb-sp-4);
 	font-size: var(--p01-vc-fs-md);
 	border-radius: var(--p01-vc-radius-md);
 	background: var(--wb-c-line);
@@ -1230,7 +1230,7 @@
 		align-self: center;
 	}
 .vc-tm-toggle-btn {
-		padding: 4px 8px;
+		padding: var(--wb-sp-1) var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-2xs);
 	}
 .vc-tm-grid {

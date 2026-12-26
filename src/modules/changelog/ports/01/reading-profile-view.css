@@ -111,13 +111,13 @@
 .ds-btn {
 	/* 只重复 vc-tool-btn 既有值；display / 高度 / 颜色一律不动，
 	   否则 29 个已挂类的按钮会因 inline-flex 与 inline-block 的基线差集体位移。 */
-	padding: 4px 12px;
+	padding: var(--wb-sp-1) var(--wb-sp-3);
 	border: 1px solid var(--wb-c-line);
 	border-radius: var(--p01-ds-radius-sm);
 	cursor: pointer;
 }
 .ds-btn[data-size="sm"] {
-	padding: 2px 8px;
+	padding: var(--wb-hair-2) var(--wb-sp-2);
 }
 .ds-btn[data-intent="icon"] {
 	display: inline-flex;
@@ -126,7 +126,7 @@
 	gap: var(--p01-ds-space-1);
 	/* 原值 3px 6px（.vc-tool-btn-icon 既有值）；2026-12-08 间距归位统一到 4px。
 	   3 个图标按钮因此各高 1px，属已接受的归位成本。 */
-	padding: 4px 6px;
+	padding: var(--wb-sp-1) var(--wb-hair-6);
 	color: var(--text-muted);
 }
 .ds-btn[data-intent="icon"] svg {
@@ -149,7 +149,7 @@
 	color: var(--text-normal);
 }
 .ds-btn:disabled {
-	opacity: 0.45;
+	opacity: var(--wb-o-disabled);
 	cursor: default;
 }
 /* ---------- 移动端适配：新标签页视图（独立 Tab）底部避让 Obsidian 工具栏 / 安全区 ---------- */
@@ -193,7 +193,7 @@
 /* —— 通用按钮顺滑感（工具钮/日历导航）—— */
 .vc-cal-nav,
 .vc-tool-btn {
-	transition: background 150ms ease, color 150ms ease, transform 120ms ease;
+	transition: background var(--wb-dur-fast), color var(--wb-dur-fast), transform 120ms ease;
 }
 .vc-cal-nav:hover,
 .vc-tool-btn:hover {
@@ -214,7 +214,7 @@
 .vc-elog-datepresets { display: inline-flex; flex-wrap: wrap; gap: var(--p01-vc-space-xs); }
 .vc-elog-datefield { display: inline-flex; align-items: center; gap: var(--p01-vc-space-xs); }
 .vc-elog-datehint { font-size: var(--p01-vc-fs-xs); color: var(--text-muted); }
-.vc-elog-dateinput { height: auto; padding: 2px 6px; border: 1px solid var(--wb-c-line); border-radius: var(--radius-s); background: var(--wb-c-surface); color: var(--text-normal); font-size: var(--p01-vc-fs-xs); line-height: 1.6; }
+.vc-elog-dateinput { height: auto; padding: var(--wb-hair-2) var(--wb-hair-6); border: 1px solid var(--wb-c-line); border-radius: var(--radius-s); background: var(--wb-c-surface); color: var(--text-normal); font-size: var(--p01-vc-fs-xs); line-height: 1.6; }
 .vc-elog-chip-on { background: var(--interactive-accent); border-color: var(--interactive-accent); color: var(--text-on-accent); }
 .vc-elog-levelbar { border-bottom: none; padding-bottom: 0; }
 .vc-error-icon { display: inline-flex; align-items: center; justify-content: center; }
@@ -240,14 +240,14 @@
 .vc-error-btns { display: flex; gap: var(--p01-vc-space-sm); margin-top: 2px; }
 /* 通用工具按钮（Modal 内） */
 .vc-tool-btn {
-	padding: 4px 12px; border-radius: var(--radius-s); font-size: var(--p01-vc-fs-md); cursor: pointer;
+	padding: var(--wb-sp-1) var(--wb-sp-3); border-radius: var(--radius-s); font-size: var(--p01-vc-fs-md); cursor: pointer;
 	background: var(--wb-c-surface); color: var(--text-normal);
 	border: 1px solid var(--wb-c-line);
 }
 .vc-tool-btn:hover { background: color-mix(in srgb, var(--wb-c-surface) 80%, var(--wb-c-line)); }
-.vc-tool-btn-sm { padding: 2px 8px; font-size: var(--p01-vc-fs-xs); }
+.vc-tool-btn-sm { padding: var(--wb-hair-2) var(--wb-sp-2); font-size: var(--p01-vc-fs-xs); }
 /* 图标按钮：单条操作（复制 / 贴图）不占文字宽度，线性图标跟随主题色 */
-.vc-tool-btn.vc-tool-btn-icon { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; line-height: 1; }
+.vc-tool-btn.vc-tool-btn-icon { display: inline-flex; align-items: center; justify-content: center; padding: 3px var(--wb-hair-6); line-height: 1; }
 .vc-tool-btn.vc-tool-btn-icon svg { width: 14px; height: 14px; }
 /* ═══ 阅读画像视图（独立 Tab，卡片式） ═══ */
 .vc-reading-profile {
@@ -363,8 +363,8 @@
 }
 .vc-rp-seg { display: flex; gap: var(--p01-vc-space-2); background: var(--wb-c-paper); border: 1px solid var(--wb-c-line); border-radius: var(--p01-vc-radius); padding: var(--p01-vc-space-2); }
 .vc-rp-seg-btn {
-	font-size: var(--p01-vc-fs-md); padding: 4px 10px; border: none; background: transparent;
-	color: var(--text-muted); cursor: pointer; border-radius: var(--p01-vc-radius-md); transition: all 150ms ease;
+	font-size: var(--p01-vc-fs-md); padding: var(--wb-sp-1) var(--wb-hair-10); border: none; background: transparent;
+	color: var(--text-muted); cursor: pointer; border-radius: var(--p01-vc-radius-md); transition: all var(--wb-dur-fast);
 }
 .vc-rp-seg-btn:hover { color: var(--text-normal); }
 .vc-rp-seg-btn.is-active {
@@ -396,12 +396,12 @@
 .vc-rp-funnel-tip { font-size: var(--p01-vc-fs-md); color: var(--text-faint); margin-top: 2px; }
 /* 跳转书架按钮（台账/超期共用） */
 .vc-rp-shelf-btn {
-	font-size: var(--p01-vc-fs-xs); padding: 2px 8px; border: 1px solid var(--wb-c-line);
+	font-size: var(--p01-vc-fs-xs); padding: var(--wb-hair-2) var(--wb-sp-2); border: 1px solid var(--wb-c-line);
 	background: transparent; color: var(--text-muted); cursor: pointer; border-radius: var(--p01-vc-radius-md); flex-shrink: 0;
 }
 .vc-rp-shelf-btn:hover { color: var(--p01-vc-clay-text); border-color: var(--p01-vc-clay); }
 .vc-rp-link-btn {
-	font-size: var(--p01-vc-fs-md); padding: 4px 12px; border: 1px solid var(--p01-vc-moss);
+	font-size: var(--p01-vc-fs-md); padding: var(--wb-sp-1) var(--wb-sp-3); border: 1px solid var(--p01-vc-moss);
 	background: color-mix(in srgb, var(--p01-vc-moss) 10%, transparent); color: var(--p01-vc-moss-text);
 	cursor: pointer; border-radius: var(--p01-vc-radius-md); font-weight: 500;
 }
@@ -465,7 +465,7 @@
 		border-radius: var(--p01-vc-radius-md);
 	}
 .vc-seg-btn {
-		padding: 4px 4px;
+		padding: var(--wb-sp-1) var(--wb-sp-1);
 		font-size: var(--p01-vc-fs-md);
 		border-radius: var(--p01-vc-radius-md);
 	}
@@ -485,7 +485,7 @@
 .vc-rp-fixbanner-info b { color: var(--p01-vc-clay-text); }
 .vc-rp-fixbanner-btn {
 		flex: 0 0 auto;
-		padding: 4px 12px;
+		padding: var(--wb-sp-1) var(--wb-sp-3);
 		font-size: var(--p01-vc-fs-md);
 		font-weight: 600;
 		color: var(--text-on-accent);
@@ -495,7 +495,7 @@
 		cursor: pointer;
 	}
 .vc-rp-fixbanner-btn:hover { filter: brightness(1.06); }
-.vc-rp-fixbanner-btn:disabled { opacity: .6; cursor: default; }
+.vc-rp-fixbanner-btn:disabled { opacity: var(--wb-o-disabled); cursor: default; }
 /* 看板节标题：压缩间距 */
 	.vc-dashboard .vc-section-title {
 		padding: 4px 4px 4px;
@@ -519,13 +519,13 @@
 @media (max-width: 500px) {
 /* 变动浏览器：状态按钮更小 */
 	.vc-seg-btn {
-		padding: 4px 2px;
+		padding: var(--wb-sp-1) var(--wb-hair-2);
 		font-size: var(--p01-vc-fs-xs);
 	}
 /* 工具栏按钮紧凑 */
 	.vc-tool-btn {
-		min-height: 32px;
-		padding: 2px 6px;
+		min-height: var(--wb-btn-h-md);
+		padding: var(--wb-hair-2) var(--wb-hair-6);
 		font-size: var(--p01-vc-fs-xs);
 	}
 }
@@ -556,13 +556,13 @@
 		padding: var(--p01-vc-space-2);
 	}
 .vc-explorer .vc-seg-btn {
-		padding: 4px 2px;
+		padding: var(--wb-sp-1) var(--wb-hair-2);
 		min-height: 0;
 		line-height: 1.2;
 	}
 .vc-explorer .vc-tool-btn {
 		min-height: 30px;
-		padding: 4px 8px;
+		padding: var(--wb-sp-1) var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-xs);
 		border: none;
 		background: transparent;

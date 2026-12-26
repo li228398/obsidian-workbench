@@ -64,7 +64,7 @@
   color: var(--wb-c-ink);
 }
 .vc-batch-btn:focus-visible {
-  outline: 2px solid var(--interactive-accent);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: 1px;
 }
 .vc-batch-btn:disabled {

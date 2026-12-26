@@ -35,7 +35,7 @@
 .hb-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:12px;cursor:pointer;background:#8C4F2814;color:var(--text-muted);transition:background-color .15s}
 .hb-tag:hover{background:#8C4F2824}
 .hb-tag:active{transform:scale(.95);background:#8C4F2830}
-.hb-btn-action{padding:5px 7px;border-radius:4px;background:transparent;border:none;cursor:pointer;color:var(--text-muted);transition:all 150ms;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px}
+.hb-btn-action{padding:5px 7px;border-radius: var(--wb-r-1);background:transparent;border:none;cursor:pointer;color:var(--text-muted);transition: all var(--wb-dur-fast);display:inline-flex;align-items:center;justify-content:center;min-width: var(--wb-btn-h-sm);min-height: var(--wb-btn-h-sm)}
 .hb-btn-action:hover{background:var(--background-modifier-hover)}
 .hb-btn-action:active{transform:scale(.95)}
 .hb-card-left-bar{width:6px;border-radius:6px 0 0 6px;flex-shrink:0;transition:box-shadow .2s ease}
@@ -52,14 +52,14 @@
   background: transparent !important;
   box-shadow: none !important;
   color: var(--text-muted);
-  padding: 6px 10px !important;
-  border-radius: 8px;
+  padding: var(--wb-hair-6) var(--wb-hair-10) !important;
+  border-radius: var(--wb-r-2);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wb-hair-6);
   height: auto !important;
-  min-height: 32px;
+  min-height: var(--wb-btn-h-md);
   line-height: 1.4;
 }
 .hb-btn-ghost:hover {
@@ -78,7 +78,7 @@
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
-  padding: 1px 4px !important;
+  padding: var(--wb-hair-1) var(--wb-sp-1) !important;
 }
 /* 约束头部图标尺寸，避免移动端大图标把顶部条撑高 */
 .hb-card-header .hb-btn-action svg {
@@ -167,12 +167,12 @@ background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--wb-r-2);
 background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
   color: var(--text-normal);
-  font-size: 20px;
+  font-size: var(--wb-fs-20);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: all var(--wb-dur-fast);
   flex-shrink: 0;
 }
 .hb-mobile-topbar-btn:hover {
@@ -258,15 +258,15 @@ background: var(--p02-hb-paper-bg, var(--p02-hb-color-paper-dark));
 }
 .hb-flomo-drawer-tools-btn {
   width: 100%;
-  padding: 8px 4px;
+  padding: var(--wb-sp-2) var(--wb-sp-1);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--wb-r-chip);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--hb-font-size-base);
   text-align: left;
   cursor: pointer;
-  min-height: 36px;
+  min-height: var(--wb-btn-h-lg);
 }
 .hb-flomo-drawer-tools-btn:hover {
   background: var(--background-modifier-hover);
@@ -350,7 +350,7 @@ mark.hb-search-hit{
 .hb-card-footer{font-size:var(--p02-hb-font-size-xs);padding-top:8px;margin-top:10px;gap:10px}
 }
 @media (hover: none) and (pointer: coarse) {
-.hb-btn-ghost { min-height: 36px; padding: 8px 12px !important; }
+.hb-btn-ghost { min-height: var(--wb-btn-h-lg); padding: var(--wb-sp-2) var(--wb-sp-3) !important; }
 }
 /* ========== 移动端视图切换 Tab 栏 ========== */
 @media (max-width: 768px) {
@@ -383,9 +383,9 @@ mark.hb-search-hit{
 /* 触屏设备 .hb-btn-action 被 @media(pointer:coarse) 强制 44px，导致色条偏高；此处缩小头部按钮 */
   .hb-card-header .hb-btn-action,
   .hb-card-header .hb-btn-action-touch {
-    min-width: 28px !important;
-    min-height: 28px !important;
-    padding: 2px !important;
+    min-width: var(--wb-btn-h-sm) !important;
+    min-height: var(--wb-btn-h-sm) !important;
+    padding: var(--wb-hair-2) !important;
   }
 .hb-card-theme-label { font-size: var(--p02-hb-font-size-xs) !important; line-height: 1 !important; }
 /* 问题三：标签胶囊（TagFilter flat，所有视图共用） */
@@ -447,7 +447,7 @@ mark.hb-search-hit{
   align-items: center;
   gap: var(--wb-sp-2);
   width: 100%;
-  min-height: 36px;
+  min-height: var(--wb-btn-h-lg);
   height: auto;
   padding: 0 var(--wb-sp-3);
   border: 0;
@@ -455,7 +455,7 @@ mark.hb-search-hit{
   background: transparent;
   box-shadow: none;
   color: var(--text-normal);
-  font-size: 13px;
+  font-size: var(--wb-fs-13);
   font-weight: 400;
   line-height: 1.2;
   text-align: left;
@@ -476,7 +476,7 @@ mark.hb-search-hit{
 }
 
 .hb-flomo-filter-btn:focus-visible {
-  outline: 2px solid var(--wb-c-accent);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: 1px;
 }
 

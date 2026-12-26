@@ -15,8 +15,8 @@
 /* 触屏设备 .hb-btn-action 被 @media(pointer:coarse) 强制 44px，导致色条偏高；此处缩小头部按钮 */
   .hb-card-header .hb-btn-action,
   .hb-card-header .hb-btn-action-touch {
-    min-width: 28px !important;
-    min-height: 28px !important;
-    padding: 2px !important;
+    min-width: var(--wb-btn-h-sm) !important;
+    min-height: var(--wb-btn-h-sm) !important;
+    padding: var(--wb-hair-2) !important;
   }
 }

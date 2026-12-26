@@ -441,7 +441,7 @@
 	font-size: var(--p01-vc-fs-lg);
 	color: var(--text-normal);
 	outline: none;
-	padding: 4px 0;
+	padding: var(--wb-sp-1) 0;
 }
 .vc-set-search-clear {
 	flex: 0 0 auto;
@@ -497,7 +497,7 @@
 	width: 100%;
 	box-sizing: border-box;
 	font-size: var(--p01-vc-fs-lg);
-	padding: 6px 8px;
+	padding: var(--wb-hair-6) var(--wb-sp-2);
 	border-radius: var(--p01-vc-radius-md);
 	border: 1px solid var(--wb-c-line);
 	background: var(--wb-c-surface);
@@ -541,7 +541,7 @@
 .vc-comp-scope input[type="checkbox"] { margin-top: 2px; }
 .vc-comp-scope-label { display: flex; flex-direction: column; gap: var(--p01-vc-space-1); min-width: 0; }
 .vc-comp-scope-desc { font-size: var(--p01-vc-fs-xs); color: var(--text-faint); line-height: 1.45; }
-.vc-comp-scope input:disabled + .vc-comp-scope-label { opacity: 0.55; }
+.vc-comp-scope input:disabled + .vc-comp-scope-label { opacity: var(--wb-o-disabled); }
 /* 词典格式说明等小字提示 */
 .vc-comp-tip {
 	font-size: var(--p01-vc-fs-md); color: var(--text-faint); line-height: 1.6;
@@ -745,9 +745,9 @@
 	.vc-inbox-ignore,
 	.vc-tf-hist,
 	.vc-report-btn {
-		min-height: 40px;
-		padding-top: 8px;
-		padding-bottom: 8px;
+		min-height: var(--wb-btn-h-touch);
+		padding-top: var(--wb-sp-2);
+		padding-bottom: var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-lg);
 	}
 }
@@ -789,8 +789,8 @@
 @media (max-width: 500px) {
 /* 工具栏按钮紧凑 */
 	.vc-tool-btn {
-		min-height: 32px;
-		padding: 2px 6px;
+		min-height: var(--wb-btn-h-md);
+		padding: var(--wb-hair-2) var(--wb-hair-6);
 		font-size: var(--p01-vc-fs-xs);
 	}
 }
@@ -832,7 +832,7 @@
 @media (max-width: 640px) {
 .vc-explorer .vc-tool-btn {
 		min-height: 30px;
-		padding: 4px 8px;
+		padding: var(--wb-sp-1) var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-xs);
 		border: none;
 		background: transparent;
@@ -880,7 +880,7 @@
 	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
 	.modal:has(.vc-shell) .modal-close-button,
 	.modal:has(.vc-error-log-panel) .modal-close-button {
-		width: 40px !important;
-		height: 40px !important;
+		width: var(--wb-btn-h-touch) !important;
+		height: var(--wb-btn-h-touch) !important;
 	}
 }

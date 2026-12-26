@@ -60,7 +60,7 @@
 }
 
 .modal.wb-modal .modal-button-container > button {
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     padding: 0 var(--wb-sp-4);
     border-radius: var(--wb-r-chip);
     font-size: var(--wb-fs-13);
@@ -82,7 +82,7 @@
     }
 
     .modal.wb-modal .modal-button-container > button {
-        min-height: 40px;
+        min-height: var(--wb-btn-h-touch);
         flex: 1 1 auto;
     }
 }

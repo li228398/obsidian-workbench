@@ -609,7 +609,7 @@ body {
 }
 .vc-cw-search-input {
 	flex: 1 1 auto;
-	height: 28px;
+	height: var(--wb-btn-h-sm);
 	padding: 0 var(--p01-vc-space-6);
 	border-radius: var(--p01-vc-radius);
 	border: 1px solid var(--wb-c-line);
@@ -1830,7 +1830,7 @@ body {
 /* ===== 卡片工作台移动端补完（2026-12-22 豆包工作）：触控 36 / 滚动条隐藏 / 安全区 / 断词 ===== */
 @media (max-width: 640px) {
 	.vc-cw-toolbar button,
-	.vc-cw-toolbar .vc-cw-icon-btn { min-height: 36px; min-width: 36px; }
+	.vc-cw-toolbar .vc-cw-icon-btn { min-height: var(--wb-btn-h-lg); min-width: var(--wb-btn-h-lg); }
 	.vc-cw-controls {
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;

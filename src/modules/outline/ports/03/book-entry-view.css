@@ -364,10 +364,10 @@ body.theme-dark .hd-bkeview {
 }
 .hd-bkeview .hd-bke-select {
     flex: 0 0 auto;
-    height: 28px;
+    height: var(--wb-btn-h-sm);
     max-width: 46%;
     font-size: var(--p03-ds-fs-meta);
-    border-radius: 6px;
+    border-radius: var(--wb-r-chip);
 }
 .hd-bkeview .hd-bke-list {
     flex: 1 1 auto;

@@ -43,10 +43,10 @@
 .wb-retro-btn {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
+    gap: var(--wb-sp-1);
+    padding: var(--wb-sp-1) var(--wb-hair-10);
     border: none;
-    border-radius: 6px;
+    border-radius: var(--wb-r-chip);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;

@@ -58,8 +58,8 @@
 .hdbm-select-btn {
     flex: 0 0 auto;
     font-size: 0.8em;
-    padding: 3px 10px;
-    border-radius: 6px;
+    padding: 3px var(--wb-hair-10);
+    border-radius: var(--wb-r-chip);
     box-shadow: none;
     border: 1px solid var(--p03-background-modifier-border);
     background: var(--p03-background-primary);
@@ -73,7 +73,7 @@
     border-color: var(--text-error);
 }
 .hdbm-select-btn:disabled {
-    opacity: 0.45;
+    opacity: var(--wb-o-disabled);
     cursor: default;
 }
 /* 触摸端只抬高、不加宽：加内边距会让这条 5 键的横排在 390px 上折行 */

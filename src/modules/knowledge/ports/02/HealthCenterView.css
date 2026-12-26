@@ -445,7 +445,7 @@ body.theme-dark .hb-stamp {
 
 .hb-flomo-drawer-tools-btn {
   display: flex; align-items: center; gap: 7px;
-  padding-left: 10px;
+  padding-left: var(--wb-hair-10);
 }
 .hb-flomo-drawer-tools-btn svg {color: var(--hb-sienna, var(--hb-sienna)); flex: none; }
 
@@ -613,7 +613,7 @@ color: var(--hb-sienna, var(--hb-sienna));
 .hb-health-center.hb-rococo-page .hb-menu-btn:focus-visible,
 .hb-health-center.hb-rococo-page .hb-town-search:focus-visible,
 .hb-health-center.hb-rococo-page .hb-rococo-stat-card:focus-visible {
-  outline: 2px solid var(--hb-rococo-matte-gold);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -928,7 +928,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-weather-section{
 
 /* 按钮与焦点：温暖铜扣 */
 .hb-health-center.hb-rococo-page .hb-rococo-btn{
-  border-radius:999px;
+  border-radius: var(--wb-r-pill);
   border-color:color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 34%, var(--p02-background-modifier-border));
   background:linear-gradient(180deg, color-mix(in srgb, var(--hb-rococo-matte-gold, #C9A86A) 16%, var(--p02-background-primary)), color-mix(in srgb, var(--hb-apricot, #C9783C) 10%, var(--p02-background-secondary)));
   box-shadow:inset 0 1px 0 rgba(255,250,240,.32), 0 4px 10px -8px color-mix(in srgb, var(--hb-sienna, #8C4F28) 62%, transparent);
@@ -937,7 +937,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-weather-section{
 .hb-health-center.hb-rococo-page .hb-rococo-btn:hover{ transform:translateY(-1px); filter:brightness(1.03); }
 .hb-health-center.hb-rococo-page .hb-rococo-btn:active{ transform:scale(.97); }
 .hb-health-center.hb-rococo-page .hb-rococo-btn:focus-visible,
-.hb-health-center.hb-rococo-page .hb-community-card:focus-visible{ outline:2px solid var(--hb-rococo-matte-gold, #C9A86A); outline-offset:2px; }
+.hb-health-center.hb-rococo-page .hb-community-card:focus-visible{ outline: 2px solid var(--wb-focus-ring-color); outline-offset:2px; }
 
 /* 广场分区导览：镇长报告 / 动态 / 天气 / 社区 / 需要帮助 一条可见的路 */
 .hb-health-center.hb-rococo-page .hb-town-zonelinks{
@@ -1144,19 +1144,19 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
 .hb-resident-card-suggest em { font-style: normal; margin-right: 5px; color: var(--hb-rococo-warn); }
 .hb-resident-card-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .hb-card-btn {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 10px;
-  border-radius: 8px; border: 1px solid transparent; font-size: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--wb-sp-1); min-height: var(--wb-btn-h-md); padding: var(--wb-sp-1) var(--wb-hair-10);
+  border-radius: var(--wb-r-2); border: 1px solid transparent; font-size: var(--wb-fs-12); cursor: pointer;
 }
 .hb-card-btn.is-primary { background: var(--hb-rococo-matte-gold); color: #fffaf2; }
 .hb-card-btn.is-primary:hover { background: color-mix(in srgb, var(--hb-rococo-matte-gold) 86%, #000); }
 .hb-card-btn.is-ghost { background: transparent; border-color: var(--background-modifier-border); color: var(--text-muted); }
 .hb-card-btn.is-ghost:hover { color: var(--text-normal); border-color: var(--hb-rococo-border); }
-.hb-card-btn:focus-visible { outline: 2px solid var(--hb-rococo-matte-gold); outline-offset: 2px; }
+.hb-card-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
 .hb-resident-card-morebody { margin-top: 10px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--text-muted) 6%, transparent); }
 .hb-resident-card-moremeta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
 .hb-resident-card-moremeta span { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 640px) {
-  .hb-community-visit, .hb-card-btn { min-height: 36px; }
+  .hb-community-visit, .hb-card-btn { min-height: var(--wb-btn-h-lg); }
   .hb-resident-card-foot { flex-wrap: wrap; }
   .hb-resident-card-actions { width: 100%; justify-content: flex-end; }
 }
@@ -1506,7 +1506,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
 }
 .hb-resident-tile-tag.is-muted { opacity: .7; }
 .hb-resident-tile-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.hb-resident-tile .hb-card-btn { min-height: 32px; }
+.hb-resident-tile .hb-card-btn { min-height: var(--wb-btn-h-md); }
 .hb-resident-tile .hb-card-btn.is-primary {
   background: linear-gradient(135deg, var(--hb-rococo-matte-gold), color-mix(in srgb, var(--hb-rococo-matte-gold) 78%, var(--hb-rococo-ok)));
   color: var(--wb-c-surface);
@@ -1514,7 +1514,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
 }
 @media (max-width: 640px) {
   .hb-resident-tile-actions { width: 100%; }
-  .hb-resident-tile-actions .hb-card-btn { flex: 1 1 auto; justify-content: center; min-height: 36px; }
+  .hb-resident-tile-actions .hb-card-btn { flex: 1 1 auto; justify-content: center; min-height: var(--wb-btn-h-lg); }
 }
 
 /* ── 居民广场（原「无家可归的居民」）── */
@@ -1754,7 +1754,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
 .hb-cm-search input {
   flex: 1; min-width: 0; height: 100%; border: none; outline: none;
   background: transparent; box-shadow: none; padding: 0;
-  color: var(--text-normal); font-size: 13px;
+  color: var(--text-normal); font-size: var(--wb-fs-13);
 }
 .hb-cm-search input:focus { border: none; box-shadow: none; outline: none; }
 .hb-cm-filterbox { flex: 0 0 auto; }
@@ -1794,7 +1794,7 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
   font-size: 12px; color: var(--text-muted);
 }
 .hb-cm-activebar button {
-  display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 3px; padding: var(--wb-hair-2) var(--wb-sp-2); border-radius: var(--wb-r-pill);
   border: 1px solid var(--wb-c-line); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 11.5px;
 }
 .hb-cm-activebar button:hover { color: var(--text-normal); border-color: var(--interactive-accent); }
@@ -1829,13 +1829,13 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
 .hb-cm-empty span { font-size: 12px; }
 .hb-cm-pager { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 20px 18px; }
 .hb-cm-pager button {
-  min-width: 30px; height: 30px; padding: 0 8px; border-radius: 9px; cursor: pointer;
+  min-width: 30px; height: 30px; padding: 0 var(--wb-sp-2); border-radius: 9px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid var(--wb-c-line); background: transparent; color: var(--text-muted); font-size: 12px;
+  border: 1px solid var(--wb-c-line); background: transparent; color: var(--text-muted); font-size: var(--wb-fs-12);
 }
 .hb-cm-pager button:hover:not(:disabled) { color: var(--text-normal); border-color: var(--interactive-accent); }
 .hb-cm-pager button[data-active="true"] { color: var(--text-on-accent); background: var(--interactive-accent); border-color: var(--interactive-accent); font-weight: 600; }
-.hb-cm-pager button:disabled { opacity: .35; cursor: default; }
+.hb-cm-pager button:disabled { opacity: var(--wb-o-disabled); cursor: default; }
 @media (max-width: 640px) {
   .hb-community-detail-modal { width: calc(100vw - 20px); max-width: calc(100vw - 20px); border-radius: 16px; }
   .hb-cm-head { padding: 12px 14px 10px; }
@@ -1847,15 +1847,15 @@ body.theme-dark .hb-health-center.hb-rococo-page .hb-town-zonelink{ box-shadow:i
 }
 
 .hb-modal-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 36px; padding: 6px 14px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--wb-hair-6);
+  min-height: var(--wb-btn-h-lg); padding: var(--wb-hair-6) var(--wb-hair-14); border-radius: var(--wb-r-10);
   border: 1px solid var(--background-modifier-border);
   background: transparent; color: var(--text-normal);
-  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-size: var(--wb-fs-13); font-weight: 600; cursor: pointer;
   transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 .hb-modal-btn:hover { background: var(--background-modifier-hover); border-color: var(--background-modifier-border-hover); }
-.hb-modal-btn:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.hb-modal-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
 .hb-modal-btn--primary {
   background: var(--interactive-accent); border-color: var(--interactive-accent); color: var(--text-on-accent);
 }

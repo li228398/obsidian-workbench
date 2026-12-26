@@ -42,7 +42,7 @@ button.fov-empty-action.mod-cta:not(.clickable-icon) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
     height: auto;
     margin-top: var(--wb-sp-2);
     padding: 0 var(--wb-sp-5);
@@ -71,7 +71,7 @@ button.fov-empty-book:not(.clickable-icon) {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    gap: var(--wb-hair-2);
     width: 100%;
     min-height: 0;
     height: auto;

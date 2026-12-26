@@ -73,6 +73,13 @@ const SCALES = {
     label: '动效',
     tokens: [['--wb-dur-fast', '0.15s ease'], ['--wb-dur-normal', '0.2s ease'], ['--wb-dur-slow', '0.3s ease'], ['--wb-ease', 'cubic-bezier(0.2, 0.7, 0.3, 1)']],
   },
+  // P2-1（2026-12-26）多前缀设计系统收敛第一批：按钮/表单控件状态令牌。
+  // 禁用透明度、焦点环颜色此前在 vc-/hb-/hdd-/fov- 各前缀里各写各的裸值，这里收敛为唯一状态口径：
+  // disabled 一律 0.45（此前 0.35/0.38/0.45/0.5/0.55/0.6 六档并存）；焦点环统一吃品牌强调深色（季节可感知）。
+  state: {
+    label: '状态',
+    tokens: [['--wb-o-disabled', '0.45'], ['--wb-focus-ring-color', 'var(--wb-c-accent-deep)']],
+  },
 };
 
 // 语义槽：颜色与阴影。取值只从三份现有 CSS 里取，不新造色值。

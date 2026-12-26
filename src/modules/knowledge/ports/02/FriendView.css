@@ -118,7 +118,7 @@ body.is-mobile {
 	color: var(--hb-sienna-text);
 }
 .hb-nav-header .hb-toggle-button:focus-visible {
-	outline: 2px solid var(--hb-sienna);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 
@@ -188,9 +188,9 @@ body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
-	min-height: 32px;
-	padding: 6px 10px;
+	gap: var(--wb-hair-6);
+	min-height: var(--wb-btn-h-md);
+	padding: var(--wb-hair-6) var(--wb-hair-10);
 	border: 1px solid transparent;
 	border-radius: var(--p02-hb-radius-md);
 	background: transparent;
@@ -208,7 +208,7 @@ body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
 	color: var(--hb-sienna);
 	font-weight: 600;
 }
-.hb-seg-btn:focus-visible { outline: 2px solid var(--hb-sienna); outline-offset: 1px; }
+.hb-seg-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px; }
 
 /* 通用列表行（主题 / 日期 / 左栏导航） */
 .hb-list { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -287,10 +287,10 @@ body.theme-dark :is([class^="hb-"], [class*=" hb-"]) {
 .hb-sort-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: var(--wb-sp-1);
 	flex-shrink: 0;
-	min-height: 28px;
-	padding: 4px 10px;
+	min-height: var(--wb-btn-h-sm);
+	padding: var(--wb-sp-1) var(--wb-hair-10);
 	border: 1px solid var(--p02-background-modifier-border);
 	border-radius: var(--p02-hb-radius-md);
 	background: var(--p02-background-secondary);

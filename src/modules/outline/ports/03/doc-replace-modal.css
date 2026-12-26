@@ -512,7 +512,7 @@
 }
 
 .doc-replace-buttons button:disabled {
-	opacity: 0.45;
+	opacity: var(--wb-o-disabled);
 	cursor: default;
 }
 
@@ -557,6 +557,6 @@
 	}
 
 	.doc-replace-jump-btn {
-		height: 28px;
+		height: var(--wb-btn-h-sm);
 	}
 }

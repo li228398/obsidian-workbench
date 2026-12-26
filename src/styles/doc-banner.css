@@ -57,7 +57,7 @@
 .hd-doc-banner-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: var(--wb-btn-h-sm);
   padding: 0 var(--wb-sp-2);
   border: 0;
   border-radius: var(--wb-r-chip);
@@ -74,7 +74,7 @@
 }
 
 .hd-doc-banner-btn:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--interactive-accent, #6b7fd7) 65%, transparent);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: -2px;
 }
 

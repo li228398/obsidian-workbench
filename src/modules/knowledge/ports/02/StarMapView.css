@@ -78,7 +78,7 @@
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--wb-r-2);
   padding: 5px 11px;
   cursor: pointer;
   font-size: var(--p02-hb-font-size-sm);
@@ -183,8 +183,8 @@
   flex: none;
   height: 24px;
   min-width: 26px;
-  padding: 0 6px;
-  border-radius: 10px;
+  padding: 0 var(--wb-hair-6);
+  border-radius: var(--wb-r-10);
   border: 1px solid rgba(140,160,255,0.25);
   background: rgba(140,160,255,0.08);
   color: var(--text-muted);
@@ -541,12 +541,12 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-zoomctl button {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--wb-r-2);
   border: 1px solid var(--wb-c-line);
   background: color-mix(in srgb, var(--wb-c-paper) 82%, transparent);
   backdrop-filter: blur(4px);
   color: var(--text-normal);
-  font-size: 16px;
+  font-size: var(--wb-fs-16);
   line-height: 1;
   cursor: pointer;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
@@ -560,7 +560,7 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-title { font-size: var(--hb-font-size-base); }
 .hb-starmap-meta { order: 20; width: 100%; font-size: var(--p02-hb-font-size-xs); }
 .hb-starmap-search-wrap { min-width: 100%; max-width: none; order: 15; }
-.hb-starmap-btn { padding: 4px 8px; font-size: var(--p02-hb-font-size-xs); }
+.hb-starmap-btn { padding: var(--wb-sp-1) var(--wb-sp-2); font-size: var(--p02-hb-font-size-xs); }
 .hb-starmap-panel { width: min(240px, 84vw); top: 8px; left: 8px; bottom: 8px; }
 .hb-starmap-detail {
     position: absolute;
@@ -667,17 +667,17 @@ color: var(--p02-hb-color-honey-light);
   justify-content: center;
   gap: 5px;
   height: auto;
-  min-height: 28px;
+  min-height: var(--wb-btn-h-sm);
   padding: 5px 11px;
-  border-radius: 8px;
+  border-radius: var(--wb-r-2);
   border: 1px solid rgba(124, 140, 255, 0.32);
   background: rgba(124, 140, 255, 0.16);
   color: #e8edff;
-  font-size: 12px;
+  font-size: var(--wb-fs-12);
   line-height: 1.4;
   white-space: nowrap;
   box-shadow: none;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+  transition: background var(--wb-dur-fast), border-color var(--wb-dur-fast), color var(--wb-dur-fast), transform 120ms ease;
 }
 .hb-starmap .hb-starmap-btn:hover {
   filter: none;
@@ -779,12 +779,12 @@ color: var(--p02-hb-color-honey-light);
   display: inline-flex; align-items: center; justify-content: center;
   height: 24px;
   min-width: 26px;
-  padding: 0 6px;
+  padding: 0 var(--wb-hair-6);
   border-radius: 7px;
   border: 1px solid var(--sm-line);
   background: rgba(124, 140, 255, 0.08);
   color: var(--sm-muted);
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background var(--wb-dur-fast), border-color var(--wb-dur-fast), color var(--wb-dur-fast);
 }
 .hb-starmap .hb-starmap-tl-btn:hover { background: rgba(124, 140, 255, 0.18); border-color: var(--sm-line-strong); color: var(--sm-text); }
 .hb-starmap .hb-starmap-tl-btn.is-on {
@@ -1104,7 +1104,7 @@ color: var(--p02-hb-color-honey-light);
   backdrop-filter: blur(10px);
   color: #dfe6ff;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+  transition: background var(--wb-dur-fast), border-color var(--wb-dur-fast), transform 120ms ease;
 }
 .hb-starmap .hb-starmap-zoomctl button:hover { background: rgba(124, 140, 255, 0.22); border-color: rgba(124, 140, 255, 0.46); color: #f4f6ff; }
 .hb-starmap-zoompct {
@@ -1208,7 +1208,7 @@ color: var(--p02-hb-color-honey-light);
     white-space: normal;
   }
   .hb-starmap .hb-starmap-actions { gap: 6px; }
-  .hb-starmap .hb-starmap-btn { min-height: 26px; padding: 4px 8px; font-size: 11px; }
+  .hb-starmap .hb-starmap-btn { min-height: 26px; padding: var(--wb-sp-1) var(--wb-sp-2); font-size: var(--wb-fs-11); }
   .hb-starmap .hb-starmap-search-wrap { order: 5; flex: 1 0 100%; min-width: 0; max-width: none; }
   .hb-starmap .hb-starmap-timeline { order: 10; grid-template-columns: 1fr; gap: 6px; padding: 8px 10px; }
   .hb-starmap .hb-starmap-timeline-stats { justify-content: flex-start; }
@@ -1240,21 +1240,21 @@ color: var(--p02-hb-color-honey-light);
 /* ═══ 星图 · 最短路径（2026-12-23 豆包工作 P0 点睛）═══ */
 .hb-starmap-path-row { display: flex; align-items: center; gap: 6px; }
 .hb-starmap-path-select {
-	flex: 1 1 auto; min-width: 0; height: 30px; padding: 2px 8px;
-	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	flex: 1 1 auto; min-width: 0; height: 30px; padding: var(--wb-hair-2) var(--wb-sp-2);
+	border: 1px solid var(--wb-c-line); border-radius: var(--wb-r-2);
 	background: var(--wb-c-paper); color: var(--text-normal);
-	font-size: 12px; outline: none;
+	font-size: var(--wb-fs-12); outline: none;
 }
 .hb-starmap-path-select:focus { border-color: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 55%, var(--wb-c-line)); }
 .hb-starmap-path-btn {
 	flex: none; height: 30px; padding: 0 11px;
 	border: 1px solid color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 42%, var(--wb-c-line));
-	border-radius: 8px;
+	border-radius: var(--wb-r-2);
 	background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 11%, transparent);
-	color: var(--text-normal); font-size: 12px; font-weight: 700; cursor: pointer;
+	color: var(--text-normal); font-size: var(--wb-fs-12); font-weight: 700; cursor: pointer;
 }
 .hb-starmap-path-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--wb-c-accent, var(--interactive-accent)) 18%, transparent); }
-.hb-starmap-path-btn:disabled { opacity: .4; cursor: default; }
+.hb-starmap-path-btn:disabled { opacity: var(--wb-o-disabled); cursor: default; }
 .hb-starmap-path-list { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .hb-starmap-path-meta { flex: 1 0 100%; font-size: 11px; color: var(--text-faint); margin-bottom: 2px; }
 .hb-starmap-path-node {
@@ -1270,6 +1270,6 @@ color: var(--p02-hb-color-honey-light);
 .hb-starmap-path-node:hover { border-color: var(--wb-c-accent, var(--interactive-accent)); }
 .hb-starmap-path-arrow { font-size: 11px; color: var(--text-faint); }
 @media (max-width: 640px) {
-	.hb-starmap-path-select, .hb-starmap-path-btn { height: 36px; }
+	.hb-starmap-path-select, .hb-starmap-path-btn { height: var(--wb-btn-h-lg); }
 	.hb-starmap-path-node { padding: 6px 10px; }
 }

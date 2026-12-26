@@ -197,7 +197,7 @@ color: var(--text-normal);
 }
 
 .ftoc-btn:focus-visible {
-outline: 2px solid var(--interactive-accent);
+outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: 1px;
 }
 
@@ -1047,7 +1047,7 @@ display: none;
 }
 
 body.is-mobile .ftoc-search-input {
-font-size: 16px;
+font-size: var(--wb-fs-16);
 }
 
 .ftoc-text {

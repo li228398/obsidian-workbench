@@ -694,7 +694,7 @@ body {
    这里用 button.类名:not(.clickable-icon) 同档特异性，靠插件样式后加载胜出；隐藏按钮与卡片动作统一透明底。 */
 button.vc-seg-btn:not(.clickable-icon) {
 	flex: 1;
-	min-height: 28px;
+	min-height: var(--wb-btn-h-sm);
 	height: auto;
 	border: none;
 	background: transparent;
@@ -702,7 +702,7 @@ button.vc-seg-btn:not(.clickable-icon) {
 	color: var(--text-muted);
 	font-family: inherit;
 	font-size: var(--p01-vc-fs-md);
-	padding: 4px 6px;
+	padding: var(--wb-sp-1) var(--wb-hair-6);
 	border-radius: var(--p01-vc-radius-md);
 	cursor: pointer;
 	transition: background 120ms ease, color 120ms ease;
@@ -717,9 +717,9 @@ button.vc-seg-btn.is-active:not(.clickable-icon) {
 	font-weight: 600;
 }
 button.vc-card-action-btn:not(.clickable-icon) {
-	min-height: 28px;
+	min-height: var(--wb-btn-h-sm);
 	height: auto;
-	padding: 2px 8px;
+	padding: var(--wb-hair-2) var(--wb-sp-2);
 	border: none;
 	background: transparent;
 	box-shadow: none;
@@ -1896,7 +1896,7 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 .vc-inbox-ignore:focus-visible,
 .vc-tf-hist:focus-visible,
 .vc-file-row:focus-visible {
-	outline: 2px solid var(--p01-vc-amber);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 }
 .vc-inbox-act,
@@ -2010,7 +2010,7 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 }
 .vc-seg-btn {
 	position: relative;
-	transition: background 150ms ease, color 150ms ease, transform 150ms ease;
+	transition: background var(--wb-dur-fast), color var(--wb-dur-fast), transform var(--wb-dur-fast);
 }
 .vc-seg-btn.is-active {
 	box-shadow: var(--p01-vc-shadow-1);
@@ -2161,8 +2161,8 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 /* 触摸设备无 hover：文件夹 Diff 按钮改为常显，保证可达 */
 @media (hover: none) {
 .vc-card-head button {
-		min-height: 36px;
-		padding: 4px 12px;
+		min-height: var(--wb-btn-h-lg);
+		padding: var(--wb-sp-1) var(--wb-sp-3);
 	}
 }
 /* 读书日历移动端适配（阶段 7.2）：7.1 已去除布局类 JS 内联 !important，
@@ -2210,9 +2210,9 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 	.vc-inbox-ignore,
 	.vc-tf-hist,
 	.vc-report-btn {
-		min-height: 40px;
-		padding-top: 8px;
-		padding-bottom: 8px;
+		min-height: var(--wb-btn-h-touch);
+		padding-top: var(--wb-sp-2);
+		padding-bottom: var(--wb-sp-2);
 		font-size: var(--p01-vc-fs-lg);
 	}
 /* 卡片内统计小卡：窄屏改为纵向堆叠，信息层级更清晰、便于拇指浏览 */
@@ -2281,7 +2281,7 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 		border-radius: var(--p01-vc-radius-md);
 	}
 .vc-seg-btn {
-		padding: 4px 4px;
+		padding: var(--wb-sp-1) var(--wb-sp-1);
 		font-size: var(--p01-vc-fs-md);
 		border-radius: var(--p01-vc-radius-md);
 	}
@@ -2308,7 +2308,7 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 @media (max-width: 500px) {
 /* 变动浏览器：状态按钮更小 */
 	.vc-seg-btn {
-		padding: 4px 2px;
+		padding: var(--wb-sp-1) var(--wb-hair-2);
 		font-size: var(--p01-vc-fs-xs);
 	}
 }
@@ -2338,7 +2338,7 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 		padding: var(--p01-vc-space-2);
 	}
 .vc-explorer .vc-seg-btn {
-		padding: 4px 2px;
+		padding: var(--wb-sp-1) var(--wb-hair-2);
 		min-height: 0;
 		line-height: 1.2;
 	}
@@ -2458,7 +2458,7 @@ button.vc-card-action-btn:not(.clickable-icon):hover {
 .vc-tt-preview-path { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-tt-preview-status { flex: none; padding: 1px 7px; border: 1px solid var(--wb-c-line); border-radius: 999px; font-size: 11px; color: var(--text-muted); }
 .vc-time-travel .vc-tt-row { cursor: pointer; }
-.vc-time-travel .vc-tt-row.selected { background: color-mix(in srgb, var(--interactive-accent) 12%, transparent); border-radius: 6px; }
+.vc-time-travel .vc-tt-row.selected { background: color-mix(in srgb, var(--interactive-accent) 12%, transparent); border-radius: var(--wb-r-chip); }
 @media (max-width: 640px) {
 	.vc-tt-today { min-height: 38px; padding: 0 12px; }
 }

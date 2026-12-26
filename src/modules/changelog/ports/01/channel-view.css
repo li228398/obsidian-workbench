@@ -307,8 +307,8 @@ body {
 	min-width: 0;
 }
 .vc-ch-top-btn {
-	width: 28px;
-	height: 28px;
+	width: var(--wb-btn-h-sm);
+	height: var(--wb-btn-h-sm);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -873,7 +873,7 @@ body {
 	.vc-ch-top-name { flex: 0 1 auto; min-width: 0; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.vc-ch-top-count { order: 9; flex: 1 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 	.vc-ch-top-fill { display: none; }
-	.vc-ch-top-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+	.vc-ch-top-btn { width: var(--wb-btn-h-lg); height: var(--wb-btn-h-lg); min-width: var(--wb-btn-h-lg); min-height: var(--wb-btn-h-lg); }
 	.vc-ch-kw-chip { flex: 0 1 auto; max-width: 100%; min-height: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.vc-ch-overview-toggle { margin-left: auto; min-height: 36px; padding: 0 8px; white-space: nowrap; }
 	.vc-ch-sort-toggle { height: 36px; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

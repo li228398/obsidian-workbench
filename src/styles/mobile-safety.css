@@ -123,7 +123,7 @@
         )
         > select {
         flex: 0 0 auto;
-        min-height: 36px;
+        min-height: var(--wb-btn-h-lg);
         white-space: nowrap;
     }
 
@@ -263,8 +263,8 @@
         )
         > .clickable-icon {
         flex: 0 0 auto;
-        min-width: 36px;
-        min-height: 36px;
+        min-width: var(--wb-btn-h-lg);
+        min-height: var(--wb-btn-h-lg);
         white-space: nowrap;
     }
 
@@ -518,7 +518,7 @@
         )
         > .clickable-icon {
         flex: 0 0 auto;
-        min-height: 36px;
+        min-height: var(--wb-btn-h-lg);
         white-space: nowrap;
     }
 }

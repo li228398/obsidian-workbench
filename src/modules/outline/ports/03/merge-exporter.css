@@ -83,7 +83,7 @@
 .hdd-settings-search-input {
     flex: 1;
     padding: var(--p03-ds-sp-2) var(--p03-ds-sp-3);
-    border-radius: 8px;
+    border-radius: var(--wb-r-2);
     border: 1px solid var(--p03-background-modifier-border);
     background: var(--p03-background-secondary);
     color: var(--p03-text-normal);
@@ -253,13 +253,13 @@
 .hdd-ignored-clear-btn {
     font-size: 0.8em;
     padding: var(--p03-ds-sp-1) var(--p03-ds-hair-10);
-    border-radius: 4px;
+    border-radius: var(--wb-r-1);
     border: 1px solid var(--p03-background-modifier-border);
     background: var(--p03-background-modifier-active);
     color: var(--p03-text-normal);
     cursor: pointer;
     white-space: nowrap;
-    transition: background 150ms, border-color 150ms;
+    transition: background var(--wb-dur-fast), border-color var(--wb-dur-fast);
 }
 .hdd-ignored-sort-btn:hover,
 .hdd-ignored-clear-btn:hover {
@@ -317,15 +317,15 @@
 }
 .hdd-ignored-unignore-btn {
     font-size: 0.8em;
-    padding: 3px 10px;
-    border-radius: 4px;
+    padding: 3px var(--wb-hair-10);
+    border-radius: var(--wb-r-1);
     border: 1px solid var(--p03-background-modifier-border);
     background: var(--p03-background-modifier-active);
     color: var(--p03-text-muted);
     cursor: pointer;
     white-space: nowrap;
     flex-shrink: 0;
-    transition: all 150ms;
+    transition: all var(--wb-dur-fast);
 }
 .hdd-ignored-unignore-btn:hover {
     background: var(--text-error);
@@ -346,7 +346,7 @@
     gap: var(--p03-ds-sp-2);
 }
 .is-mobile .hdd-ignored-unignore-btn {
-    min-height: 32px;
+    min-height: var(--wb-btn-h-md);
     padding: var(--p03-ds-sp-1) var(--p03-ds-sp-3);
 }
 .is-mobile .hdd-ignored-filter {

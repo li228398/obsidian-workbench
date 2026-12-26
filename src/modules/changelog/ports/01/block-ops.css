@@ -377,10 +377,10 @@ body.vc-bh-tint-off .vc-bh-active {
 	min-width: 0;
 	/* Obsidian 基线给 button 写死 height: var(--input-height)（30px） */
 	height: auto;
-	min-height: 32px;
-	padding: 6px 10px;
+	min-height: var(--wb-btn-h-md);
+	padding: var(--wb-hair-6) var(--wb-hair-10);
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--wb-r-chip);
 	background: transparent;
 	color: var(--wb-c-ink);
 	text-align: left;
@@ -394,13 +394,13 @@ body.vc-bh-tint-off .vc-bh-active {
 	color: var(--wb-c-ink);
 }
 .vc-bmenu-btn:focus-visible {
-	outline: 2px solid var(--vc-focus);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 	background: var(--wb-c-surface);
 }
 /* 置灰：点不动，title 已写清原因，不再加重灰底 */
 .vc-bmenu-btn[disabled] {
-	opacity: 0.45;
+	opacity: var(--wb-o-disabled);
 	cursor: default;
 }
 .vc-bmenu-btn[disabled]:hover {

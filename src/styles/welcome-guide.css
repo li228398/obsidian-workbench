@@ -60,7 +60,7 @@
 }
 
 .wb-welcome-actions button {
-    min-height: 36px;
+    min-height: var(--wb-btn-h-lg);
 }
 
 @media (max-width: 640px) {
@@ -70,6 +70,6 @@
 
     .wb-welcome-actions button {
         width: 100%;
-        min-height: 40px;
+        min-height: var(--wb-btn-h-touch);
     }
 }

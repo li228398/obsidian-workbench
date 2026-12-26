@@ -143,7 +143,7 @@
 }
 /* 触摸目标 ≥ 40px */
 .is-mobile .hd-modal-root:not(.diff-modal) button {
-    min-height: 40px;
+    min-height: var(--wb-btn-h-touch);
     padding: var(--p03-ds-sp-2) var(--p03-ds-hair-14);
 }
 /* iOS 聚焦缩放防护：小于 16px 的输入框会被 Safari 自动放大页面 */
@@ -161,7 +161,7 @@
 /* 触摸端：22px 的 sm 按钮不够点，动作行整排加高到 28px（不改字号，避免撑破一行） */
 .is-mobile .hdd-group-actions-row .hd-btn,
 body.is-phone .hdd-group-actions-row .hd-btn {
-    height: 28px;
+    height: var(--wb-btn-h-sm);
     padding: 0 var(--p03-ds-hair-10);
 }
 .is-mobile .hdd-stat-strip[data-layout="hero"] .hdd-stat-cap {
@@ -1500,19 +1500,19 @@ body.is-mobile .hd-wc .word-count-item.level-1 > .hd-row {
 .ds-btn--ghost { color: var(--p03-text-muted); }
 /* 尺寸 */
 .hd-btn--sm,
-.ds-btn--sm { height: 22px; padding: 0 8px; font-size: var(--p03-ds-fs-meta); }
+.ds-btn--sm { height: 22px; padding: 0 var(--wb-sp-2); font-size: var(--p03-ds-fs-meta); }
 /* 禁用：置灰但不换脸，避免"看起来像个可用按钮" */
 .hd-btn:disabled,
 .ds-btn:disabled,
 .hd-btn.is-disabled {
-    opacity: 0.45;
+    opacity: var(--wb-o-disabled);
     cursor: default;
     background: transparent;
 }
 /* 键盘可达：焦点环只用 2px 外描边，不改变布局 */
 .hd-btn:focus-visible,
 .ds-btn:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--p03-hd-blue, #6B8CA8) 60%, transparent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: 1px;
 }
 .hd-wc .hd-hcard-title {
@@ -1877,7 +1877,7 @@ body.theme-dark {
 }
 .hd-seg-btn.is-active:hover { color: var(--wb-c-white); }
 .hd-seg-btn:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--p03-hd-blue, #6B8CA8) 55%, transparent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: -2px;
 }
 /* ── 通用下拉 hd-select：原生 select 只留文字，箭头自己画 ── */
@@ -1913,7 +1913,7 @@ body.theme-dark {
     background: color-mix(in srgb, var(--p03-hd-blue, #6B8CA8) 8%, transparent);
 }
 .hd-select > select:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--p03-hd-blue, #6B8CA8) 55%, transparent);
+    outline: 2px solid var(--wb-focus-ring-color);
     outline-offset: 0;
 }
 .hd-select::after {
@@ -2190,7 +2190,7 @@ button.hd-hbtn.is-primary:not(.clickable-icon) {
     height: auto;
     min-height: 20px;
     padding: 0 var(--p03-ds-sp-2);
-    border-radius: 4px;
+    border-radius: var(--wb-r-1);
     font-size: var(--p03-ds-fs-meta);
     line-height: 1.4;
     color: var(--p03-text-muted);
@@ -2226,8 +2226,8 @@ button.hd-mode:not(.clickable-icon) {
     align-items: center;
     gap: var(--p03-ds-hair-6);
     flex: 0 0 auto;
-    height: 28px;
-    min-height: 28px;
+    height: var(--wb-btn-h-sm);
+    min-height: var(--wb-btn-h-sm);
     margin-left: var(--p03-ds-hair-8);
     padding: 0 var(--p03-ds-hair-8);
     border: 0;
@@ -2240,7 +2240,7 @@ button.hd-mode:not(.clickable-icon) {
     cursor: pointer;
 }
 button.hd-mode:not(.clickable-icon):hover { background: color-mix(in srgb, var(--p03-ds-c-accent) 9%, transparent); }
-button.hd-mode:not(.clickable-icon):focus-visible { outline: 2px solid var(--p03-ds-c-accent); outline-offset: 2px; }
+button.hd-mode:not(.clickable-icon):focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
 .hd-mode-label { line-height: 1; }
 .hd-mode-cg { display: inline-flex; align-items: center; }
 .hd-mode-cg svg { width: 9px; height: 9px; opacity: 0.75; }
@@ -2495,7 +2495,7 @@ button.hd-mode:not(.clickable-icon):focus-visible { outline: 2px solid var(--p03
     min-height: 14px;
     padding: 0 var(--p03-ds-sp-1);
     margin-left: 0;
-    border-radius: 999px;
+    border-radius: var(--wb-r-pill);
     font-size: 9px;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;

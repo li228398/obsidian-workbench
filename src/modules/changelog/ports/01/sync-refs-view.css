@@ -278,7 +278,7 @@
 	color: var(--text-accent);
 }
 .vc-dup-pop-btn:focus-visible {
-	outline: 2px solid var(--interactive-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 .vc-dup-pop-btn.is-del:hover {
@@ -291,7 +291,7 @@
 	color: var(--p01-vc-xdup-text);
 }
 .vc-dup-pop-btn:disabled {
-	opacity: 0.5;
+	opacity: var(--wb-o-disabled);
 	cursor: not-allowed;
 }
 /* 补锚点回执里的「撤销」：Notice 默认没有按钮位，给它一点距离，别贴着正文 */
@@ -1108,7 +1108,7 @@
    而不是让它"变脸"去执行相反动作。灰态要能一眼看出"现在不能点"，但不能糊到看不见。 */
 .vc-vh-btn.is-disabled,
 .vc-vh-btn:disabled {
-	opacity: 0.38;
+	opacity: var(--wb-o-disabled);
 	cursor: default;
 	background: transparent;
 	box-shadow: none;
@@ -1478,8 +1478,8 @@
 /* 触摸设备：按钮给足命中面积（手指点 28px 的并排按钮容易点错） */
 @media (pointer: coarse) {
 .vc-dup-pop-btn {
-		min-height: 36px;
-		padding: 6px 12px;
+		min-height: var(--wb-btn-h-lg);
+		padding: var(--wb-hair-6) var(--wb-sp-3);
 	}
 }
 /* 触屏：① 角标 / ✎ 热区够大 ② 输入框 16px（iOS 聚焦不缩放）③ 弹层按钮 ≥40px */
@@ -1495,7 +1495,7 @@
 		font-size: 16px;
 	}
 .vc-blockref-editor-actions button {
-		min-height: 40px;
+		min-height: var(--wb-btn-h-touch);
 	}
 }
 /* ============================================================

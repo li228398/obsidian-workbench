@@ -163,7 +163,7 @@ body {
 	.vc-shell,
 	.vc-settings
 ) :is(button, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
-	outline: 2px solid var(--p01-vc-focus);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 	border-radius: var(--p01-vc-radius-xs);
 }
@@ -459,7 +459,7 @@ body {
 /* 键盘可达：设了 tabindex 就必须既可用、又看得见焦点 */
 .vc-ul-root [role="button"]:focus-visible,
 .vc-ul-root button:focus-visible {
-	outline: 2px solid var(--p01-vc-moss);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 }
 /* 操作按钮一律**无框**（BX-19 / 与 BH-48-49 的去框策略统一）：
@@ -924,7 +924,7 @@ button.vc-icon-btn:hover {
 	background: var(--p01-background-modifier-hover);
 }
 button.vc-icon-btn:focus-visible {
-	outline: 2px solid var(--text-accent);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 1px;
 }
 button.vc-icon-btn svg {
@@ -1173,7 +1173,7 @@ button.vc-icon-btn:disabled:hover {
 	.vc-shell-head { padding: 10px 12px; }
 .vc-shell-body { padding: var(--p01-vc-space-12); }
 .vc-shell-foot { padding: 8px 12px; }
-.vc-shell-foot button { min-height: var(--wb-btn-h-touch); padding: 0 16px; }
+.vc-shell-foot button { min-height: var(--wb-btn-h-touch); padding: 0 var(--wb-sp-4); }
 }
 @media (max-width: 500px) {
 /* 进一步压缩：标题字号与间距 */
@@ -1191,8 +1191,8 @@ button.vc-icon-btn:disabled:hover {
 	   用 :has 只命中本插件的模态，不把原生弹窗一起改掉；旧 Electron 不支持时规则静默失效。 */
 	.modal:has(.vc-shell) .modal-close-button,
 	.modal:has(.vc-error-log-panel) .modal-close-button {
-		width: 40px !important;
-		height: 40px !important;
+		width: var(--wb-btn-h-touch) !important;
+		height: var(--wb-btn-h-touch) !important;
 	}
 }
 @media (max-width: 500px) {

@@ -69,16 +69,16 @@
 .vc-ab-year-btn {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: var(--wb-btn-h-sm);
+	height: var(--wb-btn-h-sm);
 	border: 1px solid var(--wb-c-line);
-	border-radius: 8px;
+	border-radius: var(--wb-r-2);
 	background: transparent;
 	color: var(--text-muted);
 	cursor: pointer;
 }
 .vc-ab-year-btn:hover:not(:disabled) { color: var(--text-normal); border-color: color-mix(in srgb, var(--vc-ab-accent) 40%, var(--wb-c-line)); }
-.vc-ab-year-btn:disabled { opacity: .35; cursor: default; }
+.vc-ab-year-btn:disabled { opacity: var(--wb-o-disabled); cursor: default; }
 .vc-ab-year-btn svg { width: 15px; height: 15px; }
 .vc-ab-year { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; }
 .vc-ab-hero-foot { grid-column: 1 / -1; font-size: 11px; color: var(--text-faint); }
@@ -256,7 +256,7 @@
 	.vc-ab-hero { grid-template-columns: auto 1fr; padding: 12px; gap: 10px; }
 	.vc-ab-hero-title { font-size: 19px; }
 	.vc-ab-hero-right { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
-	.vc-ab-year-btn { width: 36px; height: 36px; }
+	.vc-ab-year-btn { width: var(--wb-btn-h-lg); height: var(--wb-btn-h-lg); }
 	.vc-ab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.vc-ab-seasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.vc-ab-season-note { min-height: 0; }
@@ -290,7 +290,7 @@
 .vc-ab-shuffle:disabled { opacity: .4; cursor: default; }
 .vc-ab-shuffle svg { width: 13px; height: 13px; }
 .vc-ab-shuffle:focus-visible, .vc-ab-month:focus-visible, .vc-ab-mini-btn:focus-visible,
-.vc-ab-filter-chip:focus-visible, .vc-ab-season-replink:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.vc-ab-filter-chip:focus-visible, .vc-ab-season-replink:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
 
 /* 十二个月 */
 .vc-ab-months {
@@ -367,7 +367,7 @@
 	border: 0;
 	background: transparent;
 	color: var(--text-accent);
-	font-size: 12px;
+	font-size: var(--wb-fs-12);
 	cursor: pointer;
 }
 .vc-ab-list-more-btn:hover { text-decoration: underline; }
@@ -385,11 +385,11 @@
 
 /* 回声墙工具 */
 .vc-ab-mini-btn {
-	display: inline-flex; align-items: center; gap: 4px;
-	height: 28px; padding: 0 8px;
-	border: 1px solid var(--wb-c-line); border-radius: 8px;
+	display: inline-flex; align-items: center; gap: var(--wb-sp-1);
+	height: var(--wb-btn-h-sm); padding: 0 var(--wb-sp-2);
+	border: 1px solid var(--wb-c-line); border-radius: var(--wb-r-2);
 	background: transparent; color: var(--text-muted);
-	font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+	font-size: var(--wb-fs-11); font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .vc-ab-mini-btn:hover { color: var(--text-normal); border-color: color-mix(in srgb, var(--vc-ab-water) 45%, var(--wb-c-line)); }
 .vc-ab-mini-btn svg { width: 12px; height: 12px; }
@@ -397,7 +397,7 @@
 
 @media (max-width: 640px) {
 	.vc-ab-hero-actions { width: 100%; justify-content: flex-start; }
-	.vc-ab-year-btn, .vc-ab-shuffle, .vc-ab-mini-btn { min-height: 36px; }
+	.vc-ab-year-btn, .vc-ab-shuffle, .vc-ab-mini-btn { min-height: var(--wb-btn-h-lg); }
 	.vc-ab-search { height: 36px; width: 100%; }
 	.vc-ab-sec-tools { width: 100%; margin-left: 0; justify-content: flex-start; }
 	.vc-ab-months { gap: 2px; }

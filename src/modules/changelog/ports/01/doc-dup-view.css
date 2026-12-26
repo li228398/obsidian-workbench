@@ -669,7 +669,7 @@
 /* 键盘可达：设了 tabindex / 用 role=button 就必须既可用、又看得见焦点 */
 .vc-dpr-root [role="button"]:focus-visible,
 .vc-dpr-root button:focus-visible {
-	outline: 2px solid var(--p01-vc-moss);
+	outline: 2px solid var(--wb-focus-ring-color);
 	outline-offset: 2px;
 }
 /* ---------- 「本文重复」加载态行 ----------
@@ -1004,7 +1004,7 @@
 		font-size: var(--p01-vc-fs-md);
 	}
 .vc-dpr-frag-filter-input {
-		font-size: 16px;
+		font-size: var(--wb-fs-16);
 	}
 }
 /* 触屏：热区不够大点不中（移动端血案口径同 .vc-dup-pop-btn）；

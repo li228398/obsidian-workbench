@@ -44,18 +44,18 @@
 .hb-stream-strata-select-grid {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 22px;
+  gap: var(--wb-hair-14);
+  padding: var(--wb-sp-5) 22px;
 }
 .hb-stream-strata-select-card {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--wb-sp-2);
   text-align: left;
   width: 100%;
-  padding: 18px 20px;
+  padding: 18px var(--wb-sp-5);
   border-radius: var(--hb-radius-xl);
   border: 1px solid var(--wb-c-line);
   border-left: 3px solid transparent;
@@ -63,7 +63,7 @@
   color: var(--text-normal);
   cursor: pointer;
   overflow: hidden;
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background-color 150ms ease;
+  transition: transform var(--wb-dur-fast), box-shadow var(--wb-dur-fast), border-color var(--wb-dur-fast), background-color var(--wb-dur-fast);
 }
 .hb-stream-strata-select-card::before {
   content: "";
@@ -72,7 +72,7 @@
   opacity: 0.05;
   pointer-events: none;
   background-size: 200% 200%;
-  transition: opacity 150ms ease;
+  transition: opacity var(--wb-dur-fast);
 }
 .hb-stream-strata-select-card:hover {
   transform: translateY(-2px);
@@ -92,7 +92,7 @@
   color: var(--text-muted);
   opacity: 0;
   transform: translateX(-6px);
-  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+  transition: opacity var(--wb-dur-fast), transform var(--wb-dur-fast), color var(--wb-dur-fast);
 }
 .hb-stream-strata-select-card:hover::after { opacity: 0.75; transform: translateX(0); }
 .hb-stream-strata-select-card.stream:hover::after { color: var(--hb-stream-a); }
@@ -155,12 +155,12 @@
 }
 @media (max-width: 560px) {
   .hb-stream-strata-select-grid {
-    padding: 14px 16px;
-    gap: 12px;
+    padding: var(--wb-hair-14) var(--wb-sp-4);
+    gap: var(--wb-sp-3);
   }
   .hb-stream-strata-select-card {
-    padding: 16px;
-    border-radius: 10px;
+    padding: var(--wb-sp-4);
+    border-radius: var(--wb-r-10);
   }
   .hb-stream-strata-card-title {
     font-size: var(--hb-font-size-lg);
@@ -493,8 +493,8 @@
   width: 100%;
   min-height: 160px;
   resize: vertical;
-  padding: 12px;
-  border-radius: 10px;
+  padding: var(--wb-sp-3);
+  border-radius: var(--wb-r-10);
   border: 1px solid var(--wb-c-line);
   background: var(--wb-c-paper);
   color: var(--text-normal);
@@ -510,8 +510,8 @@
   margin-top: 10px;
 }
 .hb-random-roam-editor-btn {
-  padding: 6px 14px;
-  border-radius: 8px;
+  padding: var(--wb-hair-6) var(--wb-hair-14);
+  border-radius: var(--wb-r-2);
   border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-muted);
@@ -575,8 +575,8 @@
   border-color: #c79a3a;
 }
 .hb-random-roam-nav-btn {
-  padding: 8px 18px;
-  border-radius: 8px;
+  padding: var(--wb-sp-2) 18px;
+  border-radius: var(--wb-r-2);
   cursor: pointer;
   font-size: var(--hb-font-size-base);
   border: 1px solid var(--wb-c-line);
@@ -646,7 +646,7 @@
   background: transparent;
   color: var(--text-muted);
   font-weight: 400;
-  padding: 8px 12px;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
 }
 .hb-random-roam-modal .hb-random-roam-nav-btn.next.is-quiet:hover {
   background: var(--background-modifier-hover);
@@ -687,8 +687,8 @@
   flex-wrap: wrap;
 }
 .hb-random-roam-finished-btn {
-  padding: 8px 16px;
-  border-radius: 8px;
+  padding: var(--wb-sp-2) var(--wb-sp-4);
+  border-radius: var(--wb-r-2);
   border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-normal);
@@ -791,10 +791,10 @@
   background: transparent;
   color: var(--text-muted);
   font-size: var(--hb-font-size-sm);
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: var(--wb-sp-1) var(--wb-hair-10);
+  border-radius: var(--wb-r-pill);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background var(--wb-dur-fast), color var(--wb-dur-fast);
 }
 .hb-random-roam-kind-switch button.is-active {
   color: var(--text-on-accent);
@@ -808,7 +808,7 @@
 }
 .hb-stream-strata-select-card {
   min-height: 110px;
-  padding: 20px 22px;
+  padding: var(--wb-sp-5) 22px;
 }
 .hb-stream-strata-card-tags {
   position: relative;
@@ -893,14 +893,14 @@
   flex-wrap: wrap;
 }
 .hb-strata-filter-btn {
-  padding: 5px 12px;
-  border-radius: 8px;
+  padding: 5px var(--wb-sp-3);
+  border-radius: var(--wb-r-2);
   border: 1px solid var(--wb-c-line);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--hb-font-size-sm);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: all var(--wb-dur-fast);
 }
 .hb-strata-filter-btn:hover {
   background: var(--background-modifier-hover);
@@ -1084,18 +1084,18 @@
 
 /* 选择页 */
 .hb-stream-strata-modal.hb-ss-select {
-  padding: 22px 24px;
+  padding: 22px var(--wb-sp-6);
   max-width: 600px;
   margin: 0 auto;
 }
 .hb-stream-strata-modal.hb-ss-select[data-mobile="true"] {
-  padding: 14px;
+  padding: var(--wb-hair-14);
 }
 .hb-ss-select-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--wb-sp-3);
   margin-bottom: 18px;
 }
 .hb-ss-title {
@@ -1126,12 +1126,12 @@
 .hb-stream-strata-modal .hb-ss-head-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--wb-hair-6);
   height: 30px;
   min-height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--wb-hair-10);
   border: 1px solid var(--wb-c-line);
-  border-radius: 8px;
+  border-radius: var(--wb-r-2);
   background: var(--wb-c-surface);
   box-shadow: none;
   color: var(--text-muted);
@@ -1160,21 +1160,21 @@
 .hb-stream-strata-modal .hb-strata-exit:focus-visible,
 .hb-stream-strata-modal .hb-sea-item-body:focus-visible,
 .hb-stream-strata-modal .hb-sea-item-remove:focus-visible {
-  outline: 2px solid var(--interactive-accent);
+  outline: 2px solid var(--wb-focus-ring-color);
   outline-offset: 2px;
 }
 .hb-stream-strata-modal .hb-stream-strata-select-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--wb-sp-3);
   padding: 0;
 }
 .hb-stream-strata-modal .hb-stream-strata-select-card {
   min-height: 0;
-  padding: 18px 20px;
+  padding: 18px var(--wb-sp-5);
   border: 1px solid var(--wb-c-line);
   border-left-width: 3px;
-  border-radius: 12px;
+  border-radius: var(--wb-r-3);
   box-shadow: none;
   font-family: inherit;
   animation: hb-ss-card-in 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both;
@@ -1295,9 +1295,9 @@
   background: var(--wb-c-paper);
 }
 .hb-stream-strata-modal .hb-strata-filter-btn {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 12px;
+  height: var(--wb-btn-h-sm);
+  min-height: var(--wb-btn-h-sm);
+  padding: 0 var(--wb-sp-3);
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -1537,7 +1537,7 @@
 .hb-random-roam-modal .hb-random-roam-finished-btn,
 .hb-random-roam-modal .hb-random-roam-editor-btn {
   box-shadow: none;
-  transition: transform 120ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: transform 120ms ease, background var(--wb-dur-fast), border-color var(--wb-dur-fast), color var(--wb-dur-fast), box-shadow var(--wb-dur-fast);
 }
 .hb-random-roam-modal .hb-random-roam-rate:hover,
 .hb-random-roam-modal .hb-random-roam-tool:hover,
@@ -1561,7 +1561,7 @@
   transition: width 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .hb-random-roam-modal .hb-random-roam-kind-switch button {
-  transition: background 150ms ease, color 150ms ease, transform 120ms ease;
+  transition: background var(--wb-dur-fast), color var(--wb-dur-fast), transform 120ms ease;
 }
 .hb-random-roam-modal .hb-random-roam-kind-switch button:active {
   transform: scale(0.95);
@@ -1573,7 +1573,7 @@
 
 @media (max-width: 560px) {
   .hb-stream-strata-modal.hb-ss-select {
-    padding: 14px;
+    padding: var(--wb-hair-14);
   }
   .hb-stream-strata-modal .hb-strata-page {
     padding: 14px;
@@ -1592,7 +1592,7 @@
     padding: 8px 12px 14px;
   }
   .hb-stream-strata-modal .hb-stream-strata-select-card {
-    padding: 16px;
+    padding: var(--wb-sp-4);
   }
 }
 
