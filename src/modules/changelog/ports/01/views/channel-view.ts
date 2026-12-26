@@ -57,6 +57,7 @@ import {
 	type DerivedChannel,
 } from "../core/channel-model";
 import { dateKey } from "../utils/date";
+import { buildChannelOverview } from "./channel-overview";
 import { openMoreMenu } from "../ui/more-menu";
 import { ModalShell } from "../ui/modal-shell";
 import { gradeOfRating } from "../../../../../core/note-workflow";
@@ -530,38 +531,95 @@ export class ChannelView extends ItemView {
 
 	private renderThemeOverview(flow: HTMLElement): void {
 		const wrap = flow.createDiv({ cls: "vc-ch-ov" });
-		const domains = [...this.derived].sort((a, b) => b.count - a.count || a.def.name.localeCompare(b.def.name, "zh"));
-		if (domains.length === 0) {
+		wrap.dataset.mode = "dashboard";
+		const roots = this.plugin.settings.kmTagRoots ?? ["关键词"];
+		const ov = buildChannelOverview(this.metas, this.derived, roots);
+		if (!ov.total || !ov.domains.length) {
 			wrap.createDiv({
 				cls: "vc-ch-nav-hint",
-				text: "还没有领域标签（关键词/<领域>/<子主题>）；给笔记打上关键词标签后，这里会生成主题总览。",
+				text: "还没有领域标签（关键词/<领域>/<子主题>）；给笔记打上关键词标签后，这里会生成数据面板与关注地层。",
 			});
 			return;
 		}
-		for (const d of domains) {
-			const card = wrap.createEl("button", {
-				cls: "vc-ch-ov-card" + (d.def.id === this.activeId ? " is-active" : ""),
-				attr: { type: "button", title: `进入「${d.def.name}」频道` },
+
+		// ── 数据面板：四张 KPI 卡 ──────────────────────────────────────
+		const dash = wrap.createDiv({ cls: "vc-ch-dash" });
+		const addKpi = (label: string, value: string, sub: string, kind: string): void => {
+			const card = dash.createDiv({ cls: "vc-ch-ov-card vc-ch-kpi" });
+			card.dataset.kind = kind;
+			card.createDiv({ cls: "vc-ch-ov-roots", text: label });
+			card.createDiv({ cls: "vc-ch-kpi-value", text: value });
+			card.createDiv({ cls: "vc-ch-ov-roots", text: sub });
+		};
+		const recentPct = ov.total ? Math.round((ov.recent30 / ov.total) * 100) : 0;
+		addKpi("收录", String(ov.total), `${ov.domainCount} 个领域 · ${ov.keywordCount} 个子主题`, "total");
+		addKpi("平均评分", ov.ratedCount ? ov.avgRating.toFixed(1) : "—", ov.ratedCount ? `${ov.ratedCount} 篇有评分` : "还没有评分", "rating");
+		addKpi("近 30 天", String(ov.recent30), `占收录 ${recentPct}%`, "recent");
+		addKpi("已读", String(ov.done), `未读 ${ov.unread} · 在读 ${ov.reading}`, "read");
+
+		// ── 关注地层：按月分层词云（新→旧），层厚随当月活跃度变化 ──────
+		const strata = wrap.createDiv({ cls: "vc-ch-strata" });
+		const sHead = strata.createDiv({ cls: "vc-ch-strata-head" });
+		const sTitle = sHead.createDiv({ cls: "vc-ch-strata-titlewrap" });
+		sTitle.createDiv({ cls: "vc-ch-strata-title", text: "关注地层" });
+		sTitle.createDiv({
+			cls: "vc-ch-strata-sub",
+			text: `近 6 个月 · 层厚看活跃度，字号看词频${ov.rangeLabel ? ` · ${ov.rangeLabel}` : ""}`,
+		});
+		const layers = strata.createDiv({ cls: "vc-ch-strata-layers" });
+		for (const band of ov.bands) {
+			const layer = layers.createDiv({ cls: "vc-ch-strata-layer" });
+			layer.dataset.volume = String(band.volume);
+			if (band.volume === 0) layer.dataset.empty = "true";
+			const axis = layer.createDiv({ cls: "vc-ch-strata-axis" });
+			axis.createDiv({ cls: "vc-ch-strata-month", text: band.label });
+			axis.createDiv({ cls: "vc-ch-strata-meta", text: `${band.year} · ${band.count} 篇` });
+			const cloud = layer.createDiv({ cls: "vc-ch-strata-cloud" });
+			if (!band.words.length) {
+				cloud.createSpan({ cls: "vc-ch-strata-empty", text: "无记录" });
+				continue;
+			}
+			for (const w of band.words) {
+				const btn = cloud.createEl("button", {
+					cls: "vc-ch-strata-word",
+					attr: {
+						type: "button",
+						title:
+							w.kind === "keyword"
+								? `${w.domain} / ${w.name} · ${w.count} 篇（点击进入该子主题）`
+								: `领域「${w.name}」· ${w.count} 篇（点击进入频道）`,
+					},
+				});
+				btn.dataset.size = String(w.size);
+				btn.dataset.kind = w.kind;
+				btn.createSpan({ cls: "vc-ch-strata-word-name", text: w.name });
+				btn.createSpan({ cls: "vc-ch-strata-word-count", text: String(w.count) });
+				btn.addEventListener("click", () => {
+					if (!this.channels.some((c) => c.id === w.domainId)) return;
+					this.windowIdx = 0;
+					if (w.kind === "keyword" && w.keyword) this.selectKeyword(w.domainId, w.keyword);
+					else this.selectChannel(w.domainId);
+				});
+			}
+			if (band.more > 0) cloud.createSpan({ cls: "vc-ch-strata-more", text: `+${band.more}` });
+		}
+
+		// ── 领域入口：保留原来的「点领域进频道」路径 ──────────────────
+		const navBox = wrap.createDiv({ cls: "vc-ch-ov-domains" });
+		const navHead = navBox.createDiv({ cls: "vc-ch-strata-head" });
+		const navTitle = navHead.createDiv({ cls: "vc-ch-strata-titlewrap" });
+		navTitle.createDiv({ cls: "vc-ch-strata-title", text: "领域入口" });
+		navTitle.createDiv({ cls: "vc-ch-strata-sub", text: `${ov.domains.length} 个领域 · 点击进入对应频道` });
+		const chips = navBox.createDiv({ cls: "vc-ch-ov-kws" });
+		for (const d of ov.domains) {
+			const chip = chips.createEl("button", {
+				cls: "vc-ch-ov-kw vc-ch-ov-dom",
+				attr: { type: "button", title: `进入「${d.name}」频道` },
 			});
-			const head = card.createDiv({ cls: "vc-ch-ov-head" });
-			head.createSpan({ cls: "vc-ch-ov-name", text: d.def.name });
-			head.createSpan({ cls: "vc-ch-ov-count", text: `${d.count} 篇` });
-			const roots = d.def.domain?.roots ?? [];
-			if (roots.length) {
-				card.createDiv({ cls: "vc-ch-ov-roots", text: roots.map((r) => `${r}/${d.def.name}`).join(" · ") });
-			}
-			if (d.keywords.length) {
-				const kws = card.createDiv({ cls: "vc-ch-ov-kws" });
-				for (const kw of d.keywords.slice(0, 8)) {
-					kws.createSpan({ cls: "vc-ch-ov-kw", text: `${kw.name} ${kw.count}` });
-				}
-				if (d.keywords.length > 8) {
-					kws.createSpan({ cls: "vc-ch-ov-more", text: `+${d.keywords.length - 8}` });
-				}
-			} else {
-				card.createDiv({ cls: "vc-ch-ov-roots", text: "暂无子主题（可加 关键词/领域/子主题 标签）" });
-			}
-			card.addEventListener("click", () => this.selectChannel(d.def.id));
+			if (d.id === this.activeId) chip.dataset.active = "true";
+			chip.createSpan({ cls: "vc-ch-ov-dom-name", text: d.name });
+			chip.createSpan({ cls: "vc-ch-ov-count", text: `${d.count} 篇` });
+			chip.addEventListener("click", () => this.selectChannel(d.id));
 		}
 	}
 
@@ -717,7 +775,7 @@ export class ChannelView extends ItemView {
 			head.createDiv({ cls: "vc-ch-top-fill" });
 			const ovBtn = head.createEl("button", {
 				cls: "vc-ch-top-btn vc-ch-overview-toggle" + (this.overviewOpen ? " is-active" : ""),
-				attr: { type: "button", "aria-pressed": String(this.overviewOpen), title: "主题总览：领域与关键词分布" },
+				attr: { type: "button", "aria-pressed": String(this.overviewOpen), title: "总览：数据面板与关注地层" },
 			});
 			setIcon(ovBtn, "map");
 			ovBtn.createSpan({ cls: "vc-ch-overview-label", text: "总览" });

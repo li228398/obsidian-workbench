@@ -1346,3 +1346,174 @@ body {
 	.vc-ch-sort-toggle { height: var(--wb-btn-h-lg); }
 	.vc-ch-overview-toggle { min-height: var(--wb-btn-h-lg); }
 }
+
+/* ===== 频道总览：数据面板 + 关注地层（2026-12-26 豆包工作） =====
+   结构变体用 data-mode="dashboard" / data-kind / data-size / data-volume 切换；
+   颜色只走语义令牌（70/20/10）：卡片与层体中性，强调只给领域词与当前态。 */
+.vc-ch-ov[data-mode="dashboard"] {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-rhythm-gap);
+	padding: var(--wb-sp-4) 0;
+	min-width: 0;
+}
+.vc-ch-dash {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--wb-rhythm-inner);
+	min-width: 0;
+}
+.vc-ch-ov-card.vc-ch-kpi {
+	cursor: default;
+	min-height: 0;
+	gap: var(--wb-sp-1);
+	padding: var(--wb-rhythm-inner);
+	border-radius: var(--wb-r-2);
+	background: linear-gradient(180deg, color-mix(in srgb, var(--wb-c-accent) 4%, transparent), transparent 58%), var(--wb-c-surface);
+}
+.vc-ch-ov-card.vc-ch-kpi:hover { border-color: var(--wb-c-line); }
+.vc-ch-ov-card.vc-ch-kpi[data-kind="rating"] { background: linear-gradient(180deg, color-mix(in srgb, var(--wb-c-amber) 6%, transparent), transparent 58%), var(--wb-c-surface); }
+.vc-ch-ov-card.vc-ch-kpi[data-kind="recent"] { background: linear-gradient(180deg, color-mix(in srgb, var(--wb-c-ice) 6%, transparent), transparent 58%), var(--wb-c-surface); }
+.vc-ch-ov-card.vc-ch-kpi[data-kind="read"] { background: linear-gradient(180deg, color-mix(in srgb, var(--wb-c-success) 6%, transparent), transparent 58%), var(--wb-c-surface); }
+.vc-ch-kpi > .vc-ch-ov-roots:first-child { font-size: var(--wb-fs-12); color: var(--wb-c-ink-3); }
+.vc-ch-kpi-value {
+	font-size: var(--wb-fs-24);
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--wb-c-ink);
+	font-variant-numeric: tabular-nums;
+}
+.vc-ch-kpi > .vc-ch-ov-roots:last-child { font-size: var(--wb-fs-11); color: var(--wb-c-ink-3); white-space: normal; }
+
+.vc-ch-strata,
+.vc-ch-ov-domains { display: flex; flex-direction: column; gap: var(--wb-rhythm-inner); min-width: 0; }
+.vc-ch-strata-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--wb-sp-3); min-width: 0; }
+.vc-ch-strata-titlewrap { display: flex; flex-direction: column; gap: var(--wb-sp-1); min-width: 0; }
+.vc-ch-strata-title { font-size: var(--wb-fs-15); font-weight: 600; color: var(--wb-c-ink); line-height: 1.25; }
+.vc-ch-strata-sub { font-size: var(--wb-fs-11); color: var(--wb-c-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vc-ch-strata-layers {
+	display: flex;
+	flex-direction: column;
+	border: var(--wb-hair-1, 1px) solid var(--wb-c-line);
+	border-radius: var(--wb-r-3);
+	overflow: hidden;
+	background: var(--wb-c-paper);
+}
+.vc-ch-strata-layer {
+	display: grid;
+	grid-template-columns: 88px minmax(0, 1fr);
+	align-items: stretch;
+	border-top: var(--wb-hair-1, 1px) solid color-mix(in srgb, var(--wb-c-line) 80%, transparent);
+	background: linear-gradient(90deg, color-mix(in srgb, var(--wb-c-accent) 5%, transparent), transparent 48%);
+}
+.vc-ch-strata-layer:first-child { border-top: 0; }
+.vc-ch-strata-layer:nth-child(even) { background: linear-gradient(90deg, color-mix(in srgb, var(--wb-c-amber) 4%, transparent), transparent 48%); }
+.vc-ch-strata-layer[data-empty="true"] { background: color-mix(in srgb, var(--wb-c-surface) 55%, transparent); }
+.vc-ch-strata-axis {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: var(--wb-sp-1);
+	padding: var(--wb-sp-2) var(--wb-sp-3);
+	border-right: var(--wb-hair-1, 1px) solid color-mix(in srgb, var(--wb-c-line) 80%, transparent);
+	background: color-mix(in srgb, var(--wb-c-surface) 52%, transparent);
+	min-width: 0;
+}
+.vc-ch-strata-month { font-size: var(--wb-fs-12); font-weight: 600; color: var(--wb-c-ink-2); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.vc-ch-strata-meta { font-size: var(--wb-fs-10); color: var(--wb-c-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vc-ch-strata-cloud {
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: center;
+	gap: var(--wb-sp-1) var(--wb-sp-4);
+	padding: var(--wb-sp-3) var(--wb-sp-4);
+}
+.vc-ch-strata-layer[data-volume="0"] .vc-ch-strata-cloud { min-height: 40px; }
+.vc-ch-strata-layer[data-volume="1"] .vc-ch-strata-cloud { min-height: 56px; }
+.vc-ch-strata-layer[data-volume="2"] .vc-ch-strata-cloud { min-height: 70px; }
+.vc-ch-strata-layer[data-volume="3"] .vc-ch-strata-cloud { min-height: 86px; }
+.vc-ch-strata-layer[data-volume="4"] .vc-ch-strata-cloud { min-height: 104px; }
+.vc-ch-strata-empty { font-size: var(--wb-fs-11); color: var(--wb-c-ink-3); opacity: 0.72; }
+.vc-ch-strata-more { font-size: var(--wb-fs-11); color: var(--wb-c-ink-3); padding-left: var(--wb-sp-1); }
+
+.vc-ch-strata-word {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--wb-sp-1);
+	font-family: inherit;
+	line-height: 1.15;
+	color: var(--wb-c-ink-2);
+	cursor: pointer;
+	border-radius: var(--wb-r-1);
+	transition: color var(--wb-dur-fast), transform var(--wb-dur-fast);
+}
+.vc-ch-strata-word:hover { color: var(--wb-c-ink); transform: translateY(-1px); }
+.vc-ch-strata-word:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
+.vc-ch-strata-word[data-size="1"] { font-size: var(--wb-fs-11); font-weight: 400; }
+.vc-ch-strata-word[data-size="2"] { font-size: var(--wb-fs-12); font-weight: 500; }
+.vc-ch-strata-word[data-size="3"] { font-size: var(--wb-fs-15); font-weight: 600; }
+.vc-ch-strata-word[data-size="4"] { font-size: var(--wb-fs-20); font-weight: 700; letter-spacing: -0.01em; }
+.vc-ch-strata-word[data-kind="keyword"][data-size="1"] { color: var(--wb-c-ink-3); }
+.vc-ch-strata-word[data-kind="keyword"][data-size="4"] { color: var(--wb-c-ink); }
+.vc-ch-strata-word[data-kind="domain"] { color: var(--wb-c-accent-deep); font-weight: 600; }
+.vc-ch-strata-word[data-kind="domain"]:hover { color: var(--wb-c-accent); }
+.vc-ch-strata-word-count {
+	font-size: var(--wb-fs-10);
+	font-weight: 400;
+	color: var(--wb-c-ink-3);
+	font-variant-numeric: tabular-nums;
+	opacity: 0.82;
+}
+.vc-ch-strata-word[data-size="1"] .vc-ch-strata-word-count { display: none; }
+.vc-ch-strata-word[data-kind="domain"] .vc-ch-strata-word-count { color: inherit; opacity: 0.66; }
+
+.vc-ch-ov-kws { display: flex; flex-wrap: wrap; gap: var(--wb-sp-2); }
+.vc-ch-ov-kw.vc-ch-ov-dom {
+	appearance: none;
+	border: 0;
+	cursor: pointer;
+	gap: var(--wb-sp-2);
+	height: 28px;
+	padding: 0 var(--wb-sp-3);
+	color: var(--wb-c-ink-2);
+	background: color-mix(in srgb, var(--wb-c-ink-3) 9%, transparent);
+	transition: background var(--wb-dur-fast), color var(--wb-dur-fast);
+}
+.vc-ch-ov-kw.vc-ch-ov-dom:hover { color: var(--wb-c-ink); background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent); }
+.vc-ch-ov-kw.vc-ch-ov-dom:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 2px; }
+.vc-ch-ov-kw.vc-ch-ov-dom[data-active="true"] {
+	color: var(--wb-c-accent-deep);
+	background: color-mix(in srgb, var(--wb-c-accent) 15%, transparent);
+}
+.vc-ch-ov-kw.vc-ch-ov-dom .vc-ch-ov-count { font-size: var(--wb-fs-11); color: var(--wb-c-ink-3); }
+.vc-ch-ov-kw.vc-ch-ov-dom[data-active="true"] .vc-ch-ov-count { color: inherit; opacity: 0.8; }
+
+/* 容器偏窄时：KPI 两列，地层月栏收窄、词距收紧；移动端保持可读触控 */
+.vc-ch.is-narrow .vc-ch-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vc-ch.is-narrow .vc-ch-strata-layer { grid-template-columns: 72px minmax(0, 1fr); }
+.vc-ch.is-narrow .vc-ch-strata-cloud { padding: var(--wb-sp-3); gap: var(--wb-sp-1) var(--wb-sp-3); }
+@media (max-width: 900px) {
+	.vc-ch-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+	.vc-ch-ov[data-mode="dashboard"] { padding: var(--wb-sp-3) 0; gap: var(--wb-sp-4); }
+	.vc-ch-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wb-sp-2); }
+	.vc-ch-ov-card.vc-ch-kpi { padding: var(--wb-sp-3); }
+	.vc-ch-kpi-value { font-size: var(--wb-fs-20); }
+	.vc-ch-strata-layer { grid-template-columns: 64px minmax(0, 1fr); }
+	.vc-ch-strata-axis { padding: var(--wb-sp-2); }
+	.vc-ch-strata-meta { white-space: normal; line-height: 1.25; }
+	.vc-ch-strata-cloud { padding: var(--wb-sp-2) var(--wb-sp-3); gap: var(--wb-sp-1) var(--wb-sp-3); }
+	.vc-ch-strata-word[data-size="4"] { font-size: var(--wb-fs-16); }
+	.vc-ch-strata-word[data-size="3"] { font-size: var(--wb-fs-12); }
+	.vc-ch-strata-word[data-size="2"] { font-size: var(--wb-fs-11); }
+	.vc-ch-strata-word[data-size="1"] { font-size: var(--wb-fs-10); }
+	.vc-ch-ov-kw.vc-ch-ov-dom { min-height: var(--wb-btn-h-lg); }
+}
