@@ -49,6 +49,7 @@ import {
   registerBlockRefReading,
   scheduleBlockRefRefresh,
 } from "./ports/01/ui/block-ref-inline.ts";
+import { registerReadingDiff } from "./reading-diff.ts";
 import type { ChangelogServices } from "./public.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import type { AutoOrganizeSettings } from "./ports/01/settings.ts";
@@ -308,6 +309,8 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
          */
         editorPort.registerExtension(blockRefInlineExtension(host as never));
         registerBlockRefReading(host as never);
+        // P2-3：阅读模式只读差异（与历史面板「对比差异」共用一份 sharedDiffSession；只挂装饰不改正文）
+        disposers.push(registerReadingDiff(host as never));
         disposers.push(
           ctx.events.on("file-changed", (e) => {
             const rt = getBlockRefRuntime(host as never);

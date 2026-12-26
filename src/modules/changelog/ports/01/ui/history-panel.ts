@@ -212,8 +212,8 @@ export class HistoryPanelManager {
 	private onKeyDown = (e: KeyboardEvent): void => {
 		if (e.key !== "Escape") return;
 		if (!this.open || !this.rootEl || !this.rootEl.isConnected) return;
-		// 正文对比进行中：Esc 先退出对比（面板保留），再按一次才关面板。
-		if (this.viewEl?.querySelector(".vc-inline-bar:not([hidden])")) {
+		// 正文对比进行中（编辑模式内联浮条 / 阅读模式只读差异条）：Esc 先退出对比（面板保留），再按一次才关面板。
+		if (this.viewEl?.querySelector(".vc-inline-bar:not([hidden]), .wb-readdiff-bar")) {
 			e.preventDefault();
 			e.stopPropagation();
 			window.dispatchEvent(new CustomEvent("wb-change-ruler-compare", { detail: { clear: true } }));
@@ -241,8 +241,8 @@ export class HistoryPanelManager {
 			return;
 		}
 		if (target.closest(".vc-hp-root")) return;
-		// 正文对比浮条 / 删除折叠条属于当前对比会话的一部分，点击不应把面板和对比一起关掉。
-		if (target.closest(".vc-inline-bar, .vc-inline-fold")) return;
+		// 正文对比浮条 / 删除折叠条 / 阅读模式只读差异条属于当前对比会话的一部分，点击不应把面板和对比一起关掉。
+		if (target.closest(".vc-inline-bar, .vc-inline-fold, .wb-readdiff-bar, .wb-readdiff-fold, .wb-readdiff-del")) return;
 		if (target.closest(".modal-container")) return;
 		if (this.pinned) return;
 		this.closePanel();

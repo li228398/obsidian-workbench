@@ -1,0 +1,179 @@
+/* 阅读模式只读差异（P2-3 · 豆包工作 · 2026-12-26）
+ *
+ * 作用对象：阅读视图（.markdown-preview-view）里由 reading-diff.ts 挂上的
+ *   · data-wb-readdiff="add|mod|same"  变更块高亮
+ *   · data-wb-readdiff-hide="true"      未改动段落折叠（默认开）
+ *   · .wb-readdiff-bar                  顶部只读差异条（只看改动 / 退出对比）
+ *   · .wb-readdiff-fold                 折叠占位「⋯ 未改动 N 段 · 点击展开」
+ *   · .wb-readdiff-del                  纯删除段落的原地标记（可展开看旧文）
+ * 全部走令牌，0 !important；不动正文、不改块盒模型（只用底色与 inset 阴影标变更，避免布局跳动）。
+ */
+
+/* 变更段落高亮：新增走绿、修改走琥珀（与内联 diff 同三色令牌） */
+.markdown-preview-view [data-wb-readdiff="add"] {
+	background: rgba(var(--vc-mark-add-rgb), 0.1);
+	box-shadow: inset var(--wb-sp-1) 0 0 rgba(var(--vc-mark-add-rgb), 0.55);
+	border-radius: var(--wb-r-1);
+}
+
+.markdown-preview-view [data-wb-readdiff="mod"] {
+	background: rgba(var(--vc-mark-dup-rgb), 0.12);
+	box-shadow: inset var(--wb-sp-1) 0 0 rgba(var(--vc-mark-dup-rgb), 0.6);
+	border-radius: var(--wb-r-1);
+}
+
+/* 未改动段落折叠：由「只看改动」开关控制 */
+.markdown-preview-view [data-wb-readdiff-hide="true"] {
+	display: none;
+}
+
+/* 折叠占位条 */
+.wb-readdiff-fold {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin: var(--wb-sp-1) 0;
+	padding: var(--wb-sp-1) var(--wb-sp-2);
+	background: transparent;
+	border: 1px dashed var(--wb-c-line);
+	border-radius: var(--wb-r-1);
+	color: var(--wb-c-ink-3);
+	font-size: var(--wb-fs-11);
+	line-height: 1.5;
+	text-align: center;
+	cursor: pointer;
+}
+
+.wb-readdiff-fold:hover {
+	color: var(--wb-c-ink-2);
+	border-color: var(--wb-c-accent);
+}
+
+/* 顶部只读差异条：吸顶，不遮挡正文交互 */
+.wb-readdiff-bar {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wb-sp-2);
+	box-sizing: border-box;
+	max-width: 760px;
+	margin: var(--wb-sp-2) auto;
+	padding: var(--wb-sp-2) var(--wb-sp-3);
+	background: color-mix(in srgb, var(--wb-c-paper) 94%, var(--wb-c-accent) 6%);
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-2);
+	box-shadow: var(--wb-elev-1);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-12);
+	line-height: 1.5;
+}
+
+.wb-readdiff-bar-badge {
+	flex: none;
+	padding: 2px var(--wb-sp-2);
+	background: color-mix(in srgb, var(--wb-c-accent) 14%, transparent);
+	border-radius: var(--wb-r-pill);
+	color: var(--wb-c-accent-deep);
+	font-size: var(--wb-fs-11);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.wb-readdiff-bar-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.wb-readdiff-bar-actions {
+	display: flex;
+	flex: none;
+	gap: var(--wb-sp-1);
+	margin-left: auto;
+}
+
+.wb-readdiff-btn {
+	padding: 2px var(--wb-sp-2);
+	background: transparent;
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-pill);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11);
+	line-height: 1.5;
+	cursor: pointer;
+}
+
+.wb-readdiff-btn:hover {
+	background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+	color: var(--wb-c-ink);
+}
+
+.wb-readdiff-btn:focus-visible {
+	outline: 2px solid var(--wb-focus-ring-color);
+	outline-offset: 1px;
+}
+
+/* 纯删除段落的原地标记 */
+.wb-readdiff-del {
+	margin: var(--wb-sp-1) 0;
+	padding: var(--wb-sp-1) var(--wb-sp-2);
+	background: rgba(var(--vc-mark-del-rgb), 0.06);
+	border-left: 2px solid rgba(var(--vc-mark-del-rgb), 0.5);
+	border-radius: var(--wb-r-1);
+}
+
+.wb-readdiff-del-head {
+	padding: 0;
+	background: transparent;
+	border: none;
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11);
+	line-height: 1.5;
+	text-align: left;
+	cursor: pointer;
+}
+
+.wb-readdiff-del-head:hover {
+	color: var(--wb-c-ink);
+}
+
+.wb-readdiff-del-body {
+	display: none;
+	margin-top: var(--wb-sp-1);
+}
+
+.wb-readdiff-del[data-open="true"] .wb-readdiff-del-body {
+	display: block;
+}
+
+.wb-readdiff-del-line {
+	padding: 1px 0;
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-12);
+	line-height: 1.5;
+	text-decoration: line-through;
+	text-decoration-color: rgba(var(--vc-mark-del-rgb), 0.55);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* 窄屏：差异条留边距、按钮不顶边（安全区与移动端一致） */
+@media (max-width: 480px) {
+	.wb-readdiff-bar {
+		margin: var(--wb-sp-1) var(--wb-sp-2);
+		padding: var(--wb-sp-2);
+	}
+
+	.wb-readdiff-bar-actions {
+		width: 100%;
+		margin-left: 0;
+	}
+
+	.wb-readdiff-btn {
+		flex: 1 1 auto;
+		min-height: 28px;
+	}
+}
