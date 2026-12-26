@@ -12,7 +12,6 @@ import { logError } from "../ui/error-log-panel";
 import type { FileVersion, FileHistory } from "../models";
 import { getNoteTags, getNoteWordCount, getReadingStatus, isOverdue, getReadingDates } from "../reading-status";
 import { fmtCount, buildCard } from "../ui/components";
-import { isMobile } from "../ui/responsive";
 import { buildEmptyState } from "../ui/empty-state";
 import { promptText, runBulkAction } from "../ui/prop-bulk-actions";
 import { openKeyBatchRenameModal } from "../ui/key-batch-rename-modal";
@@ -250,6 +249,8 @@ export class TagTreeView extends ItemView {
 	private tagOccurrences = 0; // 文件在所有标签下出现次数总和（含重复，跨标签共享计多次）
 	private untagged: TagFileHit[] = []; // 无标签文件命中列表（底部独立展示）
 	private fileTagsCache: Map<string, string[]> = new Map(); // 文件→标签缓存（renderFiles 第三行用）
+	/** 文件行「其它标签」已点 +N 展开的文件路径（2026-12-26：两行折叠，点开看全部）。 */
+	private expandedTagFiles = new Set<string>();
 	private rendering = false; // 渲染进行中标志：防止并行 doRender 互相覆盖 DOM（竞态导致丢标签）
 	private pendingRefresh = false; // 渲染进行中又来刷新：当前渲染结束后补一次
 	// 输入指纹：广播来了先比对，没变就不碰 DOM（修「放着不动也闪烁」，01-5）
@@ -2356,32 +2357,90 @@ export class TagTreeView extends ItemView {
 			const otherTags = allTags.filter((t) => !currentBranch.has(t));
 			const tagsMode = this.plugin.settings.tagTreeOtherTags;
 			if (otherTags.length && tagsMode !== "off") {
-				const mobile = isMobile();
 				const tagRow = row.createDiv({ cls: "vc-tag-file-tags" });
-				tagRow.style.setProperty("display", "flex");
-				tagRow.style.setProperty("flex-wrap", "wrap"); // 超出自动换行，不裁断
-				tagRow.style.setProperty("gap", "4px");
-				tagRow.style.setProperty("margin-top", "2px");
-				tagRow.style.setProperty("font-size", mobile ? "9px" : "10px", "important");
-				tagRow.style.setProperty("color", "var(--text-muted)", "important");
-				tagRow.style.setProperty("line-height", "1.4", "important");
-				tagRow.setAttribute("title", "该文件同时携带的其它标签（完整路径，自动换行）");
-				// 其它标签显示模式：3=最多3个再+N；all=完整显示全部并自动换行
-				const MAX = tagsMode === "3" ? 3 : otherTags.length;
-				for (let i = 0; i < Math.min(otherTags.length, MAX); i++) {
-					const chip = tagRow.createSpan({ text: "#" + otherTags[i] });
-					chip.style.setProperty("padding", "0 4px", "important");
-					chip.style.setProperty("border-radius", "3px", "important");
-					chip.style.setProperty("background", "color-mix(in srgb, var(--background-modifier-border) 40%, transparent)", "important");
-					chip.style.setProperty("white-space", "nowrap", "important"); // 单个 chip 内部不折行，整行溢出时换行
-					chip.setAttribute("title", "#" + otherTags[i]);
+				const chipsWrap = tagRow.createDiv({ cls: "vc-tag-chip-wrap" });
+				for (const t of otherTags) {
+					const chip = chipsWrap.createSpan({
+						cls: "vc-tag-chip",
+						text: "#" + t,
+						attr: { title: "#" + t },
+					});
+					chip.dataset.tag = t;
 				}
-				if (otherTags.length > MAX) {
-					const more = tagRow.createSpan({ text: `+${otherTags.length - MAX}` });
-					more.style.setProperty("color", "var(--text-faint)", "important");
-				}
+				const moreBtn = chipsWrap.createEl("button", {
+					cls: "vc-tag-more-btn",
+					attr: { type: "button" },
+				});
+				moreBtn.hidden = true;
+				tagRow.setAttribute("title", "该文件同时携带的其它标签（最多两行，点 +N 展开全部）");
+				this.setupTagRowCollapse(
+					tagRow,
+					moreBtn,
+					Array.from(chipsWrap.children) as HTMLElement[],
+					f.path,
+					this.expandedTagFiles.has(f.path),
+				);
 			}
 		}
+	}
+
+	/**
+	 * 文件行其它标签：最多展示两行，超出时折叠并显示「+N 个」，点击原位展开全部 / 收起。
+	 * 用 DOM 实测（offsetTop 分行）而不是写死标签个数，窄侧栏时也不会漏出第三行。
+	 */
+	private setupTagRowCollapse(
+		tagRow: HTMLElement,
+		moreBtn: HTMLButtonElement,
+		chips: HTMLElement[],
+		path: string,
+		initialExpanded: boolean,
+	): void {
+		if (!chips.length) return;
+		const measure = (): void => {
+			if (!tagRow.isConnected) return;
+			// 先全部露出再量：否则折叠状态量不到被隐藏的行
+			tagRow.classList.remove("is-collapsed");
+			chips.forEach((c) => c.classList.remove("is-overflow-chip"));
+			let overflow = 0;
+			const first = chips[0];
+			const firstTop = first.offsetTop;
+			const lineH = first.offsetHeight || 18;
+			const threshold = lineH * 0.6;
+			const second = chips.find((c) => c.offsetTop > firstTop + threshold);
+			if (second) {
+				const third = chips.find((c) => c.offsetTop > second.offsetTop + threshold);
+				if (third) {
+					const cut = second.offsetTop + threshold;
+					for (const c of chips) {
+						if (c.offsetTop > cut) {
+							c.classList.add("is-overflow-chip");
+							overflow++;
+						}
+					}
+				}
+			}
+			if (!overflow) {
+				moreBtn.hidden = true;
+				return;
+			}
+			tagRow.dataset.overflow = String(overflow);
+			const sync = (expanded: boolean): void => {
+				tagRow.classList.toggle("is-collapsed", !expanded);
+				tagRow.classList.toggle("is-expanded", expanded);
+				moreBtn.hidden = false;
+				moreBtn.textContent = expanded ? "收起" : `+${overflow} 个`;
+				moreBtn.setAttribute("aria-expanded", String(expanded));
+				moreBtn.title = expanded ? "收起标签，只保留两行" : `展开其余 ${overflow} 个标签`;
+			};
+			sync(initialExpanded && this.expandedTagFiles.has(path));
+			moreBtn.addEventListener("click", (e) => {
+				e.stopPropagation();
+				if (this.expandedTagFiles.has(path)) this.expandedTagFiles.delete(path);
+				else this.expandedTagFiles.add(path);
+				sync(this.expandedTagFiles.has(path));
+			});
+		};
+		window.requestAnimationFrame(() => window.requestAnimationFrame(measure));
 	}
 }
 

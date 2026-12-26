@@ -124,8 +124,8 @@ export class PropertyTreeView extends ItemView {
 	private folderIndex: { tree: FolderNode[]; flat: Map<string, FolderAgg> } | null = null;
 	/** 「范围」折叠区是否展开（重渲染后保持）。 */
 	private scopeOpen = false;
-	/** 分组分节（P1 打磨）：展开的分节集合（缺省 = 折叠；受管字段默认折叠）。 */
-	private expandedSections = new Set<string>();
+	/** 大分区折叠集合（P1 打磨）；2026-12-26 改为「受管属性 / 普通属性」两个常显大分区，缺省展开。 */
+	private collapsedSections = new Set<string>();
 	/** tags 行是否按「/」分层折叠（P6）。 */
 	private tagHierarchy = true;
 	/**
@@ -825,34 +825,51 @@ export class PropertyTreeView extends ItemView {
 			manage.addEventListener("click", () => this.openIgnoreModal());
 		}
 
-		// 分组分节（P1 打磨）：常规属性在上；受管字段折叠进「🔒 受管」分节（默认折叠）
+		// 2026-12-26 用户口径：受管字段与普通属性分成两个大分区，各自有独立标题、计数与折叠；
+		// 受管分区在前（字段少、由插件维护，一眼能找到评分/阅读状态/整理次数等），普通属性在下作为主体列表。
 		const normal = entries.filter((e) => !e.usage?.isManaged);
 		const managed = entries.filter((e) => e.usage?.isManaged);
-		for (const e of normal) body.appendChild(this.renderPropRow(e));
 		if (managed.length) {
-			body.appendChild(this.renderSectionHeader("🔒 受管字段", "sec:managed", managed.length));
-			// 搜索时强制展开，否则搜到的受管字段藏在折叠分节里（等于没搜到）
-			if (this.expandedSections.has("sec:managed") || this.searching) {
-				for (const e of managed) body.appendChild(this.renderPropRow(e));
-			}
+			body.appendChild(
+				this.renderPropGroup("受管属性", "sec:managed", managed, "lock", "managed"),
+			);
+		}
+		if (normal.length) {
+			body.appendChild(
+				this.renderPropGroup("普通属性", "sec:normal", normal, "table-properties", "normal"),
+			);
 		}
 	}
 
-	/** 可折叠分节头（受管 / 系统等）。 */
-	private renderSectionHeader(text: string, key: string, count: number): HTMLElement {
-		const wrap = document.createElement("div");
-		wrap.className = "vc-pt-section";
-		const expanded = this.expandedSections.has(key);
-		const head = wrap.createDiv({ cls: "vc-pt-section-head" });
+	/** 属性大分区（受管属性 / 普通属性）：分区卡 + 可折叠标题 + 计数 + 行列表。 */
+	private renderPropGroup(
+		title: string,
+		key: string,
+		entries: { key: string; usage: PropUsage | null }[],
+		icon: string,
+		tone: "managed" | "normal",
+	): HTMLElement {
+		const wrap = document.createElement("section");
+		wrap.className = "vc-pt-group";
+		wrap.dataset.tone = tone;
+		const expanded = this.searching || !this.collapsedSections.has(key);
+		const head = wrap.createDiv({ cls: "vc-pt-group-head" });
 		head.setAttribute("role", "button");
 		head.tabIndex = 0;
-		const icon = head.createSpan({ cls: "vc-pt-section-icon" });
-		setIcon(icon, expanded ? "chevron-down" : "chevron-right");
-		head.createSpan({ cls: "vc-pt-section-title", text });
-		head.createSpan({ cls: "vc-pt-section-count", text: String(count) });
-		const toggle = () => {
-			if (this.expandedSections.has(key)) this.expandedSections.delete(key);
-			else this.expandedSections.add(key);
+		head.setAttribute("aria-expanded", String(expanded));
+		head.title =
+			tone === "managed"
+				? "由插件维护或你明确声明勿动的字段（如评分 / 阅读状态 / 整理次数 / 整理时间）"
+				: "可自由整理、批量重命名或删除的普通属性";
+		const chev = head.createSpan({ cls: "vc-pt-group-chevron" });
+		setIcon(chev, expanded ? "chevron-down" : "chevron-right");
+		const ico = head.createSpan({ cls: "vc-pt-group-icon" });
+		setIcon(ico, icon);
+		head.createSpan({ cls: "vc-pt-group-title", text: title });
+		head.createSpan({ cls: "vc-pt-group-count", text: String(entries.length) });
+		const toggle = (): void => {
+			if (this.collapsedSections.has(key)) this.collapsedSections.delete(key);
+			else this.collapsedSections.add(key);
 			this.renderBodyOnly();
 		};
 		head.addEventListener("click", toggle);
@@ -862,6 +879,10 @@ export class PropertyTreeView extends ItemView {
 				toggle();
 			}
 		});
+		if (expanded) {
+			const list = wrap.createDiv({ cls: "vc-pt-group-body" });
+			for (const e of entries) list.appendChild(this.renderPropRow(e));
+		}
 		return wrap;
 	}
 

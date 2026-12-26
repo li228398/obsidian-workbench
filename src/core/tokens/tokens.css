@@ -16,6 +16,12 @@
   --wb-sp-6: 24px;
   --wb-sp-7: 32px;
 
+  /* 间距节奏 */
+  --wb-rhythm-tight: var(--wb-sp-2);
+  --wb-rhythm-inner: var(--wb-sp-3);
+  --wb-rhythm-gap: var(--wb-sp-5);
+  --wb-rhythm-section: var(--wb-sp-6);
+
   /* 圆角 */
   --wb-r-hit: 2px;
   --wb-r-1: 4px;

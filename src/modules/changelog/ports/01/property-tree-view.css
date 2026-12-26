@@ -425,3 +425,66 @@
 .vc-pt-value-row::before,
   .vc-pt-file::before { display: none; }
 }
+
+/* ===== 属性浏览器 · 受管属性 / 普通属性 双大分区（2026-12-26 豆包工作） =====
+   节奏：分区之间 20px（--wb-rhythm-gap），分区内部 8px；每个大分区有独立卡面、标题、计数与折叠。 */
+.vc-pt-body { padding: var(--wb-sp-2) var(--wb-sp-2) var(--wb-sp-5); }
+.vc-pt-group {
+	margin-top: var(--wb-rhythm-gap);
+	border: 1px solid var(--wb-c-line);
+	border-radius: var(--wb-r-2);
+	background: color-mix(in srgb, var(--wb-c-surface) 56%, transparent);
+	overflow: hidden;
+	min-width: 0;
+}
+.vc-pt-group:first-of-type { margin-top: var(--wb-sp-2); }
+.vc-pt-group-head {
+	display: flex;
+	align-items: center;
+	gap: var(--wb-sp-2);
+	padding: var(--wb-sp-2) var(--wb-sp-3);
+	border-bottom: 1px solid var(--wb-c-line);
+	background: color-mix(in srgb, var(--wb-c-ink-3) 4%, transparent);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-12);
+	cursor: pointer;
+}
+.vc-pt-group[data-tone="managed"] .vc-pt-group-head {
+	background: color-mix(in srgb, var(--wb-c-accent) 7%, transparent);
+}
+.vc-pt-group-head:hover {
+	color: var(--wb-c-ink);
+	background: color-mix(in srgb, var(--wb-c-ink-3) 8%, transparent);
+}
+.vc-pt-group-head:focus-visible {
+	outline: 2px solid var(--wb-focus-ring-color);
+	outline-offset: -2px;
+}
+.vc-pt-group-head[aria-expanded="false"] { border-bottom-color: transparent; }
+.vc-pt-group-chevron,
+.vc-pt-group-icon { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.vc-pt-group-chevron svg,
+.vc-pt-group-icon svg { width: 14px; height: 14px; }
+.vc-pt-group-icon { color: var(--wb-c-ink-3); }
+.vc-pt-group[data-tone="managed"] .vc-pt-group-icon { color: var(--wb-c-accent-deep); }
+.vc-pt-group-title { font-weight: 700; color: var(--wb-c-ink); letter-spacing: 0.01em; }
+.vc-pt-group-count {
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 var(--wb-sp-2);
+	border-radius: var(--wb-r-pill);
+	background: color-mix(in srgb, var(--wb-c-ink-3) 10%, transparent);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11);
+	font-variant-numeric: tabular-nums;
+}
+.vc-pt-group-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wb-hair-2);
+	padding: var(--wb-sp-2) var(--wb-sp-1);
+	min-width: 0;
+}
+.vc-pt-group-body .vc-pt-prop { margin: 0; }

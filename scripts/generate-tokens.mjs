@@ -23,6 +23,17 @@ const SCALES = {
       ['--wb-sp-6', '24px'], ['--wb-sp-7', '32px'],
     ],
   },
+  // 节奏感（2026-12-26 用户设计原则）：大间距（卡片/分区之间）明显大于小间距（卡片/分区内部）。
+  // 卡片间 20、分区间 24，卡内 12、卡内细项 8；跨层级至少保持约 1.5–2 倍差，避免列表失去分组感。
+  rhythm: {
+    label: '间距节奏',
+    tokens: [
+      ['--wb-rhythm-tight', 'var(--wb-sp-2)'],
+      ['--wb-rhythm-inner', 'var(--wb-sp-3)'],
+      ['--wb-rhythm-gap', 'var(--wb-sp-5)'],
+      ['--wb-rhythm-section', 'var(--wb-sp-6)'],
+    ],
+  },
   radius: {
     label: '圆角',
     tokens: [

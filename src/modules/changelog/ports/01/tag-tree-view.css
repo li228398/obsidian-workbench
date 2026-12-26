@@ -804,3 +804,58 @@ body {
 		font-size: var(--p01-vc-fs-2xs);
 	}
 }
+
+/* ===== 标签树 · 文件行其它标签两行折叠（2026-12-26 豆包工作） =====
+   最多展示两行，超出在行尾显示「+N 个」，点击原位展开全部 / 收起。 */
+.vc-tag-file-tags {
+	display: block;
+	margin-top: var(--wb-rhythm-tight);
+	min-width: 0;
+	max-width: 100%;
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-11);
+	line-height: 1.4;
+}
+.vc-tag-chip-wrap {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wb-hair-1) var(--wb-sp-1);
+	min-width: 0;
+	max-width: 100%;
+}
+.vc-tag-chip {
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	max-width: 100%;
+	padding: 0 var(--wb-hair-6);
+	border: 1px solid color-mix(in srgb, var(--wb-c-line) 55%, transparent);
+	border-radius: var(--wb-r-1);
+	background: color-mix(in srgb, var(--wb-c-surface) 62%, transparent);
+	color: var(--wb-c-ink-2);
+	font-size: var(--wb-fs-10);
+	line-height: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.vc-tag-file-tags.is-collapsed .vc-tag-chip.is-overflow-chip { display: none; }
+.vc-tag-more-btn {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 var(--wb-sp-1);
+	border: none;
+	border-radius: var(--wb-r-1);
+	background: transparent;
+	color: var(--wb-c-accent-deep);
+	font-size: var(--wb-fs-10);
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.vc-tag-more-btn:hover { background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent); }
+.vc-tag-more-btn:focus-visible { outline: 2px solid var(--wb-focus-ring-color); outline-offset: 1px; }
+.vc-tag-more-btn[hidden] { display: none; }

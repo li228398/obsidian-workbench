@@ -980,6 +980,9 @@ export default class WorkbenchPlugin extends Plugin {
     "outline-board-view", // 大纲看板
     "flomo-view", // 闪念
     "vault-changelog-reading-calendar", // 读书日历
+    // 2026-12-26：频道视图自带左栏（桌面双栏 / 移动抽屉）与右侧预览，全局聚焦按钮
+    // 注入后会被当成 flex 子项塞到频道流左侧，且会隐藏频道左栏导致「回到频道列表」失效。
+    "vault-changelog-channel",
   ]);
 
   private mountSwitcherBar(view: View, viewType: string): void {

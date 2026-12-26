@@ -59,6 +59,7 @@ import {
 import { dateKey } from "../utils/date";
 import { openMoreMenu } from "../ui/more-menu";
 import { ModalShell } from "../ui/modal-shell";
+import { gradeOfRating } from "../../../../../core/note-workflow";
 
 export const CHANNEL_VIEW_TYPE = "vault-changelog-channel";
 
@@ -280,9 +281,13 @@ export class ChannelView extends ItemView {
 		return el.offsetParent !== null;
 	}
 
-	/** 单栏（移动端 / 窄容器）时频道列表是覆盖层。 */
+	/**
+	 * 单栏（移动端）时频道列表是抽屉覆盖层。
+	 * 2026-12-26 用户口径：电脑端一律双栏（左频道 + 右内容），只有移动端才变抽屉。
+	 * 桌面窄容器仍挂 `.is-narrow` 做紧凑排版，但不再把左栏藏成全屏覆盖层。
+	 */
 	private isSinglePane(): boolean {
-		return Platform.isMobile || this.isNarrow();
+		return Platform.isMobile;
 	}
 
 	/** 宽屏才分第三栏做正文预览；窄一点就退回"点卡片开预览弹窗"。 */
@@ -410,6 +415,7 @@ export class ChannelView extends ItemView {
 		el.toggleClass("is-narrow", narrow);
 		el.toggleClass("is-peek", wide);
 		el.toggleClass("is-nav-open", this.isSinglePane() && this.navOpen);
+		// 迁移/重载后桌面容器会重新从 0 → 实际宽度；移动端一次判定，桌面不等宽度即可出双栏。
 
 		const nav = el.createDiv({ cls: "vc-ch-nav" });
 		const main = el.createDiv({ cls: "vc-ch-main" });
@@ -667,82 +673,62 @@ export class ChannelView extends ItemView {
 		const feed = cut > 0 ? allFeed.filter((m) => m.mtime >= cut) : allFeed;
 
 		const top = main.createDiv({ cls: "vc-ch-top" });
+		// 第一行：频道身份（图标 + 名称 + 来源/篇数）+ 右侧工具。与工具行拆开后，窄桌面也不会挤到总览/排序重叠。
+		const head = top.createDiv({ cls: "vc-ch-head" });
 		if (this.isSinglePane()) {
-			const menu = top.createEl("button", {
+			const menu = head.createEl("button", {
 				cls: "vc-ch-top-btn vc-ch-navtoggle",
-				attr: { "aria-label": "频道列表", title: "频道列表" },
+				attr: { type: "button", "aria-label": "频道列表", title: "频道列表" },
 			});
 			setIcon(menu, "menu");
-			menu.title = "频道列表";
 			menu.addEventListener("click", () => {
 				this.navOpen = !this.navOpen;
 				this.render();
 			});
 		}
 		if (def) {
-			top.createDiv({ cls: "vc-ch-top-name", text: def.name });
-			top.createDiv({ cls: "vc-ch-top-count", text: channelSubtitle(def, feed.length) });
-			if (this.activeKeyword && this.activeKeyword.domainId === def.id) {
-				const chip = top.createEl("button", {
-					cls: "vc-ch-top-btn vc-ch-kw-chip",
-					attr: { type: "button", title: "清除子主题筛选" },
-				});
-				chip.createSpan({ text: `子主题：${this.activeKeyword.kw}` });
-				const x = chip.createSpan({ cls: "vc-ch-kw-chip-x" });
-				setIcon(x, "x");
-				chip.addEventListener("click", () => {
-					this.activeKeyword = null;
-					this.shown = this.currentBatch();
-					this.render();
-				});
-			}
-			top.createDiv({ cls: "vc-ch-top-fill" });
-			// 本周滑块：一个紧凑滑块在 全部→本周→本月→本季 之间切换时间窗，直接筛当前频道流。
-			const winLabels = ["全部", "本周", "本月", "本季"];
-			const win = top.createDiv({ cls: "vc-ch-window", attr: { title: "时间窗：拖动切换 全部 / 本周 / 本月 / 本季" } });
-			const winIco = win.createSpan({ cls: "vc-ch-window-ico" });
-			setIcon(winIco, "calendar-days");
-			win.createSpan({ cls: "vc-ch-window-label", text: winLabels[this.windowIdx] ?? "全部" });
-			const slider = win.createEl("input", {
-				cls: "vc-ch-window-slider",
-				attr: { type: "range", min: "0", max: "3", step: "1", value: String(this.windowIdx), "aria-label": "时间窗：全部到本季" },
-			});
-			slider.addEventListener("input", () => {
-				this.windowIdx = Number(slider.value) || 0;
-				this.shown = PAGE;
-				this.render();
-			});
-			const ovBtn = top.createEl("button", {
+			const badge = head.createDiv({ cls: "vc-ch-mast-badge" });
+			badge.dataset.source = def.source;
+			setIcon(
+				badge,
+				def.source === "bookmark" ? "bookmark" : def.source === "custom" ? "sliders-horizontal" : "compass",
+			);
+			const mastInfo = head.createDiv({ cls: "vc-ch-mast-info" });
+			mastInfo.createDiv({ cls: "vc-ch-top-name", text: def.name });
+			mastInfo.createDiv({ cls: "vc-ch-top-count", text: channelSubtitle(def, feed.length) });
+			head.createDiv({ cls: "vc-ch-top-fill" });
+			const ovBtn = head.createEl("button", {
 				cls: "vc-ch-top-btn vc-ch-overview-toggle" + (this.overviewOpen ? " is-active" : ""),
 				attr: { type: "button", "aria-pressed": String(this.overviewOpen), title: "主题总览：领域与关键词分布" },
 			});
 			setIcon(ovBtn, "map");
-			ovBtn.createSpan({ text: "总览" });
+			ovBtn.createSpan({ cls: "vc-ch-overview-label", text: "总览" });
 			ovBtn.addEventListener("click", () => {
 				this.overviewOpen = !this.overviewOpen;
 				this.render();
 			});
-			const sortWrap = top.createDiv({ cls: "vc-ch-sort" });
+			const sortWrap = head.createDiv({ cls: "vc-ch-sort" });
 			// 「书签顺序」只对书签频道有意义：其它频道没有路径序，选了会变成不排序的乱序。
 			const sortOptions = SORT_OPTIONS.filter(
 				(s) => s.value !== "bookmark" || def.source === "bookmark",
 			);
-			// 2026-11-23：从一排按钮收敛成一颗「↕ 当前排序 ▾」，点开菜单切换。
+			// 2026-11-23：从一排按钮收敛成一颗「当前排序 ▾」，点开菜单切换。
 			const current = sortOptions.find((s) => s.value === def.sort) ?? sortOptions[0];
-					// V1（2026-12-05）：↕ / ▾ 两个字符图标换成线性图标，和全站图标口径一致。
-					const toggle = sortWrap.createEl("button", {
-						cls: "vc-ch-sort-toggle",
-						attr: {
-							"aria-haspopup": "menu",
-							"aria-label": `排序：${current.label}`,
-							title: `排序：${current.label}。点开切换 · ${sortOptions.map((s) => s.hint).join("；")}`,
-						},
-					});
-					const sortIco = toggle.createSpan({ cls: "vc-ch-sort-ico" });
-					setIcon(sortIco, "arrow-up-down");
-					toggle.createSpan({ cls: "vc-ch-sort-label", text: current.label });
-					const caret = toggle.createSpan({ cls: "vc-ch-sort-caret" });
-					setIcon(caret, "chevron-down");
+			// V1（2026-12-05）：↕ / ▾ 两个字符图标换成线性图标，和全站图标口径一致。
+			const toggle = sortWrap.createEl("button", {
+				cls: "vc-ch-sort-toggle",
+				attr: {
+					type: "button",
+					"aria-haspopup": "menu",
+					"aria-label": `排序：${current.label}`,
+					title: `排序：${current.label}。点开切换 · ${sortOptions.map((s) => s.hint).join("；")}`,
+				},
+			});
+			const sortIco = toggle.createSpan({ cls: "vc-ch-sort-ico" });
+			setIcon(sortIco, "arrow-up-down");
+			toggle.createSpan({ cls: "vc-ch-sort-label", text: current.label });
+			const caret = toggle.createSpan({ cls: "vc-ch-sort-caret" });
+			setIcon(caret, "chevron-down");
 			toggle.addEventListener("click", (evt) => {
 				evt.stopPropagation();
 				openMoreMenu(
@@ -756,9 +742,71 @@ export class ChannelView extends ItemView {
 					{ evt, anchorEl: toggle },
 				);
 			});
+
+			// 第二行：频道状态统计 + 子主题筛选 + 时间窗。信息行像真实频道的频道头，不把操作全挤在一行。
+			const tools = top.createDiv({ cls: "vc-ch-tools" });
+			let unread = 0;
+			let reading = 0;
+			let done = 0;
+			let ratedCount = 0;
+			let ratedSum = 0;
+			for (const m of feed) {
+				if (m.status === "在读") reading++;
+				else if (m.status === "已读") done++;
+				else unread++;
+				if (m.rating > 0) {
+					ratedCount++;
+					ratedSum += m.rating;
+				}
+			}
+			if (feed.length) {
+				const stats = tools.createDiv({ cls: "vc-ch-stats" });
+				const addStat = (label: string, value: string, kind: string, tip: string): void => {
+					const span = stats.createSpan({ cls: "vc-ch-stat", attr: { title: tip } });
+					span.dataset.kind = kind;
+					span.createSpan({ cls: "vc-ch-stat-label", text: label });
+					span.createSpan({ cls: "vc-ch-stat-value", text: value });
+				};
+				addStat("未读", String(unread), "unread", "当前时间窗内未读篇数");
+				if (reading) addStat("在读", String(reading), "reading", "当前时间窗内在读篇数");
+				if (done) addStat("已读", String(done), "done", "当前时间窗内已读篇数");
+				if (ratedCount) {
+					addStat("均分", (ratedSum / ratedCount).toFixed(1), "rating", `${ratedCount} 篇有评分`);
+				}
+			}
+			if (this.activeKeyword && this.activeKeyword.domainId === def.id) {
+				const chip = tools.createEl("button", {
+					cls: "vc-ch-kw-chip",
+					attr: { type: "button", title: "清除子主题筛选" },
+				});
+				chip.createSpan({ text: `子主题：${this.activeKeyword.kw}` });
+				const x = chip.createSpan({ cls: "vc-ch-kw-chip-x" });
+				setIcon(x, "x");
+				chip.addEventListener("click", () => {
+					this.activeKeyword = null;
+					this.shown = this.currentBatch();
+					this.render();
+				});
+			}
+			tools.createDiv({ cls: "vc-ch-top-fill" });
+			// 本周滑块：一个紧凑滑块在 全部→本周→本月→本季 之间切换时间窗，直接筛当前频道流。
+			const winLabels = ["全部", "本周", "本月", "本季"];
+			const win = tools.createDiv({ cls: "vc-ch-window", attr: { title: "时间窗：拖动切换 全部 / 本周 / 本月 / 本季" } });
+			const winIco = win.createSpan({ cls: "vc-ch-window-ico" });
+			setIcon(winIco, "calendar-days");
+			win.createSpan({ cls: "vc-ch-window-label", text: winLabels[this.windowIdx] ?? "全部" });
+			const slider = win.createEl("input", {
+				cls: "vc-ch-window-slider",
+				attr: { type: "range", min: "0", max: "3", step: "1", value: String(this.windowIdx), "aria-label": "时间窗：全部到本季" },
+			});
+			slider.addEventListener("input", () => {
+				this.windowIdx = Number(slider.value) || 0;
+				this.shown = PAGE;
+				this.render();
+			});
 		} else {
-			top.createDiv({ cls: "vc-ch-top-name", text: "频道" });
-			top.createDiv({ cls: "vc-ch-top-fill" });
+			head.createDiv({ cls: "vc-ch-top-name", text: "频道" });
+			head.createDiv({ cls: "vc-ch-top-fill" });
 		}
 
 		const flow = main.createDiv({ cls: "vc-ch-flow" });
@@ -876,12 +924,28 @@ export class ChannelView extends ItemView {
 		card.setAttribute("role", "button");
 		card.setAttribute("aria-label", `${baseName(m.path)}，回车打开全文`);
 		if (m.path === this.peekPath) card.addClass("is-selected");
+		const status = m.status || "未读";
+		card.dataset.status = status;
+		if (status === "未读") card.addClass("is-unread");
 
 		const title = baseName(m.path);
-		card.createDiv({
+		const headRow = card.createDiv({ cls: "vc-ch-card-head" });
+		if (status === "未读") {
+			headRow.createSpan({ cls: "vc-ch-unread-dot", attr: { title: "未读" } });
+		}
+		headRow.createDiv({
 			cls: "vc-ch-card-title",
 			text: title.length > 60 ? `${title.slice(0, 60)}…` : title,
 		});
+		const grade = gradeOfRating(m.rating);
+		if (grade) {
+			const gradeEl = headRow.createSpan({
+				cls: "vc-ch-grade",
+				text: grade,
+				attr: { title: `评分 ${m.rating}（${grade} 档）` },
+			});
+			gradeEl.dataset.grade = grade;
+		}
 
 		const excerpt = card.createDiv({ cls: "vc-ch-card-excerpt" });
 		excerpt.dataset.excerptPath = m.path;
@@ -889,20 +953,44 @@ export class ChannelView extends ItemView {
 		// 未读完先占位，避免 30 条摘录陆续回来把下面的卡片顶来顶去
 		excerpt.setText(cached === undefined ? "…" : cached || "（这篇还没有正文）");
 
-		const meta = card.createDiv({ cls: "vc-ch-card-meta" });
-		meta.createSpan({ text: relTime(m.mtime) });
-		meta.createSpan({ text: m.status || "未读" });
-		if (m.rating > 0) meta.createSpan({ text: `评分 ${m.rating}` });
-		if (m.plan) meta.createSpan({ text: `计划 ${m.plan}` });
-		const tags = m.tags
-			.filter((t) => t.trim())
-			.slice(0, 3)
-			.map((t) => this.tagLabel(t));
-		if (tags.length) meta.createSpan({ cls: "vc-ch-card-tags", text: tags.join(" · ") });
+		const foot = card.createDiv({ cls: "vc-ch-card-foot" });
+		const meta = foot.createDiv({ cls: "vc-ch-card-meta" });
+		const statusEl = meta.createSpan({ cls: "vc-ch-status", text: status });
+		statusEl.dataset.status = status;
+		meta.createSpan({ cls: "vc-ch-card-time", text: relTime(m.mtime) });
+		if (m.rating > 0) meta.createSpan({ cls: "vc-ch-card-rating", text: `${m.rating} 分` });
+		if (m.plan) meta.createSpan({ cls: "vc-ch-card-plan", text: `计划 ${m.plan}` });
+		const allTags = m.tags.map((t) => t.trim()).filter(Boolean);
+		const tags = allTags.slice(0, 3).map((t) => this.tagLabel(t));
+		if (tags.length) {
+			const tagWrap = meta.createSpan({ cls: "vc-ch-card-tags" });
+			for (const t of tags) {
+				tagWrap.createSpan({ cls: "vc-ch-tag", text: `#${t}`, attr: { title: `#${t}` } });
+			}
+			if (allTags.length > tags.length) {
+				tagWrap.createSpan({ cls: "vc-ch-tag-more", text: `+${allTags.length - tags.length}` });
+			}
+		}
+		const acts = foot.createDiv({ cls: "vc-ch-card-acts" });
+		const mkAct = (icon: string, label: string, fn: () => void): void => {
+			const b = acts.createEl("button", {
+				cls: "vc-ch-card-act",
+				attr: { type: "button", "aria-label": label, title: label },
+			});
+			setIcon(b, icon);
+			b.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				fn();
+			});
+		};
+		mkAct("clock", "稍后（推迟 7 天）", () => void this.later(m.path));
+		mkAct("eye-off", "不再推荐（30 天）", () => this.mute(m.path));
 
 		card.addEventListener("click", () => this.selectCard(m.path));
 		card.addEventListener("dblclick", () => void this.openRead(m.path));
 		card.addEventListener("keydown", (e) => {
+			// 卡内动作按钮（稍后 / 不再推荐）自己处理键盘，不要被卡片快捷键抢走
+			if (e.target !== card) return;
 			const k = e.key.toLowerCase();
 			if (e.key === "Enter") {
 				e.preventDefault();
