@@ -9,6 +9,7 @@ import { Menu, setIcon } from "obsidian";
 import type { View } from "obsidian";
 import type { ModuleId } from "../modules/contract.ts";
 import { toggleReviewMarker } from "../review/review-marker.ts";
+import { stepAutoHide, type BarVisState } from "./scroll-autohide.ts";
 
 export type SwitcherSide = "main" | "left" | "right";
 
@@ -193,22 +194,76 @@ export function mountViewSwitcherBar(
   // 放到最前：视图自己的头部卡留在下面，切换条永远在窗口最上沿
   host.prepend(bar);
 
+  // 2026-12-26（豆包工作）：恢复「向下滚动收起、向上滚动/回顶出现」。
+  // 宿主自身滚动（.wb-view）用 sticky 隐藏，不占额外高度；内层滚动容器（频道流 / 02 壳）
+  // 用 flow 模式，隐藏时用负 margin 把内容拉上来，避免顶部留一条空白带。
+  bar.dataset.wbBarState = "shown";
+  bar.dataset.wbHideMode = "sticky";
+  const lastYByScroller = new WeakMap<HTMLElement, number>();
+  lastYByScroller.set(host, host.scrollTop);
+  let autoState: BarVisState = "shown";
+  const applyAutoState = (mode: "sticky" | "flow"): void => {
+    bar.dataset.wbHideMode = mode;
+    if (autoState === "hidden") {
+      if (mode === "flow") {
+        const mt = Number.parseFloat(getComputedStyle(bar).marginTop) || 0;
+        bar.style.setProperty("--wb-bar-pull", `${Math.ceil(bar.offsetHeight + mt)}px`);
+      }
+      bar.dataset.wbBarState = "hidden";
+      bar.setAttribute("aria-hidden", "true");
+      (bar as HTMLElement & { inert?: boolean }).inert = true;
+    } else {
+      bar.dataset.wbBarState = "shown";
+      bar.removeAttribute("aria-hidden");
+      (bar as HTMLElement & { inert?: boolean }).inert = false;
+    }
+  };
+  const onAnyScroll = (evt: Event): void => {
+    const t = evt.target;
+    if (!(t instanceof HTMLElement)) return;
+    const insideHost = t === host || host.contains(t);
+    const aboveHost = t.contains(host);
+    if (!insideHost && !aboveHost) return;
+    const y = t.scrollTop;
+    const prevY = lastYByScroller.get(t);
+    if (prevY === undefined) {
+      lastYByScroller.set(t, y);
+      return;
+    }
+    const step = stepAutoHide(autoState, prevY, y);
+    lastYByScroller.set(t, step.lastY);
+    const mode: "sticky" | "flow" = t === host || aboveHost ? "sticky" : "flow";
+    if (step.state !== autoState) {
+      autoState = step.state;
+      applyAutoState(mode);
+    } else if (bar.dataset.wbHideMode !== mode) {
+      bar.dataset.wbHideMode = mode;
+    }
+  };
+  document.addEventListener("scroll", onAnyScroll, { capture: true, passive: true });
+  const stopAutoHide = (): void => document.removeEventListener("scroll", onAnyScroll, { capture: true });
+
+  let observer: MutationObserver | null = null;
   if (options.resilient) {
-    const observer = new MutationObserver(() => {
-      if (!host.contains(bar)) host.prepend(bar);
+    observer = new MutationObserver(() => {
+      if (!host.contains(bar)) {
+        host.prepend(bar);
+        if (autoState === "hidden") applyAutoState("flow");
+      }
       if (listFocusEnabled) {
         ensureFocusBtn();
         if (focusOn) applyFocus(true);
       }
     });
     observer.observe(host, { childList: true, subtree: true });
-    const target = view as unknown as { onClose?: (...args: unknown[]) => unknown };
-    const originalClose = target.onClose;
-    target.onClose = async function patchedClose(this: unknown, ...args: unknown[]) {
-      observer.disconnect();
-      return originalClose?.apply(this, args);
-    };
   }
+  const target = view as unknown as { onClose?: (...args: unknown[]) => unknown };
+  const originalClose = target.onClose;
+  target.onClose = async function patchedClose(this: unknown, ...args: unknown[]) {
+    observer?.disconnect();
+    stopAutoHide();
+    return originalClose?.apply(this, args);
+  };
 
   return bar;
 }
