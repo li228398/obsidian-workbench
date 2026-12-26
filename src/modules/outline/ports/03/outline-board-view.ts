@@ -46,17 +46,19 @@ import { HEALTH_CENTER_VIEW_TYPE } from "./health-center-view";
 import { LINK_CHECKUP_VIEW_TYPE } from "./link-checkup-view";
 import { scanHeadingLinks, type LinkIssue } from "./link-health-scan";
 import { isExcludedMark, parseScoreMark, stripScoreMark } from "./section-score-markup";
-import { readOutlineAttr } from "./outline-attr-model";
 import { setHeadingScore, toggleHeadingIrrelevant } from "./outline-attr-writer";
 import { getOutlineAttrsStore, type OutlineAttrsStore } from "./outline-attrs-store";
 import {
     getOutlineAttr,
     matchesOutlineAttr,
-    OUTLINE_ATTR_KINDS,
-    OUTLINE_ATTR_STATUSES,
     type OutlineAttrFilter,
 } from "./outline-attrs";
-import { promptText } from "./bookmark-view";
+import {
+    appendOutlineAttrBadges,
+    openOutlineAttrFilterMenu,
+    openOutlineHeadingAttrMenu,
+    outlineAttrFilterText,
+} from "./outline-board-attrs";
 import { badge, card, emptyState, statStrip } from "./design/kit";
 import { swallow } from './swallow'
 
@@ -425,70 +427,15 @@ export class OutlineBoardView extends ItemView {
                 // P1：按类型 / 主题 / 状态筛选（右键大纲行设置属性）
                 const attrActive = this.attrFilterActive();
                 const attrChip = filters.createEl("button", {
-                    text: attrActive
-                        ? `属性：${[this.attrFilter.kind, this.attrFilter.topic, this.attrFilter.status].filter(Boolean).join("/") || "已标"}`
-                        : "属性筛选",
+                    text: outlineAttrFilterText(this.attrFilter),
                     cls: "hdd-board-chip" + (attrActive ? " is-on" : ""),
                     attr: { "aria-label": "按大纲属性筛选" },
                 });
                 attrChip.addEventListener("click", (ev: MouseEvent) => {
-                    const menu = new Menu();
-                    const f = this.attrFilter;
-                    for (const k of OUTLINE_ATTR_KINDS) {
-                        menu.addItem((i) =>
-                            i.setTitle(`类型：${k}${f.kind === k ? "  ✓" : ""}`).onClick(() => {
-                                const next: OutlineAttrFilter = { ...f };
-                                if (f.kind === k) delete next.kind;
-                                else next.kind = k;
-                                delete next.any;
-                                this.attrFilter = next;
-                                this.render();
-                            })
-                        );
-                    }
-                    menu.addSeparator();
-                    for (const s of OUTLINE_ATTR_STATUSES) {
-                        menu.addItem((i) =>
-                            i.setTitle(`状态：${s}${f.status === s ? "  ✓" : ""}`).onClick(() => {
-                                const next: OutlineAttrFilter = { ...f };
-                                if (f.status === s) delete next.status;
-                                else next.status = s;
-                                delete next.any;
-                                this.attrFilter = next;
-                                this.render();
-                            })
-                        );
-                    }
-                    menu.addSeparator();
-                    menu.addItem((i) =>
-                        i.setTitle(`主题：${f.topic ? `${f.topic}（点击输入新主题）` : "输入关键词筛选"}`)
-                            .setIcon("search")
-                            .onClick(() => {
-                                void promptText(this.app, "按主题筛选", "输入主题关键词（留空清除）", f.topic || "").then((v) => {
-                                    if (v === null) return;
-                                    const t = v.trim();
-                                    const next: OutlineAttrFilter = { ...f };
-                                    if (t) next.topic = t;
-                                    else delete next.topic;
-                                    delete next.any;
-                                    this.attrFilter = next;
-                                    this.render();
-                                });
-                            })
-                    );
-                    menu.addItem((i) =>
-                        i.setTitle(`只看已标属性${f.any ? "  ✓" : ""}`).setIcon("tag").onClick(() => {
-                            this.attrFilter = f.any ? {} : { any: true };
-                            this.render();
-                        })
-                    );
-                    menu.addItem((i) =>
-                        i.setTitle("清除属性筛选").setIcon("eraser").onClick(() => {
-                            this.attrFilter = {};
-                            this.render();
-                        })
-                    );
-                    menu.showAtMouseEvent(ev);
+                    openOutlineAttrFilterMenu(this.app, ev, this.attrFilter, (next) => {
+                        this.attrFilter = next;
+                        this.render();
+                    });
                 });
             },
         });
@@ -1484,87 +1431,24 @@ export class OutlineBoardView extends ItemView {
         }
     }
 
-    /** 单条大纲右键菜单：统一入口设置评分 / 不相关（只改标题行尾标记） */
+    /** 大纲行右键菜单（评分 / 不相关 / 属性）→ 拆至 outline-board-attrs.ts。 */
     private openHeadingAttrMenu(ev: MouseEvent, h: BoardHeading): void {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const attr = readOutlineAttr(h.title);
-        const menu = new Menu();
-        menu.addItem((i) =>
-            i.setTitle(attr.irrelevant ? "取消「不相关」" : "标为不相关（不计入文档分）")
-                .setIcon(attr.irrelevant ? "eye" : "eye-off")
-                .onClick(() => void this.mutateHeadingAttr(h, "toggle-irrelevant"))
+        openOutlineHeadingAttrMenu(
+            {
+                app: this.app,
+                store: this.attrStore,
+                nthOfHeading: (x) => this.nthOfHeading(x),
+                setAttr: (x, patch) => void this.setHeadingAttr(x, patch),
+                mutate: (x, action) => void this.mutateHeadingAttr(x, action),
+            },
+            ev,
+            h
         );
-        menu.addSeparator();
-        for (let s = 1; s <= 6; s++) {
-            menu.addItem((i) =>
-                i.setTitle(`${s} 分${attr.score === s ? "  ✓" : ""}`)
-                    .setIcon(attr.score === s ? "check" : "dot")
-                    .onClick(() => void this.mutateHeadingAttr(h, s))
-            );
-        }
-        if (attr.score !== null) {
-            menu.addItem((i) =>
-                i.setTitle("清除人工评分").setIcon("eraser").onClick(() => void this.mutateHeadingAttr(h, null))
-            );
-        }
-        // P1：类型 / 主题 / 状态（sidecar 属性，不写标题）
-        menu.addSeparator();
-        const store = this.attrStore;
-        if (!store) {
-            // 属性表尚未加载完：禁用属性段，避免误以为已写入
-            menu.addItem((i) => i.setTitle("属性表加载中…").setIcon("loader").setDisabled(true));
-        }
-        const nth = this.nthOfHeading(h);
-        const rec = store ? getOutlineAttr(store.getData(), h.filePath, h.title, nth) : undefined;
-        for (const k of OUTLINE_ATTR_KINDS) {
-            menu.addItem((i) =>
-                i.setTitle(`类型：${k}${rec?.kind === k ? "  ✓" : ""}`).onClick(() =>
-                    void this.setHeadingAttr(h, { kind: rec?.kind === k ? "" : k })
-                )
-            );
-        }
-        menu.addItem((i) =>
-            i.setTitle(`主题：${rec?.topic ?? "未设置"}（点击编辑）`).setIcon("pencil").onClick(() => {
-                void promptText(this.app, "设置大纲主题", "输入主题（留空清除）", rec?.topic || "").then((v) => {
-                    if (v === null) return;
-                    void this.setHeadingAttr(h, { topic: v.trim() });
-                });
-            })
-        );
-        for (const s of OUTLINE_ATTR_STATUSES) {
-            menu.addItem((i) =>
-                i.setTitle(`状态：${s}${rec?.status === s ? "  ✓" : ""}`).onClick(() =>
-                    void this.setHeadingAttr(h, { status: rec?.status === s ? "" : s })
-                )
-            );
-        }
-        if (rec && (rec.kind || rec.topic || rec.status)) {
-            menu.addItem((i) =>
-                i.setTitle("清除全部属性").setIcon("eraser").onClick(() =>
-                    void this.setHeadingAttr(h, { kind: "", topic: "", status: "" })
-                )
-            );
-        }
-        menu.showAtMouseEvent(ev);
     }
 
-    /** P1 属性徽标：把 sidecar 的类型 / 主题 / 状态直接标在看板行内（有才显示，不制造空徽标） */
+    /** P1 属性徽标：把 sidecar 的类型 / 主题 / 状态标在看板行内 → 拆至 outline-board-attrs.ts。 */
     private appendAttrBadges(row: HTMLElement, h: BoardHeading): void {
-        // 上手成本：右键菜单是隐藏入口，行悬停给一句可发现提示
-        if (!row.getAttribute("title")) {
-            row.setAttribute("title", "右键设置评分 / 不相关 / 类型 / 主题 / 状态");
-        }
-        const store = this.attrStore;
-        if (!store) return;
-        const rec = getOutlineAttr(store.getData(), h.filePath, h.title, this.nthOfHeading(h));
-        if (!rec) return;
-        if (rec.kind) badge(row, { text: rec.kind, tone: "neutral", title: "大纲类型" });
-        if (rec.topic) badge(row, { text: `#${rec.topic}`, tone: "neutral", title: "大纲主题" });
-        if (rec.status) {
-            const tone = rec.status === "已完成" ? "ok" : rec.status === "待办" || rec.status === "进行中" ? "pending" : "neutral";
-            badge(row, { text: rec.status, tone, title: "大纲状态" });
-        }
+        appendOutlineAttrBadges(row, this.attrStore, h, this.nthOfHeading(h));
     }
 
     /** 写一条 sidecar 属性并落盘，随后重绘（属性筛选即时生效） */
