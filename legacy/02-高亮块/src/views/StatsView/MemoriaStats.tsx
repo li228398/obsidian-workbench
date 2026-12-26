@@ -417,6 +417,8 @@ export function MemoriaStats({ blocks: rawBlocks, isMobile = false, themes = [],
   }, [filteredBlocks, selectedTag, tagLegendData.total])
 
   const maxCopyCount = Math.max(...Object.values(copyDistribution), 1)
+  // P2-4：没有任何复制记录时不画一排空灰柱，直接给一句空态
+  const totalCopyCount = Object.values(copyDistribution).reduce((n, v) => n + v, 0)
 
   const handleExportCSV = () => {
     const headers = ['ID', 'Title', 'Content', 'Theme', 'Tags', 'File', 'Created At', 'Updated At', 'Copied Count']
@@ -1146,6 +1148,9 @@ ${climate.forecast.map(d => {
 
       <div style={{ marginBottom: '28px' }}>
         <SectionHead icon="clipboard-list" title="复制次数分布" />
+        {totalCopyCount === 0 ? (
+          <div style={{ padding: '16px 0', fontSize: '13px', color: 'var(--text-faint)' }}>还没有复制记录，产生复制后这里会出现分布。</div>
+        ) : (
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div style={{ display: 'flex', alignItems: 'stretch', gap: '4px', height: '120px', padding: '0 2px', minWidth: isMobile ? '360px' : 'auto' }}>
           {Object.entries(copyDistribution).map(([range, count]) => {
@@ -1179,6 +1184,7 @@ ${climate.forecast.map(d => {
           })}
         </div>
         </div>
+        )}
       </div>
 
       {topLevelTags.length > 0 && (
