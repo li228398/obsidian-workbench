@@ -1960,10 +1960,10 @@ async function main() {
     await settle(400); // 菜单是 setTimeout(0) 弹的，等一拍
     const menu = globalThis.__lastMenu;
     if (!menu) errors.push("主视图切换：没有构造出 Menu（命令没走到 viewSwitcher）");
-    else if (menu.items.length !== 14) {
-      errors.push(`主视图切换菜单项数不对：${menu.items.length}（应 14，缺项=facade 少方法）`);
+    else if (menu.items.length !== 17) {
+      errors.push(`主视图切换菜单项数不对：${menu.items.length}（应 17 = 14 个视图 + 3 个低频维护动作，缺项=facade 少方法）`);
     } else {
-      viewSwitcherProbe = `${menu.items.length} 项`;
+      viewSwitcherProbe = `${menu.items.length} 项（14 视图 + 3 维护）`;
     }
   } catch (e) {
     errors.push(`主视图切换菜单抛错：${e instanceof Error ? e.message : String(e)}`);

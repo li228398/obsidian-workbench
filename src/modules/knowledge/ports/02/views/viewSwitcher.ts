@@ -61,6 +61,16 @@ export const TAB_VIEWS: TabViewItem[] = [
  *
  * @param evt 鼠标事件（ribbon 点击）或坐标；命令调用可不传，自动定位到当前视图附近。
  */
+/**
+ * 低频维护动作：不占视图头部按钮，统一收进主视图切换菜单底部。
+ * 只收命令面板里已有、平时很少点的维护命令；高频入口保持原位。
+ */
+const LOW_FREQ_ACTIONS: { id: string; name: string; icon: string; desc: string }[] = [
+  { id: 'workbench-full-diagnostic', name: '全量体检', icon: 'stethoscope', desc: '逐个打开视图巡检，约 1 分钟' },
+  { id: 'workbench-self-check', name: '全面自检', icon: 'shield-check', desc: '检查数据完整性与配置状态' },
+  { id: 'workbench-clear-cache', name: '清空缓存', icon: 'eraser', desc: '清掉插件缓存，重建索引前使用' },
+]
+
 export function showViewSwitcher(plugin: IHighlightBlocksPlugin, evt?: MouseEvent | { x: number; y: number }): void {
   const app: App = (plugin as any).app
   const p = plugin as any
@@ -87,6 +97,21 @@ export function showViewSwitcher(plugin: IHighlightBlocksPlugin, evt?: MouseEven
         void Promise.resolve(fn.call(p)).catch((e: any) => {
           new Notice(`打开「${v.name}」失败: ${e?.message || e}`)
         })
+      })
+    })
+  }
+
+  // 低频维护动作：收进同一菜单底部，不再占用各视图头部位置
+  menu.addSeparator()
+  for (const act of LOW_FREQ_ACTIONS) {
+    menu.addItem((item) => {
+      item.setTitle(`维护：${act.name}`).setIcon(act.icon)
+      const dom = (item as any).dom as HTMLElement | undefined
+      if (dom && typeof dom.setAttribute === 'function') dom.setAttribute('title', act.desc)
+      item.onClick(() => {
+        const cmd = (app as any).commands
+        const ok = cmd?.executeCommandById?.(`obsidian-workbench:${act.id}`)
+        if (ok === false) new Notice(`未找到维护命令「${act.name}」`)
       })
     })
   }
