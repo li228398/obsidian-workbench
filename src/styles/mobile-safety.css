@@ -552,6 +552,7 @@ body.is-mobile .workspace-leaf-content .view-content:has(> .wb-switcher-bar) > *
     .wb-view {
         min-width: 0;
         padding-inline: var(--wb-sp-2);
+        overflow-wrap: anywhere;
     }
 }
 
