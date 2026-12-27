@@ -43,11 +43,11 @@ test("2026-12-27 · 02 设置区：补回常用项与主题管理入口，且投
   assert.equal(themeItem?.kind, "button");
   for (const [key, spec] of Object.entries(KNOWLEDGE_SETTING_PROJECTIONS)) {
     assert.ok(keys.has(key), `投影键 ${key} 必须在设置区中声明`);
-    assert.ok(["boolean", "number", "string"].includes(spec.kind));
+    assert.ok(["boolean", "number", "string", "list"].includes(spec.kind));
   }
   // 其余非 button 项都必须是合法控件类型
   for (const item of KNOWLEDGE_SETTINGS_SECTION.items) {
-    assert.ok(["toggle", "text", "textarea", "number", "slider", "dropdown", "color", "button"].includes(item.kind));
+    assert.ok(["toggle", "text", "textarea", "number", "slider", "dropdown", "multiselect", "color", "button"].includes(item.kind));
   }
 });
 

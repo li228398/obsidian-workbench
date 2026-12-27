@@ -10,6 +10,7 @@ import {
 } from '../../services/memoriaStore'
 import { addPresetDirToPasture } from '../../components/field-manor/io'
 import { swallow } from '../../utils/swallow'
+import { displayTags, tagMatchesDisplay } from '../../core/tagNamespace'
 
 interface MemoriaViewProps {
   app: App
@@ -250,13 +251,13 @@ export function MemoriaView(props: MemoriaViewProps) {
   // 标签与计数均由内存数据派生
   const tags = useMemo(() => {
     const s = new Set<string>()
-    allNotes.forEach((n) => n.tags.forEach((t) => s.add(t)))
+    allNotes.forEach((n) => displayTags(n.tags).forEach((t) => s.add(t)))
     return Array.from(s).sort()
   }, [allNotes])
   // 2.0 闪念→田野：标签出现>=2 视为「潜在方向」聚类信号
   const potentialDirs = useMemo(() => {
     const cnt = new Map<string, number>()
-    allNotes.forEach((n) => Array.from(new Set(n.tags)).forEach((t) => cnt.set(t, (cnt.get(t) ?? 0) + 1)))
+    allNotes.forEach((n) => Array.from(new Set(displayTags(n.tags))).forEach((t) => cnt.set(t, (cnt.get(t) ?? 0) + 1)))
     return Array.from(cnt.entries()).filter(([, c]) => c >= 2).map(([t]) => t).sort()
   }, [allNotes])
   const [addingDir, setAddingDir] = useState('')
@@ -318,8 +319,8 @@ export function MemoriaView(props: MemoriaViewProps) {
       else if (typeFilter === 'image') { if (!n.hasImage) return false }
       // 「只看未完成」：整条闪念的任务全勾完就隐藏（仅对任务类生效）
       if (onlyOpen && n.taskTotal > 0 && n.taskOpen === 0) return false
-      if (tagFilter && !n.tags.includes(tagFilter)) return false
-      if (q && !n.content.toLowerCase().includes(q) && !n.tags.some((t) => t.toLowerCase().includes(q))) return false
+      if (tagFilter && !n.tags.some((t) => tagMatchesDisplay(t, tagFilter))) return false
+      if (q && !n.content.toLowerCase().includes(q) && !displayTags(n.tags).some((t) => t.toLowerCase().includes(q))) return false
       return true
     })
   }, [allNotes, typeFilter, onlyOpen, tagFilter, search])
@@ -671,7 +672,7 @@ export function MemoriaView(props: MemoriaViewProps) {
           </div>
           {n.tags.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
-              {n.tags.map((t) => (
+              {displayTags(n.tags).map((t) => (
                 <span key={t} className="mm-tag" onClick={(e) => { e.stopPropagation(); setTagFilter(tagFilter === t ? '' : t) }}>#{t}</span>
               ))}
             </div>
@@ -704,7 +705,7 @@ export function MemoriaView(props: MemoriaViewProps) {
               {essay.refs.length > 0 && (
                 <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: 6, background: 'var(--wb-c-line)', color: 'var(--text-muted)' }}>引用 {essay.refs.length} 条</span>
               )}
-              {n.tags.map((t) => (
+              {displayTags(n.tags).map((t) => (
                 <span key={t} className="mm-tag" onClick={(e) => { e.stopPropagation(); setTagFilter(tagFilter === t ? '' : t) }}>#{t}</span>
               ))}
             </div>

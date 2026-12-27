@@ -19,6 +19,7 @@
 import type { HighlightBlock } from '../../../../types.ts'
 import type { HealthMetrics } from '../../../../core/healthCalculations'
 import { safeTags, safeTheme } from '../../../../core/schemaGuards.ts'
+import { displayTags, tagMatchesDisplay } from '../../../../core/tagNamespace'
 import { hasUserTitle } from '../../../../core/blockTitle'
 import { hasCompletenessDefect } from '../generators'
 import {
@@ -173,14 +174,14 @@ export function applyResidentFilters<T>(opts: ApplyFiltersOptions<T>): T[] {
     }
 
     if (tag) {
-      const tags = safeTags(block).map(t => t.toLowerCase())
-      if (!tags.includes(tag)) return false
+      // 展示层已剥命名空间前缀，筛选按同一口径匹配（保持原大小写不敏感）
+      if (!safeTags(block).some((raw) => tagMatchesDisplay(raw, tag))) return false
     }
 
     if (q) {
       const title = (block.title || '').toLowerCase()
       const content = (block.content || '').toLowerCase()
-      const tags = safeTags(block).join(' ').toLowerCase()
+      const tags = displayTags(safeTags(block)).join(' ').toLowerCase()
       if (!title.includes(q) && !content.includes(q) && !tags.includes(q)) return false
     }
 

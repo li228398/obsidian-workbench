@@ -18,7 +18,12 @@ import type {
   ChangeRulerSettingsFields,
 } from "./ports/01/settings.ts";
 import { DEFAULT_NUMBERING_CONFIG } from "./ports/01/core/auto-number.ts";
-import { DEFAULT_LINT_SETTINGS } from "./ports/01/settings.ts";
+import {
+  COMPLETION_SCOPES,
+  DEFAULT_COMPLETION,
+  DEFAULT_LINT_SETTINGS,
+  DEFAULT_SETTINGS,
+} from "./ports/01/settings.ts";
 import type { LegacyChangelogHost } from "./host/types.ts";
 
 /**
@@ -38,7 +43,7 @@ import type { LegacyChangelogHost } from "./host/types.ts";
 export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
   id: "changelog",
   title: "仓库变动（01）",
-  desc: "编号与整理的关键配置。分类规则、摘录分流档案仍在各自模态里编辑（整理台 / 摘录自动分流），这里只放不配就跑不起来的几项。",
+  desc: "编号整理、编辑器增强、标签与领域、扫描范围、自动补全与自定义词典都在这里；改完即读即生效（数组类一项一行或逗号分隔）。",
   order: MODULE_ORDER.changelog,
   items: [
     {
@@ -561,6 +566,312 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
         { value: "6", label: "≥ 6 分（S·6）" },
       ],
     },
+
+    // ── 标签与领域（2026-12-27）：01 的频道 / 标签树 / 知识地图 / 整理卡共用的标签根设置 ──
+    {
+      key: "km-tag-roots",
+      label: "领域标签根（知识地图 / 频道去掉的前缀）",
+      kind: "textarea",
+      group: "标签与领域",
+      desc: "每行一个根名（或逗号分隔）。标签「关键词/领域/子项」在频道与知识地图里展示为「领域/子项」；留空则回退默认「关键词」。",
+      placeholder: "关键词",
+      default: "关键词",
+    },
+    {
+      key: "tag-tree-skip-roots",
+      label: "标签树跳过的命名空间根",
+      kind: "textarea",
+      group: "标签与领域",
+      desc: "这些根只作命名空间，标签树直接展示它们的二级，避免整棵树塌缩成单一根。每行一个，默认「关键词」。",
+      placeholder: "关键词",
+      default: "关键词",
+    },
+    {
+      key: "tag-tree-ignore-tags",
+      label: "标签树完全忽略的根",
+      kind: "textarea",
+      group: "标签与领域",
+      desc: "这些根及其全部子孙不进入标签树（例如把文档标签与插件专属的「高亮块/…」分开）。每行一个，默认「高亮块」；清空则不过滤。",
+      placeholder: "高亮块",
+      default: "高亮块",
+    },
+
+    // ── 扫描与排除（2026-12-27）：快照 / 快照后端与语义补全共用的忽略范围 ──
+    {
+      key: "ignore-folders",
+      label: "忽略的文件夹",
+      kind: "textarea",
+      group: "扫描与排除",
+      desc: "仓库快照、变动统计与语义补全不读取这些文件夹（相对库根）。每行一个，默认忽略 .obsidian / .trash / .repo-dashboard。",
+      placeholder: ".obsidian\n.trash\n.repo-dashboard",
+      default: ".obsidian\n.trash\n.repo-dashboard",
+    },
+    {
+      key: "excluded-tags",
+      label: "排除的标签",
+      kind: "textarea",
+      group: "扫描与排除",
+      desc: "带这些标签（不含 #）的笔记不纳入快照与变动统计。每行一个或逗号分隔；留空表示不排除。",
+      placeholder: "草稿\n模板",
+      default: "",
+    },
+
+    // ── 未完成笔记（2026-12-27）：IncompleteNotesView 的达标线与排除范围 ──
+    {
+      key: "incomplete-target-words",
+      label: "未完成笔记 · 目标字数",
+      kind: "number",
+      group: "未完成笔记",
+      desc: "单篇低于该字数视为「未完成」。",
+      default: DEFAULT_SETTINGS.incompleteNotes.targetWords,
+      min: 500,
+      max: 200000,
+      step: 500,
+    },
+    {
+      key: "incomplete-exclude-folders",
+      label: "未完成笔记 · 排除文件夹",
+      kind: "textarea",
+      group: "未完成笔记",
+      desc: "这些文件夹下的笔记不计入未完成考核；每行一个相对路径。",
+      placeholder: "模板\n归档",
+      default: "",
+    },
+    {
+      key: "incomplete-exclude-tags",
+      label: "未完成笔记 · 排除标签",
+      kind: "textarea",
+      group: "未完成笔记",
+      desc: "带这些标签（不含 #）的笔记不计入未完成考核；每行一个。",
+      placeholder: "草稿",
+      default: "",
+    },
+
+    // ── 自动补全与自定义词典（2026-12-27）：把 01 完整 CompletionSettings 接进统一设置页 ──
+    {
+      key: "completion-enabled",
+      label: "智能自动补全",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "编辑器内输入时弹出候选（当前文档 / 全库 / 自定义词典 / 语义实体 / 属性 / 标签 / @ 行内块引用）。",
+      default: DEFAULT_COMPLETION.enabled,
+    },
+    {
+      key: "completion-scopes",
+      label: "启用的补全范围",
+      kind: "multiselect",
+      group: "自动补全与词典",
+      desc: "关闭某范围后该来源不再参与候选与排序；未落地项（搜索词）不在选项里。",
+      default: [...DEFAULT_COMPLETION.scopes],
+      options: COMPLETION_SCOPES.filter((s) => s.ready && (DEFAULT_COMPLETION.scopes as string[]).includes(s.id)).map((s) => ({
+        value: s.id,
+        label: s.label,
+      })),
+    },
+    {
+      key: "completion-auto-trigger",
+      label: "输入时自动触发",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "关掉后只有显式触发前缀（如 / 或 @）才弹候选。",
+      default: DEFAULT_COMPLETION.autoTrigger,
+    },
+    {
+      key: "completion-delay-ms",
+      label: "触发延迟（毫秒）",
+      kind: "number",
+      group: "自动补全与词典",
+      desc: "停止输入多久后弹候选；越大越省性能。",
+      default: DEFAULT_COMPLETION.delayMs,
+      min: 0,
+      max: 1000,
+      step: 20,
+    },
+    {
+      key: "completion-min-chars",
+      label: "最少输入字数",
+      kind: "number",
+      group: "自动补全与词典",
+      desc: "中文输入几个字后开始补全（默认 1）。",
+      default: DEFAULT_COMPLETION.minChars,
+      min: 1,
+      max: 6,
+      step: 1,
+    },
+    {
+      key: "completion-max-suggestions",
+      label: "候选最多显示",
+      kind: "number",
+      group: "自动补全与词典",
+      desc: "单次弹出的候选条数上限。",
+      default: DEFAULT_COMPLETION.maxSuggestions,
+      min: 3,
+      max: 30,
+      step: 1,
+    },
+    {
+      key: "completion-fuzzy",
+      label: "模糊匹配",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "允许跳字匹配（如「zs」匹配「知识管理」）；关掉后只做前缀 / 包含匹配。",
+      default: DEFAULT_COMPLETION.fuzzy,
+    },
+    {
+      key: "completion-min-score",
+      label: "最低匹配分",
+      kind: "slider",
+      group: "自动补全与词典",
+      desc: "候选得分低于该值不显示；越高越严格。",
+      default: DEFAULT_COMPLETION.minScore,
+      min: 0.1,
+      max: 0.9,
+      step: 0.05,
+    },
+    {
+      key: "completion-suppress-line-prefixes",
+      label: "行首抑制前缀",
+      kind: "text",
+      group: "自动补全与词典",
+      desc: "行首命中这些字符开头时不弹（用 | 分隔），默认 > | + | #，避免在引用、列表、标题标记上乱弹。",
+      placeholder: ">|-|+|#",
+      default: DEFAULT_COMPLETION.suppressLinePrefixes,
+    },
+    {
+      key: "completion-suppress-line-patterns",
+      label: "整行抑制正则",
+      kind: "textarea",
+      group: "自动补全与词典",
+      desc: "每行一条正则；整行命中则不弹候选（默认避开分隔线 --- 与表格行 |）。",
+      placeholder: "^---$|^\\|",
+      default: DEFAULT_COMPLETION.suppressLinePatterns,
+    },
+    {
+      key: "completion-suppress-ime",
+      label: "输入法组字期间不弹",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "中文拼音还在组字时不打断输入。",
+      default: DEFAULT_COMPLETION.suppressDuringIme,
+    },
+    {
+      key: "completion-suppress-code",
+      label: "代码块内不弹",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "光标在 ``` 代码块里时禁用普通补全。",
+      default: DEFAULT_COMPLETION.suppressInCodeBlock,
+    },
+    {
+      key: "completion-suppress-math",
+      label: "公式块内不弹",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "光标在 $$ 数学公式里时禁用普通补全。",
+      default: DEFAULT_COMPLETION.suppressInMath,
+    },
+    {
+      key: "completion-dictionary-paths",
+      label: "自定义词典文件",
+      kind: "textarea",
+      group: "自动补全与词典",
+      desc: "每行一个词典文件（相对库根，支持 .md / .txt / .json）。每行格式：显示文本|插入文本=>光标落点；例：高亮块=>高亮块$END$。",
+      placeholder: "词典/我的词典.md\n词典/术语表.txt",
+      default: DEFAULT_COMPLETION.dictionaryPaths,
+    },
+    {
+      key: "completion-builtin-dictionary",
+      label: "启用内置词典",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "保留开箱即用的 callout、frontmatter 模板等片段。",
+      default: DEFAULT_COMPLETION.builtinDictionary,
+    },
+    {
+      key: "completion-dictionary-col-delim",
+      label: "词典列分隔符",
+      kind: "text",
+      group: "自动补全与词典",
+      desc: "词典每行「显示|插入」里分隔显示与插入文本的符号。",
+      placeholder: "|",
+      default: DEFAULT_COMPLETION.dictionaryColDelim,
+    },
+    {
+      key: "completion-dictionary-insert-delim",
+      label: "显示 → 插入分隔符",
+      kind: "text",
+      group: "自动补全与词典",
+      desc: "词典项内分隔显示文本与替换文本的符号，默认 =>。",
+      placeholder: "=>",
+      default: DEFAULT_COMPLETION.dictionaryInsertDelim,
+    },
+    {
+      key: "completion-dictionary-caret",
+      label: "插入后的光标占位符",
+      kind: "text",
+      group: "自动补全与词典",
+      desc: "插入文本里该占位符会把光标落在这里（并移除占位符本身）。",
+      placeholder: "$END$",
+      default: DEFAULT_COMPLETION.dictionaryCaretSymbol,
+    },
+    {
+      key: "completion-semantic-prefix",
+      label: "语义补全触发前缀",
+      kind: "text",
+      group: "自动补全与词典",
+      desc: "输入该前缀后只搜最近改动 / 在读 / 收藏 / 待查片段 / 重要日期；留空表示不用前缀触发。",
+      placeholder: "/",
+      default: DEFAULT_COMPLETION.semanticPrefix,
+    },
+    {
+      key: "completion-semantic-auto",
+      label: "语义实体参与普通输入补全",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "关掉时只在显式前缀后搜语义实体，避免无差别打扰。",
+      default: DEFAULT_COMPLETION.semanticAutoTrigger,
+    },
+    {
+      key: "completion-block-ref-prefix",
+      label: "行内块引用触发前缀",
+      kind: "text",
+      group: "自动补全与词典",
+      desc: "输入该前缀（默认 @）搜全库块并插入 [[文件#^锚点]]；留空表示不用前缀触发。",
+      placeholder: "@",
+      default: DEFAULT_COMPLETION.blockRefPrefix,
+    },
+    {
+      key: "completion-block-ref-render",
+      label: "行内块引用直接铺开正文",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "开启后 ![[文件#^锚点]] 在编辑器里直接渲染成引用正文，而不是原生块级嵌入。",
+      default: DEFAULT_COMPLETION.blockRefRender,
+    },
+    {
+      key: "completion-yield",
+      label: "检测到 Various Complements 时让位",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "装了 Various Complements 时，通用词范围不抢它的触发。",
+      default: DEFAULT_COMPLETION.yieldToVariousComplements,
+    },
+    {
+      key: "completion-force-override",
+      label: "强制覆盖原生补全",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "忽略宿主与其他补全插件的冲突判断，始终接管。",
+      default: DEFAULT_COMPLETION.forceOverride,
+    },
+    {
+      key: "completion-disable-mobile",
+      label: "手机上禁用自动补全",
+      kind: "toggle",
+      group: "自动补全与词典",
+      desc: "移动端编辑器不注册补全，避免软键盘遮挡。",
+      default: DEFAULT_COMPLETION.disableOnMobile,
+    },
   ],
 };
 
@@ -575,6 +886,40 @@ export function parseRoots(raw: string): string[] {
     out.push(p);
   }
   return out;
+}
+
+/** 列表类设置：一项一行或逗号分隔，去空去重；tag 模式去掉前导 # */
+export function parseSettingList(raw: unknown, opts?: { stripHash?: boolean; stripSlashes?: boolean }): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of String(raw ?? "").split(/[\n,]/)) {
+    let p = part.trim();
+    if (opts?.stripHash) p = p.replace(/^#+/, "");
+    if (opts?.stripSlashes) p = p.replace(/^\/+|\/+$/g, "");
+    if (!p || seen.has(p)) continue;
+    seen.add(p);
+    out.push(p);
+  }
+  return out;
+}
+
+/** 兼容数组或文本的列表解析：旧 state 桶里是数组，设置项里是文本 */
+function coerceList(raw: unknown, fallback: string[], opts?: { stripHash?: boolean; stripSlashes?: boolean }): string[] {
+  if (Array.isArray(raw)) {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const item of raw) {
+      let p = String(item ?? "").trim();
+      if (opts?.stripHash) p = p.replace(/^#+/, "");
+      if (opts?.stripSlashes) p = p.replace(/^\/+|\/+$/g, "");
+      if (!p || seen.has(p)) continue;
+      seen.add(p);
+      out.push(p);
+    }
+    return out;
+  }
+  if (typeof raw === "string") return parseSettingList(raw, opts);
+  return [...fallback];
 }
 
 /**
@@ -837,4 +1182,106 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
       },
     });
   }
+
+  // ── 2026-12-27：标签根 / 扫描排除 / 未完成笔记 / 自动补全（全部读时现算）──
+  // 这些字段在搬迁件里被直接按 `plugin.settings.xxx` 读取；不投影的话，
+  // 设置页改完只落在 modules.changelog 桶里，运行时读到的还是旧 state 快照。
+  const baseKmTagRoots = coerceList(host.settings.kmTagRoots, ["关键词"], { stripHash: true });
+  const baseTagTreeSkipRoots = coerceList(host.settings.tagTreeSkipRoots, ["关键词"], { stripHash: true });
+  const baseTagTreeIgnoreTags = coerceList(host.settings.tagTreeIgnoreTags, ["高亮块"], { stripHash: true });
+  const baseIgnoreFolders = coerceList(host.settings.ignoreFolders, [".obsidian", ".trash", ".repo-dashboard"], { stripSlashes: true });
+  const baseExcludedTags = coerceList(host.settings.excludedTags, [], { stripHash: true });
+  const baseIncomplete = { ...DEFAULT_SETTINGS.incompleteNotes, ...((host.settings.incompleteNotes as object | undefined) ?? {}) };
+  const tagArrayProps: Array<[string, string, string[], { stripHash?: boolean; stripSlashes?: boolean }]> = [
+    ["kmTagRoots", "km-tag-roots", baseKmTagRoots, { stripHash: true }],
+    ["tagTreeSkipRoots", "tag-tree-skip-roots", baseTagTreeSkipRoots, { stripHash: true }],
+    ["tagTreeIgnoreTags", "tag-tree-ignore-tags", baseTagTreeIgnoreTags, { stripHash: true }],
+    ["ignoreFolders", "ignore-folders", baseIgnoreFolders, { stripSlashes: true }],
+    ["excludedTags", "excluded-tags", baseExcludedTags, { stripHash: true }],
+  ];
+  for (const [prop, key, fallback, opts] of tagArrayProps) {
+    Object.defineProperty(host.settings, prop, {
+      configurable: true,
+      enumerable: true,
+      get(): string[] {
+        return coerceList(readSetting(key, fallback), fallback, opts);
+      },
+      set() {
+        /* no-op：设置区是唯一写入点 */
+      },
+    });
+  }
+  Object.defineProperty(host.settings, "incompleteNotes", {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const targetRaw = Number(readSetting("incomplete-target-words", baseIncomplete.targetWords));
+      const targetWords = Number.isFinite(targetRaw) ? Math.max(100, Math.round(targetRaw)) : baseIncomplete.targetWords;
+      return {
+        ...baseIncomplete,
+        targetWords,
+        excludeFolders: coerceList(readSetting("incomplete-exclude-folders", baseIncomplete.excludeFolders ?? []), baseIncomplete.excludeFolders ?? [], { stripSlashes: true }),
+        excludeTags: coerceList(readSetting("incomplete-exclude-tags", baseIncomplete.excludeTags ?? []), baseIncomplete.excludeTags ?? [], { stripHash: true }),
+      };
+    },
+    set() {
+      /* no-op：设置区是唯一写入点 */
+    },
+  });
+
+  // 自动补全：旧 data.json 的 `changelog.completion` 是整份对象；新设置页把它拆成独立标量项。
+  // 未显式保存过的项一律回落到旧对象（而不是 DEFAULT），迁移用户不会丢自定义词典与触发前缀。
+  const baseCompletion = {
+    ...DEFAULT_COMPLETION,
+    ...((host.settings.completion as object | undefined) ?? {}),
+  } as typeof DEFAULT_COMPLETION;
+  const cBool = (key: string, fallback: boolean): boolean => readSetting(key, fallback) === true;
+  const cBoolDefaultTrue = (key: string, fallback: boolean): boolean => readSetting(key, fallback) !== false;
+  const cNum = (key: string, fallback: number, min: number, max: number): number => {
+    const n = Number(readSetting(key, fallback));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  const cStr = (key: string, fallback: string): string => String(readSetting(key, fallback) ?? "");
+  const validScopeIds = new Set<string>(COMPLETION_SCOPES.filter((s) => s.ready).map((s) => s.id));
+  Object.defineProperty(host.settings, "completion", {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const rawScopes = readSetting("completion-scopes", baseCompletion.scopes);
+      const scopes = Array.isArray(rawScopes)
+        ? rawScopes.map((s) => String(s)).filter((s) => validScopeIds.has(s))
+        : null;
+      return {
+        enabled: cBoolDefaultTrue("completion-enabled", baseCompletion.enabled),
+        scopes: (scopes ?? [...baseCompletion.scopes]) as typeof baseCompletion.scopes,
+        autoTrigger: cBoolDefaultTrue("completion-auto-trigger", baseCompletion.autoTrigger),
+        delayMs: cNum("completion-delay-ms", baseCompletion.delayMs, 0, 2000),
+        minChars: cNum("completion-min-chars", baseCompletion.minChars, 1, 10),
+        suppressDuringIme: cBoolDefaultTrue("completion-suppress-ime", baseCompletion.suppressDuringIme),
+        suppressInCodeBlock: cBoolDefaultTrue("completion-suppress-code", baseCompletion.suppressInCodeBlock),
+        suppressInMath: cBoolDefaultTrue("completion-suppress-math", baseCompletion.suppressInMath),
+        suppressLinePrefixes: cStr("completion-suppress-line-prefixes", baseCompletion.suppressLinePrefixes),
+        suppressLinePatterns: cStr("completion-suppress-line-patterns", baseCompletion.suppressLinePatterns),
+        maxSuggestions: cNum("completion-max-suggestions", baseCompletion.maxSuggestions, 1, 50),
+        fuzzy: cBoolDefaultTrue("completion-fuzzy", baseCompletion.fuzzy),
+        minScore: cNum("completion-min-score", baseCompletion.minScore, 0, 1),
+        scopeWeights: { ...baseCompletion.scopeWeights },
+        semanticPrefix: cStr("completion-semantic-prefix", baseCompletion.semanticPrefix),
+        semanticAutoTrigger: cBool("completion-semantic-auto", baseCompletion.semanticAutoTrigger),
+        dictionaryPaths: cStr("completion-dictionary-paths", baseCompletion.dictionaryPaths),
+        builtinDictionary: cBoolDefaultTrue("completion-builtin-dictionary", baseCompletion.builtinDictionary),
+        dictionaryColDelim: cStr("completion-dictionary-col-delim", baseCompletion.dictionaryColDelim) || "|",
+        dictionaryInsertDelim: cStr("completion-dictionary-insert-delim", baseCompletion.dictionaryInsertDelim) || "=>",
+        dictionaryCaretSymbol: cStr("completion-dictionary-caret", baseCompletion.dictionaryCaretSymbol) || "$END$",
+        blockRefPrefix: cStr("completion-block-ref-prefix", baseCompletion.blockRefPrefix),
+        blockRefRender: cBoolDefaultTrue("completion-block-ref-render", baseCompletion.blockRefRender),
+        yieldToVariousComplements: cBoolDefaultTrue("completion-yield", baseCompletion.yieldToVariousComplements),
+        forceOverride: cBool("completion-force-override", baseCompletion.forceOverride),
+        disableOnMobile: cBool("completion-disable-mobile", baseCompletion.disableOnMobile),
+      };
+    },
+    set() {
+      /* no-op：设置区是唯一写入点 */
+    },
+  });
 }

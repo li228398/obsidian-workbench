@@ -19,7 +19,7 @@ const { CHANGELOG_SETTINGS_SECTION, parseRoots, bindSettingsProjection } = await
 const { SettingsStore } = await import("../core/settings/store.ts");
 const { DEFAULT_NUMBERING_CONFIG } = await import("../modules/changelog/ports/01/core/auto-number.ts");
 
-const KINDS = ["toggle", "text", "textarea", "number", "slider", "dropdown", "color", "button"];
+const KINDS = ["toggle", "text", "textarea", "number", "slider", "dropdown", "multiselect", "color", "button"];
 
 function makeStore(): InstanceType<typeof SettingsStore> {
   // `SettingsData` 要 schemaVersion + modules；空表就是"全走 schema 默认"，正是运行期首次安装的样子
@@ -50,21 +50,24 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，52 项（编号 5 + 整理台 1 + 变更总览条 10 + 块操作 9 + 排版整理 13 + 文件浏览器增强 8 + 大纲收录 4 + 整理卡 1 + 频道 1），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，85 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 自动补全与词典 25），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 52);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 85);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
 });
 
-test("设置区：kind 全在 core/settings 支持的 8 种之内，number 项带 min/max/step", () => {
+test("设置区：kind 全在 core/settings 支持的 9 种之内，number 项带 min/max/step，multiselect 带选项与数组默认", () => {
   for (const item of CHANGELOG_SETTINGS_SECTION.items) {
     assert.ok(KINDS.includes(item.kind), `${item.key} 的 kind 不受支持：${item.kind}`);
     if (item.kind === "number") {
       assert.equal(typeof item.min, "number", `${item.key} 缺 min`);
       assert.equal(typeof item.max, "number", `${item.key} 缺 max`);
       assert.equal(typeof item.step, "number", `${item.key} 缺 step`);
+    }
+    if (item.kind === "multiselect") {
+      assert.ok(Array.isArray(item.default) && item.options.length > 0, `${item.key} 多选定义不完整`);
     }
   }
 });

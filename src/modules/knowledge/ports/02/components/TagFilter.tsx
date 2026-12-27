@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react'
 import { HighlightBlock } from '../types'
+import { stripTagNamespace } from '../core/tagNamespace'
 
 /**
  * 标签筛选数据节点（树形）。
@@ -20,21 +21,22 @@ export interface TagFilterTag {
  */
 export function buildTagTree(blocks: HighlightBlock[]): TagFilterTag[] {
   const list = Array.isArray(blocks) ? blocks : []
-  const allTags = [...new Set(list.flatMap(b => (Array.isArray(b?.tags) ? b.tags.filter(t => typeof t === 'string') : [])))]
+  // 2026-12-27：树按「展示态标签」（剥掉命名空间前缀）建，避免所有一级都塌缩成「高亮块」；
+// 合并同一展示路径的直接命中计数，子标签仍保留原层级语义。
+  const displayOf = (t: string) => stripTagNamespace(t)
+  const allTags = [...new Set(list.flatMap(b => (Array.isArray(b?.tags) ? b.tags.filter(t => typeof t === 'string').map(displayOf) : [])))]
 
-  // 2026-12-07 · V1-E：原实现对**每个标签层级**都做一次 `blocks.filter(...).length`，
-  // 复杂度 O(标签路径 × 块数)：60 个标签 / 10k 块实测 26ms（标签一多就是秒级）。
-  // 改成先单遍数出「直接命中某路径的块数」，再建树时直接查表；口径不变
-  // （同一块里重复写同一标签只算一次，与原 includes 判定一致）。
   const directCounts = new Map<string, number>()
   for (const b of list) {
     const tags = b?.tags
     if (!Array.isArray(tags)) continue
     const seen = new Set<string>()
     for (const t of tags) {
-      if (typeof t !== 'string' || seen.has(t)) continue
-      seen.add(t)
-      directCounts.set(t, (directCounts.get(t) || 0) + 1)
+      if (typeof t !== 'string') continue
+      const shown = displayOf(t)
+      if (!shown || seen.has(shown)) continue
+      seen.add(shown)
+      directCounts.set(shown, (directCounts.get(shown) || 0) + 1)
     }
   }
   const countOf = (path: string) => directCounts.get(path) || 0

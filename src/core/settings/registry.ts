@@ -69,6 +69,14 @@ function validateItem(item: SettingItem, at: string): ValidationIssue[] {
       need(values.has(item.default), "dropdown 的 default 不在选项里");
       break;
     }
+    case "multiselect": {
+      need(item.options.length > 0, "multiselect 至少要有一个选项");
+      const values = new Set(item.options.map((o) => o.value));
+      need(values.size === item.options.length, "multiselect 的选项 value 有重复");
+      need(Array.isArray(item.default), "multiselect 的 default 必须是数组");
+      need(item.default.every((v) => values.has(v)), "multiselect 的 default 含未声明的选项");
+      break;
+    }
     case "color":
       need(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(item.default), "color 的 default 必须是十六进制色值");
       break;

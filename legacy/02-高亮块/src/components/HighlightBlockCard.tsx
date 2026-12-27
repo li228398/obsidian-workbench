@@ -12,6 +12,7 @@ import { MarkdownContent } from './MarkdownContent'
 import { showRelatedBlocksModal } from './showRelatedBlocksModal'
 import { getActivePlugin } from '../utils/pluginSingleton.ts'
 import { safeTags } from '../core/schemaGuards'
+import { displayTag } from '../core/tagNamespace'
 import { addBlockToField } from './field-manor/io'
 import { copyText } from '../utils/clipboard'
 import { guardAsync } from '../utils/asyncGuard'
@@ -523,15 +524,20 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
               <div className="hb-card-divider hb-card-divider-dashed" style={{ width: '60%', margin: '0 auto 10px', borderTop: '1px dashed color-mix(in srgb, var(--text-faint) 55%, transparent)' }} />
               <div style={{ paddingTop: 10 }}>
                 <div className="hb-tags-row">
-                  {safeTags(block).map(tag => (
+                  {safeTags(block).map((tag, tagIdx) => {
+                    // 展示剥掉命名空间前缀（可配置「标签命名空间前缀」）；筛选回调传展示态，各视图按剥前缀口径匹配
+                    const shown = displayTag(tag)
+                    const plain = shown.replace(/^#+/, '')
+                    return (
                     <span
-                      key={tag}
+                      key={`${tag}-${tagIdx}`}
                       className={onTagClick ? 'hb-tag hb-tag-clickable' : 'hb-tag'}
-                      onClick={onTagClick ? (e) => { e.stopPropagation(); onTagClick(tag) } : undefined}
+                      onClick={onTagClick ? (e) => { e.stopPropagation(); onTagClick(plain) } : undefined}
                       style={onTagClick ? { cursor: 'pointer' } : undefined}
-                      title={onTagClick ? `点击筛选含「${tag}」的高亮块` : undefined}
-                    >{String(tag).startsWith('#') ? String(tag) : `#${String(tag)}`}</span>
-                  ))}
+                      title={onTagClick ? `点击筛选含「${plain}」的高亮块` : undefined}
+                    >{shown.startsWith('#') ? shown : `#${shown}`}</span>
+                    )
+                  })}
                 </div>
               </div>
             </div>

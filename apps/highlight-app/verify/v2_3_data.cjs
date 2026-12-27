@@ -158,26 +158,46 @@ function enrichedSnap() {
   const firstArt = $('.dt-art')
   ok('摘录文章带路径与新增块数', !!firstArt.getAttribute('data-dt-art') && / \+\d+ 块/.test(firstArt.textContent), firstArt.textContent.replace(/\s+/g, ' ').trim())
 
-  head('三、喜欢文档与大纲收藏（原生书签 + 收藏高亮 + 大纲投影）')
-  ok('喜欢与大纲区块存在', !!$('.dt-prefs'))
+  head('二·补、v2.4 数据页统计充实（分布 / 时段 / 星期 / 高产 / 趋势）')
+  ok('数据页不再混入喜欢与大纲区块（已拆到独立页）', !$('.dt-prefs') && $$('.dt-fav').length === 0 && $$('.dt-ol').length === 0)
+  ok('阅读状态分布条与图例存在', !!$('.dt-dist-bar') && $$('.dt-dist-legend span').length >= 3, ($('.dt-dist-legend')?.textContent || '').replace(/\s+/g, ' ').trim())
+  ok('阅读分布显示 已读 3 / 在读 2 / 未读 3', /已读 3/.test($('.dt-dist-legend').textContent) && /在读 2/.test($('.dt-dist-legend').textContent) && /未读 3/.test($('.dt-dist-legend').textContent))
+  ok('摘录时段 24 根柱', $$('.dt-hist-col').length === 24, `${$$('.dt-hist-col').length} 根`)
+  ok('星期分布 7 根柱', $$('.dt-week-col').length === 7, `${$$('.dt-week-col').length} 根`)
+  ok('近六个月趋势 6 根柱且标出本月', $$('.dt-trend-col').length === 6 && $$('.dt-trend-col.is-now').length === 1)
+  ok('高产文档区有可点条目', $$('[aria-label="高产文档"] .dt-row').length > 0, `${$$('[aria-label="高产文档"] .dt-row').length} 篇`)
+
+  head('三、喜欢与大纲独立页（原生书签 + 收藏高亮 + 大纲投影）')
+  await goHash('#/library')
+  ok('独立页根节点 .lib-page 存在', !!$('.lib-page'))
+  ok('独立页存在喜欢与大纲区块', !!$('.lib-page .dt-prefs'))
   ok('喜欢文档 2 条', $$('.dt-fav').length === 2, `${$$('.dt-fav').length} 条`)
-  const favText = $('.dt-prefs').textContent
+  const favText = $('.lib-page .dt-prefs').textContent
   ok('来源标记同时覆盖 原生书签 / 书签 + 收藏', /原生书签/.test(favText) && /书签 \+ 收藏/.test(favText))
-  ok('喜欢文档带摘要', /同时选中的文章摘要/.test(favText))
+  ok('喜欢文档带摘要与最近修改', /同时选中的文章摘要/.test(favText) && /最近修改/.test(favText))
   ok('大纲收藏 2 条', $$('.dt-ol').length === 2, `${$$('.dt-ol').length} 条`)
   ok('大纲收藏显示分组路径与进度', /论文 \/ 待读/.test(favText) && /60%/.test(favText))
   ok('大纲收藏显示已读大纲计数', /1\s*已读大纲/.test(favText.replace(/\s+/g, ' ')), ($('.dt-prefs-chips')?.textContent || '').replace(/\s+/g, ' ').trim())
   ok('显示 md 备份状态', /大纲收藏备份\.md/.test(favText) && /md 备份已就绪/.test(favText))
+  ok('独立页有「只看未读」筛选', $$('[data-lib-filter]').length === 2)
+  $('[data-lib-filter="unread"]').click(); await tick(20)
+  ok('只看未读：喜欢文档剩 1 条、大纲收藏剩 1 条', $$('.dt-fav').length === 1 && $$('.dt-ol').length === 1, `${$$('.dt-fav').length} / ${$$('.dt-ol').length}`)
+  $('[data-lib-filter="all"]').click(); await tick(20)
+  ok('切回全部恢复 2 / 2', $$('.dt-fav').length === 2 && $$('.dt-ol').length === 2)
   const ol = $$('.dt-ol')[0]
   jumpCalls.length = 0
   ol.click(); await tick(15)
   ok('点大纲条目走 Obsidian 深链', jumpCalls.length === 1 && /obsidian:\/\/open\?vault=TestVault&file=notes%2Fattention/.test(jumpCalls[0]), jumpCalls[0] || '')
   jumpCalls.length = 0
-  $$('.dt-change')[0].click(); await tick(15)
-  ok('最近变化点开不在离线全文的文档 → Obsidian 深链', jumpCalls.length === 1 && /file=h/.test(jumpCalls[0]), jumpCalls[0] || '')
+  $$('.dt-fav')[1].click(); await tick(15)
+  ok('点喜欢文档（无离线全文）→ Obsidian 深链', jumpCalls.length === 1 && /file=h/.test(jumpCalls[0]), jumpCalls[0] || '')
   anchorClicks.length = 0
   $('[data-dt-backup]').click(); await tick(20)
   ok('导出喜欢与大纲备份触发下载', anchorClicks.some((c) => /^高亮块-喜欢与大纲备份-\d{8}\.json$/.test(c.download)), JSON.stringify(anchorClicks[anchorClicks.length - 1] || {}))
+  await goHash('#/data')
+  jumpCalls.length = 0
+  $$('.dt-change')[0].click(); await tick(15)
+  ok('最近变化点开不在离线全文的文档 → Obsidian 深链', jumpCalls.length === 1 && /file=h/.test(jumpCalls[0]), jumpCalls[0] || '')
 
   head('四、旧快照（无 library）降级不崩')
   const legacySnap = JSON.parse(rawSnapText)
@@ -188,12 +208,15 @@ function enrichedSnap() {
   ok('旧快照仍显示本库概况壳与提示', !!$('.dt-overview') && /旧版快照未含全库文档/.test($('.dt-overview').textContent))
   ok('旧快照全库数字用 files 兜底', /全库文档/.test($('.dt-ov-grid').textContent) && /仅含/.test($('.dt-ov-grid').textContent))
   ok('旧快照最近变化回退到 files', $$('.dt-change').length > 0, `${$$('.dt-change').length} 条`)
+  ok('旧快照阅读分布给出空态提示而非假占比', /重新导出镜像后/.test($('.dt-dist')?.closest('.dt-sec')?.textContent || $('.dt').textContent))
+  await goHash('#/library')
   ok('旧快照喜欢/大纲显示空态提示而非假数据', /还没有喜欢的文档/.test($('.dt-prefs').textContent) && $$('.dt-fav').length === 0)
+  ok('旧快照独立页仍可打开且无报错', !!$('.lib-page') && errors.length === 0)
 
   head('五、样式与运行期')
   const css = fs.readFileSync(path.join(HERE, 'redesign.css'), 'utf8')
-  ok('新增样式含矩阵 / 最近变化 / 喜欢大纲 / 移动端适配', ['.dt-overview', '.dt-matrix', '.dt-change', '.dt-prefs-cols', '@media (max-width:760px)'].every((k) => css.includes(k)))
-  ok('数据页新增样式无 !important', !/\.dt-(overview|matrix|change|prefs|fav|ol)[^{]*\{[^}]*!important/s.test(css))
+  ok('样式含本库概况 / 矩阵 / 最近变化 / 喜欢大纲 / 独立页 / 新统计段 / 移动端适配', ['.dt-overview', '.dt-matrix', '.dt-change', '.dt-prefs-cols', '.lib-page', '.dt-dist', '.dt-hist', '.dt-trend', '@media (max-width:760px)', '@media (max-width:720px)'].every((k) => css.includes(k)))
+  ok('数据页与独立页新增样式无 !important', !/\.(dt-(overview|matrix|change|prefs|fav|ol|dist|hist|week|trend)|lib-[a-z-]+)[^{]*\{[^}]*!important/s.test(css))
   ok('页面无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
   ok('样本基础数据未被改动（blocks 仍为 333）', baseSnap.blocks.length === 333)
 

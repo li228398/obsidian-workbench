@@ -49,6 +49,43 @@ export function configureTagNamespaces(raw: unknown): void {
   if (!unchanged) listeners.forEach(fn => fn())
 }
 
+/** 展示用：去掉命名空间前缀并保留可选前导 #；输入不是字符串时安全返回空串。 */
+export function displayTag(tag: unknown, configured: string[] = roots): string {
+  const raw = String(tag ?? '').trim()
+  if (!raw) return ''
+  const hashed = raw.startsWith('#')
+  const body = raw.replace(/^#+/, '')
+  const shown = stripTagNamespace(body, configured)
+  return hashed ? `#${shown}` : shown
+}
+
+/** 展示用：块/笔记的标签数组浅映射（去重保序），不改原数组。 */
+export function displayTags(tags: unknown, configured: string[] = roots): string[] {
+  if (!Array.isArray(tags)) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const tag of tags) {
+    const shown = displayTag(tag, configured)
+    if (!shown) continue
+    const key = shown.replace(/^#+/, '')
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(shown)
+  }
+  return out
+}
+
+/**
+ * 选中标签（展示态，无前缀）是否命中原始标签：父标签按段前缀命中自己及全部子标签。
+ * 用于 Flomo / 标签树 / 记忆生态等筛选处，使「展示已剥前缀、数据仍是原值」不互相打架。
+ */
+export function tagMatchesDisplay(rawTag: unknown, selected: string, configured: string[] = roots): boolean {
+  const sel = String(selected ?? '').replace(/^#+/, '').replace(/\/+$/, '')
+  if (!sel) return true
+  const shown = stripTagNamespace(String(rawTag ?? '').replace(/^#+/, ''), configured)
+  return shown === sel || shown.startsWith(sel + '/')
+}
+
 export function getTagNamespaceRoots(): string[] { return [...roots] }
 
 /** 订阅配置变更，返回取消订阅函数（React useEffect 直接 return 即可） */

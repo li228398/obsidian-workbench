@@ -10,6 +10,7 @@ export type SettingKind =
   | "number"
   | "slider"
   | "dropdown"
+  | "multiselect"
   | "color"
   | "button";
 
@@ -63,6 +64,13 @@ export interface DropdownSetting extends SettingBase {
   readonly options: readonly SettingOption[];
 }
 
+/** 多选开关组：值数组，选项以药丸/勾选块呈现（替代长下拉或裸文本） */
+export interface MultiSelectSetting extends SettingBase {
+  readonly kind: "multiselect";
+  readonly default: readonly string[];
+  readonly options: readonly SettingOption[];
+}
+
 export interface ColorSetting extends SettingBase {
   readonly kind: "color";
   readonly default: string;
@@ -82,6 +90,7 @@ export type SettingItem =
   | NumberSetting
   | SliderSetting
   | DropdownSetting
+  | MultiSelectSetting
   | ColorSetting
   | ButtonSetting;
 

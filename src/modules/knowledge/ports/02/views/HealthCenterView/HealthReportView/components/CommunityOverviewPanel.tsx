@@ -5,6 +5,7 @@ import { ResidentCard } from '../components/ResidentCard'
 import { hasCompletenessDefect } from '../generators'
 import { isDistressedResident, isExcellentResident } from '../utils/residentClassify'
 import type { HighlightBlock } from '../../../../types.ts'
+import { displayTag } from '../../../../core/tagNamespace'
 
 interface CommunityOverviewPanelProps {
   communities: any[]
@@ -136,7 +137,7 @@ export const CommunityOverviewPanel: React.FC<CommunityOverviewPanelProps> = ({
             const avg = Math.max(0, Math.min(100, community.avgHealth || 0))
             const tone = avg >= 80 ? 'ok' : avg >= 60 ? 'warn' : 'danger'
             const tagFreq: Record<string, number> = {}
-            ;(community.blocks || []).forEach((b: any) => (b.tags ?? []).forEach((t: any) => { tagFreq[t] = (tagFreq[t] || 0) + 1 }))
+            ;(community.blocks || []).forEach((b: any) => (b.tags ?? []).forEach((t: any) => { const k = displayTag(t).replace(/^#+/, ''); if (k) tagFreq[k] = (tagFreq[k] || 0) + 1 }))
             const hotTags = Object.entries(tagFreq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => `#${tag}`).join('  ')
             const now = Date.now()
             const todayActive = ((community.blocks || []) as any[]).filter(b => {

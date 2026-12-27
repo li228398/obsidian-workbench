@@ -14,7 +14,7 @@ import type { SettingsSection } from "../../core/settings/types.ts";
 /** 设置键 → 02 `host.settings` 字段名；`kind` 仅用于 reset/导入时的值整形。 */
 export interface KnowledgeSettingProjection {
   readonly field: string;
-  readonly kind: "boolean" | "number" | "string";
+  readonly kind: "boolean" | "number" | "string" | "list";
 }
 
 export const KNOWLEDGE_SETTING_PROJECTIONS: Record<string, KnowledgeSettingProjection> = {
@@ -41,6 +41,7 @@ export const KNOWLEDGE_SETTING_PROJECTIONS: Record<string, KnowledgeSettingProje
   "field-manor-card-density": { field: "fieldManorCardDensity", kind: "string" },
   "field-manor-long-card-mode": { field: "fieldManorLongCardMode", kind: "string" },
   "workshop-folder": { field: "workshopFolder", kind: "string" },
+  "tag-namespace-roots": { field: "tagNamespaceRoots", kind: "list" },
   "lighthouse-top-n": { field: "lighthouseTopN", kind: "number" },
   "lighthouse-dimension": { field: "lighthouseDimension", kind: "string" },
 };
@@ -125,6 +126,15 @@ export const KNOWLEDGE_SETTINGS_SECTION: SettingsSection = {
       group: "视图与显示",
       desc: "进入知识花园视图时自动检查并打开「战线」每日面板。",
       default: false,
+    },
+    {
+      key: "tag-namespace-roots",
+      label: "标签命名空间前缀",
+      kind: "text",
+      group: "标签与命名空间",
+      desc: "只影响展示、不改写库内原始标签：去掉这些一级前缀后，卡片/标签树/学院/社区高频标签/星图都从真实领域开始（如「高亮块/编程/前端」→「编程/前端」）。多个前缀用逗号分隔，默认「高亮块」；留空表示不剥前缀。",
+      default: "高亮块",
+      placeholder: "高亮块",
     },
     {
       key: "stream-count",

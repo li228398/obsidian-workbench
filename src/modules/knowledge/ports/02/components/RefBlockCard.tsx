@@ -17,6 +17,7 @@ import React from 'react'
 import { HighlightedText } from './HighlightedText'
 import { formatDate } from '../utils/helpers'
 import { safeTags } from '../core/schemaGuards'
+import { displayTag } from '../core/tagNamespace'
 import { getHeatColor } from '../views/ReferenceManagerView/utils/referenceHeat'
 import type { HighlightBlock } from '../types'
 
@@ -62,7 +63,7 @@ export function RefBlockCard({
 }: RefBlockCardProps) {
   const heatValue = typeof heat === 'number' ? heat : Math.min(100, Math.round((referenceCount / 10) * 100))
   const heatTint = heatColor ?? getHeatColor(heatValue)
-  const tags = safeTags(block)
+  const tags = safeTags(block).map((t) => displayTag(t).replace(/^#+/, ''))
   const activate = () => {
     onSelect?.(block)
     if (isMobile) onOpenDetail?.()

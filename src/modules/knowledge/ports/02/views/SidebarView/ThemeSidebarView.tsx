@@ -12,6 +12,7 @@ import { TagFilter, TagFilterTag } from '../../components/TagFilter'
 import { CollapsibleChips } from '../../components/CollapsibleChips'
 import { CopyIcon, MoreIcon, ExternalLinkIcon } from '../../components/Icons'
 import { getActivePlugin } from '../../utils/pluginSingleton'
+import { displayTags, tagMatchesDisplay } from '../../core/tagNamespace'
 import { safeTags, safeTheme } from '../../core/schemaGuards'
 import { dedupeTitleFromContent } from '../../core/blockTitle'
 import { showRelatedBlocksModal } from '../../components/showRelatedBlocksModal'
@@ -235,7 +236,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
           )
         }
         // 星标视图原先完全忽略标签与时间筛选：控件显示着、点了没反应，看起来像筛选坏了
-        if (selectedTag) list = list.filter(b => b.tags && b.tags.includes(selectedTag))
+        if (selectedTag) list = list.filter(b => (b.tags || []).some(t => tagMatchesDisplay(t, selectedTag)))
         if (activeGroup === 'today') list = list.filter(b => b.createdAt >= today)
         else if (activeGroup === 'thisWeek') list = list.filter(b => b.createdAt >= weekStart)
         if (themeFilter) list = list.filter(b => ((safeTheme(b) || '').trim() || '未分类') === themeFilter)
@@ -287,7 +288,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
 
       if (selectedTag) {
         filtered = filtered.filter(b =>
-          b.tags && b.tags.includes(selectedTag)
+          (b.tags || []).some(t => tagMatchesDisplay(t, selectedTag))
         )
       }
 
@@ -453,7 +454,10 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
       currentBlocks.forEach(block => {
         if (block.tags) {
           safeTags(block).forEach(tag => {
-            tagCounts[tag] = (tagCounts[tag] || 0) + 1
+            // 标签列表按展示态（剥命名空间前缀）合并计数；选中后由 tagMatchesDisplay 回原始标签匹配
+            const shown = displayTags([tag])[0] || ''
+            if (!shown) return
+            tagCounts[shown] = (tagCounts[shown] || 0) + 1
           })
         }
       })

@@ -19,6 +19,7 @@ import { injectEcoStyles } from '../../components/MemoryEcoView/injectEcoStyles'
 import { FilterPanel } from '../../components/FilterPanel'
 import { TagFilter, buildTagTree, TagFilterTag } from '../../components/TagFilter'
 import { safeTheme } from '../../core/schemaGuards'
+import { displayTags, tagMatchesDisplay, stripTagNamespace } from '../../core/tagNamespace'
 import { hasUserTitle } from '../../core/blockTitle'
 import { MemoriaTimelineCard } from './MemoriaTimelineCard'
 import type { MemoriaNote } from '../../services/memoriaStore'
@@ -137,7 +138,7 @@ export const FlomoView = memo(function FlomoView({
   )
 
   const allTags = useMemo(() => {
-    return [...new Set(tagSource.flatMap(b => b.tags || []))]
+    return [...new Set(tagSource.flatMap(b => displayTags(b.tags)))]
   }, [tagSource])
 
   const tagTree = useMemo<TagFilterTag[]>(() => buildTagTree(tagSource), [tagSource])
@@ -174,9 +175,9 @@ export const FlomoView = memo(function FlomoView({
       // 如果 selectedTag 以特殊标记结尾（如 :direct），则只显示直接使用该标签的块
       if (selectedTag.endsWith(':direct')) {
         const actualTag = selectedTag.slice(0, -7)  // 移除 ':direct' 后缀
-        result = result.filter(b => b.tags.includes(actualTag))
+        result = result.filter(b => b.tags.some(t => stripTagNamespace(t) === actualTag))
       } else {
-        result = result.filter(b => b.tags.some(t => t === selectedTag || t.startsWith(selectedTag + '/')))
+        result = result.filter(b => b.tags.some(t => tagMatchesDisplay(t, selectedTag)))
       }
     }
     
@@ -196,7 +197,7 @@ export const FlomoView = memo(function FlomoView({
       result = result.filter(b =>
         b.content.toLowerCase().includes(query) ||
         b.title?.toLowerCase().includes(query) ||
-        b.tags.some(t => t.toLowerCase().includes(query)) ||
+        b.tags.some(t => stripTagNamespace(t).toLowerCase().includes(query)) ||
         b.theme?.toLowerCase().includes(query)
       )
     }

@@ -196,6 +196,11 @@ class Setting {
   constructor(containerEl) {
     this.containerEl = containerEl;
     this.settingEl = window.document.createElement("div");
+    // 2026-12-27：新设置页多选控件会直接用 setting.controlEl 接管区域，替身补齐三栏结构
+    this.infoEl = window.document.createElement("div");
+    this.controlEl = window.document.createElement("div");
+    this.settingEl.appendChild(this.infoEl);
+    this.settingEl.appendChild(this.controlEl);
     // 真 Obsidian 会把 settingEl 挂进容器；替身原来只建不挂，导致冒烟里数 DOM 永远数不到设置项。
     // M3-85 实测：16 项的 changelog 区只数出 7 个 div（3 个组头 + 导航/容器），
     // 而旧的 `< 6` 断言是靠这 7 个巧合通过的 —— 一项都没画出来也会绿。
@@ -214,6 +219,11 @@ class Setting {
   addText(cb) { cb(this._input()); return this; }
   addTextArea(cb) { cb(this._input()); return this; }
   addToggle(cb) { cb({ setValue() { return this; }, onChange() { return this; } }); return this; }
+  addColorPicker(cb) {
+    const c = { setValue() { return c; }, onChange() { return c; } };
+    cb(c);
+    return this;
+  }
   addDropdown(cb) {
     const d = { addOption() { return d; }, setValue() { return d; }, onChange() { return d; } };
     cb(d);
@@ -990,8 +1000,8 @@ async function main() {
     const secs = typeof reg?.list === "function" ? reg.list() : [];
     const sec = secs.find((s) => s?.id === "changelog");
     if (!sec) errors.push(`统一设置页里没有 changelog 区（host.sections() 没收到模块的 settingsSection）`);
-    else if ((sec.items ?? []).length !== 52) {
-      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 52：编号五项 + 整理台一项 + 变更总览条十项 + 块操作九项 + 排版整理十三项 + 文件浏览器增强八项 + 大纲收录四项 + 整理卡一项 + 频道一项）`);
+    else if ((sec.items ?? []).length !== 85) {
+      errors.push(`changelog 设置区有 ${(sec.items ?? []).length} 项（应 85：旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 自动补全与词典 25）`);
     }
     const store = plugin.store;
     if (!store) {
@@ -1011,24 +1021,15 @@ async function main() {
       // `renderSettings` 只画 registry 里**第一个** section（左侧导航切页），
       // 所以必须先点 changelog 的导航按钮，否则数的是别的模块的行数（M3-85 实测：只有 7 个 div）。
       const navBtn = tab?.containerEl?.querySelector?.('[data-wb-module="changelog"]');
-      if (!navBtn) errors.push("设置页左侧没有 changelog 导航按钮（切不到 01 的区）");
+      if (!navBtn) errors.push("设置页顶部没有 changelog 模块页签（切不到 01 的区）");
       navBtn?.click?.();
-      const rows = tab?.containerEl?.querySelectorAll?.("div")?.length ?? 0;
-      // 35 项 + 6 组头（编号 / 整理台 / 变更总览条 / 块操作 / 文件浏览器增强 / 大纲收录）+ 头部（h3 + desc）已远超 35；
-      // 阈值取 16 是为了"少一项就报"，而不是钉死 jsdom 的节点细节。
-      if (rows < 35) errors.push(`设置页 changelog 区渲染后只有 ${rows} 个 div（35 项都该画出 Setting）`);
-      const groups = [...(tab?.containerEl?.querySelectorAll?.(".wb-settings-group") ?? [])].map((n) => n.textContent ?? "");
-      if (!groups.includes("变更总览条")) errors.push(`设置页没有「变更总览条」分组（实有：${groups.join(" / ")}）`);
-      // M3-86：块操作七项必须有入口 —— 总开关默认关，没有这个分组就等于这个功能永远开不出来。
-      if (!groups.includes("块操作")) errors.push(`设置页没有「块操作」分组（实有：${groups.join(" / ")}）`);
-      // P3-3：排版整理规则组必须有入口 —— 否则用户无处配置自动整理
-      if (!groups.includes("排版整理")) errors.push(`设置页没有「排版整理」分组（实有：${groups.join(" / ")}）`);
-      // 2026-12-26：整理卡关键词上限 / 领域频道最低评分必须有入口
-      if (!groups.includes("文档整理卡")) errors.push(`设置页没有「文档整理卡」分组（实有：${groups.join(" / ")}）`);
-      if (!groups.includes("频道视图")) errors.push(`设置页没有「频道视图」分组（实有：${groups.join(" / ")}）`);
-      // 更硬的一条：渲染 changelog 区时真的 new 了全部 Setting（替身会 append，DOM 里也数得到）
+      // 2026-12-27 重构：单栏 + 分组折叠卡片；更硬的一条是数真正画出的 Setting（替身会 append 到 DOM）
       const settingsDrawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-      if (settingsDrawn < 52) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 52）`);
+      if (settingsDrawn < 85) errors.push(`设置页 changelog 区只画出 ${settingsDrawn} 个 Setting（应 85）`);
+      const groups = [...(tab?.containerEl?.querySelectorAll?.(".wb-settings-group-name") ?? [])].map((n) => (n.textContent ?? "").trim());
+      for (const g of ["变更总览条", "块操作", "排版整理", "文档整理卡", "频道视图", "标签与领域", "扫描与排除", "未完成笔记", "自动补全与词典"]) {
+        if (!groups.includes(g)) errors.push(`设置页没有「${g}」分组（实有：${groups.join(" / ")}）`);
+      }
     } catch (e) {
       errors.push(`设置页 display() 抛错：${e?.message ?? e}`);
     }

@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process')
 const ROOT = path.join(__dirname, '..')
 const OUT = path.join(ROOT, '预览')
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const PAGE = 'file:///' + path.join(ROOT, 'highlight-app.html').replace(/\\/g, '/').replace(/[^\x00-\x7F]/g, (c) => encodeURIComponent(c)) + '?noguide=1#/data'
+const BASE = 'file:///' + path.join(ROOT, 'highlight-app.html').replace(/\\/g, '/').replace(/[^\x00-\x7F]/g, (c) => encodeURIComponent(c)) + '?noguide=1'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function connect(wsUrl) {
@@ -63,13 +63,15 @@ async function launch() {
 }
 
 async function capture(cdp, opts) {
-  const { width, height, dsf, mobile, file, clipSel, padTop } = opts
+  const { width, height, dsf, mobile, file, clipSel, padTop, hash, waitSel } = opts
+  const pageUrl = BASE + (hash || '#/data')
+  const waitFor = waitSel || '.dt-overview'
   await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dsf || 1, mobile: !!mobile })
-  await cdp.send('Page.navigate', { url: PAGE })
+  await cdp.send('Page.navigate', { url: pageUrl })
   for (let i = 0; i < 50; i++) {
     await sleep(150)
     const r = await cdp.send('Runtime.evaluate', {
-      expression: `!!(window.__HLB && window.__HLB.S && window.__HLB.S.snap && document.querySelector('.dt-overview'))`,
+      expression: `!!(window.__HLB && window.__HLB.S && window.__HLB.S.snap && document.querySelector(${JSON.stringify(waitFor)}))`,
       returnByValue: true,
     }).catch(() => null)
     if (r && r.result && r.result.value) break
@@ -108,8 +110,9 @@ async function capture(cdp, opts) {
     await cdp.send('Page.enable')
     await cdp.send('Runtime.enable')
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '01-数据页-桌面.png' })
-    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '19-数据页-喜欢与大纲.png', clipSel: '.dt-prefs', padTop: 70 })
     await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '02-数据页-移动端.png' })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '19-喜欢与大纲-桌面.png', hash: '#/library', waitSel: '.lib-page .dt-prefs' })
+    await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '20-喜欢与大纲-移动端.png', hash: '#/library', waitSel: '.lib-page .dt-prefs' })
   } finally {
     cdp.close()
     try { proc.kill() } catch (e) { }

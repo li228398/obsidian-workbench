@@ -21,6 +21,7 @@ import {
   KNOWLEDGE_SETTING_PROJECTIONS,
   setThemeManagementTrigger,
 } from "./settings-section.ts";
+import { configureTagNamespaces, parseTagRootsInput } from "./ports/02/core/tagNamespace.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
@@ -85,7 +86,16 @@ function projectChannelSettings(
     try {
       if (ctx.settings.has && !ctx.settings.has(key)) continue;
       const raw = ctx.settings.get<unknown>(key);
-      const value = spec.kind === "number" ? Number(raw) : spec.kind === "boolean" ? raw === true : String(raw ?? "");
+      const value =
+        spec.kind === "list"
+          ? Array.isArray(raw)
+            ? raw.map((x) => String(x))
+            : parseTagRootsInput(String(raw ?? ""))
+          : spec.kind === "number"
+            ? Number(raw)
+            : spec.kind === "boolean"
+              ? raw === true
+              : String(raw ?? "");
       if (spec.kind === "number" && !Number.isFinite(value)) continue;
       (host.settings as unknown as Record<string, unknown>)[spec.field] = value;
     } catch (e) {
@@ -245,13 +255,25 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       const projection = KNOWLEDGE_SETTING_PROJECTIONS[key];
       if (projection) {
         const next =
-          projection.kind === "number"
-            ? Number(value)
-            : projection.kind === "boolean"
-              ? value === true
-              : String(value ?? "");
+          projection.kind === "list"
+            ? Array.isArray(value)
+              ? value.map((x) => String(x))
+              : parseTagRootsInput(String(value ?? ""))
+            : projection.kind === "number"
+              ? Number(value)
+              : projection.kind === "boolean"
+                ? value === true
+                : String(value ?? "");
         if (projection.kind === "number" && !Number.isFinite(next)) return;
         (host.settings as unknown as Record<string, unknown>)[projection.field] = next;
+        if (projection.field === "tagNamespaceRoots") {
+          // 展示层配置立即生效，并刷新所有已打开的知识花园视图（React 卡片 / 标签树 / 学院）
+          try {
+            configureTagNamespaces(next);
+          } catch {
+            /* 配置应用失败时保持旧前缀，不阻塞保存；后续打开视图会重新按配置应用 */
+          }
+        }
         await host.saveSettings();
         if (projection.field === "archiveRetentionDays") {
           try {
@@ -271,7 +293,8 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
           projection.field === "defaultSort" ||
           projection.field === "frontlineAutoOpen" ||
           projection.field === "enableIncrementalScan" ||
-          projection.field === "recycleCleanupDays"
+          projection.field === "recycleCleanupDays" ||
+          projection.field === "tagNamespaceRoots"
         ) {
           try {
             await host.updateViews();
@@ -329,6 +352,12 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // M3-88：先把两个对外通道开关投影进 host.settings，**早于 loadBlocks** ——
       // `saveBlockData` 内部会 `scheduleMirrorExport(plugin, blocks)`，开关晚一步就白挂一次。
       projectChannelSettings(ctx, host);
+      // 启动即把命名空间前缀推给展示层：未显式保存过设置项时沿用旧 pluginSettings 里的数组
+      try {
+        configureTagNamespaces(host.settings.tagNamespaceRoots);
+      } catch (e) {
+        ctx.log(`标签命名空间前缀初始化失败（按默认「高亮块」展示）：${e instanceof Error ? e.message : String(e)}`);
+      }
 
       // 2026-12-17 · 深度融合：把「实际使用情况」的两条采集链路接活。
       // 合一后既没人调 initMemoryService（collect/review/export 等事件全是空转的 ?.append），

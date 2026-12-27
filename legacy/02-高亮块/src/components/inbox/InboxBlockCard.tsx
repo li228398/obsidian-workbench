@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { HighlightBlock } from '../../types'
 import { safeTags, safeTheme } from '../../core/schemaGuards'
+import { displayTags } from '../../core/tagNamespace'
 import { countTextChars, formatInboxAgo, normalizeInboxTs, type InboxScope } from '../../core/inboxService'
 import { UiIcon } from '../Icons'
 
@@ -62,7 +63,7 @@ export function InboxBlockCard({ fm }: { fm: InboxCardProps }) {
   const { shown, overflow } = useMemo(() => snippet(content), [content])
   const isLong = content.length > 220
 
-  const tags = safeTags(block)
+  const tags = displayTags(safeTags(block))
   const theme = safeTheme(block)
   const chars = countTextChars(content)
   const ago = formatInboxAgo(normalizeInboxTs((block as any)?.createdAt))

@@ -9,6 +9,7 @@ import { isExcellentResident, isDistressedResident } from '../utils/residentClas
 import type { ColorPalette } from '../utils/macaron.ts'
 import type { CommunityData, DistressedResident, HealthMetrics } from '../types'
 import type { HighlightBlock } from '../../../../types.ts'
+import { displayTag, displayTags } from '../../../../core/tagNamespace'
 import { ResidentTile } from './HelpQueuePanel'
 
 type CommunityFilter = '全部' | '老龄化' | '字数偏多' | '字数偏少' | '完整度低' | '更新少' | '未评分' | '有标签' | '无标签' | '正文字数为0'
@@ -66,7 +67,7 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
       ...blocks.map((b, i) => {
         const m = getMetrics(b)
         const cat = isExcellentResident(b, m) ? '优秀' : isDistressedResident(b, m) ? '待助' : '普通'
-        const tags = (b.tags || []).join('、') || '—'
+        const tags = displayTags(b.tags || []).join('、') || '—'
         return String(i + 1).padStart(2, '0') + '. ' + (b.title || '(无标题)') + ' ｜ ' + cat + ' ｜ 心情' + m.healthScore + ' ｜ 标签：' + tags
       })
     ]
@@ -88,7 +89,7 @@ export const CommunityDetailModal: React.FC<Props> = (props) => {
   const totalPages = Math.max(1, Math.ceil(filteredBlocks.length / PER_PAGE))
   const safePage = Math.min(Math.max(1, communityPage), totalPages)
   const pagedBlocks = filteredBlocks.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE)
-  const allTags = [...new Set(blocks.flatMap(b => b.tags || []))]
+  const allTags = [...new Set(blocks.flatMap(b => (b.tags || []).map((t: string) => displayTag(t).replace(/^#+/, ''))))]
 
   const needyCount = useMemo(
     () => blocks.filter(b => isDistressedResident(b, getMetrics(b))).length,

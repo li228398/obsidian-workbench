@@ -160,6 +160,28 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           // 视图可能正在卸载/关闭；下次打开会按新设置重建，不阻塞设置保存
         }
       }
+      // 2026-12-27：标签根 / 忽略范围 / 未完成笔记阈值改变后，刷新已打开的 01 视图（读时投影已更新）
+      if (
+        key.startsWith("km-tag-") ||
+        key.startsWith("tag-tree-") ||
+        key === "ignore-folders" ||
+        key === "excluded-tags" ||
+        key.startsWith("incomplete-")
+      ) {
+        try {
+          const types = ["vault-changelog-tag-tree", "vault-changelog-knowledge-map", "vault-changelog-incomplete-notes"];
+          for (const type of types) {
+            for (const leaf of services.appPort.workspace.getLeavesOfType(type)) {
+              const v = leaf.view as { refresh?: () => void; scheduleRender?: () => void; render?: () => void };
+              if (typeof v.refresh === "function") v.refresh();
+              else if (typeof v.scheduleRender === "function") v.scheduleRender();
+              else v.render?.();
+            }
+          }
+        } catch {
+          // 视图未打开或正在卸载时忽略；重开即按新值渲染
+        }
+      }
       if (!EXPLORER_SETTING_KEYS.has(key)) return;
       explorerCtl?.apply();
     },

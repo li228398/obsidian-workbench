@@ -10,6 +10,7 @@ import { UiIcon } from './Icons'
 import { MarkdownContent } from './MarkdownContent'
 import { useThemeColor } from '../hooks/useThemeColor'
 import { safeTags } from '../core/schemaGuards'
+import { displayTags } from '../core/tagNamespace'
 import { splitCardTitleAndBody } from '../core/blockTitle'
 import { countCharacters, formatRelativeTimeAgo } from '../utils/helpers'
 
@@ -37,7 +38,7 @@ export function ImmersionCard({
 }: ImmersionCardProps) {
   const themeColor = useThemeColor(block.theme, themes, tagColors)
   const { title: cardTitle, body: cardBody } = splitCardTitleAndBody(block)
-  const tags = safeTags(block)
+  const tags = displayTags(safeTags(block))
   const shownTags = tags.slice(0, MAX_TAGS)
   const restTagCount = Math.max(0, tags.length - shownTags.length)
   const words = countCharacters(block.content || '')

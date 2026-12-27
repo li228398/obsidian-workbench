@@ -1,10 +1,11 @@
-// 设置界面渲染（M0-3）
-// 只做「把注册表画出来」：左侧分区导航 + 右侧分区内容，控件全部走 Obsidian 的 Setting。
-// 样式只在 styles 里用 data-* 变体，不在这里写内联样式。
+// 设置界面渲染（2026-12-27 重构 · 豆包工作）
+// 旧版「左侧导航 + 右侧内容」在宽内容区浪费近 1/5 宽度、长列表又缺少分组收敛；
+// 新版改为：顶部模块页签 + 搜索，正文单栏铺满；分区内按组折叠为卡片（首组展开，其余按需展开）。
+// 控件仍走 Obsidian Setting；多选（自动补全范围）用新的 multiselect 自绘药丸组，不依赖下拉多选。
 
 import { Setting, setIcon } from "obsidian";
 import type { App } from "obsidian";
-import type { SettingItem } from "./types.ts";
+import type { SettingItem, SettingsSection as FullSettingsSection } from "./types.ts";
 import type { SettingsRegistry } from "./registry.ts";
 import type { SettingsStore } from "./store.ts";
 
@@ -16,7 +17,9 @@ export interface RenderDeps {
   readonly onChanged?: (moduleId: string, key: string, value: unknown) => void;
 }
 
-/** 画出整页设置。重复调用会先清空容器，便于"从别的页签切回来时重画"。 */
+const MODULE_ICONS: Record<string, string> = { "01": "book-open", "02": "sparkles", "03": "list-tree" };
+
+/** 画出整页设置。重复调用会先清空容器，便于从别的页签切回来时重画。 */
 export function renderSettings(containerEl: HTMLElement, deps: RenderDeps): void {
   containerEl.empty();
   const sections = deps.registry.list();
@@ -26,83 +29,94 @@ export function renderSettings(containerEl: HTMLElement, deps: RenderDeps): void
   }
 
   const root = containerEl.createDiv({ cls: "wb-settings" });
-  const nav = root.createDiv({ cls: "wb-settings-nav" });
-  const body = root.createDiv({ cls: "wb-settings-body" });
-
-  const MODULE_ICONS: Record<string, string> = { "01": "book-open", "02": "sparkles", "03": "list-tree" };
-  const search = nav.createEl("input", {
+  const bar = root.createDiv({ cls: "wb-settings-bar" });
+  const tabs = bar.createDiv({ cls: "wb-settings-tabs", attr: { role: "tablist", "aria-label": "设置分区" } });
+  const search = bar.createEl("input", {
     cls: "wb-settings-search",
-    attr: { type: "search", placeholder: "搜索设置…", "aria-label": "搜索全部设置项" },
+    attr: { type: "search", placeholder: "搜索设置项…", "aria-label": "搜索全部设置项" },
   });
-  const navList = nav.createDiv({ cls: "wb-settings-nav-list" });
+  const body = root.createDiv({ cls: "wb-settings-body" });
 
   const buttons = new Map<string, HTMLElement>();
   let activeId = sections[0]!.id;
-  const show = (moduleId: string): void => {
-    activeId = moduleId;
-    body.empty();
+  let query = "";
+
+  const paint = (): void => {
     for (const [id, btn] of buttons) {
-      btn.toggleClass("is-active", id === moduleId);
-      btn.setAttribute("aria-current", id === moduleId ? "page" : "false");
+      const on = !query && id === activeId;
+      btn.toggleClass("is-active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
     }
-    const section = sections.find((s) => s.id === moduleId);
-    if (!section) return;
-    renderSection(body, section, deps);
-  };
-  const runSearch = (): void => {
-    const q = search.value.trim().toLowerCase();
-    if (!q) {
-      show(activeId);
+    if (query) {
+      renderHits(body, sections, query, deps);
       return;
     }
     body.empty();
-    for (const btn of buttons.values()) btn.removeClass("is-active");
-    const hits: Array<{ section: SettingsSectionLike; item: SettingItem }> = [];
-    for (const section of sections) {
-      for (const item of section.items) {
-        const hay = `${section.title} ${item.group ?? ""} ${item.label} ${item.desc ?? ""} ${item.key}`.toLowerCase();
-        if (hay.includes(q)) hits.push({ section, item });
-      }
-    }
-    const head = body.createDiv({ cls: "wb-settings-head" });
-    const titles = head.createDiv({ cls: "wb-settings-head-text" });
-    titles.createEl("h3", { text: "搜索结果" });
-    titles.createEl("p", { cls: "wb-settings-desc", text: q ? `匹配「${search.value.trim()}」的 ${hits.length} 项设置` : "" });
-    if (!hits.length) {
-      body.createDiv({ cls: "wb-settings-empty", text: "没有找到匹配的设置项，换个关键词试试。" });
-      return;
-    }
-    let lastSection = "";
-    for (const { section, item } of hits) {
-      if (section.id !== lastSection) {
-        lastSection = section.id;
-        const cap = body.createDiv({ cls: "wb-settings-group" });
-        cap.setText(section.title);
-        const ico = cap.createSpan({ cls: "wb-settings-group-ico" });
-        setIcon(ico, MODULE_ICONS[section.id] ?? "settings");
-      }
-      renderItem(body, section.id, item, deps);
-    }
+    const section = sections.find((s) => s.id === activeId);
+    if (section) renderSection(body, section, deps);
   };
-  search.addEventListener("input", runSearch);
+
+  search.addEventListener("input", () => {
+    query = search.value.trim().toLowerCase();
+    paint();
+  });
 
   for (const section of sections) {
-    const btn = navList.createEl("button", {
-      cls: "wb-settings-nav-item",
-      attr: { type: "button", "data-wb-module": section.id },
+    const btn = tabs.createEl("button", {
+      cls: "wb-settings-tab",
+      attr: { type: "button", role: "tab", "data-wb-module": section.id },
     });
-    const ico = btn.createSpan({ cls: "wb-settings-nav-ico" });
+    const ico = btn.createSpan({ cls: "wb-settings-tab-ico" });
     setIcon(ico, MODULE_ICONS[section.id] ?? "settings");
-    btn.createSpan({ cls: "wb-settings-nav-label", text: section.title });
-    btn.createSpan({ cls: "wb-settings-nav-count", text: String(section.items.length) });
+    btn.createSpan({ cls: "wb-settings-tab-label", text: section.title.replace(/（\d+）$/, "") });
+    btn.createSpan({ cls: "wb-settings-tab-count", text: String(section.items.length) });
     btn.addEventListener("click", () => {
       search.value = "";
-      show(section.id);
+      query = "";
+      activeId = section.id;
+      paint();
     });
     buttons.set(section.id, btn);
   }
 
-  show(sections[0]!.id);
+  paint();
+}
+
+type SettingsSectionLike = Pick<FullSettingsSection, "id" | "title" | "desc" | "items">;
+
+function renderHits(
+  body: HTMLElement,
+  sections: readonly SettingsSectionLike[],
+  q: string,
+  deps: RenderDeps,
+): void {
+  body.empty();
+  const hits: Array<{ section: SettingsSectionLike; item: SettingItem }> = [];
+  for (const section of sections) {
+    for (const item of section.items) {
+      const hay = `${section.title} ${item.group ?? ""} ${item.label} ${item.desc ?? ""} ${item.key}`.toLowerCase();
+      if (hay.includes(q)) hits.push({ section, item });
+    }
+  }
+  const head = body.createDiv({ cls: "wb-settings-head" });
+  const titles = head.createDiv({ cls: "wb-settings-head-text" });
+  titles.createEl("h3", { text: "搜索结果" });
+  titles.createEl("p", { cls: "wb-settings-desc", text: `匹配「${q}」的 ${hits.length} 项设置` });
+  if (!hits.length) {
+    body.createDiv({ cls: "wb-settings-empty", text: "没有找到匹配的设置项，换个关键词试试。" });
+    return;
+  }
+  let lastSection = "";
+  for (const { section, item } of hits) {
+    if (section.id !== lastSection) {
+      lastSection = section.id;
+      const cap = body.createDiv({ cls: "wb-settings-hit-cap" });
+      const ico = cap.createSpan({ cls: "wb-settings-group-ico" });
+      setIcon(ico, MODULE_ICONS[section.id] ?? "settings");
+      cap.createSpan({ text: section.title });
+    }
+    renderItem(body, section.id, item, deps);
+  }
 }
 
 function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, deps: RenderDeps): void {
@@ -110,9 +124,34 @@ function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, d
   const titles = head.createDiv({ cls: "wb-settings-head-text" });
   titles.createEl("h3", { text: section.title });
   if (section.desc) titles.createEl("p", { cls: "wb-settings-desc", text: section.desc });
+
+  const actions = head.createDiv({ cls: "wb-settings-head-actions" });
+  const groups: Array<{ name: string; items: SettingItem[] }> = [];
+  for (const item of section.items) {
+    const name = item.group ?? "其他";
+    const last = groups[groups.length - 1];
+    if (last && last.name === name) last.items.push(item);
+    else groups.push({ name, items: [item] });
+  }
+  if (groups.length > 1) {
+    const toggleAll = actions.createEl("button", {
+      cls: "wb-settings-reset",
+      attr: { type: "button", "aria-label": "展开或收起全部分组" },
+    });
+    const ti = toggleAll.createSpan({ cls: "wb-settings-reset-ico" });
+    setIcon(ti, "chevrons-up-down");
+    const tl = toggleAll.createSpan({ text: "展开全部" });
+    toggleAll.addEventListener("click", () => {
+      const nodes = Array.from(containerEl.querySelectorAll<HTMLDetailsElement>("details.wb-settings-group"));
+      const shouldOpen = nodes.some((d) => !d.open);
+      for (const d of nodes) d.open = shouldOpen;
+      tl.setText(shouldOpen ? "收起全部" : "展开全部");
+    });
+  }
+
   // 2026-12-18：每区补「恢复默认」——只重置本区声明过的设置项，纯动作按钮不动
   if (section.items.some((it) => it.kind !== "button")) {
-    const reset = head.createEl("button", {
+    const reset = actions.createEl("button", {
       cls: "wb-settings-reset",
       attr: { type: "button", "aria-label": `把「${section.title}」的全部设置恢复为默认值` },
     });
@@ -122,29 +161,28 @@ function renderSection(containerEl: HTMLElement, section: SettingsSectionLike, d
       void (async () => {
         const changed = await deps.store.resetModule(section.id);
         for (const it of changed) deps.onChanged?.(section.id, it.key, it.value);
+        const scroll = containerEl.scrollTop;
         renderSection(containerEl, section, deps);
-        const btn = containerEl.querySelector<HTMLButtonElement>(".wb-settings-reset");
-        btn?.focus();
+        containerEl.scrollTop = scroll;
+        containerEl.querySelector<HTMLButtonElement>(".wb-settings-reset")?.focus();
       })();
     });
   }
 
-  let currentGroup: string | undefined;
-  for (const item of section.items) {
-    if (item.group && item.group !== currentGroup) {
-      currentGroup = item.group;
-      containerEl.createDiv({ cls: "wb-settings-group", text: item.group });
-    }
-    renderItem(containerEl, section.id, item, deps);
-  }
+  groups.forEach((group, index) => {
+    const details = containerEl.createEl("details", {
+      cls: "wb-settings-group",
+      attr: { "data-wb-group": group.name },
+    });
+    // 首组默认展开：进来就能看到最常用的一两项；其余折叠成一张张组卡，避免整屏小字铺满
+    if (index === 0) details.open = true;
+    const summary = details.createEl("summary", { cls: "wb-settings-group-summary" });
+    summary.createSpan({ cls: "wb-settings-group-name", text: group.name });
+    summary.createSpan({ cls: "wb-settings-group-count", text: `${group.items.length} 项` });
+    const list = details.createDiv({ cls: "wb-settings-group-items" });
+    for (const item of group.items) renderItem(list, section.id, item, deps);
+  });
 }
-
-type SettingsSectionLike = {
-  readonly id: string;
-  readonly title: string;
-  readonly desc?: string;
-  readonly items: readonly SettingItem[];
-};
 
 function renderItem(row: HTMLElement, moduleId: string, item: SettingItem, deps: RenderDeps): void {
   const setting = new Setting(row)
@@ -207,6 +245,35 @@ function renderItem(row: HTMLElement, moduleId: string, item: SettingItem, deps:
         return d.setValue(deps.store.get<string>(moduleId, item.key)).onChange((v) => void commit(v));
       });
       break;
+    case "multiselect": {
+      const wrap = setting.controlEl.createDiv({ cls: "wb-settings-multi" });
+      const selected = new Set(deps.store.get<string[]>(moduleId, item.key) ?? []);
+      const paint = (): void => {
+        for (const child of Array.from(wrap.children)) {
+          const btn = child as HTMLElement;
+          const on = selected.has(btn.getAttribute("data-value") ?? "");
+          btn.toggleClass("is-on", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+      };
+      for (const opt of item.options) {
+        const chip = wrap.createEl("button", {
+          cls: "wb-settings-multi-item",
+          text: opt.label,
+          attr: { type: "button", "data-value": opt.value },
+        });
+        chip.addEventListener("click", () => {
+          if (selected.has(opt.value)) selected.delete(opt.value);
+          else selected.add(opt.value);
+          paint();
+          // 保持选项声明顺序落盘，避免每次勾选顺序漂移
+          const ordered = item.options.map((o) => o.value).filter((v) => selected.has(v));
+          void commit(ordered);
+        });
+      }
+      paint();
+      break;
+    }
     case "color":
       setting.addColorPicker((c) =>
         c.setValue(deps.store.get<string>(moduleId, item.key)).onChange((v) => void commit(v)),
