@@ -1,0 +1,96 @@
+{
+  "bootReadyMs": 524,
+  "themeSwitch": {
+    "page": {
+      "sync": 0.3,
+      "paint": 74.6
+    },
+    "news": {
+      "sync": 0.7,
+      "paint": 77.9
+    },
+    "night": {
+      "sync": 0.5,
+      "paint": 113.1
+    },
+    "glass": {
+      "sync": 0.6,
+      "paint": 219.8
+    },
+    "cream": {
+      "sync": 0.7,
+      "paint": 291.6
+    }
+  },
+  "themeSwitch2": {
+    "cream": {
+      "sync": 0.1,
+      "paint": 194.9
+    },
+    "glass": {
+      "sync": 0.7,
+      "paint": 74.2
+    },
+    "page": {
+      "sync": 0.5,
+      "paint": 67
+    },
+    "cream_2": {
+      "sync": 0.8,
+      "paint": 71.2
+    }
+  },
+  "routes": {
+    "data": {
+      "min": 17.8,
+      "med": 19.4,
+      "max": 130.2
+    },
+    "library": {
+      "min": 8.9,
+      "med": 13.9,
+      "max": 68
+    },
+    "calendar": {
+      "min": 15.2,
+      "med": 16.7,
+      "max": 36.5
+    },
+    "grow": {
+      "min": 2.9,
+      "med": 16.1,
+      "max": 69.6
+    },
+    "timeline": {
+      "min": 7,
+      "med": 17.2,
+      "max": 28.2
+    }
+  },
+  "scroll": {
+    "p50": 16.6,
+    "p95": 16.9,
+    "max": 17.2,
+    "frames": 60
+  },
+  "timeline": {
+    "blocks": 333,
+    "mounted": 8
+  },
+  "bigRenderMs": 45.7,
+  "bigTimeline": {
+    "blocks": 666,
+    "mounted": 21,
+    "units": 827,
+    "shown": 28
+  },
+  "bigDataRouteMs": 53,
+  "flowDocRouteMs": 77.9,
+  "flowIncrRouteMs": 36.3,
+  "flowDaySwitchMs": 33,
+  "flowFileExpandMs": 33.3,
+  "flowIncr": {
+    "days": 16,
+    "files": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "高亮块 · 数据与阅读",
+  "short_name": "高亮块",
+  "description": "只读配套 App：看数据总览、高亮块与原文位置。断网、关掉 Obsidian 也能用。",
+  "start_url": "./highlight-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E9E5DB",
+  "theme_color": "#E9E5DB",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

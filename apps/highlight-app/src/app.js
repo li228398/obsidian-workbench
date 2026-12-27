@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v3.0'
+  const SW_VER = 'v3.1'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -185,14 +185,22 @@
     }
   }
 
-  /** 铃铛未读点：有未读才亮，避免常驻红点变成装饰 */
+  /** 铃铛未读点：有未读才亮，避免常驻红点变成装饰（桌面顶栏 + v3.1 移动顶栏同步） */
   function syncBell() {
-    const b = $('btn-bell')
-    if (!b) return
-    const dot = b.querySelector('.bell-dot')
     const n = store.unreadLog()
-    b.classList.toggle('has-unread', n > 0)
-    if (dot) { dot.hidden = n === 0; dot.textContent = n > 9 ? '9+' : String(n) }
+    const b = $('btn-bell')
+    if (b) {
+      const dot = b.querySelector('.bell-dot')
+      b.classList.toggle('has-unread', n > 0)
+      if (dot) { dot.hidden = n === 0; dot.textContent = n > 9 ? '9+' : String(n) }
+    }
+    const mb = $('mh-bell')
+    if (mb) {
+      const mdot = mb.querySelector('.mh-dot')
+      mb.classList.toggle('has-unread', n > 0)
+      mb.setAttribute('aria-label', n > 0 ? `消息（${n} 条未读）` : '消息')
+      if (mdot) mdot.hidden = n === 0
+    }
   }
 
   /** 跳转；hash 没变时 hashchange 不会触发，必须手动重渲染 */
@@ -996,8 +1004,21 @@
     // 文档页的「位置切换器」同理：window 级 scroll / keydown 必须随视图一起卸，
     // 否则在时间流按 ↑↓ 会去改一个已经不在页面上的 docnav。
     teardownDocNav()
+    syncMobileShell()
     syncTopbarVar()
     const r = parseHash()
+    // v3.1：搜索覆盖层只在搜索视图/结果里保留；点结果或切到别的视图后自动收起。
+    // 从别的页面进入搜索（「更多 → 搜索」或深链 #/search）时自动唤起覆盖层并聚焦，
+    // 避免移动端落在搜索页却看不见输入框；用户显式关闭后同一路由内重渲染不再强行弹回。
+    const isSearchRoute = r.kind === 'tab' && r.tab === 'search'
+    if (isMobileShell() && isSearchRoute && !lastSearchRoute) {
+      document.body.classList.add('msearch-open')
+      searchFocusWanted = true
+    }
+    if (document.body.classList.contains('msearch-open') && !isSearchRoute) {
+      document.body.classList.remove('msearch-open')
+    }
+    lastSearchRoute = isSearchRoute
     // 大屏双栏（v24）：≥1100px 且是"一张张卡片堆下来"的视图才分两列。
     // 日历 / 统计 / 文档有自己的版式，硬分栏只会更难读。
     // 注意：tab 必须以 hash 为准 —— S.tab 要到下面才同步，先取就会用成"上一个视图"的分栏判定。
@@ -1022,6 +1043,7 @@
       store.saveFlowMode(r.flowMode)
     }
     renderTagDrawerIfOpen()
+    syncMobileNav()
 
     // 设置页：无数据也能进（放在 S.snap 检查之前）
     if (r.kind === 'tab' && r.tab === 'settings') return renderSettings()
@@ -1105,6 +1127,90 @@
   function curViewKey() {
     const h = (location.hash || '').replace(/^#\/?/, '').split('?')[0]
     return h === 'settings' ? 'settings' : S.tab
+  }
+
+  /* ------------------------------------------------ v3.1 移动端 App 壳层 */
+
+  // 与 highlight-app.html 头部内联脚本保持同一断点；横屏手机（触控 + 矮视口）也走移动壳层
+  const MOB_Q = '(max-width:760px), (pointer:coarse) and (max-height:500px)'
+  const MOB_PRIMARY = ['data', 'timeline', 'files', 'calendar']
+  const MOB_MORE_KEYS = NAV_ALL.map((t) => t.key).filter((k) => MOB_PRIMARY.indexOf(k) < 0)
+  // 移动抽屉分页：'nav' 视图导航 / 'tags' 标签筛选（仅本机内存态，不写存储）
+  let msegMode = 'nav'
+  // 上一次 render 是否停在搜索路由：用于「刚进入搜索页」时自动弹出搜索输入层
+  let lastSearchRoute = false
+
+  function isMobileShell() {
+    return document.documentElement.classList.contains('mob-shell')
+  }
+
+  /** 同步 html.mob-shell：移动浏览器窄屏走 App 壳层；?frame=1 手机框预览强制启用 */
+  function syncMobileShell() {
+    const root = document.documentElement
+    if (/[?&]frame=1/.test(location.search || '')) { root.classList.add('mob-shell'); return true }
+    if (typeof matchMedia !== 'function') return root.classList.contains('mob-shell')
+    let on = false
+    try { on = !!matchMedia(MOB_Q).matches } catch (e) { on = false }
+    root.classList.toggle('mob-shell', on)
+    return on
+  }
+
+  /** 底部 5 项导航高亮：当前视图不在前 4 项时高亮「更多」；今日未回顾在「更多」上点个点 */
+  function syncMobileNav() {
+    const nav = $('mobnav')
+    if (!nav) return
+    const cur = curViewKey()
+    let hitPrimary = false
+    nav.querySelectorAll('[data-mtab]').forEach((b) => {
+      const k = b.getAttribute('data-mtab')
+      const on = cur === k
+      if (on) hitPrimary = true
+      b.classList.toggle('on', on)
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current')
+    })
+    const more = $('mn-more')
+    if (more) {
+      const on = !hitPrimary && (cur === 'settings' || MOB_MORE_KEYS.indexOf(cur) >= 0)
+      more.classList.toggle('on', on)
+      if (on) more.setAttribute('aria-current', 'page'); else more.removeAttribute('aria-current')
+      const dot = $('mn-dot')
+      if (dot) dot.hidden = !reviewPending()
+    }
+  }
+
+  /** 移动端打开搜索覆盖层：落到搜索页并聚焦输入框；桌面退回原来的顶栏输入框 */
+  function openMobileSearch() {
+    const q = $('q')
+    if (!q) return
+    if (!isMobileShell()) { q.focus(); try { q.select() } catch (e) { } return }
+    document.body.classList.add('msearch-open')
+    searchFocusWanted = true
+    const r0 = parseHash()
+    const onSearch = r0.kind === 'tab' && r0.tab === 'search'
+    if (!onSearch) go('#/search')
+    // 已在搜索页且有结果时不会走搜索落地页的聚焦分支，这里补一次
+    setTimeout(() => {
+      if (!document.body.classList.contains('msearch-open')) return
+      const el = $('q')
+      if (el) { el.focus(); try { el.select() } catch (e) { } }
+    }, 40)
+  }
+
+  function closeMobileSearch() {
+    document.body.classList.remove('msearch-open')
+    const q = $('q')
+    if (q) q.blur()
+  }
+
+  /** 移动抽屉顶部「视图导航 / 标签筛选」分页切换 */
+  function applyMobileDrawerSeg() {
+    const td = $('tagdrawer')
+    if (td) td.setAttribute('data-seg', msegMode)
+    document.querySelectorAll('[data-mseg]').forEach((b) => {
+      const on = b.getAttribute('data-mseg') === msegMode
+      b.classList.toggle('on', on)
+      b.setAttribute('aria-selected', String(on))
+    })
   }
 
   /**
@@ -1283,6 +1389,24 @@
         ((S.tagFilter || S.themeFilter) ? ` · 筛选 ${filtN}` : '') + '（点一下看镜像状态）'
     }
 
+    // v3.1 移动端 App 顶栏：两行紧凑状态（块数 / 篇数 / 新鲜度），演示与筛选各给一枚轻徽章
+    const mhSub = $('mh-sub')
+    if (mhSub) {
+      if (!S.snap) {
+        mhSub.textContent = '还没有导入数据'
+        mhSub.title = '还没有导入数据'
+      } else {
+        const docsN = Array.isArray(S.snap.docs) ? S.snap.docs.length : 0
+        const filtN = (S.tagFilter || S.themeFilter) ? filteredBlocks().length : S.snap.blocks.length
+        const relTxt = S.snap.generatedAt ? views.relativeTime(S.snap.generatedAt) : ''
+        const onFilter = !!(S.tagFilter || S.themeFilter)
+        mhSub.textContent = `${filtN} 块 · ${docsN} 篇` + (onFilter ? ' · 筛选中' : (relTxt ? ` · ${relTxt}` : ''))
+        mhSub.title = info.title
+      }
+    }
+    const mhDemo = $('mh-demo')
+    if (mhDemo) mhDemo.hidden = !S.demo
+
     const w = []
     if (S.snap && Array.isArray(S.snap.blocks) && S.snap.blocks.length === 0) {
       w.push({ err: false, text: '这份快照里 0 个高亮块：回 Obsidian 跑一次「导出离线阅读包」即可' })
@@ -1361,17 +1485,25 @@
 
   // 宽屏（≥921px 且非手机框预览）= 侧栏常驻；窄屏 = 滑出抽屉
   function isWideNav() {
+    // v3.1：移动壳层（含横屏手机与 ?frame=1 手机框）永远用滑出抽屉，不启用常驻侧栏
+    if (isMobileShell()) return false
     if (typeof matchMedia !== 'function') return false
     return matchMedia('(min-width:921px)').matches && !document.documentElement.classList.contains('fx')
   }
   function syncNavButton() {
     const btn = $('btn-tags')
-    if (!btn) return
+    const mbtn = $('mob-nav-btn')
     const wide = isWideNav()
     const expanded = wide ? !document.body.classList.contains('nav-off') : !!($('tagdrawer') && !$('tagdrawer').hidden)
-    btn.setAttribute('aria-expanded', String(expanded))
-    btn.setAttribute('aria-pressed', String(expanded))
-    btn.title = wide ? (expanded ? '收起导航栏' : '展开导航栏') : '导航栏（视图 / 标签筛选）'
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(expanded))
+      btn.setAttribute('aria-pressed', String(expanded))
+      btn.title = wide ? (expanded ? '收起导航栏' : '展开导航栏') : '导航栏（视图 / 标签筛选）'
+    }
+    if (mbtn) {
+      mbtn.setAttribute('aria-expanded', String(expanded))
+      mbtn.setAttribute('aria-pressed', String(expanded))
+    }
   }
   function renderTagDrawerIfOpen() {
     const wide = isWideNav()
@@ -1571,8 +1703,22 @@
       }
       const tm = e.target.closest('[data-tmode]')
       if (tm) { S.tagMode = tm.getAttribute('data-tmode'); rebuildOrder(); syncTagRows(); refreshRailSig(); render(); return }
+      // v3.1 移动抽屉快捷操作：复用桌面顶栏按钮同一套动作
+      const ma = e.target.closest('[data-mact]')
+      if (ma) {
+        const k = ma.getAttribute('data-mact')
+        if (k === 'style') toggleCardStyle()
+        else if (k === 'refresh') refresh()
+        else if (k === 'pick') { const pb = $('btn-pick'); if (pb) pb.click() }
+        return
+      }
       const nav = e.target.closest('[data-nav]')
-      if (nav) { go('#/' + nav.getAttribute('data-nav')); return }
+      if (nav) {
+        go('#/' + nav.getAttribute('data-nav'))
+        // 移动端选完视图就收起抽屉（桌面/宽屏保持打开；v2.7 验收口径不变）
+        if (isMobileShell()) closeTagDrawer()
+        return
+      }
       const day = e.target.closest('.rh-cell[data-day]')
       if (day) { const k = day.getAttribute('data-day'); setDateRange(k, k); return }
       const wk = e.target.closest('.rh-wk[data-wfrom]')
@@ -1646,10 +1792,17 @@
         <span class="ri-ico">${ic(it.icon)}</span><span>${it.label}</span>
         ${it.key === 'review' ? (reviewPending() ? '<i class="ri-dot" title="今天还没回顾"></i>' : '') : ''}
       </div>`
+    // v3.1 移动端抽屉快捷操作：卡片样式 / 刷新 / 换文件（桌面隐藏；布局顺序在导航之前）
+    const macts = `<div class="rail-macts" aria-label="快捷操作">
+        <button type="button" class="rm-act" data-mact="style"><span class="rm-ico">${ic('list')}</span><span>卡片样式</span></button>
+        <button type="button" class="rm-act" data-mact="refresh"><span class="rm-ico">${ic('refresh')}</span><span>刷新</span></button>
+        <button type="button" class="rm-act" data-mact="pick"><span class="rm-ico">${ic('folder')}</span><span>换文件</span></button>
+      </div>`
     const rail = `<div class="rail">
         ${card}
         ${railHeat}
-        ${NAV_GROUPS.map((g) => `<div class="rail-sec">${g.name}</div>${g.items.map(navRow).join('')}`).join('')}
+        ${macts}
+        <div class="rail-nav">${NAV_GROUPS.map((g) => `<div class="rail-sec">${g.name}</div>${g.items.map(navRow).join('')}`).join('')}</div>
         <div class="rail-sec rail-sec-tag" data-tagtoggle="1">标签 <span class="rt-chev">${ic(tagCollapsed ? 'chev-right' : 'chev-down')}</span></div>
         <div class="rail-tags" ${tagCollapsed ? 'hidden' : ''}>${tagTreeInnerHtml()}</div>
       </div>`
@@ -1823,6 +1976,7 @@
 
   function openTagDrawer() {
     buildSidebarNav()
+    applyMobileDrawerSeg()
     $('tagdrawer').hidden = false
     syncNavButton()
   }
@@ -10170,6 +10324,7 @@
 
   async function boot() {
     setupPhoneFrame()
+    syncMobileShell()
     applySettings()
     paintIconSlots()
     // 更新流水的最新一条进内存：状态条每次渲染都要用，不能每次都去 parse localStorage
@@ -10178,7 +10333,17 @@
     if (typeof matchMedia === 'function') {
       const navMq = matchMedia('(min-width:921px)')
       if (navMq.addEventListener) navMq.addEventListener('change', () => renderTagDrawerIfOpen())
+      const mobMq = matchMedia(MOB_Q)
+      const onMobChange = () => {
+        syncMobileShell()
+        if (!isMobileShell()) document.body.classList.remove('msearch-open')
+        syncTopbarVar()
+        syncMobileNav()
+        applyMobileDrawerSeg()
+      }
+      if (mobMq.addEventListener) mobMq.addEventListener('change', onMobChange)
     }
+    window.addEventListener('resize', syncTopbarVar)
     // 日历默认落在当月（每次打开重置，不持久化）
     if (!S.calYm) {
       const d = new Date()
@@ -10239,6 +10404,39 @@
     $('btn-pick').title = '换文件夹 / 换文件'
     const bell = $('btn-bell')
     if (bell) bell.onclick = openLogDrawer
+    // v3.1 移动端 App 顶栏 / 底部导航 / 抽屉分页
+    const mhSearch = $('mh-search')
+    if (mhSearch) mhSearch.onclick = openMobileSearch
+    const mhSearchClose = $('mh-search-close')
+    if (mhSearchClose) mhSearchClose.onclick = closeMobileSearch
+    const mhBell = $('mh-bell')
+    if (mhBell) mhBell.onclick = openLogDrawer
+    const mobNavBtn = $('mob-nav-btn')
+    if (mobNavBtn) mobNavBtn.onclick = toggleTagNav
+    const mobnav = $('mobnav')
+    if (mobnav) {
+      mobnav.addEventListener('click', (e) => {
+        const b = e.target.closest ? e.target.closest('button[data-mtab], #mn-more') : null
+        if (!b) return
+        if (b.id === 'mn-more') { openMoreTabs(); return }
+        const key = b.getAttribute('data-mtab')
+        if (!key) return
+        // 再点一次当前主视图：回到顶部（原生 App 的常见手势语义）
+        if (curViewKey() === key) {
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch (err) { window.scrollTo(0, 0) }
+          return
+        }
+        S.tab = key
+        store.saveTab(key)
+        if (key === 'search') searchFocusWanted = true
+        go('#/' + key)
+      })
+    }
+    document.querySelectorAll('[data-mseg]').forEach((b) => {
+      b.onclick = () => { msegMode = b.getAttribute('data-mseg') === 'tags' ? 'tags' : 'nav'; applyMobileDrawerSeg() }
+    })
+    applyMobileDrawerSeg()
+    syncMobileNav()
     syncBell()
 
     $('pick-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ingestFile(f) }
@@ -10300,6 +10498,8 @@
     window.addEventListener('beforeunload', () => store.flushCiteLog())
 
     document.addEventListener('keydown', (e) => {
+      // v3.1：移动搜索覆盖层里的 Escape 先收搜索，不被输入框早退拦截
+      if (e.key === 'Escape' && document.body.classList.contains('msearch-open')) { closeMobileSearch(); return }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return
       const r = parseHash()
       if (e.key === 'Escape') {
