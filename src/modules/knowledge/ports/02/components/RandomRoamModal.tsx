@@ -2,7 +2,8 @@ import { UiIcon } from './Icons';
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { App } from 'obsidian'
 import type { HighlightBlock } from '../types'
-import { HighlightBlockCard } from './HighlightBlockCard'
+import { ImmersionCard } from './ImmersionCard'
+import { countCharacters } from '../utils/helpers'
 import type { StreamKind } from '../core/streamSampler'
 import { getMemoryService } from '../services/memoryService'
 
@@ -122,7 +123,6 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
     setTimeout(advance, 120)
   }
 
-  const openEdit = () => { if (current) setEditingId(current.id) }
   const [draft, setDraft] = useState('')
   const startEdit = () => { if (current) { setDraft(current.content || ''); setEditingId(current.id) } }
   const saveDraft = () => {
@@ -145,23 +145,14 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
 
   return (
     <div className={`hb-random-roam-modal ${kindClass}`} data-mobile={isMobile}>
-      <style>{`
-        @keyframes hb-stream-card-in {
-          from { opacity: 0; transform: translateY(14px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .hb-stream-card-anim { animation: hb-stream-card-in 0.32s cubic-bezier(0.22, 0.61, 0.36, 1); }
-        .hb-roam-action { transition: background-color 0.15s ease, transform 0.1s ease; }
-        .hb-roam-action:hover { transform: translateY(-1px); }
-        /* 星星只留一处：评分行已表达评分，隐藏卡片内重复星标（2026-11-30） */
-        .hb-random-roam-modal .hb-card-rating { display: none !important; }
-      `}</style>
-
-      {/* 顶部：标题 + 进度 + 退出 */}
+      {/* 顶部：标题 + 模式切换 + 退出 */}
       <div className="hb-random-roam-header">
         <div className="hb-random-roam-title">
-          <span>{kind === 'rain' ? <UiIcon emoji="🌧️" size={14} /> : <UiIcon emoji="🌊" size={14} />}</span>
-          <span>{title ?? `${kindLabel} · 漫游`}</span>
+          <span className="hb-roam-title-ico">{kind === 'rain' ? <UiIcon emoji="🌧️" size={14} /> : <UiIcon emoji="🌊" size={14} />}</span>
+          <div className="hb-roam-title-text">
+            <span>{title ?? `${kindLabel} · 批量翻阅`}</span>
+            <span className="hb-roam-title-sub">{kind === 'rain' ? '全库随机 · 不设筛选' : '高质量优先 · 独立轮次'}</span>
+          </div>
         </div>
         <div className="hb-random-roam-header-right">
           {onSwitchKind && (
@@ -182,24 +173,47 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
         </div>
       </div>
 
-      {/* 细进度条 */}
+      {/* 统一 HUD：当前进度 + 轮次 + 可点击的本批分段条（替代原先两条重复进度条） */}
       {!finished && (
-        <div className="hb-random-roam-progress">
-          <div className="hb-random-roam-progress-meta">
-            <span>{kindLabel}漫游</span>
-            <span>{Math.min(idx + 1, total)} / {total}</span>
+        <div className="hb-roam-hud">
+          <div className="hb-roam-hud-summary">
+            <span className="hb-roam-hud-index">
+              <b>{Math.min(idx + 1, total)}</b>
+              <span>/ {total}</span>
+            </span>
+            <span className="hb-roam-hud-kind">{kindLabel}漫游</span>
+            {roundInfo && roundPct !== null && (
+              <span className="hb-roam-hud-round">
+                第 {roundInfo.round} 轮 · 本轮已读 {roundInfo.seen}/{roundInfo.total}（{roundPct}%）
+              </span>
+            )}
           </div>
-          <div className="hb-random-roam-progress-track">
-            <div className="hb-random-roam-progress-fill" style={{ width: `${total > 0 ? ((idx + 1) / total) * 100 : 0}%` }} />
-          </div>
-        </div>
-      )}
-
-      {/* 轮次进度条（存量阅读去重）：本轮已读 X / 共 Y · 第 N 轮 */}
-      {!finished && roundInfo && roundPct !== null && (
-        <div className="hb-roam-round-bar is-compact" data-kind={kind}>
-          <span className="hb-roam-round-label">{kind === 'rain' ? '降水存量' : '溪流存量'}</span>
-          <span className="hb-roam-round-text">本轮已读 {roundInfo.seen} / {roundInfo.total}（{roundPct}%）· 第 {roundInfo.round} 轮</span>
+          {total > 0 && (
+            <div className="hb-roam-batch-strip" role="tablist" aria-label="本批翻阅进度">
+              {batch.map((b, i) => {
+                const st = b.id === current?.id
+                  ? 'current'
+                  : ratingOf(b) === 3 ? 'essence'
+                    : ratingOf(b) === 1 ? 'rated'
+                      : b.isFavorite ? 'fav'
+                        : 'idle'
+                return (
+                  <button
+                    key={`${b.id}-${i}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === idx}
+                    className="hb-roam-batch-seg"
+                    data-state={st}
+                    title={`第 ${i + 1} 张${b.theme ? ` · ${b.theme}` : ''}${ratingOf(b) === 3 ? ' · 精华' : ratingOf(b) === 1 ? ' · 一般' : ''}`}
+                    aria-label={`跳到第 ${i + 1} 张`}
+                    disabled={Boolean(editingId)}
+                    onClick={() => { if (!editingId) setIdx(i) }}
+                  ><span /></button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -228,29 +242,28 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
       ) : (
         <>
           {/* 卡片区 */}
-          <div key={cardAnimKey} className="hb-stream-card-anim">
+          <div key={cardAnimKey} className="hb-stream-card-anim hb-roam-card-wrap">
             {current ? (
-              <div style={{ position: 'relative' }}>
-                {/* 来源说明（顶部条形） */}
+              <div className="hb-roam-card-stage">
+                {/* 来源说明 + 角标（放在卡片上方一条，不遮挡正文） */}
                 {!editingId && (
-                  <div className="hb-random-roam-source-bar">
-                    <span className="hb-random-roam-source-icon">{sourceReason(current).icon}</span>
-                    <span className="hb-random-roam-source-text">{sourceReason(current).text}</span>
-                  </div>
-                )}
-                {/* 角标：精华 / 待评分 轻提示（不打扰） */}
-                {!editingId && (
-                  <div className="hb-random-roam-badges">
-                    {isEssence && (
-                      <span className="hb-random-roam-badge essence">精华</span>
-                    )}
-                    {needsRating && (
-                      <span className="hb-random-roam-badge rate">该评一下</span>
-                    )}
+                  <div className="hb-roam-card-context">
+                    <div className="hb-random-roam-source-bar">
+                      <span className="hb-random-roam-source-icon">{sourceReason(current).icon}</span>
+                      <span className="hb-random-roam-source-text">{sourceReason(current).text}</span>
+                    </div>
+                    <div className="hb-random-roam-badges">
+                      {isEssence && <span className="hb-random-roam-badge essence">精华</span>}
+                      {needsRating && <span className="hb-random-roam-badge rate">该评一下</span>}
+                    </div>
                   </div>
                 )}
                 {editingId === current.id ? (
                   <div className="hb-random-roam-editor">
+                    <div className="hb-roam-editor-head">
+                      <span>编辑正文</span>
+                      <span className="hb-roam-editor-sub">{current.theme || '未分类'} · {countCharacters(draft)} 字</span>
+                    </div>
                     <textarea
                       autoFocus
                       value={draft}
@@ -267,20 +280,14 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
                     </div>
                   </div>
                 ) : (
-                  <HighlightBlockCard
+                  <ImmersionCard
                     app={app}
                     block={current}
-                    tagColors={tagColors}
                     themes={themes}
-                    isMobile={isMobile}
+                    tagColors={tagColors}
                     showRelativeTime={showRelativeTime}
-                    minimal
-                    onCopy={() => onCopy(current.id)}
-                    onNavigate={() => onNavigate(current.filePath, current.lineNumber || 0, current.id)}
-                    onToggleFavorite={() => onToggleFavorite(current.id)}
-                    onTogglePlanToCite={() => handlePlanToCite()}
-                    onEdit={openEdit}
-                    onRate={(r) => handleRate(r as RatingLevel)}
+                    variant="roam"
+                    onNavigate={onNavigate}
                   />
                 )}
               </div>
@@ -289,51 +296,57 @@ export function RandomRoamModal(props: RandomRoamModalProps) {
             )}
           </div>
 
-          {/* 底部三动作 + 导航 */}
+          {/* 底部操作坞：评分 + 工具 + 导航 */}
           {current && editingId !== current.id && (
             <div className="hb-random-roam-actions">
-              {/* 评分三档 */}
-              <div className="hb-random-roam-rate-row">
-                <div className="hb-roam-segmented" role="group" aria-label="评分">
-                  {([
-                    { lvl: 0, label: '未评', icon: '∅' },
-                    { lvl: 1, label: '一般', icon: '★' },
-                    { lvl: 3, label: '精华', icon: '★★★' },
-                  ] as { lvl: RatingLevel; label: string; icon: string }[]).map(a => {
-                    const active = ratingOf(current) === a.lvl
-                    return (
-                      <button key={a.lvl} onClick={() => handleRate(a.lvl)} aria-pressed={active}
-                        className={`hb-roam-action hb-random-roam-rate ${active ? 'active' : ''}`}>
-                        <div className="hb-random-roam-rate-icon">{a.icon}</div>
-                        <div className="hb-random-roam-rate-label">{a.label}</div>
-                      </button>
-                    )
-                  })}
+              <div className="hb-roam-dock-top">
+                <div className="hb-random-roam-rate-row">
+                  <div className="hb-roam-segmented" role="group" aria-label="评分">
+                    {([
+                      { lvl: 0, label: '未评', icon: '∅' },
+                      { lvl: 1, label: '一般', icon: '★' },
+                      { lvl: 3, label: '精华', icon: '★★★' },
+                    ] as { lvl: RatingLevel; label: string; icon: string }[]).map(a => {
+                      const active = ratingOf(current) === a.lvl
+                      return (
+                        <button key={a.lvl} onClick={() => handleRate(a.lvl)} aria-pressed={active}
+                          className={`hb-roam-action hb-random-roam-rate ${active ? 'active' : ''}`}>
+                          <span className="hb-random-roam-rate-icon">{a.icon}</span>
+                          <span className="hb-random-roam-rate-label">{a.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div className="hb-random-roam-tool-row">
+                  <button onClick={handleFavorite} className={`hb-roam-action hb-random-roam-tool is-main ${current.isFavorite ? 'active' : ''}`}>
+                    {current.isFavorite ? <span><UiIcon emoji="⭐" size={12} filled /> 已收藏</span> : <span><UiIcon name="star" size={12} /> 收藏</span>}
+                  </button>
+                  <button onClick={handlePlanToCite} className={`hb-roam-action hb-random-roam-tool ${current.planToCite ? 'active' : ''}`}>
+                    <UiIcon name="bookmark" size={12} /> {current.planToCite ? '已计划' : '计划引用'}
+                  </button>
+                  <button onClick={startEdit} className="hb-roam-action hb-random-roam-tool">
+                    <UiIcon emoji="✎" size={12} /> 编辑
+                  </button>
+                  <button onClick={() => { if (current) onCopy(current.id) }} className="hb-roam-action hb-random-roam-tool">
+                    <UiIcon name="copy" size={12} /> 复制
+                  </button>
+                  <button onClick={() => onOpenInFlomo(current.id)} className="hb-roam-action hb-random-roam-tool">
+                    <UiIcon emoji="🌊" size={12} /> Flomo
+                  </button>
                 </div>
               </div>
 
-              {/* 收藏 + 计划引用 + 编辑 + Flomo */}
-              <div className="hb-random-roam-tool-row">
-                <button onClick={handleFavorite} className={`hb-roam-action hb-random-roam-tool is-main ${current.isFavorite ? 'active' : ''}`}>
-                  {current.isFavorite ? <span><UiIcon emoji="⭐" size={12} filled /> 已收藏</span> : <span><UiIcon name="star" size={12} /> 收藏</span>}
-                </button>
-                <button onClick={handlePlanToCite} className={`hb-roam-action hb-random-roam-tool ${current.planToCite ? 'active' : ''}`}>
-                  {current.planToCite ? '已计划' : '计划引用'}
-                </button>
-                <button onClick={startEdit} className="hb-roam-action hb-random-roam-tool">
-                  <UiIcon emoji="✎" size={12} /> 编辑
-                </button>
-                <button onClick={() => onOpenInFlomo(current.id)} className="hb-roam-action hb-random-roam-tool">
-                  <UiIcon emoji="🌊" size={12} /> Flomo
-                </button>
-              </div>
-
-              {/* 导航 */}
               <div className="hb-random-roam-nav">
                 <button onClick={goPrev} disabled={idx === 0} className="hb-roam-action hb-random-roam-nav-btn prev">
                   ← 上一个
                 </button>
-                <button onClick={advance} className="hb-roam-action hb-random-roam-nav-btn next is-quiet">
+                <div className="hb-roam-keyhint" aria-hidden="true">
+                  <span>← → 切换</span>
+                  <span>Space 下一张</span>
+                  <span>Esc 退出</span>
+                </div>
+                <button onClick={advance} className="hb-roam-action hb-random-roam-nav-btn next">
                   {isLast ? '完成' : '划走 →'}
                 </button>
               </div>

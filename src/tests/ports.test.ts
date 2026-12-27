@@ -81,6 +81,8 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
 const NEW_WRITTEN = new Set([
 		// 2026-12-26 豆包工作 · 文档整理卡模态（手写件：内容总结/关键词/评分/整理记录/文档名优化）
 		"01/ui/note-flow-modal.ts",
+		// 2026-12-27 豆包工作 · 溪流批量翻阅 + 地层时间轴共用的沉浸阅读卡（手写件，不源自 legacy 搬迁）
+		"02/components/ImmersionCard.tsx",
 		// 2026-12-26 豆包工作 · 频道总览数据面板 + 关注地层（手写纯函数：KPI 与 6 个月分层词云，复用知识地图标签口径）
 		"01/views/channel-overview.ts",
 		// 2026-12-26 豆包工作 · P2-2 星图节点渲染拆分（仅搬代码，不改行为）

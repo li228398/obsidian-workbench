@@ -2,8 +2,9 @@ import { UiIcon } from './Icons'
 import React, { useState, useMemo, useEffect } from 'react'
 import { App } from 'obsidian'
 import type { HighlightBlock } from '../types'
-import { HighlightBlockCard } from './HighlightBlockCard'
+import { ImmersionCard } from './ImmersionCard'
 import { RandomRoamModal } from './RandomRoamModal'
+import { getThemeColor } from '../utils/helpers'
 import {
   StreamSession, StrataRange, groupByDay, filterByRange, resolveSession, dateKeyOf, sampleStream, sampleRain, pickStrataTimestamp, StreamKind, StrataDayGroup,
   nextRoamBatch, RoamProgress,
@@ -456,6 +457,18 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
 
   // ================= 地层模式 =================
   const rangeLabel: Record<StrataRange, string> = { today: '今日高亮块', week: '最近7天', fifteen: '最近15天', month: '最近30天', custom: '自定义' }
+  const strataTotal = strataGroups.reduce((s, g) => s + g.count, 0)
+  const strataPeak = strataGroups.reduce((m, g) => Math.max(m, g.count), 0)
+  const strataQuality = strataGroups.reduce((s, g) => s + g.blocks.filter(b => Boolean(b.isStar || b.isFavorite || (b.userRating ?? 0) >= 3)).length, 0)
+  const profileGroups = strataGroups.slice().reverse()
+  const focusLayer = (dateKey: string): void => {
+    setExpandedDay(dateKey)
+    if (typeof requestAnimationFrame === 'undefined') return
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`hb-strata-layer-${dateKey}`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
 
   return (
     <div className="hb-strata-page hb-stream-strata-modal" data-mobile={isMobile}>
@@ -472,6 +485,36 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
         </div>
         <button type="button" onClick={onClose} className="hb-strata-exit">退出 (Esc)</button>
       </div>
+
+      {/* 地层总览：统计 + 每日沉积剖面（点击某一天直接展开并滚到该层） */}
+      {!loading && strataGroups.length > 0 && (
+        <div className="hb-ss-strata-overview">
+          <div className="hb-ss-strata-stats">
+            <span className="hb-ss-strata-stat"><b>{strataGroups.length}</b><small>沉积天数</small></span>
+            <span className="hb-ss-strata-stat"><b>{strataTotal}</b><small>高亮块</small></span>
+            <span className="hb-ss-strata-stat"><b>{strataQuality}</b><small>精华 / 收藏</small></span>
+            <span className="hb-ss-strata-stat"><b>{strataPeak}</b><small>最厚一层</small></span>
+          </div>
+          <div className="hb-strata-profile" role="group" aria-label="每日沉积剖面">
+            {profileGroups.map((g) => {
+              const pct = strataPeak > 0 ? Math.max(18, Math.round((g.count / strataPeak) * 100)) : 18
+              const active = expandedDay === g.dateKey
+              return (
+                <button
+                  key={`profile-${g.dateKey}`}
+                  type="button"
+                  className="hb-strata-profile-bar"
+                  data-active={active}
+                  style={{ '--hb-profile-h': `${pct}%` } as React.CSSProperties}
+                  title={`${g.dateKey} · ${g.count} 粒`}
+                  aria-label={`${formatDateLabel(g.dateKey)} 共 ${g.count} 粒，点击展开`}
+                  onClick={() => focusLayer(g.dateKey)}
+                ><span /></button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 范围切换 */}
       <div className="hb-strata-filters" role="tablist" aria-label="地层时间范围">
@@ -519,14 +562,20 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
             const dayBlocks = g.blocks.slice().sort((a, b) => pickStrataTimestamp(a) - pickStrataTimestamp(b))
             const isLastDay = gi === strataGroups.length - 1
             const contentId = `hb-strata-content-${g.dateKey}`
+            const stamps = dayBlocks.map(b => pickStrataTimestamp(b)).filter(n => Number.isFinite(n) && n > 0)
+            const dayRange = stamps.length > 1 ? `${formatTime(Math.min(...stamps))}–${formatTime(Math.max(...stamps))}` : (stamps.length ? formatTime(stamps[0]) : '')
+            const dayThemes = Array.from(new Set(dayBlocks.map(b => b.theme).filter(Boolean)))
+            const metaText = [dayRange, dayThemes.slice(0, 2).join(' / '), dayThemes.length > 2 ? `+${dayThemes.length - 2}` : ''].filter(Boolean).join(' · ')
+            const dayAccent = dayThemes[0] ? getThemeColor(dayThemes[0], themes, tagColors) : 'var(--hb-strata-a)'
             return (
               <div
                 key={g.dateKey}
+                id={`hb-strata-layer-${g.dateKey}`}
                 className="hb-strata-layer"
                 data-expanded={isExpanded}
-                style={{ '--hb-strata-thickness': `${thicknessPx}px` } as React.CSSProperties}
+                style={{ '--hb-strata-thickness': `${thicknessPx}px`, '--hb-strata-day': dayAccent } as React.CSSProperties}
               >
-                {/* 层带头部：日期 + 厚度条（地层感），可点击展开/收起 */}
+                {/* 层带头部：日期 + 当日时段/主题 + 粒数 + 厚度条，可点击展开/收起 */}
                 <button
                   type="button"
                   onClick={() => setExpandedDay(isExpanded ? null : g.dateKey)}
@@ -534,7 +583,10 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
                   aria-expanded={isExpanded}
                   aria-controls={contentId}
                 >
-                  <span className="hb-strata-layer-date">{formatDateLabel(g.dateKey)}</span>
+                  <span className="hb-strata-layer-info">
+                    <span className="hb-strata-layer-date">{formatDateLabel(g.dateKey)}</span>
+                    {metaText && <span className="hb-strata-layer-meta">{metaText}</span>}
+                  </span>
                   <span className="hb-strata-layer-count">{g.count} 粒</span>
                   <span className="hb-strata-layer-toggle">
                     <span>{isExpanded ? '收起' : '展开'}</span>
@@ -557,7 +609,6 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
                           block={b}
                           tagColors={tagColors}
                           themes={themes}
-                          isMobile={isMobile}
                           showRelativeTime={showRelativeTime}
                           onCopy={onCopy}
                           onNavigate={onNavigate}
@@ -581,14 +632,13 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
 
 /** 单天地层时间轴：左侧 HH:mm 胶囊 + 垂直线 + 右侧轻盈内容 */
 function StrataTimelineItem({
-  app, block, tagColors, themes, isMobile, showRelativeTime,
+  app, block, tagColors, themes, showRelativeTime,
   onCopy, onNavigate, onToggleFavorite, onTogglePlanToCite, onEdit, onRate,
 }: {
   app: App
   block: HighlightBlock
   tagColors: Record<string, string>
   themes: { name: string; color: string; templateId?: number | null }[]
-  isMobile: boolean
   showRelativeTime: boolean
   onCopy: (block: HighlightBlock) => void
   onNavigate: (filePath: string, lineNumber?: number, blockId?: string, refToBlockId?: string) => void
@@ -598,19 +648,18 @@ function StrataTimelineItem({
   onRate?: (id: string, rating: number) => void
 }) {
   return (
-    <HighlightBlockCard
+    <ImmersionCard
       app={app}
       block={block}
       tagColors={tagColors}
       themes={themes}
-      isMobile={isMobile}
       showRelativeTime={showRelativeTime}
-      minimal
+      variant="strata"
+      onNavigate={(fp, line, id) => onNavigate(fp, line, id)}
       onCopy={() => onCopy(block)}
-      onNavigate={() => onNavigate(block.filePath, block.lineNumber || 0, block.id)}
       onToggleFavorite={() => onToggleFavorite(block.id)}
       onTogglePlanToCite={() => onTogglePlanToCite(block.id)}
-      onEdit={onEdit}
+      onEdit={() => onEdit(block)}
       onRate={onRate ? (r) => onRate(block.id, r) : undefined}
     />
   )

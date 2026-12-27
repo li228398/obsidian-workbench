@@ -59,7 +59,7 @@ export const KNOWLEDGE_SETTINGS_SECTION: SettingsSection = {
   title: "知识花园（02）",
   desc:
     "高亮块的主题与样式、视图显示、扫描、回顾、溪流与地层、闪念与工坊都在这里；" +
-    "「主题与样式管理」可统一调整视图内/文档内的卡片皮肤与主题颜色。",
+    "「主题与样式管理」中，视图内高亮块（浏览/闪念/引用右栏的 React 卡片）与文档内高亮块（笔记里的 callout）的皮肤是两套独立设置，互不影响。",
   order: MODULE_ORDER.knowledge,
   items: [
     {
@@ -69,7 +69,7 @@ export const KNOWLEDGE_SETTINGS_SECTION: SettingsSection = {
       group: "外观与主题",
       buttonText: "打开主题管理",
       desc:
-        "打开主题管理面板：新增 / 重命名 / 改色 / 删除主题，分别选择「视图内高亮块」与「文档内 callout」的卡片皮肤（含极简、手札、夜航等）。",
+        "打开主题管理面板：新增 / 重命名 / 改色 / 删除主题；视图内皮肤（原生 / 极简 / 手札 / 夜航 / 摘录等 8 项）与文档内皮肤（默认主题色 / 摘录）分开选择，互不混用。",
       action: () => triggerThemeManagement(),
     },
     {
