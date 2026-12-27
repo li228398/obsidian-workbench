@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildRetroSummary,
+  formatRetroCardText,
   formatRetroMarkdown,
   normalizeRetroTag,
   weekStartOf,
@@ -61,4 +62,21 @@ test('formatRetroMarkdown contains period, tags and recent file', () => {
   assert.match(md, /本周复盘/)
   assert.match(md, /#方法\(1\)/)
   assert.match(md, /\[\[笔记\/A\]\]/)
+})
+
+test('formatRetroCardText packs week stats, tags and recent names for sharing', () => {
+  const now = new Date(2026, 11, 24, 12, 0).getTime()
+  const s = buildRetroSummary(
+    [
+      { path: '笔记/A.md', mtime: now, tags: ['方法'], headings: 2, doneTasks: 2, openTasks: 1 },
+      { path: '笔记/B.md', mtime: now - 1000, tags: ['方法'], headings: 1 },
+    ],
+    now
+  )
+  const text = formatRetroCardText(s, 6)
+  assert.match(text, /本周复盘/)
+  assert.match(text, /改动 2 篇 · 标题 3 个 · 任务 2\/3/)
+  assert.match(text, /近 7 天摘录 6 条/)
+  assert.match(text, /#方法 ×2/)
+  assert.match(text, /最近改动：A · B/)
 })

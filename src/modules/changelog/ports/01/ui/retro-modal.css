@@ -29,7 +29,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--wb-sp-3, 12px);
+    flex-wrap: wrap;
+    gap: var(--wb-sp-2) var(--wb-sp-3);
 }
 .wb-retro-title {
     font-size: 16px;
@@ -38,7 +39,8 @@
 }
 .wb-retro-acts {
     display: flex;
-    gap: var(--wb-sp-2, 8px);
+    flex-wrap: wrap;
+    gap: var(--wb-sp-2);
 }
 .wb-retro-btn {
     display: inline-flex;
@@ -151,5 +153,158 @@
 @media (max-width: 560px) {
     .wb-retro-stats {
         grid-template-columns: 1fr;
+    }
+}
+
+/* 2026-12-27（R-7-C · Daily Workbench 成品卡）：复用同一份本周复盘数据，只做可查看/可复制的分享卡。
+ * 组间距 24 > 卡内 16；暖纸底由 --wb-c-paper-warm 跟随宿主亮暗；衬线标题建立成品感。 */
+.wb-retro-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-rhythm-section);
+    padding: var(--wb-sp-5) var(--wb-sp-5) var(--wb-sp-4);
+    border: 1px solid color-mix(in srgb, var(--wb-c-line) 78%, var(--interactive-accent));
+    border-radius: var(--wb-r-xl);
+    background:
+        radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--interactive-accent) 9%, transparent), transparent 58%),
+        var(--wb-c-paper-warm);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-c-ink) 5%, transparent), 0 12px 32px -24px color-mix(in srgb, var(--wb-c-ink) 38%, transparent);
+}
+.wb-retro-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-2);
+    flex-wrap: wrap;
+}
+.wb-retro-card-kicker {
+    font-size: var(--wb-fs-11);
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    color: var(--wb-c-ink-2);
+}
+.wb-retro-card-range {
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-3);
+}
+.wb-retro-card-title {
+    font-family: var(--wb-f-serif);
+    font-size: var(--wb-fs-18);
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--wb-c-ink);
+    overflow-wrap: anywhere;
+}
+.wb-retro-card-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--wb-sp-3);
+}
+.wb-retro-card-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--wb-sp-2) var(--wb-sp-3);
+    border-radius: var(--wb-r-2);
+    background: color-mix(in srgb, var(--wb-c-surface) 55%, transparent);
+}
+.wb-retro-card-stat-v {
+    font-family: var(--wb-f-serif);
+    font-size: var(--wb-fs-24);
+    line-height: 1.2;
+    font-weight: 600;
+    color: var(--wb-c-ink);
+}
+.wb-retro-card-stat-l {
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-2);
+}
+.wb-retro-card-stat-s {
+    font-size: var(--wb-fs-10);
+    color: var(--wb-c-ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wb-retro-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wb-sp-1) var(--wb-sp-2);
+}
+.wb-retro-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wb-sp-1);
+    padding-top: var(--wb-sp-3);
+    border-top: 1px solid color-mix(in srgb, var(--wb-c-line) 70%, transparent);
+}
+.wb-retro-card-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--wb-sp-2);
+    min-width: 0;
+    font-size: var(--wb-fs-13);
+    color: var(--wb-c-ink);
+}
+.wb-retro-card-dot {
+    flex: none;
+    color: var(--interactive-accent);
+}
+.wb-retro-card-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.wb-retro-card-meta {
+    flex: none;
+    margin-left: auto;
+    font-size: var(--wb-fs-11);
+    color: var(--wb-c-ink-3);
+}
+.wb-retro-card-empty {
+    font-size: var(--wb-fs-12);
+    color: var(--wb-c-ink-3);
+}
+.wb-retro-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wb-sp-2);
+    padding-top: var(--wb-sp-2);
+    font-size: var(--wb-fs-11);
+    color: var(--wb-c-ink-3);
+}
+.wb-retro-card-acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--wb-sp-2);
+}
+.wb-retro-card-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wb-sp-1);
+    padding: var(--wb-sp-1) var(--wb-sp-3);
+    border: 1px solid color-mix(in srgb, var(--interactive-accent) 38%, transparent);
+    border-radius: var(--wb-r-pill);
+    background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+    color: var(--wb-c-ink);
+    cursor: pointer;
+}
+.wb-retro-card-copy:hover {
+    background: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+}
+@media (max-width: 560px) {
+    .wb-retro-card {
+        gap: var(--wb-sp-4);
+        padding: var(--wb-sp-4);
+    }
+    .wb-retro-card-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .wb-retro-card-meta {
+        display: none;
     }
 }

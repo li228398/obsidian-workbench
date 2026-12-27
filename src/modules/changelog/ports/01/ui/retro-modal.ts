@@ -7,6 +7,7 @@
 import { Modal, Notice, TFile, setIcon, type App } from "obsidian";
 import {
   buildRetroSummary,
+  formatRetroCardText,
   formatRetroMarkdown,
   normalizeRetroTag,
   weekStartOf,
@@ -31,6 +32,7 @@ export class RetroModal extends Modal {
     this.modalEl.addClass("wb-retro-modal");
     const { contentEl } = this;
     contentEl.empty();
+    let cardMode = false;
     const head = contentEl.createDiv({ cls: "wb-retro-head" });
     head.createSpan({ cls: "wb-retro-title", text: "本周复盘" });
     const acts = head.createDiv({ cls: "wb-retro-acts" });
@@ -40,6 +42,13 @@ export class RetroModal extends Modal {
     const copy = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button" } });
     setIcon(copy.createSpan({ cls: "wb-retro-ico" }), "clipboard-copy" );
     copy.createSpan({ text: "复制摘要" });
+    const cardBtn = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button", "aria-pressed": "false" } });
+    const paintCardBtn = (): void => {
+      cardBtn.empty();
+      setIcon(cardBtn.createSpan({ cls: "wb-retro-ico" }), cardMode ? "list" : "layout-template");
+      cardBtn.createSpan({ text: cardMode ? "返回详情" : "成品卡" });
+    };
+    paintCardBtn();
     const save = acts.createEl("button", { cls: "wb-retro-btn", attr: { type: "button" } });
     setIcon(save.createSpan({ cls: "wb-retro-ico" }), "save");
     save.createSpan({ text: "存为笔记" });
@@ -50,7 +59,7 @@ export class RetroModal extends Modal {
     let excerpt7d: number | null = null;
     let loadSeq = 0;
     let saving = false;
-    const draw = (s: RetroSummary): void => {
+    const drawDetail = (s: RetroSummary): void => {
       current = s;
       body.empty();
       const cards = body.createDiv({ cls: "wb-retro-stats" });
@@ -107,6 +116,73 @@ export class RetroModal extends Modal {
           });
         }
       }
+    };
+
+    const copyText = (text: string, ok: string): void => {
+      if (!text) {
+        new Notice("还没有可复制的复盘摘要");
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(text).then(() => new Notice(ok)).catch(() => {
+          new Notice("复制失败，请手动选择文本");
+        });
+      } else {
+        new Notice("当前环境不支持剪贴板复制");
+      }
+    };
+
+    const drawCard = (s: RetroSummary): void => {
+      current = s;
+      body.empty();
+      const card = body.createEl("article", { cls: "wb-retro-card", attr: { "aria-label": "本周复盘成品卡" } });
+      const top = card.createDiv({ cls: "wb-retro-card-top" });
+      top.createSpan({ cls: "wb-retro-card-kicker", text: "WEEKLY · 本周复盘" });
+      top.createSpan({ cls: "wb-retro-card-range", text: `${fmtDay(s.start)} — ${fmtDay(s.end)}` });
+      card.createDiv({ cls: "wb-retro-card-title", text: `${s.changedCount} 篇笔记，${s.headings} 个标题，是这一周留下的。` });
+      const stats = card.createDiv({ cls: "wb-retro-card-stats" });
+      const stat = (value: string, label: string, sub: string): void => {
+        const cell = stats.createDiv({ cls: "wb-retro-card-stat" });
+        cell.createSpan({ cls: "wb-retro-card-stat-v", text: value });
+        cell.createSpan({ cls: "wb-retro-card-stat-l", text: label });
+        cell.createSpan({ cls: "wb-retro-card-stat-s", text: sub });
+      };
+      stat(String(s.changedCount), "改动笔记", `全库 ${s.totalFiles} 篇`);
+      stat(String(s.headings), "涉及标题", "个标题");
+      stat(`${s.doneTasks}/${s.doneTasks + s.openTasks}`, "本周任务", s.openTasks ? `未完成 ${s.openTasks} 条` : "全部完成");
+      stat(excerpt7d === null ? "—" : String(excerpt7d), "近 7 天摘录", excerpt7d === null ? "高亮模块未就绪" : "高亮块新增");
+      if (s.topTags.length > 0) {
+        const tags = card.createDiv({ cls: "wb-retro-card-tags" });
+        for (const t of s.topTags.slice(0, 5)) {
+          const pill = tags.createSpan({ cls: "wb-retro-tag" });
+          pill.createSpan({ text: `#${t.name}` });
+          pill.createSpan({ cls: "wb-retro-tag-n", text: `×${t.count}` });
+        }
+      }
+      const list = card.createDiv({ cls: "wb-retro-card-list" });
+      if (s.recent.length === 0) {
+        list.createDiv({ cls: "wb-retro-card-empty", text: "本周还没有改动记录" });
+      } else {
+        for (const f of s.recent.slice(0, 4)) {
+          const row = list.createDiv({ cls: "wb-retro-card-row" });
+          row.createSpan({ cls: "wb-retro-card-dot", text: "·" });
+          row.createSpan({ cls: "wb-retro-card-name", text: f.path.replace(/\.md$/i, "").split("/").pop() || f.path });
+          row.createSpan({ cls: "wb-retro-card-meta", text: `${fmtDay(f.mtime)} · ${f.headings} 个标题` });
+        }
+      }
+      const foot = card.createDiv({ cls: "wb-retro-card-foot" });
+      foot.createSpan({ text: "工作台 · 本周复盘" });
+      foot.createSpan({ text: new Date(s.end).toLocaleDateString() });
+      const cardActs = body.createDiv({ cls: "wb-retro-card-acts" });
+      const copyCard = cardActs.createEl("button", { cls: "wb-retro-card-copy", attr: { type: "button" } });
+      setIcon(copyCard.createSpan({ cls: "wb-retro-ico" }), "clipboard-copy");
+      copyCard.createSpan({ text: "复制卡片文案" });
+      copyCard.addEventListener("click", () => copyText(formatRetroCardText(s, excerpt7d), "成品卡文案已复制，可直接粘贴分享"));
+    };
+
+    const draw = (s: RetroSummary): void => {
+      if (cardMode) drawCard(s);
+      else drawDetail(s);
     };
 
     const load = async (): Promise<void> => {
@@ -173,22 +249,14 @@ export class RetroModal extends Modal {
     };
 
     refresh.addEventListener("click", () => void load());
+    cardBtn.addEventListener("click", () => {
+      cardMode = !cardMode;
+      cardBtn.setAttribute("aria-pressed", String(cardMode));
+      paintCardBtn();
+      if (current) draw(current);
+    });
     copy.addEventListener("click", () => {
-      const text = current ? formatRetroMarkdown(current) : "";
-      if (!text) {
-        new Notice("还没有可复制的复盘摘要");
-        return;
-      }
-      const done = (): void => {
-        new Notice("复盘摘要已复制，可直接粘贴到日记");
-      };
-      if (navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(text).then(done).catch(() => {
-          new Notice("复制失败，请手动选择文本");
-        });
-      } else {
-        new Notice("当前环境不支持剪贴板复制");
-      }
+      copyText(current ? formatRetroMarkdown(current) : "", "复盘摘要已复制，可直接粘贴到日记");
     });
     save.addEventListener("click", () => {
       const s = current;

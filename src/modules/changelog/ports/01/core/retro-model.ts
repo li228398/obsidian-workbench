@@ -121,3 +121,15 @@ export function formatRetroMarkdown(s: RetroSummary): string {
   }
   return lines.join("\n");
 }
+
+/** 成品卡文案（2026-12-27 · R-7-C）：只取同一份 RetroSummary，供复制到聊天/日记，不新建数据系统。 */
+export function formatRetroCardText(s: RetroSummary, excerpt7d: number | null = null): string {
+  const recent = s.recent.slice(0, 3).map((f) => f.path.replace(/\.md$/i, "").split("/").pop() || f.path).join(" · ");
+  const lines: string[] = [];
+  lines.push(`本周复盘 · ${fmtDay(s.start)} ~ ${fmtDay(s.end)}`);
+  lines.push(`改动 ${s.changedCount} 篇 · 标题 ${s.headings} 个 · 任务 ${s.doneTasks}/${s.doneTasks + s.openTasks}`);
+  if (excerpt7d !== null) lines.push(`近 7 天摘录 ${excerpt7d} 条`);
+  if (s.topTags.length > 0) lines.push(`高频标签：${s.topTags.slice(0, 5).map((t) => `#${t.name} ×${t.count}`).join("  ")}`);
+  if (recent) lines.push(`最近改动：${recent}`);
+  return lines.join("\n");
+}
