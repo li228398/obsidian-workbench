@@ -1,4 +1,4 @@
-# 高亮块 App v2.0 · 重构说明与使用口径（豆包工作）
+# 高亮块 App v2.1 · 重构说明与使用口径（豆包工作）
 
 > 只读配套 App：不开 Obsidian 也能看数据总览、高亮块、原文位置与文档。断网可用。
 > 数据只读 `高亮块镜像/snapshot.json`，不修改、不删除、不写回镜像目录。
@@ -6,9 +6,10 @@
 ## 1. 怎么打开
 
 - **Web / 桌面（推荐）**：在 `apps/highlight-app` 目录运行 `node tools/serve.cjs 4188`，浏览器打开 `http://127.0.0.1:4188/`；也可以把整个目录放进任意静态托管。
+- **直接双击（file://）**：v2.1 起 `sample/snapshot.demo.js` 内嵌了同一份演示快照；即使浏览器拦截 `fetch` 本地 JSON，自动演示也能正常载入，不再卡在空页。
 - **入口页**：`index.html`（会带参数跳转到 `highlight-app.html`）；`highlight-app.html` 是 App 本体，APK 壳也继续加载它。
-- **首次打开**：本机没有副本时会自动载入 `sample/snapshot.json` 演示样例；点右上角「换文件夹 / 换镜像」选择自己的 `高亮块镜像` 目录或 `snapshot.json`。
-- **PWA 旧缓存**：Service Worker 缓存已从 `v1.1` 升到 `v2.0`；如果之前装过 PWA，刷新两次或清除该站点缓存后再打开。
+- **首次打开**：本机没有副本时会自动载入演示样例（优先 `sample/snapshot.json`，失败时回退 `sample/snapshot.demo.js`）；点右上角「换文件夹 / 换镜像」选择自己的 `高亮块镜像` 目录或 `snapshot.json`。
+- **PWA 旧缓存**：Service Worker 缓存已升到 `v2.1`；如果之前装过 PWA，刷新两次或清除该站点缓存后再打开。
 
 ## 2. 本次重构内容
 
@@ -57,20 +58,33 @@
 - 设置页重做：三主题预览卡、三档卡片预览卡、3 套字体、启动页三选一；移除主题管理与深浅模式区。
 - 壳层、搜索行、筛选胶囊、抽屉、底栏、设置面板统一到新令牌；深色主题下的卡片、标签、输入框、警告条统一重新校色。
 
+### 2.5 v2.1 · 日历组件与日历视图优化
+
+- **桌面两列布局**：月历板（左）+ 本月手帐（右）并排等高，不再是一张被拉得很空的 7 列大表；移动端自动改为「先看本月手帐 → 再看日期表 → 当日速写」，390px 无横向溢出。
+- **日期表重做**：5 档色深全部改走主题强调色 `color-mix()`（纸页墨褐 / 雾岚青灰 / 墨夜暖金），旧硬编码绿色全部移除；选中、今天、峰值日、底部细条重新校色，深档用 `--on-accent` 保证数字对比度；月历板自带图例与键盘提示。
+- **本月手帐补充指标**：新增「活跃天 / 最长连续 / 落笔日均」三格小指标；桌面右栏与日期表等高；空月仍显示月牙引导并可一键回到最近有记录月份。
+- **最近落笔快捷入口**：汇总行右侧新增「最近落笔 M/D」，当月为空或快照较旧时一键跳到最近一次落笔的那天。
+- **键盘与可访问性**：日期表 `role=grid` 可聚焦，支持 `←/→` 逐日、`↑/↓` 跨周、`Home/End` 月初月末、`PageUp/PageDown` 翻月、`Enter/Space` 展开或收起当天；每个日期格带 `role=gridcell`、`aria-selected` 与「N 日，N 块」`aria-label`。
+- **主热力与侧栏热力统一**：365 天热力图改成面板卡片壳，4 档色与侧栏 12 周/本月热力组件同走主题强调色；今日/选中描边改用主题令牌，不再硬编码旧色。
+- **直接双击可用**：`sample/snapshot.demo.js` 内嵌演示快照；`file://` 打开时 `loadDemo()` 自动兜底，`service-worker.js` 同步预缓存。
+
 ## 3. 验证结果
 
 - `verify/v2_redesign.cjs`：**37 通过 / 0 失败**（三主题切换与深浅、三档卡片切换、数据页 KPI/节奏/分布/范围切换/跳转、5 入口导航、设置页收敛、运行期无报错）。
-- 移动端 390px 宽度实测：`数据 / 时间流 / 翻阅 / 日历 / 写作 / 设置 / 详细统计 / 今日工作台 / 频道 / 文档 / 搜索 / 喜欢 / 每日回顾 / 数据健康` 全部内容宽度 = 390px，无横向溢出。
-- `verify/version.cjs`：8 通过 / 0 失败（`SW_VER` 与 `CACHE` 均为 `v2.0`）。
-- 预览截图见 `预览/`：数据页（桌面 / 移动）、主题与卡片设置、三档卡片与墨夜/雾岚实机效果。
+- `verify/v2_calendar.cjs`：**36 通过 / 0 失败**（两列布局、语义与键盘导航、最近落笔、手帐三指标、热力主题色、file:// 演示兜底、运行期无报错）。
+- `verify/v40_calendar.cjs`：**67 通过 / 0 失败**（既有月度手帐 / 当日速写 / 空月 / 一年足迹 / 热力回归全部保留）。
+- 移动端 390px 宽度实测：日历视图与热力视图均 `scrollWidth = 390`，无横向溢出；桌面 1280px 实测两列对齐。
+- `verify/version.cjs`：8 通过 / 0 失败（`SW_VER` 与 `CACHE` 均为 `v2.1`）。
+- 预览截图见 `预览/`：数据页（桌面 / 移动）、主题与卡片设置、三档卡片、以及 `08~11` 日历（纸页桌面 / 纸页移动 / 雾岚桌面）与热力（墨夜移动）。
 
 ## 4. 已知问题与说明
 
-1. **APK 未重新出包**：本轮交付 Web / PWA 包与 `highlight-app.html`，旧 APK 壳可直接替换内置 Web 资源后重打；对外分发前记得同步 `redesign.css` 与 `service-worker.js`。
-2. **旧 v1.1 回归脚本**：`verify/smoke.cjs` 等旧脚本中关于「5 套主题 / 6 个常驻 tab / 默认紧凑列表」的断言属于已废弃设计，不再作为验收标准；新设计由 `verify/v2_redesign.cjs` 覆盖。
-3. **服务端 / 托管缓存**：静态托管若配置了长缓存，需要把 `styles.css`、`redesign.css`、`src/app.js`、`service-worker.js` 设为刷新或带版本号；本地 `tools/serve.cjs` 已禁用缓存。
+1. **APK 未重新出包**：本轮交付 Web / PWA 包与 `highlight-app.html`，旧 APK 壳可直接替换内置 Web 资源后重打；对外分发前记得同步 `redesign.css`、`sample/snapshot.demo.js` 与 `service-worker.js`。
+2. **旧 v1.1 回归脚本**：`verify/smoke.cjs` 等旧脚本中关于「5 套主题 / 6 个常驻 tab / 默认紧凑列表」的断言属于已废弃设计，不再作为验收标准；新设计由 `verify/v2_redesign.cjs` + `verify/v2_calendar.cjs` 覆盖。
+3. **服务端 / 托管缓存**：静态托管若配置了长缓存，需要把 `styles.css`、`redesign.css`、`src/app.js`、`sample/snapshot.demo.js`、`service-worker.js` 设为刷新或带版本号；本地 `tools/serve.cjs` 已禁用缓存。
 4. **演示样例时间较旧**：`sample/snapshot.json` 生成于 2026-10-18，因此示例里「本月新增」为 0、新鲜度显示 2 个月前，这是真实快照口径；数据页节奏图会自动锚定到样例最近记录的 30 天并标注截止日。导入自己的最新镜像后即恢复正常。
 5. **数据页的「文档数」**：区间内文档数按当前范围下出现过的 `filePath` 去重；「快照共 N 篇」取 `files` 总数。
+6. **热力窄屏**：墨夜移动端热力图横向仍可左右滑动看全年（与既有提示一致），不强行压缩到看不清。
 
 ## 5. 目录结构
 
@@ -78,12 +92,14 @@
 apps/highlight-app/
 ├─ highlight-app.html      App 本体
 ├─ index.html              入口跳转
-├─ redesign.css            v2.0 主题令牌 / 数据页 / 三档卡片 / 壳层重构层
+├─ redesign.css            v2.x 主题令牌 / 数据页 / 三档卡片 / 日历与壳层
 ├─ styles.css              旧样式底座（保留兼容）
 ├─ src/                    app.js / store.js / views.js 等
 ├─ sample/snapshot.json    演示快照（快照目录）
+├─ sample/snapshot.demo.js 演示快照内嵌版（file:// 兜底，豆包工作）
 ├─ tools/serve.cjs         本地预览服务器
-├─ verify/v2_redesign.cjs  v2.0 验收脚本
-├─ 预览/                   实机预览截图
+├─ verify/v2_redesign.cjs  v2.0 重构验收脚本
+├─ verify/v2_calendar.cjs  v2.1 日历验收脚本
+├─ 预览/                   实机预览截图（01~11）
 └─ README.md               本文件
 ```

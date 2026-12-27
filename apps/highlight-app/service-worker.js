@@ -5,7 +5,7 @@
  *   - 每次发布都升 CACHE 版本，旧缓存一次性清掉。
  */
 // 与 src/app.js 的 SW_VER 保持一致；verify/version.cjs 会拦住不一致与回退。
-const CACHE = 'hlb-shell-v2.0'
+const CACHE = 'hlb-shell-v2.1'
 const SHELL = [
   './',
   './highlight-app.html',
@@ -30,6 +30,7 @@ const SHELL = [
   './src/pack.js',
   './src/channel.js',
   './src/app.js',
+  './sample/snapshot.demo.js',
 ]
 
 self.addEventListener('install', (e) => {

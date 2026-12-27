@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.0'
+  const SW_VER = 'v2.1'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -842,6 +842,7 @@
   const DEMO_SAMPLES = ['./sample/snapshot.plugin.json', './sample/snapshot.json']
 
   async function loadDemo(auto) {
+    let embeddedTried = false
     for (const p of DEMO_SAMPLES) {
       try {
         const r = await fetch(p)
@@ -851,6 +852,17 @@
         if (auto) toast('已载入演示样例，点「换文件」导入你自己的快照')
         return
       } catch (e) { /* 换下一份 */ }
+    }
+    // file:// 直接双击入口页时 fetch 本地 JSON 会被浏览器拦下：
+    // 用 sample/snapshot.demo.js 挂在 window 上的同一份样例兜底（豆包工作 v2.1）。
+    if (!embeddedTried && typeof window !== 'undefined' && window.__HLB_DEMO_SNAPSHOT__) {
+      embeddedTried = true
+      try {
+        const t = JSON.stringify(window.__HLB_DEMO_SNAPSHOT__)
+        ingestText(t, 'snapshot.json', true)
+        if (auto) toast('已载入演示样例（本地文件模式），点「换文件」导入你自己的快照')
+        return
+      } catch (e) { /* 落到下面提示 */ }
     }
     if (!auto) toast('目录里没有样例数据（sample/*.json）')
   }
@@ -2668,6 +2680,11 @@
       <div class="cm-sec-t">本月节奏 <span>点一根，看那天</span></div>
       <div class="cm-bars">${bars.join('')}</div>
       <div class="cm-axis"><span>1 日</span><span>10 日</span><span>20 日</span><span>${st.days} 日</span></div>
+      <div class="cm-metrics">
+        <div><b>${st.active}</b><span>活跃天</span></div>
+        <div><b>${st.streak}</b><span>最长连续</span></div>
+        <div><b>${st.perActiveDay || 0}</b><span>落笔日均</span></div>
+      </div>
       ${tags}
       <div class="cm-foot">${esc(calVerdict(st))}${st.docs ? ` · 覆盖 ${st.docs} 篇文档` : ''}</div>
     </section>`
@@ -2855,26 +2872,31 @@
     // 现在标题本身可点，列出「有数据的年份 + 当前年」，一步到位。
     const yearList = calYearList(byDay)
     const stats = calMonthStats(byDay, S.calYm)
+    const allDayKeys = [...byDay.keys()].filter((k) => byDay.get(k) && byDay.get(k).length).sort()
+    const latestKey = allDayKeys.length ? allDayKeys[allDayKeys.length - 1] : ''
+    const latestBtn = latestKey
+      ? `<button class="cal-latest" data-callatest="${latestKey}" title="跳到最近一次落笔：${latestKey}">最近落笔 ${latestKey.slice(5).replace('-', '/')}</button>`
+      : ''
     const diffTxt = stats.diff > 0 ? ` · 比上月 <b class="up">+${stats.diff}</b> 块`
       : stats.diff < 0 ? ` · 比上月 <b class="down">-${-stats.diff}</b> 块` : ' · 与上月持平'
     const head = `<div class="cal-head">
         <button class="cal-nav" data-cal="-1" aria-label="上个月">${ic('chev-left')}</button>
         <button class="cal-title cal-title-btn" data-calpick="1" aria-haspopup="true" aria-expanded="${S.calYearPick ? 'true' : 'false'}">${ymLabel(S.calYm)}${ic('chev-down', 'cal-chev')}</button>
         <button class="cal-nav" data-cal="1" aria-label="下个月">${ic('chev-right')}</button>
+        <span class="cal-head-sp"></span>
         <button class="cal-today" data-cal="0">今天</button>
         ${modeSeg}
       </div>
       ${S.calYearPick ? `<div class="cal-years">${yearList.map((y) =>
         `<button class="cal-year${y.y === y0 ? ' on' : ''}${y.n ? '' : ' empty'}" data-calyear="${y.y}" title="${y.y} 年${y.n ? ` · ${y.n} 块` : ' · 无数据'}">${y.y}${y.n ? `<i>${y.n}</i>` : ''}</button>`).join('')}</div>` : ''}
-      <div class="cal-sum">本月 <b>${monthN}</b> 块 · 活跃 <b>${stats.active}</b> 天${monthN ? diffTxt : ' · 点「今天」或翻月看看'}</div>`
+      <div class="cal-sum"><span>本月 <b>${monthN}</b> 块 · 活跃 <b>${stats.active}</b> 天${monthN ? diffTxt : ' · 点「今天」或翻月看看'}</span>${latestBtn}</div>`
 
     const wd = ['一', '二', '三', '四', '五', '六', '日']
       .map((w) => `<div class="cal-wd">${w}</div>`).join('')
     // v30 · P3-05：月历格子走跟热力图同一套 5 档色深（dayBucket），
-    // 之前只有「有 / 无」两级（绿数字），同一天的数据在两个视图里是两套语言。
     // 数字保留（角标形式），但底色跟着档位加深，密度一眼可读。
     const grid = cells.map((c, ci) => {
-      if (c.out) return `<div class="cal-cell out"><span class="d">${c.d}</span></div>`
+      if (c.out) return `<div class="cal-cell out" aria-hidden="true"><span class="d">${c.d}</span></div>`
       const key = `${S.calYm}-${pad2(c.d)}`
       const n = byDay.has(key) ? byDay.get(key).length : 0
       const cls = ['cal-cell']
@@ -2883,19 +2905,23 @@
       if (n && c.d === stats.peakDay) cls.push('peak')
       if (key === todayKey) cls.push('today')
       if (key === S.calDay) cls.push('sel')
-      // v40：数字角标说的是「几块」，底部细条说的是「在整月里的相对高度」，两个信息不重复
       const barW = n ? Math.max(18, Math.round(n / Math.max(1, stats.maxN) * 100)) : 0
-      return `<div class="${cls.join(' ')}" data-day="${key}" title="${key} · ${n} 块">
+      return `<div class="${cls.join(' ')}" data-day="${key}" role="gridcell" aria-selected="${key === S.calDay}" aria-label="${c.d} 日，${n} 块${n && c.d === stats.peakDay ? '，本月最多' : ''}" title="${key} · ${n} 块">
           <span class="d">${c.d}</span>${n ? `<span class="n">${n}</span>` : ''}${n ? `<i class="cal-bar" style="width:${barW}%"></i>` : ''}
         </div>`
     }).join('')
 
     const panel = calDayPanel(byDay)   // { bar, units } | null
+    const board = `<section class="cal-board" aria-label="${esc(ymLabel(S.calYm))}日期表">
+        <div class="cal-grid" role="grid" tabindex="0" aria-label="${esc(ymLabel(S.calYm))}月历，方向键移动，回车查看当天">${wd}${grid}</div>
+        <div class="cal-board-foot">
+          <div class="cal-legend"><span>少</span>${[1, 2, 3, 4].map((i) => `<i class="cal-lg cal-lv${i}"></i>`).join('')}<span>多</span></div>
+          <span class="cal-kbd-hint">方向键选日 · 回车展开</span>
+        </div>
+      </section>`
 
     main().innerHTML = head +
-      calHeroHtml(stats, S.calYm, byDay) +
-      `<div class="cal-grid">${wd}${grid}</div>` +
-      `<div class="cal-legend"><span>少</span>${[1, 2, 3, 4].map((i) => `<i class="cal-lg cal-lv${i}"></i>`).join('')}<span>多</span></div>` +
+      `<div class="cal-layout">${board}<div class="cal-side">${calHeroHtml(stats, S.calYm, byDay)}</div></div>` +
       (panel ? panel.bar : `<div class="muted cal-tip">点一个日期，看那天的高亮块；${monthN ? '底色越深 = 当天块数越多' : '翻个月看看'}</div>`)
 
     // 月历/热力 切换（必须在 main().innerHTML 之后绑定，否则按钮被替换后绑定丢失）
@@ -2908,6 +2934,49 @@
         const v = parseInt(b.getAttribute('data-cal'), 10)
         if (v === 0) { S.calYm = ymOf(Date.now()); S.calDay = views.dayKey(Date.now()); render() }
         else calShift(v)
+      }
+    })
+    // v2.1 · 日历键盘导航：方向键逐日 / 上下周，Home/End 月初月末，PageUp/PageDown 翻月
+    const calGridEl = main().querySelector('.cal-grid')
+    if (calGridEl) {
+      calGridEl.onkeydown = (e) => {
+        const k = e.key
+        const navKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', ' ']
+        if (!navKeys.includes(k)) return
+        e.preventDefault()
+        let cur = (S.calDay && S.calDay.startsWith(S.calYm + '-')) ? S.calDay
+          : (todayKey.startsWith(S.calYm + '-') ? todayKey : `${S.calYm}-01`)
+        let next = cur
+        if (k === 'ArrowLeft') next = calShiftDay(cur, -1)
+        else if (k === 'ArrowRight') next = calShiftDay(cur, 1)
+        else if (k === 'ArrowUp') next = calShiftDay(cur, -7)
+        else if (k === 'ArrowDown') next = calShiftDay(cur, 7)
+        else if (k === 'Home') next = `${S.calYm}-01`
+        else if (k === 'End') next = `${S.calYm}-${pad2(daysInMonth)}`
+        else if (k === 'PageUp' || k === 'PageDown') {
+          const [cy, cm] = cur.split('-').map(Number)
+          const nd = new Date(cy, cm - 1 + (k === 'PageUp' ? -1 : 1), 1)
+          const last = new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate()
+          next = `${ymOf(nd.getTime())}-${pad2(Math.min(Number(cur.slice(8)), last))}`
+        } else if (k === 'Enter' || k === ' ') {
+          if (S.calDay === cur) { S.calDay = ''; render(); return }
+          next = cur
+        }
+        S.calDay = next
+        S.calYm = next.slice(0, 7)
+        render()
+        const g = main().querySelector('.cal-grid')
+        if (g) g.focus()
+      }
+    }
+    // 一键跳到最近一次落笔
+    main().querySelectorAll('[data-callatest]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.getAttribute('data-callatest')
+        S.calYm = k.slice(0, 7)
+        S.calDay = k
+        render()
+        window.scrollTo(0, 0)
       }
     })
     // v30 · P3-05：年份快跳
