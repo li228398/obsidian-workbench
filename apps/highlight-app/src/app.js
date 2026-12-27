@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.4'
+  const SW_VER = 'v2.5'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -1235,34 +1235,27 @@
       const docsN = Array.isArray(S.snap.docs) ? S.snap.docs.length : 0
       const blocksN = S.snap.blocks.length
       const filtN = (S.tagFilter || S.themeFilter) ? filteredBlocks().length : blocksN
-      const src = S.srcName ? ` · ${esc(S.srcName)}` : ''
-      const demo = S.demo ? ' · <b>演示数据</b>' : ''
       const trim = S.snap ? contract.trimRatio(S.snap) : 0
-      const trimTxt = trim >= 0.02 ? ` · 精简 <b>${Math.round(trim * 100)}%</b>` : ''
-      // 插件是「延迟导出」（启动 30s / 编辑后空闲 10 分钟），所以让用户看得见数据新鲜度。
-      // v23：从「（16 天前导出）」压成「· 16 天前」——括号写法在 412px 上会把后面的
-      // 「块数 / 文档数」整段挤出可视区，用户根本看不到自己有多少块。
-      const rel = S.snap.generatedAt ? ` · ${esc(views.relativeTime(S.snap.generatedAt))}` : ''
-      // 最近一次镜像变动的净变化（点「⋯ 更新」可看明细）
-      const lu = S.updLatest
-      const upd = lu && (lu.addN || lu.modN || lu.delN)
-        ? ` · <b>更新</b> +${lu.addN || 0} ~${lu.modN || 0} -${lu.delN || 0}` : ''
-      // 顺序即优先级：日期 → 新鲜度 → 块数 → 文档数 → 体积 → 次要信息。
-      // 窄屏被 ellipsis 吃掉时，吃掉的永远是最后那几段。
-      // v38：窄屏（≤520px）直接不输出「体积 / 精简 / 来源」——
-      // 以前这三段把「块数 / 篇数」挤成了「333 块 / 70 …」，等于什么都没看到。
-      const narrow = typeof matchMedia === 'function' && matchMedia('(max-width:520px)').matches
+      // v2.5：状态条改成「分段 + CSS 媒体查询」响应式，不再靠 JS 读一次 matchMedia。
+      // 之前首次渲染若视口判断滞后，手机端会保留完整长句，把块数/篇数挤成「333 …」。
+      // 现在桌面按 日期 → 新鲜度 → 块数 → 篇数 → 体积 → 精简/来源/演示/更新/筛选 展开；
+      // 窄屏（≤520px）由 CSS 隐藏次要段，只留 块数/篇数 → 相对时间 → 演示/筛选。
       const relTxt = S.snap.generatedAt ? views.relativeTime(S.snap.generatedAt) : ''
-      // 窄屏：块数优先（用户最关心），时间退到最后；体积/精简/来源整段不输出。
-      // 实测 412px 上「2026-10-18 16:50 · 19 天前 · 333 块 / 70 …」整句被 ellipsis 吃掉，
-      // 最想看的块数反而看不见 —— 顺序本身就是信息。
-      // v39：窄屏连「更新 +N ~M -K」也不拼 —— 实测 412px 会切成「更新 +2 …」，
-      // 半截数字比没有更糟。净变化在铃铛通知 / 镜像状态卡里看得到，不占状态条。
-      info.innerHTML = narrow
-        ? `<b>${blocksN}</b> 块 / <b>${docsN}</b> 篇${relTxt ? ' · ' + esc(relTxt) : ''}${demo}`
-        : `${esc(t)}${rel} · <b>${blocksN}</b> 块 / <b>${docsN}</b> 篇 · ${esc(fmtSize(S.bytes))}${trimTxt}${src}${demo}${upd}` +
-          ((S.tagFilter || S.themeFilter) ? ` · 筛选 <b>${filtN}</b>` : '')
-      info.title = `${t}${rel} · ${blocksN} 块 / ${docsN} 篇 · ${fmtSize(S.bytes)}` +
+      const lu = S.updLatest
+      const updTxt = lu && (lu.addN || lu.modN || lu.delN)
+        ? `<b>更新</b> +${lu.addN || 0} ~${lu.modN || 0} -${lu.delN || 0}` : ''
+      const seg = (cls, html) => `<span class="sb-seg sb-${cls}">${html}</span>`
+      const parts = [seg('time', esc(t))]
+      if (relTxt) parts.push(seg('rel', esc(relTxt)))
+      parts.push(seg('count', `<b>${blocksN}</b> 块 / <b>${docsN}</b> 篇`))
+      parts.push(seg('size', esc(fmtSize(S.bytes))))
+      if (trim >= 0.02) parts.push(seg('trim', `精简 <b>${Math.round(trim * 100)}%</b>`))
+      if (S.srcName) parts.push(seg('src', esc(S.srcName)))
+      if (S.demo) parts.push(seg('demo', '<b>演示数据</b>'))
+      if (updTxt) parts.push(seg('upd', updTxt))
+      if (S.tagFilter || S.themeFilter) parts.push(seg('filter', `筛选 <b>${filtN}</b>`))
+      info.innerHTML = parts.join(' ')
+      info.title = `${t}${relTxt ? ' · ' + relTxt : ''} · ${blocksN} 块 / ${docsN} 篇 · ${fmtSize(S.bytes)}` +
         ((S.tagFilter || S.themeFilter) ? ` · 筛选 ${filtN}` : '') + '（点一下看镜像状态）'
     }
 
@@ -6863,6 +6856,8 @@
    * 桌面 Ctrl/⌘+K、移动端长按状态条、侧栏底部也有入口。
    */
   const VIEW_CMDS = () => [
+    { key: 'data', label: '数据', icon: 'stats' },
+    { key: 'library', label: '喜欢与大纲', icon: 'book' },
     { key: 'timeline', label: '时间流', icon: 'timeline' },
     { key: 'flip', label: '翻阅', icon: 'flip' },
     { key: 'like', label: '喜欢', icon: 'like' },
@@ -6899,6 +6894,13 @@
       id: 'act-cstyle', label: '切换卡片样式', hint: '当前：' + cstyleName(CARD_STYLE), icon: 'list',
       run: () => { const next = nextCstyle(CARD_STYLE); store.saveSettings({ cardStyle: next }); applySettings(); render() },
     })
+    for (const c of store.CARD_STYLES) {
+      if (c.key === CARD_STYLE) continue
+      out.push({
+        id: 'cstyle-' + c.key, label: '卡片 · ' + c.name, hint: c.desc, icon: 'list',
+        run: () => { store.saveSettings({ cardStyle: c.key }); applySettings(); render(); notify('卡片换成「' + c.name + '」', { log: false }) },
+      })
+    }
     out.push({ id: 'act-export', label: '导出我的数据包', hint: '全部本机状态打包成 .hlbpack.json（不含快照正文）', icon: '⬇', run: () => exportPrivateData() })
     // 闪念是「写」的入口，必须能从命令面板直接到，不然它藏在 ⋯ 里没人找得到
     out.push({ id: 'act-note', label: '写一条闪念', hint: '本机可写层 · 能导出成高亮块', icon: 'note', run: () => openNoteEditor(null) })
@@ -7178,6 +7180,8 @@
     const favUnread = favAll.filter((d) => d.readState !== '已读').length
     const olUnread = olAll.filter((b) => b.readState !== 'done').length
     const outlineDone = olAll.filter((b) => b.readState === 'done').length
+    const ob = libData.outlineBackup
+    const backupState = ob ? (ob.enabled ? (ob.exists ? '就绪' : '待生成') : '已关闭') : '—'
     const favHtml = favList.length
       ? favList.map((d) => `<button class="dt-fav" data-dt-doc="${esc(d.path)}" title="打开 ${esc(d.name || d.path)}">
           <span class="dt-fav-top">
@@ -7193,7 +7197,10 @@
     const outlineHtml = olList.length
       ? olList.map((b) => {
           const group = Array.isArray(b.groupPath) && b.groupPath.length ? ` · ${b.groupPath.join(' / ')}` : ''
-          const prog = Number.isFinite(Number(b.progress)) ? `<em>${Number(b.progress)}%</em>` : ''
+          const rawProg = Number(b.progress)
+          const hasProg = b.progress !== null && b.progress !== undefined && b.progress !== '' && Number.isFinite(rawProg)
+          const progVal = hasProg ? Math.max(0, Math.min(100, Math.round(rawProg))) : null
+          const prog = hasProg ? `<em>${progVal}%</em>` : ''
           const st = outlineReadLabel(b.readState)
           return `<button class="dt-ol" data-dt-outline="${esc(b.filePath)}" title="在 Obsidian 打开 ${esc(b.filePath)}">
             <span class="dt-ol-main">
@@ -7201,10 +7208,10 @@
               <small>${esc(b.fileName || b.filePath || '')}${esc(group)}</small>
             </span>
             <span class="dt-ol-meta">${readPill(st)}${prog}</span>
+            ${hasProg ? `<span class="dt-ol-bar" aria-hidden="true"><i style="width:${progVal}%"></i></span>` : ''}
           </button>`
         }).join('')
       : `<div class="dt-quiet">${filter === 'unread' && olAll.length ? '大纲收藏都读完了。' : '还没有大纲收藏。在 Obsidian 收藏标题后重新导出镜像，这里会带分组、阅读状态与进度。'}</div>`
-    const ob = libData.outlineBackup
     const backupTxt = ob
       ? (ob.enabled
           ? (ob.exists ? `md 备份已就绪 · ${ob.path}` : `md 备份已开启，尚未生成 · ${ob.path}`)
@@ -7219,18 +7226,25 @@
 
       <section class="dt-sec dt-prefs">
         <div class="dt-prefs-chips">
-          <span class="dt-prefchip"><b>${favAll.length}</b> 喜欢文档</span>
-          <span class="dt-prefchip"><b>${olAll.length}</b> 大纲收藏</span>
-          <span class="dt-prefchip"><b>${outlineDone}</b> 已读大纲</span>
-          <span class="dt-prefchip is-note">${esc(backupTxt)}</span>
+          <span class="dt-prefchip"><b>${favAll.length}</b><small>喜欢文档</small>${favUnread ? `<em>${favUnread} 篇未读</em>` : ''}</span>
+          <span class="dt-prefchip"><b>${olAll.length}</b><small>大纲收藏</small>${olUnread ? `<em>${olUnread} 条未读</em>` : ''}</span>
+          <span class="dt-prefchip"><b>${outlineDone}</b><small>已读大纲</small>${olAll.length ? `<em>${Math.round(outlineDone / olAll.length * 100)}% 完成</em>` : ''}</span>
+          <span class="dt-prefchip${ob && ob.enabled && !ob.exists ? ' is-warn' : ''}"><b>${backupState}</b><small>md 备份</small>${ob ? `<em>${esc(ob.path || '')}</em>` : ''}</span>
         </div>
         <div class="dt-prefs-foot">
-          <span class="dt-prefs-note">喜欢文档来自 Obsidian 原生文件书签与收藏高亮块；大纲收藏来自大纲视图的收藏。结构化副本随镜像写入 snapshot.json / snapshot.prev.json，另存一份 JSON 可作只读备份；需要恢复时在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择这份 JSON，可预览后合并或覆盖回导。Markdown 备份由插件写入大纲视图设置的路径。</span>
+          <div class="dt-prefs-note">
+            <b>备份与回导</b>
+            <span>喜欢文档来自 Obsidian 原生文件书签与收藏高亮块；大纲收藏来自大纲视图，随快照写入只读副本，另存 JSON 可作备份。Markdown 备份：${esc(backupTxt)}。</span>
+            <details class="dt-prefs-help">
+              <summary>备份怎么导回 Obsidian？</summary>
+              <p>在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择本页导出的 JSON，先预览可恢复 / 已存在 / 未找到，再合并或覆盖回导；Markdown 备份由插件写入大纲视图设置的路径。</p>
+            </details>
+          </div>
           <button class="dt-btn ghost" data-dt-backup="1">${ic('doc')} 导出喜欢与大纲备份</button>
         </div>
         <div class="lib-filter" role="group" aria-label="筛选">
-          <button class="dt-chip${filter === 'all' ? ' on' : ''}" data-lib-filter="all">全部 · ${favAll.length + olAll.length}</button>
-          <button class="dt-chip${filter === 'unread' ? ' on' : ''}" data-lib-filter="unread">只看未读 · ${favUnread + olUnread}</button>
+          <button class="dt-chip${filter === 'all' ? ' on' : ''}" data-lib-filter="all" aria-pressed="${filter === 'all'}">全部 · ${favAll.length + olAll.length}</button>
+          <button class="dt-chip${filter === 'unread' ? ' on' : ''}" data-lib-filter="unread" aria-pressed="${filter === 'unread'}">只看未读 · ${favUnread + olUnread}</button>
         </div>
         <div class="dt-prefs-cols">
           <div class="dt-prefcol">
@@ -7450,6 +7464,50 @@
           : `md 备份已关闭 · ${ob.path}`)
       : '尚未读取大纲备份状态'
 
+    // v2.5 本期速览：把当前范围最值得先看的三件事拎到顶部（纯当前快照现算，不新增口径）
+    const shortDoc = (p) => String(p || '').split('/').pop().replace(/\.md$/i, '')
+    const listDocN = new Set(list.map((b) => b.filePath).filter(Boolean)).size
+    const avgPerDoc = listDocN ? (list.length / listDocN).toFixed(1) : '0'
+    const peakHour = list.length ? hourBuckets.indexOf(Math.max(...hourBuckets)) : -1
+    const topTheme = topThemes[0] || null
+    const topDoc = topDocs[0] || null
+    const readSub = libData.has
+      ? `已读 ${libData.readTotal} · 在读 ${libData.reading} · 未读 ${Math.max(0, libData.totalDocs - libData.readTotal - libData.reading)}`
+      : '旧快照未含全库文档，重新导出镜像后补齐'
+    const rhythmMain = list.length ? `${daySet.size} 天有落笔` : '这段时间还没有落笔'
+    const rhythmSub = list.length
+      ? `最长连续 ${best} 天 · 篇均 ${avgPerDoc} 块${peakHour >= 0 ? ` · 高峰 ${peakHour} 点` : ''}`
+      : '换一个时间范围，或回 Obsidian 重新导出最新镜像'
+    const focusMain = topTheme ? `最爱主题「${esc(topTheme[0])}」` : '还没有主题分布'
+    const focusSub = topTheme
+      ? `${topTheme[1]} 块 · 占当前范围 ${pct(topTheme[1], list.length)}%${topDoc ? ` · 高产《${esc(shortDoc(topDoc[0]))}》${topDoc[1]} 块` : ''}`
+      : '调整时间范围，或先摘录几条带主题的高亮块'
+    const insightHtml = `<section class="dt-insights" aria-label="本期速览">
+        <div class="dt-insight">
+          <span class="dt-insight-lab">${ic('book')} 阅读进度</span>
+          <b>${libData.has ? `全库已读率 ${readPct}%` : '阅读概况待补齐'}</b>
+          <small>${readSub}</small>
+          ${libData.has ? `<span class="dt-insight-bar"><i style="width:${readPct}%"></i></span>` : ''}
+        </div>
+        <div class="dt-insight">
+          <span class="dt-insight-lab">${ic('clock')} 摘录节奏</span>
+          <b>${rhythmMain}</b>
+          <small>${rhythmSub}</small>
+        </div>
+        ${topTheme
+          ? `<button class="dt-insight dt-insight-action" data-dt-theme="${esc(topTheme[0])}" title="按主题「${esc(topTheme[0])}」去时间流">
+              <span class="dt-insight-lab">${ic('spark')} 偏好焦点</span>
+              <b>${focusMain}</b>
+              <small>${focusSub}</small>
+              <span class="dt-insight-go">去时间流 ${ic('arrow-right')}</span>
+            </button>`
+          : `<div class="dt-insight">
+              <span class="dt-insight-lab">${ic('spark')} 偏好焦点</span>
+              <b>${focusMain}</b>
+              <small>${focusSub}</small>
+            </div>`}
+      </section>`
+
     main().innerHTML = `<div class="dt">
       <header class="dt-head">
         <div><h2>数据</h2><p>${esc(S.snap.vaultName || '我的知识库')} · 只读快照，离线也能看</p></div>
@@ -7469,7 +7527,7 @@
       </section>
 
       <div class="dt-range" role="group" aria-label="统计范围">
-        ${[['all', '全部'], ['month', '本月'], ['30', '近 30 天'], ['7', '近 7 天']].map(([k, l]) => `<button class="dt-chip${range === k ? ' on' : ''}" data-dt-range="${k}">${l}</button>`).join('')}
+        ${[['all', '全部'], ['month', '本月'], ['30', '近 30 天'], ['7', '近 7 天']].map(([k, l]) => `<button class="dt-chip${range === k ? ' on' : ''}" data-dt-range="${k}" aria-pressed="${range === k}">${l}</button>`).join('')}
         <span class="dt-range-note">${rangeLabel} · ${list.length} 块 · ${recentArts.length} 篇文章${hasTagSel() || S.themeFilter || S.dateRange ? '（已套用当前筛选）' : ''}</span>
       </div>
 
@@ -7481,6 +7539,8 @@
         ${kpi('本月新增', String(monthN), monthKey)}
         ${kpi('精华 / 收藏', String(liked), liked ? '带星标、精选或本机喜欢' : '还没有标记')}
       </section>
+
+      ${insightHtml}
 
       <section class="dt-sec dt-overview" aria-label="本库概况">
         <div class="dt-sec-h"><h3>本库概况</h3><span>${libData.has ? `阅读状态来自属性「阅读状态」· 全库 ${libData.totalDocs} 篇` : '旧版快照未含全库文档 · 重新导出镜像后补齐'}</span></div>
