@@ -49,12 +49,15 @@ const compiledRegexCache: Map<string, RegExp> = new Map();
  * 获取预编译的正则表达式
  */
 export function getCompiledRegex(pattern: RegExp): RegExp {
-  const key = pattern.source;
+  // 键必须带 flags：同 source 不同 flags（如 g / i）共用会返回错标志的实例
+  const key = `${pattern.source}\u0000${pattern.flags}`;
   let compiled = compiledRegexCache.get(key);
   if (!compiled) {
     compiled = new RegExp(pattern.source, pattern.flags);
     compiledRegexCache.set(key, compiled);
   }
+  // 带 g / y 的正则 lastIndex 是可变态：共享同一实例会让上一次匹配位置污染下一次调用，这类直接给新实例
+  if (pattern.global || pattern.sticky) return new RegExp(pattern.source, pattern.flags);
   return compiled;
 }
 

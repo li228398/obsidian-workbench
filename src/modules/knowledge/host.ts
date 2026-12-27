@@ -27,6 +27,8 @@ import {
   initializeCache,
   saveAllBlocksToCache,
   scanAllFiles,
+  scanModifiedFiles,
+  toExistingBlockData,
   scanSingleFile,
 } from "./ports/02/core/storage.ts";
 import { stripLegacyDynamicMetadata, type LegacyMetaHit } from "./ports/02/core/legacyMetadataCleaner.ts";
@@ -431,9 +433,10 @@ export function createLegacyKnowledgeHost(
       setRelatedBlocksPlugin(host as never);
       let blocks = await getBlocksFromCache();
       if (blocks.length === 0) {
-        // 无缓存（首开 / 缓存被清）→ 全量扫描。scan-records 走 data.json 的增量路径没接，
-        // 这里退成全量（scanAllFiles 只吃读面），扫完写回缓存，下次启动就有缓存可读。
-        blocks = await scanAllFiles(host.app as unknown as App, {});
+        // 无缓存（首开 / 缓存被清）→ 走增量扫描入口建首份索引：空记录会全量读盘，
+        // 同时顺手写入 scan-records（并带出旧 data.json 里的标题/备注），后续「刷新」只读改动文件。
+        const baseline = await scanModifiedFiles(host as unknown as Plugin, []);
+        blocks = baseline.updated;
         if (blocks.length > 0) {
           await saveAllBlocksToCache(blocks);
         }
@@ -552,11 +555,21 @@ export function createLegacyKnowledgeHost(
     // ---- 维护域（M3-63）----
     // 四条都是「把已搬的纯函数按 legacy 的顺序串起来」，不新增依赖件。
     rescanBlocks: async (mode) => {
-      // legacy `rescanAllFiles` 先清空再关增量扫描；合一里增量路径没接（loadBlocks 走全量），
-      // 所以这里就是「清空 → 全量扫 → 落盘 → 广播」。
+      const app = host.app as unknown as App;
+      const baseline = host.blocks;
+      // 重扫必须带入现有块的用户元数据（标题/备注/评分等只存插件数据，不带会被兜底标题覆盖）
+      const existingData = toExistingBlockData(baseline);
       if (mode === "full") host.blocks = [];
       try {
-        const fresh = await scanAllFiles(host.app as unknown as App, {});
+        let fresh: HighlightBlock[];
+        if (mode !== "full" && host.settings?.enableIncrementalScan !== false) {
+          // 日常「刷新」：mtime 未变的文件不读盘，只重扫改动文件；首轮无 scan-records 时自动退化为一次全量
+          const inc = await scanModifiedFiles(host as unknown as Plugin, baseline);
+          fresh = inc.updated;
+        } else {
+          // 完整重扫：逐篇读 markdown，并刷新全量 scan-records 供后续增量使用
+          fresh = await scanAllFiles(app, existingData, host as unknown as Plugin);
+        }
         host.blocks = fresh;
         await saveAllBlocksToCache(fresh);
         host.dataVersion += 1;
@@ -1587,9 +1600,14 @@ export function createLegacyKnowledgeHost(
    */
   async function refreshSingleFile(h: LegacyKnowledgeHost, file: TFile): Promise<void> {
     if (file.extension !== "md") return;
-    const newBlocks = await scanSingleFile(h as unknown as Plugin, file);
+    const fileBlocks = h.blocks.filter((b) => b.filePath === normalizePath(file.path));
+    // 带入旧块元数据，避免单文件重扫把用户标题/备注冲成兜底值
+    const newBlocks = await scanSingleFile(
+      h as unknown as Plugin,
+      file,
+      toExistingBlockData(fileBlocks),
+    );
     const normalizedFilePath = normalizePath(file.path);
-    const fileBlocks = h.blocks.filter((b) => b.filePath === normalizedFilePath);
     const fileBlockIds = new Set(fileBlocks.map((b) => b.id));
     const newBlockIds = new Set(newBlocks.map((b) => b.id));
 
@@ -1640,7 +1658,8 @@ export function createLegacyKnowledgeHost(
     }
 
     h.dataVersion += 1;
-    await saveAllBlocksToCache(h.blocks);
+    // 分片模式只重写该文件分片；单体模式内部自动退回整量写单体
+    await saveAllBlocksToCache(h.blocks, new Set([normalizedFilePath]));
     emitHighlightChange({ kind: "refresh", blockIds: [], source: "host.refreshSingleFile" });
     await h.updateViews();
 

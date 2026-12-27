@@ -1,5 +1,5 @@
 // 内存磁盘双层缓存
-import { BlocksCache, DynamicData, CachedBlock, BlockMeta } from './types';
+import type { BlocksCache, DynamicData, CachedBlock, BlockMeta } from './types';
 
 export class MemoryCacheLayer {
   private blocksCache: BlocksCache | null = null;

@@ -1,4 +1,4 @@
-import { CardStatus, DeletedBlockRecord, DiaryEntry, LifeEvent } from '../types'
+import type { CardStatus, DeletedBlockRecord, DiaryEntry, LifeEvent } from '../types'
 
 // 缓存系统类型定义
 

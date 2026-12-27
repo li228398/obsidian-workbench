@@ -199,8 +199,6 @@ const CONVERGED = new Set([
 // 收紧条件（见下方专项测试）：必须出现对应 cache 路径，且与 legacy 的行数差 ≤ 3（禁止夹带逻辑）。
 const RELOCATED = new Set([
   "02/cache/bakJanitor.ts",
-  "02/cache/blockStore.ts",
-  "02/cache/cacheManager.ts",
   "03/book-entry-ignores.ts",
   "03/bookmark-store.ts",
   "03/folder-books.ts",
@@ -217,7 +215,6 @@ const RELOCATED = new Set([
 const RELOCATED_M3_44 = new Set([
   "01/events.ts",
   "01/duplicate-detect.ts",
-  "01/core/doc-dup-cache.ts",
   "01/core/audit-log.ts",
   "01/core/reading-session.ts",
   "01/core/export-history-store.ts",
@@ -305,6 +302,12 @@ const PATCHED = new Set([
   "01/core/chronicle.ts",
   // 2026-12-17：原独立「大纲字数统计」视图并入大纲看板——新增「全库字数概览」卡（懒取 plugin.wordIndex）。
   "03/outline-board-view.ts",
+  // 2026-12-27：库内重复落盘签名升级——加入路径清单与逐文件指纹，改名/改动抵消不再命中过期缓存。
+  "01/core/doc-dup-cache.ts",
+  // 2026-12-27：知识块缓存模式/缓冲一致性修复——单体模式写盘不落分片、删除/改名同步单体、
+  // 清待刷缓冲防复活、分片缺失单体时仍从分片恢复、legacy 分片升级清理。
+  "02/cache/blockStore.ts",
+  "02/cache/cacheManager.ts",
 ]);
 
 /**

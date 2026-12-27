@@ -1,4 +1,4 @@
-import { Plugin } from 'obsidian';
+import type { Plugin } from 'obsidian';
 import { encode, decode } from '@msgpack/msgpack';
 import { swallow } from '../utils/swallow'
 

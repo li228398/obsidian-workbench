@@ -18,11 +18,16 @@ import type { DiffResult, DiffSummary } from "./diff-engine";
 //    虽然原地改 rows，但都发生在「计算阶段、入缓存之前」，不属于渲染链路，不污染缓存。
 //    若将来有人在渲染阶段改 line.*，必须先取深拷贝再用——那才是契约被打破的情况。
 
-/** 轻量字符串指纹（djb2）：比真跑一遍 diff 便宜几个数量级 */
+/** 双 32 位混合指纹 + 长度：把 32 位碰撞空间扩到 64 位，并区分长度 */
 function hashText(s: string): string {
-    let h = 5381;
-    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-    return (h >>> 0).toString(36);
+    let h1 = 5381;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        h1 = ((h1 << 5) + h1 + c) | 0;
+        h2 = (Math.imul(h2 ^ c, 0x85ebca6b) + ((h2 << 13) | (h2 >>> 19))) | 0;
+    }
+    return `${s.length.toString(36)}.${(h1 >>> 0).toString(36)}.${(h2 >>> 0).toString(36)}`;
 }
 
 export interface DiffCacheEntry {
@@ -51,19 +56,20 @@ const DIFF_RESULT_CACHE_MAX = 12;
 
 /** 缓存键：文本用指纹而非全文，避免 key 过长且天然随内容变化失效 */
 export function buildDiffCacheKey(p: DiffCacheKeyParts): string {
-    return [
-        `v${DIFF_ALGORITHM_VERSION}`,
+    // 结构化序列化：路径/标题中即使含分隔符也不会把两个不同请求拼成同一键
+    return JSON.stringify([
+        DIFF_ALGORITHM_VERSION,
         p.leftPath,
         p.rightPath,
         p.leftTitle,
         p.rightTitle,
-        String(p.similarity),
-        p.ignoreWhitespace ? "1" : "0",
-        String(p.leftOffset),
-        String(p.rightOffset),
+        p.similarity,
+        p.ignoreWhitespace ? 1 : 0,
+        p.leftOffset,
+        p.rightOffset,
         hashText(p.leftText),
         hashText(p.rightText),
-    ].join("␟");
+    ]);
 }
 
 export function getCachedDiff(key: string): DiffCacheEntry | undefined {

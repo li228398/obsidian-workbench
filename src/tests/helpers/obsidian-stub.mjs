@@ -150,8 +150,11 @@ export class FileSystemAdapter extends DataAdapter {
     return ""
   }
 }
-export class normalizePath {
-  static normalizePath(p) {
-    return p
-  }
+// 真 Obsidian 的 normalizePath 是可调用函数；部分旧代码/测试可能按类取静态，这里挂一个同名静态属性兼容两种用法
+export function normalizePath(p) {
+  return String(p ?? "")
+    .replace(/\\/g, "/")
+    .replace(/\/{2,}/g, "/")
+    .replace(/^\/+|\/+$/g, "");
 }
+normalizePath.normalizePath = normalizePath;

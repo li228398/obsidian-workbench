@@ -4,7 +4,7 @@
  */
 
 import { App, TFile } from 'obsidian';
-import { HighlightBlock } from '../types';
+import type { HighlightBlock } from '../types';
 import { generateBlockId } from '../utils/helpers';
 import { 
   BlockParser, 

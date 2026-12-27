@@ -1,10 +1,11 @@
 // 缓存管理器 - 核心类
-import { Plugin, App, Notice, normalizePath } from 'obsidian';
+import { Notice, normalizePath } from 'obsidian';
+import type { Plugin, App } from 'obsidian';
 import { AtomicFileWriter } from './fileUtils';
 import { MemoryCacheLayer } from './memoryCache';
 import { BlockStore } from './blockStore';
-import { BlocksCache, DynamicData, CachedBlock, BlockMeta } from './types';
-import { PluginSettings, HighlightBlock, DeletedBlockRecord, UserRating } from '../types';
+import type { BlocksCache, DynamicData, CachedBlock, BlockMeta } from './types';
+import type { PluginSettings, HighlightBlock, DeletedBlockRecord, UserRating } from '../types';
 import { normalizeHighlightBlock } from '../core/schemaGuards';
 import { scanFileForBlocks } from '../core/storage';
 import { recordDiagnostic } from '../services/diagnosticService';
@@ -117,11 +118,11 @@ export class CacheManager {
     // fire-and-forget：清理是锦上添花，绝不能拖慢启动；失败静默。
     void pruneTimestampedBackups(this.plugin, this.fileWriter);
 
-    // 确保 blocks-cache.json 在启动时存在
+    // 确保 blocks-cache.json 在启动时存在；分片模式下用当前内存缓存（而非空壳）补建回滚基线
     const bcPath = this.fileWriter.getCacheFilePath(FILE_BLOCKS_CACHE);
     if (!await this.fileWriter.exists(bcPath)) {
-      const bc = this.getDefaultBlocksCache();
-      this.memoryCache.setBlocksCache(bc);
+      const bc = this.memoryCache.getBlocksCache() ?? this.getDefaultBlocksCache();
+      if (!this.memoryCache.getBlocksCache()) this.memoryCache.setBlocksCache(bc);
       await this.fileWriter.writeFileImmediately(bcPath, bc);
     }
     
@@ -142,7 +143,8 @@ export class CacheManager {
   private async loadAllCaches(): Promise<void> {
     // 加载 blocks-cache（单体，作为权威持久存储 + 回滚基准）
     const monolith = await this.loadBlocksCache();
-    const shardsExist = !!(monolith && (await this.blockStore.exists()));
+    // 分片目录是否存在与单体是否可读无关：单体缺失/损坏时仍必须能从分片恢复
+    const shardsExist = await this.blockStore.exists();
     const wantShards = !!(this.plugin as any).settings?.enableSharding;
     let autoShards = false
     if (!wantShards && !shardsExist && monolith) {
@@ -174,7 +176,9 @@ export class CacheManager {
       const shards = await this.blockStore.loadAllShards();
       if (shards.length > 0) {
         const merged: BlocksCache = this.getDefaultBlocksCache();
-        for (const shard of shards) {
+        // 跨分片同 id 冲突时确定性取 lastUpdated 更新的一份（旧分片升级残留不再依赖目录列举顺序）
+        const ordered = [...shards].sort((a, b) => (Number(a.lastUpdated) || 0) - (Number(b.lastUpdated) || 0));
+        for (const shard of ordered) {
           Object.assign(merged.blocks, shard.blocks);
           Object.assign(merged.files, shard.files);
         }
@@ -335,6 +339,12 @@ export class CacheManager {
    * 增量写单个文件的独立分片（改 1 块只重写该文件几 KB，替代整文件重写）
    */
   async saveShardForPath(filePath: string): Promise<void> {
+    // 单体模式绝不能只写分片：否则会建出 block-store/，下次启动被误判为分片模式而丢其余文件
+    if (!this.useShards) {
+      const cache = this.memoryCache.getBlocksCache();
+      if (cache) await this.writeMonolith(cache);
+      return;
+    }
     const shard = this.buildShardForFile(filePath);
     if (shard) {
       await this.blockStore.saveShard(shard);
@@ -571,15 +581,17 @@ export class CacheManager {
     }
     
     cache.lastUpdated = Date.now();
-
+    this.invalidateMergedBlocks();
     this.memoryCache.setBlocksCache(cache);
-    // 只写本次缓冲涉及的文件的独立分片（O(改动文件数)），不再全量重写所有分片。
-    // 原 dualWriteShards(cache) 遍历每个文件逐一写盘——编辑 1 块即重写全部 N 个分片，
-    // 是文件众多库里的真实性能瓶颈；此处只重算 touchedFiles，其余分片保持上次状态（内存它们也没变）。
-    for (const fp of touchedFiles) {
-      const shard = this.buildShardForFile(fp);
-      if (shard) await this.blockStore.saveShard(shard);
-      else await this.blockStore.removeFile(fp);
+    // 只在分片模式下写 touchedFiles 的分片；单体模式必须整量回写权威单体
+    if (this.useShards) {
+      for (const fp of touchedFiles) {
+        const shard = this.buildShardForFile(fp);
+        if (shard) await this.blockStore.saveShard(shard);
+        else await this.blockStore.removeFile(fp);
+      }
+    } else {
+      await this.writeMonolith(cache);
     }
   }
 
@@ -625,12 +637,16 @@ export class CacheManager {
    */
   async deleteCachedBlock(blockId: string): Promise<void> {
     this.invalidateMergedBlocks();
+    // 缓冲里可能压着尚未进入内存缓存的同 id 块，先清掉避免删除后又被刷回
+    this.blocksBuffer.delete(blockId);
 
     const cache = this.memoryCache.getBlocksCache();
     if (!cache) return;
 
     const block = cache.blocks[blockId];
     if (block) {
+      // 清掉尚未刷盘的缓冲项，否则 500ms 后缓冲会把刚删的块复活写回分片/单体
+      this.blocksBuffer.delete(blockId);
       // 从文件记录中移除
       const fileRecord = cache.files[block.filePath];
       if (fileRecord) {
@@ -662,11 +678,18 @@ export class CacheManager {
     const cache = this.memoryCache.getBlocksCache();
     if (!cache) return 0;
 
+    // 即便 files 索引缺失，也先清掉该文件尚未刷盘的缓冲块，避免幽灵块刷回
+    for (const [blockId, pending] of [...this.blocksBuffer.entries()]) {
+      if (!cache.blocks[blockId] || pending.filePath === filePath) this.blocksBuffer.delete(blockId);
+    }
+
     const fileRecord = cache.files[filePath];
     if (!fileRecord) return 0;
 
     const removedIds: string[] = [];
     for (const blockId of fileRecord.blockIds) {
+      // 清掉尚未刷盘的缓冲项，避免待刷块把已删文件的块写回缓存
+      this.blocksBuffer.delete(blockId);
       // 清除缓存数据
       delete cache.blocks[blockId];
       removedIds.push(blockId);
@@ -674,8 +697,12 @@ export class CacheManager {
 
     delete cache.files[filePath];
     cache.lastUpdated = Date.now();
-    // Step4：仅删该文件分片，跳过 13MB 旧单体整量重写（内存已就地更新；其余分片不受影响）
-    await this.blockStore.removeFile(filePath);
+    this.invalidateMergedBlocks();
+    if (this.useShards) {
+      await this.blockStore.removeFile(filePath);
+    } else {
+      await this.writeMonolith(cache);
+    }
 
     // 清理动态数据
     const dynamicData = this.memoryCache.getDynamicData();
@@ -710,7 +737,9 @@ export class CacheManager {
         // 卡片/列表上显示的「来源文件名」仍是旧名，与 filePath 自相矛盾，
         // 按文件名排序、按文件分组、搜索命中都会跟着错。
         block.fileName = newName;
-        this.invalidateMergedBlocks();
+        // 缓冲里可能压着改名前的旧 filePath，一并纠正避免刷盘时写回旧路径
+        const pending = this.blocksBuffer.get(blockId);
+        if (pending) this.blocksBuffer.set(blockId, { ...pending, filePath: newPath, fileName: newName });
         updated++;
       }
     }
@@ -718,10 +747,15 @@ export class CacheManager {
     // 更新 files 索引
     cache.files[newPath] = fileRecord;
     delete cache.files[oldPath];
-    // Step4：真·O(1) 改名——只写新文件分片 + 删旧分片，跳过 13MB 旧单体整量重写
-    await this.blockStore.removeFile(oldPath);
     cache.lastUpdated = Date.now();
-    await this.saveShardForPath(newPath);
+    this.invalidateMergedBlocks();
+    if (this.useShards) {
+      await this.blockStore.removeFile(oldPath);
+      await this.saveShardForPath(newPath);
+    } else {
+      // 单体模式：整量写回权威单体，不能只写分片（否则下次启动切到分片且只剩这一个文件）
+      await this.writeMonolith(cache);
+    }
 
     return updated;
   }

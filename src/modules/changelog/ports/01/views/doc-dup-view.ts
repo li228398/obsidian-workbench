@@ -590,7 +590,7 @@ export class DocDupView extends ItemView {
 		// 落盘缓存（用户 2026-10-14「重启后第一次也要秒开」）：以前只有会话内缓存，
 		// 重启 Obsidian 后进这个页签仍要把全库正文逐篇过一遍（800 篇约 2–4 秒）。
 		const sig = vaultDupSignature({
-			files: files.map((f) => ({ mtime: f.stat.mtime, size: f.stat.size })),
+			files: files.map((f) => ({ path: f.path, mtime: f.stat.mtime, size: f.stat.size })),
 			minLength,
 			ignoreLinks,
 			ignoreHeadings,

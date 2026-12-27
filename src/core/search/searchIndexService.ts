@@ -68,7 +68,8 @@ class SharedSearchIndexService {
       };
       // 旧格式缓存 / 缺索引：先在内存补建倒排（状态行不再恒为「索引 0 词」），
       // 并安排一次 v2 落盘迁移（写成功后自动清理旧 content.json.gz）。
-      this.indexStale = !snap.index;
+      // 分片损坏时 records 少了一部分，磁盘上的倒排序号已与 records 错位，必须强制重建
+      this.indexStale = !snap.index || res.corruptedShards > 0;
       const rebuilt = this.ensureIndex(snap);
       this.snapshot = snap;
       if (rebuilt) this.schedulePersist();

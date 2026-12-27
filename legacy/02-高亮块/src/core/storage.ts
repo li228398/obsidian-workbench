@@ -1,8 +1,10 @@
-import { App, normalizePath, TFile, Plugin } from 'obsidian'
-import { HighlightBlock, BlockIndex, PluginSettings, FileScanRecord } from '../types'
+import { App, normalizePath, TFile } from 'obsidian'
+import type { Plugin } from 'obsidian'
+import type { HighlightBlock, BlockIndex, PluginSettings, FileScanRecord } from '../types'
 import { parseCalloutToBlock, enrichBlockTagsFromCache, RE_BLOCK_ID, generateBlockId, contentFingerprint } from '../utils/helpers'
 import { deriveFallbackTitle } from './blockTitle'
-import { CacheManager, CachedBlock, BLOCKS_CACHE_VERSION, BlocksCache } from '../cache'
+import { CacheManager, BLOCKS_CACHE_VERSION } from '../cache'
+import type { CachedBlock, BlocksCache } from '../cache'
 import { DEFAULT_TAG_COLORS } from '../constants'
 import { savePluginDataKey, loadDataCached } from '../utils/dataLock'
 import { withFileWriteLock } from './fileLock'
@@ -459,7 +461,11 @@ export async function scanFileForBlocks(app: App, file: TFile, existingData?: Re
   return deduped
 }
 
-export async function scanAllFiles(app: App, existingData?: Record<string, Partial<HighlightBlock>>): Promise<HighlightBlock[]> {
+export async function scanAllFiles(
+  app: App,
+  existingData?: Record<string, Partial<HighlightBlock>>,
+  plugin?: Plugin
+): Promise<HighlightBlock[]> {
   const t0 = perfNow()
   const blocks: HighlightBlock[] = []
   const files = app.vault.getMarkdownFiles()
@@ -474,6 +480,21 @@ export async function scanAllFiles(app: App, existingData?: Record<string, Parti
         await yieldToMain()
       }
     }
+    // 传入 plugin 时顺手写全量扫描记录，后续「刷新」可走增量，不必每次全库读盘
+    if (plugin) {
+      const records: Record<string, FileScanRecord> = {}
+      const scanTime = Date.now()
+      for (const file of files) {
+        const normalizedPath = normalizePath(file.path)
+        records[normalizedPath] = {
+          filePath: normalizedPath,
+          lastModified: file.stat.mtime,
+          scanTime,
+          ctime: file.stat.ctime
+        }
+      }
+      await saveScanRecords(plugin, records)
+    }
     return blocks
   } finally {
     // 计时点：区分「全量遍历」与「增量扫描」，并给出实际扫了多少文件
@@ -481,10 +502,30 @@ export async function scanAllFiles(app: App, existingData?: Record<string, Parti
   }
 }
 
+/** 把现有块转成 scanFileForBlocks 认的元数据表（title/note/createdAt 等只存在插件数据里，重扫必须带入） */
+export function toExistingBlockData(blocks: HighlightBlock[]): Record<string, Partial<HighlightBlock>> {
+  const out: Record<string, Partial<HighlightBlock>> = {}
+  for (const b of blocks) {
+    if (b && b.id) out[b.id] = b
+  }
+  return out
+}
+
 export async function scanModifiedFiles(plugin: Plugin, existingBlocks: HighlightBlock[]): Promise<{ updated: HighlightBlock[], removed: string[] }> {
   const t0 = perfNow()
   const records = await loadScanRecords(plugin)
-  const blockData = await loadBlockData(plugin)
+  const blocksByPath = new Map<string, HighlightBlock[]>()
+  for (const b of existingBlocks) {
+    const p = normalizePath(b.filePath || '')
+    const arr = blocksByPath.get(p)
+    if (arr) arr.push(b)
+    else blocksByPath.set(p, [b])
+  }
+  // 已有块的用户元数据（标题/备注/评分等）必须带进重扫，否则改一段正文就会把标题冲成兜底值
+  const blockData: Record<string, Partial<HighlightBlock>> = {
+    ...(await loadBlockData(plugin)),
+    ...toExistingBlockData(existingBlocks),
+  }
   const files = plugin.app.vault.getMarkdownFiles()
   // 诊断用：记录「加载进来时」的记录总数（循环会往 records 补新条目，结尾再统计就不准了）
   const loadedRecords = Object.keys(records || {}).length
@@ -494,24 +535,11 @@ export async function scanModifiedFiles(plugin: Plugin, existingBlocks: Highligh
   
   const currentFilePaths = new Set<string>()
   
-  // R11-B：按 filePath 预索引，避免循环内 existingBlocks.filter 退化为 O(N×M)
-  const blocksByPath = new Map<string, HighlightBlock[]>()
-  for (const b of existingBlocks) {
-    const p = normalizePath(b.filePath || '')
-    const arr = blocksByPath.get(p)
-    if (arr) arr.push(b)
-    else blocksByPath.set(p, [b])
-  }
-  
   let processed = 0
   let rescanned = 0 // 实际重扫的文件数：接近 files.length 时说明 scan-records 失效、已退化为全量
   let noRecord = 0 // 完全没有扫描记录（记录丢失 / 键不匹配）
   let staleRecord = 0 // 有记录，但 mtime 已推进（正常改动，或整库 mtime 被同步工具刷新）
   for (const file of files) {
-    // R11-A：与 scanAllFiles 对齐，长循环每批让出主线程，避免大库增量扫描卡 UI
-    if (++processed % SCAN_YIELD_CHUNK === 0) {
-      await yieldToMain()
-    }
     const normalizedPath = normalizePath(file.path)
     currentFilePaths.add(normalizedPath)
     
@@ -521,6 +549,7 @@ export async function scanModifiedFiles(plugin: Plugin, existingBlocks: Highligh
     // R11-B：O(1) 取该文件已有块（原为循环内 filter，万级时亿级比较）
     const existingFileBlocks = blocksByPath.get(normalizedPath) ?? []
     const existingBlockIds = new Set(existingFileBlocks.map(b => b.id))
+    const existingFileMap = new Map(existingFileBlocks.map(b => [b.id, b]))
     
     if (!record || record.lastModified + MTIME_TOLERANCE_MS < fileModifiedAt) {
       rescanned++
@@ -528,9 +557,9 @@ export async function scanModifiedFiles(plugin: Plugin, existingBlocks: Highligh
       else staleRecord++
       const fileBlocks = await scanFileForBlocks(plugin.app, file, blockData)
       updatedBlocks.push(...fileBlocks)
+      const scannedIds = new Set(fileBlocks.map(b => b.id))
       
-      const newBlockIds = new Set(fileBlocks.map(b => b.id))
-      const missingOldIds = [...existingBlockIds].filter(id => !newBlockIds.has(id))
+      const missingOldIds = [...existingBlockIds].filter(id => !scannedIds.has(id))
       if (missingOldIds.length > 0) {
         // id=容器哲学：本次重扫未产出某旧 id，不等于块被删——可能是嵌套/瞬态导致扫描漏抓。
         // 直接读文件核对锚点 ^<id> 是否仍在：在则保留（交由下一轮校正），不在才真正判删。
@@ -541,7 +570,13 @@ export async function scanModifiedFiles(plugin: Plugin, existingBlocks: Highligh
         // 被删掉的孤儿锚点不再是免死金牌——否则视图留着它，下一次编辑会从
         // 这个锚点往上找到上一块的 callout 头，把别人的正文替换掉。
         for (const oldId of missingOldIds) {
-          if (!hasOwnedAnchor(lines, oldId)) removedBlockIds.push(oldId)
+          if (hasOwnedAnchor(lines, oldId)) {
+            // 锚点仍在但本轮扫描瞬态漏抓：保留旧块到结果里，别让「刷新」把它从内存列表丢掉
+            const kept = existingFileMap.get(oldId)
+            if (kept) updatedBlocks.push(kept)
+          } else {
+            removedBlockIds.push(oldId)
+          }
         }
       }
       
@@ -563,7 +598,7 @@ export async function scanModifiedFiles(plugin: Plugin, existingBlocks: Highligh
       // 无块文件时什么都不做：沿用「无块」结论，不读盘、也不刷新记录
     }
     
-    // R11-A：每批让出主线程，避免大库扫描长任务卡 UI
+    // R11-A：与 scanAllFiles 对齐，长循环每批让出主线程；只在此处计一次数，避免原双计数导致每 25 个就让出
     if (++processed % SCAN_YIELD_CHUNK === 0) {
       await yieldToMain()
     }

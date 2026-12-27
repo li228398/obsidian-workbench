@@ -1,5 +1,5 @@
 // 缓存系统导出
-export * from './types';
+export type * from './types';
 export * from './fileUtils';
 export * from './memoryCache';
 // 注意：lruCache.ts 已随 ShardManager/blockLRU 一起移除（无调用方）

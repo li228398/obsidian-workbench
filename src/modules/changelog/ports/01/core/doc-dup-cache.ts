@@ -10,23 +10,19 @@ import { changelogCachePath } from "../../../../../core/paths/changelog-cache.ts
 // 体积纪律：**只存「哪些文档内部有重复」的计数**（路径 + 组数 + 处数），不存正文、不存指纹。
 //   一个命中篇目 ≈ 80 字节，1000 篇也就 80KB —— 和 fragment-index 那种存全部片段的不是一个量级。
 //
-// 失效判定（sig）：**文件数 + mtime 总和 + 体积总和 + 判重口径（阈值 / 双链 / 忽略清单）**。
-//   · 任一文件被编辑 → mtime 总和变 → 命中失效 → 老实重扫（保守但正确，绝不显示过期结果）；
-//   · 新增 / 删除笔记 → 文件数变；改大小 → 体积总和变；
-//   · 改「最小长度」「双链是否参与」「忽略清单」→ 后三项变。
-//   这几个量全部来自内存里的 `TFile.stat`，**零额外 IO**（不 stat、不读正文）。
-//
-// 为什么不用「最新 mtime」这种更省事的键：只取最大值时，改的若是旧文件，签名不变 → 显示过期结果。
-// 求和才覆盖「任何一篇被改动」这种情况（两篇同时改到和相同属于天文级巧合，可忽略）。
+// 失效判定（sig）：**逐篇路径 + mtime + size 的 64 位指纹** + 判重口径（阈值 / 双链 / 忽略清单）。
+//   · 任一文件被编辑 / 改名 / 增删 → 文件表指纹变 → 命中失效 → 老实重扫（不会因总和抵消而误命中）；
+//   · 改「最小长度」「双链是否参与」「忽略清单」→ 后几项变。
+//   全部来自内存里的 TFile.path/stat，**零额外 IO**（不 stat、不读正文）。
 
 /** 落盘位置：插件目录 `cache/changelog/`（M3-44；旧 `.repo-dashboard/` 存量由 onload 搬入）。 */
 export const vaultDupCachePath = (): string => changelogCachePath("doc-dup-cache.json");
 
 /**
  * 落盘格式版本：结构一变就作废旧缓存，避免读到错位数据。
- * v1 = 首版（2026-10-14）。
+ * v1 = 首版（2026-10-14）；v2 = 签名加入路径清单 + 逐文件指纹（2026-12-27）。
  */
-export const VAULT_DUP_CACHE_VERSION = 1;
+export const VAULT_DUP_CACHE_VERSION = 2;
 
 /** 一个「内部有重复」的文档（只存计数，正文由视图现读）。 */
 export interface VaultDupCacheEntry {
@@ -51,8 +47,8 @@ export interface VaultDupCache {
 export const VAULT_DUP_CACHE_MAX_HITS = 5000;
 
 export interface VaultDupSignatureInput {
-	/** 参与扫描的文件（只取 mtime / size，便于测试注入；顺序无关：内部只求和） */
-	files: ReadonlyArray<{ mtime: number; size: number }>;
+	/** 参与扫描的文件（按路径 + mtime + size 逐篇入指纹；path 缺省时退回旧求和口径，便于旧调用兼容） */
+	files: ReadonlyArray<{ path?: string; mtime: number; size: number }>;
 	minLength: number;
 	ignoreLinks: boolean;
 	/** 标题行是否不参与判重（默认 true）；口径必须进签名，否则开关一翻会命中过期缓存 */
@@ -61,31 +57,43 @@ export interface VaultDupSignatureInput {
 	ignored: readonly string[];
 }
 
-/** FNV-1a 32 位：忽略清单可能几十上百条，压成一个短指纹即可（这里不需要抗碰撞的强度）。 */
-function fingerprintIgnored(list: readonly string[]): string {
-	if (!list.length) return "0";
-	const sorted = [...list].sort();
-	let h = 0x811c9dc5;
-	const s = sorted.join("\u0001");
+/** FNV-1a 32 位：把任意短串压成指纹（用于忽略清单与文件表，合并成 64 位抗碰撞）。 */
+function fnv32(s: string, seed = 0x811c9dc5): number {
+	let h = seed >>> 0;
 	for (let i = 0; i < s.length; i++) {
 		h ^= s.charCodeAt(i);
 		h = Math.imul(h, 0x01000193) >>> 0;
 	}
-	return `${sorted.length}.${h.toString(16)}`;
+	return h >>> 0;
+}
+
+function fingerprintIgnored(list: readonly string[]): string {
+	if (!list.length) return "0";
+	const sorted = [...list].sort();
+	const s = sorted.join("\u0001");
+	return `${sorted.length}.${fnv32(s).toString(16)}.${fnv32(s, 0x9e3779b9).toString(16)}`;
+}
+
+/**
+ * 逐篇文件指纹：路径 + mtime + size 排序后入双 32 位哈希。
+ * 相比「只求 mtime / size 总和」可防止：文件改名（路径变、和不变）、以及两篇改动量互相抵消。
+ */
+function fingerprintFiles(files: VaultDupSignatureInput["files"]): string {
+	const rows = files
+		.map((f) => {
+			const p = typeof f.path === "string" ? f.path : "";
+			return `${p}\u0000${Math.round(Number(f.mtime) || 0)}\u0000${Math.round(Number(f.size) || 0)}`;
+		})
+		.sort();
+	const s = rows.join("\u0002");
+	return `${rows.length}.${fnv32(s).toString(16)}.${fnv32(s, 0x9e3779b9).toString(16)}`;
 }
 
 /** 算失效签名。纯内存计算，可放心每次渲染都调。 */
 export function vaultDupSignature(input: VaultDupSignatureInput): string {
-	let sumMtime = 0;
-	let sumSize = 0;
-	for (const f of input.files) {
-		sumMtime += Math.round(Number(f.mtime) || 0);
-		sumSize += Math.round(Number(f.size) || 0);
-	}
 	return [
 		input.files.length,
-		sumMtime,
-		sumSize,
+		fingerprintFiles(input.files),
 		Math.floor(input.minLength),
 		input.ignoreLinks ? "ignore-links" : "keep-links",
 		input.ignoreHeadings === false ? "keep-headings" : "ignore-headings",

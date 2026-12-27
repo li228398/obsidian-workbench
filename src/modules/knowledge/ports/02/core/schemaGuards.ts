@@ -8,7 +8,7 @@
 //   - 缺失字段以安全默认值补全（tag 数组、计数 0、时间戳 Date.now()）；
 //     不抛异常、不删数据，保证启动健壮性。
 
-import { CardStatus, FlowEvent, HighlightBlock, PluginSettings, ThemeConfig, FileScanRecord, PastureData, ReviewEvent } from '../types';
+import type { CardStatus, FlowEvent, HighlightBlock, PluginSettings, ThemeConfig, FileScanRecord, PastureData, ReviewEvent } from '../types';
 import { normalizeTagRoots } from './tagNamespace';
 
 /** 把任意值规整成 string[]（非数组/含非字符串一律回退空数组） */

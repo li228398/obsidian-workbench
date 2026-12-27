@@ -1,6 +1,6 @@
-import { Plugin } from 'obsidian';
+import type { Plugin } from 'obsidian';
 import { AtomicFileWriter } from './fileUtils';
-import { BlocksCache, CachedBlock } from './types';
+import type { BlocksCache, CachedBlock } from './types';
 import { swallow } from '../utils/swallow'
 
 const BLOCK_STORE_DIR = 'block-store';
@@ -45,7 +45,9 @@ function base64FromBytes(bytes: Uint8Array): string {
 }
 
 // 路径 → base64url 安全后缀（仅含 A-Za-z0-9-_，可作文件名），截断避免超长。
-// 即便 64 位 hash 极端碰撞，不同路径的 pathsafe 也不同 → 文件名仍不同 → 不会互相覆盖。
+// 注意：截断到 48 字符（36 字节）后，共享前 36 字节的路径 pathSafe 相同，
+// 因此文件名唯一性实际由 64 位 hashFilePath 承担（同一目录 2^32 量级才需担心碰撞），
+// pathSafe 只用于人工辨认与降低误操作；跨分片同 id 冲突由 lastUpdated 确定性兜底。
 function pathSafeOf(filePath: string): string {
   let url: string;
   try {
@@ -74,8 +76,7 @@ export class BlockStore {
     this.dirPath = `${writer.getCacheDirPath()}/${BLOCK_STORE_DIR}`;
   }
 
-  // 分片文件名 = f_<64位hash>_<pathsafe>.json。pathsafe 为路径的 base64url 后缀，
-  // 即便 hash 极端碰撞也能保证不同路径文件名不同（双保险防覆盖）。
+  // 分片文件名 = f_<64位hash>_<pathsafe>.json。pathsafe 截断后可读但不保证唯一，防覆盖靠 64 位 hash。
   private shardPath(filePath: string): string {
     return `${this.dirPath}/${SHARD_PREFIX}${hashFilePath(filePath)}_${pathSafeOf(filePath)}${SHARD_SUFFIX}`;
   }
@@ -104,7 +105,10 @@ export class BlockStore {
     } catch {
       return result;
     }
-    const paths = listed.files.filter(p => p.endsWith(SHARD_SUFFIX));
+    const paths = listed.files
+      .filter(p => p.endsWith(SHARD_SUFFIX))
+      // 旧格式（f_<base36>.json）先读、新格式后读；配合合并时 lastUpdated 排序，避免旧残留盖新数据
+      .sort((a, b) => Number(/f_[0-9a-z]+\.json$/.test(a)) - Number(/f_[0-9a-z]+\.json$/.test(b)));
     const CONCURRENCY = 8;
     for (let i = 0; i < paths.length; i += CONCURRENCY) {
       const batch = paths.slice(i, i + CONCURRENCY);
@@ -145,8 +149,14 @@ export class BlockStore {
       try {
         await this.writer.renameFile(p, newPath);
       } catch (e) {
-        // 目标已存在则忽略，loadAllShards 合并时以新格式为准，不会丢数据
-        swallow('cache/blockStore:silent', e)
+        // rename 失败时若目标已存在，旧分片必须删除：否则加载时两个分片并存且顺序不定，
+        // 旧残留可能盖掉新数据。目标不存在则保留旧分片，下次启动重试升级。
+        try {
+          if (await this.writer.exists(newPath)) await this.writer.deleteFile(p);
+          else swallow('cache/blockStore:rename', e);
+        } catch (e2) {
+          swallow('cache/blockStore:legacy-cleanup', e2);
+        }
       }
     }
   }

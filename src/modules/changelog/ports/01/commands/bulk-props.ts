@@ -18,7 +18,8 @@ import { swallow } from '../core/swallow'
  */
 
 /** 用户明确声明的私有字段——绝不主动写入/删除，仅在 UI 提示避开。 */
-export const PRIVATE_FIELDS = ["笔记状态", "整理次数", "#归档", "归档时间"] as const;
+// 评分 / 整理时间由「文档整理 / 属性编辑」入口写入，同样纳入受管与删除保护
+export const PRIVATE_FIELDS = ["笔记状态", "整理次数", "整理时间", "评分", "#归档", "归档时间"] as const;
 
 export type BulkOpKind = "property" | "tag";
 

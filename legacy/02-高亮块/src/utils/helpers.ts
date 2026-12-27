@@ -1,5 +1,5 @@
 import { App, TFile } from 'obsidian';
-import { HighlightBlock, SortBy, BlockReference } from '../types'
+import type { HighlightBlock, SortBy } from '../types'
 import { safeTags } from '../core/schemaGuards'
 import { countTextWords } from './wordCountCore'
 import { swallow } from './swallow'
@@ -16,13 +16,14 @@ const RE_TAG = /#[^\s#]+/g;
 const RE_THEME_META = /\[theme::\s*([^\]]+)\]/;
 
 // 进程内去重集合：保证同一次运行内生成的块 ID 绝不重复。
-// 采用「秒级时间戳 + 5 位 base36 随机」，跨进程碰撞概率极低；本集合仅兜底同运行内的并发/快速连续创建。
+// 秒级时间戳 + 10 位 base36 随机（约 3.6e15 空间/秒），把跨设备同步或并发写入的碰撞概率压到可忽略；
+// 本集合兜底同运行内的并发/快速连续创建（Math.random 突发重复）。
 const _recentBlockIds = new Set<string>()
 
 export function generateBlockId(): string {
   let id: string
   do {
-    id = `hl-${Math.floor(Date.now() / 1000)}-${Math.random().toString(36).substring(2, 7)}`
+    id = `hl-${Math.floor(Date.now() / 1000)}-${Math.random().toString(36).substring(2, 12).padEnd(10, '0')}`
   } while (_recentBlockIds.has(id))
   _recentBlockIds.add(id)
   if (_recentBlockIds.size > 10000) _recentBlockIds.clear()

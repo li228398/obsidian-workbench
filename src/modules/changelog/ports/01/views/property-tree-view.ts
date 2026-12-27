@@ -18,6 +18,7 @@ import { inline } from "../ui/dom";
 import { fmtCount } from "../ui/components";
 import { logError } from "../ui/error-log-panel";
 import { MANAGED_FIELDS } from "../commands/bulk-props";
+import { DEFAULT_EXPORT_BATCH_FIELD } from "../core/export-batch-field";
 import {
 	buildPropertyIndex,
 	mergeRegistry,
@@ -249,7 +250,11 @@ export class PropertyTreeView extends ItemView {
 					| Record<string, unknown>
 					| undefined,
 			}));
-		const index = buildPropertyIndex(notes, { managedFields: MANAGED_FIELDS });
+		// 导出批次字段可自定义名称，运行时把当前配置名并入受管口径（默认名始终受管）
+		const batchField =
+			(this.plugin.settings?.exportBatchFieldName ?? "").trim() || DEFAULT_EXPORT_BATCH_FIELD;
+		const managedFields = Array.from(new Set([...MANAGED_FIELDS, batchField]));
+		const index = buildPropertyIndex(notes, { managedFields });
 		const flagged = flagAnomalousProps(
 			Array.from(index.values()).map((u) => ({ name: u.key, count: u.files.length })),
 		);
