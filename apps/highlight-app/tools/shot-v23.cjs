@@ -141,6 +141,9 @@ async function capture(cdp, opts) {
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '37-文档-搜索-桌面.png', hash: '#/docs', waitSel: '.doccard', viewportOnly: true, evalJs: `(() => { const i=document.querySelector('[data-doc-search]'); if(i){ i.value='城市'; i.dispatchEvent(new Event('input',{bubbles:true})); } })()` })
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '38-喜欢与大纲-搜索-桌面.png', hash: '#/library', waitSel: '.lib-search', viewportOnly: true, evalJs: `(() => { const a=document.querySelector('[data-lib-search="fav"]'); if(a){ a.value='读书'; a.dispatchEvent(new Event('input',{bubbles:true})); } const b=document.querySelector('[data-lib-search="ol"]'); if(b){ b.value='闪念-06'; b.dispatchEvent(new Event('input',{bubbles:true})); } })()` })
     await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '39-喜欢与大纲-搜索-移动端.png', hash: '#/library', waitSel: '.lib-search', viewportOnly: true, evalJs: `(() => { const a=document.querySelector('[data-lib-search="fav"]'); if(a){ a.value='读书'; a.dispatchEvent(new Event('input',{bubbles:true})); } })()` })
+    // v2.8.1：墨夜下的平滑趋势图 + 1040 以下双列 Bento（逐行填满、无半幅空位）
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '40-近六个月趋势-墨夜-桌面.png', hash: '#/data', waitSel: '.dt-line-card', clipSel: '.dt-line-card', padTop: 24, evalJs: `document.querySelector('[data-theme-quick="night"]').click()` })
+    await capture(cdp, { width: 1024, height: 1000, dsf: 1, mobile: false, file: '41-数据页-窄屏双列-日报.png', hash: '#/data', waitSel: '.dt-bento', clipSel: '.dt-bento', padTop: 24, evalJs: `document.querySelector('[data-theme-quick="news"]').click()` })
   } finally {
     cdp.close()
     try { proc.kill() } catch (e) { }

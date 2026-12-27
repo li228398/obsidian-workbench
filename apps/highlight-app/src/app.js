@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.8'
+  const SW_VER = 'v2.8.1'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -7807,16 +7807,25 @@
     const clockSumHtml = [['凌晨', 0], ['上午', 1], ['午后', 2], ['夜晚', 3]]
       .map(([l, i]) => `<span><i></i>${l} <b>${clockQuads[i]}</b></span>`).join('')
 
-    // 3) 星期气泡（面积编码）——替代 7 根竖柱
-    const weekSvg = `<svg class="dt-week-svg" viewBox="0 0 264 136" role="img" aria-label="星期分布，最常落笔 周${weekPeakIdx >= 0 ? weekNames[weekPeakIdx] : '—'}">
+    // 3) 星期气泡（面积编码 + 基线）+ 工作日 / 周末小结，避免卡片内部留白
+    const weekTotal = weekBuckets.reduce((a, b) => a + b, 0)
+    const weekWork = weekBuckets.slice(0, 5).reduce((a, b) => a + b, 0)
+    const weekEnd = weekBuckets[5] + weekBuckets[6]
+    const weekBaseY = 126
+    const weekSvg = `<svg class="dt-week-svg" viewBox="0 0 280 186" role="img" aria-label="星期分布，最常落笔 周${weekPeakIdx >= 0 ? weekNames[weekPeakIdx] : '—'}">
+      <line class="dt-week-base" x1="12" y1="${weekBaseY}" x2="268" y2="${weekBaseY}"/>
       ${weekBuckets.map((n, i) => {
-        const r = n ? Math.max(5, Math.sqrt(n / weekMax) * 24) : 2.5
-        const x = 24 + i * 36
-        const cy = 82 - r
+        const r = n ? Math.max(5.5, Math.sqrt(n / weekMax) * 25) : 3
+        const x = 26 + i * 38
+        const cy = weekBaseY - r
         const peak = n > 0 && n === weekMax
-        return `<g class="dt-bubble-g${peak ? ' is-peak' : ''}"><circle class="dt-bubble${n ? ' has' : ''}" cx="${x}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"><title>周${weekNames[i]} · ${n} 块</title></circle><text class="dt-bubble-n" x="${x}" y="${(cy - r - 4).toFixed(1)}" text-anchor="middle">${n || ''}</text><text class="dt-bubble-d" x="${x}" y="124" text-anchor="middle">${weekNames[i]}</text></g>`
+        return `<g class="dt-bubble-g${peak ? ' is-peak' : ''}"><circle class="dt-bubble${n ? ' has' : ''}" cx="${x}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"><title>周${weekNames[i]} · ${n} 块</title></circle><text class="dt-bubble-n" x="${x}" y="${(cy - r - 5).toFixed(1)}" text-anchor="middle">${n || ''}</text><text class="dt-bubble-d" x="${x}" y="156" text-anchor="middle">${weekNames[i]}</text></g>`
       }).join('')}
     </svg>`
+    const weekSumHtml = `<div class="dt-week-sum">
+      <span><i></i>工作日 <b>${weekWork}</b><em>${pct(weekWork, weekTotal)}%</em></span>
+      <span><i></i>周末 <b>${weekEnd}</b><em>${pct(weekEnd, weekTotal)}%</em></span>
+    </div>`
 
     // 4) 高产文档：名次榜（去掉横向进度条）
     const docsRankHtml = topDocs.length
@@ -7831,24 +7840,56 @@
         }).join('')
       : '<div class="dt-quiet">这个范围内还没有摘录。</div>'
 
-    // 5) 近六个月趋势：SVG 面积折线（替代 6 根竖柱）
-    const trendX0 = 30, trendX1 = 318, trendTop = 22, trendBase = 112
+    // 5) 近六个月趋势：平滑面积折线（viewBox 放大到接近实际显示尺寸，线宽用 non-scaling-stroke 保持精细）
+    const trendX0 = 20, trendX1 = 358, trendTop = 26, trendBase = 126
     const trendPts = monthBars.map((m, i) => {
       const x = trendX0 + (i / Math.max(1, monthBars.length - 1)) * (trendX1 - trendX0)
       const y = trendBase - (m.n / trendMax) * (trendBase - trendTop)
       return { x, y, m }
     })
-    const trendLinePath = trendPts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-    const trendAreaPath = `${trendLinePath} L${trendX1} ${trendBase} L${trendX0} ${trendBase} Z`
-    const trendSvg = `<svg class="dt-line-chart" viewBox="0 0 340 150" role="img" aria-label="近六个月每月新增块数趋势">
+    // 单调三次插值（不过冲、不跌破基线），让折线有丝滑弧度而不是生硬折角
+    const trendSlopes = (() => {
+      const n = trendPts.length
+      if (n < 2) return []
+      const d = []
+      for (let i = 0; i < n - 1; i++) d.push((trendPts[i + 1].y - trendPts[i].y) / (trendPts[i + 1].x - trendPts[i].x))
+      const m = Array(n).fill(0)
+      m[0] = d[0]; m[n - 1] = d[n - 2]
+      for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])
+      return m
+    })()
+    const trendLinePath = trendPts.map((p, i) => {
+      if (!i) return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      const prev = trendPts[i - 1], dx = (p.x - prev.x) / 3
+      const c1y = prev.y + trendSlopes[i - 1] * dx, c2y = p.y - trendSlopes[i] * dx
+      return `C${(prev.x + dx).toFixed(1)} ${c1y.toFixed(1)} ${(p.x - dx).toFixed(1)} ${c2y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+    }).join(' ')
+    const trendFirst = trendPts[0], trendLast = trendPts[trendPts.length - 1]
+    const trendAreaPath = `${trendLinePath} L${trendLast.x.toFixed(1)} ${trendBase} L${trendFirst.x.toFixed(1)} ${trendBase} Z`
+    const trendGridVals = [...new Set([trendMax, Math.round(trendMax / 2), 0])]
+    // 无纵轴数字，保留 3 条细虚线做高度参考；数值直接标在节点上，避免“120”两处重复
+    const trendGridHtml = trendGridVals.map((v) => {
+      const y = trendBase - (v / trendMax) * (trendBase - trendTop)
+      return `<line class="dt-line-grid" x1="${trendX0 - 4}" y1="${y.toFixed(1)}" x2="${trendX1 + 4}" y2="${y.toFixed(1)}"/>`
+    }).join('')
+    const trendSvg = `<svg class="dt-line-chart" viewBox="0 0 380 170" role="img" aria-label="近六个月每月新增块数趋势">
+      <defs><linearGradient id="dtLineFill" x1="0" y1="0" x2="0" y2="1">
+        <stop class="dt-line-stop-a" offset="0"/><stop class="dt-line-stop-b" offset="1"/>
+      </linearGradient></defs>
+      ${trendGridHtml}
       <line class="dt-line-base" x1="${trendX0}" y1="${trendBase}" x2="${trendX1}" y2="${trendBase}"/>
-      <path class="dt-line-area" d="${trendAreaPath}"/>
+      <path class="dt-line-area" d="${trendAreaPath}" fill="url(#dtLineFill)"/>
       <path class="dt-line-path" d="${trendLinePath}"/>
-      ${trendPts.map((p) => `<g class="dt-line-pt${p.m.k === monthKey ? ' is-now' : ''}">
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.m.k === monthKey ? 4.8 : 3.4}"><title>${esc(p.m.k)} · ${p.m.n} 块</title></circle>
-        <text class="dt-line-val" x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle">${p.m.n || ''}</text>
-        <text class="dt-line-mon" x="${p.x.toFixed(1)}" y="133" text-anchor="middle">${esc(p.m.label)}</text>
-      </g>`).join('')}
+      ${trendPts.map((p) => {
+        const isNow = p.m.k === monthKey
+        const isPeak = p.m.n > 0 && p.m.n === trendMax
+        return `<g class="dt-line-pt${isNow ? ' is-now' : ''}${isPeak ? ' is-peak' : ''}">
+          ${isNow ? `<circle class="dt-line-halo" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9"/>` : ''}
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isNow ? 4.8 : 3.4}"><title>${esc(p.m.k)} · ${p.m.n} 块</title></circle>
+          <text class="dt-line-val" x="${p.x.toFixed(1)}" y="${(p.y - (isNow ? 12 : 9)).toFixed(1)}" text-anchor="middle">${p.m.n || ''}</text>
+          <text class="dt-line-mon" x="${p.x.toFixed(1)}" y="152" text-anchor="middle">${esc(p.m.label)}</text>
+        </g>`
+      }).join('')}
     </svg>`
 
     // 6) 主题版图：甜甜圈环 + 图例（替代横向条）
@@ -8102,6 +8143,7 @@
         <section class="dt-sec dt-panel dt-viz dt-span-4 dt-week-card" aria-label="星期分布">
           <div class="dt-sec-h"><h3>星期分布</h3><span>${weekPeakIdx >= 0 ? `最常落笔 周${weekNames[weekPeakIdx]} · ${weekMax} 块` : '周一到周日'}</span></div>
           <div class="dt-week-wrap">${weekSvg}</div>
+          ${weekSumHtml}
         </section>
 
         <section class="dt-sec dt-panel dt-viz dt-span-4 dt-docs-card" aria-label="高产文档">
@@ -8109,7 +8151,7 @@
           <div class="dt-rank-list">${docsRankHtml}</div>
         </section>
 
-        <section class="dt-sec dt-panel dt-viz dt-span-7" aria-label="近六个月趋势">
+        <section class="dt-sec dt-panel dt-viz dt-span-7 dt-line-card" aria-label="近六个月趋势">
           <div class="dt-sec-h"><h3>近六个月趋势</h3><span>每月新增高亮块 · 实心点为当月</span></div>
           <div class="dt-line-wrap">${trendSvg}</div>
         </section>

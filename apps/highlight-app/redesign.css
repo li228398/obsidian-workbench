@@ -2778,15 +2778,21 @@ html[data-theme="cream"] .dt-grow-bar.d b{color:#201B0F}
 .dt-clock-sum i{width:6px;height:6px;border-radius:50%;background:var(--viz-a);opacity:.55;flex:0 0 auto}
 .dt-clock-sum b{margin-left:auto;color:var(--text);font-variant-numeric:tabular-nums;font-size:12px}
 
-/* 4.3 星期分布：面积气泡 */
-.dt-week-wrap{display:flex;align-items:center;justify-content:center;flex:1;padding:4px 0}
-.dt-week-svg{width:100%;max-width:300px;height:auto;display:block;overflow:visible}
+/* 4.3 星期分布：面积气泡（基线 + 工作日/周末小结，填满卡片高度） */
+.dt-week-wrap{display:flex;align-items:center;justify-content:center;flex:1;min-height:172px;padding:2px 0}
+.dt-week-svg{width:100%;max-width:332px;height:auto;display:block;overflow:visible}
+.dt-week-base{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
 .dt-bubble{fill:color-mix(in srgb,var(--viz-a) 72%,var(--panel-2))}
 .dt-bubble:not(.has){fill:transparent;stroke:var(--line);stroke-width:1}
 .dt-bubble-g.is-peak .dt-bubble{fill:var(--viz-a)}
 .dt-bubble-g.is-peak .dt-bubble-n{fill:var(--accent);font-weight:700}
 .dt-bubble-n{font-size:9px;fill:var(--dim-2);font-variant-numeric:tabular-nums}
 .dt-bubble-d{font-size:10.5px;fill:var(--dim);font-weight:600}
+.dt-week-sum{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:auto}
+.dt-week-sum span{display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:6px;background:var(--card-bg);border:1px solid var(--line-2);font-size:11px;color:var(--dim-2)}
+.dt-week-sum i{width:6px;height:6px;border-radius:50%;background:var(--viz-a);opacity:.55;flex:0 0 auto}
+.dt-week-sum b{margin-left:auto;color:var(--text);font-variant-numeric:tabular-nums;font-size:12px}
+.dt-week-sum em{font-style:normal;font-size:10px;color:var(--dim-2);font-variant-numeric:tabular-nums}
 
 /* 4.4 高产文档：名次榜（去进度条） */
 .dt-rank-list{display:flex;flex-direction:column;gap:1px}
@@ -2802,18 +2808,23 @@ html[data-theme="cream"] .dt-grow-bar.d b{color:#201B0F}
 .dt-rank-n b{font-family:var(--title-font);font-size:17px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 .dt-rank-n i{font-style:normal;font-size:10px;color:var(--dim-2)}
 
-/* 4.5 近六个月趋势：面积折线 */
-.dt-line-wrap{flex:1;display:flex;align-items:center}
-.dt-line-chart{width:100%;height:auto;display:block;overflow:visible}
-.dt-line-base{stroke:var(--line);stroke-width:1}
-.dt-line-area{fill:color-mix(in srgb,var(--viz-a) 14%,transparent)}
-.dt-line-path{fill:none;stroke:var(--viz-a);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.dt-line-pt circle{fill:var(--panel);stroke:var(--viz-a);stroke-width:2}
-.dt-line-pt.is-now circle{fill:var(--viz-a);stroke:var(--viz-a)}
-.dt-line-val{font-size:9.5px;fill:var(--dim);font-variant-numeric:tabular-nums}
+/* 4.5 近六个月趋势：平滑面积折线 + 渐变填充 + 细网格 */
+.dt-line-wrap{flex:1;display:flex;align-items:center;min-height:190px}
+.dt-line-chart{width:100%;max-width:600px;height:auto;margin:0 auto;display:block;overflow:visible}
+.dt-line-grid{stroke:var(--line-2);stroke-width:1;stroke-dasharray:2 5;vector-effect:non-scaling-stroke}
+.dt-line-base{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.dt-line-stop-a{stop-color:var(--viz-a);stop-opacity:.30}
+.dt-line-stop-b{stop-color:var(--viz-a);stop-opacity:0}
+.dt-line-area{stroke:none}
+.dt-line-path{fill:none;stroke:var(--viz-a);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.dt-line-pt circle{fill:var(--panel);stroke:var(--viz-a);stroke-width:2;vector-effect:non-scaling-stroke}
+.dt-line-pt.is-now circle{fill:var(--viz-a);stroke:var(--viz-a);stroke-width:2.4}
+.dt-line-pt .dt-line-halo{fill:color-mix(in srgb,var(--viz-a) 16%,transparent);stroke:none;vector-effect:non-scaling-stroke}
+.dt-line-val{font-size:9.8px;fill:var(--dim);font-variant-numeric:tabular-nums}
 .dt-line-pt.is-now .dt-line-val{fill:var(--accent);font-weight:700}
-.dt-line-mon{font-size:10px;fill:var(--dim-2);font-variant-numeric:tabular-nums}
-.dt-line-pt.is-now .dt-line-mon{fill:var(--accent);font-weight:600}
+.dt-line-pt.is-peak:not(.is-now) .dt-line-val{fill:var(--text);font-weight:700}
+.dt-line-mon{font-size:10.2px;fill:var(--dim-2);font-variant-numeric:tabular-nums}
+.dt-line-pt.is-now .dt-line-mon{fill:var(--accent);font-weight:700}
 
 /* 4.6 30 天摘录热力：日历格 */
 .dt-heat-head,.dt-heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
@@ -2870,11 +2881,19 @@ html[data-theme="night"] .dt-heat-d em{color:#101518}
 .dt-cloud-tag.dt-w4{color:var(--accent);border-color:var(--accent);background:var(--accent-soft);font-weight:700}
 .dt-cloud-tag.dt-w3 b,.dt-cloud-tag.dt-w4 b{opacity:.9;color:var(--accent)}
 
-/* 4.9 响应式 */
+/* 4.9 响应式：2 列时按成对卡片重排，保证每行占满、不把卡片孤零零留在半幅（避免右侧空位） */
 @media (max-width:1040px){
   .dt-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dt-bento > .dt-span-12,.dt-bento > .dt-span-7,.dt-bento > .dt-tag-card{grid-column:1/-1}
+  .dt-bento > .dt-span-12,.dt-bento > .dt-span-7{grid-column:1/-1}
   .dt-bento > .dt-span-4,.dt-bento > .dt-span-5,.dt-bento > .dt-span-6{grid-column:span 1}
+  .dt-bento > .dt-grow-card{order:1}
+  .dt-bento > .dt-clock-card{order:2}
+  .dt-bento > .dt-week-card{order:3}
+  .dt-bento > .dt-docs-card{order:4}
+  .dt-bento > .dt-donut-card{order:5}
+  .dt-bento > .dt-line-card{order:6}
+  .dt-bento > .dt-heat-card{order:7}
+  .dt-bento > .dt-tag-card{order:8}
 }
 @media (max-width:760px){
   .dt-ov-layout{grid-template-columns:minmax(0,1fr)}
@@ -2887,9 +2906,11 @@ html[data-theme="night"] .dt-heat-d em{color:#101518}
 }
 @media (max-width:680px){
   .dt-bento{grid-template-columns:minmax(0,1fr)}
-  .dt-bento > .dt-sec{grid-column:1/-1}
+  .dt-bento > .dt-sec{grid-column:1/-1;order:0}
   .dt-donut-wrap{gap:12px}
   .dt-donut{flex-basis:112px;width:112px;height:112px}
+  .dt-week-wrap{min-height:150px}
+  .dt-line-wrap{min-height:150px}
 }
 @media (max-width:560px){
   .dt-grow-rows{padding-right:34px}
