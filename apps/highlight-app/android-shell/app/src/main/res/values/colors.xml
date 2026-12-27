@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 Web 端 forest 主题一致：纸色底 + 墨绿主色 -->
+    <color name="app_bg">#EDE7D8</color>
+    <color name="brand">#4F7942</color>
+    <color name="ic_launcher_background">#4F7942</color>
+</resources>

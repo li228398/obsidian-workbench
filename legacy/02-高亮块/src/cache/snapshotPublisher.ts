@@ -19,10 +19,12 @@ import {
   CONTEXT_LINES, CONTEXT_MAX_CHARS, MERGE_GAP_LINES,
   buildSnapshot, buildDocExcerpt, sha256Sync, validateSnapshot, sizeTierOf, computePublishFingerprint,
   draftsDigest, cardSetFingerprint, summarizeLibrary, normalizeReadingStatus, summarizeReverseCreation,
+  summarizePluginUsage,
   type Snapshot, type SnapshotContext, type SnapshotDoc, type SnapshotTombstone, type BlockRange, type SnapshotStat,
   type SnapshotDraft, type SnapshotLibrary, type SnapshotLibraryDoc, type SnapshotFavoriteDoc,
-  type SnapshotOutlineBookmark, type SnapshotLibraryBackup, type SnapshotReverseCreation,
+  type SnapshotOutlineBookmark, type SnapshotLibraryBackup, type SnapshotReverseCreation, type SnapshotPluginUsage,
 } from './snapshotContract'
+import { readUsageOverview } from '../../../../../core/usage/usage-overview'
 import { loadUsageLedger, computeUsageStats } from '../services/replyUsageService'
 import { listReplyDrafts } from '../services/replyDraftService'
 import { swallow } from '../utils/swallow'
@@ -532,6 +534,18 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
       } catch (e) {
         swallow('cache/snapshotPublisher:reverseCreation', e)
       }
+      // v0.9.4：插件「使用概况」（core/usage/usage-overview）只读摘要；只读 view-dwell / memory-logs，不写回。
+      let pluginUsage: SnapshotPluginUsage | undefined
+      try {
+        const pluginId = String((plugin as any)?.manifest?.id || '')
+        const configDir = String((app.vault as any)?.configDir || '.obsidian')
+        if (pluginId && app.vault?.adapter) {
+          const overview = await readUsageOverview(app.vault.adapter, `${configDir}/plugins/${pluginId}`)
+          pluginUsage = summarizePluginUsage(overview)
+        }
+      } catch (e) {
+        swallow('cache/snapshotPublisher:pluginUsage', e)
+      }
       const overview = summarizeLibrary(allDocs)
       return {
         ...overview,
@@ -540,6 +554,7 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
         outlineBookmarks,
         ...(outlineBackup ? { outlineBackup } : {}),
         ...(reverseCreation ? { reverseCreation } : {}),
+        ...(pluginUsage ? { pluginUsage } : {}),
         ...(truncated ? { truncated: true } : {}),
       }
     }
@@ -701,6 +716,7 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
         favoriteCount: library?.favoriteDocs?.length ?? 0,
         outlineCount: library?.outlineBookmarks?.length ?? 0,
         reverseCreationIncluded: !!library?.reverseCreation,
+        pluginUsageIncluded: !!library?.pluginUsage,
         draftCount: drafts.length,
         warningCount: snapshot.warnings.length,
       }
@@ -812,6 +828,7 @@ export interface AppMirrorStatus {
   favoriteCount: number
   outlineCount: number
   reverseCreation: boolean
+  pluginUsage: boolean
   warningCount: number
 }
 
@@ -837,6 +854,7 @@ export async function readAppMirrorStatus(plugin: Plugin): Promise<AppMirrorStat
     favoriteCount: 0,
     outlineCount: 0,
     reverseCreation: false,
+    pluginUsage: false,
     warningCount: 0,
   }
   let adapter: any
@@ -904,6 +922,8 @@ export async function readAppMirrorStatus(plugin: Plugin): Promise<AppMirrorStat
     Number(m.outlineCount ?? (Array.isArray(lib?.outlineBookmarks) ? lib.outlineBookmarks.length : 0)) || 0
   out.reverseCreation =
     typeof m.reverseCreationIncluded === 'boolean' ? m.reverseCreationIncluded : !!lib?.reverseCreation
+  out.pluginUsage =
+    typeof m.pluginUsageIncluded === 'boolean' ? m.pluginUsageIncluded : !!lib?.pluginUsage
   out.warningCount = Number(m.warningCount ?? (Array.isArray(snap?.warnings) ? snap.warnings.length : 0)) || 0
   return out
 }

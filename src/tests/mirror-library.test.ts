@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   summarizeLibrary,
   summarizeReverseCreation,
+  summarizePluginUsage,
   normalizeReadingStatus,
   type SnapshotLibraryDoc,
 } from "../modules/knowledge/ports/02/cache/librarySummary.ts";
@@ -163,4 +164,38 @@ test("v2.6 反向创作摘要：坏输入返回 undefined、空库给全 0、大
   assert.ok(rc.items.length <= 120);
   assert.equal(rc.items[0].text.length, 280);
   assert.ok(rc.items[0].tags.length <= 6);
+});
+
+test("v0.9.4 插件使用概况投影：字段裁剪、排序、无墙钟时间且坏输入安全降级", () => {
+  assert.equal(summarizePluginUsage(null), undefined);
+  assert.equal(summarizePluginUsage({} as any), undefined);
+  const row = (id: string, sec: number, t: "hot" | "warm" | "cold" = "warm") => ({
+    id, label: `标签${id}`, moduleId: "m", moduleLabel: `模块${id}`,
+    seconds: sec, todaySeconds: Math.round(sec / 10), share: sec / 1000, temperature: t,
+  });
+  const mkOverview = () => ({
+    totalSec: 123456, todaySec: 3600, weekSec: 20000, activeDays: 12,
+    rows: [row("a", 100, "cold"), row("b", 900, "hot"), row("c", 300, "warm")],
+    hot: [row("b", 900, "hot")], cold: [row("a", 100, "cold")], unused: ["u1", "u2"],
+    daily: Array.from({ length: 40 }, (_, i) => ({ date: new Date(2026, 10, i + 1).toISOString().slice(0, 10), sec: i * 10 })),
+    hotRows: [], eventTotal: 42,
+    eventKinds: [{ kind: "capture", label: "采集", count: 20 }, { kind: "review", label: "复习", count: 22 }],
+    today: "2026-12-27",
+  }) as any;
+  const ov = mkOverview();
+  const s1 = summarizePluginUsage(ov)!;
+  assert.equal(s1.topViews.length, 3);
+  assert.equal(s1.topViews[0].id, "b");
+  assert.equal(s1.topViews[1].id, "c");
+  assert.equal(s1.hotCount, 1);
+  assert.equal(s1.coldCount, 1);
+  assert.equal(s1.warmCount, 1);
+  assert.equal(s1.unusedCount, 2);
+  assert.equal(s1.daily.length, 30);
+  assert.equal(s1.eventKinds.length, 2);
+  assert.equal(s1.windowDays, 180);
+  const s2 = summarizePluginUsage(ov)!;
+  assert.deepEqual(s1, s2, "同一输入两次投影必须完全一致（不含 Date.now 抖动）");
+  const big = { ...ov, rows: Array.from({ length: 80 }, (_, i) => row(`v${i}`, i + 1)) };
+  assert.equal(summarizePluginUsage(big)!.topViews.length, 16);
 });

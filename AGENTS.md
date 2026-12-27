@@ -33,6 +33,11 @@ Obsidian「工作台 · 三插件合一」（01 仓库变动 / 02 高亮块 / 03
 node scripts/sync-legacy.mjs --to-legacy   # 改了 ports 下 TS/TSX 后同步 legacy
 npm run verify                             # typecheck + 双 TS 核对 + 单测 + CSS 闸门 + build + smoke
 node scripts/deploy.mjs --target "<测试库插件目录>"
+
+# 外部 App（apps/highlight-app）与原生 APK 壳：
+# App 专项验收：node verify/version.cjs && node verify/screentime_unit.cjs && node verify/v3_2_usage_rhythm.cjs
+# APK 工程已收进仓库 apps/highlight-app/android-shell/（离线 Gradle）；必须用 pwsh 7 跑脚本（勿用 Windows PowerShell 5.1，会按 GBK 误读无 BOM 中文 ps1）：
+pwsh -NoProfile -ExecutionPolicy Bypass -File apps/highlight-app/android-shell/build-apk.ps1
 ```
 
 - `verify` 必须全绿后才能提交；提交哈希如实写入产品台账/经验台账。

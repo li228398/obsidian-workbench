@@ -190,6 +190,7 @@ async function showAppMirrorStatus(host: ReturnType<typeof createLegacyKnowledge
       if (st.favoriteCount) mods.push(`喜欢 ${st.favoriteCount}`);
       if (st.outlineCount) mods.push(`大纲 ${st.outlineCount}`);
       if (st.reverseCreation) mods.push("创作摘要");
+      if (st.pluginUsage) mods.push("插件使用概况");
       parts.push(mods.join(" / "));
     } else if (st.libraryIncluded === false) {
       parts.push("旧版镜像未含全库与收藏（重新导出即可补齐）");

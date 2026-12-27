@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v3.1'
+  const SW_VER = 'v3.2'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -1047,6 +1047,9 @@
 
     // 设置页：无数据也能进（放在 S.snap 检查之前）
     if (r.kind === 'tab' && r.tab === 'settings') return renderSettings()
+    // v3.2：屏幕节律完全独立本机存储，不依赖快照；插件使用概况无快照时给镜像导出引导
+    if (r.kind === 'tab' && r.tab === 'rhythm') { S.tab = 'rhythm'; syncMobileNav(); return renderRhythmPage() }
+    if (r.kind === 'tab' && r.tab === 'plugin-usage') { S.tab = 'plugin-usage'; syncMobileNav(); return renderPluginUsagePage() }
 
     if (!S.snap) { renderEmpty(); return }
 
@@ -1061,7 +1064,7 @@
     return renderTab()
   }
 
-  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel']
+  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel', 'rhythm', 'plugin-usage']
 
   /**
    * 视图导航的**唯一真源**（v27）。
@@ -1111,6 +1114,8 @@
         { key: 'stats', icon: 'stats', label: '详细统计', desc: '字数 / 趋势 / 活跃度 / 高频使用卡' },
         { key: 'grow', icon: 'grow', label: '养成', desc: '每天记录，攒出习惯' },
         { key: 'updates', icon: 'updates', label: '镜像更新', desc: '每次读取比上一份多了 / 改了 / 没了什么' },
+        { key: 'plugin-usage', icon: 'clock', label: '插件使用', desc: '插件内视图停留时长与互动概况（插件「使用概况」模块镜像）' },
+        { key: 'rhythm', icon: 'moon', label: '屏幕节律', desc: '手机有效使用时长、小米校准、健康打卡与自定义节律（独立于插件）' },
         { key: 'health', icon: 'health', label: '数据健康', desc: '本机数据备份 / 恢复 / 存储用量与待办' },
         { key: 'settings', icon: 'settings', label: '设置', desc: '主题 / 字号 / 字体 / 无障碍' },
       ],
@@ -6276,6 +6281,8 @@
     }
     if (tab === 'data') return renderData()
     if (tab === 'library') return renderLibrary()
+    if (tab === 'rhythm') return renderRhythmPage()
+    if (tab === 'plugin-usage') return renderPluginUsagePage()
     if (tab === 'home') return renderHome()
     if (tab === 'channel') return renderChannelPage(parseHash().chId || '')
     if (tab === 'files' || tab === 'incr') return renderFiles()
@@ -7491,6 +7498,8 @@
     { key: 'note', label: '闪念', icon: 'note' },
     { key: 'archive', label: '归档箱', icon: 'archive' },
     { key: 'updates', label: '镜像更新', icon: 'updates' },
+    { key: 'plugin-usage', label: '插件使用', icon: 'clock' },
+    { key: 'rhythm', label: '屏幕节律', icon: 'moon' },
     { key: 'settings', label: '设置', icon: 'settings' },
   ]
 
@@ -9702,6 +9711,460 @@
     if (rf) rf.onclick = () => { closeDrawer(); refresh() }
     const pk = $('md-pick')
     if (pk) pk.onclick = () => { closeDrawer(); if (isAndroid()) androidPick(); else pickDirSmart() }
+  }
+
+  /* ------------------------------------------------- v3.2 插件使用 & 屏幕节律 */
+
+  const puUi = { temp: 'all' }
+  const rtUi = {
+    settingsOpen: false, adbOpen: false, busySync: false, todayTouchedAt: 0,
+    perm: { checked: false, checking: false, supported: false, granted: false, xiaomi: false },
+    visBound: false,
+  }
+  let rtStoreInst = null
+
+  function upPages() { return (window.HL && window.HL.usagePages) || null }
+  function stEng() { return (window.HL && window.HL.screentime) || null }
+  function getRtStore() {
+    if (rtStoreInst) return rtStoreInst
+    const mod = (window.HL && window.HL.rhythmStore) || null
+    if (!mod) return null
+    try { rtStoreInst = mod.createStore() } catch (e) { rtStoreInst = null }
+    return rtStoreInst
+  }
+  function onRhythmRoute() {
+    const r = parseHash()
+    return r.kind === 'tab' && r.tab === 'rhythm'
+  }
+  function subTitle(text) {
+    const el = $('mh-sub')
+    if (el) el.textContent = text
+    if (typeof setPageSub === 'function') { try { setPageSub(text) } catch (e) { /* 忽略 */ } }
+  }
+
+  function renderPluginUsagePage() {
+    const up = upPages()
+    const host = main()
+    if (!up) { host.innerHTML = '<div class="empty-box">插件使用页组件未加载</div>'; return }
+    const libUsage = (S.snap && S.snap.library && S.snap.library.pluginUsage) || null
+    const genAt = (S.snap && S.snap.meta && (S.snap.meta.generatedAt || S.snap.meta.createdAt)) || 0
+    host.innerHTML = up.pluginUsageHtml({ ic, libUsage, tempFilter: puUi.temp, snapshotGeneratedAt: genAt })
+    subTitle(libUsage ? `插件使用 · 今日 ${Math.round((libUsage.todaySec || 0) / 60)} 分` : '插件使用概况 · 待导出镜像')
+    host.querySelectorAll('[data-pu-temp]').forEach((b) => {
+      b.onclick = () => { puUi.temp = b.getAttribute('data-pu-temp') || 'all'; renderPluginUsagePage() }
+    })
+    host.querySelectorAll('[data-pu-refresh]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true
+        try { await refresh() } catch (e) { toast('刷新失败：' + (e && e.message ? e.message : e)) }
+        if (parseHash().tab === 'plugin-usage') renderPluginUsagePage()
+      }
+    })
+    host.querySelectorAll('[data-pu-go-data]').forEach((b) => { b.onclick = () => go('#/data') })
+  }
+
+  async function rtPermCheck(force) {
+    if (rtUi.perm.checking || (rtUi.perm.checked && !force)) return
+    const U = window.HLBUsage
+    if (!U || typeof U.permission !== 'function') {
+      rtUi.perm = { checked: true, checking: false, supported: false, granted: false, xiaomi: false }
+      return
+    }
+    rtUi.perm.checking = true
+    try {
+      const r = await U.permission()
+      rtUi.perm = {
+        checked: true, checking: false,
+        supported: !!(r && r.supported), granted: !!(r && r.granted),
+        xiaomi: !!(r && r.xiaomi), manufacturer: (r && r.manufacturer) || '',
+      }
+    } catch (e) {
+      rtUi.perm = { checked: true, checking: false, supported: false, granted: false, xiaomi: false }
+    }
+  }
+
+  function rtViewForDate(dateKey) {
+    const rs = getRtStore(), st = stEng()
+    if (!rs || !st) return null
+    const settings = rs.settings()
+    const anchors = rs.anchors()
+    const meta = rs.meta()
+    const autoOff = st.computeAutoOffset(rs.days(), anchors, settings, { maxPairs: 10 })
+    const v = st.calibratedView(rs.days()[dateKey], anchors[dateKey], settings, autoOff, dateKey)
+    // 把 labels 挂进 meta 让 dayDetailHtml 内的 st.appLabel 能读到中文名（引擎内 appLabel 默认查内置表）
+    if (meta.labels) Object.keys(meta.labels).forEach((p) => { st.BUILTIN_APP_LABELS[p] = st.BUILTIN_APP_LABELS[p] || meta.labels[p] })
+    return { v, status: st.dayCheckInStatus(v, settings, dateKey === st.dayKeyOf(Date.now()), rs.checkins()[dateKey]), anchorMin: anchors[dateKey] != null ? anchors[dateKey] : null }
+  }
+
+  function rtOpenAnchor(dateKey) {
+    const rs = getRtStore(), st = stEng(), up = upPages()
+    if (!rs || !st || !up) return
+    const key = /^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || '')) ? dateKey : st.dayKeyOf(Date.now())
+    const anchors = rs.anchors()
+    const hasAnchor = anchors[key] != null
+    const raw = st.calibratedView(rs.days()[key], null, rs.settings(), null, key)
+    const summary = raw.hasData
+      ? `原始物理亮屏 ${st.fmtShort(raw.screenOnMs)} · 有效使用 ${st.fmtShort(raw.effectiveMs)}` + (hasAnchor ? ` · 当前小米锚点 ${st.fmtShort(anchors[key] * 60000)}` : '')
+      : '这一天还没有系统事件汇总，可直接用小米显示数字建立锚点。'
+    const prefill = hasAnchor ? anchors[key] : Math.round(raw.screenOnMs / 300000) * 5
+    openDrawer(key + ' · 小米时长校准', up.anchorDrawerHtml(key, summary, prefill, hasAnchor))
+    const db = $('drawer-body')
+    if (!db) return
+    const ad = db.querySelector('.rt-adrawer')
+    if (!ad) return
+    const infoEl = () => {
+      const d = $('rt-anc-date')
+      return d && d.value
+    }
+    const getMin = () => {
+      const h = Math.max(0, Number(($('rt-anc-h') || {}).value) || 0)
+      const m = Math.min(59, Math.max(0, Number(($('rt-anc-m') || {}).value) || 0))
+      return Math.round(h) * 60 + Math.round(m)
+    }
+    ad.querySelectorAll('[data-rt-anchor-chip]').forEach((b) => {
+      b.onclick = () => {
+        const mm = Number(b.getAttribute('data-rt-anchor-chip')) || 0
+        if ($('rt-anc-h')) $('rt-anc-h').value = Math.floor(mm / 60)
+        if ($('rt-anc-m')) $('rt-anc-m').value = mm % 60
+      }
+    })
+    if ($('rt-anc-date')) {
+      $('rt-anc-date').onchange = () => {
+        const nv = infoEl()
+        if (nv && nv !== key) rtOpenAnchor(nv)
+      }
+    }
+    ad.querySelectorAll('[data-rt-anchor-save]').forEach((b) => {
+      b.onclick = () => {
+        const dk = infoEl()
+        const total = getMin()
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk || '') || total < 1 || total > 1440) {
+          toast('请填写 1 分钟到 24 小时之间的有效时长（小时 0–23、分钟 0–59）')
+          return
+        }
+        rs.setAnchor(dk, total)
+        closeDrawer()
+        renderRhythmPage()
+        toast(`已把 ${dk} 校准为 ${st.fmtShort(total * 60000)}`)
+      }
+    })
+    ad.querySelectorAll('[data-rt-anchor-clear]').forEach((b) => {
+      b.onclick = () => {
+        rs.setAnchor(key, null)
+        closeDrawer()
+        renderRhythmPage()
+        toast('已移除该日的小米时长锚点')
+      }
+    })
+  }
+
+  function rtOpenDay(dateKey) {
+    const up = upPages()
+    const info = rtViewForDate(dateKey)
+    if (!up || !info) return
+    openDrawer(dateKey + ' · 屏幕节律详情', up.dayDetailHtml(dateKey, info.v, info.status, info.anchorMin))
+    const db = $('drawer-body')
+    if (!db) return
+    if (db) { try { db.scrollTop = 0 } catch (e) { /* 忽略 */ } }
+    const box = db.querySelector('.rt-day-detail')
+    if (!box) return
+    box.querySelectorAll('[data-rt-day-checkin]').forEach((b) => {
+      b.onclick = () => {
+        const rs = getRtStore()
+        if (!rs) return
+        const doWhat = b.getAttribute('data-do')
+        if (doWhat === 'undo') rs.setManualCheckIn(dateKey, info.status.source === 'manual' ? null : 'skip', Date.now())
+        else rs.setManualCheckIn(dateKey, 'done', Date.now())
+        closeDrawer()
+        renderRhythmPage()
+        toast(doWhat === 'undo' ? '已更新这天的打卡状态' : `已为 ${dateKey} 补签打卡`)
+      }
+    })
+    box.querySelectorAll('[data-rt-open-anchor]').forEach((b) => {
+      b.onclick = () => rtOpenAnchor(b.getAttribute('data-date') || dateKey)
+    })
+  }
+
+  async function rtSyncEvents() {
+    const rs = getRtStore(), st = stEng(), U = window.HLBUsage
+    if (rtUi.busySync || !rs || !st) return
+    if (!U || typeof U.queryRange !== 'function') {
+      toast('当前环境没有原生时长桥；请安装 v3.2 APK 或用「导入 ADB / CSV」')
+      return
+    }
+    rtUi.busySync = true
+    renderRhythmPage()
+    try {
+      const now = Date.now()
+      const startMs = st.dayStartMs(st.addDaysKey(st.dayKeyOf(now), -6))
+      const res = await U.queryRange({ startMs, endMs: now })
+      if (res && res.supported === false) {
+        rtUi.perm = { checked: true, checking: false, supported: false, granted: false, xiaomi: false }
+        toast('当前 APK 壳不支持系统事件读取，请安装最新 v3.2 APK')
+      } else if (res && res.granted === false) {
+        rtUi.perm = { checked: true, checking: false, supported: true, granted: false, xiaomi: false }
+        toast('还没有「使用情况访问」权限，点上方按钮去开启')
+      } else {
+        const events = (res && res.events) || []
+        const r = rs.ingestEvents(events, 'native', (res && res.labels) || {}, now)
+        rtUi.perm.checked = true; rtUi.perm.supported = true; rtUi.perm.granted = true
+        const cnt = (r.addedDates || []).length
+        toast(cnt ? `已同步 ${events.length} 条系统事件，覆盖 ${cnt} 天` : '权限正常，但所选时段没有返回屏幕事件（系统可能刚清理统计）')
+      }
+    } catch (e) {
+      toast('同步系统事件失败：' + (e && e.message ? e.message : e))
+    } finally {
+      rtUi.busySync = false
+      if (onRhythmRoute()) renderRhythmPage()
+    }
+  }
+
+  function rtHandleImportFile(file) {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const rs = getRtStore(), st = stEng()
+      if (!rs || !st) return
+      const text = String(reader.result || '')
+      try {
+        const trimmed = text.trim()
+        if (trimmed.charAt(0) === '{') {
+          const data = JSON.parse(trimmed)
+          if (data && (data.app === 'hlb-rhythm' || data.anchors || data.days || data.checkins)) {
+            const r = rs.importText(data, 'merge')
+            renderRhythmPage()
+            toast(`已合并恢复备份（锚点 ${r.anchorCount} 天、打卡 ${r.checkinCount} 天、事件 ${r.eventCount} 条）`)
+            return
+          }
+        }
+        const csvRows = trimmed.split(/\r?\n/).filter((l) => l.trim() && /^\d{4}[-/]\d{1,2}[-/]\d{1,2}\s*,/.test(l.trim()))
+        if (/\.csv$/i.test(file.name || '') || csvRows.length) {
+          const parsed = st.parseCsvText(text)
+          Object.keys(parsed.anchors || {}).forEach((k) => rs.setAnchor(k, parsed.anchors[k]))
+          const r = parsed.events && parsed.events.length ? rs.ingestEvents(parsed.events, 'csv', null, Date.now()) : { addedDates: [] }
+          renderRhythmPage()
+          toast(`CSV 导入完成：${Object.keys(parsed.anchors || {}).length} 条时长锚点、${parsed.events ? parsed.events.length : 0} 条事件，覆盖 ${(r.addedDates || []).length} 天`)
+          return
+        }
+        const parsed = st.parseAdbText(text)
+        rtUi.adbOpen = true
+        if (!parsed.events.length) {
+          renderRhythmPage()
+          toast('没识别到有效 UsageEvents 行：请确认是 adb shell dumpsys usagestats 导出的原文（type=ACTIVITY_RESUMED / 1 等）')
+          return
+        }
+        const r = rs.ingestEvents(parsed.events, 'adb', null, Date.now())
+        renderRhythmPage()
+        toast(`ADB 导入成功：解析事件 ${parsed.eventCount} 条，有效 ${parsed.events.length} 条，重算 ${(r.addedDates || []).length} 天`)
+      } catch (e) {
+        renderRhythmPage()
+        toast('文件导入失败：' + (e && e.message ? e.message : e))
+      }
+    }
+    reader.onerror = () => toast('文件读取失败，请重试')
+    reader.readAsText(file, 'utf-8')
+  }
+
+  function rtOpenImportConfirm(file) {
+    if (!file) return
+    const rs = getRtStore()
+    if (!rs) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const text = String(reader.result || '')
+      let preview = ''
+      try {
+        const d = JSON.parse(text)
+        preview = `包含：设置 ${d.settings ? '1 份' : '无'} · 锚点 ${d.anchors ? Object.keys(d.anchors).length : 0} 天 · 打卡 ${d.checkins ? Object.keys(d.checkins).length : 0} 天 · 事件 ${Array.isArray(d.events) ? d.events.length : 0} 条`
+      } catch (e) {
+        toast('备份文件不是有效 JSON')
+        return
+      }
+      openDrawer('恢复屏幕节律备份', `<div class="rt-day-detail">
+        <p class="rt-note">${esc(preview)}</p>
+        <p class="rt-note">「合并」会保留现有记录并叠加备份内容（推荐）；「覆盖」会先清掉当前屏幕节律数据再导入备份，不影响高亮块收藏、闪念与插件设置。</p>
+        <div class="rt-acts">
+          <button type="button" class="mini primary" data-rt-imp-ok="merge">合并恢复（推荐）</button>
+          <button type="button" class="mini" data-rt-imp-ok="replace">覆盖恢复</button>
+          <button type="button" class="mini" data-close="1">取消</button>
+        </div></div>`)
+      const db = $('drawer-body')
+      if (!db) return
+      db.querySelectorAll('[data-rt-imp-ok]').forEach((b) => {
+        b.onclick = () => {
+          try {
+            const r = rs.importText(text, b.getAttribute('data-rt-imp-ok'))
+            closeDrawer()
+            renderRhythmPage()
+            toast(`备份已恢复：${r.dayCount} 天日汇总、${r.anchorCount} 天锚点`)
+          } catch (e) { toast(e && e.message ? e.message : '恢复失败') }
+        }
+      })
+    }
+    reader.readAsText(file, 'utf-8')
+  }
+
+  function rtPaint() {
+    const rs = getRtStore(), st = stEng(), up = upPages()
+    const host = main()
+    if (!rs || !st || !up) {
+      host.innerHTML = '<div class="empty-box">屏幕节律组件未加载，请确认 src/screentime.js、src/rhythm-store.js、src/usage-pages.js 已随包发布</div>'
+      return
+    }
+    const nowMs = Date.now()
+    // 用留存事件把「今天」延伸到当前时刻（节流 60s 一次，避免每次交互都写 localStorage）
+    if (rs.retainedEventCount() > 0 && nowMs - (rs.meta().todayRefreshedAt || 0) > 60000 && nowMs - rtUi.todayTouchedAt > 60000) {
+      rs.refreshToday(nowMs)
+      rs.saveMeta({ todayRefreshedAt: nowMs })
+      rtUi.todayTouchedAt = nowMs
+    }
+    const settings = rs.settings()
+    const anchors = rs.anchors()
+    const autoOff = st.computeAutoOffset(rs.days(), anchors, settings, { maxPairs: 10 })
+    const model = up.buildRhythmModel({
+      settings, anchors, checkins: rs.checkins(), days: rs.days(), meta: rs.meta(),
+      perm: rtUi.perm, ui: { rangeDays: rtUi.rangeDays || 14 }, nowMs,
+    })
+    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, adbOpen: rtUi.adbOpen, busySync: rtUi.busySync })
+    subTitle(`屏幕节律 · 今日 ${st.fmtShort(model.tv.metricMs)}`)
+    bindRhythmEvents(host)
+    // 让 appLabel 在详情弹窗里也能读到本次同步的 App 中文名
+    const labels = (rs.meta() || {}).labels || {}
+    Object.keys(labels).forEach((p) => { if (!st.BUILTIN_APP_LABELS[p]) st.BUILTIN_APP_LABELS[p] = labels[p] })
+  }
+
+  function renderRhythmPage() {
+    rtPaint()
+    if (!rtUi.perm.checked && !rtUi.perm.checking) {
+      rtPermCheck(true).then(() => { if (onRhythmRoute()) rtPaint() })
+    }
+    if (!rtUi.visBound) {
+      rtUi.visBound = true
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && onRhythmRoute()) {
+          rtPermCheck(true).then(() => { if (onRhythmRoute()) rtPaint() })
+        }
+      })
+    }
+  }
+
+  function bindRhythmEvents(host) {
+    const rs = getRtStore()
+    if (!rs) return
+    const st = stEng()
+    const keepDetails = () => {
+      const sd = host.querySelector('[data-rt-set-details]')
+      const ad = host.querySelector('[data-rt-adb-details]')
+      if (sd) rtUi.settingsOpen = !!sd.open
+      if (ad) rtUi.adbOpen = !!ad.open
+    }
+    const sd = host.querySelector('[data-rt-set-details]')
+    const ad = host.querySelector('[data-rt-adb-details]')
+    if (sd) sd.addEventListener('toggle', () => { rtUi.settingsOpen = !!sd.open })
+    if (ad) ad.addEventListener('toggle', () => { rtUi.adbOpen = !!ad.open })
+
+    host.querySelectorAll('[data-rt-metric]').forEach((b) => {
+      b.onclick = () => { rs.saveSettings({ metric: b.getAttribute('data-rt-metric') }); rtPaint() }
+    })
+    host.querySelectorAll('[data-rt-range]').forEach((b) => {
+      b.onclick = () => { rtUi.rangeDays = Number(b.getAttribute('data-rt-range')) === 30 ? 30 : 14; rtPaint() }
+    })
+    host.querySelectorAll('[data-rt-open-anchor]').forEach((b) => {
+      b.onclick = () => { keepDetails(); rtOpenAnchor(b.getAttribute('data-date')) }
+    })
+    host.querySelectorAll('[data-rt-day]').forEach((b) => {
+      b.onclick = () => { keepDetails(); rtOpenDay(b.getAttribute('data-rt-day')) }
+    })
+    host.querySelectorAll('[data-rt-checkin]').forEach((b) => {
+      b.onclick = () => {
+        const todayKey = st.dayKeyOf(Date.now())
+        const cur = rs.checkins()[todayKey]
+        const view = rtViewForDate(todayKey)
+        if (cur && cur.status === 'done') { rs.setManualCheckIn(todayKey, null, Date.now()); toast('已撤销手动打卡，回到自动判定') }
+        else if (view && view.status.pass) { toast('今天已按自动规则达标，不需要补签') }
+        else { rs.setManualCheckIn(todayKey, 'done', Date.now()); toast('已为今天手动打卡 👍') }
+        rtPaint()
+      }
+    })
+    host.querySelectorAll('[data-rt-perm]').forEach((b) => {
+      b.onclick = async () => {
+        try {
+          const r = await window.HLBUsage.openUsagePermission()
+          toast(r && r.opened ? '在列表里找到「高亮块」并开启使用情况访问，返回后本页会自动刷新授权状态' : '未能直接跳转，请到 系统设置 → 应用管理 → 特殊权限 → 使用情况访问 手动开启')
+        } catch (e) { toast('跳转失败，请手动到系统设置开启「使用情况访问」') }
+      }
+    })
+    host.querySelectorAll('[data-rt-open-xiaomi]').forEach((b) => {
+      b.onclick = async () => {
+        try {
+          const r = await window.HLBUsage.openXiaomiScreenTime()
+          toast(r && r.opened ? '已尝试打开小米屏幕使用时间：记下今日小时/分钟，回来点「填小米时长校准」' : '这台 ROM 未能直达小米组件，请到 设置 → 屏幕使用时长 / 健康使用手机 查看后填数')
+        } catch (e) { toast('请手动到 设置 → 屏幕使用时长 / 健康使用手机 查看今日时长') }
+      }
+    })
+    host.querySelectorAll('[data-rt-sync]').forEach((b) => { b.onclick = () => rtSyncEvents() })
+    host.querySelectorAll('[data-rt-pick-file]').forEach((b) => { b.onclick = () => { keepDetails(); const fi = $('rt-file-input'); if (fi) fi.click() } })
+    const fi = $('rt-file-input')
+    if (fi) fi.onchange = () => { const f = fi.files && fi.files[0]; fi.value = ''; rtHandleImportFile(f) }
+
+    host.querySelectorAll('[data-rt-exempt]').forEach((b) => {
+      b.onclick = () => {
+        const pkg = b.getAttribute('data-rt-exempt')
+        if (!pkg) return
+        const list = (rs.settings().exemptPackages || []).slice()
+        const idx = list.indexOf(pkg)
+        if (idx >= 0) list.splice(idx, 1); else list.push(pkg)
+        rs.saveSettings({ exemptPackages: list })
+        rtPaint()
+      }
+    })
+    const addEx = host.querySelector('[data-rt-add-exempt]')
+    if (addEx) {
+      addEx.onclick = () => {
+        const inp = $('rt-exempt-input')
+        const v = inp ? String(inp.value || '').trim() : ''
+        if (!v || /\s/.test(v)) { toast('请输入不含空格的应用包名（如 com.miui.notes）') ; return }
+        const list = (rs.settings().exemptPackages || []).slice()
+        if (list.indexOf(v) < 0) list.push(v)
+        rs.saveSettings({ exemptPackages: list })
+        rtPaint()
+        toast('已加入豁免应用')
+      }
+    }
+
+    host.querySelectorAll('[data-rt-set]').forEach((el) => {
+      el.addEventListener('change', () => {
+        const key = el.getAttribute('data-rt-set')
+        if (!key) return
+        let val = el.value
+        if (el.type === 'checkbox') val = el.checked
+        else if (el.type === 'number') val = Number(el.value)
+        rtUi.settingsOpen = true
+        rs.saveSettings({ [key]: val })
+        rtPaint()
+      })
+    })
+
+    const exBtn = host.querySelector('[data-rt-export]')
+    if (exBtn) exBtn.onclick = () => {
+      downloadText('屏幕节律备份-' + st.dayKeyOf(Date.now()) + '.json', rs.exportText(), 'application/json;charset=utf-8')
+      toast('已导出屏幕节律独立备份 JSON')
+    }
+    const rsBtn = host.querySelector('[data-rt-restore]')
+    const rbInp = $('rt-backup-input')
+    if (rsBtn && rbInp) rsBtn.onclick = () => rbInp.click()
+    if (rbInp) rbInp.onchange = () => { const f = rbInp.files && rbInp.files[0]; rbInp.value = ''; rtOpenImportConfirm(f) }
+    const clrBtn = host.querySelector('[data-rt-clear]')
+    if (clrBtn) clrBtn.onclick = () => {
+      openDrawer('清空屏幕节律数据', `<div class="rt-day-detail">
+        <p class="rt-note">会清除本机保存的全部屏幕事件汇总、小米锚点、打卡记录与节律自定义设置（不影响高亮块快照、收藏和闪念）。建议先「导出 JSON 备份」。</p>
+        <div class="rt-acts">
+          <button type="button" class="mini" data-rt-clear-ok="1">确认清空</button>
+          <button type="button" class="mini" data-close="1">取消</button>
+        </div></div>`)
+      const ok = $('drawer-body') && $('drawer-body').querySelector('[data-rt-clear-ok]')
+      if (ok) ok.onclick = () => { rs.clearAll(); closeDrawer(); rtPaint(); toast('屏幕节律本机数据已清空') }
+    }
   }
 
   function renderSettings() {

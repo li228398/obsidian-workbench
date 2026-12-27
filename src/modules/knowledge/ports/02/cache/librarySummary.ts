@@ -6,7 +6,38 @@
  * 在读单独列，不计入已读率。
  */
 
+import type { UsageOverview } from '../../../../../core/usage/usage-overview'
+
 export type ReadingStatus = '已读' | '在读' | '未读'
+
+/** 镜像内插件使用概况的单视图条目（精简字段，控制快照体积） */
+export interface SnapshotPluginUsageView {
+  id: string
+  label: string
+  moduleLabel: string
+  seconds: number
+  todaySeconds: number
+  share: number
+  temperature: 'hot' | 'warm' | 'cold'
+}
+
+/** 镜像 library.pluginUsage：复用插件「使用概况」模块（readUsageOverview）的紧凑只读投影 */
+export interface SnapshotPluginUsage {
+  windowDays: number
+  today: string
+  totalSec: number
+  todaySec: number
+  weekSec: number
+  activeDays: number
+  eventTotal: number
+  hotCount: number
+  warmCount: number
+  coldCount: number
+  unusedCount: number
+  daily: Array<{ date: string; sec: number }>
+  topViews: SnapshotPluginUsageView[]
+  eventKinds: Array<{ kind: string; label: string; count: number }>
+}
 
 export interface SnapshotLibraryDoc {
   path: string
@@ -116,6 +147,8 @@ export interface SnapshotLibrary extends SnapshotLibraryOverview {
   outlineBackup?: SnapshotLibraryBackup
   /** v2.6：反向创作中心摘要；插件数据文件不存在时省略（旧 App 忽略未知字段） */
   reverseCreation?: SnapshotReverseCreation
+  /** v0.9.4：插件「使用概况」只读摘要（只读 data/view-dwell 与 data/memory-logs 汇总，旧 App 忽略） */
+  pluginUsage?: SnapshotPluginUsage
   /** 文档数超过上限时为 true（只保留最近修改的文档） */
   truncated?: boolean
 }
@@ -290,5 +323,65 @@ export function summarizeReverseCreation(raw: unknown): SnapshotReverseCreation 
     available: true,
     clips, artifacts, drafts, templates, totalUses, templateUses, updatedAt,
     daily, items: chosen,
+  }
+}
+
+/**
+ * v0.9.4：把「使用概况」模块（core/usage/usage-overview.ts 的 UsageOverview）压缩成可随镜像下发的摘要。
+ * 纯函数、无墙钟 Date.now()：字段全部来自真实使用数据，使用秒数不变时 libraryDigest 不变，
+ * 不会破坏发布器「内容未变跳过重写」的幂等保护。非法输入返回 undefined。
+ */
+export function summarizePluginUsage(
+  raw: UsageOverview | null | undefined,
+  opts?: { topViews?: number; dailyDays?: number; eventKinds?: number },
+): SnapshotPluginUsage | undefined {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.rows)) return undefined
+  const limitViews = Math.max(1, Math.min(40, Math.floor(opts?.topViews ?? 16)))
+  const limitDays = Math.max(7, Math.min(90, Math.floor(opts?.dailyDays ?? 30)))
+  const limitKinds = Math.max(1, Math.min(30, Math.floor(opts?.eventKinds ?? 10)))
+  const rows = raw.rows.filter((r) => r && typeof r === 'object')
+  const topViews: SnapshotPluginUsageView[] = rows
+    .slice()
+    .sort((a, b) => (Number(b.seconds) || 0) - (Number(a.seconds) || 0))
+    .slice(0, limitViews)
+    .map((r) => ({
+      id: String(r.id || ''),
+      label: String(r.label || r.id || '未命名视图'),
+      moduleLabel: String(r.moduleLabel || ''),
+      seconds: Math.max(0, Math.round(Number(r.seconds) || 0)),
+      todaySeconds: Math.max(0, Math.round(Number(r.todaySeconds) || 0)),
+      share: Math.round(Math.max(0, Number(r.share) || 0) * 10000) / 10000,
+      temperature: r.temperature === 'hot' || r.temperature === 'cold' ? r.temperature : 'warm',
+    }))
+  const hotCount = Array.isArray(raw.hot) ? raw.hot.length : rows.filter((r) => r.temperature === 'hot').length
+  const coldCount = Array.isArray(raw.cold) ? raw.cold.length : rows.filter((r) => r.temperature === 'cold').length
+  const unusedCount = Array.isArray(raw.unused) ? raw.unused.length : 0
+  const warmCount = Array.isArray(raw.hot) || rows.length
+    ? Math.max(0, rows.length - hotCount - coldCount)
+    : 0
+  const daily = (Array.isArray(raw.daily) ? raw.daily : [])
+    .slice(-limitDays)
+    .map((d) => ({ date: String(d?.date || ''), sec: Math.max(0, Math.round(Number(d?.sec) || 0)) }))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
+  const eventKinds = (Array.isArray(raw.eventKinds) ? raw.eventKinds : [])
+    .slice(0, limitKinds)
+    .map((e) => ({ kind: String(e?.kind || ''), label: String(e?.label || e?.kind || ''), count: Math.max(0, Math.round(Number(e?.count) || 0)) }))
+    .filter((e) => e.kind && e.count > 0)
+  const windowDays = 180 // 与 USAGE_WINDOW_DAYS 一致
+  return {
+    windowDays,
+    today: daily.length ? daily[daily.length - 1].date : '',
+    totalSec: Math.max(0, Math.round(Number(raw.totalSec) || 0)),
+    todaySec: Math.max(0, Math.round(Number(raw.todaySec) || 0)),
+    weekSec: Math.max(0, Math.round(Number(raw.weekSec) || 0)),
+    activeDays: Math.max(0, Math.round(Number(raw.activeDays) || 0)),
+    eventTotal: Math.max(0, Math.round(Number(raw.eventTotal) || 0)),
+    hotCount,
+    warmCount,
+    coldCount,
+    unusedCount,
+    daily,
+    topViews,
+    eventKinds,
   }
 }

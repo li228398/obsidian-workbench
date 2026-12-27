@@ -1,0 +1,50 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.highlightblock.reader'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.highlightblock.reader'
+        minSdk 24
+        targetSdk 34
+        versionCode 12
+        versionName '3.2.0'
+        // 网页资源整包塞进 assets/public，由内置 http 服务同源提供
+        aaptOptions {
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            // debug 包也用固定签名，方便覆盖安装
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+            // 无 keystore 时用 debug 签名，保证能直接装；正式上架需换自己的签名
+            signingConfig signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packagingOptions {
+        jniLibs { useLegacyPackaging true }
+    }
+}
+
+// 故意零依赖：不引 androidx / Capacitor，构建只用 AGP + 本地 SDK，断网也能出包
+dependencies {
+}

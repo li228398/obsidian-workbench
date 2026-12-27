@@ -1,0 +1,7 @@
+.gradle/
+local.properties
+build-info.json
+**/build/
+app/src/main/assets/public/
+*.iml
+.idea/

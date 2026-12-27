@@ -5,12 +5,13 @@
  *   - 每次发布都升 CACHE 版本，旧缓存一次性清掉。
  */
 // 与 src/app.js 的 SW_VER 保持一致；verify/version.cjs 会拦住不一致与回退。
-const CACHE = 'hlb-shell-v3.1'
+const CACHE = 'hlb-shell-v3.2'
 const SHELL = [
   './',
   './highlight-app.html',
   './styles.css',
   './redesign.css',
+  './usage-pages.css',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',
@@ -30,6 +31,9 @@ const SHELL = [
   './src/linechart.js',
   './src/review.js',
   './src/native-bridge.js',
+  './src/screentime.js',
+  './src/rhythm-store.js',
+  './src/usage-pages.js',
   './src/pack.js',
   './src/channel.js',
   './src/app.js',
@@ -53,6 +57,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== location.origin) return
+  // 原生桥本地数据端点（快照 / 屏幕事件大 JSON）不进 SW 缓存，避免累积占满存储
+  if (url.pathname.indexOf('/__hlb/') === 0) return
 
   // 网络优先：在线一定拿最新，失败才用缓存（离线兜底）
   e.respondWith(

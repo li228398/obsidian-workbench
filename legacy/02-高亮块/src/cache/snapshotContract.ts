@@ -19,6 +19,7 @@ export {
   normalizeReadingStatus,
   summarizeLibrary,
   summarizeReverseCreation,
+  summarizePluginUsage,
 } from './librarySummary.ts'
 export type {
   ReadingStatus,
@@ -31,6 +32,8 @@ export type {
   SnapshotReverseItem,
   SnapshotReverseDaily,
   SnapshotReverseCreation,
+  SnapshotPluginUsage,
+  SnapshotPluginUsageView,
 } from './librarySummary.ts'
 
 /* ============================ 常量 ============================ */
@@ -384,6 +387,8 @@ export interface SnapshotStat {
   outlineCount?: number
   /** 是否包含反向创作摘要 */
   reverseCreationIncluded?: boolean
+  /** 是否包含插件使用概况摘要（library.pluginUsage，可选字段不升 format） */
+  pluginUsageIncluded?: boolean
   /** 回复草稿索引条数 */
   draftCount?: number
   /** 快照 warnings 条数（导出提示，不是错误） */

@@ -146,6 +146,77 @@
     },
   }
 
+  /**
+   * 屏幕使用时长原生桥（v3.2 新增，对应 Java ScreenTimeBridge）：
+   *   permission()             → { supported:true, granted, manufacturer, model, xiaomi }
+   *   openUsagePermission()    → { opened, target }（跳系统使用情况访问设置）
+   *   openXiaomiScreenTime()   → { opened, target }（优先小米屏幕使用时长，退到数字健康/授权页）
+   *   queryRange({startMs,endMs}) → { supported:true, granted, events:[[ts,type,pkg]], labels:{pkg:name}, count }
+   *
+   * 查询按 ≤48h 分块「串行」执行：原生每次只把一块正文放进 /__hlb/usage.json，
+   * 串行 fetch 保证不会读串块；正文不经过 evaluateJavascript 大字符串。
+   */
+  var UsageTime = {
+    permission: function () {
+      return call('usagePermission', {}, 8000).then(function (r) {
+        if (!r || typeof r.granted !== 'boolean') {
+          return { supported: false, granted: false, reason: 'old-apk-shell' }
+        }
+        return Object.assign({ supported: true }, r)
+      })
+    },
+    openUsagePermission: function () {
+      return call('openUsagePermission', {}, 12000)
+    },
+    openXiaomiScreenTime: function () {
+      return call('openXiaomiScreenTime', {}, 15000)
+    },
+    queryRange: function (opts) {
+      var o = opts || {}
+      var start = Number(o.startMs) || 0, end = Number(o.endMs) || Date.now()
+      if (end - start > 31 * 86400000) start = end - 31 * 86400000
+      var chunks = []
+      for (var s = start; s < end; s += 48 * 3600000) {
+        chunks.push({ s: s, e: Math.min(end, s + 48 * 3600000) })
+      }
+      var allEvents = []
+      var labels = {}
+      var seqP = Promise.resolve({ granted: true })
+      chunks.forEach(function (c) {
+        seqP = seqP.then(function (prev) {
+          if (prev.granted === false) return prev
+          return call('queryUsageEvents', { startMs: c.s, endMs: c.e }, 45000).then(function (meta) {
+            if (!meta || meta.found !== true) {
+              if (meta && meta.reason === 'no-permission') return { granted: false }
+              throw new Error((meta && meta.reason) || 'usage-query-failed')
+            }
+            var pBody
+            if (meta.body && typeof meta.body === 'object') {
+              pBody = Promise.resolve(meta.body)
+            } else {
+              pBody = fetch('/__hlb/usage.json?t=' + encodeURIComponent(String(meta.token || Date.now())), { cache: 'no-store' })
+                .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('usage-http-' + res.status)) })
+            }
+            return pBody.then(function (body) {
+              if (body && Array.isArray(body.events)) allEvents = allEvents.concat(body.events)
+              if (body && body.labels) Object.keys(body.labels).forEach(function (k) { labels[k] = body.labels[k] })
+              return { granted: true }
+            })
+          })
+        })
+      })
+      return seqP.then(function (st) {
+        return {
+          supported: true,
+          granted: st.granted !== false,
+          events: allEvents,
+          labels: labels,
+          count: allEvents.length,
+        }
+      })
+    },
+  }
+
   window.Capacitor = Object.assign({}, window.Capacitor || {}, {
     isNativePlatform: function () { return true },
     getPlatform: function () { return 'android' },
@@ -153,8 +224,10 @@
       Snapshot: Snapshot,
       Widget: Widget,
       Bars: Bars,
+      UsageTime: UsageTime,
     }),
   })
+  window.HLBUsage = UsageTime
 
   // ---- 状态栏跟随主题（首次 + 切主题/深浅色时同步） ----
   function syncBars() {
