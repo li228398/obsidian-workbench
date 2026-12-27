@@ -18,10 +18,10 @@ import {
   EXCERPT_MAX_CHARS, FULL_DOC_MAX_CHARS, MAX_TOTAL_DOC_CHARS,
   CONTEXT_LINES, CONTEXT_MAX_CHARS, MERGE_GAP_LINES,
   buildSnapshot, buildDocExcerpt, sha256Sync, validateSnapshot, sizeTierOf, computePublishFingerprint,
-  draftsDigest, cardSetFingerprint, summarizeLibrary, normalizeReadingStatus,
+  draftsDigest, cardSetFingerprint, summarizeLibrary, normalizeReadingStatus, summarizeReverseCreation,
   type Snapshot, type SnapshotContext, type SnapshotDoc, type SnapshotTombstone, type BlockRange, type SnapshotStat,
   type SnapshotDraft, type SnapshotLibrary, type SnapshotLibraryDoc, type SnapshotFavoriteDoc,
-  type SnapshotOutlineBookmark, type SnapshotLibraryBackup,
+  type SnapshotOutlineBookmark, type SnapshotLibraryBackup, type SnapshotReverseCreation,
 } from './snapshotContract'
 import { loadUsageLedger, computeUsageStats } from '../services/replyUsageService'
 import { listReplyDrafts } from '../services/replyDraftService'
@@ -517,6 +517,21 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
       } catch {
         outlineBackup = undefined
       }
+      // v2.6：反向创作中心数据（插件目录 data/reverse-creation.json）只读投影；
+      // 文件不存在 / 解析失败只省略字段，不阻断快照发布。
+      let reverseCreation: SnapshotReverseCreation | undefined
+      try {
+        const pluginId = String((plugin as any)?.manifest?.id || '')
+        const configDir = String((app.vault as any)?.configDir || '.obsidian')
+        if (pluginId) {
+          const rcPath = `${configDir}/plugins/${pluginId}/data/reverse-creation.json`
+          if (await app.vault.adapter.exists(rcPath)) {
+            reverseCreation = summarizeReverseCreation(await app.vault.adapter.read(rcPath))
+          }
+        }
+      } catch (e) {
+        swallow('cache/snapshotPublisher:reverseCreation', e)
+      }
       const overview = summarizeLibrary(allDocs)
       return {
         ...overview,
@@ -524,6 +539,7 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
         favoriteDocs,
         outlineBookmarks,
         ...(outlineBackup ? { outlineBackup } : {}),
+        ...(reverseCreation ? { reverseCreation } : {}),
         ...(truncated ? { truncated: true } : {}),
       }
     }

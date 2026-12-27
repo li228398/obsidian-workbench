@@ -28,6 +28,16 @@
   }
 
   /**
+   * v2.6：插件自定义协议入口（Obsidian registerObsidianProtocolHandler("workbench")）。
+   * 目前只支持 action=open-reverse-creation，由插件 main.ts 打开反向创作中心视图。
+   */
+  function viewUrl(vaultName, action) {
+    const act = String(action || 'open-reverse-creation')
+    return `obsidian://workbench?action=${encodeURIComponent(act)}` +
+      (vaultName ? `&vault=${encodeURIComponent(vaultName)}` : '')
+  }
+
+  /**
    * 打开深链；2 秒内页面没有被切走就给轻提示
    * @param {string} url
    * @param {(msg:string)=>void} onHint 轻提示回调（toast，不是 alert）
@@ -70,5 +80,5 @@
     d.body.removeChild(a)
   }
 
-  return { openUrl, advancedUriUrl, open, WAIT_MS }
+  return { openUrl, advancedUriUrl, viewUrl, open, WAIT_MS }
 })

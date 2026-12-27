@@ -138,6 +138,20 @@ export default class WorkbenchPlugin extends Plugin {
     await initRuntimeLog(this.logEnv());
     installLogCapture(this.manifest.id);
 
+    // v2.6：高亮块外部 App → Obsidian 反向创作中心深链
+    // 用法：obsidian://workbench?action=open-reverse-creation&vault=<库名>
+    // 只识别明确 action，未知参数直接忽略，不打扰其它流程。
+    try {
+      this.registerObsidianProtocolHandler("workbench", (params) => {
+        const action = String((params as Record<string, string> | undefined)?.action || "");
+        if (action === "open-reverse-creation") {
+          void this.openView(REVERSE_CREATION_VIEW_TYPE);
+        }
+      });
+    } catch (e) {
+      console.warn("[Workbench] 注册 workbench 协议入口失败", e);
+    }
+
     // 样式兜底仅开发构建启用：生产包已由 Obsidian 加载插件根 styles.css，
     // 再读 1.4MB 并注入一份会重复解析/占内存（2026-12-21 · C-01）。
     if (process.env.WB_DEV_STYLES === "1") {

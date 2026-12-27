@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.5'
+  const SW_VER = 'v2.6'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -108,6 +108,7 @@
     calYm: '',                       // 日历视图当前月 'YYYY-MM'（空 = 当月，boot 时填）
     calDay: '',                      // 日历视图选中的日期 'YYYY-MM-DD'（空 = 未选中）
     calMode: 'grid',                 // 日历视图展示模式：'grid' 月历 / 'heat' flomo 风热力图
+    heatSource: 'read',              // v2.6 日历热力数据源：'read' 摘录 / 'create' 创作（反向创作中心）
     calYearPick: false,              // 月历标题的年份快跳面板是否展开（v30 · P3-05）
     heatRange: 'month',              // v39 侧栏热力图：'month' 本月 / '12w' 近 12 周
     dateRange: null,                 // 日期范围筛选 {from:'YYYY-MM-DD', to:'YYYY-MM-DD'}（与标签筛选叠加）
@@ -1767,9 +1768,23 @@
     const filterHint = dr
       ? `<span class="rh-hint">筛选 ${esc(dr.from === dr.to ? dr.from.slice(5).replace('-', '/') : dr.from.slice(5).replace('-', '/') + ' – ' + dr.to.slice(5).replace('-', '/'))}</span>`
       : ''
+    // v2.6：区间块数 + 活跃天一起给，空区间直接说明，不再靠一行长提示教怎么点
+    const rangeStart = views.dayKey(weeks[0].mon.getTime())
+    const rangeDays = []
+    for (const w of weeks) for (const d of w.days) {
+      const k = views.dayKey(d.getTime())
+      if (d > today) continue
+      if (mode === 'month' && (d.getMonth() !== today.getMonth() || d.getFullYear() !== today.getFullYear())) continue
+      rangeDays.push(k)
+    }
+    let rangeN = 0, activeN = 0
+    for (const k of rangeDays) { const n = byDay.get(k) || 0; rangeN += n; if (n > 0) activeN++ }
     const sum = mode === 'month'
-      ? `本月新增 <b>${monthN}</b> 块 · 按块创建时间${monthN === 0 ? ' · 试试「近 12 周」' : ''}`
-      : `${views.dayKey(weeks[0].mon.getTime()).slice(5).replace('-', '/')} – ${todayKey.slice(5).replace('-', '/')} · 按块创建时间`
+      ? `本月新增 <b>${monthN}</b> 块${activeN ? ` · 活跃 <b>${activeN}</b> 天` : ''} · 按块创建时间`
+      : `<b>${rangeN}</b> 块 · 活跃 <b>${activeN}</b> 天 · 按块创建时间`
+    const emptyTip = rangeN === 0
+      ? `<span class="rh-empty-tip">${mode === 'month' ? '本月还没有新增，试试近 12 周' : '近 12 周没有新增'}</span>`
+      : ''
     return `<div class="rail-heat">
       <div class="rh-head"><span>活跃热力 · ${rangeLabel}</span>${toggle}</div>
       <div class="rh-grid">
@@ -1779,8 +1794,8 @@
           <div class="rh-weeks">${weeksHtml}</div>
         </div>
       </div>
-      <div class="rh-foot"><div class="rh-legend">少 ${legend} 多</div><span class="rh-note">点格看当天 · 点周数看整周</span></div>
-      <div class="rh-sum">${sum}${filterHint}</div>
+      <div class="rh-foot"><div class="rh-legend">少 ${legend} 多</div>${emptyTip}</div>
+      <div class="rh-sum">${sum}${filterHint}<span class="rh-sub">点格看当天 · 点周数看整周</span></div>
     </div>`
   }
 
@@ -2732,14 +2747,20 @@
     return { total, active, streak, maxDayN, topMonth, topMonthN, pct: Math.round(active / 365 * 100) }
   }
 
-  function calYearHeroHtml(st) {
+  function calYearHeroHtml(st, source) {
+    const isCreate = source === 'create'
+    const unit = isCreate ? '次创作动作' : '块高亮'
     const verdict = st.total
-      ? `近一年落笔 ${st.active} 天（占 ${st.pct}%），最长连着 ${st.streak} 天，单日最多 ${st.maxDayN} 块；${st.topMonth ? `${ymLabel(st.topMonth)} 最高产，收了 ${st.topMonthN} 块。` : ''}`
-      : '近一年还没有高亮块；导入镜像后，这里会亮起来。'
+      ? (isCreate
+        ? `近一年创作 ${st.total} 次（素材入库 / 作品 / 复用），活跃 ${st.active} 天（占 ${st.pct}%），最长连着 ${st.streak} 天；${st.topMonth ? `${ymLabel(st.topMonth)} 最活跃，共 ${st.topMonthN} 次。` : ''}`
+        : `近一年落笔 ${st.active} 天（占 ${st.pct}%），最长连着 ${st.streak} 天，单日最多 ${st.maxDayN} 块；${st.topMonth ? `${ymLabel(st.topMonth)} 最高产，收了 ${st.topMonthN} 块。` : ''}`)
+      : (isCreate
+        ? '近一年还没有创作记录；在反向创作中心收一条素材或拼一件作品，这里就会亮起来。'
+        : '近一年还没有高亮块；导入镜像后，这里会亮起来。')
     return `<section class="cm-hero cm-year">
       <div class="cm-year-top">
-        <span class="cm-eyebrow">一年足迹 · 近 365 天</span>
-        <div class="cm-big"><b>${st.total}</b><span>块高亮</span></div>
+        <span class="cm-eyebrow">${isCreate ? '创作足迹 · 近 365 天' : '一年足迹 · 近 365 天'}</span>
+        <div class="cm-big"><b>${st.total}</b><span>${unit}</span></div>
       </div>
       <div class="cm-metrics">
         <div><b>${st.active}</b><span>活跃天数</span></div>
@@ -2870,17 +2891,50 @@
       </span>`
     const y0 = Number(S.calYm.split('-')[0])
 
-    // flomo 风格年度热力图
+    // flomo 风格年度热力图（v2.6：可切换摘录热力 / 创作热力，双数据源共用同一窗口）
     if (S.calMode === 'heat') {
-      const heat = renderHeatBody(byDay)
+      const heatSource = S.heatSource === 'create' ? 'create' : 'read'
+      const rcData = dataLibrary().reverseCreation
+      let heatByDay = byDay
+      if (heatSource === 'create') {
+        const createMap = new Map()
+        if (rcData) {
+          for (const d of rcData.daily) {
+            const n = Math.max(0, Number(d.clips) || 0) + Math.max(0, Number(d.artifacts) || 0) + Math.max(0, Number(d.used) || 0)
+            if (n > 0) createMap.set(d.date, new Array(n))
+          }
+        }
+        heatByDay = createMap
+      }
+      const heat = renderHeatBody(heatByDay, heatSource, rcData)
+      const srcSeg = `<span class="cal-src" role="group" aria-label="热力数据源">
+          <button data-heatsource="read" class="${heatSource === 'read' ? 'on' : ''}" aria-pressed="${heatSource === 'read'}">摘录热力</button>
+          <button data-heatsource="create" class="${heatSource === 'create' ? 'on' : ''}" aria-pressed="${heatSource === 'create'}">创作热力</button>
+        </span>`
+      const rcMissing = heatSource === 'create' && !rcData
+        ? `<div class="heat-rc-missing">${ic('spark')}<span>镜像里还没有反向创作数据；在 Obsidian 打开一次反向创作中心并导出镜像后，这里会出现创作热力。</span><button data-heatsource-open="1">打开反向创作中心</button></div>`
+        : ''
       // v40：热力图原来只有一片小方格，补一张同窗口口径的「一年足迹」
       main().innerHTML = `<div class="cal-head cal-head-heat">
-          <span class="cal-title">近一年热力</span>${modeSeg}
-        </div>` + calYearHeroHtml(calYearStats(byDay)) + heat.grid + (heat.panel ? heat.panel.bar : heat.tip)
+          <span class="cal-title">${heatSource === 'create' ? '近一年创作热力' : '近一年热力'}</span>
+          <span class="cal-head-tools">${srcSeg}${modeSeg}</span>
+        </div>` + calYearHeroHtml(calYearStats(heatByDay), heatSource) + rcMissing + heat.grid + (heat.panel ? heat.panel.bar : heat.tip)
       main().querySelectorAll('[data-mode]').forEach((b) => {
         b.onclick = () => { S.calMode = b.getAttribute('data-mode'); render() }
       })
-      bindCalDayPanel(byDay)
+      main().querySelectorAll('[data-heatsource]').forEach((b) => {
+        b.onclick = () => { S.heatSource = b.getAttribute('data-heatsource') === 'create' ? 'create' : 'read'; S.calDay = ''; calHeatScroll = null; render() }
+      })
+      const hsOpen = main().querySelector('[data-heatsource-open]')
+      if (hsOpen) hsOpen.onclick = openReverseCenter
+      // v2.6：年度热力默认停在最右（最近一周），否则窄屏/小宽度下先看到去年的空白，
+      // 会误以为没有数据；点日期重渲染时保持用户当前滚动位置。切数据源时回到最右。
+      const heatScroller = main().querySelector('.heat')
+      if (heatScroller) {
+        heatScroller.scrollLeft = calHeatScroll == null ? heatScroller.scrollWidth : calHeatScroll
+        heatScroller.addEventListener('scroll', () => { calHeatScroll = heatScroller.scrollLeft }, { passive: true })
+      }
+      bindCalDayPanel(heatByDay)
       bindCalExtras()
       if (heat.panel && heat.panel.units.length) mountUnits(main(), heat.panel.units)
       bindCards()
@@ -3113,10 +3167,53 @@
         render()
       }
     })
+    main().querySelectorAll('[data-calrc]').forEach((b) => { b.onclick = openReverseCenter })
+    main().querySelectorAll('[data-rc-day-open]').forEach((b) => { b.onclick = openReverseCenter })
+  }
+
+  /** v2.6 创作热力的当日面板：只读展示当天的素材/作品/复用 + 匹配条目，不写回反向创作数据 */
+  function calCreatePanel(rc, key) {
+    if (!S.calDay || !key) return null
+    const [dy, dm, dd] = key.split('-').map(Number)
+    const dt = new Date(dy, dm - 1, dd)
+    const wk = '日一二三四五六'[dt.getDay()]
+    const day = rc ? (rc.daily || []).find((d) => d.date === key) : null
+    const clips = day ? day.clips : 0, artifacts = day ? day.artifacts : 0, used = day ? day.used : 0
+    const n = clips + artifacts + used
+    const touchedToday = (ms) => ms && views.dayKey(ms) === key
+    const items = rc ? (rc.items || []).filter((it) => touchedToday(it.createdAt) || touchedToday(it.lastUsedAt)).slice(0, 6) : []
+    const rows = items.map((it) => `<li><button class="rc-day-item" data-rc-day-open="1">
+        <b>${esc(growItemTitle(it))}</b><i>${esc(growBadgeOf(it))}</i>
+        <span>${esc(String(it.text || '').replace(/\s+/g, ' ').trim().slice(0, 64))}</span>
+      </button></li>`).join('')
+    const body = n
+      ? `<div class="rc-day-stats">
+          <span><b>${clips}</b> 素材入库</span><span><b>${artifacts}</b> 作品</span><span><b>${used}</b> 复用</span>
+        </div>${rows ? `<ul class="rc-day-items">${rows}</ul>` : '<p class="cm-day-msg">这些动作的正文摘要不在最新快照里，去反向创作中心看完整内容。</p>'}`
+      : (rc ? '<p class="cm-day-msg">这一天没有创作动作，留白也是在攒素材。</p>'
+        : '<p class="cm-day-msg">镜像里还没有反向创作数据。</p>')
+    const bar = `<section class="cm-day cm-day-rc">
+        <div class="cm-day-top">
+          <div><b>${dm} 月 ${dd} 日</b><span>周${wk} · 创作记录</span></div>
+          <span class="cm-day-n">${n} 次</span>
+        </div>
+        ${body}
+        <div class="cal-daybar">
+          <button class="cal-daynav" data-calday="-1" aria-label="前一天">${ic('chev-left')}</button>
+          <span>${dm} 月 ${dd} 日 · <b>${n}</b> 次创作动作</span>
+          <button class="cal-daynav" data-calday="1" aria-label="后一天">${ic('chev-right')}</button>
+          <button class="cal-tolink" data-calrc="1">打开反向创作中心</button>
+          <button class="cal-close" data-calclose="1" aria-label="收起">${ic('close')}</button>
+        </div>
+      </section>`
+    return { bar, units: [] }
   }
 
   // flomo / GitHub 风格年度热力图：周一起始，按日深浅上色，可点某天看当日块
-  function renderHeatBody(byDay) {
+  // v2.6：source='create' 时读创作计数（素材+作品+复用），面板改为创作当日摘要
+  function renderHeatBody(byDay, source, rcData) {
+    const isCreate = source === 'create'
+    const unit = isCreate ? '次' : '块'
     const today = new Date(); today.setHours(0, 0, 0, 0)
     const start = new Date(today); start.setDate(start.getDate() - 364)
     const dow = (start.getDay() + 6) % 7          // 周一开始：周日(0) → 6
@@ -3136,7 +3233,7 @@
       const cls = ['hm-cell', 'hm-c' + bucket(n)]
       if (key === views.dayKey(today)) cls.push('hm-today')
       if (key === S.calDay) cls.push('hm-sel')
-      return `<div class="${cls.join(' ')}" data-day="${key}" title="${key} · ${n} 块">${n ? `<span class="hm-n">${n}</span>` : ''}</div>`
+      return `<div class="${cls.join(' ')}" data-day="${key}" title="${key} · ${n} ${unit}">${n ? `<span class="hm-n">${n}</span>` : ''}</div>`
     }
     let lastM = -1
     const monthLabels = weeks.map((w) => {
@@ -3157,8 +3254,10 @@
         </div>
         <div class="hm-legend">少${[0, 1, 2, 3, 4].map((i) => `<span class="hm-cell hm-c${i}"></span>`).join('')}多</div>
       </div>`,
-      tip: S.calDay ? '' : '<div class="muted cal-tip">色越深 = 当天高亮块越多；点一格看那天的内容。窄屏可左右滑动看全年。</div>',
-      panel: calDayPanel(byDay),
+      tip: S.calDay ? '' : (isCreate
+        ? '<div class="muted cal-tip">色越深 = 当天素材入库、作品与复用越多；点一格看那天的创作记录。窄屏可左右滑动看全年。</div>'
+        : '<div class="muted cal-tip">色越深 = 当天高亮块越多；点一格看那天的内容。窄屏可左右滑动看全年。</div>'),
+      panel: isCreate ? calCreatePanel(rcData, S.calDay) : calDayPanel(byDay),
     }
   }
 
@@ -3173,6 +3272,7 @@
    * 顺便同步 ▸/▾ 和顶部「全部展开 / 全部收起」的文案。
    */
   let filesListCache = []
+  let calHeatScroll = null   // v2.6 年度热力滚动位置（null = 停在最右/最近）
   function toggleFileItem(path) {
     const root = main()
     if (!root) return
@@ -4378,26 +4478,29 @@
 
   // v39：养成从「小高小人」改成一棵会长大的树，阶段名跟着形态走。
   // 阈值（at）一个没动 —— 等级 / 成就 / XP 口径全保留，只换皮。
+  // v2.6：养成升级为「创作养成」——树还叫创作之树，但养分主要来自反向创作中心
+  // （素材 / 作品 / 模板 / 复用），本机阅读行为作为辅助；旧版浇水互动与 13 条成就墙已收掉。
   const LEVELS = [
     { at: 0, name: '一颗种子' },
-    { at: 120, name: '破土' },
-    { at: 320, name: '幼苗' },
-    { at: 660, name: '小树' },
-    { at: 1100, name: '抽枝' },
-    { at: 1700, name: '茂叶' },
-    { at: 2500, name: '花苞' },
-    { at: 3600, name: '开花' },
-    { at: 5000, name: '结果' },
-    { at: 6800, name: '成荫' },
+    { at: 60, name: '初芽' },
+    { at: 160, name: '嫩苗' },
+    { at: 320, name: '小树' },
+    { at: 560, name: '抽枝' },
+    { at: 900, name: '茂叶' },
+    { at: 1400, name: '花苞' },
+    { at: 2100, name: '开花' },
+    { at: 3000, name: '结果' },
+    { at: 4200, name: '成荫' },
   ]
 
-  const XP_RULES = [
-    { label: '已读', unit: 2 },
-    { label: '喜欢', unit: 5 },
-    { label: '特别喜欢', unit: 10 },
-    { label: '复制', unit: 3 },
-    { label: '活跃天', unit: 10 },
-    { label: '互动', unit: 2 },
+  /** 创作养分公式（一处定义，页面说明与 growStats 共用） */
+  const GROW_NUTRIENTS = [
+    { key: 'clips', label: '入库素材', unit: 2 },
+    { key: 'artifacts', label: '作品', unit: 8 },
+    { key: 'templates', label: '模板', unit: 10 },
+    { key: 'totalUses', label: '复用', unit: 3 },
+    { key: 'readN', label: '已读', unit: 1 },
+    { key: 'likes', label: '喜欢', unit: 2 },
   ]
 
   /**
@@ -4458,74 +4561,71 @@
     </svg>`
   }
 
-  /** 汇总养成指标：全部取自本机缓存，不受标签筛选影响（成就是全局的） */
+  /** 汇总养成指标：反向创作中心（镜像只读摘要）+ 本机阅读行为，不受标签筛选影响 */
   function growStats() {
     const blocks = (S.snap && S.snap.blocks) || []
     const ids = new Set(blocks.map((b) => b.id))
+    const libData = dataLibrary()
+    const rc = libData.reverseCreation
     const readN = store.readCount(Array.from(ids))
     let like1 = 0, like2 = 0
     for (const [id, lv] of store.allLiked()) {
       if (!ids.has(id)) continue
       if (lv === 2) like2++; else like1++
     }
-    let copyTotal = 0, copyBlocks = 0, maxCopy = 0
-    for (const [id, n] of store.allCopyCounts()) {
-      if (!ids.has(id)) continue
-      copyTotal += n
-      copyBlocks++
-      if (n > maxCopy) maxCopy = n
-    }
     const days = new Set(blocks.map((b) => views.dayKey(views.blockCreatedAt(b)))).size
-    const touchN = store.petTotal()
-    const xp = readN * 2 + like1 * 5 + like2 * 10 + copyTotal * 3 + days * 10 + touchN * 2
+    const clips = rc ? rc.clips : 0
+    const artifacts = rc ? rc.artifacts : 0
+    const drafts = rc ? rc.drafts : 0
+    const templates = rc ? rc.templates : 0
+    const totalUses = rc ? rc.totalUses : 0
+    const templateUses = rc ? rc.templateUses : 0
+    const likes = like1 + like2
+    const xp = Math.round(
+      clips * 2 + artifacts * 8 + templates * 10 + totalUses * 3 + readN * 1 + likes * 2
+    )
 
     let li = 0
     for (let i = 0; i < LEVELS.length; i++) if (xp >= LEVELS[i].at) li = i
     const base = LEVELS[li].at
-    const nextAt = LEVELS[li + 1] ? LEVELS[li + 1].at : null
+    const next = LEVELS[li + 1] || null
+    const nextAt = next ? next.at : null
     const ratio = nextAt == null ? 100 : Math.max(0, Math.min(100, Math.round(((xp - base) / (nextAt - base)) * 100)))
 
     const act = activityInfo(blocks)
     const todayK = views.dayKey(Date.now())
     const todayNew = blocks.filter((b) => views.dayKey(views.blockCreatedAt(b)) === todayK).length
     return {
-      total: blocks.length, readN, like1, like2, copyTotal, copyBlocks, maxCopy,
-      days, touchN, xp,
-      level: li + 1, levelName: LEVELS[li].name, base, nextAt, ratio,
+      total: blocks.length, readN, like1, like2, likes, copyBlocks: 0, days,
+      hasRc: !!rc, rc, clips, artifacts, drafts, templates, totalUses, templateUses,
+      xp,
+      level: li + 1, levelName: LEVELS[li].name, nextName: next ? next.name : '', nextAt, ratio,
       streak: act.streak, monthActive: act.monthActive, todayNew,
     }
   }
 
-  /** 成就表：13 条，四组。cur 用「原始值」比较，展示时夹到 goal */
+  /** v2.6 精简里程碑：从 13 条收成 6 条，创作侧为主、阅读侧保底 */
   function achievementList(g) {
-    const readRate = g.total ? Math.round((g.readN / g.total) * 100) : 0
-    const A = (id, group, icon, name, desc, cur, goal) => {
+    const A = (id, icon, name, desc, cur, goal) => {
       const raw = Number(cur) || 0
       return {
-        id, group, icon, name, desc, goal,
+        id, icon, name, desc, goal,
         cur: Math.min(raw, goal), raw,
         done: raw >= goal,
         pct: Math.max(0, Math.min(100, Math.round((raw / goal) * 100))),
       }
     }
     return [
-      A('first', '启蒙', 'grow', '初见', '导入第一份高亮快照', g.total > 0 ? 1 : 0, 1),
-      A('read100', '启蒙', 'book', '百块过眼', '累计已读 100 个高亮块', g.readN, 100),
-      A('half', '启蒙', 'mountain', '过半', '已读进度达到 50%', readRate, 50),
-      A('readall', '启蒙', 'target', '一个不漏', '已读进度达到 100%', readRate, 100),
-      A('like1', '心动', 'like', '初次心动', '喜欢 1 个高亮块', g.like1 + g.like2, 1),
-      A('like20', '心动', 'like', '二十次心动', '喜欢 20 个高亮块', g.like1 + g.like2, 20),
-      A('like2five', '心动', 'star', '偏爱', '5 个「特别喜欢」', g.like2, 5),
-      A('copy1', '输出', 'copy', '搬出去', '复制正文 1 次', g.copyTotal, 1),
-      A('copy30', '输出', 'package', '搬运工', '累计复制 30 次', g.copyTotal, 30),
-      A('copy3one', '输出', 'refresh', '反复引用', '同一个块复制满 3 次', g.maxCopy, 3),
-      A('streak3', '坚持', 'flame', '三日连击', '连续 3 天有新高亮', g.streak, 3),
-      A('month10', '坚持', 'calendar', '月度常客', '本月活跃 10 天', g.monthActive, 10),
-      A('days100', '坚持', 'grow', '百日渐成', '有内容的天数达到 100', g.days, 100),
+      A('first-clip', 'package', '第一份素材', '在反向创作中心收纳 1 条素材', g.clips, 1),
+      A('first-use', 'refresh', '开始流转', '素材与作品累计复用 3 次', g.totalUses, 3),
+      A('first-work', 'doc', '第一件作品', '作品与草稿达到 1 件', g.artifacts, 1),
+      A('first-template', 'star', '模板成形', '把 1 件作品标为模板', g.templates, 1),
+      A('ten-works', 'spark', '持续产出', '作品达到 10 件', g.artifacts, 10),
+      A('read100', 'book', '百块过眼', '累计已读 100 个高亮块', g.readN, 100),
     ]
   }
 
-  /** 成就同步：首次静默建档（避免一次性弹一堆），之后只对新解锁的提示 */
+  /** 里程碑同步：首次静默建档（避免一次性弹一堆），之后只对新解锁的提示 */
   function syncAchievements() {
     const list = achievementList(growStats())
     const done = list.filter((a) => a.done).map((a) => a.id)
@@ -4535,107 +4635,159 @@
     const fresh = done.filter((id) => !seen.has(id))
     if (!fresh.length) return []
     store.savePet({ seen: Array.from(new Set([...seen, ...fresh])) })
-    // v39：解锁提示不再弹全局 toast —— 养成的一切反馈都留在养成页里
     return fresh.map((id) => (list.find((a) => a.id === id) || {}).name).filter(Boolean)
   }
 
+  function growItemTitle(it) {
+    if (it.title) return it.title
+    const s = String(it.text || '').replace(/\s+/g, ' ').trim()
+    return s ? s.slice(0, 18) + (s.length > 18 ? '…' : '') : (it.kind === 'artifact' ? '未命名作品' : '未命名素材')
+  }
+  function growItemWhen(it) { return Math.max(Number(it.lastUsedAt) || 0, Number(it.createdAt) || 0) }
+  function growBadgeOf(it) {
+    if (it.isDraft) return '草稿'
+    if (it.isTemplate) return '模板'
+    return it.kind === 'artifact' ? '作品' : '素材'
+  }
+
+  /** v2.6 养成页：创作之树 + 反向创作链路 + 素材/作品快览 + 6 条里程碑
+   *  不再有「浇水按钮」和 13 条成就墙；养分规则见 GROW_NUTRIENTS（页面只展示结果，不堆公式）。 */
   function renderGrow() {
     const g = growStats()
+    const rc = g.rc
     const list = achievementList(g)
     const doneN = list.filter((a) => a.done).length
-    const t = store.petToday()
     const freshNames = syncAchievements()
     const initNote = freshNames.length ? `新解锁：${freshNames.join('、')}` : ''
 
-    const GROUPS = ['启蒙', '心动', '输出', '坚持']
-    const achGroups = GROUPS.map((grp) => {
-      const items = list.filter((a) => a.group === grp)
-      const dn = items.filter((a) => a.done).length
-      return `<div class="ach-grp">
-        <div class="ach-grp-h">${grp}<span>${dn}/${items.length}</span></div>
-        <div class="ach-grid">${items.map((a) => `<div class="ach-card${a.done ? ' done' : ''}">
+    const nextHref = g.totalUses === 0 ? '#/flip' : '#/timeline'
+    const nextLabel = g.totalUses === 0 ? '去翻阅未读' : '看看时间流'
+
+    let statusLine
+    if (!g.hasRc) {
+      statusLine = g.todayNew > 0
+        ? `今天新增 ${g.todayNew} 块高亮；反向创作数据还没同步进来`
+        : '反向创作数据还没同步进来，当前先按阅读行为养树'
+    } else if (g.todayNew > 0) {
+      statusLine = `今天新增 ${g.todayNew} 块高亮 · ${g.totalUses > 0 ? `素材已流转 ${g.totalUses} 次` : '素材已入库，去用起来'}`
+    } else if (g.totalUses > 0) {
+      statusLine = `素材已流转 ${g.totalUses} 次，树在慢慢结果`
+    } else if (g.clips > 0) {
+      statusLine = `素材库有 ${g.clips} 条积累，去反向创作中心让它们开始流转`
+    } else {
+      statusLine = '还没有创作养分，先去反向创作中心收第一条素材'
+    }
+
+    const remain = g.nextAt == null ? 0 : Math.max(0, g.nextAt - g.xp)
+    const progSub = g.nextAt == null ? '已满级 · 这棵树已经成荫' : `距「${g.nextName}」还差 ${remain} 养分`
+    const statChip = (label, val) => `<div class="gh-stat"><span>${esc(label)}</span><b>${val}</b></div>`
+
+    const stepHtml = [
+      { icon: 'package', label: '素材入库', n: g.clips },
+      { icon: 'draft', label: '草稿', n: g.drafts },
+      { icon: 'star', label: '模板', n: g.templates },
+      { icon: 'doc', label: '作品', n: g.artifacts },
+    ].map((s) => `<div class="gz-step" data-on="${s.n > 0 ? '1' : '0'}">
+        <span class="gz-step-ico">${ic(s.icon)}</span>
+        <span class="gz-step-meta"><em>${esc(s.label)}</em><b>${s.n}</b></span>
+      </div>`).join('<span class="gz-step-arrow" aria-hidden="true">→</span>')
+
+    const rcItems = rc ? rc.items : []
+    const byWhen = (a, b) => growItemWhen(b) - growItemWhen(a)
+    const topClips = rcItems.filter((it) => it.kind === 'clip' && !it.isDraft)
+      .sort((a, b) => (b.useCount - a.useCount) || byWhen(a, b)).slice(0, 3)
+    // 最近作品：未定稿的草稿排最前（最需要继续），其余按最近活动排序
+    const topWorks = rcItems.filter((it) => it.kind === 'artifact')
+      .sort((a, b) => ((b.isDraft ? 1 : 0) - (a.isDraft ? 1 : 0)) || byWhen(a, b)).slice(0, 3)
+
+    const itemRow = (it) => {
+      const when = growItemWhen(it)
+      const badge = growBadgeOf(it)
+      const tags = (it.tags || []).slice(0, 3).map((t) => `<span class="gz-tag">#${esc(t)}</span>`).join('')
+      const useTxt = it.kind === 'clip' && it.useCount > 0 ? `<span class="gz-use">复用 ${it.useCount}</span>` : ''
+      return `<li class="gz-item">
+        <button class="gz-item-main" data-grow-rc-open="1" title="在反向创作中心打开">
+          <span class="gz-item-top"><b>${esc(growItemTitle(it))}</b><i class="gz-badge" data-kind="${esc(badge)}">${esc(badge)}</i>${useTxt}</span>
+          <span class="gz-item-text">${esc(String(it.text || '').replace(/\s+/g, ' ').trim() || '（无正文摘要）')}</span>
+          <span class="gz-item-foot">${tags}${when ? `<span class="gz-when">${esc(views.relativeTime(when))}</span>` : ''}</span>
+        </button>
+      </li>`
+    }
+    const rcPanel = rc
+      ? `<div class="gz-duo">
+          <div class="gz-panel">
+            <div class="gz-panel-h"><b>值得再用的素材</b><span>按复用热度 · 共 ${g.clips} 条</span></div>
+            ${topClips.length ? `<ul class="gz-list">${topClips.map(itemRow).join('')}</ul>`
+              : '<div class="gz-quiet">还没有入库素材，去反向创作中心收纳第一条素材。</div>'}
+          </div>
+          <div class="gz-panel">
+            <div class="gz-panel-h"><b>最近作品</b><span>作品 ${g.artifacts} · 模板 ${g.templates}</span></div>
+            ${topWorks.length ? `<ul class="gz-list">${topWorks.map(itemRow).join('')}</ul>`
+              : '<div class="gz-quiet">还没有作品或草稿，把素材拼成第一件作品试试。</div>'}
+          </div>
+        </div>
+        <div class="gz-rc-foot">
+          <span>反向创作中心快照只读同步${rc.updatedAt ? ` · 更新于 ${esc(views.relativeTime(rc.updatedAt))}` : ''} · 累计复用 ${g.totalUses} 次（模板 ${g.templateUses}）</span>
+          <button class="gz-textbtn" data-grow-rc-open="1">管理素材与作品 →</button>
+        </div>`
+      : `<div class="gz-panel gz-rc-empty">
+          <span class="gz-empty-ico">${ic('spark')}</span>
+          <div class="gz-empty-main">
+            <b>反向创作中心还没同步到快照</b>
+            <p>在 Obsidian 打开一次反向创作中心并导出镜像后，这里会显示素材、模板、作品、复用与创作热力。现在仍可先按本机阅读行为养树。</p>
+          </div>
+          <button class="gz-btn" data-grow-rc-open="1">${ic('arrow-up-right')}<span>打开反向创作中心</span></button>
+        </div>`
+
+    main().innerHTML = `<section class="grow" aria-label="养成">
+      <div class="gh-card">
+        <div class="gh-hero gz-hero">
+          <div class="gh-avatar" id="gh-avatar" title="${esc(g.levelName)}">${treeSvg(g.level, 'lg')}<span class="gh-lv">Lv.${g.level}</span></div>
+          <div class="gh-main">
+            <div class="gh-eyebrow"><span>${esc(g.levelName)}</span><i class="gh-dot" aria-hidden="true"></i><span>${g.nextAt == null ? '顶阶' : `下一阶段「${esc(g.nextName)}」`}</span></div>
+            <h2>我的创作树</h2>
+            <p class="gz-status">${esc(statusLine)}${initNote ? ` · <em>${esc(initNote)}</em>` : ''}</p>
+            <div class="gh-prog">
+              <div class="gh-prog-row"><span>${esc(progSub)}</span><span>${g.xp} 养分</span></div>
+              <div class="gh-bar"><i style="width:${g.ratio}%"></i></div>
+            </div>
+            <div class="gh-actions gz-actions">
+              <button class="gz-btn primary" data-grow-rc-open="1">${ic('spark')}<span>打开反向创作中心</span></button>
+              <a class="gz-btn ghost" href="${nextHref}">${ic('flip')}<span>${esc(nextLabel)}</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="gh-stats gz-stats">
+          ${statChip('素材', g.clips)}
+          ${statChip('作品', g.artifacts)}
+          ${statChip('模板', g.templates)}
+          ${statChip('复用', g.totalUses)}
+          ${statChip('已读', `${g.readN}/${g.total}`)}
+        </div>
+      </div>
+
+      <div class="gz-card">
+        <div class="gz-card-h"><div><h3>创作链路</h3><span>素材 → 草稿 → 模板 → 作品</span></div><span class="gz-card-note">${g.hasRc ? `累计复用 ${g.totalUses} 次` : '等待反向创作数据同步'}</span></div>
+        <div class="gz-steps${g.hasRc ? '' : ' is-idle'}">${stepHtml}</div>
+      </div>
+
+      ${rcPanel}
+
+      <div class="gz-card gz-miles">
+        <div class="gz-sec-h"><h3>成长里程碑</h3><span>已点亮 ${doneN}/${list.length} · 创作侧为主，阅读侧保底</span></div>
+        <div class="ach-grid">${list.map((a) => `<div class="ach-card${a.done ? ' done' : ''}" data-id="${esc(a.id)}">
           <span class="ach-ico${a.done ? '' : ' ach-lock'}">${ic(a.done ? a.icon : 'lock')}</span>
           <span class="ach-meta"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>
             <span class="ach-bar"><i style="width:${a.pct}%"></i></span>
           </span>
           <span class="ach-n">${a.done ? ic('check') : `${a.cur}/${a.goal}`}</span>
         </div>`).join('')}</div>
-      </div>`
-    }).join('')
-
-    main().innerHTML = `<div class="grow">
-      <div class="grow-hero tree-hero">
-        <div class="gh-avatar" id="gh-avatar" title="点一下给树浇点水">${treeSvg(g.level, 'lg')}<span class="gh-lv">Lv.${g.level}</span></div>
-        <div class="gh-info">
-          <div class="gh-name">我的高亮树 <small>${esc(g.levelName)}</small></div>
-          <div class="gh-xp"><span><b>${g.xp}</b> 光</span><span>${g.nextAt == null ? '已满级' : `下一级 ${g.nextAt} 光`}</span></div>
-          <div class="gh-bar"><i style="width:${g.ratio}%"></i></div>
-          <div class="gh-stats">
-            <span><b>${g.readN}</b>/${g.total} 已读</span>
-            <span><b>${g.like1 + g.like2}</b> 喜欢</span>
-            <span><b>${g.copyTotal}</b> 复制</span>
-            <span><b>${g.streak}</b> 天连击</span>
-          </div>
-          <button class="gh-touch" id="gh-touch">浇一次水 · 今日 ${t.count}/${t.cap}</button>
-          <div class="tree-note" id="tree-note"${initNote ? '' : ' hidden'}>${esc(initNote)}</div>
-        </div>
       </div>
-      <div class="grow-rules">
-        <div class="gr-title">光从哪来（本机累计，不写镜像）</div>
-        ${XP_RULES.map((r) => `<span class="gr-chip">${r.label} <b>+${r.unit}</b></span>`).join('')}
-      </div>
-      <div class="grow-h">成就墙<span>已解锁 ${doneN}/${list.length}</span></div>
-      ${achGroups}
-      <p class="grow-note">这棵树和所有成就只存在本机浏览器里，换设备/清缓存会重新开始；「高亮块镜像」对它一直是只读的。树只长在养成页，不会浮在卡片上挡阅读。</p>
-    </div>`
 
-    const touch = () => treeWater()
-    const tBtn = $('gh-touch')
-    if (tBtn) tBtn.onclick = touch
-    const av = $('gh-avatar')
-    if (av) av.onclick = touch
-  }
+      <p class="gz-foot-note">创作树与里程碑存在本机浏览器里；反向创作数据从插件 JSON 只读同步，不会改动你的素材库。</p>
+    </section>`
 
-  /* ------------------------------------------------ 养成树交互（v39：只在养成页内） */
-
-  /** 树的一句话：按当前状态挑，避免每次都说同一句 */
-  function treeLine(g) {
-    const unread = Math.max(0, g.total - g.readN)
-    if (!g.total) return '还没有数据，先导入快照吧'
-    if (g.todayNew > 0) return `今天新增 ${g.todayNew} 块，树又长了一点`
-    if (!unread) return '全部读完了，树很茂盛。'
-    if (g.streak >= 3) return `连续 ${g.streak} 天有高亮，别断哦`
-    return `还有 ${unread} 块没读，翻两页？`
-  }
-
-  /**
-   * 浇一次水：加互动光（每日 5 次上限），反馈只写养成页里的 #tree-note。
-   * 不弹 toast、不建浮层、不整页 render —— 后者会闪，也会把刚写的文字冲掉。
-   */
-  function treeWater() {
-    const r = store.petInteract()
-    const g = growStats()
-    const note = $('tree-note')
-    if (note) {
-      note.textContent = r.gained
-        ? `${treeLine(g)} · +2 光（今日 ${r.count}/${r.cap}）`
-        : `今天浇够了（${r.cap}/${r.cap}），明天再来。${treeLine(g)}`
-      note.hidden = false
-    }
-    const btn = $('gh-touch')
-    if (btn) btn.textContent = `浇一次水 · 今日 ${r.count}/${r.cap}`
-    const xp = document.querySelector('.gh-xp')
-    if (xp) xp.innerHTML = `<span><b>${g.xp}</b> 光</span><span>${g.nextAt == null ? '已满级' : `下一级 ${g.nextAt} 光`}</span>`
-    const bar = document.querySelector('.gh-bar i')
-    if (bar) bar.style.width = g.ratio + '%'
-    const nm = document.querySelector('.gh-name small')
-    if (nm) nm.textContent = g.levelName
-    const av = $('gh-avatar')
-    if (av) av.innerHTML = treeSvg(g.level, 'lg') + `<span class="gh-lv">Lv.${g.level}</span>`
-    if (r.gained) {
-      const fresh = syncAchievements()
-      if (fresh.length && note) note.textContent += ` · 新解锁：${fresh.join('、')}`
-    }
+    main().querySelectorAll('[data-grow-rc-open]').forEach((b) => { b.onclick = openReverseCenter })
   }
 
   /* ------------------------------------------------------------ 翻阅（闪卡复习：一次一张 + 翻面） */
@@ -7094,6 +7246,46 @@
     const outlineBookmarks = raw && Array.isArray(raw.outlineBookmarks)
       ? raw.outlineBookmarks.filter((b) => b && (b.id || b.title))
       : []
+    // v2.6：反向创作中心只读摘要（插件随镜像导出；旧快照没有则 reverseCreation=null）
+    const rcRaw = raw && raw.reverseCreation && raw.reverseCreation.available !== false
+      && typeof raw.reverseCreation === 'object' ? raw.reverseCreation : null
+    const rcNum = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0)
+    const rcMsOf = (v) => {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v
+      if (typeof v === 'string' && v.trim()) { const t = Date.parse(v); return Number.isFinite(t) && t > 0 ? t : 0 }
+      return 0
+    }
+    const reverseCreation = rcRaw ? {
+      available: true,
+      clips: rcNum(rcRaw.clips),
+      artifacts: rcNum(rcRaw.artifacts),
+      drafts: rcNum(rcRaw.drafts),
+      templates: rcNum(rcRaw.templates),
+      totalUses: rcNum(rcRaw.totalUses),
+      templateUses: rcNum(rcRaw.templateUses),
+      updatedAt: rcMsOf(rcRaw.updatedAt),
+      daily: (Array.isArray(rcRaw.daily) ? rcRaw.daily : [])
+        .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(String(d.date || '')))
+        .map((d) => ({ date: String(d.date), clips: rcNum(d.clips), artifacts: rcNum(d.artifacts), used: rcNum(d.used) })),
+      items: (Array.isArray(rcRaw.items) ? rcRaw.items : [])
+        .filter((it) => it && (it.text || it.title))
+        .map((it) => ({
+          id: String(it.id || ''),
+          kind: it.kind === 'artifact' ? 'artifact' : 'clip',
+          title: it.title ? String(it.title) : '',
+          text: String(it.text || ''),
+          tags: Array.isArray(it.tags) ? it.tags.map((t) => String(t)).filter(Boolean).slice(0, 6) : [],
+          source: it.source ? String(it.source) : '',
+          url: it.url ? String(it.url) : '',
+          useCount: rcNum(it.useCount),
+          templateUseCount: rcNum(it.templateUseCount),
+          isDraft: it.isDraft === true,
+          isTemplate: it.isTemplate === true,
+          createdAt: rcMsOf(it.createdAt),
+          lastUsedAt: rcMsOf(it.lastUsedAt),
+          renderPath: it.renderPath ? String(it.renderPath) : '',
+        })),
+    } : null
     return {
       has, raw, docs, files,
       totalDocs, withHighlights, withoutHighlights,
@@ -7101,8 +7293,23 @@
       unreadWithHighlights, unreadNoHighlights,
       favoriteDocs, outlineBookmarks,
       outlineBackup: raw && raw.outlineBackup ? raw.outlineBackup : null,
+      reverseCreation,
       truncated: !!(raw && raw.truncated),
     }
+  }
+
+  /** v2.6：反向创作中心深链（插件注册 obsidian://workbench 协议） */
+  function reverseCenterUrl() {
+    const vault = (S.snap && S.snap.vaultName) || ''
+    const jumpApi = (typeof HL !== 'undefined' && HL && HL.jump) || jump
+    if (jumpApi && typeof jumpApi.viewUrl === 'function') return jumpApi.viewUrl(vault, 'open-reverse-creation')
+    return `obsidian://workbench?action=open-reverse-creation${vault ? `&vault=${encodeURIComponent(vault)}` : ''}`
+  }
+  function openReverseCenter() {
+    if (S.demo) { toast('演示样例不连接 Obsidian；换成自己的镜像后可直达反向创作中心', { level: 'warn' }); return }
+    const jumpApi = (typeof HL !== 'undefined' && HL && HL.jump) || jump
+    if (jumpApi && typeof jumpApi.open === 'function') jumpApi.open(reverseCenterUrl(), (msg) => toast(msg))
+    else { try { location.href = reverseCenterUrl() } catch { } }
   }
 
   function openDocOrObsidian(path) {

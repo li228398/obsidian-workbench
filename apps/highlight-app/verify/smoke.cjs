@@ -96,6 +96,8 @@ async function goHash(h) {
   ok('快照已写入私有副本', w.localStorage.getItem('hlb:snap:cur') != null)
 
   head('三、时间流')
+  // 冒烟断言针对「极简档案」的 .src / .c-theme / .wc 结构；显式切到极简档，不依赖默认样式
+  w.__HLB.store.saveSettings({ cardStyle: 'list' }); w.__HLB.applySettings()
   await goHash('#/timeline')
   ok('日分组头存在', $$('.dayhead').length === 161, `${$$('.dayhead').length} 个`)
   ok('块卡渲染 333 张', $$('.card').length === 333, `${$$('.card').length} 张`)
@@ -332,18 +334,16 @@ async function goHash(h) {
   ok('养成树 SVG 存在', $$('#gh-avatar .tree-svg').length === 1)
   ok('树有叶簇（不是空壳）', $$('#gh-avatar .tree-leaf').length >= 2, `${$$('#gh-avatar .tree-leaf').length} 簇`)
   ok('显示等级 Lv.N', /Lv\.\d+/.test(($('.gh-lv') || {}).textContent || ''), ($('.gh-lv') || {}).textContent)
-  ok('显示「光」总量与下一级', /光/.test($('.gh-xp').textContent) && /下一级|已满级/.test($('.gh-xp').textContent))
-  ok('成就有 13 条', $$('.ach-card').length === 13, `${$$('.ach-card').length} 条`)
-  ok('成就分 4 组', $$('.ach-grp').length === 4, `${$$('.ach-grp').length} 组`)
-  ok('「初见」已解锁（有快照）', $$('.ach-card.done').length >= 1, `${$$('.ach-card.done').length} 条已解锁`)
+  const progTxt = $('.gh-prog') ? $('.gh-prog').textContent : ''
+  ok('显示当前养分与下一阶段', /养分/.test(progTxt) && /下一阶段|已满级/.test(progTxt), progTxt.slice(0, 40))
+  ok('v2.6 里程精简为 6 条', $$('.ach-card').length === 6, `${$$('.ach-card').length} 条`)
+  ok('里程碑不再分组（收掉 4 组旧墙）', $$('.ach-grp').length === 0 && $$('.gz-step').length === 4)
+  ok('已解锁的里程碑有标记', $$('.ach-card.done').length >= 1, `${$$('.ach-card.done').length} 条已解锁`)
   ok('悬浮桌宠已移除（不再遮挡卡片阅读）', !$('#pet') && !$('#pet-body'))
 
-  const pet0 = JSON.parse(w.localStorage.getItem('hl-pet:state') || '{}')
-  $('#gh-touch').click(); await tick(20)
-  const pet1 = JSON.parse(w.localStorage.getItem('hl-pet:state') || '{}')
-  const sumDays = (o) => Object.values((o && o.days) || {}).reduce((a, b) => a + (Number(b) || 0), 0)
-  ok('给树浇水记一次互动（+光）', sumDays(pet1) === sumDays(pet0) + 1, `${sumDays(pet0)} → ${sumDays(pet1)}`)
-  ok('互动反馈只在养成页内（无浮层）', !$('#pet-bubble') && !$('#pet') && !$('#pet-body') && /光/.test(($('#tree-note') || {}).textContent || ''), ($('#tree-note') || {}).textContent)
+  ok('养成页已无浇水按钮（改为围绕反向创作中心）', !$('#gh-touch') && $$('[data-grow-rc-open]').length >= 2)
+  ok('演示快照带反向创作摘要并展示素材/作品', /值得再用的素材/.test(($('.gz-duo') || {}).textContent || '') && $$('.gz-item').length >= 1, `${$$('.gz-item').length} 条`)
+  ok('无浮层且树保持完整', !$('#pet-bubble') && !$('#pet') && !$('#pet-body') && $$('#gh-avatar .tree-svg').length === 1)
 
   await goHash('#/settings')
   ok('设置里已无桌宠开关', !$('#set-pet'))
@@ -413,6 +413,8 @@ async function goHash(h) {
   ok('点导航「养成」进入养成页', /#\/grow/.test(w.location.hash) && !!$('.grow'))
 
   head('九C、卡片字数 + 无主题时按钮仍右上')
+  // 上文热力周切换可能留下跨年日期范围（当月最后一天为周日时点周会选到未来一周），这里复位筛选再验卡片
+  if (w.__HLB && w.__HLB.S) { const st = w.__HLB.S; st.tagsSel.clear(); st.tagFilter = ''; st.themeFilter = ''; st.dateRange = null; st.q = ''; w.__HLB.rebuildOrder(); w.__HLB.render() }
   await goHash('#/timeline')
   ok('卡片显示字数', $$('.card .wc').length > 0, `${$$('.card .wc').length} 个`)
   const firstWc = $$('.card .wc')[0].textContent

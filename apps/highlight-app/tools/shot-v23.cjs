@@ -63,7 +63,7 @@ async function launch() {
 }
 
 async function capture(cdp, opts) {
-  const { width, height, dsf, mobile, file, clipSel, padTop, hash, waitSel } = opts
+  const { width, height, dsf, mobile, file, clipSel, padTop, hash, waitSel, evalJs } = opts
   const pageUrl = BASE + (hash || '#/data')
   const waitFor = waitSel || '.dt-overview'
   await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dsf || 1, mobile: !!mobile })
@@ -76,7 +76,11 @@ async function capture(cdp, opts) {
     }).catch(() => null)
     if (r && r.result && r.result.value) break
   }
-  await sleep(500)
+  await sleep(evalJs ? 250 : 500)
+  if (evalJs) {
+    await cdp.send('Runtime.evaluate', { expression: evalJs }).catch(() => { })
+    await sleep(450)
+  }
   await cdp.send('Runtime.evaluate', { expression: `document.querySelectorAll('#toast,[class*="toast"]').forEach((t) => { t.style.visibility = 'hidden' })` }).catch(() => { })
   const m = await cdp.send('Runtime.evaluate', {
     expression: `(() => {
@@ -113,6 +117,12 @@ async function capture(cdp, opts) {
     await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '02-数据页-移动端.png' })
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '19-喜欢与大纲-桌面.png', hash: '#/library', waitSel: '.lib-page .dt-prefs' })
     await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '20-喜欢与大纲-移动端.png', hash: '#/library', waitSel: '.lib-page .dt-prefs' })
+    // v2.6：养成页（创作树）与双源热力
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '21-养成-桌面.png', hash: '#/grow', waitSel: '#gh-avatar .tree-svg' })
+    await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '22-养成-移动端.png', hash: '#/grow', waitSel: '#gh-avatar .tree-svg' })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '23-日历-摘录热力-桌面.png', hash: '#/calendar', waitSel: '.cal-head', evalJs: `window.__HLB.S.calMode='heat'; window.__HLB.S.heatSource='read'; window.__HLB.S.calDay=''; window.__HLB.render()` })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '24-日历-创作热力-桌面.png', hash: '#/calendar', waitSel: '.cal-head', evalJs: `window.__HLB.S.calMode='heat'; window.__HLB.S.heatSource='create'; window.__HLB.S.calDay=''; window.__HLB.render()` })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '25-日历-创作热力-当日面板.png', hash: '#/calendar', waitSel: '.cal-head', evalJs: `window.__HLB.S.calMode='heat'; window.__HLB.S.heatSource='create'; window.__HLB.S.calDay=''; window.__HLB.render(); const c=document.querySelector('.hm-cell.hm-c1,.hm-cell.hm-c2,.hm-cell.hm-c3,.hm-cell.hm-c4'); if(c) c.click()` })
   } finally {
     cdp.close()
     try { proc.kill() } catch (e) { }

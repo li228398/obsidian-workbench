@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   summarizeLibrary,
+  summarizeReverseCreation,
   normalizeReadingStatus,
   type SnapshotLibraryDoc,
 } from "../modules/knowledge/ports/02/cache/librarySummary.ts";
@@ -108,4 +109,58 @@ test("大纲收藏投影：保留分组路径 / 阅读状态 / 进度 / 备注�
   assert.equal(out[1].readState, "unread");
   assert.equal(out[1].fileName, "a");
   assert.equal(collectOutlineMirrorBookmarks(null).length, 0);
+});
+
+test("v2.6 反向创作摘要：素材/作品/草稿/模板/复用计数 + 按日活跃 + 精选条目", () => {
+  const d1 = new Date(2026, 11, 26, 9, 30, 0);
+  const d2 = new Date(2026, 11, 27, 10, 0, 0);
+  const raw = {
+    version: 1,
+    blocks: [
+      { id: "c1", kind: "clip", title: "城市虹吸", text: "强省会吸走周边资源", tags: ["区域", "城市", "区域"], useCount: 5, lastUsedAt: d2.toISOString(), createdAt: d1.toISOString(), source: "web" },
+      { id: "c2", kind: "clip", title: "财政依赖", text: "转移支付占比", tags: ["财政"], useCount: 1, lastUsedAt: d1.toISOString() },
+      { id: "a1", kind: "artifact", title: "虹吸到溢出", text: "作品正文", tags: ["成稿"], useCount: 4, templateUseCount: 3, isTemplate: true, createdAt: d2.toISOString(), lastUsedAt: d2.toISOString() },
+      { id: "a2", kind: "artifact", title: "县域提纲", text: "草稿正文", isDraft: true, tags: [], useCount: 0 },
+      { id: "bad", kind: "clip", text: "" },
+    ],
+  };
+  const rc = summarizeReverseCreation(raw);
+  assert.ok(rc);
+  assert.equal(rc!.available, true);
+  assert.equal(rc!.clips, 2);
+  assert.equal(rc!.artifacts, 2);
+  assert.equal(rc!.drafts, 1);
+  assert.equal(rc!.templates, 1);
+  assert.equal(rc!.totalUses, 10);
+  assert.equal(rc!.templateUses, 3);
+  assert.equal(rc!.items.length, 4);
+  const c1 = rc!.items.find((x) => x.id === "c1")!;
+  assert.deepEqual(c1.tags, ["区域", "城市"]);
+  assert.equal(c1.source, "web");
+  const byDate = new Map(rc!.daily.map((d) => [d.date, d]));
+  const k1 = `${d1.getFullYear()}-${String(d1.getMonth() + 1).padStart(2, "0")}-${String(d1.getDate()).padStart(2, "0")}`;
+  const k2 = `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, "0")}-${String(d2.getDate()).padStart(2, "0")}`;
+  assert.deepEqual(byDate.get(k1), { date: k1, clips: 1, artifacts: 0, used: 1 });
+  assert.deepEqual(byDate.get(k2), { date: k2, clips: 0, artifacts: 1, used: 2 });
+});
+
+test("v2.6 反向创作摘要：坏输入返回 undefined、空库给全 0、大库裁剪且正文/标签限长", () => {
+  assert.equal(summarizeReverseCreation(null), undefined);
+  assert.equal(summarizeReverseCreation("not json"), undefined);
+  assert.equal(summarizeReverseCreation({ version: 1 }), undefined);
+  const empty = summarizeReverseCreation({ version: 1, blocks: [] })!;
+  assert.equal(empty.clips + empty.artifacts + empty.totalUses, 0);
+  assert.deepEqual(empty.items, []);
+  assert.deepEqual(empty.daily, []);
+  const long = "字".repeat(500);
+  const blocks = Array.from({ length: 150 }, (_, i) => ({
+    id: `c${i}`, kind: "clip", title: `素材${i}`, text: long,
+    tags: ["a", "b", "c", "d", "e", "f", "g", "h"], useCount: i % 7,
+    createdAt: new Date(2026, 0, 1 + (i % 20)).toISOString(),
+  }));
+  const rc = summarizeReverseCreation(JSON.stringify({ blocks }))!;
+  assert.equal(rc.clips, 150);
+  assert.ok(rc.items.length <= 120);
+  assert.equal(rc.items[0].text.length, 280);
+  assert.ok(rc.items[0].tags.length <= 6);
 });
