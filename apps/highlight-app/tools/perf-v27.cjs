@@ -146,6 +146,22 @@ const PAGE_SCRIPT = `(async () => {
   for (let i = 0; i < 300; i++) { if (q('.dt')) break; await sleep(3); }
   await raf2();
   out.bigDataRouteMs = round(now() - tData);
+
+  // 5) v3.0 文件流：按文档 / 按增量首屏（666 块）、切日（局部重绘）、展开文档（就地插删）
+  const waitSel = async (sel) => { for (let i = 0; i < 400; i++) { if (q(sel)) break; await sleep(3); } await raf2(); };
+  let tFlow = now(); location.hash = '#/files?mode=doc';
+  await waitSel('.flow-doc .fileitem');
+  out.flowDocRouteMs = round(now() - tFlow);
+  tFlow = now(); location.hash = '#/files?mode=incr';
+  await waitSel('.flow-incr .incgroup');
+  out.flowIncrRouteMs = round(now() - tFlow);
+  const mSep = q('[data-incr-month="2026-09"]');
+  if (mSep) { mSep.click(); await raf2(); }
+  const dayBtns = document.querySelectorAll('[data-incr-day]');
+  if (dayBtns.length > 1) { const tDay = now(); dayBtns[1].click(); await raf2(); out.flowDaySwitchMs = round(now() - tDay); }
+  const ig = q('.incgroup .ig-toggle');
+  if (ig) { const tOpen = now(); ig.click(); await raf2(); out.flowFileExpandMs = round(now() - tOpen); ig.click(); await raf2(); }
+  out.flowIncr = { days: document.querySelectorAll('[data-incr-day]').length, files: document.querySelectorAll('.incgroup').length };
   return out;
 })()`
 
@@ -183,6 +199,7 @@ const PAGE_SCRIPT = `(async () => {
       console.log(`滚动帧间隔(ms)      p50=${out.scroll.p50}  p95=${out.scroll.p95}  max=${out.scroll.max}`)
       console.log(`时间流首屏挂载      ${out.timeline.mounted}/${out.timeline.blocks} 张（窗口化）`)
       console.log(`666 块窗口化渲染     ${out.bigRenderMs} ms / 挂载 ${out.bigTimeline.mounted}/${out.bigTimeline.blocks} 张 / 数据页 ${out.bigDataRouteMs} ms`)
+      console.log(`666 块文件流(ms)     按文档=${out.flowDocRouteMs}  按增量=${out.flowIncrRouteMs}  切日=${out.flowDaySwitchMs}  展开文档=${out.flowFileExpandMs}（${out.flowIncr.days} 天 / ${out.flowIncr.files} 文档）`)
       console.log('写入', path.relative(process.cwd(), OUT))
     } else console.log(JSON.stringify(out))
   } finally {

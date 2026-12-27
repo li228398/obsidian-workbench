@@ -23,6 +23,7 @@
     flipPage: 'hlb:flip:page',
     tab: 'hlb:tab',
     fileSort: 'hlb:fileSort',
+    flowMode: 'hlb:flowMode',
     scope: 'hlb:searchScope',
     settings: 'hlb:settings',
   }
@@ -1460,6 +1461,9 @@
   const loadTab = () => get(K.tab) || 'timeline'
   const saveFileSort = (s) => set(K.fileSort, s)
   const loadFileSort = () => get(K.fileSort) || 'blocks'
+  // v3.0 文件流浏览方式：doc = 按文档 / incr = 按增量时间（持久化，下次打开保持上次选择）
+  const saveFlowMode = (m) => set(K.flowMode, m === 'incr' ? 'incr' : 'doc')
+  const loadFlowMode = () => (get(K.flowMode) === 'incr' ? 'incr' : 'doc')
   const saveScope = (s) => set(K.scope, s)
   const loadScope = () => get(K.scope) || 'block'
 
@@ -1496,6 +1500,6 @@
     loadPet, savePet, petToday, petInteract, petTotal, savePetPos, PET_KEY,
     saveFlipPos, loadFlipPos,
     saveFlipSize, loadFlipSize, saveFlipPage, loadFlipPage,
-    saveTab, loadTab, saveFileSort, loadFileSort, saveScope, loadScope,
+    saveTab, loadTab, saveFileSort, loadFileSort, saveFlowMode, loadFlowMode, saveScope, loadScope,
   }
 })

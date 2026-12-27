@@ -131,7 +131,7 @@
     }))
 
     const cmp = {
-      blocks: (a, b) => b.blockCount - a.blockCount || (a.path < b.path ? -1 : 1),
+      blocks: (a, b) => b.blocks.length - a.blocks.length || (a.path < b.path ? -1 : 1),
       ctime: (a, b) => (b.ctime || 0) - (a.ctime || 0) || (a.path < b.path ? -1 : 1),
       mtime: (a, b) => (b.mtime || 0) - (a.mtime || 0) || (a.path < b.path ? -1 : 1),
     }[sortBy] || ((a, b) => (a.path < b.path ? -1 : 1))

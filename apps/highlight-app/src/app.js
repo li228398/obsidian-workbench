@@ -9,7 +9,7 @@
  *
  * 本版新增（相对 v2 交付）：
  *   - 标签树导航（左抽屉）+ 全局标签筛选，联动所有视图
- *   - 文件流 / 增量流 逐文件（逐日文件）展开折叠 + 全局展开折叠
+ *   - 文件流（按文档 / 按增量）逐文件（逐日文件）展开折叠 + 全局展开折叠
  *   - 第 5 个分页「文档」：文档库 + 渲染预览，进入后逐行渲染（不显源码）
  *   - 翻阅改为批量：自定义每页数量 + 上一页/下一页 + 跳页
  *   - 新拟态森系奶油风格
@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.8.1'
+  const SW_VER = 'v3.0'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -88,16 +88,18 @@
     persisted: true, persistNote: '',
     // v1.0 数据包：导入前先把解析结果与差异预览放在这里，用户确认后才 apply
     packPreview: null, packConfirmReplace: false,
-    // v2.0：默认打开「数据」页；仍兼容旧的 home / timeline 启动设置
+    // v3.0：文件流合并「按文档 / 按增量」；兼容旧 tab=incr 启动记录
     tab: (() => {
       const sv = store.loadSettings().startView
       if (typeof location !== 'undefined' && !location.hash && (sv === 'data' || sv === 'home')) return sv
-      return store.loadTab()
+      const t = store.loadTab()
+      return t === 'incr' ? 'files' : t
     })(),
     dataRange: 'all',                // 数据页时间范围：all / month / 30 / 7
     q: '', scope: store.loadScope(),
     fileSort: store.loadFileSort(),
-    incrPath: [],
+    flowMode: store.loadTab() === 'incr' ? 'incr' : store.loadFlowMode(), // v3.0 文件流：doc 按文档 / incr 按增量
+    incrYear: '', incrMonth: '', incrDay: '', // v3.0 增量流：年 / 月切换 + 日选择（不再面包屑逐层下钻）
     order: [],                       // 翻阅用：按时间线排序的块 id
     byId: new Map(),                 // id → 块 索引（rebuildOrder 重建；事件委托里 O(1) 取块）
     flip: store.loadFlipPos(),       // 翻阅：当前卡片在复习序列里的索引
@@ -117,8 +119,8 @@
     tagMode: 'any',                  // 多选语义：any = 命中任一 / all = 同时命中
     searchTag: '',                   // 搜索页专用：按标签过滤（'' = 全部）
     searchTheme: '',                 // 搜索页专用：按主题过滤（'' = 全部）
-    expandedFiles: new Set(),         // 文件流已展开的文件 path
-    expandedIncr: new Set(),          // 增量流已展开的文件 key = 日路径 + '|' + filePath
+    expandedFiles: new Set(),         // 文件流（按文档）已展开的文件 path
+    expandedIncr: new Set(),          // 文件流（按增量）已展开的文件 key = 日 'YYYY-MM-DD' + '|' + filePath
     expandedCards: new Set(),         // 卡片已展开全文的块 id（内存态，刷新页面重置）
     showArchived: false,              // 是否把「已归档」的块也显示出来（默认藏起来）
     srcName: '', pickMode: 'none',
@@ -941,6 +943,8 @@
     if (r.kind === 'tab' && r.tab === 'settings') return 'settings'
     const tab = (r.kind === 'tab' && r.tab && TABS.includes(r.tab)) ? r.tab : S.tab
     if (tab === 'search') return 'search:' + S.scope
+    // v3.0：文件流两种模式算不同视图签名，切换模式回到顶部；同一模式内切日 / 展开保持滚动
+    if (tab === 'files') return 'files:' + (S.flowMode === 'incr' ? 'incr' : 'doc')
     return 'tab:' + tab
   }
 
@@ -960,6 +964,12 @@
     // v1.1 频道是两级：#/channel = 订阅列表，#/channel/<id> = 频道内帖子流。
     // 仍归到 kind:'tab'，让侧栏高亮 / viewKey / 路由栈沿用既有 tab 机制。
     if (seg[0] === 'channel') return { kind: 'tab', tab: 'channel', chId: decodeURIComponent(seg[1] || '') }
+    // v3.0：旧 #/incr 深链收敛到统一「文件流」的按增量模式；#/files?mode=doc|incr 直达对应模式
+    if (seg[0] === 'incr') return { kind: 'tab', tab: 'files', flowMode: 'incr' }
+    if (seg[0] === 'files') {
+      const m = param('mode')
+      return { kind: 'tab', tab: 'files', flowMode: (m === 'incr' || m === 'doc') ? m : null }
+    }
     return { kind: 'tab', tab: seg[0] }
   }
 
@@ -1006,6 +1016,11 @@
       S.tab = r.tab
       store.saveTab(r.tab)
     }
+    // v3.0：路由里的 flowMode（#/files?mode=incr）同步进状态并持久化，保证模式切换后不被旧 hash 覆盖
+    if (r.kind === 'tab' && r.tab === 'files' && r.flowMode && S.flowMode !== r.flowMode) {
+      S.flowMode = r.flowMode
+      store.saveFlowMode(r.flowMode)
+    }
     renderTagDrawerIfOpen()
 
     // 设置页：无数据也能进（放在 S.snap 检查之前）
@@ -1024,7 +1039,7 @@
     return renderTab()
   }
 
-  const TABS = ['data', 'library', 'timeline', 'files', 'incr', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel']
+  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel']
 
   /**
    * 视图导航的**唯一真源**（v27）。
@@ -1047,8 +1062,7 @@
         { key: 'channel', icon: 'channel', label: '频道', desc: '订阅主题 / 标签，像刷频道一样翻卡片' },
         { key: 'review', icon: 'review', label: '每日回顾', desc: '每天 3 张旧卡，把忘了的捞回来' },
         { key: 'docs', icon: 'docs', label: '文档', desc: '文档库 + 逐行渲染' },
-        { key: 'files', icon: 'files', label: '文件流', desc: '按文档浏览' },
-        { key: 'incr', icon: 'incr', label: '增量流', desc: '年 → 月 → 日下钻' },
+        { key: 'files', icon: 'files', label: '文件流', desc: '按文档或按增量时间浏览，年 / 月切换 + 日 → 文档' },
       ],
     },
     {
@@ -3277,18 +3291,68 @@
     }
   }
 
-  /* ---------------------------------------------------------- 文件流 */
+/* ---------------------------------------------------------- 文件流（v3.0） */
 
   /**
-   * 文件流：单个文件的展开 / 折叠走「就地插删」（v38）。
-   *
-   * 以前点 ▸ 直接 render()，整个列表（包括已经展开那些文件里的几十张卡片）
-   * 全部重建一次 —— 移动端一帧画不完，观感就是闪一下。
-   * 现在只把这一份文件的卡片插到 fileitem 后面 / 摘掉，
-   * 顺便同步 ▸/▾ 和顶部「全部展开 / 全部收起」的文案。
+   * v3.0：把旧「文件流（按文档）」与「增量流（年 → 月 → 日 → 文档）」合并为一个页面：
+   *   - 顶部 segmented：按文档 / 按增量（模式持久化，支持 #/files?mode=incr 深链，旧 #/incr 自动收敛）；
+   *   - 按文档：排序 + 逐文档展开（沿用 v38 就地插删，不重建整个列表）；
+   *   - 按增量：年 / 月两级切换 + 左侧日列表 + 右侧当日文档，不再面包屑逐层下钻；
+   *     切日只重绘右侧文件面板，展开文档同样就地插删。
+   * 同时修复两处旧逻辑：
+   *   1) 旧增量树用全量 S.snap.blocks 构建，标签 / 主题 / 日期筛选后数字和展开内容对不上——现在统一从 filteredBlocks() 构建；
+   *   2) 「全部展开 / 全部收起」旧逻辑比较 Set.size 与列表长度，筛选后残留的旧展开项会让文案和点击都错位——现在只按当前列表逐项判断。
    */
   let filesListCache = []
-  let calHeatScroll = null   // v2.6 年度热力滚动位置（null = 停在最右/最近）
+  let incrBlocksCache = new Map()     // v3.0：日 + 文件 → 当日块列表（渲染时一次归组，展开复用）
+  let incrDayMap = new Map()          // v3.0：当前月的日节点索引（切日只重绘右栏）
+  let incrDayKeysCache = []           // v3.0：当前所选日全部文档展开 key
+  let incrTreeCache = null
+  let calHeatScroll = null            // v2.6 年度热力滚动位置（null = 停在最右/最近）
+
+  const WEEK_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  const flowModeNow = () => (S.flowMode === 'incr' ? 'incr' : 'doc')
+
+  function dayInfo(day) {
+    const [y, m, d] = String(day || '').split('-').map(Number)
+    const dt = new Date(y, (m || 1) - 1, d || 1)
+    const tk = views.dayKey(Date.now())
+    const yk = views.dayKey(Date.now() - 86400000)
+    return {
+      y, m, d,
+      week: WEEK_CN[dt.getDay()] || '',
+      rel: day === tk ? '今天' : day === yk ? '昨天' : '',
+    }
+  }
+
+  function refocusFlow(sel) {
+    const root = main()
+    const el = root && root.querySelector(sel)
+    if (el) { try { el.focus({ preventScroll: true }) } catch (e) { el.focus() } }
+  }
+
+  function flowHeadHtml(mode, meta, docN, blockN) {
+    return `<div class="flow-head">
+      <div class="flow-seg" role="tablist" aria-label="文件流浏览方式">
+        <button type="button" class="flow-segb${mode === 'doc' ? ' on' : ''}" data-flow-mode="doc" role="tab" aria-selected="${mode === 'doc'}">${ic('files')}<span>按文档</span><small>${docN}</small></button>
+        <button type="button" class="flow-segb${mode === 'incr' ? ' on' : ''}" data-flow-mode="incr" role="tab" aria-selected="${mode === 'incr'}">${ic('incr')}<span>按增量</span><small>${blockN}</small></button>
+      </div>
+      <div class="flow-meta">${meta}</div>
+    </div>`
+  }
+
+  function bindFlowHead() {
+    main().querySelectorAll('[data-flow-mode]').forEach((b) => {
+      b.onclick = () => {
+        const m = b.getAttribute('data-flow-mode') === 'incr' ? 'incr' : 'doc'
+        if (m === flowModeNow()) return
+        go('#/files?mode=' + m)
+      }
+    })
+  }
+
+  /* -------- 按文档：单个文件展开 / 折叠就地插删（v38 保留，v3.0 修全局态判定） -------- */
+
   function toggleFileItem(path) {
     const root = main()
     if (!root) return
@@ -3304,57 +3368,41 @@
     if (box) {
       box.remove()
       S.expandedFiles.delete(path)
-      if (btn) { btn.innerHTML = ic('chev-right'); btn.classList.remove('open') }
+      if (btn) { btn.innerHTML = ic('chev-right'); btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false') }
     } else {
       const f = filesListCache.filter((x) => x.path === path)[0]
       if (!f) return
       it.insertAdjacentHTML('afterend',
         `<div class="fileblocks">${f.blocks.map((b) => cardHtml(b, { hideSrc: true })).join('')}</div>`)
       S.expandedFiles.add(path)
-      if (btn) { btn.innerHTML = ic('chev-down'); btn.classList.add('open') }
+      if (btn) { btn.innerHTML = ic('chev-down'); btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true') }
       markOverflowIn(it.nextElementSibling)
     }
     const gb = root.querySelector('[data-globaltoggle="files"]')
-    if (gb) gb.textContent = (S.expandedFiles.size && S.expandedFiles.size >= filesListCache.length) ? '全部收起' : '全部展开'
+    if (gb) {
+      const allOpen = filesListCache.length > 0 && filesListCache.every((f) => S.expandedFiles.has(f.path))
+      gb.textContent = allOpen ? '全部收起' : '全部展开'
+    }
   }
 
-  function renderFiles() {
-    let list = views.buildFileFlow(S.snap.files || [], filteredBlocks(), S.fileSort)
-    // 标签筛选时：f.blocks 已是筛选后的子集，但 f.blockCount 仍是全局数，
-    // 这里同步一下，徽标和「无匹配文件自动隐藏」才正确。
-    if (S.tagFilter) list.forEach((f) => { f.blockCount = f.blocks.length })
-    list = list.filter((f) => f.blockCount > 0)
+  function bindDocFlow(list) {
+    const root = main()
+    if (!root) return
+    const allExpanded = () => list.length > 0 && list.every((f) => S.expandedFiles.has(f.path))
 
-    const sortbar = `<div class="sortbar">${views.FILE_SORTS.map((s) =>
-      `<button data-sort="${s.key}" class="${S.fileSort === s.key ? 'on' : ''}">${s.label}</button>`).join('')}` +
-      `<button class="globaltoggle" data-globaltoggle="files">${S.expandedFiles.size && S.expandedFiles.size >= list.length ? '全部收起' : '全部展开'}</button></div>`
-
-    const items = list.map((f) => {
-      const open = S.expandedFiles.has(f.path)
-      const docForFile = Array.isArray(S.snap.docs) && S.snap.docs.some((d) => d.path === f.path)
-      const blocksHtml = open
-        ? `<div class="fileblocks">${f.blocks.map((b) => cardHtml(b, { hideSrc: true })).join('')}</div>` : ''
-      return `<div class="fileitem" data-path="${esc(f.path)}">
-        <button class="fi-toggle${open ? ' open' : ''}" data-ftoggle="${esc(f.path)}" aria-label="展开/折叠">${ic(open ? 'chev-down' : 'chev-right')}</button>
-        <div class="fi-n">${f.blockCount}<small>块</small></div>
-        <div class="fi-main">
-          <div class="fi-name">${esc(f.name)}</div>
-          <div class="fi-sub">${f.wordCount} 字 · 改 ${esc(views.fmtDate(f.mtime))} · 建 ${esc(views.fmtDate(f.ctime))}</div>
-        </div>
-        ${docForFile ? `<button class="fi-exp" data-exp="${esc(f.path)}">导出</button>` : ''}
-        ${docForFile ? `<button class="fi-doc" data-doc="${esc(f.path)}">看全文</button>` : ''}
-      </div>${blocksHtml}`
-    }).join('')
-
-    main().innerHTML = sortbar + (items || `<div class="empty"><div class="big">${ic('folder')}</div><div class="t1">没有文件</div><div class="t2">换一个文件夹，或先读入一份快照。</div></div>`)
-
-    main().querySelectorAll('[data-sort]').forEach((b) => {
-      b.onclick = () => { S.fileSort = b.getAttribute('data-sort'); store.saveFileSort(S.fileSort); go('#/files') }
-    })
-    main().querySelectorAll('[data-globaltoggle="files"]').forEach((b) => {
+    root.querySelectorAll('[data-sort]').forEach((b) => {
       b.onclick = () => {
-        if (S.expandedFiles.size >= list.length) S.expandedFiles = new Set()
-        else S.expandedFiles = new Set(list.map((f) => f.path))
+        const s = b.getAttribute('data-sort')
+        if (s === S.fileSort) return
+        S.fileSort = s
+        store.saveFileSort(s)
+        render()
+      }
+    })
+    root.querySelectorAll('[data-globaltoggle="files"]').forEach((b) => {
+      b.onclick = () => {
+        if (allExpanded()) list.forEach((f) => S.expandedFiles.delete(f.path))
+        else list.forEach((f) => S.expandedFiles.add(f.path))
         render()
       }
     })
@@ -3362,22 +3410,22 @@
     // 从前点一下 ▸ 会重画整个文件列表（含已展开文件里的全部卡片），
     // 移动端上就是肉眼可见的「白闪一下」。
     filesListCache = list
-    main().querySelectorAll('[data-ftoggle]').forEach((b) => {
+    root.querySelectorAll('[data-ftoggle]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation()
         toggleFileItem(b.getAttribute('data-ftoggle'))
       }
     })
-    main().querySelectorAll('.fileitem').forEach((it) => {
+    root.querySelectorAll('.fileitem').forEach((it) => {
       it.onclick = (e) => {
         if (e.target.closest('[data-ftoggle],[data-exp],[data-doc]')) return
         toggleFileItem(it.getAttribute('data-path'))
       }
     })
-    main().querySelectorAll('[data-doc]').forEach((b) => {
+    root.querySelectorAll('[data-doc]').forEach((b) => {
       b.onclick = (e) => { e.stopPropagation(); go('#/doc/' + encodeURIComponent(b.getAttribute('data-doc'))) }
     })
-    main().querySelectorAll('[data-exp]').forEach((b) => {
+    root.querySelectorAll('[data-exp]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation()
         const p = b.getAttribute('data-exp')
@@ -3391,91 +3439,298 @@
     bindCards()
   }
 
-  /* ---------------------------------------------------------- 增量流 */
+  /* -------- 按增量：年 / 月切换 + 日列表 + 当日文档（两级，不再面包屑） -------- */
 
-  function renderIncr() {
-    const tree = views.buildIncremental(S.snap.blocks)
-    const d = views.drillIncremental(tree, S.incrPath)
-    const crumbs = [`<button data-crumb="-1">全部</button>`]
-    S.incrPath.forEach((p, i) => crumbs.push(`<span class="sep">›</span><button data-crumb="${i}">${esc(p)}</button>`))
-    const title = ['年', '月', '日', '文档'][S.incrPath.length]
-    const todayKey = S.incrPath.join('/')
-
-    let html = `<div class="crumbs">${crumbs.join('')}<span class="sep">›</span><span class="cur">${esc(title)}</span></div>`
-
-    if (S.incrPath.length < 3) {
-      // 年 / 月 / 日：可下钻
-      const items = d.items.map((it, i) => `
-        <div class="incritem" data-key="${esc(it.key)}" data-idx="${i}">
-          <span class="k">${esc(it.label)}</span><span class="n">${it.count} 块</span>
-        </div>`).join('')
-      html += items || `<div class="empty"><div class="big">${ic('layers')}</div><div class="t1">这一层没有数据</div><div class="t2">换一个上一层，或回到「时间流」整段看。</div></div>`
-    } else {
-      // 第 4 层：当日各文件（可展开看块）+ 全局展开/收起
-      const dayStr = S.incrPath[S.incrPath.length - 1]   // 当前选中的「日」键，如 2026-10-18
-      const allOpen = d.items.length > 0 && d.items.every((it) => S.expandedIncr.has(todayKey + '|' + it.key))
-      html += `<div class="sortbar"><button class="globaltoggle" data-globaltoggle="incr">${allOpen ? '全部收起' : '全部展开'}</button></div>`
-      html += d.items.map((it) => {
-        const key = todayKey + '|' + it.key
-        const open = S.expandedIncr.has(key)
-        // 关键修复：只显示「该文件 + 该日」的高亮块，不能把整篇文档其它日期的块也拉进来
-        const blocks = filteredBlocks().filter((b) => b.filePath === it.key && views.dayKey(views.blockCreatedAt(b)) === dayStr)
-        const body = open ? `<div class="incblocks">${blocks.map((b) => cardHtml(b, { hideSrc: true })).join('')}</div>` : ''
-        return `<div class="incgroup" data-path="${esc(it.key)}">
-          <button class="ig-toggle${open ? ' open' : ''}" data-itoggle="${esc(key)}" aria-label="展开/折叠">${ic(open ? 'chev-down' : 'chev-right')}</button>
-          <div class="ig-n">${it.count}<small>块</small></div>
-          <div class="ig-main"><div class="ig-name">${esc(it.label)}</div></div>
-          ${(Array.isArray(S.snap.docs) && S.snap.docs.some((d) => d.path === it.key)) ? `<button class="ig-doc" data-doc="${esc(it.key)}">看全文</button>` : ''}
-        </div>${body}`
-      }).join('')
+  function buildIncrBlocks(fb) {
+    const map = new Map()
+    for (const b of fb) {
+      const k = views.dayKey(views.blockCreatedAt(b)) + '|' + b.filePath
+      let arr = map.get(k)
+      if (!arr) { arr = []; map.set(k, arr) }
+      arr.push(b)
     }
+    for (const arr of map.values()) {
+      arr.sort((x, y) => (x.lineNumber ?? 1e9) - (y.lineNumber ?? 1e9) || views.blockCreatedAt(x) - views.blockCreatedAt(y))
+    }
+    incrBlocksCache = map
+  }
 
-    main().innerHTML = html
+  function incrTreeFor(fb) {
+    // filteredBlocks() 在筛选不变时返回同一数组引用，按其引用缓存增量树，切日 / 展开不再重扫全库
+    if (incrTreeCache && incrTreeCache.arr === fb) return incrTreeCache.tree
+    const tree = views.buildIncremental(fb)
+    incrTreeCache = { arr: fb, tree }
+    return tree
+  }
 
-    main().querySelectorAll('[data-crumb]').forEach((b) => {
-      b.onclick = () => {
-        const i = parseInt(b.getAttribute('data-crumb'), 10)
-        S.incrPath = i < 0 ? [] : S.incrPath.slice(0, i + 1)
-        render()
+  function incrFilesHtml(day, files) {
+    if (!day) {
+      return `<div class="empty flow-empty"><div class="big">${ic('layers')}</div><div class="t1">这个月没有新增</div><div class="t2">换个月份，或清除顶部的筛选。</div></div>`
+    }
+    const info = dayInfo(day)
+    // buildIncremental 返回的当日文档项是 { path, name, count }（不是 drill 后的 key/label）
+    incrDayKeysCache = files.map((it) => day + '|' + it.path)
+    const allOpen = incrDayKeysCache.length > 0 && incrDayKeysCache.every((k) => S.expandedIncr.has(k))
+    const docsSet = new Set((Array.isArray(S.snap.docs) ? S.snap.docs : []).map((d) => d.path))
+    const sum = files.reduce((n, it) => n + it.count, 0)
+    const rows = files.map((it) => {
+      const key = day + '|' + it.path
+      const open = S.expandedIncr.has(key)
+      const blocks = incrBlocksCache.get(key) || []
+      const body = open ? `<div class="incblocks">${blocks.map((b) => cardHtml(b, { hideSrc: true })).join('')}</div>` : ''
+      const hasDoc = docsSet.has(it.path)
+      return `<div class="incgroup" data-key="${esc(key)}" data-path="${esc(it.path)}">
+          <button type="button" class="ig-toggle${open ? ' open' : ''}" data-itoggle="${esc(key)}" aria-label="${open ? '收起' : '展开'}高亮块" aria-expanded="${open}">${ic(open ? 'chev-down' : 'chev-right')}</button>
+          <div class="ig-n">${it.count}<small>块</small></div>
+          <div class="ig-main"><div class="ig-name">${esc(it.name)}</div><div class="ig-sub">${esc(it.path)}</div></div>
+          ${hasDoc ? `<button type="button" class="ig-doc" data-doc="${esc(it.path)}">看全文</button>` : ''}
+        </div>${body}`
+    }).join('')
+    return `<div class="sortbar incr-sortbar">
+        <div class="incr-files-date"><b>${info.m} 月 ${info.d} 日</b><small>${info.week}${info.rel ? ' · ' + info.rel : ''} · ${files.length} 个文档 · ${sum} 块</small></div>
+        <button type="button" class="globaltoggle" data-globaltoggle="incr" aria-label="展开或收起当日全部文档" aria-expanded="${allOpen}">${allOpen ? '全部收起' : '全部展开'}</button>
+      </div>` + (rows || `<div class="empty flow-empty"><div class="big">${ic('layers')}</div><div class="t1">这一天没有新增</div><div class="t2">换一天看看。</div></div>`)
+  }
+
+  function renderIncrHtml(fb) {
+    buildIncrBlocks(fb)
+    const tree = incrTreeFor(fb)
+    const years = tree.map((y) => y.year)
+    if (!years.length) {
+      return {
+        html: `<div class="flow-incr"><div class="empty flow-empty"><div class="big">${ic('layers')}</div><div class="t1">当前筛选下没有新增块</div><div class="t2">清除顶部的标签 / 日期 / 主题筛选，或换一份快照。</div></div></div>`,
+        meta: '暂无可统计的新增',
       }
+    }
+    const year = years.includes(S.incrYear) ? S.incrYear : years[0]
+    const yNode = tree.find((y) => y.year === year)
+    const monthMap = new Map((yNode.months || []).map((m) => [m.month, m]))
+    let month = (S.incrMonth && monthMap.has(S.incrMonth)) ? S.incrMonth : (yNode.months[0] ? yNode.months[0].month : '')
+    if (!month) month = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
+    const mNode = monthMap.get(month) || null
+    const days = mNode ? mNode.days : []
+    const dayKeys = days.map((d) => d.day)
+    const day = dayKeys.includes(S.incrDay) ? S.incrDay : (dayKeys[0] || '')
+    S.incrYear = year
+    S.incrMonth = month
+    S.incrDay = day
+    incrDayMap = new Map(days.map((d) => [d.day, d]))
+
+    const yearBtns = tree.map((y) =>
+      `<button type="button" class="incr-ybtn${y.year === year ? ' on' : ''}" data-incr-year="${esc(y.year)}" aria-pressed="${y.year === year}">${esc(y.year)} 年<b>${y.count}</b></button>`).join('')
+    const monthNum = parseInt(month.slice(5), 10) || 1
+    const monthBtns = Array.from({ length: 12 }, (_, i) => {
+      const key = `${year}-${String(i + 1).padStart(2, '0')}`
+      const node = monthMap.get(key)
+      const n = node ? node.count : 0
+      const on = key === month
+      return `<button type="button" class="incr-mbtn${on ? ' on' : ''}" data-incr-month="${key}" aria-pressed="${on}" ${n ? '' : 'disabled'}>${i + 1}月<b>${n || '·'}</b></button>`
+    }).join('')
+    const dayBtns = days.map((d) => {
+      const info = dayInfo(d.day)
+      const on = d.day === day
+      return `<button type="button" class="incr-day${on ? ' on' : ''}" data-incr-day="${esc(d.day)}" aria-pressed="${on}" aria-current="${on ? 'true' : 'false'}">
+          <span class="id-d">${info.d}</span>
+          <span class="id-main"><b>${info.week}${info.rel ? ' · ' + info.rel : ''}</b><small>${info.m} 月 · ${d.files.length} 个文档</small></span>
+          <span class="id-n">${d.count}<small>块</small></span>
+        </button>`
+    }).join('')
+    const files = (day && incrDayMap.get(day) ? incrDayMap.get(day).files : []) || []
+    const html = `<div class="flow-incr">
+      <div class="incr-nav">
+        <div class="incr-years" role="group" aria-label="选择年份">${yearBtns}</div>
+        <div class="incr-months" role="group" aria-label="选择月份">${monthBtns}</div>
+      </div>
+      <div class="incr-summary">
+        <span><b>${esc(year)} 年 ${monthNum} 月</b> · ${days.length} 天有新增 · 共 <b>${mNode ? mNode.count : 0}</b> 块</span>
+        <span class="incr-summary-tip">${days.length ? '左侧选一天，右侧看当天文档；点文档展开当日高亮块' : ''}</span>
+      </div>
+      <div class="incr-layout">
+        <aside class="incr-days" aria-label="按日选择">
+          <div class="incr-days-h"><span>新增日期</span><small>${days.length} 天</small></div>
+          <div class="incr-day-list" role="group" aria-label="${esc(month)} 新增日期">${dayBtns}</div>
+        </aside>
+        <section class="incr-files" data-incr-panel aria-label="当日文档">${incrFilesHtml(day, files)}</section>
+      </div>
+    </div>`
+    return { html, meta: `${year} 年 ${monthNum} 月 · ${mNode ? mNode.count : 0} 块新增` }
+  }
+
+  function setIncrFileOpen(g, open) {
+    const key = g.getAttribute('data-key')
+    const btn = g.querySelector('.ig-toggle')
+    const next = g.nextElementSibling
+    const box = next && next.classList && next.classList.contains('incblocks') ? next : null
+    if (open) {
+      if (box) return
+      const blocks = incrBlocksCache.get(key) || []
+      g.insertAdjacentHTML('afterend', `<div class="incblocks">${blocks.map((b) => cardHtml(b, { hideSrc: true })).join('')}</div>`)
+      S.expandedIncr.add(key)
+      if (btn) { btn.innerHTML = ic('chev-down'); btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true') }
+      markOverflowIn(g.nextElementSibling)
+    } else {
+      if (box) box.remove()
+      S.expandedIncr.delete(key)
+      if (btn) { btn.innerHTML = ic('chev-right'); btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false') }
+    }
+  }
+
+  function syncIncrGlobalToggle() {
+    const root = main()
+    const gt = root && root.querySelector('[data-globaltoggle="incr"]')
+    if (!gt) return
+    const allOpen = incrDayKeysCache.length > 0 && incrDayKeysCache.every((k) => S.expandedIncr.has(k))
+    gt.textContent = allOpen ? '全部收起' : '全部展开'
+    gt.setAttribute('aria-expanded', allOpen ? 'true' : 'false')
+  }
+
+  function toggleIncrFile(key) {
+    const root = main()
+    if (!root) return
+    let g = null
+    const groups = root.querySelectorAll('.incgroup')
+    for (let i = 0; i < groups.length; i++) {
+      if (groups[i].getAttribute('data-key') === key) { g = groups[i]; break }
+    }
+    if (!g) return
+    setIncrFileOpen(g, !S.expandedIncr.has(key))
+    syncIncrGlobalToggle()
+  }
+
+  function toggleAllIncr() {
+    const root = main()
+    if (!root) return
+    const keys = incrDayKeysCache.slice()
+    if (!keys.length) return
+    const allOpen = keys.every((k) => S.expandedIncr.has(k))
+    root.querySelectorAll('.incgroup').forEach((g) => {
+      if (keys.indexOf(g.getAttribute('data-key')) >= 0) setIncrFileOpen(g, !allOpen)
     })
-    main().querySelectorAll('.incritem').forEach((it) => {
-      it.onclick = () => {
-        S.incrPath = S.incrPath.concat([it.getAttribute('data-key')])
-        render()
-      }
-    })
-    main().querySelectorAll('[data-globaltoggle="incr"]').forEach((b) => {
-      b.onclick = () => {
-        const allOpen = d.items.length > 0 && d.items.every((it) => S.expandedIncr.has(todayKey + '|' + it.key))
-        if (allOpen) d.items.forEach((it) => S.expandedIncr.delete(todayKey + '|' + it.key))
-        else d.items.forEach((it) => S.expandedIncr.add(todayKey + '|' + it.key))
-        render()
-      }
-    })
-    main().querySelectorAll('[data-itoggle]').forEach((b) => {
+    syncIncrGlobalToggle()
+  }
+
+  function bindIncrPanel() {
+    const root = main()
+    if (!root) return
+    const panel = root.querySelector('[data-incr-panel]')
+    if (!panel) return
+    const gt = panel.querySelector('[data-globaltoggle="incr"]')
+    if (gt) gt.onclick = (e) => { e.stopPropagation(); toggleAllIncr() }
+    panel.querySelectorAll('[data-itoggle]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation()
-        const k = b.getAttribute('data-itoggle')
-        if (S.expandedIncr.has(k)) S.expandedIncr.delete(k); else S.expandedIncr.add(k)
-        render()
+        toggleIncrFile(b.getAttribute('data-itoggle'))
       }
     })
-    main().querySelectorAll('.incgroup').forEach((g) => {
+    panel.querySelectorAll('.incgroup').forEach((g) => {
       g.onclick = (e) => {
         if (e.target.closest('[data-itoggle],[data-doc]')) return
-        const k = todayKey + '|' + g.getAttribute('data-path')
-        if (S.expandedIncr.has(k)) S.expandedIncr.delete(k); else S.expandedIncr.add(k)
-        render()
+        toggleIncrFile(g.getAttribute('data-key'))
       }
     })
-    main().querySelectorAll('[data-doc]').forEach((b) => {
+    panel.querySelectorAll('[data-doc]').forEach((b) => {
       b.onclick = (e) => { e.stopPropagation(); go('#/doc/' + encodeURIComponent(b.getAttribute('data-doc'))) }
     })
     bindCards()
   }
 
-  /* ---------------------------------------------------------- 文档分页 */
+  function bindIncrFlow() {
+    const root = main()
+    if (!root) return
+    root.querySelectorAll('[data-incr-year]').forEach((b) => {
+      b.onclick = () => {
+        const y = b.getAttribute('data-incr-year')
+        if (y === S.incrYear) return
+        S.incrYear = y
+        S.incrMonth = ''
+        S.incrDay = ''
+        render()
+        refocusFlow(`[data-incr-year="${y}"]`)
+      }
+    })
+    root.querySelectorAll('[data-incr-month]').forEach((b) => {
+      b.onclick = () => {
+        const m = b.getAttribute('data-incr-month')
+        if (b.disabled || m === S.incrMonth) return
+        S.incrMonth = m
+        S.incrDay = ''
+        render()
+        refocusFlow(`[data-incr-month="${m}"]`)
+      }
+    })
+    // 切日只重绘右侧面板：不重建年 / 月 / 日导航，焦点和滚动位置都不丢
+    root.querySelectorAll('[data-incr-day]').forEach((b) => {
+      b.onclick = () => {
+        const day = b.getAttribute('data-incr-day')
+        if (!day || day === S.incrDay) return
+        S.incrDay = day
+        root.querySelectorAll('[data-incr-day]').forEach((x) => {
+          const on = x.getAttribute('data-incr-day') === day
+          x.classList.toggle('on', on)
+          x.setAttribute('aria-pressed', on ? 'true' : 'false')
+          x.setAttribute('aria-current', on ? 'true' : 'false')
+        })
+        const panel = root.querySelector('[data-incr-panel]')
+        if (!panel) return
+        const dn = incrDayMap.get(day)
+        panel.innerHTML = incrFilesHtml(day, (dn && dn.files) || [])
+        bindIncrPanel()
+      }
+    })
+    bindIncrPanel()
+    // 桌面端日列表限高内滚：内容超出时底部加渐隐，提示下面还有日期（窄屏横向滑动不需要）
+    const dayList = root.querySelector('.incr-day-list')
+    if (dayList) dayList.classList.toggle('is-fade', dayList.scrollHeight > dayList.clientHeight + 2)
+  }
+
+  function renderFiles() {
+    const mode = flowModeNow()
+    const fb = filteredBlocks()
+    let list = views.buildFileFlow(S.snap.files || [], fb, S.fileSort)
+    // v3.0：徽标数一律用「当前筛选后」的块数（不只单标签 tagFilter，还覆盖多选标签 / 主题 / 日期 / 归档），
+    // 否则筛选后会出现「有文件行、点开 0 张卡」或排序仍按全量块数的错位。
+    list.forEach((f) => { f.blockCount = f.blocks.length })
+    list = list.filter((f) => f.blockCount > 0)
+
+    if (mode === 'incr') {
+      const inc = renderIncrHtml(fb)
+      main().innerHTML = flowHeadHtml('incr', inc.meta, list.length, fb.length) + inc.html
+      bindFlowHead()
+      bindIncrFlow()
+      return
+    }
+
+    const docsSet = new Set((Array.isArray(S.snap.docs) ? S.snap.docs : []).map((d) => d.path))
+    const total = list.reduce((n, f) => n + f.blockCount, 0)
+    const allOpen = list.length > 0 && list.every((f) => S.expandedFiles.has(f.path))
+    const sortbar = `<div class="sortbar">${views.FILE_SORTS.map((s) =>
+      `<button type="button" data-sort="${s.key}" class="${S.fileSort === s.key ? 'on' : ''}" aria-pressed="${S.fileSort === s.key}">${s.label}</button>`).join('')}` +
+      `<button type="button" class="globaltoggle" data-globaltoggle="files" ${list.length ? '' : 'hidden'}>${allOpen ? '全部收起' : '全部展开'}</button></div>`
+
+    const items = list.map((f) => {
+      const open = S.expandedFiles.has(f.path)
+      const docForFile = docsSet.has(f.path)
+      const blocksHtml = open
+        ? `<div class="fileblocks">${f.blocks.map((b) => cardHtml(b, { hideSrc: true })).join('')}</div>` : ''
+      return `<div class="fileitem" data-path="${esc(f.path)}">
+        <button type="button" class="fi-toggle${open ? ' open' : ''}" data-ftoggle="${esc(f.path)}" aria-label="${open ? '收起' : '展开'}高亮块" aria-expanded="${open}">${ic(open ? 'chev-down' : 'chev-right')}</button>
+        <div class="fi-n">${f.blockCount}<small>块</small></div>
+        <div class="fi-main">
+          <div class="fi-name">${esc(f.name)}</div>
+          <div class="fi-sub">${f.wordCount} 字 · 改 ${esc(views.fmtDate(f.mtime))} · 建 ${esc(views.fmtDate(f.ctime))}</div>
+        </div>
+        ${docForFile ? `<button type="button" class="fi-exp" data-exp="${esc(f.path)}">导出</button>` : ''}
+        ${docForFile ? `<button type="button" class="fi-doc" data-doc="${esc(f.path)}">看全文</button>` : ''}
+      </div>${blocksHtml}`
+    }).join('')
+
+    const body = `<div class="flow-doc">${sortbar}${items || `<div class="empty flow-empty"><div class="big">${ic('folder')}</div><div class="t1">没有文件</div><div class="t2">换一个文件夹，或先读入一份快照。</div></div>`}</div>`
+    main().innerHTML = flowHeadHtml('doc', `共 ${list.length} 篇文档 · ${total} 块`, list.length, fb.length) + body
+    bindFlowHead()
+    bindDocFlow(list)
+  }
+
+    /* ---------------------------------------------------------- 文档分页 */
 
   function renderDocs() {
     const docs = Array.isArray(S.snap.docs) ? S.snap.docs : []
@@ -5869,8 +6124,7 @@
     if (tab === 'library') return renderLibrary()
     if (tab === 'home') return renderHome()
     if (tab === 'channel') return renderChannelPage(parseHash().chId || '')
-    if (tab === 'files') return renderFiles()
-    if (tab === 'incr') return renderIncr()
+    if (tab === 'files' || tab === 'incr') return renderFiles()
     if (tab === 'docs') return renderDocs()
     if (tab === 'flip') return renderFlip()
     if (tab === 'like') return renderLikes()
@@ -7064,6 +7318,7 @@
    * 而"我想切个主题""跳到日历""导出我的数据"这种需求，用面板一次敲完最快。
    * 桌面 Ctrl/⌘+K、移动端长按状态条、侧栏底部也有入口。
    */
+  // v3.0：文件流合并为单页，命令面板里直接给出「按文档 / 按增量」两种直达方式
   const VIEW_CMDS = () => [
     { key: 'data', label: '数据', icon: 'stats' },
     { key: 'library', label: '喜欢与大纲', icon: 'book' },
@@ -7074,7 +7329,8 @@
     { key: 'stats', label: '统计', icon: 'stats' },
     { key: 'grow', label: '养成', icon: 'grow' },
     { key: 'files', label: '文件流', icon: 'files' },
-    { key: 'incr', label: '增量流', icon: 'incr' },
+    { key: 'files-doc', label: '文件流 · 按文档', icon: 'files', hash: '#/files?mode=doc' },
+    { key: 'files-incr', label: '文件流 · 按增量', icon: 'incr', hash: '#/files?mode=incr' },
     { key: 'docs', label: '文档库', icon: 'docs' },
     { key: 'search', label: '搜索', icon: 'search' },
     { key: 'reply', label: '回复比对', icon: 'reply' },
@@ -7088,7 +7344,7 @@
     const s = store.loadSettings()
     const out = []
     for (const v of VIEW_CMDS()) {
-      out.push({ id: 'view-' + v.key, label: '去 ' + v.label, hint: '视图', icon: v.icon, run: () => go('#/' + v.key) })
+      out.push({ id: 'view-' + v.key, label: '去 ' + v.label, hint: '视图', icon: v.icon, run: () => go(v.hash || ('#/' + v.key)) })
     }
     // v30：命令面板的主题项跟随「可见 + 排序」，跟设置页的选择器保持一致
     for (const t of visibleThemes(store.loadSettings())) {

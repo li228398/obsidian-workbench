@@ -134,7 +134,7 @@ function makeDom(inlineDemo) {
 
   head('⑥ file:// 演示快照兜底')
   ok('HTML 引入 snapshot.demo.js', /<script src="sample\/snapshot\.demo\.js"/.test(htmlSrc))
-  ok('SW 预缓存包含 snapshot.demo.js', /snapshot\.demo\.js/.test(swSrc) && /hlb-shell-v2\.\d+/.test(swSrc))
+  ok('SW 预缓存包含 snapshot.demo.js', /snapshot\.demo\.js/.test(swSrc) && /hlb-shell-v(?:2\.\d+|[3-9]\.\d+)/.test(swSrc))
   ok('loadDemo 有 window.__HLB_DEMO_SNAPSHOT__ 兜底分支', /__HLB_DEMO_SNAPSHOT__/.test(fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8')))
   const emb = fs.readFileSync(path.join(HERE, 'sample', 'snapshot.demo.js'), 'utf8')
   ok('snapshot.demo.js 以 window 全局挂载', /^\/\*[\s\S]*\*\/\s*window\.__HLB_DEMO_SNAPSHOT__ = \{/.test(emb))
