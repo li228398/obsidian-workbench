@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.1'
+  const SW_VER = 'v2.2'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -37,6 +37,9 @@
 
   /** 标签胶囊：统一带 # 前缀，与主题胶囊（无 #、实心 accent）一眼区分 */
   const tagPill = (t, hl) => `<span class="tag"><i>#</i>${hlText(esc(t), hl)}</span>`
+  /** 卡片内的主题/标签芯片（v2.2）：真的 <button>，点一下直接按它筛选时间流 */
+  const cardTagPill = (t, hl) => `<button type="button" class="tag tag-btn" data-cardtag="${esc(t)}" title="按 #${esc(t)} 筛选"><i>#</i>${hlText(esc(t), hl)}</button>`
+  const cardThemeChip = (t, hl, cls) => `<button type="button" class="${cls} chip-btn" data-cardtheme="${esc(t)}" title="按主题「${esc(t)}」筛选">${hlText(esc(t), hl)}</button>`
 
   /** 喜欢三态（localStorage hl-like:<id>，与插件侧无对应功能、不写快照）：
    *  0 = 空心未喜欢；1 = 实心喜欢（主题色）；2 = 实心特别喜欢（金色，靠 .lk-2 上色） */
@@ -1919,7 +1922,7 @@
 
     // 头部：主题（带色点，颜色由主题名决定） · 日期 · 动作
     // 没有主题就不出胶囊——「未分类」是噪音，不是信息。
-    const theme = b.theme ? `<span class="kc-theme">${hlText(esc(b.theme), hl)}</span>` : ''
+    const theme = b.theme ? cardThemeChip(b.theme, hl, 'kc-theme') : ''
     const time = `<span class="kc-time" title="${esc(views.fmtDate(ms))}">${esc(views.fmtDate(ms))}</span>`
     const lv = store.likeLevel(b.id)
     const acts = `<div class="c-acts">
@@ -1938,7 +1941,7 @@
     // 旧版渲染 `<div class="kc-tags empty">无标签</div>`，`empty` 撞上全局空态样式
     // `.empty{padding:56px 20px}`，一条 16px 的文字被撑成 131px 的大白块——用户截图里的空白就是它。
     const tagsHtml = tags.length
-      ? `<div class="kc-tags">${tags.map((t) => tagPill(t, hl)).join('')}${moreN > 0 ? `<span class="kc-tmore">+${moreN}</span>` : ''}</div>`
+      ? `<div class="kc-tags">${tags.map((t) => cardTagPill(t, hl)).join('')}${moreN > 0 ? `<span class="kc-tmore">+${moreN}</span>` : ''}</div>`
       : ''
 
     const st = (b.meta && b.meta.cardStatus) ? `<span class="badge">${STATUS[b.meta.cardStatus] || b.meta.cardStatus}</span>` : ''
@@ -2005,11 +2008,11 @@
     /* 标签：真 chip，最多 3 个，超出记「+N」（v29 只给数量，用户看不到是哪些标签） */
     const allTags = b.tags || []
     const tagsHtml = allTags.length
-      ? `<div class="mc-tags">${allTags.slice(0, 3).map((t) => tagPill(t, hl)).join('')}${allTags.length > 3 ? `<span class="mc-tmore">+${allTags.length - 3}</span>` : ''}</div>`
+      ? `<div class="mc-tags">${allTags.slice(0, 3).map((t) => cardTagPill(t, hl)).join('')}${allTags.length > 3 ? `<span class="mc-tmore">+${allTags.length - 3}</span>` : ''}</div>`
       : ''
     /* 元信息行：主题 · 行号 · 字数 · 喜欢，一条走完，不再拆三格 */
     const metaBits = []
-    if (tb.title && b.theme) metaBits.push(`<span class="mc-kicker">${hlText(esc(b.theme), hl)}</span>`)
+    if (tb.title && b.theme) metaBits.push(cardThemeChip(b.theme, hl, 'mc-kicker'))
     metaBits.push(`<span class="mc-issue">${b.lineNumber ? `第 ${esc(String(b.lineNumber))} 行` : '行号未知'}</span>`)
     metaBits.push(`<span class="mc-stat">${wc} 字</span>`)
     if (lv) metaBits.push(`<span class="mc-stat mc-like">${ic('star', 'i-on').repeat(lv)}</span>`)
@@ -2030,10 +2033,10 @@
     if (CARD_STYLE === 'mag' && !o.plain) return magazineCardHtml(b, o)
     if (CARD_STYLE === 'card' && !o.plain) return knowledgeCardHtml(b, o)
     const hl = o.hl || ''
-    const tags = (b.tags || []).slice(0, 4).map((t) => tagPill(t, hl)).join('')
+    const tags = (b.tags || []).slice(0, 4).map((t) => cardTagPill(t, hl)).join('')
     const st = (b.meta && b.meta.cardStatus) ? `<span class="badge">${STATUS[b.meta.cardStatus] || b.meta.cardStatus}</span>` : ''
     const t = b.title ? `<div class="t">${hlText(esc(b.title), hl)}</div>` : ''
-    const theme = b.theme ? `<span class="c-theme">${esc(b.theme)}</span>` : ''
+    const theme = b.theme ? cardThemeChip(b.theme, hl, 'c-theme') : ''
     const lv = store.likeLevel(b.id)
     const acts = `<div class="c-acts">
         <button class="act-btn act-like lk-${lv}" data-act="like" title="${esc(likeTip(lv))}">${likeIcon(lv)}</button>
@@ -2321,7 +2324,29 @@
     if (cardDelegationBound) return
     cardDelegationBound = true
     main().addEventListener('click', (e) => {
-      // 顺序即优先级：动作按钮 > 展开 > 源文件 > 卡片本体
+      // 顺序即优先级：芯片筛选 > 动作按钮 > 展开 > 源文件 > 卡片本体
+      const chipTheme = e.target.closest('[data-cardtheme]')
+      if (chipTheme) {
+        e.stopPropagation()
+        const theme = chipTheme.getAttribute('data-cardtheme')
+        S.themeFilter = theme
+        rebuildOrder()
+        go('#/timeline')
+        window.scrollTo(0, 0)
+        toast('只看主题「' + theme + '」')
+        return
+      }
+      const chipTag = e.target.closest('[data-cardtag]')
+      if (chipTag) {
+        e.stopPropagation()
+        const tag = chipTag.getAttribute('data-cardtag')
+        setTagOnly(tag)
+        rebuildOrder()
+        go('#/timeline')
+        window.scrollTo(0, 0)
+        toast('只看 #' + tag)
+        return
+      }
       const act = e.target.closest('[data-act]')
       if (act) { cardAct(act, e); return }
       const cexp = e.target.closest('[data-cexp]')
@@ -7903,9 +7928,9 @@
    * 旧键全部迁移到这三套，老用户不会因为升级掉回默认。
    */
   const THEMES = [
-    { key: 'page', name: '纸页', desc: '暖纸浅色 · 衬线标题 / 低饱和墨字' },
-    { key: 'mist', name: '雾岚', desc: '冷灰浅色 · 青灰强调 / 清透安静' },
-    { key: 'night', name: '墨夜', desc: '深灰夜色 · 柔和纸白 / 暖金强调' },
+    { key: 'page', name: '纸页', desc: '暖纸纤维 · 宋体标题 / 墨褐强调 · 手帐长读' },
+    { key: 'mist', name: '雾岚', desc: '冷雾微光 · 无衬线标题 / 青灰强调 · 清透安静' },
+    { key: 'night', name: '墨夜', desc: '墨夜深底 · 宋体标题 / 暖金强调 · 夜间沉浸' },
   ]
   function orderedThemes() { return [...THEMES] }
   function visibleThemes() { return [...THEMES] }
@@ -7979,7 +8004,20 @@
     CARD_STYLE = (s.cardStyle === 'list' || s.cardStyle === 'mag') ? s.cardStyle : 'card'
     html.setAttribute('data-cstyle', CARD_STYLE)
     syncCstyleBtn()
+    syncThemeQuick(theme)
     applyFold(!!s.topCollapsed)
+  }
+
+  /** 侧栏顶部三色点：同步当前主题（名称 + 选中态），三主题随时一键换肤 */
+  function syncThemeQuick(theme) {
+    const t = THEMES.find((x) => x.key === theme) || THEMES[0]
+    const nameEl = $('th-theme-name')
+    if (nameEl) nameEl.textContent = t.name
+    document.querySelectorAll('[data-theme-quick]').forEach((b) => {
+      const on = b.getAttribute('data-theme-quick') === theme
+      b.classList.toggle('on', on)
+      b.setAttribute('aria-pressed', String(on))
+    })
   }
 
   /**
@@ -8269,10 +8307,19 @@
 
       <section class="set-sec">
         <h3>主题</h3>
-        <p class="set-note">收敛为三套完整气质，每套都含配套的浅 / 深层次与对比度，不再需要单独切深浅。</p>
+        <p class="set-note">三套完整气质：纸页（暖纸纤维 · 宋体）、雾岚（冷雾微光 · 无衬线）、墨夜（墨夜深底 · 暖金）。侧栏顶部三色点可随时快切；每套都含配套的浅 / 深层次与对比度，不再需要单独切深浅。</p>
         <div class="theme-cards">
-          ${THEMES.map((t) => `<button class="theme-card${t.key === s.theme ? ' on' : ''}" data-theme-pick="${t.key}">
-            <span class="tc-prev tc-${t.key}"></span>
+          ${THEMES.map((t) => `<button class="theme-card${t.key === s.theme ? ' on' : ''}" data-theme-pick="${t.key}" aria-pressed="${t.key === s.theme}">
+            <span class="tc-prev tc-${t.key}" aria-hidden="true">
+              <span class="tc-win">
+                <span class="tc-side"><i></i><i></i><i></i></span>
+                <span class="tc-body">
+                  <span class="tc-top"><i></i><em></em></span>
+                  <span class="tc-card"><b>字</b><i></i><i></i></span>
+                  <span class="tc-tags"><em></em><em></em></span>
+                </span>
+              </span>
+            </span>
             <span class="tc-meta"><b>${t.name}${t.key === s.theme ? `<span class="tc-check">${ic('check')}</span>` : ''}</b><small>${t.desc}</small></span>
           </button>`).join('')}
         </div>
@@ -8386,68 +8433,18 @@
 
     $('set-back').onclick = () => { location.hash = '#/' + S.tab }
     main().querySelectorAll('[data-theme-pick]').forEach((b) => {
-      b.onclick = () => { store.saveSettings({ theme: b.getAttribute('data-theme-pick') }); applySettings(); renderSettings() }
+      b.onclick = () => {
+        const key = b.getAttribute('data-theme-pick')
+        store.saveSettings({ theme: key })
+        applySettings()
+        renderSettings()
+        const t = THEMES.find((x) => x.key === key)
+        if (t) toast('主题已切换为「' + t.name + '」')
+      }
     })
     // v1.0 启动页：只写设置，下次打开才生效
     main().querySelectorAll('[data-startview-pick]').forEach((b) => {
       b.onclick = () => { store.saveSettings({ startView: b.getAttribute('data-startview-pick') }); renderSettings() }
-    })
-    /* v30 · 主题管理：排序 / 隐藏 / 自定义强调色 */
-    main().querySelectorAll('[data-theme-manage]').forEach((b) => {
-      b.onclick = () => { store.saveSettings({ themeManage: !store.loadSettings().themeManage }); renderSettings() }
-    })
-    // 排序：只存「被用户动过的那些」的顺序，没动过的补在后面。
-    // 这样新增内置主题时不会因为旧顺序里没有它而消失。
-    const moveTheme = (key, dir) => {
-      const cur = store.loadSettings()
-      const list = orderedThemes(cur).map((t) => t.key)
-      const i = list.indexOf(key)
-      const j = i + dir
-      if (i < 0 || j < 0 || j >= list.length) return
-      list.splice(j, 0, list.splice(i, 1)[0])
-      store.saveSettings({ themeOrder: list })
-      renderSettings()
-    }
-    main().querySelectorAll('[data-tm-up]').forEach((b) => {
-      b.onclick = () => moveTheme(b.getAttribute('data-tm-up'), -1)
-    })
-    main().querySelectorAll('[data-tm-down]').forEach((b) => {
-      b.onclick = () => moveTheme(b.getAttribute('data-tm-down'), 1)
-    })
-    main().querySelectorAll('[data-tm-hide]').forEach((b) => {
-      b.onclick = () => {
-        const key = b.getAttribute('data-tm-hide')
-        const cur = store.loadSettings()
-        const hidden = new Set(Array.isArray(cur.themeHidden) ? cur.themeHidden : [])
-        if (hidden.has(key)) hidden.delete(key); else hidden.add(key)
-        store.saveSettings({ themeHidden: [...hidden] })
-        renderSettings()
-      }
-    })
-    // 恢复默认色：只在真的有自定义色时才出现那个 ⟲ 按钮
-    main().querySelectorAll('[data-tm-reset]').forEach((b) => {
-      b.onclick = () => {
-        const key = b.getAttribute('data-tm-reset')
-        const cur = store.loadSettings()
-        const acc = Object.assign({}, cur.themeAccent || {})
-        delete acc[key]
-        store.saveSettings({ themeAccent: acc })
-        applySettings(); renderSettings()
-      }
-    })
-    main().querySelectorAll('[data-tm-accent]').forEach((inp) => {
-      // color input 在移动端是原生选择器；change 事件（不是 input）才在选完后触发一次
-      inp.onchange = () => {
-        const key = inp.getAttribute('data-tm-accent')
-        const cur = store.loadSettings()
-        const acc = Object.assign({}, cur.themeAccent || {})
-        acc[key] = inp.value
-        store.saveSettings({ themeAccent: acc })
-        applySettings(); renderSettings()
-      }
-    })
-    main().querySelectorAll('[data-mode-pick]').forEach((b) => {
-      b.onclick = () => { store.saveSettings({ mode: b.getAttribute('data-mode-pick') }); applySettings(); renderSettings() }
     })
     main().querySelectorAll('[data-fs-pick]').forEach((b) => {
       b.onclick = () => { store.saveSettings({ fontScale: b.getAttribute('data-fs-pick') }); applySettings(); renderSettings() }
@@ -9016,7 +9013,24 @@
     }, true)
 
     $('drawer').addEventListener('click', (e) => { if (e.target.hasAttribute('data-close')) closeDrawer() })
-    $('tagdrawer').addEventListener('click', (e) => { if (e.target.hasAttribute('data-close')) closeTagDrawer() })
+    $('tagdrawer').addEventListener('click', (e) => {
+      const tq = e.target.closest ? e.target.closest('[data-theme-quick]') : null
+      if (tq) {
+        const key = tq.getAttribute('data-theme-quick')
+        const t = THEMES.find((x) => x.key === key)
+        if (!t) return
+        if (store.loadSettings().theme !== key) {
+          store.saveSettings({ theme: key })
+          applySettings()
+          const r = parseHash()
+          if (r.kind === 'tab' && r.tab === 'settings') renderSettings()
+          toast('主题已切换为「' + t.name + '」')
+        }
+        if (!isWideNav()) closeTagDrawer()
+        return
+      }
+      if (e.target.hasAttribute('data-close')) closeTagDrawer()
+    })
 
     // 引用台账是 300ms 节流写的：切走 / 后台化时那几百毫秒里的最后一条还没落盘。
     // 不补这一下，"复制完立刻切走再回来"就会少一条（用户看不到，但统计是错的）。

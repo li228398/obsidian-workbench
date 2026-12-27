@@ -74,7 +74,19 @@
 <div id="tagdrawer" class="tagdrawer" hidden>
   <div class="tagmask" data-close="1"></div>
   <div class="tagsheet" role="dialog" aria-modal="true">
-    <div class="taghead"><span>导航</span><button class="mini" data-close="1">关闭</button></div>
+    <div class="taghead">
+      <div class="th-brand">
+        <span class="th-mark" aria-hidden="true"><i></i></span>
+        <span class="th-name">高亮块</span>
+        <span class="th-theme" id="th-theme-name">纸页</span>
+      </div>
+      <div class="theme-quick" role="group" aria-label="快速切换主题">
+        <button type="button" class="tq-btn" data-theme-quick="page" title="切换主题：纸页（暖纸 · 宋体）" aria-label="切换主题：纸页" aria-pressed="false"><i></i></button>
+        <button type="button" class="tq-btn" data-theme-quick="mist" title="切换主题：雾岚（冷雾 · 无衬线）" aria-label="切换主题：雾岚" aria-pressed="false"><i></i></button>
+        <button type="button" class="tq-btn" data-theme-quick="night" title="切换主题：墨夜（深底 · 暖金）" aria-label="切换主题：墨夜" aria-pressed="false"><i></i></button>
+      </div>
+      <button class="mini tag-close" data-close="1">关闭</button>
+    </div>
     <div id="tagtree-body" class="tagbody"></div>
     <div id="tagtree-foot" class="tagfoot"></div>
   </div>
