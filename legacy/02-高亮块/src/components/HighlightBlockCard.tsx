@@ -1,5 +1,5 @@
 import { UiIcon } from './Icons'
-﻿import React, { useState, memo, useCallback, useRef, useEffect, useMemo } from 'react'
+﻿import React, { useState, memo, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react'
 import { App, Menu, Notice } from 'obsidian'
 import { HighlightBlock, ThemeConfig, CardStatus, CARD_STATUS_META, CARD_STATUS_LIST } from '../types'
 import { resolveCardStatus } from '../core/inboxService'
@@ -75,6 +75,10 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
   // 不做浮层：浮层要算定位、要处理贴边与滚动跟随，收益却只是「多显示几行字」；
   // 就地展开用同一份 DOM，不动布局约定，也不会在卡片上下叠出第二层视觉。
   const [peek, setPeek] = useState(false)
+  // 26 极简皮肤：默认 3 行预览，点「展开（N 字）」就地展开全文；与 compact 悬停 peek 独立。
+  const [minimalExpanded, setMinimalExpanded] = useState(false)
+  const [minimalOverflow, setMinimalOverflow] = useState(false)
+  const minimalContentRef = useRef<HTMLDivElement>(null)
   const peekTimer = useRef<number | null>(null)
   const cancelPeek = useCallback(() => {
     if (peekTimer.current !== null) {
@@ -230,12 +234,36 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
 
   // 主题级卡片风格覆盖（视图内）：个别主题可在主题管理里指定 viewSkinId，优先于全局 Card Skin。
   // 语义区分：null = 未指定（不挂 class，跟随全局 cardStyle）；0 = 显式默认（原生），需挂 hb-theme-skin-0
-  // 以覆盖全局风格；1..25 = 具体 skin。
+  // 以覆盖全局风格；1..26 = 具体 skin。
   const themeSkinId = useMemo<number | null>(() => {
     if (!block.theme) return null
     const hit = (themes || []).find(t => t.name === block.theme)
     return (typeof hit?.viewSkinId === 'number' ? hit.viewSkinId : null)
   }, [block.theme, themes])
+  const isMinimalSkin = themeSkinId === 26 || (themeSkinId === null && typeof document !== 'undefined' && document.body.classList.contains('hb-skin-view-26'))
+
+  useEffect(() => {
+    setMinimalExpanded(false)
+  }, [block.id])
+
+  // 与侧栏同一口径：实测折叠 3 行是否真的溢出，避免短文本也冒出「展开」按钮。
+  useLayoutEffect(() => {
+    if (!isMinimalSkin) {
+      setMinimalOverflow(false)
+      return
+    }
+    if (minimalExpanded) return
+    const el = minimalContentRef.current
+    if (!el) return
+    const measure = (): void => {
+      setMinimalOverflow(el.scrollHeight - el.clientHeight > 2)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [isMinimalSkin, minimalExpanded, cardBody, highlightSearchTerm])
 
   // R6：源文件已删除/移动 → 卡片标记为「已失效」（灰显 + 角标）。
   // 基于 vault 路径自检，无需读取文件内容，开销极低，对所有使用该卡片的视图生效。
@@ -466,11 +494,24 @@ export const HighlightBlockCard = memo(function HighlightBlockCard({
           {/* 正文：已剥掉"被提升为标题的首行"与"末尾纯标签行" */}
           {cardBody && (
             <div
+              ref={minimalContentRef}
               className={compact ? 'hb-card-content-compact' : 'hb-card-content'}
-              style={{ userSelect: 'text', ...(compact && peek ? { display: 'block', WebkitLineClamp: 'unset', WebkitBoxOrient: 'unset', overflow: 'visible' } : null) }}
+              style={{ userSelect: 'text', ...(compact && peek ? { display: 'block', WebkitLineClamp: 'unset', WebkitBoxOrient: 'unset', overflow: 'visible' } : null), ...(isMinimalSkin && minimalExpanded ? { display: 'block', WebkitLineClamp: 'unset', WebkitBoxOrient: 'unset', overflow: 'visible' } : null) }}
             >
               <MarkdownContent app={app} content={cardBody} sourcePath={String(block.filePath || '')} highlight={highlightSearchTerm} />
             </div>
+          )}
+          {/* 26 极简：展开文案与侧栏共用「展开（N 字）」口径 */}
+          {isMinimalSkin && cardBody && (minimalOverflow || minimalExpanded) && (
+            <button
+              type="button"
+              className="hb-card-expand-btn"
+              aria-expanded={minimalExpanded}
+              onClick={(e) => { e.stopPropagation(); setMinimalExpanded(v => !v) }}
+            >
+              <span>{minimalExpanded ? '收起' : `展开（${countCharacters(block.content)} 字）`}</span>
+              <UiIcon name={minimalExpanded ? 'chevron-up' : 'chevron-down'} size={12} />
+            </button>
           )}
 
           {/* 标签 */}

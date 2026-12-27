@@ -227,18 +227,18 @@ function renderPanel(): void {
 		text: `验收标记 · ${marks.length} 条${errCount ? ` · 错误 ${errCount}` : ""}`,
 	});
 	const acts = head.createDiv({ cls: "wb-review-head-acts" });
-	const exportBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制报告" });
+	const exportBtn = acts.createEl("button", { cls: "wb-review-btn", text: "全部（含现场）" });
 	exportBtn.type = "button";
-	exportBtn.setAttribute("aria-label", "复制完整验收报告（含现场诊断、错误与交互）");
+	exportBtn.setAttribute("aria-label", "复制全部：所有标记 + 现场诊断、错误与交互");
 	exportBtn.addEventListener("click", () => void copyReport());
-	const marksOnlyBtn = acts.createEl("button", { cls: "wb-review-btn", text: "仅标记" });
+	const marksOnlyBtn = acts.createEl("button", { cls: "wb-review-btn", text: "全部标记" });
 	marksOnlyBtn.type = "button";
-	marksOnlyBtn.setAttribute("aria-label", "仅复制标记清单，不带日志与交互现场");
+	marksOnlyBtn.setAttribute("aria-label", "仅复制所有标记清单，不带日志与交互现场");
 	marksOnlyBtn.addEventListener("click", () => void copyReport(true));
-	const contextBtn = acts.createEl("button", { cls: "wb-review-btn", text: "复制现场" });
+	const contextBtn = acts.createEl("button", { cls: "wb-review-btn", text: "现场日志" });
 	contextBtn.type = "button";
-	contextBtn.setAttribute("aria-label", "复制当前现场：最近交互轨迹与运行时错误");
-	contextBtn.addEventListener("click", () => void copySceneContext());
+	contextBtn.setAttribute("aria-label", "只复制现场日志（最近交互与运行时错误，不含你的标记备注）");
+	contextBtn.title = "只复制调试现场，不含标记里的备注";
 	const clearBtn = acts.createEl("button", { cls: "wb-review-btn", text: "清空" });
 	clearBtn.type = "button";
 	clearBtn.addEventListener("click", () => {
@@ -254,7 +254,7 @@ function renderPanel(): void {
 
 	const tip = panel.createDiv({
 		cls: "wb-review-tip",
-		text: "开启时点击任意元素即可记录；按 Esc 退出。标记只在本地保存，不修改笔记。",
+		text: "开启时点击任意元素即可记录；按 Esc 退出。只反馈一条请点该行「复制此条」；「现场日志」只复制调试信息，不含备注。",
 	});
 	tip.setAttribute("role", "note");
 
@@ -272,10 +272,10 @@ function renderPanel(): void {
 			text: `${m.view || "当前视图"} · ${m.label}`,
 			attr: { title: m.selector },
 		});
-		const copyOne = row.createEl("button", { cls: "wb-review-btn", text: "复制" });
+		const copyOne = row.createEl("button", { cls: "wb-review-btn", text: "复制此条" });
 		copyOne.type = "button";
-		copyOne.setAttribute("aria-label", "只复制这一条标记（不用截图）");
-		copyOne.title = "只复制这一条标记";
+		copyOne.setAttribute("aria-label", "只复制这一条：备注 + 元素 + 选择器，不带现场日志");
+		copyOne.title = "只复制这一条（备注 + 元素 + 选择器）";
 		copyOne.addEventListener("click", () => void copySingleMark(m));
 		const loc = row.createEl("button", { cls: "wb-review-btn", text: "定位" });
 		loc.type = "button";

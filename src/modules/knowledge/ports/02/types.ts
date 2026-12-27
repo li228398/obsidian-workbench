@@ -223,7 +223,7 @@ export interface ThemeConfig {
   gradient?: ThemeGradient       // 可选渐变色配置
   
   // 卡片风格（Card Skin）绑定：按主题分别指定视图内 / 文档内风格，取代旧的单值 templateId。
-  // viewSkinId / docSkinId 为 Card Skin id（1-25），null/undefined = 跟随全局 cardStyle 兜底（默认原生）。
+  // viewSkinId / docSkinId 为 Card Skin id（1-26），null/undefined = 跟随全局 cardStyle 兜底（默认原生）。
   viewSkinId?: number | null
   docSkinId?: number | null
 

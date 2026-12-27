@@ -328,6 +328,17 @@ export const CARD_SKINS: CardSkin[] = [
     border: '1px solid rgba(120,110,90,0.22)',
     text: '#322c22', muted: '#827767', chip: 'rgba(120,110,90,0.10)',
     headerTint: 0, divider: 'rgba(120,110,90,0.22)', blur: 0
+  },
+  // 26 极简：结构型（2026-12-27 用户验收新增）——去卡壳的引用式列表，主题+摘要+标签+展开字数。
+  {
+    id: 26, name: '极简', family: 'outline', desc: '去卡壳的极简列表：主题 + 摘要 + 标签，超长内容按字数展开',
+    bg: 'linear-gradient(180deg, transparent, transparent)',
+    shadow: 'none',
+    shadowHover: 'none',
+    radius: '0px',
+    border: '0 solid transparent',
+    text: 'var(--wb-c-ink)', muted: 'var(--wb-c-ink-2)', chip: 'transparent',
+    headerTint: 0, divider: 'var(--wb-c-line)', blur: 0
   }
 ]
 
@@ -371,19 +382,19 @@ export const LEGACY_TEMPLATE_MAP: Record<number, number> = {
  * 与 null 语义严格区分：
  * - null / undefined = 未指定，跟随全局 cardStyle（全局改了它跟着变）
  * - 0（DEFAULT_SKIN_ID）= 显式强制原生外观，即使全局设了某种风格，该主题仍保持原生
- * - 1..25 = 强制使用某个具体 skin
+ * - 1..26 = 强制使用某个具体 skin
  */
 export const DEFAULT_SKIN_ID = 0
 
 /**
  * 可选项按作用域收敛（2026-12-19 用户反馈「九个太多，合并为六个不包含原皮」）：
  *  - 文档内：默认（原生） + 25 摘录 = 共 2 个（保持不变）
- *  - 视图内：仅 6 个设计风格（4 牛皮 / 21 手札 / 22 档案 / 23 琉璃 / 24 夜航 / 25 摘录），不提供原生皮选项卡；
+ *  - 视图内：仅 7 个设计风格（4 牛皮 / 21 手札 / 22 档案 / 23 琉璃 / 24 夜航 / 25 摘录 / 26 极简），不提供原生皮选项卡；
  *    作用范围仅 `.highlight-block-card`（浏览 / 闪念 / 引用视图右侧栏），侧边栏 `.hb-sidebar-card` 保持自带样式不换肤
  * 刻意不收：墨线 / 虚线（与手札/牛皮区分度低）、素纸/雪野等白底卡、霓虹等强发光高饱和款。
  */
 export const DOC_SKIN_IDS: readonly number[] = [25]
-export const VIEW_SKIN_IDS: readonly number[] = [4, 21, 22, 23, 24, 25]
+export const VIEW_SKIN_IDS: readonly number[] = [4, 21, 22, 23, 24, 25, 26]
 
 /** 某作用域下允许在主题管理里展示的非默认皮肤（默认「原生」由独立入口固定提供）。 */
 export function getScopedSkins(scope: "doc" | "view") {
@@ -425,7 +436,7 @@ const VIEW_TARGETS = '.highlight-block-card'
 const DOC_TARGET = '.callout[data-callout^="highlight-"]'
 
 /**
- * 生成全部 25 个 skin 的 CSS（作用域分离：视图内 / 文档内各一套 body class）。
+ * 生成全部 26 个 skin 的 CSS（作用域分离：视图内 / 文档内各一套 body class）。
  * 只声明变量，不写任何具体属性 —— 具体属性由 styles.css / CalloutStyles 用 var() 消费。
  */
 export function generateSkinsCSS(): string {

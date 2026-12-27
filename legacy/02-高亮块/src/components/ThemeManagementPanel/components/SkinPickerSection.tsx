@@ -75,6 +75,7 @@ function SkinMiniPreview({ skin }: { skin: CardSkin }) {
   const isDossier = skin.id === 22
   const isGlass = skin.id === 23
   const isLamp = skin.id === 24
+  const isMinimal = skin.id === 26
   const line = (w: string, o: number, h = '4px') => (
     <span style={{ display: 'block', height: h, width: w, borderRadius: '2px', background: skin.text, opacity: o }} />
   )
@@ -85,13 +86,14 @@ function SkinMiniPreview({ skin }: { skin: CardSkin }) {
         position: 'relative',
         height: '50px',
         flex: 'none',
-        borderRadius: skin.radius,
-        border: skin.border,
+        borderRadius: isMinimal ? 0 : skin.radius,
+        border: isMinimal ? '0' : skin.border,
+        borderBottom: isMinimal ? `thin solid ${skin.divider}` : undefined,
         background: skin.bg,
-        boxShadow: '0 2px 4px rgba(0,0,0,0.18)',
+        boxShadow: isMinimal ? 'none' : '0 2px 4px rgba(0,0,0,0.18)',
         overflow: 'hidden',
         boxSizing: 'border-box',
-        padding: isDossier ? '6px 8px 6px 14px' : '6px 10px',
+        padding: isDossier ? '6px 8px 6px 14px' : (isMinimal ? '4px 2px' : '6px 10px'),
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
@@ -108,7 +110,17 @@ function SkinMiniPreview({ skin }: { skin: CardSkin }) {
       {isLamp && (
         <span style={{ position: 'absolute', right: '10px', top: '8px', width: '6px', height: '6px', borderRadius: '50%', background: 'rgba(240,210,160,1)', boxShadow: '0 0 8px 2px rgba(240,210,160,0.5)' }} />
       )}
-      {isQuote ? (
+      {isMinimal ? (
+        <>
+          <span style={{ display: 'block', height: '4px', width: '48%', borderRadius: '2px', background: 'var(--wb-c-ink)', opacity: 0.75 }} />
+          {line('88%', 0.32)}
+          {line('66%', 0.22)}
+          <span style={{ display: 'flex', gap: '4px', marginTop: '2px' }}>
+            <span style={{ display: 'block', height: '8px', width: '24px', borderRadius: '4px', border: `thin solid ${skin.divider}` }} />
+            <span style={{ display: 'block', height: '8px', width: '18px', borderRadius: '4px', border: `thin solid ${skin.divider}` }} />
+          </span>
+        </>
+      ) : isQuote ? (
         <>
           <span style={{ position: 'absolute', left: '6px', top: '-2px', fontSize: '24px', lineHeight: '1', fontFamily: 'Georgia, serif', color: skin.text, opacity: 0.35 }}>“</span>
           {line('76%', 0.55)}

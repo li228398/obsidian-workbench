@@ -88,7 +88,7 @@ export function applyCardSkins(settings: { cardStyle?: CardStyleSettings | null;
     let css = getStaticSkinsCss()
     for (const theme of themes) {
       const suffix = themeNameToCalloutSuffix(theme.name)
-      // 视图内：0 = 显式原生（强制，不受全局影响）；1..25 = 具体 skin；null = 跟随全局
+      // 视图内：0 = 显式原生（强制，不受全局影响）；1..26 = 具体 skin；null = 跟随全局
       if (isDefaultSkin(theme.viewSkinId)) {
         css += '\n\n/* 主题级覆盖（视图内）：' + theme.name + ' → 默认（原生样式） */\n' +
           generateDefaultSkinCSS('view')

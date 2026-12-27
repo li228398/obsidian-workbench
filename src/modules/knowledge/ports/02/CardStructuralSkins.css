@@ -99,3 +99,122 @@ body.hb-skin-doc-25 .callout[data-callout^="highlight-"] > .callout-title {
   font-size: 12px;
   opacity: 0.8;
 }
+
+/* ── 26 极简：去卡壳的引用式列表（主题 + 摘要 + 标签 + 展开字数；2026-12-27） ──
+ * 选择器加 html 前缀提高一级特异性，压过运行时 <style> 注入的皮肤变量规则（同权重时后者更靠后）。 */
+html body.hb-skin-view-26 .highlight-block-card,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 {
+  display: block;
+  margin: 0;
+  padding: 10px 2px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--wb-c-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+html body.hb-skin-view-26 .highlight-block-card:hover,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 3%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-left-bar,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-left-bar { display: none; }
+html body.hb-skin-view-26 .highlight-block-card .hb-card-header,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-header {
+  background: transparent;
+  padding: 0 0 4px;
+  border-bottom: 0;
+  gap: 8px;
+  align-items: center;
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-theme-label,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-theme-label {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+/* 极简不显示状态徽章与多余头部分割，保持引用式扁平观感（状态仍可在 ⋯ 菜单里操作） */
+html body.hb-skin-view-26 .highlight-block-card .hb-card-status-badge,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-status-badge { display: none; }
+html body.hb-skin-view-26 .highlight-block-card .hb-card-body,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-body { padding: 0; }
+html body.hb-skin-view-26 .highlight-block-card .hb-card-date,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-date {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 400;
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-title,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-content,
+html body.hb-skin-view-26 .highlight-block-card .hb-card-content-compact,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-content,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-content-compact {
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--wb-c-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* 极简展开/收起：纯文字 + 小箭头，不抢正文 */
+html body.hb-skin-view-26 .highlight-block-card .hb-card-expand-btn,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--interactive-accent);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-expand-btn:hover,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-expand-btn:hover {
+  text-decoration: underline;
+  background: transparent;
+}
+/* 极简不再用上下两道分割线，靠留白分组，标签只保留描边胶囊 */
+html body.hb-skin-view-26 .highlight-block-card .hb-card-divider,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-divider { display: none; }
+html body.hb-skin-view-26 .highlight-block-card .hb-card-tags,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-tags { margin-top: 10px; }
+html body.hb-skin-view-26 .highlight-block-card .hb-tags-row,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-tags-row { gap: 6px; }
+html body.hb-skin-view-26 .highlight-block-card .hb-tag,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-tag {
+  border: 1px solid var(--wb-c-line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--wb-c-ink-2);
+  padding: 1px 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-footer,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-footer {
+  margin-top: 8px;
+  padding: 8px 0 0;
+  border-top: 0;
+  gap: 10px 12px;
+  font-size: 11px;
+  color: var(--wb-c-ink-3);
+}
+html body.hb-skin-view-26 .highlight-block-card .hb-card-footer .hb-card-footer-item,
+html body.hb-skin-view .highlight-block-card.hb-theme-skin-26 .hb-card-footer .hb-card-footer-item {
+  color: var(--wb-c-ink-3);
+}
