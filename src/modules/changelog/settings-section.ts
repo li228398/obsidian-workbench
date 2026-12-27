@@ -11,7 +11,7 @@
 // 本区只收"不配就跑不起来"的几项。
 
 import { MODULE_ORDER, type ModuleContext } from "../../core/modules/contract.ts";
-import type { SettingsSection } from "../../core/settings/types.ts";
+import type { SettingsSection, SettingItem } from "../../core/settings/types.ts";
 import type {
   AutoOrganizeSettings,
   BlockOpsSettingsFields,
@@ -40,6 +40,20 @@ import type { LegacyChangelogHost } from "./host/types.ts";
  * 分类规则（`ClassifyRule` 带 `match` 联合类型）与摘录分流档案装不进 8 种标量控件，
  * 仍在各自模态里编辑，desc 已如实写明，不在设置页造一个"点不动的入口"。
  */
+/** 权重数值项统一形态：0~1、0.05 步长；0 等同于关闭该维度，数值不做自动归一（只影响排序相对高低）。 */
+function completionWeight(
+  key: string,
+  label: string,
+  desc: string,
+  def: number,
+  group: string,
+): SettingItem {
+  return { key, label, kind: "number", group, desc, default: def, min: 0, max: 1, step: 0.05 };
+}
+
+const COMPLETION_RANK_GROUP = "补全权重 · 评分公式";
+const COMPLETION_SCOPE_GROUP = "补全权重 · 各范围";
+
 export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
   id: "changelog",
   title: "仓库变动（01）",
@@ -872,6 +886,26 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       desc: "移动端编辑器不注册补全，避免软键盘遮挡。",
       default: DEFAULT_COMPLETION.disableOnMobile,
     },
+
+    // ── 补全权重矩阵（2026-12-27）：把原先写死在 rank / matchScore 里的权重开放出来 ──
+    completionWeight("completion-rank-match", "文本匹配权重", "候选与输入的字面匹配程度（前缀/覆盖/位置综合分）。默认 0.40。", DEFAULT_COMPLETION.rankWeights.match, COMPLETION_RANK_GROUP),
+    completionWeight("completion-rank-semantic", "语义关联权重", "候选来自语义实体（最近改动、在读、收藏、待查片段、重要日期）时的加分。默认 0.20。", DEFAULT_COMPLETION.rankWeights.semantic, COMPLETION_RANK_GROUP),
+    completionWeight("completion-rank-history", "使用历史权重", "你过去选中该候选的次数带来的加分。默认 0.20。", DEFAULT_COMPLETION.rankWeights.history, COMPLETION_RANK_GROUP),
+    completionWeight("completion-rank-freshness", "新鲜度权重", "候选刚出现过 / 刚改过的新鲜程度加分。默认 0.10。", DEFAULT_COMPLETION.rankWeights.freshness, COMPLETION_RANK_GROUP),
+    completionWeight("completion-rank-scope", "范围权重维度", "下面「各范围」权重的总开关系数；调成 0 则完全忽略来源差异。默认 0.10。", DEFAULT_COMPLETION.rankWeights.scope, COMPLETION_RANK_GROUP),
+    completionWeight("completion-rank-prior", "提供方先验权重", "各来源给出的先验分（如全库词频、词典优先级）。默认 0.05，用来做细粒度的同分决胜。", DEFAULT_COMPLETION.rankWeights.prior, COMPLETION_RANK_GROUP),
+    completionWeight("completion-match-prefix", "匹配 · 前缀命中权重", "候选以输入开头时拿满该项；不是前缀则为 0。默认 0.50。", DEFAULT_COMPLETION.matchWeights.prefix, COMPLETION_RANK_GROUP),
+    completionWeight("completion-match-coverage", "匹配 · 片段覆盖权重", "输入拆词（中文 bigram / 英文整词）后被候选覆盖的比例。默认 0.30。", DEFAULT_COMPLETION.matchWeights.coverage, COMPLETION_RANK_GROUP),
+    completionWeight("completion-match-position", "匹配 · 位置靠前权重", "命中位置越靠前得分越高（越靠后越低）。默认 0.20。", DEFAULT_COMPLETION.matchWeights.position, COMPLETION_RANK_GROUP),
+
+    completionWeight("completion-weight-current-file", "当前文档范围权重", "当前正在编辑的笔记里的词与小节标题的优先级。默认 1.00。", DEFAULT_COMPLETION.scopeWeights.currentFile, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-vault", "全库范围权重", "全库笔记词的优先级。默认 0.50。", DEFAULT_COMPLETION.scopeWeights.vault, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-dictionary", "自定义词典范围权重", "自定义词典 / 内置词典片段的优先级。默认 0.70。", DEFAULT_COMPLETION.scopeWeights.dictionary, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-semantic", "语义实体范围权重", "最近改动 / 在读 / 收藏 / 待查片段 / 重要日期的优先级。默认 0.85。", DEFAULT_COMPLETION.scopeWeights.semantic, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-frontmatter-key", "frontmatter 键范围权重", "frontmatter 键名补全的优先级。默认 0.90。", DEFAULT_COMPLETION.scopeWeights.frontmatterKey, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-frontmatter-value", "frontmatter 值范围权重", "frontmatter 键对应高频取值补全的优先级。默认 0.90。", DEFAULT_COMPLETION.scopeWeights.frontmatterValue, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-tag", "标签范围权重", "全库标签（含子标签）补全的优先级。默认 0.60。", DEFAULT_COMPLETION.scopeWeights.tag, COMPLETION_SCOPE_GROUP),
+    completionWeight("completion-weight-block-ref", "行内块引用范围权重", "@ 行内块引用候选的优先级。默认 0.90。", DEFAULT_COMPLETION.scopeWeights.blockRef, COMPLETION_SCOPE_GROUP),
   ],
 };
 
@@ -1234,6 +1268,18 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
   const baseCompletion = {
     ...DEFAULT_COMPLETION,
     ...((host.settings.completion as object | undefined) ?? {}),
+    rankWeights: {
+      ...DEFAULT_COMPLETION.rankWeights,
+      ...(((host.settings.completion as { rankWeights?: Partial<typeof DEFAULT_COMPLETION.rankWeights> } | undefined)?.rankWeights) ?? {}),
+    },
+    matchWeights: {
+      ...DEFAULT_COMPLETION.matchWeights,
+      ...(((host.settings.completion as { matchWeights?: Partial<typeof DEFAULT_COMPLETION.matchWeights> } | undefined)?.matchWeights) ?? {}),
+    },
+    scopeWeights: {
+      ...DEFAULT_COMPLETION.scopeWeights,
+      ...(((host.settings.completion as { scopeWeights?: Partial<typeof DEFAULT_COMPLETION.scopeWeights> } | undefined)?.scopeWeights) ?? {}),
+    },
   } as typeof DEFAULT_COMPLETION;
   const cBool = (key: string, fallback: boolean): boolean => readSetting(key, fallback) === true;
   const cBoolDefaultTrue = (key: string, fallback: boolean): boolean => readSetting(key, fallback) !== false;
@@ -1265,7 +1311,30 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
         maxSuggestions: cNum("completion-max-suggestions", baseCompletion.maxSuggestions, 1, 50),
         fuzzy: cBoolDefaultTrue("completion-fuzzy", baseCompletion.fuzzy),
         minScore: cNum("completion-min-score", baseCompletion.minScore, 0, 1),
-        scopeWeights: { ...baseCompletion.scopeWeights },
+        scopeWeights: {
+          ...baseCompletion.scopeWeights,
+          currentFile: cNum("completion-weight-current-file", baseCompletion.scopeWeights.currentFile, 0, 1),
+          vault: cNum("completion-weight-vault", baseCompletion.scopeWeights.vault, 0, 1),
+          dictionary: cNum("completion-weight-dictionary", baseCompletion.scopeWeights.dictionary, 0, 1),
+          semantic: cNum("completion-weight-semantic", baseCompletion.scopeWeights.semantic, 0, 1),
+          frontmatterKey: cNum("completion-weight-frontmatter-key", baseCompletion.scopeWeights.frontmatterKey, 0, 1),
+          frontmatterValue: cNum("completion-weight-frontmatter-value", baseCompletion.scopeWeights.frontmatterValue, 0, 1),
+          tag: cNum("completion-weight-tag", baseCompletion.scopeWeights.tag, 0, 1),
+          blockRef: cNum("completion-weight-block-ref", baseCompletion.scopeWeights.blockRef, 0, 1),
+        },
+        rankWeights: {
+          match: cNum("completion-rank-match", baseCompletion.rankWeights.match, 0, 1),
+          semantic: cNum("completion-rank-semantic", baseCompletion.rankWeights.semantic, 0, 1),
+          history: cNum("completion-rank-history", baseCompletion.rankWeights.history, 0, 1),
+          freshness: cNum("completion-rank-freshness", baseCompletion.rankWeights.freshness, 0, 1),
+          scope: cNum("completion-rank-scope", baseCompletion.rankWeights.scope, 0, 1),
+          prior: cNum("completion-rank-prior", baseCompletion.rankWeights.prior, 0, 1),
+        },
+        matchWeights: {
+          prefix: cNum("completion-match-prefix", baseCompletion.matchWeights.prefix, 0, 1),
+          coverage: cNum("completion-match-coverage", baseCompletion.matchWeights.coverage, 0, 1),
+          position: cNum("completion-match-position", baseCompletion.matchWeights.position, 0, 1),
+        },
         semanticPrefix: cStr("completion-semantic-prefix", baseCompletion.semanticPrefix),
         semanticAutoTrigger: cBool("completion-semantic-auto", baseCompletion.semanticAutoTrigger),
         dictionaryPaths: cStr("completion-dictionary-paths", baseCompletion.dictionaryPaths),

@@ -179,6 +179,7 @@ function enrichedSnap() {
   ok('大纲收藏显示分组路径与进度', /论文 \/ 待读/.test(favText) && /60%/.test(favText))
   ok('大纲收藏显示已读大纲计数', /1\s*已读大纲/.test(favText.replace(/\s+/g, ' ')), ($('.dt-prefs-chips')?.textContent || '').replace(/\s+/g, ' ').trim())
   ok('显示 md 备份状态', /大纲收藏备份\.md/.test(favText) && /md 备份已就绪/.test(favText))
+  ok('说明导出 JSON 可在 Obsidian 设置里回导', /从 JSON 备份回导/.test(favText))
   ok('独立页有「只看未读」筛选', $$('[data-lib-filter]').length === 2)
   $('[data-lib-filter="unread"]').click(); await tick(20)
   ok('只看未读：喜欢文档剩 1 条、大纲收藏剩 1 条', $$('.dt-fav').length === 1 && $$('.dt-ol').length === 1, `${$$('.dt-fav').length} / ${$$('.dt-ol').length}`)

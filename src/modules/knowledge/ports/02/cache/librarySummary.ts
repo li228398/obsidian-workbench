@@ -37,6 +37,10 @@ export interface SnapshotOutlineBookmark {
   displayName?: string
   groupPath: string[]
   level: number
+  /** 重复标题出现序号（可选；备份回导时用于精确匹配） */
+  occurrence?: number
+  /** 祖先标题链（可选；备份回导时用于标题迁移消歧） */
+  ancestorTitles?: string[]
   readState: 'unread' | 'reading' | 'done'
   progress?: number
   note?: string

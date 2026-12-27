@@ -47,8 +47,9 @@ export const SNAPSHOT_HTML = '高亮块.html'
  * 否则「结构改了但块内容没变」会被幂等跳过，新字段永远落不了盘。
  * 2026-11-05 P3：新增每卡 usageCount / lastUsedAt 与顶层 drafts 索引 → 2 升 3。
  * 2026-12-27 v2.3：新增顶层 library（全库文档 / 阅读整理矩阵 / 喜欢文档 / 大纲收藏）→ 3 升 4。
+ * 2026-12-27 v2.4：library.outlineBookmarks 增加 occurrence / ancestorTitles（供备份回导精确定位重复标题与迁移标题）→ 4 升 5。
  */
-export const PUBLISH_FORMAT = 4
+export const PUBLISH_FORMAT = 5
 
 export const PLUGIN_ID = 'obsidian-highlight-blocks'
 

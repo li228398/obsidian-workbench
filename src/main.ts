@@ -50,6 +50,7 @@ import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar
 import { FloatingTocManager } from "./modules/outline/ports/03/floating-toc-view.ts";
 import { HeadingTimeTagService } from "./modules/outline/ports/03/heading-time-tag.ts";
 import { DocReplaceModal } from "./modules/outline/ports/03/doc-replace-modal.ts";
+import { openBookmarkBackupImport } from "./modules/outline/bookmark-backup-import.ts";
 import { createKnowledgeModule } from "./modules/knowledge/index.ts";
 import { createKnowledgeAppPort } from "./modules/knowledge/public.ts";
 import { WorkbenchSettingTab } from "./settings-tab.ts";
@@ -263,6 +264,10 @@ export default class WorkbenchPlugin extends Plugin {
         // Obsidian Modal 构造依赖 app.scope，只读 App 门面会报 pushScope 未定义，必须走真 App
         openDocReplaceModal: (filePath, exclusions) => {
           new DocReplaceModal(this.app, filePath, exclusions).open();
+        },
+        // 2026-12-27：大纲收藏 JSON 备份回导（文件选择 + 真 App 定位标题 + 预览模态）
+        openBookmarkBackupImport: (store, headingIndex) => {
+          openBookmarkBackupImport({ app: this.app, store, headingIndex });
         },
         // 迁移 P2-1：编辑工具栏依赖真 workspace/commands；设置面由模块经 host 提供。
         // 模块卸载（开关 outline）时 offref + destroyAll，避免切标签后被事件重新挂回。

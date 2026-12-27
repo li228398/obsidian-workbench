@@ -50,9 +50,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，85 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 自动补全与词典 25），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，102 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 自动补全与词典 25 + 补全权重矩阵 17），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 85);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 102);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -433,4 +433,116 @@ test("P3-3 · 排版整理设置区 13 项齐全，改设置后 host.settings.li
   // 空属性名回落到默认，避免把属性写进空键
   await store.set("changelog", "linter-prop-name", "   ");
   assert.equal(host.settings.linter.propName, "修改");
+});
+
+// ───────────────── 补全权重矩阵（2026-12-27） ─────────────────
+
+test("补全权重矩阵：17 项齐全、默认值与核心公式一致（0.40/0.20/0.20/0.10/0.10/0.05 + 匹配 0.5/0.3/0.2 + 八范围权重）", () => {
+  const rankGroup = CHANGELOG_SETTINGS_SECTION.items.filter((it) => it.group === "补全权重 · 评分公式");
+  const scopeGroup = CHANGELOG_SETTINGS_SECTION.items.filter((it) => it.group === "补全权重 · 各范围");
+  assert.equal(rankGroup.length, 9);
+  assert.equal(scopeGroup.length, 8);
+  const byKey = new Map(CHANGELOG_SETTINGS_SECTION.items.map((it) => [it.key, it as unknown as Record<string, unknown>]));
+  assert.equal(byKey.get("completion-rank-match")?.default, 0.4);
+  assert.equal(byKey.get("completion-rank-semantic")?.default, 0.2);
+  assert.equal(byKey.get("completion-rank-history")?.default, 0.2);
+  assert.equal(byKey.get("completion-rank-freshness")?.default, 0.1);
+  assert.equal(byKey.get("completion-rank-scope")?.default, 0.1);
+  assert.equal(byKey.get("completion-rank-prior")?.default, 0.05);
+  assert.equal(byKey.get("completion-match-prefix")?.default, 0.5);
+  assert.equal(byKey.get("completion-match-coverage")?.default, 0.3);
+  assert.equal(byKey.get("completion-match-position")?.default, 0.2);
+  assert.equal(byKey.get("completion-weight-current-file")?.default, 1);
+  assert.equal(byKey.get("completion-weight-vault")?.default, 0.5);
+  assert.equal(byKey.get("completion-weight-dictionary")?.default, 0.7);
+  assert.equal(byKey.get("completion-weight-semantic")?.default, 0.85);
+  assert.equal(byKey.get("completion-weight-frontmatter-key")?.default, 0.9);
+  assert.equal(byKey.get("completion-weight-frontmatter-value")?.default, 0.9);
+  assert.equal(byKey.get("completion-weight-tag")?.default, 0.6);
+  assert.equal(byKey.get("completion-weight-block-ref")?.default, 0.9);
+});
+
+test("补全权重投影：默认全部走默认值，改键立刻读到新值，越界夹紧到 0~1", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  assert.equal(host.settings.completion.rankWeights.match, 0.4);
+  assert.equal(host.settings.completion.matchWeights.prefix, 0.5);
+  assert.equal(host.settings.completion.scopeWeights.vault, 0.5);
+
+  await store.set("changelog", "completion-rank-match", 0.7);
+  await store.set("changelog", "completion-rank-semantic", 0.05);
+  await store.set("changelog", "completion-match-prefix", 0.2);
+  await store.set("changelog", "completion-match-coverage", 0.65);
+  await store.set("changelog", "completion-weight-vault", 0.15);
+  await store.set("changelog", "completion-weight-current-file", 0.8);
+  const c = host.settings.completion;
+  assert.equal(c.rankWeights.match, 0.7);
+  assert.equal(c.rankWeights.semantic, 0.05);
+  assert.equal(c.matchWeights.prefix, 0.2);
+  assert.equal(c.matchWeights.coverage, 0.65);
+  assert.equal(c.scopeWeights.vault, 0.15);
+  assert.equal(c.scopeWeights.currentFile, 0.8);
+
+  await store.set("changelog", "completion-rank-match", 9);
+  await store.set("changelog", "completion-weight-vault", -3);
+  assert.equal(host.settings.completion.rankWeights.match, 1, "权重上限夹到 1");
+  assert.equal(host.settings.completion.scopeWeights.vault, 0, "权重下限夹到 0");
+});
+
+test("补全权重投影：旧 completion 对象里已有 rankWeights / matchWeights / scopeWeights 时，未显式保存的键回落到旧值", () => {
+  const store = makeStore();
+  const host = makeHost({
+    completion: {
+      rankWeights: { match: 0.33, semantic: 0.11 },
+      matchWeights: { prefix: 0.21 },
+      scopeWeights: { vault: 0.12 },
+    },
+  });
+  // 与 settings-exposure 同形：带 has 的 ctx 才会走「显式落盘 → 旧对象兜底」分支
+  bindSettingsProjection(host, {
+    settings: {
+      has: (key: string) => store.has("changelog", key),
+      get: (key: string) => store.get("changelog", key),
+      set: (key: string, value: unknown) => store.set("changelog", key, value),
+      state: {
+        get: <T,>(path: string, fallback: T): T =>
+          path.startsWith("changelog.")
+            ? store.getState("changelog", path.slice("changelog.".length), fallback)
+            : fallback,
+      },
+    },
+  } as never);
+  const c = host.settings.completion;
+  assert.equal(c.rankWeights.match, 0.33);
+  assert.equal(c.rankWeights.semantic, 0.11);
+  assert.equal(c.rankWeights.history, 0.2, "旧对象没写的维度仍取默认");
+  assert.equal(c.matchWeights.prefix, 0.21);
+  assert.equal(c.matchWeights.coverage, 0.3);
+  assert.equal(c.scopeWeights.vault, 0.12);
+  assert.equal(c.scopeWeights.currentFile, 1);
+});
+
+test("补全排序：rank / matchScore 真正使用传入的权重（默认值同旧公式）", async () => {
+  const { rank, matchScore, DEFAULT_MATCH_WEIGHTS, DEFAULT_RANK_WEIGHTS } = await import(
+    "../modules/changelog/ports/01/core/completion.ts"
+  );
+  assert.equal(matchScore("abc", "abc"), 0.5 * 1 + 0.3 * 1 + 0.2 * 1);
+  assert.equal(matchScore("abc", "abc", { prefix: 1, coverage: 0, position: 0 }), 1);
+  assert.equal(matchScore("abc", "xabc", { prefix: 1, coverage: 0, position: 0 }), 0);
+  assert.equal(DEFAULT_MATCH_WEIGHTS.prefix, 0.5);
+  assert.equal(DEFAULT_RANK_WEIGHTS.match, 0.4);
+
+  const cands = [
+    { text: "ab", scope: "vault" as const, semantic: 0, history: 1 },
+    { text: "ab2", scope: "vault" as const, semantic: 1, history: 0 },
+  ];
+  const base = { scopeWeights: { vault: 0.5 }, minScore: 0.1, maxSuggestions: 8, fuzzy: true };
+  const byDefault = rank(cands, "ab", base);
+  assert.equal(byDefault[0].text, "ab", "默认公式下匹配与历史让 ab 领先");
+  const bySemantic = rank(cands, "ab", {
+    ...base,
+    weights: { match: 0, semantic: 1, history: 0, freshness: 0, scope: 0, prior: 0 },
+  });
+  assert.equal(bySemantic[0].text, "ab2", "把语义权重拉满、匹配与历史归零后，语义候选应反超");
 });

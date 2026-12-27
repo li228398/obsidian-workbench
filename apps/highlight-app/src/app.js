@@ -7225,7 +7225,7 @@
           <span class="dt-prefchip is-note">${esc(backupTxt)}</span>
         </div>
         <div class="dt-prefs-foot">
-          <span class="dt-prefs-note">喜欢文档来自 Obsidian 原生文件书签与收藏高亮块；大纲收藏来自大纲视图的收藏。结构化副本随镜像写入 snapshot.json / snapshot.prev.json，另存一份 JSON 可作为只读备份；Markdown 备份由插件写入大纲视图设置的路径。</span>
+          <span class="dt-prefs-note">喜欢文档来自 Obsidian 原生文件书签与收藏高亮块；大纲收藏来自大纲视图的收藏。结构化副本随镜像写入 snapshot.json / snapshot.prev.json，另存一份 JSON 可作只读备份；需要恢复时在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择这份 JSON，可预览后合并或覆盖回导。Markdown 备份由插件写入大纲视图设置的路径。</span>
           <button class="dt-btn ghost" data-dt-backup="1">${ic('doc')} 导出喜欢与大纲备份</button>
         </div>
         <div class="lib-filter" role="group" aria-label="筛选">

@@ -634,6 +634,18 @@ export class BookmarkView extends ItemView {
                     : []),
             ],
             more: [
+                ...((this.plugin as any)?.openBookmarkImportJson
+                    ? [
+                          {
+                              label: "从 JSON 备份回导…",
+                              icon: "upload",
+                              group: "维护",
+                              onClick: () => {
+                                  (this.plugin as any)?.openBookmarkImportJson?.();
+                              },
+                          },
+                      ]
+                    : []),
                 {
                     label: "收藏体检（重新定位失效 / 改名）",
                     icon: "stethoscope",

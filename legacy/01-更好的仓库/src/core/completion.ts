@@ -61,11 +61,48 @@ export function tokenize(text: string): string[] {
 	return out;
 }
 
+/** 匹配打分的三项子权重（前缀命中 / bigram 覆盖 / 位置靠前）；设置页可调。 */
+export interface CompletionMatchWeights {
+	prefix: number;
+	coverage: number;
+	position: number;
+}
+
+/** 排序打分权重（文本匹配 / 语义 / 历史 / 新鲜度 / 范围 / 先验）；设置页可调。 */
+export interface CompletionRankWeights {
+	match: number;
+	semantic: number;
+	history: number;
+	freshness: number;
+	scope: number;
+	prior: number;
+}
+
+export const DEFAULT_MATCH_WEIGHTS: CompletionMatchWeights = {
+	prefix: 0.5,
+	coverage: 0.3,
+	position: 0.2,
+};
+
+export const DEFAULT_RANK_WEIGHTS: CompletionRankWeights = {
+	match: 0.4,
+	semantic: 0.2,
+	history: 0.2,
+	freshness: 0.1,
+	scope: 0.1,
+	prior: 0.05,
+};
+
 /**
- * 匹配打分 0~1：0.5×前缀命中 + 0.3×bigram 覆盖率 + 0.2×位置靠前程度。
+ * 匹配打分 0~1：默认 0.5×前缀命中 + 0.3×bigram 覆盖率 + 0.2×位置靠前程度。
  * 低于阈值（默认 0.35）的候选由 rank() 直接丢弃，避免「沾边就推荐」。
+ * weights 由设置页「补全权重矩阵」开放，缺省与旧公式完全一致。
  */
-export function matchScore(query: string, candidate: string): number {
+export function matchScore(
+	query: string,
+	candidate: string,
+	weights: Partial<CompletionMatchWeights> = DEFAULT_MATCH_WEIGHTS,
+): number {
 	const q = (query ?? "").trim().toLowerCase();
 	const c = (candidate ?? "").toLowerCase();
 	if (!q || !c) return 0;
@@ -83,7 +120,8 @@ export function matchScore(query: string, candidate: string): number {
 	} else {
 		coverage = idx >= 0 ? 1 : 0;
 	}
-	return 0.5 * prefixHit + 0.3 * coverage + 0.2 * position;
+	const w = { ...DEFAULT_MATCH_WEIGHTS, ...(weights ?? {}) };
+	return w.prefix * prefixHit + w.coverage * coverage + w.position * position;
 }
 
 /**
@@ -240,6 +278,10 @@ export interface RankOptions {
 	minScore: number;
 	maxSuggestions: number;
 	fuzzy: boolean;
+	/** 排序六维权重；缺省保持默认 0.40 / 0.20 / 0.20 / 0.10 / 0.10 / 0.05 */
+	weights?: Partial<CompletionRankWeights>;
+	/** 文本匹配三项子权重；缺省保持 0.5 / 0.3 / 0.2 */
+	matchWeights?: Partial<CompletionMatchWeights>;
 }
 
 /**
@@ -254,11 +296,13 @@ export function rank(
 ): RankedCandidate[] {
 	const q = (query ?? "").trim();
 	if (!q) return [];
+	const w6 = { ...DEFAULT_RANK_WEIGHTS, ...(opts.weights ?? {}) };
+	const mw = { ...DEFAULT_MATCH_WEIGHTS, ...(opts.matchWeights ?? {}) };
 	const out: RankedCandidate[] = [];
 	for (const c of candidates) {
 		const target = c.display ?? c.text;
 		if (!target) continue;
-		const m = matchScore(q, target);
+		const m = matchScore(q, target, mw);
 		if (opts.fuzzy) {
 			if (m < opts.minScore) continue;
 		} else if (!target.toLowerCase().includes(q.toLowerCase())) {
@@ -266,12 +310,12 @@ export function rank(
 		}
 		const w = opts.scopeWeights[c.scope] ?? 0.5;
 		const score =
-			0.4 * m +
-			0.2 * (c.semantic ?? 0) +
-			0.2 * (c.history ?? 0) +
-			0.1 * (c.freshness ?? 0) +
-			0.1 * w +
-			0.05 * (c.prior ?? 0);
+			w6.match * m +
+			w6.semantic * (c.semantic ?? 0) +
+			w6.history * (c.history ?? 0) +
+			w6.freshness * (c.freshness ?? 0) +
+			w6.scope * w +
+			w6.prior * (c.prior ?? 0);
 		out.push({ ...c, score, scopes: [c.scope] });
 	}
 

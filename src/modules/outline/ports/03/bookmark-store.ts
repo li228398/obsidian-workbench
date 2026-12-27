@@ -116,6 +116,28 @@ export interface BookmarkSpec {
     wordCount: number;
 }
 
+/** 备份回导条目：软锚点 + 分组路径 + 可选元数据（来自高亮块 App 的喜欢与大纲 JSON 或 snapshot.json） */
+export interface BookmarkImportEntry extends BookmarkSpec {
+    /** 备份里的原 id；合并导入时若与现有 id 冲突会自动换新 id，覆盖恢复时优先保留 */
+    id?: string;
+    groupPath: string[];
+    displayName?: string;
+    note?: string;
+    readState?: ReadState;
+    progress?: number;
+    createdAt?: number;
+    /** 备份时间仅作参考；实际落盘 updatedAt 取导入时刻，避免被旧墓碑或旧同步副本压掉 */
+    updatedAt?: number;
+}
+
+export interface ImportBookmarksResult {
+    added: number;
+    updated: number;
+    skipped: number;
+    groupsCreated: number;
+    removed: number;
+}
+
 export type AddBookmarkResult =
     | { ok: true; bookmark: HeadingBookmark }
     | { ok: false; reason: "duplicate" | "not-found"; existing?: HeadingBookmark };
@@ -652,6 +674,192 @@ export class BookmarkStore {
         this.notify();
         this.scheduleSave();
         return { ok: true, bookmark: bm };
+    }
+
+    /**
+     * 批量回导收藏（2026-12-27）：一次 notify / 一次落盘。
+     *
+     * - 合并模式（默认）：按「文件 + coreTitle + occurrence」判重；已存在的只在新备份时间不早于现记录时
+     *   更新锚点与元数据（备注/别名/阅读状态/进度），不改动它当前所在分组；新条目按备份 groupPath 建/复用分组。
+     * - 覆盖模式（replace=true）：先清空当前整棵收藏树并给旧 id 记墓碑，再按备份重建；空备份直接拒绝，防止误清空。
+     * - 回导条目一律记为 ok 且 updatedAt=now：它们是刚在当前库里重新解析到的标题，不能被旧墓碑当成历史删除压掉。
+     */
+    importBookmarkEntries(
+        entries: BookmarkImportEntry[],
+        opts?: { replace?: boolean }
+    ): ImportBookmarksResult {
+        const list = Array.isArray(entries) ? entries : [];
+        const result: ImportBookmarksResult = { added: 0, updated: 0, skipped: 0, groupsCreated: 0, removed: 0 };
+        const replace = opts?.replace === true;
+        if (replace && list.length === 0) return result;
+        const now = Date.now();
+
+        const anchorKey = (b: { filePath: string; coreTitle: string; occurrence: number }) =>
+            `${b.filePath}\u0000${b.coreTitle}\u0000${b.occurrence}`;
+        const existingByAnchor = new Map<string, HeadingBookmark>();
+        const usedIds = new Set<string>();
+
+        if (replace) {
+            const collectIds = (nodes: BookmarkNode[]): string[] =>
+                nodes.flatMap((n) => (isGroup(n) ? [n.id, ...collectIds(n.children)] : [n.id]));
+            if (!this.data.deletedIds) this.data.deletedIds = {};
+            for (const id of collectIds(this.data.root.children)) {
+                this.data.deletedIds[id] = now;
+                result.removed++;
+            }
+            this.data.root.children = [];
+            this.data.root.updatedAt = now;
+        } else {
+            for (const b of this.listAllBookmarks()) {
+                existingByAnchor.set(anchorKey(b), b);
+                usedIds.add(b.id);
+            }
+        }
+
+        // 与 ensureFolderPath 同语义，但内部静默建组：整批只 notify / 落盘一次
+        const ensureGroup = (parts: string[]): BookmarkGroup => {
+            let parent: BookmarkGroup = this.data.root;
+            for (const rawTitle of parts ?? []) {
+                const title = String(rawTitle ?? "").trim();
+                if (!title) continue;
+                let child = parent.children.find((c) => isGroup(c) && c.title === title) as BookmarkGroup | undefined;
+                if (!child) {
+                    const g: BookmarkGroup = {
+                        id: genId(),
+                        type: "group",
+                        title,
+                        children: [],
+                        collapsed: false,
+                        createdAt: now,
+                        updatedAt: now,
+                    };
+                    parent.children.push(g);
+                    parent.updatedAt = now;
+                    child = g;
+                    result.groupsCreated++;
+                }
+                parent = child;
+            }
+            return parent;
+        };
+
+        for (const e of list) {
+            if (!e || !e.filePath || !e.coreTitle || !e.title) {
+                result.skipped++;
+                continue;
+            }
+            const occurrence = Number.isFinite(e.occurrence) ? Math.max(0, Math.round(e.occurrence)) : 0;
+            const key = anchorKey({ filePath: e.filePath, coreTitle: e.coreTitle, occurrence });
+            const ex = existingByAnchor.get(key);
+            if (ex) {
+                const incomingAt = Number.isFinite(e.updatedAt) && (e.updatedAt ?? 0) > 0 ? (e.updatedAt as number) : now;
+                if (incomingAt < ex.updatedAt) {
+                    result.skipped++;
+                    continue;
+                }
+                let changed = false;
+                if (e.title && ex.title !== e.title) { ex.title = e.title; changed = true; }
+                if (e.line !== ex.line) { ex.line = e.line; changed = true; }
+                if (JSON.stringify(e.ancestorTitles) !== JSON.stringify(ex.ancestorTitles)) {
+                    ex.ancestorTitles = e.ancestorTitles.slice();
+                    changed = true;
+                }
+                if (e.contentFingerprint && ex.contentFingerprint !== e.contentFingerprint) {
+                    ex.contentFingerprint = e.contentFingerprint;
+                    changed = true;
+                }
+                if (Number.isFinite(e.wordCount) && ex.wordCount !== e.wordCount) {
+                    ex.wordCount = e.wordCount;
+                    changed = true;
+                }
+                const displayName = (e.displayName ?? "").trim();
+                if (displayName && ex.displayName !== displayName) {
+                    ex.displayName = displayName;
+                    changed = true;
+                } else if (!displayName && ex.displayName) {
+                    delete ex.displayName;
+                    changed = true;
+                }
+                if (e.note !== undefined && ex.note !== e.note) { ex.note = e.note; changed = true; }
+                if (e.readState !== undefined) {
+                    const rs = normalizeReadState(e.readState);
+                    if (rs && rs !== "unread") {
+                        if (ex.readState !== rs) { ex.readState = rs; ex.readAt = now; changed = true; }
+                    } else if (ex.readState) {
+                        delete ex.readState;
+                        delete ex.readAt;
+                        changed = true;
+                    }
+                }
+                if (e.progress !== undefined) {
+                    const p = normalizeProgress(e.progress);
+                    if (p === undefined) {
+                        if (ex.progress !== undefined) { delete ex.progress; changed = true; }
+                    } else if (ex.progress !== p) {
+                        ex.progress = p;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    ex.status = "ok";
+                    ex.lastResolvedAt = now;
+                    ex.updatedAt = now;
+                    result.updated++;
+                } else {
+                    result.skipped++;
+                }
+                continue;
+            }
+
+            const parent = ensureGroup(e.groupPath ?? []);
+            const wantedId = (e.id ?? "").trim();
+            const id = wantedId && !usedIds.has(wantedId) ? wantedId : genId();
+            usedIds.add(id);
+            if (this.data.deletedIds && this.data.deletedIds[id] !== undefined) {
+                delete this.data.deletedIds[id];
+            }
+            const createdAt =
+                Number.isFinite(e.createdAt) && (e.createdAt ?? 0) > 0 ? (e.createdAt as number) : now;
+            const bm: HeadingBookmark = {
+                id,
+                type: "bookmark",
+                filePath: e.filePath,
+                title: e.title,
+                originalTitle: e.title,
+                coreTitle: e.coreTitle,
+                level: e.level,
+                line: e.line,
+                ancestorTitles: e.ancestorTitles.slice(),
+                contentFingerprint: e.contentFingerprint,
+                occurrence,
+                note: e.note ?? "",
+                createdAt,
+                updatedAt: now,
+                wordCount: e.wordCount,
+                wordCountAt: now,
+                status: "ok",
+                lastResolvedAt: now,
+            };
+            const dn = (e.displayName ?? "").trim();
+            if (dn) bm.displayName = dn;
+            const rs = normalizeReadState(e.readState);
+            if (rs && rs !== "unread") {
+                bm.readState = rs;
+                bm.readAt = now;
+            }
+            const p = normalizeProgress(e.progress);
+            if (p !== undefined) bm.progress = p;
+            parent.children.push(bm);
+            parent.updatedAt = now;
+            existingByAnchor.set(key, bm);
+            result.added++;
+        }
+
+        if (result.added || result.updated || result.removed) {
+            this.notify();
+            this.scheduleSave();
+        }
+        return result;
     }
 
     /** 删除节点（书签或文件夹，文件夹递归删除），并记录墓碑用于同步合并 */

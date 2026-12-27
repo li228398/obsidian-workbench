@@ -168,6 +168,8 @@ export interface LegacyBridgeDeps {
   readonly appPort?: LegacyAppPort;
   /** 按旧视图 id 打开另一个视图；由核心 navigate.openView 提供 */
   readonly openView?: (viewId: string, opts?: { tab?: string }) => Promise<void>;
+  /** 大纲收藏 JSON 备份回导（2026-12-27）：文件选择与定位模态由装配根/模块壳打开 */
+  readonly openBookmarkImportJson?: () => void;
   /** 弹一条提示（legacy 里是 `new Notice`）；桥不 import obsidian，由装配根注入 */
   readonly notice?: (msg: string) => void;
   /** 忽略清单变化后同步给标题索引（`headingIndex.setIgnoredTitlesFromHeadings`） */
@@ -226,6 +228,8 @@ export interface LegacyBridge {
     y: number,
     coreTitleHint?: string,
   ) => void;
+  /** 收藏视图更多菜单：从 JSON 备份回导大纲收藏；未注入时菜单不显示该项 */
+  openBookmarkImportJson?: () => void;
 }
 
 /**
@@ -352,6 +356,7 @@ export function createLegacyBridge(deps: LegacyBridgeDeps): LegacyBridge {
         }
       : {}),
     saveSettings: () => commitIgnored(),
+    ...(deps.openBookmarkImportJson ? { openBookmarkImportJson: deps.openBookmarkImportJson } : {}),
     // 忽略清单：legacy 会同时写 ignoredTitles（派生）+ ignoredHeadings（真相）+ headingIndex +
     // highlighter.invalidate()。这里只认真相那份，派生那份由上面只读 getter 提供，
     // 高亮器没有等价物（装饰重画由装配根在 ignore 之后调 refresh）——见 openDuplicateLineMenu 调用处。

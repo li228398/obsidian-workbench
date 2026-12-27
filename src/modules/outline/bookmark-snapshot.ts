@@ -14,6 +14,10 @@ export interface OutlineMirrorBookmark {
   displayName?: string
   groupPath: string[]
   level: number
+  /** 同文件同 coreTitle 的第几次出现（供备份回导精确定位重复标题） */
+  occurrence?: number
+  /** 祖先标题链（自外向内，供备份回导在标题移动后仍能匹配） */
+  ancestorTitles?: string[]
   readState: "unread" | "reading" | "done"
   progress?: number
   note?: string
@@ -30,6 +34,8 @@ interface OutlineNodeLike {
   filePath?: unknown
   displayName?: unknown
   level?: unknown
+  occurrence?: unknown
+  ancestorTitles?: unknown
   readState?: unknown
   progress?: unknown
   note?: unknown
@@ -90,6 +96,12 @@ export function collectOutlineMirrorBookmarks(root: unknown): OutlineMirrorBookm
       ...(displayName ? { displayName: displayName.slice(0, 120) } : {}),
       groupPath: groupPath.slice(),
       level: Math.max(0, Math.min(6, Math.round(toOptionalNumber(n.level) ?? 0))),
+      ...(toOptionalNumber(n.occurrence) !== undefined
+        ? { occurrence: Math.max(0, Math.round(toOptionalNumber(n.occurrence) as number)) }
+        : {}),
+      ...(Array.isArray(n.ancestorTitles)
+        ? { ancestorTitles: n.ancestorTitles.map((t) => String(t ?? "").trim()).filter(Boolean).slice(0, 12) }
+        : {}),
       readState: toReadState(n.readState),
       ...(progress !== undefined ? { progress: Math.max(0, Math.min(100, Math.round(progress))) } : {}),
       ...(note ? { note: note.slice(0, 240) } : {}),

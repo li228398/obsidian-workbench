@@ -564,7 +564,7 @@ export class VaultCompletionSuggest extends EditorSuggest<RankedCandidate> {
 					.slice(0, cap);
 			}
 			return rank(pool, ctx.query, {
-				scopeWeights: cfg.scopeWeights,
+				scopeWeights: cfg.scopeWeights, weights: cfg.rankWeights, matchWeights: cfg.matchWeights,
 				minScore: cfg.minScore,
 				maxSuggestions: cap,
 				fuzzy: cfg.fuzzy,
@@ -669,7 +669,7 @@ export class VaultCompletionSuggest extends EditorSuggest<RankedCandidate> {
 		if (!cands.length) return [];
 
 		return rank(cands, ctx.query, {
-			scopeWeights: cfg.scopeWeights,
+			scopeWeights: cfg.scopeWeights, weights: cfg.rankWeights, matchWeights: cfg.matchWeights,
 			minScore: cfg.minScore,
 			maxSuggestions: Math.min(cfg.maxSuggestions, this.limit),
 			fuzzy: cfg.fuzzy,
@@ -1276,7 +1276,7 @@ export class CompletionManualModal extends SuggestModal<RankedCandidate> {
 				.slice(0, cap);
 		}
 		return rank(this.pool, q, {
-			scopeWeights: cfg.scopeWeights,
+			scopeWeights: cfg.scopeWeights, weights: cfg.rankWeights, matchWeights: cfg.matchWeights,
 			minScore: cfg.minScore,
 			maxSuggestions: cap,
 			fuzzy: cfg.fuzzy,

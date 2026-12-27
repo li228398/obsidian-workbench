@@ -409,6 +409,10 @@ export interface CompletionSettings {
   minScore: number;
   /** 各范围权重 0~1（用于排序第 5 维） */
   scopeWeights: Record<CompletionScopeId, number>;
+  /** 排序六维权重（文本匹配 / 语义 / 历史 / 新鲜度 / 范围 / 先验） */
+  rankWeights: { match: number; semantic: number; history: number; freshness: number; scope: number; prior: number };
+  /** 文本匹配三项子权重（前缀命中 / bigram 覆盖 / 位置靠前） */
+  matchWeights: { prefix: number; coverage: number; position: number };
   /** 语义补全的显式触发前缀（默认 /）；留空表示不用前缀触发 */
   semanticPrefix: string;
   /** 语义实体是否也参与普通输入的自动补全（默认否 —— 避免无差别打扰） */
@@ -469,6 +473,8 @@ export const DEFAULT_COMPLETION: CompletionSettings = {
     vault: 0.5,
     blockRef: 0.9,
   },
+  rankWeights: { match: 0.4, semantic: 0.2, history: 0.2, freshness: 0.1, scope: 0.1, prior: 0.05 },
+  matchWeights: { prefix: 0.5, coverage: 0.3, position: 0.2 },
   semanticPrefix: "/",
   semanticAutoTrigger: false,
   blockRefPrefix: "@",
@@ -495,6 +501,8 @@ export function normalizeCompletion(raw: unknown): CompletionSettings {
       COMPLETION_SCOPES.some((x) => x.id === s),
     ),
     scopeWeights: { ...DEFAULT_COMPLETION.scopeWeights, ...(r.scopeWeights ?? {}) },
+    rankWeights: { ...DEFAULT_COMPLETION.rankWeights, ...(r.rankWeights ?? {}) },
+    matchWeights: { ...DEFAULT_COMPLETION.matchWeights, ...(r.matchWeights ?? {}) },
   };
 }
 

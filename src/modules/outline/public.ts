@@ -232,6 +232,11 @@ export interface OutlineServices {
    */
   openDocReplaceModal?(filePath: string, exclusions: string): void;
   /**
+   * 打开「从 JSON 备份回导大纲收藏」：文件选择器 + 预览模态依赖真 App 的 vault / metadataCache，
+   * 由装配根实现注入；缺省时菜单 / 设置按钮 / 命令给出不可用提示。
+   */
+  openBookmarkBackupImport?(): void;
+  /**
    * 启动编辑工具栏（迁移 P2-1）。运行时依赖真 App 的 workspace/commands，
    * 由装配根实现：new EditorToolbarManager(app, { app, ...host }) 并挂活动页监听。
    * 缺省（单测/冒烟）时工具栏不注入，toggle 命令不注册。
@@ -258,6 +263,8 @@ export function createOutlineServices(
     openFolderBookManager?: (store: FolderBookStore) => void;
     /** 装配根用真 App 开文档内批量替换模态（Modal 构造需要 app.scope） */
     openDocReplaceModal?: (filePath: string, exclusions: string) => void;
+    /** 装配根用真 App 开大纲收藏 JSON 回导（文件选择 + 标题重新定位） */
+    openBookmarkBackupImport?: (store: BookmarkStore, headingIndex: HeadingIndex) => void;
     /** 装配根用真 App 启动编辑工具栏；设置读写由模块经 host 提供 */
     startEditorToolbar?: (host: EditorToolbarSettingsHost) => EditorToolbarHandle;
     /** 装配根用真 App 启动悬浮大纲；设置与数据服务由模块经 host 提供 */
@@ -269,12 +276,14 @@ export function createOutlineServices(
   const bookmarkStore = new BookmarkStore(app, manifest);
   const folderBookStore = new FolderBookStore(app, manifest);
   const openFolderBook = ui?.openFolderBookManager;
+  const openBookmarkImport = ui?.openBookmarkBackupImport;
   const startToolbar = ui?.startEditorToolbar;
   const startFtoc = ui?.startFloatingToc;
+  const headingIndex = new HeadingIndex(app);
   let loaded: Promise<void> | null = null;
 
   return {
-    headingIndex: new HeadingIndex(app),
+    headingIndex,
     bookEntryIgnores: new BookEntryIgnoreStore(app, manifest),
     bookmarkStore,
     folderBookStore,
@@ -324,6 +333,9 @@ export function createOutlineServices(
       ? { openFolderBookManager: () => openFolderBook(folderBookStore) }
       : {}),
     ...(ui?.openDocReplaceModal ? { openDocReplaceModal: ui.openDocReplaceModal } : {}),
+    ...(openBookmarkImport
+      ? { openBookmarkBackupImport: () => openBookmarkImport(bookmarkStore, headingIndex) }
+      : {}),
     ...(startToolbar
       ? { startEditorToolbar: (host: EditorToolbarSettingsHost) => startToolbar(host) }
       : {}),

@@ -203,6 +203,14 @@ async function toggleHeadingBookmarkAt(services: OutlineServices, filePath: stri
 }
 
 export function createOutlineModule(services: OutlineServices): WorkbenchModule {
+  const openBookmarkImportJson = (): void => {
+    if (services.openBookmarkBackupImport) {
+      services.openBookmarkBackupImport();
+      return;
+    }
+    new Notice("当前环境无法打开文件选择器（需在 Obsidian 桌面端或移动端运行本插件）。", 7000);
+  };
+
   return {
     id: "outline",
     label: MODULE_LABEL.outline,
@@ -213,7 +221,18 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
         title: "大纲与质量",
         desc: "搬迁视图的偏好；键名与旧插件一一对应。",
         order: MODULE_ORDER.outline,
-        items: outlineSettingsItems(),
+        items: [
+          ...outlineSettingsItems(),
+          {
+            key: "open-bookmark-backup-import",
+            label: "收藏 · 从 JSON 备份回导",
+            kind: "button",
+            group: "大纲收藏",
+            desc: "选择高亮块 App「喜欢与大纲」导出的 hlb-prefs-backup JSON（或 snapshot.json）；先预览可恢复 / 已存在 / 未找到条目，再选择合并导入或确认后覆盖恢复。只回导大纲收藏，喜欢文档来自 Obsidian 原生书签，不受影响。",
+            buttonText: "选择备份 JSON…",
+            action: openBookmarkImportJson,
+          },
+        ],
       };
     },
     onload(ctx: ModuleContext): void {
@@ -473,6 +492,7 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
                 headingIndex: services.headingIndex,
                 bookmarkStore: services.bookmarkStore,
               },
+              openBookmarkImportJson,
             }),
           ),
         "大纲收藏",
@@ -877,6 +897,12 @@ export function createOutlineModule(services: OutlineServices): WorkbenchModule 
               openBooksCenterTab("books");
               await ctx.navigate.openView(BOOKS_CENTER_VIEW_TYPE, { side: "right" });
             }),
+        });
+
+        registerAction({
+          id: "import-outline-bookmarks-backup",
+          name: "从 JSON 备份回导大纲收藏",
+          callback: () => runAsync("import-outline-bookmarks-backup", () => openBookmarkImportJson()),
         });
 
         if (services.openFolderBookManager) {

@@ -1,0 +1,183 @@
+/* 大纲收藏备份回导预览模态（豆包工作 · 2026-12-27）：只作用在专属类 hd-bm-import-*，不碰全局 .modal。 */
+
+.hd-bm-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-3);
+}
+
+.hd-bm-import-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+}
+
+.hd-bm-import-file {
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+  word-break: break-all;
+}
+
+.hd-bm-import-meta {
+  font-size: var(--font-ui-small);
+  color: var(--wb-c-ink-2);
+  line-height: 1.5;
+}
+
+.hd-bm-import-warn {
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border-left: 2px solid var(--wb-c-danger);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: color-mix(in srgb, var(--wb-c-danger) 9%, transparent);
+  color: var(--wb-c-ink);
+  font-size: var(--font-ui-small);
+  line-height: 1.55;
+}
+
+.hd-bm-import-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--wb-sp-2);
+}
+
+.hd-bm-import-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--radius-m);
+  background: var(--wb-c-surface);
+  min-width: 0;
+}
+
+.hd-bm-import-stat-value {
+  font-size: var(--font-ui-large);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-c-ink);
+  line-height: 1.2;
+}
+
+.hd-bm-import-stat-label {
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.hd-bm-import-stat-hint {
+  font-size: var(--font-ui-smaller);
+  color: var(--wb-c-ink-3);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hd-bm-import-unmatched {
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--radius-m);
+  padding: var(--wb-sp-2) var(--wb-sp-3);
+  background: var(--wb-c-paper);
+}
+
+.hd-bm-import-unmatched > summary {
+  cursor: pointer;
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.hd-bm-import-unmatched-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  margin-top: var(--wb-sp-2);
+}
+
+.hd-bm-import-unmatched-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-bm-import-unmatched-title {
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--wb-c-ink);
+}
+
+.hd-bm-import-unmatched-path,
+.hd-bm-import-unmatched-more,
+.hd-bm-import-unmatched-tip {
+  font-size: var(--font-ui-smaller);
+  color: var(--wb-c-ink-2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hd-bm-import-unmatched-tip {
+  margin-top: var(--wb-sp-2);
+}
+
+.hd-bm-import-mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  padding: var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--radius-m);
+  background: var(--wb-c-surface);
+}
+
+.hd-bm-import-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wb-sp-2);
+  cursor: pointer;
+  font-size: var(--font-ui-small);
+  color: var(--wb-c-ink);
+  line-height: 1.5;
+}
+
+.hd-bm-import-toggle input {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
+
+.hd-bm-import-hint {
+  font-size: var(--font-ui-small);
+  color: var(--wb-c-ink-2);
+  line-height: 1.55;
+}
+
+.hd-bm-import-hint.is-danger {
+  color: var(--wb-c-danger);
+  font-weight: 600;
+}
+
+.hd-bm-import-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--wb-sp-2);
+  margin-top: var(--wb-sp-2);
+}
+
+.hd-bm-import-footer button {
+  cursor: pointer;
+}
+
+.hd-bm-import-footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .hd-bm-import-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hd-bm-import-footer {
+    flex-wrap: wrap;
+  }
+}
