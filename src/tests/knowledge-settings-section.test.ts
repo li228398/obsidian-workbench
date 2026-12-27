@@ -75,6 +75,51 @@ test("M3-88 · 键与默认值：镜像默认关、离线包默认开", () => {
   assert.ok(cleanup?.options?.some((o) => o.value === "0"));
 });
 
+test("v0.9.1 · 高亮块 App 镜像设置：精简正文默认开、延迟 10 分钟、两个动作按钮与投影表对齐", () => {
+  const items = KNOWLEDGE_SETTINGS_SECTION.items as readonly {
+    key: string;
+    kind: string;
+    label: string;
+    group?: string;
+    default?: unknown;
+    min?: number;
+    max?: number;
+    action?: () => unknown;
+  }[];
+  const byKey = new Map(items.map((i) => [i.key, i]));
+  const docs = byKey.get("snapshot-include-docs");
+  assert.equal(docs?.kind, "toggle");
+  assert.equal(docs?.default, true, "默认包含精简正文（对齐 DEFAULT_SETTINGS.snapshotIncludeDocs: true）");
+  assert.equal(docs?.group, "高亮块 App");
+  assert.equal(KNOWLEDGE_SETTING_PROJECTIONS["snapshot-include-docs"]?.field, "snapshotIncludeDocs");
+
+  const idle = byKey.get("snapshot-idle-minutes");
+  assert.equal(idle?.kind, "number");
+  assert.equal(idle?.default, 10, "默认 10 分钟（对齐 DEFAULT_SETTINGS.snapshotIdleMinutes: 10）");
+  assert.equal(idle?.min, 1);
+  assert.equal(idle?.max, 120);
+  assert.equal(idle?.group, "高亮块 App");
+  assert.equal(KNOWLEDGE_SETTING_PROJECTIONS["snapshot-idle-minutes"]?.field, "snapshotIdleMinutes");
+
+  const exportBtn = byKey.get("snapshot-export-now");
+  assert.equal(exportBtn?.kind, "button");
+  assert.equal(exportBtn?.group, "高亮块 App");
+  assert.equal(typeof exportBtn?.action, "function");
+  const checkBtn = byKey.get("snapshot-check-now");
+  assert.equal(checkBtn?.kind, "button");
+  assert.equal(typeof checkBtn?.action, "function");
+  // 单测未注入触发器：调用动作必须是静默空操作，不抛、不碰磁盘
+  assert.doesNotThrow(() => exportBtn?.action?.());
+  assert.doesNotThrow(() => checkBtn?.action?.());
+
+  // 旧 .hb-mirror 必须明确与 App 解耦：不再写「供手机端读取」
+  const legacy = byKey.get("mirror-export");
+  assert.equal(legacy?.default, false);
+  assert.ok(legacy?.label.includes("旧版"));
+  assert.ok(!/供手机端/.test(String((legacy as { desc?: string })?.desc || "")), "旧 .hb-mirror 不能再宣称给手机端/App 使用")
+  assert.ok(/App 不读/.test(String((legacy as { desc?: string })?.desc || "")));
+});
+
 test("M3-88 · 这两个键能被设置框架落盘与读回（不需要写迁移）", async () => {
   let persisted: unknown = null;
   const store = new SettingsStore(undefined, [KNOWLEDGE_SETTINGS_SECTION], async (data) => {

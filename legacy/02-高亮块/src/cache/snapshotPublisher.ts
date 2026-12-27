@@ -694,6 +694,15 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
         mode: snapshot.mode,
         includeDocs,
         fingerprint,
+        pluginVersion: snapshot.pluginVersion || '',
+        vaultName: snapshot.vaultName || '',
+        libraryIncluded: !!library,
+        libraryDocs: library?.docs?.length ?? 0,
+        favoriteCount: library?.favoriteDocs?.length ?? 0,
+        outlineCount: library?.outlineBookmarks?.length ?? 0,
+        reverseCreationIncluded: !!library?.reverseCreation,
+        draftCount: drafts.length,
+        warningCount: snapshot.warnings.length,
       }
       await atomicWrite(app, statPath(), JSON.stringify(stat), false)
     } catch (e) {
@@ -780,4 +789,121 @@ export function cancelIdleExport(): void {
     clearTimeout(idleTimer)
     idleTimer = null
   }
+}
+
+/* ------------------------------ App 镜像状态（设置页「查看状态」，只读） ------------------------------ */
+
+export interface AppMirrorStatus {
+  /** 高亮块镜像/snapshot.json 是否存在 */
+  snapshotExists: boolean
+  /** 高亮块镜像/snapshot.meta.json 是否存在 */
+  metaExists: boolean
+  generatedAt: number
+  blockCount: number
+  docCount: number
+  fileCount: number
+  bytes: number
+  /** true = 含精简正文；false = 不含；null = 老统计文件没记 */
+  includeDocs: boolean | null
+  pluginVersion: string
+  /** true = 镜像带 library；false = 旧版快照没有；null = 未知 */
+  libraryIncluded: boolean | null
+  libraryDocs: number
+  favoriteCount: number
+  outlineCount: number
+  reverseCreation: boolean
+  warningCount: number
+}
+
+/**
+ * v0.9.1 · 给设置页「检查 App 镜像状态」用：只读不写，永不抛。
+ *
+ * 优先读轻量侧车 `snapshot.meta.json`；若侧车不存在，或还是老版本侧车（没记 libraryIncluded），
+ * 才退回解析一次 `snapshot.json` 补齐真实模块信息 —— 用户主动点按钮才走，不在启动路径上。
+ */
+export async function readAppMirrorStatus(plugin: Plugin): Promise<AppMirrorStatus> {
+  const out: AppMirrorStatus = {
+    snapshotExists: false,
+    metaExists: false,
+    generatedAt: 0,
+    blockCount: 0,
+    docCount: 0,
+    fileCount: 0,
+    bytes: 0,
+    includeDocs: null,
+    pluginVersion: '',
+    libraryIncluded: null,
+    libraryDocs: 0,
+    favoriteCount: 0,
+    outlineCount: 0,
+    reverseCreation: false,
+    warningCount: 0,
+  }
+  let adapter: any
+  try {
+    adapter = (plugin as any)?.app?.vault?.adapter
+  } catch {
+    adapter = null
+  }
+  if (!adapter || typeof adapter.exists !== 'function' || typeof adapter.read !== 'function') return out
+
+  let meta: any = null
+  try {
+    if (await adapter.exists(statPath())) {
+      out.metaExists = true
+      const raw = JSON.parse(String(await adapter.read(statPath())))
+      if (raw && typeof raw === 'object') meta = raw
+    }
+  } catch {
+    meta = null
+  }
+  try {
+    out.snapshotExists = !!(await adapter.exists(snapshotPath()))
+  } catch {
+    out.snapshotExists = false
+  }
+
+  let snap: any = null
+  const needSnap = out.snapshotExists && (!meta || typeof meta.libraryIncluded !== 'boolean' || !meta.generatedAt)
+  if (needSnap) {
+    try {
+      const raw = JSON.parse(String(await adapter.read(snapshotPath())))
+      if (raw && typeof raw === 'object') snap = raw
+    } catch {
+      snap = null
+    }
+  }
+  const lib = snap?.library
+  const m = meta || {}
+  out.generatedAt = Number(m.generatedAt || snap?.generatedAt || 0) || 0
+  out.blockCount = Number(m.blockCount ?? snap?.blockCount ?? 0) || 0
+  out.docCount = Number(m.docCount ?? snap?.docCount ?? 0) || 0
+  out.fileCount = Number(m.fileCount ?? snap?.fileCount ?? 0) || 0
+  out.bytes = Number(m.bytes || 0) || 0
+  if (!out.bytes && out.snapshotExists) {
+    try {
+      const st = await adapter.stat?.(snapshotPath())
+      out.bytes = Number(st?.size || 0) || 0
+    } catch {
+      out.bytes = 0
+    }
+  }
+  out.includeDocs =
+    typeof m.includeDocs === 'boolean'
+      ? m.includeDocs
+      : snap
+        ? Array.isArray(snap.docs) && snap.docs.length > 0
+        : null
+  out.pluginVersion = String(m.pluginVersion || snap?.pluginVersion || '')
+  out.libraryIncluded =
+    typeof m.libraryIncluded === 'boolean' ? m.libraryIncluded : snap ? !!lib : null
+  out.libraryDocs = Number(m.libraryDocs ?? lib?.totalDocs ?? (Array.isArray(lib?.docs) ? lib.docs.length : 0)) || 0
+  out.favoriteCount =
+    Number(m.favoriteCount ?? (Array.isArray(lib?.favoriteDocs) ? lib.favoriteDocs.length : 0)) || 0
+  out.outlineCount =
+    Number(m.outlineCount ?? (Array.isArray(lib?.outlineBookmarks) ? lib.outlineBookmarks.length : 0)) || 0
+  out.reverseCreation =
+    typeof m.reverseCreationIncluded === 'boolean' ? m.reverseCreationIncluded : !!lib?.reverseCreation
+  out.warningCount = Number(m.warningCount ?? (Array.isArray(snap?.warnings) ? snap.warnings.length : 0)) || 0
+  return out
 }

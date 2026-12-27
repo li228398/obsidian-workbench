@@ -1058,22 +1058,22 @@ export function createLegacyKnowledgeHost(
         const { publishSnapshot } = await import("./ports/02/cache/snapshotPublisher.ts");
         const r = await publishSnapshot(host as unknown as Plugin, { includeDocs });
         if (!r.ok) {
-          new Notice(`离线包导出失败：${r.error || "未知原因"}`);
+          new Notice(`App 镜像导出失败：${r.error || "未知原因"}`);
           return;
         }
         if (r.noData) {
-          new Notice("当前没有可用的高亮块数据（插件可能仍在扫描中），已保留上一份快照");
+          new Notice("当前没有可用的高亮块数据（插件可能仍在扫描中），已保留上一份 App 镜像");
           return;
         }
         const size = (r.bytes / 1048576).toFixed(2);
         new Notice(
           r.skipped
-            ? `离线包无变化（${r.blockCount} 块 / ${r.docCount} 篇）`
-            : `已导出离线包：${r.blockCount} 块 / ${r.docCount} 篇 / ${size}MB / ${r.ms}ms`,
+            ? `App 镜像已是最新（${r.blockCount} 块 / ${r.docCount} 篇，内容没变不重写）`
+            : `已导出 App 镜像：${r.blockCount} 块 / ${r.docCount} 篇 / ${size}MB / ${r.ms}ms · 高亮块镜像/snapshot.json`,
         );
       } catch (e) {
-        ctx.log(`离线包导出抛错：${e instanceof Error ? e.message : String(e)}`);
-        new Notice("离线包导出失败，详见运行日志");
+        ctx.log(`App 镜像导出抛错：${e instanceof Error ? e.message : String(e)}`);
+        new Notice("App 镜像导出失败，详见运行日志");
       }
     },
     exportCurrentDocFull: async () => {

@@ -44,6 +44,9 @@ export const KNOWLEDGE_SETTING_PROJECTIONS: Record<string, KnowledgeSettingProje
   "tag-namespace-roots": { field: "tagNamespaceRoots", kind: "list" },
   "lighthouse-top-n": { field: "lighthouseTopN", kind: "number" },
   "lighthouse-dimension": { field: "lighthouseDimension", kind: "string" },
+  // 2026-12-27 v0.9.1 · 高亮块 App 镜像通道（「高亮块镜像/snapshot.json」）
+  "snapshot-include-docs": { field: "snapshotIncludeDocs", kind: "boolean" },
+  "snapshot-idle-minutes": { field: "snapshotIdleMinutes", kind: "number" },
 };
 
 /** 由模块壳注入：点「打开主题与样式管理」时真正去打开主题管理模态。 */
@@ -53,6 +56,22 @@ let triggerThemeManagement: () => void = () => {
 
 export function setThemeManagementTrigger(fn: () => void): void {
   triggerThemeManagement = fn;
+}
+
+/**
+ * 2026-12-27 v0.9.1 · 「高亮块 App」设置区两个纯动作按钮的触发器。
+ * 由 `knowledge/index.ts` 在 onload 时注入，单测只读声明时保持空操作，不触碰磁盘或 Obsidian 运行时。
+ */
+export interface AppMirrorTriggers {
+  exportNow?: () => void | Promise<void>;
+  checkStatus?: () => void | Promise<void>;
+}
+let triggerAppMirrorExport: () => void | Promise<void> = () => {};
+let triggerAppMirrorCheck: () => void | Promise<void> = () => {};
+
+export function setAppMirrorTriggers(triggers: AppMirrorTriggers): void {
+  if (triggers.exportNow) triggerAppMirrorExport = triggers.exportNow;
+  if (triggers.checkStatus) triggerAppMirrorCheck = triggers.checkStatus;
 }
 
 export const KNOWLEDGE_SETTINGS_SECTION: SettingsSection = {
@@ -348,24 +367,66 @@ export const KNOWLEDGE_SETTINGS_SECTION: SettingsSection = {
       ],
     },
     {
-      key: "mirror-export",
-      label: "外部只读镜像（.hb-mirror）",
+      key: "snapshot-offline-auto-export",
+      label: "App 镜像（离线包）自动导出",
       kind: "toggle",
-      group: "对外通道",
+      group: "高亮块 App",
       desc:
-        "把高亮块的标题 / 标签 / 主题 / 位置 / 时间投影到库根 .hb-mirror\\，供手机端或外部工具读取。" +
-        "镜像只读、不含笔记原文与批注；内容没变不重写，改动只重写受影响的分片。打开后立即写一次。",
-      default: false,
+        "高亮块 App 只读「高亮块镜像/snapshot.json」（上一版留作 snapshot.prev.json）。开启后：启动 30 秒先导出一份；" +
+        "之后每次编辑，等「编辑后延迟导出」分钟数内没有新改动再导一次；内容没变不重写。关掉后仍可点下方按钮或跑命令手动导出。",
+      default: true,
     },
     {
-      key: "snapshot-offline-auto-export",
-      label: "离线包自动导出",
+      key: "snapshot-include-docs",
+      label: "包含文档精简正文",
       kind: "toggle",
-      group: "对外通道",
+      group: "高亮块 App",
       desc:
-        "启动 30 秒后导出一份；之后每次编辑，等 10 分钟没有新改动再导一次。" +
-        "关掉后只能用命令手动导出（离线包命令仍在）。",
+        "开启时把含高亮块的文档围绕块的上下文写成精简正文（单篇 ≤1 万字），App 的文档页 / 离线阅读依赖它；" +
+        "关闭后只导出块、上下文摘要、全库概况与收藏，快照更小。切换后若自动导出开着会立刻重导一次。",
       default: true,
+    },
+    {
+      key: "snapshot-idle-minutes",
+      label: "编辑后延迟导出（分钟）",
+      kind: "number",
+      group: "高亮块 App",
+      desc: "最后一次编辑后等待多少分钟再自动导出 App 镜像，避免连续打字时反复写盘；默认 10 分钟，范围 1–120。",
+      default: 10,
+      min: 1,
+      max: 120,
+      step: 1,
+    },
+    {
+      key: "snapshot-export-now",
+      label: "立即导出 App 镜像",
+      kind: "button",
+      group: "高亮块 App",
+      buttonText: "立即导出",
+      desc:
+        "不等延迟，立刻把当前高亮块、文档精简正文、全库概况、喜欢与大纲、反向创作摘要写成「高亮块镜像/snapshot.json」。" +
+        "导出后到 App 点「刷新 / 重新扫描」即可读到。",
+      action: () => triggerAppMirrorExport(),
+    },
+    {
+      key: "snapshot-check-now",
+      label: "检查 App 镜像状态",
+      kind: "button",
+      group: "高亮块 App",
+      buttonText: "查看状态",
+      desc:
+        "只读「高亮块镜像/snapshot.meta.json」并提示当前镜像的块数 / 篇数 / 体积 / 生成时间与包含的数据模块，不写盘。",
+      action: () => triggerAppMirrorCheck(),
+    },
+    {
+      key: "mirror-export",
+      label: "旧版外部只读索引（.hb-mirror）",
+      kind: "toggle",
+      group: "旧版对外通道",
+      desc:
+        "旧版给外部脚本 / 工具读的白名单索引：把标题、标签、主题、位置、时间写成库根 .hb-mirror/ 下的分片，不含原文与批注。" +
+        "高亮块 App 不读这里——App 只读上面的「高亮块镜像/snapshot.json」；除非有旧工具仍在用，否则不必开启。",
+      default: false,
     },
   ],
 };

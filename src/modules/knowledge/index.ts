@@ -14,11 +14,12 @@ import { getStyleManager } from "./ports/02/services/styleManager.ts";
 import { removeCardLayout } from "./ports/02/services/cardLayoutStyles.ts";
 import { cancelScheduledMirror } from "./ports/02/services/mirrorExport.ts";
 import { exportMirrorNow } from "./ports/02/services/mirrorExportRunner.ts";
-import { cancelIdleExport, publishSnapshot, scheduleIdleExport } from "./ports/02/cache/snapshotPublisher.ts";
+import { cancelIdleExport, publishSnapshot, readAppMirrorStatus, scheduleIdleExport } from "./ports/02/cache/snapshotPublisher.ts";
 import type { Plugin } from "obsidian";
 import {
   KNOWLEDGE_SETTINGS_SECTION,
   KNOWLEDGE_SETTING_PROJECTIONS,
+  setAppMirrorTriggers,
   setThemeManagementTrigger,
 } from "./settings-section.ts";
 import { configureTagNamespaces, parseTagRootsInput } from "./ports/02/core/tagNamespace.ts";
@@ -102,6 +103,10 @@ function projectChannelSettings(
       ctx.log(`设置项 ${key} 投影失败（沿用旧值）：${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // 延迟导出分钟数限制在 1–120（防旧数据 / 手工改 data.json 写入 0 或超大值导致永不导出 / 长时间不导出）
+  const idle = Number((host.settings as unknown as Record<string, unknown>).snapshotIdleMinutes);
+  (host.settings as unknown as Record<string, unknown>).snapshotIdleMinutes =
+    !Number.isFinite(idle) || idle < 1 ? 10 : Math.min(120, Math.round(idle));
 }
 
 /** 设置页「打开主题管理」按钮 + 模态内调整设置时回写内核设置桶。 */
@@ -135,6 +140,66 @@ function bindSettingsIntegration(ctx: ModuleContext, host: ReturnType<typeof cre
       })
       .catch((e) => ctxLogThemeOpenError(e));
   });
+  // 2026-12-27 v0.9.1 · 设置页「高亮块 App」区两个按钮：立即导出 / 查看镜像状态
+  setAppMirrorTriggers({
+    exportNow: async () => {
+      const host = activeHost;
+      if (!host) {
+        new Notice("插件还在加载，请稍后再点「立即导出 App 镜像」");
+        return;
+      }
+      await host.exportSnapshot();
+    },
+    checkStatus: async () => {
+      const host = activeHost;
+      if (!host) {
+        new Notice("插件还在加载，请稍后再查看 App 镜像状态");
+        return;
+      }
+      await showAppMirrorStatus(host);
+    },
+  });
+}
+
+/** 设置页「查看状态」：只读 snapshot.meta.json（缺失时退回解析 snapshot.json），不写盘。 */
+async function showAppMirrorStatus(host: ReturnType<typeof createLegacyKnowledgeHost>): Promise<void> {
+  try {
+    const st = await readAppMirrorStatus(host as unknown as Plugin);
+    if (!st.snapshotExists && !st.metaExists) {
+      new Notice("还没有导出过 App 镜像：点「立即导出 App 镜像」生成「高亮块镜像/snapshot.json」。");
+      return;
+    }
+    const sizeMb = st.bytes > 0 ? `${(st.bytes / 1048576).toFixed(2)} MB` : "体积未知";
+    const ageMs = st.generatedAt ? Math.max(0, Date.now() - st.generatedAt) : 0;
+    const ageTxt = !st.generatedAt
+      ? "生成时间未知"
+      : ageMs < 60_000
+        ? "刚刚生成"
+        : ageMs < 3_600_000
+          ? `${Math.max(1, Math.round(ageMs / 60_000))} 分钟前生成`
+          : ageMs < 86_400_000
+            ? `${Math.round(ageMs / 3_600_000)} 小时前生成`
+            : `${Math.round(ageMs / 86_400_000)} 天前生成`;
+    const parts = [`${st.blockCount} 块`, `${st.docCount} 篇`, sizeMb];
+    if (st.includeDocs === true) parts.push("含精简正文");
+    else if (st.includeDocs === false) parts.push("未含精简正文");
+    parts.push(ageTxt);
+    if (st.pluginVersion) parts.push(`插件 v${st.pluginVersion}`);
+    if (st.libraryIncluded === true) {
+      const mods = [`全库 ${st.libraryDocs} 篇`];
+      if (st.favoriteCount) mods.push(`喜欢 ${st.favoriteCount}`);
+      if (st.outlineCount) mods.push(`大纲 ${st.outlineCount}`);
+      if (st.reverseCreation) mods.push("创作摘要");
+      parts.push(mods.join(" / "));
+    } else if (st.libraryIncluded === false) {
+      parts.push("旧版镜像未含全库与收藏（重新导出即可补齐）");
+    }
+    if (st.warningCount > 0) parts.push(`${st.warningCount} 条导出提示`);
+    new Notice(`App 镜像：${parts.join(" · ")}。导出后到 App 点「刷新 / 重新扫描」读取。`, 8000);
+  } catch (e) {
+    new Notice("查看 App 镜像状态失败，详见运行日志");
+    console.error("[工作台] 查看 App 镜像状态失败：", e);
+  }
 }
 
 function ctxLogThemeOpenError(e: unknown): void {
@@ -254,7 +319,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
 
       const projection = KNOWLEDGE_SETTING_PROJECTIONS[key];
       if (projection) {
-        const next =
+        let next =
           projection.kind === "list"
             ? Array.isArray(value)
               ? value.map((x) => String(x))
@@ -265,6 +330,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
                 ? value === true
                 : String(value ?? "");
         if (projection.kind === "number" && !Number.isFinite(next)) return;
+        if (projection.field === "snapshotIdleMinutes") next = Math.min(120, Math.max(1, Math.round(next as number)));
         (host.settings as unknown as Record<string, unknown>)[projection.field] = next;
         if (projection.field === "tagNamespaceRoots") {
           // 展示层配置立即生效，并刷新所有已打开的知识花园视图（React 卡片 / 标签树 / 学院）
@@ -302,6 +368,21 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
             /* 视图刷新失败不影响设置已保存 */
           }
         }
+        // v0.9.1 · App 镜像「是否导出精简正文」切换后，自动导出开着就立刻按新口径重导一次，
+        // 避免 App 要等下一次编辑 / 重启 30 秒才看到文档页变化。
+        if (projection.field === "snapshotIncludeDocs" && host.settings.snapshotAutoExport !== false) {
+          try {
+            await publishSnapshot(host as unknown as Plugin, { includeDocs: next === true });
+            new Notice(
+              next === true
+                ? "已按新设置重新导出 App 镜像：包含文档精简正文"
+                : "已按新设置重新导出 App 镜像：仅块与上下文，不含精简正文",
+            );
+          } catch (e) {
+            console.error("[工作台] 切换精简正文后重导 App 镜像失败：", e);
+            new Notice("设置已保存，但 App 镜像重导失败；可点「立即导出 App 镜像」重试");
+          }
+        }
         return;
       }
 
@@ -310,19 +391,19 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         host.settings.mirrorExportEnabled = on;
         await host.saveSettings();
         if (!on) {
-          new Notice("镜像已关闭（已生成的 .hb-mirror 保留，可手动删除）");
+          new Notice("旧版外部索引已关闭（已生成的 .hb-mirror 保留，可手动删除）");
           return;
         }
         // `exportMirrorNow` 内部再判一次开关并取 adapter；拿不到就返回 null（不抛）
         const res = await exportMirrorNow(host as unknown as Plugin);
         if (res && !res.skipped) {
           new Notice(
-            `镜像已开启：.hb-mirror 已写入 ${res.writtenShards} 个分片（约 ${Math.round(res.bytes / 1024)}KB）`,
+            `旧版外部索引已开启：.hb-mirror 已写入 ${res.writtenShards} 个分片（约 ${Math.round(res.bytes / 1024)}KB）；高亮块 App 不读这份索引`,
           );
         } else if (res?.reason === "empty") {
-          new Notice("镜像已开启：库里还没有高亮块，暂时没有可写的内容");
+          new Notice("旧版外部索引已开启：库里还没有高亮块，暂时没有可写的内容");
         } else {
-          new Notice("镜像已开启：下次块数据保存时写入 .hb-mirror");
+          new Notice("旧版外部索引已开启：下次块数据保存时写入 .hb-mirror");
         }
         return;
       }
@@ -332,7 +413,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
         await host.saveSettings();
         if (value === false) {
           cancelIdleExport();
-          new Notice("离线包自动导出已关闭（仍可用命令手动导出）");
+          new Notice("App 镜像自动导出已关闭（仍可点「立即导出 App 镜像」或运行命令「导出 · 离线阅读包」）");
         } else {
           // 打开即补一次，不必等 30s 首导或下一次编辑
           void publishSnapshot(host as unknown as Plugin).catch(() => {

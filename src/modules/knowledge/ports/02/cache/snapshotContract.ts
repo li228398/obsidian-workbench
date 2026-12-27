@@ -369,6 +369,25 @@ export interface SnapshotStat {
   includeDocs: boolean
   /** 发布指纹：插件侧「要不要重写盘」的判据（口径比 snapshot.sha256 更全，见 computePublishFingerprint） */
   fingerprint: string
+  // ---- v0.9.1（2026-12-27）：App 适配状态侧车，全部可选、只增不改 ----
+  /** 导出这份镜像的插件版本（设置页「检查 App 镜像状态」直接显示） */
+  pluginVersion?: string
+  /** 库名（只用于诊断，不含路径） */
+  vaultName?: string
+  /** 是否带上了 library（全库概况 / 喜欢与大纲 / 反向创作摘要） */
+  libraryIncluded?: boolean
+  /** 全库文档数（library.docs 长度上限 8000） */
+  libraryDocs?: number
+  /** 喜欢文档数 */
+  favoriteCount?: number
+  /** 大纲收藏数 */
+  outlineCount?: number
+  /** 是否包含反向创作摘要 */
+  reverseCreationIncluded?: boolean
+  /** 回复草稿索引条数 */
+  draftCount?: number
+  /** 快照 warnings 条数（导出提示，不是错误） */
+  warningCount?: number
 }
 
 /**
