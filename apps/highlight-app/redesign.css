@@ -923,6 +923,112 @@ html[data-cstyle="mag"] .card.mcard .c-exp{
 .dt-quick-btns{display:flex;flex-wrap:wrap;gap:7px}
 .dt-foot{margin:0;padding:0 2px;font-size:11px;line-height:1.65;color:var(--dim-2)}
 
+/* v2.3 数据页：本库概况 / 阅读整理矩阵 / 最近变化 / 最近摘录 / 喜欢与大纲 */
+.dt-overview{display:flex;flex-direction:column;gap:12px}
+.dt-ov-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dt-ov-item{
+  display:flex;flex-direction:column;gap:2px;min-width:0;
+  padding:10px 12px;border-radius:10px;
+  background:var(--card-bg);border:1px solid var(--line-2);
+}
+.dt-ov-item span{font-size:11.5px;color:var(--dim-2);letter-spacing:.2px}
+.dt-ov-item b{
+  font-family:var(--title-font);font-size:24px;line-height:1.25;
+  color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;
+}
+.dt-ov-item small{font-size:11px;line-height:1.45;color:var(--dim-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-matrix{display:flex;flex-direction:column;gap:2px;border-radius:10px;border:1px solid var(--line-2);overflow:hidden}
+.dt-mx-row{
+  display:grid;grid-template-columns:minmax(84px,1.4fr) repeat(3,minmax(0,1fr));
+  align-items:center;gap:8px;padding:8px 12px;
+  font-size:12px;color:var(--dim);background:var(--card-bg);
+}
+.dt-mx-row + .dt-mx-row{border-top:1px solid var(--line-2)}
+.dt-mx-row b{text-align:right;font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.dt-mx-row > span:not(:first-child){text-align:right;color:var(--dim-2);font-size:11.5px}
+.dt-mx-head{background:var(--panel-2);color:var(--dim-2);font-size:11px}
+.dt-mx-head span:first-child{color:var(--dim-2)}
+.dt-mx-sum{background:var(--accent-soft)}
+.dt-mx-sum > span:first-child{color:var(--accent);font-weight:600}
+.dt-ov-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--dim-2)}
+.dt-ov-note b{color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}
+.dt-ov-track{flex:1 1 120px;height:7px;border-radius:999px;background:var(--panel-2);overflow:hidden;min-width:80px}
+.dt-ov-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .2s}
+
+.dt-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.dt-panel{min-width:0}
+.dt-list{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dt-change,.dt-art,.dt-fav,.dt-ol{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-width:0;padding:8px 10px;text-align:left;
+  border-radius:9px;border:1px solid var(--line-2);background:var(--card-bg);color:inherit;
+  transition:border-color .12s,background .12s,transform .08s;
+}
+.dt-change:hover,.dt-art:hover,.dt-fav:hover,.dt-ol:hover{border-color:var(--accent-2);background:var(--panel)}
+.dt-change:active,.dt-art:active,.dt-fav:active,.dt-ol:active{transform:scale(.995)}
+.dt-change-main,.dt-art-main,.dt-ol-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.dt-change-main b,.dt-art-main b,.dt-ol-main b,.dt-fav-top b{
+  font-size:12.5px;font-weight:600;color:var(--text);line-height:1.4;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.dt-change-main small,.dt-art-main small,.dt-ol-main small,.dt-fav-path{
+  font-size:10.5px;line-height:1.45;color:var(--dim-2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.dt-change-meta,.dt-art-meta,.dt-ol-meta{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.dt-change-meta em,.dt-art-meta em,.dt-ol-meta em{font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dt-change-meta em.dim{color:var(--dim-2)}
+.dt-art-meta{flex-direction:column;align-items:flex-end;gap:1px}
+.dt-art-meta em{color:var(--accent);font-weight:600}
+.dt-art-meta small{font-size:10px;color:var(--dim-2);white-space:nowrap}
+.dt-r{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:34px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);
+  font-style:normal;font-size:10px;line-height:1.5;white-space:nowrap;
+}
+.dt-r.ok{color:var(--accent);border-color:var(--accent-2);background:var(--accent-soft)}
+.dt-r.mid{color:var(--warn-tx);background:var(--panel-2)}
+.dt-r.no{color:var(--dim-2);background:var(--panel-2)}
+
+.dt-prefs{display:flex;flex-direction:column;gap:10px}
+.dt-prefs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dt-prefchip{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel-2);color:var(--dim);font-size:11px;line-height:1.5;
+}
+.dt-prefchip b{color:var(--text);font-size:12px;font-variant-numeric:tabular-nums}
+.dt-prefchip.is-note{border-style:dashed;color:var(--dim-2);background:transparent}
+.dt-prefs-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.dt-prefcol{min-width:0}
+.dt-prefcol h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.2px}
+.dt-prefcol h4 small{margin-left:4px;font-size:10.5px;font-weight:500;color:var(--dim-2);font-variant-numeric:tabular-nums}
+.dt-fav{align-items:stretch;flex-direction:column;gap:4px}
+.dt-fav-top{display:flex;align-items:center;gap:6px;min-width:0}
+.dt-fav-top b{flex:1 1 auto;min-width:0}
+.dt-src{
+  flex:0 0 auto;padding:1px 6px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--dim-2);font-style:normal;font-size:10px;line-height:1.5;white-space:nowrap;
+}
+.dt-fav-ex{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:11.5px;line-height:1.65;color:var(--dim);word-break:break-word;
+}
+.dt-prefs-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:2px}
+.dt-prefs-note{flex:1 1 220px;font-size:11px;line-height:1.6;color:var(--dim-2)}
+
+@media (max-width:760px){
+  .dt-two,.dt-prefs-cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .dt-ov-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dt-ov-item{padding:9px 10px}
+  .dt-ov-item b{font-size:21px}
+  .dt-mx-row{padding:7px 9px;gap:6px;grid-template-columns:minmax(72px,1.25fr) repeat(3,minmax(0,1fr))}
+  .dt-change,.dt-art,.dt-ol{padding:8px}
+  .dt-fav{padding:8px}
+  .dt-prefs-foot .dt-btn{width:100%;justify-content:center}
+}
+
 /* --------------------------------------------------------------------------
    五、设置页与其他常用组件的气质统一
    -------------------------------------------------------------------------- */

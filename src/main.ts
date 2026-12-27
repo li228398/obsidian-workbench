@@ -42,6 +42,8 @@ import type { KnowledgeEditorPort } from "./modules/knowledge/public.ts";
 import { createChangelogAppPort } from "./modules/changelog/public.ts";
 import { createOutlineModule } from "./modules/outline/index.ts";
 import { createOutlineServices } from "./modules/outline/public.ts";
+import { collectOutlineMirrorBookmarks } from "./modules/outline/bookmark-snapshot.ts";
+import { readBookmarkPaths } from "./modules/changelog/ports/01/core/bookmark-source.ts";
 import { FolderBookManagerModal } from "./modules/outline/ports/03/folder-book-manager-modal.ts";
 import { EditorToolbarManager } from "./modules/outline/ports/03/editor-toolbar.ts";
 import { ToolbarCustomizeModal } from "./modules/outline/ports/03/editor-toolbar-settings-ui.ts";
@@ -197,6 +199,8 @@ export default class WorkbenchPlugin extends Plugin {
       log: (message) => console.log(`[workbench] ${message}`),
     });
 
+    // v2.3：镜像附加数据源（03 大纲收藏 / Obsidian 原生文件书签）。03 关闭时仍导出喜欢文档与全库概况。
+    let outlineMirrorSource: (() => ReturnType<typeof collectOutlineMirrorBookmarks>) | null = null;
     // P2：三个模块都"按开关建"。关掉的模块不建 → 它的 settingsSection、视图、命令、
     // 缓存加载全部不发生；它的设置与数据仍原样留在 data.json 里（store 整份写回）。
     // 01 的门面也是装配根造的：模块自己永远看不到 App
@@ -346,6 +350,7 @@ export default class WorkbenchPlugin extends Plugin {
       });
       // 收藏库必须先读盘：它的 load() 不发通知，晚读会让打开的面板一直停在空收藏夹
       await outlineServices.ready();
+      outlineMirrorSource = () => collectOutlineMirrorBookmarks(outlineServices.bookmarkStore.getRoot());
       this.host.register(createOutlineModule(outlineServices));
       // M3-61 同规格：01 判断「大纲插件装没装」是点查旧 id；合一后该键不存在 → 联动分区误报「去安装」。
       // 别名只对点查生效；facade 懒取，服务未就绪时读到 null 仍视为未启用。
@@ -378,6 +383,25 @@ export default class WorkbenchPlugin extends Plugin {
           appPort: createKnowledgeAppPort(this.app),
           manifest: this.manifest,
           editor: knowledgeEditor,
+          // v2.3：镜像的「喜欢与大纲」数据源。文档喜欢＝Obsidian 原生文件书签（权威源，不另建收藏）；
+          // 大纲收藏直接投影 03 的 bookmarkStore；md 备份状态来自统一设置。
+          mirrorSources: {
+            favoriteDocPaths: () => readBookmarkPaths(this.app),
+            outlineBookmarks: () => (outlineMirrorSource ? outlineMirrorSource() : []),
+            outlineBackup: () => {
+              const enabled =
+                this.store?.get("outline", "bookmark-backup-enabled") !== false;
+              const rawPath = this.store?.get("outline", "bookmark-backup-path");
+              const path = String(rawPath ?? "") || "大纲收藏备份.md";
+              let exists = false;
+              try {
+                exists = !!this.app.vault.getAbstractFileByPath(path);
+              } catch {
+                exists = false;
+              }
+              return { enabled, path, exists };
+            },
+          },
           // M3-61：02 宿主建好后交一份运行期面出来，供下面的"旧插件安装态"别名使用
           onRuntime: (runtime) => {
             this.knowledgeRuntime = runtime;

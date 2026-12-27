@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.2'
+  const SW_VER = 'v2.3'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -7070,6 +7070,88 @@
    * 口径与日历 / 统计共用 filteredBlocks + views.buildStats，不另建一套统计；
    * 所有数字只读，不落盘、不写回镜像目录。
    */
+  /** 数据页读到的 library 概况；旧版快照没有 library 时返回空壳，不崩、不假装有数据 */
+  function dataLibrary() {
+    const raw = S.snap && S.snap.library && typeof S.snap.library === 'object' ? S.snap.library : null
+    const docs = raw && Array.isArray(raw.docs) ? raw.docs.filter((d) => d && d.path) : []
+    const files = S.snap && Array.isArray(S.snap.files) ? S.snap.files : []
+    const has = !!(raw && (Number.isFinite(Number(raw.totalDocs)) || docs.length))
+    const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0)
+    const totalDocs = has ? num(raw.totalDocs) : files.length
+    const withHighlights = has ? num(raw.withHighlights) : files.length
+    const withoutHighlights = has ? num(raw.withoutHighlights) : Math.max(0, totalDocs - withHighlights)
+    const readTotal = has ? num(raw.readTotal) : 0
+    const readWithHighlights = has ? num(raw.readWithHighlights) : 0
+    const readNoHighlights = has ? num(raw.readNoHighlights) : 0
+    const reading = has ? num(raw.reading) : 0
+    const unreadWithHighlights = has ? num(raw.unreadWithHighlights) : 0
+    const unreadNoHighlights = has ? num(raw.unreadNoHighlights) : 0
+    const favoriteDocs = raw && Array.isArray(raw.favoriteDocs) ? raw.favoriteDocs.filter((d) => d && d.path) : []
+    const outlineBookmarks = raw && Array.isArray(raw.outlineBookmarks)
+      ? raw.outlineBookmarks.filter((b) => b && (b.id || b.title))
+      : []
+    return {
+      has, raw, docs, files,
+      totalDocs, withHighlights, withoutHighlights,
+      readTotal, readWithHighlights, readNoHighlights, reading,
+      unreadWithHighlights, unreadNoHighlights,
+      favoriteDocs, outlineBookmarks,
+      outlineBackup: raw && raw.outlineBackup ? raw.outlineBackup : null,
+      truncated: !!(raw && raw.truncated),
+    }
+  }
+
+  function openDocOrObsidian(path) {
+    const target = String(path || '')
+    if (!target) return
+    const hasDoc = Array.isArray(S.snap.docs) && S.snap.docs.some((d) => d && d.path === target)
+    if (hasDoc) {
+      go('#/doc/' + encodeURIComponent(target))
+      window.scrollTo(0, 0)
+      return
+    }
+    if (S.demo) {
+      toast('演示样例不连接 Obsidian；换成自己的镜像后可跳转', { level: 'warn' })
+      return
+    }
+    const vault = (S.snap && S.snap.vaultName) || ''
+    if (!vault) {
+      toast('快照里没有库名，无法拼出 Obsidian 跳转链接', { level: 'warn' })
+      return
+    }
+    jump.open(jump.openUrl(vault, target), (msg) => toast(msg))
+  }
+
+  function downloadPrefsBackup() {
+    const lib = (S.snap && S.snap.library) || {}
+    const payload = {
+      kind: 'hlb-prefs-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      vaultName: (S.snap && S.snap.vaultName) || '',
+      favoriteDocs: Array.isArray(lib.favoriteDocs) ? lib.favoriteDocs : [],
+      outlineBookmarks: Array.isArray(lib.outlineBookmarks) ? lib.outlineBookmarks : [],
+    }
+    const stamp = new Date()
+    const pad = (n) => String(n).padStart(2, '0')
+    const name = `高亮块-喜欢与大纲备份-${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}.json`
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = name
+      a.style.display = 'none'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => { try { URL.revokeObjectURL(url) } catch (e) { /* ignore */ } }, 1000)
+      toast(`已导出备份：${name}`)
+    } catch (e) {
+      toast('导出备份失败，请检查浏览器是否允许下载', { level: 'warn' })
+    }
+  }
+
   function renderData() {
     const now = Date.now()
     const base = filteredBlocks()
@@ -7137,6 +7219,15 @@
     const freshTone = !gen ? 'unknown' : (now - gen > 14 * 86400000 ? 'stale' : 'fresh')
     const rangeLabel = { all: '全部', month: '本月', 30: '近 30 天', 7: '近 7 天' }[range] || '全部'
     const fmtN = (n) => (n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 万' : String(n))
+    const libData = dataLibrary()
+    const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0)
+    const readPct = libData.has ? pct(libData.readTotal, libData.totalDocs) : 0
+    const fmtRel = (ts) => (ts ? views.relativeTime(Number(ts), now) : '时间未知')
+    const readPill = (state) => {
+      const s = state === '已读' || state === '在读' ? state : '未读'
+      const cls = s === '已读' ? 'ok' : s === '在读' ? 'mid' : 'no'
+      return `<i class="dt-r ${cls}">${s}</i>`
+    }
     const kpi = (label, val, sub) => `<div class="dt-kpi"><span>${label}</span><b>${val}</b><small>${sub || ''}</small></div>`
     const barsHtml = bars.map((b) => `<button class="dt-bar${b.n ? ' has' : ' is0'}" data-dt-day="${esc(b.k)}" title="${esc(b.k)} · ${b.n} 块" aria-label="${esc(b.k)} ${b.n} 块"><i style="height:${b.n ? Math.max(10, Math.round(b.n / barMax * 100)) : 2}%"></i><span>${esc(b.label)}</span></button>`).join('')
     const themeHtml = topThemes.length
@@ -7145,6 +7236,86 @@
     const tagHtml = topTags.length
       ? topTags.map(([name, n]) => `<button class="dt-tag" data-dt-tag="${esc(name)}"><span>#${esc(name)}</span><b>${n}</b></button>`).join('')
       : '<div class="dt-quiet">还没有标签数据</div>'
+
+    // ---- 本库概况 / 最近变化 / 最近摘录 / 喜欢与大纲（v2.3） ----
+    const docFullSet = new Set((Array.isArray(S.snap.docs) ? S.snap.docs : []).map((d) => d && d.path))
+    const baseChangeDocs = libData.has && libData.docs.length
+      ? libData.docs.slice()
+      : libData.files.map((f) => ({ ...f, readState: '未读', hasHighlights: (f.blockCount || 0) > 0 }))
+    baseChangeDocs.sort((a, b) => Number(b.mtime || 0) - Number(a.mtime || 0))
+    const recentChanges = baseChangeDocs.slice(0, 6)
+    const changeHtml = recentChanges.length
+      ? recentChanges.map((d) => {
+          const dir = String(d.path || '').split('/').slice(0, -1).join('/') || '库根'
+          const cnt = Number(d.blockCount || 0)
+          return `<button class="dt-change" data-dt-doc="${esc(d.path)}" title="打开 ${esc(d.name || d.path)}">
+            <span class="dt-change-main">
+              <b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b>
+              <small>${esc(fmtRel(d.mtime))} · ${esc(dir)}</small>
+            </span>
+            <span class="dt-change-meta">
+              <em class="${cnt ? '' : 'dim'}">${cnt ? cnt + ' 块' : '无高亮'}</em>
+              ${libData.has ? readPill(d.readState) : ''}
+            </span>
+          </button>`
+        }).join('')
+      : '<div class="dt-quiet">还没有文档记录。</div>'
+
+    const artMap = new Map()
+    for (const b of list) {
+      const fp = b && b.filePath
+      if (!fp) continue
+      const t = Number(views.blockCreatedAt(b)) || 0
+      const cur = artMap.get(fp) || { path: fp, count: 0, latest: 0, latestId: '' }
+      cur.count += 1
+      if (t >= cur.latest) { cur.latest = t; cur.latestId = b.id || '' }
+      artMap.set(fp, cur)
+    }
+    const recentArts = [...artMap.values()].sort((a, b) => b.latest - a.latest).slice(0, 6)
+    const artHtml = recentArts.length
+      ? recentArts.map((a) => {
+          const name = String(a.path.split('/').pop() || a.path).replace(/\.md$/i, '')
+          return `<button class="dt-art" data-dt-art="${esc(a.path)}" data-dt-block="${esc(a.latestId || '')}" title="打开 ${esc(name)}">
+            <span class="dt-art-main"><b>${esc(name)}</b><small>${esc(a.path)}</small></span>
+            <span class="dt-art-meta"><em>+${a.count} 块</em><small>${esc(fmtRel(a.latest))}</small></span>
+          </button>`
+        }).join('')
+      : `<div class="dt-quiet">${rangeLabel}没有新增高亮块。</div>`
+
+    const favSourceLabel = (s) => (s === 'both' ? '书签 + 收藏' : s === 'favorite-block' ? '收藏高亮' : '原生书签')
+    const favHtml = libData.favoriteDocs.length
+      ? libData.favoriteDocs.slice(0, 8).map((d) => `<button class="dt-fav" data-dt-doc="${esc(d.path)}" title="打开 ${esc(d.name || d.path)}">
+          <span class="dt-fav-top">
+            <b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b>
+            <i class="dt-src">${esc(favSourceLabel(d.source))}</i>
+            ${readPill(d.readState)}
+          </span>
+          <span class="dt-fav-path">${esc(d.path)}</span>
+          ${d.excerpt ? `<span class="dt-fav-ex">${esc(d.excerpt)}</span>` : ''}
+        </button>`).join('')
+      : '<div class="dt-quiet">还没有喜欢的文档。给文件加 Obsidian 原生书签，或收藏 / 星标高亮块，重新导出后会出现在这里。</div>'
+    const outlineReadLabel = (s) => (s === 'done' ? '已读' : s === 'reading' ? '在读' : '未读')
+    const outlineHtml = libData.outlineBookmarks.length
+      ? libData.outlineBookmarks.slice(0, 8).map((b) => {
+          const group = Array.isArray(b.groupPath) && b.groupPath.length ? ` · ${b.groupPath.join(' / ')}` : ''
+          const prog = Number.isFinite(Number(b.progress)) ? `<em>${Number(b.progress)}%</em>` : ''
+          const st = outlineReadLabel(b.readState)
+          return `<button class="dt-ol" data-dt-outline="${esc(b.filePath)}" title="在 Obsidian 打开 ${esc(b.filePath)}">
+            <span class="dt-ol-main">
+              <b>${esc(b.displayName || b.title || '未命名标题')}</b>
+              <small>${esc(b.fileName || b.filePath || '')}${esc(group)}</small>
+            </span>
+            <span class="dt-ol-meta">${readPill(st)}${prog}</span>
+          </button>`
+        }).join('')
+      : '<div class="dt-quiet">还没有大纲收藏。在 Obsidian 收藏标题后重新导出镜像，这里会带分组、阅读状态与进度。</div>'
+    const outlineDone = libData.outlineBookmarks.filter((b) => b.readState === 'done').length
+    const ob = libData.outlineBackup
+    const backupTxt = ob
+      ? (ob.enabled
+          ? (ob.exists ? `md 备份已就绪 · ${ob.path}` : `md 备份已开启，尚未生成 · ${ob.path}`)
+          : `md 备份已关闭 · ${ob.path}`)
+      : '尚未读取大纲备份状态'
 
     main().innerHTML = `<div class="dt">
       <header class="dt-head">
@@ -7166,16 +7337,72 @@
 
       <div class="dt-range" role="group" aria-label="统计范围">
         ${[['all', '全部'], ['month', '本月'], ['30', '近 30 天'], ['7', '近 7 天']].map(([k, l]) => `<button class="dt-chip${range === k ? ' on' : ''}" data-dt-range="${k}">${l}</button>`).join('')}
-        <span class="dt-range-note">${rangeLabel} · ${list.length} 块${hasTagSel() || S.themeFilter || S.dateRange ? '（已套用当前筛选）' : ''}</span>
+        <span class="dt-range-note">${rangeLabel} · ${list.length} 块 · ${recentArts.length} 篇文章${hasTagSel() || S.themeFilter || S.dateRange ? '（已套用当前筛选）' : ''}</span>
       </div>
 
       <section class="dt-kpis">
         ${kpi('高亮块', fmtN(list.length), range === 'all' ? `全部 ${S.snap.blocks.length} 块` : `快照共 ${S.snap.blocks.length} 块`)}
-        ${kpi('文档', String(new Set(list.map((b) => b.filePath)).size), `快照共 ${(S.snap.files || []).length} 篇`)}
+        ${kpi('摘录文章', String(new Set(list.map((b) => b.filePath)).size), `区间内有新增 · 快照共 ${libData.has ? libData.withHighlights : (S.snap.files || []).length} 篇有块`)}
         ${kpi('主题 / 标签', `${themeCount.size} / ${tagCount.size}`, '去重后的主题与标签数')}
         ${kpi('总字数', fmtN(chars), '去空白后逐字计数')}
         ${kpi('本月新增', String(monthN), monthKey)}
         ${kpi('精华 / 收藏', String(liked), liked ? '带星标、精选或本机喜欢' : '还没有标记')}
+      </section>
+
+      <section class="dt-sec dt-overview" aria-label="本库概况">
+        <div class="dt-sec-h"><h3>本库概况</h3><span>${libData.has ? `阅读状态来自属性「阅读状态」· 全库 ${libData.totalDocs} 篇` : '旧版快照未含全库文档 · 重新导出镜像后补齐'}</span></div>
+        <div class="dt-ov-grid">
+          <div class="dt-ov-item"><span>全库文档</span><b>${fmtN(libData.totalDocs)}</b><small>${libData.has ? `已读率 ${readPct}% · 在读 ${libData.reading} 篇` : `仅含 ${libData.files.length} 篇有高亮文档`}</small></div>
+          <div class="dt-ov-item"><span>有高亮块</span><b>${fmtN(libData.withHighlights)}</b><small>${libData.has ? `占全库 ${pct(libData.withHighlights, libData.totalDocs)}%` : '旧快照统计口径'}</small></div>
+          <div class="dt-ov-item"><span>无高亮块</span><b>${fmtN(libData.withoutHighlights)}</b><small>${libData.has ? '等待摘录或整理' : '重新导出后可见'}</small></div>
+          <div class="dt-ov-item"><span>已读</span><b>${libData.has ? fmtN(libData.readTotal) : '—'}</b><small>${libData.has ? `${libData.readTotal} / ${libData.totalDocs} 篇` : '重新导出后可见'}</small></div>
+        </div>
+        <div class="dt-matrix" role="table" aria-label="阅读与高亮块矩阵">
+          <div class="dt-mx-row dt-mx-head" role="row"><span role="columnheader">整理概况</span><span role="columnheader">已读</span><span role="columnheader">未读</span><span role="columnheader">合计</span></div>
+          <div class="dt-mx-row" role="row"><span role="rowheader">有高亮块</span><b>${libData.has ? libData.readWithHighlights : '—'}</b><b>${libData.has ? libData.unreadWithHighlights : '—'}</b><b>${fmtN(libData.withHighlights)}</b></div>
+          <div class="dt-mx-row" role="row"><span role="rowheader">无高亮块</span><b>${libData.has ? libData.readNoHighlights : '—'}</b><b>${libData.has ? libData.unreadNoHighlights : '—'}</b><b>${fmtN(libData.withoutHighlights)}</b></div>
+          <div class="dt-mx-row dt-mx-sum" role="row"><span role="rowheader">合计</span><b>${libData.has ? libData.readTotal : '—'}</b><b>${libData.has ? (libData.totalDocs - libData.readTotal - libData.reading) : '—'}</b><b>${fmtN(libData.totalDocs)}</b></div>
+        </div>
+        <div class="dt-ov-note">
+          <span>已读率 <b>${libData.has ? readPct + '%' : '—'}</b></span>
+          <span class="dt-ov-track"><i style="width:${readPct}%"></i></span>
+          <span>在读 ${libData.has ? libData.reading : '—'} 篇（不计入已读率）</span>
+        </div>
+      </section>
+
+      <div class="dt-two">
+        <section class="dt-sec dt-panel" aria-label="最近变化">
+          <div class="dt-sec-h"><h3>最近变化</h3><span>${libData.has ? '按文档修改时间 · 最近 ' + recentChanges.length + ' 篇' : (libData.files.length ? '旧快照 · 仅含高亮文档' : '')}</span></div>
+          <div class="dt-list">${changeHtml}</div>
+        </section>
+        <section class="dt-sec dt-panel" aria-label="最近摘录">
+          <div class="dt-sec-h"><h3>最近摘录</h3><span>${rangeLabel} · ${recentArts.length} 篇文章</span></div>
+          <div class="dt-list">${artHtml}</div>
+        </section>
+      </div>
+
+      <section class="dt-sec dt-prefs" aria-label="喜欢与大纲">
+        <div class="dt-sec-h"><h3>喜欢与大纲</h3><span>原生书签 + 收藏高亮 · 随镜像只读备份</span></div>
+        <div class="dt-prefs-chips">
+          <span class="dt-prefchip"><b>${libData.favoriteDocs.length}</b> 喜欢文档</span>
+          <span class="dt-prefchip"><b>${libData.outlineBookmarks.length}</b> 大纲收藏</span>
+          <span class="dt-prefchip"><b>${outlineDone}</b> 已读大纲</span>
+          <span class="dt-prefchip is-note">${esc(backupTxt)}</span>
+        </div>
+        <div class="dt-prefs-cols">
+          <div class="dt-prefcol">
+            <h4>喜欢的文档 <small>${libData.favoriteDocs.length}</small></h4>
+            <div class="dt-list">${favHtml}</div>
+          </div>
+          <div class="dt-prefcol">
+            <h4>大纲收藏 <small>${libData.outlineBookmarks.length}</small></h4>
+            <div class="dt-list">${outlineHtml}</div>
+          </div>
+        </div>
+        <div class="dt-prefs-foot">
+          <span class="dt-prefs-note">喜欢与大纲的结构化副本随镜像写入 snapshot.json / snapshot.prev.json；点右侧可另存一份只读 JSON 备份。</span>
+          <button class="dt-btn ghost" data-dt-backup="1">${ic('doc')} 导出喜欢与大纲备份</button>
+        </div>
       </section>
 
       <section class="dt-sec">
@@ -7203,13 +7430,27 @@
           <button class="dt-btn ghost" data-dt-go="#/stats">详细统计</button>
         </div>
       </section>
-      <p class="dt-foot">数字从当前快照现算，与日历 / 统计同一口径；不修改、不写回「高亮块镜像」目录。</p>
+      <p class="dt-foot">数字从当前快照现算，与日历 / 统计同一口径；不修改、不写回「高亮块镜像」目录。${libData.truncated ? '（全库文档超过 8000 篇，本页只保留最近修改的 8000 篇。）' : ''}</p>
     </div>`
 
     main().querySelectorAll('[data-dt-range]').forEach((b) => { b.onclick = () => { S.dataRange = b.getAttribute('data-dt-range'); render() } })
     main().querySelectorAll('[data-dt-day]').forEach((b) => { b.onclick = () => { const k = b.getAttribute('data-dt-day'); S.calYm = k.slice(0, 7); S.calDay = k; go('#/calendar') } })
     main().querySelectorAll('[data-dt-theme]').forEach((b) => { b.onclick = () => { S.themeFilter = b.getAttribute('data-dt-theme'); rebuildOrder(); go('#/timeline'); window.scrollTo(0, 0) } })
     main().querySelectorAll('[data-dt-tag]').forEach((b) => { b.onclick = () => { setTagOnly(b.getAttribute('data-dt-tag')); rebuildOrder(); go('#/timeline'); window.scrollTo(0, 0) } })
+    main().querySelectorAll('[data-dt-doc]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-dt-doc')) })
+    main().querySelectorAll('[data-dt-outline]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-dt-outline')) })
+    main().querySelectorAll('[data-dt-art]').forEach((b) => {
+      b.onclick = () => {
+        const p = b.getAttribute('data-dt-art')
+        if (docFullSet.has(p)) openDocOrObsidian(p)
+        else {
+          const bid = b.getAttribute('data-dt-block')
+          if (bid) { go('#/block/' + encodeURIComponent(bid)); window.scrollTo(0, 0) }
+          else openDocOrObsidian(p)
+        }
+      }
+    })
+    const bk = main().querySelector('[data-dt-backup]'); if (bk) bk.onclick = () => downloadPrefsBackup()
     main().querySelectorAll('[data-dt-go]').forEach((b) => { b.onclick = () => go(b.getAttribute('data-dt-go')) })
     const rb = main().querySelector('[data-dt-refresh]'); if (rb) rb.onclick = () => refresh()
     const pk = main().querySelector('[data-dt-pick]'); if (pk) pk.onclick = () => { if (isAndroid()) androidPick(); else if (hasDirPicker()) pickDirSmart(); else pickFileSmart() }

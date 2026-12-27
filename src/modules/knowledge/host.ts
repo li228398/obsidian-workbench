@@ -17,7 +17,7 @@ import { KnowledgeLegacyDataStore } from "./host-data.ts";
 import { createCaptureBridge, type CaptureBridge } from "./host-capture.ts";
 import { createWritingHistoryBridge } from "./host-writing-history.ts";
 import type { WritingHistoryBridgeLike } from "./ports/02/types.ts";
-import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest } from "./public.ts";
+import type { KnowledgeAppPort, KnowledgeEditorPort, KnowledgeManifest, KnowledgeServices } from "./public.ts";
 import { createRenderHostMembers, type RenderHostMembers } from "./host-render.ts";
 import {
   DEFAULT_SETTINGS,
@@ -246,6 +246,8 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * host 缺了就静默跳过、点了没反应。
    */
   showDiagnosticModal(): void;
+  /** v2.3：镜像附加数据源（原生书签 / 大纲收藏 / 大纲备份状态） */
+  __mirrorSources?: KnowledgeServices["mirrorSources"];
   /**
    * 全面自检弹窗（M3-66）。数据源由 host 装配（块 / 主题 / 错误日志 / 样式注入 id 在合一里各有出处），
    * 弹窗只渲染；「修复脏数据」回落到 host.cleanDirtyBlocks。
@@ -352,7 +354,12 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
 
 export function createLegacyKnowledgeHost(
   ctx: ModuleContext,
-  services: { appPort: KnowledgeAppPort; manifest: KnowledgeManifest; editor?: KnowledgeEditorPort },
+  services: {
+    appPort: KnowledgeAppPort;
+    manifest: KnowledgeManifest;
+    editor?: KnowledgeEditorPort;
+    mirrorSources?: KnowledgeServices["mirrorSources"];
+  },
 ): LegacyKnowledgeHost {
   // 写面服务实例：host 定义后构造（deleteBlock 经闭包延迟引用，运行时已就绪）
   let blockService!: BlockService;
@@ -385,6 +392,8 @@ export function createLegacyKnowledgeHost(
   // V5.0：写作台历史桥（延迟解析 01 宿主，changelog 模块先于 knowledge 加载）
   const writingHistory = createWritingHistoryBridge(ctx, services.appPort as never)
   const host: Omit<LegacyKnowledgeHost, keyof RenderHostMembers> = {
+    // v2.3：镜像附加数据源（原生书签 / 大纲收藏 / 大纲备份状态），由 snapshotPublisher 读取
+    __mirrorSources: services.mirrorSources,
     captureBridge,
     writingHistory,
     app: services.appPort,
@@ -718,7 +727,7 @@ export function createLegacyKnowledgeHost(
           m.openDiagnosticModal({
             // KnowledgeManifest 只有 id / dir（version 在 manifest.json 里，不在门面上），
             // 报告头会显示版本为「-」，属已知差异，记在 docs/86
-            manifest: { id: services.manifest.id },
+            manifest: { id: services.manifest.id, version: services.manifest.version },
             blocks: host.blocks,
             app: host.app,
           });

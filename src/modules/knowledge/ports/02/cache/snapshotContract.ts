@@ -13,6 +13,21 @@
  */
 
 import { countCharacters } from '../utils/helpers'
+import type { SnapshotLibrary } from './librarySummary.ts'
+
+export {
+  normalizeReadingStatus,
+  summarizeLibrary,
+} from './librarySummary.ts'
+export type {
+  ReadingStatus,
+  SnapshotLibraryDoc,
+  SnapshotFavoriteDoc,
+  SnapshotOutlineBookmark,
+  SnapshotLibraryBackup,
+  SnapshotLibraryOverview,
+  SnapshotLibrary,
+} from './librarySummary.ts'
 
 /* ============================ 常量 ============================ */
 
@@ -31,8 +46,9 @@ export const SNAPSHOT_HTML = '高亮块.html'
  * 快照结构一变（新增 / 改名字段）就 +1 → 发布指纹随之变化 → 下次导出必然重写一次。
  * 否则「结构改了但块内容没变」会被幂等跳过，新字段永远落不了盘。
  * 2026-11-05 P3：新增每卡 usageCount / lastUsedAt 与顶层 drafts 索引 → 2 升 3。
+ * 2026-12-27 v2.3：新增顶层 library（全库文档 / 阅读整理矩阵 / 喜欢文档 / 大纲收藏）→ 3 升 4。
  */
-export const PUBLISH_FORMAT = 3
+export const PUBLISH_FORMAT = 4
 
 export const PLUGIN_ID = 'obsidian-highlight-blocks'
 
@@ -190,6 +206,8 @@ export interface Snapshot {
   draftsCount?: number
   /** 只算 draftId + 排序 cardIds + createdAt + source；不含 title/status/updatedAt */
   draftsHash?: string
+  /** v2.3：全库文档概况 / 阅读整理矩阵 / 喜欢文档 / 大纲收藏（旧快照可缺省） */
+  library?: SnapshotLibrary
 }
 
 /** 快照里的草稿条目：App 拿它防「隔段时间又挑同一批卡」，不拿正文 */
@@ -393,6 +411,8 @@ export function computePublishFingerprint(input: {
   format?: number
   /** 草稿索引摘要：只新建草稿也要触发重写，否则 App 永远看不到新索引 */
   draftsHash?: string
+  /** v2.3：全库概况 / 喜欢与大纲摘要；阅读状态、书签或收藏变化时也应重写镜像 */
+  libraryDigest?: string
 }): string {
   const blockPart = (input.blocks || [])
     .map((b) => [
@@ -415,6 +435,7 @@ export function computePublishFingerprint(input: {
     String(input.contextLines),
     docsPart,
     String(input.draftsHash ?? ''),
+    String(input.libraryDigest ?? ''),
   ].join('#'))
 }
 

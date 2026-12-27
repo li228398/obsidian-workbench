@@ -79,6 +79,8 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
  * 约束：不许把旧设置系统拖回来（main / settings / settings-migrations），体积 ≤ 40KB。
  */
 const NEW_WRITTEN = new Set([
+		// 2026-12-27 豆包工作 · 高亮块 App v2.3 镜像库概况纯函数（全库/喜欢/大纲收藏快照汇总，可单测，零 Obsidian 依赖）
+		"02/cache/librarySummary.ts",
 		// 2026-12-26 豆包工作 · 文档整理卡模态（手写件：内容总结/关键词/评分/整理记录/文档名优化）
 		"01/ui/note-flow-modal.ts",
 		// 2026-12-27 豆包工作 · 溪流批量翻阅 + 地层时间轴共用的沉浸阅读卡（手写件，不源自 legacy 搬迁）

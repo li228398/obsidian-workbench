@@ -1,75 +1,436 @@
-/* 诊断 / 错误日志弹窗（M3-65）
- * 口径：只消费 Obsidian 内置变量，不写死色值；低特异性、0 !important；
+/* 诊断中心弹窗（M3-65，v2.3 重构）
+ * 口径：只消费 Obsidian 内置变量与 wb 语义令牌，不写死色值；低特异性、0 !important；
  * 间距走 8 / 4 / 2 三级；类名统一 hb-diag-*（对应 modals/diagnostic-modal.ts）。 */
+
+.modal.hb-diag-modal {
+  width: min(880px, 94vw);
+  max-width: 94vw;
+}
 
 .hb-diag {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
-.hb-diag-datebar {
+/* ---- 顶部结论 ---- */
+.hb-diag-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--wb-c-line);
+}
+.hb-diag-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.hb-diag-kicker {
+  font-size: 11px;
+  letter-spacing: .3px;
+  color: var(--text-faint);
+}
+.hb-diag-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text-normal);
+}
+.hb-diag-sub {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.hb-diag-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 999px;
+  background: var(--wb-c-surface);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.hb-diag-pill[data-state="ok"] {
+  color: var(--text-success, var(--interactive-accent));
+  border-color: var(--text-success, var(--interactive-accent));
+}
+.hb-diag-pill[data-state="warn"] {
+  color: var(--text-warning);
+  border-color: var(--text-warning);
+}
+.hb-diag-pill[data-state="error"] {
+  color: var(--text-error);
+  border-color: var(--text-error);
+}
+.hb-diag-meta {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-faint);
+  word-break: break-word;
+}
+
+/* ---- 概览四卡 ---- */
+.hb-diag-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.hb-diag-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-c-line);
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: var(--wb-c-surface);
+}
+.hb-diag-stat.is-error { border-left-color: var(--text-error); }
+.hb-diag-stat.is-warn { border-left-color: var(--text-warning); }
+.hb-diag-stat.is-info { border-left-color: var(--text-muted); }
+.hb-diag-stat.is-ok { border-left-color: var(--text-success, var(--interactive-accent)); }
+.hb-diag-stat[data-state="warn"] { border-left-color: var(--text-warning); }
+.hb-diag-stat-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  letter-spacing: .2px;
+}
+.hb-diag-stat-value {
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-diag-stat-sub {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 日志面板 ---- */
+.hb-diag-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 8px;
+  background: var(--wb-c-surface);
+}
+.hb-diag-panel-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hb-diag-panel-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.hb-diag-panel-count {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  text-align: right;
+}
+.hb-diag-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hb-diag-filter-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--wb-c-line);
 }
-
 .hb-diag-label {
-  font-size: var(--font-ui-smaller);
+  font-size: 11.5px;
   color: var(--text-muted);
+  flex: 0 0 auto;
 }
-
 .hb-diag-presets {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-
 .hb-diag-chip {
   height: auto;
-  padding: 2px 10px;
+  min-height: 0;
+  padding: 3px 10px;
   border: 1px solid var(--wb-c-line);
   border-radius: 999px;
-  background: var(--wb-c-surface);
+  background: var(--wb-c-paper);
   color: var(--text-normal);
-  font-size: var(--font-ui-smaller);
+  box-shadow: none;
+  font-size: 12px;
   line-height: 1.6;
   cursor: pointer;
 }
-
+.hb-diag-chip:hover {
+  border-color: var(--interactive-accent);
+}
 .hb-diag-chip.is-active {
   background: var(--interactive-accent);
   border-color: var(--interactive-accent);
   color: var(--text-on-accent);
 }
-
-.hb-diag-date {
+.hb-diag-date,
+.hb-diag-search {
   height: auto;
-  padding: 2px 6px;
+  min-height: 0;
+  padding: 3px 8px;
   border: 1px solid var(--wb-c-line);
-  border-radius: 4px;
-  background: var(--wb-c-surface);
+  border-radius: 6px;
+  background: var(--wb-c-paper);
   color: var(--text-normal);
-  font-size: var(--font-ui-smaller);
+  box-shadow: none;
+  font-size: 12px;
+}
+.hb-diag-search {
+  flex: 1 1 160px;
+  min-width: 120px;
+  margin-left: auto;
+}
+.hb-diag-date:focus-visible,
+.hb-diag-search:focus-visible,
+.hb-diag-chip:focus-visible,
+.hb-diag-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
 }
 
+/* ---- 日志条目 ---- */
+.hb-diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(42vh, 440px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.hb-diag-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-c-line);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--wb-c-paper);
+  min-width: 0;
+}
+.hb-diag-entry[data-level="error"] { border-left-color: var(--text-error); }
+.hb-diag-entry[data-level="warn"] { border-left-color: var(--text-warning); }
+.hb-diag-entry[data-level="info"] { border-left-color: var(--text-muted); }
+.hb-diag-entry-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.hb-diag-badge {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.hb-diag-entry[data-level="error"] .hb-diag-badge { color: var(--text-error); }
+.hb-diag-entry[data-level="warn"] .hb-diag-badge { color: var(--text-warning); }
+.hb-diag-entry[data-level="info"] .hb-diag-badge { color: var(--text-muted); }
+.hb-diag-time {
+  font-size: 11px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-diag-ctx {
+  margin-left: auto;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+.hb-diag-msg {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-normal);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.hb-diag-detail {
+  margin-top: 2px;
+}
+.hb-diag-detail summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  user-select: none;
+}
+.hb-diag-detail summary:hover {
+  color: var(--interactive-accent);
+}
+.hb-diag-detail pre {
+  margin: 6px 0 0;
+  padding: 8px;
+  max-height: 180px;
+  overflow: auto;
+  border-radius: 6px;
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.hb-diag-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 12px;
+  border: 1px dashed var(--wb-c-line);
+  border-radius: 8px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.hb-diag-empty b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+.hb-diag-empty span {
+  max-width: 46ch;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+.hb-diag-more {
+  padding: 4px 2px;
+  font-size: 11px;
+  color: var(--text-faint);
+  text-align: center;
+}
+
+/* ---- 原始报告与动作条 ---- */
+.hb-diag-raw {
+  border: 1px solid var(--wb-c-line);
+  border-radius: 8px;
+  background: var(--wb-c-surface);
+  padding: 8px 10px;
+}
+.hb-diag-raw summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-muted);
+  user-select: none;
+}
+.hb-diag-raw summary:hover {
+  color: var(--interactive-accent);
+}
 .hb-diag-report {
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 60vh;
+  max-height: 40vh;
   overflow: auto;
-  margin: 0;
+  margin: 8px 0 0;
   padding: 8px;
   border-radius: 6px;
-  background: var(--wb-c-surface);
-  font-size: 12px;
+  background: var(--wb-c-paper);
+  border: 1px solid var(--wb-c-line);
+  font-size: 11.5px;
+  line-height: 1.55;
 }
-
 .hb-diag-actions {
   display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+}
+.hb-diag-btn {
+  height: auto;
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper);
+  color: var(--text-normal);
+  box-shadow: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.hb-diag-btn:hover {
+  border-color: var(--interactive-accent);
+}
+.hb-diag-btn.is-primary {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-weight: 600;
+}
+.hb-diag-btn.is-danger {
+  background: transparent;
+  color: var(--text-error);
+  border-color: var(--wb-c-line);
+}
+.hb-diag-btn.is-danger:hover {
+  border-color: var(--text-error);
+}
+.hb-diag-btn.is-danger.is-armed {
+  background: var(--text-error);
+  border-color: var(--text-error);
+  color: var(--text-on-accent);
+}
+
+@media (max-width: 620px) {
+  .hb-diag-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hb-diag-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hb-diag-search {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .hb-diag-ctx {
+    max-width: 100%;
+    margin-left: 0;
+  }
+  .hb-diag-actions {
+    justify-content: stretch;
+  }
+  .hb-diag-actions .hb-diag-btn {
+    flex: 1 1 auto;
+  }
 }

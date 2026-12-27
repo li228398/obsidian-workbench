@@ -23,6 +23,7 @@ export interface KnowledgePublicApi {
 export interface KnowledgeManifest {
   readonly dir?: string;
   readonly id: string;
+  readonly version?: string;
 }
 
 /**
@@ -245,4 +246,30 @@ export interface KnowledgeServices {
    * 不提供时别名读到 null，01 那边仍按"未安装"处理（不假装）。
    */
   readonly onRuntime?: (runtime: KnowledgeRuntimeFacade) => void;
+  /**
+   * v2.3 镜像附加数据源（由装配根注入，模块不直接跨模块 import）：
+   * - favoriteDocPaths：Obsidian 原生文件书签路径（喜欢的文档的权威来源）
+   * - outlineBookmarks：大纲收藏树的只读投影（由 03 的 bookmarkStore 产出）
+   * - outlineBackup：大纲收藏 md 备份配置与是否存在
+   * 缺省时镜像仍可发布，只是 library.favoriteDocs / outlineBookmarks 为空。
+   */
+  readonly mirrorSources?: {
+    favoriteDocPaths?: () => string[];
+    outlineBookmarks?: () => Array<{
+      id: string;
+      filePath: string;
+      fileName: string;
+      title: string;
+      displayName?: string;
+      groupPath: string[];
+      level: number;
+      readState: "unread" | "reading" | "done";
+      progress?: number;
+      note?: string;
+      status: string;
+      wordCount?: number;
+      updatedAt: number;
+    }>;
+    outlineBackup?: () => { enabled: boolean; path: string; exists: boolean };
+  };
 }

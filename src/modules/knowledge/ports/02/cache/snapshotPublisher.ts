@@ -18,9 +18,10 @@ import {
   EXCERPT_MAX_CHARS, FULL_DOC_MAX_CHARS, MAX_TOTAL_DOC_CHARS,
   CONTEXT_LINES, CONTEXT_MAX_CHARS, MERGE_GAP_LINES,
   buildSnapshot, buildDocExcerpt, sha256Sync, validateSnapshot, sizeTierOf, computePublishFingerprint,
-  draftsDigest, cardSetFingerprint,
+  draftsDigest, cardSetFingerprint, summarizeLibrary, normalizeReadingStatus,
   type Snapshot, type SnapshotContext, type SnapshotDoc, type SnapshotTombstone, type BlockRange, type SnapshotStat,
-  type SnapshotDraft,
+  type SnapshotDraft, type SnapshotLibrary, type SnapshotLibraryDoc, type SnapshotFavoriteDoc,
+  type SnapshotOutlineBookmark, type SnapshotLibraryBackup,
 } from './snapshotContract'
 import { loadUsageLedger, computeUsageStats } from '../services/replyUsageService'
 import { listReplyDrafts } from '../services/replyDraftService'
@@ -62,6 +63,18 @@ function normalizeEol(raw: string): string {
 function truncateText(s: string, max: number): string {
   if (!s) return ''
   return s.length > max ? s.slice(0, max) + '…' : s
+}
+
+/** 喜欢文档的开头摘要：去 frontmatter / callout 标记 / Markdown 符号，压成一行 */
+function makeFavoriteExcerpt(raw: string): string {
+  if (!raw) return ''
+  let s = raw.replace(/^---\n[\s\S]*?\n---\n?/, '')
+  s = s.replace(/%%[\s\S]*?%%/g, ' ')
+  s = s.replace(/^\s*>\s?\[![^\]]+\][^\n]*$/gm, ' ')
+  s = s.replace(/^\s{0,3}#{1,6}\s+/gm, '')
+  s = s.replace(/[`*_~>#|]/g, ' ')
+  s = s.replace(/\s+/g, ' ').trim()
+  return truncateText(s, 320)
 }
 
 /**
@@ -383,6 +396,138 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
       tombstones = []
     }
 
+    // 4.5) v2.3 全库概况 / 阅读整理矩阵 / 喜欢文档 / 大纲收藏
+    // 这些字段只增不改：旧版 App 忽略未知字段；导出失败只降级为空，不阻断快照发布。
+    let library: SnapshotLibrary | undefined
+    try {
+      library = await buildLibrarySection()
+    } catch (e) {
+      warnings.push('全库概况与喜欢/大纲数据导出失败，本次仅导出高亮块')
+      swallow('cache/snapshotPublisher:library', e)
+    }
+
+    async function buildLibrarySection(): Promise<SnapshotLibrary> {
+      const MAX_LIBRARY_DOCS = 8000
+      const MAX_FAVORITE_DOCS = 60
+      const MAX_OUTLINE_BOOKMARKS = 3000
+      const READ_STATE_KEY = '阅读状态'
+      const mirrorSources = ((plugin as any).__mirrorSources || {}) as {
+        favoriteDocPaths?: () => string[]
+        outlineBookmarks?: () => SnapshotOutlineBookmark[]
+        outlineBackup?: () => SnapshotLibraryBackup
+      }
+      const mdFiles: TFile[] = app.vault.getMarkdownFiles
+        ? app.vault.getMarkdownFiles().filter((f: any) => f && f.extension === 'md')
+        : []
+      const fileByPath = new Map<string, TFile>()
+      for (const f of mdFiles) fileByPath.set(normalizePath(f.path), f)
+
+      const readStateOf = (file: TFile): SnapshotLibraryDoc['readState'] => {
+        try {
+          const fm = app.metadataCache?.getFileCache?.(file)?.frontmatter as Record<string, unknown> | undefined
+          return normalizeReadingStatus(fm?.[READ_STATE_KEY])
+        } catch {
+          return '未读'
+        }
+      }
+      const allDocs: SnapshotLibraryDoc[] = mdFiles.map((f) => {
+        const path = normalizePath(f.path)
+        const count = (byPath.get(path) || []).length
+        return {
+          path,
+          name: f.name || path.split('/').pop() || path,
+          ctime: f.stat?.ctime || 0,
+          mtime: f.stat?.mtime || 0,
+          blockCount: count,
+          hasHighlights: count > 0,
+          readState: readStateOf(f),
+        }
+      })
+      allDocs.sort((a, b) => b.mtime - a.mtime || a.path.localeCompare(b.path))
+      // 超大库只保留最近修改的 8000 篇，并在 library.truncated 如实标注
+      const truncated = allDocs.length > MAX_LIBRARY_DOCS
+      const docs = truncated ? allDocs.slice(0, MAX_LIBRARY_DOCS) : allDocs
+
+      // 喜欢文档 = Obsidian 原生文件书签 ∪ 含收藏/星标高亮块的文档
+      const nativeFav = new Set<string>()
+      try {
+        for (const p of mirrorSources.favoriteDocPaths?.() || []) {
+          if (p && typeof p === 'string') nativeFav.add(normalizePath(p))
+        }
+      } catch (e) {
+        swallow('cache/snapshotPublisher:favoriteBookmarks', e)
+      }
+      const starDocs = new Set<string>()
+      for (const b of merged) {
+        const fp = normalizePath((b as any).filePath || '')
+        if (!fp) continue
+        const m = metaById[b.id] || {}
+        const direct = (b as any).isFavorite || (b as any).isStar
+        if (direct || m.isFavorite || m.isStar) starDocs.add(fp)
+      }
+      const favoriteDocs: SnapshotFavoriteDoc[] = []
+      const favPaths = Array.from(new Set([...nativeFav, ...starDocs]))
+      for (const path of favPaths.slice(0, MAX_FAVORITE_DOCS)) {
+        const file = fileByPath.get(path)
+        if (!file) continue
+        let raw = textByPath.get(path)
+        if (raw == null) {
+          try {
+            raw = normalizeEol(await app.vault.cachedRead(file))
+          } catch {
+            raw = ''
+          }
+        }
+        const doc = allDocs.find((d) => d.path === path)
+        const source = nativeFav.has(path) && starDocs.has(path)
+          ? 'both'
+          : nativeFav.has(path)
+            ? 'bookmark'
+            : 'favorite-block'
+        favoriteDocs.push({
+          path,
+          name: file.name || path.split('/').pop() || path,
+          mtime: file.stat?.mtime || 0,
+          blockCount: doc?.blockCount ?? (byPath.get(path) || []).length,
+          hasHighlights: (doc?.blockCount ?? (byPath.get(path) || []).length) > 0,
+          readState: doc?.readState ?? readStateOf(file),
+          source,
+          excerpt: makeFavoriteExcerpt(raw || ''),
+        })
+      }
+      favoriteDocs.sort((a, b) => b.mtime - a.mtime || a.path.localeCompare(b.path))
+
+      let outlineBookmarks: SnapshotOutlineBookmark[] = []
+      try {
+        outlineBookmarks = (mirrorSources.outlineBookmarks?.() || [])
+          .filter((b) => b && b.id && b.filePath)
+          .slice(0, MAX_OUTLINE_BOOKMARKS)
+          .map((b) => ({
+            ...b,
+            fileName: b.fileName || (b.filePath.split('/').pop() || b.filePath).replace(/\.md$/i, ''),
+            groupPath: Array.isArray(b.groupPath) ? b.groupPath : [],
+            readState: b.readState === 'reading' || b.readState === 'done' ? b.readState : 'unread',
+          }))
+      } catch (e) {
+        swallow('cache/snapshotPublisher:outlineBookmarks', e)
+      }
+      let outlineBackup: SnapshotLibraryBackup | undefined
+      try {
+        outlineBackup = mirrorSources.outlineBackup?.()
+      } catch {
+        outlineBackup = undefined
+      }
+      const overview = summarizeLibrary(allDocs)
+      return {
+        ...overview,
+        docs,
+        favoriteDocs,
+        outlineBookmarks,
+        ...(outlineBackup ? { outlineBackup } : {}),
+        ...(truncated ? { truncated: true } : {}),
+      }
+    }
+
     const vaultName = app.vault.getName ? app.vault.getName() : ''
     let vaultId = ''
     try {
@@ -462,6 +607,8 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
     out.drafts = drafts
     out.draftsCount = drafts.length
     out.draftsHash = draftsDigest(drafts)
+    if (library) out.library = library
+    const libraryDigest = library ? sha256Sync(JSON.stringify(library)) : ''
 
     // 6) 自检：不通过就不写盘，避免产出一份坏文件
     const check = validateSnapshot(snapshot)
@@ -499,6 +646,7 @@ export async function publishSnapshot(plugin: Plugin, options: PublishOptions = 
       includeDocs,
       contextLines,
       draftsHash: out.draftsHash,
+      libraryDigest,
     })
     const prevSha = await readExistingSha(app, target)
     const prevFp = await readExistingFingerprint(app)
