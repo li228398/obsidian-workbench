@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.6'
+  const SW_VER = 'v2.7'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -265,15 +265,21 @@
    * 也跟着从 333 掉成 75 —— 用户会以为库里只剩 75 块，也没法判断
    * "再加一个标签还能剩下多少"。计数必须稳定，选择才不会瞎猜。
    */
+  let tagPoolCache = null
   function tagPool() {
     if (!S.snap) return []
     const dr = S.dateRange
-    return S.snap.blocks.filter((b) => {
+    // v2.7：标签池按 快照 / 日期范围 / 归档计数 缓存——每次 render 都扫全库两次是白开销
+    const key = `${dr ? dr.from + '~' + dr.to : ''}|${S.showArchived ? 1 : 0}|${store.archiveCount()}`
+    if (tagPoolCache && tagPoolCache.snap === S.snap && tagPoolCache.key === key) return tagPoolCache.list
+    const list = S.snap.blocks.filter((b) => {
       if (!S.showArchived && store.isArchived(b.id)) return false
       if (!dr) return true
       const k = views.dayKey(views.blockCreatedAt(b))
       return k >= dr.from && k <= dr.to
     })
+    tagPoolCache = { snap: S.snap, key, list }
+    return list
   }
 
   /** 当前是否处于「搜索上下文」：从搜索页点进详情时，用关键词高亮正文 */
@@ -1341,22 +1347,33 @@
     if (typeof matchMedia !== 'function') return false
     return matchMedia('(min-width:921px)').matches && !document.documentElement.classList.contains('fx')
   }
+  function syncNavButton() {
+    const btn = $('btn-tags')
+    if (!btn) return
+    const wide = isWideNav()
+    const expanded = wide ? !document.body.classList.contains('nav-off') : !!($('tagdrawer') && !$('tagdrawer').hidden)
+    btn.setAttribute('aria-expanded', String(expanded))
+    btn.setAttribute('aria-pressed', String(expanded))
+    btn.title = wide ? (expanded ? '收起导航栏' : '展开导航栏') : '导航栏（视图 / 标签筛选）'
+  }
   function renderTagDrawerIfOpen() {
     const wide = isWideNav()
     // 宽屏常驻侧栏 → 隐藏底部 tab 栏（避免导航重复）；折叠态再显示
     document.body.classList.toggle('wide-nav', wide && !document.body.classList.contains('nav-off'))
-    if (wide) { buildSidebarNav(); return }
+    if (wide) { buildSidebarNav(); syncNavButton(); return }
     if ($('tagdrawer') && !$('tagdrawer').hidden) buildSidebarNav()
+    syncNavButton()
   }
   // 宽屏折叠 / 窄屏打开；按钮语义随模式变
   function toggleTagNav() {
     if (isWideNav()) {
       document.body.classList.toggle('nav-off')
       const off = document.body.classList.contains('nav-off')
-      $('btn-tags').setAttribute('aria-pressed', String(!off))
       document.body.classList.toggle('wide-nav', !off)
+      syncNavButton()
     } else {
-      openTagDrawer()
+      if ($('tagdrawer') && !$('tagdrawer').hidden) closeTagDrawer()
+      else openTagDrawer()
     }
   }
 
@@ -1377,9 +1394,12 @@
    * DOM 是否重写都不影响事件。
    */
   let tagRootCache = null
-
+  let tagRootPool = null
   function tagTreeRoot() {
-    tagRootCache = views.buildTagTree(tagPool())
+    const pool = tagPool()
+    if (tagRootCache && tagRootPool === pool) return tagRootCache
+    tagRootPool = pool
+    tagRootCache = views.buildTagTree(pool)
     return tagRootCache
   }
 
@@ -1509,7 +1529,7 @@
     syncTagRows()
     renderTagFoot()
     refreshRailSig()
-    if (!isWideNav()) closeTagDrawer()
+    // v2.7：窄屏抽屉交互后保持打开——方便连续勾标签 / 切视图 / 切主题；显式点关闭或遮罩再收起
     render()
   }
 
@@ -1535,15 +1555,15 @@
       const tm = e.target.closest('[data-tmode]')
       if (tm) { S.tagMode = tm.getAttribute('data-tmode'); rebuildOrder(); syncTagRows(); refreshRailSig(); render(); return }
       const nav = e.target.closest('[data-nav]')
-      if (nav) { go('#/' + nav.getAttribute('data-nav')); if (!isWideNav()) closeTagDrawer(); return }
+      if (nav) { go('#/' + nav.getAttribute('data-nav')); return }
       const day = e.target.closest('.rh-cell[data-day]')
       if (day) { const k = day.getAttribute('data-day'); setDateRange(k, k); return }
-      const wk = e.target.closest('.rh-wn[data-wfrom]')
+      const wk = e.target.closest('.rh-wk[data-wfrom]')
       if (wk) { setDateRange(wk.getAttribute('data-wfrom'), wk.getAttribute('data-wto')); return }
       const tog = e.target.closest('[data-tagtoggle]')
       if (tog) { tagCollapsed = !tagCollapsed; applyTagCollapsed(); return }
       const rv = e.target.closest('[data-goreview]')
-      if (rv) { go('#/review'); if (!isWideNav()) closeTagDrawer(); return }
+      if (rv) { go('#/review'); return }
       const row = e.target.closest('.tagnode-row')
       if (row) onTagRowClick(row, e)
     })
@@ -1644,8 +1664,8 @@
     footSig = html
     foot.innerHTML = html
     const c = $('tf-clear')
-    if (c) c.onclick = () => { S.tagsSel.clear(); S.tagFilter = ''; rebuildOrder(); if (!isWideNav()) closeTagDrawer(); syncTagRows(); buildSidebarNav(); render() }
-    $('tf-settings').onclick = () => { if (!isWideNav()) closeTagDrawer(); go('#/settings') }
+    if (c) c.onclick = () => { S.tagsSel.clear(); S.tagFilter = ''; rebuildOrder(); syncTagRows(); buildSidebarNav(); render() }
+    $('tf-settings').onclick = () => { go('#/settings') }
   }
 
   /**
@@ -1657,17 +1677,6 @@
    */
   const dayBucket = (n) => n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : 4
 
-  // flomo 风格紧凑热力图（侧栏用）：列=周（左旧右新、最右本周），行=周一→周日，近 12 周，今天加边框，5 档
-  // 顶部标 ISO 周数。交互与标签一致——点格子 = 只看当天，点周数 = 只看整周，
-  // 都把「日期范围」加到全局筛选（时间流等视图直接变），不跳日历、不在侧栏堆列表。
-  function isoWeekNo(d) {
-    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-    const dn = t.getUTCDay() || 7
-    t.setUTCDate(t.getUTCDate() + 4 - dn)
-    const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
-    return Math.ceil(((t - ys) / 86400000 + 1) / 7)
-  }
-
   /** 设置 / 取消日期范围筛选；与标签筛选叠加，落地在时间流 */
   function setDateRange(from, to) {
     const dr = S.dateRange
@@ -1677,17 +1686,26 @@
     if (S.tab !== 'timeline') { S.tab = 'timeline'; store.saveTab('timeline') }
     go('#/timeline')
     window.scrollTo(0, 0)   // 范围变了，从头看
-    if (!isWideNav()) closeTagDrawer()
   }
 
   /**
-   * 侧栏活跃热力（v39）：默认「本月」，可切「近 12 周」。
-   * 旧版固定 12 周、顶部只标 ISO 周数（34~45），既没有月份也没有年份，
-   * 看不出是哪段时间；库里近三个月几乎没新增块时更是一片灰，
-   * 会被直接误读成「数据没加载 / 这不是当月」。
-   * 现在：标题写清年月、每列标日期或月份、切换就地替换、空区间给一句解释。
-   * 数据源始终是 S.snap.blocks（全库），不受当前标签/日期筛选影响。
+   * 侧栏「活跃节律」（v2.7 重做）：默认当月，可切近 12 周。
+   * 旧版是 12px 小方格堆成一张密集热力表，在 228px 侧栏里既挤又像噪点。
+   * 现在改成读起来像「脉搏」的节奏卡：
+   *   - 顶部四格指标：块数 / 活跃天 / 连续天 / 峰值（一眼知道这阵子状态）
+   *   - 当月 = 每天一根圆角脉冲柱；近 12 周 = 每周一列 7 格堆叠电池柱
+   *   - 点柱看当天 / 点整周看一周，落到时间流日期筛选；抽屉不再自动关闭
+   * 数据源仍是 S.snap.blocks（全库），不受当前标签 / 日期筛选影响。
    */
+  function activeStreak(byDay, today) {
+    const d = new Date(today)
+    const at = (x) => byDay.get(views.dayKey(x.getTime())) || 0
+    if (!at(d)) d.setDate(d.getDate() - 1)   // 今天还没记，不急着把连续天数清零
+    let n = 0
+    while (n < 3660 && at(d) > 0) { n++; d.setDate(d.getDate() - 1) }
+    return n
+  }
+
   function renderRailHeat(blocks, byDayCached) {
     const byDay = byDayCached || railStats(blocks).byDay
     const dr = S.dateRange
@@ -1695,112 +1713,107 @@
     const todayKey = views.dayKey(today.getTime())
     const mode = S.heatRange === '12w' ? '12w' : 'month'
     const bucket = dayBucket
-    const wdLabels = ['一', '', '三', '', '五', '', '日'].map((t) => `<span class="rh-wd">${t}</span>`).join('')
-    const weeks = []
-    let rangeLabel = '', monthStart = '', monthEnd = ''
+    const Y = today.getFullYear(), M = today.getMonth()
+    const rangeLabel = mode === 'month' ? `${Y} 年 ${M + 1} 月` : '近 12 周'
+    const streak = activeStreak(byDay, today)
+
+    let rangeN = 0, activeN = 0, peak = 0
+    let barsHtml = '', axisHtml = '', classes = 'rh-bars'
 
     if (mode === 'month') {
-      const first = new Date(today.getFullYear(), today.getMonth(), 1)
-      const last = new Date(today.getFullYear(), today.getMonth() + 1, 0)
-      monthStart = views.dayKey(first.getTime())
-      monthEnd = views.dayKey(last.getTime())
-      const dow = (first.getDay() + 6) % 7                 // 周一起始
-      const start = new Date(first); start.setDate(first.getDate() - dow)
-      const endDow = (last.getDay() + 6) % 7
-      const end = new Date(last); end.setDate(last.getDate() + (6 - endDow))
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
-        const days = []
-        for (let i = 0; i < 7; i++) { const x = new Date(d); x.setDate(d.getDate() + i); days.push(new Date(x)) }
-        weeks.push({ mon: new Date(d), days })
+      const daysInMonth = new Date(Y, M + 1, 0).getDate()
+      const max = (() => {
+        let mx = 0
+        for (let d = 1; d <= daysInMonth; d++) {
+          const k = views.dayKey(new Date(Y, M, d).getTime())
+          const n = byDay.get(k) || 0
+          if (n > mx) mx = n
+        }
+        return mx || 1
+      })()
+      for (let d = 1; d <= daysInMonth; d++) {
+        const date = new Date(Y, M, d)
+        const key = views.dayKey(date.getTime())
+        const future = date > today
+        const n = byDay.get(key) || 0
+        if (!future) { rangeN += n; if (n > 0) activeN++; if (n > peak) peak = n }
+        if (future) {
+          barsHtml += '<span class="rh-cell rh-bar rh-future" aria-hidden="true"><i></i></span>'
+        } else {
+          const cls = ['rh-cell', 'rh-bar', 'rh-c' + bucket(n)]
+          if (key === todayKey) cls.push('rh-today')
+          if (dr && dr.to === dr.from && dr.from === key) cls.push('rh-sel')
+          const h = n ? Math.max(12, Math.round(n / max * 100)) : 4
+          barsHtml += `<button type="button" class="${cls.join(' ')}" data-day="${key}" style="--h:${h}%" title="${key} · ${n} 块 · 点击只看当天" aria-label="${key}，${n} 块"><i></i></button>`
+        }
+        const showLab = d === 1 || d === 10 || d === 20 || d === daysInMonth
+        axisHtml += `<span>${showLab ? d : ''}</span>`
       }
-      rangeLabel = `${today.getFullYear()} 年 ${today.getMonth() + 1} 月`
     } else {
+      const WEEKS = 12
       const dow = (today.getDay() + 6) % 7
       const curMon = new Date(today); curMon.setDate(today.getDate() - dow)
-      const WEEKS = 12
       const firstMon = new Date(curMon); firstMon.setDate(curMon.getDate() - (WEEKS - 1) * 7)
+      classes += ' rh-bars-w'
+      let lastMonth = -1
       for (let w = 0; w < WEEKS; w++) {
         const mon = new Date(firstMon); mon.setDate(firstMon.getDate() + w * 7)
         const days = []
-        for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); days.push(new Date(x)) }
-        weeks.push({ mon, days })
-      }
-      rangeLabel = '近 12 周'
-    }
-
-    let monthN = 0
-    if (mode === 'month') {
-      for (const [k, n] of byDay) if (k >= monthStart && k <= monthEnd) monthN += n
-    }
-
-    let nums = '', weeksHtml = '', lastMonth = -1
-    for (const w of weeks) {
-      const monKey = views.dayKey(w.mon.getTime())
-      const endKey = views.dayKey(w.days[6].getTime())
-      const weekOn = !!(dr && dr.from < dr.to && dr.from <= endKey && dr.to >= monKey)
-      let label
-      if (mode === 'month') {
-        // 每列标「该周在本月的第一个日期」，比 ISO 周数直观得多
-        const inMonth = w.days.find((d) => d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear())
-        label = inMonth ? String(inMonth.getDate()) : ''
-      } else {
-        const m = w.mon.getMonth()
-        label = m !== lastMonth ? (m + 1) + '月' : String(isoWeekNo(w.mon))
+        for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); days.push(x) }
+        const monKey = views.dayKey(days[0].getTime())
+        const endKey = views.dayKey(days[6].getTime())
+        const weekOn = !!(dr && dr.from <= endKey && dr.to >= monKey)
+        let total = 0, segs = ''
+        for (const day of days) {
+          const k = views.dayKey(day.getTime())
+          const future = day > today
+          const n = future ? 0 : (byDay.get(k) || 0)
+          if (!future) { total += n; rangeN += n; if (n > 0) activeN++; if (n > peak) peak = n }
+          segs += `<i class="rh-seg rh-c${future ? 0 : bucket(n)}${future ? ' rh-future' : ''}"></i>`
+        }
+        const m = mon.getMonth()
+        const label = (w === 0 || m !== lastMonth) ? `${m + 1}月` : ''
         lastMonth = m
+        barsHtml += `<button type="button" class="rh-wk${weekOn ? ' sel' : ''}" data-wfrom="${monKey}" data-wto="${endKey}" title="${monKey} ~ ${endKey} · ${total} 块 · 点击只看这一周" aria-label="${monKey} 至 ${endKey}，${total} 块">
+          <span class="rh-stack">${segs}</span><span class="rh-wn">${label || '&nbsp;'}</span>
+        </button>`
       }
-      nums += `<span class="rh-wn${weekOn ? ' sel' : ''}" data-wfrom="${monKey}" data-wto="${endKey}" title="${monKey} ~ ${endKey} · 点击只看这一周">${label}</span>`
-      let cells = ''
-      for (const day of w.days) {
-        const key = views.dayKey(day.getTime())
-        const outside = mode === 'month' && (day.getMonth() !== today.getMonth() || day.getFullYear() !== today.getFullYear())
-        if (day > today || outside) { cells += '<span class="rh-cell rh-empty"></span>'; continue }
-        const n = byDay.get(key) || 0
-        const cls = ['rh-cell', 'rh-c' + bucket(n)]
-        if (key === todayKey) cls.push('rh-today')
-        if (dr && dr.to === dr.from && dr.from === key) cls.push('rh-sel')
-        cells += `<span class="${cls.join(' ')}" data-day="${key}" title="${key} · ${n} 块 · 点击只看当天"></span>`
-      }
-      weeksHtml += `<div class="rh-week${weekOn ? ' sel' : ''}">${cells}</div>`
     }
 
-    const legend = [0, 1, 2, 3, 4].map((i) => `<span class="rh-cell rh-c${i}"></span>`).join('')
-    const toggle = `<button class="rh-mode" data-heatmode="${mode === 'month' ? '12w' : 'month'}">${mode === 'month' ? '近 12 周 ›' : '‹ 本月'}</button>`
+    const legend = [0, 1, 2, 3, 4].map((i) => `<i class="rh-dot rh-c${i}"></i>`).join('')
+    const toggle = `<button type="button" class="rh-mode" data-heatmode="${mode === 'month' ? '12w' : 'month'}">${mode === 'month' ? '近 12 周 ›' : '‹ 本月'}</button>`
     const filterHint = dr
       ? `<span class="rh-hint">筛选 ${esc(dr.from === dr.to ? dr.from.slice(5).replace('-', '/') : dr.from.slice(5).replace('-', '/') + ' – ' + dr.to.slice(5).replace('-', '/'))}</span>`
       : ''
-    // v2.6：区间块数 + 活跃天一起给，空区间直接说明，不再靠一行长提示教怎么点
-    const rangeStart = views.dayKey(weeks[0].mon.getTime())
-    const rangeDays = []
-    for (const w of weeks) for (const d of w.days) {
-      const k = views.dayKey(d.getTime())
-      if (d > today) continue
-      if (mode === 'month' && (d.getMonth() !== today.getMonth() || d.getFullYear() !== today.getFullYear())) continue
-      rangeDays.push(k)
-    }
-    let rangeN = 0, activeN = 0
-    for (const k of rangeDays) { const n = byDay.get(k) || 0; rangeN += n; if (n > 0) activeN++ }
-    const sum = mode === 'month'
-      ? `本月新增 <b>${monthN}</b> 块${activeN ? ` · 活跃 <b>${activeN}</b> 天` : ''} · 按块创建时间`
-      : `<b>${rangeN}</b> 块 · 活跃 <b>${activeN}</b> 天 · 按块创建时间`
     const emptyTip = rangeN === 0
       ? `<span class="rh-empty-tip">${mode === 'month' ? '本月还没有新增，试试近 12 周' : '近 12 周没有新增'}</span>`
       : ''
-    return `<div class="rail-heat">
-      <div class="rh-head"><span>活跃热力 · ${rangeLabel}</span>${toggle}</div>
-      <div class="rh-grid">
-        <div class="rh-wds"><span class="rh-wn-pad"></span>${wdLabels}</div>
-        <div class="rh-right">
-          <div class="rh-nums">${nums}</div>
-          <div class="rh-weeks">${weeksHtml}</div>
-        </div>
+    return `<div class="rail-heat" data-heatrange="${mode}">
+      <div class="rh-head"><span class="rh-title">活跃节律 <em>${rangeLabel}</em></span>${toggle}</div>
+      <div class="rh-metrics">
+        <div class="rh-metric"><b>${rangeN}</b><span>块数</span></div>
+        <div class="rh-metric"><b>${activeN}</b><span>活跃天</span></div>
+        <div class="rh-metric"><b>${streak}</b><span>连续天</span></div>
+        <div class="rh-metric"><b>${peak}</b><span>峰值</span></div>
       </div>
-      <div class="rh-foot"><div class="rh-legend">少 ${legend} 多</div>${emptyTip}</div>
-      <div class="rh-sum">${sum}${filterHint}<span class="rh-sub">点格看当天 · 点周数看整周</span></div>
+      <div class="rh-chart${rangeN === 0 ? ' rh-is-empty' : ''}">
+        <div class="${classes}">${barsHtml}</div>
+        <div class="rh-axis">${axisHtml}</div>
+      </div>
+      <div class="rh-foot"><span class="rh-sum">按块创建时间${filterHint}${emptyTip}</span><span class="rh-legend">少${legend}多</span></div>
     </div>`
   }
 
-  function openTagDrawer() { buildSidebarNav(); $('tagdrawer').hidden = false }
-  function closeTagDrawer() { $('tagdrawer').hidden = true }
+  function openTagDrawer() {
+    buildSidebarNav()
+    $('tagdrawer').hidden = false
+    syncNavButton()
+  }
+  function closeTagDrawer() {
+    const td = $('tagdrawer')
+    if (td) td.hidden = true
+    syncNavButton()
+  }
 
   /* ------------------------------------------------------------ 卡片 */
 
@@ -3908,7 +3921,6 @@
         if (S.tab !== 'timeline') { S.tab = 'timeline'; store.saveTab('timeline') }
         go('#/timeline')
         window.scrollTo(0, 0)
-        if (!isWideNav()) closeTagDrawer()
         toast(how === 'both'
           ? `${key} · ${nm || name} · ${filteredBlocks().length} 块（筛选条上可一键清掉）`
           : `${nm || name} · 全部 ${filteredBlocks().length} 块`)
@@ -8573,32 +8585,35 @@
   /* ------------------------------------------------------------ 设置页 */
 
   /**
-   * v2.0：主题收敛为三套固定气质，不再提供主题排序 / 隐藏 / 自定义色与单独深浅模式。
-   *   page 纸页：暖纸浅色 + 衬线标题，长时间读最舒服（默认）
-   *   mist 雾岚：冷灰浅色 + 青灰强调，清透安静
-   *   night 墨夜：深灰夜色 + 暖金强调，夜间/暗环境
-   * 旧键全部迁移到这三套，老用户不会因为升级掉回默认。
+   * v2.7：五套主题。前三套保留既有气质，新增：
+   *   glass 玻璃：Apple 风格清透流光 + 壳层磨砂玻璃（卡面不铺滤镜，滚动性能优先）
+   *   cream 奶油：森系奶油拟态 + 鼠尾草绿，柔和双向投影，适合长时间护眼阅读
+   * 旧键全部迁移到这五套，老用户不会因为升级掉回默认。
    */
   const THEMES = [
-    { key: 'page', name: '纸页', desc: '暖纸纤维 · 宋体标题 / 墨褐强调 · 手帐长读' },
-    { key: 'mist', name: '雾岚', desc: '冷雾微光 · 无衬线标题 / 青灰强调 · 清透安静' },
-    { key: 'night', name: '墨夜', desc: '墨夜深底 · 宋体标题 / 暖金强调 · 夜间沉浸' },
+    { key: 'page', name: '纸页', desc: '暖纸纤维 · 宋体 · 手帐长读' },
+    { key: 'mist', name: '雾岚', desc: '冷雾微光 · 无衬线 · 清透安静' },
+    { key: 'night', name: '墨夜', desc: '深底暖金 · 宋体 · 夜间沉浸' },
+    { key: 'glass', name: '玻璃', desc: '清透流光 · 磨砂玻璃 · 轻盈通透' },
+    { key: 'cream', name: '奶油', desc: '奶油森绿 · 柔和拟态 · 护眼长读' },
   ]
   function orderedThemes() { return [...THEMES] }
   function visibleThemes() { return [...THEMES] }
 
-  /** 旧主题键 → 三套新主题：暖纸系进「纸页」，冷色/森系进「雾岚」，深色进「墨夜」 */
+  /** 旧主题键 → 新主题：暖纸系进「纸页」，冷色进「雾岚」，深色进「墨夜」，玻璃键进「玻璃」 */
   const THEME_ALIAS = {
-    forest: 'mist', glacier: 'mist', newspaper: 'page', paper: 'page', ink: 'night',
-    eye: 'page', glass: 'mist', season: 'mist', anime: 'mist', dark: 'night', light: 'page',
+    forest: 'cream', glacier: 'mist', newspaper: 'page', paper: 'page', ink: 'night',
+    eye: 'cream', glass: 'glass', season: 'mist', anime: 'mist', dark: 'night', light: 'page',
   }
   /** 各主题的浏览器 theme-color（安卓状态栏 / 地址栏） */
   const THEME_COLOR = {
     page: ['#E9E5DB', '#E9E5DB'],
     mist: ['#E4E9E8', '#E4E9E8'],
     night: ['#17191B', '#17191B'],
+    glass: ['#E8EEF8', '#E8EEF8'],
+    cream: ['#ECEAE0', '#ECEAE0'],
   }
-  const THEME_ACCENT = { page: '#6B5B3E', mist: '#3F676E', night: '#C5A56B' }
+  const THEME_ACCENT = { page: '#6B5B3E', mist: '#3F676E', night: '#C5A56B', glass: '#0A66D8', cream: '#466B52' }
   const MODES = [
     { key: 'auto', name: '跟随系统' },
     { key: 'light', name: '浅色' },
@@ -8959,7 +8974,7 @@
 
       <section class="set-sec">
         <h3>主题</h3>
-        <p class="set-note">三套完整气质：纸页（暖纸纤维 · 宋体）、雾岚（冷雾微光 · 无衬线）、墨夜（墨夜深底 · 暖金）。侧栏顶部三色点可随时快切；每套都含配套的浅 / 深层次与对比度，不再需要单独切深浅。</p>
+        <p class="set-note">五套完整气质：纸页（暖纸纤维 · 宋体）、雾岚（冷雾微光 · 无衬线）、墨夜（墨夜深底 · 暖金）、玻璃（Apple 风格清透流光 · 壳层磨砂）、奶油（森系奶油拟态 · 鼠尾草绿护眼）。侧栏顶部可随时一键切换；每套都含配套层次与对比度，不再需要单独切深浅。</p>
         <div class="theme-cards">
           ${THEMES.map((t) => `<button class="theme-card${t.key === s.theme ? ' on' : ''}" data-theme-pick="${t.key}" aria-pressed="${t.key === s.theme}">
             <span class="tc-prev tc-${t.key}" aria-hidden="true">
@@ -9678,7 +9693,7 @@
           if (r.kind === 'tab' && r.tab === 'settings') renderSettings()
           toast('主题已切换为「' + t.name + '」')
         }
-        if (!isWideNav()) closeTagDrawer()
+        // v2.7：窄屏抽屉保持打开，方便连续比较五套主题；显式关闭才收起
         return
       }
       if (e.target.hasAttribute('data-close')) closeTagDrawer()
@@ -9697,9 +9712,10 @@
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return
       const r = parseHash()
       if (e.key === 'Escape') {
-        // 宽屏：Escape 折叠常驻侧栏；窄屏：关抽屉
-        if (isWideNav()) { document.body.classList.remove('nav-off'); closeDrawer(); return }
-        closeDrawer(); closeTagDrawer(); return
+        // v2.7：Escape 只关临时浮层（抽屉 / 底部面板），不改常驻侧栏折叠态
+        closeDrawer()
+        if (!isWideNav()) closeTagDrawer()
+        return
       }
       // 「/」聚焦搜索框（桌面便利，移动端无实体键盘无影响）
       if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); return }

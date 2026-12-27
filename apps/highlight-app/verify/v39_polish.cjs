@@ -106,8 +106,8 @@ function makeDom(query) {
   const now = new Date()
   const ym = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月`
   ok('标题写清年月', ($('.rh-head') || {}).textContent?.includes(ym), ($('.rh-head') || {}).textContent)
-  ok('有本月新增与口径说明', /本月新增/.test(($('.rh-sum') || {}).textContent || '') && /按块创建时间/.test(($('.rh-sum') || {}).textContent || ''))
-  ok('列标签是本月日期不是 ISO 周数', $$('.rh-wn').every((x) => !x.textContent || /^\d{1,2}$/.test(x.textContent)), $$('.rh-wn').map((x) => x.textContent).join(','))
+  ok('有口径说明与 v2.7 四格指标', /按块创建时间/.test(($('.rh-sum') || {}).textContent || '') && $$('.rh-metric').length === 4)
+  ok('当月用脉冲柱并标稀疏日期刻度', $$('.rh-cell.rh-bar[data-day]').length >= 27 && $$('.rh-axis span').length === 31)
   ok('有切到近 12 周的入口', !!$('[data-heatmode="12w"]'))
   const railRef = $('.rail')
   const heatRef = $('.rail-heat')
@@ -121,7 +121,7 @@ function makeDom(query) {
   ok('切回本月入口存在', !!$('[data-heatmode="month"]'))
   $('[data-heatmode="month"]').click(); await tick(50)
   ok('切回标题恢复年月', ($('.rh-head') || {}).textContent?.includes(ym))
-  ok('切换按钮有 ≥26px 触摸目标', /\.rail-heat \.rh-mode\{[^}]*min-height:26px/.test(cssText))
+  ok('切换按钮有 ≥28px 触摸目标（v2.7 样式在 redesign.css）', /\.rail-heat \.rh-mode\{[^}]*min-height:28px/.test(fs.readFileSync(path.join(HERE, 'redesign.css'), 'utf8')))
   const closeBtn = $('#tagdrawer [data-close], #tagdrawer .close, #tagdrawer button')
   if (closeBtn && /关闭/.test(closeBtn.textContent)) closeBtn.click()
 

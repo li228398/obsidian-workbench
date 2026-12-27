@@ -61,6 +61,8 @@ const w = dom.window
 const d = w.document
 
 w.Element.prototype.scrollIntoView = function () { }
+// v2.7：抽屉改为交互后保持打开，本脚本统一模拟窄屏并使用「未开才点」的打开方式
+w.matchMedia = (q) => ({ matches: false, media: q, addListener() { }, removeListener() { }, addEventListener() { }, removeEventListener() { } })
 if (!w.URL.createObjectURL) w.URL.createObjectURL = () => 'blob:stub'
 if (!w.URL.revokeObjectURL) w.URL.revokeObjectURL = () => { }
 w.addEventListener('error', (e) => errors.push(String(e.message || e.error)))
@@ -102,20 +104,20 @@ const text = fs.readFileSync(SNAP, 'utf8')
   ok('排序条没有被重建（同一个 DOM 节点）', $('.sortbar') === sortbar0)
   const otherNow = $$('.fileitem').filter((x) => x.getAttribute('data-path') === otherPath)[0]
   ok('同屏其它文件条目没有被重建（同一个 DOM 节点）', !!otherNow && otherNow === otherItem)
-  ok('展开按钮就地变成 ▾', btn0.textContent === '▾')
+  ok('展开按钮就地变成展开态', btn0.classList.contains('open'))
 
   head('② 文件流：收起同样就地移除')
   btn0.click()
   await tick(20)
   ok('收起后 .fileblocks 移除', $$('.fileblocks').length === 0)
-  ok('收起后按钮回到 ▸', btn0.textContent === '▸')
+  ok('收起后按钮回到折叠态', !btn0.classList.contains('open'))
   const otherNow2 = $$('.fileitem').filter((x) => x.getAttribute('data-path') === otherPath)[0]
   ok('收起也不重建列表', !!otherNow2 && otherNow2 === otherItem)
 
   /* ---------------------------------------------------------- 标签树 */
   head('③ 标签树：展开只插子树，不重画整块侧栏')
   await goHash('#/timeline')
-  $('#btn-tags').click()
+  if ($('#tagdrawer').hidden) $('#btn-tags').click()
   await tick(20)
   ok('导航抽屉已打开', $('#tagdrawer').hidden === false)
   const rail0 = $('.rail-card')
@@ -123,7 +125,7 @@ const text = fs.readFileSync(SNAP, 'utf8')
   const toggle0 = $('.rail-sec-tag')
   const parents = $$('.tagnode-row').filter((r) => {
     const tri = r.querySelector('.tagtri')
-    return tri && tri.textContent
+    return !!(tri && tri.querySelector('svg'))
   })
   ok('存在可展开的父标签', parents.length > 0, `${parents.length} 个`)
   const p0 = parents[0]
@@ -135,20 +137,20 @@ const text = fs.readFileSync(SNAP, 'utf8')
   ok('概览卡没有被重建（同一个 DOM 节点）', $('.rail-card') === rail0)
   ok('热力格没有被重建（同一个 DOM 节点）', $('.rh-cell') === heat0)
   ok('「标签」段标题没有被重建', $('.rail-sec-tag') === toggle0)
-  ok('父节点箭头变成 ▾', p0.querySelector('.tagtri').textContent === '▾')
+  ok('父节点箭头变成展开态', p0.getAttribute('aria-expanded') === 'true')
 
   head('④ 标签树：收起只摘子树')
   p0.click()
   await tick(20)
   ok('收起后子树消失', $$('.tagkids').length === kidsBefore)
   ok('收起也不重建侧栏', $('.rail-card') === rail0)
-  ok('父节点箭头回到 ▸', p0.querySelector('.tagtri').textContent === '▸')
+  ok('父节点箭头回到折叠态', p0.getAttribute('aria-expanded') === 'false')
 
   head('⑤ 勾选叶子标签：就地刷新勾选态，不重建侧栏')
   const leaf = $$('.tagnode-row').filter((r) => {
     const tri = r.querySelector('.tagtri')
     const tag = r.getAttribute('data-tag')
-    return tag && !(tri && tri.textContent)
+    return tag && !(tri && tri.querySelector('svg'))
   })[0]
   ok('找到叶子标签', !!leaf, leaf ? leaf.getAttribute('data-tag') : '无')
   if (leaf) {
@@ -158,7 +160,7 @@ const text = fs.readFileSync(SNAP, 'utf8')
     ok('标签进入选择集', w.__HLB.S.tagsSel.has(tag), Array.from(w.__HLB.S.tagsSel).join(','))
     const leafNow = $$('.tagnode-row').filter((r) => r.getAttribute('data-tag') === tag)[0]
     ok('选择后侧栏没有被重建（同一个 DOM 节点）', !!leafNow && leafNow === leaf)
-    ok('勾选框就地打勾', leaf.querySelector('.tagchk').textContent === '✓')
+    ok('勾选框就地打勾', !!leaf.querySelector('.tagchk svg'))
     ok('该行就地高亮', leaf.classList.contains('on'))
   }
 
@@ -170,7 +172,7 @@ const text = fs.readFileSync(SNAP, 'utf8')
   await tick(20)
   ok('标签段已折叠', $('.rail-tags').hidden === true)
   ok('折叠后概览卡仍是同一节点', $('.rail-card') === railBefore)
-  ok('箭头就地变成 ▸', secTag.querySelector('.rt-chev').textContent === '▸')
+  ok('箭头图标就地更新为折叠态', !!secTag.querySelector('.rt-chev svg'))
   $('.rail-sec-tag').click()
   await tick(20)
   ok('再点展开', $('.rail-tags').hidden === false)

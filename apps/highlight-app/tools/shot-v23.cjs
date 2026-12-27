@@ -63,7 +63,7 @@ async function launch() {
 }
 
 async function capture(cdp, opts) {
-  const { width, height, dsf, mobile, file, clipSel, padTop, hash, waitSel, evalJs } = opts
+  const { width, height, dsf, mobile, file, clipSel, padTop, hash, waitSel, evalJs, viewportOnly } = opts
   const pageUrl = BASE + (hash || '#/data')
   const waitFor = waitSel || '.dt-overview'
   await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dsf || 1, mobile: !!mobile })
@@ -97,9 +97,11 @@ async function capture(cdp, opts) {
   })
   const info = m.result.value
   if (!info.library.total) throw new Error('演示快照未带 library：' + JSON.stringify(info))
-  const clip = info.rect
-    ? { x: 0, y: Math.max(0, info.rect.y - (padTop == null ? 70 : padTop)), width, height: Math.round(info.rect.h + 120), scale: 1 }
-    : { x: 0, y: 0, width, height: info.scrollH, scale: 1 }
+  const clip = viewportOnly
+    ? { x: 0, y: 0, width, height, scale: 1 }
+    : info.rect
+      ? { x: 0, y: Math.max(0, info.rect.y - (padTop == null ? 70 : padTop)), width, height: Math.round(info.rect.h + 120), scale: 1 }
+      : { x: 0, y: 0, width, height: info.scrollH, scale: 1 }
   const png = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: true, clip })
   fs.writeFileSync(path.join(OUT, file), Buffer.from(png.data, 'base64'))
   console.log('shot', file, JSON.stringify({ ...info, clip }))
@@ -123,6 +125,14 @@ async function capture(cdp, opts) {
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '23-日历-摘录热力-桌面.png', hash: '#/calendar', waitSel: '.cal-head', evalJs: `window.__HLB.S.calMode='heat'; window.__HLB.S.heatSource='read'; window.__HLB.S.calDay=''; window.__HLB.render()` })
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '24-日历-创作热力-桌面.png', hash: '#/calendar', waitSel: '.cal-head', evalJs: `window.__HLB.S.calMode='heat'; window.__HLB.S.heatSource='create'; window.__HLB.S.calDay=''; window.__HLB.render()` })
     await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '25-日历-创作热力-当日面板.png', hash: '#/calendar', waitSel: '.cal-head', evalJs: `window.__HLB.S.calMode='heat'; window.__HLB.S.heatSource='create'; window.__HLB.S.calDay=''; window.__HLB.render(); const c=document.querySelector('.hm-cell.hm-c1,.hm-cell.hm-c2,.hm-cell.hm-c3,.hm-cell.hm-c4'); if(c) c.click()` })
+    // v2.7：五套主题（新增玻璃 / 奶油）、侧栏活跃节律、移动端抽屉保持打开
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '26-设置-五主题-桌面.png', hash: '#/settings', waitSel: '.theme-cards', clipSel: '.theme-cards', padTop: 96 })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '27-时间流-玻璃-桌面.png', hash: '#/timeline', waitSel: '.card.kcard', viewportOnly: true, evalJs: `document.querySelector('[data-theme-quick="glass"]').click(); if(document.querySelector('.rh-mode')) document.querySelector('.rh-mode').click()` })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '28-时间流-奶油-桌面.png', hash: '#/timeline', waitSel: '.card.kcard', viewportOnly: true, evalJs: `document.querySelector('[data-theme-quick="cream"]').click(); if(document.querySelector('.rh-mode')) document.querySelector('.rh-mode').click()` })
+    await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '29-移动端-玻璃-抽屉节律.png', hash: '#/timeline', waitSel: '.card.kcard', viewportOnly: true, evalJs: `document.querySelector('[data-theme-quick="glass"]').click(); if(document.querySelector('.rh-mode')) document.querySelector('.rh-mode').click(); if(document.getElementById('tagdrawer').hidden) document.getElementById('btn-tags').click()` })
+    await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '30-移动端-奶油-抽屉节律.png', hash: '#/timeline', waitSel: '.card.kcard', viewportOnly: true, evalJs: `document.querySelector('[data-theme-quick="cream"]').click(); if(document.getElementById('tagdrawer').hidden) document.getElementById('btn-tags').click()` })
+    await capture(cdp, { width: 1280, height: 1000, dsf: 1, mobile: false, file: '31-日历-玻璃-桌面.png', hash: '#/calendar', waitSel: '.cal-head', viewportOnly: true, evalJs: `document.querySelector('[data-theme-quick="glass"]').click()` })
+    await capture(cdp, { width: 390, height: 844, dsf: 1, mobile: true, file: '32-时间流-奶油-移动端.png', hash: '#/timeline', waitSel: '.card.kcard', viewportOnly: true, evalJs: `document.querySelector('[data-theme-quick="cream"]').click()` })
   } finally {
     cdp.close()
     try { proc.kill() } catch (e) { }
