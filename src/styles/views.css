@@ -4314,6 +4314,39 @@ body.theme-dark .wb-hcard::before {
   }
 }
 
+/* 2026-12-27（R-2/R-3 实机走查修正）：季节素材只进主工作区，左右工具侧栏一律中性纸面。
+ * 原先 ::before 未限定主区，导致收藏/高亮等侧栏头卡透出冬景大图；这里在侧栏作用域直接收掉。 */
+.workspace-split.mod-sidedock .hd-hcard::before,
+.workspace-split.mod-sidedock .wb-hcard::before,
+.workspace-split.mod-sidedock .wb-view__head::before {
+  background-image: none;
+  opacity: 0;
+}
+/* 侧栏内头卡操作区（收藏 / 路标 / 收起 / ⋯）独占一行并可折行，避免窄栏被裁切。 */
+.workspace-leaf.mod-sidedock .hdbm-root .hd-hcard-idline {
+  min-width: 0;
+}
+.workspace-leaf.mod-sidedock .hdbm-root .hd-hcard-acts {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: 0;
+  min-width: 0;
+  row-gap: var(--wb-sp-1);
+}
+/* 高亮侧栏：活动模式改为低饱和淡底 + 强调字，不给整栏铺实心色块；头部保持中性纸面。 */
+.workspace-leaf.mod-sidedock .hb-sidebar-container .hb-sidebar-header {
+  background: var(--wb-c-surface);
+  background-image: none;
+  border-bottom-color: var(--wb-c-line);
+}
+.workspace-leaf.mod-sidedock .hb-sidebar-container .hb-side-mode-btn.is-active,
+.workspace-leaf.mod-sidedock .hb-sidebar-container .hb-side-mode-btn.is-star.is-active {
+  background: color-mix(in srgb, var(--interactive-accent) 16%, var(--wb-c-surface));
+  border-color: color-mix(in srgb, var(--interactive-accent) 42%, transparent);
+  color: var(--interactive-accent);
+}
+
 /* ===== 视图打磨公共层（2026-12-17 · 豆包工作 · 设计基线 §1 / §4 / §6.1） =====
  * 1) 头卡标题走自带宋体（WB Serif SC 600 15px）；
  * 2) 用 mountShell 的视图根（.view-content.vc-shell）加季节强调色外缘径向洗色，

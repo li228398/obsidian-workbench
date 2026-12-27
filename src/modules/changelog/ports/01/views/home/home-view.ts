@@ -150,6 +150,8 @@ export class HomeView extends ItemView {
 		root.toggleClass("is-filter-full", this.filterFull);
 		// 探针识别钩子：布局自检按 [data-wb-view] 锁定宿主。
 		root.dataset.wbView = "home";
+		// 2026-12-27（R-7-A）：bz-reader 暖纸样板变体，样式见 home-view.css 末段。
+		root.dataset.wbSample = "paper";
 		this.daily = null;
 		this.week = null;
 		this.morning = null;

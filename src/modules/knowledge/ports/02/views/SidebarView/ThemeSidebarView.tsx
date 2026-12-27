@@ -660,7 +660,7 @@ export const ThemeSidebarView = forwardRef<Handle, Props>(
         <div className="hb-sidebar-header" style={{
           padding: '12px 16px',
           borderBottom: '1px solid var(--background-modifier-border)',
-          background: 'var(--wb-c-surface, var(--background-secondary))'
+          background: 'var(--wb-c-paper)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
             <span style={{ display: 'inline-flex', color: starFilter === 'star' ? 'var(--interactive-accent)' : 'var(--text-muted)' }}><UiIcon name={starFilter === 'star' ? 'star' : 'pin'} size={18} /></span>

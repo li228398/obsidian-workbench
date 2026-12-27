@@ -12,11 +12,11 @@ interface Step {
 	readonly desc: string;
 }
 
+// 2026-12-27（R-7-B · Daily Workbench 借鉴）：三步收口、一屏一个主动作。
 const STEPS: readonly Step[] = [
-	{ icon: "layout-grid", title: "侧栏网格图标 = 功能菜单", desc: "点击左侧边栏的网格图标，一次看到全部视图与功能入口；也可在命令面板搜「工作台：功能菜单」。" },
-	{ icon: "panels-top-left", title: "视图切换条随手切", desc: "任意工作台视图顶部都有切换条，按「模块 / 分组」排列，点击即可跳到其它视图；向下滚动时自动收起，向上滚动或回到顶部时出现。" },
-	{ icon: "command", title: "命令面板搜「工作台」", desc: "所有视图打开命令、排版整理、体检与诊断命令都带「工作台」或模块名前缀，输入关键词即可直达。" },
-	{ icon: "settings", title: "设置页集中配置", desc: "设置 → 工作台，按模块分组展示编号、块操作、排版整理、文件浏览器增强等开关，默认值均已按保守策略设好。" },
+	{ icon: "layout-grid", title: "侧栏网格图标 = 功能菜单", desc: "点击左侧边栏的网格图标，一次看到全部视图与功能入口。" },
+	{ icon: "panels-top-left", title: "视图切换条随手切", desc: "视图顶部按「模块 / 分组」排列切换条；向下滚动自动收起，向上滚动或回顶出现。" },
+	{ icon: "command", title: "命令与设置都带「工作台」", desc: "命令面板搜「工作台」直达全部视图与整理命令；设置 → 工作台按模块集中配置。" },
 ];
 
 export class WelcomeGuideModal extends Modal {
@@ -33,7 +33,7 @@ export class WelcomeGuideModal extends Modal {
 
 		contentEl.createEl("p", {
 			cls: "wb-welcome-lead",
-			text: "这个插件把「更好的仓库 / 知识花园 / 超级大纲」三套能力收进了一个工作台。先记住三个入口就够了：",
+			text: "三套能力收进了一个工作台。先记住三件事，其余随时可在命令面板搜「工作台：新手引导」重看：",
 		});
 
 		const list = contentEl.createDiv({ cls: "wb-welcome-steps" });
@@ -46,20 +46,15 @@ export class WelcomeGuideModal extends Modal {
 			body.createDiv({ cls: "wb-welcome-desc", text: step.desc });
 		}
 
-		contentEl.createEl("p", {
-			cls: "wb-welcome-foot-note",
-			text: "随时可在命令面板执行「工作台：新手引导」重新打开本页。",
-		});
-
 		const foot = contentEl.createDiv({ cls: "wb-welcome-actions" });
-		foot.createEl("button", { text: "知道了", cls: "mod-cta" }).addEventListener("click", () => this.close());
 		if (this.onOpenMenu) {
-			foot.createEl("button", { text: "打开功能菜单看看" }).addEventListener("click", () => {
+			foot.createEl("button", { text: "打开功能菜单", cls: "mod-cta" }).addEventListener("click", () => {
 				this.close();
 				// 等欢迎层关闭落栈后再开功能菜单，避免两个 Modal 同步叠开导致焦点/遮罩错位
 				window.setTimeout(() => this.onOpenMenu?.(), 30);
 			});
 		}
+		foot.createEl("button", { text: "知道了" }).addEventListener("click", () => this.close());
 	}
 
 	onClose(): void {

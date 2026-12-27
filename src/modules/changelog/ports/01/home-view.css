@@ -2875,3 +2875,22 @@ body.theme-dark .vc-home {
   color: var(--text-muted);
   line-height: 1.5;
 }
+
+/* 2026-12-27（R-7-A · bz-reader 样板）：暖纸首页的节奏强化。
+ * 只通过 data-wb-sample="paper" 变体切肤：组间距 24 > 卡内 12/16，衬线标题建立纸感层级。 */
+.vc-home[data-wb-sample="paper"] {
+  gap: var(--wb-rhythm-section);
+  padding: var(--wb-sp-6);
+}
+.vc-home[data-wb-sample="paper"] .vc-home-grid,
+.vc-home[data-wb-sample="paper"] .vc-home-col {
+  gap: var(--wb-rhythm-section);
+}
+.vc-home[data-wb-sample="paper"] :is(.vc-home-card, .vc-home-searchcard) {
+  padding: var(--wb-rhythm-inner) var(--wb-sp-4);
+}
+.vc-home[data-wb-sample="paper"] :is(.vc-home-greet, .vc-home-cardtitle) {
+  font-family: var(--wb-f-serif);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
