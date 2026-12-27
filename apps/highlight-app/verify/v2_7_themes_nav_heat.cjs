@@ -68,7 +68,7 @@ const v27Clean = v27Css.replace(/\/\*[\s\S]*?\*\//g, '')
 
   head('一、五套主题：新增玻璃拟态 / 森系奶油拟态')
   ok('设置页 5 张主题卡', $$('[data-theme-pick]').length === 5, `${$$('[data-theme-pick]').length} 张`)
-  ok('主题键为 page/mist/night/glass/cream', ['page', 'mist', 'night', 'glass', 'cream'].every((k) => $$(`[data-theme-pick="${k}"]`).length === 1))
+  ok('主题键为 page/news/night/glass/cream', ['page', 'news', 'night', 'glass', 'cream'].every((k) => $$(`[data-theme-pick="${k}"]`).length === 1))
   ok('每张主题卡都有迷你界面 .tc-win', $$('.theme-card .tc-prev .tc-win').length === 5, `${$$('.theme-card .tc-prev .tc-win').length} 个`)
   ok('两张新主题预览绑定各自色板', !!$('.tc-prev.tc-glass') && !!$('.tc-prev.tc-cream') && /\.tc-glass\{/.test(css) && /\.tc-cream\{/.test(css))
   ok('设置页主题区说明写到五套主题', /五套完整气质/.test(d.body.textContent))
@@ -91,7 +91,7 @@ const v27Clean = v27Css.replace(/\/\*[\s\S]*?\*\//g, '')
   ok('旧 forest 键迁移到奶油', d.documentElement.getAttribute('data-theme') === 'cream')
   w.__HLB.store.saveSettings({ theme: 'glass' }); w.__HLB.applySettings(); await tick(10)
   ok('旧 glass 键保留玻璃', d.documentElement.getAttribute('data-theme') === 'glass')
-  ok('五套主题都有主题色 theme-color 元数据', ['page', 'mist', 'night', 'glass', 'cream'].every((k) => new RegExp(k + ':\\s*\\[').test(fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8'))))
+  ok('五套主题都有主题色 theme-color 元数据', ['page', 'news', 'night', 'glass', 'cream'].every((k) => new RegExp(k + ':\\s*\\[').test(fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8'))))
 
   head('二、材质令牌与预览')
   const count = (re) => (css.match(re) || []).length

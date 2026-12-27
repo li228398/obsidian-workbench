@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v2.7'
+  const SW_VER = 'v2.8'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -137,6 +137,9 @@
     trendFocus: '',                   // 主题趋势聚焦：'' = 全部；否则只画这一条（再点一次还原）
     themeFilter: '',                  // 全局主题筛选（v28：从统计折线的气泡下钻进来；'' = 不过滤）
     docPos: 0,                        // 文档页「高亮块位置切换器」当前序号（0-based，仅内存）
+    docQuery: '',                     // v2.8 文档页本地搜索词（标题 / 路径 / 正文 / 标签）
+    libQueryFav: '',                  // v2.8 喜欢与大纲：喜欢的文档搜索词
+    libQueryOl: '',                   // v2.8 喜欢与大纲：大纲收藏搜索词
     // v1.1 频道：列表 / 频道内 / 点选式自建编辑器都只写本机 hlb:channel:* 键
     chOffset: 0,                      // 频道内「再看一批」游标（换频道 / 换分区时清零）
     chEditor: false,                  // 自建分类面板是否展开
@@ -3483,12 +3486,18 @@
       if (!byPath.has(b.filePath)) byPath.set(b.filePath, [])
       byPath.get(b.filePath).push(b)
     }
+    const q = String(S.docQuery || '').trim()
+    const ql = q.toLowerCase()
+    let shownN = 0
     const items = list.map((d) => {
       const blocks = byPath.get(d.path) || []
       const first = blocks[0]
       const preview = first ? first.content || '' : ''
       const tags = first ? Array.from(new Set(blocks.flatMap((b) => b.tags || []))).slice(0, 5) : []
-      return `<div class="doccard" data-path="${esc(d.path)}">
+      const hay = `${d.name || ''} ${d.path || ''} ${tags.map((t) => '#' + t).join(' ')} ${blocks.map((b) => String(b.content || '')).join(' ').slice(0, 360)}`.toLowerCase()
+      const hide = ql && hay.indexOf(ql) < 0
+      if (!hide) shownN++
+      return `<div class="doccard${hide ? ' lib-hide' : ''}" data-path="${esc(d.path)}" data-search="${esc(hay)}">
         <div class="dc-head">
           <div class="dc-name">${esc(d.name)}</div>
           <div class="dc-meta">${blocks.length} 块 · ${d.wordCount || 0} 字 · 改 ${esc(views.fmtDate(d.mtime))}</div>
@@ -3498,8 +3507,44 @@
       </div>`
     }).join('')
 
-    main().innerHTML = `<div class="muted" style="margin:2px 2px 10px">共 ${list.length} 篇文档${S.tagFilter ? '（已按标签筛选）' : ''} · 点击进入逐行渲染，不显示源码</div>` +
-      (items || `<div class="empty"><div class="big">${ic('doc')}</div><div class="t1">没有文档</div><div class="t2">这份快照里没有带全文的文档。</div></div>`)
+    const countTxt = (n) => `共 ${n}${q ? ' / ' + list.length : ''} 篇文档${S.tagFilter ? '（已按标签筛选）' : ''} · 点击进入逐行渲染，不显示源码`
+    main().innerHTML = `<div class="docs-head">
+        <label class="lib-search docs-search">
+          <span class="lib-search-ico">${ic('search')}</span>
+          <input type="search" data-doc-search placeholder="搜文档：标题 / 路径 / 正文片段 / 标签" value="${esc(q)}" aria-label="搜索文档" autocomplete="off" spellcheck="false">
+          <button type="button" class="lib-search-x" data-doc-clear aria-label="清空文档搜索" ${q ? '' : 'hidden'}>×</button>
+        </label>
+        <span class="docs-count" data-doc-count>${countTxt(shownN)}</span>
+      </div>` +
+      (items
+        ? `<div class="docs-list">${items}</div><div class="lib-search-empty" data-doc-empty ${q && !shownN ? '' : 'hidden'}>没有匹配“${esc(q)}”的文档${S.tagFilter ? '（当前已按标签筛选）' : ''}</div>`
+        : `<div class="empty"><div class="big">${ic('doc')}</div><div class="t1">没有文档</div><div class="t2">这份快照里没有带全文的文档。</div></div>`)
+
+    const inp = main().querySelector('[data-doc-search]')
+    const applyDocSearch = () => {
+      const val = String(S.docQuery || '').trim().toLowerCase()
+      const raw = String(S.docQuery || '').trim()
+      let n = 0
+      main().querySelectorAll('.doccard').forEach((c) => {
+        const hit = !val || (c.getAttribute('data-search') || '').indexOf(val) >= 0
+        c.classList.toggle('lib-hide', !hit)
+        if (hit) n++
+      })
+      const cnt = main().querySelector('[data-doc-count]')
+      if (cnt) cnt.textContent = `共 ${n}${raw ? ' / ' + list.length : ''} 篇文档${S.tagFilter ? '（已按标签筛选）' : ''} · 点击进入逐行渲染，不显示源码`
+      const emp = main().querySelector('[data-doc-empty]')
+      if (emp) { emp.hidden = !raw || n > 0; emp.textContent = `没有匹配“${raw}”的文档${S.tagFilter ? '（当前已按标签筛选）' : ''}` }
+      const clr = main().querySelector('[data-doc-clear]')
+      if (clr) clr.hidden = !raw
+    }
+    if (inp) {
+      inp.addEventListener('input', () => { S.docQuery = inp.value; applyDocSearch() })
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); if (S.docQuery) { S.docQuery = ''; inp.value = ''; applyDocSearch(); inp.focus() } }
+      })
+    }
+    const clrBtn = main().querySelector('[data-doc-clear]')
+    if (clrBtn) clrBtn.addEventListener('click', () => { S.docQuery = ''; if (inp) { inp.value = ''; inp.focus() } applyDocSearch() })
     main().querySelectorAll('.doccard').forEach((c) => {
       c.onclick = () => go('#/doc/' + encodeURIComponent(c.getAttribute('data-path')))
     })
@@ -7401,17 +7446,27 @@
     const outlineDone = olAll.filter((b) => b.readState === 'done').length
     const ob = libData.outlineBackup
     const backupState = ob ? (ob.enabled ? (ob.exists ? '就绪' : '待生成') : '已关闭') : '—'
+    const qFav = String(S.libQueryFav || '').trim()
+    const qFavL = qFav.toLowerCase()
+    const qOl = String(S.libQueryOl || '').trim()
+    const qOlL = qOl.toLowerCase()
+    let favShown = 0, olShown = 0
     const favHtml = favList.length
-      ? favList.map((d) => `<button class="dt-fav" data-dt-doc="${esc(d.path)}" title="打开 ${esc(d.name || d.path)}">
-          <span class="dt-fav-top">
-            <b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b>
-            <i class="dt-src">${esc(favSourceLabel(d.source))}</i>
-            ${readPill(d.readState)}
-          </span>
-          <span class="dt-fav-path">${esc(d.path)}</span>
-          ${d.excerpt ? `<span class="dt-fav-ex">${esc(d.excerpt)}</span>` : ''}
-          ${d.mtime ? `<span class="dt-fav-time">最近修改 ${esc(fmtRel(d.mtime))}</span>` : ''}
-        </button>`).join('')
+      ? favList.map((d) => {
+          const hay = `${d.name || ''} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${d.readState || ''}`.toLowerCase()
+          const hide = qFavL && hay.indexOf(qFavL) < 0
+          if (!hide) favShown++
+          return `<button class="dt-fav${hide ? ' lib-hide' : ''}" data-dt-doc="${esc(d.path)}" data-search="${esc(hay)}" title="打开 ${esc(d.name || d.path)}">
+            <span class="dt-fav-top">
+              <b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b>
+              <i class="dt-src">${esc(favSourceLabel(d.source))}</i>
+              ${readPill(d.readState)}
+            </span>
+            <span class="dt-fav-path">${esc(d.path)}</span>
+            ${d.excerpt ? `<span class="dt-fav-ex">${esc(d.excerpt)}</span>` : ''}
+            ${d.mtime ? `<span class="dt-fav-time">最近修改 ${esc(fmtRel(d.mtime))}</span>` : ''}
+          </button>`
+        }).join('')
       : `<div class="dt-quiet">${filter === 'unread' && favAll.length ? '喜欢的文档都读完了。' : '还没有喜欢的文档。给文件加 Obsidian 原生书签，或收藏 / 星标高亮块，重新导出后会出现在这里。'}</div>`
     const outlineHtml = olList.length
       ? olList.map((b) => {
@@ -7421,7 +7476,10 @@
           const progVal = hasProg ? Math.max(0, Math.min(100, Math.round(rawProg))) : null
           const prog = hasProg ? `<em>${progVal}%</em>` : ''
           const st = outlineReadLabel(b.readState)
-          return `<button class="dt-ol" data-dt-outline="${esc(b.filePath)}" title="在 Obsidian 打开 ${esc(b.filePath)}">
+          const hay = `${b.displayName || b.title || ''} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${st}`.toLowerCase()
+          const hide = qOlL && hay.indexOf(qOlL) < 0
+          if (!hide) olShown++
+          return `<button class="dt-ol${hide ? ' lib-hide' : ''}" data-dt-outline="${esc(b.filePath)}" data-search="${esc(hay)}" title="在 Obsidian 打开 ${esc(b.filePath)}">
             <span class="dt-ol-main">
               <b>${esc(b.displayName || b.title || '未命名标题')}</b>
               <small>${esc(b.fileName || b.filePath || '')}${esc(group)}</small>
@@ -7467,12 +7525,28 @@
         </div>
         <div class="dt-prefs-cols">
           <div class="dt-prefcol">
-            <h4>喜欢的文档 <small>${favList.length} / ${favAll.length}</small></h4>
+            <div class="dt-prefcol-h">
+              <h4>喜欢的文档 <small data-lib-count="fav">${favShown}${qFav ? ' / ' + favList.length : ' / ' + favAll.length}</small></h4>
+            </div>
+            <label class="lib-search">
+              <span class="lib-search-ico">${ic('search')}</span>
+              <input type="search" data-lib-search="fav" placeholder="搜喜欢文档：标题 / 路径 / 摘要" value="${esc(qFav)}" aria-label="搜索喜欢的文档" autocomplete="off" spellcheck="false">
+              <button type="button" class="lib-search-x" data-lib-clear="fav" aria-label="清空喜欢文档搜索" ${qFav ? '' : 'hidden'}>×</button>
+            </label>
             <div class="dt-list">${favHtml}</div>
+            <div class="lib-search-empty" data-lib-empty="fav" ${qFav && !favShown ? '' : 'hidden'}>没有匹配“${esc(qFav)}”的喜欢文档</div>
           </div>
           <div class="dt-prefcol">
-            <h4>大纲收藏 <small>${olList.length} / ${olAll.length}</small></h4>
+            <div class="dt-prefcol-h">
+              <h4>大纲收藏 <small data-lib-count="ol">${olShown}${qOl ? ' / ' + olList.length : ' / ' + olAll.length}</small></h4>
+            </div>
+            <label class="lib-search">
+              <span class="lib-search-ico">${ic('search')}</span>
+              <input type="search" data-lib-search="ol" placeholder="搜大纲收藏：标题 / 文件名 / 分组" value="${esc(qOl)}" aria-label="搜索大纲收藏" autocomplete="off" spellcheck="false">
+              <button type="button" class="lib-search-x" data-lib-clear="ol" aria-label="清空大纲收藏搜索" ${qOl ? '' : 'hidden'}>×</button>
+            </label>
             <div class="dt-list">${outlineHtml}</div>
+            <div class="lib-search-empty" data-lib-empty="ol" ${qOl && !olShown ? '' : 'hidden'}>没有匹配“${esc(qOl)}”的大纲收藏</div>
           </div>
         </div>
       </section>
@@ -7483,6 +7557,38 @@
     main().querySelectorAll('[data-dt-outline]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-dt-outline')) })
     const bk = main().querySelector('[data-dt-backup]'); if (bk) bk.onclick = () => downloadPrefsBackup()
     main().querySelectorAll('[data-lib-filter]').forEach((b) => { b.onclick = () => { S.libFilter = b.getAttribute('data-lib-filter') || 'all'; render(); window.scrollTo(0, 0) } })
+    const applyLibSearch = (kind) => {
+      const isFav = kind === 'fav'
+      const key = isFav ? 'libQueryFav' : 'libQueryOl'
+      const raw = String(S[key] || '').trim()
+      const val = raw.toLowerCase()
+      const rows = main().querySelectorAll(isFav ? '.dt-fav' : '.dt-ol')
+      let n = 0
+      rows.forEach((r) => {
+        const hit = !val || String(r.getAttribute('data-search') || '').indexOf(val) >= 0
+        r.classList.toggle('lib-hide', !hit)
+        if (hit) n++
+      })
+      const listLen = isFav ? favList.length : olList.length
+      const totalLen = isFav ? favAll.length : olAll.length
+      const cnt = main().querySelector(`[data-lib-count="${kind}"]`)
+      if (cnt) cnt.textContent = `${n}${raw ? ' / ' + listLen : ' / ' + totalLen}`
+      const emp = main().querySelector(`[data-lib-empty="${kind}"]`)
+      if (emp) { emp.hidden = !raw || n > 0; emp.textContent = `没有匹配“${raw}”的${isFav ? '喜欢文档' : '大纲收藏'}` }
+      const clr = main().querySelector(`[data-lib-clear="${kind}"]`)
+      if (clr) clr.hidden = !raw
+    }
+    ;['fav', 'ol'].forEach((kind) => {
+      const inp = main().querySelector(`[data-lib-search="${kind}"]`)
+      if (!inp) return
+      const key = kind === 'fav' ? 'libQueryFav' : 'libQueryOl'
+      inp.addEventListener('input', () => { S[key] = inp.value; applyLibSearch(kind) })
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); if (S[key]) { S[key] = ''; inp.value = ''; applyLibSearch(kind); inp.focus() } }
+      })
+      const clr = main().querySelector(`[data-lib-clear="${kind}"]`)
+      if (clr) clr.addEventListener('click', () => { S[key] = ''; inp.value = ''; inp.focus(); applyLibSearch(kind) })
+    })
   }
 
   function renderData() {
@@ -7542,7 +7648,6 @@
     }
     const topThemes = [...themeCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
     const topTags = [...tagCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
-    const themeMax = Math.max(1, ...topThemes.map((x) => x[1]))
     const tagMax = Math.max(1, ...topTags.map((x) => x[1]))
 
     // v2.4 统计视图补充：活跃时段 / 星期分布 / 高产文档 / 近六个月趋势（均只读当前快照与范围）
@@ -7564,7 +7669,6 @@
       if (p) docBlockCount.set(p, (docBlockCount.get(p) || 0) + 1)
     }
     const topDocs = [...docBlockCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6)
-    const topDocMax = Math.max(1, ...topDocs.map((x) => x[1]))
     const monthCountAll = new Map()
     for (const b of base) {
       const k = dayKeyOf(views.blockCreatedAt(b))
@@ -7588,6 +7692,75 @@
     const libData = dataLibrary()
     const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0)
     const readPct = libData.has ? pct(libData.readTotal, libData.totalDocs) : 0
+
+    // v2.8 增长图：双向蝶形图，只统计新增（高亮块按 createdAt、文档按 ctime 新建时间）
+    const growthN = range === '7' ? 7 : 14
+    const gBlockByDay = new Map()
+    for (const b of (Array.isArray(S.snap.blocks) ? S.snap.blocks : [])) {
+      const k = dayKeyOf(views.blockCreatedAt(b))
+      if (k) gBlockByDay.set(k, (gBlockByDay.get(k) || 0) + 1)
+    }
+    const gRawDocs = Array.isArray(S.snap.docs) && S.snap.docs.length
+      ? S.snap.docs
+      : (Array.isArray(libData.docs) && libData.docs.length ? libData.docs : (Array.isArray(S.snap.files) ? S.snap.files : []))
+    const gDocByDay = new Map()
+    for (const d of gRawDocs) {
+      const t = Number(d && d.ctime) || 0
+      if (!t) continue
+      const k = dayKeyOf(t)
+      if (k) gDocByDay.set(k, (gDocByDay.get(k) || 0) + 1)
+    }
+    const gLatestKey = [...gBlockByDay.keys(), ...gDocByDay.keys()].sort().pop() || ''
+    const gRecentFrom = dayKeyOf(today0.getTime() - (growthN - 1) * 86400000)
+    const gIsRecent = !gLatestKey || gLatestKey >= gRecentFrom
+    const gAnchorMs = gIsRecent ? today0.getTime() : new Date(gLatestKey + 'T00:00:00').getTime()
+    const gAnchorKey = dayKeyOf(gAnchorMs)
+    const growthRows = []
+    for (let i = growthN - 1; i >= 0; i--) {
+      const ms = gAnchorMs - i * 86400000
+      const k = dayKeyOf(ms)
+      const d = new Date(ms)
+      growthRows.push({ k, label: `${d.getMonth() + 1}/${d.getDate()}`, b: gBlockByDay.get(k) || 0, d: gDocByDay.get(k) || 0 })
+    }
+    const growthBlockMax = Math.max(1, ...growthRows.map((x) => x.b))
+    const growthDocMax = Math.max(1, ...growthRows.map((x) => x.d))
+    const growthSumB = growthRows.reduce((s, x) => s + x.b, 0)
+    const growthSumD = growthRows.reduce((s, x) => s + x.d, 0)
+    const growthHtml = `<div class="dt-grow" role="img" aria-label="增长图：最近 ${growthN} 天新增高亮块 ${growthSumB} 块、新增文档 ${growthSumD} 篇">
+      <div class="dt-grow-legend">
+        <span><i class="dt-grow-dot b"></i>新增高亮块 <b>${growthSumB}</b></span>
+        <span><i class="dt-grow-dot d"></i>新增文档 <b>${growthSumD}</b></span>
+        <small>只统计新增 · 左右各自按本区间最大值缩放</small>
+      </div>
+      <div class="dt-grow-ticks" aria-hidden="true"><span>100%</span><span>50%</span><span>0</span><span>50%</span><span>100%</span></div>
+      <div class="dt-grow-rows">
+        ${growthRows.map((r) => `<div class="dt-grow-row" title="${esc(r.k)} · 新增 ${r.b} 块 / 新增 ${r.d} 篇">
+          <span class="dt-grow-date">${esc(r.label)}</span>
+          <span class="dt-grow-side l"><span class="dt-grow-bar b${r.b ? '' : ' is0'}" style="width:${r.b ? Math.max(6, Math.round((r.b / growthBlockMax) * 100)) : 0}%">${r.b ? `<b>${r.b}</b>` : ''}</span></span>
+          <i class="dt-grow-axis" aria-hidden="true"></i>
+          <span class="dt-grow-side r"><span class="dt-grow-bar d${r.d ? '' : ' is0'}" style="width:${r.d ? Math.max(6, Math.round((r.d / growthDocMax) * 100)) : 0}%">${r.d ? `<b>${r.d}</b>` : ''}</span></span>
+        </div>`).join('')}
+      </div>
+      ${growthSumB || growthSumD ? '' : `<div class="dt-grow-empty">这段时间还没有新增记录（只统计新建，改旧文档不算）</div>`}
+    </div>`
+    const ringC = 2 * Math.PI * 40
+    const ringReadC = 2 * Math.PI * 14
+    const pReadRaw = libData.totalDocs ? libData.readTotal / libData.totalDocs : 0
+    const pMidRaw = libData.totalDocs ? libData.reading / libData.totalDocs : 0
+    const pNoRaw = Math.max(0, 1 - pReadRaw - pMidRaw)
+    const unreadN = Math.max(0, libData.totalDocs - libData.readTotal - libData.reading)
+    const readDistAria = `已读 ${libData.readTotal} · 在读 ${libData.reading} · 未读 ${unreadN}`
+    const readRingSvg = `<svg class="dt-ring" viewBox="0 0 100 100" role="img" aria-label="阅读状态：${readDistAria}">
+      <circle class="dt-ring-bg" cx="50" cy="50" r="40"/>
+      <circle class="dt-ring-seg ok" cx="50" cy="50" r="40" transform="rotate(-90 50 50)" stroke-dasharray="${(ringC * pReadRaw).toFixed(2)} ${(ringC * (1 - pReadRaw)).toFixed(2)}" stroke-dashoffset="0"/>
+      <circle class="dt-ring-seg mid" cx="50" cy="50" r="40" transform="rotate(-90 50 50)" stroke-dasharray="${(ringC * pMidRaw).toFixed(2)} ${(ringC * (1 - pMidRaw)).toFixed(2)}" stroke-dashoffset="${(-ringC * pReadRaw).toFixed(2)}"/>
+      <circle class="dt-ring-seg no" cx="50" cy="50" r="40" transform="rotate(-90 50 50)" stroke-dasharray="${(ringC * pNoRaw).toFixed(2)} ${(ringC * (1 - pNoRaw)).toFixed(2)}" stroke-dashoffset="${(-ringC * (pReadRaw + pMidRaw)).toFixed(2)}"/>
+      <text class="dt-ring-num" x="50" y="47" text-anchor="middle">${readPct}%</text>
+      <text class="dt-ring-lab" x="50" y="60" text-anchor="middle">已读率</text>
+    </svg>`
+    const miniRing = libData.has
+      ? `<span class="dt-gauge" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="dt-gauge-bg" cx="18" cy="18" r="14"/><circle class="dt-gauge-val" cx="18" cy="18" r="14" transform="rotate(-90 18 18)" stroke-dasharray="${ringReadC.toFixed(2)}" stroke-dashoffset="${(ringReadC * (1 - readPct / 100)).toFixed(2)}"/></svg><em>${readPct}%</em></span>`
+      : ''
     const fmtRel = (ts) => (ts ? views.relativeTime(Number(ts), now) : '时间未知')
     const readPill = (state) => {
       const s = state === '已读' || state === '在读' ? state : '未读'
@@ -7595,12 +7768,120 @@
       return `<i class="dt-r ${cls}">${s}</i>`
     }
     const kpi = (label, val, sub) => `<div class="dt-kpi"><span>${label}</span><b>${val}</b><small>${sub || ''}</small></div>`
-    const barsHtml = bars.map((b) => `<button class="dt-bar${b.n ? ' has' : ' is0'}" data-dt-day="${esc(b.k)}" title="${esc(b.k)} · ${b.n} 块" aria-label="${esc(b.k)} ${b.n} 块"><i style="height:${b.n ? Math.max(10, Math.round(b.n / barMax * 100)) : 2}%"></i><span>${esc(b.label)}</span></button>`).join('')
-    const themeHtml = topThemes.length
-      ? topThemes.map(([name, n]) => `<button class="dt-row" data-dt-theme="${esc(name)}"><span class="dt-row-name">${esc(name)}</span><span class="dt-row-track"><i style="width:${Math.max(4, Math.round(n / themeMax * 100))}%"></i></span><b>${n}</b></button>`).join('')
+    const peakHourV = list.length ? hourBuckets.indexOf(Math.max(...hourBuckets)) : -1
+    const weekPeakIdx = list.length ? weekBuckets.indexOf(Math.max(...weekBuckets)) : -1
+
+    // v2.8：数据页下半区改为多样可视化（不再连续堆柱状图 / 进度条）
+    // 1) 30 天摘录热力（日历格，等级 0~4）——替代 30 根竖柱
+    const firstHeatDay = new Date(anchorMs - 29 * 86400000)
+    const heatLead = (firstHeatDay.getDay() + 6) % 7
+    const heatLv = (n) => (!n ? 0 : Math.min(4, Math.max(1, Math.ceil((n / barMax) * 4))))
+    const heatHtml = Array.from({ length: heatLead }, () => '<span class="dt-heat-pad" aria-hidden="true"></span>').join('')
+      + bars.map((b, i) => {
+        const lv = heatLv(b.n)
+        return `<button class="dt-heat-d dt-hc${lv}${b.n ? ' has' : ''}${b.k === anchorKey ? ' is-end' : ''}" data-dt-day="${esc(b.k)}" title="${esc(b.k)} · ${b.n} 块" aria-label="${esc(b.k)} ${b.n} 块" style="--i:${i}"><span>${Number(b.k.slice(8))}</span>${b.n ? `<em>${b.n}</em>` : ''}</button>`
+      }).join('')
+
+    // 2) 摘录钟：24 根径向刻度（极坐标）——替代 24 根竖柱
+    const clockCx = 90, clockCy = 90, clockR0 = 19, clockR1 = 68
+    const clockLines = hourBuckets.map((n, h) => {
+      const a = ((h * 15 - 90) * Math.PI) / 180
+      const r2 = n ? clockR0 + 5 + Math.sqrt(n / hourMax) * (clockR1 - clockR0 - 5) : clockR0 + 3
+      const x1 = clockCx + Math.cos(a) * clockR0, y1 = clockCy + Math.sin(a) * clockR0
+      const x2 = clockCx + Math.cos(a) * r2, y2 = clockCy + Math.sin(a) * r2
+      const peak = h === peakHourV && n > 0
+      return `<line class="dt-clock-line${n ? ' has' : ''}${peak ? ' is-peak' : ''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"><title>${h} 点 · ${n} 块</title></line>`
+    }).join('')
+    const clockSvg = `<svg class="dt-clock" viewBox="0 0 180 180" role="img" aria-label="24 小时摘录时段，高峰 ${peakHourV >= 0 ? peakHourV + ' 点' : '暂无'}">
+      <circle class="dt-clock-ring" cx="${clockCx}" cy="${clockCy}" r="${clockR1 + 9}"/>
+      ${clockLines}
+      <circle class="dt-clock-hub" cx="${clockCx}" cy="${clockCy}" r="22"/>
+      <text class="dt-clock-tick" x="90" y="9" text-anchor="middle">0</text>
+      <text class="dt-clock-tick" x="171" y="94" text-anchor="middle">6</text>
+      <text class="dt-clock-tick" x="90" y="177" text-anchor="middle">12</text>
+      <text class="dt-clock-tick" x="9" y="94" text-anchor="middle">18</text>
+      <text class="dt-clock-peak" x="90" y="86" text-anchor="middle">${peakHourV >= 0 ? peakHourV + ' 点' : '—'}</text>
+      <text class="dt-clock-lab" x="90" y="99" text-anchor="middle">${peakHourV >= 0 ? '落笔高峰' : '暂无记录'}</text>
+    </svg>`
+    const clockQuads = [0, 1, 2, 3].map((i) => hourBuckets.slice(i * 6, i * 6 + 6).reduce((a, b) => a + b, 0))
+    const clockSumHtml = [['凌晨', 0], ['上午', 1], ['午后', 2], ['夜晚', 3]]
+      .map(([l, i]) => `<span><i></i>${l} <b>${clockQuads[i]}</b></span>`).join('')
+
+    // 3) 星期气泡（面积编码）——替代 7 根竖柱
+    const weekSvg = `<svg class="dt-week-svg" viewBox="0 0 264 136" role="img" aria-label="星期分布，最常落笔 周${weekPeakIdx >= 0 ? weekNames[weekPeakIdx] : '—'}">
+      ${weekBuckets.map((n, i) => {
+        const r = n ? Math.max(5, Math.sqrt(n / weekMax) * 24) : 2.5
+        const x = 24 + i * 36
+        const cy = 82 - r
+        const peak = n > 0 && n === weekMax
+        return `<g class="dt-bubble-g${peak ? ' is-peak' : ''}"><circle class="dt-bubble${n ? ' has' : ''}" cx="${x}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"><title>周${weekNames[i]} · ${n} 块</title></circle><text class="dt-bubble-n" x="${x}" y="${(cy - r - 4).toFixed(1)}" text-anchor="middle">${n || ''}</text><text class="dt-bubble-d" x="${x}" y="124" text-anchor="middle">${weekNames[i]}</text></g>`
+      }).join('')}
+    </svg>`
+
+    // 4) 高产文档：名次榜（去掉横向进度条）
+    const docsRankHtml = topDocs.length
+      ? topDocs.map(([path, n], i) => {
+          const nm = String(path.split('/').pop() || path).replace(/\.md$/i, '')
+          const dir = path.split('/').slice(0, -1).join('/') || '库根'
+          return `<button class="dt-rank${i < 3 ? ' is-top' : ''}" data-dt-doc="${esc(path)}" title="打开 ${esc(path)}">
+            <span class="dt-rank-no">${String(i + 1).padStart(2, '0')}</span>
+            <span class="dt-rank-main"><b>${esc(nm)}</b><small>${esc(dir)}</small></span>
+            <span class="dt-rank-n"><b>${n}</b><i>块</i></span>
+          </button>`
+        }).join('')
+      : '<div class="dt-quiet">这个范围内还没有摘录。</div>'
+
+    // 5) 近六个月趋势：SVG 面积折线（替代 6 根竖柱）
+    const trendX0 = 30, trendX1 = 318, trendTop = 22, trendBase = 112
+    const trendPts = monthBars.map((m, i) => {
+      const x = trendX0 + (i / Math.max(1, monthBars.length - 1)) * (trendX1 - trendX0)
+      const y = trendBase - (m.n / trendMax) * (trendBase - trendTop)
+      return { x, y, m }
+    })
+    const trendLinePath = trendPts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+    const trendAreaPath = `${trendLinePath} L${trendX1} ${trendBase} L${trendX0} ${trendBase} Z`
+    const trendSvg = `<svg class="dt-line-chart" viewBox="0 0 340 150" role="img" aria-label="近六个月每月新增块数趋势">
+      <line class="dt-line-base" x1="${trendX0}" y1="${trendBase}" x2="${trendX1}" y2="${trendBase}"/>
+      <path class="dt-line-area" d="${trendAreaPath}"/>
+      <path class="dt-line-path" d="${trendLinePath}"/>
+      ${trendPts.map((p) => `<g class="dt-line-pt${p.m.k === monthKey ? ' is-now' : ''}">
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.m.k === monthKey ? 4.8 : 3.4}"><title>${esc(p.m.k)} · ${p.m.n} 块</title></circle>
+        <text class="dt-line-val" x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle">${p.m.n || ''}</text>
+        <text class="dt-line-mon" x="${p.x.toFixed(1)}" y="133" text-anchor="middle">${esc(p.m.label)}</text>
+      </g>`).join('')}
+    </svg>`
+
+    // 6) 主题版图：甜甜圈环 + 图例（替代横向条）
+    const themeTotal = topThemes.reduce((s, x) => s + x[1], 0) || 1
+    const themeMix = (i) => `color-mix(in srgb, var(--accent) ${Math.max(28, 92 - i * 13)}%, var(--panel-2))`
+    const themeDonutHtml = topThemes.length
+      ? (() => {
+          let off = 0
+          const segs = topThemes.map(([name, n], i) => {
+            const len = (ringC * n) / themeTotal
+            const s = `<circle class="dt-donut-seg" cx="50" cy="50" r="40" transform="rotate(-90 50 50)" style="stroke:${themeMix(i)};stroke-dasharray:${len.toFixed(2)} ${(ringC - len).toFixed(2)};stroke-dashoffset:${(-off).toFixed(2)}"><title>${esc(name)} · ${n} 块</title></circle>`
+            off += len
+            return s
+          }).join('')
+          return `<svg class="dt-donut" viewBox="0 0 100 100" role="img" aria-label="主题分布">
+            <circle class="dt-donut-bg" cx="50" cy="50" r="40"/>
+            ${segs}
+            <text class="dt-donut-num" x="50" y="47" text-anchor="middle">${themeTotal}</text>
+            <text class="dt-donut-lab" x="50" y="60" text-anchor="middle">${topThemes.length} 个主题</text>
+          </svg>`
+        })()
+      : ''
+    const themeLegendHtml = topThemes.length
+      ? topThemes.map(([name, n], i) => `<button class="dt-theme-leg" data-dt-theme="${esc(name)}"><i style="background:${themeMix(i)}"></i><span>${esc(name)}</span><b>${n}</b><small>${pct(n, list.length)}%</small></button>`).join('')
       : '<div class="dt-quiet">还没有主题数据</div>'
+
+    // 7) 高频标签：字号权重词云（保留点标签去时间流）
     const tagHtml = topTags.length
-      ? topTags.map(([name, n]) => `<button class="dt-tag" data-dt-tag="${esc(name)}"><span>#${esc(name)}</span><b>${n}</b></button>`).join('')
+      ? topTags.map(([name, n]) => {
+          const ratio = n / tagMax
+          const w = ratio > 0.75 ? 4 : ratio > 0.5 ? 3 : ratio > 0.28 ? 2 : 1
+          return `<button class="dt-tag dt-cloud-tag dt-w${w}" data-dt-tag="${esc(name)}" style="font-size:${{ 1: 12.5, 2: 14.5, 3: 17.5, 4: 21 }[w]}px"><span>#${esc(name)}</span><b>${n}</b></button>`
+        }).join('')
       : '<div class="dt-quiet">还没有标签数据</div>'
 
     // ---- 本库概况 / 最近变化 / 最近摘录 / 喜欢与大纲（v2.3） ----
@@ -7702,11 +7983,11 @@
       ? `${topTheme[1]} 块 · 占当前范围 ${pct(topTheme[1], list.length)}%${topDoc ? ` · 高产《${esc(shortDoc(topDoc[0]))}》${topDoc[1]} 块` : ''}`
       : '调整时间范围，或先摘录几条带主题的高亮块'
     const insightHtml = `<section class="dt-insights" aria-label="本期速览">
-        <div class="dt-insight">
+        <div class="dt-insight dt-has-gauge">
           <span class="dt-insight-lab">${ic('book')} 阅读进度</span>
           <b>${libData.has ? `全库已读率 ${readPct}%` : '阅读概况待补齐'}</b>
           <small>${readSub}</small>
-          ${libData.has ? `<span class="dt-insight-bar"><i style="width:${readPct}%"></i></span>` : ''}
+          ${miniRing}
         </div>
         <div class="dt-insight">
           <span class="dt-insight-lab">${ic('clock')} 摘录节奏</span>
@@ -7763,22 +8044,35 @@
 
       <section class="dt-sec dt-overview" aria-label="本库概况">
         <div class="dt-sec-h"><h3>本库概况</h3><span>${libData.has ? `阅读状态来自属性「阅读状态」· 全库 ${libData.totalDocs} 篇` : '旧版快照未含全库文档 · 重新导出镜像后补齐'}</span></div>
-        <div class="dt-ov-grid">
-          <div class="dt-ov-item"><span>全库文档</span><b>${fmtN(libData.totalDocs)}</b><small>${libData.has ? `已读率 ${readPct}% · 在读 ${libData.reading} 篇` : `仅含 ${libData.files.length} 篇有高亮文档`}</small></div>
-          <div class="dt-ov-item"><span>有高亮块</span><b>${fmtN(libData.withHighlights)}</b><small>${libData.has ? `占全库 ${pct(libData.withHighlights, libData.totalDocs)}%` : '旧快照统计口径'}</small></div>
-          <div class="dt-ov-item"><span>无高亮块</span><b>${fmtN(libData.withoutHighlights)}</b><small>${libData.has ? '等待摘录或整理' : '重新导出后可见'}</small></div>
-          <div class="dt-ov-item"><span>已读</span><b>${libData.has ? fmtN(libData.readTotal) : '—'}</b><small>${libData.has ? `${libData.readTotal} / ${libData.totalDocs} 篇` : '重新导出后可见'}</small></div>
-        </div>
-        <div class="dt-matrix" role="table" aria-label="阅读与高亮块矩阵">
-          <div class="dt-mx-row dt-mx-head" role="row"><span role="columnheader">整理概况</span><span role="columnheader">已读</span><span role="columnheader">未读</span><span role="columnheader">合计</span></div>
-          <div class="dt-mx-row" role="row"><span role="rowheader">有高亮块</span><b>${libData.has ? libData.readWithHighlights : '—'}</b><b>${libData.has ? libData.unreadWithHighlights : '—'}</b><b>${fmtN(libData.withHighlights)}</b></div>
-          <div class="dt-mx-row" role="row"><span role="rowheader">无高亮块</span><b>${libData.has ? libData.readNoHighlights : '—'}</b><b>${libData.has ? libData.unreadNoHighlights : '—'}</b><b>${fmtN(libData.withoutHighlights)}</b></div>
-          <div class="dt-mx-row dt-mx-sum" role="row"><span role="rowheader">合计</span><b>${libData.has ? libData.readTotal : '—'}</b><b>${libData.has ? (libData.totalDocs - libData.readTotal - libData.reading) : '—'}</b><b>${fmtN(libData.totalDocs)}</b></div>
-        </div>
-        <div class="dt-ov-note">
-          <span>已读率 <b>${libData.has ? readPct + '%' : '—'}</b></span>
-          <span class="dt-ov-track"><i style="width:${readPct}%"></i></span>
-          <span>在读 ${libData.has ? libData.reading : '—'} 篇（不计入已读率）</span>
+        <div class="dt-ov-layout">
+          <div class="dt-ov-main">
+            <div class="dt-ov-grid">
+              <div class="dt-ov-item"><span>全库文档</span><b>${fmtN(libData.totalDocs)}</b><small>${libData.has ? `已读率 ${readPct}% · 在读 ${libData.reading} 篇` : `仅含 ${libData.files.length} 篇有高亮文档`}</small></div>
+              <div class="dt-ov-item"><span>有高亮块</span><b>${fmtN(libData.withHighlights)}</b><small>${libData.has ? `占全库 ${pct(libData.withHighlights, libData.totalDocs)}%` : '旧快照统计口径'}</small></div>
+              <div class="dt-ov-item"><span>无高亮块</span><b>${fmtN(libData.withoutHighlights)}</b><small>${libData.has ? '等待摘录或整理' : '重新导出后可见'}</small></div>
+              <div class="dt-ov-item"><span>已读</span><b>${libData.has ? fmtN(libData.readTotal) : '—'}</b><small>${libData.has ? `${libData.readTotal} / ${libData.totalDocs} 篇` : '重新导出后可见'}</small></div>
+            </div>
+            <div class="dt-matrix" role="table" aria-label="阅读与高亮块矩阵">
+              <div class="dt-mx-row dt-mx-head" role="row"><span role="columnheader">整理概况</span><span role="columnheader">已读</span><span role="columnheader">未读</span><span role="columnheader">合计</span></div>
+              <div class="dt-mx-row" role="row"><span role="rowheader">有高亮块</span><b>${libData.has ? libData.readWithHighlights : '—'}</b><b>${libData.has ? libData.unreadWithHighlights : '—'}</b><b>${fmtN(libData.withHighlights)}</b></div>
+              <div class="dt-mx-row" role="row"><span role="rowheader">无高亮块</span><b>${libData.has ? libData.readNoHighlights : '—'}</b><b>${libData.has ? libData.unreadNoHighlights : '—'}</b><b>${fmtN(libData.withoutHighlights)}</b></div>
+              <div class="dt-mx-row dt-mx-sum" role="row"><span role="rowheader">合计</span><b>${libData.has ? libData.readTotal : '—'}</b><b>${libData.has ? unreadN : '—'}</b><b>${fmtN(libData.totalDocs)}</b></div>
+            </div>
+            <div class="dt-ov-note">
+              <span>在读 ${libData.has ? libData.reading : '—'} 篇（不计入已读率）</span>
+              <span class="dt-ov-dot" aria-hidden="true">·</span>
+              <span>已读率分母为全库 ${libData.has ? libData.totalDocs : '—'} 篇</span>
+            </div>
+          </div>
+          <div class="dt-dist" aria-label="阅读状态分布">
+            ${libData.has ? `<div class="dt-ring-wrap">${readRingSvg}</div>
+              <div class="dt-dist-legend">
+                <span><i class="ok"></i>已读 <b>${libData.readTotal}</b></span>
+                <span><i class="mid"></i>在读 <b>${libData.reading}</b></span>
+                <span><i class="no"></i>未读 <b>${unreadN}</b></span>
+              </div>
+              <div class="dt-dist-avg">区间篇均 <b>${list.length && new Set(list.map((b) => b.filePath)).size ? (list.length / new Set(list.map((b) => b.filePath)).size).toFixed(1) : '0'}</b> 块/篇</div>` : '<div class="dt-quiet">重新导出镜像后，这里会显示已读 / 在读 / 未读的总体分布。</div>'}
+          </div>
         </div>
       </section>
 
@@ -7793,55 +8087,54 @@
         </section>
       </div>
 
-      <section class="dt-sec" aria-label="阅读分布">
-        <div class="dt-sec-h"><h3>阅读状态分布</h3><span>${libData.has ? `全库 ${libData.totalDocs} 篇 · 已读率 ${readPct}%` : '旧版快照未含全库文档'}</span></div>
-        ${libData.has ? `<div class="dt-dist" role="img" aria-label="已读 ${libData.readTotal} · 在读 ${libData.reading} · 未读 ${Math.max(0, libData.totalDocs - libData.readTotal - libData.reading)}">
-          <span class="dt-dist-bar"><i class="ok" style="width:${pct(libData.readTotal, libData.totalDocs)}%"></i><i class="mid" style="width:${pct(libData.reading, libData.totalDocs)}%"></i><i class="no" style="width:${Math.max(0, 100 - pct(libData.readTotal, libData.totalDocs) - pct(libData.reading, libData.totalDocs))}%"></i></span>
-          <div class="dt-dist-legend">
-            <span><i class="ok"></i>已读 <b>${libData.readTotal}</b></span>
-            <span><i class="mid"></i>在读 <b>${libData.reading}</b></span>
-            <span><i class="no"></i>未读 <b>${Math.max(0, libData.totalDocs - libData.readTotal - libData.reading)}</b></span>
-            <span class="dt-dist-avg">区间篇均 <b>${list.length && new Set(list.map((b) => b.filePath)).size ? (list.length / new Set(list.map((b) => b.filePath)).size).toFixed(1) : '0'}</b> 块/篇</span>
-          </div>
-        </div>` : '<div class="dt-quiet">重新导出镜像后，这里会显示已读 / 在读 / 未读的总体分布。</div>'}
-      </section>
-
-      <div class="dt-two">
-        <section class="dt-sec dt-panel" aria-label="摘录活跃时段">
-          <div class="dt-sec-h"><h3>摘录时段</h3><span>按小时 · 看你的高频落笔时间</span></div>
-          <div class="dt-hist" aria-label="24 小时摘录分布">${hourBuckets.map((n, h) => `<span class="dt-hist-col${Math.floor(h / 6) % 2 ? ' alt' : ''}" title="${h} 点 · ${n} 块"><i style="height:${n ? Math.max(8, Math.round(n / hourMax * 100)) : 2}%"></i><small>${h % 6 === 0 ? h : ''}</small></span>`).join('')}</div>
+      <section class="dt-bento" aria-label="可视化洞察">
+        <section class="dt-sec dt-panel dt-viz dt-span-12 dt-grow-card" aria-label="增长图">
+          <div class="dt-sec-h"><h3>增长图</h3><span>只统计新增 · ${gIsRecent ? `最近 ${growthN} 天` : `截至 ${esc(gAnchorKey)} 的 ${growthN} 天`} · 高亮块按创建时间 / 文档按新建时间</span></div>
+          ${growthHtml}
         </section>
-        <section class="dt-sec dt-panel" aria-label="星期分布">
-          <div class="dt-sec-h"><h3>星期分布</h3><span>周一到周日 · 哪几天最爱摘录</span></div>
-          <div class="dt-week">${weekBuckets.map((n, i) => `<span class="dt-week-col" title="周${weekNames[i]} · ${n} 块"><i style="height:${n ? Math.max(10, Math.round(n / weekMax * 100)) : 3}%"></i><small>${weekNames[i]}</small><b>${n || ''}</b></span>`).join('')}</div>
-        </section>
-      </div>
 
-      <div class="dt-two">
-        <section class="dt-sec dt-panel" aria-label="高产文档">
+        <section class="dt-sec dt-panel dt-viz dt-span-4 dt-clock-card" aria-label="摘录时段">
+          <div class="dt-sec-h"><h3>摘录钟</h3><span>24 小时 · 径向着色</span></div>
+          <div class="dt-clock-wrap">${clockSvg}</div>
+          <div class="dt-clock-sum">${clockSumHtml}</div>
+        </section>
+
+        <section class="dt-sec dt-panel dt-viz dt-span-4 dt-week-card" aria-label="星期分布">
+          <div class="dt-sec-h"><h3>星期分布</h3><span>${weekPeakIdx >= 0 ? `最常落笔 周${weekNames[weekPeakIdx]} · ${weekMax} 块` : '周一到周日'}</span></div>
+          <div class="dt-week-wrap">${weekSvg}</div>
+        </section>
+
+        <section class="dt-sec dt-panel dt-viz dt-span-4 dt-docs-card" aria-label="高产文档">
           <div class="dt-sec-h"><h3>高产文档</h3><span>${rangeLabel} · 摘录块数 TOP ${topDocs.length}</span></div>
-          <div class="dt-rows">${topDocs.length ? topDocs.map(([path, n]) => `<button class="dt-row" data-dt-doc="${esc(path)}" title="打开 ${esc(path)}"><span class="dt-row-name">${esc(String(path.split('/').pop() || path).replace(/\.md$/i, ''))}</span><span class="dt-row-track"><i style="width:${Math.max(4, Math.round(n / topDocMax * 100))}%"></i></span><b>${n}</b></button>`).join('') : '<div class="dt-quiet">这个范围内还没有摘录。</div>'}</div>
+          <div class="dt-rank-list">${docsRankHtml}</div>
         </section>
-        <section class="dt-sec dt-panel" aria-label="近六个月趋势">
-          <div class="dt-sec-h"><h3>近六个月趋势</h3><span>每月新增高亮块 · 看热度往上还是往下</span></div>
-          <div class="dt-trend" aria-label="近六个月每月块数">${monthBars.map((m) => `<span class="dt-trend-col${m.k === monthKey ? ' is-now' : ''}" title="${esc(m.k)} · ${m.n} 块"><b>${m.n || ''}</b><i style="height:${m.n ? Math.max(8, Math.round(m.n / trendMax * 100)) : 3}%"></i><small>${esc(m.label)}</small></span>`).join('')}</div>
+
+        <section class="dt-sec dt-panel dt-viz dt-span-7" aria-label="近六个月趋势">
+          <div class="dt-sec-h"><h3>近六个月趋势</h3><span>每月新增高亮块 · 实心点为当月</span></div>
+          <div class="dt-line-wrap">${trendSvg}</div>
         </section>
-      </div>
 
-      <section class="dt-sec">
-        <div class="dt-sec-h"><h3>${rhythmTitle}</h3><span>${active30} 天有落笔 · 区间最长连续 ${best} 天</span></div>
-        <div class="dt-bars" aria-label="30 天每日块数">${barsHtml}</div>
-        <div class="dt-bars-x"><span>${esc(bars[0].k)}</span><span>${esc(anchorKey)}${last30Has || !latestKey ? '（今天）' : ''}</span></div>
-      </section>
+        <section class="dt-sec dt-panel dt-viz dt-span-5 dt-heat-card" aria-label="${rhythmTitle}">
+          <div class="dt-sec-h"><h3>${rhythmTitle}</h3><span>${active30} 天有落笔 · 点任意一天去日历</span></div>
+          <div class="dt-heat-head" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="dt-heat" aria-label="30 天每日新增块数热力">${heatHtml}</div>
+          <div class="dt-heat-foot">
+            <span>${esc(bars[0].k)} → ${esc(anchorKey)}${last30Has || !latestKey ? '（今天）' : ''}</span>
+            <span class="dt-heat-legend"><i class="dt-hc0"></i><i class="dt-hc1"></i><i class="dt-hc2"></i><i class="dt-hc3"></i><i class="dt-hc4"></i></span>
+          </div>
+        </section>
 
-      <section class="dt-sec">
-        <div class="dt-sec-h"><h3>主题分布</h3><span>${rangeLabel} · TOP ${topThemes.length}</span></div>
-        <div class="dt-rows">${themeHtml}</div>
-      </section>
+        <section class="dt-sec dt-panel dt-viz dt-span-6 dt-donut-card" aria-label="主题分布">
+          <div class="dt-sec-h"><h3>主题版图</h3><span>${rangeLabel} · TOP ${topThemes.length} · 点图例去时间流</span></div>
+          ${topThemes.length
+            ? `<div class="dt-donut-wrap">${themeDonutHtml}<div class="dt-theme-legend">${themeLegendHtml}</div></div>`
+            : '<div class="dt-quiet">还没有主题数据</div>'}
+        </section>
 
-      <section class="dt-sec">
-        <div class="dt-sec-h"><h3>高频标签</h3><span>点一下按标签去时间流</span></div>
-        <div class="dt-tags">${tagHtml}</div>
+        <section class="dt-sec dt-panel dt-viz dt-span-6 dt-tag-card">
+          <div class="dt-sec-h"><h3>高频标签</h3><span>字号 = 出现频次 · 点标签去时间流</span></div>
+          <div class="dt-tags dt-tagcloud">${tagHtml}</div>
+        </section>
       </section>
 
       <section class="dt-sec dt-quick">
@@ -8585,14 +8878,14 @@
   /* ------------------------------------------------------------ 设置页 */
 
   /**
-   * v2.7：五套主题。前三套保留既有气质，新增：
-   *   glass 玻璃：Apple 风格清透流光 + 壳层磨砂玻璃（卡面不铺滤镜，滚动性能优先）
-   *   cream 奶油：森系奶油拟态 + 鼠尾草绿，柔和双向投影，适合长时间护眼阅读
+   * v2.8：五套主题。雾岚下线，替换为「日报」中性灰报刊风：
+   *   page 纸页：暖纸纤维 + 宋体手帐；news 日报：中性灰底 + 墨黑粗标题 + 硬边 offset 投影；
+   *   night 墨夜：深底暖金；glass 玻璃：Apple 风格清透流光；cream 奶油：森系奶油拟态护眼。
    * 旧键全部迁移到这五套，老用户不会因为升级掉回默认。
    */
   const THEMES = [
     { key: 'page', name: '纸页', desc: '暖纸纤维 · 宋体 · 手帐长读' },
-    { key: 'mist', name: '雾岚', desc: '冷雾微光 · 无衬线 · 清透安静' },
+    { key: 'news', name: '日报', desc: '中性灰 · 报刊排版 · 黑白分明' },
     { key: 'night', name: '墨夜', desc: '深底暖金 · 宋体 · 夜间沉浸' },
     { key: 'glass', name: '玻璃', desc: '清透流光 · 磨砂玻璃 · 轻盈通透' },
     { key: 'cream', name: '奶油', desc: '奶油森绿 · 柔和拟态 · 护眼长读' },
@@ -8600,20 +8893,20 @@
   function orderedThemes() { return [...THEMES] }
   function visibleThemes() { return [...THEMES] }
 
-  /** 旧主题键 → 新主题：暖纸系进「纸页」，冷色进「雾岚」，深色进「墨夜」，玻璃键进「玻璃」 */
+  /** 旧主题键 → 新主题：雾岚旧档迁到日报（同一中性浅灰调），其余老键保持既有归属 */
   const THEME_ALIAS = {
-    forest: 'cream', glacier: 'mist', newspaper: 'page', paper: 'page', ink: 'night',
-    eye: 'cream', glass: 'glass', season: 'mist', anime: 'mist', dark: 'night', light: 'page',
+    mist: 'news', newspaper: 'news', glacier: 'news', season: 'news', anime: 'news',
+    forest: 'cream', eye: 'cream', paper: 'page', ink: 'night', dark: 'night', light: 'page', glass: 'glass',
   }
   /** 各主题的浏览器 theme-color（安卓状态栏 / 地址栏） */
   const THEME_COLOR = {
     page: ['#E9E5DB', '#E9E5DB'],
-    mist: ['#E4E9E8', '#E4E9E8'],
+    news: ['#D4D4D1', '#D4D4D1'],
     night: ['#17191B', '#17191B'],
-    glass: ['#E8EEF8', '#E8EEF8'],
+    glass: ['#E3ECFA', '#E3ECFA'],
     cream: ['#ECEAE0', '#ECEAE0'],
   }
-  const THEME_ACCENT = { page: '#6B5B3E', mist: '#3F676E', night: '#C5A56B', glass: '#0A66D8', cream: '#466B52' }
+  const THEME_ACCENT = { page: '#6B5B3E', news: '#1F1F1F', night: '#C5A56B', glass: '#0A66D8', cream: '#466B52' }
   const MODES = [
     { key: 'auto', name: '跟随系统' },
     { key: 'light', name: '浅色' },
@@ -8635,11 +8928,11 @@
   function applySettings() {
     const s = store.loadSettings()
     const html = document.documentElement
-    // 旧主题键统一迁移到 page / mist / night；未知值也安全回落到默认「纸页」
+    // 旧主题键统一迁移到五套主题；未知值也安全回落到默认「纸页」
     const mapped = THEME_ALIAS[s.theme] || s.theme
     const theme = THEMES.some((t) => t.key === mapped) ? mapped : 'page'
     if (theme !== s.theme) store.saveSettings({ theme })
-    // 三套主题各自固定深浅：纸页 / 雾岚为浅色，墨夜为深色
+    // 五套主题各自固定深浅：墨夜固定深色，其余浅色
     const dark = theme === 'night'
     html.setAttribute('data-theme', theme)
     html.setAttribute('data-mode', dark ? 'dark' : 'light')
@@ -8974,7 +9267,7 @@
 
       <section class="set-sec">
         <h3>主题</h3>
-        <p class="set-note">五套完整气质：纸页（暖纸纤维 · 宋体）、雾岚（冷雾微光 · 无衬线）、墨夜（墨夜深底 · 暖金）、玻璃（Apple 风格清透流光 · 壳层磨砂）、奶油（森系奶油拟态 · 鼠尾草绿护眼）。侧栏顶部可随时一键切换；每套都含配套层次与对比度，不再需要单独切深浅。</p>
+        <p class="set-note">五套完整气质：纸页（暖纸纤维 · 宋体）、日报（中性灰 · 报刊排版 · 墨黑标题与硬边投影）、墨夜（墨夜深底 · 暖金）、玻璃（Apple 风格清透流光 · 壳层磨砂）、奶油（森系奶油拟态 · 鼠尾草绿护眼）。侧栏顶部可随时一键切换；每套都含配套层次与对比度，不再需要单独切深浅。</p>
         <div class="theme-cards">
           ${THEMES.map((t) => `<button class="theme-card${t.key === s.theme ? ' on' : ''}" data-theme-pick="${t.key}" aria-pressed="${t.key === s.theme}">
             <span class="tc-prev tc-${t.key}" aria-hidden="true">

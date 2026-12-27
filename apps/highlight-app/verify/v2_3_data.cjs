@@ -160,12 +160,12 @@ function enrichedSnap() {
 
   head('二·补、v2.4 数据页统计充实（分布 / 时段 / 星期 / 高产 / 趋势）')
   ok('数据页不再混入喜欢与大纲区块（已拆到独立页）', !$('.dt-prefs') && $$('.dt-fav').length === 0 && $$('.dt-ol').length === 0)
-  ok('阅读状态分布条与图例存在', !!$('.dt-dist-bar') && $$('.dt-dist-legend span').length >= 3, ($('.dt-dist-legend')?.textContent || '').replace(/\s+/g, ' ').trim())
+  ok('阅读状态分布环与图例存在', !!$('.dt-ring') && $$('.dt-ring-seg').length === 3 && $$('.dt-dist-legend span').length >= 3, ($('.dt-dist-legend')?.textContent || '').replace(/\s+/g, ' ').trim())
   ok('阅读分布显示 已读 3 / 在读 2 / 未读 3', /已读 3/.test($('.dt-dist-legend').textContent) && /在读 2/.test($('.dt-dist-legend').textContent) && /未读 3/.test($('.dt-dist-legend').textContent))
-  ok('摘录时段 24 根柱', $$('.dt-hist-col').length === 24, `${$$('.dt-hist-col').length} 根`)
-  ok('星期分布 7 根柱', $$('.dt-week-col').length === 7, `${$$('.dt-week-col').length} 根`)
-  ok('近六个月趋势 6 根柱且标出本月', $$('.dt-trend-col').length === 6 && $$('.dt-trend-col.is-now').length === 1)
-  ok('高产文档区有可点条目', $$('[aria-label="高产文档"] .dt-row').length > 0, `${$$('[aria-label="高产文档"] .dt-row').length} 篇`)
+  ok('摘录钟 24 根径向刻度', $$('.dt-clock-line').length === 24, `${$$('.dt-clock-line').length} 根`)
+  ok('星期分布 7 个气泡', $$('.dt-bubble-g').length === 7, `${$$('.dt-bubble-g').length} 个`)
+  ok('近六个月趋势 6 个折线点且标出本月', $$('.dt-line-pt').length === 6 && $$('.dt-line-pt.is-now').length === 1)
+  ok('高产文档区有可点名次条目', $$('[aria-label="高产文档"] .dt-rank').length > 0, `${$$('[aria-label="高产文档"] .dt-rank').length} 篇`)
 
   head('三、喜欢与大纲独立页（原生书签 + 收藏高亮 + 大纲投影）')
   await goHash('#/library')

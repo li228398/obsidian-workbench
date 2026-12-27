@@ -81,7 +81,7 @@ const PAGE_SCRIPT = `(async () => {
     await sleep(40);
     return { sync: round(sync), paint: round(now() - t0) };
   };
-  for (const key of ['page', 'mist', 'night', 'glass', 'cream']) out.themeSwitch[key] = await themeTimes(key);
+  for (const key of ['page', 'news', 'night', 'glass', 'cream']) out.themeSwitch[key] = await themeTimes(key);
   // 第二轮复测（排除首次样式解析/光栅缓存影响）
   out.themeSwitch2 = {};
   for (const key of ['cream', 'glass', 'page', 'cream']) {

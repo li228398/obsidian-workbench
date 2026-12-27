@@ -60,18 +60,18 @@ async function goHash(h) { w.location.hash = h; await tick(15) }
   w.__HLB.ingestText(text, 'snapshot.json')
   await tick(40)
 
-  head('一、主题收敛为五套（纸页 / 雾岚 / 墨夜 / 玻璃 / 奶油）')
+  head('一、主题收敛为五套（纸页 / 日报 / 墨夜 / 玻璃 / 奶油）')
   ok('默认 data-theme=page', d.documentElement.getAttribute('data-theme') === 'page', d.documentElement.getAttribute('data-theme'))
   ok('默认浅色模式', d.documentElement.getAttribute('data-mode') === 'light')
   ok('默认卡片样式为标准 card', d.documentElement.getAttribute('data-cstyle') === 'card')
   await goHash('#/settings')
   ok('设置页有 5 张主题卡', $$('[data-theme-pick]').length === 5, `${$$('[data-theme-pick]').length} 张`)
-  ok('主题卡为 page/mist/night/glass/cream', ['page', 'mist', 'night', 'glass', 'cream'].every((k) => $$(`[data-theme-pick="${k}"]`).length === 1))
+  ok('主题卡为 page/news/night/glass/cream', ['page', 'news', 'night', 'glass', 'cream'].every((k) => $$(`[data-theme-pick="${k}"]`).length === 1))
   ok('不再有主题管理按钮', !$('[data-theme-manage]'))
   ok('不再有单独深浅模式切换', $$('[data-mode-pick]').length === 0)
-  $$('[data-theme-pick="mist"]')[0].click(); await tick(15)
-  ok('切雾岚 → data-theme=mist', d.documentElement.getAttribute('data-theme') === 'mist')
-  ok('雾岚保持浅色', d.documentElement.getAttribute('data-mode') === 'light')
+  $$('[data-theme-pick="news"]')[0].click(); await tick(15)
+  ok('切日报 → data-theme=news', d.documentElement.getAttribute('data-theme') === 'news')
+  ok('日报保持浅色', d.documentElement.getAttribute('data-mode') === 'light')
   $$('[data-theme-pick="night"]')[0].click(); await tick(15)
   ok('切墨夜 → data-theme=night', d.documentElement.getAttribute('data-theme') === 'night')
   ok('墨夜自动深色', d.documentElement.getAttribute('data-mode') === 'dark')
@@ -103,7 +103,8 @@ async function goHash(h) { w.location.hash = h; await tick(15) }
   ok('数据页根节点 .dt', !!$('.dt'))
   ok('数据页有 6 张 KPI 卡', $$('.dt-kpi').length === 6, `${$$('.dt-kpi').length} 张`)
   ok('KPI 含高亮块 333', /333/.test($('.dt-kpis').textContent))
-  ok('近 30 天节奏 30 根柱', $$('.dt-bar').length === 30, `${$$('.dt-bar').length} 根`)
+  ok('增长图展示最近 14 天双向条', $$('.dt-grow-row').length === 14, `${$$('.dt-grow-row').length} 天`)
+  ok('近 30 天节奏 30 个日历格', $$('.dt-heat-d').length === 30, `${$$('.dt-heat-d').length} 格`)
   ok('有快照新鲜度条', !!$('.dt-fresh') && /快照来源/.test($('.dt-freshbar').textContent))
   ok('有时间范围切换（全部/本月/30/7）', $$('[data-dt-range]').length === 4)
   const before = $('.dt-range-note').textContent
@@ -111,8 +112,8 @@ async function goHash(h) { w.location.hash = h; await tick(15) }
   const after = $('.dt-range-note').textContent
   ok('切换近 7 天刷新统计', after !== before && /近 7 天/.test(after), after.trim())
   $$('[data-dt-range="all"]')[0].click(); await tick(20)
-  ok('有主题分布条', $$('.dt-row').length > 0, `${$$('.dt-row').length} 个`)
-  ok('有高频标签', $$('.dt-tag').length > 0, `${$$('.dt-tag').length} 个`)
+  ok('有主题版图图例', $$('.dt-theme-leg').length > 0 && !!$('.dt-donut'), `${$$('.dt-theme-leg').length} 个`)
+  ok('有高频标签词云', $$('.dt-tag').length > 0, `${$$('.dt-tag').length} 个`)
   const tagBtn = $$('.dt-tag')[0]
   if (tagBtn) {
     const tagName = tagBtn.querySelector('span').textContent.replace(/^#/, '')
@@ -121,11 +122,11 @@ async function goHash(h) { w.location.hash = h; await tick(15) }
     w.__HLB.S.tagsSel.clear(); w.__HLB.S.tagFilter = ''; w.__HLB.S.dateRange = null; w.__HLB.S.themeFilter = ''
   }
   await goHash('#/data')
-  const dayBtn = $$('.dt-bar.has')[0]
+  const dayBtn = $$('.dt-heat-d.has')[0]
   if (dayBtn) {
     const day = dayBtn.getAttribute('data-dt-day')
     dayBtn.click(); await tick(30)
-    ok('点节奏柱跳到日历对应日', /#\/calendar/.test(w.location.hash) && w.__HLB.S.calDay === day, `${w.location.hash} / ${w.__HLB.S.calDay}`)
+    ok('点日历热力格跳到日历对应日', /#\/calendar/.test(w.location.hash) && w.__HLB.S.calDay === day, `${w.location.hash} / ${w.__HLB.S.calDay}`)
   }
 
   head('四、导航收成 5 主入口 + 更多')

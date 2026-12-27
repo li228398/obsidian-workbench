@@ -91,7 +91,7 @@ function enterCmdk(inp) {
   ok('速览区三张等宽卡', $$('.dt-insights .dt-insight').length === 3, `${$$('.dt-insights .dt-insight').length} 张`)
   const insText = $('.dt-insights').textContent.replace(/\s+/g, ' ')
   ok('阅读进度：全库已读率 28%', /阅读进度/.test(insText) && /全库已读率 28%/.test(insText), insText.slice(0, 80))
-  ok('阅读进度带进度条', !!$('.dt-insight-bar i') && /width:\s*28%/.test($('.dt-insight-bar i')?.getAttribute('style') || ''))
+  ok('阅读进度用小环规显示 28%', !!$('.dt-insight.dt-has-gauge .dt-gauge') && /28%/.test($('.dt-insight .dt-gauge')?.textContent || '') && !!$('.dt-gauge-val'))
   ok('摘录节奏：天数 + 连续 + 篇均', /天有落笔/.test(insText) && /最长连续/.test(insText) && /篇均/.test(insText))
   ok('偏好焦点：最爱主题 + 高产文档', /最爱主题「/.test(insText) && /高产《/.test(insText), insText.slice(-90))
   const themeBtn = $('.dt-insight-action[data-dt-theme]')
