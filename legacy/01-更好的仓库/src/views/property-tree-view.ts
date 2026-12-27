@@ -17,7 +17,7 @@ import { buildEmptyState } from "../ui/empty-state";
 import { inline } from "../ui/dom";
 import { fmtCount } from "../ui/components";
 import { logError } from "../ui/error-log-panel";
-import { MANAGED_FIELDS } from "../commands/bulk-props";
+import { getManagedFields, getWrittenFields } from "../commands/bulk-props";
 import { DEFAULT_EXPORT_BATCH_FIELD } from "../core/export-batch-field";
 import {
 	buildPropertyIndex,
@@ -250,11 +250,22 @@ export class PropertyTreeView extends ItemView {
 					| Record<string, unknown>
 					| undefined,
 			}));
-		// 导出批次字段可自定义名称，运行时把当前配置名并入受管口径（默认名始终受管）
-		const batchField =
-			(this.plugin.settings?.exportBatchFieldName ?? "").trim() || DEFAULT_EXPORT_BATCH_FIELD;
-		const managedFields = Array.from(new Set([...MANAGED_FIELDS, batchField]));
-		const index = buildPropertyIndex(notes, { managedFields });
+		// 导出批次 / 排版整理等字段名可配置：运行时把当前名字动态并入写入名单（默认名始终受管）
+		const settings = this.plugin.settings;
+		const batchField = (settings?.exportBatchFieldName ?? "").trim() || DEFAULT_EXPORT_BATCH_FIELD;
+		const linter = settings?.linter;
+		const extraProps = Array.isArray(linter?.extraProps) ? linter.extraProps : [];
+		const dynamicWritten = [
+			batchField,
+			linter?.propName,
+			linter?.createdPropName,
+			...extraProps.map((p) => p.key),
+		]
+			.map((s) => String(s ?? "").trim())
+			.filter(Boolean);
+		const managedFields = Array.from(new Set([...getManagedFields(), batchField]));
+		const writtenFields = Array.from(new Set([...getWrittenFields(), ...dynamicWritten]));
+		const index = buildPropertyIndex(notes, { managedFields, writtenFields });
 		const flagged = flagAnomalousProps(
 			Array.from(index.values()).map((u) => ({ name: u.key, count: u.files.length })),
 		);
@@ -832,11 +843,17 @@ export class PropertyTreeView extends ItemView {
 
 		// 2026-12-26 用户口径：受管字段与普通属性分成两个大分区，各自有独立标题、计数与折叠；
 		// 受管分区在前（字段少、由插件维护，一眼能找到评分/阅读状态/整理次数等），普通属性在下作为主体列表。
-		const normal = entries.filter((e) => !e.usage?.isManaged);
 		const managed = entries.filter((e) => e.usage?.isManaged);
+		const written = entries.filter((e) => !e.usage?.isManaged && e.usage?.isWritten);
+		const normal = entries.filter((e) => !e.usage?.isManaged && !e.usage?.isWritten);
 		if (managed.length) {
 			body.appendChild(
 				this.renderPropGroup("受管属性", "sec:managed", managed, "lock", "managed"),
+			);
+		}
+		if (written.length) {
+			body.appendChild(
+				this.renderPropGroup("写入属性", "sec:written", written, "pencil", "written"),
 			);
 		}
 		if (normal.length) {
@@ -852,7 +869,7 @@ export class PropertyTreeView extends ItemView {
 		key: string,
 		entries: { key: string; usage: PropUsage | null }[],
 		icon: string,
-		tone: "managed" | "normal",
+		tone: "managed" | "written" | "normal",
 	): HTMLElement {
 		const wrap = document.createElement("section");
 		wrap.className = "vc-pt-group";
@@ -865,7 +882,9 @@ export class PropertyTreeView extends ItemView {
 		head.title =
 			tone === "managed"
 				? "由插件维护或你明确声明勿动的字段（如评分 / 阅读状态 / 整理次数 / 整理时间）"
-				: "可自由整理、批量重命名或删除的普通属性";
+				: tone === "written"
+					? "插件会写入或维护的字段（可在设置 → 01 仓库变动 → 属性治理中调整名单）"
+					: "可自由整理、批量重命名或删除的普通属性";
 		const chev = head.createSpan({ cls: "vc-pt-group-chevron" });
 		setIcon(chev, expanded ? "chevron-down" : "chevron-right");
 		const ico = head.createSpan({ cls: "vc-pt-group-icon" });
@@ -951,6 +970,9 @@ export class PropertyTreeView extends ItemView {
 		if (usage?.isManaged) {
 			const b = right.createSpan({ cls: "vc-pt-badge is-managed", text: "🔒受管" });
 			b.title = "由插件维护 / 你声明勿动的字段";
+		} else if (usage?.isWritten) {
+			const b = right.createSpan({ cls: "vc-pt-badge is-written", text: "✎写入" });
+			b.title = "插件会写入或维护的字段（可在设置 → 属性治理中调整）";
 		}
 		if (usage?.isSystem) {
 			const b = right.createSpan({ cls: "vc-pt-badge is-system", text: "系统" });
@@ -1610,6 +1632,25 @@ export class PropertyTreeView extends ItemView {
 		return this.universe?.index.get(key)?.isManaged ?? false;
 	}
 
+	private isWrittenKey(key: string): boolean {
+		return this.universe?.index.get(key)?.isWritten ?? false;
+	}
+
+	/** 属性操作风险提示：受管属性（强提醒）优先，其次写入属性（插件可能回写）。 */
+	private propRiskWarning(key: string, action: "rename" | "delete" | "rewrite"): string | undefined {
+		if (this.isManagedKey(key)) {
+			if (action === "rename") return "该字段由插件维护，重命名后插件可能仍按原名写入。";
+			if (action === "delete") return "该字段由插件维护，删除后可能被重新写回。";
+			return "该字段由插件维护，改写可能被插件后续写入覆盖。";
+		}
+		if (this.isWrittenKey(key)) {
+			if (action === "rename") return "该字段是插件写入属性，重命名后插件仍可能按原名写入。";
+			if (action === "delete") return "该字段是插件写入属性，删除后插件可能重新写入。";
+			return "该字段是插件写入属性，改写可能被插件后续写入覆盖。";
+		}
+		return undefined;
+	}
+
 	/** 近似属性名（仅大小写 / 空格 / 下划线差异）。只建议，不自动合并（§8.3）。 */
 	private similarProps(key: string): string[] {
 		const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_\-]+/g, "");
@@ -1655,9 +1696,7 @@ export class PropertyTreeView extends ItemView {
 					runBulkAction(this.plugin, {
 						title: `删除属性「${key}」`,
 						detail: `将从 ${files.length} 篇笔记里删除属性「${key}」（整属性）。`,
-						warning: usage?.isManaged
-							? "该字段由插件维护，删除后插件下次写入会重新创建它。"
-							: undefined,
+						warning: this.propRiskWarning(key, "delete"),
 						req: { files, kind: "property", mode: "delete", propName: key },
 						onDone: () => void this.refresh(),
 					});
@@ -1758,7 +1797,7 @@ export class PropertyTreeView extends ItemView {
 		runBulkAction(this.plugin, {
 			title: `重命名「${key}」→「${nn}」`,
 			detail: `将把 ${files.length} 篇笔记里的属性「${key}」重命名为「${nn}」（单事务，原子替换）。`,
-			warning: this.isManagedKey(key) ? "该字段由插件维护，重命名后插件可能仍按原名写入。" : undefined,
+			warning: this.propRiskWarning(key, "rename"),
 			req: { files, kind: "property", mode: "rename", propName: key, propNewName: nn },
 			onDone: () => void this.refresh(),
 		});
@@ -1866,7 +1905,7 @@ export class PropertyTreeView extends ItemView {
 						runBulkAction(this.plugin, {
 							title: `移除列表元素「${value.display}」`,
 							detail: `将从 ${files.length} 篇笔记的属性「${propKey}」列表里移除元素「${value.display}」。`,
-							warning: this.isManagedKey(propKey) ? "该字段由插件维护，删除后可能被重新写回。" : undefined,
+							warning: this.propRiskWarning(propKey, "delete"),
 							req: {
 								files,
 								kind: "property",
@@ -1905,7 +1944,7 @@ export class PropertyTreeView extends ItemView {
 						runBulkAction(this.plugin, {
 							title: `删除值「${value.display}」`,
 							detail: `将从 ${files.length} 篇笔记里删除属性「${propKey}」的值「${value.display}」。`,
-							warning: this.isManagedKey(propKey) ? "该字段由插件维护，删除后可能被重新写回。" : undefined,
+							warning: this.propRiskWarning(propKey, "delete"),
 							req: {
 								files,
 								kind: "property",
@@ -1967,7 +2006,7 @@ export class PropertyTreeView extends ItemView {
 		runBulkAction(this.plugin, {
 			title: kind === "merge" ? `合并「${oldDisplay}」→「${nv}」` : `改值「${oldDisplay}」→「${nv}」`,
 			detail: `将把这 ${files.length} 篇里「${propKey}」的值从「${oldDisplay}」覆盖为「${nv}」。`,
-			warning: this.isManagedKey(propKey) ? "该字段由插件维护，改写可能被插件后续写入覆盖。" : undefined,
+			warning: this.propRiskWarning(propKey, "rewrite"),
 			req: { files, kind: "property", mode: "set", propName: propKey, propValue: nv },
 			onDone: () => void this.refresh(),
 		});

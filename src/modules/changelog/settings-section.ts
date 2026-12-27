@@ -25,6 +25,21 @@ import {
   DEFAULT_SETTINGS,
 } from "./ports/01/settings.ts";
 import type { LegacyChangelogHost } from "./host/types.ts";
+import {
+  applyPropertyPolicy,
+  defaultManagedText,
+  defaultWrittenText,
+  getManagedFieldList,
+  getWrittenFieldList,
+} from "./property-policy.ts";
+
+/** 设置区「属性治理」变更时由 bindSettingsProjection 注册；模块壳收到 onSettingsChanged 后调用。 */
+let refreshPropertyPolicyImpl: (() => void) | null = null;
+
+/** 按当前设置区重新计算受管/写入名单（读时现算，不缓存第二份副本）。 */
+export function refreshPropertyPolicy(): void {
+  refreshPropertyPolicyImpl?.();
+}
 
 /**
  * 01 的设置区：编号五项 + 整理台一项。
@@ -661,6 +676,26 @@ export const CHANGELOG_SETTINGS_SECTION: SettingsSection = {
       default: "",
     },
 
+    // ── 属性治理（2026-12-27）：受管属性 / 写入属性名单从硬编码搬进设置区 ──
+    {
+      key: "managed-properties",
+      label: "受管属性",
+      kind: "textarea",
+      group: "属性治理",
+      desc: "每行一个属性名（或逗号分隔）。属性浏览器据此分入「受管属性」，批量改写 / 删除也会拦截；当前导出批次字段自动受管。留空即关闭受管保护。",
+      placeholder: defaultManagedText(),
+      default: defaultManagedText(),
+    },
+    {
+      key: "written-properties",
+      label: "写入属性",
+      kind: "textarea",
+      group: "属性治理",
+      desc: "每行一个属性名。属性浏览器把未受管但命中的字段单列为「写入属性」，并在删除 / 改写时提醒风险。当前整理修改·创建时间、导出批次、整理补充属性与写作台项目字段会自动并入。",
+      placeholder: defaultWrittenText(),
+      default: defaultWrittenText(),
+    },
+
     // ── 自动补全与自定义词典（2026-12-27）：把 01 完整 CompletionSettings 接进统一设置页 ──
     {
       key: "completion-enabled",
@@ -1023,6 +1058,40 @@ export function bindSettingsProjection(host: LegacyChangelogHost, ctx: ModuleCon
     const v = ctx.settings.get<unknown>(key);
     return v === undefined ? fallback : v;
   };
+
+  /**
+   * 属性治理（2026-12-27）：设置区名单是唯一真源，读时刷新运行期策略。
+   * 设置页保存后由 01 模块 onSettingsChanged 调 refreshPropertyPolicy() 立即重算；
+   * 这里同时挂两个宿主 getter，便于属性浏览器/测试直读。
+   */
+  const syncPropertyPolicy = (): void => {
+    applyPropertyPolicy(
+      readSetting("managed-properties", defaultManagedText()),
+      readSetting("written-properties", defaultWrittenText()),
+    );
+  };
+  refreshPropertyPolicyImpl = syncPropertyPolicy;
+  syncPropertyPolicy();
+  Object.defineProperty(host.settings, "managedProperties", {
+    configurable: true,
+    enumerable: true,
+    get(): string[] {
+      return [...getManagedFieldList()];
+    },
+    set() {
+      /* no-op：设置区是唯一写入点 */
+    },
+  });
+  Object.defineProperty(host.settings, "writtenProperties", {
+    configurable: true,
+    enumerable: true,
+    get(): string[] {
+      return [...getWrittenFieldList()];
+    },
+    set() {
+      /* no-op：设置区是唯一写入点 */
+    },
+  });
 
   /**
    * 文档整理卡关键词上限 + 领域频道最低评分（2026-12-26）：同样是读时现算 getter。

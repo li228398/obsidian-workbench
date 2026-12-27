@@ -13,11 +13,17 @@ import { installTestHooks } from "./helpers/test-hooks.mjs";
 
 installTestHooks();
 
-const { CHANGELOG_SETTINGS_SECTION, parseRoots, bindSettingsProjection } = await import(
+const { CHANGELOG_SETTINGS_SECTION, parseRoots, bindSettingsProjection, refreshPropertyPolicy } = await import(
   "../modules/changelog/settings-section.ts"
 );
 const { SettingsStore } = await import("../core/settings/store.ts");
 const { DEFAULT_NUMBERING_CONFIG } = await import("../modules/changelog/ports/01/core/auto-number.ts");
+const {
+  DEFAULT_MANAGED_FIELDS,
+  DEFAULT_WRITTEN_FIELDS,
+  resetPropertyPolicy,
+} = await import("../modules/changelog/property-policy.ts");
+const { buildPropertyIndex } = await import("../modules/changelog/ports/01/core/property-index.ts");
 
 const KINDS = ["toggle", "text", "textarea", "number", "slider", "dropdown", "multiselect", "color", "button"];
 
@@ -50,9 +56,9 @@ function makeHost(overrides: Record<string, unknown> = {}): any {
   };
 }
 
-test("设置区：id 为 changelog，102 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 自动补全与词典 25 + 补全权重矩阵 17），key 唯一且全是小写连字符", () => {
+test("设置区：id 为 changelog，104 项（旧 52 + 标签与领域 3 + 扫描与排除 2 + 未完成笔记 3 + 属性治理 2 + 自动补全与词典 25 + 补全权重矩阵 17），key 唯一且全是小写连字符", () => {
   assert.equal(CHANGELOG_SETTINGS_SECTION.id, "changelog");
-  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 102);
+  assert.equal(CHANGELOG_SETTINGS_SECTION.items.length, 104);
   const keys = CHANGELOG_SETTINGS_SECTION.items.map((it) => it.key);
   assert.equal(new Set(keys).size, keys.length, "key 有重复");
   for (const key of keys) assert.match(key, /^[a-z0-9-]+$/, `key 不合规：${key}`);
@@ -98,6 +104,40 @@ test("投影：整理卡关键词上限与领域频道最低评分读时现算�
   await store.set("changelog", "channel-min-rating", "4");
   assert.equal(host.settings.noteFlowKeywordLimit, 12);
   assert.equal(host.settings.channelMinRating, 4);
+});
+
+test("属性治理：设置区两个名单读时现算，空值可真正关闭受管保护，刷新后宿主同步", async () => {
+  const store = makeStore();
+  const host = makeHost();
+  bindSettingsProjection(host, makeCtx(store));
+  assert.deepEqual(host.settings.managedProperties, [...DEFAULT_MANAGED_FIELDS]);
+  assert.deepEqual(host.settings.writtenProperties, [...DEFAULT_WRITTEN_FIELDS]);
+  try {
+    await store.set("changelog", "managed-properties", "评分\n自定义受管\n评分");
+    await store.set("changelog", "written-properties", "自定义写入, 关键字");
+    refreshPropertyPolicy();
+    assert.deepEqual(host.settings.managedProperties, ["评分", "自定义受管"]);
+    assert.deepEqual(host.settings.writtenProperties, ["自定义写入", "关键字"]);
+
+    await store.set("changelog", "managed-properties", "");
+    refreshPropertyPolicy();
+    assert.deepEqual(host.settings.managedProperties, [], "显式留空应表示不启用受管保护，而不是回退默认");
+  } finally {
+    resetPropertyPolicy();
+  }
+});
+
+test("属性索引：受管 / 写入名单进入 PropUsage，普通属性两者皆否", () => {
+  const idx = buildPropertyIndex(
+    [{ path: "a.md", frontmatter: { 评分: 5, 创建: "2026-01-01", 普通: "x" } }],
+    { managedFields: ["评分"], writtenFields: ["评分", "创建"] },
+  );
+  assert.equal(idx.get("评分")?.isManaged, true);
+  assert.equal(idx.get("评分")?.isWritten, true);
+  assert.equal(idx.get("创建")?.isManaged, false);
+  assert.equal(idx.get("创建")?.isWritten, true);
+  assert.equal(idx.get("普通")?.isManaged, false);
+  assert.equal(idx.get("普通")?.isWritten, false);
 });
 
 test("设置区：键都已在 store 声明，写入不抛错并回读一致", async () => {

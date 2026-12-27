@@ -7,6 +7,14 @@ import {
   type ReadingStatus,
 } from "../reading-status";
 import { type MatchMode, scalarMatches, valueMatches } from "../core/property-index";
+import {
+  DEFAULT_MANAGED_FIELDS,
+  DEFAULT_PRIVATE_FIELDS,
+  isManagedProperty,
+  isWrittenProperty,
+  getManagedFieldList,
+  getWrittenFieldList,
+} from "../../../property-policy";
 import { swallow } from '../core/swallow'
 
 /**
@@ -17,9 +25,8 @@ import { swallow } from '../core/swallow'
  *  - 操作后提供一键撤销（把每篇被改文件的原始 frontmatter 快照缓存，整批回滚）。
  */
 
-/** 用户明确声明的私有字段——绝不主动写入/删除，仅在 UI 提示避开。 */
-// 评分 / 整理时间由「文档整理 / 属性编辑」入口写入，同样纳入受管与删除保护
-export const PRIVATE_FIELDS = ["笔记状态", "整理次数", "整理时间", "评分", "#归档", "归档时间"] as const;
+/** 默认私有字段（受管属性默认子集）；实际运行名单见设置区「属性治理」→ `managed-properties`。 */
+export const PRIVATE_FIELDS: readonly string[] = DEFAULT_PRIVATE_FIELDS;
 
 export type BulkOpKind = "property" | "tag";
 
@@ -356,24 +363,35 @@ export function normalizeTag(raw: string): string {
     .replace(/[^\p{L}\p{N}_/-]/u, "");
 }
 
-/** 判断一个属性名是否命中私有字段黑名单 */
+/** 判断一个属性名是否命中「受管属性」名单（设置区可调，默认含私有字段与阅读状态体系）。 */
 export function isPrivateField(name: string): boolean {
-  return (PRIVATE_FIELDS as readonly string[]).includes(name.trim());
+  return isManagedProperty(name);
 }
 
 /**
- * 受管字段全集（P0 E6）：私有字段 ∪ 阅读状态体系字段。
- * 这些字段**由插件写入/维护**（阅读状态一族）或**用户明确要求勿动**（私有字段），
- * 属性视图据此打「🔒 受管」标；删除受管字段时须提示「会被插件重新写回」（设计文档 C10）。
+ * 默认受管字段全集（P0 E6）：私有字段 ∪ 阅读状态体系字段。
+ * 运行期名单请用 `getManagedFieldList()` / `isManagedField()`，它们会跟随设置区「属性治理」。
  */
-export const MANAGED_FIELDS: readonly string[] = [
-  ...PRIVATE_FIELDS,
-  ...READING_MANAGED_FIELDS,
-];
+export const MANAGED_FIELDS: readonly string[] = DEFAULT_MANAGED_FIELDS;
 
-/** 是否受管字段（名字统一 trim 后比较）。 */
+/** 当前生效的受管属性列表（设置变更后由 01 模块刷新）。 */
+export function getManagedFields(): readonly string[] {
+  return getManagedFieldList();
+}
+
+/** 当前生效的写入属性列表（设置区「属性治理」→ `written-properties`）。 */
+export function getWrittenFields(): readonly string[] {
+  return getWrittenFieldList();
+}
+
+/** 是否受管字段（名字统一 trim 后比较，跟随设置区名单）。 */
 export function isManagedField(name: string): boolean {
-  return MANAGED_FIELDS.includes(name.trim());
+  return isManagedProperty(name);
+}
+
+/** 是否写入属性（插件写入/维护字段，跟随设置区名单）。 */
+export function isWrittenField(name: string): boolean {
+  return isWrittenProperty(name);
 }
 
 /* ─────────────── 删除模式：正文内联 #tag 清除 ─────────────── */

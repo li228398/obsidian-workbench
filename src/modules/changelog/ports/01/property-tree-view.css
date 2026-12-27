@@ -137,6 +137,7 @@
   border: 1px solid var(--wb-c-line); color: var(--text-muted);
 }
 .vc-pt-badge.is-managed { border-color: color-mix(in srgb, var(--p01-vc-moss, var(--interactive-accent)) 50%, transparent); color: var(--p01-vc-moss, var(--text-muted)); }
+.vc-pt-badge.is-written { border-color: color-mix(in srgb, var(--wb-c-ink-3) 38%, transparent); color: var(--wb-c-ink-2); }
 .vc-pt-badge.is-suspect { border-color: color-mix(in srgb, var(--p01-vc-amber, var(--text-warning)) 55%, transparent); color: var(--p01-vc-amber, var(--text-warning)); }
 .vc-pt-empty-val { color: var(--text-faint); font-style: italic; }
 /* 文件夹式树：缩进引导线 + 类型图标 */
@@ -467,6 +468,7 @@
 .vc-pt-group-icon svg { width: 14px; height: 14px; }
 .vc-pt-group-icon { color: var(--wb-c-ink-3); }
 .vc-pt-group[data-tone="managed"] .vc-pt-group-icon { color: var(--wb-c-accent-deep); }
+.vc-pt-group[data-tone="written"] .vc-pt-group-icon { color: var(--wb-c-ink-2); }
 .vc-pt-group-title { font-weight: 700; color: var(--wb-c-ink); letter-spacing: 0.01em; }
 .vc-pt-group-count {
 	margin-left: auto;

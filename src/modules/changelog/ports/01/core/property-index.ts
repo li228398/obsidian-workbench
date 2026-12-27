@@ -161,6 +161,8 @@ export interface PropUsage {
 	cardinality: number;
 	/** 受管字段（插件维护 / 用户私有）。 */
 	isManaged: boolean;
+	/** 写入属性（插件会写入或维护的字段；可在设置区「属性治理」调整）。 */
+	isWritten: boolean;
 	/** 系统字段（tags/aliases/cssclasses）。 */
 	isSystem: boolean;
 }
@@ -174,6 +176,8 @@ export interface NoteFm {
 export interface BuildIndexOptions {
 	/** 受管字段名单（由调用方传入，避免本模块依赖 obsidian）。 */
 	managedFields?: readonly string[];
+	/** 写入属性名单（未受管的命中字段会在属性浏览器单列为「写入属性」）。 */
+	writtenFields?: readonly string[];
 }
 
 /**
@@ -187,6 +191,7 @@ export function buildPropertyIndex(
 	opts: BuildIndexOptions = {},
 ): Map<string, PropUsage> {
 	const managed = new Set((opts.managedFields ?? []).map((s) => s.trim()));
+	const written = new Set((opts.writtenFields ?? []).map((s) => s.trim()));
 	const index = new Map<string, PropUsage>();
 	/** 临时：属性 → (canon → PropValue)，用于同值合并（收尾后丢弃）。 */
 	const vmaps = new Map<string, Map<string, PropValue>>();
@@ -206,6 +211,7 @@ export function buildPropertyIndex(
 					kinds: new Set<PropKind>(),
 					cardinality: 0,
 					isManaged: managed.has(key.trim()),
+					isWritten: written.has(key.trim()),
 					isSystem: SYSTEM_PROPS.includes(key),
 				};
 				index.set(key, u);

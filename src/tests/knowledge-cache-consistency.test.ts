@@ -19,7 +19,10 @@ const { generateBlockId } = await import("../modules/knowledge/ports/02/utils/he
 const { getCompiledRegex } = await import("../modules/knowledge/ports/02/cache/compiledRegex.ts");
 const { vaultDupSignature } = await import("../modules/changelog/ports/01/core/doc-dup-cache.ts");
 const { scanModifiedFiles } = await import("../modules/knowledge/ports/02/core/storage.ts");
-const { MANAGED_FIELDS, PRIVATE_FIELDS } = await import("../modules/changelog/ports/01/commands/bulk-props.ts");
+const { MANAGED_FIELDS, PRIVATE_FIELDS, isPrivateField, isManagedField } = await import(
+  "../modules/changelog/ports/01/commands/bulk-props.ts"
+);
+const { applyPropertyPolicy, resetPropertyPolicy } = await import("../modules/changelog/property-policy.ts");
 
 const ROOT = ".obsidian/plugins/obsidian-workbench/cache/knowledge";
 // CacheManager 的单体同步定时器依赖 Electron 的 window；Node 单测里用 globalThis 顶替
@@ -304,6 +307,19 @@ test("受管属性口径：整理时间 / 评分 与阅读状态等一并纳入�
   for (const f of ["整理时间", "评分", "整理次数", "笔记状态", "阅读状态", "阅读进度"]) {
     assert.ok((MANAGED_FIELDS as readonly string[]).includes(f), `${f} 应在受管属性`);
   }
+});
+
+test("受管属性名单跟随设置调整：批量保护实时切换，重置后恢复默认", () => {
+  try {
+    applyPropertyPolicy("自定义受管", "自定义写入");
+    assert.equal(isPrivateField("自定义受管"), true);
+    assert.equal(isManagedField("自定义受管"), true);
+    assert.equal(isPrivateField("评分"), false, "从受管名单移除后应解除保护");
+  } finally {
+    resetPropertyPolicy();
+  }
+  assert.equal(isPrivateField("评分"), true, "重置后默认受管保护恢复");
+  assert.equal(isManagedField("阅读状态"), true);
 });
 
 test("库内重复落盘签名：改名等同于失效，不再因 mtime/size 总和不变误命中", () => {

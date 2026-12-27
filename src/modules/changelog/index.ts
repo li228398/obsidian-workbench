@@ -105,7 +105,7 @@ const EXPLORER_SETTING_KEYS = new Set([
   "explorer-auto-expand",
 ]);
 
-import { CHANGELOG_SETTINGS_SECTION, bindSettingsProjection } from "./settings-section.ts";
+import { CHANGELOG_SETTINGS_SECTION, bindSettingsProjection, refreshPropertyPolicy } from "./settings-section.ts";
 import { installExplorer, type ExplorerController } from "./host/explorer.ts";
 import {
   CHANGELOG_CHANGE_RULER_COMMANDS,
@@ -129,6 +129,20 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
      * 其余设置键（编号根等）是"读时现算"的 getter，不需要回调，这里忽略即可。
      */
     onSettingsChanged(key: string, value: unknown): void {
+      // 2026-12-27：属性治理名单改了要立刻刷新运行期策略，并重绘已打开的属性浏览器
+      if (key === "managed-properties" || key === "written-properties") {
+        refreshPropertyPolicy();
+        try {
+          for (const leaf of services.appPort.workspace.getLeavesOfType("vault-changelog-property-tree")) {
+            const v = leaf.view as { refresh?: () => void; scheduleRender?: () => void; render?: () => void };
+            if (typeof v.refresh === "function") v.refresh();
+            else if (typeof v.scheduleRender === "function") v.scheduleRender();
+            else v.render?.();
+          }
+        } catch {
+          // 视图未打开或正在卸载时忽略；下次打开会按新名单重建索引
+        }
+      }
       if (BLOCK_OPS_FOCUS_SETTING_KEYS.has(key) && legacyHost) {
         applyBlockOpsFocus(legacyHost);
       }
