@@ -6544,33 +6544,125 @@
 
 /* 2026-12-25：批次 C · 专题看板补齐概念与证据 / 时间轴依赖 / 写作历程。 */
 .wb-wd-rb-evidence {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--wb-sp-3);
-  align-items: start;
-}
-.wb-wd-rb-ev {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: var(--wb-sp-2);
+  gap: var(--wb-sp-4);
+}
+/* 2026-12-27 · 概念关系图精简：不做节点连线画布，用暖纸概念卡 + 篇目 chips 直接表达「概念 → 计划/已落」。
+ * 组间距 16 > 卡内 8/12；状态只靠实心/虚线 chip 与小徽章，不堆颜色。 */
+.wb-wd-rb-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-3);
+  padding: var(--wb-sp-3);
   border: 1px solid var(--wb-c-line);
-  border-radius: var(--wb-r-1);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper-warm);
+}
+.wb-wd-rb-maphead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--wb-sp-2) var(--wb-sp-3);
+}
+.wb-wd-rb-mapmain { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wb-wd-rb-mapmain h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--wb-c-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wb-wd-rb-mapmain h3 .wb-num { color: var(--wb-c-ink-3); font-weight: 500; }
+.wb-wd-rb-mapsum { margin: 0; color: var(--wb-c-ink-2); font-size: var(--wb-fs-12); line-height: 1.5; }
+.wb-wd-rb-concepts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--wb-sp-3);
+  align-items: stretch;
+}
+.wb-wd-rb-concept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-sp-2);
+  min-width: 0;
+  padding: var(--wb-sp-3);
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-10);
   background: var(--wb-c-surface);
 }
-.wb-wd-rb-ev[data-landed="true"] { border-color: color-mix(in srgb, var(--wb-c-accent) 35%, var(--wb-c-line)); }
-.wb-wd-rb-ev-head { display: flex; align-items: center; justify-content: space-between; gap: var(--wb-sp-2); }
-.wb-wd-rb-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--wb-c-ink); font-size: 13px; font-weight: 600; }
-.wb-wd-rb-ev-badge {
+.wb-wd-rb-concept[data-landed="true"] {
+  border-color: color-mix(in srgb, var(--wb-c-accent) 32%, var(--wb-c-line));
+}
+.wb-wd-rb-concept-head { display: flex; align-items: center; justify-content: space-between; gap: var(--wb-sp-2); min-width: 0; }
+.wb-wd-rb-concept-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--wb-c-ink);
+  font-size: var(--wb-fs-13);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.wb-wd-rb-concept-title { cursor: pointer; }
+button.wb-wd-rb-concept-title:hover { color: var(--wb-c-accent); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.wb-wd-rb-concept-badge {
   flex: 0 0 auto;
   padding: 1px var(--wb-sp-2);
   border-radius: var(--wb-r-1);
   background: color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
   color: var(--wb-c-ink-2);
-  font-size: 11px;
+  font-size: var(--wb-fs-11);
+  white-space: nowrap;
 }
-.wb-wd-rb-ev-badge[data-landed="true"] { color: var(--wb-c-accent); background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent); }
-.wb-wd-rb-ev-meta { color: var(--wb-c-ink-2); font-size: 12px; line-height: 1.45; }
+.wb-wd-rb-concept-badge[data-landed="true"] { color: var(--wb-c-accent); background: color-mix(in srgb, var(--wb-c-accent) 12%, transparent); }
+.wb-wd-rb-rels { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-wd-rb-relchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px dashed color-mix(in srgb, var(--wb-c-line) 88%, var(--wb-c-ink));
+  border-radius: var(--wb-r-pill);
+  color: var(--wb-c-ink-2);
+  font-size: var(--wb-fs-11);
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-wd-rb-relchip::before { content: ''; flex: 0 0 auto; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.4; }
+.wb-wd-rb-relchip[data-landed="true"] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--wb-c-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent);
+  color: var(--wb-c-ink);
+}
+.wb-wd-rb-relchip[data-landed="true"]::before { background: var(--wb-c-accent); opacity: 1; }
+.wb-wd-rb-relrest { align-self: center; color: var(--wb-c-ink-3); font-size: var(--wb-fs-11); }
+.wb-wd-rb-mapmore {
+  align-self: flex-start;
+  padding: var(--wb-sp-1) var(--wb-sp-2);
+  border: 0;
+  border-radius: var(--wb-r-chip);
+  background: transparent;
+  box-shadow: none;
+  color: var(--wb-c-accent);
+  font-size: var(--wb-fs-12);
+  cursor: pointer;
+}
+.wb-wd-rb-mapmore:hover { background: color-mix(in srgb, var(--wb-c-accent) 10%, transparent); }
 .wb-wd-rb-timeline, .wb-wd-rb-history { display: flex; flex-direction: column; gap: var(--wb-sp-3); }
 .wb-wd-rb-subtabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border: 1px solid var(--wb-c-line); border-radius: var(--wb-r-1); background: color-mix(in srgb, var(--wb-c-ink) 4%, transparent); }
 .wb-wd-rb-subtabs button { min-height: 26px; padding: 0 var(--wb-sp-3); border: 0; border-radius: calc(var(--wb-r-1) - 2px); background: transparent; color: var(--wb-c-ink-2); box-shadow: none; font-size: var(--wb-fs-12); cursor: pointer; }

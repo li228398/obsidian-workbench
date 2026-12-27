@@ -7,6 +7,8 @@ import {
 	buildChapterDeps,
 	collectEvidence,
 	countChapterStatuses,
+	evidenceMapStats,
+	evidenceRelationChips,
 } from "../modules/knowledge/ports/02/components/writing-desk/longform/research-board-model.ts";
 
 const chapters = [
@@ -73,4 +75,24 @@ test("篇目依赖：正文 wikilink 匹配其他篇目，排除自身", () => {
 test("篇目状态计数：未出现状态不丢失，四项基数固定", () => {
 	const counts = countChapterStatuses([{ status: "草稿" }, { status: "定稿" }, { status: "草稿" }]);
 	assert.deepEqual(counts, { 待写: 0, 草稿: 2, 修订: 0, 定稿: 1 });
+});
+
+test("概念关系精简：统计落地/待落并限制每条概念的 chips 数量", () => {
+	const rows = collectEvidence(chapters, {
+		0: "这一章参考了 [[托克维尔|托克维尔]] 的论述。",
+		1: "还没写引用。",
+	});
+	const tocqueville = rows.find((r) => r.linkRaw === "[[托克维尔|托克维尔]]")!;
+	assert.equal(tocqueville.target, "托克维尔");
+	assert.deepEqual(evidenceMapStats(rows), { total: 2, landedAll: 0, pending: 2 });
+	const rel = evidenceRelationChips(tocqueville, 1);
+	assert.deepEqual(rel.chips, [{ title: "联邦制的起源", landed: true }]);
+	assert.equal(rel.rest, 1);
+	assert.deepEqual(evidenceRelationChips(tocqueville, 6), {
+		chips: [
+			{ title: "联邦制的起源", landed: true },
+			{ title: "纵向分权", landed: false },
+		],
+		rest: 0,
+	});
 });

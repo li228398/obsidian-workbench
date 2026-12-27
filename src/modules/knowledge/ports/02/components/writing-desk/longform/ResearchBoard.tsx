@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { UiIcon } from '../../Icons'
 import { fmtWordCount } from '../../../../../../../core/util/word-count'
 import type { LoadedProject } from './types'
-import { bodyLinksToTarget, buildChapterDeps, collectEvidence, countChapterStatuses } from './research-board-model'
+import { bodyLinksToTarget, buildChapterDeps, collectEvidence, countChapterStatuses, evidenceMapStats, evidenceRelationChips } from './research-board-model'
 
 type BoardTab = 'chapters' | 'clues' | 'evidence' | 'timeline' | 'goals' | 'history'
 
@@ -30,6 +30,9 @@ export function ResearchBoard({
 }: ResearchBoardProps) {
   const [tab, setTab] = useState<BoardTab>('chapters')
   const [timelineMode, setTimelineMode] = useState<'deps' | 'time'>('deps')
+  // 2026-12-27（概念关系图精简）：不画节点连线；用「概念卡 + 篇目 chips」直接读关系，长列表先折叠 6 条。
+  const [evFilter, setEvFilter] = useState<'all' | 'pending'>('all')
+  const [evExpanded, setEvExpanded] = useState(false)
   const chapters = project.chapters
   const targetWords = project.parsed.frontmatter.targetWords ?? 0
   const pct = targetWords > 0 ? Math.min(100, Math.round((project.totalWords / targetWords) * 100)) : 0
@@ -52,6 +55,9 @@ export function ResearchBoard({
   )
   const statusCounts = useMemo(() => countChapterStatuses(chapters), [chapters])
   const evidence = useMemo(() => collectEvidence(chapters, chapterBodies), [chapters, chapterBodies])
+  const evStat = useMemo(() => evidenceMapStats(evidence), [evidence])
+  const evFiltered = evFilter === 'pending' ? evidence.filter((item) => !(item.planning.length > 0 && item.landed.length >= item.planning.length)) : evidence
+  const evVisible = evExpanded ? evFiltered : evFiltered.slice(0, 6)
   const chapterDeps = useMemo(() => buildChapterDeps(chapters, chapterBodies), [chapters, chapterBodies])
   const clueCount = openQuestions.length + blockers.length + openIdeas.length
   const bodyLen = (idx: number): number => (chapterBodies[idx] ?? '').trim().length
@@ -195,22 +201,66 @@ export function ResearchBoard({
           </div>
         ) : (
           <div className="wb-wd-rb-evidence">
-            <section className="wb-wd-rb-group">
-              <h3><UiIcon name="archive" size={14} /><span>引用与证据</span><span className="wb-num">{evidence.length}</span></h3>
-              {evidence.length === 0 ? <p className="wb-wd-rb-group-empty">还没在篇目里登记计划引用。</p> : evidence.map((item) => {
-                const allLanded = item.planning.length > 0 && item.landed.length >= item.planning.length
-                return (
-                  <div key={item.linkRaw} className="wb-wd-rb-ev" data-landed={allLanded ? 'true' : 'false'}>
-                    <div className="wb-wd-rb-ev-head">
-                      <span className="wb-wd-rb-ev-title" title={item.linkRaw}>{item.display}</span>
-                      <span className="wb-wd-rb-ev-badge" data-landed={allLanded ? 'true' : 'false'}>
-                        {item.landed.length > 0 ? `已落 ${item.landed.length} 篇` : '待落地'}
-                      </span>
-                    </div>
-                    <div className="wb-wd-rb-ev-meta">计划用于：{item.planning.join('、')}</div>
+            <section className="wb-wd-rb-map">
+              <header className="wb-wd-rb-maphead">
+                <div className="wb-wd-rb-mapmain">
+                  <h3><UiIcon name="archive" size={14} /><span>概念关系</span><span className="wb-num">{evStat.total}</span></h3>
+                  <p className="wb-wd-rb-mapsum">
+                    已全部落地 <span className="wb-num">{evStat.landedAll}</span> · 仍有待落 <span className="wb-num">{evStat.pending}</span> · 关系直接列在概念下，不画节点连线
+                  </p>
+                </div>
+                <div className="wb-wd-rb-subtabs wb-wd-rb-evtabs" role="tablist" aria-label="概念筛选">
+                  <button type="button" role="tab" aria-selected={evFilter === 'all'} data-active={evFilter === 'all'} onClick={() => { setEvFilter('all'); setEvExpanded(false) }}>
+                    全部 <span className="wb-num">{evStat.total}</span>
+                  </button>
+                  <button type="button" role="tab" aria-selected={evFilter === 'pending'} data-active={evFilter === 'pending'} onClick={() => { setEvFilter('pending'); setEvExpanded(false) }}>
+                    待落地 <span className="wb-num">{evStat.pending}</span>
+                  </button>
+                </div>
+              </header>
+              {evidence.length === 0 ? (
+                <p className="wb-wd-rb-group-empty">还没在篇目里登记计划引用。</p>
+              ) : evFiltered.length === 0 ? (
+                <p className="wb-wd-rb-group-empty">所有概念都已落进正文，待落地已清零。</p>
+              ) : (
+                <>
+                  <div className="wb-wd-rb-concepts">
+                    {evVisible.map((item) => {
+                      const allLanded = item.planning.length > 0 && item.landed.length >= item.planning.length
+                      const rel = evidenceRelationChips(item, 6)
+                      return (
+                        <article key={item.linkRaw} className="wb-wd-rb-concept" data-landed={allLanded ? 'true' : 'false'}>
+                          <div className="wb-wd-rb-concept-head">
+                            {item.target ? (
+                              <button type="button" className="wb-wd-rb-concept-title" title={`打开 ${item.target}`} onClick={() => onOpenFile(item.target)}>
+                                {item.display}
+                              </button>
+                            ) : (
+                              <span className="wb-wd-rb-concept-title">{item.display}</span>
+                            )}
+                            <span className="wb-wd-rb-concept-badge" data-landed={allLanded ? 'true' : 'false'}>
+                              {item.landed.length > 0 ? `已落 ${item.landed.length}/${item.planning.length} 篇` : '待落地'}
+                            </span>
+                          </div>
+                          <div className="wb-wd-rb-rels">
+                            {rel.chips.map((chip) => (
+                              <span key={chip.title} className="wb-wd-rb-relchip" data-landed={chip.landed ? 'true' : 'false'} title={chip.landed ? '正文已落' : '计划引用 · 待落地'}>
+                                {chip.title}
+                              </span>
+                            ))}
+                            {rel.rest > 0 && <span className="wb-wd-rb-relrest">+{rel.rest} 篇</span>}
+                          </div>
+                        </article>
+                      )
+                    })}
                   </div>
-                )
-              })}
+                  {evFiltered.length > 6 && (
+                    <button type="button" className="wb-wd-rb-mapmore" onClick={() => setEvExpanded((v) => !v)}>
+                      {evExpanded ? '收起，只看前 6 个' : `展开全部 ${evFiltered.length} 个概念`}
+                    </button>
+                  )}
+                </>
+              )}
             </section>
             <section className="wb-wd-rb-group">
               <h3><UiIcon name="folder-open" size={14} /><span>支撑文档</span><span className="wb-num">{project.supportDocs.length}</span></h3>
