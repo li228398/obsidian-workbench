@@ -27,16 +27,25 @@ interface StreamStrataModalProps {
   onEdit: (block: HighlightBlock) => void
   onSaveContent: (id: string, content: string) => void
   onOpenInFlomo: (id: string) => void
+  /** 2026-12-27：选择页直接调整每轮抽取数并持久化到 streamCount（不传则只在本轮生效） */
+  onStreamCountChange?: (count: number) => void
   onClose: () => void
 }
 
 export function StreamStrataModal(props: StreamStrataModalProps) {
   const {
     app, plugin, blocks, tagColors = {}, themes = [], isMobile = false, showRelativeTime = true,
-    streamCount = 10, onCopy, onNavigate, onToggleFavorite, onTogglePlanToCite, onRate = () => {}, onEdit, onSaveContent, onOpenInFlomo, onClose,
+    streamCount = 10, onCopy, onNavigate, onToggleFavorite, onTogglePlanToCite, onRate = () => {}, onEdit, onSaveContent, onOpenInFlomo, onStreamCountChange, onClose,
   } = props
 
   const [mode, setMode] = useState<'select' | 'stream' | 'strata'>('select')
+  // 每轮抽取数：在设置页与模态内都能调，夹 1..50；只在值变化时回写 host.settings.streamCount。
+  const [drawCount, setDrawCount] = useState<number>(() => Math.max(1, Math.min(50, streamCount)))
+  const changeDrawCount = (next: number) => {
+    const clamped = Math.max(1, Math.min(50, Math.round(next)))
+    setDrawCount(clamped)
+    if (clamped !== streamCount) onStreamCountChange?.(clamped)
+  }
 
   // 高亮块缓存可能加载较慢：blocks 为空时轮询 plugin.blocks，期间显示「加载中」，
   // 加载完自动出数据；加载完仍空才显示空态。避免缓存慢导致直接空白。
@@ -76,7 +85,7 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
   // 进入漫游 / 重新漫游时，按当前 kind 取独立游标的补集批次（只读不写：本批不算已读）
   const drawRoamBatch = () => {
     if (liveBlocks.length === 0) { setStreamBatch([]); return }
-    const n = Math.max(1, Math.min(streamCount, 50))
+    const n = Math.max(1, Math.min(drawCount, 50))
     const progress: RoamProgress = streamKind === 'rain' ? getRainProgress() : getStreamProgress()
     const { batch } = nextRoamBatch(liveBlocks, progress, n, streamKind)
     setStreamBatch(batch)
@@ -87,7 +96,7 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
   }
 
   // 进入漫游 / 重新漫游 / 切换 kind 时，按当前 kind 取独立游标的补集批次
-  useEffect(() => { drawRoamBatch() }, [streamTick, streamKind, liveBlocks, streamCount]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { drawRoamBatch() }, [streamTick, streamKind, liveBlocks, drawCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const streamSeed = useMemo(() => `rnd-${streamTick}-${Date.now()}`, [streamTick])
 
@@ -163,13 +172,41 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
   // 地层头部文案：与 strataGroups 联动，必须在所有 early return 之前调用
   const header = useMemo(() => buildStrataHeader(strataGroups, range), [strataGroups, range])
 
+  const overview = useMemo(() => {
+    const total = liveBlocks.length
+    const groups = groupByDay(liveBlocks)
+    const todayCount = groups.find((g) => g.dateKey === dateKeyOf(Date.now()))?.count ?? 0
+    const dayKeys = new Set(groups.map((g) => g.dateKey))
+    let streak = 0
+    for (let i = 0; i < 400; i++) {
+      const key = dateKeyOf(Date.now() - i * 86400000)
+      if (dayKeys.has(key)) streak++
+      else if (i === 0) continue
+      else break
+    }
+    const qualityCount = liveBlocks.filter((b) => Boolean(b.isStar || b.isFavorite || (b.userRating ?? 0) >= 3)).length
+    return { total, todayCount, streak, dayCount: groups.length, qualityCount }
+  }, [liveBlocks])
+
+  const lastSession = sea[0]
+  const reopenLastSession = () => {
+    if (!lastSession) return
+    const resolved = resolveSession(lastSession, liveBlocks)
+    setStreamKind(lastSession.kind === 'rain' ? 'rain' : 'stream')
+    setReplayBlocks(resolved.length > 0 ? resolved : undefined)
+    setMode('stream')
+  }
+
   if (mode === 'select') {
     return (
       <div className="hb-stream-strata-modal hb-ss-select" data-mobile={isMobile}>
         <div className="hb-ss-select-head">
-          <div className="hb-ss-title">
-            <span className="hb-ss-title-ico"><UiIcon name="waves" size={16} /></span>
-            <span>溪流与地层</span>
+          <div className="hb-ss-title-wrap">
+            <span className="hb-ss-title-ico"><UiIcon name="waves" size={18} /></span>
+            <div className="hb-ss-title-text">
+              <div className="hb-ss-title">溪流与地层</div>
+              <div className="hb-ss-subtitle">在高亮块里漫游，或看看时间留下了什么</div>
+            </div>
           </div>
           <div className="hb-ss-head-actions">
             <button
@@ -185,37 +222,103 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
           </div>
         </div>
 
+        {/* 总览 + 每轮抽取数：让用户进模态前就看见库存与密度 */}
+        <div className="hb-ss-overview">
+          <div className="hb-ss-stats">
+            <div className="hb-ss-stat">
+              <span className="hb-ss-stat-num">{overview.total}</span>
+              <span className="hb-ss-stat-label">全库高亮块</span>
+            </div>
+            <div className="hb-ss-stat">
+              <span className="hb-ss-stat-num">{overview.todayCount}</span>
+              <span className="hb-ss-stat-label">今日新增</span>
+            </div>
+            <div className="hb-ss-stat">
+              <span className="hb-ss-stat-num">{overview.streak}</span>
+              <span className="hb-ss-stat-label">连续记录天</span>
+            </div>
+            <div className="hb-ss-stat">
+              <span className="hb-ss-stat-num">{overview.qualityCount}</span>
+              <span className="hb-ss-stat-label">高质量卡片</span>
+            </div>
+          </div>
+          <div className="hb-ss-count-control" role="group" aria-label="每轮抽取数量">
+            <span className="hb-ss-count-label">每轮抽取</span>
+            <button
+              type="button"
+              className="hb-ss-count-btn"
+              aria-label="减少抽取数量"
+              disabled={drawCount <= 1}
+              onClick={() => changeDrawCount(drawCount - 1)}
+            >
+              <UiIcon name="minus" size={12} />
+            </button>
+            <span className="hb-ss-count-value">{drawCount}<small>粒</small></span>
+            <button
+              type="button"
+              className="hb-ss-count-btn"
+              aria-label="增加抽取数量"
+              disabled={drawCount >= 50}
+              onClick={() => changeDrawCount(drawCount + 1)}
+            >
+              <UiIcon name="plus" size={12} />
+            </button>
+          </div>
+        </div>
+
         <div className="hb-stream-strata-select-grid">
           <button
             type="button"
-            onClick={() => { setStreamKind('stream'); setMode('stream') }}
+            onClick={() => { setStreamKind('stream'); setReplayBlocks(undefined); setMode('stream') }}
             className="hb-stream-strata-select-card stream"
           >
-            <div className="hb-stream-strata-card-title"><span className="hb-ss-card-ico"><UiIcon name="waves" size={14} /></span>溪流 · 智能随机漫游</div>
-            <div className="hb-stream-strata-card-desc">
-              从「星标 / 收藏 / 精华」的高质量卡片里优先抽取约 60%，再从全库随机补足至 {streamCount} 粒。适合温习最有价值的记录。
-            </div>
-            <div className="hb-stream-strata-card-tags">
-              <span className="hb-stream-strata-tag">高质量优先</span>
-              <span className="hb-stream-strata-tag">每次 {streamCount} 粒</span>
+            <span className="hb-ss-card-top">
+              <span className="hb-ss-card-ico"><UiIcon name="waves" size={18} /></span>
+              <span className="hb-ss-card-heading">
+                <span className="hb-ss-card-kicker">智能随机 · 高质量优先</span>
+                <span className="hb-stream-strata-card-title">溪流</span>
+              </span>
+              <span className="hb-ss-card-arrow"><UiIcon name="chevron-right" size={16} /></span>
+            </span>
+            <span className="hb-stream-strata-card-desc">
+              先从星标 / 收藏 / 精华的高质量卡片里优先抽取约 60%，再从全库随机补足到 {drawCount} 粒，适合温习最有价值的记录。
+            </span>
+            <span className="hb-stream-strata-card-tags">
+              <span className="hb-stream-strata-tag">约 60% 高质量</span>
+              <span className="hb-stream-strata-tag">每次 {drawCount} 粒</span>
               <span className="hb-stream-strata-tag">可评分 / 收藏 / 计划引用</span>
-            </div>
+            </span>
+            <span className="hb-ss-card-foot">
+              <span className="hb-ss-card-meta">高质量池 {overview.qualityCount} 粒 · 全库 {overview.total} 粒</span>
+              <span className="hb-ss-card-cta">开始漫游</span>
+            </span>
           </button>
 
           <button
             type="button"
-            onClick={() => { setStreamKind('rain'); setMode('stream') }}
+            onClick={() => { setStreamKind('rain'); setReplayBlocks(undefined); setMode('stream') }}
             className="hb-stream-strata-select-card rain"
           >
-            <div className="hb-stream-strata-card-title"><span className="hb-ss-card-ico"><UiIcon name="cloud-rain" size={14} /></span>降水 · 全库随机漫游</div>
-            <div className="hb-stream-strata-card-desc">
-              从全库完全随机抽 {streamCount} 粒，不设任何筛选。像雨天偶遇，适合发现意料之外的知识碎片。
-            </div>
-            <div className="hb-stream-strata-card-tags">
+            <span className="hb-ss-card-top">
+              <span className="hb-ss-card-ico"><UiIcon name="cloud-rain" size={18} /></span>
+              <span className="hb-ss-card-heading">
+                <span className="hb-ss-card-kicker">全库随机 · 偶遇</span>
+                <span className="hb-stream-strata-card-title">降水</span>
+              </span>
+              <span className="hb-ss-card-arrow"><UiIcon name="chevron-right" size={16} /></span>
+            </span>
+            <span className="hb-stream-strata-card-desc">
+              从全库完全随机抽 {drawCount} 粒，不设任何筛选。像雨天偶遇，适合发现意料之外的知识碎片。
+            </span>
+            <span className="hb-stream-strata-card-tags">
               <span className="hb-stream-strata-tag">全库随机</span>
-              <span className="hb-stream-strata-tag">每次 {streamCount} 粒</span>
+              <span className="hb-stream-strata-tag">每次 {drawCount} 粒</span>
               <span className="hb-stream-strata-tag">不设筛选</span>
-            </div>
+            </span>
+            <span className="hb-ss-card-foot">
+              <span className="hb-ss-card-meta">全库 {overview.total} 粒 · 无筛选</span>
+              <span className="hb-ss-card-cta">开始降水</span>
+            </span>
           </button>
 
           <button
@@ -223,17 +326,41 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
             onClick={() => { setMode('strata'); setExpandedDay(undefined) }}
             className="hb-stream-strata-select-card strata"
           >
-            <div className="hb-stream-strata-card-title"><span className="hb-ss-card-ico"><UiIcon name="mountain" size={14} /></span>地层 · 时间沉积剖面</div>
-            <div className="hb-stream-strata-card-desc">
-              按天铺成地质层理，厚度随块数阶梯增长。默认展开今日，可切 7 / 15 / 30 天，点击日期层带展开或收起当天时间线。
-            </div>
-            <div className="hb-stream-strata-card-tags">
+            <span className="hb-ss-card-top">
+              <span className="hb-ss-card-ico"><UiIcon name="mountain" size={18} /></span>
+              <span className="hb-ss-card-heading">
+                <span className="hb-ss-card-kicker">时间沉积 · 按天铺层</span>
+                <span className="hb-stream-strata-card-title">地层</span>
+              </span>
+              <span className="hb-ss-card-arrow"><UiIcon name="chevron-right" size={16} /></span>
+            </span>
+            <span className="hb-stream-strata-card-desc">
+              按天铺成地质层理，厚度随当天块数阶梯增长。默认展开今日，可切 7 / 15 / 30 天，点日期层带展开当天时间线。
+            </span>
+            <span className="hb-stream-strata-card-tags">
               <span className="hb-stream-strata-tag">今日默认</span>
               <span className="hb-stream-strata-tag">7 / 15 / 30 天</span>
               <span className="hb-stream-strata-tag">垂直时间线</span>
-            </div>
+            </span>
+            <span className="hb-ss-card-foot">
+              <span className="hb-ss-card-meta">今日 {overview.todayCount} 粒 · 已沉积 {overview.dayCount} 天</span>
+              <span className="hb-ss-card-cta">查看地层</span>
+            </span>
           </button>
         </div>
+
+        {lastSession && (
+          <div className="hb-ss-last">
+            <span className="hb-ss-last-ico"><UiIcon name="history" size={14} /></span>
+            <span className="hb-ss-last-label">上次漫游</span>
+            <span className="hb-ss-last-meta">
+              {lastSession.kind === 'rain' ? '降水' : '溪流'} · {lastSession.date} · {lastSession.count} 粒
+            </span>
+            <button type="button" className="hb-ss-last-btn" onClick={reopenLastSession}>
+              回看这批
+            </button>
+          </div>
+        )}
       </div>
     )
   }
@@ -302,7 +429,7 @@ export function StreamStrataModal(props: StreamStrataModalProps) {
         themes={themes}
         isMobile={isMobile}
         showRelativeTime={showRelativeTime}
-        batchSize={streamBatch.length || streamCount}
+        batchSize={streamBatch.length || drawCount}
         customBlocks={replayBlocks && replayBlocks.length ? replayBlocks : (streamBatch.length ? streamBatch : undefined)}
         reshuffle={!replayBlocks}
         roundInfo={{ seen: roamSeen, total: blocks.length, round: roamRound, didCompleteRound: roamJustCompleted }}
@@ -553,10 +680,10 @@ function buildStrataHeader(groups: StrataDayGroup[], range: StrataRange): { titl
 
 /** 地层带厚度：阶梯式增长，避免严格比例；块数越多越厚，但超过阈值后转为间距 */
 function strataBandHeight(count: number): number {
-  if (count <= 2) return 28
-  if (count <= 5) return 44
-  if (count <= 10) return 64
-  return 80
+  if (count <= 2) return 18
+  if (count <= 5) return 26
+  if (count <= 10) return 36
+  return 48
 }
 
 function getWeekNumber(d: Date): number {

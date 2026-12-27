@@ -1,31 +1,347 @@
-// M3-88 · 02（知识花园）的设置区：把「镜像 / 离线包」这两个**已经在写盘链上、却没有任何入口**的开关接出来。
+// 02（知识花园）设置区（2026-12-27 补全）
 //
-// 为什么这一批必须带设置区：本轮排查发现 `mirrorExportEnabled` 只在 `ports/02/types.ts:342` 里作为
-// 可选字段存在，`DEFAULT_SETTINGS` 没有它、02 旧设置面板也没搬 —— 新装库里这个值是 undefined，
-// 于是 `mirrorExport.ts` 的开关判断恒 false，`.hb-mirror/` **永远不写**。外部高亮块 App 吃的就是
-// 这个镜像目录，表现为"App 里一直是旧数据"。开关本身在旧插件里就是 **opt-in**（默认关），
-// 所以这里照旧默认 false，只是把入口补回来。
+// 合并版早期只迁了两个「对外通道」开关，旧版高亮块设置页里的显示 / 扫描 / 回顾 / 溪流 /
+// 回收站 / 田野工坊等常用项全部缺席，设置页因此显得像被删空。这里按「仍在运行时被读取」
+// 的字段补回常用项；纯旧版装饰/已废弃项不搬。
 //
-// 单一信源：这两个键的**权威值在内核设置桶**（`modules.knowledge.<key>`）；
-// `host.settings` 里的同名字段是 onload 时投影过去、变更时再投影一次的**读时副本**
-// （02 的搬迁件只认 `plugin.settings.xxx`，不改它们的代码）。
-// 落地动作（写一次镜像 / 弹提示）在 `knowledge/index.ts` 的 `onSettingsChanged` 里，本文件只声明界面。
+// 权威值仍在内核设置桶（`modules.knowledge.<key>`）；`host.settings` 是 onload 时投影、
+// 变更时回写的副本（02 搬迁件只认 `plugin.settings.xxx`）。投影表 `KNOWLEDGE_SETTING_PROJECTIONS`
+// 由 `knowledge/index.ts` 使用，键名与 02 字段一一对应，改键名必须同步改投影表。
 
 import { MODULE_ORDER } from "../../core/modules/contract.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 
+/** 设置键 → 02 `host.settings` 字段名；`kind` 仅用于 reset/导入时的值整形。 */
+export interface KnowledgeSettingProjection {
+  readonly field: string;
+  readonly kind: "boolean" | "number" | "string";
+}
+
+export const KNOWLEDGE_SETTING_PROJECTIONS: Record<string, KnowledgeSettingProjection> = {
+  "show-sidebar": { field: "showSidebar", kind: "boolean" },
+  "default-view-mode": { field: "viewMode", kind: "string" },
+  "show-relative-time": { field: "showRelativeTime", kind: "boolean" },
+  "default-sort": { field: "defaultSort", kind: "string" },
+  "frontline-auto-open": { field: "frontlineAutoOpen", kind: "boolean" },
+  "stream-count": { field: "streamCount", kind: "number" },
+  "stream-history-limit": { field: "streamHistoryLimit", kind: "number" },
+  "incremental-scan": { field: "enableIncrementalScan", kind: "boolean" },
+  "scan-interval": { field: "scanInterval", kind: "number" },
+  "scan-records-limit": { field: "scanRecordsLimit", kind: "number" },
+  "archive-retention-days": { field: "archiveRetentionDays", kind: "number" },
+  "daily-review-enabled": { field: "enableDailyReview", kind: "boolean" },
+  "daily-review-count": { field: "dailyReviewCount", kind: "number" },
+  "fsrs-request-retention": { field: "fsrsRequestRetention", kind: "number" },
+  "review-recall-first": { field: "reviewRecallFirst", kind: "boolean" },
+  "use-vault-all-tags": { field: "useVaultAllTags", kind: "boolean" },
+  "star-max-count": { field: "starMaxCount", kind: "number" },
+  "recycle-cleanup-days": { field: "recycleCleanupDays", kind: "number" },
+  "memoria-folder": { field: "memoriaFolder", kind: "string" },
+  "memoria-soft-delete": { field: "memoriaSoftDelete", kind: "boolean" },
+  "field-manor-card-density": { field: "fieldManorCardDensity", kind: "string" },
+  "field-manor-long-card-mode": { field: "fieldManorLongCardMode", kind: "string" },
+  "workshop-folder": { field: "workshopFolder", kind: "string" },
+  "lighthouse-top-n": { field: "lighthouseTopN", kind: "number" },
+  "lighthouse-dimension": { field: "lighthouseDimension", kind: "string" },
+};
+
+/** 由模块壳注入：点「打开主题与样式管理」时真正去打开主题管理模态。 */
+let triggerThemeManagement: () => void = () => {
+  /* 模块未加载（如单测）时静默；模块 onload 会调用 setThemeManagementTrigger 覆盖 */
+};
+
+export function setThemeManagementTrigger(fn: () => void): void {
+  triggerThemeManagement = fn;
+}
+
 export const KNOWLEDGE_SETTINGS_SECTION: SettingsSection = {
   id: "knowledge",
   title: "知识花园（02）",
-  desc: "高亮块的两个对外通道。两个开关都对应真实写盘动作，关掉不影响块数据本身。",
+  desc:
+    "高亮块的主题与样式、视图显示、扫描、回顾、溪流与地层、闪念与工坊都在这里；" +
+    "「主题与样式管理」可统一调整视图内/文档内的卡片皮肤与主题颜色。",
   order: MODULE_ORDER.knowledge,
   items: [
+    {
+      key: "theme-management",
+      label: "主题与样式管理",
+      kind: "button",
+      group: "外观与主题",
+      buttonText: "打开主题管理",
+      desc:
+        "打开主题管理面板：新增 / 重命名 / 改色 / 删除主题，分别选择「视图内高亮块」与「文档内 callout」的卡片皮肤（含极简、手札、夜航等）。",
+      action: () => triggerThemeManagement(),
+    },
+    {
+      key: "show-sidebar",
+      label: "显示侧边栏",
+      kind: "toggle",
+      group: "视图与显示",
+      desc: "在高亮块视图里保留左侧筛选/主题侧栏；关闭后主区更宽。",
+      default: true,
+    },
+    {
+      key: "default-view-mode",
+      label: "默认视图模式",
+      kind: "dropdown",
+      group: "视图与显示",
+      desc: "打开知识花园时默认进入的主视图。",
+      default: "flomo",
+      options: [
+        { value: "flomo", label: "闪念流" },
+        { value: "browse", label: "浏览" },
+        { value: "report", label: "统计报告" },
+        { value: "cardReview", label: "卡片复习" },
+        { value: "health", label: "健康中心" },
+        { value: "referenceManager", label: "引用管理" },
+      ],
+    },
+    {
+      key: "show-relative-time",
+      label: "显示相对时间",
+      kind: "toggle",
+      group: "视图与显示",
+      desc: "卡片上把时间显示为「3 小时前 / 昨天」这类相对说法。",
+      default: true,
+    },
+    {
+      key: "default-sort",
+      label: "默认排序",
+      kind: "dropdown",
+      group: "视图与显示",
+      desc: "浏览列表 / 卡片列表默认的排序字段。",
+      default: "createdAt",
+      options: [
+        { value: "createdAt", label: "创建时间" },
+        { value: "updatedAt", label: "更新时间" },
+        { value: "copiedCount", label: "复制次数" },
+        { value: "fileName", label: "文件名" },
+      ],
+    },
+    {
+      key: "frontline-auto-open",
+      label: "打开时自动弹出战线",
+      kind: "toggle",
+      group: "视图与显示",
+      desc: "进入知识花园视图时自动检查并打开「战线」每日面板。",
+      default: false,
+    },
+    {
+      key: "stream-count",
+      label: "溪流 / 降水每次抽取数",
+      kind: "number",
+      group: "溪流与地层",
+      desc: "每轮从高亮块里抽取的卡片数量（1–50）；在溪流与地层模态里也能直接增减。",
+      default: 10,
+      min: 1,
+      max: 50,
+      step: 1,
+    },
+    {
+      key: "stream-history-limit",
+      label: "大海漫游历史保留条数",
+      kind: "number",
+      group: "溪流与地层",
+      desc: "「大海」里保留的最近漫游记录数量，超出后淘汰最旧记录。",
+      default: 20,
+      min: 5,
+      max: 100,
+      step: 1,
+    },
+    {
+      key: "incremental-scan",
+      label: "增量扫描",
+      kind: "toggle",
+      group: "扫描与缓存",
+      desc: "只重扫修改过的文件；关闭后每次刷新都全库扫描（大库更慢）。",
+      default: true,
+    },
+    {
+      key: "scan-interval",
+      label: "自动扫描间隔（毫秒）",
+      kind: "number",
+      group: "扫描与缓存",
+      desc: "定时检查库内文件变动的间隔；修改后下次启动生效。",
+      default: 30000,
+      min: 5000,
+      max: 600000,
+      step: 1000,
+    },
+    {
+      key: "scan-records-limit",
+      label: "扫描记录上限",
+      kind: "number",
+      group: "扫描与缓存",
+      desc: "增量扫描缓存保留的文件修改记录条数。",
+      default: 2000,
+      min: 100,
+      max: 20000,
+      step: 100,
+    },
+    {
+      key: "archive-retention-days",
+      label: "使用概况保留天数",
+      kind: "number",
+      group: "扫描与缓存",
+      desc: "停留时长与使用分析的逐日归档保留天数（默认 180 天）。",
+      default: 180,
+      min: 30,
+      max: 720,
+      step: 1,
+    },
+    {
+      key: "daily-review-enabled",
+      label: "每日回顾",
+      kind: "toggle",
+      group: "回顾与学习",
+      desc: "每天推荐少量高亮块回顾；关闭后不自动生成每日回顾。",
+      default: true,
+    },
+    {
+      key: "daily-review-count",
+      label: "每日回顾数量",
+      kind: "number",
+      group: "回顾与学习",
+      desc: "每日回顾推荐的卡片条数。",
+      default: 3,
+      min: 1,
+      max: 20,
+      step: 1,
+    },
+    {
+      key: "fsrs-request-retention",
+      label: "FSRS 目标记忆保持率",
+      kind: "slider",
+      group: "回顾与学习",
+      desc: "越高复习越频繁；常用 0.85–0.95。",
+      default: 0.9,
+      min: 0.7,
+      max: 0.97,
+      step: 0.01,
+      format: (v) => `${Math.round(v * 100)}%`,
+    },
+    {
+      key: "review-recall-first",
+      label: "回忆优先复习",
+      kind: "toggle",
+      group: "回顾与学习",
+      desc: "记忆生态 / 复习时先遮住内容，回忆后再揭晓。",
+      default: false,
+    },
+    {
+      key: "use-vault-all-tags",
+      label: "标签候选使用全库标签",
+      kind: "toggle",
+      group: "回顾与学习",
+      desc: "编辑高亮块时从整个库的标签里补全，而不是只看高亮块已有标签。",
+      default: false,
+    },
+    {
+      key: "star-max-count",
+      label: "星标数量上限",
+      kind: "number",
+      group: "回顾与学习",
+      desc: "同时保留的星标高亮块最大数量。",
+      default: 100,
+      min: 10,
+      max: 1000,
+      step: 10,
+    },
+    {
+      key: "recycle-cleanup-days",
+      label: "回收站自动清理",
+      kind: "dropdown",
+      group: "回收站与闪念",
+      desc: "自动清理超过指定天数的回收站条目；0 = 不自动清理。",
+      default: "0",
+      options: [
+        { value: "0", label: "不自动清理" },
+        { value: "30", label: "30 天" },
+        { value: "60", label: "60 天" },
+        { value: "90", label: "90 天" },
+        { value: "180", label: "180 天" },
+        { value: "365", label: "365 天" },
+      ],
+    },
+    {
+      key: "memoria-folder",
+      label: "闪念文件夹",
+      kind: "text",
+      group: "回收站与闪念",
+      desc: "闪念笔记默认写入的库内文件夹路径。",
+      default: "闪念",
+      placeholder: "闪念",
+    },
+    {
+      key: "memoria-soft-delete",
+      label: "闪念软删除",
+      kind: "toggle",
+      group: "回收站与闪念",
+      desc: "删除闪念时先移入回收站而不是直接删文件。",
+      default: true,
+    },
+    {
+      key: "field-manor-card-density",
+      label: "田野卡片密度",
+      kind: "dropdown",
+      group: "田野与工坊",
+      desc: "田野牧场 / 小镇居民卡片的默认排布密度。",
+      default: "cozy",
+      options: [
+        { value: "compact", label: "紧凑" },
+        { value: "cozy", label: "舒适" },
+        { value: "comfortable", label: "宽松" },
+      ],
+    },
+    {
+      key: "field-manor-long-card-mode",
+      label: "田野长卡片",
+      kind: "dropdown",
+      group: "田野与工坊",
+      desc: "长内容卡片默认完全展开，还是超过阈值折叠。",
+      default: "expand",
+      options: [
+        { value: "expand", label: "完全展开" },
+        { value: "collapse-long", label: "超长折叠" },
+      ],
+    },
+    {
+      key: "workshop-folder",
+      label: "工坊文章库路径",
+      kind: "text",
+      group: "田野与工坊",
+      desc: "写作台拼接/系列文章默认落盘的库内文件夹。",
+      default: "田野牧场/文章库",
+      placeholder: "田野牧场/文章库",
+    },
+    {
+      key: "lighthouse-top-n",
+      label: "灯塔检索结果上限",
+      kind: "number",
+      group: "灯塔检索",
+      desc: "单次检索最多返回的条数，大库建议保持 50–200。",
+      default: 50,
+      min: 10,
+      max: 500,
+      step: 10,
+    },
+    {
+      key: "lighthouse-dimension",
+      label: "灯塔时间维度",
+      kind: "dropdown",
+      group: "灯塔检索",
+      desc: "按创建时间还是最后编辑时间组织语义检索结果。",
+      default: "created",
+      options: [
+        { value: "created", label: "创建时间" },
+        { value: "edited", label: "编辑时间" },
+      ],
+    },
     {
       key: "mirror-export",
       label: "外部只读镜像（.hb-mirror）",
       kind: "toggle",
       group: "对外通道",
-      // 文案照 legacy `settings/SettingTab.tsx:660-661`，只把长句断成两句
       desc:
         "把高亮块的标题 / 标签 / 主题 / 位置 / 时间投影到库根 .hb-mirror\\，供手机端或外部工具读取。" +
         "镜像只读、不含笔记原文与批注；内容没变不重写，改动只重写受影响的分片。打开后立即写一次。",

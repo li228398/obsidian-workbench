@@ -78,6 +78,8 @@ export function openStreamStrataModal(host: StreamStrataHostDeps): void {
       contentEl.style.overflow = "auto";
       // 移动端近全屏 + 内容区内部滚动（legacy HZ-38：不加这个类，高度被钳住、底部说明被裁断）
       modalEl.addClass("hb-modal-mobile-full");
+      // 2026-12-27：口径统一为可滚动模态壳（桌面宽度 760、高度 ≤86vh），避免选择页卡片被 flex 压扁
+      modalEl.addClass("hb-ss-modal-shell");
       this.root = ReactDOM.createRoot(contentEl);
       this.root.render(
         <ErrorBoundary fallback="溪流与地层面板加载出错">
@@ -119,6 +121,13 @@ export function openStreamStrataModal(host: StreamStrataHostDeps): void {
             onOpenInFlomo={(id: string) => {
               shell?.close();
               host.openFlomoAndFocus?.(id);
+            }}
+            onStreamCountChange={(next: number) => {
+              const clamped = Math.max(1, Math.min(50, Math.round(next)));
+              host.settings.streamCount = clamped;
+              const proxy = host as unknown as { saveProjectedSetting?: (key: string, value: unknown) => Promise<void> };
+              void proxy.saveProjectedSetting?.("stream-count", clamped);
+              void host.saveSettings?.();
             }}
             onClose={() => shell?.close()}
           />

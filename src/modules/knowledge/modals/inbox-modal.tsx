@@ -111,6 +111,11 @@ function openThemeManagement(host: InboxHostDeps): void {
   shell.open();
 }
 
+/** 设置页「打开主题管理」/ 收件箱共用入口：独立 Modal + 复用 ThemeManagementPanel。 */
+export function openThemeManagementModal(host: InboxHostDeps): void {
+  openThemeManagement(host);
+}
+
 export function openInboxModal(host: InboxHostDeps): void {
   try {
     openShell?.close();

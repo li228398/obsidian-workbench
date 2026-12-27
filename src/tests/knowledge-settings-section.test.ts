@@ -12,7 +12,10 @@ import assert from "node:assert/strict";
 import { MODULE_LABEL, MODULE_ORDER, type WorkbenchModule } from "../core/modules/contract.ts";
 import { ModuleHost } from "../core/modules/host.ts";
 import { SettingsStore } from "../core/settings/store.ts";
-import { KNOWLEDGE_SETTINGS_SECTION } from "../modules/knowledge/settings-section.ts";
+import {
+  KNOWLEDGE_SETTINGS_SECTION,
+  KNOWLEDGE_SETTING_PROJECTIONS,
+} from "../modules/knowledge/settings-section.ts";
 
 const reader = {
   get: <T,>(_moduleId: string, _key: string) => true as T,
@@ -30,12 +33,21 @@ const hostOptions = (log?: (m: string) => void) => ({
   log,
 });
 
-test("M3-88 · 02 设置区：id/order 与契约一致，两项都是 toggle", () => {
+test("2026-12-27 · 02 设置区：补回常用项与主题管理入口，且投影键全部有声明", () => {
   assert.equal(KNOWLEDGE_SETTINGS_SECTION.id, "knowledge");
   assert.equal(KNOWLEDGE_SETTINGS_SECTION.order, MODULE_ORDER.knowledge);
-  assert.equal(KNOWLEDGE_SETTINGS_SECTION.items.length, 2);
+  assert.ok(KNOWLEDGE_SETTINGS_SECTION.items.length >= 25, "旧版 02 设置页的常用项应已补回");
+  const keys = new Set(KNOWLEDGE_SETTINGS_SECTION.items.map((it) => it.key));
+  assert.ok(keys.has("theme-management"), "设置页必须提供主题与样式管理入口");
+  const themeItem = KNOWLEDGE_SETTINGS_SECTION.items.find((it) => it.key === "theme-management");
+  assert.equal(themeItem?.kind, "button");
+  for (const [key, spec] of Object.entries(KNOWLEDGE_SETTING_PROJECTIONS)) {
+    assert.ok(keys.has(key), `投影键 ${key} 必须在设置区中声明`);
+    assert.ok(["boolean", "number", "string"].includes(spec.kind));
+  }
+  // 其余非 button 项都必须是合法控件类型
   for (const item of KNOWLEDGE_SETTINGS_SECTION.items) {
-    assert.equal(item.kind, "toggle", `${item.key} 应当是 toggle`);
+    assert.ok(["toggle", "text", "textarea", "number", "slider", "dropdown", "color", "button"].includes(item.kind));
   }
 });
 
@@ -44,6 +56,7 @@ test("M3-88 · 键与默认值：镜像默认关、离线包默认开", () => {
     key: string;
     kind: string;
     default?: boolean;
+    options?: readonly { value: string }[];
   }[];
   const byKey = new Map(items.map((i) => [i.key, i]));
   assert.equal(byKey.get("mirror-export")?.default, false, "镜像必须是 opt-in（legacy 同款）");
@@ -52,6 +65,14 @@ test("M3-88 · 键与默认值：镜像默认关、离线包默认开", () => {
     true,
     "离线包自动导出默认开（对齐 DEFAULT_SETTINGS.snapshotAutoExport: true）",
   );
+  // 常用项默认值对齐 02 DEFAULT_SETTINGS
+  assert.equal(byKey.get("stream-count")?.default, 10);
+  assert.equal(byKey.get("daily-review-count")?.default, 3);
+  assert.equal(byKey.get("show-relative-time")?.default, true);
+  // 回收站清理下拉 value 是字符串，切回数字后落到 02 的 recycleCleanupDays（0 = 不清理）
+  const cleanup = byKey.get("recycle-cleanup-days");
+  assert.equal(cleanup?.default, "0");
+  assert.ok(cleanup?.options?.some((o) => o.value === "0"));
 });
 
 test("M3-88 · 这两个键能被设置框架落盘与读回（不需要写迁移）", async () => {

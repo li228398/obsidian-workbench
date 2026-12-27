@@ -1596,6 +1596,583 @@
   }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   2026-12-27 · 溪流与地层深度重构
+   - 修复：选择页三张卡片被 flex 压缩（flex-shrink:0 + 弹窗壳限高滚动）
+   - 选择页：总览数据条 + 每轮抽取步进器 + 三张带图标/水洗/元信息/CTA 的大卡 + 上次漫游回看
+   - 地层：沉积层纹理、左侧沉积轨、厚带纹理与展开态层级
+   ═══════════════════════════════════════════════════════════ */
+.modal.hb-ss-modal-shell {
+  width: min(780px, calc(100vw - 32px));
+  max-width: 780px;
+  max-height: 88vh;
+}
+.modal.hb-ss-modal-shell .modal-content {
+  padding: 0;
+  max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hb-stream-strata-modal.hb-ss-select {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 28px 22px;
+}
+.hb-stream-strata-modal.hb-ss-select > * {
+  flex: 0 0 auto;
+}
+.hb-ss-select-head {
+  margin-bottom: 0;
+  align-items: center;
+  gap: 16px;
+}
+.hb-ss-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.hb-ss-title-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--hb-stream-a) 26%, transparent), transparent 68%),
+    color-mix(in srgb, var(--wb-c-paper) 88%, var(--hb-stream-b) 12%);
+  border: 1px solid color-mix(in srgb, var(--hb-stream-a) 24%, var(--wb-c-line));
+  color: color-mix(in srgb, var(--hb-stream-a) 66%, var(--wb-c-ink));
+  flex: 0 0 auto;
+}
+.hb-ss-title-text {
+  min-width: 0;
+}
+.hb-ss-title {
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.hb-ss-subtitle {
+  margin-top: 4px;
+  color: var(--wb-c-ink-3);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.hb-ss-head-actions {
+  gap: 4px;
+}
+.hb-ss-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 14px;
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--wb-c-surface) 94%, var(--hb-stream-a) 6%) 0%,
+      var(--wb-c-surface) 52%,
+      color-mix(in srgb, var(--wb-c-surface) 95%, var(--hb-strata-a) 5%) 100%);
+}
+.hb-ss-stats {
+  display: flex;
+  align-items: stretch;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.hb-ss-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 58px;
+}
+.hb-ss-stat-num {
+  color: var(--wb-c-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.hb-ss-stat-label {
+  margin-top: 3px;
+  color: var(--wb-c-ink-3);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.hb-ss-count-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 4px 5px 4px 10px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 11px;
+  background: var(--wb-c-paper);
+}
+.hb-ss-count-label {
+  color: var(--wb-c-ink-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.hb-ss-count-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 7px;
+  background: var(--wb-c-surface);
+  box-shadow: none;
+  color: var(--wb-c-ink-2);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+.hb-ss-count-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--hb-stream-a) 34%, var(--wb-c-line));
+  color: var(--wb-c-ink);
+}
+.hb-ss-count-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.hb-ss-count-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.hb-ss-count-value {
+  min-width: 38px;
+  text-align: center;
+  color: var(--wb-c-ink);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hb-ss-count-value small {
+  margin-left: 2px;
+  color: var(--wb-c-ink-3);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-grid {
+  flex: 0 0 auto;
+  gap: 12px;
+  padding: 0;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card {
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px 18px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--wb-c-line);
+  border-left-width: 3px;
+  overflow: hidden;
+  white-space: normal;
+  transition: transform 170ms cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 170ms ease, border-color 170ms ease, background-color 170ms ease;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card::after {
+  display: none;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card::before {
+  opacity: 0.75;
+  transition: opacity 170ms ease;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card:hover::before {
+  opacity: 1;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--wb-c-ink) 13%, transparent);
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.stream {
+  background:
+    radial-gradient(circle at 94% 12%, color-mix(in srgb, var(--hb-stream-a) 12%, transparent) 0%, transparent 44%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--hb-stream-a) 7%, var(--wb-c-surface)) 0%,
+      var(--wb-c-surface) 56%,
+      color-mix(in srgb, var(--hb-stream-b) 6%, var(--wb-c-surface)) 100%);
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.stream::before {
+  background: linear-gradient(115deg, var(--hb-stream-a), transparent 62%);
+  opacity: 0.12;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.stream:hover::before {
+  opacity: 0.18;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.rain {
+  background:
+    radial-gradient(circle at 94% 12%, color-mix(in srgb, var(--hb-rain-a) 12%, transparent) 0%, transparent 44%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--hb-rain-a) 7%, var(--wb-c-surface)) 0%,
+      var(--wb-c-surface) 56%,
+      color-mix(in srgb, var(--hb-rain-b) 6%, var(--wb-c-surface)) 100%);
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.rain::before {
+  background: linear-gradient(115deg, var(--hb-rain-a), transparent 62%);
+  opacity: 0.12;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.rain:hover::before {
+  opacity: 0.18;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.strata {
+  background:
+    radial-gradient(circle at 94% 12%, color-mix(in srgb, var(--hb-strata-a) 12%, transparent) 0%, transparent 44%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--hb-strata-a) 7%, var(--wb-c-surface)) 0%,
+      var(--wb-c-surface) 56%,
+      color-mix(in srgb, var(--hb-strata-b) 6%, var(--wb-c-surface)) 100%);
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.strata::before {
+  background: linear-gradient(115deg, var(--hb-strata-a), transparent 62%);
+  opacity: 0.12;
+}
+.hb-stream-strata-modal .hb-stream-strata-select-card.strata:hover::before {
+  opacity: 0.18;
+}
+.hb-ss-card-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.hb-stream-strata-modal .hb-ss-card-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex: 0 0 auto;
+}
+.hb-ss-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.hb-ss-card-kicker {
+  color: var(--wb-c-ink-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.hb-stream-strata-modal .hb-stream-strata-card-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.hb-ss-card-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  border: 1px solid var(--wb-c-line);
+  background: color-mix(in srgb, var(--wb-c-paper) 72%, transparent);
+  color: var(--wb-c-ink-3);
+  transition: transform 180ms cubic-bezier(0.22, 0.61, 0.36, 1), color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+.hb-stream-strata-select-card.stream .hb-ss-card-arrow {
+  color: color-mix(in srgb, var(--hb-stream-a) 70%, var(--wb-c-ink));
+  border-color: color-mix(in srgb, var(--hb-stream-a) 26%, var(--wb-c-line));
+}
+.hb-stream-strata-select-card.rain .hb-ss-card-arrow {
+  color: color-mix(in srgb, var(--hb-rain-a) 70%, var(--wb-c-ink));
+  border-color: color-mix(in srgb, var(--hb-rain-a) 26%, var(--wb-c-line));
+}
+.hb-stream-strata-select-card.strata .hb-ss-card-arrow {
+  color: color-mix(in srgb, var(--hb-strata-a) 70%, var(--wb-c-ink));
+  border-color: color-mix(in srgb, var(--hb-strata-a) 26%, var(--wb-c-line));
+}
+.hb-stream-strata-select-card:hover .hb-ss-card-arrow {
+  transform: translateX(3px);
+  background: var(--wb-c-surface);
+}
+.hb-stream-strata-modal .hb-stream-strata-card-desc {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.72;
+  color: var(--wb-c-ink-2);
+  max-width: 96%;
+}
+.hb-stream-strata-card-tags {
+  gap: 6px;
+  margin-top: 2px;
+}
+.hb-stream-strata-tag {
+  padding: 2px 9px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.hb-ss-card-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--wb-c-line) 72%, transparent);
+}
+.hb-ss-card-meta {
+  color: var(--wb-c-ink-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.hb-ss-card-cta {
+  color: var(--wb-c-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hb-stream-strata-select-card.stream .hb-ss-card-cta {
+  color: color-mix(in srgb, var(--hb-stream-a) 62%, var(--wb-c-ink));
+}
+.hb-stream-strata-select-card.rain .hb-ss-card-cta {
+  color: color-mix(in srgb, var(--hb-rain-a) 62%, var(--wb-c-ink));
+}
+.hb-stream-strata-select-card.strata .hb-ss-card-cta {
+  color: color-mix(in srgb, var(--hb-strata-a) 58%, var(--wb-c-ink));
+}
+.hb-ss-last {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px dashed color-mix(in srgb, var(--wb-c-line) 88%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--wb-c-surface) 62%, transparent);
+  color: var(--wb-c-ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hb-ss-last-ico {
+  display: inline-flex;
+  color: var(--wb-c-ink-3);
+}
+.hb-ss-last-label {
+  color: var(--wb-c-ink-2);
+  font-weight: 600;
+}
+.hb-ss-last-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hb-ss-last-btn {
+  margin-left: auto;
+  flex: 0 0 auto;
+  height: 26px;
+  min-height: 0;
+  padding: 0 10px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: 8px;
+  background: var(--wb-c-surface);
+  box-shadow: none;
+  color: var(--wb-c-ink-2);
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.hb-ss-last-btn:hover {
+  border-color: color-mix(in srgb, var(--hb-stream-a) 32%, var(--wb-c-line));
+  color: var(--wb-c-ink);
+}
+
+/* 地层页：沉积层纹理 / 左侧沉积轨 / 厚带纹理 / 展开层级 */
+.hb-stream-strata-modal .hb-strata-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hb-stream-strata-modal .hb-strata-layer {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid var(--wb-c-line);
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--wb-c-surface) 92%, var(--hb-strata-a) 8%) 0%,
+      var(--wb-c-surface) 62%);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-c-ink) 6%, transparent);
+  overflow: hidden;
+  transition: border-color 170ms ease, box-shadow 170ms ease;
+}
+.hb-stream-strata-modal .hb-strata-layer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: auto;
+  width: 3px;
+  height: auto;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--hb-strata-a) 68%, transparent) 0%,
+    color-mix(in srgb, var(--hb-strata-b) 34%, transparent) 100%);
+  opacity: 0.78;
+  pointer-events: none;
+}
+.hb-stream-strata-modal .hb-strata-layer:hover {
+  border-color: color-mix(in srgb, var(--hb-strata-a) 40%, var(--wb-c-line));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--wb-c-ink) 10%, transparent);
+}
+.hb-stream-strata-modal .hb-strata-layer[data-expanded="true"] {
+  border-color: color-mix(in srgb, var(--hb-strata-a) 48%, var(--wb-c-line));
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--wb-c-ink) 9%, transparent);
+}
+.hb-stream-strata-modal .hb-strata-layer-header {
+  gap: 8px 10px;
+  padding: 14px 16px 12px 18px;
+  border-radius: 0;
+}
+.hb-stream-strata-modal .hb-strata-layer-date {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.hb-stream-strata-modal .hb-strata-layer-count {
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--hb-strata-a) 28%, var(--wb-c-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hb-strata-a) 10%, var(--wb-c-paper));
+  color: color-mix(in srgb, var(--hb-strata-a) 58%, var(--wb-c-ink));
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hb-stream-strata-modal .hb-strata-layer-toggle {
+  margin-left: auto;
+  font-size: 11.5px;
+  gap: 3px;
+}
+.hb-stream-strata-modal .hb-strata-thickness-bar {
+  margin-top: 6px;
+  min-height: 12px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--hb-strata-a) 22%, var(--wb-c-line));
+  background:
+    repeating-linear-gradient(135deg,
+      color-mix(in srgb, var(--wb-c-ink) 5%, transparent) 0 6px,
+      transparent 6px 12px),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--hb-strata-a) 34%, transparent) 0%,
+      color-mix(in srgb, var(--hb-strata-b) 20%, transparent) 52%,
+      color-mix(in srgb, var(--hb-strata-a) 28%, transparent) 100%);
+  opacity: 0.85;
+  transition: height 200ms ease, opacity 160ms ease;
+}
+.hb-stream-strata-modal .hb-strata-layer:hover .hb-strata-thickness-bar {
+  opacity: 1;
+}
+.hb-stream-strata-modal .hb-strata-content {
+  padding: 12px 16px 16px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--hb-strata-a) 18%, var(--wb-c-line));
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--wb-c-paper) 94%, var(--hb-strata-a) 6%) 0%,
+      var(--wb-c-paper) 30%);
+}
+.hb-stream-strata-modal .hb-strata-content .hb-strata-timeline-item {
+  padding: 0 0 14px;
+}
+.hb-stream-strata-modal .hb-strata-time-pill {
+  border: 1px solid color-mix(in srgb, var(--hb-strata-a) 24%, var(--wb-c-line));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--hb-strata-a) 8%, var(--wb-c-surface));
+  color: color-mix(in srgb, var(--hb-strata-a) 56%, var(--wb-c-ink));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.hb-stream-strata-modal .hb-strata-mood {
+  border: 1px solid color-mix(in srgb, var(--hb-strata-a) 20%, var(--wb-c-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hb-strata-a) 6%, var(--wb-c-surface));
+  font-size: 12.5px;
+}
+@media (max-width: 560px) {
+  .modal.hb-ss-modal-shell {
+    width: calc(100vw - 16px);
+    max-height: 92vh;
+  }
+  .modal.hb-ss-modal-shell .modal-content {
+    max-height: 92vh;
+  }
+  .hb-stream-strata-modal.hb-ss-select {
+    gap: 12px;
+    padding: 16px 14px 14px;
+  }
+  .hb-ss-select-head {
+    align-items: flex-start;
+  }
+  .hb-ss-title-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .hb-ss-title {
+    font-size: 18px;
+  }
+  .hb-ss-overview {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .hb-ss-stats {
+    gap: 8px 14px;
+  }
+  .hb-ss-stat-num {
+    font-size: 16px;
+  }
+  .hb-ss-count-control {
+    align-self: flex-start;
+  }
+  .hb-stream-strata-modal .hb-stream-strata-select-card {
+    padding: 14px;
+    gap: 8px;
+  }
+  .hb-ss-card-top {
+    gap: 10px;
+  }
+  .hb-stream-strata-modal .hb-ss-card-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .hb-stream-strata-modal .hb-stream-strata-card-title {
+    font-size: 16.5px;
+  }
+  .hb-stream-strata-modal .hb-stream-strata-card-desc {
+    max-width: 100%;
+    font-size: 12.5px;
+  }
+  .hb-ss-card-foot {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+}
+
 /* 减少动态偏好：保留状态反馈，去掉位移与循环动画 */
 @media (prefers-reduced-motion: reduce) {
   .hb-stream-strata-modal .hb-stream-strata-select-card,

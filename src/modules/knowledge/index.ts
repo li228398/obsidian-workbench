@@ -16,7 +16,11 @@ import { cancelScheduledMirror } from "./ports/02/services/mirrorExport.ts";
 import { exportMirrorNow } from "./ports/02/services/mirrorExportRunner.ts";
 import { cancelIdleExport, publishSnapshot, scheduleIdleExport } from "./ports/02/cache/snapshotPublisher.ts";
 import type { Plugin } from "obsidian";
-import { KNOWLEDGE_SETTINGS_SECTION } from "./settings-section.ts";
+import {
+  KNOWLEDGE_SETTINGS_SECTION,
+  KNOWLEDGE_SETTING_PROJECTIONS,
+  setThemeManagementTrigger,
+} from "./settings-section.ts";
 import type { SettingsSection } from "../../core/settings/types.ts";
 import { MODULE_LABEL, MODULE_ORDER, type ModuleContext, type WorkbenchModule } from "../../core/modules/contract.ts";
 import { createLegacyKnowledgeHost, CALLOUT_STYLE_ID } from "./host.ts";
@@ -75,6 +79,57 @@ function projectChannelSettings(
   } catch (e) {
     ctx.log(`对外通道开关投影失败（镜像按关闭、离线包按开启继续）：${e instanceof Error ? e.message : String(e)}`);
   }
+  // 2026-12-27：其余常用设置项按投影表覆盖到 02 运行时 settings；只在用户显式保存过时覆盖，
+  // 未显式保存时保留旧 pluginSettings 桶里的值，避免把旧库已有配置冲成默认。
+  for (const [key, spec] of Object.entries(KNOWLEDGE_SETTING_PROJECTIONS)) {
+    try {
+      if (ctx.settings.has && !ctx.settings.has(key)) continue;
+      const raw = ctx.settings.get<unknown>(key);
+      const value = spec.kind === "number" ? Number(raw) : spec.kind === "boolean" ? raw === true : String(raw ?? "");
+      if (spec.kind === "number" && !Number.isFinite(value)) continue;
+      (host.settings as unknown as Record<string, unknown>)[spec.field] = value;
+    } catch (e) {
+      ctx.log(`设置项 ${key} 投影失败（沿用旧值）：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+}
+
+/** 设置页「打开主题管理」按钮 + 模态内调整设置时回写内核设置桶。 */
+function bindSettingsIntegration(ctx: ModuleContext, host: ReturnType<typeof createLegacyKnowledgeHost>): void {
+  // 溪流与地层模态内的「每轮抽取数」步进器：同步写内核 modules.knowledge.stream-count，
+  // 否则设置页还会显示旧值；写入后由模态自己 saveSettings() 落盘 02 状态桶。
+  (host as unknown as { saveProjectedSetting?: (key: string, value: unknown) => Promise<void> }).saveProjectedSetting =
+    async (key: string, value: unknown) => {
+      try {
+        await ctx.settings.set(key, value);
+      } catch (e) {
+        ctx.log(`设置项 ${key} 回写失败（仅本次会话生效）：${e instanceof Error ? e.message : String(e)}`);
+      }
+    };
+  setThemeManagementTrigger(() => {
+    const host = activeHost;
+    if (!host) return;
+    void import("./modals/inbox-modal.tsx")
+      .then((m) => {
+        m.openThemeManagementModal({
+          app: host.app,
+          blocks: host.blocks,
+          settings: host.settings,
+          createTheme: (name, color, templateId) => host.createTheme(name, color, templateId),
+          updateThemeColor: (name, color) => host.updateThemeColor(name, color),
+          updateThemeSkin: (name, scope, skinId) => host.updateThemeSkin(name, scope, skinId),
+          updateGlobalSkin: (scope, skinId) => host.updateGlobalSkin(scope, skinId),
+          renameTheme: (oldName, newName) => host.renameTheme(oldName, newName),
+          deleteTheme: (name) => host.deleteTheme(name),
+        });
+      })
+      .catch((e) => ctxLogThemeOpenError(e));
+  });
+}
+
+function ctxLogThemeOpenError(e: unknown): void {
+  console.error("[工作台] 打开主题管理面板失败：", e);
+  new Notice("主题管理面板打开失败，详见控制台");
 }
 
 /**
@@ -174,6 +229,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
      * 声明放在 `settings-section.ts`，避免单测为了数设置项把 20 个 React 视图拖进进程。
      */
     settingsSection(): SettingsSection {
+      // 主题管理按钮的 action 通过 setThemeManagementTrigger 注入（单测只读声明、不触发模态）
       return KNOWLEDGE_SETTINGS_SECTION;
     },
     /**
@@ -185,6 +241,46 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
     async onSettingsChanged(key: string, value: unknown): Promise<void> {
       const host = activeHost;
       if (!host) return;
+
+      const projection = KNOWLEDGE_SETTING_PROJECTIONS[key];
+      if (projection) {
+        const next =
+          projection.kind === "number"
+            ? Number(value)
+            : projection.kind === "boolean"
+              ? value === true
+              : String(value ?? "");
+        if (projection.kind === "number" && !Number.isFinite(next)) return;
+        (host.settings as unknown as Record<string, unknown>)[projection.field] = next;
+        await host.saveSettings();
+        if (projection.field === "archiveRetentionDays") {
+          try {
+            const keep = Number(next);
+            if (Number.isFinite(keep) && keep > 0) {
+              getDwellService()?.setRetentionDays(keep);
+              getMemoryService()?.setRetentionDays?.(keep);
+            }
+          } catch {
+            /* 统计服务未初始化时忽略 */
+          }
+        }
+        if (
+          projection.field === "showSidebar" ||
+          projection.field === "viewMode" ||
+          projection.field === "showRelativeTime" ||
+          projection.field === "defaultSort" ||
+          projection.field === "frontlineAutoOpen" ||
+          projection.field === "enableIncrementalScan" ||
+          projection.field === "recycleCleanupDays"
+        ) {
+          try {
+            await host.updateViews();
+          } catch {
+            /* 视图刷新失败不影响设置已保存 */
+          }
+        }
+        return;
+      }
 
       if (key === "mirror-export") {
         const on = value === true;
@@ -228,6 +324,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       // 02 搬迁件的宿主：`app` 是装配根造的白名单门面，`settings`/`blocks` 先只读（见 host.ts）
       const host = createLegacyKnowledgeHost(ctx, services);
       activeHost = host;
+      bindSettingsIntegration(ctx, host);
 
       // M3-88：先把两个对外通道开关投影进 host.settings，**早于 loadBlocks** ——
       // `saveBlockData` 内部会 `scheduleMirrorExport(plugin, blocks)`，开关晚一步就白挂一次。

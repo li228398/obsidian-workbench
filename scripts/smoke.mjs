@@ -1076,7 +1076,9 @@ async function main() {
     if (!sec) errors.push("设置页没有 knowledge 区（02 镜像 / 离线包开关无处可开）");
     else {
       const keys = (sec.items ?? []).map((i) => i.key);
-      if (keys.length !== 2) errors.push(`knowledge 设置区有 ${keys.length} 项（应 2：镜像 + 离线包）`);
+      if (keys.length < 25) errors.push(`knowledge 设置区有 ${keys.length} 项（应 ≥25：外观/视图/溪流/扫描/回顾/回收站/田野/灯塔/对外通道）`);
+      if (!sec.items.some((i) => i.key === "theme-management"))
+        errors.push("knowledge 设置区缺少主题与样式管理入口（theme-management）");
       const mirror = sec.items.find((i) => i.key === "mirror-export");
       if (mirror?.default !== false) errors.push("knowledge mirror-export 默认应为 false（legacy 也是 opt-in）");
       const snap = sec.items.find((i) => i.key === "snapshot-offline-auto-export");
@@ -1085,13 +1087,14 @@ async function main() {
       const labels = (sec.items ?? []).map((i) => i.label ?? "").join(" / ");
       if (!labels.includes("镜像")) errors.push(`knowledge 设置区没有「镜像」文案（实有：${labels}）`);
       if (!labels.includes("离线包")) errors.push(`knowledge 设置区没有「离线包」文案（实有：${labels}）`);
+      if (!labels.includes("主题")) errors.push(`knowledge 设置区没有「主题」文案（实有：${labels}）`);
       try {
         const tab = plugin._tabs?.[0];
         const nav = tab?.containerEl?.querySelector?.('[data-wb-module="knowledge"]');
         if (!nav) errors.push("设置页左侧没有 knowledge 导航按钮（切不到 02 的区）");
         nav?.click?.();
         const drawn = tab?.containerEl?.querySelectorAll?.(".wb-setting")?.length ?? 0;
-        if (drawn !== 2) errors.push(`设置页 knowledge 区画出 ${drawn} 个 Setting（应 2）`);
+        if (drawn !== keys.length) errors.push(`设置页 knowledge 区画出 ${drawn} 个 Setting（应等于注册项数 ${keys.length}）`);
       } catch (e) {
         errors.push(`knowledge 设置区渲染抛错：${e?.message ?? e}`);
       }
