@@ -820,27 +820,29 @@
 .rt-mcal-rule p { font-size: 12.5px; color: var(--dim); line-height: 1.6; }
 .rt-mcal-rule .rt-cheer { color: var(--text); font-weight: 500; }
 .rt-pool-card {
-  --pool-w-hi: #b4ebff; --pool-w-a: #52bdec; --pool-w-b: #2384c6; --pool-mix-a: #6fd3c8; --pool-gold-a: #f2bc3c; --pool-gold-b: #d28b17;
-  --sky-0: #c7e7f6; --sky-1: #f3f2e6;
-  --sun-core: #ffe38a; --sun-ring: #ffd06b; --sun-h0: rgba(255, 213, 112, .52); --sun-h1: rgba(255, 213, 112, .18); --sun-h2: rgba(255, 213, 112, 0);
-  --mf-0: #b4d8d6; --mf-1: #d2eae4; --mm-0: #88c2b4; --mm-1: #b6dcd0; --mist-c: #ffffff;
-  --cloud-a: #ffffff; --cloud-b: #d6e7f3; --cloud-rim: rgba(120, 162, 190, .4); --cloud-hl: rgba(255, 255, 255, .88); --cloud-sh: rgba(46, 108, 140, .1);
-  --blade-c: #3d8f5c; --trunk-c: #7d5a3b; --shrub-a: #47a66b; --shrub-hl: #7ad18b; --flower-a: #fff8dc; --flower-core: #f2b23c;
-  --crack-c: #6f4d2f; --steam-c: #f6fdff; --buoy-mast-c: #f4fbff;
-  --hud-bg: rgba(255, 255, 255, .9); --hud-bd: rgba(255, 255, 255, .98); --hud-k: #496a7c; --hud-v: #153d57; --hud-warm: #b55c1a;
-  --pill-bg: #e0f2fd; --pill-t: #1a78b2; --land-chip-bg: rgba(255, 255, 255, .9); --land-leaf: #3b9a7a;
+  --pool-w-hi: #9fdcf2; --pool-w-a: #48b3e6; --pool-w-b: #227ec2; --pool-mix-a: #6fd3c8; --pool-gold-a: #f2bc3c; --pool-gold-b: #d28b17;
+  --sky-0: #bfe3f3; --sky-m: #e2eef0; --sky-1: #f3ecd9;
+  --sun-core: #ffe38a; --sun-d0: #ffeaad; --sun-d1: #ffd270; --sun-ring: #f4c35c; --sun-h0: rgba(255, 214, 116, .44); --sun-h1: rgba(255, 216, 128, .15); --sun-h2: rgba(255, 216, 128, 0);
+  --mf-0: #b2d3d3; --mf-1: #d5e8e2; --mm-0: #89bdb2; --mm-1: #bad9ce; --mn-0: #9cc6ad; --mn-1: #c4dec5; --mist-c: #f4efe2;
+  --cloud-a: #f6f3eb; --cloud-b: #cbdce9; --cloud-rim: rgba(112, 156, 186, .38); --cloud-hl: rgba(253, 250, 242, .8); --cloud-sh: rgba(46, 108, 140, .09); --cloud-belly-c: #5f8fb8;
+  --blade-c: #3d8f5c; --trunk-c: #7d5a3b; --shrub-a: #47a66b; --shrub-hl: #7ad18b; --flower-a: #f8ecc4; --flower-core: #f2b23c;
+  --crack-c: #6f4d2f; --steam-c: #f7f2e6; --buoy-mast-c: #f3efe2;
+  --hud-bg: rgba(246, 242, 231, .88); --hud-bd: rgba(164, 178, 178, .44); --hud-hi: rgba(255, 252, 243, .6); --hud-k: #4e6e7e; --hud-v: #163e59; --hud-warm: #b25919;
+  --pill-bg: #dcecf6; --pill-t: #1d73ad; --land-chip-bg: rgba(244, 240, 229, .86); --land-leaf: #3b9a7a;
+  --card-sh-c: #2b556c; --card-sh-op: .13; --bird-c: #6d97a8;
   gap: 14px;
 }
 html[data-mode="dark"] .rt-pool-card {
-  --pool-w-hi: #b2ecff; --pool-w-a: #5cc3f0; --pool-w-b: #2f94d8; --pool-mix-a: #7ee0d2; --pool-gold-a: #f5c44e; --pool-gold-b: #e0a12e;
-  --sky-0: #14273d; --sky-1: #2d4f68;
-  --sun-core: #f5edd0; --sun-ring: #dce8f5; --sun-h0: rgba(186, 224, 255, .3); --sun-h1: rgba(150, 205, 255, .1); --sun-h2: rgba(150, 205, 255, 0);
-  --mf-0: #29465d; --mf-1: #355b72; --mm-0: #224457; --mm-1: #2d5a69; --mist-c: #9fd3ea;
-  --cloud-a: #e6f0fa; --cloud-b: #b9d3e8; --cloud-rim: rgba(198, 228, 252, .5); --cloud-hl: rgba(255, 255, 255, .6); --cloud-sh: rgba(5, 18, 30, .26);
-  --blade-c: #4b9c78; --trunk-c: #8c6c50; --shrub-a: #3f8d68; --shrub-hl: #64b489; --flower-a: #f6efd2; --flower-core: #f0b54a;
-  --crack-c: #2e1f16; --steam-c: #bfe6ff; --buoy-mast-c: #bfe3f7;
-  --hud-bg: rgba(18, 35, 52, .88); --hud-bd: rgba(132, 190, 228, .24); --hud-k: #a5c5dc; --hud-v: #f0f8ff; --hud-warm: #ffc27a;
-  --pill-bg: rgba(86, 192, 244, .22); --pill-t: #8fd8ff; --land-chip-bg: rgba(18, 35, 52, .88);
+  --pool-w-hi: #9fe0f8; --pool-w-a: #56bced; --pool-w-b: #2d8fd3; --pool-mix-a: #7ee0d2; --pool-gold-a: #f5c44e; --pool-gold-b: #e0a12e;
+  --sky-0: #13243a; --sky-m: #223d57; --sky-1: #345970;
+  --sun-core: #f5edd0; --sun-d0: #faf3da; --sun-d1: #e5dab3; --sun-ring: #d5e2ee; --sun-h0: rgba(186, 224, 255, .26); --sun-h1: rgba(150, 205, 255, .09); --sun-h2: rgba(150, 205, 255, 0);
+  --mf-0: #283f56; --mf-1: #35596f; --mm-0: #203d50; --mm-1: #2b5665; --mn-0: #244956; --mn-1: #325e66; --mist-c: #9ec8dc;
+  --cloud-a: #e4e8e4; --cloud-b: #a9c4dc; --cloud-rim: rgba(192, 222, 246, .45); --cloud-hl: rgba(242, 244, 238, .5); --cloud-sh: rgba(5, 18, 30, .28); --cloud-belly-c: #2b557c;
+  --blade-c: #4b9c78; --trunk-c: #8c6c50; --shrub-a: #3f8d68; --shrub-hl: #64b489; --flower-a: #f3e8c2; --flower-core: #f0b54a;
+  --crack-c: #2e1f16; --steam-c: #c4e4f4; --buoy-mast-c: #c4e1f2;
+  --hud-bg: rgba(24, 43, 62, .88); --hud-bd: rgba(138, 192, 226, .26); --hud-hi: rgba(172, 214, 240, .14); --hud-k: #a6c5da; --hud-v: #eaf3fa; --hud-warm: #f8bd75;
+  --pill-bg: rgba(86, 192, 244, .22); --pill-t: #8fd8ff; --land-chip-bg: rgba(24, 43, 62, .86);
+  --card-sh-c: #050f1a; --card-sh-op: .34; --bird-c: #8ab4cb;
 }
 
 /* 标题栏与详情图标 */
@@ -872,39 +874,55 @@ html[data-mode="dark"] .rt-pool-card {
 
 /* 天空、日月、远山与云层渐变 */
 .sky-s0 { stop-color: var(--sky-0); transition: stop-color .6s ease; }
+.sky-m1 { stop-color: var(--sky-m); transition: stop-color .6s ease; }
 .sky-s1 { stop-color: var(--sky-1); transition: stop-color .6s ease; }
 .sun-hs0 { stop-color: var(--sun-h0); } .sun-hs1 { stop-color: var(--sun-h1); } .sun-hs2 { stop-color: var(--sun-h2); }
-.sun-disc { fill: var(--sun-core); stroke: var(--sun-ring); stroke-width: 1.5; transition: fill .6s ease; }
-.sun-corona { stroke: var(--sun-ring); stroke-opacity: .35; stroke-width: 1; animation: ecoSunBreathe 5s ease-in-out infinite; }
+.sd-s0 { stop-color: var(--sun-d0); } .sd-s1 { stop-color: var(--sun-d1); }
+.sun-disc { fill: url(#sunDiscGrad); stroke: var(--sun-ring); stroke-width: 1.3; }
+.sun-corona { stroke: var(--sun-ring); stroke-opacity: .3; stroke-width: .9; animation: ecoSunBreathe 5s ease-in-out infinite; }
 .sun-halo { animation: ecoSunBreathe 5s ease-in-out infinite; }
-@keyframes ecoSunBreathe { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
-.night-stars { fill: #e6f4ff; opacity: 0; transition: opacity .5s ease; animation: ecoTwinkle 3.6s ease-in-out infinite; }
-html[data-mode="dark"] .night-stars { opacity: .85; }
-@keyframes ecoTwinkle { 0%, 100% { opacity: .45; } 50% { opacity: .95; } }
+@keyframes ecoSunBreathe { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+.night-stars { fill: #dcecf5; opacity: 0; transition: opacity .5s ease; animation: ecoTwinkle 3.6s ease-in-out infinite; }
+html[data-mode="dark"] .night-stars { opacity: .8; }
+@keyframes ecoTwinkle { 0%, 100% { opacity: .45; } 50% { opacity: .92; } }
 .mf-s0 { stop-color: var(--mf-0); } .mf-s1 { stop-color: var(--mf-1); }
 .mm-s0 { stop-color: var(--mm-0); } .mm-s1 { stop-color: var(--mm-1); }
-.mf-s0, .mf-s1, .mm-s0, .mm-s1 { transition: stop-color .6s ease; }
+.mn-s0 { stop-color: var(--mn-0); } .mn-s1 { stop-color: var(--mn-1); }
+.mf-s0, .mf-s1, .mm-s0, .mm-s1, .mn-s0, .mn-s1 { transition: stop-color .6s ease; }
+.mt-far-hl { fill: rgba(246, 242, 224, .16); }
+html[data-mode="dark"] .mt-far-hl { fill: rgba(160, 206, 234, .05); }
 .mist-s { stop-color: var(--mist-c); }
-.mist-band { opacity: .6; animation: ecoMistDrift 16s ease-in-out infinite alternate; }
+.mist-band { opacity: .58; animation: ecoMistDrift 16s ease-in-out infinite alternate; }
+.mist-band-2 { opacity: .42; animation-direction: alternate-reverse; animation-duration: 21s; }
 @keyframes ecoMistDrift { from { transform: translateX(-10px); } to { transform: translateX(12px); } }
-.cloudlet { fill: var(--cloud-a); opacity: .72; animation: ecoCloudDrift 14s ease-in-out infinite alternate; }
-.cloudlet.cl-b { animation-delay: -6s; animation-duration: 18s; opacity: .62; }
+.cloudlet { fill: var(--cloud-a); opacity: .7; animation: ecoCloudDrift 14s ease-in-out infinite alternate; }
+.cloudlet.cl-b { animation-delay: -6s; animation-duration: 18s; opacity: .58; }
 @keyframes ecoCloudDrift { from { transform: translateX(-5px); } to { transform: translateX(7px); } }
+.sky-birds { stroke: var(--bird-c); stroke-width: 1.25; stroke-linecap: round; opacity: .78; animation: ecoBirdGlide 12s ease-in-out infinite alternate; }
+@keyframes ecoBirdGlide { from { transform: translate(298px, 144px); } to { transform: translate(318px, 136px); } }
 
-/* 大地土壤、草坡与盆地水色 */
+/* 大地土壤、草皮与盆地水色 */
 .s-s0 { stop-color: var(--s-top); } .s-s1 { stop-color: var(--s-bot); }
 .g-s0 { stop-color: var(--g-top); } .g-s1 { stop-color: var(--g-bot); }
 .bb-s0 { stop-color: var(--bed-0); } .bb-s1 { stop-color: var(--bed-1); }
 .s-s0, .s-s1, .g-s0, .g-s1, .bb-s0, .bb-s1 { transition: stop-color .65s ease; }
 .cl-s0 { stop-color: var(--cloud-a); } .cl-s1 { stop-color: var(--cloud-b); }
 .cl-s0, .cl-s1 { transition: stop-color .6s ease; }
+.cb-s0 { stop-color: var(--cloud-belly-c); stop-opacity: 0; } .cb-s1 { stop-color: var(--cloud-belly-c); stop-opacity: .9; }
+.rv-s0 { stop-color: var(--pool-w-a); } .rv-s1 { stop-color: var(--pool-w-b); }
 .cloud-shell-bg { fill: url(#cloudBodyGrad); }
-.wr-s0 { stop-color: #ffffff; stop-opacity: .3; } .wr-s1 { stop-color: #ffffff; }
+.cloud-belly-tint { opacity: var(--belly-op, .1); transition: opacity .5s ease; }
+.wr-s0 { stop-color: #eaf7f7; stop-opacity: .26; } .wr-s1 { stop-color: #eaf7f7; }
 .water-rays path { fill: url(#waterRayGrad); }
-.soil-texture path { stroke: rgba(70, 45, 25, .12); stroke-width: 1.4; stroke-linecap: round; }
-.soil-texture ellipse { fill: rgba(72, 48, 28, .2); }
-.grass-rim { stroke: url(#grassGrad); stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; }
-.basin-inner-rim { stroke: rgba(88, 60, 32, .24); stroke-width: 1.5; stroke-linecap: round; }
+.soil-humus-edge { stroke: rgba(78, 52, 30, .16); stroke-width: 5; stroke-linejoin: round; }
+.soil-texture path { fill: none; stroke: rgba(70, 45, 25, .13); stroke-width: 1.3; stroke-linecap: round; }
+.soil-texture ellipse { fill: rgba(72, 48, 28, .22); }
+.root-net { stroke: rgba(86, 60, 34, .28); stroke-width: .95; stroke-linecap: round; }
+.grass-turf { fill: url(#grassGrad); transition: opacity .6s ease; }
+.rt-pool-stage[data-land="dry"] .grass-turf { opacity: .45; }
+.rt-pool-stage[data-land="arid"] .grass-turf { opacity: 0; }
+.bed-pebbles ellipse { fill: rgba(68, 78, 78, .28); }
+.basin-inner-rim { stroke: rgba(82, 56, 30, .26); stroke-width: 1.5; stroke-linecap: round; }
 
 /* 大地健康形态（data-land）：滋润生绿、水土平衡、偏干泛黄、干旱龟裂 */
 .rt-pool-stage {
@@ -917,14 +935,14 @@ html[data-mode="dark"] .night-stars { opacity: .85; }
 }
 .rt-pool-stage[data-land="moist"] { --land-leaf: #3b9a7a; }
 .rt-pool-stage[data-land="dry"] {
-  --g-top: #d0ca79; --g-bot: #9ea65b; --s-top: #bf9964; --s-bot: #947044;
+  --g-top: #cbb978; --g-bot: #a49252; --s-top: #bf9964; --s-bot: #947044;
   --bed-0: #b6a079; --bed-1: #8e7a56; --cr-op: .38; --bed-cr-op: .45;
-  --blade-c: #8a8c3c; --shrub-a: #8b9d49; --shrub-hl: #aebc68; --land-leaf: #b58925;
+  --blade-c: #8f8438; --shrub-a: #8b9d49; --shrub-hl: #aebc68; --land-leaf: #b58925;
 }
 .rt-pool-stage[data-land="arid"] {
-  --g-top: #deb26b; --g-bot: #bb8745; --s-top: #ca9d64; --s-bot: #9c7445;
+  --g-top: #dab273; --g-bot: #bc8b4d; --s-top: #ca9d64; --s-bot: #9c7445;
   --bed-0: #d6b584; --bed-1: #b48d5a; --cr-op: .92; --bed-cr-op: .88;
-  --blade-c: #a17e3b; --shrub-a: #b2944d; --shrub-hl: #c9ac66; --land-leaf: #c46628;
+  --blade-c: #a67c3e; --shrub-a: #b2944d; --shrub-hl: #c9ac66; --land-leaf: #c46628;
 }
 :where(html[data-mode="dark"]) .rt-pool-stage[data-land="lush"] { --land-leaf: #6fe0a0; }
 :where(html[data-mode="dark"]) .rt-pool-stage[data-land="moist"] { --land-leaf: #6cd4be; }
@@ -935,67 +953,96 @@ html[data-mode="dark"] .night-stars { opacity: .85; }
 .bed-cracks { stroke: rgba(92, 62, 34, .5); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: var(--bed-cr-op, 0); transition: opacity .6s ease; }
 
 /* 植被生长与枯萎：外层 g 负责定位，内层 .sprout 负责缩放，互不覆盖 */
-.sprout { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .9s cubic-bezier(.2, 1.28, .36, 1), opacity .55s ease; }
+.sprout { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .75s cubic-bezier(.22, .8, .28, 1), opacity .6s ease; }
 .blade-path { fill: none; stroke: var(--blade-c); stroke-width: 1.5; stroke-linecap: round; transition: stroke .5s ease; }
-.trunk-path { stroke: var(--trunk-c); stroke-width: 1.8; stroke-linecap: round; }
-.stem-path { stroke: var(--blade-c); stroke-width: 1.2; stroke-linecap: round; }
+.trunk-path { fill: none; stroke: #7d5836; stroke-width: 1.25; stroke-linecap: round; }
+.trunk-body { fill: #7d5836; }
+.stem-path { fill: none; stroke: var(--blade-c); stroke-width: 1.15; stroke-linecap: round; }
 .reed-stem { fill: none; stroke: var(--blade-c); stroke-width: 1.25; stroke-linecap: round; }
 .reed-head { fill: #9a6b3f; }
 .shrub-body { fill: var(--shrub-a); transition: fill .5s ease; }
+.shrub-vein { fill: none; stroke: var(--shrub-hl); stroke-width: 1.3; stroke-linecap: round; opacity: .75; transition: stroke .5s ease; }
 .shrub-hl { fill: var(--shrub-hl); transition: fill .5s ease; }
 .tree-crown { fill: var(--shrub-a); transition: fill .5s ease; }
 .flower-c { fill: var(--flower-a); }
+.flower-c.alt-f { fill: #f4cfd4; }
 .flower-core { fill: var(--flower-core); }
-.lush-only { opacity: .24; transform: scale(.46); }
+.lush-only { opacity: 0; transform: scale(.32); }
 .rt-pool-stage[data-land="lush"] .lush-only { opacity: 1; transform: scale(1); }
-.rt-pool-stage[data-land="dry"] .lush-only { opacity: 0; transform: scale(.3); }
-.rt-pool-stage[data-land="arid"] .lush-only { opacity: 0; transform: scale(.18); }
+.moist-only { opacity: 1; transform: scale(1); }
+.rt-pool-stage[data-land="dry"] .moist-only, .rt-pool-stage[data-land="arid"] .moist-only { opacity: 0; transform: scale(.3); }
 .base-grass { opacity: 1; transform: scale(1); }
-.rt-pool-stage[data-land="dry"] .base-grass { opacity: .88; transform: scaleY(.86) rotate(6deg); }
-.rt-pool-stage[data-land="arid"] .base-grass { opacity: .65; transform: scaleY(.5) rotate(18deg); }
+.rt-pool-stage[data-land="dry"] .base-grass { opacity: .78; transform: scaleY(.56) rotate(10deg); }
+.rt-pool-stage[data-land="arid"] .base-grass { opacity: 0; transform: scaleY(.12); }
+.dry-stubble { stroke: #b5945b; stroke-width: 1.25; stroke-linecap: round; opacity: 0; transition: opacity .6s ease; }
+.rt-pool-stage[data-land="dry"] .dry-stubble { opacity: .68; }
+.rt-pool-stage[data-land="arid"] .dry-stubble { opacity: 1; }
 
 /* 水位弹簧缓动：低洼盆地、月云内含水、量雨筒液面、蒸发基准线 */
 .pool-upper-water { transform: translateY(var(--pool-upper-y, 56px)); transition: transform 1.15s cubic-bezier(.2, 1.18, .34, 1); }
 .pool-carry-water { transform: translateY(var(--pool-carry-y, 255px)); transition: transform 1.05s cubic-bezier(.24, 1.12, .32, 1); }
-.gauge-water { transform: translateY(var(--pool-cup-y, 190px)); transition: transform .85s cubic-bezier(.2, 1.22, .36, 1), opacity .3s ease; }
+.gauge-water { transform: translateY(var(--pool-cup-y, 198.75px)); transition: transform .95s cubic-bezier(.22, 1.16, .34, 1), opacity .3s ease; }
 .steam-level { transform: translateY(var(--pool-carry-y, 255px)); transition: transform 1.05s cubic-bezier(.24, 1.12, .32, 1); }
 .rt-pool-stage[data-cup-zero="1"] .gauge-water { opacity: .22; }
 
 .pond-wave-a { animation: ecoWaveA 7s linear infinite; }
-.pond-wave-b { opacity: .58; animation: ecoWaveB 10s linear infinite; }
-.pond-wave-line { stroke: rgba(255, 255, 255, .72); stroke-width: 1.4; stroke-linecap: round; animation: ecoWaveA 7s linear infinite; }
+.pond-wave-b { opacity: .54; animation: ecoWaveB 10s linear infinite; }
+.pond-wave-line { stroke: rgba(232, 246, 248, .58); stroke-width: 1.25; stroke-linecap: round; animation: ecoWaveA 7s linear infinite; }
 @keyframes ecoWaveA { from { transform: translateX(-120px); } to { transform: translateX(0); } }
 @keyframes ecoWaveB { from { transform: translateX(0); } to { transform: translateX(-120px); } }
 .pw-s0 { stop-color: var(--pool-w-hi); } .pw-s1 { stop-color: var(--pool-w-a); } .pw-s2 { stop-color: var(--pool-w-b); }
 .pool-gs-0 { stop-color: var(--pool-w-hi); } .pool-gs-a { stop-color: var(--pool-w-a); } .pool-gs-b { stop-color: var(--pool-w-b); }
-.pond-sheen path { stroke: rgba(255, 255, 255, .42); stroke-width: 1.4; stroke-linecap: round; }
-.lotus-leaf { fill: #4caf7c; opacity: .92; }
+.pond-sheen path { stroke: rgba(230, 244, 246, .4); stroke-width: 1.3; stroke-linecap: round; }
+.lotus-leaf { fill: #49a876; opacity: .92; }
 .lotus-notch { stroke: rgba(20, 90, 60, .4); stroke-width: 1; }
-.lotus-bud { fill: #ffe1ec; stroke: #f7b9d0; stroke-width: .6; }
+.lotus-petal { fill: #f3c6d2; }
+.lotus-core { fill: #f4c35b; }
 
-/* 池塘浮标数字牌（漂在水面上随水位升降） */
+/* 池塘浮标数字牌（漂在水面上随水位升降，温润磨砂玉面） */
 .pond-buoy { cursor: pointer; }
-.buoy-ring-shadow { fill: rgba(255, 255, 255, .42); }
-.buoy-float { fill: #ffbe55; stroke: #fff3d4; stroke-width: 1.1; }
-.buoy-mast { stroke: var(--buoy-mast-c); stroke-width: 2.2; stroke-linecap: round; }
+.buoy-water-sh { fill: rgba(18, 78, 110, .2); }
+.buoy-raft { fill: #cda873; stroke: rgba(98, 72, 38, .28); stroke-width: .8; }
+html[data-mode="dark"] .buoy-raft { fill: #9a7d55; }
 .bc-card { fill: var(--hud-bg); stroke: var(--hud-bd); stroke-width: 1; }
-.bc-k { font-size: 10.5px; font-weight: 600; fill: var(--hud-k); }
-.bc-p { font-size: 10.5px; font-weight: 700; fill: #1f88c9; font-variant-numeric: tabular-nums; }
+.bc-k { font-size: 8.6px; font-weight: 600; fill: var(--hud-k); }
+.bc-p { font-size: 9.2px; font-weight: 700; fill: #1d7fb8; font-variant-numeric: tabular-nums; }
 html[data-mode="dark"] .bc-p { fill: #7ed9ff; }
-.bc-v { font-size: 16.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; }
+.bc-v { font-size: 11.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; }
+.shore-water-ticks { stroke: rgba(96, 72, 44, .42); stroke-width: 1; stroke-linecap: round; }
+.basin-bed-fill { opacity: .78; }
+.card-drop-sh { fill: rgba(30, 58, 80, .1); }
+html[data-mode="dark"] .card-drop-sh { fill: rgba(0, 0, 0, .26); }
+.main-cloud .pond-wave-line { stroke: rgba(28, 118, 186, .46); stroke-width: 1.35; }
+html[data-mode="dark"] .main-cloud .pond-wave-line { stroke: rgba(156, 222, 255, .52); }
 
-/* 降雨层：4 档雨级决定雨丝数量、速度 */
-.rain-line { stroke: var(--pool-w-a); stroke-width: 1.8; stroke-linecap: round; opacity: 0; animation-name: ecoRainFall; animation-timing-function: linear; animation-iteration-count: infinite; animation-duration: 1.18s; transition: opacity .32s ease, stroke-width .3s ease; }
-.rld1 { animation-delay: -.13s; } .rld2 { animation-delay: -.41s; } .rld3 { animation-delay: -.72s; } .rld4 { animation-delay: -.27s; }
-.rld5 { animation-delay: -.93s; } .rld6 { animation-delay: -.55s; } .rld7 { animation-delay: -.06s; } .rld8 { animation-delay: -.84s; }
-.rt-pool-stage[data-rain-level="1"] .rg1 { opacity: .52; }
-.rt-pool-stage[data-rain-level="2"] .rg1, .rt-pool-stage[data-rain-level="2"] .rg2 { opacity: .62; animation-duration: .96s; }
-.rt-pool-stage[data-rain-level="3"] .rg1, .rt-pool-stage[data-rain-level="3"] .rg2, .rt-pool-stage[data-rain-level="3"] .rg3 { opacity: .76; animation-duration: .78s; stroke-width: 2.15; }
-.rt-pool-stage[data-rain-level="4"] .rain-line { opacity: .88; animation-duration: .6s; stroke-width: 2.5; }
-@keyframes ecoRainFall { from { transform: translate(14px, -32px); } to { transform: translate(-20px, 126px); } }
+/* 降雨层：雨级 = 日均可用。4 档雨级控制雨丝组显隐与速度 + 雨幕薄纱浓淡 + 积雨云底色调 */
+.rain-veil { opacity: var(--veil-op, .18); transition: opacity .45s ease; }
+.rain-line { stroke: var(--rain-stroke, #2b8bd0); --peak-op: 0; opacity: 0; stroke-linecap: round; animation-name: ecoRainFall; animation-timing-function: linear; animation-iteration-count: infinite; animation-duration: var(--rain-dur, 1.3s); animation-delay: calc(var(--rain-dur, 1.3s) * var(--ph, -.4)); animation-play-state: paused; pointer-events: none; }
+.rain-line.rf { --tier-op: .62; stroke-width: 1.35; }
+.rain-line.rm { --tier-op: .86; stroke-width: 1.75; }
+.rain-line.rn { --tier-op: 1; stroke-width: 2.2; }
+html[data-mode="dark"] .rain-line { --rain-stroke: #6cc6f7; }
+.rt-pool-stage[data-rain-level="1"] { --veil-op: .14; --belly-op: .06; --rain-dur: 1.55s; }
+.rt-pool-stage[data-rain-level="1"] .rg1 { --rg-peak: .82; animation-play-state: running; }
+.rt-pool-stage[data-rain-level="2"] { --veil-op: .3; --belly-op: .2; --rain-dur: 1.28s; }
+.rt-pool-stage[data-rain-level="2"] .rg1, .rt-pool-stage[data-rain-level="2"] .rg2 { --rg-peak: .88; animation-play-state: running; }
+.rt-pool-stage[data-rain-level="3"] { --veil-op: .5; --belly-op: .36; --rain-dur: 1.02s; }
+.rt-pool-stage[data-rain-level="3"] .rg1, .rt-pool-stage[data-rain-level="3"] .rg2, .rt-pool-stage[data-rain-level="3"] .rg3 { --rg-peak: .94; animation-play-state: running; }
+.rt-pool-stage[data-rain-level="4"] { --veil-op: .62; --belly-op: .5; --rain-dur: .82s; }
+.rt-pool-stage[data-rain-level="4"] .rain-line { --rg-peak: 1; animation-play-state: running; }
+.rt-pool-stage[data-rain-level="4"] .rain-line.rf { stroke-width: 1.6; }
+.rt-pool-stage[data-rain-level="4"] .rain-line.rm { stroke-width: 2.05; }
+.rt-pool-stage[data-rain-level="4"] .rain-line.rn { stroke-width: 2.6; }
+.rain-line { --peak-op: calc(var(--rg-peak, 0) * var(--tier-op, 1)); }
+@keyframes ecoRainFall {
+  0% { transform: translate(8px, -26px); opacity: 0; }
+  10% { opacity: var(--peak-op, 0); }
+  86% { opacity: var(--peak-op, 0); }
+  100% { transform: translate(-18.4px, 132px); opacity: 0; }
+}
 
 /* 雨滴涟漪与蒸发蒸汽 */
-.rain-ripple { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 1.1; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ecoRipple 2.3s ease-out infinite; }
+.rain-ripple { fill: none; stroke: rgba(232, 246, 248, .75); stroke-width: 1.05; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ecoRipple 2.3s ease-out infinite; }
 .rain-ripple.rrp2 { animation-delay: -.6s; } .rain-ripple.rrp3 { animation-delay: -1.2s; } .rain-ripple.rrp4 { animation-delay: -1.8s; }
 .rt-pool-stage[data-rain-level="3"] .rain-ripple, .rt-pool-stage[data-rain-level="4"] .rain-ripple { animation-duration: 1.45s; }
 @keyframes ecoRipple {
@@ -1003,49 +1050,48 @@ html[data-mode="dark"] .bc-p { fill: #7ed9ff; }
   22% { opacity: .72; }
   100% { transform: scale(2.4); opacity: 0; }
 }
-.evap-wisp { fill: none; stroke: var(--steam-c); stroke-width: 2.5; stroke-linecap: round; opacity: 0; filter: drop-shadow(0 0 2.2px rgba(78, 164, 214, .3)); animation: ecoSteamRise 3.8s ease-in-out infinite; transition: stroke-width .3s ease; }
-.evap-wisp.ew2 { animation-delay: -.65s; } .evap-wisp.ew3 { animation-delay: -1.3s; } .evap-wisp.ew4 { animation-delay: -1.95s; }
-.evap-wisp.ew5 { animation-delay: -2.6s; } .evap-wisp.ew6 { animation-delay: -3.2s; }
-.rt-pool-stage[data-evap="1"] .ew1, .rt-pool-stage[data-evap="1"] .ew2 { --ew-op: .3; }
-.rt-pool-stage[data-evap="2"] .ew1, .rt-pool-stage[data-evap="2"] .ew2, .rt-pool-stage[data-evap="2"] .ew3, .rt-pool-stage[data-evap="2"] .ew4 { --ew-op: .44; }
-.rt-pool-stage[data-evap="3"] .evap-wisp { --ew-op: .66; animation-duration: 2.55s; stroke-width: 2.8; }
+.evap-wisp { fill: url(#steamMistGrad); stroke: none; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ecoSteamRise 4.4s ease-in-out infinite; }
+.evap-wisp.ew2 { animation-delay: -.9s; } .evap-wisp.ew3 { animation-delay: -1.8s; } .evap-wisp.ew4 { animation-delay: -2.7s; }
+.evap-wisp.ew5 { animation-delay: -3.5s; }
+.rt-pool-stage[data-evap="1"] .ew1, .rt-pool-stage[data-evap="1"] .ew2 { --ew-op: .5; }
+.rt-pool-stage[data-evap="2"] .ew1, .rt-pool-stage[data-evap="2"] .ew2, .rt-pool-stage[data-evap="2"] .ew3, .rt-pool-stage[data-evap="2"] .ew4 { --ew-op: .68; }
+.rt-pool-stage[data-evap="3"] .evap-wisp { --ew-op: .85; animation-duration: 3.1s; }
 @keyframes ecoSteamRise {
-  0% { transform: translateY(4px); opacity: 0; }
+  0% { transform: translateY(4px) scale(.72); opacity: 0; }
   35% { opacity: var(--ew-op, 0); }
-  72% { opacity: var(--ew-op, 0); }
-  100% { transform: translateY(-16px); opacity: 0; }
+  70% { opacity: var(--ew-op, 0); }
+  100% { transform: translateY(-22px) scale(1.32); opacity: 0; }
 }
 
-/* 自然水循环流线：山涧径流、调水涌泉、满洼回补云汽、云库额外补雨 */
-.stream-bed { fill: none; stroke: rgba(90, 155, 185, .24); stroke-width: 3.6; stroke-linecap: round; }
-.seep-bed { fill: none; stroke: rgba(120, 225, 255, .2); stroke-width: 6.5; stroke-linecap: round; opacity: 0; transition: opacity .3s ease; }
-.pool-flow-line { fill: none; stroke-width: 3.2; stroke-linecap: round; opacity: 0; transition: opacity .3s ease; animation: ecoFlowDash 1s linear infinite; }
-.pool-refill-flow { stroke: #6be0ff; stroke-width: 3.6; stroke-dasharray: 7 6; animation-duration: .9s; }
-.f-save { stroke: #5cc8f4; stroke-dasharray: 6 6; animation-duration: .95s; }
-.f-over { stroke: #ffd166; stroke-width: 3; stroke-dasharray: 5 8; animation-duration: 1.35s; }
-.cloud-extra-arc { fill: none; stroke: #7fd4ff; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 5 6; opacity: 0; transition: opacity .3s ease; animation: ecoFlowDash 1s linear infinite; }
-@keyframes ecoFlowDash { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
-.rt-pool-stage[data-refilling="1"] .f-refill, .rt-pool-stage[data-refilling="1"] .pool-refill-flow { opacity: .96; }
+/* 自然水循环流线：顺坡清泉细流、贴土坡呼吸水脉、满洼金汽回云、云库补雨（无霓虹虚线与大圆珠串） */
+.stream-bed { fill: none; stroke: rgba(88, 68, 44, .13); stroke-width: 3.8; stroke-linecap: round; }
+.seep-bed { fill: none; stroke: rgba(86, 178, 222, .16); stroke-width: 6; stroke-linecap: round; opacity: 0; transition: opacity .45s ease; }
+.pool-flow-line { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0; transition: opacity .35s ease; }
+.pool-refill-flow { stroke: rgba(88, 184, 228, .55); stroke-width: 4.2; animation: none; }
+.rt-pool-stage[data-refilling="1"] .pool-refill-flow { animation: ecoRefillPulse 2.4s ease-in-out infinite; }
+@keyframes ecoRefillPulse { 0%, 100% { opacity: .32; } 50% { opacity: .62; } }
+.f-save { stroke: rgba(112, 196, 234, .82); stroke-width: 3.2; stroke-dasharray: 12 10; }
+.f-over { stroke: rgba(244, 204, 108, .85); stroke-width: 2.4; stroke-dasharray: 5 9; }
+.cloud-extra-arc { fill: none; stroke: rgba(108, 196, 236, .62); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 6; opacity: 0; transition: opacity .35s ease; }
+@keyframes ecoFlowDash { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
 .rt-pool-stage[data-refilling="1"] .seep-bed { opacity: 1; }
-.rt-pool-stage[data-save-flow="1"] .f-save { opacity: .96; }
-.rt-pool-stage[data-overflow="1"] .f-over { opacity: .95; }
-.rt-pool-stage[data-cloud-extra="1"] .cloud-extra-arc { opacity: .86; }
-.rt-pool-stage[data-cloud-extra="1"] .rain-line { stroke: #6cd4ff; }
+.rt-pool-stage[data-save-flow="1"] .f-save { opacity: .88; animation: ecoFlowDash 1.3s linear infinite; }
+.rt-pool-stage[data-overflow="1"] .f-over { opacity: .88; animation: ecoFlowDash 1.5s linear infinite; }
+.rt-pool-stage[data-cloud-extra="1"] .cloud-extra-arc { opacity: .65; animation: ecoFlowDash 1.4s linear infinite; }
 
 .pool-drops { pointer-events: none; transition: opacity .25s ease; opacity: 0; }
-.pool-drop { stroke: rgba(255, 255, 255, .85); stroke-width: .8; }
-.drops-refill circle { fill: #74e3ff; } .drops-save circle { fill: #7ad9ff; }
-.drops-over circle { fill: #ffda78; } .drops-extra circle { fill: #6fd3ff; }
-.rt-pool-stage[data-refilling="1"] .drops-refill { opacity: 1; }
+.pool-drop { stroke: none; }
+.drops-save circle { fill: #c5ecfb; opacity: .85; }
+.drops-over circle { fill: #f6d47a; opacity: .75; } .drops-extra circle { fill: #9adfff; opacity: .8; }
 .rt-pool-stage[data-save-flow="1"] .drops-save { opacity: 1; }
-.rt-pool-stage[data-overflow="1"] .drops-over { opacity: 1; }
-.rt-pool-stage[data-cloud-extra="1"] .drops-extra { opacity: 1; }
+.rt-pool-stage[data-overflow="1"] .drops-over { opacity: .85; }
+.rt-pool-stage[data-cloud-extra="1"] .drops-extra { opacity: .85; }
 
-.cloud-extra-rain line { stroke: #69d2ff; stroke-width: 2; stroke-linecap: round; opacity: 0; animation: ecoGaugeRain 1s linear infinite; }
+.cloud-extra-rain line { stroke: #5fbbe8; stroke-width: 1.7; stroke-linecap: round; opacity: 0; animation: ecoGaugeRain 1.1s linear infinite; }
 .cloud-extra-rain line:nth-child(2) { animation-delay: -.3s; } .cloud-extra-rain line:nth-child(3) { animation-delay: -.6s; }
 .cloud-extra-rain line:nth-child(4) { animation-delay: -.2s; } .cloud-extra-rain line:nth-child(5) { animation-delay: -.8s; }
-.rt-pool-stage[data-cloud-extra="1"] .cloud-extra-rain line { opacity: .9; }
-@keyframes ecoGaugeRain { from { transform: translateY(-6px); } to { transform: translateY(26px); } }
+.rt-pool-stage[data-cloud-extra="1"] .cloud-extra-rain line { opacity: .82; }
+@keyframes ecoGaugeRain { from { transform: translate(2px, -6px); } to { transform: translate(-3px, 24px); } }
 
 /* 云形与水尺、雨量计 */
 .cloud-under-shadow { fill: var(--cloud-sh); }
@@ -1056,38 +1102,48 @@ html[data-mode="dark"] .bc-p { fill: #7ed9ff; }
 .rt-pool-stage[data-vessel="cup"] [data-pool-vessel="cup"] .pool-focus-ring,
 .rt-pool-stage[data-vessel="carry"] [data-pool-vessel="carry"] .pool-focus-ring { opacity: .82; }
 
-.staff-bg { fill: #f2e7cf; stroke: rgba(92, 66, 38, .42); stroke-width: 1; }
+.staff-bg { fill: #efe5cd; stroke: rgba(92, 66, 38, .42); stroke-width: 1; }
 .staff-ticks { fill: none; stroke: #6b5336; stroke-width: 1.2; stroke-linecap: round; }
-.staff-cap { stroke: #e05744; stroke-width: 2.1; stroke-linecap: round; }
-.staff-tag-bg { fill: #e05744; }
-.staff-tag-t { font-size: 9.5px; font-weight: 700; fill: #fff; }
+.staff-cap { stroke: #d95542; stroke-width: 2; stroke-linecap: round; }
+.staff-tag-bg { fill: #d95542; }
+.staff-tag-t { font-size: 9.5px; font-weight: 700; fill: #faf3e4; }
 
-.rg-shell { fill: rgba(255, 255, 255, .3); stroke: rgba(255, 255, 255, .85); stroke-width: 1.6; }
-html[data-mode="dark"] .rg-shell { fill: rgba(160, 215, 255, .12); stroke: rgba(180, 226, 255, .55); }
-.rg-rim { fill: rgba(230, 246, 255, .9); stroke: rgba(90, 150, 180, .4); stroke-width: 1; }
-.rg-ticks { stroke: rgba(40, 90, 115, .55); stroke-width: 1.2; stroke-linecap: round; }
-html[data-mode="dark"] .rg-ticks { stroke: rgba(220, 244, 255, .7); }
-.rg-sheen { stroke: rgba(255, 255, 255, .75); stroke-width: 1.6; stroke-linecap: round; }
-.rg-stand { fill: none; stroke: #6d5842; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gauge-wave-line { stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; }
+.spring-stone { fill: #b8a890; stroke: rgba(88, 68, 44, .28); stroke-width: .8; }
+html[data-mode="dark"] .spring-stone { fill: #76828c; stroke: rgba(18, 28, 38, .5); }
+.spring-moss-rim { stroke: url(#grassGrad); stroke-width: 2.5; stroke-linecap: round; opacity: .9; }
+.spring-tuft { fill: none; stroke: var(--blade-c); stroke-width: 1.2; stroke-linecap: round; }
 
-/* 图内毛玻璃数字牌 */
+/* 图内温润磨砂玉面数字牌（去亮纯白，柔和投影 + 内侧暖光边） */
+#ecoCardSoft feDropShadow { flood-color: var(--card-sh-c); flood-opacity: var(--card-sh-op); }
 .scene-hud { cursor: pointer; }
-.scene-hud text, .pond-buoy text, .land-chip text { pointer-events: none; }
+.scene-hud text, .pond-buoy text, .soil-note text { pointer-events: none; }
 .sh-bg { fill: var(--hud-bg); stroke: var(--hud-bd); stroke-width: 1; }
-.sh-k { font-size: 10px; font-weight: 600; fill: var(--hud-k); }
-.sh-v { font-size: 15.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.sh-inner-hi { fill: none; stroke: var(--hud-hi); stroke-width: 1; stroke-linecap: round; }
+.sh-k { font-size: 10.5px; font-weight: 600; fill: var(--hud-k); }
+.sh-v { font-size: 15.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; letter-spacing: .1px; }
 .sh-v.warm { fill: var(--hud-warm); }
 .sh-pill { fill: var(--pill-bg); }
-.sh-pill-t { font-size: 9.5px; font-weight: 700; fill: var(--pill-t); }
-.sh-steam-ic { fill: none; stroke: var(--hud-warm); stroke-width: 1.5; stroke-linecap: round; opacity: .85; }
-.hud-link { fill: none; stroke: var(--pool-w-b); stroke-width: 1.2; stroke-dasharray: 2.5 3.5; opacity: .45; stroke-linecap: round; }
-.hud-link.evap-link { stroke: var(--pool-gold-b); opacity: .42; }
+.sh-pill-t { font-size: 10px; font-weight: 700; fill: var(--pill-t); }
+.sh-steam-ic { fill: none; stroke: var(--hud-warm); stroke-width: 1.35; stroke-linecap: round; opacity: .7; }
 
-.lc-bg { fill: var(--land-chip-bg); stroke: var(--hud-bd); stroke-width: 1; }
+.rain-pip { fill: var(--pool-w-b); opacity: .2; transition: opacity .3s ease, fill .3s ease; }
+.rt-pool-stage[data-rain-level="1"] .rain-pip.rp1,
+.rt-pool-stage[data-rain-level="2"] .rain-pip.rp1, .rt-pool-stage[data-rain-level="2"] .rain-pip.rp2,
+.rt-pool-stage[data-rain-level="3"] .rain-pip.rp1, .rt-pool-stage[data-rain-level="3"] .rain-pip.rp2, .rt-pool-stage[data-rain-level="3"] .rain-pip.rp3,
+.rt-pool-stage[data-rain-level="4"] .rain-pip { opacity: .95; }
+.rt-pool-stage[data-rain-level="1"] .rain-pip.rp1 { fill: #4fb2dc; }
+.rt-pool-stage[data-rain-level="4"] .rain-pip { fill: #1d7ac4; }
+.evap-dot { fill: var(--hud-warm); opacity: .2; transition: opacity .3s ease; }
+.rt-pool-stage[data-evap="1"] .evap-dot.ed1,
+.rt-pool-stage[data-evap="2"] .evap-dot.ed1, .rt-pool-stage[data-evap="2"] .evap-dot.ed2,
+.rt-pool-stage[data-evap="3"] .evap-dot.ed1, .rt-pool-stage[data-evap="3"] .evap-dot.ed2, .rt-pool-stage[data-evap="3"] .evap-dot.ed3 { opacity: .92; }
+
 .lc-leaf-f { fill: var(--land-leaf); transition: fill .4s ease; }
-.lc-t { font-size: 10.5px; font-weight: 600; fill: var(--hud-v); }
-.lc-p { font-size: 9.5px; font-weight: 700; fill: var(--land-leaf); font-variant-numeric: tabular-nums; transition: fill .4s ease; }
+.sn-bg { fill: rgba(52, 36, 22, .5); }
+html[data-mode="dark"] .sn-bg { fill: rgba(12, 18, 24, .55); }
+.sn-t { font-size: 9.5px; font-weight: 600; fill: #f4ebd8; }
+.sn-p { font-size: 9.5px; font-weight: 700; fill: #cfe8bf; font-variant-numeric: tabular-nums; transition: fill .4s ease; }
+.rt-pool-stage[data-land="arid"] .sn-p, .rt-pool-stage[data-land="dry"] .sn-p { fill: #f4cb92; }
 
 /* 降雨等级徽章 */
 .rt-pool-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -1095,47 +1151,58 @@ html[data-mode="dark"] .rg-ticks { stroke: rgba(220, 244, 255, .7); }
 .rt-rain-badge[data-level="3"] { background: color-mix(in srgb, var(--pool-w-b) 18%, transparent); color: var(--pool-w-b); }
 .rt-rain-badge[data-level="4"] { background: color-mix(in srgb, var(--pool-w-b) 26%, transparent); color: var(--pool-w-b); }
 
-/* 三个等宽聚焦小卡 */
-.pool-vchips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.pool-vchip { border: 0; background: var(--panel-2); border-radius: 12px; padding: 9px 11px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: left; font: inherit; color: var(--text); cursor: pointer; min-width: 0; transition: background .2s ease, box-shadow .2s ease; box-shadow: inset 0 0 0 1.5px transparent; }
-.pool-vchip:hover { box-shadow: inset 0 0 0 1.5px var(--line-2, var(--line)); }
-.pool-vchip[data-on="1"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.pool-vchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.pvc-l { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+/* 三个轻量指标列（无灰底方块拼凑感：细分隔线 + 底部选中指示条） */
+.pool-vchips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 4px 0 2px; }
+.pool-vchip { position: relative; border: 0; background: transparent; border-radius: 10px; padding: 8px 10px 12px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: left; font: inherit; color: var(--text); cursor: pointer; min-width: 0; transition: background .2s ease; }
+.pool-vchip:hover { background: color-mix(in srgb, var(--pool-w-b) 6%, transparent); }
+.pool-vchip::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2.5px; border-radius: 2px; background: transparent; transition: background .22s ease; }
+.pool-vchip[data-on="1"] { background: transparent; }
+.pool-vchip[data-on="1"]::after { background: var(--pool-w-b); }
+.pool-vchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.pvc-l { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); white-space: nowrap; }
 .pool-vchip[data-on="1"] .pvc-l { color: var(--text); font-weight: 600; }
-.pvc-l i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.pvc-l i { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
 .pvc-l i.sw-up { background: var(--pool-w-b); }
 .pvc-l i.sw-cup { background: var(--pool-w-a); }
 .pvc-l i.sw-car { background: #38b6c9; }
-.pvc-v { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.pvc-v b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.pvc-v { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.pvc-v b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.pool-vchip[data-on="1"] .pvc-v b { color: var(--pool-w-b); }
 .pvc-v small { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* 选中读数区（细线分区、无厚重卡片套卡片） */
-.rt-pool-read { min-width: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 12px; }
-.rt-pool-label { font-size: 13px; color: var(--dim); font-weight: 600; }
+/* 选中读数区（靠留白衔接，不叠厚重横线与色框） */
+.rt-pool-read { min-width: 0; display: flex; flex-direction: column; border-top: 0; padding-top: 8px; }
+.rt-pool-label { font-size: 12.5px; color: var(--dim); font-weight: 600; }
 .rt-pool-focus-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .rt-pool-big { font-size: 30px; line-height: 1.16; letter-spacing: -.4px; color: var(--text); font-variant-numeric: tabular-nums; transition: color .25s ease; }
 .rt-pool-big[data-tone="warn"] { color: var(--warn-tx); }
 .rt-pool-sim-badge { background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
-.rt-pool-subline { margin: 6px 0 0; font-size: 12px; color: var(--dim); line-height: 1.5; font-variant-numeric: tabular-nums; }
-.rt-pool-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.rt-pool-st { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.rt-pool-st + .rt-pool-st { border-left: 1px solid var(--line); padding-left: 10px; }
+.rt-pool-subline { margin: 5px 0 0; font-size: 12px; color: var(--dim); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.rt-pool-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; padding: 8px 0 2px; border: 0; }
+.rt-pool-st { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rt-pool-st + .rt-pool-st { border-left: 0; padding-left: 0; }
 .rt-pool-st small { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rt-pool-st b { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rt-pool-st b { font-size: 12.5px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rt-pool-st b[data-land-tone="lush"] { color: var(--ok, var(--accent)); }
 .rt-pool-st b[data-land-tone="dry"], .rt-pool-st b[data-land-tone="arid"] { color: var(--warn-tx); }
-.rt-pool-verdict { margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--text); padding-left: 10px; border-left: 3px solid var(--accent); }
-.rt-pool-verdict[data-tone="warn"] { border-left-color: var(--warn-tx); color: var(--warn-tx); }
-.rt-pool-verdict[data-tone="carry"], .rt-pool-verdict[data-tone="save"] { border-left-color: var(--pool-w-b); }
+.rt-pool-verdict { position: relative; margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--dim); padding-left: 12px; border-left: 0; }
+.rt-pool-verdict::before { content: ''; position: absolute; left: 0; top: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.rt-pool-verdict[data-tone="warn"] { color: var(--warn-tx); }
+.rt-pool-verdict[data-tone="warn"]::before { background: var(--warn-tx); }
+.rt-pool-verdict[data-tone="carry"]::before, .rt-pool-verdict[data-tone="save"]::before { background: var(--pool-w-b); }
 
-/* 内嵌紧凑试算 */
-.rt-pool-simbox { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-2, var(--line)); display: flex; flex-direction: column; gap: 8px; }
+/* 内嵌紧凑试算（低饱和水雾圆角岛 + 精细滑轨玉钮） */
+.rt-pool-simbox { margin-top: 12px; padding: 10px 12px; border-top: 0; border-radius: 12px; background: color-mix(in srgb, var(--pool-w-b) 7%, transparent); display: flex; flex-direction: column; gap: 8px; }
 .rt-pool-sim-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
-.rt-pool-sim-h b { color: var(--accent); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rt-pool-simbox input[type="range"] { width: 100%; accent-color: var(--accent); height: 26px; margin: 0; cursor: pointer; }
-.rt-pool-sim-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rt-pool-sim-h b { color: var(--pool-w-b); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rt-pool-simbox input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; height: 26px; margin: 0; cursor: pointer; }
+.rt-pool-simbox input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--pool-w-b) 24%, transparent); }
+.rt-pool-simbox input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: #f5f1e6; border: 2.5px solid var(--pool-w-b); box-shadow: 0 1px 4px rgba(24, 56, 84, .22); transition: transform .15s ease; }
+.rt-pool-simbox input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+html[data-mode="dark"] .rt-pool-simbox input[type="range"]::-webkit-slider-thumb { background: #24465c; border-color: #7ed9ff; }
+.rt-pool-simbox input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--pool-w-b) 24%, transparent); }
+.rt-pool-simbox input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #f5f1e6; border: 2.5px solid var(--pool-w-b); }
+.rt-pool-sim-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .rt-pool-sim-acts .mini { white-space: nowrap; justify-content: center; padding: 0 6px; font-size: 11.5px; }
 
 /* 月度独立结算（细线分隔四格） */

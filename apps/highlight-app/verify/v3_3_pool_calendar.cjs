@@ -134,7 +134,8 @@ function buildDom(mobile) {
   const poolLS0 = JSON.parse(w.localStorage.getItem('hlb:rhythm:pool') || '{}')
   const snap0 = poolLS0[todayKey]
   ok('首次进入本月页面即落库今日放水快照（每日一次）', !!snap0 && snap0.grantMs > 0, `grant=${snap0 ? snap0.grantMs / 60000 : 0} 分`)
-  const subBefore = $('[data-pool-focus-sub]').textContent
+  ok('生态卡默认聚焦主角「月云库余量」（低洼结余为配角）', $('[data-pool-tank]').getAttribute('data-vessel') === 'pool' &&
+    $('[data-pool-vchip="pool"]').getAttribute('data-on') === '1' && $('[data-pool-focus-label]').textContent.includes('月云库余量'))
 
   // 改今天锚点为超支大值 → 今日放水快照不变
   const bigTodayAnchor = Math.round((snap0.grantMs / 60000) * 2 + 30)
@@ -143,6 +144,9 @@ function buildDom(mobile) {
   await tick(80)
   const poolLS1 = JSON.parse(w.localStorage.getItem('hlb:rhythm:pool') || '{}')
   ok('今日用量变化后，今日放出额度快照保持不变（不实时重算）', poolLS1[todayKey].grantMs === snap0.grantMs)
+  // 先切到「今日可用」读数，再验证今日水杯实时剩余随已用更新
+  $('[data-pool-vchip="cup"]').click()
+  await tick(20)
   ok('今日水杯实时剩余可用随已用更新（提示补水或负余额）',
     $('[data-pool-focus-val]').textContent.trim().startsWith('−') || $('[data-pool-focus-sub]').textContent.includes('今日已用'))
 
@@ -263,6 +267,29 @@ function buildDom(mobile) {
     `${lsLush}/${lsMoist}/${lsDry}/${lsArid}`)
   ok('新沙盘为自然盆地与浮标水位牌结构、图内数字牌齐全且无旧方水箱', !!$('[data-pool-tank] .pond-buoy') && !!$('[data-pool-tank] .gauge-water') &&
     !!$('[data-pool-tank] [data-scene-rain-val]') && !!$('[data-pool-tank] [data-scene-evap-val]') && !$('[data-pool-tank] .pool-tank-glass'))
+  ok('雨级代表日均可用仪表：图内 4 颗雨级水滴 + 3 颗蒸发强度点齐全、无草稿虚线连接标注', $$('[data-pool-tank] .rain-pip').length === 4 &&
+    $$('[data-pool-tank] .evap-dot').length === 3 && !$('[data-pool-tank] .hud-link') && $$('[data-pool-tank] .rain-line').length === 56)
+  ok('图内牌面与云色避免刺眼亮纯白', String(w.getComputedStyle($('[data-pool-card]')).getPropertyValue('--hud-bg') || '').indexOf('255, 255, 255') === -1 &&
+    String(w.getComputedStyle($('[data-pool-card]')).getPropertyValue('--cloud-a') || '').trim().toLowerCase() !== '#ffffff')
+  ok('大地枯荣严格按近 7 个自然日窗口（不往前借更早日、缺记日不偷换窗口）', (() => {
+    const arr = []
+    for (let i = 10; i >= 1; i--) {
+      const isToday = i === 1
+      const outside = i >= 8
+      arr.push({
+        key: `2026-12-${String(28 - i).padStart(2, '0')}`, isFuture: false, isToday,
+        hasData: !isToday && i !== 5,
+        grantMs: outside ? 0 : 400 * M6,
+        usedMs: outside ? 900 * M6 : (isToday ? 60 : 70) * M6,
+      })
+    }
+    const r = upE.landStateOf(Object.assign({}, mkLandSe(400, 60), { days: arr }), 60 * M6, true)
+    return r.n === 7 && r.land === 'lush'
+  })())
+  ok('动画与动效性能减负：雨丝无逐帧遮罩、数字牌无滤镜、无圆珠轨道动画，大地标签收土壤注记不悬空遮挡', !$('[data-pool-tank] .rain-layer[mask]') &&
+    !$('[data-pool-tank] .scene-hud[filter]') && !$('[data-pool-tank] .pond-buoy[filter]') && !$('[data-pool-tank] .pool-drops') &&
+    !!$('[data-pool-tank] .soil-note [data-scene-land-txt]') && !$('[data-pool-tank] .land-chip') &&
+    $$('[data-pool-tank] .moist-only').length >= 4 && $$('[data-pool-tank] .lush-only').length >= 10)
   $('[data-pool-vchip="cup"]').click()
   await tick(20)
   const vMap = {}

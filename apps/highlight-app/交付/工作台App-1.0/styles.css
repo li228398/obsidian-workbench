@@ -3865,6 +3865,48 @@ html[data-a11y~="motion"] .rhy-tip.pop{animation:none}
 .hp-btns .set-btn,.health .set-btn.ghost{margin-bottom:0}
 .health .set-btn.ghost{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
 .health .set-btn.ghost:hover{background:var(--accent-soft);color:var(--text)}
+/* GitHub 云同步卡（沿用主题变量，全部 5 套主题自适配） */
+.gh-sync-sec{scroll-margin-top:72px}
+.gh-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gh-head-row h3{margin:0}
+.gh-state-pill{font-size:11px;color:var(--dim);background:var(--panel-2);border-radius:99px;padding:3px 9px;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gh-state-pill.ok{color:var(--accent);background:var(--accent-soft)}
+.gh-meta-line{margin:4px 0 12px;font-size:11.5px;color:var(--dim-2);line-height:1.5}
+.gh-form{display:grid;gap:9px}
+.gh-row2{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px}
+.gh-f{display:grid;gap:5px;min-width:0}
+.gh-f>span{font-size:11.5px;color:var(--dim);font-weight:500}
+.gh-f input[type="text"],.gh-f input[type="password"]{width:100%;box-sizing:border-box;min-height:38px;padding:8px 11px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg);color:var(--text);font-size:12.5px;font-family:inherit}
+.gh-f input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.gh-tok-wrap{display:flex;gap:6px;align-items:center}
+.gh-tok-wrap input{flex:1;min-width:0}
+.gh-eye{flex:0 0 auto;height:38px;padding:0 11px;border:1px solid var(--line-2);border-radius:10px;background:transparent;color:var(--dim);font-size:12px;cursor:pointer}
+.gh-eye:hover{color:var(--accent);border-color:var(--accent)}
+.gh-auto-row{display:flex;align-items:center;gap:8px;margin:10px 0 11px;font-size:12.5px;color:var(--text);cursor:pointer}
+.gh-auto-row input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.gh-msg{margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.6;word-break:break-word;background:var(--panel-2);color:var(--text)}
+.gh-msg.ok{background:var(--accent-soft);color:var(--text)}
+.gh-msg.err{background:var(--err-bg,rgba(205,70,60,.12));color:var(--err-tx,#b53b2e)}
+.gh-btn-row{display:grid;grid-template-columns:1.25fr 1.05fr .85fr;gap:7px}
+.gh-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 10px;border-radius:11px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid transparent;transition:opacity .15s ease,background .15s ease}
+.gh-btn svg{width:15px;height:15px;flex:0 0 auto}
+.gh-btn.primary{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
+.gh-btn.ghost{background:transparent;color:var(--accent);border-color:transparent}
+.gh-btn.ghost:hover{background:var(--accent-soft)}
+.gh-btn:disabled{opacity:.5;cursor:default}
+.gh-help{margin-top:10px;border-top:1px dashed var(--line-2);padding-top:8px}
+.gh-help summary{font-size:11.5px;color:var(--dim);cursor:pointer;list-style:none}
+.gh-help summary::-webkit-details-marker{display:none}
+.gh-help summary::before{content:'› ';color:var(--accent)}
+.gh-help[open] summary::before{content:'⌄ '}
+.gh-help-body{padding-top:6px}
+.gh-help-body p{margin:5px 0;font-size:11.5px;line-height:1.7;color:var(--dim)}
+.gh-help-body p b{color:var(--text)}
+.gh-link-btn{background:none;border:none;padding:4px 0;color:var(--err-tx,#b53b2e);font-size:11.5px;text-decoration:underline;cursor:pointer}
+@media(max-width:400px){
+  .gh-btn-row{grid-template-columns:1fr 1fr}
+  .gh-btn-row .gh-btn.primary{grid-column:1/-1}
+}
 @media(max-width:420px){
   .hp-kpi b{font-size:15px}
   .hp-todo-row small{flex-basis:46%}

@@ -36,6 +36,7 @@ const SHELL = [
   './src/rhythm-store.js',
   './src/usage-pages.js',
   './src/pack.js',
+  './src/cloud-sync.js',
   './src/channel.js',
   './src/library-hub.js',
   './src/app.js',

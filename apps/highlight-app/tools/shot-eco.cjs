@@ -242,6 +242,18 @@ async function shoot(cdp, opts) {
       file: '21-窄屏320-低洼积水生态沙盘.png', width: 320, height: 760, mobile: true, theme: 'glass',
       seed: { pastGrantMin: 340, todayGrantMin: 380, todayRatio: 0.55, targetCarryMin: 235, monthMin: 11400 },
     })
+    // 22 雨级对比特写 A：小雨级日均可用（今日约 3 小时 10 分 → 1 颗雨级水滴 + 细雨轻丝）
+    await shoot(cdp, {
+      file: '22-低洼积水生态主画特写-小雨级日均可用.png', width: 420, height: 900, mobile: true, theme: 'page', sel: '[data-pool-tank]',
+      seed: { pastGrantMin: 260, todayGrantMin: 190, todayRatio: 0.5, targetCarryMin: 175, monthMin: 11400 },
+      actions: [`document.querySelector('[data-pool-vchip="cup"]').click()`],
+    })
+    // 23 雨级对比特写 B：暴雨级日均可用（今日约 9 小时 → 4 颗雨级水滴全亮 + 积雨云与雨幕倾盆 + 葱茏湿地）
+    await shoot(cdp, {
+      file: '23-低洼积水生态主画特写-暴雨级日均可用.png', width: 420, height: 900, mobile: true, theme: 'page', sel: '[data-pool-tank]',
+      seed: { pastGrantMin: 420, todayGrantMin: 540, todayRatio: 0.62, targetCarryMin: 360, monthMin: 11400 },
+      actions: [`document.querySelector('[data-pool-vchip="cup"]').click()`],
+    })
   } finally {
     cdp.close()
     try { proc.kill() } catch (e) {}

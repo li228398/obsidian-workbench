@@ -24,7 +24,7 @@
 
   /** 只收这些前缀的本机键；快照副本单独排除 */
   const PREFIXES = ['hlb:', 'hl-read:', 'hl-like:', 'hl-likemeta:', 'hl-copy:', 'hl-pet:']
-  const EXCLUDE = ['hlb:snap:cur', 'hlb:snap:prev', SNAP_IDB_FLAG]
+  const EXCLUDE = ['hlb:snap:cur', 'hlb:snap:prev', SNAP_IDB_FLAG, 'hlb:ghsync:cfg']
 
   const GROUPS = [
     { key: 'like', name: '喜欢 / 特别喜欢', test: (k) => k.startsWith('hl-like:') || k.startsWith('hl-likemeta:') },

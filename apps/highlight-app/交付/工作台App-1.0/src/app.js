@@ -88,6 +88,8 @@
     persisted: true, persistNote: '',
     // v1.0 数据包：导入前先把解析结果与差异预览放在这里，用户确认后才 apply
     packPreview: null, packConfirmReplace: false,
+    // GitHub 云同步：操作进行中按钮锁定、状态消息内联可见
+    ghSyncBusy: '', ghSyncMsg: null,
     // v3.0：文件流合并「按文档 / 按增量」；兼容旧 tab=incr 启动记录
     tab: (() => {
       const sv = store.loadSettings().startView
@@ -1052,6 +1054,8 @@
     // v3.2：屏幕节律完全独立本机存储，不依赖快照；插件使用概况无快照时给镜像导出引导
     if (r.kind === 'tab' && r.tab === 'rhythm') { S.tab = 'rhythm'; syncMobileNav(); return renderRhythmPage() }
     if (r.kind === 'tab' && r.tab === 'plugin-usage') { S.tab = 'plugin-usage'; syncMobileNav(); return renderPluginUsagePage() }
+    // 数据健康（GitHub 云同步 / 数据包导入恢复）面向本机数据，不依赖镜像快照，未导入数据也能进入
+    if (r.kind === 'tab' && r.tab === 'health') { S.tab = 'health'; syncMobileNav(); return renderHealth() }
 
     if (!S.snap) { renderEmpty(); return }
 
@@ -9054,6 +9058,7 @@
           ${[['#/calendar', '日历'], ['#/stats', '统计'], ['#/draft', '写作区'],
              ['#/updates', '镜像更新'], ['#/health', '数据健康'], ['#/settings', '设置']]
             .map(([to, label]) => `<button class="hm-link" data-hmgo="${to}">${label}</button>`).join('')}
+          <button class="hm-link" data-gh-open="1">GitHub 云同步</button>
         </div>
       </section>
 
@@ -9063,6 +9068,11 @@
     main().querySelectorAll('[data-hmgo]').forEach((b) => {
       b.onclick = () => go(b.getAttribute('data-hmgo'))
     })
+    const ghOpenB = main().querySelector('[data-gh-open]')
+    if (ghOpenB) ghOpenB.onclick = () => {
+      go('#/health')
+      setTimeout(() => { const sec = main().querySelector('.gh-sync-sec'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 160)
+    }
     main().querySelectorAll('[data-hmday]').forEach((b) => {
       b.onclick = () => {
         const k = b.getAttribute('data-hmday')
@@ -9510,6 +9520,242 @@
     setTimeout(() => { try { location.reload() } catch (e) { /* 测试环境忽略 */ } }, 800)
   }
 
+  /* ------------------------------------------- GitHub 远程仓库云同步（复用我的数据包 v1） */
+
+  const ghApi = () => (window.HL && window.HL.cloudSync) || null
+
+  /** 从当前页面输入框读取并落盘配置（点按钮时也先读一次，未失焦的输入同样生效） */
+  function ghReadInputs() {
+    const cs = ghApi()
+    if (!cs) return null
+    const cur = cs.loadConfig()
+    const rootEl = main()
+    const val = (k) => { const el = rootEl.querySelector(`[data-gh="${k}"]`); return el ? el.value : undefined }
+    const repoIn = val('repo')
+    const next = Object.assign({}, cur, {
+      token: repoIn === undefined ? cur.token : String(val('token') != null ? val('token') : '').trim(),
+      repo: repoIn === undefined ? cur.repo : String(repoIn).trim(),
+      branch: val('branch') !== undefined ? String(val('branch')).trim() : cur.branch,
+      path: val('path') !== undefined ? String(val('path')).trim() : cur.path,
+    })
+    const apEl = rootEl.querySelector('input[data-gh="autoPush"]')
+    if (apEl) next.autoPush = !!apEl.checked
+    return cs.saveConfig(next)
+  }
+
+  function buildPackForCloud() {
+    const pack = packApi()
+    if (!pack) throw new Error('数据包模块未加载，请刷新页面再试')
+    store.flushCiteLog()
+    const keys = pack.collect()
+    const built = pack.build(keys, {
+      appVer: SW_VER,
+      snapshot: { sha256: S.sha || '', generatedAt: S.gen || 0, blocks: S.snap ? S.snap.blocks.length : 0 },
+    })
+    return { text: built.text, checksum: pack.checksum(pack.canonical(keys)), count: built.payload.sections.count }
+  }
+
+  /** 原地刷新云同步卡状态文字（不打断用户正在输入的焦点与光标） */
+  function ghPaintStatus() {
+    const cs = ghApi()
+    if (!cs) return
+    const cfg = cs.loadConfig()
+    const rootEl = main()
+    const stEl = rootEl.querySelector('[data-gh-status]')
+    if (stEl) {
+      const pr = cs.parseRepoInput(cfg.repo)
+      stEl.textContent = pr.ok ? `已绑定 ${pr.full}` : '尚未绑定仓库'
+      stEl.classList.toggle('ok', pr.ok)
+    }
+    const metaEl = rootEl.querySelector('[data-gh-meta]')
+    if (metaEl) {
+      const bits = []
+      if (cfg.lastPushAt) bits.push(`上次上传 ${hpAgo(cfg.lastPushAt)}`)
+      if (cfg.lastPullAt) bits.push(`上次拉取 ${hpAgo(cfg.lastPullAt)}`)
+      metaEl.textContent = bits.length ? bits.join(' · ') : '把本机数据备份到私有仓库，换手机可一键拉回'
+    }
+    const msgEl = rootEl.querySelector('[data-gh-msg]')
+    if (msgEl) {
+      if (S.ghSyncMsg) {
+        msgEl.hidden = false
+        msgEl.textContent = S.ghSyncMsg.text
+        msgEl.className = 'gh-msg ' + (S.ghSyncMsg.tone || 'info')
+      } else {
+        msgEl.hidden = true
+        msgEl.textContent = ''
+      }
+    }
+    const busy = S.ghSyncBusy
+    const labels = { test: '测试连接', push: '立即上传到云端', pull: '从云端拉取…' }
+    rootEl.querySelectorAll('[data-gh-btn]').forEach((b) => {
+      const k = b.getAttribute('data-gh-btn')
+      b.disabled = !!busy
+      const span = b.querySelector('span')
+      if (span) span.textContent = (busy === k && labels[k]) ? (k === 'test' ? '正在测试…' : k === 'push' ? '正在上传…' : '正在拉取…') : labels[k]
+    })
+  }
+
+  function ghSyncSectionHtml() {
+    const cs = ghApi()
+    if (!cs) return ''
+    const cfg = cs.loadConfig()
+    const pr = cs.parseRepoInput(cfg.repo)
+    return `<section class="set-sec gh-sync-sec" data-ghsync-card>
+      <div class="gh-head-row">
+        <h3>GitHub 云同步</h3>
+        <span class="gh-state-pill${pr.ok ? ' ok' : ''}" data-gh-status>${pr.ok ? esc('已绑定 ' + pr.full) : '尚未绑定仓库'}</span>
+      </div>
+      <p class="gh-meta-line" data-gh-meta>${cfg.lastPushAt || cfg.lastPullAt ? esc([cfg.lastPushAt ? '上次上传 ' + hpAgo(cfg.lastPushAt) : '', cfg.lastPullAt ? '上次拉取 ' + hpAgo(cfg.lastPullAt) : ''].filter(Boolean).join(' · ')) : '把本机数据备份到私有仓库，换手机可一键拉回'}</p>
+      <div class="gh-form">
+        <label class="gh-f"><span>远程仓库</span><input type="text" data-gh="repo" value="${esc(cfg.repo)}" placeholder="用户名/仓库名 或 https://github.com/..." autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <div class="gh-row2">
+          <label class="gh-f"><span>分支</span><input type="text" data-gh="branch" value="${esc(cfg.branch)}" placeholder="main" autocomplete="off" spellcheck="false"></label>
+          <label class="gh-f"><span>备份文件路径</span><input type="text" data-gh="path" value="${esc(cfg.path)}" placeholder="${esc(cs.DEFAULT_PATH)}" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="gh-f">
+          <span>访问令牌 Token</span>
+          <div class="gh-tok-wrap">
+            <input type="password" data-gh="token" value="${esc(cfg.token)}" placeholder="github_pat_...（只存本机，不进备份包）" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+            <button type="button" class="gh-eye" data-gh-eye aria-label="显示或隐藏令牌">显示</button>
+          </div>
+        </div>
+      </div>
+      <label class="gh-auto-row"><input type="checkbox" data-gh="autoPush" ${cfg.autoPush ? 'checked' : ''}><span>本地有变化时自动备份到云端</span></label>
+      <div class="gh-msg" data-gh-msg ${S.ghSyncMsg ? '' : 'hidden'}>${S.ghSyncMsg ? esc(S.ghSyncMsg.text) : ''}</div>
+      <div class="gh-btn-row">
+        <button type="button" class="gh-btn primary" data-gh-btn="push" ${S.ghSyncBusy ? 'disabled' : ''}>${ic('upload')}<span>${S.ghSyncBusy === 'push' ? '正在上传…' : '立即上传到云端'}</span></button>
+        <button type="button" class="gh-btn ghost" data-gh-btn="pull" ${S.ghSyncBusy ? 'disabled' : ''}>${ic('download')}<span>${S.ghSyncBusy === 'pull' ? '正在拉取…' : '从云端拉取…'}</span></button>
+        <button type="button" class="gh-btn ghost" data-gh-btn="test" ${S.ghSyncBusy ? 'disabled' : ''}>${ic('link')}<span>${S.ghSyncBusy === 'test' ? '正在测试…' : '测试连接'}</span></button>
+      </div>
+      <details class="gh-help">
+        <summary>怎么开通与使用（含 Token 获取图文步骤）</summary>
+        <div class="gh-help-body">
+          <p><b>1. 建一个私有仓库（用你现有 GitHub 账号即可，不用新注册账号）</b>：登录 github.com → 右上角 + → New repository → 填个名字（如 workbench-backup）→ 务必选 <b>Private</b> → 点创建。建议单独建一个专用备份仓库（「Initialize this repository with a README」勾不勾都可以，完全空白仓库也已兼容首传）；不建议用公开仓库，因为备份是明文 JSON。</p>
+          <p><b>2. 生成最小权限令牌</b>：头像 → Settings → 左侧最底部 Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token。Repository access 选 Only select repositories 勾选刚才的私有仓库；下方 Permissions 里找到 <b>Contents</b> 改为 <b>Read and write</b> → 生成并复制以 <b>github_pat_</b> 开头的令牌。</p>
+          <p><b>3. 上传与拉回</b>：粘贴令牌后先点「测试连接」，再点「立即上传到云端」。换手机时在新手机填相同仓库、分支与令牌，点「从云端拉取…」，在下方「差异预览」确认后选「合并导入」即可。</p>
+          <p><b>安全与范围</b>：令牌只保存在这台设备的本地存储里，<b>不会写进导出的备份包，也不会上传进仓库</b>。云同步复用「我的数据包 v1」（喜欢、已读、闪念、草稿、使用台账、设置等本机数据），<b>不含镜像快照正文</b>（换机后可在 Obsidian 镜像目录重新导入快照）。同步记录会出现在仓库 commit 历史里，因此强烈建议使用私有仓库。</p>
+          <p class="gh-clear-line"><button type="button" class="gh-link-btn" data-gh-clear-token="1">清除本机保存的 Token</button></p>
+        </div>
+      </details>
+    </section>`
+  }
+
+  async function ghRunAction(kind) {
+    const cs = ghApi()
+    if (!cs || S.ghSyncBusy) return
+    const cfg = ghReadInputs()
+    const client = cs.createClient(cfg)
+    S.ghSyncBusy = kind
+    S.ghSyncMsg = { text: kind === 'test' ? '正在连接 GitHub…' : kind === 'push' ? '正在打包并上传到私有仓库…' : '正在从仓库读取最新备份…', tone: 'info' }
+    ghPaintStatus()
+    try {
+      if (kind === 'test') {
+        const r = await client.testConnection()
+        const repoLabel = r.private ? '私有仓库' : '公开仓库（建议改为私有）'
+        S.ghSyncMsg = { text: `连接成功：${r.fullName}（${repoLabel}，默认分支 ${r.defaultBranch}）`, tone: r.private ? 'ok' : 'info' }
+        notify('GitHub 连接成功', { level: 'ok' })
+      } else if (kind === 'push') {
+        const built = buildPackForCloud()
+        const r = await client.push(built.text)
+        packApi().markExported()
+        cs.saveConfig(Object.assign({}, cs.loadConfig(), {
+          lastPushAt: r.pushedAt, lastCommit: r.commitSha, lastChecksum: built.checksum,
+          lastMsg: `commit ${r.commitShort}`,
+        }))
+        S.ghSyncMsg = { text: `上传成功：已备份 ${built.count} 项本机数据到 ${r.repoFull}（提交 ${r.commitShort || '已更新'}）`, tone: 'ok' }
+        notify('已上传到 GitHub 私有仓库', { level: 'ok' })
+      } else if (kind === 'pull') {
+        const r = await client.pull()
+        const pack = packApi()
+        const pr = pack.parse(r.text)
+        if (!pr.ok) throw new Error(pr.errors && pr.errors.length ? pr.errors.join('；') : '云端文件不是有效的「我的数据包」，未做任何修改')
+        cs.saveConfig(Object.assign({}, cs.loadConfig(), { lastPullAt: r.pulledAt }))
+        S.packPreview = { keys: pr.keys, payload: pr.payload, diff: pack.diff(pr.keys), warnings: pr.warnings || [], fromCloud: true }
+        S.packConfirmReplace = false
+        S.ghSyncMsg = { text: `已从云端拉取数据包（${r.text.length > 1024 ? (r.text.length / 1024).toFixed(1) + ' KB' : r.text.length + ' B'}），请在下方差异预览中确认后再导入`, tone: 'ok' }
+        notify('拉取成功，请确认差异预览后导入', { level: 'ok' })
+      }
+    } catch (e) {
+      const m = (e && e.message) ? e.message : String(e)
+      S.ghSyncMsg = { text: m, tone: 'err' }
+      if (kind !== 'auto') notify(m, { level: 'err', ms: 5200 })
+    } finally {
+      S.ghSyncBusy = ''
+      if (kind === 'pull' && S.packPreview) {
+        renderHealth()
+        setTimeout(() => {
+          const pvEl = main().querySelector('.hp-preview')
+          if (pvEl) pvEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 60)
+      } else {
+        ghPaintStatus()
+      }
+    }
+  }
+
+  function bindGhSyncCard() {
+    const card = main().querySelector('[data-ghsync-card]')
+    if (!card) return
+    card.querySelectorAll('[data-gh]').forEach((el) => {
+      el.addEventListener('change', () => { ghReadInputs() })
+    })
+    const eye = card.querySelector('[data-gh-eye]')
+    if (eye) eye.onclick = () => {
+      const inp = card.querySelector('input[data-gh="token"]')
+      if (!inp) return
+      const show = inp.type === 'password'
+      inp.type = show ? 'text' : 'password'
+      eye.textContent = show ? '隐藏' : '显示'
+    }
+    card.querySelectorAll('[data-gh-btn]').forEach((b) => {
+      b.onclick = () => { ghRunAction(b.getAttribute('data-gh-btn')) }
+    })
+    const clr = card.querySelector('[data-gh-clear-token]')
+    if (clr) clr.onclick = () => {
+      const cs = ghApi()
+      cs.saveConfig(Object.assign({}, cs.loadConfig(), { token: '', autoPush: false }))
+      const inp = card.querySelector('input[data-gh="token"]')
+      if (inp) inp.value = ''
+      const ap = card.querySelector('input[data-gh="autoPush"]')
+      if (ap) ap.checked = false
+      S.ghSyncMsg = { text: '已清除本机保存的 Token（云端仓库里的历史备份文件不受影响）', tone: 'info' }
+      ghPaintStatus()
+    }
+  }
+
+  /** 自动云同步节流循环：每 60s 检查一次，开关开启 + 数据指纹有变化 + 距上次 ≥20 分钟才静默上传 */
+  function tickGhAutoSync() {
+    const cs = ghApi()
+    const pack = packApi()
+    if (!cs || !pack || S.ghSyncBusy) return
+    const cfg = cs.loadConfig()
+    if (!cfg.autoPush || !cfg.token || !cs.parseRepoInput(cfg.repo).ok) return
+    let sum = ''
+    try { const keys = pack.collect(); sum = pack.checksum(pack.canonical(keys)) } catch { return }
+    if (!cs.shouldAutoPush(cfg, sum, Date.now())) return
+    const client = cs.createClient(cfg)
+    S.ghSyncBusy = 'auto'
+    try {
+      store.flushCiteLog()
+      const built = pack.build(pack.collect(), { appVer: SW_VER })
+      client.push(built.text, { message: `chore(workbench): 自动云备份 ${new Date().toLocaleString('zh-CN', { hour12: false })}` })
+        .then((r) => {
+          cs.saveConfig(Object.assign({}, cs.loadConfig(), { lastPushAt: r.pushedAt, lastCommit: r.commitSha, lastChecksum: sum }))
+          pack.markExported()
+          if (S.tab === 'health') ghPaintStatus()
+        })
+        .catch(() => { /* 静默自动备份失败不打扰用户，下次节流周期重试 */ })
+        .finally(() => { S.ghSyncBusy = '' })
+    } catch { S.ghSyncBusy = '' }
+  }
+  if (typeof setTimeout === 'function') {
+    const loop = () => {
+      const t = setTimeout(() => { try { tickGhAutoSync() } catch { /* 忽略 */ } loop() }, 60000)
+      if (t && typeof t.unref === 'function') t.unref()
+    }
+    loop()
+  }
+
   /** #/health · 数据健康：备份状态 / 配额 / 快照副本 / 待办 / 明细 / 导入预览 */
   function renderHealth() {
     const pack = packApi()
@@ -9549,7 +9795,7 @@
         .filter((r) => r.a || r.b)
         .map((r) => `<div class="hp-row"><span>${esc(r.name)}</span><b>${r.a} → ${r.b}</b></div>`).join('')
       preview = `<section class="set-sec hp-preview">
-        <h3>导入前 · 差异预览</h3>
+        <h3>${pv.fromCloud ? '从云端拉取' : '导入前'} · 差异预览</h3>
         <p class="set-note">文件导出于 ${esc(views.fmtDate(pv.payload.exportedAt) || '—')} · ${d.incomingKeys} 项 / ${hpBytes(d.bytes)}。<b>合并</b> = 新增 ${d.added}、覆盖 ${d.changed}，本机多出的 ${d.removed} 项保留；<b>覆盖</b> = 先清空本机全部 ${d.currentKeys} 项再写入。</p>
         <div class="hp-rows">${grow || '<div class="hp-row"><span>这个数据包是空的</span></div>'}</div>
         ${pv.warnings.length ? `<p class="set-note">${esc(pv.warnings.join('；'))}</p>` : ''}
@@ -9583,6 +9829,8 @@
           <p class="set-note">${snap.mode === 'idb' ? '快照正文另存 IndexedDB，<b>不占</b>上面这块本地存储配额。' : ''}${pct >= 80 ? ic('warn') + ' 接近配额上限，建议先导出数据包，再清理不需要的本机记录。' : '配额按浏览器常见值估算，实际因环境而异；这里只显示占用，不会自动删任何东西。'}</p>
         </div>
       </section>
+
+      ${ghSyncSectionHtml()}
 
       <section class="set-sec">
         <h3>快照副本与回退</h3>
@@ -9623,10 +9871,11 @@
       </section>
     </div>`
 
-    $('hp-back').onclick = () => go('#/timeline')
+    $('hp-back').onclick = () => go(S.snap ? '#/timeline' : '#/me')
     $('hp-export').onclick = exportPrivateData
     $('hp-import').onclick = openPackFile
     bindPackFile()
+    bindGhSyncCard()
     if (pv) {
       $('pack-merge').onclick = () => applyPack('merge')
       $('pack-replace').onclick = () => applyPack('replace')
