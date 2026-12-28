@@ -148,22 +148,22 @@
   /* ------------------------------------------------- 蓄水池 SVG 波形与月历格 */
 
   function wavePathD(period, amp, baseY) {
-    const p = Number(period) || 160
+    const p = Number(period) || 120
     const a = Number(amp) || 4
-    const y0 = Number(baseY) || 10
-    let d = `M ${(-2 * p).toFixed(1)} ${y0.toFixed(1)}`
-    for (let x = -2 * p; x <= 3 * p; x += 4) {
+    const y0 = Number(baseY) || 0
+    let d = `M ${(-4 * p).toFixed(1)} ${y0.toFixed(1)}`
+    for (let x = -4 * p; x <= 5 * p; x += 4) {
       const y = y0 + a * Math.sin((x / p) * Math.PI * 2)
       d += ` L ${x.toFixed(1)} ${y.toFixed(2)}`
     }
-    return `${d} L ${(3 * p).toFixed(1)} 340 L ${(-2 * p).toFixed(1)} 340 Z`
+    return `${d} L ${(5 * p).toFixed(1)} 180 L ${(-4 * p).toFixed(1)} 180 Z`
   }
 
   function waveLineD(period, amp) {
-    const p = Number(period) || 180
+    const p = Number(period) || 120
     const a = Number(amp) || 4
-    let d = `M ${(-2 * p).toFixed(1)} 0`
-    for (let x = -2 * p; x <= 3 * p; x += 4) {
+    let d = `M ${(-4 * p).toFixed(1)} 0`
+    for (let x = -4 * p; x <= 5 * p; x += 4) {
       const y = a * Math.sin((x / p) * Math.PI * 2)
       d += ` L ${x.toFixed(1)} ${y.toFixed(2)}`
     }
@@ -193,7 +193,44 @@
     return { level: 4, name: '暴雨' }
   }
 
-  /** 统一计算云雨生态参考当前展示状态（首次 HTML 与无重绘 applyPoolVisual 共用） */
+  /**
+   * 大地健康形态：看近 7 天（含今日试算蒸发）蒸发量与降雨量的净余率。
+   * 蒸发长期大于降雨 → 偏干/干旱龟裂；蒸发小于降雨持续结余 → 草木葱茏长出绿植。
+   * 仅作生态可视化参考，不读写任何打卡与健康预算。
+   */
+  function landStateOf(se, todayEvapMs, isCur) {
+    const days = Array.isArray(se.days) ? se.days : []
+    const pick = (d) => ({ r: Math.max(0, Number(d.grantMs) || 0), e: Math.max(0, Number(d.usedMs) || 0) })
+    let win
+    if (isCur) {
+      const others = days.filter((d) => d && !d.isFuture && !d.isToday && d.hasData).slice(-6).map(pick)
+      const todayRain = Math.max(0, Number(se.today && se.today.grantMs) || 0)
+      win = others.concat([{ r: todayRain, e: Math.max(0, Number(todayEvapMs) || 0) }]).slice(-7)
+    } else {
+      win = days.filter((d) => d && !d.isFuture && d.hasData).slice(-7).map(pick)
+    }
+    const rainSum = win.reduce((a, b) => a + b.r, 0)
+    const evapSum = win.reduce((a, b) => a + b.e, 0)
+    let netRatio
+    if (isCur && win.length > 1) {
+      const past = win.slice(0, -1)
+      const pr = past.reduce((a, b) => a + b.r, 0), pe = past.reduce((a, b) => a + b.e, 0)
+      const recentRatio = pr > 0 ? (pr - pe) / pr : 0
+      const todayR = win[win.length - 1].r, todayE = win[win.length - 1].e
+      const todayRatio = todayR > 0 ? (todayR - todayE) / Math.max(todayR, 120 * MIN) : 0
+      netRatio = recentRatio * 0.6 + todayRatio * 0.4
+    } else {
+      netRatio = rainSum > 0 ? (rainSum - evapSum) / rainSum : (evapSum > 0 ? -1 : 0)
+    }
+    let land = 'moist', label = '水土平衡'
+    if (netRatio >= 0.12) { land = 'lush'; label = '草木葱茏' }
+    else if (netRatio < -0.26) { land = 'arid'; label = '干旱龟裂' }
+    else if (netRatio < -0.10) { land = 'dry'; label = '土壤偏干' }
+    const pctTxt = (netRatio >= 0 ? '+' : '') + Math.round(netRatio * 100) + '%'
+    return { land, label, netRatio, pctTxt, n: win.length, rainMs: rainSum, evapMs: evapSum }
+  }
+
+  /** 统一计算低洼积水生态沙盘当前展示状态（首次 HTML 与无重绘 applyPoolVisual 共用） */
   function poolViewState(st, settle, simMin, modeIn, vesselIn) {
     const se = settle
     const isCur = se.isCurrentMonth
@@ -233,111 +270,118 @@
     }
     const usedNow = sim ? sim.simUsedMs : t.usedMs
     const evapLv = usedNow >= t.grantMs * 1.15 ? 3 : usedNow >= t.grantMs * 0.85 ? 2 : 1
+    const ls = landStateOf(se, usedNow, isCur)
+    const cupPc = Math.max(0, Math.min(100, cupP))
+    const geoVars = {
+      upperY: (110 - (upP / 100) * 64).toFixed(2) + 'px',
+      cupY: (202 - (cupPc / 100) * 44).toFixed(2) + 'px',
+      carryY: (281 - (carP / 100) * 51).toFixed(2) + 'px',
+    }
 
     let bigLabel = '', bigVal = '', sub = '', verdict = '', verdictTone = 'info'
     let stats = []
     if (!isCur) {
       if (vessel === 'pool') {
-        bigLabel = '月末云量剩余'
+        bigLabel = '月末云库剩余（月库总量余水）'
         bigVal = fmtPoolSign(se.poolRemainingMs)
-        sub = `月度云量总库 ${fmtPoolDur(se.monthTotalMs)} · 已结算消耗 ${fmtPoolDur(se.settledUsedMs)}`
+        sub = `月度云库总库 ${fmtPoolDur(se.monthTotalMs)} · 已结算消耗 ${fmtPoolDur(se.settledUsedMs)}`
         poolMs = se.poolRemainingMs
       } else if (vessel === 'carry') {
-        bigLabel = '月末结余池塘蓄水'
+        bigLabel = '月末低洼池塘蓄水'
         bigVal = fmtPoolDur(se.carryMs)
-        sub = `池塘封顶 ${fmtPoolDur(se.carryCapMs)} · 本月池塘补水累计 ${fmtPoolDur(se.carryRefilledMs)}`
+        sub = `低洼池塘封顶 ${fmtPoolDur(se.carryCapMs)} · 本月池塘补水累计 ${fmtPoolDur(se.carryRefilledMs)}`
       } else {
         bigLabel = '本月日均蒸发（日均使用）'
         bigVal = fmtPoolDur(se.avgUsedMs)
         sub = `按 ${se.recordedDays} 天有记录日期统计 · 全月预估 ${fmtPoolDur(se.recordedDays ? Math.round((se.totalUsedMs / se.recordedDays) * se.daysInMonth) : 0)}`
       }
-      verdict = `本月每日结余 ${fmtPoolDur(se.totalSaveMs)}、每日超出 ${fmtPoolDur(se.totalOverMs)}；本沙盘仅作月度动态参考。`
+      verdict = `本月每日结余 ${fmtPoolDur(se.totalSaveMs)}、每日超出 ${fmtPoolDur(se.totalOverMs)}；近 7 个记录日净余率 ${ls.pctTxt}，大地呈「${ls.label}」。本沙盘仅作月度动态参考。`
       verdictTone = 'info'
       stats = [
         { l: '每日结余合计', v: fmtPoolDur(se.totalSaveMs) },
         { l: '每日超出合计', v: fmtPoolDur(se.totalOverMs) },
-        { l: '本月日均', v: fmtPoolDur(se.avgUsedMs) },
+        { l: '大地形态', v: ls.label },
       ]
       cupP = se.cupScaleMs > 0 ? Math.max(0, Math.min(100, Math.round((se.avgUsedMs / se.cupScaleMs) * 1000) / 10)) : 0
-      return {
+      const cupPc0 = Math.max(0, Math.min(100, cupP))
+      return Object.assign({
         mode, vessel, isCur, bigLabel, bigVal, tone: se.poolRemainingMs < 0 && vessel === 'pool' ? 'warn' : '',
         sub, verdict, verdictTone, simExtra: 0, simBadgeTxt: '',
         rainName: rain.name, rainLevel: rain.level, evapLv: 1, cloudExtra: false,
         refilling: false, saveFlow: false, overflow: false, emptyCup: false,
-        upperY: (122 - (upP / 100) * 86).toFixed(2) + 'px',
-        cupY: (301 - (cupP / 100) * 92).toFixed(2) + 'px',
-        carryY: (301 - (carP / 100) * 92).toFixed(2) + 'px',
+        land: ls.land, landLabel: ls.label, landPctTxt: ls.pctTxt,
+        sceneRainK: '日均雨云', sceneRainVal: fmtPoolDur(se.monthTotalMs / Math.max(1, se.daysInMonth)),
+        sceneEvapK: '日均蒸发', sceneEvapVal: fmtPoolDur(se.avgUsedMs),
         poolCapTxt: fmtPoolDur(poolMs), cupCapTxt: fmtPoolDur(se.avgUsedMs), carryCapTxt: fmtPoolDur(carryMs),
         upperPctTxt: `${Math.round(se.poolLevelPct)}%`, cupPctTxt: `日均占 ${Math.round(cupP)}%`, carryPctTxt: `${Math.round(carP)}%`,
         stats,
-      }
+      }, geoVars)
     }
 
     if (vessel === 'pool') {
-      bigLabel = mode === 'save' || simExtra > 0 ? '预计月末云量剩余' : '当前天空云量（月度余量）'
+      bigLabel = mode === 'save' || simExtra > 0 ? '预计月末月库云量剩余' : '本月天空云库（月度总余水）'
       bigVal = fmtPoolSign(poolMs)
-      sub = `月度云量总库 ${fmtPoolDur(se.monthTotalMs)} · 今日降水后余量 ${fmtPoolDur(t.poolAfterGrantMs)}`
+      sub = `月度云库总量 ${fmtPoolDur(se.monthTotalMs)} · 今日降雨放出后余 ${fmtPoolDur(t.poolAfterGrantMs)}`
     } else if (vessel === 'carry') {
-      bigLabel = mode === 'save' ? '今晚入塘后池塘蓄水' : (refilling ? '池塘调水后剩余蓄水' : '结余池塘当前蓄水')
+      bigLabel = mode === 'save' ? '今晚入洼后低洼池塘蓄水' : (refilling ? '低洼池塘调水后蓄水' : '低洼池塘当前蓄水')
       bigVal = fmtPoolDur(carryMs)
-      sub = `池塘蓄水封顶 ${fmtPoolDur(se.carryCapMs)} · 已蓄 ${Math.round(carP)}%`
+      sub = `池塘封顶 ${fmtPoolDur(se.carryCapMs)} · 已蓄 ${Math.round(carP)}%`
     } else {
       if (mode === 'save' && simClose) {
         bigLabel = '今晚收工预计结余总量'
         bigVal = fmtPoolDur(simClose.toCarryMs + simClose.backMs)
-        sub = `其中入塘蓄水 ${fmtPoolDur(simClose.toCarryMs)} · 满塘回云 ${fmtPoolDur(simClose.backMs)}`
+        sub = `其中汇入低洼池塘 ${fmtPoolDur(simClose.toCarryMs)} · 满洼溢流回补云库 ${fmtPoolDur(simClose.backMs)}`
       } else {
-        bigLabel = simExtra > 0 ? '试算后今日降水余量' : '今日降水剩余可用'
+        bigLabel = simExtra > 0 ? '试算后今日降雨余量' : '今日降雨剩余可用'
         bigVal = fmtPoolSign(cupMs)
-        sub = `${rain.name} · 今日动态降水 ${fmtPoolDur(t.grantMs)} · 今日已用（蒸发）${fmtPoolDur(usedNow)}`
+        sub = `${rain.name} ${fmtPoolDur(t.grantMs)} · 今日已用 ${fmtPoolDur(usedNow)}`
       }
     }
     const tone = (vessel === 'cup' && cupMs < 0) || (vessel === 'pool' && poolMs < 0) ? 'warn' : ''
-
     if (mode === 'save' && simClose) {
-      if (simClose.backMs > 0) { verdict = `池塘已满，今晚多余结余 ${fmtPoolDur(simClose.backMs)} 化作水汽回流云层。`; verdictTone = 'carry' }
-      else if (simClose.toCarryMs > 0) { verdict = `今晚收工把未用完的降水结余 ${fmtPoolDur(simClose.toCarryMs)} 汇入池塘，明早照常下雨。`; verdictTone = 'save' }
-      else { verdict = '今日降水已用尽或超支，今晚无新增结余入塘，明早照常按剩余日均降水。'; verdictTone = 'info' }
+      if (simClose.backMs > 0) { verdict = `低洼池塘已蓄满，今晚多余结余 ${fmtPoolDur(simClose.backMs)} 溢流化作水汽回补云库`; verdictTone = 'carry' }
+      else if (simClose.toCarryMs > 0) { verdict = `今晚收工把结余 ${fmtPoolDur(simClose.toCarryMs)} 汇入低洼池塘，明早照常下雨`; verdictTone = 'save' }
+      else { verdict = `今日降雨已用尽或超支，今晚无新增结余入洼`; verdictTone = 'info' }
       stats = [
-        { l: '今晚入塘结余', v: fmtPoolDur(simClose.toCarryMs) },
-        { l: '满塘回流云量', v: fmtPoolDur(simClose.backMs) },
-        { l: '明日预计降水', v: fmtPoolDur(simClose.tomorrowGrantMs) },
+        { l: '今晚入洼结余', v: fmtPoolDur(simClose.toCarryMs) },
+        { l: '满洼回补云库', v: fmtPoolDur(simClose.backMs) },
+        { l: '大地形态', v: ls.label },
       ]
     } else {
       if (sim.overMs > 0) {
-        if (sim.poolExtraMs > 0) { verdict = `蒸发超支 ${fmtPoolDur(sim.overMs)}：池塘补水 ${fmtPoolDur(sim.carryUsedMs)}，云量垫付 ${fmtPoolDur(sim.poolExtraMs)}。`; verdictTone = 'warn' }
-        else { verdict = `蒸发超出今日降水 ${fmtPoolDur(sim.overMs)}：正从结余池塘调水补入 ${fmtPoolDur(sim.carryUsedMs)}。`; verdictTone = 'carry' }
+        if (sim.poolExtraMs > 0) { verdict = `蒸发超支 ${fmtPoolDur(sim.overMs)}：池塘调水 ${fmtPoolDur(sim.carryUsedMs)}，云库额外补雨 ${fmtPoolDur(sim.poolExtraMs)}`; verdictTone = 'warn' }
+        else { verdict = `蒸发超出降雨 ${fmtPoolDur(sim.overMs)}：抽低洼池塘蓄水补入 ${fmtPoolDur(sim.carryUsedMs)}，水位下降`; verdictTone = 'carry' }
       } else if (sim.toCarryMs > 0) {
         verdict = sim.backMs > 0
-          ? `预计今晚结余入塘 ${fmtPoolDur(sim.toCarryMs)}，满塘后多出的 ${fmtPoolDur(sim.backMs)} 蒸腾回云。`
-          : `预计今晚结余 ${fmtPoolDur(sim.toCarryMs)} 汇入池塘（明早仍按剩余日均降水）。`
+          ? `预计今晚结余入洼 ${fmtPoolDur(sim.toCarryMs)}，满洼溢流 ${fmtPoolDur(sim.backMs)} 回补云库`
+          : `预计今晚结余 ${fmtPoolDur(sim.toCarryMs)} 汇入低洼池塘，明早按剩余日均下雨`
         verdictTone = 'save'
       } else if (sim.backMs > 0 && sim.cupRemainMs > 0) {
-        verdict = `结余池塘已蓄满，预计今晚结余 ${fmtPoolDur(sim.backMs)} 将全部化作水汽回流云层。`
+        verdict = `池塘已满，今晚预计结余 ${fmtPoolDur(sim.backMs)} 化作水汽回补云库`
         verdictTone = 'carry'
       } else {
-        verdict = `今日降水（${rain.name}）刚好用完，池塘暂未调水。`
+        verdict = `今日降雨（${rain.name}）刚好用完，池塘暂不补水`
         verdictTone = 'info'
       }
       stats = [
-        { l: '今日降水（动态）', v: `${rain.name} ${fmtPoolDur(t.grantMs)}` },
-        { l: simExtra > 0 ? '试算蒸发总量' : '蒸发已用', v: fmtPoolDur(sim.simUsedMs) },
-        { l: '明日预计降水', v: fmtPoolDur(sim.tomorrowGrantMs) },
+        { l: '今日降雨', v: `${rain.name} ${fmtPoolDur(t.grantMs)}` },
+        { l: simExtra > 0 ? '试算蒸发' : '今日蒸发', v: fmtPoolDur(sim.simUsedMs) },
+        { l: '大地形态', v: ls.label },
       ]
     }
 
-    return {
+    return Object.assign({
       mode, vessel, isCur, bigLabel, bigVal, tone, sub, verdict, verdictTone,
       simExtra, simBadgeTxt: `试算 +${simExtra} 分 · 复位`,
       rainName: rain.name, rainLevel: rain.level, evapLv, cloudExtra: !!(sim && sim.poolExtraMs > 0),
       refilling, saveFlow, overflow, emptyCup,
-      upperY: (122 - (upP / 100) * 86).toFixed(2) + 'px',
-      cupY: (301 - (cupP / 100) * 92).toFixed(2) + 'px',
-      carryY: (301 - (carP / 100) * 92).toFixed(2) + 'px',
+      land: ls.land, landLabel: ls.label, landPctTxt: ls.pctTxt,
+      sceneRainK: '今日降雨', sceneRainVal: fmtPoolDur(t.grantMs),
+      sceneEvapK: '今日蒸发', sceneEvapVal: fmtPoolDur(usedNow),
       poolCapTxt: fmtPoolSign(poolMs), carryCapTxt: fmtPoolDur(carryMs), cupCapTxt: mode === 'save' ? '收工后' : fmtPoolSign(cupMs),
       upperPctTxt: `${Math.round(upP)}%`, cupPctTxt: mode === 'save' ? `${fmtPoolDur(cupMs)}` : `${Math.round(cupP)}%`, carryPctTxt: `${Math.round(carP)}%`,
       stats,
-    }
+    }, geoVars)
   }
 
   /** 交互无重绘更新生态水位、降雨等级、蒸发强度、水流状态与选中态 */
@@ -362,6 +406,7 @@
       if (t.saveFlow) tank.setAttribute('data-save-flow', '1'); else tank.removeAttribute('data-save-flow')
       if (t.overflow) tank.setAttribute('data-overflow', '1'); else tank.removeAttribute('data-overflow')
       if (t.emptyCup) tank.setAttribute('data-cup-zero', '1'); else tank.removeAttribute('data-cup-zero')
+      tank.setAttribute('data-land', t.land)
     }
     const card = root.querySelector('[data-pool-card]')
     if (card) card.setAttribute('data-sim', t.simExtra > 0 ? '1' : '0')
@@ -384,9 +429,22 @@
     setTxt('[data-pool-upper-pct]', t.upperPctTxt)
     setTxt('[data-pool-cup-pct]', t.cupPctTxt)
     setTxt('[data-pool-carry-pct]', t.carryPctTxt)
+    setTxt('[data-scene-rain-k]', t.sceneRainK)
+    setTxt('[data-scene-rain-val]', t.sceneRainVal)
+    setTxt('[data-scene-rain-lv]', t.rainName)
+    setTxt('[data-scene-evap-k]', t.sceneEvapK)
+    setTxt('[data-scene-evap-val]', t.sceneEvapVal)
+    setTxt('[data-scene-carry-val]', t.carryCapTxt)
+    setTxt('[data-scene-carry-pct]', `${t.carryPctTxt}`)
+    setTxt('[data-scene-land-txt]', t.landLabel)
+    setTxt('[data-scene-land-pct]', t.landPctTxt)
     t.stats.forEach((s, i) => {
       setTxt(`[data-pool-sl="${i}"]`, s.l)
       setTxt(`[data-pool-sv="${i}"]`, s.v)
+      if (i === 2) {
+        const sv = root.querySelector('[data-pool-sv="2"]')
+        if (sv) sv.setAttribute('data-land-tone', t.land)
+      }
     })
     root.querySelectorAll('[data-rt-pool-mode]').forEach((b) => {
       const on = b.getAttribute('data-rt-pool-mode') === t.mode
@@ -406,7 +464,7 @@
     return t
   }
 
-  /** 「i」详情图标点击后打开的抽屉说明：生态系统口径、闭环调用、静态与动态隔离边界 */
+  /** 「i」详情图标点击后打开的抽屉说明：低洼积水生态口径、闭环调用、大地枯荣、静态与动态隔离边界 */
   function poolGuideHtml(se, settings, icFn) {
     const ic = typeof icFn === 'function' ? icFn : () => ''
     if (!se) return '<p class="rt-note">暂无数据</p>'
@@ -417,22 +475,23 @@
     return `<div class="rt-pg">
       <div class="rt-pg-eq">
         <small>两套标准完全分开（最重要）</small>
-        <div class="rt-pg-eq-f">健康打卡看「固定健康标准」：不统计、不结转每日结余或超支；云雨生态只看「月度动态余量」，是你个人的参考沙盘。</div>
+        <div class="rt-pg-eq-f">健康打卡看「静态健康标准」：不统计、不结转每日结余或超支；这张生态沙盘只看「月度动态余量」与近 7 天蒸发/降雨关系，是你个人的动态参考画。</div>
         <span class="rt-pg-ok">${se.poolConservationOk ? '✓ 生态参考账本内部逐毫秒守恒，且不会改动打卡预算' : '按已结算日汇总'}</span>
       </div>
       <ol class="rt-pg-list">
-        <li><span class="rt-pg-ic">${ic('inbox')}</span><div><b>① 云量 → 降水（月度总量 → 动态日均可用）</b><p>「云量」是月度动态总水量。每天首次打开时按「剩余云量 ÷ 本月剩余天数」下一场雨，这就是<strong>今日动态日均可用降水</strong>；下完存快照，当天不再重算，第二天按新的剩余日均再下。</p></div></li>
-        <li><span class="rt-pg-ic">${ic('bolt')}</span><div><b>② 降雨等级怎么分</b><p>按今日降水时长（今日动态放出额度）分 4 档：<strong>小雨 &lt;4小时、中雨 4–6小时、大雨 6–8小时、暴雨 ≥8小时</strong>。雨丝疏密与动画速度随等级变化，只用来直观感受当天余量宽裕程度。</p></div></li>
-        <li><span class="rt-pg-ic">${ic('sun')}</span><div><b>③ 蒸发量与结余入塘</b><p>「蒸发量」就是当天真实使用时长，太阳热蒸汽强度随已用量上升。今天用不完的降水不会消失，收工跨日结算时汇入右侧<strong>结余池塘</strong>蓄水；第二天照样按剩余日均正常降水。</p></div></li>
-        <li><span class="rt-pg-ic">${ic('refresh')}</span><div><b>④ 结余如何被调用：池塘补水与满塘回云</b><p>当天蒸发超过今日降水（超支）时，优先从「结余池塘」调水补进流域（左侧弧形水流），池塘抽干了还不够才由「云量」额外垫付。池塘蓄水达到封顶（当前 ${capLabel}，默认 8 小时）即不再自动补入，多出的结余化作水汽沿右侧外环回流云量，闭环不浪费。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('sun')}</span><div><b>① 日均可用 → 今日降雨量</b><p>月度总量像天空里的<strong>云库</strong>。每天首次打开按「剩余云库 ÷ 本月剩余天数」放出<strong>今日动态日均可用</strong>，在这幅画里就是<strong>今日降雨量</strong>（左上数字牌与左岸量雨筒液面）。下雨后存快照，当天不再重算，次日按新的剩余日均再下。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('bolt')}</span><div><b>② 今日实际使用 → 今日蒸发量</b><p>今日实际使用时长就是<strong>蒸发量</strong>（右上数字牌与水面上升腾的蒸汽）。用得越多，蒸汽越浓、升得越快；上方小太阳的光晕也代表蒸发动力。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('inbox')}</span><div><b>③ 大地低洼处的积水 → 结余蓄水池</b><p>地形中间的<strong>低洼盆地积水（低洼池塘）</strong>就是蓄水池。未用完的降雨结余汇入这里（左坡山涧小溪流入、水位上升）；图内浮标数字牌随水位一起升降，右岸水尺上的刻度对应百分比、红色刻度线为封顶线（当前 ${capLabel}，默认 8 小时）。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('refresh')}</span><div><b>④ 闭环调水：超支抽池水，池干云库补，满洼回补云</b><p>当蒸发（实际使用）超过今日降雨时，优先抽低洼池塘蓄水补进今日用水（地下涌泉流流向量雨筒、池塘水位额外下降）；池塘抽干还不够才由月云库额外补雨。池塘蓄满封顶后，多出的结余化作右侧水汽弧线回补云库，闭环不浪费。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('check')}</span><div><b>⑤ 大地枯荣＝近期健康形态</b><p>大地颜色与植被看<strong>近 7 天（含今日试算蒸发）蒸发量与降雨量的净余率</strong>：净余 ≥12% 为「草木葱茏」，坡地长出灌木、小树苗与野花；±10% 内为「水土平衡」；净余 −10%～−26% 为「土壤偏干」，草色泛黄；低于 −26% 为「干旱龟裂」，大地呈干黄土色并出现地表裂纹、草木枯萎。拖动试算蒸发滑块或点「结余入洼 / 超支试算」，能直观看到大地实时枯荣变化。</p></div></li>
       </ol>
-      <div class="rt-pg-sep">静态健康标准 vs 动态生态参考</div>
+      <div class="rt-pg-sep">静态健康标准 vs 动态日均可用</div>
       <ul class="rt-pg-notes">
-        <li><b>静态健康标准（用于打卡）</b>：就是上方设置里的固定每日健康预算（平日 ${s.budgetWeekdayMin || '—'} 分 / 周末 ${s.budgetWeekendMin || '—'} 分，加上你开启的睡眠、解锁规则）。每天用量不超这个固定标准就算达标，<strong>不算昨日结余抵扣、也不算历史超支欠账</strong>，因此一个月下来不会自我污染。</li>
-        <li><b>动态日均可用（生态参考用）</b>：只用于这张生态卡，告诉你「按本月剩下的总量平均到剩下的日子，每天还能用多久」。它和上方静态标准互不相通，试算滑块和「结余入塘 / 超支试算」演示也不会写回打卡。</li>
-        <li><b>边界规则</b>：无记录的日子不降水也不结算；已存快照的过去日按当天原降水量结算，中途改月度参数不会追溯改写过去；点「重新计算今日降水」才会把今日降水按当前剩余日均重算并固定。</li>
+        <li><b>静态健康标准（用于打卡）</b>：就是上方设置里的固定每日健康预算（平日 ${s.budgetWeekdayMin || '—'} 分 / 周末 ${s.budgetWeekendMin || '—'} 分，加上你开启的睡眠、解锁规则）。每天用量不超这个固定标准就算达标，<strong>不算昨日结余抵扣、也不算历史超支欠账</strong>，月历上的绿对号、红叉只认这个标准，一个月下来不会自我污染。</li>
+        <li><b>动态日均可用（生态参考用）</b>：只用于这张生态沙盘，告诉你「按本月剩下的总量平均到剩下的日子，每天还能用多久（下多少雨）」。它和上方静态标准互不相通，试算滑块、模式切换与大地枯荣都不会写回打卡。</li>
+        <li><b>边界规则</b>：无记录的日子不降雨也不结算；已存快照的过去日按当天原降雨量结算，中途改月度参数不会追溯改写过去；点「重新计算今日放水」才会把今日动态额度按当前剩余日均重算并固定。</li>
       </ul>
-      ${s.poolMonthTotalMin ? `<p class="rt-pg-foot">当前参考参数：月度云量 ${fmtPoolDur(Number(s.poolMonthTotalMin) * MIN)} · 池塘蓄水封顶 ${capLabel}（内部账本口径：monthTotalMin / carryCapMin）</p>` : ''}
+      ${s.poolMonthTotalMin ? `<p class="rt-pg-foot">当前参考参数：月度云库 ${fmtPoolDur(Number(s.poolMonthTotalMin) * MIN)} · 低洼池塘封顶 ${capLabel}（内部账本字段：poolMonthTotalMin / poolCarryCapMin）</p>` : ''}
     </div>`
   }
 
@@ -772,13 +831,13 @@
       <div class="rt-cal-legend"><span><i class="lg-ic lg-ok" data-state="done-auto">${ic('check')}</i>打卡成功</span><span><i class="lg-ic lg-no" data-state="miss">${ic('close')}</i>未达健康标准</span><span><i data-state="none"></i>无记录</span><span class="rt-cal-hint">点任意日期看详情 / 补签</span></div>
     </section>`
 
-    // 2) 云雨生态参考（月度云量 → 今日动态降水 → 蒸发；结余入池塘、超支池塘补水、满塘回云；仅个人参考）
+    // 2) 低洼积水生态沙盘（降雨＝日均可用、蒸发＝实际使用、大地低洼积水＝结余蓄水池；大地枯荣映射近期蒸发/降雨净余）
     const se = m.settle
     const isCurM = se.isCurrentMonth
     const mode0 = isCurM && (opts.poolMode === 'save' || opts.poolMode === 'over') ? opts.poolMode : 'live'
     const vessel0 = POOL_VESSELS.includes(opts.poolVessel) ? opts.poolVessel : (isCurM ? 'cup' : 'pool')
     const ft = poolViewState(st, se, 0, mode0, vessel0)
-    const waveB1 = wavePathD(180, 3.4, 2.4), waveA1 = wavePathD(180, 4.2, 0), waveL1 = waveLineD(180, 4.2)
+    const waveB1 = wavePathD(120, 2.4, 1.8), waveA1 = wavePathD(120, 2.8, 0), waveL1 = waveLineD(120, 2.8)
     const maxBarMs = Math.max(30 * MIN, se.days.reduce((mx, d) => Math.max(mx, d.overMs || 0, d.saveMs || 0), 0))
     const poolBars = se.days.map((d) => {
       const upPct = !d.isFuture && d.saveMs > 0 ? Math.max(14, Math.round((d.saveMs / maxBarMs) * 100)) : 0
@@ -794,142 +853,276 @@
     }).join('')
 
     const pipeDrops = (targetId, cls, specs) => `<g class="pool-drops ${cls}">${specs.map(([r, dur, begin]) => `<circle class="pool-drop" r="${r}"><animateMotion dur="${dur}" begin="${begin}" repeatCount="indefinite"><mpath href="#${targetId}"/></animateMotion></circle>`).join('')}</g>`
-    const cloudD = 'M 64 122 C 44 122 34 108 40 94 C 45 82 60 79 72 84 C 80 62 106 54 126 64 C 140 40 176 34 200 48 C 220 34 252 42 262 66 C 284 60 308 74 306 98 C 318 106 312 122 296 122 Z'
-    const basinInD = 'M 40 202 L 188 202 C 193 202 195 206 194 212 L 189 290 C 188 297 183 301 175 301 L 53 301 C 45 301 40 297 39 290 L 34 212 C 33 206 35 202 40 202 Z'
-    const rainSpecs = [[58, 124], [72, 118], [86, 128], [100, 122], [114, 126], [128, 120], [142, 128], [156, 122], [170, 125]]
 
-    const svgMarkup = `<svg class="rt-pool-svg" viewBox="0 0 360 336" role="img" aria-label="云雨生态系统图：云量降雨形成今日降水，蒸发消耗，结余汇入池塘，超支由池塘补水，满塘回云">
+    // 自然风景几何：积雨云、大地剖面与低洼盆地、地裂纹、坡地植被
+    const cloudD = 'M 120 114 C 104 114 96 102 104 92 C 98 80 110 68 124 70 C 130 54 150 48 164 54 C 178 40 206 40 218 52 C 232 46 250 54 254 66 C 272 64 286 76 282 88 C 294 94 288 114 272 114 Z'
+    const groundD = 'M 0 194 C 28 188, 56 192, 82 212 C 102 270, 130 286, 200 286 C 270 286, 298 270, 318 212 C 344 192, 372 188, 400 194 L 400 306 L 0 306 Z'
+    const grassLD = 'M -6 194 C 28 187, 56 191, 84 213'
+    const grassRD = 'M 316 213 C 344 191, 372 187, 406 194'
+    const basinD = 'M 82 212 C 101 270, 129 286, 200 286 C 271 286, 299 270, 318 212 Q 200 224 82 212 Z'
+    const shoreArcD = 'M 82 212 C 101 270, 129 286, 200 286 C 271 286, 299 270, 318 212'
+
+    const rainDrops = []
+    for (let i = 0; i < 28; i++) {
+      const x = Math.round(124 + (i * 71 % 160) + ((i % 3) - 1) * 3)
+      const y = Math.round(112 + (i * 17 % 20))
+      const rg = i < 7 ? 'rg1' : i < 14 ? 'rg2' : i < 21 ? 'rg3' : 'rg4'
+      rainDrops.push(`<line class="rain-line ${rg} rld${(i % 8) + 1}" x1="${x}" y1="${y}" x2="${x - 4}" y2="${y + 15}"/>`)
+    }
+
+    const sproutWrap = (x, y, cls, inner) => `<g transform="translate(${x} ${y})"><g class="sprout ${cls}">${inner}</g></g>`
+    const tuft = (x, y, s, cls) => sproutWrap(x, y, cls, `<path d="M 0 0 C -2 -5, -5 -8, -7 -9 M 0 0 C -1 -6, 0 -10, 1 -12 M 0 0 C 2 -5, 5 -7, 7 -8" transform="scale(${s})" class="blade-path"/>`)
+    const shrub = (x, y, cls) => sproutWrap(x, y, cls, `<ellipse cx="0" cy="-5.5" rx="9" ry="6" class="shrub-body"/><circle cx="-5.5" cy="-4.5" r="4.5" class="shrub-body"/><circle cx="5.5" cy="-5" r="4.6" class="shrub-body"/><circle cx="-2.5" cy="-8" r="2.4" class="shrub-hl"/>`)
+    const sapling = (x, y) => sproutWrap(x, y, 'lush-only', `<path d="M 0 0 L 0 -16" class="trunk-path"/><circle cx="0" cy="-19" r="8" class="tree-crown"/><circle cx="-5" cy="-14.5" r="5.5" class="tree-crown"/><circle cx="5.5" cy="-15" r="5.5" class="tree-crown"/><circle cx="-2" cy="-22" r="2.8" class="shrub-hl"/>`)
+    const reed = (x, y) => sproutWrap(x, y, 'lush-only', `<path d="M 0 0 C -1 -8, -2 -14, -3 -18 M 0 0 C 1 -7, 3 -13, 4 -16 M 0 0 L 0.5 -14" class="reed-stem"/><ellipse cx="-3" cy="-18" rx="1.6" ry="3.4" class="reed-head"/><ellipse cx="4" cy="-16" rx="1.5" ry="3" class="reed-head"/>`)
+    const flower = (x, y) => sproutWrap(x, y, 'lush-only', `<path d="M 0 0 L 0 -7" class="stem-path"/><circle cx="0" cy="-8.5" r="2.4" class="flower-c"/><circle cx="0" cy="-8.5" r="0.9" class="flower-core"/>`)
+
+    const floraMarkup = [
+      shrub(16, 192, 'lush-only'), sapling(63, 199), shrub(54, 195, 'lush-only'), sapling(10, 192),
+      tuft(9, 193, 0.9, 'base-grass'), tuft(27, 191, 0.85, 'base-grass'), tuft(52, 194, 0.8, 'base-grass'), tuft(75, 207, 0.75, 'base-grass'),
+      flower(22, 191), flower(36, 191), flower(47, 192), flower(69, 202), flower(73, 207),
+      reed(81, 214),
+      shrub(338, 200, 'lush-only'), sapling(357, 192), shrub(383, 191, 'lush-only'), sapling(391, 193),
+      tuft(327, 206, 0.8, 'base-grass'), tuft(346, 196, 0.85, 'base-grass'), tuft(371, 190, 0.9, 'base-grass'), tuft(392, 193, 0.8, 'base-grass'),
+      flower(349, 194), flower(366, 191), flower(373, 190), flower(386, 191),
+      reed(319, 214),
+    ].join('')
+
+    const cracksD = 'M 12 216 L 24 224 L 20 234 M 24 224 L 39 221 L 47 230 M 39 221 L 43 211 M 47 230 L 37 240 L 46 246 M 20 234 L 8 240 M 60 209 L 68 218 L 62 227 M 68 218 L 79 220 M 335 216 L 348 224 L 343 234 M 348 224 L 363 220 L 372 229 M 363 220 L 367 210 M 372 229 L 361 240 L 371 245 M 343 234 L 331 240 M 381 211 L 389 220 L 384 229'
+    const bedCracksD = 'M 118 272 L 134 263 L 146 275 M 134 263 L 131 249 M 146 275 L 160 282 M 166 284 L 182 271 L 196 282 M 182 271 L 178 254 M 178 254 L 190 246 M 212 283 L 228 269 L 244 279 M 228 269 L 232 252 M 244 279 L 260 266 L 276 275 M 260 266 L 266 250 M 198 256 L 206 244 L 218 250'
+
+    const svgMarkup = `<svg class="rt-pool-svg" viewBox="0 0 400 304" role="img" aria-label="低洼积水生态动态画：云库降雨形成今日降雨，实际使用化为蒸发，结余蓄入大地低洼盆地积水，大地随蒸发与降雨净余呈现葱茏或干旱">
             <defs>
-              <linearGradient id="rtUpGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-0"/><stop offset="32%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
-              <linearGradient id="rtCupGrad" class="rt-cup-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-0"/><stop offset="32%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
-              <linearGradient id="rtCarGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
-              <linearGradient id="rtCloudShell" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="cloud-sh-0"/><stop offset="100%" class="cloud-sh-1"/></linearGradient>
-              <linearGradient id="rtSheenGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" class="pool-sh-0"/><stop offset="45%" class="pool-sh-1"/><stop offset="100%" class="pool-sh-2"/></linearGradient>
-              <clipPath id="rtClipUp"><path d="${cloudD}"/></clipPath>
-              <clipPath id="rtClipCup"><path d="${basinInD}"/></clipPath>
-              <clipPath id="rtClipCar"><rect x="238" y="202" width="84" height="99" rx="27"/></clipPath>
-              <path id="rtPipeRefill" d="M 234 228 C 218 214, 206 216, 194 236"/>
-              <path id="rtPipeSave" d="M 196 270 C 210 270, 220 272, 236 272"/>
-              <path id="rtPipeOver" d="M 324 198 C 352 192, 350 106, 298 82"/>
+              <linearGradient id="ecoSkyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="sky-s0"/><stop offset="100%" class="sky-s1"/></linearGradient>
+              <radialGradient id="ecoSunHalo"><stop offset="0%" class="sun-hs0"/><stop offset="55%" class="sun-hs1"/><stop offset="100%" class="sun-hs2"/></radialGradient>
+              <linearGradient id="mtFarGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="mf-s0"/><stop offset="100%" class="mf-s1"/></linearGradient>
+              <linearGradient id="mtMidGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="mm-s0"/><stop offset="100%" class="mm-s1"/></linearGradient>
+              <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="g-s0"/><stop offset="100%" class="g-s1"/></linearGradient>
+              <linearGradient id="soilGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="s-s0"/><stop offset="100%" class="s-s1"/></linearGradient>
+              <linearGradient id="basinBedGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="bb-s0"/><stop offset="100%" class="bb-s1"/></linearGradient>
+              <linearGradient id="pondWaterGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pw-s0"/><stop offset="42%" class="pw-s1"/><stop offset="100%" class="pw-s2"/></linearGradient>
+              <linearGradient id="cloudBodyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="cl-s0"/><stop offset="100%" class="cl-s1"/></linearGradient>
+              <linearGradient id="cloudWaterGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-0"/><stop offset="45%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <linearGradient id="mistGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" class="mist-s" stop-opacity="0"/><stop offset="50%" class="mist-s" stop-opacity=".55"/><stop offset="100%" class="mist-s" stop-opacity="0"/></linearGradient>
+              <linearGradient id="waterRayGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="wr-s0"/><stop offset="100%" class="wr-s1" stop-opacity="0"/></linearGradient>
+              <linearGradient id="rainFadeGrad" x1="0" y1="108" x2="0" y2="254" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".78" stop-color="#fff" stop-opacity=".86"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <mask id="rainFadeMask" maskUnits="userSpaceOnUse" x="60" y="96" width="280" height="164"><rect x="60" y="96" width="280" height="164" fill="url(#rainFadeGrad)"/></mask>
+              <clipPath id="ecoFrameClip"><rect x="0" y="0" width="400" height="304" rx="18"/></clipPath>
+              <clipPath id="cloudWaterClip"><path d="${cloudD}"/></clipPath>
+              <clipPath id="basinWaterClip"><path d="${basinD}"/></clipPath>
+              <clipPath id="gaugeTubeClip"><rect x="34" y="155" width="16" height="47" rx="4.5"/></clipPath>
+              <path id="ecoStreamSave" d="M 10 195 C 32 192, 52 200, 72 209 C 82 214, 88 225, 98 233"/>
+              <path id="ecoSeepRefill" d="M 152 278 C 118 292, 62 264, 43 203"/>
+              <path id="ecoVaporBack" d="M 314 218 C 360 204, 372 138, 288 108"/>
+              <path id="ecoCloudExtra" d="M 110 110 C 86 116, 62 128, 44 152"/>
             </defs>
 
-            <ellipse class="eco-sky-glow" cx="178" cy="118" rx="156" ry="104"/>
-
-            <path class="cloudlet cl-a" d="M 14 62 C 8 62 6 56 10 52 C 13 48 20 48 23 51 C 27 43 40 44 42 53 C 48 54 48 62 42 62 Z"/>
-            <path class="cloudlet cl-b" d="M 318 44 C 312 44 311 38 315 35 C 318 31 325 32 327 35 C 331 28 342 29 344 37 C 349 38 349 44 344 44 Z"/>
-
-            <g class="pool-vessel" data-pool-vessel="pool" aria-hidden="true">
-              <path class="pool-tank-shadow" d="${cloudD}" transform="translate(0 4)"/>
-              <path class="cloud-shell-bg" d="${cloudD}" fill="url(#rtCloudShell)"/>
-              <g clip-path="url(#rtClipUp)"><g class="pool-upper-water">
-                <path class="pool-wave pool-wave-b" d="${waveB1}" fill="url(#rtUpGrad)"/>
-                <path class="pool-wave pool-wave-a" d="${waveA1}" fill="url(#rtUpGrad)"/>
-                <path class="pool-wave-line" d="${waveL1}" fill="none"/>
-                <circle class="pool-bub pb1" cx="92" cy="54" r="2.3"/><circle class="pool-bub pb2" cx="172" cy="60" r="1.9"/><circle class="pool-bub pb3" cx="248" cy="52" r="2.4"/>
-              </g></g>
-              <path class="cloud-shell-rim" d="${cloudD}"/>
-              <path class="pool-focus-ring cloud-focus" d="${cloudD}"/>
-            </g>
-
-            <g class="rain-layer" aria-hidden="true">
-              ${rainSpecs.map(([x, y], i) => `<line class="rain-line rl${i + 1}" x1="${x}" y1="${y}" x2="${x - 3}" y2="${y + 12}"/>`).join('')}
-            </g>
-            <g class="evap-layer" aria-hidden="true">
-              <path class="evap-wisp ew1" d="M 206 188 C 201 179 211 171 206 162 C 202 154 210 148 208 140"/>
-              <path class="evap-wisp ew2" d="M 217 190 C 212 181 222 173 217 164 C 213 156 221 150 219 142"/>
-              <path class="evap-wisp ew3" d="M 197 186 C 192 178 202 170 197 161"/>
-            </g>
-
-            <g class="eco-streams" fill="none" stroke-linecap="round">
-              <path class="eco-stream-bed" d="M 196 270 C 210 270, 220 272, 236 272"/>
-              <path class="eco-stream-bed" d="M 234 228 C 218 214, 206 216, 194 236"/>
-              <path class="pool-flow-line pool-refill-flow f-refill" d="M 234 228 C 218 214, 206 216, 194 236"/>
-              <path class="pool-flow-line f-save" d="M 196 270 C 210 270, 220 272, 236 272"/>
-              <path class="pool-flow-line f-over" d="M 324 198 C 352 192, 350 106, 298 82"/>
-              ${pipeDrops('rtPipeRefill', 'drops-refill', [[3, '1.8s', '0s'], [2.2, '1.8s', '-0.9s']])}
-              ${pipeDrops('rtPipeSave', 'drops-save', [[2.8, '1.5s', '0s'], [2.1, '1.5s', '-0.75s']])}
-              ${pipeDrops('rtPipeOver', 'drops-over', [[2.8, '2.2s', '0s'], [2.1, '2.2s', '-1.1s']])}
-            </g>
-
-            <g class="pool-vessel" data-pool-vessel="cup" aria-hidden="true">
-              <path class="pool-tank-shadow" d="M 38 194 L 190 194 C 198 194 202 200 201 210 L 195 292 C 194 302 186 308 176 308 L 52 308 C 42 308 34 302 33 292 L 27 210 C 26 200 30 194 38 194 Z" transform="translate(0 4)"/>
-              <path class="pool-tank-bg" d="M 38 194 L 190 194 C 198 194 202 200 201 210 L 195 292 C 194 302 186 308 176 308 L 52 308 C 42 308 34 302 33 292 L 27 210 C 26 200 30 194 38 194 Z"/>
-              <g clip-path="url(#rtClipCup)">
-                <g class="pool-cup-water">
-                  <path class="pool-wave pool-wave-b" d="${waveB1}" fill="url(#rtCupGrad)"/>
-                  <path class="pool-wave pool-wave-a" d="${waveA1}" fill="url(#rtCupGrad)"/>
-                  <path class="pool-wave-line" d="${waveL1}" fill="none"/>
-                  <rect class="pool-cup-refill-glow" x="20" y="0" width="180" height="105"/>
-                  <ellipse class="rain-ripple rrp1" cx="88" cy="2.5" rx="6" ry="2"/>
-                  <ellipse class="rain-ripple rrp2" cx="138" cy="3" rx="6" ry="2"/>
-                </g>
-                <g class="pool-inflow-sparks"><circle class="pis p1" cx="192" cy="232" r="2.4"/><circle class="pis p2" cx="196" cy="234" r="1.9"/><circle class="pis p3" cx="188" cy="233" r="1.7"/></g>
+            <g clip-path="url(#ecoFrameClip)">
+              <rect x="0" y="0" width="400" height="304" fill="url(#ecoSkyGrad)"/>
+              <g class="night-stars">
+                <circle cx="146" cy="14" r="1.3"/><circle cx="238" cy="12" r="1.1"/><circle cx="252" cy="66" r="1.2"/><circle cx="88" cy="110" r="1.2"/><circle cx="346" cy="78" r="1.1"/><circle cx="24" cy="118" r="1.2"/>
               </g>
-              <path class="pool-glass-sheen" d="M 40 202 L 188 202 C 193 202 195 206 194 212 L 189 290 C 188 297 183 301 175 301 L 53 301 C 45 301 40 297 39 290 L 34 212 C 33 206 35 202 40 202 Z" fill="url(#rtSheenGrad)"/>
-              <path class="pool-tank-glass" d="M 38 194 L 190 194 C 198 194 202 200 201 210 L 195 292 C 194 302 186 308 176 308 L 52 308 C 42 308 34 302 33 292 L 27 210 C 26 200 30 194 38 194 Z"/>
-              <rect class="pool-focus-ring" x="23" y="190" width="182" height="122" rx="30"/>
-            </g>
+              <circle cx="200" cy="24" r="44" fill="url(#ecoSunHalo)" class="sun-halo"/>
+              <circle cx="200" cy="24" r="13" class="sun-disc"/>
+              <circle cx="200" cy="24" r="18" fill="none" class="sun-corona"/>
 
-            <g class="pool-vessel" data-pool-vessel="carry" aria-hidden="true">
-              <rect class="pool-tank-shadow" x="235" y="200" width="90" height="112" rx="34"/>
-              <rect class="pool-tank-bg" x="232" y="194" width="96" height="114" rx="34"/>
-              <g clip-path="url(#rtClipCar)"><g class="pool-carry-water">
-                <path class="pool-wave pool-wave-b" d="${waveB1}" fill="url(#rtCarGrad)"/>
-                <path class="pool-wave pool-wave-a" d="${waveA1}" fill="url(#rtCarGrad)"/>
-                <path class="pool-wave-line" d="${waveL1}" fill="none"/>
-                <ellipse class="lotus-leaf" cx="272" cy="3.5" rx="8.5" ry="3"/>
-              </g></g>
-              <rect class="pool-glass-sheen" x="238" y="202" width="84" height="99" rx="27" fill="url(#rtSheenGrad)"/>
-              <rect class="pool-tank-glass" x="232" y="194" width="96" height="114" rx="34"/>
-              <line class="pool-cap-line" x1="240" y1="209" x2="320" y2="209"/>
-              <rect class="pool-focus-ring" x="228" y="190" width="104" height="122" rx="38"/>
+              <path class="cloudlet cl-a" d="M 20 128 C 13 128 12 121 17 118 C 21 113 29 115 31 118 C 36 112 46 115 46 123 C 52 124 50 128 44 128 Z"/>
+              <path class="cloudlet cl-b" d="M 326 128 C 320 128 319 122 323 119 C 327 114 335 116 337 119 C 342 113 352 116 352 124 C 357 125 355 128 350 128 Z"/>
+
+              <path class="mt-far" d="M 0 156 Q 36 124 74 142 Q 112 106 156 134 Q 192 116 226 138 Q 268 102 314 128 Q 356 114 400 140 L 400 224 L 0 224 Z" fill="url(#mtFarGrad)"/>
+              <path class="mt-mid" d="M 0 174 Q 44 148 88 166 Q 130 142 178 166 Q 232 138 282 164 Q 336 144 400 170 L 400 228 L 0 228 Z" fill="url(#mtMidGrad)"/>
+              <ellipse cx="200" cy="172" rx="205" ry="13" fill="url(#mistGrad)" class="mist-band"/>
+
+              <path d="${groundD}" fill="url(#soilGrad)"/>
+              <g class="soil-texture">
+                <path d="M 6 232 C 34 226, 60 236, 84 252" fill="none"/>
+                <path d="M 316 252 C 342 236, 368 226, 396 232" fill="none"/>
+                <path d="M 118 296 Q 200 300 282 296" fill="none"/>
+                <ellipse cx="24" cy="226" rx="3.4" ry="2.1"/><ellipse cx="62" cy="244" rx="2.6" ry="1.7"/><ellipse cx="352" cy="238" rx="3.2" ry="2"/><ellipse cx="378" cy="224" rx="2.4" ry="1.5"/><ellipse cx="164" cy="298" rx="3" ry="1.6"/><ellipse cx="238" cy="298" rx="2.8" ry="1.5"/>
+              </g>
+              <path d="${basinD}" fill="url(#basinBedGrad)"/>
+
+              <g clip-path="url(#basinWaterClip)">
+                <g class="pool-carry-water">
+                  <path class="pond-wave-b" d="${waveB1}" fill="url(#pondWaterGrad)"/>
+                  <path class="pond-wave-a" d="${waveA1}" fill="url(#pondWaterGrad)"/>
+                  <path class="pond-wave-line" d="${waveL1}" fill="none"/>
+                  <g class="water-rays"><path d="M 120 1 L 138 1 L 156 90 L 130 90 Z"/><path d="M 182 1 L 196 1 L 212 90 L 192 90 Z"/><path d="M 244 1 L 260 1 L 274 86 L 252 86 Z"/></g>
+                  <ellipse class="rain-ripple rrp1" cx="132" cy="3" rx="7" ry="2.2"/>
+                  <ellipse class="rain-ripple rrp2" cx="172" cy="3.5" rx="7" ry="2.2"/>
+                  <ellipse class="rain-ripple rrp3" cx="224" cy="3" rx="7" ry="2.2"/>
+                  <ellipse class="rain-ripple rrp4" cx="266" cy="3.5" rx="7" ry="2.2"/>
+                  <g class="lotus-float" transform="translate(270 3)">
+                    <ellipse cx="0" cy="0" rx="8.5" ry="2.7" class="lotus-leaf"/>
+                    <path d="M 0 0 L 7 -1.2" class="lotus-notch"/>
+                    <circle cx="-2" cy="-2.2" r="2.1" class="lotus-bud"/>
+                  </g>
+                  <g class="pond-sheen"><path d="M 104 14 H 132 M 236 20 H 260 M 148 32 H 176" fill="none"/></g>
+                </g>
+              </g>
+
+              <path d="${shoreArcD}" fill="none" class="basin-inner-rim"/>
+              <path d="${grassLD}" fill="none" class="grass-rim"/>
+              <path d="${grassRD}" fill="none" class="grass-rim"/>
+              <path d="${bedCracksD}" class="bed-cracks" fill="none"/>
+
+              <!-- 地表裂纹（干旱形态显现）与坡地绿植（滋润形态生长） -->
+              <path d="${cracksD}" class="crack-net" fill="none"/>
+              <g class="land-flora">${floraMarkup}</g>
+
+              <!-- 左坡山涧径流（结余入洼）与调水地下涌泉（池塘补水） -->
+              <g class="eco-flows">
+                <use href="#ecoStreamSave" class="stream-bed"/>
+                <use href="#ecoStreamSave" class="pool-flow-line f-save"/>
+                <use href="#ecoSeepRefill" class="seep-bed"/>
+                <use href="#ecoSeepRefill" class="pool-flow-line pool-refill-flow f-refill"/>
+                <path class="pool-flow-line f-over" d="M 314 218 C 360 204, 372 138, 288 108"/>
+                <path class="cloud-extra-arc" d="M 110 110 C 86 116, 62 128, 44 152"/>
+                ${pipeDrops('ecoSeepRefill', 'drops-refill', [[2.5, '1.5s', '0s'], [1.9, '1.5s', '-0.5s'], [1.6, '1.5s', '-1s']])}
+                ${pipeDrops('ecoStreamSave', 'drops-save', [[2.4, '1.35s', '0s'], [1.8, '1.35s', '-0.67s']])}
+                ${pipeDrops('ecoVaporBack', 'drops-over', [[2.5, '2.1s', '0s'], [1.9, '2.1s', '-0.7s'], [1.6, '2.1s', '-1.4s']])}
+                ${pipeDrops('ecoCloudExtra', 'drops-extra', [[2.2, '1.2s', '0s'], [1.7, '1.2s', '-0.6s']])}
+              </g>
+
+              <!-- 水尺桩（右岸刻度与 8h 封顶红线） -->
+              <g class="staff-gauge">
+                <rect x="298" y="204" width="7" height="52" rx="3.5" class="staff-bg"/>
+                <path d="M 298 211 h -5 M 298 221 h -6 M 298 231 h -6 M 298 241 h -5 M 298 250 h -5" class="staff-ticks"/>
+                <line x1="295" x2="307" y1="230" y2="230" class="staff-cap"/>
+                <rect x="310" y="222" width="20" height="15" rx="5" class="staff-tag-bg"/>
+                <text x="320" y="233" text-anchor="middle" class="staff-tag-t">8h</text>
+              </g>
+
+              <!-- 左岸雨量筒（量雨计：液面即今日剩余可用） -->
+              <g class="pool-vessel rain-gauge" data-pool-vessel="cup">
+                <g clip-path="url(#gaugeTubeClip)">
+                  <g class="gauge-water">
+                    <rect x="28" y="0" width="28" height="72" fill="url(#pondWaterGrad)"/>
+                    <path d="M 28 0 Q 36 -2.4 44 0 T 60 0" fill="none" class="gauge-wave-line"/>
+                  </g>
+                </g>
+                <rect x="31" y="152" width="22" height="52" rx="7" class="rg-shell"/>
+                <ellipse cx="42" cy="152.5" rx="12.5" ry="3.4" class="rg-rim"/>
+                <path d="M 48 166 h 3 M 48 178 h 3 M 48 190 h 3" class="rg-ticks"/>
+                <line x1="35.5" y1="159" x2="35.5" y2="195" class="rg-sheen"/>
+                <path d="M 36 204 L 33 212 M 48 204 L 51 212 M 33 212 H 51" class="rg-stand"/>
+                <g class="cloud-extra-rain">
+                  <line x1="35" y1="114" x2="35" y2="123"/><line x1="42" y1="110" x2="42" y2="120"/><line x1="49" y1="115" x2="49" y2="124"/>
+                  <line x1="38" y1="126" x2="38" y2="134"/><line x1="46" y1="128" x2="46" y2="136"/>
+                </g>
+                <rect x="27" y="146" width="30" height="68" rx="10" class="pool-focus-ring"/>
+              </g>
+
+              <!-- 蒸发水汽（从当前水面袅袅升腾、向右飘向蒸发数字牌） -->
+              <g class="steam-level" aria-hidden="true">
+                <path class="evap-wisp ew1" d="M 136 -2 C 128 -20, 148 -34, 140 -54 C 134 -70, 154 -84, 160 -102"/>
+                <path class="evap-wisp ew2" d="M 166 -1 C 158 -18, 178 -34, 170 -56 C 164 -74, 184 -88, 192 -108"/>
+                <path class="evap-wisp ew3" d="M 206 -2 C 198 -22, 220 -36, 212 -58 C 206 -76, 228 -92, 236 -114"/>
+                <path class="evap-wisp ew4" d="M 238 -1 C 230 -16, 252 -32, 246 -52 C 240 -70, 262 -86, 274 -110"/>
+                <path class="evap-wisp ew5" d="M 264 -2 C 258 -18, 278 -32, 276 -50 C 274 -68, 292 -86, 304 -112"/>
+                <path class="evap-wisp ew6" d="M 248 -2 C 244 -20, 262 -34, 266 -56 C 270 -78, 288 -98, 298 -138"/>
+              </g>
+
+              <!-- 雨丝（4 档密度与速度） -->
+              <g class="rain-layer" aria-hidden="true" mask="url(#rainFadeMask)">
+                ${rainDrops.join('')}
+              </g>
+
+              <!-- 主降雨云（云内含水量代表月云库饱满度） -->
+              <g class="pool-vessel main-cloud" data-pool-vessel="pool">
+                <ellipse cx="196" cy="115" rx="84" ry="7" class="cloud-under-shadow"/>
+                <path class="cloud-shell-bg" d="${cloudD}" fill="url(#cloudBodyGrad)"/>
+                <g clip-path="url(#cloudWaterClip)"><g class="pool-upper-water">
+                  <path class="pond-wave-b" d="${waveB1}" fill="url(#cloudWaterGrad)"/>
+                  <path class="pond-wave-a" d="${waveA1}" fill="url(#cloudWaterGrad)"/>
+                  <path class="pond-wave-line" d="${waveL1}" fill="none"/>
+                </g></g>
+                <path class="cloud-shell-rim" d="${cloudD}"/>
+                <path class="pool-focus-ring" d="${cloudD}"/>
+              </g>
+              <path d="${shoreArcD}" class="basin-focus-ring pool-focus-ring" fill="none"/>
+
+              <!-- 图内数字牌：今日降雨（左上）· 今日蒸发（右上） -->
+              <g class="scene-hud" data-pool-vessel="cup" transform="translate(10 10)">
+                <path d="M 116 48 C 120 56, 122 62, 125 69" class="hud-link"/>
+                <rect width="118" height="48" rx="12" class="sh-bg"/>
+                <text x="11" y="16" class="sh-k" data-scene-rain-k>${esc(ft.sceneRainK)}</text>
+                <rect x="71" y="6" width="36" height="15" rx="7.5" class="sh-pill"/>
+                <text x="89" y="17" text-anchor="middle" class="sh-pill-t" data-scene-rain-lv>${esc(ft.rainName)}</text>
+                <text x="11" y="38" class="sh-v" data-scene-rain-val>${esc(ft.sceneRainVal)}</text>
+              </g>
+              <g class="scene-hud" data-pool-vessel="cup" transform="translate(272 10)">
+                <path d="M 32 48 C 28 64, 24 78, 16 96" class="hud-link evap-link"/>
+                <rect width="118" height="48" rx="12" class="sh-bg"/>
+                <text x="11" y="16" class="sh-k" data-scene-evap-k>${esc(ft.sceneEvapK)}</text>
+                <path d="M 94 19 C 90 14, 98 12, 94 6 M 103 19 C 99 14, 107 12, 103 6" class="sh-steam-ic"/>
+                <text x="11" y="38" class="sh-v warm" data-scene-evap-val>${esc(ft.sceneEvapVal)}</text>
+              </g>
+
+              <!-- 大地健康形态小标签（天空左下留白处，雨量筒正上方） -->
+              <g class="land-chip" transform="translate(8 116)">
+                <rect width="112" height="24" rx="8" class="lc-bg"/>
+                <path d="M 8 15 C 8 9, 13 6, 18 8 C 18 13, 13 17, 8 15 Z" class="lc-leaf-f"/>
+                <text x="24" y="16" class="lc-t" data-scene-land-txt>${esc(ft.landLabel)}</text>
+                <text x="103" y="16" text-anchor="end" class="lc-p" data-scene-land-pct>${esc(ft.landPctTxt)}</text>
+              </g>
+
+              <!-- 图内低洼池塘水位浮标牌（顶层信息层：不被雨丝与蒸汽遮挡，随盆地水位升降） -->
+              <g class="pool-carry-water pond-buoy-layer" data-pool-vessel="carry">
+                <g class="pond-buoy">
+                  <ellipse cx="200" cy="1.5" rx="12" ry="3.2" class="buoy-ring-shadow"/>
+                  <line x1="200" y1="-2" x2="200" y2="-22" class="buoy-mast"/>
+                  <ellipse cx="200" cy="0" rx="8" ry="2.8" class="buoy-float"/>
+                  <rect x="137" y="-62" width="126" height="40" rx="11" class="bc-card"/>
+                  <text x="148" y="-46" class="bc-k">低洼池塘</text>
+                  <text x="252" y="-46" text-anchor="end" class="bc-p" data-scene-carry-pct>${esc(ft.carryPctTxt)}</text>
+                  <text x="148" y="-28" class="bc-v" data-scene-carry-val>${esc(ft.carryCapTxt)}</text>
+                </g>
+              </g>
             </g>
+            <rect x="0.5" y="0.5" width="399" height="303" rx="17.5" class="scene-frame-bd"/>
           </svg>`
 
     const poolCard = `<section class="rt-card rt-pool-card" data-pool-card data-sim="${ft.simExtra > 0 ? '1' : '0'}">
-      <div class="rt-card-h rt-pool-head"><div><h3>云雨生态参考</h3><p>云量降水与蒸发 · 结余入池塘、超支池塘补水</p></div>
-        <div class="rt-pool-hr"><span class="rt-pool-mtag">${esc(mInfo.label.split('年').pop().trim())}${isCurM ? ` · 今日放水 ${esc(fmtPoolDur(se.today.grantMs))}` : ' · 已结算'}</span>
-          <button type="button" class="rt-pool-help" data-rt-pool-help aria-label="查看生态参考口径与闭环说明" title="生态口径与闭环说明">${ic('info')}</button>
+      <div class="rt-card-h rt-pool-head"><div><h3>低洼积水生态</h3><p>降雨＝日均可用 · 蒸发＝实际使用</p></div>
+        <div class="rt-pool-hr"><span class="rt-pool-mtag">${esc(mInfo.label.split('年').pop().trim())}${isCurM ? ` · 今日降雨 ${esc(fmtPoolDur(se.today.grantMs))}` : ' · 已结算'}</span>
+          <button type="button" class="rt-pool-help" data-rt-pool-help aria-label="查看低洼积水生态口径与闭环说明" title="生态口径与闭环说明">${ic('info')}</button>
         </div></div>
 
-      <div class="rt-pool-main">
-        <div class="rt-pool-left">
-          ${isCurM ? `<div class="rt-pool-modes" role="group" aria-label="生态参考演示模式">
-            <button type="button" class="rt-pool-mode${ft.mode === 'live' ? ' on' : ''}" data-rt-pool-mode="live" data-on="${ft.mode === 'live' ? '1' : '0'}" aria-pressed="${ft.mode === 'live'}">${ic('clock')}<span>实时</span></button>
-            <button type="button" class="rt-pool-mode${ft.mode === 'save' ? ' on' : ''}" data-rt-pool-mode="save" data-on="${ft.mode === 'save' ? '1' : '0'}" aria-pressed="${ft.mode === 'save'}">${ic('inbox')}<span>结余入塘</span></button>
-            <button type="button" class="rt-pool-mode${ft.mode === 'over' ? ' on' : ''}" data-rt-pool-mode="over" data-on="${ft.mode === 'over' ? '1' : '0'}" aria-pressed="${ft.mode === 'over'}">${ic('bolt')}<span>超支试算</span></button>
-          </div>` : ''}
+      ${isCurM ? `<div class="rt-pool-modes" role="group" aria-label="生态参考演示模式">
+        <button type="button" class="rt-pool-mode${ft.mode === 'live' ? ' on' : ''}" data-rt-pool-mode="live" data-on="${ft.mode === 'live' ? '1' : '0'}" aria-pressed="${ft.mode === 'live'}">${ic('clock')}<span>实时水况</span></button>
+        <button type="button" class="rt-pool-mode${ft.mode === 'save' ? ' on' : ''}" data-rt-pool-mode="save" data-on="${ft.mode === 'save' ? '1' : '0'}" aria-pressed="${ft.mode === 'save'}">${ic('inbox')}<span>结余入洼</span></button>
+        <button type="button" class="rt-pool-mode${ft.mode === 'over' ? ' on' : ''}" data-rt-pool-mode="over" data-on="${ft.mode === 'over' ? '1' : '0'}" aria-pressed="${ft.mode === 'over'}">${ic('bolt')}<span>超支试算</span></button>
+      </div>` : ''}
 
-          <div class="rt-pool-stage" data-pool-tank data-flow-mode="${ft.mode}" data-vessel="${ft.vessel}" data-rain-level="${ft.rainLevel}" data-evap="${ft.evapLv}"${ft.cloudExtra ? ' data-cloud-extra="1"' : ''}${ft.refilling ? ' data-refilling="1"' : ''}${ft.saveFlow ? ' data-save-flow="1"' : ''}${ft.overflow ? ' data-overflow="1"' : ''}${ft.emptyCup ? ' data-cup-zero="1"' : ''} style="--pool-upper-y:${ft.upperY};--pool-cup-y:${ft.cupY};--pool-carry-y:${ft.carryY}">
-            ${svgMarkup}
+      <div class="rt-pool-stage" data-pool-tank data-flow-mode="${ft.mode}" data-vessel="${ft.vessel}" data-rain-level="${ft.rainLevel}" data-evap="${ft.evapLv}" data-land="${ft.land}"${ft.cloudExtra ? ' data-cloud-extra="1"' : ''}${ft.refilling ? ' data-refilling="1"' : ''}${ft.saveFlow ? ' data-save-flow="1"' : ''}${ft.overflow ? ' data-overflow="1"' : ''}${ft.emptyCup ? ' data-cup-zero="1"' : ''} style="--pool-upper-y:${ft.upperY};--pool-cup-y:${ft.cupY};--pool-carry-y:${ft.carryY}">
+        ${svgMarkup}
+      </div>
+
+      <div class="pool-vchips">
+        <button type="button" class="pool-vchip" data-pool-vchip="pool" data-on="${ft.vessel === 'pool' ? '1' : '0'}"><span class="pvc-l"><i class="sw-up"></i>天空云库</span><span class="pvc-v"><b data-pool-upper-cap>${esc(ft.poolCapTxt)}</b><small data-pool-upper-pct>${esc(ft.upperPctTxt)}</small></span></button>
+        <button type="button" class="pool-vchip" data-pool-vchip="cup" data-on="${ft.vessel === 'cup' ? '1' : '0'}"><span class="pvc-l"><i class="sw-cup"></i>今日降雨</span><span class="pvc-v"><b data-pool-cup-cap>${esc(ft.cupCapTxt)}</b><small data-pool-cup-pct>${esc(ft.cupPctTxt)}</small></span></button>
+        <button type="button" class="pool-vchip" data-pool-vchip="carry" data-on="${ft.vessel === 'carry' ? '1' : '0'}"><span class="pvc-l"><i class="sw-car"></i>低洼池塘</span><span class="pvc-v"><b data-pool-carry-cap>${esc(ft.carryCapTxt)}</b><small data-pool-carry-pct>${esc(ft.carryPctTxt)}</small></span></button>
+      </div>
+
+      <div class="rt-pool-read">
+        <div class="rt-pool-label-row"><span class="rt-pool-label" data-pool-focus-label>${esc(ft.bigLabel)}</span><span class="rt-rain-badge" data-pool-rain-badge data-level="${ft.rainLevel}"${isCurM && ft.vessel === 'cup' ? '' : ' hidden'}>${esc(ft.rainName)}</span></div>
+        <div class="rt-pool-focus-row"><b class="rt-pool-big" data-pool-focus-val data-tone="${ft.tone}">${esc(ft.bigVal)}</b>
+          <button type="button" class="rt-pool-sim-badge" data-pool-sim-badge data-rt-pool-sim-reset="1" ${ft.simExtra > 0 ? '' : 'hidden'}>${esc(ft.simBadgeTxt || '试算预览 · 点击复位')}</button></div>
+        <p class="rt-pool-subline" data-pool-focus-sub>${esc(ft.sub)}</p>
+        <div class="rt-pool-stats">${ft.stats.map((s, i) => `<div class="rt-pool-st"><small data-pool-sl="${i}">${esc(s.l)}</small><b data-pool-sv="${i}"${i === 2 ? ` data-land-tone="${ft.land}"` : ''}>${esc(s.v)}</b></div>`).join('')}</div>
+        <p class="rt-pool-verdict" data-pool-refill data-tone="${ft.verdictTone}">${esc(ft.verdict)}</p>
+
+        ${isCurM ? `<div class="rt-pool-simbox">
+          <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今日多蒸发（多使用）· 大地随枯荣变化</label><b data-pool-sim-out>0 分</b></div>
+          <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
+          <div class="rt-pool-sim-acts">
+            <button type="button" class="mini" data-rt-pool-sim-add="30">+30分</button>
+            <button type="button" class="mini" data-rt-pool-sim-add="60">+1小时</button>
+            <button type="button" class="mini" data-rt-pool-sim-add="120">+2小时</button>
+            <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
           </div>
-
-          <div class="pool-vchips">
-            <button type="button" class="pool-vchip" data-pool-vchip="pool" data-on="${ft.vessel === 'pool' ? '1' : '0'}"><span class="pvc-l"><i class="sw-up"></i>云量</span><span class="pvc-v"><b data-pool-upper-cap>${esc(ft.poolCapTxt)}</b><small data-pool-upper-pct>${esc(ft.upperPctTxt)}</small></span></button>
-            <button type="button" class="pool-vchip" data-pool-vchip="cup" data-on="${ft.vessel === 'cup' ? '1' : '0'}"><span class="pvc-l"><i class="sw-cup"></i>今日降水</span><span class="pvc-v"><b data-pool-cup-cap>${esc(ft.cupCapTxt)}</b><small data-pool-cup-pct>${esc(ft.cupPctTxt)}</small></span></button>
-            <button type="button" class="pool-vchip" data-pool-vchip="carry" data-on="${ft.vessel === 'carry' ? '1' : '0'}"><span class="pvc-l"><i class="sw-car"></i>结余池塘</span><span class="pvc-v"><b data-pool-carry-cap>${esc(ft.carryCapTxt)}</b><small data-pool-carry-pct>${esc(ft.carryPctTxt)}</small></span></button>
-          </div>
-        </div>
-
-        <div class="rt-pool-read">
-          <div class="rt-pool-label-row"><span class="rt-pool-label" data-pool-focus-label>${esc(ft.bigLabel)}</span><span class="rt-rain-badge" data-pool-rain-badge data-level="${ft.rainLevel}"${isCurM && ft.vessel === 'cup' ? '' : ' hidden'}>${esc(ft.rainName)}</span></div>
-          <div class="rt-pool-focus-row"><b class="rt-pool-big" data-pool-focus-val data-tone="${ft.tone}">${esc(ft.bigVal)}</b>
-            <button type="button" class="rt-pool-sim-badge" data-pool-sim-badge data-rt-pool-sim-reset="1" ${ft.simExtra > 0 ? '' : 'hidden'}>${esc(ft.simBadgeTxt || '试算预览 · 点击复位')}</button></div>
-          <p class="rt-pool-subline" data-pool-focus-sub>${esc(ft.sub)}</p>
-          <div class="rt-pool-stats">${ft.stats.map((s, i) => `<div class="rt-pool-st"><small data-pool-sl="${i}">${esc(s.l)}</small><b data-pool-sv="${i}">${esc(s.v)}</b></div>`).join('')}</div>
-          <p class="rt-pool-verdict" data-pool-refill data-tone="${ft.verdictTone}">${esc(ft.verdict)}</p>
-
-          ${isCurM ? `<div class="rt-pool-simbox">
-            <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今天多蒸发一会儿</label><b data-pool-sim-out>0 分</b></div>
-            <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
-            <div class="rt-pool-sim-acts">
-              <button type="button" class="mini" data-rt-pool-sim-add="30">+30分</button>
-              <button type="button" class="mini" data-rt-pool-sim-add="60">+1小时</button>
-              <button type="button" class="mini" data-rt-pool-sim-add="120">+2小时</button>
-              <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
-            </div>
-          </div>` : ''}
-        </div>
+        </div>` : ''}
       </div>
 
       <div class="rt-pool-settle-wrap">
@@ -955,10 +1148,10 @@
         <summary>调整生态参考参数</summary>
         <div class="rt-form">
           <div class="rt-fgrid">
-            <label class="rt-field"><span>月度云量总水量（分钟，9000＝150小时）</span><input type="number" min="60" max="50000" step="60" value="${s.poolMonthTotalMin}" data-rt-set="poolMonthTotalMin" inputmode="numeric"></label>
-            <label class="rt-field"><span>结余池塘蓄水封顶（分钟，480＝8小时）</span><input type="number" min="30" max="1440" step="30" value="${s.poolCarryCapMin}" data-rt-set="poolCarryCapMin" inputmode="numeric"></label>
+            <label class="rt-field"><span>月度云库总量（分钟，9000＝150小时）</span><input type="number" min="60" max="50000" step="60" value="${s.poolMonthTotalMin}" data-rt-set="poolMonthTotalMin" inputmode="numeric"></label>
+            <label class="rt-field"><span>低洼池塘蓄水封顶（分钟，480＝8小时）</span><input type="number" min="30" max="1440" step="30" value="${s.poolCarryCapMin}" data-rt-set="poolCarryCapMin" inputmode="numeric"></label>
           </div>
-          ${isCurM ? `<div class="rt-pool-recalc-row"><button type="button" class="mini" data-rt-pool-recalc="1">重新计算今日降水</button></div>` : ''}
+          ${isCurM ? `<div class="rt-pool-recalc-row"><button type="button" class="mini" data-rt-pool-recalc="1">重新计算今日放水</button></div>` : ''}
         </div>
       </details>
     </section>`
@@ -1107,6 +1300,6 @@
   return {
     pluginUsageHtml, buildRhythmModel, rhythmHtml,
     anchorDrawerHtml, dayDetailHtml, metricLabel, corrSourceLabel,
-    applyPoolVisual, poolGuideHtml, poolViewState, rainLevelOf,
+    applyPoolVisual, poolGuideHtml, poolViewState, rainLevelOf, landStateOf,
   }
 })

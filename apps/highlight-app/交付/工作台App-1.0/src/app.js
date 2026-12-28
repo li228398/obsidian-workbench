@@ -10488,7 +10488,7 @@
       b.onclick = () => {
         const up = upPages()
         if (!up || typeof up.poolGuideHtml !== 'function') return
-        openDrawer('云雨生态参考 · 口径与闭环说明', up.poolGuideHtml(rtUi.poolSettle, rs.settings(), ic))
+        openDrawer('低洼积水生态 · 口径与闭环说明', up.poolGuideHtml(rtUi.poolSettle, rs.settings(), ic))
       }
     })
     // 每日正负柱悬停提示位

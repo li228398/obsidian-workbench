@@ -212,7 +212,7 @@ function buildDom(mobile) {
   const backBtn = $('[data-rt-cal-today]')
   if (backBtn) backBtn.click()
   await tick(60)
-  ok('点「回本月」回到当前月，恢复试算与今日放水标签', !!$('[data-rt-pool-sim]') && $('[data-pool-card]').textContent.includes('今日放水'))
+  ok('点「回本月」回到当前月，恢复试算与今日降雨标签', !!$('[data-rt-pool-sim]') && $('[data-pool-card]').textContent.includes('今日降雨'))
 
   head('四、云雨生态参考与静态健康标准隔离验收')
   ok('打卡成功画绿色填充对号、未达标画红色填充叉号',
@@ -246,6 +246,51 @@ function buildDom(mobile) {
   await tick(20)
   ok('点击容器小卡切换右侧主读数为结余池塘', $('[data-pool-vchip="carry"]').getAttribute('data-on') === '1' &&
     $('[data-pool-focus-label]').textContent.includes('池塘'))
+  const mkLandDays = (rainMin, evapMin) => {
+    const arr = []
+    for (let i = 6; i >= 1; i--) arr.push({ key: `2026-12-${String(10 + i).padStart(2, '0')}`, isFuture: false, isToday: false, hasData: true, grantMs: rainMin * M6, usedMs: evapMin * M6 })
+    return arr
+  }
+  const mkLandSe = (rainMin, evapMin) => Object.assign({}, fakeBase, {
+    isCurrentMonth: true, days: mkLandDays(rainMin, evapMin),
+    today: Object.assign({}, fakeBase.today, { grantMs: rainMin * M6, usedMs: evapMin * M6 }),
+  })
+  const lsLush = upE.landStateOf(mkLandSe(300, 120), 120 * M6, true).land
+  const lsMoist = upE.landStateOf(mkLandSe(300, 295), 295 * M6, true).land
+  const lsDry = upE.landStateOf(mkLandSe(300, 360), 360 * M6, true).land
+  const lsArid = upE.landStateOf(mkLandSe(300, 520), 520 * M6, true).land
+  ok('大地健康形态四档划分：结余茂盛 → 平衡 → 偏干 → 干旱龟裂', lsLush === 'lush' && lsMoist === 'moist' && lsDry === 'dry' && lsArid === 'arid',
+    `${lsLush}/${lsMoist}/${lsDry}/${lsArid}`)
+  ok('新沙盘为自然盆地与浮标水位牌结构、图内数字牌齐全且无旧方水箱', !!$('[data-pool-tank] .pond-buoy') && !!$('[data-pool-tank] .gauge-water') &&
+    !!$('[data-pool-tank] [data-scene-rain-val]') && !!$('[data-pool-tank] [data-scene-evap-val]') && !$('[data-pool-tank] .pool-tank-glass'))
+  $('[data-pool-vchip="cup"]').click()
+  await tick(20)
+  const vMap = {}
+  const cmInfo = stE.monthInfo(monthKey)
+  for (let d = 1; d <= cmInfo.daysInMonth; d++) {
+    const k = `${monthKey}-${String(d).padStart(2, '0')}`
+    if (k < todayKey) vMap[k] = { hasData: true, metricMs: 150 * M6 }
+  }
+  vMap[todayKey] = { hasData: true, metricMs: 60 * M6 }
+  const cSet = stE.mergeSettings({ poolMonthTotalMin: 4800, poolCarryCapMin: 480, budgetWeekdayMin: 360, budgetWeekendMin: 360 })
+  const seClean = stE.monthSettlement(vMap, monthKey, cSet, todayKey, {})
+  const cardEl = $('[data-pool-card]')
+  upE.applyPoolVisual(cardEl, stE, seClean, 0, 'live', 'cup')
+  await tick(20)
+  const landBeforeSim = $('[data-pool-tank]').getAttribute('data-land')
+  const evapTxt0 = $('[data-scene-evap-val]').textContent
+  const carryY0 = $('[data-pool-tank]').style.getPropertyValue('--pool-carry-y')
+  upE.applyPoolVisual(cardEl, stE, seClean, 420, 'over', 'cup')
+  await tick(20)
+  ok('试算多蒸发联动：图内蒸发数字、盆地水位变量与大地枯荣同步变化', $('[data-scene-evap-val]').textContent !== evapTxt0 &&
+    $('[data-pool-tank]').style.getPropertyValue('--pool-carry-y') !== carryY0 &&
+    landBeforeSim === 'lush' && $('[data-pool-tank]').getAttribute('data-land') === 'arid' &&
+    $('[data-scene-land-txt]').textContent.trim() === '干旱龟裂' && $('[data-scene-land-pct]').textContent.includes('%'),
+    `land ${landBeforeSim} -> ${$('[data-pool-tank]').getAttribute('data-land')} evap ${evapTxt0} -> ${$('[data-scene-evap-val]').textContent}`)
+  upE.applyPoolVisual(cardEl, stE, seClean, 0, 'live', 'cup')
+  await tick(20)
+  ok('复位试算后大地与图内蒸发读数恢复', $('[data-pool-tank]').getAttribute('data-land') === 'lush' &&
+    $('[data-scene-evap-val]').textContent === evapTxt0)
   $('[data-rt-pool-help]').click()
   await tick(30)
   ok('点详情 i 图标打开生态口径抽屉（含两套标准分开说明）', !$('#drawer').hidden && $('#drawer-body').textContent.includes('静态健康标准') && $('#drawer-body').textContent.includes('动态日均可用'))
