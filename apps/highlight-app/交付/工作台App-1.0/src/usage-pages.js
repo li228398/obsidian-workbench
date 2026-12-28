@@ -245,9 +245,9 @@
   const LAND_GEO = (() => {
     const pts = [
       [-6, 187.2], [8, 186.4], [18.5, 186.3],
-      [22.5, 186.8], [27.5, 195.4], [37, 197.1], [48.5, 195.9], [55.5, 190], [59.5, 186.4],
+      [22.5, 187.2], [27.5, 197.4], [37, 199.4], [48.5, 198.2], [55.5, 190.4], [59.5, 186.4],
       [73, 185.6], [89, 184.8], [106, 185.3], [122, 186], [136, 186.2],
-      [143.5, 186.4], [150, 191.4], [165, 196.4], [195, 197.4], [222, 196.4], [236, 191.4], [247.5, 186.4],
+      [143.5, 186.4], [150, 193.6], [164, 205.2], [182, 208.8], [196, 209.4], [210, 209.0], [227, 205.0], [240, 193.6], [247.5, 186.4],
       [262, 185.2], [280, 183.9], [302, 183.2], [326, 183.1], [350, 184], [376, 185.3], [406, 187.6],
     ]
     const samples = []
@@ -292,8 +292,12 @@
     const basinD = shoreArcD + ` L 143.5 ${landY(143.5).toFixed(2)} Z`
     const springShoreD = subD(19, 59.5)
     const springD = springShoreD + ` L 19 ${landY(19).toFixed(2)} Z`
-    const carryY = (carP) => (197.2 - (carP / 100) * 8.2).toFixed(2) + 'px'
-    const cupY = (cupPc) => (196.6 - (cupPc / 100) * 7.4).toFixed(2) + 'px'
+    // 浅碟盆底最低点与地下结余牌顶坐标联动：坑加深时地下牌自动顺移，永不压盆缘水面
+    const basinBottomY = subList(143.5, 247.5).reduce((m, p) => Math.max(m, p[1]), 0)
+    const bcTop = Number((basinBottomY + 6).toFixed(2))
+    const soilNoteY = Number((bcTop + 31 + 11).toFixed(2))
+    const carryY = (carP) => (basinBottomY - 0.8 - (carP / 100) * 19).toFixed(2) + 'px'
+    const cupY = (cupPc) => (198.7 - (cupPc / 100) * 10).toFixed(2) + 'px'
 
     // 雨丝触地裁剪路径：下边界精确贴合草甸与浅碟地形，供原生 <clipPath>（userSpaceOnUse 用户坐标）在静止外层 <g> 上使用，零 alpha 蒙版开销
     const rainGroundD = 'M 100 108 L 288 108 L ' + subList(100, 288).reverse().map(([x, y]) => `${x.toFixed(2)} ${(y + 0.4).toFixed(2)}`).join(' L ') + ' Z'
@@ -307,8 +311,8 @@
       const count = Math.round((zb - za) / 9)
       for (let i = 0; i < count; i++) {
         const cx = za + ((i + 0.25 + rnd() * 0.5) / count) * (zb - za)
-        const cy = landY(cx) + 4.5 + rnd() * 22
-        const len = 6 + rnd() * 9
+        const cy = landY(cx) + 2.4 + rnd() * 3.2
+        const len = 5.5 + rnd() * 8
         cracks.push(`M ${cx.toFixed(1)} ${cy.toFixed(1)} l ${(len * 0.45).toFixed(1)} ${(2.5 + rnd() * 3).toFixed(1)} l ${(len * 0.3).toFixed(1)} ${(-1.5 + rnd() * 3).toFixed(1)} l ${(len * 0.35).toFixed(1)} ${(2 + rnd() * 3).toFixed(1)} M ${(cx + len * 0.45).toFixed(1)} ${(cy + 3.5).toFixed(1)} l ${(rnd() * 3 - 1.5).toFixed(1)} 3.4`)
         const sx = cx + (rnd() - 0.5) * 4
         const sy = landY(sx)
@@ -322,12 +326,12 @@
     const bedCracks = []
     for (let i = 0; i < 5; i++) {
       const cx = 168 + i * 12 + rnd() * 3
-      const cy = Math.max(landY(cx) - 1.4, 193.2 + rnd() * 1.6)
+      const cy = Math.max(landY(cx) - 1.6, 206.4 + rnd() * 1.2)
       bedCracks.push(`M ${cx.toFixed(1)} ${cy.toFixed(1)} l 2.6 1.1 l 1.8 -0.8 M ${(cx + 2.6).toFixed(1)} ${(cy + 1.1).toFixed(1)} l -0.6 1.6`)
     }
 
     return {
-      landY, groundD, shoreArcD, basinD, springD, springShoreD, carryY, cupY, rainGroundD,
+      landY, groundD, shoreArcD, basinD, springD, springShoreD, carryY, cupY, rainGroundD, basinBottomY, bcTop, soilNoteY,
       turfBands: [turfD(2, 18.2), turfD(60.8, 402)],
       cracksD: cracks.join(' '),
       stubbleD: stubble.join(' '),
@@ -998,8 +1002,8 @@
     const floraMarkup = [
       // 底层青草：横跨左岸草甸、浅碟两肩与右岸大草甸
       tuft(6, 0.85, 'base-grass'),
-      tuft(65, 0.85, 'base-grass'), tuft(78, 0.95, 'base-grass'), tuft(93, 0.9, 'base-grass'), tuft(106, 0.95, 'base-grass'), tuft(120, 0.9, 'base-grass'), tuft(132, 0.85, 'base-grass'),
-      tuft(148, 0.72, 'base-grass'), tuft(241, 0.72, 'base-grass'),
+      tuft(65, 0.85, 'base-grass'), tuft(78, 0.95, 'base-grass'), tuft(93, 0.9, 'base-grass'), tuft(106, 0.95, 'base-grass'), tuft(120, 0.9, 'base-grass'), tuft(133, 0.86, 'base-grass'),
+      tuft(257.5, 0.86, 'base-grass'),
       tuft(263, 0.9, 'base-grass'), tuft(278, 0.95, 'base-grass'), tuft(293, 0.85, 'base-grass'), tuft(306, 0.9, 'base-grass'), tuft(320, 0.85, 'base-grass'),
       tuft(334, 0.9, 'base-grass'), tuft(349, 0.95, 'base-grass'), tuft(362, 0.85, 'base-grass'), tuft(377, 0.9, 'base-grass'), tuft(390, 0.9, 'base-grass'), tuft(398, 0.8, 'base-grass'),
 
@@ -1012,7 +1016,7 @@
       sapling(270, 1.05), sapling(309, 1.14), sapling(364, 1.08),
       shrub(340, 0.78, 'lush-only'), shrub(396, 0.78, 'lush-only'),
       flower(267, 0), flower(279, 1), flower(299, 0), flower(317, 1), flower(355, 0), flower(374, 1), flower(392, 0),
-      reed(17.5), reed(61.5), reed(140.5), reed(251),
+      reed(14.8), reed(64.2), reed(138.2), reed(253.2),
     ].join('')
     const pipD = 'M 0 -5 C 2.6 -1.6 3.5 0.2 3.5 1.7 A 3.5 3.5 0 1 1 -3.5 1.7 C -3.5 0.2 -2.6 -1.6 0 -5 Z'
 
@@ -1034,13 +1038,13 @@
               <linearGradient id="cloudBellyGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="cb-s0"/><stop offset="100%" class="cb-s1"/></linearGradient>
               <linearGradient id="mistGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" class="mist-s" stop-opacity="0"/><stop offset="50%" class="mist-s" stop-opacity=".62"/><stop offset="100%" class="mist-s" stop-opacity="0"/></linearGradient>
               <linearGradient id="waterRayGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="wr-s0"/><stop offset="100%" class="wr-s1" stop-opacity="0"/></linearGradient>
-              <linearGradient id="rainVeilGrad" x1="0" y1="116" x2="0" y2="236" gradientUnits="userSpaceOnUse"><stop offset="0%" class="rv-s0" stop-opacity=".42"/><stop offset="70%" class="rv-s0" stop-opacity=".16"/><stop offset="100%" class="rv-s1" stop-opacity="0"/></linearGradient>
+              <linearGradient id="rainVeilGrad" x1="0" y1="116" x2="0" y2="189" gradientUnits="userSpaceOnUse"><stop offset="0%" class="rv-s0" stop-opacity=".42"/><stop offset="72%" class="rv-s0" stop-opacity=".14"/><stop offset="100%" class="rv-s1" stop-opacity="0"/></linearGradient>
               <clipPath id="ecoFrameClip"><rect x="0" y="0" width="400" height="286" rx="18"/></clipPath>
               <clipPath id="cloudWaterClip"><path d="${cloudD}"/></clipPath>
               <clipPath id="basinWaterClip"><path d="${basinD}"/></clipPath>
               <clipPath id="springWaterClip"><path d="${springD}"/></clipPath>
               <clipPath id="rainGroundClip"><path d="${G.rainGroundD}"/></clipPath>
-              <path id="ecoStreamSave" d="M 62 187.2 C 82 185.8, 112 186.2, 136 187 C 143 188.5, 147 192.5, 153 194.6"/>
+              <path id="ecoStreamSave" d="M 64 ${G.landY(64).toFixed(1)} C 84 ${(G.landY(84) - 0.8).toFixed(1)}, 114 ${(G.landY(114) - 0.6).toFixed(1)}, 134 ${(G.landY(134) - 0.4).toFixed(1)} C 142 187.5, 148 ${(G.landY(148) - 2).toFixed(1)}, 155 ${(G.landY(155) - 0.6).toFixed(1)}"/>
               <path id="ecoSeepRefill" d="${G.seepD}"/>
               <path id="ecoVaporBack" d="M 246 187 C 258 174, 266 148, 262 125"/>
               <path id="ecoCloudExtra" d="M 118 125 C 100 140, 72 164, 41 190"/>
@@ -1048,13 +1052,13 @@
 
             <g clip-path="url(#ecoFrameClip)">
               <rect x="0" y="0" width="400" height="286" fill="url(#ecoSkyGrad)"/>
-              <ellipse cx="200" cy="24" rx="120" ry="70" fill="url(#ecoSunHalo)" class="sky-glow-sun"/>
+              <ellipse cx="32" cy="36" rx="32" ry="28" fill="url(#ecoSunHalo)" class="sky-glow-sun"/>
               <g class="night-stars">
-                <circle cx="160" cy="13" r="1.2"/><circle cx="236" cy="12" r="1"/><circle cx="162" cy="36" r=".9"/><circle cx="242" cy="33" r="1"/><circle cx="88" cy="108" r="1.1"/><circle cx="346" cy="82" r="1"/><circle cx="24" cy="94" r="1"/>
+                <circle cx="14" cy="16" r="1.2"/><circle cx="48" cy="12" r="1"/><circle cx="22" cy="78" r=".9"/><circle cx="46" cy="86" r="1"/><circle cx="352" cy="14" r="1.1"/><circle cx="378" cy="20" r="1"/><circle cx="364" cy="76" r=".9"/><circle cx="386" cy="52" r=".8"/><circle cx="88" cy="108" r="1.1"/><circle cx="346" cy="82" r="1"/><circle cx="24" cy="94" r="1"/>
               </g>
-              <circle cx="200" cy="24" r="30" fill="url(#ecoSunHalo)" class="sun-halo"/>
-              <circle cx="200" cy="24" r="12.5" class="sun-disc"/>
-              <circle cx="200" cy="24" r="17" fill="none" class="sun-corona"/>
+              <circle cx="32" cy="36" r="26" fill="url(#ecoSunHalo)" class="sun-halo"/>
+              <circle cx="32" cy="36" r="11.5" fill="url(#sunDiscGrad)" class="sun-disc"/>
+              <circle cx="32" cy="36" r="15.5" fill="none" class="sun-corona"/>
 
               <path class="cloudlet cl-a" d="M 20 134 C 13 134 12 127 17 124 C 21 119 29 121 31 124 C 36 118 46 121 46 129 C 52 130 50 134 44 134 Z"/>
               <path class="cloudlet cl-b" d="M 326 134 C 320 134 319 128 323 125 C 327 120 335 122 337 125 C 342 119 352 122 352 130 C 357 131 355 134 350 134 Z"/>
@@ -1071,9 +1075,9 @@
               <path d="${groundD}" fill="url(#soilGrad)"/>
               <path d="${groundD}" fill="none" class="soil-humus-edge"/>
               <g class="soil-texture">
-                <path d="M 6 218 C 46 212, 88 222, 126 218 M 278 216 C 318 210, 358 220, 396 216"/>
-                <path d="M 12 236 C 62 230, 112 240, 164 234 M 236 234 C 288 240, 342 230, 390 235"/>
-                <path d="M 8 252 C 48 248, 84 255, 116 252 M 288 252 C 326 248, 364 254, 394 251"/>
+                <path d="M 8 222 C 44 217, 86 224, 124 221 M 267 221 C 306 216, 350 224, 394 220"/>
+                <path d="M 14 238 C 50 234, 92 240, 124 238 M 267 238 C 306 234, 346 240, 388 237"/>
+                <path d="M 10 251 C 44 248, 80 253, 112 251 M 279 251 C 312 248, 352 253, 390 250"/>
                 <ellipse cx="22" cy="208" rx="2.8" ry="1.7"/><ellipse cx="96" cy="212" rx="2.2" ry="1.4"/><ellipse cx="318" cy="206" rx="2.6" ry="1.6"/><ellipse cx="376" cy="212" rx="2.2" ry="1.3"/><ellipse cx="54" cy="243" rx="1.8" ry="1.1"/><ellipse cx="354" cy="244" rx="1.9" ry="1.2"/>
               </g>
               <path class="root-net" fill="none" d="${G.rootNetD}"/>
@@ -1082,33 +1086,34 @@
                 <ellipse cx="176" cy="${G.landY(176).toFixed(2)}" rx="2.8" ry="1.2"/><ellipse cx="186" cy="${G.landY(186).toFixed(2)}" rx="2" ry="1"/><ellipse cx="210" cy="${G.landY(210).toFixed(2)}" rx="2.6" ry="1.1"/><ellipse cx="219" cy="${G.landY(219).toFixed(2)}" rx="1.8" ry=".9"/>
               </g>
 
-              <g clip-path="url(#basinWaterClip)">
-                <g class="pool-carry-water">
-                  <path class="pond-wave-b" d="${waveB1}" fill="url(#pondWaterGrad)"/>
-                  <path class="pond-wave-a" d="${waveA1}" fill="url(#pondWaterGrad)"/>
-                  <path class="pond-wave-line" d="${waveL1}" fill="none"/>
-                  <ellipse class="rain-ripple rrp1" cx="172" cy="2.4" rx="4.2" ry="1.3"/>
-                  <ellipse class="rain-ripple rrp2" cx="196" cy="3" rx="4.8" ry="1.4"/>
-                  <ellipse class="rain-ripple rrp3" cx="220" cy="2.4" rx="4.2" ry="1.3"/>
-                  <g class="lotus-float" transform="translate(222 2.2) scale(.72)">
-                    <ellipse cx="0" cy="0" rx="8.5" ry="2.7" class="lotus-leaf"/>
-                    <path d="M 0 0 L 7 -1.2" class="lotus-notch"/>
-                    <path d="M -2 -0.5 C -4.5 -2.5, -4 -5.5, -2 -6 C 0 -5.5, 0.5 -2.5, -2 -0.5 Z" class="lotus-petal"/>
-                    <circle cx="-2" cy="-2" r="1.3" class="lotus-core"/>
+              <g class="basin-vessel pool-vessel" data-pool-vessel="carry">
+                <g clip-path="url(#basinWaterClip)">
+                  <g class="pool-carry-water">
+                    <path class="pond-wave-b" d="${waveB1}" fill="url(#pondWaterGrad)"/>
+                    <path class="pond-wave-a" d="${waveA1}" fill="url(#pondWaterGrad)"/>
+                    <path class="pond-wave-line" d="${waveL1}" fill="none"/>
+                    <ellipse class="rain-ripple rrp1" cx="172" cy="2.4" rx="4.2" ry="1.3"/>
+                    <ellipse class="rain-ripple rrp2" cx="196" cy="3" rx="4.8" ry="1.4"/>
+                    <ellipse class="rain-ripple rrp3" cx="220" cy="2.4" rx="4.2" ry="1.3"/>
+                    <g class="lotus-float" transform="translate(214 2.2) scale(.68)">
+                      <ellipse cx="0" cy="0" rx="8.5" ry="2.7" class="lotus-leaf"/>
+                      <path d="M 0 0 L 7 -1.2" class="lotus-notch"/>
+                      <path d="M -2 -0.5 C -4.5 -2.5, -4 -5.5, -2 -6 C 0 -5.5, 0.5 -2.5, -2 -0.5 Z" class="lotus-petal"/>
+                      <circle cx="-2" cy="-2" r="1.3" class="lotus-core"/>
+                    </g>
+                    <g class="pond-sheen"><path d="M 166 5 H 180 M 204 8 H 222 M 184 14 H 200" fill="none"/></g>
                   </g>
-                  <g class="pond-sheen"><path d="M 162 8 H 178 M 206 11 H 226 M 184 18 H 202" fill="none"/></g>
                 </g>
+                <path d="${shoreArcD}" fill="none" class="basin-inner-rim"/>
+                <path d="${shoreArcD}" class="basin-focus-ring pool-focus-ring"/>
               </g>
-
-              <path d="${shoreArcD}" fill="none" class="basin-inner-rim"/>
               <path d="${grassTurfL1}" class="grass-turf"/>
               <path d="${grassTurfL2}" class="grass-turf"/>
               <path d="${G.bedCracksD}" class="bed-cracks" fill="none"/>
 
-              <!-- 地表裂纹（干旱形态显现）与坡地绿植（滋润形态生长） -->
+              <!-- 地表裂纹（干旱形态显现，只裂在表层土，避地下牌）与枯草茬；前景绿植群落放在雨丝层之后渲染 -->
               <path d="${G.cracksD}" class="crack-net" fill="none"/>
               <path d="${G.stubbleD}" class="dry-stubble" fill="none"/>
-              <g class="land-flora">${floraMarkup}</g>
 
               <!-- 自然水系流线：左岸泉潭顺坡入洼溪流、池塘水脉沿土坡渗流补泉、满洼金汽回云、云库补雨 -->
               <g class="eco-flows">
@@ -1145,7 +1150,7 @@
               </g>
 
               <!-- 浅碟岸边细水线刻度（与地形融为一体的短刻痕，取消突兀工业水尺桩） -->
-              <path d="M 235 192.4 h -3.4 M 232 194.4 h -3.8 M 228 196.2 h -3.4" class="shore-water-ticks" fill="none"/>
+              <path d="M 241 190.4 h -3.4 M 236.5 195.4 h -3.8 M 232 200.2 h -3.4" class="shore-water-ticks" fill="none"/>
 
               <!-- 蒸发水汽：贴水面袅袅升起的柔圆雾团，不与雨丝线条交叉 -->
               <g class="steam-level" aria-hidden="true">
@@ -1156,14 +1161,17 @@
                 <ellipse class="evap-wisp ew5" cx="223" cy="-3.5" rx="10.5" ry="4.5"/>
               </g>
 
-              <!-- 雨幕薄纱与三层纵深雨丝（雨级 = 日均可用：小雨轻丝、中雨成线、大雨雨幕、暴雨倾盆） -->
+              <!-- 雨幕薄纱与三层纵深雨丝（雨级 = 日均可用：小雨轻丝、中雨成线、大雨雨幕、暴雨倾盆；薄纱在草面收尽） -->
               <g class="rain-stage-layer" aria-hidden="true">
-                <polygon class="rain-veil" points="114,124 286,124 280,204 108,204" fill="url(#rainVeilGrad)"/>
+                <polygon class="rain-veil" points="112,126 288,126 283,188 107,188" fill="url(#rainVeilGrad)"/>
                 <g clip-path="url(#rainGroundClip)"><g class="rain-layer">${rainDrops.join('')}</g></g>
               </g>
 
-              <!-- 主降雨云（云内含水量代表月云库饱满度，云底积雨色随雨级加重） -->
-              <g transform="translate(2 6)">
+              <!-- 前景坡地绿植群落（置于雨丝之后：雨落进草丛不划树叶，植株完整清晰） -->
+              <g class="land-flora">${floraMarkup}</g>
+
+              <!-- 主降雨云（云内含水量代表月云库饱满度，云底积雨色随雨级加重；云顶退到合并牌下方净空区不擦边） -->
+              <g transform="translate(2 22)">
               <g class="pool-vessel main-cloud" data-pool-vessel="pool">
                 <ellipse cx="196" cy="121" rx="82" ry="6.5" class="cloud-under-shadow"/>
                 <path class="cloud-shell-bg" d="${cloudD}" fill="url(#cloudBodyGrad)"/>
@@ -1177,55 +1185,48 @@
                 <path class="pool-focus-ring" d="${cloudD}"/>
               </g>
               </g>
-              <path d="${shoreArcD}" class="basin-focus-ring pool-focus-ring" fill="none"/>
+              <!-- 合并「今日降雨 + 今日蒸发」一体数据牌（顶部居中一横牌，左降雨右蒸发细线分栏，悬于云层上方互不遮挡） -->
+              <g class="scene-hud merged-hud" data-pool-vessel="cup" transform="translate(64 9)">
+                <rect x="0" y="2.2" width="272" height="52" rx="14" class="card-drop-sh"/>
+                <rect width="272" height="52" rx="14" class="sh-bg"/>
+                <path d="M 14 1.2 H 258" class="sh-inner-hi"/>
+                <path d="M 138 11 V 41" class="sh-divide"/>
 
-              <!-- 左上「今日降雨」仪表牌：4 颗雨级水滴点亮 + 雨级胶囊 + 时长（代表日均可用） -->
-              <g class="scene-hud" data-pool-vessel="cup" transform="translate(10 10)">
-                <rect x="0" y="2.2" width="140" height="60" rx="14" class="card-drop-sh"/>
-                <rect width="140" height="60" rx="14" class="sh-bg"/>
-                <path d="M 14 1.2 H 126" class="sh-inner-hi"/>
-                <text x="14" y="19" class="sh-k" data-scene-rain-k>${esc(ft.sceneRainK)}</text>
+                <text x="14" y="18" class="sh-k" data-scene-rain-k>${esc(ft.sceneRainK)}</text>
                 <g class="rain-pips" aria-hidden="true">
-                  <g transform="translate(97 15)"><path d="${pipD}" class="rain-pip rp1"/></g>
-                  <g transform="translate(107 15)"><path d="${pipD}" class="rain-pip rp2"/></g>
-                  <g transform="translate(117 15)"><path d="${pipD}" class="rain-pip rp3"/></g>
-                  <g transform="translate(127 15)"><path d="${pipD}" class="rain-pip rp4"/></g>
+                  <g transform="translate(97 14.5)"><path d="${pipD}" class="rain-pip rp1"/></g>
+                  <g transform="translate(106 14.5)"><path d="${pipD}" class="rain-pip rp2"/></g>
+                  <g transform="translate(115 14.5)"><path d="${pipD}" class="rain-pip rp3"/></g>
+                  <g transform="translate(124 14.5)"><path d="${pipD}" class="rain-pip rp4"/></g>
                 </g>
-                <rect x="14" y="30" width="34" height="20" rx="10" class="sh-pill"/>
-                <text x="31" y="44.5" text-anchor="middle" class="sh-pill-t" data-scene-rain-lv>${esc(ft.rainName)}</text>
-                <text x="54" y="46.5" class="sh-v" data-scene-rain-val>${esc(ft.sceneRainVal)}</text>
-              </g>
+                <rect x="14" y="25.5" width="30" height="18" rx="9" class="sh-pill"/>
+                <text x="29" y="38" text-anchor="middle" class="sh-pill-t" data-scene-rain-lv>${esc(ft.rainName)}</text>
+                <text x="50" y="39.8" class="sh-v" data-scene-rain-val>${esc(ft.sceneRainVal)}</text>
 
-              <!-- 右上「今日蒸发」仪表牌：3 颗强度点 + 暖琥珀时长 -->
-              <g class="scene-hud" data-pool-vessel="cup" transform="translate(250 10)">
-                <rect x="0" y="2.2" width="140" height="60" rx="14" class="card-drop-sh"/>
-                <rect width="140" height="60" rx="14" class="sh-bg"/>
-                <path d="M 14 1.2 H 126" class="sh-inner-hi"/>
-                <text x="14" y="19" class="sh-k" data-scene-evap-k>${esc(ft.sceneEvapK)}</text>
+                <text x="152" y="18" class="sh-k" data-scene-evap-k>${esc(ft.sceneEvapK)}</text>
                 <g class="evap-dots" aria-hidden="true">
-                  <circle cx="106" cy="15" r="3.2" class="evap-dot ed1"/>
-                  <circle cx="116.5" cy="15" r="3.2" class="evap-dot ed2"/>
-                  <circle cx="127" cy="15" r="3.2" class="evap-dot ed3"/>
+                  <circle cx="229" cy="14.5" r="3.1" class="evap-dot ed1"/>
+                  <circle cx="238.5" cy="14.5" r="3.1" class="evap-dot ed2"/>
+                  <circle cx="248" cy="14.5" r="3.1" class="evap-dot ed3"/>
                 </g>
-                <text x="14" y="46.5" class="sh-v warm" data-scene-evap-val>${esc(ft.sceneEvapVal)}</text>
-                <path d="M 112 47 C 108 41, 116 39, 112 32 M 121 47 C 117 41, 125 39, 121 32 M 130 47 C 126 41, 134 39, 130 32" class="sh-steam-ic"/>
+                <text x="152" y="39.8" class="sh-v warm" data-scene-evap-val>${esc(ft.sceneEvapVal)}</text>
               </g>
 
-              <!-- 图内浅洼结余小浮牌（薄木筏贴水面，随小浅洼水位升降，体量小巧不抢草地主角） -->
-              <g class="pool-carry-water pond-buoy-layer" data-pool-vessel="carry">
+              <!-- 低洼结余数据牌移至地面以下：嵌在浅碟正下方土层里（地下水位读数铭牌），不遮水面、不遮草皮与雨丝；固定深度不随水位上下漂 -->
+              <g class="pond-buoy-layer" data-pool-vessel="carry">
                 <g class="pond-buoy">
-                  <ellipse cx="195.5" cy="0.4" rx="35" ry="1.8" class="buoy-water-sh"/>
-                  <path d="M 154 -2.4 Q 195.5 -0.8 237 -2.4 L 235.5 0.7 Q 195.5 1.7 155.5 0.7 Z" class="buoy-raft"/>
-                  <rect x="148" y="-22.8" width="95" height="23" rx="9" class="card-drop-sh"/>
-                  <rect x="148" y="-25" width="95" height="23" rx="9" class="bc-card"/>
-                  <text x="155" y="-15.2" class="bc-k">低洼结余</text>
-                  <text x="236" y="-15.2" text-anchor="end" class="bc-p" data-scene-carry-pct>${esc(ft.carryPctTxt)}</text>
-                  <text x="155" y="-5.4" class="bc-v" data-scene-carry-val>${esc(ft.carryCapTxt)}</text>
+                  <path d="M 195.5 ${(G.basinBottomY - 0.2).toFixed(2)} V ${(G.bcTop - 1.2).toFixed(2)}" class="buoy-drop-line"/>
+                  <rect x="137.5" y="${(G.bcTop + 2.4).toFixed(2)}" width="116" height="31" rx="9" class="card-drop-sh"/>
+                  <rect x="137.5" y="${G.bcTop}" width="116" height="31" rx="9" class="bc-card"/>
+                  <rect x="137.5" y="${G.bcTop}" width="116" height="31" rx="9" class="pool-focus-ring"/>
+                  <text x="149" y="${(G.bcTop + 11.6).toFixed(2)}" class="bc-k">低洼结余</text>
+                  <text x="242" y="${(G.bcTop + 11.6).toFixed(2)}" text-anchor="end" class="bc-p" data-scene-carry-pct>${esc(ft.carryPctTxt)}</text>
+                  <text x="149" y="${(G.bcTop + 24.6).toFixed(2)}" class="bc-v" data-scene-carry-val>${esc(ft.carryCapTxt)}</text>
                 </g>
               </g>
 
-              <!-- 大地健康形态：收在盆底下方土壤层注记条，不再悬浮遮挡远山、雨幕与水面 -->
-              <g class="soil-note" transform="translate(129 255)">
+              <!-- 大地健康形态：收在地下结余牌下方的土壤注记条，与牌保持 13px 间距不叠压 -->
+              <g class="soil-note" transform="translate(124.5 ${G.soilNoteY})">
                 <rect width="142" height="13.5" rx="6.75" class="sn-bg"/>
                 <path d="M 10 9.8 C 8.3 5.8, 11.8 3, 15.3 3.9 C 15.5 7.4, 12.8 10.4, 10 9.8 Z" class="lc-leaf-f"/>
                 <text x="19.5" y="9.9" class="sn-t" data-scene-land-txt>${esc(ft.landLabel)}</text>

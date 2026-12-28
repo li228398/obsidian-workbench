@@ -845,6 +845,20 @@ html[data-mode="dark"] .rt-pool-card {
   --card-sh-c: #050f1a; --card-sh-op: .34; --bird-c: #8ab4cb;
 }
 
+/* 远山植被随近 7 天大地干湿联动（lush 保持青翠，dry 秋草黄绿，arid 枯黄赭土；stop-color 平滑过渡） */
+.rt-pool-stage[data-land="dry"] {
+  --mf-0: #c6cba0; --mf-1: #e0e2c0; --mm-0: #a5ad7a; --mm-1: #cbcba0; --mn-0: #a9b477; --mn-1: #cfd2a1;
+}
+.rt-pool-stage[data-land="arid"] {
+  --mf-0: #d6c99f; --mf-1: #e9dfc2; --mm-0: #bfa975; --mm-1: #d8c699; --mn-0: #b39d67; --mn-1: #ccb887;
+}
+html[data-mode="dark"] .rt-pool-stage[data-land="dry"] {
+  --mf-0: #464b3a; --mf-1: #5d6148; --mm-0: #3d4432; --mm-1: #52593c; --mn-0: #434b35; --mn-1: #5a6240;
+}
+html[data-mode="dark"] .rt-pool-stage[data-land="arid"] {
+  --mf-0: #4f4734; --mf-1: #6b5e43; --mm-0: #473d29; --mm-1: #615337; --mn-0: #4b402b; --mn-1: #68583b;
+}
+
 /* 标题栏与详情图标 */
 .rt-pool-head { align-items: center; }
 .rt-pool-head h3 { white-space: nowrap; }
@@ -998,14 +1012,13 @@ html[data-mode="dark"] .mt-far-hl { fill: rgba(160, 206, 234, .05); }
 .lotus-petal { fill: #f3c6d2; }
 .lotus-core { fill: #f4c35b; }
 
-/* 池塘浮标数字牌（漂在水面上随水位升降，温润磨砂玉面） */
+/* 地下水位读数铭牌（嵌在浅碟正下方土层，细测线连盆底，固定深度不遮水面） */
 .pond-buoy { cursor: pointer; }
-.buoy-water-sh { fill: rgba(18, 78, 110, .2); }
-.buoy-raft { fill: #cda873; stroke: rgba(98, 72, 38, .28); stroke-width: .8; }
-html[data-mode="dark"] .buoy-raft { fill: #9a7d55; }
+.buoy-drop-line { fill: none; stroke: rgba(64, 130, 168, .55); stroke-width: 1.5; stroke-linecap: round; }
+html[data-mode="dark"] .buoy-drop-line { stroke: rgba(126, 217, 255, .5); }
 .bc-card { fill: var(--hud-bg); stroke: var(--hud-bd); stroke-width: 1; }
-.bc-k { font-size: 8.6px; font-weight: 600; fill: var(--hud-k); }
-.bc-p { font-size: 9.2px; font-weight: 700; fill: #1d7fb8; font-variant-numeric: tabular-nums; }
+.bc-k { font-size: 9.2px; font-weight: 600; fill: var(--hud-k); letter-spacing: .2px; }
+.bc-p { font-size: 9.6px; font-weight: 700; fill: #1d7fb8; font-variant-numeric: tabular-nums; }
 html[data-mode="dark"] .bc-p { fill: #7ed9ff; }
 .bc-v { font-size: 11.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; }
 .shore-water-ticks { stroke: rgba(96, 72, 44, .42); stroke-width: 1; stroke-linecap: round; }
@@ -1119,8 +1132,9 @@ html[data-mode="dark"] .spring-stone { fill: #76828c; stroke: rgba(18, 28, 38, .
 .scene-hud text, .pond-buoy text, .soil-note text { pointer-events: none; }
 .sh-bg { fill: var(--hud-bg); stroke: var(--hud-bd); stroke-width: 1; }
 .sh-inner-hi { fill: none; stroke: var(--hud-hi); stroke-width: 1; stroke-linecap: round; }
+.sh-divide { fill: none; stroke: var(--hud-bd); stroke-width: 1; }
 .sh-k { font-size: 10.5px; font-weight: 600; fill: var(--hud-k); }
-.sh-v { font-size: 15.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; letter-spacing: .1px; }
+.sh-v { font-size: 14.5px; font-weight: 700; fill: var(--hud-v); font-variant-numeric: tabular-nums; letter-spacing: .1px; }
 .sh-v.warm { fill: var(--hud-warm); }
 .sh-pill { fill: var(--pill-bg); }
 .sh-pill-t { font-size: 10px; font-weight: 700; fill: var(--pill-t); }

@@ -265,8 +265,10 @@ function buildDom(mobile) {
   const lsArid = upE.landStateOf(mkLandSe(300, 520), 520 * M6, true).land
   ok('大地健康形态四档划分：结余茂盛 → 平衡 → 偏干 → 干旱龟裂', lsLush === 'lush' && lsMoist === 'moist' && lsDry === 'dry' && lsArid === 'arid',
     `${lsLush}/${lsMoist}/${lsDry}/${lsArid}`)
-  ok('新沙盘为自然盆地与浮标水位牌结构、图内数字牌齐全且无旧方水箱', !!$('[data-pool-tank] .pond-buoy') && !!$('[data-pool-tank] .gauge-water') &&
-    !!$('[data-pool-tank] [data-scene-rain-val]') && !!$('[data-pool-tank] [data-scene-evap-val]') && !$('[data-pool-tank] .pool-tank-glass'))
+  ok('新沙盘浅碟、地下结余牌与合并数据牌结构齐全且无旧方水箱', !!$('[data-pool-tank] .pond-buoy') && !!$('[data-pool-tank] .gauge-water') &&
+    !!$('[data-pool-tank] [data-scene-rain-val]') && !!$('[data-pool-tank] [data-scene-evap-val]') && !$('[data-pool-tank] .pool-tank-glass') &&
+    $$('[data-pool-tank] .scene-hud').length === 1 && !$('[data-pool-tank] .pool-carry-water .pond-buoy') &&
+    (() => { const r = $('[data-pool-tank] .pond-buoy rect.bc-card'); const v = $('[data-pool-tank] .pond-buoy .bc-v'); return r && Number(r.getAttribute('y')) > 205 && Number(r.getAttribute('height')) >= 30 && v && Number(v.getAttribute('y')) - Number(r.getAttribute('y')) >= 23 })())
   ok('雨级代表日均可用仪表：图内 4 颗雨级水滴 + 3 颗蒸发强度点齐全、无草稿虚线连接标注', $$('[data-pool-tank] .rain-pip').length === 4 &&
     $$('[data-pool-tank] .evap-dot').length === 3 && !$('[data-pool-tank] .hud-link') && $$('[data-pool-tank] .rain-line').length === 56)
   ok('图内牌面与云色避免刺眼亮纯白', String(w.getComputedStyle($('[data-pool-card]')).getPropertyValue('--hud-bg') || '').indexOf('255, 255, 255') === -1 &&
