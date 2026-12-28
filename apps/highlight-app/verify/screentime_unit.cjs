@@ -380,5 +380,72 @@ test('月信息/跨月切换与月历打卡汇总：闰年 2 月、周一开头�
   assert.equal(cs.elapsedDays, 5)
 })
 
+test('双层蓄水池闭环：结余今晚入储蓄后的明早月库/储蓄/明日放水与明日真实重放分毫不差', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  const kToday = '2026-10-05', kNext = '2026-10-06'
+  const v = mkView({ '2026-10-01': 225, '2026-10-02': 230, '2026-10-03': 235, '2026-10-04': 240, [kToday]: 60 })
+  const r0 = st.monthSettlement(v, '2026-10', s, kToday, {})
+  const snaps = { [kToday]: { grantMs: r0.today.grantMs, savedAt: Date.now() } }
+  const r = st.monthSettlement(v, '2026-10', s, kToday, snaps)
+  assert.ok(r.today.previewToCarryMs > 0, '今日有结余可存')
+  assert.equal(r.today.previewBackMs, 0)
+  // 明天真实重放（无论明天用多少，明早放水前月库与重放前储蓄已固定）
+  const vNext = Object.assign({}, v, mkView({ [kNext]: 25 }))
+  const rn = st.monthSettlement(vNext, '2026-10', s, kNext, snaps)
+  assert.equal(rn.poolBeforeTodayGrantMs, r.today.previewPoolCloseMs, '明早放水前月库与今晚预测一致')
+  assert.equal(rn.carryMs, r.today.previewCarryCloseMs, '明早储蓄池存水与今晚预测一致')
+  assert.equal(rn.today.grantMs, r.today.tomorrowGrantMs, '明日预计放出与明日实际放出完全一致')
+  assert.equal(rn.poolConservationOk, true)
+})
+
+test('双层蓄水池闭环：超支先抽储蓄再月库垫付，今晚预测与明日真实重放精确一致', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 4000, poolCarryCapMin: 480 })
+  // 先攒约 60 分储蓄，再让今天大超支耗尽储蓄并动用月库垫付
+  const v = mkView({ '2026-10-01': 10, '2026-10-02': 10, '2026-10-03': 10, '2026-10-04': 30, '2026-10-05': 900 })
+  const kToday = '2026-10-05', kNext = '2026-10-06'
+  const r0 = st.monthSettlement(v, '2026-10', s, kToday, {})
+  const snaps = { [kToday]: { grantMs: r0.today.grantMs, savedAt: Date.now() } }
+  const r = st.monthSettlement(v, '2026-10', s, kToday, snaps)
+  assert.ok(r.today.liveCarryInMs > 0 && r.today.livePoolInMs > 0, `储蓄补=${r.today.liveCarryInMs / MIN}分 月库垫=${r.today.livePoolInMs / MIN}分`)
+  const vNext = Object.assign({}, v, mkView({ [kNext]: 40 }))
+  const rn = st.monthSettlement(vNext, '2026-10', s, kNext, snaps)
+  assert.equal(rn.poolBeforeTodayGrantMs, r.today.previewPoolCloseMs)
+  assert.equal(rn.carryMs, r.today.previewCarryCloseMs)
+  assert.equal(rn.today.grantMs, r.today.tomorrowGrantMs)
+  assert.equal(rn.poolConservationOk, true)
+  assert.ok(rn.carryMs === 0, '储蓄被抽干后明日储蓄归零')
+})
+
+test('双层蓄水池闭环：储蓄已满 8h 时今晚结余全部回流月总库且不丢水', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  // 连续 3 天极低用量攒满 480 分储蓄（首日放出 290，10/2 结余 ~283，10/3 结余 ~290 → 480 封顶）
+  const v = mkView({ '2026-10-01': 5, '2026-10-02': 5, '2026-10-03': 5, '2026-10-04': 60, '2026-10-05': 40 })
+  const kToday = '2026-10-05', kNext = '2026-10-06'
+  const r0 = st.monthSettlement(v, '2026-10', s, kToday, {})
+  const snaps = { [kToday]: { grantMs: r0.today.grantMs, savedAt: Date.now() } }
+  const r = st.monthSettlement(v, '2026-10', s, kToday, snaps)
+  assert.equal(r.carryMs, 480 * MIN, '今日开盘前储蓄已满 8h')
+  assert.ok(r.today.previewBackMs > 0 && r.today.previewToCarryMs === 0, '满罐后不再补入储蓄，多余回流月库')
+  const vNext = Object.assign({}, v, mkView({ [kNext]: 50 }))
+  const rn = st.monthSettlement(vNext, '2026-10', s, kNext, snaps)
+  assert.equal(rn.poolBeforeTodayGrantMs, r.today.previewPoolCloseMs)
+  assert.equal(rn.carryMs, 480 * MIN)
+  assert.equal(rn.today.grantMs, r.today.tomorrowGrantMs)
+  assert.equal(rn.poolConservationOk, true)
+})
+
+test('双层蓄水池：过去日有放水快照时优先按当日快照结算，改月总池参数不追溯改写历史放水', () => {
+  const s1 = st.mergeSettings({ poolMonthTotalMin: 9000 })
+  const s2 = st.mergeSettings({ poolMonthTotalMin: 12000 })
+  const snaps = { '2026-10-01': { grantMs: 150 * MIN, savedAt: 1 } }
+  const v = mkView({ '2026-10-01': 100, '2026-10-02': 90 })
+  const r1 = st.monthSettlement(v, '2026-10', s1, '2026-10-03', snaps)
+  const r2 = st.monthSettlement(v, '2026-10', s2, '2026-10-03', snaps)
+  assert.equal(r1.days[0].grantMs, 150 * MIN)
+  assert.equal(r2.days[0].grantMs, 150 * MIN, '改 M 不改写 10/1 已存快照放水额')
+  assert.equal(r1.poolConservationOk, true)
+  assert.equal(r2.poolConservationOk, true)
+})
+
 console.log(`\nscreentime_unit: ${pass} pass / ${fail} fail`)
 process.exit(fail ? 1 : 0)

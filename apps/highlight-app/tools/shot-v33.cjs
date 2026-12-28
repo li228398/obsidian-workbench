@@ -103,27 +103,27 @@ const SEED_JS = `(() => {
   }
   const anchors = {}
   const baseU = []
-  for (let d = 1; d < todayDay; d++) {
-    const pat = d % 7 === 0 ? 470 : (d % 6 === 3 ? 370 : (d % 4 === 0 ? 320 : 250 + ((d * 19) % 45)))
-    baseU[d] = pat
-  }
-  // 用同样的双层结算规则模拟历史重放，自校准整体偏移 delta，让结余储蓄落在 6.2~7.4h、今日放出落在 5.8~8h
+  // 自适配参数搜索：同时搜索月度云量 M 与偏移 delta，让云量水位约 45%、结余池塘约六成、今日降水中等且今日用量 < 300 分预算
+  const pat = d => (d % 7 === 0 ? 450 : (d % 3 === 0 ? 385 : (d % 5 === 0 ? 325 : 225 + ((d * 19) % 40))))
+  for (let d = 1; d < todayDay; d++) baseU[d] = pat(d)
   const st0 = st.defaultSettings()
-  const cap = st0.poolCarryCapMin
-  let bestDelta = 0, bestScore = 1e9
-  for (let delta = -140; delta <= 120; delta += 2) {
-    let R = st0.poolMonthTotalMin, C = 0
-    for (let d = 1; d < todayDay; d++) {
-      const k = monthKey + '-' + String(d).padStart(2, '0')
-      const u = Math.max(60, baseU[d] + delta)
-      const g = Math.floor(R / (mi.daysInMonth - d + 1))
-      R -= g
-      if (u <= g) { const toC = Math.min(g - u, Math.max(0, cap - C)); C += toC; R += (g - u) - toC }
-      else { const over = u - g; const tc = Math.min(C, over); C -= tc; R -= (over - tc) }
+  const cap = 480
+  let bestDelta = 0, bestM = 6400, bestScore = 1e9
+  for (const M of [4600, 5200, 5800, 6400, 7000, 7600, 8400, 9200, 10000]) {
+    for (let delta = -140; delta <= 120; delta += 2) {
+      let R = M, C = 0
+      for (let d = 1; d < todayDay; d++) {
+        const u = Math.max(60, baseU[d] + delta)
+        const g = Math.floor(R / (mi.daysInMonth - d + 1))
+        R -= g
+        if (u <= g) { const toC = Math.min(g - u, Math.max(0, cap - C)); C += toC; R += (g - u) - toC }
+        else { const over = u - g; const tc = Math.min(C, over); C -= tc; R -= (over - tc) }
+      }
+      const gToday = Math.floor(R / Math.max(1, mi.daysInMonth - todayDay + 1))
+      const upPct = (R / M) * 100
+      const score = Math.abs(C - 290) * 1.5 + Math.abs(gToday - 370) + Math.abs(upPct - 45) * 18
+      if (score < bestScore) { bestScore = score; bestDelta = delta; bestM = M }
     }
-    const gToday = Math.floor(R / (mi.daysInMonth - todayDay + 1))
-    const score = Math.abs(C - 395) * 2 + Math.abs(gToday - 420)
-    if (score < bestScore) { bestScore = score; bestDelta = delta }
   }
   for (let d = 1; d < todayDay; d++) {
     const k = monthKey + '-' + String(d).padStart(2, '0')
@@ -131,24 +131,28 @@ const SEED_JS = `(() => {
     anchors[k] = u
     mkSessions(k, u, st.dayStartMs(k) + 22 * 3600000)
   }
-  // 今天真实事件用量：目标取稍后今日放出的 50%（先估算今日 grant 再生成事件）
+  // 今天真实事件用量：目标取今日放出的约一半，且不超 300 分静态健康预算（保证今日绿对号）
   const rsTempDays = {}
   Object.keys(anchors).forEach((k) => { rsTempDays[k] = { hasData: true, metricMs: anchors[k] * MIN } })
   const estToday = st.monthSettlement(rsTempDays, monthKey, st0, todayKey, {})
-  const todayTargetMin = Math.round((estToday.today.grantMs / MIN) * 0.52)
+  const todayTargetMin = Math.min(230, Math.round((estToday.today.grantMs / MIN) * 0.5))
   mkSessions(todayKey, todayTargetMin, now - 6 * MIN)
 
   rs.ingestEvents(evs, 'native', labels, now)
-  rs.saveSettings({ metric: 'effective', budgetWeekdayMin: 360, budgetWeekendMin: 360, poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  rs.saveSettings({ metric: 'effective', budgetWeekdayMin: 300, budgetWeekendMin: 300, poolMonthTotalMin: bestM, poolCarryCapMin: 480 })
   Object.keys(anchors).forEach((k) => rs.setAnchor(k, anchors[k]))
-  // 两天手动补签（其中 1 天原本超预算 miss → 手动补签盖章 done-manual）
-  const overKey = monthKey + '-' + String(Math.min(todayDay - 1, Math.max(2, 7))).padStart(2, '0')
-  const overKey2 = monthKey + '-' + String(Math.min(todayDay - 1, Math.max(3, 14))).padStart(2, '0')
-  rs.setManualCheckIn(overKey, 'done', now - 3600000)
-  rs.setManualCheckIn(overKey2, 'done', now - 1800000)
+  // 两天原本超预算 miss → 手动补签为绿对号，其余超预算日保留红叉，直观对照
+  const overDays = []
+  for (let d = 2; d < todayDay - 1 && overDays.length < 2; d++) {
+    if (anchors[monthKey + '-' + String(d).padStart(2, '0')] > 312) overDays.push(d)
+  }
+  overDays.forEach((d, i) => {
+    const k = monthKey + '-' + String(d).padStart(2, '0')
+    rs.setManualCheckIn(k, 'done', now - (i + 1) * 1800000)
+  })
   rs.saveMeta({ lastIngestAt: now - 3 * 60000, lastSource: 'native' })
   rs.removePoolSnap(todayKey)
-  return { bestDelta, todayTargetMin }
+  return { bestDelta, bestM, todayTargetMin, manualDays: overDays }
 })()`
 
 async function capture(cdp, opts) {
@@ -176,10 +180,11 @@ async function capture(cdp, opts) {
 
   if (seed) {
     // 写入干净种子到 localStorage，再整页 reload 让 App 单例 rhythmStore 启动时一次性读取，保证各卡同源
-    await cdp.send('Runtime.evaluate', {
+    const sr = await cdp.send('Runtime.evaluate', {
       expression: SEED_JS + `; HL.store.saveSettings({ theme: ${JSON.stringify(theme || 'page')} }); true`,
       returnByValue: true,
     })
+    if (sr.exceptionDetails) throw new Error('SEED_JS 执行异常：' + JSON.stringify(sr.exceptionDetails.exception && sr.exceptionDetails.exception.description || sr.exceptionDetails.text))
     await cdp.send('Page.reload', { ignoreCache: false })
     await sleep(400)
     await waitReady()
@@ -240,17 +245,11 @@ async function capture(cdp, opts) {
   console.log('shot', file, JSON.stringify({ w: clip.width, h: Math.round(clip.height), overflow: info.scrollW > info.innerW }))
 }
 
-const POOL_SIM_JS = `(() => {
+const OVER_MODE_JS = `(() => {
+  const b = document.querySelector('[data-rt-pool-mode="over"]')
+  if (b) b.click()
   const tank = document.querySelector('[data-pool-tank]')
-  if (!tank) return 'no-tank'
-  const r = document.querySelector('[data-rt-pool-sim]')
-  const vals = [60, 120, 180, 240, 300, 360, 450, 600]
-  for (const v of vals) {
-    r.value = String(v)
-    r.dispatchEvent(new Event('input', { bubbles: true }))
-    if (tank.getAttribute('data-refilling') === '1') return 'refilling@' + v
-  }
-  return 'no-refill@' + r.value
+  return tank ? tank.getAttribute('data-flow-mode') : 'none'
 })()`
 
 ;(async () => {
@@ -266,11 +265,10 @@ const POOL_SIM_JS = `(() => {
     await capture(cdp, { file: '01-移动端-首屏-打卡月历-纸页.png', width: 390, height: 844, mobile: true, theme: 'page', viewportOnly: true, seed: true, keepTabs: true })
     // 02 月历卡片近景
     await capture(cdp, { file: '02-移动端-打卡月历组件-近景.png', width: 390, height: 844, mobile: true, theme: 'page', cardSel: '.rt-mcal-card', seed: true })
-    // 03 双层蓄水池完整卡近景（月总池→今日水杯+8h储蓄杯）
+    // 03 云雨生态参考完整卡近景（云量 → 动态降水 → 蒸发 + 结余池塘）
     await capture(cdp, { file: '03-移动端-双层蓄水池卡-完整近景.png', width: 390, height: 844, mobile: true, theme: 'page', cardSel: '[data-pool-card]', seed: true })
-    // 04 超支试算触发金色补水管动画态
-    const simRes = await capture(cdp, { file: '04-移动端-双层蓄水池-超支试算补水态.png', width: 390, height: 844, mobile: true, theme: 'page', cardSel: '[data-pool-card]', seed: true, evalJs: POOL_SIM_JS })
-    void simRes
+    // 04 超支试算：池塘补水小溪流动态（沿用原文件名直接覆盖更新）
+    await capture(cdp, { file: '04-移动端-双层蓄水池-超支试算补水态.png', width: 390, height: 844, mobile: true, theme: 'page', cardSel: '[data-pool-card]', seed: true, evalJs: OVER_MODE_JS })
     // 05 墨夜主题首屏视口图
     await capture(cdp, { file: '05-移动端-首屏-墨夜.png', width: 390, height: 844, mobile: true, theme: 'night', viewportOnly: true, keepTabs: true, seed: true })
     // 06 玻璃主题蓄水池近景
@@ -301,6 +299,16 @@ const POOL_SIM_JS = `(() => {
     })
     // 15 桌面端整页（日报主题）
     await capture(cdp, { file: '15-桌面端-屏幕节律整页-日报.png', width: 1280, height: 1000, mobile: false, theme: 'news', seed: true })
+    // 16 结余入塘演示态：今晚结余水流入右侧池塘，右侧读数同步今晚预测
+    await capture(cdp, {
+      file: '16-移动端-云雨生态-结余入塘态.png', width: 390, height: 844, mobile: true, theme: 'page', cardSel: '[data-pool-card]', seed: true,
+      evalJs: `const b = document.querySelector('[data-rt-pool-mode="save"]'); if (b) b.click()`,
+    })
+    // 17 点「i」详情图标打开生态口径抽屉（含两套标准隔离说明）
+    await capture(cdp, {
+      file: '17-移动端-生态口径详情抽屉.png', width: 390, height: 844, mobile: true, theme: 'page', viewportOnly: true, seed: true, keepTabs: true,
+      evalJs: `const b = document.querySelector('[data-rt-pool-help]'); if (b) b.click(); const bd = document.querySelector('#drawer-body'); if (bd) bd.scrollTop = 0`,
+    })
   } finally {
     cdp.close()
     try { proc.kill() } catch (e) {}

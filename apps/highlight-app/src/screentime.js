@@ -1008,39 +1008,52 @@
       const hasData = !!(v && v.hasData)
       const usedMs = hasData ? Math.max(0, Math.round(v.metricMs || 0)) : 0
 
+      const snap = snaps[k]
+      const hasSnap = !!(snap && Number.isFinite(Number(snap.grantMs)) && Number(snap.grantMs) >= 0)
+      const daysLeft = mi.daysInMonth - d + 1
       if (isToday) {
-        const snap = snaps[k]
-        const daysLeft = mi.daysInMonth - d + 1
         let grantMs
-        if (snap && Number.isFinite(Number(snap.grantMs)) && Number(snap.grantMs) >= 0) {
+        if (hasSnap) {
           grantMs = Math.round(Number(snap.grantMs))
         } else {
           grantMs = Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
           pendingSnapshot = { dateKey: k, grantMs, poolBeforeGrantMs: R, daysLeft, savedAt: Date.now() }
         }
         const poolAfterGrantMs = R - grantMs
-        const cupRemainMs = grantMs - usedMs // 今日水杯实时剩余（可负=当前超了今日放水）
+        const cupRemainMs = grantMs - usedMs // 今日水杯自身余量（可负=已超出今日放出，差额由储蓄/月库补）
+        const surplusMs = Math.max(0, cupRemainMs)
+        const overMs = Math.max(0, -cupRemainMs)
+        const carryRoomMs = Math.max(0, capMs - C)
+        const previewToCarryMs = Math.min(surplusMs, carryRoomMs) // 今晚预计存入储蓄罐的结余
+        const previewBackMs = surplusMs - previewToCarryMs // 储蓄满 8h 装不下、今晚回流月总库的结余
+        const liveCarryInMs = Math.min(C, overMs) // 当前超支正由储蓄罐补进水杯的水
+        const livePoolInMs = overMs - liveCarryInMs // 储蓄不够时当前由月总库垫付的水
+        const previewCarryCloseMs = C + previewToCarryMs - liveCarryInMs
+        const previewPoolCloseMs = poolAfterGrantMs - livePoolInMs + previewBackMs
+        const daysLeftNext = Math.max(0, daysLeft - 1)
+        const tomorrowGrantMs = daysLeftNext > 0 ? Math.max(0, Math.floor(Math.max(0, previewPoolCloseMs) / daysLeftNext / MIN_MS) * MIN_MS) : 0
         todayInfo = {
           grantMs, poolBeforeGrantMs: R, poolAfterGrantMs, usedMs: hasData ? usedMs : 0, hasData,
-          daysLeft, daysLeftTotal: daysLeft - 1,
-          cupRemainMs,
-          previewOverMs: Math.max(0, -cupRemainMs),
-          previewCarryCoverMs: Math.min(C, Math.max(0, -cupRemainMs)), // 若此刻收盘，储蓄池预计可补多少（仅预览，不实扣）
+          daysLeft, daysLeftTotal: daysLeftNext,
+          cupRemainMs, surplusMs, overMs, carryRoomMs,
+          previewToCarryMs, previewBackMs, previewCarryCloseMs, previewPoolCloseMs,
+          liveCarryInMs, livePoolInMs, tomorrowGrantMs,
+          previewOverMs: overMs,
+          previewCarryCoverMs: liveCarryInMs, // 兼容旧调用：当前储蓄可补多少（仅预览，不实扣）
         }
-        // 今天未收盘：只把已放出额度扣出月库用于显示当前库水位，不提前动储蓄池；明天跨日结算时重放过去日统一精确重算
+        // 今天未收盘：只把已放出额度扣出月库用于显示账面库水位，储蓄罐在实际跨日结算才动；实时动效只改展示层
         R = poolAfterGrantMs
         if (hasData) { totalUsedAllMs += usedMs; recordedAllDays++ }
         days.push({ key: k, day: d, isFuture: false, isToday: true, hasData, grantMs, usedMs: hasData ? usedMs : 0, overMs: Math.max(0, -cupRemainMs), saveMs: Math.max(0, cupRemainMs), poolAfterMs: R, carryAfterMs: C, settled: false })
         continue
       }
 
-      // 过去完整日：有记录才正式放水结算
+      // 过去完整日：有记录才正式放水结算；若当天已存过放水快照则优先按当天快照结算（改参数不追溯改写历史放水）
       if (!hasData) {
         days.push({ key: k, day: d, isFuture: false, isToday: false, hasData: false, grantMs: 0, usedMs: 0, overMs: 0, saveMs: 0, poolAfterMs: R, carryAfterMs: C, settled: false })
         continue
       }
-      const daysLeft = mi.daysInMonth - d + 1
-      const grantMs = Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
+      const grantMs = hasSnap ? Math.round(Number(snap.grantMs)) : Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
       R -= grantMs // 放水出库：不论结余与否这部分水都放出去了
       let overMs = 0, saveMs = 0, takeCarryMs = 0, toCarryMs = 0, backMs = 0
       if (usedMs <= grantMs) {
@@ -1078,7 +1091,7 @@
     const cupLevelPct = cupScaleMs > 0 && todayInfo ? Math.max(0, Math.min(100, Math.round((todayInfo.cupRemainMs / cupScaleMs) * 1000) / 10)) : 0
     const rBeforeTodayGrant = todayInfo ? todayInfo.poolBeforeGrantMs : R
     const daysLeftExclToday = todayInfo ? Math.max(0, todayInfo.daysLeft - 1) : 0
-    const tomorrowGrantPreviewMs = daysLeftExclToday > 0 ? Math.max(0, Math.floor(Math.max(0, R) / daysLeftExclToday / MIN_MS) * MIN_MS) : 0
+    const tomorrowGrantPreviewMs = todayInfo ? todayInfo.tomorrowGrantMs : 0
 
     return {
       info: mi, monthTotalMs: M, carryCapMs: capMs,
@@ -1090,7 +1103,7 @@
       avgUsedMs: recordedAllDays > 0 ? Math.round(totalUsedAllMs / recordedAllDays) : 0,
       settledUsedMs, carryRefilledMs, overflowBackMs, carryCappedDays,
       poolConservationOk: Math.abs((rBeforeTodayGrant + C + settledUsedMs) - M) <= 1,
-      today: todayInfo || { grantMs: 0, usedMs: 0, hasData: false, cupRemainMs: 0, daysLeft: 0, poolAfterGrantMs: R, previewOverMs: 0, previewCarryCoverMs: 0 },
+      today: todayInfo || { grantMs: 0, usedMs: 0, hasData: false, cupRemainMs: 0, daysLeft: 0, poolAfterGrantMs: R, previewOverMs: 0, previewCarryCoverMs: 0, tomorrowGrantMs: 0, previewToCarryMs: 0, previewBackMs: 0, previewCarryCloseMs: C, previewPoolCloseMs: R, liveCarryInMs: 0, livePoolInMs: 0 },
       cupScaleMs, cupLevelPct,
       isCurrentMonth: mi.monthKey === tKey.slice(0, 7),
       pendingSnapshot, days,
@@ -1109,14 +1122,27 @@
     const simPoolExtraMs = simOverMs - simCarryUsedMs // 储蓄不够时月总池垫付
     const simCarryMs = settle.carryMs - simCarryUsedMs
     const simPoolMs = settle.today.poolAfterGrantMs - simPoolExtraMs
+    const simSurplusMs = Math.max(0, simCupRemainMs)
+    const simToCarryMs = Math.min(simSurplusMs, Math.max(0, settle.carryCapMs - settle.carryMs))
+    const simBackMs = simSurplusMs - simToCarryMs
+    const simCarryCloseMs = simCarryMs + simToCarryMs
+    const simPoolCloseMs = simPoolMs + simBackMs
+    const daysLeftNext = settle.daysLeftExclToday || 0
+    const simTomorrowGrantMs = daysLeftNext > 0 ? Math.max(0, Math.floor(Math.max(0, simPoolCloseMs) / daysLeftNext / MIN_MS) * MIN_MS) : 0
     const cupPct = settle.cupScaleMs > 0 ? Math.max(0, Math.min(100, Math.round((simCupRemainMs / settle.cupScaleMs) * 1000) / 10)) : 0
     const carryPct = settle.carryCapMs > 0 ? Math.max(0, Math.min(100, Math.round((simCarryMs / settle.carryCapMs) * 1000) / 10)) : 0
     const poolPct = settle.monthTotalMs > 0 ? Math.max(0, Math.min(100, Math.round((simPoolMs / settle.monthTotalMs) * 1000) / 10)) : 0
+    const closeCarryPct = settle.carryCapMs > 0 ? Math.max(0, Math.min(100, Math.round((simCarryCloseMs / settle.carryCapMs) * 1000) / 10)) : 0
+    const closePoolPct = settle.monthTotalMs > 0 ? Math.max(0, Math.min(100, Math.round((simPoolCloseMs / settle.monthTotalMs) * 1000) / 10)) : 0
     return {
       extraMin: addMin, simUsedMs, cupRemainMs: simCupRemainMs, cupLevelPct: cupPct,
       overMs: simOverMs, carryUsedMs: simCarryUsedMs, poolExtraMs: simPoolExtraMs,
       carryMs: simCarryMs, carryPct, poolMs: simPoolMs, poolLevelPct: poolPct,
       refilling: simCarryUsedMs > 0, empty: cupPct <= 0.05,
+      toCarryMs: simToCarryMs, backMs: simBackMs,
+      carryCloseMs: simCarryCloseMs, poolCloseMs: simPoolCloseMs,
+      carryClosePct: closeCarryPct, poolClosePct: closePoolPct,
+      tomorrowGrantMs: simTomorrowGrantMs,
     }
   }
 

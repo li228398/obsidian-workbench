@@ -9718,7 +9718,7 @@
   const puUi = { temp: 'all' }
   const rtUi = {
     settingsOpen: false, adbOpen: false, poolDetailsOpen: false, busySync: false, todayTouchedAt: 0,
-    monthKey: null, currentViewMonth: null, poolSettle: null, poolSimMin: 0,
+    monthKey: null, currentViewMonth: null, poolSettle: null, poolSimMin: 0, poolMode: 'live', poolVessel: null,
     perm: { checked: false, checking: false, supported: false, granted: false, xiaomi: false },
     visBound: false,
   }
@@ -10036,7 +10036,9 @@
     rtUi.currentViewMonth = model.monthKey
     rtUi.poolSettle = model.settle
     rtUi.poolSimMin = 0
-    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, adbOpen: rtUi.adbOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen })
+    rtUi.poolMode = 'live'
+    rtUi.poolVessel = null
+    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, adbOpen: rtUi.adbOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen, poolMode: rtUi.poolMode, poolVessel: rtUi.poolVessel || undefined })
     subTitle(`屏幕节律 · 今日 ${st.fmtShort(model.tv.metricMs)}`)
     bindRhythmEvents(host)
     // 让 appLabel 在详情弹窗里也能读到本次同步的 App 中文名
@@ -10102,31 +10104,87 @@
       }
     })
 
-    // 蓄水池交互试算：只更新水位 CSS 变量与文案，绝不重绘 DOM（滑块不丢焦点）
+    // 云雨生态参考交互：无重绘更新生态动画与读数（滑块不丢焦点，水位 CSS 过渡自然流动）
     const applyPoolSim = (minutes) => {
       if (!rtUi.poolSettle) return
       const up = upPages()
       if (!up || typeof up.applyPoolVisual !== 'function') return
       const v = Math.max(0, Math.min(480, Math.round(Number(minutes) || 0)))
       rtUi.poolSimMin = v
-      up.applyPoolVisual(host, st, rtUi.poolSettle, v)
+      up.applyPoolVisual(host, st, rtUi.poolSettle, v, rtUi.poolMode || 'live', rtUi.poolVessel || undefined)
     }
     const simRange = host.querySelector('[data-rt-pool-sim]')
     if (simRange) {
-      simRange.addEventListener('input', () => applyPoolSim(Number(simRange.value)))
-      simRange.addEventListener('change', () => applyPoolSim(Number(simRange.value)))
+      const onRange = () => {
+        const v = Number(simRange.value) || 0
+        rtUi.poolMode = v > 0 ? 'over' : 'live'
+        applyPoolSim(v)
+      }
+      simRange.addEventListener('input', onRange)
+      simRange.addEventListener('change', onRange)
     }
     host.querySelectorAll('[data-rt-pool-sim-add]').forEach((b) => {
       b.onclick = () => {
         const add = Number(b.getAttribute('data-rt-pool-sim-add')) || 0
+        rtUi.poolMode = add === 0 ? 'live' : 'over'
         applyPoolSim(add === 0 ? 0 : rtUi.poolSimMin + add)
       }
     })
-    host.querySelectorAll('[data-rt-pool-sim-reset]').forEach((b) => { b.onclick = () => applyPoolSim(0) })
+    host.querySelectorAll('[data-rt-pool-sim-reset]').forEach((b) => {
+      b.onclick = () => { rtUi.poolMode = 'live'; applyPoolSim(0) }
+    })
+    // 三态演示页签：实时 / 结余入塘 / 超支试算
+    host.querySelectorAll('[data-rt-pool-mode]').forEach((b) => {
+      b.onclick = () => {
+        const m = b.getAttribute('data-rt-pool-mode')
+        if (!['live', 'save', 'over'].includes(m)) return
+        rtUi.poolMode = m
+        if (m === 'over') {
+          const se = rtUi.poolSettle
+          const exhaustMin = (se.today.grantMs - se.today.usedMs) / 60000
+          const drawMin = Math.min(60, Math.max(30, (se.carryMs / 60000) * 0.5))
+          const autoExtra = Math.min(480, Math.max(rtUi.poolSimMin || 0, Math.ceil(exhaustMin + drawMin)))
+          applyPoolSim(autoExtra)
+        } else {
+          applyPoolSim(0)
+        }
+      }
+    })
+    // 容器切换（下方等宽小卡 + 图上点选云/流域/池塘）
+    const pickVessel = (v) => {
+      if (!['pool', 'cup', 'carry'].includes(v)) return
+      rtUi.poolVessel = v
+      applyPoolSim(rtUi.poolSimMin)
+    }
+    host.querySelectorAll('[data-pool-vchip]').forEach((b) => {
+      b.onclick = () => pickVessel(b.getAttribute('data-pool-vchip'))
+    })
+    host.querySelectorAll('.rt-pool-svg [data-pool-vessel]').forEach((g) => {
+      g.addEventListener('click', () => pickVessel(g.getAttribute('data-pool-vessel')))
+    })
+    // 「i」详情图标：口径、闭环调用与静态/动态隔离说明统一收进抽屉
+    host.querySelectorAll('[data-rt-pool-help]').forEach((b) => {
+      b.onclick = () => {
+        const up = upPages()
+        if (!up || typeof up.poolGuideHtml !== 'function') return
+        openDrawer('云雨生态参考 · 口径与闭环说明', up.poolGuideHtml(rtUi.poolSettle, rs.settings(), ic))
+      }
+    })
+    // 每日正负柱悬停提示位
+    const barTip = host.querySelector('[data-pool-bar-tip]')
+    if (barTip) {
+      const defaultTip = barTip.textContent
+      host.querySelectorAll('.pool-bar-col[data-bar-tip]').forEach((col) => {
+        col.addEventListener('mouseenter', () => { barTip.textContent = col.getAttribute('data-bar-tip') })
+        col.addEventListener('focus', () => { barTip.textContent = col.getAttribute('data-bar-tip') })
+        col.addEventListener('mouseleave', () => { barTip.textContent = defaultTip })
+        col.addEventListener('blur', () => { barTip.textContent = defaultTip })
+      })
+    }
     host.querySelectorAll('[data-rt-pool-recalc]').forEach((b) => {
       b.onclick = () => {
         if (rs.removePoolSnap) rs.removePoolSnap(st.dayKeyOf(Date.now()))
-        toast('已按「剩余月库 ÷ 剩余天数」重新计算今日放水')
+        toast('已按「剩余云量 ÷ 剩余天数」重新计算今日降水')
         rtPaint()
       }
     })

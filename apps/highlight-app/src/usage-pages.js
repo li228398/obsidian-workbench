@@ -159,66 +159,209 @@
     return `${d} L ${(3 * p).toFixed(1)} 340 L ${(-2 * p).toFixed(1)} 340 Z`
   }
 
-  function poolFocusText(st, settle, simMin) {
+  function waveLineD(period, amp) {
+    const p = Number(period) || 180
+    const a = Number(amp) || 4
+    let d = `M ${(-2 * p).toFixed(1)} 0`
+    for (let x = -2 * p; x <= 3 * p; x += 4) {
+      const y = a * Math.sin((x / p) * Math.PI * 2)
+      d += ` L ${x.toFixed(1)} ${y.toFixed(2)}`
+    }
+    return d
+  }
+
+  /** 池卡紧凑中文时长（不带多余空格，窄屏不折行） */
+  function fmtPoolDur(ms) {
+    const m = Math.max(0, Math.round(Math.abs(Number(ms) || 0) / MIN))
+    const h = Math.floor(m / 60), r = m % 60
+    if (h > 0) return r > 0 ? `${h}小时${r}分` : `${h}小时`
+    return `${m}分`
+  }
+  function fmtPoolSign(ms) {
+    const n = Number(ms) || 0
+    return (n < 0 ? '−' : '') + fmtPoolDur(Math.abs(n))
+  }
+
+  const POOL_VESSELS = ['cup', 'pool', 'carry']
+
+  /** 降雨等级：按今日动态降水量（今日放出额度）分 4 档，直观表达「日均可用」高低 */
+  function rainLevelOf(grantMs) {
+    const min = Math.max(0, Number(grantMs) || 0) / MIN
+    if (min < 240) return { level: 1, name: '小雨' }
+    if (min < 360) return { level: 2, name: '中雨' }
+    if (min < 480) return { level: 3, name: '大雨' }
+    return { level: 4, name: '暴雨' }
+  }
+
+  /** 统一计算云雨生态参考当前展示状态（首次 HTML 与无重绘 applyPoolVisual 共用） */
+  function poolViewState(st, settle, simMin, modeIn, vesselIn) {
     const se = settle
     const isCur = se.isCurrentMonth
-    const sim = isCur ? st.poolSimulate(se, simMin || 0) : null
-    const fmt = (ms) => st.fmtDuration(Math.max(0, ms))
-    const signFmt = (ms) => (ms < 0 ? '−' : '') + fmt(Math.abs(ms))
-    const upLevel = sim ? sim.poolLevelPct : se.poolLevelPct
-    const carryLevel = sim ? sim.carryPct : se.carryPct
-    let cupLevel = se.cupLevelPct
-    let bigVal = '', bigLabel = '', sub = '', refill = '', poolCapTxt = '', carryCapTxt = ''
+    const mode = isCur && (modeIn === 'save' || modeIn === 'over') ? modeIn : 'live'
+    const vessel = POOL_VESSELS.includes(vesselIn) ? vesselIn : (isCur ? 'cup' : 'pool')
+    const t = se.today
+    const rain = rainLevelOf(t.grantMs)
+    const sim = isCur ? st.poolSimulate(se, mode === 'save' ? 0 : (simMin || 0)) : null
+    const simClose = isCur && mode === 'save' ? st.poolSimulate(se, 0) : null
+
+    let upP = se.poolLevelPct, cupP = se.cupLevelPct, carP = se.carryPct
+    let poolMs = se.poolBeforeTodayGrantMs, cupMs = se.today.cupRemainMs, carryMs = se.carryMs
+    let refilling = false, saveFlow = false, overflow = false, emptyCup = false
+    let simExtra = 0
+
     if (isCur) {
-      bigLabel = '今日水杯剩余可用（随已用减少）'
-      bigVal = signFmt(sim.cupRemainMs)
-      const t = se.today
-      sub = `今日放出 ${fmt(t.grantMs)} ＝ 放水前月库 ${fmt(t.poolBeforeGrantMs)} ÷ 剩余 ${t.daysLeft} 天 · 今日已用 ${fmt(t.usedMs)}` +
-        (sim.extraMin > 0 ? ` · 试算再加 ${sim.extraMin} 分` : '')
-      if (sim.overMs > 0) {
-        refill = `已超今日放出额度 ${fmt(sim.overMs)} → 结余储蓄池自动补水 ${fmt(sim.carryUsedMs)}` +
-          (sim.poolExtraMs > 0 ? `，还差 ${fmt(sim.poolExtraMs)} 由月总池垫付` : '，储蓄池足够覆盖')
+      if (mode === 'save' && simClose) {
+        upP = simClose.poolClosePct
+        cupP = simClose.toCarryMs > 0 || simClose.backMs > 0 ? 3 : se.cupLevelPct
+        carP = simClose.carryClosePct
+        poolMs = simClose.poolCloseMs
+        cupMs = Math.max(0, simClose.cupRemainMs - simClose.toCarryMs - simClose.backMs)
+        carryMs = simClose.carryCloseMs
+        saveFlow = simClose.toCarryMs > 0
+        overflow = simClose.backMs > 0
       } else {
-        refill = `今日还没超放出额度；若收工有结余，明早计入储蓄池（当前 ${fmt(se.carryMs)}）。`
+        upP = sim.poolLevelPct
+        cupP = sim.cupLevelPct
+        carP = sim.carryPct
+        poolMs = sim.poolMs
+        cupMs = sim.cupRemainMs
+        carryMs = sim.carryMs
+        refilling = sim.carryUsedMs > 0
+        emptyCup = sim.empty
+        simExtra = mode === 'save' ? 0 : sim.extraMin
       }
-      cupLevel = sim.cupLevelPct
-      poolCapTxt = `剩 ${signFmt(sim.poolMs)}`, carryCapTxt = ''
-    } else {
-      bigLabel = '该月末月总池剩余水量'
-      bigVal = signFmt(se.poolRemainingMs)
-      sub = `月度总水量 ${fmt(se.monthTotalMs)} · 有记录 ${se.recordedDays} 天 · 累计超出 ${fmt(se.totalOverMs)}、累计结余 ${fmt(se.totalSaveMs)}`
-      refill = `月末结余储蓄池存水 ${fmt(se.carryMs)}（8h 封顶线 ${se.carryCapMs / MIN / 60} 小时）；历史月份为已结算快照。`
-      cupLevel = se.cupScaleMs > 0 ? Math.max(0, Math.min(100, (se.avgUsedMs / se.cupScaleMs) * 100)) : 0
-      poolCapTxt = `剩 ${signFmt(se.poolRemainingMs)}`
     }
-    carryCapTxt = `${fmt((sim ? sim.carryMs : se.carryMs))}`
-    const cupCapTxt = isCur ? `剩 ${signFmt(sim.cupRemainMs)}` : `日均 ${fmt(se.avgUsedMs)}`
+    const usedNow = sim ? sim.simUsedMs : t.usedMs
+    const evapLv = usedNow >= t.grantMs * 1.15 ? 3 : usedNow >= t.grantMs * 0.85 ? 2 : 1
+
+    let bigLabel = '', bigVal = '', sub = '', verdict = '', verdictTone = 'info'
+    let stats = []
+    if (!isCur) {
+      if (vessel === 'pool') {
+        bigLabel = '月末云量剩余'
+        bigVal = fmtPoolSign(se.poolRemainingMs)
+        sub = `月度云量总库 ${fmtPoolDur(se.monthTotalMs)} · 已结算消耗 ${fmtPoolDur(se.settledUsedMs)}`
+        poolMs = se.poolRemainingMs
+      } else if (vessel === 'carry') {
+        bigLabel = '月末结余池塘蓄水'
+        bigVal = fmtPoolDur(se.carryMs)
+        sub = `池塘封顶 ${fmtPoolDur(se.carryCapMs)} · 本月池塘补水累计 ${fmtPoolDur(se.carryRefilledMs)}`
+      } else {
+        bigLabel = '本月日均蒸发（日均使用）'
+        bigVal = fmtPoolDur(se.avgUsedMs)
+        sub = `按 ${se.recordedDays} 天有记录日期统计 · 全月预估 ${fmtPoolDur(se.recordedDays ? Math.round((se.totalUsedMs / se.recordedDays) * se.daysInMonth) : 0)}`
+      }
+      verdict = `本月每日结余 ${fmtPoolDur(se.totalSaveMs)}、每日超出 ${fmtPoolDur(se.totalOverMs)}；本沙盘仅作月度动态参考。`
+      verdictTone = 'info'
+      stats = [
+        { l: '每日结余合计', v: fmtPoolDur(se.totalSaveMs) },
+        { l: '每日超出合计', v: fmtPoolDur(se.totalOverMs) },
+        { l: '本月日均', v: fmtPoolDur(se.avgUsedMs) },
+      ]
+      cupP = se.cupScaleMs > 0 ? Math.max(0, Math.min(100, Math.round((se.avgUsedMs / se.cupScaleMs) * 1000) / 10)) : 0
+      return {
+        mode, vessel, isCur, bigLabel, bigVal, tone: se.poolRemainingMs < 0 && vessel === 'pool' ? 'warn' : '',
+        sub, verdict, verdictTone, simExtra: 0, simBadgeTxt: '',
+        rainName: rain.name, rainLevel: rain.level, evapLv: 1, cloudExtra: false,
+        refilling: false, saveFlow: false, overflow: false, emptyCup: false,
+        upperY: (122 - (upP / 100) * 86).toFixed(2) + 'px',
+        cupY: (301 - (cupP / 100) * 92).toFixed(2) + 'px',
+        carryY: (301 - (carP / 100) * 92).toFixed(2) + 'px',
+        poolCapTxt: fmtPoolDur(poolMs), cupCapTxt: fmtPoolDur(se.avgUsedMs), carryCapTxt: fmtPoolDur(carryMs),
+        upperPctTxt: `${Math.round(se.poolLevelPct)}%`, cupPctTxt: `日均占 ${Math.round(cupP)}%`, carryPctTxt: `${Math.round(carP)}%`,
+        stats,
+      }
+    }
+
+    if (vessel === 'pool') {
+      bigLabel = mode === 'save' || simExtra > 0 ? '预计月末云量剩余' : '当前天空云量（月度余量）'
+      bigVal = fmtPoolSign(poolMs)
+      sub = `月度云量总库 ${fmtPoolDur(se.monthTotalMs)} · 今日降水后余量 ${fmtPoolDur(t.poolAfterGrantMs)}`
+    } else if (vessel === 'carry') {
+      bigLabel = mode === 'save' ? '今晚入塘后池塘蓄水' : (refilling ? '池塘调水后剩余蓄水' : '结余池塘当前蓄水')
+      bigVal = fmtPoolDur(carryMs)
+      sub = `池塘蓄水封顶 ${fmtPoolDur(se.carryCapMs)} · 已蓄 ${Math.round(carP)}%`
+    } else {
+      if (mode === 'save' && simClose) {
+        bigLabel = '今晚收工预计结余总量'
+        bigVal = fmtPoolDur(simClose.toCarryMs + simClose.backMs)
+        sub = `其中入塘蓄水 ${fmtPoolDur(simClose.toCarryMs)} · 满塘回云 ${fmtPoolDur(simClose.backMs)}`
+      } else {
+        bigLabel = simExtra > 0 ? '试算后今日降水余量' : '今日降水剩余可用'
+        bigVal = fmtPoolSign(cupMs)
+        sub = `${rain.name} · 今日动态降水 ${fmtPoolDur(t.grantMs)} · 今日已用（蒸发）${fmtPoolDur(usedNow)}`
+      }
+    }
+    const tone = (vessel === 'cup' && cupMs < 0) || (vessel === 'pool' && poolMs < 0) ? 'warn' : ''
+
+    if (mode === 'save' && simClose) {
+      if (simClose.backMs > 0) { verdict = `池塘已满，今晚多余结余 ${fmtPoolDur(simClose.backMs)} 化作水汽回流云层。`; verdictTone = 'carry' }
+      else if (simClose.toCarryMs > 0) { verdict = `今晚收工把未用完的降水结余 ${fmtPoolDur(simClose.toCarryMs)} 汇入池塘，明早照常下雨。`; verdictTone = 'save' }
+      else { verdict = '今日降水已用尽或超支，今晚无新增结余入塘，明早照常按剩余日均降水。'; verdictTone = 'info' }
+      stats = [
+        { l: '今晚入塘结余', v: fmtPoolDur(simClose.toCarryMs) },
+        { l: '满塘回流云量', v: fmtPoolDur(simClose.backMs) },
+        { l: '明日预计降水', v: fmtPoolDur(simClose.tomorrowGrantMs) },
+      ]
+    } else {
+      if (sim.overMs > 0) {
+        if (sim.poolExtraMs > 0) { verdict = `蒸发超支 ${fmtPoolDur(sim.overMs)}：池塘补水 ${fmtPoolDur(sim.carryUsedMs)}，云量垫付 ${fmtPoolDur(sim.poolExtraMs)}。`; verdictTone = 'warn' }
+        else { verdict = `蒸发超出今日降水 ${fmtPoolDur(sim.overMs)}：正从结余池塘调水补入 ${fmtPoolDur(sim.carryUsedMs)}。`; verdictTone = 'carry' }
+      } else if (sim.toCarryMs > 0) {
+        verdict = sim.backMs > 0
+          ? `预计今晚结余入塘 ${fmtPoolDur(sim.toCarryMs)}，满塘后多出的 ${fmtPoolDur(sim.backMs)} 蒸腾回云。`
+          : `预计今晚结余 ${fmtPoolDur(sim.toCarryMs)} 汇入池塘（明早仍按剩余日均降水）。`
+        verdictTone = 'save'
+      } else if (sim.backMs > 0 && sim.cupRemainMs > 0) {
+        verdict = `结余池塘已蓄满，预计今晚结余 ${fmtPoolDur(sim.backMs)} 将全部化作水汽回流云层。`
+        verdictTone = 'carry'
+      } else {
+        verdict = `今日降水（${rain.name}）刚好用完，池塘暂未调水。`
+        verdictTone = 'info'
+      }
+      stats = [
+        { l: '今日降水（动态）', v: `${rain.name} ${fmtPoolDur(t.grantMs)}` },
+        { l: simExtra > 0 ? '试算蒸发总量' : '蒸发已用', v: fmtPoolDur(sim.simUsedMs) },
+        { l: '明日预计降水', v: fmtPoolDur(sim.tomorrowGrantMs) },
+      ]
+    }
+
     return {
-      bigLabel, bigVal, tone: (isCur && sim.cupRemainMs < 0) || (!isCur && se.poolRemainingMs < 0) ? 'warn' : '',
-      sub, refill,
-      refilling: isCur && !!(sim && sim.refilling),
-      emptyCup: isCur ? sim.empty : cupLevel <= 0.05,
-      upperY: (134 - (upLevel / 100) * 120).toFixed(2) + 'px',
-      cupY: (298 - (cupLevel / 100) * 106).toFixed(2) + 'px',
-      carryY: (298 - (carryLevel / 100) * 106).toFixed(2) + 'px',
-      poolCapTxt, carryCapTxt, cupCapTxt,
-      simExtra: sim ? sim.extraMin : 0,
+      mode, vessel, isCur, bigLabel, bigVal, tone, sub, verdict, verdictTone,
+      simExtra, simBadgeTxt: `试算 +${simExtra} 分 · 复位`,
+      rainName: rain.name, rainLevel: rain.level, evapLv, cloudExtra: !!(sim && sim.poolExtraMs > 0),
+      refilling, saveFlow, overflow, emptyCup,
+      upperY: (122 - (upP / 100) * 86).toFixed(2) + 'px',
+      cupY: (301 - (cupP / 100) * 92).toFixed(2) + 'px',
+      carryY: (301 - (carP / 100) * 92).toFixed(2) + 'px',
+      poolCapTxt: fmtPoolSign(poolMs), carryCapTxt: fmtPoolDur(carryMs), cupCapTxt: mode === 'save' ? '收工后' : fmtPoolSign(cupMs),
+      upperPctTxt: `${Math.round(upP)}%`, cupPctTxt: mode === 'save' ? `${fmtPoolDur(cupMs)}` : `${Math.round(cupP)}%`, carryPctTxt: `${Math.round(carP)}%`,
+      stats,
     }
   }
 
-  /** 交互无重绘更新水箱视图（app.js 滑块试算直接调用） */
-  function applyPoolVisual(root, st, settle, simMin) {
+  /** 交互无重绘更新生态水位、降雨等级、蒸发强度、水流状态与选中态 */
+  function applyPoolVisual(root, st, settle, simMin, modeArg, vesselArg) {
     if (!root || !st || !settle) return null
-    const t = poolFocusText(st, settle, simMin)
     const tank = root.querySelector('[data-pool-tank]')
+    const prevMode = tank ? tank.getAttribute('data-flow-mode') : 'live'
+    const prevVessel = tank ? tank.getAttribute('data-vessel') : 'cup'
+    const mode = modeArg || prevMode || 'live'
+    const vessel = vesselArg || prevVessel || 'cup'
+    const t = poolViewState(st, settle, simMin, mode, vessel)
     if (tank) {
       tank.style.setProperty('--pool-upper-y', t.upperY)
       tank.style.setProperty('--pool-cup-y', t.cupY)
       tank.style.setProperty('--pool-carry-y', t.carryY)
-      if (t.refilling) tank.setAttribute('data-refilling', '1')
-      else tank.removeAttribute('data-refilling')
-      if (t.emptyCup) tank.setAttribute('data-cup-zero', '1')
-      else tank.removeAttribute('data-cup-zero')
+      tank.setAttribute('data-flow-mode', t.mode)
+      tank.setAttribute('data-vessel', t.vessel)
+      tank.setAttribute('data-rain-level', String(t.rainLevel))
+      tank.setAttribute('data-evap', String(t.evapLv))
+      if (t.cloudExtra) tank.setAttribute('data-cloud-extra', '1'); else tank.removeAttribute('data-cloud-extra')
+      if (t.refilling) tank.setAttribute('data-refilling', '1'); else tank.removeAttribute('data-refilling')
+      if (t.saveFlow) tank.setAttribute('data-save-flow', '1'); else tank.removeAttribute('data-save-flow')
+      if (t.overflow) tank.setAttribute('data-overflow', '1'); else tank.removeAttribute('data-overflow')
+      if (t.emptyCup) tank.setAttribute('data-cup-zero', '1'); else tank.removeAttribute('data-cup-zero')
     }
     const card = root.querySelector('[data-pool-card]')
     if (card) card.setAttribute('data-sim', t.simExtra > 0 ? '1' : '0')
@@ -228,18 +371,69 @@
       el.textContent = val
       if (tone !== undefined) el.setAttribute('data-tone', tone)
     }
+    setTxt('[data-pool-focus-label]', t.bigLabel)
     setTxt('[data-pool-focus-val]', t.bigVal, t.tone)
     setTxt('[data-pool-focus-sub]', t.sub)
-    setTxt('[data-pool-refill]', t.refill)
+    const rb = root.querySelector('[data-pool-rain-badge]')
+    if (rb) { rb.textContent = t.rainName; rb.setAttribute('data-level', String(t.rainLevel)); rb.hidden = !t.isCur || t.vessel !== 'cup' }
+    const vd = root.querySelector('[data-pool-refill]')
+    if (vd) { vd.textContent = t.verdict; vd.setAttribute('data-tone', t.verdictTone) }
     setTxt('[data-pool-upper-cap]', t.poolCapTxt)
     setTxt('[data-pool-cup-cap]', t.cupCapTxt)
     setTxt('[data-pool-carry-cap]', t.carryCapTxt)
+    setTxt('[data-pool-upper-pct]', t.upperPctTxt)
+    setTxt('[data-pool-cup-pct]', t.cupPctTxt)
+    setTxt('[data-pool-carry-pct]', t.carryPctTxt)
+    t.stats.forEach((s, i) => {
+      setTxt(`[data-pool-sl="${i}"]`, s.l)
+      setTxt(`[data-pool-sv="${i}"]`, s.v)
+    })
+    root.querySelectorAll('[data-rt-pool-mode]').forEach((b) => {
+      const on = b.getAttribute('data-rt-pool-mode') === t.mode
+      b.setAttribute('data-on', on ? '1' : '0')
+      b.classList.toggle('on', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    root.querySelectorAll('[data-pool-vchip]').forEach((b) => {
+      b.setAttribute('data-on', b.getAttribute('data-pool-vchip') === t.vessel ? '1' : '0')
+    })
     const badge = root.querySelector('[data-pool-sim-badge]')
-    if (badge) { badge.hidden = t.simExtra <= 0; badge.textContent = `试算预览 +${t.simExtra} 分钟 · 点击复位` }
+    if (badge) { badge.hidden = t.simExtra <= 0; badge.textContent = t.simBadgeTxt || `试算预览 +${t.simExtra} 分钟 · 点击复位` }
     const range = root.querySelector('[data-rt-pool-sim]')
-    if (range && Number(range.value) !== t.simExtra) range.value = String(t.simExtra)
-    setTxt('[data-pool-sim-out]', `${t.simExtra} 分`)
+    const rVal = Math.max(0, Math.min(480, Math.round(Number(simMin) || 0)))
+    if (range && Number(range.value) !== rVal) range.value = String(rVal)
+    setTxt('[data-pool-sim-out]', `${rVal} 分`)
     return t
+  }
+
+  /** 「i」详情图标点击后打开的抽屉说明：生态系统口径、闭环调用、静态与动态隔离边界 */
+  function poolGuideHtml(se, settings, icFn) {
+    const ic = typeof icFn === 'function' ? icFn : () => ''
+    if (!se) return '<p class="rt-note">暂无数据</p>'
+    const s = settings || {}
+    const capMin = Math.round(se.carryCapMs / MIN)
+    const capH = Math.round((capMin / 60) * 10) / 10
+    const capLabel = capMin + ' 分钟（' + capH + ' 小时）'
+    return `<div class="rt-pg">
+      <div class="rt-pg-eq">
+        <small>两套标准完全分开（最重要）</small>
+        <div class="rt-pg-eq-f">健康打卡看「固定健康标准」：不统计、不结转每日结余或超支；云雨生态只看「月度动态余量」，是你个人的参考沙盘。</div>
+        <span class="rt-pg-ok">${se.poolConservationOk ? '✓ 生态参考账本内部逐毫秒守恒，且不会改动打卡预算' : '按已结算日汇总'}</span>
+      </div>
+      <ol class="rt-pg-list">
+        <li><span class="rt-pg-ic">${ic('inbox')}</span><div><b>① 云量 → 降水（月度总量 → 动态日均可用）</b><p>「云量」是月度动态总水量。每天首次打开时按「剩余云量 ÷ 本月剩余天数」下一场雨，这就是<strong>今日动态日均可用降水</strong>；下完存快照，当天不再重算，第二天按新的剩余日均再下。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('bolt')}</span><div><b>② 降雨等级怎么分</b><p>按今日降水时长（今日动态放出额度）分 4 档：<strong>小雨 &lt;4小时、中雨 4–6小时、大雨 6–8小时、暴雨 ≥8小时</strong>。雨丝疏密与动画速度随等级变化，只用来直观感受当天余量宽裕程度。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('sun')}</span><div><b>③ 蒸发量与结余入塘</b><p>「蒸发量」就是当天真实使用时长，太阳热蒸汽强度随已用量上升。今天用不完的降水不会消失，收工跨日结算时汇入右侧<strong>结余池塘</strong>蓄水；第二天照样按剩余日均正常降水。</p></div></li>
+        <li><span class="rt-pg-ic">${ic('refresh')}</span><div><b>④ 结余如何被调用：池塘补水与满塘回云</b><p>当天蒸发超过今日降水（超支）时，优先从「结余池塘」调水补进流域（左侧弧形水流），池塘抽干了还不够才由「云量」额外垫付。池塘蓄水达到封顶（当前 ${capLabel}，默认 8 小时）即不再自动补入，多出的结余化作水汽沿右侧外环回流云量，闭环不浪费。</p></div></li>
+      </ol>
+      <div class="rt-pg-sep">静态健康标准 vs 动态生态参考</div>
+      <ul class="rt-pg-notes">
+        <li><b>静态健康标准（用于打卡）</b>：就是上方设置里的固定每日健康预算（平日 ${s.budgetWeekdayMin || '—'} 分 / 周末 ${s.budgetWeekendMin || '—'} 分，加上你开启的睡眠、解锁规则）。每天用量不超这个固定标准就算达标，<strong>不算昨日结余抵扣、也不算历史超支欠账</strong>，因此一个月下来不会自我污染。</li>
+        <li><b>动态日均可用（生态参考用）</b>：只用于这张生态卡，告诉你「按本月剩下的总量平均到剩下的日子，每天还能用多久」。它和上方静态标准互不相通，试算滑块和「结余入塘 / 超支试算」演示也不会写回打卡。</li>
+        <li><b>边界规则</b>：无记录的日子不降水也不结算；已存快照的过去日按当天原降水量结算，中途改月度参数不会追溯改写过去；点「重新计算今日降水」才会把今日降水按当前剩余日均重算并固定。</li>
+      </ul>
+      ${s.poolMonthTotalMin ? `<p class="rt-pg-foot">当前参考参数：月度云量 ${fmtPoolDur(Number(s.poolMonthTotalMin) * MIN)} · 池塘蓄水封顶 ${capLabel}（内部账本口径：monthTotalMin / carryCapMin）</p>` : ''}
+    </div>`
   }
 
   /* ------------------------------------------------------- 屏幕节律模型 */
@@ -544,7 +738,7 @@
     const weekLabels = ['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')
     const cellHtml = m.calCells.map((c) => {
       if (!c.inMonth) return '<span class="rt-cal-pad" aria-hidden="true"></span>'
-      const stamp = c.state.indexOf('done') === 0 ? `<i class="cal-stamp">${ic('check')}</i>` : c.state.indexOf('miss') === 0 ? '<i class="cal-miss-dot"></i>' : ''
+      const stamp = c.state.indexOf('done') === 0 ? `<i class="cal-stamp">${ic('check')}</i>` : c.state.indexOf('miss') === 0 ? `<i class="cal-miss">${ic('close')}</i>` : ''
       return `<button type="button" class="rt-cal-cell" data-state="${esc(c.state)}" data-rt-day="${esc(c.key)}" ${c.state === 'future' ? 'disabled' : ''} title="${esc(c.tip)}" aria-label="${esc(c.tip)}"><span class="cal-dnum">${c.day}</span>${stamp}</button>`
     }).join('')
     const todayPill = !m.ts.pass ? (m.tv.hasData ? '今日超预算未打卡' : '今日待记录') : (m.ts.source === 'manual' ? '今日手动打卡' : '今日已自动盖章')
@@ -553,7 +747,7 @@
       : cs.passRatePct >= 50 ? '已经有一半以上日子守住了节奏，继续保持自己的步调。'
       : '记录本身就是好的开始，今晚睡前早放 20 分钟手机就是下一格绿章。'
     const checkCard = `<section class="rt-card rt-mcal-card">
-      <div class="rt-card-h"><div><h3>打卡日历</h3><p>符合设置的健康时长与健康规则就自动打卡，无需每天手点</p></div></div>
+      <div class="rt-card-h"><div><h3>打卡日历</h3><p>按固定健康标准自动打卡 · 成功绿对号 / 失败红叉</p></div></div>
       <div class="rt-mcal-body">
         <div class="rt-mcal-left">
           ${monthNav}
@@ -568,138 +762,203 @@
             <div class="rt-cal-st" data-tone="${m.ts.pass ? 'ok' : m.tv.hasData ? 'warn' : 'none'}"><b class="rt-cal-st-txt">${esc(todayPill)}</b><span>今日打卡态</span><em>${m.ts.source === 'manual' ? '手动覆盖' : '自动规则'}</em></div>
           </div>
           <div class="rt-mcal-rule">
-            <b>自动打卡规则（取每日设定时长）</b>
-            <p>用量 ≤ 每日预算（平日 ${s.budgetWeekdayMin} 分 / 周末 ${s.budgetWeekendMin} 分）${s.enableSleepRule ? `，且睡眠时段 ≤ ${s.sleepLimitMin} 分` : ''}${s.enableUnlockRule ? `，且解锁 ≤ ${s.maxUnlocks} 次` : ''}。</p>
+            <b>静态健康标准（固定）</b>
+            <p>当日用量 ≤ 平日 ${s.budgetWeekdayMin} 分 / 周末 ${s.budgetWeekendMin} 分${s.enableSleepRule ? `，且睡眠 ≤ ${s.sleepLimitMin} 分` : ''}${s.enableUnlockRule ? `，且解锁 ≤ ${s.maxUnlocks} 次` : ''}。</p>
+            <p>只看当天固定标准，不统计也不结转每日结余与超支，与下方生态参考互不影响。</p>
             <p class="rt-cheer">${esc(cheer)}</p>
           </div>
         </div>
       </div>
-      <div class="rt-cal-legend"><span><i data-state="done-auto"></i>自动打卡</span><span><i data-state="done-manual"></i>手动补签</span><span><i data-state="miss"></i>超预算未打卡</span><span><i data-state="none"></i>无记录</span><span class="rt-cal-hint">点任意日期看详情 / 补签</span></div>
+      <div class="rt-cal-legend"><span><i class="lg-ic lg-ok" data-state="done-auto">${ic('check')}</i>打卡成功</span><span><i class="lg-ic lg-no" data-state="miss">${ic('close')}</i>未达健康标准</span><span><i data-state="none"></i>无记录</span><span class="rt-cal-hint">点任意日期看详情 / 补签</span></div>
     </section>`
 
-    // 2) 双层蓄水池（月总池 → 每日放出杯 + 8h 结余储蓄池；独立结算 + 动画 + 交互试算）
+    // 2) 云雨生态参考（月度云量 → 今日动态降水 → 蒸发；结余入池塘、超支池塘补水、满塘回云；仅个人参考）
     const se = m.settle
-    const ft = poolFocusText(st, se, 0)
     const isCurM = se.isCurrentMonth
-    const waveA = wavePathD(160, 4, 10), waveB = wavePathD(160, 3.4, 13)
+    const mode0 = isCurM && (opts.poolMode === 'save' || opts.poolMode === 'over') ? opts.poolMode : 'live'
+    const vessel0 = POOL_VESSELS.includes(opts.poolVessel) ? opts.poolVessel : (isCurM ? 'cup' : 'pool')
+    const ft = poolViewState(st, se, 0, mode0, vessel0)
+    const waveB1 = wavePathD(180, 3.4, 2.4), waveA1 = wavePathD(180, 4.2, 0), waveL1 = waveLineD(180, 4.2)
     const maxBarMs = Math.max(30 * MIN, se.days.reduce((mx, d) => Math.max(mx, d.overMs || 0, d.saveMs || 0), 0))
     const poolBars = se.days.map((d) => {
-      const upPct = !d.isFuture && d.saveMs > 0 ? Math.max(12, Math.round((d.saveMs / maxBarMs) * 100)) : 0
-      const dnPct = !d.isFuture && d.overMs > 0 ? Math.max(12, Math.round((d.overMs / maxBarMs) * 100)) : 0
-      const stTxt = d.isFuture ? '未来日期' : !d.settled && !d.isToday ? '无记录（不参与结算）'
-        : d.isToday ? `今日放出 ${st.fmtDuration(d.grantMs)} · 已用 ${st.fmtDuration(d.usedMs)}（进行中，明早入账）`
-        : `放出 ${st.fmtDuration(d.grantMs)} · 用量 ${st.fmtDuration(d.usedMs)}`
-      const title = `${d.key}：${stTxt}` + (!d.isToday && d.hasData ? ` · ${d.overMs > 0 ? '超出 ' + st.fmtDuration(d.overMs) : d.saveMs > 0 ? '结余 ' + st.fmtDuration(d.saveMs) : '刚好持平'}` : '')
-      return `<button type="button" class="pool-bar-col${d.isToday ? ' today' : ''}${d.isFuture ? ' future' : ''}" data-rt-day="${esc(d.key)}" ${d.isFuture ? 'disabled' : ''} title="${esc(title)}" aria-label="${esc(title)}"><span class="pool-bar-pos">${upPct ? `<i style="height:${upPct}%"></i>` : ''}</span><span class="pool-bar-neg">${dnPct ? `<i style="height:${dnPct}%"></i>` : ''}</span></button>`
+      const upPct = !d.isFuture && d.saveMs > 0 ? Math.max(14, Math.round((d.saveMs / maxBarMs) * 100)) : 0
+      const dnPct = !d.isFuture && d.overMs > 0 ? Math.max(14, Math.round((d.overMs / maxBarMs) * 100)) : 0
+      const stTxt = d.isFuture ? '未来日期' : !d.settled && !d.isToday ? '无记录 · 不结算'
+        : d.isToday ? `今日放水 ${fmtPoolDur(d.grantMs)} · 已用 ${fmtPoolDur(d.usedMs)}（明早入账）`
+        : `放水 ${fmtPoolDur(d.grantMs)} · 已用 ${fmtPoolDur(d.usedMs)}`
+      const dayNum = Number(d.key.slice(8, 10))
+      const tip = `${dayNum}日 · ` + (!d.isFuture && d.hasData && !d.isToday
+        ? (d.overMs > 0 ? `超出 ${fmtPoolDur(d.overMs)}` : d.saveMs > 0 ? `结余 ${fmtPoolDur(d.saveMs)}` : '刚好持平') + `（${stTxt}）`
+        : stTxt)
+      return `<button type="button" class="pool-bar-col${d.isToday ? ' today' : ''}${d.isFuture ? ' future' : ''}" data-rt-day="${esc(d.key)}" data-bar-tip="${esc(tip)}" ${d.isFuture ? 'disabled' : ''} aria-label="${esc(d.key + '：' + stTxt)}"><span class="pool-bar-pos">${upPct ? `<i style="--bh:${upPct}%"></i>` : ''}</span><span class="pool-bar-neg">${dnPct ? `<i style="--bh:${dnPct}%"></i>` : ''}</span></button>`
     }).join('')
-    const poolCard = `<section class="rt-card rt-pool-card" data-pool-card data-sim="0">
-      <div class="rt-card-h"><div><h3>双层蓄水池</h3><p>上层月总池每天放一次水到今日水杯 · 单独结算，与每日设定时长分开</p></div>
-        <span class="rt-pool-mtag">${esc(mInfo.label)}${isCurM ? ` · 今日放水 ${esc(st.fmtDuration(se.today.grantMs))}` : ' · 已结算'}</span></div>
-      <div class="rt-pool-top">
-        <div class="rt-pool-tankbox" data-pool-tank${ft.refilling ? ' data-refilling="1"' : ''}${ft.emptyCup ? ' data-cup-zero="1"' : ''} style="--pool-upper-y:${ft.upperY};--pool-cup-y:${ft.cupY};--pool-carry-y:${ft.carryY}">
-          <svg class="rt-pool-svg" viewBox="0 0 320 336" role="img" aria-label="双层蓄水池水位动画：上月总池、左今日水杯、右结余储蓄池">
+
+    const pipeDrops = (targetId, cls, specs) => `<g class="pool-drops ${cls}">${specs.map(([r, dur, begin]) => `<circle class="pool-drop" r="${r}"><animateMotion dur="${dur}" begin="${begin}" repeatCount="indefinite"><mpath href="#${targetId}"/></animateMotion></circle>`).join('')}</g>`
+    const cloudD = 'M 64 122 C 44 122 34 108 40 94 C 45 82 60 79 72 84 C 80 62 106 54 126 64 C 140 40 176 34 200 48 C 220 34 252 42 262 66 C 284 60 308 74 306 98 C 318 106 312 122 296 122 Z'
+    const basinInD = 'M 40 202 L 188 202 C 193 202 195 206 194 212 L 189 290 C 188 297 183 301 175 301 L 53 301 C 45 301 40 297 39 290 L 34 212 C 33 206 35 202 40 202 Z'
+    const rainSpecs = [[58, 124], [72, 118], [86, 128], [100, 122], [114, 126], [128, 120], [142, 128], [156, 122], [170, 125]]
+
+    const svgMarkup = `<svg class="rt-pool-svg" viewBox="0 0 360 336" role="img" aria-label="云雨生态系统图：云量降雨形成今日降水，蒸发消耗，结余汇入池塘，超支由池塘补水，满塘回云">
             <defs>
-              <linearGradient id="rtUpGrad" class="pool-grad-up" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
-              <linearGradient id="rtCupGrad" class="pool-grad-cup" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
-              <linearGradient id="rtCarGrad" class="pool-grad-car" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
-              <clipPath id="rtClipUp"><rect x="36" y="20" width="248" height="120" rx="15"/></clipPath>
-              <clipPath id="rtClipCup"><rect x="40" y="198" width="128" height="106" rx="13"/></clipPath>
-              <clipPath id="rtClipCar"><rect x="198" y="198" width="84" height="106" rx="13"/></clipPath>
+              <linearGradient id="rtUpGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-0"/><stop offset="32%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <linearGradient id="rtCupGrad" class="rt-cup-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-0"/><stop offset="32%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <linearGradient id="rtCarGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <linearGradient id="rtCloudShell" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="cloud-sh-0"/><stop offset="100%" class="cloud-sh-1"/></linearGradient>
+              <linearGradient id="rtSheenGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" class="pool-sh-0"/><stop offset="45%" class="pool-sh-1"/><stop offset="100%" class="pool-sh-2"/></linearGradient>
+              <clipPath id="rtClipUp"><path d="${cloudD}"/></clipPath>
+              <clipPath id="rtClipCup"><path d="${basinInD}"/></clipPath>
+              <clipPath id="rtClipCar"><rect x="238" y="202" width="84" height="99" rx="27"/></clipPath>
+              <path id="rtPipeRefill" d="M 234 228 C 218 214, 206 216, 194 236"/>
+              <path id="rtPipeSave" d="M 196 270 C 210 270, 220 272, 236 272"/>
+              <path id="rtPipeOver" d="M 324 198 C 352 192, 350 106, 298 82"/>
             </defs>
-            <rect class="pool-tank-bg" x="30" y="14" width="260" height="132" rx="20"/>
-            <g clip-path="url(#rtClipUp)">
-              <g class="pool-upper-water">
-                <path class="pool-wave pool-wave-b" d="${waveB}" fill="url(#rtUpGrad)"/>
-                <path class="pool-wave pool-wave-a" d="${waveA}" fill="url(#rtUpGrad)"/>
-                <circle class="pool-bub pool-b1" cx="80" cy="115" r="3.4"/><circle class="pool-bub pool-b2" cx="160" cy="118" r="2.4"/><circle class="pool-bub pool-b3" cx="240" cy="116" r="3.2"/>
-              </g>
-            </g>
-            <rect class="pool-tank-glass" x="30" y="14" width="260" height="132" rx="20"/>
-            <rect class="pool-glass-shine" x="43" y="26" width="7" height="100" rx="3.5"/>
-            <line class="pool-tick" x1="266" y1="50" x2="284" y2="50"/><line class="pool-tick" x1="258" y1="80" x2="284" y2="80"/><line class="pool-tick" x1="266" y1="110" x2="284" y2="110"/>
 
-            <rect class="pool-pipe-body" x="152" y="146" width="16" height="46" rx="6"/>
-            <line class="pool-pipe-stream" x1="160" y1="150" x2="160" y2="188"/>
-            <path class="pool-refill-bg" d="M 104 310 L 104 318 Q 104 322 108 322 L 236 322 Q 240 322 240 318 L 240 310"/>
-            <path class="pool-refill-flow" d="M 240 310 L 240 318 Q 240 322 236 322 L 108 322 Q 104 322 104 318 L 104 310"/>
+            <ellipse class="eco-sky-glow" cx="178" cy="118" rx="156" ry="104"/>
 
-            <rect class="pool-tank-bg" x="34" y="192" width="140" height="118" rx="18"/>
-            <g clip-path="url(#rtClipCup)">
-              <g class="pool-cup-water">
-                <path class="pool-wave pool-wave-b" d="${waveB}" fill="url(#rtCupGrad)"/>
-                <path class="pool-wave pool-wave-a" d="${waveA}" fill="url(#rtCupGrad)"/>
-                <circle class="pool-bub pool-b2" cx="80" cy="292" r="2.8"/><circle class="pool-bub pool-b4" cx="130" cy="294" r="2.2"/>
-              </g>
-            </g>
-            <rect class="pool-tank-glass" x="34" y="192" width="140" height="118" rx="18"/>
+            <path class="cloudlet cl-a" d="M 14 62 C 8 62 6 56 10 52 C 13 48 20 48 23 51 C 27 43 40 44 42 53 C 48 54 48 62 42 62 Z"/>
+            <path class="cloudlet cl-b" d="M 318 44 C 312 44 311 38 315 35 C 318 31 325 32 327 35 C 331 28 342 29 344 37 C 349 38 349 44 344 44 Z"/>
 
-            <rect class="pool-tank-bg" x="192" y="192" width="96" height="118" rx="18"/>
-            <g clip-path="url(#rtClipCar)">
-              <g class="pool-carry-water">
-                <path class="pool-wave pool-wave-b" d="${waveB}" fill="url(#rtCarGrad)"/>
-                <path class="pool-wave pool-wave-a" d="${waveA}" fill="url(#rtCarGrad)"/>
-              </g>
+            <g class="pool-vessel" data-pool-vessel="pool" aria-hidden="true">
+              <path class="pool-tank-shadow" d="${cloudD}" transform="translate(0 4)"/>
+              <path class="cloud-shell-bg" d="${cloudD}" fill="url(#rtCloudShell)"/>
+              <g clip-path="url(#rtClipUp)"><g class="pool-upper-water">
+                <path class="pool-wave pool-wave-b" d="${waveB1}" fill="url(#rtUpGrad)"/>
+                <path class="pool-wave pool-wave-a" d="${waveA1}" fill="url(#rtUpGrad)"/>
+                <path class="pool-wave-line" d="${waveL1}" fill="none"/>
+                <circle class="pool-bub pb1" cx="92" cy="54" r="2.3"/><circle class="pool-bub pb2" cx="172" cy="60" r="1.9"/><circle class="pool-bub pb3" cx="248" cy="52" r="2.4"/>
+              </g></g>
+              <path class="cloud-shell-rim" d="${cloudD}"/>
+              <path class="pool-focus-ring cloud-focus" d="${cloudD}"/>
             </g>
-            <rect class="pool-tank-glass" x="192" y="192" width="96" height="118" rx="18"/>
-            <line class="pool-cap-line" x1="188" y1="198" x2="292" y2="198"/>
-          </svg>
-          <div class="pool-legend">
-            <span title="第一层：月度总池"><i class="sw-up"></i>月总池<b data-pool-upper-cap>${esc(ft.poolCapTxt)}</b></span>
-            <span title="第二层：今日放出量形成的水杯（显示当前剩余水量）"><i class="sw-cup"></i>今日水杯<b data-pool-cup-cap>${esc(ft.cupCapTxt)}</b></span>
-            <span title="未用完结余存这里，蓄满 8 小时不再补入"><i class="sw-car"></i>结余储蓄<b data-pool-carry-cap>${esc(ft.carryCapTxt)}</b></span>
+
+            <g class="rain-layer" aria-hidden="true">
+              ${rainSpecs.map(([x, y], i) => `<line class="rain-line rl${i + 1}" x1="${x}" y1="${y}" x2="${x - 3}" y2="${y + 12}"/>`).join('')}
+            </g>
+            <g class="evap-layer" aria-hidden="true">
+              <path class="evap-wisp ew1" d="M 206 188 C 201 179 211 171 206 162 C 202 154 210 148 208 140"/>
+              <path class="evap-wisp ew2" d="M 217 190 C 212 181 222 173 217 164 C 213 156 221 150 219 142"/>
+              <path class="evap-wisp ew3" d="M 197 186 C 192 178 202 170 197 161"/>
+            </g>
+
+            <g class="eco-streams" fill="none" stroke-linecap="round">
+              <path class="eco-stream-bed" d="M 196 270 C 210 270, 220 272, 236 272"/>
+              <path class="eco-stream-bed" d="M 234 228 C 218 214, 206 216, 194 236"/>
+              <path class="pool-flow-line pool-refill-flow f-refill" d="M 234 228 C 218 214, 206 216, 194 236"/>
+              <path class="pool-flow-line f-save" d="M 196 270 C 210 270, 220 272, 236 272"/>
+              <path class="pool-flow-line f-over" d="M 324 198 C 352 192, 350 106, 298 82"/>
+              ${pipeDrops('rtPipeRefill', 'drops-refill', [[3, '1.8s', '0s'], [2.2, '1.8s', '-0.9s']])}
+              ${pipeDrops('rtPipeSave', 'drops-save', [[2.8, '1.5s', '0s'], [2.1, '1.5s', '-0.75s']])}
+              ${pipeDrops('rtPipeOver', 'drops-over', [[2.8, '2.2s', '0s'], [2.1, '2.2s', '-1.1s']])}
+            </g>
+
+            <g class="pool-vessel" data-pool-vessel="cup" aria-hidden="true">
+              <path class="pool-tank-shadow" d="M 38 194 L 190 194 C 198 194 202 200 201 210 L 195 292 C 194 302 186 308 176 308 L 52 308 C 42 308 34 302 33 292 L 27 210 C 26 200 30 194 38 194 Z" transform="translate(0 4)"/>
+              <path class="pool-tank-bg" d="M 38 194 L 190 194 C 198 194 202 200 201 210 L 195 292 C 194 302 186 308 176 308 L 52 308 C 42 308 34 302 33 292 L 27 210 C 26 200 30 194 38 194 Z"/>
+              <g clip-path="url(#rtClipCup)">
+                <g class="pool-cup-water">
+                  <path class="pool-wave pool-wave-b" d="${waveB1}" fill="url(#rtCupGrad)"/>
+                  <path class="pool-wave pool-wave-a" d="${waveA1}" fill="url(#rtCupGrad)"/>
+                  <path class="pool-wave-line" d="${waveL1}" fill="none"/>
+                  <rect class="pool-cup-refill-glow" x="20" y="0" width="180" height="105"/>
+                  <ellipse class="rain-ripple rrp1" cx="88" cy="2.5" rx="6" ry="2"/>
+                  <ellipse class="rain-ripple rrp2" cx="138" cy="3" rx="6" ry="2"/>
+                </g>
+                <g class="pool-inflow-sparks"><circle class="pis p1" cx="192" cy="232" r="2.4"/><circle class="pis p2" cx="196" cy="234" r="1.9"/><circle class="pis p3" cx="188" cy="233" r="1.7"/></g>
+              </g>
+              <path class="pool-glass-sheen" d="M 40 202 L 188 202 C 193 202 195 206 194 212 L 189 290 C 188 297 183 301 175 301 L 53 301 C 45 301 40 297 39 290 L 34 212 C 33 206 35 202 40 202 Z" fill="url(#rtSheenGrad)"/>
+              <path class="pool-tank-glass" d="M 38 194 L 190 194 C 198 194 202 200 201 210 L 195 292 C 194 302 186 308 176 308 L 52 308 C 42 308 34 302 33 292 L 27 210 C 26 200 30 194 38 194 Z"/>
+              <rect class="pool-focus-ring" x="23" y="190" width="182" height="122" rx="30"/>
+            </g>
+
+            <g class="pool-vessel" data-pool-vessel="carry" aria-hidden="true">
+              <rect class="pool-tank-shadow" x="235" y="200" width="90" height="112" rx="34"/>
+              <rect class="pool-tank-bg" x="232" y="194" width="96" height="114" rx="34"/>
+              <g clip-path="url(#rtClipCar)"><g class="pool-carry-water">
+                <path class="pool-wave pool-wave-b" d="${waveB1}" fill="url(#rtCarGrad)"/>
+                <path class="pool-wave pool-wave-a" d="${waveA1}" fill="url(#rtCarGrad)"/>
+                <path class="pool-wave-line" d="${waveL1}" fill="none"/>
+                <ellipse class="lotus-leaf" cx="272" cy="3.5" rx="8.5" ry="3"/>
+              </g></g>
+              <rect class="pool-glass-sheen" x="238" y="202" width="84" height="99" rx="27" fill="url(#rtSheenGrad)"/>
+              <rect class="pool-tank-glass" x="232" y="194" width="96" height="114" rx="34"/>
+              <line class="pool-cap-line" x1="240" y1="209" x2="320" y2="209"/>
+              <rect class="pool-focus-ring" x="228" y="190" width="104" height="122" rx="38"/>
+            </g>
+          </svg>`
+
+    const poolCard = `<section class="rt-card rt-pool-card" data-pool-card data-sim="${ft.simExtra > 0 ? '1' : '0'}">
+      <div class="rt-card-h rt-pool-head"><div><h3>云雨生态参考</h3><p>云量降水与蒸发 · 结余入池塘、超支池塘补水</p></div>
+        <div class="rt-pool-hr"><span class="rt-pool-mtag">${esc(mInfo.label.split('年').pop().trim())}${isCurM ? ` · 今日放水 ${esc(fmtPoolDur(se.today.grantMs))}` : ' · 已结算'}</span>
+          <button type="button" class="rt-pool-help" data-rt-pool-help aria-label="查看生态参考口径与闭环说明" title="生态口径与闭环说明">${ic('info')}</button>
+        </div></div>
+
+      <div class="rt-pool-main">
+        <div class="rt-pool-left">
+          ${isCurM ? `<div class="rt-pool-modes" role="group" aria-label="生态参考演示模式">
+            <button type="button" class="rt-pool-mode${ft.mode === 'live' ? ' on' : ''}" data-rt-pool-mode="live" data-on="${ft.mode === 'live' ? '1' : '0'}" aria-pressed="${ft.mode === 'live'}">${ic('clock')}<span>实时</span></button>
+            <button type="button" class="rt-pool-mode${ft.mode === 'save' ? ' on' : ''}" data-rt-pool-mode="save" data-on="${ft.mode === 'save' ? '1' : '0'}" aria-pressed="${ft.mode === 'save'}">${ic('inbox')}<span>结余入塘</span></button>
+            <button type="button" class="rt-pool-mode${ft.mode === 'over' ? ' on' : ''}" data-rt-pool-mode="over" data-on="${ft.mode === 'over' ? '1' : '0'}" aria-pressed="${ft.mode === 'over'}">${ic('bolt')}<span>超支试算</span></button>
+          </div>` : ''}
+
+          <div class="rt-pool-stage" data-pool-tank data-flow-mode="${ft.mode}" data-vessel="${ft.vessel}" data-rain-level="${ft.rainLevel}" data-evap="${ft.evapLv}"${ft.cloudExtra ? ' data-cloud-extra="1"' : ''}${ft.refilling ? ' data-refilling="1"' : ''}${ft.saveFlow ? ' data-save-flow="1"' : ''}${ft.overflow ? ' data-overflow="1"' : ''}${ft.emptyCup ? ' data-cup-zero="1"' : ''} style="--pool-upper-y:${ft.upperY};--pool-cup-y:${ft.cupY};--pool-carry-y:${ft.carryY}">
+            ${svgMarkup}
+          </div>
+
+          <div class="pool-vchips">
+            <button type="button" class="pool-vchip" data-pool-vchip="pool" data-on="${ft.vessel === 'pool' ? '1' : '0'}"><span class="pvc-l"><i class="sw-up"></i>云量</span><span class="pvc-v"><b data-pool-upper-cap>${esc(ft.poolCapTxt)}</b><small data-pool-upper-pct>${esc(ft.upperPctTxt)}</small></span></button>
+            <button type="button" class="pool-vchip" data-pool-vchip="cup" data-on="${ft.vessel === 'cup' ? '1' : '0'}"><span class="pvc-l"><i class="sw-cup"></i>今日降水</span><span class="pvc-v"><b data-pool-cup-cap>${esc(ft.cupCapTxt)}</b><small data-pool-cup-pct>${esc(ft.cupPctTxt)}</small></span></button>
+            <button type="button" class="pool-vchip" data-pool-vchip="carry" data-on="${ft.vessel === 'carry' ? '1' : '0'}"><span class="pvc-l"><i class="sw-car"></i>结余池塘</span><span class="pvc-v"><b data-pool-carry-cap>${esc(ft.carryCapTxt)}</b><small data-pool-carry-pct>${esc(ft.carryPctTxt)}</small></span></button>
           </div>
         </div>
-        <div class="rt-pool-info">
-          <div class="rt-pool-focus-label" data-pool-focus-label>${esc(ft.bigLabel)}</div>
+
+        <div class="rt-pool-read">
+          <div class="rt-pool-label-row"><span class="rt-pool-label" data-pool-focus-label>${esc(ft.bigLabel)}</span><span class="rt-rain-badge" data-pool-rain-badge data-level="${ft.rainLevel}"${isCurM && ft.vessel === 'cup' ? '' : ' hidden'}>${esc(ft.rainName)}</span></div>
           <div class="rt-pool-focus-row"><b class="rt-pool-big" data-pool-focus-val data-tone="${ft.tone}">${esc(ft.bigVal)}</b>
-            <button type="button" class="rt-pool-sim-badge" data-pool-sim-badge data-rt-pool-sim-reset="1" ${ft.simExtra > 0 ? '' : 'hidden'}>试算预览 · 点击复位</button></div>
-          <p class="rt-pool-formula" data-pool-focus-sub>${esc(ft.sub)}</p>
-          <p class="rt-pool-refill" data-pool-refill>${esc(ft.refill)}</p>
-          ${isCurM ? `<div class="rt-pool-flowchain" aria-label="放水链路">
-            <span>放水前月库 <em>${esc(st.fmtDuration(se.today.poolBeforeGrantMs))}</em></span>
-            <span class="hl">今日放出 <em>${esc(st.fmtDuration(se.today.grantMs))}</em></span>
-            <span>明日预计 <em>${esc(st.fmtDuration(se.tomorrowGrantPreviewMs))}</em></span>
+            <button type="button" class="rt-pool-sim-badge" data-pool-sim-badge data-rt-pool-sim-reset="1" ${ft.simExtra > 0 ? '' : 'hidden'}>${esc(ft.simBadgeTxt || '试算预览 · 点击复位')}</button></div>
+          <p class="rt-pool-subline" data-pool-focus-sub>${esc(ft.sub)}</p>
+          <div class="rt-pool-stats">${ft.stats.map((s, i) => `<div class="rt-pool-st"><small data-pool-sl="${i}">${esc(s.l)}</small><b data-pool-sv="${i}">${esc(s.v)}</b></div>`).join('')}</div>
+          <p class="rt-pool-verdict" data-pool-refill data-tone="${ft.verdictTone}">${esc(ft.verdict)}</p>
+
+          ${isCurM ? `<div class="rt-pool-simbox">
+            <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今天多蒸发一会儿</label><b data-pool-sim-out>0 分</b></div>
+            <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
+            <div class="rt-pool-sim-acts">
+              <button type="button" class="mini" data-rt-pool-sim-add="30">+30分</button>
+              <button type="button" class="mini" data-rt-pool-sim-add="60">+1小时</button>
+              <button type="button" class="mini" data-rt-pool-sim-add="120">+2小时</button>
+              <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
+            </div>
           </div>` : ''}
-          <div class="rt-pool-rules">
-            <span>每天放 1 次水</span><span>明天照常放水</span><span>超支储蓄补水</span><span>满 ${esc(String(Math.round(se.carryCapMs / MIN / 60 * 10) / 10))} 小时停补</span>
-          </div>
         </div>
       </div>
-      <div class="rt-pool-settle">
-        <div class="rt-ps-cell" data-k="over"><small>本月每日超出合计</small><b>${esc(st.fmtDuration(se.totalOverMs))}</b><span>相对当日放出超出 ${se.overDays} 天</span></div>
-        <div class="rt-ps-cell" data-k="save"><small>本月每日结余合计</small><b>${esc(st.fmtDuration(se.totalSaveMs))}</b><span>相对当日放出结余 ${se.saveDays} 天</span></div>
-        <div class="rt-ps-cell" data-k="net"><small>本月净结余（结余−超出）</small><b data-tone="${se.netMs < 0 ? 'warn' : 'ok'}">${esc(st.fmtSignedMin(se.netMs))}</b><span>${se.poolConservationOk ? '月库＋储蓄＋已结算账实守恒 ✓' : '按过去已结算日汇总'}</span></div>
-        <div class="rt-ps-cell" data-k="avg"><small>本月日均时长</small><b>${esc(st.fmtDuration(se.avgUsedMs))}</b><span>按 ${se.recordedDays} 天记录 · 全月预估 ${esc(st.fmtDuration(se.recordedDays ? Math.round((se.totalUsedMs / se.recordedDays) * se.daysInMonth) : 0))}</span></div>
+
+      <div class="rt-pool-settle-wrap">
+        <div class="rt-pool-sec-h"><span>月度独立结算</span><small>动态日均参考 · 与健康打卡预算分开</small></div>
+        <div class="rt-pool-settle">
+          <div class="rt-ps-cell" data-k="save"><div class="ps-top"><small>每日结余合计</small><em>${se.saveDays} 天</em></div><b>${esc(fmtPoolDur(se.totalSaveMs))}</b></div>
+          <div class="rt-ps-cell" data-k="over"><div class="ps-top"><small>每日超出合计</small><em>${se.overDays} 天</em></div><b>${esc(fmtPoolDur(se.totalOverMs))}</b></div>
+          <div class="rt-ps-cell" data-k="net"><div class="ps-top"><small>本月净结余</small><em>${se.poolConservationOk ? '守恒 ✓' : ''}</em></div><b data-tone="${se.netMs < 0 ? 'warn' : 'ok'}">${esc(fmtPoolSign(se.netMs))}</b></div>
+          <div class="rt-ps-cell" data-k="avg"><div class="ps-top"><small>本月日均时长</small><em>${se.recordedDays} 天记录</em></div><b>${esc(fmtPoolDur(se.avgUsedMs))}</b></div>
+        </div>
       </div>
 
       <div class="rt-pool-bars-box">
-        <div class="rt-pool-bars-head"><span>每日结余（上）与超出（下）</span><span>今日实时预览 · 明早入账</span></div>
+        <div class="rt-pool-bars-head">
+          <span class="rt-pool-bars-title"><i class="bkey-up"></i>结余<i class="bkey-dn"></i>超出</span>
+          <span class="rt-pool-bars-tip" data-pool-bar-tip>${isCurM ? '今日明早入账 · 点柱子看详情' : '点柱子看当天明细'}</span>
+        </div>
         <div class="rt-pool-bars">${poolBars}</div>
         <div class="rt-pool-bars-x"><span>1 日</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>${se.daysInMonth} 日</span></div>
-        <p class="rt-note">每天放出的水无论结余都归当天用量：结余存进结余储蓄池（满 8 小时停补），超支由储蓄池补水。点柱子看当天详情。</p>
       </div>
 
-      ${isCurM ? `<div class="rt-pool-simbox">
-        <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算：今天再多用一会儿</label><b data-pool-sim-out>0 分</b></div>
-        <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
-        <div class="rt-pool-sim-acts">
-          <button type="button" class="mini" data-rt-pool-sim-add="30">+30 分</button>
-          <button type="button" class="mini" data-rt-pool-sim-add="60">+60 分</button>
-          <button type="button" class="mini" data-rt-pool-sim-add="120">+120 分</button>
-          <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
-          <span class="rt-note">只动水面演示，不改真实账本</span>
-        </div>
-      </div>` : ''}
-
       <details class="rt-details" data-rt-pool-details${opts && opts.poolDetailsOpen ? ' open' : ''}>
-        <summary>调整双层蓄水池口径（独立于每日打卡预算）</summary>
+        <summary>调整生态参考参数</summary>
         <div class="rt-form">
           <div class="rt-fgrid">
-            <label class="rt-field"><span>月总池满水量（分钟，9000＝150小时）</span><input type="number" min="60" max="50000" step="60" value="${s.poolMonthTotalMin}" data-rt-set="poolMonthTotalMin" inputmode="numeric"></label>
-            <label class="rt-field"><span>结余储蓄封顶（分钟，480＝8小时）</span><input type="number" min="30" max="1440" step="30" value="${s.poolCarryCapMin}" data-rt-set="poolCarryCapMin" inputmode="numeric"></label>
+            <label class="rt-field"><span>月度云量总水量（分钟，9000＝150小时）</span><input type="number" min="60" max="50000" step="60" value="${s.poolMonthTotalMin}" data-rt-set="poolMonthTotalMin" inputmode="numeric"></label>
+            <label class="rt-field"><span>结余池塘蓄水封顶（分钟，480＝8小时）</span><input type="number" min="30" max="1440" step="30" value="${s.poolCarryCapMin}" data-rt-set="poolCarryCapMin" inputmode="numeric"></label>
           </div>
-          ${isCurM ? `<div class="rt-pool-recalc-row"><button type="button" class="mini" data-rt-pool-recalc="1">重新计算今日放水</button><span class="rt-note">平时无需点：每天首次打开自动放一次水并记住；手动重算后才刷新今日放出额度。</span></div>` : ''}
-          <p class="rt-note">算账闭环：① 每天放水量 ＝ 月库当前剩水 ÷ 本月剩余天数（含今天），存为今日快照、当天不随用量重算；② 当天用不完的结余存进「结余储蓄池」，攒到 ${esc(String(s.poolCarryCapMin))} 分钟（默认 8 小时）即不再补入，多余回流月总池；③ 当天超支则先从储蓄池补水，不够再扣月总池。无记录的日子不放水也不结算，避免没同步时虚扣或虚攒。</p>
+          ${isCurM ? `<div class="rt-pool-recalc-row"><button type="button" class="mini" data-rt-pool-recalc="1">重新计算今日降水</button></div>` : ''}
         </div>
       </details>
     </section>`
@@ -794,7 +1053,7 @@
       </ol>
     </section>`
 
-    return `<div class="rt-page" id="rt-root">${hero}${checkCard}${poolCard}<div class="rt-duo">${trendCard}${appsCard}</div><div class="rt-duo">${heatCard}${apkCard}</div>${srcCard}${settingsCard}${backupCard}</div>`
+    return `<div class="rt-page" id="rt-root">${hero}<div class="rt-duo">${trendCard}${appsCard}</div>${checkCard}${poolCard}<div class="rt-duo">${heatCard}${apkCard}</div>${srcCard}${settingsCard}${backupCard}</div>`
   }
 
   /* ------------------------------------------------------- 抽屉小部件 HTML */
@@ -848,6 +1107,6 @@
   return {
     pluginUsageHtml, buildRhythmModel, rhythmHtml,
     anchorDrawerHtml, dayDetailHtml, metricLabel, corrSourceLabel,
-    applyPoolVisual,
+    applyPoolVisual, poolGuideHtml, poolViewState, rainLevelOf,
   }
 })

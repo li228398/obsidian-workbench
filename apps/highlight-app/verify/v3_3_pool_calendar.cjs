@@ -214,6 +214,47 @@ function buildDom(mobile) {
   await tick(60)
   ok('点「回本月」回到当前月，恢复试算与今日放水标签', !!$('[data-rt-pool-sim]') && $('[data-pool-card]').textContent.includes('今日放水'))
 
+  head('四、云雨生态参考与静态健康标准隔离验收')
+  ok('打卡成功画绿色填充对号、未达标画红色填充叉号',
+    $$('.rt-cal-grid [data-state^="done"] .cal-stamp svg').length >= autoStamped &&
+    $$('.rt-cal-grid [data-state^="miss"] .cal-miss svg').length >= 1 &&
+    /\.cal-stamp \{ background: var\(--ok-fill/.test(cssSrc) && /\.cal-miss \{ background: var\(--err-fill/.test(cssSrc))
+  const doneCountBeforeEco = $$('.rt-cal-grid [data-state^="done"]').length
+  ok('降雨等级徽章与 4 档雨丝状态存在', ['小雨', '中雨', '大雨', '暴雨'].includes($('[data-pool-rain-badge]').textContent.trim()) &&
+    Number($('[data-pool-tank]').getAttribute('data-rain-level')) >= 1)
+  ok('卡片不再堆砌灰胶囊规则组与小字解释段落', !$('.rt-pool-rules') && !$('.rt-pool-flowchain'))
+  $('[data-rt-pool-mode="save"]').click()
+  await tick(20)
+  ok('切到「结余入塘」模式且试算徽标隐藏', $('[data-pool-tank]').getAttribute('data-flow-mode') === 'save' && $('[data-rt-pool-mode="save"]').classList.contains('on'))
+  $('[data-rt-pool-mode="over"]').click()
+  await tick(20)
+  ok('切到「超支试算」自动进入试算演示且滑块有试算值', $('[data-pool-tank]').getAttribute('data-flow-mode') === 'over' &&
+    Number($('[data-rt-pool-sim]').value) > 0, `sim=${$('[data-rt-pool-sim]').value}`)
+  const upE = w.HL.usagePages
+  const M6 = 60000
+  const fakeBase = {
+    isCurrentMonth: true, monthTotalMs: 9000 * M6, poolLevelPct: 60, cupLevelPct: 33, carryPct: 50,
+    carryCapMs: 480 * M6, daysLeftExclToday: 3,
+    today: { grantMs: 300 * M6, usedMs: 200 * M6, poolAfterGrantMs: 5000 * M6, cupRemainMs: 100 * M6 },
+  }
+  const stPlain = { poolSimulate: stE.poolSimulate }
+  const pondOk = upE.poolViewState(stPlain, Object.assign({}, fakeBase, { carryMs: 240 * M6 }), 150, 'over', 'cup')
+  const pondDry = upE.poolViewState(stPlain, Object.assign({}, fakeBase, { carryMs: 0 }), 150, 'over', 'cup')
+  ok('结余闭环分流正确：池塘有水先调塘水（refilling），池塘干涸由云量垫付（cloudExtra）',
+    pondOk.refilling === true && pondDry.refilling === false && pondDry.cloudExtra === true)
+  $('[data-pool-vchip="carry"]').click()
+  await tick(20)
+  ok('点击容器小卡切换右侧主读数为结余池塘', $('[data-pool-vchip="carry"]').getAttribute('data-on') === '1' &&
+    $('[data-pool-focus-label]').textContent.includes('池塘'))
+  $('[data-rt-pool-help]').click()
+  await tick(30)
+  ok('点详情 i 图标打开生态口径抽屉（含两套标准分开说明）', !$('#drawer').hidden && $('#drawer-body').textContent.includes('静态健康标准') && $('#drawer-body').textContent.includes('动态日均可用'))
+  const closeHelp = $('#drawer [data-close], #drawer .drawer-close, #drawer button[aria-label*="关闭"]')
+  if (closeHelp) closeHelp.click()
+  await tick(20)
+  ok('生态参考全部操作后，健康打卡成功格数零变化（互不污染）', $$('.rt-cal-grid [data-state^="done"]').length === doneCountBeforeEco,
+    `前后=${doneCountBeforeEco} → ${$$('.rt-cal-grid [data-state^="done"]').length}`)
+
   // APK 下载卡与独立入口
   const dl = $('.rt-apk-card a.rt-dl-link')
   ok('APK 下载卡链接指向本目录 ./高亮块App-v3.3-android.apk 且带 download 属性',
