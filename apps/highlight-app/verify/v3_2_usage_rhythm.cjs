@@ -142,7 +142,7 @@ function syntheticPluginUsage() {
   const iApp = htmlRaw.indexOf('src="src/app.js"')
   ok('新脚本都在 app.js 之前加载', ['src/screentime.js', 'src/rhythm-store.js', 'src/usage-pages.js'].every((s) => htmlRaw.indexOf(`src="${s}"`) > 0 && htmlRaw.indexOf(`src="${s}"`) < iApp))
   const swSrc = fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')
-  ok('SW 缓存升到 v3.3 且预缓存新增资源', /hlb-shell-v3\.3/.test(swSrc) && ['./usage-pages.css', './src/screentime.js', './src/rhythm-store.js', './src/usage-pages.js'].every((s) => swSrc.includes(`'${s}'`)))
+  ok('SW 缓存为工作台 v1.0 且预缓存新增资源', /hlb-shell-v1\.0/.test(swSrc) && ['./usage-pages.css', './library-hub.css', './src/library-hub.js', './src/screentime.js', './src/rhythm-store.js', './src/usage-pages.js'].every((s) => swSrc.includes(`'${s}'`)))
   ok('SW 不缓存 /__hlb/ 原生大 JSON 接口', swSrc.includes("url.pathname.indexOf('/__hlb/') === 0"))
   const css = fs.readFileSync(path.join(HERE, 'usage-pages.css'), 'utf8')
   ok('usage-pages.css 0 !important 且含 320/380 窄屏适配', !css.replace(/\/\*[\s\S]*?\*\//g, '').includes('!important') && css.includes('@media (max-width: 380px)'))
@@ -152,7 +152,7 @@ function syntheticPluginUsage() {
   const buildPs = fs.readFileSync(path.join(HERE, 'android-shell', 'build-apk.ps1'), 'utf8')
   ok('build-apk.ps1 打包清单包含 usage-pages.css 与 src/*.js', buildPs.includes("'usage-pages.css'") && buildPs.includes('*.js'))
   const gradle = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'build.gradle'), 'utf8')
-  ok('APK versionCode 13 / versionName 3.3.0', /versionCode\s+13/.test(gradle) && /versionName\s+'3\.3\.0'/.test(gradle))
+  ok('APK versionCode 14 / versionName 1.0', /versionCode\s+14/.test(gradle) && /versionName\s+'1\.0'/.test(gradle))
   const manifestXml = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8')
   ok('AndroidManifest 声明 PACKAGE_USAGE_STATS 与小米组件 queries', manifestXml.includes('android.permission.PACKAGE_USAGE_STATS') && manifestXml.includes('com.xiaomi.misettings'))
 
@@ -201,11 +201,16 @@ function syntheticPluginUsage() {
   w.location.hash = '#/rhythm'
   await tick(60)
   ok('无快照也能渲染屏幕节律页（不被 renderEmpty 截走）', !!$('.rt-page') && !!$('.rt-hero'))
-  $('#mn-more').click()
+  w.location.hash = '#/me'
+  await tick(60)
+  ok('「我的」页为底部第 6 项且含全部视图入口按钮', !$('#mn-more') && $$('#mobnav [data-mtab]').length === 6 && !!$('[data-me-allviews]'))
+  $('[data-me-allviews]').click()
   await tick(25)
-  ok('移动端「更多」视图面板含 rhythm 与 plugin-usage 入口', !$('#drawer').hidden && $('#drawer-body').innerHTML.includes('rhythm') && $('#drawer-body').innerHTML.includes('plugin-usage'))
+  ok('从「我的」打开「全部视图」面板含 rhythm 与 plugin-usage 入口', !$('#drawer').hidden && $('#drawer-body').innerHTML.includes('rhythm') && $('#drawer-body').innerHTML.includes('plugin-usage'))
   $('#drawer').hidden = true
-  ok('底部主导航仍为 5 项且当前页高亮「更多」', $$('#mobnav [data-mtab]').length === 4 && $('#mn-more').classList.contains('on'))
+  w.location.hash = '#/rhythm'
+  await tick(60)
+  ok('底部主导航为 6 项且健康管理页高亮「健康管理」', $$('#mobnav [data-mtab]').length === 6 && $('[data-mtab="rhythm"]').classList.contains('on') && !$('#mn-me').classList.contains('on'))
   ok('未授权时显示原生 APK / 锚点录入引导而非报错', !!$('[data-rt-open-anchor]') && !!$('[data-rt-pick-file]'))
   ok('首屏无未捕获错误', B.errors.length === 0, B.errors.slice(0, 2).join(' | '))
 
@@ -393,8 +398,10 @@ function syntheticPluginUsage() {
   await tick(120)
   ok('原生桥注入后 window.HLBUsage 可用', !!(w2.HLBUsage && typeof w2.HLBUsage.queryRange === 'function'))
 
+  w2.location.hash = '#/data'
+  await tick(40)
   w2.location.hash = '#/rhythm'
-  await tick(140)
+  await tick(160)
   ok('初始未授权：原生桥识别为 supported 且提示去开启使用情况访问', !!$2('[data-rt-perm]') && !!$2('.rt-src-pill') && $2('.rt-src-pill').getAttribute('data-on') === '0')
 
   $2('[data-rt-perm]').click()

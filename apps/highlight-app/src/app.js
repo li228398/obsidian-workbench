@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v3.3'
+  const SW_VER = 'v1.0'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -1047,6 +1047,8 @@
 
     // 设置页：无数据也能进（放在 S.snap 检查之前）
     if (r.kind === 'tab' && r.tab === 'settings') return renderSettings()
+    // 工作台 1.0：「我的」个人中心不依赖快照，未导入镜像也能切主题与进设置
+    if (r.kind === 'tab' && r.tab === 'me') { S.tab = 'me'; syncMobileNav(); return renderMePage() }
     // v3.2：屏幕节律完全独立本机存储，不依赖快照；插件使用概况无快照时给镜像导出引导
     if (r.kind === 'tab' && r.tab === 'rhythm') { S.tab = 'rhythm'; syncMobileNav(); return renderRhythmPage() }
     if (r.kind === 'tab' && r.tab === 'plugin-usage') { S.tab = 'plugin-usage'; syncMobileNav(); return renderPluginUsagePage() }
@@ -1064,7 +1066,7 @@
     return renderTab()
   }
 
-  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel', 'rhythm', 'plugin-usage']
+  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel', 'rhythm', 'plugin-usage', 'me']
 
   /**
    * 视图导航的**唯一真源**（v27）。
@@ -1107,15 +1109,16 @@
       ],
     },
     {
-      key: 'mine', name: '我的', hint: '自己的数据',
+      key: 'mine', name: '我的', hint: '个人中心与自己的数据',
       items: [
+        { key: 'me', icon: 'user', label: '我的', desc: '个人中心：主题外观、常用功能、本地备份与关于' },
         { key: 'home', icon: 'home', label: '今日工作台', desc: '一屏看今天 / 本月 / 待办 / 回顾 / 最近搜索' },
-        { key: 'library', icon: 'like', label: '喜欢与大纲', desc: '喜欢的文档 + 大纲收藏 + 备份状态，单独一页慢慢翻' },
+        { key: 'library', icon: 'book', label: '文档与大纲', desc: '文档变动数据与新增趋势 + 喜欢文档 + 大纲收藏（原喜欢与大纲）' },
         { key: 'stats', icon: 'stats', label: '详细统计', desc: '字数 / 趋势 / 活跃度 / 高频使用卡' },
         { key: 'grow', icon: 'grow', label: '养成', desc: '每天记录，攒出习惯' },
         { key: 'updates', icon: 'updates', label: '镜像更新', desc: '每次读取比上一份多了 / 改了 / 没了什么' },
         { key: 'plugin-usage', icon: 'clock', label: '插件使用', desc: '插件内视图停留时长与互动概况（插件「使用概况」模块镜像）' },
-        { key: 'rhythm', icon: 'moon', label: '屏幕节律', desc: '手机有效使用时长、小米校准、健康打卡与自定义节律（独立于插件）' },
+        { key: 'rhythm', icon: 'moon', label: '健康管理', desc: '屏幕时长与健康打卡、云雨生态参考（原屏幕节律，独立于插件）' },
         { key: 'health', icon: 'health', label: '数据健康', desc: '本机数据备份 / 恢复 / 存储用量与待办' },
         { key: 'settings', icon: 'settings', label: '设置', desc: '主题 / 字号 / 字体 / 无障碍' },
       ],
@@ -1138,8 +1141,14 @@
 
   // 与 highlight-app.html 头部内联脚本保持同一断点；横屏手机（触控 + 矮视口）也走移动壳层
   const MOB_Q = '(max-width:760px), (pointer:coarse) and (max-height:500px)'
-  const MOB_PRIMARY = ['data', 'timeline', 'files', 'calendar']
-  const MOB_MORE_KEYS = NAV_ALL.map((t) => t.key).filter((k) => MOB_PRIMARY.indexOf(k) < 0)
+  // 工作台 1.0：底部 6 个主入口（与常见 App 一致，末位固定「我的」）
+  const MOB_PRIMARY = ['data', 'timeline', 'calendar', 'library', 'rhythm', 'me']
+  // 从「我的」进入的次级页面底部保持高亮「我的」；阅读详情/搜索覆盖层不高亮任何主项
+  const MOB_PARENT_TAB = {
+    files: 'me', docs: 'me', doc: 'me', settings: 'me', health: 'me', 'plugin-usage': 'me',
+    stats: 'me', grow: 'me', updates: 'me', like: 'me', home: 'me', archive: 'me', note: 'me',
+    draft: 'me', reply: 'me', flip: 'me', review: 'me', channel: 'me', search: '',
+  }
   // 移动抽屉分页：'nav' 视图导航 / 'tags' 标签筛选（仅本机内存态，不写存储）
   let msegMode = 'nav'
   // 上一次 render 是否停在搜索路由：用于「刚进入搜索页」时自动弹出搜索输入层
@@ -1160,27 +1169,19 @@
     return on
   }
 
-  /** 底部 5 项导航高亮：当前视图不在前 4 项时高亮「更多」；今日未回顾在「更多」上点个点 */
+  /** 底部 6 项导航高亮：直接命中 6 主项，次级页归到所属主项（默认「我的」），今日未回顾在「我的」点提示点 */
   function syncMobileNav() {
     const nav = $('mobnav')
     if (!nav) return
     const cur = curViewKey()
-    let hitPrimary = false
+    const active = MOB_PRIMARY.indexOf(cur) >= 0 ? cur : (Object.prototype.hasOwnProperty.call(MOB_PARENT_TAB, cur) ? MOB_PARENT_TAB[cur] : '')
     nav.querySelectorAll('[data-mtab]').forEach((b) => {
-      const k = b.getAttribute('data-mtab')
-      const on = cur === k
-      if (on) hitPrimary = true
+      const on = !!active && b.getAttribute('data-mtab') === active
       b.classList.toggle('on', on)
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current')
     })
-    const more = $('mn-more')
-    if (more) {
-      const on = !hitPrimary && (cur === 'settings' || MOB_MORE_KEYS.indexOf(cur) >= 0)
-      more.classList.toggle('on', on)
-      if (on) more.setAttribute('aria-current', 'page'); else more.removeAttribute('aria-current')
-      const dot = $('mn-dot')
-      if (dot) dot.hidden = !reviewPending()
-    }
+    const dot = $('mn-dot')
+    if (dot) dot.hidden = !reviewPending()
   }
 
   /** 移动端打开搜索覆盖层：落到搜索页并聚焦输入框；桌面退回原来的顶栏输入框 */
@@ -6281,6 +6282,7 @@
     }
     if (tab === 'data') return renderData()
     if (tab === 'library') return renderLibrary()
+    if (tab === 'me') return renderMePage()
     if (tab === 'rhythm') return renderRhythmPage()
     if (tab === 'plugin-usage') return renderPluginUsagePage()
     if (tab === 'home') return renderHome()
@@ -7818,10 +7820,11 @@
       vaultName: (S.snap && S.snap.vaultName) || '',
       favoriteDocs: Array.isArray(lib.favoriteDocs) ? lib.favoriteDocs : [],
       outlineBookmarks: Array.isArray(lib.outlineBookmarks) ? lib.outlineBookmarks : [],
+      localMarks: loadLibLocal(),
     }
     const stamp = new Date()
     const pad = (n) => String(n).padStart(2, '0')
-    const name = `高亮块-喜欢与大纲备份-${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}.json`
+    const name = `工作台-文档与大纲备份-${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}.json`
     try {
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
@@ -7839,113 +7842,297 @@
     }
   }
 
+  const LIB_LOCAL_KEY = 'hlb:libLocalV1'
+  function loadLibLocal() {
+    const empty = { favRead: {}, olRead: {}, pins: [] }
+    try {
+      const raw = localStorage.getItem(LIB_LOCAL_KEY)
+      if (!raw) return empty
+      const o = JSON.parse(raw) || {}
+      return {
+        favRead: o.favRead && typeof o.favRead === 'object' ? o.favRead : {},
+        olRead: o.olRead && typeof o.olRead === 'object' ? o.olRead : {},
+        pins: Array.isArray(o.pins) ? o.pins.map(String) : [],
+      }
+    } catch (e) { return empty }
+  }
+  function saveLibLocal(data) {
+    try { localStorage.setItem(LIB_LOCAL_KEY, JSON.stringify(data)) } catch (e) { /* ignore quota */ }
+  }
+  function rerenderKeepScroll() {
+    const y = window.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0
+    render()
+    try { window.scrollTo(0, y) } catch (e) { /* ignore */ }
+  }
+
   /**
-   * 喜欢与大纲（v2.4 从数据页拆出的独立页）：
-   * 数据页只做统计；这里专门承载「喜欢的文档 + 大纲收藏 + 备份状态」，
-   * 可以按未读筛选、逐个打开，也能导出一份只读 JSON 备份。
+   * 文档与大纲（原「喜欢与大纲」更名扩充，工作台 1.0）：
+   * 顶部新增文档变动数据卡 + 本周/上周新增文档双折线 + 最近文档变动流；
+   * 下方喜欢文档与大纲收藏保留原搜索/未读/导出备份闭环，并增加本机阅读状态标记、来源与状态筛选、
+   * 排序与置顶、大纲分组筛选、列表/按文档分组双视图。本机标记只写本机 localStorage，不改快照镜像。
    */
   function renderLibrary() {
+    const LH = window.HL.libraryHub
     const now = Date.now()
     const libData = dataLibrary()
+    const local = loadLibLocal()
+    const libRaw = (S.snap && S.snap.library) || {}
+    const stats = LH.computeDocStats(libRaw.docs, (S.snap && S.snap.files) || [], now)
     const fmtRel = (ts) => (ts ? views.relativeTime(Number(ts), now) : '时间未知')
-    const readPill = (state) => {
-      const s = state === '已读' || state === '在读' ? state : '未读'
-      const cls = s === '已读' ? 'ok' : s === '在读' ? 'mid' : 'no'
-      return `<i class="dt-r ${cls}">${s}</i>`
-    }
+
+    if (S.lbFavState == null) S.lbFavState = 'all'
+    if (S.lbFavSource == null) S.lbFavSource = 'all'
+    if (S.lbFavSort == null) S.lbFavSort = 'default'
+    if (S.lbOlState == null) S.lbOlState = 'all'
+    if (S.lbOlGroup == null) S.lbOlGroup = ''
+    if (S.lbOlView == null) S.lbOlView = 'list'
+    if (S.lbOlSort == null) S.lbOlSort = 'default'
+    if (S.lbChgMode == null) S.lbChgMode = 'mod'
+
     const favSourceLabel = (s) => (s === 'both' ? '书签 + 收藏' : s === 'favorite-block' ? '收藏高亮' : '原生书签')
-    const outlineReadLabel = (s) => (s === 'done' ? '已读' : s === 'reading' ? '在读' : '未读')
+    const favStateOf = (d) => {
+      const s = local.favRead[d.path] || (d.readState === '已读' ? '已读' : d.readState === '在读' ? '在读' : '未读')
+      return s === '已读' || s === '在读' ? s : '未读'
+    }
+    const favStateCode = (d) => (favStateOf(d) === '已读' ? 'done' : favStateOf(d) === '在读' ? 'reading' : 'unread')
+    const olKeyOf = (b) => String(b.id || b.filePath || '')
+    const olStateCode = (b) => {
+      const s = local.olRead[olKeyOf(b)] || b.readState
+      return s === 'done' ? 'done' : s === 'reading' ? 'reading' : 'unread'
+    }
+    const olStateLabel = (s) => (s === 'done' ? '已读' : s === 'reading' ? '在读' : '未读')
+
     const filter = S.libFilter === 'unread' ? 'unread' : 'all'
     const favAll = libData.favoriteDocs
     const olAll = libData.outlineBookmarks
-    const favList = filter === 'unread' ? favAll.filter((d) => d.readState !== '已读') : favAll
-    const olList = filter === 'unread' ? olAll.filter((b) => b.readState !== 'done') : olAll
-    const favUnread = favAll.filter((d) => d.readState !== '已读').length
-    const olUnread = olAll.filter((b) => b.readState !== 'done').length
-    const outlineDone = olAll.filter((b) => b.readState === 'done').length
+
+    const favList = favAll.filter((d) => {
+      if (filter === 'unread' && favStateOf(d) === '已读') return false
+      if (S.lbFavState !== 'all' && favStateCode(d) !== S.lbFavState) return false
+      if (S.lbFavSource !== 'all') {
+        const cat = d.source === 'both' ? 'both' : d.source === 'favorite-block' ? 'blk' : 'bmk'
+        if (cat !== S.lbFavSource) return false
+      }
+      return true
+    })
+    const pins = local.pins
+    const sortFav = (arr) => {
+      const out = arr.slice()
+      if (S.lbFavSort === 'name') out.sort((a, b) => String(a.name || a.path).localeCompare(String(b.name || b.path), 'zh'))
+      else if (S.lbFavSort === 'unread') out.sort((a, b) => ((favStateOf(a) === '已读' ? 1 : 0) - (favStateOf(b) === '已读' ? 1 : 0)) || ((b.mtime || 0) - (a.mtime || 0)))
+      else if (S.lbFavSort === 'recent') out.sort((a, b) => ((b.mtime || 0) - (a.mtime || 0)))
+      out.sort((a, b) => (pins.indexOf(b.path) >= 0 ? 1 : 0) - (pins.indexOf(a.path) >= 0 ? 1 : 0))
+      return out
+    }
+    const favSorted = sortFav(favList)
+    // 排序只调整顺序，DOM 列表顺序与过滤后集合一致
+
+    const olGroups = []
+    olAll.forEach((b) => { const g = Array.isArray(b.groupPath) && b.groupPath.length ? String(b.groupPath[0]) : '' ; if (g && olGroups.indexOf(g) < 0) olGroups.push(g) })
+    const olList = olAll.filter((b) => {
+      if (filter === 'unread' && olStateCode(b) === 'done') return false
+      if (S.lbOlState !== 'all' && olStateCode(b) !== S.lbOlState) return false
+      if (S.lbOlGroup && !(Array.isArray(b.groupPath) && String(b.groupPath[0]) === S.lbOlGroup)) return false
+      return true
+    })
+    if (S.lbOlSort !== 'default') {
+      olList.sort((a, b) => {
+        if (S.lbOlSort === 'title') return String(a.displayName || a.title || '').localeCompare(String(b.displayName || b.title || ''), 'zh')
+        if (S.lbOlSort === 'unread') return (olStateCode(a) === 'done' ? 1 : 0) - (olStateCode(b) === 'done' ? 1 : 0)
+        if (S.lbOlSort === 'progress') return (Number(b.progress) || 0) - (Number(a.progress) || 0)
+        return 0
+      })
+    }
+
+    const favUnread = favAll.filter((d) => favStateOf(d) !== '已读').length
+    const olUnread = olAll.filter((b) => olStateCode(b) !== 'done').length
+    const outlineDone = olAll.filter((b) => olStateCode(b) === 'done').length
     const ob = libData.outlineBackup
     const backupState = ob ? (ob.enabled ? (ob.exists ? '就绪' : '待生成') : '已关闭') : '—'
     const qFav = String(S.libQueryFav || '').trim()
     const qFavL = qFav.toLowerCase()
     const qOl = String(S.libQueryOl || '').trim()
     const qOlL = qOl.toLowerCase()
-    let favShown = 0, olShown = 0
-    const favHtml = favList.length
-      ? favList.map((d) => {
-          const hay = `${d.name || ''} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${d.readState || ''}`.toLowerCase()
-          const hide = qFavL && hay.indexOf(qFavL) < 0
-          if (!hide) favShown++
-          return `<button class="dt-fav${hide ? ' lib-hide' : ''}" data-dt-doc="${esc(d.path)}" data-search="${esc(hay)}" title="打开 ${esc(d.name || d.path)}">
-            <span class="dt-fav-top">
-              <b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b>
-              <i class="dt-src">${esc(favSourceLabel(d.source))}</i>
-              ${readPill(d.readState)}
-            </span>
-            <span class="dt-fav-path">${esc(d.path)}</span>
-            ${d.excerpt ? `<span class="dt-fav-ex">${esc(d.excerpt)}</span>` : ''}
-            ${d.mtime ? `<span class="dt-fav-time">最近修改 ${esc(fmtRel(d.mtime))}</span>` : ''}
-          </button>`
-        }).join('')
-      : `<div class="dt-quiet">${filter === 'unread' && favAll.length ? '喜欢的文档都读完了。' : '还没有喜欢的文档。给文件加 Obsidian 原生书签，或收藏 / 星标高亮块，重新导出后会出现在这里。'}</div>`
-    const outlineHtml = olList.length
-      ? olList.map((b) => {
-          const group = Array.isArray(b.groupPath) && b.groupPath.length ? ` · ${b.groupPath.join(' / ')}` : ''
-          const rawProg = Number(b.progress)
-          const hasProg = b.progress !== null && b.progress !== undefined && b.progress !== '' && Number.isFinite(rawProg)
-          const progVal = hasProg ? Math.max(0, Math.min(100, Math.round(rawProg))) : null
-          const prog = hasProg ? `<em>${progVal}%</em>` : ''
-          const st = outlineReadLabel(b.readState)
-          const hay = `${b.displayName || b.title || ''} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${st}`.toLowerCase()
-          const hide = qOlL && hay.indexOf(qOlL) < 0
-          if (!hide) olShown++
-          return `<button class="dt-ol${hide ? ' lib-hide' : ''}" data-dt-outline="${esc(b.filePath)}" data-search="${esc(hay)}" title="在 Obsidian 打开 ${esc(b.filePath)}">
-            <span class="dt-ol-main">
-              <b>${esc(b.displayName || b.title || '未命名标题')}</b>
-              <small>${esc(b.fileName || b.filePath || '')}${esc(group)}</small>
-            </span>
-            <span class="dt-ol-meta">${readPill(st)}${prog}</span>
-            ${hasProg ? `<span class="dt-ol-bar" aria-hidden="true"><i style="width:${progVal}%"></i></span>` : ''}
-          </button>`
-        }).join('')
-      : `<div class="dt-quiet">${filter === 'unread' && olAll.length ? '大纲收藏都读完了。' : '还没有大纲收藏。在 Obsidian 收藏标题后重新导出镜像，这里会带分组、阅读状态与进度。'}</div>`
+
+    const favItemHtml = (d) => {
+      const st = favStateOf(d)
+      const stCode = favStateCode(d)
+      const pinned = pins.indexOf(d.path) >= 0
+      const hay = `${d.name || ''} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${st}`.toLowerCase()
+      const hide = qFavL && hay.indexOf(qFavL) < 0
+      return `<article class="dt-fav${hide ? ' lib-hide' : ''}" data-dt-doc="${esc(d.path)}" data-search="${esc(hay)}" role="button" tabindex="0" title="打开 ${esc(d.name || d.path)}">
+        <div class="dt-fav-top">
+          <b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b>
+          <span class="lb-fav-acts">
+            <button type="button" class="lb-pin-btn${pinned ? ' on' : ''}" data-lb-pin="${esc(d.path)}" aria-pressed="${pinned ? 'true' : 'false'}" title="${pinned ? '取消本机置顶' : '本机置顶到前面'}" aria-label="${pinned ? '取消本机置顶' : '本机置顶'} ${esc(d.name || d.path)}">${ic('star')}</button>
+            <i class="dt-src">${esc(favSourceLabel(d.source))}</i>
+          </span>
+        </div>
+        <div class="dt-ol-top2">
+          <span class="dt-ol-lv">${d.blockCount ? `${d.blockCount} 块` : (d.readState ? '镜像：' + d.readState : '收藏文档')}</span>
+          <button type="button" class="lb-read-pill st-${stCode}" data-lb-fav-cycle="${esc(d.path)}" title="点击切换本机阅读状态（不写回仓库）" aria-label="阅读状态 ${st}，点击切换">${st}</button>
+        </div>
+        <span class="dt-fav-path">${esc(d.path)}</span>
+        ${d.excerpt ? `<span class="dt-fav-ex">${esc(d.excerpt)}</span>` : ''}
+        ${d.mtime ? `<span class="dt-fav-time">最近修改 ${esc(fmtRel(d.mtime))}</span>` : ''}
+      </article>`
+    }
+    const favHtml = favSorted.length
+      ? favSorted.map(favItemHtml).join('')
+      : `<div class="dt-quiet">${filter === 'unread' && favAll.length ? '喜欢的文档都读完了。' : (favAll.length ? '当前筛选条件下没有喜欢的文档，可清空筛选试试。' : '还没有喜欢的文档。给文件加 Obsidian 原生书签，或收藏 / 星标高亮块，重新导出后会出现在这里。')}</div>`
+
+    const olItemHtml = (b) => {
+      const group = Array.isArray(b.groupPath) && b.groupPath.length ? ` · ${b.groupPath.join(' / ')}` : ''
+      const rawProg = Number(b.progress)
+      const hasProg = b.progress !== null && b.progress !== undefined && b.progress !== '' && Number.isFinite(rawProg)
+      const progVal = hasProg ? Math.max(0, Math.min(100, Math.round(rawProg))) : null
+      const prog = hasProg ? `<em>${progVal}%</em>` : ''
+      const stCode = olStateCode(b)
+      const st = olStateLabel(stCode)
+      const hay = `${b.displayName || b.title || ''} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${st} ${b.note || ''}`.toLowerCase()
+      const hide = qOlL && hay.indexOf(qOlL) < 0
+      return `<article class="dt-ol${hide ? ' lib-hide' : ''}" data-dt-outline="${esc(b.filePath)}" data-search="${esc(hay)}" role="button" tabindex="0" title="在 Obsidian 打开 ${esc(b.filePath)}">
+        <div class="dt-ol-main">
+          <b>${esc(b.displayName || b.title || '未命名标题')}</b>
+          <small>${esc(b.fileName || b.filePath || '')}${esc(group)}</small>
+        </div>
+        <div class="dt-ol-top2">
+          <span class="dt-ol-lv">${b.level ? '层级 H' + b.level : '标题'}${b.wordCount ? ` · ${b.wordCount} 字` : ''}</span>
+          <span class="lb-fav-acts">
+            <button type="button" class="lb-read-pill st-${stCode}" data-lb-ol-cycle="${esc(olKeyOf(b))}" title="点击切换本机阅读状态" aria-label="阅读状态 ${st}，点击切换">${st}</button>
+            ${prog}
+          </span>
+        </div>
+        ${hasProg ? `<span class="dt-ol-bar" aria-hidden="true"><i style="width:${progVal}%"></i></span>` : ''}
+        ${b.note ? `<span class="dt-fav-ex">${esc(String(b.note).slice(0, 90))}</span>` : ''}
+      </article>`
+    }
+
+    let outlineHtml = ''
+    if (olList.length) {
+      if (S.lbOlView === 'doc') {
+        const byFile = new Map()
+        olList.forEach((b) => {
+          const k = b.filePath || ''
+          if (!byFile.has(k)) byFile.set(k, [])
+          byFile.get(k).push(b)
+        })
+        outlineHtml = Array.from(byFile.entries()).map(([fp, items]) => `<div class="lb-ol-docgroup">
+          <button type="button" class="lb-ol-docg-h" data-lb-docjump="${esc(fp)}" title="打开 ${esc(items[0].fileName || fp)}"><b>${esc(String(items[0].fileName || fp).replace(/\.md$/i, ''))}</b><span>${items.length} 条 ›</span></button>
+          ${items.map(olItemHtml).join('')}
+        </div>`).join('')
+      } else {
+        outlineHtml = olList.map(olItemHtml).join('')
+      }
+    } else {
+      outlineHtml = `<div class="dt-quiet">${filter === 'unread' && olAll.length ? '大纲收藏都读完了。' : (olAll.length ? '当前分组或状态筛选下没有大纲收藏，可切换全部。' : '还没有大纲收藏。在 Obsidian 收藏标题后重新导出镜像，这里会带分组、阅读状态与进度。')}</div>`
+    }
+
+    let favShownInit = 0, olShownInit = 0
+    favSorted.forEach((d) => { const st = favStateOf(d); const hay = `${d.name || ''} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${st}`.toLowerCase(); if (!qFavL || hay.indexOf(qFavL) >= 0) favShownInit++ })
+    olList.forEach((b) => { const st = olStateLabel(olStateCode(b)); const hay = `${b.displayName || b.title || ''} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${st} ${b.note || ''}`.toLowerCase(); if (!qOlL || hay.indexOf(qOlL) >= 0) olShownInit++ })
+
+    const selOpt = (v, cur, label) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`
+    const deltaTxt = stats.weekDeltaVsSame === 0 ? '持平' : `${stats.weekDeltaVsSame > 0 ? '+' : ''}${stats.weekDeltaVsSame} 篇`
+    const chgMode = S.lbChgMode === 'new' ? 'new' : 'mod'
+    const chgDocs = stats.docs.slice().filter((d) => (chgMode === 'new' ? d.ctime > 0 : d.mtime > 0))
+      .sort((a, b) => (chgMode === 'new' ? (b.ctime - a.ctime) : (b.mtime - a.mtime))).slice(0, 8)
+
     const backupTxt = ob
       ? (ob.enabled
           ? (ob.exists ? `md 备份已就绪 · ${ob.path}` : `md 备份已开启，尚未生成 · ${ob.path}`)
           : `md 备份已关闭 · ${ob.path}`)
       : '尚未读取大纲备份状态'
+    const localMarkCount = Object.keys(local.favRead).length + Object.keys(local.olRead).length + local.pins.length
 
     main().innerHTML = `<div class="dt lib-page">
       <header class="dt-head">
-        <div><h2>喜欢与大纲</h2><p>${esc(S.snap.vaultName || '我的知识库')} · 你喜欢的文档、收藏的大纲标题与备份状态</p></div>
-        <span class="dt-fresh ${libData.has ? 'fresh' : 'unknown'}"><i></i>${libData.has ? '随镜像只读同步' : '旧版快照未含'}</span>
+        <div><h2>文档与大纲</h2><p>${esc(S.snap.vaultName || '我的知识库')} · 文档变动、喜欢的文档与大纲收藏</p></div>
+        <span class="dt-fresh ${libData.has ? 'fresh' : 'unknown'}"><i></i>${libData.has ? '随镜像只读同步' : '旧版快照未含收藏'}</span>
       </header>
 
-      <section class="dt-sec dt-prefs">
+      <section class="lb-card" aria-label="文档变动与新增趋势">
+        <div class="lb-sec-h">
+          <h3>${ic('stats')}文档变动与新增趋势</h3>
+          <button type="button" class="lb-info-btn" data-lb-trend-help="1" title="查看统计口径说明" aria-label="查看统计口径说明">${ic('info')}</button>
+        </div>
+        <div class="lb-kpis">
+          <div class="lb-kpi"><div class="lb-kpi-top"><span>全库文档</span>${ic('book')}</div><b>${stats.totalDocs}</b><em class="lb-kpi-em">含高亮 ${stats.hlDocs} 篇</em></div>
+          <div class="lb-kpi hero"><div class="lb-kpi-top"><span>本周新增</span>${ic('grow')}</div><b>${stats.weekNew}</b><em class="lb-kpi-em">上周同期 ${stats.lastWeekSameDays} · <b class="up">${esc(deltaTxt)}</b></em></div>
+          <div class="lb-kpi"><div class="lb-kpi-top"><span>本周有修改</span>${ic('refresh')}</div><b>${stats.weekMod}</b><em class="lb-kpi-em">按修改时间 mtime</em></div>
+          <div class="lb-kpi"><div class="lb-kpi-top"><span>本月新增</span>${ic('calendar')}</div><b>${stats.monthNew}</b><em class="lb-kpi-em">日均 ${stats.monthAvg} 篇</em></div>
+        </div>
+        <div class="lb-trend-legend">
+          <div class="lb-lg-items">
+            <span class="lb-lg-item"><i class="lb-lg-mark cur"></i>本周新增<small>累计 ${stats.weekNew} 篇</small></span>
+            <span class="lb-lg-item"><i class="lb-lg-mark last"></i>上周曲线<small>全周 ${stats.lastWeekTotal} · 同期 ${stats.lastWeekSameDays}</small></span>
+          </div>
+        </div>
+        <div class="lb-chart-wrap">${LH.weekChartSvg(stats, { uid: 'libwk' })}</div>
+      </section>
+
+      <section class="lb-card" aria-label="最近文档变动">
+        <div class="lb-sec-h">
+          <h3>${ic('clock')}最近文档变动</h3>
+          <div class="lb-seg" role="group" aria-label="文档变动方式">
+            <button type="button" class="${chgMode === 'mod' ? 'on' : ''}" data-lb-chg-mode="mod" aria-pressed="${chgMode === 'mod'}">最近修改</button>
+            <button type="button" class="${chgMode === 'new' ? 'on' : ''}" data-lb-chg-mode="new" aria-pressed="${chgMode === 'new'}">最近新建</button>
+          </div>
+        </div>
+        <div class="lb-chg-list">
+          ${chgDocs.length ? chgDocs.map((d) => {
+            const isNewWeek = d.ctime && (now - d.ctime) < 7 * 86400000
+            return `<button type="button" class="lb-chg-row" data-lb-chg-doc="${esc(d.path)}">
+              <span class="lb-chg-badge">${ic(chgMode === 'new' ? 'grow' : 'note')}</span>
+              <span class="lb-chg-txt"><b>${esc(String(d.name || d.path).replace(/\.md$/i, ''))}</b><small>${chgMode === 'new' ? '新建于' : '修改于'} ${esc(fmtRel(chgMode === 'new' ? d.ctime : d.mtime))}${d.blockCount ? ` · ${d.blockCount} 块` : ''}</small></span>
+              <span class="lb-chg-meta">${isNewWeek && chgMode === 'mod' ? '<span class="lb-chg-new">本周新建</span>' : ''}<span>${esc(d.path.split('/').slice(-2, -1)[0] || '库根目录')}</span></span>
+            </button>`
+          }).join('') : '<div class="dt-quiet">暂无可统计的文档时间数据。</div>'}
+        </div>
+        <div class="lb-chg-foot"><button type="button" class="lb-link-btn" data-lb-go-files="1">${ic('files')}进入文件流看全部文档</button></div>
+      </section>
+
+      <section class="dt-sec dt-prefs" aria-label="喜欢与大纲收藏">
+        <div class="lb-sec-h">
+          <h3>${ic('book')}喜欢与大纲收藏</h3>
+          <button type="button" class="lb-info-btn" data-lb-trend-help="1" title="查看收藏与本机标记说明" aria-label="查看收藏说明">${ic('info')}</button>
+        </div>
         <div class="dt-prefs-chips">
-          <span class="dt-prefchip"><b>${favAll.length}</b><small>喜欢文档</small>${favUnread ? `<em>${favUnread} 篇未读</em>` : ''}</span>
-          <span class="dt-prefchip"><b>${olAll.length}</b><small>大纲收藏</small>${olUnread ? `<em>${olUnread} 条未读</em>` : ''}</span>
+          <span class="dt-prefchip"><b>${favAll.length}</b><small>喜欢文档</small>${favUnread ? `<em>${favUnread} 篇未读</em>` : '<em>全部已读</em>'}</span>
+          <span class="dt-prefchip"><b>${olAll.length}</b><small>大纲收藏</small>${olUnread ? `<em>${olUnread} 条未读</em>` : '<em>全部已读</em>'}</span>
           <span class="dt-prefchip"><b>${outlineDone}</b><small>已读大纲</small>${olAll.length ? `<em>${Math.round(outlineDone / olAll.length * 100)}% 完成</em>` : ''}</span>
           <span class="dt-prefchip${ob && ob.enabled && !ob.exists ? ' is-warn' : ''}"><b>${backupState}</b><small>md 备份</small>${ob ? `<em>${esc(ob.path || '')}</em>` : ''}</span>
         </div>
         <div class="dt-prefs-foot">
-          <div class="dt-prefs-note">
-            <b>备份与回导</b>
-            <span>喜欢文档来自 Obsidian 原生文件书签与收藏高亮块；大纲收藏来自大纲视图，随快照写入只读副本，另存 JSON 可作备份。Markdown 备份：${esc(backupTxt)}。</span>
+          <div class="dt-prefs-note lb-note-tight">
+            <b>只读收藏 + 本机标记（${localMarkCount}）</b>
             <details class="dt-prefs-help">
-              <summary>备份怎么导回 Obsidian？</summary>
-              <p>在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择本页导出的 JSON，先预览可恢复 / 已存在 / 未找到，再合并或覆盖回导；Markdown 备份由插件写入大纲视图设置的路径。</p>
+              <summary>备份怎么导回 Obsidian（含 md 路径与本机标记）</summary>
+              <p>在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择本页导出的 JSON 即可预览并合并或覆盖。当前状态：${esc(backupTxt)}。</p>
+              <p>喜欢文档来自原生文件书签与收藏高亮块，大纲收藏来自大纲视图；阅读状态与置顶的本机标记只存在这台设备，导出 JSON 时会一并带上。</p>
             </details>
           </div>
-          <button class="dt-btn ghost" data-dt-backup="1">${ic('doc')} 导出喜欢与大纲备份</button>
+          <button class="dt-btn ghost" data-dt-backup="1">${ic('download')} 导出备份（含本机标记）</button>
         </div>
-        <div class="lib-filter" role="group" aria-label="筛选">
+        <div class="lib-filter" role="group" aria-label="未读筛选">
           <button class="dt-chip${filter === 'all' ? ' on' : ''}" data-lib-filter="all" aria-pressed="${filter === 'all'}">全部 · ${favAll.length + olAll.length}</button>
           <button class="dt-chip${filter === 'unread' ? ' on' : ''}" data-lib-filter="unread" aria-pressed="${filter === 'unread'}">只看未读 · ${favUnread + olUnread}</button>
         </div>
         <div class="dt-prefs-cols">
           <div class="dt-prefcol">
-            <div class="dt-prefcol-h">
-              <h4>喜欢的文档 <small data-lib-count="fav">${favShown}${qFav ? ' / ' + favList.length : ' / ' + favAll.length}</small></h4>
+            <div class="lb-col-head">
+              <h4>喜欢的文档 <small data-lib-count="fav">${favShownInit}${qFav ? ' / ' + favSorted.length : ' / ' + favAll.length}</small></h4>
+              <div class="lb-tools">
+                <select class="lb-select" data-lb-sel="lbFavState" aria-label="喜欢文档阅读状态筛选">
+                  ${selOpt('all', S.lbFavState, '全部状态')}${selOpt('unread', S.lbFavState, '未读')}${selOpt('reading', S.lbFavState, '在读')}${selOpt('done', S.lbFavState, '已读')}
+                </select>
+                <select class="lb-select" data-lb-sel="lbFavSource" aria-label="喜欢文档来源筛选">
+                  ${selOpt('all', S.lbFavSource, '全部来源')}${selOpt('bmk', S.lbFavSource, '原生书签')}${selOpt('both', S.lbFavSource, '书签 + 收藏')}${selOpt('blk', S.lbFavSource, '收藏高亮')}
+                </select>
+                <select class="lb-select" data-lb-sel="lbFavSort" aria-label="喜欢文档排序">
+                  ${selOpt('default', S.lbFavSort, '默认顺序')}${selOpt('recent', S.lbFavSort, '最近修改')}${selOpt('unread', S.lbFavSort, '未读优先')}${selOpt('name', S.lbFavSort, '按名称')}
+                </select>
+              </div>
             </div>
             <label class="lib-search">
               <span class="lib-search-ico">${ic('search')}</span>
@@ -7953,29 +8140,111 @@
               <button type="button" class="lib-search-x" data-lib-clear="fav" aria-label="清空喜欢文档搜索" ${qFav ? '' : 'hidden'}>×</button>
             </label>
             <div class="dt-list">${favHtml}</div>
-            <div class="lib-search-empty" data-lib-empty="fav" ${qFav && !favShown ? '' : 'hidden'}>没有匹配“${esc(qFav)}”的喜欢文档</div>
+            <div class="lib-search-empty" data-lib-empty="fav" ${qFav && !favShownInit ? '' : 'hidden'}>没有匹配“${esc(qFav)}”的喜欢文档</div>
           </div>
           <div class="dt-prefcol">
-            <div class="dt-prefcol-h">
-              <h4>大纲收藏 <small data-lib-count="ol">${olShown}${qOl ? ' / ' + olList.length : ' / ' + olAll.length}</small></h4>
+            <div class="lb-col-head">
+              <h4>大纲收藏 <small data-lib-count="ol">${olShownInit}${qOl ? ' / ' + olList.length : ' / ' + olAll.length}</small></h4>
+              <div class="lb-tools">
+                <select class="lb-select" data-lb-sel="lbOlState" aria-label="大纲阅读状态筛选">
+                  ${selOpt('all', S.lbOlState, '全部状态')}${selOpt('unread', S.lbOlState, '未读')}${selOpt('reading', S.lbOlState, '在读')}${selOpt('done', S.lbOlState, '已读')}
+                </select>
+                <select class="lb-select" data-lb-sel="lbOlGroup" aria-label="大纲分组筛选">
+                  ${selOpt('', S.lbOlGroup, '全部分组')}${olGroups.map((g) => selOpt(g, S.lbOlGroup, g)).join('')}
+                </select>
+                <select class="lb-select" data-lb-sel="lbOlSort" aria-label="大纲排序">
+                  ${selOpt('default', S.lbOlSort, '默认顺序')}${selOpt('unread', S.lbOlSort, '未读优先')}${selOpt('progress', S.lbOlSort, '进度从高到低')}${selOpt('title', S.lbOlSort, '按标题')}
+                </select>
+                <div class="lb-mini-seg" role="group" aria-label="大纲浏览方式">
+                  <button type="button" class="${S.lbOlView === 'list' ? 'on' : ''}" data-lb-ol-view="list" aria-pressed="${S.lbOlView === 'list'}">列表</button>
+                  <button type="button" class="${S.lbOlView === 'doc' ? 'on' : ''}" data-lb-ol-view="doc" aria-pressed="${S.lbOlView === 'doc'}">按文档</button>
+                </div>
+              </div>
             </div>
             <label class="lib-search">
               <span class="lib-search-ico">${ic('search')}</span>
               <input type="search" data-lib-search="ol" placeholder="搜大纲收藏：标题 / 文件名 / 分组" value="${esc(qOl)}" aria-label="搜索大纲收藏" autocomplete="off" spellcheck="false">
               <button type="button" class="lib-search-x" data-lib-clear="ol" aria-label="清空大纲收藏搜索" ${qOl ? '' : 'hidden'}>×</button>
             </label>
-            <div class="dt-list">${outlineHtml}</div>
-            <div class="lib-search-empty" data-lib-empty="ol" ${qOl && !olShown ? '' : 'hidden'}>没有匹配“${esc(qOl)}”的大纲收藏</div>
+            <div class="dt-list${S.lbOlView === 'doc' ? ' lb-grouped' : ''}">${outlineHtml}</div>
+            <div class="lib-search-empty" data-lib-empty="ol" ${qOl && !olShownInit ? '' : 'hidden'}>没有匹配“${esc(qOl)}”的大纲收藏</div>
           </div>
         </div>
       </section>
-      <p class="dt-foot">本页只读快照，不修改原库；点条目优先打开离线全文，没有全文时尝试用 obsidian:// 打开。备份与同步方式由插件侧负责，App 不写回镜像目录。</p>
     </div>`
 
-    main().querySelectorAll('[data-dt-doc]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-dt-doc')) })
-    main().querySelectorAll('[data-dt-outline]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-dt-outline')) })
+    const rootEl = main()
+    const bindCardOpen = (sel, attr) => {
+      rootEl.querySelectorAll(sel).forEach((el) => {
+        el.onclick = (e) => {
+          if (e.target.closest && e.target.closest('button')) return
+          const p = el.getAttribute(attr)
+          if (p) openDocOrObsidian(p)
+        }
+        el.onkeydown = (e) => {
+          if (e.key === 'Enter' && e.target === el) { e.preventDefault(); const p = el.getAttribute(attr); if (p) openDocOrObsidian(p) }
+        }
+      })
+    }
+    bindCardOpen('.dt-fav[data-dt-doc]', 'data-dt-doc')
+    bindCardOpen('.dt-ol[data-dt-outline]', 'data-dt-outline')
+    rootEl.querySelectorAll('[data-lb-chg-doc]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-lb-chg-doc')) })
+    rootEl.querySelectorAll('[data-lb-docjump]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-lb-docjump')) })
     const bk = main().querySelector('[data-dt-backup]'); if (bk) bk.onclick = () => downloadPrefsBackup()
-    main().querySelectorAll('[data-lib-filter]').forEach((b) => { b.onclick = () => { S.libFilter = b.getAttribute('data-lib-filter') || 'all'; render(); window.scrollTo(0, 0) } })
+    main().querySelectorAll('[data-lb-trend-help]').forEach((b) => { b.onclick = () => openDrawer('文档变动与收藏口径说明', LH.trendGuideHtml()) })
+    main().querySelectorAll('[data-lb-day-tip]').forEach((r) => { r.addEventListener('click', () => toast(r.getAttribute('data-lb-day-tip'))) })
+    const goFiles = main().querySelector('[data-lb-go-files]'); if (goFiles) goFiles.onclick = () => go('#/files')
+
+    main().querySelectorAll('[data-lib-filter]').forEach((b) => { b.onclick = () => { S.libFilter = b.getAttribute('data-lib-filter') || 'all'; rerenderKeepScroll() } })
+    main().querySelectorAll('[data-lb-sel]').forEach((sel) => { sel.onchange = () => { S[sel.getAttribute('data-lb-sel')] = sel.value; rerenderKeepScroll() } })
+    main().querySelectorAll('[data-lb-ol-view]').forEach((b) => { b.onclick = () => { S.lbOlView = b.getAttribute('data-lb-ol-view'); rerenderKeepScroll() } })
+    main().querySelectorAll('[data-lb-chg-mode]').forEach((b) => { b.onclick = () => { S.lbChgMode = b.getAttribute('data-lb-chg-mode'); rerenderKeepScroll() } })
+
+    main().querySelectorAll('[data-lb-pin]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation()
+        const p = b.getAttribute('data-lb-pin')
+        const cur = loadLibLocal()
+        const i = cur.pins.indexOf(p)
+        if (i >= 0) cur.pins.splice(i, 1); else cur.pins.unshift(p)
+        saveLibLocal(cur)
+        toast(i >= 0 ? '已取消本机置顶' : '已在本机置顶到喜欢栏前部')
+        rerenderKeepScroll()
+      }
+    })
+    main().querySelectorAll('[data-lb-fav-cycle]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation()
+        const p = b.getAttribute('data-lb-fav-cycle')
+        const item = favAll.find((x) => x.path === p)
+        const base = item && item.readState === '已读' ? '已读' : item && item.readState === '在读' ? '在读' : '未读'
+        const nextMap = { 未读: '在读', 在读: '已读', 已读: '未读' }
+        const nowSt = (local.favRead[p] || base)
+        const next = nextMap[nowSt] || '未读'
+        const cur = loadLibLocal()
+        if (next === base) delete cur.favRead[p]; else cur.favRead[p] = next
+        saveLibLocal(cur)
+        toast(`「${String(item && item.name || p).replace(/\.md$/i, '')}」本机标记为 ${next}`)
+        rerenderKeepScroll()
+      }
+    })
+    main().querySelectorAll('[data-lb-ol-cycle]').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation()
+        const k = b.getAttribute('data-lb-ol-cycle')
+        const item = olAll.find((x) => olKeyOf(x) === k)
+        const base = item && item.readState === 'done' ? 'done' : item && item.readState === 'reading' ? 'reading' : 'unread'
+        const nextMap = { unread: 'reading', reading: 'done', done: 'unread' }
+        const nowSt = (local.olRead[k] || base)
+        const next = nextMap[nowSt] || 'unread'
+        const cur = loadLibLocal()
+        if (next === base) delete cur.olRead[k]; else cur.olRead[k] = next
+        saveLibLocal(cur)
+        toast(`大纲「${String(item && (item.displayName || item.title) || '').slice(0, 18)}」本机标记为 ${olStateLabel(next)}`)
+        rerenderKeepScroll()
+      }
+    })
+
     const applyLibSearch = (kind) => {
       const isFav = kind === 'fav'
       const key = isFav ? 'libQueryFav' : 'libQueryOl'
@@ -7988,7 +8257,13 @@
         r.classList.toggle('lib-hide', !hit)
         if (hit) n++
       })
-      const listLen = isFav ? favList.length : olList.length
+      if (!isFav) {
+        main().querySelectorAll('.lb-ol-docgroup').forEach((g) => {
+          const anyVisible = Array.from(g.querySelectorAll('.dt-ol')).some((x) => !x.classList.contains('lib-hide'))
+          g.classList.toggle('lib-hide', !anyVisible)
+        })
+      }
+      const listLen = isFav ? favSorted.length : olList.length
       const totalLen = isFav ? favAll.length : olAll.length
       const cnt = main().querySelector(`[data-lib-count="${kind}"]`)
       if (cnt) cnt.textContent = `${n}${raw ? ' / ' + listLen : ' / ' + totalLen}`
@@ -8008,6 +8283,52 @@
       const clr = main().querySelector(`[data-lib-clear="${kind}"]`)
       if (clr) clr.addEventListener('click', () => { S[key] = ''; inp.value = ''; inp.focus(); applyLibSearch(kind) })
     })
+  }
+
+  /** 「我的」个人中心页（工作台 1.0 底部第 6 项，#/me） */
+  function renderMePage() {
+    const LH = window.HL.libraryHub
+    const lib = (S.snap && S.snap.library) || {}
+    const local = loadLibLocal()
+    const localMarks = Object.keys(local.favRead).length + Object.keys(local.olRead).length + local.pins.length
+    let genAtText = '—'
+    if (S.snap && S.snap.generatedAt) {
+      try { genAtText = new Date(S.snap.generatedAt).toLocaleString('zh-CN', { hour12: false }) } catch (e) { genAtText = String(S.snap.generatedAt) }
+    }
+    const themeKey = document.documentElement.getAttribute('data-theme') || store.loadSettings().theme || 'page'
+    main().innerHTML = `<div class="dt lib-page">${LH.mePageHtml({
+      vault: (S.snap && S.snap.vaultName) || '',
+      demo: !!S.demo,
+      hasSnap: !!S.snap,
+      ver: SW_VER,
+      theme: themeKey,
+      themes: THEMES,
+      docCount: S.snap ? (S.snap.docs ? S.snap.docs.length : (S.snap.files || []).length) : 0,
+      blockCount: S.snap ? ((S.snap.blocks || []).length) : 0,
+      favCount: Array.isArray(lib.favoriteDocs) ? lib.favoriteDocs.length : 0,
+      olCount: Array.isArray(lib.outlineBookmarks) ? lib.outlineBookmarks.length : 0,
+      localMarks,
+      genAtText,
+    }, { esc, ic })}</div>`
+    paintIconSlots(main())
+
+    main().querySelectorAll('[data-me-go]').forEach((b) => {
+      b.onclick = () => { const k = b.getAttribute('data-me-go'); if (k) go('#/' + k) }
+    })
+    main().querySelectorAll('[data-me-theme]').forEach((b) => {
+      b.onclick = () => {
+        const key = b.getAttribute('data-me-theme')
+        store.saveSettings({ theme: key })
+        applySettings()
+        renderMePage()
+        const t = THEMES.find((x) => x.key === key)
+        if (t) toast('主题已切换为「' + t.name + '」')
+      }
+    })
+    const allV = main().querySelector('[data-me-allviews]'); if (allV) allV.onclick = () => openMoreTabs()
+    const tdB = main().querySelector('[data-me-tagdrawer]'); if (tdB) tdB.onclick = () => openTagDrawer()
+    const exB = main().querySelector('[data-me-export-lib]'); if (exB) exB.onclick = () => { if (!S.snap) toast('当前还没有导入镜像快照', { level: 'warn' }); else downloadPrefsBackup() }
+    const clB = main().querySelector('[data-me-clear-local]'); if (clB) clB.onclick = () => { saveLibLocal({ favRead: {}, olRead: {}, pins: [] }); toast('已清除本机阅读状态与置顶标记'); renderMePage() }
   }
 
   function renderData() {
@@ -10430,10 +10751,10 @@
         <h3>关于</h3>
         <div class="about-rows">
           <div><span>数据契约</span><b>schemaVersion 1</b></div>
-          <div><span>App 形态</span><b>${isAndroid() ? 'Android APK · 原生壳' : 'Web / PWA'} · SW ${SW_VER}</b></div>
+          <div><span>App 形态</span><b>${isAndroid() ? 'Android APK · 原生壳' : 'Web / PWA'} · 工作台 ${SW_VER.replace(/^v/, '')}（SW ${SW_VER}）</b></div>
           <div><span>镜像权限</span><b>只读（不写回）</b></div>
         </div>
-        <p class="set-note">喜欢、已读、复制次数只存在本机浏览器/壳存储，与插件数据互不相通。</p>
+        <p class="set-note">工作台 1.0 配套 Obsidian「工作台」插件；喜欢、本机阅读标记、已读与设置只存在本机浏览器/壳存储。</p>
       </section>
     </div>`
 
@@ -11010,9 +11331,8 @@
     const mobnav = $('mobnav')
     if (mobnav) {
       mobnav.addEventListener('click', (e) => {
-        const b = e.target.closest ? e.target.closest('button[data-mtab], #mn-more') : null
+        const b = e.target.closest ? e.target.closest('button[data-mtab]') : null
         if (!b) return
-        if (b.id === 'mn-more') { openMoreTabs(); return }
         const key = b.getAttribute('data-mtab')
         if (!key) return
         // 再点一次当前主视图：回到顶部（原生 App 的常见手势语义）

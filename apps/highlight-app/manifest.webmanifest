@@ -1,7 +1,7 @@
 {
-  "name": "高亮块 · 数据与阅读",
-  "short_name": "高亮块",
-  "description": "只读配套 App：看数据总览、高亮块与原文位置。断网、关掉 Obsidian 也能用。",
+  "name": "工作台 · 配套 App",
+  "short_name": "工作台",
+  "description": "Obsidian 工作台插件的配套 App：数据总览、时间流、日历、文档与大纲、健康管理与创作回顾。断网也能用。",
   "start_url": "./highlight-app.html",
   "scope": "./",
   "display": "standalone",

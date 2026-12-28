@@ -230,7 +230,7 @@ const S = () => w.__HLB.S
   ok('v3.0 样式不含面包屑规则', !/\.crumbs\{/.test(v3css))
   const v3sw = /const SW_VER = '(v\d+\.\d+)'/.exec(appSrc)
   const v3ca = /const CACHE = 'hlb-shell-(v\d+\.\d+)'/.exec(swSrc)
-  ok('版本不低于 v3.0 且 SW 缓存同版本', !!v3sw && !!v3ca && v3sw[1] === v3ca[1] && Number(v3sw[1].slice(1).split('.')[0]) >= 3,
+  ok('版本为工作台 v1.0 且 SW 缓存同版本', !!v3sw && !!v3ca && v3sw[1] === 'v1.0' && v3sw[1] === v3ca[1],
     `${v3sw && v3sw[1]} / ${v3ca && v3ca[1]}`)
   ok('store 暴露 flowMode 持久化接口', typeof w.__HLB.store.saveFlowMode === 'function' && typeof w.__HLB.store.loadFlowMode === 'function')
   ok('页面无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))

@@ -195,7 +195,7 @@ const text = (s) => ($(s) ? $(s).textContent.replace(/\s+/g, ' ').trim() : '')
   ok('v2.6 样式块存在', !!v26 && v26.length > 2000, `${v26.length} 字符`)
   ok('v2.6 样式无 !important', !/!important/.test(v26))
   ok('v2.6 覆盖创作树 / 链路 / 双栏 / 里程碑 / 双源热力 / 移动端', ['.gz-hero', '.gz-steps', '.gz-duo', '.gz-miles', '.cal-src', '.rc-day-item', '.heat-rc-missing', '@media (max-width:720px)'].every((k) => v26.includes(k)))
-  ok('版本已升 v2.8+ 且 SW 缓存同版本', /const SW_VER = 'v(?:2\.(?:8|9)|[3-9]\.\d+)/.test(appText) && /hlb-shell-v(?:2\.(?:8|9)|[3-9]\.\d+)/.test(fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')))
+  ok('版本已升 v1.0+ 且 SW 缓存同版本', /const SW_VER = 'v(?:1\.0|[2-9]\.\d+)/.test(appText) && /hlb-shell-v(?:1\.0|[2-9]\.\d+)/.test(fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')))
   ok('养成页说明不写回镜像（只读）', /只读同步/.test(appText) && !/reverse-creation\.json'/.test(appText.replace(/读取/g, '')))
   ok('运行期无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
 

@@ -1041,11 +1041,11 @@
     </section>`
 
     const apkCard = `<section class="rt-card rt-apk-card">
-      <div class="rt-card-h"><div><h3>安卓 App 下载与安装</h3><p>APK 离线构建在仓库内 · 新版含系统用量直读桥</p></div></div>
-      <div class="rt-apk-meta">版本 3.3.0（构建 13）<br>包名 <code>com.highlightblock.reader</code></div>
-      <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/高亮块-android-v3.3.apk</code>（交付文件夹与 zip 根目录也各放了一份）。</p>
+      <div class="rt-card-h"><div><h3>安卓 App 下载与安装</h3><p>工作台 1.0 · APK 离线构建在仓库内 · 含系统用量直读桥</p></div></div>
+      <div class="rt-apk-meta">版本 1.0（构建 14）<br>包名 <code>com.highlightblock.reader</code>（覆盖安装保留本机数据）</div>
+      <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/工作台-android-1.0.apk</code>（交付文件夹与 zip 根目录也各放了一份）。</p>
       <div class="rt-acts">
-        <a class="mini primary rt-dl-link" href="./高亮块App-v3.3-android.apk" download="高亮块-android-v3.3.apk">${ic('download')}<span>下载本目录内 APK</span></a>
+        <a class="mini primary rt-dl-link" href="./工作台App-1.0-android.apk" download="工作台-android-1.0.apk">${ic('download')}<span>下载本目录内 APK</span></a>
       </div>
       <ol class="rt-apk-steps">
         <li>电脑下载后发到小米手机直接装；若数据线连电脑并开了 USB 调试，双击交付目录里的 <code>安装APK到手机.bat</code> 一键安装。</li>

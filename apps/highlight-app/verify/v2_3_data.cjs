@@ -194,7 +194,7 @@ function enrichedSnap() {
   ok('点喜欢文档（无离线全文）→ Obsidian 深链', jumpCalls.length === 1 && /file=h/.test(jumpCalls[0]), jumpCalls[0] || '')
   anchorClicks.length = 0
   $('[data-dt-backup]').click(); await tick(20)
-  ok('导出喜欢与大纲备份触发下载', anchorClicks.some((c) => /^高亮块-喜欢与大纲备份-\d{8}\.json$/.test(c.download)), JSON.stringify(anchorClicks[anchorClicks.length - 1] || {}))
+  ok('导出喜欢与大纲备份触发下载', anchorClicks.some((c) => /^工作台-文档与大纲备份-\d{8}\.json$/.test(c.download)), JSON.stringify(anchorClicks[anchorClicks.length - 1] || {}))
   await goHash('#/data')
   jumpCalls.length = 0
   $$('.dt-change')[0].click(); await tick(15)

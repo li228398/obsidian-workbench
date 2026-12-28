@@ -5,13 +5,14 @@
  *   - 每次发布都升 CACHE 版本，旧缓存一次性清掉。
  */
 // 与 src/app.js 的 SW_VER 保持一致；verify/version.cjs 会拦住不一致与回退。
-const CACHE = 'hlb-shell-v3.3'
+const CACHE = 'hlb-shell-v1.0'
 const SHELL = [
   './',
   './highlight-app.html',
   './styles.css',
   './redesign.css',
   './usage-pages.css',
+  './library-hub.css',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',
@@ -36,6 +37,7 @@ const SHELL = [
   './src/usage-pages.js',
   './src/pack.js',
   './src/channel.js',
+  './src/library-hub.js',
   './src/app.js',
   './sample/snapshot.demo.js',
 ]
