@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v3.2'
+  const SW_VER = 'v3.3'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -9717,7 +9717,8 @@
 
   const puUi = { temp: 'all' }
   const rtUi = {
-    settingsOpen: false, adbOpen: false, busySync: false, todayTouchedAt: 0,
+    settingsOpen: false, adbOpen: false, poolDetailsOpen: false, busySync: false, todayTouchedAt: 0,
+    monthKey: null, currentViewMonth: null, poolSettle: null, poolSimMin: 0,
     perm: { checked: false, checking: false, supported: false, granted: false, xiaomi: false },
     visBound: false,
   }
@@ -9889,7 +9890,7 @@
     const rs = getRtStore(), st = stEng(), U = window.HLBUsage
     if (rtUi.busySync || !rs || !st) return
     if (!U || typeof U.queryRange !== 'function') {
-      toast('当前环境没有原生时长桥；请安装 v3.2 APK 或用「导入 ADB / CSV」')
+      toast('当前环境没有原生时长桥；请安装 v3.3 APK 或用「导入 ADB / CSV」')
       return
     }
     rtUi.busySync = true
@@ -9900,7 +9901,7 @@
       const res = await U.queryRange({ startMs, endMs: now })
       if (res && res.supported === false) {
         rtUi.perm = { checked: true, checking: false, supported: false, granted: false, xiaomi: false }
-        toast('当前 APK 壳不支持系统事件读取，请安装最新 v3.2 APK')
+        toast('当前 APK 壳不支持系统事件读取，请安装最新 v3.3 APK')
       } else if (res && res.granted === false) {
         rtUi.perm = { checked: true, checking: false, supported: true, granted: false, xiaomi: false }
         toast('还没有「使用情况访问」权限，点上方按钮去开启')
@@ -10021,11 +10022,21 @@
     const settings = rs.settings()
     const anchors = rs.anchors()
     const autoOff = st.computeAutoOffset(rs.days(), anchors, settings, { maxPairs: 10 })
-    const model = up.buildRhythmModel({
-      settings, anchors, checkins: rs.checkins(), days: rs.days(), meta: rs.meta(),
-      perm: rtUi.perm, ui: { rangeDays: rtUi.rangeDays || 14 }, nowMs,
+    const buildM = (snaps) => up.buildRhythmModel({
+      settings, anchors, checkins: rs.checkins(), days: rs.days(), meta: rs.meta(), poolSnaps: snaps,
+      perm: rtUi.perm, ui: { rangeDays: rtUi.rangeDays || 14, monthKey: rtUi.monthKey }, nowMs,
     })
-    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, adbOpen: rtUi.adbOpen, busySync: rtUi.busySync })
+    let model = buildM(rs.poolSnaps ? rs.poolSnaps() : {})
+    // 双层蓄水池：今日放水每天只算一次并存快照（当天后续重绘/用量变化都不改今日放出额度）
+    if (model.settle && model.settle.pendingSnapshot && rs.setPoolSnap) {
+      const ps = model.settle.pendingSnapshot
+      rs.setPoolSnap(ps.dateKey, ps)
+      model = buildM(rs.poolSnaps())
+    }
+    rtUi.currentViewMonth = model.monthKey
+    rtUi.poolSettle = model.settle
+    rtUi.poolSimMin = 0
+    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, adbOpen: rtUi.adbOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen })
     subTitle(`屏幕节律 · 今日 ${st.fmtShort(model.tv.metricMs)}`)
     bindRhythmEvents(host)
     // 让 appLabel 在详情弹窗里也能读到本次同步的 App 中文名
@@ -10055,13 +10066,70 @@
     const keepDetails = () => {
       const sd = host.querySelector('[data-rt-set-details]')
       const ad = host.querySelector('[data-rt-adb-details]')
+      const pd = host.querySelector('[data-rt-pool-details]')
       if (sd) rtUi.settingsOpen = !!sd.open
       if (ad) rtUi.adbOpen = !!ad.open
+      if (pd) rtUi.poolDetailsOpen = !!pd.open
     }
     const sd = host.querySelector('[data-rt-set-details]')
     const ad = host.querySelector('[data-rt-adb-details]')
+    const pd = host.querySelector('[data-rt-pool-details]')
     if (sd) sd.addEventListener('toggle', () => { rtUi.settingsOpen = !!sd.open })
     if (ad) ad.addEventListener('toggle', () => { rtUi.adbOpen = !!ad.open })
+    if (pd) pd.addEventListener('toggle', () => { rtUi.poolDetailsOpen = !!pd.open })
+
+    // 打卡日历月份切换（同步驱动下方蓄水池与月度独立结算，保留按钮焦点）
+    const todayMonth = st.dayKeyOf(Date.now()).slice(0, 7)
+    host.querySelectorAll('[data-rt-cal-month]').forEach((b) => {
+      b.onclick = () => {
+        const delta = Number(b.getAttribute('data-rt-cal-month')) || 0
+        let next = st.shiftMonthKey(rtUi.currentViewMonth || todayMonth, delta)
+        if (next > todayMonth) next = todayMonth
+        keepDetails()
+        rtUi.monthKey = next
+        rtPaint()
+        const nb = host.querySelector('[data-rt-cal-month="' + delta + '"]:not(:disabled)')
+        if (nb) { try { nb.focus({ preventScroll: true }) } catch (e) { nb.focus() } }
+      }
+    })
+    host.querySelectorAll('[data-rt-cal-today]').forEach((b) => {
+      b.onclick = () => {
+        keepDetails()
+        rtUi.monthKey = todayMonth
+        rtPaint()
+        const nb = host.querySelector('[data-rt-cal-month="1"]:not(:disabled)')
+        if (nb) { try { nb.focus({ preventScroll: true }) } catch (e) { /* 忽略 */ } }
+      }
+    })
+
+    // 蓄水池交互试算：只更新水位 CSS 变量与文案，绝不重绘 DOM（滑块不丢焦点）
+    const applyPoolSim = (minutes) => {
+      if (!rtUi.poolSettle) return
+      const up = upPages()
+      if (!up || typeof up.applyPoolVisual !== 'function') return
+      const v = Math.max(0, Math.min(480, Math.round(Number(minutes) || 0)))
+      rtUi.poolSimMin = v
+      up.applyPoolVisual(host, st, rtUi.poolSettle, v)
+    }
+    const simRange = host.querySelector('[data-rt-pool-sim]')
+    if (simRange) {
+      simRange.addEventListener('input', () => applyPoolSim(Number(simRange.value)))
+      simRange.addEventListener('change', () => applyPoolSim(Number(simRange.value)))
+    }
+    host.querySelectorAll('[data-rt-pool-sim-add]').forEach((b) => {
+      b.onclick = () => {
+        const add = Number(b.getAttribute('data-rt-pool-sim-add')) || 0
+        applyPoolSim(add === 0 ? 0 : rtUi.poolSimMin + add)
+      }
+    })
+    host.querySelectorAll('[data-rt-pool-sim-reset]').forEach((b) => { b.onclick = () => applyPoolSim(0) })
+    host.querySelectorAll('[data-rt-pool-recalc]').forEach((b) => {
+      b.onclick = () => {
+        if (rs.removePoolSnap) rs.removePoolSnap(st.dayKeyOf(Date.now()))
+        toast('已按「剩余月库 ÷ 剩余天数」重新计算今日放水')
+        rtPaint()
+      }
+    })
 
     host.querySelectorAll('[data-rt-metric]').forEach((b) => {
       b.onclick = () => { rs.saveSettings({ metric: b.getAttribute('data-rt-metric') }); rtPaint() }
@@ -10139,8 +10207,13 @@
         let val = el.value
         if (el.type === 'checkbox') val = el.checked
         else if (el.type === 'number') val = Number(el.value)
-        rtUi.settingsOpen = true
+        if (key.indexOf('pool') !== 0) rtUi.settingsOpen = true
+        else keepDetails()
         rs.saveSettings({ [key]: val })
+        if (key.indexOf('pool') === 0 && rs.removePoolSnap) {
+          rs.removePoolSnap(st.dayKeyOf(Date.now())) // 参数调整后重算一次今日快照，之后当天继续保持固定
+          toast('已更新蓄水池参数并重算今日放水快照')
+        }
         rtPaint()
       })
     })

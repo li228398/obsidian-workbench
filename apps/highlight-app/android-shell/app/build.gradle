@@ -8,8 +8,8 @@ android {
         applicationId 'com.highlightblock.reader'
         minSdk 24
         targetSdk 34
-        versionCode 12
-        versionName '3.2.0'
+        versionCode 13
+        versionName '3.3.0'
         // 网页资源整包塞进 assets/public，由内置 http 服务同源提供
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'

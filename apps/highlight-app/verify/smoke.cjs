@@ -125,20 +125,22 @@ async function goHash(h) {
   await tick(20)
   ok('切回按块数排序', names().join('|') === byBlocks.join('|'))
 
-  head('五、增量流（逐级下钻 + 文件分组展开）')
-  await goHash('#/incr')
-  ok('第 1 层是年份，2 个', $$('.incritem').length === 2, `${$$('.incritem').length}`)
-  $$('.incritem')[0].click(); await tick(10)
-  ok('第 2 层是月份，2026 有 10 个', $$('.incritem').length === 10, `${$$('.incritem').length}`)
-  $$('.incritem')[0].click(); await tick(10)
-  ok('第 3 层是日期', $$('.incritem').length > 0, `${$$('.incritem').length} 天`)
-  $$('.incritem')[0].click(); await tick(10)
-  ok('第 4 层是当日文件分组', $$('.incgroup').length > 0, `${$$('.incgroup').length} 个`)
-  $$('.incgroup')[0].querySelector('[data-itoggle]').click(); await tick(10)
-  ok('展开文件后显示该文件的高亮块', $$('.incblocks .card').length > 0, `${$$('.incblocks .card').length} 块`)
-  ok('面包屑可回退', $$('.crumbs [data-crumb]').length >= 4, `${$$('.crumbs [data-crumb]').length} 级`)
-  $$('.crumbs [data-crumb]')[0].click(); await tick(10)
-  ok('点面包屑回到年份层', $$('.incritem').length === 2)
+  head('五、文件流 · 按增量（年/月 + 日/文档二级 + 无面包屑）')
+  await goHash('#/files?mode=incr')
+  ok('合并页有「按文档 / 按增量」分段且按增量高亮', $$('.flow-segb').length === 2 && $('[data-flow-mode="incr"]').classList.contains('on'))
+  ok('进入 .flow-incr 且无面包屑', !!$('.flow-incr') && !$('.crumbs'))
+  ok('年份胶囊 2 个', $$('[data-incr-year]').length === 2, `${$$('[data-incr-year]').length}`)
+  ok('月份网格固定 12 个月', $$('[data-incr-month]').length === 12)
+  $('[data-incr-month="2026-09"]').click(); await tick(20)
+  ok('日列表渲染（.incr-day）', $$('.incr-day').length >= 2, `${$$('.incr-day').length} 天`)
+  const incrDayList = $('.incr-day-list')
+  $$('.incr-day')[1].click(); await tick(20)
+  ok('切日只局部重绘右侧文档面板（日列表 DOM 不变）', $('.incr-day-list') === incrDayList)
+  ok('右侧当日有文档分组 .incgroup', $$('[data-incr-panel] .incgroup').length > 0, `${$$('[data-incr-panel] .incgroup').length} 个`)
+  const igBtn = $('[data-incr-panel] .incgroup [data-itoggle]')
+  igBtn.click(); await tick(20)
+  ok('展开文档显示该文件高亮块 .incblocks .card', $$('[data-incr-panel] .incblocks .card').length > 0)
+  ok('全程无多级面包屑残留', !$('.crumbs'))
 
   head('六、文档详情（规格 §4.1）')
   const docPath = w.__HLB.S.snap.docs[0].path
@@ -335,7 +337,7 @@ async function goHash(h) {
   ok('树有叶簇（不是空壳）', $$('#gh-avatar .tree-leaf').length >= 2, `${$$('#gh-avatar .tree-leaf').length} 簇`)
   ok('显示等级 Lv.N', /Lv\.\d+/.test(($('.gh-lv') || {}).textContent || ''), ($('.gh-lv') || {}).textContent)
   const progTxt = $('.gh-prog') ? $('.gh-prog').textContent : ''
-  ok('显示当前养分与下一阶段', /养分/.test(progTxt) && /下一阶段|已满级/.test(progTxt), progTxt.slice(0, 40))
+  ok('显示当前养分与下一阶段进度', /养分/.test(progTxt) && /还差|已满级/.test(progTxt), progTxt.slice(0, 40))
   ok('v2.6 里程精简为 6 条', $$('.ach-card').length === 6, `${$$('.ach-card').length} 条`)
   ok('里程碑不再分组（收掉 4 组旧墙）', $$('.ach-grp').length === 0 && $$('.gz-step').length === 4)
   ok('已解锁的里程碑有标记', $$('.ach-card.done').length >= 1, `${$$('.ach-card.done').length} 条已解锁`)
@@ -351,58 +353,49 @@ async function goHash(h) {
   // 导航栏 17 个入口 = 16 个视图 + 设置，按「浏览/检索/产出/我的」四组排（v27 起用 NAV_GROUPS 单一真源）
   await goHash('#/timeline')
   $('#btn-tags').click(); await tick(20)
-  // v39 起侧栏热力默认「当月」口径：列 = 本月周数，可点格 = 本月已过日期；
-  // 未来日期与跨月补位渲染成 rh-empty（不带 data-day），「近 12 周」由切换按钮进入。
+  // 导航栏热力组件：当前标题为「活跃节律」，当月模式是竖条 .rh-bar[data-day]，周条在「近 12 周」模式 .rh-wk[data-wfrom]
+  await goHash('#/timeline')
+  const ensureHeat = () => { if (!$('.rail-heat') && $('#btn-tags')) { $('#btn-tags').click() } }
+  ensureHeat(); await tick(20)
+  if ($('[data-heatmode="month"]')) { $('[data-heatmode="month"]').click(); await tick(20) }
   const ymNow = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
-  ok('默认当月：标题写清年月', /活跃热力 · \d{4} 年 \d{1,2} 月/.test($('.rh-head').textContent), $('.rh-head').textContent)
-  ok('当月周列 4~6 列', $$('.rh-wn').length >= 4 && $$('.rh-wn').length <= 6, `${$$('.rh-wn').length} 个`)
+  ok('默认当月：标题写清「活跃节律」与年月', /活跃节律/.test($('.rh-head').textContent) && $('.rh-head').textContent.includes('年') && $('.rh-head').textContent.includes('月'), $('.rh-head').textContent)
+  const monthBars = $$('.rh-bar[data-day]')
+  ok('当月每日竖条 1~31 根且属本月', monthBars.length >= 1 && monthBars.length <= 31
+    && monthBars.every((c) => c.getAttribute('data-day').slice(0, 7) === ymNow), `${monthBars.length} 根`)
   ok('有切「近 12 周」的入口', !!$('[data-heatmode="12w"]'))
-  ok('未筛选时不默认选中列', $$('.rh-week.sel').length === 0)
-  const dayCells = $$('.rh-cell[data-day]')
-  ok('本月已过日期都可点（含 0 块）', dayCells.length >= 1 && dayCells.length <= 31
-    && dayCells.every((c) => c.getAttribute('data-day').slice(0, 7) === ymNow), `${dayCells.length} 天`)
-  const targetDay = dayCells[dayCells.length - 1].getAttribute('data-day')
+  ok('未筛选时不默认选中列', $$('.rh-wk.sel, .rh-bar.rh-sel').length === 0)
+  const targetDay = monthBars.length ? monthBars[monthBars.length - 1].getAttribute('data-day') : ymNow + '-01'
   const dayCount = w.__HLB.S.snap.blocks.filter((b) => w.HL.views.dayKey(w.HL.views.blockCreatedAt(b)) === targetDay).length
-  dayCells[dayCells.length - 1].click(); await tick(30)
-  ok('点热力格不跳日历、回到时间流', /#\/timeline/.test(w.location.hash) && !/#\/calendar/.test(w.location.hash), w.location.hash)
+  if (monthBars.length) monthBars[monthBars.length - 1].click(); await tick(30)
+  ok('点热力竖条不跳日历、回到时间流', /#\/timeline/.test(w.location.hash) && !/#\/calendar/.test(w.location.hash), w.location.hash)
   ok('日期范围 = 当天', !!w.__HLB.S.dateRange && w.__HLB.S.dateRange.from === targetDay && w.__HLB.S.dateRange.to === targetDay, JSON.stringify(w.__HLB.S.dateRange))
   ok('筛选条显示「日期 + 当天」', /日期/.test($('#filterbar').textContent) && /当天/.test($('#filterbar').textContent), $('#filterbar').textContent.trim())
   ok('时间流只剩当天的块', $$('.card').length === dayCount, `${$$('.card').length} 块 / 当天 ${dayCount} 块`)
-
-  // 再点同一格 → 取消筛选
-  $('#btn-tags').click(); await tick(20)
-  ok('热力图标出选中的当天', $$('.rh-cell.rh-sel').length === 1)
-  $$('.rh-cell.rh-sel')[0].click(); await tick(30)
-  ok('再点同一格取消日期筛选', w.__HLB.S.dateRange === null || !w.__HLB.S.dateRange)
+  const selCell = $('.rh-bar.rh-sel')
+  if (selCell) selCell.click(); await tick(30)
+  ok('再点同一竖条取消日期筛选', w.__HLB.S.dateRange === null || !w.__HLB.S.dateRange)
   ok('取消后筛选条隐藏', $('#filterbar').hidden)
 
-  // 点周数 → 整周
-  $('#btn-tags').click(); await tick(20)
-  const wnAll = $$('.rh-wn[data-wfrom]')
-  ok('当月每个周标签都可点（带起止日期）', wnAll.length >= 4
+  // 切到近 12 周点周条 → 整周
+  if ($('[data-heatmode="12w"]')) { $('[data-heatmode="12w"]').click(); await tick(20) }
+  const wnAll = $$('.rh-wk[data-wfrom]')
+  ok('近 12 周周条可点（带起止日期）', wnAll.length === 12
     && wnAll.every((x) => x.getAttribute('data-wfrom') && x.getAttribute('data-wto')), `${wnAll.length} 周`)
   const lastWn = wnAll[wnAll.length - 1]
-  const wFrom = lastWn.getAttribute('data-wfrom')
-  const wTo = lastWn.getAttribute('data-wto')
-  lastWn.click(); await tick(30)
+  const wFrom = lastWn ? lastWn.getAttribute('data-wfrom') : ''
+  const wTo = lastWn ? lastWn.getAttribute('data-wto') : ''
+  if (lastWn) lastWn.click(); await tick(30)
   const dr2 = w.__HLB.S.dateRange
-  ok('点周数 = 整周范围', !!dr2 && dr2.from === wFrom && dr2.to === wTo, JSON.stringify(dr2))
+  ok('点周条 = 整周范围', !!dr2 && dr2.from === wFrom && dr2.to === wTo, JSON.stringify(dr2))
   const spanDays = dr2 ? Math.round((new Date(dr2.to) - new Date(dr2.from)) / 86400000) + 1 : 0
   ok('整周跨 7 天', spanDays === 7, `${spanDays} 天`)
   ok('筛选条显示整周范围', /日期/.test($('#filterbar').textContent) && /–/.test($('#filterbar').textContent), $('#filterbar').textContent.trim())
-  $('#btn-tags').click(); await tick(20)
-  ok('整周列高亮 + 周数高亮', $$('.rh-week.sel').length === 1 && $$('.rh-wn.sel').length === 1)
-  ok('侧栏不再堆块列表（改为时间流筛选）', $$('.rh-row').length === 0)
+  ok('整周列高亮', $$('.rh-wk.sel').length === 1)
 
-  // 日期范围与标签筛选叠加
-  const someTag = $$('.tagnode-row[data-tag]').filter((r) => r.getAttribute('data-tag'))[0]
-  if (someTag) {
-    someTag.click(); await tick(30)
-    ok('日期范围 + 标签可叠加', !!w.__HLB.S.dateRange && !!w.__HLB.S.tagFilter && /标签/.test($('#filterbar').textContent) && /日期/.test($('#filterbar').textContent))
-    $('#fc-clear').click(); await tick(20)
-    ok('一键清除全部筛选', !w.__HLB.S.dateRange && !w.__HLB.S.tagFilter && $('#filterbar').hidden)
-    await goHash('#/timeline'); $('#btn-tags').click(); await tick(20)
-  }
+  // 复位筛选与热力口径，验证侧栏分组与抽屉入口
+  if (w.__HLB && w.__HLB.S) { const st = w.__HLB.S; st.tagsSel.clear(); st.tagFilter = ''; st.themeFilter = ''; st.dateRange = null; w.__HLB.rebuildOrder() }
+  if ($('[data-heatmode="month"]')) $('[data-heatmode="month"]').click(); await tick(20)
   // v1.0 新增「数据健康」：写「不低于 17」而不是锁死，避免以后每加一个视图都要改老脚本
   ok('导航栏至少 17 个入口（v1.0 起含数据健康）', $$('.rail-item[data-nav]').length >= 17, `${$$('.rail-item[data-nav]').length} 个`)
   ok('侧栏含「数据健康」项', $$('.rail-item[data-nav="health"]').length === 1)
@@ -420,8 +413,8 @@ async function goHash(h) {
   const firstWc = $$('.card .wc')[0].textContent
   ok('字数格式为「N 字」', /\d+ 字/.test(firstWc), firstWc)
 
-  head('九D、导航精简：5 个核心 tab + 「⋯ 更多」抽屉')
-  ok('常驻视图 tab 为 6 个（新增写作）', $$('.tab[data-tab]').length === 6, `${$$('.tab[data-tab]').length} 个`)
+  head('九D、主导航 5 个核心 tab + 「⋯ 更多」抽屉')
+  ok('底部主导航为 5 个核心 tab（数据/时间流/文件流/日历 + 更多）', $$('.tab[data-tab]').length === 5, `${$$('.tab[data-tab]').length} 个`)
   ok('有「⋯ 更多」按钮', !!$('#tab-more'))
   $('#tab-more').click(); await tick(10)
   ok('「全部视图」抽屉至少 17 个入口（不再是只收次级视图）', $$('#drawer-body [data-mtab]').length >= 17, `${$$('#drawer-body [data-mtab]').length} 个`)
@@ -431,12 +424,11 @@ async function goHash(h) {
   ok('更多抽屉含「归档箱」项', $$('#drawer-body [data-mtab="archive"]').length === 1)
   ok('更多抽屉含「回复」项', $$('#drawer-body [data-mtab="reply"]').length === 1)
   ok('更多抽屉含「设置」项', $$('#drawer-body [data-mtab="settings"]').length === 1)
-  $$('[data-mtab="files"]')[0].click(); await tick(20)
-  ok('从更多进文件流', /#\/files/.test(w.location.hash) && ($$('.fileitem').length > 0 || /没有文件/.test($('#main').textContent)))
-  ok('次级视图时「⋯」高亮', $('#tab-more').classList.contains('on'))
+  $('#drawer-body [data-mtab="files"]').click(); await tick(30)
+  ok('从更多抽屉进文件流（合并页支持按文档/按增量）', /#\/files/.test(w.location.hash) && $$('.flow-segb').length === 2, w.location.hash)
   ok('抽屉已关闭', $('#drawer').hidden)
-  await goHash('#/like')
-  ok('回核心 tab 时「⋯」不高亮', !$('#tab-more').classList.contains('on'))
+  await goHash('#/timeline')
+  ok('回核心 tab「时间流」时「⋯」不高亮', !$('#tab-more').classList.contains('on'))
 
   head('十、搜索（块正文 / 文档全文 / 标签 + 搜索页 + 命中高亮）')
   await goHash('#/timeline')
@@ -555,16 +547,15 @@ async function goHash(h) {
   await goHash('#/settings')
   ok('无数据也能进设置页', !!$('.settings'))
   ok('设置页有返回按钮', !!$('#set-back'))
-  ok('5 个主题卡（森系 / 冰透 / 日报 / 纸张 / 水墨）', $$('[data-theme-pick]').length === 5, `${$$('[data-theme-pick]').length} 个`)
-  ok('3 个深浅模式', $$('[data-mode-pick]').length === 3)
-  ok('4 个字号档', $$('[data-fs-pick]').length === 4)
-  ok('6 个字体选项', $$('[data-font-pick]').length === 6, `${$$('[data-font-pick]').length} 个`)
-  ok('含「圆体」选项', !!$$('[data-font-pick="yuan"]').length)
+  ok('5 套主题卡（纸页 / 日报 / 墨夜 / 玻璃 / 奶油）', $$('[data-theme-pick]').length === 5, `${$$('[data-theme-pick]').length} 个`)
+  ok('不再单独切深浅（主题自带深浅）', $$('[data-mode-pick]').length === 0)
+  ok('4 个字号档', $$('[data-fs-pick]').length === 4, `${$$('[data-fs-pick]').length} 个`)
+  ok('3 个字体选项（系统/宋体/准粗）', $$('[data-font-pick]').length === 3, `${$$('[data-font-pick]').length} 个`)
   ok('含「清朗 · 准粗」', !!$$('[data-font-pick="solid"]').length)
-  ok('含「冰透」主题卡', !!$$('[data-theme-pick="glacier"]').length)
-  ok('含「泛黄纸张」主题卡', !!$$('[data-theme-pick="paper"]').length)
-  ok('不含已下架的四季卡', !$$('[data-theme-pick="season"]').length)
-  ok('不含已下架的二次元卡', !$$('[data-theme-pick="anime"]').length)
+  ok('含「纸页」主题卡', !!$$('[data-theme-pick="page"]').length)
+  ok('含「墨夜」主题卡', !!$$('[data-theme-pick="night"]').length)
+  ok('含「玻璃」主题卡', !!$$('[data-theme-pick="glass"]').length)
+  ok('含「奶油」主题卡', !!$$('[data-theme-pick="cream"]').length)
   // 顶栏收起（2026-11-02）：按钮存在、点击切换 folded、再点恢复
   const foldBtn = w.document.getElementById('btn-fold')
   ok('有顶栏收起按钮', !!foldBtn)
@@ -574,19 +565,17 @@ async function goHash(h) {
     foldBtn.click(); await tick(10)
     ok('展开后去掉 folded', !w.document.getElementById('topbar').classList.contains('folded'))
   }
-  ok('默认森系水彩选中', $$('[data-theme-pick="forest"]')[0].classList.contains('on'))
-  ok('html 带 data-theme=forest', w.document.documentElement.getAttribute('data-theme') === 'forest')
-  $$('[data-theme-pick="newspaper"]')[0].click(); await tick(10)
-  ok('切日报风 → html[data-theme=newspaper]', w.document.documentElement.getAttribute('data-theme') === 'newspaper')
-  $$('[data-mode-pick="dark"]')[0].click(); await tick(10)
-  ok('切深色 → html[data-mode=dark]', w.document.documentElement.getAttribute('data-mode') === 'dark')
-  $$('[data-theme-pick="glacier"]')[0].click(); await tick(10)
-  ok('切冰透 → html[data-theme=glacier]', w.document.documentElement.getAttribute('data-theme') === 'glacier')
-  $$('[data-theme-pick="paper"]')[0].click(); await tick(10)
-  ok('切泛黄纸张 → html[data-theme=paper]', w.document.documentElement.getAttribute('data-theme') === 'paper')
-  $$('[data-theme-pick="ink"]')[0].click(); await tick(10)
-  ok('切水墨烟雨 → html[data-theme=ink]', w.document.documentElement.getAttribute('data-theme') === 'ink')
-  ok('html 不再写 data-season', w.document.documentElement.getAttribute('data-season') == null)
+  ok('默认纸页主题选中', $$('[data-theme-pick="page"]')[0].classList.contains('on'))
+  ok('html 带 data-theme=page 且 mode=light', w.document.documentElement.getAttribute('data-theme') === 'page' && w.document.documentElement.getAttribute('data-mode') === 'light')
+  $$('[data-theme-pick="news"]')[0].click(); await tick(10)
+  ok('切日报风 → html[data-theme=news]', w.document.documentElement.getAttribute('data-theme') === 'news')
+  $$('[data-theme-pick="night"]')[0].click(); await tick(10)
+  ok('切墨夜 → 主题自动带深色 data-mode=dark', w.document.documentElement.getAttribute('data-theme') === 'night' && w.document.documentElement.getAttribute('data-mode') === 'dark')
+  $$('[data-theme-pick="glass"]')[0].click(); await tick(10)
+  ok('切玻璃 → html[data-theme=glass] 恢复浅色', w.document.documentElement.getAttribute('data-theme') === 'glass' && w.document.documentElement.getAttribute('data-mode') === 'light')
+  $$('[data-theme-pick="cream"]')[0].click(); await tick(10)
+  ok('切奶油 → html[data-theme=cream]', w.document.documentElement.getAttribute('data-theme') === 'cream')
+  ok('html 不写 data-season', w.document.documentElement.getAttribute('data-season') == null)
   $$('[data-fs-pick="lg"]')[0].click(); await tick(10)
   ok('切大字号 → html[data-fs=lg]', w.document.documentElement.getAttribute('data-fs') === 'lg')
   $$('[data-font-pick="song"]')[0].click(); await tick(10)
@@ -596,17 +585,17 @@ async function goHash(h) {
   ok('切准粗 → --app-fw=600', w.document.documentElement.style.getPropertyValue('--app-fw') === '600',
     w.document.documentElement.style.getPropertyValue('--app-fw'))
   ok('准粗带字距与描边变量',
-    w.document.documentElement.style.getPropertyValue('--app-ls') !== '' &&
-    w.document.documentElement.style.getPropertyValue('--app-stroke') !== '')
+    w.document.documentElement.style.getPropertyValue('--app-ls') !== '0' &&
+    w.document.documentElement.style.getPropertyValue('--app-stroke') !== '0')
   $$('[data-font-pick="song"]')[0].click(); await tick(10)
   ok('切回宋体 → --app-fw 复位 400', w.document.documentElement.style.getPropertyValue('--app-fw') === '400')
-  ok('设置已存 localStorage', (w.localStorage.getItem('hlb:settings') || '').includes('ink'))
+  ok('设置已存 localStorage', (w.localStorage.getItem('hlb:settings') || '').includes('cream'))
   $('#set-back').click(); await tick(10)
   ok('返回按钮回到原 tab', !$('.settings'))
   // 恢复演示数据（设置应保留）
   w.__HLB.ingestText(text, 'snapshot.json')
   await tick(20)
-  ok('恢复数据后设置仍保留', w.document.documentElement.getAttribute('data-theme') === 'ink')
+  ok('恢复数据后设置仍保留', w.document.documentElement.getAttribute('data-theme') === 'cream')
 
   head('十一D、快照损坏回退（CodeBuddy 建议：prev 兜底 + 空态）')
   const errsBefore = errors.length

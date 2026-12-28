@@ -9,7 +9,7 @@ $root = $PSScriptRoot
 $webRoot = Split-Path $root -Parent
 Set-Location $root
 
-if (-not $Out) { $Out = Join-Path (Join-Path $webRoot '交付\apk') '高亮块-android-v3.2.apk' }
+if (-not $Out) { $Out = Join-Path (Join-Path $webRoot '交付\apk') '高亮块-android-v3.3.apk' }
 
 $javaHome = 'D:\Android\android-dev\jdk17'
 $sdkHome = 'D:\Android\android-dev\android-sdk'

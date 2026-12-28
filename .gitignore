@@ -31,6 +31,8 @@ Thumbs.db
 # 本地稳定版安装包与归档日志（保留目录说明，不提交二进制包）
 /release-archive/*.zip
 /release-archive/*.jsonl
+# 源码根目录本地直开下载用的 APK 副本（正式包以 交付/apk/ 与交付目录为准）
+/apps/highlight-app/高亮块App-*-android.apk
 
 # 过程文档/长期记忆/台账/归档素材只留本地，不纳入 Git 提交
 /豆包工作-生成的文档/

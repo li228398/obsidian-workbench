@@ -261,5 +261,124 @@ test('时段热力矩阵：按星期×2h 聚合且不超总时长', () => {
   assert.equal(hm.peakLabel, '20:00–22:00')
 })
 
+/* ---------------- v3.3 双层蓄水池（月总池 → 每日水杯 + 8h 结余储蓄） ---------------- */
+
+const mkView = (pairs) => {
+  const out = {}
+  Object.keys(pairs).forEach((k) => { out[k] = { hasData: true, metricMs: pairs[k] * MIN } })
+  return out
+}
+const noDataDays = (keys) => { const o = {}; keys.forEach((k) => { o[k] = { hasData: false, metricMs: 0 } }); return o }
+
+test('双层蓄水池：每日放水量 = 放水前月库剩水 ÷ 剩余天数，且完全不受「每日设定时长」影响', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 6000, poolCarryCapMin: 480, budgetWeekdayMin: 120, budgetWeekendMin: 120 })
+  const s2 = st.mergeSettings({ poolMonthTotalMin: 6000, poolCarryCapMin: 480, budgetWeekdayMin: 600, budgetWeekendMin: 600 })
+  // 10 月 1 日用量 4 小时（240 分）：首日放出 floor(6000/31)=193 分，超 47 分由月库补扣，月库剩 6000−240=5760 分
+  const v = Object.assign(mkView({ '2026-10-01': 240 }), noDataDays(['2026-10-02']))
+  const rA = st.monthSettlement(v, '2026-10', s, '2026-10-02', {})
+  const rB = st.monthSettlement(v, '2026-10', s2, '2026-10-02', {})
+  assert.equal(rA.today.grantMs, 192 * MIN) // floor(5760/30) = 192 分
+  assert.equal(rB.today.grantMs, 192 * MIN) // 改每日打卡预算不影响蓄水池
+  assert.equal(rA.poolBeforeTodayGrantMs, 5760 * MIN)
+  assert.equal(rA.carryMs, 0)
+  assert.equal(rA.poolConservationOk, true)
+  assert.ok(rA.pendingSnapshot && rA.pendingSnapshot.grantMs === 192 * MIN)
+})
+
+test('双层蓄水池：今日放水每天只算一次快照，当天用量变化不重算今日额度', () => {
+  const s = st.defaultSettings()
+  const k0 = '2026-10-02'
+  const v1 = Object.assign(mkView({ '2026-10-01': 180 }), mkView({ [k0]: 120 }))
+  const r1 = st.monthSettlement(v1, '2026-10', s, k0, {})
+  const ps = r1.pendingSnapshot
+  const snaps = { [k0]: { grantMs: ps.grantMs, savedAt: ps.savedAt } }
+  // 当天内用量从 2h 涨到 7h（超过今日放出额度）：今日放出额度快照保持不变，只有杯内剩余减少
+  const v2 = Object.assign(mkView({ '2026-10-01': 180 }), mkView({ [k0]: 420 }))
+  const r2 = st.monthSettlement(v2, '2026-10', s, k0, snaps)
+  assert.equal(r2.pendingSnapshot, null)
+  assert.equal(r2.today.grantMs, r1.today.grantMs)
+  assert.equal(r2.today.cupRemainMs, r1.today.grantMs - 420 * MIN)
+  assert.equal(r2.poolConservationOk, true) // 今天未收盘不参与过去结算守恒，过去日守恒不变
+})
+
+test('双层蓄水池：当日结余入储蓄池、第二天照常按剩余日均放水（不被昨天结余抵扣）', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  // 10/1 用 50 分钟，首日放出 floor(9000/31)=290 分钟，结余 240 分钟全部存进储蓄池（<480 封顶）
+  const v = Object.assign(mkView({ '2026-10-01': 50 }), noDataDays(['2026-10-02']))
+  const r = st.monthSettlement(v, '2026-10', s, '2026-10-02', {})
+  assert.equal(r.carryMs, 240 * MIN)
+  assert.equal(r.poolBeforeTodayGrantMs, (9000 - 50) * MIN - 240 * MIN) // R = 8710 分（240 分在储蓄池 C 里）
+  assert.equal(r.today.grantMs, 290 * MIN) // floor(8710/30) = 290 分，正常放水
+  assert.equal(r.poolConservationOk, true)
+})
+
+test('双层蓄水池：结余储蓄池蓄满 8 小时（480 分）后不再补入，多余结余回流月总池且账实守恒', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  // 10/1 用 60 分钟 → 结余 230 分入储蓄池（C=230）；10/2 剩 18 分钟 → 结余 280 分，其中 250 分补满 480，30 分回流月库
+  const v = mkView({ '2026-10-01': 60, '2026-10-02': 18, '2026-10-03': 100, '2026-10-04': 20 })
+  const r = st.monthSettlement(v, '2026-10', s, '2026-10-04', {})
+  assert.equal(r.carryMs, 480 * MIN, '储蓄池严格封顶 8 小时（480 分）')
+  assert.equal(r.carryCappedDays >= 1, true, '记录到了满 8h 后不再补入的天数')
+  // 月初满水 9000 = 当前月库剩水 R + 储蓄池 C + 过去已结算用量（60+18+100 = 178）
+  assert.equal(r.poolConservationOk, true)
+  assert.equal(r.poolBeforeTodayGrantMs, (9000 - 178 - 480) * MIN)
+  // 默认参数 poolCarryCapMin 即 480（8 小时）
+  assert.equal(st.defaultSettings().poolCarryCapMin, 480)
+})
+
+test('双层蓄水池：超支先用结余储蓄池补水，储蓄不够再由月总池垫付；试算只演示不改账本', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 3100, poolCarryCapMin: 480 })
+  // 10/1 用 10 分（grant=100），结余 90 分进储蓄池；R=3000。10/2 grant=floor(3000/30)=100，用 130 分 → 超 30 分由储蓄池补（C 剩 60），月库只少放出的 100
+  const v = mkView({ '2026-10-01': 10, '2026-10-02': 130, '2026-10-03': 200 })
+  const r = st.monthSettlement(v, '2026-10', s, '2026-10-03', {})
+  assert.equal(r.carryMs, 60 * MIN)
+  assert.equal(r.poolBeforeTodayGrantMs, 2900 * MIN)
+  assert.equal(r.today.grantMs, 100 * MIN) // floor(2900/29)=100
+  assert.equal(r.today.cupRemainMs, -100 * MIN) // 今日已用 200，超今日放出 100
+  assert.equal(r.today.previewCarryCoverMs, 60 * MIN) // 预览储蓄池可补 60 分
+  const sim = st.poolSimulate(r, 50) // 试算再多用 50 分（总 250，超今日放出 150）
+  assert.equal(sim.cupRemainMs, -150 * MIN)
+  assert.equal(sim.carryUsedMs, 60 * MIN)
+  assert.equal(sim.poolExtraMs, 90 * MIN) // 剩余 90 分需月总池垫付
+  assert.equal(sim.refilling, true)
+  // 试算不改真实值
+  assert.equal(r.carryMs, 60 * MIN)
+  assert.equal(r.poolConservationOk, true)
+})
+
+test('双层蓄水池：过去无记录日不放水、不结算，不白扣月库也不白送结余；跨月互不串账', () => {
+  const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  const v = mkView({ '2026-10-05': 60 }) // 10/1~10/4 全无记录
+  const r = st.monthSettlement(v, '2026-10', s, '2026-10-06', {})
+  // 10/1~10/4 不放水不动水账（grant=0）；仅 10/5 有记录：放出 floor(9000/27)=333 分，用 60 分，结余 273 分入储蓄池 C
+  assert.equal(r.poolBeforeTodayGrantMs, (9000 - 333) * MIN) // 8667 分（10/6 放水前月库剩水）
+  assert.equal(r.carryMs, 273 * MIN)
+  assert.equal(r.days[0].settled, false)
+  assert.equal(r.days[0].grantMs, 0)
+  assert.equal(r.days[4].settled, true)
+  assert.equal(r.poolConservationOk, true)
+  // 浏览上个月（10 月）时 `today` 降级快照为月末口径、不产生 pendingSnapshot
+  const rPrev = st.monthSettlement(v, '2026-10', s, '2026-11-15', {})
+  assert.equal(rPrev.isCurrentMonth, false)
+  assert.equal(rPrev.pendingSnapshot, null)
+})
+
+test('月信息/跨月切换与月历打卡汇总：闰年 2 月、周一开头、自动与手动分开计数', () => {
+  const mi = st.monthInfo('2028-02')
+  assert.equal(mi.daysInMonth, 29)
+  assert.equal(st.shiftMonthKey('2028-01', 1), '2028-02')
+  assert.equal(st.shiftMonthKey('2028-01', -1), '2027-12')
+  const stMap = {
+    '2026-10-01': { pass: true, source: 'auto' },
+    '2026-10-02': { pass: true, source: 'manual' },
+    '2026-10-03': { pass: false },
+  }
+  const cs = st.monthCheckinSummary(stMap, '2026-10', '2026-10-05')
+  assert.equal(cs.passDays, 2)
+  assert.equal(cs.autoDays, 1)
+  assert.equal(cs.manualDays, 1)
+  assert.equal(cs.elapsedDays, 5)
+})
+
 console.log(`\nscreentime_unit: ${pass} pass / ${fail} fail`)
 process.exit(fail ? 1 : 0)

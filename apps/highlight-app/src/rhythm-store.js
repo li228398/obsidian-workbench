@@ -26,6 +26,7 @@
     days: NS + 'days',
     events: NS + 'events',
     meta: NS + 'meta',
+    pool: NS + 'pool',
   }
   const MAX_EVENTS = 30000
   const KEEP_EVENT_DAYS = 10
@@ -50,7 +51,7 @@
   function createStore(storageLike) {
     const ls = safeStorage(storageLike)
     const mem = {
-      settings: null, anchors: null, checkins: null, days: null, events: null, meta: null,
+      settings: null, anchors: null, checkins: null, days: null, events: null, meta: null, pool: null,
     }
 
     function stEngine() {
@@ -121,6 +122,18 @@
         const m = readJson(K.meta, {})
         mem.meta = m && typeof m === 'object' ? m : {}
         if (!mem.meta.labels || typeof mem.meta.labels !== 'object') mem.meta.labels = {}
+      }
+      if (mem.pool === null) {
+        const p = readJson(K.pool, {})
+        mem.pool = {}
+        if (p && typeof p === 'object') {
+          Object.keys(p).forEach((k) => {
+            const it = p[k]
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && it && Number.isFinite(Number(it.grantMs)) && Number(it.grantMs) >= 0) {
+              mem.pool[k] = { grantMs: Math.round(Number(it.grantMs)), savedAt: Number(it.savedAt) || 0 }
+            }
+          })
+        }
       }
       return mem
     }
@@ -214,6 +227,22 @@
       },
 
       days() { ensure(); return mem.days },
+      poolSnaps() { ensure(); return mem.pool },
+      /** 存某日「每日一次放水」快照（当日有效，非实时重算；仅保留最近 62 个快照防膨胀） */
+      setPoolSnap(dateKey, data) {
+        ensure()
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || '')) || !data || !Number.isFinite(Number(data.grantMs))) return false
+        mem.pool[dateKey] = { grantMs: Math.max(0, Math.round(Number(data.grantMs))), savedAt: Number(data.savedAt) || Date.now() }
+        const keys = Object.keys(mem.pool).sort()
+        if (keys.length > 62) keys.slice(0, keys.length - 62).forEach((k) => { delete mem.pool[k] })
+        writeJson(K.pool, mem.pool, false)
+        return true
+      },
+      removePoolSnap(dateKey) {
+        ensure()
+        if (mem.pool[dateKey]) { delete mem.pool[dateKey]; writeJson(K.pool, mem.pool, false) }
+        return true
+      },
       meta() { ensure(); return mem.meta },
       saveMeta(patch) {
         ensure()
@@ -275,6 +304,7 @@
           settings: mem.settings,
           anchors: mem.anchors,
           checkins: mem.checkins,
+          pool: mem.pool,
           days: mem.days,
           events: mem.events.map((e) => [e.t, e.type, e.pkg]),
           meta: mem.meta,
@@ -317,6 +347,16 @@
           })
           saveDays()
         }
+        if (data.pool && typeof data.pool === 'object') {
+          if (replace) mem.pool = {}
+          Object.keys(data.pool).forEach((k) => {
+            const it = data.pool[k]
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && it && Number.isFinite(Number(it.grantMs)) && Number(it.grantMs) >= 0) {
+              mem.pool[k] = { grantMs: Math.round(Number(it.grantMs)), savedAt: Number(it.savedAt) || Date.now() }
+            }
+          })
+          writeJson(K.pool, mem.pool, false)
+        }
         if (Array.isArray(data.events) && data.events.length) {
           const merged = replace ? st.normalizeEvents(data.events) : st.mergeEvents(mem.events, data.events)
           mem.events = merged.length > MAX_EVENTS ? merged.slice(merged.length - MAX_EVENTS) : merged
@@ -340,7 +380,7 @@
           try { ls.removeItem(K[kk]) } catch (e) { /* 忽略 */ }
         })
         mem.settings = null; mem.anchors = null; mem.checkins = null
-        mem.days = null; mem.events = null; mem.meta = null
+        mem.days = null; mem.events = null; mem.meta = null; mem.pool = null
         ensure()
       },
 

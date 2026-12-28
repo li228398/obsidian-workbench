@@ -90,21 +90,25 @@ function makeEventsForRange(startMs, endMs) {
   const dayN = new Date(endMs).setHours(0, 0, 0, 0)
   for (let d = day0; d <= dayN; d += 86400000) {
     const now = Date.now()
-    let t = d + 9 * 3600000
+    const isToday = d === new Date(now).setHours(0, 0, 0, 0)
+    // 「今天」固定在 now 前 50 分钟内紧凑生成，避免凌晨/深夜跑测试时固定 09:00 起点落在未来导致今日样本过少
+    let t = isToday ? Math.max(d, now - 50 * 60000) : d + 9 * 3600000
+    const loopEnd = isToday ? now - 2 * 60000 : Math.min(d + 21 * 3600000, now, endMs - 60000)
+    const stepMs = isToday ? 8 * 60000 : 75 * 60000
+    const durMs = isToday ? 5 * 60000 : 25 * 60000
     let idx = 0
-    while (t < d + 21 * 3600000 && t < endMs - 60000) {
+    while (t < loopEnd && t < endMs - 60000) {
       const pkgs = ['com.tencent.mm', 'com.ss.android.ugc.aweme', 'com.xiaomi.notes']
       const pkg = pkgs[idx % 3]
-      if (t >= startMs) {
+      if (t >= startMs && t < now) {
         evs.push([t, 15, '']) // SCREEN_INTERACTIVE
         evs.push([t, 18, '']) // KEYGUARD_HIDDEN
         evs.push([t, 1, pkg])
-        const dur = 25 * 60000
-        if (t + dur < endMs && t + dur < now) {
-          evs.push([t + dur, 16, '']) // SCREEN_NON_INTERACTIVE
+        if (t + durMs < endMs && t + durMs < now) {
+          evs.push([t + durMs, 16, '']) // SCREEN_NON_INTERACTIVE
         }
       }
-      t += 75 * 60000
+      t += stepMs
       idx++
     }
   }
@@ -138,7 +142,7 @@ function syntheticPluginUsage() {
   const iApp = htmlRaw.indexOf('src="src/app.js"')
   ok('新脚本都在 app.js 之前加载', ['src/screentime.js', 'src/rhythm-store.js', 'src/usage-pages.js'].every((s) => htmlRaw.indexOf(`src="${s}"`) > 0 && htmlRaw.indexOf(`src="${s}"`) < iApp))
   const swSrc = fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')
-  ok('SW 缓存升 v3.2 且预缓存新增资源', /hlb-shell-v3\.2/.test(swSrc) && ['./usage-pages.css', './src/screentime.js', './src/rhythm-store.js', './src/usage-pages.js'].every((s) => swSrc.includes(`'${s}'`)))
+  ok('SW 缓存升到 v3.3 且预缓存新增资源', /hlb-shell-v3\.3/.test(swSrc) && ['./usage-pages.css', './src/screentime.js', './src/rhythm-store.js', './src/usage-pages.js'].every((s) => swSrc.includes(`'${s}'`)))
   ok('SW 不缓存 /__hlb/ 原生大 JSON 接口', swSrc.includes("url.pathname.indexOf('/__hlb/') === 0"))
   const css = fs.readFileSync(path.join(HERE, 'usage-pages.css'), 'utf8')
   ok('usage-pages.css 0 !important 且含 320/380 窄屏适配', !css.replace(/\/\*[\s\S]*?\*\//g, '').includes('!important') && css.includes('@media (max-width: 380px)'))
@@ -148,7 +152,7 @@ function syntheticPluginUsage() {
   const buildPs = fs.readFileSync(path.join(HERE, 'android-shell', 'build-apk.ps1'), 'utf8')
   ok('build-apk.ps1 打包清单包含 usage-pages.css 与 src/*.js', buildPs.includes("'usage-pages.css'") && buildPs.includes('*.js'))
   const gradle = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'build.gradle'), 'utf8')
-  ok('APK versionCode 12 / versionName 3.2.0', /versionCode\s+12/.test(gradle) && /versionName\s+'3\.2\.0'/.test(gradle))
+  ok('APK versionCode 13 / versionName 3.3.0', /versionCode\s+13/.test(gradle) && /versionName\s+'3\.3\.0'/.test(gradle))
   const manifestXml = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8')
   ok('AndroidManifest 声明 PACKAGE_USAGE_STATS 与小米组件 queries', manifestXml.includes('android.permission.PACKAGE_USAGE_STATS') && manifestXml.includes('com.xiaomi.misettings'))
 
@@ -410,7 +414,8 @@ function syntheticPluginUsage() {
   const daysAfter = JSON.parse(w2.localStorage.getItem('hlb:rhythm:days') || '{}')
   ok('点「同步近 7 天系统事件」写入多天日汇总', Object.keys(daysAfter).length >= 3, `天数=${Object.keys(daysAfter).length} 分块调用=${state.queryCalls}`)
   ok('近 7 天同步触发分块（168h > 48h 至少 4 次原生 queryUsageEvents）', state.queryCalls >= 4, `calls=${state.queryCalls}`)
-  ok('同步后渲染 Top 应用排行（含原生解析的中文名）与时间带和热力图', $$2('.rt-apps .rt-app-row').length >= 2 && $2('.rt-apps').textContent.includes('微信') && $$2('rect.tl-seg').length > 0 && !!$2('.rt-heat'))
+  ok('同步后渲染 Top 应用排行（含原生解析的中文名）与时间带和热力图', $$2('.rt-apps .rt-app-row').length >= 2 && $2('.rt-apps').textContent.includes('微信') && $$2('rect.tl-seg').length > 0 && !!$2('.rt-heat'),
+    `rows=${$$2('.rt-apps .rt-app-row').length} wx=${$2('.rt-apps') ? $2('.rt-apps').textContent.includes('微信') : 'noApps'} seg=${$$2('rect.tl-seg').length} heat=${!!$2('.rt-heat')} apps=${$2('.rt-apps') ? $2('.rt-apps').textContent.slice(0, 90) : 'none'}`)
   ok('同步后今日主卡显示非零时长，手动未乱动原有锚点', $2('.rt-big').textContent.indexOf('0 分') === -1 || $2('.rt-big').textContent.trim() !== '0 分')
   ok('同步不再提示权限按钮，按钮恢复可点（busySync 复位）', !$2('[data-rt-sync]').disabled)
 

@@ -72,6 +72,9 @@
     metric: 'effective',          // effective | clean（剔除豁免应用） | screenOn
     budgetWeekdayMin: 360,
     budgetWeekendMin: 420,
+    // 双层蓄水池独立结算参数（与上方「每日设定时长」budgetWeekdayMin/budgetWeekendMin 完全分开）
+    poolMonthTotalMin: 9000,    // 第一层「月总池」满水容量（分钟，默认 150 小时）：月初自带总水量
+    poolCarryCapMin: 480,       // 「结余储蓄池」封顶水量（分钟，默认 480 = 8 小时）：结余蓄到 8h 不再补入，多余回流月总池
     sleepStart: '23:30',
     sleepEnd: '07:00',
     sleepLimitMin: 30,
@@ -163,6 +166,8 @@
     }
     base.budgetWeekdayMin = clampNum(base.budgetWeekdayMin, 15, 1440, 360)
     base.budgetWeekendMin = clampNum(base.budgetWeekendMin, 15, 1440, 420)
+    base.poolMonthTotalMin = clampNum(base.poolMonthTotalMin, 60, 50000, 9000)
+    base.poolCarryCapMin = clampNum(base.poolCarryCapMin, 30, 1440, 480)
     base.sleepLimitMin = clampNum(base.sleepLimitMin, 0, 600, 30)
     base.maxUnlocks = clampNum(base.maxUnlocks, 1, 5000, 60)
     base.minSessionSec = clampNum(base.minSessionSec, 0, 120, 3)
@@ -939,12 +944,226 @@
     return { svg, maxMs, pointsCount: items.length, segments: segs.length }
   }
 
+  /* ------------------------------------------------- 月度打卡日历 & 独立月度结算 & 蓄水池 */
+
+  function monthInfo(monthKey) {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ''))
+    if (!m) return null
+    const y = Number(m[1]), mo = Number(m[2])
+    if (mo < 1 || mo > 12) return null
+    const daysInMonth = new Date(y, mo, 0).getDate()
+    const mk = `${y}-${pad2(mo)}`
+    return {
+      monthKey: mk, year: y, month: mo, daysInMonth,
+      firstKey: `${mk}-01`, lastKey: `${mk}-${pad2(daysInMonth)}`,
+      label: `${y} 年 ${mo} 月`,
+    }
+  }
+
+  function shiftMonthKey(monthKey, delta) {
+    const mi = monthInfo(monthKey)
+    if (!mi) return String(monthKey || '').slice(0, 7)
+    const d = new Date(mi.year, mi.month - 1 + (Number(delta) || 0), 1)
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`
+  }
+
+  /**
+   * 双层蓄水池 · 月度独立结算（严格与每日设定时长 budgetWeekdayMin/budgetWeekendMin 分开）：
+   *
+   * 结构：月总池（第一层总水量 M）→ 每天放一次水 → 当日水杯（第二层每日用量）。
+   * 规则：
+   *  1. 每日放水额 = 放水前月总池剩水 ÷ 本月剩余天数（含当天），即「剩余日均可用」；
+   *     今天只计算并落库快照一次（snapshots[todayKey]），当天内不随用量/时间实时重算；
+   *  2. 放出去的水不论当日是否用完都计作当日放出量：有结余不留在杯里给明天少放水，第二天照常按剩余日均放水；
+   *     当日没用完的结余转入「结余储蓄池」（上限 poolCarryCapMin，默认 8 小时），达到 8 小时即不再补入储蓄池，多余回流月总池；
+   *  3. 当日超支则补水：超出部分先从结余储蓄池抽水补进当日水杯，储蓄不够的部分再从月总池补扣（月库可记负值欠水）；
+   *  4. 过去的无记录日不结算（既不抽水也不白送结余）；今天尚未收盘，今天的结余/超支明早跨日结算时才正式入账；
+   *  5. 水量严格守恒：月总水量 M ≡ 月总池当前剩水 R + 结余储蓄存水 C + 过去已结算日总用量（逐毫秒恒等）。
+   *
+   * snapshots 形如 { 'YYYY-MM-DD': { grantMs: number, savedAt: number } }。
+   */
+  function monthSettlement(viewByDate, monthKey, settings, todayKey, snapshots) {
+    const s = mergeSettings(settings)
+    const tKey = /^\d{4}-\d{2}-\d{2}$/.test(String(todayKey || '')) ? todayKey : dayKeyOf(Date.now())
+    const mi = monthInfo(monthKey) || monthInfo(tKey.slice(0, 7))
+    const M = Math.round(s.poolMonthTotalMin * MIN_MS)
+    const capMs = Math.round(s.poolCarryCapMin * MIN_MS)
+    const snaps = (snapshots && typeof snapshots === 'object') ? snapshots : {}
+    let R = M, C = 0, settledUsedMs = 0
+    let totalUsedAllMs = 0, recordedAllDays = 0
+    let totalOverMs = 0, totalSaveMs = 0, overDays = 0, saveDays = 0, carryRefilledMs = 0, overflowBackMs = 0, carryCappedDays = 0
+    const days = []
+    let todayInfo = null
+    let pendingSnapshot = null
+
+    for (let d = 1; d <= mi.daysInMonth; d++) {
+      const k = `${mi.monthKey}-${pad2(d)}`
+      const isFuture = k > tKey
+      const isToday = k === tKey
+      if (isFuture) {
+        days.push({ key: k, day: d, isFuture: true, isToday: false, hasData: false, grantMs: 0, usedMs: 0, overMs: 0, saveMs: 0, poolAfterMs: R, carryAfterMs: C, settled: false })
+        continue
+      }
+      const v = viewByDate && viewByDate[k]
+      const hasData = !!(v && v.hasData)
+      const usedMs = hasData ? Math.max(0, Math.round(v.metricMs || 0)) : 0
+
+      if (isToday) {
+        const snap = snaps[k]
+        const daysLeft = mi.daysInMonth - d + 1
+        let grantMs
+        if (snap && Number.isFinite(Number(snap.grantMs)) && Number(snap.grantMs) >= 0) {
+          grantMs = Math.round(Number(snap.grantMs))
+        } else {
+          grantMs = Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
+          pendingSnapshot = { dateKey: k, grantMs, poolBeforeGrantMs: R, daysLeft, savedAt: Date.now() }
+        }
+        const poolAfterGrantMs = R - grantMs
+        const cupRemainMs = grantMs - usedMs // 今日水杯实时剩余（可负=当前超了今日放水）
+        todayInfo = {
+          grantMs, poolBeforeGrantMs: R, poolAfterGrantMs, usedMs: hasData ? usedMs : 0, hasData,
+          daysLeft, daysLeftTotal: daysLeft - 1,
+          cupRemainMs,
+          previewOverMs: Math.max(0, -cupRemainMs),
+          previewCarryCoverMs: Math.min(C, Math.max(0, -cupRemainMs)), // 若此刻收盘，储蓄池预计可补多少（仅预览，不实扣）
+        }
+        // 今天未收盘：只把已放出额度扣出月库用于显示当前库水位，不提前动储蓄池；明天跨日结算时重放过去日统一精确重算
+        R = poolAfterGrantMs
+        if (hasData) { totalUsedAllMs += usedMs; recordedAllDays++ }
+        days.push({ key: k, day: d, isFuture: false, isToday: true, hasData, grantMs, usedMs: hasData ? usedMs : 0, overMs: Math.max(0, -cupRemainMs), saveMs: Math.max(0, cupRemainMs), poolAfterMs: R, carryAfterMs: C, settled: false })
+        continue
+      }
+
+      // 过去完整日：有记录才正式放水结算
+      if (!hasData) {
+        days.push({ key: k, day: d, isFuture: false, isToday: false, hasData: false, grantMs: 0, usedMs: 0, overMs: 0, saveMs: 0, poolAfterMs: R, carryAfterMs: C, settled: false })
+        continue
+      }
+      const daysLeft = mi.daysInMonth - d + 1
+      const grantMs = Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
+      R -= grantMs // 放水出库：不论结余与否这部分水都放出去了
+      let overMs = 0, saveMs = 0, takeCarryMs = 0, toCarryMs = 0, backMs = 0
+      if (usedMs <= grantMs) {
+        saveMs = grantMs - usedMs
+        const room = Math.max(0, capMs - C)
+        toCarryMs = Math.min(saveMs, room) // 结余储蓄达 8h 后不再自动补入
+        backMs = saveMs - toCarryMs        // 封顶外的结余回流月总池，水不凭空消失
+        C += toCarryMs
+        R += backMs
+        if (room <= 0 && saveMs > 0) carryCappedDays++
+        overflowBackMs += backMs
+      } else {
+        overMs = usedMs - grantMs
+        takeCarryMs = Math.min(C, overMs)  // 超支则先用结余储蓄补水
+        C -= takeCarryMs
+        carryRefilledMs += takeCarryMs
+        R -= (overMs - takeCarryMs)        // 储蓄不够补的部分由月总池补扣（可为负=欠水）
+      }
+      settledUsedMs += usedMs
+      totalUsedAllMs += usedMs
+      recordedAllDays++
+      totalOverMs += overMs
+      totalSaveMs += saveMs
+      if (overMs > 0) overDays++
+      else if (saveMs > 0) saveDays++
+      days.push({ key: k, day: d, isFuture: false, isToday: false, hasData: true, grantMs, usedMs, overMs, saveMs, takeCarryMs, toCarryMs, backMs, poolAfterMs: R, carryAfterMs: C, settled: true })
+    }
+
+    const elapsedDays = days.filter((x) => !x.isFuture).length
+    const netMs = totalSaveMs - totalOverMs
+    const poolCapTotalMs = M
+    const poolLevelPct = poolCapTotalMs > 0 ? Math.max(0, Math.min(100, Math.round((R / poolCapTotalMs) * 1000) / 10)) : 0
+    const carryPct = capMs > 0 ? Math.max(0, Math.min(100, Math.round((C / capMs) * 1000) / 10)) : 0
+    const cupScaleMs = Math.max(todayInfo ? todayInfo.grantMs : 0, Math.round(M / mi.daysInMonth), MIN_MS)
+    const cupLevelPct = cupScaleMs > 0 && todayInfo ? Math.max(0, Math.min(100, Math.round((todayInfo.cupRemainMs / cupScaleMs) * 1000) / 10)) : 0
+    const rBeforeTodayGrant = todayInfo ? todayInfo.poolBeforeGrantMs : R
+    const daysLeftExclToday = todayInfo ? Math.max(0, todayInfo.daysLeft - 1) : 0
+    const tomorrowGrantPreviewMs = daysLeftExclToday > 0 ? Math.max(0, Math.floor(Math.max(0, R) / daysLeftExclToday / MIN_MS) * MIN_MS) : 0
+
+    return {
+      info: mi, monthTotalMs: M, carryCapMs: capMs,
+      poolRemainingMs: R, poolBeforeTodayGrantMs: rBeforeTodayGrant, carryMs: C,
+      poolLevelPct, carryPct, daysLeftExclToday, tomorrowGrantPreviewMs,
+      daysInMonth: mi.daysInMonth, elapsedDays, recordedDays: recordedAllDays,
+      overDays, saveDays,
+      totalUsedMs: totalUsedAllMs, totalOverMs, totalSaveMs, netMs,
+      avgUsedMs: recordedAllDays > 0 ? Math.round(totalUsedAllMs / recordedAllDays) : 0,
+      settledUsedMs, carryRefilledMs, overflowBackMs, carryCappedDays,
+      poolConservationOk: Math.abs((rBeforeTodayGrant + C + settledUsedMs) - M) <= 1,
+      today: todayInfo || { grantMs: 0, usedMs: 0, hasData: false, cupRemainMs: 0, daysLeft: 0, poolAfterGrantMs: R, previewOverMs: 0, previewCarryCoverMs: 0 },
+      cupScaleMs, cupLevelPct,
+      isCurrentMonth: mi.monthKey === tKey.slice(0, 7),
+      pendingSnapshot, days,
+    }
+  }
+
+  /** 蓄水池交互试算：extraMin 为「今天额外多用几分钟」，演示水杯消耗与储蓄补水联动，不改真实账本 */
+  function poolSimulate(settle, extraMin) {
+    const addMin = Math.max(0, Number(extraMin) || 0)
+    const addMs = addMin * MIN_MS
+    if (!settle || !settle.today) return null
+    const simUsedMs = settle.today.usedMs + addMs
+    const simCupRemainMs = settle.today.grantMs - simUsedMs
+    const simOverMs = Math.max(0, -simCupRemainMs)
+    const simCarryUsedMs = Math.min(settle.carryMs, simOverMs)
+    const simPoolExtraMs = simOverMs - simCarryUsedMs // 储蓄不够时月总池垫付
+    const simCarryMs = settle.carryMs - simCarryUsedMs
+    const simPoolMs = settle.today.poolAfterGrantMs - simPoolExtraMs
+    const cupPct = settle.cupScaleMs > 0 ? Math.max(0, Math.min(100, Math.round((simCupRemainMs / settle.cupScaleMs) * 1000) / 10)) : 0
+    const carryPct = settle.carryCapMs > 0 ? Math.max(0, Math.min(100, Math.round((simCarryMs / settle.carryCapMs) * 1000) / 10)) : 0
+    const poolPct = settle.monthTotalMs > 0 ? Math.max(0, Math.min(100, Math.round((simPoolMs / settle.monthTotalMs) * 1000) / 10)) : 0
+    return {
+      extraMin: addMin, simUsedMs, cupRemainMs: simCupRemainMs, cupLevelPct: cupPct,
+      overMs: simOverMs, carryUsedMs: simCarryUsedMs, poolExtraMs: simPoolExtraMs,
+      carryMs: simCarryMs, carryPct, poolMs: simPoolMs, poolLevelPct: poolPct,
+      refilling: simCarryUsedMs > 0, empty: cupPct <= 0.05,
+    }
+  }
+
+  /** 月历打卡汇总：自动打卡（符合每日预算等规则即自动盖章）/ 手动补签分开计数 */
+  function monthCheckinSummary(statusByDate, monthKey, todayKey) {
+    const tKey = /^\d{4}-\d{2}-\d{2}$/.test(String(todayKey || '')) ? todayKey : dayKeyOf(Date.now())
+    const mi = monthInfo(monthKey) || monthInfo(tKey.slice(0, 7))
+    let passDays = 0, autoDays = 0, manualDays = 0, missDays = 0, elapsedDays = 0, bestStreak = 0, run = 0
+    const upto = mi.lastKey < tKey ? mi.lastKey : tKey
+    for (let d = 1; d <= mi.daysInMonth; d++) {
+      const k = `${mi.monthKey}-${pad2(d)}`
+      if (k > tKey) continue
+      elapsedDays++
+      const st = statusByDate && statusByDate[k]
+      const pass = !!(st && st.pass)
+      if (pass) {
+        passDays++
+        if (st.source === 'manual') manualDays++
+        else autoDays++
+        run++
+        if (run > bestStreak) bestStreak = run
+      } else {
+        run = 0
+        if (st && st.hasData) missDays++
+      }
+    }
+    let curStreak = 0
+    let cur = upto
+    if (cur && !(statusByDate[cur] && statusByDate[cur].pass)) cur = addDaysKey(cur, -1)
+    while (cur && cur.slice(0, 7) === mi.monthKey && cur <= tKey && statusByDate[cur] && statusByDate[cur].pass) {
+      curStreak++
+      cur = addDaysKey(cur, -1)
+    }
+    return {
+      passDays, autoDays, manualDays, missDays, elapsedDays, daysInMonth: mi.daysInMonth,
+      passRatePct: elapsedDays > 0 ? Math.round((passDays / elapsedDays) * 100) : 0,
+      bestStreak, curStreak,
+    }
+  }
+
   return {
     TYPE, DEFAULT_SETTINGS, BUILTIN_APP_LABELS,
     dayKeyOf, dayStartMs, addDaysKey, recentDayKeys, isWeekendKey, hhmmToMinutes,
     fmtDuration, fmtShort, fmtSignedMin, defaultSettings, mergeSettings, appLabel,
     normalizeEvents, mergeEvents, computeDay, computeAutoOffset, metricRawMs, emptyRawDay,
     calibratedView, evaluateAuto, dayCheckInStatus, calcStreak, budgetMsFor,
+    monthInfo, shiftMonthKey, monthSettlement, poolSimulate, monthCheckinSummary,
     rhythmHeatmap, parseLocalTimeString, parseAdbText, parseCsvText, smoothLineChart,
   }
 })

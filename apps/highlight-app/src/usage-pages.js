@@ -145,6 +145,103 @@
     </div>`
   }
 
+  /* ------------------------------------------------- 蓄水池 SVG 波形与月历格 */
+
+  function wavePathD(period, amp, baseY) {
+    const p = Number(period) || 160
+    const a = Number(amp) || 4
+    const y0 = Number(baseY) || 10
+    let d = `M ${(-2 * p).toFixed(1)} ${y0.toFixed(1)}`
+    for (let x = -2 * p; x <= 3 * p; x += 4) {
+      const y = y0 + a * Math.sin((x / p) * Math.PI * 2)
+      d += ` L ${x.toFixed(1)} ${y.toFixed(2)}`
+    }
+    return `${d} L ${(3 * p).toFixed(1)} 340 L ${(-2 * p).toFixed(1)} 340 Z`
+  }
+
+  function poolFocusText(st, settle, simMin) {
+    const se = settle
+    const isCur = se.isCurrentMonth
+    const sim = isCur ? st.poolSimulate(se, simMin || 0) : null
+    const fmt = (ms) => st.fmtDuration(Math.max(0, ms))
+    const signFmt = (ms) => (ms < 0 ? '−' : '') + fmt(Math.abs(ms))
+    const upLevel = sim ? sim.poolLevelPct : se.poolLevelPct
+    const carryLevel = sim ? sim.carryPct : se.carryPct
+    let cupLevel = se.cupLevelPct
+    let bigVal = '', bigLabel = '', sub = '', refill = '', poolCapTxt = '', carryCapTxt = ''
+    if (isCur) {
+      bigLabel = '今日水杯剩余可用（随已用减少）'
+      bigVal = signFmt(sim.cupRemainMs)
+      const t = se.today
+      sub = `今日放出 ${fmt(t.grantMs)} ＝ 放水前月库 ${fmt(t.poolBeforeGrantMs)} ÷ 剩余 ${t.daysLeft} 天 · 今日已用 ${fmt(t.usedMs)}` +
+        (sim.extraMin > 0 ? ` · 试算再加 ${sim.extraMin} 分` : '')
+      if (sim.overMs > 0) {
+        refill = `已超今日放出额度 ${fmt(sim.overMs)} → 结余储蓄池自动补水 ${fmt(sim.carryUsedMs)}` +
+          (sim.poolExtraMs > 0 ? `，还差 ${fmt(sim.poolExtraMs)} 由月总池垫付` : '，储蓄池足够覆盖')
+      } else {
+        refill = `今日还没超放出额度；若收工有结余，明早计入储蓄池（当前 ${fmt(se.carryMs)}）。`
+      }
+      cupLevel = sim.cupLevelPct
+      poolCapTxt = `剩 ${signFmt(sim.poolMs)}`, carryCapTxt = ''
+    } else {
+      bigLabel = '该月末月总池剩余水量'
+      bigVal = signFmt(se.poolRemainingMs)
+      sub = `月度总水量 ${fmt(se.monthTotalMs)} · 有记录 ${se.recordedDays} 天 · 累计超出 ${fmt(se.totalOverMs)}、累计结余 ${fmt(se.totalSaveMs)}`
+      refill = `月末结余储蓄池存水 ${fmt(se.carryMs)}（8h 封顶线 ${se.carryCapMs / MIN / 60} 小时）；历史月份为已结算快照。`
+      cupLevel = se.cupScaleMs > 0 ? Math.max(0, Math.min(100, (se.avgUsedMs / se.cupScaleMs) * 100)) : 0
+      poolCapTxt = `剩 ${signFmt(se.poolRemainingMs)}`
+    }
+    carryCapTxt = `${fmt((sim ? sim.carryMs : se.carryMs))}`
+    const cupCapTxt = isCur ? `剩 ${signFmt(sim.cupRemainMs)}` : `日均 ${fmt(se.avgUsedMs)}`
+    return {
+      bigLabel, bigVal, tone: (isCur && sim.cupRemainMs < 0) || (!isCur && se.poolRemainingMs < 0) ? 'warn' : '',
+      sub, refill,
+      refilling: isCur && !!(sim && sim.refilling),
+      emptyCup: isCur ? sim.empty : cupLevel <= 0.05,
+      upperY: (134 - (upLevel / 100) * 120).toFixed(2) + 'px',
+      cupY: (298 - (cupLevel / 100) * 106).toFixed(2) + 'px',
+      carryY: (298 - (carryLevel / 100) * 106).toFixed(2) + 'px',
+      poolCapTxt, carryCapTxt, cupCapTxt,
+      simExtra: sim ? sim.extraMin : 0,
+    }
+  }
+
+  /** 交互无重绘更新水箱视图（app.js 滑块试算直接调用） */
+  function applyPoolVisual(root, st, settle, simMin) {
+    if (!root || !st || !settle) return null
+    const t = poolFocusText(st, settle, simMin)
+    const tank = root.querySelector('[data-pool-tank]')
+    if (tank) {
+      tank.style.setProperty('--pool-upper-y', t.upperY)
+      tank.style.setProperty('--pool-cup-y', t.cupY)
+      tank.style.setProperty('--pool-carry-y', t.carryY)
+      if (t.refilling) tank.setAttribute('data-refilling', '1')
+      else tank.removeAttribute('data-refilling')
+      if (t.emptyCup) tank.setAttribute('data-cup-zero', '1')
+      else tank.removeAttribute('data-cup-zero')
+    }
+    const card = root.querySelector('[data-pool-card]')
+    if (card) card.setAttribute('data-sim', t.simExtra > 0 ? '1' : '0')
+    const setTxt = (sel, val, tone) => {
+      const el = root.querySelector(sel)
+      if (!el) return
+      el.textContent = val
+      if (tone !== undefined) el.setAttribute('data-tone', tone)
+    }
+    setTxt('[data-pool-focus-val]', t.bigVal, t.tone)
+    setTxt('[data-pool-focus-sub]', t.sub)
+    setTxt('[data-pool-refill]', t.refill)
+    setTxt('[data-pool-upper-cap]', t.poolCapTxt)
+    setTxt('[data-pool-cup-cap]', t.cupCapTxt)
+    setTxt('[data-pool-carry-cap]', t.carryCapTxt)
+    const badge = root.querySelector('[data-pool-sim-badge]')
+    if (badge) { badge.hidden = t.simExtra <= 0; badge.textContent = `试算预览 +${t.simExtra} 分钟 · 点击复位` }
+    const range = root.querySelector('[data-rt-pool-sim]')
+    if (range && Number(range.value) !== t.simExtra) range.value = String(t.simExtra)
+    setTxt('[data-pool-sim-out]', `${t.simExtra} 分`)
+    return t
+  }
+
   /* ------------------------------------------------------- 屏幕节律模型 */
 
   function buildRhythmModel(input) {
@@ -160,6 +257,9 @@
     const perm = o.perm || { checked: false, supported: false, granted: false }
     const ui = o.ui || {}
     const rangeDays = ui.rangeDays === 30 ? 30 : 14
+    const monthInfoSel = st.monthInfo(ui.monthKey) || st.monthInfo(todayKey.slice(0, 7))
+    const monthKeySel = monthInfoSel.monthKey > todayKey.slice(0, 7) ? todayKey.slice(0, 7) : monthInfoSel.monthKey
+    const monthInfoFinal = st.monthInfo(monthKeySel)
 
     const autoOffset = st.computeAutoOffset(days, anchors, settings, { maxPairs: 10 })
     const calcKeys = st.recentDayKeys(todayKey, 42)
@@ -213,41 +313,49 @@
       points: trendPoints, budgetSeries, width: 380, height: 194, gradId: 'rtTrendGrad', aria: `近 ${rangeDays} 天屏幕使用趋势`,
     })
 
+    // 补齐所选月份每一天的校准视图与打卡状态（跨月浏览不限于近 42 天）
+    const ensureDay = (k) => {
+      if (!viewMap[k]) viewMap[k] = st.calibratedView(days[k], anchors[k], settings, autoOffset, k)
+      if (!statusMap[k]) statusMap[k] = st.dayCheckInStatus(viewMap[k], settings, k === todayKey, checkins[k])
+      return statusMap[k]
+    }
+    for (let d = 1; d <= monthInfoFinal.daysInMonth; d++) {
+      ensureDay(`${monthKeySel}-${pad2(d)}`)
+    }
+
     // 本月打卡与连续天数
     const monthPrefix = todayKey.slice(0, 7)
     const monthKeys = calcKeys.filter((k) => k.slice(0, 7) === monthPrefix && k <= todayKey)
     let monthPass = 0
     for (const k of monthKeys) {
-      const stt = k === todayKey ? ts : (statusMap[k] || st.dayCheckInStatus(viewMap[k], settings, false, checkins[k]))
+      const stt = k === todayKey ? ts : ensureDay(k)
       if (stt.pass) monthPass++
     }
     const streak = st.calcStreak(statusMap, todayKey)
     const last7 = st.recentDayKeys(todayKey, 7)
-    const d7 = last7.map((k) => viewMap[k] || st.calibratedView(days[k], anchors[k], settings, autoOffset, k)).filter((v) => v.hasData)
+    const d7 = last7.map((k) => (ensureDay(k), viewMap[k])).filter((v) => v.hasData)
     const avg7Ms = d7.length ? d7.reduce((s, v) => s + v.metricMs, 0) / d7.length : 0
 
-    // 日历格：周一开头，5 行 35 格
-    const dow = new Date(st.dayStartMs(todayKey)).getDay()
-    const offMon = (dow + 6) % 7
-    const thisMon = st.addDaysKey(todayKey, -offMon)
-    const gridStart = st.addDaysKey(thisMon, -28)
-    const cells = []
-    for (let i = 0; i < 35; i++) {
-      const k = st.addDaysKey(gridStart, i)
-      if (!k) continue
+    // 打卡日历组件：完整自然月，周一开头，4~6 行对齐，月外空格不伪造按钮
+    const firstDow = new Date(st.dayStartMs(monthInfoFinal.firstKey)).getDay()
+    const lead = (firstDow + 6) % 7
+    const gridCount = Math.ceil((lead + monthInfoFinal.daysInMonth) / 7) * 7
+    const calCells = []
+    for (let i = 0; i < gridCount; i++) {
+      const k = st.addDaysKey(monthInfoFinal.firstKey, i - lead)
+      const inMonth = i >= lead && i - lead < monthInfoFinal.daysInMonth
+      if (!inMonth) { calCells.push({ key: k, inMonth: false }); continue }
+      const stt = ensureDay(k)
+      const v = viewMap[k]
       let state = 'none'
       if (k > todayKey) state = 'future'
-      else {
-        const v = viewMap[k] || st.calibratedView(days[k], anchors[k], settings, autoOffset, k)
-        viewMap[k] = v
-        const stt = statusMap[k] || st.dayCheckInStatus(v, settings, k === todayKey, checkins[k])
-        statusMap[k] = stt
-        if (stt.pass) state = 'done'
-        else if (stt.hasData) state = 'miss'
-        if (k === todayKey) state += ' today'
-      }
-      cells.push({ key: k, day: Number(k.slice(8, 10)), state, anchorMin: anchors[k] != null ? anchors[k] : null })
+      else if (stt.pass) state = stt.source === 'manual' ? 'done-manual' : 'done-auto'
+      else if (v.hasData) state = 'miss'
+      if (k === todayKey) state += ' today'
+      calCells.push({ key: k, inMonth: true, day: Number(k.slice(8, 10)), state, manual: stt.source === 'manual' && stt.pass, tip: `${k}：${k > todayKey ? '未来日期' : stt.pass ? (stt.source === 'manual' ? '手动补签打卡' : '已自动达标打卡') : v.hasData ? '超出健康时长，未打卡' : '无记录'}` })
     }
+    const calSummary = st.monthCheckinSummary(statusMap, monthKeySel, todayKey)
+    const settle = st.monthSettlement(viewMap, monthKeySel, settings, todayKey, o.poolSnaps)
 
     // App 排行：取最近一个有 App 明细的一天
     let appDay = tv.apps && tv.apps.length ? tv : null
@@ -291,8 +399,9 @@
       tv, ts, budgetMs, budgetRatio, statusLabel,
       autoOffset, viewMap, statusMap,
       streak, monthPass, avg7Ms,
+      monthKey: monthKeySel, monthInfo: monthInfoFinal, calCells, calSummary, settle,
       timelineSvg, trendSvg: trend.svg, rangeKeys,
-      cells, topApps, appDayLabel: appDay ? appDay.date.slice(5) : '', appTotal,
+      cells: calCells.filter((c) => c.inMonth), topApps, appDayLabel: appDay ? appDay.date.slice(5) : '', appTotal,
       heatmap, heatRows,
     }
   }
@@ -383,7 +492,7 @@
       srcState = `<span class="rt-src-pill" data-on="2">网页 / 旧壳 · 浏览器沙箱不能直接读整机统计</span>`
       srcActs = `<button class="mini primary" type="button" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('clock')}<span>录入小米显示时长</span></button>
         <button class="mini" type="button" data-rt-pick-file>${ic('upload')}<span>导入 ADB / CSV</span></button>`
-      srcNote = '浏览器安全限制无法直接调用 Android UsageStatsManager。两种方案：① 每天 10 秒录入小米显示的屏幕时长做锚点，趋势、预算、打卡立即可用；② 安装交付包内新构建的 v3.2 APK 并开启「使用情况访问」，即可自动直读并一键打开小米屏幕使用时间对照。'
+      srcNote = '浏览器安全限制无法直接调用 Android UsageStatsManager。两种方案：① 每天 10 秒录入小米显示的屏幕时长做锚点，趋势、预算、打卡立即可用；② 安装交付包内 v3.3 APK（下方有下载按钮）并开启「使用情况访问」，即可自动直读并一键打开小米屏幕使用时间对照。'
     }
     if (m.meta.storageWarn) srcNote += ` 注意：${m.meta.storageWarn}`
 
@@ -403,7 +512,7 @@
           </ul>
           <p class="rt-note">电脑端 ADB 导出（手机开启 USB 调试连接电脑后执行）：</p>
           <pre class="rt-code">adb shell dumpsys usagestats &gt; usage.txt</pre>
-          <p class="rt-note">把 <code>usage.txt</code> 拷到手机，点上方「导入 ADB / CSV」即可（支持 Android 9~16 常见事件行与 <code>日期,分钟数</code> CSV）。HyperOS 一般只保留近 24 小时事件明细，长期累积建议用 v3.2 APK 定期同步。</p>
+          <p class="rt-note">把 <code>usage.txt</code> 拷到手机，点上方「导入 ADB / CSV」即可（支持 Android 9~16 常见事件行与 <code>日期,分钟数</code> CSV）。HyperOS 一般只保留近 24 小时事件明细，长期累积建议用 v3.3 APK 定期同步。</p>
         </div>
       </details>
       <input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden>
@@ -420,18 +529,179 @@
       </div>
     </section>`
 
-    const weekLabels = ['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')
-    const cellHtml = m.cells.map((c) => `<button type="button" class="rt-cal-cell" data-state="${esc(c.state)}" data-rt-day="${esc(c.key)}" ${c.state === 'future' ? 'disabled' : ''} title="${esc(c.key)}：点按查看详情 / 补签 / 改锚点">${c.day}</button>`).join('')
-    const checkCard = `<section class="rt-card">
-      <div class="rt-card-h"><div><h3>健康打卡</h3><p>自动判定 + 手动补签 · 鼓励不羞辱</p></div></div>
-      <div class="rt-stat3">
-        <div><b>${m.streak}</b><small>连续达标（天）</small></div>
-        <div><b>${m.monthPass}</b><small>本月已达标</small></div>
-        <div><b>${esc(st.fmtShort(m.avg7Ms))}</b><small>近 7 日均值</small></div>
+    // 1) 打卡日历组件（完整自然月 + 自动盖章 + 月份切换）
+    const mInfo = m.monthInfo, cs = m.calSummary
+    const isCurMonth = m.monthKey === m.todayKey.slice(0, 7)
+    const monthNav = `<div class="rt-mcal-bar">
+      <div class="rt-mcal-nav">
+        <button type="button" class="mini" data-rt-cal-month="-1" aria-label="上个月">‹</button>
+        <b>${esc(mInfo.label)}</b>
+        <button type="button" class="mini" data-rt-cal-month="1" aria-label="下个月" ${isCurMonth ? 'disabled' : ''}>›</button>
+        ${!isCurMonth ? '<button type="button" class="rt-linkbtn" data-rt-cal-today="1">回本月</button>' : ''}
       </div>
-      <div class="rt-cal-head">${weekLabels}</div>
-      <div class="rt-cal-grid">${cellHtml}</div>
-      <div class="rt-cal-legend"><span><i data-state="done"></i>达标</span><span><i data-state="miss"></i>超预算</span><span><i data-state="none"></i>无数据</span><span>点格子看详情</span></div>
+      <span class="rt-mcal-auto-tag">${ic('check')} 达标自动盖章</span>
+    </div>`
+    const weekLabels = ['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')
+    const cellHtml = m.calCells.map((c) => {
+      if (!c.inMonth) return '<span class="rt-cal-pad" aria-hidden="true"></span>'
+      const stamp = c.state.indexOf('done') === 0 ? `<i class="cal-stamp">${ic('check')}</i>` : c.state.indexOf('miss') === 0 ? '<i class="cal-miss-dot"></i>' : ''
+      return `<button type="button" class="rt-cal-cell" data-state="${esc(c.state)}" data-rt-day="${esc(c.key)}" ${c.state === 'future' ? 'disabled' : ''} title="${esc(c.tip)}" aria-label="${esc(c.tip)}"><span class="cal-dnum">${c.day}</span>${stamp}</button>`
+    }).join('')
+    const todayPill = !m.ts.pass ? (m.tv.hasData ? '今日超预算未打卡' : '今日待记录') : (m.ts.source === 'manual' ? '今日手动打卡' : '今日已自动盖章')
+    const cheer = cs.elapsedDays === 0 ? '新的一天还没开始，今晚留半小时无屏时间就很棒。'
+      : cs.passRatePct >= 80 ? '本月节律非常稳，你把留白过成了日常。'
+      : cs.passRatePct >= 50 ? '已经有一半以上日子守住了节奏，继续保持自己的步调。'
+      : '记录本身就是好的开始，今晚睡前早放 20 分钟手机就是下一格绿章。'
+    const checkCard = `<section class="rt-card rt-mcal-card">
+      <div class="rt-card-h"><div><h3>打卡日历</h3><p>符合设置的健康时长与健康规则就自动打卡，无需每天手点</p></div></div>
+      <div class="rt-mcal-body">
+        <div class="rt-mcal-left">
+          ${monthNav}
+          <div class="rt-cal-head">${weekLabels}</div>
+          <div class="rt-cal-grid rt-mcal-grid">${cellHtml}</div>
+        </div>
+        <div class="rt-mcal-side">
+          <div class="rt-cal-stats">
+            <div class="rt-cal-st"><b>${cs.passRatePct}<small>%</small></b><span>本月打卡率</span><em>${cs.passDays} / ${cs.elapsedDays} 天</em></div>
+            <div class="rt-cal-st"><b>${cs.autoDays}<small> 天</small></b><span>自动打卡</span><em>手动补签 ${cs.manualDays} 天</em></div>
+            <div class="rt-cal-st"><b>${cs.curStreak}<small> 天</small></b><span>当前连续</span><em>本月最长 ${cs.bestStreak} 天</em></div>
+            <div class="rt-cal-st" data-tone="${m.ts.pass ? 'ok' : m.tv.hasData ? 'warn' : 'none'}"><b class="rt-cal-st-txt">${esc(todayPill)}</b><span>今日打卡态</span><em>${m.ts.source === 'manual' ? '手动覆盖' : '自动规则'}</em></div>
+          </div>
+          <div class="rt-mcal-rule">
+            <b>自动打卡规则（取每日设定时长）</b>
+            <p>用量 ≤ 每日预算（平日 ${s.budgetWeekdayMin} 分 / 周末 ${s.budgetWeekendMin} 分）${s.enableSleepRule ? `，且睡眠时段 ≤ ${s.sleepLimitMin} 分` : ''}${s.enableUnlockRule ? `，且解锁 ≤ ${s.maxUnlocks} 次` : ''}。</p>
+            <p class="rt-cheer">${esc(cheer)}</p>
+          </div>
+        </div>
+      </div>
+      <div class="rt-cal-legend"><span><i data-state="done-auto"></i>自动打卡</span><span><i data-state="done-manual"></i>手动补签</span><span><i data-state="miss"></i>超预算未打卡</span><span><i data-state="none"></i>无记录</span><span class="rt-cal-hint">点任意日期看详情 / 补签</span></div>
+    </section>`
+
+    // 2) 双层蓄水池（月总池 → 每日放出杯 + 8h 结余储蓄池；独立结算 + 动画 + 交互试算）
+    const se = m.settle
+    const ft = poolFocusText(st, se, 0)
+    const isCurM = se.isCurrentMonth
+    const waveA = wavePathD(160, 4, 10), waveB = wavePathD(160, 3.4, 13)
+    const maxBarMs = Math.max(30 * MIN, se.days.reduce((mx, d) => Math.max(mx, d.overMs || 0, d.saveMs || 0), 0))
+    const poolBars = se.days.map((d) => {
+      const upPct = !d.isFuture && d.saveMs > 0 ? Math.max(12, Math.round((d.saveMs / maxBarMs) * 100)) : 0
+      const dnPct = !d.isFuture && d.overMs > 0 ? Math.max(12, Math.round((d.overMs / maxBarMs) * 100)) : 0
+      const stTxt = d.isFuture ? '未来日期' : !d.settled && !d.isToday ? '无记录（不参与结算）'
+        : d.isToday ? `今日放出 ${st.fmtDuration(d.grantMs)} · 已用 ${st.fmtDuration(d.usedMs)}（进行中，明早入账）`
+        : `放出 ${st.fmtDuration(d.grantMs)} · 用量 ${st.fmtDuration(d.usedMs)}`
+      const title = `${d.key}：${stTxt}` + (!d.isToday && d.hasData ? ` · ${d.overMs > 0 ? '超出 ' + st.fmtDuration(d.overMs) : d.saveMs > 0 ? '结余 ' + st.fmtDuration(d.saveMs) : '刚好持平'}` : '')
+      return `<button type="button" class="pool-bar-col${d.isToday ? ' today' : ''}${d.isFuture ? ' future' : ''}" data-rt-day="${esc(d.key)}" ${d.isFuture ? 'disabled' : ''} title="${esc(title)}" aria-label="${esc(title)}"><span class="pool-bar-pos">${upPct ? `<i style="height:${upPct}%"></i>` : ''}</span><span class="pool-bar-neg">${dnPct ? `<i style="height:${dnPct}%"></i>` : ''}</span></button>`
+    }).join('')
+    const poolCard = `<section class="rt-card rt-pool-card" data-pool-card data-sim="0">
+      <div class="rt-card-h"><div><h3>双层蓄水池</h3><p>上层月总池每天放一次水到今日水杯 · 单独结算，与每日设定时长分开</p></div>
+        <span class="rt-pool-mtag">${esc(mInfo.label)}${isCurM ? ` · 今日放水 ${esc(st.fmtDuration(se.today.grantMs))}` : ' · 已结算'}</span></div>
+      <div class="rt-pool-top">
+        <div class="rt-pool-tankbox" data-pool-tank${ft.refilling ? ' data-refilling="1"' : ''}${ft.emptyCup ? ' data-cup-zero="1"' : ''} style="--pool-upper-y:${ft.upperY};--pool-cup-y:${ft.cupY};--pool-carry-y:${ft.carryY}">
+          <svg class="rt-pool-svg" viewBox="0 0 320 336" role="img" aria-label="双层蓄水池水位动画：上月总池、左今日水杯、右结余储蓄池">
+            <defs>
+              <linearGradient id="rtUpGrad" class="pool-grad-up" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <linearGradient id="rtCupGrad" class="pool-grad-cup" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <linearGradient id="rtCarGrad" class="pool-grad-car" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" class="pool-gs-a"/><stop offset="100%" class="pool-gs-b"/></linearGradient>
+              <clipPath id="rtClipUp"><rect x="36" y="20" width="248" height="120" rx="15"/></clipPath>
+              <clipPath id="rtClipCup"><rect x="40" y="198" width="128" height="106" rx="13"/></clipPath>
+              <clipPath id="rtClipCar"><rect x="198" y="198" width="84" height="106" rx="13"/></clipPath>
+            </defs>
+            <rect class="pool-tank-bg" x="30" y="14" width="260" height="132" rx="20"/>
+            <g clip-path="url(#rtClipUp)">
+              <g class="pool-upper-water">
+                <path class="pool-wave pool-wave-b" d="${waveB}" fill="url(#rtUpGrad)"/>
+                <path class="pool-wave pool-wave-a" d="${waveA}" fill="url(#rtUpGrad)"/>
+                <circle class="pool-bub pool-b1" cx="80" cy="115" r="3.4"/><circle class="pool-bub pool-b2" cx="160" cy="118" r="2.4"/><circle class="pool-bub pool-b3" cx="240" cy="116" r="3.2"/>
+              </g>
+            </g>
+            <rect class="pool-tank-glass" x="30" y="14" width="260" height="132" rx="20"/>
+            <rect class="pool-glass-shine" x="43" y="26" width="7" height="100" rx="3.5"/>
+            <line class="pool-tick" x1="266" y1="50" x2="284" y2="50"/><line class="pool-tick" x1="258" y1="80" x2="284" y2="80"/><line class="pool-tick" x1="266" y1="110" x2="284" y2="110"/>
+
+            <rect class="pool-pipe-body" x="152" y="146" width="16" height="46" rx="6"/>
+            <line class="pool-pipe-stream" x1="160" y1="150" x2="160" y2="188"/>
+            <path class="pool-refill-bg" d="M 104 310 L 104 318 Q 104 322 108 322 L 236 322 Q 240 322 240 318 L 240 310"/>
+            <path class="pool-refill-flow" d="M 240 310 L 240 318 Q 240 322 236 322 L 108 322 Q 104 322 104 318 L 104 310"/>
+
+            <rect class="pool-tank-bg" x="34" y="192" width="140" height="118" rx="18"/>
+            <g clip-path="url(#rtClipCup)">
+              <g class="pool-cup-water">
+                <path class="pool-wave pool-wave-b" d="${waveB}" fill="url(#rtCupGrad)"/>
+                <path class="pool-wave pool-wave-a" d="${waveA}" fill="url(#rtCupGrad)"/>
+                <circle class="pool-bub pool-b2" cx="80" cy="292" r="2.8"/><circle class="pool-bub pool-b4" cx="130" cy="294" r="2.2"/>
+              </g>
+            </g>
+            <rect class="pool-tank-glass" x="34" y="192" width="140" height="118" rx="18"/>
+
+            <rect class="pool-tank-bg" x="192" y="192" width="96" height="118" rx="18"/>
+            <g clip-path="url(#rtClipCar)">
+              <g class="pool-carry-water">
+                <path class="pool-wave pool-wave-b" d="${waveB}" fill="url(#rtCarGrad)"/>
+                <path class="pool-wave pool-wave-a" d="${waveA}" fill="url(#rtCarGrad)"/>
+              </g>
+            </g>
+            <rect class="pool-tank-glass" x="192" y="192" width="96" height="118" rx="18"/>
+            <line class="pool-cap-line" x1="188" y1="198" x2="292" y2="198"/>
+          </svg>
+          <div class="pool-legend">
+            <span title="第一层：月度总池"><i class="sw-up"></i>月总池<b data-pool-upper-cap>${esc(ft.poolCapTxt)}</b></span>
+            <span title="第二层：今日放出量形成的水杯（显示当前剩余水量）"><i class="sw-cup"></i>今日水杯<b data-pool-cup-cap>${esc(ft.cupCapTxt)}</b></span>
+            <span title="未用完结余存这里，蓄满 8 小时不再补入"><i class="sw-car"></i>结余储蓄<b data-pool-carry-cap>${esc(ft.carryCapTxt)}</b></span>
+          </div>
+        </div>
+        <div class="rt-pool-info">
+          <div class="rt-pool-focus-label" data-pool-focus-label>${esc(ft.bigLabel)}</div>
+          <div class="rt-pool-focus-row"><b class="rt-pool-big" data-pool-focus-val data-tone="${ft.tone}">${esc(ft.bigVal)}</b>
+            <button type="button" class="rt-pool-sim-badge" data-pool-sim-badge data-rt-pool-sim-reset="1" ${ft.simExtra > 0 ? '' : 'hidden'}>试算预览 · 点击复位</button></div>
+          <p class="rt-pool-formula" data-pool-focus-sub>${esc(ft.sub)}</p>
+          <p class="rt-pool-refill" data-pool-refill>${esc(ft.refill)}</p>
+          ${isCurM ? `<div class="rt-pool-flowchain" aria-label="放水链路">
+            <span>放水前月库 <em>${esc(st.fmtDuration(se.today.poolBeforeGrantMs))}</em></span>
+            <span class="hl">今日放出 <em>${esc(st.fmtDuration(se.today.grantMs))}</em></span>
+            <span>明日预计 <em>${esc(st.fmtDuration(se.tomorrowGrantPreviewMs))}</em></span>
+          </div>` : ''}
+          <div class="rt-pool-rules">
+            <span>每天放 1 次水</span><span>明天照常放水</span><span>超支储蓄补水</span><span>满 ${esc(String(Math.round(se.carryCapMs / MIN / 60 * 10) / 10))} 小时停补</span>
+          </div>
+        </div>
+      </div>
+      <div class="rt-pool-settle">
+        <div class="rt-ps-cell" data-k="over"><small>本月每日超出合计</small><b>${esc(st.fmtDuration(se.totalOverMs))}</b><span>相对当日放出超出 ${se.overDays} 天</span></div>
+        <div class="rt-ps-cell" data-k="save"><small>本月每日结余合计</small><b>${esc(st.fmtDuration(se.totalSaveMs))}</b><span>相对当日放出结余 ${se.saveDays} 天</span></div>
+        <div class="rt-ps-cell" data-k="net"><small>本月净结余（结余−超出）</small><b data-tone="${se.netMs < 0 ? 'warn' : 'ok'}">${esc(st.fmtSignedMin(se.netMs))}</b><span>${se.poolConservationOk ? '月库＋储蓄＋已结算账实守恒 ✓' : '按过去已结算日汇总'}</span></div>
+        <div class="rt-ps-cell" data-k="avg"><small>本月日均时长</small><b>${esc(st.fmtDuration(se.avgUsedMs))}</b><span>按 ${se.recordedDays} 天记录 · 全月预估 ${esc(st.fmtDuration(se.recordedDays ? Math.round((se.totalUsedMs / se.recordedDays) * se.daysInMonth) : 0))}</span></div>
+      </div>
+
+      <div class="rt-pool-bars-box">
+        <div class="rt-pool-bars-head"><span>每日结余（上）与超出（下）</span><span>今日实时预览 · 明早入账</span></div>
+        <div class="rt-pool-bars">${poolBars}</div>
+        <div class="rt-pool-bars-x"><span>1 日</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>${se.daysInMonth} 日</span></div>
+        <p class="rt-note">每天放出的水无论结余都归当天用量：结余存进结余储蓄池（满 8 小时停补），超支由储蓄池补水。点柱子看当天详情。</p>
+      </div>
+
+      ${isCurM ? `<div class="rt-pool-simbox">
+        <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算：今天再多用一会儿</label><b data-pool-sim-out>0 分</b></div>
+        <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
+        <div class="rt-pool-sim-acts">
+          <button type="button" class="mini" data-rt-pool-sim-add="30">+30 分</button>
+          <button type="button" class="mini" data-rt-pool-sim-add="60">+60 分</button>
+          <button type="button" class="mini" data-rt-pool-sim-add="120">+120 分</button>
+          <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
+          <span class="rt-note">只动水面演示，不改真实账本</span>
+        </div>
+      </div>` : ''}
+
+      <details class="rt-details" data-rt-pool-details${opts && opts.poolDetailsOpen ? ' open' : ''}>
+        <summary>调整双层蓄水池口径（独立于每日打卡预算）</summary>
+        <div class="rt-form">
+          <div class="rt-fgrid">
+            <label class="rt-field"><span>月总池满水量（分钟，9000＝150小时）</span><input type="number" min="60" max="50000" step="60" value="${s.poolMonthTotalMin}" data-rt-set="poolMonthTotalMin" inputmode="numeric"></label>
+            <label class="rt-field"><span>结余储蓄封顶（分钟，480＝8小时）</span><input type="number" min="30" max="1440" step="30" value="${s.poolCarryCapMin}" data-rt-set="poolCarryCapMin" inputmode="numeric"></label>
+          </div>
+          ${isCurM ? `<div class="rt-pool-recalc-row"><button type="button" class="mini" data-rt-pool-recalc="1">重新计算今日放水</button><span class="rt-note">平时无需点：每天首次打开自动放一次水并记住；手动重算后才刷新今日放出额度。</span></div>` : ''}
+          <p class="rt-note">算账闭环：① 每天放水量 ＝ 月库当前剩水 ÷ 本月剩余天数（含今天），存为今日快照、当天不随用量重算；② 当天用不完的结余存进「结余储蓄池」，攒到 ${esc(String(s.poolCarryCapMin))} 分钟（默认 8 小时）即不再补入，多余回流月总池；③ 当天超支则先从储蓄池补水，不够再扣月总池。无记录的日子不放水也不结算，避免没同步时虚扣或虚攒。</p>
+        </div>
+      </details>
     </section>`
 
     const appsCard = `<section class="rt-card">
@@ -511,7 +781,20 @@
       </div>
     </section>`
 
-    return `<div class="rt-page" id="rt-root">${hero}${srcCard}<div class="rt-duo">${trendCard}${checkCard}</div><div class="rt-duo">${appsCard}${heatCard}</div>${settingsCard}${backupCard}</div>`
+    const apkCard = `<section class="rt-card rt-apk-card">
+      <div class="rt-card-h"><div><h3>安卓 App 下载与安装</h3><p>APK 离线构建在仓库内 · 新版含系统用量直读桥</p></div></div>
+      <div class="rt-apk-meta">版本 3.3.0（构建 13）<br>包名 <code>com.highlightblock.reader</code></div>
+      <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/高亮块-android-v3.3.apk</code>（交付文件夹与 zip 根目录也各放了一份）。</p>
+      <div class="rt-acts">
+        <a class="mini primary rt-dl-link" href="./高亮块App-v3.3-android.apk" download="高亮块-android-v3.3.apk">${ic('download')}<span>下载本目录内 APK</span></a>
+      </div>
+      <ol class="rt-apk-steps">
+        <li>电脑下载后发到小米手机直接装；若数据线连电脑并开了 USB 调试，双击交付目录里的 <code>安装APK到手机.bat</code> 一键安装。</li>
+        <li>打开 App → 屏幕节律 → 开启「使用情况访问权限」→ 点「同步近 7 天系统事件」。</li>
+      </ol>
+    </section>`
+
+    return `<div class="rt-page" id="rt-root">${hero}${checkCard}${poolCard}<div class="rt-duo">${trendCard}${appsCard}</div><div class="rt-duo">${heatCard}${apkCard}</div>${srcCard}${settingsCard}${backupCard}</div>`
   }
 
   /* ------------------------------------------------------- 抽屉小部件 HTML */
@@ -541,17 +824,19 @@
     const st = stEngine()
     if (!v) return '<p class="rt-quiet">这一天还没有数据。</p>'
     const rows = [
-      `物理亮屏 <b>${esc(st.fmtDuration(v.screenOnMs))}</b>`,
-      `有效使用 <b>${esc(st.fmtDuration(v.effectiveMs))}</b>`,
+      `统计时长（校准后） <b>${esc(st.fmtDuration(v.metricMs != null ? v.metricMs : v.effectiveMs))}</b>`,
+      `原始物理亮屏 <b>${esc(st.fmtDuration(v.screenOnMs))}</b>`,
       `锁屏瞥屏 <b>${esc(st.fmtDuration(v.glanceMs))}</b>`,
       `睡眠时段 <b>${esc(st.fmtDuration(v.nightMs))}</b>`,
     ]
     const apps = (v.apps || []).slice(0, 6).map((a) => `<li class="rt-mini-app"><span>${esc(st.appLabel(a.pkg))}</span><b>${esc(st.fmtShort(a.ms))}</b></li>`).join('')
+    const onlyAnchorNote = anchorMin != null && v.screenOnMs <= 0 ? '<p class="rt-note">本日录入的是小米时长锚点（未同步系统事件明细），已按锚点时长参与打卡与蓄水池结算。</p>' : ''
     return `<div class="rt-day-detail" data-date="${esc(dateKey)}">
       <div class="rt-day-status">${status.pass ? '<b class="ok">✓ 这天达标</b>' : v.hasData ? '<b data-tone="warn">这天超出当前节律</b>' : '<span>这天还没有记录</span>'}</div>
       <p class="rt-note">${esc(status.tip || '')}</p>
       <div class="rt-day-kpis">${rows.map((r) => `<span>${r}</span>`).join('')}</div>
       ${anchorMin != null ? `<p class="rt-note">小米锚点：<b>${esc(st.fmtDuration(anchorMin * MIN))}</b></p>` : ''}
+      ${onlyAnchorNote}
       ${apps ? `<h4 class="rt-sub-h">应用明细（校准后分布）</h4><ul class="rt-mini-apps">${apps}</ul>` : ''}
       <div class="rt-acts">
         <button type="button" class="mini primary" data-rt-day-checkin data-date="${esc(dateKey)}" data-do="${status.pass ? 'undo' : 'done'}">${status.source === 'manual' ? '撤销手动打卡' : status.pass ? '标记这天未达标' : '为这天补签打卡'}</button>
@@ -563,5 +848,6 @@
   return {
     pluginUsageHtml, buildRhythmModel, rhythmHtml,
     anchorDrawerHtml, dayDetailHtml, metricLabel, corrSourceLabel,
+    applyPoolVisual,
   }
 })
