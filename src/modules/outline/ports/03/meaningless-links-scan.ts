@@ -5,14 +5,15 @@
  *
  * 三条硬约束（用户最怕的就是"批量把库改坏"）：
  * 1. **改前必先备份**：每篇被改的笔记原样存到插件目录 `link-fix-backups/<时间戳>/`，
- *    写 index.json 记路径与处数。撤销就靠它整批还原。
+ *    同时保存清理后基准（`.after`）与 index.json；撤销只回滚本批差异，不覆盖后续新编辑。
  * 2. **只改会被改写的那几处**：按扫描时的偏移切片替换，每处都回比原文，对不上就跳过。
  * 3. **不碰图片**（`![]()`）、不碰代码块/行内代码/frontmatter（见 meaningful-links.ts）。
  */
 import type { App } from "obsidian";
 import { TFile } from "obsidian";
 import { isPluginGeneratedCache } from "./backup-md";
-import { MlIssue, MeaningKind, applyIssues, countInlineLinks, countWikiLinks, scanContent } from "./meaningless-links";
+import type { MlIssue, MeaningKind } from "./meaningless-links";
+import { applyIssues, countInlineLinks, countWikiLinks, rollbackCleanupSpans, scanContent } from "./meaningless-links";
 import { swallow } from './swallow'
 
 export interface MlScanResult {
@@ -170,8 +171,10 @@ const KEEP_BACKUPS = 3;
 
 export interface BackupIndexFile {
     path: string;
-    /** 备份文件名（相对备份批次目录） */
+    /** 备份文件名（相对备份批次目录，内容是清理前全文） */
     backup: string;
+    /** 清理后基准文件名（`${backup}.after`）；旧格式备份没有该字段时由扫描重建 */
+    afterBackup?: string;
     count: number;
 }
 
@@ -272,10 +275,11 @@ export async function applyMeaninglessFixes(
         const name = backupName(++seq, path);
         try {
             await app.vault.adapter.write(`${dir}/${name}`, before);
+            await app.vault.adapter.write(`${dir}/${name}.after`, after);
         } catch (e) {
             return { files: 0, count: 0, stamp, error: `备份失败，已中止（未改动任何笔记）：${String(e)}` };
         }
-        index.files.push({ path, backup: name, count });
+        index.files.push({ path, backup: name, afterBackup: `${name}.after`, count });
         index.total += count;
         prepared.push({ file, before, after, count });
     }
@@ -297,12 +301,18 @@ export async function applyMeaninglessFixes(
         return { files: 0, count: 0, stamp, error: `写入备份索引失败，已中止：${String(e)}` };
     }
 
-    // ---- 2. 写回 ----
+    // ---- 2. 写回（vault.process 原子比对原文：备份后到落盘前用户手改过就不整篇覆盖） ----
     let files = 0;
     let count = 0;
     for (const p of prepared) {
         try {
-            await app.vault.modify(p.file, p.after);
+            let wrote = false;
+            await app.vault.process(p.file, (cur) => {
+                if (cur !== p.before) return cur;
+                wrote = true;
+                return p.after;
+            });
+            if (!wrote) continue;
             files++;
             count += p.count;
         } catch (e) {
@@ -340,12 +350,33 @@ export async function listBackups(app: App, pluginId: string): Promise<BackupInd
 export interface UndoResult {
     files: number;
     stamp: string;
+    /** 实际回滚的差异块数（旧格式回退字段仍兼容） */
+    reverted?: number;
+    /** 因后续被用户手改/删而跳过、或无法安全重建的差异块数 */
+    skipped?: number;
     error?: string;
 }
 
+/** 旧格式备份（没有 .after 文件）用扫描+切片重建清理后基准；重建失败返回 null（安全跳过，绝不退化成整篇覆盖）。 */
+function rebuildAfterForLegacyBackup(path: string, before: string, app: App): string | null {
+    try {
+        const opts =
+            app.metadataCache && typeof app.metadataCache.getFirstLinkpathDest === "function"
+                ? { isResolvable: (dest: string) => !!app.metadataCache.getFirstLinkpathDest(dest, path) }
+                : undefined;
+        const found = scanContent(path, before, opts);
+        const { text, count } = applyIssues(before, found);
+        if (count === 0 || text === before) return null;
+        return text;
+    } catch {
+        return null;
+    }
+}
+
 /**
- * 撤销某一批（默认最近一批）：把备份内容原样写回。
- * 已撤销过的批次会打上 undone 标记，UI 上置灰，防止重复还原覆盖用户后续编辑。
+ * 撤销某一批（默认最近一批）：**逐块差异回滚**，只把本批清理改过的行片段换回原文。
+ * 清理后用户新写/改动的其他内容完整保留；已经被用户再次手改的清理行跳过不动（skipped 计数）。
+ * 已撤销过的批次打上 undone 标记，UI 置灰防止重复还原。
  */
 export async function undoBatch(
     app: App,
@@ -359,15 +390,44 @@ export async function undoBatch(
 
     const dir = `${backupRoot(app, pluginId)}/${target.stamp}`;
     let files = 0;
+    let reverted = 0;
+    let skipped = 0;
     for (const f of target.files) {
         const file = app.vault.getAbstractFileByPath(f.path);
-        if (!(file instanceof TFile)) continue; // 笔记已删/改名 → 跳过，不重建
+        if (!(file instanceof TFile)) { skipped++; continue; } // 笔记已删/改名 → 跳过，不重建
         try {
-            const content = await app.vault.adapter.read(`${dir}/${f.backup}`);
-            await app.vault.modify(file, content);
-            files++;
+            const before = await app.vault.adapter.read(`${dir}/${f.backup}`);
+            let after: string | null = null;
+            if (f.afterBackup) {
+                try {
+                    after = await app.vault.adapter.read(`${dir}/${f.afterBackup}`);
+                } catch {
+                    after = rebuildAfterForLegacyBackup(f.path, before, app);
+                }
+            } else {
+                after = rebuildAfterForLegacyBackup(f.path, before, app);
+            }
+            if (after === null || after === before) { skipped++; continue; }
+
+            let changed = false;
+            let fRev = 0;
+            let fSkp = 0;
+            await app.vault.process(file, (cur) => {
+                const r = rollbackCleanupSpans(before, after as string, cur);
+                fRev = r.reverted;
+                fSkp = r.skipped;
+                if (r.reverted > 0 && r.text !== cur) {
+                    changed = true;
+                    return r.text;
+                }
+                return cur;
+            });
+            if (changed) files++;
+            reverted += fRev;
+            skipped += fSkp;
         } catch (e) {
             console.error("[meaningless-links] 撤销失败:", f.path, e);
+            skipped++;
         }
     }
 
@@ -378,5 +438,5 @@ export async function undoBatch(
       /* 标记失败不影响已还原的内容 */
       swallow('meaningless-links-scan:silent', e)
     }
-    return { files, stamp: target.stamp };
+    return { files, stamp: target.stamp, reverted, skipped };
 }

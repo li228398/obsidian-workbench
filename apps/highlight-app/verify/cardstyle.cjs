@@ -101,31 +101,39 @@ async function loadOnly(blocks) {
   await wait()
   await tick(20)
 
-  head('一、默认样式 = 紧凑列表（既有行为不动）')
+  head('一、默认样式 = 标准知识卡（现行默认），切到极简列表')
   w.__HLB.ingestText(fs.readFileSync(SNAP, 'utf8'), 'snapshot.json')
   await goHash('#/timeline')
   await tick(20)
 
-  ok('默认渲染 333 张块卡', $$('.card').length === 333, `${$$('.card').length} 张`)
-  ok('默认没有知识卡片', $$('.kcard').length === 0, `${$$('.kcard').length} 张`)
-  ok('默认卡片仍是 .src 来源行', $$('.card .src').length === 333, `${$$('.card .src').length} 个`)
-  ok('默认卡片仍是 .c-theme 主题胶囊', $$('.card .c-theme').length > 0, `${$$('.card .c-theme').length} 个`)
-  ok('设置默认是 list', JSON.parse(w.localStorage.getItem('hlb:settings') || '{}').cardStyle !== 'card')
+  const setStyle = async (target) => {
+    for (let i = 0; i < 5 && d.documentElement.getAttribute('data-cstyle') !== target; i++) {
+      $('#btn-cstyle').click()
+      await tick(20)
+    }
+  }
+  ok('设置默认是 card（标准）', d.documentElement.getAttribute('data-cstyle') === 'card', d.documentElement.getAttribute('data-cstyle'))
+  ok('默认渲染 333 张知识卡片', $$('.card.kcard').length === 333, `${$$('.card.kcard').length} 张`)
 
-  // 记下列表态的字数文案，后面要和知识卡片对得上
+  await setStyle('list')
+  ok('顶栏按钮切到极简态', /极简/.test($('#btn-cstyle').textContent) && d.documentElement.getAttribute('data-cstyle') === 'list', $('#btn-cstyle').textContent.trim())
+  ok('极简态 aria-pressed=true', $('#btn-cstyle').getAttribute('aria-pressed') === 'true')
+  ok('极简态渲染 333 张列表卡', $$('.card').length === 333, `${$$('.card').length} 张`)
+  ok('极简态没有知识卡片', $$('.kcard').length === 0, `${$$('.kcard').length} 张`)
+  ok('列表卡仍是 .src 来源行', $$('.card .src').length === 333, `${$$('.card .src').length} 个`)
+  ok('列表卡仍是 .c-theme 主题胶囊', $$('.card .c-theme').length > 0, `${$$('.card .c-theme').length} 个`)
+  ok('设置已持久化 list', JSON.parse(w.localStorage.getItem('hlb:settings')).cardStyle === 'list')
   const listWc = $$('.card .wc').map((e) => e.textContent.trim())
 
-  head('二、切到知识卡片')
-  $('#btn-cstyle').click()
-  await tick(20)
-
-  ok('顶栏按钮切到卡片态', /卡片/.test($('#btn-cstyle').textContent), $('#btn-cstyle').textContent.trim())
-  ok('按钮 aria-pressed=true', $('#btn-cstyle').getAttribute('aria-pressed') === 'true')
+  head('二、顶栏按钮切回标准知识卡片')
+  await setStyle('card')
+  ok('顶栏按钮切到标准态', /标准/.test($('#btn-cstyle').textContent) && d.documentElement.getAttribute('data-cstyle') === 'card', $('#btn-cstyle').textContent.trim())
+  ok('按钮 aria-pressed=false（标准即未偏置态）', $('#btn-cstyle').getAttribute('aria-pressed') === 'false')
   ok('333 张全部变成知识卡片', $$('.card.kcard').length === 333, `${$$('.card.kcard').length} 张`)
   ok('设置已持久化 card', JSON.parse(w.localStorage.getItem('hlb:settings')).cardStyle === 'card')
 
-  const k = $('.card.kcard')
-  ok('① 主题：.kc-theme 存在', !!k.querySelector('.kc-theme'), k.querySelector('.kc-theme') ? k.querySelector('.kc-theme').textContent.trim() : '')
+  const k = $$('.card.kcard').find((el) => el.querySelector('.kc-theme')) || $('.card.kcard')
+  ok('① 主题：有主题的知识卡带 .kc-theme', !!k.querySelector('.kc-theme'), k.querySelector('.kc-theme') ? k.querySelector('.kc-theme').textContent.trim() : '')
   // 2026-10-22 改版：没有标题就不再渲染标题行（旧版「（无标题）」占位已删）
   ok('② 标题：全库不再出现「（无标题）」占位',
     $$('.kcard .kc-title.none').length === 0 && !/（无标题）/.test(k.textContent))
@@ -138,8 +146,8 @@ async function loadOnly(blocks) {
   ok('⑥ 字数：.kc-wc 以「字」收尾', /\d+\s*字$/.test((k.querySelector('.kc-wc') || {}).textContent || ''), (k.querySelector('.kc-wc') || {}).textContent)
 
   head('二·b、改版的视觉契约（主题色身份 / 卡片化）')
-  ok('卡片带主题色变量 --th', /--th:\s*\d+/.test(k.getAttribute('style') || ''), k.getAttribute('style') || '')
-  const hueOf = (el) => ((el.getAttribute('style') || '').match(/--th:\s*(\d+)/) || [])[1]
+  ok('卡片带主题色相偏移变量 --sp', /--sp:\s*-?\d+/.test(k.getAttribute('style') || ''), k.getAttribute('style') || '')
+  const hueOf = (el) => ((el.getAttribute('style') || '').match(/--sp:\s*(-?\d+)/) || [])[1]
   const byTheme = {}
   for (const e of $$('.kcard')) {
     const t = (e.querySelector('.kc-theme') || {}).textContent
@@ -266,7 +274,7 @@ async function loadOnly(blocks) {
   await goHash('#/timeline')
   await tick(20)
   ok('回到时间流已变回列表卡片', $$('.kcard').length === 0 && $$('.card').length === 333, `kcard ${$$('.kcard').length} / card ${$$('.card').length}`)
-  ok('顶栏按钮文案同步回「列表」', /列表/.test($('#btn-cstyle').textContent), $('#btn-cstyle').textContent.trim())
+  ok('顶栏按钮文案同步回「极简」', /极简/.test($('#btn-cstyle').textContent), $('#btn-cstyle').textContent.trim())
 
   head('八、无脚本报错')
   ok('全程无 console.error / 未捕获异常', errors.length === 0, errors.slice(0, 3).join(' | '))

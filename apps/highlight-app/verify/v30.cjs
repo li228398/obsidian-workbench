@@ -237,72 +237,35 @@ const goHash = async (h) => { w.location.hash = h; await tick(60) }
   w.__HLB.applySettings()
 
   /* --------------------------------------------- 四、主题管理（排序/隐藏/色） */
-  head('四、主题管理 · 排序 / 隐藏 / 自定义强调色')
-  store.saveSettings({ themeManage: true })
-  await goHash('#/settings')
-  await tick(120)
-  ok('设置页有主题管理入口', !!$('[data-theme-manage]'))
-  ok('管理面板列出五个主题', $$('.tm-row').length === 5, `${$$('.tm-row').length} 行`)
-  ok('每行有上移/下移', $$('[data-tm-up]').length === 5 && $$('[data-tm-down]').length === 5)
-  ok('每行有隐藏按钮', $$('[data-tm-hide]').length === 5)
-  ok('当前主题标记为「当前」', $$('.tm-row.cur').length === 1)
-  ok('当前主题不能隐藏（按钮禁用）',
-    $('[data-tm-hide="' + d.documentElement.getAttribute('data-theme') + '"]').disabled === true)
-  // 排序
-  const before = $$('.tm-row').map((r) => r.getAttribute('data-tm-row'))
-  const second = before[1]
-  $('[data-tm-up="' + second + '"]').click()
-  await tick(120)
-  const after = $$('.tm-row').map((r) => r.getAttribute('data-tm-row'))
-  ok('上移真的换了顺序', after[0] === second, `${before.join(',')} → ${after.join(',')}`)
-  ok('排序写进设置', (store.loadSettings().themeOrder || []).length === 5)
-  // 隐藏
-  const hideTarget = after[after.length - 1]
-  $('[data-tm-hide="' + hideTarget + '"]').click()
-  await tick(120)
-  ok('隐藏后从选择器里消失', !$('[data-theme-pick="' + hideTarget + '"]'), hideTarget)
-  ok('隐藏写进设置', (store.loadSettings().themeHidden || []).indexOf(hideTarget) >= 0)
-  $('[data-tm-hide="' + hideTarget + '"]').click()
-  await tick(120)
-  ok('取消隐藏后回来', !!$('[data-theme-pick="' + hideTarget + '"]'))
-  // 自定义强调色
-  const accentKey = 'forest'
-  store.saveSettings({ theme: accentKey, themeAccent: { [accentKey]: '#B4553A' } })
+  head('四、五套精选主题选择器 + 旧主题管理残留清理')
+  // 主题收敛到 5 套后，排序/隐藏/自定义强调色面板已下线（applySettings 会主动清掉旧 --accent 内联残留）；
+  // 这里反向验证：老用户 localStorage 里残留的 themeManage/themeAccent/themeHidden 不会污染新主题系统。
+  store.saveSettings({ themeManage: true, themeHidden: ['cream', 'glass'], themeAccent: { page: '#B4553A' } })
   w.__HLB.applySettings()
-  await tick(60)
-  const accVar = d.documentElement.style.getPropertyValue('--accent').trim()
-  ok('自定义强调色落到 --accent', accVar.toUpperCase() === '#B4553A', accVar)
-  ok('派生了 accent-2', !!d.documentElement.style.getPropertyValue('--accent-2'))
-  ok('派生了 accent-soft', !!d.documentElement.style.getPropertyValue('--accent-soft'))
-  // 管理面板里的色块要显示当前生效的颜色（默认色 / 自定义色）
-  // 设置页是整块重渲的，写完设置必须显式重渲一次（同值 hash 不触发 hashchange）
   await goHash('#/settings')
   await tick(120)
-  w.__HLB.render()
-  await tick(120)
-  const swatch = $('[data-tm-accent="forest"]')
-  ok('管理面板每行都有色块', !!swatch)
-  ok('色块 value 等于自定义色', swatch && swatch.value.toUpperCase() === '#B4553A',
-    swatch && swatch.value)
-  ok('色块标了 custom 态', !!$('.tm-color.custom'))
-  // 取消自定义 → 清掉内联覆盖
-  store.saveSettings({ themeAccent: {} })
+  ok('设置页有五套主题选择按钮', $$('[data-theme-pick]').length === 5, $$('[data-theme-pick]').map((b) => b.getAttribute('data-theme-pick')).join(','))
+  ok('旧排序/隐藏配置不再隐藏主题', $$('[data-theme-pick="cream"]').length === 1 && $$('[data-theme-pick="glass"]').length === 1)
+  ok('旧主题管理面板不复活', $$('.tm-row').length === 0 && $$('[data-tm-hide]').length === 0)
+  ok('旧自定义强调色内联残留被清掉', d.documentElement.style.getPropertyValue('--accent').trim() === '')
+
+  // 逐个点 5 个主题卡：真实改 data-theme、写进设置、切换 .on
+  for (const key of ['news', 'night', 'glass', 'cream', 'page']) {
+    $('[data-theme-pick="' + key + '"]').click()
+    await tick(60)
+    ok('点选主题 ' + key + ' 生效并持久化', d.documentElement.getAttribute('data-theme') === key && store.loadSettings().theme === key)
+  }
+  ok('点选后当前卡只有一张 .on', $$('.theme-card.on').length === 1 && $('.theme-card.on').getAttribute('data-theme-pick') === 'page')
+
+  // 三档卡片样式：极简 / 标准 / 精美 都能选
+  ok('三档卡片样式按钮齐全', $$('[data-cstyle-pick]').length === 3)
+  for (const cs of ['list', 'card', 'mag']) {
+    $('[data-cstyle-pick="' + cs + '"]').click()
+    await tick(60)
+    ok('点选卡片样式 ' + cs + ' 落到 data-cstyle 与设置', d.documentElement.getAttribute('data-cstyle') === cs && store.loadSettings().cardStyle === cs)
+  }
+  store.saveSettings({ cardStyle: 'card', themeManage: false, themeHidden: [], themeAccent: {} })
   w.__HLB.applySettings()
-  await tick(60)
-  ok('取消自定义后内联覆盖被清掉', d.documentElement.style.getPropertyValue('--accent').trim() === '',
-    d.documentElement.style.getPropertyValue('--accent'))
-  // 排序不影响功能：把主题顺序整个打乱，选主题仍然工作
-  store.saveSettings({ themeOrder: ['ink', 'season', 'anime', 'newspaper', 'forest'] })
-  await goHash('#/settings')
-  await tick(120)
-  // 同值 hash 不触发 hashchange —— 设置页可能还停在旧 DOM，必须显式重渲一次
-  w.__HLB.render()
-  await tick(120)
-  const selOrder = $$('[data-theme-pick]').map((b) => b.getAttribute('data-theme-pick'))
-  ok('自定义顺序下选择器按新顺序排',
-    selOrder.join(',') === 'ink,season,anime,newspaper,forest',
-    selOrder.join(','))
-  store.saveSettings({ themeOrder: [], themeHidden: [], themeAccent: {}, themeManage: false })
 
   /* --------------------------------------------------------- 五、卫生 */
   head('五、卫生检查')

@@ -125,6 +125,7 @@ function makeDom(query) {
     const e2 = makeDom('?nodemo=1&noguide=1')
     await e2.wait(); await e2.tick(30)
     e2.w.__HLB.ingestText(snapText, 'snapshot.json')
+    e2.w.location.hash = '#/timeline'
     await e2.tick(700)
     ok('引导被参数禁用', !e2.$('#guide'))
     ok('数据仍然正常载入', e2.$$('.card').length > 0, `${e2.$$('.card').length} 张卡`)

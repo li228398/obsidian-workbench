@@ -149,7 +149,7 @@ async function boot() {
     const before = $$('.card').length
     likeBtn.click()
     await tick(10)
-    ok('点喜欢后按钮变成 ♥', likeBtn.textContent.trim() === '♥', likeBtn.textContent.trim())
+    ok('点喜欢后按钮变成已喜欢态（SVG i-on + lk-1）', !!likeBtn.querySelector('svg.i-on') && likeBtn.classList.contains('lk-1'), likeBtn.className)
     ok('点喜欢不触发整页重渲染（卡片数不变）', $$('.card').length === before)
     ok('点喜欢不把用户弹回顶部（补批状态保留）', H.winState().shown >= BATCH)
   }

@@ -23,46 +23,52 @@ const $$ = (s) => Array.from(d.querySelectorAll(s))
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0))
 const goHash = async (h) => { w.location.hash = h; await tick(10) }
 
+let pass = 0, fail = 0
+const ok = (name, cond, extra) => {
+  if (cond) { pass++; console.log('  ✅ ' + name + (extra ? '  ' + extra : '')) }
+  else { fail++; console.log('  ❌ ' + name + (extra ? '  ' + extra : '')) }
+}
+
 ;(async () => {
   await new Promise((r) => { if (d.readyState === 'complete') return r(); w.addEventListener('load', r) })
   await tick(20)
-  const text = fs.readFileSync(SNAP, 'utf8')
-  w.__HLB.ingestText(text, 'snapshot.json')
-  await tick(20)
+  w.__HLB.ingestText(fs.readFileSync(SNAP, 'utf8'), 'snapshot.json')
+  await tick(40)
 
-  // ---- 文件流：展开 / 收起 ----
-  await goHash('#/files')
+  // ---- 按文档流：行点击与 toggle 按钮展开 / 收起 ----
+  await goHash('#/files?mode=doc')
   const fi = $('.fileitem')
+  ok('按文档流渲染 .fileitem', !!fi)
   const fp = fi.getAttribute('data-path')
-  console.log('初始 expandedFiles 大小:', w.__HLB.S.expandedFiles.size)
-  fi.click(); await tick(10)
-  const afterExpand = { size: w.__HLB.S.expandedFiles.size, has: w.__HLB.S.expandedFiles.has(fp), blocks: $$('.fileblocks .card').length }
-  console.log('展开后:', JSON.stringify(afterExpand))
-  // 再次点击同一个 fileitem 头部收起
-  $('.fileitem').click(); await tick(10)
-  const afterCollapse = { size: w.__HLB.S.expandedFiles.size, has: w.__HLB.S.expandedFiles.has(fp), blocks: $$('.fileblocks .card').length }
-  console.log('收起后:', JSON.stringify(afterCollapse))
-  console.log('>>> 文件流收起是否生效:', afterCollapse.has === false && afterCollapse.blocks === 0)
+  fi.click(); await tick(20)
+  ok('点行身展开文件块', w.__HLB.S.expandedFiles.has(fp) && $$('.fileblocks .card').length > 0)
+  $('.fileitem').click(); await tick(20)
+  ok('再点行身收起（expandedFiles 清除且无残留块 DOM）', !w.__HLB.S.expandedFiles.has(fp) && $$('.fileblocks').length === 0)
+  $('[data-ftoggle="' + fp + '"]').click(); await tick(20)
+  ok('点 toggle 按钮展开', w.__HLB.S.expandedFiles.has(fp) && $$('.fileblocks .card').length > 0)
+  $('[data-ftoggle="' + fp + '"]').click(); await tick(20)
+  ok('再点 toggle 按钮收起', !w.__HLB.S.expandedFiles.has(fp) && $$('.fileblocks').length === 0)
 
-  // 用 toggle 按钮展开再收起
-  $('.fileitem [data-ftoggle]').click(); await tick(10)
-  const tExpand = w.__HLB.S.expandedFiles.has(fp)
-  $('.fileitem [data-ftoggle]').click(); await tick(10)
-  const tCollapse = w.__HLB.S.expandedFiles.has(fp)
-  console.log('>>> toggle 按钮 展开/收起:', tExpand, '/', tCollapse, '| 收起是否生效:', tCollapse === false)
-
-  // ---- 增量流：下钻到文件层，展开 / 收起 ----
-  await goHash('#/incr')
-  $$('.incritem')[0].click(); await tick(10)
-  $$('.incritem')[0].click(); await tick(10)
-  $$('.incritem')[0].click(); await tick(10)
+  // ---- 按增量流：年/月/日切换 + 当日文档 .incgroup 展开收起 ----
+  const incrTab = $('[data-flow-mode="incr"]')
+  ok('文件流有「按增量」切换按钮', !!incrTab)
+  incrTab.click(); await tick(40)
+  ok('按增量模式渲染年/月/日导航', $$('[data-incr-year]').length > 0 && $$('[data-incr-month]').length > 0 && $$('.incr-day').length > 0)
+  ok('默认选中有新增的当日并渲染文档行 .incgroup', $$('.incgroup').length > 0, `${$$('.incgroup').length} 行`)
+  const days = $$('.incr-day')
+  if (days.length > 1) {
+    const targetDay = days[1].getAttribute('data-incr-day')
+    days[1].click(); await tick(40)
+    ok('点另一天后选中态切换', w.__HLB.S.incrDay === targetDay, `incrDay=${w.__HLB.S.incrDay}`)
+  }
   const ig = $('.incgroup')
-  const key = ig.querySelector('[data-itoggle]').getAttribute('data-itoggle')
-  ig.querySelector('[data-itoggle]').click(); await tick(10)
-  const iExpand = w.__HLB.S.expandedIncr.has(key) && $$('.incblocks .card').length > 0
-  ig.querySelector('[data-itoggle]').click(); await tick(10)
-  const iCollapse = w.__HLB.S.expandedIncr.has(key) === false && $$('.incblocks .card').length === 0
-  console.log('>>> 增量流 toggle 展开:', iExpand, '| 收起:', iCollapse)
+  const key = ig.getAttribute('data-key')
+  const ib = ig.querySelector('[data-itoggle]')
+  ib.click(); await tick(20)
+  ok('增量文档 toggle 展开当日高亮块', w.__HLB.S.expandedIncr.has(key) && $$('.incblocks .card').length > 0)
+  $('.incgroup [data-itoggle]').click(); await tick(20)
+  ok('增量文档 toggle 再点收起', !w.__HLB.S.expandedIncr.has(key) && $$('.incblocks').length === 0)
 
-  process.exit(0)
+  console.log(`\n—— 结果：${pass} 通过 / ${fail} 失败`)
+  process.exit(fail ? 1 : 0)
 })().catch((e) => { console.error('异常:', e); process.exit(1) })

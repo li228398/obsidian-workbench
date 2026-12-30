@@ -40,7 +40,8 @@ const head = (t) => out.push('', `## ${t}`)
 
 /* ------------------------------------------------------------------ 纯函数层 */
 
-const similar = require(path.join(HERE, 'src', 'similar.js'))
+require(path.join(HERE, 'src', 'similar.js'))
+const similar = globalThis.HL.similar
 
 const raw = JSON.parse(fs.readFileSync(SNAP, 'utf8'))
 const PH = '这是一条刻意写得较长的正文首行，用来避免被解析逻辑误判为标题，从而覆盖无标题高亮块的渲染与统计路径。'

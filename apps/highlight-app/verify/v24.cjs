@@ -37,7 +37,8 @@ const head = (t) => out.push('', `## ${t}`)
 
 /* ---------------------------------------------------------- 纯函数：语法解析 */
 
-const query = require(path.join(HERE, 'src', 'query.js'))
+require(path.join(HERE, 'src', 'query.js'))
+const query = globalThis.HL.query
 const snap0 = JSON.parse(fs.readFileSync(SNAP, 'utf8'))
 
 const mkIx = (b) => ({
@@ -186,13 +187,12 @@ const setQ = async (q) => {
   // 所以测试要按真实交互点勾选框，别整行乱点。
   const clickRow = (row) => {
     const chk = row.querySelector('.tagchk')
-    const tri = row.querySelector('.tagtri')
-    ;((tri && tri.textContent && chk) ? chk : row).click()
+    ;(chk || row).click()
   }
   clickRow(rows[0]); await tick(20)
   ok('点第一个 → tagsSel 1 个', S.tagsSel.size === 1 && S.tagFilter === Array.from(S.tagsSel)[0], JSON.stringify(Array.from(S.tagsSel)))
   const oneN = w.__HLB.S.tagsSel.size
-  $('#btn-tags').click(); await tick(20)
+  await tick(20)
   const rows2 = $$('#tagtree-body .tagnode-row[data-tag]').filter((r) => r.getAttribute('data-tag'))
   clickRow(rows2[1]); await tick(30)
   ok('再点第二个 → 多选 2 个', S.tagsSel.size === 2, `${S.tagsSel.size} 个`)
@@ -361,25 +361,16 @@ const setQ = async (q) => {
   ok('窄屏回到单栏', !$('#main').classList.contains('two-col'))
 
   /* ---------------------------------------------------- 9. 主题与字体 */
-  head('九、5 主题 × 深浅 / 6 字体')
-  const themeKeys = ['newspaper', 'forest', 'ink', 'season', 'anime']
+  head('九、5 套精选主题深浅 / 字体')
+  const themeKeys = ['page', 'news', 'night', 'glass', 'cream']
   let themeOk = 0
   for (const k of themeKeys) {
-    for (const mode of ['light', 'dark']) {
-      store.saveSettings({ theme: k, mode })
-      w.__HLB.applySettings()
-      const html2 = d.documentElement
-      if (html2.getAttribute('data-theme') === k && html2.getAttribute('data-mode') === mode) themeOk++
-    }
+    store.saveSettings({ theme: k })
+    w.__HLB.applySettings()
+    const html2 = d.documentElement
+    if (html2.getAttribute('data-theme') === k && html2.getAttribute('data-mode') === (k === 'night' ? 'dark' : 'light')) themeOk++
   }
-  ok('5 主题 × 2 深浅 全部落到位', themeOk === 10, `${themeOk}/10`)
-  store.saveSettings({ theme: 'season', season: 'autumn', mode: 'light' })
-  w.__HLB.applySettings()
-  ok('四季可锁季', d.documentElement.getAttribute('data-season') === 'autumn')
-  store.saveSettings({ season: 'auto' })
-  w.__HLB.applySettings()
-  const seasonNow = d.documentElement.getAttribute('data-season')
-  ok('auto 时按月份取季', ['spring', 'summer', 'autumn', 'winter'].indexOf(seasonNow) >= 0, seasonNow)
+  ok('5 套精选主题全部落位且深浅模式正确', themeOk === 5, `${themeOk}/5`)
   store.saveSettings({ theme: 'forest', mode: 'light', font: 'solid' })
   w.__HLB.applySettings()
   const st = d.documentElement.style
@@ -391,23 +382,15 @@ const setQ = async (q) => {
   ok('切回系统字体：权重复位', st.getPropertyValue('--app-fw') === '400')
 
   /* ---------------------------------------------------- 10. 主题差异化（静态守门） */
-  head('十、主题差异化：四季换底 / 二次元换结构')
-  const css = fs.readFileSync(path.join(HERE, 'styles.css'), 'utf8')
-  const seasonBg = (s) => new RegExp('\\[data-season="' + s + '"\\]\\{[^}]*--bg:').test(css)
-  const seasonDarkBg = (s) => new RegExp('data-mode="dark"\\]\\[data-season="' + s + '"\\]\\{[^}]*--bg:').test(css)
-  const missBg = ['spring', 'summer', 'autumn', 'winter'].filter((s) => !seasonBg(s))
-  ok('四季各自改了背景色（只换主色等于没换季）', missBg.length === 0, missBg.join(',') || '4/4')
-  const missDark = ['spring', 'summer', 'autumn', 'winter'].filter((s) => !seasonDarkBg(s))
-  ok('暗色四季也各自换底', missDark.length === 0, missDark.join(',') || '4/4')
-  // v37：二次元恢复漫画骨架（切角 / 气泡标签 / 网点 / 标题描边），配色仍是天空蓝白，
-  // 墨线改雾蓝 —— 所以旧断言反过来验：切角要回来、气泡要回来，但不是重墨黑边。
-  ok('动漫主题有分层天光底（不是纯色换肤）',
-    /html\[data-theme="anime"\] body\{[^}]*radial-gradient/.test(css))
-  ok('动漫主题卡片保留漫画切角（clip-path 削右上角，挂在 .card 本体）',
-    /html\[data-theme="anime"\] \.card\{[^}]*clip-path:polygon\(0 0, ?calc\(100% - 1[45]px\) 0/.test(css))
-  ok('动漫主题标签是对话气泡（尖角回来了）',
-    /html\[data-theme="anime"\] \.tag[^{]*\{[^}]*border-radius:11px 11px 11px 2px/.test(css))
-  ok('墨线用雾蓝而不是重墨黑边', /--ink:#4E7FA8/.test(css))
+  head('十、主题差异化：五套底色/材质各自独立')
+  const css = ['styles.css', 'redesign.css', 'usage-pages.css'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8')).join('\n')
+  const blockOf = (k) => (new RegExp('html\\[data-theme="' + k + '"\\]\\{[^}]*\\}').exec(css) || [''])[0]
+  const bgs = ['page', 'news', 'night', 'glass', 'cream'].map((k) => (/--bg:([^;]+)/.exec(blockOf(k)) || [])[1]).filter(Boolean)
+  ok('五套主题各自底色 --bg 互不相同（不是只换主色）', bgs.length === 5 && new Set(bgs).size === 5, bgs.join(' / '))
+  ok('墨夜是完整深底配色（color-scheme: dark + 深底 --bg）', /color-scheme:\s*dark/.test(blockOf('night')) && /--bg:#1[0-9A-Fa-f]{5}/.test(blockOf('night')))
+  ok('玻璃有半透明面板与毛玻璃模糊', /--panel:rgba\(/.test(blockOf('glass')) && /backdrop-filter:\s*blur/.test(css))
+  ok('日报走中性黑白报刊低饱和路线（--chh-s:0%）', /--chh-s:\s*0%/.test(blockOf('news')))
+  ok('纸页与奶油色相家族拉开（--accent-h 不同）', /--accent-h:38/.test(blockOf('page')) && /--accent-h:137/.test(blockOf('cream')))
 
   /* ------------------------------------------- 11. 闪念 + 引用台账 + 闭环导出 */
   head('十一、闪念收集箱 / 引用台账 / 闭环导出')
@@ -416,7 +399,8 @@ const setQ = async (q) => {
   const appSrc = fs.readFileSync(path.join(HERE, 'src', 'app.js'), 'utf8')
 
   // —— 纯函数层：块格式必须与插件 blockToCallout 逐字对得上
-  const notedoc = require(path.join(HERE, 'src', 'notedoc.js'))
+  require(path.join(HERE, 'src', 'notedoc.js'))
+  const notedoc = globalThis.HL.notedoc
   const one = notedoc.toCallout({
     id: 'hl-1762222222-abcde', ts: 1762222222000, theme: '笔记',
     tags: ['闪念', '测试'], body: '第一行\n\n第三行 带 #内联标签',
@@ -535,7 +519,8 @@ const setQ = async (q) => {
 
   /* ---------------------------------------------------- 12. 拼音首字母 */
   head('十二、拼音首字母搜索')
-  const py = require(path.join(HERE, 'src', 'pinyin.js'))
+  require(path.join(HERE, 'src', 'pinyin.js'))
+  const py = globalThis.HL.pinyin
   ok('常用字首字母对得上', py.initials('检索') === 'js', py.initials('检索'))
   ok('多字连打', py.initials('复利效应') === 'flxy', py.initials('复利效应'))
   ok('「制」是 z 不是 w（Intl 排序那条错路就在这里翻车）', py.initialOf('制') === 'z', py.initialOf('制'))

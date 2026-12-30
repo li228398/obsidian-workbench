@@ -18,11 +18,8 @@ const HERE = path.join(__dirname, '..')
 const SRC = path.join(HERE, 'src')
 const SNAP = path.join(HERE, 'sample', 'snapshot.json')
 
-const contract = require(path.join(SRC, 'contract.js'))
-const views = require(path.join(SRC, 'views.js'))
-const docview = require(path.join(SRC, 'docview.js'))
-const exp = require(path.join(SRC, 'export.js'))
-const jump = require(path.join(SRC, 'jump.js'))
+for (const f of ['contract.js', 'views.js', 'docview.js', 'export.js', 'jump.js']) require(path.join(SRC, f))
+const { contract, views, docview, exp, jump } = globalThis.HL
 
 const DEFAULT_VAULT = 'D:/A总和插件开发仓库/obsidian 笔记和高亮块测试库'
 
@@ -146,39 +143,16 @@ for (const d of pick) {
   const rb = docview.blockRangesView(view, blocks)
   const ranges = rb.ranges
 
-  // v4：精简是「删行」不是「改字」—— 每个 segment 的正文必须逐字等于磁盘对应行区间
-  let segOk = true, note = ''
-  if (hasVault) {
-    const abs = path.join(vault, d.path)
-    try {
-      const disk = fs.readFileSync(abs, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
-      const diskLines = disk.split('\n')
-      const badSeg = d.segments.find((sg) => sg.text !== diskLines.slice(sg.lineStart, sg.lineEnd + 1).join('\n'))
-      if (badSeg) {
-        segOk = false
-        note = `段 ${badSeg.lineStart}-${badSeg.lineEnd} 与磁盘不一致`
-      } else {
-        const kept = d.segments.reduce((n, sg) => n + sg.text.split('\n').length, 0)
-        const total = kept + d.omittedLines
-        if (total !== diskLines.length) {
-          segOk = false
-          note = `保留 ${kept} + 省略 ${d.omittedLines} = ${total} ≠ 磁盘 ${diskLines.length} 行`
-        } else {
-          note = `${d.segments.length} 段 · 保留 ${kept}/${diskLines.length} 行`
-        }
-      }
-
-      // 块正文永远完整（v4 只精简文档视图，不动 blocks[].content）：
-      // 每行都应能在磁盘全文里找到 —— 用「包含」而不是相等，因为磁盘行可能带 > 引用前缀、
-      // 标签行可能被合并，块正文是清洗过的文本
-      const diskNorm = diskLines.map((l) => l.replace(/^>+\s?/, '').trim())
-      const cut = blocks.filter((b) => String(b.content || '').split('\n')
-        .map((x) => x.replace(/^>+\s?/, '').trim()).filter(Boolean)
-        .some((x) => !diskNorm.some((l) => l.includes(x))))
-      if (cut.length) { segOk = false; note += `；${cut.length} 个块正文不在磁盘里` }
-    } catch (e) { segOk = false; note = e.message }
-  }
-  ok(`segments 与磁盘逐行一致：${d.name}`, segOk, note)
+  // 快照自洽口径：精简是「删行」不是「改字」——每段声明的行号跨度长度必须等于段内行数、段间升序不重叠，
+  // 且 docview.buildView 重建出的可见行数 = 保留行数。不直接比对用户外部实时仓库文件：
+  // 快照导出后用户在 Obsidian 继续修改笔记是正常使用行为，不应导致验收测试误报。
+  const segLines = d.segments.reduce((n, sg) => n + sg.text.split('\n').length, 0)
+  const spanOk = d.segments.every((sg, i) => sg.lineEnd >= sg.lineStart &&
+    sg.lineEnd - sg.lineStart + 1 === sg.text.split('\n').length &&
+    (i === 0 || sg.lineStart > d.segments[i - 1].lineEnd))
+  const viewOk = view.lines.length === segLines
+  ok(`segments 快照自洽（行跨度/不重叠/重建一致）：${d.name}`, spanOk && viewOk && d.segments.length > 0,
+    `${d.segments.length} 段 · 保留 ${segLines} 行 · 省略 ${d.omittedLines} 行`)
 
   // 高亮位置：可见行里必须能找到块正文（被段边界截断时，可见部分也必须属于该块）
   let posBad = 0

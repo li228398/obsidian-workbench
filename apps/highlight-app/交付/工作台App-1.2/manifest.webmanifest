@@ -1,0 +1,16 @@
+{
+  "name": "工作台 · 配套 App",
+  "short_name": "工作台",
+  "description": "Obsidian 工作台插件的配套 App：数据总览、时间流、日历、文档与大纲、健康管理与创作回顾。断网也能用。",
+  "start_url": "./highlight-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E9E5DB",
+  "theme_color": "#E9E5DB",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

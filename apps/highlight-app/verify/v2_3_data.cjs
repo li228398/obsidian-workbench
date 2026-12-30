@@ -178,8 +178,11 @@ function enrichedSnap() {
   ok('大纲收藏 2 条', $$('.dt-ol').length === 2, `${$$('.dt-ol').length} 条`)
   ok('大纲收藏显示分组路径与进度', /论文 \/ 待读/.test(favText) && /60%/.test(favText))
   ok('大纲收藏显示已读大纲计数', /1\s*已读大纲/.test(favText.replace(/\s+/g, ' ')), ($('.dt-prefs-chips')?.textContent || '').replace(/\s+/g, ' ').trim())
-  ok('显示 md 备份状态', /大纲收藏备份\.md/.test(favText) && /md 备份已就绪/.test(favText))
-  ok('说明导出 JSON 可在 Obsidian 设置里回导', /从 JSON 备份回导/.test(favText))
+  ok('统计卡显示 md 备份状态与导出备份按钮', /md 备份/.test((($('.dt-prefs-chips') || {}).textContent || '')) && !!$('[data-dt-backup]'), ($('.dt-prefs-chips') || {}).textContent || '')
+  $('[data-lb-backup-help]').click(); await tick(20)
+  const bkDrText = ($('#drawer') || {}).textContent || ''
+  ok('点 i 打开备份说明抽屉且含 Obsidian JSON 回导路径', $('#drawer') && !$('#drawer').hidden && /从 JSON 备份回导/.test(bkDrText) && /当前备份状态/.test(bkDrText))
+  w.__HLB.closeDrawer(); await tick(10)
   ok('独立页有「只看未读」筛选', $$('[data-lib-filter]').length === 2)
   $('[data-lib-filter="unread"]').click(); await tick(20)
   ok('只看未读：喜欢文档剩 1 条、大纲收藏剩 1 条', $$('.dt-fav').length === 1 && $$('.dt-ol').length === 1, `${$$('.dt-fav').length} / ${$$('.dt-ol').length}`)

@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v1.1'
+  const SW_VER = 'v1.2'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -1042,6 +1042,8 @@
     syncMobileShell()
     syncTopbarVar()
     const r = parseHash()
+    // 离开星系星图路由（含去块/文档详情）立即停掉 rAF、计时器与 window 监听
+    if (!(r.kind === 'tab' && r.tab === 'galaxy') && window.HL && HL.galaxyView && HL.galaxyView.isMounted()) HL.galaxyView.unmount()
     // v3.1：搜索覆盖层只在搜索视图/结果里保留；点结果或切到别的视图后自动收起。
     // 从别的页面进入搜索（「更多 → 搜索」或深链 #/search）时自动唤起覆盖层并聚焦，
     // 避免移动端落在搜索页却看不见输入框；用户显式关闭后同一路由内重渲染不再强行弹回。
@@ -1104,7 +1106,7 @@
     return renderTab()
   }
 
-  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel', 'rhythm', 'plugin-usage', 'me']
+  const TABS = ['data', 'library', 'timeline', 'files', 'docs', 'flip', 'like', 'calendar', 'review', 'stats', 'search', 'grow', 'updates', 'archive', 'reply', 'note', 'draft', 'health', 'home', 'channel', 'galaxy', 'rhythm', 'plugin-usage', 'me']
 
   /**
    * 视图导航的**唯一真源**（v27）。
@@ -1125,6 +1127,7 @@
         { key: 'flip', icon: 'flip', label: '翻阅', desc: '一次几张，像翻卡牌' },
         { key: 'calendar', icon: 'calendar', label: '日历', desc: '月历 / 热力，点某天看当天' },
         { key: 'channel', icon: 'channel', label: '频道', desc: '订阅主题 / 标签，像刷频道一样翻卡片' },
+        { key: 'galaxy', icon: 'compass', label: '星系星图', desc: '文档为恒星、高亮为行星：2D 星系星图与主题星域探索' },
         { key: 'review', icon: 'review', label: '每日回顾', desc: '每天 3 张旧卡，把忘了的捞回来' },
         { key: 'docs', icon: 'docs', label: '文档', desc: '文档库 + 逐行渲染' },
         { key: 'files', icon: 'files', label: '文件流', desc: '按文档或按增量时间浏览，年 / 月切换 + 日 → 文档' },
@@ -6354,7 +6357,47 @@
     if (tab === 'reply') return renderReply()
     if (tab === 'note') return renderNotes()
     if (tab === 'draft') return renderDraft()
+    if (tab === 'galaxy') return renderGalaxyPage()
     return renderTimeline()
+  }
+
+  /** 星系星图（App 1.2）：深空画布由 HL.galaxyView 接管；跳回原块 / 文档全文 / Obsidian 全部复用 App 既有跳转 */
+  function renderGalaxyPage() {
+    const M = window.HL && HL.galaxyModel
+    const V = window.HL && HL.galaxyView
+    if (!M || !V) {
+      main().innerHTML = '<div class="empty"><div class="t1">星系星图组件未加载</div><button type="button" id="gx-reload">重新加载</button></div>'
+      const rb = $('gx-reload')
+      if (rb) rb.onclick = () => location.reload()
+      return
+    }
+    const blocks = S.snap && Array.isArray(S.snap.blocks) ? S.snap.blocks : []
+    const jumpMod = (window.HL && HL.jump) || null
+    V.mount(main(), {
+      openBlock: (blockId) => {
+        go('#/block/' + encodeURIComponent(blockId))
+        window.scrollTo(0, 0)
+      },
+      openDocFile: (filePath, blockId) => {
+        const hasDoc = Array.isArray(S.snap && S.snap.docs) && S.snap.docs.some((d) => d && d.path === filePath)
+        if (hasDoc) {
+          go('#/doc/' + encodeURIComponent(filePath) + (blockId ? '?at=' + encodeURIComponent(blockId) : ''))
+          window.scrollTo(0, 0)
+          return
+        }
+        if (jumpMod && S.snap) jumpMod.open(jumpMod.openUrl(S.snap.vaultName, filePath), toast)
+      },
+      openInObsidian: (filePath, lineNumber) => {
+        if (!filePath || !S.snap || !jumpMod) return
+        const url = lineNumber != null ? jumpMod.advancedUriUrl(S.snap.vaultName, filePath, lineNumber) : jumpMod.openUrl(S.snap.vaultName, filePath)
+        jumpMod.open(url, toast)
+      },
+      copyBlock: (blockId, content) => { copyText(String(content || ''), blockId || '') },
+      copyText: (text) => { copyText(String(text || ''), '') },
+      openInfo: (title, html) => openDrawer(title, html),
+      closeDrawer: () => closeDrawer(),
+      toast: (m) => toast(m),
+    }, blocks)
   }
 
   /* ------------------------------------------------------ 镜像更新记录 */
@@ -10098,6 +10141,7 @@
         <div class="dt-quick-h">接下来</div>
         <div class="dt-quick-btns">
           <button class="dt-btn" data-dt-go="#/timeline">去时间流</button>
+          <button class="dt-btn" data-dt-go="#/galaxy">星系星图</button>
           <button class="dt-btn ghost" data-dt-go="#/flip">翻几张</button>
           <button class="dt-btn ghost" data-dt-go="#/calendar">看日历</button>
           <button class="dt-btn ghost" data-dt-go="#/stats">详细统计</button>
@@ -13175,6 +13219,8 @@
       if (td && !td.hidden) { closeTagDrawer(); return true }
       const pal = $('cmdk')
       if (pal && !pal.hidden) { closeCmdk(); return true }
+      // 星系星图分层退出（菜单/框选/路径/聚焦/时间轴/详情/钻取）优先于离开页面
+      if (S.tab === 'galaxy' && window.HL && HL.galaxyView && HL.galaxyView.handleBack()) return true
       const k = parseKind(location.hash)
       if (k.kind === 'block' || k.kind === 'doc') {
         // 退回"进详情前那一页"，而不是 history.back()：

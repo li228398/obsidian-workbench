@@ -594,7 +594,7 @@ export class MeaninglessLinkView extends ItemView {
 
         bar.createSpan({
             cls: "so-footer__hint",
-            text: "改前自动备份，可整批撤销",
+            text: "改前自动备份，撤销不覆盖新编辑",
         });
         this.refreshFooter();
     }
@@ -686,7 +686,7 @@ export class MeaninglessLinkView extends ItemView {
         new ConfirmModal(
             this.app,
             "撤销本批修复",
-            `将把 ${last.files.length} 篇笔记还原为 ${last.createdAt} 备份的内容（共 ${last.total} 处链接改动）。\n还原后本轮修复即作废，不能再来一次「重做」。`,
+            `只把本批改过的链接恢复为 ${last.createdAt} 备份时的原样（共 ${last.total} 处，涉及 ${last.files.length} 篇笔记）。\n你之后新写或改过的其他内容会保留；位置对不上的改动会自动跳过。`,
             "撤销",
             false,
             () => void this.doUndo(last.stamp)
@@ -700,7 +700,10 @@ export class MeaninglessLinkView extends ItemView {
                 new Notice(res.error);
                 return;
             }
-            new Notice(`已还原 ${res.files} 篇笔记。`);
+            new Notice(
+                `已回滚 ${res.reverted ?? 0} 处清理改动（涉及 ${res.files} 篇笔记）` +
+                `${res.skipped ? `，另有 ${res.skipped} 处因后续手动修改被保留` : ""}。`
+            );
             await this.scan();
         } catch (e) {
             console.error("[meaningless-links] 撤销失败:", e);

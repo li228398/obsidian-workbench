@@ -9,14 +9,14 @@
  * 根因：以前只有那个小三角能展开，点到行身任何别处都变成
  *       「选标签 + 关抽屉」——想钻进子树却被踢出导航，看起来就像平铺。
  * 修复：父节点整行（除勾选框）都是展开/收起，勾选框才负责选择；
- *       展开永远不关抽屉；选择（明确动作）在窄屏才收起看结果。
+ *       展开永远不关抽屉；v2.7 起勾选标签也保持抽屉打开，方便连续勾选多个标签。
  *
  * 本脚本锁死：
  *   ① 默认折叠（顶层以下不渲染）
  *   ② 点父节点行身 → 展开子树 且 抽屉不关
  *   ③ 再点父节点行身 → 收起
- *   ④ 点父节点勾选框 → 选中该标签 且 窄屏收起抽屉
- *   ⑤ 点叶子行 → 选中 且 窄屏收起抽屉
+ *   ④ 点父节点勾选框 → 选中该标签 且 抽屉保持打开（v2.7）
+ *   ⑤ 点叶子行 → 选中 且 抽屉保持打开（v2.7）
  *
  * 用法：node verify/tagtree.cjs
  */
@@ -50,7 +50,11 @@ html = html.replace(/<script src="(src\/[^"]+)"[^>]*><\/script>/g, (_, p) =>
 html = html.replace(/<script>\s*if \('serviceWorker'[\s\S]*?<\/script>/, '')
 
 const errors = []
-const dom = new JSDOM(html, { url: 'https://hlb.test/', runScripts: 'dangerously', pretendToBeVisual: true })
+const dom = new JSDOM(html, { url: 'https://hlb.test/', runScripts: 'dangerously', pretendToBeVisual: true,
+  beforeParse(win) {
+    win.innerWidth = 390
+    win.matchMedia = () => ({ matches: false, media: '(min-width:921px)', onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false } })
+  } })
 const w = dom.window
 const d = w.document
 
@@ -70,7 +74,7 @@ const wait = () => new Promise((r) => {
 })
 
 // 窄屏模拟：jsdom 默认没有 matchMedia → isWideNav() 返回 false → 走抽屉路径
-ok('当前是窄屏（抽屉）模式，便于验证「退出导航栏」', w.matchMedia === undefined || (typeof w.matchMedia === 'function' && w.matchMedia('(min-width:921px)').matches === false),
+ok('当前是窄屏（抽屉）模式，便于验证「退出导航栏」', typeof w.matchMedia === 'function' && w.matchMedia('(min-width:921px)').matches === false,
   `matchMedia=${typeof w.matchMedia}`)
 
 ;(async () => {
@@ -87,7 +91,7 @@ ok('当前是窄屏（抽屉）模式，便于验证「退出导航栏」', w.ma
   ok('导航抽屉已打开', $('#tagdrawer').hidden === false)
 
   const rows = () => $$('.tagnode-row')
-  const parentRow = () => rows().find((r) => { const t = r.querySelector('.tagtri'); return t && t.textContent })
+  const parentRow = () => rows().find((r) => { const t = r.querySelector('.tagtri'); return !!(t && t.querySelector('svg')) })
   const childRows = () => rows().filter((r) => (r.getAttribute('data-tag') || '').includes('/'))
   const drawerOpen = () => $('#tagdrawer').hidden === false
 
@@ -117,21 +121,22 @@ ok('当前是窄屏（抽屉）模式，便于验证「退出导航栏」', w.ma
   p2.querySelector('.tagchk').click()
   await tick(10)
   ok('该父标签进入了选择集', w.__HLB.S.tagsSel.has(pTag), `tagsSel=${[...w.__HLB.S.tagsSel].join(',')}`)
-  ok('窄屏选择后抽屉收起（看结果）', $('#tagdrawer').hidden === true)
+  ok('窄屏勾选父标签后抽屉保持打开（v2.7 连续勾选口径）', $('#tagdrawer').hidden === false)
 
   head('⑤ 点叶子行 → 选中 且 窄屏收起抽屉')
   // 先清掉刚才的筛选，重新开抽屉
   w.__HLB.S.tagsSel.clear(); w.__HLB.render()
-  $('#btn-tags').click(); await tick(10)
-  const leaf = rows().find((r) => { const t = r.querySelector('.tagtri'); return !t || !t.textContent }) && rows().find((r) => {
-    const t = r.querySelector('.tagtri'); return (!t || !t.textContent) && r.getAttribute('data-tag')
+  if ($('#tagdrawer').hidden) $('#btn-tags').click()
+  await tick(10)
+  const leaf = rows().find((r) => {
+    const t = r.querySelector('.tagtri'); return (!t || !t.querySelector('svg')) && r.getAttribute('data-tag')
   })
   ok('找到叶子节点（无 ▸/▾）', !!leaf, leaf ? `#${leaf.getAttribute('data-tag')}` : '无')
   if (leaf) {
     const lTag = leaf.getAttribute('data-tag')
     leaf.click(); await tick(10)
     ok('叶子标签进入选择集', w.__HLB.S.tagsSel.has(lTag), `tagsSel=${[...w.__HLB.S.tagsSel].join(',')}`)
-    ok('窄屏选择后抽屉收起', $('#tagdrawer').hidden === true)
+    ok('窄屏点叶子标签后抽屉保持打开（v2.7）', $('#tagdrawer').hidden === false)
   }
 
   head('⑥ 运行期错误')

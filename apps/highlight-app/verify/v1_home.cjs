@@ -69,7 +69,7 @@ function makeDom(extra) {
     ['回顾', '.hm-review{'], ['搜索 chip', '.hm-chip{'], ['快捷入口', '.hm-links{'], ['窄屏', '@media(max-width:420px)'],
   ]) ok(`新 class 有 CSS：${name}`, cssSeg.includes(sel))
   ok('触摸目标 ≥34px', /\.hm-go\{[^}]*min-height:34px/.test(cssSeg) && /\.hm-chip\{[^}]*min-height:34px/.test(cssSeg))
-  ok('启动页设置默认值是 timeline', /startView: 'timeline'/.test(storeSrc))
+  ok('启动页设置默认值是 data（v2.0 起默认进数据页）', /startView: 'data'/.test(storeSrc))
   ok('设置页有启动页开关', /data-startview-pick/.test(appSrc))
   ok('命令面板仍由 NAV_ALL 自动带出 home', /id: 'view-' \+ v\.key/.test(appSrc))
 

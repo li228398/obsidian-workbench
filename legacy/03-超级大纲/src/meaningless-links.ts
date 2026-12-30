@@ -428,3 +428,198 @@ export function applyIssues(
     out += content.slice(last);
     return { text: out, count };
 }
+
+// ============================================================
+// 撤销差异回滚（只回滚本批清理改过的行片段，不整篇覆盖用户后续编辑）
+// ============================================================
+
+interface RollbackHunk {
+    /** 清理后文本里的连续行片段（要在 current 里找到并换回 before） */
+    after: string[];
+    /** 清理前文本里对应的原始行片段 */
+    before: string[];
+    /** 紧邻上方的未变上下文行（最多 4 行） */
+    pre: string[];
+    /** 紧邻下方的未变上下文行（最多 4 行） */
+    post: string[];
+    /** 在清理后文本里的起始行号（用于就近定位） */
+    aStart: number;
+}
+
+function splitAnyEol(text: string): string[] {
+    return String(text || "").split(/\r\n|\n/);
+}
+
+/**
+ * 把 before→after 的差异切成一个个互不重叠的行片段块。
+ * 先剥离公共前后缀，再用有界前瞻（±30 行内锚点对齐）把相距很远的修改拆成独立块，
+ * 复杂度 O(n×窗口)，大笔记上也不会 O(n²) 卡死。
+ */
+function computeCleanupHunks(beforeLines: string[], afterLines: string[]): RollbackHunk[] {
+    let p = 0;
+    const maxPrefix = Math.min(beforeLines.length, afterLines.length);
+    while (p < maxPrefix && beforeLines[p] === afterLines[p]) p++;
+    let suf = 0;
+    while (
+        suf < maxPrefix - p &&
+        beforeLines[beforeLines.length - 1 - suf] === afterLines[afterLines.length - 1 - suf]
+    ) suf++;
+
+    const bEndLim = beforeLines.length - suf;
+    const aEndLim = afterLines.length - suf;
+    const bMid = beforeLines.slice(p, bEndLim);
+    const aMid = afterLines.slice(p, aEndLim);
+    const rawHunks: Array<{ bStart: number; bEnd: number; aStart: number; aEnd: number }> = [];
+
+    let i = 0;
+    let j = 0;
+    let cs = 0;
+    let ds = 0;
+    const closeChunk = (bi: number, aj: number) => {
+        if (bi > cs || aj > ds) {
+            rawHunks.push({
+                bStart: cs + p,
+                bEnd: bi + p,
+                aStart: ds + p,
+                aEnd: aj + p,
+            });
+        }
+    };
+
+    while (i < bMid.length || j < aMid.length) {
+        if (i < bMid.length && j < aMid.length && bMid[i] === aMid[j]) {
+            closeChunk(i, j);
+            i++;
+            j++;
+            cs = i;
+            ds = j;
+            continue;
+        }
+        // 在 ±30 行内找下一个能对齐的公共行锚点，选 (di+dj) 最小的推进量
+        let bestDi = -1;
+        let bestDj = -1;
+        let bestCost = Infinity;
+        const maxDi = Math.min(30, bMid.length - i);
+        const maxDj = Math.min(30, aMid.length - j);
+        for (let di = 0; di <= maxDi; di++) {
+            for (let dj = 0; dj <= maxDj; dj++) {
+                if (di === 0 && dj === 0) continue;
+                const ni = i + di;
+                const nj = j + dj;
+                const hit =
+                    ni < bMid.length && nj < aMid.length
+                        ? bMid[ni] === aMid[nj]
+                        : ni === bMid.length && nj === aMid.length;
+                if (!hit) continue;
+                const cost = di + dj;
+                if (cost < bestCost || (cost === bestCost && (bestDi < 0 || di < bestDi))) {
+                    bestCost = cost;
+                    bestDi = di;
+                    bestDj = dj;
+                }
+            }
+        }
+        if (bestDi < 0) {
+            // 理论上到末尾总能对齐长度边界，兜底直接收尾
+            i = bMid.length;
+            j = aMid.length;
+        } else {
+            i += bestDi;
+            j += bestDj;
+        }
+    }
+    closeChunk(i, j);
+
+    const out: RollbackHunk[] = [];
+    for (const h of rawHunks) {
+        const before = beforeLines.slice(h.bStart, h.bEnd);
+        const after = afterLines.slice(h.aStart, h.aEnd);
+        if (before.length === 0 || after.length === 0) continue; // 纯增/删行不是链接替换块，安全跳过
+        out.push({
+            before,
+            after,
+            pre: beforeLines.slice(Math.max(0, h.bStart - 4), h.bStart),
+            post: afterLines.slice(h.aEnd, Math.min(afterLines.length, h.aEnd + 4)),
+            aStart: h.aStart,
+        });
+    }
+    return out;
+}
+
+function matchContext(cur: string[], idx: number, len: number, pre: string[], post: string[]): number {
+    let score = 0;
+    for (let k = pre.length - 1, pos = idx - 1; k >= 0 && pos >= 0; k--, pos--) {
+        if (cur[pos] !== pre[k]) break;
+        score++;
+    }
+    for (let k = 0, pos = idx + len; k < post.length && pos < cur.length; k++, pos++) {
+        if (cur[pos] !== post[k]) break;
+        score++;
+    }
+    return score;
+}
+
+/**
+ * 差异回滚纯函数：给定「清理前 before」「清理后 after」和「用户当前文本 current」，
+ * 只把清理改过的行片段还原回 before 原样：
+ * - current 里能找到未被后续手改的清理结果行 → 换回 before 对应行（保留行尾换行风格）；
+ * - 用户在别处新增/删除/修改了行 → 上下文平移后仍能正确定位，完整保留；
+ * - 用户已经把清理后的那一行又手改/删了（找不到精确 after 行）→ 跳过不动（skipped++），绝不覆盖。
+ *
+ * 返回 { text, reverted, skipped }（reverted/skipped 以差异块计，UI 表述为「处」）。
+ */
+export function rollbackCleanupSpans(
+    before: string,
+    after: string,
+    current: string
+): { text: string; reverted: number; skipped: number } {
+    if (current === before || after === before) {
+        return { text: current, reverted: 0, skipped: 0 };
+    }
+    const eol = current.includes("\r\n") ? "\r\n" : "\n";
+    const bLines = splitAnyEol(before);
+    const aLines = splitAnyEol(after);
+    const hunks = computeCleanupHunks(bLines, aLines);
+    if (hunks.length === 0) return { text: current, reverted: 0, skipped: 0 };
+
+    const cur = splitAnyEol(current);
+    let reverted = 0;
+    let skipped = 0;
+    let approxOffset = 0;
+    let lastCursor = 0;
+
+    for (const h of hunks) {
+        const est = Math.max(lastCursor, Math.min(cur.length, h.aStart + approxOffset));
+        const candidates: number[] = [];
+        for (let k = 0; k + h.after.length <= cur.length; k++) {
+            if (k < lastCursor) continue; // 单调不回退，避免多个相同片段互相抢位
+            let ok = true;
+            for (let m = 0; m < h.after.length; m++) {
+                if (cur[k + m] !== h.after[m]) { ok = false; break; }
+            }
+            if (ok) candidates.push(k);
+        }
+        if (candidates.length === 0) {
+            skipped++;
+            continue;
+        }
+        let bestIdx = candidates[0];
+        let bestCtx = -1;
+        let bestDist = Infinity;
+        for (const k of candidates) {
+            const ctx = matchContext(cur, k, h.after.length, h.pre, h.post);
+            const dist = Math.abs(k - est);
+            if (ctx > bestCtx || (ctx === bestCtx && dist < bestDist)) {
+                bestIdx = k;
+                bestCtx = ctx;
+                bestDist = dist;
+            }
+        }
+        cur.splice(bestIdx, h.after.length, ...h.before);
+        approxOffset += h.before.length - h.after.length;
+        lastCursor = bestIdx + h.before.length;
+        reverted++;
+    }
+
+    return { text: cur.join(eol), reverted, skipped };
+}

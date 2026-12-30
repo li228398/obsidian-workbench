@@ -214,7 +214,7 @@ const S = () => w.__HLB.S
   await tick(20)
   const swV = (/const SW_VER = '(v\d+\.\d+)'/.exec(appSrc) || [])[1]
   const caV = (/const CACHE = 'hlb-shell-(v\d+\.\d+)'/.exec(swSrc) || [])[1]
-  ok('工作台 1.0 且 SW 缓存同版本', swV === 'v1.0' && swV === caV, `${swV} / ${caV}`)
+  ok('工作台正式版（≥v1.0）且 SW 缓存同版本', require('./version.cjs').isAtLeast(swV, 'v1.0') && swV === caV, `${swV} / ${caV}`)
   ok('页面无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
 
   out.push('', `—— 结果：${pass} 通过 / ${fail} 失败`)

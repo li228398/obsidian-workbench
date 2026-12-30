@@ -58,11 +58,11 @@ function makeDom() {
 
 ;(async () => {
   head('① 静态结构：两级路由 / 三来源 / 三出口 / 版本')
-  ok('HTML 在 app.js 前加载 channel.js', /src\/channel\.js[\s\S]{0,200}src\/app\.js/.test(html0))
+  ok('HTML 在 app.js 前加载 channel.js', /src\/channel\.js[\s\S]{0,400}src\/app\.js/.test(html0))
   ok('SW 预缓存含 channel.js', /'\.\/src\/channel\.js'/.test(swSrc))
-  ok('版本升到 v1.1 且 SW 同版', /SW_VER = 'v1\.1'/.test(appSrc) && /CACHE = 'hlb-shell-v1\.1'/.test(swSrc))
-  ok('TABS 含 channel', /const TABS = \[[^\]]*'channel'\]/.test(appSrc))
-  ok('NAV_GROUPS 有频道入口', /key: 'channel', icon: '📡'/.test(appSrc))
+  ok('版本不低于 v1.1 且 SW 同版', (() => { const { readVersion, isAtLeast } = require('./version.cjs'); const r = readVersion(HERE); return r.ver === r.cache && isAtLeast(r.ver, 'v1.1') })())
+  ok('TABS 含 channel', /const TABS = \[[\s\S]{0,400}'channel'[\s\S]{0,400}\]/.test(appSrc))
+  ok('NAV_GROUPS 有频道入口', /key: 'channel', icon: 'channel', label: '频道'/.test(appSrc))
   ok('parseHash 解析两级 #/channel/<id>', /seg\[0\] === 'channel'[\s\S]{0,160}chId:/.test(appSrc))
   ok('renderTab 分发到频道页', /tab === 'channel'\) return renderChannelPage/.test(appSrc))
   ok('频道内返回先退到列表', /k\.kind === 'channel' && k\.id\) \{ go\('#\/channel'\)/.test(appSrc))
@@ -86,7 +86,9 @@ function makeDom() {
   ok('pack 白名单自动收 hlb: 前缀', /PREFIXES = \[[^\]]*'hlb:'/.test(packSrc))
   ok('pack 有「频道」分组', /key: 'channel', name: '频道订阅与标记'/.test(packSrc) && /startsWith\('hlb:channel:'\)/.test(packSrc))
   ok('clearAll 会清频道数据', /globalThis\.HL\.channel/.test(storeSrc) && /\.clearAll\(\)/.test(storeSrc))
-  const cssSeg = css.slice(css.indexOf('频道视图 · v1.1'))
+  const chStart = css.indexOf('频道视图 · v1.1')
+  const chEnd = css.indexOf('/* ═══', chStart + 40)
+  const cssSeg = css.slice(chStart, chEnd > chStart ? chEnd : undefined)
   ok('新增样式全走主题变量', /var\(--panel\)/.test(cssSeg) && /var\(--text\)/.test(cssSeg) && !/#[0-9a-fA-F]{6}/.test(cssSeg))
   // 注释里会写「无 position:fixed」，断言只看声明，不误伤说明文字
   ok('无浮层 / 无横向滚动', !/position\s*:\s*fixed\s*[;}]/.test(cssSeg) && !/overflow-x\s*:\s*auto/.test(cssSeg))
@@ -103,7 +105,8 @@ function makeDom() {
     key: (i) => Object.keys(mem)[i],
     get length() { return Object.keys(mem).length },
   }
-  const ch = require(path.join(HERE, 'src', 'channel.js'))
+  require(path.join(HERE, 'src', 'channel.js'))
+  const ch = globalThis.HL.channel
   const blocks = [
     { id: 'a', theme: '联邦', tags: ['联邦/议会'], content: 'x'.repeat(300), createdAt: '2026-11-20T10:00:00Z' },
     { id: 'b', theme: '联邦', tags: ['联邦/法律'], content: 'y'.repeat(100), createdAt: '2026-11-19T10:00:00Z' },

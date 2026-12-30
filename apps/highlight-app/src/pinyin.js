@@ -15,8 +15,8 @@
 (function (root, factory) {
   const api = factory()
   if (typeof module === "object" && module.exports) module.exports = api
-  else { root.HL = Object.assign(root.HL || {}, { pinyin: api }) }
-})(typeof self !== "undefined" ? self : this, function () {
+  root.HL = Object.assign(root.HL || {}, { pinyin: api })
+})(typeof globalThis !== "undefined" ? globalThis : (typeof self !== "undefined" ? self : this), function () {
   "use strict"
 
   /** GB2312 一级汉字，按拼音排列（3755 字） */

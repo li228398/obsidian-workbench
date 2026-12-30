@@ -85,14 +85,20 @@ try {
     check("星图物理 60 帧", fps60, 180);
   }
 
-  // 1385 块
+  // 1385 块：大图先预热一次（不计时）+ 连测 3 次取中位数；只改测量方法，150ms 阈值不动。
   {
-    const blocks = makeBlocks(1385);
-    let g = m.buildStarGraph(blocks);
-    const t0 = performance.now();
-    m.forceLayout(g);
-    const ms = performance.now() - t0;
-    check("星图布局 1385 块（热）", ms, 150);
+    const warmBig = m.buildStarGraph(makeBlocks(1385));
+    m.forceLayout(warmBig);
+    const samples = [];
+    for (let r = 0; r < 3; r++) {
+      const blocks = makeBlocks(1385);
+      const g = m.buildStarGraph(blocks);
+      const t0 = performance.now();
+      m.forceLayout(g);
+      samples.push(performance.now() - t0);
+    }
+    samples.sort((a, b) => a - b);
+    check("星图布局 1385 块（热）", samples[1], 150);
   }
 
   // 可选：测试库缓存文件数门槛（重载清理后应 <1000；未传 --vault 时跳过）

@@ -9,7 +9,7 @@ $root = $PSScriptRoot
 $webRoot = Split-Path $root -Parent
 Set-Location $root
 
-if (-not $Out) { $Out = Join-Path (Join-Path $webRoot '交付\apk') '工作台-android-1.1.apk' }
+if (-not $Out) { $Out = Join-Path (Join-Path $webRoot '交付\apk') '工作台-android-1.2.apk' }
 
 $javaHome = 'D:\Android\android-dev\jdk17'
 $sdkHome = 'D:\Android\android-dev\android-sdk'
@@ -25,7 +25,7 @@ $dst = Join-Path $root 'app\src\main\assets\public'
 if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
 
-foreach ($f in @('highlight-app.html', 'styles.css', 'redesign.css', 'usage-pages.css', 'library-hub.css', 'service-worker.js', 'manifest.webmanifest')) {
+foreach ($f in @('highlight-app.html', 'styles.css', 'redesign.css', 'usage-pages.css', 'library-hub.css', 'galaxy.css', 'service-worker.js', 'manifest.webmanifest')) {
   $src = Join-Path $webRoot $f
   if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $dst -Force }
 }

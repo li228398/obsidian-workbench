@@ -24,8 +24,8 @@
 (function (root, factory) {
   const api = factory()
   if (typeof module === 'object' && module.exports) module.exports = api
-  else { root.HL = Object.assign(root.HL || {}, { notedoc: api }) }
-})(typeof self !== 'undefined' ? self : this, function () {
+  root.HL = Object.assign(root.HL || {}, { notedoc: api })
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this), function () {
   'use strict'
 
   /** 与插件 themeNameToCalloutSuffix 完全一致：只清掉会破坏 callout/CSS 语法的字符 */

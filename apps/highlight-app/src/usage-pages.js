@@ -1401,11 +1401,11 @@
     </section>`
 
     const apkCard = `<section class="rt-card rt-apk-card">
-      <div class="rt-card-h"><div><h3>安卓 App 下载与安装</h3><p>工作台 1.1 · APK 离线构建在仓库内 · 含系统用量直读桥</p></div></div>
-      <div class="rt-apk-meta">版本 1.1（构建 15）<br>包名 <code>com.highlightblock.reader</code>（覆盖安装保留本机数据）</div>
-      <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/工作台-android-1.1.apk</code>（交付文件夹与 zip 根目录也各放了一份）。</p>
+      <div class="rt-card-h"><div><h3>安卓 App 下载与安装</h3><p>工作台 1.2 · APK 离线构建在仓库内 · 含 2D 星系星图 · 含系统用量直读桥</p></div></div>
+      <div class="rt-apk-meta">版本 1.2（构建 16）<br>包名 <code>com.highlightblock.reader</code>（覆盖安装保留本机数据）</div>
+      <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/工作台-android-1.2.apk</code>（交付文件夹与 zip 根目录也各放了一份）。</p>
       <div class="rt-acts">
-        <a class="mini primary rt-dl-link" href="./工作台App-1.1-android.apk" download="工作台-android-1.1.apk">${ic('download')}<span>下载本目录内 APK</span></a>
+        <a class="mini primary rt-dl-link" href="./工作台App-1.2-android.apk" download="工作台-android-1.2.apk">${ic('download')}<span>下载本目录内 APK</span></a>
       </div>
       <ol class="rt-apk-steps">
         <li>电脑下载后发到小米手机直接装；若数据线连电脑并开了 USB 调试，双击交付目录里的 <code>安装APK到手机.bat</code> 一键安装。</li>

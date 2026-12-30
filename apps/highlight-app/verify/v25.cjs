@@ -36,7 +36,8 @@ const head = (t) => out.push('', `## ${t}`)
 
 /* ======================================================= 一、纯函数分桶 */
 
-const lc = require(path.join(HERE, 'src', 'linechart.js'))
+require(path.join(HERE, 'src', 'linechart.js'))
+const lc = globalThis.HL.linechart
 const NOW = new Date(2026, 9, 15).getTime()   // 2026-10-15（本地时区，测的是本地分桶）
 const mk = (theme, y, m, d) => ({ id: 'b' + Math.random(), theme, createdAt: new Date(y, m - 1, d).getTime() })
 

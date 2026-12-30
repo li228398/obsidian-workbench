@@ -144,6 +144,8 @@ const CASES = [
     check: async (env) => {
       const { w, $, $$, tick } = env
       await tick(200)
+      w.location.hash = '#/timeline'
+      await tick(30)
       ok('快照真的载入了', $$('.card').length > 0, `${$$('.card').length} 张卡`)
       ok('块数 333', w.__HLB.S.snap && w.__HLB.S.snap.blocks.length === 333, String(w.__HLB.S.snap && w.__HLB.S.snap.blocks.length))
       ok('记录了本次读入时间', !!w.__HLB.S.readAt)

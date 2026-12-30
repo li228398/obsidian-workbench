@@ -36,8 +36,9 @@ class FakeLS {
 const L = new FakeLS()
 globalThis.localStorage = L
 
-const pack = require('../src/pack.js')
-const store = require('../src/store.js')
+require('../src/pack.js')
+require('../src/store.js')
+const { pack, store } = globalThis.HL
 const { readVersion, isAtLeast } = require('./version.cjs')
 
 /* ------------------------------------------------------------ ① 数据层 */
@@ -144,7 +145,9 @@ for (const [name, sel] of [
   ['KPI 卡', '.hp-kpis{'], ['配额条', '.hp-quota-bar{'], ['明细行', '.hp-row{'],
   ['待办行', '.hp-todo-row{'], ['差异预览', '.hp-preview{'], ['窄屏', '@media(max-width:420px)'],
 ]) ok(`新 class 有 CSS：${name}`, css.includes(sel))
-ok('新增样式全走主题变量', /var\(--panel\)/.test(css.slice(css.indexOf('数据健康 · v1.0'))) && !/#[0-9a-fA-F]{6}/.test(css.slice(css.indexOf('数据健康 · v1.0'))))
+const hpS = css.indexOf('数据健康 · v1.0'), hpH = css.indexOf('*/', hpS), hpE = css.indexOf('/*', hpH + 2)
+const hpCss = css.slice(hpS, hpE > hpS ? hpE : undefined)
+ok('新增样式全走主题变量', /var\(--panel\)/.test(hpCss) && !/#[0-9a-fA-F]{6}/.test(hpCss))
 ok('两个新脚本都进了 HTML 且带 defer', /src\/snapstore\.js" defer/.test(html) && /src\/pack\.js" defer/.test(html))
 ok('两个新脚本都进了 SW 预缓存', /'\.\/src\/snapstore\.js'/.test(sw) && /'\.\/src\/pack\.js'/.test(sw))
 ok('app.js 仍是最后一个脚本', /src="src\/app\.js"/.test((html.match(/<script src="src\/[^"]+"[^>]*>/g) || []).slice(-1)[0] || ''))
