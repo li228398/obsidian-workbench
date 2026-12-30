@@ -93,6 +93,8 @@ export class BookmarkView extends ItemView {
     private waypointQuery = "";
     /** 路标搜索框是否持有焦点：重渲染会重建输入框，必须把焦点还回去 */
     private waypointSearchFocused = false;
+    /** 2026-12-30 审查修复：上次渲染的条件键，条件未变的重绘恢复滚动容器滚动位置 */
+    private lastRenderKey = "";
     /**
      * 路标索引 path → { mtime, wps }。
      *
@@ -187,6 +189,15 @@ export class BookmarkView extends ItemView {
         this.contentEl.addClass("hdbm-root");
         const shell = mountShell(this.contentEl, { mode: "inner" });
         const container = shell.body;
+        // 2026-12-30 审查修复：container 是 scroll 容器，container.empty() 重建内容时滚动位置会丢 ——
+        // 展开/收起分组、全展全折、收藏增删、刷新都会把长列表打回顶部。条件（模式/排序/搜索词/多选）
+        // 未变的重绘恢复滚动位置；换条件回顶部看新结果。
+        const renderKey =
+            this.viewMode === "waypoints"
+                ? `wp|${this.waypointQuery.trim().toLowerCase()}|${this.waypointGroupByFile}`
+                : `bm|${this.sortBy}|${this.sortDir}|${this.filter}|${this.selectMode}`;
+        const keepScroll = this.lastRenderKey === renderKey ? container.scrollTop : 0;
+        this.lastRenderKey = renderKey;
         container.empty();
         shell.head.empty();
 
@@ -198,7 +209,7 @@ export class BookmarkView extends ItemView {
         if (this.viewMode === "waypoints") {
             this.buildHeader(shell.head);
             // 路标页有自己的容器：搜索/切组织方式时只重绘这一块，卡头不受影响
-            void this.renderWaypoints(container.createDiv({ cls: "hdbm-wp-host" }));
+            void this.renderWaypoints(container.createDiv({ cls: "hdbm-wp-host" }), keepScroll);
             return;
         }
 
@@ -248,6 +259,7 @@ export class BookmarkView extends ItemView {
             console.error("[BookmarkView] 渲染收藏面板失败:", e);
             container.createDiv({ cls: "hdbm-empty", text: "收藏面板渲染出错，详见控制台。" });
         }
+        if (keepScroll > 0) container.scrollTop = keepScroll;
     }
 
     /** 头部图标按钮：统一走 Lucide，避免 emoji 在不同主题/字体下大小不一 */
@@ -336,7 +348,7 @@ export class BookmarkView extends ItemView {
         }, 150);
     }
 
-    private async renderWaypoints(host: HTMLElement): Promise<void> {
+    private async renderWaypoints(host: HTMLElement, keepScroll = 0): Promise<void> {
         host.empty();
         const all = await this.ensureWaypointIndex();
         const q = this.waypointQuery.trim().toLowerCase();
@@ -403,8 +415,19 @@ export class BookmarkView extends ItemView {
         search.addEventListener("blur", () => {
             this.waypointSearchFocused = false;
         });
-        search.addEventListener("input", () => {
+        // 2026-12-30 审查修复：组字期不重绘（重绘会把正在组字的输入框换掉、打断拼音），结束再筛
+        let wpComposing = false;
+        search.addEventListener("compositionstart", () => {
+            wpComposing = true;
+        });
+        search.addEventListener("compositionend", () => {
+            wpComposing = false;
             this.waypointQuery = search.value;
+            void this.renderWaypoints(host);
+        });
+        search.addEventListener("input", (ev) => {
+            this.waypointQuery = search.value;
+            if (wpComposing || (ev as InputEvent).isComposing) return;
             void this.renderWaypoints(host);
         });
 
@@ -446,6 +469,8 @@ export class BookmarkView extends ItemView {
               swallow('bookmark-view:silent', e)
             }
         }
+        // 条件未变的重绘（文件变动刷新 / 展开折叠）恢复外层滚动容器的滚动位置
+        if (keepScroll > 0 && host.parentElement) host.parentElement.scrollTop = keepScroll;
     }
 
     private basenameOf(p: string): string {
@@ -720,8 +745,21 @@ export class BookmarkView extends ItemView {
         clearBtn.style.display = this.filterRaw ? "flex" : "none";
 
         let timer: ReturnType<typeof setTimeout> | null = null;
-        searchInput.addEventListener("input", () => {
+        // 2026-12-30 审查修复：中文拼音组字期不触发 200ms 延迟筛选渲染 —— 否则 pause 超过 200ms
+        // 就会整页重建把正在组字的输入框换掉，拼音被打断。等 compositionend 再落筛选。
+        let composing = false;
+        searchInput.addEventListener("compositionstart", () => {
+            composing = true;
+            if (timer) { clearTimeout(timer); timer = null; }
+        });
+        searchInput.addEventListener("compositionend", () => {
+            composing = false;
             clearBtn.style.display = searchInput.value ? "flex" : "none";
+            this.applyFilter(searchInput.value);
+        });
+        searchInput.addEventListener("input", (ev) => {
+            clearBtn.style.display = searchInput.value ? "flex" : "none";
+            if (composing || (ev as InputEvent).isComposing) return;
             if (timer) clearTimeout(timer);
             timer = setTimeout(() => this.applyFilter(searchInput.value), 200);
         });

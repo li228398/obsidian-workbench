@@ -16,6 +16,7 @@ const read = (...parts: string[]): string => readFileSync(join(process.cwd(), ..
 const incomplete = read("src", "modules", "changelog", "ports", "01", "views", "incomplete-notes-view.ts");
 const channel = read("src", "modules", "changelog", "ports", "01", "views", "channel-view.ts");
 const propTree = read("src", "modules", "changelog", "ports", "01", "views", "property-tree-view.ts");
+const bookmark = read("src", "modules", "outline", "ports", "03", "bookmark-view.ts");
 
 test("未完成笔记：搜索框组字期不重建，重建后回焦并还原光标", () => {
   assert.ok(incomplete.includes("searchComposing"), "需有组字期标记");
@@ -50,4 +51,16 @@ test("属性浏览器：整页重绘按列表条件恢复滚动位置", () => {
   assert.ok(propTree.includes("lastRenderedKey"), "需有上次渲染条件键");
   assert.ok(propTree.includes("const keepScroll = this.lastRenderedKey === listKey && this.bodyEl ? this.bodyEl.scrollTop : 0;"), "条件相同才保留旧 bodyEl 的 scrollTop");
   assert.ok(propTree.includes("if (keepScroll > 0) this.bodyEl.scrollTop = keepScroll;"), "renderBody 后恢复滚动");
+});
+
+test("大纲收藏：重绘恢复滚动位置，两个搜索框都有组字期守卫", () => {
+  assert.ok(bookmark.includes("private lastRenderKey = \"\""), "需有上次渲染条件键");
+  assert.ok(bookmark.includes("const keepScroll = this.lastRenderKey === renderKey ? container.scrollTop : 0;"), "条件相同才保留容器滚动位置");
+  assert.ok(bookmark.includes("if (keepScroll > 0) container.scrollTop = keepScroll;"), "收藏列表渲染后恢复滚动");
+  assert.ok(bookmark.includes("this.renderWaypoints(container.createDiv({ cls: \"hdbm-wp-host\" }), keepScroll)"), "路标页也要把滚动量传下去");
+  assert.ok(bookmark.includes("if (keepScroll > 0 && host.parentElement) host.parentElement.scrollTop = keepScroll;"), "路标页渲染后恢复外层滚动");
+  assert.ok(bookmark.includes('searchInput.addEventListener("compositionstart"'), "收藏搜索框需监听 compositionstart");
+  assert.ok(bookmark.includes("if (composing || (ev as InputEvent).isComposing) return;"), "收藏搜索框组字期不得触发筛选重绘");
+  assert.ok(bookmark.includes('search.addEventListener("compositionstart"'), "路标搜索框需监听 compositionstart");
+  assert.ok(bookmark.includes("if (wpComposing || (ev as InputEvent).isComposing) return;"), "路标搜索框组字期不得重绘");
 });
