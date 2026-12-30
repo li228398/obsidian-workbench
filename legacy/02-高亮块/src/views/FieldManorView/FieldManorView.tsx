@@ -241,10 +241,16 @@ const { plugin, app, onNavigate, onEdit } = props
     setBusy(true)
     try {
       // 初筛觉得无价值：直接离开收件箱(taskDoneIds) + 记入「最近丢弃」(谷仓可找回 7 天)
+      const base = pdRef.current
       const next: PastureData = withFlow({
-        ...pd,
-        taskDoneIds: Array.from(new Set([...pd.taskDoneIds, id])),
-        discarded: [...(pd.discarded ?? []).filter((d) => d.id !== id), { id, at: Date.now() }],
+        ...base,
+        taskDoneIds: Array.from(new Set([...base.taskDoneIds, id])),
+        discarded: [...(base.discarded ?? []).filter((d) => d.id !== id), { id, at: Date.now() }],
+        pastureIds: (base.pastureIds ?? []).filter((x) => x !== id),
+        pastureCurated: (base.pastureCurated ?? []).filter((x) => x !== id),
+        ripeMarks: (base.ripeMarks ?? []).filter((r) => r.id !== id),
+        skippedIds: (base.skippedIds ?? []).filter((x) => x !== id),
+        pastureExcluded: Array.from(new Set([...(base.pastureExcluded ?? []), id])),
       }, 'release', id)
       await savePasture(plugin, next)
       setPd(next)
@@ -283,10 +289,17 @@ const { plugin, app, onNavigate, onEdit } = props
     try {
       const now = Date.now()
       const idSet = new Set(ids)
+      const base = pdRef.current
+      // 放走必须从资源池/精品/成熟/暂放里摘干净，否则 pastureInfo 仍会把它算回池里，卡片点完不消失
       const next: PastureData = {
-        ...pd,
-        taskDoneIds: Array.from(new Set([...pd.taskDoneIds, ...ids])),
-        discarded: [...(pd.discarded ?? []).filter((d) => !idSet.has(d.id)), ...ids.map((id) => ({ id, at: now }))],
+        ...base,
+        taskDoneIds: Array.from(new Set([...(base.taskDoneIds ?? []), ...ids])),
+        discarded: [...(base.discarded ?? []).filter((d) => !idSet.has(d.id)), ...ids.map((id) => ({ id, at: now }))],
+        pastureIds: (base.pastureIds ?? []).filter((id) => !idSet.has(id)),
+        pastureCurated: (base.pastureCurated ?? []).filter((id) => !idSet.has(id)),
+        ripeMarks: (base.ripeMarks ?? []).filter((r) => !idSet.has(r.id)),
+        skippedIds: (base.skippedIds ?? []).filter((id) => !idSet.has(id)),
+        pastureExcluded: Array.from(new Set([...(base.pastureExcluded ?? []), ...ids])),
       }
       await savePasture(plugin, next); setPd(next)
       new Notice(`已放走 ${ids.length} 块，7 天内可在资源池旧料找回`)
@@ -333,15 +346,19 @@ const { plugin, app, onNavigate, onEdit } = props
     setBusy(true)
     try {
       const idSet = new Set(ids)
-      const next: PastureData = kind === 'archived'
-        ? { ...pd, archivedIds: (pd.archivedIds ?? []).filter((id) => !idSet.has(id)) }
-        : {
-            ...pd,
-            taskDoneIds: (pd.taskDoneIds ?? []).filter((id) => !idSet.has(id)),
-            discarded: (pd.discarded ?? []).filter((d) => !idSet.has(d.id)),
-          }
+      const base = pdRef.current
+      // 旧料「找回」统一回到资源池：清归档/丢弃/暂放/黑名单并补回 pastureIds，避免只清标记却落回看不见的地方
+      const next: PastureData = {
+        ...base,
+        archivedIds: (base.archivedIds ?? []).filter((id) => !idSet.has(id)),
+        taskDoneIds: (base.taskDoneIds ?? []).filter((id) => !idSet.has(id)),
+        discarded: kind === 'discarded' ? (base.discarded ?? []).filter((d) => !idSet.has(d.id)) : (base.discarded ?? []),
+        pastureIds: Array.from(new Set([...(base.pastureIds ?? []), ...ids])),
+        pastureExcluded: (base.pastureExcluded ?? []).filter((id) => !idSet.has(id)),
+        skippedIds: (base.skippedIds ?? []).filter((id) => !idSet.has(id)),
+      }
       await savePasture(plugin, next); setPd(next)
-      new Notice(`已找回 ${ids.length} 块`)
+      new Notice(`已找回 ${ids.length} 块，回到资源池`)
     } finally { setBusy(false) }
   }
   const setDispositions = async (entries: Array<{ blockId: string; disposition: CitationDisposition | null }>) => {
@@ -1177,7 +1194,7 @@ const { plugin, app, onNavigate, onEdit } = props
     const sidecarIds = plannedRefs.map((r) => r.blockId)
     const tagIds = blocks.filter((b) => isCitationPlanned(b)).map((b) => b.id)
     const ids = Array.from(new Set([...sidecarIds, ...tagIds]))
-    if (ids.length === 0) return
+    if (ids.length === 0) { setCiteMap({}); return }
     setScanning(true)
     try {
       const back = await scanBacklinks(app, ids)
@@ -1345,7 +1362,7 @@ const { plugin, app, onNavigate, onEdit } = props
     const curated = curatedSet.has(b.id)
     return [
       { label: curated ? '取消留用' : '留用', icon: curated ? 'star' : 'check', onClick: () => { void toggleCurated(b.id) } },
-      { label: planned ? '取消引用' : '计划引用', icon: planned ? 'undo-2' : 'pin', onClick: () => { void plugin.togglePlanToCite(b.id) } },
+      { label: planned ? '取消引用' : '计划引用', icon: planned ? 'undo-2' : 'pin', onClick: () => { void togglePlanForBlock(b.id) } },
       ...(onEdit
         ? [{ label: '编辑', icon: 'pencil', primary: true, ghost: true, onClick: () => onEdit(b), autoNext: false }]
         : [{ label: '去原文', icon: 'arrow-up-right', primary: true, ghost: true, onClick: () => onNavigate(b.filePath, b.lineNumber, b.id), autoNext: false }]),
@@ -1388,14 +1405,7 @@ const { plugin, app, onNavigate, onEdit } = props
           onEdit={(b) => onEdit?.(b)}
           onNavigate={(b) => onNavigate(b.filePath, b.lineNumber, b.id)}
           onToggleCurated={toggleCurated}
-          onTogglePlan={async (id) => {
-            if (busy) return
-            try {
-              await plugin.togglePlanToCite(id)
-            } catch (e) {
-              new Notice('计划引用标记失败：' + (e instanceof Error ? e.message : String(e)))
-            }
-          }}
+          onTogglePlan={async (id) => { await togglePlanForBlock(id) }}
           onToggleSkip={onToggleSkip}
           onOpenBatch={() => setBatch({ open: true, mode: 'skim' })}
           onGoFilter={() => goTab('filter')}

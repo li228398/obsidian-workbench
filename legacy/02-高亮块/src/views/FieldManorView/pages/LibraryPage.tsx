@@ -165,6 +165,10 @@ export default function LibraryPage(props: LibraryPageProps) {
               <button type="button" className="fm-btn primary" disabled={busy} onClick={() => void onBatchSkip([b.id])}>
                 <UiIcon name="clock" size={13} /> 取消暂放，找回池中
               </button>
+            ) : oldKind === 'stale' ? (
+              <button type="button" className="fm-btn primary" disabled={busy} onClick={() => void onBatchCurate([b.id], true)}>
+                <UiIcon name="star" size={13} /> 收为精品
+              </button>
             ) : (
               <button type="button" className="fm-btn primary" disabled={busy} onClick={() => void onRestore([b.id], oldKind === 'archived' ? 'archived' : 'discarded')}>
                 <UiIcon name="undo-2" size={13} /> 找回
