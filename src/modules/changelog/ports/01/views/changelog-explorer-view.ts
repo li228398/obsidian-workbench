@@ -332,13 +332,13 @@ export class ChangelogExplorerView extends ItemView {
 			prev.addEventListener("click", () => {
 				if (prevDay) {
 					this.selectedDay = prevDay;
-					void this.doRender();
+					void this.render();
 				}
 			});
 			next.addEventListener("click", () => {
 				if (nextDay) {
 					this.selectedDay = nextDay;
-					void this.doRender();
+					void this.render();
 				}
 			});
 			// 返回本月视图
@@ -349,7 +349,7 @@ export class ChangelogExplorerView extends ItemView {
 			back.addEventListener("click", () => {
 				this.granularity = "month";
 				this.selectedDay = undefined;
-				void this.doRender();
+				void this.render();
 			});
 			// 2026-12-18：按日模式补一颗「今天」。
 			// 看完历史想跳回今天只能一路点箭头（还要跳过无变动的日子），
@@ -364,7 +364,7 @@ export class ChangelogExplorerView extends ItemView {
 				todayBtn.disabled = effectiveDay === todayKey;
 				todayBtn.addEventListener("click", () => {
 					this.selectedDay = todayKey;
-					void this.doRender();
+					void this.render();
 				});
 			}
 		}
@@ -384,7 +384,7 @@ export class ChangelogExplorerView extends ItemView {
 			this.granularity = this.granularity === "month" ? "day" : "month";
 			this.selectedDay = undefined;
 			this.defaultCollapsedApplied = false; // 切换颗粒度后重新应用默认折叠
-			void this.doRender();
+			void this.render();
 		});
 
 		// 按日模式：简单月历，点击有变动的日期即可快速切换
@@ -759,7 +759,7 @@ export class ChangelogExplorerView extends ItemView {
 		title.setAttribute("aria-label", this.calendarCollapsed ? "展开日历" : "收起日历");
 		title.addEventListener("click", () => {
 			this.calendarCollapsed = !this.calendarCollapsed;
-			void this.doRender();
+			void this.render();
 		});
 		const nextM = head.createEl("button", { cls: "vc-cal-nav" });
 		setIcon(nextM, "chevron-right");
@@ -857,7 +857,7 @@ export class ChangelogExplorerView extends ItemView {
 			if (has) {
 				cell.addEventListener("click", () => {
 					this.selectedDay = dateStr;
-					void this.doRender();
+					void this.render();
 				});
 			}
 		}
