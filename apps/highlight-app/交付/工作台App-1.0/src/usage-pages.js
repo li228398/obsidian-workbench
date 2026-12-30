@@ -620,7 +620,7 @@
     const meta = (o.meta && typeof o.meta === 'object') ? o.meta : {}
     const perm = o.perm || { checked: false, supported: false, granted: false }
     const ui = o.ui || {}
-    const rangeDays = ui.rangeDays === 30 ? 30 : 14
+    const rangeDays = ui.rangeDays === 30 ? 30 : ui.rangeDays === 7 ? 7 : 14
     const monthInfoSel = st.monthInfo(ui.monthKey) || st.monthInfo(todayKey.slice(0, 7))
     const monthKeySel = monthInfoSel.monthKey > todayKey.slice(0, 7) ? todayKey.slice(0, 7) : monthInfoSel.monthKey
     const monthInfoFinal = st.monthInfo(monthKeySel)
@@ -767,6 +767,7 @@
       timelineSvg, trendSvg: trend.svg, rangeKeys,
       cells: calCells.filter((c) => c.inMonth), topApps, appDayLabel: appDay ? appDay.date.slice(5) : '', appTotal,
       heatmap, heatRows,
+      monthGoal: st.monthGoalSummary(viewMap, todayKey.slice(0, 7), settings, todayKey),
     }
   }
 
@@ -777,7 +778,6 @@
     const ic = (opts && typeof opts.ic === 'function') ? opts.ic : () => ''
     const s = m.settings, tv = m.tv, ts = m.ts
     const settingOpen = opts && opts.settingsOpen ? ' open' : ''
-    const adbOpen = opts && opts.adbOpen ? ' open' : ''
     const busy = !!(opts && opts.busySync)
 
     const metricBtns = [['effective', '有效'], ['clean', '净有效'], ['screenOn', '亮屏']].map(([k, label]) =>
@@ -839,53 +839,67 @@
       </div>
     </section>`
 
-    // 数据源状态卡
+    // 顶部紧凑同步状态条（渐进披露：只留状态胶囊 + 主同步按钮 + i 说明；长解释全部收进抽屉）
     const perm = m.perm || {}
-    let srcState = '', srcActs = '', srcNote = ''
+    let srcPill = '', srcMainAct = ''
     if (perm.checked && perm.supported && perm.granted) {
-      srcState = `<span class="rt-src-pill" data-on="1">系统事件直连 · 已授权</span>`
-      srcActs = `<button class="mini primary" type="button" data-rt-sync ${busy ? 'disabled' : ''}>${ic('updates')}<span>${busy ? '正在同步…' : '同步近 7 天系统事件'}</span></button>
-        <button class="mini" type="button" data-rt-open-xiaomi>${ic('clock')}<span>打开小米屏幕使用时间</span></button>`
-      srcNote = `最近同步：${m.meta.lastIngestAt ? new Date(m.meta.lastIngestAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '尚未同步'} · 留存事件 ${m.meta.retainedEvents || 0} 条 · 只读时间与包名，不上传。`
+      const lastTxt = m.meta.lastIngestAt ? new Date(m.meta.lastIngestAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : ''
+      srcPill = `<span class="rt-src-pill" data-on="1" title="已开启使用情况访问权限${lastTxt ? ' · 最近同步 ' + lastTxt : ''}">${lastTxt ? '已同步 ' + lastTxt : '已授权'}</span>`
+      srcMainAct = `<button class="mini primary rt-sync-now" type="button" data-rt-sync ${busy ? 'disabled' : ''}>${ic('updates')}<span>${busy ? '正在同步…' : '立即同步'}</span></button>`
     } else if (perm.checked && perm.supported && !perm.granted) {
-      srcState = `<span class="rt-src-pill" data-on="0">原生桥就绪 · 待授权使用情况访问</span>`
-      srcActs = `<button class="mini primary" type="button" data-rt-perm>${ic('lock')}<span>去开启使用情况访问权限</span></button>
-        <button class="mini" type="button" data-rt-open-xiaomi>${ic('clock')}<span>小米屏幕使用时间</span></button>`
-      srcNote = `在系统列表里找到「高亮块」打开开关，回到本页点「同步近 7 天」。授权前也可以先用「填小米时长校准」或导入 ADB 文件。`
+      srcPill = `<span class="rt-src-pill" data-on="0">待授权</span>`
+      srcMainAct = `<button class="mini primary" type="button" data-rt-perm>${ic('lock')}<span>开启权限</span></button>`
     } else {
-      srcState = `<span class="rt-src-pill" data-on="2">网页 / 旧壳 · 浏览器沙箱不能直接读整机统计</span>`
-      srcActs = `<button class="mini primary" type="button" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('clock')}<span>录入小米显示时长</span></button>
-        <button class="mini" type="button" data-rt-pick-file>${ic('upload')}<span>导入 ADB / CSV</span></button>`
-      srcNote = '浏览器安全限制无法直接调用 Android UsageStatsManager。两种方案：① 每天 10 秒录入小米显示的屏幕时长做锚点，趋势、预算、打卡立即可用；② 安装交付包内 v3.3 APK（下方有下载按钮）并开启「使用情况访问」，即可自动直读并一键打开小米屏幕使用时间对照。'
+      srcPill = `<span class="rt-src-pill" data-on="2">网页预览</span>`
+      srcMainAct = `<button class="mini primary" type="button" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('clock')}<span>填小米时长</span></button>`
     }
-    if (m.meta.storageWarn) srcNote += ` 注意：${m.meta.storageWarn}`
+    const srcHelpBtn = `<button type="button" class="lb-info-btn rt-info-btn" data-rt-src-help="1" title="数据同步与口径说明" aria-label="数据同步与口径说明">${ic('info')}</button>`
+    const srcBar = `<div class="rt-srcbar" role="region" aria-label="系统数据同步">
+      <div class="rt-srcbar-l">${ic('health')}<span class="rt-srcbar-title">系统数据</span>${srcPill}</div>
+      <div class="rt-srcbar-r">${srcMainAct}${srcHelpBtn}</div>
+    </div>`
 
-    const srcCard = `<section class="rt-card rt-src">
-      <div class="rt-card-h"><div><h3>数据从哪里来</h3><p>与 Obsidian 插件完全无关，数据只存在这台设备上</p></div>${srcState}</div>
-      <div class="rt-acts">${srcActs}</div>
-      <p class="rt-note">${srcNote}</p>
-      <details class="rt-details" data-rt-adb-details${adbOpen}>
-        <summary>为什么会多算 1～2 小时？ADB 导入说明</summary>
-        <div class="rt-detail-body">
-          <ul class="rt-why-list">
-            <li><b>把「亮屏物理时长」当成「有效使用」</b>：看一眼通知亮屏、锁屏预览、解锁前停留也全算进去。</li>
-            <li><b>用 onPause(2) / onStop(23) 配对累加</b>：同 App 多 Activity 交叉、type 23 停止事件延迟上报会产生区间重叠；分屏/小窗多 App 同时前台也会重复相加。</li>
-            <li><b>息屏未终结悬空片段</b>：进程被杀、重启或跨午夜未裁剪，把熄屏后直到下次亮屏的几小时整段算进 App。</li>
-            <li><b>窗口口径不一致</b>：电池页「亮屏时长」常是「上次充满电以来」而非自然日；跨午夜不裁剪会把昨天的算进今天。</li>
-            <li><b>小米自身也有虚高反馈</b>：小米社区有微博等应用多算几十分钟的案例，所以本页把小米数值当「校准锚点」而非绝对真理，原始、修正量、修正后三列并存。</li>
-          </ul>
-          <p class="rt-note">电脑端 ADB 导出（手机开启 USB 调试连接电脑后执行）：</p>
-          <pre class="rt-code">adb shell dumpsys usagestats &gt; usage.txt</pre>
-          <p class="rt-note">把 <code>usage.txt</code> 拷到手机，点上方「导入 ADB / CSV」即可（支持 Android 9~16 常见事件行与 <code>日期,分钟数</code> CSV）。HyperOS 一般只保留近 24 小时事件明细，长期累积建议用 v3.3 APK 定期同步。</p>
-        </div>
-      </details>
-      <input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden>
-      <input type="file" id="rt-backup-input" accept=".json,application/json" hidden>
+    // 侧边悬浮渐进披露入口：仅挂在健康管理页内（离开本路由 DOM 即销毁）；收起时只占一枚 44px 圆钮
+    const fabMenuItems = []
+    if (perm.checked && perm.supported && perm.granted) {
+      fabMenuItems.push(`<button type="button" class="rt-fab-item on" data-rt-sync ${busy ? 'disabled' : ''}>${ic('updates')}<span>立即同步（7/30天）</span></button>`)
+    } else if (perm.checked && perm.supported && !perm.granted) {
+      fabMenuItems.push(`<button type="button" class="rt-fab-item on" data-rt-perm>${ic('lock')}<span>开启使用情况访问</span></button>`)
+    }
+    fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-sync-30="1" ${busy || !perm.granted ? 'disabled' : ''}>${ic('calendar')}<span>同步近 30 天</span></button>`)
+    if (perm.supported) fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-open-xiaomi>${ic('clock')}<span>打开小米屏幕时间</span></button>`)
+    fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('note')}<span>填小米时长对照</span></button>`)
+    fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-pick-file>${ic('upload')}<span>导入 ADB / CSV</span></button>`)
+    fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-src-help="1">${ic('info')}<span>同步与口径说明</span></button>`)
+    const fabDotState = perm.granted ? 'ok' : (perm.checked && perm.supported ? 'warn' : 'idle')
+    const syncFab = `<div class="rt-sync-fab" data-rt-fab>
+      <div class="rt-fab-menu" data-rt-fab-menu hidden>${fabMenuItems.join('')}</div>
+      <button type="button" class="rt-fab-btn" data-rt-fab-toggle="1" data-on="${fabDotState}" aria-expanded="false" title="系统同步与快捷入口" aria-label="系统同步与快捷入口">${ic(busy ? 'updates' : 'refresh')}<i class="rt-fab-dot" aria-hidden="true"></i></button>
+    </div>`
+
+    // 每日 + 每月健康目标卡（月目标只看总量进度；每日目标管静态打卡）
+    const mg = m.monthGoal || { usedMs: 0, goalMs: s.monthGoalMin * MIN, remainMs: 0, ratio: 0, daysLeft: 1, dailyLeftMs: 0, isOver: false }
+    const mgPct = Math.min(100, Math.round(Math.max(0, mg.ratio) * 100))
+    const mgBarPct = Math.min(100, Math.max(0, mgPct))
+    const mgRemainTxt = mg.isOver ? `已超 ${esc(st.fmtShort(-mg.remainMs))}` : `余 ${esc(st.fmtShort(mg.remainMs))} · 日均可用 ${esc(st.fmtShort(mg.dailyLeftMs))}`
+    const hourVal = (min) => String(Math.round(min / 6) / 10)
+    const goalCard = `<section class="rt-card rt-goal-card" aria-label="健康目标设置">
+      <div class="rt-card-h"><div><h3>健康目标</h3><p>每月总目标管月度余量 · 每日目标管每天打卡</p></div><button type="button" class="lb-info-btn rt-info-btn" data-rt-goal-help="1" title="目标口径说明" aria-label="目标口径说明">${ic('info')}</button></div>
+      <div class="rt-mgoal">
+        <div class="rt-mgoal-top"><span>本月屏幕目标进度</span><b>${esc(st.fmtShort(mg.usedMs))} <small>/ ${esc(st.fmtShort(mg.goalMs))}</small></b></div>
+        <div class="rt-budget-track rt-mgoal-track" data-state="${mg.isOver ? 'over' : 'near'}" role="progressbar" aria-valuenow="${mgPct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mgBarPct}%"></i></div>
+        <div class="rt-mgoal-sub"><span>${mgRemainTxt}</span><span>本月剩 ${mg.daysLeft} 天</span></div>
+      </div>
+      <div class="rt-goal-grid">
+        <label class="rt-goal-field"><span>平日每日目标</span><div class="rt-goal-in"><input type="number" min="0.5" max="24" step="0.5" value="${hourVal(s.budgetWeekdayMin)}" data-rt-goal-hour="budgetWeekdayMin" inputmode="decimal" aria-label="平日每日目标小时"><em>h</em></div></label>
+        <label class="rt-goal-field"><span>周末每日目标</span><div class="rt-goal-in"><input type="number" min="0.5" max="24" step="0.5" value="${hourVal(s.budgetWeekendMin)}" data-rt-goal-hour="budgetWeekendMin" inputmode="decimal" aria-label="周末每日目标小时"><em>h</em></div></label>
+        <label class="rt-goal-field"><span>每月总目标</span><div class="rt-goal-in"><input type="number" min="2" max="500" step="5" value="${Math.round(s.monthGoalMin / 60 * 10) / 10}" data-rt-goal-hour="monthGoalMin" inputmode="decimal" aria-label="每月总目标小时"><em>h</em></div></label>
+      </div>
     </section>`
 
     const trendCard = `<section class="rt-card">
       <div class="rt-card-h"><div><h3>屏幕时长趋势</h3><p>${esc(metricLabel(s.metric))} · 金色虚线为每日预算</p></div>
-        <div class="segbar rt-mini-seg"><button type="button" class="seg${m.ui.rangeDays === 14 ? ' on' : ''}" data-rt-range="14">14 天</button><button type="button" class="seg${m.ui.rangeDays === 30 ? ' on' : ''}" data-rt-range="30">30 天</button></div></div>
+        <div class="segbar rt-mini-seg"><button type="button" class="seg${m.ui.rangeDays === 7 ? ' on' : ''}" data-rt-range="7">7 天</button><button type="button" class="seg${m.ui.rangeDays === 14 ? ' on' : ''}" data-rt-range="14">14 天</button><button type="button" class="seg${m.ui.rangeDays === 30 ? ' on' : ''}" data-rt-range="30">30 天</button></div></div>
       <div class="rt-chart-box">${m.trendSvg}</div>
       <div class="rt-mini-stats">
         <span>近 7 天有数据日均 <b>${esc(st.fmtDuration(m.avg7Ms))}</b></span>
@@ -1315,7 +1329,7 @@
         <div class="rt-app-top"><span class="rt-app-name" title="${esc(a.pkg)}">${esc(a.name)}</span><b>${esc(st.fmtShort(a.ms))}</b></div>
         <div class="rt-app-bar"><i style="width:${a.barPct}%"></i></div>
         <div class="rt-app-sub"><span>占比 ${a.pct}%</span><button type="button" class="rt-linkbtn" data-rt-exempt="${esc(a.pkg)}" title="豁免应用不计入「净有效」口径（适合电话、地图等必要工具）">${a.exempt ? '已豁免 · 取消' : '设为豁免'}</button></div>
-      </li>`).join('')}</ul>` : `<div class="rt-quiet">${perm.granted ? '点上方「同步近 7 天系统事件」，即可看到各 App 的有效使用排行。' : '当前没有事件明细；录入小米总时长可做趋势与打卡，App 排行需同步事件或导入 ADB。'}</div>`}
+      </li>`).join('')}</ul>` : `<div class="rt-quiet">${perm.granted ? '点上方「立即同步」即可看到各 App 的有效使用排行。' : '当前没有事件明细；录入小米总时长可做趋势与打卡，App 排行需同步事件或导入 ADB。'}</div>`}
     </section>`
 
     const heatCard = `<section class="rt-card">
@@ -1399,7 +1413,59 @@
       </ol>
     </section>`
 
-    return `<div class="rt-page" id="rt-root">${hero}<div class="rt-duo">${trendCard}${appsCard}</div>${checkCard}${poolCard}<div class="rt-duo">${heatCard}${apkCard}</div>${srcCard}${settingsCard}${backupCard}</div>`
+    const netMod = (typeof window !== 'undefined' && window.HL && window.HL.netStats) || null
+    const netHtml = netMod && typeof netMod.netCardsHtml === 'function' ? netMod.netCardsHtml(opts && opts.netModel, { ic }) : ''
+
+    return `<div class="rt-page" id="rt-root">${srcBar}${hero}${goalCard}<div class="rt-duo">${trendCard}${appsCard}</div>${checkCard}${poolCard}${netHtml}<div class="rt-duo">${heatCard}${apkCard}</div>${settingsCard}${backupCard}<input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden><input type="file" id="rt-backup-input" accept=".json,application/json" hidden>${syncFab}</div>`
+  }
+
+  /** 数据同步与口径说明（原数据源卡的长解释统一收进 i 抽屉，主页面不再平铺小字） */
+  function srcGuideHtml(m, opts) {
+    const ic = (opts && typeof opts.ic === 'function') ? opts.ic : () => ''
+    const model = m || {}
+    const meta = model.meta || {}
+    const perm = model.perm || {}
+    const lastAt = meta.lastIngestAt ? new Date(meta.lastIngestAt).toLocaleString('zh-CN', { hour12: false }) : '尚未同步'
+    const autoNote = model.nativeAvailable
+      ? (perm.granted
+          ? `<p class="rt-note">已进入自动同步：每次进入健康管理页（或切回前台超过 3 分钟）会自动拉取近 7 天事件明细与近 30 天系统日汇总，也可点「立即同步」手动刷新。最近同步：${esc(lastAt)}。</p>`
+          : `<p class="rt-note">尚未获得「使用情况访问权限」。开启后本页自动读取系统屏幕时长与蜂窝流量，无需每天手动填数。点下方按钮跳转系统设置，找到「高亮块」开启后返回即可。</p>`)
+      : `<p class="rt-note">当前是浏览器预览环境，安全沙箱不允许网页直接读取整机使用统计。安装本目录内 APK 到小米手机并开启「使用情况访问」后，即可自动读取。网页里也可先手动录入小米显示时长或导入 ADB / CSV。</p>`
+    return `<div class="rt-day-detail rt-src-guide">
+      ${autoNote}
+      <div class="rt-acts">
+        ${perm.supported ? `<button type="button" class="mini primary" data-rt-perm>${ic('lock')}<span>${perm.granted ? '重新检查权限' : '去开启使用情况访问'}</span></button>` : ''}
+        ${perm.granted ? `<button type="button" class="mini" data-rt-open-xiaomi>${ic('clock')}<span>打开小米屏幕使用时间</span></button>` : ''}
+        <button type="button" class="mini" data-rt-pick-file>${ic('upload')}<span>导入 ADB / CSV</span></button>
+      </div>
+      <div class="rt-form-grp">
+        <h4>关于「小米健康时长」</h4>
+        <p class="rt-note">小米「健康使用手机 / 屏幕使用时间」App 的内部数据库不对外提供第三方接口；但它统计屏幕时长所用的底层来源与安卓系统 UsageStats 相同。本页通过系统 UsageStats 直读：近 7 天取原始屏幕/锁屏/前台事件算有效时长、解锁与时段分布；第 8～30 天（以及小米只保留 24 小时明细时的第 2 天起）由系统按日汇总（queryUsageStats INTERVAL_DAILY）补齐每日总时长。</p>
+        <p class="rt-note">若你想让数字与小米页面显示分毫不差，可在悬浮菜单点「填小米时长对照」录入一次小米显示的小时数，引擎会自动计算近期中位偏差校准其余天数。</p>
+      </div>
+      <div class="rt-form-grp">
+        <h4>为什么原始亮屏常比预期多 1～2 小时</h4>
+        <ul class="rt-why-list">
+          <li><b>亮屏≠有效使用</b>：锁屏通知点亮、解锁前停留也会计入物理亮屏。</li>
+          <li><b>配对统计重叠</b>：多 Activity 交叉暂停/停止、分屏小窗同时前台、进程被杀后未闭合区间，都会造成重复累加。</li>
+          <li><b>自然日切割</b>：电池页「亮屏时长」有时是从上次充满电算起，并非今天 0 点到现在。</li>
+          <li><b>30 天来源</b>：系统原始事件明细在 HyperOS 常只保留约 24 小时～7 天，第 11～30 天主要靠按日汇总补齐；本地汇总保留 150 天，原始事件滚动留存最近 10 天。</li>
+        </ul>
+      </div>
+      <div class="rt-form-grp">
+        <h4>ADB 兜底导入（电脑导出）</h4>
+        <p class="rt-note">手机开启 USB 调试连电脑执行，把生成的 <code>usage.txt</code> 传回手机点上方导入即可（也支持 <code>日期,分钟数</code> CSV）：</p>
+        <pre class="rt-code">adb shell dumpsys usagestats &gt; usage.txt</pre>
+      </div>
+    </div>`
+  }
+
+  function goalGuideHtml() {
+    return `<div class="rt-day-detail">
+      <p class="rt-note"><b>每日目标（平日 / 周末）</b>：决定每天的健康打卡标准（绿对号 / 红叉），用量不超过当日目标（并满足睡眠等高级规则）即自动盖章。</p>
+      <p class="rt-note"><b>每月总目标</b>：独立统计当月 1 号到今天累计的屏幕时长，展示月度总进度、剩余额度与剩余天数日均可用，用来把握月度节奏；它不打乱每天的绿对号打卡。</p>
+      <p class="rt-note"><b>低洼积水生态</b>：仍使用它自己的「月度云库总量」参数做自然动态参考（可在生态卡内单独调整），与上面的健康目标互不污染。</p>
+    </div>`
   }
 
   /* ------------------------------------------------------- 抽屉小部件 HTML */
@@ -1451,7 +1517,7 @@
   }
 
   return {
-    pluginUsageHtml, buildRhythmModel, rhythmHtml,
+    pluginUsageHtml, buildRhythmModel, rhythmHtml, srcGuideHtml, goalGuideHtml,
     anchorDrawerHtml, dayDetailHtml, metricLabel, corrSourceLabel,
     applyPoolVisual, poolGuideHtml, poolViewState, rainLevelOf, landStateOf,
   }

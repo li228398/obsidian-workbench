@@ -35,6 +35,8 @@ public class LocalServer {
     public static final String SNAPSHOT_PATH = "/__hlb/snapshot.json";
     public static final String PREV_PATH = "/__hlb/snapshot.prev.json";
     public static final String USAGE_PATH = "/__hlb/usage.json";
+    public static final String DAILY_USAGE_PATH = "/__hlb/daily-usage.json";
+    public static final String NET_PATH = "/__hlb/net.json";
 
     private final Context ctx;
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
@@ -43,6 +45,8 @@ public class LocalServer {
     private volatile byte[] snapshot;
     private volatile byte[] prev;
     private volatile byte[] usage;
+    private volatile byte[] dailyUsage;
+    private volatile byte[] netStats;
 
     public LocalServer(Context ctx) {
         this.ctx = ctx.getApplicationContext();
@@ -105,6 +109,14 @@ public class LocalServer {
         this.usage = data;
     }
 
+    public void setDailyUsage(byte[] data) {
+        this.dailyUsage = data;
+    }
+
+    public void setNetStats(byte[] data) {
+        this.netStats = data;
+    }
+
     private void handle(Socket c) {
         try (Socket s = c) {
             s.setSoTimeout(10000);
@@ -150,6 +162,30 @@ public class LocalServer {
                 if (data == null) {
                     write(os, method, "404 Not Found", "text/plain; charset=utf-8",
                             "usage not ready".getBytes(StandardCharsets.UTF_8));
+                } else {
+                    write(os, method, "200 OK", "application/json; charset=utf-8", data);
+                }
+                os.flush();
+                return;
+            }
+
+            if (DAILY_USAGE_PATH.equals(path)) {
+                byte[] data = dailyUsage;
+                if (data == null) {
+                    write(os, method, "404 Not Found", "text/plain; charset=utf-8",
+                            "daily usage not ready".getBytes(StandardCharsets.UTF_8));
+                } else {
+                    write(os, method, "200 OK", "application/json; charset=utf-8", data);
+                }
+                os.flush();
+                return;
+            }
+
+            if (NET_PATH.equals(path)) {
+                byte[] data = netStats;
+                if (data == null) {
+                    write(os, method, "404 Not Found", "text/plain; charset=utf-8",
+                            "net stats not ready".getBytes(StandardCharsets.UTF_8));
                 } else {
                     write(os, method, "200 OK", "application/json; charset=utf-8", data);
                 }

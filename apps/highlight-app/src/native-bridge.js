@@ -171,6 +171,45 @@
     openXiaomiScreenTime: function () {
       return call('openXiaomiScreenTime', {}, 15000)
     },
+    openNetworkUsage: function () {
+      return call('openNetworkUsage', {}, 8000)
+    },
+    /** 最近 N 天系统按日聚合总时长（可补齐 queryEvents 拿不到的第 2–30 天），返回 { supported, granted, days } */
+    queryDailyUsage: function (opts) {
+      var o = opts || {}
+      return call('queryDailyUsage', { days: Number(o.days) || 30 }, 20000).then(function (meta) {
+        if (!meta || meta.granted === false || meta.found === false) {
+          return { supported: false, granted: !!(meta && meta.granted), days: {}, count: 0 }
+        }
+        var done = function (body) {
+          var days = (body && body.days) || {}
+          return { supported: true, granted: true, days: days, count: Object.keys(days).length }
+        }
+        if (meta.body && typeof meta.body === 'object') return Promise.resolve(done(meta.body))
+        return fetch('/__hlb/daily-usage.json?t=' + encodeURIComponent(String(meta.token || Date.now())), { cache: 'no-store' })
+          .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('daily-http-' + res.status)) })
+          .then(done)
+          .catch(function () { return { supported: true, granted: true, days: {}, count: 0 } })
+      })
+    },
+    /** 最近 N 天每日蜂窝流量与 Wi-Fi 参考字节，返回 { supported, granted, days, wifiDays } */
+    queryNetworkStats: function (opts) {
+      var o = opts || {}
+      return call('queryNetworkStats', { days: Number(o.days) || 30 }, 25000).then(function (meta) {
+        if (!meta || meta.granted === false || meta.found === false) {
+          return { supported: false, granted: !!(meta && meta.granted), days: {}, wifiDays: {}, count: 0 }
+        }
+        var done = function (body) {
+          var days = (body && body.days) || {}
+          return { supported: true, granted: true, days: days, wifiDays: (body && body.wifiDays) || {}, count: Object.keys(days).length }
+        }
+        if (meta.body && typeof meta.body === 'object') return Promise.resolve(done(meta.body))
+        return fetch('/__hlb/net.json?t=' + encodeURIComponent(String(meta.token || Date.now())), { cache: 'no-store' })
+          .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('net-http-' + res.status)) })
+          .then(done)
+          .catch(function () { return { supported: true, granted: true, days: {}, wifiDays: {}, count: 0 } })
+      })
+    },
     queryRange: function (opts) {
       var o = opts || {}
       var start = Number(o.startMs) || 0, end = Number(o.endMs) || Date.now()

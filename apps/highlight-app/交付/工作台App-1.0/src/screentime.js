@@ -72,6 +72,7 @@
     metric: 'effective',          // effective | clean（剔除豁免应用） | screenOn
     budgetWeekdayMin: 360,
     budgetWeekendMin: 420,
+    monthGoalMin: 9000,         // 每月健康总目标（分钟，默认 150 小时）：独立于每日打卡标准与生态月云库，只看月度总进度
     // 双层蓄水池独立结算参数（与上方「每日设定时长」budgetWeekdayMin/budgetWeekendMin 完全分开）
     poolMonthTotalMin: 9000,    // 第一层「月总池」满水容量（分钟，默认 150 小时）：月初自带总水量
     poolCarryCapMin: 480,       // 「结余储蓄池」封顶水量（分钟，默认 480 = 8 小时）：结余蓄到 8h 不再补入，多余回流月总池
@@ -166,6 +167,7 @@
     }
     base.budgetWeekdayMin = clampNum(base.budgetWeekdayMin, 15, 1440, 360)
     base.budgetWeekendMin = clampNum(base.budgetWeekendMin, 15, 1440, 420)
+    base.monthGoalMin = clampNum(base.monthGoalMin, 120, 30000, 9000)
     base.poolMonthTotalMin = clampNum(base.poolMonthTotalMin, 60, 50000, 9000)
     base.poolCarryCapMin = clampNum(base.poolCarryCapMin, 30, 1440, 480)
     base.sleepLimitMin = clampNum(base.sleepLimitMin, 0, 600, 30)
@@ -960,6 +962,36 @@
     }
   }
 
+  /** 每月健康总目标汇总（与每日打卡静态标准、生态动态月云库三者口径分离） */
+  function monthGoalSummary(viewByDate, monthKey, settings, todayKey) {
+    const s = mergeSettings(settings)
+    const tKey = /^\d{4}-\d{2}-\d{2}$/.test(String(todayKey || '')) ? todayKey : dayKeyOf(Date.now())
+    const mi = monthInfo(monthKey || tKey.slice(0, 7)) || monthInfo(tKey.slice(0, 7))
+    const goalMs = Math.round(s.monthGoalMin * MIN_MS)
+    let usedMs = 0, daysWithData = 0, overDays = 0, elapsedDays = 0
+    for (let d = 1; d <= mi.daysInMonth; d++) {
+      const k = `${mi.monthKey}-${pad2(d)}`
+      if (k > tKey) continue
+      elapsedDays++
+      const v = viewByDate && viewByDate[k]
+      if (v && v.hasData) {
+        daysWithData++
+        const m = Math.max(0, Math.round(Number(v.metricMs) || 0))
+        usedMs += m
+        if (m > budgetMsFor(k, s)) overDays++
+      }
+    }
+    const remainMs = goalMs - usedMs
+    const daysLeft = Math.max(1, mi.daysInMonth - elapsedDays + 1)
+    return {
+      monthKey: mi.monthKey, label: mi.label, daysInMonth: mi.daysInMonth, elapsedDays, daysLeft,
+      usedMs, goalMs, remainMs, ratio: goalMs > 0 ? usedMs / goalMs : 0, isOver: remainMs < 0,
+      daysWithData, overDays,
+      avgUsedMs: elapsedDays > 0 ? Math.round(usedMs / elapsedDays) : 0,
+      dailyLeftMs: remainMs > 0 ? Math.round(remainMs / daysLeft) : 0,
+    }
+  }
+
   function shiftMonthKey(monthKey, delta) {
     const mi = monthInfo(monthKey)
     if (!mi) return String(monthKey || '').slice(0, 7)
@@ -1189,7 +1221,7 @@
     fmtDuration, fmtShort, fmtSignedMin, defaultSettings, mergeSettings, appLabel,
     normalizeEvents, mergeEvents, computeDay, computeAutoOffset, metricRawMs, emptyRawDay,
     calibratedView, evaluateAuto, dayCheckInStatus, calcStreak, budgetMsFor,
-    monthInfo, shiftMonthKey, monthSettlement, poolSimulate, monthCheckinSummary,
+    monthInfo, shiftMonthKey, monthSettlement, poolSimulate, monthCheckinSummary, monthGoalSummary,
     rhythmHeatmap, parseLocalTimeString, parseAdbText, parseCsvText, smoothLineChart,
   }
 })

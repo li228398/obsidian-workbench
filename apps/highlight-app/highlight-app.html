@@ -41,6 +41,7 @@
       </div>
     </div>
     <div class="mh-acts">
+      <button id="mh-draft-peek" class="mh-btn" type="button" aria-label="随身草稿快编与预览" title="随身草稿（不离开当前页）"><i class="i-slot" data-icon="draft"></i><i class="mh-dot" id="mh-draft-dot" hidden></i></button>
       <button id="mh-search" class="mh-btn" type="button" aria-label="搜索" title="搜索"><i class="i-slot" data-icon="search"></i></button>
       <button id="mh-bell" class="mh-btn" type="button" aria-label="消息" title="消息（最近发生了什么）"><i class="i-slot" data-icon="bell"></i><i class="mh-dot" hidden></i></button>
       <button id="mob-nav-btn" class="mh-btn" type="button" aria-label="导航与筛选" title="导航与筛选" aria-controls="tagdrawer" aria-expanded="false"><i class="i-slot" data-icon="menu"></i></button>
@@ -52,6 +53,7 @@
     <div class="sb-row">
       <span id="sb-info" class="sb-info">还没有导入数据</span>
       <span class="sb-actions">
+        <button id="btn-draft-peek" class="mini" title="随身草稿：不离开当前页查看和编辑"><i class="i-slot" data-icon="draft"></i>随身草稿</button>
         <button id="btn-cstyle" class="mini" title="切换卡片样式"><i class="i-slot" data-icon="list"></i>列表</button>
         <button id="btn-tags" class="mini" title="导航栏（视图 / 标签筛选）" aria-controls="tagdrawer" aria-expanded="false"><i class="i-slot" data-icon="menu"></i>导航</button>
         <button id="btn-refresh" class="mini" title="重新读取上一次的快照位置"><i class="i-slot" data-icon="refresh"></i>刷新</button>
@@ -213,6 +215,7 @@
 <!-- v3.2：屏幕节律纯函数引擎、独立本机存储与「插件使用概况 / 屏幕节律」页面生成器（须在 app.js 前） -->
 <script src="src/screentime.js" defer></script>
 <script src="src/rhythm-store.js" defer></script>
+<script src="src/net-stats.js" defer></script>
 <script src="src/usage-pages.js" defer></script>
 <script src="src/pack.js" defer></script>
 <!-- GitHub 远程仓库云同步：复用 pack.js 数据包与差异预览，Token 仅存本机独立键 -->

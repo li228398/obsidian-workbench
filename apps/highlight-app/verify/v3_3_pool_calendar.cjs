@@ -108,7 +108,7 @@ function buildDom(mobile) {
   const todayKey = stE.dayKeyOf(Date.now())
   const monthKey = todayKey.slice(0, 7)
   const todayDay = Number(todayKey.slice(8, 10))
-  rsE.saveSettings({ budgetWeekdayMin: 360, budgetWeekendMin: 360, poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
+  rsE.saveSettings({ budgetWeekdayMin: 360, budgetWeekendMin: 360, poolMonthTotalMin: 12000, poolCarryCapMin: 480 })
   for (let day = 1; day < todayDay; day++) {
     const k = `${monthKey}-${String(day).padStart(2, '0')}`
     rsE.setAnchor(k, day % 2 === 1 ? 240 : 420)
@@ -186,14 +186,14 @@ function buildDom(mobile) {
   pd.open = true
   pd.dispatchEvent(new w.Event('toggle'))
   const totalInput = $('[data-rt-set="poolMonthTotalMin"]')
-  totalInput.value = '12000'
+  totalInput.value = '24000'
   totalInput.dispatchEvent(new w.Event('change', { bubbles: true }))
   await tick(80)
   const pd2 = $('[data-rt-pool-details]')
   const stAfter = JSON.parse(w.localStorage.getItem('hlb:rhythm:settings'))
   const grantAfterParam = JSON.parse(w.localStorage.getItem('hlb:rhythm:pool'))[todayKey].grantMs
-  ok('修改月总池参数保存并保留详情展开', stAfter.poolMonthTotalMin === 12000 && pd2 && pd2.open === true)
-  ok('参数变化仅触发一次今日放水重算（不同于 9000 总池时的旧值）', grantAfterParam !== snapRecalc)
+  ok('修改月总池参数保存并保留详情展开', stAfter.poolMonthTotalMin === 24000 && pd2 && pd2.open === true)
+  ok('参数变化仅触发一次今日放水重算（不同于 12000 总池时的旧值）', grantAfterParam !== snapRecalc)
 
   // 跨月切换与跨月日期详情（不受近 42 天窗口限制）
   $('[data-rt-cal-month="-1"]').click()

@@ -34,6 +34,7 @@ const SHELL = [
   './src/native-bridge.js',
   './src/screentime.js',
   './src/rhythm-store.js',
+  './src/net-stats.js',
   './src/usage-pages.js',
   './src/pack.js',
   './src/cloud-sync.js',

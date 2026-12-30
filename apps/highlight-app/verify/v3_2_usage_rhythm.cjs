@@ -303,7 +303,16 @@ function syntheticPluginUsage() {
   Object.defineProperty(fi2, 'files', { value: [adbFile], configurable: true })
   fi2.dispatchEvent(new w.Event('change', { bubbles: true }))
   await tick(150)
-  ok('通过文件 input 导入 ADB 文本成功且展开说明区', $('[data-rt-adb-details]').open && (w.localStorage.getItem('hlb:rhythm:events') || '').length > 10)
+  ok('通过文件 input 导入 ADB 文本成功，说明收进 i 抽屉渐进披露', (w.localStorage.getItem('hlb:rhythm:events') || '').length > 10)
+  const adbHelpBtn = $('[data-rt-src-help]')
+  ok('顶部系统数据状态条有 i 说明入口', !!adbHelpBtn)
+  if (adbHelpBtn) {
+    adbHelpBtn.click()
+    await tick(20)
+    const drawerText = ($('#drawer-body') && $('#drawer-body').textContent) || ''
+    ok('点开 i 抽屉可看到 ADB dumpsys 与小米健康说明', /ADB|dumpsys/i.test(drawerText) && drawerText.includes('小米'))
+    if (w.__HLB.closeDrawer) w.__HLB.closeDrawer()
+  }
   ok('导入事件后出现应用排行与时间带分段', $$('.rt-apps .rt-app-row').length >= 1 && $$('rect.tl-seg').length >= 1)
 
   // JSON 备份导出文本 & 合并恢复

@@ -192,6 +192,69 @@
 .lib-page details.dt-prefs-help[open] summary::after { content: '－'; }
 .lib-page details.dt-prefs-help p { margin: 8px 0 0; line-height: 1.7; }
 
+/* ── 名称 2 / 3 行完整显示（默认 2 行，可切 3 行并本机记忆）+ 快速定位工具条 ── */
+.lib-page .lb-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 2px 0 4px;
+}
+.lb-jump-grp, .lb-lines-grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lb-lines-lab { font-size: 12px; color: var(--dim); }
+.lib-page .lb-jump-btn {
+  appearance: none; border: 0; background: transparent; box-shadow: none; margin: 0;
+  min-height: 32px; padding: 4px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.lib-page .lb-jump-btn:hover { background: var(--accent-soft); }
+.lib-page .lb-jump-btn svg, .lib-page .lb-jump-btn .i-slot { width: 14px; height: 14px; }
+.lib-page .dt-prefs-note.lb-note-tight { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lib-page .dt-prefcol { scroll-margin-top: 14px; border-radius: var(--radius-s); transition: box-shadow .2s ease; }
+.lib-page .dt-prefcol.lb-col-flash { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+
+.lib-page[data-name-lines] .dt-fav .dt-fav-top { align-items: flex-start; }
+.lib-page[data-name-lines] .lb-ol-docg-h { align-items: flex-start; }
+.lib-page[data-name-lines] .lb-ol-docg-h b { flex: 1 1 auto; min-width: 0; }
+.lib-page[data-name-lines] .dt-fav-top b,
+.lib-page[data-name-lines] .dt-ol-main b,
+.lib-page[data-name-lines] .lb-ol-docg-h b,
+.lib-page[data-name-lines] .lb-chg-txt b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.lib-page[data-name-lines="2"] .dt-fav-top b,
+.lib-page[data-name-lines="2"] .dt-ol-main b,
+.lib-page[data-name-lines="2"] .lb-ol-docg-h b,
+.lib-page[data-name-lines="2"] .lb-chg-txt b { -webkit-line-clamp: 2; }
+.lib-page[data-name-lines="3"] .dt-fav-top b,
+.lib-page[data-name-lines="3"] .dt-ol-main b,
+.lib-page[data-name-lines="3"] .lb-ol-docg-h b,
+.lib-page[data-name-lines="3"] .lb-chg-txt b { -webkit-line-clamp: 3; }
+
+/* 压过 redesign 早期为「长说明段落 + 全宽按钮」设计的竖排规则：本行只做短标记 + i + 紧凑备份钮 */
+.lib-page .dt-prefs .dt-prefs-foot.lb-prefs-foot-tight {
+  display: flex; flex-direction: row; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px;
+}
+.lib-page .dt-prefs .dt-prefs-note.lb-note-tight {
+  display: inline-flex; flex-direction: row; align-items: center; justify-content: flex-start;
+  gap: 6px; flex: 0 1 auto; width: auto; min-width: 0; text-align: left;
+}
+.lib-page .dt-prefs .dt-prefs-note.lb-note-tight b { font-size: 12px; line-height: 1.4; }
+.lib-page .dt-prefs .dt-prefs-foot.lb-prefs-foot-tight .dt-btn {
+  width: auto; flex: 0 0 auto; min-height: 34px; padding: 5px 12px; font-size: 12px;
+}
+
+
 /* ── 我的（个人中心） ── */
 .me-page { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 0 auto; }
 .me-hero {

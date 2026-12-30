@@ -2,7 +2,10 @@ package com.highlightblock.reader;
 
 import android.app.Activity;
 import android.app.AppOpsManager;
+import android.app.usage.NetworkStats;
+import android.app.usage.NetworkStatsManager;
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -10,6 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -18,8 +22,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -69,6 +78,18 @@ public class ScreenTimeBridge {
             }
             if ("queryUsageEvents".equals(method)) {
                 queryUsageEventsAsync(paramsJson, cbId);
+                return true;
+            }
+            if ("queryDailyUsage".equals(method)) {
+                queryDailyUsageAsync(paramsJson, cbId);
+                return true;
+            }
+            if ("queryNetworkStats".equals(method)) {
+                queryNetworkStatsAsync(paramsJson, cbId);
+                return true;
+            }
+            if ("openNetworkUsage".equals(method)) {
+                openNetworkUsageAsync(cbId);
                 return true;
             }
         } catch (Throwable t) {
@@ -279,6 +300,171 @@ public class ScreenTimeBridge {
                 host.resolve(cbId, false, t.getClass().getSimpleName() + ":" + t.getMessage());
             }
         }, "hlb-usage-events").start();
+    }
+
+    /* ------------------------------------------------------ 按日聚合时长 / 流量 / 系统流量页 */
+
+    private void openNetworkUsageAsync(String cbId) {
+        new Thread(() -> {
+            boolean ok = tryLaunch(new Intent(Settings.ACTION_DATA_USAGE_SETTINGS));
+            if (!ok) ok = tryLaunch(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+            host.resolve(cbId, true, kv("opened", ok));
+        }, "hlb-open-net-usage").start();
+    }
+
+    /**
+     * 最近 N 天按自然日聚合的总前台时长（UsageStatsManager.INTERVAL_DAILY）：
+     * 解决 HyperOS 只保留约 24 小时原始事件导致第 2–30 天没有明细的问题。
+     * 正文 {days:{'YYYY-MM-DD':ms}} 放 LocalServer /__hlb/daily-usage.json。
+     */
+    private void queryDailyUsageAsync(String paramsJson, String cbId) {
+        new Thread(() -> {
+            try {
+                if (!hasUsagePermission()) {
+                    host.resolve(cbId, true, kv("found", false, "granted", false, "reason", "no-permission"));
+                    return;
+                }
+                UsageStatsManager usm = (UsageStatsManager) appCtx().getSystemService(Context.USAGE_STATS_SERVICE);
+                if (usm == null) {
+                    host.resolve(cbId, true, kv("found", false, "granted", true, "reason", "no-service"));
+                    return;
+                }
+                JSONObject p = safeParse(paramsJson);
+                int days = Math.max(1, Math.min(60, p.optInt("days", 30)));
+                long now = System.currentTimeMillis();
+                Calendar c = Calendar.getInstance();
+                c.set(Calendar.HOUR_OF_DAY, 0);
+                c.set(Calendar.MINUTE, 0);
+                c.set(Calendar.SECOND, 0);
+                c.set(Calendar.MILLISECOND, 0);
+                long todayStart = c.getTimeInMillis();
+                long startMs = todayStart - (long) (days - 1) * 86400000L;
+
+                List<UsageStats> list = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, startMs, now);
+                Map<String, Long> dayMap = new HashMap<>();
+                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                String selfPkg = act.getPackageName();
+                if (list != null) {
+                    for (UsageStats s : list) {
+                        if (s == null) continue;
+                        String pkg = s.getPackageName();
+                        if (pkg == null || pkg.equals(selfPkg)) continue;
+                        long ms = s.getTotalTimeInForeground();
+                        if (ms <= 0) continue;
+                        long ts = s.getFirstTimeStamp();
+                        if (ts < startMs - 86400000L || ts > now + 86400000L) ts = s.getLastTimeUsed();
+                        Calendar dc = Calendar.getInstance();
+                        dc.setTimeInMillis(ts);
+                        dc.set(Calendar.HOUR_OF_DAY, 0);
+                        dc.set(Calendar.MINUTE, 0);
+                        dc.set(Calendar.SECOND, 0);
+                        dc.set(Calendar.MILLISECOND, 0);
+                        String key = fmt.format(new Date(dc.getTimeInMillis()));
+                        Long prev = dayMap.get(key);
+                        dayMap.put(key, (prev == null ? 0L : prev) + ms);
+                    }
+                }
+
+                JSONObject dayObj = new JSONObject();
+                for (Map.Entry<String, Long> e : dayMap.entrySet()) dayObj.put(e.getKey(), e.getValue());
+                JSONObject body = new JSONObject();
+                body.put("days", dayObj);
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                String token = String.valueOf(System.nanoTime());
+                JSONObject meta = new JSONObject();
+                try {
+                    meta.put("found", true).put("granted", true).put("count", dayMap.size())
+                            .put("token", token).put("startMs", startMs).put("endMs", now)
+                            .put("bytes", bytes.length).put("inline", server == null);
+                } catch (Throwable ignored) {
+                }
+                if (server != null) server.setDailyUsage(bytes);
+                else {
+                    try { meta.put("body", body); } catch (Throwable ignored) {}
+                }
+                host.resolve(cbId, true, meta.toString());
+            } catch (Throwable t) {
+                host.resolve(cbId, false, t.getClass().getSimpleName() + ":" + t.getMessage());
+            }
+        }, "hlb-daily-usage").start();
+    }
+
+    /**
+     * 最近 N 天蜂窝流量（TYPE_MOBILE）与辅助 Wi-Fi（TYPE_WIFI）的每日上下行字节。
+     * 使用 NetworkStatsManager.querySummaryForDevice，与屏幕时长共用使用情况访问权限。
+     * 正文 {days:{...}, wifiDays:{...}} 放 LocalServer /__hlb/net.json。
+     */
+    private void queryNetworkStatsAsync(String paramsJson, String cbId) {
+        new Thread(() -> {
+            try {
+                if (!hasUsagePermission()) {
+                    host.resolve(cbId, true, kv("found", false, "granted", false, "reason", "no-permission"));
+                    return;
+                }
+                NetworkStatsManager nsm = (NetworkStatsManager) appCtx().getSystemService(Context.NETWORK_STATS_SERVICE);
+                if (nsm == null) {
+                    host.resolve(cbId, true, kv("found", false, "granted", true, "reason", "no-service"));
+                    return;
+                }
+                JSONObject p = safeParse(paramsJson);
+                int days = Math.max(1, Math.min(90, p.optInt("days", 30)));
+                long now = System.currentTimeMillis();
+                Calendar c = Calendar.getInstance();
+                c.set(Calendar.HOUR_OF_DAY, 0);
+                c.set(Calendar.MINUTE, 0);
+                c.set(Calendar.SECOND, 0);
+                c.set(Calendar.MILLISECOND, 0);
+                long todayStart = c.getTimeInMillis();
+                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+                JSONObject mobile = new JSONObject();
+                JSONObject wifi = new JSONObject();
+                for (int i = days - 1; i >= 0; i--) {
+                    long dayStart = todayStart - (long) i * 86400000L;
+                    long dayEnd = i == 0 ? now : Math.min(now, dayStart + 86400000L);
+                    if (dayEnd <= dayStart) continue;
+                    String key = fmt.format(new Date(dayStart));
+                    long mBytes = sumDeviceBytes(nsm, ConnectivityManager.TYPE_MOBILE, dayStart, dayEnd);
+                    long wBytes = sumDeviceBytes(nsm, ConnectivityManager.TYPE_WIFI, dayStart, dayEnd);
+                    mobile.put(key, mBytes);
+                    wifi.put(key, wBytes);
+                }
+
+                JSONObject body = new JSONObject();
+                body.put("days", mobile);
+                body.put("wifiDays", wifi);
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                String token = String.valueOf(System.nanoTime());
+                JSONObject meta = new JSONObject();
+                try {
+                    meta.put("found", true).put("granted", true).put("count", mobile.length())
+                            .put("token", token).put("bytes", bytes.length).put("inline", server == null);
+                } catch (Throwable ignored) {
+                }
+                if (server != null) server.setNetStats(bytes);
+                else {
+                    try { meta.put("body", body); } catch (Throwable ignored) {}
+                }
+                host.resolve(cbId, true, meta.toString());
+            } catch (Throwable t) {
+                host.resolve(cbId, false, t.getClass().getSimpleName() + ":" + t.getMessage());
+            }
+        }, "hlb-network-stats").start();
+    }
+
+    private long sumDeviceBytes(NetworkStatsManager nsm, int type, long startMs, long endMs) {
+        long total = 0L;
+        try {
+            NetworkStats.Bucket b = nsm.querySummaryForDevice(type, null, startMs, endMs);
+            if (b != null) {
+                long rx = b.getRxBytes();
+                long tx = b.getTxBytes();
+                if (rx > 0) total += rx;
+                if (tx > 0) total += tx;
+            }
+        } catch (Throwable ignored) {
+        }
+        return total;
     }
 
     private String resolveLabel(String pkg) {

@@ -1032,6 +1032,7 @@
     renderArcBar()
     // v39：养成是一棵只长在「养成」页里的树，全局不挂任何 fixed / 可拖动浮层。
     renderFilterChip()
+    syncDraftPeekUI(r)
 
     // 先把 hash 里的目标视图同步进 S.tab，再画侧栏/抽屉高亮。
     // 曾经的 bug：侧栏渲染在 S.tab 更新之前执行 → 宽屏侧栏永远高亮「上一个」视图。
@@ -2620,6 +2621,7 @@
     // 写作区（v26）：编号只记账不进正文；已在里面就给「查看」
     const inDraft = store.draftHas(b.id)
     rows.push(`<button class="menu-item" data-m="draft">${ic('draft')} ${inDraft ? '已在写作区 · 去看看' : '加入写作区 · 不带编号'}</button>`)
+    rows.push(`<button class="menu-item" data-m="draftpeek">${ic('note')} 随身草稿 · 留在本页预览快编</button>`)
     // 引用到闪念（v24）：复制只留一个剪贴板，这里把正文 + 来源一起带进本机可写层
     rows.push(`<button class="menu-item" data-m="note">${ic('note')} 引用到闪念 · 带着来源写</button>`)
     rows.push(`<button class="menu-item" data-m="like">${ic('like', lv ? 'i-on' : '')} ${lv === 1 ? '喜欢 · 点此取消' : lv === 2 ? '已特别喜欢' : '喜欢'}</button>`)
@@ -2637,6 +2639,7 @@
         else if (k === 'obs') jump.open(jump.openUrl(S.snap.vaultName, b.filePath), toast)
         else if (k === 'copy') copyText(b.content || '', b.id)
         else if (k === 'draft') { if (inDraft) go('#/draft'); else addToDraft(b) }
+        else if (k === 'draftpeek') openDraftPeek()
         else if (k === 'note') quoteBlockToNote(b)
         else if (k === 'arch') {
           if (arch) {
@@ -5774,12 +5777,23 @@
     })
   }
 
+  let drawerCloseHook = null
+  function runDrawerHook() {
+    if (!drawerCloseHook) return
+    const f = drawerCloseHook
+    drawerCloseHook = null
+    try { f() } catch (e) {}
+  }
   function openDrawer(title, html) {
+    runDrawerHook()
     $('drawer-title').textContent = title
     $('drawer-body').innerHTML = html
     $('drawer').hidden = false
   }
-  function closeDrawer() { $('drawer').hidden = true }
+  function closeDrawer() {
+    runDrawerHook()
+    $('drawer').hidden = true
+  }
 
   /* ---------------------------------------------------------- 块详情 */
 
@@ -7289,12 +7303,125 @@
   function addToDraft(b) {
     const r = store.draftAppend(b)
     if (r.added) {
-      notify('已汇入写作区 · 编号只记在清单里，不写进正文', { level: 'ok', act: 'draft', actLabel: '去写作区' })
+      notify('已汇入写作区 · 点顶栏「随身草稿」图标可留在本页快编', { level: 'ok', act: 'draft', actLabel: '去写作区' })
       render()
+      syncDraftPeekUI()
       return
     }
     if (r.reason === 'dup') { notify('这张卡已经在写作区了', { level: 'warn', act: 'draft', actLabel: '去写作区' }); return }
     if (r.reason === 'empty') { notify('这块没有正文可汇入', { level: 'warn' }); return }
+  }
+
+  /* ── 随身草稿抽屉（v1.0 打磨）：不离开当前路由、不重置滚动位置查看与快编写作区草稿 ── */
+  function syncDraftPeekUI(r) {
+    const route = r || parseHash()
+    const onDraftPage = route.kind === 'tab' && route.tab === 'draft'
+    const topBtn = $('mh-draft-peek')
+    const sbBtn = $('btn-draft-peek')
+    const dot = $('mh-draft-dot')
+    let hasText = false
+    try { hasText = !!(store.loadDraft().text || '').trim() } catch (e) {}
+    if (topBtn) {
+      topBtn.hidden = onDraftPage
+      if (!topBtn.dataset.dpBound) { topBtn.dataset.dpBound = '1'; topBtn.onclick = () => openDraftPeek() }
+    }
+    if (sbBtn) {
+      sbBtn.hidden = onDraftPage
+      if (!sbBtn.dataset.dpBound) { sbBtn.dataset.dpBound = '1'; sbBtn.onclick = () => openDraftPeek() }
+    }
+    if (dot) dot.hidden = !hasText || onDraftPage
+  }
+
+  function openDraftPeek() {
+    runDrawerHook()
+    const cur = store.loadDraft()
+    const srcCount = Array.isArray(cur.src) ? cur.src.length : 0
+    const srcPreview = Array.isArray(cur.src) && cur.src.length
+      ? `<div class="dp-srcs">${cur.src.slice(0, 5).map((x) => `<span class="dp-chip">${esc(x.theme || '来源块')}${x.chars ? ' · ' + x.chars + '字' : ''}</span>`).join('')}${srcCount > 5 ? `<span class="dp-chip">+${srcCount - 5}</span>` : ''}</div>`
+      : ''
+    openDrawer('随身草稿 · 预览与快编', `<div class="draft-peek" id="draft-peek-box">
+      <div class="dp-bar">
+        <span id="dp-count" class="dp-count"></span>
+        <span id="dp-saved" class="dp-saved"></span>
+      </div>
+      <textarea id="dp-text" class="dp-text" rows="9" placeholder="在这里接着写……上方草稿与来源会自动保留，编号不会写进正文。"></textarea>
+      ${srcPreview}
+      <div class="dp-acts">
+        <button type="button" class="dt-btn ghost" id="dp-copy">${ic('draft')} 复制全文</button>
+        <button type="button" class="dt-btn ghost" id="dp-md">${ic('download')} 导出 .md</button>
+        <button type="button" class="dt-btn" id="dp-full">${ic('draft')} 进入完整写作区</button>
+      </div>
+    </div>`)
+    const ta = $('dp-text')
+    const cntEl = $('dp-count')
+    const savedEl = $('dp-saved')
+    if (!ta) return
+    ta.value = cur.text || ''
+    let timer = null
+    const maxTaH = () => Math.round((window.innerHeight || 844) * 0.5)
+    const autoSize = () => {
+      ta.style.height = 'auto'
+      ta.style.height = Math.min(maxTaH(), Math.max(190, ta.scrollHeight + 6)) + 'px'
+    }
+    const fmtCount = () => {
+      const v = ta.value || ''
+      const nonSpace = v.replace(/\s/g, '').length
+      const lines = v.trim() ? v.trim().split(/\n/).length : 0
+      let srcN = srcCount
+      try { srcN = (store.loadDraft().src || []).length } catch (e) {}
+      cntEl.textContent = `${nonSpace} 字 · ${lines} 行 · 来源 ${srcN} 块`
+    }
+    const saveNow = () => {
+      if (timer) { clearTimeout(timer); timer = null }
+      const saved = store.saveDraft({ text: ta.value })
+      if (!saved || saved.__saveError) {
+        if (savedEl) savedEl.textContent = '保存失败，请检查存储空间'
+      } else if (savedEl) {
+        const d = new Date()
+        const pad = (n) => String(n).padStart(2, '0')
+        savedEl.textContent = '已自动保存 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+      }
+      fmtCount()
+      syncDraftPeekUI()
+    }
+    fmtCount()
+    autoSize()
+    savedEl.textContent = '改动自动保存'
+    ta.addEventListener('input', () => {
+      autoSize()
+      savedEl.textContent = '正在输入…'
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(saveNow, 180)
+    })
+    ta.addEventListener('blur', saveNow)
+    ta.addEventListener('change', saveNow)
+    drawerCloseHook = saveNow
+    window.addEventListener('pagehide', () => saveNow(), { once: true })
+
+    const copyBtn = $('dp-copy')
+    if (copyBtn) copyBtn.onclick = () => {
+      saveNow()
+      const text = store.loadDraft().text || ''
+      if (!text.trim()) { toast('草稿还是空的'); return }
+      copyRaw(text, () => toast('已复制草稿全文'))
+    }
+    const mdBtn = $('dp-md')
+    if (mdBtn) mdBtn.onclick = () => {
+      saveNow()
+      const text = store.loadDraft().text || ''
+      if (!text.trim()) { toast('草稿还是空的'); return }
+      const d = new Date()
+      const pad = (n) => String(n).padStart(2, '0')
+      downloadText(`随身草稿-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.md`, text, 'text/markdown;charset=utf-8')
+      toast('已导出 Markdown 草稿')
+    }
+    const fullBtn = $('dp-full')
+    if (fullBtn) fullBtn.onclick = () => {
+      saveNow()
+      closeDrawer()
+      go('#/draft')
+    }
+    setTimeout(() => { try { ta.focus() } catch (e) {} }, 60)
   }
 
   function copyRaw(text, done) {
@@ -7848,7 +7975,7 @@
 
   const LIB_LOCAL_KEY = 'hlb:libLocalV1'
   function loadLibLocal() {
-    const empty = { favRead: {}, olRead: {}, pins: [] }
+    const empty = { favRead: {}, olRead: {}, pins: [], nameLines: 2 }
     try {
       const raw = localStorage.getItem(LIB_LOCAL_KEY)
       if (!raw) return empty
@@ -7857,6 +7984,7 @@
         favRead: o.favRead && typeof o.favRead === 'object' ? o.favRead : {},
         olRead: o.olRead && typeof o.olRead === 'object' ? o.olRead : {},
         pins: Array.isArray(o.pins) ? o.pins.map(String) : [],
+        nameLines: Number(o.nameLines) === 3 ? 3 : 2,
       }
     } catch (e) { return empty }
   }
@@ -7880,6 +8008,7 @@
     const now = Date.now()
     const libData = dataLibrary()
     const local = loadLibLocal()
+    const nameLines = Number(local.nameLines) === 3 ? 3 : 2
     const libRaw = (S.snap && S.snap.library) || {}
     const stats = LH.computeDocStats(libRaw.docs, (S.snap && S.snap.files) || [], now)
     const fmtRel = (ts) => (ts ? views.relativeTime(Number(ts), now) : '时间未知')
@@ -7958,11 +8087,17 @@
     const qOl = String(S.libQueryOl || '').trim()
     const qOlL = qOl.toLowerCase()
 
+    const pyInitials = (txt) => { try { return pinyin ? pinyin.initials(String(txt || '')) : '' } catch (e) { return '' } }
+    const favNameOf = (d) => String(d.name || d.path || '').replace(/\.md$/i, '')
+    const olNameOf = (b) => String(b.displayName || b.title || '未命名标题')
+    const favHay = (d) => `${favNameOf(d)} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${favStateOf(d)} ${pyInitials(favNameOf(d))}`.toLowerCase()
+    const olHay = (b) => `${olNameOf(b)} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${olStateLabel(olStateCode(b))} ${b.note || ''} ${pyInitials(olNameOf(b))}`.toLowerCase()
+
     const favItemHtml = (d) => {
       const st = favStateOf(d)
       const stCode = favStateCode(d)
       const pinned = pins.indexOf(d.path) >= 0
-      const hay = `${d.name || ''} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${st}`.toLowerCase()
+      const hay = favHay(d)
       const hide = qFavL && hay.indexOf(qFavL) < 0
       return `<article class="dt-fav${hide ? ' lib-hide' : ''}" data-dt-doc="${esc(d.path)}" data-search="${esc(hay)}" role="button" tabindex="0" title="打开 ${esc(d.name || d.path)}">
         <div class="dt-fav-top">
@@ -7993,7 +8128,7 @@
       const prog = hasProg ? `<em>${progVal}%</em>` : ''
       const stCode = olStateCode(b)
       const st = olStateLabel(stCode)
-      const hay = `${b.displayName || b.title || ''} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${st} ${b.note || ''}`.toLowerCase()
+      const hay = olHay(b)
       const hide = qOlL && hay.indexOf(qOlL) < 0
       return `<article class="dt-ol${hide ? ' lib-hide' : ''}" data-dt-outline="${esc(b.filePath)}" data-search="${esc(hay)}" role="button" tabindex="0" title="在 Obsidian 打开 ${esc(b.filePath)}">
         <div class="dt-ol-main">
@@ -8033,8 +8168,8 @@
     }
 
     let favShownInit = 0, olShownInit = 0
-    favSorted.forEach((d) => { const st = favStateOf(d); const hay = `${d.name || ''} ${d.path || ''} ${d.excerpt || ''} ${favSourceLabel(d.source)} ${st}`.toLowerCase(); if (!qFavL || hay.indexOf(qFavL) >= 0) favShownInit++ })
-    olList.forEach((b) => { const st = olStateLabel(olStateCode(b)); const hay = `${b.displayName || b.title || ''} ${b.title || ''} ${b.fileName || ''} ${b.filePath || ''} ${Array.isArray(b.groupPath) ? b.groupPath.join(' / ') : ''} ${st} ${b.note || ''}`.toLowerCase(); if (!qOlL || hay.indexOf(qOlL) >= 0) olShownInit++ })
+    favSorted.forEach((d) => { const hay = favHay(d); if (!qFavL || hay.indexOf(qFavL) >= 0) favShownInit++ })
+    olList.forEach((b) => { const hay = olHay(b); if (!qOlL || hay.indexOf(qOlL) >= 0) olShownInit++ })
 
     const selOpt = (v, cur, label) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`
     const deltaTxt = stats.weekDeltaVsSame === 0 ? '持平' : `${stats.weekDeltaVsSame > 0 ? '+' : ''}${stats.weekDeltaVsSame} 篇`
@@ -8049,7 +8184,7 @@
       : '尚未读取大纲备份状态'
     const localMarkCount = Object.keys(local.favRead).length + Object.keys(local.olRead).length + local.pins.length
 
-    main().innerHTML = `<div class="dt lib-page">
+    main().innerHTML = `<div class="dt lib-page" data-name-lines="${nameLines}">
       <header class="dt-head">
         <div><h2>文档与大纲</h2><p>${esc(S.snap.vaultName || '我的知识库')} · 文档变动、喜欢的文档与大纲收藏</p></div>
         <span class="dt-fresh ${libData.has ? 'fresh' : 'unknown'}"><i></i>${libData.has ? '随镜像只读同步' : '旧版快照未含收藏'}</span>
@@ -8107,23 +8242,32 @@
           <span class="dt-prefchip"><b>${outlineDone}</b><small>已读大纲</small>${olAll.length ? `<em>${Math.round(outlineDone / olAll.length * 100)}% 完成</em>` : ''}</span>
           <span class="dt-prefchip${ob && ob.enabled && !ob.exists ? ' is-warn' : ''}"><b>${backupState}</b><small>md 备份</small>${ob ? `<em>${esc(ob.path || '')}</em>` : ''}</span>
         </div>
-        <div class="dt-prefs-foot">
+        <div class="dt-prefs-foot lb-prefs-foot-tight">
           <div class="dt-prefs-note lb-note-tight">
             <b>只读收藏 + 本机标记（${localMarkCount}）</b>
-            <details class="dt-prefs-help">
-              <summary>备份怎么导回 Obsidian（含 md 路径与本机标记）</summary>
-              <p>在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择本页导出的 JSON 即可预览并合并或覆盖。当前状态：${esc(backupTxt)}。</p>
-              <p>喜欢文档来自原生文件书签与收藏高亮块，大纲收藏来自大纲视图；阅读状态与置顶的本机标记只存在这台设备，导出 JSON 时会一并带上。</p>
-            </details>
+            <button type="button" class="lb-info-btn" data-lb-backup-help="1" title="查看备份与导回说明" aria-label="查看备份与导回说明">${ic('info')}</button>
           </div>
           <button class="dt-btn ghost" data-dt-backup="1">${ic('download')} 导出备份（含本机标记）</button>
+        </div>
+        <div class="lb-view-bar">
+          <div class="lb-jump-grp" role="group" aria-label="快速定位列表">
+            <button type="button" class="lb-jump-btn" data-lb-jump="fav">${ic('book')}<span>喜欢 ${favAll.length}</span></button>
+            <button type="button" class="lb-jump-btn" data-lb-jump="ol">${ic('docs')}<span>大纲 ${olAll.length}</span></button>
+          </div>
+          <div class="lb-lines-grp" role="group" aria-label="名称行数设置">
+            <span class="lb-lines-lab">名称行数</span>
+            <div class="lb-mini-seg">
+              <button type="button" class="${nameLines === 2 ? 'on' : ''}" data-lb-lines="2" aria-pressed="${nameLines === 2 ? 'true' : 'false'}">2 行</button>
+              <button type="button" class="${nameLines === 3 ? 'on' : ''}" data-lb-lines="3" aria-pressed="${nameLines === 3 ? 'true' : 'false'}">3 行</button>
+            </div>
+          </div>
         </div>
         <div class="lib-filter" role="group" aria-label="未读筛选">
           <button class="dt-chip${filter === 'all' ? ' on' : ''}" data-lib-filter="all" aria-pressed="${filter === 'all'}">全部 · ${favAll.length + olAll.length}</button>
           <button class="dt-chip${filter === 'unread' ? ' on' : ''}" data-lib-filter="unread" aria-pressed="${filter === 'unread'}">只看未读 · ${favUnread + olUnread}</button>
         </div>
         <div class="dt-prefs-cols">
-          <div class="dt-prefcol">
+          <div class="dt-prefcol" data-lb-col="fav">
             <div class="lb-col-head">
               <h4>喜欢的文档 <small data-lib-count="fav">${favShownInit}${qFav ? ' / ' + favSorted.length : ' / ' + favAll.length}</small></h4>
               <div class="lb-tools">
@@ -8146,7 +8290,7 @@
             <div class="dt-list">${favHtml}</div>
             <div class="lib-search-empty" data-lib-empty="fav" ${qFav && !favShownInit ? '' : 'hidden'}>没有匹配“${esc(qFav)}”的喜欢文档</div>
           </div>
-          <div class="dt-prefcol">
+          <div class="dt-prefcol" data-lb-col="ol">
             <div class="lb-col-head">
               <h4>大纲收藏 <small data-lib-count="ol">${olShownInit}${qOl ? ' / ' + olList.length : ' / ' + olAll.length}</small></h4>
               <div class="lb-tools">
@@ -8196,6 +8340,33 @@
     rootEl.querySelectorAll('[data-lb-docjump]').forEach((b) => { b.onclick = () => openDocOrObsidian(b.getAttribute('data-lb-docjump')) })
     const bk = main().querySelector('[data-dt-backup]'); if (bk) bk.onclick = () => downloadPrefsBackup()
     main().querySelectorAll('[data-lb-trend-help]').forEach((b) => { b.onclick = () => openDrawer('文档变动与收藏口径说明', LH.trendGuideHtml()) })
+    const bkHelp = main().querySelector('[data-lb-backup-help]')
+    if (bkHelp) bkHelp.onclick = () => openDrawer('备份与导回 Obsidian 说明', `<div class="rt-day-detail">
+      <p class="rt-note"><b>当前备份状态</b>：${esc(backupTxt)}</p>
+      <p class="rt-note">导回方法：在 Obsidian「设置 → 大纲与质量 → 收藏 · 从 JSON 备份回导」选择本页导出的 JSON 即可预览并合并或覆盖。</p>
+      <p class="rt-note">喜欢文档来自原生文件书签与收藏高亮块，大纲收藏来自大纲视图；阅读状态、本机置顶与名称行数设置只存在这台设备（名称行数设置也会写入本机存储），导出 JSON 时本机标记会一并带上。</p>
+    </div>`)
+
+    main().querySelectorAll('[data-lb-lines]').forEach((b) => {
+      b.onclick = () => {
+        const v = Number(b.getAttribute('data-lb-lines')) === 3 ? 3 : 2
+        const cur = loadLibLocal()
+        cur.nameLines = v
+        saveLibLocal(cur)
+        S.lbNameLines = v
+        rerenderKeepScroll()
+      }
+    })
+    main().querySelectorAll('[data-lb-jump]').forEach((b) => {
+      b.onclick = () => {
+        const kind = b.getAttribute('data-lb-jump')
+        const col = main().querySelector(`[data-lb-col="${kind}"]`)
+        if (!col) return
+        try { col.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch (e) { col.scrollIntoView() }
+        col.classList.add('lb-col-flash')
+        setTimeout(() => { col.classList.remove('lb-col-flash') }, 900)
+      }
+    })
     main().querySelectorAll('[data-lb-day-tip]').forEach((r) => { r.addEventListener('click', () => toast(r.getAttribute('data-lb-day-tip'))) })
     const goFiles = main().querySelector('[data-lb-go-files]'); if (goFiles) goFiles.onclick = () => go('#/files')
 
@@ -10290,7 +10461,7 @@
     settingsOpen: false, adbOpen: false, poolDetailsOpen: false, busySync: false, todayTouchedAt: 0,
     monthKey: null, currentViewMonth: null, poolSettle: null, poolSimMin: 0, poolMode: 'live', poolVessel: null,
     perm: { checked: false, checking: false, supported: false, granted: false, xiaomi: false },
-    visBound: false,
+    visBound: false, fabDocBound: false, netRangeDays: 7, rangeDays: 14, lastAutoSyncAt: 0,
   }
   let rtStoreInst = null
 
@@ -10456,38 +10627,89 @@
     })
   }
 
-  async function rtSyncEvents() {
+  let netStoreInst = null
+  function getNetStore() {
+    if (netStoreInst) return netStoreInst
+    const mod = (window.HL && window.HL.netStats) || null
+    if (!mod) return null
+    try { netStoreInst = mod.createNetStore() } catch (e) { netStoreInst = null }
+    return netStoreInst
+  }
+
+  async function rtSyncNetworkSilent(now) {
+    const U = window.HLBUsage
+    if (!U || typeof U.queryNetworkStats !== 'function') return 0
+    try {
+      const r = await U.queryNetworkStats({ days: 30 })
+      if (r && r.granted !== false && r.days) {
+        const ns = getNetStore()
+        if (ns) { ns.ingest(r.days, r.wifiDays || {}, now || Date.now()); return Object.keys(r.days).length }
+      }
+    } catch (e) { /* 流量读取异常不阻塞屏幕时长同步 */ }
+    return 0
+  }
+
+  /**
+   * 同步系统数据：
+   *  - 事件明细：evDays=7（默认手动/自动）或 30（悬浮菜单「同步近 30 天」）；
+   *  - 日汇总补齐：每次同步同时拉近 30 天 queryUsageStats(INTERVAL_DAILY) 补事件留存不到的第 8–30 天；
+   *  - 流量：每次同步顺带拉取近 30 天蜂窝流量（NetworkStatsManager，同一权限）。
+   */
+  async function rtSyncEvents(opts) {
+    const o = opts || {}
+    const evDays = o.evDays === 30 ? 30 : 7
     const rs = getRtStore(), st = stEng(), U = window.HLBUsage
     if (rtUi.busySync || !rs || !st) return
     if (!U || typeof U.queryRange !== 'function') {
-      toast('当前环境没有原生时长桥；请安装 v3.3 APK 或用「导入 ADB / CSV」')
+      toast('当前环境没有原生时长桥；请安装最新工作台 APK 或用「导入 ADB / CSV」')
       return
     }
     rtUi.busySync = true
-    renderRhythmPage()
+    if (onRhythmRoute()) renderRhythmPage()
     try {
       const now = Date.now()
-      const startMs = st.dayStartMs(st.addDaysKey(st.dayKeyOf(now), -6))
+      const startMs = st.dayStartMs(st.addDaysKey(st.dayKeyOf(now), -(evDays - 1)))
       const res = await U.queryRange({ startMs, endMs: now })
       if (res && res.supported === false) {
         rtUi.perm = { checked: true, checking: false, supported: false, granted: false, xiaomi: false }
-        toast('当前 APK 壳不支持系统事件读取，请安装最新 v3.3 APK')
+        if (!o.silent) toast('当前 APK 壳不支持系统事件读取，请安装最新 APK')
       } else if (res && res.granted === false) {
         rtUi.perm = { checked: true, checking: false, supported: true, granted: false, xiaomi: false }
-        toast('还没有「使用情况访问」权限，点上方按钮去开启')
+        if (!o.silent) toast('还没有「使用情况访问」权限，点上方「开启权限」')
       } else {
         const events = (res && res.events) || []
         const r = rs.ingestEvents(events, 'native', (res && res.labels) || {}, now)
         rtUi.perm.checked = true; rtUi.perm.supported = true; rtUi.perm.granted = true
-        const cnt = (r.addedDates || []).length
-        toast(cnt ? `已同步 ${events.length} 条系统事件，覆盖 ${cnt} 天` : '权限正常，但所选时段没有返回屏幕事件（系统可能刚清理统计）')
+        let dailyCnt = 0
+        if (typeof U.queryDailyUsage === 'function' && typeof rs.ingestDailySummary === 'function') {
+          try {
+            const dr = await U.queryDailyUsage({ days: 30 })
+            if (dr && dr.days) dailyCnt = (rs.ingestDailySummary(dr.days, now).filledDays || []).length
+          } catch (e) { /* 日汇总补齐失败不影响事件汇总 */ }
+        }
+        const netDays = await rtSyncNetworkSilent(now)
+        rtUi.lastAutoSyncAt = Date.now()
+        if (!o.silent) {
+          const cnt = (r.addedDates || []).length
+          toast(`已同步屏幕 ${cnt} 天${dailyCnt ? `（另补 ${dailyCnt} 天日汇总）` : ''} · 流量 ${netDays ? netDays + ' 天' : '暂无数据'}`)
+        }
       }
     } catch (e) {
-      toast('同步系统事件失败：' + (e && e.message ? e.message : e))
+      if (!o.silent) toast('同步失败：' + (e && e.message ? e.message : e))
     } finally {
       rtUi.busySync = false
       if (onRhythmRoute()) renderRhythmPage()
     }
+  }
+
+  /** 自动同步节流：已授权且距上次同步超过 3 分钟时静默拉取（进健康管理页 / 从系统设置回前台触发） */
+  function rtMaybeAutoSync() {
+    if (!onRhythmRoute() || rtUi.busySync) return
+    if (!rtUi.perm.checked || !rtUi.perm.supported || !rtUi.perm.granted) return
+    const rs = getRtStore()
+    const last = Math.max(rtUi.lastAutoSyncAt || 0, (rs && rs.meta() && rs.meta().lastIngestAt) || 0)
+    if (Date.now() - last < 3 * 60000) return
+    rtSyncEvents({ evDays: 7, silent: true })
   }
 
   function rtHandleImportFile(file) {
@@ -10518,7 +10740,6 @@
           return
         }
         const parsed = st.parseAdbText(text)
-        rtUi.adbOpen = true
         if (!parsed.events.length) {
           renderRhythmPage()
           toast('没识别到有效 UsageEvents 行：请确认是 adb shell dumpsys usagestats 导出的原文（type=ACTIVITY_RESUMED / 1 等）')
@@ -10608,7 +10829,14 @@
     rtUi.poolSimMin = 0
     rtUi.poolMode = 'live'
     rtUi.poolVessel = null
-    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, adbOpen: rtUi.adbOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen, poolMode: rtUi.poolMode, poolVessel: rtUi.poolVessel || undefined })
+    const ns = getNetStore()
+    const netMod = (window.HL && window.HL.netStats) || null
+    const netModel = (ns && netMod) ? netMod.buildNetModel({
+      settings: ns.settings(), days: ns.days(), wifiDays: ns.wifiDays(), rangeDays: rtUi.netRangeDays || 7,
+      updatedAt: ns.meta().updatedAt, perm: rtUi.perm, nowMs,
+      nativeAvailable: !!(window.HLBUsage && typeof window.HLBUsage.queryNetworkStats === 'function'),
+    }) : null
+    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen, poolMode: rtUi.poolMode, poolVessel: rtUi.poolVessel || undefined, netModel })
     subTitle(`屏幕节律 · 今日 ${st.fmtShort(model.tv.metricMs)}`)
     bindRhythmEvents(host)
     // 让 appLabel 在详情弹窗里也能读到本次同步的 App 中文名
@@ -10619,13 +10847,27 @@
   function renderRhythmPage() {
     rtPaint()
     if (!rtUi.perm.checked && !rtUi.perm.checking) {
-      rtPermCheck(true).then(() => { if (onRhythmRoute()) rtPaint() })
+      rtPermCheck(true).then(() => { if (onRhythmRoute()) { rtPaint(); rtMaybeAutoSync() } })
+    } else if (rtUi.perm.checked && rtUi.perm.granted) {
+      rtMaybeAutoSync()
     }
     if (!rtUi.visBound) {
       rtUi.visBound = true
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && onRhythmRoute()) {
-          rtPermCheck(true).then(() => { if (onRhythmRoute()) rtPaint() })
+          rtPermCheck(true).then(() => { if (onRhythmRoute()) { rtPaint(); rtMaybeAutoSync() } })
+        }
+      })
+    }
+    if (!rtUi.fabDocBound) {
+      rtUi.fabDocBound = true
+      document.addEventListener('click', (e) => {
+        if (!onRhythmRoute()) return
+        const menu = main().querySelector('[data-rt-fab-menu]')
+        if (menu && !menu.hidden && !(e.target && e.target.closest && e.target.closest('.rt-sync-fab'))) {
+          menu.hidden = true
+          const tg = main().querySelector('[data-rt-fab-toggle]')
+          if (tg) tg.setAttribute('aria-expanded', 'false')
         }
       })
     }
@@ -10636,19 +10878,15 @@
     if (!rs) return
     const st = stEng()
     const keepDetails = () => {
-      const sd = host.querySelector('[data-rt-set-details]')
-      const ad = host.querySelector('[data-rt-adb-details]')
-      const pd = host.querySelector('[data-rt-pool-details]')
-      if (sd) rtUi.settingsOpen = !!sd.open
-      if (ad) rtUi.adbOpen = !!ad.open
-      if (pd) rtUi.poolDetailsOpen = !!pd.open
-    }
     const sd = host.querySelector('[data-rt-set-details]')
-    const ad = host.querySelector('[data-rt-adb-details]')
     const pd = host.querySelector('[data-rt-pool-details]')
-    if (sd) sd.addEventListener('toggle', () => { rtUi.settingsOpen = !!sd.open })
-    if (ad) ad.addEventListener('toggle', () => { rtUi.adbOpen = !!ad.open })
-    if (pd) pd.addEventListener('toggle', () => { rtUi.poolDetailsOpen = !!pd.open })
+    if (sd) rtUi.settingsOpen = !!sd.open
+    if (pd) rtUi.poolDetailsOpen = !!pd.open
+  }
+  const sd = host.querySelector('[data-rt-set-details]')
+  const pd = host.querySelector('[data-rt-pool-details]')
+  if (sd) sd.addEventListener('toggle', () => { rtUi.settingsOpen = !!sd.open })
+  if (pd) pd.addEventListener('toggle', () => { rtUi.poolDetailsOpen = !!pd.open })
 
     // 打卡日历月份切换（同步驱动下方蓄水池与月度独立结算，保留按钮焦点）
     const todayMonth = st.dayKeyOf(Date.now()).slice(0, 7)
@@ -10763,7 +11001,11 @@
       b.onclick = () => { rs.saveSettings({ metric: b.getAttribute('data-rt-metric') }); rtPaint() }
     })
     host.querySelectorAll('[data-rt-range]').forEach((b) => {
-      b.onclick = () => { rtUi.rangeDays = Number(b.getAttribute('data-rt-range')) === 30 ? 30 : 14; rtPaint() }
+      b.onclick = () => {
+        const v = Number(b.getAttribute('data-rt-range'))
+        rtUi.rangeDays = v === 30 ? 30 : v === 7 ? 7 : 14
+        rtPaint()
+      }
     })
     host.querySelectorAll('[data-rt-open-anchor]').forEach((b) => {
       b.onclick = () => { keepDetails(); rtOpenAnchor(b.getAttribute('data-date')) }
@@ -10798,7 +11040,101 @@
         } catch (e) { toast('请手动到 设置 → 屏幕使用时长 / 健康使用手机 查看今日时长') }
       }
     })
-    host.querySelectorAll('[data-rt-sync]').forEach((b) => { b.onclick = () => rtSyncEvents() })
+    host.querySelectorAll('[data-rt-sync]').forEach((b) => { b.onclick = () => rtSyncEvents({ evDays: 7 }) })
+    host.querySelectorAll('[data-rt-sync-30]').forEach((b) => { b.onclick = () => rtSyncEvents({ evDays: 30 }) })
+
+    // 侧边悬浮渐进披露菜单：点圆钮展开/收起，点菜单项执行后自动收起
+    const fabMenu = host.querySelector('[data-rt-fab-menu]')
+    const fabToggle = host.querySelector('[data-rt-fab-toggle]')
+    if (fabMenu && fabToggle) {
+      fabToggle.onclick = (e) => {
+        e.stopPropagation()
+        const nextOpen = fabMenu.hidden
+        fabMenu.hidden = !nextOpen
+        fabToggle.setAttribute('aria-expanded', nextOpen ? 'true' : 'false')
+      }
+      fabMenu.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button')) {
+          fabMenu.hidden = true
+          fabToggle.setAttribute('aria-expanded', 'false')
+        }
+      })
+    }
+
+    // 数据同步口径说明抽屉（i 图标 + 悬浮菜单共用）
+    const openSrcGuide = () => {
+      const up = upPages()
+      if (!up || typeof up.srcGuideHtml !== 'function') return
+      openDrawer('数据同步与口径说明', up.srcGuideHtml({ meta: rs.meta(), perm: rtUi.perm, nativeAvailable: !!(window.HLBUsage && typeof window.HLBUsage.queryNetworkStats === 'function') }, { ic }))
+      const db = $('drawer-body')
+      if (!db) return
+      db.querySelectorAll('[data-rt-perm]').forEach((b) => {
+        b.onclick = async () => {
+          closeDrawer()
+          try { await window.HLBUsage.openUsagePermission(); toast('开启「高亮块」的使用情况访问后返回，本页会自动同步') } catch (e) { toast('请手动到系统设置开启使用情况访问') }
+        }
+      })
+      db.querySelectorAll('[data-rt-open-xiaomi]').forEach((b) => {
+        b.onclick = async () => {
+          try { const r = await window.HLBUsage.openXiaomiScreenTime(); toast(r && r.opened ? '已打开小米屏幕使用时间' : '未直达小米组件，请到系统设置查看') } catch (e) { toast('请手动到设置查看屏幕使用时长') }
+        }
+      })
+      db.querySelectorAll('[data-rt-pick-file]').forEach((b) => {
+        b.onclick = () => { closeDrawer(); const fi = $('rt-file-input'); if (fi) fi.click() }
+      })
+    }
+    host.querySelectorAll('[data-rt-src-help]').forEach((b) => { b.onclick = openSrcGuide })
+
+    // 健康目标（小时输入 → 分钟落库）
+    host.querySelectorAll('[data-rt-goal-help]').forEach((b) => {
+      b.onclick = () => { const up = upPages(); openDrawer('健康目标口径说明', up && up.goalGuideHtml ? up.goalGuideHtml() : '') }
+    })
+    host.querySelectorAll('[data-rt-goal-hour]').forEach((el) => {
+      el.addEventListener('change', () => {
+        const key = el.getAttribute('data-rt-goal-hour')
+        const h = Number(el.value)
+        if (!key || !Number.isFinite(h) || h <= 0) { toast('请输入有效的目标小时数'); rtPaint(); return }
+        rs.saveSettings({ [key]: Math.round(h * 60) })
+        toast(key === 'monthGoalMin' ? '已更新每月健康总目标' : '已更新每日目标（同步调整打卡标准）')
+        rtPaint()
+      })
+    })
+
+    // 流量双卡：预算切换、7/30 天趋势切换、i 口径抽屉
+    const netMod = (window.HL && window.HL.netStats) || null
+    const ns = getNetStore()
+    host.querySelectorAll('[data-net-budget]').forEach((b) => {
+      b.onclick = () => {
+        if (!netMod || !ns) return
+        const g = Number(b.getAttribute('data-net-budget')) || 3
+        ns.saveSettings({ dailyBudgetBytes: g * netMod.GB })
+        toast(`流量每日预算已设为 ${g} GB`)
+        rtPaint()
+      }
+    })
+    host.querySelectorAll('[data-net-range]').forEach((b) => {
+      b.onclick = () => { rtUi.netRangeDays = Number(b.getAttribute('data-net-range')) === 30 ? 30 : 7; rtPaint() }
+    })
+    host.querySelectorAll('[data-net-help]').forEach((b) => {
+      b.onclick = () => {
+        if (!netMod) return
+        const nm = netMod.buildNetModel({ settings: ns ? ns.settings() : null, days: ns ? ns.days() : {}, updatedAt: ns ? ns.meta().updatedAt : 0 })
+        openDrawer('流量健康 · 统计口径说明', netMod.netGuideHtml(nm))
+        const db = $('drawer-body')
+        const sysBtn = db && db.querySelector('[data-net-open-sys]')
+        if (sysBtn) sysBtn.onclick = async () => {
+          try {
+            const U = window.HLBUsage
+            if (U && typeof U.openNetworkUsage === 'function') {
+              const r = await U.openNetworkUsage()
+              if (r && r.opened) return
+            }
+            toast('当前环境无法直达系统流量页，请到 设置 → 流量使用情况 查看')
+          } catch (e) { toast('请到 系统设置 → 流量使用情况 查看') }
+        }
+      }
+    })
+
     host.querySelectorAll('[data-rt-pick-file]').forEach((b) => { b.onclick = () => { keepDetails(); const fi = $('rt-file-input'); if (fi) fi.click() } })
     const fi = $('rt-file-input')
     if (fi) fi.onchange = () => { const f = fi.files && fi.files[0]; fi.value = ''; rtHandleImportFile(f) }
@@ -11848,7 +12184,7 @@
     applySettings, openCmdk, closeCmdk,
     // v38：引导 / 镜像诊断要能被回归与截图脚本直接驱动
     showGuide, closeGuide, openMirrorDrawer, mirrorProto,
-    importUsageAckText, treeSvg, store,
+    importUsageAckText, treeSvg, store, openDrawer, closeDrawer, openDraftPeek,
   }
 })()
 

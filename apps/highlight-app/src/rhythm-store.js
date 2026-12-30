@@ -142,10 +142,11 @@
       writeJson(K.days, mem.days, false)
     }
 
-    /** 用留存事件重算指定日期集合（跨午夜需覆盖新事件前后 ±1 天），daysMap 可选原地更新 */
-    function recomputeDates(dateKeys, nowMs) {
+    /** 用留存事件重算指定日期集合（跨午夜需覆盖新事件前后 ±1 天），daysMap 可选原地更新；poolOverride 可在裁剪前传入完整批次 */
+    function recomputeDates(dateKeys, nowMs, poolOverride, sourceTag) {
       ensure()
       const st = stEngine()
+      const pool = Array.isArray(poolOverride) ? poolOverride : mem.events
       const opts = {
         nowMs: nowMs || Date.now(),
         minSessionSec: mem.settings.minSessionSec,
@@ -161,15 +162,19 @@
         set.add(st.addDaysKey(k, -1))
       }
       const todayKey = st.dayKeyOf(opts.nowMs)
-      // 晚于今天或超出留存事件范围太多的日期不重算成空覆盖旧缓存：只重算与留存事件时间相交的日期
-      const evMin = mem.events.length ? mem.events[0].t - 86400000 : Infinity
-      const evMax = mem.events.length ? mem.events[mem.events.length - 1].t + 86400000 : -Infinity
+      // 晚于今天或超出批次事件范围太多的日期不重算成空覆盖旧缓存：只重算与批次事件时间相交的日期
+      const evMin = pool.length ? pool[0].t - 86400000 : Infinity
+      const evMax = pool.length ? pool[pool.length - 1].t + 86400000 : -Infinity
       const keys = Array.from(set).filter((k) => {
         const s = st.dayStartMs(k)
         return k <= todayKey && (s + 86400000) >= evMin && s <= evMax
       }).sort()
       for (const k of keys) {
-        mem.days[k] = st.computeDay(mem.events, k, opts)
+        const rec = st.computeDay(pool, k, opts)
+        // 不用不完整/空汇总覆盖已有的有效日汇总（例如本地留存窗口裁剪后残留的个别孤件事件）
+        if (!rec.hasData && mem.days[k] && mem.days[k].hasData) continue
+        if (rec.eventCount > 0 || rec.hasData) rec.source = sourceTag || mem.meta.lastSource || 'events'
+        mem.days[k] = rec
       }
       // 顺带裁掉超期日汇总
       const allK = Object.keys(mem.days).sort()
@@ -255,26 +260,64 @@
       ingestEvents(rawEvents, source, labels, nowMs) {
         ensure()
         const st = stEngine()
+        const now = nowMs || Date.now()
         const merged = st.mergeEvents(mem.events, rawEvents || [])
-        // 保留以最新事件为锚的 ≤10 天窗口，且不超过 MAX_EVENTS
-        const maxT = merged.length ? merged[merged.length - 1].t : (nowMs || Date.now())
-        const minT = maxT - KEEP_EVENT_DAYS * 86400000
-        let pruned = merged.filter((e) => e.t >= minT)
-        if (pruned.length > MAX_EVENTS) pruned = pruned.slice(pruned.length - MAX_EVENTS)
-        mem.events = pruned
         if (labels && typeof labels === 'object') {
           const nextLabels = Object.assign({}, mem.meta.labels)
           Object.keys(labels).forEach((k) => { if (labels[k] && String(labels[k]).trim()) nextLabels[k] = String(labels[k]) })
           mem.meta.labels = nextLabels
         }
+        // 先基于「完整合并批次」重算日期（最多回看 31 天），再裁剪本地留存原始事件到 10 天：
+        // 否则第 11–30 天事件被裁掉后才重算，30 天同步会静默丢掉 11–30 天日汇总。
+        const minSummaryT = now - 32 * 86400000
+        const newEvNorm = st.normalizeEvents(rawEvents || [])
+        const dates = Array.from(new Set(newEvNorm.filter((e) => e.t >= minSummaryT).map((e) => st.dayKeyOf(e.t))))
+        const touched = recomputeDates(dates, now, merged, source || 'native')
+        // 保留以最新事件为锚的 ≤10 天窗口，且不超过 MAX_EVENTS
+        const maxT = merged.length ? merged[merged.length - 1].t : now
+        const minT = maxT - KEEP_EVENT_DAYS * 86400000
+        let pruned = merged.filter((e) => e.t >= minT)
+        if (pruned.length > MAX_EVENTS) pruned = pruned.slice(pruned.length - MAX_EVENTS)
+        mem.events = pruned
         writeJson(K.events, mem.events, true)
-        const dates = Array.from(new Set(pruned.map((e) => st.dayKeyOf(e.t))))
-        const touched = recomputeDates(dates, nowMs || Date.now())
-        mem.meta.lastIngestAt = nowMs || Date.now()
+        mem.meta.lastIngestAt = now
         mem.meta.lastSource = source || 'unknown'
         mem.meta.retainedEvents = mem.events.length
         writeJson(K.meta, mem.meta, false)
         return { addedDates: touched, totalEvents: pruned.length }
+      },
+
+      /**
+       * 系统按日聚合（UsageStatsManager.queryUsageStats INTERVAL_DAILY）补数：
+       * 只填补「无精细事件汇总」的日期（例如 HyperOS 仅留存 24 小时明细，第 2–30 天用日聚合补齐总时长），
+       * 绝不覆盖已有时间线/解锁/应用排行的精细事件日汇总。记录带 source:'daily-summary' 标记。
+       */
+      ingestDailySummary(dayTotals, nowMs) {
+        ensure()
+        const st = stEngine()
+        const now = nowMs || Date.now()
+        const todayKey = st.dayKeyOf(now)
+        const minKey = st.addDaysKey(todayKey, -31)
+        const filled = []
+        if (dayTotals && typeof dayTotals === 'object') {
+          Object.keys(dayTotals).sort().forEach((k) => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < minKey || k > todayKey) return
+            const ms = Number(dayTotals[k])
+            if (!Number.isFinite(ms) || ms <= 0) return
+            const cur = mem.days[k]
+            if (cur && cur.hasData && cur.source !== 'daily-summary') return
+            mem.days[k] = {
+              date: k, screenOnMs: Math.round(ms), effectiveMs: Math.round(ms), glanceMs: 0, otherMs: 0, nightMs: 0,
+              unlocks: 0, unlockEstimated: false, sessions: 0, maxContinuousMs: 0, appMs: {}, timeline: [],
+              hasData: true, eventCount: 0, source: 'daily-summary',
+            }
+            filled.push(k)
+          })
+        }
+        const allK = Object.keys(mem.days).sort()
+        if (allK.length > KEEP_SUMMARY_DAYS) allK.slice(0, allK.length - KEEP_SUMMARY_DAYS).forEach((k) => { delete mem.days[k] })
+        if (filled.length) saveDays()
+        return { filledDays: filled }
       },
 
       /** 让进行中的「今天」把最后一段开着的状态延伸到 nowMs（不引入新事件，仅重算今天） */
@@ -287,9 +330,12 @@
           nowMs: now, minSessionSec: mem.settings.minSessionSec,
           sleepStart: mem.settings.sleepStart, sleepEnd: mem.settings.sleepEnd, normalized: true,
         }
-        // 只要留存事件覆盖到今天或有缓存今日汇总，就重算一次，保证打开页时数字延伸到此刻
-        if (mem.events.length || mem.days[tk]) {
-          mem.days[tk] = st.computeDay(mem.events, tk, opts)
+        // 只在留存事件确实覆盖今天时才重算；若今天只有系统日聚合补数且本地无今日事件，保留日聚合值不被清零
+        const hasTodayEv = mem.events.some((e) => st.dayKeyOf(e.t) === tk)
+        if (hasTodayEv || (mem.events.length && !(mem.days[tk] && mem.days[tk].source === 'daily-summary'))) {
+          const rec = st.computeDay(mem.events, tk, opts)
+          rec.source = 'native'
+          mem.days[tk] = rec
           saveDays()
         }
         return mem.days[tk]
