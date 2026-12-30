@@ -11,8 +11,8 @@ import { escapeHeadingAnchorForWikilink } from "./link-escape";
  * - 目录区域用一对 HTML 注释标记界定（阅读模式不可见、不参与渲染），「更新」时整块替换，
  *   不会误伤正文；标记缺失 = 视为没有目录，走插入分支。
  * - 缩进相对「本次收录的最浅层级」计算：一篇只有 H2/H3 的笔记，目录不会整体空两格。
- * - 写文件走 `cachedRead` + `modify`：⚠️ 不用 `vault.process`，它要求 Obsidian 1.1.0+，
- *   而本插件 `manifest.json` 的 minAppVersion 仍是 1.0.0。
+ * - 写文件走 `vault.process` 原子读-改-写（minAppVersion 1.8.7 完全支持）：
+ *   在最新正文上重算目录位置，不覆盖命令执行间隙内用户的新输入。
  */
 // ⚠️ 必须是 `import type`：这两个只作类型使用，写成值导入会让单测（Node 环境、无 obsidian
 // 运行时）在加载本模块时直接报错。
@@ -123,37 +123,36 @@ export async function insertOrUpdateToc(
     const headings = app.metadataCache.getFileCache(file)?.headings ?? [];
     const block = buildTocBlock(headings, maxLevel);
     if (!block) return { mode: "unchanged", count: 0 };
-
-    const content = await app.vault.cachedRead(file);
-    const range = findTocRange(content);
     const count = block.split("\n").length - 2;
 
-    if (range) {
-        const next = content.slice(0, range.start) + block + content.slice(range.end);
-        if (next === content) return { mode: "updated", count };
-        await app.vault.modify(file, next);
-        return { mode: "updated", count };
-    }
-
-    const at = frontmatterEnd(content);
-    const before = content.slice(0, at);
-    // 正文开头的空行统一交给本函数补，避免目录与正文之间出现两三个空行
-    const after = content.slice(at).replace(/^\n+/, "");
-    const head = before === "" || before.endsWith("\n") ? before : `${before}\n`;
-    await app.vault.modify(file, `${head}${block}\n\n${after}`);
-    return { mode: "inserted", count };
+    let mode: "updated" | "inserted" = "inserted";
+    await app.vault.process(file, (content) => {
+    	const range = findTocRange(content);
+    	if (range) {
+    		mode = "updated";
+    		return content.slice(0, range.start) + block + content.slice(range.end);
+    	}
+    	const at = frontmatterEnd(content);
+    	const before = content.slice(0, at);
+    	const after = content.slice(at).replace(/^\n+/, "");
+    	const head = before === "" || before.endsWith("\n") ? before : `${before}\n`;
+    	mode = "inserted";
+    	return `${head}${block}\n\n${after}`;
+    });
+    return { mode, count };
 }
 
 /** 删除已有目录块。@returns 是否真的删掉了（本来就没有目录则返回 false） */
 export async function removeToc(app: App, file: TFile): Promise<boolean> {
-    const content = await app.vault.cachedRead(file);
-    const range = findTocRange(content);
-    if (!range) return false;
-
-    const before = content.slice(0, range.start);
-    const after = content.slice(range.end).replace(/^\n+/, "");
-    // 目录被夹在正文中间（非插在 frontmatter 后的常规情形）时补回一个换行，防止两行粘连
-    const glue = before.length > 0 && !before.endsWith("\n") && after.length > 0 ? "\n" : "";
-    await app.vault.modify(file, before + glue + after);
-    return true;
+    let removed = false;
+    await app.vault.process(file, (content) => {
+    	const range = findTocRange(content);
+    	if (!range) return content;
+    	const before = content.slice(0, range.start);
+    	const after = content.slice(range.end).replace(/^\n+/, "");
+    	const glue = before.length > 0 && !before.endsWith("\n") && after.length > 0 ? "\n" : "";
+    	removed = true;
+    	return before + glue + after;
+    });
+    return removed;
 }

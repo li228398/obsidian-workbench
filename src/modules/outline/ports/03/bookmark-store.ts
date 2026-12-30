@@ -1180,14 +1180,16 @@ export class BookmarkStore {
         const file = this.app.vault.getAbstractFileByPath(bm.filePath);
         if (!(file instanceof TFile)) return false;
         try {
-            const content = await this.app.vault.cachedRead(file);
-            const lines = content.split("\n");
-            if (bm.line >= lines.length) return false;
             const marker = `%%hd-bm:${bm.id}%%`;
-            // 已存在则不重复写
-            if (lines[bm.line + 1] === marker) return true;
-            lines.splice(bm.line + 1, 0, marker);
-            await this.app.vault.modify(file, lines.join("\n"));
+            let inserted = false;
+            await this.app.vault.process(file, (current) => {
+            	const lines = current.split("\n");
+            	if (bm.line >= lines.length || lines[bm.line + 1] === marker) return current;
+            	lines.splice(bm.line + 1, 0, marker);
+            	inserted = true;
+            	return lines.join("\n");
+            });
+            if (!inserted) return true;
             // 插入点之下的书签行号整体 +1（自身 line 不变，因为在标题行之后插入）
             this.shiftLines(bm.filePath, bm.line + 1, 1);
             return true;

@@ -441,6 +441,7 @@ function openNotePop(x: number, y: number, el: HTMLElement): void {
 	cancel.addEventListener("click", () => closePop());
 	ta.addEventListener("keydown", (ev) => {
 		ev.stopPropagation();
+		if (ev.isComposing || ev.keyCode === 229) return;
 		if (ev.key === "Enter" && !ev.shiftKey) {
 			ev.preventDefault();
 			submit();

@@ -902,6 +902,7 @@ export class FloatingToc extends Component {
             }, 140);
         });
         input.addEventListener("keydown", (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
             if (e.key === "Escape") {
                 e.stopPropagation();
                 input.value = "";
@@ -2372,6 +2373,7 @@ export class FloatingToc extends Component {
         };
         input.addEventListener("keydown", (e) => {
             e.stopPropagation();
+            if (e.isComposing || e.keyCode === 229) return;
             if (e.key === "Enter") void finish(true);
             else if (e.key === "Escape") void finish(false);
         });

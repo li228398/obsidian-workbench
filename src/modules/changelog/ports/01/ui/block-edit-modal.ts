@@ -84,7 +84,7 @@ class BlockEditModal extends ModalShell {
 		ta.style.setProperty("color", "var(--text-normal)");
 		ta.style.setProperty("border", "1px solid var(--background-modifier-border)");
 		ta.addEventListener("keydown", (ev: KeyboardEvent) => {
-			if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+			if (ev.key === "Enter" && !ev.isComposing && (ev.ctrlKey || ev.metaKey)) {
 				ev.preventDefault();
 				this.save();
 			}

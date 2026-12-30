@@ -1046,7 +1046,7 @@ export class DocDupView extends ItemView {
 			timer = window.setTimeout(run, 160);
 		});
 		input.addEventListener("keydown", (e: KeyboardEvent) => {
-			if (e.key !== "Escape") return;
+			if (e.key !== "Escape" || e.isComposing) return;
 			e.stopPropagation();
 			if (input.value) {
 				input.value = "";

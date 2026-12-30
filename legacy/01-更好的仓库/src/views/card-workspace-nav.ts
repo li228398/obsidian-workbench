@@ -79,7 +79,7 @@ export function renderNavChrome(host: NavChromeHost, nav: HTMLElement, mobile: b
 		host.onNavFilter(finput.value, finput.selectionStart ?? finput.value.length),
 	);
 	finput.addEventListener("keydown", (ev) => {
-		if (ev.key !== "Escape") return;
+		if (ev.key !== "Escape" || ev.isComposing) return;
 		if (finput.value) {
 			ev.preventDefault();
 			ev.stopPropagation();

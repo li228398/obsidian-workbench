@@ -180,52 +180,40 @@ export class TimeTravelModal extends ModalShell {
 	/** C1：列表支持按路径搜索 + 按状态筛选，并限制单次渲染条数，
 	 *  避免大库一次性铺几千行把弹窗卡死。 */
 	private renderList(): void {
-		this.listEl.empty();
-		const q = this.filterQ.trim().toLowerCase();
-		const shown = this.states.filter((s) => {
-			if (this.filterStatus !== "all" && s.status !== this.filterStatus) return false;
-			if (q && !s.path.toLowerCase().includes(q)) return false;
-			return true;
-		});
-		const existed = this.states.filter((s) => s.existedAtDate).length;
-		const gone = this.states.length - existed;
-		const rendering = Math.min(shown.length, LIST_LIMIT);
-		this.listEl.createDiv({
-			cls: "vc-tt-stat",
-			text: `该日存在 ${existed} 个文件 · 当日不存在 ${gone} 个 · 显示 ${rendering}/${shown.length}`,
-		});
+	const q = this.filterQ.trim().toLowerCase();
+	const shown = this.states.filter((s) => {
+		if (this.filterStatus !== "all" && s.status !== this.filterStatus) return false;
+		if (q && !s.path.toLowerCase().includes(q)) return false;
+		return true;
+	});
+	const existed = this.states.filter((s) => s.existedAtDate).length;
+	const gone = this.states.length - existed;
+	const rendering = Math.min(shown.length, LIST_LIMIT);
 
-		// 搜索框 + 状态筛选
-		const bar = this.listEl.createDiv({ cls: "vc-tt-filter" });
+	// 搜索栏与统计行常驻：重绘只替换 bar 后面的行，输入框不重建 → 中文组字/光标/焦点零丢失
+	let statEl = this.listEl.querySelector<HTMLElement>(":scope > .vc-tt-stat");
+	let bar = this.listEl.querySelector<HTMLElement>(":scope > .vc-tt-filter");
+	if (!statEl || !bar || bar.previousElementSibling !== statEl) {
+		this.listEl.empty();
+		statEl = this.listEl.createDiv({ cls: "vc-tt-stat" });
+		bar = this.listEl.createDiv({ cls: "vc-tt-filter" });
 		const search = bar.createEl("input", { type: "search" }) as HTMLInputElement;
 		search.placeholder = "按路径搜索…";
 		search.value = this.filterQ;
 		search.addEventListener("input", () => {
 			this.filterQ = search.value;
 			this.renderList();
-			// 整列表重绘会丢焦点，把光标放回搜索框
-			const next = this.listEl.querySelector(
-				'input[type="search"]',
-			) as HTMLInputElement | null;
-			next?.focus();
 		});
-		// 状态筛选走下拉菜单：窄屏只占一个按钮，以后要加筛选项直接往 FILTER_OPTS 里塞
-		const counts = this.statusCounts();
-		const curLabel =
-			FILTER_OPTS.find((o) => o.key === this.filterStatus)?.label ?? "全部";
-		const menuBtn = bar.createEl("button", {
-			cls: "vc-tt-menu",
-			text: `状态：${curLabel} ▾`,
-		});
+		const menuBtn = bar.createEl("button", { cls: "vc-tt-menu" });
 		menuBtn.setAttribute("title", "按状态筛选");
 		menuBtn.onClickEvent((ev) => {
 			const menu = new Menu();
+			const counts = this.statusCounts();
 			for (const o of FILTER_OPTS) {
 				const n = o.key === "all" ? this.states.length : counts[o.key];
 				menu.addItem((item) => {
 					item.setTitle(`${o.label}（${n}）`);
 					item.setChecked(this.filterStatus === o.key);
-					// 该状态一个都没有就禁用，避免点进去是空列表
 					if (o.key !== "all" && n === 0) item.setDisabled(true);
 					item.onClick(() => {
 						this.filterStatus = o.key;
@@ -235,8 +223,14 @@ export class TimeTravelModal extends ModalShell {
 			}
 			menu.showAtMouseEvent(ev);
 		});
+	}
+	statEl.setText(`该日存在 ${existed} 个文件 · 当日不存在 ${gone} 个 · 显示 ${rendering}/${shown.length}`);
+	const curLabel = FILTER_OPTS.find((o) => o.key === this.filterStatus)?.label ?? "全部";
+	const menuBtnEl = bar.querySelector<HTMLButtonElement>(".vc-tt-menu");
+	if (menuBtnEl) menuBtnEl.setText(`状态：${curLabel} ▾`);
+	while (bar.nextSibling) bar.nextSibling.remove();
 
-		if (shown.length === 0) {
+			if (shown.length === 0) {
 			this.listEl.createSpan({ cls: "vc-muted", text: "没有匹配的文件" });
 			return;
 		}

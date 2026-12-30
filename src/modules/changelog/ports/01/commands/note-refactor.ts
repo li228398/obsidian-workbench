@@ -538,7 +538,7 @@ export class NoteRefactorModal extends ModalShell {
 		const input = row.createEl("input", { type: "text", value: this.suggestName(mode) });
 		input.addClass("vc-sm-input");
 		input.addEventListener("keydown", (e) => {
-			if ((e as KeyboardEvent).key === "Enter") ok.click();
+			if ((e as KeyboardEvent).key === "Enter" && !(e as KeyboardEvent).isComposing && (e as KeyboardEvent).keyCode !== 229) ok.click();
 		});
 
 		const actions = contentEl.createDiv({ cls: "vc-sm-actions" });

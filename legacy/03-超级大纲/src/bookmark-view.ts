@@ -1290,8 +1290,8 @@ export class BookmarkView extends ItemView {
             };
             ta.addEventListener("keydown", (e) => {
                 e.stopPropagation();
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(true); }
-                else if (e.key === "Escape") { e.preventDefault(); commit(false); }
+                if (e.key === "Enter" && !e.isComposing && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(true); }
+                else if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); commit(false); }
             });
             ta.addEventListener("blur", () => commit(true));
 
@@ -2187,6 +2187,7 @@ export class TextPromptModal extends Modal {
         setTimeout(() => { input.focus(); input.select(); }, 0);
         input.addEventListener("keydown", (e: KeyboardEvent) => {
             e.stopPropagation();
+            if (e.isComposing || e.keyCode === 229) return;
             if (e.key === "Enter") {
                 e.preventDefault();
                 this.settle(input.value.trim() || null);

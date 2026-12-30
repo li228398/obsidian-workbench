@@ -36,22 +36,28 @@ async function mutateHeading(
   const file = app.vault.getAbstractFileByPath(path) as TFile | null;
   if (!file) return { ok: false, reason: "file-missing" };
   try {
-    const content = await app.vault.read(file);
-    const lines = content.split("\n");
-    const at = locateHeadingLine(lines, line, expectedTitle);
-    if (at < 0 || at >= lines.length || !isHeadingLine(lines[at])) {
-      return { ok: false, reason: "line-out-of-range" };
-    }
-    // 行号漂移兜底：目标行标题必须与预期一致，防止把别的标题误改
-    const want = cleanTitle(expectedTitle);
-    if (want && cleanTitle(lines[at]) !== want) {
-      return { ok: false, reason: "line-out-of-range" };
-    }
-    const nextLine = mutate(lines[at]);
-    if (nextLine === lines[at]) return { ok: false, reason: "unchanged" };
-    const next = replaceHeadingLine(lines, at, nextLine).join("\n");
-    await app.vault.modify(file, next);
-    return { ok: true, irrelevant: isExcludedMark(nextLine) };
+    let result: OutlineAttrWriteResult = { ok: false, reason: "unchanged" };
+    await app.vault.process(file, (content) => {
+    	const lines = content.split("\n");
+    	const at = locateHeadingLine(lines, line, expectedTitle);
+    	if (at < 0 || at >= lines.length || !isHeadingLine(lines[at])) {
+    		result = { ok: false, reason: "line-out-of-range" };
+    		return content;
+    	}
+    	const want = cleanTitle(expectedTitle);
+    	if (want && cleanTitle(lines[at]) !== want) {
+    		result = { ok: false, reason: "line-out-of-range" };
+    		return content;
+    	}
+    	const nextLine = mutate(lines[at]);
+    	if (nextLine === lines[at]) {
+    		result = { ok: false, reason: "unchanged" };
+    		return content;
+    	}
+    	result = { ok: true, irrelevant: isExcludedMark(nextLine) };
+    	return replaceHeadingLine(lines, at, nextLine).join("\n");
+    });
+    return result;
   } catch {
     return { ok: false, reason: "write-failed" };
   }

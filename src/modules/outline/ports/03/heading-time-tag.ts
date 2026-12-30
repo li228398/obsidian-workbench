@@ -59,14 +59,19 @@ export class HeadingTimeTagService {
      * @returns 文件是否真的被改动（未改动时不写盘，也不通知行号偏移）
      */
     async write(file: TFile, headingLine: number, text: string): Promise<boolean> {
-        const content = await this.host.app.vault.cachedRead(file);
-        const before = content.split("\n");
-        const { lines, changed } = writeTimeTagAt(before, headingLine, text);
+        let delta = 0;
+        let changed = false;
+        await this.host.app.vault.process(file, (content) => {
+        	const before = content.split("\n");
+        	// 并发打字导致 headingLine 已漂移到普通段落时拒绝写入，防止标记插进正文里
+        	if (!/^#{1,6}\s/.test(before[headingLine] || "")) { delta = 0; changed = false; return content; }
+        	const res = writeTimeTagAt(before, headingLine, text);
+        	if (!res.changed) { delta = 0; changed = false; return content; }
+        	changed = true;
+        	delta = res.lines.length - before.length;
+        	return res.lines.join("\n");
+        });
         if (!changed) return false;
-
-        const delta = lines.length - before.length;
-        await this.host.app.vault.modify(file, lines.join("\n"));
-        // 关键：插入/删除会让该行之下所有行号位移，必须补偿收藏的行号
         if (delta !== 0) this.host.bookmarkStore?.shiftLines(file.path, headingLine + 1, delta);
         return true;
     }
@@ -90,15 +95,19 @@ export class HeadingTimeTagService {
      * @returns 清理掉几行
      */
     async cleanupOrphans(file: TFile): Promise<number> {
-        const content = await this.host.app.vault.cachedRead(file);
-        const before = content.split("\n");
-        const orphans = findOrphanTimeTagLines(before);
+        let orphans: number[] = [];
+        await this.host.app.vault.process(file, (content) => {
+        	const before = content.split("\n");
+        	const found = findOrphanTimeTagLines(before);
+        	if (found.length === 0) { orphans = []; return content; }
+        	orphans = found;
+        	return removeLinesAt(before, found).join("\n");
+        });
         if (orphans.length === 0) return 0;
-        const lines = removeLinesAt(before, orphans);
-        const delta = lines.length - before.length;
-        await this.host.app.vault.modify(file, lines.join("\n"));
-        // 清理只会删行，统一从第一处孤儿开始偏移
-        this.host.bookmarkStore?.shiftLines(file.path, orphans[0], delta);
+        // 从下往上逐个删除行补偿偏移：非相邻多段孤儿各自只影响自己下方的行
+        for (let i = orphans.length - 1; i >= 0; i--) {
+        	this.host.bookmarkStore?.shiftLines(file.path, orphans[i] + 1, -1);
+        }
         return orphans.length;
     }
 

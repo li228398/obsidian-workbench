@@ -1106,7 +1106,7 @@ export class HomeView extends ItemView {
 		};
 		input.addEventListener("input", paint);
 		input.addEventListener("keydown", (ev) => {
-			if (ev.key === "Escape") {
+			if (ev.key === "Escape" && !ev.isComposing) {
 				if (input.value) {
 					ev.preventDefault();
 					ev.stopPropagation();
@@ -1126,7 +1126,7 @@ export class HomeView extends ItemView {
 				}
 				return;
 			}
-			if (ev.key !== "Enter") return;
+			if (ev.key !== "Enter" || ev.isComposing || ev.keyCode === 229) return;
 			ev.preventDefault();
 			// 空输入不触发“回车打开第一条”，避免误开文件。
 			const q = input.value.trim();
@@ -1154,7 +1154,7 @@ export class HomeView extends ItemView {
 			paint();
 		});
 		valInput.addEventListener("keydown", (ev) => {
-			if (ev.key !== "Escape" || !valInput.value) return;
+			if (ev.key !== "Escape" || ev.isComposing || !valInput.value) return;
 			ev.preventDefault();
 			ev.stopPropagation();
 			valInput.value = "";

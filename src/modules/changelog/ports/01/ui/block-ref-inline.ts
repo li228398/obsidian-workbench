@@ -1078,11 +1078,11 @@ function openRefEditor(plugin: VaultChangelog, info: BlockRefInfo, x: number, y:
 		closeRefEditor();
 	});
 	ta.addEventListener("keydown", (e: KeyboardEvent) => {
-		if (e.key === "Escape") {
+		if (e.key === "Escape" && !e.isComposing) {
 			e.preventDefault();
 			e.stopPropagation();
 			closeRefEditor();
-		} else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+		} else if (e.key === "Enter" && !e.isComposing && (e.ctrlKey || e.metaKey)) {
 			e.preventDefault();
 			void commit();
 		}

@@ -52,6 +52,11 @@ function makeApp(files: Record<string, string>) {
     modify: async (f: AnyObj, data: string) => {
       files[f.path] = data;
     },
+    process: async (f: AnyObj, fn: (d: string) => string) => {
+      const next = fn(files[f.path] ?? "");
+      if (next !== (files[f.path] ?? "")) files[f.path] = next;
+      return files[f.path] ?? "";
+    },
   };
   const metadataCache = {
     getFileCache: (f: AnyObj) => cacheOf(f),

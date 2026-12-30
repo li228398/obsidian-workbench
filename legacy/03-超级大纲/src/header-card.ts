@@ -332,7 +332,7 @@ export function buildHeaderCard(parent: HTMLElement, spec: HeaderCardSpec): Head
 		});
 		// Esc 清空（不冒泡：否则会顺带把视图/模态关掉）
 		searchInput.addEventListener("keydown", (e: KeyboardEvent) => {
-			if (e.key !== "Escape" || !searchInput?.value) return;
+			if (e.key !== "Escape" || e.isComposing || !searchInput?.value) return;
 			e.stopPropagation();
 			searchInput.value = "";
 			if (timer) window.clearTimeout(timer);

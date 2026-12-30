@@ -1789,6 +1789,7 @@ export class OutlineBoardView extends ItemView {
         });
         // 2026-12-23 便捷操作：Esc 清空关键词并保持焦点；Enter 直接打开第一条结果。
         input.addEventListener("keydown", (ev) => {
+            if (ev.isComposing || ev.keyCode === 229) return;
             if (ev.key === "Escape" && input.value) {
                 ev.preventDefault();
                 ev.stopPropagation();

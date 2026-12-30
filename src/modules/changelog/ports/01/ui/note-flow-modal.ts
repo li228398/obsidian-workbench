@@ -165,6 +165,7 @@ export class NoteFlowModal extends ModalShell {
 			const addBtnClick = (): void => addRaw(input.value);
 			addBtn.addEventListener("click", addBtnClick);
 			input.addEventListener("keydown", (ev) => {
+				if (ev.isComposing || ev.keyCode === 229) return;
 				if (ev.key === "Enter") {
 					ev.preventDefault();
 					addRaw(input.value);

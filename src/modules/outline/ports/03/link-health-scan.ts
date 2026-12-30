@@ -279,27 +279,30 @@ export async function applyLinkFixes(
 
         // 2026-11-20 审计 O3：旧实现 `content.split(original).join(next)` 会改掉
         // 全文件里所有相同文本（含代码块字面量）。改为只改 LinkIssue 记录的那一行的第一处。
-        const content = await app.vault.cachedRead(file);
-        const lines = content.split("\n");
-        const byLine = new Map<number, string>();
-
-        for (const issue of list) {
-            if (!issue.chosen) continue;
-            const ln = issue.line;
-            if (!Number.isInteger(ln) || ln < 0 || ln >= lines.length) continue;
-            const base = byLine.get(ln) ?? lines[ln];
-            if (!base.includes(issue.original)) continue;
-            const next = rewriteLinkAnchor(issue.original, issue.anchor, issue.chosen);
-            if (!next || next === issue.original) continue;
-            const at = base.indexOf(issue.original);
-            byLine.set(ln, base.slice(0, at) + next + base.slice(at + issue.original.length));
-            count++;
-        }
-
-        if (byLine.size) {
-            for (const [ln, text] of byLine) lines[ln] = text;
-            await app.vault.modify(file, lines.join("\n"));
-            files++;
+        let changedHere = 0;
+        await app.vault.process(file, (current) => {
+        	const lines = current.split("\n");
+        	const byLine = new Map<number, string>();
+        	changedHere = 0;
+        	for (const issue of list) {
+        		if (!issue.chosen) continue;
+        		const ln = issue.line;
+        		if (!Number.isInteger(ln) || ln < 0 || ln >= lines.length) continue;
+        		const base = byLine.get(ln) ?? lines[ln];
+        		if (!base.includes(issue.original)) continue;
+        		const next = rewriteLinkAnchor(issue.original, issue.anchor, issue.chosen);
+        		if (!next || next === issue.original) continue;
+        		const at = base.indexOf(issue.original);
+        		byLine.set(ln, base.slice(0, at) + next + base.slice(at + issue.original.length));
+        		changedHere++;
+        	}
+        	if (!byLine.size) return current;
+        	for (const [ln, text] of byLine) lines[ln] = text;
+        	return lines.join("\n");
+        });
+        if (changedHere > 0) {
+        	count += changedHere;
+        	files++;
         }
     }
     return { files, count };

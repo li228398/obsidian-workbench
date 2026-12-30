@@ -71,6 +71,9 @@ interface ChronicleState {
 }
 
 export default class ChronicleView extends ItemView {
+  private searchTimer: number | null = null;
+  private searchComposing = false;
+  private searchCaret: { s: number; e: number } | null = null;
   private state: ChronicleState = { query: "", beatKinds: new Set(), focusMonth: null };
   private readonly headCollapse = headCollapseStore("chronicle");
   private refreshTimer: number | null = null;
@@ -111,6 +114,7 @@ export default class ChronicleView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
     await super.onClose();
   }
@@ -123,6 +127,7 @@ export default class ChronicleView extends ItemView {
   // ── 渲染主流程 ───────────────────────────────────────────────
 
   private async render(): Promise<void> {
+    if (this.searchComposing) return;
     const seq = ++this.renderSeq;
     const records = await chronicle.getAll();
     if (seq !== this.renderSeq) return;
@@ -231,16 +236,35 @@ export default class ChronicleView extends ItemView {
       attr: { type: "text", placeholder: "搜索节拍、日期或事件", "aria-label": "搜索编年史" },
     });
     input.value = this.state.query;
+    const scheduleSearch = (immediate: boolean) => {
+    	if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+    	this.searchCaret = { s: input.selectionStart ?? input.value.length, e: input.selectionEnd ?? input.value.length };
+    	const run = () => {
+    		if (this.searchComposing) return;
+    		const caret = this.searchCaret;
+    		this.searchCaret = null;
+    		void this.render().then(() => {
+    			if (this.searchComposing) return;
+    			const ae = document.activeElement as HTMLElement | null;
+    			if (ae && ae !== document.body && !root.contains(ae) && ae.tagName === "INPUT") return;
+    			const next = root.querySelector<HTMLInputElement>(".wb-chronicle__input");
+    			if (!next) return;
+    			next.focus();
+    			if (caret) { try { next.setSelectionRange(caret.s, caret.e); } catch { /* noop */ } }
+    		});
+    	};
+    	if (immediate) run();
+    	else this.searchTimer = window.setTimeout(run, 160);
+    };
+    input.addEventListener("compositionstart", () => { this.searchComposing = true; });
+    input.addEventListener("compositionend", () => {
+    	this.searchComposing = false;
+    	this.state = { ...this.state, query: input.value };
+    	scheduleSearch(true);
+    });
     input.addEventListener("input", () => {
-      this.state = { ...this.state, query: input.value };
-      void this.render().then(() => {
-        // 重建后焦点会丢，把焦点还给搜索框并保持光标在末尾。
-        const next = root.querySelector<HTMLInputElement>(".wb-chronicle__input");
-        if (next) {
-          next.focus();
-          next.setSelectionRange(next.value.length, next.value.length);
-        }
-      });
+    	this.state = { ...this.state, query: input.value };
+    	if (!this.searchComposing) scheduleSearch(false);
     });
 
     const filter = this.createIconButton(bar, "sliders-horizontal", "筛选节拍类型");

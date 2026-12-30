@@ -182,6 +182,7 @@ export class ChangelogExplorerView extends ItemView {
 		}, 400);
 	}
 	async onClose(): Promise<void> {
+		if (this.searchDebounce !== null) { window.clearTimeout(this.searchDebounce); this.searchDebounce = null; }
 		this.closed = true;
 		this.unsub?.();
 		this.unsub = null;
@@ -199,10 +200,26 @@ export class ChangelogExplorerView extends ItemView {
 	}
 
 	private isRendering = false;
+	private searchComposing = false;
+	private searchDebounce: number | null = null;
+	private pendingRender = false;
+
+	private scheduleSearchRender(search: HTMLInputElement, immediate: boolean): void {
+	this.searchSelStart = search.selectionStart;
+	this.filterRaw = search.value.trim();
+	this.filterText = this.filterRaw.toLowerCase();
+	if (this.searchDebounce !== null) { window.clearTimeout(this.searchDebounce); this.searchDebounce = null; }
+	if (immediate) { this.render(); return; }
+	this.searchDebounce = window.setTimeout(() => {
+		this.searchDebounce = null;
+		void this.render();
+	}, 120);
+	}
+
 	private async render(): Promise<void> {
 		// 重入熔断：防止 store 订阅回调在渲染进行中再次同步触发 render 导致递归死循环
 		if (this.closed) return; // 视图已关闭，放弃渲染，避免写入已卸载 DOM
-		if (this.isRendering) return;
+		if (this.isRendering) { this.pendingRender = true; return; }
 		this.isRendering = true;
 		try {
 			await this.doRender();
@@ -216,6 +233,10 @@ export class ChangelogExplorerView extends ItemView {
 			} finally {
 			this.isRendering = false;
 			// 记录已渲染的数据指纹，供 scheduleRender 判断「数据无变化则跳过」
+			if (this.pendingRender && !this.closed) {
+				this.pendingRender = false;
+				void this.render();
+			}
 			this.lastRenderFp = this.stateFp();
 		}
 	}
@@ -562,12 +583,14 @@ export class ChangelogExplorerView extends ItemView {
 		});
 		search.placeholder = "搜索文件 / 路径…";
 		search.value = this.filterRaw;
+		search.addEventListener("compositionstart", () => { this.searchComposing = true; });
+		search.addEventListener("compositionend", () => {
+			this.searchComposing = false;
+			this.scheduleSearchRender(search, true);
+		});
 		search.addEventListener("input", () => {
-			// BUG-04：整页重建会替换 input，先记下光标偏移，重建后还原，避免光标跳到末尾。
-			this.searchSelStart = search.selectionStart;
-			this.filterRaw = search.value.trim();
-			this.filterText = this.filterRaw.toLowerCase();
-			this.render();
+			if (this.searchComposing) return; // 中文组字期间不按拼音字母重绘列表
+			this.scheduleSearchRender(search, false);
 		});
 		// 2026-12-18：搜索快捷键。`/` 直接跳进搜索框（Obsidian 习惯），Esc 清空并退出搜索。
 		// 只在焦点不在输入框里时接管 `/`，否则用户在别的输入框打斜杠会被抢走。
@@ -580,18 +603,20 @@ export class ChangelogExplorerView extends ItemView {
 				ev.preventDefault();
 				search.focus();
 				search.select();
-			} else if (ev.key === "Escape" && target === search && this.filterRaw) {
+			} else if (ev.key === "Escape" && !ev.isComposing && target === search && this.filterRaw) {
 				ev.preventDefault();
+				if (this.searchDebounce !== null) { window.clearTimeout(this.searchDebounce); this.searchDebounce = null; }
 				this.filterRaw = "";
 				this.filterText = "";
 				this.searchSelStart = null;
+				search.value = "";
 				this.render();
 			}
 		});
 		search.title = "搜索文件 / 路径（/ 聚焦，Esc 清空）";
 
 		// 重建后把焦点还回搜索框，并还原光标位置（含中间插入字符的场景）。
-		if (this.filterText) {
+		if (this.filterRaw) {
 			search.focus({ preventScroll: true });
 			const pos = this.searchSelStart ?? search.value.length;
 			search.setSelectionRange(pos, pos);
@@ -1254,6 +1279,7 @@ export class ChangelogExplorerView extends ItemView {
 			input.addEventListener("click", (e) => e.stopPropagation());
 			input.addEventListener("keydown", (e) => {
 				e.stopPropagation();
+				if (e.isComposing || e.keyCode === 229) return;
 				if (e.key === "Escape") {
 					input.value = "";
 					this.peekQueries.delete(folder.path);

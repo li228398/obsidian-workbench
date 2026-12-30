@@ -239,6 +239,7 @@ export class TagTreeView extends ItemView {
 		if (!ignore.size) return roots;
 		return roots.filter((r) => !ignore.has(r.name));
 	}
+	private searchComposing = false;
 	private filterText = ""; // 文件名/标签搜索关键字（小写）
 	private searchEl: HTMLInputElement | null = null; // 搜索框引用（供点击标签聚焦）
 	private sortMode: "count" | "time" = "count"; // 数量 / 时间 排序
@@ -423,6 +424,7 @@ export class TagTreeView extends ItemView {
 			const activeNow = document.activeElement as HTMLInputElement | null;
 			const hadSearchFocus = !!activeNow && activeNow.classList?.contains("vc-tag-search");
 			const caretPos = hadSearchFocus ? activeNow!.selectionStart : null;
+			if (this.searchComposing) { this.forceNext = true; return; } // 组字中不替换输入框，等 compositionend 后再画
 			root.replaceChildren(...Array.from(host.children));
 			root.scrollTop = scrollTop;
 			if (hadSearchFocus && this.searchEl && this.searchEl.isConnected) {
@@ -1064,9 +1066,16 @@ export class TagTreeView extends ItemView {
 		});
 		this.searchEl = search;
 		search.value = this.filterText;
+		search.addEventListener("compositionstart", () => { this.searchComposing = true; });
+		search.addEventListener("compositionend", () => {
+			this.searchComposing = false;
+			this.filterText = search.value;
+			this.forceNext = true;
+			this.refresh();
+		});
 		search.addEventListener("input", () => {
 			this.filterText = search.value;
-			this.refresh();
+			if (!this.searchComposing) this.refresh();
 		});
 
 		return card.body!;

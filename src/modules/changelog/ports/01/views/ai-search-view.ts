@@ -3692,6 +3692,7 @@ export class AiSearchView extends ItemView {
 					void this.plugin.renameSavedPhrase(it.id, input.value).then(() => this.renderPhrasePanel());
 				};
 				input.addEventListener("keydown", (ev) => {
+					if (ev.isComposing || ev.keyCode === 229) return;
 					if (ev.key === "Enter") commit();
 					else if (ev.key === "Escape") {
 						done = true;

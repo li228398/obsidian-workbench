@@ -387,7 +387,7 @@ export class CaptureTitleModal extends ModalShell {
 			.addText((t) => {
 				t.setPlaceholder("会议纪要").onChange((v) => (this.title = v));
 				t.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-					if (e.key !== "Enter") return;
+					if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
 					e.preventDefault();
 					this.submit();
 				});
@@ -446,7 +446,7 @@ export class MoveToFolderModal extends ModalShell {
 					false,
 				);
 				t.inputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-					if (e.key !== "Enter") return;
+					if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
 					e.preventDefault();
 					this.submit();
 				});
