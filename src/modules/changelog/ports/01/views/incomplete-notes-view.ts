@@ -209,6 +209,17 @@ export class IncompleteNotesView extends ItemView {
 	private closed = false;
 	private isRendering = false;
 	private pendingRender = false;
+	/**
+	 * 2026-12-30 审查修复（打字丢焦点 / 刷新跳顶）：
+	 * renderDom() 每次 contentEl.empty() 整页重建，搜索框与列表滚动容器都随之换新。
+	 *  - searchEl / searchComposing：重建后把焦点与光标放回搜索框；IME 组字期不重建（不打断拼音）。
+	 *  - listEl / lastRenderKey：列表条件（视图/筛选/排序/查询）未变的重绘（文件变动防抖刷新、
+	 *    展开折叠分组、收头卡）恢复滚动位置；换筛选/换搜索词才回到顶部看新结果。
+	 */
+	private searchEl: HTMLInputElement | null = null;
+	private searchComposing = false;
+	private listEl: HTMLElement | null = null;
+	private lastRenderKey = "";
 
 	constructor(leaf: WorkspaceLeaf, plugin: VaultChangelog) {
 		super(leaf);
@@ -242,6 +253,9 @@ export class IncompleteNotesView extends ItemView {
 
 	async onClose(): Promise<void> {
 		this.closed = true;
+		this.searchEl = null;
+		this.listEl = null;
+		this.searchComposing = false;
 		this.contentEl.empty();
 	}
 
@@ -415,12 +429,22 @@ export class IncompleteNotesView extends ItemView {
 	}
 
 	private renderDom(): void {
+		if (this.closed) return;
 		const cfg = this.plugin.settings.incompleteNotes ?? DEFAULT_SETTINGS.incompleteNotes;
 		const target = cfg.targetWords;
 		// 收起态以落盘设置为准（箭头切换后立即写回），保证「重渲染 / 重开视图」表现一致
 		// 旧字段 cardsCollapsed 只当兜底：老用户上次收起了统计，升级后应保持收起而非突然弹出
 		this.headerCollapsed = cfg.headerCollapsed === true || cfg.cardsCollapsed === true;
+		// 2026-12-30 审查修复：整页重建前记下「列表滚动位置 / 搜索框焦点与光标 / 本次条件键」
+		const listKey = `${this.viewMode}|${this.filter}|${this.sort}|${this.query}`;
+		const keepScroll = this.lastRenderKey === listKey && this.listEl ? this.listEl.scrollTop : 0;
+		const prevSearch = this.searchEl;
+		const searchHadFocus = !!prevSearch && document.activeElement === prevSearch;
+		const caretPos = searchHadFocus && prevSearch ? prevSearch.selectionStart : null;
+		this.lastRenderKey = listKey;
 		this.contentEl.empty();
+		this.searchEl = null;
+		this.listEl = null;
 		const root = this.contentEl.createDiv();
 		root.addClass("vc-inc-root");
 		// 结构守卫（R10）：display / flex-direction 用 !important 锁死——侧栏容器与主题样式
@@ -623,8 +647,21 @@ export class IncompleteNotesView extends ItemView {
 				lay(search, { flex: "1 1 120px", minWidth: "100px" });
 				search.placeholder = "搜索文件名…";
 				search.value = this.query;
-				search.addEventListener("input", () => {
+				this.searchEl = search;
+				// 2026-12-30 审查修复：原来 input 直接 renderDom() 整页重建，搜一个字母输入框就被换掉 ——
+				// 焦点丢失、中文拼音组字被打断。现在组字期只记 query 不重建（compositionend 补一次），
+				// 普通输入重建后由 renderDom 末尾把焦点与光标放回搜索框。
+				search.addEventListener("compositionstart", () => {
+					this.searchComposing = true;
+				});
+				search.addEventListener("compositionend", () => {
+					this.searchComposing = false;
 					this.query = search.value;
+					this.renderDom();
+				});
+				search.addEventListener("input", (ev) => {
+					this.query = search.value;
+					if (this.searchComposing || (ev as InputEvent).isComposing) return;
 					this.renderDom();
 				});
 			},
@@ -653,6 +690,7 @@ export class IncompleteNotesView extends ItemView {
 		// ── 列表 ──
 		const list = root.createDiv();
 		lay(list, { flex: "1", overflowY: "auto", minHeight: "0", padding: "8px 10px" });
+		this.listEl = list;
 
 		const counted = this.stats.filter((s) => !s.excluded && !s.ignored);
 		let rows = counted;
@@ -698,9 +736,22 @@ export class IncompleteNotesView extends ItemView {
 
 		if (this.viewMode === "group") {
 			this.renderGrouped(list, rows, target, pctOf);
-			return;
+		} else {
+			for (const s of rows) this.renderRow(s, target, list);
 		}
-		for (const s of rows) this.renderRow(s, target, list);
+		// 重建后复位：① 条件未变的刷新恢复滚动位置；② 搜索框曾持有焦点则回焦并还原光标
+		if (keepScroll > 0) list.scrollTop = keepScroll;
+		// TS 看不到 buildBody 闭包里对 this.searchEl 的赋值，这里显式取回类型
+		const nextSearch = this.searchEl as HTMLInputElement | null;
+		if (searchHadFocus && nextSearch && nextSearch.isConnected) {
+			nextSearch.focus();
+			const pos = caretPos ?? nextSearch.value.length;
+			try {
+				nextSearch.setSelectionRange(pos, pos);
+			} catch {
+				/* 非文本选择场景忽略 */
+			}
+		}
 	}
 
 	/**

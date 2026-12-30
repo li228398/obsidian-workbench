@@ -141,6 +141,8 @@ export class PropertyTreeView extends ItemView {
 	private closed = false;
 	private busy = false;
 	private pending = false;
+	/** 2026-12-30 审查修复：列表条件键，条件未变的重绘（展开/折叠全部、多选、忽略变更）恢复滚动位置。 */
+	private lastRenderedKey = "";
 
 	private registeredProps: string[] = [];
 	/** 本次渲染的数据快照（卡片/工具条/正文共用）。 */
@@ -297,6 +299,11 @@ export class PropertyTreeView extends ItemView {
 
 	private doRender(): void {
 		const root = this.rootEl!;
+		// 2026-12-30 审查修复：.vc-pt-body 是滚动容器（overflow-y:auto），整页重绘会把它换新并跳回顶部。
+		// 列表条件（模式/筛选/搜索词/排序/可疑/分层/多选）未变时保留滚动位置；换条件回顶部看新结果。
+		const listKey = `${this.mode}|${this.cardFilter}|${this.filterText}|${this.sortMode}|${this.onlySuspect}|${this.tagHierarchy}|${this.folderIncludeSub}|${this.batchMode}`;
+		const keepScroll = this.lastRenderedKey === listKey && this.bodyEl ? this.bodyEl.scrollTop : 0;
+		this.lastRenderedKey = listKey;
 		root.empty();
 		this.universe = this.buildUniverse();
 
@@ -345,6 +352,7 @@ export class PropertyTreeView extends ItemView {
 		}
 		this.bodyEl = root.createDiv({ cls: "vc-pt-body" });
 		this.renderBody();
+		if (keepScroll > 0) this.bodyEl.scrollTop = keepScroll;
 	}
 
 	/** 头部卡（含原来两张统计卡的筛选能力，以及工具栏 / 范围 / 图例）。 */

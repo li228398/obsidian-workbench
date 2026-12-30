@@ -419,6 +419,8 @@ export class ChannelView extends ItemView {
 		const root = this.contentEl;
 		const flow = root.querySelector<HTMLElement>(".vc-ch-flow");
 		const scrollTop = flow?.scrollTop ?? 0;
+		// 2026-12-30 审查修复：整页重建会换掉时间窗滑块；键盘步进（change 触发重绘）后要把焦点还给新滑块
+		const sliderHadFocus = !!document.activeElement?.classList?.contains("vc-ch-window-slider");
 		this.renderSeq++;
 		this.flowEl = null;
 		this.peekEl = null;
@@ -447,6 +449,7 @@ export class ChannelView extends ItemView {
 		}
 		const nextFlow = el.querySelector<HTMLElement>(".vc-ch-flow");
 		if (nextFlow && scrollTop > 0) nextFlow.scrollTop = scrollTop;
+		if (sliderHadFocus) el.querySelector<HTMLElement>(".vc-ch-window-slider")?.focus();
 		void this.loadSummaries();
 	}
 
@@ -878,8 +881,13 @@ export class ChannelView extends ItemView {
 			slider.addEventListener("input", () => {
 				this.windowIdx = Number(slider.value) || 0;
 				this.shown = PAGE;
-				this.render();
+				// 2026-12-30 审查修复：拖动中不整页重绘 —— 原实现 input 里直接整页重绘，会
+				// contentEl.empty() 把滑块本身换掉，指针捕获丢失，拖一格就断（触屏上基本拖不动）。
+				// 拖动过程只更新标签文案，松手 / 键盘步进触发 change 时再应用筛选并重绘。
+				const label = win.querySelector(".vc-ch-window-label");
+				if (label) label.textContent = winLabels[this.windowIdx] ?? "全部";
 			});
+			slider.addEventListener("change", () => this.render());
 		} else {
 			head.createDiv({ cls: "vc-ch-top-name", text: "频道" });
 			head.createDiv({ cls: "vc-ch-top-fill" });
