@@ -64,3 +64,17 @@ test("大纲收藏：重绘恢复滚动位置，两个搜索框都有组字期�
   assert.ok(bookmark.includes('search.addEventListener("compositionstart"'), "路标搜索框需监听 compositionstart");
   assert.ok(bookmark.includes("if (wpComposing || (ev as InputEvent).isComposing) return;"), "路标搜索框组字期不得重绘");
 });
+
+test("大纲收藏（批四）：搜索框重建后光标回原位置，路标页空结果也回焦", () => {
+  // 收藏页：记录 / 还原光标位置，不再固定跳末尾
+  assert.ok(bookmark.includes("this.searchCaret = searchInput.selectionStart;"), "需记录收藏搜索框光标");
+  assert.ok(bookmark.includes("Math.min(this.searchCaret ?? searchInput.value.length, searchInput.value.length)"), "回焦时按记录位置还原光标");
+  // 路标页：同样记录/还原光标，且回焦块位于空结果分支之前
+  assert.ok(bookmark.includes("this.waypointCaret = search.selectionStart;"), "需记录路标搜索框光标");
+  assert.ok(bookmark.includes("Math.min(this.waypointCaret ?? search.value.length, search.value.length)"), "路标搜索回焦按记录位置");
+  const wpFocus = bookmark.indexOf("if (this.waypointSearchFocused) {");
+  const wpEmpty = bookmark.indexOf("if (sorted.length === 0) {", wpFocus > 0 ? wpFocus - 1200 : 0);
+  assert.ok(wpFocus > 0, "路标页需有回焦块");
+  assert.ok(wpEmpty > wpFocus, "路标回焦块必须在空结果分支之前（搜到 0 条也保持焦点）");
+  assert.ok(!/没有匹配的路标[\s\S]{0,60}?return;/.test(bookmark), "空结果分支不得提前 return 跳过回焦与滚动恢复");
+});

@@ -58,6 +58,8 @@ export class BookmarkView extends ItemView {
     private filterRaw = "";
     /** 搜索框是否持有焦点：重渲染会重建输入框，必须把焦点与光标还回去 */
     private searchFocused = false;
+    /** 2026-12-30 审查批四：搜索框重建前的光标位置 —— 用户在词中间改字时不能跳回末尾 */
+    private searchCaret: number | null = null;
     private sortBy: SortKey = "time";
     /** 排序方向：再次点击当前排序键即切换（默认：时间/字数降序、标题升序） */
     private sortDir: "asc" | "desc" = "desc";
@@ -93,6 +95,8 @@ export class BookmarkView extends ItemView {
     private waypointQuery = "";
     /** 路标搜索框是否持有焦点：重渲染会重建输入框，必须把焦点还回去 */
     private waypointSearchFocused = false;
+    /** 同 searchCaret：路标搜索框重建前光标位置 */
+    private waypointCaret: number | null = null;
     /** 2026-12-30 审查修复：上次渲染的条件键，条件未变的重绘恢复滚动容器滚动位置 */
     private lastRenderKey = "";
     /**
@@ -423,13 +427,27 @@ export class BookmarkView extends ItemView {
         search.addEventListener("compositionend", () => {
             wpComposing = false;
             this.waypointQuery = search.value;
+            this.waypointCaret = search.selectionStart;
             void this.renderWaypoints(host);
         });
         search.addEventListener("input", (ev) => {
             this.waypointQuery = search.value;
+            this.waypointCaret = search.selectionStart;
             if (wpComposing || (ev as InputEvent).isComposing) return;
             void this.renderWaypoints(host);
         });
+        // 重渲染会重建输入框：把焦点与光标还回原位置（批四：原实现固定跳末尾，词中间改字会跳走）；
+        // 放在空结果分支之前，搜到 0 条时输入框也照样保持焦点。
+        if (this.waypointSearchFocused) {
+            search.focus();
+            const pos = Math.min(this.waypointCaret ?? search.value.length, search.value.length);
+            try {
+                search.setSelectionRange(pos, pos);
+            } catch (e) {
+              /* 某些输入类型不支持，忽略 */
+              swallow('bookmark-view:silent', e)
+            }
+        }
 
         const listEl = host.createDiv({ cls: "hdbm-list" });
 
@@ -441,10 +459,7 @@ export class BookmarkView extends ItemView {
                         ? "还没有阅读路标：把光标放到受触动的那一行，执行命令「插入阅读路标（时间戳 + 一句话）」，就会在该行下面插入一行「时间 + 你的话」。"
                         : `没有匹配的路标（共 ${all.length} 条）`,
             });
-            return;
-        }
-
-        if (this.waypointGroupByFile) {
+        } else if (this.waypointGroupByFile) {
             for (const g of groupByFile(sorted)) {
                 const gRow = listEl.createDiv({ cls: "hdwp-file" });
                 const fileIcon = gRow.createSpan({ cls: "hdwp-file-icon" });
@@ -458,18 +473,7 @@ export class BookmarkView extends ItemView {
             for (const w of sorted) this.renderWaypointRow(listEl, w, true);
         }
 
-        // 重渲染会重建输入框：把焦点与光标还回去，否则每敲一个字就失焦
-        if (this.waypointSearchFocused) {
-            search.focus();
-            const end = search.value.length;
-            try {
-                search.setSelectionRange(end, end);
-            } catch (e) {
-              /* 某些输入类型不支持，忽略 */
-              swallow('bookmark-view:silent', e)
-            }
-        }
-        // 条件未变的重绘（文件变动刷新 / 展开折叠）恢复外层滚动容器的滚动位置
+        // 条件未变的重绘（文件变动刷新 / 展开折叠）恢复外层滚动容器的滚动位置（空结果路径也走这里）
         if (keepScroll > 0 && host.parentElement) host.parentElement.scrollTop = keepScroll;
     }
 
@@ -752,9 +756,17 @@ export class BookmarkView extends ItemView {
             composing = true;
             if (timer) { clearTimeout(timer); timer = null; }
         });
+        // 2026-12-30 审查批四：记录光标位置（输入 / 方向键 / 点击改光标都记），重绘后回原位不跳末尾
+        const syncCaret = (): void => {
+            this.searchCaret = searchInput.selectionStart;
+        };
+        searchInput.addEventListener("input", syncCaret);
+        searchInput.addEventListener("keyup", syncCaret);
+        searchInput.addEventListener("click", syncCaret);
         searchInput.addEventListener("compositionend", () => {
             composing = false;
             clearBtn.style.display = searchInput.value ? "flex" : "none";
+            syncCaret();
             this.applyFilter(searchInput.value);
         });
         searchInput.addEventListener("input", (ev) => {
@@ -788,8 +800,12 @@ export class BookmarkView extends ItemView {
             requestAnimationFrame(() => {
                 if (searchInput.isConnected) {
                     searchInput.focus();
-                    const end = searchInput.value.length;
-                    searchInput.setSelectionRange(end, end);
+                    const pos = Math.min(this.searchCaret ?? searchInput.value.length, searchInput.value.length);
+                    try {
+                        searchInput.setSelectionRange(pos, pos);
+                    } catch (e) {
+                        swallow('bookmark-view:silent', e)
+                    }
                 }
             });
         }
