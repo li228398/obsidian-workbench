@@ -91,7 +91,7 @@ export async function loadPasture(plugin: IHighlightBlocksPlugin): Promise<Pastu
     workshopHistory,
     archivedIds: pd.archivedIds ?? [],
     discarded: pd.discarded ?? [],
-    plannedRefs: (pd.plannedRefs ?? []).map((r: any) => ({ blockId: r.blockId, directions: r.directions ?? (r.direction ? [r.direction] : []), docPath: r.docPath })),
+    plannedRefs: (pd.plannedRefs ?? []).map((r: any) => ({ blockId: r.blockId, directions: r.directions ?? (r.direction ? [r.direction] : []), docPath: r.docPath, ...(r.disposition ? { disposition: r.disposition } : {}) })),
     ripeMarks: pd.ripeMarks ?? [],
     pastureIds: pd.pastureIds ?? [],
     // 这两个此前漏在 merged 外，normalizePastureData 拿不到 → 每次重启后黑名单/沉淀标记都归零

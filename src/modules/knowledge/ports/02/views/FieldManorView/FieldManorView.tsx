@@ -18,7 +18,7 @@ import { App, Notice, TFile, normalizePath, Modal, Platform } from 'obsidian'
 import { withFileWriteLock } from '../../core/fileLock'
 import * as ReactDOM from 'react-dom/client'
 import { createPortal } from 'react-dom'
-import { HighlightBlock } from '../../types'
+import { HighlightBlock, type PlannedRef } from '../../types'
 import { FarmDashboard, collectActiveFilters, resolveFarmSignal, type FarmJumpTarget } from './FarmDashboard'
 import { FlowChain, buildFlowChain } from './FlowChain'
 import { savePluginDataKey } from '../../utils/dataLock'
@@ -34,7 +34,7 @@ import {
 import { semanticSimilarity } from '../../utils/semanticSimilarity'
 import { initAnalyticsStorage, getAnalyticsData, getPastureRaw, setPastureRaw, forceSave } from '../../core/memory/analyticsStorage'
 import { landedByPlannedRef } from '../../core/refDiff'
-import { isCitationPlanned } from '../../services/citationService'
+import { isCitationPlanned, extractCitationTargets, type CitationDisposition } from '../../services/citationService'
 import { buildStrategyActions, rhythmAdvice, weeklyOneLiner } from '../../core/solarAdvice'
 import type { IHighlightBlocksPlugin } from '../index'
 import { loadPasture, savePasture, addPresetDirToPasture, addBlockToField } from '../../components/field-manor/io'
@@ -42,13 +42,16 @@ import { filterPastureReserve } from '../../components/field-manor/dispatch'
 import { getMemoryService } from '../../services/memoryService'
 import FieldManorBatchBrowse from './FieldManorBatchBrowse'
 import SkimPanel from './SkimPanel'
+import TriagePage from './pages/TriagePage'
+import LibraryPage from './pages/LibraryPage'
+import CitationPage, { type CitationDocCandidate } from './pages/CitationPage'
 // 单一定义源：此前本文件另写了一份 BatchBrowsePill（多一个 'pasture'、少一个 'neutral'），
 // 与组件里那份结构不等价，传 getPills 时被判为不同类型
 import type { BatchBrowsePill } from './FieldManorBatchBrowse'
 // P5-3 第一步：注入样式已从本文件抽到独立模块（约 780 行 CSS），改外观去那个文件找
 import { FIELD_MANOR_CSS } from './fieldManorStyles'
 import { appendMemoriaNote, listMemoriaNotes, deleteMemoriaNote, buildEssayContent, parseEssay, memoriaNow, MemoriaNote } from '../../services/memoriaStore'
-import { PastureData, WritingStats, WorkshopRecord, PlannedRef, RipeMark, MOODS, MOOD_VALENCE, computeMoodScore, moodTrend7, DEFAULT_SYNONYMS, normalizeTagWith, blockTags, FishDiscovery, getOracleCard, pickTillCard, elapsedDays, findExactProduct, findSimilarProduct } from '../../components/field-manor/model'
+import { PastureData, WritingStats, WorkshopRecord, RipeMark, MOODS, MOOD_VALENCE, computeMoodScore, moodTrend7, DEFAULT_SYNONYMS, normalizeTagWith, blockTags, FishDiscovery, getOracleCard, pickTillCard, elapsedDays, findExactProduct, findSimilarProduct } from '../../components/field-manor/model'
 import { MarketPanel } from '../../components/field-manor/panels/market'
 import { SolarPanel } from '../../components/field-manor/panels/solar'
 import { MoodPanel } from '../../components/field-manor/panels/mood'
@@ -299,6 +302,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   const [dirEditMode, setDirEditMode] = useState(false)
   const [citeMap, setCiteMap] = useState<Record<string, { back: string[]; out: string[] }> | null>(null)
   const [scanning, setScanning] = useState(false)
+  const [citationFocusId, setCitationFocusId] = useState<string | null>(null)
   const [fruitIds, setFruitIds] = useState<Set<string>>(new Set())
   const [showFieldPick, setShowFieldPick] = useState(false)
   const [autoDaysInput, setAutoDaysInput] = useState('')
@@ -423,6 +427,195 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       setPd(next)
       new Notice('已放走，可在旧料「最近放走」找回（保留 7 天）')
     } finally { setBusy(false) }
+  }
+
+  // ===== V7.2 新页面批量动作（单次 savePasture，避免循环调单卡动作被 busy 拦掉）=====
+  const batchRipe = async (ids: string[]) => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      const now = Date.now()
+      const have = new Set(pd.ripeMarks.map((r) => r.id))
+      const add = ids.filter((id) => !have.has(id)).map((id) => ({ id, at: now }))
+      const next: PastureData = { ...pd, ripeMarks: [...pd.ripeMarks, ...add] }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(`已批量留下 ${ids.length} 块`)
+    } finally { setBusy(false) }
+  }
+  const batchPasture = async (ids: string[]) => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      let next: PastureData = pd
+      for (const id of ids) {
+        next = withFlow(computeEnterPasturePatch(next, next.pastureIds ?? [], id), 'gate1', id)
+      }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(`已送复筛 ${ids.length} 块`)
+    } finally { setBusy(false) }
+  }
+  const batchDiscard = async (ids: string[]) => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      const now = Date.now()
+      const idSet = new Set(ids)
+      const next: PastureData = {
+        ...pd,
+        taskDoneIds: Array.from(new Set([...pd.taskDoneIds, ...ids])),
+        discarded: [...(pd.discarded ?? []).filter((d) => !idSet.has(d.id)), ...ids.map((id) => ({ id, at: now }))],
+      }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(`已放走 ${ids.length} 块，7 天内可在资源池旧料找回`)
+    } finally { setBusy(false) }
+  }
+  const batchCurate = async (ids: string[], curated: boolean) => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      const idSet = new Set(ids)
+      const prev = pd.pastureCurated ?? []
+      const nextList = curated
+        ? Array.from(new Set([...prev, ...ids]))
+        : prev.filter((id) => !idSet.has(id))
+      const next: PastureData = { ...pd, pastureCurated: nextList }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(curated ? `已通过入池 ${ids.length} 块` : `已取消通过 ${ids.length} 块`)
+    } finally { setBusy(false) }
+  }
+  const batchSkip = async (ids: string[]) => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      const prev = pd.skippedIds ?? []
+      const allIn = ids.every((id) => prev.includes(id))
+      const idSet = new Set(ids)
+      const nextIds = allIn ? prev.filter((id) => !idSet.has(id)) : Array.from(new Set([...prev, ...ids]))
+      const next: PastureData = { ...pd, skippedIds: nextIds }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(allIn ? `已取消暂放 ${ids.length} 块` : `已暂放 ${ids.length} 块`)
+    } finally { setBusy(false) }
+  }
+  const batchArchive = async (ids: string[]) => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      const next: PastureData = { ...pd, archivedIds: Array.from(new Set([...(pd.archivedIds ?? []), ...ids])) }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(`已归档 ${ids.length} 块，可在资源池旧料找回`)
+    } finally { setBusy(false) }
+  }
+  const restorePoolOld = async (ids: string[], kind: 'archived' | 'discarded') => {
+    if (!ids.length || busy) return
+    setBusy(true)
+    try {
+      const idSet = new Set(ids)
+      const next: PastureData = kind === 'archived'
+        ? { ...pd, archivedIds: (pd.archivedIds ?? []).filter((id) => !idSet.has(id)) }
+        : {
+            ...pd,
+            taskDoneIds: (pd.taskDoneIds ?? []).filter((id) => !idSet.has(id)),
+            discarded: (pd.discarded ?? []).filter((d) => !idSet.has(d.id)),
+          }
+      await savePasture(plugin, next); setPd(next)
+      new Notice(`已找回 ${ids.length} 块`)
+    } finally { setBusy(false) }
+  }
+  const setDispositions = async (entries: Array<{ blockId: string; disposition: CitationDisposition | null }>) => {
+    if (!entries.length || busy) return
+    setBusy(true)
+    try {
+      const refs = plannedRefs.map((r) => ({ ...r }))
+      const orig = new Map(plannedRefs.map((r) => [r.blockId, r.disposition]))
+      for (const e of entries) {
+        let idx = refs.findIndex((r) => r.blockId === e.blockId)
+        if (idx < 0) {
+          if (!e.disposition) continue
+          const b = blocks.find((x) => x.id === e.blockId)
+          refs.push({ blockId: e.blockId, directions: [], docPath: b ? resolveDocTarget(b) ?? undefined : undefined, disposition: e.disposition })
+          idx = refs.length - 1
+        }
+        if (e.disposition) refs[idx] = { ...refs[idx], disposition: e.disposition }
+        else {
+          const copy = { ...refs[idx] }
+          delete (copy as any).disposition
+          refs[idx] = copy
+        }
+      }
+      const addArch: string[] = []
+      const remArch: string[] = []
+      const addCur: string[] = []
+      const addWs: { id: string; at: number }[] = []
+      const remWs: string[] = []
+      for (const e of entries) {
+        const old = orig.get(e.blockId)
+        if (e.disposition === 'archive' && old !== 'archive') addArch.push(e.blockId)
+        if (old === 'archive' && e.disposition !== 'archive') remArch.push(e.blockId)
+        if (e.disposition === 'essence') addCur.push(e.blockId)
+        if (e.disposition === 'writing' && old !== 'writing') addWs.push({ id: e.blockId, at: Date.now() })
+        if (old === 'writing' && e.disposition !== 'writing') remWs.push(e.blockId)
+      }
+      const remArchSet = new Set(remArch); const remWsSet = new Set(remWs)
+      const next: PastureData = {
+        ...pd,
+        plannedRefs: refs,
+        archivedIds: Array.from(new Set([...(pd.archivedIds ?? []).filter((id) => !remArchSet.has(id)), ...addArch])),
+        pastureCurated: Array.from(new Set([...(pd.pastureCurated ?? []), ...addCur])),
+        workshopQueue: [
+          ...(pd.workshopQueue ?? []).filter((x: any) => !remWsSet.has(typeof x === 'string' ? x : x.id)),
+          ...addWs,
+        ],
+      }
+      await savePasture(plugin, next); setPd(next)
+      new Notice('引用去向已保存')
+    } finally { setBusy(false) }
+  }
+  const togglePlanForBlock = async (id: string) => {
+    if (busy) return
+    const b = blocks.find((x) => x.id === id)
+    const wasPlanned = !!(b && isCitationPlanned(b)) || plannedRefs.some((r) => r.blockId === id)
+    try {
+      if (b && (isCitationPlanned(b) || wasPlanned)) {
+        // 宿主同步反转动态标记与文档 #计划引用；随后清掉侧车目标/去向
+        await plugin.togglePlanToCite(id)
+        if (plannedRefs.some((r) => r.blockId === id)) {
+          const next: PastureData = { ...pdRef.current, plannedRefs: (pdRef.current.plannedRefs ?? []).filter((r) => r.blockId !== id) }
+          await savePasture(plugin, next); setPd(next)
+        }
+        new Notice('已取消计划引用')
+      } else {
+        await ensurePlanTag(id)
+      }
+    } catch (e) {
+      new Notice('计划引用操作失败：' + (e instanceof Error ? e.message : String(e)))
+    }
+  }
+  const batchPlan = async (ids: string[]) => {
+    if (!ids.length) return
+    let n = 0
+    for (const id of ids) {
+      const b = blocks.find((x) => x.id === id)
+      if (!b) continue
+      if (isCitationPlanned(b) || plannedRefs.some((r) => r.blockId === id)) continue
+      try { await ensurePlanTag(id); n++ } catch { /* 单块失败不拦整批 */ }
+    }
+    new Notice(`已送引用 ${n} 块，去引用页指派文章`)
+  }
+  const copyAnchor = (b: HighlightBlock) => {
+    const base = (b.filePath || '').split('/').pop()?.replace(/\.md$/i, '') || b.fileName || '笔记'
+    const txt = `![[${base}#^hl-${b.id}]]`
+    try {
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(txt)
+        new Notice('已复制锚点：' + txt)
+        return
+      }
+    } catch { /* fallback */ }
+    new Notice(txt)
+  }
+  const openCitationFromBlock = (blockId: string) => {
+    setCitationFocusId(blockId)
+    setActiveTab('market')
   }
 
   // ===== ⑩ 知识占卜 / ⑧ 每日耕作：组件内状态与动作 =====
@@ -1341,6 +1534,70 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     return m
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plannedRefs, citeMap, softUsedIds])
+
+  // ===== V7.2 新页面共享派生（2026-12-30 · 豆包工作）=====
+  const citedSet = useMemo(() => {
+    const s = new Set<string>()
+    for (const [id, v] of landedMap) if (v) s.add(id)
+    for (const b of blocks) {
+      if ((citeMap?.[b.id]?.back?.length ?? 0) > 0) s.add(b.id)
+    }
+    return s
+  }, [landedMap, citeMap, blocks])
+  const backCountMap = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const b of blocks) {
+      const n = Math.max((citeMap?.[b.id]?.back?.length ?? 0), b.referenceCount ?? 0)
+      if (n > 0) m.set(b.id, n)
+    }
+    return m
+  }, [citeMap, blocks])
+  const fixedThemes = useMemo(() => new Set(blocks.filter((b) => b.isStar).map((b) => b.id)), [blocks])
+  const taskDoneSet = useMemo(() => new Set(pd.taskDoneIds ?? []), [pd.taskDoneIds])
+  const discardedIds = useMemo(() => new Set((pd.discarded ?? []).map((d) => d.id)), [pd.discarded])
+  const archivedSet = useMemo(() => new Set(archivedIds), [archivedIds])
+  const skippedSet = useMemo(() => new Set(pd.skippedIds ?? []), [pd.skippedIds])
+  // 计划引用集合 = 手写 #计划引用 / 动态标记 ∪ 侧车 plannedRefs（两路都要进引用页，否则手写目标会漏）
+  const citationBlocks = useMemo(() => {
+    const seen = new Set<string>()
+    const out: HighlightBlock[] = []
+    for (const b of activeBlocks) {
+      if (isCitationPlanned(b) || plannedIdSet.has(b.id)) { if (!seen.has(b.id)) { seen.add(b.id); out.push(b) } }
+    }
+    return out
+  }, [activeBlocks, plannedIdSet])
+  const allPlannedSet = useMemo(() => new Set([...plannedIdSet, ...citationBlocks.map((b) => b.id)]), [plannedIdSet, citationBlocks])
+  const refById = useMemo(() => {
+    const m = new Map<string, PlannedRef>()
+    for (const r of plannedRefs) if (r.blockId) m.set(r.blockId, r)
+    return m
+  }, [plannedRefs])
+  const basenameOf = (p: string) => (p || '').split('/').pop()?.replace(/\.md$/i, '') || ''
+  const docTitle = useCallback((path: string) => basenameOf(path) || path, [])
+  const resolveDocTarget = useCallback((b: HighlightBlock): string | null => {
+    const ref = refById.get(b.id)
+    if (ref?.docPath) return ref.docPath
+    const targets = extractCitationTargets(b.content)
+    for (const t of targets) {
+      const direct = app.vault.getAbstractFileByPath(t)
+      if (direct) return t
+      const dest = app.metadataCache.getFirstLinkpathDest(t, b.filePath || '')
+      if (dest) return dest.path
+      const hit = app.vault.getMarkdownFiles().find((f) => f.basename === t || f.path.replace(/\.md$/i, '') === t)
+      if (hit) return hit.path
+    }
+    return null
+  }, [refById, app])
+  const docCandidates = useMemo<CitationDocCandidate[]>(() => {
+    if (activeTab !== 'market') return []
+    const wf = plugin.settings.workshopFolder || '田野牧场/文章库'
+    try {
+      return app.vault.getMarkdownFiles()
+        .map((f) => ({ path: f.path, title: f.basename, mtime: f.stat?.mtime ?? 0, isWriting: f.path.startsWith(wf) }))
+        .sort((a, b) => Number(b.isWriting) - Number(a.isWriting) || b.mtime - a.mtime)
+        .slice(0, 120)
+    } catch { return [] }
+  }, [activeTab, app, plugin.settings.workshopFolder, blocks])
 
   // 引用衰减：被引用(>=2)但长期未动(>30天)且未入加工区的卡降权沉底，避免短期热门长期占池
 
@@ -2489,13 +2746,18 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     new Notice('已解除决定引用')
   }
   // 单块级决定引用（同一方向下可部分块单独绑到别的文档，覆盖方向级 docPath）
+  // 2026-12-30 V7.2：手写 #计划引用 的块没有侧车记录，指派时补建记录，否则绑了也不生效
   const bindBlockDoc = async (blockId: string, docPath: string) => {
     if (!docPath && refuseIfLocked('清除单块决定引用')) return
     if (!docPath && !window.confirm('确认清除该块的决定引用文档绑定？')) return
-    const next: PastureData = { ...pd, plannedRefs: plannedRefs.map((r) => r.blockId === blockId ? { ...r, docPath } : r) }
+    const exists = plannedRefs.some((r) => r.blockId === blockId)
+    const nextRefs = exists
+      ? plannedRefs.map((r) => r.blockId === blockId ? { ...r, docPath } : r)
+      : [...plannedRefs, { blockId, directions: [], docPath }]
+    const next: PastureData = { ...pd, plannedRefs: nextRefs }
     await savePasture(plugin, next)
     setPd(next)
-    new Notice(docPath ? '已为单块决定引用产出文档：' + docPath : '已清除该块决定引用')
+    new Notice(docPath ? '已指派引用文章：' + docPath : '已清除该块决定引用')
   }
   // 就地新建文章并绑定（dir 非空=方向级；blockId 非空=单块级）
   const newDocAndBind = async (dir: string | null, blockId: string | null) => {
@@ -2531,10 +2793,13 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     finally { setBusy(false) }
   }
   const scanCitations = async () => {
-    if (scanning || plannedRefs.length === 0) return
+    if (scanning) return
+    const sidecarIds = plannedRefs.map((r) => r.blockId)
+    const tagIds = blocks.filter((b) => isCitationPlanned(b)).map((b) => b.id)
+    const ids = Array.from(new Set([...sidecarIds, ...tagIds]))
+    if (ids.length === 0) return
     setScanning(true)
     try {
-      const ids = plannedRefs.map((r) => r.blockId)
       const back = await scanBacklinks(app, ids)
       const map: Record<string, { back: string[]; out: string[] }> = {}
       for (const id of ids) {
@@ -3559,7 +3824,32 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       }} />
       </>)}
       </>)}
-      {activeTab === 'filter' && (<>
+      {/* V7.2 筛选页（新）：初筛最近新增 / 复筛待判断（自动晋升理由 + 批量），旧 FieldPanel/FarmDashboard/PasturePanel review 停用留待下一批删源码 */}
+      {activeTab === 'filter' && (
+        <TriagePage
+          inbox={inbox}
+          activeBlocks={activeBlocks}
+          pastureBlocks={pastureBlocks}
+          pastureMeta={pastureMeta}
+          curatedSet={curatedSet}
+          ripeSet={ripeSet}
+          archivedSet={archivedSet}
+          discardedIds={discardedIds}
+          taskDoneSet={taskDoneSet}
+          busy={busy}
+          onEdit={onEdit}
+          onNavigate={(b) => onNavigate(b.filePath, b.lineNumber, b.id)}
+          onToggleRipe={toggleRipe}
+          onBatchRipe={batchRipe}
+          onBatchPasture={batchPasture}
+          onBatchDiscard={batchDiscard}
+          onToggleCurated={toggleCurated}
+          onBatchCurate={(ids) => batchCurate(ids, true)}
+          onSendBack={moveOutPasture}
+          onGoSkim={() => goTab('skim')}
+        />
+      )}
+      {false && activeTab === 'filter' && (<>
 <FieldPanel
   showFieldPick={showFieldPick}
   setShowFieldPick={setShowFieldPick}
@@ -3674,7 +3964,40 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       </>)}
 
       {/* V6.1 资源页：资源池（过初筛且过复筛的知识资源，长期）—— 独立成页，复用牧场面板的池区（mode=pool） */}
-      {activeTab === 'resource' && (<>
+      {/* V7.2 资源池页（新）：轻统计 + 主题/状态/旧料筛选 + 多选批量 + 引用反查；旧 PasturePanel pool 停用留待删源码 */}
+      {activeTab === 'resource' && (
+        <LibraryPage
+          pool={pastureBlocks}
+          allBlocks={blocks}
+          archivedSet={archivedSet}
+          discarded={pd.discarded ?? []}
+          skippedSet={skippedSet}
+          curatedSet={curatedSet}
+          plannedSet={allPlannedSet}
+          citedSet={citedSet}
+          healthScoreMap={healthScoreMap}
+          backCountMap={backCountMap}
+          fixedThemes={fixedThemes}
+          busy={busy}
+          now={nowTick}
+          onEdit={onEdit}
+          onNavigate={(b) => onNavigate(b.filePath, b.lineNumber, b.id)}
+          onToggleCurated={toggleCurated}
+          onTogglePlan={togglePlanForBlock}
+          onBatchPlan={batchPlan}
+          onBatchCurate={batchCurate}
+          onBatchSkip={batchSkip}
+          onAddWorkshop={addToWorkshop}
+          onOpenReverse={openReverseCreation}
+          onArchive={batchArchive}
+          onDiscard={batchDiscard}
+          onRestore={restorePoolOld}
+          onGoCitation={openCitationFromBlock}
+          onOpenBatch={() => setBatch({ open: true, mode: 'skim' })}
+          onGoFilter={() => goTab('filter')}
+        />
+      )}
+      {false && activeTab === 'resource' && (<>
       <div className="fm-hero fm-hero--resource">
         <div><UiIcon name="wheat" size={24} /></div>
         <div>
@@ -3758,7 +4081,38 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   essayNotes={essayNotes}
 />
       </>)}
-      {activeTab === 'market' && (<>
+      {/* V7.2 引用页（新）：待整理/待写入/已引用 + 按文章/主题/方向 + 指派弹层 + 去向 chip + 整组结算；旧 MarketPanel/仪表盘停用留待删源码 */}
+      {activeTab === 'market' && (
+        <CitationPage
+          plannedBlocks={citationBlocks}
+          plannedRefs={plannedRefs}
+          landedMap={landedMap}
+          citeMap={citeMap}
+          scanning={scanning}
+          onScan={scanCitations}
+          onEdit={onEdit}
+          onNavigate={(b) => onNavigate(b.filePath, b.lineNumber, b.id)}
+          resolveDocTarget={resolveDocTarget}
+          docTitle={docTitle}
+          docCandidates={docCandidates}
+          onAssignTarget={async (blockId, docPath) => { await bindBlockDoc(blockId, docPath) }}
+          onNewDoc={async (blockId) => { await newDocAndBind(null, blockId) }}
+          onTogglePlan={async (blockId) => { await togglePlanForBlock(blockId) }}
+          onSetDispositions={setDispositions}
+          onCopyAnchor={copyAnchor}
+          focusBlockId={citationFocusId}
+          onClearFocus={() => setCitationFocusId(null)}
+          onOpenWritingDesk={(docPath) => {
+            if (docPath) {
+              const f = app.vault.getAbstractFileByPath(docPath)
+              if (f instanceof TFile) { void app.workspace.getLeaf('tab').openFile(f); return }
+            }
+            openWritingDesk()
+          }}
+          onOpenReferenceManager={() => { void (plugin as any)?.activateReferenceManagerView?.() }}
+        />
+      )}
+      {false && activeTab === 'market' && (<>
 <MarketPanel
   plannedRefs={plannedRefs}
   citeMap={citeMap}

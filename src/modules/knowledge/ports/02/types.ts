@@ -543,7 +543,13 @@ export interface WorkshopRecord {
   memoriaPath?: string
   memoriaLine?: number
 }
-export interface PlannedRef { blockId: string; directions: string[]; docPath?: string }
+export interface PlannedRef {
+  blockId: string
+  directions: string[]
+  docPath?: string
+  /** 引用后的分流去向（2026-12-30 V7.2；默认不填 = keep 保持可复用） */
+  disposition?: 'keep' | 'essence' | 'writing' | 'reverse' | 'archive'
+}
 export interface RipeMark { id: string; at: number }
 
 /** 写作台每日写作统计（快照法） */
