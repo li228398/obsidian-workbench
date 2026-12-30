@@ -305,6 +305,71 @@
     return maskedOwner + '/' + parts.slice(1).join('/')
   }
 
+  const CLOUD_AUTO_FAIL_WINDOW = 30 * 60 * 1000
+
+  /** 兜底抹掉 Token 明文（仓库名已在外层脱敏） */
+  function redactTokens(text) {
+    return String(text || '').replace(/(github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9_]+)/g, '***')
+  }
+
+  /**
+   * 决定一条云同步记录是否写进 App 顶部铃铛日志（方案 A 收尾）：
+   * - 手动测试 / 上传 / 拉取：成功与失败都写，方便回看仓库与 commit；
+   * - 静默自动备份：成功不写铃铛（避免每次备份都亮未读红点）；失败写铃铛提醒，
+   *   但 30 分钟内同一失败原因只写第一条（防断网时日志轰炸）。
+   * prevLogs 为「本条写入前」的云同步日志（新在前）。
+   */
+  function planCloudBellLog(item, prevLogs, now) {
+    const it = item || {}
+    const nowMs = Number(now) || Date.now()
+    const isAuto = it.op === 'auto-push' || it.op === 'auto'
+    if (isAuto && it.ok) return null
+    if (isAuto && !it.ok) {
+      const code = it.reasonCode || 'unknown'
+      const dup = (Array.isArray(prevLogs) ? prevLogs : []).some((p) => p && !p.ok && (p.reasonCode || 'unknown') === code && nowMs - Number(p.ts || 0) < CLOUD_AUTO_FAIL_WINDOW)
+      if (dup) return null
+    }
+    const opTxt = { test: '测试连接', push: '手动上传', pull: '手动拉取', auto: '自动备份', 'auto-push': '自动备份' }[it.op] || '云同步'
+    const repo = redactTokens(it.repoMasked || '未绑定仓库')
+    const branch = String(it.branch || 'main').slice(0, 40)
+    const rpath = String(it.path || '').slice(0, 60)
+    const where = [branch !== 'main' ? '分支 ' + branch : '', rpath ? '路径 ' + rpath : '', it.commitShort ? 'commit ' + String(it.commitShort).slice(0, 12) : ''].filter(Boolean).join(' · ')
+    const text = it.ok
+      ? `${opTxt}成功 · 仓库 ${repo}${where ? ' · ' + where : ''}`
+      : `${opTxt}失败（${repo}）· ${redactTokens(it.reasonLabel || '未完成')}`
+    return {
+      level: it.ok ? 'ok' : 'warn',
+      text: text.slice(0, 280),
+      act: 'cloud-logs',
+      actLabel: '去云同步卡',
+    }
+  }
+
+  /** 生成可粘贴进 Obsidian 日记的 Markdown 同步记录（最近 30 条，脱敏且不含 Token） */
+  function buildCloudLogMarkdown(list, opts) {
+    const arr = (Array.isArray(list) ? list : []).slice(0, 30)
+    if (!arr.length) return ''
+    const cell = (v) => redactTokens(v == null ? '' : String(v)).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+    const opMap = { push: '手动上传', pull: '手动拉取', test: '测试连接', 'auto-push': '自动备份' }
+    const fmtTs = (ts) => {
+      const d = new Date(Number(ts) || Date.now())
+      const p = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+    }
+    const lines = [
+      '## 工作台 App · GitHub 云同步记录',
+      '',
+      `导出时间：${fmtTs((opts && opts.now) || Date.now())}（最近 ${arr.length} 条，仓库名已脱敏，不含 Token）`,
+      '',
+      '| 时间 | 操作 | 结果 | 仓库 | 分支 | Commit | 说明 |',
+      '| --- | --- | --- | --- | --- | --- | --- |',
+    ]
+    for (const r of arr) {
+      lines.push(`| ${fmtTs(r.ts)} | ${cell(opMap[r.op] || r.op)} | ${r.ok ? '成功' : '失败'} | ${cell(r.repoMasked || '未绑定仓库')} | ${cell(r.branch || 'main')} | ${cell(r.commitShort || '—')} | ${cell(r.reasonLabel || '')} |`)
+    }
+    return lines.join('\n')
+  }
+
   /** 云同步日志一行可读文本 */
   function formatCloudLogText(rec) {
     const r = rec || {}
@@ -322,5 +387,6 @@
     queryTokens, findHitRange, contextSnippet, searchBlocks, pushRecent,
     archiveCurrentDraft, deleteHistoryItem, buildDraftExport,
     classifyCloudError, maskRepoName, formatCloudLogText,
+    planCloudBellLog, buildCloudLogMarkdown,
   }
 })

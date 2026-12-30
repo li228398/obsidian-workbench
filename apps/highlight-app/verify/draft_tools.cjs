@@ -124,6 +124,28 @@ async function main() {
     const secretMsg = dt.classifyCloudError('上传失败 ghp_supersecret123456 被拒绝', { token: 'ghp_supersecret123456' })
     ok('错误归类绝不回显 Token 明文', !JSON.stringify(secretMsg).includes('ghp_supersecret123456'))
     ok('仓库名 owner 中段打码', dt.maskRepoName('li228398/my-backup') === 'li***8/my-backup')
+
+    // 云同步溯源收尾：铃铛日志计划（自动成功静默 / 自动失败同因 30 分钟节流）与 Markdown 复制
+    const nowB = 1767120000000
+    const okManual = dt.planCloudBellLog({ op: 'push', ok: true, repoMasked: 'li***8/my-backup', branch: 'main', path: 'hlb/snapshot.json', commitShort: 'abc1234' }, [], nowB)
+    ok('手动上传成功写铃铛日志且含脱敏仓库与 commit', okManual && okManual.level === 'ok' && okManual.text.includes('li***8/my-backup') && okManual.text.includes('abc1234') && okManual.act === 'cloud-logs')
+    const autoOk = dt.planCloudBellLog({ op: 'auto-push', ok: true, repoMasked: 'li***8/my-backup' }, [], nowB)
+    ok('自动备份成功静默不写铃铛', autoOk === null)
+    const prevFail = [{ op: 'auto-push', ok: false, reasonCode: 'network', ts: nowB - 5 * 60 * 1000 }]
+    const autoFailDup = dt.planCloudBellLog({ op: 'auto-push', ok: false, reasonCode: 'network', reasonLabel: '网络连接失败' }, prevFail, nowB)
+    ok('自动备份同因 30 分钟内失败不重复刷铃铛', autoFailDup === null)
+    const prevOther = [{ op: 'auto-push', ok: false, reasonCode: 'auth-401', ts: nowB - 5 * 60 * 1000 }]
+    const autoFailOther = dt.planCloudBellLog({ op: 'auto-push', ok: false, reasonCode: 'network', reasonLabel: '网络连接失败 ghp_secretxyz' }, prevOther, nowB)
+    ok('自动备份换原因失败正常写铃铛且 Token 兜底脱敏', !!autoFailOther && autoFailOther.level === 'warn' && !autoFailOther.text.includes('ghp_secretxyz'))
+    const prevOld = [{ op: 'auto-push', ok: false, reasonCode: 'network', ts: nowB - 31 * 60 * 1000 }]
+    ok('超过 30 分钟再次失败恢复提醒', dt.planCloudBellLog({ op: 'auto-push', ok: false, reasonCode: 'network', reasonLabel: '网络连接失败' }, prevOld, nowB) !== null)
+
+    const md = dt.buildCloudLogMarkdown([
+      { ts: nowB, op: 'push', ok: true, repoMasked: 'li***8/my-backup', branch: 'main', commitShort: 'abc1234', reasonLabel: '完成' },
+      { ts: nowB - 10000, op: 'auto-push', ok: false, repoMasked: 'li***8/my|test', branch: 'dev', commitShort: '', reasonLabel: '失败 ghp_leak123' },
+    ], { now: nowB })
+    ok('同步记录 Markdown 表格生成、竖线转义且不含 Token', md.includes('| 时间 | 操作 | 结果 | 仓库 |') && md.includes('li***8/my\\|test') && !md.includes('ghp_leak123') && md.split('\n').length === 8)
+    ok('空记录生成空字符串', dt.buildCloudLogMarkdown([], { now: nowB }) === '')
   }
 
   /* ------------------------------------------------------- ② store 层 */

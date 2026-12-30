@@ -1309,6 +1309,7 @@
         else if (k === 'search') go('#/search')
         else if (k === 'draft') go('#/draft')
         else if (k === 'updates') go('#/updates')
+        else if (k === 'cloud-logs') go('#/health')
       }
     })
   }
@@ -10794,7 +10795,13 @@
         reasonLabel: okFlag ? (p.repoFull ? '完成 · ' + String(p.repoFull).split('/').slice(-1)[0] : '完成') : (classified ? classified.label : '失败'),
       }
       if (dt && dt.formatCloudLogText) item.text = dt.formatCloudLogText(item)
+      const prevCloudLogs = store.loadCloudLogs()
       store.recordCloudLog(item)
+      // 铃铛消息中心：手动操作成败均记录；自动备份成功静默、失败 30 分钟同因节流（不弹 toast 打扰）
+      if (dt && dt.planCloudBellLog && store.pushLog) {
+        const bell = dt.planCloudBellLog(item, prevCloudLogs, Date.now())
+        if (bell) store.pushLog(bell)
+      }
       if (!S.ghSyncBusy || S.ghSyncBusy === '') {
         const logEl = main() ? main().querySelector('[data-gh-lastlog]') : null
         if (logEl) logEl.textContent = cloudLogLineText(store.loadCloudLogs()[0])
@@ -10814,9 +10821,18 @@
         ${r.reasonLabel ? `<div class="dh-row-m">${esc(r.reasonLabel)}</div>` : ''}
       </div>`).join('') : '<div class="log-empty">还没有同步记录。<br>每次手动测试、上传、拉取和自动备份的结果都会记在这里（最多保留 50 条，只存本机，绝不记录 Token）。</div>'
     openDrawer(`云同步记录（${list.length}/50）`, `<div class="dh-list">${rows}</div>
-      ${list.length ? `<div class="dh-row-a"><button type="button" class="mini" id="gh-log-clear">清空记录</button></div>` : ''}`)
+      ${list.length ? `<div class="dh-row-a"><button type="button" class="mini" id="gh-log-md">复制 Markdown</button><button type="button" class="mini" id="gh-log-clear">清空记录</button></div>` : ''}`)
     const cb = $('gh-log-clear')
     if (cb) cb.onclick = () => { store.clearCloudLogs(); closeDrawer(); ghPaintStatus(); toast('已清空云同步记录') }
+    const mb = $('gh-log-md')
+    if (mb) mb.onclick = () => {
+      const dt = window.HL && window.HL.draftTools
+      const md = dt && dt.buildCloudLogMarkdown ? dt.buildCloudLogMarkdown(store.loadCloudLogs(), { now: Date.now() }) : ''
+      if (!md) { toast('暂无同步记录可复制'); return }
+      Promise.resolve(copyText(md)).then(() => {
+        toast('已复制同步记录 Markdown，可直接粘贴进 Obsidian 日记')
+      }).catch(() => toast('复制失败，请重试'))
+    }
   }
 
   function ghSyncSectionHtml() {
