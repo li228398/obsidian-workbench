@@ -970,7 +970,7 @@
       return `<div class="gx-help-grid">
         ${sec('文档优先的星图', '恒星＝一篇文档（光球 13–20），行星＝这篇文档里的高亮块（3.8–6.5，约 3:1 半径差）；行星环绕所属恒星，默认就能一眼看出「块属于哪篇文档」。≤6 块单圈轨道，7–10 块双圈，10 块以上三圈；行星按文档顺序顺时针落位。同文件夹的文档聚成一个「文档星区」，根目录文档归「根目录」排最后。')}
         ${sec('主题与标签是次要信息', '同一篇文档可以同时有多个主题：主题只作行星/详情里的次要标记，不再决定星区；详情卡会显示该文档的主题分布（如「宇宙 12 · 认知 3」）。「主题关联」和「标签关联」是默认关闭的次级连线：主题关联按共享主题连接不同文档恒星，标签关联用冷青虚线连接共享标签的行星（自动过滤「笔记/高亮/摘录」等通用标签）。选中或悬停时只强亮直接邻居，其余降透明度；单节点跨系连线最多 12、全图最多 800 条防蜘蛛网。')}
-        ${sec('11 项交互怎么呼出', '① 右下小地图：点/拖瞬移，「—」收起；② 钻取：双击恒星或详情卡「进入星系」，面包屑返回；③ 文档分区包络：顶栏「文档分区」开关打开星域色晕；④ 聚焦子图：详情卡 1–3 跳，非相关节点降到 15% 透明；⑤ 路径规划：「路径」按钮或直接点详情卡设起点/终点，BFS 找最短跳数并支持逐跳定位；⑥ 框选：点「框选」拖框（或按住 Shift 拖框），看 Top5 标签、只看框内、复制清单；⑦ 时间轴：底部滑块与播放按创建时间点亮星系；⑧ 布局切换：同心轨道 / 自由星座 / 星区矩阵，350ms 过渡；⑨ 视角书签：顶部「书签」保存视角+筛选+开关+布局；⑩ 语义缩放：远看文档星区名、中距看文档名、近距看高亮短摘，标签自动避让不叠字；⑪ 键盘与菜单：点选节点后方向键切邻居、Enter 打开原块、Esc 逐层退出；右键或长按弹出快捷菜单。')}
+        ${sec('11 项交互怎么呼出', '① 右下小地图：点/拖瞬移，「—」收起；② 钻取：双击恒星或详情卡「进入星系」，面包屑返回；③ 文档分区包络：顶栏「文档分区」开关打开星域色晕；④ 聚焦子图：详情卡 1–3 跳，非相关节点降到 15% 透明；⑤ 路径规划：「路径」按钮或直接点详情卡设起点/终点，BFS 找最短跳数并支持逐跳定位；⑥ 框选：点「框选」拖框（或按住 Shift 拖框），看 Top5 标签、只看框内、复制清单；⑦ 时间轴：底部滑块与播放按创建时间点亮星系；⑧ 布局切换：同心轨道 / 自由星座 / 星区矩阵，350ms 过渡；⑨ 视角书签：顶部「书签」保存视角+筛选+开关+布局；⑩ 语义缩放：远看文档星区名、中距看文档名、近距看高亮块名称，标签自动避开节点、工具栏、小地图与详情卡，不叠字不遮挡；⑪ 键盘与菜单：点选节点后方向键切邻居、Enter 打开原块、Esc 逐层退出；右键或长按弹出快捷菜单。')}
         ${sec('分层返回顺序', '关闭菜单/下拉 → 清框选 → 退路径 → 退聚焦 → 收起时间轴 → 关详情卡 → 退出星系钻取 → 离开星系星图页。手机实体返回键与 Esc 同一顺序，不会直接退出 App。')}
       </div>`
     }
@@ -1856,68 +1856,138 @@
         }
       }
 
-      // 标签：屏幕空间 AABB 碰撞避让（优先级：选中/悬停 > 路径 > 恒星名 > 行星短摘）
+      // 标签：屏幕空间碰撞避让（避开全部节点、HUD、小地图、详情卡与已经放下的标签）
+      // 文档/高亮块只显示名称；名称过长时按像素宽度省略，绝不压住星点或行星。
       const placed = []
-      // 顶部 HUD 占用区域先登记为占位矩形，避免标签钻到工具栏底下看不见
-      try {
-        const hud = this.el('.gx-hud-top')
-        if (hud && hud.getBoundingClientRect) {
-          const hr = hud.getBoundingClientRect()
-          const cr = this.canvas.getBoundingClientRect()
-          if (hr.width > 0 && hr.height > 0) placed.push({ x: hr.left - cr.left - 2, y: hr.top - cr.top - 2, w: hr.width + 4, h: hr.height + 8 })
-        }
-      } catch (e) {}
+      const cr = this.canvas.getBoundingClientRect ? this.canvas.getBoundingClientRect() : { left: 0, top: 0 }
+      const reserveEl = (sel, pad) => {
+        try {
+          const el = this.el(sel)
+          if (!el || !el.getBoundingClientRect) return
+          const r = el.getBoundingClientRect()
+          if (r.width < 2 || r.height < 2) return
+          placed.push({ x: r.left - cr.left - (pad || 0), y: r.top - cr.top - (pad || 0), w: r.width + (pad || 0) * 2, h: r.height + (pad || 0) * 2 })
+        } catch (e) {}
+      }
+      reserveEl('.gx-hud-top', 2)
+      reserveEl('[data-gx-minimap]', 4)
+      reserveEl('[data-gx-zoom-box]', 4)
+      reserveEl('[data-gx-capsule]', 4)
+      reserveEl('[data-gx-detail]', 4)
+      reserveEl('[data-gx-timebar]', 4)
+      reserveEl('[data-gx-path-panel]', 4)
+      reserveEl('[data-gx-box-panel]', 4)
+      reserveEl('[data-gx-menu]', 4)
+
+      // 节点障碍：所有当前可见恒星与行星都登记为矩形，标签不得遮挡它们
+      const nodeRects = []
+      for (const [id, sp] of starScreen) {
+        const st = this.model.starById.get(id)
+        if (!st) continue
+        const r = Math.max(4.2, st.starR * scale) + 4
+        nodeRects.push({ x: sp.x - r, y: sp.y - r, w: r * 2, h: r * 2 })
+      }
+      for (const [id, it] of planetScreen) {
+        const r = Math.max(1.6, it.r) + 4
+        nodeRects.push({ x: it.x - r, y: it.y - r, w: r * 2, h: r * 2 })
+      }
       const rectsOverlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
-      const tryLabel = (id, text, x, y, opts) => {
-        opts = opts || {}
-        if (!text) return false
+      const measureLabel = (text, opts) => {
         const size = opts.size || 11
-        ctx.font = (opts.bold ? '600 ' : '') + size + 'px system-ui, -apple-system, "PingFang SC", sans-serif'
-        const tw = Math.min(180, ctx.measureText(text).width)
-        const lh = size + 8
-        const rect = { x: x - tw / 2 - 5, y: y - lh / 2, w: tw + 10, h: lh }
+        const font = (opts.bold ? '600 ' : '') + size + 'px system-ui, -apple-system, "PingFang SC", sans-serif'
+        ctx.font = font
+        let out = String(text || '')
+        const maxW = opts.maxW || 168
+        let tw = ctx.measureText(out).width
+        if (tw > maxW) {
+          while (out.length > 1 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1)
+          out += '…'
+          tw = ctx.measureText(out).width
+        }
+        return { out, tw, lh: size + 8, size, font }
+      }
+      const validRect = (rect) => {
         if (rect.x < 4 || rect.x + rect.w > w - 4 || rect.y < 4 || rect.y + rect.h > h - 4) return false
         for (const r of placed) if (rectsOverlap(rect, r)) return false
+        for (const nr of nodeRects) if (rectsOverlap(rect, nr)) return false
+        return true
+      }
+      const drawLabelAt = (text, m, cx, cy, opts) => {
+        const rect = { x: cx - m.tw / 2 - 5, y: cy - m.lh / 2, w: m.tw + 10, h: m.lh }
+        if (!validRect(rect)) return false
         placed.push(rect)
         ctx.save()
-        ctx.fillStyle = opts.bg || 'rgba(10, 16, 28, 0.78)'
+        ctx.font = m.font
+        ctx.fillStyle = opts.bg || 'rgba(8, 13, 24, 0.72)'
         roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 5)
         ctx.fill()
-        ctx.fillStyle = opts.color || 'rgba(238, 243, 255, 0.92)'
+        ctx.fillStyle = opts.color || 'rgba(238, 243, 255, 0.94)'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText(text, x, y + 0.5, tw)
+        ctx.fillText(m.out, cx, cy + 0.5)
         ctx.restore()
         return true
       }
+      const tryLabel = (id, text, x, y, opts) => {
+        if (!text) return false
+        opts = opts || {}
+        const m = measureLabel(text, opts)
+        return drawLabelAt(text, m, x, y, opts)
+      }
+      // 围绕节点按「下→上→右→左→右下→左下→右上→左上」寻找不遮挡的空间
+      const placeAround = (text, ax, ay, radius, opts) => {
+        if (!text) return false
+        opts = opts || {}
+        const m = measureLabel(text, opts)
+        const gap = Math.max(4, radius) + 7
+        const hw = m.tw / 2 + 5, hh = m.lh / 2
+        const cands = [
+          { x: ax, y: ay + gap + hh },
+          { x: ax, y: ay - gap - hh },
+          { x: ax + gap + hw, y: ay },
+          { x: ax - gap - hw, y: ay },
+          { x: ax + gap * 0.7 + hw * 0.6, y: ay + gap * 0.7 + hh },
+          { x: ax - gap * 0.7 - hw * 0.6, y: ay + gap * 0.7 + hh },
+          { x: ax + gap * 0.7 + hw * 0.6, y: ay - gap * 0.7 - hh },
+          { x: ax - gap * 0.7 - hw * 0.6, y: ay - gap * 0.7 - hh },
+        ]
+        for (const c of cands) if (drawLabelAt(text, m, c.x, c.y, opts)) return true
+        return false
+      }
 
-      // 钻取时在上方画所属恒星标题
+      // 钻取时在上方画所属恒星标题（只显示文档名）
       if (drilledOnly) {
         const st = this.model.starById.get(s.drilledStarId)
         const sp = st && starScreen.get(st.id)
-        if (sp) tryLabel(st.id, st.name + ' · ' + st.count + ' 块', sp.x, sp.y - Math.max(18, st.starR * scale + 26), { bold: true, size: 13, color: '#ffe1a6' })
+        if (sp) placeAround(st.name, sp.x, sp.y, Math.max(18, st.starR * scale + 10), { bold: true, size: 13, color: '#ffe1a6' })
       }
 
       if (s.selectedId) {
         const sp = starScreen.get(s.selectedId) || planetScreen.get(s.selectedId)
-        if (sp) tryLabel(s.selectedId, this.nodeTitle(s.selectedId), sp.x, sp.y + 24, { bold: true, size: 12, color: '#ffe1a6' })
+        const r = starScreen.has(s.selectedId)
+          ? Math.max(4.2, (this.model.starById.get(s.selectedId) || {}).starR * scale)
+          : (planetScreen.get(s.selectedId) ? planetScreen.get(s.selectedId).r : 6)
+        if (sp) placeAround(this.nodeTitle(s.selectedId), sp.x, sp.y, r, { bold: true, size: 12, color: '#ffe1a6' })
       }
       if (s.hoverId && s.hoverId !== s.selectedId) {
         const sp = starScreen.get(s.hoverId) || planetScreen.get(s.hoverId)
-        if (sp) tryLabel(s.hoverId, this.nodeTitle(s.hoverId), sp.x, sp.y - 24, { bold: true, size: 12, color: '#8be4f5' })
+        const r = starScreen.has(s.hoverId)
+          ? Math.max(4.2, (this.model.starById.get(s.hoverId) || {}).starR * scale)
+          : (planetScreen.get(s.hoverId) ? planetScreen.get(s.hoverId).r : 6)
+        if (sp) placeAround(this.nodeTitle(s.hoverId), sp.x, sp.y, r, { bold: true, size: 12, color: '#8be4f5' })
       }
       if (pathIdx && pathIdx.size) {
         for (const [id, i] of pathIdx) {
           const sp = starScreen.get(id) || planetScreen.get(id)
           if (!sp) continue
-          tryLabel(id, (i + 1) + '. ' + gm().shortText(this.nodeTitle(id), 10), sp.x, sp.y + 28, { size: 11, color: '#ffd166' })
+          const r = starScreen.has(id)
+            ? Math.max(4.2, (this.model.starById.get(id) || {}).starR * scale)
+            : (planetScreen.get(id) ? planetScreen.get(id).r : 6)
+          placeAround((i + 1) + '. ' + this.nodeTitle(id), sp.x, sp.y, r, { size: 11, color: '#ffd166' })
         }
       }
-      if (s.boxIds && !s.boxOnly) {
-        // 框选命中不额外刷字，保持画面干净
-      }
 
-      // 中/近景恒星名与远星区星区名
+      // 中/近景恒星名与远星区星区名（只显示名称，不带块数/主题等附加文字）
       if (!drilledOnly) {
         const showStarNames = scale >= 0.42
         const starList = [...this.model.stars].sort((a, b) => b.count - a.count)
@@ -1928,24 +1998,37 @@
             const sp = starScreen.get(st.id)
             if (!sp) continue
             const sr = Math.max(3, st.starR * scale)
-            if (tryLabel(st.id, gm().shortText(st.name, 12), sp.x, sp.y + sr + 14, { size: 11, color: 'rgba(232, 240, 255, 0.88)' })) budget--
+            if (placeAround(st.name, sp.x, sp.y, sr, { size: 11, color: 'rgba(232, 240, 255, 0.9)' })) budget--
           }
         } else {
-          // 远星区：显示星区名与恒星数（按当前可见恒星位置算平均点）
+          // 远星区：只显示文件夹星区名，放在整片星区外围空白处，避开所有恒星与行星
           for (const sec of this.model.sectors) {
-            let cx = 0, minY = Infinity, n = 0
+            let sx = 0, sy = 0, minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, n = 0
             for (const st of sec.stars) {
               const sp = starScreen.get(st.id)
-              if (sp) { cx += sp.x; if (sp.y < minY) minY = sp.y; n++ }
+              if (!sp) continue
+              sx += sp.x; sy += sp.y; n++
+              const r = Math.max(4.2, st.starR * scale)
+              if (sp.y - r < minY) minY = sp.y - r
+              if (sp.y + r > maxY) maxY = sp.y + r
+              if (sp.x - r < minX) minX = sp.x - r
+              if (sp.x + r > maxX) maxX = sp.x + r
             }
             if (!n) continue
-            // 星区名放在整片星区最上方恒星之上，不压进星堆中心
-            tryLabel('sec:' + sec.key, (sec.shortName || sec.name) + ' · ' + n, cx / n, minY - 20, { bold: true, size: 12, color: hexToRgba(sec.color, 0.95), bg: 'rgba(10, 16, 28, 0.78)' })
+            const label = sec.shortName || sec.name
+            const cx = (minX + maxX) / 2
+            // 依次尝试：星团上方、下方、右侧、左侧、中心（被节点占用时会自动跳过）
+            const ok = placeAround(label, cx, minY - 16, 0, { bold: true, size: 12, color: hexToRgba(sec.color, 0.98) })
+              || placeAround(label, cx, maxY + 16, 0, { bold: true, size: 12, color: hexToRgba(sec.color, 0.98) })
+              || placeAround(label, maxX + 18, sy / n, 0, { bold: true, size: 12, color: hexToRgba(sec.color, 0.98) })
+              || placeAround(label, minX - 18, sy / n, 0, { bold: true, size: 12, color: hexToRgba(sec.color, 0.98) })
+              || placeAround(label, sx / n, sy / n, 0, { bold: true, size: 12, color: hexToRgba(sec.color, 0.98) })
+            if (ok) continue
           }
         }
       }
 
-      // 近景/钻取行星短摘标签（限制每帧上限，碰撞检测防叠字）
+      // 近景/钻取高亮块名称标签（只显示名称，碰撞避让防叠字/遮挡）
       if (scale >= 1.15 || drilledOnly) {
         let pbudget = drilledOnly ? 40 : 18
         for (const st of this.model.stars) {
@@ -1958,7 +2041,7 @@
             const it = planetScreen.get(pid)
             if (!it || pid === s.selectedId || pid === s.hoverId) continue
             if (!this.isLit(it.p)) continue
-            if (tryLabel(pid, gm().shortText(it.p.label, 10), it.x + (it.x - (starScreen.get(st.id) ? starScreen.get(st.id).x : it.x)) * 0.1, it.y + (it.y < (starScreen.get(st.id) ? starScreen.get(st.id).y : it.y) ? -15 : 16), { size: 10, color: 'rgba(222, 234, 255, 0.88)' })) pbudget--
+            if (placeAround(it.p.label, it.x, it.y, it.r, { size: 10, color: 'rgba(222, 234, 255, 0.9)' })) pbudget--
           }
         }
       }
