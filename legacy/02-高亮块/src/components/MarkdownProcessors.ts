@@ -73,11 +73,25 @@ export function registerMarkdownProcessors(plugin: any) {
        * 表现为「文档内高亮块写入后什么都看不见」。
        * 现在只隐藏「整行就是一个元数据标记」的元素，正文里出现这些字样绝不连坐。
        */
+      // 旧插件元数据 key（id/title/theme/...）才隐藏；用户自己的内联属性（[计划:: x] 等）
+      // 与普通 [[双链]] 一律保留展示。以前按 class 无差别隐藏 inline-field 会把整段正文吞掉。
+      const LEGACY_META_FIELD_KEYS = new Set([
+        'id', 'title', 'theme', 'note', 'created', 'modified', 'copied', 'favorite', 'references', 'tags', 'lastcopied',
+      ])
       const isMetaOnlyLine = (text: string): boolean => {
         const t = text.trim()
         if (!t) return false
-        // 整行 = 块锚点（允许尾随标点） 或 整行 = 单个 [key:: value]
-        return /^(\^hl-[a-z0-9\-]+\W*|\[[a-zA-Z]+::[^\]]*\]\W*)$/.test(t)
+        if (/^\^hl-[a-z0-9\-]+\W*$/.test(t)) return true
+        const field = /^\[([A-Za-z][\w-]*)::[^\]]*\]\W*$/.exec(t)
+        return !!field && LEGACY_META_FIELD_KEYS.has(field[1].toLowerCase())
+      }
+      const isLegacyMetaInlineField = (el: HTMLElement): boolean => {
+        const cls = typeof el.className === 'string' ? el.className : ''
+        if (!/inline-field/.test(cls)) return false
+        const keyEl = el.querySelector?.('.inline-field-key') as HTMLElement | null
+        const raw = ((keyEl ? keyEl.textContent : el.textContent) || '').trim()
+        const m = /^\[?([A-Za-z][\w-]*)(?:\s*::|\s*$)/.exec(raw)
+        return !!m && LEGACY_META_FIELD_KEYS.has(m[1].toLowerCase())
       }
 
       const highlightCallouts = element.querySelectorAll('.callout[data-callout^="highlight-"]')
@@ -100,9 +114,7 @@ export function registerMarkdownProcessors(plugin: any) {
 
             if (hasMetaLine ||
                 (el.tagName === 'A' && ((el as HTMLAnchorElement).href || '').includes('#hl-')) ||
-                el.classList.contains('inline-field') ||
-                el.classList.contains('dataview') ||
-                el.classList.contains('cm-inline-field') ||
+                isLegacyMetaInlineField(el as HTMLElement) ||
                 (el.tagName === 'P' && !text.trim())) {
               
               // 不再从 hlRegex 提取 blockId：hlRegex /(?:^|\s)\^?(hl-...)/ 会误取

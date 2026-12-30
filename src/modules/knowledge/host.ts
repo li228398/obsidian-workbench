@@ -76,6 +76,7 @@ import {
   switchCurrentFileTheme,
 } from "./ports/02/services/ThemeController.ts";
 import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
+import { planTagInBlock } from "./ports/02/services/citationService.ts";
 import { makeKey } from "./ports/02/services/usageLogService.ts";
 /** 只取类型：`usageIngestService` 本体走动态 import（它在服务层，且只在命令触发时用到） */
 import type { IngestSummary } from "./ports/02/services/usageIngestService.ts";
@@ -95,6 +96,33 @@ export const CALLOUT_STYLE_ID = "hb-callout-theme-style";
 
 // C-07：块快照版本化（视图/服务用 version 做 memo 键，避免每次刷新都全量重算）
 let latestBlocksHost: LegacyKnowledgeHost | null = null
+
+/**
+ * 把正文里的 `#计划引用` 标签反向同步到动态数据 planToCite（唯一真相源）。
+ * - 标签在、标记无 → 打开；标签删、标记在 → 关闭（手删标签也能取消计划引用）；
+ * - 只对真正变化的块批量写一次 dynamic-data.json，不逐块落盘；
+ * - 返回发生变化的块 id 集合，供单文件刷新判断是否需要广播。
+ */
+async function syncCitationFlagsFromBlocks(blocks: HighlightBlock[]): Promise<Set<string>> {
+  const changed = new Set<string>();
+  const updates: Array<{ blockId: string; meta: { planToCite: boolean } }> = [];
+  const manager = getCacheManager();
+  for (const b of blocks) {
+    if (!b?.id) continue;
+    const next = planTagInBlock(b);
+    if (b.planToCite !== next) b.planToCite = next;
+    if (!manager) continue;
+    const cur = !!manager.getBlockMeta(b.id)?.planToCite;
+    if (cur !== next) {
+      changed.add(b.id);
+      updates.push({ blockId: b.id, meta: { planToCite: next } });
+    }
+  }
+  if (manager && updates.length > 0) {
+    await manager.updateBlockMetaBatch(updates);
+  }
+  return changed;
+}
 let blocksSnapshotVersion = 0
 
 /** 取当前块快照：{ version, blocks }。version 在 blocks 数组被替换/刷新时递增。 */
@@ -131,6 +159,11 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * 空则全量扫描 + 写回缓存。onload 里 await 它，视图打开就有数据。
    */
   loadBlocks(): Promise<void>;
+  /**
+   * 按路径增量重扫单个/多个文档（vault modify 后调用）。
+   * 只重扫命中的 md，不整库全量；同时把正文手写的 `#计划引用` 反向同步到 planToCite。
+   */
+  refreshFiles(paths: string[]): Promise<void>;
   /**
    * 打开笔记并定位到行（StatsView 点统计结果跳转）；只读导航。
    * 旧实现 main.tsx:2804 还做块存活校验（anchorGuard）与引用位置实时解析，这里不搬——
@@ -441,9 +474,32 @@ export function createLegacyKnowledgeHost(
           await saveAllBlocksToCache(blocks);
         }
       }
+      // 文档手写 `#计划引用` 的反向同步：手改标签后即使不执行重扫，打开即生效。
+      try {
+        await syncCitationFlagsFromBlocks(blocks);
+      } catch (e) {
+        ctx.log(`计划引用标记同步失败（不阻塞加载）：${e instanceof Error ? e.message : String(e)}`);
+      }
       host.blocks = blocks;
       host.dataVersion += 1;
       ctx.log(`02 blocks 就绪 ${blocks.length} 块（缓存优先 / 空则全量扫描）`);
+    },
+    refreshFiles: async (paths) => {
+      const app = host.app as unknown as App;
+      const seen = new Set<string>();
+      for (const p of paths || []) {
+        const normalized = normalizePath(String(p || ""));
+        if (!normalized || seen.has(normalized)) continue;
+        seen.add(normalized);
+        const file = app.vault.getAbstractFileByPath(normalized);
+        if (file instanceof TFile && file.extension === "md") {
+          try {
+            await refreshSingleFile(host as unknown as LegacyKnowledgeHost, file);
+          } catch (e) {
+            ctx.log(`单文件增量刷新失败（${normalized}）：${e instanceof Error ? e.message : String(e)}`);
+          }
+        }
+      }
     },
     openFileAtLine: async (filePath, lineNumber) => {
       await ctx.navigate.openAt(filePath, lineNumber ?? 0);
@@ -571,7 +627,13 @@ export function createLegacyKnowledgeHost(
           fresh = await scanAllFiles(app, existingData, host as unknown as Plugin);
         }
         host.blocks = fresh;
+        // 重扫后同样反向同步 `#计划引用`，并取回「静态块 + 动态元数据」合并态：
+        // 此前 host.blocks 直接换成扫描原始块，planToCite / 收藏 / 评分等动态字段会被冲掉。
+        await syncCitationFlagsFromBlocks(fresh).catch((e) => {
+          ctx.log(`重扫后计划引用标记同步失败：${e instanceof Error ? e.message : String(e)}`);
+        });
         await saveAllBlocksToCache(fresh);
+        host.blocks = getCacheManager()?.getMergedBlocks?.() ?? fresh;
         host.dataVersion += 1;
         emitHighlightChange({ kind: "refresh", blockIds: [], source: `host.rescanBlocks:${mode}` });
         new Notice(
@@ -1027,12 +1089,13 @@ export function createLegacyKnowledgeHost(
       const block = host.blocks.find((b) => b.id === blockId);
       if (!block) return;
       const next = !block.planToCite;
-      block.planToCite = next;
-      getCacheManager()?.updateBlockMeta(blockId, { planToCite: next } as never);
-      // 文档侧标签只是呈现：与 planToCite 单一真相源收敛，失败不影响主流程（legacy 原注释）
+      // 先写文档标签，再写动态标记：标签是用户可见的真相，写失败时下面仍保留标记兜底；
+      // 顺序反过来会在 modify 事件抢跑时被「无标签 → 清标记」误撤回。
       await syncPlanTagToFile(block, next).catch((e) => {
         ctx.log(`计划引用标签同步失败：${e instanceof Error ? e.message : String(e)}`);
       });
+      block.planToCite = next;
+      await getCacheManager()?.updateBlockMeta(blockId, { planToCite: next } as never);
       new Notice(next ? "已加入计划引用" : "已取消计划引用");
       await host.refreshViews();
     },
@@ -1607,6 +1670,11 @@ export function createLegacyKnowledgeHost(
       file,
       toExistingBlockData(fileBlocks),
     );
+    // 手写 / 手删 `#计划引用` 在此反向同步到 planToCite（批量落盘一次），并让纯标签变化也触发刷新
+    const citationChangedIds = await syncCitationFlagsFromBlocks(newBlocks).catch((e) => {
+      ctx.log(`[refreshFile] 计划引用标记同步失败：${e instanceof Error ? e.message : String(e)}`);
+      return new Set<string>();
+    });
     const normalizedFilePath = normalizePath(file.path);
     const fileBlockIds = new Set(fileBlocks.map((b) => b.id));
     const newBlockIds = new Set(newBlocks.map((b) => b.id));
@@ -1623,11 +1691,17 @@ export function createLegacyKnowledgeHost(
         ob.content !== nb.content ||
         JSON.stringify(ob.tags) !== JSON.stringify(nb.tags) ||
         ob.theme !== nb.theme ||
-        ob.title !== nb.title;
+        ob.title !== nb.title ||
+        !!ob.planToCite !== !!nb.planToCite;
       if (changed) blocksToUpdate.push({ old: ob, new: nb });
     }
 
-    if (removedBlocks.length === 0 && addedBlocks.length === 0 && blocksToUpdate.length === 0) return;
+    if (
+      removedBlocks.length === 0 &&
+      addedBlocks.length === 0 &&
+      blocksToUpdate.length === 0 &&
+      citationChangedIds.size === 0
+    ) return;
 
     const now = Date.now();
     const updatedBlockIds = new Set(blocksToUpdate.map((b) => b.new.id));
@@ -1644,6 +1718,7 @@ export function createLegacyKnowledgeHost(
             tags: updated.tags,
             theme: updated.theme,
             title: updated.title,
+            planToCite: updated.planToCite,
             updatedAt: shouldUpdateTime ? now : oldBlock?.updatedAt || b.updatedAt,
           };
         }

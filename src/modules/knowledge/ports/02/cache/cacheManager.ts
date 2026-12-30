@@ -1013,6 +1013,41 @@ export class CacheManager {
   }
 
   /**
+   * 批量更新块元数据：一次合并、一次落盘。
+   * 场景：用户在一次扫描里手写了多个 `#计划引用`，逐块 updateBlockMeta 会把
+   * dynamic-data.json 整份重写 N 次（大库一次手改就是几十次磁盘写，视图还会卡在 IO 上）。
+   */
+  async updateBlockMetaBatch(updates: Array<{ blockId: string; meta: Partial<BlockMeta> }>): Promise<void> {
+    if (!updates.length) return;
+    this.invalidateMergedBlocks();
+
+    let data = this.memoryCache.getDynamicData();
+    if (!data) {
+      data = this.getDefaultDynamicData();
+    }
+
+    for (const update of updates) {
+      if (!update?.blockId) continue;
+      const existingMeta = data.blocks[update.blockId] || {
+        copiedCount: 0,
+        lastCopiedAt: null,
+        isFavorite: false,
+        isStar: false,
+        planToCite: false,
+        lastAccessedAt: null
+      };
+      const merged: BlockMeta = { ...existingMeta, ...update.meta };
+      if (merged.lifeEvents && merged.lifeEvents.length > MAX_LIFE_EVENTS) {
+        merged.lifeEvents = merged.lifeEvents.slice(-MAX_LIFE_EVENTS);
+      }
+      data.blocks[update.blockId] = merged;
+      this.memoryCache.setBlockMeta(update.blockId, merged);
+    }
+
+    await this.saveDynamicData(data);
+  }
+
+  /**
    * 获取块元数据
    */
   getBlockMeta(blockId: string): BlockMeta {

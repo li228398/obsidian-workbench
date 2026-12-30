@@ -141,22 +141,13 @@ export function updateCalloutStyles(themes: any[] = [], calloutStyleId: string, 
         padding-top: 12px !important;
         padding-bottom: 12px !important;
       }
-      .callout[data-callout="highlight"] .dataview.inline-field,
-      .callout[data-callout="highlight"] .cm-inline-field,
-      .callout[data-callout="highlight"] .cm-inline-field-key,
-      .callout[data-callout="highlight"] .inline-field,
-      .callout[data-callout="highlight"] .inline-field-key,
-      .callout[data-callout="highlight"] .inline-field-value,
+      /* 只隐藏指向高亮块锚点的技术性链接（旧元数据残留 ^hl- 块引用）。
+         2026-12-30 修复：以前这里连 inline-field / dataview / a.internal-link 和
+         「包含 inline-field 的整段 p」都 display:none —— 用户在块里写内联属性（如 [计划:: x]）
+         Dataview 一渲染成 span.inline-field，整个段落就消失，看起来像高亮块自己收起；
+         正文里的 [[双链]] 也会被误杀。元数据清理改为只认旧插件元数据 key，见 MarkdownProcessors。 */
       .callout[data-callout="highlight"] a[href^="#hl-"],
-      .callout[data-callout="highlight"] a.internal-link,
-      .callout[data-callout^="highlight-"] .dataview.inline-field,
-      .callout[data-callout^="highlight-"] .cm-inline-field,
-      .callout[data-callout^="highlight-"] .cm-inline-field-key,
-      .callout[data-callout^="highlight-"] .inline-field,
-      .callout[data-callout^="highlight-"] .inline-field-key,
-      .callout[data-callout^="highlight-"] .inline-field-value,
-      .callout[data-callout^="highlight-"] a[href^="#hl-"],
-      .callout[data-callout^="highlight-"] a.internal-link {
+      .callout[data-callout^="highlight-"] a[href^="#hl-"] {
         display: none !important;
       }
       .callout[data-callout="highlight"] .cm-hashtag,
@@ -170,22 +161,6 @@ export function updateCalloutStyles(themes: any[] = [], calloutStyleId: string, 
       }
       .callout[data-callout="highlight"] .callout-content .meta-hidden,
       .callout[data-callout^="highlight-"] .callout-content .meta-hidden {
-        display: none !important;
-      }
-      .callout[data-callout="highlight"] *[class*="inline-field"],
-      .callout[data-callout^="highlight-"] *[class*="inline-field"] {
-        display: none !important;
-      }
-      .callout[data-callout="highlight"] *[class*="dataview"],
-      .callout[data-callout^="highlight-"] *[class*="dataview"] {
-        display: none !important;
-      }
-      .callout[data-callout="highlight"] p:has(a[href^="#hl-"]),
-      .callout[data-callout="highlight"] p:has(a.internal-link),
-      .callout[data-callout="highlight"] p:has(span[class*="inline-field"]),
-      .callout[data-callout^="highlight-"] p:has(a[href^="#hl-"]),
-      .callout[data-callout^="highlight-"] p:has(a.internal-link),
-      .callout[data-callout^="highlight-"] p:has(span[class*="inline-field"]) {
         display: none !important;
       }
       /* 基础 Callout 容器样式（支持模板） */

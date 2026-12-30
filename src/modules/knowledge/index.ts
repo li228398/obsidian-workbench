@@ -560,6 +560,32 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       });
       disposers.push(() => services.appPort.vault.offref(idleRef));
 
+      // 文档改动 → 600ms 合并后增量重扫命中的 md（不整库扫）：
+      // 用户在笔记里手写 / 手删 `#计划引用`、引用目标注释或改高亮块正文，大河田野与其他视图
+      // 不用等手动「刷新」就能看到；同步里只对变化的块写一次 dynamic-data.json。
+      let vaultModifyTimer: ReturnType<typeof setTimeout> | null = null;
+      const pendingModifiedPaths = new Set<string>();
+      const modifyRef = services.appPort.vault.on("modify", (file: unknown) => {
+        const p = (file as { path?: string } | null)?.path;
+        if (!p || !/\.md$/i.test(p)) return;
+        pendingModifiedPaths.add(p);
+        if (vaultModifyTimer) clearTimeout(vaultModifyTimer);
+        vaultModifyTimer = setTimeout(() => {
+          vaultModifyTimer = null;
+          const batch = Array.from(pendingModifiedPaths);
+          pendingModifiedPaths.clear();
+          if (batch.length > 0) void host.refreshFiles(batch);
+        }, 600);
+      });
+      disposers.push(() => {
+        if (vaultModifyTimer) {
+          clearTimeout(vaultModifyTimer);
+          vaultModifyTimer = null;
+        }
+        pendingModifiedPaths.clear();
+        services.appPort.vault.offref(modifyRef);
+      });
+
       startupExportTimer = setTimeout(() => {
         startupExportTimer = null;
         void (async () => {
