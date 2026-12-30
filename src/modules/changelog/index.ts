@@ -642,6 +642,12 @@ export function createChangelogModule(services: ChangelogServices): WorkbenchMod
           | undefined;
         if (ruler) {
           editorPort.registerExtension(changeRulerExtension(ruler));
+          // 2026-12-30 审查修复：管理器构造时在 window 上挂了 wb-change-ruler-compare 监听，
+          // 模块卸载/插件重载时必须 dispose（摘监听 + 清定时器 + 拆总览条），否则每次重载留一份旧实例。
+          if (typeof (ruler as { dispose?: () => void }).dispose === "function") {
+            const rulerRef = ruler as unknown as { dispose: () => void };
+            disposers.push(() => rulerRef.dispose());
+          }
           const registeredRuler = registerChangelogChangeRulerCommands(host, ctx, editorPort);
           ctx.log(`命令就位 · 01 变更总览条 ${registeredRuler} 条（含 CM6 扩展）`);
         } else {

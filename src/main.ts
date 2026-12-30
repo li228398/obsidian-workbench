@@ -23,7 +23,7 @@ import { pushRecent } from "./core/views/nav-state.ts";
 import { ViewNavModal } from "./core/views/nav-modal.ts";
 import { FunctionMenuModal } from "./core/views/function-menu-modal.ts";
 import { mountViewSwitcherBar } from "./core/ui/view-switcher-bar.ts";
-import { toggleReviewMarker } from "./core/review/review-marker.ts";
+import { installReviewMarkerHooks, toggleReviewMarker } from "./core/review/review-marker.ts";
 import { GovernanceCenterView, GOVERNANCE_VIEW_TYPE } from "./core/views/governance-center-view.ts";
 import { OutlineStructureView, OUTLINE_STRUCTURE_VIEW_TYPE } from "./core/views/outline-structure-view.ts";
 import { AdvancedSearchCenterView, ADVANCED_SEARCH_VIEW_TYPE } from "./core/views/advanced-search-center-view.ts";
@@ -179,6 +179,14 @@ export default class WorkbenchPlugin extends Plugin {
     // M3-60：01/02 里硬编码的 `${对方插件 id}:${命令}` 跳转，合一后前缀失效（点了一点反应都没有）。
     // 这里只重写前缀，命令本体与"是否安装"的判断都不碰；三个模块注册命令之前装好即可。
     this.disposeLegacyBridge = installLegacyCommandBridge(this.app, this.manifest.id);
+
+    // 验收标记工具（诊断）的跨模块 window 事件与清理统一挂插件生命周期：卸载即摘监听、
+    // 关面板，避免重载后旧模块实例仍响应 wb-review-toggle / wb-review-add-marks（2026-12-30 审查修复）。
+    installReviewMarkerHooks(
+      (target, type, handler) =>
+        this.registerDomEvent(target as Window, type as keyof WindowEventMap, handler as never),
+      (fn) => this.register(fn),
+    );
 
     // P2：开关要先于"建模块"知道。这里直接读一次盘（模块都还没建，store 也还不存在；
     // 用 store 判定会绕成鸡生蛋：store 的默认值来自各模块的 settingsSection）。

@@ -67,11 +67,10 @@ function traceKey(ev: KeyboardEvent): void {
 	pushInteraction("按键", `${combo} @ ${target ? describeActionEl(target) : "未知"}`);
 }
 
-// 仅记录轻量交互轨迹（不拦截、不改行为），面板复制报告时带出复现路径
-if (typeof document !== "undefined") {
-	document.addEventListener("click", traceClick, true);
-	document.addEventListener("keydown", traceKey, true);
-}
+// 仅记录轻量交互轨迹（不拦截、不改行为），面板复制报告时带出复现路径。
+// 2026-12-30 审查修复：原先在模块顶层无条件挂 document 捕获监听 —— 诊断工具常年不用也吃全应用点击，
+// 且插件重载从不摘除（每重载一轮多一对监听、轨迹重复记）。改为仅在验收面板开启期间 bind()/unbind() 配对。
+
 
 function runtimeIssues(limit = 12): LogEntry[] {
 	try {
@@ -484,6 +483,8 @@ function onKey(ev: KeyboardEvent): void {
 }
 
 function bind(): void {
+	document.addEventListener("click", traceClick, true);
+	document.addEventListener("keydown", traceKey, true);
 	document.addEventListener("mouseover", onOver, true);
 	document.addEventListener("click", onClick, true);
 	document.addEventListener("keydown", onKey, true);
@@ -492,6 +493,8 @@ function bind(): void {
 }
 
 function unbind(): void {
+	document.removeEventListener("click", traceClick, true);
+	document.removeEventListener("keydown", traceKey, true);
 	document.removeEventListener("mouseover", onOver, true);
 	document.removeEventListener("click", onClick, true);
 	document.removeEventListener("keydown", onKey, true);
@@ -575,14 +578,26 @@ export function addReviewMarks(
 	return added;
 }
 
-// 模块加载时注册跨模块事件：布局自检等诊断工具通过事件把问题列表送来，不互相 import。
-if (typeof window !== "undefined") {
-	window.addEventListener("wb-review-toggle", () => toggleReviewMarker());
-	window.addEventListener("wb-review-add-marks", (ev: Event) => {
+/**
+ * 跨模块事件：布局自检等诊断工具通过 window 事件把问题列表送来，不互相 import。
+ * 2026-12-30 审查修复：原先在模块顶层直接 addEventListener、卸载不摘 —— 插件每次重载都会
+ * 叠一份旧模块实例的监听（旧闭包旧 DOM，dispatch 一次会连带旧实例弹幽灵面板）。
+ * 改为由装配根（main.ts）按插件生命周期调用本函数，注册 / 清理都走 Plugin 的 registerDomEvent / register。
+ */
+export function installReviewMarkerHooks(
+	registerDomEvent: (target: Window, type: string, handler: (ev: Event) => void) => void,
+	registerCleanup: (fn: () => void) => void,
+): void {
+	registerDomEvent(window, "wb-review-toggle", () => toggleReviewMarker());
+	registerDomEvent(window, "wb-review-add-marks", (ev: Event) => {
 		const detail = (ev as CustomEvent).detail as
 			| Array<{ selector: string; label?: string; view?: string; note: string }>
 			| undefined;
 		const added = addReviewMarks(detail ?? []);
 		if (added && !active) setActive(true);
+	});
+	// 卸载时若面板还开着：拆掉全局监听、面板 DOM 与 body 类，重载后干干净净
+	registerCleanup(() => {
+		if (active) setActive(false);
 	});
 }

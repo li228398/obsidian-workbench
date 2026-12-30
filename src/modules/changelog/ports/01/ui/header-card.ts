@@ -136,7 +136,20 @@ export function buildHeaderCard(parent: HTMLElement, spec: HeaderCardSpec): Head
 	};
 	applySummaryTier(head.clientWidth || 999);
 	if (typeof ResizeObserver !== "undefined") {
-		const ro = new ResizeObserver((entries) => applySummaryTier(entries[0]?.contentRect.width ?? 999));
+		// 2026-12-30 审查修复：卡头随视图每次 render 重建（标签树打字搜索等高频），旧 observer
+		// 此前从不 disconnect，会把整张已摘下的卡头 DOM 一起留住。Chromium 在目标摘离文档时
+		// 会补发一次 0×0 观测，这里「曾经在文档里 → 现在不在」即自断（建卡时父容器可能还没入树，
+		// 不能一见 not connected 就断，否则首次观测就废）。
+		let wasConnected = root.isConnected;
+		const ro = new ResizeObserver((entries) => {
+			if (root.isConnected) {
+				wasConnected = true;
+			} else if (wasConnected) {
+				ro.disconnect();
+				return;
+			}
+			applySummaryTier(entries[0]?.contentRect.width ?? 999);
+		});
 		ro.observe(head);
 	}
 

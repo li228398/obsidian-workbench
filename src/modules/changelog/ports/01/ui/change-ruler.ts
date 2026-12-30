@@ -2013,6 +2013,34 @@ export class ChangeRulerManager {
 		if (cm) void this.recompute(cm);
 	}
 
+	/**
+	 * 插件卸载 / 重载时调用（2026-12-30 审查修复）：摘掉构造器里挂在 window 上的
+	 * `wb-change-ruler-compare` 监听，清去抖定时器，并销毁所有已挂编辑器上的总览条。
+	 * 此前只有单个 RulerStrip 的 destroy()，管理器本身从不解绑 —— 每次重载都会多留一份
+	 * 指向旧实例的监听（重复重算、旧 DOM 残留）。
+	 */
+	dispose(): void {
+		window.removeEventListener("wb-change-ruler-compare", this.onTempCompare as EventListener);
+		for (const t of this.timers.values()) clearTimeout(t);
+		this.timers.clear();
+		for (const s of Array.from(this.strips.values())) {
+			try {
+				s.destroy();
+			} catch {
+				/* 编辑器视图已先行拆除时忽略 */
+			}
+		}
+		this.strips.clear();
+		this.searchQuery.clear();
+		this.diffCache.clear();
+		try {
+			this.peekPanel?.close();
+		} catch {
+			/* 同上 */
+		}
+		this.peekPanel = null;
+	}
+
 	/** 关闭开关时清空所有已打开编辑器里的总览条。 */
 	clearAll(): void {
 		for (const t of this.timers.values()) clearTimeout(t);
