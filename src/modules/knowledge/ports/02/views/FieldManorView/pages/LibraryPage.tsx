@@ -161,12 +161,13 @@ export default function LibraryPage(props: LibraryPageProps) {
         </div>
         {oldKind ? (
           <div style={actionGrid}>
-            <button type="button" className="fm-btn primary" disabled={busy} onClick={() => void onRestore([b.id], oldKind === 'archived' ? 'archived' : 'discarded')}>
-              <UiIcon name="undo-2" size={13} /> 找回
-            </button>
-            {oldKind === 'parked' && (
-              <button type="button" className="fm-btn ghost" disabled={busy} onClick={() => void onBatchSkip([b.id])}>
-                <UiIcon name="clock" size={13} /> 取消暂放
+            {oldKind === 'parked' ? (
+              <button type="button" className="fm-btn primary" disabled={busy} onClick={() => void onBatchSkip([b.id])}>
+                <UiIcon name="clock" size={13} /> 取消暂放，找回池中
+              </button>
+            ) : (
+              <button type="button" className="fm-btn primary" disabled={busy} onClick={() => void onRestore([b.id], oldKind === 'archived' ? 'archived' : 'discarded')}>
+                <UiIcon name="undo-2" size={13} /> 找回
               </button>
             )}
             <button type="button" className="fm-btn ghost" onClick={() => onNavigate(b)}>
@@ -251,7 +252,7 @@ export default function LibraryPage(props: LibraryPageProps) {
         />
         <select
           value={oldFilter}
-          onChange={(e) => { setOldFilter(e.target.value as OldFilter); setStatus('all') }}
+          onChange={(e) => { setOldFilter(e.target.value as OldFilter); setStatus('all'); setTheme('all') }}
           aria-label="旧料筛选"
           style={{ minHeight: 36, borderRadius: 10, padding: '0 8px', background: 'var(--background-primary)', border: BORDER }}
         >

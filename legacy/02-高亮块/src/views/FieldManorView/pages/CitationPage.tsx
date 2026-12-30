@@ -347,7 +347,11 @@ export default function CitationPage(props: CitationPageProps) {
           <option value="theme">按主题</option>
           <option value="direction">按方向</option>
         </select>
-        <button type="button" className={onlyUndisposed ? 'fm-chip active' : 'fm-chip'} onClick={() => setOnlyUndisposed((v) => !v)} title="只看已引用但还没标记去向的块">仅未分流</button>
+        <button type="button" className={onlyUndisposed ? 'fm-chip active' : 'fm-chip'} onClick={() => setOnlyUndisposed((v) => {
+          const next = !v
+          if (next && tab !== 'all' && tab !== 'cited') setTab('cited')
+          return next
+        })} title="只看已引用但还没标记去向的块">仅未分流</button>
       </div>
 
       <div className="fm-sub" style={{ fontSize: 11, marginTop: 0, opacity: .72 }}>命中 {filtered.length} / 共 {rows.length} 块{rowSummary(filtered)}</div>

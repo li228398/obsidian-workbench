@@ -396,12 +396,13 @@ const { plugin, app, onNavigate, onEdit } = props
   const togglePlanForBlock = async (id: string) => {
     if (busy) return
     const b = blocks.find((x) => x.id === id)
-    const wasPlanned = !!(b && isCitationPlanned(b)) || plannedRefs.some((r) => r.blockId === id)
+    const hasTag = !!(b && isCitationPlanned(b))
+    const hasSidecar = plannedRefs.some((r) => r.blockId === id)
     try {
-      if (b && (isCitationPlanned(b) || wasPlanned)) {
-        // 宿主同步反转动态标记与文档 #计划引用；随后清掉侧车目标/去向
-        await plugin.togglePlanToCite(id)
-        if (plannedRefs.some((r) => r.blockId === id)) {
+      if (hasTag || hasSidecar) {
+        // 只有块正文真的带标记时才反转宿主标签；仅有旧侧车记录时只清侧车，避免误把标签重新加上
+        if (hasTag) await plugin.togglePlanToCite(id)
+        if (hasSidecar) {
           const next: PastureData = { ...pdRef.current, plannedRefs: (pdRef.current.plannedRefs ?? []).filter((r) => r.blockId !== id) }
           await savePasture(plugin, next); setPd(next)
         }
