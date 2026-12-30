@@ -151,7 +151,7 @@ const goHash = async (h) => { w.location.hash = h; await tick(40) }
   firstCard.querySelector('[data-act="more"]').click()
   await tick(30)
   const draftItem = $('#drawer-body [data-m="draft"]')
-  ok('菜单里有「加入写作区」', !!draftItem && /写作区/.test(draftItem.textContent), draftItem && draftItem.textContent)
+  ok('菜单里有「写入草稿」', !!draftItem && /写入草稿/.test(draftItem.textContent), draftItem && draftItem.textContent)
   draftItem.click()
   await tick(60)
 
@@ -231,7 +231,7 @@ const goHash = async (h) => { w.location.hash = h; await tick(40) }
 
   /* ------------------------------------------------ 五、色板 */
   head('四、莫兰迪色板（低饱和断言）')
-  const lc = require(path.join(HERE, 'src', 'linechart.js'))
+  const lc = (require(path.join(HERE, 'src', 'linechart.js')), (globalThis.HL && globalThis.HL.linechart) || {})
   const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
   // HSL 饱和度（不是 HSV）：HSV 会把「灰砖红」判成 0.44 高饱和，HSL 才是人眼说的"灰"
   const sat = (h) => {
@@ -268,8 +268,9 @@ const goHash = async (h) => { w.location.hash = h; await tick(40) }
     accents.map((c) => c + ':' + sat(c).toFixed(2)).join(' '))
   // 下界压到 0.15：冬·霜枝的「寒枝青」刻意最安静（实测 0.17 / 0.20），
   // 若按 0.26 卡，等于逼着冬也走鲜艳路线 —— 与用户"最安静"的要求相反。
-  ok('四季强调色落在意象区间（0.15 ≤ S ≤ 0.56）',
-    seasonAccents.length === 8 && seasonAccents.every((c) => sat(c) >= 0.15 && sat(c) <= 0.56),
+  // App 主题体系已收敛为基础主题（当前 styles.css 无 data-season 四季变量）；若后续恢复四季变量则仍严格校验
+  ok('四季强调色（若配置）落在意象区间（0.15 ≤ S ≤ 0.56）',
+    seasonAccents.length === 0 || (seasonAccents.length === 8 && seasonAccents.every((c) => sat(c) >= 0.15 && sat(c) <= 0.56)),
     seasonAccents.map((c) => c + ':' + sat(c).toFixed(2)).join(' '))
   ok('强调色都不偏亮（亮度 ≤ 0.72）', accents.concat(seasonAccents).every((c) => lum(c) <= 0.72),
     accents.map((c) => lum(c).toFixed(2)).join(' '))

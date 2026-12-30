@@ -48,7 +48,7 @@ function inlineHtml() {
     htmlRaw.indexOf('src="src/net-stats.js"') < htmlRaw.indexOf('src="src/usage-pages.js"'))
   const stripCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '')
   ok('本批新增/修改样式文件保持 0 !important（不含注释文字）', !stripCss(netCss).includes('!important') && !stripCss(libCss).includes('!important'))
-  ok('版本锁定 1.0 / versionCode 14 / SW v1.0 不变', /versionCode\s+14/.test(gradle) && /versionName\s+'1\.0'/.test(gradle) && swSrc.includes("const CACHE = 'hlb-shell-v1.0'"))
+  ok('版本已升级 1.1 / versionCode 15 / SW v1.1', /versionCode\s+15/.test(gradle) && /versionName\s+'1\.1'/.test(gradle) && swSrc.includes("const CACHE = 'hlb-shell-v1.1'"))
 
   head('二、30 天屏幕时长双通道与月/日目标（纯存储逻辑）')
   const dom = new JSDOM(inlineHtml(), { url: 'https://hlb.test/#/library', runScripts: 'dangerously', pretendToBeVisual: true })

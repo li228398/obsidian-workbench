@@ -216,7 +216,7 @@ const fireInput = (el, v) => {
   ].every((k) => v28.includes(k)))
   ok('五套主题均定义可视化双色 --viz-a/--viz-b', (css.match(/--viz-a:/g) || []).length === 5 && (css.match(/--viz-b:/g) || []).length === 5)
   ok('增长图零值条不绘制背景（CSS 覆盖在 b/d 之后）', /\.dt-grow-bar\.b\.is0,\.dt-grow-bar\.d\.is0\{[^}]*background:transparent/.test(css))
-  ok('版本升到 v1.0 且 SW 缓存同版本', /const SW_VER = 'v(?:1\.0|[2-9]\.\d+)/.test(appSrc) && /hlb-shell-v(?:1\.0|[2-9]\.\d+)/.test(fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')))
+  ok('版本升到 v1.1 且 SW 缓存同版本', /const SW_VER = 'v(?:1\.\d+|[2-9]\.\d+)/.test(appSrc) && /hlb-shell-v(?:1\.\d+|[2-9]\.\d+)/.test(fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')))
   ok('页面无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
 
   out.push('', `—— 结果：${pass} 通过 / ${fail} 失败`)

@@ -27,7 +27,7 @@
   // v1.0：第一个正式大版本（语义化版本号）；v1.1：频道视图。
   // 改这里必须同步改 service-worker.js 的 CACHE，两处一致性由 verify/version.cjs 断言；
   // 历史脚本的版本断言统一走它，不要写 parseInt(v.slice(1))。
-  const SW_VER = 'v1.0'
+  const SW_VER = 'v1.1'
   const esc = docview.escapeHtml
   /* 图标统一入口：ic(key) 吐内联 SVG，查不到就原样显示。
      历史数据里的 Emoji / 字符 icon 字段由字典内部做别名，不用逐条改数据。 */
@@ -166,6 +166,39 @@
     t.hidden = false
     clearTimeout(t._t)
     t._t = setTimeout(() => { t.hidden = true }, ms || 2200)
+  }
+
+  /* 轻量动作提示条（带「打开看看 / 撤销」等可点动作，不挤占普通 toast 与铃铛日志） */
+  let draftActTimer = null
+  function showDraftActBar(msg, actions) {
+    let bar = $('dw-act-bar')
+    if (!bar) {
+      bar = document.createElement('div')
+      bar.id = 'dw-act-bar'
+      bar.className = 'dw-act-bar'
+      bar.hidden = true
+      document.body.appendChild(bar)
+    }
+    clearTimeout(draftActTimer)
+    bar.innerHTML = ''
+    const span = document.createElement('span')
+    span.className = 'dw-act-bar-msg'
+    span.textContent = String(msg || '')
+    bar.appendChild(span)
+    ;(Array.isArray(actions) ? actions : []).forEach((a) => {
+      if (!a || !a.label) return
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.textContent = a.label
+      b.onclick = () => {
+        bar.hidden = true
+        clearTimeout(draftActTimer)
+        if (typeof a.fn === 'function') a.fn()
+      }
+      bar.appendChild(b)
+    })
+    bar.hidden = false
+    draftActTimer = setTimeout(() => { bar.hidden = true }, 5600)
   }
 
   /**
@@ -2618,9 +2651,9 @@
     rows.push(`<button class="menu-item" data-m="view">看全文并定位</button>`)
     if (hasDocs) rows.push(`<button class="menu-item" data-m="obs">在 Obsidian 打开原文</button>`)
     rows.push(`<button class="menu-item" data-m="copy">复制正文</button>`)
-    // 写作区（v26）：编号只记账不进正文；已在里面就给「查看」
+    // 写作区：编号只记账不进正文；支持同卡多次引用写入
     const inDraft = store.draftHas(b.id)
-    rows.push(`<button class="menu-item" data-m="draft">${ic('draft')} ${inDraft ? '已在写作区 · 去看看' : '加入写作区 · 不带编号'}</button>`)
+    rows.push(`<button class="menu-item" data-m="draft">${ic('draft')} ${inDraft ? '写入草稿 · 再引一次' : '写入草稿 · 不带编号'}</button>`)
     rows.push(`<button class="menu-item" data-m="draftpeek">${ic('note')} 随身草稿 · 留在本页预览快编</button>`)
     // 引用到闪念（v24）：复制只留一个剪贴板，这里把正文 + 来源一起带进本机可写层
     rows.push(`<button class="menu-item" data-m="note">${ic('note')} 引用到闪念 · 带着来源写</button>`)
@@ -2638,7 +2671,7 @@
         if (k === 'view') openDoc(b)
         else if (k === 'obs') jump.open(jump.openUrl(S.snap.vaultName, b.filePath), toast)
         else if (k === 'copy') copyText(b.content || '', b.id)
-        else if (k === 'draft') { if (inDraft) go('#/draft'); else addToDraft(b) }
+        else if (k === 'draft') addToDraft(b)
         else if (k === 'draftpeek') openDraftPeek()
         else if (k === 'note') quoteBlockToNote(b)
         else if (k === 'arch') {
@@ -6443,9 +6476,21 @@
             <div class="rp-c-h"><b>${i + 1}. ${esc(sb.title || blockLabel(h.id))}</b><span>${Math.round(h.score * 100)}% 贴合</span></div>
             <div class="rp-c-b">${esc(body.slice(0, 90))}${body.length > 90 ? '…' : ''}</div>
             <div class="rp-c-a"><button class="mini" data-sugcopy="${esc(h.id)}">复制正文</button>
+              <button class="mini dw-primary" data-sugdraft="${esc(h.id)}">写入草稿</button>
               <button class="mini" data-sugopen="${esc(h.id)}">看全文</button></div>
           </div>`
         }).join('')
+      $('rp-out').querySelectorAll('[data-sugdraft]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation()
+          const b = S.byId.get(btn.getAttribute('data-sugdraft'))
+          if (!b) return
+          addToDraft(b)
+          const ab = $('dw-act-bar')
+          if (ab) ab.hidden = true
+          if (!location.hash.startsWith('#/draft')) openDraftPeek()
+        }
+      })
       $('rp-out').querySelectorAll('[data-sugcopy]').forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation()
@@ -7001,36 +7046,30 @@
       ? usageEvents.filter((e) => (Number(e.ts) || 0) <= exportedAt).length
       : 0
 
-    const rows = d.src.map((s, i) => {
-      const b = S.byId.get(s.id)
-      const theme = (b && b.theme) || s.theme || ''
-      const ex = b ? String(b.title || b.content || '').replace(/\s+/g, ' ').trim().slice(0, 52) : '（这张卡已不在本次快照里）'
-      const gone = !b
-      return `<div class="dw-row${gone ? ' gone' : ''}">
-        <span class="dw-n">${i + 1}</span>
-        ${theme ? `<span class="tag dw-th">${esc(theme)}</span>` : ''}
-        <button class="dw-ex" ${gone ? 'disabled' : `data-goto="${esc(s.id)}"`} title="${esc(ex)}">${esc(ex)}</button>
-        <span class="dw-c">${s.chars || 0} 字</span>
-        <button class="dw-x" data-rm="${esc(s.id)}" title="从来源里移除">${ic('close')}</button>
-      </div>`
-    }).join('')
+    const histN = store.loadDraftHistory().length
 
     main().innerHTML = `<div class="dw">
       <div class="dw-head">
         <div class="dw-t">写作区</div>
         <div class="dw-s">
-          <b>${n}</b> 张卡 · <b>${chars}</b> 字${d.copiedAt ? ` · 上次复制 ${esc(views.fmtDate(d.copiedAt))}` : ''}
+          <b id="dw-src-n">${n}</b> 张卡 · <b>${chars}</b> 字${d.copiedAt ? ` · 上次复制 ${esc(views.fmtDate(d.copiedAt))}` : ''}
           ${missing ? ` · ${missing} 张已不在快照里` : ''}
         </div>
         <div class="dw-tip">编号只在下面这份清单里，<b>不会带进正文</b>；骨架模板只补结构，不搬卡片正文。</div>
         ${draftWarn ? `<div class="dw-tip">${esc(draftWarn)}</div>` : ''}
         <div class="dw-ops">
           <button class="mini dw-primary" id="dw-copy"${(n || d.text) ? '' : ' disabled'}>复制草稿</button>
+          <button class="mini" id="dw-export-menu"${(n || d.text) ? '' : ' disabled'}>带出处 ▾</button>
           <button class="mini" id="dw-md"${(n || d.text) ? '' : ' disabled'}>导出 .md</button>
           <button class="mini" id="dw-usage" title="导出本机的使用记录，交给插件合并">导出使用记录${pendingUsage ? `（本机待合并 ${pendingUsage} 条）` : ''}</button>
           <button class="mini" id="dw-usage-clear"${exportedPending ? '' : ' disabled'}
             title="确认导出文件已交给插件合并后，清掉本机待递交队列；本机使用统计不受影响">清空已导出${exportedPending ? `（${exportedPending} 条）` : ''}</button>
           <button class="mini" id="dw-clear"${(n || d.text) ? '' : ' disabled'}>清空</button>
+        </div>
+        <div class="dw-tools-row">
+          <button type="button" class="dw-sub" id="dw-find">${ic('search')}<span>找素材</span></button>
+          <button type="button" class="dw-sub" id="dw-hist">${ic('clock')}<span>最近草稿${histN ? `（${histN}）` : ''}</span></button>
+          <button type="button" class="dw-sub" id="dw-new">${ic('plus')}<span>新开一篇</span></button>
         </div>
         ${usageDropped ? `<div class="dw-tip">${ic('warn')} 待递交队列到 ${store.USAGE_CAP} 条上限后，已有 <b>${usageDropped}</b> 条最早事件被挤掉，这部分不会进全局次数。请先导出并合并。</div>` : ''}
         <details class="dw-guide"><summary>导出使用记录的流程</summary>
@@ -7042,11 +7081,11 @@
         </div>
       </div>
       <textarea id="dw-text" class="dw-text" spellcheck="false"
-        placeholder="从卡片「更多 → 加入写作区」把正文汇进来，然后在这里删改。&#10;（只会汇入正文，不带头像、编号和标签）"></textarea>
+        placeholder="点上方「找素材」把卡片原文插到光标处，或从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
       <div class="dw-foot"><span id="dw-count">${chars} 字 · ${d.text.split('\n').length} 行</span><span class="muted">边打边存，不用点保存</span></div>
       <div class="dw-src">
-        <div class="dw-src-h">来源卡片 · ${n} 张<span class="muted">（点标题看原卡，「移除」只从清单移除）</span></div>
-        ${rows || `<div class="muted" style="padding:10px 2px">还没有加入任何卡片。在任意卡片上点「更多 → 加入写作区」。</div>`}
+        <div class="dw-src-h"><span id="dw-src-title">来源卡片 · ${n} 张</span><span class="dw-src-head-r"><button type="button" class="dw-mini-btn" id="dw-detect"${d.text.trim() ? '' : ' disabled'}>识别借用的卡</button><button type="button" class="dw-mini-btn" data-dw-src-help="1" title="来源与记账说明" aria-label="来源与记账说明">i</button></span></div>
+        <div id="dw-src-rows">${draftSrcRowsHtml(d)}</div>
       </div>
       <div class="dw-src">
         <div class="dw-src-h">插件里已有的回复草稿 · ${snapDrafts.length} 篇<span class="muted">（镜像索引，可能不是最新；只用来防重复）</span></div>
@@ -7066,62 +7105,69 @@
 
     const ta = $('dw-text')
     ta.value = d.text
-    // 自动高度：内容少时不占半屏；多了也最多半屏多一点 ——
-    // 再高就把下面的「来源清单」顶出屏幕，而那份清单正是"编号记账"的唯一可见处。
     const capH = Math.round((window.innerHeight || 760) * 0.52)
     const grow = () => {
       ta.style.height = 'auto'
       ta.style.height = Math.min(ta.scrollHeight + 4, capH) + 'px'
     }
     grow()
+    draftEditorCtl = { ta, grow, flush: null }
     let tmr = 0
     const flush = () => {
       if (tmr) { clearTimeout(tmr); tmr = 0 }
       const cur = store.saveDraft({ text: ta.value })
-      $('dw-count').textContent = cur.text.replace(/\s/g, '').length + ' 字 · ' + cur.text.split('\n').length + ' 行'
+      const cnt = $('dw-count')
+      if (cnt) cnt.textContent = cur.text.replace(/\s/g, '').length + ' 字 · ' + cur.text.split('\n').length + ' 行'
+      return cur
     }
+    draftEditorCtl.flush = flush
+    const rememberCaret = () => {
+      try { lastDraftCaret = { start: ta.selectionStart, end: ta.selectionEnd } } catch (e) {}
+    }
+    ta.addEventListener('keyup', rememberCaret)
+    ta.addEventListener('mouseup', rememberCaret)
+    ta.addEventListener('select', rememberCaret)
+    ta.addEventListener('blur', rememberCaret)
+    ta.addEventListener('input', rememberCaret)
     ta.oninput = () => {
       grow()
+      rememberCaret()
+      const det = $('dw-detect')
+      if (det) det.disabled = !ta.value.trim()
       if (tmr) clearTimeout(tmr)
       tmr = setTimeout(flush, 400)
     }
-    ta.onblur = flush
+    ta.onblur = () => { flush() }
 
-    $('dw-copy').onclick = copyDraft
+    $('dw-copy').onclick = () => { flush(); copyDraft('plain') }
+    $('dw-export-menu').onclick = () => { flush(); openDraftFmtMenu('copy') }
     $('dw-usage').onclick = exportUsageEvents
     $('dw-usage-clear').onclick = confirmClearUsageQueue
-    $('dw-md').onclick = () => {
-      const cur = store.loadDraft()
-      if (!cur.text.trim()) { toast('草稿还是空的'); return }
-      downloadText(`写作区-${views.fmtDate(Date.now())}.md`, cur.text, 'text/markdown;charset=utf-8')
-      toast('已导出 .md')
-    }
+    $('dw-md').onclick = () => { flush(); exportDraftWithFormat('plain') }
     $('dw-clear').onclick = confirmClearDraft
+    const findBtn = $('dw-find')
+    if (findBtn) findBtn.onclick = () => { flush(); rememberCaret(); openCiteSheet('draft') }
+    const histBtn = $('dw-hist')
+    if (histBtn) histBtn.onclick = () => { flush(); openDraftHistoryDrawer() }
+    const newBtn = $('dw-new')
+    if (newBtn) newBtn.onclick = () => { flush(); confirmNewDraft() }
+    const detBtn = $('dw-detect')
+    if (detBtn) detBtn.onclick = () => { const c = flush(); openDraftAnalyzeDrawer(c.text) }
+    const helpBtn = main().querySelector('[data-dw-src-help]')
+    if (helpBtn) helpBtn.onclick = openDraftSourceHelp
     main().querySelectorAll('[data-tpl]').forEach((b) => {
       b.onclick = () => {
         toggleDraftTpl(b.getAttribute('data-tpl'))
         // 不整页重绘：重绘会把光标和滚动位置一起弄丢，只同步骨架按钮的「已插入」态
-        // 判断源必须是 textarea 的当前值 —— oninput 写了 400ms 防抖，store 里还是旧的
-        const ta = $('dw-text')
-        const cur = ta ? ta.value : store.loadDraft().text
+        const curTa = $('dw-text')
+        const cur = curTa ? curTa.value : store.loadDraft().text
         main().querySelectorAll('[data-tpl]').forEach((x) => {
           const tp = DRAFT_TPLS[x.getAttribute('data-tpl')]
           x.classList.toggle('on', !!tp && cur.indexOf(tp.head) >= 0)
         })
       }
     })
-    main().querySelectorAll('[data-rm]').forEach((b) => {
-      b.onclick = () => {
-        const id = b.getAttribute('data-rm')
-        const blk = S.byId.get(id)
-        const r = store.draftRemove(id, blk ? blk.content : '')
-        toast(r.dropped ? '已移除，正文里那一段也摘掉了' : '已从来源移除（正文没动，你可能改过）')
-        render()
-      }
-    })
-    main().querySelectorAll('[data-goto]').forEach((b) => {
-      b.onclick = () => go('#/block/' + encodeURIComponent(b.getAttribute('data-goto')) + '?from=draft')
-    })
+    bindDraftSrcEvents()
   }
 
   /* ---------------------------------------------- 回复草稿 · 跨端去重 / 写回（P1 §7.6） */
@@ -7237,11 +7283,12 @@
     }
   }
 
-  /** 复制草稿 = 记账的唯一时机（不是加入时，也不是打开时） */
-  function copyDraft() {
+  /** 复制草稿 = 记账的唯一时机（不是加入时，也不是打开时）；fmt 默认 plain 纯正文 */
+  function copyDraft(fmt) {
+    const mode = fmt || 'plain'
     const d = store.loadDraft()
-    const text = d.text.trim()
-    if (!text) { toast('草稿还是空的'); return }
+    const clipText = buildDraftOutText(d, mode, false)
+    if (!clipText.trim()) { toast('草稿还是空的'); return }
     const ids = draftCardIds(d)
     const dup = findDraftDuplicate(d, ids)
     if (dup && !dupShown[dup.level].has(d.draftId + '|' + dup.fp)) {
@@ -7257,14 +7304,15 @@
           <button class="mini" id="dw-dup-copy">仍要复制</button>
           <button class="mini" data-close="1">先回去看看</button>
         </div>`)
-      $('dw-dup-copy').onclick = () => { closeDrawer(); doCopyDraft(d, ids) }
+      $('dw-dup-copy').onclick = () => { closeDrawer(); doCopyDraft(d, ids, clipText) }
       return
     }
-    doCopyDraft(d, ids)
+    doCopyDraft(d, ids, clipText)
   }
 
-  function doCopyDraft(d, ids) {
-    copyRaw(d.text, () => {
+  function doCopyDraft(d, ids, textOverride) {
+    const payload = textOverride != null ? textOverride : d.text
+    copyRaw(payload, () => {
       const ts = Date.now()
       for (const s of d.src) {
         store.bumpCopy(s.id)
@@ -7274,7 +7322,7 @@
       if (ids.length) store.pushUsageEvent({ draftId: d.draftId, cardIds: ids, mode: 'draft', ts })
       store.flushCiteLog()
       store.saveDraft({ copiedAt: ts })
-      notify(d.src.length ? `已复制草稿 · 记下 ${d.src.length} 张卡的引用` : '已复制草稿', { level: 'ok' })
+      notify(d.src.length ? `已复制草稿 · 记下 ${new Set(ids).size} 张来源卡的引用` : '已复制草稿', { level: 'ok' })
       render()
     })
   }
@@ -7283,33 +7331,76 @@
     const d = store.loadDraft()
     const n = d.src.length
     const chars = d.text.replace(/\s/g, '').length
-    openDrawer('清空写作区', `<div class="dw-confirm">
-        <p>正文 <b>${chars}</b> 字和 <b>${n}</b> 张来源卡都会删掉，<b>不可恢复</b>。</p>
-        <p class="muted">已经复制出去的内容不受影响；卡片本身也还在 Obsidian 里。</p>
+    openDrawer('清空或新开写作区', `<div class="dw-confirm">
+        <p>当前草稿正文 <b>${chars}</b> 字、<b>${n}</b> 张来源卡。</p>
+        <p class="muted">建议选「归档并新开」：当前稿存进最近草稿保险箱（保留 10 篇）后开启空白稿，不怕误删。已经复制出去的内容不受影响。</p>
       </div>
       <div class="dw-confirm-ops">
-        <button class="mini danger" id="dw-do-clear">确认清空</button>
-        <button class="mini" data-close="1">算了</button>
+        <button type="button" class="mini dw-primary" id="dw-do-archive-new">归档当前稿并新开</button>
+        <button type="button" class="mini danger" id="dw-do-clear">不保留直接清空</button>
+        <button type="button" class="mini" data-close="1">取消</button>
       </div>`)
-    $('dw-do-clear').onclick = () => {
+    const archBtn = $('dw-do-archive-new')
+    if (archBtn) archBtn.onclick = () => {
+      closeDrawer()
+      store.draftArchiveAndNew()
+      notify('当前稿已存入最近草稿并新开空白稿', { level: 'ok' })
+      render()
+    }
+    const clearBtn = $('dw-do-clear')
+    if (clearBtn) clearBtn.onclick = () => {
       closeDrawer()
       store.draftClear()
-      notify('写作区已清空', { level: 'ok' })
+      notify('写作区已直接清空（未归档）', { level: 'ok' })
       render()
     }
   }
 
-  /** 卡片菜单里的「加入写作区」 */
-  function addToDraft(b) {
-    const r = store.draftAppend(b)
-    if (r.added) {
-      notify('已汇入写作区 · 点顶栏「随身草稿」图标可留在本页快编', { level: 'ok', act: 'draft', actLabel: '去写作区' })
-      render()
-      syncDraftPeekUI()
+  let lastMenuWrite = { id: '', at: 0 }
+  /** 卡片菜单「写入草稿」（1.1）：同页插光标 / 跨页追加末尾不跳路由，弹「打开看看 / 撤销」轻提示 */
+  function addToDraft(b, opts) {
+    if (!b || !b.id) return
+    const now = Date.now()
+    if (lastMenuWrite.id === b.id && now - lastMenuWrite.at < 800) { toast('刚写入过这张卡，正在为你保留草稿'); return }
+    lastMenuWrite = { id: b.id, at: now }
+    const raw = String(opts && opts.snippet != null ? opts.snippet : (b.content || '')).replace(/\r\n/g, '\n').trim()
+    if (!raw) { toast('这块没有正文可写入'); return }
+
+    // 随身草稿抽屉开着：直接写进随身草稿输入框并局部保存
+    const dpTa = $('dp-text')
+    if (dpTa && peekCtl) {
+      const ok = insertSnippetsToTa(dpTa, [{ block: b, snippet: raw }], { mode: 'block', start: dpTa.selectionStart, end: dpTa.selectionEnd })
+      if (ok) toast('已写入随身草稿')
       return
     }
-    if (r.reason === 'dup') { notify('这张卡已经在写作区了', { level: 'warn', act: 'draft', actLabel: '去写作区' }); return }
-    if (r.reason === 'empty') { notify('这块没有正文可汇入', { level: 'warn' }); return }
+    // 已在完整写作区：插到当前（或记忆）光标处，局部刷新不整页重绘
+    const dwTa = $('dw-text')
+    if (dwTa) {
+      if (draftEditorCtl && draftEditorCtl.flush) draftEditorCtl.flush()
+      const st = lastDraftCaret ? Math.min(lastDraftCaret.start, dwTa.value.length) : dwTa.selectionStart
+      const en = lastDraftCaret ? Math.min(lastDraftCaret.end, dwTa.value.length) : dwTa.selectionEnd
+      const ok = insertSnippetsToTa(dwTa, [{ block: b, snippet: raw }], { mode: 'block', start: st, end: en })
+      if (ok) toast('已插入草稿光标处')
+      return
+    }
+    // 跨页写入：追加到草稿末尾，不跳路由、不重绘当前页，提供撤销与打开看看
+    const before = store.loadDraft()
+    const r = store.draftInsertSnippet(b, raw, { mode: 'block' })
+    if (!r.added) { toast('这张卡刚刚已写入过，稍等半秒再试'); return }
+    const afterText = r.draft.text
+    syncDraftPeekUI()
+    showDraftActBar('已写入当前草稿', [
+      { label: '打开看看', fn: () => openDraftPeek() },
+      { label: '撤销', fn: () => {
+        const cur = store.loadDraft()
+        if (cur.text !== afterText) { toast('草稿之后又有新改动，请打开手动微调'); return }
+        store.saveDraft({ text: before.text, src: before.src })
+        refreshDraftSrcBox()
+        syncDraftPeekUI()
+        if (peekCtl && peekCtl.ta) { peekCtl.ta.value = before.text; peekCtl.afterExternalInsert() }
+        toast('已撤销本次写入')
+      } },
+    ])
   }
 
   /* ── 随身草稿抽屉（v1.0 打磨）：不离开当前路由、不重置滚动位置查看与快编写作区草稿 ── */
@@ -7334,18 +7425,25 @@
 
   function openDraftPeek() {
     runDrawerHook()
+    closeCiteSheet()
     const cur = store.loadDraft()
-    const srcCount = Array.isArray(cur.src) ? cur.src.length : 0
-    const srcPreview = Array.isArray(cur.src) && cur.src.length
-      ? `<div class="dp-srcs">${cur.src.slice(0, 5).map((x) => `<span class="dp-chip">${esc(x.theme || '来源块')}${x.chars ? ' · ' + x.chars + '字' : ''}</span>`).join('')}${srcCount > 5 ? `<span class="dp-chip">+${srcCount - 5}</span>` : ''}</div>`
-      : ''
+    const srcChipsHtml = () => {
+      const d = store.loadDraft()
+      const arr = Array.isArray(d.src) ? d.src : []
+      if (!arr.length) return ''
+      return `<div class="dp-srcs">${arr.slice(0, 5).map((x) => `<span class="dp-chip">${esc(x.theme || '来源块')}${x.chars ? ' · ' + x.chars + '字' : ''}</span>`).join('')}${arr.length > 5 ? `<span class="dp-chip">+${arr.length - 5}</span>` : ''}</div>`
+    }
     openDrawer('随身草稿 · 预览与快编', `<div class="draft-peek" id="draft-peek-box">
       <div class="dp-bar">
         <span id="dp-count" class="dp-count"></span>
         <span id="dp-saved" class="dp-saved"></span>
       </div>
       <textarea id="dp-text" class="dp-text" rows="9" placeholder="在这里接着写……上方草稿与来源会自动保留，编号不会写进正文。"></textarea>
-      ${srcPreview}
+      <div id="dp-srcs-wrap">${srcChipsHtml()}</div>
+      <div class="dp-acts dp-acts-sub" style="margin-bottom:8px">
+        <button type="button" class="dt-btn ghost" id="dp-find">${ic('search')} 找素材插入</button>
+        <button type="button" class="dt-btn ghost" id="dp-fmt">${ic('download')} 带出处复制 / 导出</button>
+      </div>
       <div class="dp-acts">
         <button type="button" class="dt-btn ghost" id="dp-copy">${ic('draft')} 复制全文</button>
         <button type="button" class="dt-btn ghost" id="dp-md">${ic('download')} 导出 .md</button>
@@ -7367,9 +7465,9 @@
       const v = ta.value || ''
       const nonSpace = v.replace(/\s/g, '').length
       const lines = v.trim() ? v.trim().split(/\n/).length : 0
-      let srcN = srcCount
+      let srcN = 0
       try { srcN = (store.loadDraft().src || []).length } catch (e) {}
-      cntEl.textContent = `${nonSpace} 字 · ${lines} 行 · 来源 ${srcN} 块`
+      if (cntEl) cntEl.textContent = `${nonSpace} 字 · ${lines} 行 · 来源 ${srcN} 块`
     }
     const saveNow = () => {
       if (timer) { clearTimeout(timer); timer = null }
@@ -7384,6 +7482,16 @@
       fmtCount()
       syncDraftPeekUI()
     }
+    peekCtl = {
+      ta,
+      saveNow,
+      afterExternalInsert() {
+        autoSize()
+        saveNow()
+        const wrap = $('dp-srcs-wrap')
+        if (wrap) wrap.innerHTML = srcChipsHtml()
+      },
+    }
     fmtCount()
     autoSize()
     savedEl.textContent = '改动自动保存'
@@ -7395,25 +7503,35 @@
     })
     ta.addEventListener('blur', saveNow)
     ta.addEventListener('change', saveNow)
-    drawerCloseHook = saveNow
+    drawerCloseHook = () => { saveNow(); peekCtl = null }
     window.addEventListener('pagehide', () => saveNow(), { once: true })
 
     const copyBtn = $('dp-copy')
     if (copyBtn) copyBtn.onclick = () => {
       saveNow()
-      const text = store.loadDraft().text || ''
+      const text = buildDraftOutText(store.loadDraft(), 'plain', false)
       if (!text.trim()) { toast('草稿还是空的'); return }
       copyRaw(text, () => toast('已复制草稿全文'))
     }
     const mdBtn = $('dp-md')
     if (mdBtn) mdBtn.onclick = () => {
       saveNow()
-      const text = store.loadDraft().text || ''
+      const text = buildDraftOutText(store.loadDraft(), 'plain', true)
       if (!text.trim()) { toast('草稿还是空的'); return }
       const d = new Date()
       const pad = (n) => String(n).padStart(2, '0')
       downloadText(`随身草稿-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.md`, text, 'text/markdown;charset=utf-8')
       toast('已导出 Markdown 草稿')
+    }
+    const findPeekBtn = $('dp-find')
+    if (findPeekBtn) findPeekBtn.onclick = () => {
+      saveNow()
+      openCiteSheet('peek')
+    }
+    const fmtPeekBtn = $('dp-fmt')
+    if (fmtPeekBtn) fmtPeekBtn.onclick = () => {
+      saveNow()
+      openDraftPeekFmtMenu()
     }
     const fullBtn = $('dp-full')
     if (fullBtn) fullBtn.onclick = () => {
@@ -7422,6 +7540,706 @@
       go('#/draft')
     }
     setTimeout(() => { try { ta.focus() } catch (e) {} }, 60)
+  }
+
+  /** 随身草稿里的带出处复制 / 导出（不关闭底层随身草稿） */
+  function openDraftPeekFmtMenu() {
+    if (!peekCtl || !peekCtl.ta) return
+    const prefs = store.loadDraftFmtPrefs()
+    openCiteMiniOverlay('选择复制或导出格式', `
+      <div class="dh-list">
+        <button type="button" class="menu-item" data-pf-act="copy:plain">复制 · 只发正文</button>
+        <button type="button" class="menu-item" data-pf-act="copy:sources">复制 · 正文 + 参考来源</button>
+        <button type="button" class="menu-item" data-pf-act="copy:review">复制 · 审阅版（含我的批注）</button>
+        <button type="button" class="menu-item" data-pf-act="md:plain">导出 .md · 纯正文</button>
+        <button type="button" class="menu-item" data-pf-act="md:sources">导出 .md · 含参考来源</button>
+        <button type="button" class="menu-item" data-pf-act="md:review">导出 .md · 审阅版</button>
+      </div>
+      <label class="gh-auto-row" style="margin-top:8px"><input type="checkbox" id="pf-cardnote" ${prefs.includeCardNote ? 'checked' : ''}><span>审阅版附原卡批注</span></label>
+    `, (box) => {
+      box.querySelectorAll('[data-pf-act]').forEach((b) => {
+        b.onclick = () => {
+          const [act, fmt] = b.getAttribute('data-pf-act').split(':')
+          peekCtl.saveNow()
+          const d = store.loadDraft()
+          const text = buildDraftOutText(d, fmt, act === 'md')
+          closeCiteMiniOverlay()
+          if (!text.trim()) { toast('草稿还是空的'); return }
+          if (act === 'copy') {
+            copyRaw(text, () => toast('已按所选格式复制（记账规则与纯正文一致）'))
+          } else {
+            const suf = fmt === 'sources' ? '-含来源' : fmt === 'review' ? '-审阅版' : ''
+            downloadText(`随身草稿-${views.fmtDate(Date.now())}${suf}.md`, text, 'text/markdown;charset=utf-8')
+            toast('已导出 .md')
+          }
+        }
+      })
+      const cn = box.querySelector('#pf-cardnote')
+      if (cn) cn.onchange = () => store.saveDraftFmtPrefs({ includeCardNote: !!cn.checked })
+    })
+  }
+
+  /* ── 写作区 1.1 辅助：来源清单渲染、三档导出、写后认来源、历史保险箱、光标插入适配器 ── */
+  let lastDraftCaret = null
+  let draftEditorCtl = null
+  let peekCtl = null
+  const draftToolsApi = () => (window.HL && window.HL.draftTools) || null
+
+  function draftSrcRowsHtml(d) {
+    const list = Array.isArray(d.src) ? d.src : []
+    const idCounts = {}
+    list.forEach((s) => { const k = String(s.id); idCounts[k] = (idCounts[k] || 0) + 1 })
+    if (!list.length) return `<div class="muted" style="padding:10px 2px">还没有加入任何卡片。点上方「找素材」在光标处插入，或在任意卡片上点「更多 → 写入草稿」。</div>`
+    return list.map((s, i) => {
+      const b = S.byId.get(s.id)
+      const theme = (b && b.theme) || s.theme || ''
+      const ex = b ? String(b.title || b.content || '').replace(/\s+/g, ' ').trim().slice(0, 52) : '（这张卡已不在本次快照里）'
+      const gone = !b
+      const curChars = b ? String(b.content || '').replace(/\s/g, '').length : 0
+      const baseChars = s.rawLen ? Math.max(1, Math.round(s.rawLen * 0.85)) : (s.chars || 0)
+      const changed = !!(b && baseChars > 0 && Math.abs(curChars - baseChars) / Math.max(1, baseChars) > 0.15)
+      return `<div class="dw-row${gone ? ' gone' : ''}">
+        <span class="dw-n">${i + 1}</span>
+        ${theme ? `<span class="tag dw-th">${esc(theme)}</span>` : ''}
+        <button class="dw-ex" ${gone ? 'disabled' : `data-goto="${esc(s.id)}"`} title="${esc(ex)}">${esc(ex)}</button>
+        ${changed ? `<span class="dw-upd-dot" title="原卡内容较写入时有更新"></span>` : ''}
+        <span class="dw-c">${s.chars || 0} 字</span>
+        <button type="button" class="dw-mini-btn" data-note-i="${i}" title="${s.note ? '查看/修改我的引用批注' : '写引用批注'}" aria-label="引用批注">${s.note ? '有注' : '注'}</button>
+        ${idCounts[String(s.id)] > 1 ? `<button type="button" class="dw-mini-btn" data-rm-all="${esc(s.id)}" title="移除整张卡的全部来源记录">清此卡</button>` : ''}
+        <button class="dw-x" data-rm="${esc(s.id)}" data-idx="${i}" title="${idCounts[String(s.id)] > 1 ? '只移除这一条记录（不动正文）' : '从来源里移除'}">${ic('close')}</button>
+      </div>${s.note ? `<div class="dw-sg-sub"><span class="dw-sg-note">批注：${esc(s.note)}</span></div>` : ''}`
+    }).join('')
+  }
+
+  function bindDraftSrcEvents() {
+    const box = $('dw-src-rows')
+    if (!box) return
+    box.querySelectorAll('[data-rm]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute('data-rm')
+        const idx = Number(b.getAttribute('data-idx'))
+        const cur = store.loadDraft()
+        const sameCount = cur.src.filter((x) => x.id === id).length
+        const blk = S.byId.get(id)
+        if (sameCount > 1) {
+          store.draftRemoveOne(idx)
+          toast('已移除这一条来源记录，正文未动')
+        } else {
+          const r = store.draftRemove(id, blk ? blk.content : '')
+          toast(r.dropped ? '已移除，正文里那一段也摘掉了' : '已从来源移除（正文没动，你可能改过）')
+        }
+        render()
+      }
+    })
+    box.querySelectorAll('[data-rm-all]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute('data-rm-all')
+        const blk = S.byId.get(id)
+        const r = store.draftRemove(id, blk ? blk.content : '')
+        toast(r.dropped ? '已移除整张卡并摘掉未改原文' : '已移除这张卡的来源记录（正文未动）')
+        render()
+      }
+    })
+    box.querySelectorAll('[data-note-i]').forEach((b) => {
+      b.onclick = () => openDraftNoteEditor(Number(b.getAttribute('data-note-i')))
+    })
+    box.querySelectorAll('[data-goto]').forEach((b) => {
+      b.onclick = () => go('#/block/' + encodeURIComponent(b.getAttribute('data-goto')) + '?from=draft')
+    })
+  }
+
+  function refreshDraftSrcBox() {
+    const box = $('dw-src-rows')
+    if (!box) return
+    const d = store.loadDraft()
+    box.innerHTML = draftSrcRowsHtml(d)
+    bindDraftSrcEvents()
+    const tEl = $('dw-src-title')
+    if (tEl) tEl.textContent = `来源卡片 · ${d.src.length} 张`
+    const nEl = $('dw-src-n')
+    if (nEl) nEl.textContent = String(d.src.length)
+    const det = $('dw-detect')
+    if (det) {
+      const curTa = $('dw-text')
+      det.disabled = !((curTa ? curTa.value : d.text) || '').trim()
+    }
+  }
+
+  function openDraftNoteEditor(idx) {
+    const d = store.loadDraft()
+    const item = d.src[idx]
+    if (!item) return
+    openDrawer('我的引用批注', `<div class="rt-field">
+        <textarea id="dn-note" class="dw-text" rows="4" placeholder="记一句：这段素材准备论证什么？（只存在来源清单里，不进正文）">${esc(item.note || '')}</textarea>
+      </div>
+      <div class="dw-confirm-ops">
+        <button type="button" class="mini dw-primary" id="dn-save">保存批注</button>
+        <button type="button" class="mini" data-close="1">取消</button>
+      </div>`)
+    const saveBtn = $('dn-save')
+    if (saveBtn) saveBtn.onclick = () => {
+      const v = ($('dn-note') ? $('dn-note').value : '').trim().slice(0, 200)
+      const list = store.loadDraft().src.map((x, i) => (i === idx ? Object.assign({}, x, { note: v }) : x))
+      store.saveDraft({ src: list })
+      closeDrawer()
+      refreshDraftSrcBox()
+      toast(v ? '批注已存进来源清单（不进正文）' : '已清除这条批注')
+    }
+  }
+
+  function openDraftSourceHelp() {
+    openDrawer('来源与记账说明', `<div class="rt-day-detail">
+      <p class="rt-note"><b>编号不进正文</b>：来源清单只在这台设备上管理卡片编号与批注，复制「纯正文」时一个字都不带。</p>
+      <p class="rt-note"><b>两种记账分开</b>：点「复制草稿」才会记引用次数并生成待导出使用记录（放回 Obsidian 合并进全局次数）；「补进来源清单」和「引用批注」只是整理出处，<b>不会增加引用次数</b>。</p>
+      <p class="rt-note"><b>改过正文不删字</b>：只有来源原文还整段留在草稿里时，移除来源才会顺手摘掉那段；你自己改过写的句子永远原样保留。</p>
+      <p class="rt-note"><b>小圆点含义</b>：来源行右侧淡色圆点表示这张原卡在你写入后有过更新，正文不会自动变，由你决定要不要回原文看看。</p>
+      <div class="rt-acts"><button type="button" class="mini" data-close="1">知道了</button></div>
+    </div>`)
+  }
+
+  function buildDraftOutText(d, fmt, forMd) {
+    const dt = draftToolsApi()
+    const prefs = store.loadDraftFmtPrefs()
+    if (!dt) return String((d && d.text) || '').trim()
+    return dt.buildDraftExport(d, S.byId, fmt || 'plain', {
+      includeCardNote: prefs.includeCardNote,
+      links: !!(forMd && prefs.mdLinks),
+      linkOf: (b) => (b && b.filePath ? jump.openUrl(S.snap.vaultName, b.filePath) : ''),
+    })
+  }
+
+  function exportDraftWithFormat(fmt) {
+    const cur = store.loadDraft()
+    if (!cur.text.trim() && !cur.src.length) { toast('草稿还是空的'); return }
+    const mode = fmt || 'plain'
+    const out = buildDraftOutText(cur, mode, true)
+    const suf = mode === 'sources' ? '-含来源' : mode === 'review' ? '-审阅版' : '-纯正文'
+    downloadText(`写作区-${views.fmtDate(Date.now())}${suf}.md`, out, 'text/markdown;charset=utf-8')
+    toast('已导出 .md（' + (mode === 'plain' ? '纯正文' : mode === 'sources' ? '正文+来源' : '审阅版') + '）')
+  }
+
+  function openDraftFmtMenu(action) {
+    const isCopy = action !== 'md'
+    const prefs = store.loadDraftFmtPrefs()
+    const rows = [
+      ['plain', '只发正文', '默认档位：一字不多加，直接粘去论坛'],
+      ['sources', '正文 + 文末参考来源', '编号来源清单附在末尾；同卡多引合并一行'],
+      ['review', '审阅版（含我的批注）', '在带来源基础上附上你写的引用批注'],
+    ].map(([k, t, sub]) => `<button type="button" class="menu-item" data-fmt-pick="${k}"><b>${t}</b><small style="display:block;color:var(--dim);margin-top:2px">${sub}</small></button>`).join('')
+    openDrawer(isCopy ? '选择复制格式' : '选择 .md 导出格式', `<div class="dw-fmt-list">${rows}</div>
+      <div class="dw-src" style="margin-top:10px">
+        <label class="gh-auto-row"><input type="checkbox" id="dfp-cardnote" ${prefs.includeCardNote ? 'checked' : ''}><span>审阅版附原卡批注（卡本身的批注）</span></label>
+        ${isCopy ? '' : `<label class="gh-auto-row"><input type="checkbox" id="dfp-links" ${prefs.mdLinks ? 'checked' : ''}><span>.md 导出时附原卡 Obsidian 链接（复制永不附）</span></label>`}
+      </div>`)
+    const body = $('drawer-body')
+    body.querySelectorAll('[data-fmt-pick]').forEach((b) => {
+      b.onclick = () => {
+        const fmt = b.getAttribute('data-fmt-pick') || 'plain'
+        closeDrawer()
+        if (isCopy) copyDraft(fmt)
+        else exportDraftWithFormat(fmt)
+      }
+    })
+    const cn = $('dfp-cardnote')
+    if (cn) cn.onchange = () => store.saveDraftFmtPrefs({ includeCardNote: !!cn.checked })
+    const lk = $('dfp-links')
+    if (lk) lk.onchange = () => store.saveDraftFmtPrefs({ mdLinks: !!lk.checked })
+  }
+
+  function confirmNewDraft() {
+    const cur = store.loadDraft()
+    if (!cur.text.trim()) {
+      store.draftArchiveAndNew()
+      render()
+      toast('已开启新草稿')
+      return
+    }
+    openDrawer('新开一篇草稿', `<div class="dw-confirm">
+        <p>当前草稿已有 <b>${cur.text.replace(/\s/g, '').length}</b> 字、<b>${cur.src.length}</b> 张来源卡。</p>
+        <p class="muted">「归档并新开」会把当前稿存进最近草稿保险箱（保留最近 10 篇），随时可找回。</p>
+      </div>
+      <div class="dw-confirm-ops">
+        <button type="button" class="mini dw-primary" id="dw-do-new-archive">归档并新开一篇</button>
+        <button type="button" class="mini danger" id="dw-do-new-drop">不保留直接清空</button>
+        <button type="button" class="mini" data-close="1">取消</button>
+      </div>`)
+    const a = $('dw-do-new-archive')
+    if (a) a.onclick = () => { closeDrawer(); store.draftArchiveAndNew(); render(); toast('已归档当前稿并新开一篇') }
+    const dBtn = $('dw-do-new-drop')
+    if (dBtn) dBtn.onclick = () => { closeDrawer(); store.draftClear(); render(); toast('已清空当前稿') }
+  }
+
+  /** C3 写后自动认来源：只在点击时跑一次 similar.analyze；补清单只增不删、绝不触发引用计数 */
+  function openDraftAnalyzeDrawer(textOverride) {
+    const ta = $('dw-text')
+    const text = String(textOverride != null ? textOverride : (ta ? ta.value : store.loadDraft().text) || '').trim()
+    if (!text) { toast('草稿还是空的，先写几句再识别'); return }
+    const dt = draftToolsApi()
+    const similarMod = window.HL && window.HL.similar ? window.HL.similar : similar
+    const r = similarMod.analyze(similarIndex(), text)
+    const inSrc = new Set(store.loadDraft().src.map((s) => String(s.id)))
+    const ownPct = Math.round((r.ownRatio || 0) * 100)
+    const rows = r.matches.length ? r.matches.map((m) => {
+      const already = inSrc.has(String(m.id))
+      const b = S.byId.get(m.id)
+      return `<label class="dh-row da-row">
+        <input type="checkbox" class="cite-chk" data-an-chk="${esc(m.id)}" ${already ? 'disabled' : 'checked'} ${already ? 'data-already="1"' : ''}>
+        <span class="da-row-body">
+          <span class="da-row-t">${esc(blockLabel(m.id))}</span>
+          <small class="dh-row-m">${b && b.theme ? esc(b.theme) + ' · ' : ''}贴合 ${Math.round(m.cover * 100)}%${m.dups ? ` · 另有 ${m.dups} 份同文卡` : ''}</small>
+        </span>
+        <span class="tag">${already ? '已在清单' : '可补入'}</span>
+      </label>`
+    }).join('') : `<div class="log-empty">没有认到明显的来源卡。<br>说明这段话主要是你自己的表达；常用词撞一两个不会硬算。</div>`
+    const newCount = r.matches.filter((m) => !inSrc.has(String(m.id))).length
+    const alreadyLogged = store.loadReplies().some((x) => x.text === text)
+    openDrawer('这段借了哪几张卡？', `<div class="rt-day-detail">
+        <p class="rt-note">你自己的话约 <b>${ownPct}%</b>${r.matches.length ? ` · 认到 <b>${r.matches.length}</b> 张来源卡` : ''}。勾选未入清单的卡可一键补进下方来源列表（<b>不改正文、不涨引用次数</b>）。</p>
+        <div id="da-list">${rows}</div>
+      </div>
+      <div class="dw-confirm-ops">
+        ${newCount ? `<button type="button" class="mini dw-primary" id="da-merge">把选中的补进来源清单</button>` : ''}
+        <button type="button" class="mini" id="da-log" ${alreadyLogged ? 'disabled' : ''}>${alreadyLogged ? '这段已记过归档' : '记为正式借卡归档'}</button>
+      </div>`)
+    const mergeBtn = $('da-merge')
+    if (mergeBtn) mergeBtn.onclick = () => {
+      const ids = Array.from(($('da-list') || document).querySelectorAll('[data-an-chk]:checked:not([data-already])')).map((el) => el.getAttribute('data-an-chk'))
+      const blocks = ids.map((id) => S.byId.get(id)).filter(Boolean)
+      const res = store.draftMergeSources(blocks, { auto: true })
+      closeDrawer()
+      refreshDraftSrcBox()
+      toast(`已把 ${res.addedIds.length} 张补进来源清单（正文与引用次数未动）`)
+    }
+    const logBtn = $('da-log')
+    if (logBtn) logBtn.onclick = () => {
+      const curText = String((ta ? ta.value : store.loadDraft().text) || '').trim()
+      if (store.loadReplies().some((x) => x.text === curText)) {
+        logBtn.disabled = true
+        logBtn.textContent = '这段已记过归档'
+        toast('这段已记过，不重复加次数')
+        return
+      }
+      store.addReply({ text: curText, src: r.matches, ownRatio: r.ownRatio })
+      logBtn.disabled = true
+      logBtn.textContent = '这段已记过归档'
+      toast('已记入借卡归档，可在「回复」页回看')
+    }
+  }
+
+  /** C4 最近草稿保险箱抽屉 */
+  function openDraftHistoryDrawer() {
+    const list = store.loadDraftHistory()
+    const rows = list.length ? list.map((h) => {
+      const chars = String(h.text || '').replace(/\s/g, '').length
+      return `<div class="dh-row">
+        <div class="dh-row-h"><span>${esc(h.title || '未命名草稿')}</span><span class="muted" style="font-weight:400;font-size:12px">${esc(views.relativeTime(h.archivedAt))}</span></div>
+        <div class="dh-row-m">${chars} 字 · ${Array.isArray(h.src) ? h.src.length : 0} 张来源卡</div>
+        <div class="dh-row-a">
+          <button type="button" class="mini dw-primary" data-dh-restore="${esc(h.hid)}">恢复此稿</button>
+          <button type="button" class="mini" data-dh-md="${esc(h.hid)}">导出 .md</button>
+          <button type="button" class="mini" data-dh-del="${esc(h.hid)}">删除</button>
+        </div>
+      </div>`
+    }).join('') : '<div class="log-empty">最近草稿保险箱还是空的。<br>点「新开一篇」或「恢复」历史稿前，当前稿会自动存进来（最多保留 10 篇）。</div>'
+    openDrawer(`最近草稿（${list.length}/10）`, `<div class="dh-list">${rows}</div>`)
+    const body = $('drawer-body')
+    body.querySelectorAll('[data-dh-restore]').forEach((b) => {
+      b.onclick = () => {
+        const hid = b.getAttribute('data-dh-restore')
+        const restored = store.restoreDraftHistory(hid)
+        closeDrawer()
+        if (!restored) { toast('这条草稿已不存在'); return }
+        if ($('dw-text')) { render(); toast('已恢复草稿（当前原稿已自动存档）') }
+        else { openDraftPeek(); toast('已恢复到随身草稿（当前原稿已自动存档）') }
+      }
+    })
+    body.querySelectorAll('[data-dh-md]').forEach((b) => {
+      b.onclick = () => {
+        const h = list.find((x) => x.hid === b.getAttribute('data-dh-md'))
+        if (h) {
+          downloadText(`草稿-${h.hid.slice(1, 6)}.md`, h.text, 'text/markdown;charset=utf-8')
+          toast('已导出这篇历史草稿')
+        }
+      }
+    })
+    body.querySelectorAll('[data-dh-del]').forEach((b) => {
+      b.onclick = () => {
+        store.deleteDraftHistory(b.getAttribute('data-dh-del'))
+        openDraftHistoryDrawer()
+      }
+    })
+  }
+
+  /**
+   * 统一光标插入器：往目标 textarea（#dw-text 或 #dp-text）用原生 setRangeText 原子插入（保留撤销栈），
+   * 立即持久化正文 + 登记 src 来源（含 occ/note/rawLen/auto），局部刷新计数与来源区（不重绘 textarea）。
+   */
+  function insertSnippetsToTa(ta, items, opts) {
+    const o = opts || {}
+    const dt = draftToolsApi()
+    const list = (Array.isArray(items) ? items : []).filter((x) => x && x.block && String(x.snippet != null ? x.snippet : x.block.content || '').trim())
+    if (!ta || !list.length || !dt) return false
+    const mode = o.mode === 'inline' ? 'inline' : 'block'
+    const sep = mode === 'inline' ? ' ' : '\n\n'
+    const snippets = list.map((x) => String(x.snippet != null ? x.snippet : x.block.content).replace(/\r\n/g, '\n').trim())
+    const combined = snippets.join(sep)
+    const start = o.start != null ? Number(o.start) : ta.selectionStart
+    const end = o.end != null ? Number(o.end) : (o.start != null ? start : ta.selectionEnd)
+    const res = dt.computeInsert(ta.value, combined, start, end, { mode })
+    if (typeof ta.setRangeText === 'function') {
+      ta.setRangeText(res.rawInserted, Math.max(0, Math.min(ta.value.length, start)), Math.max(0, Math.min(ta.value.length, end)), 'end')
+      try { ta.focus(); ta.setSelectionRange(res.caret, res.caret) } catch (e) {}
+    } else {
+      ta.value = res.text
+      try { ta.setSelectionRange(res.caret, res.caret) } catch (e) {}
+    }
+    store.saveDraft({ text: ta.value })
+    const r = store.draftAddSrcEntries(list.map((x, i) => ({ block: x.block, snippet: snippets[i], note: x.note || '' })))
+    store.recordDraftRecent(list.map((x) => String(x.block.id)))
+    lastDraftCaret = { start: res.caret, end: res.caret }
+
+    if (ta.id === 'dp-text' && peekCtl) peekCtl.afterExternalInsert()
+    else if (ta.id === 'dw-text') {
+      if (draftEditorCtl && draftEditorCtl.grow) draftEditorCtl.grow()
+      const cnt = $('dw-count')
+      if (cnt) cnt.textContent = ta.value.replace(/\s/g, '').length + ' 字 · ' + ta.value.split('\n').length + ' 行'
+      refreshDraftSrcBox()
+    }
+    return !!(r && r.added >= 0)
+  }
+
+  /* ── C2 二级小浮层与「找素材」叠加抽屉（独立于 #drawer，不触发底层随身草稿关闭钩子） ── */
+  function openCiteMiniOverlay(title, html, bindFn) {
+    closeCiteMiniOverlay()
+    const wrap = document.createElement('div')
+    wrap.id = 'cs-mini-overlay'
+    wrap.className = 'cite-sheet cs-mini-overlay'
+    wrap.innerHTML = `<div class="cite-mask" data-mclose="1"></div>
+      <div class="cite-panel cs-mini-panel" role="dialog" aria-label="${esc(title)}">
+        <div class="cite-top"><b class="cs-mini-title">${esc(title)}</b><span class="cite-tools-sp"></span><button type="button" class="dw-mini-btn" data-mclose="1">关闭</button></div>
+        <div class="cs-mini-body">${html}</div>
+      </div>`
+    document.body.appendChild(wrap)
+    wrap.querySelectorAll('[data-mclose]').forEach((el) => { el.onclick = () => closeCiteMiniOverlay() })
+    if (typeof bindFn === 'function') bindFn(wrap)
+  }
+  function closeCiteMiniOverlay() {
+    const old = $('cs-mini-overlay')
+    if (old) old.remove()
+  }
+
+  let citeState = null
+  function closeCiteSheet() {
+    const el = $('cite-sheet')
+    if (el) el.hidden = true
+    closeCiteMiniOverlay()
+    if (citeState && citeState.vvHandler && window.visualViewport) {
+      try { window.visualViewport.removeEventListener('resize', citeState.vvHandler) } catch (e) {}
+    }
+    citeState = null
+  }
+
+  function openCiteSheet(targetKind) {
+    const kind = targetKind === 'peek' ? 'peek' : 'draft'
+    const ta = kind === 'peek' ? $('dp-text') : $('dw-text')
+    if (!ta) { toast('请先打开草稿输入框'); return }
+    if (kind === 'draft' && draftEditorCtl && draftEditorCtl.flush) draftEditorCtl.flush()
+    if (kind === 'peek' && peekCtl && peekCtl.saveNow) peekCtl.saveNow()
+    closeCiteMiniOverlay()
+
+    let start = Number(ta.selectionStart)
+    let end = Number(ta.selectionEnd)
+    if (!Number.isFinite(start)) start = ta.value.length
+    if (!Number.isFinite(end)) end = start
+    if (kind === 'draft' && lastDraftCaret && Number.isFinite(lastDraftCaret.start)) {
+      start = Math.min(lastDraftCaret.start, ta.value.length)
+      end = Math.min(lastDraftCaret.end, ta.value.length)
+    }
+
+    let el = $('cite-sheet')
+    if (!el) {
+      el = document.createElement('div')
+      el.id = 'cite-sheet'
+      el.className = 'cite-sheet'
+      document.body.appendChild(el)
+    }
+    citeState = { open: true, kind, start, end, q: '', sort: 'rel', mode: 'block', multi: false, tag: '', limit: 20, checked: [], vvHandler: null }
+    el.innerHTML = `<div class="cite-mask" data-cs-close="1"></div>
+      <div class="cite-panel" role="dialog" aria-label="找素材">
+        <div class="cite-top">
+          <input id="cs-q" class="cite-search" type="search" placeholder="搜正文 / 批注 / 标签 / 拼音首字母" autocomplete="off" autocorrect="off" spellcheck="false">
+          <button type="button" class="dw-mini-btn" id="cs-help" title="找素材说明" aria-label="找素材说明">i</button>
+          <button type="button" class="dw-mini-btn" data-cs-close="1">关闭</button>
+        </div>
+        <div class="cite-tools">
+          <button type="button" class="cite-chip on" data-cs-sort="rel">综合</button>
+          <button type="button" class="cite-chip" data-cs-sort="recent">最近用</button>
+          <button type="button" class="cite-chip" data-cs-sort="liked">我收藏</button>
+          <button type="button" class="cite-chip on" data-cs-mode="block" data-mode-chip="1">整段</button>
+          <button type="button" class="cite-chip" data-cs-mode="inline" data-mode-chip="1">句中</button>
+          <span class="cite-tools-sp"></span>
+          <button type="button" class="cite-chip" id="cs-multi-btn">多选</button>
+        </div>
+        <div id="cs-guide" class="cite-guide dw-tip" hidden>
+          <div>搜标题、正文、原卡批注和标签；支持拼音首字母（如 js 找「激励」）。</div>
+          <div>「整段」自动补段落空行；「句中」嵌进一句话里。点「插入」直接落光标处，接着打字即可。</div>
+          <div>「多选」按勾选先后顺序一次插入，浏览器原生撤销（Ctrl+Z / 输入法撤销）一次就能整批撤回。</div>
+          <div>「最近用过」只记录在这台设备上（最近 30 条），不上传也不写镜像。</div>
+        </div>
+        <div class="cite-tagbar" id="cs-tags"></div>
+        <div class="cite-list" id="cs-list"></div>
+        <div class="cite-foot" id="cs-foot" hidden>
+          <span id="cs-sel-info">已选 0 条</span>
+          <button type="button" class="mini dw-primary" id="cs-batch-btn">插入选中</button>
+        </div>
+      </div>`
+    el.hidden = false
+
+    const qInp = $('cs-q')
+    const panel = el.querySelector('.cite-panel')
+    if (window.visualViewport) {
+      citeState.vvHandler = () => {
+        if (!citeState || !citeState.open) return
+        const h = window.visualViewport.height || window.innerHeight
+        panel.style.maxHeight = Math.max(260, Math.round(h * 0.84)) + 'px'
+      }
+      try { window.visualViewport.addEventListener('resize', citeState.vvHandler) } catch (e) {}
+    }
+
+    el.querySelectorAll('[data-cs-close]').forEach((b) => { b.onclick = () => closeCiteSheet() })
+    el.querySelector('#cs-help').onclick = () => {
+      const g = $('cs-guide')
+      if (g) g.hidden = !g.hidden
+    }
+    el.querySelectorAll('[data-cs-sort]').forEach((b) => {
+      b.onclick = () => {
+        if (!citeState) return
+        citeState.sort = b.getAttribute('data-cs-sort') || 'rel'
+        el.querySelectorAll('[data-cs-sort]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-cs-sort') === citeState.sort))
+        citeState.limit = 20
+        renderCiteList()
+      }
+    })
+    el.querySelectorAll('[data-cs-mode]').forEach((b) => {
+      b.onclick = () => {
+        if (!citeState) return
+        citeState.mode = b.getAttribute('data-cs-mode') === 'inline' ? 'inline' : 'block'
+        el.querySelectorAll('[data-cs-mode]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-cs-mode') === citeState.mode))
+      }
+    })
+    el.querySelector('#cs-multi-btn').onclick = (ev) => {
+      if (!citeState) return
+      citeState.multi = !citeState.multi
+      citeState.checked = []
+      ev.currentTarget.classList.toggle('on', citeState.multi)
+      renderCiteList()
+      renderCiteFoot()
+    }
+    el.querySelector('#cs-batch-btn').onclick = () => {
+      if (!citeState || !citeState.checked.length) { toast('先勾选要插入的素材'); return }
+      const items = citeState.checked.map((id) => S.byId.get(id)).filter(Boolean).map((b) => ({ block: b, snippet: b.content }))
+      performCiteInsert(items)
+    }
+
+    qInp.addEventListener('input', () => {
+      if (!citeState) return
+      citeState.q = qInp.value
+      citeState.limit = 20
+      renderCiteTags()
+      renderCiteList()
+    })
+
+    const listEl = $('cs-list')
+    // 阻止 pointerdown 抢搜索框焦点，保留 click 正常触发插入
+    listEl.addEventListener('pointerdown', (e) => {
+      if (e.target && e.target.closest && (e.target.closest('.cite-item') || e.target.closest('button'))) e.preventDefault()
+    })
+    listEl.addEventListener('click', (e) => {
+      if (!citeState) return
+      const more = e.target.closest('[data-cs-more]')
+      if (more) { citeState.limit += 20; renderCiteList(); return }
+      if (e.target.closest('[data-cs-tagbrowse]')) {
+        citeState.q = ''
+        qInp.value = ''
+        citeState.limit = 20
+        renderCiteTags()
+        renderCiteList()
+        try { qInp.focus() } catch (err) {}
+        return
+      }
+      if (e.target.closest('[data-cs-flash]')) {
+        const body = String(citeState.q || '').trim()
+        if (body) store.addNote({ body, theme: store.NOTE_THEME_DEF, tags: [] })
+        toast('已把这段话存成一条闪念')
+        citeState.q = ''
+        qInp.value = ''
+        renderCiteList()
+        return
+      }
+      const row = e.target.closest('[data-cs-id]')
+      if (!row) return
+      const id = row.getAttribute('data-cs-id')
+      if (citeState.multi) {
+        const pos = citeState.checked.indexOf(id)
+        if (pos >= 0) citeState.checked.splice(pos, 1)
+        else citeState.checked.push(id)
+        const on = pos < 0
+        row.setAttribute('data-checked', on ? '1' : '0')
+        const chk = row.querySelector('.cite-chk')
+        if (chk) chk.checked = on
+        renderCiteFoot()
+      } else {
+        const b = S.byId.get(id)
+        if (b) performCiteInsert([{ block: b, snippet: b.content }])
+      }
+    })
+
+    renderCiteTags()
+    renderCiteList()
+    renderCiteFoot()
+    setTimeout(() => { try { qInp.focus() } catch (e) {} }, 60)
+  }
+
+  function renderCiteFoot() {
+    const foot = $('cs-foot')
+    if (!foot || !citeState) return
+    foot.hidden = !citeState.multi
+    const info = $('cs-sel-info')
+    if (info) info.textContent = `已选 ${citeState.checked.length} 条（按勾选顺序插入）`
+    const btn = $('cs-batch-btn')
+    if (btn) btn.textContent = citeState.checked.length ? `插入 ${citeState.checked.length} 条` : '插入选中'
+  }
+
+  function renderCiteTags() {
+    const bar = $('cs-tags')
+    if (!bar || !citeState) return
+    const freq = new Map()
+    for (const b of ((S.snap && S.snap.blocks) || [])) {
+      if (!b || !Array.isArray(b.tags)) continue
+      for (const t of b.tags) {
+        const k = String(t || '').replace(/^#/, '').trim()
+        if (k) freq.set(k, (freq.get(k) || 0) + 1)
+      }
+    }
+    const top = Array.from(freq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map((x) => x[0])
+    if (citeState.tag && top.indexOf(citeState.tag) < 0) top.push(citeState.tag)
+    // 层级标签显示末级短名（如「种子数据/闪念」显示为「#闪念」）；末级重名则保留全路径防歧义
+    const leafOf = (t) => {
+      const seg = String(t).split('/').map((s) => s.trim()).filter(Boolean)
+      return seg.length ? seg[seg.length - 1] : String(t)
+    }
+    const leafCnt = {}
+    top.forEach((t) => { const k = leafOf(t); leafCnt[k] = (leafCnt[k] || 0) + 1 })
+    bar.innerHTML = top.length
+      ? top.map((t) => {
+        const leaf = leafOf(t)
+        const label = (leafCnt[leaf] === 1 ? leaf : t).slice(0, 10)
+        return `<button type="button" class="cite-chip${citeState.tag === t ? ' on' : ''}" data-cs-tag="${esc(t)}" title="#${esc(t)}">#${esc(label)}</button>`
+      }).join('')
+      : ''
+    bar.querySelectorAll('[data-cs-tag]').forEach((b) => {
+      b.onclick = () => {
+        if (!citeState) return
+        const t = b.getAttribute('data-cs-tag') || ''
+        citeState.tag = citeState.tag === t ? '' : t
+        citeState.limit = 20
+        renderCiteTags()
+        renderCiteList()
+      }
+    })
+  }
+
+  function citeCardHtml(b, tokens, checkedSet, multi) {
+    const dt = draftToolsApi()
+    const sb = (typeof splitTitleBody === 'function') ? splitTitleBody(b) : { title: b.title || '', body: b.content || '' }
+    const title = (sb.title || blockLabel(b.id) || '').slice(0, 60)
+    const bodyText = String(b.content || '').replace(/\s+/g, ' ').trim()
+    let bodyHtml
+    if (tokens && tokens.length && dt) {
+      const cs = dt.contextSnippet(b.content, tokens, 26)
+      bodyHtml = cs.matched ? `${esc(cs.before)}<mark>${esc(cs.hit)}</mark>${esc(cs.after)}` : esc(bodyText.slice(0, 88)) + (bodyText.length > 88 ? '…' : '')
+    } else {
+      bodyHtml = esc(bodyText.slice(0, 88)) + (bodyText.length > 88 ? '…' : '')
+    }
+    const noteStr = String(b.note || '')
+    const tokensLow = (tokens || []).slice()
+    let noteHtml = ''
+    if (noteStr && tokensLow.length && dt) {
+      const ns = dt.contextSnippet(noteStr, tokensLow, 20)
+      if (ns.matched) noteHtml = `<div class="cite-note-hit">批注：${esc(ns.before)}<mark>${esc(ns.hit)}</mark>${esc(ns.after)}</div>`
+    }
+    const checked = checkedSet.has(String(b.id))
+    return `<div class="cite-item" data-cs-id="${esc(b.id)}" data-checked="${checked ? '1' : '0'}">
+      ${multi ? `<input type="checkbox" class="cite-chk" ${checked ? 'checked' : ''} tabindex="-1" aria-label="选择这张素材">` : ''}
+      <div class="cite-item-main">
+        ${title ? `<div class="cite-item-t">${esc(title)}</div>` : ''}
+        <div class="cite-item-b">${bodyHtml}</div>
+        ${noteHtml}
+      </div>
+      ${multi ? '' : `<button type="button" class="dw-mini-btn cite-item-act">插入</button>`}
+    </div>`
+  }
+
+  function renderCiteList() {
+    const listEl = $('cs-list')
+    const dt = draftToolsApi()
+    if (!listEl || !dt || !citeState) return
+    const tokens = dt.queryTokens(citeState.q)
+    const checkedSet = new Set(citeState.checked)
+    const blocks = (S.snap && S.snap.blocks) || []
+
+    // 默认空搜索态：依次「最近用过」「我收藏的高亮」；两组都空才展示最近 20 条高亮，绝不塞随机陌生卡
+    if (!tokens.length && !citeState.tag && citeState.sort === 'rel') {
+      const recentIds = store.loadDraftRecent().map((x) => x.id)
+      const recentBlocks = recentIds.map((id) => S.byId.get(id)).filter(Boolean).slice(0, 8)
+      const likedIds = Array.from(store.allLiked().keys())
+      const likedBlocks = likedIds.map((id) => S.byId.get(id)).filter(Boolean).slice(0, 8)
+      if (recentBlocks.length || likedBlocks.length) {
+        let html = ''
+        if (recentBlocks.length) html += `<div class="cite-sec-lab">最近用过</div>` + recentBlocks.map((b) => citeCardHtml(b, tokens, checkedSet, citeState.multi)).join('')
+        if (likedBlocks.length) html += `<div class="cite-sec-lab">我收藏的高亮</div>` + likedBlocks.map((b) => citeCardHtml(b, tokens, checkedSet, citeState.multi)).join('')
+        listEl.innerHTML = html
+        return
+      }
+      const tsOf = (b) => Number(b.updatedAt || b.createdAt || 0)
+      const latest = blocks.slice().sort((a, b) => tsOf(b) - tsOf(a)).slice(0, 20)
+      listEl.innerHTML = `<div class="cite-sec-lab">最近的高亮</div>` + latest.map((b) => citeCardHtml(b, tokens, checkedSet, citeState.multi)).join('')
+      return
+    }
+
+    const py = window.HL && window.HL.pinyin && window.HL.pinyin.initials ? window.HL.pinyin.initials : null
+    const results = dt.searchBlocks(blocks, {
+      q: citeState.q, sort: citeState.sort, tag: citeState.tag,
+      likedSet: new Set(store.allLiked().keys()), recentList: store.loadDraftRecent(),
+      initialsOf: py,
+    })
+    const page = results.slice(0, citeState.limit)
+    if (!page.length) {
+      listEl.innerHTML = `<div class="cite-empty">
+        <div>没有找到包含「${esc(citeState.q || citeState.tag)}」的高亮卡</div>
+        <div class="cite-foot-inline">
+          <button type="button" class="dw-mini-btn" data-cs-tagbrowse="1">清空关键词选标签</button>
+          <button type="button" class="dw-mini-btn" data-cs-flash="1">把这段话存成闪念</button>
+        </div>
+      </div>`
+      return
+    }
+    listEl.innerHTML = page.map((x) => citeCardHtml(x.b, tokens, checkedSet, citeState.multi)).join('') +
+      (results.length > page.length ? `<button type="button" class="dw-mini-btn cite-more" data-cs-more="1">加载更多（已显示 ${page.length} / ${results.length} 条）</button>` : '')
+  }
+
+  function performCiteInsert(items) {
+    if (!citeState || !items.length) return
+    const kind = citeState.kind
+    const ta = kind === 'peek' ? $('dp-text') : $('dw-text')
+    if (!ta) { closeCiteSheet(); toast('目标草稿已关闭，未插入'); return }
+    const st = Math.max(0, Math.min(ta.value.length, citeState.start))
+    const en = Math.max(st, Math.min(ta.value.length, citeState.end))
+    const ok = insertSnippetsToTa(ta, items, { mode: citeState.mode, start: st, end: en })
+    const caret = ta.selectionStart
+    closeCiteSheet()
+    try { ta.focus(); ta.setSelectionRange(caret, caret) } catch (e) {}
+    toast(ok ? (items.length > 1 ? `已插入 ${items.length} 条素材（可一次撤销）` : '已插入光标处 · 接着写吧') : '未找到插入内容')
   }
 
   function copyRaw(text, done) {
@@ -9764,6 +10582,60 @@
       const span = b.querySelector('span')
       if (span) span.textContent = (busy === k && labels[k]) ? (k === 'test' ? '正在测试…' : k === 'push' ? '正在上传…' : '正在拉取…') : labels[k]
     })
+    const logEl = rootEl.querySelector('[data-gh-lastlog]')
+    if (logEl) {
+      const last = store.loadCloudLogs()[0]
+      logEl.textContent = last ? cloudLogLineText(last) : '暂无同步记录 · 点击「立即上传到云端」开始首次备份'
+    }
+  }
+
+  function cloudLogLineText(rec) {
+    if (!rec) return '暂无同步记录'
+    const dt = window.HL && window.HL.draftTools
+    if (dt && typeof dt.formatCloudLogText === 'function') return dt.formatCloudLogText(rec)
+    const opLab = { push: '上传', pull: '拉取', test: '测试连接', 'auto-push': '自动上传' }[rec.op] || rec.op
+    return `${rec.ok ? '✓' : '✕'} ${opLab} · ${views.relativeTime(rec.ts)}${rec.reasonLabel && !rec.ok ? ' · ' + rec.reasonLabel : ''}`
+  }
+
+  function writeCloudLog(op, okFlag, info, err) {
+    try {
+      const dt = window.HL && window.HL.draftTools
+      const cs = ghApi()
+      const cfg = cs ? cs.loadConfig() : {}
+      const p = info || {}
+      const classified = !okFlag && dt ? dt.classifyCloudError(err && err.message ? err.message : String(err || ''), cfg) : null
+      const item = {
+        op, ok: !!okFlag,
+        repoMasked: dt ? dt.maskRepoName(p.repoFull || cfg.repo || '') : '',
+        branch: cfg.branch || 'main', path: cfg.path || '',
+        commitShort: p.commitShort || '',
+        reasonCode: classified ? classified.code : 'ok',
+        reasonLabel: okFlag ? (p.repoFull ? '完成 · ' + String(p.repoFull).split('/').slice(-1)[0] : '完成') : (classified ? classified.label : '失败'),
+      }
+      if (dt && dt.formatCloudLogText) item.text = dt.formatCloudLogText(item)
+      store.recordCloudLog(item)
+      if (!S.ghSyncBusy || S.ghSyncBusy === '') {
+        const logEl = main() ? main().querySelector('[data-gh-lastlog]') : null
+        if (logEl) logEl.textContent = cloudLogLineText(store.loadCloudLogs()[0])
+      }
+    } catch (e) {}
+  }
+
+  function openCloudLogsDrawer() {
+    const list = store.loadCloudLogs()
+    const opMap = { push: '手动上传', pull: '手动拉取', test: '测试连接', 'auto-push': '自动备份' }
+    const rows = list.length ? list.map((r) => `<div class="gh-log-item">
+        <div class="dh-row-h">
+          <span>${r.ok ? '✓' : '✕'} ${esc(opMap[r.op] || r.op)}${r.ok ? '' : ' · 失败'}</span>
+          <span class="muted" style="font-weight:400;font-size:12px">${esc(views.relativeTime(r.ts))}</span>
+        </div>
+        <div class="dh-row-m">${esc(r.repoMasked || '未绑定仓库')}${r.commitShort ? ' · 提交 ' + esc(r.commitShort) : ''}</div>
+        ${r.reasonLabel ? `<div class="dh-row-m">${esc(r.reasonLabel)}</div>` : ''}
+      </div>`).join('') : '<div class="log-empty">还没有同步记录。<br>每次手动测试、上传、拉取和自动备份的结果都会记在这里（最多保留 50 条，只存本机，绝不记录 Token）。</div>'
+    openDrawer(`云同步记录（${list.length}/50）`, `<div class="dh-list">${rows}</div>
+      ${list.length ? `<div class="dh-row-a"><button type="button" class="mini" id="gh-log-clear">清空记录</button></div>` : ''}`)
+    const cb = $('gh-log-clear')
+    if (cb) cb.onclick = () => { store.clearCloudLogs(); closeDrawer(); ghPaintStatus(); toast('已清空云同步记录') }
   }
 
   function ghSyncSectionHtml() {
@@ -9798,6 +10670,7 @@
         <button type="button" class="gh-btn ghost" data-gh-btn="pull" ${S.ghSyncBusy ? 'disabled' : ''}>${ic('download')}<span>${S.ghSyncBusy === 'pull' ? '正在拉取…' : '从云端拉取…'}</span></button>
         <button type="button" class="gh-btn ghost" data-gh-btn="test" ${S.ghSyncBusy ? 'disabled' : ''}>${ic('link')}<span>${S.ghSyncBusy === 'test' ? '正在测试…' : '测试连接'}</span></button>
       </div>
+      <div class="gh-log-line"><span data-gh-lastlog>${esc(store.loadCloudLogs()[0] ? cloudLogLineText(store.loadCloudLogs()[0]) : '暂无同步记录 · 点「立即上传到云端」开始首次备份')}</span><button type="button" class="gh-log-btn" data-gh-logs="1">同步记录</button></div>
       <details class="gh-help">
         <summary>怎么开通与使用（含 Token 获取图文步骤）</summary>
         <div class="gh-help-body">
@@ -9824,6 +10697,7 @@
         const r = await client.testConnection()
         const repoLabel = r.private ? '私有仓库' : '公开仓库（建议改为私有）'
         S.ghSyncMsg = { text: `连接成功：${r.fullName}（${repoLabel}，默认分支 ${r.defaultBranch}）`, tone: r.private ? 'ok' : 'info' }
+        writeCloudLog('test', true, { repoFull: r.fullName }, null)
         notify('GitHub 连接成功', { level: 'ok' })
       } else if (kind === 'push') {
         const built = buildPackForCloud()
@@ -9834,6 +10708,7 @@
           lastMsg: `commit ${r.commitShort}`,
         }))
         S.ghSyncMsg = { text: `上传成功：已备份 ${built.count} 项本机数据到 ${r.repoFull}（提交 ${r.commitShort || '已更新'}）`, tone: 'ok' }
+        writeCloudLog('push', true, { repoFull: r.repoFull, commitShort: r.commitShort }, null)
         notify('已上传到 GitHub 私有仓库', { level: 'ok' })
       } else if (kind === 'pull') {
         const r = await client.pull()
@@ -9844,11 +10719,13 @@
         S.packPreview = { keys: pr.keys, payload: pr.payload, diff: pack.diff(pr.keys), warnings: pr.warnings || [], fromCloud: true }
         S.packConfirmReplace = false
         S.ghSyncMsg = { text: `已从云端拉取数据包（${r.text.length > 1024 ? (r.text.length / 1024).toFixed(1) + ' KB' : r.text.length + ' B'}），请在下方差异预览中确认后再导入`, tone: 'ok' }
+        writeCloudLog('pull', true, { repoFull: cfg.repo }, null)
         notify('拉取成功，请确认差异预览后导入', { level: 'ok' })
       }
     } catch (e) {
       const m = (e && e.message) ? e.message : String(e)
       S.ghSyncMsg = { text: m, tone: 'err' }
+      writeCloudLog(kind, false, {}, e)
       if (kind !== 'auto') notify(m, { level: 'err', ms: 5200 })
     } finally {
       S.ghSyncBusy = ''
@@ -9880,6 +10757,9 @@
     }
     card.querySelectorAll('[data-gh-btn]').forEach((b) => {
       b.onclick = () => { ghRunAction(b.getAttribute('data-gh-btn')) }
+    })
+    card.querySelectorAll('[data-gh-logs]').forEach((b) => {
+      b.onclick = () => { openCloudLogsDrawer() }
     })
     const clr = card.querySelector('[data-gh-clear-token]')
     if (clr) clr.onclick = () => {
@@ -9913,9 +10793,10 @@
         .then((r) => {
           cs.saveConfig(Object.assign({}, cs.loadConfig(), { lastPushAt: r.pushedAt, lastCommit: r.commitSha, lastChecksum: sum }))
           pack.markExported()
+          writeCloudLog('auto-push', true, { repoFull: (r && r.repoFull) || cfg.repo, commitShort: r && (r.commitShort || (r.commitSha || '').slice(0, 7)) }, null)
           if (S.tab === 'health') ghPaintStatus()
         })
-        .catch(() => { /* 静默自动备份失败不打扰用户，下次节流周期重试 */ })
+        .catch((e) => { writeCloudLog('auto-push', false, {}, e) /* 静默自动备份失败不打扰用户，下次节流周期重试 */ })
         .finally(() => { S.ghSyncBusy = '' })
     } catch { S.ghSyncBusy = '' }
   }
@@ -11115,6 +11996,15 @@
     host.querySelectorAll('[data-net-range]').forEach((b) => {
       b.onclick = () => { rtUi.netRangeDays = Number(b.getAttribute('data-net-range')) === 30 ? 30 : 7; rtPaint() }
     })
+    host.querySelectorAll('[data-net-billing]').forEach((el) => {
+      el.onchange = () => {
+        if (!ns) return
+        const day = Math.max(1, Math.min(28, Math.round(Number(el.value) || 1)))
+        ns.saveSettings({ billingDay: day })
+        toast(`流量账期已设为每月 ${day} 号起算`)
+        rtPaint()
+      }
+    })
     host.querySelectorAll('[data-net-help]').forEach((b) => {
       b.onclick = () => {
         if (!netMod) return
@@ -12185,6 +13075,7 @@
     // v38：引导 / 镜像诊断要能被回归与截图脚本直接驱动
     showGuide, closeGuide, openMirrorDrawer, mirrorProto,
     importUsageAckText, treeSvg, store, openDrawer, closeDrawer, openDraftPeek,
+    openCiteSheet, closeCiteSheet, addToDraft, openDraftAnalyzeDrawer, openDraftHistoryDrawer, openDraftFmtMenu,
   }
 })()
 

@@ -142,7 +142,7 @@ function syntheticPluginUsage() {
   const iApp = htmlRaw.indexOf('src="src/app.js"')
   ok('新脚本都在 app.js 之前加载', ['src/screentime.js', 'src/rhythm-store.js', 'src/usage-pages.js'].every((s) => htmlRaw.indexOf(`src="${s}"`) > 0 && htmlRaw.indexOf(`src="${s}"`) < iApp))
   const swSrc = fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')
-  ok('SW 缓存为工作台 v1.0 且预缓存新增资源', /hlb-shell-v1\.0/.test(swSrc) && ['./usage-pages.css', './library-hub.css', './src/library-hub.js', './src/screentime.js', './src/rhythm-store.js', './src/usage-pages.js'].every((s) => swSrc.includes(`'${s}'`)))
+  ok('SW 缓存为工作台 v1.1 且预缓存新增资源', /hlb-shell-v1\.1/.test(swSrc) && ['./usage-pages.css', './library-hub.css', './src/library-hub.js', './src/screentime.js', './src/rhythm-store.js', './src/usage-pages.js'].every((s) => swSrc.includes(`'${s}'`)))
   ok('SW 不缓存 /__hlb/ 原生大 JSON 接口', swSrc.includes("url.pathname.indexOf('/__hlb/') === 0"))
   const css = fs.readFileSync(path.join(HERE, 'usage-pages.css'), 'utf8')
   ok('usage-pages.css 0 !important 且含 320/380 窄屏适配', !css.replace(/\/\*[\s\S]*?\*\//g, '').includes('!important') && css.includes('@media (max-width: 380px)'))
@@ -152,7 +152,7 @@ function syntheticPluginUsage() {
   const buildPs = fs.readFileSync(path.join(HERE, 'android-shell', 'build-apk.ps1'), 'utf8')
   ok('build-apk.ps1 打包清单包含 usage-pages.css 与 src/*.js', buildPs.includes("'usage-pages.css'") && buildPs.includes('*.js'))
   const gradle = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'build.gradle'), 'utf8')
-  ok('APK versionCode 14 / versionName 1.0', /versionCode\s+14/.test(gradle) && /versionName\s+'1\.0'/.test(gradle))
+  ok('APK versionCode 15 / versionName 1.1', /versionCode\s+15/.test(gradle) && /versionName\s+'1\.1'/.test(gradle))
   const manifestXml = fs.readFileSync(path.join(HERE, 'android-shell', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8')
   ok('AndroidManifest 声明 PACKAGE_USAGE_STATS 与小米组件 queries', manifestXml.includes('android.permission.PACKAGE_USAGE_STATS') && manifestXml.includes('com.xiaomi.misettings'))
 

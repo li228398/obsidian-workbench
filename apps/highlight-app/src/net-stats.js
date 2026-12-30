@@ -27,6 +27,7 @@
 
   const DEFAULT_SETTINGS = Object.freeze({
     dailyBudgetBytes: 3 * GB, // 默认每日 3G 预算
+    billingDay: 1, // 账单日起算日（1–28 日，默认 1 号 = 自然月）
   })
 
   const esc = (s) => String(s == null ? '' : s)
@@ -54,11 +55,27 @@
   }
 
   function mergeNetSettings(raw) {
-    const base = { dailyBudgetBytes: DEFAULT_SETTINGS.dailyBudgetBytes }
+    const base = { dailyBudgetBytes: DEFAULT_SETTINGS.dailyBudgetBytes, billingDay: 1 }
     if (raw && typeof raw === 'object' && raw.dailyBudgetBytes !== undefined && raw.dailyBudgetBytes !== null) {
       base.dailyBudgetBytes = clampNum(raw.dailyBudgetBytes, 256 * MB, 50 * GB, DEFAULT_SETTINGS.dailyBudgetBytes)
     }
+    if (raw && typeof raw === 'object' && raw.billingDay !== undefined && raw.billingDay !== null) {
+      base.billingDay = Math.round(clampNum(raw.billingDay, 1, 28, 1))
+    }
     return base
+  }
+
+  /** 当前账期起始日 YYYY-MM-DD：今天日号 >= billingDay 取本月 billingDay，否则取上月 billingDay（支持跨年） */
+  function billingPeriodStart(todayKey, billingDay) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(todayKey || ''))
+    if (!m) return ''
+    const bd = Math.round(clampNum(billingDay, 1, 28, 1))
+    let y = Number(m[1]), mo = Number(m[2]) // 1-12
+    if (Number(m[3]) < bd) {
+      mo -= 1
+      if (mo < 1) { mo = 12; y -= 1 }
+    }
+    return `${y}-${pad2(mo)}-${pad2(bd)}`
   }
 
   function fmtBytes(bytes) {
@@ -189,9 +206,10 @@
     const weekSum = last7.reduce((a, b) => a + b, 0)
     const weekOverDays = last7.filter((v) => v > budget).length
     let monthBytes = 0, monthOverDays = 0, daysWithData = 0
+    const periodStart = billingPeriodStart(todayKey, settings.billingDay)
     for (const k of Object.keys(days)) {
       if (k > todayKey) continue
-      if (k.slice(0, 7) === todayKey.slice(0, 7)) {
+      if (k >= periodStart && k <= todayKey) {
         monthBytes += days[k]
         if (days[k] > budget) monthOverDays++
       }
@@ -206,7 +224,7 @@
       ratio: budget > 0 ? todayBytes / budget : 0,
       isOver: todayBytes > budget,
       avg7Bytes: Math.round(weekSum / 7), weekOverDays,
-      monthBytes, monthOverDays, daysWithData,
+      monthBytes, monthOverDays, daysWithData, billingDay: settings.billingDay, periodStart,
       hasData: daysWithData > 0 || todayBytes > 0,
       rangeDays, points,
       rangeSum: rSum, rangeAvg: Math.round(rSum / points.length), rangeMax: rMax,
@@ -281,6 +299,7 @@
       <p class="rt-note"><b>流量预算口径</b>：默认按「蜂窝移动数据」的下载+上传总量计入每日预算（默认 3 GB/天，按 1024 进制，1 GB = 1024 MB）。Wi-Fi 流量单独统计在卡片辅助项里，不占用套餐预算。</p>
       <p class="rt-note"><b>数据从哪来</b>：APK 通过系统 NetworkStatsManager 读取自然日流量，与屏幕时长共用同一个「使用情况访问权限」，不需要另外开权限。读不到时请先确认权限已开启，再点同步。</p>
       <p class="rt-note"><b>与屏幕打卡分开</b>：流量超支只在流量卡片上变色提示，不会影响屏幕健康的绿对号 / 红叉打卡，也不改动低洼积水生态。</p>
+      <p class="rt-note"><b>账单日与本期累计</b>：默认每月 1 号起算（即自然月）。若套餐每月在其它日期重置流量，可在「流量日报」卡底部修改账单日（1–28 号），「本月累计」会自动切换为自本期账单日以来的累计用量；每日 3 GB 预算线不受账单日影响。</p>
       <div class="rt-acts">
         <button type="button" class="mini" data-net-open-sys="1">查看系统流量详情</button>
         <button type="button" class="mini" data-close="1">知道了</button>
@@ -322,7 +341,7 @@
         <div class="ns-kpis">
           <div class="ns-kpi"><span>近 7 天日均</span><b>${esc(fmtBytes(m.avg7Bytes))}</b></div>
           <div class="ns-kpi"><span>7 天超支</span><b class="${m.weekOverDays > 0 ? 'warn' : ''}">${m.weekOverDays} 天</b></div>
-          <div class="ns-kpi"><span>本月累计</span><b>${esc(fmtBytes(m.monthBytes))}</b></div>
+          <div class="ns-kpi"><span>${m.billingDay > 1 ? '本期累计（' + m.billingDay + '日起）' : '本月累计'}</span><b>${esc(fmtBytes(m.monthBytes))}</b></div>
         </div>
         ${m.wifiTodayBytes > 0 ? `<div class="ns-wifi-line">今日 Wi-Fi 辅助参考：${esc(fmtBytes(m.wifiTodayBytes))}（不计入套餐预算）</div>` : ''}
       `
@@ -340,6 +359,7 @@
         <div class="rt-card-h ns-h"><div><h3>流量日报</h3><p>蜂窝流量 · 每日预算</p></div><div class="ns-h-r">${infoBtn}</div></div>
         ${reportBody}
         <div class="ns-budget-row"><span class="ns-b-label">日预算</span><div class="ns-b-seg" role="group" aria-label="流量每日预算">${presets}</div></div>
+        <div class="ns-budget-row ns-billing-row"><span class="ns-b-label">账单日</span><label class="ns-b-day-label"><select class="ns-b-day" data-net-billing="1" aria-label="流量账单日起算日">${Array.from({ length: 28 }, (_, i) => i + 1).map((d) => `<option value="${d}"${(m.billingDay || 1) === d ? ' selected' : ''}>${d}</option>`).join('')}</select><span>号起算</span></label></div>
       </section>
       <section class="rt-card ns-card ns-trend" aria-label="最近流量趋势图">
         <div class="rt-card-h ns-h"><div><h3>流量趋势</h3><p>最近 ${m.rangeDays} 天 · 含预算线</p></div><div class="ns-h-r"><div class="ns-seg" role="group" aria-label="流量趋势天数">${seg}</div>${infoBtn}</div></div>
@@ -350,7 +370,7 @@
 
   return {
     GB, MB, DAY_MS, STORAGE_KEY, DEFAULT_SETTINGS,
-    mergeNetSettings, fmtBytes, dayKeyLocal, addDaysKey,
+    mergeNetSettings, fmtBytes, dayKeyLocal, addDaysKey, billingPeriodStart,
     createNetStore, buildNetModel, netCardsHtml, netGuideHtml, trendSvg,
   }
 })

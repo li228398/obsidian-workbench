@@ -36,7 +36,7 @@ const head = (t) => out.push('', `## ${t}`)
 
 /* ============================================= 一、契约层（纯 Node） */
 head('一、contract：哈希口径与宽容校验')
-const contract = require(path.join(HERE, 'src', 'contract.js'))
+const contract = (require(path.join(HERE, 'src', 'contract.js')), globalThis.HL.contract)
 const sampleText = fs.readFileSync(SNAP_DRAFTS, 'utf8')
 const sample = JSON.parse(sampleText)
 

@@ -1274,6 +1274,32 @@
     }
   }
 
+  function cleanDraftSrc(list) {
+    if (!Array.isArray(list)) return []
+    const out = []
+    for (let i = 0; i < list.length && out.length < DRAFT_CAP; i++) {
+      const x = list[i]
+      if (!x || !x.id) continue
+      const addAt = Number(x.addAt) || 0
+      out.push({
+        id: String(x.id),
+        addAt,
+        theme: String(x.theme || '').slice(0, 40),
+        chars: Number(x.chars) || 0,
+        occ: x.occ != null && x.occ !== '' ? String(x.occ) : (String(addAt || 1) + '-' + i),
+        note: String(x.note || '').slice(0, 200),
+        rawLen: Math.max(0, Number(x.rawLen) || 0),
+        auto: !!x.auto,
+      })
+    }
+    return out
+  }
+
+  function draftToolsApi() {
+    const g = (typeof globalThis !== 'undefined' && globalThis.HL) ? globalThis.HL.draftTools : null
+    return g || null
+  }
+
   const draftEmpty = () => ({ text: '', src: [], updatedAt: 0, copiedAt: 0, draftId: loadDraftId() })
 
   function loadDraft() {
@@ -1282,14 +1308,7 @@
       if (!o || typeof o !== 'object') return draftEmpty()
       return {
         text: typeof o.text === 'string' ? o.text : '',
-        src: Array.isArray(o.src)
-          ? o.src.filter((x) => x && x.id).map((x) => ({
-              id: String(x.id),
-              addAt: Number(x.addAt) || 0,
-              theme: String(x.theme || '').slice(0, 40),
-              chars: Number(x.chars) || 0,
-            })).slice(0, DRAFT_CAP)
-          : [],
+        src: cleanDraftSrc(o.src),
         updatedAt: Number(o.updatedAt) || 0,
         copiedAt: Number(o.copiedAt) || 0,
         draftId: loadDraftId(),
@@ -1301,7 +1320,7 @@
     const cur = loadDraft()
     const out = {
       text: String(d && d.text != null ? d.text : cur.text).slice(0, DRAFT_TEXT_MAX),
-      src: Array.isArray(d && d.src) ? d.src.slice(0, DRAFT_CAP) : cur.src,
+      src: Array.isArray(d && d.src) ? cleanDraftSrc(d.src) : cur.src,
       updatedAt: Date.now(),
       copiedAt: Number(d && d.copiedAt != null ? d.copiedAt : cur.copiedAt) || 0,
     }
@@ -1313,17 +1332,131 @@
   function draftAppend(block, body) {
     const d = loadDraft()
     if (!block || !block.id) return { draft: d, added: false, reason: 'no-block' }
-    if (d.src.some((x) => x.id === block.id)) return { draft: d, added: false, reason: 'dup' }
+    if (d.src.some((x) => x.id === String(block.id))) return { draft: d, added: false, reason: 'dup' }
     const bodyText = String(body != null ? body : (block.content || '')).replace(/\r\n/g, '\n').trim()
     if (!bodyText) return { draft: d, added: false, reason: 'empty' }
     const text = d.text.trim() ? d.text.replace(/\s+$/, '') + '\n\n' + bodyText : bodyText
+    const now = Date.now()
     const src = d.src.concat([{
       id: String(block.id),
-      addAt: Date.now(),
+      addAt: now,
       theme: String(block.theme || '').slice(0, 40),
       chars: bodyText.replace(/\s/g, '').length,
+      occ: String(now) + '-a',
+      note: '',
+      rawLen: bodyText.length,
+      auto: false,
     }])
     return { draft: saveDraft({ text, src }), added: true }
+  }
+
+  /**
+   * C1 光标处插入片段（允许同卡多次引用，每次一条独立 occ 的 src）：
+   *  - mode='block'（默认）段落插入 / 'inline' 句中插入
+   *  - pos/end 不传时默认追加到文末
+   *  - 防连点：同一 id 在上一次插入后 800ms 内重复触发且片段仍在正文里，忽略本次
+   */
+  function draftInsertSnippet(block, body, opts) {
+    const o = opts || {}
+    const d = loadDraft()
+    if (!block || !block.id) return { draft: d, added: false, reason: 'no-block' }
+    const snippet = String(body != null ? body : (block.content || '')).replace(/\r\n/g, '\n').trim()
+    if (!snippet) return { draft: d, added: false, reason: 'empty' }
+    const now = Number(o.now) || Date.now()
+    const prevAt = d.src.reduce((m, x) => (x.id === String(block.id) ? Math.max(m, x.addAt) : m), 0)
+    if (prevAt && now - prevAt < 800 && d.text.indexOf(snippet) >= 0) {
+      return { draft: d, added: false, reason: 'debounce' }
+    }
+    let res
+    const dt = draftToolsApi()
+    const pos = o.pos != null ? Number(o.pos) : d.text.length
+    const end = o.end != null ? Number(o.end) : pos
+    if (dt && dt.computeInsert) {
+      res = dt.computeInsert(d.text, snippet, pos, end, { mode: o.mode || 'block' })
+    } else {
+      const a = Math.max(0, Math.min(d.text.length, pos))
+      const b = Math.max(a, Math.min(d.text.length, end))
+      const sep = a === 0 || /\n\n$/.test(d.text.slice(0, a)) ? '' : '\n\n'
+      const piece = sep + snippet
+      res = { text: d.text.slice(0, a) + piece + d.text.slice(b), caret: a + piece.length, rawInserted: piece }
+    }
+    const item = {
+      id: String(block.id),
+      addAt: now,
+      theme: String(block.theme || '').slice(0, 40),
+      chars: snippet.replace(/\s/g, '').length,
+      occ: String(now) + '-' + Math.random().toString(36).slice(2, 6),
+      note: String(o.note || '').slice(0, 200),
+      rawLen: String(block.content || '').length,
+      auto: false,
+    }
+    const saved = saveDraft({ text: res.text.slice(0, DRAFT_TEXT_MAX), src: d.src.concat([item]) })
+    return { draft: saved, added: true, occ: item.occ, caret: res.caret, rawInserted: res.rawInserted }
+  }
+
+  /** 批量登记来源条目（entries: [{block, snippet, note, occ}]），不改 text（配合 DOM setRangeText 原子同步） */
+  function draftAddSrcEntries(entries) {
+    const cur = loadDraft()
+    const list = Array.isArray(entries) ? entries : []
+    const now = Date.now()
+    const added = []
+    list.forEach((e, i) => {
+      if (!e || !e.block || !e.block.id || cur.src.length + added.length >= DRAFT_CAP) return
+      const snippet = String(e.snippet != null ? e.snippet : (e.block.content || '')).replace(/\r\n/g, '\n').trim()
+      added.push({
+        id: String(e.block.id),
+        addAt: now + i,
+        theme: String(e.block.theme || '').slice(0, 40),
+        chars: snippet.replace(/\s/g, '').length,
+        occ: e.occ != null && e.occ !== '' ? String(e.occ) : (String(now + i) + '-' + Math.random().toString(36).slice(2, 6)),
+        note: String(e.note || '').slice(0, 200),
+        rawLen: String(e.block.content || '').length,
+        auto: !!e.auto,
+      })
+    })
+    if (!added.length) return { draft: cur, added: 0 }
+    const saved = saveDraft({ src: cur.src.concat(added) })
+    return { draft: saved, added: added.length, items: added }
+  }
+
+  /** 只删某一条来源记录（按下标），正文一个字不动（同卡多次引用时精确移除单条） */
+  function draftRemoveOne(srcIndex) {
+    const d = loadDraft()
+    const idx = Number(srcIndex)
+    if (!Number.isInteger(idx) || idx < 0 || idx >= d.src.length) return { draft: d, removed: false }
+    const next = d.src.filter((_, i) => i !== idx)
+    return { draft: saveDraft({ src: next }), removed: true }
+  }
+
+  /** C3 写后识别补来源清单：只增不删、已有同 id 完全不碰（不双计、不重复加） */
+  function draftMergeSources(blocks, opts) {
+    const o = opts || {}
+    const d = loadDraft()
+    const have = new Set(d.src.map((x) => String(x.id)))
+    const addedIds = []
+    const extra = []
+    const now = Date.now()
+    const list = Array.isArray(blocks) ? blocks : []
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i]
+      if (!b || !b.id || have.has(String(b.id))) continue
+      if (d.src.length + extra.length >= DRAFT_CAP) break
+      const raw = String(b.content || '').replace(/\r\n/g, '\n').trim()
+      have.add(String(b.id))
+      addedIds.push(String(b.id))
+      extra.push({
+        id: String(b.id),
+        addAt: now + i,
+        theme: String(b.theme || '').slice(0, 40),
+        chars: raw.replace(/\s/g, '').length,
+        occ: String(now) + '-m' + i,
+        note: String((o.notes && o.notes[b.id]) || '').slice(0, 200),
+        rawLen: raw.length,
+        auto: o.auto !== false,
+      })
+    }
+    if (!extra.length) return { draft: d, addedIds }
+    return { draft: saveDraft({ src: d.src.concat(extra) }), addedIds }
   }
 
   /**
@@ -1345,6 +1478,93 @@
     return { draft: saveDraft({ text, src: d.src.filter((x) => x.id !== id) }), dropped }
   }
 
+  /* ── C4 最近草稿保险箱（hlb:draft:history，上限 10 篇）与最近使用素材（hlb:draft:recent） ── */
+  const DRAFT_HIST_KEY = 'hlb:draft:history'
+  const DRAFT_RECENT_KEY = 'hlb:draft:recent'
+  const DRAFT_FMT_PREFS_KEY = 'hlb:draft:fmtPrefs'
+
+  function loadDraftHistory() {
+    try {
+      const arr = JSON.parse(get(DRAFT_HIST_KEY) || '[]')
+      if (!Array.isArray(arr)) return []
+      return arr.filter((x) => x && x.hid && typeof x.text === 'string').map((x) => ({
+        hid: String(x.hid), title: String(x.title || '未命名草稿').slice(0, 40),
+        text: x.text, src: cleanDraftSrc(x.src),
+        updatedAt: Number(x.updatedAt) || 0, archivedAt: Number(x.archivedAt) || 0,
+      })).slice(0, 10)
+    } catch { return [] }
+  }
+  function saveDraftHistory(list) {
+    const arr = (Array.isArray(list) ? list : []).slice(0, 10)
+    set(DRAFT_HIST_KEY, JSON.stringify(arr))
+    return arr
+  }
+  function archiveCurrentDraftNow(now) {
+    const cur = loadDraft()
+    const dt = draftToolsApi()
+    const ts = Number(now) || Date.now()
+    let next
+    if (dt && dt.archiveCurrentDraft) next = dt.archiveCurrentDraft(cur, loadDraftHistory(), ts)
+    else {
+      if (!cur.text.trim()) return loadDraftHistory()
+      const prev = loadDraftHistory()
+      if (prev[0] && prev[0].text === cur.text) return prev
+      next = [{ hid: 'h' + ts.toString(36), title: cur.text.trim().slice(0, 24), text: cur.text, src: cur.src, updatedAt: cur.updatedAt, archivedAt: ts }].concat(prev).slice(0, 10)
+    }
+    return saveDraftHistory(next)
+  }
+
+  /** 归档当前稿并开启新一轮（新 draftId） */
+  function draftArchiveAndNew() {
+    archiveCurrentDraftNow()
+    return draftClear()
+  }
+
+  /** 恢复指定历史稿：先把当前未存档新稿自动存进历史箱，再换新 draftId 恢复正文与 src */
+  function restoreDraftHistory(hid) {
+    const item = loadDraftHistory().find((x) => x.hid === hid)
+    if (!item) return null
+    archiveCurrentDraftNow()
+    const cleared = draftClear() // 先清空并换新 draftId，避免沿用上一篇生命周期
+    saveDraft({ text: item.text, src: item.src })
+    return loadDraft()
+  }
+
+  function deleteDraftHistory(hid) {
+    return saveDraftHistory(loadDraftHistory().filter((x) => x.hid !== hid))
+  }
+
+  function loadDraftRecent() {
+    try {
+      const arr = JSON.parse(get(DRAFT_RECENT_KEY) || '[]')
+      return Array.isArray(arr) ? arr.filter((x) => x && x.id).map((x) => ({ id: String(x.id), at: Number(x.at) || 0 })).slice(0, 30) : []
+    } catch { return [] }
+  }
+  function recordDraftRecent(ids) {
+    const list = Array.isArray(ids) ? ids : [ids]
+    const dt = draftToolsApi()
+    let cur = loadDraftRecent()
+    const now = Date.now()
+    list.forEach((id, i) => {
+      if (dt && dt.pushRecent) cur = dt.pushRecent(cur, id, now - i * 10, 30)
+      else cur = [{ id: String(id), at: now - i }].concat(cur.filter((x) => x.id !== String(id))).slice(0, 30)
+    })
+    set(DRAFT_RECENT_KEY, JSON.stringify(cur))
+    return cur
+  }
+
+  function loadDraftFmtPrefs() {
+    try {
+      const o = JSON.parse(get(DRAFT_FMT_PREFS_KEY) || '{}')
+      return { includeCardNote: !!o.includeCardNote, mdLinks: !!o.mdLinks }
+    } catch { return { includeCardNote: false, mdLinks: false } }
+  }
+  function saveDraftFmtPrefs(patch) {
+    const next = Object.assign(loadDraftFmtPrefs(), patch || {})
+    set(DRAFT_FMT_PREFS_KEY, JSON.stringify(next))
+    return next
+  }
+
   function draftClear() {
     del(DRAFT_KEY)
     // 清空 = 结束本次草稿生命周期：换新 id，提醒去重与事件幂等的计数都从零开始
@@ -1353,6 +1573,36 @@
     return { text: '', src: [], updatedAt: 0, copiedAt: 0, draftId: id }
   }
   function draftHas(id) { return !!id && loadDraft().src.some((x) => x.id === id) }
+
+  /* ── T1 云同步专用日志（hlb:cloud-logs，环形 50 条，绝不写 Token） ── */
+  const CLOUD_LOG_KEY = 'hlb:cloud-logs'
+  const CLOUD_LOG_CAP = 50
+  function loadCloudLogs() {
+    try {
+      const arr = JSON.parse(get(CLOUD_LOG_KEY) || '[]')
+      return Array.isArray(arr) ? arr.filter((x) => x && x.ts && x.op) : []
+    } catch { return [] }
+  }
+  function recordCloudLog(entry) {
+    const e = entry || {}
+    const item = {
+      ts: Number(e.ts) || Date.now(),
+      op: String(e.op || 'push'),
+      ok: !!e.ok,
+      repoMasked: String(e.repoMasked || '').slice(0, 80),
+      branch: String(e.branch || '').slice(0, 40),
+      path: String(e.path || '').slice(0, 120),
+      commitShort: String(e.commitShort || '').slice(0, 12),
+      reasonCode: String(e.reasonCode || (e.ok ? 'ok' : 'other')).slice(0, 24),
+      reasonLabel: String(e.reasonLabel || '').slice(0, 120),
+      count: Number(e.count) || 0,
+      text: String(e.text || '').slice(0, 200),
+    }
+    const next = [item].concat(loadCloudLogs()).slice(0, CLOUD_LOG_CAP)
+    set(CLOUD_LOG_KEY, JSON.stringify(next))
+    return next
+  }
+  function clearCloudLogs() { del(CLOUD_LOG_KEY) }
 
   /* ------------------------------------------------------ 每日回顾（hlb:review） */
 
@@ -1488,6 +1738,11 @@
     loadNotes, addNote, updNote, delNote, markNotesExported, clearNotes, noteCountFor, normTags,
     NOTE_KEY, NOTE_CAP, NOTE_THEME_DEF,
     loadDraft, saveDraft, draftAppend, draftRemove, draftClear, draftHas,
+    draftInsertSnippet, draftRemoveOne, draftMergeSources, draftAddSrcEntries,
+    loadDraftHistory, saveDraftHistory, archiveCurrentDraftNow, draftArchiveAndNew, restoreDraftHistory, deleteDraftHistory,
+    loadDraftRecent, recordDraftRecent, loadDraftFmtPrefs, saveDraftFmtPrefs,
+    DRAFT_HIST_KEY, DRAFT_RECENT_KEY, DRAFT_FMT_PREFS_KEY,
+    loadCloudLogs, recordCloudLog, clearCloudLogs, CLOUD_LOG_KEY, CLOUD_LOG_CAP,
     DRAFT_KEY, DRAFT_CAP, DRAFT_TEXT_MAX,
     loadDraftId, newDraftId, DRAFT_ID_KEY,
     loadUsageEvents, pushUsageEvent, clearUsageEvents, markUsageExported, loadUsageExportedAt,

@@ -67,11 +67,11 @@ function buildDom(mobile) {
   const cssSrc = fs.readFileSync(path.join(HERE, 'usage-pages.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const gradle = fs.readFileSync(path.join(HERE, 'android-shell/app/build.gradle'), 'utf8')
   const ps1 = fs.readFileSync(path.join(HERE, 'android-shell/build-apk.ps1'), 'utf8')
-  ok('SW_VER 与 service-worker CACHE 均为工作台 v1.0', /SW_VER\s*=\s*'v1\.0'/.test(appSrc) && swSrc.includes("hlb-shell-v1.0"))
+  ok('SW_VER 与 service-worker CACHE 均为工作台 v1.1', /SW_VER\s*=\s*'v1\.1'/.test(appSrc) && swSrc.includes("hlb-shell-v1.1"))
   ok('usage-pages.css 不含 !important', !cssSrc.includes('!important'))
   ok('蓄水池 CSS 变量驱动三层水位且无内联碎值样式', cssSrc.includes('.pool-upper-water') && cssSrc.includes('var(--pool-upper-y') && cssSrc.includes('.pool-refill-flow'))
-  ok('APK versionCode 14 / versionName 1.0', /versionCode\s+14/.test(gradle) && /versionName\s+'1\.0'/.test(gradle))
-  ok('build-apk.ps1 默认输出到 交付/apk/工作台-android-1.0.apk', ps1.includes('工作台-android-1.0.apk'))
+  ok('APK versionCode 15 / versionName 1.1', /versionCode\s+15/.test(gradle) && /versionName\s+'1\.1'/.test(gradle))
+  ok('build-apk.ps1 默认输出到 交付/apk/工作台-android-1.1.apk', ps1.includes('工作台-android-1.1.apk'))
 
   head('二、rhythm-store 今日放水快照存储')
   {
@@ -331,9 +331,9 @@ function buildDom(mobile) {
 
   // APK 下载卡与独立入口
   const dl = $('.rt-apk-card a.rt-dl-link')
-  ok('APK 下载卡链接指向本目录 ./工作台App-1.0-android.apk 且带 download 属性',
-    !!dl && dl.getAttribute('href') === './工作台App-1.0-android.apk' && !!dl.getAttribute('download'))
-  ok('APK 卡标明打包路径 交付/apk/工作台-android-1.0.apk', $('.rt-apk-card').textContent.includes('工作台-android-1.0.apk'))
+  ok('APK 下载卡链接指向本目录 ./工作台App-1.1-android.apk 且带 download 属性',
+    !!dl && dl.getAttribute('href') === './工作台App-1.1-android.apk' && !!dl.getAttribute('download'))
+  ok('APK 卡标明打包路径 交付/apk/工作台-android-1.1.apk', $('.rt-apk-card').textContent.includes('工作台-android-1.1.apk'))
   ok('全程无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
 
   console.log(out.join('\n'))
