@@ -32,29 +32,36 @@ function makeFixture() {
   const themes = ['宇宙', '产品', '心理学', '认知', '', '']
   const blocks = []
   let n = 0
-  const addDoc = (file, count, theme, tagSet) => {
+  const addDoc = (file, count, theme, tagSet, folder) => {
+    const dir = folder === undefined ? '库' : folder
+    const fp = dir ? dir + '/' + file + '.md' : file + '.md'
     for (let i = 0; i < count; i++) {
       n++
       const tags = tagSet ? tagSet.slice() : []
       if (i % 3 === 0) tags.push('笔记') // 通用标签不应触发标签连线
       blocks.push({
-        id: 'b' + n, filePath: '库/' + file + '.md', fileName: file + '.md',
+        id: 'b' + n, filePath: fp, fileName: file + '.md',
         lineNumber: 10 + i * 5, content: file + ' 的第 ' + i + ' 条高亮内容，用来测试行星标签与短摘。',
         tags, theme: theme || (i % 2 === 0 ? themes[n % themes.length] : theme),
         createdAt: 1700000000000 + n * 86400000 + Math.floor(rnd() * 1000),
       })
     }
   }
-  // 单圈 / 双圈 / 三圈档位夹具
-  addDoc('小星系5块', 5, '宇宙', ['星空'])
-  addDoc('中星系8块', 8, '宇宙', ['星空'])
-  addDoc('大星系17块', 17, '宇宙', ['星空', '探索'])
-  addDoc('巨星系46块', 46, '认知', ['通用测试', '深读'])
-  // 20 篇文档共享同一个热门标签 + 通用标签，压测度数与 800 边封顶
-  for (let d = 0; d < 20; d++) addDoc('热门主题文档' + d, 6 + (d % 9), d % 2 ? '产品' : '心理学', ['热门共同标签', '另一个跨系标签'])
-  // 无主题文档进「未标星区」
+  // 单圈 / 双圈 / 三圈档位夹具（按文件夹分文档星区）
+  addDoc('小星系5块', 5, '宇宙', ['星空'], '库/宇宙')
+  addDoc('中星系8块', 8, '宇宙', ['星空'], '库/宇宙')
+  addDoc('大星系17块', 17, '宇宙', ['星空', '探索'], '库/认知')
+  addDoc('巨星系46块', 46, '认知', ['通用测试', '深读'], '库/认知')
+  // 多主题文档：同一文档里混有「认知」与「心理学」
+  for (const b of blocks) if (b.filePath === '库/认知/巨星系46块.md' && (b.lineNumber - 10) / 5 % 4 === 0) b.theme = '心理学'
+  // 20 篇文档共享同一个热门标签 + 通用标签，压测度数与 800 边封顶；其中 3/4 篇放在根目录且无主题
+  for (let d = 0; d < 20; d++) {
+    const folder = (d === 3 || d === 4) ? '' : (d % 2 ? '项目/产品' : '项目/心理')
+    addDoc('热门主题文档' + d, 6 + (d % 9), d % 2 ? '产品' : '心理学', ['热门共同标签', '另一个跨系标签'], folder)
+  }
+  // 无主题文档仍按文件夹归区，不因没有主题消失
   for (const b of blocks.slice()) {
-    if (b.filePath === '库/热门主题文档3.md' || b.filePath === '库/热门主题文档4.md') b.theme = ''
+    if (b.filePath === '热门主题文档3.md' || b.filePath === '热门主题文档4.md') b.theme = ''
   }
   return blocks
 }
@@ -126,12 +133,15 @@ function makeFixture() {
   })
   ok('打乱输入数组顺序后恒星坐标完全一致（洗牌不变）', posSame)
 
-  head('四、星区聚合与标签倒排索引')
-  const themedSectors = M.sectors.filter((s) => !s.isUntagged)
-  ok('同主题恒星聚在同一星区', themedSectors.every((sec) => sec.stars.every((st) => st.theme === sec.key)))
-  const unt = M.sectors.find((s) => s.isUntagged)
-  ok('无主题文档归入「未标星区」且排最后', !!unt && unt.stars.every((s) => !s.theme) && M.sectors[M.sectors.length - 1] === unt)
-  ok('「未标星区」不参与主题连线', M.edges.theme.every((e) => e.label !== gm.UNTAGGED_SECTOR))
+  head('四、文档优先：星区按文件夹聚合、多主题文档完整保留 themes 分布')
+  const folderSectors = M.sectors.filter((s) => !s.isRoot)
+  ok('星区按文档所在文件夹聚合（不含根目录区）', folderSectors.length > 0 && folderSectors.every((sec) => sec.stars.every((st) => st.folder === sec.key && st.sectorKey === sec.key)))
+  const rootSec = M.sectors.find((s) => s.isRoot)
+  ok('根目录文档归入「根目录」且固定排最后', !!rootSec && rootSec.name === gm.ROOT_SECTOR && rootSec.stars.every((s) => !s.folder) && M.sectors[M.sectors.length - 1] === rootSec)
+  const bigStar = M.stars.find((s) => s.name === '巨星系46块')
+  ok('同一文档多主题：themes 完整记录全部主题及块数，主导主题只作次要摘要', !!bigStar && bigStar.themes.length === 2 && bigStar.themes[0].name === '认知' && bigStar.themes[1].name === '心理学' && bigStar.themes[0].count > bigStar.themes[1].count && bigStar.theme === '认知')
+  ok('多主题文档星区不随主题变化，仍归所在文件夹', !!bigStar && bigStar.folder === '库/认知' && bigStar.sectorKey === '库/认知')
+  ok('行星星座保留各自主题（不被文档主导主题覆盖）', M.planets.some((p) => p.filePath === '库/认知/巨星系46块.md' && p.theme === '心理学') && M.planets.some((p) => p.filePath === '库/认知/巨星系46块.md' && p.theme === '认知'))
 
   head('五、连线防蜘蛛网：过滤通用标签、跨恒星系、度数 ≤12、总边 ≤800')
   const pairKeyDup = new Set()
@@ -148,7 +158,10 @@ function makeFixture() {
   ok('标签连线两端都是有效行星且跨不同恒星系（同文档内行星不互连）', badEndpoints === 0, `badEndpoints=${badEndpoints}`)
   ok('标签连线无重复点对', dupCount === 0)
   ok('通用标签（笔记等）不进入标签连线', M.edges.tag.every((e) => e.tag !== '笔记' && e.tag !== '高亮'))
-  ok('主题连线端点都是恒星且无自环', M.edges.theme.every((e) => M.starById.has(e.a) && M.starById.has(e.b) && e.a !== e.b))
+  ok('主题关联只在共享主题的文档恒星之间建立', M.edges.theme.length > 0 && M.edges.theme.every((e) => {
+    const a = M.starById.get(e.a), b = M.starById.get(e.b)
+    return a && b && a.id !== b.id && a.themes.some((t) => t.name === e.theme) && b.themes.some((t) => t.name === e.theme)
+  }))
   ok('主题/标签边数均 ≤ 800', M.edges.theme.length <= 800 && M.edges.tag.length <= 800, `theme=${M.edges.theme.length} tag=${M.edges.tag.length}`)
   let maxCrossDeg = 0
   for (const d of M.crossDeg.values()) if (d > maxCrossDeg) maxCrossDeg = d

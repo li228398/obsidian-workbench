@@ -182,9 +182,9 @@
               <button type="button" class="gx-btn" data-gx-fit title="回到全景（快捷键 0）">${ic('compass')}<span>全景</span></button>
             </div>
             <div class="gx-row">
-              <button type="button" class="gx-btn ghost-off" data-gx-toggle="themeLinks" data-on="false" aria-pressed="false">${ic('link')}<span>主题连线</span></button>
-              <button type="button" class="gx-btn ghost-off" data-gx-toggle="tagLinks" data-on="false" aria-pressed="false">${ic('tag')}<span>标签连线</span></button>
-              <button type="button" class="gx-btn ghost-off" data-gx-toggle="halo" data-on="false" aria-pressed="false">${ic('spark')}<span>势力包络</span></button>
+              <button type="button" class="gx-btn ghost-off" data-gx-toggle="themeLinks" data-on="false" aria-pressed="false">${ic('link')}<span>主题关联</span></button>
+              <button type="button" class="gx-btn ghost-off" data-gx-toggle="tagLinks" data-on="false" aria-pressed="false">${ic('tag')}<span>标签关联</span></button>
+              <button type="button" class="gx-btn ghost-off" data-gx-toggle="halo" data-on="false" aria-pressed="false">${ic('spark')}<span>文档分区</span></button>
               <div class="gx-vsep" aria-hidden="true"></div>
               <button type="button" class="gx-btn" data-gx-layout-btn aria-haspopup="menu" aria-expanded="false">${ic('layers')}<span data-gx-layout-name>${esc(gm().LAYOUT_NAMES[this.state.layout])}</span></button>
             </div>
@@ -685,9 +685,10 @@
       const ic = (k) => iconHtml(k)
       if (s) {
         const sec = this.model.sectors.find((x) => x.key === s.sectorKey)
+        const themeDist = (s.themes || []).slice(0, 3).map((t) => t.name + ' ' + t.count).join(' · ')
         box.innerHTML = `
           <div class="gx-detail-h"><h3 class="gx-detail-title">${esc(s.name)}</h3><button type="button" class="gx-btn" data-gx-close aria-label="关闭详情">${ic('close')}</button></div>
-          <div class="gx-detail-meta">${s.count} 颗行星（高亮块）${s.theme ? ' · 主题：' + esc(s.theme) : ''}${sec ? ' · 星区：' + esc(sec.name) : ''}</div>
+          <div class="gx-detail-meta">${s.count} 颗行星（高亮块） · 文档夹：${esc(sec ? sec.name : (s.folder || '根目录'))}${themeDist ? ' · 主题：' + esc(themeDist) + ((s.themes && s.themes.length > 3) ? ' 等' : '') : ''}</div>
           <div class="gx-acts">
             <button type="button" class="gx-btn" data-gx-drill="1">${ic('compass')}<span>进入星系</span></button>
             <button type="button" class="gx-btn" data-gx-open-doc>${ic('doc')}<span>文档全文</span></button>
@@ -705,13 +706,15 @@
         box.querySelector('[data-gx-open-doc]').onclick = () => { if (this.ctx.openDocFile) this.ctx.openDocFile(s.filePath) }
         box.querySelector('[data-gx-obsidian]').onclick = () => { if (this.ctx.openInObsidian) this.ctx.openInObsidian(s.filePath, null) }
       } else {
+        const parentStar = this.model.starById.get(p.starId)
         box.innerHTML = `
           <div class="gx-detail-h"><h3 class="gx-detail-title">${esc(p.label)}</h3><button type="button" class="gx-btn" data-gx-close aria-label="关闭详情">${ic('close')}</button></div>
-          <div class="gx-detail-meta">${esc(s ? s.name : '')}${p.createdAt ? ' · ' + esc(fmtDate(p.createdAt)) : ''}</div>
+          <div class="gx-detail-meta">${parentStar ? '所属文档《' + esc(parentStar.name) + '》' : ''}${p.theme ? ' · 主题：' + esc(p.theme) : ''}${p.createdAt ? ' · ' + esc(fmtDate(p.createdAt)) : ''}</div>
           <div class="gx-detail-body">${esc(p.snippet)}</div>
           ${p.tags.length ? '<div class="gx-chips">' + p.tags.slice(0, 8).map((t) => '<button type="button" class="gx-chip" data-gx-tag="' + esc(t) + '" data-on="' + (this.state.activeTagFilter === t) + '">#' + esc(t) + '</button>').join('') + '</div>' : ''}
           <div class="gx-acts">
             <button type="button" class="gx-btn" data-gx-open-block>${ic('block')}<span>原块详情</span></button>
+            <button type="button" class="gx-btn" data-gx-open-doc>${ic('doc')}<span>文档全文</span></button>
             <button type="button" class="gx-btn" data-gx-obsidian>${ic('bolt')}<span>Obsidian</span></button>
             <button type="button" class="gx-btn" data-gx-copy>${ic('copy')}<span>复制</span></button>
             <button type="button" class="gx-btn" data-gx-pfrom>设起点</button>
@@ -724,6 +727,7 @@
           </div>
         `
         box.querySelector('[data-gx-open-block]').onclick = () => this.openSelectedBlock(p.id)
+        box.querySelector('[data-gx-open-doc]').onclick = () => { if (this.ctx.openDocFile) this.ctx.openDocFile(p.filePath) }
         box.querySelector('[data-gx-copy]').onclick = () => { if (this.ctx.copyBlock) this.ctx.copyBlock(p.blockId, p.content) }
         box.querySelector('[data-gx-obsidian]').onclick = () => { if (this.ctx.openInObsidian) this.ctx.openInObsidian(p.filePath, p.lineNumber) }
         box.querySelectorAll('[data-gx-tag]').forEach((b) => {
@@ -914,14 +918,17 @@
       const matches = []
       if (query) {
         for (const s of this.model.stars) {
-          if (s.name.toLowerCase().includes(query) || s.theme.toLowerCase().includes(query)) matches.push({ id: s.id, title: s.name, sub: '恒星系 · ' + s.count + ' 块', isStar: true })
+          const hitTheme = s.theme.toLowerCase().includes(query) || (s.themes || []).some((t) => t.name.toLowerCase().includes(query))
+          if (s.name.toLowerCase().includes(query) || (s.folder || '').toLowerCase().includes(query) || hitTheme) {
+            matches.push({ id: s.id, title: s.name, sub: '文档 · ' + (s.folder || '根目录') + ' · ' + s.count + ' 块', isStar: true })
+          }
         }
         for (const p of this.model.planets) {
           if (matches.length >= 80) break
           const hitTag = p.tags.some((t) => t.toLowerCase().includes(query))
-          if (hitTag || p.content.toLowerCase().includes(query) || p.label.toLowerCase().includes(query)) {
+          if (hitTag || p.content.toLowerCase().includes(query) || p.label.toLowerCase().includes(query) || (p.theme || '').toLowerCase().includes(query)) {
             const st = this.model.starById.get(p.starId)
-            matches.push({ id: p.id, title: p.label || (st ? st.name : ''), sub: (st ? st.name : '') + (hitTag ? ' · 标签命中' : ''), isStar: false })
+            matches.push({ id: p.id, title: p.label || (st ? st.name : ''), sub: (st ? '《' + st.name + '》' : '') + (p.theme ? ' · 主题 ' + p.theme : '') + (hitTag ? ' · 标签命中' : ''), isStar: false })
           }
         }
       }
@@ -961,9 +968,9 @@
     helpHtml() {
       const sec = (title, text) => `<div class="gx-help-sec"><b>${esc(title)}</b><p>${esc(text)}</p></div>`
       return `<div class="gx-help-grid">
-        ${sec('星系隐喻', '恒星＝一篇文档（光球 13–20），行星＝它的高亮块（3.8–6.5，约 3:1 半径差）。≤6 块单圈轨道，7–10 块双圈，10 块以上三圈；行星按文档顺序顺时针落位。同主题文档聚成一个星区，没标主题的进「未标星区」。')}
-        ${sec('连线为什么默认关闭', '星图默认不画连线，保持干净的第一眼星空。「主题连线」把同主题的不同恒星系串成低透明平滑弧线；「标签连线」用冷青虚线连接共享标签的行星（自动过滤「笔记/高亮/摘录」等通用标签）。选中或悬停时只强亮直接邻居，其余降到 25% 透明度；单星邻居最多 12、全图连线最多 800 条防蜘蛛网。')}
-        ${sec('11 项交互怎么呼出', '① 右下小地图：点/拖瞬移，「—」收起；② 钻取：双击恒星或详情卡「进入星系」，面包屑返回；③ 势力包络：顶栏开关打开星域色晕；④ 聚焦子图：详情卡 1–3 跳，非相关节点降到 15% 透明；⑤ 路径规划：「路径」按钮或直接点详情卡设起点/终点，BFS 找最短跳数并支持逐跳定位；⑥ 框选：点「框选」拖框（或按住 Shift 拖框），看 Top5 标签、只看框内、复制清单；⑦ 时间轴：底部滑块与播放按创建时间点亮星系；⑧ 布局切换：同心轨道 / 自由星座 / 星区矩阵，350ms 过渡；⑨ 视角书签：顶部「书签」保存视角+筛选+开关+布局；⑩ 语义缩放：远星区看星区名、中距看恒星名、近距看行星短摘，标签自动避让不叠字；⑪ 键盘与菜单：点选节点后方向键切邻居、Enter 打开原块、Esc 逐层退出；右键或长按弹出快捷菜单。')}
+        ${sec('文档优先的星图', '恒星＝一篇文档（光球 13–20），行星＝这篇文档里的高亮块（3.8–6.5，约 3:1 半径差）；行星环绕所属恒星，默认就能一眼看出「块属于哪篇文档」。≤6 块单圈轨道，7–10 块双圈，10 块以上三圈；行星按文档顺序顺时针落位。同文件夹的文档聚成一个「文档星区」，根目录文档归「根目录」排最后。')}
+        ${sec('主题与标签是次要信息', '同一篇文档可以同时有多个主题：主题只作行星/详情里的次要标记，不再决定星区；详情卡会显示该文档的主题分布（如「宇宙 12 · 认知 3」）。「主题关联」和「标签关联」是默认关闭的次级连线：主题关联按共享主题连接不同文档恒星，标签关联用冷青虚线连接共享标签的行星（自动过滤「笔记/高亮/摘录」等通用标签）。选中或悬停时只强亮直接邻居，其余降透明度；单节点跨系连线最多 12、全图最多 800 条防蜘蛛网。')}
+        ${sec('11 项交互怎么呼出', '① 右下小地图：点/拖瞬移，「—」收起；② 钻取：双击恒星或详情卡「进入星系」，面包屑返回；③ 文档分区包络：顶栏「文档分区」开关打开星域色晕；④ 聚焦子图：详情卡 1–3 跳，非相关节点降到 15% 透明；⑤ 路径规划：「路径」按钮或直接点详情卡设起点/终点，BFS 找最短跳数并支持逐跳定位；⑥ 框选：点「框选」拖框（或按住 Shift 拖框），看 Top5 标签、只看框内、复制清单；⑦ 时间轴：底部滑块与播放按创建时间点亮星系；⑧ 布局切换：同心轨道 / 自由星座 / 星区矩阵，350ms 过渡；⑨ 视角书签：顶部「书签」保存视角+筛选+开关+布局；⑩ 语义缩放：远看文档星区名、中距看文档名、近距看高亮短摘，标签自动避让不叠字；⑪ 键盘与菜单：点选节点后方向键切邻居、Enter 打开原块、Esc 逐层退出；右键或长按弹出快捷菜单。')}
         ${sec('分层返回顺序', '关闭菜单/下拉 → 清框选 → 退路径 → 退聚焦 → 收起时间轴 → 关详情卡 → 退出星系钻取 → 离开星系星图页。手机实体返回键与 Esc 同一顺序，不会直接退出 App。')}
       </div>`
     }
@@ -1628,7 +1635,10 @@
       const query = s.query.trim().toLowerCase()
       const matchSet = query ? new Set() : null
       if (matchSet) {
-        for (const st of this.model.stars) if (st.name.toLowerCase().includes(query) || st.theme.toLowerCase().includes(query)) matchSet.add(st.id)
+        for (const st of this.model.stars) {
+          const hitTheme = st.theme.toLowerCase().includes(query) || (st.themes || []).some((t) => t.name.toLowerCase().includes(query))
+          if (st.name.toLowerCase().includes(query) || (st.folder || '').toLowerCase().includes(query) || hitTheme) matchSet.add(st.id)
+        }
         for (const p of this.model.planets) {
           if (p.label.toLowerCase().includes(query) || p.content.toLowerCase().includes(query) || p.tags.some((t) => t.toLowerCase().includes(query))) matchSet.add(p.id)
         }
@@ -1930,7 +1940,7 @@
             }
             if (!n) continue
             // 星区名放在整片星区最上方恒星之上，不压进星堆中心
-            tryLabel('sec:' + sec.key, sec.name + ' · ' + n, cx / n, minY - 20, { bold: true, size: 12, color: hexToRgba(sec.color, 0.95), bg: 'rgba(10, 16, 28, 0.78)' })
+            tryLabel('sec:' + sec.key, (sec.shortName || sec.name) + ' · ' + n, cx / n, minY - 20, { bold: true, size: 12, color: hexToRgba(sec.color, 0.95), bg: 'rgba(10, 16, 28, 0.78)' })
           }
         }
       }

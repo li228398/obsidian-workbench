@@ -133,9 +133,24 @@ function keyEv(type, key, opts) {
   const expModel = w.HL.galaxyModel.buildModel(w.__HLB.S.snap.blocks)
   ok('画布行星数 = 有效高亮块数（与模型一致）', inst && inst.model.planets.length === expModel.counts.planets, `${inst && inst.model.planets.length}`)
 
-  head('三、常态零连线、开关、详情说明与抽屉优先返回')
+  head('三、文档优先改版、常态零连线、开关、详情说明与抽屉优先返回')
   let st = w.HL.galaxyView.getState()
-  ok('初始常态零连线（主题连线与标签连线均关）', st.themeLinks === false && st.tagLinks === false)
+  ok('星区按文档文件夹聚合（不再按主题分星区）', inst.model.sectors.every((sec) => sec.isRoot || sec.stars.every((s) => s.folder === sec.key)))
+  ok('根目录星区若存在则固定排最后', !inst.model.sectors.some((s) => s.isRoot) || inst.model.sectors[inst.model.sectors.length - 1].key === w.HL.galaxyModel.ROOT_SECTOR)
+  const multiStar = inst.model.stars.find((s) => s.themes && s.themes.length > 1)
+  ok('样例快照的跨主题文档保留多主题 themes 分布', !!multiStar && multiStar.themes.length > 1 && multiStar.themes[0].count >= multiStar.themes[1].count, multiStar ? multiStar.themes.map((t) => t.name + t.count).join('/') : '')
+  ok('顶栏文案走文档优先：主题关联 / 标签关联 / 文档分区', $('[data-gx-toggle="themeLinks"]').textContent.includes('主题关联') && $('[data-gx-toggle="tagLinks"]').textContent.includes('标签关联') && $('[data-gx-toggle="halo"]').textContent.includes('文档分区'))
+  if (multiStar) {
+    inst.selectNode(multiStar.id)
+    const detStar = $('[data-gx-detail]').textContent
+    ok('恒星详情卡显示文档夹与多主题分布', detStar.includes('文档夹') && detStar.includes(multiStar.themes[0].name) && detStar.includes('主题'))
+    const pIn = inst.model.planets.find((p) => p.starId === multiStar.id)
+    inst.selectNode(pIn.id)
+    const detPlanet = $('[data-gx-detail]').textContent
+    ok('行星详情卡显示所属文档并可打开文档全文', detPlanet.includes('所属文档《') && !!$('[data-gx-detail] [data-gx-open-doc]'))
+    inst.selectNode(null)
+  }
+  ok('初始常态零连线（主题关联与标签关联均关）', st.themeLinks === false && st.tagLinks === false)
   $('[data-gx-toggle="themeLinks"]').click()
   $('[data-gx-toggle="tagLinks"]').click()
   $('[data-gx-toggle="halo"]').click()
@@ -145,7 +160,7 @@ function keyEv(type, key, opts) {
 
   $('[data-gx-help]').click()
   await tick(30)
-  ok('点「说明」打开 App 图例抽屉且讲解恒星/行星/11 项交互', $('#drawer') && !$('#drawer').hidden && $('#drawer-body').textContent.includes('11 项交互'))
+  ok('点「说明」打开 App 图例抽屉且讲解文档优先、多主题与 11 项交互', $('#drawer') && !$('#drawer').hidden && $('#drawer-body').textContent.includes('11 项交互') && $('#drawer-body').textContent.includes('文档优先的星图') && $('#drawer-body').textContent.includes('同一篇文档可以同时有多个主题'))
   const backHandled1 = w.__HLB_back()
   ok('图例抽屉开着时按返回先关抽屉、不误退星图', backHandled1 === true && $('#drawer').hidden && w.location.hash === '#/galaxy' && w.HL.galaxyView.isMounted())
 

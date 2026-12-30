@@ -2,13 +2,23 @@
 (function (root) {
   'use strict'
 
-  const UNTAGGED_SECTOR = '未标星区'
+  // 文档优先：星区按文档所在文件夹划分，主题/标签仅作次要属性与按需连线
+  const ROOT_SECTOR = '根目录'
+  const UNTAGGED_SECTOR = ROOT_SECTOR
   const LAYOUTS = ['orbit', 'constellation', 'matrix']
   const LAYOUT_NAMES = { orbit: '同心轨道', constellation: '自由星座', matrix: '星区矩阵' }
   const MAX_DEGREE = 12
   const MAX_THEME_EDGES = 800
   const MAX_TAG_EDGES = 800
   const MAX_TAG_EDGES_PER_TAG = 24
+  const MAX_THEME_EDGES_PER_THEME = 12
+
+  function folderOfPath(filePath) {
+    const s = String(filePath || '').replace(/\\/g, '/').replace(/^\/+/, '')
+    const i = s.lastIndexOf('/')
+    if (i <= 0) return ROOT_SECTOR
+    return s.slice(0, i) || ROOT_SECTOR
+  }
 
   const GENERIC_TAGS = new Set([
     '笔记', '高亮', '摘录', '收藏', '待读', '整理', '日常', '摘抄', '卡片', '记录', '闪念', '想法', '原文', '素材', '未分类',
@@ -303,21 +313,19 @@
           if (t > maxCreated) maxCreated = t
         }
       }
-      // 主导主题：出现次数最多，并列取排序后最先出现的主题
-      let theme = ''
-      let bestN = 0
-      for (const b of bs) {
-        const th = String(b.theme || '').trim()
-        if (!th) continue
-        const n = themeCount.get(th) || 0
-        if (n > bestN) { bestN = n; theme = th }
-      }
+      // 多主题聚合：一份文档可以同时带多个主题，按块数降序记录完整分布；主导主题只作次要着色/摘要
+      const themes = [...themeCount.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      const theme = themes.length ? themes[0].name : ''
+      const folder = folderOfPath(p)
+      const folderRel = folder === ROOT_SECTOR ? '' : folder
       const count = bs.length
       const starR = Math.min(20, 13 + Math.sqrt(count) * 1.45)
       const sid = uniqueId('s:' + (stableHash(p) >>> 0).toString(36))
       const star = {
         id: sid, key: p, filePath: p, fileName, name,
-        theme, sectorKey: theme || UNTAGGED_SECTOR,
+        theme, themes, folder: folderRel, sectorKey: folderRel || ROOT_SECTOR,
         count, starR: +starR.toFixed(2),
         createdAt: Number.isFinite(starCreated) ? starCreated : 0,
         latestAt: starLatest,
@@ -342,7 +350,7 @@
           label: shortText(labelSrc || name, 16) || name,
           snippet: shortText(b.content || '', 72),
           content: b.content || '',
-          tags: cleanTagList(b), theme: String(b.theme || '').trim() || theme,
+          tags: cleanTagList(b), theme: String(b.theme || '').trim(),
           createdAt: toTime(b.createdAt), pr: +pr.toFixed(2),
           ring: o.ring, orbitR: +o.orbitR.toFixed(2), angle: +o.angle.toFixed(4),
           localX: +o.localX.toFixed(2), localY: +o.localY.toFixed(2),
@@ -357,14 +365,21 @@
       if (!themeOrder.includes(star.sectorKey)) themeOrder.push(star.sectorKey)
     }
 
-    // 星区：按包含恒星数降序（未标星区固定排最后），色板循环取色
+    // 星区：按文档文件夹聚合（根目录固定排最后），色板循环取色
     const secMap = new Map()
     for (const s of stars) {
-      if (!secMap.has(s.sectorKey)) secMap.set(s.sectorKey, { key: s.sectorKey, name: s.sectorKey, isUntagged: s.sectorKey === UNTAGGED_SECTOR, stars: [], color: '', colorIdx: 0, pos: {} })
+      if (!secMap.has(s.sectorKey)) {
+        const baseName = s.sectorKey === ROOT_SECTOR ? ROOT_SECTOR : (s.sectorKey.split('/').filter(Boolean).pop() || s.sectorKey)
+        secMap.set(s.sectorKey, {
+          key: s.sectorKey, name: s.sectorKey, shortName: baseName, kind: 'folder',
+          isRoot: s.sectorKey === ROOT_SECTOR, isUntagged: s.sectorKey === ROOT_SECTOR,
+          stars: [], color: '', colorIdx: 0, pos: {},
+        })
+      }
       secMap.get(s.sectorKey).stars.push(s)
     }
     const sectors = [...secMap.values()].sort((a, b) => {
-      if (a.isUntagged !== b.isUntagged) return a.isUntagged ? 1 : -1
+      if (a.isRoot !== b.isRoot) return a.isRoot ? 1 : -1
       if (a.stars.length !== b.stars.length) return b.stars.length - a.stars.length
       return a.name.localeCompare(b.name)
     })
@@ -395,21 +410,32 @@
     const canLink = (a, b) => a !== b && (crossDeg.get(a) || 0) < MAX_DEGREE && (crossDeg.get(b) || 0) < MAX_DEGREE
 
     const themeEdges = []
-    // 按星区主题把恒星沿绕星区中心的极角顺序串成“星座链”（不同恒星系相连、无交叉团块）
-    for (const sec of sectors) {
-      if (sec.isUntagged) continue
-      const ordered = sec.stars.slice().sort((a, b) => {
-        const ca = sec.pos.orbit, cb = sec.pos.orbit
-        const aa = Math.atan2(a.pos.orbit.y - ca.cy, a.pos.orbit.x - ca.cx)
-        const ab = Math.atan2(b.pos.orbit.y - cb.cy, b.pos.orbit.x - cb.cx)
+    // 主题关联（次要、默认关闭）：按「共享主题」连接不同文档恒星，不按星区强行串链
+    const themeIndex = new Map()
+    for (const st of stars) {
+      for (const th of st.themes) {
+        if (!themeIndex.has(th.name)) themeIndex.set(th.name, [])
+        themeIndex.get(th.name).push(st)
+      }
+    }
+    let bcx = 0, bcy = 0
+    for (const st of stars) { bcx += st.pos.orbit.x; bcy += st.pos.orbit.y }
+    if (stars.length) { bcx /= stars.length; bcy /= stars.length }
+    for (const [themeName, group] of [...themeIndex.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      if (group.length < 2) continue
+      const ordered = group.slice().sort((a, b) => {
+        const aa = Math.atan2(a.pos.orbit.y - bcy, a.pos.orbit.x - bcx)
+        const ab = Math.atan2(b.pos.orbit.y - bcy, b.pos.orbit.x - bcx)
         return aa - ab || a.id.localeCompare(b.id)
       })
+      let themeCountEdges = 0
       for (let i = 0; i + 1 < ordered.length; i++) {
         const a = ordered[i], b = ordered[i + 1]
-        if (themeEdges.length >= MAX_THEME_EDGES) break
+        if (themeEdges.length >= MAX_THEME_EDGES || themeCountEdges >= MAX_THEME_EDGES_PER_THEME) break
         if (!canLink(a.id, b.id)) continue
         incDeg(a.id); incDeg(b.id)
-        themeEdges.push({ id: 'te' + themeEdges.length, kind: 'theme', a: a.id, b: b.id, label: sec.key })
+        themeCountEdges++
+        themeEdges.push({ id: 'te' + themeEdges.length, kind: 'theme', a: a.id, b: b.id, label: themeName, theme: themeName })
       }
     }
 
@@ -565,9 +591,9 @@
   }
 
   const api = {
-    UNTAGGED_SECTOR, LAYOUTS, LAYOUT_NAMES, GENERIC_TAGS, SECTOR_PALETTE,
+    ROOT_SECTOR, UNTAGGED_SECTOR, LAYOUTS, LAYOUT_NAMES, GENERIC_TAGS, SECTOR_PALETTE,
     MAX_DEGREE, MAX_THEME_EDGES, MAX_TAG_EDGES,
-    isGenericTag, stableHash, shortText, computeOrbits,
+    isGenericTag, stableHash, shortText, folderOfPath, computeOrbits,
     buildModel, getNeighbors, shortestPath, focusSet, summarizeSelection,
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
