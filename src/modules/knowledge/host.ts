@@ -57,6 +57,7 @@ import { setRelatedBlocksPlugin } from "./ports/02/components/showRelatedBlocksM
 import { showEditBlockModal } from "./ports/02/components/showEditModal.tsx";
 import { generateFarewellMessage } from "./ports/02/services/blockText.ts";
 import {
+  initAnalyticsStorage,
   removeBlockData,
   setPlugin,
   setAnalyticsFileWriter,
@@ -462,6 +463,14 @@ export function createLegacyKnowledgeHost(
       // 导致复习/记忆数据只在内存、重启即丢并告警）。fileWriter 走权威独立文件，plugin 供降级与迁移。
       setPlugin(host as unknown as Plugin);
       setAnalyticsFileWriter(manager.getFileWriter());
+      // 2026-12-30：把 analytics-data.json 首轮加载纳入启动主链路（带 in-flight Promise 锁）。
+      // 此前没人 await 初始化，大河田野首帧 loadPasture 会读到默认 pasture=null → 返回空牧场；
+      // 现在 blocks 就绪时牧场/复习等 analytics 状态也已经就绪，首开不再需要手动重载。
+      try {
+        await initAnalyticsStorage(host.app as unknown as App);
+      } catch (e) {
+        ctx.log(`analytics 初始化失败（不阻塞 blocks 载入）：${e instanceof Error ? e.message : String(e)}`);
+      }
       // 相关高亮块模态依赖此注入（缺则 showRelatedBlocksModal 静默 return、点了没反应）。
       setRelatedBlocksPlugin(host as never);
       let blocks = await getBlocksFromCache();

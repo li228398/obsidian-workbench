@@ -17,8 +17,9 @@ export interface BatchBrowseOp {
 }
 
 interface Props {
+  // skim = 翻阅页的批量翻阅（全库/资源池，随机顺序默认开启）
   // market = 集市「引用素材池」批量翻阅（两池制：已标记计划引用 / 待选去处）
-  mode: 'field' | 'pasture' | 'market'
+  mode: 'field' | 'pasture' | 'market' | 'skim'
   blocks: HighlightBlock[]
   getPills: (b: HighlightBlock) => BatchBrowsePill[]
   getOps: (b: HighlightBlock) => BatchBrowseOp[]
@@ -31,25 +32,44 @@ interface Props {
   onClose: () => void
   skippedIds?: string[]
   onToggleSkip?: (id: string) => void | Promise<void>
+  /** 2026-12-30：默认开启随机顺序（翻阅/复筛）；可在配置区关闭 */
+  shuffleDefault?: boolean
+  onEdit?: (b: HighlightBlock) => void
 }
 
 const PRESETS = [10, 20, 50, 100]
 
-// 各模式展示名：market = 集市引用素材池
-const MODE_LABEL: Record<'field' | 'pasture' | 'market', string> = {
+// 各模式展示名
+const MODE_LABEL: Record<'field' | 'pasture' | 'market' | 'skim', string> = {
+  skim: '翻阅（资源池 / 全库）',
   field: '田野（收件箱）',
   pasture: '复筛（良田）',
   market: '引用素材池（集市）',
 }
-const MODE_TAG: Record<'field' | 'pasture' | 'market', string> = {
+const MODE_TAG: Record<'field' | 'pasture' | 'market' | 'skim', string> = {
+  skim: '翻阅',
   field: '田野',
   pasture: '良田',
   market: '集市',
 }
-const MODE_ICON: Record<'field' | 'pasture' | 'market', string> = {
+const MODE_ICON: Record<'field' | 'pasture' | 'market' | 'skim', string> = {
+  skim: 'book-open',
   field: 'sprout',
   pasture: 'clipboard-list',
   market: 'shopping-cart',
+}
+
+function shuffled<T>(arr: T[], seed: number): T[] {
+  const out = arr.slice()
+  let x = seed || 1
+  for (let i = out.length - 1; i > 0; i--) {
+    x = (x * 1664525 + 1013904223) >>> 0
+    const j = x % (i + 1)
+    const tmp = out[i]
+    out[i] = out[j]
+    out[j] = tmp
+  }
+  return out
 }
 
 // 智能截断：保留语义段落，超长显示滚动
@@ -152,9 +172,13 @@ export default function FieldManorBatchBrowse({
   onClose,
   skippedIds = [],
   onToggleSkip,
+  shuffleDefault = false,
+  onEdit,
 }: Props) {
   const [stage, setStage] = useState<'config' | 'review'>('config')
   const [count, setCount] = useState(20)
+  const [shuffle, setShuffle] = useState(shuffleDefault)
+  const [shuffleSeed, setShuffleSeed] = useState(() => Date.now())
   // C：「稍后」回看开关 —— 打开后只看本轮标了「稍后」的卡
   const [onlySkipped, setOnlySkipped] = useState(false)
   const [selKey, setSelKey] = useState<string>(filterOptions && filterOptions.length > 0 ? filterOptions[0].key : 'all')
@@ -170,7 +194,12 @@ export default function FieldManorBatchBrowse({
     () => (onlySkipped ? allFiltered.filter((b) => skipped.has(b.id)) : allFiltered),
     [allFiltered, onlySkipped, skipped]
   )
-  const list = useMemo(() => baseList.slice(0, count), [baseList, count])
+  // 顺序：随机默认开启（翻阅/复筛），同一轮 seed 固定，避免操作后列表跳动
+  const orderedList = useMemo(
+    () => (shuffle ? shuffled(baseList, shuffleSeed) : baseList),
+    [baseList, shuffle, shuffleSeed]
+  )
+  const list = useMemo(() => orderedList.slice(0, Math.min(count, orderedList.length)), [orderedList, count])
   const [doneOps, setDoneOps] = useState<Map<string, string>>(new Map())
   const [dirInput, setDirInput] = useState('')
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -300,7 +329,7 @@ export default function FieldManorBatchBrowse({
   const cur = list[idx]
 
   if (stage === 'config') {
-    const preview = allFiltered.slice(0, 3)
+    const preview = orderedList.slice(0, 3)
     return (
       <div className='bb'>
         <div className='bb__config'>
@@ -354,6 +383,17 @@ export default function FieldManorBatchBrowse({
             >全部 {allFiltered.length}</button>
           </div>
 
+          <div className='bb__filter'>
+            <span className='bb__filter-label'>顺序</span>
+            <div className='bb__filter-list'>
+              <button
+                className={'bb__filter-chip' + (shuffle ? ' is-active' : '')}
+                onClick={() => { setShuffle((v) => !v); setShuffleSeed(Date.now()); setIdx(0) }}
+                title='随机顺序每次进入配置重新洗牌'
+              ><UiIcon name="shuffle" size={12} /> 随机顺序{shuffle ? '（开）' : '（关）'}</button>
+            </div>
+          </div>
+
           {preview.length > 0 && (
             <div className='bb__preview'>
               <div className='bb__preview-title'>预览（前 {preview.length} 张）</div>
@@ -375,7 +415,7 @@ export default function FieldManorBatchBrowse({
             <button
               className='bb-btn bb-btn--primary'
               disabled={allFiltered.length === 0}
-              onClick={() => { setIdx(0); setStage('review') }}
+              onClick={() => { setShuffleSeed(Date.now()); setIdx(0); setStage('review') }}
             >开始翻阅（{Math.min(count, allFiltered.length)} 张）</button>
           </div>
         </div>

@@ -34,12 +34,14 @@ import {
 import { semanticSimilarity } from '../../utils/semanticSimilarity'
 import { initAnalyticsStorage, getAnalyticsData, getPastureRaw, setPastureRaw, forceSave } from '../../core/memory/analyticsStorage'
 import { landedByPlannedRef } from '../../core/refDiff'
+import { isCitationPlanned } from '../../services/citationService'
 import { buildStrategyActions, rhythmAdvice, weeklyOneLiner } from '../../core/solarAdvice'
 import type { IHighlightBlocksPlugin } from '../index'
 import { loadPasture, savePasture, addPresetDirToPasture, addBlockToField } from '../../components/field-manor/io'
 import { filterPastureReserve } from '../../components/field-manor/dispatch'
 import { getMemoryService } from '../../services/memoryService'
 import FieldManorBatchBrowse from './FieldManorBatchBrowse'
+import SkimPanel from './SkimPanel'
 // 单一定义源：此前本文件另写了一份 BatchBrowsePill（多一个 'pasture'、少一个 'neutral'），
 // 与组件里那份结构不等价，传 getPills 时被判为不同类型
 import type { BatchBrowsePill } from './FieldManorBatchBrowse'
@@ -152,27 +154,28 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   const [pastureCollapsed, setPastureCollapsed] = useState(pastureLayout === 'collapsible')
   const [activeTheme, setActiveTheme] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [activeTab, setActiveTab] = useState<string>('home')
+  const [activeTab, setActiveTab] = useState<string>('skim')
   const hideAdvanced = (props.plugin.settings.fieldManorHideAdvancedModules ?? false)
   /** 批2-③ 卡片密度：紧凑 / 标准 / 宽松，落到根容器 data-density，由 CSS 三档接管 */
   const cardDensity = (props.plugin.settings.fieldManorCardDensity ?? 'cozy')
-  // V6.1 大河田野 V3：五页签 = 首页（仪表盘）/ 筛选 / 资源 / 集市 / 冷区
-  // 旧 tab 值（farm / pasture / workshop / question / lake / barn / fishery / solar）统一走 VIEW_OF 映射，旧调用不炸
+  // V7.2 大河田野：四页签 = 翻阅（默认）/ 筛选 / 资源池 / 引用
+  // 旧 tab 值（farm / pasture / workshop / barn / lake ...）统一走 VIEW_OF 映射，旧调用不炸；
+  // 冷区入口不再单独占页签，并入资源池旧料筛选（暂以资源池承载，避免出现无页签可切的孤岛）。
   const VIEW_OF: Record<string, string> = {
-    home: 'home', solar: 'home', overview: 'home', question: 'home',
+    skim: 'skim', browse: 'skim',
+    home: 'skim', solar: 'home', overview: 'home', question: 'home',
     filter: 'filter', farm: 'filter', field: 'filter', pasture: 'filter',
     resource: 'resource', pool: 'resource', workshop: 'resource',
-    market: 'market',
-    cold: 'cold', lake: 'cold', barn: 'cold', fishery: 'cold',
+    market: 'market', citation: 'market', cite: 'market',
+    cold: 'resource', lake: 'resource', barn: 'resource', fishery: 'resource',
   }
   /** T2.2 六个 chip（定义在 taxonomy.CHIPS）→ 落到哪个页签；仅作兼容保留 */
-  const CHIP_TAB: Record<ChipKey, string> = { overview: 'home', filter: 'filter', workshop: 'resource', market: 'market', question: 'home', cold: 'cold' }
+  const CHIP_TAB: Record<ChipKey, string> = { overview: 'skim', filter: 'filter', workshop: 'resource', market: 'market', question: 'skim', cold: 'resource' }
   const FM_TABS = [
-    { key: 'home', icon: 'house', label: '首页', hint: '仪表盘：五站水位、通过率、近 7 天进料、今日建议' },
-    { key: 'filter', icon: 'door-open', label: '筛选', hint: '初筛决定去留，复筛决定是否进资源池' },
-    { key: 'resource', icon: 'wheat', label: '资源', hint: '资源池：过初筛且过复筛的长期知识资源' },
-    { key: 'market', icon: 'shopping-cart', label: '集市', hint: '分流与引用闭环' },
-    { key: 'cold', icon: 'archive', label: '冷区', hint: '暂放、长期未动、已放走、已归档' },
+    { key: 'skim', icon: 'book-open', label: '翻阅', hint: '打开即一张随机可读卡；换一批、留用、计划引用、直接编辑' },
+    { key: 'filter', icon: 'door-open', label: '筛选', hint: '初筛最近新增，复筛自动晋升的块仍需你判断' },
+    { key: 'resource', icon: 'wheat', label: '资源池', hint: '已入池的长期知识资源与引用去向' },
+    { key: 'market', icon: 'shopping-cart', label: '引用', hint: '计划引用、落地与引用后分流' },
   ] as const
   // 高级模块（谷仓 / 渔场）被关闭时，指向它们的跳转要有明确反馈 —— 否则会 setActiveTab('lake')
   // 再被下面的兜底 effect 弹回首页，用户看到「点了没反应」。
@@ -184,8 +187,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     }
     setActiveTab(VIEW_OF[t] ?? t)
   }
-  // 关闭高级模块时「冷区」页签会隐藏；若此刻正停在冷区，会既无内容又没有页签可切走 → 自动回首页
-  useEffect(() => { if (hideAdvanced && activeTab === 'cold') setActiveTab('home') }, [hideAdvanced, activeTab])
+  // 关闭高级模块时若此刻停在已并入资源池的旧料入口，兜底回资源池/翻阅
+  useEffect(() => { if (hideAdvanced && activeTab === 'cold') setActiveTab('resource') }, [hideAdvanced, activeTab])
   const [solarFullOpen, setSolarFullOpen] = useState(false)
   /** HB-20 筛选仪表盘：默认收起，收起态头部仍给出完整摘要 */
   const [farmDashOpen, setFarmDashOpen] = useState(false)
@@ -261,7 +264,7 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   const [refCardOpen, setRefCardOpen] = useState<Set<string>>(new Set())
   const [candidateLimit, setCandidateLimit] = useState<number>(20)
   const toggleRefCardOpen = useCallback((id: string) => setRefCardOpen((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n }), [])
-  const [batch, setBatch] = useState<{ open: boolean; mode: 'field' | 'pasture' | 'market' }>({ open: false, mode: 'field' })
+  const [batch, setBatch] = useState<{ open: boolean; mode: 'field' | 'pasture' | 'market' | 'skim' }>({ open: false, mode: 'field' })
   const [refDir, setRefDir] = useState('')
   const [presetDirs, setPresetDirs] = useState<string[]>(pd.presetDirs ?? [])
   const [newPresetDir, setNewPresetDir] = useState('')
@@ -3144,6 +3147,28 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
     })
   }
 
+  const skimBatchPool = pastureBlocks.length > 0 ? pastureBlocks : activeBlocks
+  const skimPillsFn = (b: HighlightBlock): BatchBrowsePill[] => {
+    const out: BatchBrowsePill[] = []
+    if (b.theme) out.push({ text: b.theme, icon: 'sparkles', tone: 'neutral' })
+    if (isCitationPlanned(b) || plannedIdSet.has(b.id)) out.push({ text: '计划引用', icon: 'pin', tone: 'ripe' })
+    if (curatedSet.has(b.id)) out.push({ text: '已留用', icon: 'star', tone: 'picked' })
+    if (out.length === 0) out.push({ text: '未整理', icon: 'file-text', tone: 'fresh' })
+    return out
+  }
+  const skimOpsFn = (b: HighlightBlock) => {
+    const planned = isCitationPlanned(b) || plannedIdSet.has(b.id)
+    const curated = curatedSet.has(b.id)
+    return [
+      { label: curated ? '取消留用' : '留用', icon: curated ? 'star' : 'check', onClick: () => { void toggleCurated(b.id) } },
+      { label: planned ? '取消引用' : '计划引用', icon: planned ? 'undo-2' : 'pin', onClick: () => { void plugin.togglePlanToCite(b.id) } },
+      ...(onEdit
+        ? [{ label: '编辑', icon: 'pencil', primary: true, ghost: true, onClick: () => onEdit(b), autoNext: false }]
+        : [{ label: '去原文', icon: 'arrow-up-right', primary: true, ghost: true, onClick: () => onNavigate(b.filePath, b.lineNumber, b.id), autoNext: false }]),
+      { label: '稍后', icon: 'clock', ghost: true, onClick: () => { void onToggleSkip(b.id) } },
+    ]
+  }
+
   return (
     <CardLifecycleCtx.Provider value={lifecycleSets}>
     <BlockPreviewCtx.Provider value={previewCtxValue}>
@@ -3168,6 +3193,31 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
           </React.Fragment>
         ))}
       </nav>
+      {/* V7.2 翻阅（默认首页）：打开即一张随机可读卡，零配置；资源池为空时自动落全库 */}
+      {activeTab === 'skim' && (
+        <SkimPanel
+          blocks={activeBlocks}
+          poolBlocks={pastureBlocks}
+          curatedSet={curatedSet}
+          plannedIdSet={plannedIdSet}
+          busy={busy}
+          onEdit={(b) => onEdit?.(b)}
+          onNavigate={(b) => onNavigate(b.filePath, b.lineNumber, b.id)}
+          onToggleCurated={toggleCurated}
+          onTogglePlan={async (id) => {
+            if (busy) return
+            try {
+              await plugin.togglePlanToCite(id)
+            } catch (e) {
+              new Notice('计划引用标记失败：' + (e instanceof Error ? e.message : String(e)))
+            }
+          }}
+          onToggleSkip={onToggleSkip}
+          onOpenBatch={() => setBatch({ open: true, mode: 'skim' })}
+          onGoFilter={() => goTab('filter')}
+          onGoPool={() => goTab('resource')}
+        />
+      )}
       {/* 2026-11-29：首页流向卡从横向滚动改为竖向树（用户反馈横向溢出、窄屏难读）。
           主线 河 → 田 → 分发，良田分三条流向（工坊/集市/问题台），底部归档。
           数字口径完全不变：waterLevel.counts + 三个分发集合，只是排布换了。 */}
@@ -3471,24 +3521,30 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
       {batch.open && (
         <FieldManorBatchBrowse
           mode={batch.mode}
-          blocks={batch.mode === 'field' ? fieldCandidates : batch.mode === 'market' ? marketPool : pastureReserveFiltered}
+          blocks={batch.mode === 'field' ? fieldCandidates : batch.mode === 'market' ? marketPool : batch.mode === 'skim' ? skimBatchPool : pastureReserveFiltered}
           onClose={() => setBatch({ open: false, mode: 'field' })}
-          getPills={batch.mode === 'field' ? fieldPillsFn : batch.mode === 'market' ? marketPillsFn : pasturePillsFn}
-          getOps={batch.mode === 'field' ? fieldOpsFn : batch.mode === 'market' ? marketOpsFn : pastureOpsFn}
+          getPills={batch.mode === 'field' ? fieldPillsFn : batch.mode === 'market' ? marketPillsFn : batch.mode === 'skim' ? skimPillsFn : pasturePillsFn}
+          getOps={batch.mode === 'field' ? fieldOpsFn : batch.mode === 'market' ? marketOpsFn : batch.mode === 'skim' ? skimOpsFn : pastureOpsFn}
           filterOptions={batch.mode === 'market'
             ? [{ key: 'all', label: '全部' }, { key: 'plan', label: '计划引用' }, { key: 'selected', label: '已选' }, { key: 'directed', label: '已定方向' }]
             : batch.mode === 'field'
               ? [{ key: 'all', label: '全部' }, { key: 'ripe', label: '留下' }, { key: 'raw', label: '未留下' }, { key: 'picked', label: '我挑' }]
-              : [{ key: 'all', label: '全部' }, { key: 'rated', label: '3 分' }, { key: 'fav', label: '收藏' }, { key: 'trade', label: '待交易' }]}
+              : batch.mode === 'skim'
+                ? [{ key: 'all', label: '全部' }, { key: 'curated', label: '已留用' }, { key: 'planned', label: '计划引用' }]
+                : [{ key: 'all', label: '全部' }, { key: 'rated', label: '3 分' }, { key: 'fav', label: '收藏' }, { key: 'trade', label: '待交易' }]}
           filterFn={batch.mode === 'market'
             ? (b, k) => k === 'plan' ? !!(b as any).planToCite : k === 'selected' ? refSel.includes(b.id) : k === 'directed' ? ((plannedRefs.find((r) => r.blockId === b.id)?.directions?.length) ?? 0) > 0 : true
             : batch.mode === 'field'
               ? (b, k) => k === 'ripe' ? ripeSet.has(b.id) : k === 'raw' ? !ripeSet.has(b.id) : k === 'picked' ? fieldPicked.includes(b.id) : true
-              : (b, k) => k === 'rated' ? (b.userRating ?? 0) === 3 : k === 'fav' ? !!(b as any).isFavorite : k === 'trade' ? pastureTradeSet.has(b.id) : true}
-          directions={directionTags}
+              : batch.mode === 'skim'
+                ? (b, k) => k === 'curated' ? curatedSet.has(b.id) : k === 'planned' ? (isCitationPlanned(b) || plannedIdSet.has(b.id)) : true
+                : (b, k) => k === 'rated' ? (b.userRating ?? 0) === 3 : k === 'fav' ? !!(b as any).isFavorite : k === 'trade' ? pastureTradeSet.has(b.id) : true}
+          directions={batch.mode === 'skim' ? undefined : directionTags}
           onAssignDirection={(blockId, dir) => handleAssignDirection(dir, blockId)}
           skippedIds={pd.skippedIds ?? []}
           onToggleSkip={onToggleSkip}
+          shuffleDefault={batch.mode === 'skim' || batch.mode === 'pasture'}
+          onEdit={onEdit}
         />
       )}
       {/* 右下角浮动操作：快速批量翻阅 / 回顶 */}
@@ -3553,6 +3609,8 @@ const { plugin, app, onNavigate, onEdit, isMobile } = props
   elapsedDays={elapsedDays}
   renderFocusCard={renderFocusCard}
   sortCmp={sortCmp}
+  onGoSkim={() => goTab('skim')}
+  totalBlocks={activeBlocks.length}
 />
 
       {/* HB-20 筛选仪表盘：夹在田野筛选区与良田列表之间，数字全部取自下方两个列表的真源数组 */}

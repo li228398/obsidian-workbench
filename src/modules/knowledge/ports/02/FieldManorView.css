@@ -157,11 +157,14 @@
 	.field-manor-view-container .fm-stall:hover,
 	.field-manor-view-container .fm-mdash-cell:hover { transform: none; }
 	.field-manor-view-container .fm-chip:active { transform: none; }
+}
 
 /* ===== 大河田野移动端打磨（2026-12-22 · 豆包工作） =====
    河段条 + 总览/筛选/工坊/集市页签两条 sticky 互相顶压并盖住「初筛」头卡；
-   窄屏取消吸顶改为跟随滚动的单行横滚条，页签加高到触控高度，头卡不再被压。 */
-@media (max-width: 640px) {
+   窄屏取消吸顶改为跟随滚动的单行横滚条，页签加高到触控高度，头卡不再被压。
+   2026-12-30 修复：此前少了上一条 @media 的闭合括号，本段被嵌进 prefers-reduced-motion，
+   普通设备不命中 → 仍吸顶压住头卡；断点也从 640 提到 768，覆盖 2x 屏（1334px≈667 CSS px）与平板窄窗。 */
+@media (max-width: 768px) {
 	.field-manor-view-container .fm-flowbar.fm-flowbar,
 	.field-manor-view-container .fm-topbar.fm-topbar {
 		position: static;
@@ -213,5 +216,4 @@
 	.field-manor-view-container .fm-head {
 		margin-top: 2px;
 	}
-}
 }

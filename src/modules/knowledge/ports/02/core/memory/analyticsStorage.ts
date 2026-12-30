@@ -57,6 +57,11 @@ interface PendingUpdates {
 let pendingUpdates: PendingUpdates = {}
 let saveTimeout: ReturnType<typeof setTimeout> | null = null
 let initialized = false
+// 2026-12-30 · 豆包工作：并发/先后调用共享同一次加载。
+// 此前 `initialized` 只在函数末尾置 true，却没有任何 in-flight 锁：
+// 大河田野 reload 先读 getPastureRaw()（若 analytics 尚未加载会拿到 null，再降级读已删除的旧 data.json 键 → 得到空牧场，
+// 随后一次保存就会把 analytics-data.json 里的牧场数据覆盖成空）。所有调用统一 await 这一次加载，杜绝首开竞态。
+let initPromise: Promise<void> | null = null
 // 养分变动明细：每次余额变化记录一条（时间/数额/来源），用于养分管理卡片展示。
 // 自动上限：≤20 条全保留；>20 条时仅保留最近 1 天的条目（防缓存无限膨胀）。
 export type NutrientLogEntry = { ts: number; delta: number; source: string }
@@ -169,9 +174,20 @@ let currentData: HealthReportAnalyticsData = {
   pasture: null
 }
 
-export async function initAnalyticsStorage(app: App): Promise<void> {
-  if (initialized) return
+export function initAnalyticsStorage(app: App): Promise<void> {
+  if (initialized) return Promise.resolve()
+  if (!initPromise) {
+    initPromise = loadAnalyticsStorage(app).finally(() => {
+      // 成功时 initialized 已在加载末尾置 true；失败/异常时释放锁，下一次调用可重试
+      if (!initialized) initPromise = null
+    })
+  }
+  return initPromise
+}
 
+async function loadAnalyticsStorage(app: App): Promise<void> {
+  // 保留 app 参数供既有调用约定；加载路径走 fileWriterRef / pluginRef
+  void app
   let shouldRemoveOldKey = false
   let fileExisted = false
 

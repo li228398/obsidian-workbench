@@ -10,6 +10,7 @@ import { getDwellService, initDwellService } from "./ports/02/core/dwell.ts";
 import { getMemoryService, initMemoryService } from "./ports/02/services/memoryService.ts";
 import { getCacheManager } from "./ports/02/core/storage.ts";
 import { forceSave } from "./ports/02/core/memory/analyticsStorage.ts";
+import { onHighlightChange } from "./ports/02/services/changeBus.ts";
 import { getStyleManager } from "./ports/02/services/styleManager.ts";
 import { removeCardLayout } from "./ports/02/services/cardLayoutStyles.ts";
 import { cancelScheduledMirror } from "./ports/02/services/mirrorExport.ts";
@@ -62,6 +63,14 @@ let activeHost: ReturnType<typeof createLegacyKnowledgeHost> | null = null;
 let startupExportTimer: ReturnType<typeof setTimeout> | null = null;
 /** 引用计数全库扫描延后到启动后空闲执行（2026-12-21 · C-01） */
 let recountTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 知识模块注册的 React 视图类型（收到 changeBus 广播时统一调用 refresh 重取最新 blocks） */
+const KNOWLEDGE_REACT_VIEW_TYPES = new Set<string>([
+  'lighthouse-sidebar-view', 'friend-view', 'stats-view', 'star-map-view', 'recycle-bin-view',
+  'flomo-view', 'memoria-view', 'highlight-blocks-view', 'highlight-blocks-sidebar-view',
+  'reference-manager-view', 'memory-eco-view', 'growth-trajectory-view', 'field-manor-view',
+  'mine-view', 'writing-desk-view', 'organize-desk-view', 'browse-view', 'health-center-view',
+]);
 
 /**
  * M3-88 · 把内核设置桶的两个「对外通道」开关投影进 02 的 settings。
@@ -430,6 +439,29 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
       const host = createLegacyKnowledgeHost(ctx, services);
       activeHost = host;
       bindSettingsIntegration(ctx, host);
+
+      // 2026-12-30：changeBus 原先只有 emit、没有任何订阅方 —— 打开中的 React 视图拿到的是
+      // 挂载时的 plugin.blocks 快照；后台重扫/编辑/同步计划引用后，界面仍显示旧数据甚至空态，
+      // 用户体感就是「要点一次重载才出来」。这里统一让知识类视图（含大河田野）重渲染拿最新 blocks。
+      try {
+        const offHighlightChange = onHighlightChange(() => {
+          try {
+            services.appPort.workspace.iterateAllLeaves((leaf: unknown) => {
+              const view = (leaf as { view?: { getViewType?: () => string; refresh?: () => unknown } } | null)?.view;
+              if (!view || typeof view.refresh !== 'function') return;
+              const type = typeof view.getViewType === 'function' ? view.getViewType() : '';
+              if (KNOWLEDGE_REACT_VIEW_TYPES.has(type)) {
+                try { void view.refresh(); } catch (e) { ctx.log(`视图刷新失败（${type}）：${e instanceof Error ? e.message : String(e)}`); }
+              }
+            });
+          } catch (e) {
+            ctx.log(`变更广播刷新视图失败：${e instanceof Error ? e.message : String(e)}`);
+          }
+        });
+        disposers.push(offHighlightChange);
+      } catch (e) {
+        ctx.log(`变更订阅挂载失败：${e instanceof Error ? e.message : String(e)}`);
+      }
 
       // M3-88：先把两个对外通道开关投影进 host.settings，**早于 loadBlocks** ——
       // `saveBlockData` 内部会 `scheduleMirrorExport(plugin, blocks)`，开关晚一步就白挂一次。

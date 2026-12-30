@@ -103,6 +103,9 @@ export function FieldPanel(props: {
   renderFocusCard: (item: any, i: number) => React.ReactNode
   // 泛型：收件箱元素是 InboxItem、牧场元素是 HighlightBlock，排序工具两边共用
   sortCmp: <T>(arr: T[], k: string) => T[]
+  /** V7.2：最近 7 天无新增时的假空态兜底 —— 引导去翻阅全库，而不是死胡同文案 */
+  onGoSkim?: () => void
+  totalBlocks?: number
 }) {
   const {
     showFieldPick, setShowFieldPick, busy, ripeMarks, inbox, ripeCount, fieldPickedInInbox,
@@ -111,7 +114,7 @@ export function FieldPanel(props: {
     setFieldWin, fieldCollapsed, setFieldCollapsed, inboxGroups, collapsedBatches, setCollapsedBatches,
     autoDaysInput, setAutoDaysInput, defaultRipenDays, saveAutoDays, capture, setCapture, doCapture,
     autoRoute, setAutoRoute, routeTheme, pd, blocks, nowTick, flatInbox, moveRipeToPasture, setBatch,
-    ripeGroup, elapsedDays, renderFocusCard, sortCmp,
+    ripeGroup, elapsedDays, renderFocusCard, sortCmp, onGoSkim, totalBlocks,
   } = props
   // 自动入牧场阈值（0 = 用默认）。把「已成熟 N 天」补成「还有 N 天入牧场」——
   // 之前只显示成熟了多久，用户看不出到底要等到什么时候，长时间没动静就像卡住了。
@@ -210,7 +213,20 @@ export function FieldPanel(props: {
             })}
           </div>
         )}
-        {filteredInbox.length === 0 && <div className="fm-empty" style={{ fontSize: '12px', opacity: 0.6 }}>{inbox.length === 0 ? '这里空了。去收件箱看看有没有新东西' : '该筛选下没有块'}</div>}
+        {filteredInbox.length === 0 && (
+          <div className="fm-empty" style={{ fontSize: '12px', opacity: 0.72, lineHeight: 1.7, flexWrap: 'wrap' }}>
+            {inbox.length === 0
+              ? ((totalBlocks ?? 0) > 0
+                ? `最近 7 天没有新增高亮块；全库还有 ${totalBlocks} 块，去翻阅页随机回看，或直接批量翻阅。`
+                : '还没有高亮块。先在笔记里选一段文字建高亮块，或在下方快速采集。')
+              : '该筛选下没有块'}
+            {inbox.length === 0 && onGoSkim && (
+              <button type="button" className="fm-btn primary" style={{ marginLeft: 4, minHeight: 30 }} onClick={onGoSkim}>
+                <UiIcon name="book-open" size={12} /> 去翻阅
+              </button>
+            )}
+          </div>
+        )}
         <SectionBody mode={fieldLayout} itemsLen={filteredInbox.length} win={fieldWin} setWin={setFieldWin} collapsed={fieldCollapsed} setCollapsed={setFieldCollapsed}>
           {!smartBatch ? (
             <div className="fm-masonry">

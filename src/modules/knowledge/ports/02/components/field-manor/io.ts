@@ -1,6 +1,6 @@
 import { App, Notice, normalizePath } from 'obsidian'
 import type { IHighlightBlocksPlugin } from '../../types'
-import { getPastureRaw, setPastureRaw, forceSave } from '../../core/memory/analyticsStorage'
+import { getPastureRaw, setPastureRaw, forceSave, initAnalyticsStorage } from '../../core/memory/analyticsStorage'
 import type { PastureData } from './model'
 import { normalizePastureData } from '../../core/schemaGuards'
 // 与记忆森林共用同一个存储键字面量（那边用它做一次性迁移，这里是活跃读写）。
@@ -42,6 +42,13 @@ async function writeWorkshopHistoryFile(plugin: IHighlightBlocksPlugin, history:
 }
 
 export async function loadPasture(plugin: IHighlightBlocksPlugin): Promise<PastureData> {
+  // 2026-12-30：先确保 analytics 加载完成，避免首开时 currentData.pasture 还是默认 null，
+  // 误判为“无牧场数据”并降级到已被迁移删除的旧 data.json 键，读到空数据甚至随后把空数据写回覆盖。
+  try {
+    await initAnalyticsStorage(plugin.app)
+  } catch {
+    /* 极端环境无 app 时保持旧降级路径 */
+  }
   // P2-1：牧场数据已收敛到 analytics-data.json 的 pasture 子键（由 initAnalyticsStorage 从旧 data.json 键一次性迁移）。
   // 优先读新位置；若为空（未迁移/极端场景）降级读 data.json 旧键，保证兼容。
   let pd: any = null
