@@ -43,9 +43,10 @@ const swText = fs.readFileSync(path.join(HERE, 'service-worker.js'), 'utf8')
 const bridgeText = fs.readFileSync(path.join(HERE, 'src', 'native-bridge.js'), 'utf8')
 // 真源在 app/verify（上一级就是 apk-src），交付副本在 交付/高亮块App-Web/verify（要上两级）。
 // 两个位置都支持，副本才能独立跑同一套回归；找不到要显式失败，别让空串把「只读」断言混过去。
-const SCANNER_REL = path.join('apk-src', 'app', 'src', 'main', 'java', 'com', 'highlightblock', 'reader', 'VaultScanner.java')
+const SCANNER_REL = path.join('app', 'src', 'main', 'java', 'com', 'highlightblock', 'reader', 'VaultScanner.java')
 let scannerText = ''
-for (const base of [path.join(HERE, '..'), path.join(HERE, '..', '..')]) {
+// APK 工程已收进 apps/highlight-app/android-shell/（旧 apk-src 布局仅作兼容）
+for (const base of [path.join(HERE, 'android-shell'), path.join(HERE, 'apk-src'), path.join(HERE, '..', 'android-shell'), path.join(HERE, '..', 'apk-src')]) {
   const p = path.join(base, SCANNER_REL)
   if (fs.existsSync(p)) { scannerText = fs.readFileSync(p, 'utf8'); break }
 }
@@ -194,7 +195,7 @@ function makeDom(query) {
   ok('有导入合并回执入口', !!$('#set-ack-import') && !!$('#set-ack-file'))
   const cardTxt = $$('.set-sec').find((s) => /创作数据与同步/.test(s.textContent))?.textContent || ''
   ok('写明只读 / 非实时双向', /只读/.test(cardTxt) && /不是实时双向同步/.test(cardTxt))
-  ok('写明 SAF 只读扫不到 ack', /SAF/.test(cardTxt) && /usage-ack/.test(cardTxt))
+  ok('写明安卓自动扫 usage-ack、扫不到可手选（只读目录扫不到回执的盲区靠导入补上）', /自动扫/.test(cardTxt) && /usage-ack/.test(cardTxt) && /手选/.test(cardTxt))
   ok('写明事件不带正文不带次数', /不带正文、不带次数/.test(cardTxt))
   const st = w.__HLB.store
   const file = 'hlb-usage-20261106-ab12cd34.json'

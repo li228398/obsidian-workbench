@@ -320,6 +320,44 @@ async function main() {
   await tick(30)
   ok('C3 补来源后数量只增不减', H.store.loadDraft().src.length >= beforeSrcLen)
 
+  // 4b) 草稿库：主动保存不淘汰、入库后自动同步、换稿/新开不丢、未点正文框时默认接到文末
+  if (!$('#dw-text')) { w.location.hash = '#/draft'; H.render(); await tick(60) }
+  ok('写作区头部有标题行、保存按钮、草稿库入口；低频的使用记录按钮收进折叠区', !!$('#dw-title') && !!$('#dw-save') && !!$('#dw-hist') && !!$('#dw-usage') && !!$('#dw-usage').closest('.dw-more'))
+  ok('正文框下方有可见的保存状态', !!$('#dw-save-state') && /已保存|边打边存/.test($('#dw-save-state').textContent))
+  H.store.saveDraft({ text: '第一篇：关于复盘的草稿正文内容', src: afterMulti.src.slice(0, 1) })
+  H.render(); await tick(40)
+  $('#dw-save').click(); await tick(30)
+  ok('点「保存到草稿库」弹出命名抽屉，默认标题取自首行', !!$('#ds-title') && /复盘/.test($('#ds-title').value))
+  $('#ds-title').value = '复盘笔记'
+  $('#ds-do').click(); await tick(30)
+  const lib = H.store.loadDraftLib()
+  ok('存入后草稿库 1 篇、标题为自定义名、当前稿已关联 libId', lib.length === 1 && lib[0].title === '复盘笔记' && !!H.store.loadDraft().libId)
+  ok('保存按钮变为「已存入草稿库」且草稿库计数更新', /已存入草稿库/.test($('#dw-save').textContent) && /草稿库（1/.test($('#dw-hist').textContent))
+  const ta2 = $('#dw-text')
+  ta2.value = '第一篇：关于复盘的草稿正文内容，又补了一句'
+  ta2.dispatchEvent(new w.Event('input'))
+  await tick(500)
+  ok('入库后继续写：自动保存同步到草稿库那一篇', H.store.loadDraftLib()[0].text.includes('又补了一句'))
+  H.store.draftArchiveAndNew(); await tick(10)
+  ok('新开一篇：库内仍保留该篇、未重复进入自动备份、编辑区清空', H.store.loadDraftLib().length === 1 && H.store.loadDraftHistory().length === 0 && !H.store.loadDraft().libId && H.store.loadDraft().text === '')
+  H.store.saveDraft({ text: '已有正文结尾' }); H.render(); await tick(40)
+  $('#dw-find').click(); await tick(60)
+  $('#cs-list [data-cs-id]').click(); await tick(40)
+  const untouchedText = H.store.loadDraft().text
+  ok('没点过正文框就找素材插入：接在已有正文之后而不是顶部', untouchedText.startsWith('已有正文结尾'), JSON.stringify(untouchedText.slice(0, 20)))
+  H.openDraftLibraryDrawer(); await tick(40)
+  ok('草稿库抽屉分「我的草稿」与「自动备份」两区', /我的草稿 · 1/.test($('#drawer-body').textContent) && /自动备份 · \d+\/10/.test($('#drawer-body').textContent))
+  $('#drawer-body [data-dl-open]').click(); await tick(60)
+  ok('打开库内一篇：当前稿即该篇，原未入库稿进入自动备份', H.store.loadDraft().libId === lib[0].lid && H.store.loadDraft().text.includes('又补了一句') && H.store.loadDraftHistory().length === 1)
+  ok('打开后标题行显示该篇标题', ($('#dw-title') || {}).textContent === '复盘笔记')
+  for (let i = 0; i < 12; i++) H.store.draftLibUpsert({ lid: 'lx' + i, title: '批量' + i, text: '批量正文' + i })
+  ok('草稿库超过 10 篇也不淘汰主动保存的稿', H.store.loadDraftLib().length === 13)
+  const beforeDel = H.store.loadDraft().text
+  H.store.draftLibDelete(lib[0].lid)
+  ok('删除正在写的库内稿：只解除关联，正文仍在编辑区', !H.store.loadDraft().libId && H.store.loadDraft().text === beforeDel && H.store.loadDraftLib().length === 12)
+  H.store.draftLibRename('lx0', '新名字')
+  ok('重命名库内稿生效', (H.store.loadDraftLib().find((x) => x.lid === 'lx0') || {}).title === '新名字')
+
   // 5) T1 云同步卡含最近日志行且记录抽屉可打开（在「我的/设置」页渲染）
   w.location.hash = '#/health'
   H.render()

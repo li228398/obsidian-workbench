@@ -208,6 +208,20 @@ async function hideChrome(cdp) {
     await cleanToasts(cdp)
     await savePng(cdp, '01-移动端-1.1写作区首屏-工具行与来源清单-纸页.png', { x: 0, y: 0, width: 390, height: 844, scale: 2 })
 
+    // 保存到草稿库：命名抽屉（默认标题取自首行）
+    await evalJs(cdp, `(() => { document.getElementById('dw-save').click(); return true; })()`)
+    await sleep(360)
+    await shootFixed(cdp, '16-移动端-保存到草稿库命名抽屉-默认取首行-纸页.png', '#drawer .drawer-sheet')
+    await evalJs(cdp, `(() => { window.__HLB.closeDrawer(); return true; })()`)
+    await sleep(120)
+
+    // 低频的「使用记录同步」收进折叠区：展开态 + 来源清单说明位置
+    await evalJs(cdp, `(() => { const d = document.querySelector('.dw-more:not(.dw-snap)'); if (d) d.open = true; d.scrollIntoView({ block: 'center' }); return true; })()`)
+    await sleep(200)
+    await shootEl(cdp, '17-移动端-使用记录同步收进更多折叠区-纸页.png', '.dw-more:not(.dw-snap)')
+    await evalJs(cdp, `(() => { const d = document.querySelector('.dw-more:not(.dw-snap)'); if (d) d.open = false; window.scrollTo(0, 0); return true; })()`)
+    await sleep(120)
+
     // C2 找素材：默认空搜索（最近用过 + 我收藏）
     await evalJs(cdp, `(() => { document.getElementById('dw-find').click(); return true; })()`)
     await sleep(360)
@@ -272,15 +286,19 @@ async function hideChrome(cdp) {
     await shootFixed(cdp, '08-移动端-三档复制与md导出格式菜单-纸页.png', '#drawer .drawer-sheet')
     await evalJs(cdp, `(() => { window.__HLB.closeDrawer(); return true; })()`)
 
-    // C4 最近草稿保险箱：先归档一篇再开一篇造历史记录
+    // C4 草稿库：先主动存入一篇（我的草稿），再换一篇未入库的稿新开（自动备份）
     await evalJs(cdp, `(() => {
-      window.__HLB.store.draftArchiveAndNew();
-      window.__HLB.openDraftHistoryDrawer();
+      const H = window.__HLB;
+      H.store.draftLibSave('复盘：素材如何变成论证');
+      H.store.draftArchiveAndNew();
+      H.store.saveDraft({ text: '第二篇还没存进草稿库的草稿，新开时自动留底。' });
+      H.store.draftArchiveAndNew();
+      H.openDraftLibraryDrawer();
       return true;
     })()`)
     await sleep(300)
-    await shootFixed(cdp, '09-移动端-最近草稿保险箱抽屉-纸页.png', '#drawer .drawer-sheet')
-    await evalJs(cdp, `(() => { window.__HLB.closeDrawer(); window.__HLB.store.loadDraftHistory().forEach(h => {}); return true; })()`)
+    await shootFixed(cdp, '09-移动端-草稿库抽屉-我的草稿与自动备份两区-纸页.png', '#drawer .drawer-sheet')
+    await evalJs(cdp, `(() => { window.__HLB.closeDrawer(); return true; })()`)
 
     // C3 写后识别来源抽屉：恢复一篇有正文的稿触发识别
     await evalJs(cdp, `(() => {

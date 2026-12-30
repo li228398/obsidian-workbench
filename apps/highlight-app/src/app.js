@@ -7025,6 +7025,180 @@
     toast('已插入「' + tpl.label + '」骨架 · 把卡片正文搬进对应段落')
   }
 
+  /** 写作区保存状态用的时间：HH:mm:ss */
+  function fmtClock(ts) {
+    const d = new Date(Number(ts) || Date.now())
+    const two = (n) => String(n).padStart(2, '0')
+    return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds())
+  }
+
+  /** 局部刷新写作区头部（标题 / 保存按钮 / 草稿库计数 / 来源计数），不重绘 textarea，保住光标与滚动 */
+  function refreshDraftHead() {
+    const d = store.loadDraft()
+    const dt = draftToolsApi()
+    const title = d.title || (dt && dt.buildDraftTitle ? dt.buildDraftTitle(d.text) : '未命名草稿')
+    const tEl = $('dw-title')
+    if (tEl) { tEl.textContent = title; tEl.title = title; tEl.classList.toggle('is-empty', title === '未命名草稿'); tEl.classList.toggle('is-auto', title !== '未命名草稿' && !d.title) }
+    const saveBtn = $('dw-save')
+    if (saveBtn) {
+      saveBtn.disabled = !!d.libId
+      saveBtn.classList.toggle('is-on', !!d.libId)
+      saveBtn.innerHTML = ic(d.libId ? 'check' : 'doc') + `<span>${d.libId ? '已存入草稿库' : '保存到草稿库'}</span>`
+    }
+    const histBtn = $('dw-hist')
+    if (histBtn) {
+      const total = store.loadDraftLib().length + store.loadDraftHistory().length
+      histBtn.innerHTML = ic('folder') + `<span>草稿库${total ? `（${total}）` : ''}</span>`
+    }
+    const nEl = $('dw-src-n')
+    if (nEl) nEl.textContent = String(d.src.length)
+    const stEl = $('dw-src-title')
+    if (stEl) stEl.textContent = '来源卡片 · ' + d.src.length + ' 张'
+    const has = !!(d.src.length || d.text)
+    ;['dw-copy', 'dw-export-menu', 'dw-md', 'dw-clear'].forEach((id) => { const b = $(id); if (b) b.disabled = !has })
+  }
+
+  /** 保存到草稿库：起个名字（默认取首行），已入库的稿由自动保存同步更新，无需重复保存 */
+  function openDraftSaveDrawer(cur) {
+    const d = cur || store.loadDraft()
+    if (!d.text.trim() && !d.src.length) { toast('草稿还是空的，先写几句再保存'); return }
+    const dt = draftToolsApi()
+    const defTitle = d.title || (dt && dt.buildDraftTitle ? dt.buildDraftTitle(d.text) : '')
+    openDrawer('存入草稿库', `<div class="rt-day-detail">
+        <p class="rt-note">给这篇草稿起个名字，方便以后在草稿库里找到。</p>
+        <input id="ds-title" class="cite-search" type="text" maxlength="40" placeholder="未命名草稿" value="${esc(defTitle)}" autocomplete="off">
+        <p class="rt-note muted">存入后继续写也会自动更新这一篇；换一篇写时点「新开一篇」即可。</p>
+      </div>
+      <div class="dw-confirm-ops"><button type="button" class="mini dw-primary" id="ds-do">存入草稿库</button></div>`)
+    const inp = $('ds-title')
+    const doSave = () => {
+      const r = store.draftLibSave(inp ? inp.value : '')
+      if (!r.ok) { toast('草稿还是空的，先写几句再保存'); return }
+      closeDrawer()
+      refreshDraftHead()
+      const st = $('dw-save-state')
+      if (st) st.textContent = '已保存 ' + fmtClock(Date.now()) + ' · 草稿库已同步'
+      toast(`已存入草稿库《${r.title}》（共 ${r.count} 篇）`)
+    }
+    const btn = $('ds-do')
+    if (btn) btn.onclick = doSave
+    if (inp) {
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doSave() } }
+      setTimeout(() => { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length) } catch (e) {} }, 60)
+    }
+  }
+
+  /** 草稿库抽屉：上半区「我的草稿」（主动保存，不自动淘汰），下半区「自动备份」（新开/恢复前自动存入，最多 10 篇） */
+  function openDraftLibraryDrawer() {
+    const cur = store.loadDraft()
+    const lib = store.loadDraftLib()
+    const hist = store.loadDraftHistory()
+    const rowHtml = (x, kind) => {
+      const chars = String(x.text || '').replace(/\s/g, '').length
+      const srcN = Array.isArray(x.src) ? x.src.length : 0
+      const isCur = kind === 'lib' && cur.libId === x.lid
+      const when = kind === 'lib' ? views.relativeTime(x.updatedAt || x.savedAt) : views.relativeTime(x.archivedAt)
+      const key = kind === 'lib' ? 'dl' : 'dh'
+      return `<div class="dh-row${isCur ? ' is-current' : ''}">
+        <div class="dh-row-h"><span class="dh-row-t">${esc(x.title || '未命名草稿')}${isCur ? '<span class="tag">正在写</span>' : ''}</span><span class="dh-row-time">${esc(when)}</span></div>
+        <div class="dh-row-m">${chars} 字 · ${srcN} 张来源卡</div>
+        <div class="dh-row-a">
+          <button type="button" class="mini${isCur ? '' : ' dw-primary'}" data-${key}-open="${esc(kind === 'lib' ? x.lid : x.hid)}">${isCur ? '回到这一篇' : (kind === 'lib' ? '打开接着写' : '恢复此稿')}</button>
+          ${kind === 'lib' ? `<button type="button" class="mini" data-dl-rename="${esc(x.lid)}">重命名</button>` : ''}
+          <button type="button" class="mini" data-${key}-md="${esc(kind === 'lib' ? x.lid : x.hid)}">导出 .md</button>
+          <button type="button" class="mini" data-${key}-del="${esc(kind === 'lib' ? x.lid : x.hid)}">删除</button>
+        </div>
+      </div>`
+    }
+    const libHtml = lib.length
+      ? lib.map((x) => rowHtml(x, 'lib')).join('')
+      : '<div class="log-empty">还没有主动保存的草稿。<br>写完一段点「保存到草稿库」，这篇就会一直留在这里。</div>'
+    const histHtml = hist.length
+      ? hist.map((x) => rowHtml(x, 'hist')).join('')
+      : '<div class="log-empty">暂无自动备份。</div>'
+    openDrawer(`草稿库（${lib.length + hist.length}）`, `<div class="dh-list">
+        <div class="cite-sec-lab">我的草稿 · ${lib.length}</div>${libHtml}
+        <div class="cite-sec-lab">自动备份 · ${hist.length}/10（新开或换稿前自动存入）</div>${histHtml}
+      </div>`)
+    const body = $('drawer-body')
+    const reopen = () => { if ($('drawer-body')) openDraftLibraryDrawer() }
+    const exportMd = (name, text) => { downloadText(name, text, 'text/markdown;charset=utf-8'); toast('已导出 .md') }
+    body.querySelectorAll('[data-dl-open]').forEach((b) => {
+      b.onclick = () => {
+        const r = store.draftLibOpen(b.getAttribute('data-dl-open'))
+        closeDrawer()
+        if (!r) { toast('这篇草稿已不存在'); return }
+        lastDraftCaret = null
+        if ($('dw-text')) { render(); toast('已打开《' + r.title + '》接着写') }
+        else { openDraftPeek(); toast('已打开到随身草稿') }
+      }
+    })
+    body.querySelectorAll('[data-dh-open]').forEach((b) => {
+      b.onclick = () => {
+        const restored = store.restoreDraftHistory(b.getAttribute('data-dh-open'))
+        closeDrawer()
+        if (!restored) { toast('这条草稿已不存在'); return }
+        lastDraftCaret = null
+        if ($('dw-text')) { render(); toast('已恢复草稿（当前稿若是未入库的新稿，已自动备份）') }
+        else { openDraftPeek(); toast('已恢复到随身草稿') }
+      }
+    })
+    body.querySelectorAll('[data-dl-rename]').forEach((b) => {
+      b.onclick = () => {
+        const lid = b.getAttribute('data-dl-rename')
+        const item = store.loadDraftLib().find((x) => x.lid === lid)
+        if (!item) return
+        openDrawer('重命名草稿', `<div class="rt-day-detail"><input id="dr-title" class="cite-search" type="text" maxlength="40" value="${esc(item.title)}" autocomplete="off"></div>
+          <div class="dw-confirm-ops"><button type="button" class="mini dw-primary" id="dr-do">保存名字</button></div>`)
+        const inp = $('dr-title')
+        const doRename = () => {
+          store.draftLibRename(lid, inp ? inp.value : '')
+          if (store.loadDraft().libId === lid) refreshDraftHead()
+          openDraftLibraryDrawer()
+        }
+        const btn = $('dr-do')
+        if (btn) btn.onclick = doRename
+        if (inp) {
+          inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doRename() } }
+          setTimeout(() => { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length) } catch (e) {} }, 60)
+        }
+      }
+    })
+    body.querySelectorAll('[data-dl-md]').forEach((b) => {
+      b.onclick = () => {
+        const h = store.loadDraftLib().find((x) => x.lid === b.getAttribute('data-dl-md'))
+        if (h) exportMd(`草稿-${h.title.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 24)}.md`, h.text)
+      }
+    })
+    body.querySelectorAll('[data-dh-md]').forEach((b) => {
+      b.onclick = () => {
+        const h = store.loadDraftHistory().find((x) => x.hid === b.getAttribute('data-dh-md'))
+        if (h) exportMd(`草稿-${h.hid.slice(1, 6)}.md`, h.text)
+      }
+    })
+    body.querySelectorAll('[data-dl-del]').forEach((b) => {
+      b.onclick = () => {
+        const lid = b.getAttribute('data-dl-del')
+        const item = store.loadDraftLib().find((x) => x.lid === lid)
+        if (!item) return
+        const isCur = store.loadDraft().libId === lid
+        openDrawer('删除这篇草稿？', `<div class="dw-confirm">
+            <p>删除《<b>${esc(item.title)}</b>》。</p>
+            <p class="muted">${isCur ? '它正在编辑区里：只解除草稿库关联，正文仍留在编辑区，之后可重新保存。' : '删除后无法找回；需要的话先用「导出 .md」留一份。'}</p>
+          </div>
+          <div class="dw-confirm-ops">
+            <button type="button" class="mini danger" id="dd-do">确认删除</button>
+            <button type="button" class="mini" data-close="1">取消</button>
+          </div>`)
+        const btn = $('dd-do')
+        if (btn) btn.onclick = () => { store.draftLibDelete(lid); refreshDraftHead(); openDraftLibraryDrawer() }
+      }
+    })
+    body.querySelectorAll('[data-dh-del]').forEach((b) => {
+      b.onclick = () => { store.deleteDraftHistory(b.getAttribute('data-dh-del')); reopen() }
+    })
+  }
+
   function renderDraft() {
     const d = store.loadDraft()
     const n = d.src.length
@@ -7047,49 +7221,51 @@
       : 0
 
     const histN = store.loadDraftHistory().length
+    const libList = store.loadDraftLib()
+    const libN = libList.length
+    const dtApi = draftToolsApi()
+    const draftTitle = d.title || (dtApi && dtApi.buildDraftTitle ? dtApi.buildDraftTitle(d.text) : '未命名草稿')
+    const untitled = draftTitle === '未命名草稿'
+    const dis = (n || d.text) ? '' : ' disabled'
 
     main().innerHTML = `<div class="dw">
       <div class="dw-head">
-        <div class="dw-t">写作区</div>
+        <div class="dw-head-top">
+          <div class="dw-t">写作区</div>
+          <div class="dw-title${untitled ? ' is-empty' : (d.title ? '' : ' is-auto')}" id="dw-title" title="${esc(draftTitle)}">${esc(draftTitle)}</div>
+        </div>
         <div class="dw-s">
           <b id="dw-src-n">${n}</b> 张卡 · <b>${chars}</b> 字${d.copiedAt ? ` · 上次复制 ${esc(views.fmtDate(d.copiedAt))}` : ''}
           ${missing ? ` · ${missing} 张已不在快照里` : ''}
         </div>
-        <div class="dw-tip">编号只在下面这份清单里，<b>不会带进正文</b>；骨架模板只补结构，不搬卡片正文。</div>
         ${draftWarn ? `<div class="dw-tip">${esc(draftWarn)}</div>` : ''}
-        <div class="dw-ops">
-          <button class="mini dw-primary" id="dw-copy"${(n || d.text) ? '' : ' disabled'}>复制草稿</button>
-          <button class="mini" id="dw-export-menu"${(n || d.text) ? '' : ' disabled'}>带出处 ▾</button>
-          <button class="mini" id="dw-md"${(n || d.text) ? '' : ' disabled'}>导出 .md</button>
-          <button class="mini" id="dw-usage" title="导出本机的使用记录，交给插件合并">导出使用记录${pendingUsage ? `（本机待合并 ${pendingUsage} 条）` : ''}</button>
-          <button class="mini" id="dw-usage-clear"${exportedPending ? '' : ' disabled'}
-            title="确认导出文件已交给插件合并后，清掉本机待递交队列；本机使用统计不受影响">清空已导出${exportedPending ? `（${exportedPending} 条）` : ''}</button>
-          <button class="mini" id="dw-clear"${(n || d.text) ? '' : ' disabled'}>清空</button>
-        </div>
         <div class="dw-tools-row">
           <button type="button" class="dw-sub" id="dw-find">${ic('search')}<span>找素材</span></button>
-          <button type="button" class="dw-sub" id="dw-hist">${ic('clock')}<span>最近草稿${histN ? `（${histN}）` : ''}</span></button>
+          <button type="button" class="dw-sub${d.libId ? ' is-on' : ''}" id="dw-save"${d.libId ? ' disabled' : ''}>${ic(d.libId ? 'check' : 'doc')}<span>${d.libId ? '已存入草稿库' : '保存到草稿库'}</span></button>
+          <button type="button" class="dw-sub" id="dw-hist">${ic('folder')}<span>草稿库${(libN + histN) ? `（${libN + histN}）` : ''}</span></button>
           <button type="button" class="dw-sub" id="dw-new">${ic('plus')}<span>新开一篇</span></button>
         </div>
-        ${usageDropped ? `<div class="dw-tip">${ic('warn')} 待递交队列到 ${store.USAGE_CAP} 条上限后，已有 <b>${usageDropped}</b> 条最早事件被挤掉，这部分不会进全局次数。请先导出并合并。</div>` : ''}
-        <details class="dw-guide"><summary>导出使用记录的流程</summary>
-          <div class="dw-tip dw-usage-guide">导出后得到 <b>hlb-usage-*.json</b>：放回「高亮块镜像/usage/」→ 在 Obsidian 跑「立即合并 App 使用记录」→ 回执在 <b>usage-ack/</b>。按钮上的「本机待合并」只是本机记录，插件收没收到要看回执。</div>
-        </details>
         <div class="dw-tpl">
           <span class="dw-tpl-l">骨架</span>
           ${Object.keys(DRAFT_TPLS).map((k) => `<button class="dw-tpl-b${d.text.indexOf(DRAFT_TPLS[k].head) >= 0 ? ' on' : ''}" data-tpl="${k}" title="插到光标处 · 再点一次撤掉">${DRAFT_TPLS[k].label}</button>`).join('')}
         </div>
+        <div class="dw-ops">
+          <button class="mini dw-primary" id="dw-copy"${dis}>复制草稿</button>
+          <button class="mini" id="dw-export-menu"${dis}>带出处 ▾</button>
+          <button class="mini" id="dw-md"${dis}>导出 .md</button>
+          <button class="mini dw-quiet" id="dw-clear"${dis}>清空</button>
+        </div>
       </div>
       <textarea id="dw-text" class="dw-text" spellcheck="false"
-        placeholder="点上方「找素材」把卡片原文插到光标处，或从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
-      <div class="dw-foot"><span id="dw-count">${chars} 字 · ${d.text.split('\n').length} 行</span><span class="muted">边打边存，不用点保存</span></div>
+        placeholder="在这里接着写。点「找素材」把卡片原文插到光标处，或从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
+      <div class="dw-foot"><span id="dw-count">${chars} 字 · ${d.text.split('\n').length} 行</span><span class="dw-save" id="dw-save-state" data-state="saved">${d.updatedAt ? '已保存 ' + fmtClock(d.updatedAt) + (d.libId ? ' · 草稿库已同步' : '') : '边打边存'}</span></div>
       <div class="dw-src">
         <div class="dw-src-h"><span id="dw-src-title">来源卡片 · ${n} 张</span><span class="dw-src-head-r"><button type="button" class="dw-mini-btn" id="dw-detect"${d.text.trim() ? '' : ' disabled'}>识别借用的卡</button><button type="button" class="dw-mini-btn" data-dw-src-help="1" title="来源与记账说明" aria-label="来源与记账说明">i</button></span></div>
+        <div class="dw-tip">编号只在这份清单里，<b>不会带进正文</b>；骨架模板只补结构，不搬卡片正文。</div>
         <div id="dw-src-rows">${draftSrcRowsHtml(d)}</div>
       </div>
-      <div class="dw-src">
-        <div class="dw-src-h">插件里已有的回复草稿 · ${snapDrafts.length} 篇<span class="muted">（镜像索引，可能不是最新；只用来防重复）</span></div>
-        ${snapDrafts.length ? snapDrafts.slice(0, 8).map((x) => {
+      <details class="dw-more dw-snap"><summary>插件里已有的回复草稿 · ${snapDrafts.length} 篇</summary>
+        ${snapDrafts.length ? `<div class="muted dw-more-sub">镜像索引，可能不是最新；只用来防重复</div>${snapDrafts.slice(0, 8).map((x) => {
           const ids = Array.isArray(x.cardIds) ? x.cardIds : []
           const inter = ids.filter((id) => mySet.has(id)).length
           const union = new Set(ids.concat(myIds)).size
@@ -7099,8 +7275,17 @@
             <span class="muted">${ids.length} 张卡${x.createdAt ? ' · ' + esc(views.fmtDate(x.createdAt)) : ''}</span>
             <span class="dw-c">${myIds.length && inter ? '重合 ' + pct + '%' : esc(String(x.status || ''))}</span>
           </div>`
-        }).join('') : `<div class="muted" style="padding:10px 2px">镜像里还没有草稿索引。插件导出新快照后，这里能看到「以前写过哪些」，避免隔段时间又挑同一批卡。</div>`}
-      </div>
+        }).join('')}` : `<div class="muted dw-more-sub">镜像里还没有草稿索引。插件导出新快照后，这里能看到「以前写过哪些」，避免隔段时间又挑同一批卡。</div>`}
+      </details>
+      <details class="dw-more"><summary>更多：使用记录同步${pendingUsage ? `（本机待合并 ${pendingUsage} 条）` : ''}</summary>
+        <div class="dw-more-body">
+          <button class="mini" id="dw-usage" title="导出本机的使用记录，交给插件合并">导出使用记录${pendingUsage ? `（本机待合并 ${pendingUsage} 条）` : ''}</button>
+          <button class="mini" id="dw-usage-clear"${exportedPending ? '' : ' disabled'}
+            title="确认导出文件已交给插件合并后，清掉本机待递交队列；本机使用统计不受影响">清空已导出${exportedPending ? `（${exportedPending} 条）` : ''}</button>
+          ${usageDropped ? `<div class="dw-tip">${ic('warn')} 待递交队列到 ${store.USAGE_CAP} 条上限后，已有 <b>${usageDropped}</b> 条最早事件被挤掉，这部分不会进全局次数。请先导出并合并。</div>` : ''}
+          <div class="dw-tip dw-usage-guide">导出后得到 <b>hlb-usage-*.json</b>：放回「高亮块镜像/usage/」→ 在 Obsidian 跑「立即合并 App 使用记录」→ 回执在 <b>usage-ack/</b>。按钮上的「本机待合并」只是本机记录，插件收没收到要看回执。</div>
+        </div>
+      </details>
     </div>`
 
     const ta = $('dw-text')
@@ -7111,16 +7296,29 @@
       ta.style.height = Math.min(ta.scrollHeight + 4, capH) + 'px'
     }
     grow()
-    draftEditorCtl = { ta, grow, flush: null }
+    // touched：用户亲自点过/打过字（有明确光标意图）；没碰过正文框时，插入默认接在文末而不是顶部
+    const editor = { ta, grow, flush: null, touched: false }
+    const markTouched = () => { editor.touched = true }
+    ta.addEventListener('pointerdown', markTouched)
+    ta.addEventListener('input', markTouched)
+    draftEditorCtl = editor
     let tmr = 0
+    const setSaveState = (state, ts) => {
+      const el = $('dw-save-state')
+      if (!el) return
+      el.setAttribute('data-state', state)
+      const lib = store.loadDraft().libId
+      el.textContent = state === 'pending' ? '保存中…' : (ts ? '已保存 ' + fmtClock(ts) + (lib ? ' · 草稿库已同步' : '') : '边打边存')
+    }
     const flush = () => {
       if (tmr) { clearTimeout(tmr); tmr = 0 }
       const cur = store.saveDraft({ text: ta.value })
       const cnt = $('dw-count')
       if (cnt) cnt.textContent = cur.text.replace(/\s/g, '').length + ' 字 · ' + cur.text.split('\n').length + ' 行'
+      setSaveState('saved', cur.updatedAt)
       return cur
     }
-    draftEditorCtl.flush = flush
+    editor.flush = flush
     const rememberCaret = () => {
       try { lastDraftCaret = { start: ta.selectionStart, end: ta.selectionEnd } } catch (e) {}
     }
@@ -7134,6 +7332,7 @@
       rememberCaret()
       const det = $('dw-detect')
       if (det) det.disabled = !ta.value.trim()
+      setSaveState('pending')
       if (tmr) clearTimeout(tmr)
       tmr = setTimeout(flush, 400)
     }
@@ -7146,9 +7345,17 @@
     $('dw-md').onclick = () => { flush(); exportDraftWithFormat('plain') }
     $('dw-clear').onclick = confirmClearDraft
     const findBtn = $('dw-find')
-    if (findBtn) findBtn.onclick = () => { flush(); rememberCaret(); openCiteSheet('draft') }
+    if (findBtn) findBtn.onclick = () => {
+      flush()
+      // 没碰过正文框：默认接到文末（接着写），而不是插到第一行前面
+      if (!editor.touched) lastDraftCaret = { start: ta.value.length, end: ta.value.length }
+      else rememberCaret()
+      openCiteSheet('draft')
+    }
+    const saveBtn = $('dw-save')
+    if (saveBtn) saveBtn.onclick = () => { const c = flush(); openDraftSaveDrawer(c) }
     const histBtn = $('dw-hist')
-    if (histBtn) histBtn.onclick = () => { flush(); openDraftHistoryDrawer() }
+    if (histBtn) histBtn.onclick = () => { flush(); openDraftLibraryDrawer() }
     const newBtn = $('dw-new')
     if (newBtn) newBtn.onclick = () => { flush(); confirmNewDraft() }
     const detBtn = $('dw-detect')
@@ -7333,7 +7540,7 @@
     const chars = d.text.replace(/\s/g, '').length
     openDrawer('清空或新开写作区', `<div class="dw-confirm">
         <p>当前草稿正文 <b>${chars}</b> 字、<b>${n}</b> 张来源卡。</p>
-        <p class="muted">建议选「归档并新开」：当前稿存进最近草稿保险箱（保留 10 篇）后开启空白稿，不怕误删。已经复制出去的内容不受影响。</p>
+        <p class="muted">建议选「归档并新开」：当前稿存进草稿库的自动备份（最多 10 篇）后开启空白稿，不怕误删。想长期保留就先点「保存到草稿库」。已经复制出去的内容不受影响。</p>
       </div>
       <div class="dw-confirm-ops">
         <button type="button" class="mini dw-primary" id="dw-do-archive-new">归档当前稿并新开</button>
@@ -7377,8 +7584,10 @@
     const dwTa = $('dw-text')
     if (dwTa) {
       if (draftEditorCtl && draftEditorCtl.flush) draftEditorCtl.flush()
-      const st = lastDraftCaret ? Math.min(lastDraftCaret.start, dwTa.value.length) : dwTa.selectionStart
-      const en = lastDraftCaret ? Math.min(lastDraftCaret.end, dwTa.value.length) : dwTa.selectionEnd
+      // 用户没亲自点过正文框：默认接到文末，而不是插到第一行前面
+      const touched = !(draftEditorCtl && draftEditorCtl.touched === false)
+      const st = (touched && lastDraftCaret) ? Math.min(lastDraftCaret.start, dwTa.value.length) : (touched ? dwTa.selectionStart : dwTa.value.length)
+      const en = (touched && lastDraftCaret) ? Math.min(lastDraftCaret.end, dwTa.value.length) : (touched ? dwTa.selectionEnd : dwTa.value.length)
       const ok = insertSnippetsToTa(dwTa, [{ block: b, snippet: raw }], { mode: 'block', start: st, end: en })
       if (ok) toast('已插入草稿光标处')
       return
@@ -7689,7 +7898,9 @@
 
   function openDraftSourceHelp() {
     openDrawer('来源与记账说明', `<div class="rt-day-detail">
-      <p class="rt-note"><b>编号不进正文</b>：来源清单只在这台设备上管理卡片编号与批注，复制「纯正文」时一个字都不带。</p>
+      <p class="rt-note"><b>编号不进正文</b>：来源清单只在这台设备上管理卡片编号与批注，复制「纯正文」时一个字都不带；骨架模板只补结构，不搬卡片正文。</p>
+      <p class="rt-note"><b>边打边存</b>：正文每停顿不到半秒就自动存到本机，正文框下方显示「已保存 时间」。想长期留着一篇，点「保存到草稿库」并起个名字，之后继续写会自动同步到草稿库。</p>
+      <p class="rt-note"><b>草稿库与自动备份</b>：「我的草稿」是你主动保存的，不会自动删除；「自动备份」是在新开一篇或换稿前自动留的底，最多 10 篇。</p>
       <p class="rt-note"><b>两种记账分开</b>：点「复制草稿」才会记引用次数并生成待导出使用记录（放回 Obsidian 合并进全局次数）；「补进来源清单」和「引用批注」只是整理出处，<b>不会增加引用次数</b>。</p>
       <p class="rt-note"><b>改过正文不删字</b>：只有来源原文还整段留在草稿里时，移除来源才会顺手摘掉那段；你自己改过写的句子永远原样保留。</p>
       <p class="rt-note"><b>小圆点含义</b>：来源行右侧淡色圆点表示这张原卡在你写入后有过更新，正文不会自动变，由你决定要不要回原文看看。</p>
@@ -7755,16 +7966,19 @@
       return
     }
     openDrawer('新开一篇草稿', `<div class="dw-confirm">
-        <p>当前草稿已有 <b>${cur.text.replace(/\s/g, '').length}</b> 字、<b>${cur.src.length}</b> 张来源卡。</p>
-        <p class="muted">「归档并新开」会把当前稿存进最近草稿保险箱（保留最近 10 篇），随时可找回。</p>
+        <p>当前稿《${esc(store.loadDraft().title || '未命名草稿')}》已有 <b>${cur.text.replace(/\s/g, '').length}</b> 字、<b>${cur.src.length}</b> 张来源卡。</p>
+        <p class="muted">${cur.libId ? '这篇已在草稿库里，可直接新开；也可先给它起个名字。' : '「归档并新开」会把当前稿存进草稿库的「自动备份」（最多 10 篇）。想长期保留就先「保存到草稿库」。'}</p>
       </div>
       <div class="dw-confirm-ops">
-        <button type="button" class="mini dw-primary" id="dw-do-new-archive">归档并新开一篇</button>
+        <button type="button" class="mini dw-primary" id="dw-do-new-archive">${cur.libId ? '直接新开一篇' : '归档并新开一篇'}</button>
+        ${cur.libId ? '' : '<button type="button" class="mini" id="dw-do-new-save">先存入草稿库</button>'}
         <button type="button" class="mini danger" id="dw-do-new-drop">不保留直接清空</button>
         <button type="button" class="mini" data-close="1">取消</button>
       </div>`)
     const a = $('dw-do-new-archive')
-    if (a) a.onclick = () => { closeDrawer(); store.draftArchiveAndNew(); render(); toast('已归档当前稿并新开一篇') }
+    if (a) a.onclick = () => { closeDrawer(); store.draftArchiveAndNew(); render(); toast('已开启新的一篇') }
+    const sBtn = $('dw-do-new-save')
+    if (sBtn) sBtn.onclick = () => { closeDrawer(); openDraftSaveDrawer(cur) }
     const dBtn = $('dw-do-new-drop')
     if (dBtn) dBtn.onclick = () => { closeDrawer(); store.draftClear(); render(); toast('已清空当前稿') }
   }
@@ -7826,49 +8040,8 @@
     }
   }
 
-  /** C4 最近草稿保险箱抽屉 */
-  function openDraftHistoryDrawer() {
-    const list = store.loadDraftHistory()
-    const rows = list.length ? list.map((h) => {
-      const chars = String(h.text || '').replace(/\s/g, '').length
-      return `<div class="dh-row">
-        <div class="dh-row-h"><span>${esc(h.title || '未命名草稿')}</span><span class="muted" style="font-weight:400;font-size:12px">${esc(views.relativeTime(h.archivedAt))}</span></div>
-        <div class="dh-row-m">${chars} 字 · ${Array.isArray(h.src) ? h.src.length : 0} 张来源卡</div>
-        <div class="dh-row-a">
-          <button type="button" class="mini dw-primary" data-dh-restore="${esc(h.hid)}">恢复此稿</button>
-          <button type="button" class="mini" data-dh-md="${esc(h.hid)}">导出 .md</button>
-          <button type="button" class="mini" data-dh-del="${esc(h.hid)}">删除</button>
-        </div>
-      </div>`
-    }).join('') : '<div class="log-empty">最近草稿保险箱还是空的。<br>点「新开一篇」或「恢复」历史稿前，当前稿会自动存进来（最多保留 10 篇）。</div>'
-    openDrawer(`最近草稿（${list.length}/10）`, `<div class="dh-list">${rows}</div>`)
-    const body = $('drawer-body')
-    body.querySelectorAll('[data-dh-restore]').forEach((b) => {
-      b.onclick = () => {
-        const hid = b.getAttribute('data-dh-restore')
-        const restored = store.restoreDraftHistory(hid)
-        closeDrawer()
-        if (!restored) { toast('这条草稿已不存在'); return }
-        if ($('dw-text')) { render(); toast('已恢复草稿（当前原稿已自动存档）') }
-        else { openDraftPeek(); toast('已恢复到随身草稿（当前原稿已自动存档）') }
-      }
-    })
-    body.querySelectorAll('[data-dh-md]').forEach((b) => {
-      b.onclick = () => {
-        const h = list.find((x) => x.hid === b.getAttribute('data-dh-md'))
-        if (h) {
-          downloadText(`草稿-${h.hid.slice(1, 6)}.md`, h.text, 'text/markdown;charset=utf-8')
-          toast('已导出这篇历史草稿')
-        }
-      }
-    })
-    body.querySelectorAll('[data-dh-del]').forEach((b) => {
-      b.onclick = () => {
-        store.deleteDraftHistory(b.getAttribute('data-dh-del'))
-        openDraftHistoryDrawer()
-      }
-    })
-  }
+  /** 兼容旧入口：最近草稿保险箱已并入草稿库抽屉 */
+  function openDraftHistoryDrawer() { openDraftLibraryDrawer() }
 
   /**
    * 统一光标插入器：往目标 textarea（#dw-text 或 #dp-text）用原生 setRangeText 原子插入（保留撤销栈），
@@ -7900,9 +8073,17 @@
 
     if (ta.id === 'dp-text' && peekCtl) peekCtl.afterExternalInsert()
     else if (ta.id === 'dw-text') {
-      if (draftEditorCtl && draftEditorCtl.grow) draftEditorCtl.grow()
+      if (draftEditorCtl) { draftEditorCtl.touched = true; if (draftEditorCtl.grow) draftEditorCtl.grow() }
       const cnt = $('dw-count')
       if (cnt) cnt.textContent = ta.value.replace(/\s/g, '').length + ' 字 · ' + ta.value.split('\n').length + ' 行'
+      const st = $('dw-save-state')
+      if (st) {
+        const lib = store.loadDraft().libId
+        st.setAttribute('data-state', 'saved')
+        st.textContent = '已保存 ' + fmtClock(Date.now()) + (lib ? ' · 草稿库已同步' : '')
+      }
+      const det = $('dw-detect')
+      if (det) det.disabled = !ta.value.trim()
       refreshDraftSrcBox()
     }
     return !!(r && r.added >= 0)
@@ -13075,7 +13256,7 @@
     // v38：引导 / 镜像诊断要能被回归与截图脚本直接驱动
     showGuide, closeGuide, openMirrorDrawer, mirrorProto,
     importUsageAckText, treeSvg, store, openDrawer, closeDrawer, openDraftPeek,
-    openCiteSheet, closeCiteSheet, addToDraft, openDraftAnalyzeDrawer, openDraftHistoryDrawer, openDraftFmtMenu,
+    openCiteSheet, closeCiteSheet, addToDraft, openDraftAnalyzeDrawer, openDraftHistoryDrawer, openDraftLibraryDrawer, openDraftFmtMenu,
   }
 })()
 

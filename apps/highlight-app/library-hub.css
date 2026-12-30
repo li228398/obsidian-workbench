@@ -461,6 +461,33 @@ html.mob-shell .mnb .mnb-dot { top: 1px; right: 4px; }
 .cs-mini-body { padding: 4px 14px 14px; overflow-y: auto; }
 
 .dw-tools-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+button.dw-sub.is-on:disabled { opacity: 1; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.dw-head-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dw-title {
+  flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dw-title.is-empty { color: var(--dim); font-weight: 400; }
+.dw-title.is-auto { color: var(--dim); font-weight: 500; }
+.dw-save { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dw-save[data-state="pending"] { color: var(--accent); }
+.dw-quiet { border-color: transparent; background: transparent; }
+.dw-quiet:hover { background: var(--panel-2); }
+.dw-more { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.dw-more > summary {
+  list-style: none; cursor: pointer; padding: 9px 12px; font-size: 12px; color: var(--dim); user-select: none;
+}
+.dw-more > summary::-webkit-details-marker { display: none; }
+.dw-more > summary::before { content: '▸'; display: inline-block; margin-right: 6px; transition: transform .15s; }
+.dw-more[open] > summary::before { transform: rotate(90deg); }
+.dw-more > summary:hover { color: var(--text); }
+.dw-more-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 12px 10px; }
+.dw-more-body .dw-tip { flex-basis: 100%; margin-top: 0; }
+.dw-more-sub { font-size: 12px; padding: 4px 12px 10px; }
+.dw-snap .dw-row { padding: 6px 12px; }
+.dh-row.is-current { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.dh-row-t { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dh-row-time { flex: none; white-space: nowrap; font-weight: 400; font-size: 12px; color: var(--dim); }
 button.dw-sub {
   appearance: none; font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
   min-height: 34px; padding: 5px 11px; border-radius: var(--radius-s);

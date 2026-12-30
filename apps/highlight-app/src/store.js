@@ -1300,7 +1300,7 @@
     return g || null
   }
 
-  const draftEmpty = () => ({ text: '', src: [], updatedAt: 0, copiedAt: 0, draftId: loadDraftId() })
+  const draftEmpty = () => ({ text: '', src: [], updatedAt: 0, copiedAt: 0, draftId: loadDraftId(), libId: '', title: '' })
 
   function loadDraft() {
     try {
@@ -1312,6 +1312,8 @@
         updatedAt: Number(o.updatedAt) || 0,
         copiedAt: Number(o.copiedAt) || 0,
         draftId: loadDraftId(),
+        libId: o.libId ? String(o.libId) : '',
+        title: typeof o.title === 'string' ? String(o.title).slice(0, 40) : '',
       }
     } catch { return draftEmpty() }
   }
@@ -1323,8 +1325,12 @@
       src: Array.isArray(d && d.src) ? cleanDraftSrc(d.src) : cur.src,
       updatedAt: Date.now(),
       copiedAt: Number(d && d.copiedAt != null ? d.copiedAt : cur.copiedAt) || 0,
+      libId: d && d.libId != null ? String(d.libId || '') : cur.libId,
+      title: d && d.title != null ? String(d.title || '').slice(0, 40) : cur.title,
     }
     set(DRAFT_KEY, JSON.stringify(out))
+    // 已入草稿库的稿：自动保存时同步更新库里的那一篇，库与编辑区永远是同一份最新内容
+    if (out.libId) draftLibUpsert({ lid: out.libId, title: out.title, text: out.text, src: out.src })
     return out
   }
 
@@ -1514,24 +1520,105 @@
     return saveDraftHistory(next)
   }
 
-  /** 归档当前稿并开启新一轮（新 draftId） */
+  /** 归档当前稿并开启新一轮（新 draftId）。已在草稿库里的稿库内已是最新，只备份未入库的稿 */
   function draftArchiveAndNew() {
-    archiveCurrentDraftNow()
+    const cur = loadDraft()
+    if (!cur.libId) archiveCurrentDraftNow()
     return draftClear()
   }
 
-  /** 恢复指定历史稿：先把当前未存档新稿自动存进历史箱，再换新 draftId 恢复正文与 src */
+  /** 恢复指定历史稿：先把当前未入库的稿自动存进历史箱，再换新 draftId 恢复正文与 src */
   function restoreDraftHistory(hid) {
     const item = loadDraftHistory().find((x) => x.hid === hid)
     if (!item) return null
-    archiveCurrentDraftNow()
+    if (!loadDraft().libId) archiveCurrentDraftNow()
     const cleared = draftClear() // 先清空并换新 draftId，避免沿用上一篇生命周期
-    saveDraft({ text: item.text, src: item.src })
+    saveDraft({ text: item.text, src: item.src, title: '' })
     return loadDraft()
   }
 
   function deleteDraftHistory(hid) {
     return saveDraftHistory(loadDraftHistory().filter((x) => x.hid !== hid))
+  }
+
+  /* ── 草稿库（hlb:draft:lib）：用户主动保存的稿，不自动淘汰；编辑区打开的那一篇与库内同 lid 同步 ── */
+  const DRAFT_LIB_KEY = 'hlb:draft:lib'
+  const DRAFT_LIB_CAP = 60
+
+  function loadDraftLib() {
+    try {
+      const arr = JSON.parse(get(DRAFT_LIB_KEY) || '[]')
+      if (!Array.isArray(arr)) return []
+      return arr.filter((x) => x && x.lid && typeof x.text === 'string').map((x) => ({
+        lid: String(x.lid), title: String(x.title || '未命名草稿').slice(0, 40),
+        text: x.text, src: cleanDraftSrc(x.src),
+        createdAt: Number(x.createdAt) || 0, savedAt: Number(x.savedAt) || 0, updatedAt: Number(x.updatedAt) || 0,
+      }))
+    } catch { return [] }
+  }
+  function saveDraftLib(list) {
+    const arr = (Array.isArray(list) ? list : []).slice(0, DRAFT_LIB_CAP)
+    set(DRAFT_LIB_KEY, JSON.stringify(arr))
+    return arr
+  }
+  function draftLibTitleOf(d, title) {
+    const dt = draftToolsApi()
+    const t = String(title || '').trim().slice(0, 40)
+    if (t) return t
+    if (dt && dt.buildDraftTitle) return dt.buildDraftTitle(String((d && d.text) || ''))
+    return '未命名草稿'
+  }
+  /** 按 lid 写入/更新库内一篇（保持原创建时间与位置） */
+  function draftLibUpsert(entry) {
+    const e = entry || {}
+    if (!e.lid) return loadDraftLib()
+    const cur = loadDraftLib()
+    const now = Date.now()
+    const prev = cur.find((x) => x.lid === String(e.lid))
+    const item = {
+      lid: String(e.lid), title: draftLibTitleOf(e, e.title),
+      text: String(e.text || '').slice(0, DRAFT_TEXT_MAX), src: cleanDraftSrc(e.src),
+      createdAt: prev ? prev.createdAt : (Number(e.createdAt) || now),
+      savedAt: Number(e.savedAt) || (prev ? prev.savedAt : now),
+      updatedAt: now,
+    }
+    const next = prev ? cur.map((x) => (x.lid === item.lid ? item : x)) : [item].concat(cur)
+    return saveDraftLib(next)
+  }
+  /** 把当前稿存入草稿库：已入库则原地更新；返回 { ok, lid, title, count, reason } */
+  function draftLibSave(title) {
+    const d = loadDraft()
+    if (!d.text.trim() && !d.src.length) return { ok: false, reason: 'empty', count: loadDraftLib().length }
+    const lid = d.libId || ('l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))
+    const t = String(title || '').trim().slice(0, 40)
+    const list = draftLibUpsert({ lid, title: t || d.title, text: d.text, src: d.src })
+    saveDraft({ libId: lid, title: t || d.title })
+    const item = list.find((x) => x.lid === lid)
+    return { ok: true, lid, title: item ? item.title : t, count: list.length }
+  }
+  function draftLibRename(lid, title) {
+    const t = String(title || '').trim().slice(0, 40)
+    if (!t) return loadDraftLib()
+    const list = saveDraftLib(loadDraftLib().map((x) => (x.lid === String(lid) ? Object.assign({}, x, { title: t, updatedAt: Date.now() }) : x)))
+    const d = loadDraft()
+    if (d.libId === String(lid)) saveDraft({ title: t })
+    return list
+  }
+  /** 删除库内一篇；若正是编辑区当前稿，解除关联（正文保留在编辑区，之后可重新存入） */
+  function draftLibDelete(lid) {
+    const list = saveDraftLib(loadDraftLib().filter((x) => x.lid !== String(lid)))
+    const d = loadDraft()
+    if (d.libId === String(lid)) saveDraft({ libId: '' })
+    return list
+  }
+  /** 把库内一篇换进编辑区：当前未入库的稿先自动备份到最近草稿，当前已在库里的稿库内已是最新 */
+  function draftLibOpen(lid) {
+    const item = loadDraftLib().find((x) => x.lid === String(lid))
+    if (!item) return null
+    if (!loadDraft().libId) archiveCurrentDraftNow()
+    draftClear()
+    saveDraft({ text: item.text, src: item.src, libId: item.lid, title: item.title })
+    return loadDraft()
   }
 
   function loadDraftRecent() {
@@ -1570,7 +1657,7 @@
     // 清空 = 结束本次草稿生命周期：换新 id，提醒去重与事件幂等的计数都从零开始
     const id = newDraftId()
     set(DRAFT_ID_KEY, id)
-    return { text: '', src: [], updatedAt: 0, copiedAt: 0, draftId: id }
+    return { text: '', src: [], updatedAt: 0, copiedAt: 0, draftId: id, libId: '', title: '' }
   }
   function draftHas(id) { return !!id && loadDraft().src.some((x) => x.id === id) }
 
@@ -1741,6 +1828,8 @@
     draftInsertSnippet, draftRemoveOne, draftMergeSources, draftAddSrcEntries,
     loadDraftHistory, saveDraftHistory, archiveCurrentDraftNow, draftArchiveAndNew, restoreDraftHistory, deleteDraftHistory,
     loadDraftRecent, recordDraftRecent, loadDraftFmtPrefs, saveDraftFmtPrefs,
+    loadDraftLib, draftLibSave, draftLibRename, draftLibDelete, draftLibOpen, draftLibUpsert,
+    DRAFT_LIB_KEY, DRAFT_LIB_CAP,
     DRAFT_HIST_KEY, DRAFT_RECENT_KEY, DRAFT_FMT_PREFS_KEY,
     loadCloudLogs, recordCloudLog, clearCloudLogs, CLOUD_LOG_KEY, CLOUD_LOG_CAP,
     DRAFT_KEY, DRAFT_CAP, DRAFT_TEXT_MAX,
