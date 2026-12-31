@@ -47,7 +47,7 @@ function hashText(text: string): string {
  * 从一篇 Markdown 正文扫描所有带 `#计划引用` 的普通段落。
  * - 已带段尾块锚点（`^hl-…` 或任意 `^id`）的直接复用；
  * - 没锚点的手写段落给一个只读合成 id `p-<line>-<hash>`，等管理弹窗保存时再补真锚点；
- * - 返回的 `content` 已剥离 `#计划引用`/隐藏字段/锚点，可直接进卡片与大河田野。
+ * - 返回的 `content` 已剥离 `#计划引用`/引用内联属性/锚点，可直接进卡片与大河田野。
  */
 export function scanParagraphMarksInContent(content: string, filePath: string, fileName?: string): HighlightBlock[] {
   if (!content) return [];

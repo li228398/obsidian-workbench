@@ -17,12 +17,16 @@ import {
 
 const read = (...parts: string[]): string => readFileSync(join(process.cwd(), ...parts), "utf8");
 
-test("计划引用内联属性：日期与备注可解析、可剥除，不吞正文", () => {
-  const raw = "这段写得很清楚。 #计划引用 %% 标记日期:: 2026-12-31 %% %% 标记备注:: 放开头解释概念 %%";
+test("计划引用内联属性：可见写法日期与备注可解析、可剥除，不吞正文；兼容旧隐藏注释", () => {
+  const raw = "这段写得很清楚。 #计划引用 [标记日期:: 2026-12-31] [标记备注:: 放开头解释概念]";
   assert.equal(extractMarkDate(raw), "2026-12-31");
   assert.equal(extractMarkNote(raw), "放开头解释概念");
   assert.equal(stripCitationMarkup(raw), "这段写得很清楚。");
   assert.equal(stripCitationMarkup("普通 #其它 标签保留"), "普通 #其它 标签保留");
+  const legacy = "旧笔记段落 #计划引用 %% 标记日期:: 2026-12-30 %% %% 标记备注:: 旧隐藏备注 %%";
+  assert.equal(extractMarkDate(legacy), "2026-12-30");
+  assert.equal(extractMarkNote(legacy), "旧隐藏备注");
+  assert.equal(stripCitationMarkup(legacy), "旧笔记段落");
 });
 
 test("upsertCitationMarkup：保留段尾块锚点、其它标签与正文，只替换引用字段", () => {
@@ -36,15 +40,22 @@ test("upsertCitationMarkup：保留段尾块锚点、其它标签与正文，只
   assert.ok(planned.includes("这一段很重要"));
   assert.ok(planned.includes("#写作"));
   assert.ok(planned.includes("#计划引用"));
-  assert.ok(planned.includes("%% 标记日期:: 2026-12-31 %%"));
-  assert.ok(planned.includes("%% 标记备注:: 以后写作可用 %%"));
-  assert.ok(planned.includes("%% 引用目标:: [[我的长文]] %%"));
+  assert.ok(planned.includes("[标记日期:: 2026-12-31]"));
+  assert.ok(planned.includes("[标记备注:: 以后写作可用]"));
+  assert.ok(planned.includes("[引用目标:: [[我的长文]]]"));
+  assert.ok(!planned.includes("%%"), "新保存不应再写隐藏注释");
   assert.ok(planned.endsWith("^hl-p-123"), "段尾锚点必须留在最后");
 
   const updated = upsertCitationMarkup(planned, { planned: true, date: "2027-01-01" });
   assert.equal((updated.match(/#计划引用/g) || []).length, 1, "不重复写计划引用标签");
-  assert.ok(updated.includes("2027-01-01"));
+  assert.ok(updated.includes("[标记日期:: 2027-01-01]"));
   assert.ok(!updated.includes("以后写作可用"), "空备注会清掉旧备注");
+
+  const migrated = upsertCitationMarkup("旧段落 #计划引用 %% 标记日期:: 2026-12-30 %% %% 标记备注:: 旧备注 %% %% 引用目标:: [[旧文]] %% ^hl-old", { planned: true, date: "2026-12-31", note: "新备注" });
+  assert.ok(migrated.includes("[标记日期:: 2026-12-31]"));
+  assert.ok(migrated.includes("[标记备注:: 新备注]"));
+  assert.ok(!migrated.includes("%%"), "旧隐藏注释保存后应转成可见属性");
+  assert.ok(migrated.endsWith("^hl-old"));
 
   const removed = upsertCitationMarkup(updated, { planned: false });
   assert.ok(!removed.includes("#计划引用"));
@@ -75,7 +86,7 @@ test("普通段落扫描：识别 #计划引用 与日期/备注，跳过 callou
     "---",
     "# 标题",
     "",
-    "第一段普通正文，觉得写得不错。 #计划引用 %% 标记日期:: 2026-12-31 %% %% 标记备注:: 留作素材 %% ^hl-p-abc",
+    "第一段普通正文，觉得写得不错。 #计划引用 [标记日期:: 2026-12-31] [标记备注:: 留作素材] ^hl-p-abc",
     "",
     "> [!highlight] 高亮块",
     "> callout 里的 #计划引用 不归段落扫描",

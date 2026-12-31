@@ -337,7 +337,7 @@ export class CitationManagerModal extends Modal {
     const hint = this.detailEl.createDiv({ cls: "vc-cite-hint" });
     const anchor = anchorIdOf(b);
     hint.textContent = anchor
-      ? "保存后会同步更新当前笔记里的 #计划引用 与隐藏属性，并刷新大河田野与写作素材。"
+      ? "保存后会同步更新当前笔记里的 #计划引用 与可见内联属性（标记日期 / 标记备注 / 引用目标），并刷新大河田野与写作素材。"
       : "保存时会给这个段落补一个稳定块锚点，之后才能写进文章并被识别为「已引用」。";
 
     this.renderFooter(item);

@@ -90,9 +90,9 @@ export interface HighlightBlock {
   sourceKind?: 'paragraph'
   /** 段落标记是否已经带稳定块锚点（手写无锚点时先给合成 id，管理弹窗保存时补） */
   anchored?: boolean
-  /** 计划引用标记日期（YYYY-MM-DD，来自隐藏注释，不由动态数据覆盖） */
+  /** 计划引用标记日期（YYYY-MM-DD，来自可见内联属性 [标记日期:: …]，兼容旧隐藏注释，不由动态数据覆盖） */
   markDate?: string
-  /** 计划引用标记备注（来自隐藏注释） */
+  /** 计划引用标记备注（来自可见内联属性 [标记备注:: …]，兼容旧隐藏注释） */
   markNote?: string
   /** 段落标记里解析出的引用目标文章名 */
   targetDoc?: string

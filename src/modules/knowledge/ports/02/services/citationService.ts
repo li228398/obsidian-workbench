@@ -52,9 +52,9 @@ export function planTagInBlock(block?: CitationPlanLike | null): boolean {
   return hasPlanTag(block.tags) || hasPlanTagInContent(block.content);
 }
 
-// ---- 引用目标语法（隐藏注释优先）----
-// 推荐写法：`%% 引用目标:: [[文章名]] %%`（Obsidian 原生注释，阅读/实时预览都不显示，也不会被
-// Dataview 内联字段样式误伤）。同时兼容老习惯 `[引用目标:: [[文章名]]]` 与 `[引用目标:: 文章名]`。
+// ---- 引用目标语法（可见内联属性优先，兼容旧隐藏注释）----
+// 推荐写法：`[引用目标:: [[文章名]]]`（可见内联属性，编辑与阅读都能一眼看到）。
+// 同时兼容旧写法 `%% 引用目标:: [[文章名]] %%`（Obsidian 原生注释，不显示）与 `[引用目标:: 文章名]`。
 const TARGET_COMMENT = /%%\s*引用目标\s*::\s*([\s\S]*?)%%/g;
 const TARGET_BRACKET = /\[引用目标\s*::\s*(\[\[[^\]]*\]\]|[^\]]*)\]/g;
 const WIKILINK = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/;
@@ -100,25 +100,34 @@ export function stripCitationTargetMarkup(content?: string | null): string {
     .trim();
 }
 
-// ---- 标记日期 / 标记备注（隐藏注释内联字段，跟随计划引用） ----
-// 写法与 `引用目标` 一致，阅读视图隐藏语法：
-//   %% 标记日期:: 2026-12-31 %% %% 标记备注:: 为什么值得留 %%
+// ---- 标记日期 / 标记备注（可见内联属性，跟随计划引用） ----
+// 推荐写法（不隐藏，编辑/阅读都直接可见）：
+//   [标记日期:: 2026-12-31] [标记备注:: 为什么值得留]
+// 仍兼容旧版隐藏注释 `%% 标记日期:: … %%`，保存时会自动转成可见写法。
 const MARK_DATE_COMMENT = /%%\s*标记日期\s*::\s*([0-9]{4}-[0-9]{2}-[0-9]{2})?\s*%%/g;
 const MARK_NOTE_COMMENT = /%%\s*标记备注\s*::\s*([\s\S]*?)%%/g;
+const MARK_DATE_BRACKET = /\[标记日期\s*::\s*([0-9]{4}-[0-9]{2}-[0-9]{2})?\s*\]/g;
+const MARK_NOTE_BRACKET = /\[标记备注\s*::\s*([^\]]*)\]/g;
 const PLAN_TAG_GLOBAL = /(^|[^#\w\u4e00-\u9fa5])#计划引用(?=$|[^#\w\u4e00-\u9fa5])/gm;
 const TRAILING_BLOCK_ID = /\s*\^([A-Za-z0-9_-]+)\s*$/;
 
 export function extractMarkDate(content?: string | null): string {
   if (!content) return "";
+  const raw = String(content);
+  MARK_DATE_BRACKET.lastIndex = 0;
+  const visible = MARK_DATE_BRACKET.exec(raw);
+  if (visible && visible[1]) return visible[1];
   MARK_DATE_COMMENT.lastIndex = 0;
-  const m = MARK_DATE_COMMENT.exec(content);
+  const m = MARK_DATE_COMMENT.exec(raw);
   return m && m[1] ? m[1] : "";
 }
 
 export function extractMarkNote(content?: string | null): string {
   if (!content) return "";
+  const raw = String(content);
   let out = "";
-  for (const m of String(content).matchAll(MARK_NOTE_COMMENT)) out = (m[1] ?? "").trim();
+  for (const m of raw.matchAll(MARK_NOTE_COMMENT)) out = (m[1] ?? "").trim();
+  for (const m of raw.matchAll(MARK_NOTE_BRACKET)) out = (m[1] ?? "").trim();
   return out.replace(/\s+/g, " ").trim();
 }
 
@@ -130,6 +139,8 @@ export function stripCitationMarkup(content?: string | null): string {
     .replace(TARGET_BRACKET, "")
     .replace(MARK_DATE_COMMENT, "")
     .replace(MARK_NOTE_COMMENT, "")
+    .replace(MARK_DATE_BRACKET, "")
+    .replace(MARK_NOTE_BRACKET, "")
     .replace(PLAN_TAG_GLOBAL, "$1")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/[ \t]{2,}/g, " ")
@@ -146,7 +157,7 @@ export function splitTrailingBlockId(text: string): { body: string; anchor: stri
 }
 
 function cleanInlineValue(v: string): string {
-  return String(v ?? "").replace(/%%/g, "").replace(/\s+/g, " ").trim();
+  return String(v ?? "").replace(/%%/g, "").replace(/[\[\]]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export interface CitationMarkupInput {
@@ -159,7 +170,7 @@ export interface CitationMarkupInput {
 /**
  * 唯一的计划引用正文改写算式：保留正文、其它标签与段尾块锚点，只替换引用元数据。
  * - planned=false：只清 `#计划引用` 与引用字段，不动其它内容；
- * - planned=true：在正文末尾补 `#计划引用` 与日期/备注/目标隐藏注释；
+ * - planned=true：在正文末尾补 `#计划引用` 与日期/备注/目标可见内联属性；
  * - 日期为空时不写日期字段；备注/目标为空时不写对应字段。
  */
 export function upsertCitationMarkup(text: string, opts: CitationMarkupInput): string {
@@ -169,11 +180,11 @@ export function upsertCitationMarkup(text: string, opts: CitationMarkupInput): s
   if (opts.planned) {
     const parts: string[] = ["#计划引用"];
     const date = String(opts.date ?? "").trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) parts.push(`%% 标记日期:: ${date} %%`);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) parts.push(`[标记日期:: ${date}]`);
     const note = cleanInlineValue(opts.note ?? "");
-    if (note) parts.push(`%% 标记备注:: ${note} %%`);
+    if (note) parts.push(`[标记备注:: ${note}]`);
     const target = cleanInlineValue(opts.target ?? "").replace(/^\[+|\]+$/g, "").trim();
-    if (target) parts.push(`%% 引用目标:: [[${target}]] %%`);
+    if (target) parts.push(`[引用目标:: [[${target}]]]`);
     out = out ? `${out} ${parts.join(" ")}` : parts.join(" ");
   }
   if (anchor) out = out ? `${out} ${anchor}` : anchor;
