@@ -5708,18 +5708,21 @@
         <div class="dn">${esc(doc.name)}</div>
         <div class="ds">${blocks.length} 个高亮块 · ${located} 处已标亮${drift ? ` · ${drift} 处锚点漂移未标亮` : ''}${offSeg ? ` · ${offSeg} 处落在被省略的行里` : ''}
           · 改 ${esc(views.fmtDate(doc.mtime))}${doc.truncated ? ' · 正文已截断' : ''}</div>
-        ${seg ? `<div class="dtrim">离线包只带<b>节选</b>（插件为控体积做的精简）：原文 ${view.totalLines} 行，保留 <b>${view.keptLines}</b> 行，省略 ${view.totalLines - view.keptLines} 行${doc.excerptChars ? ` · ${esc(String(doc.excerptChars))} / ${esc(String(doc.textLength || '?'))} 字` : ''}
-          ${offSeg ? `<br>${offSeg} 个块所在的行被省略了：在下方「块列表」里仍然完整可见。` : ''}</div>` : ''}
-        ${dense.length ? `<div class="dtrim warn">${ic('warn')} ${dense.map((w) => esc(String(w))).join('<br>')}</div>` : ''}
         <div class="db">
+          <button class="mini" id="d-info">${ic('list')}<span>目录与信息</span></button>
           ${toc.length ? `<button class="mini" id="d-toc">目录（${toc.length}）</button>` : ''}
           <button class="mini" id="d-blocks">块列表（${blocks.length}）</button>
           <button class="mini" id="d-export">导出这篇</button>
         </div>
+        ${seg ? `<div class="dtrim">离线包只带<b>节选</b>（插件为控体积做的精简）：原文 ${view.totalLines} 行，保留 <b>${view.keptLines}</b> 行，省略 ${view.totalLines - view.keptLines} 行${doc.excerptChars ? ` · ${esc(String(doc.excerptChars))} / ${esc(String(doc.textLength || '?'))} 字` : ''}
+          ${offSeg ? `<br>${offSeg} 个块所在的行被省略了：在下方「块列表」里仍然完整可见。` : ''}</div>` : ''}
+        ${dense.length ? `<div class="dtrim warn">${ic('warn')} ${dense.map((w) => esc(String(w))).join('<br>')}</div>` : ''}
       </div>
       <div class="doc" id="d-doc">${docview.renderViewHtml(view, ranges, { hl: searchCtxQ() })}</div>`
 
     $('d-back').onclick = () => history.back()
+    const infoBtn = $('d-info')
+    if (infoBtn) infoBtn.onclick = () => openDocSideDrawer({ doc, view, blocks, toc, ranges, missed, drift, offSeg, located })
     const tocBtn = $('d-toc')
     if (tocBtn) tocBtn.onclick = () => openTocDrawer(toc)
     $('d-blocks').onclick = () => openBlocksDrawer(view, blocks, ranges, missed)
@@ -5796,6 +5799,46 @@
 
   const cssEsc = (s) => (window.CSS && CSS.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'))
 
+  /** 文档侧边抽屉（2026-12-31）：目录 + 文档信息 + 块列表入口；复用 #drawer 壳，右侧滑出，不占正文区 */
+  function openDocSideDrawer(c) {
+    const { doc, view, blocks, toc, ranges, missed, drift, offSeg, located } = c || {}
+    if (!doc) return
+    const totalLines = view.totalLines || (view.lines ? view.lines.length : 0)
+    const keptLines = view.keptLines || (view.lines ? view.lines.length : 0)
+    const rows = [
+      ['文件', doc.name],
+      ['篇幅', view.mode === 'segments' ? `节选 ${keptLines} / 原文 ${totalLines} 行` : `${totalLines} 行`],
+      ['高亮块', `${blocks.length} 个 · 已标亮 ${located || 0} 处`],
+      ['修改时间', views.fmtDate(doc.mtime)],
+    ]
+    const html = `<div class="docside">
+      <section class="docside-info">
+        ${rows.map(([k, v]) => `<div class="docside-row"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('')}
+        ${drift ? `<div class="docside-warn">${drift} 个块锚点漂移，正文里没有标亮</div>` : ''}
+        ${offSeg ? `<div class="docside-warn">${offSeg} 个块落在被节选的省略行里，可在块列表里看全文</div>` : ''}
+      </section>
+      <section class="docside-toc">
+        <h4>目录</h4>
+        ${toc && toc.length ? toc.map((t) => `<button class="tocitem l${Math.min(t.level, 4)}" data-line="${t.line}">${esc(t.text)}</button>`).join('') : '<p class="muted">这篇文档没有标题行</p>'}
+      </section>
+      <div class="docside-acts">
+        <button class="mini" data-docside-blocks="1">${ic('layers')}<span>块列表（${blocks.length}）</span></button>
+      </div>
+    </div>`
+    openSideDrawer('目录与信息', html)
+    const db = $('drawer-body')
+    if (!db) return
+    db.querySelectorAll('.tocitem[data-line]').forEach((b) => {
+      b.onclick = () => {
+        closeDrawer()
+        const el = document.querySelector(`.doc [data-line="${b.getAttribute('data-line')}"]`)
+        if (el) el.scrollIntoView({ block: 'center' })
+      }
+    })
+    const bb = db.querySelector('[data-docside-blocks]')
+    if (bb) bb.onclick = () => openBlocksDrawer(view, blocks, ranges, missed)
+  }
+
   function openTocDrawer(toc) {
     openDrawer('目录', toc.map((t) =>
       `<button class="tocitem l${Math.min(t.level, 4)}" data-line="${t.line}">${esc(t.text)}</button>`).join(''))
@@ -5845,13 +5888,26 @@
   }
   function openDrawer(title, html) {
     runDrawerHook()
+    const dr = $('drawer')
+    if (dr) dr.classList.remove('drawer-side')
     $('drawer-title').textContent = title
     $('drawer-body').innerHTML = html
-    $('drawer').hidden = false
+    if (dr) dr.hidden = false
+  }
+  /** 右侧滑出的侧边抽屉（文档目录与信息用）；同一 #drawer 壳 */
+  function openSideDrawer(title, html) {
+    runDrawerHook()
+    const dr = $('drawer')
+    if (!dr) return
+    dr.classList.add('drawer-side')
+    $('drawer-title').textContent = title
+    $('drawer-body').innerHTML = html
+    dr.hidden = false
   }
   function closeDrawer() {
     runDrawerHook()
-    $('drawer').hidden = true
+    const dr = $('drawer')
+    if (dr) { dr.hidden = true; dr.classList.remove('drawer-side') }
   }
 
   /* ---------------------------------------------------------- 块详情 */
@@ -5865,22 +5921,30 @@
       return
     }
 
+    // 2026-12-31 块详情 / 频道细读页重做：主卡（标题·正文·备注·标签·使用次数）→ 出处卡（文档·行号·章节 + 原文连续片段）→ 操作 → 相关
+    // 原文片段：上文（后 3 行，淡）→ 本块（强调竖条 + 摘要）→ 下文（前 3 行，淡），不再拆成「上文（后 3 行）」这种抽象结构
     const ctx = b.context
-    let ctxHtml = ''
-    if (ctx) {
-      const before = ctx.before ? ctx.before.split('\n').slice(-3).map((l) => `<div class="seg">${esc(l)}</div>`).join('') : ''
-      const after = ctx.after ? ctx.after.split('\n').slice(0, 3).map((l) => `<div class="seg">${esc(l)}</div>`).join('') : ''
-      const sp = (ctx.sectionPath || []).length ? `<div class="seg"><span class="lbl">章节</span>${esc((ctx.sectionPath || []).join(' › '))}</div>` : ''
-      const any = before || after || sp
-      ctxHtml = any ? `<div class="sec"><h4>上下文</h4><div class="ctx">
-        ${sp}${before ? `<div class="seg"><span class="lbl">上文（后 3 行）</span></div>${before}` : ''}
-        ${after ? `<div class="seg"><span class="lbl">下文（前 3 行）</span></div>${after}` : ''}
-      </div></div>` : ''
-    }
+    const docName = b.fileName || b.filePath || ''
+    const line = ctx && Number.isInteger(ctx.lineStart) ? ctx.lineStart + 1 : 0
+    const secPath = ctx && Array.isArray(ctx.sectionPath) && ctx.sectionPath.length ? ctx.sectionPath.join(' › ') : ''
+    const beforeL = ctx && ctx.before ? ctx.before.split('\n').map((s) => s.trim()).filter(Boolean).slice(-3) : []
+    const afterL = ctx && ctx.after ? ctx.after.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 3) : []
+    const tbBk = typeof splitTitleBody === 'function' ? splitTitleBody(b) : { title: b.title || '', body: b.content || '' }
+    const bodySnippet = String(tbBk.body || b.content || '').replace(/\s+/g, ' ').trim().slice(0, 110)
+    const srcCard = docName ? `<section class="sec bk-src">
+      <div class="ctx">
+        <div class="seg hi">${ic('doc')} <span class="bk-src-name">${esc(docName)}</span>${line ? `<span class="bk-src-line">第 ${line} 行</span>` : ''}</div>
+        ${secPath ? `<div class="seg bk-src-path">${esc(secPath)}</div>` : ''}
+      </div>
+      ${(beforeL.length || afterL.length) ? `<div class="bk-ctx">
+        ${beforeL.map((l) => `<div class="bk-ctx-l">${esc(l)}</div>`).join('')}
+        <div class="bk-ctx-hl"><span class="bk-ctx-tag">本块</span><span class="bk-ctx-txt">${esc(bodySnippet)}${bodySnippet.length >= 110 ? '…' : ''}</span></div>
+        ${afterL.map((l) => `<div class="bk-ctx-l">${esc(l)}</div>`).join('')}
+      </div>` : ''}
+    </section>` : ''
 
     const status = (b.meta && b.meta.cardStatus) ? STATUS[b.meta.cardStatus] || b.meta.cardStatus : ''
     const hasDocs = Array.isArray(S.snap.docs) && S.snap.docs.length > 0
-    const line = ctx && Number.isInteger(ctx.lineStart) ? ctx.lineStart + 1 : 0
     const hlq = searchCtxQ()
     const lv = store.likeLevel(b.id)
     // 相关卡片：同文档 / 共标签 / 同主题 加权。给理由，不猜。
@@ -5893,10 +5957,11 @@
     // 本机口径 = 「复制/引用动作台账」与「回复分析判定的借用」取较大值（两处都可能记同一动作，不相加）
     const myN = Math.max(myUse.length, store.citeCount(b.id))
     const myLast = myUse.reduce((mx, x) => Math.max(mx, Number(x.ts) || 0), 0)
-    const usageSec = (gUse || myN) ? `<div class="sec"><h4>使用</h4><div class="ctx">
-        <div class="seg use-line"><span class="lbl">全局</span> <b>${gUse}</b> 次${gLast ? ` · 最近 ${esc(views.relativeTime(gLast))}` : ''} <span class="muted">（插件重算 · 随快照发布）</span></div>
-        <div class="seg use-line"><span class="lbl">本机</span> <b>${myN}</b> 次${myLast ? ` · 最近 ${esc(views.relativeTime(myLast))}` : ''} <span class="muted">（含还没合并的）</span></div>
-      </div></div>` : ''
+    const usageStrip = (gUse || myN) ? `<div class="bk-usage">
+        <span><i>全局</i><b>${gUse}</b> 次${gLast ? ` · 最近 ${esc(views.relativeTime(gLast))}` : ''}</span>
+        <span><i>本机</i><b>${myN}</b> 次${myLast ? ` · 最近 ${esc(views.relativeTime(myLast))}` : ''}</span>
+      </div>
+      <div class="bk-usage-note">全局口径由插件重算、随快照发布，可能滞后；本机只记这台设备的复制/引用</div>` : ''
 
     const rel = relatedBlocks(b, 4)
     const relSec = rel.length ? `<div class="sec"><h4>你可能也想看</h4>
@@ -5908,20 +5973,19 @@
 
     main().innerHTML = `
       <button class="back" id="b-back">${ic('chev-left')} 返回</button>
-      ${b.title ? `<div class="bk-title">${hlText(esc(b.title), hlq)}</div>` : ''}
-      <div class="bk-body">${docview.mdInline(hlText(esc(stripTrailingTagLine(b.content || '')), hlq))}</div>
-      ${b.note ? `<div class="sec"><h4>备注</h4><div class="bk-body" style="font-size:14px">${docview.mdInline(hlText(esc(b.note), hlq))}</div></div>` : ''}
-      ${ctxHtml}
-      <div class="sec"><h4>标签 / 主题 / 状态</h4>
-        <div class="f-meta">
+      <article class="bk-card">
+        <div class="bk-card-meta">${esc(views.relativeTime(views.blockCreatedAt(b)))} · ${esc(new Date(views.blockCreatedAt(b)).toLocaleString('zh-CN'))}</div>
+        ${b.title ? `<div class="bk-title">${hlText(esc(b.title), hlq)}</div>` : ''}
+        <div class="bk-body">${docview.mdInline(hlText(esc(stripTrailingTagLine(b.content || '')), hlq))}</div>
+        ${b.note ? `<div class="bk-note"><span class="bk-note-l">备注</span><div class="bk-note-t">${docview.mdInline(hlText(esc(b.note), hlq))}</div></div>` : ''}
+        <div class="f-meta bk-tags">
           ${(b.tags || []).map((t) => tagPill(t)).join('') || '<span class="muted">无标签</span>'}
           ${b.theme ? `<span class="theme">${esc(b.theme)}</span>` : ''}
           ${status ? `<span class="badge">${esc(status)}</span>` : ''}
-        </div></div>
-      <div class="sec"><h4>来源</h4>
-        <div class="ctx"><div class="seg hi">${ic('doc')} ${esc(b.fileName || b.filePath)}</div>
-          <div class="seg">${esc(views.relativeTime(views.blockCreatedAt(b)))} · ${esc(new Date(views.blockCreatedAt(b)).toLocaleString('zh-CN'))}</div></div></div>
-      ${usageSec}
+        </div>
+        ${usageStrip}
+      </article>
+      ${srcCard}
       <div class="ops">
         <button id="o-copy" data-block="${esc(b.id)}">${ic('copy')} 复制正文${store.copyCount(b.id) ? ` · 已复制 ${store.copyCount(b.id)} 次` : ''}</button>
         <button id="o-note">${ic('note')} 引用到闪念${store.noteCountFor(b.id) ? ` · 写过 ${store.noteCountFor(b.id)} 条` : ''}</button>
@@ -5931,8 +5995,7 @@
         <button class="ghost" id="o-open">${ic('arrow-up-right')} 在 Obsidian 打开</button>
         ${line ? `<button class="ghost" id="o-line">${ic('paragraph')} 精确到第 ${line} 行（需 Advanced URI）</button>` : ''}
       </div>
-      ${relSec}
-      <div class="muted" style="margin-top:10px">原生 obsidian:// 只到文件、不到行；精确到行需要 Advanced URI 插件。</div>`
+      ${relSec}`
 
     $('b-back').onclick = () => window.__HLB_back()
     main().querySelectorAll('[data-rel]').forEach((el) => {
@@ -7323,7 +7386,7 @@
         </div>
       </div>
       <textarea id="dw-text" class="dw-text" spellcheck="false"
-        placeholder="在这里接着写。点「找素材」把卡片原文插到光标处，或从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
+        placeholder="在这里接着写。点「找素材」从右侧滑出抽屉，可插「高亮块」或「文档段落」到光标处；也能从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
       <div class="dw-foot"><span id="dw-count">${chars} 字 · ${d.text.split('\n').length} 行</span><span class="dw-save" id="dw-save-state" data-state="saved">${d.updatedAt ? '已保存 ' + fmtClock(d.updatedAt) + (d.libId ? ' · 草稿库已同步' : '') : '边打边存'}</span></div>
       <div class="dw-src">
         <div class="dw-src-h"><span id="dw-src-title">来源卡片 · ${n} 张</span><span class="dw-src-head-r"><button type="button" class="dw-mini-btn" id="dw-detect"${d.text.trim() ? '' : ' disabled'}>识别借用的卡</button><button type="button" class="dw-mini-btn" data-dw-src-help="1" title="来源与记账说明" aria-label="来源与记账说明">i</button></span></div>
@@ -7356,7 +7419,8 @@
 
     const ta = $('dw-text')
     ta.value = d.text
-    const capH = Math.round((window.innerHeight || 760) * 0.52)
+    // 2026-12-31：正文区加高（原 0.52 视口太矮），至少约 44dvh，随内容长到 0.68 视口高后内部滚动
+    const capH = Math.max(300, Math.round((window.innerHeight || 760) * 0.68))
     const grow = () => {
       ta.style.height = 'auto'
       ta.style.height = Math.min(ta.scrollHeight + 4, capH) + 'px'
@@ -8111,16 +8175,19 @@
 
   /**
    * 统一光标插入器：往目标 textarea（#dw-text 或 #dp-text）用原生 setRangeText 原子插入（保留撤销栈），
-   * 立即持久化正文 + 登记 src 来源（含 occ/note/rawLen/auto），局部刷新计数与来源区（不重绘 textarea）。
+   * 立即持久化正文；高亮块登记来源（含 occ/note/rawLen/auto），文档段落只插正文不登记卡片来源；
+   * 局部刷新计数与来源区（不重绘 textarea）。
+   * items: [{ block, snippet }] 高亮块 | [{ text, docPath, docTitle }] 文档段落（2026-12-31 新增）
    */
   function insertSnippetsToTa(ta, items, opts) {
     const o = opts || {}
     const dt = draftToolsApi()
-    const list = (Array.isArray(items) ? items : []).filter((x) => x && x.block && String(x.snippet != null ? x.snippet : x.block.content || '').trim())
+    const rawText = (x) => String(x.snippet != null ? x.snippet : (x.block ? (x.block.content || '') : (x.text != null ? x.text : '')) || '')
+    const list = (Array.isArray(items) ? items : []).filter((x) => x && (x.block || x.text != null) && rawText(x).trim())
     if (!ta || !list.length || !dt) return false
     const mode = o.mode === 'inline' ? 'inline' : 'block'
     const sep = mode === 'inline' ? ' ' : '\n\n'
-    const snippets = list.map((x) => String(x.snippet != null ? x.snippet : x.block.content).replace(/\r\n/g, '\n').trim())
+    const snippets = list.map((x) => rawText(x).replace(/\r\n/g, '\n').trim())
     const combined = snippets.join(sep)
     const start = o.start != null ? Number(o.start) : ta.selectionStart
     const end = o.end != null ? Number(o.end) : (o.start != null ? start : ta.selectionEnd)
@@ -8133,8 +8200,10 @@
       try { ta.setSelectionRange(res.caret, res.caret) } catch (e) {}
     }
     store.saveDraft({ text: ta.value })
-    const r = store.draftAddSrcEntries(list.map((x, i) => ({ block: x.block, snippet: snippets[i], note: x.note || '' })))
-    store.recordDraftRecent(list.map((x) => String(x.block.id)))
+    const blockEntries = []
+    list.forEach((x, i) => { if (x.block) blockEntries.push({ block: x.block, snippet: snippets[i], note: x.note || '' }) })
+    const r = blockEntries.length ? store.draftAddSrcEntries(blockEntries) : { added: 0 }
+    if (blockEntries.length) store.recordDraftRecent(blockEntries.map((x) => String(x.block.id)))
     lastDraftCaret = { start: res.caret, end: res.caret }
 
     if (ta.id === 'dp-text' && peekCtl) peekCtl.afterExternalInsert()
@@ -8210,15 +8279,21 @@
       el.className = 'cite-sheet'
       document.body.appendChild(el)
     }
-    citeState = { open: true, kind, start, end, q: '', sort: 'rel', mode: 'block', multi: false, tag: '', limit: 20, checked: [], vvHandler: null }
+    citeState = { open: true, kind, start, end, q: '', sort: 'rel', mode: 'block', multi: false, tag: '', limit: 20, checked: [], vvHandler: null,
+      // 2026-12-31：右侧抽屉两种插入 —— 高亮块 / 文档段落（搜索命中片段 → 文档内选段落）
+      tab: 'block', docStep: 'search', docPath: '', docChecked: [], docLimit: 12, docCache: {} }
     el.innerHTML = `<div class="cite-mask" data-cs-close="1"></div>
       <div class="cite-panel" role="dialog" aria-label="找素材">
+        <div class="cite-kinds" role="tablist" aria-label="插入类型">
+          <button type="button" class="cite-kind on" role="tab" data-cs-kind="block">高亮块</button>
+          <button type="button" class="cite-kind" role="tab" data-cs-kind="doc">文档段落</button>
+        </div>
         <div class="cite-top">
           <input id="cs-q" class="cite-search" type="search" placeholder="搜正文 / 批注 / 标签 / 拼音首字母" autocomplete="off" autocorrect="off" spellcheck="false">
           <button type="button" class="dw-mini-btn" id="cs-help" title="找素材说明" aria-label="找素材说明">i</button>
           <button type="button" class="dw-mini-btn" data-cs-close="1">关闭</button>
         </div>
-        <div class="cite-tools">
+        <div class="cite-tools" id="cs-blocktools">
           <button type="button" class="cite-chip on" data-cs-sort="rel">综合</button>
           <button type="button" class="cite-chip" data-cs-sort="recent">最近用</button>
           <button type="button" class="cite-chip" data-cs-sort="liked">我收藏</button>
@@ -8228,12 +8303,13 @@
           <button type="button" class="cite-chip" id="cs-multi-btn">多选</button>
         </div>
         <div id="cs-guide" class="cite-guide dw-tip" hidden>
-          <div>搜标题、正文、原卡批注和标签；支持拼音首字母（如 js 找「激励」）。</div>
+          <div>顶部可切换「高亮块 / 文档段落」：高亮块搜标题、正文、原卡批注和标签（支持拼音首字母）；文档段落搜文档正文里的段落。</div>
+          <div>文档段落：点命中片段进入「文档内选择」，勾选要引用的段落再插入，全程不离开写作区。</div>
           <div>「整段」自动补段落空行；「句中」嵌进一句话里。点「插入」直接落光标处，接着打字即可。</div>
           <div>「多选」按勾选先后顺序一次插入，浏览器原生撤销（Ctrl+Z / 输入法撤销）一次就能整批撤回。</div>
-          <div>「最近用过」只记录在这台设备上（最近 30 条），不上传也不写镜像。</div>
         </div>
         <div class="cite-tagbar" id="cs-tags"></div>
+        <div class="cite-dochead" id="cs-dochead" hidden></div>
         <div class="cite-list" id="cs-list"></div>
         <div class="cite-foot" id="cs-foot" hidden>
           <span id="cs-sel-info">已选 0 条</span>
@@ -8254,6 +8330,23 @@
     }
 
     el.querySelectorAll('[data-cs-close]').forEach((b) => { b.onclick = () => closeCiteSheet() })
+    el.querySelectorAll('[data-cs-kind]').forEach((b) => {
+      b.onclick = () => {
+        if (!citeState) return
+        const nk = b.getAttribute('data-cs-kind') === 'doc' ? 'doc' : 'block'
+        if (citeState.tab === nk) return
+        citeState.tab = nk
+        citeState.q = ''
+        citeState.limit = 20
+        citeState.docStep = 'search'
+        citeState.docPath = ''
+        citeState.docChecked = []
+        qInp.value = ''
+        el.querySelectorAll('[data-cs-kind]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-cs-kind') === nk))
+        renderCiteAll()
+        try { qInp.focus() } catch (e) {}
+      }
+    })
     el.querySelector('#cs-help').onclick = () => {
       const g = $('cs-guide')
       if (g) g.hidden = !g.hidden
@@ -8283,7 +8376,13 @@
       renderCiteFoot()
     }
     el.querySelector('#cs-batch-btn').onclick = () => {
-      if (!citeState || !citeState.checked.length) { toast('先勾选要插入的素材'); return }
+      if (!citeState) return
+      if (citeState.tab === 'doc') {
+        if (!citeState.docChecked.length) { toast('先点选要插入的段落'); return }
+        performDocInsert()
+        return
+      }
+      if (!citeState.checked.length) { toast('先勾选要插入的素材'); return }
       const items = citeState.checked.map((id) => S.byId.get(id)).filter(Boolean).map((b) => ({ block: b, snippet: b.content }))
       performCiteInsert(items)
     }
@@ -8292,8 +8391,8 @@
       if (!citeState) return
       citeState.q = qInp.value
       citeState.limit = 20
-      renderCiteTags()
-      renderCiteList()
+      citeState.docLimit = 12
+      renderCiteAll()
     })
 
     const listEl = $('cs-list')
@@ -8303,6 +8402,7 @@
     })
     listEl.addEventListener('click', (e) => {
       if (!citeState) return
+      if (citeState.tab === 'doc') { handleCiteDocClick(e); return }
       const more = e.target.closest('[data-cs-more]')
       if (more) { citeState.limit += 20; renderCiteList(); return }
       if (e.target.closest('[data-cs-tagbrowse]')) {
@@ -8341,19 +8441,264 @@
       }
     })
 
-    renderCiteTags()
-    renderCiteList()
-    renderCiteFoot()
+    const docheadEl = el.querySelector('#cs-dochead')
+    if (docheadEl) docheadEl.addEventListener('click', (e) => { if (citeState && citeState.tab === 'doc') handleCiteDocClick(e) })
+
+    renderCiteAll()
     setTimeout(() => { try { qInp.focus() } catch (e) {} }, 60)
+  }
+
+  /* ── 找素材 · 文档段落模式（2026-12-31）：搜索文档命中片段 → 进入「文档内选择」勾选段落 → 插到写作区光标处 */
+
+  function citeDocList() {
+    return Array.isArray(S.snap && S.snap.docs) ? S.snap.docs : []
+  }
+  function citeDocTitle(doc) {
+    return String((doc && (doc.name || String(doc.path || '').split('/').pop())) || '未命名文档').replace(/\.md$/i, '')
+  }
+  function citeDocViewLines(doc) {
+    const dv = window.HL && window.HL.docview
+    if (dv && typeof dv.buildView === 'function') {
+      try {
+        const v = dv.buildView(doc)
+        if (v && Array.isArray(v.lines)) return { lines: v.lines, abs: Array.isArray(v.abs) ? v.abs : null }
+      } catch (e) { /* 退回整篇 */ }
+    }
+    const lines = String((doc && doc.text) || '').split('\n')
+    return { lines, abs: null }
+  }
+  /** 文档 → 段落列表 [{ i, text, lineStart, lineEnd, head }]（标题自成一段、围栏代码整块成段，其余按空行分段） */
+  function citeDocParas(doc) {
+    if (!doc) return []
+    const key = String(doc.path || '')
+    if (citeState && citeState.docCache && citeState.docCache[key]) return citeState.docCache[key]
+    const view = citeDocViewLines(doc)
+    const absOf = (i) => (view.abs ? view.abs[i] : i)
+    const out = []
+    let buf = []
+    let bStart = -1, bEnd = -1, inFence = false
+    const flush = () => {
+      const text = buf.join('\n').replace(/\s+$/, '').trim()
+      if (text) out.push({ i: out.length, text, lineStart: bStart, lineEnd: bEnd, head: false })
+      buf = []; bStart = -1; bEnd = -1
+    }
+    for (let i = 0; i < view.lines.length; i++) {
+      const raw = String(view.lines[i] == null ? '' : view.lines[i])
+      const t = raw.trim()
+      if (inFence) {
+        buf.push(raw)
+        if (bStart < 0) bStart = absOf(i)
+        bEnd = absOf(i)
+        if (/^(```|~~~)/.test(t)) { flush(); inFence = false }
+        continue
+      }
+      if (/^(```|~~~)/.test(t)) { flush(); buf.push(raw); bStart = absOf(i); bEnd = absOf(i); inFence = true; continue }
+      if (!t) { flush(); continue }
+      const hm = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(t)
+      if (hm) {
+        flush()
+        out.push({ i: out.length, text: hm[1].trim(), lineStart: absOf(i), lineEnd: absOf(i), head: true })
+        continue
+      }
+      if (bStart < 0) bStart = absOf(i)
+      bEnd = absOf(i)
+      buf.push(raw)
+    }
+    flush()
+    if (citeState && citeState.docCache) citeState.docCache[key] = out
+    return out
+  }
+  function citeQueryTokens() {
+    return String((citeState && citeState.q) || '').toLowerCase().split(/\s+/).map((s) => s.trim()).filter(Boolean)
+  }
+  function citeHlTokens(text, tokens) {
+    let out = esc(text)
+    const list = (tokens || []).filter(Boolean).slice().sort((a, b) => b.length - a.length)
+    if (!list.length) return out
+    try {
+      const re = new RegExp('(' + list.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi')
+      out = out.replace(re, '<mark>$1</mark>')
+    } catch (e) { /* 忽略高亮失败 */ }
+    return out
+  }
+  function citeParaSnippet(text, tokens) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim()
+    const low = t.toLowerCase()
+    let pos = -1
+    for (const tk of tokens || []) {
+      const p = low.indexOf(tk)
+      if (p >= 0 && (pos < 0 || p < pos)) pos = p
+    }
+    if (pos < 0) return t.length > 100 ? t.slice(0, 100) + '…' : t
+    const a = Math.max(0, pos - 36), b = Math.min(t.length, pos + 84)
+    return (a > 0 ? '…' : '') + t.slice(a, b) + (b < t.length ? '…' : '')
+  }
+
+  function renderCiteAll() {
+    if (!citeState) return
+    const blockTab = citeState.tab !== 'doc'
+    const docPick = !blockTab && citeState.docStep === 'pick'
+    const qInp = $('cs-q')
+    if (qInp) qInp.placeholder = blockTab ? '搜正文 / 批注 / 标签 / 拼音首字母' : (docPick ? '在这篇文档里筛段落…' : '搜文档段落关键词…')
+    const tools = $('cs-blocktools'); if (tools) tools.hidden = !blockTab
+    const tags = $('cs-tags'); if (tags) tags.hidden = !blockTab
+    const dochead = $('cs-dochead'); if (dochead) dochead.hidden = !docPick
+    if (blockTab) { renderCiteTags(); renderCiteList(); renderCiteFoot(); return }
+    if (docPick) renderCiteDocPick(); else renderCiteDocSearch()
+    renderCiteFoot()
+  }
+
+  function renderCiteDocSearch() {
+    const listEl = $('cs-list')
+    if (!listEl || !citeState) return
+    const docs = citeDocList()
+    if (!docs.length) {
+      listEl.innerHTML = `<div class="cite-empty"><div>本次快照没有文档全文，暂时无法按段落检索</div></div>`
+      return
+    }
+    const tokens = citeQueryTokens()
+    if (!tokens.length) {
+      const withText = docs.filter((d) => d && typeof d.text === 'string')
+      const recent = withText.slice().sort((a, b) => Number(b.mtime || 0) - Number(a.mtime || 0)).slice(0, citeState.docLimit)
+      listEl.innerHTML = `<div class="cite-sec-lab">最近文档 · 搜索关键词可直接命中段落</div>` +
+        recent.map((d) => `<div class="cite-item cite-doc-row" data-cs-doc="${esc(d.path || '')}">
+          <div class="cite-item-main"><div class="cite-item-t">${esc(citeDocTitle(d))}</div>
+            <div class="cite-item-b cite-item-sub">${citeDocParas(d).length} 段${d.mtime ? ' · 改 ' + esc(views.fmtDate(d.mtime)) : ''}</div></div>
+          <span class="dw-mini-btn cite-item-act">选段落</span></div>`).join('') +
+        (withText.length > recent.length ? `<button type="button" class="dw-mini-btn cite-more" data-cs-docmore="1">加载更多（已显示 ${recent.length} / ${withText.length} 篇）</button>` : '')
+      return
+    }
+    const hits = []
+    for (const d of docs) {
+      if (!d || typeof d.text !== 'string') continue
+      const lowAll = d.text.toLowerCase()
+      if (!tokens.every((t) => lowAll.indexOf(t) >= 0)) continue
+      const paras = citeDocParas(d).filter((p) => tokens.every((t) => p.text.toLowerCase().indexOf(t) >= 0))
+      if (!paras.length) continue
+      hits.push({ doc: d, paras })
+    }
+    hits.sort((a, b) => b.paras.length - a.paras.length)
+    const page = hits.slice(0, citeState.docLimit)
+    if (!page.length) {
+      listEl.innerHTML = `<div class="cite-empty">
+        <div>没有文档段落同时包含「${esc(citeState.q)}」</div>
+        <div class="cite-foot-inline"><button type="button" class="dw-mini-btn" data-cs-docback="1">清空关键词</button></div>
+      </div>`
+      return
+    }
+    listEl.innerHTML = `<div class="cite-sec-lab">命中 ${hits.length} 篇文档 · 点片段进入文档内选段落</div>` + page.map((h) => {
+      const shown = h.paras.slice(0, 3)
+      const title = citeDocTitle(h.doc)
+      return `<div class="cite-item cite-doc-hit" data-cs-doc="${esc(h.doc.path || '')}">
+        <div class="cite-item-main">
+          <div class="cite-item-t">${esc(title)}<span class="cite-item-cnt">${h.paras.length} 段命中</span></div>
+          ${shown.map((p) => `<div class="cite-item-b cite-hit-line">${p.head ? '<span class="cite-hit-head">标题</span>' : ''}${citeHlTokens(citeParaSnippet(p.text, tokens), tokens)}</div>`).join('')}
+          ${h.paras.length > shown.length ? `<div class="cite-item-sub">还有 ${h.paras.length - shown.length} 段命中，点开看全部</div>` : ''}
+        </div>
+        <span class="dw-mini-btn cite-item-act">选段落</span>
+      </div>`
+    }).join('') +
+      (hits.length > page.length ? `<button type="button" class="dw-mini-btn cite-more" data-cs-docmore="1">加载更多（已显示 ${page.length} / ${hits.length} 篇）</button>` : '')
+  }
+
+  function renderCiteDocPick() {
+    const listEl = $('cs-list')
+    const dochead = $('cs-dochead')
+    if (!listEl || !citeState) return
+    const doc = citeDocList().find((d) => d && d.path === citeState.docPath) || null
+    if (!doc) { listEl.innerHTML = `<div class="cite-empty"><div>找不到这篇文档的全文</div></div>`; return }
+    const tokens = citeQueryTokens()
+    const all = citeDocParas(doc)
+    const list = tokens.length ? all.filter((p) => tokens.every((t) => p.text.toLowerCase().indexOf(t) >= 0)) : all
+    if (dochead) {
+      dochead.innerHTML = `<button type="button" class="dw-mini-btn" data-cs-docback="1">${ic('arrow-left')}<span>返回</span></button>
+        <b class="cite-dochead-t">${esc(citeDocTitle(doc))}</b>
+        <span class="cite-dochead-n">${tokens.length ? `命中 ${list.length} / ${all.length} 段` : `共 ${all.length} 段`}</span>`
+    }
+    const checked = new Set(citeState.docChecked)
+    if (!list.length) {
+      listEl.innerHTML = `<div class="cite-empty"><div>这篇文档里没有同时包含「${esc(citeState.q)}」的段落</div></div>`
+      return
+    }
+    listEl.innerHTML = list.map((p) => {
+      const on = checked.has(p.i)
+      return `<div class="cite-item cite-para" data-cs-para="${p.i}" data-checked="${on ? '1' : '0'}">
+        <input type="checkbox" class="cite-chk" ${on ? 'checked' : ''} tabindex="-1" aria-label="选择这一段">
+        <div class="cite-item-main">
+          <div class="cite-item-b${p.head ? ' cite-para-head' : ''}">${citeHlTokens(p.text, tokens)}</div>
+          <div class="cite-item-sub">原文第 ${(p.lineStart || 0) + 1}${p.lineEnd > p.lineStart ? '–' + ((p.lineEnd || 0) + 1) : ''} 行</div>
+        </div>
+      </div>`
+    }).join('')
+  }
+
+  function handleCiteDocClick(e) {
+    if (!citeState) return
+    if (e.target.closest('[data-cs-docback]')) {
+      citeState.q = ''
+      const qInp = $('cs-q'); if (qInp) qInp.value = ''
+      citeState.docStep = 'search'
+      citeState.docPath = ''
+      citeState.docChecked = []
+      citeState.docLimit = 12
+      renderCiteAll()
+      return
+    }
+    if (e.target.closest('[data-cs-docmore]')) {
+      citeState.docLimit = (citeState.docLimit || 12) + 12
+      if (citeState.docStep === 'pick') renderCiteDocPick(); else renderCiteDocSearch()
+      return
+    }
+    const docRow = e.target.closest('[data-cs-doc]')
+    if (docRow && citeState.docStep !== 'pick') {
+      citeState.docPath = docRow.getAttribute('data-cs-doc') || ''
+      citeState.docStep = 'pick'
+      citeState.docChecked = []
+      citeState.q = ''
+      const qInp = $('cs-q'); if (qInp) qInp.value = ''
+      const listEl = $('cs-list'); if (listEl) listEl.scrollTop = 0
+      renderCiteAll()
+      return
+    }
+    const row = e.target.closest('[data-cs-para]')
+    if (row) {
+      const idx = Number(row.getAttribute('data-cs-para'))
+      if (!Number.isInteger(idx)) return
+      const pos = citeState.docChecked.indexOf(idx)
+      if (pos >= 0) citeState.docChecked.splice(pos, 1)
+      else citeState.docChecked.push(idx)
+      const on = pos < 0
+      row.setAttribute('data-checked', on ? '1' : '0')
+      const chk = row.querySelector('.cite-chk')
+      if (chk) chk.checked = on
+      renderCiteFoot()
+    }
+  }
+
+  function performDocInsert() {
+    if (!citeState) return
+    const doc = citeDocList().find((d) => d && d.path === citeState.docPath) || null
+    const paras = doc ? citeDocParas(doc) : []
+    const picked = citeState.docChecked.slice().sort((a, b) => a - b).map((i) => paras[i]).filter(Boolean)
+    if (!picked.length) { toast('先点选要插入的段落'); return }
+    const title = doc ? citeDocTitle(doc) : ''
+    const items = picked.map((p) => ({ text: p.text, docPath: doc ? doc.path : '', docTitle: title }))
+    performCiteInsert(items)
   }
 
   function renderCiteFoot() {
     const foot = $('cs-foot')
     if (!foot || !citeState) return
-    foot.hidden = !citeState.multi
     const info = $('cs-sel-info')
-    if (info) info.textContent = `已选 ${citeState.checked.length} 条（按勾选顺序插入）`
     const btn = $('cs-batch-btn')
+    if (citeState.tab === 'doc' && citeState.docStep === 'pick') {
+      foot.hidden = false
+      if (info) info.textContent = `已选 ${citeState.docChecked.length} 段（按文档顺序插入）`
+      if (btn) btn.textContent = citeState.docChecked.length ? `插入 ${citeState.docChecked.length} 段` : '插入选中段落'
+      return
+    }
+    foot.hidden = !citeState.multi || citeState.tab === 'doc'
+    if (info) info.textContent = `已选 ${citeState.checked.length} 条（按勾选顺序插入）`
     if (btn) btn.textContent = citeState.checked.length ? `插入 ${citeState.checked.length} 条` : '插入选中'
   }
 
@@ -8484,9 +8829,11 @@
     const en = Math.max(st, Math.min(ta.value.length, citeState.end))
     const ok = insertSnippetsToTa(ta, items, { mode: citeState.mode, start: st, end: en })
     const caret = ta.selectionStart
+    const isDoc = items[0] && !items[0].block && items[0].text != null
     closeCiteSheet()
     try { ta.focus(); ta.setSelectionRange(caret, caret) } catch (e) {}
-    toast(ok ? (items.length > 1 ? `已插入 ${items.length} 条素材（可一次撤销）` : '已插入光标处 · 接着写吧') : '未找到插入内容')
+    const unit = isDoc ? '段' : '条素材'
+    toast(ok ? (items.length > 1 ? `已插入 ${items.length} ${unit}（可一次撤销）` : (isDoc ? '已插入文档段落 · 接着写吧' : '已插入光标处 · 接着写吧')) : '未找到插入内容')
   }
 
   function copyRaw(text, done) {
@@ -10564,25 +10911,30 @@
 
   function chPostHtml(b, def, laterAt) {
     // 与知识卡片同源：插件块经常把标题写在正文第一行，直接拿 content 当摘录会重复一遍标题。
+    // 2026-12-31 帖子流打磨：像刷帖子 —— 主题头（头像+来源+时间+未读点）→ 大标题 → 三行摘录 → 标签 → 底部三出口；已读卡降一档底色
     const tb = splitTitleBody(b)
     const raw = String(tb.body || b.content || '').replace(/\s+/g, ' ').trim()
     const title = String(tb.title || '').trim() || raw.slice(0, 40) || '（无标题）'
     let body = raw
     if (title && body.startsWith(title)) body = body.slice(title.length).replace(/^[\s:：·—\-]+/, '')
-    body = body.slice(0, 88)
+    const longBody = body.length > 120
+    body = body.slice(0, 120)
     const tags = ((b && b.tags) || []).slice(0, 3)
     const id = esc(b.id)
-    return `<article class="ch-post" style="--chsp:${channelSpread(b.theme)}">
+    const read = !!store.isRead(b.id)
+    const docName = String(b.fileName || String(b.filePath || '').split('/').pop() || '').replace(/\.md$/i, '')
+    return `<article class="ch-post" data-read="${read ? '1' : '0'}" style="--chsp:${channelSpread(b.theme)}">
       <div class="ch-post-h">
         <span class="ch-avatar">${esc(String(b.theme || '块').slice(0, 1))}</span>
-        <div><b>${esc(title)}</b><small>${esc(b.theme || '未分主题')} · ${esc(views.relativeTime(views.blockCreatedAt(b)))}</small></div>
+        <div class="ch-post-id"><b>${esc(b.theme || '未分主题')}${read ? '' : '<i class="ch-unread-dot" aria-label="未读"></i>'}</b><small>${esc(docName || '未标来源')} · ${esc(views.relativeTime(views.blockCreatedAt(b)))}</small></div>
       </div>
-      <p class="ch-excerpt">${esc(body)}${body.length >= 88 ? '…' : ''}</p>
+      <h3 class="ch-post-t">${esc(title)}</h3>
+      ${body && body !== title ? `<p class="ch-excerpt">${esc(body)}${longBody ? '…' : ''}</p>` : ''}
       ${tags.length ? `<div class="ch-tags">${tags.map((t) => `<span class="ch-tag">#${esc(channelApi() ? channelApi().topTag(t) : t)}</span>`).join('')}</div>` : ''}
       <div class="ch-acts">
-        <button class="ch-act primary" data-chopen="${id}">打开细读</button>
+        <button class="ch-act primary" data-chopen="${id}">读全文</button>
         <button class="ch-act${laterAt ? ' on' : ''}" data-chlater="${id}">${laterAt ? '取消稍后' : '稍后'}</button>
-        <button class="ch-act" data-chmute="${id}">不再推荐</button>
+        <button class="ch-act ch-act-quiet" data-chmute="${id}">不再推荐</button>
       </div>
     </article>`
   }
@@ -10613,6 +10965,10 @@
     const shown = list.slice(0, S.chOffset + ch.BATCH)
     const secLabel = { all: '全部', unread: '未读', later: '稍后' }
     const mutedN = Object.keys(muted).length
+    const allList = sec === 'all' ? list : ch.evaluate(def, pool, { store, channelId: def.id, section: 'all' })
+    const unreadN = allList.filter((b) => !store.isRead(b.id)).length
+    const laterN = allList.filter((b) => !!later[b.id]).length
+    const tabCounts = { all: allList.length, unread: unreadN, later: laterN }
     const secEmpty = sec === 'unread' ? '这个频道都读过了。切到「全部」再翻翻。'
       : sec === 'later' ? '还没有标「稍后」的卡。在卡片上点一下「稍后」就会进这里。'
         : '这个频道暂时没有卡。换一个频道，或新建时放宽条件。'
@@ -10624,10 +10980,10 @@
       </div>
       <section class="ch-banner" style="--chsp:${def.hue}">
         <span class="ch-avatar big">${esc(String(def.name || '频').slice(0, 1))}</span>
-        <div><b>${esc(def.name)}</b><small>${esc(CH_SOURCE[def.source] || def.source)} · ${list.length} 条</small></div>
+        <div><b>${esc(def.name)}</b><small>${esc(CH_SOURCE[def.source] || def.source)} · ${allList.length} 条 · 未读 ${unreadN}</small></div>
       </section>
       <div class="ch-tabs">${[['all', '全部'], ['unread', '未读'], ['later', '稍后']]
-        .map(([k, label]) => `<button class="ch-tab${sec === k ? ' on' : ''}" data-chsec="${k}">${label}</button>`).join('')}</div>
+        .map(([k, label]) => `<button class="ch-tab${sec === k ? ' on' : ''}" data-chsec="${k}">${label}<span class="ch-tab-n">${tabCounts[k] || 0}</span></button>`).join('')}</div>
       <div class="ch-toolbar"><span>${esc(secLabel[sec] || '全部')} · ${list.length} 条</span>
         <button class="ch-sort" data-chsort="1">${sort === 'shuffle' ? '每天换一批' : '按时间'} ›</button></div>
       ${mutedN ? `<div class="ch-muted">已隐藏 ${mutedN} 条 · 30 天后自动恢复 <button data-chunmuteall="1">撤销全部</button></div>` : ''}
@@ -10635,7 +10991,6 @@
         ? shown.map((b) => chPostHtml(b, def, later[b.id])).join('')
         : `<div class="ch-empty">${secEmpty}</div>`}</div>
       ${list.length > shown.length ? `<button class="ch-more" data-chmore="1">再看 ${Math.min(ch.BATCH, list.length - shown.length)} 条</button>` : ''}
-      <p class="set-note">「打开」会标为本机已读并从稍后移除；「不再推荐」只隐藏 30 天，不碰已读 / 喜欢 / 归档 / 统计。<b>全部只写本机，不写镜像。</b></p>
     </div>`
 
     const rerender = () => {
@@ -11732,8 +12087,9 @@
     const anchors = rs.anchors()
     const hasAnchor = anchors[key] != null
     const raw = st.calibratedView(rs.days()[key], null, rs.settings(), null, key)
+    const sysTxt = raw.sysMs ? ` · 系统（小米同源）日汇总 ${st.fmtShort(raw.sysMs)}` : ''
     const summary = raw.hasData
-      ? `原始物理亮屏 ${st.fmtShort(raw.screenOnMs)} · 有效使用 ${st.fmtShort(raw.effectiveMs)}` + (hasAnchor ? ` · 当前小米锚点 ${st.fmtShort(anchors[key] * 60000)}` : '')
+      ? `原始物理亮屏 ${st.fmtShort(raw.screenOnMs)} · 有效使用 ${st.fmtShort(raw.effectiveMs)}${sysTxt}` + (hasAnchor ? ` · 当前小米锚点 ${st.fmtShort(anchors[key] * 60000)}` : '')
       : '这一天还没有系统事件汇总，可直接用小米显示数字建立锚点。'
     const prefill = hasAnchor ? anchors[key] : Math.round(raw.screenOnMs / 300000) * 5
     openDrawer(key + ' · 小米时长校准', up.anchorDrawerHtml(key, summary, prefill, hasAnchor))

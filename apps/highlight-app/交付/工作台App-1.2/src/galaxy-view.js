@@ -996,7 +996,7 @@
       return `<div class="gx-help-grid">
         ${sec('文档优先的星图', '恒星＝一篇文档（光球 13–20），行星＝这篇文档里的高亮块（3.8–6.5，约 3:1 半径差）；行星环绕所属恒星，默认就能一眼看出「块属于哪篇文档」。≤6 块单圈轨道，7–10 块双圈，10 块以上三圈；行星按文档顺序顺时针落位。同文件夹的文档聚成一个「文档星区」，根目录文档归「根目录」排最后。')}
         ${sec('主题与标签是次要信息', '同一篇文档可以同时有多个主题：主题只作行星/详情里的次要标记，不再决定星区；详情卡会显示该文档的主题分布（如「宇宙 12 · 认知 3」）。「主题关联」和「标签关联」是默认关闭的次级连线：主题关联按共享主题连接不同文档恒星，标签关联用冷青虚线连接共享标签的行星（自动过滤「笔记/高亮/摘录」等通用标签）。选中或悬停时只强亮直接邻居，其余降透明度；单节点跨系连线最多 12、全图最多 800 条防蜘蛛网。')}
-        ${sec('11 项交互怎么呼出', '① 右下小地图：点/拖瞬移，「—」收起；② 钻取：双击恒星或详情卡「进入星系」，面包屑返回；③ 文档分区包络：顶栏「文档分区」开关打开星域色晕；④ 聚焦子图：详情卡 1–3 跳，非相关节点降到 15% 透明；⑤ 路径规划：「路径」按钮或直接点详情卡设起点/终点，BFS 找最短跳数并支持逐跳定位；⑥ 框选：点「框选」拖框（或按住 Shift 拖框），看 Top5 标签、只看框内、复制清单；⑦ 时间轴：底部滑块与播放按创建时间点亮星系；⑧ 布局切换：同心轨道 / 自由星座 / 星区矩阵，350ms 过渡；⑨ 视角书签：顶部「书签」保存视角+筛选+开关+布局；⑩ 语义缩放：远看文档星区名、中距看文档名、近距看高亮块名称，标签自动避开节点、工具栏、小地图与详情卡，不叠字不遮挡；⑪ 键盘与菜单：点选节点后方向键切邻居、Enter 打开原块、Esc 逐层退出；右键或长按弹出快捷菜单。')}
+        ${sec('11 项交互怎么呼出', '① 右下小地图：点/拖瞬移，「—」收起；② 钻取：双击恒星或详情卡「进入星系」，面包屑返回；③ 文档分区包络：顶栏「文档分区」开关打开星域色晕；④ 聚焦子图：详情卡 1–3 跳，非相关节点降到 15% 透明；⑤ 路径规划：「路径」按钮或直接点详情卡设起点/终点，BFS 找最短跳数并支持逐跳定位；⑥ 框选：点「框选」拖框（或按住 Shift 拖框），看 Top5 标签、只看框内、复制清单；⑦ 时间轴：底部滑块与播放按创建时间点亮星系；⑧ 布局切换：同心轨道 / 自由星座 / 星区矩阵，350ms 过渡；⑨ 视角书签：顶部「书签」保存视角+筛选+开关+布局；⑩ 语义缩放：远看文档星区名、中距看《文档名》、近距看高亮块名称——文档名统一带《》且用暖金色加粗，高亮块是冷白小字，一眼分得清；标签自动避开节点、工具栏、小地图与详情卡，不叠字不遮挡；⑪ 键盘与菜单：点选节点后方向键切邻居、Enter 打开原块、Esc 逐层退出；右键或长按弹出快捷菜单。')}
         ${sec('分层返回顺序', '关闭菜单/下拉 → 清框选 → 退路径 → 退聚焦 → 收起时间轴 → 关详情卡 → 退出星系钻取 → 离开星系星图页。手机实体返回键与 Esc 同一顺序，不会直接退出 App。')}
       </div>`
     }
@@ -2013,11 +2013,18 @@
         return false
       }
 
+      // 2026-12-31：文档（恒星）名与高亮块（行星）名分层——文档名加《书名号》+ 暖金色加粗，高亮块用小一号冷白。
+      // 用户反馈「分不清哪个才是文档名字」，只靠字号/颜色太像；《》是中文里最直白的「这是一篇文档」。
+      const starLabel = (name) => '《' + String(name || '') + '》'
+      const STAR_LABEL = { bold: true, size: 11.5, color: 'rgba(255, 224, 164, 0.97)' }
+      const PLANET_LABEL = { size: 10, color: 'rgba(208, 223, 250, 0.84)' }
+      const nodeLabel = (id) => (starScreen.has(id) ? starLabel(this.nodeTitle(id)) : this.nodeTitle(id))
+
       // 钻取时在上方画所属恒星标题（只显示文档名）
       if (drilledOnly) {
         const st = this.model.starById.get(s.drilledStarId)
         const sp = st && starScreen.get(st.id)
-        if (sp) placeAround(st.name, sp.x, sp.y, Math.max(18, st.starR * scale + 10), { bold: true, size: 13, color: '#ffe1a6' })
+        if (sp) placeAround(starLabel(st.name), sp.x, sp.y, Math.max(18, st.starR * scale + 10), { bold: true, size: 13, color: '#ffe1a6' })
       }
 
       if (s.selectedId) {
@@ -2025,14 +2032,14 @@
         const r = starScreen.has(s.selectedId)
           ? Math.max(4.2, (this.model.starById.get(s.selectedId) || {}).starR * scale)
           : (planetScreen.get(s.selectedId) ? planetScreen.get(s.selectedId).r : 6)
-        if (sp) placeAround(this.nodeTitle(s.selectedId), sp.x, sp.y, r, { bold: true, size: 12, color: '#ffe1a6' })
+        if (sp) placeAround(nodeLabel(s.selectedId), sp.x, sp.y, r, { bold: true, size: 12, color: '#ffe1a6' })
       }
       if (s.hoverId && s.hoverId !== s.selectedId) {
         const sp = starScreen.get(s.hoverId) || planetScreen.get(s.hoverId)
         const r = starScreen.has(s.hoverId)
           ? Math.max(4.2, (this.model.starById.get(s.hoverId) || {}).starR * scale)
           : (planetScreen.get(s.hoverId) ? planetScreen.get(s.hoverId).r : 6)
-        if (sp) placeAround(this.nodeTitle(s.hoverId), sp.x, sp.y, r, { bold: true, size: 12, color: '#8be4f5' })
+        if (sp) placeAround(nodeLabel(s.hoverId), sp.x, sp.y, r, { bold: true, size: 12, color: '#8be4f5' })
       }
       if (pathIdx && pathIdx.size) {
         for (const [id, i] of pathIdx) {
@@ -2041,7 +2048,7 @@
           const r = starScreen.has(id)
             ? Math.max(4.2, (this.model.starById.get(id) || {}).starR * scale)
             : (planetScreen.get(id) ? planetScreen.get(id).r : 6)
-          placeAround((i + 1) + '. ' + this.nodeTitle(id), sp.x, sp.y, r, { size: 11, color: '#ffd166' })
+          placeAround((i + 1) + '. ' + nodeLabel(id), sp.x, sp.y, r, { size: 11, color: '#ffd166' })
         }
       }
 
@@ -2056,7 +2063,7 @@
             const sp = starScreen.get(st.id)
             if (!sp) continue
             const sr = Math.max(3, st.starR * scale)
-            if (placeAround(st.name, sp.x, sp.y, sr, { size: 11, color: 'rgba(232, 240, 255, 0.9)' })) budget--
+            if (placeAround(starLabel(st.name), sp.x, sp.y, sr, STAR_LABEL)) budget--
           }
         } else {
           // 远星区：只显示文件夹星区名，放在整片星区外围空白处，避开所有恒星与行星
@@ -2099,7 +2106,7 @@
             const it = planetScreen.get(pid)
             if (!it || pid === s.selectedId || pid === s.hoverId) continue
             if (!this.isLit(it.p)) continue
-            if (placeAround(it.p.label, it.x, it.y, it.r, { size: 10, color: 'rgba(222, 234, 255, 0.9)' })) pbudget--
+            if (placeAround(it.p.label, it.x, it.y, it.r, PLANET_LABEL)) pbudget--
           }
         }
       }

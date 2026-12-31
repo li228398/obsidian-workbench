@@ -527,9 +527,14 @@
     const st = stRaw && typeof stRaw === 'object' ? stRaw : emptyRawDay(fallbackDate)
     if (!st.date) st.date = String(fallbackDate || '')
     if (!st.appMs) st.appMs = {}
+    if (!Number.isFinite(Number(st.screenOnMs))) st.screenOnMs = 0
+    if (!Number.isFinite(Number(st.effectiveMs))) st.effectiveMs = 0
     const rawMetric = metricRawMs(st, settings)
     const hasAnchor = Number.isFinite(Number(anchorMin)) && Number(anchorMin) > 0
     const aMs = hasAnchor ? Number(anchorMin) * MIN_MS : null
+    // 2026-12-31：系统（小米「屏幕使用时间」同源）按日总时长 st.sysMs 直接为准，优先于事件推算与偏移估算
+    const hasSys = Number.isFinite(Number(st.sysMs)) && Number(st.sysMs) > 0
+    const sysMs = hasSys ? Number(st.sysMs) : null
     const basisRaw = settings.anchorBasis === 'effective' ? st.effectiveMs : st.screenOnMs
     const basisAnchor = hasAnchor ? aMs : null
     const dayDiffMs = hasAnchor ? (basisAnchor - basisRaw) : null // 小米显示 − 原始基准（负值=原始多算）
@@ -540,6 +545,9 @@
     if (hasAnchor) {
       calBasisMs = aMs
       corrApplied = 'direct-anchor'
+    } else if (hasSys) {
+      calBasisMs = sysMs
+      corrApplied = 'sys-total'
     } else if (settings.calibMode !== 'off' && basisRaw > 0) {
       if (settings.calibMode === 'manual-offset') {
         calBasisMs = Math.max(basisRaw * 0.25, basisRaw + Number(settings.manualOffsetMin || 0) * MIN_MS)
@@ -574,6 +582,7 @@
       hasAnchor,
       anchorMin: hasAnchor ? Number(anchorMin) : null,
       dayDiffMs: hasAnchor ? Math.round(dayDiffMs) : null,
+      sysMs: hasSys ? Math.round(sysMs) : null,
       screenOnMs: st.screenOnMs,
       effectiveMs: st.effectiveMs,
       glanceMs: st.glanceMs,
@@ -585,7 +594,7 @@
       maxContinuousMs: st.maxContinuousMs,
       apps,
       timeline: st.timeline,
-      hasData: !!(st.hasData || hasAnchor),
+      hasData: !!(st.hasData || hasAnchor || hasSys),
       hasEvents: !!st.hasData,
       ratio,
     }
@@ -1015,6 +1024,8 @@
    * 结构：月总池（第一层总水量 M）→ 每天放一次水 → 当日水杯（第二层每日用量）。
    * 规则：
    *  1. 每日放水额 = 放水前月总池剩水 ÷ 本月剩余天数（含当天），即「剩余日均可用」；
+   *     **但不超过「月预算日均」dailyCapMs = 月总池 ÷ 当月天数（向下取整到分钟）**（2026-12-31 拍板月末按日均封顶：
+   *     原规则在月末最后一天会把整月剩水一次全放成今日降雨，20h+ 不现实）；封顶后多出来的水留在月总池不动；
    *     今天只计算并落库快照一次（snapshots[todayKey]），当天内不随用量/时间实时重算；
    *  2. 放出去的水不论当日是否用完都计作当日放出量：有结余不留在杯里给明天少放水，第二天照常按剩余日均放水；
    *     当日没用完的结余转入「结余储蓄池」（上限 poolCarryCapMin，默认 8 小时），达到 8 小时即不再补入储蓄池，多余回流月总池；
@@ -1030,6 +1041,9 @@
     const mi = monthInfo(monthKey) || monthInfo(tKey.slice(0, 7))
     const M = Math.round(s.poolMonthTotalMin * MIN_MS)
     const capMs = Math.round(s.poolCarryCapMin * MIN_MS)
+    // 月预算日均（每日降雨封顶）：月总池 ÷ 当月天数，向下取整到分钟
+    const dailyCapMs = Math.round(Math.floor(M / mi.daysInMonth / MIN_MS) * MIN_MS)
+    const grantOf = (remMs, leftDays) => Math.max(0, Math.min(dailyCapMs, Math.floor(remMs / Math.max(1, leftDays) / MIN_MS) * MIN_MS))
     const snaps = (snapshots && typeof snapshots === 'object') ? snapshots : {}
     let R = M, C = 0, settledUsedMs = 0
     let totalUsedAllMs = 0, recordedAllDays = 0
@@ -1058,7 +1072,7 @@
         if (hasSnap) {
           grantMs = Math.round(Number(snap.grantMs))
         } else {
-          grantMs = Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
+          grantMs = grantOf(R, daysLeft)
           pendingSnapshot = { dateKey: k, grantMs, poolBeforeGrantMs: R, daysLeft, savedAt: Date.now() }
         }
         const poolAfterGrantMs = R - grantMs
@@ -1073,7 +1087,7 @@
         const previewCarryCloseMs = C + previewToCarryMs - liveCarryInMs
         const previewPoolCloseMs = poolAfterGrantMs - livePoolInMs + previewBackMs
         const daysLeftNext = Math.max(0, daysLeft - 1)
-        const tomorrowGrantMs = daysLeftNext > 0 ? Math.max(0, Math.floor(Math.max(0, previewPoolCloseMs) / daysLeftNext / MIN_MS) * MIN_MS) : 0
+        const tomorrowGrantMs = daysLeftNext > 0 ? grantOf(Math.max(0, previewPoolCloseMs), daysLeftNext) : 0
         todayInfo = {
           grantMs, poolBeforeGrantMs: R, poolAfterGrantMs, usedMs: hasData ? usedMs : 0, hasData,
           daysLeft, daysLeftTotal: daysLeftNext,
@@ -1095,7 +1109,7 @@
         days.push({ key: k, day: d, isFuture: false, isToday: false, hasData: false, grantMs: 0, usedMs: 0, overMs: 0, saveMs: 0, poolAfterMs: R, carryAfterMs: C, settled: false })
         continue
       }
-      const grantMs = hasSnap ? Math.round(Number(snap.grantMs)) : Math.max(0, Math.floor(R / Math.max(1, daysLeft) / MIN_MS) * MIN_MS)
+      const grantMs = hasSnap ? Math.round(Number(snap.grantMs)) : grantOf(R, daysLeft)
       R -= grantMs // 放水出库：不论结余与否这部分水都放出去了
       let overMs = 0, saveMs = 0, takeCarryMs = 0, toCarryMs = 0, backMs = 0
       if (usedMs <= grantMs) {
@@ -1136,7 +1150,7 @@
     const tomorrowGrantPreviewMs = todayInfo ? todayInfo.tomorrowGrantMs : 0
 
     return {
-      info: mi, monthTotalMs: M, carryCapMs: capMs,
+      info: mi, monthTotalMs: M, carryCapMs: capMs, dailyCapMs,
       poolRemainingMs: R, poolBeforeTodayGrantMs: rBeforeTodayGrant, carryMs: C,
       poolLevelPct, carryPct, daysLeftExclToday, tomorrowGrantPreviewMs,
       daysInMonth: mi.daysInMonth, elapsedDays, recordedDays: recordedAllDays,
@@ -1170,7 +1184,9 @@
     const simCarryCloseMs = simCarryMs + simToCarryMs
     const simPoolCloseMs = simPoolMs + simBackMs
     const daysLeftNext = settle.daysLeftExclToday || 0
-    const simTomorrowGrantMs = daysLeftNext > 0 ? Math.max(0, Math.floor(Math.max(0, simPoolCloseMs) / daysLeftNext / MIN_MS) * MIN_MS) : 0
+    const simTomorrowGrantMs = daysLeftNext > 0
+      ? Math.max(0, Math.min(Number(settle.dailyCapMs) > 0 ? settle.dailyCapMs : Infinity, Math.floor(Math.max(0, simPoolCloseMs) / daysLeftNext / MIN_MS) * MIN_MS))
+      : 0
     const cupPct = settle.cupScaleMs > 0 ? Math.max(0, Math.min(100, Math.round((simCupRemainMs / settle.cupScaleMs) * 1000) / 10)) : 0
     const carryPct = settle.carryCapMs > 0 ? Math.max(0, Math.min(100, Math.round((simCarryMs / settle.carryCapMs) * 1000) / 10)) : 0
     const poolPct = settle.monthTotalMs > 0 ? Math.max(0, Math.min(100, Math.round((simPoolMs / settle.monthTotalMs) * 1000) / 10)) : 0
