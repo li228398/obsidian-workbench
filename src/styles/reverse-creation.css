@@ -161,7 +161,9 @@
 
 .rc-stats {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* 2026-12-31：统计格按非 0 项数量等分（原来写死 5 列，少两三格时右侧留空） */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--wb-sp-2);
     flex: 0 0 auto;
 }
@@ -382,6 +384,33 @@
     color: var(--wb-c-ink-2);
     line-height: 1.6;
     text-align: center;
+}
+
+/* 空态三件套（2026-12-31）：结论 + 为什么是 0 + 一键出口，都在原虚线框内部 */
+.rc-emptycard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--wb-sp-2);
+}
+
+.rc-empty-title {
+    font-size: var(--wb-fs-14);
+    font-weight: 600;
+    color: var(--wb-c-ink);
+}
+
+.rc-empty-desc {
+    max-width: 36em;
+    color: var(--wb-c-ink-2);
+}
+
+.rc-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--wb-sp-2);
+    margin-top: var(--wb-hair-2);
 }
 
 .rc-item-title {

@@ -457,18 +457,51 @@ export class ReverseCreationView extends ItemView {
 
 	private renderStats(body: HTMLElement): void {
 		const s = this.stats();
+		// 零计数墙（2026-12-31 审查 P1）：全 0 时整条统计条不画（新用户首屏不再被 5 个 0 占一行），
+		// 有数据后也只列非 0 的格（例如只有素材块时不摆「草稿 0 / 模板 0 / 重复簇 0」）。
+		const items: Array<[label: string, value: number]> = (
+			[
+				["素材块", s.clips],
+				["作品", s.artifacts],
+				["草稿", s.drafts],
+				["模板", s.templates],
+				["重复簇", s.dupGroups],
+			] as Array<[string, number]>
+		).filter(([, value]) => value > 0);
+		if (items.length === 0) return;
 		const row = body.createDiv({ cls: "rc-stats" });
-		const items: Array<[label: string, value: number]> = [
-			["素材块", s.clips],
-			["作品", s.artifacts],
-			["草稿", s.drafts],
-			["模板", s.templates],
-			["重复簇", s.dupGroups],
-		];
 		for (const [label, value] of items) {
 			const card = row.createDiv({ cls: "rc-stat" });
 			card.createDiv({ cls: "rc-stat-value", text: String(value) });
 			card.createDiv({ cls: "rc-stat-label", text: label });
+		}
+	}
+
+	/**
+	 * 列表区空态三件套（2026-12-31 审查 P1）：结论 + 为什么是 0 + 一键出口。
+	 * `.rc-empty` 沿用原来的虚线框样式，里面再加标题 / 说明 / 按钮排。
+	 */
+	private renderEmpty(
+		list: HTMLElement,
+		spec: {
+			title: string;
+			desc?: string;
+			actions?: Array<{ label: string; primary?: boolean; onClick: () => void }>;
+		},
+	): void {
+		const box = list.createDiv({ cls: "rc-empty rc-emptycard" });
+		box.createDiv({ cls: "rc-empty-title", text: spec.title });
+		if (spec.desc) box.createDiv({ cls: "rc-empty-desc", text: spec.desc });
+		if (spec.actions && spec.actions.length > 0) {
+			const row = box.createDiv({ cls: "rc-empty-actions" });
+			for (const a of spec.actions) {
+				const btn = row.createEl("button", {
+					cls: "rc-btn" + (a.primary ? " rc-btn-primary" : ""),
+					text: a.label,
+				});
+				btn.type = "button";
+				btn.addEventListener("click", () => a.onClick());
+			}
 		}
 	}
 
@@ -620,10 +653,30 @@ export class ReverseCreationView extends ItemView {
 				b.tags.some((t) => t.toLowerCase().includes(q)),
 		);
 		if (clips.length === 0) {
-			list.createDiv({
-				cls: "rc-empty",
-				text: q ? "没有匹配的素材块，换个关键词试试。" : "还没有素材块：去「收纳」粘贴一段外部内容，或把收藏的段落收进来。",
-			});
+			const allClips = this.data.blocks.filter((b) => b.kind === "clip").length;
+			if (q) {
+				this.renderEmpty(list, {
+					title: `没有匹配的素材块（共 ${allClips} 块）`,
+					desc: `搜索只匹配正文、标题与标签，没有包含「${this.query.trim()}」的素材块。`,
+					actions: [
+						{
+							label: "清空搜索",
+							primary: true,
+							onClick: () => {
+								this.query = "";
+								this.listLimit = REVERSE_LIST_BATCH;
+								this.render();
+							},
+						},
+					],
+				});
+			} else {
+				this.renderEmpty(list, {
+					title: "素材库 · 0 块",
+					desc: "把外部文章片段、聊天里好用的回复贴进「收纳」，就会变成可检索、可累计复用次数的素材块。",
+					actions: [{ label: "去收纳", primary: true, onClick: () => void this.selectTab("inbox") }],
+				});
+			}
 			return;
 		}
 		const page = reverseVisibleSlice(clips, this.listLimit);
@@ -747,7 +800,20 @@ export class ReverseCreationView extends ItemView {
 		const groups = groupDuplicateBlocks(this.data.blocks);
 		const list = body.createDiv({ cls: "rc-list" });
 		if (groups.length === 0) {
-			list.createDiv({ cls: "rc-empty", text: "没有发现完全相同或高度近似的块。收纳时若出现改写版，这里会列成待合并簇。" });
+			const total = this.data.blocks.length;
+			if (total === 0) {
+				this.renderEmpty(list, {
+					title: "去重 · 0 簇",
+					desc: "还一块素材都没有，没什么可比的；先去「收纳」贴一段，完全相同或改写的版本会自动归成待合并簇。",
+					actions: [{ label: "去收纳", primary: true, onClick: () => void this.selectTab("inbox") }],
+				});
+			} else {
+				this.renderEmpty(list, {
+					title: `去重 · 0 簇（现有 ${total} 块互不重复）`,
+					desc: "只有完全相同与近似改写才会成簇；以后收纳了改写版会自动列在这里等你合并。",
+					actions: [{ label: "看素材库", onClick: () => void this.selectTab("blocks") }],
+				});
+			}
 			return;
 		}
 		const page = reverseVisibleSlice(groups, this.listLimit);
@@ -802,22 +868,26 @@ export class ReverseCreationView extends ItemView {
 		const draftCount = all.filter((b) => b.isDraft).length;
 		const finalCount = all.length - draftCount;
 		const filterRow = body.createDiv({ cls: "rc-toolbar rc-output-filter" });
-		const filters: Array<{ key: "all" | "draft" | "final"; label: string }> = [
-			{ key: "all", label: `全部 ${all.length}` },
-			{ key: "draft", label: `草稿 ${draftCount}` },
-			{ key: "final", label: `作品 ${finalCount}` },
-		];
-		for (const f of filters) {
-			const btn = filterRow.createEl("button", {
-				cls: "rc-btn" + (this.draftFilter === f.key ? " rc-btn-primary" : ""),
-				text: f.label,
-			});
-			btn.type = "button";
-			btn.addEventListener("click", () => {
-				this.draftFilter = f.key;
-				this.listLimit = REVERSE_LIST_BATCH;
-				this.render();
-			});
+		// 零计数墙（2026-12-31）：一篇作品都没有时不再摆「全部 0 / 草稿 0 / 作品 0」三颗 0 计数按钮，
+		// 只留「新建引用式作品」；有空态卡里的「去收纳」把新用户带去第一步。
+		if (all.length > 0) {
+			const filters: Array<{ key: "all" | "draft" | "final"; label: string }> = [
+				{ key: "all", label: `全部 ${all.length}` },
+				{ key: "draft", label: `草稿 ${draftCount}` },
+				{ key: "final", label: `作品 ${finalCount}` },
+			];
+			for (const f of filters) {
+				const btn = filterRow.createEl("button", {
+					cls: "rc-btn" + (this.draftFilter === f.key ? " rc-btn-primary" : ""),
+					text: f.label,
+				});
+				btn.type = "button";
+				btn.addEventListener("click", () => {
+					this.draftFilter = f.key;
+					this.listLimit = REVERSE_LIST_BATCH;
+					this.render();
+				});
+			}
 		}
 		const composeBtn = filterRow.createEl("button", { cls: "rc-btn rc-compose-new", text: "新建引用式作品" });
 		composeBtn.type = "button";
@@ -827,13 +897,25 @@ export class ReverseCreationView extends ItemView {
 		);
 		const list = body.createDiv({ cls: "rc-list" });
 		if (artifacts.length === 0) {
-			list.createDiv({
-				cls: "rc-empty",
-				text:
-					this.draftFilter === "draft"
-						? "还没有草稿：去「收纳」粘贴一段内容后点「暂存草稿」，可以随时回来继续写。"
-						: "还没有作品：在「收纳」粘贴一段回复或文章并保存为作品，可随后标为模板、找来源并看句级 diff。",
-			});
+			if (this.draftFilter === "draft") {
+				this.renderEmpty(list, {
+					title: "草稿 · 0 篇",
+					desc: "在「收纳」贴一段内容后点「暂存草稿」，就能随时回到这里接着写，写完点「完成作品」。",
+					actions: [
+						{ label: "去收纳", primary: true, onClick: () => void this.selectTab("inbox") },
+						{ label: "新建引用式作品", onClick: () => this.openCompositionPicker() },
+					],
+				});
+			} else {
+				this.renderEmpty(list, {
+					title: this.draftFilter === "final" ? "作品 · 0 篇" : "作品与模板 · 0 篇",
+					desc: "把写好的回复或文章保存为作品，就能标为模板、找来源看句级 diff、累计复用次数。",
+					actions: [
+						{ label: "去收纳写一篇", primary: true, onClick: () => void this.selectTab("inbox") },
+						{ label: "新建引用式作品", onClick: () => this.openCompositionPicker() },
+					],
+				});
+			}
 			return;
 		}
 		const page = reverseVisibleSlice(artifacts, this.listLimit);
