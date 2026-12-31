@@ -360,8 +360,20 @@
         </div>
       </section>
 
+      <section class="me-card rt-apk-card" aria-label="安卓 App 安装包下载">
+        <details class="rt-details rt-apk-details" open>
+          <summary><b>安卓 App 安装包下载</b><span class="me-muted">覆盖安装保留本机数据</span></summary>
+          <div class="rt-apk-body">
+            <div class="rt-acts">
+              <a class="mini primary rt-dl-link" href="./工作台App-1.2-android.apk" download="工作台-android-1.2.apk">${ic('download') || ''}<span>下载工作台 1.2 安装包</span></a>
+            </div>
+            <p class="rt-note">归档路径：<code>交付/apk/工作台-android-1.2.apk</code>（通过浏览器打开本目录 index.html 时可直接下载）。</p>
+          </div>
+        </details>
+      </section>
+
       <section class="me-card me-about">
-        <div class="me-card-h"><h3>关于工作台 App</h3><span class="me-ver-tag">1.0</span></div>
+        <div class="me-card-h"><h3>关于工作台 App</h3><span class="me-ver-tag">1.2</span></div>
         <p>定位：Obsidian「工作台 · 三插件合一」的外部配套 App。底部 6 个主入口为 数据 / 时间流 / 日历 / 文档与大纲 / 健康管理 / 我的。</p>
         <p class="me-muted">缓存外壳 ${esc(c.ver || 'v1.0')} · 镜像只读，不回写仓库 · 数据更新于 ${esc(c.genAtText || '—')}</p>
       </section>

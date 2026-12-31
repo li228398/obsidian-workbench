@@ -1635,4 +1635,71 @@ html[data-mode="dark"] .rt-pool-simbox input[type="range"]::-webkit-slider-thumb
 .rt-mcal-card .rt-cal-cell[data-state^="today-over"] .cal-live::after { background: var(--err-fill, #e04f43); }
 .rt-cal-legend i.lg-live-dot { border-radius: 50%; background: var(--accent); }
 .rt-apk-card .rt-apk-body { padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.rt-apk-details > summary b { color: var(--text); font-size: 15px; }
+.rt-apk-details > summary span { font-size: 12px; color: var(--dim-2); font-weight: 400; margin-right: auto; }
+
+/* 超高卡默认折叠下半段（渐进披露）：主屏先给核心读数与动作，细节点一下展开且切月/重绘不丢展开态 */
+.rt-fold-body { padding-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+.rt-fold-inline > summary span { font-size: 12.5px; color: var(--dim); font-weight: 500; }
+.rt-fold-inline > summary { min-height: 36px; }
+
+/* 打卡月历：紧凑月格 + 一行结论条，4 格大详情与图例默认收进折叠 */
+.rt-mcal-card .rt-mcal-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.rt-mcal-card .rt-cal-cell { min-height: 38px; gap: 1px; padding: 2px; }
+.rt-mcal-card .rt-cal-cell .cal-dnum { font-size: 12px; line-height: 1.2; }
+.rt-mcal-card .cal-stamp, .rt-mcal-card .cal-miss { width: 15px; height: 15px; }
+.rt-mcal-card .cal-stamp svg, .rt-mcal-card .cal-miss svg { width: 11px; height: 11px; }
+.rt-mcal-strip {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px;
+  padding: 8px 10px; border-radius: 10px; background: var(--panel-2);
+  font-size: 12.5px; color: var(--text);
+}
+.rt-mcal-strip > b { font-size: 16px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.rt-mcal-strip > b small { font-size: 11px; margin-left: 1px; }
+.rt-mcal-strip > em { font-style: normal; font-size: 12px; color: var(--dim); margin-right: auto; }
+.rt-mcal-strip-st { font-size: 12px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.rt-mcal-strip-st[data-tone="ok"] { color: var(--ok); }
+.rt-mcal-strip-st[data-tone="warn"] { color: var(--warn-tx); }
+
+/* 应用排行与目标卡内部折叠留白 */
+.rt-apps-card .rt-apps { margin-bottom: 0; }
+.rt-pool-detail-body .rt-pool-stats { margin-top: 0; }
+
+/* 新增：作息与睡前节律卡 */
+.rt-h-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.rt-slp-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rt-slp-k { background: var(--panel-2); border-radius: var(--radius-s); padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rt-slp-k > small { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-slp-k > b { font-size: 16px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rt-slp-k > b[data-tone="warn"] { color: var(--warn-tx); }
+.rt-slp-unit { font-size: 12px; font-weight: 500; color: var(--dim); }
+.rt-slp-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 2px 2px 0; }
+.rt-slp-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.rt-slp-track { height: 40px; width: 100%; max-width: 22px; border-radius: 5px; background: var(--panel-2); display: flex; align-items: flex-end; overflow: hidden; }
+.rt-slp-track i { display: block; width: 100%; min-height: 0; background: var(--accent); border-radius: 5px 5px 0 0; opacity: .82; }
+.rt-slp-track i[data-on="0"] { background: transparent; }
+.rt-slp-col > span { font-size: 10.5px; color: var(--dim-2); font-variant-numeric: tabular-nums; }
+.rt-slp-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-slp-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel-2); color: var(--dim); font-weight: 500; }
+.rt-slp-chip[data-tone="ok"] { color: var(--ok); background: var(--accent-soft); }
+.rt-slp-chip[data-tone="warn"] { color: var(--warn-tx); background: var(--warn-bg); }
+
+/* 新增：每周节奏对比小结卡 */
+.rt-wk-rows { display: flex; flex-direction: column; gap: 8px; }
+.rt-wk-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; background: var(--panel-2); border-radius: var(--radius-s); padding: 9px 11px; }
+.rt-wk-l { font-size: 12.5px; color: var(--text); font-weight: 500; }
+.rt-wk-r { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.rt-wk-r > b { font-size: 14.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rt-wk-prev { font-size: 11.5px; color: var(--dim-2); }
+.rt-wk-delta { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--panel); color: var(--dim); white-space: nowrap; }
+.rt-wk-delta[data-tone="ok"] { color: var(--ok); background: var(--accent-soft); }
+.rt-wk-delta[data-tone="warn"] { color: var(--warn-tx); background: var(--warn-bg); }
+.rt-wk-movers { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.rt-wk-mv-l { font-size: 12px; color: var(--dim); margin-right: 2px; }
+.rt-wk-mv { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--panel-2); color: var(--text); }
+.rt-wk-mv b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rt-wk-mv b[data-tone="ok"] { color: var(--ok); }
+.rt-wk-mv b[data-tone="warn"] { color: var(--warn-tx); }
+.rt-wk-flatline { font-size: 12px; color: var(--dim-2); }
+.rt-wk-more-act { display: flex; justify-content: flex-start; }
 

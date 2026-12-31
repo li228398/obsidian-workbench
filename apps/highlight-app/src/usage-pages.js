@@ -770,6 +770,8 @@
       timelineSvg, trendSvg: trend.svg, rangeKeys,
       cells: calCells.filter((c) => c.inMonth), topApps, appDayLabel: appDay ? appDay.date.slice(5) : '', appTotal,
       heatmap, heatRows,
+      sleepSummary: st.sleepRhythmSummary(viewMap, settings, todayKey),
+      weekCompare: st.weekCompareSummary(viewMap, statusMap, settings, todayKey),
       monthGoal: st.monthGoalSummary(viewMap, todayKey.slice(0, 7), settings, todayKey),
     }
   }
@@ -781,6 +783,8 @@
     const ic = (opts && typeof opts.ic === 'function') ? opts.ic : () => ''
     const s = m.settings, tv = m.tv, ts = m.ts
     const settingOpen = opts && opts.settingsOpen ? ' open' : ''
+    const folds = (opts && opts.folds) || {}
+    const fOpen = (k) => (folds[k] ? ' open' : '')
     const busy = !!(opts && opts.busySync)
 
     const metricBtns = [['effective', '有效'], ['clean', '净有效'], ['screenOn', '亮屏']].map(([k, label]) =>
@@ -813,23 +817,27 @@
       <div class="rt-budget-track" data-state="${stState}" role="progressbar" aria-valuenow="${budgetPct}" aria-valuemin="0" aria-valuemax="100" aria-label="今日预算进度"><i style="width:${budgetPct}%"></i></div>
       <div class="rt-seg-row"><span class="rt-mini-lbl">统计口径</span><div class="segbar rt-seg">${metricBtns}</div></div>
 
-      <div class="rt-quad">
-        <div class="rt-qcell"><small><i class="rt-dot" data-k="all"></i>物理亮屏</small><b>${esc(st.fmtShort(tv.screenOnMs))}</b></div>
-        <div class="rt-qcell"><small><i class="rt-dot" data-k="active"></i>有效使用</small><b>${esc(st.fmtShort(tv.effectiveMs))}</b></div>
-        <div class="rt-qcell"><small><i class="rt-dot" data-k="glance"></i>锁屏瞥屏</small><b>${esc(st.fmtShort(tv.glanceMs))}</b></div>
-        <div class="rt-qcell"><small><i class="rt-dot" data-k="other"></i>桌面与碎片</small><b>${esc(st.fmtShort(tv.otherMs))}</b></div>
-      </div>
-
-      ${tv.hasEvents ? `<div class="rt-tl">
-        <div class="rt-tl-head"><span>24 小时时间带</span><span>${esc(s.sleepStart)}–${esc(s.sleepEnd)}</span></div>
-        <div class="rt-tl-svgbox">${m.timelineSvg}</div>
-        <div class="rt-tl-axis"><span>0 时</span><span>6 时</span><span>12 时</span><span>18 时</span><span>24 时</span></div>
-        <div class="rt-mini-stats">
-          <span>解锁 <b>${tv.unlocks}</b>${tv.unlockEstimated ? '<small>（估）</small>' : ''}</span>
-          <span>最长连续 <b>${esc(st.fmtShort(tv.maxContinuousMs))}</b></span>
-          <span>睡眠时段 <b>${esc(st.fmtShort(tv.nightMs))}</b></span>
+      <details class="rt-details rt-fold-inline" data-rt-fold="heroMore"${fOpen('heroMore')}>
+        <summary><span>亮屏 ${esc(st.fmtShort(tv.screenOnMs))} · 解锁 ${tv.unlocks} 次 · 睡眠时段 ${esc(st.fmtShort(tv.nightMs))}</span></summary>
+        <div class="rt-fold-body">
+          <div class="rt-quad">
+            <div class="rt-qcell"><small><i class="rt-dot" data-k="all"></i>物理亮屏</small><b>${esc(st.fmtShort(tv.screenOnMs))}</b></div>
+            <div class="rt-qcell"><small><i class="rt-dot" data-k="active"></i>有效使用</small><b>${esc(st.fmtShort(tv.effectiveMs))}</b></div>
+            <div class="rt-qcell"><small><i class="rt-dot" data-k="glance"></i>锁屏瞥屏</small><b>${esc(st.fmtShort(tv.glanceMs))}</b></div>
+            <div class="rt-qcell"><small><i class="rt-dot" data-k="other"></i>桌面与碎片</small><b>${esc(st.fmtShort(tv.otherMs))}</b></div>
+          </div>
+          ${tv.hasEvents ? `<div class="rt-tl">
+            <div class="rt-tl-head"><span>24 小时时间带</span><span>${esc(s.sleepStart)}–${esc(s.sleepEnd)}</span></div>
+            <div class="rt-tl-svgbox">${m.timelineSvg}</div>
+            <div class="rt-tl-axis"><span>0 时</span><span>6 时</span><span>12 时</span><span>18 时</span><span>24 时</span></div>
+            <div class="rt-mini-stats">
+              <span>解锁 <b>${tv.unlocks}</b>${tv.unlockEstimated ? '<small>（估）</small>' : ''}</span>
+              <span>最长连续 <b>${esc(st.fmtShort(tv.maxContinuousMs))}</b></span>
+              <span>睡眠时段 <b>${esc(st.fmtShort(tv.nightMs))}</b></span>
+            </div>
+          </div>` : ''}
         </div>
-      </div>` : ''}
+      </details>
 
       <div class="rt-acts">
         <button class="mini ${ts.source !== 'manual' ? 'primary' : ''}" type="button" data-rt-checkin>${ic(ts.source === 'manual' ? 'undo' : 'check')}<span>${ts.source === 'manual' ? '撤销手动打卡' : '手动打卡'}</span></button>
@@ -886,11 +894,15 @@
         <div class="rt-budget-track rt-mgoal-track" data-state="${mg.isOver ? 'over' : 'near'}" role="progressbar" aria-valuenow="${mgPct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mgBarPct}%"></i></div>
         <div class="rt-mgoal-sub"><span>${mgRemainTxt}</span><span>本月剩 ${mg.daysLeft} 天</span></div>
       </div>
+      <details class="rt-details" data-rt-fold="goalMore"${fOpen('goalMore')}>
+        <summary>修改平日 / 周末 / 每月目标</summary>
+        <div class="rt-fold-body"><div class="rt-goal-grid">
       <div class="rt-goal-grid">
         <label class="rt-goal-field"><span>平日每日目标</span><div class="rt-goal-in"><input type="number" min="0.5" max="24" step="0.5" value="${hourVal(s.budgetWeekdayMin)}" data-rt-goal-hour="budgetWeekdayMin" inputmode="decimal" aria-label="平日每日目标小时"><em>h</em></div></label>
         <label class="rt-goal-field"><span>周末每日目标</span><div class="rt-goal-in"><input type="number" min="0.5" max="24" step="0.5" value="${hourVal(s.budgetWeekendMin)}" data-rt-goal-hour="budgetWeekendMin" inputmode="decimal" aria-label="周末每日目标小时"><em>h</em></div></label>
         <label class="rt-goal-field"><span>每月总目标</span><div class="rt-goal-in"><input type="number" min="2" max="500" step="5" value="${Math.round(s.monthGoalMin / 60 * 10) / 10}" data-rt-goal-hour="monthGoalMin" inputmode="decimal" aria-label="每月总目标小时"><em>h</em></div></label>
-      </div>
+        </div></div>
+      </details>
     </section>`
 
     const trendCard = `<section class="rt-card">
@@ -928,16 +940,23 @@
           <div class="rt-cal-head">${weekLabels}</div>
           <div class="rt-cal-grid rt-mcal-grid">${cellHtml}</div>
         </div>
-        <div class="rt-mcal-side">
+      </div>
+      <div class="rt-mcal-strip">
+        <b>${cs.passRatePct}<small>%</small></b><span>月打卡率</span><em>${cs.passDays}/${cs.ratedDays} 天已结算</em>
+        <span class="rt-mcal-strip-st" data-tone="${todayTone}">${esc(todayPill)}</span>
+      </div>
+      <details class="rt-details rt-mcal-more" data-rt-fold="calMore"${fOpen('calMore')}>
+        <summary>月度详情与图例</summary>
+        <div class="rt-fold-body">
           <div class="rt-cal-stats">
             <div class="rt-cal-st"><b>${cs.passRatePct}<small>%</small></b><span>月打卡率</span><em>${cs.passDays} / ${cs.ratedDays} 天已结算</em></div>
             <div class="rt-cal-st"><b>${cs.autoDays}<small> 天</small></b><span>自动达标</span><em>手动补签 ${cs.manualDays} 天</em></div>
             <div class="rt-cal-st"><b>${cs.curStreak}<small> 天</small></b><span>连续达标</span><em>本月最长 ${cs.bestStreak} 天</em></div>
             <div class="rt-cal-st" data-tone="${todayTone}"><b class="rt-cal-st-txt">${esc(todayPill)}</b><span>今日状态</span><em>${isManualToday ? '手动打卡' : '明日自动结算'}</em></div>
           </div>
+          <div class="rt-cal-legend"><span><i class="lg-ic lg-ok" data-state="done-auto">${ic('check')}</i>达标</span><span><i class="lg-ic lg-no" data-state="miss">${ic('close')}</i>未达标</span><span><i class="lg-live-dot"></i>进行中</span><span><i data-state="none"></i>无数据</span></div>
         </div>
-      </div>
-      <div class="rt-cal-legend"><span><i class="lg-ic lg-ok" data-state="done-auto">${ic('check')}</i>达标</span><span><i class="lg-ic lg-no" data-state="miss">${ic('close')}</i>未达标</span><span><i class="lg-live-dot"></i>进行中</span><span><i data-state="none"></i>无数据</span></div>
+      </details>
     </section>`
 
     // 2) 低洼积水生态沙盘（降雨＝日均可用、蒸发＝实际使用、大地低洼积水＝结余蓄水池；大地枯荣映射近期蒸发/降雨净余）
@@ -1261,39 +1280,45 @@
         <div class="rt-pool-focus-row"><b class="rt-pool-big" data-pool-focus-val data-tone="${ft.tone}">${esc(ft.bigVal)}</b>
           <button type="button" class="rt-pool-sim-badge" data-pool-sim-badge data-rt-pool-sim-reset="1" ${ft.simExtra > 0 ? '' : 'hidden'}>${esc(ft.simBadgeTxt || '试算预览 · 点击复位')}</button></div>
         <p class="rt-pool-subline" data-pool-focus-sub>${esc(ft.sub)}</p>
-        <div class="rt-pool-stats">${ft.stats.map((s, i) => `<div class="rt-pool-st"><small data-pool-sl="${i}">${esc(s.l)}</small><b data-pool-sv="${i}"${i === 2 ? ` data-land-tone="${ft.land}"` : ''}>${esc(s.v)}</b></div>`).join('')}</div>
-        <p class="rt-pool-verdict" data-pool-refill data-tone="${ft.verdictTone}">${esc(ft.verdict)}</p>
+      </div>
 
-        ${isCurM ? `<div class="rt-pool-simbox">
-          <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今日多使用</label><b data-pool-sim-out>0 分</b></div>
-          <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
-          <div class="rt-pool-sim-acts">
-            <button type="button" class="mini" data-rt-pool-sim-add="30">+30分</button>
-            <button type="button" class="mini" data-rt-pool-sim-add="60">+1小时</button>
-            <button type="button" class="mini" data-rt-pool-sim-add="120">+2小时</button>
-            <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
+      <details class="rt-details rt-pool-more" data-rt-fold="poolMore"${fOpen('poolMore')}>
+        <summary>试算滑块、月度结算与结余柱图</summary>
+        <div class="rt-fold-body rt-pool-detail-body">
+          <div class="rt-pool-stats">${ft.stats.map((s, i) => `<div class="rt-pool-st"><small data-pool-sl="${i}">${esc(s.l)}</small><b data-pool-sv="${i}"${i === 2 ? ` data-land-tone="${ft.land}"` : ''}>${esc(s.v)}</b></div>`).join('')}</div>
+          <p class="rt-pool-verdict" data-pool-refill data-tone="${ft.verdictTone}">${esc(ft.verdict)}</p>
+
+          ${isCurM ? `<div class="rt-pool-simbox">
+            <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今日多使用</label><b data-pool-sim-out>0 分</b></div>
+            <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
+            <div class="rt-pool-sim-acts">
+              <button type="button" class="mini" data-rt-pool-sim-add="30">+30分</button>
+              <button type="button" class="mini" data-rt-pool-sim-add="60">+1小时</button>
+              <button type="button" class="mini" data-rt-pool-sim-add="120">+2小时</button>
+              <button type="button" class="mini" data-rt-pool-sim-add="0">复位</button>
+            </div>
+          </div>` : ''}
+
+          <div class="rt-pool-settle-wrap">
+            <div class="rt-pool-sec-h"><span>月度独立结算</span></div>
+            <div class="rt-pool-settle">
+              <div class="rt-ps-cell" data-k="save"><div class="ps-top"><small>每日结余合计</small><em>${se.saveDays} 天</em></div><b>${esc(fmtPoolDur(se.totalSaveMs))}</b></div>
+              <div class="rt-ps-cell" data-k="over"><div class="ps-top"><small>每日超出合计</small><em>${se.overDays} 天</em></div><b>${esc(fmtPoolDur(se.totalOverMs))}</b></div>
+              <div class="rt-ps-cell" data-k="net"><div class="ps-top"><small>本月净结余</small><em>${se.poolConservationOk ? '守恒 ✓' : ''}</em></div><b data-tone="${se.netMs < 0 ? 'warn' : 'ok'}">${esc(fmtPoolSign(se.netMs))}</b></div>
+              <div class="rt-ps-cell" data-k="avg"><div class="ps-top"><small>本月日均时长</small><em>${se.recordedDays} 天记录</em></div><b>${esc(fmtPoolDur(se.avgUsedMs))}</b></div>
+            </div>
           </div>
-        </div>` : ''}
-      </div>
 
-      <div class="rt-pool-settle-wrap">
-        <div class="rt-pool-sec-h"><span>月度独立结算</span></div>
-        <div class="rt-pool-settle">
-          <div class="rt-ps-cell" data-k="save"><div class="ps-top"><small>每日结余合计</small><em>${se.saveDays} 天</em></div><b>${esc(fmtPoolDur(se.totalSaveMs))}</b></div>
-          <div class="rt-ps-cell" data-k="over"><div class="ps-top"><small>每日超出合计</small><em>${se.overDays} 天</em></div><b>${esc(fmtPoolDur(se.totalOverMs))}</b></div>
-          <div class="rt-ps-cell" data-k="net"><div class="ps-top"><small>本月净结余</small><em>${se.poolConservationOk ? '守恒 ✓' : ''}</em></div><b data-tone="${se.netMs < 0 ? 'warn' : 'ok'}">${esc(fmtPoolSign(se.netMs))}</b></div>
-          <div class="rt-ps-cell" data-k="avg"><div class="ps-top"><small>本月日均时长</small><em>${se.recordedDays} 天记录</em></div><b>${esc(fmtPoolDur(se.avgUsedMs))}</b></div>
+          <div class="rt-pool-bars-box">
+            <div class="rt-pool-bars-head">
+              <span class="rt-pool-bars-title"><i class="bkey-up"></i>结余<i class="bkey-dn"></i>超出</span>
+              <span class="rt-pool-bars-tip" data-pool-bar-tip>${isCurM ? '点柱子看详情' : '点柱子看详情'}</span>
+            </div>
+            <div class="rt-pool-bars">${poolBars}</div>
+            <div class="rt-pool-bars-x"><span>1 日</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>${se.daysInMonth} 日</span></div>
+          </div>
         </div>
-      </div>
-
-      <div class="rt-pool-bars-box">
-        <div class="rt-pool-bars-head">
-          <span class="rt-pool-bars-title"><i class="bkey-up"></i>结余<i class="bkey-dn"></i>超出</span>
-          <span class="rt-pool-bars-tip" data-pool-bar-tip>${isCurM ? '点柱子看详情' : '点柱子看详情'}</span>
-        </div>
-        <div class="rt-pool-bars">${poolBars}</div>
-        <div class="rt-pool-bars-x"><span>1 日</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>${se.daysInMonth} 日</span></div>
-      </div>
+      </details>
 
       <details class="rt-details" data-rt-pool-details${opts && opts.poolDetailsOpen ? ' open' : ''}>
         <summary>调整生态参考参数</summary>
@@ -1307,21 +1332,63 @@
       </details>
     </section>`
 
-    const appsCard = `<section class="rt-card">
-      <div class="rt-card-h"><div><h3>应用使用排行</h3></div></div>
-      ${m.topApps.length ? `<ul class="rt-apps">${m.topApps.map((a) => `<li class="rt-app-row">
+    const appRowHtml = (a) => `<li class="rt-app-row">
         <div class="rt-app-top"><span class="rt-app-name" title="${esc(a.pkg)}">${esc(a.name)}</span><b>${esc(st.fmtShort(a.ms))}</b></div>
         <div class="rt-app-bar"><i style="width:${a.barPct}%"></i></div>
         <div class="rt-app-sub"><span>占比 ${a.pct}%</span><button type="button" class="rt-linkbtn" data-rt-exempt="${esc(a.pkg)}" title="豁免应用不计入「净有效」口径（适合电话、地图等必要工具）">${a.exempt ? '已豁免 · 取消' : '设为豁免'}</button></div>
-      </li>`).join('')}</ul>` : `<div class="rt-quiet">${perm.granted ? '点上方「立即同步」即可看到各 App 的有效使用排行。' : '当前没有事件明细；录入小米总时长可做趋势与打卡，App 排行需同步事件或导入 ADB。'}</div>`}
+      </li>`
+    const appsCard = `<section class="rt-card rt-apps-card">
+      <div class="rt-card-h"><div><h3>应用使用排行</h3></div>${m.topApps.length ? `<span class="rt-h-tag">${esc(m.appDayLabel)}</span>` : ''}</div>
+      ${m.topApps.length ? `<ul class="rt-apps">${m.topApps.slice(0, 4).map(appRowHtml).join('')}</ul>` : `<div class="rt-quiet">${perm.granted ? '点上方「立即同步」即可看到各 App 的有效使用排行。' : '同步系统事件后生成应用排行。'}</div>`}
+      ${m.topApps.length > 4 ? `<details class="rt-details" data-rt-fold="appsMore"${fOpen('appsMore')}><summary>其余 ${m.topApps.length - 4} 个应用</summary><div class="rt-fold-body"><ul class="rt-apps">${m.topApps.slice(4).map(appRowHtml).join('')}</ul></div></details>` : ''}
     </section>`
 
-    const heatCard = `<section class="rt-card">
+    const heatCard = `<section class="rt-card rt-heat-card">
       <div class="rt-card-h"><div><h3>一周时段节律</h3></div>${m.heatmap.maxCell > 0 ? `<span class="rt-h-tag">高频 ${esc(m.heatmap.peakLabel)}</span>` : ''}</div>
       ${m.heatmap.maxCell > 0 ? `<div class="rt-heat-scroll"><div class="rt-heat">
         <div class="rt-heat-x"><span></span>${Array.from({ length: 12 }, (_, i) => `<span>${i % 2 === 0 ? i * 2 : ''}</span>`).join('')}</div>
         ${m.heatRows.map((row, r) => `<div class="rt-heat-r"><small>${['日', '一', '二', '三', '四', '五', '六'][r]}</small>${row.map((cell) => `<i data-level="${cell.level}" title="${esc(cell.title)}"></i>`).join('')}</div>`).join('')}
-      </div></div>` : `<div class="rt-quiet">同步 UsageEvents 后生成「星期 × 时段」热力格，找出最容易无意识刷手机的时段。</div>`}
+      </div></div>` : `<div class="rt-quiet">同步系统事件后生成「星期 × 时段」热力格。</div>`}
+    </section>`
+
+    // 新增①：作息与睡前节律卡（睡眠时段使用、睡前 1 小时、解锁、最长连续 + 近 7 天夜间柱）
+    const slp = m.sleepSummary
+    const slpBars = slp.bars.map((b) => `<div class="rt-slp-col" title="${esc(b.key)}：夜间 ${esc(st.fmtShort(b.nightMs))}" aria-label="${esc(b.key + ' 睡眠时段使用 ' + st.fmtShort(b.nightMs))}">
+      <div class="rt-slp-track"><i style="height:${b.pct}%" data-on="${b.nightMs > 0 ? '1' : '0'}"></i></div><span>${b.dayNum}</span></div>`).join('')
+    const sleepCard = `<section class="rt-card rt-sleep-card" aria-label="作息与睡前节律">
+      <div class="rt-card-h"><div><h3>作息与睡前节律</h3></div>
+        <div class="rt-h-acts"><span class="rt-h-tag">近 7 天</span><button type="button" class="lb-info-btn rt-info-btn" data-rt-rhythm-help="sleep" title="作息口径说明" aria-label="作息口径说明">${ic('info')}</button></div></div>
+      ${slp.eventDays > 0 ? `
+        <div class="rt-slp-kpis">
+          <div class="rt-slp-k"><small>睡眠时段日均</small><b data-tone="${slp.nightOverDays > 0 ? 'warn' : 'ok'}">${esc(st.fmtShort(slp.nightAvgMs))}</b></div>
+          <div class="rt-slp-k"><small>睡前 1 小时日均</small><b>${esc(st.fmtShort(slp.bedtimeAvgMs))}</b></div>
+          <div class="rt-slp-k"><small>日均解锁</small><b>${slp.unlockAvg}<small class="rt-slp-unit"> 次</small></b></div>
+          <div class="rt-slp-k"><small>7 天单次最长连续</small><b>${esc(st.fmtShort(slp.maxContPeakMs))}</b></div>
+        </div>
+        <div class="rt-slp-bars" role="group" aria-label="近 7 天睡眠时段使用柱图">${slpBars}</div>
+        <div class="rt-slp-foot"><span class="rt-slp-chip" data-tone="${slp.nightOverDays > 0 ? 'warn' : 'ok'}">夜间超量 ${slp.nightOverDays} 天</span><span class="rt-slp-chip">睡眠窗 ${esc(slp.sleepWindow)}</span></div>
+      ` : `<div class="rt-quiet">同步系统事件后展示睡眠时段、睡前 1 小时与解锁节律。</div>`}
+    </section>`
+
+    // 新增②：每周节奏对比小结卡（近 7 天 vs 前 7 天 + 变化最大 App）
+    const wc = m.weekCompare
+    const fmtDeltaChip = (dMs, invert) => {
+      const better = invert ? dMs > 0 : dMs <= 0 // invert=true 表示“越大越好”（达标率），默认时长越少越好
+      const sign = Math.abs(dMs) < 30000 ? '持平' : (dMs > 0 ? '多 ' : '少 ')
+      const txt = Math.abs(dMs) < 30000 ? '持平' : `${sign}${st.fmtShort(Math.abs(dMs))}`
+      return `<span class="rt-wk-delta" data-tone="${Math.abs(dMs) < 30000 ? 'flat' : (better ? 'ok' : 'warn')}">${esc(txt)}</span>`
+    }
+    const weekCard = `<section class="rt-card rt-week-card" aria-label="每周节奏对比小结">
+      <div class="rt-card-h"><div><h3>每周节奏对比</h3></div>
+        <div class="rt-h-acts"><span class="rt-h-tag">近 7 天 vs 前 7 天</span><button type="button" class="lb-info-btn rt-info-btn" data-rt-rhythm-help="week" title="周环比口径说明" aria-label="周环比口径说明">${ic('info')}</button></div></div>
+      ${wc.hasData ? `
+        <div class="rt-wk-rows">
+          <div class="rt-wk-row"><span class="rt-wk-l">日均有效时长</span><div class="rt-wk-r"><b>${esc(st.fmtShort(wc.cur.avgMs))}</b>${fmtDeltaChip(wc.avgDiffMs, false)}<small class="rt-wk-prev">${wc.prevHasData ? `前 ${esc(st.fmtShort(wc.prev.avgMs))}` : '前周无数据'}</small></div></div>
+          <div class="rt-wk-row"><span class="rt-wk-l">已结算达标</span><div class="rt-wk-r"><b>${wc.cur.pass}/${wc.cur.rated} 天</b><small class="rt-wk-prev">前周 ${wc.prev.pass}/${wc.prev.rated} 天</small></div></div>
+          <div class="rt-wk-row"><span class="rt-wk-l">夜间睡眠时段日均</span><div class="rt-wk-r"><b>${esc(st.fmtShort(wc.cur.nightAvgMs))}</b>${wc.prevHasData ? fmtDeltaChip(wc.nightDiffMs, false) : ''}<small class="rt-wk-prev">${wc.prevHasData ? `前 ${esc(st.fmtShort(wc.prev.nightAvgMs))}` : '前周无数据'}</small></div></div>
+        </div>
+        ${wc.movers.length ? `<div class="rt-wk-movers" aria-label="日均变化最大的应用"><span class="rt-wk-mv-l">变化最多</span>${wc.movers.map((mv) => `<span class="rt-wk-mv" title="日均使用变化">${esc(st.appLabel(mv.pkg, m.meta.labels))}<b data-tone="${mv.deltaMs <= 0 ? 'ok' : 'warn'}">${mv.deltaMs > 0 ? '+' : '−'}${esc(st.fmtShort(Math.abs(mv.deltaMs)))}</b></span>`).join('')}</div>` : (wc.appCompareReady ? '<div class="rt-wk-flatline">各应用日均变化均小于 5 分钟</div>' : `<div class="rt-wk-more-act"><button type="button" class="mini" data-rt-sync-30="1" ${busy ? 'disabled' : ''}>${ic('updates')}<span>同步近 30 天明细以对比 App 涨跌</span></button></div>`)}
+      ` : `<div class="rt-quiet">有记录后自动生成本周与前一周的对比小结。</div>`}
     </section>`
 
     const exemptChips = (s.exemptPackages || []).map((pkg) => `<span class="rt-chip">${esc(st.appLabel(pkg, m.meta.labels))}<button type="button" data-rt-exempt="${esc(pkg)}" aria-label="移除豁免" title="${esc(pkg)}">×</button></span>`).join('')
@@ -1384,24 +1451,36 @@
       </div>
     </section>`
 
-    const apkCard = `<section class="rt-card rt-apk-card">
-      <details class="rt-details rt-apk-details">
-        <summary><b>安卓 App 安装包与下载</b></summary>
-        <div class="rt-apk-body">
-          <div class="rt-apk-meta">版本 1.2 · 包名 <code>com.highlightblock.reader</code>（覆盖安装保留本机数据）</div>
-          <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/工作台-android-1.2.apk</code></p>
-          <div class="rt-acts">
-            <a class="mini primary rt-dl-link" href="./工作台App-1.2-android.apk" download="工作台-android-1.2.apk">${ic('download')}<span>下载本目录内 APK</span></a>
-          </div>
-          <p class="rt-note">安装后进入底部「健康」页，开启「使用情况访问」权限即可自动同步。</p>
-        </div>
-      </details>
-    </section>`
-
     const netMod = (typeof window !== 'undefined' && window.HL && window.HL.netStats) || null
     const netHtml = netMod && typeof netMod.netCardsHtml === 'function' ? netMod.netCardsHtml(opts && opts.netModel, { ic }) : ''
 
-    return `<div class="rt-page" id="rt-root">${srcBar}${hero}${checkCard}${poolCard}<div class="rt-duo">${trendCard}${appsCard}</div>${heatCard}${netHtml}${goalCard}${settingsCard}${backupCard}${apkCard}<input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden><input type="file" id="rt-backup-input" accept=".json,application/json" hidden></div>`
+    return `<div class="rt-page" id="rt-root">${srcBar}${hero}${checkCard}${poolCard}<div class="rt-duo">${trendCard}${appsCard}</div>${netHtml}<div class="rt-duo">${heatCard}${sleepCard}</div>${weekCard}${goalCard}${settingsCard}${backupCard}<input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden><input type="file" id="rt-backup-input" accept=".json,application/json" hidden></div>`
+  }
+
+  /** 作息与睡前节律口径说明（i 抽屉） */
+  function sleepGuideHtml(settings) {
+    const s = settings || {}
+    return `<div class="rt-form">
+      <div class="rt-form-grp"><h4>四项指标怎么算</h4><ul class="rt-why-list">
+        <li>只统计带「事件时间线」的天（整段录入的小米日汇总没有时段分布，不混进均值把数据摊薄）。</li>
+        <li><b>睡眠时段日均</b>：你在「${esc(s.sleepStart || '23:30')}–${esc(s.sleepEnd || '07:00')}」睡眠窗口内的屏幕使用日均值。</li>
+        <li><b>睡前 1 小时日均</b>：睡眠开始之前 60 分钟内（如 22:30–23:30）的真实前台使用均值，衡量入睡前刷机程度。</li>
+        <li><b>夜间超量天数</b>：睡眠时段使用超过你设定上限（当前 ${s.sleepLimitMin || 30} 分钟）的天数。</li>
+      </ul></div>
+      <div class="rt-form-grp"><h4>想改睡眠窗口</h4><p class="rt-note">页面最底部「自定义节律、预算与校准」里可调整睡眠开始 / 结束时间与夜间上限。</p></div>
+    </div>`
+  }
+
+  /** 每周节奏对比口径说明（i 抽屉） */
+  function weekGuideHtml() {
+    return `<div class="rt-form">
+      <div class="rt-form-grp"><h4>对比区间与口径</h4><ul class="rt-why-list">
+        <li><b>近 7 天</b>包含今天（今天还在进行中），时长均值只按有数据的天计算，未记录的日子不当作 0 摊低均值。</li>
+        <li><b>已结算达标</b>只统计今天之前已经过去且有数据的天，今天不提前计达标。</li>
+        <li><b>变化最多</b>对比各 App 在两周内有明细天的日均使用差值（两周都至少有 2 天明细才计算），取绝对增减最大的 3 个；若前一周只有总时长汇总、缺 App 明细，下方会给出一键「同步近 30 天明细」按钮。</li>
+        <li>颜色含义：绿色＝变好（用时/夜间减少），暖色＝变差（用时/夜间增加）。</li>
+      </ul></div>
+    </div>`
   }
 
   /** 数据同步与口径说明（原数据源卡的长解释统一收进 i 抽屉，主页面不再平铺小字） */
@@ -1517,7 +1596,7 @@
   }
 
   return {
-    pluginUsageHtml, buildRhythmModel, rhythmHtml, srcGuideHtml, goalGuideHtml,
+    pluginUsageHtml, buildRhythmModel, rhythmHtml, srcGuideHtml, goalGuideHtml, sleepGuideHtml, weekGuideHtml,
     anchorDrawerHtml, dayDetailHtml, metricLabel, corrSourceLabel,
     applyPoolVisual, poolGuideHtml, poolViewState, rainLevelOf, landStateOf,
   }

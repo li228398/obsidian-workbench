@@ -329,11 +329,13 @@ function buildDom(mobile) {
   ok('生态参考全部操作后，健康打卡成功格数零变化（互不污染）', $$('.rt-cal-grid [data-state^="done"]').length === doneCountBeforeEco,
     `前后=${doneCountBeforeEco} → ${$$('.rt-cal-grid [data-state^="done"]').length}`)
 
-  // APK 下载卡与独立入口
+  // APK 下载卡已从健康页移到「我的」页（避免健康页尾部堆维护卡）
+  ok('健康页不再内嵌 APK 下载卡（已移至「我的」页）', !$('.rt-page .rt-apk-card'))
+  w.location.hash = '#/me'; await tick(120)
   const dl = $('.rt-apk-card a.rt-dl-link')
-  ok('APK 下载卡链接指向本目录 ./工作台App-1.2-android.apk 且带 download 属性',
+  ok('「我的」页 APK 下载卡链接指向 ./工作台App-1.2-android.apk 且带 download 属性',
     !!dl && dl.getAttribute('href') === './工作台App-1.2-android.apk' && !!dl.getAttribute('download'))
-  ok('APK 卡标明打包路径 交付/apk/工作台-android-1.2.apk', $('.rt-apk-card').textContent.includes('工作台-android-1.2.apk'))
+  ok('「我的」页 APK 卡标明归档路径 交付/apk/工作台-android-1.2.apk', !!$('.rt-apk-card') && $('.rt-apk-card').textContent.includes('交付/apk/工作台-android-1.2.apk'))
   ok('全程无未捕获错误', errors.length === 0, errors.slice(0, 3).join(' | '))
 
   console.log(out.join('\n'))

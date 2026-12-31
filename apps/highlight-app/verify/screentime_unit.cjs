@@ -464,5 +464,59 @@ test('双层蓄水池：过去日有放水快照时优先按当日快照结算�
   assert.equal(r2.poolConservationOk, true)
 })
 
+test('作息与睡前节律：均值只算有事件时间线的天，统计睡前 1 小时与夜间超量天数', () => {
+  const todayKey = '2026-12-31'
+  const settings = st.mergeSettings({ sleepStart: '23:30', sleepEnd: '07:00', sleepLimitMin: 30 })
+  const vMap = {}
+  // 构造 12/30 有 40m 夜间使用 + 睡前窗口 30m，12/31 有 10m 夜间；12/29 为 daily-summary 空时间线不应计入均值
+  vMap['2026-12-30'] = {
+    hasData: true, metricMs: 400 * MIN, nightMs: 40 * MIN, unlocks: 20, maxContinuousMs: 90 * MIN,
+    timeline: [
+      { s: (22 * 60 + 30) * MIN, e: (23 * 60) * MIN, k: 'active' },
+      { s: (23 * 60 + 40) * MIN, e: (24 * 60) * MIN, k: 'active' }, // 跨午夜截断部分
+    ],
+  }
+  vMap['2026-12-31'] = {
+    hasData: true, metricMs: 200 * MIN, nightMs: 10 * MIN, unlocks: 10, maxContinuousMs: 60 * MIN,
+    timeline: [{ s: (22 * 60 + 45) * MIN, e: (23 * 60 + 15) * MIN, k: 'active' }], // 22:30–23:30 内重叠 30m
+  }
+  vMap['2026-12-29'] = { hasData: true, metricMs: 300 * MIN, nightMs: 0, timeline: [] }
+  const r = st.sleepRhythmSummary(vMap, settings, todayKey)
+  assert.equal(r.eventDays, 2, '只统计有事件时间线的 2 天')
+  assert.equal(Math.round(r.nightAvgMs / MIN), 25, '夜间日均 (40+10)/2 = 25m')
+  assert.equal(Math.round(r.bedtimeAvgMs / MIN), 30, '睡前窗口日均 (30+30)/2 = 30m')
+  assert.equal(r.nightOverDays, 1, '仅 12/30 夜间超过 30 分钟')
+  assert.equal(r.maxContPeakMs, 90 * MIN)
+})
+
+test('每周节奏对比：均值按有数据日、达标只算已结算日、找出涨降最多的 App', () => {
+  const todayKey = '2026-12-31' // 近 7 天 12/25..12/31；前 7 天 12/18..12/24
+  const vMap = {}, sMap = {}
+  const keysCur = st.recentDayKeys(todayKey, 7)
+  keysCur.forEach((k, i) => {
+    const isToday = k === todayKey
+    vMap[k] = { hasData: true, metricMs: (isToday ? 60 : 300) * MIN, nightMs: 20 * MIN, apps: [{ pkg: 'a', ms: (i % 2 ? 120 : 60) * MIN }] }
+    sMap[k] = { pass: true, hasData: !isToday, source: 'auto' } // 今天也设 pass 但不应计入已结算
+  })
+  st.recentDayKeys('2026-12-24', 7).forEach((k, i) => {
+    vMap[k] = { hasData: true, metricMs: (i < 5 ? 360 : 0) * MIN, nightMs: 10 * MIN, apps: i < 5 ? [{ pkg: 'a', ms: 30 * MIN }] : [] }
+    if (i < 5) sMap[k] = { pass: i % 2 === 0, hasData: true, source: 'auto' } // 5 个已结算日中 3 个达标
+  })
+  const r = st.weekCompareSummary(vMap, sMap, {}, todayKey)
+  assert.equal(r.cur.dataDays, 7)
+  assert.equal(r.cur.rated, 6, '近 7 天只统计 6 个已结算日（不含今天）')
+  assert.equal(r.cur.pass, 6)
+  assert.equal(r.prev.rated, 5)
+  assert.equal(r.prev.pass, 3)
+  assert.equal(r.movers[0].pkg, 'a')
+  assert.ok(r.movers[0].deltaMs > 0, '应用 a 日均上涨应排第一')
+  // 回归：前一周只有日汇总（无 App 明细）时不产生 NaN、也不误报「全部涨了很多」，标记 appCompareReady=false
+  const vMap2 = Object.assign({}, vMap)
+  st.recentDayKeys('2026-12-24', 7).forEach((k) => { vMap2[k] = { hasData: true, metricMs: 360 * MIN, nightMs: 10 * MIN, apps: [] } })
+  const r2 = st.weekCompareSummary(vMap2, sMap, {}, todayKey)
+  assert.equal(r2.appCompareReady, false)
+  assert.deepEqual(r2.movers, [], '缺 App 明细周不误算 NaN movers')
+})
+
 console.log(`\nscreentime_unit: ${pass} pass / ${fail} fail`)
 process.exit(fail ? 1 : 0)

@@ -11580,7 +11580,7 @@
 
   const puUi = { temp: 'all' }
   const rtUi = {
-    settingsOpen: false, adbOpen: false, poolDetailsOpen: false, busySync: false, todayTouchedAt: 0,
+    settingsOpen: false, adbOpen: false, poolDetailsOpen: false, folds: {}, busySync: false, todayTouchedAt: 0,
     monthKey: null, currentViewMonth: null, poolSettle: null, poolSimMin: 0, poolMode: 'live', poolVessel: null,
     perm: { checked: false, checking: false, supported: false, granted: false, xiaomi: false },
     visBound: false, fabDocBound: false, netRangeDays: 7, rangeDays: 14, lastAutoSyncAt: 0,
@@ -11958,7 +11958,7 @@
       updatedAt: ns.meta().updatedAt, perm: rtUi.perm, nowMs,
       nativeAvailable: !!(window.HLBUsage && typeof window.HLBUsage.queryNetworkStats === 'function'),
     }) : null
-    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen, poolMode: rtUi.poolMode, poolVessel: rtUi.poolVessel || undefined, netModel })
+    host.innerHTML = up.rhythmHtml(model, { ic, settingsOpen: rtUi.settingsOpen, busySync: rtUi.busySync, poolDetailsOpen: rtUi.poolDetailsOpen, poolMode: rtUi.poolMode, poolVessel: rtUi.poolVessel || undefined, folds: rtUi.folds || (rtUi.folds = {}), netModel })
     subTitle(`屏幕节律 · 今日 ${st.fmtShort(model.tv.metricMs)}`)
     bindRhythmEvents(host)
     // 让 appLabel 在详情弹窗里也能读到本次同步的 App 中文名
@@ -12004,11 +12004,24 @@
     const pd = host.querySelector('[data-rt-pool-details]')
     if (sd) rtUi.settingsOpen = !!sd.open
     if (pd) rtUi.poolDetailsOpen = !!pd.open
+    host.querySelectorAll('[data-rt-fold]').forEach((d) => { rtUi.folds[d.getAttribute('data-rt-fold')] = !!d.open })
   }
+  host.querySelectorAll('[data-rt-fold]').forEach((d) => {
+    d.addEventListener('toggle', () => { rtUi.folds[d.getAttribute('data-rt-fold')] = !!d.open })
+  })
   const sd = host.querySelector('[data-rt-set-details]')
   const pd = host.querySelector('[data-rt-pool-details]')
   if (sd) sd.addEventListener('toggle', () => { rtUi.settingsOpen = !!sd.open })
   if (pd) pd.addEventListener('toggle', () => { rtUi.poolDetailsOpen = !!pd.open })
+
+  host.querySelectorAll('[data-rt-rhythm-help]').forEach((b) => {
+    b.onclick = () => {
+      const up = upPages(), kind = b.getAttribute('data-rt-rhythm-help')
+      if (!up) return
+      if (kind === 'sleep' && up.sleepGuideHtml) openDrawer('作息与睡前节律 · 口径说明', up.sleepGuideHtml(rs.settings()))
+      else if (kind === 'week' && up.weekGuideHtml) openDrawer('每周节奏对比 · 口径说明', up.weekGuideHtml())
+    }
+  })
 
     // 打卡日历月份切换（同步驱动下方蓄水池与月度独立结算，保留按钮焦点）
     const todayMonth = st.dayKeyOf(Date.now()).slice(0, 7)

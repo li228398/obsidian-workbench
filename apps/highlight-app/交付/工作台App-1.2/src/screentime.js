@@ -1234,6 +1234,94 @@
     }
   }
 
+  /** 作息与睡前节律小结：只看有事件时间线的天（daily-summary 日没有夜间分布，不混入均值稀释） */
+  function sleepRhythmSummary(viewMap, settings, todayKey) {
+    const s = mergeSettings(settings)
+    const keys = recentDayKeys(todayKey, 7)
+    const sMin = hhmmToMinutes(s.sleepStart, 23 * 60 + 30)
+    const preStartMs = Math.max(0, sMin - 60) * MIN_MS
+    const preEndMs = sMin * MIN_MS
+    let evDays = 0, nightSum = 0, preSum = 0, unlockSum = 0, contPeakMs = 0, nightOverDays = 0
+    const bars = []
+    for (const k of keys) {
+      const v = viewMap && viewMap[k]
+      const tl = v && Array.isArray(v.timeline) ? v.timeline : []
+      const hasTl = tl.length > 0
+      const nMs = hasTl ? Math.max(0, Number(v.nightMs) || 0) : 0
+      if (hasTl) {
+        evDays++
+        nightSum += nMs
+        unlockSum += Math.max(0, Number(v.unlocks) || 0)
+        contPeakMs = Math.max(contPeakMs, Math.max(0, Number(v.maxContinuousMs) || 0))
+        if (nMs > s.sleepLimitMin * MIN_MS) nightOverDays++
+        let preMs = 0
+        for (const sg of tl) {
+          if (!sg || sg.k !== 'active') continue
+          const lo = Math.max(preStartMs, Number(sg.s) || 0), hi = Math.min(preEndMs, Number(sg.e) || 0)
+          if (hi > lo) preMs += hi - lo
+        }
+        preSum += preMs
+      }
+      bars.push({ key: k, dayNum: Number(k.slice(8, 10)), nightMs: nMs, hasData: hasTl })
+    }
+    const maxBar = Math.max(s.sleepLimitMin * MIN_MS, ...bars.map((b) => b.nightMs), 1)
+    bars.forEach((b) => { b.pct = b.nightMs > 0 ? Math.max(10, Math.round((b.nightMs / maxBar) * 100)) : 0 })
+    return {
+      eventDays: evDays,
+      nightAvgMs: evDays ? nightSum / evDays : 0,
+      bedtimeAvgMs: evDays ? preSum / evDays : 0,
+      unlockAvg: evDays ? Math.round((unlockSum / evDays) * 10) / 10 : 0,
+      maxContPeakMs: contPeakMs,
+      nightOverDays, sleepLimitMin: s.sleepLimitMin, sleepWindow: `${s.sleepStart}–${s.sleepEnd}`,
+      bars,
+    }
+  }
+
+  /** 每周节奏对比：近 7 天（含今天进行中，均值只按有数据日）对比前 7 天；达标只计已结算历史日 */
+  function weekCompareSummary(viewMap, statusMap, settings, todayKey) {
+    const s = mergeSettings(settings)
+    const curKeys = recentDayKeys(todayKey, 7)
+    const prevKeys = recentDayKeys(addDaysKey(todayKey, -7), 7)
+    const statWindow = (keys) => {
+      let dataDays = 0, appDays = 0, metricSum = 0, nightSum = 0, rated = 0, pass = 0
+      const appSum = {}
+      for (const k of keys) {
+        const v = viewMap && viewMap[k]
+        if (v && v.hasData) {
+          dataDays++
+          metricSum += v.metricMs || 0
+          nightSum += v.nightMs || 0
+          const apps = Array.isArray(v.apps) ? v.apps : []
+          if (apps.length) {
+            appDays++
+            for (const a of apps) appSum[a.pkg] = (appSum[a.pkg] || 0) + (Number(a.ms) || 0)
+          }
+        }
+        const stt = statusMap && statusMap[k]
+        if (k < todayKey && stt && (stt.hasData !== false || stt.source === 'manual')) {
+          rated++
+          if (stt.pass) pass++
+        }
+      }
+      const appsAvg = {}
+      Object.keys(appSum).forEach((p) => { appsAvg[p] = appSum[p] / appDays })
+      return { dataDays, appDays, avgMs: dataDays ? metricSum / dataDays : 0, nightAvgMs: dataDays ? nightSum / dataDays : 0, rated, pass, appsAvg }
+    }
+    const cur = statWindow(curKeys), prev = statWindow(prevKeys)
+    const avgDiffMs = cur.avgMs - prev.avgMs
+    const nightDiffMs = cur.nightAvgMs - prev.nightAvgMs
+    const appCompareReady = cur.appDays >= 2 && prev.appDays >= 2
+    let movers = []
+    if (appCompareReady) {
+      const pk = new Set(Object.keys(cur.appsAvg).concat(Object.keys(prev.appsAvg)))
+      const all = []
+      pk.forEach((p) => { all.push({ pkg: p, deltaMs: (cur.appsAvg[p] || 0) - (prev.appsAvg[p] || 0) }) })
+      all.sort((a, b) => Math.abs(b.deltaMs) - Math.abs(a.deltaMs))
+      movers = all.filter((x) => Number.isFinite(x.deltaMs) && Math.abs(x.deltaMs) >= 5 * MIN_MS).slice(0, 3)
+    }
+    return { hasData: cur.dataDays > 0, prevHasData: prev.dataDays > 0, cur, prev, avgDiffMs, nightDiffMs, appCompareReady, movers }
+  }
+
   return {
     TYPE, DEFAULT_SETTINGS, BUILTIN_APP_LABELS,
     dayKeyOf, dayStartMs, addDaysKey, recentDayKeys, isWeekendKey, hhmmToMinutes,
@@ -1241,6 +1329,7 @@
     normalizeEvents, mergeEvents, computeDay, computeAutoOffset, metricRawMs, emptyRawDay,
     calibratedView, evaluateAuto, dayCheckInStatus, calcStreak, budgetMsFor,
     monthInfo, shiftMonthKey, monthSettlement, poolSimulate, monthCheckinSummary, monthGoalSummary,
+    sleepRhythmSummary, weekCompareSummary,
     rhythmHeatmap, parseLocalTimeString, parseAdbText, parseCsvText, smoothLineChart,
   }
 })

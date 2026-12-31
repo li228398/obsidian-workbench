@@ -32,14 +32,26 @@ function mockBridgeSource() {
       dailyTotals[dKey] = Math.round(mins * MIN);
       mobileNet[dKey] = Math.round((1.2 + ((i * 7) % 20) / 10) * 1073741824);
       wifiNet[dKey] = Math.round((2.2 + ((i * 3) % 15) / 10) * 1073741824);
-      // 近 8 天生成较完整的事件明细，更早日只靠系统按日汇总补齐（贴近真实手机权限场景）
-      if (i <= 8) {
+      // 近 14 天生成较完整的事件明细（含睡前 22:30 后与 23:30 后夜间片段），更早日只靠系统按日汇总补齐
+      if (i <= 14) {
         var cur = s + 8 * 3600000, pIdx = i % pkgs.length, acc = 0;
-        while (cur + 25 * MIN < s + 21 * 3600000 && acc < mins * MIN) {
+        while (cur + 25 * MIN < s + 21 * 3600000 && acc < mins * MIN * 0.75) {
           var dur = (28 + ((pIdx * 13 + i) % 30)) * MIN;
           allEvents.push([cur, 15, ''], [cur + 1500, 1, pkgs[pIdx][0]], [cur + dur, 2, pkgs[pIdx][0]], [cur + dur + 90000, 16, '']);
           cur += dur + 6 * MIN; pIdx = (pIdx + 1) % pkgs.length; acc += dur;
         }
+        // 睡前 20:00–23:20 时段（近 7 天抖音多刷、前 7 天微信/哔站偏多，让周环比「变化最多」有区分度）
+        var eveStart = s + (20 * 60 + 15) * MIN;
+        var evePkgs = i <= 7 ? ['com.ss.android.ugc.aweme', 'com.tencent.mm', 'com.ss.android.ugc.aweme'] : ['tv.danmaku.bili', 'com.tencent.mm', 'tv.danmaku.bili'];
+        var cE = eveStart;
+        for (var j = 0; j < 3; j++) {
+          var dE = (38 + ((i * 11 + j * 9) % 26)) * MIN;
+          allEvents.push([cE, 15, ''], [cE + 1000, 1, evePkgs[j]], [cE + dE, 2, evePkgs[j]], [cE + dE + 60000, 16, '']);
+          cE += dE + 4 * MIN;
+        }
+        // 睡眠窗口（23:30 后）片段：一部分天数超 30m 上限
+        var nStart = s + (23 * 60 + 35) * MIN, nDur = (12 + ((i * 17) % 62)) * MIN;
+        allEvents.push([nStart, 15, ''], [nStart + 1000, 1, 'com.ss.android.ugc.aweme'], [nStart + nDur, 2, 'com.ss.android.ugc.aweme'], [nStart + nDur + 120000, 16, '']);
       }
     }
     // 今天：从 now-82 分钟开始的一段使用，亮屏约 78 分、有效约 74 分（不把屏幕关掉的凌晨事件，也不会被校准成 0）
@@ -176,6 +188,13 @@ async function savePng(cdp, file, clip) {
       };
     })()`)
     console.log('HEALTH FACTS:', JSON.stringify(facts))
+    // 触发一次「同步近 30 天」拉齐前一周 App 明细（与真机用户点 ⋯→同步近 30 天一致）
+    await evalJs(cdp, `(() => {
+      const menuBtn = document.querySelector('[data-rt-fab-toggle]'); if (menuBtn) menuBtn.click();
+      const b30 = document.querySelector('[data-rt-fab-menu] [data-rt-sync-30]'); if (b30) b30.click();
+      return true;
+    })()`)
+    await sleep(2600)
     if (facts.big.includes('0分') || facts.big === '0 分钟' || facts.big === '0') throw new Error('今日主卡仍显示 0：' + facts.big)
     if (facts.todayState.startsWith('done')) throw new Error('今天被提前盖了绿章：' + facts.todayState)
     if (facts.greenBoxes > 0) throw new Error('页面仍存在绿框或规则长框')
@@ -201,6 +220,45 @@ async function savePng(cdp, file, clip) {
     })()`)
     await sleep(250)
     await savePng(cdp, '12-移动端-健康管理打卡月历与无小字卡片.png', null)
+
+    // 实测每张卡的渲染高度与首屏折叠态（390px 宽）
+    const heights = await evalJs(cdp, `(() => {
+      const names = (el) => {
+        const h = el.querySelector('h3, summary b, summary');
+        return (h ? h.textContent.trim() : el.className).slice(0, 28);
+      };
+      const cards = [...document.querySelectorAll('#rt-root > section, #rt-root > div > section')].map(el => ({
+        name: names(el), height: Math.round(el.getBoundingClientRect().height),
+        detailsOpenCount: [...el.querySelectorAll('details')].filter(d => d.open).length,
+        detailsTotal: el.querySelectorAll('details').length,
+      }));
+      const order = [...document.querySelectorAll('#rt-root > section, #rt-root > div.rt-duo > section')].map(names);
+      return { cards, order, goalInLast3: order.slice(-3) };
+    })()`)
+    console.log('CARD HEIGHTS:', JSON.stringify(heights, null, 1))
+
+    // 第三张：紧凑生态沙盘（下半段已默认折叠）与下方趋势
+    await evalJs(cdp, `(() => {
+      const card = document.querySelector('[data-pool-card]');
+      window.scrollTo(0, 0);
+      window.scrollTo(0, card.getBoundingClientRect().top + window.scrollY - 10);
+      return true;
+    })()`)
+    await sleep(250)
+    await savePng(cdp, '13-移动端-健康管理紧凑生态沙盘与趋势排行.png', null)
+
+    // 第四张：把视口临时调为 1080 高，一次看清「热力+作息节律」与「每周节奏对比」新模块
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 1080, deviceScaleFactor: 2, mobile: true })
+    await sleep(150)
+    await evalJs(cdp, `(() => {
+      const card = document.querySelector('.rt-heat-card');
+      window.scrollTo(0, 0);
+      window.scrollTo(0, card.getBoundingClientRect().top + window.scrollY - 10);
+      return true;
+    })()`)
+    await sleep(250)
+    await savePng(cdp, '14-移动端-健康管理作息节律与每周对比小结.png', null)
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
     console.log('HEALTH SHOTS DONE →', OUT)
   } finally {
     cdp.close()
