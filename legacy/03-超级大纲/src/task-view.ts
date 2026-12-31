@@ -7,7 +7,7 @@ import { ConfirmModal } from "./confirm-modal";
 import { promptText } from "./bookmark-view";
 import { sortRelatedPreferred, makeKeyboardActivatable } from "./utils";
 import { buildHeaderCard, isHeadCollapsed, setHeadCollapsed } from "./header-card";
-import { emptyState, pill, statStrip } from "./design/kit";
+import { emptyState, pill, statStrip, type StatTile } from "./design/kit";
 
 export const TASK_VIEW_TYPE = "duplicate-task-board";
 
@@ -105,13 +105,16 @@ export class TaskBoardView extends ItemView {
 
         const stats = this.plugin.taskManager.getStats();
         const cutoff = this.range === "7d" ? Date.now() - SEVEN_DAYS : 0;
+        const rangeLabel = this.range === "7d" ? "最近 7 天" : "全部时间";
+        const total = stats.total;
 
         const all = this.plugin.taskManager.getTasks();
-        const tasks = all
+        // 先按时间窗收窄（不看状态），用于区分「时间窗里没有」和「这个状态下没有」
+        const inRange = all.filter((t) => Math.max(t.updatedAt, t.resolvedAt ?? 0) >= cutoff);
+        const tasks = inRange
             // 「最近 7 天」按"最近一次活动"算：标记完成/忽略/重新打开只写 resolvedAt，
             // 并不改 updatedAt。若只看 updatedAt，一条 8 天前创建的任务刚被处理完
             // 就会立刻掉出时间窗（处理了却看不见），所以在两处里取较大值。
-            .filter((t) => Math.max(t.updatedAt, t.resolvedAt ?? 0) >= cutoff)
             .filter((t) => (this.filter === "all" ? true : t.status === this.filter))
             .sort((a, b) => b.updatedAt - a.updatedAt);
 
@@ -121,93 +124,115 @@ export class TaskBoardView extends ItemView {
         // 现在合成一张头卡：卡头 = 标题 + 待办规模摘要 + 时间范围 + 刷新 + 收起 + ⋯，
         // 卡体 = 统计条（点了筛选）/ 状态下拉 / 趋势条。
         // 下面三段先拼到临时容器，最后统一搬进卡体（这样不必重排后面一百多行代码）。
+        //
+        // 2026-12-31 审查 P1（零计数控件噪音）：一条任务都没有时，旧版首屏仍铺着
+        // 「待处理 0 / 已完成 0 / 已忽略 0 / 全部 0」四格 + 状态下拉 + 30 根空柱，
+        // 下面再压一句「暂无符合条件的任务」，第一屏全是 0。现在 total === 0 时
+        // 整段卡体不生成（头卡退成单行标题卡），首屏只留空态三件套。
         const headBodyWrap = document.createElement("div");
 
-        // ===== 统计条（可点=按该状态筛选，与状态下拉联动；再点一次取消回到全部） =====
-        // 批 30：四格指标带不再自造 —— 吃通用件 .hdd-stat-strip[data-boxed] + .hdd-stat[data-size="sm"]。
-        // 语义色走既有 is-orange / is-green / is-neutral / is-blue，选中态走既有 aria-pressed。
-        statStrip(headBodyWrap, {
-            boxed: true,
-            compact: true,
-            active: this.filter,
-            items: [
-                { label: "待处理", value: stats.pending, tone: "orange", filterValue: "pending" },
-                { label: "已完成", value: stats.done, tone: "green", filterValue: "done" },
-                { label: "已忽略", value: stats.ignored, tone: "neutral", filterValue: "ignored" },
-                { label: "全部", value: stats.total, tone: "blue", filterValue: "all" },
-            ],
-            onPick: (t) => {
-                const v = (t.filterValue ?? "all") as StatusFilter;
-                this.filter = this.filter === v ? "all" : v;
+        if (total > 0) {
+            // ===== 统计条（可点=按该状态筛选，与状态下拉联动；再点一次取消回到全部） =====
+            // 批 30：四格指标带不再自造 —— 吃通用件 .hdd-stat-strip[data-boxed] + .hdd-stat[data-size="sm"]。
+            // 语义色走既有 is-orange / is-green / is-neutral / is-blue，选中态走既有 aria-pressed。
+            // 2026-12-31：计数为 0 的状态格默认不出现（正筛在该状态上时保留，保持选中态可见）。
+            const statusDefs: Array<[StatusFilter, string, number, "orange" | "green" | "neutral"]> = [
+                ["pending", "待处理", stats.pending, "orange"],
+                ["done", "已完成", stats.done, "green"],
+                ["ignored", "已忽略", stats.ignored, "neutral"],
+            ];
+            const tiles: StatTile[] = [];
+            for (const [value, label, count, tone] of statusDefs) {
+                if (count > 0 || this.filter === value) {
+                    tiles.push({ label, value: count, tone, filterValue: value });
+                }
+            }
+            // 「全部」始终保留：它是放宽筛选的出路
+            tiles.push({ label: "全部", value: total, tone: "blue", filterValue: "all" });
+            statStrip(headBodyWrap, {
+                boxed: true,
+                compact: true,
+                active: this.filter,
+                items: tiles,
+                onPick: (t) => {
+                    const v = (t.filterValue ?? "all") as StatusFilter;
+                    this.filter = this.filter === v ? "all" : v;
+                    this.render();
+                },
+            });
+
+            // ===== 控制行：状态筛选 + 计数（v2.0.76 收敛为一行） =====
+            // 原先「全部/待处理/已完成/已忽略」四个胶囊独占一行；状态是四选一、低频操作 → 收成下拉。
+            // 原「列表/按标题聚类」模式切换已下线：聚类视图是重复浏览器分组列表的低配复刻
+            // （缺搜索/多选/相似组），位置分布交给「对比」弹窗，面板只做「我的待办」这一件事。
+            const controls = headBodyWrap.createDiv({ cls: "hd-task-board-controls" });
+
+            const statusWrap = controls.createDiv({ cls: "hd-task-status" });
+            statusWrap.createEl("label", { text: "状态", cls: "hd-task-status-label" });
+            // 批 24：原生 select 的 chrome 与箭头都由通用件 hd-select 接管（::after 自画 5px 小箭头），
+            // 不再依赖 app.css 的 .dropdown 背景图 —— 暗色主题下也不会退化成一段纯文字。
+            const statusPick = statusWrap.createDiv({ cls: "hd-select" });
+            const statusSel = statusPick.createEl("select", {
+                cls: "hd-task-status-select",
+                attr: { "aria-label": "按状态筛选任务" },
+            }) as HTMLSelectElement;
+            const statusOptions: Array<[StatusFilter, string, number]> = [
+                ["all", "全部", stats.total],
+                ["pending", "待处理", stats.pending],
+                ["done", "已完成", stats.done],
+                ["ignored", "已忽略", stats.ignored],
+            ];
+            for (const [value, label, count] of statusOptions) {
+                // 下拉里同样不列 0 条状态（当前已选中的除外，否则 select 显示会被回退成第一项）
+                if (value === "all" || count > 0 || this.filter === value) {
+                    statusSel.createEl("option", { text: label, value });
+                }
+            }
+            statusSel.value = this.filter;
+            statusSel.addEventListener("change", () => {
+                this.filter = statusSel.value as StatusFilter;
                 this.render();
-            },
-        });
+            });
 
-        // ===== 控制行：状态筛选 + 计数（v2.0.76 收敛为一行） =====
-        // 原先「全部/待处理/已完成/已忽略」四个胶囊独占一行；状态是四选一、低频操作 → 收成下拉。
-        // 原「列表/按标题聚类」模式切换已下线：聚类视图是重复浏览器分组列表的低配复刻
-        // （缺搜索/多选/相似组），位置分布交给「对比」弹窗，面板只做「我的待办」这一件事。
-        const controls = headBodyWrap.createDiv({ cls: "hd-task-board-controls" });
+            controls.createSpan({
+                text: `当前显示 ${tasks.length} 条`,
+                cls: "hd-task-board-count",
+            });
 
-        const statusWrap = controls.createDiv({ cls: "hd-task-status" });
-        statusWrap.createEl("label", { text: "状态", cls: "hd-task-status-label" });
-        // 批 24：原生 select 的 chrome 与箭头都由通用件 hd-select 接管（::after 自画 5px 小箭头），
-        // 不再依赖 app.css 的 .dropdown 背景图 —— 暗色主题下也不会退化成一段纯文字。
-        const statusPick = statusWrap.createDiv({ cls: "hd-select" });
-        const statusSel = statusPick.createEl("select", {
-            cls: "hd-task-status-select",
-            attr: { "aria-label": "按状态筛选任务" },
-        }) as HTMLSelectElement;
-        const statusOptions: Array<[StatusFilter, string]> = [
-            ["all", "全部"],
-            ["pending", "待处理"],
-            ["done", "已完成"],
-            ["ignored", "已忽略"],
-        ];
-        for (const [value, label] of statusOptions) {
-            statusSel.createEl("option", { text: label, value });
+            // ===== 近 30 天新增趋势迷你条（中价值7） =====
+            // 一条记录都没有时（上方已拦）才不画：有数据但最近 30 天全 0 仍保留，读法是「这段时间没新增」。
+            const trend = headBodyWrap.createDiv({ cls: "hd-task-board-trend" });
+            trend.createSpan({ text: "近 30 天新增：", cls: "hd-task-trend-label" });
+            const bars = trend.createDiv({ cls: "hd-task-trend-bars" });
+            const DAY = 86400000;
+            const now = Date.now();
+            let maxCnt = 1;
+            const buckets: number[] = [];
+            for (let i = 29; i >= 0; i--) {
+                const start = now - (i + 1) * DAY;
+                const end = now - i * DAY;
+                const cnt = all.filter((t) => t.createdAt > start && t.createdAt <= end).length;
+                buckets.push(cnt);
+                if (cnt > maxCnt) maxCnt = cnt;
+            }
+            buckets.forEach((cnt, idx) => {
+                const bar = bars.createSpan({ cls: "hd-task-trend-bar" });
+                bar.style.height = `${Math.max(2, Math.round((cnt / maxCnt) * 28))}px`;
+                // 桶是按 i=29→0 生成的，idx=0 其实是"30 天前"那一天；
+                // 原先用 idx+1 会把整排标签反过来（最左边标成"第 1 天前"）。
+                const dayLabel = idx === 29 ? "今天" : `${30 - idx} 天前`;
+                bar.setAttribute("aria-label", `${dayLabel}: ${cnt} 条`);
+                if (cnt > 0) bar.addClass("has-data");
+            });
         }
-        statusSel.value = this.filter;
-        statusSel.addEventListener("change", () => {
-            this.filter = statusSel.value as StatusFilter;
-            this.render();
-        });
-
-        controls.createSpan({
-            text: `当前显示 ${tasks.length} 条`,
-            cls: "hd-task-board-count",
-        });
-
-        // ===== 近 30 天新增趋势迷你条（中价值7） =====
-        const trend = headBodyWrap.createDiv({ cls: "hd-task-board-trend" });
-        trend.createSpan({ text: "近 30 天新增：", cls: "hd-task-trend-label" });
-        const bars = trend.createDiv({ cls: "hd-task-trend-bars" });
-        const DAY = 86400000;
-        const now = Date.now();
-        let maxCnt = 1;
-        const buckets: number[] = [];
-        for (let i = 29; i >= 0; i--) {
-            const start = now - (i + 1) * DAY;
-            const end = now - i * DAY;
-            const cnt = all.filter((t) => t.createdAt > start && t.createdAt <= end).length;
-            buckets.push(cnt);
-            if (cnt > maxCnt) maxCnt = cnt;
-        }
-        buckets.forEach((cnt, idx) => {
-            const bar = bars.createSpan({ cls: "hd-task-trend-bar" });
-            bar.style.height = `${Math.max(2, Math.round((cnt / maxCnt) * 28))}px`;
-            // 桶是按 i=29→0 生成的，idx=0 其实是"30 天前"那一天；
-            // 原先用 idx+1 会把整排标签反过来（最左边标成"第 1 天前"）。
-            const dayLabel = idx === 29 ? "今天" : `${30 - idx} 天前`;
-            bar.setAttribute("aria-label", `${dayLabel}: ${cnt} 条`);
-            if (cnt > 0) bar.addClass("has-data");
-        });
 
         // ── 头部卡（卡体已在上面拼好）──
         // 卡头只留「标题 + 摘要 + 收起 + ⋯」：7天/全部/刷新三颗直给按钮实测把
         // 380 宽侧栏里的摘要挤到只剩「最…」一个字（2026-11-02 出图），
         // 而这三件事都是低频切换，收进 ⋯ 更划算。
-        const rangeLabel = this.range === "7d" ? "最近 7 天" : "全部时间";
+        const summaryText = total === 0
+            ? "还没有任务记录"
+            : `${rangeLabel} · 待处理 ${stats.pending} · 共 ${total} 条`;
         buildHeaderCard(container, {
             cls: "hd-task-headcard",
             // 批36：任务视图是主视图（view-catalog side: "main"），和大纲看板 / 体检中心
@@ -218,8 +243,10 @@ export class TaskBoardView extends ItemView {
             summary: {
                 // 批 24：380 档原来这条摘要被截到「…已忽略 4」，改成"窗口 + 待办 + 总数"三件事，
                 // 已完成/已忽略的明细交给卡体指标带（那里可点、可筛选）。
-                text: `${rangeLabel} · 待处理 ${stats.pending} · 共 ${stats.total} 条`,
-                title: `共 ${stats.total} 条；当前筛选下显示 ${tasks.length} 条。展开头部可点统计条筛选、看近 30 天新增趋势`,
+                text: summaryText,
+                title: total === 0
+                    ? "任务板由粘贴/输入标题时自动记录，不需要手动新建"
+                    : `共 ${total} 条；当前筛选下显示 ${tasks.length} 条。展开头部可点统计条筛选、看近 30 天新增趋势`,
             },
             more: [
                 {
@@ -252,33 +279,76 @@ export class TaskBoardView extends ItemView {
             collapsed: isHeadCollapsed(this.plugin, "taskBoard"),
             onToggleCollapsed: (c) => setHeadCollapsed(this.plugin, "taskBoard", c),
             bodyCls: "hd-task-headbody",
-            buildBody: (b) => {
-                while (headBodyWrap.firstChild) b.appendChild(headBodyWrap.firstChild);
-            },
+            buildBody: total > 0
+                ? (b) => {
+                    while (headBodyWrap.firstChild) b.appendChild(headBodyWrap.firstChild);
+                }
+                : undefined,
         });
 
         // ===== 任务列表 =====
         const list = container.createDiv({ cls: "hd-task-board-list" });
         if (tasks.length === 0) {
-            emptyState(list, {
-                icon: "sparkles",
-                title: "暂无符合条件的任务",
-                desc:
-                    this.range === "7d"
-                        ? "最近 7 天没有任务记录。粘贴/输入已收录或重复的标题时会自动记录到这里。"
-                        : "还没有任何任务记录。粘贴/输入已收录或重复的标题时会自动记录到这里。",
-                // 按 7 天筛空时，很可能只是「更早的还在」——直接给一个切到全部的出口
-                action:
-                    this.range === "7d"
-                        ? {
-                              label: "看全部时间",
-                              onClick: () => {
-                                  this.range = "all";
-                                  this.refresh();
-                              },
-                          }
-                        : undefined,
-            });
+            // 空态三件套（2026-12-31 审查 P1）：总数 + 为什么是 0 + 一键下一步。
+            // 三种 0 分开说，别把「筛到 0」「时间窗内 0」「真没有」混成一句「暂无任务」。
+            const STATUS_LABEL: Record<StatusFilter, string> = {
+                all: "全部",
+                pending: "待处理",
+                done: "已完成",
+                ignored: "已忽略",
+            };
+            if (total === 0) {
+                emptyState(list, {
+                    icon: "sparkles",
+                    title: "还没有任务记录",
+                    desc: "粘贴或输入一个已收录、或已重复的标题时，会自动记到这里 —— 不需要手动新建。",
+                    actions: [{ label: "刷新", icon: "refresh-cw", onClick: () => this.refresh() }],
+                });
+            } else if (this.filter !== "all") {
+                const acts: Array<{ label: string; icon?: string; onClick: () => void }> = [
+                    {
+                        label: "看全部状态",
+                        icon: "list",
+                        onClick: () => {
+                            this.filter = "all";
+                            this.render();
+                        },
+                    },
+                ];
+                if (this.range === "7d" && total > inRange.length) {
+                    acts.push({
+                        label: "看全部时间",
+                        icon: "calendar-days",
+                        onClick: () => {
+                            this.filter = "all";
+                            this.range = "all";
+                            this.render();
+                        },
+                    });
+                }
+                emptyState(list, {
+                    icon: "list-filter",
+                    title: `「${STATUS_LABEL[this.filter]}」下没有任务`,
+                    desc: `共 ${total} 条任务，${rangeLabel}内 ${inRange.length} 条；只是没有处于「${STATUS_LABEL[this.filter]}」状态的。`,
+                    actions: acts,
+                });
+            } else {
+                emptyState(list, {
+                    icon: "calendar-clock",
+                    title: `最近 7 天没有任务`,
+                    desc: `共 ${total} 条任务，都早于 7 天前（更早的记录还在，没有被清掉）。`,
+                    actions: [
+                        {
+                            label: "看全部时间",
+                            icon: "calendar-days",
+                            onClick: () => {
+                                this.range = "all";
+                                this.render();
+                            },
+                        },
+                    ],
+                });
+            }
         } else {
             for (const t of tasks) {
                 list.appendChild(this.renderTask(t));

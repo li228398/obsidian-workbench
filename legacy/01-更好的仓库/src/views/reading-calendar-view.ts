@@ -548,7 +548,9 @@ export class ReadingCalendarView extends ItemView {
 		}
 		const overview = body.createDiv({ cls: "vc-rc-overview" });
 		if (covered === 0) {
-			overview.setText("暂无阅读会话记录（可在设置 → 书架与阅读里开启自动采集）");
+			// 2026-12-31：旧文案把用户指去「设置 → 书架与阅读里开启自动采集」，合一版没有这项设置
+			// （会话采集本来就是常开）。改成说清楚「怎么才会有记录」，不再给不存在的入口。
+			overview.setText("阅读会话还没有记录：打开任意 Markdown 笔记并停留 5 秒以上，会自动开始计时。");
 		} else {
 			overview.setText(`阅读累计 ${fmtDuration(totalSecs)} · ${totalSessions} 次 · 覆盖 ${covered} 篇`);
 		}

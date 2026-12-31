@@ -902,14 +902,52 @@ export class BookmarkView extends ItemView {
     /** 空状态：给一个图标 + 主副两行说明，而不是一句干巴巴的文本 */
     private renderEmptyState(listEl: HTMLElement): void {
         const total = this.store.countAll();
+        if (total === 0) {
+            // 2026-12-31 空态三件套（审查 P1）：总数 + 为什么是 0 + 一键下一步。
+            // 旧版只有一段「把光标放到标题行 → 右键收藏」的教学，没有可点的出口。
+            emptyState(listEl, {
+                icon: "bookmark",
+                title: "还没有收藏 · 0 条",
+                desc: "把光标放到任意笔记的标题行或其正文内，点下面的按钮就能收进这里；之后可以排序、分组、一键跳回原行。",
+                action: {
+                    label: "收藏当前标题",
+                    icon: "bookmark-plus",
+                    title: "把当前笔记光标所在的标题收进大纲收藏（需先打开一篇笔记并把光标放在标题上）",
+                    onClick: () => this.toggleBookmarkAtCursor(),
+                },
+            });
+            return;
+        }
+        // 有收藏但被搜索挡住了：给总数 + 一键清空，别让用户自己找搜索框
         emptyState(listEl, {
-            icon: total === 0 ? "bookmark" : "search-x",
-            title: total === 0 ? "还没有收藏" : "没有匹配的收藏",
-            desc:
-                total === 0
-                    ? "把光标放到标题行或其正文内 → 右键「收藏此大纲」；也可以点右上角 ＋ 直接收藏当前光标处。"
-                    : "换个关键词试试，或按 Esc 清空搜索。",
+            icon: "search-x",
+            title: "没有匹配的收藏",
+            desc: `共 ${total} 条收藏，只是被搜索「${this.filterRaw.trim() || this.filter}」挡住了。`,
+            action: {
+                label: "清空搜索",
+                icon: "x",
+                title: "清空搜索词，重新显示全部收藏",
+                onClick: () => this.applyFilter(""),
+            },
         });
+    }
+
+    /**
+     * 空态里的「收藏当前标题」出口：优先走装配根的 runCommandById（与命令面板同源，
+     * 条件不满足会自己 Notice 原因）；宿主没注入时退回 Obsidian 命令表直调。
+     */
+    private toggleBookmarkAtCursor(): void {
+        if (typeof this.plugin?.runCommandById === "function") {
+            this.plugin.runCommandById("toggle-heading-bookmark");
+            return;
+        }
+        const registry = (this.app as unknown as {
+            commands?: { executeCommandById?: (id: string) => boolean };
+        }).commands;
+        const ran = registry?.executeCommandById?.("obsidian-workbench:toggle-heading-bookmark") === true;
+        if (!ran) {
+            new Notice("请先打开一篇 Markdown 笔记，把光标放到标题行，再点一次「收藏当前标题」");
+        }
     }
 
     /**

@@ -14,6 +14,7 @@ import { SnapshotBackend } from "../ports/01/backends/snapshot-backend.ts";
 import { changelogCacheDir } from "../../../core/paths/changelog-cache.ts";
 import { auditLog } from "../ports/01/core/audit-log.ts";
 import { chronicle } from "../ports/01/core/chronicle.ts";
+import { getReadingSessionService, initReadingSessionService } from "../ports/01/core/reading-session.ts";
 import type { VaultChangelogSettings } from "../ports/01/settings.ts";
 import type { LegacyChangelogHost } from "./types.ts";
 
@@ -102,6 +103,19 @@ export function attachChangelogBackend(
   });
 
   /**
+   * 阅读会话采集（2026-12-31 补接，豆包工作）：旧 main.ts:421-423 在 onload 里
+   * `initReadingSessionService(app, adapter, storageDir)` + `configure(...)` + `start()`，
+   * 合一把 01 搬过来时和 chronicle 一样漏掉了接线。后果不是崩，而是
+   * `getReadingSessionService()` 恒为 null —— 读书日历 / 书架时长 / 今日面板里的阅读时长
+   * 永远是 0，卡片还写着「可在设置 → 书架与阅读里开启自动采集」，可合一根本没有这项设置。
+   * 存储与账本同根（`<storageDir>/reading-sessions/YYYY-MM-DD.json`，只写缓存、不碰笔记）；
+   * 开关与空闲封顶先用服务默认（启用 / 空闲 5 分钟封顶 / 保留 180 天）。
+   */
+  initReadingSessionService(app, app.vault.adapter, chronicleSettings.storageDir || changelogCacheDir());
+  getReadingSessionService()?.configure({ enabled: true });
+  getReadingSessionService()?.start();
+
+  /**
    * 后台初始化：init（loadIndex + 自愈）与 ensureBaseline 都是重活，**不能 await 在 onload 里**。
    * 旧代码的注释写得很直白：大库时同步等会让 Obsidian 报「插件加载慢 / 卡死」。
    * 顺序不能换：init 里才有 `this.ready = doInit()`，而 doInit 会 `await waitVaultReady()`
@@ -186,6 +200,8 @@ export function attachChangelogBackend(
       void chronicle.dispose();
       // 审计日志：与旧 `main.ts:2815` 同口径，卸载时取消防抖并立即落盘
       void auditLog.dispose();
+      // 阅读会话：与旧 `main.ts:2820` 一带同口径 —— 卸载时结算进行中会话、清定时器并落盘
+      getReadingSessionService()?.stop();
     },
   };
 }

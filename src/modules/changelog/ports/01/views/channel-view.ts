@@ -538,10 +538,18 @@ export class ChannelView extends ItemView {
 		const roots = this.plugin.settings.kmTagRoots ?? ["关键词"];
 		const ov = buildChannelOverview(this.metas, this.derived, roots);
 		if (!ov.total || !ov.domains.length) {
-			wrap.createDiv({
-				cls: "vc-ch-nav-hint",
-				text: "还没有领域标签（关键词/<领域>/<子主题>）；给笔记打上关键词标签后，这里会生成数据面板与关注地层。",
-			});
+			// 2026-12-31 审查 P1：总览空态从「一句提示」换成三件套 —— 说清为什么是 0，给两条出口。
+			wrap.appendChild(
+				buildEmptyState({
+					icon: "tags",
+					text: "还没有领域标签 · 0 个领域",
+					sub: `给笔记打上 \`${roots[0] ?? "关键词"}/<领域>/<子主题>\` 标签后，这里会自动生成数据面板与关注地层；也可以先手建一个频道。`,
+					actions: [
+						{ label: "新建频道", onClick: () => this.openEditor() },
+						{ label: "刷新", primary: false, onClick: () => void this.rebuild() },
+					],
+				}),
+			);
 			return;
 		}
 

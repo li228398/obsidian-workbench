@@ -313,9 +313,7 @@ export class UnderlineView extends ItemView {
 			holder.appendChild(bar);
 			status.setText(`全库 ${files.length} 篇，其中 ${hits.length} 篇有标记（库没变，用上次扫描结果）`);
 			if (!hits.length) {
-				holder.appendChild(
-					buildEmptyState({ icon: "underline", text: "全库没有发现带划线 / 删除线的文档。" }),
-				);
+				holder.appendChild(this.buildFilesEmptyState(files.length));
 				return;
 			}
 		} else {
@@ -425,6 +423,25 @@ export class UnderlineView extends ItemView {
 		draw();
 	}
 
+	/** 全库文件列表的空态（2026-12-31 空态三件套）：说清扫了多少篇、为什么是 0、给回本文档的出口。 */
+	private buildFilesEmptyState(totalFiles: number): HTMLElement {
+		return buildEmptyState({
+			icon: "underline",
+			text: `全库 ${totalFiles} 篇里，0 篇带划线 / 删除线`,
+			sub: "划线是你在编辑器里手动加的标记：选中一段文字 → 右键「加 / 去 文档划线」，那篇就会出现在这个列表里。",
+			actions: [
+				{
+					label: "回到本文档",
+					onClick: () => {
+						this.listMode = "doc";
+						this.ulScanAbort = true;
+						this.render();
+					},
+				},
+			],
+		});
+	}
+
 	private async renderBody(root: HTMLElement, file: TFile): Promise<void> {
 		// 换文档 → 清空上一份的勾选（跨文档"顺手删掉别人的标记"是最危险的一种误触）
 		if (this.renderedFile?.path !== file.path) this.selected.clear();
@@ -468,16 +485,39 @@ export class UnderlineView extends ItemView {
 		addCard(this.docDate, "文档日期", true);
 
 		if (!this.items.length) {
+			// 2026-12-31 审查 P1（空态三件套）：总数 + 为什么是 0 + 一键下一步。
+			// 旧版只有一句「选中一段文字 → 右键…」的纯文字，没有可点的出口。
+			const isStrike = mode === "strike";
 			root.appendChild(
-
 				buildEmptyState({
-
-					icon: mode === "strike" ? "strikethrough" : "underline",
-
-					text: mode === "strike" ? "这篇笔记还没有删除线：选中一段文字 → 右键「加 / 去 文档删除线」。" : "这篇笔记还没有划线：选中一段文字 → 右键「加 / 去 文档划线」。",
-
+					icon: isStrike ? "strikethrough" : "underline",
+					text: isStrike
+						? `《${file.basename}》还没有删除线 · 0 处`
+						: `《${file.basename}》还没有划线 · 0 处`,
+					sub:
+						mode === "all"
+							? "在编辑器里选中一段文字 → 右键「加 / 去 文档划线」或「加 / 去 文档删除线」，标记就会出现在这里。"
+							: isStrike
+								? "在编辑器里选中一段文字 → 右键「加 / 去 文档删除线」，标记就会出现在这里。"
+								: "在编辑器里选中一段文字 → 右键「加 / 去 文档划线」，标记就会出现在这里。",
+					actions: [
+						{
+							label: "打开本篇笔记",
+							onClick: () => {
+								void this.app.workspace.getLeaf(false).openFile(file);
+							},
+						},
+						{
+							label: "看全库标记",
+							primary: false,
+							onClick: () => {
+								this.listMode = "files";
+								this.ulScanAbort = true;
+								this.render();
+							},
+						},
+					],
 				}),
-
 			);
 			// 没有可展开的内容时把两颗图标一起藏起来（只藏一半会出现"能收不能展"）
 			this.expandAllBtn?.addClass("vc-ul-hide");

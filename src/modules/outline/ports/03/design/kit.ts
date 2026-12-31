@@ -207,6 +207,8 @@ export interface EmptyAction {
     title?: string;
     /** 按钮上的 Lucide 图标（可选）。给了图标，按钮内就是「图标 + 文字」 */
     icon?: string;
+    /** 变体；多动作时缺省第一个为 primary、其余为 ghost（2026-12-31 空态三件套） */
+    variant?: "primary" | "secondary" | "ghost";
 }
 
 export interface EmptySpec {
@@ -220,6 +222,11 @@ export interface EmptySpec {
     desc?: string;
     /** 出口动作。空态必须有出口，否则用户只能退出去 */
     action?: EmptyAction;
+    /**
+     * 多个出口（2026-12-31 空态三件套扩展）：主出口 + 次出口并成一排。
+     * 与 action 同时给时以 actions 为准；收多排按钮前先给一个主动作。
+     */
+    actions?: EmptyAction[];
     cls?: string;
 }
 
@@ -250,18 +257,22 @@ export function emptyState(parent: HTMLElement, spec: EmptySpec): HTMLElement {
     if (spec.icon) setIcon(box.createDiv({ cls: "hd-empty-ico" }), spec.icon);
     box.createDiv({ cls: "hd-empty-title", text: spec.title });
     if (spec.desc) box.createDiv({ cls: "hd-empty-desc", text: spec.desc });
-    if (spec.action) {
-        const btn = box.createEl("button", { cls: "hd-btn hd-btn--sm hd-btn--ghost" });
-        if (spec.action.icon) {
-            setIcon(btn, spec.action.icon);
-            btn.createSpan({ text: spec.action.label });
-        } else {
-            btn.setText(spec.action.label);
-        }
-        if (spec.action.title) btn.setAttribute("title", spec.action.title);
-        btn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            spec.action?.onClick();
+    const acts = spec.actions && spec.actions.length > 0 ? spec.actions : spec.action ? [spec.action] : [];
+    if (acts.length > 0) {
+        // 出口统一走 kit.btn：一屏只允许一颗 primary，其余是 ghost 次按钮
+        const row = box.createDiv({ cls: "hd-empty-actions" });
+        acts.forEach((a, idx) => {
+            btn(row, {
+                label: a.label,
+                icon: a.icon,
+                title: a.title,
+                variant: a.variant ?? (idx === 0 ? "primary" : "ghost"),
+                sm: true,
+                onClick: (ev) => {
+                    ev.stopPropagation();
+                    a.onClick();
+                },
+            });
         });
     }
     return box;

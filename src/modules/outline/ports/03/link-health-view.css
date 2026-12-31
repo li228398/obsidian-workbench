@@ -2054,6 +2054,14 @@ button.hd-hbtn.is-primary:not(.clickable-icon) {
     line-height: 1.55;
     color: var(--p03-text-muted);
 }
+/* 空态出口动作排（2026-12-31）：主出口 + 次出口并排，窄屏换行 */
+.hd-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--p03-ds-sp-2);
+}
 /* ================================================================
    批次09 浮层（2026-12-09）：03 的三个弹窗共用这一层骨架
    （书籍骨架 / 进化对比 / 大纲体检，三者都挂 .hd-modal-root）

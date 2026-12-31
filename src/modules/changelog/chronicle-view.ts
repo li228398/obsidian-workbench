@@ -35,6 +35,7 @@ import {
   topFiles,
 } from "./chronicle-view-core";
 import { openMoreMenu, type MoreMenuItem } from "./ports/01/ui/more-menu";
+import { buildEmptyState } from "./ports/01/ui/empty-state";
 import { headCollapseStore, mountHeadCard } from "../../core/ui/head-card.ts";
 import { distinctCount, summarizeTimes } from "../../core/stats/time-stats.ts";
 
@@ -348,12 +349,31 @@ export default class ChronicleView extends ItemView {
 
     if (beats.length === 0) {
       const filtering = !!this.state.query.trim() || !!focused || this.state.beatKinds.size > 0;
-      card.createDiv({
-        cls: "wb-chronicle__card-empty",
-        text: filtering
-          ? "没有符合当前搜索与筛选的节拍，试试清除月份或节拍类型筛选。"
-          : "数据积累中 —— 记录还不够形成可读的节拍（爆发周、大日子或静默月）。",
-      });
+      if (filtering) {
+        // 筛选型空态给一键放宽（不再只丢一句“试试清除筛选”让用户自己找入口）
+        card.appendChild(
+          buildEmptyState({
+            compact: true,
+            icon: "filter-x",
+            text: "没有符合当前筛选的节拍",
+            sub: `账本里共 ${records.length} 条事实，只是被当前搜索或筛选挡住了。`,
+            actions: [
+              {
+                label: "清除筛选",
+                onClick: () => {
+                  this.state = { query: "", beatKinds: new Set(), focusMonth: null };
+                  void this.render();
+                },
+              },
+            ],
+          }),
+        );
+      } else {
+        card.createDiv({
+          cls: "wb-chronicle__card-empty",
+          text: "记录还不够形成可读的节拍 —— 爆发周、大日子或静默月需要跨几天的事实才会出现，继续记几天即可。",
+        });
+      }
       return;
     }
 
@@ -657,13 +677,23 @@ export default class ChronicleView extends ItemView {
   }
 
   private renderEmpty(root: HTMLElement): void {
-    const empty = root.createDiv({ cls: "wb-chronicle__empty" });
-    const icon = empty.createSpan({ cls: "wb-chronicle__empty-icon" });
-    setIcon(icon, "hourglass");
-    empty.createDiv({ cls: "wb-chronicle__empty-title", text: "数据积累中" });
-    empty.createDiv({
-      cls: "wb-chronicle__empty-sub",
-      text: "编年史还没有任何事实：当你新建、编辑或整理笔记时，账本会自动追加事实，稍后回到这里即可看到知识生长史。",
-    });
+    // 空态三件套（2026-12-31 审查 P1）：总数 + 为什么是 0 + 一键下一步。
+    // 旧版只有「数据积累中」纯等待，用户不知道要等什么、也不知道能点什么。
+    root.appendChild(
+      buildEmptyState({
+        icon: "hourglass",
+        text: "编年史 · 0 条事实",
+        sub: "账本只记录笔记的新建、编辑、改名与整理。库里还没有产生任何一条事实——先保存一次任意笔记，或去变动浏览器核对是否已有历史记录。",
+        actions: [
+          {
+            label: "打开变动浏览器",
+            onClick: () => {
+              void this.app.workspace.getLeaf(false).setViewState({ type: "vault-changelog-explorer" });
+            },
+          },
+          { label: "刷新", onClick: () => void this.render() },
+        ],
+      }),
+    );
   }
 }

@@ -1909,38 +1909,8 @@ body.theme-dark .wb-view__head::before {
   background: var(--wb-c-accent);
 }
 
-/* 空态 */
-.wb-chronicle__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--wb-sp-2);
-  padding: var(--wb-sp-7) var(--wb-sp-4);
-  text-align: center;
-}
-
-.wb-chronicle__empty-icon {
-  display: inline-flex;
-  color: var(--wb-c-ink-3);
-}
-
-.wb-chronicle__empty-icon svg {
-  width: var(--wb-ico-24);
-  height: var(--wb-ico-24);
-}
-
-.wb-chronicle__empty-title {
-  font-size: var(--wb-fs-14);
-  font-weight: 600;
-  color: var(--wb-c-ink-2);
-}
-
-.wb-chronicle__empty-sub {
-  max-width: 360px;
-  font-size: var(--wb-fs-12);
-  line-height: var(--wb-lh-ui);
-  color: var(--wb-c-ink-3);
-}
+/* 空态：视图级空态已收编统一组件 .vc-empty-state（2026-12-31），
+   旧的 .wb-chronicle__empty* 四个类不再使用已删除，避免两套空态并存。 */
 
 /* 竖屏/窄屏：卡片收紧，hero 允许换行，工具行保持单行 */
 @media (max-width: 640px) {

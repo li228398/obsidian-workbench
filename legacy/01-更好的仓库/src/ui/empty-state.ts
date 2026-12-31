@@ -21,6 +21,16 @@ export interface EmptyStateOptions {
 		primary?: boolean;
 	};
 	/**
+	 * 多个并列动作（2026-12-31 空态三件套扩展）：第一个默认主按钮，其余为次按钮（透明底 + 描边）。
+	 * 与 action 同时给时以 actions 为准；两件事以上时用这个，别在空态下面再自造一排链接。
+	 */
+	actions?: Array<{
+		label: string;
+		onClick: () => void;
+		/** 是否主强调样式（琥珀底色），缺省第 0 个为 true、其余 false。 */
+		primary?: boolean;
+	}>;
+	/**
 	 * 紧凑档：用于仪表盘小卡片 / 窄容器（小图标 + 小留白 + 小字号）。
 	 * 为什么需要：整幅空态（30px 图标 + 56px 上下留白）放进小卡片会直接把卡片撑爆，
 	 * 于是历史上这些位置宁可用裸类 `.vc-empty` 也不肯用组件 —— 结果是"同一件事两条路径"。
@@ -86,33 +96,44 @@ export function buildEmptyState(opts: EmptyStateOptions): HTMLElement {
 		el.appendChild(subEl);
 	}
 
-	// 引导按钮
-	if (opts.action) {
-		const primary = opts.action.primary ?? true;
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "vc-empty-state-action";
-		btn.textContent = opts.action.label;
-		btn.style.setProperty("margin-top", "var(--vc-space-4)");
-		btn.style.setProperty("cursor", "pointer", "important");
-		btn.style.setProperty("font-size", "var(--vc-fs-md)", "important");
-		btn.style.setProperty("padding", "var(--vc-space-4) var(--vc-space-14)");
-		btn.style.setProperty("border-radius", "var(--vc-radius-md)", "important");
-		btn.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
-		if (primary) {
-			btn.style.setProperty(
-				"background",
-				"color-mix(in srgb, var(--vc-amber) 16%, transparent)",
-				"important",
-			);
-			btn.style.setProperty("color", "var(--text-normal)", "important");
-			btn.style.setProperty("font-weight", "600", "important");
-		} else {
-			btn.style.setProperty("background", "var(--wb-c-surface)", "important");
-			btn.style.setProperty("color", "var(--text-normal)", "important");
-		}
-		btn.addEventListener("click", () => opts.action!.onClick());
-		el.appendChild(btn);
+	// 引导按钮（action 单按钮 / actions 并列按钮组，共用同一套样式）
+	const list = opts.actions && opts.actions.length > 0 ? opts.actions : opts.action ? [opts.action] : [];
+	if (list.length > 0) {
+		const row = document.createElement("div");
+		row.className = "vc-empty-state-actions";
+		row.style.setProperty("display", "flex");
+		row.style.setProperty("flex-wrap", "wrap");
+		row.style.setProperty("justify-content", "center");
+		row.style.setProperty("gap", "var(--vc-space-6)");
+		row.style.setProperty("margin-top", "var(--vc-space-4)");
+		list.forEach((item, idx) => {
+			const primary = item.primary ?? idx === 0;
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.className = "vc-empty-state-action";
+			btn.textContent = item.label;
+			if (!primary) btn.dataset.tone = "ghost";
+			btn.style.setProperty("cursor", "pointer", "important");
+			btn.style.setProperty("font-size", "var(--vc-fs-md)", "important");
+			btn.style.setProperty("padding", "var(--vc-space-4) var(--vc-space-14)");
+			btn.style.setProperty("border-radius", "var(--vc-radius-md)", "important");
+			btn.style.setProperty("border", "1px solid var(--background-modifier-border)", "important");
+			if (primary) {
+				btn.style.setProperty(
+					"background",
+					"color-mix(in srgb, var(--vc-amber) 16%, transparent)",
+					"important",
+				);
+				btn.style.setProperty("color", "var(--text-normal)", "important");
+				btn.style.setProperty("font-weight", "600", "important");
+			} else {
+				btn.style.setProperty("background", "transparent", "important");
+				btn.style.setProperty("color", "var(--text-muted)", "important");
+			}
+			btn.addEventListener("click", () => item.onClick());
+			row.appendChild(btn);
+		});
+		el.appendChild(row);
 	}
 
 	return el;
