@@ -64,8 +64,8 @@
   position: relative;
   width: 100%;
   max-width: 100%;
-  height: calc(100dvh - 216px);
-  min-height: 420px;
+  height: calc(100dvh - 196px);
+  min-height: 460px;
   max-height: 820px;
   border-radius: 16px;
   overflow: hidden;
@@ -118,6 +118,38 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.gx-hud-top[data-tools-collapsed="true"] .gx-row-tools { display: none; }
+
+/* 全屏沉浸星图：固定铺满整屏，覆盖 App 顶栏与底栏，支持安全区与返回键退出 */
+body.gx-fs-lock { overflow: hidden; overscroll-behavior: none; }
+.gx-stage.gx-fs {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  border: 0;
+  z-index: 10000;
+}
+.gx-stage.gx-fs .gx-hud-top {
+  top: max(8px, env(safe-area-inset-top, 0px));
+  left: max(8px, env(safe-area-inset-left, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+}
+.gx-stage.gx-fs .gx-bottom-right { bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.gx-stage.gx-fs .gx-zoom [data-gx-fs] { color: #ffd591; }
+
+@media (max-width: 560px) {
+  .gx-hud-top [data-gx-fit] > span, .gx-hud-top [data-gx-fs] > span { display: none; }
+  .gx-hud-top [data-gx-fit], .gx-hud-top [data-gx-fs] { padding: 0 8px; justify-content: center; }
+  .gx-hud-top [data-gx-fit] svg, .gx-hud-top [data-gx-fs] svg { width: 16px; height: 16px; }
+  .gx-stage.gx-fs .gx-hud-top [data-gx-fs] { color: #ffd591; border-color: rgba(255, 213, 145, .55); }
 }
 
 .gx-row {
@@ -622,8 +654,8 @@
 /* 窄屏（≤480px 与 ≤360px）适配 */
 @media (max-width: 480px) {
   .gx-stage {
-    height: calc(100dvh - 196px);
-    min-height: 430px;
+    height: calc(100dvh - 164px);
+    min-height: 500px;
     border-radius: 14px;
   }
   .gx-hud-top { gap: 4px; padding: 5px 6px; }

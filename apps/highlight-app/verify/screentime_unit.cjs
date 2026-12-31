@@ -380,6 +380,23 @@ test('月信息/跨月切换与月历打卡汇总：闰年 2 月、周一开头�
   assert.equal(cs.elapsedDays, 5)
 })
 
+test('校准防归零与今日进行中保护：负向偏移不把清晨短时长减成 0，未结算日不进打卡率', () => {
+  const settings = st.mergeSettings({ metric: 'effective', anchorBasis: 'screenOn', calibMode: 'auto-offset', budgetWeekdayMin: 360 })
+  const rawToday = { date: '2026-12-31', screenOnMs: 78 * MIN, effectiveMs: 76 * MIN, glanceMs: 0, otherMs: 2 * MIN, nightMs: 0, unlocks: 5, appMs: {}, timeline: [{ s: 0, e: 78 * MIN, k: 'active' }], hasData: true }
+  const v = st.calibratedView(rawToday, null, settings, { offsetMs: -80 * MIN, pairs: 4 }, '2026-12-31')
+  assert.ok(v.metricMs > 35 * MIN, '1h16m 有效时长不能被 -80m 偏移减成 0，实际=' + v.metricMs)
+  // 今天的 provisional 达标状态不应计入月打卡率分母，无数据日也不计入
+  const stMap = {
+    '2026-12-29': { pass: true, hasData: true, source: 'auto', provisional: false },
+    '2026-12-30': { pass: false, hasData: true, source: 'auto', provisional: false },
+    '2026-12-31': { pass: true, hasData: true, source: 'auto', provisional: true },
+  }
+  const cs = st.monthCheckinSummary(stMap, '2026-12', '2026-12-31')
+  assert.equal(cs.ratedDays, 2)
+  assert.equal(cs.passDays, 1)
+  assert.equal(cs.passRatePct, 50)
+})
+
 test('双层蓄水池闭环：结余今晚入储蓄后的明早月库/储蓄/明日放水与明日真实重放分毫不差', () => {
   const s = st.mergeSettings({ poolMonthTotalMin: 9000, poolCarryCapMin: 480 })
   const kToday = '2026-10-05', kNext = '2026-10-06'

@@ -12139,10 +12139,8 @@
       b.onclick = () => {
         const todayKey = st.dayKeyOf(Date.now())
         const cur = rs.checkins()[todayKey]
-        const view = rtViewForDate(todayKey)
-        if (cur && cur.status === 'done') { rs.setManualCheckIn(todayKey, null, Date.now()); toast('已撤销手动打卡，回到自动判定') }
-        else if (view && view.status.pass) { toast('今天已按自动规则达标，不需要补签') }
-        else { rs.setManualCheckIn(todayKey, 'done', Date.now()); toast('已为今天手动打卡 👍') }
+        if (cur && (cur.status === 'done' || cur.status === 'skip')) { rs.setManualCheckIn(todayKey, null, Date.now()); toast('已撤销手动记录，回到自动判定') }
+        else { rs.setManualCheckIn(todayKey, 'done', Date.now()); toast('已为今天手动打卡') }
         rtPaint()
       }
     })
@@ -12183,13 +12181,27 @@
       })
     }
 
-    // 数据同步口径说明抽屉（i 图标 + 悬浮菜单共用）
     const openSrcGuide = () => {
       const up = upPages()
       if (!up || typeof up.srcGuideHtml !== 'function') return
-      openDrawer('数据同步与口径说明', up.srcGuideHtml({ meta: rs.meta(), perm: rtUi.perm, nativeAvailable: !!(window.HLBUsage && typeof window.HLBUsage.queryNetworkStats === 'function') }, { ic }))
+      openDrawer('数据同步与校准说明', up.srcGuideHtml({
+        meta: rs.meta(), perm: rtUi.perm,
+        nativeAvailable: !!(window.HLBUsage && typeof window.HLBUsage.queryNetworkStats === 'function'),
+        settings: rs.settings(), days: rs.days(), anchors: rs.anchors(),
+      }, { ic }))
       const db = $('drawer-body')
       if (!db) return
+      db.querySelectorAll('[data-rt-toggle-calib]').forEach((b) => {
+        b.onclick = () => {
+          const cur = rs.settings().calibMode
+          rs.saveSettings({ calibMode: cur === 'off' ? 'auto-offset' : 'off' })
+          rtPaint()
+          openSrcGuide()
+        }
+      })
+      db.querySelectorAll('[data-rt-open-anchor]').forEach((b) => {
+        b.onclick = () => { closeDrawer(); rtOpenAnchor(st.dayKeyOf(Date.now())) }
+      })
       db.querySelectorAll('[data-rt-perm]').forEach((b) => {
         b.onclick = async () => {
           closeDrawer()
@@ -12209,7 +12221,7 @@
 
     // 健康目标（小时输入 → 分钟落库）
     host.querySelectorAll('[data-rt-goal-help]').forEach((b) => {
-      b.onclick = () => { const up = upPages(); openDrawer('健康目标口径说明', up && up.goalGuideHtml ? up.goalGuideHtml() : '') }
+      b.onclick = () => { const up = upPages(); openDrawer('健康目标口径说明', up && up.goalGuideHtml ? up.goalGuideHtml(rs.settings()) : '') }
     })
     host.querySelectorAll('[data-rt-goal-hour]').forEach((el) => {
       el.addEventListener('change', () => {

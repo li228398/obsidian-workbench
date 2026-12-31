@@ -227,8 +227,8 @@ public class ScreenTimeBridge {
                 long startMs = p.optLong("startMs", now - 24 * 3600000L);
                 if (endMs <= 0 || endMs > now + 5 * 60000L) endMs = now;
                 if (startMs <= 0 || startMs >= endMs) startMs = endMs - 24 * 3600000L;
-                // 单次最多查 8 天，防止一次拉取过大导致 OOM
-                if (endMs - startMs > 8L * 86400000L) startMs = endMs - 8L * 86400000L;
+                // 单次最多查 32 天（JS 桥已按 48h 分块串行拉取），避免 30 天同步被截断
+                if (endMs - startMs > 32L * 86400000L) startMs = endMs - 32L * 86400000L;
 
                 UsageStatsManager usm = (UsageStatsManager) appCtx().getSystemService(Context.USAGE_STATS_SERVICE);
                 if (usm == null) {
@@ -340,29 +340,30 @@ public class ScreenTimeBridge {
                 long todayStart = c.getTimeInMillis();
                 long startMs = todayStart - (long) (days - 1) * 86400000L;
 
-                List<UsageStats> list = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, startMs, now);
                 Map<String, Long> dayMap = new HashMap<>();
                 SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
                 String selfPkg = act.getPackageName();
-                if (list != null) {
-                    for (UsageStats s : list) {
-                        if (s == null) continue;
-                        String pkg = s.getPackageName();
-                        if (pkg == null || pkg.equals(selfPkg)) continue;
-                        long ms = s.getTotalTimeInForeground();
-                        if (ms <= 0) continue;
-                        long ts = s.getFirstTimeStamp();
-                        if (ts < startMs - 86400000L || ts > now + 86400000L) ts = s.getLastTimeUsed();
-                        Calendar dc = Calendar.getInstance();
-                        dc.setTimeInMillis(ts);
-                        dc.set(Calendar.HOUR_OF_DAY, 0);
-                        dc.set(Calendar.MINUTE, 0);
-                        dc.set(Calendar.SECOND, 0);
-                        dc.set(Calendar.MILLISECOND, 0);
-                        String key = fmt.format(new Date(dc.getTimeInMillis()));
-                        Long prev = dayMap.get(key);
-                        dayMap.put(key, (prev == null ? 0L : prev) + ms);
+                // 按自然日逐日查询：避免一次 30 天查询在多端（尤其 HyperOS）把跨天桶汇总到单一 firstTimeStamp 导致部分日期全空
+                for (int i = 0; i < days; i++) {
+                    long dayStart = startMs + (long) i * 86400000L;
+                    long dayEnd = Math.min(now, dayStart + 86400000L);
+                    if (dayEnd <= dayStart) continue;
+                    List<UsageStats> list = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, dayStart, dayEnd);
+                    long sum = 0L;
+                    if (list != null) {
+                        for (UsageStats s : list) {
+                            if (s == null) continue;
+                            String pkg = s.getPackageName();
+                            if (pkg == null || pkg.equals(selfPkg)) continue;
+                            // 只累加与当天时间窗有交集的桶，防止跨天边界重复计入
+                            long lastT = s.getLastTimeStamp();
+                            long firstT = s.getFirstTimeStamp();
+                            if (lastT <= dayStart || firstT >= dayEnd) continue;
+                            long ms = s.getTotalTimeInForeground();
+                            if (ms > 0) sum += ms;
+                        }
                     }
+                    if (sum > 0) dayMap.put(fmt.format(new Date(dayStart)), sum);
                 }
 
                 JSONObject dayObj = new JSONObject();
@@ -379,9 +380,8 @@ public class ScreenTimeBridge {
                 } catch (Throwable ignored) {
                 }
                 if (server != null) server.setDailyUsage(bytes);
-                else {
-                    try { meta.put("body", body); } catch (Throwable ignored) {}
-                }
+                // 30 天聚合 JSON 体积很小（约 1KB），始终内联返回 body，省掉一次本地 HTTP 拉取及失败静默
+                try { meta.put("body", body); } catch (Throwable ignored) {}
                 host.resolve(cbId, true, meta.toString());
             } catch (Throwable t) {
                 host.resolve(cbId, false, t.getClass().getSimpleName() + ":" + t.getMessage());

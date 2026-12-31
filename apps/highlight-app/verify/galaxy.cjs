@@ -327,6 +327,12 @@ function keyEv(type, key, opts) {
     w.HL.galaxyView.instance().selectNode(st0.id)
   }
   ok('选中详情卡打开时 stage 挂上 gx-sheet-open 避让类（浮卡不叠压小地图）', !!$('.gx-stage.gx-sheet-open'))
+  $('[data-gx-tools-toggle]').click()
+  ok('点「工具」可展开完整开关行', $('[data-gx-tools-toggle]').getAttribute('aria-expanded') === 'true')
+  $('[data-gx-tools-toggle]').click()
+  $('[data-gx-fs]').click()
+  ok('点全屏进入沉浸覆盖态并锁定背景滚动', !!(w.HL.galaxyView.getState().fullscreen && $('.gx-stage.gx-fs') && w.document.body.classList.contains('gx-fs-lock')))
+  ok('全屏中返回键优先退出全屏而不离开星图路由', w.HL.galaxyView.handleBack() === true && w.HL.galaxyView.getState().fullscreen === false && !w.document.body.classList.contains('gx-fs-lock') && w.location.hash === '#/galaxy')
   w.HL.galaxyView.unmount()
   $('#main').innerHTML = '<div class="gx-stale-sentinel">旧空态残留</div>'
   if (w.__HLB && typeof w.__HLB.render === 'function') w.__HLB.render()

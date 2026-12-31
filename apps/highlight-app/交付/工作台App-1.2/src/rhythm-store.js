@@ -173,6 +173,7 @@
         const rec = st.computeDay(pool, k, opts)
         // 不用不完整/空汇总覆盖已有的有效日汇总（例如本地留存窗口裁剪后残留的个别孤件事件）
         if (!rec.hasData && mem.days[k] && mem.days[k].hasData) continue
+        if (mem.days[k] && mem.days[k].source === 'daily-summary' && rec.screenOnMs < mem.days[k].screenOnMs * 0.85) continue
         if (rec.eventCount > 0 || rec.hasData) rec.source = sourceTag || mem.meta.lastSource || 'events'
         mem.days[k] = rec
       }

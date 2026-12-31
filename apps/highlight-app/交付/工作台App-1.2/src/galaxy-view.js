@@ -113,6 +113,8 @@
         sugg: [],
         suggIndex: -1,
         minimapMini: false,
+        fullscreen: false,
+        toolsCollapsed: true, // 默认只留一行主控条，把视野还给星空；「工具」按钮随时展开完整开关
       }
       if (M.time.max && this.state.timeT === 0) this.state.timeT = M.time.max
 
@@ -180,15 +182,17 @@
                 <div class="gx-sugg" data-gx-sugg hidden></div>
               </div>
               <button type="button" class="gx-btn" data-gx-fit title="回到全景（快捷键 0）">${ic('compass')}<span>全景</span></button>
+              <button type="button" class="gx-btn" data-gx-tools-toggle aria-expanded="false" title="展开或收起关联、布局与工具开关">${ic('layers')}<span>工具</span></button>
+              <button type="button" class="gx-btn" data-gx-fs aria-pressed="false" title="全屏星图" aria-label="进入全屏星图"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span data-gx-fs-label>全屏</span></button>
             </div>
-            <div class="gx-row">
+            <div class="gx-row gx-row-tools">
               <button type="button" class="gx-btn ghost-off" data-gx-toggle="themeLinks" data-on="false" aria-pressed="false">${ic('link')}<span>主题关联</span></button>
               <button type="button" class="gx-btn ghost-off" data-gx-toggle="tagLinks" data-on="false" aria-pressed="false">${ic('tag')}<span>标签关联</span></button>
               <button type="button" class="gx-btn ghost-off" data-gx-toggle="halo" data-on="false" aria-pressed="false">${ic('spark')}<span>文档分区</span></button>
               <div class="gx-vsep" aria-hidden="true"></div>
               <button type="button" class="gx-btn" data-gx-layout-btn aria-haspopup="menu" aria-expanded="false">${ic('layers')}<span data-gx-layout-name>${esc(gm().LAYOUT_NAMES[this.state.layout])}</span></button>
             </div>
-            <div class="gx-row">
+            <div class="gx-row gx-row-tools">
               <button type="button" class="gx-btn ghost-off" data-gx-mode="path" data-on="false" aria-pressed="false">${ic('target')}<span>路径</span></button>
               <button type="button" class="gx-btn ghost-off" data-gx-mode="box" data-on="false" aria-pressed="false">${ic('grid')}<span>框选</span></button>
               <button type="button" class="gx-btn ghost-off" data-gx-mode="time" data-on="false" aria-pressed="false">${ic('clock')}<span>时间轴</span></button>
@@ -204,6 +208,7 @@
             <div class="gx-hud gx-zoom">
               <button type="button" class="gx-btn" data-gx-zoom="in" aria-label="放大">${ic('plus')}</button>
               <button type="button" class="gx-btn" data-gx-zoom="out" aria-label="缩小">${ic('minus')}</button>
+              <button type="button" class="gx-btn" data-gx-fs aria-pressed="false" aria-label="进入全屏星图" title="全屏星图"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
             </div>
           </div>
 
@@ -343,7 +348,15 @@
       else this.tweenCam(target)
     }
 
-    stageHReserved() { return { top: 116, bottom: 64 } }
+    stageHReserved() {
+      // 根据真实顶部 HUD 高度动态预留（收起工具后只占一行约 52px），避免星空主体钻进顶栏底下
+      try {
+        const hud = this.el('.gx-hud-top')
+        const r = hud && hud.getBoundingClientRect ? hud.getBoundingClientRect() : null
+        if (r && r.height > 20) return { top: Math.min(180, Math.max(48, Math.round(r.height + 14))), bottom: 64 }
+      } catch (e) {}
+      return { top: this.state.toolsCollapsed ? 60 : 116, bottom: 64 }
+    }
 
     tweenCam(target) {
       this.camAnim = { from: { x: this.cam.x, y: this.cam.y, scale: this.cam.scale }, to: target, t0: nowMs(), dur: 350 }
@@ -633,6 +646,19 @@
       setBtn('[data-gx-mode="path"]', s.pathPanelOpen)
       setBtn('[data-gx-mode="box"]', s.boxMode)
       setBtn('[data-gx-mode="time"]', s.timeOpen)
+      const topHud = this.el('.gx-hud-top')
+      if (topHud) topHud.setAttribute('data-tools-collapsed', s.toolsCollapsed ? 'true' : 'false')
+      const ttBtn = this.el('[data-gx-tools-toggle]')
+      if (ttBtn) {
+        ttBtn.setAttribute('aria-expanded', s.toolsCollapsed ? 'false' : 'true')
+        ttBtn.classList.toggle('ghost-off', !!s.toolsCollapsed)
+      }
+      this.root.querySelectorAll('[data-gx-fs]').forEach((b) => {
+        b.setAttribute('aria-pressed', s.fullscreen ? 'true' : 'false')
+        b.setAttribute('aria-label', s.fullscreen ? '退出全屏星图' : '进入全屏星图')
+        const sp = b.querySelector('[data-gx-fs-label]')
+        if (sp) sp.textContent = s.fullscreen ? '退出' : '全屏'
+      })
       this.canvas.classList.toggle('is-box', s.boxMode)
       this.stage.classList.toggle('gx-time-open', s.timeOpen)
       const lname = this.el('[data-gx-layout-name]')
@@ -1076,11 +1102,37 @@
 
     /* ─────────────────────────── 分层返回（安卓实体返回 / Esc 共用） ─────────────────────────── */
 
+    setToolsCollapsed(v) {
+      this.state.toolsCollapsed = !!v
+      this.syncHud()
+      this.requestDraw()
+    }
+
+    setFullscreen(v) {
+      const on = !!v
+      if (this.state.fullscreen === on || this.destroyed) return
+      this.state.fullscreen = on
+      if (on) {
+        this.state.toolsCollapsed = true
+        try { this.closeMenu(); this.hideSugg() } catch (e) {}
+      }
+      if (this.stage) this.stage.classList.toggle('gx-fs', on)
+      if (this.root) this.root.classList.toggle('gx-fs-on', on)
+      const d = DOC()
+      if (d && d.body) d.body.classList.toggle('gx-fs-lock', on)
+      this.syncHud()
+      this.resize(false)
+      this.fitAll(false)
+      // 布局稳定后再校一次画布像素与全景取景（兼容 WebView 系统栏 inset）
+      this.later(() => { this.resize(false); this.fitAll(false) }, 120)
+    }
+
     handleBack() {
       if (this.destroyed) return false
       if (this.menuOpen) { this.closeMenu(); return true }
       const sugg = this.el('[data-gx-sugg]')
       if (sugg && !sugg.hidden) { this.hideSugg(); return true }
+      if (this.state.fullscreen) { this.setFullscreen(false); return true }
       if (this.state.boxIds || this.state.boxSummary || this.state.boxRect || this.state.boxMode) { this.closeBoxLayers(true); return true }
       if (this.state.pathPanelOpen || this.state.path) {
         this.state.path = null
@@ -1107,6 +1159,12 @@
         b.onclick = () => this.setMode(b.getAttribute('data-gx-mode'), null)
       })
       this.el('[data-gx-fit]').onclick = () => { this.state.drilledStarId = null; this.fitAll(false); this.syncHud(); this.renderDetail() }
+      this.root.querySelectorAll('[data-gx-tools-toggle]').forEach((b) => {
+        b.onclick = () => this.setToolsCollapsed(!s.toolsCollapsed)
+      })
+      this.root.querySelectorAll('[data-gx-fs]').forEach((b) => {
+        b.onclick = () => this.setFullscreen(!s.fullscreen)
+      })
       this.el('[data-gx-layout-btn]').onclick = () => this.openLayoutMenu()
       this.el('[data-gx-help]').onclick = () => this.openHelp()
       this.el('[data-gx-bm]').onclick = () => this.openBookmarkDrawer(false)
@@ -2094,6 +2152,7 @@
     destroy() {
       if (this.destroyed) return
       this.destroyed = true
+      try { const d = DOC(); if (d && d.body) d.body.classList.remove('gx-fs-lock') } catch (e) {}
       const w = WIN()
       const caf = (w && w.cancelAnimationFrame) || (typeof cancelAnimationFrame !== 'undefined' ? cancelAnimationFrame : null)
       if (this.rafId && caf) caf.call(w, this.rafId)
@@ -2116,6 +2175,7 @@
     getState() {
       return {
         layout: this.state.layout,
+        fullscreen: this.state.fullscreen,
         themeLinks: this.state.themeLinks,
         tagLinks: this.state.tagLinks,
         halo: this.state.halo,

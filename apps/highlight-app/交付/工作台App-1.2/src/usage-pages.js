@@ -711,12 +711,15 @@
       if (!inMonth) { calCells.push({ key: k, inMonth: false }); continue }
       const stt = ensureDay(k)
       const v = viewMap[k]
+      const isTodayOpen = k === todayKey && stt.provisional && stt.source !== 'manual'
       let state = 'none'
       if (k > todayKey) state = 'future'
+      else if (isTodayOpen) state = stt.hasData ? (stt.pass ? 'today-ok' : 'today-over') : 'today'
       else if (stt.pass) state = stt.source === 'manual' ? 'done-manual' : 'done-auto'
       else if (v.hasData) state = 'miss'
-      if (k === todayKey) state += ' today'
-      calCells.push({ key: k, inMonth: true, day: Number(k.slice(8, 10)), state, manual: stt.source === 'manual' && stt.pass, tip: `${k}：${k > todayKey ? '未来日期' : stt.pass ? (stt.source === 'manual' ? '手动补签打卡' : '已自动达标打卡') : v.hasData ? '超出健康时长，未打卡' : '无记录'}` })
+      if (k === todayKey && !isTodayOpen) state += ' today'
+      const tipTxt = k > todayKey ? '未来日期' : isTodayOpen ? (stt.pass ? '今日进行中（暂在预算内，明天结算）' : '今日进行中（当前已超预算）') : stt.pass ? (stt.source === 'manual' ? '手动补签打卡' : '已达标') : v.hasData ? '超出健康时长，未达标' : '无记录'
+      calCells.push({ key: k, inMonth: true, day: Number(k.slice(8, 10)), state, manual: stt.source === 'manual' && stt.pass, tip: `${k}：${tipTxt}` })
     }
     const calSummary = st.monthCheckinSummary(statusMap, monthKeySel, todayKey)
     const settle = st.monthSettlement(viewMap, monthKeySel, settings, todayKey, o.poolSnaps)
@@ -755,7 +758,7 @@
 
     let statusLabel = '预算内 · 进行中'
     if (!tv.hasData) statusLabel = '等待数据'
-    else if (ts.pass) statusLabel = ts.source === 'manual' ? '已手动打卡' : '今日达标'
+    else if (ts.pass) statusLabel = ts.source === 'manual' ? '已手动打卡' : '进行中 · 预算内'
     else if (tv.metricMs > ts.budgetMs) statusLabel = '超出预算'
 
     return {
@@ -787,17 +790,14 @@
     const budgetPct = Math.min(100, Math.round(Math.max(0, m.budgetRatio) * 100))
     const budgetDiff = ts.budgetMs - tv.metricMs
 
+    // 校准信息收敛为首屏一枚内联小胶囊，点击打开口径抽屉；不再铺绿色方框长段小字
     let calibHtml = ''
     if (!tv.hasEvents && tv.hasAnchor) {
-      calibHtml = `<div class="rt-calib-line"><b>小米锚点直接计时</b><span>这天没有系统事件明细，直接以小米显示时长 ${esc(st.fmtShort(tv.anchorMin * MIN))} 作为当天数值</span></div>`
-    } else if (Math.abs(tv.corrMs) > 1000 || tv.hasAnchor || (m.autoOffset && m.autoOffset.pairs > 0 && s.calibMode === 'auto-offset')) {
-      if (Math.abs(tv.corrMs) > 1000) {
-        calibHtml = `<div class="rt-calib-line"><b>校准 ${esc(st.fmtSignedMin(tv.corrMs))}</b><span>原始 ${esc(st.fmtShort(tv.rawMetricMs))} → 校准 ${esc(st.fmtShort(tv.metricMs))} · ${esc(corrSourceLabel(tv.corrApplied))}${tv.hasAnchor ? '' : '（未直接对照日按近期偏差估算）'}</span></div>`
-      } else if (tv.hasAnchor) {
-        calibHtml = `<div class="rt-calib-line"><b>小米锚点 ${esc(st.fmtShort(tv.anchorMin * MIN))}</b><span>原始 ${esc(st.fmtShort(tv.rawMetricMs))}，已按小米对照比例折算为 ${esc(st.fmtShort(tv.metricMs))}（应用排行同步缩放）</span></div>`
-      } else {
-        calibHtml = `<div class="rt-calib-line"><b>近期对照偏移</b><span>已有 ${m.autoOffset.pairs} 天对照样本，当前中位偏差为 0（无需额外修正）</span></div>`
-      }
+      calibHtml = `<button type="button" class="rt-corr-chip" data-rt-src-help="1" title="小米锚点直接计时 · 点按查看口径说明">${ic('info')}<span>小米锚点 ${esc(st.fmtShort(tv.anchorMin * MIN))}</span></button>`
+    } else if (Math.abs(tv.corrMs) > 1000) {
+      calibHtml = `<button type="button" class="rt-corr-chip" data-rt-src-help="1" title="校准 ${esc(st.fmtSignedMin(tv.corrMs))} · 原始 ${esc(st.fmtShort(tv.rawMetricMs))} · 点按查看口径">${ic('info')}<span>校准 ${esc(st.fmtSignedMin(tv.corrMs))}</span></button>`
+    } else if (tv.hasAnchor) {
+      calibHtml = `<button type="button" class="rt-corr-chip" data-rt-src-help="1" title="已按小米锚点校准 · 点按查看口径">${ic('info')}<span>小米锚点</span></button>`
     }
 
     const hero = `<section class="rt-card rt-hero" data-state="${stState}">
@@ -807,7 +807,7 @@
       </div>
       <div class="rt-big-row">
         <div><div class="rt-big">${esc(st.fmtDuration(tv.metricMs))}</div>
-          <div class="rt-big-sub">${esc(metricLabel(s.metric))}${Math.abs(tv.corrMs) > 1000 ? '（校准后）' : ''} · 预算 ${esc(st.fmtDuration(ts.budgetMs))}</div></div>
+          <div class="rt-big-sub">${esc(metricLabel(s.metric))}${Math.abs(tv.corrMs) > 1000 ? '（校准后）' : ''} · 预算 ${esc(st.fmtDuration(ts.budgetMs))}${calibHtml}</div></div>
         <div class="rt-budget-side">${tv.hasData ? (budgetDiff >= 0 ? `<b>${esc(st.fmtDuration(budgetDiff))}</b><small>预算剩余</small>` : `<b data-tone="warn">${esc(st.fmtDuration(-budgetDiff))}</b><small>超出预算</small>`) : '<b>—</b><small>待录入</small>'}</div>
       </div>
       <div class="rt-budget-track" data-state="${stState}" role="progressbar" aria-valuenow="${budgetPct}" aria-valuemin="0" aria-valuemax="100" aria-label="今日预算进度"><i style="width:${budgetPct}%"></i></div>
@@ -821,7 +821,7 @@
       </div>
 
       ${tv.hasEvents ? `<div class="rt-tl">
-        <div class="rt-tl-head"><span>24 小时时间带</span><span>斜纹底为睡眠时段 ${esc(s.sleepStart)}–${esc(s.sleepEnd)}</span></div>
+        <div class="rt-tl-head"><span>24 小时时间带</span><span>${esc(s.sleepStart)}–${esc(s.sleepEnd)}</span></div>
         <div class="rt-tl-svgbox">${m.timelineSvg}</div>
         <div class="rt-tl-axis"><span>0 时</span><span>6 时</span><span>12 时</span><span>18 时</span><span>24 时</span></div>
         <div class="rt-mini-stats">
@@ -831,10 +831,8 @@
         </div>
       </div>` : ''}
 
-      ${calibHtml}
-      <p class="rt-tip">${esc(ts.tip)}</p>
       <div class="rt-acts">
-        <button class="mini ${ts.pass ? '' : 'primary'}" type="button" data-rt-checkin>${ic(ts.pass ? 'check' : 'grow')}<span>${ts.source === 'manual' ? '已手动打卡 · 点按撤销' : ts.pass ? '今日已自动达标' : '为今日打卡'}</span></button>
+        <button class="mini ${ts.source !== 'manual' ? 'primary' : ''}" type="button" data-rt-checkin>${ic(ts.source === 'manual' ? 'undo' : 'check')}<span>${ts.source === 'manual' ? '撤销手动打卡' : '手动打卡'}</span></button>
         <button class="mini" type="button" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('clock')}<span>填小米时长校准</span></button>
       </div>
     </section>`
@@ -854,15 +852,9 @@
       srcMainAct = `<button class="mini primary" type="button" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('clock')}<span>填小米时长</span></button>`
     }
     const srcHelpBtn = `<button type="button" class="lb-info-btn rt-info-btn" data-rt-src-help="1" title="数据同步与口径说明" aria-label="数据同步与口径说明">${ic('info')}</button>`
-    const srcBar = `<div class="rt-srcbar" role="region" aria-label="系统数据同步">
-      <div class="rt-srcbar-l">${ic('health')}<span class="rt-srcbar-title">系统数据</span>${srcPill}</div>
-      <div class="rt-srcbar-r">${srcMainAct}${srcHelpBtn}</div>
-    </div>`
-
-    // 侧边悬浮渐进披露入口：仅挂在健康管理页内（离开本路由 DOM 即销毁）；收起时只占一枚 44px 圆钮
     const fabMenuItems = []
     if (perm.checked && perm.supported && perm.granted) {
-      fabMenuItems.push(`<button type="button" class="rt-fab-item on" data-rt-sync ${busy ? 'disabled' : ''}>${ic('updates')}<span>立即同步（7/30天）</span></button>`)
+      fabMenuItems.push(`<button type="button" class="rt-fab-item on" data-rt-sync ${busy ? 'disabled' : ''}>${ic('updates')}<span>立即同步近 7 天</span></button>`)
     } else if (perm.checked && perm.supported && !perm.granted) {
       fabMenuItems.push(`<button type="button" class="rt-fab-item on" data-rt-perm>${ic('lock')}<span>开启使用情况访问</span></button>`)
     }
@@ -870,11 +862,15 @@
     if (perm.supported) fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-open-xiaomi>${ic('clock')}<span>打开小米屏幕时间</span></button>`)
     fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-open-anchor data-date="${esc(m.todayKey)}">${ic('note')}<span>填小米时长对照</span></button>`)
     fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-pick-file>${ic('upload')}<span>导入 ADB / CSV</span></button>`)
-    fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-src-help="1">${ic('info')}<span>同步与口径说明</span></button>`)
+    fabMenuItems.push(`<button type="button" class="rt-fab-item" data-rt-src-help="1">${ic('info')}<span>同步与校准说明</span></button>`)
     const fabDotState = perm.granted ? 'ok' : (perm.checked && perm.supported ? 'warn' : 'idle')
     const syncFab = `<div class="rt-sync-fab" data-rt-fab>
+      <button type="button" class="mini icon-only rt-fab-trigger" data-rt-fab-toggle="1" data-on="${fabDotState}" aria-expanded="false" title="更多同步与快捷入口" aria-label="更多同步与快捷入口">${ic('more')}<i class="rt-fab-dot" aria-hidden="true"></i></button>
       <div class="rt-fab-menu" data-rt-fab-menu hidden>${fabMenuItems.join('')}</div>
-      <button type="button" class="rt-fab-btn" data-rt-fab-toggle="1" data-on="${fabDotState}" aria-expanded="false" title="系统同步与快捷入口" aria-label="系统同步与快捷入口">${ic(busy ? 'updates' : 'refresh')}<i class="rt-fab-dot" aria-hidden="true"></i></button>
+    </div>`
+    const srcBar = `<div class="rt-srcbar" role="region" aria-label="系统数据同步">
+      <div class="rt-srcbar-l">${ic('health')}<span class="rt-srcbar-title">系统数据</span>${srcPill}</div>
+      <div class="rt-srcbar-r">${srcMainAct}${srcHelpBtn}${syncFab}</div>
     </div>`
 
     // 每日 + 每月健康目标卡（月目标只看总量进度；每日目标管静态打卡）
@@ -884,7 +880,7 @@
     const mgRemainTxt = mg.isOver ? `已超 ${esc(st.fmtShort(-mg.remainMs))}` : `余 ${esc(st.fmtShort(mg.remainMs))} · 日均可用 ${esc(st.fmtShort(mg.dailyLeftMs))}`
     const hourVal = (min) => String(Math.round(min / 6) / 10)
     const goalCard = `<section class="rt-card rt-goal-card" aria-label="健康目标设置">
-      <div class="rt-card-h"><div><h3>健康目标</h3><p>每月总目标管月度余量 · 每日目标管每天打卡</p></div><button type="button" class="lb-info-btn rt-info-btn" data-rt-goal-help="1" title="目标口径说明" aria-label="目标口径说明">${ic('info')}</button></div>
+      <div class="rt-card-h"><div><h3>健康目标</h3></div><button type="button" class="lb-info-btn rt-info-btn" data-rt-goal-help="1" title="目标口径说明" aria-label="目标口径说明">${ic('info')}</button></div>
       <div class="rt-mgoal">
         <div class="rt-mgoal-top"><span>本月屏幕目标进度</span><b>${esc(st.fmtShort(mg.usedMs))} <small>/ ${esc(st.fmtShort(mg.goalMs))}</small></b></div>
         <div class="rt-budget-track rt-mgoal-track" data-state="${mg.isOver ? 'over' : 'near'}" role="progressbar" aria-valuenow="${mgPct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mgBarPct}%"></i></div>
@@ -898,13 +894,10 @@
     </section>`
 
     const trendCard = `<section class="rt-card">
-      <div class="rt-card-h"><div><h3>屏幕时长趋势</h3><p>${esc(metricLabel(s.metric))} · 金色虚线为每日预算</p></div>
+      <div class="rt-card-h"><div><h3>屏幕时长趋势</h3></div>
         <div class="segbar rt-mini-seg"><button type="button" class="seg${m.ui.rangeDays === 7 ? ' on' : ''}" data-rt-range="7">7 天</button><button type="button" class="seg${m.ui.rangeDays === 14 ? ' on' : ''}" data-rt-range="14">14 天</button><button type="button" class="seg${m.ui.rangeDays === 30 ? ' on' : ''}" data-rt-range="30">30 天</button></div></div>
       <div class="rt-chart-box">${m.trendSvg}</div>
-      <div class="rt-mini-stats">
-        <span>近 7 天有数据日均 <b>${esc(st.fmtDuration(m.avg7Ms))}</b></span>
-        <span>智能偏移 <b>${m.autoOffset && m.autoOffset.pairs ? esc(st.fmtSignedMin(m.autoOffset.offsetMs)) : '—'}</b></span>
-      </div>
+      <div class="rt-mini-stats"><span>近 7 天日均 <b>${esc(st.fmtShort(m.avg7Ms))}</b></span></div>
     </section>`
 
     // 1) 打卡日历组件（完整自然月 + 自动盖章 + 月份切换）
@@ -917,21 +910,18 @@
         <button type="button" class="mini" data-rt-cal-month="1" aria-label="下个月" ${isCurMonth ? 'disabled' : ''}>›</button>
         ${!isCurMonth ? '<button type="button" class="rt-linkbtn" data-rt-cal-today="1">回本月</button>' : ''}
       </div>
-      <span class="rt-mcal-auto-tag">${ic('check')} 达标自动盖章</span>
     </div>`
     const weekLabels = ['一', '二', '三', '四', '五', '六', '日'].map((w) => `<span>${w}</span>`).join('')
     const cellHtml = m.calCells.map((c) => {
       if (!c.inMonth) return '<span class="rt-cal-pad" aria-hidden="true"></span>'
-      const stamp = c.state.indexOf('done') === 0 ? `<i class="cal-stamp">${ic('check')}</i>` : c.state.indexOf('miss') === 0 ? `<i class="cal-miss">${ic('close')}</i>` : ''
+      const stamp = c.state.indexOf('done') === 0 ? `<i class="cal-stamp">${ic('check')}</i>` : c.state.indexOf('miss') === 0 ? `<i class="cal-miss">${ic('close')}</i>` : c.state.indexOf('today-') === 0 ? '<i class="cal-live" aria-hidden="true"></i>' : ''
       return `<button type="button" class="rt-cal-cell" data-state="${esc(c.state)}" data-rt-day="${esc(c.key)}" ${c.state === 'future' ? 'disabled' : ''} title="${esc(c.tip)}" aria-label="${esc(c.tip)}"><span class="cal-dnum">${c.day}</span>${stamp}</button>`
     }).join('')
-    const todayPill = !m.ts.pass ? (m.tv.hasData ? '今日超预算未打卡' : '今日待记录') : (m.ts.source === 'manual' ? '今日手动打卡' : '今日已自动盖章')
-    const cheer = cs.elapsedDays === 0 ? '新的一天还没开始，今晚留半小时无屏时间就很棒。'
-      : cs.passRatePct >= 80 ? '本月节律非常稳，你把留白过成了日常。'
-      : cs.passRatePct >= 50 ? '已经有一半以上日子守住了节奏，继续保持自己的步调。'
-      : '记录本身就是好的开始，今晚睡前早放 20 分钟手机就是下一格绿章。'
+    const isManualToday = m.ts.source === 'manual'
+    const todayPill = isManualToday ? (m.ts.manualStatus === 'skip' ? '今日已跳过' : '今日手动打卡') : m.tv.hasData ? (m.ts.pass ? '今日进行中' : '今日超预算中') : '今日待记录'
+    const todayTone = isManualToday && m.ts.pass ? 'ok' : (!m.ts.pass && m.tv.hasData ? 'warn' : 'none')
     const checkCard = `<section class="rt-card rt-mcal-card">
-      <div class="rt-card-h"><div><h3>打卡日历</h3><p>按固定健康标准自动打卡 · 成功绿对号 / 失败红叉</p></div></div>
+      <div class="rt-card-h"><div><h3>打卡日历</h3></div><button type="button" class="lb-info-btn rt-info-btn" data-rt-goal-help="1" title="健康打卡标准说明" aria-label="健康打卡标准说明">${ic('info')}</button></div>
       <div class="rt-mcal-body">
         <div class="rt-mcal-left">
           ${monthNav}
@@ -940,20 +930,14 @@
         </div>
         <div class="rt-mcal-side">
           <div class="rt-cal-stats">
-            <div class="rt-cal-st"><b>${cs.passRatePct}<small>%</small></b><span>本月打卡率</span><em>${cs.passDays} / ${cs.elapsedDays} 天</em></div>
-            <div class="rt-cal-st"><b>${cs.autoDays}<small> 天</small></b><span>自动打卡</span><em>手动补签 ${cs.manualDays} 天</em></div>
-            <div class="rt-cal-st"><b>${cs.curStreak}<small> 天</small></b><span>当前连续</span><em>本月最长 ${cs.bestStreak} 天</em></div>
-            <div class="rt-cal-st" data-tone="${m.ts.pass ? 'ok' : m.tv.hasData ? 'warn' : 'none'}"><b class="rt-cal-st-txt">${esc(todayPill)}</b><span>今日打卡态</span><em>${m.ts.source === 'manual' ? '手动覆盖' : '自动规则'}</em></div>
-          </div>
-          <div class="rt-mcal-rule">
-            <b>静态健康标准（固定）</b>
-            <p>当日用量 ≤ 平日 ${s.budgetWeekdayMin} 分 / 周末 ${s.budgetWeekendMin} 分${s.enableSleepRule ? `，且睡眠 ≤ ${s.sleepLimitMin} 分` : ''}${s.enableUnlockRule ? `，且解锁 ≤ ${s.maxUnlocks} 次` : ''}。</p>
-            <p>只看当天固定标准，不统计也不结转每日结余与超支，与下方生态参考互不影响。</p>
-            <p class="rt-cheer">${esc(cheer)}</p>
+            <div class="rt-cal-st"><b>${cs.passRatePct}<small>%</small></b><span>月打卡率</span><em>${cs.passDays} / ${cs.ratedDays} 天已结算</em></div>
+            <div class="rt-cal-st"><b>${cs.autoDays}<small> 天</small></b><span>自动达标</span><em>手动补签 ${cs.manualDays} 天</em></div>
+            <div class="rt-cal-st"><b>${cs.curStreak}<small> 天</small></b><span>连续达标</span><em>本月最长 ${cs.bestStreak} 天</em></div>
+            <div class="rt-cal-st" data-tone="${todayTone}"><b class="rt-cal-st-txt">${esc(todayPill)}</b><span>今日状态</span><em>${isManualToday ? '手动打卡' : '明日自动结算'}</em></div>
           </div>
         </div>
       </div>
-      <div class="rt-cal-legend"><span><i class="lg-ic lg-ok" data-state="done-auto">${ic('check')}</i>打卡成功</span><span><i class="lg-ic lg-no" data-state="miss">${ic('close')}</i>未达健康标准</span><span><i data-state="none"></i>无记录</span><span class="rt-cal-hint">点任意日期看详情 / 补签</span></div>
+      <div class="rt-cal-legend"><span><i class="lg-ic lg-ok" data-state="done-auto">${ic('check')}</i>达标</span><span><i class="lg-ic lg-no" data-state="miss">${ic('close')}</i>未达标</span><span><i class="lg-live-dot"></i>进行中</span><span><i data-state="none"></i>无数据</span></div>
     </section>`
 
     // 2) 低洼积水生态沙盘（降雨＝日均可用、蒸发＝实际使用、大地低洼积水＝结余蓄水池；大地枯荣映射近期蒸发/降雨净余）
@@ -1251,7 +1235,7 @@
           </svg>`
 
     const poolCard = `<section class="rt-card rt-pool-card" data-pool-card data-sim="${ft.simExtra > 0 ? '1' : '0'}">
-      <div class="rt-card-h rt-pool-head"><div><h3>云库与大地生态</h3><p>月云库看余量 · 每日降水与蒸发定大地枯荣</p></div>
+      <div class="rt-card-h rt-pool-head"><div><h3>云库与大地生态</h3></div>
         <div class="rt-pool-hr"><span class="rt-pool-mtag">${esc(mInfo.label.split('年').pop().trim())}${isCurM ? ` · 今日降雨 ${esc(fmtPoolDur(se.today.grantMs))}` : ' · 已结算'}</span>
           <button type="button" class="rt-pool-help" data-rt-pool-help aria-label="查看低洼积水生态口径与闭环说明" title="生态口径与闭环说明">${ic('info')}</button>
         </div></div>
@@ -1281,7 +1265,7 @@
         <p class="rt-pool-verdict" data-pool-refill data-tone="${ft.verdictTone}">${esc(ft.verdict)}</p>
 
         ${isCurM ? `<div class="rt-pool-simbox">
-          <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今日多蒸发（多使用）· 大地随枯荣变化</label><b data-pool-sim-out>0 分</b></div>
+          <div class="rt-pool-sim-h"><label for="rt-pool-sim-range">试算今日多使用</label><b data-pool-sim-out>0 分</b></div>
           <input type="range" id="rt-pool-sim-range" min="0" max="480" step="10" value="0" data-rt-pool-sim aria-label="试算额外使用分钟数">
           <div class="rt-pool-sim-acts">
             <button type="button" class="mini" data-rt-pool-sim-add="30">+30分</button>
@@ -1305,7 +1289,7 @@
       <div class="rt-pool-bars-box">
         <div class="rt-pool-bars-head">
           <span class="rt-pool-bars-title"><i class="bkey-up"></i>结余<i class="bkey-dn"></i>超出</span>
-          <span class="rt-pool-bars-tip" data-pool-bar-tip>${isCurM ? '今日明早入账 · 点柱子看详情' : '点柱子看当天明细'}</span>
+          <span class="rt-pool-bars-tip" data-pool-bar-tip>${isCurM ? '点柱子看详情' : '点柱子看详情'}</span>
         </div>
         <div class="rt-pool-bars">${poolBars}</div>
         <div class="rt-pool-bars-x"><span>1 日</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>${se.daysInMonth} 日</span></div>
@@ -1324,7 +1308,7 @@
     </section>`
 
     const appsCard = `<section class="rt-card">
-      <div class="rt-card-h"><div><h3>应用使用排行</h3><p>${m.topApps.length ? `${esc(m.appDayLabel)} 有效使用分布${m.appDayLabel !== m.todayKey.slice(5) ? '（最近有明细的一天）' : ''}` : '同步系统事件后展示 Top 应用'}</p></div></div>
+      <div class="rt-card-h"><div><h3>应用使用排行</h3></div></div>
       ${m.topApps.length ? `<ul class="rt-apps">${m.topApps.map((a) => `<li class="rt-app-row">
         <div class="rt-app-top"><span class="rt-app-name" title="${esc(a.pkg)}">${esc(a.name)}</span><b>${esc(st.fmtShort(a.ms))}</b></div>
         <div class="rt-app-bar"><i style="width:${a.barPct}%"></i></div>
@@ -1333,7 +1317,7 @@
     </section>`
 
     const heatCard = `<section class="rt-card">
-      <div class="rt-card-h"><div><h3>一周时段节律</h3><p>${m.heatmap.maxCell > 0 ? `近 4 周最常刷手机的时段：<b>${esc(m.heatmap.peakLabel)}</b>` : '近 4 周每个时段的有效使用分布'}</p></div></div>
+      <div class="rt-card-h"><div><h3>一周时段节律</h3></div>${m.heatmap.maxCell > 0 ? `<span class="rt-h-tag">高频 ${esc(m.heatmap.peakLabel)}</span>` : ''}</div>
       ${m.heatmap.maxCell > 0 ? `<div class="rt-heat-scroll"><div class="rt-heat">
         <div class="rt-heat-x"><span></span>${Array.from({ length: 12 }, (_, i) => `<span>${i % 2 === 0 ? i * 2 : ''}</span>`).join('')}</div>
         ${m.heatRows.map((row, r) => `<div class="rt-heat-r"><small>${['日', '一', '二', '三', '四', '五', '六'][r]}</small>${row.map((cell) => `<i data-level="${cell.level}" title="${esc(cell.title)}"></i>`).join('')}</div>`).join('')}
@@ -1366,7 +1350,7 @@
               <label class="rt-field"><span>校准方式</span><select data-rt-set="calibMode">
                 <option value="auto-offset" ${s.calibMode === 'auto-offset' ? 'selected' : ''}>智能锚点偏移（推荐）</option>
                 <option value="manual-offset" ${s.calibMode === 'manual-offset' ? 'selected' : ''}>固定偏移分钟</option>
-                <option value="off" ${s.calibMode === 'off' ? 'selected' : ''}>关闭校准（看原始值）</option>
+                <option value="off" ${s.calibMode === 'off' ? 'selected' : ''}>关闭智能偏移（对照日仍按小米值）</option>
               </select></label>
               <label class="rt-field"><span>小米数值对照哪个口径</span><select data-rt-set="anchorBasis">
                 <option value="screenOn" ${s.anchorBasis === 'screenOn' ? 'selected' : ''}>物理亮屏（推荐对照小米）</option>
@@ -1392,79 +1376,95 @@
     </section>`
 
     const backupCard = `<section class="rt-card rt-backup">
-      <div class="rt-card-h"><div><h3>独立备份与恢复</h3><p>只含屏幕时长、锚点、打卡与节律设置 · 不涉及插件数据</p></div></div>
+      <div class="rt-card-h"><div><h3>备份与恢复</h3></div></div>
       <div class="rt-acts">
-        <button class="mini" type="button" data-rt-export>${ic('download')}<span>导出 JSON 备份</span></button>
+        <button class="mini" type="button" data-rt-export>${ic('download')}<span>导出 JSON</span></button>
         <button class="mini" type="button" data-rt-restore>${ic('upload')}<span>恢复备份</span></button>
         <button class="mini danger" type="button" data-rt-clear>${ic('warn')}<span>清空本页数据</span></button>
       </div>
     </section>`
 
     const apkCard = `<section class="rt-card rt-apk-card">
-      <div class="rt-card-h"><div><h3>安卓 App 下载与安装</h3><p>工作台 1.2 · APK 离线构建在仓库内 · 含 2D 星系星图 · 含系统用量直读桥</p></div></div>
-      <div class="rt-apk-meta">版本 1.2（构建 16）<br>包名 <code>com.highlightblock.reader</code>（覆盖安装保留本机数据）</div>
-      <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/工作台-android-1.2.apk</code>（交付文件夹与 zip 根目录也各放了一份）。</p>
-      <div class="rt-acts">
-        <a class="mini primary rt-dl-link" href="./工作台App-1.2-android.apk" download="工作台-android-1.2.apk">${ic('download')}<span>下载本目录内 APK</span></a>
-      </div>
-      <ol class="rt-apk-steps">
-        <li>电脑下载后发到小米手机直接装；若数据线连电脑并开了 USB 调试，双击交付目录里的 <code>安装APK到手机.bat</code> 一键安装。</li>
-        <li>打开 App → 屏幕节律 → 开启「使用情况访问权限」→ 点「同步近 7 天系统事件」。</li>
-      </ol>
+      <details class="rt-details rt-apk-details">
+        <summary><b>安卓 App 安装包与下载</b></summary>
+        <div class="rt-apk-body">
+          <div class="rt-apk-meta">版本 1.2 · 包名 <code>com.highlightblock.reader</code>（覆盖安装保留本机数据）</div>
+          <p class="rt-note">打包位置：<code>apps/highlight-app/交付/apk/工作台-android-1.2.apk</code></p>
+          <div class="rt-acts">
+            <a class="mini primary rt-dl-link" href="./工作台App-1.2-android.apk" download="工作台-android-1.2.apk">${ic('download')}<span>下载本目录内 APK</span></a>
+          </div>
+          <p class="rt-note">安装后进入底部「健康」页，开启「使用情况访问」权限即可自动同步。</p>
+        </div>
+      </details>
     </section>`
 
     const netMod = (typeof window !== 'undefined' && window.HL && window.HL.netStats) || null
     const netHtml = netMod && typeof netMod.netCardsHtml === 'function' ? netMod.netCardsHtml(opts && opts.netModel, { ic }) : ''
 
-    return `<div class="rt-page" id="rt-root">${srcBar}${hero}${goalCard}<div class="rt-duo">${trendCard}${appsCard}</div>${checkCard}${poolCard}${netHtml}<div class="rt-duo">${heatCard}${apkCard}</div>${settingsCard}${backupCard}<input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden><input type="file" id="rt-backup-input" accept=".json,application/json" hidden>${syncFab}</div>`
+    return `<div class="rt-page" id="rt-root">${srcBar}${hero}${checkCard}${poolCard}<div class="rt-duo">${trendCard}${appsCard}</div>${heatCard}${netHtml}${goalCard}${settingsCard}${backupCard}${apkCard}<input type="file" id="rt-file-input" accept=".txt,.log,.csv,.json,text/plain,text/csv,application/json" hidden><input type="file" id="rt-backup-input" accept=".json,application/json" hidden></div>`
   }
 
   /** 数据同步与口径说明（原数据源卡的长解释统一收进 i 抽屉，主页面不再平铺小字） */
   function srcGuideHtml(m, opts) {
+    const st = stEngine()
     const ic = (opts && typeof opts.ic === 'function') ? opts.ic : () => ''
     const model = m || {}
     const meta = model.meta || {}
     const perm = model.perm || {}
+    const s = st.mergeSettings(model.settings || {})
+    const offMs = s.anchorBasis === 'effective' ? 0 : 0
+    const ao = st.computeAutoOffset(model.days || {}, model.anchors || {}, s, { maxPairs: 10 })
+    void offMs
+    const calOn = s.calibMode !== 'off'
     const lastAt = meta.lastIngestAt ? new Date(meta.lastIngestAt).toLocaleString('zh-CN', { hour12: false }) : '尚未同步'
     const autoNote = model.nativeAvailable
       ? (perm.granted
-          ? `<p class="rt-note">已进入自动同步：每次进入健康管理页（或切回前台超过 3 分钟）会自动拉取近 7 天事件明细与近 30 天系统日汇总，也可点「立即同步」手动刷新。最近同步：${esc(lastAt)}。</p>`
-          : `<p class="rt-note">尚未获得「使用情况访问权限」。开启后本页自动读取系统屏幕时长与蜂窝流量，无需每天手动填数。点下方按钮跳转系统设置，找到「高亮块」开启后返回即可。</p>`)
-      : `<p class="rt-note">当前是浏览器预览环境，安全沙箱不允许网页直接读取整机使用统计。安装本目录内 APK 到小米手机并开启「使用情况访问」后，即可自动读取。网页里也可先手动录入小米显示时长或导入 ADB / CSV。</p>`
+          ? `<p class="rt-note">已开启自动同步：进入本页或切回前台超 3 分钟自动刷新近 7 天事件与近 30 天系统日汇总。最近同步：${esc(lastAt)}。</p>`
+          : `<p class="rt-note">尚未获得「使用情况访问权限」。开启后本页自动读取系统屏幕时长，无需每天手动填数。</p>`)
+      : `<p class="rt-note">当前是浏览器预览环境，网页沙箱不能直接读取整机统计；安装 APK 并开启权限后自动读取。</p>`
     return `<div class="rt-day-detail rt-src-guide">
       ${autoNote}
       <div class="rt-acts">
         ${perm.supported ? `<button type="button" class="mini primary" data-rt-perm>${ic('lock')}<span>${perm.granted ? '重新检查权限' : '去开启使用情况访问'}</span></button>` : ''}
-        ${perm.granted ? `<button type="button" class="mini" data-rt-open-xiaomi>${ic('clock')}<span>打开小米屏幕使用时间</span></button>` : ''}
+        ${perm.granted ? `<button type="button" class="mini" data-rt-open-xiaomi>${ic('clock')}<span>打开小米屏幕时间</span></button>` : ''}
         <button type="button" class="mini" data-rt-pick-file>${ic('upload')}<span>导入 ADB / CSV</span></button>
       </div>
       <div class="rt-form-grp">
-        <h4>关于「小米健康时长」</h4>
-        <p class="rt-note">小米「健康使用手机 / 屏幕使用时间」App 的内部数据库不对外提供第三方接口；但它统计屏幕时长所用的底层来源与安卓系统 UsageStats 相同。本页通过系统 UsageStats 直读：近 7 天取原始屏幕/锁屏/前台事件算有效时长、解锁与时段分布；第 8～30 天（以及小米只保留 24 小时明细时的第 2 天起）由系统按日汇总（queryUsageStats INTERVAL_DAILY）补齐每日总时长。</p>
-        <p class="rt-note">若你想让数字与小米页面显示分毫不差，可在悬浮菜单点「填小米时长对照」录入一次小米显示的小时数，引擎会自动计算近期中位偏差校准其余天数。</p>
+        <h4>校准口径</h4>
+        <p class="rt-note">当前模式：<b>${calOn ? (s.calibMode === 'manual-offset' ? '固定偏移 ' + s.manualOffsetMin + ' 分' : '智能锚点偏移') : '关闭智能偏移（看原始值）'}</b> · 近期对照偏移 <b>${ao.pairs ? esc(st.fmtSignedMin(ao.offsetMs)) : '—'}</b>${ao.pairs ? `（${ao.pairs} 个完整样本日）` : ''}。</p>
+        <p class="rt-note">只采纳覆盖窗口 ≥5 小时的事件明细日计算中位偏移（粗日汇总与碎片日不参与）；负向偏移最多下调当天原始值的 45%，避免清晨短时长被减成 0。直接录入小米时长的当天始终精确按锚点值计算。</p>
+        <div class="rt-acts">
+          <button type="button" class="mini" data-rt-toggle-calib="1">${ic('refresh')}<span>${calOn ? '关闭智能偏移' : '开启智能偏移'}</span></button>
+          <button type="button" class="mini" data-rt-open-anchor>${ic('clock')}<span>填小米时长对照</span></button>
+        </div>
       </div>
       <div class="rt-form-grp">
-        <h4>为什么原始亮屏常比预期多 1～2 小时</h4>
-        <ul class="rt-why-list">
-          <li><b>亮屏≠有效使用</b>：锁屏通知点亮、解锁前停留也会计入物理亮屏。</li>
-          <li><b>配对统计重叠</b>：多 Activity 交叉暂停/停止、分屏小窗同时前台、进程被杀后未闭合区间，都会造成重复累加。</li>
-          <li><b>自然日切割</b>：电池页「亮屏时长」有时是从上次充满电算起，并非今天 0 点到现在。</li>
-          <li><b>30 天来源</b>：系统原始事件明细在 HyperOS 常只保留约 24 小时～7 天，第 11～30 天主要靠按日汇总补齐；本地汇总保留 150 天，原始事件滚动留存最近 10 天。</li>
-        </ul>
+        <h4>关于「小米健康时长」与 1～2 小时偏差</h4>
+        <p class="rt-note">小米「屏幕使用时间」不开放内部数据库接口，本页用同源系统 UsageStats 读取：近 7 天用原始事件算有效/亮屏/瞥屏，第 8～30 天及事件缺失日用系统按日汇总（INTERVAL_DAILY）补齐。</p>
+        <p class="rt-note">物理亮屏常比有效使用多 1～2 小时，主要来自锁屏通知亮屏、解锁前停留、分屏多 Activity 重复计时，以及电池页「充满电以来」口径差异。想与小米页面数字对齐可点上方「填小米时长对照」。</p>
       </div>
-      <div class="rt-form-grp">
-        <h4>ADB 兜底导入（电脑导出）</h4>
-        <p class="rt-note">手机开启 USB 调试连电脑执行，把生成的 <code>usage.txt</code> 传回手机点上方导入即可（也支持 <code>日期,分钟数</code> CSV）：</p>
+      <details class="rt-details">
+        <summary>电脑 ADB 兜底导入</summary>
+        <p class="rt-note">手机开 USB 调试连电脑执行，把 <code>usage.txt</code> 传回手机点上方「导入」即可（也支持 <code>日期,分钟数</code> CSV）：</p>
         <pre class="rt-code">adb shell dumpsys usagestats &gt; usage.txt</pre>
-      </div>
+      </details>
     </div>`
   }
 
-  function goalGuideHtml() {
+  function goalGuideHtml(settings) {
+    const st = stEngine()
+    const s = st.mergeSettings(settings || {})
     return `<div class="rt-day-detail">
-      <p class="rt-note"><b>每日目标（平日 / 周末）</b>：决定每天的健康打卡标准（绿对号 / 红叉），用量不超过当日目标（并满足睡眠等高级规则）即自动盖章。</p>
-      <p class="rt-note"><b>每月总目标</b>：独立统计当月 1 号到今天累计的屏幕时长，展示月度总进度、剩余额度与剩余天数日均可用，用来把握月度节奏；它不打乱每天的绿对号打卡。</p>
-      <p class="rt-note"><b>低洼积水生态</b>：仍使用它自己的「月度云库总量」参数做自然动态参考（可在生态卡内单独调整），与上面的健康目标互不污染。</p>
+      <div class="rt-form-grp">
+        <h4>静态健康标准（打卡口径）</h4>
+        <p class="rt-note">当日统计时长 ≤ 平日 <b>${s.budgetWeekdayMin}</b> 分 / 周末 <b>${s.budgetWeekendMin}</b> 分${s.enableSleepRule ? `，且睡眠时段使用 ≤ ${s.sleepLimitMin} 分` : ''}${s.enableUnlockRule ? `，且解锁 ≤ ${s.maxUnlocks} 次` : ''} 即达标。</p>
+        <p class="rt-note">过去的日子按标准自动判定绿对号或红叉；<b>今天未结束只显示「进行中」圆点</b>，不提前盖章，明天自动结算。月打卡率只统计已结算且有数据的天数，无数据灰格不计入分母。</p>
+        <p class="rt-note">绿对号与低洼积水生态（动态日均可用）是两套独立口径：生态蓄水池看余量结转，健康打卡只看当天固定标准，互不结转污染。</p>
+      </div>
+      <div class="rt-form-grp">
+        <h4>每月总目标</h4>
+        <p class="rt-note">统计当月 1 号到今天累计屏幕时长，给出月度剩余额度与剩余天数日均可用，只管月度节奏，不直接改每日绿对号。</p>
+      </div>
     </div>`
   }
 
@@ -1503,14 +1503,14 @@
     const apps = (v.apps || []).slice(0, 6).map((a) => `<li class="rt-mini-app"><span>${esc(st.appLabel(a.pkg))}</span><b>${esc(st.fmtShort(a.ms))}</b></li>`).join('')
     const onlyAnchorNote = anchorMin != null && v.screenOnMs <= 0 ? '<p class="rt-note">本日录入的是小米时长锚点（未同步系统事件明细），已按锚点时长参与打卡与蓄水池结算。</p>' : ''
     return `<div class="rt-day-detail" data-date="${esc(dateKey)}">
-      <div class="rt-day-status">${status.pass ? '<b class="ok">✓ 这天达标</b>' : v.hasData ? '<b data-tone="warn">这天超出当前节律</b>' : '<span>这天还没有记录</span>'}</div>
+      <div class="rt-day-status">${status.provisional && status.source !== 'manual' ? '<b>今天进行中 · 明日自动结算</b>' : status.pass ? '<b class="ok">✓ 这天达标</b>' : v.hasData ? '<b data-tone="warn">这天超出当前节律</b>' : '<span>这天还没有记录</span>'}</div>
       <p class="rt-note">${esc(status.tip || '')}</p>
       <div class="rt-day-kpis">${rows.map((r) => `<span>${r}</span>`).join('')}</div>
       ${anchorMin != null ? `<p class="rt-note">小米锚点：<b>${esc(st.fmtDuration(anchorMin * MIN))}</b></p>` : ''}
       ${onlyAnchorNote}
       ${apps ? `<h4 class="rt-sub-h">应用明细（校准后分布）</h4><ul class="rt-mini-apps">${apps}</ul>` : ''}
       <div class="rt-acts">
-        <button type="button" class="mini primary" data-rt-day-checkin data-date="${esc(dateKey)}" data-do="${status.pass ? 'undo' : 'done'}">${status.source === 'manual' ? '撤销手动打卡' : status.pass ? '标记这天未达标' : '为这天补签打卡'}</button>
+        <button type="button" class="mini primary" data-rt-day-checkin data-date="${esc(dateKey)}" data-do="${status.source === 'manual' || (status.pass && !status.provisional) ? 'undo' : 'done'}">${status.source === 'manual' ? '撤销手动打卡' : status.provisional ? '为今天手动盖章' : status.pass ? '标记这天未达标' : '为这天补签打卡'}</button>
         <button type="button" class="mini" data-rt-open-anchor data-date="${esc(dateKey)}">修改小米时长锚点</button>
       </div>
     </div>`

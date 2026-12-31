@@ -474,9 +474,17 @@
       const aMin = Number(anchors[k])
       const st = daysMap && daysMap[k]
       if (!st || !st.hasData || !Number.isFinite(aMin) || aMin <= 0) continue
+      // 只采纳覆盖窗口完整的事件明细日：粗聚合日（daily-summary）或事件留存不全的碎片段会污染偏移中位数
+      if (st.source === 'daily-summary' || !Array.isArray(st.timeline) || !st.timeline.length) continue
+      let minS = Infinity, maxE = -Infinity
+      for (const seg of st.timeline) {
+        if (seg && seg.e > seg.s) { if (seg.s < minS) minS = seg.s; if (seg.e > maxE) maxE = seg.e }
+      }
+      if (!Number.isFinite(minS) || maxE - minS < 5 * 3600000) continue
       const basisMs = settings.anchorBasis === 'effective' ? st.effectiveMs : st.screenOnMs
       if (basisMs <= 0) continue
-      const delta = aMin * MIN_MS - basisMs
+      // 单样本钳制在 -150~+120 分钟，避免个别异常对照日拉偏整体中位数
+      const delta = Math.max(-150 * MIN_MS, Math.min(120 * MIN_MS, aMin * MIN_MS - basisMs))
       if (Math.abs(delta) <= maxOffsetMs) list.push({ date: k, delta })
     }
     if (!list.length) return { offsetMs: 0, pairs: 0, medianDeltaMin: 0, sampleDates: [] }
@@ -528,15 +536,17 @@
 
     let calBasisMs = basisRaw
     let corrApplied = 'none'
-    if (settings.calibMode !== 'off') {
-      if (hasAnchor) {
-        calBasisMs = aMs
-        corrApplied = 'direct-anchor'
-      } else if (settings.calibMode === 'manual-offset') {
-        calBasisMs = Math.max(0, basisRaw + Number(settings.manualOffsetMin || 0) * MIN_MS)
+    // 直接录入的小米锚点日始终精确对齐（与是否开启偏移校准无关）；「off」只关闭未对照日的偏移估算
+    if (hasAnchor) {
+      calBasisMs = aMs
+      corrApplied = 'direct-anchor'
+    } else if (settings.calibMode !== 'off' && basisRaw > 0) {
+      if (settings.calibMode === 'manual-offset') {
+        calBasisMs = Math.max(basisRaw * 0.25, basisRaw + Number(settings.manualOffsetMin || 0) * MIN_MS)
         corrApplied = Number(settings.manualOffsetMin || 0) !== 0 ? 'manual-offset' : 'none'
       } else if (settings.calibMode === 'auto-offset' && autoOffsetInfo && autoOffsetInfo.pairs > 0) {
-        calBasisMs = Math.max(0, basisRaw + autoOffsetInfo.offsetMs)
+        // 负向智能偏移最多下调 45%，防止清晨短时长（如 1h16m）被减成 0 分钟或虚增达标率
+        calBasisMs = Math.max(basisRaw * 0.55, basisRaw + autoOffsetInfo.offsetMs)
         corrApplied = autoOffsetInfo.offsetMs !== 0 ? 'auto-offset' : 'none'
       }
     }
@@ -622,7 +632,7 @@
     } else {
       tip = `解锁 ${view.unlocks} 次，比目标多 ${view.unlocks - settings.maxUnlocks} 次；把非必要通知关几个最见效。`
     }
-    return { pass, hasData: true, provisional: !!isToday, budgetMs: budget, failedRules: failed, tip, praise: pass ? '今日达标' : '' }
+    return { pass, hasData: true, provisional: !!isToday, budgetMs: budget, failedRules: failed, tip, praise: (!isToday && pass) ? '今日达标' : '' }
   }
 
   /**
@@ -1182,35 +1192,44 @@
   function monthCheckinSummary(statusByDate, monthKey, todayKey) {
     const tKey = /^\d{4}-\d{2}-\d{2}$/.test(String(todayKey || '')) ? todayKey : dayKeyOf(Date.now())
     const mi = monthInfo(monthKey) || monthInfo(tKey.slice(0, 7))
-    let passDays = 0, autoDays = 0, manualDays = 0, missDays = 0, elapsedDays = 0, bestStreak = 0, run = 0
+    let passDays = 0, autoDays = 0, manualDays = 0, missDays = 0, elapsedDays = 0, ratedDays = 0, bestStreak = 0, run = 0
     const upto = mi.lastKey < tKey ? mi.lastKey : tKey
     for (let d = 1; d <= mi.daysInMonth; d++) {
       const k = `${mi.monthKey}-${pad2(d)}`
       if (k > tKey) continue
       elapsedDays++
       const st = statusByDate && statusByDate[k]
-      const pass = !!(st && st.pass)
+      // 今天未结束、以及过去无数据的日子不计入月打卡率分母，避免清晨绿章与大面积灰日拉低比率
+      const settled = k < tKey && st && (st.hasData !== false || st.source === 'manual')
+      if (!settled) continue
+      ratedDays++
+      const pass = !!st.pass
       if (pass) {
         passDays++
         if (st.source === 'manual') manualDays++
         else autoDays++
-        run++
-        if (run > bestStreak) bestStreak = run
       } else {
-        run = 0
-        if (st && st.hasData) missDays++
+        if (st.hasData) missDays++
       }
     }
+    // 连续达标只看已结算日（今天 provisional 达标不提前续章；昨天起算）
+    for (let d = 1; d <= mi.daysInMonth; d++) {
+      const k = `${mi.monthKey}-${pad2(d)}`
+      if (k >= tKey) break
+      const st = statusByDate && statusByDate[k]
+      const settled = st && (st.hasData !== false || st.source === 'manual')
+      if (!settled) { run = 0; continue }
+      if (st.pass) { run++; if (run > bestStreak) bestStreak = run } else run = 0
+    }
     let curStreak = 0
-    let cur = upto
-    if (cur && !(statusByDate[cur] && statusByDate[cur].pass)) cur = addDaysKey(cur, -1)
-    while (cur && cur.slice(0, 7) === mi.monthKey && cur <= tKey && statusByDate[cur] && statusByDate[cur].pass) {
+    let cur = upto < tKey ? upto : addDaysKey(upto, -1)
+    while (cur && cur.slice(0, 7) === mi.monthKey && cur < tKey && statusByDate[cur] && (statusByDate[cur].hasData !== false || statusByDate[cur].source === 'manual') && statusByDate[cur].pass) {
       curStreak++
       cur = addDaysKey(cur, -1)
     }
     return {
-      passDays, autoDays, manualDays, missDays, elapsedDays, daysInMonth: mi.daysInMonth,
-      passRatePct: elapsedDays > 0 ? Math.round((passDays / elapsedDays) * 100) : 0,
+      passDays, autoDays, manualDays, missDays, elapsedDays, ratedDays, daysInMonth: mi.daysInMonth,
+      passRatePct: ratedDays > 0 ? Math.round((passDays / ratedDays) * 100) : 0,
       bestStreak, curStreak,
     }
   }

@@ -274,18 +274,24 @@
 .rt-mini-stats b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
 .rt-mini-stats small { font-size: 11px; color: var(--dim-2); }
 
-.rt-calib-line {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  background: var(--accent-soft);
-  border-radius: var(--radius-s);
-  padding: 8px 11px;
-  font-size: 12px;
+.rt-corr-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.7;
+  vertical-align: middle;
+  cursor: pointer;
 }
-.rt-calib-line b { color: var(--accent); font-weight: 700; white-space: nowrap; }
-.rt-calib-line span { color: var(--text); line-height: 1.5; }
+.rt-corr-chip svg { width: 11px; height: 11px; flex: 0 0 auto; }
+.rt-corr-chip:hover, .rt-corr-chip:focus-visible { color: var(--text); outline: 1px solid var(--line-2); }
 
 .rt-tip {
   font-size: 13px;
@@ -1382,46 +1388,38 @@ html[data-mode="dark"] .rt-pool-simbox input[type="range"]::-webkit-slider-thumb
 
 /* 侧边悬浮渐进披露（仅健康管理页 DOM 内存在） */
 .rt-sync-fab {
-  position: fixed;
-  right: 10px;
-  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-.rt-page .rt-fab-btn {
-  appearance: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  margin: 0;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--card-bg, var(--panel));
-  color: var(--accent);
-  box-shadow: 0 4px 16px rgba(20, 28, 24, .12);
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  position: relative;
-  cursor: pointer;
+  z-index: 40;
 }
-.rt-page .rt-fab-btn svg { width: 20px; height: 20px; }
-.rt-page .rt-fab-btn .rt-fab-dot {
+.rt-page .rt-fab-trigger {
+  position: relative;
+  padding: 0 8px;
+  min-width: 32px;
+  justify-content: center;
+}
+.rt-page .rt-fab-trigger svg { width: 16px; height: 16px; }
+.rt-page .rt-fab-trigger .rt-fab-dot {
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 9px;
-  height: 9px;
+  right: 3px;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--dim-2, #9a9a9a);
-  border: 2px solid var(--card-bg, var(--panel));
 }
-.rt-page .rt-fab-btn[data-on="ok"] .rt-fab-dot { background: var(--ok, #3d7a57); }
-.rt-page .rt-fab-btn[data-on="warn"] .rt-fab-dot { background: var(--warn-tx); }
-.rt-page .rt-fab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-page .rt-fab-trigger[data-on="ok"] .rt-fab-dot { background: var(--ok, #3d7a57); }
+.rt-page .rt-fab-trigger[data-on="warn"] .rt-fab-dot { background: var(--warn-tx); }
+.rt-page .rt-fab-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-srcbar { flex-wrap: wrap; position: relative; }
+.rt-srcbar-r { margin-left: auto; }
+.rt-srcbar .rt-fab-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+}
 
 .rt-fab-menu {
   width: 206px;
@@ -1615,9 +1613,26 @@ html[data-mode="dark"] .rt-pool-simbox input[type="range"]::-webkit-slider-thumb
   .rt-goal-in { padding: 4px 7px; }
   .rt-goal-in input { font-size: 13.5px; }
   .rt-goal-field > span { font-size: 11px; }
-  .rt-sync-fab { right: 8px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 .rt-goal-card .rt-card-h { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
 .rt-goal-card .rt-card-h > div:first-child { flex: 1 1 auto; min-width: 0; }
 .rt-goal-card .rt-card-h .rt-info-btn { flex: 0 0 auto; }
+
+/* 健康管理小字收敛与「今日进行中」月历态（今日不提前盖绿章，只画圆点与外框） */
+.rt-page .rt-card-h p { display: none; }
+.rt-h-tag { font-size: 12px; font-weight: 500; color: var(--dim); white-space: nowrap; }
+.rt-mcal-card .rt-cal-cell[data-state^="today-"] {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  color: var(--text);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.rt-mcal-card .rt-cal-cell[data-state="today"] {
+  background: transparent;
+  box-shadow: 0 0 0 1.5px var(--dim-2);
+}
+.cal-live { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.cal-live::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.rt-mcal-card .rt-cal-cell[data-state^="today-over"] .cal-live::after { background: var(--err-fill, #e04f43); }
+.rt-cal-legend i.lg-live-dot { border-radius: 50%; background: var(--accent); }
+.rt-apk-card .rt-apk-body { padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 

@@ -188,6 +188,7 @@ async function setTheme(cdp, theme) {
     // 02 按需开启主题连线 + 标签连线 + 势力包络
     const linkInfo = await evalJs(cdp, `(() => {
       const inst = HL.galaxyView.instance();
+      inst.setToolsCollapsed(false);
       inst.setToggle('themeLinks', true);
       inst.setToggle('tagLinks', true);
       inst.setToggle('halo', true);
@@ -319,6 +320,7 @@ async function setTheme(cdp, theme) {
     await setTheme(cdp, 'page')
     await evalJs(cdp, `(() => {
       const cur = HL.galaxyView.instance();
+      cur.setToolsCollapsed(false);
       cur.setToggle('tagLinks', false);
       cur.setToggle('themeLinks', false);
       cur.setLayout('orbit');
@@ -337,8 +339,27 @@ async function setTheme(cdp, theme) {
     // 桌面宽屏全景一张（适配宽屏检查）
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 980, deviceScaleFactor: 1.5, mobile: false })
     await evalJs(cdp, `window.dispatchEvent(new Event('resize')); true;`)
+    await evalJs(cdp, `HL.galaxyView.instance().setToolsCollapsed(false); true;`)
     await frameGalaxy(cdp)
     await viewportShot(cdp, '09-桌面端-星系星图宽屏全景与11项交互工具栏.png', 1280, 980)
+
+    // 10 移动端全屏沉浸模式：画布铺满整屏、顶部只留一行紧凑主控、返回键可退出
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true })
+    await setTheme(cdp, 'night')
+    const fsCheck = await evalJs(cdp, `(() => {
+      const inst = HL.galaxyView.instance();
+      inst.setToggle('tagLinks', false); inst.setToggle('themeLinks', false);
+      inst.setLayout('orbit');
+      inst.setFullscreen(true);
+      return { fs: inst.getState().fullscreen, w: inst.stage.getBoundingClientRect().width, h: inst.stage.getBoundingClientRect().height, vw: window.innerWidth, vh: window.innerHeight };
+    })()`)
+    await sleep(650)
+    if (!fsCheck.fs || fsCheck.w < fsCheck.vw - 1 || fsCheck.h < fsCheck.vh - 1) throw new Error('全屏星图画布未铺满屏幕：' + JSON.stringify(fsCheck))
+    await viewportShot(cdp, '10-移动端-星系星图全屏沉浸模式.png', 390, 844)
+    await evalJs(cdp, `HL.galaxyView.handleBack(); true;`)
+    await sleep(250)
+    const exited = await evalJs(cdp, `!HL.galaxyView.getState().fullscreen && !document.body.classList.contains('gx-fs-lock')`)
+    if (!exited) throw new Error('全屏星图返回键退出后未清理滚动锁')
 
     console.log('ALL SHOTS DONE →', OUT, 'pathOk=', pathOk, 'linkInfo=', JSON.stringify(linkInfo))
   } finally {
