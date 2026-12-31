@@ -1290,6 +1290,7 @@
         note: String(x.note || '').slice(0, 200),
         rawLen: Math.max(0, Number(x.rawLen) || 0),
         auto: !!x.auto,
+        refOnly: !!x.refOnly,
       })
     }
     return out
@@ -1400,6 +1401,32 @@
     return { draft: saved, added: true, occ: item.occ, caret: res.caret, rawInserted: res.rawInserted }
   }
 
+  /** 引用模式插入（不复制原文）：正文只存 `〔引:id|短标题〕` token，导出/复制时再展开全文 */
+  function draftInsertRef(block, opts) {
+    const d = loadDraft()
+    if (!block || !block.id) return { draft: d, added: false, reason: 'no-block' }
+    const dt = draftToolsApi()
+    const token = dt && dt.makeBlockRefToken ? dt.makeBlockRefToken(block) : `〔引:${String(block.id)}|引用〕`
+    if (!token) return { draft: d, added: false, reason: 'empty' }
+    const o = opts || {}
+    const now = Number(o.now) || Date.now()
+    const prevAt = d.src.reduce((m, x) => (x.id === String(block.id) && x.refOnly ? Math.max(m, x.addAt) : m), 0)
+    if (prevAt && now - prevAt < 800 && d.text.indexOf(token) >= 0) return { draft: d, added: false, reason: 'debounce' }
+    let res
+    const pos = o.pos != null ? Number(o.pos) : d.text.length
+    const end = o.end != null ? Number(o.end) : pos
+    if (dt && dt.computeInsert) res = dt.computeInsert(d.text, token, pos, end, { mode: o.mode || 'block' })
+    else res = { text: d.text + token, caret: d.text.length + token.length, rawInserted: token }
+    const item = {
+      id: String(block.id), addAt: now, theme: String(block.theme || '').slice(0, 40),
+      chars: 0, occ: String(now) + '-r' + Math.random().toString(36).slice(2, 6),
+      note: String(o.note || '').slice(0, 200), rawLen: String(block.content || '').length,
+      auto: false, refOnly: true,
+    }
+    const saved = saveDraft({ text: res.text.slice(0, DRAFT_TEXT_MAX), src: d.src.concat([item]) })
+    return { draft: saved, added: true, occ: item.occ, caret: res.caret, rawInserted: res.rawInserted, token }
+  }
+
   /** 批量登记来源条目（entries: [{block, snippet, note, occ}]），不改 text（配合 DOM setRangeText 原子同步） */
   function draftAddSrcEntries(entries) {
     const cur = loadDraft()
@@ -1413,11 +1440,12 @@
         id: String(e.block.id),
         addAt: now + i,
         theme: String(e.block.theme || '').slice(0, 40),
-        chars: snippet.replace(/\s/g, '').length,
+        chars: e.refOnly ? 0 : snippet.replace(/\s/g, '').length,
         occ: e.occ != null && e.occ !== '' ? String(e.occ) : (String(now + i) + '-' + Math.random().toString(36).slice(2, 6)),
         note: String(e.note || '').slice(0, 200),
         rawLen: String(e.block.content || '').length,
         auto: !!e.auto,
+        refOnly: !!e.refOnly,
       })
     })
     if (!added.length) return { draft: cur, added: 0 }
@@ -1475,6 +1503,11 @@
     if (!id) return { draft: d, dropped: false }
     let text = d.text
     let dropped = false
+    const refRe = new RegExp('〔引:' + String(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\|[^〕\\n]*)?〕', 'g')
+    if (refRe.test(text)) {
+      text = text.replace(refRe, '').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '').replace(/\s+$/, '')
+      dropped = true
+    }
     const raw = String(tryDrop || '').replace(/\r\n/g, '\n').trim()
     if (raw && text.indexOf(raw) >= 0) {
       text = text.replace(raw, '')
@@ -1825,7 +1858,7 @@
     loadNotes, addNote, updNote, delNote, markNotesExported, clearNotes, noteCountFor, normTags,
     NOTE_KEY, NOTE_CAP, NOTE_THEME_DEF,
     loadDraft, saveDraft, draftAppend, draftRemove, draftClear, draftHas,
-    draftInsertSnippet, draftRemoveOne, draftMergeSources, draftAddSrcEntries,
+    draftInsertSnippet, draftInsertRef, draftRemoveOne, draftMergeSources, draftAddSrcEntries,
     loadDraftHistory, saveDraftHistory, archiveCurrentDraftNow, draftArchiveAndNew, restoreDraftHistory, deleteDraftHistory,
     loadDraftRecent, recordDraftRecent, loadDraftFmtPrefs, saveDraftFmtPrefs,
     loadDraftLib, draftLibSave, draftLibRename, draftLibDelete, draftLibOpen, draftLibUpsert,

@@ -86,6 +86,18 @@ export interface HighlightBlock {
 
   // 计划引用（轻量级，不依赖标签，可在随机漫游/卡片上一键标记）
   planToCite?: boolean
+  /** 来源形态：缺省 = 高亮块 callout；'paragraph' = 普通段落计划引用标记（大河田野/写作素材统一消费） */
+  sourceKind?: 'paragraph'
+  /** 段落标记是否已经带稳定块锚点（手写无锚点时先给合成 id，管理弹窗保存时补） */
+  anchored?: boolean
+  /** 计划引用标记日期（YYYY-MM-DD，来自隐藏注释，不由动态数据覆盖） */
+  markDate?: string
+  /** 计划引用标记备注（来自隐藏注释） */
+  markNote?: string
+  /** 段落标记里解析出的引用目标文章名 */
+  targetDoc?: string
+  /** 段落原始正文（去锚点/去引用字段前，供管理弹窗回写） */
+  paragraphText?: string
 
   // ===== 问题台（T7）=====
   // 全部存 dynamic-data.json，**不写 markdown**（同 cardStatus 思路），所以老库零迁移成本。

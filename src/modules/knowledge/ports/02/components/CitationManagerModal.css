@@ -1,0 +1,397 @@
+/* 豆包工作计划引用管理弹窗（插件专属类名；不写全局 .modal 背景；移动优先避让安全区） */
+.modal.vc-cite-modal {
+  width: min(780px, 94vw);
+  max-width: 94vw;
+  height: min(680px, 84vh);
+  max-height: 88dvh;
+  padding: 0;
+  border-radius: var(--wb-r-xl);
+  overflow: hidden;
+}
+
+.vc-cite-modal .modal-close-button {
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+}
+
+.vc-cite {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--wb-c-ink);
+  background: var(--wb-c-paper);
+}
+
+.vc-cite-head {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--wb-c-line);
+}
+
+.vc-cite-title {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.vc-cite-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--wb-c-ink-2);
+}
+
+.vc-cite-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.86fr) minmax(0, 1.14fr);
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+}
+
+.vc-cite-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--wb-c-line);
+  background: var(--wb-c-surface);
+}
+
+.vc-cite-search {
+  margin: 12px 12px 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+  color: var(--wb-c-ink);
+  font-size: 13px;
+}
+
+.vc-cite-search:focus {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+.vc-cite-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 8px 12px;
+}
+
+.vc-cite-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 10px;
+  margin: 2px 0;
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.vc-cite-row:hover {
+  background: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+}
+
+.vc-cite-row.is-active {
+  background: var(--background-modifier-active-hover, color-mix(in srgb, var(--wb-c-ink) 7%, transparent));
+  box-shadow: inset 2px 0 0 var(--wb-c-accent);
+}
+
+.vc-cite-rowtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.vc-cite-rowtitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vc-cite-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--wb-c-line);
+  color: var(--wb-c-ink-2);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.vc-cite-badge.is-plan {
+  background: color-mix(in srgb, var(--wb-c-accent) 16%, transparent);
+  color: var(--wb-c-accent-deep);
+}
+
+.vc-cite-rowsnippet {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--wb-c-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.vc-cite-rowmeta {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--wb-c-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.vc-cite-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 18px;
+  overflow-y: auto;
+}
+
+.vc-cite-dhead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vc-cite-dtitle {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.vc-cite-dpath {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--wb-c-ink-2);
+  word-break: break-all;
+}
+
+.vc-cite-preview {
+  padding: 10px 12px;
+  border-left: 3px solid var(--wb-c-accent);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-surface);
+}
+
+.vc-cite-previewtext {
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.vc-cite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vc-cite-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vc-cite-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.vc-cite-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vc-cite-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wb-c-ink-2);
+}
+
+.vc-cite-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-c-line);
+  border-radius: var(--wb-r-2);
+  background: var(--wb-c-paper);
+  color: var(--wb-c-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.vc-cite-input:focus {
+  outline: 2px solid var(--wb-c-accent);
+  outline-offset: 1px;
+}
+
+.vc-cite-note {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.vc-cite-hint {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--wb-c-ink-2);
+}
+
+.vc-cite-empty {
+  padding: 24px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--wb-c-ink-2);
+  text-align: center;
+}
+
+.vc-cite-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--wb-c-line);
+  background: var(--wb-c-paper);
+}
+
+.vc-cite-footleft,
+.vc-cite-footright {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vc-cite-footright {
+  margin-left: auto;
+}
+
+.vc-cite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--wb-r-2);
+  background: transparent;
+  color: var(--wb-c-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.vc-cite-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vc-cite-btn.is-ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-c-ink) 7%, transparent);
+}
+
+.vc-cite-btn.is-primary {
+  background: var(--wb-c-accent);
+  color: var(--wb-c-paper);
+}
+
+.vc-cite-btn.is-primary:hover:not(:disabled) {
+  background: var(--wb-c-accent-deep);
+}
+
+@media (max-width: 720px) {
+  .modal.vc-cite-modal {
+    width: 100vw;
+    max-width: 100vw;
+    height: 90dvh;
+    max-height: 92dvh;
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+    align-self: flex-end;
+  }
+
+  .vc-cite-head {
+    padding: 14px 56px 10px 16px;
+  }
+
+  .vc-cite-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 38%) minmax(0, 1fr);
+  }
+
+  .vc-cite-side {
+    border-right: 0;
+    border-bottom: 1px solid var(--wb-c-line);
+  }
+
+  .vc-cite-list {
+    padding-bottom: 8px;
+  }
+
+  .vc-cite-detail {
+    padding: 12px 14px;
+  }
+
+  .vc-cite-foot {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .vc-cite-btn {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .vc-cite-head {
+    padding-left: 12px;
+  }
+
+  .vc-cite-detail {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .vc-cite-btn {
+    flex: 1;
+  }
+}
+

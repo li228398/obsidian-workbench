@@ -62,7 +62,7 @@ export interface MaterialStageProps {
   query: string
   onQueryChange: (v: string) => void
   busy: boolean
-  onInsertRef(raw: string, mode: 'footnote' | 'embed'): void
+  onInsertRef(raw: string, mode: 'footnote' | 'embed' | 'cite'): void
   onAddPlanned(raw: string): void
   onRemovePlanned(raw: string): void
   onInsertSupport: (title: string) => void
@@ -164,6 +164,9 @@ export function MaterialStage({
                       <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy || already} onClick={() => onAddPlanned(raw)} title="加入这一章的计划引用（不写正文）">
                         <UiIcon name="plus" size={12} /><span>{already ? '已在计划' : '加入计划'}</span>
                       </button>
+                      <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'cite')} title="写成自然行内引用（参见 [[笔记#^块|标题]]），悬浮可看原文、不占版面">
+                        <span>自然引用</span>
+                      </button>
                       <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(raw, 'footnote')} title="写成脚注引用（[n] + 文末引用来源）">
                         <span>脚注</span>
                       </button>
@@ -249,7 +252,7 @@ function RefRow({
 }: {
   refItem: ResolvedRef
   busy: boolean
-  onInsertRef: (raw: string, mode: 'footnote' | 'embed') => void
+  onInsertRef: (raw: string, mode: 'footnote' | 'embed' | 'cite') => void
   onRemovePlanned: (raw: string) => void
 }) {
   return (
@@ -264,9 +267,14 @@ function RefRow({
       </div>
       <div className="wb-wd-lf-ref-actions">
         {refItem.kind === 'block' && refItem.state !== 'invalid' && (
-          <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'footnote')} title="写成脚注引用">
-            <span>脚注</span>
-          </button>
+          <>
+            <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'cite')} title="写成自然行内引用（不占版面）">
+              <span>自然</span>
+            </button>
+            <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'footnote')} title="写成脚注引用">
+              <span>脚注</span>
+            </button>
+          </>
         )}
         {refItem.state !== 'invalid' && (
           <button type="button" className="wb-wd-btn wb-wd-btn--ghost" disabled={busy} onClick={() => onInsertRef(refItem.raw, 'embed')} title="写成嵌入引用">

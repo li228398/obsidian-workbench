@@ -77,7 +77,22 @@ import {
   switchCurrentFileTheme,
 } from "./ports/02/services/ThemeController.ts";
 import { emitHighlightChange } from "./ports/02/services/changeBus.ts";
-import { planTagInBlock } from "./ports/02/services/citationService.ts";
+import {
+  extractCitationTargets,
+  extractMarkDate,
+  extractMarkNote,
+  hasPlanTagInContent,
+  normalizeTagName,
+  planTagInBlock,
+  splitTrailingBlockId,
+  stripCitationMarkup,
+  upsertCitationMarkup,
+} from "./ports/02/services/citationService.ts";
+import {
+  findParagraphAtLine,
+  newParagraphAnchorId,
+  scanParagraphMarksInContent,
+} from "./ports/02/services/paragraphMarks.ts";
 import { makeKey } from "./ports/02/services/usageLogService.ts";
 /** 只取类型：`usageIngestService` 本体走动态 import（它在服务层，且只在命令触发时用到） */
 import type { IngestSummary } from "./ports/02/services/usageIngestService.ts";
@@ -97,6 +112,79 @@ export const CALLOUT_STYLE_ID = "hb-callout-theme-style";
 
 // C-07：块快照版本化（视图/服务用 version 做 memo 键，避免每次刷新都全量重算）
 let latestBlocksHost: LegacyKnowledgeHost | null = null
+
+export interface CitationSaveInput {
+  kind: "highlight" | "paragraph" | "paragraph-new";
+  id?: string;
+  filePath: string;
+  lineNumber?: number;
+  planned: boolean;
+  date?: string;
+  note?: string;
+  target?: string;
+}
+
+export interface CitationManagerOpenOptions {
+  blockId?: string;
+  filePath?: string;
+  lineNumber?: number;
+  editor?: unknown;
+}
+
+const paragraphMarksByPath = new Map<string, HighlightBlock[]>();
+
+function flattenParagraphMarks(): HighlightBlock[] {
+  const out: HighlightBlock[] = [];
+  for (const list of paragraphMarksByPath.values()) out.push(...list);
+  return out.sort((a, b) => String(a.filePath).localeCompare(String(b.filePath)) || Number(a.lineNumber || 0) - Number(b.lineNumber || 0));
+}
+
+/** 扫描指定/带标签文件的普通段落计划引用标记（只读文件，不写盘）。 */
+async function rescanParagraphMarks(app: App, paths?: string[]): Promise<HighlightBlock[]> {
+  const files: TFile[] = [];
+  const wanted = new Set<string>();
+  if (paths && paths.length) {
+    for (const raw of paths) {
+      const p = normalizePath(String(raw || ""));
+      if (!p) continue;
+      wanted.add(p);
+      const af = app.vault.getAbstractFileByPath(p);
+      if (af instanceof TFile && af.extension === "md") files.push(af);
+    }
+  } else {
+    for (const af of app.vault.getMarkdownFiles()) {
+      try {
+        const cache = app.metadataCache.getFileCache(af) as unknown as { tags?: Array<{ tag?: string }> } | null;
+        const hasTag = (cache?.tags || []).some((t) => normalizeTagName(t?.tag || "") === "计划引用");
+        if (hasTag || paragraphMarksByPath.has(af.path)) files.push(af);
+      } catch {
+        /* 单个文件元数据异常不拦扫描 */
+      }
+    }
+  }
+  const setOf = new Set<HighlightBlock>();
+  const limit = 6;
+  for (let i = 0; i < files.length; i += limit) {
+    const batch = files.slice(i, i + limit);
+    const parsed = await Promise.all(
+      batch.map(async (file) => {
+        try {
+          const text = await app.vault.cachedRead(file);
+          return { path: normalizePath(file.path), marks: scanParagraphMarksInContent(text, normalizePath(file.path), file.name) };
+        } catch {
+          return { path: normalizePath(file.path), marks: [] as HighlightBlock[] };
+        }
+      }),
+    );
+    for (const item of parsed) {
+      if (item.marks.length) paragraphMarksByPath.set(item.path, item.marks);
+      else paragraphMarksByPath.delete(item.path);
+    }
+  }
+  for (const p of wanted) if (!files.some((f) => normalizePath(f.path) === p)) paragraphMarksByPath.delete(p);
+  void setOf;
+  return flattenParagraphMarks();
+}
 
 /**
  * 把正文里的 `#计划引用` 标签反向同步到动态数据 planToCite（唯一真相源）。
@@ -342,6 +430,14 @@ export interface LegacyKnowledgeHost extends RenderHostMembers {
    * （标记即加、取消即删，同步失败不影响主流程）。
    */
   togglePlanToCite(blockId: string): Promise<void>;
+  /** 普通段落里的 `#计划引用` 标记（与高亮块共用大河田野/写作素材，不混进 callout blocks） */
+  paragraphMarks: HighlightBlock[];
+  /** 增量/全量重扫普通段落标记；不传路径时只扫 metadataCache 中带 `#计划引用` 的文件 */
+  refreshParagraphMarks(paths?: string[]): Promise<void>;
+  /** 计划引用管理弹窗保存：修改高亮块或普通段落的标签 + 日期/备注/引用目标 */
+  saveCitationItem(input: CitationSaveInput): Promise<{ ok: boolean; id?: string; message?: string }>;
+  /** 从文档内高亮块更多菜单/编辑器入口打开统一管理弹窗 */
+  openCitationManagerModal(opts?: CitationManagerOpenOptions): void;
   /**
    * 主视图切换菜单（M3-72）。legacy 是 `showViewSwitcher(plugin)` —— 读 `plugin.app` 并用
    * `plugin.activateXxx()` 开视图；合一里视图不是主类方法，改由 host 造 14 键 facade 指向
@@ -440,6 +536,7 @@ export function createLegacyKnowledgeHost(
       themes: Array.isArray(savedSettings.themes) ? savedSettings.themes : DEFAULT_SETTINGS.themes,
     },
     blocks: [] as HighlightBlock[],
+    paragraphMarks: [] as HighlightBlock[],
     dataVersion: 0,
     // 02 的 data.json 顶层键 → 统一设置库（settings）+ legacy-data 独立文件（其余数据键）。
     // loadData 返回 02 视角的完整顶层视图；saveData 只写变化过的键（见 host-data.ts）。
@@ -490,8 +587,109 @@ export function createLegacyKnowledgeHost(
         ctx.log(`计划引用标记同步失败（不阻塞加载）：${e instanceof Error ? e.message : String(e)}`);
       }
       host.blocks = blocks;
+      try {
+        host.paragraphMarks = await rescanParagraphMarks(host.app as unknown as App);
+      } catch (e) {
+        ctx.log(`普通段落计划引用扫描失败（不阻塞加载）：${e instanceof Error ? e.message : String(e)}`);
+      }
       host.dataVersion += 1;
       ctx.log(`02 blocks 就绪 ${blocks.length} 块（缓存优先 / 空则全量扫描）`);
+    },
+    refreshParagraphMarks: async (paths) => {
+      const app = host.app as unknown as App;
+      host.paragraphMarks = await rescanParagraphMarks(app, paths);
+      host.dataVersion += 1;
+    },
+    saveCitationItem: async (input) => {
+      const app = host.app as unknown as App;
+      const path = normalizePath(String(input?.filePath || ""));
+      if (!path) return { ok: false, message: "缺少文件路径" };
+      const af = app.vault.getAbstractFileByPath(path);
+      if (!(af instanceof TFile) || af.extension !== "md") return { ok: false, message: "找不到对应笔记" };
+      const opts = { planned: !!input.planned, date: input.date, note: input.note, target: input.target };
+      try {
+        let savedId = input.id || "";
+        await withFileWriteLock(path, async () => {
+          await app.vault.process(af, (src) => {
+            const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+            if (input.kind === "highlight") {
+              const want = String(input.id || "").replace(/^\^/, "");
+              const bare = want.startsWith("hl-") ? want : `hl-${want}`;
+              let anchorIdx = -1;
+              for (let i = 0; i < lines.length; i += 1) {
+                const t = lines[i].trim();
+                if (!t.startsWith(">")) continue;
+                const m = /^>\s*\^([A-Za-z0-9_-]+)\s*$/.exec(t);
+                if (!m) continue;
+                if (m[1] === want || m[1] === bare || m[1] === `hl-${want}`) { anchorIdx = i; break; }
+              }
+              if (anchorIdx < 0) return src;
+              let cIdx = anchorIdx - 1;
+              while (cIdx >= 0 && !lines[cIdx].trim()) cIdx -= 1;
+              if (cIdx < 0 || !lines[cIdx].trim().startsWith(">")) return src;
+              const m = /^(\s*>\s?)(.*)$/.exec(lines[cIdx]) || ["", "> ", lines[cIdx]];
+              const prefix = m[1] || "> ";
+              const rewritten = upsertCitationMarkup(m[2] || "", opts);
+              lines[cIdx] = prefix + rewritten;
+              savedId = bare;
+            } else {
+              let start = -1;
+              let end = -1;
+              const tokenWanted = String(input.id || "").replace(/^\^/, "");
+              if (tokenWanted && !tokenWanted.startsWith("p-")) {
+                for (let i = 0; i < lines.length; i += 1) {
+                  const m = /^\s*>\s*\^/.test(lines[i]) ? null : /\^([A-Za-z0-9_-]+)\s*$/.exec(lines[i]);
+                  if (m && m[1] === tokenWanted) {
+                    const range = findParagraphAtLine(lines.join("\n"), i);
+                    if (range) { start = range.start; end = range.end; break; }
+                  }
+                }
+              }
+              if (start < 0) {
+                const range = findParagraphAtLine(lines.join("\n"), Number(input.lineNumber) || 0);
+                if (range) { start = range.start; end = range.end; }
+              }
+              if (start < 0 && input.id && host.paragraphMarks.some((b) => b.id === input.id)) {
+                // 行号漂移时按锚点再兜底一遍（段尾锚点可能在内联字段之前被编辑器拆行）
+                const token = String(input.id).replace(/^\^/, "");
+                for (let i = 0; i < lines.length; i += 1) {
+                  if (lines[i].includes(`^${token}`)) {
+                    const range = findParagraphAtLine(lines.join("\n"), i);
+                    if (range) { start = range.start; end = range.end; break; }
+                  }
+                }
+              }
+              if (start < 0) return src;
+              const raw = lines.slice(start, end + 1).join("\n");
+              const oldSplit = splitTrailingBlockId(raw);
+              let next = upsertCitationMarkup(raw, opts);
+              if (input.planned && !oldSplit.token) {
+                const fresh = newParagraphAnchorId();
+                next = next ? `${next} ^${fresh}` : `^${fresh}`;
+                savedId = fresh;
+              } else if (oldSplit.token) {
+                savedId = oldSplit.token;
+              }
+              const nextLines = next.split("\n");
+              lines.splice(start, end - start + 1, ...nextLines);
+              // 同一段无标记且取消计划时保留原锚点（不主动破坏已有块链接）
+            }
+            return lines.join("\n");
+          });
+        });
+        await host.refreshFiles([path]);
+        return { ok: true, id: savedId, message: input.planned ? "已保存计划引用" : "已取消计划引用" };
+      } catch (e) {
+        return { ok: false, message: e instanceof Error ? e.message : String(e) };
+      }
+    },
+    openCitationManagerModal: (opts) => {
+      void import("./ports/02/components/CitationManagerModal.ts").then((m) => {
+        m.openCitationManagerModal(host as never, opts);
+      }).catch((e) => {
+        ctx.log(`计划引用管理弹窗打开失败：${e instanceof Error ? e.message : String(e)}`);
+        new Notice("计划引用管理弹窗打开失败");
+      });
     },
     refreshFiles: async (paths) => {
       const app = host.app as unknown as App;
@@ -508,6 +706,12 @@ export function createLegacyKnowledgeHost(
             ctx.log(`单文件增量刷新失败（${normalized}）：${e instanceof Error ? e.message : String(e)}`);
           }
         }
+      }
+      try {
+        host.paragraphMarks = await rescanParagraphMarks(app, Array.from(seen));
+        if (seen.size > 0) host.dataVersion += 1;
+      } catch (e) {
+        ctx.log(`段落计划引用增量刷新失败：${e instanceof Error ? e.message : String(e)}`);
       }
     },
     openFileAtLine: async (filePath, lineNumber) => {

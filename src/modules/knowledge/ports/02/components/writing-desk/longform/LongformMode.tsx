@@ -49,6 +49,7 @@ import { daysSinceStamp } from './model'
 import { useBranches } from '../branch/useBranches'
 import { BranchPanel } from '../branch/BranchPanel'
 import { insertRefBlocksIntoEditor } from '../insertRef'
+import { buildNaturalCitation } from '../../../services/citationService'
 import {
   buildDeliverReport,
   buildMaterialView,
@@ -853,8 +854,11 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
   }, [project, app])
 
   const blockList = useMemo(
-    () => (Array.isArray(plugin.blocks) ? plugin.blocks : []) as unknown as BlockLite[],
-    [plugin.blocks, plugin.dataVersion, qaTick],
+    () => [
+      ...(Array.isArray(plugin.blocks) ? plugin.blocks : []),
+      ...(Array.isArray((plugin as any).paragraphMarks) ? (plugin as any).paragraphMarks : []),
+    ] as unknown as BlockLite[],
+    [plugin.blocks, (plugin as any).paragraphMarks, plugin.dataVersion, qaTick],
   )
   const blockById = useMemo(() => {
     const m = new Map<string, BlockLite>()
@@ -1020,7 +1024,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
     })
   }, [activeFolder, selectedChapter, selectedIndex, app, run, reloadProject])
 
-  const insertRefRaw = useCallback(async (raw: string, mode: 'footnote' | 'embed') => {
+  const insertRefRaw = useCallback(async (raw: string, mode: 'footnote' | 'embed' | 'cite') => {
     if (!selectedChapter) { setError('先选一章再插引用'); return }
     const parsed = parseRefLink(raw)
     if (!parsed) { setError('引用格式无法解析'); return }
@@ -1038,6 +1042,15 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
         const res = insertRefBlocksIntoEditor(app, ed, [block])
         if (!res.marks.length) { setError('插入脚注失败：编辑器不可写'); return }
         setMessage(res.added > 0 ? `已插入脚注 ${res.marks[0]} 并补到文末「引用来源」` : `已插入脚注 ${res.marks[0]}`)
+      })
+      return
+    }
+    if (mode === 'cite') {
+      const block = parsed.blockId ? blockById.get(parsed.blockId) : undefined
+      const cited = block ? buildNaturalCitation(block) : `（参见 ${parsed.raw.replace(/^!/, '')}）`
+      await run(async () => {
+        ed.replaceSelection(cited)
+        setMessage(`已插入自然引用 ${cited}`)
       })
       return
     }
@@ -1061,8 +1074,11 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
       const unlanded = refs.filter((r) => resolveRef(r, disk.text, lookup).state === 'planned')
       if (unlanded.length === 0) { setMessage('计划引用都已在正文里落位'); return }
       const lines = unlanded.map((r) => {
-        const raw = r.linkRaw.trim()
-        if (r.blockId) return raw.startsWith('!') ? raw : `!${raw}`
+        const raw = r.linkRaw.trim().replace(/^!/, '')
+        if (r.blockId) {
+          const block = blockById.get(r.blockId)
+          return block ? buildNaturalCitation(block) : `（参见 ${raw}）`
+        }
         return raw
       })
       const next = `${disk.text.replace(/\s*$/, '')}\n\n## 计划引用落位\n${lines.join('\n')}\n`
@@ -1078,7 +1094,7 @@ export function LongformMode({ app, plugin, surface, onOpenFile }: LongformModeP
         setError(`落位失败：${res.message}`)
       }
     })
-  }, [activeFolder, selectedChapter, selectedIndex, app, fileLookup, run, reloadProject])
+  }, [activeFolder, selectedChapter, selectedIndex, app, fileLookup, run, reloadProject, blockById])
 
   const sendBestAnswer = useCallback(async (row: QuestionRow) => {
     if (!row.best) return

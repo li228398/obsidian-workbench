@@ -4,6 +4,9 @@ import type { HighlightBlock, PlannedRef } from '../../../types'
 import {
   CITATION_DISPOSITION_META,
   stripCitationTargetMarkup,
+  stripCitationMarkup,
+  extractMarkDate,
+  extractMarkNote,
   type CitationDisposition,
 } from '../../../services/citationService'
 
@@ -146,6 +149,7 @@ export default function CitationPage(props: CitationPageProps) {
       const hay = [
         r.b.title ?? '', r.b.content ?? '', r.b.filePath ?? '', r.targetName, r.targetPath ?? '',
         r.b.theme ?? '', (r.b.tags ?? []).join(' '), (r.ref?.directions ?? []).join(' '),
+        r.b.markDate ?? '', r.b.markNote ?? '',
       ].join(' ').toLowerCase()
       return hay.includes(lower)
     })
@@ -223,7 +227,9 @@ export default function CitationPage(props: CitationPageProps) {
 
   const renderRow = (row: CiteRow) => {
     const { b } = row
-    const summary = stripCitationTargetMarkup(b.content || '').replace(/\s+/g, ' ').trim()
+    const summary = stripCitationMarkup(b.content || '').replace(/\s+/g, ' ').trim()
+    const markDate = b.markDate || extractMarkDate(b.content || '')
+    const markNote = b.markNote || extractMarkNote(b.content || '')
     return (
       <div key={b.id} data-fm-cite-row={row.tier} style={cardBox}>
         <div style={rowWrap}>
@@ -235,12 +241,15 @@ export default function CitationPage(props: CitationPageProps) {
             <span key={d} className="fm-chip" style={{ cursor: 'default' }}>{d}</span>
           ))}
           {row.tier === 'cited' && row.backN > 1 && <span className="fm-sub" style={{ fontSize: 11, marginTop: 0 }}>被引 {row.backN} 处</span>}
+          {b.sourceKind === 'paragraph' && <span className="fm-chip" style={{ cursor: 'default' }}><UiIcon name="align-left" size={11} /> 段落标记</span>}
+          {markDate && <span className="fm-chip" style={{ cursor: 'default' }} title="标记日期"><UiIcon name="calendar" size={11} /> {markDate}</span>}
         </div>
 
         {b.title && <div style={{ fontWeight: 650, fontSize: 14, lineHeight: 1.45 }}>{b.title}</div>}
         <div style={{ fontSize: 13, lineHeight: 1.65, wordBreak: 'break-word' }}>
           {summary.slice(0, 170)}{summary.length > 170 ? '…' : ''}
         </div>
+        {markNote && <div className="fm-sub" style={{ fontSize: 12, marginTop: 0 }}>备注：{markNote.slice(0, 120)}{markNote.length > 120 ? '…' : ''}</div>}
         <div className="fm-sub" style={{ fontSize: 11, display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap', marginTop: 0 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><UiIcon name="file-text" size={11} /> {(b.filePath || '').split('/').pop() || '未知来源'}</span>
           {row.targetName && (
@@ -257,7 +266,7 @@ export default function CitationPage(props: CitationPageProps) {
               <button type="button" className="fm-btn ghost" onClick={() => void onTogglePlan(b.id, false)}>
                 <UiIcon name="undo-2" size={13} /> 取消计划
               </button>
-              {onEdit && <button type="button" className="fm-btn ghost" onClick={() => onEdit(b)}><UiIcon name="pencil" size={13} /> 编辑</button>}
+              {onEdit && b.sourceKind !== 'paragraph' && <button type="button" className="fm-btn ghost" onClick={() => onEdit(b)}><UiIcon name="pencil" size={13} /> 编辑</button>}
             </div>
           </>
         )}
@@ -266,15 +275,15 @@ export default function CitationPage(props: CitationPageProps) {
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 6 }}>
               <button type="button" className="fm-btn primary" onClick={() => onCopyAnchor(b)}>
-                <UiIcon name="clipboard-list" size={13} /> 复制锚点
+                <UiIcon name="clipboard-list" size={13} /> 复制自然引用
               </button>
               <button type="button" className="fm-btn ghost" onClick={() => setPickerFor(b.id)}>
                 <UiIcon name="file-pen" size={13} /> 改指文章
               </button>
-              {onEdit && <button type="button" className="fm-btn ghost" onClick={() => onEdit(b)}><UiIcon name="pencil" size={13} /> 编辑</button>}
+              {onEdit && b.sourceKind !== 'paragraph' && <button type="button" className="fm-btn ghost" onClick={() => onEdit(b)}><UiIcon name="pencil" size={13} /> 编辑</button>}
               <button type="button" className="fm-btn ghost" onClick={() => onNavigate(b)}><UiIcon name="arrow-up-right" size={13} /> 原文</button>
             </div>
-            <div className="fm-sub" style={{ fontSize: 11, marginTop: 0, opacity: .75 }}>把锚点放进《{row.targetName || '目标文章'}》正文后会自动标为已引用；也可以去写作台用「待嵌入」插入。</div>
+            <div className="fm-sub" style={{ fontSize: 11, marginTop: 0, opacity: .75 }}>复制的是行内自然引用（参见 [[来源#^锚点|标题]]），不复制原文、不占版面；放进《{row.targetName || '目标文章'}》后会自动标为已引用。</div>
           </>
         )}
 
@@ -283,8 +292,8 @@ export default function CitationPage(props: CitationPageProps) {
             {renderDispositionChips(row)}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => onNavigate(b)}><UiIcon name="arrow-up-right" size={12} /> 定位原文</button>
-              {onEdit && <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => onEdit(b)}><UiIcon name="pencil" size={12} /> 编辑</button>}
-              <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => onCopyAnchor(b)}><UiIcon name="clipboard-list" size={12} /> 锚点</button>
+              {onEdit && b.sourceKind !== 'paragraph' && <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => onEdit(b)}><UiIcon name="pencil" size={12} /> 编辑</button>}
+              <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => onCopyAnchor(b)}><UiIcon name="clipboard-list" size={12} /> 自然引用</button>
               <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => setPickerFor(b.id)}><UiIcon name="file-pen" size={12} /> 改指</button>
               <button type="button" className="fm-btn ghost" style={{ minHeight: 30 }} onClick={() => void onTogglePlan(b.id, false)}><UiIcon name="undo-2" size={12} /> 取消计划</button>
             </div>

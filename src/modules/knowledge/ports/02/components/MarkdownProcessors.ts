@@ -170,7 +170,7 @@ export function registerMarkdownProcessors(plugin: any) {
           copyBtn.className = 'hb-callout-btn-copy'
           copyBtn.innerHTML = '📋'
           copyBtn.title = '复制正文'
-          copyBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;font-size:16px;opacity:0.7;margin-left:auto;margin-right:4px;color:var(--text-muted);line-height:1;background:transparent;border:none;z-index:2;position:relative;width:26px;height:26px'
+          copyBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;font-size:16px;opacity:0.7;margin-left:auto;margin-right:4px;color:var(--text-muted);line-height:1;background:transparent;border:none;z-index:2;position:relative;width:32px;height:32px'
           copyBtn.addEventListener('mouseenter', () => { copyBtn.style.opacity = '1' })
           copyBtn.addEventListener('mouseleave', () => { copyBtn.style.opacity = '0.7' })
           copyBtn.addEventListener('click', async (e) => {
@@ -198,7 +198,7 @@ export function registerMarkdownProcessors(plugin: any) {
           moreBtn.className = 'hb-callout-btn-more'
           moreBtn.innerHTML = '⋮'
           moreBtn.title = '更多操作'
-          moreBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;font-size:20px;opacity:0.7;margin-right:4px;color:var(--text-muted);line-height:1;background:transparent;border:none;z-index:2;position:relative;width:26px;height:26px'
+          moreBtn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;font-size:20px;opacity:0.7;margin-right:4px;color:var(--text-muted);line-height:1;background:transparent;border:none;z-index:2;position:relative;width:32px;height:32px'
           moreBtn.addEventListener('mouseenter', () => { moreBtn.style.opacity = '1' })
           moreBtn.addEventListener('mouseleave', () => { moreBtn.style.opacity = '0.7' })
           moreBtn.addEventListener('click', (e) => {
@@ -358,6 +358,24 @@ export function registerMarkdownProcessors(plugin: any) {
           }
         })
       }
+      // 自然引用（块链接）预览兜底：给 a.internal-link[data-href*="#^"] 挂上完整块内容标题，
+      // 桌面悬浮/不支持 page-preview 的环境也能看到引用全文；不复制原文、不占正文布局。
+      try {
+        const links = element.querySelectorAll('a.internal-link[data-href*="#^"]')
+        if (links.length) {
+          const pool = [...(plugin.blocks || []), ...(plugin.paragraphMarks || [])]
+          links.forEach((a: any) => {
+            const href = String(a.getAttribute('data-href') || a.getAttribute('href') || '')
+            const m = /#\^([A-Za-z0-9_-]+)/.exec(href)
+            if (!m) return
+            const hit = pool.find((b: any) => String(b.id).replace(/^\^/, '') === m[1])
+            if (!hit) return
+            const text = String(hit.content || hit.paragraphText || '').replace(/\s+/g, ' ').trim()
+            if (text) a.setAttribute('title', text.length > 600 ? text.slice(0, 600) + '…' : text)
+          })
+        }
+      } catch (_) { /* 预览增强失败不影响渲染 */ }
+
       } catch (e) {
         recordDiagnostic('error', '[MarkdownProcessors] post processor 渲染失败（已隔离）: ' + String(e))
       }
@@ -418,6 +436,22 @@ export function showCalloutMenu(plugin: any, calloutEl: HTMLElement, rawBlockId:
           } catch (err) {
             recordDiagnostic('error', '[HighlightBlocks] showEditModal error: ' + String(err))
             new Notice('编辑失败: ' + (err as Error).message)
+          }
+        }))
+
+      menu.addItem(item => item
+        .setTitle('📌 计划引用管理…')
+        .setIcon('pin')
+        .onClick(() => {
+          try {
+            if (typeof plugin.openCitationManagerModal === 'function') {
+              plugin.openCitationManagerModal({ blockId: block.id || blockId, filePath: block.filePath })
+            } else {
+              plugin.showCitationManagerModal?.(block)
+            }
+          } catch (err) {
+            recordDiagnostic('error', '[HighlightBlocks] openCitationManagerModal error: ' + String(err))
+            new Notice('打开计划引用管理失败: ' + (err as Error).message)
           }
         }))
 

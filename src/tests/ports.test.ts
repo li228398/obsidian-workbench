@@ -79,6 +79,10 @@ const HANDWRITTEN_MAX_BYTES = 40 * 1024;
  * 约束：不许把旧设置系统拖回来（main / settings / settings-migrations），体积 ≤ 40KB。
  */
 const NEW_WRITTEN = new Set([
+		// 2026-12-31 豆包工作 · 计划引用管理弹窗（手写 Obsidian Modal，无 legacy 源）
+		"02/components/CitationManagerModal.ts",
+		// 2026-12-31 豆包工作 · 普通段落 #计划引用 扫描（纯函数，零 Obsidian 依赖）
+		"02/services/paragraphMarks.ts",
 		// 2026-12-30 豆包工作 · 大河田野引用闭环：计划引用唯一判定 + 引用目标解析 + 分流档位（纯函数，不源自 legacy 搬迁）
 		"02/services/citationService.ts",
 		// 2026-12-27 豆包工作 · 高亮块 App v2.3 镜像库概况纯函数（全库/喜欢/大纲收藏快照汇总，可单测，零 Obsidian 依赖）

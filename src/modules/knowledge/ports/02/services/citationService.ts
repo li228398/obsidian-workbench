@@ -100,6 +100,108 @@ export function stripCitationTargetMarkup(content?: string | null): string {
     .trim();
 }
 
+// ---- 标记日期 / 标记备注（隐藏注释内联字段，跟随计划引用） ----
+// 写法与 `引用目标` 一致，阅读视图隐藏语法：
+//   %% 标记日期:: 2026-12-31 %% %% 标记备注:: 为什么值得留 %%
+const MARK_DATE_COMMENT = /%%\s*标记日期\s*::\s*([0-9]{4}-[0-9]{2}-[0-9]{2})?\s*%%/g;
+const MARK_NOTE_COMMENT = /%%\s*标记备注\s*::\s*([\s\S]*?)%%/g;
+const PLAN_TAG_GLOBAL = /(^|[^#\w\u4e00-\u9fa5])#计划引用(?=$|[^#\w\u4e00-\u9fa5])/gm;
+const TRAILING_BLOCK_ID = /\s*\^([A-Za-z0-9_-]+)\s*$/;
+
+export function extractMarkDate(content?: string | null): string {
+  if (!content) return "";
+  MARK_DATE_COMMENT.lastIndex = 0;
+  const m = MARK_DATE_COMMENT.exec(content);
+  return m && m[1] ? m[1] : "";
+}
+
+export function extractMarkNote(content?: string | null): string {
+  if (!content) return "";
+  let out = "";
+  for (const m of String(content).matchAll(MARK_NOTE_COMMENT)) out = (m[1] ?? "").trim();
+  return out.replace(/\s+/g, " ").trim();
+}
+
+/** 去掉计划引用标签、引用目标、标记日期、标记备注，返回干净展示正文。其它标签/链接不动。 */
+export function stripCitationMarkup(content?: string | null): string {
+  if (!content) return "";
+  return String(content)
+    .replace(TARGET_COMMENT, "")
+    .replace(TARGET_BRACKET, "")
+    .replace(MARK_DATE_COMMENT, "")
+    .replace(MARK_NOTE_COMMENT, "")
+    .replace(PLAN_TAG_GLOBAL, "$1")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** 拆出段尾块锚点：正文用于编辑，锚点原样保留在末尾。 */
+export function splitTrailingBlockId(text: string): { body: string; anchor: string; token: string } {
+  const raw = String(text ?? "");
+  const m = TRAILING_BLOCK_ID.exec(raw);
+  if (!m) return { body: raw.trim(), anchor: "", token: "" };
+  return { body: raw.slice(0, m.index).trim(), anchor: `^${m[1]}`, token: m[1] };
+}
+
+function cleanInlineValue(v: string): string {
+  return String(v ?? "").replace(/%%/g, "").replace(/\s+/g, " ").trim();
+}
+
+export interface CitationMarkupInput {
+  planned: boolean;
+  date?: string;
+  note?: string;
+  target?: string;
+}
+
+/**
+ * 唯一的计划引用正文改写算式：保留正文、其它标签与段尾块锚点，只替换引用元数据。
+ * - planned=false：只清 `#计划引用` 与引用字段，不动其它内容；
+ * - planned=true：在正文末尾补 `#计划引用` 与日期/备注/目标隐藏注释；
+ * - 日期为空时不写日期字段；备注/目标为空时不写对应字段。
+ */
+export function upsertCitationMarkup(text: string, opts: CitationMarkupInput): string {
+  const { body, anchor } = splitTrailingBlockId(text);
+  const base = stripCitationMarkup(body);
+  let out = base;
+  if (opts.planned) {
+    const parts: string[] = ["#计划引用"];
+    const date = String(opts.date ?? "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) parts.push(`%% 标记日期:: ${date} %%`);
+    const note = cleanInlineValue(opts.note ?? "");
+    if (note) parts.push(`%% 标记备注:: ${note} %%`);
+    const target = cleanInlineValue(opts.target ?? "").replace(/^\[+|\]+$/g, "").trim();
+    if (target) parts.push(`%% 引用目标:: [[${target}]] %%`);
+    out = out ? `${out} ${parts.join(" ")}` : parts.join(" ");
+  }
+  if (anchor) out = out ? `${out} ${anchor}` : anchor;
+  return out;
+}
+
+/** 生成自然内联引用（Obsidian 原生块链接）：不复制原文、不打断行文、悬浮可预览完整块内容。 */
+export function buildNaturalCitation(block: {
+  id?: string;
+  title?: string;
+  content?: string;
+  filePath?: string;
+  fileName?: string;
+}, opts?: { withSee?: boolean; label?: string }): string {
+  if (!block || !block.id) return "";
+  const rawFile = String(block.filePath || block.fileName || "").split("/").pop() || "";
+  const src = rawFile.replace(/\.md$/i, "");
+  if (!src) return "";
+  const token = String(block.id).replace(/^\^/, "");
+  const rawTitle = String(opts?.label || block.title || "").replace(/[\r\n]+/g, " ").trim();
+  const label = (rawTitle || String(block.content || "").replace(/\s+/g, " ").trim().slice(0, 18) || "高亮块")
+    .replace(/[\[\]|]/g, " ")
+    .trim()
+    .slice(0, 28);
+  const link = `[[${src}#^${token}|${label}]]`;
+  return opts?.withSee === false ? link : `（参见 ${link}）`;
+}
+
 // ---- 引用后分流档位（纯函数，视图只做呈现）----
 export type CitationDisposition = "keep" | "essence" | "writing" | "reverse" | "archive";
 

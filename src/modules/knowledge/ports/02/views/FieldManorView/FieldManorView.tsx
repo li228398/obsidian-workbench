@@ -159,13 +159,13 @@ const { plugin, app, onNavigate, onEdit } = props
     const data = await loadPasture(plugin)
     setPd(data)
     setSelected((data.workshopQueue ?? []).map((x) => (typeof x === 'string' ? x : x.id)))
-    setBlocks(plugin.blocks ?? [])
+    setBlocks([...(plugin.blocks ?? []), ...(((plugin as any).paragraphMarks ?? []) as HighlightBlock[])])
   }, [plugin])
 
   useEffect(() => { reload() }, [reload])
 
   // 与父视图（高亮块主视图）传入的 blocks 保持同步，切换 tab 后不陈旧
-  useEffect(() => { setBlocks(props.blocks) }, [props.blocks, plugin.dataVersion])
+  useEffect(() => { setBlocks([...(props.blocks || []), ...(((plugin as any).paragraphMarks ?? []) as HighlightBlock[])]) }, [props.blocks, plugin.dataVersion])
   // 键盘漫游：j/k 或 ↑/↓ 移动焦点，Enter 打开，仅纯组件区域生效（输入框内不拦截）
   useEffect(() => {
     const root = document.querySelector('.field-manor-view-container') as HTMLElement | null
@@ -444,11 +444,15 @@ const { plugin, app, onNavigate, onEdit } = props
   }
   const copyAnchor = (b: HighlightBlock) => {
     const base = (b.filePath || '').split('/').pop()?.replace(/\.md$/i, '') || b.fileName || '笔记'
-    const txt = `![[${base}#^hl-${b.id}]]`
+    const token = String(b.id || '').replace(/^\^/, '')
+    const full = token.startsWith('hl-') ? token : `hl-${token}`
+    const label = String(b.title || b.content || '引用').replace(/\s+/g, ' ').replace(/[\[\]|]/g, ' ').trim().slice(0, 28) || '引用'
+    // 自然内联引用：与弹窗「插入自然引用」同一格式；不复制原文、不做块嵌入；悬浮可看完整内容
+    const txt = `（参见 [[${base}#^${full}|${label}]]）`
     try {
       if (navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(txt)
-        new Notice('已复制锚点：' + txt)
+        new Notice('已复制自然引用：' + txt)
         return
       }
     } catch { /* fallback */ }
@@ -861,7 +865,14 @@ const { plugin, app, onNavigate, onEdit } = props
     const cleanTag = String(tag || '').replace(/^#+/, '').trim()
     if (!cleanTag) return
     const b = plugin.blocks.find((x) => x.id === id)
+      || ((plugin as any).paragraphMarks || []).find((x: HighlightBlock) => x.id === id)
     if (!b || !b.filePath) return
+    if ((b as any).sourceKind === 'paragraph' && typeof (plugin as any).saveCitationItem === 'function' && cleanTag === PLAN_TAG) {
+      const today = new Date(); const p2 = (n: number) => String(n).padStart(2, '0')
+      await (plugin as any).saveCitationItem({ kind: 'paragraph', id, filePath: b.filePath, lineNumber: b.lineNumber, planned: true, date: b.markDate || `${today.getFullYear()}-${p2(today.getMonth() + 1)}-${p2(today.getDate())}`, note: b.markNote || '', target: b.targetDoc || '' })
+      await (plugin as any).updateViews?.()
+      return
+    }
     const file = app.vault.getAbstractFileByPath(b.filePath)
     if (!(file instanceof TFile)) return
     const rawId = id.startsWith('hl-') ? id.slice(3) : id
@@ -884,7 +895,13 @@ const { plugin, app, onNavigate, onEdit } = props
   const ensurePlanTag = async (id: string) => appendTagToBlock(id, PLAN_TAG)
   const removePlanTag = async (id: string) => {
     const b = plugin.blocks.find((x) => x.id === id)
+      || ((plugin as any).paragraphMarks || []).find((x: HighlightBlock) => x.id === id)
     if (!b || !b.filePath) return
+    if ((b as any).sourceKind === 'paragraph' && typeof (plugin as any).saveCitationItem === 'function') {
+      await (plugin as any).saveCitationItem({ kind: 'paragraph', id, filePath: b.filePath, lineNumber: b.lineNumber, planned: false })
+      await (plugin as any).updateViews?.()
+      return
+    }
     const file = app.vault.getAbstractFileByPath(b.filePath)
     if (!(file instanceof TFile)) return
     const rawId = id.startsWith('hl-') ? id.slice(3) : id

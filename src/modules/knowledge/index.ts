@@ -833,6 +833,18 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
           name: "创建高亮块",
           callback: () => runCreateHighlightAlias(deps),
         });
+        services.editor.registerCommand({
+          id: "workbench-citation-manager",
+          name: "计划引用管理…",
+          callback: () => {
+            const activeFile = services.appPort.workspace.getActiveFile?.() as { path?: string } | null;
+            const activeEditor = (services.appPort.workspace as unknown as { activeEditor?: { editor?: unknown } })?.activeEditor;
+            host.openCitationManagerModal({
+              filePath: activeFile?.path,
+              editor: activeEditor?.editor,
+            });
+          },
+        });
         // P0 补口（2026-12-15，用户报「创建高亮块完全没有任何作用」）：legacy 的肌肉记忆
         // 入口是**编辑器右键**「创建高亮块」，合一后全仓没有一条 editor-menu 注册——右键
         // 菜单里根本没这一项，看起来就是"功能不存在了"。这里补上：选中文本时出菜单项，
@@ -848,7 +860,7 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
               }) => unknown,
             ): unknown;
           };
-          const editor = args[1] as { getSelection?: () => string } | undefined;
+          const editor = args[1] as { getSelection?: () => string; getCursor?: () => { line: number; ch: number } } | undefined;
           // 入口永远在，且**没选文字也能建**：runAddBlock 内部会把光标所在段落整段选上
           // （用户口径：默认以光标在的段落创建，跟 legacy 手感一致）。
           menu.addItem((item) => {
@@ -856,6 +868,20 @@ export function createKnowledgeModule(services: KnowledgeServices): WorkbenchMod
             item.setIcon("highlighter");
             item.onClick(() => {
               void runAddBlock(deps, editor);
+            });
+          });
+          menu.addItem((item) => {
+            item.setTitle("计划引用管理…");
+            item.setIcon("pin");
+            item.onClick(() => {
+              const activeFile = services.appPort.workspace.getActiveFile?.() as { path?: string } | null;
+              let lineNumber: number | undefined;
+              try { lineNumber = editor?.getCursor?.()?.line; } catch { lineNumber = undefined; }
+              host.openCitationManagerModal({
+                filePath: activeFile?.path,
+                lineNumber,
+                editor,
+              });
             });
           });
         });

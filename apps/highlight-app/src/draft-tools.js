@@ -232,16 +232,47 @@
    *  - review：sources 基础上每条来源下附「我的批注：…」（s.note）与可选「原卡批注：…」（opts.includeCardNote && b.note）
    * opts.links === true 且 opts.linkOf(b) 返回非空链接时，在来源标题后附 Markdown 链接（仅 .md 导出传 true）。
    */
+  /** 块引用 token：只存块号+短标题，不复制原文（节省本机存储；导出/复制时再按块号展开全文） */
+  const BLOCK_REF_RE = /〔引:([A-Za-z0-9_-]+)(?:\|[^〕\n]*)?〕/g
+  function makeBlockRefToken(block) {
+    const b = block || {}
+    const id = String(b.id || '').trim()
+    if (!id) return ''
+    const label = String(b.title || b.content || '').replace(/\s+/g, ' ').replace(/[〕|]/g, '').trim().slice(0, 20) || '引用'
+    return `〔引:${id}|${label}〕`
+  }
+  function isBlockRefToken(s) { return /^〔引:[A-Za-z0-9_-]+(?:\|[^〕\n]*)?〕$/.test(String(s || '').trim()) }
+  function listBlockRefs(text) {
+    const out = []
+    const seen = new Set()
+    const raw = String(text || '')
+    BLOCK_REF_RE.lastIndex = 0
+    let m
+    while ((m = BLOCK_REF_RE.exec(raw))) {
+      const id = m[1]
+      if (!seen.has(id)) { seen.add(id); out.push(id) }
+    }
+    return out
+  }
+  function expandBlockRefs(text, blocksById) {
+    const byId = blocksById instanceof Map ? blocksById : new Map()
+    return String(text || '').replace(BLOCK_REF_RE, (_all, id) => {
+      const b = byId.get(String(id))
+      const body = b ? String(b.content || '').replace(/\r\n?/g, '\n').trim() : ''
+      return body || `〔引用缺失:${id}〕`
+    })
+  }
+
   function buildDraftExport(draft, blocksById, fmt, opts) {
     const d = draft || {}
     const o = opts || {}
-    const body = String(d.text || '').replace(/\r\n?/g, '\n').trim()
+    const byId = blocksById instanceof Map ? blocksById : new Map()
+    const body = expandBlockRefs(String(d.text || '').replace(/\r\n?/g, '\n').trim(), byId)
     const mode = fmt || 'plain'
     if (mode === 'plain') return body
     const src = Array.isArray(d.src) ? d.src : []
     if (!src.length) return body
 
-    const byId = blocksById instanceof Map ? blocksById : new Map()
     const order = []
     const groups = new Map()
     for (const s of src) {
@@ -386,6 +417,7 @@
     clampInt, buildDraftTitle, computeInsert, computeInsertMany,
     queryTokens, findHitRange, contextSnippet, searchBlocks, pushRecent,
     archiveCurrentDraft, deleteHistoryItem, buildDraftExport,
+    makeBlockRefToken, isBlockRefToken, listBlockRefs, expandBlockRefs,
     classifyCloudError, maskRepoName, formatCloudLogText,
     planCloudBellLog, buildCloudLogMarkdown,
   }
