@@ -262,6 +262,29 @@
       return body || `〔引用缺失:${id}〕`
     })
   }
+  /** 把草稿正文切成可读预览片段：普通文字 / 可解析引用 / 缺失引用（只读，不改草稿文本） */
+  function blockRefPreviewParts(text, blocksById) {
+    const raw = String(text || '')
+    const byId = blocksById instanceof Map ? blocksById : new Map()
+    const out = []
+    let last = 0
+    let m
+    BLOCK_REF_RE.lastIndex = 0
+    while ((m = BLOCK_REF_RE.exec(raw))) {
+      if (m.index > last) out.push({ type: 'text', text: raw.slice(last, m.index) })
+      const id = String(m[1])
+      const b = byId.get(id)
+      if (b) {
+        const title = String(b.title || b.content || '引用').replace(/\s+/g, ' ').replace(/[〕|]/g, '').trim().slice(0, 40) || '引用'
+        out.push({ type: 'ref', id, title, content: String(b.content || '').replace(/\r\n?/g, '\n').trim(), theme: String(b.theme || '') })
+      } else {
+        out.push({ type: 'gone', id })
+      }
+      last = m.index + m[0].length
+    }
+    if (last < raw.length) out.push({ type: 'text', text: raw.slice(last) })
+    return out
+  }
 
   function buildDraftExport(draft, blocksById, fmt, opts) {
     const d = draft || {}
@@ -417,7 +440,7 @@
     clampInt, buildDraftTitle, computeInsert, computeInsertMany,
     queryTokens, findHitRange, contextSnippet, searchBlocks, pushRecent,
     archiveCurrentDraft, deleteHistoryItem, buildDraftExport,
-    makeBlockRefToken, isBlockRefToken, listBlockRefs, expandBlockRefs,
+    makeBlockRefToken, isBlockRefToken, listBlockRefs, expandBlockRefs, blockRefPreviewParts,
     classifyCloudError, maskRepoName, formatCloudLogText,
     planCloudBellLog, buildCloudLogMarkdown,
   }

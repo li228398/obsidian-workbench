@@ -4772,3 +4772,22 @@ html[data-mode="dark"] mark.q{
 
 /* ── 2026-12-31 v1.3 性能：频道帖子长列表离屏跳过渲染（支持的 Chromium/WebView 自动生效，其它浏览器忽略） ── */
 .ch-posts > .ch-post{content-visibility:auto;contain-intrinsic-size:auto 168px}
+
+/* ── 2026-12-31 v1.3 草稿引用条 / 引用预览（豆包工作）：草稿只存块号，这里给可读卡片与只读预览 ── */
+.dw-refbox{margin:10px 0 0;padding:10px 12px;background:var(--panel);border:1px solid var(--line-2);border-radius:var(--card-radius, var(--radius))}
+.dw-refbox[hidden]{display:none}
+.dw-ref-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dw-ref-title{font-size:12px;font-weight:600;color:var(--text);letter-spacing:.01em}
+.dw-ref-toggle{min-height:32px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--text);font-size:12px;line-height:1;cursor:pointer}
+.dw-ref-toggle:hover,.dw-ref-toggle:focus-visible{border-color:var(--accent);color:var(--accent)}
+.dw-ref-list{display:flex;flex-direction:column;gap:8px}
+.dw-ref-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:44px;padding:8px 10px;text-align:left;font:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--line-2);border-radius:12px;cursor:pointer}
+.dw-ref-card:hover,.dw-ref-card:focus-visible{border-color:var(--accent)}
+.dw-ref-card.is-gone{opacity:.6;cursor:default}
+.dw-ref-card-t{font-size:13px;font-weight:600;line-height:1.4;color:var(--text)}
+.dw-ref-card-x{font-size:12px;line-height:1.5;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dw-ref-preview{margin-top:10px;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:12px;font-size:13px;line-height:1.85;color:var(--text);word-break:break-word}
+.dw-ref-preview[hidden]{display:none}
+.dw-ref-inline{display:inline;padding:1px 6px;border-radius:6px;background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent);font-weight:600}
+.dw-ref-missing{color:var(--dim)}
+.draft-peek .dw-refbox{margin:8px 0 0;padding:9px 10px}

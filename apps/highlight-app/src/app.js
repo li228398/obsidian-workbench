@@ -7390,6 +7390,11 @@
       <textarea id="dw-text" class="dw-text" spellcheck="false"
         placeholder="在这里接着写。点「找素材」从右侧滑出抽屉，可插「高亮块」或「文档段落」到光标处；也能从卡片「更多 → 写入草稿」汇入。&#10;（只会写入正文，不带头像、编号和标签）"></textarea>
       <div class="dw-foot"><span id="dw-count">${chars} 字 · ${d.text.split('\n').length} 行</span><span class="dw-save" id="dw-save-state" data-state="saved">${d.updatedAt ? '已保存 ' + fmtClock(d.updatedAt) + (d.libId ? ' · 草稿库已同步' : '') : '边打边存'}</span></div>
+      <div class="dw-refbox" id="dw-refbox" hidden>
+        <div class="dw-ref-h"><span class="dw-ref-title" data-ref-title></span><button type="button" class="dw-ref-toggle" data-ref-toggle aria-expanded="false">预览草稿</button></div>
+        <div class="dw-ref-list" data-ref-strip></div>
+        <div class="dw-ref-preview" data-ref-preview hidden></div>
+      </div>
       <div class="dw-src">
         <div class="dw-src-h"><span id="dw-src-title">来源卡片 · ${n} 张</span><span class="dw-src-head-r"><button type="button" class="dw-mini-btn" id="dw-detect"${d.text.trim() ? '' : ' disabled'}>识别借用的卡</button><button type="button" class="dw-mini-btn" data-dw-src-help="1" title="来源与记账说明" aria-label="来源与记账说明">i</button></span></div>
         <div class="dw-tip">编号只在这份清单里，<b>不会带进正文</b>；骨架模板只补结构，不搬卡片正文。</div>
@@ -7421,6 +7426,8 @@
 
     const ta = $('dw-text')
     ta.value = d.text
+    draftRefView = makeDraftRefView($('dw-refbox'), () => ta.value)
+    draftRefView.refresh()
     // 2026-12-31：正文区加高（原 0.52 视口太矮），至少约 44dvh，随内容长到 0.68 视口高后内部滚动
     const capH = Math.max(300, Math.round((window.innerHeight || 760) * 0.68))
     const grow = () => {
@@ -7462,6 +7469,7 @@
     ta.oninput = () => {
       grow()
       rememberCaret()
+      if (draftRefView) draftRefView.refresh()
       const det = $('dw-detect')
       if (det) det.disabled = !ta.value.trim()
       setSaveState('pending')
@@ -7818,6 +7826,11 @@
         <span id="dp-saved" class="dp-saved"></span>
       </div>
       <textarea id="dp-text" class="dp-text" rows="9" placeholder="在这里接着写……上方草稿与来源会自动保留，编号不会写进正文。"></textarea>
+      <div class="dw-refbox" id="dp-refbox" hidden>
+        <div class="dw-ref-h"><span class="dw-ref-title" data-ref-title></span><button type="button" class="dw-ref-toggle" data-ref-toggle aria-expanded="false">预览草稿</button></div>
+        <div class="dw-ref-list" data-ref-strip></div>
+        <div class="dw-ref-preview" data-ref-preview hidden></div>
+      </div>
       <div id="dp-srcs-wrap">${srcChipsHtml()}</div>
       <div class="dp-acts dp-acts-sub" style="margin-bottom:8px">
         <button type="button" class="dt-btn ghost" id="dp-find">${ic('search')} 找素材插入</button>
@@ -7834,6 +7847,7 @@
     const savedEl = $('dp-saved')
     if (!ta) return
     ta.value = cur.text || ''
+    const peekRef = makeDraftRefView($('dp-refbox'), () => ta.value, { closeOnGo: true })
     let timer = null
     const maxTaH = () => Math.round((window.innerHeight || 844) * 0.5)
     const autoSize = () => {
@@ -7869,13 +7883,16 @@
         saveNow()
         const wrap = $('dp-srcs-wrap')
         if (wrap) wrap.innerHTML = srcChipsHtml()
+        peekRef.refresh()
       },
     }
     fmtCount()
     autoSize()
+    peekRef.refresh()
     savedEl.textContent = '改动自动保存'
     ta.addEventListener('input', () => {
       autoSize()
+      peekRef.refresh()
       savedEl.textContent = '正在输入…'
       if (timer) clearTimeout(timer)
       timer = setTimeout(saveNow, 180)
@@ -7962,7 +7979,71 @@
   let lastDraftCaret = null
   let draftEditorCtl = null
   let peekCtl = null
+  let draftRefView = null
   const draftToolsApi = () => (window.HL && window.HL.draftTools) || null
+
+  /** 草稿引用条：把 `〔引:块号|标题〕` 解析成可读卡片与只读预览，不改变草稿存的仍是块号 */
+  function draftRefBlockInfo(raw) {
+    const dt = draftToolsApi()
+    const ids = dt && dt.listBlockRefs ? dt.listBlockRefs(raw) : []
+    if (!ids.length) return { count: 0, stripHtml: '', previewHtml: '' }
+    const cards = ids.map((id) => {
+      const b = S.byId.get(id)
+      if (!b) return `<div class="dw-ref-card is-gone"><span class="dw-ref-card-t">引用缺失</span><span class="dw-ref-card-x">这张卡已不在本次快照里（块号 ${esc(id)}）</span></div>`
+      const title = String(b.title || b.content || '引用').replace(/\s+/g, ' ').trim().slice(0, 32) || '引用'
+      const full = String(b.content || '').replace(/\s+/g, ' ').trim()
+      const excerpt = full.length > 60 ? full.slice(0, 60) + '…' : (full || '（无正文）')
+      return `<button type="button" class="dw-ref-card" data-ref-goto="${esc(id)}" title="点击查看块详情；草稿只存块号，复制/导出时自动展开全文"><span class="dw-ref-card-t">${esc(title)}</span><span class="dw-ref-card-x">${esc(excerpt)}</span></button>`
+    }).join('')
+    const text = String(raw || '')
+    const parts = dt && dt.blockRefPreviewParts ? dt.blockRefPreviewParts(text, S.byId) : []
+    let out = ''
+    parts.forEach((p) => {
+      if (p.type === 'text') {
+        out += esc(p.text).replace(/\n/g, '<br>')
+      } else if (p.type === 'ref') {
+        out += `（参见 <span class="dw-ref-inline" title="${esc(p.content)}">${esc(p.title)}</span>）`
+      } else {
+        out += `<span class="dw-ref-missing">（引用缺失：${esc(p.id)}）</span>`
+      }
+    })
+    return { count: ids.length, stripHtml: cards, previewHtml: out }
+  }
+
+  function makeDraftRefView(root, getText, opts) {
+    if (!root) return { refresh() {} }
+    const q = (sel) => root.querySelector(sel)
+    const toggle = q('[data-ref-toggle]')
+    const titleEl = q('[data-ref-title]')
+    const stripEl = q('[data-ref-strip]')
+    const previewEl = q('[data-ref-preview]')
+    let open = false
+    const draw = () => {
+      const info = draftRefBlockInfo(getText ? getText() : '')
+      root.hidden = info.count === 0
+      if (!info.count) return
+      if (titleEl) titleEl.textContent = `引用 ${info.count} 条 · 只存块号`
+      if (stripEl) {
+        stripEl.innerHTML = info.stripHtml
+        stripEl.querySelectorAll('[data-ref-goto]').forEach((b) => {
+          b.onclick = () => {
+            if (opts && opts.closeOnGo && typeof closeDrawer === 'function') closeDrawer()
+            go('#/block/' + encodeURIComponent(b.getAttribute('data-ref-goto')) + '?from=draft')
+          }
+        })
+      }
+      if (previewEl) {
+        previewEl.hidden = !open
+        previewEl.innerHTML = open ? info.previewHtml : ''
+      }
+      if (toggle) {
+        toggle.textContent = open ? '收起预览' : '预览草稿'
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+      }
+    }
+    if (toggle) toggle.onclick = () => { open = !open; draw() }
+    return { refresh: draw }
+  }
 
   function draftSrcRowsHtml(d) {
     const list = Array.isArray(d.src) ? d.src : []
@@ -8028,6 +8109,7 @@
   }
 
   function refreshDraftSrcBox() {
+    if (draftRefView) draftRefView.refresh()
     const box = $('dw-src-rows')
     if (!box) return
     const d = store.loadDraft()
