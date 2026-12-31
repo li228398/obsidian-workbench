@@ -2546,7 +2546,28 @@ export class BookshelfView extends ItemView {
 		content.className = "vc-bs-layer-body";
 
 		if (filtered.length === 0) {
-			content.appendChild(buildEmptyState({ compact: true, icon: "layers", text: "这层书架还空着", sub: "换个筛选条件，或把笔记标成这个状态。" }));
+			// 2026-12-31 空态三件套：这层本来有书、只是被当前筛选挡住时，直接给「清除筛选」一键出口，
+			// 而不是让用户逐颗回想自己勾了哪几个条件。
+			const filteredOut =
+				items.length > 0 &&
+				(this.readFilter !== "all" ||
+					this.blockFilter !== "all" ||
+					!!this.tagFilter ||
+					this.filters.wordRange !== "all" ||
+					!!this.searchText);
+			if (filteredOut) {
+				content.appendChild(
+					buildEmptyState({
+						compact: true,
+						icon: "filter-x",
+						text: `这层有 ${items.length} 篇，全被当前筛选挡住了`,
+						sub: "当前搜索 / 阅读状态 / 有无高亮块 / 标签 / 字数区间任一条件把这层筛空了。",
+						action: { label: "清除筛选", onClick: () => this.clearAllFilters() },
+					}),
+				);
+			} else {
+				content.appendChild(buildEmptyState({ compact: true, icon: "layers", text: "这层书架还空着", sub: "换个筛选条件，或把笔记标成这个状态。" }));
+			}
 		} else {
 			// 按文件夹层级分组（保持真实目录树结构，不拍平）。
 			const tree = buildFolderTree(filtered);

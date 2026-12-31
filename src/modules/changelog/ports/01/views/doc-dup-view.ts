@@ -715,7 +715,24 @@ export class DocDupView extends ItemView {
 				: `全库 ${total} 篇已扫，其中 ${hits.length} 篇有「文档内部重复」`,
 		);
 		if (!hits.length) {
-			holder.appendChild(buildEmptyState({ icon: "layers", text: "全库没有发现「文档内部重复」的篇目。" }));
+			// 2026-12-31 空态三件套：把「0 篇有重复」写成结论，并给「重新扫描」一键出口
+			holder.appendChild(
+				buildEmptyState({
+					icon: "layers",
+					text: `全库 ${total} 篇已扫 · 0 篇有「文档内部重复」`,
+					sub: fromCache
+						? "这是库没变时沿用的上次扫描结果；刚刚改过正文的话，点「重新扫描」让新改动也过一遍。"
+						: "口径：同一篇文档里，整段连续重复到最小字数以上的段落组；改过正文后会随下次扫描更新。",
+					action: {
+						label: "重新扫描",
+						onClick: () => {
+							this.vaultDirty = true;
+							this.scanAbort = true;
+							this.render();
+						},
+					},
+				}),
+			);
 			return;
 		}
 		// 治理台（点睛）：总量一屏看清 + 一键复制 Markdown 治理清单
@@ -874,7 +891,15 @@ export class DocDupView extends ItemView {
 			holder.appendChild(
 				buildEmptyState({
 					icon: "copy",
-					text: "全库没有发现「跨文档重复」的片段。口径：忽略标点 / 空白 / 全半角 / 大小写后，整段连续 ≥20 字相同，且出现在 ≥2 个不同文件。",
+					text: `跨文档重复 · 0 组（索引 ${idx.size} 条片段）`,
+					sub: "口径：忽略标点 / 空白 / 全半角 / 大小写后，整段连续 ≥20 字相同，且出现在 ≥2 个不同文件。新写过笔记后可以重扫一次。",
+					action: {
+						label: "重新扫描",
+						onClick: () => {
+							idx.cancel();
+							this.render();
+						},
+					},
 				}),
 			);
 			return;
@@ -1159,9 +1184,9 @@ export class DocDupView extends ItemView {
 			holder.appendChild(
 				buildEmptyState({
 					icon: "copy",
-					text:
-						`没有发现跨文档相似片段。当前阈值 ${th}、最小长度 ${idx.nearMinLength()} 字；` +
-						"可在「设置 → 重复片段」里调低阈值或最小长度（调太低会出很多结果）。",
+					text: `跨文档相似片段 · 0 组（阈值 ${th}，最小 ${idx.nearMinLength()} 字）`,
+					sub: "相似按 2-gram 重叠系数比较；觉得漏了可以到「设置 → 重复片段」调低阈值或最小长度（调太低会出很多结果），改完点下面重跑一次。",
+					action: { label: "重新比对", onClick: () => this.render() },
 				}),
 			);
 			return;

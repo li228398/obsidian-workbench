@@ -855,13 +855,27 @@ export class TaskCenterView extends ItemView {
 		// 默认收起（只留一行摘要），展开后才做全库矩阵统计，不拖慢首屏。
 		renderHubOverview(contentEl, { app: this.app, plugin: this.plugin, items: this.items });
 
-		// 全是已完成也要继续渲染（用户在下面能翻到「已完成」组），只有一条都没有才空态
+		// 全是已完成也要继续渲染（用户在下面能翻到「已完成」组），只有一条都没有才空态。
+		// 2026-12-31 空态三件套：一条待办都没有时，给「＋ 新任务」主出口 + 刷新次出口，
+		// 不再只有一句「写 - [ ] 或放收件箱」让用户自己去别处找入口。
 		if (total === 0 && doneAll.length === 0) {
 			contentEl.appendChild(
 				buildEmptyState({
 					icon: "check-square",
-					text: "没有待办",
-					sub: "笔记里写 `- [ ]`，或把笔记放进收件箱，就会出现在这里",
+					text: "没有待办 · 0 项",
+					sub: "笔记里写 `- [ ]`，或把笔记放进收件箱，就会出现在这里；也可以直接新建一条。",
+					actions: [
+						{
+							label: "＋ 新任务",
+							onClick: () => {
+								void (async () => {
+									const ok = await quickAddTask(this.plugin);
+									if (ok) await this.reload();
+								})();
+							},
+						},
+						{ label: "刷新", primary: false, onClick: () => void this.reload() },
+					],
 				}),
 			);
 			return;
@@ -955,13 +969,24 @@ export class TaskCenterView extends ItemView {
 		mkChip(`已完成 ${doneShown.length}`, "is-done", "done", doneShown.length);
 
 		if (!shown.length && !doneShown.length) {
+			// 筛到 0：给总数 + 为什么 + 一键清空（搜索词 / 快捷胶囊一起放掉）
+			const q = this.query.trim();
 			contentEl.appendChild(
 				buildEmptyState({
 					icon: "search",
 					text: "没有匹配的任务",
-					sub: this.query.trim()
-						? `没有包含「${this.query.trim()}」的任务，换个关键词或清空筛选框`
-						: "当前筛选下没有任务，点上面那颗亮起的胶囊即可取消筛选",
+					sub: q
+						? `共 ${live.length} 项待办里，没有包含「${q}」的（当前筛选把结果挡住了）。`
+						: `共 ${live.length} 项待办，只是被当前快捷筛选挡住了。`,
+					action: {
+						label: "清空筛选",
+						onClick: () => {
+							this.query = "";
+							this.quickFilter = "";
+							this.refocusSearch = false;
+							this.render();
+						},
+					},
 				}),
 			);
 			this.restoreSearchFocus();
