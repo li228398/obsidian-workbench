@@ -2658,6 +2658,7 @@
     // 写作区：编号只记账不进正文；支持同卡多次引用写入
     const inDraft = store.draftHas(b.id)
     rows.push(`<button class="menu-item" data-m="draft">${ic('draft')} ${inDraft ? '写入草稿 · 再引一次' : '写入草稿 · 不带编号'}</button>`)
+    rows.push(`<button class="menu-item" data-m="draftref">${ic('draft')} 引用到草稿 · 只存块号（省存储）</button>`)
     rows.push(`<button class="menu-item" data-m="draftpeek">${ic('note')} 随身草稿 · 留在本页预览快编</button>`)
     // 引用到闪念（v24）：复制只留一个剪贴板，这里把正文 + 来源一起带进本机可写层
     rows.push(`<button class="menu-item" data-m="note">${ic('note')} 引用到闪念 · 带着来源写</button>`)
@@ -2676,6 +2677,7 @@
         else if (k === 'obs') jump.open(jump.openUrl(S.snap.vaultName, b.filePath), toast)
         else if (k === 'copy') copyText(b.content || '', b.id)
         else if (k === 'draft') addToDraft(b)
+        else if (k === 'draftref') addToDraftRef(b)
         else if (k === 'draftpeek') openDraftPeek()
         else if (k === 'note') quoteBlockToNote(b)
         else if (k === 'arch') {
@@ -7742,6 +7744,44 @@
     ])
   }
 
+  /** 引用模式写入草稿：只存 `〔引:块号|短标题〕`，不复制原文；复制/导出时再展开全文 */
+  function addToDraftRef(b) {
+    if (!b || !b.id) return
+    const dt = draftToolsApi()
+    const token = dt && dt.makeBlockRefToken ? dt.makeBlockRefToken(b) : `〔引:${String(b.id)}|引用〕`
+    if (!token) { toast('这张卡没有可引用的块号'); return }
+    const now = Date.now()
+    if (lastMenuWrite.id === b.id && now - lastMenuWrite.at < 800) { toast('刚引用过这张卡，正在为你保留草稿'); return }
+    lastMenuWrite = { id: b.id, at: now }
+    const dpTa = $('dp-text')
+    if (dpTa && peekCtl) {
+      const ok = insertSnippetsToTa(dpTa, [{ block: b, snippet: token, refOnly: true }], { mode: 'block', start: dpTa.selectionStart, end: dpTa.selectionEnd })
+      if (ok) toast('已引用到随身草稿（只存块号）')
+      return
+    }
+    const dwTa = $('dw-text')
+    if (dwTa) {
+      if (draftEditorCtl && draftEditorCtl.flush) draftEditorCtl.flush()
+      const touched = !(draftEditorCtl && draftEditorCtl.touched === false)
+      const st = (touched && lastDraftCaret) ? Math.min(lastDraftCaret.start, dwTa.value.length) : (touched ? dwTa.selectionStart : dwTa.value.length)
+      const en = (touched && lastDraftCaret) ? Math.min(lastDraftCaret.end, dwTa.value.length) : (touched ? dwTa.selectionEnd : dwTa.value.length)
+      const ok = insertSnippetsToTa(dwTa, [{ block: b, snippet: token, refOnly: true }], { mode: 'block', start: st, end: en })
+      if (ok) toast('已引用到草稿（只存块号，导出时自动展开全文）')
+      return
+    }
+    const r = store.draftInsertRef(b, { mode: 'block' })
+    if (!r.added) { toast('这张卡刚刚已引用过，稍等半秒再试'); return }
+    syncDraftPeekUI()
+    showDraftActBar('已引用到当前草稿（不复制原文）', [
+      { label: '打开看看', fn: () => openDraftPeek() },
+      { label: '撤销', fn: () => {
+        store.draftRemove(String(b.id), '')
+        syncDraftPeekUI()
+        toast('已撤销本次引用')
+      } },
+    ])
+  }
+
   /* ── 随身草稿抽屉（v1.0 打磨）：不离开当前路由、不重置滚动位置查看与快编写作区草稿 ── */
   function syncDraftPeekUI(r) {
     const route = r || parseHash()
@@ -7935,14 +7975,14 @@
       const ex = b ? String(b.title || b.content || '').replace(/\s+/g, ' ').trim().slice(0, 52) : '（这张卡已不在本次快照里）'
       const gone = !b
       const curChars = b ? String(b.content || '').replace(/\s/g, '').length : 0
-      const baseChars = s.rawLen ? Math.max(1, Math.round(s.rawLen * 0.85)) : (s.chars || 0)
-      const changed = !!(b && baseChars > 0 && Math.abs(curChars - baseChars) / Math.max(1, baseChars) > 0.15)
+      const baseChars = s.refOnly ? curChars : (s.rawLen ? Math.max(1, Math.round(s.rawLen * 0.85)) : (s.chars || 0))
+      const changed = !!(b && !s.refOnly && baseChars > 0 && Math.abs(curChars - baseChars) / Math.max(1, baseChars) > 0.15)
       return `<div class="dw-row${gone ? ' gone' : ''}">
         <span class="dw-n">${i + 1}</span>
         ${theme ? `<span class="tag dw-th">${esc(theme)}</span>` : ''}
         <button class="dw-ex" ${gone ? 'disabled' : `data-goto="${esc(s.id)}"`} title="${esc(ex)}">${esc(ex)}</button>
         ${changed ? `<span class="dw-upd-dot" title="原卡内容较写入时有更新"></span>` : ''}
-        <span class="dw-c">${s.chars || 0} 字</span>
+        <span class="dw-c">${s.refOnly ? '引用·省存储' : (s.chars || 0) + ' 字'}</span>
         <button type="button" class="dw-mini-btn" data-note-i="${i}" title="${s.note ? '查看/修改我的引用批注' : '写引用批注'}" aria-label="引用批注">${s.note ? '有注' : '注'}</button>
         ${idCounts[String(s.id)] > 1 ? `<button type="button" class="dw-mini-btn" data-rm-all="${esc(s.id)}" title="移除整张卡的全部来源记录">清此卡</button>` : ''}
         <button class="dw-x" data-rm="${esc(s.id)}" data-idx="${i}" title="${idCounts[String(s.id)] > 1 ? '只移除这一条记录（不动正文）' : '从来源里移除'}">${ic('close')}</button>
@@ -8201,7 +8241,7 @@
     }
     store.saveDraft({ text: ta.value })
     const blockEntries = []
-    list.forEach((x, i) => { if (x.block) blockEntries.push({ block: x.block, snippet: snippets[i], note: x.note || '' }) })
+    list.forEach((x, i) => { if (x.block) blockEntries.push({ block: x.block, snippet: snippets[i], note: x.note || '', refOnly: !!x.refOnly }) })
     const r = blockEntries.length ? store.draftAddSrcEntries(blockEntries) : { added: 0 }
     if (blockEntries.length) store.recordDraftRecent(blockEntries.map((x) => String(x.block.id)))
     lastDraftCaret = { start: res.caret, end: res.caret }
@@ -13905,7 +13945,7 @@
     // v38：引导 / 镜像诊断要能被回归与截图脚本直接驱动
     showGuide, closeGuide, openMirrorDrawer, mirrorProto,
     importUsageAckText, treeSvg, store, openDrawer, closeDrawer, openDraftPeek,
-    openCiteSheet, closeCiteSheet, addToDraft, openDraftAnalyzeDrawer, openDraftHistoryDrawer, openDraftLibraryDrawer, openDraftFmtMenu,
+    openCiteSheet, closeCiteSheet, addToDraft, addToDraftRef, openDraftAnalyzeDrawer, openDraftHistoryDrawer, openDraftLibraryDrawer, openDraftFmtMenu,
   }
 })()
 
